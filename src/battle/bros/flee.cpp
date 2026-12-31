@@ -51,7 +51,7 @@ static inline void flee_set_tuning(struct Actor *self)
         gWorkBuf->flee.runRandom = 0;
     }
 
-    gWorkBuf->flee.speedRatio = ((self->part->speed << 8) / self->vz + FIXED(1)) / 256;
+    gWorkBuf->flee.speedRatio = ((self->part->speed << 8) / self->vz + 0x100) / 256;
     if (gWorkBuf->flee.speedRatio > 4)
         gWorkBuf->flee.speedRatio = 4;
     if (gWorkBuf->flee.speedRatio <= 0)
@@ -112,9 +112,9 @@ u32 flee_start(struct Actor *self)
     target->savedState = NULL;
     luigi->savedState = NULL;
     mario->savedState = NULL;
-    target->motionSpeed = FIXED(1);
-    luigi->motionSpeed = FIXED(1);
-    mario->motionSpeed = FIXED(1);
+    target->motionSpeed = 0x100;
+    luigi->motionSpeed = 0x100;
+    mario->motionSpeed = 0x100;
     self->state = flee_init;
     luigi->count = 0;
     mario->count = 0;
@@ -185,20 +185,20 @@ static void flee_hop_back(struct Actor *self)
     {
         if (active->side == SIDE_HERO || active->side == SIDE_ENEMY)
         {
-            path_set_end(self, TO_PIXELS(active->baseX) + active->ofsX + 10,
-                         TO_PIXELS(active->baseY) + active->ofsY, 0, -1);
+            path_set_end(self, active->baseX / ONE_PIXEL + active->ofsX + 10,
+                         active->baseY / ONE_PIXEL + active->ofsY, 0, -1);
 
-            active->arcHeight = TO_PIXELS(self->baseZ) + 14;
-            path_set_jump_speed(active, FIXED(2));
+            active->arcHeight = self->baseZ / ONE_PIXEL + 14;
+            path_set_jump_speed(active, 0x200);
         }
     }
     else if (self->side == SIDE_HERO || self->side == SIDE_ENEMY)
     {
-        path_set_end(self, TO_PIXELS(self->baseX) + self->ofsX + 14, TO_PIXELS(self->baseY) + self->ofsY, 0,
+        path_set_end(self, self->baseX / ONE_PIXEL + self->ofsX + 14, self->baseY / ONE_PIXEL + self->ofsY, 0,
                      -1);
 
-        self->arcHeight = TO_PIXELS(self->baseZ) + 14;
-        path_set_jump_speed(self, FIXED(2));
+        self->arcHeight = self->baseZ / ONE_PIXEL + 14;
+        path_set_jump_speed(self, 0x200);
     }
 
     play_sound(SE_BRO_JUMP, -1);
@@ -283,11 +283,11 @@ static void flee_run(struct Actor *self)
 
     self->work[FLEE_X] -= 25;
 
-    self->posX -= PIXELS(2);
+    self->posX -= 2 * ONE_PIXEL;
     if (self->posX < self->work[FLEE_X])
         self->posX = self->work[FLEE_X];
 
-    stopX = PIXELS(gWorld->battleMap->camera_x()) + PIXELS(12);
+    stopX = gWorld->battleMap->camera_x() * ONE_PIXEL + 12 * ONE_PIXEL;
     if (stopX >= self->posX)
     {
         self->posX = stopX;
@@ -297,7 +297,7 @@ static void flee_run(struct Actor *self)
             s32 offsetY = self->sprite->y;
 
             path_set_end_on_screen(self, -12, offsetY, 0);
-            path_set_speed(self, FIXED(2));
+            path_set_speed(self, 0x200);
         }
 
         self->state = flee_leave;
@@ -469,7 +469,7 @@ void flee_coins_fall(struct Actor *self)
         particle->x += particle->vx;
         particle->y += particle->vy;
         particle->z += particle->vz;
-        particle->vz -= FIXED(0.4);
+        particle->vz -= 0x66;
 
         if (particle->z > 0)
         {
@@ -482,7 +482,7 @@ void flee_coins_fall(struct Actor *self)
         particle->vy /= 2;
 
         particle->vz = -particle->vz / 2;
-        if (particle->vz < PIXELS(1))
+        if (particle->vz < ONE_PIXEL)
         {
             particle->z = 0;
             prev->next = sprite_node_release(particle);
@@ -492,7 +492,7 @@ void flee_coins_fall(struct Actor *self)
 
 void flee_drop_coin(struct Actor *self)
 {
-    s32 speedBase = FIXED(1.5);
+    s32 speedBase = 0x180;
 
     if (gParty->coins != 0)
     {
@@ -502,14 +502,14 @@ void flee_drop_coin(struct Actor *self)
         gParty->coins--;
 
         coin = sprite_node_alloc_empty();
-        coin->x = self->baseX + PIXELS(6);
+        coin->x = self->baseX + 6 * ONE_PIXEL;
         coin->y = self->baseY;
-        coin->z = self->baseZ + PIXELS(self->ofsZ - 22);
+        coin->z = self->baseZ + (self->ofsZ - 22) * ONE_PIXEL;
         coin->vx = rand_below(speedBase, mt19937_next());
         coin->vx += speedBase;
-        coin->vy = FIXED(0.3) - rand_below(153, mt19937_next());
+        coin->vy = 0x4C - rand_below(153, mt19937_next());
         coin->vz = rand_below(speedBase, mt19937_next());
-        coin->vz += FIXED(2.5);
+        coin->vz += 0x280;
 
         head = self->child->node->chain;
         coin->next = head->next;

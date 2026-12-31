@@ -96,11 +96,11 @@ enum ChuckolaAnim
 };
 
 /* The field: a square with its corners cut off */
-#define FIELD_LOW PIXELS(88)
+#define FIELD_LOW (88 * ONE_PIXEL)
 
-#define FIELD_HIGH   PIXELS(168)
-#define FIELD_CENTER PIXELS(128)
-#define CORNER_SIZE  PIXELS(24)
+#define FIELD_HIGH   (168 * ONE_PIXEL)
+#define FIELD_CENTER (128 * ONE_PIXEL)
+#define CORNER_SIZE  (24 * ONE_PIXEL)
 #define CORNER_LOW   (FIELD_LOW + CORNER_SIZE)
 #define CORNER_HIGH  (FIELD_HIGH - CORNER_SIZE)
 
@@ -296,9 +296,9 @@ enum ChuckolaObjKind
 };
 
 /* The clock: the host walks across the screen to the goal and arrives when the time is over. */
-#define TIME_BAR_START PIXELS(16)
+#define TIME_BAR_START (16 * ONE_PIXEL)
 
-#define TIME_BAR_END PIXELS(224)
+#define TIME_BAR_END (224 * ONE_PIXEL)
 
 class TimeBar
 {
@@ -397,7 +397,7 @@ ChuckolaBro::ChuckolaBro(u32 kind, s32 distance, u32 index) : MiniObj(kind)
     hitTime = 0;
     this->index = index;
     sine = 0;
-    cosine = FIXED(1);
+    cosine = 0x100;
     this->distance = distance;
 }
 
@@ -411,7 +411,7 @@ ChuckolaPair::ChuckolaPair(struct MiniObjList *objList, s32 x, s32 y, s32 z)
     mode = PAIR_NO_INPUT;
     sine = 0;
     angle = 0;
-    cosine = FIXED(1);
+    cosine = 0x100;
     vec3_set(&pos, x, y, z);
 
     vec3_set(&step, 0, 0, 0);
@@ -538,8 +538,8 @@ void ChuckolaPair::update(struct ChuckolaField *field, struct MiniObjList *list)
     }
 
     angle = (angle + turn) & 0xFF;
-    bros[PARTY_MARIO]->sine = bros[PARTY_LUIGI]->sine = sine = SINE(angle);
-    bros[PARTY_MARIO]->cosine = bros[PARTY_LUIGI]->cosine = cosine = COSINE(angle);
+    bros[PARTY_MARIO]->sine = bros[PARTY_LUIGI]->sine = sine = gSineTable[angle & 0xFF] / 64;
+    bros[PARTY_MARIO]->cosine = bros[PARTY_LUIGI]->cosine = cosine = gCosineTable[angle & 0xFF] / 64;
     step.x = stepX;
     step.z = stepZ;
     field->keep_inside(&pos, &step);
@@ -570,8 +570,8 @@ ChuckolaRock::ChuckolaRock(struct Vec3 *src, struct Vec3 *dst, u32 kind) : MiniO
     s32 cosValue;
 
     angle = arc_tan2((dst->x - src->x) >> 8, (dst->z - src->z) >> 8) >> 8;
-    sinValue = SINE(angle);
-    cosValue = COSINE(angle);
+    sinValue = gSineTable[angle & 0xFF] / 64;
+    cosValue = gCosineTable[angle & 0xFF] / 64;
     velocity.y = 0;
     time = ROCK_LIFETIME;
 
@@ -633,12 +633,12 @@ void ChuckolaRock::step(struct ChuckolaPair *pair, struct MiniObjList *objs)
 
         if (proj < 0)
         {
-            dist = SQRT(relX * relX + relY * relY);
+            dist = gSqrt(relX * relX + relY * relY);
             insideSegment = 0;
         }
         else
         {
-            dist = DIV(abs(relX * dy - relY * dx), SQRT(distSq));
+            dist = DIV(abs(relX * dy - relY * dx), gSqrt(distSq));
             insideSegment = 1;
         }
 
@@ -768,7 +768,7 @@ void ChuckolaRock::step(struct ChuckolaPair *pair, struct MiniObjList *objs)
             return;
         }
 
-        sprite->scaleX = sprite->scaleY = smoothstep_lerp(FIXED(1), FIXED(0.0625), 10, time);
+        sprite->scaleX = sprite->scaleY = smoothstep_lerp(0x100, 0x10, 10, time);
         break;
 
     case ROCK_HIT:
@@ -785,7 +785,7 @@ void ChuckolaRock::step(struct ChuckolaPair *pair, struct MiniObjList *objs)
             return;
         }
 
-        sprite->scaleX = sprite->scaleY = smoothstep_lerp(FIXED(2), FIXED(0.0625), 20, time);
+        sprite->scaleX = sprite->scaleY = smoothstep_lerp(0x200, 0x10, 20, time);
         break;
     }
 }
@@ -876,8 +876,8 @@ Chuckorok::Chuckorok(s32 centerX, s32 centerZ, s32 angle, u32 radiusX, u32 radiu
     create_sprite(4, SPRITE_CHUCKOLA_BOUNCE, 0, CHUCKOROK_ANIM_THROW, 2);
     this->sprite->hold = 1;
     sprite = this->sprite;
-    sprite->scaleY = FIXED(2);
-    sprite->scaleX = FIXED(2);
+    sprite->scaleY = 0x200;
+    sprite->scaleX = 0x200;
 
     stateTimer = 0;
     hitTimer = 0;
@@ -890,12 +890,12 @@ Chuckorok::Chuckorok(s32 centerX, s32 centerZ, s32 angle, u32 radiusX, u32 radiu
     idleTime = rand_between(0, 128);
 
     vec3_set(&center, centerX, 0, centerZ);
-    startX = centerX + (((SINE(angle)) * radiusX) << 1);
-    startZ = (((COSINE(angle)) * radiusZ) << 1) + centerZ;
+    startX = centerX + (((gSineTable[angle & 0xFF] / 64) * radiusX) << 1);
+    startZ = (((gCosineTable[angle & 0xFF] / 64) * radiusZ) << 1) + centerZ;
     set_pos(startX, 0, startZ);
 
-    orbitX = centerX + (SINE(angle)) * radiusX;
-    orbitZ = (COSINE(angle)) * radiusZ + centerZ;
+    orbitX = centerX + (gSineTable[angle & 0xFF] / 64) * radiusX;
+    orbitZ = (gCosineTable[angle & 0xFF] / 64) * radiusZ + centerZ;
     move_to(orbitX, 0, orbitZ, moveTime + 60, MOVE_EASED);
     set_script(gChuckorokWaitScript);
 
@@ -924,12 +924,12 @@ bool Chuckorok::step(struct ChuckolaPair *pair, u32 turn, struct MiniObjList *li
             state = CHUCKOROK_ORBIT;
 
             sprite = this->sprite;
-            sprite->scaleY = FIXED(1);
-            sprite->scaleX = FIXED(1);
+            sprite->scaleY = 0x100;
+            sprite->scaleX = 0x100;
         }
         else
         {
-            scale = smoothstep_lerp(FIXED(2), FIXED(1), 60, stateTimer);
+            scale = smoothstep_lerp(0x200, 0x100, 60, stateTimer);
             sprite = this->sprite;
             sprite->scaleY = scale;
             sprite->scaleX = scale;
@@ -1014,8 +1014,8 @@ bool Chuckorok::step(struct ChuckolaPair *pair, u32 turn, struct MiniObjList *li
             sprite_set_anim(this->sprite, CHUCKOROK_ANIM_HURT_HIT, 0, NULL, 0);
         else
             sprite_set_anim(this->sprite, CHUCKOROK_ANIM_HIT, 0, NULL, 0);
-        move_to(center.x + SINE(angle) * radiusX * 2, 0, center.z + COSINE(angle) * radiusZ * 2, 60,
-                MOVE_STEADY);
+        move_to(center.x + gSineTable[angle & 0xFF] / 64 * radiusX * 2, 0,
+                center.z + gCosineTable[angle & 0xFF] / 64 * radiusZ * 2, 60, MOVE_STEADY);
         state = CHUCKOROK_KNOCKED;
         hits++;
         /* fall through */
@@ -1029,7 +1029,8 @@ bool Chuckorok::step(struct ChuckolaPair *pair, u32 turn, struct MiniObjList *li
         }
         else if ((hitTimer & 7) == 1)
         {
-            list->append(new (1, "K_SM", 0) ChuckolaTrail(&pos, SINE(angle) << 3, COSINE(angle) << 3));
+            list->append(new (1, "K_SM", 0) ChuckolaTrail(&pos, (gSineTable[angle & 0xFF] / 64) << 3,
+                                                          (gCosineTable[angle & 0xFF] / 64) << 3));
         }
         break;
 
@@ -1041,7 +1042,7 @@ bool Chuckorok::step(struct ChuckolaPair *pair, u32 turn, struct MiniObjList *li
             return false;
         }
 
-        scale = smoothstep_lerp(FIXED(1), FIXED(0.0625), 60, hitTimer);
+        scale = smoothstep_lerp(0x100, 0x10, 60, hitTimer);
         sprite = this->sprite;
         sprite->scaleY = scale;
         sprite->scaleX = scale;
@@ -1079,8 +1080,10 @@ bool Chuckorok::step(struct ChuckolaPair *pair, u32 turn, struct MiniObjList *li
         else
             sprite_set_anim(this->sprite, CHUCKOROK_ANIM_THROW, 0, NULL, 0);
         this->sprite->hold = 1;
-        set_pos(center.x + SINE(angle) * radiusX * 2, 0, center.z + COSINE(angle) * radiusZ * 2);
-        move_to(center.x + SINE(angle) * radiusX, 0, center.z + COSINE(angle) * radiusZ, 60, MOVE_EASED);
+        set_pos(center.x + gSineTable[angle & 0xFF] / 64 * radiusX * 2, 0,
+                center.z + gCosineTable[angle & 0xFF] / 64 * radiusZ * 2);
+        move_to(center.x + gSineTable[angle & 0xFF] / 64 * radiusX, 0,
+                center.z + gCosineTable[angle & 0xFF] / 64 * radiusZ, 60, MOVE_EASED);
 
         state = CHUCKOROK_APPEAR;
         break;
@@ -1096,7 +1099,8 @@ bool Chuckorok::step(struct ChuckolaPair *pair, u32 turn, struct MiniObjList *li
 void Chuckorok::orbit()
 {
     if (is_done())
-        move_to(center.x + SINE(angle) * radiusX, 0, center.z + COSINE(angle) * radiusZ, 22, MOVE_STEADY);
+        move_to(center.x + gSineTable[angle & 0xFF] / 64 * radiusX, 0,
+                center.z + gCosineTable[angle & 0xFF] / 64 * radiusZ, 22, MOVE_STEADY);
 }
 
 /* Makes a Chuckorok throw something at target: it charges first. */
@@ -1136,12 +1140,12 @@ TimeBar::TimeBar()
 {
     icon = new (0, "K_MI", 0) MiniObj(0);
     icon->create_sprite(4, SPRITE_CHUCKOLA_BOUNCE, 0, CHUCKOLA_ANIM_HOST_WALK, 2);
-    icon->pos.y = PIXELS(160);
+    icon->pos.y = 160 * ONE_PIXEL;
 
     label = new (0, "K_GL", 0) MiniObj(0);
     label->create_sprite(4, SPRITE_CHUCKOLA_BOUNCE, 0, gCounterSpriteRecordByLang[gSys.lang], 2);
     label->pos.x = TIME_BAR_END;
-    label->pos.y = PIXELS(160);
+    label->pos.y = 160 * ONE_PIXEL;
 
     boostFrames = 0;
     elapsed = 0;
@@ -1569,7 +1573,7 @@ ChuckolaGame::ChuckolaGame(u8 prio, const char *tag) : Task(prio, tag)
         if (value < 0)
             value += 63;
         sine = value >> 6;
-        value = COSINE(i * 8);
+        value = gCosineTable[(i * 8) & 0xFF] / 64;
         scroll[i][0] = (value >> 6) + 8;
         scroll[i][1] = (sine >> 7) + 48;
     }
@@ -2254,13 +2258,13 @@ void ChuckolaGame::play()
 void ChuckolaGame::draw()
 {
     struct ChuckolaPair *pair = this->pair;
-    s32 x = (pair->pos.x + FIELD_CENTER) / 2 - PIXELS(120);
-    s32 z = (pair->pos.z + FIELD_CENTER) / 2 - PIXELS(80);
+    s32 x = (pair->pos.x + FIELD_CENTER) / 2 - 120 * ONE_PIXEL;
+    s32 z = (pair->pos.z + FIELD_CENTER) / 2 - 80 * ONE_PIXEL;
     struct MiniObj *obj;
     s32 row;
 
-    x = x > 0 ? (x > PIXELS(16) ? PIXELS(16) : x) : 0;
-    z = z > 0 ? (z > PIXELS(96) ? PIXELS(96) : z) : 0;
+    x = x > 0 ? (x > 16 * ONE_PIXEL ? 16 * ONE_PIXEL : x) : 0;
+    z = z > 0 ? (z > 96 * ONE_PIXEL ? 96 * ONE_PIXEL : z) : 0;
     view->set_pos(x, z);
 
     for (obj = objs->head; obj != NULL; obj = obj->next)
@@ -2293,7 +2297,7 @@ void ChuckolaGame::draw()
         scoreLabel->set_value(this->pair->score);
 
     wavePhase = (wavePhase + 1) & 0xFF;
-    row = (SINE(wavePhase) >> 4) + 16;
+    row = ((gSineTable[wavePhase & 0xFF] / 64) >> 4) + 16;
     gHBlankScrollRows = &scroll[row > 1 ? (row >= 32 ? 31 : row) : 1];
 }
 

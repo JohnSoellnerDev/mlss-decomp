@@ -51,9 +51,9 @@ u32 mario_hammer_start(struct Actor *self)
     target->savedState = NULL;
     luigi->savedState = NULL;
     mario->savedState = NULL;
-    target->motionSpeed = FIXED(1);
-    luigi->motionSpeed = FIXED(1);
-    mario->motionSpeed = FIXED(1);
+    target->motionSpeed = 0x100;
+    luigi->motionSpeed = 0x100;
+    mario->motionSpeed = 0x100;
     self->state = mario_hammer_walk;
     luigi->count = 0;
     mario->count = 0;
@@ -72,13 +72,13 @@ static void mario_hammer_walk(struct Actor *self)
 
     if (self->part->status & STATUS_HEAVY)
     {
-        self->motionSpeed = FIXED(80) / 100;
+        self->motionSpeed = 0x5000 / 100;
         self->sprite->animSpeed = 80 * 16 / 100;
     }
 
     if (self->part->status & STATUS_LIGHT)
     {
-        self->motionSpeed = FIXED(160) / 100;
+        self->motionSpeed = 0xA000 / 100;
         self->sprite->animSpeed = 160 * 16 / 100;
     }
 
@@ -86,9 +86,9 @@ static void mario_hammer_walk(struct Actor *self)
 
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
     {
-        path_set_end(mario, TO_PIXELS(target->baseX) + target->ofsX - 32,
-                     TO_PIXELS(target->baseY) + target->ofsY, 0, -1);
-        path_set_speed(mario, FIXED(3));
+        path_set_end(mario, target->baseX / ONE_PIXEL + target->ofsX - 32,
+                     target->baseY / ONE_PIXEL + target->ofsY, 0, -1);
+        path_set_speed(mario, 0x300);
     }
 
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -251,7 +251,7 @@ static void mario_hammer_weak_hit(struct Actor *self)
         play_sound(SE_HAMMER_WEAK_HIT, -1);
 
         mario->statusArg = chance;
-        mario->statusExtra = FIXED(1);
+        mario->statusExtra = 0x100;
 
         bro_attack_hit(mario, target, 0, 0,
                        HIT_MARIO | HIT_HAMMER | HIT_SOLO | (0 << 8) | HIT_AS_HAMMER | HIT_PIERCES |
@@ -305,8 +305,9 @@ static void mario_hammer_weak_return(struct Actor *self)
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
             struct ActorPart *home = mario->part;
-            path_set_end(mario, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(mario, FIXED(4));
+            path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(mario, 0x400);
         }
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -326,8 +327,9 @@ static void mario_hammer_weak_return(struct Actor *self)
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
             struct ActorPart *home = luigi->part;
-            path_set_end(luigi, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(luigi, FIXED(4));
+            path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(luigi, 0x400);
         }
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
@@ -374,7 +376,7 @@ static void mario_hammer_good_hit(struct Actor *self)
         play_sound(SE_HAMMER_HIT, -1);
 
         mario->statusArg = chance;
-        mario->statusExtra = FIXED(1);
+        mario->statusExtra = 0x100;
 
         bro_attack_hit(mario, target, 0, 0,
                        HIT_MARIO | HIT_HAMMER | HIT_SOLO | (1 << 8) | HIT_AS_HAMMER | HIT_PIERCES |
@@ -450,8 +452,9 @@ static void mario_hammer_good_return(struct Actor *self)
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
             struct ActorPart *home = mario->part;
-            path_set_end(mario, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(mario, FIXED(4));
+            path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(mario, 0x400);
         }
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -471,8 +474,9 @@ static void mario_hammer_good_return(struct Actor *self)
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
             struct ActorPart *home = luigi->part;
-            path_set_end(luigi, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(luigi, FIXED(4));
+            path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(luigi, 0x400);
         }
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)

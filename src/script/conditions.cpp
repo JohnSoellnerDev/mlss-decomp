@@ -378,12 +378,12 @@ u8 cond_bro_near(struct Room *room, struct ScriptWatch *watch)
 /* Whether other is within reach of self: reach holds how far that is to each side (enum BoxEdge). */
 bool obj_reaches(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 above, s16 below)
 {
-    if (TO_PIXELS(self->posX) - reach[BOX_LEFT] <= TO_PIXELS(other->posX) &&
-        TO_PIXELS(self->posX) + reach[BOX_RIGHT] >= TO_PIXELS(other->posX) &&
-        TO_PIXELS(self->posY) - reach[BOX_TOP] <= TO_PIXELS(other->posY) &&
-        TO_PIXELS(self->posY) + reach[BOX_BOTTOM] >= TO_PIXELS(other->posY) &&
-        TO_PIXELS(self->posZ + self->zOffset) - below <= TO_PIXELS(other->posZ + other->zOffset) &&
-        TO_PIXELS(self->posZ + self->zOffset) + above >= TO_PIXELS(other->posZ + other->zOffset))
+    if (self->posX / ONE_PIXEL - reach[BOX_LEFT] <= other->posX / ONE_PIXEL &&
+        self->posX / ONE_PIXEL + reach[BOX_RIGHT] >= other->posX / ONE_PIXEL &&
+        self->posY / ONE_PIXEL - reach[BOX_TOP] <= other->posY / ONE_PIXEL &&
+        self->posY / ONE_PIXEL + reach[BOX_BOTTOM] >= other->posY / ONE_PIXEL &&
+        (self->posZ + self->zOffset) / ONE_PIXEL - below <= (other->posZ + other->zOffset) / ONE_PIXEL &&
+        (self->posZ + self->zOffset) / ONE_PIXEL + above >= (other->posZ + other->zOffset) / ONE_PIXEL)
     {
         return true;
     }
@@ -431,12 +431,12 @@ bool obj_sees(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 abo
         break;
     }
 
-    if (TO_PIXELS(self->posX) - left <= TO_PIXELS(other->posX) &&
-        TO_PIXELS(self->posX) + right >= TO_PIXELS(other->posX) &&
-        TO_PIXELS(self->posY) - top <= TO_PIXELS(other->posY) &&
-        TO_PIXELS(self->posY) + bottom >= TO_PIXELS(other->posY) &&
-        TO_PIXELS(self->posZ + self->zOffset) - below <= TO_PIXELS(other->posZ + other->zOffset) &&
-        TO_PIXELS(self->posZ + self->zOffset) + above >= TO_PIXELS(other->posZ + other->zOffset))
+    if (self->posX / ONE_PIXEL - left <= other->posX / ONE_PIXEL &&
+        self->posX / ONE_PIXEL + right >= other->posX / ONE_PIXEL &&
+        self->posY / ONE_PIXEL - top <= other->posY / ONE_PIXEL &&
+        self->posY / ONE_PIXEL + bottom >= other->posY / ONE_PIXEL &&
+        (self->posZ + self->zOffset) / ONE_PIXEL - below <= (other->posZ + other->zOffset) / ONE_PIXEL &&
+        (self->posZ + self->zOffset) / ONE_PIXEL + above >= (other->posZ + other->zOffset) / ONE_PIXEL)
     {
         return true;
     }
@@ -471,9 +471,9 @@ bool Room::find_able_bro(u8 *chosen)
 /* Whether the object is between the edges in area (enum BoxEdge), in pixels. */
 bool obj_is_in_area(s16 *area, struct FieldObj *obj, s16 above, s16 below)
 {
-    s16 x = TO_PIXELS(obj->posX);
-    s16 y = TO_PIXELS(obj->posY);
-    s16 z = TO_PIXELS(obj->posZ + obj->zOffset);
+    s16 x = obj->posX / ONE_PIXEL;
+    s16 y = obj->posY / ONE_PIXEL;
+    s16 z = (obj->posZ + obj->zOffset) / ONE_PIXEL;
 
     if (x < area[BOX_LEFT])
         return false;

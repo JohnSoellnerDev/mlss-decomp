@@ -194,12 +194,12 @@ static void fx_blue_spark_circle5_spread(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldZ = z;
-        z = (oldZ * COSINE(spin) - SINE(spin) * x) / 256;
-        x = (x * COSINE(spin) + SINE(spin) * oldZ) / 256;
+        z = (oldZ * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * x) / 256;
+        x = (x * (gCosineTable[spin & 0xFF] / 64) + gSineTable[spin & 0xFF] / 64 * oldZ) / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(64) - SINE(64) * z) / 256;
-        z = (z * COSINE(64) + SINE(64) * oldY) / 256;
+        y = (oldY * (gCosineTable[64] / 64) - gSineTable[64] / 64 * z) / 256;
+        z = (z * (gCosineTable[64] / 64) + gSineTable[64] / 64 * oldY) / 256;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -263,12 +263,12 @@ static void fx_white_twinkle_pair_spread(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldZ = z;
-        z = (oldZ * COSINE(0) - SINE(0) * x) / 256;
-        x = (x * COSINE(0) + SINE(0) * oldZ) / 256;
+        z = (oldZ * (gCosineTable[0] / 64) - gSineTable[0] / 64 * x) / 256;
+        x = (x * (gCosineTable[0] / 64) + gSineTable[0] / 64 * oldZ) / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(64) - SINE(64) * z) / 256;
-        z = (z * COSINE(64) + SINE(64) * oldY) / 256;
+        y = (oldY * (gCosineTable[64] / 64) - gSineTable[64] / 64 * z) / 256;
+        z = (z * (gCosineTable[64] / 64) + gSineTable[64] / 64 * oldY) / 256;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -328,12 +328,12 @@ static void fx_blue_spark_circle6_spread(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldZ = z;
-        z = (oldZ * COSINE(spin) - SINE(spin) * x) / 256;
-        x = (x * COSINE(spin) + SINE(spin) * oldZ) / 256;
+        z = (oldZ * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * x) / 256;
+        x = (x * (gCosineTable[spin & 0xFF] / 64) + gSineTable[spin & 0xFF] / 64 * oldZ) / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(64) - SINE(64) * z) / 256;
-        z = (z * COSINE(64) + SINE(64) * oldY) / 256;
+        y = (oldY * (gCosineTable[64] / 64) - gSineTable[64] / 64 * z) / 256;
+        z = (z * (gCosineTable[64] / 64) + gSineTable[64] / 64 * oldY) / 256;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -397,12 +397,12 @@ static void fx_white_twinkle_circle4_spread(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldZ = z;
-        z = (oldZ * COSINE(32) - SINE(32) * x) / 256;
-        x = (x * COSINE(32) + SINE(32) * oldZ) / 256;
+        z = (oldZ * (gCosineTable[32] / 64) - gSineTable[32] / 64 * x) / 256;
+        x = (x * (gCosineTable[32] / 64) + gSineTable[32] / 64 * oldZ) / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(64) - SINE(64) * z) / 256;
-        z = (z * COSINE(64) + SINE(64) * oldY) / 256;
+        y = (oldY * (gCosineTable[64] / 64) - gSineTable[64] / 64 * z) / 256;
+        z = (z * (gCosineTable[64] / 64) + gSineTable[64] / 64 * oldY) / 256;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -462,12 +462,12 @@ static void fx_blue_spark_circle8_spread_1(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldZ = z;
-        z = (oldZ * COSINE(spin) - SINE(spin) * x) / 256;
-        x = (x * COSINE(spin) + SINE(spin) * oldZ) / 256;
+        z = (oldZ * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * x) / 256;
+        x = (x * (gCosineTable[spin & 0xFF] / 64) + gSineTable[spin & 0xFF] / 64 * oldZ) / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(64) - SINE(64) * z) / 256;
-        z = (z * COSINE(64) + SINE(64) * oldY) / 256;
+        y = (oldY * (gCosineTable[64] / 64) - gSineTable[64] / 64 * z) / 256;
+        z = (z * (gCosineTable[64] / 64) + gSineTable[64] / 64 * oldY) / 256;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -531,12 +531,12 @@ static void fx_white_twinkle_circle6_spread(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldZ = z;
-        z = (oldZ * COSINE(0) - SINE(0) * x) / 256;
-        x = (x * COSINE(0) + SINE(0) * oldZ) / 256;
+        z = (oldZ * (gCosineTable[0] / 64) - gSineTable[0] / 64 * x) / 256;
+        x = (x * (gCosineTable[0] / 64) + gSineTable[0] / 64 * oldZ) / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(64) - SINE(64) * z) / 256;
-        z = (z * COSINE(64) + SINE(64) * oldY) / 256;
+        y = (oldY * (gCosineTable[64] / 64) - gSineTable[64] / 64 * z) / 256;
+        z = (z * (gCosineTable[64] / 64) + gSineTable[64] / 64 * oldY) / 256;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -704,12 +704,12 @@ static void fx_blue_spark_circle8_spread_2(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldZ = z;
-        z = (oldZ * COSINE(spin) - SINE(spin) * x) / 256;
-        x = (x * COSINE(spin) + SINE(spin) * oldZ) / 256;
+        z = (oldZ * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * x) / 256;
+        x = (x * (gCosineTable[spin & 0xFF] / 64) + gSineTable[spin & 0xFF] / 64 * oldZ) / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(64) - SINE(64) * z) / 256;
-        z = (z * COSINE(64) + SINE(64) * oldY) / 256;
+        y = (oldY * (gCosineTable[64] / 64) - gSineTable[64] / 64 * z) / 256;
+        z = (z * (gCosineTable[64] / 64) + gSineTable[64] / 64 * oldY) / 256;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -773,12 +773,12 @@ static void fx_white_twinkle_circle8_spread(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldZ = z;
-        z = (oldZ * COSINE(0) - SINE(0) * x) / 256;
-        x = (x * COSINE(0) + SINE(0) * oldZ) / 256;
+        z = (oldZ * (gCosineTable[0] / 64) - gSineTable[0] / 64 * x) / 256;
+        x = (x * (gCosineTable[0] / 64) + gSineTable[0] / 64 * oldZ) / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(64) - SINE(64) * z) / 256;
-        z = (z * COSINE(64) + SINE(64) * oldY) / 256;
+        y = (oldY * (gCosineTable[64] / 64) - gSineTable[64] / 64 * z) / 256;
+        z = (z * (gCosineTable[64] / 64) + gSineTable[64] / 64 * oldY) / 256;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -892,12 +892,12 @@ static void fx_green_spark_pair_spread(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldZ = z;
-        z = (oldZ * COSINE(spin) - SINE(spin) * x) / 256;
-        x = (x * COSINE(spin) + SINE(spin) * oldZ) / 256;
+        z = (oldZ * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * x) / 256;
+        x = (x * (gCosineTable[spin & 0xFF] / 64) + gSineTable[spin & 0xFF] / 64 * oldZ) / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(64) - SINE(64) * z) / 256;
-        z = (z * COSINE(64) + SINE(64) * oldY) / 256;
+        y = (oldY * (gCosineTable[64] / 64) - gSineTable[64] / 64 * z) / 256;
+        z = (z * (gCosineTable[64] / 64) + gSineTable[64] / 64 * oldY) / 256;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -964,12 +964,12 @@ static void fx_red_spark_pair_spread(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldZ = z;
-        z = (oldZ * COSINE(spin) - SINE(spin) * x) / 256;
-        x = (x * COSINE(spin) + SINE(spin) * oldZ) / 256;
+        z = (oldZ * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * x) / 256;
+        x = (x * (gCosineTable[spin & 0xFF] / 64) + gSineTable[spin & 0xFF] / 64 * oldZ) / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(64) - SINE(64) * z) / 256;
-        z = (z * COSINE(64) + SINE(64) * oldY) / 256;
+        y = (oldY * (gCosineTable[64] / 64) - gSineTable[64] / 64 * z) / 256;
+        z = (z * (gCosineTable[64] / 64) + gSineTable[64] / 64 * oldY) / 256;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -1033,12 +1033,12 @@ static void fx_gold_twinkle_pair_spread(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldZ = z;
-        z = (oldZ * COSINE(0) - SINE(0) * x) / 256;
-        x = (x * COSINE(0) + SINE(0) * oldZ) / 256;
+        z = (oldZ * (gCosineTable[0] / 64) - gSineTable[0] / 64 * x) / 256;
+        x = (x * (gCosineTable[0] / 64) + gSineTable[0] / 64 * oldZ) / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(64) - SINE(64) * z) / 256;
-        z = (z * COSINE(64) + SINE(64) * oldY) / 256;
+        y = (oldY * (gCosineTable[64] / 64) - gSineTable[64] / 64 * z) / 256;
+        z = (z * (gCosineTable[64] / 64) + gSineTable[64] / 64 * oldY) / 256;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -1098,12 +1098,12 @@ static void fx_green_spark_circle3_spread(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldZ = z;
-        z = (oldZ * COSINE(spin) - SINE(spin) * x) / 256;
-        x = (x * COSINE(spin) + SINE(spin) * oldZ) / 256;
+        z = (oldZ * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * x) / 256;
+        x = (x * (gCosineTable[spin & 0xFF] / 64) + gSineTable[spin & 0xFF] / 64 * oldZ) / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(64) - SINE(64) * z) / 256;
-        z = (z * COSINE(64) + SINE(64) * oldY) / 256;
+        y = (oldY * (gCosineTable[64] / 64) - gSineTable[64] / 64 * z) / 256;
+        z = (z * (gCosineTable[64] / 64) + gSineTable[64] / 64 * oldY) / 256;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -1170,12 +1170,12 @@ static void fx_red_spark_circle3_spread(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldZ = z;
-        z = (oldZ * COSINE(spin) - SINE(spin) * x) / 256;
-        x = (x * COSINE(spin) + SINE(spin) * oldZ) / 256;
+        z = (oldZ * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * x) / 256;
+        x = (x * (gCosineTable[spin & 0xFF] / 64) + gSineTable[spin & 0xFF] / 64 * oldZ) / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(64) - SINE(64) * z) / 256;
-        z = (z * COSINE(64) + SINE(64) * oldY) / 256;
+        y = (oldY * (gCosineTable[64] / 64) - gSineTable[64] / 64 * z) / 256;
+        z = (z * (gCosineTable[64] / 64) + gSineTable[64] / 64 * oldY) / 256;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -1239,12 +1239,12 @@ static void fx_gold_twinkle_circle4_spread(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldZ = z;
-        z = (oldZ * COSINE(32) - SINE(32) * x) / 256;
-        x = (x * COSINE(32) + SINE(32) * oldZ) / 256;
+        z = (oldZ * (gCosineTable[32] / 64) - gSineTable[32] / 64 * x) / 256;
+        x = (x * (gCosineTable[32] / 64) + gSineTable[32] / 64 * oldZ) / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(64) - SINE(64) * z) / 256;
-        z = (z * COSINE(64) + SINE(64) * oldY) / 256;
+        y = (oldY * (gCosineTable[64] / 64) - gSineTable[64] / 64 * z) / 256;
+        z = (z * (gCosineTable[64] / 64) + gSineTable[64] / 64 * oldY) / 256;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -1304,12 +1304,12 @@ static void fx_green_spark_circle4_spread_1(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldZ = z;
-        z = (oldZ * COSINE(spin) - SINE(spin) * x) / 256;
-        x = (x * COSINE(spin) + SINE(spin) * oldZ) / 256;
+        z = (oldZ * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * x) / 256;
+        x = (x * (gCosineTable[spin & 0xFF] / 64) + gSineTable[spin & 0xFF] / 64 * oldZ) / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(64) - SINE(64) * z) / 256;
-        z = (z * COSINE(64) + SINE(64) * oldY) / 256;
+        y = (oldY * (gCosineTable[64] / 64) - gSineTable[64] / 64 * z) / 256;
+        z = (z * (gCosineTable[64] / 64) + gSineTable[64] / 64 * oldY) / 256;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -1376,12 +1376,12 @@ static void fx_red_spark_circle4_spread_1(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldZ = z;
-        z = (oldZ * COSINE(spin) - SINE(spin) * x) / 256;
-        x = (x * COSINE(spin) + SINE(spin) * oldZ) / 256;
+        z = (oldZ * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * x) / 256;
+        x = (x * (gCosineTable[spin & 0xFF] / 64) + gSineTable[spin & 0xFF] / 64 * oldZ) / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(64) - SINE(64) * z) / 256;
-        z = (z * COSINE(64) + SINE(64) * oldY) / 256;
+        y = (oldY * (gCosineTable[64] / 64) - gSineTable[64] / 64 * z) / 256;
+        z = (z * (gCosineTable[64] / 64) + gSineTable[64] / 64 * oldY) / 256;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -1445,12 +1445,12 @@ static void fx_gold_twinkle_circle6_spread(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldZ = z;
-        z = (oldZ * COSINE(0) - SINE(0) * x) / 256;
-        x = (x * COSINE(0) + SINE(0) * oldZ) / 256;
+        z = (oldZ * (gCosineTable[0] / 64) - gSineTable[0] / 64 * x) / 256;
+        x = (x * (gCosineTable[0] / 64) + gSineTable[0] / 64 * oldZ) / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(64) - SINE(64) * z) / 256;
-        z = (z * COSINE(64) + SINE(64) * oldY) / 256;
+        y = (oldY * (gCosineTable[64] / 64) - gSineTable[64] / 64 * z) / 256;
+        z = (z * (gCosineTable[64] / 64) + gSineTable[64] / 64 * oldY) / 256;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -1618,12 +1618,12 @@ static void fx_green_spark_circle4_spread_2(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldZ = z;
-        z = (oldZ * COSINE(spin) - SINE(spin) * x) / 256;
-        x = (x * COSINE(spin) + SINE(spin) * oldZ) / 256;
+        z = (oldZ * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * x) / 256;
+        x = (x * (gCosineTable[spin & 0xFF] / 64) + gSineTable[spin & 0xFF] / 64 * oldZ) / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(64) - SINE(64) * z) / 256;
-        z = (z * COSINE(64) + SINE(64) * oldY) / 256;
+        y = (oldY * (gCosineTable[64] / 64) - gSineTable[64] / 64 * z) / 256;
+        z = (z * (gCosineTable[64] / 64) + gSineTable[64] / 64 * oldY) / 256;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -1690,12 +1690,12 @@ static void fx_red_spark_circle4_spread_2(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldZ = z;
-        z = (oldZ * COSINE(spin) - SINE(spin) * x) / 256;
-        x = (x * COSINE(spin) + SINE(spin) * oldZ) / 256;
+        z = (oldZ * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * x) / 256;
+        x = (x * (gCosineTable[spin & 0xFF] / 64) + gSineTable[spin & 0xFF] / 64 * oldZ) / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(64) - SINE(64) * z) / 256;
-        z = (z * COSINE(64) + SINE(64) * oldY) / 256;
+        y = (oldY * (gCosineTable[64] / 64) - gSineTable[64] / 64 * z) / 256;
+        z = (z * (gCosineTable[64] / 64) + gSineTable[64] / 64 * oldY) / 256;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -1759,12 +1759,12 @@ static void fx_gold_twinkle_circle8_spread(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldZ = z;
-        z = (oldZ * COSINE(0) - SINE(0) * x) / 256;
-        x = (x * COSINE(0) + SINE(0) * oldZ) / 256;
+        z = (oldZ * (gCosineTable[0] / 64) - gSineTable[0] / 64 * x) / 256;
+        x = (x * (gCosineTable[0] / 64) + gSineTable[0] / 64 * oldZ) / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(64) - SINE(64) * z) / 256;
-        z = (z * COSINE(64) + SINE(64) * oldY) / 256;
+        y = (oldY * (gCosineTable[64] / 64) - gSineTable[64] / 64 * z) / 256;
+        z = (z * (gCosineTable[64] / 64) + gSineTable[64] / 64 * oldY) / 256;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -1928,12 +1928,12 @@ static void fx_white_twinkle_circle4_turn(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldZ = z;
-        z = (oldZ * COSINE(spin) - SINE(spin) * x) / 256;
-        x = (x * COSINE(spin) + SINE(spin) * oldZ) / 256;
+        z = (oldZ * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * x) / 256;
+        x = (x * (gCosineTable[spin & 0xFF] / 64) + gSineTable[spin & 0xFF] / 64 * oldZ) / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(64) - SINE(64) * z) / 256;
-        z = (z * COSINE(64) + SINE(64) * oldY) / 256;
+        y = (oldY * (gCosineTable[64] / 64) - gSineTable[64] / 64 * z) / 256;
+        z = (z * (gCosineTable[64] / 64) + gSineTable[64] / 64 * oldY) / 256;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -1991,12 +1991,12 @@ static void fx_gold_twinkle_circle4_turn(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldZ = z;
-        z = (oldZ * COSINE(spin) - SINE(spin) * x) / 256;
-        x = (x * COSINE(spin) + SINE(spin) * oldZ) / 256;
+        z = (oldZ * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * x) / 256;
+        x = (x * (gCosineTable[spin & 0xFF] / 64) + gSineTable[spin & 0xFF] / 64 * oldZ) / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(64) - SINE(64) * z) / 256;
-        z = (z * COSINE(64) + SINE(64) * oldY) / 256;
+        y = (oldY * (gCosineTable[64] / 64) - gSineTable[64] / 64 * z) / 256;
+        z = (z * (gCosineTable[64] / 64) + gSineTable[64] / 64 * oldY) / 256;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -2164,12 +2164,12 @@ static void fx_yellow_spark_circle8_spread(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldZ = z;
-        z = (oldZ * COSINE(spin) - SINE(spin) * x) / 256;
-        x = (x * COSINE(spin) + SINE(spin) * oldZ) / 256;
+        z = (oldZ * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * x) / 256;
+        x = (x * (gCosineTable[spin & 0xFF] / 64) + gSineTable[spin & 0xFF] / 64 * oldZ) / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(64) - SINE(64) * z) / 256;
-        z = (z * COSINE(64) + SINE(64) * oldY) / 256;
+        y = (oldY * (gCosineTable[64] / 64) - gSineTable[64] / 64 * z) / 256;
+        z = (z * (gCosineTable[64] / 64) + gSineTable[64] / 64 * oldY) / 256;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -2233,12 +2233,12 @@ static void fx_yellow_twinkle_circle8_spread(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldZ = z;
-        z = (oldZ * COSINE(0) - SINE(0) * x) / 256;
-        x = (x * COSINE(0) + SINE(0) * oldZ) / 256;
+        z = (oldZ * (gCosineTable[0] / 64) - gSineTable[0] / 64 * x) / 256;
+        x = (x * (gCosineTable[0] / 64) + gSineTable[0] / 64 * oldZ) / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(64) - SINE(64) * z) / 256;
-        z = (z * COSINE(64) + SINE(64) * oldY) / 256;
+        y = (oldY * (gCosineTable[64] / 64) - gSineTable[64] / 64 * z) / 256;
+        z = (z * (gCosineTable[64] / 64) + gSineTable[64] / 64 * oldY) / 256;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -2297,14 +2297,14 @@ static void fx_green_smoke_ring4_spread(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldZ = z;
-        z = (oldZ * COSINE(spin) - SINE(spin) * x) / 256;
-        x = (x * COSINE(spin) + SINE(spin) * oldZ) / 256;
+        z = (oldZ * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * x) / 256;
+        x = (x * (gCosineTable[spin & 0xFF] / 64) + gSineTable[spin & 0xFF] / 64 * oldZ) / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(12) - SINE(12) * z) / 256;
-        z = (z * COSINE(12) + SINE(12) * oldY) / 256;
+        y = (oldY * (gCosineTable[12] / 64) - gSineTable[12] / 64 * z) / 256;
+        z = (z * (gCosineTable[12] / 64) + gSineTable[12] / 64 * oldY) / 256;
 
-        y -= PIXELS(8);
+        y -= 8 * ONE_PIXEL;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -2598,8 +2598,8 @@ static void fx_star_twins_shrink_125(struct PointModel *obj)
         gActiveObjList->oamCur = oam;
 
     age++;
-    sprite->scaleX = FIXED(1.25) - age;
-    sprite->scaleY = FIXED(1.25) - age;
+    sprite->scaleX = 0x140 - age;
+    sprite->scaleY = 0x140 - age;
 
     data = obj->data;
     *data++ = unused;
@@ -2651,8 +2651,8 @@ static void fx_star_twins_shrink_125_flip(struct PointModel *obj)
         gActiveObjList->oamCur = oam;
 
     age++;
-    sprite->scaleX = FIXED(1.25) - age;
-    sprite->scaleY = FIXED(1.25) - age;
+    sprite->scaleX = 0x140 - age;
+    sprite->scaleY = 0x140 - age;
 
     data = obj->data;
     *data++ = unused;
@@ -2704,8 +2704,8 @@ static void fx_star_twins_shrink_140(struct PointModel *obj)
         gActiveObjList->oamCur = oam;
 
     age++;
-    sprite->scaleX = FIXED(1.41) - age;
-    sprite->scaleY = FIXED(1.41) - age;
+    sprite->scaleX = 0x168 - age;
+    sprite->scaleY = 0x168 - age;
 
     data = obj->data;
     *data++ = unused;
@@ -2757,8 +2757,8 @@ static void fx_star_twins_shrink_140_flip(struct PointModel *obj)
         gActiveObjList->oamCur = oam;
 
     age++;
-    sprite->scaleX = FIXED(1.41) - age;
-    sprite->scaleY = FIXED(1.41) - age;
+    sprite->scaleX = 0x168 - age;
+    sprite->scaleY = 0x168 - age;
 
     data = obj->data;
     *data++ = unused;
@@ -2810,8 +2810,8 @@ static void fx_star_twins_shrink_156(struct PointModel *obj)
         gActiveObjList->oamCur = oam;
 
     age++;
-    sprite->scaleX = FIXED(1.5625) - age;
-    sprite->scaleY = FIXED(1.5625) - age;
+    sprite->scaleX = 0x190 - age;
+    sprite->scaleY = 0x190 - age;
 
     data = obj->data;
     *data++ = unused;
@@ -2863,8 +2863,8 @@ static void fx_star_twins_shrink_156_flip(struct PointModel *obj)
         gActiveObjList->oamCur = oam;
 
     age++;
-    sprite->scaleX = FIXED(1.5625) - age;
-    sprite->scaleY = FIXED(1.5625) - age;
+    sprite->scaleX = 0x190 - age;
+    sprite->scaleY = 0x190 - age;
 
     data = obj->data;
     *data++ = unused;
@@ -2899,12 +2899,12 @@ static void fx_sparkle_circle6_spread(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldZ = z;
-        z = (oldZ * COSINE(0) - SINE(0) * x) / 256;
-        x = (x * COSINE(0) + SINE(0) * oldZ) / 256;
+        z = (oldZ * (gCosineTable[0] / 64) - gSineTable[0] / 64 * x) / 256;
+        x = (x * (gCosineTable[0] / 64) + gSineTable[0] / 64 * oldZ) / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(64) - SINE(64) * z) / 256;
-        z = (z * COSINE(64) + SINE(64) * oldY) / 256;
+        y = (oldY * (gCosineTable[64] / 64) - gSineTable[64] / 64 * z) / 256;
+        z = (z * (gCosineTable[64] / 64) + gSineTable[64] / 64 * oldY) / 256;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -2961,12 +2961,12 @@ static void fx_sparkle_circle8_spread(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldZ = z;
-        z = (oldZ * COSINE(0) - SINE(0) * x) / 256;
-        x = (x * COSINE(0) + SINE(0) * oldZ) / 256;
+        z = (oldZ * (gCosineTable[0] / 64) - gSineTable[0] / 64 * x) / 256;
+        x = (x * (gCosineTable[0] / 64) + gSineTable[0] / 64 * oldZ) / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(64) - SINE(64) * z) / 256;
-        z = (z * COSINE(64) + SINE(64) * oldY) / 256;
+        y = (oldY * (gCosineTable[64] / 64) - gSineTable[64] / 64 * z) / 256;
+        z = (z * (gCosineTable[64] / 64) + gSineTable[64] / 64 * oldY) / 256;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -3119,8 +3119,8 @@ static void fx_star_circle6_spread_125(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(64) - SINE(64) * z) / 256;
-        z = (z * COSINE(64) + SINE(64) * oldY) / 256;
+        y = (oldY * (gCosineTable[64] / 64) - gSineTable[64] / 64 * z) / 256;
+        z = (z * (gCosineTable[64] / 64) + gSineTable[64] / 64 * oldY) / 256;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -3145,8 +3145,8 @@ static void fx_star_circle6_spread_125(struct PointModel *obj)
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 3) / 4;
     age++;
-    sprite->scaleX = FIXED(1.25) - age;
-    sprite->scaleY = FIXED(1.25) - age;
+    sprite->scaleX = 0x140 - age;
+    sprite->scaleY = 0x140 - age;
 
     data = obj->data;
     *data++ = zoom;
@@ -3184,8 +3184,8 @@ static void fx_star_circle6_spread_140(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(64) - SINE(64) * z) / 256;
-        z = (z * COSINE(64) + SINE(64) * oldY) / 256;
+        y = (oldY * (gCosineTable[64] / 64) - gSineTable[64] / 64 * z) / 256;
+        z = (z * (gCosineTable[64] / 64) + gSineTable[64] / 64 * oldY) / 256;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -3249,8 +3249,8 @@ static void fx_star_circle6_spread_156(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(64) - SINE(64) * z) / 256;
-        z = (z * COSINE(64) + SINE(64) * oldY) / 256;
+        y = (oldY * (gCosineTable[64] / 64) - gSineTable[64] / 64 * z) / 256;
+        z = (z * (gCosineTable[64] / 64) + gSineTable[64] / 64 * oldY) / 256;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -3500,12 +3500,12 @@ static void fx_ember_circle6_spread(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldZ = z;
-        z = (oldZ * COSINE(32) - SINE(32) * x) / 256;
-        x = (x * COSINE(32) + SINE(32) * oldZ) / 256;
+        z = (oldZ * (gCosineTable[32] / 64) - gSineTable[32] / 64 * x) / 256;
+        x = (x * (gCosineTable[32] / 64) + gSineTable[32] / 64 * oldZ) / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(64) - SINE(64) * z) / 256;
-        z = (z * COSINE(64) + SINE(64) * oldY) / 256;
+        y = (oldY * (gCosineTable[64] / 64) - gSineTable[64] / 64 * z) / 256;
+        z = (z * (gCosineTable[64] / 64) + gSineTable[64] / 64 * oldY) / 256;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -3562,12 +3562,12 @@ static void fx_ember_circle8_spread(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldZ = z;
-        z = (oldZ * COSINE(32) - SINE(32) * x) / 256;
-        x = (x * COSINE(32) + SINE(32) * oldZ) / 256;
+        z = (oldZ * (gCosineTable[32] / 64) - gSineTable[32] / 64 * x) / 256;
+        x = (x * (gCosineTable[32] / 64) + gSineTable[32] / 64 * oldZ) / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(64) - SINE(64) * z) / 256;
-        z = (z * COSINE(64) + SINE(64) * oldY) / 256;
+        y = (oldY * (gCosineTable[64] / 64) - gSineTable[64] / 64 * z) / 256;
+        z = (z * (gCosineTable[64] / 64) + gSineTable[64] / 64 * oldY) / 256;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -3624,12 +3624,12 @@ static void fx_big_ember_circle8_spread(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldZ = z;
-        z = (oldZ * COSINE(32) - SINE(32) * x) / 256;
-        x = (x * COSINE(32) + SINE(32) * oldZ) / 256;
+        z = (oldZ * (gCosineTable[32] / 64) - gSineTable[32] / 64 * x) / 256;
+        x = (x * (gCosineTable[32] / 64) + gSineTable[32] / 64 * oldZ) / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(64) - SINE(64) * z) / 256;
-        z = (z * COSINE(64) + SINE(64) * oldY) / 256;
+        y = (oldY * (gCosineTable[64] / 64) - gSineTable[64] / 64 * z) / 256;
+        z = (z * (gCosineTable[64] / 64) + gSineTable[64] / 64 * oldY) / 256;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -4015,12 +4015,12 @@ static void fx_blue_spark_ring8_spread(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldZ = z;
-        z = (oldZ * COSINE(32) - SINE(32) * x) / 256;
-        x = (x * COSINE(32) + SINE(32) * oldZ) / 256;
+        z = (oldZ * (gCosineTable[32] / 64) - gSineTable[32] / 64 * x) / 256;
+        x = (x * (gCosineTable[32] / 64) + gSineTable[32] / 64 * oldZ) / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(16) - SINE(16) * z) / 256;
-        z = (z * COSINE(16) + SINE(16) * oldY) / 256;
+        y = (oldY * (gCosineTable[16] / 64) - gSineTable[16] / 64 * z) / 256;
+        z = (z * (gCosineTable[16] / 64) + gSineTable[16] / 64 * oldY) / 256;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -4747,14 +4747,14 @@ static void fx_smoke_ring8_spread_fast(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldZ = z;
-        z = (oldZ * COSINE(spin) - SINE(spin) * x) / 256;
-        x = (x * COSINE(spin) + SINE(spin) * oldZ) / 256;
+        z = (oldZ * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * x) / 256;
+        x = (x * (gCosineTable[spin & 0xFF] / 64) + gSineTable[spin & 0xFF] / 64 * oldZ) / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(12) - SINE(12) * z) / 256;
-        z = (z * COSINE(12) + SINE(12) * oldY) / 256;
+        y = (oldY * (gCosineTable[12] / 64) - gSineTable[12] / 64 * z) / 256;
+        z = (z * (gCosineTable[12] / 64) + gSineTable[12] / 64 * oldY) / 256;
 
-        y -= PIXELS(8);
+        y -= 8 * ONE_PIXEL;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -4817,14 +4817,14 @@ static void fx_smoke_ring8_spread_slow(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldZ = z;
-        z = (oldZ * COSINE(spin) - SINE(spin) * x) / 256;
-        x = (x * COSINE(spin) + SINE(spin) * oldZ) / 256;
+        z = (oldZ * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * x) / 256;
+        x = (x * (gCosineTable[spin & 0xFF] / 64) + gSineTable[spin & 0xFF] / 64 * oldZ) / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(12) - SINE(12) * z) / 256;
-        z = (z * COSINE(12) + SINE(12) * oldY) / 256;
+        y = (oldY * (gCosineTable[12] / 64) - gSineTable[12] / 64 * z) / 256;
+        z = (z * (gCosineTable[12] / 64) + gSineTable[12] / 64 * oldY) / 256;
 
-        y -= PIXELS(8);
+        y -= 8 * ONE_PIXEL;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -4886,14 +4886,14 @@ static void fx_smoke_ring4_spread_small(struct PointModel *obj)
         z = z * zoom / 256;
 
         s32 oldZ = z;
-        z = (oldZ * COSINE(64) - SINE(64) * x) / 256;
-        x = (x * COSINE(64) + SINE(64) * oldZ) / 256;
+        z = (oldZ * (gCosineTable[64] / 64) - gSineTable[64] / 64 * x) / 256;
+        x = (x * (gCosineTable[64] / 64) + gSineTable[64] / 64 * oldZ) / 256;
 
         s32 oldY = y;
-        y = (oldY * COSINE(12) - SINE(12) * z) / 256;
-        z = (z * COSINE(12) + SINE(12) * oldY) / 256;
+        y = (oldY * (gCosineTable[12] / 64) - gSineTable[12] / 64 * z) / 256;
+        z = (z * (gCosineTable[12] / 64) + gSineTable[12] / 64 * oldY) / 256;
 
-        y -= PIXELS(8);
+        y -= 8 * ONE_PIXEL;
 
         if (obj->mirrored)
             x = obj->x - x / 256;

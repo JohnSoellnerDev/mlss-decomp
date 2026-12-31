@@ -467,4 +467,25 @@ struct GunnerGuyParams
     s8 wait[4];
 };
 
+/* Where a box is in the parameters (enemy_load_box), in bytes */
+enum ParamsBox
+{
+    SIGHT_BOX = 28, /* SightParams, SharpeaParams and ChuckGuyParams */
+    CHEEP_CHEEP_CHASE_REACH = 34,
+    CHEEP_CHEEP_HOP_REACH = 38,
+    LAKIPEA_SEND_BOX = 34,
+    VIRUS_SIGHT = 30,
+    ANUBOO_SIGHT = 0
+};
+
+/* Where a group of numbers is in the parameters (enemy_load_wander, enemy_load_timer and the like), in u16 */
+enum ParamsGroup
+{
+    HUNT_LOOK_INTERVAL = 11,
+    HUNT_CHASE = 15,
+    BEANIE_GLIDE_WAIT = 28,
+    BEANIE_GLIDE = 32,
+    SPINY_CHASE = 16
+};
+
 #endif /* GUARD_STRUCT_ENEMY_PARAMS_H */

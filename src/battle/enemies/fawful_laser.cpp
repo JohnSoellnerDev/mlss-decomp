@@ -126,7 +126,7 @@ static void fawful_laser_add_blocks(struct Actor *obj)
             child->drawDepth = hero->drawDepth - 1;
             child->posX = hero->baseX;
             child->posY = hero->baseY;
-            child->posZ = PIXELS(160);
+            child->posZ = 160 * ONE_PIXEL;
             child->target = hero;
             child->state = laser_block_start;
             obj->part->body.work[LASER_SWEEP_BLOCKS]++;
@@ -148,8 +148,8 @@ static void fawful_laser_add_clock(struct Actor *obj)
 
         child->noShadow = 1;
         child->drawDepth = obj->drawDepth - 1;
-        child->posX += PIXELS(32);
-        child->posZ += PIXELS(32);
+        child->posX += 32 * ONE_PIXEL;
+        child->posZ += 32 * ONE_PIXEL;
         sprite_set_action(child, 5, SAME_SPRITE, 0); /* the number 5 */
         child->sprite->flipX = 0;
         sprite_set_action(obj, FAWFUL_WAITS, SAME_SPRITE, 0);
@@ -169,8 +169,8 @@ static void fawful_laser_count_down(struct Actor *obj)
         if (obj->work[LASER_COUNTDOWN_EFFECT_TIMER] == 0)
         {
             obj->work[LASER_COUNTDOWN_EFFECT_TIMER] = 20;
-            effect_spawn_at(EFFECT_LASER_GATHERS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                            TO_PIXELS(obj->baseZ), obj);
+            effect_spawn_at(EFFECT_LASER_GATHERS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                            obj->baseZ / ONE_PIXEL, obj);
         }
     }
 
@@ -186,8 +186,8 @@ static void fawful_laser_count_down(struct Actor *obj)
         else
         {
             sprite_hide(obj->child->sprite);
-            effect_spawn_at(EFFECT_LASER_DARKENS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                            TO_PIXELS(obj->baseZ), obj);
+            effect_spawn_at(EFFECT_LASER_DARKENS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                            obj->baseZ / ONE_PIXEL, obj);
             sprite_set_action(obj, FAWFUL_CHARGES_LASER, SAME_SPRITE, 0);
             obj->sprite->endMode = ANIM_LOOP;
 
@@ -206,8 +206,8 @@ static void fawful_laser_shoot(struct Actor *obj)
 
     if (obj->sprite->animDone)
     {
-        effect_spawn_at(EFFECT_LASER_SHOT, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_LASER_SHOT, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
 
         child = obj->child;
         child->posX = obj->posX;
@@ -246,9 +246,9 @@ static void fawful_laser_shoot(struct Actor *obj)
 
 static void laser_block_start(struct Actor *obj)
 {
-    path_set_end(obj, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                 (obj->target->part->id == PART_ID_MARIO) ? 34 : 38, FIXED(1));
-    path_set_speed(obj, FIXED(3));
+    path_set_end(obj, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                 (obj->target->part->id == PART_ID_MARIO) ? 34 : 38, 0x100);
+    path_set_speed(obj, 0x300);
     play_sound(SE_COMES_DOWN, -1);
 
     contact_list_add_enemy(obj);
@@ -291,7 +291,7 @@ static void laser_block_hover(struct Actor *obj)
 {
     struct Actor *hero;
 
-    if (obj->baseZ > PIXELS(obj->targetZ >> 16) || obj->dh > 0)
+    if (obj->baseZ > (obj->targetZ >> 16) * ONE_PIXEL || obj->dh > 0)
     {
         if (obj->work[LASER_BLOCK_RISE] != 0)
         {
@@ -301,10 +301,10 @@ static void laser_block_hover(struct Actor *obj)
 
         obj->dh -= 160;
         obj->posZ += obj->dh;
-        if (obj->posZ <= PIXELS(obj->targetZ >> 16))
+        if (obj->posZ <= (obj->targetZ >> 16) * ONE_PIXEL)
         {
             obj->dh = 0;
-            obj->posZ = PIXELS(obj->targetZ >> 16);
+            obj->posZ = (obj->targetZ >> 16) * ONE_PIXEL;
             sprite_set_action(obj, LASER_BLOCK_HOVERS, SAME_SPRITE, 0);
         }
     }
@@ -319,8 +319,8 @@ static void laser_block_hover(struct Actor *obj)
     if (obj->part->enemyState == LASER_IS_OVER)
     {
         contact_list_remove(obj);
-        path_set_end(obj, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), 160, FIXED(1));
-        path_set_speed(obj, FIXED(4));
+        path_set_end(obj, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, 160, 0x100);
+        path_set_speed(obj, 0x400);
         sprite_set_action(obj, LASER_BLOCK_FLIES, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_LOOP;
 
@@ -337,15 +337,15 @@ static s32 laser_block_touch(struct Actor *obj, struct Actor *hitter, s32 face)
         obj->dx -= 1;
     if (obj->dx == 0)
     {
-        effect_spawn_at(EFFECT_LASER_BLOCK_BREAKS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), NULL);
+        effect_spawn_at(EFFECT_LASER_BLOCK_BREAKS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, NULL);
         play_sound(SE_BUMP, -1);
         actor_release(obj);
         return -2;
     }
 
-    obj->dh = PIXELS(3);
-    obj->work[LASER_BLOCK_RISE] = PIXELS(3);
+    obj->dh = 3 * ONE_PIXEL;
+    obj->work[LASER_BLOCK_RISE] = 3 * ONE_PIXEL;
     sprite_set_action(obj, LASER_BLOCK_IS_HIT, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_LOOP;
 
@@ -359,7 +359,7 @@ static void sweep_laser_grow(struct Actor *obj)
     struct Actor *child;
 
     obj->dh = 0;
-    obj->work[SWEEP_LASER_ANGLE] = ANGLE_TO_SPIN(gLaserBeamAngles);
+    obj->work[SWEEP_LASER_ANGLE] = gLaserBeamAngles * 0x100;
 
     sweep_laser_stretch(obj);
     if (obj->child->sprite->animDone)
@@ -384,7 +384,7 @@ static void sweep_laser_sweep(struct Actor *obj)
     s32 step = gLaserBeamSpeeds[obj->dh];
     s8 *angles = &gLaserBeamAngles;
     s32 next = obj->dh + 1;
-    s32 goal = ANGLE_TO_SPIN(angles[next]);
+    s32 goal = angles[next] * 0x100;
     s32 angle = obj->work[SWEEP_LASER_ANGLE] + step;
     s32 i;
     struct Actor *child;
@@ -408,7 +408,7 @@ static void sweep_laser_sweep(struct Actor *obj)
 
         if (hero->side == SIDE_HERO)
         {
-            if (hero->hold == 0 && hero->baseZ <= PIXELS(12))
+            if (hero->hold == 0 && hero->baseZ <= 12 * ONE_PIXEL)
             {
                 s32 fromX = obj->baseX;
                 s32 fromY = obj->baseY;
@@ -416,10 +416,12 @@ static void sweep_laser_sweep(struct Actor *obj)
 
                 gWorld->battleMap->world_to_screen(&fromX, &fromY, &fromZ, 0);
                 toX = hero->baseX;
-                toY = hero->baseY - PIXELS(20);
+                toY = hero->baseY - 20 * ONE_PIXEL;
                 toZ = 0;
                 gWorld->battleMap->world_to_screen(&toX, &toY, &toZ, 0);
-                distance = ((toX - fromX) * SINE(angle / 256) + (toY - fromY) * COSINE(angle / 256)) / 0x2000;
+                distance = ((toX - fromX) * (gSineTable[(angle / 256) & 0xFF] / 64) +
+                            (toY - fromY) * (gCosineTable[(angle / 256) & 0xFF] / 64)) /
+                           0x2000;
                 if (distance * distance < 64 * 64)
                     enemy_attack_hit(obj, hero, FACE_UNKNOWN);
             }
@@ -471,8 +473,8 @@ static void sweep_laser_stretch(struct Actor *obj)
     baseY = obj->baseY;
     baseZ = obj->baseZ;
 
-    dx = -COSINE(angle / 256) * 320;
-    dy = SINE(angle / 256) * 320;
+    dx = -(gCosineTable[(angle / 256) & 0xFF] / 64) * 320;
+    dy = gSineTable[(angle / 256) & 0xFF] / 64 * 320;
     dz = 0;
     for (node = (struct SpriteNode *)&child->nodes, step = 1; node != NULL; node = node->next, step += 2)
     {

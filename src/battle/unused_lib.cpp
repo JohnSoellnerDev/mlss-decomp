@@ -62,7 +62,7 @@ void unused_motion_start(struct Actor *m)
         tx = (tx - m->posX) / 4;
         ty = (ty - m->posY) / 4;
         th = (th - m->posZ) / 4;
-        dist = SQRT(tx * tx + ty * ty + th * th);
+        dist = gSqrt(tx * tx + ty * ty + th * th);
         motionIndex = DIV(dist << 6, m->motionSpeed / 16);
     }
 
@@ -70,7 +70,7 @@ void unused_motion_start(struct Actor *m)
     m->arrived = 0;
     m->motionSpeed = 0;
     m->motionStart = 0;
-    m->progress = FIXED(1);
+    m->progress = 0x100;
 }
 
 void unused_other_hero_go_home(struct Actor *obj)

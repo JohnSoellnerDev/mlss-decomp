@@ -104,16 +104,16 @@ struct ViewModel *view_model_build(struct ViewModel *model, struct ModelFace *tr
     model->angleX = 0;
     model->angleY = 0;
     model->angleZ = 0;
-    model->scale = FIXED(1);
-    model->scaleZ = FIXED(1);
+    model->scale = 0x100;
+    model->scaleZ = 0x100;
 
-    model->x = PIXELS(120);
-    model->y = PIXELS(80);
+    model->x = 120 * ONE_PIXEL;
+    model->y = 80 * ONE_PIXEL;
     model->z = 0;
 
     model->lightX = 0;
-    model->lightY = PIXELS(160);
-    model->lightZ = PIXELS(160);
+    model->lightY = 160 * ONE_PIXEL;
+    model->lightZ = 160 * ONE_PIXEL;
     model->shadeLit = 16;
     model->shadeDark = -16;
 
@@ -192,8 +192,8 @@ void view_model_draw(struct ViewModel *model, u32 *colourCount)
         if (a != 0)
         {
             s32 a0 = *pa;
-            *pa = (a0 * COSINE(a) - SINE(a) * *pb) / 256;
-            *pb = (*pb * COSINE(a) + SINE(a) * a0) / 256;
+            *pa = (a0 * (gCosineTable[a & 0xFF] / 64) - gSineTable[a & 0xFF] / 64 * *pb) / 256;
+            *pb = (*pb * (gCosineTable[a & 0xFF] / 64) + gSineTable[a & 0xFF] / 64 * a0) / 256;
         }
 
         pa = &vertex->pos.z;
@@ -202,8 +202,8 @@ void view_model_draw(struct ViewModel *model, u32 *colourCount)
         if (a != 0)
         {
             s32 a0 = *pa;
-            *pa = (a0 * COSINE(a) - SINE(a) * *pb) / 256;
-            *pb = (*pb * COSINE(a) + SINE(a) * a0) / 256;
+            *pa = (a0 * (gCosineTable[a & 0xFF] / 64) - gSineTable[a & 0xFF] / 64 * *pb) / 256;
+            *pb = (*pb * (gCosineTable[a & 0xFF] / 64) + gSineTable[a & 0xFF] / 64 * a0) / 256;
         }
 
         pa = &vertex->pos.x;
@@ -212,8 +212,8 @@ void view_model_draw(struct ViewModel *model, u32 *colourCount)
         if (a != 0)
         {
             s32 a0 = *pa;
-            *pa = (a0 * COSINE(a) - SINE(a) * *pb) / 256;
-            *pb = (*pb * COSINE(a) + SINE(a) * a0) / 256;
+            *pa = (a0 * (gCosineTable[a & 0xFF] / 64) - gSineTable[a & 0xFF] / 64 * *pb) / 256;
+            *pb = (*pb * (gCosineTable[a & 0xFF] / 64) + gSineTable[a & 0xFF] / 64 * a0) / 256;
         }
 
         vertex->pos.x = vertex->pos.x * model->scale / 256;
@@ -248,11 +248,11 @@ void view_model_draw(struct ViewModel *model, u32 *colourCount)
             continue; /* seen from behind */
 
         /* the sprite: a right triangle of 32 pixels that the matrix turns into this one */
-        pos[0] = (bx + cx) / PIXELS(2) - 16;
-        pos[1] = (by + cy) / PIXELS(2) - 16;
-        pos[0] += TO_PIXELS(model->x);
-        pos[1] += TO_PIXELS(model->y);
-        pos[2] = TO_PIXELS(model->z);
+        pos[0] = (bx + cx) / (2 * ONE_PIXEL) - 16;
+        pos[1] = (by + cy) / (2 * ONE_PIXEL) - 16;
+        pos[0] += model->x / ONE_PIXEL;
+        pos[1] += model->y / ONE_PIXEL;
+        pos[2] = model->z / ONE_PIXEL;
         world_to_screen(&pos[0], &pos[1], &pos[2], 0);
         if (pos[0] < -32 || pos[1] < -32 || pos[0] > SCREEN_WIDTH + 32 || pos[1] > SCREEN_HEIGHT + 32)
             continue;
@@ -299,14 +299,14 @@ void view_model_draw(struct ViewModel *model, u32 *colourCount)
         normalX = (abY * acZ - acY * abZ) / (128 * 256);
         normalY = (abZ * acX - acZ * abX) / (128 * 256);
         normalZ = (abX * acY - acX * abY) / (128 * 256);
-        lightX = (PIXELS(120) - model->lightX) / 128;
-        lightY = (PIXELS(80) - model->lightY) / 128;
+        lightX = (120 * ONE_PIXEL - model->lightX) / 128;
+        lightY = (80 * ONE_PIXEL - model->lightY) / 128;
         lightZ = (-model->lightZ) / 128;
 
         lengths = (normalX * normalX + normalY * normalY + normalZ * normalZ) / 256;
         lengths *= (lightX * lightX + lightY * lightY + lightZ * lightZ) / 256;
         dot = normalX * lightX + normalY * lightY + normalZ * lightZ;
-        shade = DIV(dot, SQRT(lengths));
+        shade = DIV(dot, gSqrt(lengths));
         shade = (shade + 256) * (model->shadeLit - model->shadeDark) / 512 + model->shadeDark;
         color = face->tile;
 

@@ -92,12 +92,12 @@ enum StacheObjKind
 #define STACHE_FIRST_RECORD 200
 
 /* The digits of the clock and the scores; one rolls to the next number in a few frames. */
-#define DIGIT_WIDTH PIXELS(16)
+#define DIGIT_WIDTH (16 * ONE_PIXEL)
 
-#define DIGIT_HEIGHT      PIXELS(16)
+#define DIGIT_HEIGHT      (16 * ONE_PIXEL)
 #define DIGIT_ROLL_FRAMES 6
-#define CLOCK_Y           PIXELS(48)
-#define SCORES_Y          PIXELS(24)
+#define CLOCK_Y           (48 * ONE_PIXEL)
+#define SCORES_Y          (24 * ONE_PIXEL)
 
 /* The seconds that are left */
 class StacheClock
@@ -162,11 +162,11 @@ public:
     void place();
 };
 
-#define BAR_TOP          PIXELS(88)
-#define BAR_BOTTOM       PIXELS(120)
+#define BAR_TOP          (88 * ONE_PIXEL)
+#define BAR_BOTTOM       (120 * ONE_PIXEL)
 #define BAR_ACCELERATION 0x20
-#define BAR_MAX_RISE     FIXED(1)
-#define BAR_MAX_FALL     PIXELS(2)
+#define BAR_MAX_RISE     0x100
+#define BAR_MAX_FALL     (2 * ONE_PIXEL)
 
 /* The mustache: stars bounce off the line from (x1, y1) to (x2, y2). */
 class StacheBar : public MiniObj
@@ -198,16 +198,16 @@ enum StacheMouthState
     MOUTH_CLOSING
 };
 
-#define MOUTH_FULL_GAP PIXELS(24)
+#define MOUTH_FULL_GAP (24 * ONE_PIXEL)
 
 /* The mouths go up and down between these heights. */
-#define MOUTH_TOP PIXELS(64)
+#define MOUTH_TOP (64 * ONE_PIXEL)
 
-#define MOUTH_BOTTOM PIXELS(128)
-#define MOUTH_MIDDLE PIXELS(96) /* where they start */
+#define MOUTH_BOTTOM (128 * ONE_PIXEL)
+#define MOUTH_MIDDLE (96 * ONE_PIXEL) /* where they start */
 
 /* How far the eyes are behind the mouth */
-#define EYES_DISTANCE PIXELS(40)
+#define EYES_DISTANCE (40 * ONE_PIXEL)
 
 /* The mouth at the left or right border: it goes up and down and catches stars while it is open. */
 class StacheMouth : public MiniObj
@@ -244,15 +244,15 @@ enum StacheStarKind
 /* Speeds of the stars, in 1/256 px a frame */
 #define STAR_GRAVITY 0x40
 
-#define STAR_MAX_SPEED       PIXELS(4)
-#define STAR_MIN_ENTRY_SPEED FIXED(1) /* a slower one bounces off the open mouth */
+#define STAR_MAX_SPEED       (4 * ONE_PIXEL)
+#define STAR_MIN_ENTRY_SPEED 0x100 /* a slower one bounces off the open mouth */
 
 /* The walls the stars bounce off */
-#define PLAYFIELD_LEFT PIXELS(32)
+#define PLAYFIELD_LEFT (32 * ONE_PIXEL)
 
-#define PLAYFIELD_RIGHT     PIXELS(208)
-#define SCREEN_WIDTH_FIXED  PIXELS(SCREEN_WIDTH)
-#define SCREEN_HEIGHT_FIXED PIXELS(SCREEN_HEIGHT)
+#define PLAYFIELD_RIGHT     (208 * ONE_PIXEL)
+#define SCREEN_WIDTH_FIXED  (SCREEN_WIDTH * ONE_PIXEL)
+#define SCREEN_HEIGHT_FIXED (SCREEN_HEIGHT * ONE_PIXEL)
 
 /* StacheStar.state */
 enum StacheStarState
@@ -280,12 +280,12 @@ public:
 
 extern const s8 gStacheStarPoints[];
 
-#define HOST_IN_X  PIXELS(252)
-#define HOST_OUT_X PIXELS(288) /* off the screen */
-#define HOST_Y     PIXELS(112)
+#define HOST_IN_X  (252 * ONE_PIXEL)
+#define HOST_OUT_X (288 * ONE_PIXEL) /* off the screen */
+#define HOST_Y     (112 * ONE_PIXEL)
 
 /* How far the right mouth opens for the host */
-#define DOOR_FULL_GAP PIXELS(36)
+#define DOOR_FULL_GAP (36 * ONE_PIXEL)
 
 extern const s8 gStacheStarRadii[];
 extern const u8 gStacheTiles[];
@@ -303,8 +303,6 @@ void StacheClock::step(u8 snap, u8 tick)
 {
     s32 digit[2];
     s32 i;
-    s32 rest;
-    s32 (*divide)(s32, s32);
 
     if (tick != 0)
     {
@@ -316,9 +314,7 @@ void StacheClock::step(u8 snap, u8 tick)
         }
     }
 
-    divide = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
-    rest = MOD(value, 100);
-    digit[0] = divide(rest, 10);
+    digit[0] = DIV(MOD(value, 100), 10);
     digit[1] = MOD(value, 10);
 
     if (snap != 0)
@@ -375,7 +371,7 @@ StacheClock::StacheClock(struct MiniObjList *list)
         list->append(digits[i]);
         digits[i]->create_sprite(4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_CLOCK_DIGIT, 3);
         digit = digits[i];
-        digit->pos.x = CELLS(7) + i * DIGIT_WIDTH;
+        digit->pos.x = 7 * ONE_CELL + i * DIGIT_WIDTH;
         digit->pos.y = CLOCK_Y;
     }
     wind_up();
@@ -400,9 +396,9 @@ StacheScores::StacheScores(struct MiniObjList *list, u32 best)
         list->append(digits[SCORE_BEST][i]);
         digits[SCORE_BEST][i]->create_sprite(4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_SCORE_DIGIT, 3);
 
-        digits[SCORE_NOW][i]->pos.x = CELLS(4) + i * DIGIT_WIDTH;
+        digits[SCORE_NOW][i]->pos.x = 4 * ONE_CELL + i * DIGIT_WIDTH;
         digits[SCORE_NOW][i]->pos.y = SCORES_Y;
-        digits[SCORE_BEST][i]->pos.x = CELLS(9) + i * DIGIT_WIDTH;
+        digits[SCORE_BEST][i]->pos.x = 9 * ONE_CELL + i * DIGIT_WIDTH;
         digits[SCORE_BEST][i]->pos.y = SCORES_Y;
     }
 
@@ -578,16 +574,16 @@ void StacheBarEnd::move()
 void StacheBarEnd::place()
 {
     pos.x = x;
-    pos.y = y + CELLS(2);
+    pos.y = y + 2 * ONE_CELL;
 }
 
 /* Makes the bar with its two ends. */
 StacheBar::StacheBar(struct MiniObjList *list) : MiniObj(STACHE_OBJ_BAR)
 {
-    left = new (0, "K_LD", 0) StacheBarEnd(STACHE_ANIM_LEFT_END, PIXELS(80));
+    left = new (0, "K_LD", 0) StacheBarEnd(STACHE_ANIM_LEFT_END, 80 * ONE_PIXEL);
     list->append(left);
 
-    right = new (0, "K_RD", 0) StacheBarEnd(STACHE_ANIM_RIGHT_END, PIXELS(160));
+    right = new (0, "K_RD", 0) StacheBarEnd(STACHE_ANIM_RIGHT_END, 160 * ONE_PIXEL);
     list->append(right);
     create_sprite(4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_BAR, 2);
 
@@ -648,7 +644,7 @@ void StacheBar::place()
     pos.x = left->x + (dx >> 1);
     pos.y = left->y + (dy >> 1);
 
-    len = SQRT(dx * dx + dy * dy);
+    len = gSqrt(dx * dx + dy * dy);
     dx = DIV(dx << 14, len);
     dy = DIV(dy << 14, len);
     x1 = pos.x - dx;
@@ -695,7 +691,7 @@ StacheMouth::StacheMouth(struct MiniObjList *list, s32 x, s32 y, s32 yStep) : Mi
     eyes = new (0, "K_T4", 0) MiniObj(STACHE_OBJ_EYES);
     list->append(eyes);
 
-    if (x > PIXELS(120))
+    if (x > 120 * ONE_PIXEL)
     {
         upperSprite = upper->sprite;
         lower->sprite->flipX = 1;
@@ -742,7 +738,7 @@ void StacheMouth::step()
         break;
 
     case MOUTH_OPENING:
-        upperGap += FIXED(1);
+        upperGap += 0x100;
         lowerGap = upperGap;
 
         if (upperGap <= MOUTH_FULL_GAP)
@@ -754,7 +750,7 @@ void StacheMouth::step()
         break;
 
     case MOUTH_CLOSING:
-        upperGap -= FIXED(1);
+        upperGap -= 0x100;
         lowerGap = upperGap;
 
         if (upperGap >= 0)
@@ -844,9 +840,7 @@ s32 StacheStar::step(struct MiniObjList *list, struct StacheBar *bar, struct Sta
     s32 dist;
     s32 lenSq;
     s32 dot;
-    s32 cross;
     s32 kind;
-    s32 (*divFn)(s32, s32);
     s32 r; /* the radius, then x - radius */
 
     nx = pos.x + speedX;
@@ -871,14 +865,11 @@ s32 StacheStar::step(struct MiniObjList *list, struct StacheBar *bar, struct Sta
 
         if (dot < 0)
         {
-            dist = SQRT(px * px + py * py);
+            dist = gSqrt(px * px + py * py);
         }
         else
         {
-            divFn = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
-            cross = px * dy - py * dx;
-            cross = abs(cross);
-            dist = divFn(cross, SQRT(lenSq));
+            dist = DIV(abs(px * dy - py * dx), gSqrt(lenSq));
         }
 
         if (dist < radius)
@@ -1007,13 +998,13 @@ StacheStar::StacheStar(u32 kind) : MiniObj(STACHE_OBJ_STAR)
     this->kind = kind;
     state = STAR_FALLING;
     create_sprite(4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_STAR + kind, 2);
-    radius = PIXELS(gStacheStarRadii[this->kind]);
+    radius = gStacheStarRadii[this->kind] * ONE_PIXEL;
 
-    pos.x = PIXELS(rand_between(88, 152));
-    pos.y = -PIXELS(8);
+    pos.x = rand_between(88, 152) * ONE_PIXEL;
+    pos.y = -8 * ONE_PIXEL;
     pos.z = 0;
 
-    speedX = rand_between(-FIXED(1), FIXED(1));
+    speedX = rand_between(-0x100, 0x100);
     speedY = 0;
 }
 
@@ -1079,9 +1070,9 @@ StacheGame::StacheGame(u8 prio, const char *tag) : Task(prio, tag)
 
     objs->append(bar = new (0, "K_BR", 0) StacheBar(objs));
 
-    objs->append(leftMouth = new (0, "K_TL", 0) StacheMouth(objs, 0, PIXELS(128), FIXED(0.5)));
+    objs->append(leftMouth = new (0, "K_TL", 0) StacheMouth(objs, 0, 128 * ONE_PIXEL, 0x80));
 
-    objs->append(rightMouth = new (0, "K_TR", 0) StacheMouth(objs, PIXELS(240), PIXELS(128), -FIXED(0.5)));
+    objs->append(rightMouth = new (0, "K_TR", 0) StacheMouth(objs, 240 * ONE_PIXEL, 128 * ONE_PIXEL, -0x80));
 
     scores = new (0, "K_SC", 0) StacheScores(objs, best);
     clock = new (0, "K_TM", 0) StacheClock(objs);
@@ -1094,7 +1085,7 @@ StacheGame::StacheGame(u8 prio, const char *tag) : Task(prio, tag)
     objs->append((clockStopLabel = new (0, "K_ST", 0) MiniObj(STACHE_OBJ_CLOCK_STOP)));
     clockStopLabel->create_sprite(4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_CLOCK_STOP, 2);
     clockStopLabel->depth = 256;
-    clockStopLabel->pos.x = PIXELS(120);
+    clockStopLabel->pos.x = 120 * ONE_PIXEL;
     clockStopLabel->pos.y = CLOCK_Y;
     clockStopLabel->sprite->hold = 1;
 
@@ -1307,7 +1298,7 @@ void StacheGame::intro()
         flags |= STACHE_GAME_INTRO_DONE;
 
     case STACHE_INTRO_DOOR_OPENS:
-        rightMouth->upperGap += FIXED(1);
+        rightMouth->upperGap += 0x100;
         if (rightMouth->upperGap >= DOOR_FULL_GAP)
         {
             sprite_set_anim(host->sprite, STACHE_ANIM_HOST, 0, NULL, 0);
@@ -1361,7 +1352,7 @@ void StacheGame::intro()
         break;
 
     case STACHE_INTRO_DOOR_CLOSES:
-        rightMouth->upperGap -= FIXED(1);
+        rightMouth->upperGap -= 0x100;
         if (rightMouth->upperGap <= 0)
         {
             rightMouth->upperGap = 0;
@@ -1399,7 +1390,7 @@ void StacheGame::intro()
         else
         {
             leftMouth->upperGap = leftMouth->lowerGap = rightMouth->upperGap = rightMouth->lowerGap =
-                __builtin_abs(SINE(leftMouth->time * 4) * 16);
+                __builtin_abs(gSineTable[(leftMouth->time * 4) & 0xFF] / 64 * 16);
         }
         break;
 
@@ -1599,7 +1590,7 @@ void StacheGame::results()
         break;
 
     case STACHE_RESULTS_DOOR_OPENS:
-        rightMouth->upperGap += FIXED(1);
+        rightMouth->upperGap += 0x100;
         if (rightMouth->upperGap >= DOOR_FULL_GAP)
         {
             sprite_set_anim(host->sprite, STACHE_ANIM_HOST, 0, NULL, 0);
@@ -1684,7 +1675,7 @@ void StacheGame::results()
         break;
 
     case STACHE_RESULTS_DOOR_CLOSES:
-        rightMouth->upperGap -= FIXED(1);
+        rightMouth->upperGap -= 0x100;
         if (rightMouth->upperGap <= 0)
         {
             rightMouth->upperGap = 0;

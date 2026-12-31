@@ -96,7 +96,7 @@ void mb_bowser_land(struct MbActor *actor)
     x = (x >> 8) + 19 - actor->hFlip * 6;
 
     cell = gMb.game->tileKindAt(x, y >> 8);
-    if (CELL_IS_BACKGROUND(cell))
+    if (cell >= CELL_BACKGROUND && cell <= CELL_BACKGROUND_LAST)
     {
         actor->inAir = true;
         return;
@@ -108,7 +108,7 @@ void mb_bowser_land(struct MbActor *actor)
         return;
     }
 
-    if (CELL_IS_BUMP(cell))
+    if (cell >= CELL_BUMP_LEFT && cell <= CELL_BUMP_RIGHT + 1)
     {
         if (actor->state == BOWSER_BREATHE_FIRE)
         {

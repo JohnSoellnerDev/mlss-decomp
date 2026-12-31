@@ -49,7 +49,8 @@ void line_scroll_fill_wave(s32 phase, s32 lines, s32 start, s32 amp, s32 freq)
     for (depth = 0, i = lines; i < SCREEN_HEIGHT; i++)
     {
         shift = DIV(freq << 8, depth + start);
-        shift = depth * 2 + amp * (depth + start) * (SINE(shift + phase) + FIXED(1)) / (256 * 256);
+        shift = depth * 2 +
+                amp * (depth + start) * (gSineTable[(shift + phase) & 0xFF] / 64 + 0x100) / (256 * 256);
         depth++;
 
         end = gLineScrollFirstBg + gLineScrollBgCount;
@@ -103,7 +104,7 @@ void line_scroll_start(s32 first, s32 last)
     gLineScrollFirstBg = first;
     gLineScrollBgCount = last - first + 1;
     gLineScrollBuf = heap_alloc_block(1, ((gLineScrollBgCount * SCREEN_HEIGHT) << 2) * 2, "YWAV");
-    MEM_FILL(0, gLineScrollBuf, ((gLineScrollBgCount * SCREEN_HEIGHT) << 2) * 2);
+    gMemFill(0, gLineScrollBuf, ((gLineScrollBgCount * SCREEN_HEIGHT) << 2) * 2);
     gLineScrollBank = 0;
     set_irq_callback(IRQ_SLOT_VBLANK, line_scroll_vblank);
 }

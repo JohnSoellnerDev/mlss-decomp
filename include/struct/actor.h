@@ -45,9 +45,7 @@ enum ContactFace
 };
 
 /* What turns slowly counts its angle in 1/0x100 of the units of gSineTable */
-#define FULL_SPIN            0x10000
-#define ANGLE_TO_SPIN(angle) ((angle) * 0x100)
-#define SPIN_TO_ANGLE(spin)  ((spin) / 256)
+#define FULL_SPIN 0x10000
 
 struct Attack;
 struct OamNode;

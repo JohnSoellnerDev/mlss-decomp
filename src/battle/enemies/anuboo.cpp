@@ -79,8 +79,8 @@ static void anuboo_beam_shoot(struct Actor *obj)
     {
         sprite_set_action(obj, ANUBOO_SHOOTS, SAME_SPRITE, 0);
 
-        child = actor_spawn(obj->part, SPRITE_ANUBOO_BEAM, TO_PIXELS(obj->posX) - 8, TO_PIXELS(obj->posY),
-                            TO_PIXELS(obj->posZ) + 24, obj->sprite->flipX, 1);
+        child = actor_spawn(obj->part, SPRITE_ANUBOO_BEAM, obj->posX / ONE_PIXEL - 8, obj->posY / ONE_PIXEL,
+                            obj->posZ / ONE_PIXEL + 24, obj->sprite->flipX, 1);
 
         obj->child = child;
         child->dx = 0;
@@ -150,28 +150,28 @@ static s32 anuboo_beam_place(struct Actor *obj)
     s32 odd;
 
     tmpl = &obj->part->body;
-    fromX = TO_PIXELS(obj->targetX);
-    fromY = TO_PIXELS(obj->targetY);
-    fromH = TO_PIXELS(obj->targetZ);
+    fromX = obj->targetX / ONE_PIXEL;
+    fromY = obj->targetY / ONE_PIXEL;
+    fromH = obj->targetZ / ONE_PIXEL;
 
     if (obj->child != NULL)
     {
-        toX = TO_PIXELS(obj->child->baseX);
-        toY = TO_PIXELS(obj->child->baseY);
-        toH = TO_PIXELS(obj->child->baseZ);
+        toX = obj->child->baseX / ONE_PIXEL;
+        toY = obj->child->baseY / ONE_PIXEL;
+        toH = obj->child->baseZ / ONE_PIXEL;
     }
     else
     {
-        toX = TO_PIXELS(obj->part->body.targetX);
-        toY = TO_PIXELS(obj->part->body.targetY);
-        toH = TO_PIXELS(obj->part->body.targetZ);
+        toX = obj->part->body.targetX / ONE_PIXEL;
+        toY = obj->part->body.targetY / ONE_PIXEL;
+        toH = obj->part->body.targetZ / ONE_PIXEL;
     }
 
     world_to_screen(&fromX, &fromY, &fromH, 0);
     world_to_screen(&toX, &toY, &toH, 0);
     dx = fromX - toX;
     dy = fromY - toY;
-    len = SQRT(dx * dx + dy * dy);
+    len = gSqrt(dx * dx + dy * dy);
     cosScaled = DIV(dx << 8, len);
     sinScaled = DIV(dy << 8, len);
     tmpl->dx = cosScaled;
@@ -214,7 +214,7 @@ static s32 anuboo_beam_place(struct Actor *obj)
         s32 dist;
         s32 speed;
 
-        dist = SQRT(stepX * stepX + stepY * stepY + stepH * stepH);
+        dist = gSqrt(stepX * stepX + stepY * stepY + stepH * stepH);
         length = dist << 3;
         speed = obj->dx;
         stepX *= speed;
@@ -238,15 +238,16 @@ static void anuboo_beam_grow(struct Actor *obj)
 {
     s32 length;
 
-    obj->dx += FIXED(2.5);
+    obj->dx += 0x280;
     length = anuboo_beam_place(obj);
     if ((obj->dx << 1) >= length)
     {
         /* The beam has arrived: what burns the hero stands at its front for a while. */
         struct ActorPart *part = obj->part;
         struct Actor *owner = &part->body;
-        struct Actor *flame = actor_spawn(part, SPRITE_ANUBOO_BEAM, TO_PIXELS(part->body.targetX),
-                                          TO_PIXELS(part->body.targetY), TO_PIXELS(part->body.targetZ), 0, 1);
+        struct Actor *flame =
+            actor_spawn(part, SPRITE_ANUBOO_BEAM, part->body.targetX / ONE_PIXEL,
+                        part->body.targetY / ONE_PIXEL, part->body.targetZ / ONE_PIXEL, 0, 1);
 
         sprite_set_action(flame, BEAM_HITS_GROUND, SAME_SPRITE, 0);
         flame->drawGroup = -1;
@@ -318,12 +319,12 @@ static void anuboo_beam_series_walk(struct Actor *obj)
 {
     if (obj->sprite->animDone)
     {
-        obj->targetX = PIXELS(112);
-        obj->targetY = PIXELS(104);
+        obj->targetX = 112 * ONE_PIXEL;
+        obj->targetY = 104 * ONE_PIXEL;
         obj->targetZ = obj->baseZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(1);
+        obj->motionSpeed = 0x100;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -390,8 +391,8 @@ static void anuboo_beam_start(struct Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, ANUBOO_AIMS, SAME_SPRITE, 0);
-        effect_spawn_at(EFFECT_ANUBOO_GATHERS_LIGHT, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_ANUBOO_GATHERS_LIGHT, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         play_sound(SE_COUNT_DOWN, -1);
         obj->state = anuboo_beam_charge;
     }
@@ -430,8 +431,8 @@ static void anuboo_beam_again(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, ANUBOO_AIMS, SAME_SPRITE, 0);
-        effect_spawn_at(EFFECT_ANUBOO_GATHERS_LIGHT, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_ANUBOO_GATHERS_LIGHT, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         obj->state = anuboo_beam_charge;
     }
 }

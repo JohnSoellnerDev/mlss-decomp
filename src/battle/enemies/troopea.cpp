@@ -60,12 +60,12 @@ static void troopea_charge_approach(struct Actor *obj)
     {
         sprite_set_action(obj, TROOPEA_WALKS_UP, SAME_SPRITE, 0);
 
-        obj->targetX = obj->target->part->homeX + PIXELS(obj->work[AMBUSH_DISTANCE]);
+        obj->targetX = obj->target->part->homeX + obj->work[AMBUSH_DISTANCE] * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(2);
+        obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -80,12 +80,12 @@ static void troopea_charge_run(struct Actor *obj)
     {
         sprite_set_action(obj, TROOPEA_RUNS, SAME_SPRITE, 0);
 
-        obj->targetX = obj->target->part->homeX + PIXELS(8);
+        obj->targetX = obj->target->part->homeX + 8 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(2);
+        obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -128,13 +128,13 @@ static void paratroopea_dive_down(struct Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
 
-        obj->dx = TO_PIXELS(obj->baseX);
-        obj->dy = TO_PIXELS(obj->baseY);
-        obj->dh = TO_PIXELS(obj->baseZ);
+        obj->dx = obj->baseX / ONE_PIXEL;
+        obj->dy = obj->baseY / ONE_PIXEL;
+        obj->dh = obj->baseZ / ONE_PIXEL;
 
-        spanX = obj->targetX - PIXELS(obj->dx);
-        spanY = obj->targetY - PIXELS(obj->dy);
-        duration = SQRT(spanX * spanX + spanY * spanY) / obj->work[FALL_SPEED];
+        spanX = obj->targetX - obj->dx * ONE_PIXEL;
+        spanY = obj->targetY - obj->dy * ONE_PIXEL;
+        duration = gSqrt(spanX * spanX + spanY * spanY) / obj->work[FALL_SPEED];
         curve = obj->baseZ / (duration * duration);
         if (curve == 1)
             curve = 2;
@@ -157,8 +157,8 @@ static void paratroopea_dive_down(struct Actor *obj)
 /* Down to the hero, up again and off the screen, then home from the right. */
 static void paratroopea_dive_fly(struct Actor *obj)
 {
-    obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + PIXELS(obj->dx);
-    obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + PIXELS(obj->dy);
+    obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
+    obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
     obj->posZ =
         ((obj->timer - obj->work[ARC_FRAMES]) * (obj->timer - obj->work[ARC_FRAMES])) * obj->work[ARC_CURVE];
@@ -167,7 +167,7 @@ static void paratroopea_dive_fly(struct Actor *obj)
     if (obj->timer > obj->work[ARC_FRAMES] * 2)
     {
         contact_list_remove(obj);
-        obj->posX = PIXELS(256);
+        obj->posX = 256 * ONE_PIXEL;
         obj->posY = obj->part->homeY;
         obj->posZ = obj->part->homeZ;
 
@@ -178,7 +178,7 @@ static void paratroopea_dive_fly(struct Actor *obj)
         obj->targetZ = obj->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(1.5);
+        obj->motionSpeed = 0x180;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -257,10 +257,10 @@ static void paratroopea_dive_rise(struct Actor *obj)
 
         obj->targetX = obj->baseX;
         obj->targetY = obj->baseY;
-        obj->targetZ = obj->baseZ + PIXELS(128);
+        obj->targetZ = obj->baseZ + 128 * ONE_PIXEL;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(1.5);
+        obj->motionSpeed = 0x180;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -289,7 +289,7 @@ static void paratroopea_dive_end(struct Actor *obj)
 
 static void paratroopea_dive_fall(struct Actor *obj)
 {
-    obj->posZ -= PIXELS(2);
+    obj->posZ -= 2 * ONE_PIXEL;
     if (obj->posZ <= 0)
     {
         obj->posZ = 0;

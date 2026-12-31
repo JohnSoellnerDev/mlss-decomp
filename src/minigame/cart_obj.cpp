@@ -14,8 +14,8 @@ struct Sprite;
 /* Makes an object from its entry in the level. It gets its sprite later. */
 CartObj::CartObj(const struct CartSpawn *spawn)
 {
-    pos.x = prev.x = PIXELS(spawn->x);
-    pos.y = prev.y = PIXELS(spawn->y);
+    pos.x = prev.x = spawn->x * ONE_PIXEL;
+    pos.y = prev.y = spawn->y * ONE_PIXEL;
 
     speedX = 0;
     speedY = 0;

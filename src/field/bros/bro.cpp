@@ -292,11 +292,11 @@ void Bro::place_sprite(s16 camX, s16 camY, struct FieldObj **objs)
     {
         if (visible && !disabled)
         {
-            screenX = TO_PIXELS(posX) - camX;
-            screenY = TO_PIXELS(posY - posZ) - camY - 3;
+            screenX = posX / ONE_PIXEL - camX;
+            screenY = (posY - posZ) / ONE_PIXEL - camY - 3;
 
             sprite->x = screenX + spriteOfsX;
-            sprite->y = screenY - TO_PIXELS(zOffset) + 4 + spriteOfsY;
+            sprite->y = screenY - zOffset / ONE_PIXEL + 4 + spriteOfsY;
             sprite->depth = DEPTH_LAST;
             screenZ = 0;
         }
@@ -1240,7 +1240,7 @@ void Bro::sort_among(struct FieldObj **list, s32 count)
         if (y <= other->sprite->y - other->spriteHeight)
             continue;
 
-        if ((TO_PIXELS(posY) >= TO_PIXELS(other->posY) ||
+        if ((posY / ONE_PIXEL >= other->posY / ONE_PIXEL ||
              posZ + zOffset >= other->posZ + other->zOffset + other->boxHeight) &&
             !drawnBelowAll)
         {
@@ -1329,9 +1329,9 @@ struct RoomZone *Bro::find_zone(struct RoomZoneTable *table)
 
     if (active && interacts)
     {
-        x = TO_PIXELS(posX);
-        y = TO_PIXELS(posY);
-        z = TO_PIXELS(posZ + zOffset);
+        x = posX / ONE_PIXEL;
+        y = posY / ONE_PIXEL;
+        z = (posZ + zOffset) / ONE_PIXEL;
         width = tileBoxWidth >> 8;
         depth = tileBoxDepth >> 8;
         zoneCount = table->count;
@@ -1339,11 +1339,11 @@ struct RoomZone *Bro::find_zone(struct RoomZoneTable *table)
         zone = (struct RoomZone *)((u8 *)table - ((table->offset[1] << 8) | table->offset[0]));
         for (i = 0; i < zoneCount; i++, zone++)
         {
-            s32 firstX = CELL_PIXELS(zone->cellX);
-            s32 right = firstX + CELL_PIXELS(zone->width);
+            s32 firstX = zone->cellX * 16;
+            s32 right = firstX + zone->width * 16;
             s32 lastX = right - 1;
-            s32 firstY = CELL_PIXELS(zone->cellY);
-            s32 bottom = firstY + CELL_PIXELS(zone->depth);
+            s32 firstY = zone->cellY * 16;
+            s32 bottom = firstY + zone->depth * 16;
 
             lastY = bottom - 1;
             zoneBottom = (zone->z & ZONE_SIZE_MASK) * 8;
@@ -1402,33 +1402,33 @@ struct RoomExit *Bro::find_exit(struct RoomExit *exit, s32 *offsetX, s32 *offset
         return NULL;
 
     width = zoneWidth;
-    left = posX - PIXELS(width >> 1);
-    right = left + PIXELS(width - 1);
+    left = posX - (width >> 1) * ONE_PIXEL;
+    right = left + (width - 1) * ONE_PIXEL;
 
     if (left < 0 || back < 0)
         return NULL;
 
-    back = posY - PIXELS(zoneHeight - 1);
-    front = back + PIXELS(zoneHeight - 1);
+    back = posY - (zoneHeight - 1) * ONE_PIXEL;
+    front = back + (zoneHeight - 1) * ONE_PIXEL;
     corners = 0;
 
     /* which corners are on the height he is at */
-    cellZ = TO_CELL(posZ);
+    cellZ = posZ / ONE_CELL;
 
     map->map_tile_heights(left, back, &floor, &blockBottom, &blockTop, false, stoppedByTiles);
-    if (cellZ == TO_CELL(floor) || (blockTop != NO_HEIGHT && cellZ == TO_CELL(blockTop)))
+    if (cellZ == floor / ONE_CELL || (blockTop != NO_HEIGHT && cellZ == blockTop / ONE_CELL))
         corners |= CORNER_BACK_LEFT;
 
     map->map_tile_heights(right, back, &floor, &blockBottom, &blockTop, false, stoppedByTiles);
-    if (cellZ == TO_CELL(floor) || (blockTop != NO_HEIGHT && cellZ == TO_CELL(blockTop)))
+    if (cellZ == floor / ONE_CELL || (blockTop != NO_HEIGHT && cellZ == blockTop / ONE_CELL))
         corners |= CORNER_BACK_RIGHT;
 
     map->map_tile_heights(left, front, &floor, &blockBottom, &blockTop, false, stoppedByTiles);
-    if (cellZ == TO_CELL(floor) || (blockTop != NO_HEIGHT && cellZ == TO_CELL(blockTop)))
+    if (cellZ == floor / ONE_CELL || (blockTop != NO_HEIGHT && cellZ == blockTop / ONE_CELL))
         corners |= CORNER_FRONT_LEFT;
 
     map->map_tile_heights(right, front, &floor, &blockBottom, &blockTop, false, stoppedByTiles);
-    if (cellZ == TO_CELL(floor) || (blockTop != NO_HEIGHT && cellZ == TO_CELL(blockTop)))
+    if (cellZ == floor / ONE_CELL || (blockTop != NO_HEIGHT && cellZ == blockTop / ONE_CELL))
         corners |= CORNER_FRONT_RIGHT;
 
     /* not only two corners across from each other, or three */
@@ -1498,16 +1498,16 @@ struct RoomExit *Bro::find_exit(struct RoomExit *exit, s32 *offsetX, s32 *offset
                 {
                     if (dirs[i] == exitDir)
                     {
-                        *offsetX = posX - CELLS(exit->left);
-                        *offsetY = posY - CELLS(exit->top);
+                        *offsetX = posX - exit->left * ONE_CELL;
+                        *offsetY = posY - exit->top * ONE_CELL;
                         return exit;
                     }
                 }
             }
             else
             {
-                *offsetX = posX - CELLS(exit->left);
-                *offsetY = posY - CELLS(exit->top);
+                *offsetX = posX - exit->left * ONE_CELL;
+                *offsetY = posY - exit->top * ONE_CELL;
                 return exit;
             }
         }
@@ -1698,7 +1698,7 @@ void Bro::resolve_contacts(struct FieldObj **list, s32 count, u8 buried)
                             if (other->standable && contact == OBJ_BELOW)
                             {
                                 if (prev.standingOn != other->index)
-                                    zOffset = WHOLE_PIXELS(zOffset + overlapZ);
+                                    zOffset = (zOffset + overlapZ) & ~0xFF;
 
                                 linkIndex = other->index;
                                 standingOn = other->index;
@@ -2381,8 +2381,8 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                         ceiling = blockBottom;
                 }
 
-                backTile = map->tile_at(TO_CELL(posX & -ONE_CELL),
-                                        TO_CELL((posY - (floorBoxDepth - ONE_PIXEL)) & -ONE_CELL));
+                backTile = map->tile_at((posX & -ONE_CELL) / ONE_CELL,
+                                        ((posY - (floorBoxDepth - ONE_PIXEL)) & -ONE_CELL) / ONE_CELL);
 
                 /* the two back corners */
                 s32 leftLayers = 0;
@@ -2552,7 +2552,7 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                     /* he rises: a ceiling throws him back, a block he comes up through carries him */
                     if (stoppedByTiles && ceiling > 0)
                     {
-                        if (prevTop < ceiling + PIXELS(8) && top > ceiling)
+                        if (prevTop < ceiling + 8 * ONE_PIXEL && top > ceiling)
                         {
                             height = ceiling - tileBoxHeight;
                             hitCeiling = true;
@@ -3216,11 +3216,11 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                     }
                     else if ((inBlocks & CORNER_BACK_LEFT) && backLeft->blockShape == BLOCK_BACK_LEFT)
                     {
-                        y -= CELL_REST(left);
+                        y -= left & (ONE_CELL - 1);
                     }
                     else if ((inBlocks & CORNER_BACK_RIGHT) && backRight->blockShape == BLOCK_BACK_RIGHT)
                     {
-                        y -= ONE_CELL - CELL_REST(right);
+                        y -= ONE_CELL - (right & (ONE_CELL - 1));
                     }
 
                     posY = y + (tileBoxDepth - ONE_PIXEL);
@@ -3236,11 +3236,11 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                     }
                     else if ((inBlocks & CORNER_FRONT_LEFT) && frontLeft->blockShape == BLOCK_FRONT_LEFT)
                     {
-                        y += CELL_REST(left);
+                        y += left & (ONE_CELL - 1);
                     }
                     else if ((inBlocks & CORNER_FRONT_RIGHT) && frontRight->blockShape == BLOCK_FRONT_RIGHT)
                     {
-                        y += ONE_CELL - CELL_REST(right);
+                        y += ONE_CELL - (right & (ONE_CELL - 1));
                     }
 
                     posY = y - ONE_PIXEL;
@@ -3257,11 +3257,11 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                     }
                     else if ((inBlocks & CORNER_BACK_LEFT) && backLeft->blockShape == BLOCK_BACK_LEFT)
                     {
-                        x -= CELL_REST(back);
+                        x -= back & (ONE_CELL - 1);
                     }
                     else if ((inBlocks & CORNER_FRONT_LEFT) && frontLeft->blockShape == BLOCK_FRONT_LEFT)
                     {
-                        x -= ONE_CELL - CELL_REST(front);
+                        x -= ONE_CELL - (front & (ONE_CELL - 1));
                     }
 
                     posX = x + (tileBoxWidth >> 1);
@@ -3277,11 +3277,11 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                     }
                     else if ((inBlocks & CORNER_BACK_RIGHT) && backRight->blockShape == BLOCK_BACK_RIGHT)
                     {
-                        x += CELL_REST(back);
+                        x += back & (ONE_CELL - 1);
                     }
                     else if ((inBlocks & CORNER_FRONT_RIGHT) && frontRight->blockShape == BLOCK_FRONT_RIGHT)
                     {
-                        x += ONE_CELL - CELL_REST(front);
+                        x += ONE_CELL - (front & (ONE_CELL - 1));
                     }
 
                     posX = x - (tileBoxWidth >> 1);
@@ -3300,12 +3300,13 @@ bool Bro::in_mini_passage()
         return false;
     if (!mini)
         return false;
-    if (map->tile_at(TO_CELL(prev.posX), TO_CELL(prev.posY))->kind == TILE_KIND_MINI_PASSAGE)
+    if (map->tile_at(prev.posX / ONE_CELL, prev.posY / ONE_CELL)->kind == TILE_KIND_MINI_PASSAGE)
     {
         return true;
     }
 
-    if ((map->tile_at(TO_CELL(prev.posX), TO_CELL(prev.posY - tileBoxDepth)))->kind != TILE_KIND_MINI_PASSAGE)
+    if ((map->tile_at(prev.posX / ONE_CELL, (prev.posY - tileBoxDepth) / ONE_CELL))->kind !=
+        TILE_KIND_MINI_PASSAGE)
     {
         return false;
     }
@@ -3488,14 +3489,14 @@ s32 Bro::slip_around_corner()
 
     if (stopped == FIRST_PLACE)
     {
-        this->posX = (this->posX + PIXELS(2)) & -PIXELS(2);
+        this->posX = (this->posX + 2 * ONE_PIXEL) & -2 * ONE_PIXEL;
         return DIR8_RIGHT;
     }
 
     if (stopped != LAST_PLACE)
         return -1;
 
-    this->posX = (this->posX - ONE_PIXEL) & -PIXELS(2);
+    this->posX = (this->posX - ONE_PIXEL) & -2 * ONE_PIXEL;
     return DIR8_LEFT;
 }
 
@@ -3527,12 +3528,12 @@ bool Bro::tool_hits_obj(u32 tool, struct FieldObj **list, u32 count)
             switch (sprite->frame)
             {
             case 3:
-                reachTop = PIXELS(24);
-                reachBottom = PIXELS(1);
+                reachTop = 24 * ONE_PIXEL;
+                reachBottom = ONE_PIXEL;
                 break;
 
             case 4:
-                reachTop = PIXELS(16);
+                reachTop = 16 * ONE_PIXEL;
                 reachBottom = 0;
                 break;
             }
@@ -3542,12 +3543,12 @@ bool Bro::tool_hits_obj(u32 tool, struct FieldObj **list, u32 count)
             switch (sprite->frame)
             {
             case 3:
-                reachTop = PIXELS(40);
-                reachBottom = PIXELS(16);
+                reachTop = 40 * ONE_PIXEL;
+                reachBottom = 16 * ONE_PIXEL;
                 break;
 
             case 4:
-                reachTop = PIXELS(16);
+                reachTop = 16 * ONE_PIXEL;
                 reachBottom = 0;
                 break;
             }
@@ -3555,13 +3556,13 @@ bool Bro::tool_hits_obj(u32 tool, struct FieldObj **list, u32 count)
     }
     else if (mini)
     {
-        reachTop = PIXELS(16);
-        reachBottom = PIXELS(1);
+        reachTop = 16 * ONE_PIXEL;
+        reachBottom = ONE_PIXEL;
     }
     else
     {
-        reachTop = PIXELS(32);
-        reachBottom = PIXELS(1);
+        reachTop = 32 * ONE_PIXEL;
+        reachBottom = ONE_PIXEL;
     }
 
     enemyLeft = posX + gBoxOffsetTable[tool * 2][this->dir * 4];
@@ -3663,12 +3664,12 @@ bool Bro::tool_hits_tile(u32 tool)
             switch (sprite->frame)
             {
             case 3:
-                reachTop = PIXELS(24);
-                reachBottom = PIXELS(1);
+                reachTop = 24 * ONE_PIXEL;
+                reachBottom = ONE_PIXEL;
                 break;
 
             case 4:
-                reachTop = PIXELS(16);
+                reachTop = 16 * ONE_PIXEL;
                 reachBottom = 0;
                 break;
             }
@@ -3678,12 +3679,12 @@ bool Bro::tool_hits_tile(u32 tool)
             switch (sprite->frame)
             {
             case 3:
-                reachTop = PIXELS(40);
-                reachBottom = PIXELS(16);
+                reachTop = 40 * ONE_PIXEL;
+                reachBottom = 16 * ONE_PIXEL;
                 break;
 
             case 4:
-                reachTop = PIXELS(16);
+                reachTop = 16 * ONE_PIXEL;
                 reachBottom = 0;
                 break;
             }
@@ -3691,13 +3692,13 @@ bool Bro::tool_hits_tile(u32 tool)
     }
     else if (mini)
     {
-        reachTop = PIXELS(16);
-        reachBottom = PIXELS(1);
+        reachTop = 16 * ONE_PIXEL;
+        reachBottom = ONE_PIXEL;
     }
     else
     {
-        reachTop = PIXELS(32);
-        reachBottom = PIXELS(1);
+        reachTop = 32 * ONE_PIXEL;
+        reachBottom = ONE_PIXEL;
     }
 
     reachTop += posZ;
@@ -3774,7 +3775,7 @@ void Bro::scan_objs_above(struct FieldObj **list, s32 count)
                     {
                         s32 above = other->posZ + other->zOffset - posZ;
 
-                        if (other->solidToBros ? above <= PIXELS(40) : above <= 0)
+                        if (other->solidToBros ? above <= 40 * ONE_PIXEL : above <= 0)
                         {
                             blockIndex = other->index;
                             found = other;
@@ -3886,17 +3887,17 @@ void WaterShot::start(u32 kind, struct FieldObj *bro, s32 frame)
     zOffset = prevZOffset = bro->zOffset + gAttachedSpriteZOffsetTable[kind];
 
     shape = &gPartShapeRow00[this->sprite->spriteId * SIZE_ROW_LENGTH];
-    boxWidth = PIXELS((((shape[0] >> 3) << 1) & 0x3F) + 2);
-    boxHeight = PIXELS((((shape[0] << 3) | (shape[1] >> 5)) & 0x3F) + 1);
-    boxDepth = PIXELS((((shape[1] << 1) | (shape[2] >> 7)) & 0x3F) + 1);
-    tileBoxWidth = PIXELS((((shape[2] >> 2) << 1) & 0x3F) + 2);
-    tileBoxHeight = PIXELS((((shape[2] << 4) | (shape[3] >> 4)) & 0x3F) + 1);
-    tileBoxDepth = PIXELS((((shape[3] << 2) | (shape[4] >> 6)) & 0x3F) + 1);
+    boxWidth = ((((shape[0] >> 3) << 1) & 0x3F) + 2) * ONE_PIXEL;
+    boxHeight = ((((shape[0] << 3) | (shape[1] >> 5)) & 0x3F) + 1) * ONE_PIXEL;
+    boxDepth = ((((shape[1] << 1) | (shape[2] >> 7)) & 0x3F) + 1) * ONE_PIXEL;
+    tileBoxWidth = ((((shape[2] >> 2) << 1) & 0x3F) + 2) * ONE_PIXEL;
+    tileBoxHeight = ((((shape[2] << 4) | (shape[3] >> 4)) & 0x3F) + 1) * ONE_PIXEL;
+    tileBoxDepth = ((((shape[3] << 2) | (shape[4] >> 6)) & 0x3F) + 1) * ONE_PIXEL;
 
     speed = gAttachedSpriteSpeedTable[kind];
-    speedX = TO_PIXELS((s16)speed * gDirectionStepVectors[dir * 2]);
-    speedY = TO_PIXELS((s16)speed * gDirectionStepVectors[dir * 2 + 1]);
-    range = PIXELS(gAttachedSpriteLimitTable[kind]);
+    speedX = (s16)speed * gDirectionStepVectors[dir * 2] / ONE_PIXEL;
+    speedY = (s16)speed * gDirectionStepVectors[dir * 2 + 1] / ONE_PIXEL;
+    range = gAttachedSpriteLimitTable[kind] * ONE_PIXEL;
 
     posX = x + gAttachedSpriteOffsetTable[kind * 16 + dir * 2];
     posY = y + gAttachedSpriteOffsetTable[kind * 16 + dir * 2 + 1];
@@ -3965,8 +3966,8 @@ void WaterShot::step(struct FieldObj **list, u32 count)
 /* Takes the priority of the shot's sprite from the map, as FieldObj::update_priority does. */
 void WaterShot::update_priority()
 {
-    s32 x = TO_CELL(posX);
-    s32 y = TO_CELL(posY);
+    s32 x = posX / ONE_CELL;
+    s32 y = posY / ONE_CELL;
     struct MapTile *tile = map->tile_at(x, y);
     s32 i;
     s32 last;
@@ -3981,8 +3982,8 @@ void WaterShot::update_priority()
     else
     {
         prio = tile->prio;
-        i = TO_CELL(posX - PIXELS(8));
-        last = TO_CELL(posX + PIXELS(7));
+        i = (posX - 8 * ONE_PIXEL) / ONE_CELL;
+        last = (posX + 7 * ONE_PIXEL) / ONE_CELL;
         for (; i <= last; i++)
         {
             tile = map->tile_at(i, y);
@@ -3998,8 +3999,8 @@ void WaterShot::update_priority()
             }
         }
 
-        y = TO_CELL(posY);
-        lastRow = TO_CELL(posY - zOffset) - 1;
+        y = posY / ONE_CELL;
+        lastRow = (posY - zOffset) / ONE_CELL - 1;
         do
         {
             y--;
@@ -4035,21 +4036,21 @@ struct RoomZone *WaterShot::find_zone(struct RoomZoneTable *table)
 
     if (active && kind == TOOL_SPIT_ALL)
     {
-        pointX = TO_PIXELS(posX);
-        pointY = TO_PIXELS(posY);
-        pointZ = TO_PIXELS(posZ + zOffset);
-        width = TO_PIXELS(tileBoxWidth);
+        pointX = posX / ONE_PIXEL;
+        pointY = posY / ONE_PIXEL;
+        pointZ = (posZ + zOffset) / ONE_PIXEL;
+        width = tileBoxWidth / ONE_PIXEL;
 
-        depth = TO_PIXELS(tileBoxDepth);
+        depth = tileBoxDepth / ONE_PIXEL;
         zoneCount = table->count;
         zone = (struct RoomZone *)((u8 *)table - ((table->offset[1] << 8) | table->offset[0]));
         for (i = 0; i < zoneCount; i++, zone++)
         {
-            s32 left = CELL_PIXELS(zone->cellX);
-            s32 rightEnd = left + CELL_PIXELS(zone->width);
+            s32 left = zone->cellX * 16;
+            s32 rightEnd = left + zone->width * 16;
             s32 right = rightEnd - 1;
-            s32 back = CELL_PIXELS(zone->cellY);
-            s32 frontEnd = back + CELL_PIXELS(zone->depth);
+            s32 back = zone->cellY * 16;
+            s32 frontEnd = back + zone->depth * 16;
 
             front = frontEnd - 1;
             bottom = (zone->z & ZONE_SIZE_MASK) << 3;
@@ -4312,9 +4313,9 @@ u8 WaterShot::stop_at_tiles()
             {
             case STEP_BACK:
             {
-                s32 i = TO_CELL(prevLeft);
-                s32 row = TO_CELL(prevBack) - pass;
-                s32 last = TO_CELL(prevRight - ONE_PIXEL);
+                s32 i = prevLeft / ONE_CELL;
+                s32 row = prevBack / ONE_CELL - pass;
+                s32 last = (prevRight - ONE_PIXEL) / ONE_CELL;
 
                 for (; i <= last; i++)
                 {
@@ -4324,9 +4325,9 @@ u8 WaterShot::stop_at_tiles()
                     s32 solid;
                     struct MapTile *tile = tile_heights(i, row, &floor, &blockBottom, &blockTop);
 
-                    if (pass && (floor > prevZ && floor > bottom) && CELLS(row + 1) > back)
+                    if (pass && (floor > prevZ && floor > bottom) && (row + 1) * ONE_CELL > back)
                     {
-                        stopY = CELLS(row + 1) + (tileBoxDepth - ONE_PIXEL);
+                        stopY = (row + 1) * ONE_CELL + (tileBoxDepth - ONE_PIXEL);
                         stopped |= STOPPED_Y;
                         tileSides |= OBJ_SIDE_UP;
 
@@ -4339,11 +4340,11 @@ u8 WaterShot::stop_at_tiles()
                         blockBottom >= prevZ + prevZOffset + tileBoxHeight || blockTop <= prevZ)
                         continue;
 
-                    blockLeft = CELLS(i);
-                    blockRight = CELLS(i + 1);
-                    blockFront = CELLS(row + 1);
+                    blockLeft = i * ONE_CELL;
+                    blockRight = (i + 1) * ONE_CELL;
+                    blockFront = (row + 1) * ONE_CELL;
 
-                    if (tile->blockShape == BLOCK_BACK_LEFT && i == TO_CELL(prevLeft))
+                    if (tile->blockShape == BLOCK_BACK_LEFT && i == prevLeft / ONE_CELL)
                     {
                         if (blockFront - back - (left - blockLeft) > 0)
                         {
@@ -4410,9 +4411,9 @@ u8 WaterShot::stop_at_tiles()
 
             case STEP_FRONT:
             {
-                s32 i = TO_CELL(prevLeft);
-                s32 row = TO_CELL(prevFront - ONE_PIXEL) + pass;
-                s32 last = TO_CELL(prevRight - ONE_PIXEL);
+                s32 i = prevLeft / ONE_CELL;
+                s32 row = (prevFront - ONE_PIXEL) / ONE_CELL + pass;
+                s32 last = (prevRight - ONE_PIXEL) / ONE_CELL;
 
                 for (; i <= last; i++)
                 {
@@ -4422,9 +4423,9 @@ u8 WaterShot::stop_at_tiles()
                     s32 solid;
                     struct MapTile *tile = tile_heights(i, row, &floor, &blockBottom, &blockTop);
 
-                    if (pass && (floor > prevZ && floor > bottom) && CELLS(row) < front)
+                    if (pass && (floor > prevZ && floor > bottom) && row * ONE_CELL < front)
                     {
-                        stopY = CELLS(row) - ONE_PIXEL;
+                        stopY = row * ONE_CELL - ONE_PIXEL;
                         stopped |= STOPPED_Y;
                         tileSides |= OBJ_SIDE_DOWN;
 
@@ -4437,11 +4438,11 @@ u8 WaterShot::stop_at_tiles()
                         blockBottom >= prevZ + prevZOffset + tileBoxHeight || blockTop <= prevZ)
                         continue;
 
-                    blockLeft = CELLS(i);
-                    blockRight = CELLS(i + 1);
-                    blockBack = CELLS(row);
+                    blockLeft = i * ONE_CELL;
+                    blockRight = (i + 1) * ONE_CELL;
+                    blockBack = row * ONE_CELL;
 
-                    if (tile->blockShape == BLOCK_FRONT_LEFT && i == TO_CELL(prevLeft))
+                    if (tile->blockShape == BLOCK_FRONT_LEFT && i == prevLeft / ONE_CELL)
                     {
                         if ((front - blockBack) - (left - blockLeft) > 0)
                         {
@@ -4504,9 +4505,9 @@ u8 WaterShot::stop_at_tiles()
 
             case STEP_LEFT:
             {
-                s32 col = TO_CELL(prevLeft) - pass;
-                s32 i = TO_CELL(prevBack);
-                s32 last = TO_CELL(prevFront - ONE_PIXEL);
+                s32 col = prevLeft / ONE_CELL - pass;
+                s32 i = prevBack / ONE_CELL;
+                s32 last = (prevFront - ONE_PIXEL) / ONE_CELL;
 
                 for (; i <= last; i++)
                 {
@@ -4516,9 +4517,9 @@ u8 WaterShot::stop_at_tiles()
                     s32 solid;
                     struct MapTile *tile = tile_heights(col, i, &floor, &blockBottom, &blockTop);
 
-                    if (pass && (floor > prevZ && floor > bottom) && CELLS(col + 1) > left)
+                    if (pass && (floor > prevZ && floor > bottom) && (col + 1) * ONE_CELL > left)
                     {
-                        stopX = CELLS(col + 1) + tileBoxWidth / 2;
+                        stopX = (col + 1) * ONE_CELL + tileBoxWidth / 2;
                         stopped |= STOPPED_X;
                         tileSides |= OBJ_SIDE_LEFT;
 
@@ -4531,11 +4532,11 @@ u8 WaterShot::stop_at_tiles()
                         blockBottom >= prevZ + prevZOffset + tileBoxHeight || blockTop <= prevZ)
                         continue;
 
-                    blockBack = CELLS(i);
-                    blockFront = CELLS(i + 1);
-                    blockRight = CELLS(col + 1);
+                    blockBack = i * ONE_CELL;
+                    blockFront = (i + 1) * ONE_CELL;
+                    blockRight = (col + 1) * ONE_CELL;
 
-                    if (tile->blockShape == BLOCK_BACK_LEFT && i == TO_CELL(prevBack))
+                    if (tile->blockShape == BLOCK_BACK_LEFT && i == prevBack / ONE_CELL)
                     {
                         if ((blockRight - left) - (back - blockBack) > 0)
                         {
@@ -4602,9 +4603,9 @@ u8 WaterShot::stop_at_tiles()
 
             case STEP_RIGHT:
             {
-                s32 col = TO_CELL(prevRight - ONE_PIXEL) + pass;
-                s32 i = TO_CELL(prevBack);
-                s32 last = TO_CELL(prevFront - ONE_PIXEL);
+                s32 col = (prevRight - ONE_PIXEL) / ONE_CELL + pass;
+                s32 i = prevBack / ONE_CELL;
+                s32 last = (prevFront - ONE_PIXEL) / ONE_CELL;
 
                 for (; i <= last; i++)
                 {
@@ -4614,9 +4615,9 @@ u8 WaterShot::stop_at_tiles()
                     s32 solid;
                     struct MapTile *tile = tile_heights(col, i, &floor, &blockBottom, &blockTop);
 
-                    if (pass && (floor > prevZ && floor > bottom) && CELLS(col) < right)
+                    if (pass && (floor > prevZ && floor > bottom) && col * ONE_CELL < right)
                     {
-                        stopX = CELLS(col) - tileBoxWidth / 2;
+                        stopX = col * ONE_CELL - tileBoxWidth / 2;
                         stopped |= STOPPED_X;
                         tileSides |= OBJ_SIDE_RIGHT;
 
@@ -4629,11 +4630,11 @@ u8 WaterShot::stop_at_tiles()
                         blockBottom >= prevZ + prevZOffset + tileBoxHeight || blockTop <= prevZ)
                         continue;
 
-                    blockBack = CELLS(i);
-                    blockFront = CELLS(i + 1);
-                    blockLeft = CELLS(col);
+                    blockBack = i * ONE_CELL;
+                    blockFront = (i + 1) * ONE_CELL;
+                    blockLeft = col * ONE_CELL;
 
-                    if (tile->blockShape == BLOCK_BACK_RIGHT && i == TO_CELL(prevBack))
+                    if (tile->blockShape == BLOCK_BACK_RIGHT && i == prevBack / ONE_CELL)
                     {
                         if ((right - blockLeft) - (back - blockBack) > 0)
                         {
@@ -4695,26 +4696,26 @@ u8 WaterShot::stop_at_tiles()
 
             case STEP_BACK_LEFT:
             {
-                s32 prevCol = TO_CELL(prevLeft);
+                s32 prevCol = prevLeft / ONE_CELL;
                 s32 col = prevCol - 1;
-                s32 prevRow = TO_CELL(prevBack);
+                s32 prevRow = prevBack / ONE_CELL;
                 s32 row = prevRow - 1;
 
-                if (CELLS(prevCol) > left && CELLS(prevRow) > back)
+                if (prevCol * ONE_CELL > left && prevRow * ONE_CELL > back)
                 {
                     tile_heights(col, row, &floor, &blockBottom, &blockTop);
 
                     if (floor > prevZ && floor > bottom)
                     {
-                        stopY = CELLS(prevRow) + (tileBoxDepth - ONE_PIXEL);
+                        stopY = prevRow * ONE_CELL + (tileBoxDepth - ONE_PIXEL);
                         stopped |= STOPPED_Y;
                         tileSides |= OBJ_SIDE_UP;
                     }
                     else if (blockBottom >= 0 && blockBottom < prevZ + prevZOffset + tileBoxHeight &&
                              blockTop > prevZ && blockBottom < top && blockTop > bottom &&
-                             CELLS(row + 1) > back)
+                             (row + 1) * ONE_CELL > back)
                     {
-                        stopY = CELLS(row + 1) + (tileBoxDepth - ONE_PIXEL);
+                        stopY = (row + 1) * ONE_CELL + (tileBoxDepth - ONE_PIXEL);
                         stopped |= STOPPED_Y;
                         tileSides |= OBJ_SIDE_UP;
                     }
@@ -4724,25 +4725,25 @@ u8 WaterShot::stop_at_tiles()
 
             case STEP_BACK_RIGHT:
             {
-                s32 col = TO_CELL(prevRight - ONE_PIXEL) + 1;
-                s32 prevRow = TO_CELL(prevBack);
+                s32 col = (prevRight - ONE_PIXEL) / ONE_CELL + 1;
+                s32 prevRow = prevBack / ONE_CELL;
                 s32 row = prevRow - 1;
 
-                if (CELLS(col) < right && CELLS(prevRow) > back)
+                if (col * ONE_CELL < right && prevRow * ONE_CELL > back)
                 {
                     tile_heights(col, row, &floor, &blockBottom, &blockTop);
 
                     if (floor > prevZ && floor > bottom)
                     {
-                        stopY = CELLS(prevRow) + (tileBoxDepth - ONE_PIXEL);
+                        stopY = prevRow * ONE_CELL + (tileBoxDepth - ONE_PIXEL);
                         stopped |= STOPPED_Y;
                         tileSides |= OBJ_SIDE_UP;
                     }
                     else if (blockBottom >= 0 && blockBottom < prevZ + prevZOffset + tileBoxHeight &&
                              blockTop > prevZ && blockBottom < top && blockTop > bottom &&
-                             CELLS(row + 1) > back)
+                             (row + 1) * ONE_CELL > back)
                     {
-                        stopY = CELLS(row + 1) + (tileBoxDepth - ONE_PIXEL);
+                        stopY = (row + 1) * ONE_CELL + (tileBoxDepth - ONE_PIXEL);
                         stopped |= STOPPED_Y;
                         tileSides |= OBJ_SIDE_UP;
                     }
@@ -4752,24 +4753,25 @@ u8 WaterShot::stop_at_tiles()
 
             case STEP_FRONT_LEFT:
             {
-                s32 prevCol = TO_CELL(prevLeft);
+                s32 prevCol = prevLeft / ONE_CELL;
                 s32 col = prevCol - 1;
-                s32 row = TO_CELL(prevFront - ONE_PIXEL) + 1;
+                s32 row = (prevFront - ONE_PIXEL) / ONE_CELL + 1;
 
-                if (CELLS(prevCol) > left && CELLS(row) < front)
+                if (prevCol * ONE_CELL > left && row * ONE_CELL < front)
                 {
                     tile_heights(col, row, &floor, &blockBottom, &blockTop);
 
                     if (floor > prevZ && floor > bottom)
                     {
-                        stopY = CELLS(row) - ONE_PIXEL;
+                        stopY = row * ONE_CELL - ONE_PIXEL;
                         stopped |= STOPPED_Y;
                         tileSides |= OBJ_SIDE_DOWN;
                     }
                     else if (blockBottom >= 0 && blockBottom < prevZ + prevZOffset + tileBoxHeight &&
-                             blockTop > prevZ && blockBottom < top && blockTop > bottom && CELLS(row) < front)
+                             blockTop > prevZ && blockBottom < top && blockTop > bottom &&
+                             row * ONE_CELL < front)
                     {
-                        stopY = CELLS(row) - ONE_PIXEL;
+                        stopY = row * ONE_CELL - ONE_PIXEL;
                         stopped |= STOPPED_Y;
                         tileSides |= OBJ_SIDE_DOWN;
                     }
@@ -4779,23 +4781,24 @@ u8 WaterShot::stop_at_tiles()
 
             case STEP_FRONT_RIGHT:
             {
-                s32 col = TO_CELL(prevRight - ONE_PIXEL) + 1;
-                s32 row = TO_CELL(prevFront - ONE_PIXEL) + 1;
+                s32 col = (prevRight - ONE_PIXEL) / ONE_CELL + 1;
+                s32 row = (prevFront - ONE_PIXEL) / ONE_CELL + 1;
 
-                if (CELLS(col) < right && CELLS(row) < front)
+                if (col * ONE_CELL < right && row * ONE_CELL < front)
                 {
                     tile_heights(col, row, &floor, &blockBottom, &blockTop);
 
                     if (floor > prevZ && floor > bottom)
                     {
-                        stopY = CELLS(row) - ONE_PIXEL;
+                        stopY = row * ONE_CELL - ONE_PIXEL;
                         stopped |= STOPPED_Y;
                         tileSides |= OBJ_SIDE_DOWN;
                     }
                     else if (blockBottom >= 0 && blockBottom < prevZ + prevZOffset + tileBoxHeight &&
-                             blockTop > prevZ && blockBottom < top && blockTop > bottom && CELLS(row) < front)
+                             blockTop > prevZ && blockBottom < top && blockTop > bottom &&
+                             row * ONE_CELL < front)
                     {
-                        stopY = CELLS(row) - ONE_PIXEL;
+                        stopY = row * ONE_CELL - ONE_PIXEL;
                         stopped |= STOPPED_Y;
                         tileSides |= OBJ_SIDE_DOWN;
                     }
@@ -4937,9 +4940,9 @@ void WaterShot::end()
 /* Places the shot's sprite on the screen. */
 void WaterShot::place_sprite(s16 camX, s16 camY)
 {
-    sprite->x = TO_PIXELS(posX) - camX;
-    sprite->y = TO_PIXELS(posY - posZ - zOffset) - camY;
-    sprite->depth = (depthLayer << 12) | (0x800 - TO_PIXELS(posY));
+    sprite->x = posX / ONE_PIXEL - camX;
+    sprite->y = (posY - posZ - zOffset) / ONE_PIXEL - camY;
+    sprite->depth = (depthLayer << 12) | (0x800 - posY / ONE_PIXEL);
 }
 
 /* The map cell at (x, y) and its heights: the floor, the upper floor and the ceiling, -1 for the last two if

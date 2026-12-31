@@ -56,7 +56,7 @@ void save_slot_get_info(struct SaveSlotInfo *info, u8 slotIndex)
     info->sprites[1] = *(save->slots[slotIndex].data.party.sprites + 1);
     info->coins = save->slots[slotIndex].data.party.coins;
 
-    t = UDIV(save->slots[slotIndex].data.playTime, 60 * 60 * 60);
+    t = DIV(save->slots[slotIndex].data.playTime, 60 * 60 * 60);
     if (t > 99)
     {
         info->minutes = 59;
@@ -65,8 +65,8 @@ void save_slot_get_info(struct SaveSlotInfo *info, u8 slotIndex)
     else
     {
         info->hours = t;
-        t = UDIV(save->slots[slotIndex].data.playTime, 60 * 60);
-        info->minutes = UMOD(t, 60);
+        t = DIV(save->slots[slotIndex].data.playTime, 60 * 60);
+        info->minutes = MOD(t, 60);
     }
 
     t = save->slots[slotIndex].data.room.leader;

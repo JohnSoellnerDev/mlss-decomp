@@ -23,8 +23,6 @@
 #define BOOT_CHILDREN     0xE                  /* MultiBootParam.clientBit */
 
 /* The tilemap of BG0, wherever it is, from a byte offset on; the offset of a tile */
-#define BG0_MAP(offset) ((u16 *)(((REG_BG0CNT & BGCNT_SCREENBASE(31)) << 3) + (offset) + VRAM))
-#define TILE_AT(x, y)   (((y) * 32 + (x)) * 2)
 
 /* ==========================================================================
  * Set-up and battle options
@@ -220,7 +218,7 @@ void mb_link_choose_battle_options(void)
     else
         palette = TILEMAP_PALETTE(15);
 
-    map = BG0_MAP(TILE_AT(0, 11));
+    map = (u16 *)(((REG_BG0CNT & BGCNT_SCREENBASE(31)) << 3) + 11 * 64 + VRAM);
     for (i = 0; i < 8; i++)
     {
         map[0] = palette | gLevelTitleTiles[i];
@@ -228,7 +226,7 @@ void mb_link_choose_battle_options(void)
         map++;
     }
 
-    map = BG0_MAP(TILE_AT(9, 12));
+    map = (u16 *)(((REG_BG0CNT & BGCNT_SCREENBASE(31)) << 3) + (12 * 32 + 9) * 2 + VRAM);
     *map = palette + (TILEMAP_HFLIP | 0x38);
     map += 2;
     for (i = 0; i < 6; i++)
@@ -236,14 +234,14 @@ void mb_link_choose_battle_options(void)
 
     map[1] = palette + 0x38;
 
-    map = BG0_MAP(0); /* not used */
+    map = (u16 *)(((REG_BG0CNT & BGCNT_SCREENBASE(31)) << 3) + VRAM); /* not used */
 
     if (title->optionRow == LINK_ROW_FIREBALLS)
         palette = TILEMAP_PALETTE(14);
     else
         palette = TILEMAP_PALETTE(15);
 
-    map = BG0_MAP(TILE_AT(0, 13));
+    map = (u16 *)(((REG_BG0CNT & BGCNT_SCREENBASE(31)) << 3) + 13 * 64 + VRAM);
     for (i = 0; i < 10; i++)
     {
         map[0] = palette | gFireballTitleTiles[i];
@@ -251,7 +249,7 @@ void mb_link_choose_battle_options(void)
         map++;
     }
 
-    map = BG0_MAP(TILE_AT(11, 14));
+    map = (u16 *)(((REG_BG0CNT & BGCNT_SCREENBASE(31)) << 3) + (14 * 32 + 11) * 2 + VRAM);
     *map = palette + (TILEMAP_HFLIP | 0x48);
     map += 2;
     for (i = 0; i < 3; i++)
@@ -264,7 +262,7 @@ void mb_link_choose_battle_options(void)
     else
         palette = TILEMAP_PALETTE(15);
 
-    map = BG0_MAP(TILE_AT(0, 15));
+    map = (u16 *)(((REG_BG0CNT & BGCNT_SCREENBASE(31)) << 3) + 15 * 64 + VRAM);
     for (i = 0; i < 10; i++)
     {
         map[0] = palette | gHandicapTitleTiles[i];
@@ -274,7 +272,7 @@ void mb_link_choose_battle_options(void)
 
     for (i = 0; i < gMbPlayerCount; i++)
     {
-        map = BG0_MAP(gHandicapMapOffsets[i]);
+        map = (u16 *)(((REG_BG0CNT & BGCNT_SCREENBASE(31)) << 3) + gHandicapMapOffsets[i] + VRAM);
 
         if (i == title->handicapPlayer)
         {
@@ -305,7 +303,7 @@ void mb_link_choose_battle_options(void)
     }
 
     /* the hand in front of the chosen row */
-    map = BG0_MAP(TILE_AT(0, title->optionRow * 2 + 11));
+    map = (u16 *)(((REG_BG0CNT & BGCNT_SCREENBASE(31)) << 3) + (title->optionRow * 2 + 11) * 64 + VRAM);
     map[0] = TILEMAP_PALETTE(11) | 0x1C;
     map[1] = TILEMAP_PALETTE(11) | 0x1D;
     map[32] = TILEMAP_PALETTE(11) | 0x1E;
@@ -638,7 +636,7 @@ void mb_link_boot_options(void)
             options |= title->fireballs << BOOT_OPTION_FIREBALLS_SHIFT;
             BOOT_OPTIONS = options;
 
-            map = BG0_MAP(TILE_AT(0, 11));
+            map = (u16 *)(((REG_BG0CNT & BGCNT_SCREENBASE(31)) << 3) + 11 * 64 + VRAM);
             CpuFill16(0, map, OPTIONS_MAP_SIZE);
             gMb.dispcnt |= DISPCNT_BG1_ON | DISPCNT_BG2_ON;
             REG_BG1CNT = gMb.bg1cnt = BGCNT_PRIORITY(1) | BGCNT_SCREENBASE(29);
@@ -907,7 +905,7 @@ void mb_link_choose_options(void)
     {
         if (gMbGameKind == GAME_BATTLE)
         {
-            map = BG0_MAP(TILE_AT(0, 11));
+            map = (u16 *)(((REG_BG0CNT & BGCNT_SCREENBASE(31)) << 3) + 11 * 64 + VRAM);
             CpuFill16(0, map, OPTIONS_MAP_SIZE);
         }
 
@@ -925,7 +923,7 @@ void mb_link_choose_options(void)
 
             if (gMbGameKind == GAME_BATTLE)
             {
-                map = BG0_MAP(TILE_AT(0, 11));
+                map = (u16 *)(((REG_BG0CNT & BGCNT_SCREENBASE(31)) << 3) + 11 * 64 + VRAM);
                 CpuFill16(0, map, OPTIONS_MAP_SIZE);
             }
 
@@ -937,7 +935,7 @@ void mb_link_choose_options(void)
     {
         if (gMb.pressedKeys & B_BUTTON)
         {
-            map = BG0_MAP(TILE_AT(0, 11));
+            map = (u16 *)(((REG_BG0CNT & BGCNT_SCREENBASE(31)) << 3) + 11 * 64 + VRAM);
             CpuFill16(0, map, OPTIONS_MAP_SIZE);
             mb_link_draw_game_kinds();
             gMb.dispcnt |= DISPCNT_BG1_ON | DISPCNT_BG2_ON;
@@ -971,7 +969,7 @@ void mb_link_choose_options(void)
 
         if (gMbGameKind != GAME_CLASSIC)
         {
-            map = BG0_MAP(TILE_AT(0, 11));
+            map = (u16 *)(((REG_BG0CNT & BGCNT_SCREENBASE(31)) << 3) + 11 * 64 + VRAM);
             zero = 0;
             cpu_set(&zero, map, CPU_SET_SRC_FIXED | OPTIONS_MAP_SIZE / 2);
             gMb.dispcnt |= DISPCNT_BG1_ON;

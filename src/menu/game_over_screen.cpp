@@ -209,7 +209,7 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
     text_printer_init(textDriver, gFonts);
     printer = new (0, "BBWI", 1) TextPrinter;
     canvasBuf = new (1, "BBWW", 1) u8[256 * TILE_SIZE_4BPP + 31];
-    canvas = (void *)ALIGN_UP(canvasBuf, 32);
+    canvas = (void *)(((u32)canvasBuf + 31) & ~31);
 
     text_printer_setup(printer, canvas, 16, 32, 0, 0, 1, 2, 5, 0);
     if (hasSave)
@@ -248,7 +248,7 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
     }
 
     CpuFastCopy(canvas, BG_TILES(0, 0), 256 * TILE_SIZE_4BPP);
-    MEM_FILL(0, canvas, 192 * TILE_SIZE_4BPP);
+    gMemFill(0, canvas, 192 * TILE_SIZE_4BPP);
     text_printer_setup(printer, canvas, 32, 32, 0, 0, 1, 2, 11, 3);
     if (hasSave)
     {
@@ -289,7 +289,7 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
     CpuFastCopy(canvas, BG_TILES(0, 256), 192 * TILE_SIZE_4BPP);
     map = canvasBuf;
     tile = TILEMAP_PALETTE(14);
-    MEM_FILL(0, map, BG_MAP_SIZE / 2);
+    gMemFill(0, map, BG_MAP_SIZE / 2);
 
     row = 0;
     do
@@ -307,7 +307,7 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
     CpuFastCopy(canvasBuf, BG_MAP(24), BG_MAP_SIZE / 2);
     map = canvasBuf;
     tile = TILEMAP_PALETTE(14) | 256;
-    MEM_FILL(0, map, 6 * 32 * 2);
+    gMemFill(0, map, 6 * 32 * 2);
 
     for (row = 0; row < 6; row++)
     {
@@ -431,7 +431,7 @@ void GameOver::run()
             party_free();
             gBgRequestPtr->effect = 0;
             gSaveSlotCtl.bits.fromSave = 1;
-            MEM_FILL(0, gGameVars, sizeof(struct GameVars));
+            gMemFill(0, gGameVars, sizeof(struct GameVars));
             save_slot_load_vars();
             party_load();
             start_play_time(gSaveFile->slots[gSaveSlotCtl.bits.slot].data.playTime);
@@ -531,8 +531,8 @@ void GameOverDrawTask::run()
         otherFaces = &screen->otherFaces[2];
 
     oam = draw_file_levels(oam, party->bros[PARTY_MARIO].level, party->bros[PARTY_LUIGI].level, 0);
-    seconds = UDIV(playTime, 60 * 60);
-    oam = draw_coins_and_time(oam, UDIV(seconds, 60), UMOD(seconds, 60), party->coins);
+    seconds = DIV(playTime, 60 * 60);
+    oam = draw_coins_and_time(oam, DIV(seconds, 60), MOD(seconds, 60), party->coins);
     sprites_draw();
     gSortOamNodes(gObjLists.oamNodes, gObjLists.oamNodes + (OAM_NODE_COUNT - 1));
     oam = gWriteOamNodes(gObjLists.oamNodes, oam);

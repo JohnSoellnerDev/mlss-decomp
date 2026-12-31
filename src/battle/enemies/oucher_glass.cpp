@@ -77,11 +77,11 @@ static void oucher_glass_drop_raise(struct Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, OUCHER_GLASS_GATHERS_SAND, SAME_SPRITE, 0);
-        effect_spawn_at(EFFECT_OUCHER_GLASS_GATHERS_SAND, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_OUCHER_GLASS_GATHERS_SAND, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         obj->timer = 74;
-        effect_spawn_at(EFFECT_SAND_BALL_GROWS, TO_PIXELS(obj->target->part->homeX) + 48,
-                        TO_PIXELS(obj->target->part->homeY), TO_PIXELS(obj->baseZ) + 72, obj);
+        effect_spawn_at(EFFECT_SAND_BALL_GROWS, obj->target->part->homeX / ONE_PIXEL + 48,
+                        obj->target->part->homeY / ONE_PIXEL, obj->baseZ / ONE_PIXEL + 72, obj);
         obj->timer = 74;
         play_sound(SE_ENERGY_CHARGE, -1);
 
@@ -99,8 +99,8 @@ static void oucher_glass_drop_release(struct Actor *obj)
     sprite_set_action(obj, OUCHER_GLASS_DROPS_SAND, SAME_SPRITE, 0);
 
     child =
-        actor_spawn(obj->part, FX_SPRITE_SAND_BALL, TO_PIXELS(obj->target->part->homeX) + 48,
-                    TO_PIXELS(obj->target->part->homeY), TO_PIXELS(obj->baseZ) + 72, obj->sprite->flipX, 1);
+        actor_spawn(obj->part, FX_SPRITE_SAND_BALL, obj->target->part->homeX / ONE_PIXEL + 48,
+                    obj->target->part->homeY / ONE_PIXEL, obj->baseZ / ONE_PIXEL + 72, obj->sprite->flipX, 1);
     obj->child = child;
     child->shadow = 2;
 
@@ -145,8 +145,8 @@ static void oucher_glass_fist_release(struct Actor *obj)
         return;
 
     child =
-        actor_spawn(obj->part, SPRITE_SAND_FIST, TO_PIXELS(obj->target->part->homeX),
-                    TO_PIXELS(obj->target->part->homeY) + 2, TO_PIXELS(obj->baseZ), obj->sprite->flipX, 1);
+        actor_spawn(obj->part, SPRITE_SAND_FIST, obj->target->part->homeX / ONE_PIXEL,
+                    obj->target->part->homeY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
     obj->child = child;
     child->shadow = 1;
 
@@ -172,8 +172,8 @@ static void glass_fist_rise(struct Actor *obj)
         sprite_set_action(obj, SAND_FIST_RISES, SAME_SPRITE, 0);
         gEffectFollower = actor_spawn_hitbox(obj, HITBOX_SAND_FIST_RISES);
         obj->handlers[CONTACT_JUMP] = glass_fist_jumped_low;
-        effect_spawn_at(EFFECT_SAND_FIST_RISES, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_SAND_FIST_RISES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
 
         obj->state = glass_fist_grow;
     }
@@ -199,8 +199,8 @@ static void oucher_glass_fist_raise(struct Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, OUCHER_GLASS_GATHERS_SAND, SAME_SPRITE, 0);
-        effect_spawn_at(EFFECT_OUCHER_GLASS_CALLS_FIST, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_OUCHER_GLASS_CALLS_FIST, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         obj->timer = 74;
         play_sound(SE_VANISH, -1);
 
@@ -232,16 +232,16 @@ static void glass_drop_fall(struct Actor *obj)
     s32 dxPx;
     s32 drop;
 
-    obj->sprite->rotation += ANGLE_TO_SPIN(2);
-    obj->posX -= FIXED(0.9);
-    dxPx = TO_PIXELS(obj->posX - obj->targetX);
+    obj->sprite->rotation += 0x200;
+    obj->posX -= 0xE6;
+    dxPx = (obj->posX - obj->targetX) / ONE_PIXEL;
     drop = (dxPx * dxPx) * 17;
 
     obj->posZ = obj->targetZ - drop;
-    if (obj->posZ < PIXELS(8))
+    if (obj->posZ < 8 * ONE_PIXEL)
     {
-        effect_spawn_at(EFFECT_SAND_BALL_LANDS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_SAND_BALL_LANDS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         actor_release(obj);
     }
 }
@@ -260,8 +260,8 @@ static s32 glass_drop_hit_by_hammer(struct Actor *obj, struct Actor *partner, s3
 static void glass_drop_burst(struct Actor *obj)
 {
     play_sound(SE_SHOT_BURST, -1);
-    effect_spawn_at(EFFECT_SAND_BALL_BURSTS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                    TO_PIXELS(obj->baseZ), obj);
+    effect_spawn_at(EFFECT_SAND_BALL_BURSTS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                    obj->baseZ / ONE_PIXEL, obj);
     actor_release(obj);
 }
 
@@ -317,8 +317,8 @@ static s32 glass_fist_jumped_low(struct Actor *obj, struct Actor *partner, s32 f
 
     if (contact == CONTACT_PARRIED)
     {
-        effect_spawn_at(EFFECT_SAND_FIST_BURSTS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_SAND_FIST_BURSTS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         actor_release(obj);
         obj->state = glass_fist_end;
     }

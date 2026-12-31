@@ -42,12 +42,12 @@ static void axis_chaser_look(struct Room *room, struct Enemy *enemy, struct Enem
         struct FieldObj *bro = *(room->entries + broIndex);
         const struct SpinyParams *params = enemy->ai.rec;
 
-        box[BOX_LEFT] = CELL_PIXELS(params->sight.left);
-        box[BOX_AHEAD] = CELL_PIXELS(params->sight.ahead);
-        box[BOX_ABOVE] = CELL_PIXELS(params->sight.above);
-        box[BOX_RIGHT] = CELL_PIXELS(params->sight.right);
-        box[BOX_BEHIND] = CELL_PIXELS(params->sight.behind);
-        box[BOX_BELOW] = CELL_PIXELS(params->sight.below);
+        box[BOX_LEFT] = params->sight.left * 16;
+        box[BOX_AHEAD] = params->sight.ahead * 16;
+        box[BOX_ABOVE] = params->sight.above * 16;
+        box[BOX_RIGHT] = params->sight.right * 16;
+        box[BOX_BEHIND] = params->sight.behind * 16;
+        box[BOX_BELOW] = params->sight.below * 16;
 
         if (!obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
         {
@@ -101,7 +101,7 @@ static void axis_chaser_start_step(struct Room *room, struct Enemy *enemy, struc
             }
             else if (step[0] != 0)
             {
-                aside = PIXELS(step[0]);
+                aside = step[0] * ONE_PIXEL;
                 if (!(rand_below(2, mt19937_next()) & 1))
                     aside = -aside;
                 step[1] = aside;

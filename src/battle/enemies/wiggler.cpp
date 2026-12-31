@@ -62,7 +62,7 @@ struct LayerTileTask
     struct Actor *owner;
 };
 
-#define WIGGLER_DISTANCE PIXELS(80)
+#define WIGGLER_DISTANCE (80 * ONE_PIXEL)
 
 typedef void (*BodyFunc)(struct Actor *);
 
@@ -164,18 +164,18 @@ static void wiggler_run_slow_over(struct Actor *self)
     struct Actor *part;
     s32 stopX;
 
-    self->posX -= FIXED(2.8);
+    self->posX -= 0x2CC;
     self->timer += 1;
     if (self->timer > 5)
     {
         self->timer = 0;
-        effect_spawn_at(EFFECT_WIGGLER_RUNS, TO_PIXELS(self->baseX), TO_PIXELS(self->baseY),
-                        TO_PIXELS(self->baseZ), self);
+        effect_spawn_at(EFFECT_WIGGLER_RUNS, self->baseX / ONE_PIXEL, self->baseY / ONE_PIXEL,
+                        self->baseZ / ONE_PIXEL, self);
     }
 
     if (self->sprite->x < -48)
     {
-        self->posX = PIXELS(gWorld->battleMap->camera_x()) + PIXELS(288);
+        self->posX = gWorld->battleMap->camera_x() * ONE_PIXEL + 288 * ONE_PIXEL;
         self->posY = self->part->homeY;
 
         node = self->part->link;
@@ -287,8 +287,8 @@ static void wiggler_stamp_wave_feet(struct Actor *self)
     if (self->sprite->animDone)
     {
         sprite_set_action(self, WIGGLER_STEAMS, SAME_SPRITE, 0);
-        effect_spawn_at(EFFECT_WIGGLER_STEAMS, TO_PIXELS(self->baseX), TO_PIXELS(self->baseY),
-                        TO_PIXELS(self->baseZ), self);
+        effect_spawn_at(EFFECT_WIGGLER_STEAMS, self->baseX / ONE_PIXEL, self->baseY / ONE_PIXEL,
+                        self->baseZ / ONE_PIXEL, self);
         self->state = wiggler_stamp_wave_feet_2;
     }
 }
@@ -351,8 +351,8 @@ void load_obj_palette_picture(s32 entry, s32 picture)
         palette++;
 
     palette += entry;
-    MEM_COPY((u8 *)gPictureArchiveData +
-                 *(gPictureArchiveData + gPictureOffsets[picture + (gSys.gbPlayer != 0)]),
+    MEM_COPY(gPictureArchiveData +
+                 ((u32 *)gPictureArchiveData)[gPictureOffsets[picture + (gSys.gbPlayer != 0)]],
              OBJ_PALETTE(palette), PALETTE_SIZE);
     gSys.objPalDirty |= 1 << palette;
 }
@@ -436,18 +436,18 @@ static void wiggler_run_over(struct Actor *self)
     struct Actor *part;
     s32 stopX;
 
-    self->posX -= FIXED(2.8);
+    self->posX -= 0x2CC;
     self->timer += 1;
     if (self->timer > 5)
     {
         self->timer = 0;
-        effect_spawn_at(EFFECT_WIGGLER_RUNS, TO_PIXELS(self->baseX), TO_PIXELS(self->baseY),
-                        TO_PIXELS(self->baseZ), self);
+        effect_spawn_at(EFFECT_WIGGLER_RUNS, self->baseX / ONE_PIXEL, self->baseY / ONE_PIXEL,
+                        self->baseZ / ONE_PIXEL, self);
     }
 
     if (self->sprite->x < -48)
     {
-        self->posX = PIXELS(gWorld->battleMap->camera_x()) + PIXELS(288);
+        self->posX = gWorld->battleMap->camera_x() * ONE_PIXEL + 288 * ONE_PIXEL;
         self->posY = self->part->homeY;
 
         node = self->part->link;
@@ -493,7 +493,7 @@ static void wiggler_wave_draw_task(struct LayerTileTask *task)
         /* the trail object itself starts like a node (its nodes, then its position) */
         for (node = (struct TileNode *)&owner->child->nodes; node != NULL; node = node->next)
         {
-            place_layer_tile(TO_PIXELS(node->x), TO_PIXELS(node->y), TO_PIXELS(node->z), 0, tile);
+            place_layer_tile(node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->z / ONE_PIXEL, 0, tile);
             tile += 2;
         }
     }
@@ -523,11 +523,11 @@ static void wiggler_stamp_wave(struct Actor *self)
     if (self->sprite->animDone)
     {
         sprite_set_action(self, WIGGLER_LANDS, SAME_SPRITE, 0);
-        effect_spawn_at(EFFECT_WIGGLER_LANDS, TO_PIXELS(self->baseX), TO_PIXELS(self->baseY),
-                        TO_PIXELS(self->baseZ), self);
+        effect_spawn_at(EFFECT_WIGGLER_LANDS, self->baseX / ONE_PIXEL, self->baseY / ONE_PIXEL,
+                        self->baseZ / ONE_PIXEL, self);
 
-        trail = actor_spawn(self->part, 0, TO_PIXELS(self->baseX) - 20, TO_PIXELS(self->baseY) - 8,
-                            TO_PIXELS(self->baseZ), 1, 1);
+        trail = actor_spawn(self->part, 0, self->baseX / ONE_PIXEL - 20, self->baseY / ONE_PIXEL - 8,
+                            self->baseZ / ONE_PIXEL, 1, 1);
         self->child = trail;
         trail->work[CIRCLE_RADIUS] = 0;
         trail->attack = self->attack;
@@ -564,7 +564,7 @@ static void wiggler_wave_spread(struct Actor *self)
 
     self->dx += 20;
     self->work[CIRCLE_RADIUS] += self->dx;
-    radius = TO_PIXELS(self->work[CIRCLE_RADIUS]);
+    radius = self->work[CIRCLE_RADIUS] / ONE_PIXEL;
 
     node = (struct SpriteNode *)&self->nodes;
     prev = node;
@@ -572,10 +572,10 @@ static void wiggler_wave_spread(struct Actor *self)
     while (node != NULL)
     {
         angle = DIV(i * 96, 20) + 80;
-        node->x = self->targetX + radius * COSINE(angle);
+        node->x = self->targetX + radius * (gCosineTable[angle & 0xFF] / 64);
 
-        node->y = self->targetY + (radius * SINE(angle)) / 2;
-        if (node->y <= PIXELS(64))
+        node->y = self->targetY + (radius * (gSineTable[angle & 0xFF] / 64)) / 2;
+        if (node->y <= 64 * ONE_PIXEL)
         {
             prev->next = NULL;
             while (node != NULL)
@@ -590,12 +590,12 @@ static void wiggler_wave_spread(struct Actor *self)
 
     bro = self->target;
 
-    dx = TO_PIXELS(bro->baseX - self->targetX);
-    dy = TO_PIXELS(bro->baseY - self->targetY);
-    distance = SQRT(dx * dx + dy * (dy << 2));
+    dx = (bro->baseX - self->targetX) / ONE_PIXEL;
+    dy = (bro->baseY - self->targetY) / ONE_PIXEL;
+    distance = gSqrt(dx * dx + dy * (dy << 2));
 
-    if (distance - 8 < radius && radius < distance - 8 + 0x10 && bro->baseZ >= 0 && bro->baseZ < PIXELS(8) &&
-        !bro->hurt)
+    if (distance - 8 < radius && radius < distance - 8 + 0x10 && bro->baseZ >= 0 &&
+        bro->baseZ < 8 * ONE_PIXEL && !bro->hurt)
     {
         enemy_attack_hit(self, bro, FACE_UNKNOWN);
     }
@@ -605,12 +605,12 @@ static void wiggler_wave_spread(struct Actor *self)
     {
         bro = &other->body;
 
-        dx = TO_PIXELS(bro->baseX - self->targetX);
-        dy = TO_PIXELS(bro->baseY - self->targetY);
-        distance = SQRT(dx * dx + dy * (dy << 2));
+        dx = (bro->baseX - self->targetX) / ONE_PIXEL;
+        dy = (bro->baseY - self->targetY) / ONE_PIXEL;
+        distance = gSqrt(dx * dx + dy * (dy << 2));
 
         if (distance - 8 < radius && radius < distance - 8 + 0x10 && bro->baseZ >= 0 &&
-            bro->baseZ < PIXELS(8) && !other->body.hurt)
+            bro->baseZ < 8 * ONE_PIXEL && !other->body.hurt)
         {
             enemy_attack_hit(self, bro, FACE_UNKNOWN);
         }

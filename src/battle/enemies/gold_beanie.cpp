@@ -43,19 +43,19 @@ static void gold_beanie_flee_run(struct Actor *obj)
     else
     {
         struct ActorPart *part = obj->part;
-        s32 screenX = TO_PIXELS(part->homeX);
-        s32 screenY = TO_PIXELS(part->homeY);
-        s32 screenH = TO_PIXELS(part->homeZ);
+        s32 screenX = part->homeX / ONE_PIXEL;
+        s32 screenY = part->homeY / ONE_PIXEL;
+        s32 screenH = part->homeZ / ONE_PIXEL;
 
         world_to_screen(&screenX, &screenY, &screenH, 0);
         dist = FLEE_SCREEN_X - screenX;
 
-        obj->targetX = obj->part->homeX + PIXELS(dist);
+        obj->targetX = obj->part->homeX + dist * ONE_PIXEL;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(4);
+        obj->motionSpeed = 0x400;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -66,18 +66,18 @@ static void gold_beanie_flee_run(struct Actor *obj)
 static void gold_beanie_flee_part_way(struct Actor *obj)
 {
     struct ActorPart *part = obj->part;
-    s32 screenX = TO_PIXELS(part->homeX);
-    s32 screenY = TO_PIXELS(part->homeY);
-    s32 screenH = TO_PIXELS(part->homeZ);
+    s32 screenX = part->homeX / ONE_PIXEL;
+    s32 screenY = part->homeY / ONE_PIXEL;
+    s32 screenH = part->homeZ / ONE_PIXEL;
 
     world_to_screen(&screenX, &screenY, &screenH, 0);
 
-    obj->targetX = obj->part->homeX + PIXELS(rand_below(SCREEN_WIDTH - screenX, mt19937_next()));
+    obj->targetX = obj->part->homeX + rand_below(SCREEN_WIDTH - screenX, mt19937_next()) * ONE_PIXEL;
     obj->targetY = obj->part->homeY;
     obj->targetZ = obj->part->homeZ;
 
     obj->arrived = 1;
-    obj->motionSpeed = FIXED(4);
+    obj->motionSpeed = 0x400;
     obj->motionStart = 0;
     start_motion(obj);
 
@@ -91,19 +91,19 @@ static void gold_beanie_flee_on(struct Actor *obj)
     if (--obj->timer < 0)
     {
         struct ActorPart *part = obj->part;
-        s32 screenX = TO_PIXELS(part->homeX);
-        s32 screenY = TO_PIXELS(part->homeY);
-        s32 screenH = TO_PIXELS(part->homeZ);
+        s32 screenX = part->homeX / ONE_PIXEL;
+        s32 screenY = part->homeY / ONE_PIXEL;
+        s32 screenH = part->homeZ / ONE_PIXEL;
 
         world_to_screen(&screenX, &screenY, &screenH, 0);
         dist = FLEE_SCREEN_X - screenX;
 
-        obj->targetX = obj->part->homeX + PIXELS(dist);
+        obj->targetX = obj->part->homeX + dist * ONE_PIXEL;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(4);
+        obj->motionSpeed = 0x400;
         obj->motionStart = 0;
         start_motion(obj);
 

@@ -97,11 +97,11 @@ struct SpinModel *spin_model_build(struct SpinModel *model, struct ModelFace *tr
     model->angleX = 0;
     model->angleY = 0;
     model->angleZ = 0;
-    model->scale = FIXED(1);
-    model->scaleZ = FIXED(1);
+    model->scale = 0x100;
+    model->scaleZ = 0x100;
 
-    model->x = PIXELS(120);
-    model->y = PIXELS(80);
+    model->x = 120 * ONE_PIXEL;
+    model->y = 80 * ONE_PIXEL;
     model->z = 0;
 
     for (j = 0; j < vertCount; j++)
@@ -161,8 +161,8 @@ void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
         if (a != 0)
         {
             s32 a0 = *pa;
-            *pa = (a0 * COSINE(a) - SINE(a) * *pb) / 256;
-            *pb = (*pb * COSINE(a) + SINE(a) * a0) / 256;
+            *pa = (a0 * (gCosineTable[a & 0xFF] / 64) - gSineTable[a & 0xFF] / 64 * *pb) / 256;
+            *pb = (*pb * (gCosineTable[a & 0xFF] / 64) + gSineTable[a & 0xFF] / 64 * a0) / 256;
         }
 
         pa = &vertex->pos.y;
@@ -171,8 +171,8 @@ void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
         if (a != 0)
         {
             s32 a0 = *pa;
-            *pa = (a0 * COSINE(a) - SINE(a) * *pb) / 256;
-            *pb = (*pb * COSINE(a) + SINE(a) * a0) / 256;
+            *pa = (a0 * (gCosineTable[a & 0xFF] / 64) - gSineTable[a & 0xFF] / 64 * *pb) / 256;
+            *pb = (*pb * (gCosineTable[a & 0xFF] / 64) + gSineTable[a & 0xFF] / 64 * a0) / 256;
         }
 
         pa = &vertex->pos.x;
@@ -181,8 +181,8 @@ void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
         if (a != 0)
         {
             s32 a0 = *pa;
-            *pa = (a0 * COSINE(a) - SINE(a) * *pb) / 256;
-            *pb = (*pb * COSINE(a) + SINE(a) * a0) / 256;
+            *pa = (a0 * (gCosineTable[a & 0xFF] / 64) - gSineTable[a & 0xFF] / 64 * *pb) / 256;
+            *pb = (*pb * (gCosineTable[a & 0xFF] / 64) + gSineTable[a & 0xFF] / 64 * a0) / 256;
         }
 
         vertex->pos.x = vertex->pos.x * model->scale / 256;
@@ -218,11 +218,11 @@ void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
             continue; /* seen from behind */
 
         /* a right triangle of 16 pixels that the matrix turns into this one */
-        pos[0] = ((bx + cx + PIXELS(1)) / PIXELS(2)) - 16;
-        pos[1] = ((by + cy + PIXELS(1)) / PIXELS(2)) - 16;
-        pos[0] += TO_PIXELS(model->x + FIXED(0.5));
-        pos[1] += TO_PIXELS(model->y + FIXED(0.5));
-        pos[2] = TO_PIXELS(model->z + FIXED(0.5));
+        pos[0] = ((bx + cx + ONE_PIXEL) / (2 * ONE_PIXEL)) - 16;
+        pos[1] = ((by + cy + ONE_PIXEL) / (2 * ONE_PIXEL)) - 16;
+        pos[0] += (model->x + 0x80) / ONE_PIXEL;
+        pos[1] += (model->y + 0x80) / ONE_PIXEL;
+        pos[2] = (model->z + 0x80) / ONE_PIXEL;
         world_to_screen(&pos[0], &pos[1], &pos[2], 0);
         if (pos[0] < -16 || pos[1] < -16 || pos[0] > SCREEN_WIDTH + 16 || pos[1] > SCREEN_HEIGHT + 16)
             continue;

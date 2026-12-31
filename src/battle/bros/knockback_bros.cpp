@@ -108,9 +108,9 @@ u32 knockback_bros_start(struct Actor *self)
     target->savedState = NULL;
     luigi->savedState = NULL;
     mario->savedState = NULL;
-    target->motionSpeed = FIXED(1);
-    luigi->motionSpeed = FIXED(1);
-    mario->motionSpeed = FIXED(1);
+    target->motionSpeed = 0x100;
+    luigi->motionSpeed = 0x100;
+    mario->motionSpeed = 0x100;
     self->state = knockback_bros_line_up;
     luigi->count = 0;
     mario->count = 0;
@@ -135,10 +135,10 @@ static void knockback_bros_line_up(struct Actor *self)
     {
         struct ActorPart *part = mario->part;
 
-        path_set_end(mario, TO_PIXELS(part->homeX) + 8, TO_PIXELS(part->homeY) + 16, TO_PIXELS(part->homeZ),
-                     -1);
+        path_set_end(mario, part->homeX / ONE_PIXEL + 8, part->homeY / ONE_PIXEL + 16,
+                     part->homeZ / ONE_PIXEL, -1);
 
-        path_set_speed(mario, FIXED(2));
+        path_set_speed(mario, 0x200);
     }
 
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -157,10 +157,10 @@ static void knockback_bros_line_up(struct Actor *self)
     {
         struct ActorPart *part = luigi->part;
 
-        path_set_end(luigi, TO_PIXELS(part->homeX) - 10, TO_PIXELS(part->homeY) - 16, TO_PIXELS(part->homeZ),
-                     -1);
+        path_set_end(luigi, part->homeX / ONE_PIXEL - 10, part->homeY / ONE_PIXEL - 16,
+                     part->homeZ / ONE_PIXEL, -1);
 
-        path_set_speed(luigi, FIXED(2));
+        path_set_speed(luigi, 0x200);
     }
 
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
@@ -366,8 +366,8 @@ static void knockback_bros_missed_start(struct Actor *self)
             mario->sprite->endMode = ANIM_HOLD_LAST;
         }
 
-        effect_spawn_at(EFFECT_NONE, TO_PIXELS(mario->posX), TO_PIXELS(mario->posY), TO_PIXELS(mario->posZ),
-                        mario);
+        effect_spawn_at(EFFECT_NONE, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL,
+                        mario->posZ / ONE_PIXEL, mario);
         self->state = knockback_bros_missed_swing;
     }
 }
@@ -406,13 +406,13 @@ static void knockback_bros_missed_push(struct Actor *self)
     if (luigi->arrived)
     {
         play_sound(SE_HAMMER_WEAK_HIT, -1);
-        effect_spawn_at(EFFECT_NONE, TO_PIXELS(mario->posX), TO_PIXELS(mario->posY), TO_PIXELS(mario->posZ),
-                        mario);
+        effect_spawn_at(EFFECT_NONE, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL,
+                        mario->posZ / ONE_PIXEL, mario);
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            path_set_end(mario, TO_PIXELS(target->baseX) + target->ofsX - 10,
-                         TO_PIXELS(target->baseY) + target->ofsY, 0, -1);
-            path_set_speed(mario, FIXED(4));
+            path_set_end(mario, target->baseX / ONE_PIXEL + target->ofsX - 10,
+                         target->baseY / ONE_PIXEL + target->ofsY, 0, -1);
+            path_set_speed(mario, 0x400);
         }
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -439,7 +439,7 @@ static void knockback_bros_missed_hit(struct Actor *self)
         play_sound(SE_HIT, -1);
 
         mario->statusArg = 0;
-        mario->statusExtra = FIXED(1);
+        mario->statusExtra = 0x100;
 
         bro_attack_hit(mario, target, 0, 0,
                        HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | (0 << 8) | HIT_PIERCES | HIT_REACHES |
@@ -448,8 +448,8 @@ static void knockback_bros_missed_hit(struct Actor *self)
 
         if (target->part->hp > 0 || target->part->staysUp)
         {
-            s32 aimX = TO_PIXELS(target->baseX) + target->ofsX + 4;
-            s32 aimY = TO_PIXELS(target->baseY) + target->ofsY;
+            s32 aimX = target->baseX / ONE_PIXEL + target->ofsX + 4;
+            s32 aimY = target->baseY / ONE_PIXEL + target->ofsY;
 
             effect_spawn_at(EFFECT_WEAK_HIT, aimX, aimY, 16, target);
         }
@@ -480,11 +480,11 @@ static void knockback_bros_missed_recoil(struct Actor *self)
         {
             if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
             {
-                path_set_end(mario, TO_PIXELS(mario->baseX) + mario->ofsX - 58,
-                             TO_PIXELS(mario->baseY) + mario->ofsY, 0, -1);
+                path_set_end(mario, mario->baseX / ONE_PIXEL + mario->ofsX - 58,
+                             mario->baseY / ONE_PIXEL + mario->ofsY, 0, -1);
 
-                mario->arcHeight = TO_PIXELS(mario->baseZ) + 8;
-                path_set_jump_speed(mario, FIXED(5));
+                mario->arcHeight = mario->baseZ / ONE_PIXEL + 8;
+                path_set_jump_speed(mario, 0x500);
             }
 
             mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
@@ -520,8 +520,8 @@ static void knockback_bros_missed_fall(struct Actor *self)
             mario->sprite->endMode = ANIM_HOLD_LAST;
         }
 
-        effect_spawn_at(EFFECT_FALL_FLAT, TO_PIXELS(mario->posX), TO_PIXELS(mario->posY),
-                        TO_PIXELS(mario->posZ), mario);
+        effect_spawn_at(EFFECT_FALL_FLAT, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL,
+                        mario->posZ / ONE_PIXEL, mario);
         self->state = knockback_bros_missed_land;
     }
 }
@@ -555,8 +555,9 @@ static void knockback_bros_missed_return(struct Actor *self)
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
             struct ActorPart *home = mario->part;
-            path_set_end(mario, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(mario, FIXED(4));
+            path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(mario, 0x400);
         }
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -576,8 +577,9 @@ static void knockback_bros_missed_return(struct Actor *self)
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
             struct ActorPart *home = luigi->part;
-            path_set_end(luigi, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(luigi, FIXED(4));
+            path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(luigi, 0x400);
         }
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
@@ -647,7 +649,7 @@ static void knockback_bros_flatten(struct Actor *self)
     pressStart = 0;
     full = PATH_END;
     path_advance_flagged(mario);
-    mario->sprite->scaleY = FIXED(1.0625) - mario->progress / 64;
+    mario->sprite->scaleY = 0x110 - mario->progress / 64;
 
     if (gWorld->advance != ADVANCE_NONE)
     {
@@ -738,7 +740,7 @@ static void knockback_bros_flatten(struct Actor *self)
     if (!mario->arrived)
         return;
 
-    mario->sprite->scaleY = FIXED(1);
+    mario->sprite->scaleY = 0x100;
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
     {
         sprite_set_action(mario, MARIO_KNOCKBACK_FLATTENED, SPRITE_MARIO_KNOCKBACK, 0);
@@ -896,12 +898,12 @@ static void knockback_bros_bat(struct Actor *self)
 
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
     {
-        path_set_end(mario, TO_PIXELS(target->baseX) + target->ofsX - 10,
-                     TO_PIXELS(target->baseY) + target->ofsY + 3,
-                     TO_PIXELS(target->baseZ) + target->ofsZ - 21, -1);
+        path_set_end(mario, target->baseX / ONE_PIXEL + target->ofsX - 10,
+                     target->baseY / ONE_PIXEL + target->ofsY + 3,
+                     target->baseZ / ONE_PIXEL + target->ofsZ - 21, -1);
 
         path_set_height_over(mario, target, -5);
-        path_set_jump_speed(mario, FIXED(6));
+        path_set_jump_speed(mario, 0x600);
     }
 
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -942,7 +944,7 @@ static void knockback_bros_weak_hit(struct Actor *self)
         play_sound(SE_HIT, -1);
 
         mario->statusArg = 0;
-        mario->statusExtra = FIXED(1);
+        mario->statusExtra = 0x100;
 
         bro_attack_hit(mario, target, 0, 0,
                        HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | (1 << 8) | HIT_PIERCES | HIT_REACHES |
@@ -951,8 +953,8 @@ static void knockback_bros_weak_hit(struct Actor *self)
 
         if (target->part->hp > 0 || target->part->staysUp)
         {
-            s32 aimX = TO_PIXELS(target->baseX) + target->ofsX + 4;
-            s32 aimY = TO_PIXELS(target->baseY) + target->ofsY;
+            s32 aimX = target->baseX / ONE_PIXEL + target->ofsX + 4;
+            s32 aimY = target->baseY / ONE_PIXEL + target->ofsY;
 
             effect_spawn_at(EFFECT_WEAK_HIT, aimX, aimY, 16, target);
         }
@@ -961,11 +963,11 @@ static void knockback_bros_weak_hit(struct Actor *self)
         {
             struct ActorPart *part = mario->part;
 
-            path_set_end(mario, TO_PIXELS(part->homeX) + 9, TO_PIXELS(part->homeY) + 16,
-                         TO_PIXELS(part->homeZ), -1);
+            path_set_end(mario, part->homeX / ONE_PIXEL + 9, part->homeY / ONE_PIXEL + 16,
+                         part->homeZ / ONE_PIXEL, -1);
 
-            mario->arcHeight = TO_PIXELS(mario->baseZ) + 32;
-            path_set_jump_speed(mario, FIXED(4));
+            mario->arcHeight = mario->baseZ / ONE_PIXEL + 32;
+            path_set_jump_speed(mario, 0x400);
         }
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -986,8 +988,8 @@ static void knockback_bros_weak_land(struct Actor *self)
     if (mario->arrived)
     {
         play_sound(SE_FALL_FLAT, -1);
-        effect_spawn_at(EFFECT_LANDING, TO_PIXELS(mario->posX), TO_PIXELS(mario->posY),
-                        TO_PIXELS(mario->posZ), mario);
+        effect_spawn_at(EFFECT_LANDING, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL,
+                        mario->posZ / ONE_PIXEL, mario);
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
             sprite_set_action(mario, MARIO_KNOCKBACK_STAND, SPRITE_MARIO_KNOCKBACK, 0);
@@ -1008,8 +1010,9 @@ static void knockback_bros_weak_return(struct Actor *self)
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
             struct ActorPart *home = mario->part;
-            path_set_end(mario, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(mario, FIXED(4));
+            path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(mario, 0x400);
         }
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -1029,8 +1032,9 @@ static void knockback_bros_weak_return(struct Actor *self)
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
             struct ActorPart *home = luigi->part;
-            path_set_end(luigi, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(luigi, FIXED(4));
+            path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(luigi, 0x400);
         }
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
@@ -1057,7 +1061,7 @@ static void knockback_adv_start(struct Actor *self)
     gWorld->advance = ADVANCE_RUNNING;
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    mario->sprite->scaleY = FIXED(1);
+    mario->sprite->scaleY = 0x100;
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
     {
         sprite_set_action(mario, MARIO_KNOCKBACK_BOUNCE, SPRITE_MARIO_KNOCKBACK, 0);
@@ -1215,10 +1219,10 @@ static void knockback_adv_bat(struct Actor *self)
 
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
     {
-        path_set_end(mario, TO_PIXELS(target->baseX) + target->ofsX - 10,
-                     TO_PIXELS(target->baseY) + target->ofsY + 3,
-                     TO_PIXELS(target->baseZ) + target->ofsZ - 21, -1);
-        path_set_speed(mario, FIXED(6));
+        path_set_end(mario, target->baseX / ONE_PIXEL + target->ofsX - 10,
+                     target->baseY / ONE_PIXEL + target->ofsY + 3,
+                     target->baseZ / ONE_PIXEL + target->ofsZ - 21, -1);
+        path_set_speed(mario, 0x600);
     }
 
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -1241,7 +1245,7 @@ static void knockback_adv_weak_hit(struct Actor *self)
         play_sound(SE_HIT, -1);
 
         mario->statusArg = 0;
-        mario->statusExtra = FIXED(1);
+        mario->statusExtra = 0x100;
 
         bro_attack_hit(mario, target, 0, 0,
                        HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | (1 << 8) | HIT_PIERCES | HIT_REACHES |
@@ -1250,8 +1254,8 @@ static void knockback_adv_weak_hit(struct Actor *self)
 
         if (target->part->hp > 0 || target->part->staysUp)
         {
-            s32 aimX = TO_PIXELS(target->baseX) + target->ofsX + 6;
-            s32 aimY = TO_PIXELS(target->baseY) + target->ofsY;
+            s32 aimX = target->baseX / ONE_PIXEL + target->ofsX + 6;
+            s32 aimY = target->baseY / ONE_PIXEL + target->ofsY;
 
             effect_spawn_at(EFFECT_WEAK_HIT_2, aimX, aimY, 20, target);
         }
@@ -1260,11 +1264,11 @@ static void knockback_adv_weak_hit(struct Actor *self)
         {
             struct ActorPart *part = mario->part;
 
-            path_set_end(mario, TO_PIXELS(part->homeX) + 9, TO_PIXELS(part->homeY) + 16,
-                         TO_PIXELS(part->homeZ), -1);
+            path_set_end(mario, part->homeX / ONE_PIXEL + 9, part->homeY / ONE_PIXEL + 16,
+                         part->homeZ / ONE_PIXEL, -1);
 
-            mario->arcHeight = TO_PIXELS(mario->baseZ) + 32;
-            path_set_jump_speed(mario, FIXED(4));
+            mario->arcHeight = mario->baseZ / ONE_PIXEL + 32;
+            path_set_jump_speed(mario, 0x400);
         }
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -1285,8 +1289,8 @@ static void knockback_adv_weak_land(struct Actor *self)
     if (mario->arrived)
     {
         play_sound(SE_FALL_FLAT, -1);
-        effect_spawn_at(EFFECT_LANDING, TO_PIXELS(mario->posX), TO_PIXELS(mario->posY),
-                        TO_PIXELS(mario->posZ), mario);
+        effect_spawn_at(EFFECT_LANDING, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL,
+                        mario->posZ / ONE_PIXEL, mario);
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
             sprite_set_action(mario, MARIO_KNOCKBACK_STAND, SPRITE_MARIO_KNOCKBACK, 0);
@@ -1307,8 +1311,9 @@ static void knockback_adv_weak_return(struct Actor *self)
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
             struct ActorPart *home = mario->part;
-            path_set_end(mario, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(mario, FIXED(4));
+            path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(mario, 0x400);
         }
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -1328,8 +1333,9 @@ static void knockback_adv_weak_return(struct Actor *self)
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
             struct ActorPart *home = luigi->part;
-            path_set_end(luigi, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(luigi, FIXED(4));
+            path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(luigi, 0x400);
         }
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
@@ -1353,16 +1359,16 @@ static void knockback_bros_shoot(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *target = self->target;
 
-    effect_spawn_at(EFFECT_HIT_BRO, TO_PIXELS(mario->posX), TO_PIXELS(mario->posY),
-                    TO_PIXELS(mario->posZ) + 8, mario);
+    effect_spawn_at(EFFECT_HIT_BRO, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL,
+                    mario->posZ / ONE_PIXEL + 8, mario);
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
     {
-        path_set_end(mario, TO_PIXELS(target->baseX) + target->ofsX - 10,
-                     TO_PIXELS(target->baseY) + target->ofsY + 3,
-                     TO_PIXELS(target->baseZ) + target->ofsZ - 21, -1);
+        path_set_end(mario, target->baseX / ONE_PIXEL + target->ofsX - 10,
+                     target->baseY / ONE_PIXEL + target->ofsY + 3,
+                     target->baseZ / ONE_PIXEL + target->ofsZ - 21, -1);
 
         path_set_height_over(mario, target, 12);
-        path_set_jump_speed(mario, FIXED(6));
+        path_set_jump_speed(mario, 0x600);
     }
 
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -1474,14 +1480,14 @@ static void knockback_bros_fly(struct Actor *self)
             hit = (HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY) |
                   (3 << 8);
             mario->statusArg = 0;
-            mario->statusExtra = FIXED(1);
+            mario->statusExtra = 0x100;
         }
         else
         {
             hit = (HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY) |
                   (2 << 8);
             mario->statusArg = 0;
-            mario->statusExtra = FIXED(1);
+            mario->statusExtra = 0x100;
         }
 
         contact = bro_attack_hit(mario, target, 0, 0, hit);
@@ -1494,11 +1500,11 @@ static void knockback_bros_fly(struct Actor *self)
         }
 
         if (result > TIMING_MISSED)
-            effect_spawn_at(EFFECT_GREAT_HIT_2, TO_PIXELS(mario->posX), TO_PIXELS(mario->posY),
-                            TO_PIXELS(mario->posZ), target);
+            effect_spawn_at(EFFECT_GREAT_HIT_2, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL,
+                            mario->posZ / ONE_PIXEL, target);
         else
-            effect_spawn_at(EFFECT_WEAK_HIT_2, TO_PIXELS(mario->posX) + 4, TO_PIXELS(mario->posY),
-                            TO_PIXELS(mario->posZ) + 20, target);
+            effect_spawn_at(EFFECT_WEAK_HIT_2, mario->posX / ONE_PIXEL + 4, mario->posY / ONE_PIXEL,
+                            mario->posZ / ONE_PIXEL + 20, target);
 
         mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
         mario->arrived = 1;
@@ -1616,14 +1622,14 @@ static void knockback_bros_fly_on(struct Actor *self)
             hit = (HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY) |
                   (3 << 8);
             mario->statusArg = 0;
-            mario->statusExtra = FIXED(1);
+            mario->statusExtra = 0x100;
         }
         else
         {
             hit = (HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY) |
                   (2 << 8);
             mario->statusArg = 0;
-            mario->statusExtra = FIXED(1);
+            mario->statusExtra = 0x100;
         }
 
         contact = bro_attack_hit(mario, target, 0, 0, hit);
@@ -1636,11 +1642,11 @@ static void knockback_bros_fly_on(struct Actor *self)
         }
 
         if (result > TIMING_MISSED)
-            effect_spawn_at(EFFECT_GREAT_HIT_2, TO_PIXELS(mario->posX), TO_PIXELS(mario->posY),
-                            TO_PIXELS(mario->posZ), target);
+            effect_spawn_at(EFFECT_GREAT_HIT_2, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL,
+                            mario->posZ / ONE_PIXEL, target);
         else
-            effect_spawn_at(EFFECT_WEAK_HIT_2, TO_PIXELS(mario->posX) + 4, TO_PIXELS(mario->posY),
-                            TO_PIXELS(mario->posZ) + 20, target);
+            effect_spawn_at(EFFECT_WEAK_HIT_2, mario->posX / ONE_PIXEL + 4, mario->posY / ONE_PIXEL,
+                            mario->posZ / ONE_PIXEL + 20, target);
 
         mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
         mario->arrived = 1;
@@ -1662,11 +1668,11 @@ static void knockback_bros_fly_on(struct Actor *self)
         {
             struct ActorPart *part = mario->part;
 
-            path_set_end(mario, TO_PIXELS(part->homeX) + 9, TO_PIXELS(part->homeY) + 16,
-                         TO_PIXELS(part->homeZ), -1);
+            path_set_end(mario, part->homeX / ONE_PIXEL + 9, part->homeY / ONE_PIXEL + 16,
+                         part->homeZ / ONE_PIXEL, -1);
 
-            mario->arcHeight = TO_PIXELS(mario->baseZ) + 32;
-            path_set_jump_speed(mario, FIXED(4));
+            mario->arcHeight = mario->baseZ / ONE_PIXEL + 32;
+            path_set_jump_speed(mario, 0x400);
         }
 
         self->state = knockback_bros_land;
@@ -1681,8 +1687,8 @@ static void knockback_bros_land(struct Actor *self)
     if (mario->arrived)
     {
         play_sound(SE_FALL_FLAT, -1);
-        effect_spawn_at(EFFECT_LANDING, TO_PIXELS(mario->posX), TO_PIXELS(mario->posY),
-                        TO_PIXELS(mario->posZ), mario);
+        effect_spawn_at(EFFECT_LANDING, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL,
+                        mario->posZ / ONE_PIXEL, mario);
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
             sprite_set_action(mario, MARIO_KNOCKBACK_LAND, SPRITE_MARIO_KNOCKBACK, 0);
@@ -1703,8 +1709,9 @@ static void knockback_bros_return(struct Actor *self)
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
             struct ActorPart *home = mario->part;
-            path_set_end(mario, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(mario, FIXED(4));
+            path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(mario, 0x400);
         }
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -1724,8 +1731,9 @@ static void knockback_bros_return(struct Actor *self)
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
             struct ActorPart *home = luigi->part;
-            path_set_end(luigi, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(luigi, FIXED(4));
+            path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(luigi, 0x400);
         }
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
@@ -1757,43 +1765,37 @@ static s32 rand_between_bounds(const s8 *bounds, s32 a, s32 b)
     return start;
 }
 
-/* When the button of the next round has to be pressed (dy: from this frame on, dh: up to this one): fixed for the first
- * `rounds` rounds, random after */
-#define PICK_NEXT_WINDOW(part, mario, first, rounds, range)     \
-    do                                                          \
-    {                                                           \
-        s32 round = mario->timing & 0xFFF;                      \
-                                                                \
-        if (round < rounds)                                     \
-        {                                                       \
-            mario->dy = first[round * 2];                       \
-            mario->dh = first[(mario->timing & 0xFFF) * 2 + 1]; \
-        }                                                       \
-        else                                                    \
-        {                                                       \
-            const s8 *bounds = range;                           \
-                                                                \
-            part->body.dy = rand_between_bounds(bounds, 0, 2);  \
-            mario->dh = rand_between_bounds(bounds, 1, 3);      \
-        }                                                       \
-    } while (0)
-
 static void knockback_adv_shoot(struct Actor *self)
 {
     struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
     struct Actor *mario = &marioPart->body;
     struct Actor *target = self->target;
 
-    PICK_NEXT_WINDOW(marioPart, mario, gKnockbackKickFirst, 4, gKnockbackKickRange);
+    /* When the button of the next round has to be pressed (dy: from this frame on, dh: up to this one): fixed for the
+     * first rounds, random after */
+    s32 round = mario->timing & 0xFFF;
 
-    effect_spawn_at(EFFECT_HIT_BRO, TO_PIXELS(mario->posX), TO_PIXELS(mario->posY),
-                    TO_PIXELS(mario->posZ) + 8, mario);
+    if (round < 4)
+    {
+        mario->dy = gKnockbackKickFirst[round * 2];
+        mario->dh = gKnockbackKickFirst[(mario->timing & 0xFFF) * 2 + 1];
+    }
+    else
+    {
+        const s8 *bounds = gKnockbackKickRange;
+
+        marioPart->body.dy = rand_between_bounds(bounds, 0, 2);
+        mario->dh = rand_between_bounds(bounds, 1, 3);
+    }
+
+    effect_spawn_at(EFFECT_HIT_BRO, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL,
+                    mario->posZ / ONE_PIXEL + 8, mario);
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
     {
-        path_set_end(mario, TO_PIXELS(target->baseX) + target->ofsX - 10,
-                     TO_PIXELS(target->baseY) + target->ofsY + 3,
-                     TO_PIXELS(target->baseZ) + target->ofsZ - 21, -1);
-        path_set_speed(mario, FIXED(6));
+        path_set_end(mario, target->baseX / ONE_PIXEL + target->ofsX - 10,
+                     target->baseY / ONE_PIXEL + target->ofsY + 3,
+                     target->baseZ / ONE_PIXEL + target->ofsZ - 21, -1);
+        path_set_speed(mario, 0x600);
     }
 
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -2021,7 +2023,7 @@ static void knockback_adv_fly_on(struct Actor *self)
         play_sound(SE_HIT, -1);
 
         mario->statusArg = 0;
-        mario->statusExtra = FIXED(1);
+        mario->statusExtra = 0x100;
 
         bro_attack_hit(mario, target, 0, 0,
                        HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | (4 << 8) | HIT_PIERCES | HIT_REACHES |
@@ -2030,8 +2032,8 @@ static void knockback_adv_fly_on(struct Actor *self)
 
         if (target->part->hp > 0 || target->part->staysUp)
         {
-            s32 aimX = TO_PIXELS(target->baseX) + target->ofsX + 6;
-            s32 aimY = TO_PIXELS(target->baseY) + target->ofsY;
+            s32 aimX = target->baseX / ONE_PIXEL + target->ofsX + 6;
+            s32 aimY = target->baseY / ONE_PIXEL + target->ofsY;
 
             effect_spawn_at(EFFECT_WEAK_HIT_3, aimX, aimY, 20, target);
         }
@@ -2062,11 +2064,11 @@ static void knockback_adv_short_recoil(struct Actor *self)
         {
             struct ActorPart *part = mario->part;
 
-            path_set_end(mario, TO_PIXELS(part->homeX) + 9, TO_PIXELS(part->homeY) + 16,
-                         TO_PIXELS(part->homeZ), -1);
+            path_set_end(mario, part->homeX / ONE_PIXEL + 9, part->homeY / ONE_PIXEL + 16,
+                         part->homeZ / ONE_PIXEL, -1);
 
-            mario->arcHeight = TO_PIXELS(mario->baseZ) + 32;
-            path_set_jump_speed(mario, FIXED(4));
+            mario->arcHeight = mario->baseZ / ONE_PIXEL + 32;
+            path_set_jump_speed(mario, 0x400);
         }
 
         self->state = knockback_adv_short_land;
@@ -2081,8 +2083,8 @@ static void knockback_adv_short_land(struct Actor *self)
     if (mario->arrived)
     {
         play_sound(SE_FALL_FLAT, -1);
-        effect_spawn_at(EFFECT_LANDING, TO_PIXELS(mario->posX), TO_PIXELS(mario->posY),
-                        TO_PIXELS(mario->posZ), mario);
+        effect_spawn_at(EFFECT_LANDING, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL,
+                        mario->posZ / ONE_PIXEL, mario);
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
             sprite_set_action(mario, MARIO_KNOCKBACK_LAND, SPRITE_MARIO_KNOCKBACK, 0);
@@ -2103,8 +2105,9 @@ static void knockback_adv_short_return(struct Actor *self)
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
             struct ActorPart *home = mario->part;
-            path_set_end(mario, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(mario, FIXED(4));
+            path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(mario, 0x400);
         }
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -2124,8 +2127,9 @@ static void knockback_adv_short_return(struct Actor *self)
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
             struct ActorPart *home = luigi->part;
-            path_set_end(luigi, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(luigi, FIXED(4));
+            path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(luigi, 0x400);
         }
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
@@ -2154,10 +2158,26 @@ static void knockback_adv_kick(struct Actor *self)
     target->part->staysUp = 1;
     mario->timing++;
 
-    PICK_NEXT_WINDOW(marioPart, mario, gKnockbackBatFirst, 5, gKnockbackBatRange);
+    do
+    {
+        s32 round = mario->timing & 0xFFF;
+
+        if (round < 5)
+        {
+            mario->dy = gKnockbackBatFirst[round * 2];
+            mario->dh = gKnockbackBatFirst[(mario->timing & 0xFFF) * 2 + 1];
+        }
+        else
+        {
+            const s8 *bounds = gKnockbackBatRange;
+
+            marioPart->body.dy = rand_between_bounds(bounds, 0, 2);
+            mario->dh = rand_between_bounds(bounds, 1, 3);
+        }
+    } while (0);
 
     mario->statusArg = 0;
-    mario->statusExtra = FIXED(1);
+    mario->statusExtra = 0x100;
 
     bro_attack_hit(mario, target, 0, 0,
                    HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | (5 << 8) | HIT_PIERCES | HIT_REACHES |
@@ -2166,8 +2186,8 @@ static void knockback_adv_kick(struct Actor *self)
 
     if (target->part->hp > 0 || target->part->staysUp)
     {
-        s32 aimX = TO_PIXELS(target->baseX) + target->ofsX;
-        s32 aimY = TO_PIXELS(target->baseY) + target->ofsY;
+        s32 aimX = target->baseX / ONE_PIXEL + target->ofsX;
+        s32 aimY = target->baseY / ONE_PIXEL + target->ofsY;
 
         effect_spawn_at(EFFECT_GREAT_HIT_3, aimX, aimY, 0, target);
     }
@@ -2201,11 +2221,11 @@ static void knockback_adv_rebound(struct Actor *self)
             {
                 struct ActorPart *part = mario->part;
 
-                path_set_end(mario, TO_PIXELS(part->homeX) + 9, TO_PIXELS(part->homeY) + 16,
-                             TO_PIXELS(part->homeZ), -1);
+                path_set_end(mario, part->homeX / ONE_PIXEL + 9, part->homeY / ONE_PIXEL + 16,
+                             part->homeZ / ONE_PIXEL, -1);
 
-                mario->arcHeight = TO_PIXELS(mario->baseZ) + 32;
-                path_set_jump_speed(mario, FIXED(4));
+                mario->arcHeight = mario->baseZ / ONE_PIXEL + 32;
+                path_set_jump_speed(mario, 0x400);
             }
 
             if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -2335,8 +2355,8 @@ static void knockback_adv_bat_back(struct Actor *self)
         if (target->part->hp == 0)
             enemy_defeat(target);
 
-        effect_spawn_at(EFFECT_LANDING, TO_PIXELS(mario->posX), TO_PIXELS(mario->posY),
-                        TO_PIXELS(mario->posZ), mario);
+        effect_spawn_at(EFFECT_LANDING, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL,
+                        mario->posZ / ONE_PIXEL, mario);
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
             sprite_set_action(mario, MARIO_KNOCKBACK_LAND, SPRITE_MARIO_KNOCKBACK, 0);
@@ -2360,8 +2380,9 @@ static void knockback_adv_drop_return(struct Actor *self)
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
             struct ActorPart *home = mario->part;
-            path_set_end(mario, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(mario, FIXED(4));
+            path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(mario, 0x400);
         }
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -2381,8 +2402,9 @@ static void knockback_adv_drop_return(struct Actor *self)
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
             struct ActorPart *home = luigi->part;
-            path_set_end(luigi, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(luigi, FIXED(4));
+            path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(luigi, 0x400);
         }
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
@@ -2407,10 +2429,23 @@ static void knockback_adv_shoot_again(struct Actor *self)
     struct Actor *mario = &marioPart->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    PICK_NEXT_WINDOW(marioPart, mario, gKnockbackKickFirst, 4, gKnockbackKickRange);
+    s32 round = mario->timing & 0xFFF;
 
-    effect_spawn_at(EFFECT_HIT_BRO, TO_PIXELS(mario->posX) - 4, TO_PIXELS(mario->posY),
-                    TO_PIXELS(mario->posZ), mario);
+    if (round < 4)
+    {
+        mario->dy = gKnockbackKickFirst[round * 2];
+        mario->dh = gKnockbackKickFirst[(mario->timing & 0xFFF) * 2 + 1];
+    }
+    else
+    {
+        const s8 *bounds = gKnockbackKickRange;
+
+        marioPart->body.dy = rand_between_bounds(bounds, 0, 2);
+        mario->dh = rand_between_bounds(bounds, 1, 3);
+    }
+
+    effect_spawn_at(EFFECT_HIT_BRO, mario->posX / ONE_PIXEL - 4, mario->posY / ONE_PIXEL,
+                    mario->posZ / ONE_PIXEL, mario);
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
     {
         sprite_set_action(luigi, LUIGI_KNOCKBACK_BAT, SPRITE_LUIGI_KNOCKBACK, 0);
@@ -2437,10 +2472,10 @@ static void knockback_adv_shoot_wait(struct Actor *self)
     {
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            path_set_end(mario, TO_PIXELS(target->baseX) + target->ofsX - 10,
-                         TO_PIXELS(target->baseY) + target->ofsY + 3,
-                         TO_PIXELS(target->baseZ) + target->ofsZ - 21, -1);
-            path_set_speed(mario, FIXED(6));
+            path_set_end(mario, target->baseX / ONE_PIXEL + target->ofsX - 10,
+                         target->baseY / ONE_PIXEL + target->ofsY + 3,
+                         target->baseZ / ONE_PIXEL + target->ofsZ - 21, -1);
+            path_set_speed(mario, 0x600);
         }
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -2664,7 +2699,7 @@ static void knockback_adv_fly_on_again(struct Actor *self)
     if (mario->arrived)
     {
         mario->statusArg = 0;
-        mario->statusExtra = FIXED(1);
+        mario->statusExtra = 0x100;
 
         bro_attack_hit(mario, target, 0, 0,
                        HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | (4 << 8) | HIT_PIERCES | HIT_REACHES |
@@ -2673,8 +2708,8 @@ static void knockback_adv_fly_on_again(struct Actor *self)
 
         if (target->part->hp > 0 || target->part->staysUp)
         {
-            s32 aimX = TO_PIXELS(target->baseX) + target->ofsX + 4;
-            s32 aimY = TO_PIXELS(target->baseY) + target->ofsY;
+            s32 aimX = target->baseX / ONE_PIXEL + target->ofsX + 4;
+            s32 aimY = target->baseY / ONE_PIXEL + target->ofsY;
 
             effect_spawn_at(EFFECT_WEAK_HIT_3, aimX, aimY, 24, target);
         }
@@ -2717,11 +2752,11 @@ static void knockback_adv_finish_recoil(struct Actor *self)
         {
             struct ActorPart *part = mario->part;
 
-            path_set_end(mario, TO_PIXELS(part->homeX) + 9, TO_PIXELS(part->homeY) + 16,
-                         TO_PIXELS(part->homeZ), -1);
+            path_set_end(mario, part->homeX / ONE_PIXEL + 9, part->homeY / ONE_PIXEL + 16,
+                         part->homeZ / ONE_PIXEL, -1);
 
-            mario->arcHeight = TO_PIXELS(mario->baseZ) + 32;
-            path_set_jump_speed(mario, FIXED(4));
+            mario->arcHeight = mario->baseZ / ONE_PIXEL + 32;
+            path_set_jump_speed(mario, 0x400);
         }
 
         self->state = knockback_adv_finish_land;
@@ -2736,8 +2771,8 @@ static void knockback_adv_finish_land(struct Actor *self)
     if (mario->arrived)
     {
         play_sound(SE_FALL_FLAT, -1);
-        effect_spawn_at(EFFECT_LANDING, TO_PIXELS(mario->posX), TO_PIXELS(mario->posY),
-                        TO_PIXELS(mario->posZ), mario);
+        effect_spawn_at(EFFECT_LANDING, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL,
+                        mario->posZ / ONE_PIXEL, mario);
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
             sprite_set_action(mario, MARIO_KNOCKBACK_LAND, SPRITE_MARIO_KNOCKBACK, 0);
@@ -2758,8 +2793,9 @@ static void knockback_adv_finish_return(struct Actor *self)
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
             struct ActorPart *home = mario->part;
-            path_set_end(mario, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(mario, FIXED(4));
+            path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(mario, 0x400);
         }
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -2779,8 +2815,9 @@ static void knockback_adv_finish_return(struct Actor *self)
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
             struct ActorPart *home = luigi->part;
-            path_set_end(luigi, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(luigi, FIXED(4));
+            path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(luigi, 0x400);
         }
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)

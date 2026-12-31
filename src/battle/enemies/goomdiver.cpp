@@ -96,14 +96,14 @@ static void goomdiver_hop_start(struct Actor *obj)
         obj->targetY = target->part->homeY;
         obj->targetZ = obj->part->homeZ;
 
-        obj->dx = TO_PIXELS(obj->baseX);
-        obj->dy = TO_PIXELS(obj->baseY);
-        obj->dh = TO_PIXELS(obj->baseZ);
+        obj->dx = obj->baseX / ONE_PIXEL;
+        obj->dy = obj->baseY / ONE_PIXEL;
+        obj->dh = obj->baseZ / ONE_PIXEL;
 
         distX = obj->targetX - obj->baseX;
         distY = obj->targetY - obj->baseY;
-        frames = SQRT(distX * distX + distY * distY) / FIXED(2);
-        curve = PIXELS(16) / ((frames / 2) * (frames / 2));
+        frames = gSqrt(distX * distX + distY * distY) / 0x200;
+        curve = 16 * ONE_PIXEL / ((frames / 2) * (frames / 2));
 
         if (curve == 1)
             curve = 2;
@@ -114,8 +114,8 @@ static void goomdiver_hop_start(struct Actor *obj)
 
         obj->timer = 0;
         sprite_set_action(obj, GOOMDIVER_HOPS, SAME_SPRITE, 0);
-        effect_spawn_at(EFFECT_GOOMDIVER_HOP, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_GOOMDIVER_HOP, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
 
         obj->state = goomdiver_hop_fly;
     }
@@ -125,11 +125,11 @@ static void goomdiver_hop_fly(struct Actor *obj)
 {
     s32 fromMiddle;
 
-    obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + PIXELS(obj->dx);
-    obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + PIXELS(obj->dy);
+    obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
+    obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
     fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
-    obj->posZ = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + PIXELS(16) + PIXELS(obj->dh);
+    obj->posZ = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + 16 * ONE_PIXEL + obj->dh * ONE_PIXEL;
 
     obj->timer++;
 
@@ -138,8 +138,8 @@ static void goomdiver_hop_fly(struct Actor *obj)
         play_sound(SE_GOOMDIVER_HOP, -1);
         obj->timer = 18;
         sprite_set_action(obj, GOOMDIVER_HAS_LANDED, SAME_SPRITE, 0);
-        effect_spawn_at(EFFECT_GOOMDIVER_HOP, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_GOOMDIVER_HOP, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
 
         obj->state = goomdiver_hop_land;
     }
@@ -163,17 +163,17 @@ static void goomdiver_swim_set_off(struct Actor *obj)
         s32 i;
 
         gActorSplinePath = new (0, "BTSL", 0) SplinePath();
-        gGoomdiverPathPoints[0][0] = TO_PIXELS(obj->baseX);
-        gGoomdiverPathPoints[0][1] = TO_PIXELS(obj->baseY);
+        gGoomdiverPathPoints[0][0] = obj->baseX / ONE_PIXEL;
+        gGoomdiverPathPoints[0][1] = obj->baseY / ONE_PIXEL;
         for (i = 1; i <= 4; i++)
         {
             gGoomdiverPathPoints[i][0] =
-                TO_PIXELS(obj->target->part->homeX) + gGoomdiverPathOffsets[obj->work[CURVE_PATH]][i - 1][0];
+                obj->target->part->homeX / ONE_PIXEL + gGoomdiverPathOffsets[obj->work[CURVE_PATH]][i - 1][0];
             gGoomdiverPathPoints[i][1] =
-                TO_PIXELS(obj->target->part->homeY) + gGoomdiverPathOffsets[obj->work[CURVE_PATH]][i - 1][1];
+                obj->target->part->homeY / ONE_PIXEL + gGoomdiverPathOffsets[obj->work[CURVE_PATH]][i - 1][1];
         }
 
-        gActorSplinePath->start(gGoomdiverPathPoints, 5, FIXED(1));
+        gActorSplinePath->start(gGoomdiverPathPoints, 5, 0x100);
 
         obj->state = goomdiver_swim_follow_path;
     }
@@ -186,11 +186,11 @@ static void goomdiver_swim_strike(struct Actor *obj)
         sprite_set_action(obj, GOOMDIVER_STRIKES, SAME_SPRITE, 0);
         obj->targetX = obj->target->part->homeX;
         obj->targetY = obj->target->part->homeY;
-        obj->targetZ = PIXELS(obj->dh - 16);
-        obj->dh = TO_PIXELS(obj->posZ);
+        obj->targetZ = (obj->dh - 16) * ONE_PIXEL;
+        obj->dh = obj->posZ / ONE_PIXEL;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(3);
+        obj->motionSpeed = 0x300;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -227,9 +227,9 @@ static void goomdiver_swim_start(struct Actor *obj)
     {
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_HAMMER] = goomdiver_hit_by_hammer;
-        obj->dh = TO_PIXELS(obj->posZ);
-        obj->dx = TO_PIXELS(obj->posX);
-        obj->dy = TO_PIXELS(obj->posY);
+        obj->dh = obj->posZ / ONE_PIXEL;
+        obj->dx = obj->posX / ONE_PIXEL;
+        obj->dy = obj->posY / ONE_PIXEL;
         sprite_set_action(obj, GOOMDIVER_KICKS_OFF, SAME_SPRITE, 0);
 
         obj->state = goomdiver_swim_splash;
@@ -241,8 +241,8 @@ static void goomdiver_swim_splash(struct Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, GOOMDIVER_SPLASHES, SAME_SPRITE, 0);
-        effect_spawn_at(EFFECT_GOOMDIVER_SPLASH, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_GOOMDIVER_SPLASH, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         obj->targetZ = obj->baseZ;
         obj->state = goomdiver_swim_ready;
     }
@@ -299,10 +299,10 @@ static void goomdiver_swim_pass(struct Actor *obj)
 
         obj->targetX = obj->target->part->homeX;
         obj->targetY = obj->target->part->homeY;
-        obj->targetZ = PIXELS(obj->dh);
+        obj->targetZ = obj->dh * ONE_PIXEL;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(1);
+        obj->motionSpeed = 0x100;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -316,12 +316,12 @@ static void goomdiver_swim_go_home(struct Actor *obj)
     {
         sprite_set_action(obj, GOOMDIVER_SWIMS_HOME, SAME_SPRITE, 0);
 
-        obj->targetX = PIXELS(obj->dx);
-        obj->targetY = PIXELS(obj->dy);
-        obj->targetZ = PIXELS(obj->dh);
+        obj->targetX = obj->dx * ONE_PIXEL;
+        obj->targetY = obj->dy * ONE_PIXEL;
+        obj->targetZ = obj->dh * ONE_PIXEL;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(2);
+        obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -348,7 +348,7 @@ static s32 goomdiver_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32
 
     delete gActorSplinePath;
     target = obj->target;
-    bro_attack_hit(target, obj, TO_PIXELS(obj->posX), TO_PIXELS(obj->posZ),
+    bro_attack_hit(target, obj, obj->posX / ONE_PIXEL, obj->posZ / ONE_PIXEL,
                    (target->part->id == PART_ID_MARIO ? HIT_MARIO : HIT_LUIGI) | HIT_HAMMER | HIT_COUNTER);
     sprite_set_action(obj, GOOMDIVER_IS_HIT, SAME_SPRITE, 0);
     obj->timer = 32;

@@ -89,7 +89,7 @@ static struct TaskNode *page_turn_start(s32 n)
     set_irq_callback(IRQ_SLOT_VBLANK, page_turn_vblank);
     gWorld->lineBuffer = 0;
     task = late_task_add(page_turn_task, NULL);
-    task->x = (n > 0) ? 0 : ANGLE_TO_SPIN(64);
+    task->x = (n > 0) ? 0 : 0x4000;
     task->y = n;
 
     if (n < 0)
@@ -173,7 +173,7 @@ static void page_turn_task(struct TaskNode *task)
     speed = task->y;
     task->x += speed;
 
-    angle = TO_PIXELS(task->x);
+    angle = task->x / ONE_PIXEL;
     if ((speed > 0 && angle >= 64) || (speed < 0 && angle <= 0))
     {
         set_irq_callback(IRQ_SLOT_VBLANK, page_turn_end_vblank);
@@ -181,11 +181,11 @@ static void page_turn_task(struct TaskNode *task)
         return;
     }
 
-    sine = SINE(angle);
-    cosine = COSINE(angle);
-    top = ((FIXED(1) - cosine - sine) * (SCREEN_HEIGHT / 2)) / 256;
-    rows = ((cosine + FIXED(1) - sine) * (SCREEN_HEIGHT / 2)) / 256;
-    upperStep = DIV(FIXED(1) * 256, cosine) - FIXED(1);
+    sine = gSineTable[angle & 0xFF] / 64;
+    cosine = gCosineTable[angle & 0xFF] / 64;
+    top = ((0x100 - cosine - sine) * (SCREEN_HEIGHT / 2)) / 256;
+    rows = ((cosine + 0x100 - sine) * (SCREEN_HEIGHT / 2)) / 256;
+    upperStep = DIV(0x100 * 256, cosine) - 0x100;
     dst = (u32 *)gWorkBuf->lines.scroll[gWorld->lineBuffer];
 
     hofs0 = REG_BUF_BG0HOFS;
@@ -212,7 +212,7 @@ static void page_turn_task(struct TaskNode *task)
         dst += 4;
     }
 
-    lowerStep = DIV(FIXED(1) * 256, sine) - FIXED(1);
+    lowerStep = DIV(0x100 * 256, sine) - 0x100;
     for (; line < SCREEN_HEIGHT; line++)
     {
         shift = ((line - rows) * lowerStep) / 256 - rows;
@@ -239,28 +239,28 @@ static void page_turn_task(struct TaskNode *task)
         s32 dy;
         s32 y;
 
-        scale = lowerStep + FIXED(1);
+        scale = lowerStep + 0x100;
 
         struct OamAffineParams *matrix28 = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + 28;
-        matrix28->pa = FIXED(1);
+        matrix28->pa = 0x100;
         matrix28->pb = 0;
         matrix28->pc = 0;
         matrix28->pd = scale;
 
         struct OamAffineParams *matrix29 = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + 29;
-        matrix29->pa = -FIXED(1);
+        matrix29->pa = -0x100;
         matrix29->pb = 0;
         matrix29->pc = 0;
         matrix29->pd = scale;
 
         struct OamAffineParams *matrix30 = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + 30;
-        matrix30->pa = FIXED(1);
+        matrix30->pa = 0x100;
         matrix30->pb = 0;
         matrix30->pc = 0;
         matrix30->pd = -scale;
 
         struct OamAffineParams *matrix31 = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + 31;
-        matrix31->pa = -FIXED(1);
+        matrix31->pa = -0x100;
         matrix31->pb = 0;
         matrix31->pc = 0;
         matrix31->pd = -scale;
@@ -280,7 +280,7 @@ static void page_turn_task(struct TaskNode *task)
 
                 oldY = attr0 & 0xFF;
                 dy = SCREEN_HEIGHT / 2 - ((attr0 & 0xFF) + half);
-                y = ((cosine + FIXED(1)) * (SCREEN_HEIGHT / 2)) / 256 - (dy * sine) / 256 - half;
+                y = ((cosine + 0x100) * (SCREEN_HEIGHT / 2)) / 256 - (dy * sine) / 256 - half;
 
                 if (mode != 0)
                 {
@@ -294,8 +294,8 @@ static void page_turn_task(struct TaskNode *task)
 
                     /* the matrix for its flips; a flipped one is drawn one pixel to the right */
                     flips = oam->attr1.v & (OAM_HFLIP | OAM_VFLIP);
-                    oam->attr1.v = (oam->attr1.v & ALL_BUT(OAM_HFLIP | OAM_VFLIP)) + (flips >> 3) +
-                                   OAM_MATRIX(28) - ((flips / OAM_HFLIP) & 1);
+                    oam->attr1.v = (oam->attr1.v & ~(OAM_HFLIP | OAM_VFLIP)) + (flips >> 3) + OAM_MATRIX(28) -
+                                   ((flips / OAM_HFLIP) & 1);
                 }
             }
 
@@ -311,28 +311,28 @@ static void page_turn_task(struct TaskNode *task)
         s32 dy;
         s32 y;
 
-        scale = upperStep + FIXED(1);
+        scale = upperStep + 0x100;
 
         struct OamAffineParams *matrix28 = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + 28;
-        matrix28->pa = FIXED(1);
+        matrix28->pa = 0x100;
         matrix28->pb = 0;
         matrix28->pc = 0;
         matrix28->pd = scale;
 
         struct OamAffineParams *matrix29 = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + 29;
-        matrix29->pa = -FIXED(1);
+        matrix29->pa = -0x100;
         matrix29->pb = 0;
         matrix29->pc = 0;
         matrix29->pd = scale;
 
         struct OamAffineParams *matrix30 = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + 30;
-        matrix30->pa = FIXED(1);
+        matrix30->pa = 0x100;
         matrix30->pb = 0;
         matrix30->pc = 0;
         matrix30->pd = -scale;
 
         struct OamAffineParams *matrix31 = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + 31;
-        matrix31->pa = -FIXED(1);
+        matrix31->pa = -0x100;
         matrix31->pb = 0;
         matrix31->pc = 0;
         matrix31->pd = -scale;
@@ -352,7 +352,7 @@ static void page_turn_task(struct TaskNode *task)
 
                 oldY = attr0 & 0xFF;
                 dy = SCREEN_HEIGHT / 2 - ((attr0 & 0xFF) + half);
-                y = ((FIXED(1) - sine) * (SCREEN_HEIGHT / 2)) / 256 - (dy * cosine) / 256 - half;
+                y = ((0x100 - sine) * (SCREEN_HEIGHT / 2)) / 256 - (dy * cosine) / 256 - half;
 
                 if (mode != 0)
                 {
@@ -366,8 +366,8 @@ static void page_turn_task(struct TaskNode *task)
 
                     /* the matrix for its flips; a flipped one is drawn one pixel to the right */
                     flips = oam->attr1.v & (OAM_HFLIP | OAM_VFLIP);
-                    oam->attr1.v = (oam->attr1.v & ALL_BUT(OAM_HFLIP | OAM_VFLIP)) + (flips >> 3) +
-                                   OAM_MATRIX(28) - ((flips / OAM_HFLIP) & 1);
+                    oam->attr1.v = (oam->attr1.v & ~(OAM_HFLIP | OAM_VFLIP)) + (flips >> 3) + OAM_MATRIX(28) -
+                                   ((flips / OAM_HFLIP) & 1);
                 }
             }
 

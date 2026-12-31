@@ -64,7 +64,7 @@ static void cheep_cheep_hover(s32 *hoverZ, struct FieldObj *enemy, s32 target)
         z = enemy->posZ;
         if (*hoverZ - z < target)
             return;
-        *hoverZ = z + PIXELS(32);
+        *hoverZ = z + 32 * ONE_PIXEL;
     }
 }
 
@@ -227,12 +227,12 @@ static void goomdiver_start_dive(struct Room *room, struct Enemy *enemy, struct 
     dy = enemy->body->ai.homeY - bro->posY;
     if (dy >= 0)
     {
-        dy += CELLS(10);
+        dy += 10 * ONE_CELL;
         enemy->zOffset = bro->zOffset + dy;
     }
     else
     {
-        enemy->zOffset = bro->zOffset + CELLS(10);
+        enemy->zOffset = bro->zOffset + 10 * ONE_CELL;
     }
 
     tables.params = ai->rec;
@@ -316,13 +316,13 @@ static void cheep_cheep_run(struct Room *room, struct Enemy *enemy)
     current = enemy->ai.steps.now;
     if (current != cheep_cheep_start_hop && current != cheep_cheep_hop)
     {
-        enemy->zOffset = (enemy->pivotZ - enemy->posZ) + SINE(enemy->arcPos) * 2;
+        enemy->zOffset = (enemy->pivotZ - enemy->posZ) + gSineTable[enemy->arcPos & 0xFF] / 64 * 2;
 
         s32 bobSpeed = enemy->arcStep;
 
         enemy->arcPos = (((enemy->sprite->animSpeed * bobSpeed + 8) / 16) + enemy->arcPos) & 0xFF;
 
-        cheep_cheep_hover(&enemy->pivotZ, enemy, CELLS(2));
+        cheep_cheep_hover(&enemy->pivotZ, enemy, 2 * ONE_CELL);
     }
 }
 
@@ -357,8 +357,7 @@ static void cheep_cheep_wander(struct Room *room, struct Enemy *enemy, struct En
         {
             struct FieldObj *bro = *(room->entries + broIndex);
 
-            enemy_load_box_mirrored(box, enemy, BOX_IN_PARAMS | BOX_S8,
-                                    OFFSET_OF(struct CheepCheepParams, chaseReach));
+            enemy_load_box_mirrored(box, enemy, BOX_IN_PARAMS | BOX_S8, CHEEP_CHEEP_CHASE_REACH);
             if (obj_reaches(box, enemy, bro, 2047, S16_MAX) != 0 && cheep_cheep_sees_bro(room, enemy))
             {
                 steps->now = cheep_cheep_start_chase;
@@ -389,7 +388,9 @@ static void cheep_cheep_start_chase(struct Room *room, struct Enemy *enemy, stru
     struct FieldObj *bro = enemy_target_bro(room);
     u16 speed;
 
-    enemy->heading = VECTOR_HEADING(bro->posX - enemy->posX, bro->posY - enemy->posY);
+    enemy->heading = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
+                         ? (vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 16) >> 8
+                         : NO_HEADING;
     enemy->sprite->animSpeed = *(params->chaseAnimSpeed + ai->index);
     speed = *(params->chaseSpeed + ai->index);
     enemy_start_move(enemy, bro->posX, bro->posY, speed, MOVE_ABSOLUTE);
@@ -406,7 +407,7 @@ static void cheep_cheep_chase(struct Room *room, struct Enemy *enemy, struct Ene
     s16 box[BOX_SIZE];
 
     bro = enemy_target_bro(room);
-    enemy_load_box_mirrored(box, enemy, BOX_IN_PARAMS | BOX_S8, OFFSET_OF(struct CheepCheepParams, hopReach));
+    enemy_load_box_mirrored(box, enemy, BOX_IN_PARAMS | BOX_S8, CHEEP_CHEEP_HOP_REACH);
     if (!obj_reaches(box, enemy, bro, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT))
         steps->now = cheep_cheep_start_hop;
     else if (--ai->waitTimer == 0)
@@ -426,8 +427,11 @@ static void cheep_cheep_start_hop(struct Room *room, struct Enemy *enemy, struct
 
     enemy_start_move(enemy, bro->posX, bro->posY, speed, MOVE_ABSOLUTE);
     height = *(params->hopHeight + ai->index);
-    enemy_start_leap_z(enemy, enemy->posZ + enemy->zOffset + PIXELS(height), speed, 0, 0);
-    height = DIV(VECTOR_DIR8(enemy->speedX, enemy->speedY), 2);
+    enemy_start_leap_z(enemy, enemy->posZ + enemy->zOffset + height * ONE_PIXEL, speed, 0, 0);
+    height = DIV((enemy->speedX | enemy->speedY) != 0
+                     ? ((vector_angle(enemy->speedX, enemy->speedY) + 0x1000) >> 13) & 7
+                     : -1,
+                 2);
     if (DIV(enemy->dir, 2) != height)
         enemy->set_dir_anim(height, 0);
 
@@ -448,7 +452,10 @@ static void cheep_cheep_start_return(struct Room *room, struct Enemy *enemy, str
 
     u16 speed;
 
-    enemy->heading = VECTOR_HEADING(enemy->ai.homeX - enemy->posX, enemy->ai.homeY - enemy->posY);
+    enemy->heading =
+        ((enemy->ai.homeX - enemy->posX) | (enemy->ai.homeY - enemy->posY)) != 0
+            ? (vector_angle(enemy->ai.homeX - enemy->posX, enemy->ai.homeY - enemy->posY) + 16) >> 8
+            : NO_HEADING;
     speed = *(params->homeSpeed + ai->index);
     enemy_start_move_xyz(enemy, ai->homeX, ai->homeY, ai->homeZ + ai->homeZOffset, speed, MOVE_ABSOLUTE);
     enemy->state = OBJ_STATE_TURN_PLAY;
@@ -513,7 +520,7 @@ static bool cheep_cheep_sees_bro(struct Room *room, struct Enemy *enemy)
         return false;
 
     bro = *(room->entries + broIndex);
-    enemy_load_box_oriented(box, enemy, BOX_IN_PARAMS | BOX_U8, OFFSET_OF(struct SightParams, sight));
+    enemy_load_box_oriented(box, enemy, BOX_IN_PARAMS | BOX_U8, SIGHT_BOX);
     if (obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
         return true;
     return false;
@@ -658,17 +665,19 @@ static void starkiss_release_heart(struct Room *room, struct Enemy *enemy, struc
     switch (DIV(enemy->dir, 2))
     {
     case DIR4_UP:
-        body->place(enemy->posX, enemy->posY - enemy->boxDepth, enemy->posZ + enemy->zOffset + PIXELS(8), 1,
-                    0);
+        body->place(enemy->posX, enemy->posY - enemy->boxDepth, enemy->posZ + enemy->zOffset + 8 * ONE_PIXEL,
+                    1, 0);
         break;
     case DIR4_RIGHT:
-        body->place(enemy->posX + PIXELS(10), enemy->posY, enemy->posZ + enemy->zOffset + PIXELS(8), 1, 0);
+        body->place(enemy->posX + 10 * ONE_PIXEL, enemy->posY, enemy->posZ + enemy->zOffset + 8 * ONE_PIXEL,
+                    1, 0);
         break;
     case DIR4_DOWN:
-        body->place(enemy->posX, enemy->posY, enemy->posZ + enemy->zOffset + PIXELS(8), 1, 0);
+        body->place(enemy->posX, enemy->posY, enemy->posZ + enemy->zOffset + 8 * ONE_PIXEL, 1, 0);
         break;
     case DIR4_LEFT:
-        body->place(enemy->posX - PIXELS(10), enemy->posY, enemy->posZ + enemy->zOffset + PIXELS(8), 1, 0);
+        body->place(enemy->posX - 10 * ONE_PIXEL, enemy->posY, enemy->posZ + enemy->zOffset + 8 * ONE_PIXEL,
+                    1, 0);
         break;
     }
 
@@ -683,13 +692,13 @@ static void starkiss_release_heart(struct Room *room, struct Enemy *enemy, struc
 
     body->arcPos = 0;
     body->arcAngle = 0;
-    body->scaleXStep = FIXED(1);
-    body->scaleYStep = FIXED(1.5);
+    body->scaleXStep = 0x100;
+    body->scaleYStep = 0x180;
 
     body->rotationOffset = 0;
     body->rotationTarget = 0;
     body->stretchXStep = 192;
-    body->stretchYStep = FIXED(1.25);
+    body->stretchYStep = 0x140;
 
     ai->waitTimer = *(params->swingTime + ai->index);
     enemy->set_dir_anim(gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8] + STARKISS_ANIM_BOB, 0);
@@ -729,8 +738,8 @@ static void starkiss_swing_heart(struct Room *room, struct Enemy *enemy, struct 
     /* the body touches a brother in state 5: fast turn rates, go on with the body step */
     if (objs_overlap_x_1(body, bro) && objs_overlap_y_1(body, bro) && bro->action == BRO_HAMMER_SWING)
     {
-        body->stretchXStep = FIXED(5);
-        body->stretchYStep = FIXED(5);
+        body->stretchXStep = 0x500;
+        body->stretchYStep = 0x500;
         body->stoppedByTiles = 0;
         steps->now = starkiss_star_rise;
     }
@@ -739,7 +748,7 @@ static void starkiss_swing_heart(struct Room *room, struct Enemy *enemy, struct 
         /* target height and speed depend on whether a brother is in state 4 */
         if (room->front->action != BRO_SWIM && room->back->action != BRO_SWIM)
         {
-            targetZ = room->front->posZ + room->front->zOffset + PIXELS(41);
+            targetZ = room->front->posZ + room->front->zOffset + 41 * ONE_PIXEL;
             speed = *(params->returnSpeed + ai->index);
         }
         else
@@ -762,13 +771,13 @@ static void starkiss_swing_heart(struct Room *room, struct Enemy *enemy, struct 
         /* the angle along the longer axis to the brother turns faster */
         if (abs(bro->posX - body->posX) >= abs(bro->posY - body->posY))
         {
-            body->stretchXStep = FIXED(1.25);
+            body->stretchXStep = 0x140;
             body->stretchYStep = 192;
         }
         else
         {
             body->stretchXStep = 192;
-            body->stretchYStep = FIXED(1.25);
+            body->stretchYStep = 0x140;
         }
 
         enemy_start_move_xyz(body, bro->posX, bro->posY, targetZ, speed, relative);
@@ -781,8 +790,8 @@ static void starkiss_swing_heart(struct Room *room, struct Enemy *enemy, struct 
         body->pivotY += body->moveStepY;
         body->pivotZ += body->gravity;
 
-        s32 cosX = COSINE(body->rotationOffset / 256);
-        s32 sinY = SINE(body->rotationTarget / 256);
+        s32 cosX = gCosineTable[(body->rotationOffset / 256) & 0xFF] / 64;
+        s32 sinY = gSineTable[(body->rotationTarget / 256) & 0xFF] / 64;
 
         body->posX = body->pivotX + cosX * DIV(body->arcPos, 256);
         body->posY = body->pivotY + sinY * DIV(body->arcAngle, 256);
@@ -831,12 +840,12 @@ static void starkiss_swing_heart(struct Room *room, struct Enemy *enemy, struct 
         body->arcPos = 0;
         body->arcAngle = 0;
 
-        body->scaleXStep = FIXED(1);
-        body->scaleYStep = FIXED(1);
+        body->scaleXStep = 0x100;
+        body->scaleYStep = 0x100;
         body->rotationOffset = 0;
         body->rotationTarget = 0;
-        body->stretchXStep = FIXED(5);
-        body->stretchYStep = FIXED(5);
+        body->stretchXStep = 0x500;
+        body->stretchYStep = 0x500;
 
         body->stoppedByTiles = 0;
         steps->now = starkiss_star_rise;
@@ -848,8 +857,8 @@ static void starkiss_swing_heart(struct Room *room, struct Enemy *enemy, struct 
 static void starkiss_star_rise(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObj *body = enemy->body;
-    s32 cos = COSINE(body->rotationOffset / 256);
-    s32 sin = SINE(body->rotationTarget / 256);
+    s32 cos = gCosineTable[(body->rotationOffset / 256) & 0xFF] / 64;
+    s32 sin = gSineTable[(body->rotationTarget / 256) & 0xFF] / 64;
     u16 step;
 
     body->posX = body->pivotX + cos * DIV(body->arcPos, 256);
@@ -859,25 +868,25 @@ static void starkiss_star_rise(struct Room *room, struct Enemy *enemy, struct En
     body->scaleXStep = step;
     body->scaleYStep = step + 128;
     body->arcPos += body->scaleXStep;
-    if (body->arcPos < 0 || body->arcPos > step + PIXELS(12))
-        body->arcPos = step + PIXELS(12);
+    if (body->arcPos < 0 || body->arcPos > step + 12 * ONE_PIXEL)
+        body->arcPos = step + 12 * ONE_PIXEL;
 
     body->arcAngle += body->scaleYStep;
-    if (body->arcAngle < 0 || body->arcAngle > step + PIXELS(12))
-        body->arcAngle = step + PIXELS(12);
+    if (body->arcAngle < 0 || body->arcAngle > step + 12 * ONE_PIXEL)
+        body->arcAngle = step + 12 * ONE_PIXEL;
 
     body->rotationOffset += body->stretchXStep;
-    if (body->rotationOffset > PIXELS(255))
+    if (body->rotationOffset > 255 * ONE_PIXEL)
         body->rotationOffset = 0;
 
     body->rotationTarget += body->stretchYStep;
-    if (body->rotationTarget > PIXELS(255))
+    if (body->rotationTarget > 255 * ONE_PIXEL)
         body->rotationTarget = 0;
 
     body->speedX = body->posX - body->prev.posX;
     body->speedY = body->posY - body->prev.posY;
 
-    if (body->zOffset >= CELLS(20))
+    if (body->zOffset >= 20 * ONE_CELL)
     {
         body->set_active(0);
         body->set_visible(0);
@@ -894,19 +903,20 @@ static void starkiss_place_heart(struct Enemy *heart)
     switch (gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8])
     {
     case DIR4_UP:
-        heart->place(enemy->posX, enemy->posY - heart->boxDepth, enemy->posZ + enemy->zOffset + PIXELS(9), 1,
-                     0);
+        heart->place(enemy->posX, enemy->posY - heart->boxDepth, enemy->posZ + enemy->zOffset + 9 * ONE_PIXEL,
+                     1, 0);
         break;
     case DIR4_RIGHT:
-        heart->place(enemy->posX + PIXELS(10), enemy->posY + PIXELS(5),
-                     enemy->posZ + enemy->zOffset + PIXELS(15), 1, 0);
+        heart->place(enemy->posX + 10 * ONE_PIXEL, enemy->posY + 5 * ONE_PIXEL,
+                     enemy->posZ + enemy->zOffset + 15 * ONE_PIXEL, 1, 0);
         break;
     case DIR4_DOWN:
-        heart->place(enemy->posX, enemy->posY + PIXELS(3), enemy->posZ + enemy->zOffset + PIXELS(9), 1, 0);
+        heart->place(enemy->posX, enemy->posY + 3 * ONE_PIXEL, enemy->posZ + enemy->zOffset + 9 * ONE_PIXEL,
+                     1, 0);
         break;
     case DIR4_LEFT:
-        heart->place(enemy->posX - PIXELS(10), enemy->posY + PIXELS(5),
-                     enemy->posZ + enemy->zOffset + PIXELS(15), 1, 0);
+        heart->place(enemy->posX - 10 * ONE_PIXEL, enemy->posY + 5 * ONE_PIXEL,
+                     enemy->posZ + enemy->zOffset + 15 * ONE_PIXEL, 1, 0);
         break;
     }
 }
@@ -950,6 +960,6 @@ static bool starkiss_sees_bro(struct Room *room, struct Enemy *enemy)
         return false;
 
     bro = *(room->entries + broIndex);
-    enemy_load_box_oriented(box, enemy, BOX_IN_PARAMS | BOX_U8, OFFSET_OF(struct SightParams, sight));
+    enemy_load_box_oriented(box, enemy, BOX_IN_PARAMS | BOX_U8, SIGHT_BOX);
     return obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]) != 0;
 }

@@ -131,7 +131,8 @@ static void cackletta_holes_create(struct Actor *obj)
         child->vz = 1;
 
         play_sound(SE_THUNDER_HOLE, -1);
-        effect_spawn_at(EFFECT_HOLES, TO_PIXELS(obj->posX), TO_PIXELS(obj->posY), TO_PIXELS(obj->posZ), obj);
+        effect_spawn_at(EFFECT_HOLES, obj->posX / ONE_PIXEL, obj->posY / ONE_PIXEL, obj->posZ / ONE_PIXEL,
+                        obj);
         obj->state = cackletta_holes_laugh;
     }
 }
@@ -159,7 +160,8 @@ static void cackletta_holes_watch(struct Actor *obj)
 
     if (--obj->work[HOLES_EFFECT_TIMER] < 0)
     {
-        effect_spawn_at(EFFECT_HOLES, TO_PIXELS(obj->posX), TO_PIXELS(obj->posY), TO_PIXELS(obj->posZ), obj);
+        effect_spawn_at(EFFECT_HOLES, obj->posX / ONE_PIXEL, obj->posY / ONE_PIXEL, obj->posZ / ONE_PIXEL,
+                        obj);
         obj->work[HOLES_EFFECT_TIMER] = rand_below(10, mt19937_next()) + 50;
     }
 
@@ -328,7 +330,7 @@ static void hero_fall_into_hole(struct Actor *obj)
     struct Actor *hole = obj->target;
 
     obj->posZ += obj->dh;
-    obj->dh -= FIXED(0.2);
+    obj->dh -= 0x33;
 
     if (obj->sprite->y >= hole->sprite->y + 32)
     {
@@ -362,12 +364,12 @@ static void hero_drop_from_hole(struct Actor *obj)
         sprite_set_action(obj, ONLY_ACTION,
                           gHeroPoseSprites[world->carrying][0][HURT_BACKWARDS] + ~obj->part->id, 0);
         obj->sprite->hold = 1;
-        obj->baseZ = obj->posZ = PIXELS(gWorld->battleMap->camera_y()) + obj->part->homeY;
+        obj->baseZ = obj->posZ = gWorld->battleMap->camera_y() * ONE_PIXEL + obj->part->homeY;
 
         if (obj->part->hp != 0)
         {
-            path_set_end(obj, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), 0, -1);
-            path_set_accel(obj, 0, FIXED(0.4));
+            path_set_end(obj, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, 0, -1);
+            path_set_accel(obj, 0, 0x66);
         }
 
         obj->state = hero_land_from_hole;
@@ -378,7 +380,7 @@ u32 cackletta_holes(struct Actor *obj)
 {
     obj->savedState = NULL;
     obj->state = cackletta_holes_start;
-    obj->motionSpeed = FIXED(1);
+    obj->motionSpeed = 0x100;
 
     return 1;
 }
@@ -409,8 +411,8 @@ static void cackletta_holes_throw(struct Actor *obj)
         sprite_set_action(obj, CACKLETTA_SIDE_THROWS, SPRITE_CACKLETTA_SIDE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
 
-        effect_spawn_at(EFFECT_HOLES_THROWN, TO_PIXELS(obj->posX), TO_PIXELS(obj->posY), TO_PIXELS(obj->posZ),
-                        obj);
+        effect_spawn_at(EFFECT_HOLES_THROWN, obj->posX / ONE_PIXEL, obj->posY / ONE_PIXEL,
+                        obj->posZ / ONE_PIXEL, obj);
         obj->state = cackletta_holes_create;
     }
 }

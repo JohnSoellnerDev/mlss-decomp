@@ -4,9 +4,9 @@
 #include "global.h"
 #include "struct/sys.h"
 
-extern u32 gPictureArchiveData[];
+extern u8 gPictureArchiveData[];
 extern const u16 gPictureOffsets[];
-extern u32 gBattlePictures[];
+extern u8 gBattlePictures[];
 extern u16 gBattlePictureIds[];
 
 /* gBattlePictures: tiles, tilemaps and palettes of the battle. gBattlePictureIds has the entry for each of

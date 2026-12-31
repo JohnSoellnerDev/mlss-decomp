@@ -105,13 +105,13 @@ FieldObj::FieldObj(s32 def, u32 index)
     cellY = -1;
     linkIndex = -1;
 
-    animSpeed = ANIM_SPEED(1);
+    animSpeed = 16;
     shadow = 0;
     paletteAnim = NO_PALETTE_ANIM;
     paletteSlot = NO_PALETTE_SLOT;
     savedGravity = -1;
 
-    set_speeds(PIXELS(2), PIXELS(2), DEFAULT_JUMP_SPEED, DEFAULT_GRAVITY);
+    set_speeds(2 * ONE_PIXEL, 2 * ONE_PIXEL, DEFAULT_JUMP_SPEED, DEFAULT_GRAVITY);
 
     if (def != -1)
         obj_load_def(def, index, this);
@@ -332,7 +332,7 @@ void FieldObj::create_sprite(const u16 *kinds, const u16 *extras, struct Palette
         u32 dir = defaultRecord; /* without a direction: the animation */
 
         this->dir = dir;
-        heading = DIR8_HEADING(this->dir);
+        heading = this->dir << 5;
         attr = gFrameAttrTable[(dirMode << 4) + (allDirsDrawn << 3) + this->dir];
         anim = attr & 0x7F;
         flip = attr >> 7;
@@ -581,20 +581,20 @@ void FieldObj::place_sprite(s16 camX, s16 camY, struct FieldObj **objs)
     if (spriteKindIndex == NO_SPRITE_KIND)
         return;
 
-    screenX = TO_PIXELS(posX) - camX;
-    screenY = TO_PIXELS(posY - posZ) - camY - gMovementModeYOffsetTable[shadowKind];
+    screenX = posX / ONE_PIXEL - camX;
+    screenY = (posY - posZ) / ONE_PIXEL - camY - gMovementModeYOffsetTable[shadowKind];
     spriteX = screenX + spriteOfsX;
-    spriteY = screenY - TO_PIXELS(zOffset) + gMovementModeYOffsetTable[shadowKind] + (s16)(spriteOfsY + 1);
+    spriteY = screenY - zOffset / ONE_PIXEL + gMovementModeYOffsetTable[shadowKind] + (s16)(spriteOfsY + 1);
     sprite->x = spriteX;
     sprite->y = spriteY;
-    sprite->depth = (depthLayer << 12) | (0x800 - TO_PIXELS(posY));
+    sprite->depth = (depthLayer << 12) | (0x800 - posY / ONE_PIXEL);
 
     if (shadowKind <= SHADOW_LARGE)
     {
         struct FieldObj *linked = linkIndex >= 0 ? objs[linkIndex] : NULL;
 
         if (linked != NULL)
-            screenZ = TO_PIXELS(linked->zOffset - (posZ - linked->posZ) + linked->boxHeight);
+            screenZ = (linked->zOffset - (posZ - linked->posZ) + linked->boxHeight) / ONE_PIXEL;
         else
             screenZ = 0;
     }
@@ -662,13 +662,13 @@ void FieldObj::update_priority()
         return;
     }
 
-    width = TO_PIXELS(tileBoxWidth);
-    depth = TO_PIXELS(tileBoxDepth);
+    width = tileBoxWidth / ONE_PIXEL;
+    depth = tileBoxDepth / ONE_PIXEL;
 
     if (usesFinalPriority)
     {
-        s32 centreX = TO_PIXELS(posX);
-        s32 frontY = TO_PIXELS(posY);
+        s32 centreX = posX / ONE_PIXEL;
+        s32 frontY = posY / ONE_PIXEL;
 
         last = (centreX + ((width >> 1) - 1)) / 16;
         lastY = (frontY - depth) / 16;
@@ -698,8 +698,8 @@ void FieldObj::update_priority()
         y = posY;
     }
 
-    x = TO_CELL(x);
-    y = TO_CELL(y);
+    x = x / ONE_CELL;
+    y = y / ONE_CELL;
     tile = map->tile_at(x, y);
 
     if (onUpperFloor)
@@ -710,8 +710,8 @@ void FieldObj::update_priority()
     {
         lower = upper = tile->prio;
 
-        i = TO_CELL(posX - PIXELS(width >> 1));
-        last = TO_CELL(posX + PIXELS((width >> 1) - 1));
+        i = (posX - (width >> 1) * ONE_PIXEL) / ONE_CELL;
+        last = (posX + ((width >> 1) - 1) * ONE_PIXEL) / ONE_CELL;
         for (; i <= last; i++)
         {
             tile = map->tile_at(i, y);
@@ -726,8 +726,8 @@ void FieldObj::update_priority()
 
         shadowPriority = upper;
 
-        y = TO_CELL(posY);
-        last = TO_CELL(posY - zOffset) - 1;
+        y = posY / ONE_CELL;
+        last = (posY - zOffset) / ONE_CELL - 1;
         for (;;)
         {
             y--;
@@ -769,7 +769,7 @@ struct OamNode *FieldObj::emit_shadow(struct OamNode *node, struct FieldObj **li
         {
         case SHADOW_SMALL:
         case SHADOW_LARGE:
-            height = TO_PIXELS(zOffset) - screenZ;
+            height = zOffset / ONE_PIXEL - screenZ;
             if (height <= 10)
                 shadow = SHADOW_PIC_SMALL;
             else if (height <= 20)
@@ -843,15 +843,15 @@ void FieldObj::load_boxes()
     if (row != NULL)
     {
         row += sprite->spriteId * SIZE_ROW_LENGTH;
-        boxWidth = PIXELS((((row[0] >> 3) << 1) & 0x3F) + 2);
-        boxHeight = PIXELS((((row[0] << 3) | (row[1] >> 5)) & 0x3F) + 1);
-        boxDepth = PIXELS((((row[1] << 1) | (row[2] >> 7)) & 0x3F) + 1);
+        boxWidth = ((((row[0] >> 3) << 1) & 0x3F) + 2) * ONE_PIXEL;
+        boxHeight = ((((row[0] << 3) | (row[1] >> 5)) & 0x3F) + 1) * ONE_PIXEL;
+        boxDepth = ((((row[1] << 1) | (row[2] >> 7)) & 0x3F) + 1) * ONE_PIXEL;
 
-        tileBoxWidth = PIXELS((((row[2] >> 2) << 1) & 0x3F) + 2);
-        tileBoxHeight = PIXELS((((row[2] << 4) | (row[3] >> 4)) & 0x3F) + 1);
-        tileBoxDepth = PIXELS((((row[3] << 2) | (row[4] >> 6)) & 0x3F) + 1);
+        tileBoxWidth = ((((row[2] >> 2) << 1) & 0x3F) + 2) * ONE_PIXEL;
+        tileBoxHeight = ((((row[2] << 4) | (row[3] >> 4)) & 0x3F) + 1) * ONE_PIXEL;
+        tileBoxDepth = ((((row[3] << 2) | (row[4] >> 6)) & 0x3F) + 1) * ONE_PIXEL;
 
-        boxOfsY = PIXELS(row[4] & 0x3F);
+        boxOfsY = (row[4] & 0x3F) * ONE_PIXEL;
         spriteWidth = (((row[5] >> 3) << 1) & 0x3F) + 2;
         spriteHeight = (((row[5] << 3) | (row[6] >> 5)) & 0x3F) + 1;
 
@@ -860,13 +860,13 @@ void FieldObj::load_boxes()
     }
     else
     {
-        boxWidth = PIXELS(16);
-        boxHeight = PIXELS(32);
-        boxDepth = PIXELS(8);
-        tileBoxWidth = PIXELS(16);
+        boxWidth = 16 * ONE_PIXEL;
+        boxHeight = 32 * ONE_PIXEL;
+        boxDepth = 8 * ONE_PIXEL;
+        tileBoxWidth = 16 * ONE_PIXEL;
 
-        tileBoxHeight = PIXELS(32);
-        tileBoxDepth = PIXELS(8);
+        tileBoxHeight = 32 * ONE_PIXEL;
+        tileBoxDepth = 8 * ONE_PIXEL;
         boxOfsY = 0;
         spriteWidth = 16;
         spriteHeight = 32;
@@ -877,8 +877,8 @@ void FieldObj::load_boxes()
 
     if (!type)
     {
-        floorBoxWidth = tileBoxWidth - PIXELS(8);
-        floorBoxDepth = tileBoxDepth - PIXELS(2);
+        floorBoxWidth = tileBoxWidth - 8 * ONE_PIXEL;
+        floorBoxDepth = tileBoxDepth - 2 * ONE_PIXEL;
     }
 }
 
@@ -894,28 +894,31 @@ void FieldObj::set_box_size(u32 box, u8 width, u8 depth, u8 height)
 
         if (box == BOX_FOR_OBJS)
         {
-            boxWidth = width ? PIXELS(width) : PIXELS((((row[0] >> 3) << 1) & 0x3F) + 2);
-            boxHeight = height ? PIXELS(height) : PIXELS((((row[0] << 3) | (row[1] >> 5)) & 0x3F) + 1);
-            boxDepth = depth ? PIXELS(depth) : PIXELS((((row[1] << 1) | (row[2] >> 7)) & 0x3F) + 1);
+            boxWidth = width ? width * ONE_PIXEL : ((((row[0] >> 3) << 1) & 0x3F) + 2) * ONE_PIXEL;
+            boxHeight =
+                height ? height * ONE_PIXEL : ((((row[0] << 3) | (row[1] >> 5)) & 0x3F) + 1) * ONE_PIXEL;
+            boxDepth = depth ? depth * ONE_PIXEL : ((((row[1] << 1) | (row[2] >> 7)) & 0x3F) + 1) * ONE_PIXEL;
         }
         else
         {
-            tileBoxWidth = width ? PIXELS(width) : PIXELS((((row[2] >> 2) << 1) & 0x3F) + 2);
-            tileBoxHeight = height ? PIXELS(height) : PIXELS((((row[2] << 4) | (row[3] >> 4)) & 0x3F) + 1);
-            tileBoxDepth = depth ? PIXELS(depth) : PIXELS((((row[3] << 2) | (row[4] >> 6)) & 0x3F) + 1);
+            tileBoxWidth = width ? width * ONE_PIXEL : ((((row[2] >> 2) << 1) & 0x3F) + 2) * ONE_PIXEL;
+            tileBoxHeight =
+                height ? height * ONE_PIXEL : ((((row[2] << 4) | (row[3] >> 4)) & 0x3F) + 1) * ONE_PIXEL;
+            tileBoxDepth =
+                depth ? depth * ONE_PIXEL : ((((row[3] << 2) | (row[4] >> 6)) & 0x3F) + 1) * ONE_PIXEL;
         }
     }
     else if (box == BOX_FOR_OBJS)
     {
-        boxWidth = width ? PIXELS(width) : PIXELS(16);
-        boxHeight = height ? PIXELS(height) : PIXELS(32);
-        boxDepth = depth ? PIXELS(depth) : PIXELS(8);
+        boxWidth = width ? width * ONE_PIXEL : 16 * ONE_PIXEL;
+        boxHeight = height ? height * ONE_PIXEL : 32 * ONE_PIXEL;
+        boxDepth = depth ? depth * ONE_PIXEL : 8 * ONE_PIXEL;
     }
     else
     {
-        tileBoxWidth = width ? PIXELS(width) : PIXELS(16);
-        tileBoxHeight = height ? PIXELS(height) : PIXELS(32);
-        tileBoxDepth = depth ? PIXELS(depth) : PIXELS(8);
+        tileBoxWidth = width ? width * ONE_PIXEL : 16 * ONE_PIXEL;
+        tileBoxHeight = height ? height * ONE_PIXEL : 32 * ONE_PIXEL;
+        tileBoxDepth = depth ? depth * ONE_PIXEL : 8 * ONE_PIXEL;
     }
 }
 
@@ -1378,9 +1381,9 @@ u8 FieldObj::stop_at_tiles()
                             s32 blockFront;
                             s32 solid;
 
-                            i = TO_CELL(prevLeft);
-                            row = TO_CELL(prevBack) - pass;
-                            last = TO_CELL(prevRight - 1);
+                            i = prevLeft / ONE_CELL;
+                            row = prevBack / ONE_CELL - pass;
+                            last = (prevRight - 1) / ONE_CELL;
                             for (; i <= last; i++)
                             {
                                 tile = tile_heights(i, row, &floor, &blockBottom, &blockTop);
@@ -1393,18 +1396,18 @@ u8 FieldObj::stop_at_tiles()
                                     {
                                         if (airborne && !climbsInAir)
                                         {
-                                            floor += PIXELS(4);
+                                            floor += 4 * ONE_PIXEL;
                                         }
                                         else if (tile->layers & layers)
                                         {
                                             margin = ONE_CELL;
                                         }
-                                        else if (CELLS(i) <= posX && CELLS(i + 1) > posX)
+                                        else if (i * ONE_CELL <= posX && (i + 1) * ONE_CELL > posX)
                                         {
                                             if (tile->floorSlope == TILE_RISES_RIGHT)
-                                                floor += IN_CELL(posX);
+                                                floor += posX & 0xF00;
                                             else if (tile->floorSlope == TILE_RISES_LEFT)
-                                                floor += ONE_CELL - IN_CELL(posX);
+                                                floor += ONE_CELL - (posX & 0xF00);
                                         }
                                         else
                                         {
@@ -1420,7 +1423,7 @@ u8 FieldObj::stop_at_tiles()
                                         (!passesHardFloor && floor == prev.posZ &&
                                          tile->floorSlope == TILE_HARD && tile->kind == TILE_KIND_HARD))
                                     {
-                                        s32 edge = CELLS(row + 1);
+                                        s32 edge = (row + 1) * ONE_CELL;
 
                                         if (edge > back)
                                         {
@@ -1444,18 +1447,18 @@ u8 FieldObj::stop_at_tiles()
                                         {
                                             if (airborne && !climbsInAir)
                                             {
-                                                blockTop += PIXELS(4);
+                                                blockTop += 4 * ONE_PIXEL;
                                             }
                                             else if (tile->layers & layers)
                                             {
                                                 margin = ONE_CELL;
                                             }
-                                            else if (CELLS(i) <= posX && CELLS(i + 1) > posX)
+                                            else if (i * ONE_CELL <= posX && (i + 1) * ONE_CELL > posX)
                                             {
                                                 if (tile->blockShape == TILE_RISES_RIGHT)
-                                                    blockTop += IN_CELL(posX);
+                                                    blockTop += posX & 0xF00;
                                                 else if (tile->blockShape == TILE_RISES_LEFT)
-                                                    blockTop += ONE_CELL - IN_CELL(posX);
+                                                    blockTop += ONE_CELL - (posX & 0xF00);
                                             }
                                             else
                                             {
@@ -1475,11 +1478,11 @@ u8 FieldObj::stop_at_tiles()
                                          (!passesHardFloor && blockTop == prev.posZ &&
                                           tile->kind == TILE_KIND_HARD && tile->blockShape == TILE_HARD)))
                                     {
-                                        blockLeft = CELLS(i);
-                                        blockRight = CELLS(i + 1);
-                                        blockFront = CELLS(row + 1);
+                                        blockLeft = i * ONE_CELL;
+                                        blockRight = (i + 1) * ONE_CELL;
+                                        blockFront = (row + 1) * ONE_CELL;
 
-                                        if (tile->blockShape == BLOCK_BACK_LEFT && i == TO_CELL(prevLeft))
+                                        if (tile->blockShape == BLOCK_BACK_LEFT && i == prevLeft / ONE_CELL)
                                         {
                                             if (blockFront - back - (left - blockLeft) > 0)
                                             {
@@ -1557,7 +1560,7 @@ u8 FieldObj::stop_at_tiles()
                                 {
                                     if (blockBottom == NO_HEIGHT || blockTop != prev.posZ)
                                     {
-                                        s32 edge = CELLS(row + 1);
+                                        s32 edge = (row + 1) * ONE_CELL;
 
                                         if (edge > back)
                                         {
@@ -1571,11 +1574,11 @@ u8 FieldObj::stop_at_tiles()
                                     }
                                     else if (usesUpperFloor)
                                     {
-                                        blockLeft = CELLS(i);
-                                        blockRight = CELLS(i + 1);
-                                        blockFront = CELLS(row + 1);
+                                        blockLeft = i * ONE_CELL;
+                                        blockRight = (i + 1) * ONE_CELL;
+                                        blockFront = (row + 1) * ONE_CELL;
 
-                                        if (tile->blockShape == BLOCK_FRONT_RIGHT && i == TO_CELL(prevLeft))
+                                        if (tile->blockShape == BLOCK_FRONT_RIGHT && i == prevLeft / ONE_CELL)
                                         {
                                             if (blockFront - back - (left - blockLeft) > 0)
                                             {
@@ -1653,9 +1656,9 @@ u8 FieldObj::stop_at_tiles()
                             s32 blockBack;
                             s32 solid;
 
-                            i = TO_CELL(prevLeft);
-                            row = TO_CELL(prevFront - 1) + pass;
-                            last = TO_CELL(prevRight - 1);
+                            i = prevLeft / ONE_CELL;
+                            row = (prevFront - 1) / ONE_CELL + pass;
+                            last = (prevRight - 1) / ONE_CELL;
                             for (; i <= last; i++)
                             {
                                 tile = tile_heights(i, row, &floor, &blockBottom, &blockTop);
@@ -1668,18 +1671,18 @@ u8 FieldObj::stop_at_tiles()
                                     {
                                         if (airborne && !climbsInAir)
                                         {
-                                            floor += PIXELS(4);
+                                            floor += 4 * ONE_PIXEL;
                                         }
                                         else if (tile->layers & layers)
                                         {
                                             margin = ONE_CELL;
                                         }
-                                        else if (CELLS(i) <= posX && CELLS(i + 1) > posX)
+                                        else if (i * ONE_CELL <= posX && (i + 1) * ONE_CELL > posX)
                                         {
                                             if (tile->floorSlope == TILE_RISES_RIGHT)
-                                                floor += IN_CELL(posX);
+                                                floor += posX & 0xF00;
                                             else if (tile->floorSlope == TILE_RISES_LEFT)
-                                                floor += ONE_CELL - IN_CELL(posX);
+                                                floor += ONE_CELL - (posX & 0xF00);
                                         }
                                         else
                                         {
@@ -1695,7 +1698,7 @@ u8 FieldObj::stop_at_tiles()
                                         (!passesHardFloor && floor == prev.posZ &&
                                          tile->floorSlope == TILE_HARD && tile->kind == TILE_KIND_HARD))
                                     {
-                                        s32 edge = CELLS(row);
+                                        s32 edge = row * ONE_CELL;
 
                                         if (edge < front)
                                         {
@@ -1719,18 +1722,18 @@ u8 FieldObj::stop_at_tiles()
                                         {
                                             if (airborne && !climbsInAir)
                                             {
-                                                blockTop += PIXELS(4);
+                                                blockTop += 4 * ONE_PIXEL;
                                             }
                                             else if (tile->layers & layers)
                                             {
                                                 margin = ONE_CELL;
                                             }
-                                            else if (CELLS(i) <= posX && CELLS(i + 1) > posX)
+                                            else if (i * ONE_CELL <= posX && (i + 1) * ONE_CELL > posX)
                                             {
                                                 if (tile->blockShape == TILE_RISES_RIGHT)
-                                                    blockTop += IN_CELL(posX);
+                                                    blockTop += posX & 0xF00;
                                                 else if (tile->blockShape == TILE_RISES_LEFT)
-                                                    blockTop += ONE_CELL - IN_CELL(posX);
+                                                    blockTop += ONE_CELL - (posX & 0xF00);
                                             }
                                             else
                                             {
@@ -1750,11 +1753,11 @@ u8 FieldObj::stop_at_tiles()
                                          (!passesHardFloor && blockTop == prev.posZ &&
                                           tile->kind == TILE_KIND_HARD && tile->blockShape == TILE_HARD)))
                                     {
-                                        blockLeft = CELLS(i);
-                                        blockRight = CELLS(i + 1);
-                                        blockBack = CELLS(row);
+                                        blockLeft = i * ONE_CELL;
+                                        blockRight = (i + 1) * ONE_CELL;
+                                        blockBack = row * ONE_CELL;
 
-                                        if (tile->blockShape == BLOCK_FRONT_LEFT && i == TO_CELL(prevLeft))
+                                        if (tile->blockShape == BLOCK_FRONT_LEFT && i == prevLeft / ONE_CELL)
                                         {
                                             if ((front - blockBack) - (left - blockLeft) > 0)
                                             {
@@ -1829,7 +1832,7 @@ u8 FieldObj::stop_at_tiles()
                                 {
                                     if (blockBottom == NO_HEIGHT || blockTop != prev.posZ)
                                     {
-                                        s32 edge = CELLS(row);
+                                        s32 edge = row * ONE_CELL;
 
                                         if (edge < front)
                                         {
@@ -1843,11 +1846,11 @@ u8 FieldObj::stop_at_tiles()
                                     }
                                     else if (usesUpperFloor)
                                     {
-                                        blockLeft = CELLS(i);
-                                        blockRight = CELLS(i + 1);
-                                        blockBack = CELLS(row);
+                                        blockLeft = i * ONE_CELL;
+                                        blockRight = (i + 1) * ONE_CELL;
+                                        blockBack = row * ONE_CELL;
 
-                                        if (tile->blockShape == BLOCK_BACK_RIGHT && i == TO_CELL(prevLeft))
+                                        if (tile->blockShape == BLOCK_BACK_RIGHT && i == prevLeft / ONE_CELL)
                                         {
                                             if ((front - blockBack) - (left - blockLeft) > 0)
                                             {
@@ -1913,7 +1916,7 @@ u8 FieldObj::stop_at_tiles()
 
                         case STEP_LEFT:
                         {
-                            s32 col = TO_CELL(prevLeft) - pass;
+                            s32 col = prevLeft / ONE_CELL - pass;
                             s32 last;
                             struct MapTile *tile;
                             s32 margin;
@@ -1922,8 +1925,8 @@ u8 FieldObj::stop_at_tiles()
                             s32 blockFront;
                             s32 solid;
 
-                            i = TO_CELL(prevBack);
-                            last = TO_CELL(prevFront - 1);
+                            i = prevBack / ONE_CELL;
+                            last = (prevFront - 1) / ONE_CELL;
                             for (; i <= last; i++)
                             {
                                 tile = tile_heights(col, i, &floor, &blockBottom, &blockTop);
@@ -1936,16 +1939,16 @@ u8 FieldObj::stop_at_tiles()
                                     {
                                         if (airborne && !climbsInAir)
                                         {
-                                            floor += PIXELS(4);
+                                            floor += 4 * ONE_PIXEL;
                                         }
                                         else if (tile->layers & layers)
                                         {
                                             margin = ONE_CELL;
                                         }
-                                        else if (CELLS(i) <= posY && CELLS(i + 1) >= (posY & ~0xFF))
+                                        else if (i * ONE_CELL <= posY && (i + 1) * ONE_CELL >= (posY & ~0xFF))
                                         {
                                             if (tile->floorSlope == TILE_RISES_BACK)
-                                                floor += ONE_CELL - IN_CELL(posY);
+                                                floor += ONE_CELL - (posY & 0xF00);
                                             else if (tile->floorSlope == TILE_RISES_RIGHT)
                                                 floor += ONE_CELL;
                                         }
@@ -1963,7 +1966,7 @@ u8 FieldObj::stop_at_tiles()
                                         (!passesHardFloor && floor == prev.posZ &&
                                          tile->floorSlope == TILE_HARD && tile->kind == TILE_KIND_HARD))
                                     {
-                                        s32 edge = CELLS(col + 1);
+                                        s32 edge = (col + 1) * ONE_CELL;
 
                                         if (edge > left)
                                         {
@@ -1987,16 +1990,17 @@ u8 FieldObj::stop_at_tiles()
                                         {
                                             if (airborne && !climbsInAir)
                                             {
-                                                blockTop += PIXELS(4);
+                                                blockTop += 4 * ONE_PIXEL;
                                             }
                                             else if (tile->layers & layers)
                                             {
                                                 margin = ONE_CELL;
                                             }
-                                            else if (CELLS(i) <= posY && CELLS(i + 1) >= (posY & ~0xFF))
+                                            else if (i * ONE_CELL <= posY &&
+                                                     (i + 1) * ONE_CELL >= (posY & ~0xFF))
                                             {
                                                 if (tile->blockShape == TILE_RISES_BACK)
-                                                    blockTop += ONE_CELL - IN_CELL(posY);
+                                                    blockTop += ONE_CELL - (posY & 0xF00);
                                                 else if (tile->blockShape == TILE_RISES_RIGHT)
                                                     blockTop += ONE_CELL;
                                             }
@@ -2018,11 +2022,11 @@ u8 FieldObj::stop_at_tiles()
                                          (!passesHardFloor && blockTop == prev.posZ &&
                                           tile->kind == TILE_KIND_HARD && tile->blockShape == TILE_HARD)))
                                     {
-                                        blockBack = CELLS(i);
-                                        blockFront = CELLS(i + 1);
-                                        blockRight = CELLS(col + 1);
+                                        blockBack = i * ONE_CELL;
+                                        blockFront = (i + 1) * ONE_CELL;
+                                        blockRight = (col + 1) * ONE_CELL;
 
-                                        if (tile->blockShape == BLOCK_BACK_LEFT && i == TO_CELL(prevBack))
+                                        if (tile->blockShape == BLOCK_BACK_LEFT && i == prevBack / ONE_CELL)
                                         {
                                             if ((blockRight - left) - (back - blockBack) > 0)
                                             {
@@ -2099,7 +2103,7 @@ u8 FieldObj::stop_at_tiles()
                                 {
                                     if (blockBottom == NO_HEIGHT || blockTop != prev.posZ)
                                     {
-                                        s32 edge = CELLS(col + 1);
+                                        s32 edge = (col + 1) * ONE_CELL;
 
                                         if (edge > left)
                                         {
@@ -2113,11 +2117,11 @@ u8 FieldObj::stop_at_tiles()
                                     }
                                     else if (usesUpperFloor)
                                     {
-                                        blockBack = CELLS(i);
-                                        blockFront = CELLS(i + 1);
-                                        blockRight = CELLS(col + 1);
+                                        blockBack = i * ONE_CELL;
+                                        blockFront = (i + 1) * ONE_CELL;
+                                        blockRight = (col + 1) * ONE_CELL;
 
-                                        if (tile->blockShape == BLOCK_FRONT_RIGHT && i == TO_CELL(prevBack))
+                                        if (tile->blockShape == BLOCK_FRONT_RIGHT && i == prevBack / ONE_CELL)
                                         {
                                             if ((blockRight - left) - (back - blockBack) > 0)
                                             {
@@ -2185,7 +2189,7 @@ u8 FieldObj::stop_at_tiles()
 
                         case STEP_RIGHT:
                         {
-                            s32 col = TO_CELL(prevRight - 1) + pass;
+                            s32 col = (prevRight - 1) / ONE_CELL + pass;
                             s32 last;
                             struct MapTile *tile;
                             s32 margin;
@@ -2194,8 +2198,8 @@ u8 FieldObj::stop_at_tiles()
                             s32 blockFront;
                             s32 solid;
 
-                            i = TO_CELL(prevBack);
-                            last = TO_CELL(prevFront - 1);
+                            i = prevBack / ONE_CELL;
+                            last = (prevFront - 1) / ONE_CELL;
                             for (; i <= last; i++)
                             {
                                 tile = tile_heights(col, i, &floor, &blockBottom, &blockTop);
@@ -2208,16 +2212,16 @@ u8 FieldObj::stop_at_tiles()
                                     {
                                         if (airborne && !climbsInAir)
                                         {
-                                            floor += PIXELS(4);
+                                            floor += 4 * ONE_PIXEL;
                                         }
                                         else if (tile->layers & layers)
                                         {
                                             margin = ONE_CELL;
                                         }
-                                        else if (CELLS(i) <= posY && CELLS(i + 1) >= (posY & ~0xFF))
+                                        else if (i * ONE_CELL <= posY && (i + 1) * ONE_CELL >= (posY & ~0xFF))
                                         {
                                             if (tile->floorSlope == TILE_RISES_BACK)
-                                                floor += ONE_CELL - IN_CELL(posY);
+                                                floor += ONE_CELL - (posY & 0xF00);
                                             else if (tile->floorSlope == TILE_RISES_LEFT)
                                                 floor += ONE_CELL;
                                         }
@@ -2235,7 +2239,7 @@ u8 FieldObj::stop_at_tiles()
                                         (!passesHardFloor && floor == prev.posZ &&
                                          tile->floorSlope == TILE_HARD && tile->kind == TILE_KIND_HARD))
                                     {
-                                        s32 edge = CELLS(col);
+                                        s32 edge = col * ONE_CELL;
 
                                         if (edge < right)
                                         {
@@ -2259,16 +2263,17 @@ u8 FieldObj::stop_at_tiles()
                                         {
                                             if (airborne && !climbsInAir)
                                             {
-                                                blockTop += PIXELS(4);
+                                                blockTop += 4 * ONE_PIXEL;
                                             }
                                             else if (tile->layers & layers)
                                             {
                                                 margin = ONE_CELL;
                                             }
-                                            else if (CELLS(i) <= posY && CELLS(i + 1) >= (posY & ~0xFF))
+                                            else if (i * ONE_CELL <= posY &&
+                                                     (i + 1) * ONE_CELL >= (posY & ~0xFF))
                                             {
                                                 if (tile->blockShape == TILE_RISES_BACK)
-                                                    blockTop += ONE_CELL - IN_CELL(posY);
+                                                    blockTop += ONE_CELL - (posY & 0xF00);
                                                 else if (tile->blockShape == TILE_RISES_LEFT)
                                                     blockTop += ONE_CELL;
                                             }
@@ -2290,11 +2295,11 @@ u8 FieldObj::stop_at_tiles()
                                          (!passesHardFloor && blockTop == prev.posZ &&
                                           tile->kind == TILE_KIND_HARD && tile->blockShape == TILE_HARD)))
                                     {
-                                        blockBack = CELLS(i);
-                                        blockFront = CELLS(i + 1);
-                                        blockLeft = CELLS(col);
+                                        blockBack = i * ONE_CELL;
+                                        blockFront = (i + 1) * ONE_CELL;
+                                        blockLeft = col * ONE_CELL;
 
-                                        if (tile->blockShape == BLOCK_BACK_RIGHT && i == TO_CELL(prevBack))
+                                        if (tile->blockShape == BLOCK_BACK_RIGHT && i == prevBack / ONE_CELL)
                                         {
                                             if ((right - blockLeft) - (back - blockBack) > 0)
                                             {
@@ -2370,7 +2375,7 @@ u8 FieldObj::stop_at_tiles()
                                 {
                                     if (blockBottom == NO_HEIGHT || blockTop != prev.posZ)
                                     {
-                                        s32 edge = CELLS(col);
+                                        s32 edge = col * ONE_CELL;
 
                                         if (edge < right)
                                         {
@@ -2384,11 +2389,11 @@ u8 FieldObj::stop_at_tiles()
                                     }
                                     else if (usesUpperFloor)
                                     {
-                                        blockBack = CELLS(i);
-                                        blockFront = CELLS(i + 1);
-                                        blockLeft = CELLS(col);
+                                        blockBack = i * ONE_CELL;
+                                        blockFront = (i + 1) * ONE_CELL;
+                                        blockLeft = col * ONE_CELL;
 
-                                        if (tile->blockShape == BLOCK_FRONT_LEFT && i == TO_CELL(prevBack))
+                                        if (tile->blockShape == BLOCK_FRONT_LEFT && i == prevBack / ONE_CELL)
                                         {
                                             if ((right - blockLeft) - (back - blockBack) > 0)
                                             {
@@ -2455,12 +2460,12 @@ u8 FieldObj::stop_at_tiles()
 
                         case STEP_BACK_LEFT:
                         {
-                            s32 col = TO_CELL(prevLeft) - 1;
-                            s32 row = TO_CELL(prevBack) - 1;
+                            s32 col = prevLeft / ONE_CELL - 1;
+                            s32 row = prevBack / ONE_CELL - 1;
                             struct MapTile *tile;
                             s32 margin;
 
-                            if (CELLS(col + 1) > left && CELLS(row + 1) > back)
+                            if ((col + 1) * ONE_CELL > left && (row + 1) * ONE_CELL > back)
                             {
                                 tile = tile_heights(col, row, &floor, &blockBottom, &blockTop);
                                 margin = 0;
@@ -2468,7 +2473,7 @@ u8 FieldObj::stop_at_tiles()
                                 if (tile->floorSlope > 3)
                                 {
                                     if (airborne && !climbsInAir)
-                                        floor += PIXELS(4);
+                                        floor += 4 * ONE_PIXEL;
                                     else if (tile->layers & layers)
                                         margin = ONE_CELL;
                                 }
@@ -2478,9 +2483,9 @@ u8 FieldObj::stop_at_tiles()
                                 }
 
                                 if (floor - margin > prev.posZ && floor - margin > bottom &&
-                                    CELLS(row + 1) > back)
+                                    (row + 1) * ONE_CELL > back)
                                 {
-                                    stopY = CELLS(row + 1) + (tileBoxDepth - ONE_PIXEL);
+                                    stopY = (row + 1) * ONE_CELL + (tileBoxDepth - ONE_PIXEL);
                                     stopped |= STOPPED_Y;
                                     hitTile = tile;
                                     tileSides |= OBJ_SIDE_UP;
@@ -2492,7 +2497,7 @@ u8 FieldObj::stop_at_tiles()
                                     if (tile->blockShape - TILE_RISES_RIGHT <= 2)
                                     {
                                         if (airborne && !climbsInAir)
-                                            blockTop += PIXELS(4);
+                                            blockTop += 4 * ONE_PIXEL;
                                         else if (tile->layers & layers)
                                             margin = ONE_CELL;
                                     }
@@ -2503,9 +2508,9 @@ u8 FieldObj::stop_at_tiles()
 
                                     if (blockBottom >= 0 && blockBottom < prevTop &&
                                         blockTop - margin > prev.posZ && blockBottom < top &&
-                                        blockTop - margin > bottom && CELLS(row + 1) > back)
+                                        blockTop - margin > bottom && (row + 1) * ONE_CELL > back)
                                     {
-                                        stopY = CELLS(row + 1) + (tileBoxDepth - ONE_PIXEL);
+                                        stopY = (row + 1) * ONE_CELL + (tileBoxDepth - ONE_PIXEL);
                                         stopped |= STOPPED_Y;
                                         hitTile = tile;
                                         tileSides |= OBJ_SIDE_UP;
@@ -2517,12 +2522,12 @@ u8 FieldObj::stop_at_tiles()
 
                         case STEP_BACK_RIGHT:
                         {
-                            s32 col = TO_CELL(prevRight - ONE_PIXEL) + 1;
+                            s32 col = (prevRight - ONE_PIXEL) / ONE_CELL + 1;
                             struct MapTile *tile;
                             s32 margin;
-                            s32 row = TO_CELL(prevBack) - 1;
+                            s32 row = prevBack / ONE_CELL - 1;
 
-                            if (CELLS(col) < right && CELLS(row + 1) > back)
+                            if (col * ONE_CELL < right && (row + 1) * ONE_CELL > back)
                             {
                                 tile = tile_heights(col, row, &floor, &blockBottom, &blockTop);
                                 margin = 0;
@@ -2530,7 +2535,7 @@ u8 FieldObj::stop_at_tiles()
                                 if (tile->floorSlope > 3)
                                 {
                                     if (airborne && !climbsInAir)
-                                        floor += PIXELS(4);
+                                        floor += 4 * ONE_PIXEL;
                                     else if (tile->layers & layers)
                                         margin = ONE_CELL;
                                 }
@@ -2540,9 +2545,9 @@ u8 FieldObj::stop_at_tiles()
                                 }
 
                                 if (floor - margin > prev.posZ && floor - margin > bottom &&
-                                    CELLS(row + 1) > back)
+                                    (row + 1) * ONE_CELL > back)
                                 {
-                                    stopY = CELLS(row + 1) + (tileBoxDepth - ONE_PIXEL);
+                                    stopY = (row + 1) * ONE_CELL + (tileBoxDepth - ONE_PIXEL);
                                     stopped |= STOPPED_Y;
                                     hitTile = tile;
                                     tileSides |= OBJ_SIDE_UP;
@@ -2554,7 +2559,7 @@ u8 FieldObj::stop_at_tiles()
                                     if (tile->blockShape - TILE_RISES_RIGHT <= 2)
                                     {
                                         if (airborne && !climbsInAir)
-                                            blockTop += PIXELS(4);
+                                            blockTop += 4 * ONE_PIXEL;
                                         else if (tile->layers & layers)
                                             margin = ONE_CELL;
                                     }
@@ -2565,9 +2570,9 @@ u8 FieldObj::stop_at_tiles()
 
                                     if (blockBottom >= 0 && blockBottom < prevTop &&
                                         blockTop - margin > prev.posZ && blockBottom < top &&
-                                        blockTop - margin > bottom && CELLS(row + 1) > back)
+                                        blockTop - margin > bottom && (row + 1) * ONE_CELL > back)
                                     {
-                                        stopY = CELLS(row + 1) + (tileBoxDepth - ONE_PIXEL);
+                                        stopY = (row + 1) * ONE_CELL + (tileBoxDepth - ONE_PIXEL);
                                         stopped |= STOPPED_Y;
                                         hitTile = tile;
                                         tileSides |= OBJ_SIDE_UP;
@@ -2579,12 +2584,12 @@ u8 FieldObj::stop_at_tiles()
 
                         case STEP_FRONT_LEFT:
                         {
-                            s32 col = TO_CELL(prevLeft) - 1;
-                            s32 row = TO_CELL(prevFront - ONE_PIXEL) + 1;
+                            s32 col = prevLeft / ONE_CELL - 1;
+                            s32 row = (prevFront - ONE_PIXEL) / ONE_CELL + 1;
                             struct MapTile *tile;
                             s32 margin;
 
-                            if (CELLS(col + 1) > left && CELLS(row) < front)
+                            if ((col + 1) * ONE_CELL > left && row * ONE_CELL < front)
                             {
                                 tile = tile_heights(col, row, &floor, &blockBottom, &blockTop);
                                 margin = 0;
@@ -2592,7 +2597,7 @@ u8 FieldObj::stop_at_tiles()
                                 if (tile->floorSlope > 3)
                                 {
                                     if (airborne && !climbsInAir)
-                                        floor += PIXELS(4);
+                                        floor += 4 * ONE_PIXEL;
                                     else if (tile->layers & layers)
                                         margin = ONE_CELL;
                                 }
@@ -2602,9 +2607,9 @@ u8 FieldObj::stop_at_tiles()
                                 }
 
                                 if (floor - margin > prev.posZ && floor - margin > bottom &&
-                                    CELLS(row) < front)
+                                    row * ONE_CELL < front)
                                 {
-                                    stopY = CELLS(row) - ONE_PIXEL;
+                                    stopY = row * ONE_CELL - ONE_PIXEL;
                                     stopped |= STOPPED_Y;
                                     hitTile = tile;
                                     tileSides |= OBJ_SIDE_DOWN;
@@ -2616,7 +2621,7 @@ u8 FieldObj::stop_at_tiles()
                                     if (tile->blockShape - TILE_RISES_RIGHT <= 2)
                                     {
                                         if (airborne && !climbsInAir)
-                                            blockTop += PIXELS(4);
+                                            blockTop += 4 * ONE_PIXEL;
                                         else if (tile->layers & layers)
                                             margin = ONE_CELL;
                                     }
@@ -2627,9 +2632,9 @@ u8 FieldObj::stop_at_tiles()
 
                                     if (blockBottom >= 0 && blockBottom < prevTop &&
                                         blockTop - margin > prev.posZ && blockBottom < top &&
-                                        blockTop - margin > bottom && CELLS(row) < front)
+                                        blockTop - margin > bottom && row * ONE_CELL < front)
                                     {
-                                        stopY = CELLS(row) - ONE_PIXEL;
+                                        stopY = row * ONE_CELL - ONE_PIXEL;
                                         stopped |= STOPPED_Y;
                                         hitTile = tile;
                                         tileSides |= OBJ_SIDE_DOWN;
@@ -2641,12 +2646,12 @@ u8 FieldObj::stop_at_tiles()
 
                         case STEP_FRONT_RIGHT:
                         {
-                            s32 col = TO_CELL(prevRight - ONE_PIXEL) + 1;
+                            s32 col = (prevRight - ONE_PIXEL) / ONE_CELL + 1;
                             struct MapTile *tile;
                             s32 margin;
-                            s32 row = TO_CELL(prevFront - ONE_PIXEL) + 1;
+                            s32 row = (prevFront - ONE_PIXEL) / ONE_CELL + 1;
 
-                            if (CELLS(col) < right && CELLS(row) < front)
+                            if (col * ONE_CELL < right && row * ONE_CELL < front)
                             {
                                 tile = tile_heights(col, row, &floor, &blockBottom, &blockTop);
                                 margin = 0;
@@ -2654,7 +2659,7 @@ u8 FieldObj::stop_at_tiles()
                                 if (tile->floorSlope > 3)
                                 {
                                     if (airborne && !climbsInAir)
-                                        floor += PIXELS(4);
+                                        floor += 4 * ONE_PIXEL;
                                     else if (tile->layers & layers)
                                         margin = ONE_CELL;
                                 }
@@ -2664,9 +2669,9 @@ u8 FieldObj::stop_at_tiles()
                                 }
 
                                 if (floor - margin > prev.posZ && floor - margin > bottom &&
-                                    CELLS(row) < front)
+                                    row * ONE_CELL < front)
                                 {
-                                    stopY = CELLS(row) - ONE_PIXEL;
+                                    stopY = row * ONE_CELL - ONE_PIXEL;
                                     stopped |= STOPPED_Y;
                                     hitTile = tile;
                                     tileSides |= OBJ_SIDE_DOWN;
@@ -2678,7 +2683,7 @@ u8 FieldObj::stop_at_tiles()
                                     if (tile->blockShape - TILE_RISES_RIGHT <= 2)
                                     {
                                         if (airborne && !climbsInAir)
-                                            blockTop += PIXELS(4);
+                                            blockTop += 4 * ONE_PIXEL;
                                         else if (tile->layers & layers)
                                             margin = ONE_CELL;
                                     }
@@ -2689,9 +2694,9 @@ u8 FieldObj::stop_at_tiles()
 
                                     if (blockBottom >= 0 && blockBottom < prevTop &&
                                         blockTop - margin > prev.posZ && blockBottom < top &&
-                                        blockTop - margin > bottom && CELLS(row) < front)
+                                        blockTop - margin > bottom && row * ONE_CELL < front)
                                     {
-                                        stopY = CELLS(row) - ONE_PIXEL;
+                                        stopY = row * ONE_CELL - ONE_PIXEL;
                                         stopped |= STOPPED_Y;
                                         hitTile = tile;
                                         tileSides |= OBJ_SIDE_DOWN;
@@ -2953,8 +2958,8 @@ void FieldObj::settle_on_tiles(u8 cellStep)
             }
         }
 
-        backTile = map->tile_at(TO_CELL(posX & -ONE_CELL),
-                                TO_CELL((posY - (floorBoxDepth - ONE_PIXEL)) & -ONE_CELL));
+        backTile = map->tile_at((posX & -ONE_CELL) / ONE_CELL,
+                                ((posY - (floorBoxDepth - ONE_PIXEL)) & -ONE_CELL) / ONE_CELL);
 
         /* the two back corners */
         s32 leftLayers = 0;
@@ -3776,7 +3781,7 @@ void FieldObj::set_dir(u8 dir)
 {
     this->dir = dir;
 
-    heading = DIR8_HEADING(dir);
+    heading = dir << 5;
 
     prev.dir = this->dir;
 
@@ -3919,9 +3924,9 @@ bool FieldObj::start_straight_move(s32 kind, s32 relative, s32 x, s32 y, s32 z, 
     s32 product;
     s16 stepLen;
 
-    x = PIXELS(x);
-    y = PIXELS(y);
-    z = PIXELS(z);
+    x = x * ONE_PIXEL;
+    y = y * ONE_PIXEL;
+    z = z * ONE_PIXEL;
 
     if (relative == 1)
     {
@@ -3952,13 +3957,13 @@ bool FieldObj::start_straight_move(s32 kind, s32 relative, s32 x, s32 y, s32 z, 
     else
         dz = 0;
 
-    dxPixels = TO_PIXELS(dx);
-    dyPixels = TO_PIXELS(dy);
-    dzPixels = TO_PIXELS(dz);
+    dxPixels = dx / ONE_PIXEL;
+    dyPixels = dy / ONE_PIXEL;
+    dzPixels = dz / ONE_PIXEL;
 
     /* beyond 16 pixels the squares would overflow: work in whole pixels */
-    if (dx < -PIXELS(16) || dx > PIXELS(16) || dy < -PIXELS(16) || dy > PIXELS(16) || dz < -PIXELS(16) ||
-        dz > PIXELS(16))
+    if (dx < -16 * ONE_PIXEL || dx > 16 * ONE_PIXEL || dy < -16 * ONE_PIXEL || dy > 16 * ONE_PIXEL ||
+        dz < -16 * ONE_PIXEL || dz > 16 * ONE_PIXEL)
     {
         dx = dxPixels;
         dy = dyPixels;
@@ -3970,7 +3975,7 @@ bool FieldObj::start_straight_move(s32 kind, s32 relative, s32 x, s32 y, s32 z, 
 
     if (!followsFloor)
     {
-        angle = arc_tan2(SQRT(dx * dx + dy * dy), dz);
+        angle = arc_tan2(gSqrt(dx * dx + dy * dy), dz);
         pitch = angle / HEADING_UNIT + ((angle / (HEADING_UNIT / 2)) & 1);
     }
 
@@ -4017,7 +4022,7 @@ bool FieldObj::start_straight_move(s32 kind, s32 relative, s32 x, s32 y, s32 z, 
     {
         /* step = distance / frames */
         moveDuration = speedOrFrames;
-        product = SQRT(dxPixels * dxPixels + dyPixels * dyPixels + dzPixels * dzPixels);
+        product = gSqrt(dxPixels * dxPixels + dyPixels * dyPixels + dzPixels * dzPixels);
         stepLen = (product << 8) / moveDuration;
         speedX = (stepLen * gSineTable[heading]) / SINE_ONE;
         speedY = -((stepLen * gCosineTable[heading]) / SINE_ONE);
@@ -4044,9 +4049,9 @@ bool FieldObj::start_swing_move(u32 kind, u32 relative, s32 pivotX, s32 pivotY, 
     if (kind == SWING_BY_FRAMES && angle == 0)
         return false;
 
-    pivotX = PIXELS(pivotX);
-    pivotY = PIXELS(pivotY);
-    pivotZ = PIXELS(pivotZ);
+    pivotX = pivotX * ONE_PIXEL;
+    pivotY = pivotY * ONE_PIXEL;
+    pivotZ = pivotZ * ONE_PIXEL;
 
     if (relative == 1)
     {
@@ -4088,7 +4093,7 @@ bool FieldObj::start_swing_move(u32 kind, u32 relative, s32 pivotX, s32 pivotY, 
             radiusX = (this->pivotX - moveStartX) * (AXIS_ONE - axisX) / AXIS_ONE;
             radiusY = (this->pivotY - moveStartY) * (AXIS_ONE - axisY) / AXIS_ONE;
             radiusZ = (this->pivotZ - moveStartZ) * (AXIS_ONE - axisZ) / AXIS_ONE;
-            circumference = (SQRT(radiusX * radiusX + radiusY * radiusY + radiusZ * radiusZ) << 1) * PI;
+            circumference = (gSqrt(radiusX * radiusX + radiusY * radiusY + radiusZ * radiusZ) << 1) * PI;
             frames = DIV(circumference, speedOrFrames);
             speedOrFrames = DIV(FULL_TURN << 12, frames);
         }
@@ -4333,13 +4338,13 @@ void FieldObj::end_move()
 {
     if (moveMode)
     {
-        posX = WHOLE_PIXELS(posX + (posX & 0x80) * 2);
-        posY = WHOLE_PIXELS(posY + (posY & 0x80) * 2);
+        posX = (posX + (posX & 0x80) * 2) & ~0xFF;
+        posY = (posY + (posY & 0x80) * 2) & ~0xFF;
 
         if (!followsFloor)
         {
-            posZ = WHOLE_PIXELS(posZ + (posZ & 0x80) * 2);
-            zOffset = WHOLE_PIXELS(zOffset + (zOffset & 0x80) * 2);
+            posZ = (posZ + (posZ & 0x80) * 2) & ~0xFF;
+            zOffset = (zOffset + (zOffset & 0x80) * 2) & ~0xFF;
         }
 
         moveDuration = 0;
@@ -4742,7 +4747,7 @@ void FieldObj::set_state(u8 state)
     this->state = state;
     if (this->state >= OBJ_STATE_TURN_WALK)
     {
-        heading = DIR8_HEADING(dir);
+        heading = dir << 5;
         if (this->state == OBJ_STATE_TURN_WALK)
             reload_anim();
     }
@@ -4758,7 +4763,7 @@ void FieldObj::undo_override_0()
     {
         state = prevState;
         if (state >= OBJ_STATE_TURN_WALK)
-            heading = DIR8_HEADING(dir);
+            heading = dir << 5;
         stateChanged = 0;
     }
 
@@ -4781,7 +4786,7 @@ void FieldObj::undo_override_1()
     {
         state = prevState;
         if (state >= OBJ_STATE_TURN_WALK)
-            heading = DIR8_HEADING(dir);
+            heading = dir << 5;
         stateChanged = 0;
     }
 

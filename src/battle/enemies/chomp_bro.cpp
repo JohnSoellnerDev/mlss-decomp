@@ -60,12 +60,12 @@ static void chomp_bro_throw_whirl(struct Actor *obj)
         if (--obj->timer > 0)
         {
             obj->sprite->animSpeed += 1;
-            if (obj->sprite->animSpeed > ANIM_SPEED(2))
-                obj->sprite->animSpeed = ANIM_SPEED(2);
+            if (obj->sprite->animSpeed > 32)
+                obj->sprite->animSpeed = 32;
         }
         else
         {
-            obj->sprite->animSpeed = ANIM_SPEED(1);
+            obj->sprite->animSpeed = 16;
             sound_stop_song(SE_ENEMY_THROW);
 
             if (obj->work[AIM_HERO] == PARTY_MARIO)
@@ -90,8 +90,8 @@ static void chomp_bro_throw_release(struct Actor *obj)
         else
             sprite_set_action(obj, CHOMP_BRO_LOOKS_AFTER_LUIGI, SAME_SPRITE, 0);
 
-        shot = actor_spawn(obj->part, SPRITE_THROWN_CHOMP, TO_PIXELS(obj->baseX) - 32,
-                           TO_PIXELS(obj->baseY) + 5, TO_PIXELS(obj->baseZ) + 20, obj->sprite->flipX, 1);
+        shot = actor_spawn(obj->part, SPRITE_THROWN_CHOMP, obj->baseX / ONE_PIXEL - 32,
+                           obj->baseY / ONE_PIXEL + 5, obj->baseZ / ONE_PIXEL + 20, obj->sprite->flipX, 1);
         obj->child = shot;
         shot->shadow = 1;
 
@@ -110,12 +110,12 @@ static void chomp_bro_throw_release(struct Actor *obj)
         shot->work[AIM_HERO] = obj->work[AIM_HERO];
         shot->work[AIM_VARIANT] = obj->work[AIM_VARIANT];
 
-        shot->work[LINE_X] = obj->baseX - PIXELS(32);
-        shot->work[LINE_Y] = obj->baseY + PIXELS(5);
+        shot->work[LINE_X] = obj->baseX - 32 * ONE_PIXEL;
+        shot->work[LINE_Y] = obj->baseY + 5 * ONE_PIXEL;
         shot->targetX = obj->target->part->homeX;
         shot->targetY = obj->target->part->homeY;
         shot->state = thrown_chomp_fly;
-        shot->dx = FIXED(2.5);
+        shot->dx = 0x280;
 
         obj->state = chomp_bro_throw_released;
     }
@@ -128,20 +128,20 @@ static void thrown_chomp_fly(struct Actor *obj)
     s32 spanX = obj->work[LINE_X] - obj->targetX;
     s32 spanY = obj->work[LINE_Y] - obj->targetY;
 
-    obj->dx = obj->dx * FIXED(1) / 256;
+    obj->dx = obj->dx * 0x100 / 256;
     obj->posX -= obj->dx;
     obj->posY = (obj->posX - obj->work[LINE_X]) * spanY / spanX + obj->work[LINE_Y];
 
-    screen[0] = TO_PIXELS(obj->posX);
-    screen[1] = TO_PIXELS(obj->posY);
-    screen[2] = TO_PIXELS(obj->posZ);
+    screen[0] = obj->posX / ONE_PIXEL;
+    screen[1] = obj->posY / ONE_PIXEL;
+    screen[2] = obj->posZ / ONE_PIXEL;
     world_to_screen(&screen[0], &screen[1], &screen[2], 0);
 
     if (screen[0] < -32)
     {
-        obj->posX = PIXELS(246);
-        obj->posY = obj->part->body.baseY - PIXELS(6);
-        obj->posZ = obj->part->body.baseZ + PIXELS(42);
+        obj->posX = 246 * ONE_PIXEL;
+        obj->posY = obj->part->body.baseY - 6 * ONE_PIXEL;
+        obj->posZ = obj->part->body.baseZ + 42 * ONE_PIXEL;
         contact_list_remove(obj);
 
         obj->state = thrown_chomp_return;
@@ -175,12 +175,12 @@ static void chomp_bro_throw_approach(struct Actor *obj)
 {
     if (obj->sprite->animDone)
     {
-        obj->targetX = PIXELS(136);
-        obj->targetY = PIXELS(104);
+        obj->targetX = 136 * ONE_PIXEL;
+        obj->targetY = 104 * ONE_PIXEL;
         obj->targetZ = obj->baseZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(1.5);
+        obj->motionSpeed = 0x180;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -202,7 +202,7 @@ static void chomp_bro_throw_take_aim(struct Actor *obj)
             sprite_set_action(obj, CHOMP_BRO_WHIRLS_LUIGI, SAME_SPRITE, 0);
 
         obj->timer = 10;
-        obj->sprite->animSpeed = ANIM_SPEED(1);
+        obj->sprite->animSpeed = 16;
         play_sound(SE_ENEMY_THROW, -1);
         obj->state = chomp_bro_throw_whirl;
     }
@@ -253,7 +253,7 @@ static void chomp_bro_throw_mourn(struct Actor *obj)
 static void thrown_chomp_return(struct Actor *obj)
 {
     obj->posX -= obj->dx;
-    if (obj->posX <= obj->part->body.baseX - PIXELS(10))
+    if (obj->posX <= obj->part->body.baseX - 10 * ONE_PIXEL)
     {
         sprite_set_action(&obj->part->body, CHOMP_BRO_CATCHES, SAME_SPRITE, 0);
         play_sound(SE_FALL_FLAT, -1);
@@ -297,9 +297,9 @@ static void thrown_chomp_deflected(struct Actor *obj)
     obj->posX = obj->baseX - obj->dx;
     obj->posZ = obj->baseZ - obj->dh;
     obj->dh += 32;
-    screenX = TO_PIXELS(obj->posX);
-    screenY = TO_PIXELS(obj->posY);
-    screenZ = TO_PIXELS(obj->posZ);
+    screenX = obj->posX / ONE_PIXEL;
+    screenY = obj->posY / ONE_PIXEL;
+    screenZ = obj->posZ / ONE_PIXEL;
     world_to_screen(&screenX, &screenY, &screenZ, 0);
     if (screenY > 272)
         actor_release(obj);

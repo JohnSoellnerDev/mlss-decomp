@@ -15,16 +15,11 @@ typedef enum
 #define true  ((bool)1)
 #endif
 
-#define ALIGN_UP(address, n) (((u32)(address) + (n) - 1) & ~((n) - 1))
-
-/* All bits of a u16 but these */
-#define ALL_BUT(bits)           (0xFFFF & ~(bits))
-#define U16_MAX                 0xFFFF
-#define S16_MAX                 0x7FFF
-#define S32_MAX                 0x7FFFFFFF
-#define S32_MIN                 (-0x80000000)
-#define U32_MAX                 0xFFFFFFFF
-#define OFFSET_OF(type, member) ((u32) & ((type *)0)->member)
+#define U16_MAX 0xFFFF
+#define S16_MAX 0x7FFF
+#define S32_MAX 0x7FFFFFFF
+#define S32_MIN (-0x80000000)
+#define U32_MAX 0xFFFFFFFF
 
 #ifdef __cplusplus
 /* The compiler has both built in. */

@@ -17,13 +17,13 @@ inline void body_speed_set(struct Actor *a, struct Actor *b, struct Actor *partn
     struct Actor *p;
 
     for (p = a; p != NULL; p = p->child)
-        p->motionSpeed = percent * FIXED(1) / 100;
+        p->motionSpeed = percent * 0x100 / 100;
 
     for (p = b; p != NULL; p = p->child)
-        p->motionSpeed = percent * FIXED(1) / 100;
+        p->motionSpeed = percent * 0x100 / 100;
 
     for (p = partner; p != NULL; p = p->child)
-        p->motionSpeed = percent * FIXED(1) / 100;
+        p->motionSpeed = percent * 0x100 / 100;
 
     for (p = gWorld->layers; p != NULL; p = p->next)
     {
@@ -57,7 +57,7 @@ inline void path_set_height_over(struct Actor *hero, struct Actor *target, s32 r
         top = target->boxMaxZ;
     }
 
-    top += TO_PIXELS(target->baseZ);
+    top += target->baseZ / ONE_PIXEL;
     top += DIV(rise * rise, rise + top * top / 64);
     hero->arcHeight = top;
 }

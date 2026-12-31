@@ -89,8 +89,8 @@ void cackletta_thunder_both_strike(struct Actor *obj)
     path_advance_flagged(obj);
     if (obj->arrived)
     {
-        effect_spawn_at(EFFECT_THUNDER_FLASH, TO_PIXELS(obj->posX), TO_PIXELS(obj->posY),
-                        TO_PIXELS(obj->posZ), obj);
+        effect_spawn_at(EFFECT_THUNDER_FLASH, obj->posX / ONE_PIXEL, obj->posY / ONE_PIXEL,
+                        obj->posZ / ONE_PIXEL, obj);
 
         if (mario->side == SIDE_HERO)
         {
@@ -117,7 +117,7 @@ u32 cackletta_thunder_both(struct Actor *obj)
 {
     obj->savedState = NULL;
     obj->state = cackletta_thunder_both_start;
-    obj->motionSpeed = FIXED(1);
+    obj->motionSpeed = 0x100;
 
     return 1;
 }
@@ -130,7 +130,7 @@ static void cackletta_thunder_both_start(struct Actor *obj)
         obj->sprite->endMode = ANIM_HOLD_LAST;
     }
 
-    effect_spawn_at(EFFECT_THUNDER_POINT, TO_PIXELS(obj->posX), TO_PIXELS(obj->posY), TO_PIXELS(obj->posZ),
+    effect_spawn_at(EFFECT_THUNDER_POINT, obj->posX / ONE_PIXEL, obj->posY / ONE_PIXEL, obj->posZ / ONE_PIXEL,
                     obj);
     obj->state = cackletta_thunder_both_point;
 }
@@ -164,11 +164,11 @@ static void cackletta_thunder_both_end(struct Actor *obj)
 static void thunder_both_start(struct Actor *obj)
 {
     obj->posY += ONE_PIXEL;
-    obj->posZ = PIXELS(38);
+    obj->posZ = 38 * ONE_PIXEL;
 
     if (obj->part->hp != 0)
     {
-        obj->motionStart = UDIV(PATH_END, 40);
+        obj->motionStart = DIV(PATH_END, 40);
         obj->progress = 0;
         obj->arrived = 0;
     }
@@ -215,7 +215,7 @@ void thunder_both_strike(struct Actor *obj)
         sprite_set_action(obj, THUNDER_STRIKES, SPRITE_THUNDER, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
 
-        effect_spawn_at(EFFECT_THUNDER_STRIKES, TO_PIXELS(hero->posX), TO_PIXELS(hero->posY), 0, hero);
+        effect_spawn_at(EFFECT_THUNDER_STRIKES, hero->posX / ONE_PIXEL, hero->posY / ONE_PIXEL, 0, hero);
         if (hero->baseZ == 0 && (hero->side == SIDE_HERO && hero->hold == 0))
             enemy_attack_hit(obj, hero, FACE_UNKNOWN);
         obj->state = thunder_both_burn;

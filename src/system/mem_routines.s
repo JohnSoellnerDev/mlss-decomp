@@ -1,5 +1,5 @@
 @ Fills and copies memory. mem_routines_init (system/ram_routines.c) copies the two routines to IWRAM at the
-@ start; C calls them through gMemRoutines with MEM_FILL and MEM_COPY.
+@ start; C calls them through gMemFill, and MEM_COPY.
 @
 @ Both work on words: the addresses and the size have to be divisible by 4.
 

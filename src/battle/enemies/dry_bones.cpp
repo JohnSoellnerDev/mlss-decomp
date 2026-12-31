@@ -62,25 +62,25 @@ static void dry_bones_toss_head_approach(struct Actor *obj)
     {
         if (second->id != 0)
         {
-            obj->targetX = (first->homeX + second->homeX) / 2 + PIXELS(obj->work[TOSS_DISTANCE]);
-            obj->targetY = (first->homeY + second->homeY) / 2 + PIXELS(2);
+            obj->targetX = (first->homeX + second->homeX) / 2 + obj->work[TOSS_DISTANCE] * ONE_PIXEL;
+            obj->targetY = (first->homeY + second->homeY) / 2 + 2 * ONE_PIXEL;
         }
         else
         {
-            obj->targetX = first->body.baseX + PIXELS(obj->work[TOSS_DISTANCE]);
-            obj->targetY = first->body.baseY + PIXELS(2);
+            obj->targetX = first->body.baseX + obj->work[TOSS_DISTANCE] * ONE_PIXEL;
+            obj->targetY = first->body.baseY + 2 * ONE_PIXEL;
         }
     }
     else
     {
-        obj->targetX = second->body.baseX + PIXELS(obj->work[TOSS_DISTANCE]);
-        obj->targetY = second->body.baseY + PIXELS(2);
+        obj->targetX = second->body.baseX + obj->work[TOSS_DISTANCE] * ONE_PIXEL;
+        obj->targetY = second->body.baseY + 2 * ONE_PIXEL;
     }
 
     obj->targetZ = hero->part->homeZ;
 
     obj->arrived = 1;
-    obj->motionSpeed = FIXED(6);
+    obj->motionSpeed = 0x600;
     obj->motionStart = 0;
     start_motion(obj);
 
@@ -99,8 +99,8 @@ static void dry_bones_toss_head_release(struct Actor *obj)
         s32 headSprite = obj->target->part->id == PART_ID_MARIO ? SPRITE_DRY_BONES_HEAD_AT_MARIO
                                                                 : SPRITE_DRY_BONES_HEAD_AT_LUIGI;
 
-        child = actor_spawn(obj->part, headSprite, TO_PIXELS(obj->baseX) - 10, TO_PIXELS(obj->baseY),
-                            TO_PIXELS(obj->baseZ) + 13, spr->flipX, 1);
+        child = actor_spawn(obj->part, headSprite, obj->baseX / ONE_PIXEL - 10, obj->baseY / ONE_PIXEL,
+                            obj->baseZ / ONE_PIXEL + 13, spr->flipX, 1);
         obj->child = child;
         child->shadow = 1;
         child->hitOnce = obj->hitOnce;
@@ -125,8 +125,8 @@ static void dry_bones_toss_head_release(struct Actor *obj)
         struct ActorPart *targetPart = child->target->part;
         s32 dx = (targetPart->homeX - child->baseX) / 4;
         s32 dy = (targetPart->homeY - child->baseY) / 4;
-        s32 dz = (targetPart->homeZ - child->baseZ + PIXELS(8)) / 4;
-        s32 distance = SQRT(dx * dx + dy * dy + dz * dz);
+        s32 dz = (targetPart->homeZ - child->baseZ + 8 * ONE_PIXEL) / 4;
+        s32 distance = gSqrt(dx * dx + dy * dy + dz * dz);
 
         child->dx = obj->work[TOSS_SPEED];
         child->dy = stop_accel(child->dx, distance * 4);
@@ -148,7 +148,7 @@ static void thrown_head_fly(struct Actor *obj)
     s16 stepX;
     s16 stepY;
     s16 stepH;
-    s32 heightOffset = PIXELS(5);
+    s32 heightOffset = 5 * ONE_PIXEL;
 
     obj->dx += obj->dy;
     set_velocity_3d(&stepX, &stepY, &stepH, target->part->homeX - part->body.baseX,
@@ -179,7 +179,7 @@ static s32 thrown_head_hit_by_jump(struct Actor *target, struct Actor *attacker,
     {
         s32 damage = counter_damage(attacker, target, attacker->part->damageScale);
 
-        hit_apply(attacker, target, damage, 0, TO_PIXELS(attacker->posX), TO_PIXELS(attacker->posZ), 0);
+        hit_apply(attacker, target, damage, 0, attacker->posX / ONE_PIXEL, attacker->posZ / ONE_PIXEL, 0);
         thrown_head_stop(target);
         target->timer = 8;
     }
@@ -195,7 +195,7 @@ static s32 thrown_head_hit_by_hammer(struct Actor *obj, struct Actor *other, s32
     {
         s32 damage = counter_damage(other, obj, other->part->damageScale);
 
-        hit_apply(other, obj, damage, 0, TO_PIXELS(other->posX), TO_PIXELS(other->posZ), 0);
+        hit_apply(other, obj, damage, 0, other->posX / ONE_PIXEL, other->posZ / ONE_PIXEL, 0);
         thrown_head_stop(obj);
         obj->timer = 8;
     }
@@ -213,16 +213,16 @@ static void thrown_head_wait(struct Actor *obj)
     {
         struct ActorPart *part = obj->part;
 
-        obj->targetX = part->body.baseX - PIXELS(10);
+        obj->targetX = part->body.baseX - 10 * ONE_PIXEL;
         obj->targetY = part->body.baseY;
-        obj->targetZ = part->body.baseZ + PIXELS(13);
+        obj->targetZ = part->body.baseZ + 13 * ONE_PIXEL;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(4);
+        obj->motionSpeed = 0x400;
         obj->motionStart = 0;
         start_motion(obj);
 
-        obj->dy = part->body.baseZ + FIXED(6.5);
+        obj->dy = part->body.baseZ + 0x680;
         obj->dh = 0;
         obj->state = thrown_head_return;
     }

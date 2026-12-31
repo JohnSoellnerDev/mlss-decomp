@@ -65,8 +65,8 @@ static void hammer_throw(struct Actor *hammer, struct Actor *obj, s32 aimXOfs, s
     target = obj->target->part;
     hammer->dhStep =
         jump_velocity(&hammer->dx, &hammer->dy, &hammer->dh, target->homeX - (hammer->baseX - aimXOfs),
-                      target->homeY - hammer->baseY, hammer->ground - (hammer->baseZ - aimHOfs), PIXELS(92),
-                      FIXED(4.4), FIXED(1), NULL);
+                      target->homeY - hammer->baseY, hammer->ground - (hammer->baseZ - aimHOfs),
+                      92 * ONE_PIXEL, 0x466, 0x100, NULL);
 }
 
 static void hammer_bro_throw_release(struct Actor *obj)
@@ -78,8 +78,8 @@ static void hammer_bro_throw_release(struct Actor *obj)
     if (obj->sprite->animDone)
     {
         /* Lets go of a hammer that flies to the target. */
-        child = actor_spawn(obj->part, SPRITE_HAMMER, TO_PIXELS(obj->baseX) - 20, TO_PIXELS(obj->baseY) - 1,
-                            TO_PIXELS(obj->baseZ) + 20, obj->sprite->flipX, 1);
+        child = actor_spawn(obj->part, SPRITE_HAMMER, obj->baseX / ONE_PIXEL - 20, obj->baseY / ONE_PIXEL - 1,
+                            obj->baseZ / ONE_PIXEL + 20, obj->sprite->flipX, 1);
         obj->child = child;
         child->shadow = 1;
         child->hitOnce = obj->hitOnce;
@@ -98,8 +98,8 @@ static void hammer_bro_throw_release(struct Actor *obj)
 
 static void hammer_fly(struct Actor *obj)
 {
-    obj->dx = obj->dx * FIXED(1) / 256;
-    obj->dy = obj->dy * FIXED(1) / 256;
+    obj->dx = obj->dx * 0x100 / 256;
+    obj->dy = obj->dy * 0x100 / 256;
     obj->dh += obj->dhStep;
 
     obj->posX = obj->baseX + obj->dx;
@@ -120,8 +120,8 @@ static void hammer_bro_jump_throw_release(struct Actor *obj)
     s32 aimXOfs = 10;
     struct Actor *child;
 
-    obj->dx = obj->dx * FIXED(0.99) / 256;
-    obj->dy = obj->dy * FIXED(0.99) / 256;
+    obj->dx = obj->dx * 0xFD / 256;
+    obj->dy = obj->dy * 0xFD / 256;
     obj->dh += obj->dhStep;
 
     obj->posX = obj->baseX + obj->dx;
@@ -131,8 +131,8 @@ static void hammer_bro_jump_throw_release(struct Actor *obj)
     if (obj->dh <= 0)
     {
         /* Lets go of a hammer that flies to the target. */
-        child = actor_spawn(obj->part, SPRITE_HAMMER, TO_PIXELS(obj->baseX) - 20, TO_PIXELS(obj->baseY) - 1,
-                            TO_PIXELS(obj->baseZ) + 20, obj->sprite->flipX, 1);
+        child = actor_spawn(obj->part, SPRITE_HAMMER, obj->baseX / ONE_PIXEL - 20, obj->baseY / ONE_PIXEL - 1,
+                            obj->baseZ / ONE_PIXEL + 20, obj->sprite->flipX, 1);
         obj->child = child;
         child->shadow = 1;
         child->hitOnce = obj->hitOnce;
@@ -151,8 +151,8 @@ static void hammer_bro_jump_throw_release(struct Actor *obj)
 
 static void hammer_bro_jump_throw_fall(struct Actor *obj)
 {
-    obj->dx = obj->dx * FIXED(0.99) / 256;
-    obj->dy = obj->dy * FIXED(0.99) / 256;
+    obj->dx = obj->dx * 0xFD / 256;
+    obj->dy = obj->dy * 0xFD / 256;
     obj->dh += obj->dhStep;
 
     obj->posX = obj->baseX + obj->dx;
@@ -168,8 +168,8 @@ static void hammer_bro_jump_throw_fall(struct Actor *obj)
 
 static void jump_hammer_fly(struct Actor *obj)
 {
-    obj->dx = obj->dx * FIXED(1) / 256;
-    obj->dy = obj->dy * FIXED(1) / 256;
+    obj->dx = obj->dx * 0x100 / 256;
+    obj->dy = obj->dy * 0x100 / 256;
     obj->dh += obj->dhStep;
 
     obj->posX = obj->baseX + obj->dx;
@@ -229,11 +229,11 @@ static void hammer_deflected(struct Actor *obj)
     s32 z;
     obj->posX = obj->baseX + obj->dx;
     obj->posZ = obj->baseZ + obj->dh;
-    obj->dh -= FIXED(0.37);
+    obj->dh -= 0x5E;
 
-    x = TO_PIXELS(obj->posX);
-    y = TO_PIXELS(obj->posY);
-    z = TO_PIXELS(obj->posZ);
+    x = obj->posX / ONE_PIXEL;
+    y = obj->posY / ONE_PIXEL;
+    z = obj->posZ / ONE_PIXEL;
     world_to_screen(&x, &y, &z, 0);
 
     if (x < -16 || y > 272)
@@ -264,8 +264,7 @@ static void hammer_bro_jump_throw_crouch(struct Actor *obj)
 
 static void hammer_bro_jump_throw_jump(struct Actor *obj)
 {
-    obj->dhStep =
-        jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, PIXELS(20), FIXED(4.6), FIXED(0.99), NULL);
+    obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, 20 * ONE_PIXEL, 0x499, 0xFD, NULL);
     play_sound(SE_ENEMY_JUMP, -1);
     sprite_set_action(obj, HAMMER_BRO_WINDS_UP_IN_JUMP, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;

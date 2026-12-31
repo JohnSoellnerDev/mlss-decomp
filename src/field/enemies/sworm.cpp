@@ -52,11 +52,11 @@ void hoverer_look(struct Room *room, struct Enemy *enemy, struct EnemySteps *ste
         struct FieldObj *bro = *(room->entries + broIndex);
 
         CpuFill16(0, box, sizeof(box));
-        box[BOX_LEFT] = enemy->posX - CELLS(2);
+        box[BOX_LEFT] = enemy->posX - 2 * ONE_CELL;
 
-        box[BOX_TOP] = enemy->posY - CELLS(2);
-        box[BOX_RIGHT] = enemy->posX + CELLS(2);
-        box[BOX_BOTTOM] = enemy->posY + CELLS(2);
+        box[BOX_TOP] = enemy->posY - 2 * ONE_CELL;
+        box[BOX_RIGHT] = enemy->posX + 2 * ONE_CELL;
+        box[BOX_BOTTOM] = enemy->posY + 2 * ONE_CELL;
         if (!obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
             steps->now = enemy_start_wander_move;
@@ -103,7 +103,7 @@ static void hoverer_wait(struct Room *room, struct Enemy *enemy, struct EnemySte
 
 static void hoverer_leave(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
-    enemy->posY -= FIXED(0.25);
+    enemy->posY -= 0x40;
 }
 
 /* Waits in the ground until the active bro is in its zone. */
@@ -117,12 +117,12 @@ static void sworm_wait_hidden(struct Room *room, struct Enemy *enemy, struct Ene
         struct FieldObj *bro = *(room->entries + broIndex);
         s16 box[BOX_SIZE];
 
-        box[BOX_LEFT] = CELL_MIDDLE(*edge);
+        box[BOX_LEFT] = *edge * 16 + 8;
         edge++;
-        box[BOX_TOP] = CELL_MIDDLE(*edge);
+        box[BOX_TOP] = *edge * 16 + 8;
         edge++;
-        box[BOX_RIGHT] = CELL_MIDDLE(*edge);
-        box[BOX_BOTTOM] = CELL_MIDDLE(edge[1]);
+        box[BOX_RIGHT] = *edge * 16 + 8;
+        box[BOX_BOTTOM] = edge[1] * 16 + 8;
 
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
@@ -150,13 +150,13 @@ static void sworm_try_appear(struct Room *room, struct Enemy *enemy, struct Enem
     sworm_pick_spot(enemy, room->entry_or_bro(ROOM_ACTIVE_BRO));
     hitFlags = 0;
 
-    quarterX = (PIXELS(enemy->ai.vecX) - enemy->posX) / 4;
-    quarterY = (PIXELS(enemy->ai.vecY) - enemy->posY) / 4;
-    enemy->ai.moveFrames = SQRT(quarterX * quarterX + quarterY * quarterY) << 2;
+    quarterX = (enemy->ai.vecX * ONE_PIXEL - enemy->posX) / 4;
+    quarterY = (enemy->ai.vecY * ONE_PIXEL - enemy->posY) / 4;
+    enemy->ai.moveFrames = gSqrt(quarterX * quarterX + quarterY * quarterY) << 2;
     enemy->ai.waitTimer = enemy->ai.params.wander.wait[enemy->ai.index];
 
-    enemy->posX = x = PIXELS(enemy->ai.vecX);
-    enemy->posY = y = PIXELS(enemy->ai.vecY);
+    enemy->posX = x = enemy->ai.vecX * ONE_PIXEL;
+    enemy->posY = y = enemy->ai.vecY * ONE_PIXEL;
     enemy->posZ = -1;
     enemy->zOffset = 0;
 
@@ -203,7 +203,10 @@ static void sworm_rise(struct Room *room, struct Enemy *enemy, struct EnemySteps
         struct FieldObjAi *ai = &enemy->ai;
         struct FieldObj *bro = room->entry_or_bro(ROOM_ACTIVE_BRO);
 
-        enemy->dir = VECTOR_DIR8(bro->posX - enemy->posX, bro->posY - enemy->posY);
+        enemy->dir =
+            ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
+                ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
+                : -1;
         enemy->set_dir_anim(enemy->dir / 2, 0);
 
         enemy->solidToBros = 1;
@@ -276,7 +279,7 @@ static void sworm_sink(struct Room *room, struct Enemy *enemy, struct EnemySteps
         else
         {
             steps->now = steps->next;
-            enemy->ai.thread.flags &= ALL_BUT(FIELD_SCRIPT_BEHAVE);
+            enemy->ai.thread.flags &= ~FIELD_SCRIPT_BEHAVE;
             enemy->ai.ready = 1;
             enemy->ai.busy = 0;
         }

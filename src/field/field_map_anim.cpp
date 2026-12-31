@@ -787,7 +787,8 @@ void FieldMap::step_waves()
         for (i = waveTop; i <= waveBottom; i++)
         {
             gWaveLines[i * 2] =
-                screenX[waveLayer] + (SINE((i + phase + screenY[waveLayer]) * waveFreq) * waveAmp) / 256;
+                screenX[waveLayer] +
+                (gSineTable[((i + phase + screenY[waveLayer]) * waveFreq) & 0xFF] / 64 * waveAmp) / 256;
         }
     }
     else if (waveMode == WAVE_VERTICAL)
@@ -797,7 +798,8 @@ void FieldMap::step_waves()
         for (j = waveTop; j <= waveBottom; j++)
         {
             gWaveLines[j * 2 + 1] =
-                screenY[waveLayer] + (SINE((j + phase + screenY[waveLayer]) * waveFreq) * waveAmp) / 256;
+                screenY[waveLayer] +
+                (gSineTable[((j + phase + screenY[waveLayer]) * waveFreq) & 0xFF] / 64 * waveAmp) / 256;
         }
     }
     else if (waveMode == WAVE_BOTH)
@@ -816,9 +818,11 @@ void FieldMap::step_waves()
         for (i = waveTop; i <= waveBottom; i++)
         {
             gWaveLines[i * 2] =
-                screenX[waveLayer] + (SINE((i + phase + screenY[waveLayer]) * waveFreq) * waveAmp) / 256;
+                screenX[waveLayer] +
+                (gSineTable[((i + phase + screenY[waveLayer]) * waveFreq) & 0xFF] / 64 * waveAmp) / 256;
             gWaveLines[i * 2 + 1] =
-                screenY[waveLayer] + (SINE((i + phaseY + screenY[waveLayer]) * waveFreqY) * waveAmpY) / 256;
+                screenY[waveLayer] +
+                (gSineTable[((i + phaseY + screenY[waveLayer]) * waveFreqY) & 0xFF] / 64 * waveAmpY) / 256;
         }
     }
     else
@@ -846,9 +850,11 @@ void FieldMap::step_waves()
         for (i = waveTop; i <= waveBottom; i++)
         {
             gWaveLines[i * 2] =
-                screenX[waveLayer] + (SINE((i + phase + screenY[waveLayer]) * waveFreq) * waveAmp) / 256;
+                screenX[waveLayer] +
+                (gSineTable[((i + phase + screenY[waveLayer]) * waveFreq) & 0xFF] / 64 * waveAmp) / 256;
             gWaveLines[i * 2 + 1] =
-                screenY[waveLayer] + (SINE((i + phaseY + screenY[waveLayer]) * waveFreqY) * waveAmpY) / 256;
+                screenY[waveLayer] +
+                (gSineTable[((i + phaseY + screenY[waveLayer]) * waveFreqY) & 0xFF] / 64 * waveAmpY) / 256;
         }
     }
 

@@ -143,10 +143,10 @@ Logos::Logos(u32 prio, const char *tag) : Task(prio, tag)
 
     sprite_load_tiles(0, BRO_SPRITE_MARIO_POSE, -1, 1);
     sprite_load_tiles(0, BRO_SPRITE_LUIGI_POSE, -1, 1);
-    marioX = PIXELS(80);
-    marioY = PIXELS(-35);
-    luigiX = PIXELS(160);
-    luigiY = PIXELS(-35);
+    marioX = 80 * ONE_PIXEL;
+    marioY = -35 * ONE_PIXEL;
+    luigiX = 160 * ONE_PIXEL;
+    luigiY = -35 * ONE_PIXEL;
 
     block = new (1, "CGDW", 0) u8[2 * BG_CHAR_SIZE];
     gRamDecompressRoutine(gNintendoLogo, block);
@@ -172,7 +172,7 @@ Logos::Logos(u32 prio, const char *tag) : Task(prio, tag)
     REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(28);
     REG_BUF_BG0HOFS = 0;
     REG_BUF_BG0VOFS = 99;
-    logoY = PIXELS(99);
+    logoY = 99 * ONE_PIXEL;
     CpuFastCopy(gNintendoLogoPalette, BG_PALETTE(0), PALETTE_SIZE);
     BG_PALETTE(0)[0] = RGB_WHITE;
     gSys.bgPalDirty = ALL_PALETTES;
@@ -180,7 +180,7 @@ Logos::Logos(u32 prio, const char *tag) : Task(prio, tag)
     sprite_turn_on(mario);
     sprite_turn_on(luigi);
     speedY = 0;
-    gravity = FIXED(0.46);
+    gravity = 0x75;
     brosMove = 1;
     state = LOGO_FALL;
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_OBJ_ON;
@@ -209,7 +209,7 @@ void Logos::run()
         {
             timer = FADE_FRAMES;
             logoY = 0;
-            speedY = -FIXED(5.172);
+            speedY = -0x52C;
             play_sound(SE_LOGO_LANDS, -1);
 
             state = LOGO_SHAKE;
@@ -218,9 +218,9 @@ void Logos::run()
 
     case LOGO_SHAKE:
         if (timer > 10)
-            logoY ^= PIXELS(2);
+            logoY ^= 2 * ONE_PIXEL;
         else
-            logoY ^= PIXELS(1);
+            logoY ^= ONE_PIXEL;
 
         if (--timer == 0)
         {
@@ -319,16 +319,16 @@ void Logos::run()
     {
         if (state != LOGO_FALL && brosMove)
         {
-            marioX -= FIXED(1.5);
-            luigiX += FIXED(1.5);
+            marioX -= 0x180;
+            luigiX += 0x180;
             marioY += speedY;
             luigiY += speedY;
             speedY += gravity;
 
-            if (marioY >= PIXELS(94))
+            if (marioY >= 94 * ONE_PIXEL)
             {
-                marioY = PIXELS(94);
-                luigiY = PIXELS(94);
+                marioY = 94 * ONE_PIXEL;
+                luigiY = 94 * ONE_PIXEL;
 
                 sprite_change(mario, 2, BRO_SPRITE_MARIO_POSE, 1, -1, -1, -1, -1);
                 sprite_set_anim(mario, 0, -1, NULL, 0);
@@ -346,11 +346,11 @@ void Logos::run()
             }
         }
 
-        REG_BUF_BG0VOFS = TO_PIXELS(logoY);
-        mario->x = TO_PIXELS(marioX);
-        mario->y = TO_PIXELS(marioY);
-        luigi->x = TO_PIXELS(luigiX);
-        luigi->y = TO_PIXELS(luigiY);
+        REG_BUF_BG0VOFS = logoY / ONE_PIXEL;
+        mario->x = marioX / ONE_PIXEL;
+        mario->y = marioY / ONE_PIXEL;
+        luigi->x = luigiX / ONE_PIXEL;
+        luigi->y = luigiY / ONE_PIXEL;
     }
 
     sprites_step_anims();
@@ -435,9 +435,9 @@ TitleScreen::TitleScreen(u32 prio, const char *tag, u32 mode) : Task(prio, tag)
 
     if (mode == TITLE_WITH_INTRO)
     {
-        heroX = PIXELS(SCREEN_WIDTH / 2);
+        heroX = SCREEN_WIDTH / 2 * ONE_PIXEL;
         heroY = 0;
-        heroSpeedY = FIXED(2);
+        heroSpeedY = 0x200;
 
         sprite_set_anim(sprites[TITLE_HERO], TITLE_ANIM_HERO_FALL, 0, NULL, 0);
         sprites[TITLE_HERO]->x = SCREEN_WIDTH / 2;
@@ -498,8 +498,8 @@ void TitleScreen::end_intro()
     sprite_set_anim(sprites[TITLE_ZOOM1], 0, 0, NULL, 0);
     sprites[TITLE_ZOOM1]->x = TITLE_X;
     sprites[TITLE_ZOOM1]->y = TITLE_Y;
-    sprites[TITLE_ZOOM1]->scaleX = FIXED(1);
-    sprites[TITLE_ZOOM1]->scaleY = FIXED(1);
+    sprites[TITLE_ZOOM1]->scaleX = 0x100;
+    sprites[TITLE_ZOOM1]->scaleY = 0x100;
     sprites[TITLE_ZOOM1]->prio0 = 0;
     sprites[TITLE_ZOOM1]->prio1 = 0;
     sprites[TITLE_ZOOM1]->depth = 2;
@@ -513,16 +513,16 @@ void TitleScreen::end_intro()
     sprites[TITLE_HERO]->depth = 2;
     sprites[TITLE_HERO]->hold = 1;
     sprite_turn_on(sprites[TITLE_HERO]);
-    heroX = PIXELS(SCREEN_WIDTH / 2);
-    heroY = PIXELS(HERO_FLOOR_Y);
+    heroX = SCREEN_WIDTH / 2 * ONE_PIXEL;
+    heroY = HERO_FLOOR_Y * ONE_PIXEL;
     canSkip = 0;
 
     REG_BUF_BG2HOFS = 0;
     REG_BUF_BG2VOFS = 0;
-    REG_BUF_BG2PA = FIXED(1);
+    REG_BUF_BG2PA = 0x100;
     REG_BUF_BG2PB = 0;
     REG_BUF_BG2PC = 0;
-    REG_BUF_BG2PD = FIXED(1);
+    REG_BUF_BG2PD = 0x100;
     REG_BUF_BG2X = 0;
     REG_BUF_BG2Y = 0;
 
@@ -531,8 +531,8 @@ void TitleScreen::end_intro()
     REG_BUF_BG0VOFS = 0;
     REG_BUF_DISPCNT |= DISPCNT_BG0_ON;
     zooms[0].y = 0;
-    zooms[0].scaleX = FIXED(1);
-    zooms[0].scaleY = FIXED(1);
+    zooms[0].scaleX = 0x100;
+    zooms[0].scaleY = 0x100;
     parts[TITLE_PART_HERO] = TITLE_PART_RESTS;
 }
 
@@ -557,8 +557,8 @@ void TitleScreen::show_menu(u32 entry)
     sprite_set_anim(sprites[TITLE_ZOOM1], 0, 0, NULL, 0);
     sprites[TITLE_ZOOM1]->x = TITLE_X;
     sprites[TITLE_ZOOM1]->y = TITLE_Y;
-    sprites[TITLE_ZOOM1]->scaleX = FIXED(1);
-    sprites[TITLE_ZOOM1]->scaleY = FIXED(1);
+    sprites[TITLE_ZOOM1]->scaleX = 0x100;
+    sprites[TITLE_ZOOM1]->scaleY = 0x100;
     sprites[TITLE_ZOOM1]->prio0 = 0;
     sprites[TITLE_ZOOM1]->prio1 = 0;
     sprites[TITLE_ZOOM1]->depth = 2;
@@ -600,16 +600,16 @@ void TitleScreen::show_menu(u32 entry)
 
     REG_BUF_BG2HOFS = 0;
     REG_BUF_BG2VOFS = 0;
-    REG_BUF_BG2PA = FIXED(1);
+    REG_BUF_BG2PA = 0x100;
     REG_BUF_BG2PB = 0;
     REG_BUF_BG2PC = 0;
-    REG_BUF_BG2PD = FIXED(1);
+    REG_BUF_BG2PD = 0x100;
     REG_BUF_BG2X = 0;
     REG_BUF_BG2Y = 0;
 
     zooms[0].y = 0;
-    zooms[0].scaleX = FIXED(1);
-    zooms[0].scaleY = FIXED(1);
+    zooms[0].scaleX = 0x100;
+    zooms[0].scaleY = 0x100;
     sio_start_multi();
 }
 
@@ -699,9 +699,9 @@ void TitleScreen::run()
                     heroY += heroSpeedY;
                     heroSpeedY += 32;
 
-                    if (heroY >= PIXELS(HERO_FLOOR_Y))
+                    if (heroY >= HERO_FLOOR_Y * ONE_PIXEL)
                     {
-                        heroY = PIXELS(HERO_FLOOR_Y);
+                        heroY = HERO_FLOOR_Y * ONE_PIXEL;
                         sprite_set_anim(sprites[TITLE_HERO], TITLE_ANIM_HERO_LAND, 0, NULL, 0);
                         sprites[TITLE_HERO]->endMode = ANIM_HOLD_LAST;
                         parts[TITLE_PART_HERO] = TITLE_HERO_LANDS;
@@ -732,17 +732,17 @@ void TitleScreen::run()
                         sprite_set_anim(sprites[TITLE_HERO], TITLE_ANIM_HERO_HOLD, 0, NULL, 0);
 
                         REG_BUF_DISPCNT |= DISPCNT_BG2_ON;
-                        zooms[0].t = FIXED(10);
-                        zooms[0].y = PIXELS(145);
+                        zooms[0].t = 0xA00;
+                        zooms[0].y = 145 * ONE_PIXEL;
                         zooms[0].scaleX = ZOOM_SMALL;
                         zooms[0].scaleY = ZOOM_SMALL;
 
-                        affSrc.texX = PIXELS(120);
-                        affSrc.texY = PIXELS(64);
+                        affSrc.texX = 120 * ONE_PIXEL;
+                        affSrc.texY = 64 * ONE_PIXEL;
                         affSrc.scrX = 120;
                         affSrc.scrY = 64;
-                        affSrc.sx = FIXED(1);
-                        affSrc.sy = FIXED(1);
+                        affSrc.sx = 0x100;
+                        affSrc.sy = 0x100;
                         affSrc.alpha = 0;
                         parts[TITLE_PART_HERO] = TITLE_HERO_THROWS;
                         parts[TITLE_PART_LOGO] = 0;
@@ -757,7 +757,7 @@ void TitleScreen::run()
                         {
                         case 32:
                             zooms[1].t = 2470;
-                            zooms[1].y = PIXELS(146);
+                            zooms[1].y = 146 * ONE_PIXEL;
                             zooms[1].scaleX = ZOOM_SMALL;
                             zooms[1].scaleY = ZOOM_SMALL;
 
@@ -775,7 +775,7 @@ void TitleScreen::run()
 
                         case 64:
                             zooms[2].t = 1945;
-                            zooms[2].y = PIXELS(143);
+                            zooms[2].y = 143 * ONE_PIXEL;
                             zooms[2].scaleX = ZOOM_SMALL;
                             zooms[2].scaleY = ZOOM_SMALL;
 
@@ -831,11 +831,11 @@ void TitleScreen::run()
                     zooms[0].y -= zooms[0].t;
                     zooms[0].scaleX += 5;
                     zooms[0].scaleY = zooms[0].scaleX;
-                    if (zooms[0].scaleX >= FIXED(1))
+                    if (zooms[0].scaleX >= 0x100)
                     {
                         REG_BUF_BG2CNT = BGCNT_PRIORITY(1) | BGCNT_CHARBASE(1) | BGCNT_256COLOR |
                                          BGCNT_SCREENBASE(25) | BGCNT_TXT512x256;
-                        zooms[0].scaleX = FIXED(1);
+                        zooms[0].scaleX = 0x100;
                         parts[TITLE_PART_LOGO] = 1;
                         zooms[0].t = 0;
                     }
@@ -851,9 +851,9 @@ void TitleScreen::run()
                     break;
                 }
 
-                affSrc.sx = DIV(FIXED(1) * 256, zooms[0].scaleX);
-                affSrc.sy = DIV(FIXED(1) * 256, zooms[0].scaleY);
-                affSrc.scrY = TO_PIXELS(zooms[0].y);
+                affSrc.sx = DIV(0x100 * 256, zooms[0].scaleX);
+                affSrc.sy = DIV(0x100 * 256, zooms[0].scaleY);
+                affSrc.scrY = zooms[0].y / ONE_PIXEL;
                 bg_affine_set(&affSrc, &affDst, 1);
 
                 REG_BUF_BG2PA = affDst.pa;
@@ -873,9 +873,9 @@ void TitleScreen::run()
                     zooms[1].y -= zooms[1].t;
                     zooms[1].scaleX += 5;
                     zooms[1].scaleY = zooms[1].scaleX;
-                    if (zooms[1].scaleX >= FIXED(1))
+                    if (zooms[1].scaleX >= 0x100)
                     {
-                        zooms[1].scaleX = FIXED(1);
+                        zooms[1].scaleX = 0x100;
                         parts[TITLE_PART_ZOOM1] = 1;
                         zooms[1].t = 0;
                     }
@@ -891,7 +891,7 @@ void TitleScreen::run()
                     break;
                 }
 
-                sprites[TITLE_ZOOM1]->y = TO_PIXELS(zooms[1].y);
+                sprites[TITLE_ZOOM1]->y = zooms[1].y / ONE_PIXEL;
                 sprites[TITLE_ZOOM1]->scaleX = zooms[1].scaleX;
                 sprites[TITLE_ZOOM1]->scaleY = zooms[1].scaleY;
                 break;
@@ -913,9 +913,9 @@ void TitleScreen::run()
                     zooms[2].scaleX += 5;
                     zooms[2].scaleY = zooms[2].scaleX;
 
-                    if (zooms[2].scaleX >= FIXED(1))
+                    if (zooms[2].scaleX >= 0x100)
                     {
-                        zooms[2].scaleX = FIXED(1);
+                        zooms[2].scaleX = 0x100;
                         parts[TITLE_PART_ZOOM2] = 1;
                         zooms[2].t = 0;
                     }
@@ -936,7 +936,7 @@ void TitleScreen::run()
                     break;
                 }
 
-                sprites[TITLE_ZOOM2]->y = TO_PIXELS(zooms[2].y);
+                sprites[TITLE_ZOOM2]->y = zooms[2].y / ONE_PIXEL;
                 sprites[TITLE_ZOOM2]->scaleX = zooms[2].scaleX;
                 sprites[TITLE_ZOOM2]->scaleY = zooms[2].scaleY;
                 break;
@@ -972,7 +972,7 @@ void TitleScreen::run()
     case TITLE_WAIT:
         if (--timer == 0)
         {
-            promptY = PIXELS(120);
+            promptY = 120 * ONE_PIXEL;
 
             sprite_set_anim(sprites[TITLE_PROMPT], 0, 0, NULL, 0);
             sprites[TITLE_PROMPT]->x = SCREEN_WIDTH / 2;
@@ -1016,9 +1016,9 @@ void TitleScreen::run()
                 case TITLE_HERO_LEAVES:
                     heroSpeedX -= 102;
                     heroX += heroSpeedX;
-                    if (heroX <= PIXELS(32))
+                    if (heroX <= 32 * ONE_PIXEL)
                     {
-                        heroX = PIXELS(HERO_MENU_X);
+                        heroX = HERO_MENU_X * ONE_PIXEL;
 
                         sprite_set_anim(sprites[TITLE_HERO], TITLE_ANIM_HERO_THROW_CURSOR, 0, NULL, 0);
                         frame = 0;
@@ -1037,11 +1037,11 @@ void TitleScreen::run()
                     {
                         if (frame == 15)
                         {
-                            cursorX = PIXELS(HERO_MENU_X);
+                            cursorX = HERO_MENU_X * ONE_PIXEL;
 
-                            cursorY = PIXELS(130);
-                            cursorSpeedX = FIXED(1.5);
-                            cursorSpeedY = FIXED(6);
+                            cursorY = 130 * ONE_PIXEL;
+                            cursorSpeedX = 0x180;
+                            cursorSpeedY = 0x600;
                             sprite_set_anim(sprites[TITLE_CURSOR], TITLE_ANIM_CURSOR_THROWN, 0, NULL, 0);
 
                             sprites[TITLE_CURSOR]->x = HERO_MENU_X;
@@ -1067,7 +1067,7 @@ void TitleScreen::run()
                 {
                     promptSpeed -= 98;
                     promptY -= promptSpeed;
-                    if (promptY >= PIXELS(176))
+                    if (promptY >= 176 * ONE_PIXEL)
                     {
                         sprite_turn_off(sprites[TITLE_PROMPT]);
                         parts[TITLE_PART_PROMPT] = TITLE_PART_RESTS;
@@ -1085,16 +1085,16 @@ void TitleScreen::run()
                     cursorY -= cursorSpeedY;
                     cursorX += cursorSpeedX;
 
-                    if (cursorSpeedY < 0 && cursorY >= PIXELS(HERO_FLOOR_Y))
+                    if (cursorSpeedY < 0 && cursorY >= HERO_FLOOR_Y * ONE_PIXEL)
                     {
-                        cursorY = PIXELS(HERO_FLOOR_Y);
+                        cursorY = HERO_FLOOR_Y * ONE_PIXEL;
                         row = 2;
                         parts[TITLE_PART_CURSOR] = TITLE_CURSOR_CLIMBS;
                     }
                     break;
 
                 case TITLE_CURSOR_CLIMBS:
-                    if (TO_PIXELS(cursorY) <= 92 + row * 20)
+                    if (cursorY / ONE_PIXEL <= 92 + row * 20)
                     {
                         sprite_set_anim(sprites[TITLE_ENTRIES + row], gTitleEntryAnims[gSys.lang * 3 + row],
                                         0, NULL, 0);
@@ -1114,7 +1114,7 @@ void TitleScreen::run()
                     }
 
                     if (parts[TITLE_PART_CURSOR] == TITLE_CURSOR_CLIMBS)
-                        cursorY -= FIXED(6);
+                        cursorY -= 0x600;
                     break;
 
                 case 2:
@@ -1155,8 +1155,8 @@ void TitleScreen::run()
                     break;
                 }
 
-                sprites[TITLE_CURSOR]->x = TO_PIXELS(cursorX);
-                sprites[TITLE_CURSOR]->y = TO_PIXELS(cursorY);
+                sprites[TITLE_CURSOR]->x = cursorX / ONE_PIXEL;
+                sprites[TITLE_CURSOR]->y = cursorY / ONE_PIXEL;
                 break;
             }
         }

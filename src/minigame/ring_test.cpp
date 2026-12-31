@@ -29,8 +29,8 @@ RingTestObj::RingTestObj(const struct RingTestObjInit *init, s32 gravity)
     this->gravity = gravity;
     this->init = *init;
     sprite = NULL;
-    pos.x = prev.x = PIXELS(this->init.x);
-    pos.y = prev.y = PIXELS(this->init.y);
+    pos.x = prev.x = this->init.x * ONE_PIXEL;
+    pos.y = prev.y = this->init.y * ONE_PIXEL;
     speedX = 0;
     speedY = 0;
 
@@ -117,7 +117,7 @@ void RingTestGroundObj::moveBySpeed()
     s32 groundY;
 
     RingTestObj::moveBySpeed();
-    groundY = PIXELS(ground->ground_y(pos.x));
+    groundY = ground->ground_y(pos.x) * ONE_PIXEL;
     if (pos.y > groundY)
         pos.y = groundY;
 }
@@ -126,13 +126,13 @@ RingTestDrawTask::RingTestDrawTask(u8 prio, const char *tag) : Task(prio, tag) {
 
 bool RingTest::in_view(struct RingTestObj *child)
 {
-    if (child->pos.x < camera.x - PIXELS(32))
+    if (child->pos.x < camera.x - 32 * ONE_PIXEL)
         return false;
-    if (child->pos.x > camera.x + PIXELS(SCREEN_WIDTH + 32))
+    if (child->pos.x > camera.x + (SCREEN_WIDTH + 32) * ONE_PIXEL)
         return false;
     if (child->pos.y < camera.y)
         return false;
-    if (child->pos.y > camera.y + PIXELS(SCREEN_HEIGHT))
+    if (child->pos.y > camera.y + SCREEN_HEIGHT * ONE_PIXEL)
         return false;
     return true;
 }

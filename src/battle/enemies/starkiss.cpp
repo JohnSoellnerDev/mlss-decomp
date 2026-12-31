@@ -73,11 +73,11 @@ static void starkiss_kiss_blow(struct Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, STARKISS_BLOWS_KISS, SAME_SPRITE, 0);
-        effect_spawn_at(EFFECT_STARKISS_BLOWS_KISS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_STARKISS_BLOWS_KISS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
 
-        child = actor_spawn(obj->part, FX_SPRITE_HEART, TO_PIXELS(obj->baseX) - 12, TO_PIXELS(obj->baseY) + 2,
-                            TO_PIXELS(obj->baseZ) + 16, obj->sprite->flipX, 1);
+        child = actor_spawn(obj->part, FX_SPRITE_HEART, obj->baseX / ONE_PIXEL - 12,
+                            obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 16, obj->sprite->flipX, 1);
         obj->child = child;
         child->shadow = 1;
 
@@ -107,14 +107,14 @@ static void kiss_start(struct Actor *obj)
     s32 i;
 
     gActorSplinePath = new (0, "BTSL", 0) SplinePath();
-    gKissPathPoints[0][0] = TO_PIXELS(obj->baseX);
-    gKissPathPoints[0][1] = TO_PIXELS(obj->baseY);
+    gKissPathPoints[0][0] = obj->baseX / ONE_PIXEL;
+    gKissPathPoints[0][1] = obj->baseY / ONE_PIXEL;
     for (i = 1; i <= 4; i++)
     {
         gKissPathPoints[i][0] =
-            TO_PIXELS(obj->target->part->homeX) + gKissPathOffsets[obj->work[CURVE_PATH]][i - 1][0];
+            obj->target->part->homeX / ONE_PIXEL + gKissPathOffsets[obj->work[CURVE_PATH]][i - 1][0];
         gKissPathPoints[i][1] =
-            TO_PIXELS(obj->target->part->homeY) + gKissPathOffsets[obj->work[CURVE_PATH]][i - 1][1];
+            obj->target->part->homeY / ONE_PIXEL + gKissPathOffsets[obj->work[CURVE_PATH]][i - 1][1];
     }
 
     gActorSplinePath->start(gKissPathPoints, 5, gKissPathSpeeds[obj->work[CURVE_PATH]]);
@@ -140,8 +140,8 @@ static void starkiss_kiss_start(struct Actor *obj)
     if (is_unpacking() == 0)
     {
         sprite_set_action(obj, STARKISS_HOPS, SAME_SPRITE, 0);
-        effect_spawn_at(EFFECT_STARKISS_HOPS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_STARKISS_HOPS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         obj->state = starkiss_kiss_walk;
     }
 }
@@ -152,12 +152,12 @@ static void starkiss_kiss_walk(struct Actor *obj)
     {
         sprite_set_action(obj, STARKISS_WALKS, SAME_SPRITE, 0);
 
-        obj->targetX = PIXELS(96);
-        obj->targetY = PIXELS(104);
+        obj->targetX = 96 * ONE_PIXEL;
+        obj->targetY = 104 * ONE_PIXEL;
         obj->targetZ = obj->baseZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(2);
+        obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -210,7 +210,7 @@ static s32 kiss_touch(struct Actor *obj, struct Actor *partner, s32 face)
 
 static void kiss_burst_on_hero(struct Actor *obj)
 {
-    effect_spawn_at(EFFECT_KISS_BURST, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ),
+    effect_spawn_at(EFFECT_KISS_BURST, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL,
                     obj);
     obj->state = NULL;
     delete gActorSplinePath;
@@ -231,7 +231,7 @@ static s32 kiss_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
 
 static void kiss_burst(struct Actor *obj)
 {
-    effect_spawn_at(EFFECT_KISS_BURST, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ),
+    effect_spawn_at(EFFECT_KISS_BURST, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL,
                     obj);
     delete gActorSplinePath;
     actor_release(obj);
@@ -246,9 +246,9 @@ static void kiss_fly(struct Actor *obj)
         obj->posX = gKissPathX;
         obj->posY = gKissPathY;
 
-        screen[0] = TO_PIXELS(gKissPathX);
-        screen[1] = TO_PIXELS(gKissPathY);
-        screen[2] = TO_PIXELS(obj->posZ);
+        screen[0] = gKissPathX / ONE_PIXEL;
+        screen[1] = gKissPathY / ONE_PIXEL;
+        screen[2] = obj->posZ / ONE_PIXEL;
         world_to_screen(&screen[0], &screen[1], &screen[2], 0);
     }
     else

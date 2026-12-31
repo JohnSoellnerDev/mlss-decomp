@@ -67,7 +67,7 @@ static void gritty_goomba_wander(struct Room *room, struct Enemy *enemy, struct 
     if (((const struct GuardSensor *)enemy->ai.sensor)->hasZone != 0)
     {
         bro = enemy_target_bro(room);
-        enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, OFFSET_OF(struct GuardSensor, zone));
+        enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, GUARD_ZONE);
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
             steps->now = gritty_goomba_start_hop;
@@ -103,13 +103,17 @@ static void gritty_goomba_hop(struct Room *room, struct Enemy *enemy, struct Ene
             u32 index = room->find_able_bro(&facing) ? facing : room->playerSteers;
             struct FieldObj *bro = *(room->entries + index);
 
-            facing = UDIV(VECTOR_DIR8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2);
-            if (UDIV(enemy->dir, 2) != facing)
+            facing = DIV(
+                ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
+                    ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
+                    : -1,
+                2);
+            if (DIV(enemy->dir, 2) != facing)
                 enemy->set_dir_anim(facing, 0);
 
             height = *(params->hopHeight + rand_below(4, mt19937_next()));
-            enemy_start_leap_z(enemy, PIXELS(height), *(params->hopSpeed + rand_below(4, mt19937_next())), 0,
-                               0);
+            enemy_start_leap_z(enemy, height * ONE_PIXEL, *(params->hopSpeed + rand_below(4, mt19937_next())),
+                               0, 0);
             ai->timer--;
             ai->bit4 = 0;
         }
@@ -242,17 +246,20 @@ static void anuboo_look(struct Room *room, struct Enemy *enemy, struct EnemyStep
     else
     {
         enemy->dir = rand_below(8, mt19937_next());
-        enemy->set_dir_anim(UDIV(enemy->dir, 2), 0);
+        enemy->set_dir_anim(DIV(enemy->dir, 2), 0);
         enemy->ai.waitTimer = 30;
     }
 
-    if (enemy_box_hits_bros(room, enemy, BOX_IN_PARAMS | BOX_U8, OFFSET_OF(struct AnubooParams, sight),
-                            BOX_HIT_EITHER))
+    if (enemy_box_hits_bros(room, enemy, BOX_IN_PARAMS | BOX_U8, ANUBOO_SIGHT, BOX_HIT_EITHER))
     {
         struct FieldObj *bro = enemy_target_bro(room);
-        u8 facing = UDIV(VECTOR_DIR8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2);
+        u8 facing =
+            DIV(((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
+                    ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
+                    : -1,
+                2);
 
-        if (UDIV(enemy->dir, 2) != facing)
+        if (DIV(enemy->dir, 2) != facing)
             enemy->set_dir_anim(facing, 0);
         ai->bit2 = 1;
     }
@@ -263,7 +270,7 @@ static void anuboo_start_vanish(struct Room *room, struct Enemy *enemy, struct E
 {
     const struct AnubooParams *params = enemy->ai.rec;
 
-    enemy->moveStepZ = FIXED(2);
+    enemy->moveStepZ = 0x200;
     enemy->ai.index = rand_below(4, mt19937_next());
     enemy->moveTime = *(params->runTime + enemy->ai.index);
     enemy->solidToBros = 0;
@@ -347,7 +354,7 @@ static void anuboo_appear(struct Room *room, struct Enemy *enemy, struct EnemySt
     enemy->state = OBJ_STATE_STILL;
     enemy->set_visible(1);
     enemy->moveTime = *(params->shakeTime + enemy->ai.index);
-    enemy->moveStepZ = FIXED(2);
+    enemy->moveStepZ = 0x200;
     index = room->find_able_bro(&broIndex) ? broIndex : room->playerSteers;
 
     bro = *(room->entries + index);
@@ -363,16 +370,16 @@ static void anuboo_appear(struct Room *room, struct Enemy *enemy, struct EnemySt
             switch (rand_below(100, mt19937_next()) & 3)
             {
             case 0:
-                enemy->place(target->posX, target->posY - CELLS(6), target->posZ, 0, 0);
+                enemy->place(target->posX, target->posY - 6 * ONE_CELL, target->posZ, 0, 0);
                 break;
             case 1:
-                enemy->place(target->posX + CELLS(2), target->posY - CELLS(2), target->posZ, 0, 0);
+                enemy->place(target->posX + 2 * ONE_CELL, target->posY - 2 * ONE_CELL, target->posZ, 0, 0);
                 break;
             case 2:
-                enemy->place(target->posX, target->posY + CELLS(3), target->posZ, 0, 0);
+                enemy->place(target->posX, target->posY + 3 * ONE_CELL, target->posZ, 0, 0);
                 break;
             case 3:
-                enemy->place(target->posX - CELLS(2), target->posY - CELLS(2), target->posZ, 0, 0);
+                enemy->place(target->posX - 2 * ONE_CELL, target->posY - 2 * ONE_CELL, target->posZ, 0, 0);
                 break;
             }
             break;
@@ -381,16 +388,16 @@ static void anuboo_appear(struct Room *room, struct Enemy *enemy, struct EnemySt
             switch (rand_below(100, mt19937_next()) & 3)
             {
             case 0:
-                enemy->place(target->posX + CELLS(2), target->posY - CELLS(2), target->posZ, 0, 0);
+                enemy->place(target->posX + 2 * ONE_CELL, target->posY - 2 * ONE_CELL, target->posZ, 0, 0);
                 break;
             case 1:
-                enemy->place(target->posX + CELLS(6), target->posY, target->posZ, 0, 0);
+                enemy->place(target->posX + 6 * ONE_CELL, target->posY, target->posZ, 0, 0);
                 break;
             case 2:
-                enemy->place(target->posX + CELLS(2), target->posY + CELLS(2), target->posZ, 0, 0);
+                enemy->place(target->posX + 2 * ONE_CELL, target->posY + 2 * ONE_CELL, target->posZ, 0, 0);
                 break;
             case 3:
-                enemy->place(target->posX - CELLS(3), target->posY, target->posZ, 0, 0);
+                enemy->place(target->posX - 3 * ONE_CELL, target->posY, target->posZ, 0, 0);
                 break;
             }
             break;
@@ -399,16 +406,16 @@ static void anuboo_appear(struct Room *room, struct Enemy *enemy, struct EnemySt
             switch (rand_below(100, mt19937_next()) & 3)
             {
             case 0:
-                enemy->place(target->posX, target->posY - CELLS(3), target->posZ, 0, 0);
+                enemy->place(target->posX, target->posY - 3 * ONE_CELL, target->posZ, 0, 0);
                 break;
             case 1:
-                enemy->place(target->posX + CELLS(2), target->posY + CELLS(2), target->posZ, 0, 0);
+                enemy->place(target->posX + 2 * ONE_CELL, target->posY + 2 * ONE_CELL, target->posZ, 0, 0);
                 break;
             case 2:
-                enemy->place(target->posX, target->posY + CELLS(6), target->posZ, 0, 0);
+                enemy->place(target->posX, target->posY + 6 * ONE_CELL, target->posZ, 0, 0);
                 break;
             case 3:
-                enemy->place(target->posX - CELLS(2), target->posY + CELLS(2), target->posZ, 0, 0);
+                enemy->place(target->posX - 2 * ONE_CELL, target->posY + 2 * ONE_CELL, target->posZ, 0, 0);
                 break;
             }
             break;
@@ -417,16 +424,16 @@ static void anuboo_appear(struct Room *room, struct Enemy *enemy, struct EnemySt
             switch (rand_below(100, mt19937_next()) & 3)
             {
             case 0:
-                enemy->place(target->posX - CELLS(2), target->posY - CELLS(2), target->posZ, 0, 0);
+                enemy->place(target->posX - 2 * ONE_CELL, target->posY - 2 * ONE_CELL, target->posZ, 0, 0);
                 break;
             case 1:
-                enemy->place(target->posX + CELLS(3), target->posY, target->posZ, 0, 0);
+                enemy->place(target->posX + 3 * ONE_CELL, target->posY, target->posZ, 0, 0);
                 break;
             case 2:
-                enemy->place(target->posX - CELLS(2), target->posY + CELLS(2), target->posZ, 0, 0);
+                enemy->place(target->posX - 2 * ONE_CELL, target->posY + 2 * ONE_CELL, target->posZ, 0, 0);
                 break;
             case 3:
-                enemy->place(target->posX - CELLS(6), target->posY, target->posZ, 0, 0);
+                enemy->place(target->posX - 6 * ONE_CELL, target->posY, target->posZ, 0, 0);
                 break;
             }
             break;
@@ -493,7 +500,12 @@ static void anuboo_aim(struct Room *room, struct Enemy *enemy, struct EnemySteps
     enemy->state = OBJ_STATE_PLAY;
     enemy->sprite->animSpeed = *(params->aimAnimSpeed + ai->index);
     enemy->set_dir_anim(
-        UDIV(VECTOR_DIR8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2) + ANUBOO_ANIM_AIM, 0);
+        DIV(((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
+                ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
+                : -1,
+            2) +
+            ANUBOO_ANIM_AIM,
+        0);
 
     ai->waitTimer = *(params->aimTime + ai->index);
     steps->now = enemy_wait;
@@ -509,7 +521,7 @@ static void anuboo_throw(struct Room *room, struct Enemy *enemy, struct EnemySte
     const struct AnubooParams *params = enemy->ai.rec;
     u16 speed;
     struct FieldObj *bro = enemy_target_bro(room);
-    u8 facing = UDIV(enemy->dir, 2);
+    u8 facing = DIV(enemy->dir, 2);
 
     anuboo_reset_body(body);
     body->set_active(1);
@@ -518,7 +530,7 @@ static void anuboo_throw(struct Room *room, struct Enemy *enemy, struct EnemySte
     switch (facing)
     {
     case DIR4_UP:
-        if (bro->posY - enemy->posY >= -CELLS(1))
+        if (bro->posY - enemy->posY >= -ONE_CELL)
         {
             body->set_active(0);
             body->set_visible(0);
@@ -527,11 +539,11 @@ static void anuboo_throw(struct Room *room, struct Enemy *enemy, struct EnemySte
             return;
         }
 
-        body->place(enemy->posX, enemy->posY, enemy->posZ + enemy->zOffset + PIXELS(20), 1, facing);
+        body->place(enemy->posX, enemy->posY, enemy->posZ + enemy->zOffset + 20 * ONE_PIXEL, 1, facing);
         break;
 
     case DIR4_RIGHT:
-        if (bro->posX - enemy->posX <= CELLS(1))
+        if (bro->posX - enemy->posX <= ONE_CELL)
         {
             body->set_active(0);
             body->set_visible(0);
@@ -540,12 +552,12 @@ static void anuboo_throw(struct Room *room, struct Enemy *enemy, struct EnemySte
             return;
         }
 
-        body->place(enemy->posX + PIXELS(10), enemy->posY, enemy->posZ + enemy->zOffset + PIXELS(20), facing,
-                    0);
+        body->place(enemy->posX + 10 * ONE_PIXEL, enemy->posY, enemy->posZ + enemy->zOffset + 20 * ONE_PIXEL,
+                    facing, 0);
         break;
 
     case DIR4_DOWN:
-        if (bro->posY - enemy->posY <= CELLS(1))
+        if (bro->posY - enemy->posY <= ONE_CELL)
         {
             body->set_active(0);
             body->set_visible(0);
@@ -554,11 +566,11 @@ static void anuboo_throw(struct Room *room, struct Enemy *enemy, struct EnemySte
             return;
         }
 
-        body->place(enemy->posX, enemy->posY, enemy->posZ + enemy->zOffset + PIXELS(20), 1, 0);
+        body->place(enemy->posX, enemy->posY, enemy->posZ + enemy->zOffset + 20 * ONE_PIXEL, 1, 0);
         break;
 
     case DIR4_LEFT:
-        if (bro->posX - enemy->posX >= -CELLS(1))
+        if (bro->posX - enemy->posX >= -ONE_CELL)
         {
             body->set_active(0);
             body->set_visible(0);
@@ -567,7 +579,8 @@ static void anuboo_throw(struct Room *room, struct Enemy *enemy, struct EnemySte
             return;
         }
 
-        body->place(enemy->posX - PIXELS(10), enemy->posY, enemy->posZ + enemy->zOffset + PIXELS(20), 1, 0);
+        body->place(enemy->posX - 10 * ONE_PIXEL, enemy->posY, enemy->posZ + enemy->zOffset + 20 * ONE_PIXEL,
+                    1, 0);
         break;
 
     default:
@@ -699,7 +712,7 @@ static void anuboo_fly_body(struct Room *room, struct Enemy *enemy, struct Enemy
 static void anuboo_return(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     enemy->place(enemy->ai.homeX, enemy->ai.homeY, enemy->ai.homeZ + enemy->ai.homeZOffset, 0, 0);
-    enemy->moveStepZ = FIXED(2);
+    enemy->moveStepZ = 0x200;
     enemy->moveTime = 60;
     steps->now = anuboo_return_shake;
 }

@@ -70,7 +70,7 @@ static void beam_init(struct Actor *beam, struct Actor *obj)
 
     contact_list_add_enemy(beam);
 
-    beam->dx = FIXED(1);
+    beam->dx = 0x100;
     beam->timer = 0;
 
     beam->work[0] = obj->work[0];
@@ -79,7 +79,7 @@ static void beam_init(struct Actor *beam, struct Actor *obj)
     beam->work[3] = obj->work[3];
 
     beam->drawGroup = obj->drawGroup;
-    beam->sprite->scaleX = FIXED(0.0625);
+    beam->sprite->scaleX = 0x10;
 }
 
 /* Sends out the front and the back half of the beam. They grow until the timer of the Snifit, then fly
@@ -92,29 +92,29 @@ static void laser_snifit_beam_shoot(struct Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, LASER_SNIFIT_SHOOTS, SAME_SPRITE, 0);
-        effect_spawn_at(EFFECT_LASER_SNIFIT_SHOOTS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_LASER_SNIFIT_SHOOTS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         obj->state = laser_snifit_beam_end;
 
-        front = actor_spawn(obj->part, SPRITE_LASER_FRONT, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 1,
-                            TO_PIXELS(obj->baseZ) + obj->work[LASER_HEIGHT], obj->sprite->flipX, 1);
+        front = actor_spawn(obj->part, SPRITE_LASER_FRONT, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 1,
+                            obj->baseZ / ONE_PIXEL + obj->work[LASER_HEIGHT], obj->sprite->flipX, 1);
         obj->child = front;
         front->shadow = 2;
         front->hitOnce = obj->hitOnce;
         front->skipHurt = obj->skipHurt;
 
         beam_init(front, obj);
-        front->sprite->scaleY = FIXED(0.0625);
+        front->sprite->scaleY = 0x10;
 
-        back = actor_spawn(obj->part, SPRITE_LASER_BACK, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) - 1,
-                           TO_PIXELS(obj->baseZ) + obj->work[LASER_HEIGHT], obj->sprite->flipX, 1);
+        back = actor_spawn(obj->part, SPRITE_LASER_BACK, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL - 1,
+                           obj->baseZ / ONE_PIXEL + obj->work[LASER_HEIGHT], obj->sprite->flipX, 1);
         front->child = back;
         back->shadow = 2;
         back->hitOnce = obj->hitOnce;
         back->skipHurt = obj->skipHurt;
 
         beam_init(back, obj);
-        back->sprite->scaleY = FIXED(0.0625);
+        back->sprite->scaleY = 0x10;
 
         play_sound(SE_LASER_SNIFIT_SHOOTS, -1);
     }
@@ -128,13 +128,13 @@ static void laser_beam_grow(struct Actor *obj)
 
     if (obj->sprite->scaleX < LASER_FULL_SIZE)
     {
-        obj->sprite->scaleX += FIXED(0.05);
-        obj->sprite->scaleY += FIXED(0.05);
+        obj->sprite->scaleX += 0xC;
+        obj->sprite->scaleY += 0xC;
 
         obj->posX = obj->baseX - 128;
-        screenX = TO_PIXELS(obj->posX);
-        screenY = TO_PIXELS(obj->posY);
-        screenH = TO_PIXELS(obj->posZ);
+        screenX = obj->posX / ONE_PIXEL;
+        screenY = obj->posY / ONE_PIXEL;
+        screenH = obj->posZ / ONE_PIXEL;
         world_to_screen(&screenX, &screenY, &screenH, 0);
     }
     else
@@ -162,12 +162,12 @@ static void laser_snifit_beam_approach(struct Actor *obj)
 {
     struct Actor *target = obj->target;
 
-    obj->targetX = target->part->homeX + PIXELS(obj->work[LASER_X]);
+    obj->targetX = target->part->homeX + obj->work[LASER_X] * ONE_PIXEL;
     obj->targetY = target->part->homeY;
     obj->targetZ = target->part->homeZ;
 
     obj->arrived = 1;
-    obj->motionSpeed = FIXED(2);
+    obj->motionSpeed = 0x200;
     obj->motionStart = 0;
     start_motion(obj);
 
@@ -201,8 +201,8 @@ static void laser_snifit_beam_charge(struct Actor *obj)
         sprite_set_action(obj, LASER_SNIFIT_CHARGES, SAME_SPRITE, 0);
         obj->timer = obj->work[LASER_CHARGE];
         obj->state = laser_snifit_beam_charge_wait;
-        effect_spawn_at(EFFECT_LASER_SNIFIT_CHARGES, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_LASER_SNIFIT_CHARGES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         play_sound(SE_CHARGE_UP, -1);
     }
 }
@@ -231,11 +231,11 @@ static void laser_beam_fly(struct Actor *obj)
     s32 screenY;
     s32 screenH;
 
-    obj->dx += FIXED(0.08);
+    obj->dx += 0x14;
     obj->posX = obj->baseX - obj->dx;
-    screenX = TO_PIXELS(obj->posX);
-    screenY = TO_PIXELS(obj->posY);
-    screenH = TO_PIXELS(obj->posZ);
+    screenX = obj->posX / ONE_PIXEL;
+    screenY = obj->posY / ONE_PIXEL;
+    screenH = obj->posZ / ONE_PIXEL;
     world_to_screen(&screenX, &screenY, &screenH, 0);
     if (screenX < -16)
         actor_release(obj);

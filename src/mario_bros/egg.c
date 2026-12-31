@@ -159,7 +159,8 @@ void mb_egg_thrown(struct MbActor *actor)
 
     y = actor->y + ((actor->boxY + actor->boxH) << 8);
     cell = gMb.game->tileKindAt(x, y >> 8);
-    if (cell == CELL_AIR || (cell >= 0xBF && cell <= 0xC2) || CELL_IS_BACKGROUND(cell))
+    if (cell == CELL_AIR || (cell >= 0xBF && cell <= 0xC2) ||
+        (cell >= CELL_BACKGROUND && cell <= CELL_BACKGROUND_LAST))
     {
         mb_actor_draw(actor);
     }

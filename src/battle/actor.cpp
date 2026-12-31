@@ -56,7 +56,7 @@ static void heroes_in_front_start(struct TaskNode *task);
 s32 jump_velocity(u16 *outVx, u16 *outVy, u16 *outVh, s32 dx, s32 dy, s32 height, s32 rise, s32 speed,
                   s32 damping, s32 *outLandFrame)
 {
-    s32 dist = SQRT(dx * dx + dy * dy);
+    s32 dist = gSqrt(dx * dx + dy * dy);
 
     s32 fallPart;
     s32 apex;
@@ -71,9 +71,9 @@ s32 jump_velocity(u16 *outVx, u16 *outVy, u16 *outVh, s32 dx, s32 dy, s32 height
     s32 frameProduct;
     s32 accel;
     fallPart = (rise * (rise / 2)) / 2 - (rise * (height / 2)) / 2;
-    apex = rise + SQRT(fallPart) * 2;
+    apex = rise + gSqrt(fallPart) * 2;
     pathSq = ((apex * (apex / 2)) / 2) + (dist * (dist / 4)) / 4;
-    path = SQRT(pathSq) * 4;
+    path = gSqrt(pathSq) * 4;
     *outVh = DIV(((speed * apex) << 1) + (path >> 1), path);
     frames = DIV(path + speed / 2, speed);
     way = 0;
@@ -100,12 +100,12 @@ s32 jump_velocity(u16 *outVx, u16 *outVy, u16 *outVh, s32 dx, s32 dy, s32 height
 s32 plan_jump_deltas_damped(u16 *outVx, u16 *outVy, u16 *outVh, s32 dx, s32 dy, s32 height, s32 rise,
                             s32 speed, s32 damping, s32 *outLandFrame)
 {
-    s32 dist = SQRT(dx * dx + dy * dy);
+    s32 dist = gSqrt(dx * dx + dy * dy);
 
     if (height > 0)
         rise += height;
-    rise = SQRT(rise * ((rise * TO_PIXELS(rise)) / 256));
-    rise = SQRT(rise << 14);
+    rise = gSqrt(rise * ((rise * (rise / ONE_PIXEL)) / 256));
+    rise = gSqrt(rise << 14);
 
     s32 fallPart;
     s32 apex;
@@ -120,9 +120,9 @@ s32 plan_jump_deltas_damped(u16 *outVx, u16 *outVy, u16 *outVh, s32 dx, s32 dy, 
     s32 frameProduct;
     s32 accel;
     fallPart = (rise * (rise / 2)) / 2 - (rise * (height / 2)) / 2;
-    apex = rise + SQRT(fallPart) * 2;
+    apex = rise + gSqrt(fallPart) * 2;
     pathSq = ((apex * (apex / 2)) / 2) + (dist * (dist / 4)) / 4;
-    path = SQRT(pathSq) * 4;
+    path = gSqrt(pathSq) * 4;
     *outVh = DIV(((speed * apex) << 1) + (path >> 1), path);
     frames = DIV(path + speed / 2, speed);
     way = 0;
@@ -149,9 +149,9 @@ s32 plan_jump_deltas_damped(u16 *outVx, u16 *outVy, u16 *outVh, s32 dx, s32 dy, 
  * into *outVelH. */
 s32 plan_jump_axis(s32 *outLandFrame, s32 *outVelH, s32 distance, s32 height, s32 peak, s32 speed)
 {
-    s32 rise = SQRT((peak * (peak / 2)) / 2 - (peak * (height / 2)) / 2);
+    s32 rise = gSqrt((peak * (peak / 2)) / 2 - (peak * (height / 2)) / 2);
     s32 apex = peak + rise * 2;
-    s32 path = SQRT((apex * (apex / 2)) / 2 + (distance * (distance / 4)) / 4);
+    s32 path = gSqrt((apex * (apex / 2)) / 2 + (distance * (distance / 4)) / 4);
     s32 frames;
     s32 gravity;
     s32 frameProduct;
@@ -217,7 +217,7 @@ void start_motion(struct Actor *m)
         tx = (tx - m->posX) / 4;
         ty = (ty - m->posY) / 4;
         th = (th - m->posZ) / 4;
-        len = SQRT(tx * tx + ty * ty + th * th);
+        len = gSqrt(tx * tx + ty * ty + th * th);
         index = DIV(len << 6, m->motionSpeed / 16);
     }
 
@@ -225,7 +225,7 @@ void start_motion(struct Actor *m)
     m->arrived = 0;
     m->motionSpeed = 0;
     m->motionStart = 0;
-    m->progress = FIXED(1);
+    m->progress = 0x100;
 }
 
 /* The same on the ground. */
@@ -242,7 +242,7 @@ s32 set_velocity_2d(u16 *outX, u16 *outY, s32 dx, s32 dy, s32 speed)
         return 0;
     }
 
-    length = SQRT(dx * dx + dy * dy);
+    length = gSqrt(dx * dx + dy * dy);
     *outX = DIV(dx * speed, length);
     *outY = DIV(dy * speed, length);
 
@@ -266,7 +266,7 @@ s32 set_velocity_3d(u16 *outX, u16 *outY, u16 *outH, s32 dx, s32 dy, s32 dh, s32
         return 0;
     }
 
-    dist = SQRT(dx * dx + dy * dy + dh * dh);
+    dist = gSqrt(dx * dx + dy * dy + dh * dh);
     *outX = DIV(dx * speed, dist);
     *outY = DIV(dy * speed, dist);
     *outH = DIV(dh * speed, dist);
@@ -284,7 +284,7 @@ s32 actor_fall_frames(struct Actor *obj)
 static s32 fall_frames(s32 speed, s32 accel, s32 distance)
 {
     s32 halfB = (speed << 1) + accel;
-    u32 root = SQRT(halfB * halfB + ((distance * accel) << 3));
+    u32 root = gSqrt(halfB * halfB + ((distance * accel) << 3));
     s32 numer = -root - halfB;
 
     return DIV(numer, accel << 1);
@@ -316,8 +316,8 @@ u32 arc_through_peak(s32 *outA, s32 *outB, s32 lo, s32 hi, s32 v)
         v = hi;
     }
 
-    distHi = SQRT((v - hi) << 8);
-    distLo = SQRT((v - lo) << 8);
+    distHi = gSqrt((v - hi) << 8);
+    distLo = gSqrt((v - lo) << 8);
     *outA = distLo + distHi;
     *outB = distLo;
 
@@ -447,7 +447,7 @@ static s32 contact_face(struct Actor *obj, struct Actor *other)
     }
 
     /* x */
-    gap = (other->baseX + PIXELS(otherLeft)) - (obj->baseX + PIXELS(selfRight));
+    gap = (other->baseX + otherLeft * ONE_PIXEL) - (obj->baseX + selfRight * ONE_PIXEL);
     approach = (other->baseX - obj->baseX) - (other->posX - obj->posX);
 
     if (gap >= 0)
@@ -456,7 +456,7 @@ static s32 contact_face(struct Actor *obj, struct Actor *other)
     }
     else
     {
-        gap = (obj->baseX + PIXELS(selfLeft)) - (other->baseX + PIXELS(otherRight));
+        gap = (obj->baseX + selfLeft * ONE_PIXEL) - (other->baseX + otherRight * ONE_PIXEL);
         approach = -approach;
         face = FACE_NONE;
 
@@ -468,7 +468,7 @@ static s32 contact_face(struct Actor *obj, struct Actor *other)
         return 0;
 
     /* y */
-    newGap = (other->baseY + PIXELS(otherBox[4])) - (obj->baseY + PIXELS(selfBox[5]));
+    newGap = (other->baseY + otherBox[4] * ONE_PIXEL) - (obj->baseY + selfBox[5] * ONE_PIXEL);
     newApproach = (other->baseY - obj->baseY) - (other->posY - obj->posY);
 
     if (newGap >= 0)
@@ -477,7 +477,7 @@ static s32 contact_face(struct Actor *obj, struct Actor *other)
     }
     else
     {
-        newGap = (obj->baseY + PIXELS(selfBox[4])) - (other->baseY + PIXELS(otherBox[5]));
+        newGap = (obj->baseY + selfBox[4] * ONE_PIXEL) - (other->baseY + otherBox[5] * ONE_PIXEL);
         newApproach = -newApproach;
         newFace = FACE_NONE;
 
@@ -500,7 +500,7 @@ static s32 contact_face(struct Actor *obj, struct Actor *other)
     }
 
     /* height */
-    newGap = (other->baseZ + PIXELS(otherBox[2])) - (obj->baseZ + PIXELS(selfBox[3]));
+    newGap = (other->baseZ + otherBox[2] * ONE_PIXEL) - (obj->baseZ + selfBox[3] * ONE_PIXEL);
     newApproach = (other->baseZ - obj->baseZ) - (other->posZ - obj->posZ);
 
     if (newGap >= 0)
@@ -509,7 +509,7 @@ static s32 contact_face(struct Actor *obj, struct Actor *other)
     }
     else
     {
-        newGap = (obj->baseZ + PIXELS(selfBox[2])) - (other->baseZ + PIXELS(otherBox[3]));
+        newGap = (obj->baseZ + selfBox[2] * ONE_PIXEL) - (other->baseZ + otherBox[3] * ONE_PIXEL);
         newApproach = -newApproach;
         newFace = FACE_NONE;
 
@@ -671,7 +671,7 @@ void actor_walk_home(struct Actor *obj)
     struct ActorPart *part = obj->part;
 
     set_velocity_3d((u16 *)&obj->dx, (u16 *)&obj->dy, (u16 *)&obj->dh, part->homeX - obj->baseX,
-                    part->homeY - obj->baseY, part->homeZ - obj->baseZ, FIXED(2));
+                    part->homeY - obj->baseY, part->homeZ - obj->baseZ, 0x200);
     if (obj->dx == 0 && obj->dy == 0 && obj->dh == 0)
     {
         sprite_set_action(obj, REST_ACTION, OWN_SPRITE, 0);
@@ -824,8 +824,8 @@ struct Actor *actor_spawn_hitbox(struct Actor *obj, u32 row)
     void (*follow)(struct Actor *);
     const u16 *header;
 
-    follower =
-        actor_spawn(obj->part, 0, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ), 0, 1);
+    follower = actor_spawn(obj->part, 0, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                           obj->baseZ / ONE_PIXEL, 0, 1);
     header = &gLightShapePoints[row];
     follower->noContact = 1;
     follower->boxMinX = header[0];
@@ -897,13 +897,13 @@ void hitbox_follow(struct Actor *obj)
     anchorX = obj->targetX;
 
     if (pose->flipX)
-        x = anchorX - PIXELS(offset[0]);
+        x = anchorX - offset[0] * ONE_PIXEL;
     else
-        x = anchorX + PIXELS(offset[0]);
+        x = anchorX + offset[0] * ONE_PIXEL;
 
     obj->posX = x;
-    obj->posY = obj->targetY + PIXELS(offset[1]);
-    obj->posZ = obj->targetZ + PIXELS(offset[2]);
+    obj->posY = obj->targetY + offset[1] * ONE_PIXEL;
+    obj->posZ = obj->targetZ + offset[2] * ONE_PIXEL;
 }
 
 /* A hero goes home in three hops. */
@@ -918,10 +918,10 @@ static void hero_hop_home(struct Actor *obj)
 
     obj->work[HOP_HOME_LEFT] = 3;
     s32 jumpsLeft = obj->work[HOP_HOME_LEFT];
-    path_set_end(obj, DIV(TO_PIXELS(obj->part->homeX + obj->baseX * (jumpsLeft - 1)), jumpsLeft),
-                 DIV(TO_PIXELS(obj->part->homeY + obj->baseY * (jumpsLeft - 1)), jumpsLeft), 0, FIXED(1));
+    path_set_end(obj, DIV((obj->part->homeX + obj->baseX * (jumpsLeft - 1)) / ONE_PIXEL, jumpsLeft),
+                 DIV((obj->part->homeY + obj->baseY * (jumpsLeft - 1)) / ONE_PIXEL, jumpsLeft), 0, 0x100);
 
-    path_set_jump(obj, PIXELS(7), TO_PIXELS(obj->baseZ) + 24);
+    path_set_jump(obj, 7 * ONE_PIXEL, obj->baseZ / ONE_PIXEL + 24);
     obj->work[HOP_HOME_LEFT]--;
 
     obj->state = hero_hop_home_step;
@@ -936,11 +936,11 @@ static void hero_hop_home_step(struct Actor *obj)
 
         if (jumpsLeft != 0)
         {
-            s32 x = DIV(TO_PIXELS(obj->part->homeX + obj->baseX * (jumpsLeft - 1)), jumpsLeft);
-            s32 y = DIV(TO_PIXELS(obj->part->homeY + obj->baseY * (jumpsLeft - 1)), jumpsLeft);
+            s32 x = DIV((obj->part->homeX + obj->baseX * (jumpsLeft - 1)) / ONE_PIXEL, jumpsLeft);
+            s32 y = DIV((obj->part->homeY + obj->baseY * (jumpsLeft - 1)) / ONE_PIXEL, jumpsLeft);
 
-            path_set_end(obj, x, y, 0, FIXED(1));
-            path_set_jump(obj, PIXELS(7), TO_PIXELS(obj->baseZ) + 20);
+            path_set_end(obj, x, y, 0, 0x100);
+            path_set_jump(obj, 7 * ONE_PIXEL, obj->baseZ / ONE_PIXEL + 20);
             obj->work[HOP_HOME_LEFT]--;
         }
         else
@@ -958,8 +958,8 @@ static void hero_drop_back_walk(struct Actor *obj)
     {
         struct ActorPart *hero = obj->part;
 
-        path_set_end(obj, TO_PIXELS(hero->homeX), TO_PIXELS(hero->homeY), TO_PIXELS(hero->homeZ), FIXED(1));
-        path_set_speed(obj, FIXED(4));
+        path_set_end(obj, hero->homeX / ONE_PIXEL, hero->homeY / ONE_PIXEL, hero->homeZ / ONE_PIXEL, 0x100);
+        path_set_speed(obj, 0x400);
         sprite_set_action(obj, ONLY_ACTION,
                           (hero->id == PART_ID_MARIO) ? SPRITE_MARIO_WALK : SPRITE_LUIGI_WALK, 0);
         obj->sprite->flipX = 1;
@@ -991,7 +991,7 @@ static void actor_set_glide_frames(struct Actor *obj, s32 frames)
 /* Speed of a glide (glide_step_to_base) that covers `speed` a frame of the way (dx, dy, dh). */
 void actor_set_glide_speed(struct Actor *obj, s32 speed)
 {
-    s32 len = SQRT(obj->dx * obj->dx + obj->dy * obj->dy + obj->dh * obj->dh);
+    s32 len = gSqrt(obj->dx * obj->dx + obj->dy * obj->dy + obj->dh * obj->dh);
 
     obj->motionSpeed = DIV(speed << 12, len);
 }
@@ -1149,7 +1149,7 @@ void enemy_go_home(struct Actor *obj)
     obj->targetZ = obj->part->homeZ;
 
     obj->arrived = 1;
-    obj->motionSpeed = FIXED(8);
+    obj->motionSpeed = 0x800;
     obj->motionStart = 0;
     start_motion(obj);
 
@@ -1224,8 +1224,8 @@ static void enemy_defeat_effect(struct TaskNode *task)
 
     if (part->setup->defeatEffect != 0)
     {
-        effect_spawn_at(part->setup->defeatEffect, TO_PIXELS(part->body.baseX), TO_PIXELS(part->body.baseY),
-                        TO_PIXELS(part->body.baseZ), &part->body);
+        effect_spawn_at(part->setup->defeatEffect, part->body.baseX / ONE_PIXEL, part->body.baseY / ONE_PIXEL,
+                        part->body.baseZ / ONE_PIXEL, &part->body);
     }
 
     part->body.state = NULL;
@@ -1264,7 +1264,7 @@ static void actor_play_timed_wait(struct Actor *obj)
 {
     if (--obj->timer <= 1)
     {
-        obj->sprite->animSpeed = ANIM_SPEED(1);
+        obj->sprite->animSpeed = 16;
         obj->state = obj->savedState;
         obj->savedState = NULL;
     }
@@ -1294,7 +1294,7 @@ void bros_start_fleeing(void)
 /* Jumps up and lands on the same spot. */
 void hero_jump_in_place(struct Actor *obj, u32 peak, u32 speed)
 {
-    path_set_end(obj, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), 0, FIXED(1));
+    path_set_end(obj, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, 0, 0x100);
     path_set_jump(obj, speed, peak);
     obj->state = NULL;
     hero_jump(obj);
@@ -1330,8 +1330,8 @@ static void hero_defeated_wait(struct Actor *obj) {}
 /* The hero on top of the other falls off backwards and lands on the ground. */
 static void hero_drop_back(struct Actor *obj)
 {
-    path_set_end(obj, TO_PIXELS(obj->baseX) - 64, TO_PIXELS(obj->baseY), 0, FIXED(1));
-    path_set_jump(obj, PIXELS(7), TO_PIXELS(obj->baseZ) + 24);
+    path_set_end(obj, obj->baseX / ONE_PIXEL - 64, obj->baseY / ONE_PIXEL, 0, 0x100);
+    path_set_jump(obj, 7 * ONE_PIXEL, obj->baseZ / ONE_PIXEL + 24);
     sprite_set_action(obj, ONLY_ACTION, gHeroPoseSprites[0][0][HURT_BACKWARDS] + ~obj->part->id, 0);
     obj->sprite->hold = 1;
 
@@ -1344,8 +1344,8 @@ static void hero_drop_back_land(struct Actor *obj)
     {
         play_sound(SE_FALL_FLAT, -1);
         obj->sprite->hold = 0;
-        effect_spawn_at(EFFECT_FALL_FLAT, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ),
-                        obj);
+        effect_spawn_at(EFFECT_FALL_FLAT, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         obj->sprite->endMode = ANIM_HOLD_LAST;
         obj->state = hero_drop_back_walk;
     }
@@ -1479,10 +1479,10 @@ s32 hammer_contact_check(struct Actor *obj, struct Actor *partner, s32 face)
     if (partner != partner->part->body.child)
         return CONTACT_HITS;
 
-    partnerX = TO_PIXELS(partner->posX);
-    partnerH = TO_PIXELS(-partner->posZ);
-    objX = TO_PIXELS(obj->posX);
-    objH = TO_PIXELS(-obj->posZ);
+    partnerX = partner->posX / ONE_PIXEL;
+    partnerH = -partner->posZ / ONE_PIXEL;
+    objX = obj->posX / ONE_PIXEL;
+    objH = -obj->posZ / ONE_PIXEL;
     angle = arc_tan2(objX - partnerX, objH - partnerH);
 
     /* degrees (8.8) to a 16-bit binary angle */

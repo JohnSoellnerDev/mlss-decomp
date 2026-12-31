@@ -2,12 +2,10 @@
 
 #include "mario_bros/heap.h"
 
-#define BLOCK_AT(block, offset) ((u16 *)((u8 *)(block) + (offset)))
-
 void mb_heap_init(struct MbHeap *heap, u32 size)
 {
     u16 *block = heap->blocks;
-    u16 *end = BLOCK_AT(block, size - 10);
+    u16 *end = (u16 *)((u8 *)block + (size - 10));
 
     *block = (size - 12) & ~HEAP_BLOCK_USED;
     *end = HEAP_END;
@@ -56,7 +54,7 @@ void *mb_heap_alloc(struct MbHeap *heap, u32 size)
             usable = length;
         }
 
-        next = BLOCK_AT(block, length);
+        next = (u16 *)((u8 *)block + length);
 
         if (!(*block & HEAP_BLOCK_USED))
         {
@@ -68,7 +66,7 @@ void *mb_heap_alloc(struct MbHeap *heap, u32 size)
 
                     length += more;
                     usable += more;
-                    next = BLOCK_AT(block, length);
+                    next = (u16 *)((u8 *)block + length);
                 } while (needed > usable && !(*next & HEAP_BLOCK_USED));
 
                 *block = (length - 2) & ~HEAP_BLOCK_USED;
@@ -94,7 +92,7 @@ void *mb_heap_alloc(struct MbHeap *heap, u32 size)
                 {
                     if (needed < length)
                     {
-                        rest = BLOCK_AT(block, needed);
+                        rest = (u16 *)((u8 *)block + needed);
                         restLength = length - needed;
                         *rest = (restLength - 2) & ~HEAP_BLOCK_USED;
                         if (heap->firstFree > rest)
@@ -141,7 +139,7 @@ void mb_heap_coalesce(struct MbHeap *heap)
     while (*block != HEAP_END)
     {
         length = (*block & ~HEAP_BLOCK_USED) + 2;
-        next = BLOCK_AT(block, length);
+        next = (u16 *)((u8 *)block + length);
 
         if (!(*block & HEAP_BLOCK_USED))
         {
@@ -150,7 +148,7 @@ void mb_heap_coalesce(struct MbHeap *heap)
                 do
                 {
                     length += (*next & ~HEAP_BLOCK_USED) + 2;
-                    next = BLOCK_AT(block, length);
+                    next = (u16 *)((u8 *)block + length);
                 } while (!(*next & HEAP_BLOCK_USED));
 
                 *block = (length - 2) & ~HEAP_BLOCK_USED;

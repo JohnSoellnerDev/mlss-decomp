@@ -88,7 +88,7 @@ void SlideBanner::start()
         }
 
         sprite_turn_on(sprites[i]);
-        x[i] = i * PIXELS(SCREEN_WIDTH);
+        x[i] = i * (SCREEN_WIDTH * ONE_PIXEL);
         sprites[i]->x = x[i] >> 8;
         sprites[i]->y = BANNER_Y;
     }

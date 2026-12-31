@@ -75,15 +75,15 @@ static void bob_omb_hop_down(struct Actor *obj)
         sprite_set_action(obj, BOB_OMB_WALKS, SAME_SPRITE, 0);
         if (obj->dx == BOB_OMB)
         {
-            obj->targetX = obj->target->part->homeX + PIXELS(obj->work[DROP_DISTANCE]);
+            obj->targetX = obj->target->part->homeX + obj->work[DROP_DISTANCE] * ONE_PIXEL;
             obj->targetY = obj->target->part->homeY;
-            obj->motionSpeed = FIXED(1);
+            obj->motionSpeed = 0x100;
         }
         else
         {
             obj->targetX = obj->work[PLACE_X];
             obj->targetY = obj->work[PLACE_Y];
-            obj->motionSpeed = FIXED(1);
+            obj->motionSpeed = 0x100;
         }
 
         obj->targetZ = obj->baseZ;
@@ -114,9 +114,9 @@ static void bob_omb_set_off(struct Actor *obj)
         }
         else
         {
-            obj->targetX = PIXELS(48);
+            obj->targetX = 48 * ONE_PIXEL;
             obj->targetY = obj->baseY;
-            obj->motionSpeed = FIXED(2);
+            obj->motionSpeed = 0x200;
         }
 
         obj->motionStart = 0;
@@ -146,8 +146,8 @@ static void bob_omb_run(struct Actor *obj)
     if (kind == BOB_OMB && obj->target->part->locked)
     {
         obj->state = bob_omb_stumble;
-        obj->work[DROP_FALL_SPEED] = FIXED(2.5);
-        obj->work[DROP_GRAVITY] = FIXED(0.4);
+        obj->work[DROP_FALL_SPEED] = 0x280;
+        obj->work[DROP_GRAVITY] = 0x66;
         obj->motionLeft = kind; /* 0 */
         sprite_set_action(obj, BOB_OMB_FALLS_OVER, SAME_SPRITE, 0);
         sound_stop_song(SE_ENEMY_RUN);
@@ -156,8 +156,8 @@ static void bob_omb_run(struct Actor *obj)
 
     if (--obj->timer <= 0)
     {
-        effect_spawn_at(EFFECT_BOB_OMB_DUST, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_BOB_OMB_DUST, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         obj->timer = 15;
     }
 
@@ -201,13 +201,13 @@ static void bob_omb_explode(struct Actor *obj)
 
         if (obj->dx == BOB_OMB)
         {
-            effect_spawn_at(EFFECT_BOB_OMB_EXPLODES, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
-                            TO_PIXELS(obj->baseZ), obj);
+            effect_spawn_at(EFFECT_BOB_OMB_EXPLODES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
+                            obj->baseZ / ONE_PIXEL, obj);
         }
         else
         {
-            effect_spawn_at(EFFECT_TIME_BOB_OMB_EXPLODES, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
-                            TO_PIXELS(obj->baseZ), obj);
+            effect_spawn_at(EFFECT_TIME_BOB_OMB_EXPLODES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
+                            obj->baseZ / ONE_PIXEL, obj);
         }
 
         obj->timer = 20;
@@ -220,7 +220,7 @@ u32 bob_omb_run_and_explode(struct Actor *obj)
     if (obj->work[DROP_DISTANCE] == 0)
     {
         obj->work[DROP_DISTANCE] = 72;
-        obj->work[DROP_SPEED] = FIXED(2);
+        obj->work[DROP_SPEED] = 0x200;
     }
 
     obj->dx = BOB_OMB;
@@ -242,8 +242,8 @@ static void bob_omb_hop_up(struct Actor *obj)
     if (is_unpacking() == 0)
     {
         sprite_set_action(obj, BOB_OMB_HOPS, SAME_SPRITE, 0);
-        obj->work[DROP_FALL_SPEED] = FIXED(3);
-        obj->work[DROP_GRAVITY] = FIXED(0.4);
+        obj->work[DROP_FALL_SPEED] = 0x300;
+        obj->work[DROP_GRAVITY] = 0x66;
         obj->state = bob_omb_hop_down;
     }
 }
@@ -295,15 +295,15 @@ static s32 bob_omb_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 f
 
 static void bob_omb_stumble(struct Actor *obj)
 {
-    obj->posX -= FIXED(0.5);
+    obj->posX -= 0x80;
     obj->posZ += obj->work[DROP_FALL_SPEED];
     obj->work[DROP_FALL_SPEED] -= obj->work[DROP_GRAVITY];
 
     if (obj->posZ <= 0)
     {
         obj->posZ = 0;
-        effect_spawn_at(EFFECT_BOB_OMB_FALLS_OVER, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_BOB_OMB_FALLS_OVER, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
+                        obj->baseZ / ONE_PIXEL, obj);
         sprite_set_action(obj, BOB_OMB_GETS_UP, SAME_SPRITE, 0);
         obj->state = bob_omb_stumble_end;
     }

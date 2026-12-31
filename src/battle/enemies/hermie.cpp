@@ -172,7 +172,7 @@ u32 hermie_slam(struct Actor *obj)
     if (obj->work[TURN_TIME] == 0 && obj->work[TURN_SPEED] == 0 && obj->work[TURN_ACTION] == 0)
     {
         obj->work[TURN_TIME] = 8;
-        obj->work[TURN_SPEED] = ANIM_SPEED(1);
+        obj->work[TURN_SPEED] = 16;
         obj->work[TURN_ACTION] = 0;
     }
 
@@ -188,7 +188,7 @@ u32 hermie_slam_other_claw(struct Actor *obj)
     if (obj->work[TURN_TIME] == 0 && obj->work[TURN_SPEED] == 0 && obj->work[TURN_ACTION] == 0)
     {
         obj->work[TURN_TIME] = 8;
-        obj->work[TURN_SPEED] = ANIM_SPEED(1);
+        obj->work[TURN_SPEED] = 16;
         obj->work[TURN_ACTION] = 0;
     }
 
@@ -224,11 +224,12 @@ static void hermie_spit_shoot(struct Actor *obj)
         else
         {
             sprite_set_action(obj, HERMIE_SPITS, SAME_SPRITE, 0);
-            effect_spawn_at(EFFECT_HERMIE_SPITS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                            TO_PIXELS(obj->baseZ), obj);
+            effect_spawn_at(EFFECT_HERMIE_SPITS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                            obj->baseZ / ONE_PIXEL, obj);
 
-            shot = actor_spawn(obj->part, SPRITE_HERMIE_SHOT, TO_PIXELS(obj->baseX) - 26,
-                               TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ) + 11, obj->sprite->flipX, 1);
+            shot =
+                actor_spawn(obj->part, SPRITE_HERMIE_SHOT, obj->baseX / ONE_PIXEL - 26,
+                            obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 11, obj->sprite->flipX, 1);
             obj->child = shot;
             shot->shadow = 2;
             shot->hitOnce = obj->hitOnce;
@@ -292,8 +293,8 @@ static void hermie_shot_aim(struct Actor *obj)
         obj->targetY = luigi->part->homeY - obj->baseY;
     }
 
-    obj->dx = TO_PIXELS(obj->baseX);
-    obj->dy = TO_PIXELS(obj->baseY);
+    obj->dx = obj->baseX / ONE_PIXEL;
+    obj->dy = obj->baseY / ONE_PIXEL;
     obj->targetZ = obj->baseZ;
     obj->work[BOB_PHASE] = 0;
     obj->state = hermie_shot_fly;
@@ -305,9 +306,9 @@ static void hermie_shot_fly(struct Actor *obj)
     s32 offsetY;
 
     obj->posX -= obj->work[BOB_SPEED];
-    offsetY = ((obj->posX - PIXELS(obj->dx)) * obj->targetY) / obj->targetX;
-    obj->posY = offsetY + PIXELS(obj->dy);
-    obj->posZ = obj->targetZ + (SINE(obj->work[BOB_PHASE]) << 3);
+    offsetY = ((obj->posX - obj->dx * ONE_PIXEL) * obj->targetY) / obj->targetX;
+    obj->posY = offsetY + obj->dy * ONE_PIXEL;
+    obj->posZ = obj->targetZ + ((gSineTable[obj->work[BOB_PHASE] & 0xFF] / 64) << 3);
     obj->work[BOB_PHASE] += mt19937_next() & 7;
 
     if (obj->sprite->animDone && obj->dh == 0)
@@ -316,7 +317,7 @@ static void hermie_shot_fly(struct Actor *obj)
         sprite_set_action(obj, HERMIE_SHOT_FLIES, SAME_SPRITE, 0);
     }
 
-    if (TO_PIXELS(obj->posX) <= -32)
+    if (obj->posX / ONE_PIXEL <= -32)
         actor_release(obj);
 }
 
@@ -328,7 +329,7 @@ u32 hermie_spit(struct Actor *obj)
     if (obj->work[SPIT_SHOTS] == 0)
     {
         obj->work[SPIT_SHOTS] = mt19937_next() % 5;
-        obj->work[SPIT_SPEED] = FIXED(1);
+        obj->work[SPIT_SPEED] = 0x100;
         obj->work[SPIT_PAUSE] = given;
     }
 
@@ -370,7 +371,7 @@ static void hermie_slam_follow_through(struct Actor *obj)
 
     if (obj->sprite->animDone)
     {
-        obj->sprite->animSpeed = ANIM_SPEED(1);
+        obj->sprite->animSpeed = 16;
 
         if (obj->work[TURN_SIDE] == CLAW_FAR)
         {
@@ -395,7 +396,7 @@ static void hermie_slam_end(struct Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, HERMIE_STANDS, SAME_SPRITE, 0);
-        obj->sprite->animSpeed = ANIM_SPEED(1);
+        obj->sprite->animSpeed = 16;
         obj->state = NULL;
     }
 }
@@ -423,7 +424,7 @@ static s32 hermie_claw_hit_by_jump(struct Actor *obj, struct Actor *other, s32 f
         part = gWorld->slots[1];
 
     claw = &part->body;
-    bro_attack_hit(other, claw, TO_PIXELS(claw->posX), TO_PIXELS(claw->posZ),
+    bro_attack_hit(other, claw, claw->posX / ONE_PIXEL, claw->posZ / ONE_PIXEL,
                    (other->part->id == PART_ID_MARIO ? HIT_MARIO : HIT_LUIGI) | HIT_COUNTER);
     return CONTACT_PARRIED;
 }
@@ -431,8 +432,8 @@ static s32 hermie_claw_hit_by_jump(struct Actor *obj, struct Actor *other, s32 f
 static void hermie_spit_start(struct Actor *obj)
 {
     sprite_set_action(obj, HERMIE_STANDS_STILL, SAME_SPRITE, 0);
-    effect_spawn_at(EFFECT_HERMIE_SPIT_START, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                    TO_PIXELS(obj->baseZ), obj);
+    effect_spawn_at(EFFECT_HERMIE_SPIT_START, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                    obj->baseZ / ONE_PIXEL, obj);
     obj->state = hermie_spit_open;
 }
 
@@ -473,8 +474,8 @@ static void hermie_spit_wait(struct Actor *obj)
 
 static s32 hermie_shot_touch(struct Actor *obj, struct Actor *other, s32 face)
 {
-    effect_spawn_at(EFFECT_HERMIE_SHOT_HITS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                    TO_PIXELS(obj->baseZ), obj);
+    effect_spawn_at(EFFECT_HERMIE_SHOT_HITS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                    obj->baseZ / ONE_PIXEL, obj);
     enemy_attack_hit(obj, other, FACE_UNKNOWN);
     actor_release(obj);
 
@@ -487,8 +488,8 @@ static s32 hermie_shot_hit_by_hammer(struct Actor *obj, struct Actor *partner, s
     u32 contact = hammer_contact_check(obj, partner, face);
     if (contact != CONTACT_PARRIED)
         return contact;
-    effect_spawn_at(EFFECT_HERMIE_SHOT_SMASHED, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                    TO_PIXELS(obj->baseZ), obj);
+    effect_spawn_at(EFFECT_HERMIE_SHOT_SMASHED, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                    obj->baseZ / ONE_PIXEL, obj);
     actor_release(obj);
     return CONTACT_PARRIED;
 }

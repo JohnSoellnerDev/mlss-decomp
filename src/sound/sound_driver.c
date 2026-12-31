@@ -105,11 +105,6 @@ enum SoundCmd
     SOUND_CMD_PLAYER_VOLUME,
 };
 
-#define SOUND_CMD(cmd)   ((cmd) << 12)
-#define CMD_PLAYER(word) (((word) >> 8) & 0xF)
-#define CMD_VALUE(word)  ((word) & 0xFF)
-#define CMD_SONG(word)   ((word) & 0xFFF)
-
 #define SOUND_QUEUE_SIZE 8
 
 /* Driver state, pointer at 0x03007FF0. */
@@ -385,13 +380,11 @@ void voice_update(struct SndTrack *track)
     voice_set_volume(track);
 }
 
-#define PROGRAM_TONES(program) ((struct ToneEntry *)((u32)gToneProgramOffsets + gToneProgramOffsets[program]))
-
 /* The tone of a program for a key, or NULL. */
 struct ToneEntry *find_tone(u32 program, s32 key)
 {
-    struct ToneEntry *tone = PROGRAM_TONES(program);
-    struct ToneEntry *end = PROGRAM_TONES(program + 1);
+    struct ToneEntry *tone = (struct ToneEntry *)((u32)gToneProgramOffsets + gToneProgramOffsets[program]);
+    struct ToneEntry *end = (struct ToneEntry *)((u32)gToneProgramOffsets + gToneProgramOffsets[program + 1]);
 
     for (; tone != end; tone++)
     {
@@ -955,29 +948,29 @@ void process_cmd_queue(void)
         switch (cmd >> 12)
         {
         case SOUND_CMD_PLAYER_START:
-            player_start(CMD_PLAYER(cmd), CMD_VALUE(cmd));
+            player_start((cmd >> 8) & 0xF, cmd & 0xFF);
             break;
         case SOUND_CMD_PLAYER_STOP:
-            player_stop(CMD_PLAYER(cmd));
+            player_stop((cmd >> 8) & 0xF);
             break;
         case SOUND_CMD_PLAYER_RESUME:
-            player_resume(CMD_PLAYER(cmd));
+            player_resume((cmd >> 8) & 0xF);
             break;
         case SOUND_CMD_PLAYER_VOLUME:
-            player_set_volume(CMD_PLAYER(cmd), CMD_VALUE(cmd));
+            player_set_volume((cmd >> 8) & 0xF, cmd & 0xFF);
             break;
 
         case SOUND_CMD_SONG_PLAY:
-            song_play(CMD_SONG(cmd));
+            song_play(cmd & 0xFFF);
             break;
         case SOUND_CMD_SONG_STOP:
-            song_stop(CMD_SONG(cmd));
+            song_stop(cmd & 0xFFF);
             break;
         case SOUND_CMD_STOP_ALL:
             stop_all_tracks();
             break;
         case SOUND_CMD_PLAYER_TICK_LENGTH:
-            player_set_tick_length(CMD_PLAYER(cmd), CMD_VALUE(cmd));
+            player_set_tick_length((cmd >> 8) & 0xF, cmd & 0xFF);
             break;
         }
     }
@@ -1020,10 +1013,8 @@ enum TrackCmd
 };
 
 /* reads the next byte of a track's data */
-#define NEXT_BYTE(track) ((track)->data[(track)->pos++])
 
 /* the next two bytes: how far to jump */
-#define NEXT_OFFSET(track) (NEXT_BYTE(track) | (NEXT_BYTE(track) << 8))
 
 /* Steps a track by one frame: the LFOs, then its commands for as many ticks as its tempo gives. */
 void track_step(struct SndTrack *track, struct TrackClass *cls, s32 tickLength)
@@ -1069,17 +1060,17 @@ check_note:
 
         if (track->status & TRACK_TIED)
         {
-            track->wait = NEXT_BYTE(track);
+            track->wait = track->data[track->pos++];
             goto next_tick;
         }
     }
 
 next_command:
-    command = NEXT_BYTE(track);
+    command = track->data[track->pos++];
     switch (command)
     {
     default:
-        arg = NEXT_BYTE(track);
+        arg = track->data[track->pos++];
         track->key = arg;
         track->key &= 0x7F;
 
@@ -1105,7 +1096,7 @@ next_command:
             track->status |= TRACK_HELD;
             if (arg & 0x80)
             {
-                track->wait = NEXT_BYTE(track);
+                track->wait = track->data[track->pos++];
                 goto next_tick;
             }
             break;
@@ -1117,9 +1108,9 @@ next_command:
         goto next_tick;
 
     case TRACK_CMD_PITCH_LFO:
-        track->pitchDepth = NEXT_BYTE(track);
-        track->pitchReload = NEXT_BYTE(track);
-        track->pitchDelay = NEXT_BYTE(track);
+        track->pitchDepth = track->data[track->pos++];
+        track->pitchReload = track->data[track->pos++];
+        track->pitchDelay = track->data[track->pos++];
         break;
 
     case TRACK_CMD_PITCH_LFO_ON:
@@ -1131,9 +1122,9 @@ next_command:
         break;
 
     case TRACK_CMD_VOL_LFO:
-        track->volDepth = NEXT_BYTE(track);
-        track->volReload = NEXT_BYTE(track);
-        track->volDelay = NEXT_BYTE(track);
+        track->volDepth = track->data[track->pos++];
+        track->volReload = track->data[track->pos++];
+        track->volDelay = track->data[track->pos++];
         break;
 
     case TRACK_CMD_VOL_LFO_ON:
@@ -1145,44 +1136,44 @@ next_command:
         break;
 
     case TRACK_CMD_PROGRAM:
-        track->program = NEXT_BYTE(track);
+        track->program = track->data[track->pos++];
         break;
 
     case TRACK_CMD_TEMPO:
-        track->tempo = NEXT_BYTE(track);
+        track->tempo = track->data[track->pos++];
         break;
 
     case TRACK_CMD_VOLUME:
-        track->volume = NEXT_BYTE(track);
+        track->volume = track->data[track->pos++];
         cls->setVolume(track);
         break;
 
     case TRACK_CMD_PAN:
-        track->pan = NEXT_BYTE(track);
+        track->pan = track->data[track->pos++];
         cls->setPan(track);
         break;
 
     case TRACK_CMD_FINE:
-        track->fine = NEXT_BYTE(track);
+        track->fine = track->data[track->pos++];
         break;
 
     case TRACK_CMD_BEND_RANGE:
-        track->bendRange = NEXT_BYTE(track);
+        track->bendRange = track->data[track->pos++];
         cls->setPitch(track);
         break;
 
     case TRACK_CMD_BEND:
-        track->bend = NEXT_BYTE(track);
+        track->bend = track->data[track->pos++];
         cls->setPitch(track);
         break;
 
     case TRACK_CMD_WAIT:
-        track->wait = NEXT_BYTE(track);
+        track->wait = track->data[track->pos++];
         goto next_tick;
 
     case TRACK_CMD_JUMP:
 
-        track->pos += NEXT_OFFSET(track);
+        track->pos += track->data[track->pos++] | (track->data[track->pos++] << 8);
         break;
 
     case TRACK_CMD_LOOP_BREAK:
@@ -1190,8 +1181,8 @@ next_command:
     case TRACK_CMD_LOOP_BREAK + 2:
     case TRACK_CMD_LOOP_BREAK + 3:
     {
-        s32 count = NEXT_BYTE(track);
-        u32 offset = NEXT_OFFSET(track);
+        s32 count = track->data[track->pos++];
+        u32 offset = track->data[track->pos++] | (track->data[track->pos++] << 8);
         s32 passes;
 
         command &= 3;
@@ -1210,8 +1201,8 @@ next_command:
     case TRACK_CMD_LOOP + 2:
     case TRACK_CMD_LOOP + 3:
     {
-        s32 count = NEXT_BYTE(track);
-        u32 offset = NEXT_OFFSET(track);
+        s32 count = track->data[track->pos++];
+        u32 offset = track->data[track->pos++] | (track->data[track->pos++] << 8);
         s32 passes;
 
         command &= 3;
@@ -1304,43 +1295,43 @@ u32 queue_player_start(u32 player, u32 song)
 /* Stops a player. */
 u32 queue_player_stop(u32 player)
 {
-    return cmd_queue_push((player << 8) | SOUND_CMD(SOUND_CMD_PLAYER_STOP));
+    return cmd_queue_push((player << 8) | (SOUND_CMD_PLAYER_STOP << 12));
 }
 
 /* Lets a stopped player go on. */
 u32 queue_player_resume(u32 player)
 {
-    return cmd_queue_push((player << 8) | SOUND_CMD(SOUND_CMD_PLAYER_RESUME));
+    return cmd_queue_push((player << 8) | (SOUND_CMD_PLAYER_RESUME << 12));
 }
 
 /* Sets a player's volume. */
 u32 queue_player_volume(s32 player, s32 volume)
 {
-    return cmd_queue_push((player << 8) | SOUND_CMD(SOUND_CMD_PLAYER_VOLUME) | volume);
+    return cmd_queue_push((player << 8) | (SOUND_CMD_PLAYER_VOLUME << 12) | volume);
 }
 
 /* Starts a song on player 0. */
 u32 queue_song_play(u32 id)
 {
-    return cmd_queue_push(id | SOUND_CMD(SOUND_CMD_SONG_PLAY));
+    return cmd_queue_push(id | (SOUND_CMD_SONG_PLAY << 12));
 }
 
 /* Stops a song on player 0. */
 u32 queue_song_stop(u32 song)
 {
-    return cmd_queue_push(song | SOUND_CMD(SOUND_CMD_SONG_STOP));
+    return cmd_queue_push(song | (SOUND_CMD_SONG_STOP << 12));
 }
 
 /* Stops all songs on player 0. */
 u32 queue_stop_all(void)
 {
-    return cmd_queue_push(SOUND_CMD(SOUND_CMD_STOP_ALL));
+    return cmd_queue_push(SOUND_CMD_STOP_ALL << 12);
 }
 
 /* Sets the tempo at which a player's tracks tick once a frame. */
 u32 queue_player_tick_length(s32 player, s32 level)
 {
-    return cmd_queue_push((player << 8) | SOUND_CMD(SOUND_CMD_PLAYER_TICK_LENGTH) | level);
+    return cmd_queue_push((player << 8) | (SOUND_CMD_PLAYER_TICK_LENGTH << 12) | level);
 }
 
 /* The players that play something (bit n = player n) */

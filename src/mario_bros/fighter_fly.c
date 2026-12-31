@@ -180,21 +180,22 @@ bool mb_fly_land(struct MbActor *actor)
     x = (x >> 8) + 8;
 
     cell = gMb.game->tileKindAt(x, y >> 8);
-    if (CELL_IS_BACKGROUND(cell) || cell == CELL_AIR)
+    if ((cell >= CELL_BACKGROUND && cell <= CELL_BACKGROUND_LAST) || cell == CELL_AIR)
     {
         actor->inAir = true;
         return false;
     }
 
-    if (CELL_IS_BUMP(cell))
+    if (cell >= CELL_BUMP_LEFT && cell <= CELL_BUMP_RIGHT + 1)
     {
         mb_fly_bump(actor, cell);
         return false;
     }
 
-    if (CELL_IS_POW(cell))
+    if (cell >= CELL_POW && cell <= CELL_POW_HIT_TWICE + 3)
     {
-        if (CELL_IS_POW_BOTTOM(cell))
+        if ((cell >= CELL_POW + 2 && cell <= CELL_POW + 3) || cell == CELL_POW_HIT_ONCE + 2 ||
+            cell == CELL_POW_HIT_ONCE + 3 || cell == CELL_POW_HIT_TWICE + 2 || cell == CELL_POW_HIT_TWICE + 3)
         {
             actor->inAir = true;
             return false;

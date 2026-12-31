@@ -123,7 +123,7 @@ static void blooper_start_rise(struct Room *room, struct Enemy *enemy, struct En
     enemy_wander_to(room, enemy, enemy_target_bro(room), length, speed, wander->stepChance[0],
                     wander->stepChance[1], BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
 
-    enemy_start_timed_move_z(enemy, enemy->posZ + PIXELS(rise), enemy->moveTime, 0);
+    enemy_start_timed_move_z(enemy, enemy->posZ + rise * ONE_PIXEL, enemy->moveTime, 0);
     enemy->set_dir_anim(0, 2);
     enemy->state = OBJ_STATE_PLAY;
     enemy->dir = DIR8_UP;
@@ -145,7 +145,7 @@ static void blooper_rise_and_sink(struct Room *room, struct Enemy *enemy, struct
 
         if (!enemy_move_step_xyz(enemy))
         {
-            enemy->moveDestZ = PIXELS(sensor->dropHeight);
+            enemy->moveDestZ = sensor->dropHeight * ONE_PIXEL;
             enemy->moveStepZ = *(wander->wait + enemy->ai.index);
             enemy->state = OBJ_STATE_PLAY;
             enemy->dir = DIR8_UP;
@@ -195,10 +195,10 @@ static void blooper_start_chase(struct Room *room, struct Enemy *enemy, struct E
     dy = bro->posY - enemy->posY;
     dx = DIV(dx, 16);
     dy = DIV(dy, 16);
-    distance = SQRT(dx * dx + dy * dy) * 16;
+    distance = gSqrt(dx * dx + dy * dy) * 16;
     dx = DIV(dx, distance) * hopLength;
     dy = DIV(dy, distance) * hopLength;
-    z = bro->posZ + PIXELS(rise) - (enemy->posZ + enemy->zOffset);
+    z = bro->posZ + rise * ONE_PIXEL - (enemy->posZ + enemy->zOffset);
 
     bro = enemy_target_bro(room);
     enemy_start_move_xyz(enemy, dx, dy, z, speed, MOVE_RELATIVE);
@@ -233,7 +233,7 @@ void blooper_chase(struct Room *room, struct Enemy *enemy, struct EnemySteps *st
 
         if (!enemy_move_step_xyz(enemy))
         {
-            enemy->moveDestZ = PIXELS(sensor->dropHeight);
+            enemy->moveDestZ = sensor->dropHeight * ONE_PIXEL;
             enemy->moveStepZ = *(params->fallSpeed + enemy->ai.index);
             enemy->state = OBJ_STATE_PLAY;
             enemy->dir = DIR8_UP;
@@ -260,7 +260,7 @@ void drifter_run_unused(struct Room *room, struct Enemy *enemy)
     struct FieldObjAi *ai = &enemy->ai;
     u8 broIndex;
 
-    enemy->sprite->animSpeed = ai->chasesBro ? ANIM_SPEED(4) : ANIM_SPEED(2);
+    enemy->sprite->animSpeed = ai->chasesBro ? 64 : 32;
     drifter_check_reach(room, enemy, &ai->steps);
     if (((!ai->movesInZ && !ai->chasesBro && room->entries[0]->action == BRO_SWIM) ||
          room->entries[1]->action == BRO_SWIM) &&
@@ -291,9 +291,9 @@ static void drifter_check_reach(struct Room *room, struct Enemy *enemy, struct E
     {
         struct FieldObj *bro = *(room->entries + broIndex);
 
-        box[BOX_LEFT] = CELL_PIXELS(*home) - 32;
+        box[BOX_LEFT] = *home * 16 - 32;
         home++;
-        box[BOX_TOP] = CELL_PIXELS(*home) - 32;
+        box[BOX_TOP] = *home * 16 - 32;
         home++;
 
         box[BOX_RIGHT] = *home * 16 + 32;
@@ -315,9 +315,9 @@ static void drifter_start_sink_unused(struct Room *room, struct Enemy *enemy, st
     volatile s8 percent = 3;
     volatile s8 roll = rand_below(100, mt19937_next());
     if (-percent + roll < 0)
-        enemy->moveDestZ = PIXELS(24);
+        enemy->moveDestZ = 24 * ONE_PIXEL;
     else
-        enemy->moveDestZ = enemy->posZ + enemy->zOffset - PIXELS(36);
+        enemy->moveDestZ = enemy->posZ + enemy->zOffset - 36 * ONE_PIXEL;
 
     enemy->moveStepZ = ONE_PIXEL;
     enemy->state = OBJ_STATE_TURN_PLAY;
@@ -423,7 +423,7 @@ static void drifter_sink_unused(struct Room *room, struct Enemy *enemy, struct E
     }
 
     bro = *(room->entries + broIndex);
-    if (enemy->posZ + enemy->zOffset > bro->posZ + bro->zOffset + PIXELS(45))
+    if (enemy->posZ + enemy->zOffset > bro->posZ + bro->zOffset + 45 * ONE_PIXEL)
         return;
 
     drifter_go_on_unused(enemy, steps);
@@ -444,12 +444,12 @@ static void drifter_start_chase_unused(struct Room *room, struct Enemy *enemy, s
         struct FieldObj *bro = *(room->entries + broIndex);
         s32 dx = bro->posX - enemy->posX;
         s32 dy = bro->posY - enemy->posY;
-        s32 distance = SQRT(dx * dx + dy * dy + DRIFTER_HEIGHT * DRIFTER_HEIGHT) / 256;
+        s32 distance = gSqrt(dx * dx + dy * dy + DRIFTER_HEIGHT * DRIFTER_HEIGHT) / 256;
         s32 targetZ;
 
         dx = dx / distance * 160;
         dy = dy / distance * 160;
-        targetZ = bro->posZ + bro->zOffset + CELLS(2);
+        targetZ = bro->posZ + bro->zOffset + 2 * ONE_CELL;
         enemy_start_timed_move(enemy, dx, dy, 40, MOVE_RELATIVE);
         enemy_start_timed_move_z(enemy, targetZ, 40, MOVE_RELATIVE);
 
@@ -477,7 +477,7 @@ static void drifter_start_drop_unused(struct Room *room, struct Enemy *enemy, st
 {
     enemy->moveStartZ = enemy->posZ + enemy->zOffset;
     enemy->moveDestZ = room->front->posZ + room->front->zOffset;
-    enemy->moveStepZ = FIXED(3);
+    enemy->moveStepZ = 0x300;
 
     enemy->state = OBJ_STATE_TURN_PLAY;
     enemy->ai.ready = 0;
@@ -510,7 +510,7 @@ static void drifter_run(struct Room *room, struct Enemy *enemy)
 
     ai = &enemy->ai;
     reach = enemy->ai.sensor + 8; /* DiveSensor.reach */
-    enemy->sprite->animSpeed = enemy->ai.chasesBro ? ANIM_SPEED(4) : ANIM_SPEED(2);
+    enemy->sprite->animSpeed = enemy->ai.chasesBro ? 64 : 32;
 
     drifter_check_reach(room, enemy, &enemy->ai.steps);
     if (((!enemy->ai.movesInZ && !enemy->ai.chasesBro && room->entries[0]->action == BRO_SWIM) ||
@@ -518,8 +518,8 @@ static void drifter_run(struct Room *room, struct Enemy *enemy)
         room->find_able_bro(&broIndex))
     {
         struct FieldObj *bro = *(room->entries + broIndex);
-        s16 x = TO_PIXELS(enemy->posX);
-        s16 y = TO_PIXELS(enemy->posY);
+        s16 x = enemy->posX / ONE_PIXEL;
+        s16 y = enemy->posY / ONE_PIXEL;
 
         box[BOX_LEFT] = x - *reach * 16;
         reach++;
@@ -542,7 +542,7 @@ void drifter_start(struct Room *room, struct Enemy *enemy)
     enemy_load_wander(enemy, 0);
     enemy_load_area_tiles(enemy, 0);
     enemy->sprite->frame = 0;
-    enemy->sprite->animSpeed = ANIM_SPEED(2);
+    enemy->sprite->animSpeed = 32;
     enemy->ai.state = drifter_run;
     enemy->ai.steps.now = drifter_start_wander;
 }
@@ -567,9 +567,9 @@ static void drifter_start_sink(struct Room *room, struct Enemy *enemy, struct En
     volatile s8 percent = 3;
     volatile s8 roll = rand_below(100, mt19937_next());
     if (-percent + roll < 0)
-        enemy->moveDestZ = PIXELS(24);
+        enemy->moveDestZ = 24 * ONE_PIXEL;
     else
-        enemy->moveDestZ = enemy->posZ + enemy->zOffset - PIXELS(36);
+        enemy->moveDestZ = enemy->posZ + enemy->zOffset - 36 * ONE_PIXEL;
 
     enemy->moveStepZ = ONE_PIXEL;
     enemy->state = OBJ_STATE_TURN_PLAY;
@@ -592,12 +592,12 @@ static void drifter_start_chase(struct Room *room, struct Enemy *enemy, struct E
         struct FieldObj *bro = *(room->entries + broIndex);
         s32 dx = bro->posX - enemy->posX;
         s32 dy = bro->posY - enemy->posY;
-        s32 distance = SQRT(dx * dx + dy * dy + DRIFTER_HEIGHT * DRIFTER_HEIGHT) / 256;
+        s32 distance = gSqrt(dx * dx + dy * dy + DRIFTER_HEIGHT * DRIFTER_HEIGHT) / 256;
         s32 targetZ;
 
         dx = dx / distance * 160;
         dy = dy / distance * 160;
-        targetZ = bro->posZ + bro->zOffset + CELLS(2);
+        targetZ = bro->posZ + bro->zOffset + 2 * ONE_CELL;
         enemy_start_timed_move(enemy, dx, dy, 40, MOVE_RELATIVE);
         enemy_start_timed_move_z(enemy, targetZ, 40, MOVE_RELATIVE);
 
@@ -658,12 +658,12 @@ static bool drifter_bro_in_reach(struct Room *room, struct Enemy *enemy)
         return false;
 
     member = *(room->entries + slot);
-    x = TO_PIXELS(enemy->posX);
-    y = TO_PIXELS(enemy->posY);
-    box[BOX_LEFT] = x - CELL_PIXELS(sensor->reach.left);
-    box[BOX_TOP] = y - CELL_PIXELS(sensor->reach.top);
-    box[BOX_RIGHT] = x + CELL_PIXELS(sensor->reach.right);
-    box[BOX_BOTTOM] = y + CELL_PIXELS(sensor->reach.bottom);
+    x = enemy->posX / ONE_PIXEL;
+    y = enemy->posY / ONE_PIXEL;
+    box[BOX_LEFT] = x - sensor->reach.left * 16;
+    box[BOX_TOP] = y - sensor->reach.top * 16;
+    box[BOX_RIGHT] = x + sensor->reach.right * 16;
+    box[BOX_BOTTOM] = y + sensor->reach.bottom * 16;
     return obj_is_in_area(box, member, BOX_ANY_HEIGHT, 0) == true;
 }
 
@@ -699,7 +699,7 @@ static void drifter_sink_on(struct Room *room, struct Enemy *enemy, struct Enemy
     }
 
     bro = *(room->entries + broIndex);
-    if (enemy->posZ + enemy->zOffset > bro->posZ + bro->zOffset + PIXELS(45))
+    if (enemy->posZ + enemy->zOffset > bro->posZ + bro->zOffset + 45 * ONE_PIXEL)
         return;
     if (drifter_bro_in_reach(room, enemy))
         steps->now = drifter_start_chase;
@@ -723,7 +723,7 @@ static void drifter_start_drop(struct Room *room, struct Enemy *enemy, struct En
 {
     enemy->moveStartZ = enemy->posZ + enemy->zOffset;
     enemy->moveDestZ = room->front->posZ + room->front->zOffset;
-    enemy->moveStepZ = FIXED(3);
+    enemy->moveStepZ = 0x300;
 
     enemy->state = OBJ_STATE_TURN_PLAY;
     enemy->ai.ready = 0;
@@ -799,8 +799,8 @@ static void hidden_blooper_first_dive(struct Room *room, struct Enemy *enemy, st
 
             dx = bro->posX - enemy->posX;
             dy = bro->posY - enemy->posY;
-            distance = DIV(SQRT(dx * dx + dy * dy), ONE_PIXEL);
-            dz = bro->posZ + PIXELS(sensor->flyHeight) - (enemy->posZ + enemy->zOffset);
+            distance = DIV(gSqrt(dx * dx + dy * dy), ONE_PIXEL);
+            dz = bro->posZ + sensor->flyHeight * ONE_PIXEL - (enemy->posZ + enemy->zOffset);
             length = *(params->diveLength + ai->index);
             dx = length * DIV(dx, distance);
             dy = length * DIV(dy, distance);
@@ -835,7 +835,7 @@ static void hidden_blooper_first_drop(struct Room *room, struct Enemy *enemy, st
 
     enemy->moveStartZ = enemy->posZ + enemy->zOffset;
     height = sensor->dropHeight;
-    enemy->moveDestZ = bro->posZ + PIXELS(height);
+    enemy->moveDestZ = bro->posZ + height * ONE_PIXEL;
     enemy->moveStepZ = *(params->dropSpeed + ai->index);
     enemy->state = OBJ_STATE_TURN_PLAY;
 
@@ -851,14 +851,14 @@ static void hidden_blooper_start_chase(struct Room *room, struct Enemy *enemy, s
     struct FieldObj *bro = enemy_target_bro(room);
     s32 dx = bro->posX - enemy->posX;
     s32 dy = bro->posY - enemy->posY;
-    s32 distance = DIV(SQRT(dx * dx + dy * dy), ONE_PIXEL);
+    s32 distance = DIV(gSqrt(dx * dx + dy * dy), ONE_PIXEL);
     s32 dz;
     u8 length;
     u16 speed;
     s32 floor;
     s32 underside;
     s32 top;
-    s32 height = PIXELS(sensor->flyHeight);
+    s32 height = sensor->flyHeight * ONE_PIXEL;
 
     dz = bro->posZ + height - (enemy->posZ + enemy->zOffset);
     length = *(params->chaseLength + ai->index);
@@ -888,7 +888,7 @@ static void hidden_blooper_start_drop(struct Room *room, struct Enemy *enemy, st
 
     enemy->moveStartZ = enemy->posZ + enemy->zOffset;
     height = sensor->dropHeight;
-    enemy->moveDestZ = bro->posZ + PIXELS(height);
+    enemy->moveDestZ = bro->posZ + height * ONE_PIXEL;
     enemy->moveStepZ = *(params->sinkSpeed + ai->index);
     enemy->state = OBJ_STATE_TURN_PLAY;
 
@@ -904,12 +904,12 @@ static void hidden_blooper_start_drop(struct Room *room, struct Enemy *enemy, st
 /* A fixed length towards the home, ending two cells above it; higher up it goes up two more cells. */
 static void hidden_blooper_start_home(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
-    s32 above = -CELLS(2);
+    s32 above = -2 * ONE_CELL;
     struct FieldObjAi *ai = &enemy->ai;
     const struct DiveParams *params = enemy->ai.rec;
     s32 dx = enemy->ai.homeX - enemy->posX;
     s32 dy = enemy->ai.homeY - enemy->posY;
-    s32 distance = DIV(SQRT(dx * dx + dy * dy), ONE_PIXEL);
+    s32 distance = DIV(gSqrt(dx * dx + dy * dy), ONE_PIXEL);
     u8 length = *(params->homeLength + enemy->ai.index);
     s32 z;
     s32 homeZ;
@@ -922,7 +922,7 @@ static void hidden_blooper_start_home(struct Room *room, struct Enemy *enemy, st
     z = enemy->posZ + enemy->zOffset;
     homeZ = enemy->ai.homeZ + enemy->ai.homeZOffset;
     if (z > homeZ)
-        rise = CELLS(2);
+        rise = 2 * ONE_CELL;
     else
         rise = homeZ - (z + above);
 
@@ -945,8 +945,8 @@ static void hidden_blooper_go_home(struct Room *room, struct Enemy *enemy, struc
     s16 y;
     u16 halfWidth;
 
-    homeX = TO_PIXELS(enemy->ai.homeX);
-    homeY = TO_PIXELS(enemy->ai.homeY);
+    homeX = enemy->ai.homeX / ONE_PIXEL;
+    homeY = enemy->ai.homeY / ONE_PIXEL;
     x = DIV(enemy->posX, ONE_PIXEL);
     y = DIV(enemy->posY, ONE_PIXEL);
     halfWidth = DIV(enemy->tileBoxWidth, 2 * ONE_PIXEL);
@@ -996,7 +996,7 @@ static void hidden_blooper_leave(struct Room *room, struct Enemy *enemy, struct 
             enemy->ai.timer = 0;
         }
     }
-    else if (enemy->sprite->animTime >= ANIM_SPEED(133))
+    else if (enemy->sprite->animTime >= 2128)
     {
         enemy->state = OBJ_STATE_STILL;
         steps->now = hidden_blooper_hide;
@@ -1076,7 +1076,7 @@ static void hidden_blooper_drop_on_way_home(struct Room *room, struct Enemy *ene
     const struct DiveParams *params = enemy->ai.rec;
 
     enemy->moveStartZ = enemy->posZ + enemy->zOffset;
-    enemy->moveDestZ = enemy->posZ + enemy->zOffset - CELLS(3);
+    enemy->moveDestZ = enemy->posZ + enemy->zOffset - 3 * ONE_CELL;
     enemy->moveStepZ = *(params->leaveSpeed + enemy->ai.index);
     enemy->state = OBJ_STATE_TURN_PLAY;
     steps->now = hidden_blooper_drop;
@@ -1129,7 +1129,9 @@ void buried_fish_chase_unused(struct Room *room, struct Enemy *enemy)
 
     bro = *(room->entries + broIndex);
     speed = *(((const struct SandCheepParams *)ai->rec)->chaseSpeed + ai->index);
-    enemy->heading = VECTOR_HEADING(bro->posX - enemy->posX, bro->posY - enemy->posY);
+    enemy->heading = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
+                         ? (vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 16) >> 8
+                         : NO_HEADING;
     enemy_start_move(enemy, bro->posX, bro->posY, speed, MOVE_ABSOLUTE);
     enemy_move_step_5(enemy);
 }
@@ -1171,7 +1173,7 @@ static void buried_fish_leap(struct Room *room, struct Enemy *enemy, struct Enem
 
     if (dirZ != 0)
     {
-        s32 length = SQRT(dirZ * dirZ);
+        s32 length = gSqrt(dirZ * dirZ);
         s32 rise = DIV(dirZ * enemy->moveStepZ, length);
 
         enemy->zOffset += rise;
@@ -1186,7 +1188,7 @@ static void buried_fish_leap(struct Room *room, struct Enemy *enemy, struct Enem
             enemy->ai.bit4 = 0;
         }
 
-        if (enemy->zOffset <= PIXELS(4))
+        if (enemy->zOffset <= 4 * ONE_PIXEL)
         {
             /* On the ground it digs itself in; on a hidden Luigi it shakes. */
             enemy->zOffset = 0;
@@ -1313,7 +1315,9 @@ static void buried_fish_chase(struct Room *room, struct Enemy *enemy, struct Ene
 
     bro = *(room->entries + broIndex);
     speed = *(((const struct SandCheepParams *)ai->rec)->chaseSpeed + ai->index);
-    enemy->heading = VECTOR_HEADING(bro->posX - enemy->posX, bro->posY - enemy->posY);
+    enemy->heading = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
+                         ? (vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 16) >> 8
+                         : NO_HEADING;
 
     enemy_start_move(enemy, bro->posX, bro->posY, speed, MOVE_ABSOLUTE);
     if (enemy_on_buried_luigi(room, enemy, enemy->posX + enemy->speedX, enemy->posY + enemy->speedY,
@@ -1335,9 +1339,9 @@ static void buried_fish_shake(struct Room *room, struct Enemy *enemy, struct Ene
     if (++enemy->moveTime > 3)
     {
         if (enemy->ai.bit2)
-            enemy->posX += PIXELS(4);
+            enemy->posX += 4 * ONE_PIXEL;
         else
-            enemy->posX -= PIXELS(4);
+            enemy->posX -= 4 * ONE_PIXEL;
 
         enemy->speedX = enemy->posX - enemy->prev.posX;
         enemy->moveTime = 0;
@@ -1358,12 +1362,12 @@ static void buried_fish_hop_off(struct Room *room, struct Enemy *enemy, struct E
 
     if (enemy->ai.timer == 0)
     {
-        enemy->moveDestZ = enemy->posZ + PIXELS(10);
+        enemy->moveDestZ = enemy->posZ + 10 * ONE_PIXEL;
         enemy->moveStartZ = enemy->posZ + enemy->zOffset;
         enemy->ai.moveLength = enemy->moveDestZ - enemy->moveStartZ;
-        enemy->moveStepZ = FIXED(2);
-        enemy->moveSpeed = FIXED(2);
-        enemy->gravity = -hop_step_len(enemy->ai.moveLength, FIXED(2), FIXED(2) * FIXED(2));
+        enemy->moveStepZ = 0x200;
+        enemy->moveSpeed = 0x200;
+        enemy->gravity = -hop_step_len(enemy->ai.moveLength, 0x200, 0x200 * 0x200);
         if (enemy->gravity == 0)
             enemy->gravity = 1;
 
@@ -1377,13 +1381,13 @@ static void buried_fish_hop_off(struct Room *room, struct Enemy *enemy, struct E
     rise = DIV(enemy->moveDestZ - enemy->moveStartZ, 4);
     if (rise != 0)
     {
-        s32 length = SQRT(rise * rise);
+        s32 length = gSqrt(rise * rise);
 
         enemy->zOffset += DIV(rise * enemy->moveStepZ, length);
     }
 
     enemy->moveStepZ -= enemy->gravity;
-    if (enemy->moveStepZ < 0 && enemy->zOffset <= PIXELS(4))
+    if (enemy->moveStepZ < 0 && enemy->zOffset <= 4 * ONE_PIXEL)
     {
         enemy->zOffset = 0;
         enemy->hasShadow = 0;
@@ -1424,7 +1428,7 @@ static void buried_fish_set_handler(struct Room *room, struct FieldObj *enemy, u
     else if (state == BURIED_FISH_LEAP)
     {
         /* where the bro will be in six frames, 40 pixels high */
-        speed = FIXED(5.5);
+        speed = 0x580;
         enemy_start_move(enemy, room->front->posX, room->front->posY, speed, MOVE_ABSOLUTE);
         bro = room->front;
 
@@ -1434,12 +1438,12 @@ static void buried_fish_set_handler(struct Room *room, struct FieldObj *enemy, u
         enemy->speedX = DIV(enemy->speedX, 32);
         enemy->speedY = DIV(enemy->speedY, 32);
 
-        enemy->moveDestZ = enemy->posZ + enemy->zOffset + PIXELS(40);
+        enemy->moveDestZ = enemy->posZ + enemy->zOffset + 40 * ONE_PIXEL;
         enemy->moveStartZ = enemy->posZ + enemy->zOffset;
         enemy->ai.moveLength = DIV(enemy->moveDestZ - enemy->moveStartZ, 1);
         enemy->moveStepZ = speed;
         enemy->moveSpeed = speed;
-        enemy->gravity = -hop_step_len(enemy->ai.moveLength, speed, FIXED(5.5) * FIXED(5.5));
+        enemy->gravity = -hop_step_len(enemy->ai.moveLength, speed, 0x580 * 0x580);
         if (enemy->gravity == 0)
             enemy->gravity = 1;
 
@@ -1502,11 +1506,16 @@ static void buried_fish_play_state(struct Room *room, struct FieldObj *enemy, u8
     {
         struct FieldObj *bro;
 
-        enemy->sprite->animSpeed = ANIM_SPEED(3);
+        enemy->sprite->animSpeed = 48;
         enemy->sprite->endMode = ANIM_LOOP;
         enemy->state = OBJ_STATE_TURN_PLAY;
         bro = room->front;
-        enemy->set_dir_anim(VECTOR_DIR8(bro->posX - enemy->posX, bro->posY - enemy->posY) / 2, 0);
+        enemy->set_dir_anim(
+            (((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
+                 ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
+                 : -1) /
+                2,
+            0);
     }
     else if (state == BURIED_FISH_SUBMERGE)
     {
@@ -1568,16 +1577,28 @@ static void buried_fish_play_state(struct Room *room, struct FieldObj *enemy, u8
     }
     else if (state == BURIED_FISH_GO_HOME)
     {
-        enemy->heading = VECTOR_HEADING(enemy->ai.homeX - enemy->posX, enemy->ai.homeY - enemy->posY);
+        enemy->heading =
+            ((enemy->ai.homeX - enemy->posX) | (enemy->ai.homeY - enemy->posY)) != 0
+                ? (vector_angle(enemy->ai.homeX - enemy->posX, enemy->ai.homeY - enemy->posY) + 16) >> 8
+                : NO_HEADING;
         enemy->sprite->endMode = ANIM_LOOP;
         enemy->state = OBJ_STATE_TURN_PLAY;
-        enemy->set_dir_anim(VECTOR_DIR8(ai->homeX - enemy->posX, ai->homeY - enemy->posY) / 2, 0);
+        enemy->set_dir_anim(
+            (((ai->homeX - enemy->posX) | (ai->homeY - enemy->posY)) != 0
+                 ? ((vector_angle(ai->homeX - enemy->posX, ai->homeY - enemy->posY) + 0x1000) >> 13) & 7
+                 : -1) /
+                2,
+            0);
     }
     else if (state == BURIED_FISH_WAIT)
     {
         enemy->sprite->endMode = ANIM_LOOP;
         enemy->state = OBJ_STATE_PLAY;
-        sprite_set_anim(enemy->sprite, VECTOR_DIR8(enemy->speedX, enemy->speedY), -1, NULL, 0);
+        sprite_set_anim(enemy->sprite,
+                        (enemy->speedX | enemy->speedY) != 0
+                            ? ((vector_angle(enemy->speedX, enemy->speedY) + 0x1000) >> 13) & 7
+                            : -1,
+                        -1, NULL, 0);
         sprite_step_anim(enemy->sprite);
     }
     else if (state == BURIED_FISH_LEAP_UPRIGHT)
@@ -1677,7 +1698,7 @@ static void buried_fish_leap_upright(struct Room *room, struct Enemy *enemy, str
 
     if (rise != 0)
     {
-        s32 length = SQRT(rise * rise);
+        s32 length = gSqrt(rise * rise);
 
         enemy->zOffset += DIV(rise * enemy->moveStepZ, length);
     }
@@ -1695,8 +1716,7 @@ static bool buried_fish_bro_in_reach(struct Room *room, struct Enemy *enemy)
 {
     s16 box[BOX_SIZE];
 
-    enemy_load_box_mirrored(box, enemy, BOX_IN_SENSOR | BOX_S8,
-                            OFFSET_OF(struct SandCheepSensor, strikeReach));
+    enemy_load_box_mirrored(box, enemy, BOX_IN_SENSOR | BOX_S8, SAND_CHEEP_STRIKE_REACH);
     return obj_reaches(box, enemy, room->front, 48, 48) != 0;
 }
 

@@ -89,7 +89,7 @@ static struct PopupNode *popup_node_alloc(void)
     struct PopupNode *node = gWorld->popupPool;
 
     gWorld->popupPool = node->next;
-    MEM_FILL(0, node, sizeof(struct PopupNode));
+    gMemFill(0, node, sizeof(struct PopupNode));
     return node;
 }
 
@@ -437,27 +437,25 @@ void hammer_sprites_set_colour(void)
             hero = gWorld->slots[SLOT_LUIGI];
             if (hero->status & STATUS_POISON)
             {
-                MEM_COPY((u8 *)gBattlePictures +
-                             *(gBattlePictures + gBattlePictureIds[25 + (gSys.gbPlayer != 0)]),
+                MEM_COPY(gBattlePictures +
+                             ((u32 *)gBattlePictures)[gBattlePictureIds[25 + (gSys.gbPlayer != 0)]],
                          pal, PALETTE_SIZE);
             }
             else if (hero->status & STATUS_POISON_SHORT)
             {
-                MEM_COPY((u8 *)gBattlePictures +
-                             *(gBattlePictures + gBattlePictureIds[23 + (gSys.gbPlayer != 0)]),
+                MEM_COPY(gBattlePictures +
+                             ((u32 *)gBattlePictures)[gBattlePictureIds[23 + (gSys.gbPlayer != 0)]],
                          pal, PALETTE_SIZE);
             }
         }
         else if (hero->status & STATUS_POISON)
         {
-            MEM_COPY((u8 *)gBattlePictures +
-                         *(gBattlePictures + gBattlePictureIds[21 + (gSys.gbPlayer != 0)]),
+            MEM_COPY(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[21 + (gSys.gbPlayer != 0)]],
                      pal, PALETTE_SIZE);
         }
         else if (hero->status & STATUS_POISON_SHORT)
         {
-            MEM_COPY((u8 *)gBattlePictures +
-                         *(gBattlePictures + gBattlePictureIds[19 + (gSys.gbPlayer != 0)]),
+            MEM_COPY(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[19 + (gSys.gbPlayer != 0)]],
                      pal, PALETTE_SIZE);
         }
 
@@ -543,17 +541,17 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 
 
     part_release(part);
     part_leave_ring(part);
-    MEM_FILL(0, part, sizeof(struct ActorPart));
+    gMemFill(0, part, sizeof(struct ActorPart));
     part->body.part = part;
     part->sprite = gWorld->savedPart.sprite;
     part->slot = slot;
     part->flip = flipX;
     part->id = id;
 
-    part->homeX = part->body.baseX = part->body.posX = PIXELS(x);
-    part->homeY = part->body.baseY = part->body.posY = PIXELS(y);
-    part->homeZ = part->body.baseZ = part->body.posZ = PIXELS(z);
-    part->body.baseSpeed = FIXED(1);
+    part->homeX = part->body.baseX = part->body.posX = x * ONE_PIXEL;
+    part->homeY = part->body.baseY = part->body.posY = y * ONE_PIXEL;
+    part->homeZ = part->body.baseZ = part->body.posZ = z * ONE_PIXEL;
+    part->body.baseSpeed = 0x100;
 
     if (id < 0)
     {
@@ -598,8 +596,8 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 
 
         sprite->flipX = part->flip;
 
-        sprite->scaleY = FIXED(1);
-        sprite->scaleX = FIXED(1);
+        sprite->scaleY = 0x100;
+        sprite->scaleX = 0x100;
 
         part->level = stats->level;
         part->hp = stats->hp;
@@ -672,8 +670,8 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 
 
             sprite->flipX = part->flip;
 
-            sprite->scaleY = FIXED(1);
-            sprite->scaleX = FIXED(1);
+            sprite->scaleY = 0x100;
+            sprite->scaleX = 0x100;
             part->body.sprite = sprite;
         }
 
@@ -685,9 +683,9 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 
         }
     }
 
-    part->powScale = FIXED(1);
-    part->defScale = FIXED(1);
-    part->speedScale = FIXED(1);
+    part->powScale = 0x100;
+    part->defScale = 0x100;
+    part->speedScale = 0x100;
     part->body.ofsX = part->setup->ofsX;
     part->body.ofsY = part->setup->ofsY;
     part->body.ofsZ = part->setup->ofsZ;
@@ -1349,7 +1347,7 @@ struct Actor *actor_spawn(struct ActorPart *parent, u16 spriteId, s32 x, s32 y, 
         actor++;
 
     sprite = actor->sprite;
-    MEM_FILL(0, actor, sizeof(struct Actor));
+    gMemFill(0, actor, sizeof(struct Actor));
     actor->sprite = sprite;
     actor->part = parent;
     actor->next = gWorld->layers;
@@ -1369,13 +1367,13 @@ struct Actor *actor_spawn(struct ActorPart *parent, u16 spriteId, s32 x, s32 y, 
     }
 
     actor->side = SIDE_ENEMY;
-    actor->posX = PIXELS(x);
-    actor->baseX = PIXELS(x);
-    actor->posY = PIXELS(y);
-    actor->baseY = PIXELS(y);
-    actor->posZ = PIXELS(z);
-    actor->baseZ = PIXELS(z);
-    actor->baseSpeed = FIXED(1);
+    actor->posX = x * ONE_PIXEL;
+    actor->baseX = x * ONE_PIXEL;
+    actor->posY = y * ONE_PIXEL;
+    actor->baseY = y * ONE_PIXEL;
+    actor->posZ = z * ONE_PIXEL;
+    actor->baseZ = z * ONE_PIXEL;
+    actor->baseSpeed = 0x100;
 
     if (parent != NULL)
     {
@@ -1397,8 +1395,8 @@ struct Actor *actor_spawn_child(struct Actor *src, u16 spriteId, struct Actor *a
     if (at == NULL)
         at = src;
 
-    child = actor_spawn(src->part, spriteId, TO_PIXELS(at->baseX), TO_PIXELS(at->baseY), TO_PIXELS(at->baseZ),
-                        src->sprite->flipX, 1);
+    child = actor_spawn(src->part, spriteId, at->baseX / ONE_PIXEL, at->baseY / ONE_PIXEL,
+                        at->baseZ / ONE_PIXEL, src->sprite->flipX, 1);
     child->child = src->child;
     src->child = child;
     child->side = src->side;
@@ -1436,13 +1434,13 @@ struct Actor *fixed_actor_init(s32 slot, u32 height)
         return NULL;
 
     sprite = actor->sprite;
-    MEM_FILL(0, actor, sizeof(struct Actor));
+    gMemFill(0, actor, sizeof(struct Actor));
     actor->sprite = sprite;
     actor->next = gWorld->layers;
     gWorld->layers = actor;
     actor->side = SIDE_OUT;
-    actor->baseSpeed = FIXED(1);
-    sprite->animSpeed = ANIM_SPEED(1);
+    actor->baseSpeed = 0x100;
+    sprite->animSpeed = 16;
 
     sprite->prio0 = 2;
     sprite->prio1 = 2;
@@ -1518,12 +1516,12 @@ void actor_release(struct Actor *actor)
 
         sprite = actor->sprite;
 
-        sprite->animSpeed = ANIM_SPEED(1);
+        sprite->animSpeed = 16;
 
-        sprite->scaleX = FIXED(1);
-        sprite->scaleY = FIXED(1);
-        sprite->stretchX = FIXED(1);
-        sprite->stretchY = FIXED(1);
+        sprite->scaleX = 0x100;
+        sprite->scaleY = 0x100;
+        sprite->stretchX = 0x100;
+        sprite->stretchY = 0x100;
         sprite->rotation = 0;
         sprite->objMode = 0;
         sprite->mosaic = 0;
@@ -1625,9 +1623,9 @@ void draw_nodes_step(void)
             if (child->hidden)
                 continue;
 
-            x = TO_PIXELS(child->x);
-            y = TO_PIXELS(child->y);
-            z = TO_PIXELS(child->z);
+            x = child->x / ONE_PIXEL;
+            y = child->y / ONE_PIXEL;
+            z = child->z / ONE_PIXEL;
             gWorld->battleMap->world_to_screen(&x, &y, &z, 0);
             oamAttr = child->mode << 10;
             oam_rows_draw(&oam, oamCount, x, y, z << 14, oamAttr, child->flip);
@@ -1758,8 +1756,8 @@ u16 *shadows_draw(u16 *oam)
                 if (child->z < 0)
                     continue;
 
-                screenX = TO_PIXELS(child->x);
-                screenY = TO_PIXELS(child->y);
+                screenX = child->x / ONE_PIXEL;
+                screenY = child->y / ONE_PIXEL;
                 screenZ = 0;
 
                 gWorld->battleMap->world_to_screen(&screenX, &screenY, &screenZ, 0);
@@ -1789,8 +1787,8 @@ u16 *shadows_draw(u16 *oam)
         if (obj->baseZ < 0)
             continue;
 
-        entryX = TO_PIXELS(obj->baseX) + obj->biasX;
-        entryY = TO_PIXELS(obj->baseY);
+        entryX = obj->baseX / ONE_PIXEL + obj->biasX;
+        entryY = obj->baseY / ONE_PIXEL;
         entryZ = 0;
         gWorld->battleMap->world_to_screen(&entryX, &entryY, &entryZ, 0);
         if (entryX < -64 || entryY < -64 || entryX > SCREEN_WIDTH + 64 || entryY > SCREEN_HEIGHT + 64)
@@ -1815,9 +1813,9 @@ u16 *shadows_draw(u16 *oam)
             continue;
         }
 
-        scale = obj->baseZ / 128 + FIXED(1);
-        if (scale > FIXED(2))
-            scale = FIXED(2);
+        scale = obj->baseZ / 128 + 0x100;
+        if (scale > 0x200)
+            scale = 0x200;
 
         affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + level;
         affine->pa = scale;
@@ -1876,10 +1874,10 @@ struct TaskNode *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind
     if (out != NULL)
         *out = 1;
     node->out = out;
-    node->x = PIXELS(x + 8);
-    node->vx = FIXED(1);
-    node->y = PIXELS(y - 16);
-    node->vy = -FIXED(2.4);
+    node->x = (x + 8) * ONE_PIXEL;
+    node->vx = 0x100;
+    node->y = (y - 16) * ONE_PIXEL;
+    node->vy = -0x266;
     node->kind = kind;
     node->life = 14;
 
@@ -1897,10 +1895,10 @@ static void number_popup_fly_right(struct TaskNode *task)
 
     /* Moves and draws a flying number: it slows down sideways and falls ever faster. */
     node->vx = (node->vx * 250) / 256;
-    node->vy += FIXED(0.24);
+    node->vy += 0x3D;
     node->x += node->vx;
     node->y += node->vy;
-    draw_number((u32)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), node->kind, 0);
+    draw_number((u32)task->obj, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->kind, 0);
     gWorld->popupBusy = 1;
 
     if (--node->life == 0)
@@ -1928,7 +1926,7 @@ static void number_popup_rest_right(struct TaskNode *task)
     struct PopupNode *node = task->data;
     u8 *out;
     s16 life;
-    draw_number((u32)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), node->kind, 0);
+    draw_number((u32)task->obj, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->kind, 0);
     gWorld->popupBusy = 1;
     life = node->life = node->life - 1;
     if (life != 0)
@@ -1952,10 +1950,10 @@ static struct TaskNode *number_popup_left(u32 value, s32 x, s32 y, s32 z, s32 ki
 
     /* world point to screen */
     gWorld->battleMap->world_to_screen(&x, &y, &z, 0);
-    node->x = PIXELS(x - 12);
-    node->vx = -FIXED(0.8);
-    node->y = PIXELS(y - 24);
-    node->vy = -FIXED(1.4);
+    node->x = (x - 12) * ONE_PIXEL;
+    node->vx = -0xCC;
+    node->y = (y - 24) * ONE_PIXEL;
+    node->vy = -0x166;
     node->kind = kind;
     node->life = 14;
 
@@ -1972,10 +1970,10 @@ static void number_popup_fly_left(struct TaskNode *task)
 
     /* Moves and draws a flying number: it slows down sideways and falls ever faster. */
     node->vx = (node->vx * 250) / 256;
-    node->vy += FIXED(0.24);
+    node->vy += 0x3D;
     node->x += node->vx;
     node->y += node->vy;
-    draw_number((u32)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), node->kind, 0);
+    draw_number((u32)task->obj, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->kind, 0);
     gWorld->popupBusy = 1;
 
     if (--node->life == 0)
@@ -1991,7 +1989,7 @@ static void number_popup_rest_left(struct TaskNode *task)
     struct PopupNode *node = task->data;
     u8 *out;
     s16 life;
-    draw_number((u32)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), node->kind, 0);
+    draw_number((u32)task->obj, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->kind, 0);
     gWorld->popupBusy = 1;
     life = node->life = node->life - 1;
     if (life != 0)
@@ -2011,7 +2009,7 @@ struct TaskNode *heal_popup_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
     struct PopupNode *node;
     struct TaskNode *task;
 
-    MEM_COPY((u8 *)gBattlePictures + *(gBattlePictures + gBattlePictureIds[13 + (gSys.gbPlayer != 0)]),
+    MEM_COPY(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[13 + (gSys.gbPlayer != 0)]],
              OBJ_PALETTE(14), PALETTE_SIZE);
     gSys.objPalDirty |= 1 << 14;
     task = task_list_add(&gWorld->drawTasks, heal_popup_wait);
@@ -2023,9 +2021,9 @@ struct TaskNode *heal_popup_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
     else
         node->x = x + 8;
 
-    node->x = PIXELS(node->x);
-    node->y = PIXELS(y);
-    node->vy = -FIXED(1);
+    node->x = node->x * ONE_PIXEL;
+    node->y = y * ONE_PIXEL;
+    node->vy = -0x100;
     node->life = 10;
     task->obj = (u8 *)to_bcd(digit);
     task->data = node;
@@ -2041,10 +2039,10 @@ void heal_popup_fly_off(struct TaskNode *task)
     node->vy -= 180;
     node->y += node->vy;
     node->life--;
-    draw_number_scaled((u32)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), node->life * 12, 0);
+    draw_number_scaled((u32)task->obj, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->life * 12, 0);
     gWorld->popupBusy = 1;
 
-    if (TO_PIXELS(node->y) <= -16)
+    if (node->y / ONE_PIXEL <= -16)
     {
         popup_free(node, task);
     }
@@ -2068,7 +2066,7 @@ struct SpriteNode *sprite_node_alloc_empty(void)
     struct SpriteNode *node = gWorld->nodePool;
 
     gWorld->nodePool = node->next;
-    MEM_FILL(0, node, sizeof(struct SpriteNode));
+    gMemFill(0, node, sizeof(struct SpriteNode));
     return node;
 }
 
@@ -2182,7 +2180,7 @@ static void number_popup_wait_right(struct TaskNode *task)
 {
     struct PopupNode *node = task->data;
 
-    draw_number((u32)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), node->kind, 0);
+    draw_number((u32)task->obj, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->kind, 0);
     gWorld->popupBusy = 1;
 
     if (--node->life == 0)
@@ -2196,7 +2194,7 @@ static void number_popup_wait_left(struct TaskNode *task)
 {
     struct PopupNode *node = task->data;
 
-    draw_number((u32)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), node->kind, 0);
+    draw_number((u32)task->obj, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->kind, 0);
     gWorld->popupBusy = 1;
 
     if (--node->life == 0)
@@ -2255,7 +2253,7 @@ static void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred)
 
     if (scale <= 0)
         return;
-    if (scale >= FIXED(1))
+    if (scale >= 0x100)
     {
         draw_number(digits, x, y, 14, 0);
         return;
@@ -2263,7 +2261,7 @@ static void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred)
 
     oam = gSys.oamCur;
     affineSlot = gWorld->affineNext--;
-    invScale = DIV(FIXED(1) * 256, scale);
+    invScale = DIV(0x100 * 256, scale);
     params = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + affineSlot;
     params->pa = invScale;
     params->pb = 0;
@@ -2442,9 +2440,9 @@ void actor_show_number(struct Actor *obj, s32 value, s32 kind, s32 x, s32 y, s32
     if (value < 0)
         return;
 
-    x += TO_PIXELS(obj->baseX) + obj->ofsX;
-    y += TO_PIXELS(obj->baseY) + obj->ofsY;
-    z += TO_PIXELS(obj->baseZ) + obj->ofsZ;
+    x += obj->baseX / ONE_PIXEL + obj->ofsX;
+    y += obj->baseY / ONE_PIXEL + obj->ofsY;
+    z += obj->baseZ / ONE_PIXEL + obj->ofsZ;
 
     switch (kind)
     {
@@ -2465,7 +2463,7 @@ void actor_show_number(struct Actor *obj, s32 value, s32 kind, s32 x, s32 y, s32
         else
             number_popup(value, x, y, z, 0, POPUP_PAL_SPECIAL, &obj->popupShown);
 
-        MEM_COPY((u8 *)gBattlePictures + *(gBattlePictures + gBattlePictureIds[17 + (gSys.gbPlayer != 0)]),
+        MEM_COPY(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[17 + (gSys.gbPlayer != 0)]],
                  OBJ_PALETTE(14), PALETTE_SIZE);
         gSys.objPalDirty |= 1 << 14;
         break;
@@ -2522,8 +2520,7 @@ void actor_show_hit(struct Actor *obj)
             else
                 number_popup(popupValue, posX, posY, posZ, 0, POPUP_PAL_SPECIAL, &obj->popupShown);
 
-            MEM_COPY((u8 *)gBattlePictures +
-                         *(gBattlePictures + gBattlePictureIds[17 + (gSys.gbPlayer != 0)]),
+            MEM_COPY(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[17 + (gSys.gbPlayer != 0)]],
                      OBJ_PALETTE(14), PALETTE_SIZE);
             gSys.objPalDirty |= 1 << 14;
             break;
@@ -2738,8 +2735,8 @@ void hero_ko_start(struct TaskNode *task)
     }
 
     obj->sprite->endMode = ANIM_LOOP;
-    path_set_end(obj, TO_PIXELS(obj->baseX) - 22, TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ), FIXED(1));
-    path_set_speed(obj, FIXED(0.5));
+    path_set_end(obj, obj->baseX / ONE_PIXEL - 22, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, 0x100);
+    path_set_speed(obj, 0x80);
     task->fn = hero_ko_move;
 }
 
@@ -2777,7 +2774,7 @@ static void enemy_hurt_wait(struct TaskNode *task)
         if (--task->timer == 0)
             obj->hold = 0;
     }
-    else if (obj->baseZ >= obj->posZ && obj->baseZ <= PIXELS(12))
+    else if (obj->baseZ >= obj->posZ && obj->baseZ <= 12 * ONE_PIXEL)
     {
         sprite_set_action(obj, ENEMY_STANDS, SAME_SPRITE, 0);
         task->fn = NULL;
@@ -2812,8 +2809,8 @@ static void hero_ko_move(struct TaskNode *task)
             sprite_set_action(obj, KO_COLLAPSE, SPRITE_LUIGI_KO, 0);
 
         obj->sprite->endMode = ANIM_HOLD_LAST;
-        effect_spawn_at(EFFECT_FALL_FLAT, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ),
-                        obj);
+        effect_spawn_at(EFFECT_FALL_FLAT, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         task->fn = hero_ko_lie;
     }
 }
@@ -2824,8 +2821,8 @@ static void hero_dropped_start(struct Actor *obj)
     sprite_set_action(obj, KO_DROP, obj->part->id == PART_ID_MARIO ? SPRITE_MARIO_KO : SPRITE_LUIGI_KO, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
 
-    path_set_end(obj, TO_PIXELS(obj->baseX) - 24, TO_PIXELS(obj->baseY) + 6, 0, FIXED(1));
-    path_set_jump(obj, PIXELS(4), 16);
+    path_set_end(obj, obj->baseX / ONE_PIXEL - 24, obj->baseY / ONE_PIXEL + 6, 0, 0x100);
+    path_set_jump(obj, 4 * ONE_PIXEL, 16);
     obj->state = hero_dropped_fall;
 }
 
@@ -3083,19 +3080,19 @@ s32 draw_actor_box(struct Actor *obj, s32 slot)
     else
         x = obj->boxMinX;
 
-    x += TO_PIXELS(obj->baseX);
-    y += TO_PIXELS(obj->baseY);
-    z += TO_PIXELS(obj->baseZ);
+    x += obj->baseX / ONE_PIXEL;
+    y += obj->baseY / ONE_PIXEL;
+    z += obj->baseZ / ONE_PIXEL;
     gWorld->battleMap->world_to_screen(&x, &y, &z, 0);
 
     if (w <= 8 && h <= 32)
     {
         struct OamAffineParams *affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + slot;
 
-        affine->pa = DIV(PIXELS(8), w);
+        affine->pa = DIV(8 * ONE_PIXEL, w);
         affine->pb = 0;
         affine->pc = 0;
-        affine->pd = DIV(PIXELS(32), h);
+        affine->pd = DIV(32 * ONE_PIXEL, h);
         x = OAM_X(x - (8 - w) / 2);
         y = OAM_Y(y - (32 - h) / 2);
         oam[0] = y | (OAM_TALL | OAM_BLEND | OAM_AFFINE_ON);
@@ -3111,10 +3108,10 @@ s32 draw_actor_box(struct Actor *obj, s32 slot)
     {
         struct OamAffineParams *affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + slot;
 
-        affine->pa = DIV(PIXELS(8), w);
+        affine->pa = DIV(8 * ONE_PIXEL, w);
         affine->pb = 0;
         affine->pc = 0;
-        affine->pd = DIV(PIXELS(32), h);
+        affine->pd = DIV(32 * ONE_PIXEL, h);
         x = OAM_X(x - (16 - w) / 2);
         y = OAM_Y(y - (64 - h) / 2);
         oam[0] = y | (OAM_TALL | OAM_BLEND | OAM_AFFINE_DOUBLE);
@@ -3130,10 +3127,10 @@ s32 draw_actor_box(struct Actor *obj, s32 slot)
     {
         struct OamAffineParams *affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + slot;
 
-        affine->pa = DIV(PIXELS(16), w);
+        affine->pa = DIV(16 * ONE_PIXEL, w);
         affine->pb = 0;
         affine->pc = 0;
-        affine->pd = DIV(PIXELS(32), h);
+        affine->pd = DIV(32 * ONE_PIXEL, h);
         x = OAM_X(x - (32 - w) / 2);
         y = OAM_Y(y - (64 - h) / 2);
         oam[0] = y | (OAM_TALL | OAM_BLEND | OAM_AFFINE_DOUBLE);
@@ -3149,10 +3146,10 @@ s32 draw_actor_box(struct Actor *obj, s32 slot)
     {
         struct OamAffineParams *affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + slot;
 
-        affine->pa = DIV(PIXELS(32), w);
+        affine->pa = DIV(32 * ONE_PIXEL, w);
         affine->pb = 0;
         affine->pc = 0;
-        affine->pd = DIV(PIXELS(32), h);
+        affine->pd = DIV(32 * ONE_PIXEL, h);
         x = OAM_X(x - (64 - w) / 2);
         y = OAM_Y(y - (64 - h) / 2);
         oam[0] = y | (OAM_BLEND | OAM_AFFINE_DOUBLE);
@@ -3191,12 +3188,12 @@ void bros_dim_background(u32 depth, u32 frames)
             if (gWorld->fader->fade_state() != PALETTE_FADE_NONE)
                 return;
             gWorld->fader->fade_start(PALETTE_FADE_OUT, RGB_BLACK,
-                                      UDIV((frames << 8) + ((s32)depth / 2), depth), 255, 0, NULL, NULL);
+                                      DIV((frames << 8) + ((s32)depth / 2), depth), 255, 0, NULL, NULL);
         }
 
         gWorld->fader->fadeLevel = frames;
         gWorld->fader->blend_rows(gWorld->fader->palettes, BG_PALETTE(0),
-                                  UDIV(gWorld->fader->fadeLevel << 5, gWorld->fader->fadeFrames),
+                                  DIV(gWorld->fader->fadeLevel << 5, gWorld->fader->fadeFrames),
                                   gWorld->fader->fadeBgMask, gWorld->fader->fadeColour, 0);
         gSys.bgPalDirty |= gWorld->fader->fadeBgMask;
         gWorld->fader->fade_hold();
@@ -3456,9 +3453,9 @@ void battle_word_show(u32 word, struct Actor *body, s32 x, s32 y)
                           { 8343, 8343, 8343, 8343, 8344, 8345, 8343, 8346 },
                           { 8355, 8355, 8355, 8355, 8356, 8357, 8355, 8358 } };
 
-    z = TO_PIXELS(body->posZ) - y + 64;
-    x += TO_PIXELS(body->posX);
-    y = TO_PIXELS(body->posY) + 64;
+    z = body->posZ / ONE_PIXEL - y + 64;
+    x += body->posX / ONE_PIXEL;
+    y = body->posY / ONE_PIXEL + 64;
 
     halfWidth = halfWidths[word];
     gWorld->battleMap->world_to_screen(&x, &y, &z, 0);
@@ -3470,7 +3467,7 @@ void battle_word_show(u32 word, struct Actor *body, s32 x, s32 y)
     if (y < 28)
         y = 28;
 
-    if ((part->spriteId | ((part->bank + 1) << 12)) != sprites[UMOD(gSys.lang, 5)][word])
+    if ((part->spriteId | ((part->bank + 1) << 12)) != sprites[MOD(gSys.lang, 5)][word])
     {
         u16 key = sprites[gSys.lang][word];
 
@@ -3695,8 +3692,8 @@ s32 enemy_take_damage(void *attacker, struct Actor *victim, u32 damage)
 
     if (victim->sprite == NULL)
         body = &owner->body;
-    hit_apply(attacker, body, damage, 0, TO_PIXELS(body->posX) + body->ofsX,
-              TO_PIXELS(body->posZ) + body->ofsZ, 0);
+    hit_apply(attacker, body, damage, 0, body->posX / ONE_PIXEL + body->ofsX,
+              body->posZ / ONE_PIXEL + body->ofsZ, 0);
     body->hitEffect = HIT_EFFECT_DEFAULT;
 
     if (owner->staysUp)

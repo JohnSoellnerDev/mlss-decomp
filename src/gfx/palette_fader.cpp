@@ -967,7 +967,7 @@ void PaletteFader::blend_rows(u16 *src, u16 *dst, u16 level, u16 rows, u16 colou
         {
             if (fill)
             {
-                MEM_FILL((colour << 16) | colour, dst + runStart * 16, (row - runStart) * 32);
+                gMemFill((colour << 16) | colour, dst + runStart * 16, (row - runStart) * 32);
             }
             else
             {
@@ -991,7 +991,7 @@ void PaletteFader::blend_rows(u16 *src, u16 *dst, u16 level, u16 rows, u16 colou
     {
         if (fill)
         {
-            MEM_FILL((colour << 16) | colour, dst + runStart * 16, (row - runStart) * 32);
+            gMemFill((colour << 16) | colour, dst + runStart * 16, (row - runStart) * 32);
         }
         else
         {

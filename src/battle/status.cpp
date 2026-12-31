@@ -569,7 +569,7 @@ bool status_try_poison_short(struct ActorPart *battler, s32 chance)
         }
     }
 
-    battler->status = (battler->status & ALL_BUT(STATUS_POISONED)) | STATUS_POISON_SHORT;
+    battler->status = (battler->status & ~STATUS_POISONED) | STATUS_POISON_SHORT;
     battler->turns.poison = 4;
     return 1;
 }
@@ -617,7 +617,7 @@ static bool status_try_poison(struct ActorPart *battler, s32 chance)
         }
     }
 
-    battler->status = (battler->status & ALL_BUT(STATUS_POISONED)) | STATUS_POISON;
+    battler->status = (battler->status & ~STATUS_POISONED) | STATUS_POISON;
     battler->turns.poison = 0;
     return 1;
 }
@@ -626,11 +626,11 @@ static bool status_try_poison(struct ActorPart *battler, s32 chance)
 void status_end_stats(struct ActorPart *battler, u32 mask)
 {
     if (mask & STATUS_POW)
-        battler->powScale = FIXED(1);
+        battler->powScale = 0x100;
     if (mask & STATUS_DEF)
-        battler->defScale = FIXED(1);
+        battler->defScale = 0x100;
     if (mask & STATUS_SPEED)
-        battler->speedScale = FIXED(1);
+        battler->speedScale = 0x100;
     battler->status &= ~mask;
 }
 
@@ -784,7 +784,7 @@ bool status_try_heavy(struct ActorPart *battler, s32 chance)
         return 0;
 
     before = battler->status;
-    battler->status = before & ALL_BUT(STATUS_WEIGHT);
+    battler->status = before & ~STATUS_WEIGHT;
 
     if ((before & STATUS_LIGHT) == 0)
     {
@@ -818,7 +818,7 @@ bool status_try_light(struct ActorPart *battler, s32 chance)
         return 0;
 
     before = battler->status;
-    battler->status = before & ALL_BUT(STATUS_WEIGHT);
+    battler->status = before & ~STATUS_WEIGHT;
 
     if ((before & STATUS_HEAVY) == 0)
     {
@@ -1053,7 +1053,7 @@ void status_end_weight(struct ActorPart *battler)
 {
     if (battler->turns.weight != 0)
     {
-        battler->status &= ALL_BUT(STATUS_WEIGHT);
+        battler->status &= ~STATUS_WEIGHT;
 
         if (battler->id < 0)
         {
@@ -1109,7 +1109,7 @@ void status_end_pow_down(struct ActorPart *battler)
     if (battler->status & STATUS_POW_DOWN)
     {
         battler->status &= ~STATUS_POW_DOWN;
-        battler->powScale = FIXED(1);
+        battler->powScale = 0x100;
     }
 }
 
@@ -1118,7 +1118,7 @@ void status_end_def_down(struct ActorPart *battler)
     if (battler->status & STATUS_DEF_DOWN)
     {
         battler->status &= ~STATUS_DEF_DOWN;
-        battler->defScale = FIXED(1);
+        battler->defScale = 0x100;
     }
 }
 
@@ -1127,7 +1127,7 @@ void status_end_speed_down(struct ActorPart *battler)
     if (battler->status & STATUS_SPEED_DOWN)
     {
         battler->status &= ~STATUS_SPEED_DOWN;
-        battler->speedScale = FIXED(1);
+        battler->speedScale = 0x100;
     }
 }
 

@@ -7,16 +7,16 @@
 #define BARREL_BOARD_SIZE 6
 
 /* The place of a cell's barrel, 1/256 px */
-#define BARREL_CELL           PIXELS(16)
-#define BARREL_BELOW_SCREEN_Y PIXELS(154)
+#define BARREL_CELL           (16 * ONE_PIXEL)
+#define BARREL_BELOW_SCREEN_Y (154 * ONE_PIXEL)
 
 /* Bink's hands, where a barrel starts its flight */
-#define BINK_THROW_X PIXELS(200)
-#define BINK_THROW_Y PIXELS(52)
+#define BINK_THROW_X (200 * ONE_PIXEL)
+#define BINK_THROW_Y (52 * ONE_PIXEL)
 
 /* Mario walks above the board and Luigi at its left. */
-#define BARREL_MARIO_Y PIXELS(36)
-#define BARREL_LUIGI_X PIXELS(48)
+#define BARREL_MARIO_Y (36 * ONE_PIXEL)
+#define BARREL_LUIGI_X (48 * ONE_PIXEL)
 
 #define SPRITE_BARREL_GAME 0x5009
 

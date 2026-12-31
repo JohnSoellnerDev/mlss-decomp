@@ -84,12 +84,12 @@ static void laser_snifit_wander(struct Room *room, struct Enemy *enemy)
 
             /* hit box bytes: x0, y0, z above, x1, y1, z below */
 
-            box[BOX_LEFT] = CELL_PIXELS(params->sight.left);
-            box[BOX_AHEAD] = CELL_PIXELS(params->sight.ahead);
-            box[BOX_ABOVE] = CELL_PIXELS(params->sight.above);
-            box[BOX_RIGHT] = CELL_PIXELS(params->sight.right);
-            box[BOX_BEHIND] = CELL_PIXELS(params->sight.behind);
-            box[BOX_BELOW] = CELL_PIXELS(params->sight.below);
+            box[BOX_LEFT] = params->sight.left * 16;
+            box[BOX_AHEAD] = params->sight.ahead * 16;
+            box[BOX_ABOVE] = params->sight.above * 16;
+            box[BOX_RIGHT] = params->sight.right * 16;
+            box[BOX_BEHIND] = params->sight.behind * 16;
+            box[BOX_BELOW] = params->sight.below * 16;
 
             if (obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
             {
@@ -118,7 +118,9 @@ static void laser_snifit_face_bro(struct Room *room, struct Enemy *enemy)
         broIndex = room->leader;
     bro = *(room->entries + broIndex);
 
-    dir = VECTOR_DIR8(bro->posX - enemy->posX, bro->posY - enemy->posY);
+    dir = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
+              ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
+              : -1;
     if (dir != enemy->dir)
         enemy->set_dir(dir);
 
@@ -132,17 +134,17 @@ static void laser_snifit_face_bro(struct Room *room, struct Enemy *enemy)
         s16 box[BOX_SIZE];
         const s8 *edge = &((const struct HuntParams *)ai->rec)->attack.left;
 
-        box[BOX_LEFT] = CELL_PIXELS(*edge);
+        box[BOX_LEFT] = *edge * 16;
         edge++;
-        box[BOX_AHEAD] = CELL_PIXELS(*edge);
+        box[BOX_AHEAD] = *edge * 16;
         edge++;
-        box[BOX_ABOVE] = CELL_PIXELS(*edge);
+        box[BOX_ABOVE] = *edge * 16;
         edge++;
-        box[BOX_RIGHT] = CELL_PIXELS(*edge);
+        box[BOX_RIGHT] = *edge * 16;
         edge++;
-        box[BOX_BEHIND] = CELL_PIXELS(*edge);
+        box[BOX_BEHIND] = *edge * 16;
         edge++;
-        box[BOX_BELOW] = CELL_PIXELS(*edge);
+        box[BOX_BELOW] = *edge * 16;
 
         if (obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
         {
@@ -182,7 +184,7 @@ static void laser_snifit_line_up(struct Room *room, struct Enemy *enemy)
         {
             enemy->set_dir_anim(
                 gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8] + LASER_SNIFIT_ANIM_CHARGE, 0);
-            enemy->set_anim_speed(ANIM_SPEED(1));
+            enemy->set_anim_speed(16);
             ai->state = laser_snifit_charge;
             ai->nextState = laser_snifit_shoot;
         }
@@ -224,17 +226,17 @@ static void laser_snifit_line_up(struct Room *room, struct Enemy *enemy)
             broIndex = room->leader;
         bro = *(room->entries + broIndex);
 
-        sightBox[BOX_LEFT] = CELL_PIXELS(*edge);
+        sightBox[BOX_LEFT] = *edge * 16;
         edge++;
-        sightBox[BOX_AHEAD] = CELL_PIXELS(*edge);
+        sightBox[BOX_AHEAD] = *edge * 16;
         edge++;
-        sightBox[BOX_ABOVE] = CELL_PIXELS(*edge);
+        sightBox[BOX_ABOVE] = *edge * 16;
         edge++;
-        sightBox[BOX_RIGHT] = CELL_PIXELS(*edge);
+        sightBox[BOX_RIGHT] = *edge * 16;
         edge++;
-        sightBox[BOX_BEHIND] = CELL_PIXELS(*edge);
+        sightBox[BOX_BEHIND] = *edge * 16;
         edge++;
-        sightBox[BOX_BELOW] = CELL_PIXELS(*edge);
+        sightBox[BOX_BELOW] = *edge * 16;
 
         if (!obj_sees(sightBox, enemy, bro, sightBox[BOX_ABOVE], sightBox[BOX_BELOW]))
             ai->state = laser_snifit_enter_face_bro;
@@ -291,26 +293,26 @@ static void laser_snifit_charge(struct Room *room, struct Enemy *enemy)
 
     x = enemy->posX;
     y = enemy->posY;
-    z = enemy->posZ + enemy->zOffset + PIXELS(4);
+    z = enemy->posZ + enemy->zOffset + 4 * ONE_PIXEL;
 
     switch (dir)
     {
     case DIR4_UP:
-        y -= PIXELS(1);
+        y -= ONE_PIXEL;
         break;
 
     case DIR4_RIGHT:
-        x += PIXELS(8);
-        y += PIXELS(1);
+        x += 8 * ONE_PIXEL;
+        y += ONE_PIXEL;
         break;
 
     case DIR4_DOWN:
-        y += PIXELS(3);
+        y += 3 * ONE_PIXEL;
         break;
 
     default:
-        x -= PIXELS(8);
-        y += PIXELS(1);
+        x -= 8 * ONE_PIXEL;
+        y += ONE_PIXEL;
         break;
     }
 
@@ -389,7 +391,7 @@ static void laser_snifit_enter_wander(struct Room *room, struct Enemy *enemy)
 {
     enemy_load_packed_wander(enemy, 0);
     enemy_load_area_tiles(enemy, 0);
-    enemy_load_timer(enemy, OFFSET_OF(struct HuntParams, lookInterval) / 2);
+    enemy_load_timer(enemy, HUNT_LOOK_INTERVAL);
     enemy->ai.state = laser_snifit_wander;
     enemy->ai.steps.now = enemy_start_wander_move;
     enemy->ai.steps.next = enemy_start_wander_move;
@@ -398,7 +400,7 @@ static void laser_snifit_enter_wander(struct Room *room, struct Enemy *enemy)
 
 static void laser_snifit_enter_face_bro(struct Room *room, struct Enemy *enemy)
 {
-    enemy_load_wander(enemy, OFFSET_OF(struct HuntParams, chase) / 2);
+    enemy_load_wander(enemy, HUNT_CHASE);
     enemy->ai.state = laser_snifit_face_bro;
     enemy->ai.steps.now = enemy_start_notice;
     enemy->ai.steps.next = enemy_start_notice;
@@ -514,8 +516,7 @@ static void virus_wander(struct Room *room, struct Enemy *enemy, struct EnemySte
 
     if (enemy->ai.timer == 0)
     {
-        if (enemy_box_hits_bros(room, enemy, BOX_IN_PARAMS | BOX_U8, OFFSET_OF(struct VirusParams, sight),
-                                BOX_HIT_EITHER))
+        if (enemy_box_hits_bros(room, enemy, BOX_IN_PARAMS | BOX_U8, VIRUS_SIGHT, BOX_HIT_EITHER))
         {
             if (!virus_sees_bro(room, enemy))
                 return;
@@ -540,7 +541,7 @@ static void virus_notice(struct Room *room, struct Enemy *enemy, struct EnemySte
     enemy->state = OBJ_STATE_TURN_PLAY;
     enemy->sprite->anim = VIRUS_ANIM_MOVE;
     enemy->reload_anim();
-    enemy->sprite->animSpeed = ANIM_SPEED(1);
+    enemy->sprite->animSpeed = 16;
     steps->now = virus_follow;
 }
 
@@ -575,19 +576,24 @@ static void virus_follow(struct Room *room, struct Enemy *enemy, struct EnemySte
         dy = bro->posY - enemy->posY;
         dx = DIV(dx, 16);
         dy = DIV(dy, 16);
-        distance = DIV(SQRT(dx * dx + dy * dy), 16);
+        distance = DIV(gSqrt(dx * dx + dy * dy), 16);
         enemy->speedX = DIV(dx << 4, distance) / 2;
         enemy->speedY = DIV(dy << 4, distance) / 2;
         enemy->posX += enemy->speedX;
         enemy->posY += enemy->speedY;
 
-        enemy->dir = VECTOR_DIR8(bro->posX - enemy->posX, bro->posY - enemy->posY);
-        enemy->heading = VECTOR_HEADING(bro->posX - enemy->posX, bro->posY - enemy->posY);
+        enemy->dir =
+            ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
+                ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
+                : -1;
+        enemy->heading = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
+                             ? (vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 16) >> 8
+                             : NO_HEADING;
 
         prevAnim = enemy->sprite->anim;
         enemy->sprite->flipX = 0;
 
-        s32 side = UDIV(enemy->dir, 2);
+        s32 side = DIV(enemy->dir, 2);
 
         switch (side)
         {
@@ -619,7 +625,7 @@ static void virus_start_ready(struct Room *room, struct Enemy *enemy, struct Ene
 {
     enemy->state = OBJ_STATE_TURN_PLAY;
 
-    s32 side = UDIV(enemy->dir, 2);
+    s32 side = DIV(enemy->dir, 2);
 
     switch (side)
     {
@@ -671,10 +677,12 @@ static void virus_ready(struct Room *room, struct Enemy *enemy, struct EnemyStep
     }
 
     bro = *(room->entries + broIndex);
-    enemy->dir = VECTOR_DIR8(bro->posX - enemy->posX, bro->posY - enemy->posY);
+    enemy->dir = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
+                     ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
+                     : -1;
     enemy->sprite->flipX = 0;
 
-    s32 side = UDIV(enemy->dir, 2);
+    s32 side = DIV(enemy->dir, 2);
 
     switch (side)
     {
@@ -709,11 +717,13 @@ static void virus_start_leap(struct Room *room, struct Enemy *enemy, struct Enem
     /* the member's position 6 frames ahead */
     enemy_start_move(enemy, bro->posX + bro->speedX * 6, bro->posY + bro->speedY * 6, speed, MOVE_ABSOLUTE);
     height = *(params->leapHeight + ai->index);
-    enemy_start_leap_z(enemy, enemy->posZ + enemy->zOffset + PIXELS(height), speed, 0, 0);
+    enemy_start_leap_z(enemy, enemy->posZ + enemy->zOffset + height * ONE_PIXEL, speed, 0, 0);
     enemy->state = OBJ_STATE_STILL;
 
     /* heading 0-255, rounded; NO_HEADING when it doesn't move */
-    enemy->heading = VECTOR_HEADING(enemy->speedX, enemy->speedY);
+    enemy->heading = (enemy->speedX | enemy->speedY) != 0
+                         ? (vector_angle(enemy->speedX, enemy->speedY) + 16) >> 8
+                         : NO_HEADING;
     ai->homeX = enemy->posX;
     ai->homeY = enemy->posY;
     enemy->hasShadow = 1;
@@ -752,7 +762,7 @@ static void virus_land(struct Room *room, struct Enemy *enemy, struct EnemySteps
 
     enemy->sprite->flipX = 0; /* not mirrored */
 
-    s32 side = UDIV(enemy->dir, 2);
+    s32 side = DIV(enemy->dir, 2);
 
     switch (side)
     {
@@ -787,7 +797,7 @@ static void virus_landed_wait(struct Room *room, struct Enemy *enemy, struct Ene
     if (enemy->ai.waitTimer == 0)
     {
         enemy->state = OBJ_STATE_TURN_PLAY;
-        enemy->set_dir_anim(UDIV(enemy->dir, 2), 0);
+        enemy->set_dir_anim(DIV(enemy->dir, 2), 0);
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
         enemy->ai.waitTimer = *(params->homeWait + enemy->ai.index);
 
@@ -816,7 +826,9 @@ static void virus_start_move(struct FieldObj *enemy, s32 x, s32 y, s32 z, u32 sp
     struct FieldObjAi *ai = &enemy->ai;
 
     enemy_start_move_xyz(enemy, x, y, z, speed, relative);
-    enemy->heading = VECTOR_HEADING(enemy->speedX, enemy->speedY);
+    enemy->heading = (enemy->speedX | enemy->speedY) != 0
+                         ? (vector_angle(enemy->speedX, enemy->speedY) + 16) >> 8
+                         : NO_HEADING;
     steps->now = virus_move;
     ai->steps.next = next;
 }

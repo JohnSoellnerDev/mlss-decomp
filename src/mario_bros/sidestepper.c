@@ -214,13 +214,13 @@ void mb_sidestepper_land(struct MbActor *actor)
     x = (x >> 8) + 8;
 
     cell = gMb.game->tileKindAt(x, y >> 8);
-    if (CELL_IS_BACKGROUND(cell) || cell == CELL_AIR)
+    if ((cell >= CELL_BACKGROUND && cell <= CELL_BACKGROUND_LAST) || cell == CELL_AIR)
     {
         actor->inAir = true;
         return;
     }
 
-    if (CELL_IS_BUMP(cell))
+    if (cell >= CELL_BUMP_LEFT && cell <= CELL_BUMP_RIGHT + 1)
     {
         if (actor->vy > 0)
         {
@@ -236,9 +236,10 @@ void mb_sidestepper_land(struct MbActor *actor)
         return;
     }
 
-    if (CELL_IS_POW(cell))
+    if (cell >= CELL_POW && cell <= CELL_POW_HIT_TWICE + 3)
     {
-        if (CELL_IS_POW_BOTTOM(cell))
+        if ((cell >= CELL_POW + 2 && cell <= CELL_POW + 3) || cell == CELL_POW_HIT_ONCE + 2 ||
+            cell == CELL_POW_HIT_ONCE + 3 || cell == CELL_POW_HIT_TWICE + 2 || cell == CELL_POW_HIT_TWICE + 3)
         {
             actor->inAir = true;
             return;
@@ -528,7 +529,7 @@ void mb_sidestepper_turn(struct MbActor *actor)
     y = actor->y + (16 << 8);
     x = (actor->x >> 8) + 8;
     cell = gMb.game->tileKindAt(x, y >> 8);
-    if (CELL_IS_BUMP(cell))
+    if (cell >= CELL_BUMP_LEFT && cell <= CELL_BUMP_RIGHT + 1)
         mb_sidestepper_bump(actor, cell);
 }
 

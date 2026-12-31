@@ -59,11 +59,12 @@ Block::Block(struct BlockDef *def, u16 blockId, u32 unused, u32 index) : FieldOb
     /* the cell (its height in 8 pixels) and an offset in pixels from it: 5 bits with a sign for each
      * axis, one after the other from the highest bit of cellZ on */
     offset = (def->cellZ >> 7) | ((def->offsets[0] << 1) & 0x1E);
-    s32 x = PIXELS(CELL_PIXELS(def->cellX) + ((def->offsets[0] & 8) ? offset | -0x20 : offset));
+    s32 x = (def->cellX * 16 + ((def->offsets[0] & 8) ? offset | -0x20 : offset)) * ONE_PIXEL;
     offset = (def->offsets[0] >> 4) | ((def->offsets[1] << 4) & 0x10);
-    s32 y = PIXELS(CELL_PIXELS(def->cellY) + ((def->offsets[1] & 1) ? offset | -0x20 : offset));
+    s32 y = (def->cellY * 16 + ((def->offsets[1] & 1) ? offset | -0x20 : offset)) * ONE_PIXEL;
     offset = def->offsets[1] >> 1;
-    place(x, y, PIXELS((def->cellZ & 0x7F) * 8 + ((def->offsets[1] & 0x20) ? offset | -0x20 : offset)), 0, 0);
+    place(x, y, ((def->cellZ & 0x7F) * 8 + ((def->offsets[1] & 0x20) ? offset | -0x20 : offset)) * ONE_PIXEL,
+          0, 0);
 
     visible = 1;
     hasShadow = 1;

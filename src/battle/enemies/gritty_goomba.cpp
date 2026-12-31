@@ -59,13 +59,13 @@ static void gritty_goomba_charge_run(struct Actor *obj)
         obj->targetZ = obj->baseZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(1.6);
+        obj->motionSpeed = 0x199;
         obj->motionStart = 0;
         start_motion(obj);
 
         sprite_set_action(obj, GRITTY_GOOMBA_CHARGES, SAME_SPRITE, 0);
-        effect_spawn_at(EFFECT_CHARGE_DUST, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_CHARGE_DUST, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         obj->timer = 0;
         obj->state = gritty_goomba_charge_dust;
         play_sound(SE_ENEMY_RUN, -1);
@@ -76,8 +76,8 @@ static void gritty_goomba_charge_dust(struct Actor *obj)
 {
     if (++obj->timer >= 16)
     {
-        effect_spawn_at(EFFECT_CHARGE_DUST, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_CHARGE_DUST, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         obj->timer = 0;
     }
 
@@ -114,8 +114,8 @@ static void gritty_goomba_charge_dig_out(struct Actor *obj)
 {
     if (obj->sprite->animDone)
     {
-        effect_spawn_at(EFFECT_GRITTY_GOOMBA_THREATENS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_GRITTY_GOOMBA_THREATENS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         sprite_set_action(obj, GRITTY_GOOMBA_THREATENS, SAME_SPRITE, 0);
         obj->state = gritty_goomba_charge_approach;
         play_sound(SE_INHALE, -1);
@@ -126,12 +126,12 @@ static void gritty_goomba_charge_approach(struct Actor *obj)
 {
     if (obj->sprite->animDone)
     {
-        obj->targetX = PIXELS(104);
-        obj->targetY = PIXELS(obj->work[PLACE_Y]);
+        obj->targetX = 104 * ONE_PIXEL;
+        obj->targetY = obj->work[PLACE_Y] * ONE_PIXEL;
         obj->targetZ = obj->baseZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(2);
+        obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -196,7 +196,7 @@ static s32 gritty_goomba_hit_by_hammer(struct Actor *obj, struct Actor *partner,
         return contact;
 
     sound_stop_song(SE_ENEMY_RUN);
-    bro_attack_hit(partner, obj, TO_PIXELS(obj->posX), TO_PIXELS(obj->posZ),
+    bro_attack_hit(partner, obj, obj->posX / ONE_PIXEL, obj->posZ / ONE_PIXEL,
                    (partner->part->id == PART_ID_MARIO ? HIT_MARIO : HIT_LUIGI) | HIT_HAMMER | HIT_COUNTER);
     obj->state = enemy_go_home_when_there;
 

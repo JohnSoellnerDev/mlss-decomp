@@ -91,14 +91,6 @@ extern u8 **gHeroMenuTextA[];
 
 #define MAX_EXP 999999U
 
-/* The tilemap with the labels of the result screen in the language of the game */
-#define RESULT_LABELS                                                                                   \
-    ((u16 *)((u8 *)gBattlePictures +                                                                    \
-             *(gBattlePictures + gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN  \
-                                                   : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN \
-                                                   : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH \
-                                                                               : PICTURE_LABELS])))
-
 /* The palettes of the labels: a number that still counts is dim */
 #define LABEL_LIT TILEMAP_PALETTE(8)
 
@@ -339,9 +331,9 @@ void battle_begin_rounds(struct TaskNode *task)
     {
         hero = gWorld->heroes[1];
         if (hero->gearEffect[WORN_BADGE] == GEAR_EFFECT_POW_UP)
-            status_change_pow(hero, FIXED(1.5), 200);
+            status_change_pow(hero, 0x180, 200);
         if (hero->gearEffect[WORN_PANTS] == GEAR_EFFECT_DEF_UP)
-            status_change_def(hero, FIXED(1.5), 200);
+            status_change_def(hero, 0x180, 200);
 
         gWorld->turnOrder = hero->gearEffect[WORN_PANTS] == GEAR_EFFECT_AFTER_MARIO ? TURN_ORDER_AFTER_MARIO
                             : hero->gearEffect[WORN_PANTS] == GEAR_EFFECT_BEFORE_MARIO
@@ -351,9 +343,9 @@ void battle_begin_rounds(struct TaskNode *task)
 
     hero = gWorld->heroes[0];
     if (hero->gearEffect[WORN_BADGE] == GEAR_EFFECT_POW_UP)
-        status_change_pow(hero, FIXED(1.5), 200);
+        status_change_pow(hero, 0x180, 200);
     if (hero->gearEffect[WORN_PANTS] == GEAR_EFFECT_DEF_UP)
-        status_change_def(hero, FIXED(1.5), 200);
+        status_change_def(hero, 0x180, 200);
 
     listCount = 0;
     slotList = gWorld->items;
@@ -390,7 +382,7 @@ static void battle_begin_wait(struct TaskNode *task)
             gWorld->lastTarget[bro] = NO_LAST_TARGET;
         }
 
-        MEM_FILL(ALL_PIXELS(3), OBJ_TILES(BOX_TILE), 16 * TILE_SIZE_4BPP);
+        gMemFill(ALL_PIXELS(3), OBJ_TILES(BOX_TILE), 16 * TILE_SIZE_4BPP);
         gWorld->phase = BATTLE_PHASE_TURNS;
         battle_raise_events(BATTLE_EVENT_BEGUN);
         gWorld->params->fadeColour = 0;
@@ -594,7 +586,7 @@ static void turn_start(struct TaskNode *owner)
     {
         if (--battler->turns.down == 0)
         {
-            hero_jump_in_place(&battler->body, 16, FIXED(5));
+            hero_jump_in_place(&battler->body, 16, 0x500);
             gWorkBuf->savedState = owner->fn;
             owner->fn = turn_wait_got_up;
             battler->status &= ~STATUS_NO_TURN;
@@ -653,8 +645,8 @@ static void turn_regen_effect(struct TaskNode *owner)
     if (is_unpacking() == 0)
     {
         obj = gWorld->active;
-        effect_spawn_at(gItemEffects[(u16)owner->index], TO_PIXELS(obj->body.posX),
-                        TO_PIXELS(obj->body.posY) + 2, TO_PIXELS(obj->body.posZ) - 2, &obj->body);
+        effect_spawn_at(gItemEffects[(u16)owner->index], obj->body.posX / ONE_PIXEL,
+                        obj->body.posY / ONE_PIXEL + 2, obj->body.posZ / ONE_PIXEL - 2, &obj->body);
         owner->fn = turn_regen_apply;
     }
 }
@@ -677,18 +669,18 @@ static void turn_regen_apply(struct TaskNode *owner)
     switch (kind)
     {
     case REGEN_HP:
-        heal_popup_spawn(owner->x, TO_PIXELS(body->baseX), TO_PIXELS(body->baseY), part_height(bro), kind);
+        heal_popup_spawn(owner->x, body->baseX / ONE_PIXEL, body->baseY / ONE_PIXEL, part_height(bro), kind);
         break;
 
     case REGEN_BP:
-        heal_popup_spawn(owner->y, TO_PIXELS(body->baseX), TO_PIXELS(body->baseY), part_height(bro), 1);
+        heal_popup_spawn(owner->y, body->baseX / ONE_PIXEL, body->baseY / ONE_PIXEL, part_height(bro), 1);
         break;
 
     case REGEN_HP | REGEN_BP:
-        heal_popup_spawn(owner->x, TO_PIXELS(body->baseX) + 12, TO_PIXELS(body->baseY) + 4, part_height(bro),
-                         1);
-        heal_popup_spawn(owner->y, TO_PIXELS(body->baseX) - 12, TO_PIXELS(body->baseY) - 4, part_height(bro),
-                         1);
+        heal_popup_spawn(owner->x, body->baseX / ONE_PIXEL + 12, body->baseY / ONE_PIXEL + 4,
+                         part_height(bro), 1);
+        heal_popup_spawn(owner->y, body->baseX / ONE_PIXEL - 12, body->baseY / ONE_PIXEL - 4,
+                         part_height(bro), 1);
         break;
     }
 
@@ -793,7 +785,7 @@ static void turn_count_statuses(struct TaskNode *owner)
         if (--battler->turns.pow == 0)
         {
             battler->status &= ~STATUS_POW;
-            battler->powScale = FIXED(1);
+            battler->powScale = 0x100;
         }
     }
 
@@ -802,7 +794,7 @@ static void turn_count_statuses(struct TaskNode *owner)
         if (--battler->turns.def == 0)
         {
             battler->status &= ~STATUS_DEF;
-            battler->defScale = FIXED(1);
+            battler->defScale = 0x100;
         }
     }
 
@@ -811,7 +803,7 @@ static void turn_count_statuses(struct TaskNode *owner)
         if (--battler->turns.speed == 0)
         {
             battler->status &= ~STATUS_SPEED;
-            battler->speedScale = FIXED(1);
+            battler->speedScale = 0x100;
         }
     }
 
@@ -980,8 +972,8 @@ void ko_pick_up_start(struct TaskNode *owner)
     }
 
     sprite_set_action(body, KO_HURRY_OVER, images, 0);
-    path_set_end(body, dest_x, dest_y, 0, FIXED(1));
-    path_set_jump(body, PIXELS(4), 32);
+    path_set_end(body, dest_x, dest_y, 0, 0x100);
+    path_set_jump(body, 4 * ONE_PIXEL, 32);
     owner->fn = ko_pick_up_land;
     owner->fn(owner);
 
@@ -1059,7 +1051,7 @@ static void ko_put_down_start(struct TaskNode *owner)
     carrierSprite = carrier->sprite;
     carried->sprite->endMode = ANIM_HOLD_LAST;
     carrierSprite->endMode = ANIM_HOLD_LAST;
-    carried->posX -= PIXELS(22);
+    carried->posX -= 22 * ONE_PIXEL;
 
     owner->fn = ko_put_down_jump;
 }
@@ -1075,8 +1067,8 @@ static void ko_put_down_jump(struct TaskNode *owner)
         carried = &gWorld->heroes[gWorld->koHero]->body;
         sprite_set_action(carrier, KO_JUMP_HOME, SAME_SPRITE, 0);
         sprite_set_action(carried, KO_LIE, SAME_SPRITE, 0);
-        path_set_end(carrier, gWorld->koHero ? 54 : 40, gWorld->koHero ? 92 : 124, 0, FIXED(1));
-        path_set_jump(carrier, PIXELS(4), 32);
+        path_set_end(carrier, gWorld->koHero ? 54 : 40, gWorld->koHero ? 92 : 124, 0, 0x100);
+        path_set_jump(carrier, 4 * ONE_PIXEL, 32);
         owner->fn = ko_put_down_land;
         owner->fn(owner);
 
@@ -1300,20 +1292,20 @@ static void turn_bros_step_forward(struct TaskNode *owner)
         if (i == 1)
         {
             if (gWorld->active == bro)
-                slot_set_target(bro->slot, TO_PIXELS(bro->homeX) + 18, TO_PIXELS(bro->body.baseY), 0, 1);
+                slot_set_target(bro->slot, bro->homeX / ONE_PIXEL + 18, bro->body.baseY / ONE_PIXEL, 0, 1);
             else
-                slot_set_target(bro->slot, TO_PIXELS(bro->homeX) - 16, TO_PIXELS(bro->body.baseY), 0, 1);
+                slot_set_target(bro->slot, bro->homeX / ONE_PIXEL - 16, bro->body.baseY / ONE_PIXEL, 0, 1);
         }
         else if (gWorld->heroes[1] != NULL)
         {
             if (gWorld->active == bro)
-                slot_set_target(bro->slot, TO_PIXELS(bro->homeX) + 4, TO_PIXELS(bro->body.baseY), 0, 1);
+                slot_set_target(bro->slot, bro->homeX / ONE_PIXEL + 4, bro->body.baseY / ONE_PIXEL, 0, 1);
             else
-                slot_set_target(bro->slot, TO_PIXELS(bro->homeX) - 30, TO_PIXELS(bro->body.baseY), 0, 1);
+                slot_set_target(bro->slot, bro->homeX / ONE_PIXEL - 30, bro->body.baseY / ONE_PIXEL, 0, 1);
         }
         else
         {
-            slot_set_target(bro->slot, TO_PIXELS(bro->homeX) + 11, TO_PIXELS(bro->body.baseY), 0, 1);
+            slot_set_target(bro->slot, bro->homeX / ONE_PIXEL + 11, bro->body.baseY / ONE_PIXEL, 0, 1);
         }
 
         slot_set_move_time(bro->slot, 4);
@@ -1354,7 +1346,7 @@ static void turn_bros_stand(struct TaskNode *owner)
         }
     }
 
-    MEM_COPY((u8 *)gBattlePictures + *(gBattlePictures + gBattlePictureIds[15 + (gSys.gbPlayer != 0)]),
+    MEM_COPY(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[15 + (gSys.gbPlayer != 0)]],
              OBJ_PALETTE(14), PALETTE_SIZE);
     gSys.objPalDirty |= 1 << 14;
     hint_window_open_sliding();
@@ -1560,8 +1552,8 @@ static void turn_aim_solo_attack(void)
                 break;
             }
 
-            if (target != NULL && TO_PIXELS(enemy->body.baseX) + enemy->setup->ofsX >=
-                                      TO_PIXELS(target->body.baseX) + target->setup->ofsX)
+            if (target != NULL && enemy->body.baseX / ONE_PIXEL + enemy->setup->ofsX >=
+                                      target->body.baseX / ONE_PIXEL + target->setup->ofsX)
             {
                 continue;
             }
@@ -1845,8 +1837,8 @@ static void turn_choose_bros_attack(struct TaskNode *owner)
                         break;
                     }
 
-                    if (best != NULL && TO_PIXELS(enemy->body.baseX) + enemy->setup->ofsX >=
-                                            TO_PIXELS(best->body.baseX) + best->setup->ofsX)
+                    if (best != NULL && enemy->body.baseX / ONE_PIXEL + enemy->setup->ofsX >=
+                                            best->body.baseX / ONE_PIXEL + best->setup->ofsX)
                     {
                         continue;
                     }
@@ -2197,9 +2189,9 @@ static void target_marks_place(void)
 
     if (target != NULL)
     {
-        m->x = active->body.baseX - PIXELS(4);
+        m->x = active->body.baseX - 4 * ONE_PIXEL;
         m->y = active->body.baseY;
-        m->z = active->homeZ + PIXELS(48);
+        m->z = active->homeZ + 48 * ONE_PIXEL;
         m->flip = 1;
         m = m->next;
 
@@ -2227,16 +2219,16 @@ static void target_marks_place(void)
             {
                 if (fig->body.side == SIDE_ENEMY)
                 {
-                    m->x = fig->body.baseX + PIXELS(fig->setup->ofsX);
-                    m->y = fig->body.baseY + PIXELS(fig->setup->ofsY);
-                    m->z = fig->body.baseZ + PIXELS(fig->setup->ofsZ);
+                    m->x = fig->body.baseX + fig->setup->ofsX * ONE_PIXEL;
+                    m->y = fig->body.baseY + fig->setup->ofsY * ONE_PIXEL;
+                    m->z = fig->body.baseZ + fig->setup->ofsZ * ONE_PIXEL;
                     m->flip = 0;
                 }
                 else
                 {
-                    m->x = fig->body.baseX + PIXELS(4);
+                    m->x = fig->body.baseX + 4 * ONE_PIXEL;
                     m->y = fig->body.baseY;
-                    m->z = PIXELS(8);
+                    m->z = 8 * ONE_PIXEL;
                     m->flip = 1;
                 }
 
@@ -2257,9 +2249,9 @@ static void target_marks_place(void)
         u32 side = (*figp)->body.side;
         if (side != SIDE_OUT || (*figp)->untargetable)
             figp = &gWorld->slots[SLOT_LUIGI];
-        m->x = (*figp)->body.baseX + PIXELS((*figp)->setup->ofsX);
-        m->y = (*figp)->body.baseY + PIXELS((*figp)->setup->ofsY);
-        m->z = (*figp)->body.baseZ + PIXELS(32);
+        m->x = (*figp)->body.baseX + (*figp)->setup->ofsX * ONE_PIXEL;
+        m->y = (*figp)->body.baseY + (*figp)->setup->ofsY * ONE_PIXEL;
+        m->z = (*figp)->body.baseZ + 32 * ONE_PIXEL;
         m->flip = 1;
         m = m->next;
     }
@@ -2329,8 +2321,8 @@ static void target_marks_show(struct TaskNode *owner)
         {
             sprite = sprite_create(SPRITE_BATTLE_ICONS, gWorld->cursor->sprite->anim, 2, 1);
             sprite_show(sprite);
-            sprite->x = TO_PIXELS(cand->body.baseX) + 32;
-            sprite->y = TO_PIXELS(cand->body.baseY) - 4;
+            sprite->x = cand->body.baseX / ONE_PIXEL + 32;
+            sprite->y = cand->body.baseY / ONE_PIXEL - 4;
             sprite->frame = gWorld->cursor->sprite->frame;
             sprite->frameTime = gWorld->cursor->sprite->frameTime + 1;
             gWorld->nameSign = sprite;
@@ -2891,7 +2883,7 @@ static u32 battle_actors_step(void)
                 {
                     /* the state ended: stop its motion */
                     if (obj->part->id < 0)
-                        obj->sprite->animSpeed = ANIM_SPEED(1);
+                        obj->sprite->animSpeed = 16;
 
                     obj->arrived = 0;
                     obj->motionStart = 0;
@@ -3423,7 +3415,7 @@ static void result_screen_load(struct TaskNode *owner)
         glyphIndex = gBattlePictureIds[0];
     }
 
-    queue_tile_upload(2, (u8 *)gBattlePictures + *(gBattlePictures + glyphIndex), BG_TILES(2, 0),
+    queue_tile_upload(2, gBattlePictures + ((u32 *)gBattlePictures)[glyphIndex], BG_TILES(2, 0),
                       114 * TILE_SIZE_4BPP, NULL, 0);
     load_sprite_tiles(SPRITE_RESULT);
     load_sprite_tiles(SPRITE_MARIO_WIN);
@@ -3486,9 +3478,9 @@ static void result_bros_walk_up(struct TaskNode *owner)
         bro = gWorld->heroes[i];
         if (bro != NULL && bro->body.side == SIDE_HERO)
         {
-            bro->body.posX += -PIXELS(3);
-            if (bro->body.posX < PIXELS(gWorld->battleMap->camera_x()) + PIXELS(32))
-                bro->homeX = bro->body.posX = PIXELS(gWorld->battleMap->camera_x()) + PIXELS(32);
+            bro->body.posX += -3 * ONE_PIXEL;
+            if (bro->body.posX < gWorld->battleMap->camera_x() * ONE_PIXEL + 32 * ONE_PIXEL)
+                bro->homeX = bro->body.posX = gWorld->battleMap->camera_x() * ONE_PIXEL + 32 * ONE_PIXEL;
             else
                 walking = 1;
         }
@@ -3500,17 +3492,51 @@ static void result_bros_walk_up(struct TaskNode *owner)
     if (gWorld->heroes[1] != NULL)
     {
         if (gWorld->heroes[0]->body.side == SIDE_HERO)
-            gWorld->tileWindow->copy_rect(1, 7, 5, 7, 6, RESULT_LABELS, LABEL_DIM);
+            gWorld->tileWindow->copy_rect(
+                1, 7, 5, 7, 6,
+                (u16 *)(gBattlePictures +
+                        ((u32 *)gBattlePictures)
+                            [gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
+                                               : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
+                                               : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
+                                                                           : PICTURE_LABELS]]),
+                LABEL_DIM);
         if (gWorld->heroes[1]->body.side == SIDE_HERO)
-            gWorld->tileWindow->copy_rect(1, 7, 11, 7, 6, RESULT_LABELS + 6 * 32, LABEL_DIM);
+            gWorld->tileWindow->copy_rect(
+                1, 7, 11, 7, 6,
+                (u16 *)(gBattlePictures +
+                        ((u32 *)gBattlePictures)
+                            [gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
+                                               : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
+                                               : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
+                                                                           : PICTURE_LABELS]]) +
+                    6 * 32,
+                LABEL_DIM);
     }
     else
     {
         anim = gWorld->heroes[0]->id;
         if (anim == -1)
-            gWorld->tileWindow->copy_rect(1, 7, 5, 7, 6, RESULT_LABELS, LABEL_DIM);
+            gWorld->tileWindow->copy_rect(
+                1, 7, 5, 7, 6,
+                (u16 *)(gBattlePictures +
+                        ((u32 *)gBattlePictures)
+                            [gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
+                                               : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
+                                               : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
+                                                                           : PICTURE_LABELS]]),
+                LABEL_DIM);
         else if (anim == -2)
-            gWorld->tileWindow->copy_rect(1, 7, 5, 7, 6, RESULT_LABELS + 6 * 32, LABEL_DIM);
+            gWorld->tileWindow->copy_rect(
+                1, 7, 5, 7, 6,
+                (u16 *)(gBattlePictures +
+                        ((u32 *)gBattlePictures)
+                            [gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
+                                               : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
+                                               : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
+                                                                           : PICTURE_LABELS]]) +
+                    6 * 32,
+                LABEL_DIM);
     }
 
     /* the frame around the list of rewards, n tile rows high */
@@ -3518,12 +3544,57 @@ static void result_bros_walk_up(struct TaskNode *owner)
     if (gWorld->iconCount != 0)
         n = (gWorld->iconCount * 11 + 1) / 8 + 2;
 
-    gWorld->tileWindow->copy_rect(1, 14, 5, 16, n - 1, RESULT_LABELS + 6 + 1, TILEMAP_PALETTE(8));
-    gWorld->tileWindow->copy_rect(1, 14, n + 4, 16, 1, RESULT_LABELS + 6 * 32 + 7, TILEMAP_PALETTE(8));
-    gWorld->tileWindow->copy_rect(1, 14, n + 5, 16, 1, RESULT_LABELS + 7 * 32 + 7, TILEMAP_PALETTE(8));
-    gWorld->tileWindow->copy_rect(1, 14, 13, 7, 4, RESULT_LABELS + 8 * 32 + 7, TILEMAP_PALETTE(8));
+    gWorld->tileWindow->copy_rect(
+        1, 14, 5, 16, n - 1,
+        (u16 *)(gBattlePictures +
+                ((u32 *)
+                     gBattlePictures)[gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
+                                                        : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
+                                                        : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
+                                                                                    : PICTURE_LABELS]]) +
+            6 + 1,
+        TILEMAP_PALETTE(8));
+    gWorld->tileWindow->copy_rect(
+        1, 14, n + 4, 16, 1,
+        (u16 *)(gBattlePictures +
+                ((u32 *)
+                     gBattlePictures)[gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
+                                                        : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
+                                                        : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
+                                                                                    : PICTURE_LABELS]]) +
+            6 * 32 + 7,
+        TILEMAP_PALETTE(8));
+    gWorld->tileWindow->copy_rect(
+        1, 14, n + 5, 16, 1,
+        (u16 *)(gBattlePictures +
+                ((u32 *)
+                     gBattlePictures)[gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
+                                                        : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
+                                                        : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
+                                                                                    : PICTURE_LABELS]]) +
+            7 * 32 + 7,
+        TILEMAP_PALETTE(8));
+    gWorld->tileWindow->copy_rect(
+        1, 14, 13, 7, 4,
+        (u16 *)(gBattlePictures +
+                ((u32 *)
+                     gBattlePictures)[gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
+                                                        : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
+                                                        : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
+                                                                                    : PICTURE_LABELS]]) +
+            8 * 32 + 7,
+        TILEMAP_PALETTE(8));
 
-    gWorld->tileWindow->copy_rect(1, 21, 13, 7, 4, RESULT_LABELS + 8 * 32 + 14, LABEL_DIM);
+    gWorld->tileWindow->copy_rect(
+        1, 21, 13, 7, 4,
+        (u16 *)(gBattlePictures +
+                ((u32 *)
+                     gBattlePictures)[gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
+                                                        : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
+                                                        : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
+                                                                                    : PICTURE_LABELS]]) +
+            8 * 32 + 14,
+        LABEL_DIM);
     gWorld->tileWindow->slot_set(2, 0, 15, 6, 15, 11);
     gWorld->tileWindow->slot_fill(2, 0x90);
 
@@ -3558,7 +3629,7 @@ static void result_draw_rewards(struct TaskNode *owner)
 
     if (row == 0)
     {
-        MEM_FILL(0, tiles, 135 * TILE_SIZE_4BPP);
+        gMemFill(0, tiles, 135 * TILE_SIZE_4BPP);
         gWorld->levelNumber = draw_task_add(reward_icons_draw, NULL);
     }
 
@@ -3862,17 +3933,43 @@ static void result_count_up(struct TaskNode *owner)
         {
             play_sound(SE_COUNT, -1);
             result_bro_pose(gWorld->heroes[0]);
-            gWorld->tileWindow->copy_rect(1, 7, 5, 7, 6, RESULT_LABELS, LABEL_LIT);
+            gWorld->tileWindow->copy_rect(
+                1, 7, 5, 7, 6,
+                (u16 *)(gBattlePictures +
+                        ((u32 *)gBattlePictures)
+                            [gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
+                                               : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
+                                               : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
+                                                                           : PICTURE_LABELS]]),
+                LABEL_LIT);
         }
 
         if (gWorld->heroes[1]->body.side == SIDE_HERO && owner->timer == 90)
         {
             result_bro_pose(gWorld->heroes[1]);
-            gWorld->tileWindow->copy_rect(1, 7, 11, 7, 6, RESULT_LABELS + 6 * 32, LABEL_LIT);
+            gWorld->tileWindow->copy_rect(
+                1, 7, 11, 7, 6,
+                (u16 *)(gBattlePictures +
+                        ((u32 *)gBattlePictures)
+                            [gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
+                                               : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
+                                               : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
+                                                                           : PICTURE_LABELS]]) +
+                    6 * 32,
+                LABEL_LIT);
         }
 
         if (owner->timer == 90)
-            gWorld->tileWindow->copy_rect(1, 21, 13, 7, 4, RESULT_LABELS + 8 * 32 + 14, LABEL_LIT);
+            gWorld->tileWindow->copy_rect(
+                1, 21, 13, 7, 4,
+                (u16 *)(gBattlePictures +
+                        ((u32 *)gBattlePictures)
+                            [gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
+                                               : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
+                                               : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
+                                                                           : PICTURE_LABELS]]) +
+                    8 * 32 + 14,
+                LABEL_LIT);
     }
     else
     {
@@ -3882,15 +3979,37 @@ static void result_count_up(struct TaskNode *owner)
 
             result_bro_pose(gWorld->heroes[0]);
             if (gWorld->heroes[0]->id == PART_ID_MARIO)
-                banner_tiles = RESULT_LABELS;
+                banner_tiles =
+                    (u16 *)(gBattlePictures +
+                            ((u32 *)gBattlePictures)
+                                [gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
+                                                   : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
+                                                   : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
+                                                                               : PICTURE_LABELS]]);
             else
-                banner_tiles = RESULT_LABELS + 6 * 32;
+                banner_tiles =
+                    (u16 *)(gBattlePictures +
+                            ((u32 *)gBattlePictures)
+                                [gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
+                                                   : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
+                                                   : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
+                                                                               : PICTURE_LABELS]]) +
+                    6 * 32;
 
             gWorld->tileWindow->copy_rect(1, 7, 5, 7, 6, banner_tiles, TILEMAP_PALETTE(8));
         }
 
         if (owner->timer == 60)
-            gWorld->tileWindow->copy_rect(1, 21, 13, 7, 4, RESULT_LABELS + 8 * 32 + 14, LABEL_LIT);
+            gWorld->tileWindow->copy_rect(
+                1, 21, 13, 7, 4,
+                (u16 *)(gBattlePictures +
+                        ((u32 *)gBattlePictures)
+                            [gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
+                                               : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
+                                               : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
+                                                                           : PICTURE_LABELS]]) +
+                    8 * 32 + 14,
+                LABEL_LIT);
     }
 
     if (owner->timer <= 109)
@@ -3902,17 +4021,43 @@ static void result_count_up(struct TaskNode *owner)
                 if (gWorld->heroes[0]->body.side == SIDE_HERO && owner->timer <= 89)
                 {
                     result_bro_pose(gWorld->heroes[0]);
-                    gWorld->tileWindow->copy_rect(1, 7, 5, 7, 6, RESULT_LABELS, LABEL_LIT);
+                    gWorld->tileWindow->copy_rect(
+                        1, 7, 5, 7, 6,
+                        (u16 *)(gBattlePictures +
+                                ((u32 *)gBattlePictures)
+                                    [gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
+                                                       : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
+                                                       : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
+                                                                                   : PICTURE_LABELS]]),
+                        LABEL_LIT);
                 }
 
                 if (gWorld->heroes[1]->body.side == SIDE_HERO && owner->timer <= 89)
                 {
                     result_bro_pose(gWorld->heroes[1]);
-                    gWorld->tileWindow->copy_rect(1, 7, 11, 7, 6, RESULT_LABELS + 6 * 32, LABEL_LIT);
+                    gWorld->tileWindow->copy_rect(
+                        1, 7, 11, 7, 6,
+                        (u16 *)(gBattlePictures +
+                                ((u32 *)gBattlePictures)
+                                    [gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
+                                                       : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
+                                                       : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
+                                                                                   : PICTURE_LABELS]]) +
+                            6 * 32,
+                        LABEL_LIT);
                 }
 
                 if (owner->timer <= 89)
-                    gWorld->tileWindow->copy_rect(1, 21, 13, 7, 4, RESULT_LABELS + 8 * 32 + 14, LABEL_LIT);
+                    gWorld->tileWindow->copy_rect(
+                        1, 21, 13, 7, 4,
+                        (u16 *)(gBattlePictures +
+                                ((u32 *)gBattlePictures)
+                                    [gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
+                                                       : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
+                                                       : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
+                                                                                   : PICTURE_LABELS]]) +
+                            8 * 32 + 14,
+                        LABEL_LIT);
             }
             else
             {
@@ -3920,15 +4065,37 @@ static void result_count_up(struct TaskNode *owner)
                 {
                     result_bro_pose(gWorld->heroes[0]);
                     if (gWorld->heroes[0]->id == PART_ID_MARIO)
-                        banner_tiles = RESULT_LABELS;
+                        banner_tiles = (u16 *)(gBattlePictures +
+                                               ((u32 *)gBattlePictures)
+                                                   [gBattlePictureIds
+                                                        [gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
+                                                         : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
+                                                         : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
+                                                                                     : PICTURE_LABELS]]);
                     else
-                        banner_tiles = RESULT_LABELS + 6 * 32;
+                        banner_tiles = (u16 *)(gBattlePictures +
+                                               ((u32 *)gBattlePictures)
+                                                   [gBattlePictureIds
+                                                        [gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
+                                                         : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
+                                                         : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
+                                                                                     : PICTURE_LABELS]]) +
+                                       6 * 32;
 
                     gWorld->tileWindow->copy_rect(1, 7, 5, 7, 6, banner_tiles, TILEMAP_PALETTE(8));
                 }
 
                 if (owner->timer <= 59)
-                    gWorld->tileWindow->copy_rect(1, 21, 13, 7, 4, RESULT_LABELS + 8 * 32 + 14, LABEL_LIT);
+                    gWorld->tileWindow->copy_rect(
+                        1, 21, 13, 7, 4,
+                        (u16 *)(gBattlePictures +
+                                ((u32 *)gBattlePictures)
+                                    [gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN
+                                                       : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN
+                                                       : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH
+                                                                                   : PICTURE_LABELS]]) +
+                            8 * 32 + 14,
+                        LABEL_LIT);
             }
 
             owner->timer = 110;
@@ -4064,12 +4231,13 @@ static void level_up_load_gfx(struct TaskNode *owner)
     load_sprite_tile_map(sign);
 
     queue_tile_upload(2,
-                      (u8 *)gBattlePictures + *(gBattlePictures + gBattlePictureIds[PICTURE_LEVEL_UP_TILES]),
+                      gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[PICTURE_LEVEL_UP_TILES]],
                       BG_TILES(2, 0), 73 * TILE_SIZE_4BPP, NULL, 0);
-    queue_tile_upload(2,
-                      (u8 *)gBattlePictures +
-                          *(gBattlePictures + gBattlePictureIds[PICTURE_LEVEL_UP_LANG_TILES + gSys.lang]),
-                      BG_TILES(2, 73), 41 * TILE_SIZE_4BPP, NULL, 0);
+    queue_tile_upload(
+        2,
+        gBattlePictures +
+            ((u32 *)gBattlePictures)[gBattlePictureIds[PICTURE_LEVEL_UP_LANG_TILES + gSys.lang]],
+        BG_TILES(2, 73), 41 * TILE_SIZE_4BPP, NULL, 0);
 
     owner->timer = 0;
     owner->step = 3;
@@ -4115,10 +4283,10 @@ static void level_up_bro_jumps(struct TaskNode *owner)
 
     bro = owner->data;
     index = owner->x;
-    dx = PIXELS(gWorld->battleMap->camera_x()) - (bro->body.posX - PIXELS(120));
-    dy = PIXELS(gWorld->battleMap->camera_y()) - (bro->body.posY - PIXELS(160));
-    dh = PIXELS(56) - bro->body.posZ;
-    bro->body.work[0] = jump_velocity(&vx, &vy, &vh, dx, dy, dh, dh + PIXELS(30), FIXED(10), FIXED(1), NULL);
+    dx = gWorld->battleMap->camera_x() * ONE_PIXEL - (bro->body.posX - 120 * ONE_PIXEL);
+    dy = gWorld->battleMap->camera_y() * ONE_PIXEL - (bro->body.posY - 160 * ONE_PIXEL);
+    dh = 56 * ONE_PIXEL - bro->body.posZ;
+    bro->body.work[0] = jump_velocity(&vx, &vy, &vh, dx, dy, dh, dh + 30 * ONE_PIXEL, 0xA00, 0x100, NULL);
 
     bro->body.dx = vx;
     bro->body.dy = vy;
@@ -4256,20 +4424,20 @@ static void level_number_shrink(struct TaskNode *obj)
     {
         affineIndex = gWorld->affineNext--;
         affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + affineIndex;
-        affine->pa = FIXED(1) - obj->timer;
+        affine->pa = 0x100 - obj->timer;
         affine->pb = 0;
         affine->pc = 0;
-        affine->pd = FIXED(1) - obj->timer;
+        affine->pd = 0x100 - obj->timer;
 
         x = obj->x;
 
         if (obj->index <= 8)
         {
-            x += DIV(PIXELS((104 - x) * obj->timer), PIXELS((256 - obj->timer) * 3));
+            x += DIV((104 - x) * obj->timer * ONE_PIXEL, (256 - obj->timer) * 3 * ONE_PIXEL);
         }
         else
         {
-            x += DIV(PIXELS((120 - x) * obj->timer), PIXELS((256 - obj->timer) * 3));
+            x += DIV((120 - x) * obj->timer * ONE_PIXEL, (256 - obj->timer) * 3 * ONE_PIXEL);
             if (obj->index == 9)
                 x += 4;
         }
@@ -4418,7 +4586,7 @@ static void level_up_slide_start(struct TaskNode *owner)
 
         owner->timer = 64;
         bro = owner->data;
-        bro->body.posX -= PIXELS(3);
+        bro->body.posX -= 3 * ONE_PIXEL;
         gWorld->nameSign->x -= 3;
         gWorld->levelNumber->x -= 3;
         gWorld->levelUpSign->x -= 3;
@@ -4441,7 +4609,7 @@ static void level_up_slide_left(struct TaskNode *owner)
     s32 row_y2;
     s32 width;
 
-    bro->body.posX += -PIXELS(3);
+    bro->body.posX += -3 * ONE_PIXEL;
     gWorld->nameSign->x -= 3;
     gWorld->levelNumber->x -= 3;
     gWorld->levelUpSign->x -= 3;
@@ -4453,7 +4621,7 @@ static void level_up_slide_left(struct TaskNode *owner)
 
     if (overshoot != 0)
     {
-        bro->body.posX -= PIXELS(overshoot);
+        bro->body.posX -= overshoot * ONE_PIXEL;
         gWorld->nameSign->x -= overshoot;
         gWorld->levelNumber->x -= overshoot;
         gWorld->levelUpSign->x -= overshoot;
@@ -4469,14 +4637,14 @@ static void level_up_slide_left(struct TaskNode *owner)
     {
         gWorld->tileWindow->copy_rect(
             1, 3, 4, 14, 13,
-            (u16 *)((u8 *)gBattlePictures + *(gBattlePictures + gBattlePictureIds[PICTURE_MARIO])),
+            (u16 *)(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[PICTURE_MARIO]]),
             TILEMAP_PALETTE(8));
     }
     else
     {
         gWorld->tileWindow->copy_rect(
             1, 3, 4, 14, 13,
-            (u16 *)((u8 *)gBattlePictures + *(gBattlePictures + gBattlePictureIds[PICTURE_LUIGI])),
+            (u16 *)(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[PICTURE_LUIGI]]),
             TILEMAP_PALETTE(8));
     }
 
@@ -4509,7 +4677,7 @@ static void level_up_show_stats(struct TaskNode *owner)
     REG_BUF_BG3HOFS = 0;
     gWorld->tileWindow->copy_rect(
         0, 12, 5, 6, 12,
-        (u16 *)((u8 *)gBattlePictures + *(gBattlePictures + gBattlePictureIds[PICTURE_STAT_BARS])),
+        (u16 *)(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[PICTURE_STAT_BARS]]),
         TILEMAP_PALETTE(9) | 512);
     gWorld->levelUpBorder = task_list_add(&gWorld->lateTasks, level_up_border_start);
     owner->fn = level_up_count_stats;
@@ -4564,7 +4732,7 @@ static void level_up_count_stats(struct TaskNode *owner)
         if (gWorld->resultCounts[i]->gain->until == owner->timer + 1)
             gWorld->tileWindow->copy_rect(
                 0, 12, 5 + i * 2, 6, 2,
-                (u16 *)((u8 *)gBattlePictures + *(gBattlePictures + gBattlePictureIds[PICTURE_STAT_BARS])) +
+                (u16 *)(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[PICTURE_STAT_BARS]]) +
                     i * 64,
                 TILEMAP_PALETTE(8) | 512);
     }
@@ -4580,7 +4748,7 @@ static void level_up_count_stats(struct TaskNode *owner)
 
             gWorld->tileWindow->copy_rect(
                 0, 12, 5, 6, 12,
-                (u16 *)((u8 *)gBattlePictures + *(gBattlePictures + gBattlePictureIds[PICTURE_STAT_BARS])),
+                (u16 *)(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[PICTURE_STAT_BARS]]),
                 TILEMAP_PALETTE(8) | 512);
         }
     }
@@ -4630,8 +4798,8 @@ static void level_up_count_stats(struct TaskNode *owner)
         lakitu->side = SIDE_OUT;
         gWorld->active = NULL;
 
-        cursor_place(TO_PIXELS(lakitu->baseX), TO_PIXELS(lakitu->baseY), 112 - gWorld->battleMap->camera_y(),
-                     LEVEL_UP_CURSOR_COMES, SPRITE_LEVEL_UP);
+        cursor_place(lakitu->baseX / ONE_PIXEL, lakitu->baseY / ONE_PIXEL,
+                     112 - gWorld->battleMap->camera_y(), LEVEL_UP_CURSOR_COMES, SPRITE_LEVEL_UP);
         cursor = gWorld->cursor;
         rowY = 28;
         sprite = cursor->sprite;
@@ -4659,14 +4827,14 @@ static void bonus_cursor_slide_in(struct TaskNode *owner)
     s32 screenZ;
 
     cursor->posX = lakitu->posX -= ONE_PIXEL;
-    screenX = TO_PIXELS(lakitu->posX);
+    screenX = lakitu->posX / ONE_PIXEL;
     screenY = 0;
     screenZ = 0;
 
     gWorld->battleMap->world_to_screen(&screenX, &screenY, &screenZ, 0);
     if (screenX <= 208)
     {
-        cursor->posX = lakitu->posX = PIXELS(gWorld->battleMap->camera_x()) + PIXELS(208);
+        cursor->posX = lakitu->posX = gWorld->battleMap->camera_x() * ONE_PIXEL + 208 * ONE_PIXEL;
         sprite_set_action(cursor, LEVEL_UP_CURSOR_TURNS, SAME_SPRITE, 0);
         gWorld->commandCursor = 0;
 
@@ -4682,7 +4850,7 @@ static void bonus_cursor_ready(struct TaskNode *owner)
     if (cursor->sprite->animDone)
     {
         sprite_set_action(cursor, LEVEL_UP_CURSOR_POINTS, SAME_SPRITE, 0);
-        cursor->sprite->animSpeed = ANIM_SPEED(1);
+        cursor->sprite->animSpeed = 16;
         owner->fn = bonus_choose_stat;
     }
 }
@@ -4709,14 +4877,14 @@ static void bonus_choose_stat(struct TaskNode *owner)
     if (row < 0)
     {
         row = 5;
-        cursor_set_position(TO_PIXELS(cursor->baseX), TO_PIXELS(cursor->baseY),
+        cursor_set_position(cursor->baseX / ONE_PIXEL, cursor->baseY / ONE_PIXEL,
                             32 - gWorld->battleMap->camera_y());
     }
 
     if (row > 5)
     {
         row = 0;
-        cursor_set_position(TO_PIXELS(cursor->baseX), TO_PIXELS(cursor->baseY),
+        cursor_set_position(cursor->baseX / ONE_PIXEL, cursor->baseY / ONE_PIXEL,
                             112 - gWorld->battleMap->camera_y());
     }
 
@@ -4734,8 +4902,8 @@ static void bonus_choose_stat(struct TaskNode *owner)
         rowY = row << 4;
         rowY += 48;
         z = 160 - (cameraY + rowY);
-        x = TO_PIXELS(cursor->baseX);
-        y = TO_PIXELS(cursor->baseY);
+        x = cursor->baseX / ONE_PIXEL;
+        y = cursor->baseY / ONE_PIXEL;
         cursor_place(x, y, z, LEVEL_UP_CURSOR_POINTS, SPRITE_BATTLE_ICONS);
     }
 
@@ -4860,15 +5028,15 @@ static void bonus_digits_roll(u8 *digits, u32 level, u16 *statList, u16 *gains, 
 
     quotient = (s32)(level << 8) / 5;
     if (quotient < 256)
-        quotient = FIXED(1);
+        quotient = 0x100;
     scale = (scale * quotient) / 256;
 
     if (j == 1)
-        scale = (((scale - FIXED(1)) * 2) / 3) + FIXED(1);
+        scale = (((scale - 0x100) * 2) / 3) + 0x100;
     if (j == 2)
-        scale = ((scale - FIXED(1)) / 3) + FIXED(1);
+        scale = ((scale - 0x100) / 3) + 0x100;
     if (j == 3)
-        scale = FIXED(1);
+        scale = 0x100;
 
     pick = rand_below(4, mt19937_next()) * 5;
     for (i = 0; i < 5; i++)
@@ -4980,7 +5148,7 @@ static u32 bonus_roulette_draw(struct TaskNode *owner, s32 framesPerDigit)
     rowY = (gWorld->commandCursor * 2 + 5) * 8;
 
     /* roll progress: 0..63 is a quarter turn of the sine table */
-    angle = UDIV(frame << 6, framesPerDigit);
+    angle = DIV(frame << 6, framesPerDigit);
     draw_big_number_rolling(owner->index, prevBcd, number_right_edge(owner->index, 184), rowY, angle);
     return frame | digit << ROULETTE_DIGIT_SHIFT;
 }
@@ -5002,7 +5170,7 @@ static void bonus_roulette_run(struct TaskNode *owner)
     else if (gSys.keys[1].pressed & B_BUTTON)
     {
         sprite_set_action(cursor, LEVEL_UP_CURSOR_GRABS, SAME_SPRITE, 11);
-        cursor->sprite->animSpeed = ANIM_SPEED(-1);
+        cursor->sprite->animSpeed = -16;
         play_sound(SE_MENU_BACK, -1);
         owner->fn = bonus_cursor_ready;
         sound_stop_song(SE_BONUS_ROULETTE);
@@ -5226,11 +5394,11 @@ static void level_up_border_start(struct TaskNode *owner)
 {
     gWorld->tileWindow->copy_rect(
         1, 0, 0, 30, 2,
-        (u16 *)((u8 *)gBattlePictures + *(gBattlePictures + gBattlePictureIds[PICTURE_BORDER])),
+        (u16 *)(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[PICTURE_BORDER]]),
         TILEMAP_PALETTE(8));
     gWorld->tileWindow->copy_rect(
         1, 0, 18, 30, 2,
-        (u16 *)((u8 *)gBattlePictures + *(gBattlePictures + gBattlePictureIds[PICTURE_BORDER])),
+        (u16 *)(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[PICTURE_BORDER]]),
         TILEMAP_PALETTE(8));
     owner->x = 0; /* border frame */
     owner->timer = 0;
@@ -5249,12 +5417,12 @@ static void level_up_border_anim(struct TaskNode *owner)
         owner->x = owner->x ^ 1;
         gWorld->tileWindow->copy_rect(
             1, 0, 0, 30, 2,
-            (u16 *)((u8 *)gBattlePictures + *(gBattlePictures + gBattlePictureIds[PICTURE_BORDER])) +
+            (u16 *)(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[PICTURE_BORDER]]) +
                 owner->x * 2,
             TILEMAP_PALETTE(8));
         gWorld->tileWindow->copy_rect(
             1, 0, 18, 30, 2,
-            (u16 *)((u8 *)gBattlePictures + *(gBattlePictures + gBattlePictureIds[PICTURE_BORDER])) +
+            (u16 *)(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[PICTURE_BORDER]]) +
                 owner->x * 2,
             TILEMAP_PALETTE(8));
     }
@@ -5270,7 +5438,7 @@ static void level_up_bro_returns(struct TaskNode *owner)
 
     obj = owner->data;
     if (set_velocity_3d(&stepX, &stepY, &stepH, obj->homeX - obj->body.posX, obj->homeY - obj->body.posY,
-                        obj->homeZ - obj->body.posZ, FIXED(4)) > FIXED(4.5))
+                        obj->homeZ - obj->body.posZ, 0x400) > 0x480)
     {
         obj->body.posX += stepX;
         obj->body.posY += stepY;
@@ -5312,7 +5480,7 @@ static void level_up_new_number(struct TaskNode *owner)
         gWorld->levelNumber->obj = (void *)digits;
         gWorld->levelNumber->timer = 30;
         vram = (u8 *)OBJ_VRAM;
-        MEM_FILL(0, vram + 912 * TILE_SIZE_4BPP, 32 * TILE_SIZE_4BPP);
+        gMemFill(0, vram + 912 * TILE_SIZE_4BPP, 32 * TILE_SIZE_4BPP);
 
         MEM_COPY(vram + ((digits & 0xF) * 2 + 73) * TILE_SIZE_4BPP, vram + 918 * TILE_SIZE_4BPP,
                  TILE_SIZE_4BPP);
@@ -5351,14 +5519,14 @@ static void level_up_ring_start(struct TaskNode *owner)
     {
         gWorld->tileWindow->copy_rect(
             1, 8, 4, 14, 13,
-            (u16 *)((u8 *)gBattlePictures + *(gBattlePictures + gBattlePictureIds[PICTURE_MARIO])),
+            (u16 *)(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[PICTURE_MARIO]]),
             TILEMAP_PALETTE(8));
     }
     else
     {
         gWorld->tileWindow->copy_rect(
             1, 8, 4, 14, 13,
-            (u16 *)((u8 *)gBattlePictures + *(gBattlePictures + gBattlePictureIds[PICTURE_LUIGI])),
+            (u16 *)(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[PICTURE_LUIGI]]),
             TILEMAP_PALETTE(8));
     }
 
@@ -5374,8 +5542,8 @@ static void level_up_ring_start(struct TaskNode *owner)
     orbit->sprite->prio3 = 0;
 
     orbit->work[CIRCLE_RADIUS] = 48;
-    orbit->posX += COSINE(0) * orbit->work[CIRCLE_RADIUS];
-    orbit->posZ += SINE(0) * orbit->work[CIRCLE_RADIUS];
+    orbit->posX += gCosineTable[0] / 64 * orbit->work[CIRCLE_RADIUS];
+    orbit->posZ += gSineTable[0] / 64 * orbit->work[CIRCLE_RADIUS];
 
     orbit->node = draw_node_take();
     orbit->node->sprite = orbit->sprite;
@@ -5383,9 +5551,10 @@ static void level_up_ring_start(struct TaskNode *owner)
 
     for (i = 1; i < 12; i++)
     {
-        angle = UDIV(i << 8, 12);
-        node = sprite_node_alloc(orbit->baseX + COSINE(angle) * orbit->work[CIRCLE_RADIUS], orbit->baseY,
-                                 orbit->baseZ + SINE(angle) * orbit->work[CIRCLE_RADIUS]);
+        angle = DIV(i << 8, 12);
+        node = sprite_node_alloc(orbit->baseX + gCosineTable[angle & 0xFF] / 64 * orbit->work[CIRCLE_RADIUS],
+                                 orbit->baseY,
+                                 orbit->baseZ + gSineTable[angle & 0xFF] / 64 * orbit->work[CIRCLE_RADIUS]);
         node->next = orbit->nodes;
         orbit->nodes = node;
     }
@@ -5410,11 +5579,11 @@ static void level_up_ring_grow(struct TaskNode *owner)
 
     for (node = (struct SpriteNode *)&chain->nodes, i = 0; i < 12; i++)
     {
-        angle = UDIV(i << 8, 12);
+        angle = DIV(i << 8, 12);
         scale = &chain->work[CIRCLE_RADIUS];
-        centerX = PIXELS(gWorld->battleMap->camera_x()) + PIXELS(SCREEN_WIDTH / 2);
-        node->x = centerX + COSINE(angle) * *scale;
-        node->z = SINE(angle) * *scale + PIXELS(80);
+        centerX = gWorld->battleMap->camera_x() * ONE_PIXEL + SCREEN_WIDTH / 2 * ONE_PIXEL;
+        node->x = centerX + gCosineTable[angle & 0xFF] / 64 * *scale;
+        node->z = gSineTable[angle & 0xFF] / 64 * *scale + 80 * ONE_PIXEL;
         node = node->next;
     }
 
@@ -5584,8 +5753,8 @@ static void bonus_cursor_slide_out(struct TaskNode *owner)
     s32 screenY;
     s32 screenZ;
 
-    cursor->posX = lakitu->posX += PIXELS(3);
-    screenX = TO_PIXELS(lakitu->posX);
+    cursor->posX = lakitu->posX += 3 * ONE_PIXEL;
+    screenX = lakitu->posX / ONE_PIXEL;
     screenY = 0;
     screenZ = 0;
 
@@ -5772,7 +5941,7 @@ static void hint_scene_notice(struct TaskNode *owner)
         owner->obj = emote;
         sprite_show(emote);
 
-        emote->x = TO_PIXELS(hero->baseX);
+        emote->x = hero->baseX / ONE_PIXEL;
         emote->y = (hero->baseY - hero->baseZ) / 256 + hero->ofsY - hero->ofsZ;
         emote->endMode = ANIM_HOLD_LAST;
 
@@ -5816,7 +5985,7 @@ static void hint_scene_other_asks(struct TaskNode *owner)
         sprite_set_anim(emote, EMOTE_ASKS, -1, NULL, 0);
         sprite_show(emote);
 
-        emote->x = TO_PIXELS(hero->baseX);
+        emote->x = hero->baseX / ONE_PIXEL;
         emote->y = (hero->baseY - hero->baseZ) / 256 + hero->ofsY - hero->ofsZ;
         emote->endMode = ANIM_HOLD_LAST;
 
@@ -5863,7 +6032,7 @@ static void hint_scene_tell(struct TaskNode *owner)
         sprite_set_anim(emote, WORD_ADVANCE_PICTURE, -1, NULL, 0);
         sprite_show(emote);
 
-        emote->x = TO_PIXELS(body->baseX);
+        emote->x = body->baseX / ONE_PIXEL;
         emote->y = (body->baseY - body->baseZ) / 256 + body->ofsY - body->ofsZ;
         emote->endMode = ANIM_HOLD_LAST;
 
@@ -5890,7 +6059,7 @@ static void hint_scene_other_wonders(struct TaskNode *owner)
         sprite_set_anim(emote, EMOTE_NOTICES, -1, NULL, 0);
         sprite_show(emote);
 
-        emote->x = TO_PIXELS(hero->baseX);
+        emote->x = hero->baseX / ONE_PIXEL;
         emote->y = (hero->baseY - hero->baseZ) / 256 + hero->ofsY - hero->ofsZ;
         emote->endMode = ANIM_HOLD_LAST;
 
@@ -6040,8 +6209,8 @@ static void game_over_wipe_start(struct TaskNode *owner)
         struct Actor *pose;
 
         pose = &world->heroes[world->heroes[1] != NULL && world->koHero]->body;
-        gWorkBuf->before.wipeCircle.x = TO_PIXELS(pose->baseX);
-        gWorkBuf->before.wipeCircle.y = TO_PIXELS(pose->baseY - pose->baseZ) - 8;
+        gWorkBuf->before.wipeCircle.x = pose->baseX / ONE_PIXEL;
+        gWorkBuf->before.wipeCircle.y = (pose->baseY - pose->baseZ) / ONE_PIXEL - 8;
         gWorkBuf->before.wipeCircle.radius = 240;
         world->screenWipe = new (0, "WIPE", 0) WipeTask(
             7, "WIPE", WIPE_CIRCLE_CLOSE, 360, &gWorkBuf->before.wipeCircle, 0, 55, game_over_wipe_done);
@@ -6202,7 +6371,7 @@ void game_over_start(void)
     world->menuOpen = 1;
     load_sprite_tiles(SPRITE_GAME_OVER);
     load_sprite_tile_map(SPRITE_GAME_OVER);
-    MEM_FILL(TWICE(TILEMAP_PALETTE(8)), BG_MAP(31), SCREEN_MAP_SIZE);
+    gMemFill(TWICE(TILEMAP_PALETTE(8)), BG_MAP(31), SCREEN_MAP_SIZE);
     text = late_task_add(game_over_show_text, NULL);
     text->timer = 0;
 }
@@ -6227,7 +6396,7 @@ static void game_over_prepare_bg(struct TaskNode *owner)
 {
     REG_BUF_BG2CNT |= 1;
     REG_BUF_BG3HOFS = REG_BUF_BG3VOFS = 0;
-    MEM_FILL(ALL_PIXELS(1), BG_TILES(2, 0), TILE_SIZE_4BPP);
+    gMemFill(ALL_PIXELS(1), BG_TILES(2, 0), TILE_SIZE_4BPP);
     owner->timer = 64;
 
     owner->step = 0;
@@ -6282,8 +6451,8 @@ static void game_over_wipe_done(void *shape)
     struct TaskNode *end;
 
     gWorld->fader->savedFrames = 0;
-    MEM_FILL(0, BG_PALETTE(0), BG_PLTT_SIZE);
-    MEM_FILL(0, OBJ_PALETTE(0), BG_PLTT_SIZE);
+    gMemFill(0, BG_PALETTE(0), BG_PLTT_SIZE);
+    gMemFill(0, OBJ_PALETTE(0), BG_PLTT_SIZE);
     gSys.objPalDirty = ALL_PALETTES;
     gSys.bgPalDirty = ALL_PALETTES;
     end = late_task_add(game_over_end, NULL);

@@ -8,8 +8,8 @@
 struct Room;
 
 /* How high the drifters rise while they wander, and how fast they go up and sideways */
-#define DRIFTER_HEIGHT       PIXELS(108)
-#define DRIFTER_WANDER_SPEED FIXED(2)
+#define DRIFTER_HEIGHT       (108 * ONE_PIXEL)
+#define DRIFTER_WANDER_SPEED 0x200
 
 void blooper_chase(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
 void drifter_run_unused(struct Room *room, struct Enemy *enemy);

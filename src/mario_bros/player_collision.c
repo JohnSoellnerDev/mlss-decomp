@@ -96,7 +96,7 @@ u8 mb_player_lift_pow(struct MbPlayer *player, u8 cell, s16 x, s16 y)
 {
     u16 index;
 
-    if (!CELL_IS_POW(cell))
+    if (cell < CELL_POW || cell > CELL_POW_HIT_TWICE + 3)
         return cell;
     if (player->holds)
         return cell;
@@ -146,14 +146,14 @@ void mb_player_check_floor(struct MbPlayer *player)
         return;
     if (player->airMode != AIR_NONE && player->vy < 0)
     {
-        if (CELL_IS_THIN(cell))
+        if (cell >= CELL_THIN && cell <= CELL_THIN + 3)
             player->passesUp = true;
         player->skids = false;
         return;
     }
 
     cell = mb_player_lift_pow(player, cell, x, y >> 8);
-    if (CELL_IS_BUMP(cell))
+    if (cell >= CELL_BUMP_LEFT && cell <= CELL_BUMP_RIGHT + 1)
     {
         player->vy = -JUMP_SPEED;
         player->airMode = mb_air_mode_without_floor(player->airMode);
@@ -172,10 +172,10 @@ void mb_player_check_floor(struct MbPlayer *player)
         return;
     }
 
-    if (!CELL_IS_THIN(cell))
+    if (cell < CELL_THIN || cell > CELL_THIN + 3)
         player->passesUp = false;
 
-    if (CELL_IS_BACKGROUND(cell))
+    if (cell >= CELL_BACKGROUND && cell <= CELL_BACKGROUND_LAST)
     {
         player->airMode = mb_air_mode_without_floor(player->airMode);
     }
@@ -187,7 +187,9 @@ void mb_player_check_floor(struct MbPlayer *player)
     {
         player->airMode = mb_air_mode_without_floor(player->airMode);
     }
-    else if (!CELL_IS_POW_BOTTOM(cell))
+    else if (!((cell >= CELL_POW + 2 && cell <= CELL_POW + 3) || cell == CELL_POW_HIT_ONCE + 2 ||
+               cell == CELL_POW_HIT_ONCE + 3 || cell == CELL_POW_HIT_TWICE + 2 ||
+               cell == CELL_POW_HIT_TWICE + 3))
     {
         u8 (*tileKindAt)(s16 x, s16 y);
         u8 floor;
@@ -206,7 +208,7 @@ void mb_player_check_floor(struct MbPlayer *player)
             y -= 0x400;
         }
 
-        if (CELL_IS_POW(cell) && player->skids)
+        if (cell >= CELL_POW && cell <= CELL_POW_HIT_TWICE + 3 && player->skids)
         {
             s32 vx = player->vx;
 
@@ -217,7 +219,7 @@ void mb_player_check_floor(struct MbPlayer *player)
             }
         }
 
-        if (CELL_IS_ICE(cell))
+        if (cell >= CELL_ICE && cell <= CELL_ICE + 1)
             player->onIce = true;
 
         player->airMode = AIR_NONE;
@@ -248,7 +250,8 @@ void mb_player_check_ceiling(struct MbPlayer *player)
     u8 cell = gMb.game->tileKindAt(x, y);
     s32 vy;
 
-    if (cell == CELL_AIR || CELL_IS_THIN(cell) || CELL_IS_BACKGROUND(cell))
+    if (cell == CELL_AIR || (cell >= CELL_THIN && cell <= CELL_THIN + 3) ||
+        (cell >= CELL_BACKGROUND && cell <= CELL_BACKGROUND_LAST))
         return;
     if (cell >= CELL_POW_HIT_ONCE + 2 && cell <= CELL_POW_HIT_ONCE + 3 && (y & 7) > 5)
         return;
@@ -298,7 +301,8 @@ void mb_player_leave_ceiling(struct MbPlayer *player)
     if (airMode == AIR_JUMP)
         y += 4;
     cell = gMb.game->tileKindAt(x, y);
-    if (cell == CELL_AIR || CELL_IS_THIN(cell) || CELL_IS_BACKGROUND(cell))
+    if (cell == CELL_AIR || (cell >= CELL_THIN && cell <= CELL_THIN + 3) ||
+        (cell >= CELL_BACKGROUND && cell <= CELL_BACKGROUND_LAST))
     {
         player->headInside = false;
         return;
@@ -322,7 +326,8 @@ void mb_player_check_wall_at(struct MbPlayer *player, s16 x, s16 y, s32 push)
 {
     u8 cell = gMb.game->tileKindAt(x, y);
 
-    if (cell == CELL_AIR || CELL_IS_THIN(cell) || CELL_IS_BACKGROUND(cell))
+    if (cell == CELL_AIR || (cell >= CELL_THIN && cell <= CELL_THIN + 3) ||
+        (cell >= CELL_BACKGROUND && cell <= CELL_BACKGROUND_LAST))
         return;
     if (cell >= CELL_POW_HIT_ONCE && cell <= CELL_POW_HIT_ONCE + 1 && (y & 0x700) < 0x200)
         return;

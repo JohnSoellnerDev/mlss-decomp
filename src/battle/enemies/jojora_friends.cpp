@@ -136,10 +136,10 @@ static void sister_hug_step_back(struct Actor *obj)
     sprite_set_action(obj, SISTER_STEPS_BACK, SAME_SPRITE, 0);
     sprite_set_action(obj->child, SISTER_STEPS_BACK, SAME_SPRITE, 0);
 
-    obj->targetX = obj->baseX + PIXELS(16);
+    obj->targetX = obj->baseX + 16 * ONE_PIXEL;
     obj->targetY = obj->baseY;
     obj->targetZ = obj->baseZ;
-    obj->motionSpeed = FIXED(1);
+    obj->motionSpeed = 0x100;
     obj->arrived = 1;
     obj->motionStart = 0;
     start_motion(obj);
@@ -154,10 +154,10 @@ static void sister_hug_approach(struct Actor *obj)
         sprite_set_action(obj, SISTER_COMES_CLOSER, SAME_SPRITE, 0);
         sprite_set_action(obj->child, SISTER_COMES_CLOSER, SAME_SPRITE, 0);
 
-        obj->targetX = obj->target->part->homeX + PIXELS(104);
+        obj->targetX = obj->target->part->homeX + 104 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
-        obj->motionSpeed = FIXED(1);
+        obj->motionSpeed = 0x100;
         obj->arrived = 1;
         obj->motionStart = 0;
         start_motion(obj);
@@ -181,10 +181,10 @@ static void sister_hug_leap(struct Actor *obj)
         obj->handlers[CONTACT_BODY] = sister_hug_touch;
         obj->work[SISTER_CAUGHT] = 0;
 
-        obj->targetX = obj->target->part->homeX + PIXELS(24);
+        obj->targetX = obj->target->part->homeX + 24 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
-        obj->motionSpeed = FIXED(1.6);
+        obj->motionSpeed = 0x199;
         obj->arrived = 1;
         obj->motionStart = 0;
         start_motion(obj);
@@ -224,7 +224,7 @@ static void sister_hug_grab(struct Actor *obj)
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
-        obj->motionSpeed = FIXED(3);
+        obj->motionSpeed = 0x300;
         obj->arrived = 1;
         obj->motionStart = 0;
         start_motion(obj);
@@ -267,8 +267,8 @@ static void sister_hug_grab(struct Actor *obj)
             sprite_set_action(obj, SISTER_HOLDS_HERO, SPRITE_SISTER_HUGS_MARIO + 4, 0);
         }
 
-        effect_spawn_at(EFFECT_SISTER_HUGS_MARIO, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_SISTER_HUGS_MARIO, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
     }
     else
     {
@@ -296,8 +296,8 @@ static void sister_hug_grab(struct Actor *obj)
             sprite_set_action(obj, SISTER_HOLDS_HERO, SPRITE_SISTER_HUGS_LUIGI + 4, 0);
         }
 
-        effect_spawn_at(EFFECT_SISTER_HUGS_LUIGI, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_SISTER_HUGS_LUIGI, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
     }
 
     play_sound(SE_TAKE_HOLD, -1);
@@ -330,7 +330,7 @@ static void sister_hug_release(struct Actor *obj)
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
-        obj->motionSpeed = FIXED(3);
+        obj->motionSpeed = 0x300;
         obj->arrived = 1;
         obj->motionStart = 0;
         start_motion(obj);
@@ -351,16 +351,16 @@ static void sister_roll_start(struct Actor *obj)
         sprite_set_action(obj, SISTER_WINKS_AT_MARIO, SAME_SPRITE, 0);
         sprite_set_action(obj->child, SISTER_WINKS_AT_MARIO, SAME_SPRITE, 0);
 
-        effect_spawn_at(EFFECT_SISTER_WINKS_AT_MARIO, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_SISTER_WINKS_AT_MARIO, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
     }
     else
     {
         sprite_set_action(obj, SISTER_WINKS_AT_LUIGI, SAME_SPRITE, 0);
         sprite_set_action(obj->child, SISTER_WINKS_AT_LUIGI, SAME_SPRITE, 0);
 
-        effect_spawn_at(EFFECT_SISTER_WINKS_AT_LUIGI, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_SISTER_WINKS_AT_LUIGI, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
     }
 
     play_sound(SE_WIND_UP, -1);
@@ -376,9 +376,9 @@ static void sister_roll_launch(struct Actor *obj)
         obj->child->attached = 0;
         sprite_set_action(obj, ONLY_ACTION, sister_ball_sprite(obj), 0);
         obj->posY = obj->target->part->homeY;
-        obj->posZ += PIXELS(48);
+        obj->posZ += 48 * ONE_PIXEL;
         obj->dh = 0;
-        obj->targetZ = PIXELS(3);
+        obj->targetZ = 3 * ONE_PIXEL;
         obj->dx = obj->shadow;
         obj->noShadow = 0;
         obj->shadow = 3;
@@ -393,18 +393,18 @@ static void sister_roll_launch(struct Actor *obj)
 
 static void sister_roll_fall(struct Actor *obj)
 {
-    obj->posX -= PIXELS(3);
+    obj->posX -= 3 * ONE_PIXEL;
     obj->posZ += obj->targetZ;
-    obj->targetZ -= FIXED(0.2);
+    obj->targetZ -= 0x33;
     obj->sprite->rotation += 256;
 
-    if (obj->posZ <= PIXELS(48))
+    if (obj->posZ <= 48 * ONE_PIXEL)
     {
         play_sound(SE_THUD, -1);
         play_sound(SE_ENEMY_CHARGE, -1);
-        effect_spawn_at(EFFECT_SISTER_BALL_LANDS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
-        obj->posZ = PIXELS(48);
+        effect_spawn_at(EFFECT_SISTER_BALL_LANDS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
+        obj->posZ = 48 * ONE_PIXEL;
         obj->timer = 10;
 
         obj->state = sister_roll_run;
@@ -416,23 +416,23 @@ static void sister_roll_run(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        effect_spawn_at(EFFECT_SISTER_BALL_DUST, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ) - 48, obj);
+        effect_spawn_at(EFFECT_SISTER_BALL_DUST, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL - 48, obj);
         obj->timer = 10;
     }
 
     obj->drawDepth = obj->target->drawDepth + 5;
-    obj->posX -= PIXELS(3);
+    obj->posX -= 3 * ONE_PIXEL;
     obj->sprite->rotation += 256;
 
     if (obj->target->state == hero_held_wait)
-        obj->target->posX -= PIXELS(3);
-    if (TO_PIXELS(obj->posX) <= -64)
+        obj->target->posX -= 3 * ONE_PIXEL;
+    if (obj->posX / ONE_PIXEL <= -64)
     {
         sound_stop_song(SE_ENEMY_CHARGE);
         play_sound(SE_BLAST, -1);
-        effect_spawn_at(EFFECT_SISTER_BUMP, 0, TO_PIXELS(obj->child->child->baseY),
-                        TO_PIXELS(obj->child->child->baseZ) - 48, obj);
+        effect_spawn_at(EFFECT_SISTER_BUMP, 0, obj->child->child->baseY / ONE_PIXEL,
+                        obj->child->child->baseZ / ONE_PIXEL - 48, obj);
         obj->state = sister_roll_toss_hero;
     }
 }
@@ -447,14 +447,14 @@ static void sister_roll_toss_hero(struct Actor *obj)
     obj->targetZ = obj->work[SISTER_LOOK];
     obj->targetX = obj->target->part->homeX;
     obj->targetY = obj->target->part->homeY;
-    obj->dx = TO_PIXELS(obj->target->posX);
-    obj->dy = TO_PIXELS(obj->target->posY);
-    obj->dh = TO_PIXELS(obj->target->posZ);
+    obj->dx = obj->target->posX / ONE_PIXEL;
+    obj->dy = obj->target->posY / ONE_PIXEL;
+    obj->dh = obj->target->posZ / ONE_PIXEL;
 
-    s32 distX = obj->targetX - PIXELS(obj->dx);
-    s32 distY = obj->targetY - PIXELS(obj->dy);
-    s32 frames = SQRT(distX * distX + distY * distY) / FIXED(3.5);
-    s32 curve = PIXELS(48) / ((frames / 2) * (frames / 2));
+    s32 distX = obj->targetX - obj->dx * ONE_PIXEL;
+    s32 distY = obj->targetY - obj->dy * ONE_PIXEL;
+    s32 frames = gSqrt(distX * distX + distY * distY) / 0x380;
+    s32 curve = 48 * ONE_PIXEL / ((frames / 2) * (frames / 2));
 
     if (curve == 1)
         curve = 2;
@@ -475,12 +475,12 @@ static void sister_roll_hero_fly(struct Actor *obj)
     s32 drop;
     s32 apexH;
 
-    hero->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + PIXELS(obj->dx);
-    hero->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + PIXELS(obj->dy);
+    hero->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
+    hero->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
     fromApex = obj->timer - obj->work[ARC_FRAMES] / 2;
     drop = (fromApex * fromApex) * obj->work[ARC_CURVE];
-    apexH = PIXELS(obj->dh) + PIXELS(48);
+    apexH = obj->dh * ONE_PIXEL + 48 * ONE_PIXEL;
     hero->posZ = drop + apexH;
 
     obj->timer++;
@@ -510,11 +510,11 @@ static void sister_roll_hero_fly(struct Actor *obj)
             }
 
             obj->sprite->rotation = 0;
-            obj->posX = PIXELS(300);
+            obj->posX = 300 * ONE_PIXEL;
             obj->posY = obj->part->homeY;
             obj->posZ = obj->part->homeZ;
 
-            obj->child->posX = PIXELS(300);
+            obj->child->posX = 300 * ONE_PIXEL;
             obj->child->posY = obj->posY;
             obj->child->posZ = obj->posZ;
             obj->child->attached = 1;
@@ -527,7 +527,7 @@ static void sister_roll_hero_fly(struct Actor *obj)
             obj->targetX = obj->part->homeX;
             obj->targetY = obj->part->homeY;
             obj->targetZ = obj->part->homeZ;
-            obj->motionSpeed = FIXED(1.5);
+            obj->motionSpeed = 0x180;
             obj->arrived = 1;
             obj->motionStart = 0;
             start_motion(obj);
@@ -542,12 +542,12 @@ static void sister_roll_fly_back(struct Actor *obj)
     s32 h;
     s32 peakH;
 
-    obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + PIXELS(obj->dx);
-    obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + PIXELS(obj->dy);
+    obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
+    obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
     h = ((obj->timer - obj->work[ARC_FRAMES] / 2) * (obj->timer - obj->work[ARC_FRAMES] / 2)) *
         obj->work[ARC_CURVE];
-    peakH = PIXELS(obj->dh) + PIXELS(40);
+    peakH = obj->dh * ONE_PIXEL + 40 * ONE_PIXEL;
     h += peakH;
     obj->posZ = h;
 
@@ -561,8 +561,8 @@ static void sister_roll_fly_back(struct Actor *obj)
 
 static void sister_roll_knocked_back(struct Actor *obj)
 {
-    effect_spawn_at(EFFECT_SISTER_BUMP, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                    TO_PIXELS(obj->baseZ) - 48, obj);
+    effect_spawn_at(EFFECT_SISTER_BUMP, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                    obj->baseZ / ONE_PIXEL - 48, obj);
     sprite_show(obj->child->sprite);
     obj->child->attached = 1;
 
@@ -584,7 +584,7 @@ static void sister_roll_knocked_back(struct Actor *obj)
     obj->child->drawGroup = obj->target->drawGroup;
     obj->drawDepth = obj->target->drawDepth;
     obj->child->drawDepth = obj->target->drawDepth + 1;
-    obj->posZ -= PIXELS(48);
+    obj->posZ -= 48 * ONE_PIXEL;
     if (obj->posZ < 0)
         obj->posZ = 0;
 
@@ -592,14 +592,14 @@ static void sister_roll_knocked_back(struct Actor *obj)
     obj->targetY = obj->part->homeY;
     obj->targetZ = obj->part->homeZ;
 
-    obj->dx = TO_PIXELS(obj->posX);
-    obj->dy = TO_PIXELS(obj->posY);
-    obj->dh = TO_PIXELS(obj->posZ);
+    obj->dx = obj->posX / ONE_PIXEL;
+    obj->dy = obj->posY / ONE_PIXEL;
+    obj->dh = obj->posZ / ONE_PIXEL;
 
-    s32 distX = obj->targetX - PIXELS(obj->dx);
-    s32 distY = obj->targetY - PIXELS(obj->dy);
-    s32 frames = SQRT(distX * distX + distY * distY) / FIXED(2.5);
-    s32 curve = PIXELS(40) / ((frames / 2) * (frames / 2));
+    s32 distX = obj->targetX - obj->dx * ONE_PIXEL;
+    s32 distY = obj->targetY - obj->dy * ONE_PIXEL;
+    s32 frames = gSqrt(distX * distX + distY * distY) / 0x280;
+    s32 curve = 40 * ONE_PIXEL / ((frames / 2) * (frames / 2));
 
     if (curve == 1)
         curve = 2;
@@ -673,10 +673,10 @@ static void jojora_freeze_approach(struct Actor *obj)
     obj->drawDepth = obj->target->drawDepth - 5;
     sprite_set_action(obj, JOJORA_FLOATS_TO_HERO, SAME_SPRITE, 0);
 
-    obj->targetX = obj->target->part->homeX + PIXELS(24);
+    obj->targetX = obj->target->part->homeX + 24 * ONE_PIXEL;
     obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->baseZ;
-    obj->motionSpeed = FIXED(1.6);
+    obj->motionSpeed = 0x199;
     obj->arrived = 1;
     obj->motionStart = 0;
     start_motion(obj);
@@ -701,11 +701,11 @@ static void jojora_freeze_strike(struct Actor *obj)
 
         obj->target->state = hero_held_wait;
         sprite_set_action(obj, JOJORA_LIFTS_WAND, SAME_SPRITE, 0);
-        effect_spawn_at(EFFECT_JOJORA_FREEZES, TO_PIXELS(obj->target->part->homeX),
-                        TO_PIXELS(obj->target->part->homeY), TO_PIXELS(obj->target->part->homeZ), obj);
+        effect_spawn_at(EFFECT_JOJORA_FREEZES, obj->target->part->homeX / ONE_PIXEL,
+                        obj->target->part->homeY / ONE_PIXEL, obj->target->part->homeZ / ONE_PIXEL, obj);
 
-        ice = actor_spawn(obj->part, SPRITE_JOJORA_ICE, TO_PIXELS(obj->target->part->homeX),
-                          TO_PIXELS(obj->target->part->homeY), TO_PIXELS(obj->target->part->homeZ),
+        ice = actor_spawn(obj->part, SPRITE_JOJORA_ICE, obj->target->part->homeX / ONE_PIXEL,
+                          obj->target->part->homeY / ONE_PIXEL, obj->target->part->homeZ / ONE_PIXEL,
                           obj->sprite->flipX, 1);
         obj->child = ice;
         ice->drawGroup = obj->drawGroup;
@@ -722,10 +722,10 @@ static void jojora_freeze_strike(struct Actor *obj)
         gEffectFollower = actor_spawn_hitbox(ice, HITBOX_JOJORA_ICE);
         ice->handlers[CONTACT_HAMMER] = NULL;
 
-        obj->targetX = obj->target->part->homeX + PIXELS(64);
+        obj->targetX = obj->target->part->homeX + 64 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
-        obj->motionSpeed = FIXED(1.6);
+        obj->motionSpeed = 0x199;
         obj->arrived = 1;
         obj->motionStart = 0;
         start_motion(obj);
@@ -825,10 +825,10 @@ static void sister_roll_walk_off(struct Actor *obj)
         sprite_set_action(obj, SISTER_WALKS_OFF, SAME_SPRITE, 0);
         sprite_set_action(obj->child, SISTER_WALKS_OFF, SAME_SPRITE, 0);
 
-        obj->targetX = obj->baseX + PIXELS(128);
+        obj->targetX = obj->baseX + 128 * ONE_PIXEL;
         obj->targetY = obj->baseY;
         obj->targetZ = obj->baseZ;
-        obj->motionSpeed = FIXED(2);
+        obj->motionSpeed = 0x200;
         obj->arrived = 1;
         obj->motionStart = 0;
         start_motion(obj);
@@ -847,8 +847,8 @@ static void sister_roll_curl_up(struct Actor *obj)
 
         sound_stop_song(SE_ENEMY_CHARGE);
         play_sound(SE_QUAKE, -1);
-        effect_spawn_at(EFFECT_SISTER_CURLS_UP, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_SISTER_CURLS_UP, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
 
         obj->state = sister_roll_launch;
     }
@@ -907,10 +907,10 @@ static void jojora_taunt_walk(struct Actor *obj)
 {
     sprite_set_action(obj, JOJORA_FLOATS_TO_HEROES, SAME_SPRITE, 0);
 
-    obj->targetX = obj->target->part->homeX + PIXELS(56);
+    obj->targetX = obj->target->part->homeX + 56 * ONE_PIXEL;
     obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->baseZ;
-    obj->motionSpeed = FIXED(1.5);
+    obj->motionSpeed = 0x180;
     obj->arrived = 1;
     obj->motionStart = 0;
     start_motion(obj);
@@ -923,8 +923,8 @@ static void jojora_taunt_arrive(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, JOJORA_WHIRLS_WAND, SAME_SPRITE, 0);
-        effect_spawn_at(EFFECT_JOJORA_INHALES, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_JOJORA_INHALES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         obj->state = jojora_taunt_wait;
     }
 }

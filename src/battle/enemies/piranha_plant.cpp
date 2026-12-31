@@ -112,8 +112,8 @@ static void piranha_plant_spit_shoot(struct Actor *obj)
     if (obj->sprite->animDone)
     {
         play_sound(0, -1);
-        effect_spawn_at(EFFECT_PIRANHA_PLANT_SPITS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_PIRANHA_PLANT_SPITS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
+                        obj->baseZ / ONE_PIXEL, obj);
         if (obj->work[AIM_HERO] == PARTY_MARIO)
             sprite_set_action(obj, PIRANHA_PLANT_SPITS_AT_MARIO, SAME_SPRITE, 0);
         else
@@ -121,13 +121,14 @@ static void piranha_plant_spit_shoot(struct Actor *obj)
 
         if (obj->work[AIM_VARIANT] == PIRANHA_FIRE)
         {
-            shot = actor_spawn(obj->part, SPRITE_PIRANHA_FIRE_BALL, TO_PIXELS(obj->baseX) - 17,
-                               TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ) + 19, obj->sprite->flipX, 1);
+            shot =
+                actor_spawn(obj->part, SPRITE_PIRANHA_FIRE_BALL, obj->baseX / ONE_PIXEL - 17,
+                            obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 19, obj->sprite->flipX, 1);
         }
         else
         {
-            shot = actor_spawn(obj->part, SPRITE_PIRANHA_SPARK_BALL, TO_PIXELS(obj->baseX) - 17,
-                               TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ) + 19, obj->sprite->flipX, 1);
+            shot = actor_spawn(obj->part, SPRITE_PIRANHA_SPARK_BALL, obj->baseX / ONE_PIXEL - 17,
+                               obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL + 19, obj->sprite->flipX, 1);
         }
 
         obj->child = shot;
@@ -147,30 +148,30 @@ static void piranha_plant_spit_shoot(struct Actor *obj)
         shot->drawGroup = 3;
 
         /* start point in pixels; targetX/Y become the flight vector (8.8 fixed point) */
-        shot->dx = TO_PIXELS(shot->baseX);
-        shot->dy = TO_PIXELS(shot->baseY);
+        shot->dx = shot->baseX / ONE_PIXEL;
+        shot->dy = shot->baseY / ONE_PIXEL;
 
         switch (obj->work[AIM_HERO])
         {
         case PARTY_MARIO:
         case PARTY_LUIGI:
-            shot->targetX = obj->target->part->homeX - PIXELS(shot->dx);
-            shot->targetY = obj->target->part->homeY - PIXELS(shot->dy);
+            shot->targetX = obj->target->part->homeX - shot->dx * ONE_PIXEL;
+            shot->targetY = obj->target->part->homeY - shot->dy * ONE_PIXEL;
             break;
 
         case PIRANHA_AT_UPPER_ROW:
-            shot->targetX = PIXELS(48) - PIXELS(shot->dx);
-            shot->targetY = PIXELS(48) - PIXELS(shot->dy);
+            shot->targetX = 48 * ONE_PIXEL - shot->dx * ONE_PIXEL;
+            shot->targetY = 48 * ONE_PIXEL - shot->dy * ONE_PIXEL;
             break;
 
         case PIRANHA_AT_MIDDLE_ROW:
-            shot->targetX = PIXELS(48) - PIXELS(shot->dx);
-            shot->targetY = PIXELS(104) - PIXELS(shot->dy);
+            shot->targetX = 48 * ONE_PIXEL - shot->dx * ONE_PIXEL;
+            shot->targetY = 104 * ONE_PIXEL - shot->dy * ONE_PIXEL;
             break;
 
         default: /* PIRANHA_AT_LOWER_ROW */
-            shot->targetX = PIXELS(48) - PIXELS(shot->dx);
-            shot->targetY = PIXELS(152) - PIXELS(shot->dy);
+            shot->targetX = 48 * ONE_PIXEL - shot->dx * ONE_PIXEL;
+            shot->targetY = 152 * ONE_PIXEL - shot->dy * ONE_PIXEL;
             break;
         }
 
@@ -198,11 +199,11 @@ static void piranha_plant_sow_spit(struct Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, PIRANHA_PLANT_SPITS_SEED, SAME_SPRITE, 0);
-        effect_spawn_at(EFFECT_PIRANHA_PLANT_SPITS_SEED, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_PIRANHA_PLANT_SPITS_SEED, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
+                        obj->baseZ / ONE_PIXEL, obj);
 
-        seed = actor_spawn(obj->part, SPRITE_PIRANHA_SEED, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
-                           TO_PIXELS(obj->baseZ) + 24, obj->sprite->flipX, 1);
+        seed = actor_spawn(obj->part, SPRITE_PIRANHA_SEED, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
+                           obj->baseZ / ONE_PIXEL + 24, obj->sprite->flipX, 1);
         obj->child = seed;
         seed->shadow = 1;
 
@@ -220,30 +221,30 @@ static void piranha_plant_sow_spit(struct Actor *obj)
         seed->drawGroup = 3;
 
         /* start in pixels, target 8.8 */
-        seed->targetX = PIXELS(obj->work[PLACE_X]);
-        seed->targetY = PIXELS(obj->work[PLACE_Y]);
+        seed->targetX = obj->work[PLACE_X] * ONE_PIXEL;
+        seed->targetY = obj->work[PLACE_Y] * ONE_PIXEL;
 
-        seed->dx = TO_PIXELS(seed->baseX);
-        seed->dy = TO_PIXELS(seed->baseY);
-        seed->dh = TO_PIXELS(seed->baseZ);
+        seed->dx = seed->baseX / ONE_PIXEL;
+        seed->dy = seed->baseY / ONE_PIXEL;
+        seed->dh = seed->baseZ / ONE_PIXEL;
 
         dx = seed->targetX - seed->baseX;
         dy = seed->targetY - seed->baseY;
-        dist = SQRT(dx * dx + dy * dy);
+        dist = gSqrt(dx * dx + dy * dy);
 
         /* height = targetZ - curve * (frames from the top)^2 */
-        if (dist < PIXELS(48))
+        if (dist < 48 * ONE_PIXEL)
         {
             duration = dist / 128;
             half = duration / 2 - 5;
-            curve = PIXELS(30) / (half * half);
+            curve = 30 * ONE_PIXEL / (half * half);
             seed->targetZ = 30;
         }
         else
         {
             duration = dist / 256;
             half = duration / 2 - 5;
-            curve = PIXELS(80) / (half * half);
+            curve = 80 * ONE_PIXEL / (half * half);
             seed->targetZ = 80;
         }
 
@@ -270,7 +271,7 @@ static void piranha_plant_sow_grow(struct Actor *obj)
     {
         play_sound(SE_TAKE_HOLD, -1);
         effect_spawn_at(EFFECT_PIRANHA_SEED_LANDS, obj->work[PLACE_X], obj->work[PLACE_Y] + 2,
-                        TO_PIXELS(obj->baseZ), obj);
+                        obj->baseZ / ONE_PIXEL, obj);
 
         sprout = actor_spawn(obj->part, SPRITE_PIRANHA_PLANT, obj->work[PLACE_X], obj->work[PLACE_Y],
                              obj->baseZ, obj->sprite->flipX, 1);
@@ -294,18 +295,18 @@ static void piranha_seed_fly(struct Actor *obj)
     s32 fromPeak;
     s32 drop;
 
-    obj->sprite->rotation += ANGLE_TO_SPIN(8);
-    obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + PIXELS(obj->dx);
-    obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + PIXELS(obj->dy);
+    obj->sprite->rotation += 0x800;
+    obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
+    obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
     fromPeak = obj->timer + 6;
     fromPeak -= obj->work[ARC_FRAMES] / 2;
     drop = fromPeak * fromPeak;
     drop = obj->work[ARC_CURVE] * drop;
-    obj->posZ = drop + PIXELS(obj->targetZ) + PIXELS(obj->dh);
+    obj->posZ = drop + obj->targetZ * ONE_PIXEL + obj->dh * ONE_PIXEL;
     obj->timer++;
 
-    if (obj->posZ < PIXELS(4))
+    if (obj->posZ < 4 * ONE_PIXEL)
     {
         obj->timer = -1;
         actor_release(obj);
@@ -447,10 +448,10 @@ static void piranha_ball_fly(struct Actor *obj)
 {
     s32 newX;
 
-    obj->sprite->rotation += ANGLE_TO_SPIN(22);
-    newX = obj->posX - FIXED(2.5);
+    obj->sprite->rotation += 0x1600;
+    newX = obj->posX - 0x280;
     obj->posX = newX;
-    obj->posY = ((newX - PIXELS(obj->dx)) * obj->targetY) / obj->targetX + PIXELS(obj->dy);
+    obj->posY = ((newX - obj->dx * ONE_PIXEL) * obj->targetY) / obj->targetX + obj->dy * ONE_PIXEL;
 
     /* a position against a number of pixels: true as soon as it is at the left edge */
     if (newX < -32)

@@ -236,10 +236,10 @@ u32 party_give(u8 kind, u8 id, u8 amount)
         break;
 
     case GOODS_KEY_ITEM:
-        if (gParty->keyItems[id >> 8] >> UMOD(id, 8))
+        if (gParty->keyItems[id >> 8] >> MOD(id, 8))
             break;
 
-        gParty->keyItems[id >> 8] |= 1 << UMOD(id, 8);
+        gParty->keyItems[id >> 8] |= 1 << MOD(id, 8);
         result = 1;
         break;
 

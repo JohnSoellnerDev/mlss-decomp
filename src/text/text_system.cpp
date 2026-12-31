@@ -60,7 +60,9 @@ extern u8 tile_column_repeat_down[];
 
 /* The tile drawing routines run from their copy in the heap (gTileDrawRoutines). They draw 4bpp tiles
  * at any pixel position into a picture `stride` tiles wide. */
-#define TILE_ROUTINE(type, name) ((type)(gTileDrawRoutines + ((u32)name - (u32)tile_draw)))
+typedef void (*TileRoutine)(u8 *tiles, const u8 *src, u16 x, u16 y, u8 stride);
+typedef void (*TileRowRoutine)(u8 *tiles, const u8 *src, u16 x, u16 y, u8 stride, u16 count);
+typedef void (*TileRepeatRoutine)(u8 *tiles, const u8 *src, u16 x, u16 y, u8 stride, u16 count, u16 times);
 
 /* These fill cols x rows tiles at (x, y) with a pattern. */
 static void fill_white(s16 x, s16 y, u8 cols, u8 rows, u8 *tiles)
@@ -92,8 +94,8 @@ TextLayer::TextLayer(u32 regionBase, u32 regionSize, u32 recordCount)
     u32 block;
     u32 aligned;
 
-    MEM_FILL(0, gTextCursor, sizeof(struct TextCursor));
-    MEM_FILL(0, gTextInsert, sizeof(struct TextInsert));
+    gMemFill(0, gTextCursor, sizeof(struct TextCursor));
+    gMemFill(0, gTextInsert, sizeof(struct TextInsert));
 
     gTextCursor->nextKeys = A_BUTTON;
     gTextCursor->chooseKeys = A_BUTTON;
@@ -102,7 +104,7 @@ TextLayer::TextLayer(u32 regionBase, u32 regionSize, u32 recordCount)
     gTextCursor->cancelChoice = 1;
 
     state = heap_alloc_block(1, sizeof(struct TextLayerState), "AMSI");
-    MEM_FILL(0, state, sizeof(struct TextLayerState));
+    gMemFill(0, state, sizeof(struct TextLayerState));
     heap = new (1, "AMCW", 0) TileHeap(regionBase, regionSize, recordCount);
 
     block = heap_alloc_block(1, regionSize + 32, "AERW");
@@ -256,7 +258,7 @@ void text_box_open(struct TextLayer *layer, u8 index, s16 x, s16 y, u8 width, u8
 
     size = (width + 1) * (height + 1) * 32;
     tiles = box->buffer = layer->heap->alloc(size) + layer->state->bufferOffset;
-    MEM_FILL(0, tiles, size);
+    gMemFill(0, tiles, size);
     layer->box_map_tiles(box, x, y, width + 1, height + 1);
     layer->box_set_pointer(box, index, width, height, pointerX, flags);
 
@@ -287,7 +289,7 @@ void text_box_open(struct TextLayer *layer, u8 index, s16 x, s16 y, u8 width, u8
         break;
 
     default:
-        MEM_FILL(0, tiles, (width + 1) * 4 * (height + 1) * 8);
+        gMemFill(0, tiles, (width + 1) * 4 * (height + 1) * 8);
         break;
     }
 
@@ -344,7 +346,7 @@ void TextLayer::box_open_text(u8 index, s16 x, s16 y, u8 width, u8 height, u16 p
 
     size = (width + 1) * (height + 1) * 32;
     tiles = box->buffer = heap->alloc(size) + state->bufferOffset;
-    MEM_FILL(0, tiles, size);
+    gMemFill(0, tiles, size);
     box_map_tiles(box, x, y, width + 1, height + 1);
     box_set_pointer(box, index, width, height, pointerX, flags);
 
@@ -375,7 +377,7 @@ void TextLayer::box_open_text(u8 index, s16 x, s16 y, u8 width, u8 height, u16 p
         break;
 
     default:
-        MEM_FILL(0, tiles, (width + 1) * 4 * (height + 1) * 8);
+        gMemFill(0, tiles, (width + 1) * 4 * (height + 1) * 8);
         break;
     }
 
@@ -985,7 +987,7 @@ void TextLayer::scroll_start(u8 mode, s16 x, s16 y, s16 speed)
 
     if (((mode >> 1) & 3) == SCROLL_BY_SPEED)
     {
-        s32 dist = SQRT((x * x + y * y) << 4);
+        s32 dist = gSqrt((x * x + y * y) << 4);
 
         if (speed & SCROLL_SPEED_SLOW)
             speed = (speed & 0xF) << 2;
@@ -1342,40 +1344,39 @@ void TextLayer::box_draw_speech_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h)
     DmaCopy32(3, src + 6 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 7 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 2 * TILE_SIZE_4BPP, buf + 2 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
-    TILE_ROUTINE(void (*)(u8 *, const u8 *, u16, u16, u8, u16), tile_draw_row)(tiles, buf, x, y + 4, stride,
-                                                                               3);
+    ((TileRowRoutine)(gTileDrawRoutines + (tile_draw_row - tile_draw)))(tiles, buf, x, y + 4, stride, 3);
 
     DmaCopy32(3, src + 2 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 8 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 9 * TILE_SIZE_4BPP, buf + 2 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
-    TILE_ROUTINE(void (*)(u8 *, const u8 *, u16, u16, u8, u16), tile_draw_row)(tiles, buf, x + (w - 3) * 8,
-                                                                               y + 4, stride, 3);
+    ((TileRowRoutine)(gTileDrawRoutines + (tile_draw_row - tile_draw)))(tiles, buf, x + (w - 3) * 8, y + 4,
+                                                                        stride, 3);
 
-    TILE_ROUTINE(void (*)(u8 *, const u8 *, u16, u16, u8, u16), tile_repeat_right)(tiles, buf, 24, y + 4,
-                                                                                   stride, w - 5);
+    ((TileRowRoutine)(gTileDrawRoutines + (tile_repeat_right - tile_draw)))(tiles, buf, 24, y + 4, stride,
+                                                                            w - 5);
 
     DmaCopy32(3, src + 10 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 11 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 3 * TILE_SIZE_4BPP, buf + 2 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
-    TILE_ROUTINE(void (*)(u8 *, const u8 *, u16, u16, u8, u16),
-                 tile_draw_row)(tiles, buf, x, y + (h - 1) * 8 - 4, stride, 3);
+    ((TileRowRoutine)(gTileDrawRoutines + (tile_draw_row - tile_draw)))(tiles, buf, x, y + (h - 1) * 8 - 4,
+                                                                        stride, 3);
 
     DmaCopy32(3, src + 3 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 12 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 13 * TILE_SIZE_4BPP, buf + 2 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
-    TILE_ROUTINE(void (*)(u8 *, const u8 *, u16, u16, u8, u16),
-                 tile_draw_row)(tiles, buf, x + (w - 3) * 8, y + (h - 1) * 8 - 4, stride, 3);
+    ((TileRowRoutine)(gTileDrawRoutines + (tile_draw_row - tile_draw)))(tiles, buf, x + (w - 3) * 8,
+                                                                        y + (h - 1) * 8 - 4, stride, 3);
 
-    TILE_ROUTINE(void (*)(u8 *, const u8 *, u16, u16, u8, u16),
-                 tile_repeat_right)(tiles, buf, 24, y + (h - 1) * 8 - 4, stride, w - 5);
+    ((TileRowRoutine)(gTileDrawRoutines + (tile_repeat_right - tile_draw)))(
+        tiles, buf, 24, y + (h - 1) * 8 - 4, stride, w - 5);
 
     DmaCopy32(3, src + 4 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
-    TILE_ROUTINE(void (*)(u8 *, const u8 *, u16, u16, u8, u16), tile_repeat_down)(tiles, buf, x, y + 12,
-                                                                                  stride, h - 3);
+    ((TileRowRoutine)(gTileDrawRoutines + (tile_repeat_down - tile_draw)))(tiles, buf, x, y + 12, stride,
+                                                                           h - 3);
 
     DmaCopy32(3, src + 5 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
-    TILE_ROUTINE(void (*)(u8 *, const u8 *, u16, u16, u8, u16), tile_repeat_down)(tiles, buf, x + (w - 1) * 8,
-                                                                                  y + 12, stride, h - 3);
+    ((TileRowRoutine)(gTileDrawRoutines + (tile_repeat_down - tile_draw)))(tiles, buf, x + (w - 1) * 8,
+                                                                           y + 12, stride, h - 3);
 
     heap_free(buf);
 }
@@ -1394,61 +1395,59 @@ void TextLayer::box_draw_shout_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h)
     DmaCopy32(3, src + 25 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 26 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 14 * TILE_SIZE_4BPP, buf + 2 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
-    TILE_ROUTINE(void (*)(u8 *, const u8 *, u16, u16, u8, u16), tile_draw_row)(tiles, buf, x, y, stride, 3);
+    ((TileRowRoutine)(gTileDrawRoutines + (tile_draw_row - tile_draw)))(tiles, buf, x, y, stride, 3);
 
     DmaCopy32(3, src + 24 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
-    TILE_ROUTINE(void (*)(u8 *, const u8 *, u16, u16, u8), tile_draw)(tiles, buf, x, y + 8, stride);
+    ((TileRoutine)gTileDrawRoutines)(tiles, buf, x, y + 8, stride);
 
     DmaCopy32(3, src + 31 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 32 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 17 * TILE_SIZE_4BPP, buf + 2 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
-    TILE_ROUTINE(void (*)(u8 *, const u8 *, u16, u16, u8, u16), tile_draw_row)(tiles, buf, x, y + (h - 1) * 8,
-                                                                               stride, 3);
+    ((TileRowRoutine)(gTileDrawRoutines + (tile_draw_row - tile_draw)))(tiles, buf, x, y + (h - 1) * 8,
+                                                                        stride, 3);
 
     DmaCopy32(3, src + 30 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
-    TILE_ROUTINE(void (*)(u8 *, const u8 *, u16, u16, u8), tile_draw)(tiles, buf, x, y + (h - 2) * 8, stride);
+    ((TileRoutine)gTileDrawRoutines)(tiles, buf, x, y + (h - 2) * 8, stride);
 
     DmaCopy32(3, src + 16 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 27 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 28 * TILE_SIZE_4BPP, buf + 2 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
-    TILE_ROUTINE(void (*)(u8 *, const u8 *, u16, u16, u8, u16), tile_draw_row)(tiles, buf, x + (w - 3) * 8, y,
-                                                                               stride, 3);
+    ((TileRowRoutine)(gTileDrawRoutines + (tile_draw_row - tile_draw)))(tiles, buf, x + (w - 3) * 8, y,
+                                                                        stride, 3);
 
     DmaCopy32(3, src + 29 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
-    TILE_ROUTINE(void (*)(u8 *, const u8 *, u16, u16, u8), tile_draw)(tiles, buf, x + (w - 1) * 8, y + 8,
-                                                                      stride);
+    ((TileRoutine)gTileDrawRoutines)(tiles, buf, x + (w - 1) * 8, y + 8, stride);
 
     DmaCopy32(3, src + 19 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 33 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 34 * TILE_SIZE_4BPP, buf + 2 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
-    TILE_ROUTINE(void (*)(u8 *, const u8 *, u16, u16, u8, u16), tile_draw_row)(tiles, buf, x + (w - 3) * 8,
-                                                                               y + (h - 1) * 8, stride, 3);
+    ((TileRowRoutine)(gTileDrawRoutines + (tile_draw_row - tile_draw)))(tiles, buf, x + (w - 3) * 8,
+                                                                        y + (h - 1) * 8, stride, 3);
 
     DmaCopy32(3, src + 35 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
-    TILE_ROUTINE(void (*)(u8 *, const u8 *, u16, u16, u8), tile_draw)(tiles, buf, x + (w - 1) * 8,
-                                                                      y + (h - 2) * 8, stride);
+    ((TileRoutine)gTileDrawRoutines)(tiles, buf, x + (w - 1) * 8, y + (h - 2) * 8, stride);
 
     DmaCopy32(3, src + 20 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 21 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
-    TILE_ROUTINE(void (*)(u8 *, const u8 *, u16, u16, u8, u16, u16), tile_column_repeat_down)
-    (tiles, buf, x, y + 16, stride, 2, (h - 3) >> 1);
+    ((TileRepeatRoutine)(gTileDrawRoutines + (tile_column_repeat_down - tile_draw)))(tiles, buf, x, y + 16,
+                                                                                     stride, 2, (h - 3) >> 1);
 
     DmaCopy32(3, src + 14 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 15 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 16 * TILE_SIZE_4BPP, buf + 2 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
-    TILE_ROUTINE(void (*)(u8 *, const u8 *, u16, u16, u8, u16, u16), tile_row_repeat_right)
-    (tiles, buf, x + 24, y, stride, 3, (w - 4) / 3);
+    ((TileRepeatRoutine)(gTileDrawRoutines + (tile_row_repeat_right - tile_draw)))(tiles, buf, x + 24, y,
+                                                                                   stride, 3, (w - 4) / 3);
 
     DmaCopy32(3, src + 17 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 18 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 19 * TILE_SIZE_4BPP, buf + 2 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
-    TILE_ROUTINE(void (*)(u8 *, const u8 *, u16, u16, u8, u16, u16), tile_row_repeat_right)
-    (tiles, buf, x + 24, y + (h - 1) * 8, stride, 3, (w - 4) / 3);
+    ((TileRepeatRoutine)(gTileDrawRoutines + (tile_row_repeat_right - tile_draw)))(
+        tiles, buf, x + 24, y + (h - 1) * 8, stride, 3, (w - 4) / 3);
 
     DmaCopy32(3, src + 22 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 23 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
-    TILE_ROUTINE(void (*)(u8 *, const u8 *, u16, u16, u8, u16, u16), tile_column_repeat_down)
-    (tiles, buf, x + (w - 1) * 8, y + 16, stride, 2, (h - 3) >> 1);
+    ((TileRepeatRoutine)(gTileDrawRoutines + (tile_column_repeat_down - tile_draw)))(
+        tiles, buf, x + (w - 1) * 8, y + 16, stride, 2, (h - 3) >> 1);
 
     heap_free(buf);
 }
@@ -1466,36 +1465,35 @@ void TextLayer::box_draw_plaque_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h)
 
     DmaCopy32(3, src + 36 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 37 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
-    TILE_ROUTINE(void (*)(u8 *, const u8 *, u16, u16, u8, u16), tile_draw_row)(tiles, buf, x, y, stride, 2);
+    ((TileRowRoutine)(gTileDrawRoutines + (tile_draw_row - tile_draw)))(tiles, buf, x, y, stride, 2);
 
     DmaCopy32(3, src + 37 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 38 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
-    TILE_ROUTINE(void (*)(u8 *, const u8 *, u16, u16, u8, u16), tile_draw_row)(tiles, buf, x + (w - 2) * 8, y,
-                                                                               stride, 2);
+    ((TileRowRoutine)(gTileDrawRoutines + (tile_draw_row - tile_draw)))(tiles, buf, x + (w - 2) * 8, y,
+                                                                        stride, 2);
 
-    TILE_ROUTINE(void (*)(u8 *, const u8 *, u16, u16, u8, u16), tile_repeat_right)(tiles, buf, 16, y, stride,
-                                                                                   w - 3);
+    ((TileRowRoutine)(gTileDrawRoutines + (tile_repeat_right - tile_draw)))(tiles, buf, 16, y, stride, w - 3);
 
     DmaCopy32(3, src + 42 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 43 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
-    TILE_ROUTINE(void (*)(u8 *, const u8 *, u16, u16, u8, u16), tile_draw_row)(tiles, buf, x, y + (h - 1) * 8,
-                                                                               stride, 2);
+    ((TileRowRoutine)(gTileDrawRoutines + (tile_draw_row - tile_draw)))(tiles, buf, x, y + (h - 1) * 8,
+                                                                        stride, 2);
 
     DmaCopy32(3, src + 43 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 44 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
-    TILE_ROUTINE(void (*)(u8 *, const u8 *, u16, u16, u8, u16), tile_draw_row)(tiles, buf, x + (w - 2) * 8,
-                                                                               y + (h - 1) * 8, stride, 2);
+    ((TileRowRoutine)(gTileDrawRoutines + (tile_draw_row - tile_draw)))(tiles, buf, x + (w - 2) * 8,
+                                                                        y + (h - 1) * 8, stride, 2);
 
-    TILE_ROUTINE(void (*)(u8 *, const u8 *, u16, u16, u8, u16),
-                 tile_repeat_right)(tiles, buf, 16, y + (h - 1) * 8, stride, w - 3);
+    ((TileRowRoutine)(gTileDrawRoutines + (tile_repeat_right - tile_draw)))(tiles, buf, 16, y + (h - 1) * 8,
+                                                                            stride, w - 3);
 
     DmaCopy32(3, src + 39 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
-    TILE_ROUTINE(void (*)(u8 *, const u8 *, u16, u16, u8, u16), tile_repeat_down)(tiles, buf, x, y + 8,
-                                                                                  stride, h - 2);
+    ((TileRowRoutine)(gTileDrawRoutines + (tile_repeat_down - tile_draw)))(tiles, buf, x, y + 8, stride,
+                                                                           h - 2);
 
     DmaCopy32(3, src + 41 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
-    TILE_ROUTINE(void (*)(u8 *, const u8 *, u16, u16, u8, u16), tile_repeat_down)(tiles, buf, x + (w - 1) * 8,
-                                                                                  y + 8, stride, h - 2);
+    ((TileRowRoutine)(gTileDrawRoutines + (tile_repeat_down - tile_draw)))(tiles, buf, x + (w - 1) * 8, y + 8,
+                                                                           stride, h - 2);
 
     heap_free(buf);
 }
@@ -1723,7 +1721,7 @@ Emotes::Emotes()
     s16 i;
 
     emote = entries = heap_alloc_block(1, EMOTE_COUNT * sizeof(struct Emote), "ABPW");
-    MEM_FILL(0, emote, EMOTE_COUNT * sizeof(struct Emote));
+    gMemFill(0, emote, EMOTE_COUNT * sizeof(struct Emote));
     obj_palettes_load(7, PALETTES_BUBBLES, 1, 0, 0, &slotMask, 15);
 
     for (i = EMOTE_COUNT; i > 0; i--, emote++)
@@ -2093,7 +2091,7 @@ void text_system_open(void)
     text_set_control_handler(text_insert_command);
 
     gTextCursor = heap_alloc_block(1, sizeof(struct TextCursor), "AMS1");
-    MEM_FILL(0, gTextCursor, sizeof(struct TextCursor));
+    gMemFill(0, gTextCursor, sizeof(struct TextCursor));
     text_insert_alloc();
 
     archive = gTileArchives[7];
@@ -2121,7 +2119,7 @@ void text_system_close(void)
 void text_insert_alloc(void)
 {
     gTextInsert = heap_alloc_block(1, sizeof(struct TextInsert), "AMS2");
-    MEM_FILL(0, gTextInsert, sizeof(struct TextInsert));
+    gMemFill(0, gTextInsert, sizeof(struct TextInsert));
 }
 
 void text_insert_free(void)

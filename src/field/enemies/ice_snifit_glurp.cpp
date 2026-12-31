@@ -112,7 +112,9 @@ static void ice_snifit_start_stroll(struct Room *room, struct Enemy *enemy, stru
     side = gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8];
     enemy->set_dir_anim(side, 0);
     enemy->state = OBJ_STATE_TURN_WALK;
-    enemy->heading = VECTOR_HEADING(enemy->speedX, enemy->speedY);
+    enemy->heading = (enemy->speedX | enemy->speedY) != 0
+                         ? (vector_angle(enemy->speedX, enemy->speedY) + 16) >> 8
+                         : NO_HEADING;
 
     steps->now = ice_snifit_stroll;
 }
@@ -131,17 +133,17 @@ static void ice_snifit_stroll(struct Room *room, struct Enemy *enemy, struct Ene
 
         edge = &params->sight.left;
 
-        box[BOX_LEFT] = CELL_PIXELS(*edge);
+        box[BOX_LEFT] = *edge * 16;
         edge++;
-        box[BOX_AHEAD] = CELL_PIXELS(*edge);
+        box[BOX_AHEAD] = *edge * 16;
         edge++;
-        box[BOX_ABOVE] = CELL_PIXELS(*edge);
+        box[BOX_ABOVE] = *edge * 16;
         edge++;
-        box[BOX_RIGHT] = CELL_PIXELS(*edge);
+        box[BOX_RIGHT] = *edge * 16;
         edge++;
-        box[BOX_BEHIND] = CELL_PIXELS(*edge);
+        box[BOX_BEHIND] = *edge * 16;
         edge++;
-        box[BOX_BELOW] = CELL_PIXELS(*edge);
+        box[BOX_BELOW] = *edge * 16;
 
         if (obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
         {
@@ -216,7 +218,9 @@ static void ice_snifit_start_chase(struct Room *room, struct Enemy *enemy, struc
     side = gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8];
     enemy->set_dir_anim(side, 0);
     enemy->state = OBJ_STATE_TURN_WALK;
-    enemy->heading = VECTOR_HEADING(enemy->speedX, enemy->speedY);
+    enemy->heading = (enemy->speedX | enemy->speedY) != 0
+                         ? (vector_angle(enemy->speedX, enemy->speedY) + 16) >> 8
+                         : NO_HEADING;
 
     steps->now = ice_snifit_chase;
 }
@@ -235,17 +239,17 @@ static void ice_snifit_chase(struct Room *room, struct Enemy *enemy, struct Enem
 
         edge = &params->sight.left;
 
-        box[BOX_LEFT] = CELL_PIXELS(*edge);
+        box[BOX_LEFT] = *edge * 16;
         edge++;
-        box[BOX_AHEAD] = CELL_PIXELS(*edge);
+        box[BOX_AHEAD] = *edge * 16;
         edge++;
-        box[BOX_ABOVE] = CELL_PIXELS(*edge);
+        box[BOX_ABOVE] = *edge * 16;
         edge++;
-        box[BOX_RIGHT] = CELL_PIXELS(*edge);
+        box[BOX_RIGHT] = *edge * 16;
         edge++;
-        box[BOX_BEHIND] = CELL_PIXELS(*edge);
+        box[BOX_BEHIND] = *edge * 16;
         edge++;
-        box[BOX_BELOW] = CELL_PIXELS(*edge);
+        box[BOX_BELOW] = *edge * 16;
 
         if (obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
         {
@@ -306,7 +310,9 @@ static void ice_snifit_face_bro(struct Room *room, struct Enemy *enemy, struct E
     side = DIV(enemy->dir, 2);
     enemy->set_dir_anim(side + ICE_SNIFIT_ANIM_TURN, 0);
     enemy->state = OBJ_STATE_PLAY;
-    enemy->heading = VECTOR_HEADING(bro->posX - enemy->posX, bro->posY - enemy->posY);
+    enemy->heading = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
+                         ? (vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 16) >> 8
+                         : NO_HEADING;
     ai->waitTimer = 6;
     ai->timer = ICE_SNIFIT_TURNS;
     steps->now = ice_snifit_aim;
@@ -449,26 +455,26 @@ static void ice_snifit_throw_ahead(struct Room *room, struct Enemy *enemy, struc
         y -= ONE_PIXEL;
         break;
     case DIR4_RIGHT:
-        x += PIXELS(21);
+        x += 21 * ONE_PIXEL;
         break;
     case DIR4_DOWN:
-        y += PIXELS(8);
+        y += 8 * ONE_PIXEL;
         break;
     case DIR4_LEFT:
-        x -= PIXELS(21);
+        x -= 21 * ONE_PIXEL;
         break;
     }
 
-    z = enemy->posZ + PIXELS(6);
+    z = enemy->posZ + 6 * ONE_PIXEL;
     z += enemy->zOffset;
     shot->place(x, y, z, 1, 0);
 
-    shot->tileBoxWidth = PIXELS(8);
-    shot->boxWidth = PIXELS(8);
-    shot->tileBoxHeight = PIXELS(8);
-    shot->boxHeight = PIXELS(8);
-    shot->tileBoxDepth = PIXELS(8);
-    shot->boxDepth = PIXELS(8);
+    shot->tileBoxWidth = 8 * ONE_PIXEL;
+    shot->boxWidth = 8 * ONE_PIXEL;
+    shot->tileBoxHeight = 8 * ONE_PIXEL;
+    shot->boxHeight = 8 * ONE_PIXEL;
+    shot->tileBoxDepth = 8 * ONE_PIXEL;
+    shot->boxDepth = 8 * ONE_PIXEL;
 
     sprite_set_anim(shot->sprite, ICE_SNIFIT_ANIM_SHOT_AHEAD, -1, NULL, 0);
     enemy->sprite->endMode = ANIM_HOLD_LAST;
@@ -515,26 +521,26 @@ static void ice_snifit_throw_up(struct Room *room, struct Enemy *enemy, struct E
 
     if (enemy->sprite->flipX)
     {
-        offsetX = -PIXELS(3);
+        offsetX = -3 * ONE_PIXEL;
         x = enemy->posX + offsetX;
     }
     else
     {
-        offsetX = PIXELS(3);
+        offsetX = 3 * ONE_PIXEL;
         x = enemy->posX + offsetX;
     }
 
     y = enemy->posY;
-    z = enemy->posZ + PIXELS(25);
+    z = enemy->posZ + 25 * ONE_PIXEL;
     z += enemy->zOffset;
     shot->place(x, y, z, 1, 0);
 
-    shot->tileBoxWidth = PIXELS(16);
-    shot->boxWidth = PIXELS(16);
-    shot->tileBoxHeight = PIXELS(10);
-    shot->boxHeight = PIXELS(10);
-    shot->tileBoxDepth = PIXELS(8);
-    shot->boxDepth = PIXELS(8);
+    shot->tileBoxWidth = 16 * ONE_PIXEL;
+    shot->boxWidth = 16 * ONE_PIXEL;
+    shot->tileBoxHeight = 10 * ONE_PIXEL;
+    shot->boxHeight = 10 * ONE_PIXEL;
+    shot->tileBoxDepth = 8 * ONE_PIXEL;
+    shot->boxDepth = 8 * ONE_PIXEL;
 
     shot->moveStepZ = *(((const struct IceSnifitParams *)ai->rec)->riseSpeed + rand_below(2, mt19937_next()));
 
@@ -572,8 +578,8 @@ static void ice_snifit_shot_rise(struct Room *room, struct Enemy *enemy, struct 
 
     if (shot->disabled || ((shot->tileSides & OBJ_SIDES_X) || (shot->tileSides & OBJ_SIDES_Y)) ||
         !shot->active || !shot->visible ||
-        shot->posZ + shot->zOffset >= higher->posZ + higher->zOffset + PIXELS(240) || shot->prevSpriteY < 0 ||
-        shot->prevSpriteY >= SCREEN_HEIGHT)
+        shot->posZ + shot->zOffset >= higher->posZ + higher->zOffset + 240 * ONE_PIXEL ||
+        shot->prevSpriteY < 0 || shot->prevSpriteY >= SCREEN_HEIGHT)
     {
         shot->set_visible(0);
         ai->waitTimer =
@@ -597,9 +603,9 @@ static void ice_snifit_shot_aim(struct Room *room, struct Enemy *enemy, struct E
     if (room->find_able_bro(&broIndex))
     {
         struct FieldObj *bro = *(room->entries + broIndex);
-        s32 tileX = TO_CELL(bro->posX + bro->speedX * 24);
+        s32 tileX = (bro->posX + bro->speedX * 24) / ONE_CELL;
 
-        enemy->tile_heights(tileX, TO_CELL(bro->posY + bro->speedY * 24), &floor, &underside, &top);
+        enemy->tile_heights(tileX, (bro->posY + bro->speedY * 24) / ONE_CELL, &floor, &underside, &top);
         if (floor == ENDLESS_HEIGHT || (underside != ENDLESS_HEIGHT && top == ENDLESS_HEIGHT))
         {
             shot->posX = bro->posX - bro->speedX * 24;
@@ -612,14 +618,14 @@ static void ice_snifit_shot_aim(struct Room *room, struct Enemy *enemy, struct E
         }
 
         shot->posZ = bro->posZ;
-        shot->zOffset = PIXELS(240);
+        shot->zOffset = 240 * ONE_PIXEL;
     }
     else
     {
-        shot->posX = enemy->posX + CELLS(2);
+        shot->posX = enemy->posX + 2 * ONE_CELL;
         shot->posY = enemy->posY;
         shot->posZ = enemy->posZ;
-        shot->zOffset = enemy->zOffset + PIXELS(240);
+        shot->zOffset = enemy->zOffset + 240 * ONE_PIXEL;
     }
 
     shot->set_visible(1);
@@ -719,15 +725,15 @@ static void glurp_lurk(struct Room *room, struct Enemy *enemy, struct EnemySteps
     {
         struct FieldObj *bro = *(room->entries + broIndex);
 
-        enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, OFFSET_OF(struct GlurpSensor, zone));
+        enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, GLURP_ZONE);
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
             s8 speed;
 
             enemy->set_visible(1);
             speed = *(((const struct GlurpParams *)enemy->ai.rec)->growSpeed + rand_below(4, mt19937_next()));
-            enemy->tween_scale_x(TWEEN_TIMED, 0, FIXED(1), speed);
-            enemy->tween_scale_y(TWEEN_TIMED, 0, FIXED(1), speed);
+            enemy->tween_scale_x(TWEEN_TIMED, 0, 0x100, speed);
+            enemy->tween_scale_y(TWEEN_TIMED, 0, 0x100, speed);
             enemy->step_tweens();
             steps->now = glurp_grow;
         }
@@ -760,9 +766,9 @@ static void glurp_grow(struct Room *room, struct Enemy *enemy, struct EnemySteps
         ai->bit3 = 0;
         ai->bit2 = 0;
 
-        enemy->boxWidth = PIXELS(14);
-        enemy->boxHeight = PIXELS(1);
-        enemy->boxDepth = PIXELS(8);
+        enemy->boxWidth = 14 * ONE_PIXEL;
+        enemy->boxHeight = ONE_PIXEL;
+        enemy->boxDepth = 8 * ONE_PIXEL;
 
         steps->now = glurp_start_crawl;
     }
@@ -789,7 +795,7 @@ static void glurp_start_crawl(struct Room *room, struct Enemy *enemy, struct Ene
     {
     case ZONE_HIT_NONE:
         bro = room->front;
-        enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_S16, OFFSET_OF(struct GlurpSensor, reach));
+        enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_S16, GLURP_REACH);
         box[BOX_LEFT] = -box[BOX_LEFT];
         box[BOX_TOP] = -box[BOX_TOP];
         if (obj_reaches(box, enemy, bro, BOX_ANY_HEIGHT, 0) == 0)
@@ -839,9 +845,9 @@ static void glurp_crawl(struct Room *room, struct Enemy *enemy, struct EnemyStep
     u16 boxHeight = enemy->boxHeight;
     u16 boxDepth = enemy->boxDepth;
 
-    enemy->boxWidth = PIXELS(8);
-    enemy->boxHeight = PIXELS(4);
-    enemy->boxDepth = PIXELS(6);
+    enemy->boxWidth = 8 * ONE_PIXEL;
+    enemy->boxHeight = 4 * ONE_PIXEL;
+    enemy->boxDepth = 6 * ONE_PIXEL;
 
     if ((objs_overlap_x_1(enemy, room->front) && objs_overlap_y_1(enemy, room->front)) ||
         (objs_overlap_x_1(enemy, room->back) && objs_overlap_y_1(enemy, room->back)))
@@ -887,13 +893,17 @@ static void glurp_start_bite(struct Room *room, struct Enemy *enemy, struct Enem
     seek = &enemy->ai.params.seek;
     broIndex = !room->find_able_bro(&broIndex) ? room->playerSteers : broIndex;
     bro = *(room->entries + broIndex);
-    enemy->dir = VECTOR_DIR8(bro->posX - enemy->posX, bro->posY - enemy->posY);
+    enemy->dir = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
+                     ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
+                     : -1;
 
-    enemy->set_dir_anim(UDIV(enemy->dir, 2), 0);
+    enemy->set_dir_anim(DIV(enemy->dir, 2), 0);
     enemy->state = OBJ_STATE_PLAY;
     enemy->sprite->endMode = ANIM_HOLD_LAST;
     enemy->sprite->animSpeed = *(seek->strikeAnimSpeed + rand_below(4, mt19937_next()));
-    enemy->heading = VECTOR_HEADING(bro->posX - enemy->posX, bro->posY - enemy->posY);
+    enemy->heading = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
+                         ? (vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 16) >> 8
+                         : NO_HEADING;
     steps->now = glurp_bite;
 }
 
@@ -904,15 +914,15 @@ static void glurp_bite(struct Room *room, struct Enemy *enemy, struct EnemySteps
 
     if (frame > 1)
     {
-        enemy->boxWidth = PIXELS(12);
-        enemy->boxHeight = PIXELS(12);
-        enemy->boxDepth = PIXELS(8);
+        enemy->boxWidth = 12 * ONE_PIXEL;
+        enemy->boxHeight = 12 * ONE_PIXEL;
+        enemy->boxDepth = 8 * ONE_PIXEL;
     }
     else if (frame != 0)
     {
-        enemy->boxWidth = PIXELS(12);
-        enemy->boxHeight = PIXELS(8);
-        enemy->boxDepth = PIXELS(8);
+        enemy->boxWidth = 12 * ONE_PIXEL;
+        enemy->boxHeight = 8 * ONE_PIXEL;
+        enemy->boxDepth = 8 * ONE_PIXEL;
     }
 
     if (enemy->sprite->animDone)
@@ -930,18 +940,18 @@ static void glurp_bite_back_down(struct Room *room, struct Enemy *enemy, struct 
 
     if (enemy->sprite->frame == 0)
     {
-        enemy->boxWidth = PIXELS(12);
-        enemy->boxHeight = PIXELS(6);
-        enemy->boxDepth = PIXELS(8);
+        enemy->boxWidth = 12 * ONE_PIXEL;
+        enemy->boxHeight = 6 * ONE_PIXEL;
+        enemy->boxDepth = 8 * ONE_PIXEL;
     }
     else
     {
         if (enemy->sprite->frame > 1)
             return;
 
-        enemy->boxWidth = PIXELS(12);
-        enemy->boxHeight = PIXELS(8);
-        enemy->boxDepth = PIXELS(8);
+        enemy->boxWidth = 12 * ONE_PIXEL;
+        enemy->boxHeight = 8 * ONE_PIXEL;
+        enemy->boxDepth = 8 * ONE_PIXEL;
     }
 
     if (enemy->sprite->frame > 1)
@@ -952,9 +962,9 @@ static void glurp_bite_back_down(struct Room *room, struct Enemy *enemy, struct 
     enemy->state = OBJ_STATE_STILL;
     sprite_set_anim(enemy->sprite, GLURP_ANIM_CRAWL, -1, NULL, 0);
 
-    enemy->boxWidth = PIXELS(14);
-    enemy->boxHeight = PIXELS(1);
-    enemy->boxDepth = PIXELS(8);
+    enemy->boxWidth = 14 * ONE_PIXEL;
+    enemy->boxHeight = ONE_PIXEL;
+    enemy->boxDepth = 8 * ONE_PIXEL;
 
     if (glurp_is_in_home(enemy) == 0)
     {
@@ -1006,10 +1016,14 @@ static void glurp_face_movement(struct Room *room, struct Enemy *enemy)
     struct FieldObj *bro = *(room->entries + broIndex);
 
     enemy->state = OBJ_STATE_PLAY;
-    enemy->dir = VECTOR_DIR8(enemy->speedX, enemy->speedY);
-    enemy->set_dir_anim(UDIV(enemy->dir, 2), 0);
+    enemy->dir = (enemy->speedX | enemy->speedY) != 0
+                     ? ((vector_angle(enemy->speedX, enemy->speedY) + 0x1000) >> 13) & 7
+                     : -1;
+    enemy->set_dir_anim(DIV(enemy->dir, 2), 0);
     enemy->sprite->animSpeed = *(seek->strikeAnimSpeed + rand_below(4, mt19937_next()));
-    enemy->heading = VECTOR_HEADING(bro->posX - enemy->posX, bro->posY - enemy->posY);
+    enemy->heading = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
+                         ? (vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 16) >> 8
+                         : NO_HEADING;
 }
 
 static void glurp_play_bite_backwards(struct Room *room, struct Enemy *enemy)
@@ -1080,9 +1094,9 @@ static bool glurp_is_in_home(struct FieldObj *enemy)
 static void glurp_start_wander(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     if ((rand_below(100, mt19937_next()) & 1) != 0)
-        enemy_wander_straight(enemy, 16, FIXED(1));
+        enemy_wander_straight(enemy, 16, 0x100);
     else
-        enemy_wander_diagonal(enemy, 16, FIXED(1));
+        enemy_wander_diagonal(enemy, 16, 0x100);
 
     enemy->state = OBJ_STATE_PLAY;
     steps->now = glurp_wander;

@@ -1030,7 +1030,7 @@ void sprite_move_tiles(struct Sprite *sprite, u32 row)
 
     if (srcOfs < 0)
     {
-        MEM_FILL(0, tiles + dstOfs, size);
+        gMemFill(0, tiles + dstOfs, size);
     }
     else
     {

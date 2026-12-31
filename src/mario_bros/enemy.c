@@ -489,9 +489,18 @@ bool mb_enemy_at_lower_pipe(struct MbActor *actor)
         if (goesRight)
             x += 16;
         cell = gMb.game->tileKindAt(x, y);
-        if ((CELL_IS_PIPE_MOUTH(cell, CELL_RIGHT_PIPE)) && goesRight)
+        if ((cell == CELL_RIGHT_PIPE + 2 || cell == CELL_RIGHT_PIPE + 3 || cell == CELL_RIGHT_PIPE + 13 ||
+             cell == CELL_RIGHT_PIPE + 33 || cell == CELL_RIGHT_PIPE + 34 || cell == CELL_RIGHT_PIPE + 35 ||
+             cell == CELL_RIGHT_PIPE + 74 || cell == CELL_RIGHT_PIPE + 75 || cell == CELL_RIGHT_PIPE + 85 ||
+             cell == CELL_RIGHT_PIPE + 105 || cell == CELL_RIGHT_PIPE + 106 ||
+             cell == CELL_RIGHT_PIPE + 107) &&
+            goesRight)
             return true;
-        if ((CELL_IS_PIPE_MOUTH(cell, CELL_LEFT_PIPE)) && !goesRight)
+        if ((cell == CELL_LEFT_PIPE + 2 || cell == CELL_LEFT_PIPE + 3 || cell == CELL_LEFT_PIPE + 13 ||
+             cell == CELL_LEFT_PIPE + 33 || cell == CELL_LEFT_PIPE + 34 || cell == CELL_LEFT_PIPE + 35 ||
+             cell == CELL_LEFT_PIPE + 74 || cell == CELL_LEFT_PIPE + 75 || cell == CELL_LEFT_PIPE + 85 ||
+             cell == CELL_LEFT_PIPE + 105 || cell == CELL_LEFT_PIPE + 106 || cell == CELL_LEFT_PIPE + 107) &&
+            !goesRight)
             return true;
     }
 

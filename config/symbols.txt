@@ -133,8 +133,8 @@
 03001028 gLerpRandSeed ram
 0300102C gScriptGates ram
 03001030 gHBlankScrollRows ram
-03001034 gMemRoutines ram
-03001038 gMathRoutines ram
+03001034 gMemFill ram
+03001038 gSqrt ram
 03001040 gTextRoutines ram
 03001070 gTextFonts ram
 03001074 gTextControlHandler ram

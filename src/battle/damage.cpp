@@ -66,7 +66,7 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
 
     gWorld->landedOn = (hit & HIT_LANDS_ON) != 0;
     power = -1;
-    scale = FIXED(1);
+    scale = 0x100;
     row = 0;
 
     if (target->side == SIDE_ENEMY)
@@ -93,11 +93,11 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
                 {
                     /* the hero lands on spikes */
                     hit_apply(target, actor, rand_below(3, mt19937_next()) + 1, HURT_UPWARDS,
-                              TO_PIXELS(actor->posX), TO_PIXELS(actor->posZ), hit & HIT_PIERCES);
+                              actor->posX / ONE_PIXEL, actor->posZ / ONE_PIXEL, hit & HIT_PIERCES);
                 }
                 else
                 {
-                    scale = FIXED(2);
+                    scale = 0x200;
                     code = 0;
                 }
             }
@@ -119,8 +119,8 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
                     if (((hit >> 8) & 0xF) == 1)
                     {
                         target->timer = 5;
-                        target->dx = FIXED(1.4);
-                        target->dh = -FIXED(1.4);
+                        target->dx = 0x166;
+                        target->dh = -0x166;
                     }
                     else
                     {
@@ -231,7 +231,7 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
             s32 stache = attacker->stache;
             s32 own;
             if (attacker->gearEffect[WORN_BADGE] == GEAR_EFFECT_LUCKY_HITS)
-                own = stache * FIXED(1.2);
+                own = stache * 0x133;
             else
                 own = stache << 8;
             s32 ownLevel = attacker->level << 8;
@@ -240,7 +240,7 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
             s32 targetStache = *(s16 *)tmpl << 8;
             s32 ownStache = stache_8_8(attacker);
 
-            if (targetLevel == FIXED(LEVEL_MAX))
+            if (targetLevel == LEVEL_MAX * 0x100)
             {
                 luckPct = 0;
             }
@@ -249,7 +249,7 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
                 if (ownLevel <= targetLevel * 25 / 256 + targetLevel + 1 &&
                     ownLevel >= targetLevel - targetLevel * 25 / 256 - 1)
                 {
-                    luckPct = (ownStache * FIXED(10) / targetStache) / 256;
+                    luckPct = (ownStache * 0xA00 / targetStache) / 256;
                     if (luckPct < 6)
                         luckPct = 6;
                     if (luckPct > 16)
@@ -260,7 +260,7 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
                     s32 margin = targetLevel / 4;
                     if (ownLevel <= margin + targetLevel + 2 && ownLevel >= targetLevel - margin - 2)
                     {
-                        luckPct = (ownStache * FIXED(12) / targetStache) / 256;
+                        luckPct = (ownStache * 0xC00 / targetStache) / 256;
                         if (luckPct < 10)
                             luckPct = 10;
                         if (luckPct > 20)
@@ -268,7 +268,7 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
                     }
                     else
                     {
-                        luckPct = (ownStache * FIXED(6) / targetStache) / 256;
+                        luckPct = (ownStache * 0x600 / targetStache) / 256;
                         if (luckPct < 4)
                             luckPct = 4;
                         if (luckPct > 10)
@@ -309,12 +309,12 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
 
     if ((hit & HIT_POPUP_ON_BODY) != 0)
     {
-        x = TO_PIXELS(target->posX) + target->ofsX;
-        z = TO_PIXELS(target->posZ) + target->ofsZ;
+        x = target->posX / ONE_PIXEL + target->ofsX;
+        z = target->posZ / ONE_PIXEL + target->ofsZ;
     }
     else
     {
-        x = TO_PIXELS(target->posX) + target->ofsX;
+        x = target->posX / ONE_PIXEL + target->ofsX;
         z = 0;
     }
 
@@ -361,9 +361,9 @@ s32 enemy_attack_hit(struct Actor *enemy, struct Actor *target, s32 face)
     powerScale = enemy->part->powScale;
     resist = target->part->def;
     resistScale = target->part->defScale;
-    amount = power * FIXED(0.4);
+    amount = power * 0x66;
     amount = (amount * powerScale) / 256;
-    reduced = resist * FIXED(0.2);
+    reduced = resist * 0x33;
     amount -= (reduced * resistScale) / 256;
     amount /= 256;
     if (amount <= 0)
@@ -382,7 +382,7 @@ s32 enemy_attack_hit(struct Actor *enemy, struct Actor *target, s32 face)
     }
     else if (face == FACE_TOP)
     {
-        target->dh += PIXELS(4);
+        target->dh += 4 * ONE_PIXEL;
         pose = HURT_UPWARDS;
     }
     else
@@ -390,7 +390,7 @@ s32 enemy_attack_hit(struct Actor *enemy, struct Actor *target, s32 face)
         target->dh = pose;
     }
 
-    hit_apply(enemy, target, amount, pose, TO_PIXELS(target->posX), TO_PIXELS(target->posZ), 0);
+    hit_apply(enemy, target, amount, pose, target->posX / ONE_PIXEL, target->posZ / ONE_PIXEL, 0);
     if (!target->part->staysUp && target->part->hp == 0)
     {
         enemy_defeat(target);
@@ -435,9 +435,9 @@ u32 poison_hurt(struct Actor *actor)
 
     actor->damage = amount;
     actor->popupKind = POPUP_POISON;
-    actor->popupX = TO_PIXELS(actor->posX) + actor->part->setup->ofsX;
-    actor->popupY = TO_PIXELS(actor->posY) + actor->part->setup->ofsY;
-    actor->popupZ = TO_PIXELS(actor->posZ) + actor->part->setup->ofsZ;
+    actor->popupX = actor->posX / ONE_PIXEL + actor->part->setup->ofsX;
+    actor->popupY = actor->posY / ONE_PIXEL + actor->part->setup->ofsY;
+    actor->popupZ = actor->posZ / ONE_PIXEL + actor->part->setup->ofsZ;
 
     if (battler->id < 0)
     {
@@ -493,29 +493,29 @@ void hit_apply(struct Actor *attacker, struct Actor *target, s32 amount, s32 row
         if (attacker->part->gearEffect[WORN_BADGE] == GEAR_EFFECT_MUSHROOM_POW)
         {
             amount = amount > 0 ? amount + ((gParty->items[ITEM_MUSHROOM] != ITEM_NEVER_HAD
-                                                 ? gParty->items[ITEM_MUSHROOM] * FIXED(0.2)
+                                                 ? gParty->items[ITEM_MUSHROOM] * 0x33
                                                  : 0) +
                                             (gParty->items[ITEM_SUPER_MUSHROOM] != ITEM_NEVER_HAD
-                                                 ? gParty->items[ITEM_SUPER_MUSHROOM] * FIXED(0.2)
+                                                 ? gParty->items[ITEM_SUPER_MUSHROOM] * 0x33
                                                  : 0) +
                                             (gParty->items[ITEM_ULTRA_MUSHROOM] != ITEM_NEVER_HAD
-                                                 ? gParty->items[ITEM_ULTRA_MUSHROOM] * FIXED(0.25)
+                                                 ? gParty->items[ITEM_ULTRA_MUSHROOM] * 0x40
                                                  : 0) +
                                             (gParty->items[ITEM_MAX_MUSHROOM] != ITEM_NEVER_HAD
-                                                 ? gParty->items[ITEM_MAX_MUSHROOM] * FIXED(0.3)
+                                                 ? gParty->items[ITEM_MAX_MUSHROOM] * 0x4C
                                                  : 0)) /
                                                256
                                 : amount - ((gParty->items[ITEM_MUSHROOM] != ITEM_NEVER_HAD
-                                                 ? gParty->items[ITEM_MUSHROOM] * FIXED(0.2)
+                                                 ? gParty->items[ITEM_MUSHROOM] * 0x33
                                                  : 0) +
                                             (gParty->items[ITEM_SUPER_MUSHROOM] != ITEM_NEVER_HAD
-                                                 ? gParty->items[ITEM_SUPER_MUSHROOM] * FIXED(0.2)
+                                                 ? gParty->items[ITEM_SUPER_MUSHROOM] * 0x33
                                                  : 0) +
                                             (gParty->items[ITEM_ULTRA_MUSHROOM] != ITEM_NEVER_HAD
-                                                 ? gParty->items[ITEM_ULTRA_MUSHROOM] * FIXED(0.25)
+                                                 ? gParty->items[ITEM_ULTRA_MUSHROOM] * 0x40
                                                  : 0) +
                                             (gParty->items[ITEM_MAX_MUSHROOM] != ITEM_NEVER_HAD
-                                                 ? gParty->items[ITEM_MAX_MUSHROOM] * FIXED(0.3)
+                                                 ? gParty->items[ITEM_MAX_MUSHROOM] * 0x4C
                                                  : 0)) /
                                                256;
         }
@@ -574,7 +574,7 @@ void hit_apply(struct Actor *attacker, struct Actor *target, s32 amount, s32 row
     target->damage = amount;
     target->popupKind = popupKind;
     target->popupX = popupX;
-    target->popupY = TO_PIXELS(target->posY);
+    target->popupY = target->posY / ONE_PIXEL;
     target->popupZ = popupZ;
 }
 
@@ -666,7 +666,7 @@ static void hit_apply_to_bro(struct Actor *attacker, struct Actor *target, s32 d
     target->damage = damage;
     target->popupKind = popupKind;
     target->popupX = popupX;
-    target->popupY = TO_PIXELS(target->posY);
+    target->popupY = target->posY / ONE_PIXEL;
     target->popupZ = popupZ;
     gWorld->heroHurt = 1;
     battle_raise_events(BATTLE_EVENT_BRO_HIT);
@@ -704,67 +704,67 @@ static s32 bro_attack_damage(struct Actor *obj, struct Actor *target, s32 hit)
             switch (gWorld->brosLevel + 1)
             {
             case 1:
-                factor = FIXED(0.96);
+                factor = 0xF5;
                 break;
             case 2:
-                factor = FIXED(1.2);
+                factor = 0x133;
                 break;
             case 3:
-                factor = FIXED(1.44);
+                factor = 0x170;
                 break;
             default:
                 factor = 1;
                 break;
             }
 
-            damage = attack * FIXED(0.4);
+            damage = attack * 0x66;
             damage = damage * attackScale / 256;
-            damage -= defenseScale * FIXED(0.2) * defense / 256;
-            if (damage < FIXED(2))
+            damage -= defenseScale * 0x33 * defense / 256;
+            if (damage < 0x200)
             {
-                damage = FIXED(2);
+                damage = 0x200;
             }
 
             switch (kind)
             {
             case 0:
-                scale = FIXED(0.5);
+                scale = 0x80;
                 break;
 
             case 1:
-                scale = FIXED(1.0);
+                scale = 0x100;
                 break;
 
             case 2:
-                scale = FIXED(1.0);
+                scale = 0x100;
                 break;
 
             case 3:
-                scale = FIXED(1.5);
+                scale = 0x180;
                 break;
 
             case 4:
-                scale = FIXED(2.0);
+                scale = 0x200;
                 break;
 
             case 5:
-                scale = FIXED(2.5);
+                scale = 0x280;
                 break;
 
             case 6:
-                scale = FIXED(1.0);
+                scale = 0x100;
                 break;
 
             case 7:
-                scale = FIXED(1.5);
+                scale = 0x180;
                 break;
 
             case 8:
-                scale = FIXED(2.2);
+                scale = 0x233;
                 break;
 
             default:
-                scale = FIXED(1.0);
+                scale = 0x100;
                 break;
             }
 
@@ -789,79 +789,79 @@ static s32 bro_attack_damage(struct Actor *obj, struct Actor *target, s32 hit)
             switch (gWorld->brosLevel + 1)
             {
             case 1:
-                factor = FIXED(0.96);
+                factor = 0xF5;
                 break;
             case 2:
-                factor = FIXED(1.2);
+                factor = 0x133;
                 break;
             case 3:
-                factor = FIXED(1.44);
+                factor = 0x170;
                 break;
             default:
                 factor = 1;
                 break;
             }
 
-            damage = attack * FIXED(0.4);
+            damage = attack * 0x66;
             damage = damage * attackScale / 256;
-            damage -= defenseScale * FIXED(0.2) * defense / 256;
-            if (damage < FIXED(2))
+            damage -= defenseScale * 0x33 * defense / 256;
+            if (damage < 0x200)
             {
-                damage = FIXED(2);
+                damage = 0x200;
             }
 
             switch (kind)
             {
             case 0:
-                scale = FIXED(0.5);
+                scale = 0x80;
                 break;
 
             case 1:
-                scale = FIXED(0.5);
+                scale = 0x80;
                 break;
 
             case 2:
                 scale = gWorld->slots[SLOT_MARIO]->body.target == gWorld->slots[SLOT_LUIGI]->body.target
-                            ? FIXED(1.5)
-                            : FIXED(1.0);
+                            ? 0x180
+                            : 0x100;
                 break;
 
             case 3:
                 scale = gWorld->slots[SLOT_MARIO]->body.target == gWorld->slots[SLOT_LUIGI]->body.target
-                            ? FIXED(2.5)
-                            : FIXED(1.5);
+                            ? 0x280
+                            : 0x180;
                 break;
 
             case 4:
                 scale = gWorld->slots[SLOT_MARIO]->body.target == gWorld->slots[SLOT_LUIGI]->body.target
-                            ? FIXED(1.5)
-                            : FIXED(1.0);
+                            ? 0x180
+                            : 0x100;
                 break;
 
             case 5:
                 scale = gWorld->slots[SLOT_MARIO]->body.target == gWorld->slots[SLOT_LUIGI]->body.target
-                            ? FIXED(3.0)
-                            : FIXED(2.0);
+                            ? 0x300
+                            : 0x200;
                 break;
 
             case 6:
                 scale = gWorld->slots[SLOT_MARIO]->body.target == gWorld->slots[SLOT_LUIGI]->body.target
-                            ? FIXED(1.5)
-                            : FIXED(1.0);
+                            ? 0x180
+                            : 0x100;
                 break;
 
             case 7:
                 scale = gWorld->slots[SLOT_MARIO]->body.target == gWorld->slots[SLOT_LUIGI]->body.target
-                            ? FIXED(4.0)
-                            : FIXED(2.5);
+                            ? 0x400
+                            : 0x280;
                 break;
 
             case 8:
-                scale = FIXED(0.2);
+                scale = 0x33;
                 break;
 
             default:
-                scale = FIXED(1.0);
+                scale = 0x100;
                 break;
             }
 
@@ -886,73 +886,73 @@ static s32 bro_attack_damage(struct Actor *obj, struct Actor *target, s32 hit)
             switch (gWorld->brosLevel + 1)
             {
             case 1:
-                factor = FIXED(0.8);
+                factor = 0xCC;
                 break;
             case 2:
-                factor = FIXED(1.0);
+                factor = 0x100;
                 break;
             case 3:
-                factor = FIXED(1.2);
+                factor = 0x133;
                 break;
             default:
                 factor = 1;
                 break;
             }
 
-            damage = attack * FIXED(0.4);
+            damage = attack * 0x66;
             damage = damage * attackScale / 256;
-            damage -= defenseScale * FIXED(0.2) * defense / 256;
-            if (damage < FIXED(2))
+            damage -= defenseScale * 0x33 * defense / 256;
+            if (damage < 0x200)
             {
-                damage = FIXED(2);
+                damage = 0x200;
             }
 
             switch (kind)
             {
             case 0:
-                scale = FIXED(0.5);
+                scale = 0x80;
                 break;
 
             case 1:
-                scale = FIXED(1.0);
+                scale = 0x100;
                 break;
 
             case 2:
-                scale = FIXED(1.5);
+                scale = 0x180;
                 break;
 
             case 3:
-                scale = FIXED(1.65);
+                scale = 0x1A6;
                 break;
 
             case 4:
                 if (obj->count == 0)
-                    scale = FIXED(1.5);
+                    scale = 0x180;
                 else if (obj->count <= 2)
-                    scale = FIXED(0.4);
+                    scale = 0x66;
                 else if (obj->count <= 4)
-                    scale = FIXED(0.2);
+                    scale = 0x33;
                 else if (obj->count <= 6)
-                    scale = FIXED(0.1);
+                    scale = 0x19;
                 else
-                    scale = FIXED(0.05);
+                    scale = 0xC;
                 break;
 
             case 5:
                 if (obj->count == 0)
-                    scale = FIXED(2.0);
+                    scale = 0x200;
                 else if (obj->count <= 2)
-                    scale = FIXED(0.6);
+                    scale = 0x99;
                 else if (obj->count <= 4)
-                    scale = FIXED(0.3);
+                    scale = 0x4C;
                 else if (obj->count <= 6)
-                    scale = FIXED(0.2);
+                    scale = 0x33;
                 else
-                    scale = FIXED(0.1);
+                    scale = 0x19;
                 break;
 
             default:
-                scale = FIXED(1.0);
+                scale = 0x100;
                 break;
             }
 
@@ -977,55 +977,55 @@ static s32 bro_attack_damage(struct Actor *obj, struct Actor *target, s32 hit)
             switch (gWorld->brosLevel + 1)
             {
             case 1:
-                factor = FIXED(0.8);
+                factor = 0xCC;
                 break;
             case 2:
-                factor = FIXED(0.9);
+                factor = 0xE6;
                 break;
             case 3:
-                factor = FIXED(1.0);
+                factor = 0x100;
                 break;
             default:
                 factor = 1;
                 break;
             }
 
-            damage = attack * FIXED(0.4);
+            damage = attack * 0x66;
             damage = damage * attackScale / 256;
-            damage -= defenseScale * FIXED(0.2) * defense / 256;
-            if (damage < FIXED(2))
+            damage -= defenseScale * 0x33 * defense / 256;
+            if (damage < 0x200)
             {
-                damage = FIXED(2);
+                damage = 0x200;
             }
 
             switch (kind)
             {
             case 0:
-                scale = FIXED(0.5);
+                scale = 0x80;
                 break;
 
             case 1:
-                scale = FIXED(0.5);
+                scale = 0x80;
                 break;
 
             case 2:
-                scale = FIXED(0.25);
+                scale = 0x40;
                 break;
 
             case 3:
-                scale = FIXED(obj->work[PRESS_HITS] * 0.1);
+                scale = obj->work[PRESS_HITS] * 0.1 * 0x100;
                 break;
 
             case 4:
-                scale = FIXED(obj->work[PRESS_HITS] * 0.25);
+                scale = obj->work[PRESS_HITS] * 0.25 * 0x100;
                 break;
 
             case 5:
-                scale = FIXED(obj->work[PRESS_HITS] * 0.45);
+                scale = obj->work[PRESS_HITS] * 0.45 * 0x100;
                 break;
 
             default:
-                scale = FIXED(1.0);
+                scale = 0x100;
                 break;
             }
 
@@ -1050,76 +1050,76 @@ static s32 bro_attack_damage(struct Actor *obj, struct Actor *target, s32 hit)
             switch (gWorld->brosLevel + 1)
             {
             case 1:
-                factor = FIXED(0.8);
+                factor = 0xCC;
                 break;
             case 2:
-                factor = FIXED(1.0);
+                factor = 0x100;
                 break;
             case 3:
-                factor = FIXED(1.2);
+                factor = 0x133;
                 break;
             default:
                 factor = 1;
                 break;
             }
 
-            damage = attack * FIXED(0.4);
+            damage = attack * 0x66;
             damage = damage * attackScale / 256;
-            damage -= defenseScale * FIXED(0.2) * defense / 256;
-            if (damage < FIXED(2))
+            damage -= defenseScale * 0x33 * defense / 256;
+            if (damage < 0x200)
             {
-                damage = FIXED(2);
+                damage = 0x200;
             }
 
             kind &= 0xF;
             switch (kind)
             {
             case 0:
-                scale = FIXED(0.5);
+                scale = 0x80;
                 break;
 
             case 1:
-                scale = FIXED(1.0);
+                scale = 0x100;
                 break;
 
             case 2:
-                scale = FIXED(1.0);
+                scale = 0x100;
                 break;
 
             case 3:
-                scale = FIXED(1.5);
+                scale = 0x180;
                 break;
 
             case 4:
-                scale = FIXED(2.0);
+                scale = 0x200;
                 break;
 
             case 5:
-                scale = FIXED(2.5);
+                scale = 0x280;
                 break;
 
             case 6:
-                scale = FIXED(1.5);
+                scale = 0x180;
                 break;
 
             case 7:
-                scale = FIXED(0.5);
+                scale = 0x80;
                 break;
 
             case 8:
-                scale = FIXED(1.0);
+                scale = 0x100;
                 break;
 
             case 9:
-                scale = FIXED(0.5);
+                scale = 0x80;
                 break;
 
             case 10:
-                scale = FIXED(1.0);
+                scale = 0x100;
                 break;
 
             default:
-                scale = FIXED(1.0);
+                scale = 0x100;
                 break;
             }
 
@@ -1144,66 +1144,66 @@ static s32 bro_attack_damage(struct Actor *obj, struct Actor *target, s32 hit)
             switch (gWorld->brosLevel + 1)
             {
             case 1:
-                factor = FIXED(0.96);
+                factor = 0xF5;
                 break;
             case 2:
-                factor = FIXED(1.2);
+                factor = 0x133;
                 break;
             case 3:
-                factor = FIXED(1.44);
+                factor = 0x170;
                 break;
             default:
                 factor = 1;
                 break;
             }
 
-            damage = attack * FIXED(0.4);
+            damage = attack * 0x66;
             damage = damage * attackScale / 256;
-            damage -= defenseScale * FIXED(0.2) * defense / 256;
-            if (damage < FIXED(2))
+            damage -= defenseScale * 0x33 * defense / 256;
+            if (damage < 0x200)
             {
-                damage = FIXED(2);
+                damage = 0x200;
             }
 
             switch (kind)
             {
             case 0:
-                scale = FIXED(0.5);
+                scale = 0x80;
                 break;
 
             case 1:
-                scale = FIXED(1.0);
+                scale = 0x100;
                 break;
 
             case 2:
-                scale = FIXED(1.5);
+                scale = 0x180;
                 break;
 
             case 3:
-                scale = FIXED(2.0);
+                scale = 0x200;
                 break;
             case 4:
                 if (obj->count == 0)
-                    scale = FIXED(1.5);
+                    scale = 0x180;
                 else
-                    scale = FIXED(0.03);
+                    scale = 7;
                 break;
 
             case 5:
                 if (obj->count == 0)
-                    scale = FIXED(2.2);
+                    scale = 0x233;
                 else if (obj->count <= 2)
-                    scale = FIXED(0.4);
+                    scale = 0x66;
                 else if (obj->count <= 4)
-                    scale = FIXED(0.2);
+                    scale = 0x33;
                 else if (obj->count <= 6)
-                    scale = FIXED(0.1);
+                    scale = 0x19;
                 else
-                    scale = FIXED(0.05);
+                    scale = 0xC;
                 break;
 
             default:
-                scale = FIXED(1.0);
+                scale = 0x100;
                 break;
             }
 
@@ -1228,46 +1228,46 @@ static s32 bro_attack_damage(struct Actor *obj, struct Actor *target, s32 hit)
             switch (gWorld->brosLevel + 1)
             {
             case 1:
-                factor = FIXED(0.96);
+                factor = 0xF5;
                 break;
             case 2:
-                factor = FIXED(1.2);
+                factor = 0x133;
                 break;
             case 3:
-                factor = FIXED(1.44);
+                factor = 0x170;
                 break;
             default:
                 factor = 1;
                 break;
             }
 
-            damage = attack * FIXED(0.4);
+            damage = attack * 0x66;
             damage = damage * attackScale / 256;
-            damage -= defenseScale * FIXED(0.2) * defense / 256;
-            if (damage < FIXED(2))
+            damage -= defenseScale * 0x33 * defense / 256;
+            if (damage < 0x200)
             {
-                damage = FIXED(2);
+                damage = 0x200;
             }
 
             switch (kind)
             {
             case 0:
-                scale = FIXED(0.5);
+                scale = 0x80;
                 break;
 
             case 1:
-                scale = FIXED(0.3);
+                scale = 0x4C;
                 break;
             case 2:
-                scale = (rand_below(4, mt19937_next()) + 1) * FIXED(0.25);
+                scale = (rand_below(4, mt19937_next()) + 1) * 0x40;
                 break;
 
             case 3:
-                scale = (rand_below(4, mt19937_next()) + 1) * FIXED(0.25);
+                scale = (rand_below(4, mt19937_next()) + 1) * 0x40;
                 break;
 
             default:
-                scale = FIXED(1.0);
+                scale = 0x100;
                 break;
             }
 
@@ -1292,59 +1292,59 @@ static s32 bro_attack_damage(struct Actor *obj, struct Actor *target, s32 hit)
             switch (gWorld->brosLevel + 1)
             {
             case 1:
-                factor = FIXED(0.8);
+                factor = 0xCC;
                 break;
             case 2:
-                factor = FIXED(1.0);
+                factor = 0x100;
                 break;
             case 3:
-                factor = FIXED(1.2);
+                factor = 0x133;
                 break;
             default:
                 factor = 1;
                 break;
             }
 
-            damage = attack * FIXED(0.4);
+            damage = attack * 0x66;
             damage = damage * attackScale / 256;
-            damage -= defenseScale * FIXED(0.2) * defense / 256;
-            if (damage < FIXED(2))
+            damage -= defenseScale * 0x33 * defense / 256;
+            if (damage < 0x200)
             {
-                damage = FIXED(2);
+                damage = 0x200;
             }
 
             switch (kind)
             {
             case 0:
-                scale = FIXED(0.5);
+                scale = 0x80;
                 break;
 
             case 1:
-                scale = FIXED(1.0);
+                scale = 0x100;
                 break;
 
             case 2:
-                scale = FIXED(0.2);
+                scale = 0x33;
                 break;
 
             case 3:
-                scale = FIXED(0.5);
+                scale = 0x80;
                 break;
 
             case 4:
-                scale = FIXED(1.0);
+                scale = 0x100;
                 break;
 
             case 5:
-                scale = FIXED(1.2);
+                scale = 0x133;
                 break;
 
             case 6:
-                scale = FIXED(1.75);
+                scale = 0x1C0;
                 break;
 
             default:
-                scale = FIXED(1.0);
+                scale = 0x100;
                 break;
             }
 
@@ -1373,7 +1373,7 @@ static s32 bro_attack_damage(struct Actor *obj, struct Actor *target, s32 hit)
         s32 mult;
 
         if (part->gearEffect[WORN_BADGE] == GEAR_EFFECT_COUNTER)
-            mult = FIXED(1.75);
+            mult = 0x1C0;
         else
             mult = 0;
 
@@ -1386,87 +1386,89 @@ static s32 bro_attack_damage(struct Actor *obj, struct Actor *target, s32 hit)
         switch (hit & (HIT_LUIGI | HIT_WEAPON | (3 << 8)))
         {
         case HIT_MARIO | HIT_JUMP | (0 << 8):
-            mult = FIXED(0.6);
+            mult = 0x99;
             break;
 
         case HIT_MARIO | HIT_JUMP | (1 << 8):
-            mult = FIXED(1.2);
+            mult = 0x133;
             break;
 
         case HIT_MARIO | HIT_JUMP | (2 << 8):
-            mult = FIXED(2.3);
+            mult = 0x24C;
             break;
 
         case HIT_LUIGI | HIT_JUMP | (0 << 8):
-            mult = FIXED(0.6);
+            mult = 0x99;
             break;
 
         case HIT_LUIGI | HIT_JUMP | (1 << 8):
-            mult = FIXED(1.0);
+            mult = 0x100;
             break;
 
         case HIT_LUIGI | HIT_JUMP | (2 << 8):
-            mult = FIXED(2.0);
+            mult = 0x200;
             break;
 
         case HIT_MARIO | HIT_HAMMER | (0 << 8):
-            mult = FIXED(0.4);
+            mult = 0x66;
             break;
             /* it goes by the best hammers the bros have */
         case HIT_MARIO | HIT_HAMMER | (1 << 8):
-            mult = FIXED(((rand_below(3, mt19937_next()) * 0.1 + 0.9) *
-                              (1 - test_flag(gGameVars->roomFlags, NULL, FLAG_SUPER_HAMMERS)) +
-                          (rand_below(3, mt19937_next()) * 0.2 + 0.8) *
-                              (test_flag(gGameVars->roomFlags, NULL, FLAG_SUPER_HAMMERS) -
-                               test_flag(gGameVars->roomFlags, NULL, FLAG_ULTRA_HAMMERS)) +
-                          (rand_below(3, mt19937_next()) * 0.25 + 0.8) *
-                              test_flag(gGameVars->roomFlags, NULL, FLAG_ULTRA_HAMMERS)));
+            mult = ((rand_below(3, mt19937_next()) * 0.1 + 0.9) *
+                        (1 - test_flag(gGameVars->roomFlags, NULL, FLAG_SUPER_HAMMERS)) +
+                    (rand_below(3, mt19937_next()) * 0.2 + 0.8) *
+                        (test_flag(gGameVars->roomFlags, NULL, FLAG_SUPER_HAMMERS) -
+                         test_flag(gGameVars->roomFlags, NULL, FLAG_ULTRA_HAMMERS)) +
+                    (rand_below(3, mt19937_next()) * 0.25 + 0.8) *
+                        test_flag(gGameVars->roomFlags, NULL, FLAG_ULTRA_HAMMERS)) *
+                   0x100;
             break;
 
         case HIT_MARIO | HIT_HAMMER | (2 << 8):
-            mult = FIXED(2.1);
+            mult = 0x219;
             break;
 
         case HIT_LUIGI | HIT_HAMMER | (0 << 8):
-            mult = FIXED(0.4);
+            mult = 0x66;
             break;
 
         case HIT_LUIGI | HIT_HAMMER | (1 << 8):
-            mult = FIXED(((rand_below(3, mt19937_next()) * 0.15 + 1.0) *
-                              (1 - test_flag(gGameVars->roomFlags, NULL, FLAG_SUPER_HAMMERS)) +
-                          (rand_below(3, mt19937_next()) * 0.23 + 0.9) *
-                              (test_flag(gGameVars->roomFlags, NULL, FLAG_SUPER_HAMMERS) -
-                               test_flag(gGameVars->roomFlags, NULL, FLAG_ULTRA_HAMMERS)) +
-                          (rand_below(3, mt19937_next()) * 0.3 + 0.8) *
-                              test_flag(gGameVars->roomFlags, NULL, FLAG_ULTRA_HAMMERS)));
+            mult = ((rand_below(3, mt19937_next()) * 0.15 + 1.0) *
+                        (1 - test_flag(gGameVars->roomFlags, NULL, FLAG_SUPER_HAMMERS)) +
+                    (rand_below(3, mt19937_next()) * 0.23 + 0.9) *
+                        (test_flag(gGameVars->roomFlags, NULL, FLAG_SUPER_HAMMERS) -
+                         test_flag(gGameVars->roomFlags, NULL, FLAG_ULTRA_HAMMERS)) +
+                    (rand_below(3, mt19937_next()) * 0.3 + 0.8) *
+                        test_flag(gGameVars->roomFlags, NULL, FLAG_ULTRA_HAMMERS)) *
+                   0x100;
             break;
 
         case HIT_LUIGI | HIT_HAMMER | (2 << 8):
-            mult = FIXED(2.5);
+            mult = 0x280;
             break;
 
         case HIT_MARIO | HIT_HAND | (0 << 8):
-            mult = FIXED(0.3);
+            mult = 0x4C;
             break;
 
         case HIT_MARIO | HIT_HAND | (1 << 8):
-            mult = FIXED(1.15);
+            mult = 0x126;
             break;
 
         case HIT_MARIO | HIT_HAND | (2 << 8):
-            mult = FIXED(2.2);
+            mult = 0x233;
             break;
 
         case HIT_LUIGI | HIT_HAND | (0 << 8):
-            mult = FIXED(0.3);
+            mult = 0x4C;
             break;
 
         case HIT_LUIGI | HIT_HAND | (1 << 8):
-            mult = FIXED(1.15);
+            mult = 0x126;
             break;
 
         case HIT_LUIGI | HIT_HAND | (2 << 8):
-            mult = FIXED(2.2);
+            mult = 0x233;
             break;
 
         default:
@@ -1479,16 +1481,16 @@ static s32 bro_attack_damage(struct Actor *obj, struct Actor *target, s32 hit)
         s32 defense = target->part->def;
         u16 defenseScale = target->part->defScale;
         s32 damage;
-        damage = attack * FIXED(0.4);
+        damage = attack * 0x66;
         damage = damage * attackScale / 256;
-        damage -= defenseScale * FIXED(0.2) * defense / 256;
+        damage -= defenseScale * 0x33 * defense / 256;
         damage = damage * m / 256;
-        if (m > FIXED(0.6) && damage < FIXED(2))
-            damage = FIXED(2);
-        if (m >= FIXED(2) && damage < FIXED(4))
-            damage = FIXED(4);
-        if (damage <= FIXED(1))
-            damage = FIXED(1);
+        if (m > 0x99 && damage < 0x200)
+            damage = 0x200;
+        if (m >= 0x200 && damage < 0x400)
+            damage = 0x400;
+        if (damage <= 0x100)
+            damage = 0x100;
         damage /= 256;
         return damage;
     }

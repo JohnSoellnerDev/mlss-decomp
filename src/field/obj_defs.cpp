@@ -41,11 +41,11 @@ struct FieldObj *obj_load_def(u16 objList, u8 index, struct FieldObj *obj)
                                   (((gRoomObjLists[objList])[7] << 8) | (gRoomObjLists[objList])[6])) +
           index;
     offsetX = def->offsetX & 0x1F;
-    s32 x = PIXELS(CELL_PIXELS(def->cellX) + ((def->offsetX & 0x10) ? offsetX | -0x20 : offsetX));
+    s32 x = (def->cellX * 16 + ((def->offsetX & 0x10) ? offsetX | -0x20 : offsetX)) * ONE_PIXEL;
     offsetY = def->offsetY & 0x1F;
-    s32 y = PIXELS(CELL_PIXELS(def->cellY) + ((def->offsetY & 0x10) ? offsetY | -0x20 : offsetY));
+    s32 y = (def->cellY * 16 + ((def->offsetY & 0x10) ? offsetY | -0x20 : offsetY)) * ONE_PIXEL;
     offsetZ = ((def->offsetY >> 2) & 0x18) | (def->offsetX >> 5);
-    s32 z = PIXELS((def->cellZ & 0x7F) * 8 + ((def->offsetY & 0x40) ? offsetZ | -0x20 : offsetZ));
+    s32 z = ((def->cellZ & 0x7F) * 8 + ((def->offsetY & 0x40) ? offsetZ | -0x20 : offsetZ)) * ONE_PIXEL;
     obj->place(x, y, z, 1, 0);
 
     enabled = def->flags[0] & 1;
@@ -118,12 +118,12 @@ void enemy_body_load_def(u8 index, struct FieldObj *source, struct FieldObj *obj
     obj->active = 0;
     obj->visible = 0;
 
-    obj->tileBoxWidth = PIXELS(def->tileBoxWidth);
-    obj->tileBoxHeight = PIXELS(def->tileBoxHeight);
-    obj->tileBoxDepth = PIXELS(def->tileBoxDepth);
-    obj->boxWidth = PIXELS(def->boxWidth);
-    obj->boxHeight = PIXELS(def->boxHeight);
-    obj->boxDepth = PIXELS(def->boxDepth);
+    obj->tileBoxWidth = def->tileBoxWidth * ONE_PIXEL;
+    obj->tileBoxHeight = def->tileBoxHeight * ONE_PIXEL;
+    obj->tileBoxDepth = def->tileBoxDepth * ONE_PIXEL;
+    obj->boxWidth = def->boxWidth * ONE_PIXEL;
+    obj->boxHeight = def->boxHeight * ONE_PIXEL;
+    obj->boxDepth = def->boxDepth * ONE_PIXEL;
 
     obj->trigger = source->trigger;
 

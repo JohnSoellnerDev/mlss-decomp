@@ -121,7 +121,7 @@ static void chain_pull(struct ChainLink *prev, struct ChainLink *cur)
     restLen = cur->len;
     if (restLen * restLen < dist)
     {
-        dist = SQRT(dist);
+        dist = gSqrt(dist);
         dist = DIV((dist - restLen) << 12, dist);
         dx = dx * dist / (256 * 256);
         dy = dy * dist / (256 * 256);
@@ -281,8 +281,8 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
             if (a != 0)
             {
                 s32 a0 = *pa;
-                *pa = (a0 * COSINE(a) - SINE(a) * *pb) / 256;
-                *pb = (*pb * COSINE(a) + SINE(a) * a0) / 256;
+                *pa = (a0 * (gCosineTable[a & 0xFF] / 64) - gSineTable[a & 0xFF] / 64 * *pb) / 256;
+                *pb = (*pb * (gCosineTable[a & 0xFF] / 64) + gSineTable[a & 0xFF] / 64 * a0) / 256;
             }
 
             pa = &pos.z;
@@ -291,8 +291,8 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
             if (a != 0)
             {
                 s32 a0 = *pa;
-                *pa = (a0 * COSINE(a) - SINE(a) * *pb) / 256;
-                *pb = (*pb * COSINE(a) + SINE(a) * a0) / 256;
+                *pa = (a0 * (gCosineTable[a & 0xFF] / 64) - gSineTable[a & 0xFF] / 64 * *pb) / 256;
+                *pb = (*pb * (gCosineTable[a & 0xFF] / 64) + gSineTable[a & 0xFF] / 64 * a0) / 256;
             }
 
             pa = &pos.x;
@@ -301,8 +301,8 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
             if (a != 0)
             {
                 s32 a0 = *pa;
-                *pa = (a0 * COSINE(a) - SINE(a) * *pb) / 256;
-                *pb = (*pb * COSINE(a) + SINE(a) * a0) / 256;
+                *pa = (a0 * (gCosineTable[a & 0xFF] / 64) - gSineTable[a & 0xFF] / 64 * *pb) / 256;
+                *pb = (*pb * (gCosineTable[a & 0xFF] / 64) + gSineTable[a & 0xFF] / 64 * a0) / 256;
             }
 
             pos.x += ancestor->x;
@@ -310,9 +310,9 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
             pos.z += ancestor->z;
         }
 
-        if (pos.z < PIXELS(128))
+        if (pos.z < 128 * ONE_PIXEL)
             continue;
-        if (pos.z > PIXELS(4096))
+        if (pos.z > 4096 * ONE_PIXEL)
             continue;
 
         verts = mesh->verts;
@@ -330,8 +330,8 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
                 if (a != 0)
                 {
                     s32 a0 = *pa;
-                    *pa = (a0 * COSINE(a) - SINE(a) * *pb) / 256;
-                    *pb = (*pb * COSINE(a) + SINE(a) * a0) / 256;
+                    *pa = (a0 * (gCosineTable[a & 0xFF] / 64) - gSineTable[a & 0xFF] / 64 * *pb) / 256;
+                    *pb = (*pb * (gCosineTable[a & 0xFF] / 64) + gSineTable[a & 0xFF] / 64 * a0) / 256;
                 }
 
                 pa = &v->pos.z;
@@ -340,8 +340,8 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
                 if (a != 0)
                 {
                     s32 a0 = *pa;
-                    *pa = (a0 * COSINE(a) - SINE(a) * *pb) / 256;
-                    *pb = (*pb * COSINE(a) + SINE(a) * a0) / 256;
+                    *pa = (a0 * (gCosineTable[a & 0xFF] / 64) - gSineTable[a & 0xFF] / 64 * *pb) / 256;
+                    *pb = (*pb * (gCosineTable[a & 0xFF] / 64) + gSineTable[a & 0xFF] / 64 * a0) / 256;
                 }
 
                 pa = &v->pos.x;
@@ -350,8 +350,8 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
                 if (a != 0)
                 {
                     s32 a0 = *pa;
-                    *pa = (a0 * COSINE(a) - SINE(a) * *pb) / 256;
-                    *pb = (*pb * COSINE(a) + SINE(a) * a0) / 256;
+                    *pa = (a0 * (gCosineTable[a & 0xFF] / 64) - gSineTable[a & 0xFF] / 64 * *pb) / 256;
+                    *pb = (*pb * (gCosineTable[a & 0xFF] / 64) + gSineTable[a & 0xFF] / 64 * a0) / 256;
                 }
             }
         }
@@ -404,10 +404,10 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
                 continue; /* seen from behind */
 
             /* the sprite: a right triangle that the matrix turns into this one */
-            x = (bx + cx) / 2 - PIXELS(face->half);
-            y = (by + cy) / 2 - PIXELS(face->half);
-            x = DIV((x + pos.x - PIXELS(120)) * 256, pos.z) + 120;
-            y = DIV((y + pos.y - PIXELS(80)) * 256, pos.z) + 80;
+            x = (bx + cx) / 2 - face->half * ONE_PIXEL;
+            y = (by + cy) / 2 - face->half * ONE_PIXEL;
+            x = DIV((x + pos.x - 120 * ONE_PIXEL) * 256, pos.z) + 120;
+            y = DIV((y + pos.y - 80 * ONE_PIXEL) * 256, pos.z) + 80;
             if (x < -32 || y < -32 || x > SCREEN_WIDTH + 32 || y > SCREEN_HEIGHT + 32)
                 continue;
 
@@ -468,7 +468,7 @@ struct LightCtx *light_ctx_get_or_alloc(void)
     if (gLightShadeCtx == NULL)
     {
         gLightShadeCtx = heap_alloc_block(1, sizeof(struct LightCtx), "Ob3L");
-        MEM_FILL(0, gLightShadeCtx, sizeof(struct LightCtx));
+        gMemFill(0, gLightShadeCtx, sizeof(struct LightCtx));
         gLightShadeCtx->min = -16;
         gLightShadeCtx->max = 16;
         gLightShadeCtx->start = 0;
@@ -493,8 +493,8 @@ static s32 mesh_face_shade(struct MeshFace *face)
     s32 normalX = (abY * acZ - acY * abZ) / 2;
     s32 normalY = (abZ * acX - abX * acZ) / 2;
     s32 normalZ = (abX * acY - acX * abY) / 2;
-    s32 lightX = (PIXELS(120) - gLightShadeCtx->x) / 128;
-    s32 lightY = (PIXELS(80) - gLightShadeCtx->y) / 128;
+    s32 lightX = (120 * ONE_PIXEL - gLightShadeCtx->x) / 128;
+    s32 lightY = (80 * ONE_PIXEL - gLightShadeCtx->y) / 128;
     s32 lightZ = -gLightShadeCtx->z / 128;
     s32 lengths; /* the product of both */
     s32 dark;
@@ -504,7 +504,7 @@ static s32 mesh_face_shade(struct MeshFace *face)
 
     lengths = (normalX * normalX + normalY * normalY + normalZ * normalZ) / 256;
     lengths *= (lightX * lightX + lightY * lightY + lightZ * lightZ) / 256;
-    lengths = SQRT(lengths);
+    lengths = gSqrt(lengths);
     dot = normalX * lightX + normalY * lightY + normalZ * lightZ;
     cosine = DIV(dot, lengths);
     dark = gLightShadeCtx->min;
@@ -634,7 +634,7 @@ struct SpinMesh *spin_mesh_remove(struct SpinMesh *head, struct SpinMesh *key)
 
 void light_ctx_clear_pal_slots(void)
 {
-    MEM_FILL(0, gLightShadeCtx->src, sizeof gLightShadeCtx->src);
+    gMemFill(0, gLightShadeCtx->src, sizeof gLightShadeCtx->src);
 }
 
 void light_ctx_free(void)

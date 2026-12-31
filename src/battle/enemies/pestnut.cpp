@@ -56,12 +56,12 @@ static void pestnut_roll_approach(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
-        obj->targetX = obj->target->part->homeX + PIXELS(44);
+        obj->targetX = obj->target->part->homeX + 44 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(4);
+        obj->motionSpeed = 0x400;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -81,7 +81,7 @@ static void pestnut_roll_run(struct Actor *obj)
         obj->targetZ = obj->target->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = PIXELS(obj->work[PESTNUT_ROLL_SPEED]);
+        obj->motionSpeed = obj->work[PESTNUT_ROLL_SPEED] * ONE_PIXEL;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -103,7 +103,7 @@ static void pestnut_roll_go_home(struct Actor *obj)
         obj->targetZ = obj->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(6);
+        obj->motionSpeed = 0x600;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -114,8 +114,8 @@ static void pestnut_roll_go_home(struct Actor *obj)
 
 static void pestnut_sneak_hopping(struct Actor *obj)
 {
-    obj->dx = obj->dx * FIXED(0.99) / 256;
-    obj->dy = obj->dy * FIXED(0.99) / 256;
+    obj->dx = obj->dx * 0xFD / 256;
+    obj->dy = obj->dy * 0xFD / 256;
     obj->dh += obj->dhStep;
 
     obj->posX = obj->baseX + obj->dx;
@@ -140,13 +140,13 @@ static void pestnut_sneak_leave(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
-        obj->targetX = obj->target->part->homeX + PIXELS(obj->work[PESTNUT_SNEAK_LEAVE_X]);
+        obj->targetX = obj->target->part->homeX + obj->work[PESTNUT_SNEAK_LEAVE_X] * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
-        obj->targetX = PIXELS(272);
+        obj->targetX = 272 * ONE_PIXEL;
 
         obj->arrived = 1;
-        obj->motionSpeed = PIXELS(obj->work[PESTNUT_SNEAK_SPEED]);
+        obj->motionSpeed = obj->work[PESTNUT_SNEAK_SPEED] * ONE_PIXEL;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -168,18 +168,18 @@ static void pestnut_sneak_run(struct Actor *obj)
             obj->handlers[CONTACT_JUMP] = pestnut_sneak_hit_by_jump;
 
             part = obj->target->part;
-            obj->baseX = part->homeX + PIXELS(obj->work[PESTNUT_SNEAK_FROM_X]);
+            obj->baseX = part->homeX + obj->work[PESTNUT_SNEAK_FROM_X] * ONE_PIXEL;
             obj->posX = obj->baseX;
             obj->baseY = part->homeY;
             obj->posY = obj->baseY;
             obj->baseZ = part->homeZ;
             obj->posZ = obj->baseZ;
-            obj->targetX = part->homeX + PIXELS(4);
+            obj->targetX = part->homeX + 4 * ONE_PIXEL;
             obj->targetY = part->homeY;
             obj->targetZ = part->homeZ;
 
             obj->arrived = 1;
-            obj->motionSpeed = PIXELS(obj->work[PESTNUT_SNEAK_SPEED]);
+            obj->motionSpeed = obj->work[PESTNUT_SNEAK_SPEED] * ONE_PIXEL;
             obj->motionStart = 0;
             start_motion(obj);
 
@@ -240,8 +240,8 @@ static void pestnut_sneak_hop(struct Actor *obj)
     s32 ground;
 
     obj->ground = ground = obj->part->homeZ;
-    obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, ground - obj->baseZ, PIXELS(20),
-                                FIXED(4.8), FIXED(0.99), NULL);
+    obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, ground - obj->baseZ, 20 * ONE_PIXEL,
+                                0x4CC, 0xFD, NULL);
     play_sound(SE_HOP, -1);
     obj->state = pestnut_sneak_hopping;
 }
@@ -296,7 +296,7 @@ static void pestnut_sneak_go_home(struct Actor *obj)
         obj->targetZ = obj->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(4);
+        obj->motionSpeed = 0x400;
         obj->motionStart = 0;
         start_motion(obj);
 

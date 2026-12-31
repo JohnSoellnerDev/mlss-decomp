@@ -60,7 +60,7 @@ void heal_popup_rise(struct TaskNode *task)
     struct PopupNode *node = task->data;
 
     node->y += node->vy;
-    draw_number((u32)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), 14, 0);
+    draw_number((u32)task->obj, node->x / ONE_PIXEL, node->y / ONE_PIXEL, 14, 0);
     gWorld->popupBusy = 1;
 
     node->life -= 1;
@@ -75,7 +75,7 @@ static void heal_popup_rest(struct TaskNode *task)
 {
     struct PopupNode *node = task->data;
 
-    draw_number((u32)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), 14, 0);
+    draw_number((u32)task->obj, node->x / ONE_PIXEL, node->y / ONE_PIXEL, 14, 0);
     gWorld->popupBusy = 1;
 
     if (node->life > 0)
@@ -109,7 +109,7 @@ bool hero_hurt_fall(struct Actor *obj)
     }
     else
     {
-        obj->dh -= FIXED(0.37);
+        obj->dh -= 0x5E;
         obj->posZ = obj->baseZ + obj->dh;
         if (obj->posZ <= 0)
         {
@@ -166,8 +166,8 @@ void hero_dropped_fall(struct Actor *obj)
         sprite_set_action(obj, KO_DROP_COLLAPSE, anim, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
 
-        effect_spawn_at(EFFECT_FALL_FLAT, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ),
-                        obj);
+        effect_spawn_at(EFFECT_FALL_FLAT, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         obj->state = hero_dropped_lie;
     }
 }

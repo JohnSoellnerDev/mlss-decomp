@@ -102,7 +102,7 @@ void mb_coin_land(struct MbActor *actor)
     s16 cellX = (x >> 8) + actor->boxX;
     u8 cell = gMb.game->tileKindAt(cellX, cellY);
 
-    if (cell == CELL_AIR || CELL_IS_BACKGROUND(cell))
+    if (cell == CELL_AIR || (cell >= CELL_BACKGROUND && cell <= CELL_BACKGROUND_LAST))
     {
         actor->inAir = true;
         return;

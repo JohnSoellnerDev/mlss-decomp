@@ -93,16 +93,17 @@ static void malibut_bubble_blow(struct Actor *obj)
         sprite_set_action(obj, MALIBUT_FLICKS_BUBBLE, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
 
-        effect_spawn_at(EFFECT_MALIBUT_BLOWS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_MALIBUT_BLOWS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         if (obj->work[BUBBLE_BIG] == 0)
         {
             play_sound(SE_MALIBUT_SMALL_BUBBLE, -1);
 
-            shot = actor_spawn(obj->part, SPRITE_MALIBUT_BUBBLE, TO_PIXELS(obj->baseX) - 16,
-                               TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ) + 10, obj->sprite->flipX, 1);
-            shot->sprite->scaleX = FIXED(0.5);
-            shot->sprite->scaleY = FIXED(0.5);
+            shot =
+                actor_spawn(obj->part, SPRITE_MALIBUT_BUBBLE, obj->baseX / ONE_PIXEL - 16,
+                            obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 10, obj->sprite->flipX, 1);
+            shot->sprite->scaleX = 0x80;
+            shot->sprite->scaleY = 0x80;
             obj->child = shot;
             shot->shadow = 1;
 
@@ -120,10 +121,11 @@ static void malibut_bubble_blow(struct Actor *obj)
         {
             play_sound(SE_LAUNCH, -1);
 
-            shot = actor_spawn(obj->part, SPRITE_MALIBUT_BUBBLE, TO_PIXELS(obj->baseX) - 16,
-                               TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ) + 16, obj->sprite->flipX, 1);
-            shot->sprite->scaleX = FIXED(1);
-            shot->sprite->scaleY = FIXED(1);
+            shot =
+                actor_spawn(obj->part, SPRITE_MALIBUT_BUBBLE, obj->baseX / ONE_PIXEL - 16,
+                            obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 16, obj->sprite->flipX, 1);
+            shot->sprite->scaleX = 0x100;
+            shot->sprite->scaleY = 0x100;
             obj->child = shot;
             shot->shadow = 1;
 
@@ -165,13 +167,13 @@ static void malibut_bubble_fly(struct Actor *obj)
     }
 
     if (obj->work[BUBBLE_BIG] == 0)
-        obj->posX -= FIXED(2.1);
+        obj->posX -= 0x219;
     else
-        obj->posX -= FIXED(1.2);
+        obj->posX -= 0x133;
 
     offsetX = obj->baseX - obj->work[BUBBLE_X];
     obj->posY = obj->work[BUBBLE_Y] + offsetX * obj->targetY / obj->targetX;
-    if (TO_PIXELS(obj->posX) < -32)
+    if (obj->posX / ONE_PIXEL < -32)
         actor_release(obj);
 }
 
@@ -196,8 +198,8 @@ static void malibut_toss_throw(struct Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, MALIBUT_THROWS_PILLOW, SAME_SPRITE, 0);
-        shot = actor_spawn(obj->part, SPRITE_MALIBUT_PILLOW, TO_PIXELS(obj->baseX) - 9, TO_PIXELS(obj->baseY),
-                           TO_PIXELS(obj->baseZ) + 15, obj->sprite->flipX, 1);
+        shot = actor_spawn(obj->part, SPRITE_MALIBUT_PILLOW, obj->baseX / ONE_PIXEL - 9,
+                           obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL + 15, obj->sprite->flipX, 1);
         obj->child = shot;
         shot->shadow = 1;
 
@@ -212,18 +214,18 @@ static void malibut_toss_throw(struct Actor *obj)
         shot->handlers[CONTACT_HAMMER] = malibut_pillow_hit_by_hammer;
         shot->drawGroup = obj->drawGroup;
 
-        shot->targetX = obj->target->part->homeX + PIXELS(8);
+        shot->targetX = obj->target->part->homeX + 8 * ONE_PIXEL;
         shot->targetY = obj->target->part->homeY;
         shot->targetZ = shot->baseZ;
 
-        shot->dx = TO_PIXELS(shot->baseX);
-        shot->dy = TO_PIXELS(shot->baseY);
-        shot->dh = TO_PIXELS(shot->baseZ);
+        shot->dx = shot->baseX / ONE_PIXEL;
+        shot->dy = shot->baseY / ONE_PIXEL;
+        shot->dh = shot->baseZ / ONE_PIXEL;
 
-        s32 distX = shot->targetX - PIXELS(shot->dx);
-        s32 distY = shot->targetY - PIXELS(shot->dy);
-        s32 frames = SQRT(distX * distX + distY * distY) / FIXED(1);
-        s32 curve = PIXELS(64) / ((frames / 2) * (frames / 2));
+        s32 distX = shot->targetX - shot->dx * ONE_PIXEL;
+        s32 distY = shot->targetY - shot->dy * ONE_PIXEL;
+        s32 frames = gSqrt(distX * distX + distY * distY) / 0x100;
+        s32 curve = 64 * ONE_PIXEL / ((frames / 2) * (frames / 2));
 
         if (curve == 1)
             curve = 2;
@@ -242,15 +244,15 @@ static void malibut_toss_throw(struct Actor *obj)
 
 static void malibut_pillow_fly(struct Actor *shot)
 {
-    shot->sprite->rotation += ANGLE_TO_SPIN(4);
+    shot->sprite->rotation += 0x400;
 
     s32 fromMiddle;
 
-    shot->posX = (shot->work[ARC_DX] * shot->timer) / shot->work[ARC_FRAMES] + PIXELS(shot->dx);
-    shot->posY = (shot->work[ARC_DY] * shot->timer) / shot->work[ARC_FRAMES] + PIXELS(shot->dy);
+    shot->posX = (shot->work[ARC_DX] * shot->timer) / shot->work[ARC_FRAMES] + shot->dx * ONE_PIXEL;
+    shot->posY = (shot->work[ARC_DY] * shot->timer) / shot->work[ARC_FRAMES] + shot->dy * ONE_PIXEL;
 
     fromMiddle = shot->timer - shot->work[ARC_FRAMES] / 2;
-    shot->posZ = fromMiddle * fromMiddle * shot->work[ARC_CURVE] + PIXELS(64) + PIXELS(shot->dh);
+    shot->posZ = fromMiddle * fromMiddle * shot->work[ARC_CURVE] + 64 * ONE_PIXEL + shot->dh * ONE_PIXEL;
 
     shot->timer++;
 
@@ -344,8 +346,8 @@ static s32 malibut_bubble_hit_by_hammer(struct Actor *obj, struct Actor *partner
 
 static void malibut_bubble_burst(struct Actor *obj)
 {
-    effect_spawn_at(EFFECT_MALIBUT_BUBBLE_BURSTS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                    TO_PIXELS(obj->baseZ), obj);
+    effect_spawn_at(EFFECT_MALIBUT_BUBBLE_BURSTS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                    obj->baseZ / ONE_PIXEL, obj);
     actor_release(obj);
 }
 
@@ -362,9 +364,9 @@ static s32 malibut_bubble_hit_by_jump(struct Actor *obj, struct Actor *partner, 
 
 static void malibut_bubble_sink(struct Actor *obj)
 {
-    obj->posX -= FIXED(2.1);
+    obj->posX -= 0x219;
     obj->posZ -= ONE_PIXEL;
-    if (TO_PIXELS(obj->posX) <= -0x20 || TO_PIXELS(obj->posZ) <= 0)
+    if (obj->posX / ONE_PIXEL <= -0x20 || obj->posZ / ONE_PIXEL <= 0)
         actor_release(obj);
 }
 
@@ -375,8 +377,8 @@ static void malibut_gesture_start(struct Actor *obj)
         sprite_set_action(obj, MALIBUT_WAKES_UP, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
 
-        effect_spawn_at(EFFECT_MALIBUT_WAKES_UP, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_MALIBUT_WAKES_UP, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         obj->timer = 0;
         obj->state = malibut_gesture_wait;
     }
@@ -418,8 +420,8 @@ static s32 malibut_pillow_hit_by_hammer(struct Actor *obj, struct Actor *partner
 
 static void malibut_pillow_knocked_away(struct Actor *obj)
 {
-    obj->posX += PIXELS(2);
-    obj->posZ -= FIXED(3.5);
+    obj->posX += 2 * ONE_PIXEL;
+    obj->posZ -= 0x380;
     if (obj->posZ <= 0)
         actor_release(obj);
 }

@@ -350,9 +350,9 @@ static void battle_setup_init_parts(struct TaskNode *task)
     gWorld->firstTiles = sprite_load_tiles(0, SPRITE_SHADOW, -1, 1);
     task->fn = battle_setup_make_shadows;
     task->timer = 0;
-    queue_tile_upload(2, (u8 *)gPictureArchiveData + *(gPictureArchiveData + gPictureOffsets[54]),
+    queue_tile_upload(2, gPictureArchiveData + ((u32 *)gPictureArchiveData)[gPictureOffsets[54]],
                       OBJ_TILES(832), 16 * TILE_SIZE_4BPP, NULL, 0);
-    MEM_COPY((u8 *)gPictureArchiveData + *(gPictureArchiveData + gPictureOffsets[55 + (gSys.gbPlayer != 0)]),
+    MEM_COPY(gPictureArchiveData + ((u32 *)gPictureArchiveData)[gPictureOffsets[55 + (gSys.gbPlayer != 0)]],
              OBJ_PALETTE(10), PALETTE_SIZE);
     gSys.objPalDirty |= 1 << 10;
 
@@ -1025,7 +1025,7 @@ static void actor_move_above_enemies(struct Actor *obj)
 
             sumX += part->baseX;
             sumY += part->baseY;
-            partTop = part->baseZ + PIXELS(part->ofsZ);
+            partTop = part->baseZ + part->ofsZ * ONE_PIXEL;
             if (top < partTop)
                 top = partTop;
             count++;
@@ -1045,10 +1045,10 @@ static void actor_move_above_enemies(struct Actor *obj)
 /* Damage of an attack: (attack * 0.4 - defense * 0.2) / 2, at least 2. */
 static s32 hit_damage(s32 attack, s32 defense)
 {
-    s32 damage = attack * FIXED(0.4);
+    s32 damage = attack * 0x66;
 
-    damage -= defense * FIXED(0.2);
-    damage /= (2 * FIXED(1));
+    damage -= defense * 0x33;
+    damage /= (2 * 0x100);
     if (damage < 2)
         damage = 2;
 
@@ -1077,29 +1077,29 @@ static void opening_hit_enemies(struct Actor *obj)
             if (obj->part->gearEffect[WORN_BADGE] == GEAR_EFFECT_MUSHROOM_POW)
             {
                 damage = damage > 0 ? damage + ((gParty->items[ITEM_MUSHROOM] != ITEM_NEVER_HAD
-                                                     ? gParty->items[ITEM_MUSHROOM] * FIXED(0.2)
+                                                     ? gParty->items[ITEM_MUSHROOM] * 0x33
                                                      : 0) +
                                                 (gParty->items[ITEM_SUPER_MUSHROOM] != ITEM_NEVER_HAD
-                                                     ? gParty->items[ITEM_SUPER_MUSHROOM] * FIXED(0.2)
+                                                     ? gParty->items[ITEM_SUPER_MUSHROOM] * 0x33
                                                      : 0) +
                                                 (gParty->items[ITEM_ULTRA_MUSHROOM] != ITEM_NEVER_HAD
-                                                     ? gParty->items[ITEM_ULTRA_MUSHROOM] * FIXED(0.25)
+                                                     ? gParty->items[ITEM_ULTRA_MUSHROOM] * 0x40
                                                      : 0) +
                                                 (gParty->items[ITEM_MAX_MUSHROOM] != ITEM_NEVER_HAD
-                                                     ? gParty->items[ITEM_MAX_MUSHROOM] * FIXED(0.3)
+                                                     ? gParty->items[ITEM_MAX_MUSHROOM] * 0x4C
                                                      : 0)) /
                                                    256
                                     : damage - ((gParty->items[ITEM_MUSHROOM] != ITEM_NEVER_HAD
-                                                     ? gParty->items[ITEM_MUSHROOM] * FIXED(0.2)
+                                                     ? gParty->items[ITEM_MUSHROOM] * 0x33
                                                      : 0) +
                                                 (gParty->items[ITEM_SUPER_MUSHROOM] != ITEM_NEVER_HAD
-                                                     ? gParty->items[ITEM_SUPER_MUSHROOM] * FIXED(0.2)
+                                                     ? gParty->items[ITEM_SUPER_MUSHROOM] * 0x33
                                                      : 0) +
                                                 (gParty->items[ITEM_ULTRA_MUSHROOM] != ITEM_NEVER_HAD
-                                                     ? gParty->items[ITEM_ULTRA_MUSHROOM] * FIXED(0.25)
+                                                     ? gParty->items[ITEM_ULTRA_MUSHROOM] * 0x40
                                                      : 0) +
                                                 (gParty->items[ITEM_MAX_MUSHROOM] != ITEM_NEVER_HAD
-                                                     ? gParty->items[ITEM_MAX_MUSHROOM] * FIXED(0.3)
+                                                     ? gParty->items[ITEM_MAX_MUSHROOM] * 0x4C
                                                      : 0)) /
                                                    256;
             }
@@ -1116,10 +1116,10 @@ static void opening_hit_enemies(struct Actor *obj)
                 target->part->hp -= damage;
             }
 
-            number_popup(damage, TO_PIXELS(target->baseX), TO_PIXELS(target->baseY),
-                         TO_PIXELS(target->baseZ) + target->ofsZ, 0, 11, NULL);
-            effect_spawn_at(EFFECT_OPENING_HIT, TO_PIXELS(target->baseX), TO_PIXELS(target->baseY),
-                            TO_PIXELS(target->baseZ), target);
+            number_popup(damage, target->baseX / ONE_PIXEL, target->baseY / ONE_PIXEL,
+                         target->baseZ / ONE_PIXEL + target->ofsZ, 0, 11, NULL);
+            effect_spawn_at(EFFECT_OPENING_HIT, target->baseX / ONE_PIXEL, target->baseY / ONE_PIXEL,
+                            target->baseZ / ONE_PIXEL, target);
             hitAction = target->part->setup->hurtAction;
             if (hitAction != REST_ACTION)
                 hitAction = ENEMY_HURT;
@@ -1160,7 +1160,8 @@ static void opening_stun_start(struct TaskNode *task)
     sprite_set_action(obj, HAMMER_POSE_REST, anim, 0);
     obj->sprite->endMode = ANIM_LOOP;
 
-    effect_spawn_at(EFFECT_SHAKE, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ), obj);
+    effect_spawn_at(EFFECT_SHAKE, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL,
+                    obj);
 
     for (part = 0; part < 6; part++)
         show_part_scaled(obj, part);
@@ -1186,8 +1187,8 @@ static void opening_hurt_start(struct TaskNode *task)
         obj->part->hp = 0;
     else
         obj->part->hp -= damage;
-    number_popup(damage, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ) + obj->ofsZ, 1,
-                 11, NULL);
+    number_popup(damage, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL + obj->ofsZ,
+                 1, 11, NULL);
     anim = gHeroPoseSprites[0][1][HURT_UPWARDS];
 
     if (gWorld->luigiLeads)
@@ -1200,10 +1201,10 @@ static void opening_hurt_start(struct TaskNode *task)
     s32 hopsLeft = task->timer;
 
     /* (home + position * (n - 1)) / n, in whole pixels */
-    path_set_end(obj, DIV(TO_PIXELS(obj->part->homeX + obj->baseX * (hopsLeft - 1)), hopsLeft),
-                 DIV(TO_PIXELS(obj->part->homeY + obj->baseY * (hopsLeft - 1)), hopsLeft), 0, FIXED(1));
+    path_set_end(obj, DIV((obj->part->homeX + obj->baseX * (hopsLeft - 1)) / ONE_PIXEL, hopsLeft),
+                 DIV((obj->part->homeY + obj->baseY * (hopsLeft - 1)) / ONE_PIXEL, hopsLeft), 0, 0x100);
 
-    path_set_jump(obj, PIXELS(7), TO_PIXELS(obj->baseZ) + 24);
+    path_set_jump(obj, 7 * ONE_PIXEL, obj->baseZ / ONE_PIXEL + 24);
     task->timer--;
 
     task->fn = opening_hurt_fade_in;
@@ -1225,10 +1226,10 @@ static void opening_hurt_hop_home(struct TaskNode *task)
         hopsLeft = task->timer;
 
         /* (home + position * (n - 1)) / n, in whole pixels */
-        hopX = DIV(TO_PIXELS(obj->part->homeX + obj->baseX * (hopsLeft - 1)), hopsLeft);
-        hopY = DIV(TO_PIXELS(obj->part->homeY + obj->baseY * (hopsLeft - 1)), hopsLeft);
-        path_set_end(obj, hopX, hopY, 0, FIXED(1));
-        path_set_jump(obj, PIXELS(7), TO_PIXELS(obj->baseZ) + 20);
+        hopX = DIV((obj->part->homeX + obj->baseX * (hopsLeft - 1)) / ONE_PIXEL, hopsLeft);
+        hopY = DIV((obj->part->homeY + obj->baseY * (hopsLeft - 1)) / ONE_PIXEL, hopsLeft);
+        path_set_end(obj, hopX, hopY, 0, 0x100);
+        path_set_jump(obj, 7 * ONE_PIXEL, obj->baseZ / ONE_PIXEL + 20);
         task->timer--;
     }
     else
@@ -1332,10 +1333,10 @@ static void opening_jump_start(struct TaskNode *task)
 
     actor_move_above_enemies(obj);
     head = obj->part;
-    x = TO_PIXELS(head->homeX);
-    y = TO_PIXELS(head->homeY);
-    path_set_end(obj, x, y, 0, FIXED(1));
-    path_set_jump(obj, PIXELS(6), TO_PIXELS(obj->baseZ) + 32);
+    x = head->homeX / ONE_PIXEL;
+    y = head->homeY / ONE_PIXEL;
+    path_set_end(obj, x, y, 0, 0x100);
+    path_set_jump(obj, 6 * ONE_PIXEL, obj->baseZ / ONE_PIXEL + 32);
     sprite_set_action(obj, HERO_JUMP, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
 
@@ -1381,7 +1382,7 @@ static void opening_trip_start(struct TaskNode *task)
 
     status_try_tripped(obj->part, 200);
     effectType = !gWorld->luigiLeads ? EFFECT_MARIO_TRIPS : EFFECT_LUIGI_TRIPS;
-    effect_spawn_at(effectType, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ), obj);
+    effect_spawn_at(effectType, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, obj);
     task->timer = 60;
 
     task->fn = opening_trip_fade_in;

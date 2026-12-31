@@ -18,7 +18,7 @@
 /* A player hits the floor above him, once in a jump. */
 void mb_floor_bump(u8 cell, struct MbPlayer *player)
 {
-    if (CELL_IS_FLOOR(cell))
+    if (cell >= CELL_FLOOR && cell <= CELL_ICE + 1)
     {
         s16 x = (player->x >> 8) + player->boxX;
         s16 boxY = player->boxY;
@@ -48,9 +48,9 @@ void mb_floor_bump(u8 cell, struct MbPlayer *player)
 
                 x -= 8;
                 cell = gMb.game->tileKindAt(x, y);
-                if (CELL_IS_FLOOR(cell))
+                if (cell >= CELL_FLOOR && cell <= CELL_ICE + 1)
                 {
-                    if (CELL_IS_ICE(cell))
+                    if (cell >= CELL_ICE && cell <= CELL_ICE + 1)
                         cell = CELL_BUMP_LEFT + 1;
                     else
                         cell = CELL_BUMP_LEFT;
@@ -73,9 +73,9 @@ void mb_floor_bump(u8 cell, struct MbPlayer *player)
 
                 x += 8;
                 cell = gMb.game->tileKindAt(x, y);
-                if (CELL_IS_FLOOR(cell))
+                if (cell >= CELL_FLOOR && cell <= CELL_ICE + 1)
                 {
-                    if (CELL_IS_ICE(cell))
+                    if (cell >= CELL_ICE && cell <= CELL_ICE + 1)
                         cell = CELL_BUMP_RIGHT + 1;
                     else
                         cell = CELL_BUMP_RIGHT;
@@ -97,8 +97,8 @@ void mb_bumped_floor_draw_column(u16 mapOffset, u16 frame, u16 column, u8 cell)
 {
     u16 *map = (u16 *)(VRAM + mapOffset);
 
-    if (CELL_IS_ICE(cell) || cell == CELL_BUMP_LEFT + 1 || cell == CELL_BUMP_MIDDLE + 1 ||
-        cell == CELL_BUMP_RIGHT + 1)
+    if ((cell >= CELL_ICE && cell <= CELL_ICE + 1) || cell == CELL_BUMP_LEFT + 1 ||
+        cell == CELL_BUMP_MIDDLE + 1 || cell == CELL_BUMP_RIGHT + 1)
     {
         map[0] = gBumpedFloorTiles[1][frame][column];
         if (frame <= 4)

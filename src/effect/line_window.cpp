@@ -111,7 +111,7 @@ void line_window_draw_polygon(struct Vec2 *points, s32 count)
     u8 column;
 
     line = (u8 *)gWindowLineTable[gWindowLineBank];
-    MEM_FILL(-1, line, SCREEN_HEIGHT * 4);
+    gMemFill(-1, line, SCREEN_HEIGHT * 4);
 
     to = points + count - 1;
     while (--count != -1)
@@ -122,18 +122,18 @@ void line_window_draw_polygon(struct Vec2 *points, s32 count)
 
         if (from->y < to->y)
         {
-            x0 = TO_PIXELS(from->x);
-            y0 = TO_PIXELS(from->y);
-            x1 = TO_PIXELS(to->x);
-            y1 = TO_PIXELS(to->y);
+            x0 = from->x / ONE_PIXEL;
+            y0 = from->y / ONE_PIXEL;
+            x1 = to->x / ONE_PIXEL;
+            y1 = to->y / ONE_PIXEL;
             ends = line;
         }
         else
         {
-            x0 = TO_PIXELS(to->x);
-            y0 = TO_PIXELS(to->y);
-            x1 = TO_PIXELS(from->x);
-            y1 = TO_PIXELS(from->y);
+            x0 = to->x / ONE_PIXEL;
+            y0 = to->y / ONE_PIXEL;
+            x1 = from->x / ONE_PIXEL;
+            y1 = from->y / ONE_PIXEL;
             ends = line + 1;
         }
 
@@ -255,7 +255,7 @@ void line_window_draw_ellipse(s32 cx, s32 cy, s32 radiusX, s32 radiusY)
     u8 *line;
 
     line = (u8 *)gWindowLineTable[gWindowLineBank];
-    MEM_FILL(-1, line, SCREEN_HEIGHT * 4);
+    gMemFill(-1, line, SCREEN_HEIGHT * 4);
 
     midY = cy;
     radSq = radiusY * radiusY;
@@ -267,7 +267,7 @@ void line_window_draw_ellipse(s32 cx, s32 cy, s32 radiusX, s32 radiusY)
         if (dySq >= radSq)
             continue;
 
-        half = radiusX * SQRT(128 * 128 - dySq * rcp / (256 * 256)) / 128;
+        half = radiusX * gSqrt(128 * 128 - dySq * rcp / (256 * 256)) / 128;
         left = cx - half;
         if (left >= SCREEN_WIDTH)
             continue;

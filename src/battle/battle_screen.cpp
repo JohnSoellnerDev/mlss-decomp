@@ -241,13 +241,13 @@ s32 jump_solve_speed(s32 *outVx, s32 *outVy, s32 startX, s32 startY, s32 endX, s
     if (v0 <= 0 || v1 <= 0)
         return 0;
 
-    v0 = SQRT((v0 << 1) * gravity);
+    v0 = gSqrt((v0 << 1) * gravity);
     *outVy = -v0;
 
     dy = startY - endY;
     if (dy != 0)
     {
-        v1 = SQRT((v1 << 1) * gravity);
+        v1 = gSqrt((v1 << 1) * gravity);
         *outVx = DIV((endX - startX) * (v0 - v1) - dy, dy << 1);
     }
     else
@@ -268,9 +268,9 @@ void battle_fill_palettes(void)
     fillValue = 0;
     if (obj != NULL)
         fillValue = obj->fadeColour;
-    MEM_FILL(fillValue, BG_PALETTE(0), BG_PLTT_SIZE);
+    gMemFill(fillValue, BG_PALETTE(0), BG_PLTT_SIZE);
     fillValue |= fillValue << 16;
-    MEM_FILL(fillValue, BG_PALETTE(0), PLTT_SIZE);
+    gMemFill(fillValue, BG_PALETTE(0), PLTT_SIZE);
     gSys.bgPalDirty = ALL_PALETTES;
     gSys.objPalDirty = -1;
     gSys.palMask = -1;
@@ -290,8 +290,8 @@ bool battle_setup_busy(void)
 
 void battle_clear_bg_vram(void)
 {
-    MEM_FILL(0, BG_TILES(1, 0), 1152 * TILE_SIZE_4BPP);
-    MEM_FILL(0, BG_MAP(30), 2 * BG_MAP_SIZE);
+    gMemFill(0, BG_TILES(1, 0), 1152 * TILE_SIZE_4BPP);
+    gMemFill(0, BG_MAP(30), 2 * BG_MAP_SIZE);
 }
 
 /* Fades in from the colour of the battle's parameters. */

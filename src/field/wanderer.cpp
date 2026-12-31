@@ -22,7 +22,9 @@ static void wanderer_pick_way(struct Room *room, struct Enemy *enemy, struct Ene
     s16 speed = wander->speed[rand_below(4, mt19937_next())];
 
     enemy_wander_straight(enemy, distance, speed);
-    enemy->heading = VECTOR_HEADING(enemy->speedX, enemy->speedY);
+    enemy->heading = (enemy->speedX | enemy->speedY) != 0
+                         ? (vector_angle(enemy->speedX, enemy->speedY) + 16) >> 8
+                         : NO_HEADING;
     enemy->state = OBJ_STATE_TURN_WALK;
     steps->now = wanderer_walk;
 }

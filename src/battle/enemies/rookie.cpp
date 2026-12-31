@@ -70,7 +70,7 @@ static void hammer_launch(struct Actor *obj, s32 yOfs, s32 hOfs)
     target = obj->target->part;
     obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, target->homeX - obj->baseX,
                                 target->homeY - (obj->baseY + yOfs), obj->ground - (obj->baseZ + hOfs),
-                                PIXELS(72), obj->work[HAMMER_GRAVITY], FIXED(1), NULL);
+                                72 * ONE_PIXEL, obj->work[HAMMER_GRAVITY], 0x100, NULL);
 }
 
 static void rookie_jump_fire_fall(struct Actor *obj);
@@ -118,9 +118,9 @@ void unused_shot_fly(struct Actor *obj)
     else
         obj->posX = obj->baseX + obj->dx;
 
-    screen[0] = TO_PIXELS(obj->posX);
-    screen[1] = TO_PIXELS(obj->posY);
-    screen[2] = TO_PIXELS(obj->posZ);
+    screen[0] = obj->posX / ONE_PIXEL;
+    screen[1] = obj->posY / ONE_PIXEL;
+    screen[2] = obj->posZ / ONE_PIXEL;
     world_to_screen(&screen[0], &screen[1], &screen[2], 0);
 
     if (screen[0] <= -16)
@@ -130,8 +130,8 @@ void unused_shot_fly(struct Actor *obj)
 /* At the top of the jump. */
 static void rookie_jump_fire_breathe(struct Actor *obj)
 {
-    obj->dx = obj->dx * FIXED(0.99) / 256;
-    obj->dy = obj->dy * FIXED(0.99) / 256;
+    obj->dx = obj->dx * 0xFD / 256;
+    obj->dy = obj->dy * 0xFD / 256;
     obj->dh += obj->dhStep;
 
     obj->posX = obj->baseX + obj->dx;
@@ -151,8 +151,8 @@ static void rookie_jump_fire_breathe(struct Actor *obj)
 
 static void rookie_jump_fire_fall(struct Actor *obj)
 {
-    obj->dx = obj->dx * FIXED(0.99) / 256;
-    obj->dy = obj->dy * FIXED(0.99) / 256;
+    obj->dx = obj->dx * 0xFD / 256;
+    obj->dy = obj->dy * 0xFD / 256;
     obj->dh += obj->dhStep;
 
     obj->posX = obj->baseX + obj->dx;
@@ -174,8 +174,8 @@ static void rookie_hammer_throw(struct Actor *obj)
     if (obj->sprite->animDone)
     {
         /* The hammer that leaves the Rookie's hand */
-        child = actor_spawn(obj->part, SPRITE_HAMMER, TO_PIXELS(obj->baseX) - 37, TO_PIXELS(obj->baseY) - 1,
-                            TO_PIXELS(obj->baseZ) + 38, obj->sprite->flipX, 1);
+        child = actor_spawn(obj->part, SPRITE_HAMMER, obj->baseX / ONE_PIXEL - 37, obj->baseY / ONE_PIXEL - 1,
+                            obj->baseZ / ONE_PIXEL + 38, obj->sprite->flipX, 1);
         child->child = obj->child;
         obj->child = child;
         child->shadow = 1;
@@ -197,9 +197,9 @@ static void rookie_hammer_throw(struct Actor *obj)
         child->work[2] = obj->work[2];
         child->work[3] = obj->work[3];
 
-        child->targetX = TO_PIXELS(obj->baseX) - 37;
-        child->targetY = TO_PIXELS(obj->baseY) - 1;
-        child->targetZ = TO_PIXELS(obj->baseZ) + 38;
+        child->targetX = obj->baseX / ONE_PIXEL - 37;
+        child->targetY = obj->baseY / ONE_PIXEL - 1;
+        child->targetZ = obj->baseZ / ONE_PIXEL + 38;
         child->drawGroup = -1;
         sprite_set_action(child, HAMMER_SPINS, SAME_SPRITE, 0);
         child->timer = 2;
@@ -262,8 +262,8 @@ static void rookie_fire_inhale(struct Actor *obj)
 {
     if (obj->sprite->animDone)
     {
-        effect_spawn_at(EFFECT_ROOKIE_BREATHES_IN, TO_PIXELS(obj->baseX) - 20, TO_PIXELS(obj->baseY) + 1,
-                        TO_PIXELS(obj->baseZ) + 16, obj->target);
+        effect_spawn_at(EFFECT_ROOKIE_BREATHES_IN, obj->baseX / ONE_PIXEL - 20, obj->baseY / ONE_PIXEL + 1,
+                        obj->baseZ / ONE_PIXEL + 16, obj->target);
 
         sprite_set_action(obj, ROOKIE_BREATHES_IN, SAME_SPRITE, 0);
         play_sound(SE_FLARE, -1);
@@ -329,8 +329,8 @@ static void rookie_jump_fire_inhale(struct Actor *obj)
 {
     if (obj->sprite->animDone)
     {
-        effect_spawn_at(EFFECT_ROOKIE_BREATHES_IN, TO_PIXELS(obj->baseX) - 20, TO_PIXELS(obj->baseY) + 1,
-                        TO_PIXELS(obj->baseZ) + 16, obj->target);
+        effect_spawn_at(EFFECT_ROOKIE_BREATHES_IN, obj->baseX / ONE_PIXEL - 20, obj->baseY / ONE_PIXEL + 1,
+                        obj->baseZ / ONE_PIXEL + 16, obj->target);
 
         play_sound(SE_FLARE, -1);
         sprite_set_action(obj, ROOKIE_BREATHES_IN, SAME_SPRITE, 0);
@@ -345,8 +345,7 @@ static void rookie_jump_fire_jump(struct Actor *obj)
     if (obj->sprite->animDone)
     {
         obj->ground = obj->part->homeZ;
-        obj->dhStep =
-            jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, PIXELS(20), FIXED(4.8), FIXED(0.99), NULL);
+        obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, 20 * ONE_PIXEL, 0x4CC, 0xFD, NULL);
         sprite_set_action(obj, ROOKIE_BENDS_FORWARD, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
 
@@ -413,8 +412,7 @@ static void rookie_jump_hammer_jump(struct Actor *obj)
 {
     if (obj->sprite->animDone)
     {
-        obj->dhStep =
-            jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, PIXELS(20), FIXED(4.8), FIXED(0.99), NULL);
+        obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, 20 * ONE_PIXEL, 0x4CC, 0xFD, NULL);
         play_sound(SE_ENEMY_JUMP, -1);
         sprite_set_action(obj, ROOKIE_SWINGS_HAMMER, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
@@ -452,11 +450,11 @@ static void trail_hammer_deflected(struct Actor *obj)
     s32 z;
     obj->posX = obj->baseX + obj->dx;
     obj->posZ = obj->baseZ + obj->dh;
-    obj->dh -= FIXED(0.37);
+    obj->dh -= 0x5E;
 
-    x = TO_PIXELS(obj->posX);
-    y = TO_PIXELS(obj->posY);
-    z = TO_PIXELS(obj->posZ);
+    x = obj->posX / ONE_PIXEL;
+    y = obj->posY / ONE_PIXEL;
+    z = obj->posZ / ONE_PIXEL;
     world_to_screen(&x, &y, &z, 0);
 
     if (x < -16 || y > 272)
@@ -483,8 +481,8 @@ static void trail_hammer_spawn_next(struct Actor *obj)
 {
     struct Actor *child;
 
-    obj->dx = obj->dx * FIXED(1) / 256;
-    obj->dy = obj->dy * FIXED(1) / 256;
+    obj->dx = obj->dx * 0x100 / 256;
+    obj->dy = obj->dy * 0x100 / 256;
     obj->dh += obj->dhStep;
 
     obj->posX = obj->baseX + obj->dx;
@@ -534,8 +532,8 @@ static void trail_hammer_spawn_next(struct Actor *obj)
 /* The timer runs only after the hammer in front was hit back; then this one follows. */
 static void trail_hammer_fly(struct Actor *obj)
 {
-    obj->dx = obj->dx * FIXED(1) / 256;
-    obj->dy = obj->dy * FIXED(1) / 256;
+    obj->dx = obj->dx * 0x100 / 256;
+    obj->dy = obj->dy * 0x100 / 256;
     obj->dh += obj->dhStep;
 
     obj->posX = obj->baseX + obj->dx;
@@ -577,8 +575,8 @@ static void rookie_jump_hammer_throw(struct Actor *obj)
 {
     struct Actor *child;
 
-    obj->dx = obj->dx * FIXED(0.99) / 256;
-    obj->dy = obj->dy * FIXED(0.99) / 256;
+    obj->dx = obj->dx * 0xFD / 256;
+    obj->dy = obj->dy * 0xFD / 256;
     obj->dh += obj->dhStep;
 
     obj->posX = obj->baseX + obj->dx;
@@ -589,8 +587,8 @@ static void rookie_jump_hammer_throw(struct Actor *obj)
         return;
 
     /* The hammer that leaves the Rookie's hand */
-    child = actor_spawn(obj->part, SPRITE_HAMMER, TO_PIXELS(obj->baseX) - 37, TO_PIXELS(obj->baseY) - 1,
-                        TO_PIXELS(obj->baseZ) + 38, obj->sprite->flipX, 1);
+    child = actor_spawn(obj->part, SPRITE_HAMMER, obj->baseX / ONE_PIXEL - 37, obj->baseY / ONE_PIXEL - 1,
+                        obj->baseZ / ONE_PIXEL + 38, obj->sprite->flipX, 1);
     child->child = obj->child;
     obj->child = child;
     child->shadow = 1;
@@ -624,8 +622,8 @@ static void rookie_jump_hammer_throw(struct Actor *obj)
 
 static void rookie_jump_hammer_fall(struct Actor *obj)
 {
-    obj->dx = obj->dx * FIXED(0.99) / 256;
-    obj->dy = obj->dy * FIXED(0.99) / 256;
+    obj->dx = obj->dx * 0xFD / 256;
+    obj->dy = obj->dy * 0xFD / 256;
     obj->dh += obj->dhStep;
 
     obj->posX = obj->baseX + obj->dx;
@@ -651,8 +649,8 @@ static void ghost_hammer_launch(struct Actor *obj)
 
 static void ghost_hammer_fly(struct Actor *obj)
 {
-    obj->dx = obj->dx * FIXED(1) / 256;
-    obj->dy = obj->dy * FIXED(1) / 256;
+    obj->dx = obj->dx * 0x100 / 256;
+    obj->dy = obj->dy * 0x100 / 256;
     obj->dh += obj->dhStep;
 
     obj->posX = obj->baseX + obj->dx;
@@ -719,10 +717,10 @@ static void ghost_hammer_deflected(struct Actor *obj)
 
     obj->posX = obj->baseX + obj->dx;
     obj->posZ = obj->baseZ + obj->dh;
-    obj->dh -= FIXED(0.37);
-    screenX = TO_PIXELS(obj->posX);
-    screenY = TO_PIXELS(obj->posY);
-    screenH = TO_PIXELS(obj->posZ);
+    obj->dh -= 0x5E;
+    screenX = obj->posX / ONE_PIXEL;
+    screenY = obj->posY / ONE_PIXEL;
+    screenH = obj->posZ / ONE_PIXEL;
     world_to_screen(&screenX, &screenY, &screenH, 0);
 
     if (obj->timer > 0)
@@ -770,9 +768,9 @@ static void afterimage_task(struct TaskNode *task)
 /* A ball of fire and one more actor for the puffs behind it. */
 static void rookie_breathe_fire(struct Actor *obj)
 {
-    s32 x = TO_PIXELS(obj->posX) - 20;
-    s32 y = TO_PIXELS(obj->posY) + 1;
-    s32 h = TO_PIXELS(obj->posZ) + 16;
+    s32 x = obj->posX / ONE_PIXEL - 20;
+    s32 y = obj->posY / ONE_PIXEL + 1;
+    s32 h = obj->posZ / ONE_PIXEL + 16;
     struct Actor *target = obj->target;
     struct Actor *trail;
     struct ActorPart *targetPart;
@@ -799,11 +797,11 @@ static void rookie_breathe_fire(struct Actor *obj)
     targetPart = target->part;
     x = (targetPart->homeX - obj->posX) / 4;
     y = (targetPart->homeY - obj->posY) / 4;
-    dist = SQRT(x * x + y * y);
+    dist = gSqrt(x * x + y * y);
     child->targetX = DIV(x * FIRE_DIRECTION, dist);
     child->targetY = DIV(y * FIRE_DIRECTION, dist);
 
-    child->dx = FIXED(2);
+    child->dx = 0x200;
     child->drawGroup = -1;
     child->target = target;
     child->shadow = 2;
@@ -841,9 +839,9 @@ static void rookie_fire_fly(struct Actor *obj)
         tail = node;
     }
 
-    screenX = TO_PIXELS(obj->posX);
-    screenY = TO_PIXELS(obj->posY);
-    screenH = TO_PIXELS(obj->posZ);
+    screenX = obj->posX / ONE_PIXEL;
+    screenY = obj->posY / ONE_PIXEL;
+    screenH = obj->posZ / ONE_PIXEL;
 
     world_to_screen(&screenX, &screenY, &screenH, 0);
     if (child->timer < 16 && screenX > 0)

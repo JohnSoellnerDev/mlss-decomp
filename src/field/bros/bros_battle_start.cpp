@@ -193,10 +193,10 @@ void Room::start_battle_transition(u32 unused, u8 toBattle)
             else
                 broZ = back->posZ;
 
-            scrollX = TO_PIXELS(back->posX) - 120;
-            scrollY = TO_PIXELS(back->posY - broZ);
+            scrollX = back->posX / ONE_PIXEL - 120;
+            scrollY = (back->posY - broZ) / ONE_PIXEL;
             start_scroll(1, 0, scrollX, scrollY - (back->jumpFrame != -1 ? followBottom : jumpFollowBottom),
-                         PIXELS(12));
+                         12 * ONE_PIXEL);
         }
     }
     else
@@ -865,8 +865,8 @@ void Room::bro_drop_technique(struct Bro *bro)
 
     bro->set_sprite(normalSprite);
     sprite = bro->sprite;
-    sprite->scaleY = FIXED(1);
-    sprite->scaleX = FIXED(1);
+    sprite->scaleY = 0x100;
+    sprite->scaleX = 0x100;
     bro->spriteOfsY = 0;
     bro->start_blink(BLINK_SLOWER);
     play_sound(SOUND_DROP_TECHNIQUE, -1);
@@ -969,8 +969,8 @@ void Room::step_battle_star()
         {
             gSys.palMask = 0;
 
-            MEM_FILL(STAR_COLOUR << 16 | STAR_COLOUR, BG_PALETTE(0), PLTT_SIZE);
-            MEM_FILL(STAR_COLOUR << 16 | STAR_COLOUR, (void *)PLTT, PLTT_SIZE);
+            gMemFill(STAR_COLOUR << 16 | STAR_COLOUR, BG_PALETTE(0), PLTT_SIZE);
+            gMemFill(STAR_COLOUR << 16 | STAR_COLOUR, (void *)PLTT, PLTT_SIZE);
             gfxState++;
             gBattleStarScale = 0;
             gBattleStarAngleX = 0;

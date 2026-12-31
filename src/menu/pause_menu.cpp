@@ -172,7 +172,7 @@ void PauseMenu::run()
     switch (state)
     {
     case PAUSE_SETUP:
-        MEM_FILL(0, BG_TILES(0, 0), 4 * BG_CHAR_SIZE);
+        gMemFill(0, BG_TILES(0, 0), 4 * BG_CHAR_SIZE);
         textMap = new (1, "MMSB", 1) u16[BG_MAP_SIZE / sizeof(u16)];
         lineTable = new (1, "MRST", 1) u8[SCREEN_HEIGHT * sizeof(u16)];
         gCircleWindowLines = gCircleWindowNext = lineTable;
@@ -192,7 +192,7 @@ void PauseMenu::run()
 
             halfWidth = 0;
             if (dy < 30)
-                halfWidth = SQRT(841 - dy * dy);
+                halfWidth = gSqrt(841 - dy * dy);
 
             win = 0;
             if (halfWidth < 40)
@@ -364,7 +364,7 @@ void PauseMenu::run()
                         labelWidth[n] = ((labelWidth[n] + 7) & ~7) + 8;
                         /* the tiles start at the next 0x20 boundary of the block */
                         labelGfx[n] = new (1, "MMPP", 1) u8[labelWidth[n] * 8 + 32];
-                        dst = ALIGN_UP(labelGfx[n], 32);
+                        dst = ((u32)labelGfx[n] + 31) & ~31;
 
                         if (n != 0)
                         {
@@ -481,7 +481,7 @@ void PauseMenu::run()
 
         this->script = script;
         script->parent = this;
-        MEM_FILL(0, BG_TILES(2, 0), BG_CHAR_SIZE);
+        gMemFill(0, BG_TILES(2, 0), BG_CHAR_SIZE);
         textHeap = this->script->init_text(0, 15, (u32)BG_TILES(2, 0), 600 * TILE_SIZE_4BPP, textMap, 0,
                                            896 * TILE_SIZE_4BPP, 15, 0);
         redraw = PAUSE_REDRAW_ALLOC;
@@ -533,7 +533,7 @@ void PauseMenu::run()
         {
             packed = menu_gfx_get(ids[i], NULL);
             bgBase[i] = vramEnd;
-            MEM_FILL(0, (void *)(vramEnd + VRAM), BG_MAP_SIZE);
+            gMemFill(0, (void *)(vramEnd + VRAM), BG_MAP_SIZE);
             mapSize = unpack_to(packed, (void *)(vramEnd + VRAM), 0);
             vramEnd += mapSize;
             if (MOD(vramEnd, BG_MAP_SIZE) != 0)
@@ -988,13 +988,13 @@ u8 PauseMenu::overview_input()
             dma_copy_or_queue(mapPicture->bgBuf, BG_MAP(28), 3 * BG_MAP_SIZE, 32, DMA_NEXT_VBLANK);
             if (labelGfx[0] != NULL)
             {
-                cpu_fast_set((void *)ALIGN_UP(labelGfx[0], 32), (void *)(VRAM_END - labelWidth[0] * 8),
+                cpu_fast_set((void *)(((u32)labelGfx[0] + 31) & ~31), (void *)(VRAM_END - labelWidth[0] * 8),
                              labelWidth[0] * 2);
             }
 
             if (labelGfx[1] != NULL)
             {
-                cpu_fast_set((void *)ALIGN_UP(labelGfx[1], 32),
+                cpu_fast_set((void *)(((u32)labelGfx[1] + 31) & ~31),
                              (void *)(VRAM_END - labelWidth[0] * 8 - labelWidth[1] * 8), labelWidth[1] * 2);
             }
 
@@ -1703,10 +1703,10 @@ u8 PauseMenu::gear_input()
                     iconPath[2][1] = 8;
                     iconPath[1][0] = 80;
                     iconPath[1][1] = DIV(iconPath[0][1] + iconPath[2][1], 2);
-                    spline->start(iconPath[0], 3, FIXED(16));
+                    spline->start(iconPath[0], 3, 0x1000);
 
-                    iconX = PIXELS(100);
-                    iconY = PIXELS(gearRow * 11 + 24);
+                    iconX = 100 * ONE_PIXEL;
+                    iconY = (gearRow * 11 + 24) * ONE_PIXEL;
                     play_sound(SE_MENU_CONFIRM, -1);
                 }
                 else
@@ -3399,7 +3399,7 @@ void PauseMenu::transition_step()
 
         case SLIDE_AT_OVERVIEW:
             page = PAUSE_PAGE_OVERVIEW;
-            MEM_FILL(0, BG_TILES(2, 0), 960 * TILE_SIZE_4BPP);
+            gMemFill(0, BG_TILES(2, 0), 960 * TILE_SIZE_4BPP);
             redraw = PAUSE_REDRAW_TEXTS;
             dispcnt =
                 DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON | DISPCNT_BG3_ON | (DISPCNT_BG0_ON | DISPCNT_BG2_ON);
@@ -3475,7 +3475,7 @@ void PauseMenu::texts_redraw()
         {
             struct PauseMenuTexts *texts = gPauseMenuTexts[gSys.lang];
 
-            MEM_FILL(0, description, 27 * 3 * TILE_SIZE_4BPP);
+            gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
             if (!test_flag(gGameVars->roomFlags, NULL, FLAG_MAP) && this->row == rowCount)
                 draw_text(description, 27, 0, 6, texts->text[this->row + 1], TEXT_NORMAL);
             else
@@ -3486,16 +3486,16 @@ void PauseMenu::texts_redraw()
         }
         else if (redraw == PAUSE_REDRAW_FREE)
         {
-            MEM_FILL(0, description, 27 * 3 * TILE_SIZE_4BPP);
+            gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
             textHeap->release(description - script->text->state->bufferOffset);
 
-            MEM_FILL(0, textMap, BG_MAP_SIZE);
+            gMemFill(0, textMap, BG_MAP_SIZE);
         }
         else if (redraw == PAUSE_REDRAW_ALLOC)
         {
             description = textHeap->alloc(27 * 3 * TILE_SIZE_4BPP) + script->text->state->bufferOffset;
-            MEM_FILL(0, description, 27 * 3 * TILE_SIZE_4BPP);
-            MEM_FILL(0, description - script->text->state->bufferOffset, 27 * 3 * TILE_SIZE_4BPP);
+            gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
+            gMemFill(0, description - script->text->state->bufferOffset, 27 * 3 * TILE_SIZE_4BPP);
             fill_tile_rect(
                 textMap, 0x10, 0x88, 0x1B, 3,
                 vram_tile_index(description - script->text->state->bufferOffset) | TILEMAP_PALETTE(14), 1);
@@ -3508,7 +3508,7 @@ void PauseMenu::texts_redraw()
     case PAUSE_SLIDE_ITEMS:
         if (redraw == PAUSE_REDRAW_FREE)
         {
-            MEM_FILL(0, list, 18 * 9 * TILE_SIZE_4BPP);
+            gMemFill(0, list, 18 * 9 * TILE_SIZE_4BPP);
             textHeap->release(list - script->text->state->bufferOffset);
 
             fill_tile_rect(textMap, 0x30, 8, 0x12, 9, 0, 0);
@@ -3516,8 +3516,8 @@ void PauseMenu::texts_redraw()
         else if (redraw == PAUSE_REDRAW_ALLOC)
         {
             list = textHeap->alloc(18 * 9 * TILE_SIZE_4BPP) + script->text->state->bufferOffset;
-            MEM_FILL(0, list, 18 * 9 * TILE_SIZE_4BPP);
-            MEM_FILL(0, list - script->text->state->bufferOffset, 18 * 9 * TILE_SIZE_4BPP);
+            gMemFill(0, list, 18 * 9 * TILE_SIZE_4BPP);
+            gMemFill(0, list - script->text->state->bufferOffset, 18 * 9 * TILE_SIZE_4BPP);
             fill_tile_rect(textMap, 0x30, 8, 0x12, 9,
                            vram_tile_index(list - script->text->state->bufferOffset) | TILEMAP_PALETTE(14),
                            1);
@@ -3543,7 +3543,7 @@ void PauseMenu::texts_redraw()
 
             if (redrawStep == 1)
             {
-                MEM_FILL(0, description, 27 * 3 * TILE_SIZE_4BPP);
+                gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
                 if (itemList == BAG_ITEMS && itemCount[BAG_ITEMS] != 0)
                 {
                     draw_text(description, 27, 0, 6,
@@ -3566,7 +3566,7 @@ void PauseMenu::texts_redraw()
             }
 
             if (redrawStep == 1)
-                MEM_FILL(0, list, 18 * 9 * TILE_SIZE_4BPP);
+                gMemFill(0, list, 18 * 9 * TILE_SIZE_4BPP);
 
             for (row = 0, lang = &gSys.lang; row < (itemCount[itemList] > 5 ? 6 : itemCount[itemList]); row++)
             {
@@ -3638,26 +3638,26 @@ void PauseMenu::texts_redraw()
         }
         else if (redraw == PAUSE_REDRAW_FREE)
         {
-            MEM_FILL(0, description, 27 * 3 * TILE_SIZE_4BPP);
+            gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
             textHeap->release(description - script->text->state->bufferOffset);
 
-            MEM_FILL(0, list, 18 * 9 * TILE_SIZE_4BPP);
+            gMemFill(0, list, 18 * 9 * TILE_SIZE_4BPP);
             textHeap->release(list - script->text->state->bufferOffset);
 
-            MEM_FILL(0, textMap, BG_MAP_SIZE);
+            gMemFill(0, textMap, BG_MAP_SIZE);
         }
         else if (redraw == PAUSE_REDRAW_ALLOC)
         {
             description = textHeap->alloc(27 * 3 * TILE_SIZE_4BPP) + script->text->state->bufferOffset;
-            MEM_FILL(0, description, 27 * 3 * TILE_SIZE_4BPP);
-            MEM_FILL(0, description - script->text->state->bufferOffset, 27 * 3 * TILE_SIZE_4BPP);
+            gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
+            gMemFill(0, description - script->text->state->bufferOffset, 27 * 3 * TILE_SIZE_4BPP);
             fill_tile_rect(
                 textMap, 0x10, 0x88, 0x1B, 3,
                 vram_tile_index(description - script->text->state->bufferOffset) | TILEMAP_PALETTE(14), 1);
 
             list = textHeap->alloc(18 * 9 * TILE_SIZE_4BPP) + script->text->state->bufferOffset;
-            MEM_FILL(0, list, 18 * 9 * TILE_SIZE_4BPP);
-            MEM_FILL(0, list - script->text->state->bufferOffset, 18 * 9 * TILE_SIZE_4BPP);
+            gMemFill(0, list, 18 * 9 * TILE_SIZE_4BPP);
+            gMemFill(0, list - script->text->state->bufferOffset, 18 * 9 * TILE_SIZE_4BPP);
             fill_tile_rect(textMap, 0x30, 8, 0x12, 9,
                            vram_tile_index(list - script->text->state->bufferOffset) | TILEMAP_PALETTE(14),
                            1);
@@ -3681,11 +3681,11 @@ void PauseMenu::texts_redraw()
     {
         if (redraw == PAUSE_REDRAW_FREE)
         {
-            MEM_FILL(0, list, 17 * 12 * TILE_SIZE_4BPP);
+            gMemFill(0, list, 17 * 12 * TILE_SIZE_4BPP);
             textHeap->release(list - script->text->state->bufferOffset);
 
             fill_tile_rect(textMap, 0x58, 0, 0x11, 0xC, 0, 0);
-            MEM_FILL(0, this->effects, 26 * 2 * TILE_SIZE_4BPP);
+            gMemFill(0, this->effects, 26 * 2 * TILE_SIZE_4BPP);
             textHeap->release(this->effects - script->text->state->bufferOffset);
 
             fill_tile_rect(textMap, 0x10, 0x78, 0x1A, 2, 0, 0);
@@ -3693,15 +3693,15 @@ void PauseMenu::texts_redraw()
         else if (redraw == PAUSE_REDRAW_ALLOC)
         {
             list = textHeap->alloc(17 * 12 * TILE_SIZE_4BPP) + script->text->state->bufferOffset;
-            MEM_FILL(0, list, 17 * 12 * TILE_SIZE_4BPP);
-            MEM_FILL(0, list - script->text->state->bufferOffset, 17 * 12 * TILE_SIZE_4BPP);
+            gMemFill(0, list, 17 * 12 * TILE_SIZE_4BPP);
+            gMemFill(0, list - script->text->state->bufferOffset, 17 * 12 * TILE_SIZE_4BPP);
             fill_tile_rect(textMap, 0x58, 0, 0x11, 0xC,
                            vram_tile_index(list - script->text->state->bufferOffset) | TILEMAP_PALETTE(14),
                            1);
 
             this->effects = textHeap->alloc(26 * 2 * TILE_SIZE_4BPP) + script->text->state->bufferOffset;
-            MEM_FILL(0, this->effects, 26 * 2 * TILE_SIZE_4BPP);
-            MEM_FILL(0, this->effects - script->text->state->bufferOffset, 26 * 2 * TILE_SIZE_4BPP);
+            gMemFill(0, this->effects, 26 * 2 * TILE_SIZE_4BPP);
+            gMemFill(0, this->effects - script->text->state->bufferOffset, 26 * 2 * TILE_SIZE_4BPP);
             fill_tile_rect(
                 textMap, 0x10, 0x78, 0x1A, 2,
                 vram_tile_index(this->effects - script->text->state->bufferOffset) | TILEMAP_PALETTE(14), 1);
@@ -3743,7 +3743,7 @@ void PauseMenu::texts_redraw()
 
             if (redrawStep == 2)
             {
-                MEM_FILL(0, description, 27 * 3 * TILE_SIZE_4BPP);
+                gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
                 if (gearList & GEAR_LIST_OPEN)
                 {
                     if ((gearList & 0x7F) == GEAR_PANTS)
@@ -3777,7 +3777,7 @@ void PauseMenu::texts_redraw()
 
             if (redrawStep == 1)
             {
-                MEM_FILL(0, list, 17 * 12 * TILE_SIZE_4BPP);
+                gMemFill(0, list, 17 * 12 * TILE_SIZE_4BPP);
                 if (gearList & GEAR_LIST_OPEN)
                 {
                     s32 idx;
@@ -3870,7 +3870,7 @@ void PauseMenu::texts_redraw()
 
             if (redrawStep == 2)
             {
-                MEM_FILL(0, this->effects, 26 * 2 * TILE_SIZE_4BPP);
+                gMemFill(0, this->effects, 26 * 2 * TILE_SIZE_4BPP);
                 if (gearList & GEAR_LIST_OPEN)
                 {
                     u8 effect = GEAR_STAT_NONE;
@@ -3917,36 +3917,36 @@ void PauseMenu::texts_redraw()
         }
         else if (redraw == PAUSE_REDRAW_FREE)
         {
-            MEM_FILL(0, description, 27 * 3 * TILE_SIZE_4BPP);
+            gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
             textHeap->release(description - script->text->state->bufferOffset);
 
-            MEM_FILL(0, list, 17 * 12 * TILE_SIZE_4BPP);
+            gMemFill(0, list, 17 * 12 * TILE_SIZE_4BPP);
             textHeap->release(list - script->text->state->bufferOffset);
 
-            MEM_FILL(0, this->effects, 26 * 2 * TILE_SIZE_4BPP);
+            gMemFill(0, this->effects, 26 * 2 * TILE_SIZE_4BPP);
             textHeap->release(this->effects - script->text->state->bufferOffset);
 
-            MEM_FILL(0, textMap, BG_MAP_SIZE);
+            gMemFill(0, textMap, BG_MAP_SIZE);
         }
         else if (redraw == PAUSE_REDRAW_ALLOC)
         {
             description = textHeap->alloc(27 * 3 * TILE_SIZE_4BPP) + script->text->state->bufferOffset;
-            MEM_FILL(0, description, 27 * 3 * TILE_SIZE_4BPP);
-            MEM_FILL(0, description - script->text->state->bufferOffset, 27 * 3 * TILE_SIZE_4BPP);
+            gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
+            gMemFill(0, description - script->text->state->bufferOffset, 27 * 3 * TILE_SIZE_4BPP);
             fill_tile_rect(
                 textMap, 0x10, 0x88, 0x1B, 3,
                 vram_tile_index(description - script->text->state->bufferOffset) | TILEMAP_PALETTE(14), 1);
 
             list = textHeap->alloc(17 * 12 * TILE_SIZE_4BPP) + script->text->state->bufferOffset;
-            MEM_FILL(0, list, 17 * 12 * TILE_SIZE_4BPP);
-            MEM_FILL(0, list - script->text->state->bufferOffset, 17 * 12 * TILE_SIZE_4BPP);
+            gMemFill(0, list, 17 * 12 * TILE_SIZE_4BPP);
+            gMemFill(0, list - script->text->state->bufferOffset, 17 * 12 * TILE_SIZE_4BPP);
             fill_tile_rect(textMap, 0x58, 0, 0x11, 0xC,
                            vram_tile_index(list - script->text->state->bufferOffset) | TILEMAP_PALETTE(14),
                            1);
 
             this->effects = textHeap->alloc(26 * 2 * TILE_SIZE_4BPP) + script->text->state->bufferOffset;
-            MEM_FILL(0, this->effects, 26 * 2 * TILE_SIZE_4BPP);
-            MEM_FILL(0, this->effects - script->text->state->bufferOffset, 26 * 2 * TILE_SIZE_4BPP);
+            gMemFill(0, this->effects, 26 * 2 * TILE_SIZE_4BPP);
+            gMemFill(0, this->effects - script->text->state->bufferOffset, 26 * 2 * TILE_SIZE_4BPP);
             fill_tile_rect(
                 textMap, 0x10, 0x78, 0x1A, 2,
                 vram_tile_index(this->effects - script->text->state->bufferOffset) | TILEMAP_PALETTE(14), 1);
@@ -3969,7 +3969,7 @@ void PauseMenu::texts_redraw()
     case PAUSE_SLIDE_STATUS:
         if (redraw == PAUSE_REDRAW_FREE)
         {
-            MEM_FILL(0, list, 15 * 6 * TILE_SIZE_4BPP);
+            gMemFill(0, list, 15 * 6 * TILE_SIZE_4BPP);
             textHeap->release(list - script->text->state->bufferOffset);
 
             fill_tile_rect(textMap, 8, 0x58, 0xF, 6, 0, 0);
@@ -3977,8 +3977,8 @@ void PauseMenu::texts_redraw()
         else if (redraw == PAUSE_REDRAW_ALLOC)
         {
             list = textHeap->alloc(15 * 6 * TILE_SIZE_4BPP) + script->text->state->bufferOffset;
-            MEM_FILL(0, list, 15 * 6 * TILE_SIZE_4BPP);
-            MEM_FILL(0, list - script->text->state->bufferOffset, 15 * 6 * TILE_SIZE_4BPP);
+            gMemFill(0, list, 15 * 6 * TILE_SIZE_4BPP);
+            gMemFill(0, list - script->text->state->bufferOffset, 15 * 6 * TILE_SIZE_4BPP);
             fill_tile_rect(textMap, 8, 0x58, 0xF, 6,
                            vram_tile_index(list - script->text->state->bufferOffset) | TILEMAP_PALETTE(14),
                            1);
@@ -3991,10 +3991,10 @@ void PauseMenu::texts_redraw()
     {
         if (redraw == PAUSE_REDRAW_TEXTS)
         {
-            MEM_FILL(0, description, 27 * 3 * TILE_SIZE_4BPP);
+            gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
             dma_copy_or_queue(description, description - script->text->state->bufferOffset,
                               27 * 3 * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
-            MEM_FILL(0, list, 15 * 6 * TILE_SIZE_4BPP);
+            gMemFill(0, list, 15 * 6 * TILE_SIZE_4BPP);
             if (gParty->bros[statusBro].gear[WORN_PANTS] != GEAR_NONE)
             {
                 draw_text(list, 15, 16,
@@ -4024,26 +4024,26 @@ void PauseMenu::texts_redraw()
         }
         else if (redraw == PAUSE_REDRAW_FREE)
         {
-            MEM_FILL(0, description, 27 * 3 * TILE_SIZE_4BPP);
+            gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
             textHeap->release(description - script->text->state->bufferOffset);
 
-            MEM_FILL(0, list, 15 * 6 * TILE_SIZE_4BPP);
+            gMemFill(0, list, 15 * 6 * TILE_SIZE_4BPP);
             textHeap->release(list - script->text->state->bufferOffset);
 
-            MEM_FILL(0, textMap, BG_MAP_SIZE);
+            gMemFill(0, textMap, BG_MAP_SIZE);
         }
         else if (redraw == PAUSE_REDRAW_ALLOC)
         {
             description = textHeap->alloc(27 * 3 * TILE_SIZE_4BPP) + script->text->state->bufferOffset;
-            MEM_FILL(0, description, 27 * 3 * TILE_SIZE_4BPP);
-            MEM_FILL(0, description - script->text->state->bufferOffset, 27 * 3 * TILE_SIZE_4BPP);
+            gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
+            gMemFill(0, description - script->text->state->bufferOffset, 27 * 3 * TILE_SIZE_4BPP);
             fill_tile_rect(
                 textMap, 0x10, 0x88, 0x1B, 3,
                 vram_tile_index(description - script->text->state->bufferOffset) | TILEMAP_PALETTE(14), 1);
 
             list = textHeap->alloc(15 * 6 * TILE_SIZE_4BPP) + script->text->state->bufferOffset;
-            MEM_FILL(0, list, 15 * 6 * TILE_SIZE_4BPP);
-            MEM_FILL(0, list - script->text->state->bufferOffset, 15 * 6 * TILE_SIZE_4BPP);
+            gMemFill(0, list, 15 * 6 * TILE_SIZE_4BPP);
+            gMemFill(0, list - script->text->state->bufferOffset, 15 * 6 * TILE_SIZE_4BPP);
             fill_tile_rect(textMap, 8, 0x58, 0xF, 6,
                            vram_tile_index(list - script->text->state->bufferOffset) | TILEMAP_PALETTE(14),
                            1);
@@ -4118,10 +4118,10 @@ void PauseMenu::tween_move_to(u8 index, u32 mode, u32 relative, s32 x, s32 y, s1
     tweens[index].endY = y;
     dx = tweens[index].endX - tweens[index].startX;
     dy = tweens[index].startY - tweens[index].endY;
-    dxPixels = TO_PIXELS(dx);
-    dyPixels = TO_PIXELS(dy);
+    dxPixels = dx / ONE_PIXEL;
+    dyPixels = dy / ONE_PIXEL;
 
-    if (dx < -PIXELS(16) || dx > PIXELS(16) || dy < -PIXELS(16) || dy > PIXELS(16))
+    if (dx < -16 * ONE_PIXEL || dx > 16 * ONE_PIXEL || dy < -16 * ONE_PIXEL || dy > 16 * ONE_PIXEL)
     {
         dx = dxPixels;
         dy = dyPixels;
@@ -4156,7 +4156,7 @@ void PauseMenu::tween_move_to(u8 index, u32 mode, u32 relative, s32 x, s32 y, s1
         s32 vel;
 
         tweens[index].duration = speed;
-        speed = (SQRT(dxPixels * dxPixels + dyPixels * dyPixels) << 8) / tweens[index].duration;
+        speed = (gSqrt(dxPixels * dxPixels + dyPixels * dyPixels) << 8) / tweens[index].duration;
         vel = speed;
         tweens[index].stepX = (gSineTable[tweens[index].angle] * vel) / SINE_ONE;
         tweens[index].stepY = -((gCosineTable[tweens[index].angle] * vel) / SINE_ONE);
@@ -4185,8 +4185,8 @@ u8 PauseMenu::tween_step(u8 index)
                 tweens[index].startY + DIV((tweens[index].endY - tweens[index].startY) * tweens[index].frame,
                                            tweens[index].duration);
 
-            tweens[index].sprite->x = TO_PIXELS(tweens[index].x);
-            tweens[index].sprite->y = TO_PIXELS(tweens[index].y);
+            tweens[index].sprite->x = tweens[index].x / ONE_PIXEL;
+            tweens[index].sprite->y = tweens[index].y / ONE_PIXEL;
 
             if (tweens[index].frame >= tweens[index].duration)
             {
@@ -4202,8 +4202,8 @@ u8 PauseMenu::tween_step(u8 index)
             tweens[index].x += tweens[index].velX;
             tweens[index].y += tweens[index].velY;
 
-            tweens[index].sprite->x = TO_PIXELS(tweens[index].x);
-            tweens[index].sprite->y = TO_PIXELS(tweens[index].y);
+            tweens[index].sprite->x = tweens[index].x / ONE_PIXEL;
+            tweens[index].sprite->y = tweens[index].y / ONE_PIXEL;
             done = 0;
 
             if ((tweens[index].endX >= tweens[index].startX &&
@@ -4212,7 +4212,7 @@ u8 PauseMenu::tween_step(u8 index)
                  tweens[index].endX + ONE_PIXEL >= tweens[index].x))
             {
                 tweens[index].x = tweens[index].endX;
-                tweens[index].sprite->x = TO_PIXELS(tweens[index].x);
+                tweens[index].sprite->x = tweens[index].x / ONE_PIXEL;
                 done = 1;
             }
 
@@ -4222,7 +4222,7 @@ u8 PauseMenu::tween_step(u8 index)
                  tweens[index].endY + ONE_PIXEL >= tweens[index].y))
             {
                 tweens[index].y = tweens[index].endY;
-                tweens[index].sprite->y = TO_PIXELS(tweens[index].y);
+                tweens[index].sprite->y = tweens[index].y / ONE_PIXEL;
                 done |= 2;
             }
 

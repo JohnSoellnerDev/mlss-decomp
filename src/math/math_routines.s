@@ -1,6 +1,6 @@
 @ Square root, division and remainder. math_routines_init (system/ram_routines.c) copies the routines to IWRAM at
 @ the start, up to the sine table (gSineTable, ROM data) that follows here; C calls them through
-@ gMathRoutines with SQRT, DIV and MOD.
+@ gSqrt, DIV and MOD.
 
 	.include "asm/macros.inc"
 	.syntax unified

@@ -121,7 +121,7 @@ void BorderBro::draw(s32 ropeY)
     }
 
     update_frame();
-    if (ropeY < jumpY - PIXELS(8))
+    if (ropeY < jumpY - 8 * ONE_PIXEL)
     {
         sprite->prio0 = sprite->prio1 = sprite->prio2 = sprite->prio3 = 3;
     }
@@ -155,7 +155,7 @@ static void border_turner_draw(struct MiniObj *turner)
         }
     }
 
-    if (turner->pos.z < PIXELS(136))
+    if (turner->pos.z < 136 * ONE_PIXEL)
         turner->sprite->prio0 = 3;
     else
         turner->sprite->prio0 = 2;
@@ -178,7 +178,7 @@ Rope::Rope(u32 gravity, u32 damping, u32 segmentLength)
     s32 i;
 
     codeBlock = heap_alloc_block(0, size + 3, "CARM");
-    code = (u8 *)ALIGN_UP(codeBlock, 4);
+    code = (u8 *)(((u32)codeBlock + 3) & ~3);
     CpuCopy32(rope_routines, code, size);
     this->code = code;
 
@@ -437,7 +437,7 @@ BorderJump::BorderJump(u8 prio, const char *tag) : Task(prio, tag)
         start_bros(gBorderMarioEnterLeftScript, gBorderLuigiEnterLeftScript);
     }
 
-    rope = new (0, "K_CH", 0) Rope(32, 232, FIXED(6));
+    rope = new (0, "K_CH", 0) Rope(32, 232, 0x600);
 
     startX = turners[0]->pos.x;
 
@@ -574,7 +574,7 @@ void BorderJump::step_objs()
         if (flags & BORDER_JUMP_FACE_ROPE)
             face(bro, ropeX, ropeZ);
         if (!(flags & BORDER_JUMP_NO_HITS) &&
-            rope->touches(bro->get_x(), bro->get_height(), bro->get_z(), PIXELS(8)) && bro->hitTime == 0)
+            rope->touches(bro->get_x(), bro->get_height(), bro->get_z(), 8 * ONE_PIXEL) && bro->hitTime == 0)
         {
             play_sound(SE_BORDER_HIT, -1);
             bro->hitTime = BORDER_HIT_TIME;
@@ -691,12 +691,12 @@ void BorderJump::menu()
         flags &= ~BORDER_JUMP_ROPE_FOLLOWS;
         if (flags & BORDER_JUMP_GREETING)
         {
-            objs->append(new (1, "K_BA", 0)
-                             BorderEmote(0, bros[PARTY_MARIO]->pos.x, bros[PARTY_MARIO]->pos.y - PIXELS(32),
-                                         bros[PARTY_MARIO]->pos.z));
-            objs->append(new (1, "K_BA", 0)
-                             BorderEmote(0, bros[PARTY_LUIGI]->pos.x, bros[PARTY_LUIGI]->pos.y - PIXELS(32),
-                                         bros[PARTY_LUIGI]->pos.z));
+            objs->append(new (1, "K_BA", 0) BorderEmote(0, bros[PARTY_MARIO]->pos.x,
+                                                        bros[PARTY_MARIO]->pos.y - 32 * ONE_PIXEL,
+                                                        bros[PARTY_MARIO]->pos.z));
+            objs->append(new (1, "K_BA", 0) BorderEmote(0, bros[PARTY_LUIGI]->pos.x,
+                                                        bros[PARTY_LUIGI]->pos.y - 32 * ONE_PIXEL,
+                                                        bros[PARTY_LUIGI]->pos.z));
             bros[PARTY_MARIO]->wait(60);
             step = MENU_GREETING;
             break;

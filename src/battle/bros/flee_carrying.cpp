@@ -51,9 +51,9 @@ u32 flee_carrying_start(struct Actor *self)
     target->savedState = NULL;
     luigi->savedState = NULL;
     mario->savedState = NULL;
-    target->motionSpeed = FIXED(1);
-    luigi->motionSpeed = FIXED(1);
-    mario->motionSpeed = FIXED(1);
+    target->motionSpeed = 0x100;
+    luigi->motionSpeed = 0x100;
+    mario->motionSpeed = 0x100;
     self->state = flee_carrying_init;
     luigi->count = 0;
     mario->count = 0;
@@ -128,20 +128,20 @@ static void flee_carrying_hop_back(struct Actor *self)
     {
         if (active->side == SIDE_HERO || active->side == SIDE_ENEMY)
         {
-            path_set_end(self, TO_PIXELS(active->baseX) + active->ofsX + 10,
-                         TO_PIXELS(active->baseY) + active->ofsY, 0, -1);
+            path_set_end(self, active->baseX / ONE_PIXEL + active->ofsX + 10,
+                         active->baseY / ONE_PIXEL + active->ofsY, 0, -1);
 
-            active->arcHeight = TO_PIXELS(self->baseZ) + 14;
-            path_set_jump_speed(active, FIXED(2));
+            active->arcHeight = self->baseZ / ONE_PIXEL + 14;
+            path_set_jump_speed(active, 0x200);
         }
     }
     else if (self->side == SIDE_HERO || self->side == SIDE_ENEMY)
     {
-        path_set_end(self, TO_PIXELS(self->baseX) + self->ofsX + 14, TO_PIXELS(self->baseY) + self->ofsY, 0,
+        path_set_end(self, self->baseX / ONE_PIXEL + self->ofsX + 14, self->baseY / ONE_PIXEL + self->ofsY, 0,
                      -1);
 
-        self->arcHeight = TO_PIXELS(self->baseZ) + 14;
-        path_set_jump_speed(self, FIXED(2));
+        self->arcHeight = self->baseZ / ONE_PIXEL + 14;
+        path_set_jump_speed(self, 0x200);
     }
 
     self->state = flee_carrying_hop_land;
@@ -207,7 +207,7 @@ static void flee_carrying_run(struct Actor *self)
     if ((self == mario && (gSys.keys[1].pressed & A_BUTTON) != 0) ||
         (self == luigi && (gSys.keys[1].pressed & B_BUTTON) != 0))
     {
-        self->work[FLEE_X] -= FIXED(4);
+        self->work[FLEE_X] -= 0x400;
         if (self->sprite->anim != FLEE_SPRINT)
             sprite_set_action(self, FLEE_SPRINT, SAME_SPRITE, 0);
     }
@@ -218,12 +218,12 @@ static void flee_carrying_run(struct Actor *self)
     self->work[FLEE_X] -= 25;
 
     /* slide left, but not past the limit */
-    speed = ((self->part->speed / ((self->vz * FIXED(0.6)) / 256)) + 1.2) * 256.0;
+    speed = ((self->part->speed / ((self->vz * 0x99) / 256)) + 1.2) * 256.0;
     self->posX -= speed;
     if (self->posX < self->work[FLEE_X])
         self->posX = self->work[FLEE_X];
 
-    stopX = PIXELS(gWorld->battleMap->camera_x()) + PIXELS(12);
+    stopX = gWorld->battleMap->camera_x() * ONE_PIXEL + 12 * ONE_PIXEL;
     if (stopX >= self->posX)
     {
         self->posX = stopX;
@@ -233,7 +233,7 @@ static void flee_carrying_run(struct Actor *self)
             s32 offsetY = self->sprite->y;
 
             path_set_end_on_screen(self, -48, offsetY, 0);
-            path_set_speed(self, FIXED(2));
+            path_set_speed(self, 0x200);
         }
 
         self->state = flee_carrying_leave;

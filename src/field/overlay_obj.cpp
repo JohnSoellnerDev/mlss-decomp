@@ -54,8 +54,8 @@ void OverlayObj::place_sprite(s16 camX, s16 camY, struct FieldObj **entries)
 {
     if (visible)
     {
-        sprite->x = TO_PIXELS(posX);
-        sprite->y = TO_PIXELS(posY);
+        sprite->x = posX / ONE_PIXEL;
+        sprite->y = posY / ONE_PIXEL;
         sprite->depth = depthLayer << 12;
     }
 }

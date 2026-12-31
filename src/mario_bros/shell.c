@@ -269,7 +269,7 @@ void mb_shell_slide(struct MbActor *actor)
     cell = gMb.game->tileKindAt(cellX, bottom >> 8);
     if (cell != CELL_AIR)
     {
-        if (CELL_IS_BUMP(cell))
+        if (cell >= CELL_BUMP_LEFT && cell <= CELL_BUMP_RIGHT + 1)
         {
             actor->edgeTimer = 0;
             actor->untouchable = false;

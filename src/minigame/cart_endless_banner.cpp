@@ -19,8 +19,8 @@ EndlessOverBanner::EndlessOverBanner()
 {
     s32 i;
 
-    startX = PIXELS(SCREEN_WIDTH / 2);
-    floorY = PIXELS(BANNER_Y);
+    startX = SCREEN_WIDTH / 2 * ONE_PIXEL;
+    floorY = BANNER_Y * ONE_PIXEL;
     unused = 0;
     unused2 = 0;
     timer = 300;
@@ -53,7 +53,7 @@ EndlessOverBanner::EndlessOverBanner()
 
         sprite_turn_on(parts[i].sprite);
         parts[i].x = startX;
-        parts[i].y = -PIXELS(40);
+        parts[i].y = -40 * ONE_PIXEL;
         parts[i].ofsX = 0;
         parts[i].ofsY = 0;
         parts[i].speedX = 0;
@@ -75,7 +75,7 @@ s32 EndlessOverBanner::step()
         {
             parts[i].speedY += 20;
             parts[i].y += parts[i].speedY;
-            if (parts[i].y >= PIXELS(BANNER_Y))
+            if (parts[i].y >= BANNER_Y * ONE_PIXEL)
             {
                 parts[i].speedY = -parts[i].speedY * 2 / 3;
                 if (parts[i].speedY >> 8 == 0)

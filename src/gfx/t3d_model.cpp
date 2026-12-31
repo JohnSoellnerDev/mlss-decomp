@@ -78,12 +78,12 @@ Vector Vector::operator*(s32 scale)
     return Vector(x * scale, y * scale, z * scale);
 }
 
-/* scale: FIXED(1) leaves the vector as it is */
+/* scale: 0x100 leaves the vector as it is */
 Vector &Vector::operator*=(s32 scale)
 {
-    x = DIV(x * scale, FIXED(1));
-    y = DIV(y * scale, FIXED(1));
-    z = DIV(z * scale, FIXED(1));
+    x = DIV(x * scale, 0x100);
+    y = DIV(y * scale, 0x100);
+    z = DIV(z * scale, 0x100);
     return *this;
 }
 
@@ -114,17 +114,17 @@ Vector &Vector::cross(Vector &v)
 
 s32 Vector::length()
 {
-    return SQRT(x * x + y * y + z * z);
+    return gSqrt(x * x + y * y + z * z);
 }
 
-/* Makes the vector 1.0 (FIXED(1)) long. */
+/* Makes the vector 1.0 (0x100) long. */
 void Vector::normalize()
 {
-    s32 invLength = DIV(FIXED(1) * FIXED(1), SQRT(x * x + y * y + z * z));
+    s32 invLength = DIV(0x100 * 0x100, gSqrt(x * x + y * y + z * z));
 
-    x = DIV(x * invLength, FIXED(1));
-    y = DIV(y * invLength, FIXED(1));
-    z = DIV(z * invLength, FIXED(1));
+    x = DIV(x * invLength, 0x100);
+    y = DIV(y * invLength, 0x100);
+    z = DIV(z * invLength, 0x100);
 }
 
 Vector &Vector::operator*=(Mat4 &m)
@@ -277,41 +277,41 @@ void Mat4::translate(Vector &v)
 
 void Mat4::set_identity()
 {
-    m[0] = FIXED(1);
+    m[0] = 0x100;
     m[1] = 0;
     m[2] = 0;
     m[3] = 0;
     m[4] = 0;
-    m[5] = FIXED(1);
+    m[5] = 0x100;
     m[6] = 0;
     m[7] = 0;
     m[8] = 0;
     m[9] = 0;
-    m[10] = FIXED(1);
+    m[10] = 0x100;
     m[11] = 0;
     m[12] = 0;
     m[13] = 0;
     m[14] = 0;
-    m[15] = FIXED(1);
+    m[15] = 0x100;
 }
 
 void Mat4::scale(s32 x, s32 y, s32 z)
 {
-    *this *= Mat4(x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0, 0, 0, 0, FIXED(1));
+    *this *= Mat4(x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0, 0, 0, 0, 0x100);
 }
 
 /* Turns about z, then x, then y. A full turn is 0x100. */
 void Mat4::rotate_zxy(s32 angleX, s32 angleY, s32 angleZ)
 {
-    s32 sinX = SINE(angleX);
-    s32 cosX = COSINE(angleX);
-    s32 sinY = SINE(angleY);
-    s32 cosY = COSINE(angleY);
-    s32 sinZ = SINE(angleZ);
-    s32 cosZ = COSINE(angleZ);
-    Mat4 rotX(FIXED(1), 0, 0, 0, 0, cosX, sinX, 0, 0, -sinX, cosX, 0, 0, 0, 0, FIXED(1));
-    Mat4 rotY(cosY, 0, -sinY, 0, 0, FIXED(1), 0, 0, sinY, 0, cosY, 0, 0, 0, 0, FIXED(1));
-    Mat4 rotZ(cosZ, sinZ, 0, 0, -sinZ, cosZ, 0, 0, 0, 0, FIXED(1), 0, 0, 0, 0, FIXED(1));
+    s32 sinX = gSineTable[angleX & 0xFF] / 64;
+    s32 cosX = gCosineTable[angleX & 0xFF] / 64;
+    s32 sinY = gSineTable[angleY & 0xFF] / 64;
+    s32 cosY = gCosineTable[angleY & 0xFF] / 64;
+    s32 sinZ = gSineTable[angleZ & 0xFF] / 64;
+    s32 cosZ = gCosineTable[angleZ & 0xFF] / 64;
+    Mat4 rotX(0x100, 0, 0, 0, 0, cosX, sinX, 0, 0, -sinX, cosX, 0, 0, 0, 0, 0x100);
+    Mat4 rotY(cosY, 0, -sinY, 0, 0, 0x100, 0, 0, sinY, 0, cosY, 0, 0, 0, 0, 0x100);
+    Mat4 rotZ(cosZ, sinZ, 0, 0, -sinZ, cosZ, 0, 0, 0, 0, 0x100, 0, 0, 0, 0, 0x100);
 
     *this *= rotZ * rotX * rotY;
 }
@@ -319,22 +319,22 @@ void Mat4::rotate_zxy(s32 angleX, s32 angleY, s32 angleZ)
 /* Turns about y, then x, then z. */
 void Mat4::rotate_yxz(s32 angleX, s32 angleY, s32 angleZ)
 {
-    s32 sinX = SINE(angleX);
-    s32 cosX = COSINE(angleX);
-    s32 sinY = SINE(angleY);
-    s32 cosY = COSINE(angleY);
-    s32 sinZ = SINE(angleZ);
-    s32 cosZ = COSINE(angleZ);
-    Mat4 rotX(FIXED(1), 0, 0, 0, 0, cosX, sinX, 0, 0, -sinX, cosX, 0, 0, 0, 0, FIXED(1));
-    Mat4 rotY(cosY, 0, -sinY, 0, 0, FIXED(1), 0, 0, sinY, 0, cosY, 0, 0, 0, 0, FIXED(1));
-    Mat4 rotZ(cosZ, sinZ, 0, 0, -sinZ, cosZ, 0, 0, 0, 0, FIXED(1), 0, 0, 0, 0, FIXED(1));
+    s32 sinX = gSineTable[angleX & 0xFF] / 64;
+    s32 cosX = gCosineTable[angleX & 0xFF] / 64;
+    s32 sinY = gSineTable[angleY & 0xFF] / 64;
+    s32 cosY = gCosineTable[angleY & 0xFF] / 64;
+    s32 sinZ = gSineTable[angleZ & 0xFF] / 64;
+    s32 cosZ = gCosineTable[angleZ & 0xFF] / 64;
+    Mat4 rotX(0x100, 0, 0, 0, 0, cosX, sinX, 0, 0, -sinX, cosX, 0, 0, 0, 0, 0x100);
+    Mat4 rotY(cosY, 0, -sinY, 0, 0, 0x100, 0, 0, sinY, 0, cosY, 0, 0, 0, 0, 0x100);
+    Mat4 rotZ(cosZ, sinZ, 0, 0, -sinZ, cosZ, 0, 0, 0, 0, 0x100, 0, 0, 0, 0, 0x100);
 
     *this *= rotY * rotX * rotZ;
 }
 
 void Mat4::translate(s32 x, s32 y, s32 z)
 {
-    *this *= Mat4(FIXED(1), 0, 0, 0, 0, FIXED(1), 0, 0, 0, 0, FIXED(1), 0, x, y, z, FIXED(1));
+    *this *= Mat4(0x100, 0, 0, 0, 0, 0x100, 0, 0, 0, 0, 0x100, 0, x, y, z, 0x100);
 }
 
 /* A node without relatives and vertices */
@@ -443,7 +443,7 @@ void T3dNode::load(s32 vertexCount, const u32 *vertices, s32 faceCount, const u1
         normalX = abY * bcZ - abZ * bcY;
         normalY = abZ * bcX - abX * bcZ;
         normalZ = abX * bcY - abY * bcX;
-        length = SQRT(normalX * normalX + normalY * normalY + normalZ * normalZ);
+        length = gSqrt(normalX * normalX + normalY * normalY + normalZ * normalZ);
         normalX /= length;
         normalY /= length;
         normalZ /= length;

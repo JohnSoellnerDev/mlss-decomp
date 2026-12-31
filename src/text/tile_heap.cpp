@@ -75,7 +75,7 @@ TileHeap::TileHeap(u32 start, u32 size, u32 count)
     {
         bytes = count * sizeof(struct TileHeapBlock);
         records = heap_alloc_block(1, bytes, "AMBW");
-        MEM_FILL(0, records, bytes);
+        gMemFill(0, records, bytes);
         free = records;
         records->next = NULL;
         records->start = (u8 *)start;

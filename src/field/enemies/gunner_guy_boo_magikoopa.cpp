@@ -108,9 +108,9 @@ void gunner_guy_start(struct Room *room, struct Enemy *enemy)
 
     if (enemy->sprite->anim == GUN_DOWN)
     {
-        enemy->boxWidth = PIXELS(10);
-        enemy->boxHeight = PIXELS(16);
-        enemy->boxDepth = PIXELS(10);
+        enemy->boxWidth = 10 * ONE_PIXEL;
+        enemy->boxHeight = 16 * ONE_PIXEL;
+        enemy->boxDepth = 10 * ONE_PIXEL;
     }
 
     gunner_guy_load_params(enemy);
@@ -400,7 +400,7 @@ static void gunner_shot_drop(struct Room *room, struct Enemy *shot, struct Enemy
     }
     else
     {
-        shot->gravity += FIXED(0.125);
+        shot->gravity += 0x20;
     }
 }
 
@@ -473,16 +473,16 @@ static void gunner_guy_rest(struct FieldObj *enemy, struct EnemySteps *steps)
 static void gunner_shot_init(struct FieldObj *shot)
 {
     shot->state = OBJ_STATE_TURN_PLAY;
-    shot->sprite->animSpeed = ANIM_SPEED(1);
+    shot->sprite->animSpeed = 16;
     sprite_set_anim(shot->sprite, GUNNER_GUY_ANIM_SHOT, -1, NULL, 0);
     sprite_step_anim(shot->sprite);
 
-    shot->tileBoxWidth = PIXELS(8);
-    shot->boxWidth = PIXELS(8);
-    shot->tileBoxHeight = PIXELS(6);
-    shot->boxHeight = PIXELS(6);
-    shot->tileBoxDepth = PIXELS(6);
-    shot->boxDepth = PIXELS(6);
+    shot->tileBoxWidth = 8 * ONE_PIXEL;
+    shot->boxWidth = 8 * ONE_PIXEL;
+    shot->tileBoxHeight = 6 * ONE_PIXEL;
+    shot->boxHeight = 6 * ONE_PIXEL;
+    shot->tileBoxDepth = 6 * ONE_PIXEL;
+    shot->boxDepth = 6 * ONE_PIXEL;
 
     shot->stoppedByTiles = 1;
     shot->airborne = 0;
@@ -519,31 +519,31 @@ static void gunner_shot_launch(struct Enemy *shot, u8 kind)
         gunner = shot->body;
         if (gunner->sprite->flipX)
         {
-            shot->place(gunner->posX - PIXELS(20), gunner->posY, gunner->posZ + gunner->zOffset + PIXELS(11),
-                        1, direction);
+            shot->place(gunner->posX - 20 * ONE_PIXEL, gunner->posY,
+                        gunner->posZ + gunner->zOffset + 11 * ONE_PIXEL, 1, direction);
             shot->speedX = -speed;
             shot->speedY = direction;
         }
         else
         {
-            height = PIXELS(11);
-            shot->place(gunner->posX + PIXELS(20), gunner->posY, gunner->posZ + height + gunner->zOffset, 1,
-                        direction);
+            height = 11 * ONE_PIXEL;
+            shot->place(gunner->posX + 20 * ONE_PIXEL, gunner->posY, gunner->posZ + height + gunner->zOffset,
+                        1, direction);
             shot->speedX = speed;
             shot->speedY = direction;
         }
         break;
 
     case GUN_DOWN:
-        height = PIXELS(11);
-        shot->place(shot->body->posX, shot->body->posY + PIXELS(8),
+        height = 11 * ONE_PIXEL;
+        shot->place(shot->body->posX, shot->body->posY + 8 * ONE_PIXEL,
                     shot->body->posZ + height + shot->body->zOffset, direction, 0);
         shot->speedX = 0;
         shot->speedY = speed;
         break;
     }
 
-    shot->sprite->animSpeed = ANIM_SPEED(1);
+    shot->sprite->animSpeed = 16;
     shot->state = OBJ_STATE_PLAY;
     shot->set_active(1);
     shot->set_visible(1);
@@ -572,31 +572,31 @@ bool gunner_guy_bro_ahead_unused(struct Room *room, struct FieldObj *enemy, stru
     case GUN_SIDEWAYS:
         if (enemy->sprite->flipX)
         {
-            left = PIXELS(100);
-            right = PIXELS(0);
-            up = PIXELS(4);
-            down = PIXELS(4);
-            above = PIXELS(4);
+            left = 100 * ONE_PIXEL;
+            right = 0;
+            up = 4 * ONE_PIXEL;
+            down = 4 * ONE_PIXEL;
+            above = 4 * ONE_PIXEL;
             below = 0;
         }
         else
         {
-            left = PIXELS(0);
-            right = PIXELS(100);
-            up = PIXELS(4);
-            down = PIXELS(4);
-            above = PIXELS(4);
+            left = 0;
+            right = 100 * ONE_PIXEL;
+            up = 4 * ONE_PIXEL;
+            down = 4 * ONE_PIXEL;
+            above = 4 * ONE_PIXEL;
             below = 0;
         }
         break;
 
     case GUN_DOWN:
 
-        left = PIXELS(4);
-        right = PIXELS(4);
-        up = PIXELS(0);
-        down = PIXELS(100);
-        above = PIXELS(4);
+        left = 4 * ONE_PIXEL;
+        right = 4 * ONE_PIXEL;
+        up = 0;
+        down = 100 * ONE_PIXEL;
+        above = 4 * ONE_PIXEL;
         below = 0;
 
         break;
@@ -669,8 +669,8 @@ static void boo_chase(struct Room *room, struct Enemy *enemy, struct EnemySteps 
         break;
     }
 
-    if (PIXELS(sensor->minHeight) > target->posZ + target->zOffset ||
-        PIXELS(sensor->maxHeight) < target->posZ + target->zOffset)
+    if (sensor->minHeight * ONE_PIXEL > target->posZ + target->zOffset ||
+        sensor->maxHeight * ONE_PIXEL < target->posZ + target->zOffset)
     {
         boo_change_visibility(enemy, 1);
         return;
@@ -713,8 +713,10 @@ static void boo_chase(struct Room *room, struct Enemy *enemy, struct EnemySteps 
     }
 
     /* faster when the bro is near; lower as well */
-    enemy->heading = VECTOR_HEADING(target->posX - enemy->posX, target->posY - enemy->posY);
-    enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_S16, OFFSET_OF(struct BooSensor, nearReach));
+    enemy->heading = ((target->posX - enemy->posX) | (target->posY - enemy->posY)) != 0
+                         ? (vector_angle(target->posX - enemy->posX, target->posY - enemy->posY) + 16) >> 8
+                         : NO_HEADING;
+    enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_S16, BOO_NEAR_REACH);
     box[BOX_LEFT] = -box[BOX_LEFT];
     box[BOX_TOP] = -box[BOX_TOP];
     if (obj_reaches(box, enemy, target, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT))
@@ -722,10 +724,10 @@ static void boo_chase(struct Room *room, struct Enemy *enemy, struct EnemySteps 
     else
         speed = enemy->moveSpeed;
 
-    if ((s32)enemy_distance_xy(target, enemy) <= CELLS(2))
-        z = target->posZ + target->zOffset + PIXELS(8);
+    if ((s32)enemy_distance_xy(target, enemy) <= 2 * ONE_CELL)
+        z = target->posZ + target->zOffset + 8 * ONE_PIXEL;
     else
-        z = target->posZ + target->zOffset + PIXELS(41);
+        z = target->posZ + target->zOffset + 41 * ONE_PIXEL;
 
     enemy_start_move_xyz(enemy, target->posX, target->posY, z, speed, relative);
     enemy_move_step_xyz(enemy);
@@ -748,8 +750,8 @@ static void boo_lurk(struct Room *room, struct Enemy *enemy, struct EnemySteps *
         return;
 
     bro = enemy_target_bro(room);
-    if (PIXELS(sensor->minHeight) > bro->posZ + bro->zOffset ||
-        PIXELS(sensor->maxHeight) < bro->posZ + bro->zOffset)
+    if (sensor->minHeight * ONE_PIXEL > bro->posZ + bro->zOffset ||
+        sensor->maxHeight * ONE_PIXEL < bro->posZ + bro->zOffset)
         return;
 
     pick = rand_below(4, mt19937_next());
@@ -791,7 +793,7 @@ static void boo_appear(struct Room *room, struct Enemy *enemy, struct EnemySteps
     if (!enemy->ai.bit2)
     {
         enemy->set_visible(1);
-        enemy->tween_scale_x(TWEEN_TIMED, 0, FIXED(1), *(wander->wait + rand_below(4, mt19937_next())));
+        enemy->tween_scale_x(TWEEN_TIMED, 0, 0x100, *(wander->wait + rand_below(4, mt19937_next())));
         enemy->step_tweens();
         enemy->ai.bit2 = 1;
     }
@@ -879,7 +881,7 @@ static bool boo_is_seen(struct FieldObj *boo, struct FieldObj *bro)
     s32 pastFirst; /* how far the Boo is inside what the bro sees, from its two edges */
     s32 beforeLast;
 
-    enemy_load_box(reach, boo, BOX_IN_SENSOR | BOX_S16, OFFSET_OF(struct BooSensor, reach));
+    enemy_load_box(reach, boo, BOX_IN_SENSOR | BOX_S16, BOO_REACH);
     reach[BOX_LEFT] = -reach[BOX_LEFT];
     reach[BOX_TOP] = -reach[BOX_TOP];
     if (obj_reaches(reach, boo, bro, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT) == 0)
@@ -891,7 +893,7 @@ static bool boo_is_seen(struct FieldObj *boo, struct FieldObj *bro)
     if (absDx >= (dy < 0 ? -dy : dy))
     {
         dist = dx;
-        if (abs(dist) <= CELLS(3))
+        if (abs(dist) <= 3 * ONE_CELL)
         {
             if (dist < 0)
             {
@@ -947,7 +949,7 @@ static bool boo_is_seen(struct FieldObj *boo, struct FieldObj *bro)
     else
     {
         dist = dy;
-        if (abs(dist) <= CELLS(3))
+        if (abs(dist) <= 3 * ONE_CELL)
         {
             if (dy < 0)
             {
@@ -1072,7 +1074,7 @@ static void boo_play_pose(struct FieldObj *enemy, u8 pose)
 static bool boo_bro_faces_quadrant(struct FieldObj *bro, s32 pastFirst, s32 beforeLast, u8 ahead, u8 first,
                                    u8 last)
 {
-    s32 edge = PIXELS(bro->spriteHeight);
+    s32 edge = bro->spriteHeight * ONE_PIXEL;
     u32 dir;
 
     if (pastFirst <= edge)
@@ -1130,25 +1132,31 @@ static void magikoopa_wander(struct Room *room, struct Enemy *enemy, struct Enem
 
             if ((rand_below(100, mt19937_next()) & 1) != 0)
             {
-                switch (DIV(VECTOR_DIR8(target->posX - enemy->posX, target->posY - enemy->posY), 2))
+                switch (DIV(
+                    ((target->posX - enemy->posX) | (target->posY - enemy->posY)) != 0
+                        ? ((vector_angle(target->posX - enemy->posX, target->posY - enemy->posY) + 0x1000) >>
+                           13) &
+                              7
+                        : -1,
+                    2))
                 {
                 case DIR4_UP:
-                    aimX = enemy->posX - PIXELS(6);
-                    aimY = enemy->posY - PIXELS(21);
+                    aimX = enemy->posX - 6 * ONE_PIXEL;
+                    aimY = enemy->posY - 21 * ONE_PIXEL;
                     break;
 
                 case DIR4_RIGHT:
-                    aimX = enemy->posX + PIXELS(18);
-                    aimY = enemy->posY + PIXELS(-6);
+                    aimX = enemy->posX + 18 * ONE_PIXEL;
+                    aimY = enemy->posY + -6 * ONE_PIXEL;
                     break;
 
                 case DIR4_DOWN:
-                    aimX = enemy->posX + PIXELS(5);
-                    aimY = enemy->posY + PIXELS(0);
+                    aimX = enemy->posX + 5 * ONE_PIXEL;
+                    aimY = enemy->posY + 0;
                     break;
 
                 case DIR4_LEFT:
-                    aimX = enemy->posX - PIXELS(18);
+                    aimX = enemy->posX - 18 * ONE_PIXEL;
                     aimY = enemy->posY;
                     break;
                 }
@@ -1157,31 +1165,36 @@ static void magikoopa_wander(struct Room *room, struct Enemy *enemy, struct Enem
             {
                 /* not halved: for most directions the place stays unset */
 
-                switch (VECTOR_DIR8(target->posX - enemy->posX, target->posY - enemy->posY))
+                switch (
+                    ((target->posX - enemy->posX) | (target->posY - enemy->posY)) != 0
+                        ? ((vector_angle(target->posX - enemy->posX, target->posY - enemy->posY) + 0x1000) >>
+                           13) &
+                              7
+                        : -1)
                 {
                 case DIR4_UP:
-                    aimX = enemy->posX - PIXELS(6);
-                    aimY = enemy->posY - PIXELS(21);
+                    aimX = enemy->posX - 6 * ONE_PIXEL;
+                    aimY = enemy->posY - 21 * ONE_PIXEL;
                     break;
 
                 case DIR4_RIGHT:
-                    aimX = enemy->posX + PIXELS(18);
-                    aimY = enemy->posY + PIXELS(0);
+                    aimX = enemy->posX + 18 * ONE_PIXEL;
+                    aimY = enemy->posY + 0;
                     break;
 
                 case DIR4_DOWN:
-                    aimX = enemy->posX + PIXELS(5);
-                    aimY = enemy->posY + PIXELS(10);
+                    aimX = enemy->posX + 5 * ONE_PIXEL;
+                    aimY = enemy->posY + 10 * ONE_PIXEL;
                     break;
 
                 case DIR4_LEFT:
-                    aimX = enemy->posX - PIXELS(18);
+                    aimX = enemy->posX - 18 * ONE_PIXEL;
                     aimY = enemy->posY;
                     break;
                 }
             }
 
-            z = enemy->posZ + enemy->zOffset + PIXELS(3);
+            z = enemy->posZ + enemy->zOffset + 3 * ONE_PIXEL;
             if (!enemy_body_blocked(room, enemy->body, aimX, aimY, z, 1, NULL))
             {
                 magikoopa_play_cast(room, enemy, CAST_RAISES_WAND, 1);
@@ -1260,8 +1273,8 @@ static void magikoopa_run_spell(struct Room *room, struct Enemy *enemy, struct E
 
             magikoopa_place_spell(enemy, 0);
 
-            enemy->body->tween_scale_x(TWEEN_TIMED, 0, FIXED(1), 1);
-            enemy->body->tween_scale_y(TWEEN_TIMED, 0, FIXED(1), 1);
+            enemy->body->tween_scale_x(TWEEN_TIMED, 0, 0x100, 1);
+            enemy->body->tween_scale_y(TWEEN_TIMED, 0, 0x100, 1);
             enemy->body->step_tweens();
             enemy->body->stop_scale_x_tween();
             enemy->body->stop_scale_y_tween();
@@ -1298,7 +1311,7 @@ static void magikoopa_run_spell(struct Room *room, struct Enemy *enemy, struct E
 
             dx = target->posX - enemy->posX;
             dy = target->posY - enemy->posY;
-            dist = SQRT(dx * dx + dy * dy) / 256;
+            dist = gSqrt(dx * dx + dy * dy) / 256;
             enemy->body->speedX = DIV(dx, dist);
             enemy->body->speedY = DIV(dy, dist);
             enemy->ai.timer++;
@@ -1337,7 +1350,7 @@ static void magikoopa_run_spell(struct Room *room, struct Enemy *enemy, struct E
         /* at the place where the bro was at first, a twentieth of the way on to where he is now */
         dx = enemy->body->moveDestX + (target->posX - enemy->body->moveDestX) / 20;
         dy = enemy->body->moveDestY + (target->posY - enemy->body->moveDestY) / 20;
-        z = target->posZ + target->zOffset + PIXELS(15);
+        z = target->posZ + target->zOffset + 15 * ONE_PIXEL;
 
         speed = *(wander->speed + rand_below(4, mt19937_next()));
         enemy_start_move_xyz(enemy->body, dx, dy, z, speed, MOVE_ABSOLUTE);
@@ -1345,7 +1358,7 @@ static void magikoopa_run_spell(struct Room *room, struct Enemy *enemy, struct E
         {
             dx = target->posX - enemy->body->posX;
             dy = target->posY - enemy->body->posY;
-            dist = SQRT(dx * dx + dy * dy) / 256;
+            dist = gSqrt(dx * dx + dy * dy) / 256;
 
             if (enemy->body->speedX == 0)
                 (enemy->body)->speedX = DIV(dx, dist);
@@ -1361,7 +1374,7 @@ static void magikoopa_run_spell(struct Room *room, struct Enemy *enemy, struct E
         ai->timer++;
 
     case SPELL_FOLLOWS:
-        enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_S16, OFFSET_OF(struct BooSensor, nearReach));
+        enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_S16, BOO_NEAR_REACH);
         box[BOX_LEFT] = -box[BOX_LEFT];
         box[BOX_TOP] = -box[BOX_TOP];
 
@@ -1374,7 +1387,7 @@ static void magikoopa_run_spell(struct Room *room, struct Enemy *enemy, struct E
         {
             dx = target->posX - enemy->body->posX;
             dy = target->posY - enemy->body->posY;
-            dist = SQRT(dx * dx + dy * dy) / 256;
+            dist = gSqrt(dx * dx + dy * dy) / 256;
             enemy->body->speedX = DIV(dx, dist);
             enemy->body->speedY = DIV(dy, dist);
             ai->bit4 = 0;
@@ -1593,22 +1606,22 @@ static void magikoopa_place_spell(struct Enemy *enemy, u8 flies)
         switch (gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8])
         {
         case DIR4_UP:
-            x = enemy->posX - PIXELS(6);
-            y = enemy->posY - PIXELS(21);
+            x = enemy->posX - 6 * ONE_PIXEL;
+            y = enemy->posY - 21 * ONE_PIXEL;
             break;
 
         case DIR4_RIGHT:
-            x = enemy->posX + PIXELS(18);
-            y = enemy->posY + PIXELS(-6);
+            x = enemy->posX + 18 * ONE_PIXEL;
+            y = enemy->posY + -6 * ONE_PIXEL;
             break;
 
         case DIR4_DOWN:
-            x = enemy->posX + PIXELS(5);
-            y = enemy->posY + PIXELS(0);
+            x = enemy->posX + 5 * ONE_PIXEL;
+            y = enemy->posY + 0;
             break;
 
         case DIR4_LEFT:
-            x = enemy->posX - PIXELS(18);
+            x = enemy->posX - 18 * ONE_PIXEL;
             y = enemy->posY;
             break;
         }
@@ -1618,28 +1631,28 @@ static void magikoopa_place_spell(struct Enemy *enemy, u8 flies)
         switch (gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8])
         {
         case DIR4_UP:
-            x = enemy->posX - PIXELS(6);
-            y = enemy->posY - PIXELS(21);
+            x = enemy->posX - 6 * ONE_PIXEL;
+            y = enemy->posY - 21 * ONE_PIXEL;
             break;
 
         case DIR4_RIGHT:
-            x = enemy->posX + PIXELS(18);
-            y = enemy->posY + PIXELS(0);
+            x = enemy->posX + 18 * ONE_PIXEL;
+            y = enemy->posY + 0;
             break;
 
         case DIR4_DOWN:
-            x = enemy->posX + PIXELS(5);
-            y = enemy->posY + PIXELS(10);
+            x = enemy->posX + 5 * ONE_PIXEL;
+            y = enemy->posY + 10 * ONE_PIXEL;
             break;
 
         case DIR4_LEFT:
-            x = enemy->posX - PIXELS(18);
+            x = enemy->posX - 18 * ONE_PIXEL;
             y = enemy->posY;
             break;
         }
     }
 
-    spell->place(x, y, enemy->posZ + enemy->zOffset + PIXELS(6), 1, 0);
+    spell->place(x, y, enemy->posZ + enemy->zOffset + 6 * ONE_PIXEL, 1, 0);
 
     if (flies)
         sprite_set_anim(spell->sprite, SPELL_ANIM_FLIES, -1, NULL, 0);
@@ -1655,19 +1668,19 @@ static u32 spell_box_depth(s16 scale)
 {
     /* The larger the spell is drawn, the larger its box */
     if (scale <= 208)
-        return PIXELS(4);
+        return 4 * ONE_PIXEL;
     if (scale <= 256)
-        return PIXELS(6);
+        return 6 * ONE_PIXEL;
     if (scale <= 304)
-        return PIXELS(6);
+        return 6 * ONE_PIXEL;
     if (scale <= 352)
-        return PIXELS(7);
+        return 7 * ONE_PIXEL;
     if (scale <= 400)
-        return PIXELS(8);
+        return 8 * ONE_PIXEL;
     if (scale <= 448)
-        return PIXELS(8);
+        return 8 * ONE_PIXEL;
     if (scale <= 512)
-        return PIXELS(10);
+        return 10 * ONE_PIXEL;
     return 0;
 }
 
@@ -1675,19 +1688,19 @@ static u32 spell_box_height(s16 scale)
 {
     /* The larger the spell is drawn, the larger its box */
     if (scale <= 208)
-        return PIXELS(5);
+        return 5 * ONE_PIXEL;
     if (scale <= 256)
-        return PIXELS(7);
+        return 7 * ONE_PIXEL;
     if (scale <= 304)
-        return PIXELS(9);
+        return 9 * ONE_PIXEL;
     if (scale <= 352)
-        return PIXELS(11);
+        return 11 * ONE_PIXEL;
     if (scale <= 400)
-        return PIXELS(12);
+        return 12 * ONE_PIXEL;
     if (scale <= 448)
-        return PIXELS(13);
+        return 13 * ONE_PIXEL;
     if (scale <= 512)
-        return PIXELS(15);
+        return 15 * ONE_PIXEL;
     return 0;
 }
 
@@ -1695,19 +1708,19 @@ static u32 spell_box_width(s16 scale)
 {
     /* The larger the spell is drawn, the larger its box */
     if (scale <= 208)
-        return PIXELS(8);
+        return 8 * ONE_PIXEL;
     if (scale <= 256)
-        return PIXELS(10);
+        return 10 * ONE_PIXEL;
     if (scale <= 304)
-        return PIXELS(10);
+        return 10 * ONE_PIXEL;
     if (scale <= 352)
-        return PIXELS(12);
+        return 12 * ONE_PIXEL;
     if (scale <= 400)
-        return PIXELS(12);
+        return 12 * ONE_PIXEL;
     if (scale <= 448)
-        return PIXELS(18);
+        return 18 * ONE_PIXEL;
     if (scale <= 512)
-        return PIXELS(20);
+        return 20 * ONE_PIXEL;
     return 0;
 }
 
@@ -1732,16 +1745,16 @@ static bool magikoopa_sees(struct FieldObj *enemy, struct FieldObj *bro)
 {
     s16 box[BOX_SIZE];
 
-    enemy_load_box_mirrored(box, enemy, BOX_IN_SENSOR | BOX_S16, OFFSET_OF(struct BooSensor, reach));
+    enemy_load_box_mirrored(box, enemy, BOX_IN_SENSOR | BOX_S16, BOO_REACH);
     return obj_reaches(box, enemy, bro, 48, 48) != 0;
 }
 
 static s16 spell_scale(s8 kind)
 {
     if (kind == 0)
-        return FIXED(1);
+        return 0x100;
     if (kind == 1)
-        return FIXED(1.5);
+        return 0x180;
     if (kind > 1)
         return 352;
     return 16;

@@ -95,19 +95,13 @@ void vec3_sub(struct Vec3 *dst, struct Vec3 *src)
 /* A random number from lo to hi, both included */
 u32 rand_between(u32 lo, u32 hi)
 {
-    u32 (*modulo)(u32, u32);
-
     gLerpRandSeed = gLerpRandSeed * 0x41C64E6D + 12345;
-    modulo = MATH_ROUTINE(u32 (*)(u32, u32), iwram_modulo);
-    return modulo((gLerpRandSeed & 0x7FFFFFFF) >> 16, hi + 1 - lo) + lo;
+    return MOD((gLerpRandSeed & 0x7FFFFFFF) >> 16, hi + 1 - lo) + lo;
 }
 
 /* The same, slow at both ends (3t^2 - 2t^3) */
 u32 smoothstep_lerp(s32 start, s32 end, s32 steps, s32 step)
 {
-    s32 (*divide)(s32, s32);
-    s32 (*divide2)(s32, s32);
-    s32 start3;
     s32 first;
     s32 second;
 
@@ -118,11 +112,8 @@ u32 smoothstep_lerp(s32 start, s32 end, s32 steps, s32 step)
     if (step > steps)
         step = steps;
 
-    divide = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
-    start3 = start * 3;
-    first = divide(divide((end * 3 - start3) * step, steps) * step, steps);
-    divide2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
-    second = divide2(divide2(divide2((start - end) * 2 * step, steps) * step, steps) * step, steps);
+    first = DIV(DIV((-3 * start + 3 * end) * step, steps) * step, steps);
+    second = DIV(DIV(DIV((2 * start - 2 * end) * step, steps) * step, steps) * step, steps);
     return second + first + start;
 }
 
@@ -449,13 +440,13 @@ void MiniObj::place_sprites(u32 camX, u32 camY)
 /* The higher the object, the smaller its shadow; on the ground there is none. */
 void MiniObj::update_shadow()
 {
-    if (jumpY < -PIXELS(20))
+    if (jumpY < -20 * ONE_PIXEL)
     {
         if (shadow->anim != 2)
             sprite_set_anim(shadow, 2, 0, NULL, 0);
         sprite_turn_on(shadow);
     }
-    else if (jumpY < -PIXELS(10))
+    else if (jumpY < -10 * ONE_PIXEL)
     {
         if (shadow->anim != 1)
             sprite_set_anim(shadow, 1, 0, NULL, 0);
@@ -553,14 +544,14 @@ bool MiniObj::run_script()
 
                 if (cmd == MINI_OBJ_CMD_MOVE_BY)
                 {
-                    set_move(pos.x + PIXELS(script[scriptPos]), pos.y + PIXELS(script[scriptPos + 1]),
-                             pos.z + PIXELS(script[scriptPos + 2]), true);
+                    set_move(pos.x + script[scriptPos] * ONE_PIXEL, pos.y + script[scriptPos + 1] * ONE_PIXEL,
+                             pos.z + script[scriptPos + 2] * ONE_PIXEL, true);
                 }
                 else
                 {
-                    s32 x = PIXELS(script[scriptPos]);
-                    s32 y = PIXELS(script[scriptPos + 1]);
-                    s32 z = PIXELS(script[scriptPos + 2]);
+                    s32 x = script[scriptPos] * ONE_PIXEL;
+                    s32 y = script[scriptPos + 1] * ONE_PIXEL;
+                    s32 z = script[scriptPos + 2] * ONE_PIXEL;
                     u8 eased = cmd == MINI_OBJ_CMD_MOVE_EASED;
 
                     set_move(x, y, z, eased);
@@ -573,7 +564,7 @@ bool MiniObj::run_script()
 
             case MINI_OBJ_CMD_MOVE_X:
                 anim = 1;
-                set_move(PIXELS(script[scriptPos]), pos.y, pos.z, true);
+                set_move(script[scriptPos] * ONE_PIXEL, pos.y, pos.z, true);
                 duration = script[scriptPos + 1];
                 scriptPos += 2;
 
@@ -582,7 +573,7 @@ bool MiniObj::run_script()
 
             case MINI_OBJ_CMD_JUMP_TO:
             case MINI_OBJ_CMD_JUMP_TO_ONE_WAY:
-                set_move(PIXELS(script[scriptPos]), pos.y, PIXELS(script[scriptPos + 1]), false);
+                set_move(script[scriptPos] * ONE_PIXEL, pos.y, script[scriptPos + 1] * ONE_PIXEL, false);
                 start_jump(script[scriptPos + 2], script[scriptPos + 3], cmd == MINI_OBJ_CMD_JUMP_TO_ONE_WAY);
                 scriptPos += 4;
                 state = MINI_OBJ_JUMP_AND_MOVE;
@@ -734,8 +725,8 @@ bool MiniObj::run_script()
             }
 
             angle = smoothstep_lerp(0, this->angle, duration, time);
-            sin = SINE(angle);
-            cos = COSINE(angle);
+            sin = gSineTable[angle & 0xFF] / 64;
+            cos = gCosineTable[angle & 0xFF] / 64;
             pos.x = (start.x * cos + start.z * sin) >> 8;
             pos.z = (-start.x * sin + start.z * cos) >> 8;
             vec3_add(&pos, &target);
@@ -794,13 +785,13 @@ void MiniObj::start_jump(s32 height, s32 length, u8 oneWay)
 
         if (height < 0)
         {
-            jumpPeak = PIXELS(height);
+            jumpPeak = height * ONE_PIXEL;
             anim = MINI_OBJ_ANIM_JUMP_UP;
             jumpFlags |= MINI_OBJ_JUMP_RISING;
         }
         else
         {
-            jumpPeak = PIXELS(-height);
+            jumpPeak = -height * ONE_PIXEL;
             pos.y -= jumpPeak;
             jumpY = jumpPeak;
             anim = MINI_OBJ_ANIM_JUMP_DOWN;
@@ -814,7 +805,7 @@ void MiniObj::start_jump(s32 height, s32 length, u8 oneWay)
         s32 half = length / 2;
 
         jumpCurve = DIV((half * half) << 8, height);
-        jumpPeak = PIXELS(height);
+        jumpPeak = height * ONE_PIXEL;
         anim = MINI_OBJ_ANIM_JUMP_UP;
         jumpFlags |= MINI_OBJ_JUMP_RISING | MINI_OBJ_JUMP_ACTIVE;
         jumpFlags |= oneWay;
@@ -1174,7 +1165,7 @@ void NumberLabel::show(u8 isRecord)
     {
         sprite_set_anim(parts[NUMBER_LABEL_TEXT]->sprite, gNumberLabelOtherTextRecords[gSys.lang], 0, NULL,
                         0);
-        parts[NUMBER_LABEL_TEXT]->set_pos(PIXELS(60), -PIXELS(16), 0);
+        parts[NUMBER_LABEL_TEXT]->set_pos(60 * ONE_PIXEL, -16 * ONE_PIXEL, 0);
     }
     else
     {
@@ -1384,7 +1375,7 @@ void Scroller::glide_to(u32 x, u32 y)
     targetY = y;
     dx = (this->x - (s32)x) >> 8;
     dy = (this->y - (s32)y) >> 8;
-    length = SQRT(dx * dx + dy * dy);
+    length = gSqrt(dx * dx + dy * dy);
     if (length < 0)
         length = 1;
 

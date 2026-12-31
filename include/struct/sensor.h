@@ -129,6 +129,18 @@ struct BooSensor
 #define BOX_IN_PARAMS 0x10
 #define BOX_IN_SENSOR 0x20
 
-#define SENSOR_HOME 0 /* offset of the home in nearly all of them */
+/* Where a box is in the sensor, in bytes */
+enum SensorBox
+{
+    SENSOR_HOME = 0, /* in nearly all of them */
+    GUARD_ZONE = 10,
+    SHARPEA_BARRIERS = 12,
+    LAKIPEA_BARRIERS = 2,
+    SAND_CHEEP_STRIKE_REACH = 10,
+    GLURP_REACH = 8,
+    GLURP_ZONE = 16,
+    BOO_REACH = 8,
+    BOO_NEAR_REACH = 16
+};
 
 #endif /* GUARD_STRUCT_SENSOR_H */

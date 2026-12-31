@@ -151,7 +151,7 @@ Credits::Credits(u8 prio, const char *tag) : Task(prio, tag)
     gSys.maySleep = 1;
     music_stop(0);
     frame_update();
-    MEM_FILL(0, sparks, sizeof(sparks));
+    gMemFill(0, sparks, sizeof(sparks));
 
     gCreditsBands = new (0, "ERST", 1) CreditsBands;
     gCreditsBands->on = 1;
@@ -160,7 +160,7 @@ Credits::Credits(u8 prio, const char *tag) : Task(prio, tag)
 
     printer = new (0, "BBWI", 1) TextPrinter;
     textBuf = new (0, "BWCW", 1) u8[4 * CREDITS_TEXT_ROW + 31];
-    textTiles = (u8 *)ALIGN_UP(textBuf, 32);
+    textTiles = (u8 *)(((u32)textBuf + 31) & ~31);
 
     tilemap = new (1, "BWSW", 1) u16[BG_MAP_SIZE / sizeof(u16)];
     p = tilemap;
@@ -176,7 +176,7 @@ Credits::Credits(u8 prio, const char *tag) : Task(prio, tag)
     MEM_COPY(tilemap, BG_MAP(31), BG_MAP_SIZE);
     delete[] tilemap;
 
-    MEM_FILL(0, BG_TILES(2, 0), 960 * TILE_SIZE_4BPP);
+    gMemFill(0, BG_TILES(2, 0), 960 * TILE_SIZE_4BPP);
     sprites_init(0, 0, 0, 128);
     gUnpackTask = NULL;
 
@@ -193,7 +193,7 @@ Credits::Credits(u8 prio, const char *tag) : Task(prio, tag)
     MEM_COPY(gCreditsBank0Gfx, banks[0], 32 * TILE_SIZE_4BPP);
     MEM_COPY(gCreditsBank1Gfx, banks[1], 128 * TILE_SIZE_4BPP);
     MEM_COPY(gCreditsBank2Gfx, banks[2], 108 * TILE_SIZE_4BPP);
-    MEM_FILL(TWICE(1), banks[3], BG_MAP_SIZE);
+    gMemFill(TWICE(1), banks[3], BG_MAP_SIZE);
     MEM_COPY(gCreditsEndMaps[gSys.lang], langMap, gCreditsEndMapSizes[gSys.lang]);
 
     for (t = 0; t < (gCreditsEndMapSizes[gSys.lang] >> 1); t++)
@@ -231,8 +231,8 @@ Credits::Credits(u8 prio, const char *tag) : Task(prio, tag)
         sprites[i]->depth = ((const struct CreditsSpriteDef *)gCreditsSprites)[i].depth;
         sprites[i]->x = gCreditsSpriteStarts[i * 2];
         sprites[i]->y = gCreditsSpriteStarts[i * 2 + 1];
-        spriteX[i] = PIXELS(gCreditsSpriteStarts[i * 2]);
-        spriteY[i] = PIXELS(gCreditsSpriteStarts[i * 2 + 1]);
+        spriteX[i] = gCreditsSpriteStarts[i * 2] * ONE_PIXEL;
+        spriteY[i] = gCreditsSpriteStarts[i * 2 + 1] * ONE_PIXEL;
         spriteAction[i] = 0;
     }
 
@@ -289,7 +289,7 @@ void Credits::run()
         u32 frac;
 
         blendLeft--;
-        frac = (u8)UDIV(blendLeft << 4, blendFrames);
+        frac = (u8)DIV(blendLeft << 4, blendFrames);
 
         switch (blend)
         {
@@ -384,9 +384,9 @@ void Credits::run()
                 u32 toR = RED(*src);
                 u32 toG = GREEN(*src);
                 u32 toB = BLUE(*src);
-                u32 r = toR - UDIV((toR - fromR) * steps, len);
-                u32 g = toG - UDIV((toG - fromG) * steps, len);
-                u32 b = toB - UDIV((toB - fromB) * steps, len);
+                u32 r = toR - DIV((toR - fromR) * steps, len);
+                u32 g = toG - DIV((toG - fromG) * steps, len);
+                u32 b = toB - DIV((toB - fromB) * steps, len);
 
                 BG_PALETTE(slot)[k] = RGB(r, g, b);
             }
@@ -485,16 +485,16 @@ void Credits::run()
                     case CREDITS_STAR:
                         if (!secondFlight)
                         {
-                            path.start(gCreditsFlight1, 18, FIXED(1));
+                            path.start(gCreditsFlight1, 18, 0x100);
                             sprites[idx]->y = gCreditsFlight1[1];
-                            spriteY[idx] = PIXELS(gCreditsFlight1[1]);
+                            spriteY[idx] = gCreditsFlight1[1] * ONE_PIXEL;
                             trailPalette = fader->anim_find(PALETTE_ANIM_TRAIL);
                         }
                         else
                         {
-                            path.start(gCreditsFlight2, 15, FIXED(1));
+                            path.start(gCreditsFlight2, 15, 0x100);
                             sprites[idx]->y = gCreditsFlight2[1];
-                            spriteY[idx] = PIXELS(gCreditsFlight2[1]);
+                            spriteY[idx] = gCreditsFlight2[1] * ONE_PIXEL;
                             fader->anim_resume(0);
                         }
                         break;
@@ -686,7 +686,7 @@ void Credits::run()
                     switch (cue->a)
                     {
                     case CREDITS_BG_SKY:
-                        skyX = PIXELS(gCreditsBgSetups[CREDITS_BG_SKY * 4 + 1]);
+                        skyX = gCreditsBgSetups[CREDITS_BG_SKY * 4 + 1] * ONE_PIXEL;
                         break;
 
                     case CREDITS_BG_END:
@@ -891,7 +891,7 @@ void Credits::run()
         MEM_COPY(textTiles + 2 * CREDITS_TEXT_ROW, textTiles + CREDITS_TEXT_ROW, CREDITS_TEXT_ROW);
         MEM_COPY(textTiles + 3 * CREDITS_TEXT_ROW, textTiles + 2 * CREDITS_TEXT_ROW, CREDITS_TEXT_ROW);
 
-        MEM_FILL(0, textTiles + 3 * CREDITS_TEXT_ROW, CREDITS_TEXT_ROW);
+        gMemFill(0, textTiles + 3 * CREDITS_TEXT_ROW, CREDITS_TEXT_ROW);
         MEM_COPY(textTiles, (void *)((gCreditsTextScroll >> 11) * CREDITS_TEXT_ROW + (u32)BG_TILES(2, 0)),
                  CREDITS_TEXT_ROW);
     }
@@ -970,20 +970,20 @@ void Credits::run()
     if (gCreditsBands->on && (REG_BUF_DISPCNT & DISPCNT_BG3_ON))
     {
         REG_BUF_BG3HOFS = skyX / 256;
-        skyX -= FIXED(0.5);
+        skyX -= 0x80;
     }
 
     if (scrolls)
     {
         /* The picture and all that belongs to it move up a pixel a frame, for one screen. */
         scrollY += ONE_PIXEL;
-        REG_BUF_BG0VOFS = TO_PIXELS(scrollY);
-        REG_BUF_BG1VOFS = TO_PIXELS(scrollY);
-        REG_BUF_BG2VOFS = TO_PIXELS(scrollY);
-        REG_BUF_BG3VOFS = TO_PIXELS(scrollY);
-        gCreditsBands->top = TO_PIXELS(scrollY);
+        REG_BUF_BG0VOFS = scrollY / ONE_PIXEL;
+        REG_BUF_BG1VOFS = scrollY / ONE_PIXEL;
+        REG_BUF_BG2VOFS = scrollY / ONE_PIXEL;
+        REG_BUF_BG3VOFS = scrollY / ONE_PIXEL;
+        gCreditsBands->top = scrollY / ONE_PIXEL;
 
-        if (scrollY == PIXELS(SCREEN_HEIGHT))
+        if (scrollY == SCREEN_HEIGHT * ONE_PIXEL)
         {
             REG_DMA0CNT_H = 0;
             set_irq_callback(IRQ_SLOT_VBLANK, NULL);
@@ -1037,9 +1037,9 @@ void Credits::run()
             {
                 if (!secondFlight)
                 {
-                    if (spriteY[CREDITS_STAR] <= PIXELS(92))
+                    if (spriteY[CREDITS_STAR] <= 92 * ONE_PIXEL)
                     {
-                        gBgRequestPtr->win0Bottom = TO_PIXELS(spriteY[CREDITS_STAR]) - 12;
+                        gBgRequestPtr->win0Bottom = spriteY[CREDITS_STAR] / ONE_PIXEL - 12;
                         if (gBgRequestPtr->win0Bottom <= 16)
                         {
                             gBgRequestPtr->win0Bottom = 16;
@@ -1049,9 +1049,9 @@ void Credits::run()
                         gBgRequestPtr->win1Top = SCREEN_HEIGHT - gBgRequestPtr->win0Bottom;
                     }
                 }
-                else if (spriteY[CREDITS_STAR] >= PIXELS(12))
+                else if (spriteY[CREDITS_STAR] >= 12 * ONE_PIXEL)
                 {
-                    gBgRequestPtr->win0Bottom = TO_PIXELS(spriteY[CREDITS_STAR]) - 12;
+                    gBgRequestPtr->win0Bottom = spriteY[CREDITS_STAR] / ONE_PIXEL - 12;
                     if (gBgRequestPtr->win0Bottom >= 80)
                     {
                         gBgRequestPtr->win0Bottom = 80;
@@ -1067,8 +1067,8 @@ void Credits::run()
 
             for (k = 1; k >= 0; k--)
             {
-                s16 gx = TO_PIXELS(spriteX[CREDITS_STAR]) - 12 + rand_below(16, mt19937_next());
-                s16 gy = TO_PIXELS(spriteY[CREDITS_STAR]) - 28 + rand_below(16, mt19937_next());
+                s16 gx = spriteX[CREDITS_STAR] / ONE_PIXEL - 12 + rand_below(16, mt19937_next());
+                s16 gy = spriteY[CREDITS_STAR] / ONE_PIXEL - 28 + rand_below(16, mt19937_next());
 
                 if (gx >= -7 && gx < SCREEN_WIDTH && gy > -8 && gy < SCREEN_HEIGHT)
                 {
@@ -1087,7 +1087,7 @@ void Credits::run()
             switch (spriteAction[i])
             {
             case FLYER_LEFT:
-                spriteX[i] -= FIXED(0.25);
+                spriteX[i] -= 0x40;
                 break;
 
             case FLYER_STOPS_ACTING:
@@ -1101,13 +1101,13 @@ void Credits::run()
                 break;
 
             case FLYER_LEFT_DOWN:
-                spriteX[i] -= FIXED(0.25);
-                spriteY[i] += FIXED(0.1);
+                spriteX[i] -= 0x40;
+                spriteY[i] += 0x19;
                 break;
 
             case FLYER_RIGHT_UP:
-                spriteX[i] += FIXED(0.5);
-                spriteY[i] -= FIXED(0.2);
+                spriteX[i] += 0x80;
+                spriteY[i] -= 0x33;
                 break;
 
             case AIRPLANE_STAYS:
@@ -1126,9 +1126,9 @@ void Credits::run()
 
                 case 4:
                     if (!gCreditsBands->on)
-                        spriteX[i] -= FIXED(0.5);
-                    spriteY[i] += FIXED(0.25);
-                    if (spriteY[i] >= PIXELS(120))
+                        spriteX[i] -= 0x80;
+                    spriteY[i] += 0x40;
+                    if (spriteY[i] >= 120 * ONE_PIXEL)
                         sprite_turn_off(sprites[i]);
                     break;
                 }
@@ -1140,7 +1140,7 @@ void Credits::run()
             switch (spriteAction[i])
             {
             case FLYER_LEFT:
-                spriteX[i] -= FIXED(0.25);
+                spriteX[i] -= 0x40;
                 break;
 
             case FLYER_STOPS_ACTING:
@@ -1154,13 +1154,13 @@ void Credits::run()
                 break;
 
             case FLYER_LEFT_DOWN:
-                spriteX[i] -= FIXED(0.25);
-                spriteY[i] += FIXED(0.1);
+                spriteX[i] -= 0x40;
+                spriteY[i] += 0x19;
                 break;
 
             case FLYER_RIGHT_UP:
-                spriteX[i] += FIXED(0.5);
-                spriteY[i] -= FIXED(0.2);
+                spriteX[i] += 0x80;
+                spriteY[i] -= 0x33;
                 break;
 
             case BOWSER_FALLS:
@@ -1171,7 +1171,7 @@ void Credits::run()
                 case 2:
                 case 3:
                     sprite_set_anim(sprites[i], 4, 0, NULL, 0);
-                    spriteX[i] += PIXELS(47);
+                    spriteX[i] += 47 * ONE_PIXEL;
                     break;
 
                 case 4:
@@ -1181,7 +1181,7 @@ void Credits::run()
 
                 case 5:
                     spriteY[i] += ONE_PIXEL;
-                    if (spriteY[i] >= PIXELS(120))
+                    if (spriteY[i] >= 120 * ONE_PIXEL)
                     {
                         sprite_set_anim(sprites[i], 6, 0, NULL, 0);
                         sprites[i]->endMode = ANIM_VANISH;
@@ -1189,8 +1189,8 @@ void Credits::run()
                     break;
 
                 case 6:
-                    spriteX[i] += FIXED(0.5);
-                    if (spriteX[i] >= PIXELS(248))
+                    spriteX[i] += 0x80;
+                    if (spriteX[i] >= 248 * ONE_PIXEL)
                         sprite_turn_off(sprites[i]);
                     break;
                 }
@@ -1199,69 +1199,69 @@ void Credits::run()
             break;
 
         case CREDITS_CASTLE:
-            spriteX[i] += FIXED(0.5);
+            spriteX[i] += 0x80;
             break;
 
         case CREDITS_SUN:
-            spriteX[i] += FIXED(0.5);
+            spriteX[i] += 0x80;
             break;
 
         case CREDITS_SUN_IN_SEA:
-            spriteX[i] += FIXED(0.5);
+            spriteX[i] += 0x80;
             break;
 
         case CREDITS_MOON:
-            spriteX[i] += FIXED(0.5);
+            spriteX[i] += 0x80;
             break;
 
         case CREDITS_CLOUDS_TOP:
-            if (spriteY[i] < PIXELS(24))
-                spriteY[i] += FIXED(0.25);
+            if (spriteY[i] < 24 * ONE_PIXEL)
+                spriteY[i] += 0x40;
             dy = -scrollY;
             break;
 
         case CREDITS_CLOUDS_LEFT1:
         case CREDITS_CLOUDS_LEFT2:
-            if (spriteX[i] < PIXELS(8))
-                spriteX[i] += FIXED(0.25);
+            if (spriteX[i] < 8 * ONE_PIXEL)
+                spriteX[i] += 0x40;
             dy = -scrollY;
             break;
 
         case CREDITS_CLOUDS_RIGHT1:
         case CREDITS_CLOUDS_RIGHT2:
-            if (spriteX[i] > PIXELS(232))
-                spriteX[i] -= FIXED(0.25);
+            if (spriteX[i] > 232 * ONE_PIXEL)
+                spriteX[i] -= 0x40;
             dy = -scrollY;
             break;
 
         case CREDITS_TOAD:
-            spriteX[i] += FIXED(0.5);
+            spriteX[i] += 0x80;
             if (spriteAction[i] == TOAD_FASTER)
                 spriteX[i] += ONE_PIXEL;
             break;
 
         case CREDITS_TOADS:
-            spriteX[i] += FIXED(0.5);
+            spriteX[i] += 0x80;
             break;
 
         case CREDITS_FISH_FIRST ... CREDITS_FISH_LAST:
-            spriteX[i] += FIXED(0.5);
+            spriteX[i] += 0x80;
             break;
 
         case CREDITS_WALKERS1:
         case CREDITS_WALKERS2:
-            spriteX[i] += FIXED(0.5);
+            spriteX[i] += 0x80;
             break;
 
         case CREDITS_BOO:
             switch (spriteAction[i])
             {
             case BOO_FLIES:
-                spriteX[i] += FIXED(0.5);
+                spriteX[i] += 0x80;
                 break;
 
             case BOO_TURNS:
-                spriteX[i] += FIXED(0.5);
+                spriteX[i] += 0x80;
 
                 if (sprites[i]->anim == 0)
                 {
@@ -1274,7 +1274,7 @@ void Credits::run()
                 }
                 else if (sprites[i]->anim == 2)
                 {
-                    spriteX[i] += FIXED(0.5);
+                    spriteX[i] += 0x80;
                 }
                 break;
 
@@ -1353,7 +1353,7 @@ void Credits::run()
             break;
 
         case CREDITS_HERMIE:
-            spriteX[i] += FIXED(0.5);
+            spriteX[i] += 0x80;
 
             if (spriteAction[i] == HERMIE_ACTS)
             {
@@ -1369,7 +1369,7 @@ void Credits::run()
         case CREDITS_SURFER1:
         case CREDITS_SURFER2:
         case CREDITS_SURFER3:
-            spriteX[i] += FIXED(0.5);
+            spriteX[i] += 0x80;
 
             switch (spriteAction[i])
             {
@@ -1388,7 +1388,7 @@ void Credits::run()
                 }
                 else if (phase == 1)
                 {
-                    spriteY[i] += FIXED(0.25);
+                    spriteY[i] += 0x40;
                     if (s->animDone)
                     {
                         sprite_set_anim(s, s->anim + 1, 0, NULL, 0);
@@ -1411,11 +1411,11 @@ void Credits::run()
                 break;
 
             case BIRD_LEFT:
-                spriteX[i] -= FIXED(0.25);
+                spriteX[i] -= 0x40;
                 break;
 
             case BIRD_TURNS_BACK:
-                spriteX[i] += FIXED(0.5);
+                spriteX[i] += 0x80;
                 if (sprites[i]->anim == 0)
                     sprite_set_anim(sprites[i], 1, 0, NULL, 0);
                 else if (sprites[i]->anim == 1 && sprites[i]->animDone)
@@ -1428,7 +1428,7 @@ void Credits::run()
             switch (spriteAction[i])
             {
             case PEASLEY_FLIES:
-                spriteX[i] += FIXED(0.75);
+                spriteX[i] += 0xC0;
                 break;
 
             case PEASLEY_POSES:
@@ -1446,7 +1446,7 @@ void Credits::run()
                 break;
 
             case PEASLEY_LEAVES:
-                spriteX[i] += FIXED(0.5);
+                spriteX[i] += 0x80;
                 if (sprites[i]->anim == 0)
                     sprite_set_anim(sprites[i], 4, 0, NULL, 0);
                 break;

@@ -15,7 +15,7 @@ struct OamNode;
 #define SIZE_ROW_LENGTH 7
 
 /* A jump 30 pixels high, as the bros do it */
-#define DEFAULT_GRAVITY    FIXED(0.46)
+#define DEFAULT_GRAVITY    0x75
 #define DEFAULT_JUMP_SPEED 0x52C
 
 enum ObjBox /* for FieldObj::set_box_size */

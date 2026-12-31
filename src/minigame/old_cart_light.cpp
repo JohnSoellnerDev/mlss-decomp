@@ -25,7 +25,7 @@ OldCartLight::OldCartLight()
     scroll.x = 0;
     scroll.y = 0;
     offset.x = 0;
-    offset.y = -PIXELS(100);
+    offset.y = -100 * ONE_PIXEL;
 
     wobbleX = 0;
     wobbleY = 0;
@@ -71,13 +71,13 @@ OldCartLight::OldCartLight()
 void OldCartLight::move_by_keys()
 {
     if (gSys.keys[0].held & DPAD_RIGHT)
-        offset.x += PIXELS(4);
+        offset.x += 4 * ONE_PIXEL;
     if (gSys.keys[0].held & DPAD_LEFT)
-        offset.x -= PIXELS(4);
+        offset.x -= 4 * ONE_PIXEL;
     if (gSys.keys[0].held & DPAD_DOWN)
-        offset.y += PIXELS(4);
+        offset.y += 4 * ONE_PIXEL;
     if (gSys.keys[0].held & DPAD_UP)
-        offset.y -= PIXELS(4);
+        offset.y -= 4 * ONE_PIXEL;
 }
 
 /* The light gets weaker all the time unless a battery is filling it up. */
@@ -111,13 +111,13 @@ void OldCartLight::follow_mario(struct Vec2 *target)
     s32 x = offset.x + target->x;
     s32 y = offset.y + target->y;
 
-    if (x > PIXELS(SCREEN_WIDTH))
-        offset.x = PIXELS(SCREEN_WIDTH) - target->x;
+    if (x > SCREEN_WIDTH * ONE_PIXEL)
+        offset.x = SCREEN_WIDTH * ONE_PIXEL - target->x;
     else if (x < 0)
         offset.x = -target->x;
 
-    if (y > PIXELS(SCREEN_HEIGHT))
-        offset.y = PIXELS(SCREEN_HEIGHT) - target->y;
+    if (y > SCREEN_HEIGHT * ONE_PIXEL)
+        offset.y = SCREEN_HEIGHT * ONE_PIXEL - target->y;
     else if (y < 0)
         offset.y = -target->y;
 
@@ -126,7 +126,7 @@ void OldCartLight::follow_mario(struct Vec2 *target)
         wobblePhase += 12;
         if (wobblePhase >= 256)
             wobblePhase = 0;
-        wobbleY = lastWobbleY = COSINE(wobblePhase) * 3;
+        wobbleY = lastWobbleY = gCosineTable[wobblePhase & 0xFF] / 64 * 3;
         offset.x += wobbleX;
         offset.y += wobbleY;
     }
@@ -156,7 +156,7 @@ void OldCartLight::build_rows(struct Vec2 *pos)
         else
         {
             s32 dy = i - cy;
-            s32 halfWidth = SQRT(r * r - dy * dy);
+            s32 halfWidth = gSqrt(r * r - dy * dy);
 
             lines[i].scrollX = 128 - cx;
             lines[i].scrollY = halfWidth - i;
@@ -190,7 +190,7 @@ s32 OldCartLight::hits(struct Vec2 *target, struct Vec2 *origin)
     s32 y = origin->y + offset.y;
     s32 dx = target->x - x;
     s32 dy = target->y - y;
-    s32 dist = SQRT(dx * dx + dy * dy);
+    s32 dist = gSqrt(dx * dx + dy * dy);
 
     s32 radius = this->radius * (scale / 256);
     radius = radius * 3 / 4;

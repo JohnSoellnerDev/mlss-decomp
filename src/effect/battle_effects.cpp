@@ -124,8 +124,8 @@ extern void (*gParticleStepFns[])(struct SpriteNode *node, u16 *data, struct Eff
 /* the farther the smaller; every other value: seen from PARTICLE_EYE_HEIGHT above as well */
 #define VIEW_LEVEL 0x40
 
-#define PARTICLE_EYE_HEIGHT PIXELS(48)
-#define PARTICLE_FARTHEST   PIXELS(1024)
+#define PARTICLE_EYE_HEIGHT (48 * ONE_PIXEL)
+#define PARTICLE_FARTHEST   (1024 * ONE_PIXEL)
 
 static void fx_dim_countdown(struct TaskNode *task);
 static void actor_end_fx_action(struct Sprite *sprite, struct ActorPart *part);
@@ -199,7 +199,7 @@ void point_model_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(struct Poin
     {
         while (count-- != 0)
         {
-            *(q = out++) = COSINE(DIV(count << 8, total));
+            *(q = out++) = gCosineTable[DIV(count << 8, total) & 0xFF] / 64;
             *(q = out++) = 0;
             angle = DIV(count << 8, total);
             p = out;
@@ -849,12 +849,12 @@ u32 particle_starfield_init(struct SpriteNode *node, s16 *src)
     elev = rnd & 0xFF;
     rnd >>= 8;
     vert = elev * elev;
-    horiz = SQRT(~(vert * vert));
+    horiz = gSqrt(~(vert * vert));
 
     heading = rnd & 0xFF;
     rnd >>= 8;
-    dirX = (horiz * COSINE(heading)) / 256;
-    dirY = (horiz * SINE(heading)) / 256;
+    dirX = (horiz * (gCosineTable[heading & 0xFF] / 64)) / 256;
+    dirY = (horiz * (gSineTable[heading & 0xFF] / 64)) / 256;
 
     dist = (rnd & 0xFF) + src[0];
     rnd >>= 8;
@@ -863,7 +863,7 @@ u32 particle_starfield_init(struct SpriteNode *node, s16 *src)
 
     node->x = (dirX * dist) / 8192;
     node->y = vert * dist / 8192;
-    node->z = (dirY * dist) / 8192 + PIXELS(src[1]);
+    node->z = (dirY * dist) / 8192 + src[1] * ONE_PIXEL;
     node->vx = 0;
     node->vy = 0;
     t = src[2];
@@ -882,7 +882,7 @@ void particle_starfield_step(struct SpriteNode *node, s16 *params)
         if (node->z < -32768)
             node->life = 0;
     }
-    else if (PIXELS(params[3]) < node->z)
+    else if (params[3] * ONE_PIXEL < node->z)
     {
         node->life = 0;
     }
@@ -899,19 +899,19 @@ u32 particle_fountain_init(struct SpriteNode *node, s16 *src)
 
     node->x = 0;
     node->z = 0;
-    node->y = -PIXELS(4);
+    node->y = -4 * ONE_PIXEL;
 
     rnd = mt19937_next();
-    riseScale = -((rnd & 0xFF) + FIXED(3)) >> 2;
+    riseScale = -((rnd & 0xFF) + 0x300) >> 2;
     node->vy = (src[0] * riseScale) >> 8;
     rnd >>= 8;
     heading = rnd & 0xFF;
     rnd >>= 8;
-    speedScale = ((rnd & 0xFF) + FIXED(3)) >> 2;
+    speedScale = ((rnd & 0xFF) + 0x300) >> 2;
 
     speed = (src[1] * speedScale) >> 8;
-    node->vx = speed * COSINE(heading) / 256;
-    node->vz = speed * SINE(heading) / 256;
+    node->vx = speed * (gCosineTable[heading & 0xFF] / 64) / 256;
+    node->vz = speed * (gSineTable[heading & 0xFF] / 64) / 256;
     node->life = 1;
 
     return 5;
@@ -955,9 +955,9 @@ void particle_spiral_step(struct SpriteNode *node, s16 *params)
 
     angle = node->vz;
     radius = node->vx;
-    node->x = (radius * COSINE(angle)) / 256;
+    node->x = (radius * (gCosineTable[angle & 0xFF] / 64)) / 256;
 
-    node->z = (radius * SINE(angle)) / 256;
+    node->z = (radius * (gSineTable[angle & 0xFF] / 64)) / 256;
     node->life--;
 }
 
@@ -968,11 +968,11 @@ s32 particle_spiral_init(struct SpriteNode *node, s16 *params)
 
     node->y = 0;
     rnd = mt19937_next();
-    node->life = (((rnd & 0xFF) + FIXED(1)) * params[0]) >> 8;
+    node->life = (((rnd & 0xFF) + 0x100) * params[0]) >> 8;
     rnd >>= 8;
-    node->vy = (((rnd & 0xFF) + FIXED(1)) * params[1]) >> 8;
+    node->vy = (((rnd & 0xFF) + 0x100) * params[1]) >> 8;
     rnd >>= 8;
-    node->turn = (((rnd & 0xFF) + FIXED(1)) * params[2]) >> 8;
+    node->turn = (((rnd & 0xFF) + 0x100) * params[2]) >> 8;
 
     node->vx = 0;
     rnd >>= 8;
@@ -987,8 +987,8 @@ static void rotate(s32 *a, s32 *b, s32 angle)
 {
     s32 old = *a;
 
-    *a = (old * COSINE(angle) - *b * SINE(angle)) / 256;
-    *b = (*b * COSINE(angle) + old * SINE(angle)) / 256;
+    *a = (old * (gCosineTable[angle & 0xFF] / 64) - *b * (gSineTable[angle & 0xFF] / 64)) / 256;
+    *b = (*b * (gCosineTable[angle & 0xFF] / 64) + old * (gSineTable[angle & 0xFF] / 64)) / 256;
 }
 
 void particle_orbit_step(struct SpriteNode *node)
@@ -1004,8 +1004,8 @@ void particle_orbit_step(struct SpriteNode *node)
     radius = (radius * 254) / 256;
     angle += 4;
 
-    x = radius * COSINE(angle);
-    y = radius * SINE(angle);
+    x = radius * (gCosineTable[angle & 0xFF] / 64);
+    y = radius * (gSineTable[angle & 0xFF] / 64);
     z = 0;
 
     rotate(&y, &z, 20);
@@ -1025,11 +1025,10 @@ static void fx_particles_start(struct EffectTask *task)
 {
     struct NodeEffectScript *script = (struct NodeEffectScript *)task->script;
 
-    queue_tile_upload(2,
-                      (u8 *)gPictureArchiveData + *(gPictureArchiveData + gPictureOffsets[script->picture]),
+    queue_tile_upload(2, gPictureArchiveData + ((u32 *)gPictureArchiveData)[gPictureOffsets[script->picture]],
                       OBJ_TILES(832), 8 * TILE_SIZE_4BPP, NULL, 0);
-    MEM_COPY((u8 *)gPictureArchiveData +
-                 *(gPictureArchiveData + gPictureOffsets[script->picture + 1 + (gSys.gbPlayer != 0)]),
+    MEM_COPY(gPictureArchiveData +
+                 ((u32 *)gPictureArchiveData)[gPictureOffsets[script->picture + 1 + (gSys.gbPlayer != 0)]],
              OBJ_PALETTE(15), PALETTE_SIZE);
     gSys.objPalDirty |= 1 << 15;
     gWorld->palette15Users++;
@@ -1131,7 +1130,7 @@ static void fx_particles_step(struct EffectTask *task)
         {
             prev = node;
             gParticleStepFns[kind](node, script, task);
-            depth = node->z + PIXELS(128);
+            depth = node->z + 128 * ONE_PIXEL;
         }
         else
         {
@@ -1247,9 +1246,9 @@ void chain_step_and_draw(struct ChainLink *links, s32 count)
     {
         u32 bits = flags & 0x3FF;
 
-        pos[0] = TO_PIXELS(links[i].x);
-        pos[1] = TO_PIXELS(links[i].y);
-        pos[2] = TO_PIXELS(links[i].z);
+        pos[0] = links[i].x / ONE_PIXEL;
+        pos[1] = links[i].y / ONE_PIXEL;
+        pos[2] = links[i].z / ONE_PIXEL;
         world_to_screen(&pos[0], &pos[1], &pos[2], 0);
         pos[0] -= 4;
         pos[1] -= 4;
@@ -1298,7 +1297,7 @@ static void light_shape_start(u16 color)
         REG_BUF_WIN0H = 0;
 
         set_irq_callback(IRQ_SLOT_VBLANK, light_shape_first_vblank);
-        MEM_FILL(0, gWorkBuf->lines.windows, 4);
+        gMemFill(0, gWorkBuf->lines.windows, 4);
 
         p = (u32 *)BG_TILES(1, 512) - 1; /* the last tile of the map is of colour 14 */
         for (i = 0; i < 8; i++)
@@ -1325,7 +1324,7 @@ static void light_shape_stop(void)
         gWorld->savedWinOut = 0;
         gWorld->savedIrq = NULL;
 
-        MEM_FILL(0, BG_MAP(30), SCREEN_MAP_SIZE);
+        gMemFill(0, BG_MAP(30), SCREEN_MAP_SIZE);
         DmaStop(0);
     }
 }
@@ -1356,7 +1355,7 @@ static void light_shape_draw_circle(s32 x, s32 y, s32 z, u32 radius)
                 continue;
             }
 
-            half = SQRT(half);
+            half = gSqrt(half);
             right = x + half;
             if (right < 0)
             {
@@ -1433,8 +1432,8 @@ static void light_shape_rotate_x(s32 angle)
     {
         points = gWorkBuf->points;
         count = gWorld->pointCount;
-        cosine = COSINE(angle);
-        sine = SINE(angle);
+        cosine = gCosineTable[angle & 0xFF] / 64;
+        sine = gSineTable[angle & 0xFF] / 64;
 
         for (i = 0; i < count; i++)
         {
@@ -1471,8 +1470,8 @@ static void light_shape_rotate_y(s32 angle)
     {
         points = gWorkBuf->points;
         count = gWorld->pointCount;
-        cosine = COSINE(angle);
-        sine = SINE(angle);
+        cosine = gCosineTable[angle & 0xFF] / 64;
+        sine = gSineTable[angle & 0xFF] / 64;
 
         for (i = 0; i < count; i++)
         {
@@ -1500,8 +1499,8 @@ static void light_shape_rotate_z(s32 angle)
     {
         points = gWorkBuf->points;
         count = gWorld->pointCount;
-        cosine = COSINE(angle);
-        sine = SINE(angle);
+        cosine = gCosineTable[angle & 0xFF] / 64;
+        sine = gSineTable[angle & 0xFF] / 64;
 
         for (i = 0; i < count; i++)
         {
@@ -1552,13 +1551,13 @@ static void light_shape_draw_polygon(s32 x, s32 y, s32 z)
     rows = (u8 *)gWorkBuf->lines.windows[gWorld->lineBuffer];
     points = gWorkBuf->points;
     count = gWorld->pointCount;
-    MEM_FILL(-1, rows, SCREEN_HEIGHT * 4);
+    gMemFill(-1, rows, SCREEN_HEIGHT * 4);
     point = points + count - 1;
 
     struct Vec3 *screen = &cur;
-    screen->x = TO_PIXELS(point->x) + x;
-    screen->y = TO_PIXELS(point->y) + y;
-    screen->z = TO_PIXELS(point->z) + z;
+    screen->x = point->x / ONE_PIXEL + x;
+    screen->y = point->y / ONE_PIXEL + y;
+    screen->z = point->z / ONE_PIXEL + z;
     gWorld->battleMap->world_to_screen(&screen->x, &screen->y, &screen->z, 0);
 
     while (count-- != 0)
@@ -1569,9 +1568,9 @@ static void light_shape_draw_polygon(s32 x, s32 y, s32 z)
         prevY = cur.y;
 
         screen = &cur;
-        screen->x = TO_PIXELS(point->x) + x;
-        screen->y = TO_PIXELS(point->y) + y;
-        screen->z = TO_PIXELS(point->z) + z;
+        screen->x = point->x / ONE_PIXEL + x;
+        screen->y = point->y / ONE_PIXEL + y;
+        screen->z = point->z / ONE_PIXEL + z;
         gWorld->battleMap->world_to_screen(&screen->x, &screen->y, &screen->z, 0);
 
         if (prevY < cur.y)
@@ -1691,16 +1690,16 @@ static void fx_picture_show(u32 index)
     s32 palSize;
 
     gWorld->shownPicture = index;
-    queue_tile_upload(2, (u8 *)gPictureArchiveData + *(gPictureArchiveData + gPictureOffsets[index]),
+    queue_tile_upload(2, gPictureArchiveData + ((u32 *)gPictureArchiveData)[gPictureOffsets[index]],
                       BG_TILES(1, 0), -1, NULL, 0);
 
-    u32 *end = gPictureArchiveData + gPictureOffsets[index + 3];
-    u32 *start = gPictureArchiveData + gPictureOffsets[index + 2];
+    u32 *end = (u32 *)gPictureArchiveData + gPictureOffsets[index + 3];
+    u32 *start = (u32 *)gPictureArchiveData + gPictureOffsets[index + 2];
     palSize = *end - *start;
 
     MEM_COPY(BG_PALETTE(8), gWorkBuf->savedPalettes[24], palSize);
-    MEM_COPY((u8 *)gPictureArchiveData +
-                 *(gPictureArchiveData + gPictureOffsets[index + 2 + (gSys.gbPlayer != 0)]),
+    MEM_COPY(gPictureArchiveData +
+                 ((u32 *)gPictureArchiveData)[gPictureOffsets[index + 2 + (gSys.gbPlayer != 0)]],
              BG_PALETTE(8), palSize);
 
     /* one dirty bit per 32-byte palette bank, from bank 8 up */
@@ -1716,8 +1715,8 @@ static void fx_picture_remove(void)
     struct TaskNode *scroll;
 
     u32 picture2 = gWorld->shownPicture;
-    u32 *end = gPictureArchiveData + gPictureOffsets[picture2 + 3];
-    u32 *start = gPictureArchiveData + gPictureOffsets[picture2 + 2];
+    u32 *end = (u32 *)gPictureArchiveData + gPictureOffsets[picture2 + 3];
+    u32 *start = (u32 *)gPictureArchiveData + gPictureOffsets[picture2 + 2];
     palSize = *end - *start;
 
     bgPal = BG_PALETTE(8);
@@ -1742,8 +1741,8 @@ static void rotate_unscaled(s32 *a, s32 *b, s32 angle)
 {
     s32 old = *a;
 
-    *a = old * COSINE(angle) - *b * SINE(angle);
-    *b = *b * COSINE(angle) + old * SINE(angle);
+    *a = old * (gCosineTable[angle & 0xFF] / 64) - *b * (gSineTable[angle & 0xFF] / 64);
+    *b = *b * (gCosineTable[angle & 0xFF] / 64) + old * (gSineTable[angle & 0xFF] / 64);
 }
 
 /* Not used: the affine matrix of a square turned in space. Its angles and scales are never set. */
@@ -1759,14 +1758,14 @@ void build_corner_affine_inverse(void)
     s32 oy, uy, vy;
     s32 oz, uz, vz;
 
-    ox = -FIXED(8);
-    oy = -FIXED(8);
+    ox = -0x800;
+    oy = -0x800;
     oz = 0;
-    ux = FIXED(8);
+    ux = 0x800;
     uy = 0;
     uz = 0;
     vx = 0;
-    vy = FIXED(8);
+    vy = 0x800;
     vz = 0;
 
     rotate_unscaled(&ox, &oy, spin);
@@ -1841,7 +1840,7 @@ void build_corner_affine_inverse(void)
 
 s32 particle_orbit_init(struct SpriteNode *node, s16 *params, struct EffectTask *task)
 {
-    node->vx = FIXED(1.5625);
+    node->vx = 0x190;
     node->vy = -task->timer;
     node->life = 500;
 
@@ -1860,7 +1859,7 @@ struct ChainLink *chain_create(s32 count, s32 x, s32 y, s32 z)
         links[i].x = x;
         links[i].y = y;
         links[i].z = z;
-        links[i].len = PIXELS(9);
+        links[i].len = 9 * ONE_PIXEL;
         links[i].moves = 1;
     }
 
@@ -1874,7 +1873,7 @@ static void light_shape_first_vblank(void)
     gWorld->savedIrq();
     REG_WIN0H = 0;
     REG_WIN1H = 0;
-    MEM_FILL(TWICE(TILEMAP_PALETTE(14) | 511), BG_MAP(30), SCREEN_MAP_SIZE);
+    gMemFill(TWICE(TILEMAP_PALETTE(14) | 511), BG_MAP(30), SCREEN_MAP_SIZE);
     set_irq_callback(IRQ_SLOT_VBLANK, light_shape_vblank);
 }
 
@@ -1902,9 +1901,9 @@ static void light_shape_load_points(s16 *stream)
 
         for (i = 0; i < count; i++)
         {
-            points[i].x = PIXELS(*stream++);
-            points[i].y = PIXELS(*stream++);
-            points[i].z = PIXELS(*stream++);
+            points[i].x = *stream++ * ONE_PIXEL;
+            points[i].y = *stream++ * ONE_PIXEL;
+            points[i].z = *stream++ * ONE_PIXEL;
         }
     }
 }
@@ -1921,9 +1920,9 @@ static void light_shape_move(s32 dx, s32 dy, s32 dz)
         count = gWorld->pointCount;
         for (i = 0; i < count; i++)
         {
-            points[i].x += PIXELS(dx);
-            points[i].y += PIXELS(dy);
-            points[i].z += PIXELS(dz);
+            points[i].x += dx * ONE_PIXEL;
+            points[i].y += dy * ONE_PIXEL;
+            points[i].z += dz * ONE_PIXEL;
         }
     }
 }
@@ -1954,7 +1953,7 @@ static void fx_picture_load_map(struct TaskNode *task)
 {
     s32 i;
     u32 picture = gWorld->shownPicture;
-    u32 *src = (u32 *)((u8 *)gPictureArchiveData + *(gPictureArchiveData + gPictureOffsets[picture + 1]));
+    u32 *src = (u32 *)(gPictureArchiveData + ((u32 *)gPictureArchiveData)[gPictureOffsets[picture + 1]]);
     u32 *map = BG_MAP(30);
 
     for (i = 0; i < BG_MAP_SIZE / 4; i++)
@@ -1994,7 +1993,7 @@ static void fx_picture_copy_tiles(struct TaskNode *task)
     s32 second = strip->second * 32;
 
     if (first < 0)
-        MEM_FILL(0, BG_TILES(1, 0) + second, count);
+        gMemFill(0, BG_TILES(1, 0) + second, count);
     else
         MEM_COPY(BG_TILES(1, 0) + first, BG_TILES(1, 0) + second, count);
 
@@ -2022,7 +2021,7 @@ static void sprite_copy_tile_strip(struct Sprite *obj, struct TileStrip *strip)
 
     if (first < 0)
     {
-        MEM_FILL(0, dst + second, size);
+        gMemFill(0, dst + second, size);
     }
     else
     {

@@ -58,7 +58,7 @@ ChoiceScreen::ChoiceScreen(u8 prio, const char *tag) : Task(prio, tag)
     drawTask = new (0, "HDRW", 0) ChoiceScreenView(8, "HASD");
     drawTask->parent = this;
     choice = 0;
-    darkness = FIXED(16);
+    darkness = 0x1000;
 
     savedBldcnt = REG_BUF_BLDCNT;
     REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;

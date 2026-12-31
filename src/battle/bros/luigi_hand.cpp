@@ -54,9 +54,9 @@ s32 luigi_hand_start(struct Actor *self)
     target->savedState = NULL;
     luigi->savedState = NULL;
     mario->savedState = NULL;
-    target->motionSpeed = FIXED(1);
-    luigi->motionSpeed = FIXED(1);
-    mario->motionSpeed = FIXED(1);
+    target->motionSpeed = 0x100;
+    luigi->motionSpeed = 0x100;
+    mario->motionSpeed = 0x100;
     self->state = luigi_hand_walk;
     luigi->count = 0;
     mario->count = 0;
@@ -73,22 +73,22 @@ static void luigi_hand_walk(struct Actor *self)
     if (self->part->status & STATUS_HEAVY)
     {
         self->motionSpeed = (rand_below(4, mt19937_next()) * 0.1 + 0.4) * 256;
-        self->sprite->animSpeed = (rand_below(4, mt19937_next()) * 0.1 + 0.4) * ANIM_SPEED(1);
+        self->sprite->animSpeed = (rand_below(4, mt19937_next()) * 0.1 + 0.4) * 16;
     }
 
     if (self->part->status & STATUS_LIGHT)
     {
         self->motionSpeed = (rand_below(4, mt19937_next()) * 0.1 + 1.5) * 256;
-        self->sprite->animSpeed = (rand_below(4, mt19937_next()) * 0.1 + 1.5) * ANIM_SPEED(1);
+        self->sprite->animSpeed = (rand_below(4, mt19937_next()) * 0.1 + 1.5) * 16;
     }
 
     play_sound(SE_BRO_RUN, -1);
 
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
     {
-        path_set_end(luigi, TO_PIXELS(target->baseX) + target->ofsX - 32,
-                     TO_PIXELS(target->baseY) + target->ofsY, 0, -1);
-        path_set_speed(luigi, FIXED(3));
+        path_set_end(luigi, target->baseX / ONE_PIXEL + target->ofsX - 32,
+                     target->baseY / ONE_PIXEL + target->ofsY, 0, -1);
+        path_set_speed(luigi, 0x300);
     }
 
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
@@ -287,7 +287,7 @@ static void luigi_hand_weak_hit(struct Actor *self)
     if (luigi->arrived)
     {
         luigi->statusArg = 0;
-        luigi->statusExtra = FIXED(1);
+        luigi->statusExtra = 0x100;
 
         bro_attack_hit(luigi, target, 0, 0,
                        HIT_LUIGI | HIT_HAND | HIT_SOLO | (0 << 8) | HIT_THUNDER | HIT_PIERCES |
@@ -341,8 +341,9 @@ static void luigi_hand_weak_return(struct Actor *self)
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
             struct ActorPart *home = mario->part;
-            path_set_end(mario, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(mario, FIXED(4));
+            path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(mario, 0x400);
         }
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -362,8 +363,9 @@ static void luigi_hand_weak_return(struct Actor *self)
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
             struct ActorPart *home = luigi->part;
-            path_set_end(luigi, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(luigi, FIXED(4));
+            path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(luigi, 0x400);
         }
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
@@ -411,7 +413,7 @@ static void luigi_hand_good_hit(struct Actor *self)
     if (luigi->arrived)
     {
         luigi->statusArg = 0;
-        luigi->statusExtra = FIXED(1);
+        luigi->statusExtra = 0x100;
 
         bro_attack_hit(luigi, target, 0, 0,
                        HIT_LUIGI | HIT_HAND | HIT_SOLO | (1 << 8) | HIT_THUNDER | HIT_PIERCES |
@@ -465,8 +467,9 @@ static void luigi_hand_good_return(struct Actor *self)
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
             struct ActorPart *home = mario->part;
-            path_set_end(mario, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(mario, FIXED(4));
+            path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(mario, 0x400);
         }
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -486,8 +489,9 @@ static void luigi_hand_good_return(struct Actor *self)
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
             struct ActorPart *home = luigi->part;
-            path_set_end(luigi, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(luigi, FIXED(4));
+            path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(luigi, 0x400);
         }
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)

@@ -82,10 +82,10 @@ static void fuzzbush_throw_release(struct Actor *obj)
         return;
 
     sprite_set_action(obj, FUZZBUSH_THROWS, SAME_SPRITE, 0);
-    effect_spawn_at(EFFECT_FUZZBUSH_THROWS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                    TO_PIXELS(obj->baseZ), obj);
-    child = actor_spawn(obj->part, SPRITE_BURR, TO_PIXELS(obj->posX) - 6, TO_PIXELS(obj->posY),
-                        TO_PIXELS(obj->posZ) + 12, obj->sprite->flipX, 1);
+    effect_spawn_at(EFFECT_FUZZBUSH_THROWS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                    obj->baseZ / ONE_PIXEL, obj);
+    child = actor_spawn(obj->part, SPRITE_BURR, obj->posX / ONE_PIXEL - 6, obj->posY / ONE_PIXEL,
+                        obj->posZ / ONE_PIXEL + 12, obj->sprite->flipX, 1);
     struct Actor *last = obj->child; /* never used */
     if (last == NULL)
         last = obj;
@@ -105,9 +105,9 @@ static void fuzzbush_throw_release(struct Actor *obj)
     child->handlers[CONTACT_JUMP] = NULL;
     child->handlers[CONTACT_HAMMER] = NULL;
 
-    child->dx = TO_PIXELS(child->baseX);
-    child->dy = TO_PIXELS(child->baseY);
-    child->dh = TO_PIXELS(child->baseZ);
+    child->dx = child->baseX / ONE_PIXEL;
+    child->dy = child->baseY / ONE_PIXEL;
+    child->dh = child->baseZ / ONE_PIXEL;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigiPart = gWorld->slots[SLOT_LUIGI]->body.part;
@@ -117,24 +117,24 @@ static void fuzzbush_throw_release(struct Actor *obj)
 
         if (part->id < 0)
         {
-            dx = part->homeX + PIXELS(40) - PIXELS(child->dx);
-            dy = part->homeY - PIXELS(child->dy);
+            dx = part->homeX + 40 * ONE_PIXEL - child->dx * ONE_PIXEL;
+            dy = part->homeY - child->dy * ONE_PIXEL;
         }
         else
         {
-            dx = luigiPart->homeX + PIXELS(40) - PIXELS(child->dx);
-            dy = luigiPart->homeY - PIXELS(child->dy);
+            dx = luigiPart->homeX + 40 * ONE_PIXEL - child->dx * ONE_PIXEL;
+            dy = luigiPart->homeY - child->dy * ONE_PIXEL;
         }
     }
     else
     {
-        dx = gHeroHomeX[obj->work[VOLLEY_NEXT] & 1] - PIXELS(child->dx);
-        dy = gHeroHomeY[obj->work[VOLLEY_NEXT] & 1] - PIXELS(child->dy);
+        dx = gHeroHomeX[obj->work[VOLLEY_NEXT] & 1] - child->dx * ONE_PIXEL;
+        dy = gHeroHomeY[obj->work[VOLLEY_NEXT] & 1] - child->dy * ONE_PIXEL;
     }
 
-    duration = SQRT(dx * dx + dy * dy) / 460;
+    duration = gSqrt(dx * dx + dy * dy) / 460;
     half = duration / 2;
-    curve = PIXELS(8) / (half * half);
+    curve = 8 * ONE_PIXEL / (half * half);
 
     if (curve == 1)
         curve = 2;
@@ -160,11 +160,12 @@ static void burr_fly(struct Actor *obj)
 
     s32 fromMiddle;
 
-    obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + PIXELS(obj->dx);
-    obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + PIXELS(obj->dy);
+    obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
+    obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
     fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
-    obj->posZ = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + PIXELS(obj->targetZ) + PIXELS(obj->dh);
+    obj->posZ =
+        fromMiddle * fromMiddle * obj->work[ARC_CURVE] + obj->targetZ * ONE_PIXEL + obj->dh * ONE_PIXEL;
     obj->timer++;
 
     if (obj->posZ < 0)
@@ -172,26 +173,26 @@ static void burr_fly(struct Actor *obj)
         obj->posZ = 0;
         play_sound(SE_SOFT_LANDING, -1);
 
-        if (TO_PIXELS(obj->posX) < -32)
+        if (obj->posX / ONE_PIXEL < -32)
         {
             actor_release(obj);
         }
         else
         {
-            obj->dx = TO_PIXELS(obj->baseX);
-            obj->dy = TO_PIXELS(obj->baseY);
+            obj->dx = obj->baseX / ONE_PIXEL;
+            obj->dy = obj->baseY / ONE_PIXEL;
             obj->dh = 0;
             obj->targetZ = 2;
 
-            frames = SQRT(PIXELS(8) * PIXELS(8)) / 665;
+            frames = gSqrt(8 * ONE_PIXEL * (8 * ONE_PIXEL)) / 665;
             halfFrames = frames / 2;
-            curve = PIXELS(obj->targetZ) / (halfFrames * halfFrames);
+            curve = obj->targetZ * ONE_PIXEL / (halfFrames * halfFrames);
 
             if (curve == 1)
                 curve = 2;
             obj->work[ARC_CURVE] = -curve;
             obj->work[ARC_FRAMES] = frames;
-            obj->work[ARC_DX] = -PIXELS(8);
+            obj->work[ARC_DX] = -8 * ONE_PIXEL;
             obj->work[ARC_DY] = 0;
 
             obj->timer = 0;
@@ -226,12 +227,12 @@ static void fuzzbush_throw_walk(struct Actor *obj)
 {
     if (obj->sprite->animDone)
     {
-        obj->targetX = PIXELS(120);
-        obj->targetY = PIXELS(104);
+        obj->targetX = 120 * ONE_PIXEL;
+        obj->targetY = 104 * ONE_PIXEL;
         obj->targetZ = obj->baseZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(1.5);
+        obj->motionSpeed = 0x180;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -317,8 +318,8 @@ static void fuzzbush_throw_end(struct Actor *obj)
 static s32 burr_touch(struct Actor *obj, struct Actor *other, s32 face)
 {
     enemy_attack_hit(obj, other, FACE_UNKNOWN);
-    effect_spawn_at(EFFECT_BURR_BURSTS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ),
-                    obj);
+    effect_spawn_at(EFFECT_BURR_BURSTS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                    obj->baseZ / ONE_PIXEL, obj);
     actor_release(obj);
 
     return 0;

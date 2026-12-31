@@ -32,8 +32,8 @@ u32 unused_dash(struct Actor *obj)
 
 static void unused_dash_approach(struct Actor *obj)
 {
-    path_set_end(obj, TO_PIXELS(obj->target->baseX) + 40, TO_PIXELS(obj->target->baseY), 0, FIXED(1));
-    path_set_speed(obj, FIXED(2.5));
+    path_set_end(obj, obj->target->baseX / ONE_PIXEL + 40, obj->target->baseY / ONE_PIXEL, 0, 0x100);
+    path_set_speed(obj, 0x280);
     obj->state = unused_dash_arrive;
 }
 
@@ -50,8 +50,8 @@ static void unused_dash_run(struct Actor *obj)
 {
     if (!path_advance(obj))
     {
-        path_set_end(obj, TO_PIXELS(obj->target->baseX), TO_PIXELS(obj->target->baseY), 0, FIXED(1));
-        path_set_speed(obj, FIXED(3));
+        path_set_end(obj, obj->target->baseX / ONE_PIXEL, obj->target->baseY / ONE_PIXEL, 0, 0x100);
+        path_set_speed(obj, 0x300);
         contact_list_add_enemy(obj);
         obj->state = unused_dash_go_home;
     }
@@ -61,9 +61,9 @@ static void unused_dash_go_home(struct Actor *obj)
 {
     if (path_step(obj) == 0)
     {
-        path_set_end(obj, TO_PIXELS(obj->part->homeX), TO_PIXELS(obj->part->homeY),
-                     TO_PIXELS(obj->part->homeZ), FIXED(1));
-        path_set_speed(obj, FIXED(3.5));
+        path_set_end(obj, obj->part->homeX / ONE_PIXEL, obj->part->homeY / ONE_PIXEL,
+                     obj->part->homeZ / ONE_PIXEL, 0x100);
+        path_set_speed(obj, 0x380);
         contact_list_remove(obj);
         obj->state = unused_dash_end;
     }

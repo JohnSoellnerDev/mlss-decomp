@@ -31,9 +31,9 @@ void shell_float_mario_rise(struct Actor *self)
     self->posZ = self->baseZ + self->dh;
 
     if (gSys.keys[1].held & A_BUTTON)
-        self->dhStep = self->dhStep + ((-FIXED(0.48) - self->dhStep) * 10) / 256;
+        self->dhStep = self->dhStep + ((-0x7A - self->dhStep) * 10) / 256;
     else
-        self->dhStep = -FIXED(0.48);
+        self->dhStep = -0x7A;
 
     if (self->dh > 0)
         return;
@@ -51,9 +51,9 @@ static void shell_float_mario_fall(struct Actor *self)
     self->posZ = self->baseZ + self->dh;
 
     if (gSys.keys[1].held & A_BUTTON)
-        self->dhStep = self->dhStep + ((-FIXED(0.48) - self->dhStep) * 10) / 256;
+        self->dhStep = self->dhStep + ((-0x7A - self->dhStep) * 10) / 256;
     else
-        self->dhStep = -FIXED(0.48);
+        self->dhStep = -0x7A;
 
     if (self->posZ <= self->part->homeZ)
     {
@@ -70,9 +70,9 @@ void shell_float_luigi_rise(struct Actor *self)
     self->posZ = self->baseZ + self->dh;
 
     if (gSys.keys[1].held & B_BUTTON)
-        self->dhStep = self->dhStep + ((-FIXED(0.48) - self->dhStep) * 10) / 256;
+        self->dhStep = self->dhStep + ((-0x7A - self->dhStep) * 10) / 256;
     else
-        self->dhStep = -FIXED(0.48);
+        self->dhStep = -0x7A;
 
     if (self->dh > 0)
         return;
@@ -90,9 +90,9 @@ static void shell_float_luigi_fall(struct Actor *self)
     self->posZ = self->baseZ + self->dh;
 
     if (gSys.keys[1].held & B_BUTTON)
-        self->dhStep = self->dhStep + ((-FIXED(0.48) - self->dhStep) * 10) / 256;
+        self->dhStep = self->dhStep + ((-0x7A - self->dhStep) * 10) / 256;
     else
-        self->dhStep = -FIXED(0.48);
+        self->dhStep = -0x7A;
 
     if (self->posZ <= self->part->homeZ)
     {
@@ -131,7 +131,7 @@ static s32 shell_jump_mario_start(struct Actor *self)
 static void shell_jump_mario_take_off(struct Actor *self)
 {
     play_sound(SE_BRO_JUMP, -1);
-    self->dh = jump_speed(PIXELS(28), 88);
+    self->dh = jump_speed(28 * ONE_PIXEL, 88);
     self->dhStep = -88;
     sprite_set_action(self, HERO_JUMP, SPRITE_MARIO, 0);
     self->sprite->endMode = ANIM_HOLD_LAST;
@@ -196,7 +196,7 @@ static s32 shell_jump_luigi_start(struct Actor *self)
 static void shell_jump_luigi_take_off(struct Actor *self)
 {
     play_sound(SE_BRO_JUMP, -1);
-    self->dh = jump_speed(PIXELS(28), 72);
+    self->dh = jump_speed(28 * ONE_PIXEL, 72);
     self->dhStep = -72;
     sprite_set_action(self, HERO_JUMP, SPRITE_LUIGI, 0);
     self->sprite->endMode = ANIM_HOLD_LAST;

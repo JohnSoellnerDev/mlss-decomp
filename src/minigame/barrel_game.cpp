@@ -149,13 +149,13 @@ BarrelBoard::BarrelBoard(struct MiniObjList *list)
     bink = new (0, "K_DK", 0) MiniObj(BARREL_OBJ_BINK);
     list->append(bink);
     bink->create_sprite(4, SPRITE_BARREL_GAME, 0, BARREL_ANIM_BINK, 2);
-    bink->set_pos(CELLS(13), 0, PIXELS(76));
+    bink->set_pos(13 * ONE_CELL, 0, 76 * ONE_PIXEL);
     bink->depth = 256;
     cheeringBink = new (0, "K_SC", 0) MiniObj(BARREL_OBJ_CHEERING_BINK);
 
     list->append(cheeringBink);
     cheeringBink->create_sprite(4, SPRITE_BARREL_GAME, 0, BARREL_ANIM_BINK_CHEER, 3);
-    cheeringBink->set_pos(PIXELS(250), 0, CELLS(9));
+    cheeringBink->set_pos(250 * ONE_PIXEL, 0, 9 * ONE_CELL);
 
     for (i = 0; i < BARREL_BOARD_SIZE; i++)
     {
@@ -250,7 +250,7 @@ void BarrelBoard::empty()
         {
             if (pieces[row][col] != NULL)
             {
-                pieces[row][col]->move_to(col * BARREL_CELL + PIXELS(70), 0, BARREL_BELOW_SCREEN_Y,
+                pieces[row][col]->move_to(col * BARREL_CELL + 70 * ONE_PIXEL, 0, BARREL_BELOW_SCREEN_Y,
                                           (BARREL_BOARD_SIZE - row) * 16, MOVE_STEADY);
             }
         }
@@ -497,8 +497,8 @@ void BarrelBoard::step(struct MiniObjList *list)
                 list->append(child);
                 child->create_sprite(4, SPRITE_BARREL_GAME, 0, 0, 2);
                 child->set_pos(BINK_THROW_X, 0, BINK_THROW_Y);
-                child->jump_to(col * BARREL_CELL + PIXELS(70), 0, row * BARREL_CELL + PIXELS(58), -32, 32,
-                               false, false);
+                child->jump_to(col * BARREL_CELL + 70 * ONE_PIXEL, 0, row * BARREL_CELL + 58 * ONE_PIXEL, -32,
+                               32, false, false);
                 child->depth = 5 - col;
                 child->frame = BARREL_UNDER_WAY;
 
@@ -569,8 +569,8 @@ void BarrelBoard::step(struct MiniObjList *list)
 
                             piece->sprite->prio0 = 2;
                             piece->set_pos(BINK_THROW_X, 0, BINK_THROW_Y);
-                            piece->jump_to(PIXELS(70), 0, row * BARREL_CELL + PIXELS(58), -32, 32, false,
-                                           false);
+                            piece->jump_to(70 * ONE_PIXEL, 0, row * BARREL_CELL + 58 * ONE_PIXEL, -32, 32,
+                                           false, false);
                             piece->depth = 5 - col;
                             piece->frame = BARREL_THROWN_IN;
                             result = 1;
@@ -578,8 +578,8 @@ void BarrelBoard::step(struct MiniObjList *list)
 
                         case BARREL_THROWN_IN:
                             piece->sprite->prio0 = 3;
-                            piece->move_to(col * BARREL_CELL + PIXELS(70), 0, row * BARREL_CELL + PIXELS(58),
-                                           col * 16, MOVE_STEADY);
+                            piece->move_to(col * BARREL_CELL + 70 * ONE_PIXEL, 0,
+                                           row * BARREL_CELL + 58 * ONE_PIXEL, col * 16, MOVE_STEADY);
                             piece->frame = BARREL_AT_REST;
                             break;
                         }
@@ -630,8 +630,8 @@ void BarrelBoard::step(struct MiniObjList *list)
 
                             piece->sprite->prio0 = 2;
                             piece->set_pos(BINK_THROW_X, 0, BINK_THROW_Y);
-                            piece->jump_to(col * BARREL_CELL + PIXELS(70), 0, PIXELS(58), -32, 32, false,
-                                           false);
+                            piece->jump_to(col * BARREL_CELL + 70 * ONE_PIXEL, 0, 58 * ONE_PIXEL, -32, 32,
+                                           false, false);
                             piece->depth = 5 - col;
                             piece->frame = BARREL_THROWN_IN;
                             result = 1;
@@ -639,8 +639,8 @@ void BarrelBoard::step(struct MiniObjList *list)
 
                         case BARREL_THROWN_IN:
                             piece->sprite->prio0 = 3;
-                            piece->move_to(col * BARREL_CELL + PIXELS(70), 0, row * BARREL_CELL + PIXELS(58),
-                                           row * 16, MOVE_STEADY);
+                            piece->move_to(col * BARREL_CELL + 70 * ONE_PIXEL, 0,
+                                           row * BARREL_CELL + 58 * ONE_PIXEL, row * 16, MOVE_STEADY);
                             piece->frame = BARREL_AT_REST;
                             break;
                         }
@@ -720,7 +720,7 @@ void BarrelBoard::step(struct MiniObjList *list)
                 for (col = 0; col < BARREL_BOARD_SIZE; col++)
                 {
                     set_color(pieces[row][col], 5);
-                    pieces[row][col]->move_to(PIXELS(166), 0, row * BARREL_CELL + PIXELS(58),
+                    pieces[row][col]->move_to(166 * ONE_PIXEL, 0, row * BARREL_CELL + 58 * ONE_PIXEL,
                                               (BARREL_BOARD_SIZE - col) * 16, MOVE_STEADY);
                     pieces[row][col]->frame = BARREL_UNDER_WAY;
                 }
@@ -757,7 +757,7 @@ void BarrelBoard::step(struct MiniObjList *list)
                 for (row = 0; row < BARREL_BOARD_SIZE; row++)
                 {
                     set_color(pieces[row][col], 5);
-                    pieces[row][col]->move_to(col * BARREL_CELL + PIXELS(70), 0, BARREL_BELOW_SCREEN_Y,
+                    pieces[row][col]->move_to(col * BARREL_CELL + 70 * ONE_PIXEL, 0, BARREL_BELOW_SCREEN_Y,
                                               (BARREL_BOARD_SIZE - row) * 16, MOVE_STEADY);
                     pieces[row][col]->frame = BARREL_UNDER_WAY;
                 }
@@ -831,8 +831,8 @@ void BarrelBoard::slide_left(s32 row)
     {
         if (pieces[row][col - 1] == NULL && pieces[row][col] != NULL)
         {
-            pieces[row][col]->move_to((col - 1) * BARREL_CELL + PIXELS(70), 0, row * BARREL_CELL + PIXELS(58),
-                                      8, MOVE_STEADY);
+            pieces[row][col]->move_to((col - 1) * BARREL_CELL + 70 * ONE_PIXEL, 0,
+                                      row * BARREL_CELL + 58 * ONE_PIXEL, 8, MOVE_STEADY);
             pieces[row][col - 1] = pieces[row][col];
             pieces[row][col - 1]->depth = 6 - col;
             pieces[row][col] = NULL;
@@ -865,8 +865,8 @@ void BarrelBoard::slide_right(s32 row)
     {
         if (pieces[row][col + 1] == NULL && pieces[row][col] != NULL)
         {
-            pieces[row][col]->move_to((col + 1) * BARREL_CELL + PIXELS(70), 0, row * BARREL_CELL + PIXELS(58),
-                                      8, MOVE_STEADY);
+            pieces[row][col]->move_to((col + 1) * BARREL_CELL + 70 * ONE_PIXEL, 0,
+                                      row * BARREL_CELL + 58 * ONE_PIXEL, 8, MOVE_STEADY);
             pieces[row][col + 1] = pieces[row][col];
             pieces[row][col + 1]->depth = 4 - col;
             pieces[row][col] = NULL;
@@ -899,8 +899,8 @@ void BarrelBoard::slide_up(s32 col)
     {
         if (pieces[row - 1][col] == NULL && pieces[row][col] != NULL)
         {
-            pieces[row][col]->move_to(col * BARREL_CELL + PIXELS(70), 0, (row - 1) * BARREL_CELL + PIXELS(58),
-                                      8, MOVE_STEADY);
+            pieces[row][col]->move_to(col * BARREL_CELL + 70 * ONE_PIXEL, 0,
+                                      (row - 1) * BARREL_CELL + 58 * ONE_PIXEL, 8, MOVE_STEADY);
             pieces[row - 1][col] = pieces[row][col];
             pieces[row - 1][col]->depth = 5 - col;
             pieces[row][col] = NULL;
@@ -933,8 +933,8 @@ void BarrelBoard::slide_down(s32 col)
     {
         if (pieces[row + 1][col] == NULL && pieces[row][col] != NULL)
         {
-            pieces[row][col]->move_to(col * BARREL_CELL + PIXELS(70), 0, (row + 1) * BARREL_CELL + PIXELS(58),
-                                      8, MOVE_STEADY);
+            pieces[row][col]->move_to(col * BARREL_CELL + 70 * ONE_PIXEL, 0,
+                                      (row + 1) * BARREL_CELL + 58 * ONE_PIXEL, 8, MOVE_STEADY);
             pieces[row + 1][col] = pieces[row][col];
             pieces[row + 1][col]->depth = 5 - col;
             pieces[row][col] = NULL;
@@ -1130,7 +1130,7 @@ void BarrelMario::step(struct BarrelBoard *board)
                 {
                     line--;
 
-                    move_to(line * BARREL_CELL + PIXELS(72), 0, BARREL_MARIO_Y, 8, MOVE_STEADY);
+                    move_to(line * BARREL_CELL + 72 * ONE_PIXEL, 0, BARREL_MARIO_Y, 8, MOVE_STEADY);
                     anim = MINI_BRO_WALK;
                     frame = MINI_BRO_LEFT;
                     run_script();
@@ -1143,7 +1143,7 @@ void BarrelMario::step(struct BarrelBoard *board)
                 {
                     line++;
 
-                    move_to(line * BARREL_CELL + PIXELS(72), 0, BARREL_MARIO_Y, 8, MOVE_STEADY);
+                    move_to(line * BARREL_CELL + 72 * ONE_PIXEL, 0, BARREL_MARIO_Y, 8, MOVE_STEADY);
                     anim = MINI_BRO_WALK;
                     frame = MINI_BRO_RIGHT;
                     run_script();
@@ -1168,7 +1168,7 @@ BarrelMario::BarrelMario() : MiniObj(BARREL_OBJ_MARIO)
     frame = MINI_BRO_RIGHT;
     update_frame();
 
-    pos.x = PIXELS(72);
+    pos.x = 72 * ONE_PIXEL;
     pos.z = BARREL_MARIO_Y;
     line = 0;
     moves = 0;
@@ -1182,7 +1182,7 @@ BarrelMario::~BarrelMario() {}
 void BarrelMario::go_home()
 {
     keep_frame();
-    move_to(PIXELS(72), 0, BARREL_MARIO_Y, (line + 1) << 3, MOVE_STEADY);
+    move_to(72 * ONE_PIXEL, 0, BARREL_MARIO_Y, (line + 1) << 3, MOVE_STEADY);
     frame = MINI_BRO_LEFT;
     anim = MINI_BRO_WALK;
     update_frame();
@@ -1228,7 +1228,7 @@ void BarrelLuigi::step(struct BarrelBoard *board)
                 {
                     line--;
 
-                    move_to(BARREL_LUIGI_X, 0, line * BARREL_CELL + PIXELS(60), 8, MOVE_STEADY);
+                    move_to(BARREL_LUIGI_X, 0, line * BARREL_CELL + 60 * ONE_PIXEL, 8, MOVE_STEADY);
                     anim = MINI_BRO_WALK;
                     frame = MINI_BRO_UP;
                     run_script();
@@ -1241,7 +1241,7 @@ void BarrelLuigi::step(struct BarrelBoard *board)
                 {
                     line++;
 
-                    move_to(BARREL_LUIGI_X, 0, line * BARREL_CELL + PIXELS(60), 8, MOVE_STEADY);
+                    move_to(BARREL_LUIGI_X, 0, line * BARREL_CELL + 60 * ONE_PIXEL, 8, MOVE_STEADY);
                     anim = MINI_BRO_WALK;
                     frame = MINI_BRO_DOWN;
                     run_script();
@@ -1267,7 +1267,7 @@ BarrelLuigi::BarrelLuigi() : MiniObj(BARREL_OBJ_LUIGI)
     update_frame();
 
     pos.x = BARREL_LUIGI_X;
-    pos.z = PIXELS(60);
+    pos.z = 60 * ONE_PIXEL;
     line = 0;
     moves = 0;
     flags = 0;
@@ -1280,7 +1280,7 @@ BarrelLuigi::~BarrelLuigi() {}
 void BarrelLuigi::go_home()
 {
     keep_frame();
-    move_to(BARREL_LUIGI_X, 0, PIXELS(60), (line + 1) << 3, MOVE_STEADY);
+    move_to(BARREL_LUIGI_X, 0, 60 * ONE_PIXEL, (line + 1) << 3, MOVE_STEADY);
     frame = MINI_BRO_UP;
     anim = MINI_BRO_WALK;
     update_frame();
@@ -1296,14 +1296,14 @@ BarrelMarks::BarrelMarks(struct MiniObjList *list) : MiniObj(BARREL_OBJ_MARKS)
     row = new (0, "K_CH", 0) MiniObj(BARREL_OBJ_ROW_MARK);
     list->append(row);
     row->create_sprite(4, SPRITE_BARREL_GAME, 0, BARREL_ANIM_ROW_MARK, 2);
-    row->pos.x = PIXELS(110);
+    row->pos.x = 110 * ONE_PIXEL;
     sprite = row->sprite;
     sprite->hold = 1;
 
     column = new (0, "K_CV", 0) MiniObj(BARREL_OBJ_COLUMN_MARK);
     list->append(column);
     column->create_sprite(4, SPRITE_BARREL_GAME, 0, BARREL_ANIM_COLUMN_MARK, 2);
-    column->pos.z = PIXELS(92);
+    column->pos.z = 92 * ONE_PIXEL;
     sprite = column->sprite;
     sprite->hold = 1;
 
@@ -1340,7 +1340,7 @@ void BarrelMarks::step(struct BarrelBoard *board, u32 x, u32 y)
     }
 
     column->pos.x = x;
-    row->pos.z = y - PIXELS(5);
+    row->pos.z = y - 5 * ONE_PIXEL;
 }
 
 /* Destroys the bars. */

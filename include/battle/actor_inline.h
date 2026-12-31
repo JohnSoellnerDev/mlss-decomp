@@ -22,11 +22,11 @@ inline s32 counter_damage(struct Actor *attacker, struct Actor *target, s32 mult
     u16 defenseScale = target->part->defScale;
     s32 damage;
 
-    damage = attack * FIXED(0.4);
-    damage = damage * attackScale / 256 - defenseScale * FIXED(0.2) * defense / 256;
+    damage = attack * 0x66;
+    damage = damage * attackScale / 256 - defenseScale * 0x33 * defense / 256;
     damage /= 2;
 
-    if (mult > FIXED(1))
+    if (mult > 0x100)
     {
         damage *= mult;
         damage /= 256 * 256;

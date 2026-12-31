@@ -79,14 +79,14 @@ static void boomerang_bro_throw_show_hero(struct Actor *obj)
         if (obj->work[AIM_HERO] == PARTY_MARIO)
         {
             sprite_set_action(obj, BOOMERANG_BRO_AIMS_AT_MARIO, SAME_SPRITE, 0);
-            effect_spawn_at(EFFECT_BOOMERANG_BRO_AIMS_AT_MARIO, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                            TO_PIXELS(obj->baseZ), obj);
+            effect_spawn_at(EFFECT_BOOMERANG_BRO_AIMS_AT_MARIO, obj->baseX / ONE_PIXEL,
+                            obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, obj);
         }
         else
         {
             sprite_set_action(obj, BOOMERANG_BRO_AIMS_AT_LUIGI, SAME_SPRITE, 0);
-            effect_spawn_at(EFFECT_BOOMERANG_BRO_AIMS_AT_LUIGI, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                            TO_PIXELS(obj->baseZ), obj);
+            effect_spawn_at(EFFECT_BOOMERANG_BRO_AIMS_AT_LUIGI, obj->baseX / ONE_PIXEL,
+                            obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, obj);
         }
 
         if (obj->work[AIM_VARIANT] == THROW_STRAIGHT)
@@ -112,8 +112,8 @@ static void boomerang_bro_throw_release(struct Actor *obj)
 
         obj->sprite->endMode = ANIM_HOLD_LAST;
         obj->timer = 0;
-        shot = actor_spawn(obj->part, SPRITE_BOOMERANG, TO_PIXELS(obj->baseX) - 16, TO_PIXELS(obj->baseY) + 2,
-                           TO_PIXELS(obj->baseZ) + 32, obj->sprite->flipX, 1);
+        shot = actor_spawn(obj->part, SPRITE_BOOMERANG, obj->baseX / ONE_PIXEL - 16,
+                           obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 32, obj->sprite->flipX, 1);
         obj->child = shot;
         shot->shadow = 1;
 
@@ -129,25 +129,25 @@ static void boomerang_bro_throw_release(struct Actor *obj)
 
         if (obj->work[AIM_VARIANT] == THROW_STRAIGHT)
         {
-            shot->dx = TO_PIXELS(shot->baseX - obj->target->part->homeX);
-            shot->dy = TO_PIXELS(shot->baseY - obj->target->part->homeY);
+            shot->dx = (shot->baseX - obj->target->part->homeX) / ONE_PIXEL;
+            shot->dy = (shot->baseY - obj->target->part->homeY) / ONE_PIXEL;
             shot->targetX = shot->baseX;
             shot->targetY = shot->baseY;
 
-            shot->work[VELOCITY_X] = FIXED(5);
+            shot->work[VELOCITY_X] = 0x500;
             shot->timer = 0;
-            shot->work[VELOCITY_Y] = FIXED(5);
+            shot->work[VELOCITY_Y] = 0x500;
             shot->state = boomerang_fly_straight;
             play_sound(SE_ENEMY_THROW, -1);
         }
         else
         {
             sprite_set_action(shot, THROW_WIDE, SAME_SPRITE, 0);
-            shot->dx = TO_PIXELS(shot->baseX - PIXELS(64));
-            shot->dy = TO_PIXELS(shot->baseY - obj->target->part->homeY);
+            shot->dx = (shot->baseX - 64 * ONE_PIXEL) / ONE_PIXEL;
+            shot->dy = (shot->baseY - obj->target->part->homeY) / ONE_PIXEL;
             shot->targetX = shot->baseX;
             shot->targetY = shot->baseY;
-            shot->work[VELOCITY_X] = FIXED(4.5);
+            shot->work[VELOCITY_X] = 0x480;
             shot->state = boomerang_fly_out;
             play_sound(SE_ENEMY_THROW, -1);
         }
@@ -253,15 +253,15 @@ void boomerang_loop_start(struct Actor *obj)
     s32 i;
 
     gActorSplinePath = new (0, "BTSL", 0) SplinePath();
-    gBoomerangPathPoints[0][0] = TO_PIXELS(obj->baseX);
-    gBoomerangPathPoints[0][1] = TO_PIXELS(obj->baseZ);
+    gBoomerangPathPoints[0][0] = obj->baseX / ONE_PIXEL;
+    gBoomerangPathPoints[0][1] = obj->baseZ / ONE_PIXEL;
     for (i = 1; i <= 4; i++)
     {
-        gBoomerangPathPoints[i][0] = TO_PIXELS(obj->target->part->homeX) + gBoomerangPathOffsets[i - 1][0];
-        gBoomerangPathPoints[i][1] = TO_PIXELS(obj->target->part->homeZ) + gBoomerangPathOffsets[i - 1][1];
+        gBoomerangPathPoints[i][0] = obj->target->part->homeX / ONE_PIXEL + gBoomerangPathOffsets[i - 1][0];
+        gBoomerangPathPoints[i][1] = obj->target->part->homeZ / ONE_PIXEL + gBoomerangPathOffsets[i - 1][1];
     }
 
-    gActorSplinePath->start(gBoomerangPathPoints, 5, FIXED(3));
+    gActorSplinePath->start(gBoomerangPathPoints, 5, 0x300);
     obj->state = boomerang_loop_fly;
 }
 
@@ -269,16 +269,16 @@ static void boomerang_loop_fly(struct Actor *obj)
 {
     s32 pos[3];
 
-    obj->sprite->rotation += ANGLE_TO_SPIN(16);
+    obj->sprite->rotation += 0x1000;
 
     if (gActorSplinePath->step(&gBoomerangPathX, &gBoomerangPathZ) == true)
     {
         obj->posX = gBoomerangPathX;
         obj->posZ = gBoomerangPathZ;
 
-        pos[0] = TO_PIXELS(obj->posX);
-        pos[1] = TO_PIXELS(obj->posY);
-        pos[2] = TO_PIXELS(obj->posZ) + 32;
+        pos[0] = obj->posX / ONE_PIXEL;
+        pos[1] = obj->posY / ONE_PIXEL;
+        pos[2] = obj->posZ / ONE_PIXEL + 32;
         world_to_screen(&pos[0], &pos[1], &pos[2], 0);
     }
     else
@@ -291,7 +291,7 @@ static void boomerang_loop_fly(struct Actor *obj)
 
 static void boomerang_loop_turn(struct Actor *obj)
 {
-    obj->sprite->rotation += ANGLE_TO_SPIN(16);
+    obj->sprite->rotation += 0x1000;
     if (--obj->timer <= 0)
     {
         obj->targetX = obj->part->homeX;
@@ -299,7 +299,7 @@ static void boomerang_loop_turn(struct Actor *obj)
         obj->targetZ = obj->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(9);
+        obj->motionSpeed = 0x900;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -309,7 +309,7 @@ static void boomerang_loop_turn(struct Actor *obj)
 
 static void boomerang_loop_return(struct Actor *obj)
 {
-    obj->sprite->rotation += ANGLE_TO_SPIN(16);
+    obj->sprite->rotation += 0x1000;
     if (obj->motionLeft == 0)
     {
         obj->part->body.timer = 1;
@@ -320,9 +320,9 @@ static void boomerang_loop_return(struct Actor *obj)
 /* Slows down in front of the hero until it flies back; body.timer tells the Bro that it is there. */
 static void boomerang_fly_straight(struct Actor *obj)
 {
-    obj->sprite->rotation += ANGLE_TO_SPIN(16);
+    obj->sprite->rotation += 0x1000;
 
-    if (obj->posZ < PIXELS(8) && obj->timer != 0)
+    if (obj->posZ < 8 * ONE_PIXEL && obj->timer != 0)
     {
         obj->timer--;
     }
@@ -331,16 +331,16 @@ static void boomerang_fly_straight(struct Actor *obj)
         obj->posX -= obj->work[VELOCITY_X];
         obj->posY = (obj->dy * ((obj->posX - obj->targetX) << 8)) / (obj->dx << 8) + obj->targetY;
 
-        if (obj->posZ > PIXELS(8))
+        if (obj->posZ > 8 * ONE_PIXEL)
         {
             obj->posZ += obj->work[VELOCITY_Y];
             obj->work[VELOCITY_Y] -= 44;
         }
 
-        if (obj->posX - obj->target->part->homeX < PIXELS(94))
+        if (obj->posX - obj->target->part->homeX < 94 * ONE_PIXEL)
             obj->work[VELOCITY_X] -= 25;
-        if (obj->work[VELOCITY_X] < -FIXED(2.5))
-            obj->work[VELOCITY_X] = -FIXED(2.5);
+        if (obj->work[VELOCITY_X] < -0x280)
+            obj->work[VELOCITY_X] = -0x280;
 
         if (obj->posX > obj->targetX)
         {
@@ -354,19 +354,19 @@ static void boomerang_fly_out(struct Actor *obj)
 {
     s32 x;
 
-    obj->sprite->rotation += ANGLE_TO_SPIN(16);
+    obj->sprite->rotation += 0x1000;
     x = obj->posX - obj->work[VELOCITY_X];
     obj->posX = x;
     obj->posY = (obj->dy * ((x - obj->targetX) << 8)) / (obj->dx << 8) + obj->targetY;
     x -= obj->target->part->homeX;
-    if (x < PIXELS(94))
+    if (x < 94 * ONE_PIXEL)
         obj->work[VELOCITY_X] -= 17;
-    if (obj->posZ > PIXELS(8))
-        obj->posZ -= FIXED(0.9);
+    if (obj->posZ > 8 * ONE_PIXEL)
+        obj->posZ -= 0xE6;
 
-    if (obj->posX < PIXELS(64))
+    if (obj->posX < 64 * ONE_PIXEL)
     {
-        if (obj->posY > PIXELS(104))
+        if (obj->posY > 104 * ONE_PIXEL)
             obj->work[VELOCITY_Y] = -96;
         else
             obj->work[VELOCITY_Y] = 96;
@@ -378,28 +378,28 @@ static void boomerang_fly_out(struct Actor *obj)
 /* On the left it changes to the row of the other hero. */
 static void boomerang_turn(struct Actor *obj)
 {
-    obj->sprite->rotation += ANGLE_TO_SPIN(16);
+    obj->sprite->rotation += 0x1000;
     obj->posX -= obj->work[VELOCITY_X];
     obj->work[VELOCITY_X] -= 17;
     obj->posY += obj->work[VELOCITY_Y];
 
-    if (obj->posX > PIXELS(64))
+    if (obj->posX > 64 * ONE_PIXEL)
     {
-        obj->dx = TO_PIXELS(obj->targetX - obj->baseX);
-        obj->dy = TO_PIXELS(obj->targetY - obj->baseY);
+        obj->dx = (obj->targetX - obj->baseX) / ONE_PIXEL;
+        obj->dy = (obj->targetY - obj->baseY) / ONE_PIXEL;
         obj->state = boomerang_fly_back;
     }
 }
 
 static void boomerang_fly_back(struct Actor *obj)
 {
-    obj->sprite->rotation += ANGLE_TO_SPIN(16);
+    obj->sprite->rotation += 0x1000;
     obj->posX -= obj->work[VELOCITY_X];
     obj->posY = (obj->dy * ((obj->posX - obj->targetX) << 8)) / (obj->dx << 8) + obj->targetY;
     obj->work[VELOCITY_X] -= 17;
 
-    if (obj->posZ < PIXELS(16))
-        obj->posZ += FIXED(0.9);
+    if (obj->posZ < 16 * ONE_PIXEL)
+        obj->posZ += 0xE6;
 
     if (obj->posX > obj->targetX)
     {

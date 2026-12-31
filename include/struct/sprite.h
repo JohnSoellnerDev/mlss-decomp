@@ -122,7 +122,4 @@ struct Sprite
 /* Sprite.depth: behind all the others, and the depth for a place on the screen: what is lower is in front */
 #define DEPTH_LAST 0xFFFF
 
-/* Sprite.animSpeed is 1/16 of the normal speed, Sprite.scaleX and scaleY are 8.8. */
-#define ANIM_SPEED(n) ((s32)((n) * 16))
-
 #endif /* GUARD_STRUCT_SPRITE_H */

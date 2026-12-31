@@ -96,7 +96,7 @@ static void cackletta_bats_prepare(struct Actor *obj)
         sprite_hide(obj->sprite);
         if (obj->part->hp != 0)
         {
-            obj->motionStart = UDIV(PATH_END, 32);
+            obj->motionStart = DIV(PATH_END, 32);
             obj->progress = 0;
             obj->arrived = 0;
         }
@@ -133,7 +133,7 @@ static void cackletta_bats_send(struct Actor *obj)
         }
         else if (obj->vx & 0xFF00)
         {
-            obj->vx -= FIXED(1);
+            obj->vx -= 0x100;
 
             delay = rand_below(20, mt19937_next()) + 70;
             obj->vx = delay + obj->vx;
@@ -151,7 +151,7 @@ static void cackletta_bats_send(struct Actor *obj)
         }
         else if (obj->vy & 0xFF00)
         {
-            obj->vy -= FIXED(1);
+            obj->vy -= 0x100;
             delay = rand_below(20, mt19937_next()) + 70;
             obj->vy = delay + obj->vy;
             delay = rand_below(15, mt19937_next()) + 35;
@@ -183,16 +183,16 @@ static void cackletta_bats_send(struct Actor *obj)
 
 static void bat_mario_start(struct Actor *obj)
 {
-    obj->posX = PIXELS(gWorld->battleMap->camera_x()) + PIXELS(256);
+    obj->posX = gWorld->battleMap->camera_x() * ONE_PIXEL + 256 * ONE_PIXEL;
     obj->baseX = obj->posX;
-    obj->posZ = PIXELS(120);
-    obj->baseZ = PIXELS(120);
+    obj->posZ = 120 * ONE_PIXEL;
+    obj->baseZ = 120 * ONE_PIXEL;
     obj->shadow = 1;
 
     if (obj->part->hp != 0)
     {
         path_set_end_on_screen(obj, 224, 92, 60);
-        path_set_speed(obj, FIXED(1.25));
+        path_set_speed(obj, 0x140);
     }
 
     play_sound(SE_WIND_UP, -1);
@@ -216,7 +216,7 @@ static void bat_mario_dive(struct Actor *obj)
         if (obj->part->hp != 0)
         {
             path_set_end_on_screen(obj, 54, 92, 10);
-            path_set_speed(obj, FIXED(2.75));
+            path_set_speed(obj, 0x2C0);
         }
 
         obj->state = bat_mario_leave;
@@ -225,15 +225,15 @@ static void bat_mario_dive(struct Actor *obj)
 
 static void bat_luigi_start(struct Actor *obj)
 {
-    obj->posX = PIXELS(gWorld->battleMap->camera_x()) + PIXELS(256);
+    obj->posX = gWorld->battleMap->camera_x() * ONE_PIXEL + 256 * ONE_PIXEL;
     obj->baseX = obj->posX;
-    obj->posZ = PIXELS(120);
-    obj->baseZ = PIXELS(120);
+    obj->posZ = 120 * ONE_PIXEL;
+    obj->baseZ = 120 * ONE_PIXEL;
 
     if (obj->part->hp != 0)
     {
         path_set_end_on_screen(obj, 210, 124, 60);
-        path_set_speed(obj, FIXED(1.25));
+        path_set_speed(obj, 0x140);
     }
 
     play_sound(SE_WIND_UP, -1);
@@ -257,7 +257,7 @@ static void bat_luigi_dive(struct Actor *obj)
         if (obj->part->hp != 0)
         {
             path_set_end_on_screen(obj, 40, 124, 10);
-            path_set_speed(obj, FIXED(2.75));
+            path_set_speed(obj, 0x2C0);
         }
 
         obj->state = bat_luigi_leave;
@@ -266,15 +266,15 @@ static void bat_luigi_dive(struct Actor *obj)
 
 static void bat_middle_start(struct Actor *obj)
 {
-    obj->posX = PIXELS(gWorld->battleMap->camera_x()) + PIXELS(256);
+    obj->posX = gWorld->battleMap->camera_x() * ONE_PIXEL + 256 * ONE_PIXEL;
     obj->baseX = obj->posX;
-    obj->posZ = PIXELS(120);
-    obj->baseZ = PIXELS(120);
+    obj->posZ = 120 * ONE_PIXEL;
+    obj->baseZ = 120 * ONE_PIXEL;
 
     if (obj->part->hp != 0)
     {
         path_set_end_on_screen(obj, 217, 108, 60);
-        path_set_speed(obj, FIXED(0.75));
+        path_set_speed(obj, 0xC0);
     }
 
     play_sound(SE_WIND_UP, -1);
@@ -287,7 +287,7 @@ u32 cackletta_bats(struct Actor *obj)
 {
     obj->savedState = NULL;
     obj->state = cackletta_bats_start;
-    obj->motionSpeed = FIXED(1);
+    obj->motionSpeed = 0x100;
 
     return 1;
 }
@@ -308,8 +308,8 @@ static void cackletta_bats_dissolve(struct Actor *obj)
         obj->sprite->endMode = ANIM_HOLD_LAST;
 
         play_sound(SE_APPARITION, -1);
-        effect_spawn_at(EFFECT_BATS_SWIRL_UP, TO_PIXELS(obj->posX), TO_PIXELS(obj->posY),
-                        TO_PIXELS(obj->posZ), obj);
+        effect_spawn_at(EFFECT_BATS_SWIRL_UP, obj->posX / ONE_PIXEL, obj->posY / ONE_PIXEL,
+                        obj->posZ / ONE_PIXEL, obj);
         obj->state = cackletta_bats_prepare;
     }
 }
@@ -334,7 +334,7 @@ static void bat_mario_hover(struct Actor *obj)
         if (obj->part->hp != 0)
         {
             path_set_end_on_screen(obj, 184, 92, 24);
-            path_set_speed(obj, FIXED(1.5));
+            path_set_speed(obj, 0x180);
         }
 
         obj->state = bat_mario_near;
@@ -351,7 +351,7 @@ static void bat_mario_near(struct Actor *obj)
         if (obj->part->hp != 0)
         {
             path_set_end_on_screen(obj, 144, 92, 10);
-            path_set_speed(obj, FIXED(2));
+            path_set_speed(obj, 0x200);
         }
 
         obj->state = bat_mario_dive;
@@ -375,7 +375,7 @@ static void bat_luigi_hover(struct Actor *obj)
         if (obj->part->hp != 0)
         {
             path_set_end_on_screen(obj, 170, 124, 24);
-            path_set_speed(obj, FIXED(1.5));
+            path_set_speed(obj, 0x180);
         }
 
         obj->state = bat_luigi_near;
@@ -392,7 +392,7 @@ static void bat_luigi_near(struct Actor *obj)
         if (obj->part->hp != 0)
         {
             path_set_end_on_screen(obj, 130, 124, 10);
-            path_set_speed(obj, FIXED(2));
+            path_set_speed(obj, 0x200);
         }
 
         obj->state = bat_luigi_dive;
@@ -417,7 +417,7 @@ static void bat_middle_hover(struct Actor *obj)
         if (obj->part->hp != 0)
         {
             path_set_end_on_screen(obj, 177, 108, 24);
-            path_set_speed(obj, FIXED(1));
+            path_set_speed(obj, 0x100);
         }
 
         obj->state = bat_middle_near;
@@ -435,7 +435,7 @@ static void bat_middle_near(struct Actor *obj)
         if (obj->part->hp != 0)
         {
             path_set_end_on_screen(obj, 137, 108, 10);
-            path_set_speed(obj, FIXED(1.25));
+            path_set_speed(obj, 0x140);
         }
 
         obj->state = bat_middle_dive;
@@ -453,7 +453,7 @@ static void bat_middle_dive(struct Actor *obj)
         if (obj->part->hp != 0)
         {
             path_set_end_on_screen(obj, 47, 108, 10);
-            path_set_speed(obj, FIXED(1.3));
+            path_set_speed(obj, 0x14C);
         }
 
         obj->state = bat_middle_leave;

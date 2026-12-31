@@ -253,7 +253,7 @@ void ShadowSprite::place(s32 off_x, s32 off_y)
 {
     s32 y;
 
-    sprite->x = TO_PIXELS(x) - off_x;
+    sprite->x = x / ONE_PIXEL - off_x;
     y = this->y + z;
     sprite->y = y / 256 - off_y;
 
@@ -264,7 +264,7 @@ void ShadowSprite::place(s32 off_x, s32 off_y)
     }
 
     sprite->y += height / 256;
-    sprite->depth = baseDepth - (TO_PIXELS(z) - 1024);
+    sprite->depth = baseDepth - (z / ONE_PIXEL - 1024);
 }
 
 bool ShadowSprite::is_idle()

@@ -208,7 +208,7 @@ void FileSelect::run()
         REG_BUF_BG3HOFS = 0;
 
         packed = menu_gfx_get(MENU_GFX_SAVE_BG, NULL);
-        MEM_FILL(0, (void *)(vramEnd + VRAM), 2 * BG_CHAR_SIZE);
+        gMemFill(0, (void *)(vramEnd + VRAM), 2 * BG_CHAR_SIZE);
         bgSize = unpack_to(packed, (void *)(vramEnd + VRAM), 0);
         packed = menu_gfx_get(MENU_GFX_SAVE_BG_LANG + gSys.lang, NULL);
         unpack_to(packed, (void *)(vramEnd + VRAM + MENU_LANG_TILES), 0);
@@ -223,7 +223,7 @@ void FileSelect::run()
 
         packed = menu_gfx_get(MENU_GFX_SAVE_FRAME_MAP, NULL);
         frameMap = vramEnd;
-        MEM_FILL(0, (void *)(vramEnd + VRAM), BG_MAP_SIZE);
+        gMemFill(0, (void *)(vramEnd + VRAM), BG_MAP_SIZE);
         bgSize = unpack_to(packed, (void *)(vramEnd + VRAM), 0);
         vramEnd += bgSize;
         if (MOD(vramEnd, BG_MAP_SIZE) != 0)
@@ -231,7 +231,7 @@ void FileSelect::run()
 
         packed = menu_gfx_get(MENU_GFX_SAVE_SLOT_MAP, NULL);
         slotMap = vramEnd;
-        MEM_FILL(0, (void *)(vramEnd + VRAM), BG_MAP_SIZE);
+        gMemFill(0, (void *)(vramEnd + VRAM), BG_MAP_SIZE);
         bgSize = unpack_to(packed, (void *)(vramEnd + VRAM), 0);
         vramEnd += bgSize;
         if (MOD(vramEnd, BG_MAP_SIZE) != 0)
@@ -239,7 +239,7 @@ void FileSelect::run()
 
         packed = menu_gfx_get(MENU_GFX_SAVE_SLOT_MAP, NULL);
         slotMapArea113 = vramEnd;
-        MEM_FILL(0, (void *)(vramEnd + VRAM), BG_MAP_SIZE);
+        gMemFill(0, (void *)(vramEnd + VRAM), BG_MAP_SIZE);
         bgSize = unpack_to(packed, (void *)(vramEnd + VRAM), 0);
         vramEnd += bgSize;
         if (MOD(vramEnd, BG_MAP_SIZE) != 0)
@@ -290,7 +290,7 @@ void FileSelect::run()
 
         script = new (0, "TMEV", 0) MenuScript(7, "TMEV");
         script->parent = this;
-        MEM_FILL(0, BG_TILES(2, 0), TILE_SIZE_4BPP);
+        gMemFill(0, BG_TILES(2, 0), TILE_SIZE_4BPP);
         tileHeap = script->init_text(0, 15, (u32)BG_TILES(2, 0), 600 * TILE_SIZE_4BPP, textMap, 0,
                                      896 * TILE_SIZE_4BPP, 15, 1);
         redraw = SAVE_ALLOC_TEXT;
@@ -550,9 +550,9 @@ void FileSelect::run()
         if (is_fading())
             break;
 
-        MEM_FILL(0, boxTiles, TEXT_BOX_SIZE);
+        gMemFill(0, boxTiles, TEXT_BOX_SIZE);
         tileHeap->release(boxTiles - script->text->state->bufferOffset);
-        MEM_FILL(0, textMap, BG_MAP_SIZE);
+        gMemFill(0, textMap, BG_MAP_SIZE);
         BG_PALETTE(0)[0] = 0;
         gSys.bgPalDirty = 1;
         keys->delay = savedKeyDelay;
@@ -1128,7 +1128,7 @@ void FileSelect::draw_texts()
     if (mode == SAVE_REDRAW_TEXT)
     {
         tbl = gFileSelectTexts[gSys.lang];
-        MEM_FILL(0, boxTiles, TEXT_BOX_SIZE);
+        gMemFill(0, boxTiles, TEXT_BOX_SIZE);
         if (action >= SAVE_ACTION_COPY)
         {
             idx = ((action & mode) << 2) + SAVE_TEXT_COPYING; /* or SAVE_TEXT_ERASING */
@@ -1221,7 +1221,7 @@ void FileSelect::draw_texts()
 
         dma_copy_or_queue(boxTiles, boxTiles - script->text->state->bufferOffset, TEXT_BOX_SIZE, 32,
                           DMA_NEXT_VBLANK);
-        MEM_FILL(0, areaTiles, AREA_NAME_SIZE);
+        gMemFill(0, areaTiles, AREA_NAME_SIZE);
         if (infos[slot].area == NO_AREA)
         {
             u8 **tblB = gSaveMenuTexts[gSys.lang];
@@ -1254,23 +1254,23 @@ void FileSelect::draw_texts()
     }
     else if (mode == SAVE_FREE_TEXT)
     {
-        MEM_FILL(0, boxTiles, TEXT_BOX_SIZE);
+        gMemFill(0, boxTiles, TEXT_BOX_SIZE);
         tileHeap->release(boxTiles - script->text->state->bufferOffset);
 
-        MEM_FILL(0, areaTiles, AREA_NAME_SIZE);
+        gMemFill(0, areaTiles, AREA_NAME_SIZE);
         tileHeap->release(areaTiles - script->text->state->bufferOffset);
-        MEM_FILL(0, textMap, BG_MAP_SIZE);
+        gMemFill(0, textMap, BG_MAP_SIZE);
     }
     else if (mode == SAVE_ALLOC_TEXT)
     {
         boxTiles = tileHeap->alloc(TEXT_BOX_SIZE) + script->text->state->bufferOffset;
-        MEM_FILL(0, boxTiles, TEXT_BOX_SIZE);
+        gMemFill(0, boxTiles, TEXT_BOX_SIZE);
         fill_tile_rect(textMap, 32, 32, TEXT_BOX_WIDTH, TEXT_BOX_HEIGHT,
                        vram_tile_index(boxTiles - script->text->state->bufferOffset) | TILEMAP_PALETTE(14),
                        1);
 
         areaTiles = tileHeap->alloc(AREA_NAME_SIZE) + script->text->state->bufferOffset;
-        MEM_FILL(0, areaTiles, AREA_NAME_SIZE);
+        gMemFill(0, areaTiles, AREA_NAME_SIZE);
         fill_tile_rect(textMap, 32, 120, AREA_NAME_WIDTH, AREA_NAME_HEIGHT,
                        vram_tile_index(areaTiles - script->text->state->bufferOffset) | TILEMAP_PALETTE(14),
                        1);

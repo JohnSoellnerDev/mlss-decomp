@@ -41,13 +41,13 @@ static void super_fly_hop_approach(struct Actor *obj)
 {
     s32 groundH;
 
-    obj->targetX = obj->target->part->homeX + PIXELS(52);
+    obj->targetX = obj->target->part->homeX + 52 * ONE_PIXEL;
     obj->targetY = obj->target->part->homeY;
     obj->targetZ = groundH = obj->target->part->homeZ;
     obj->ground = groundH;
     obj->dhStep =
         jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
-                      groundH - obj->baseZ, PIXELS(4), FIXED(4), FIXED(0.99), NULL);
+                      groundH - obj->baseZ, 4 * ONE_PIXEL, 0x400, 0xFD, NULL);
     play_sound(SE_ENEMY_FLAP, -1);
     sprite_set_action(obj, SUPER_FLY_FLIES, SAME_SPRITE, 0);
     obj->state = super_fly_hop_approach_fly;
@@ -55,8 +55,8 @@ static void super_fly_hop_approach(struct Actor *obj)
 
 static void super_fly_hop_approach_fly(struct Actor *obj)
 {
-    obj->dx = obj->dx * FIXED(0.99) / 256;
-    obj->dy = obj->dy * FIXED(0.99) / 256;
+    obj->dx = obj->dx * 0xFD / 256;
+    obj->dy = obj->dy * 0xFD / 256;
     obj->dh += obj->dhStep;
 
     obj->posX = obj->baseX + obj->dx;
@@ -94,7 +94,7 @@ static void super_fly_hop_next(struct Actor *obj)
             obj->ground = groundH;
             obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, (obj->targetX - obj->baseX) / 2,
                                         (obj->targetY - obj->baseY) / 2, (groundH - obj->baseZ) / 2,
-                                        PIXELS(8), FIXED(2), FIXED(0.99), NULL);
+                                        8 * ONE_PIXEL, 0x200, 0xFD, NULL);
 
             play_sound(SE_ENEMY_FLAP, -1);
             sprite_set_action(obj, SUPER_FLY_HOPS, SAME_SPRITE, 0);
@@ -106,8 +106,8 @@ static void super_fly_hop_next(struct Actor *obj)
 
 static void super_fly_hop_halfway_fly(struct Actor *obj)
 {
-    obj->dx = obj->dx * FIXED(0.99) / 256;
-    obj->dy = obj->dy * FIXED(0.99) / 256;
+    obj->dx = obj->dx * 0xFD / 256;
+    obj->dy = obj->dy * 0xFD / 256;
     obj->dh += obj->dhStep;
 
     obj->posX = obj->baseX + obj->dx;
@@ -135,7 +135,7 @@ static void super_fly_hop_onto_hero(struct Actor *obj)
         obj->ground = groundH;
         obj->dhStep =
             jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
-                          groundH - obj->baseZ, PIXELS(8), FIXED(2), FIXED(0.99), NULL);
+                          groundH - obj->baseZ, 8 * ONE_PIXEL, 0x200, 0xFD, NULL);
         play_sound(SE_ENEMY_FLAP, -1);
         sprite_set_action(obj, SUPER_FLY_HOPS, SAME_SPRITE, 0);
         obj->state = super_fly_hop_onto_hero_fly;
@@ -144,8 +144,8 @@ static void super_fly_hop_onto_hero(struct Actor *obj)
 
 static void super_fly_hop_onto_hero_fly(struct Actor *obj)
 {
-    obj->dx = obj->dx * FIXED(0.99) / 256;
-    obj->dy = obj->dy * FIXED(0.99) / 256;
+    obj->dx = obj->dx * 0xFD / 256;
+    obj->dy = obj->dy * 0xFD / 256;
     obj->dh += obj->dhStep;
 
     obj->posX = obj->baseX + obj->dx;
@@ -175,7 +175,7 @@ static void super_fly_hop_home(struct Actor *obj)
         obj->ground = groundH;
         obj->dhStep =
             jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
-                          groundH - obj->baseZ, PIXELS(4), FIXED(4), FIXED(0.99), NULL);
+                          groundH - obj->baseZ, 4 * ONE_PIXEL, 0x400, 0xFD, NULL);
         play_sound(SE_ENEMY_FLAP, -1);
         sprite_set_action(obj, SUPER_FLY_FLIES, SAME_SPRITE, 0);
 
@@ -185,8 +185,8 @@ static void super_fly_hop_home(struct Actor *obj)
 
 static void super_fly_hop_home_fly(struct Actor *obj)
 {
-    obj->dx = obj->dx * FIXED(0.99) / 256;
-    obj->dy = obj->dy * FIXED(0.99) / 256;
+    obj->dx = obj->dx * 0xFD / 256;
+    obj->dy = obj->dy * 0xFD / 256;
     obj->dh += obj->dhStep;
 
     obj->posX = obj->baseX + obj->dx;
@@ -199,8 +199,8 @@ static void super_fly_hop_home_fly(struct Actor *obj)
 
 static void super_fly_hop_in_place_fly(struct Actor *obj)
 {
-    obj->dx = obj->dx * FIXED(0.99) / 256;
-    obj->dy = obj->dy * FIXED(0.99) / 256;
+    obj->dx = obj->dx * 0xFD / 256;
+    obj->dy = obj->dy * 0xFD / 256;
     obj->dh += obj->dhStep;
 
     obj->posX = obj->baseX + obj->dx;
@@ -236,7 +236,7 @@ static void super_fly_hop_in_place(struct Actor *obj)
     obj->ground = groundH;
     obj->dhStep =
         jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
-                      groundH - obj->baseZ, PIXELS(12), FIXED(2), FIXED(0.99), NULL);
+                      groundH - obj->baseZ, 12 * ONE_PIXEL, 0x200, 0xFD, NULL);
     play_sound(SE_ENEMY_FLAP, -1);
     sprite_set_action(obj, SUPER_FLY_HOPS, SAME_SPRITE, 0);
     obj->state = super_fly_hop_in_place_fly;

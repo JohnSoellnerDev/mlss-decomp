@@ -259,7 +259,7 @@ void write_var(u16 id, u16 value)
 void game_vars_alloc(void)
 {
     gGameVars = heap_alloc_block(1, sizeof(struct GameVars), "ACEV");
-    MEM_FILL(0, gGameVars, sizeof(struct GameVars));
+    gMemFill(0, gGameVars, sizeof(struct GameVars));
 }
 
 void game_vars_free(void)

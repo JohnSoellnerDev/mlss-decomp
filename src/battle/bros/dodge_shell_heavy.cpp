@@ -48,7 +48,7 @@ static u32 shell_heavy_mario_start(struct Actor *self)
 static void shell_heavy_mario_take_off(struct Actor *self)
 {
     play_sound(SE_BRO_JUMP, -1);
-    self->dh = jump_speed(PIXELS(28), 188);
+    self->dh = jump_speed(28 * ONE_PIXEL, 188);
     self->dhStep = -188;
     sprite_set_action(self, HERO_JUMP, SPRITE_MARIO, 0);
     self->sprite->endMode = ANIM_HOLD_LAST;
@@ -113,7 +113,7 @@ static u32 shell_heavy_luigi_start(struct Actor *self)
 static void shell_heavy_luigi_take_off(struct Actor *self)
 {
     play_sound(SE_BRO_JUMP, -1);
-    self->dh = jump_speed(PIXELS(28), 172);
+    self->dh = jump_speed(28 * ONE_PIXEL, 172);
     self->dhStep = -172;
     sprite_set_action(self, HERO_JUMP, SPRITE_LUIGI, 0);
     self->sprite->endMode = ANIM_HOLD_LAST;

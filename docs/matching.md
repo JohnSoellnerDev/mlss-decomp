@@ -47,11 +47,20 @@ the ROM.
 
 ## Macros that the original had
 
-A few things do not work as functions, because the ROM shows no variables for their arguments, and stand in too many places to
-be copies. Nintendo's own ones (`CpuFill16`, `DmaCopy32`, `OAM_Y`, `RGB`) are in `include/gba/`. The rest:
-`SINE`, `COSINE`, `DIV`, `MOD`, `SQRT` and `MEM_*` (calls of the routines in fast RAM), `VECTOR_DIR8`, `VECTOR_HEADING`, `RESULT_LABELS`,
-`BANNER_TURN_PARTS`, `PICK_NEXT_WINDOW` and `TILE_ROUTINE`. Everything else that once was a macro here is
-written out or a function.
+Nintendo's own ones (`CpuFill16`, `DmaCopy32`, `OAM_Y`, `RGB`) are in `include/gba/`. Of the game there are three, in
+`include/system/ram_routines.h`: `DIV`, `MOD` and `MEM_COPY`. They call a routine in the copy of its block in fast RAM:
+
+    ((s32 (*)(s32, s32))((u32)gSqrt + ((u32)iwram_div - (u32)iwram_sqrt)))(num, den)
+
+The ROM works out this address at each of the 700 calls, and before the arguments. A function, copied or not, gets its arguments
+first. The first routine of a block has no such sum: `gSqrt` and `gMemFill` are pointers to functions, called as such.
+
+Everything else that once was a macro here is written out. Where many places seem to need one, look for the simpler form first:
+
+- `(-3 * from + 3 * to) * step` stays as it is, `(to * 3 - from * 3) * step` becomes `(to - from) * 3 * step`.
+- A file that starts with a table of `u32` offsets is an array of `u8`: `data + ((u32 *)data)[i]`. With a `u32` array and
+  `data[i]` the address is put together in another way.
+- Nested calls, `DIV(MOD(value, 100), 10)`, work out the address of the outer routine first. No pointer variables are needed for it.
 
 ## Types
 
@@ -109,8 +118,8 @@ written out or a function.
 - The terms of a sum keep their order, a constant in the middle as well. `hi - lo + 1` and `hi + 1 - lo` differ.
 - `x * 4` and `x << 2` differ only inside a longer product: `((a * b) << 2) * c` keeps its order, `a * b * 4 * c` is put together
   anew.
-- Constants are folded wherever they stand, so names, enums and macros of constants never change the code: `FIXED(0.96)` is
-  a number (cut off, not rounded), `x < 256` the same as `x <= 255`. `x <= -1` stays different from `x < 0`.
+- Constants are folded wherever they stand, so names and enums of constants never change the code: `16 * ONE_PIXEL` is a number,
+  `x < 256` the same as `x <= 255`. `x <= -1` stays different from `x < 0`.
 - `cond ? A : B` with two constants loads the one for "false", tests, and adds the difference. If the constants come out the
   other way around, the condition was negated.
 - `c ? x & A : x & B` for a button that depends on something matches where `x & (c ? A : B)` does not.

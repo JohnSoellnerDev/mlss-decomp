@@ -124,12 +124,12 @@ static void battle_init(void)
     struct BattleParams *params;
 
     gWorld = heap_alloc_block(0, sizeof(struct World), "yBtl");
-    MEM_FILL(0, gWorld, sizeof(struct World));
+    gMemFill(0, gWorld, sizeof(struct World));
     gWorld->params = (struct BattleParams *)gWorkBuf;
     gWorkBuf = heap_alloc_block(1, sizeof(struct BattleWork), "yBtB");
-    MEM_FILL(0, gWorkBuf, sizeof(struct BattleWork));
+    gMemFill(0, gWorkBuf, sizeof(struct BattleWork));
     gWorld->params->menu = NO_MENU;
-    gWorld->tileBank = (u8 *)ALIGN_UP(&gWorkBuf->flee, 32);
+    gWorld->tileBank = (u8 *)(((u32)&gWorkBuf->flee + 31) & ~31);
 
     for (i = 0; i < 8; i++)
         gWorld->slots[i] = &gWorkBuf->parts[i];
@@ -230,7 +230,7 @@ static void battle_frame(void)
         for (i = 0; i < 8; i++)
         {
             if (parts[i] != NULL && parts[i]->body.sprite != NULL)
-                parts[i]->body.sprite->stretchY = FIXED(1);
+                parts[i]->body.sprite->stretchY = 0x100;
         }
 
         gWorld->stateTask.fn(&gWorld->stateTask);

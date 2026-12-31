@@ -86,17 +86,17 @@ static void queen_bean_punch_approach(struct Actor *obj)
 
     if (obj->part->enemyState != QUEEN_BEAN_FAR_ARM)
     {
-        obj->dx = TO_PIXELS(bro->homeX) + 46;
-        path_set_end(obj, TO_PIXELS(bro->homeX) + 46, TO_PIXELS(bro->homeY) - 2, TO_PIXELS(bro->homeZ),
-                     FIXED(1));
+        obj->dx = bro->homeX / ONE_PIXEL + 46;
+        path_set_end(obj, bro->homeX / ONE_PIXEL + 46, bro->homeY / ONE_PIXEL - 2, bro->homeZ / ONE_PIXEL,
+                     0x100);
     }
     else
     {
-        obj->dx = TO_PIXELS(bro->homeX) + 64;
-        path_set_end(obj, TO_PIXELS(bro->homeX) + 64, TO_PIXELS(bro->homeY), TO_PIXELS(bro->homeZ), FIXED(1));
+        obj->dx = bro->homeX / ONE_PIXEL + 64;
+        path_set_end(obj, bro->homeX / ONE_PIXEL + 64, bro->homeY / ONE_PIXEL, bro->homeZ / ONE_PIXEL, 0x100);
     }
 
-    path_set_speed(obj, FIXED(1));
+    path_set_speed(obj, 0x100);
     sprite_set_action(obj, QUEEN_BEAN_WALKS, SAME_SPRITE, 0);
     obj->work[PUNCH_DUST_TIMER] = 0;
     obj->state = queen_bean_punch_walk;
@@ -104,13 +104,13 @@ static void queen_bean_punch_approach(struct Actor *obj)
 
 static void queen_bean_punch_walk(struct Actor *obj)
 {
-    if (WHOLE_PIXELS(obj->targetX) != WHOLE_PIXELS(obj->baseX))
+    if ((obj->targetX & ~0xFF) != (obj->baseX & ~0xFF))
     {
         if (obj->work[PUNCH_DUST_TIMER] == 0)
         {
-            effect_spawn_at(TO_PIXELS(obj->baseX) < obj->dx ? EFFECT_QUEEN_BEAN_DUST_RIGHT
-                                                            : EFFECT_QUEEN_BEAN_DUST_LEFT,
-                            TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ), obj);
+            effect_spawn_at(obj->baseX / ONE_PIXEL < obj->dx ? EFFECT_QUEEN_BEAN_DUST_RIGHT
+                                                             : EFFECT_QUEEN_BEAN_DUST_LEFT,
+                            obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, obj);
             obj->work[PUNCH_DUST_TIMER] = 10;
         }
 
@@ -155,10 +155,10 @@ static void queen_bean_punch_land(struct Actor *obj)
         sprite_set_action(obj, QUEEN_BEAN_FIST_LANDS + obj->part->enemyState, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
 
-        obj->sprite->animSpeed = ANIM_SPEED(1);
+        obj->sprite->animSpeed = 16;
         effect_spawn_at(obj->part->enemyState != QUEEN_BEAN_FAR_ARM ? EFFECT_QUEEN_BEAN_PUNCH_LANDS_NEAR
                                                                     : EFFECT_QUEEN_BEAN_PUNCH_LANDS_FAR,
-                        TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ), obj);
+                        obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, obj);
         obj->state = queen_bean_punch_go_home;
         play_sound(SE_BUMP, -1);
     }
@@ -171,9 +171,9 @@ static void queen_bean_punch_go_home(struct Actor *obj)
     {
         if (obj->work[PUNCH_GOES_HOME] != 0)
         {
-            path_set_end(obj, TO_PIXELS(obj->part->homeX), TO_PIXELS(obj->part->homeY),
-                         TO_PIXELS(obj->part->homeZ), FIXED(1));
-            path_set_speed(obj, FIXED(2));
+            path_set_end(obj, obj->part->homeX / ONE_PIXEL, obj->part->homeY / ONE_PIXEL,
+                         obj->part->homeZ / ONE_PIXEL, 0x100);
+            path_set_speed(obj, 0x200);
 
             sprite_set_action(obj, QUEEN_BEAN_WALKS, SAME_SPRITE, 0);
             obj->work[PUNCH_DUST_TIMER] = 0;
@@ -214,18 +214,18 @@ static void queen_bean_throw_bean(struct Actor *obj)
         bean = actor_spawn_child(obj, SPRITE_BEANIE_BEAN, NULL);
 
         /* Moves an object from where it appeared, in pixels. */
-        bean->posX = bean->baseX += PIXELS(-12);
-        bean->posY = bean->baseY += PIXELS(2);
-        bean->posZ = bean->baseZ += PIXELS(48);
+        bean->posX = bean->baseX += -12 * ONE_PIXEL;
+        bean->posY = bean->baseY += 2 * ONE_PIXEL;
+        bean->posZ = bean->baseZ += 48 * ONE_PIXEL;
 
-        bean->motionSpeed = FIXED(1);
+        bean->motionSpeed = 0x100;
         bean->state = beanie_bean_start;
         bean->shadow = 2;
         contact_list_add_enemy(bean);
         bean->handlers[CONTACT_JUMP] = beanie_bean_on_jump;
 
-        effect_spawn_at(EFFECT_QUEEN_BEAN_SPITS_BEAN, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_QUEEN_BEAN_SPITS_BEAN, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         obj->state = queen_bean_throw_end;
         play_sound(SE_SEED, -1);
     }
@@ -237,24 +237,24 @@ static void beanie_bean_start(struct Actor *bean)
 
     bean->targetX = bro->homeX;
     bean->targetY = bro->homeY;
-    bean->targetZ = PIXELS(8);
-    bean->vx = TO_PIXELS(bean->baseX);
-    bean->vy = TO_PIXELS(bean->baseY);
-    bean->vz = TO_PIXELS(bean->baseZ);
+    bean->targetZ = 8 * ONE_PIXEL;
+    bean->vx = bean->baseX / ONE_PIXEL;
+    bean->vy = bean->baseY / ONE_PIXEL;
+    bean->vz = bean->baseZ / ONE_PIXEL;
 
     s32 dx = bean->targetX - bean->baseX;
     s32 dy = bean->targetY - bean->baseY;
-    s32 frames = SQRT(dx * dx + dy * dy) / 460;
+    s32 frames = gSqrt(dx * dx + dy * dy) / 460;
     s32 fall = bean->baseZ / (frames * frames);
 
     bean->work[BEAN_FALL] = fall > 1 ? fall : fall < -1 ? -fall : 2;
 
-    bean->dx = TO_PIXELS(dx);
-    bean->dy = TO_PIXELS(dy);
+    bean->dx = dx / ONE_PIXEL;
+    bean->dy = dy / ONE_PIXEL;
     bean->dh = frames;
     bean->timer = 0;
 
-    bean->arcHeight = FIXED(4);
+    bean->arcHeight = 0x400;
     bean->drawDepth = bro->body.drawDepth - 10;
 
     bean->state = beanie_bean_bounce;
@@ -263,28 +263,28 @@ static void beanie_bean_start(struct Actor *bean)
 /* It is gone when it has left the screen on the left. */
 static void beanie_bean_bounce(struct Actor *bean)
 {
-    bean->posX = PIXELS(bean->dx * bean->timer) / bean->dh + PIXELS(bean->vx);
-    bean->posY = PIXELS(bean->dy * bean->timer) / bean->dh + PIXELS(bean->vy);
+    bean->posX = bean->dx * bean->timer * ONE_PIXEL / bean->dh + bean->vx * ONE_PIXEL;
+    bean->posY = bean->dy * bean->timer * ONE_PIXEL / bean->dh + bean->vy * ONE_PIXEL;
     bean->posZ += bean->arcHeight;
-    bean->arcHeight -= FIXED(0.8);
+    bean->arcHeight -= 0xCC;
     bean->sprite->rotation += 2892;
     bean->timer++;
 
-    if (bean->posZ <= PIXELS(8))
+    if (bean->posZ <= 8 * ONE_PIXEL)
     {
-        bean->posZ = PIXELS(8);
-        bean->arcHeight = -(bean->arcHeight << 8) / FIXED(1.5);
+        bean->posZ = 8 * ONE_PIXEL;
+        bean->arcHeight = -(bean->arcHeight << 8) / 0x180;
         play_sound(SE_BEANIE_BEAN_BOUNCES, -1);
     }
 
-    if (TO_PIXELS(bean->posX) <= -32)
+    if (bean->posX / ONE_PIXEL <= -32)
         actor_release(bean);
 }
 
 static void beanie_bean_fly_back(struct Actor *bean)
 {
-    bean->posX = PIXELS(bean->dx * bean->timer) / bean->dh + PIXELS(bean->vx);
-    bean->posY = PIXELS(bean->dy * bean->timer) / bean->dh + PIXELS(bean->vy);
+    bean->posX = bean->dx * bean->timer * ONE_PIXEL / bean->dh + bean->vx * ONE_PIXEL;
+    bean->posY = bean->dy * bean->timer * ONE_PIXEL / bean->dh + bean->vy * ONE_PIXEL;
     bean->sprite->rotation -= 2892;
 
     bean->timer++;
@@ -310,8 +310,8 @@ static void beanie_bean_hatch(struct Actor *bean)
 
     sprite_set_action(body, REST_ACTION, OWN_SPRITE, 0);
     sprite_show(body->sprite);
-    effect_spawn_at(EFFECT_BEANIE_HATCHES, TO_PIXELS(bean->baseX), TO_PIXELS(bean->baseY),
-                    TO_PIXELS(bean->baseZ), bean);
+    effect_spawn_at(EFFECT_BEANIE_HATCHES, bean->baseX / ONE_PIXEL, bean->baseY / ONE_PIXEL,
+                    bean->baseZ / ONE_PIXEL, bean);
 
     actor_release(bean);
     bean->state = NULL;
@@ -329,7 +329,7 @@ static s32 beanie_bean_on_jump(struct Actor *bean, struct Actor *bro, s32 face)
     if (hit != CONTACT_PARRIED)
         return hit;
 
-    bean->posZ = PIXELS(8);
+    bean->posZ = 8 * ONE_PIXEL;
     bean->arcHeight = 0;
 
     slot = bean->work[BEAN_SLOT];
@@ -345,17 +345,17 @@ static s32 beanie_bean_on_jump(struct Actor *bean, struct Actor *bro, s32 face)
         bean->targetX = part->homeX;
         bean->targetY = part->homeY;
         bean->targetZ = part->homeZ;
-        bean->vx = TO_PIXELS(bean->baseX);
-        bean->vy = TO_PIXELS(bean->baseY);
+        bean->vx = bean->baseX / ONE_PIXEL;
+        bean->vy = bean->baseY / ONE_PIXEL;
 
         s32 dx = bean->targetX - bean->baseX;
         s32 dy = bean->targetY - bean->baseY;
-        s32 frames = SQRT(dx * dx + dy * dy) / FIXED(2.5);
+        s32 frames = gSqrt(dx * dx + dy * dy) / 0x280;
         s32 fall = bean->baseZ / (frames * frames);
         bean->work[BEAN_FALL] = fall > 1 ? fall : fall < -1 ? -fall : 2;
 
-        bean->dx = TO_PIXELS(dx);
-        bean->dy = TO_PIXELS(dy);
+        bean->dx = dx / ONE_PIXEL;
+        bean->dy = dy / ONE_PIXEL;
         bean->dh = frames;
         bean->timer = 0;
 
@@ -418,8 +418,8 @@ static void queen_bean_punch_end(struct Actor *obj)
 {
     if (obj->work[PUNCH_DUST_TIMER] == 0)
     {
-        effect_spawn_at(EFFECT_QUEEN_BEAN_DUST_RIGHT, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_QUEEN_BEAN_DUST_RIGHT, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         obj->work[PUNCH_DUST_TIMER] = 10;
     }
 
@@ -444,7 +444,7 @@ static s32 queen_bean_punch_on_hammer(struct Actor *obj, struct Actor *bro, s32 
         part->body.hurt = 1;
         part->body.skipHurt = 1;
         obj->state = queen_bean_punch_go_home;
-        obj->sprite->animSpeed = ANIM_SPEED(1);
+        obj->sprite->animSpeed = 16;
         return CONTACT_PARRIED;
     }
 

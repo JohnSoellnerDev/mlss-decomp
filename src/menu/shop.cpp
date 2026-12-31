@@ -382,7 +382,7 @@ void ShopMenu::run()
     case SHOP_INIT_TEXTS:
         script = new (0, "TMEV", 0) MenuScript(7, "TMEV");
         script->parent = this;
-        MEM_FILL(0, BG_TILES(2, 0), BG_CHAR_SIZE);
+        gMemFill(0, BG_TILES(2, 0), BG_CHAR_SIZE);
         textHeap = script->init_text(0, 15, (u32)BG_TILES(2, 0), 600 * TILE_SIZE_4BPP, textMap, 0,
                                      896 * TILE_SIZE_4BPP, 15, 1);
         redraw = SHOP_TEXTS_ALLOC;
@@ -420,7 +420,7 @@ void ShopMenu::run()
         {
             packed = menu_gfx_get(ids[i], NULL);
             maps[i] = vramEnd;
-            MEM_FILL(0, (void *)(vramEnd + VRAM), BG_MAP_SIZE);
+            gMemFill(0, (void *)(vramEnd + VRAM), BG_MAP_SIZE);
             mapSize = unpack_to(packed, (void *)(vramEnd + VRAM), 0);
             vramEnd += mapSize;
             if (MOD(vramEnd, BG_MAP_SIZE) != 0)
@@ -920,9 +920,9 @@ u8 ShopMenu::buy_input()
             handPath[1][1] = row * 11 + (SHOP_LIST_Y - 4);
 
             /* The hand flies in a curve; it starts at the row of the entry. */
-            spline->start(handPath[0], 3, FIXED(10));
-            handX = PIXELS(28);
-            handY = PIXELS(row * 11 + (SHOP_LIST_Y - 4));
+            spline->start(handPath[0], 3, 0xA00);
+            handX = 28 * ONE_PIXEL;
+            handY = (row * 11 + (SHOP_LIST_Y - 4)) * ONE_PIXEL;
 
             play_sound(SE_MENU_CONFIRM, -1);
             sprite_turn_off(cursor);
@@ -974,7 +974,7 @@ u8 ShopMenu::buy_input()
     if (keySettings->pressed & A_BUTTON)
     {
         u16 price = prices[pick];
-        u16 most = UDIV(gParty->coins, price);
+        u16 most = DIV(gParty->coins, price);
         u8 owned;
 
         if (gParty->items[entries[pick & 0x7F] & 0x7F] != MAX_ITEMS && price <= gParty->coins)
@@ -1134,9 +1134,9 @@ u8 ShopMenu::gear_input()
                 }
 
                 /* The hand flies in a curve; it starts at the row of the entry. */
-                spline->start(handPath[0], 3, FIXED(10));
-                handX = PIXELS(28);
-                handY = PIXELS(row * 11 + (GEAR_LIST_Y - 4));
+                spline->start(handPath[0], 3, 0xA00);
+                handX = 28 * ONE_PIXEL;
+                handY = (row * 11 + (GEAR_LIST_Y - 4)) * ONE_PIXEL;
 
                 sprite_turn_off(cursor);
             }
@@ -1153,9 +1153,9 @@ u8 ShopMenu::gear_input()
                 handPath[1][1] = row * 11 + (GEAR_LIST_Y - 4);
 
                 /* The hand flies in a curve; it starts at the row of the entry. */
-                spline->start(handPath[0], 3, FIXED(10));
-                handX = PIXELS(28);
-                handY = PIXELS(row * 11 + (GEAR_LIST_Y - 4));
+                spline->start(handPath[0], 3, 0xA00);
+                handX = 28 * ONE_PIXEL;
+                handY = (row * 11 + (GEAR_LIST_Y - 4)) * ONE_PIXEL;
 
                 sprite_turn_off(cursor);
                 play_sound(SE_MENU_BACK, -1);
@@ -1252,9 +1252,9 @@ u8 ShopMenu::gear_input()
                         handPath[1][1] = row * 11 + (GEAR_LIST_Y - 4);
 
                         /* The hand flies in a curve; it starts at the row of the entry. */
-                        spline->start(handPath[0], 3, FIXED(10));
-                        handX = PIXELS(28);
-                        handY = PIXELS(row * 11 + (GEAR_LIST_Y - 4));
+                        spline->start(handPath[0], 3, 0xA00);
+                        handX = 28 * ONE_PIXEL;
+                        handY = (row * 11 + (GEAR_LIST_Y - 4)) * ONE_PIXEL;
 
                         sprite_turn_off(cursor);
                     }
@@ -1565,7 +1565,7 @@ u16 *ShopMenu::draw(u16 *oam)
 
         if (buying == 0)
         {
-            oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1, UDIV(basePrices[pick & 0x7F], 4), oam,
+            oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1, DIV(basePrices[pick & 0x7F], 4), oam,
                                       168, 8, 3, -1, -1);
             oam = draw_number_sprites(NUMBER_RIGHT | NUMBER_FONT_2, rate, oam, 191, 5, 3, 6, 6);
             oam = draw_sprite(oam, 200, 16, 0, OAM_SHAPE_WIDE, 0, TILE_PLUS, 2, 1, 0, 0);
@@ -2033,7 +2033,7 @@ void ShopMenu::texts_step()
 
         if (redrawStep != 1)
         {
-            MEM_FILL(0, description, 27 * 3 * TILE_SIZE_4BPP);
+            gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
             if (buying == 0)
             {
                 if ((pick & 0x7F) < itemCount)
@@ -2081,7 +2081,7 @@ void ShopMenu::texts_step()
 
         if (redrawStep != 2)
         {
-            MEM_FILL(0, list, 18 * 11 * TILE_SIZE_4BPP);
+            gMemFill(0, list, 18 * 11 * TILE_SIZE_4BPP);
             if (buying == 0)
             {
                 s32 pos;
@@ -2209,7 +2209,7 @@ void ShopMenu::texts_step()
 
         if (redrawStep != 1)
         {
-            MEM_FILL(0, question, 26 * 4 * TILE_SIZE_4BPP);
+            gMemFill(0, question, 26 * 4 * TILE_SIZE_4BPP);
             switch (greeting)
             {
             case 1:
@@ -2345,35 +2345,35 @@ void ShopMenu::texts_step()
     }
     else if (redraw == SHOP_TEXTS_FREE)
     {
-        MEM_FILL(0, description, 27 * 3 * TILE_SIZE_4BPP);
+        gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
         textHeap->release(description - script->text->state->bufferOffset);
 
-        MEM_FILL(0, list, 18 * 11 * TILE_SIZE_4BPP);
+        gMemFill(0, list, 18 * 11 * TILE_SIZE_4BPP);
         textHeap->release(list - script->text->state->bufferOffset);
 
-        MEM_FILL(0, question, 26 * 4 * TILE_SIZE_4BPP);
+        gMemFill(0, question, 26 * 4 * TILE_SIZE_4BPP);
         textHeap->release(question - script->text->state->bufferOffset);
 
-        MEM_FILL(0, textMap, BG_MAP_SIZE);
+        gMemFill(0, textMap, BG_MAP_SIZE);
     }
     else if (redraw == SHOP_TEXTS_ALLOC)
     {
         description = textHeap->alloc(27 * 3 * TILE_SIZE_4BPP) + script->text->state->bufferOffset;
-        MEM_FILL(0, description, 27 * 3 * TILE_SIZE_4BPP);
-        MEM_FILL(0, description - script->text->state->bufferOffset, 27 * 3 * TILE_SIZE_4BPP);
+        gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
+        gMemFill(0, description - script->text->state->bufferOffset, 27 * 3 * TILE_SIZE_4BPP);
         fill_tile_rect(textMap, 0x10, 0x88, 0x1B, 3,
                        vram_tile_index(description - script->text->state->bufferOffset) | TILEMAP_PALETTE(14),
                        1);
 
         list = textHeap->alloc(18 * 11 * TILE_SIZE_4BPP) + script->text->state->bufferOffset;
-        MEM_FILL(0, list, 18 * 11 * TILE_SIZE_4BPP);
-        MEM_FILL(0, list - script->text->state->bufferOffset, 18 * 11 * TILE_SIZE_4BPP);
+        gMemFill(0, list, 18 * 11 * TILE_SIZE_4BPP);
+        gMemFill(0, list - script->text->state->bufferOffset, 18 * 11 * TILE_SIZE_4BPP);
         fill_tile_rect(textMap, 0x10, 8, 0x12, 0xB,
                        vram_tile_index(list - script->text->state->bufferOffset) | TILEMAP_PALETTE(14), 1);
 
         question = textHeap->alloc(26 * 4 * TILE_SIZE_4BPP) + script->text->state->bufferOffset;
-        MEM_FILL(0, question, 26 * 4 * TILE_SIZE_4BPP);
-        MEM_FILL(0, question - script->text->state->bufferOffset, 26 * 4 * TILE_SIZE_4BPP);
+        gMemFill(0, question, 26 * 4 * TILE_SIZE_4BPP);
+        gMemFill(0, question - script->text->state->bufferOffset, 26 * 4 * TILE_SIZE_4BPP);
         fill_tile_rect(textMap, 0x10, 0x68, 0x1A, 4,
                        vram_tile_index(question - script->text->state->bufferOffset) | TILEMAP_PALETTE(14),
                        1);
@@ -2405,7 +2405,7 @@ u16 ShopMenu::get_price(u16 price, u8 rateClass, u8 wearers, u8 selling)
 
     if (wearers == WEARERS_BOTH)
     {
-        stache = UDIV(gParty->bros[PARTY_MARIO].stache + gParty->bros[PARTY_LUIGI].stache, 2);
+        stache = DIV(gParty->bros[PARTY_MARIO].stache + gParty->bros[PARTY_LUIGI].stache, 2);
     }
     else
     {
@@ -2420,9 +2420,9 @@ u16 ShopMenu::get_price(u16 price, u8 rateClass, u8 wearers, u8 selling)
         {
             if (price)
             {
-                u32 bonus = UDIV(price, 4);
+                u32 bonus = DIV(price, 4);
 
-                bonus += UDIV(gPriceRateStart[rateClass] * bonus * 2, 100);
+                bonus += DIV(gPriceRateStart[rateClass] * bonus * 2, 100);
                 return bonus;
             }
 
@@ -2430,21 +2430,21 @@ u16 ShopMenu::get_price(u16 price, u8 rateClass, u8 wearers, u8 selling)
         }
 
         if (price)
-            return price - UDIV(gPriceRateStart[rateClass] * price, 100);
+            return price - DIV(gPriceRateStart[rateClass] * price, 100);
         return gPriceRateStart[rateClass];
     }
 
     stache -= gPriceRateStache[rateClass];
-    value = PIXELS(gPriceRateStart[rateClass]);
+    value = gPriceRateStart[rateClass] * ONE_PIXEL;
     for (tier = 0; tier < 5; tier++)
     {
         if (tier != 0)
             prevLimit = gPriceRateLimits[rateClass][tier - 1];
         else
-            prevLimit = PIXELS(gPriceRateStart[rateClass]);
+            prevLimit = gPriceRateStart[rateClass] * ONE_PIXEL;
 
-        steps = UDIV(gPriceRateLimits[rateClass][tier] - prevLimit, gPriceRateSteps[rateClass][tier]);
-        if (UMOD(gPriceRateLimits[rateClass][tier], gPriceRateSteps[rateClass][tier]) != 0)
+        steps = DIV(gPriceRateLimits[rateClass][tier] - prevLimit, gPriceRateSteps[rateClass][tier]);
+        if (MOD(gPriceRateLimits[rateClass][tier], gPriceRateSteps[rateClass][tier]) != 0)
             steps++;
         if (steps >= stache)
         {
@@ -2470,9 +2470,9 @@ u16 ShopMenu::get_price(u16 price, u8 rateClass, u8 wearers, u8 selling)
     {
         if (price)
         {
-            u32 bonus = UDIV(price, 4);
+            u32 bonus = DIV(price, 4);
 
-            bonus += UDIV(value * bonus * 2, 100 << 8);
+            bonus += DIV(value * bonus * 2, 100 << 8);
             return bonus;
         }
 
@@ -2480,7 +2480,7 @@ u16 ShopMenu::get_price(u16 price, u8 rateClass, u8 wearers, u8 selling)
     }
 
     if (price)
-        return price - UDIV(value * price, 100 << 8);
+        return price - DIV(value * price, 100 << 8);
     return value >> 8;
 }
 

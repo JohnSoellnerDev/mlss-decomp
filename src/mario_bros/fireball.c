@@ -85,7 +85,8 @@ void mb_fireball_bounce(struct MbActor *actor)
 
     if (actor->vy < 0)
     {
-        if (CELL_IS_ANY_FLOOR(topLeft) || CELL_IS_ANY_FLOOR(topRight) || CELL_IS_ANY_FLOOR(top))
+        if ((topLeft > CELL_AIR && topLeft < CELL_BACKGROUND) ||
+            (topRight > CELL_AIR && topRight < CELL_BACKGROUND) || (top > CELL_AIR && top < CELL_BACKGROUND))
         {
             actor->vy = -actor->vy;
             bounced = 1;
@@ -93,7 +94,9 @@ void mb_fireball_bounce(struct MbActor *actor)
     }
     else if (actor->vy > 0)
     {
-        if (CELL_IS_ANY_FLOOR(bottomLeft) || CELL_IS_ANY_FLOOR(bottomRight) || CELL_IS_ANY_FLOOR(bottom))
+        if ((bottomLeft > CELL_AIR && bottomLeft < CELL_BACKGROUND) ||
+            (bottomRight > CELL_AIR && bottomRight < CELL_BACKGROUND) ||
+            (bottom > CELL_AIR && bottom < CELL_BACKGROUND))
         {
             actor->vy = -actor->vy;
             bounced = 1;
@@ -102,7 +105,9 @@ void mb_fireball_bounce(struct MbActor *actor)
 
     if (actor->vx < 0)
     {
-        if (CELL_IS_ANY_FLOOR(topLeft) || CELL_IS_ANY_FLOOR(bottomLeft) || CELL_IS_ANY_FLOOR(left))
+        if ((topLeft > CELL_AIR && topLeft < CELL_BACKGROUND) ||
+            (bottomLeft > CELL_AIR && bottomLeft < CELL_BACKGROUND) ||
+            (left > CELL_AIR && left < CELL_BACKGROUND))
         {
             actor->vx = -actor->vx;
             bounced = 1;
@@ -110,7 +115,9 @@ void mb_fireball_bounce(struct MbActor *actor)
     }
     else if (actor->vx > 0)
     {
-        if (CELL_IS_ANY_FLOOR(topRight) || CELL_IS_ANY_FLOOR(bottomRight) || CELL_IS_ANY_FLOOR(right))
+        if ((topRight > CELL_AIR && topRight < CELL_BACKGROUND) ||
+            (bottomRight > CELL_AIR && bottomRight < CELL_BACKGROUND) ||
+            (right > CELL_AIR && right < CELL_BACKGROUND))
         {
             actor->vx = -actor->vx;
             bounced = 1;
@@ -148,7 +155,7 @@ void mb_fireball_check_bump(struct MbActor *actor)
     s16 y = (actor->y >> 8) + 16;
     u8 cell = gMb.game->tileKindAt(x, y);
 
-    if (CELL_IS_BUMP(cell))
+    if (cell >= CELL_BUMP_LEFT && cell <= CELL_BUMP_RIGHT + 1)
     {
         actor->work.fireball->player = mb_bumped_floor_player(x, y);
         mb_fireball_on_bump(actor);

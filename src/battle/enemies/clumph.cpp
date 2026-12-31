@@ -88,10 +88,10 @@ static void clumph_quake_hit(struct Actor *obj)
         play_sound(SE_THUD, -1);
         play_sound(SE_QUAKE, -1);
         sprite_set_action(obj, CLUMPH_STANDS_UP, SAME_SPRITE, 0);
-        effect_spawn_at(EFFECT_CLUMPH_STRIKES, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
-        child = actor_spawn(obj->part, SPRITE_CLUMPH_YELLOW_SPIKES, TO_PIXELS(obj->baseX) - 21,
-                            TO_PIXELS(obj->baseY) + 1, TO_PIXELS(obj->baseZ), 1, 1);
+        effect_spawn_at(EFFECT_CLUMPH_STRIKES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
+        child = actor_spawn(obj->part, SPRITE_CLUMPH_YELLOW_SPIKES, obj->baseX / ONE_PIXEL - 21,
+                            obj->baseY / ONE_PIXEL + 1, obj->baseZ / ONE_PIXEL, 1, 1);
         clumph_spikes_init(child, obj);
         child->dx = 20;
 
@@ -126,7 +126,7 @@ static void quake_dust_spread(struct Actor *obj)
 
     obj->dx += 35;
     obj->work[CIRCLE_RADIUS] += obj->dx;
-    radius = TO_PIXELS(obj->work[CIRCLE_RADIUS]);
+    radius = obj->work[CIRCLE_RADIUS] / ONE_PIXEL;
 
     node = (struct SpriteNode *)&obj->nodes;
     prev = node;
@@ -134,23 +134,23 @@ static void quake_dust_spread(struct Actor *obj)
     for (i = 0; node != NULL; i++, prev = node, node = node->next)
     {
         s32 angle = DIV(i * 96, 6) + 80;
-        s32 x = obj->targetX + COSINE(angle) * radius;
-        s32 y = obj->targetY + (SINE(angle) * radius) / 2;
+        s32 x = obj->targetX + gCosineTable[angle & 0xFF] / 64 * radius;
+        s32 y = obj->targetY + (gSineTable[angle & 0xFF] / 64 * radius) / 2;
 
-        if (PIXELS(gWorld->battleMap->camera_x()) - PIXELS(16) < x &&
-            PIXELS(gWorld->battleMap->camera_x()) + PIXELS(256) > x &&
-            PIXELS(gWorld->battleMap->camera_y()) < y &&
-            PIXELS(gWorld->battleMap->camera_y()) + PIXELS(192) > y)
+        if (gWorld->battleMap->camera_x() * ONE_PIXEL - 16 * ONE_PIXEL < x &&
+            gWorld->battleMap->camera_x() * ONE_PIXEL + 256 * ONE_PIXEL > x &&
+            gWorld->battleMap->camera_y() * ONE_PIXEL < y &&
+            gWorld->battleMap->camera_y() * ONE_PIXEL + 192 * ONE_PIXEL > y)
         {
             visible |= 1;
         }
 
         node->x = x;
         node->y = y;
-        if (y > PIXELS(150))
+        if (y > 150 * ONE_PIXEL)
             node->hidden = 1;
 
-        if (node->y <= PIXELS(64))
+        if (node->y <= 64 * ONE_PIXEL)
         {
             prev->next = NULL;
             while (node != NULL)
@@ -162,10 +162,10 @@ static void quake_dust_spread(struct Actor *obj)
     hero = obj->target;
 
     /* Hurts a hero the ring just passes: within 8 pixels of its radius and less than 8 pixels up. */
-    dx = TO_PIXELS(hero->baseX - obj->targetX);
-    dy = TO_PIXELS(hero->baseY - obj->targetY);
-    dist = SQRT(dx * dx + dy * (dy * 4));
-    if (dist - 8 < radius && radius < dist + 8 && hero->baseZ < PIXELS(8) &&
+    dx = (hero->baseX - obj->targetX) / ONE_PIXEL;
+    dy = (hero->baseY - obj->targetY) / ONE_PIXEL;
+    dist = gSqrt(dx * dx + dy * (dy * 4));
+    if (dist - 8 < radius && radius < dist + 8 && hero->baseZ < 8 * ONE_PIXEL &&
         (hero->side == SIDE_HERO && !hero->hurt))
     {
         enemy_attack_hit(obj, hero, FACE_UNKNOWN);
@@ -177,10 +177,10 @@ static void quake_dust_spread(struct Actor *obj)
         hero = &other->body;
 
         /* Hurts a hero the ring just passes: within 8 pixels of its radius and less than 8 pixels up. */
-        dx = TO_PIXELS(hero->baseX - obj->targetX);
-        dy = TO_PIXELS(hero->baseY - obj->targetY);
-        dist = SQRT(dx * dx + dy * (dy * 4));
-        if (dist - 8 < radius && radius < dist + 8 && hero->baseZ < PIXELS(8) &&
+        dx = (hero->baseX - obj->targetX) / ONE_PIXEL;
+        dy = (hero->baseY - obj->targetY) / ONE_PIXEL;
+        dist = gSqrt(dx * dx + dy * (dy * 4));
+        if (dist - 8 < radius && radius < dist + 8 && hero->baseZ < 8 * ONE_PIXEL &&
             (hero->side == SIDE_HERO && !hero->hurt))
         {
             enemy_attack_hit(obj, hero, FACE_UNKNOWN);
@@ -201,10 +201,10 @@ static void clumph_slow_quake_hit(struct Actor *obj)
         play_sound(SE_THUD, -1);
         play_sound(SE_QUAKE, -1);
         sprite_set_action(obj, CLUMPH_STANDS_UP, SAME_SPRITE, 0);
-        effect_spawn_at(EFFECT_CLUMPH_STRIKES, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
-        child = actor_spawn(obj->part, SPRITE_PINK_SPIKES, TO_PIXELS(obj->baseX) - 21,
-                            TO_PIXELS(obj->baseY) + 1, TO_PIXELS(obj->baseZ), 1, 1);
+        effect_spawn_at(EFFECT_CLUMPH_STRIKES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
+        child = actor_spawn(obj->part, SPRITE_PINK_SPIKES, obj->baseX / ONE_PIXEL - 21,
+                            obj->baseY / ONE_PIXEL + 1, obj->baseZ / ONE_PIXEL, 1, 1);
         clumph_spikes_init(child, obj);
         child->dx = 2;
 
@@ -238,7 +238,7 @@ static void slow_quake_dust_spread(struct Actor *obj)
 
     obj->dx += 5;
     obj->work[CIRCLE_RADIUS] += obj->dx;
-    radius = TO_PIXELS(obj->work[CIRCLE_RADIUS]);
+    radius = obj->work[CIRCLE_RADIUS] / ONE_PIXEL;
 
     node = (struct SpriteNode *)&obj->nodes;
     prev = node;
@@ -246,23 +246,23 @@ static void slow_quake_dust_spread(struct Actor *obj)
     for (i = 0; node != NULL; i++, prev = node, node = node->next)
     {
         s32 angle = DIV(i * 96, 4) + 80;
-        s32 x = obj->targetX + COSINE(angle) * radius;
-        s32 y = obj->targetY + (SINE(angle) * radius) / 2;
+        s32 x = obj->targetX + gCosineTable[angle & 0xFF] / 64 * radius;
+        s32 y = obj->targetY + (gSineTable[angle & 0xFF] / 64 * radius) / 2;
 
-        if (PIXELS(gWorld->battleMap->camera_x()) - PIXELS(16) < x &&
-            PIXELS(gWorld->battleMap->camera_x()) + PIXELS(256) > x &&
-            PIXELS(gWorld->battleMap->camera_y()) < y &&
-            PIXELS(gWorld->battleMap->camera_y()) + PIXELS(192) > y)
+        if (gWorld->battleMap->camera_x() * ONE_PIXEL - 16 * ONE_PIXEL < x &&
+            gWorld->battleMap->camera_x() * ONE_PIXEL + 256 * ONE_PIXEL > x &&
+            gWorld->battleMap->camera_y() * ONE_PIXEL < y &&
+            gWorld->battleMap->camera_y() * ONE_PIXEL + 192 * ONE_PIXEL > y)
         {
             visible |= 1;
         }
 
         node->x = x;
         node->y = y;
-        if (y > PIXELS(150))
+        if (y > 150 * ONE_PIXEL)
             node->hidden = 1;
 
-        if (node->y <= PIXELS(64))
+        if (node->y <= 64 * ONE_PIXEL)
         {
             prev->next = NULL;
             while (node != NULL)
@@ -274,10 +274,10 @@ static void slow_quake_dust_spread(struct Actor *obj)
     hero = obj->target;
 
     /* Hurts a hero the ring just passes: within 8 pixels of its radius and less than 8 pixels up. */
-    dx = TO_PIXELS(hero->baseX - obj->targetX);
-    dy = TO_PIXELS(hero->baseY - obj->targetY);
-    dist = SQRT(dx * dx + dy * (dy * 4));
-    if (dist - 8 < radius && radius < dist + 8 && hero->baseZ < PIXELS(8) &&
+    dx = (hero->baseX - obj->targetX) / ONE_PIXEL;
+    dy = (hero->baseY - obj->targetY) / ONE_PIXEL;
+    dist = gSqrt(dx * dx + dy * (dy * 4));
+    if (dist - 8 < radius && radius < dist + 8 && hero->baseZ < 8 * ONE_PIXEL &&
         (hero->side == SIDE_HERO && !hero->hurt))
     {
         enemy_attack_hit(obj, hero, FACE_UNKNOWN);
@@ -289,10 +289,10 @@ static void slow_quake_dust_spread(struct Actor *obj)
         hero = &other->body;
 
         /* Hurts a hero the ring just passes: within 8 pixels of its radius and less than 8 pixels up. */
-        dx = TO_PIXELS(hero->baseX - obj->targetX);
-        dy = TO_PIXELS(hero->baseY - obj->targetY);
-        dist = SQRT(dx * dx + dy * (dy * 4));
-        if (dist - 8 < radius && radius < dist + 8 && hero->baseZ < PIXELS(8) &&
+        dx = (hero->baseX - obj->targetX) / ONE_PIXEL;
+        dy = (hero->baseY - obj->targetY) / ONE_PIXEL;
+        dist = gSqrt(dx * dx + dy * (dy * 4));
+        if (dist - 8 < radius && radius < dist + 8 && hero->baseZ < 8 * ONE_PIXEL &&
             (hero->side == SIDE_HERO && !hero->hurt))
         {
             enemy_attack_hit(obj, hero, FACE_UNKNOWN);
@@ -330,8 +330,8 @@ static void clumph_quake_start(struct Actor *obj)
 {
     play_sound(SE_SWING, -1);
     sprite_set_action(obj, CLUMPH_RAISES_CLUB, SAME_SPRITE, 0);
-    effect_spawn_at(EFFECT_CLUMPH_RAISES_CLUB, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                    TO_PIXELS(obj->baseZ), obj);
+    effect_spawn_at(EFFECT_CLUMPH_RAISES_CLUB, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                    obj->baseZ / ONE_PIXEL, obj);
     obj->state = clumph_quake_raise;
 }
 
@@ -379,8 +379,8 @@ static void clumph_slow_quake_start(struct Actor *obj)
 {
     play_sound(SE_SWING, -1);
     sprite_set_action(obj, CLUMPH_RAISES_CLUB, SAME_SPRITE, 0);
-    effect_spawn_at(EFFECT_CLUMPH_RAISES_CLUB, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                    TO_PIXELS(obj->baseZ), obj);
+    effect_spawn_at(EFFECT_CLUMPH_RAISES_CLUB, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                    obj->baseZ / ONE_PIXEL, obj);
     obj->state = clumph_slow_quake_raise;
 }
 

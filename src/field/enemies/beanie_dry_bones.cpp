@@ -54,12 +54,12 @@ static void beanie_wander(struct Room *room, struct Enemy *enemy)
             const struct BeanieParams *params = enemy->ai.rec;
             struct FieldObj *bro = *(room->entries + broIndex);
 
-            box[BOX_LEFT] = CELL_PIXELS(params->sight.left);
-            box[BOX_AHEAD] = CELL_PIXELS(params->sight.ahead);
-            box[BOX_ABOVE] = CELL_PIXELS(params->sight.above);
-            box[BOX_RIGHT] = CELL_PIXELS(params->sight.right);
-            box[BOX_BEHIND] = CELL_PIXELS(params->sight.behind);
-            box[BOX_BELOW] = CELL_PIXELS(params->sight.below);
+            box[BOX_LEFT] = params->sight.left * 16;
+            box[BOX_AHEAD] = params->sight.ahead * 16;
+            box[BOX_ABOVE] = params->sight.above * 16;
+            box[BOX_RIGHT] = params->sight.right * 16;
+            box[BOX_BEHIND] = params->sight.behind * 16;
+            box[BOX_BELOW] = params->sight.below * 16;
 
             if (obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
             {
@@ -87,7 +87,9 @@ static void beanie_chase(struct Room *room, struct Enemy *enemy)
         broIndex = room->leader;
     bro = *(room->entries + broIndex);
 
-    dir = VECTOR_DIR8(bro->posX - enemy->posX, bro->posY - enemy->posY);
+    dir = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
+              ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
+              : -1;
     if (dir != enemy->dir)
         enemy->set_dir(dir);
 
@@ -100,17 +102,17 @@ static void beanie_chase(struct Room *room, struct Enemy *enemy)
 
         enemy->state = OBJ_STATE_TURN_WALK;
 
-        box[BOX_LEFT] = CELL_PIXELS(*edge);
+        box[BOX_LEFT] = *edge * 16;
         edge++;
-        box[BOX_AHEAD] = CELL_PIXELS(*edge);
+        box[BOX_AHEAD] = *edge * 16;
         edge++;
-        box[BOX_ABOVE] = CELL_PIXELS(*edge);
+        box[BOX_ABOVE] = *edge * 16;
         edge++;
-        box[BOX_RIGHT] = CELL_PIXELS(*edge);
+        box[BOX_RIGHT] = *edge * 16;
         edge++;
-        box[BOX_BEHIND] = CELL_PIXELS(*edge);
+        box[BOX_BEHIND] = *edge * 16;
         edge++;
-        box[BOX_BELOW] = CELL_PIXELS(*edge);
+        box[BOX_BELOW] = *edge * 16;
 
         if (obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
         {
@@ -141,21 +143,21 @@ static void beanie_zone_wander(struct Room *room, struct Enemy *enemy)
             const struct HuntSensor *sensor = enemy->ai.sensor;
             struct FieldObj *bro = *(room->entries + broIndex);
 
-            box[BOX_LEFT] = CELL_MIDDLE(sensor->zone.left);
-            box[BOX_TOP] = CELL_MIDDLE(sensor->zone.top);
-            box[BOX_RIGHT] = CELL_MIDDLE(sensor->zone.right);
-            box[BOX_BOTTOM] = CELL_MIDDLE(sensor->zone.bottom);
+            box[BOX_LEFT] = sensor->zone.left * 16 + 8;
+            box[BOX_TOP] = sensor->zone.top * 16 + 8;
+            box[BOX_RIGHT] = sensor->zone.right * 16 + 8;
+            box[BOX_BOTTOM] = sensor->zone.bottom * 16 + 8;
 
             if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
             {
                 const struct BeanieParams *params = enemy->ai.rec;
 
-                box[BOX_LEFT] = CELL_PIXELS(params->sight.left);
-                box[BOX_AHEAD] = CELL_PIXELS(params->sight.ahead);
-                box[BOX_ABOVE] = CELL_PIXELS(params->sight.above);
-                box[BOX_RIGHT] = CELL_PIXELS(params->sight.right);
-                box[BOX_BEHIND] = CELL_PIXELS(params->sight.behind);
-                box[BOX_BELOW] = CELL_PIXELS(params->sight.below);
+                box[BOX_LEFT] = params->sight.left * 16;
+                box[BOX_AHEAD] = params->sight.ahead * 16;
+                box[BOX_ABOVE] = params->sight.above * 16;
+                box[BOX_RIGHT] = params->sight.right * 16;
+                box[BOX_BEHIND] = params->sight.behind * 16;
+                box[BOX_BELOW] = params->sight.below * 16;
 
                 if (obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
                 {
@@ -186,7 +188,9 @@ static void beanie_zone_chase(struct Room *room, struct Enemy *enemy)
         broIndex = room->leader;
     bro = *(room->entries + broIndex);
 
-    heading = VECTOR_DIR8(bro->posX - enemy->posX, bro->posY - enemy->posY);
+    heading = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
+                  ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
+                  : -1;
     if (heading != enemy->dir)
         enemy->set_dir(heading);
 
@@ -199,10 +203,10 @@ static void beanie_zone_chase(struct Room *room, struct Enemy *enemy)
 
         bro = *(room->entries + broIndex);
 
-        box[BOX_LEFT] = CELL_MIDDLE(sensor->zone.left);
-        box[BOX_TOP] = CELL_MIDDLE(sensor->zone.top);
-        box[BOX_RIGHT] = CELL_MIDDLE(sensor->zone.right);
-        box[BOX_BOTTOM] = CELL_MIDDLE(sensor->zone.bottom);
+        box[BOX_LEFT] = sensor->zone.left * 16 + 8;
+        box[BOX_TOP] = sensor->zone.top * 16 + 8;
+        box[BOX_RIGHT] = sensor->zone.right * 16 + 8;
+        box[BOX_BOTTOM] = sensor->zone.bottom * 16 + 8;
 
         enemy->state = OBJ_STATE_TURN_WALK;
 
@@ -210,17 +214,17 @@ static void beanie_zone_chase(struct Room *room, struct Enemy *enemy)
         {
             const s8 *edge = &((const struct BeanieParams *)ai->rec)->attack.left;
 
-            box[BOX_LEFT] = CELL_PIXELS(*edge);
+            box[BOX_LEFT] = *edge * 16;
             edge++;
-            box[BOX_AHEAD] = CELL_PIXELS(*edge);
+            box[BOX_AHEAD] = *edge * 16;
             edge++;
-            box[BOX_ABOVE] = CELL_PIXELS(*edge);
+            box[BOX_ABOVE] = *edge * 16;
             edge++;
-            box[BOX_RIGHT] = CELL_PIXELS(*edge);
+            box[BOX_RIGHT] = *edge * 16;
             edge++;
-            box[BOX_BEHIND] = CELL_PIXELS(*edge);
+            box[BOX_BEHIND] = *edge * 16;
             edge++;
-            box[BOX_BELOW] = CELL_PIXELS(*edge);
+            box[BOX_BELOW] = *edge * 16;
 
             if (obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
             {
@@ -248,7 +252,7 @@ static void beanie_enter_wander(struct Room *room, struct Enemy *enemy)
 {
     enemy_load_packed_wander(enemy, 0);
     enemy_load_area_tiles(enemy, 0);
-    enemy_load_timer(enemy, OFFSET_OF(struct HuntParams, lookInterval) / 2);
+    enemy_load_timer(enemy, HUNT_LOOK_INTERVAL);
     enemy->ai.state = beanie_wander;
     enemy->ai.steps.now = enemy_start_wander_move;
     enemy->ai.steps.next = enemy_start_wander_move;
@@ -258,7 +262,7 @@ static void beanie_enter_wander(struct Room *room, struct Enemy *enemy)
 /* Loads the parameters of the chase and changes to ai.nextState. */
 static void beanie_enter_chase(struct Room *room, struct Enemy *enemy)
 {
-    enemy_load_packed_wander(enemy, OFFSET_OF(struct HuntParams, chase) / 2);
+    enemy_load_packed_wander(enemy, HUNT_CHASE);
     enemy->ai.state = enemy->ai.nextState;
     enemy->ai.steps.now = enemy_start_notice;
     enemy->ai.steps.next = enemy_start_notice;
@@ -277,7 +281,7 @@ static void beanie_dash(struct Room *room, struct Enemy *enemy)
     {
         if (rand_below(100, mt19937_next()) < ((const struct BeanieParams *)enemy->ai.rec)->glideChance)
         {
-            enemy_load_waits(enemy, OFFSET_OF(struct BeanieParams, glideWait) / 2);
+            enemy_load_waits(enemy, BEANIE_GLIDE_WAIT);
             steps->now = beanie_start_rest;
             enemy->ai.steps.next = beanie_start_rest;
             enemy->ai.state = beanie_rest;
@@ -298,7 +302,7 @@ static void beanie_rest(struct Room *room, struct Enemy *enemy)
 
     if (enemy->ai.ready)
     {
-        enemy_load_packed_wander(enemy, OFFSET_OF(struct BeanieParams, glide) / 2);
+        enemy_load_packed_wander(enemy, BEANIE_GLIDE);
         steps->now = beanie_start_return;
         enemy->ai.steps.next = beanie_start_return;
         enemy->ai.state = enemy_run_until_ready;
@@ -317,7 +321,7 @@ static void beanie_zone_enter_wander(struct Room *room, struct Enemy *enemy)
 {
     enemy_load_packed_wander(enemy, 0);
     enemy_load_area_tiles(enemy, 0);
-    enemy_load_timer(enemy, OFFSET_OF(struct HuntParams, lookInterval) / 2);
+    enemy_load_timer(enemy, HUNT_LOOK_INTERVAL);
     enemy->ai.state = beanie_zone_wander;
     enemy->ai.steps.now = enemy_start_wander_move;
     enemy->ai.steps.next = enemy_start_wander_move;
@@ -340,12 +344,12 @@ static void dry_bones_wander(struct Room *room, struct Enemy *enemy)
             struct FieldObj *bro = *(room->entries + broIndex);
             const struct HuntParams *params = enemy->ai.rec;
 
-            box[BOX_LEFT] = CELL_PIXELS(params->sight.left);
-            box[BOX_AHEAD] = CELL_PIXELS(params->sight.ahead);
-            box[BOX_ABOVE] = CELL_PIXELS(params->sight.above);
-            box[BOX_RIGHT] = CELL_PIXELS(params->sight.right);
-            box[BOX_BEHIND] = CELL_PIXELS(params->sight.behind);
-            box[BOX_BELOW] = CELL_PIXELS(params->sight.below);
+            box[BOX_LEFT] = params->sight.left * 16;
+            box[BOX_AHEAD] = params->sight.ahead * 16;
+            box[BOX_ABOVE] = params->sight.above * 16;
+            box[BOX_RIGHT] = params->sight.right * 16;
+            box[BOX_BEHIND] = params->sight.behind * 16;
+            box[BOX_BELOW] = params->sight.below * 16;
 
             if (obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
             {
@@ -391,26 +395,26 @@ static void dry_bones_ready_skull(struct Room *room, struct Enemy *enemy, struct
 
     spawnX = enemy->posX;
     spawnY = enemy->posY;
-    spawnZ = enemy->posZ + enemy->zOffset + PIXELS(6);
+    spawnZ = enemy->posZ + enemy->zOffset + 6 * ONE_PIXEL;
 
     switch (enemy->dir)
     {
     case DIR8_UP:
-        spawnY -= PIXELS(1);
+        spawnY -= ONE_PIXEL;
         break;
 
     case DIR8_RIGHT:
-        spawnX += PIXELS(8);
-        spawnY += PIXELS(1);
+        spawnX += 8 * ONE_PIXEL;
+        spawnY += ONE_PIXEL;
         break;
 
     case DIR8_DOWN:
-        spawnY += PIXELS(1);
+        spawnY += ONE_PIXEL;
         break;
 
     default:
-        spawnX -= PIXELS(8);
-        spawnY += PIXELS(1);
+        spawnX -= 8 * ONE_PIXEL;
+        spawnY += ONE_PIXEL;
         break;
     }
 
@@ -463,8 +467,8 @@ static void dry_bones_throw_skull(struct Room *room, struct Enemy *enemy, struct
     s32 x;
     s32 y;
 
-    dist = SQRT((bro->posX - skull->posX) / 4 * (bro->posX - skull->posX) / 4 +
-                (bro->posY - skull->posY) / 4 * (bro->posY - skull->posY) / 4);
+    dist = gSqrt((bro->posX - skull->posX) / 4 * (bro->posX - skull->posX) / 4 +
+                 (bro->posY - skull->posY) / 4 * (bro->posY - skull->posY) / 4);
     y = skull->ai.params.wander.length[rand_below(2, mt19937_next())];
     x = ((bro->posX - skull->posX) << 6) / dist * y + skull->posX;
     y = ((bro->posY - skull->posY) << 6) / dist * y + skull->posY;
@@ -520,21 +524,21 @@ static void dry_bones_zone_wander(struct Room *room, struct Enemy *enemy)
             struct FieldObj *bro = *(room->entries + broIndex);
             const struct HuntSensor *sensor = enemy->ai.sensor;
 
-            box[BOX_LEFT] = CELL_MIDDLE(sensor->zone.left);
-            box[BOX_TOP] = CELL_MIDDLE(sensor->zone.top);
-            box[BOX_RIGHT] = CELL_MIDDLE(sensor->zone.right);
-            box[BOX_BOTTOM] = CELL_MIDDLE(sensor->zone.bottom);
+            box[BOX_LEFT] = sensor->zone.left * 16 + 8;
+            box[BOX_TOP] = sensor->zone.top * 16 + 8;
+            box[BOX_RIGHT] = sensor->zone.right * 16 + 8;
+            box[BOX_BOTTOM] = sensor->zone.bottom * 16 + 8;
 
             if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
             {
                 const struct HuntParams *params = enemy->ai.rec;
 
-                box[BOX_LEFT] = CELL_PIXELS(params->sight.left);
-                box[BOX_AHEAD] = CELL_PIXELS(params->sight.ahead);
-                box[BOX_ABOVE] = CELL_PIXELS(params->sight.above);
-                box[BOX_RIGHT] = CELL_PIXELS(params->sight.right);
-                box[BOX_BEHIND] = CELL_PIXELS(params->sight.behind);
-                box[BOX_BELOW] = CELL_PIXELS(params->sight.below);
+                box[BOX_LEFT] = params->sight.left * 16;
+                box[BOX_AHEAD] = params->sight.ahead * 16;
+                box[BOX_ABOVE] = params->sight.above * 16;
+                box[BOX_RIGHT] = params->sight.right * 16;
+                box[BOX_BEHIND] = params->sight.behind * 16;
+                box[BOX_BELOW] = params->sight.below * 16;
 
                 if (obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
                 {
@@ -569,21 +573,21 @@ static void dry_bones_zone_throw(struct Room *room, struct Enemy *enemy)
         struct FieldObj *bro = *(room->entries + broIndex);
         const struct HuntSensor *sensor = enemy->ai.sensor;
 
-        box[BOX_LEFT] = CELL_MIDDLE(sensor->zone.left);
-        box[BOX_TOP] = CELL_MIDDLE(sensor->zone.top);
-        box[BOX_RIGHT] = CELL_MIDDLE(sensor->zone.right);
-        box[BOX_BOTTOM] = CELL_MIDDLE(sensor->zone.bottom);
+        box[BOX_LEFT] = sensor->zone.left * 16 + 8;
+        box[BOX_TOP] = sensor->zone.top * 16 + 8;
+        box[BOX_RIGHT] = sensor->zone.right * 16 + 8;
+        box[BOX_BOTTOM] = sensor->zone.bottom * 16 + 8;
 
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
             const struct HuntParams *params = enemy->ai.rec;
 
-            box[BOX_LEFT] = CELL_PIXELS(params->sight.left);
-            box[BOX_AHEAD] = CELL_PIXELS(params->sight.ahead);
-            box[BOX_ABOVE] = CELL_PIXELS(params->sight.above);
-            box[BOX_RIGHT] = CELL_PIXELS(params->sight.right);
-            box[BOX_BEHIND] = CELL_PIXELS(params->sight.behind);
-            box[BOX_BELOW] = CELL_PIXELS(params->sight.below);
+            box[BOX_LEFT] = params->sight.left * 16;
+            box[BOX_AHEAD] = params->sight.ahead * 16;
+            box[BOX_ABOVE] = params->sight.above * 16;
+            box[BOX_RIGHT] = params->sight.right * 16;
+            box[BOX_BEHIND] = params->sight.behind * 16;
+            box[BOX_BELOW] = params->sight.below * 16;
 
             if (obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
             {
@@ -617,8 +621,8 @@ static void dry_bones_enter_wander(struct Room *room, struct Enemy *enemy)
 {
     enemy_load_packed_wander(enemy, 0);
     enemy_load_area_tiles(enemy, 0);
-    enemy_load_timer(enemy, OFFSET_OF(struct HuntParams, lookInterval) / 2);
-    enemy_load_packed_wander((struct Enemy *)enemy->body, OFFSET_OF(struct HuntParams, chase) / 2);
+    enemy_load_timer(enemy, HUNT_LOOK_INTERVAL);
+    enemy_load_packed_wander((struct Enemy *)enemy->body, HUNT_CHASE);
     enemy->ai.state = dry_bones_wander;
     enemy->ai.steps.now = enemy_start_wander_move;
     enemy->ai.steps.next = enemy_start_wander_move;
@@ -657,8 +661,8 @@ static void dry_bones_zone_enter_wander(struct Room *room, struct Enemy *enemy)
 {
     enemy_load_packed_wander(enemy, 0);
     enemy_load_area_tiles(enemy, 0);
-    enemy_load_timer(enemy, OFFSET_OF(struct HuntParams, lookInterval) / 2);
-    enemy_load_packed_wander((struct Enemy *)enemy->body, OFFSET_OF(struct HuntParams, chase) / 2);
+    enemy_load_timer(enemy, HUNT_LOOK_INTERVAL);
+    enemy_load_packed_wander((struct Enemy *)enemy->body, HUNT_CHASE);
     enemy->ai.state = dry_bones_zone_wander;
     enemy->ai.steps.now = enemy_start_wander_move;
     enemy->ai.steps.next = enemy_start_wander_move;

@@ -43,7 +43,7 @@
 #define SE_BLOCKS_TURN 0x78
 
 /* a figure jump's vertical speed (dh, added to its height) drops by this each frame */
-#define KEY_JUMP_GRAVITY FIXED(0.7)
+#define KEY_JUMP_GRAVITY 0xB3
 
 /* In a list of kinds: the blank block, which does not count from the base of the list */
 #define KIND_BLANK 0x7F
@@ -51,13 +51,14 @@
 /* work[ICON_STATE] of a command block (set by command_ring_update) */
 #define CMD_BLOCK_STATE_NORMAL 0
 
-#define CMD_BLOCK_STATE_DISABLED     1          /* greyed out: a jump bounces off it but can't pick it */
-#define CMD_BLOCK_STATE_PASS_THROUGH 2          /* a jump goes through it */
-#define COMMAND_GREYED               5          /* the first of the pictures of greyed out blocks */
-#define RING_RADIUS                  PIXELS(32) /* when it is open */
-#define RING_EYE_HEIGHT PIXELS(100) /* of the one who looks at it; blocks further back are drawn higher */
-#define RING_BLOCK_Z    PIXELS(48)  /* the blocks float this high above the bro */
-#define CMD_BLOCK_TOP_Z PIXELS(48)  /* height (8.8) a bro's head reaches when it hits a command block */
+#define CMD_BLOCK_STATE_DISABLED     1 /* greyed out: a jump bounces off it but can't pick it */
+#define CMD_BLOCK_STATE_PASS_THROUGH 2 /* a jump goes through it */
+#define COMMAND_GREYED               5 /* the first of the pictures of greyed out blocks */
+#define RING_RADIUS                  (32 * ONE_PIXEL) /* when it is open */
+#define RING_EYE_HEIGHT \
+    (100 * ONE_PIXEL) /* of the one who looks at it; blocks further back are drawn higher */
+#define RING_BLOCK_Z    (48 * ONE_PIXEL) /* the blocks float this high above the bro */
+#define CMD_BLOCK_TOP_Z (48 * ONE_PIXEL) /* height (8.8) a bro's head reaches when it hits a command block */
 
 extern u8 gCommandLabelTiles[];
 
@@ -192,7 +193,7 @@ static void bro_jump_start(struct TaskNode *task)
     }
 
     play_sound(SE_BRO_JUMP, -1);
-    bro->dh = jump_speed(PIXELS(32), KEY_JUMP_GRAVITY);
+    bro->dh = jump_speed(32 * ONE_PIXEL, KEY_JUMP_GRAVITY);
 
     if (bro == &gWorld->active->body)
         sprite_set_action(bro, gWorld->active->body.hitMario ? HERO_JUMP : HERO_JUMP_UP, SAME_SPRITE, 0);
@@ -333,8 +334,8 @@ static void command_ring_fill(struct CommandRing *ring)
         slot = gWorld->commandBlocks[i];
         if (slot == NULL)
         {
-            slot = actor_spawn(NULL, SPRITE_BATTLE_ICONS, TO_PIXELS(gWorld->active->body.baseX),
-                               TO_PIXELS(gWorld->active->body.baseY), 48, 0, 1);
+            slot = actor_spawn(NULL, SPRITE_BATTLE_ICONS, gWorld->active->body.baseX / ONE_PIXEL,
+                               gWorld->active->body.baseY / ONE_PIXEL, 48, 0, 1);
             slot->drawGroup = -1;
             slot->shadow = 1;
             gWorld->commandBlocks[i] = slot;
@@ -372,7 +373,7 @@ static void command_ring_open(struct CommandRing *ring)
 {
     command_ring_update(ring);
 
-    if ((gWorld->blockRadius += FIXED(4)) >= RING_RADIUS)
+    if ((gWorld->blockRadius += 0x400) >= RING_RADIUS)
     {
         gWorld->blockRadius = RING_RADIUS;
 
@@ -399,7 +400,7 @@ void command_ring_close(struct CommandRing *ring)
     command_ring_update(ring);
     ring->fn = command_ring_close;
 
-    if ((gWorld->blockRadius -= PIXELS(4)) <= 0)
+    if ((gWorld->blockRadius -= 4 * ONE_PIXEL) <= 0)
     {
         for (i = 0; i < 5; i++)
         {
@@ -545,8 +546,8 @@ static void command_ring_update(struct CommandRing *ring)
         if (count > 1)
         {
             ownAngle = DIV(i << 8, count) - angle;
-            dx = (ringRadius * SINE(ownAngle)) / 256;
-            dy = (ringRadius * COSINE(ownAngle)) / 256 - RING_RADIUS;
+            dx = (ringRadius * (gSineTable[ownAngle & 0xFF] / 64)) / 256;
+            dy = (ringRadius * (gCosineTable[ownAngle & 0xFF] / 64)) / 256 - RING_RADIUS;
             scale = DIV(3200 * 4096, 3200 - dy / 16);
 
             slot->posX = activeX + (dx * scale) / 4096;
@@ -568,7 +569,7 @@ static void command_ring_update(struct CommandRing *ring)
                 slot->posZ += ring->hopSpeed;
                 ring->hopSpeed -= 128;
 
-                if (SINE(1) * 2 + RING_BLOCK_Z >= slot->posZ)
+                if (gSineTable[1] / 64 * 2 + RING_BLOCK_Z >= slot->posZ)
                 {
                     slot->timer = 0;
                     ring->hopSpeed = 0;
@@ -576,7 +577,7 @@ static void command_ring_update(struct CommandRing *ring)
             }
             else
             {
-                slot->posZ = SINE(slot->timer++ * 4 + 1) * 2 + RING_BLOCK_Z;
+                slot->posZ = gSineTable[(slot->timer++ * 4 + 1) & 0xFF] / 64 * 2 + RING_BLOCK_Z;
             }
         }
         else
@@ -587,8 +588,8 @@ static void command_ring_update(struct CommandRing *ring)
         if (state == CMD_BLOCK_STATE_PASS_THROUGH)
         {
             slot->sprite->objMode = OBJ_MODE_BLEND;
-            slot->sprite->scaleX = FIXED(0.5);
-            slot->sprite->scaleY = FIXED(0.5);
+            slot->sprite->scaleX = 0x80;
+            slot->sprite->scaleY = 0x80;
         }
         else
         {
@@ -687,7 +688,7 @@ static struct BlockFlight *command_block_fly(struct Actor *block, s32 x, s32 y, 
     arc_through_peak(&offsetX, &offsetY, block->posZ, height, peak);
     block->work[2] = offsetX;
     block->work[3] = offsetY;
-    block->motionSpeed = DIV(FIXED(0.7) * 0x4000, offsetX / 32 * offsetX / 64);
+    block->motionSpeed = DIV(0xB3 * 0x4000, offsetX / 32 * offsetX / 64);
 
     block->targetX = x;
     block->targetY = y;
@@ -695,8 +696,8 @@ static struct BlockFlight *command_block_fly(struct Actor *block, s32 x, s32 y, 
     block->ground = peak;
     block->dhStep = block->sprite->scaleX;
 
-    motion->startX = TO_PIXELS(block->baseX);
-    motion->startY = TO_PIXELS(block->baseY);
+    motion->startX = block->baseX / ONE_PIXEL;
+    motion->startY = block->baseY / ONE_PIXEL;
     motion->progress = 0;
 
     return motion;
@@ -722,8 +723,8 @@ static void command_block_fly_step(struct BlockFlight *task)
         block->posX = block->targetX;
         block->posY = block->targetY;
         block->posZ = block->targetZ;
-        block->sprite->scaleX = FIXED(1);
-        block->sprite->scaleY = FIXED(1);
+        block->sprite->scaleX = 0x100;
+        block->sprite->scaleY = 0x100;
 
         task->fn = NULL;
         block->state = NULL;
@@ -731,19 +732,19 @@ static void command_block_fly_step(struct BlockFlight *task)
     else
     {
         t = task->progress;
-        fromX = PIXELS(task->startX);
-        fromY = PIXELS(task->startY);
+        fromX = task->startX * ONE_PIXEL;
+        fromY = task->startY * ONE_PIXEL;
         toX = block->targetX;
         toY = block->targetY;
 
-        /* the part of the way done, FIXED(1) = all */
+        /* the part of the way done, 0x100 = all */
         frac = t / 64;
         block->posX = fromX + (frac * (toX - fromX)) / 256;
         block->posY = fromY + (frac * (toY - fromY)) / 256;
         block->posZ = parabola_height(t, block->work[2], block->work[3], block->ground);
         startScale = block->dhStep;
         sprite = block->sprite;
-        sprite->scaleY = sprite->scaleX = startScale + (frac * (FIXED(1) - startScale)) / 256;
+        sprite->scaleY = sprite->scaleX = startScale + (frac * (0x100 - startScale)) / 256;
     }
 }
 
@@ -804,7 +805,7 @@ s32 command_block_check_hit(u32 slot)
     if (bro->dh < 0)
         return 0;
 
-    topZ = CMD_BLOCK_TOP_Z - PIXELS(part_height(bro->part));
+    topZ = CMD_BLOCK_TOP_Z - part_height(bro->part) * ONE_PIXEL;
     if (bro->posZ < topZ)
         return 0;
 
@@ -830,14 +831,14 @@ s32 command_block_check_hit(u32 slot)
     return 1;
 }
 
-/* Squeezes a digit that rolls to this part of its height (FIXED). */
+/* Squeezes a digit that rolls to this part of its height (0x100 = all of it). */
 static void digit_set_height(s32 affineSlot, s32 height)
 {
     struct OamAffineParams *affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + affineSlot;
-    affine->pa = FIXED(1);
+    affine->pa = 0x100;
     affine->pb = 0;
     affine->pc = 0;
-    affine->pd = DIV(FIXED(1) * 256, height);
+    affine->pd = DIV(0x100 * 256, height);
 }
 
 /* While the player chooses, A makes Mario jump and B Luigi: that way the bro hits a command block. */
@@ -887,7 +888,7 @@ s32 command_ring_show(u32 count, u8 *kinds, u32 base)
 
 static void command_ring_refill(struct CommandRing *ring)
 {
-    if ((gWorld->blockRadius -= FIXED(4)) > 0)
+    if ((gWorld->blockRadius -= 0x400) > 0)
     {
         command_ring_update(ring);
     }
@@ -921,12 +922,12 @@ struct BlockFlight *command_block_take_out(void)
     s32 index = gWorld->commandRing->index;
     struct Actor *block = gWorld->commandBlocks[index];
     struct ActorPart *active = gWorld->active;
-    s32 targetY = active->body.baseY - PIXELS(8);
+    s32 targetY = active->body.baseY - 8 * ONE_PIXEL;
     struct Actor *none = NULL;
 
     gWorld->takenBlock[0] = block;
     gWorld->commandBlocks[index] = none;
-    return command_block_fly(block, active->body.baseX - PIXELS(32), targetY, 0, PIXELS(56));
+    return command_block_fly(block, active->body.baseX - 32 * ONE_PIXEL, targetY, 0, 56 * ONE_PIXEL);
 }
 
 struct BlockFlight *command_block_put_back(void)
@@ -940,7 +941,7 @@ struct BlockFlight *command_block_put_back(void)
     }
 
     return command_block_fly(held, gWorld->active->body.baseX, gWorld->active->body.baseY, RING_BLOCK_Z,
-                             PIXELS(56));
+                             56 * ONE_PIXEL);
 }
 
 void draw_digits_mario(u32 value, u32 x, s32 y, s32 centred)
@@ -1011,8 +1012,8 @@ void draw_big_number_rolling(u32 oldDigits, u32 newDigits, s32 x, s32 y, u32 ang
         oam = gSys.oamCur;
         startX = x;
         startY = y;
-        sine = SINE(angle);
-        cosine = COSINE(angle);
+        sine = gSineTable[angle & 0xFF] / 64;
+        cosine = gCosineTable[angle & 0xFF] / 64;
         affineSlot = gWorld->affineNext;
 
         digit_set_height(affineSlot, sine);
@@ -1075,8 +1076,8 @@ static void draw_number_rolling(u32 oldDigits, u32 newDigits, s32 x, s32 y, u32 
         oam = gSys.oamCur;
         startX = x;
         startY = y;
-        sine = SINE(angle);
-        cosine = COSINE(angle);
+        sine = gSineTable[angle & 0xFF] / 64;
+        cosine = gCosineTable[angle & 0xFF] / 64;
         affineSlot = gWorld->affineNext;
 
         digit_set_height(affineSlot, sine);
@@ -1143,7 +1144,7 @@ void draw_battle_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred)
 
     if (scale <= 0)
         return;
-    if (scale >= FIXED(1))
+    if (scale >= 0x100)
     {
         draw_digits_mario(digits, x, y, 0);
         return;
@@ -1151,7 +1152,7 @@ void draw_battle_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred)
 
     oam = gSys.oamCur;
     slot = gWorld->affineNext--;
-    invScale = DIV(FIXED(1) * 256, scale);
+    invScale = DIV(0x100 * 256, scale);
     affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + slot;
     affine->pa = invScale;
     affine->pb = 0;
@@ -1279,9 +1280,9 @@ void cursor_place(s32 x, s32 y, s32 z, s32 mode, u32 picture)
             sprite_set_action(cursor, action, SAME_SPRITE, 0);
     }
 
-    x = PIXELS(x);
-    y = PIXELS(y);
-    z = PIXELS(z);
+    x = x * ONE_PIXEL;
+    y = y * ONE_PIXEL;
+    z = z * ONE_PIXEL;
     if (cursor->targetX != x || cursor->targetY != y || cursor->targetZ != z)
     {
         cursor->targetX = x;
@@ -1289,7 +1290,7 @@ void cursor_place(s32 x, s32 y, s32 z, s32 mode, u32 picture)
         cursor->targetZ = z;
 
         cursor->arrived = 1;
-        cursor->motionSpeed = FIXED(16);
+        cursor->motionSpeed = 0x1000;
         handle = cursor->motionLeft;
         start_motion(cursor);
 
@@ -1307,21 +1308,21 @@ void cursor_point_at_part(struct ActorPart *part, s32 action)
 
     if (action >= CURSOR_ON_BRO)
     {
-        x = TO_PIXELS(part->body.baseX) + 32;
-        y = TO_PIXELS(part->body.baseY);
+        x = part->body.baseX / ONE_PIXEL + 32;
+        y = part->body.baseY / ONE_PIXEL;
         z = 4;
     }
     else if (part->body.side == SIDE_OUT)
     {
-        x = TO_PIXELS(part->body.baseX) + part->setup->ofsX;
-        y = TO_PIXELS(part->body.baseY) + part->setup->ofsY;
-        z = TO_PIXELS(part->body.baseZ) + 16;
+        x = part->body.baseX / ONE_PIXEL + part->setup->ofsX;
+        y = part->body.baseY / ONE_PIXEL + part->setup->ofsY;
+        z = part->body.baseZ / ONE_PIXEL + 16;
     }
     else
     {
-        x = TO_PIXELS(part->body.baseX) + part->setup->ofsX;
-        y = TO_PIXELS(part->body.baseY) + part->setup->ofsY;
-        z = TO_PIXELS(part->body.baseZ) + part_height(part);
+        x = part->body.baseX / ONE_PIXEL + part->setup->ofsX;
+        y = part->body.baseY / ONE_PIXEL + part->setup->ofsY;
+        z = part->body.baseZ / ONE_PIXEL + part_height(part);
     }
 
     cursor_place(x, y, z, action, SPRITE_BATTLE_ICONS);
@@ -1381,20 +1382,20 @@ void cursor_set_position(s32 x, s32 y, s32 z)
 {
     struct Actor *cursor = gWorld->cursor;
 
-    cursor->targetX = PIXELS(x);
-    cursor->posX = PIXELS(x);
-    cursor->targetY = PIXELS(y);
-    cursor->posY = PIXELS(y);
-    cursor->targetZ = PIXELS(z);
-    cursor->posZ = PIXELS(z);
+    cursor->targetX = x * ONE_PIXEL;
+    cursor->posX = x * ONE_PIXEL;
+    cursor->targetY = y * ONE_PIXEL;
+    cursor->posY = y * ONE_PIXEL;
+    cursor->targetZ = z * ONE_PIXEL;
+    cursor->posZ = z * ONE_PIXEL;
 }
 
 void cursor_point_at_active(s32 frame)
 {
     struct ActorPart *active = gWorld->active;
 
-    cursor_place(TO_PIXELS(active->body.baseX) - 4, TO_PIXELS(active->body.baseY),
-                 TO_PIXELS(active->homeZ) + 24, frame, SPRITE_BATTLE_ICONS);
+    cursor_place(active->body.baseX / ONE_PIXEL - 4, active->body.baseY / ONE_PIXEL,
+                 active->homeZ / ONE_PIXEL + 24, frame, SPRITE_BATTLE_ICONS);
 }
 
 static void cursor_glide_step(struct TaskNode *task)
@@ -1442,7 +1443,7 @@ void bros_level_icon_step(u16 block)
 
 void bros_level_icon_load(void)
 {
-    queue_tile_upload(0, (u8 *)gBattlePictures + *(gBattlePictures + gBattlePictureIds[8]),
+    queue_tile_upload(0, gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[8]],
                       gWorkBuf->lines.tiles.animTiles, -1, NULL, 0);
     gWorld->uploadState = 0;
 }
@@ -1485,8 +1486,7 @@ static void hint_window_show_text(struct HintWindow *task)
     text = hint_text_next();
     task->fits = measure_text(3, text, 0) < 104;
 
-    /* gMemRoutines + 0: the IWRAM fill routine (value, dst, bytes) */
-    MEM_FILL(0, tiles, 34 * TILE_SIZE_4BPP);
+    gMemFill(0, tiles, 34 * TILE_SIZE_4BPP);
     printer->text = text;
     printer->x = 0;
     printer->y = 13;
@@ -1517,9 +1517,9 @@ static void hint_window_scroll_text(struct RasterNode *task)
     window = gWorld->hintWindow;
     timerNext = window->scroll;
 
-    if (window->scroll >= PIXELS(8))
+    if (window->scroll >= 8 * ONE_PIXEL)
     {
-        timerNext -= PIXELS(8);
+        timerNext -= 8 * ONE_PIXEL;
         window->scroll = timerNext;
 
         /* the text moves one tile to the left, the last column is cleared */
@@ -1667,7 +1667,7 @@ static void list_window_fill(struct ListWindow *list)
 
     if (row == 0)
     {
-        MEM_FILL(0, tiles, 135 * TILE_SIZE_4BPP);
+        gMemFill(0, tiles, 135 * TILE_SIZE_4BPP);
     }
 
     scroll = gWorld->listScroll[kind];
@@ -2606,7 +2606,7 @@ void hp_panels_create(void)
 
 void hp_panel_load_tiles(void)
 {
-    queue_tile_upload(0, (u8 *)gBattlePictures + *(gBattlePictures + gBattlePictureIds[7]),
+    queue_tile_upload(0, gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[7]],
                       gWorld->tileBank + 196 * TILE_SIZE_4BPP, 72 * TILE_SIZE_4BPP, NULL, 0);
 }
 
@@ -2742,8 +2742,8 @@ static void dodge_sign_update(u32 index)
     }
 
     sprite_set_anim(sprite, frame, -1, NULL, 0);
-    sprite->x = TO_PIXELS(bro->homeX) - 14;
-    sprite->y = TO_PIXELS(bro->homeY - bro->homeZ) - 52;
+    sprite->x = bro->homeX / ONE_PIXEL - 14;
+    sprite->y = (bro->homeY - bro->homeZ) / ONE_PIXEL - 52;
     sprite->prio3 = 1;
     sprite->prio2 = 1;
     sprite->prio1 = 1;
@@ -2754,7 +2754,7 @@ static void dodge_sign_update(u32 index)
 
     if (((sign->index >> 1) & 0xF) == gWorld->dodge)
     {
-        if (sprite->scaleX == FIXED(1))
+        if (sprite->scaleX == 0x100)
         {
             sprite_show(sprite);
             sign->fn = dodge_sign_idle;
@@ -2767,8 +2767,8 @@ static void dodge_sign_update(u32 index)
     }
     else
     {
-        sprite->scaleY = FIXED(4);
-        sprite->scaleX = FIXED(4);
+        sprite->scaleY = 0x400;
+        sprite->scaleX = 0x400;
         sprite->hold = 1;
         sign->fn = dodge_sign_shrink;
     }
@@ -2832,13 +2832,13 @@ static void dodge_sign_shrink(struct TaskNode *sign)
     else
     {
         sprite = sign->obj;
-        sprite->scaleY -= FIXED(0.25);
+        sprite->scaleY -= 0x40;
         sprite->scaleX = sprite->scaleY;
 
-        if (sprite->scaleY <= FIXED(1))
+        if (sprite->scaleY <= 0x100)
         {
-            sprite->scaleY = FIXED(1);
-            sprite->scaleX = FIXED(1);
+            sprite->scaleY = 0x100;
+            sprite->scaleX = 0x100;
             sprite->hold = 0;
             sign->fn = dodge_sign_idle;
         }
@@ -2946,8 +2946,8 @@ bool target_pick_by_dpad(struct ActorPart *actor, s32 mode)
     }
     else
     {
-        targetX = TO_PIXELS(target->baseX) + target->part->setup->ofsX;
-        targetY = TO_PIXELS(target->baseY) + target->part->setup->ofsY;
+        targetX = target->baseX / ONE_PIXEL + target->part->setup->ofsX;
+        targetY = target->baseY / ONE_PIXEL + target->part->setup->ofsY;
 
         bestBehindScore = 0;
         bestScore = S32_MAX;
@@ -2962,8 +2962,8 @@ bool target_pick_by_dpad(struct ActorPart *actor, s32 mode)
                 if (cand->body.side == SIDE_OUT)
                     continue;
 
-                along = targetY - TO_PIXELS(cand->body.baseY) - cand->setup->ofsY;
-                across = TO_PIXELS(cand->body.baseX) + cand->setup->ofsX - targetX;
+                along = targetY - cand->body.baseY / ONE_PIXEL - cand->setup->ofsY;
+                across = cand->body.baseX / ONE_PIXEL + cand->setup->ofsX - targetX;
 
                 if (!cand->untargetable && cand->body.side == SIDE_ENEMY)
                 {
@@ -2980,7 +2980,7 @@ bool target_pick_by_dpad(struct ActorPart *actor, s32 mode)
                     }
                     else
                     {
-                        score = DIV(along * along, SQRT(distSq));
+                        score = DIV(along * along, gSqrt(distSq));
                         if (score > bestBehindScore)
                         {
                             bestBehindScore = score;
@@ -2998,8 +2998,8 @@ bool target_pick_by_dpad(struct ActorPart *actor, s32 mode)
                 if (cand->body.side == SIDE_OUT)
                     continue;
 
-                along = TO_PIXELS(cand->body.baseY) + cand->setup->ofsY - targetY;
-                across = TO_PIXELS(cand->body.baseX) + cand->setup->ofsX - targetX;
+                along = cand->body.baseY / ONE_PIXEL + cand->setup->ofsY - targetY;
+                across = cand->body.baseX / ONE_PIXEL + cand->setup->ofsX - targetX;
 
                 if (!cand->untargetable && cand->body.side == SIDE_ENEMY)
                 {
@@ -3016,7 +3016,7 @@ bool target_pick_by_dpad(struct ActorPart *actor, s32 mode)
                     }
                     else
                     {
-                        score = DIV(along * along, SQRT(distSq));
+                        score = DIV(along * along, gSqrt(distSq));
                         if (score > bestBehindScore)
                         {
                             bestBehindScore = score;
@@ -3040,8 +3040,8 @@ bool target_pick_by_dpad(struct ActorPart *actor, s32 mode)
                     if (cand->body.side == SIDE_OUT)
                         continue;
 
-                    along = targetX - TO_PIXELS(cand->body.baseX) - cand->setup->ofsX;
-                    across = TO_PIXELS(cand->body.baseY) + cand->setup->ofsY - targetY;
+                    along = targetX - cand->body.baseX / ONE_PIXEL - cand->setup->ofsX;
+                    across = cand->body.baseY / ONE_PIXEL + cand->setup->ofsY - targetY;
 
                     if (!cand->untargetable && cand->body.side == SIDE_ENEMY)
                     {
@@ -3058,7 +3058,7 @@ bool target_pick_by_dpad(struct ActorPart *actor, s32 mode)
                         }
                         else
                         {
-                            score = DIV(along * along, SQRT(distSq));
+                            score = DIV(along * along, gSqrt(distSq));
                             if (score > bestBehindScore)
                             {
                                 bestBehindScore = score;
@@ -3077,8 +3077,8 @@ bool target_pick_by_dpad(struct ActorPart *actor, s32 mode)
                 if (cand->body.side == SIDE_OUT)
                     continue;
 
-                along = TO_PIXELS(cand->body.baseX) + cand->setup->ofsX - targetX;
-                across = TO_PIXELS(cand->body.baseY) + cand->setup->ofsY - targetY;
+                along = cand->body.baseX / ONE_PIXEL + cand->setup->ofsX - targetX;
+                across = cand->body.baseY / ONE_PIXEL + cand->setup->ofsY - targetY;
 
                 if (!cand->untargetable && cand->body.side == SIDE_ENEMY)
                 {
@@ -3095,7 +3095,7 @@ bool target_pick_by_dpad(struct ActorPart *actor, s32 mode)
                     }
                     else
                     {
-                        score = DIV(along * along, SQRT(distSq));
+                        score = DIV(along * along, gSqrt(distSq));
                         if (score > bestBehindScore)
                         {
                             bestBehindScore = score;

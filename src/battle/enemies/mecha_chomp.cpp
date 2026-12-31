@@ -88,12 +88,12 @@ static void mecha_chomp_launch_approach(struct Actor *obj)
         else
             sprite_set_action(obj, MECHA_CHOMP_RUNS_FOR_GREEN, SAME_SPRITE, 0);
 
-        obj->targetX = obj->target->part->homeX + PIXELS(64);
-        obj->targetY = PIXELS(104);
+        obj->targetX = obj->target->part->homeX + 64 * ONE_PIXEL;
+        obj->targetY = 104 * ONE_PIXEL;
         obj->targetZ = obj->baseZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(1.3);
+        obj->motionSpeed = 0x14C;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -124,13 +124,13 @@ static void mecha_chomp_launch_shoot(struct Actor *obj)
 
     if (obj->work[AIM_HERO] == PARTY_MARIO)
     {
-        head = actor_spawn(obj->part, SPRITE_CHOMP_HEAD_RED, TO_PIXELS(obj->baseX) - 15,
-                           TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ) + 19, obj->sprite->flipX, 1);
+        head = actor_spawn(obj->part, SPRITE_CHOMP_HEAD_RED, obj->baseX / ONE_PIXEL - 15,
+                           obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 19, obj->sprite->flipX, 1);
     }
     else
     {
-        head = actor_spawn(obj->part, SPRITE_CHOMP_HEAD_GREEN, TO_PIXELS(obj->baseX) - 15,
-                           TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ) + 19, obj->sprite->flipX, 1);
+        head = actor_spawn(obj->part, SPRITE_CHOMP_HEAD_GREEN, obj->baseX / ONE_PIXEL - 15,
+                           obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 19, obj->sprite->flipX, 1);
     }
 
     if (obj->work[AIM_VARIANT] == MECHA_CHOMP_BROKEN)
@@ -152,8 +152,8 @@ static void mecha_chomp_launch_shoot(struct Actor *obj)
     head->drawGroup = obj->drawGroup;
     head->state = chomp_head_fly;
 
-    chain = actor_spawn(obj->part, SPRITE_CHOMP_CHAIN_LINK, TO_PIXELS(obj->baseX) - 9,
-                        TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ) + 16, obj->sprite->flipX, 1);
+    chain = actor_spawn(obj->part, SPRITE_CHOMP_CHAIN_LINK, obj->baseX / ONE_PIXEL - 9,
+                        obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 16, obj->sprite->flipX, 1);
     head->child = chain;
     chain->shadow = 0;
     chain->hitOnce = obj->hitOnce;
@@ -178,9 +178,9 @@ static void mecha_chomp_launch_shoot(struct Actor *obj)
 
     chainLink->next = NULL;
 
-    chain->dx = TO_PIXELS(chain->baseX);
-    chain->dy = TO_PIXELS(chain->baseY);
-    chain->dh = TO_PIXELS(chain->baseZ);
+    chain->dx = chain->baseX / ONE_PIXEL;
+    chain->dy = chain->baseY / ONE_PIXEL;
+    chain->dh = chain->baseZ / ONE_PIXEL;
 
     chain->targetX = head->baseX;
     chain->targetY = head->baseY;
@@ -195,16 +195,16 @@ static void mecha_chomp_launch_shoot(struct Actor *obj)
 
 static void chomp_head_fly(struct Actor *obj)
 {
-    obj->dx = TO_PIXELS(obj->baseX);
-    obj->dy = TO_PIXELS(obj->baseY);
-    obj->dh = TO_PIXELS(obj->baseZ);
+    obj->dx = obj->baseX / ONE_PIXEL;
+    obj->dy = obj->baseY / ONE_PIXEL;
+    obj->dh = obj->baseZ / ONE_PIXEL;
 
     obj->targetX = obj->target->part->homeX;
     obj->targetY = obj->target->part->homeY + 2;
-    obj->targetZ = obj->target->part->homeZ + PIXELS(16);
+    obj->targetZ = obj->target->part->homeZ + 16 * ONE_PIXEL;
 
     obj->arrived = 1;
-    obj->motionSpeed = FIXED(6);
+    obj->motionSpeed = 0x600;
     obj->motionStart = 0;
     start_motion(obj);
 
@@ -231,12 +231,12 @@ static void chomp_head_wait(struct Actor *obj)
         }
         else
         {
-            obj->targetX = PIXELS(obj->dx);
-            obj->targetY = PIXELS(obj->dy);
-            obj->targetZ = PIXELS(obj->dh);
+            obj->targetX = obj->dx * ONE_PIXEL;
+            obj->targetY = obj->dy * ONE_PIXEL;
+            obj->targetZ = obj->dh * ONE_PIXEL;
 
             obj->arrived = 1;
-            obj->motionSpeed = FIXED(6);
+            obj->motionSpeed = 0x600;
             obj->motionStart = 0;
             start_motion(obj);
 
@@ -248,12 +248,12 @@ static void chomp_head_wait(struct Actor *obj)
 /* Spreads the links evenly between the body and the head. */
 static void chomp_chain_follow(struct Actor *obj)
 {
-    s32 endX = obj->targetX + PIXELS(16);
+    s32 endX = obj->targetX + 16 * ONE_PIXEL;
     s32 endY = obj->targetY;
     s32 endZ = obj->targetZ;
-    s32 screenX = TO_PIXELS(endX);
-    s32 screenY = TO_PIXELS(endY);
-    s32 screenZ = TO_PIXELS(endZ);
+    s32 screenX = endX / ONE_PIXEL;
+    s32 screenY = endY / ONE_PIXEL;
+    s32 screenZ = endZ / ONE_PIXEL;
     s32 startX;
     s32 startY;
     s32 startZ;
@@ -264,9 +264,9 @@ static void chomp_chain_follow(struct Actor *obj)
     s32 i;
 
     world_to_screen(&screenX, &screenY, &screenZ, 0);
-    startX = PIXELS(obj->dx);
-    startY = PIXELS(obj->dy);
-    startZ = PIXELS(obj->dh);
+    startX = obj->dx * ONE_PIXEL;
+    startY = obj->dy * ONE_PIXEL;
+    startZ = obj->dh * ONE_PIXEL;
 
     spanX = endX - startX;
     spanY = endY - startY;
@@ -335,8 +335,8 @@ static void mecha_chomp_launch_start(struct Actor *obj)
     if (!is_unpacking())
     {
         sprite_set_action(obj, MECHA_CHOMP_SETS_OFF, SAME_SPRITE, 0);
-        obj->dx = TO_PIXELS(obj->baseX);
-        obj->dy = TO_PIXELS(obj->baseY);
+        obj->dx = obj->baseX / ONE_PIXEL;
+        obj->dy = obj->baseY / ONE_PIXEL;
 
         if (obj->work[AIM_VARIANT] != MECHA_CHOMP_INTACT)
             obj->work[AIM_HERO] = (obj->work[AIM_HERO] + 1) & 1; /* what the lamp shows */
@@ -408,12 +408,12 @@ static void mecha_chomp_launch_go_home(struct Actor *obj)
     {
         sprite_set_action(obj, MECHA_CHOMP_RUNS_HOME, SAME_SPRITE, 0);
 
-        obj->targetX = PIXELS(obj->dx);
-        obj->targetY = PIXELS(obj->dy);
+        obj->targetX = obj->dx * ONE_PIXEL;
+        obj->targetY = obj->dy * ONE_PIXEL;
         obj->targetZ = obj->baseZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(1.3);
+        obj->motionSpeed = 0x14C;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -464,7 +464,7 @@ static s32 chomp_head_hit_by_jump(struct Actor *obj, struct Actor *owner, s32 fa
     if (result != CONTACT_PARRIED)
         return result;
 
-    bro_attack_hit(owner, obj, TO_PIXELS(obj->posX), TO_PIXELS(obj->posZ),
+    bro_attack_hit(owner, obj, obj->posX / ONE_PIXEL, obj->posZ / ONE_PIXEL,
                    (owner->part->id == PART_ID_MARIO ? HIT_MARIO : HIT_LUIGI) | HIT_HAMMER | HIT_COUNTER);
     sprite_set_action(obj, CHOMP_HEAD_IS_HIT, SAME_SPRITE, 0);
     obj->timer = 8;

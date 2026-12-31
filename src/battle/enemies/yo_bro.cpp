@@ -90,15 +90,15 @@ static void yo_bro_yoyo_throw(struct Actor *obj)
 
         yoyo = actor_spawn_child(
             obj, -obj->target->part->id != -PART_ID_MARIO ? SPRITE_GREEN_YOYO : SPRITE_RED_YOYO, NULL);
-        yoyo->posX = yoyo->baseX = obj->baseX - PIXELS(27);
-        yoyo->posY = yoyo->baseY = obj->baseY + PIXELS(2);
-        yoyo->posZ = yoyo->baseZ = obj->baseZ + PIXELS(15);
+        yoyo->posX = yoyo->baseX = obj->baseX - 27 * ONE_PIXEL;
+        yoyo->posY = yoyo->baseY = obj->baseY + 2 * ONE_PIXEL;
+        yoyo->posZ = yoyo->baseZ = obj->baseZ + 15 * ONE_PIXEL;
         yoyo->drawDepth = obj->drawDepth - 1;
         yoyo->state = yoyo_start;
         yoyo->shadow = 1;
 
-        string = actor_spawn(obj->part, SPRITE_YOYO_STRING, TO_PIXELS(obj->baseX) - 14,
-                             TO_PIXELS(obj->baseY) - 1, TO_PIXELS(obj->baseZ) + 16, obj->sprite->flipX, 1);
+        string = actor_spawn(obj->part, SPRITE_YOYO_STRING, obj->baseX / ONE_PIXEL - 14,
+                             obj->baseY / ONE_PIXEL - 1, obj->baseZ / ONE_PIXEL + 16, obj->sprite->flipX, 1);
         yoyo->child = string;
         sprite_set_action(string, ONLY_ACTION, SAME_SPRITE, 0);
         string->state = yoyo_string_update;
@@ -201,8 +201,8 @@ static void yoyo_start(struct Actor *obj)
 {
     struct ActorPart *part = obj->target->part;
 
-    path_set_end(obj, TO_PIXELS(part->homeX), TO_PIXELS(part->homeY), TO_PIXELS(part->homeZ) + 4, FIXED(1));
-    path_set_speed(obj, FIXED(3));
+    path_set_end(obj, part->homeX / ONE_PIXEL, part->homeY / ONE_PIXEL, part->homeZ / ONE_PIXEL + 4, 0x100);
+    path_set_speed(obj, 0x300);
     obj->drawDepth = part->body.drawDepth - 1;
     contact_list_add_enemy(obj);
     obj->handlers[CONTACT_JUMP] = yoyo_on_jump;
@@ -218,7 +218,7 @@ static void yoyo_fly(struct Actor *obj)
         path_set_frames(obj, 4);
         effect_spawn_at(-obj->target->part->id != -PART_ID_MARIO ? EFFECT_YOYO_GRINDS_AT_LUIGI
                                                                  : EFFECT_YOYO_GRINDS_AT_MARIO,
-                        TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ), obj);
+                        obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, obj);
         obj->state = yoyo_turn;
         sound_stop_song(SE_THROW_RELEASE);
         play_sound(SE_YOYO_GRINDS, -1);
@@ -233,9 +233,9 @@ static void yoyo_turn(struct Actor *obj)
     if (!path_advance(obj))
     {
         src = &obj->part->body;
-        path_set_end(obj, TO_PIXELS(src->baseX) - 27, TO_PIXELS(src->baseY) + 2, TO_PIXELS(src->baseZ) + 15,
-                     FIXED(1));
-        path_set_speed(obj, FIXED(6));
+        path_set_end(obj, src->baseX / ONE_PIXEL - 27, src->baseY / ONE_PIXEL + 2,
+                     src->baseZ / ONE_PIXEL + 15, 0x100);
+        path_set_speed(obj, 0x600);
         sprite_set_action(obj, YOYO_FLIES, SAME_SPRITE, 0);
         obj->state = yoyo_return;
         sound_stop_song(SE_YOYO_GRINDS);
@@ -275,10 +275,10 @@ static void yoyo_string_update(struct Actor *obj)
     part = obj->part;
     node = (struct SpriteNode *)&(&part->body)->nodes;
     anchor = (struct SpriteNode *)&part->body.child->nodes;
-    baseX = node->x - PIXELS(14);
+    baseX = node->x - 14 * ONE_PIXEL;
     targetY = node->y;
     baseY = targetY - ONE_PIXEL;
-    baseZ = node->z + PIXELS(16);
+    baseZ = node->z + 16 * ONE_PIXEL;
     stepX = anchor->x - baseX;
     targetY += ONE_PIXEL;
 

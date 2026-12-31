@@ -33,12 +33,12 @@ static void spiny_wander(struct Room *room, struct Enemy *enemy)
         struct FieldObj *bro = *(room->entries + broIndex);
         const struct SpinyParams *params = enemy->ai.rec;
 
-        box[BOX_LEFT] = CELL_PIXELS(params->sight.left);
-        box[BOX_AHEAD] = CELL_PIXELS(params->sight.ahead);
-        box[BOX_ABOVE] = CELL_PIXELS(params->sight.above);
-        box[BOX_RIGHT] = CELL_PIXELS(params->sight.right);
-        box[BOX_BEHIND] = CELL_PIXELS(params->sight.behind);
-        box[BOX_BELOW] = CELL_PIXELS(params->sight.below);
+        box[BOX_LEFT] = params->sight.left * 16;
+        box[BOX_AHEAD] = params->sight.ahead * 16;
+        box[BOX_ABOVE] = params->sight.above * 16;
+        box[BOX_RIGHT] = params->sight.right * 16;
+        box[BOX_BEHIND] = params->sight.behind * 16;
+        box[BOX_BELOW] = params->sight.below * 16;
 
         if (obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
         {
@@ -66,17 +66,17 @@ static void spiny_chase(struct Room *room, struct Enemy *enemy)
         struct FieldObj *bro = *(room->entries + broIndex);
         const s8 *edge = &((const struct SpinyParams *)enemy->ai.rec)->attack.left;
 
-        box[BOX_LEFT] = CELL_PIXELS(*edge);
+        box[BOX_LEFT] = *edge * 16;
         edge++;
-        box[BOX_AHEAD] = CELL_PIXELS(*edge);
+        box[BOX_AHEAD] = *edge * 16;
         edge++;
-        box[BOX_ABOVE] = CELL_PIXELS(*edge);
+        box[BOX_ABOVE] = *edge * 16;
         edge++;
-        box[BOX_RIGHT] = CELL_PIXELS(*edge);
+        box[BOX_RIGHT] = *edge * 16;
         edge++;
-        box[BOX_BEHIND] = CELL_PIXELS(*edge);
+        box[BOX_BEHIND] = *edge * 16;
         edge++;
-        box[BOX_BELOW] = CELL_PIXELS(*edge);
+        box[BOX_BELOW] = *edge * 16;
 
         if (obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
         {
@@ -113,7 +113,7 @@ static void spiny_enter_wander(struct Room *room, struct Enemy *enemy)
 /* Loads the parameters of the chase and changes to ai.nextState. */
 static void spiny_enter_chase(struct Room *room, struct Enemy *enemy)
 {
-    enemy_load_wander(enemy, OFFSET_OF(struct SpinyParams, chaseGroups) / 2);
+    enemy_load_wander(enemy, SPINY_CHASE);
     enemy->ai.state = enemy->ai.nextState;
     enemy->ai.steps.now = enemy_start_notice;
     enemy->ai.steps.next = enemy_start_notice;

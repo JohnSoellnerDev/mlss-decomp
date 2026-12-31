@@ -120,10 +120,10 @@ static inline void aim_off_bros(struct Actor *obj, s32 dx, s32 dy, s32 dz)
 /* Popple walks up to the bros. */
 static void popple_steal_walk_up(struct Actor *obj)
 {
-    aim_off_bros(obj, PIXELS(64), 0, 0);
+    aim_off_bros(obj, 64 * ONE_PIXEL, 0, 0);
 
     obj->arrived = 1;
-    obj->motionSpeed = PIXELS(obj->work[ARG_SPEED]);
+    obj->motionSpeed = obj->work[ARG_SPEED] * ONE_PIXEL;
     obj->motionStart = 0;
     start_motion(obj);
     play_sound(SE_ENEMY_SCURRY, -1);
@@ -145,7 +145,7 @@ static void popple_steal_dash(struct Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(1.6);
+        obj->motionSpeed = 0x199;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -166,10 +166,10 @@ static void popple_steal_step_back(struct Actor *obj)
         sound_stop_song(SE_POPPLE_SEARCHES);
         obj->target->state = NULL;
 
-        aim_off_bros(obj, PIXELS(64), 0, 0);
+        aim_off_bros(obj, 64 * ONE_PIXEL, 0, 0);
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(2);
+        obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -212,8 +212,8 @@ static void popple_steal_show_loot(struct Actor *obj)
         play_sound(SE_COMES_DOWN, -1);
 
         itemSprite =
-            actor_spawn(obj->part, obj->work[ARG_SPAWN_ID], TO_PIXELS(obj->baseX) + 2,
-                        TO_PIXELS(obj->baseY) + 1, TO_PIXELS(obj->baseZ) + 39, obj->sprite->flipX, 1);
+            actor_spawn(obj->part, obj->work[ARG_SPAWN_ID], obj->baseX / ONE_PIXEL + 2,
+                        obj->baseY / ONE_PIXEL + 1, obj->baseZ / ONE_PIXEL + 39, obj->sprite->flipX, 1);
         obj->child = itemSprite;
         itemSprite->noShadow = 1;
         itemSprite->target = obj->target;
@@ -240,7 +240,7 @@ static void popple_steal_walk_home(struct Actor *obj)
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(2);
+        obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, POPPLE_WALKS, SAME_SPRITE, 0);
@@ -357,7 +357,7 @@ static void popple_use_item_take(struct Actor *obj)
         gWorld->item = held;
         gWorld->usedItem = &gItemTable[held];
         load_item_sprites(held);
-        obj->motionSpeed = FIXED(1);
+        obj->motionSpeed = 0x100;
 
         obj->state = popple_use_item_wind_up;
     }
@@ -413,7 +413,7 @@ static void actor_toss_used_item(struct Actor *obj)
     struct Actor *itemObj;
 
     itemObj = actor_spawn_child(obj, SPRITE_ITEM + world->usedItem->icon, NULL);
-    itemObj->baseZ += PIXELS(obj->ofsZ);
+    itemObj->baseZ += obj->ofsZ * ONE_PIXEL;
     itemObj->posX = itemObj->baseX;
     itemObj->posY = itemObj->baseY;
     itemObj->posZ = itemObj->baseZ;
@@ -423,12 +423,12 @@ static void actor_toss_used_item(struct Actor *obj)
 
     if (itemObj->side == SIDE_HERO || itemObj->side == SIDE_ENEMY)
     {
-        path_set_end(itemObj, TO_PIXELS(receiver->baseX) + receiver->ofsX,
-                     TO_PIXELS(receiver->baseY) + receiver->ofsY, TO_PIXELS(receiver->baseZ) + receiver->ofsZ,
-                     -1);
+        path_set_end(itemObj, receiver->baseX / ONE_PIXEL + receiver->ofsX,
+                     receiver->baseY / ONE_PIXEL + receiver->ofsY,
+                     receiver->baseZ / ONE_PIXEL + receiver->ofsZ, -1);
 
         path_set_height_over(itemObj, receiver, 40);
-        path_set_jump_speed(itemObj, FIXED(4.5));
+        path_set_jump_speed(itemObj, 0x480);
     }
 
     itemObj->state = used_item_fly;
@@ -444,14 +444,14 @@ static void used_item_fly(struct Actor *item)
     path_step(item);
     if (item->arrived)
     {
-        effect_spawn_at(gItemEffects[gWorld->item], TO_PIXELS(target->posX), TO_PIXELS(target->posY) + 2,
-                        TO_PIXELS(target->posZ) - 2, target);
+        effect_spawn_at(gItemEffects[gWorld->item], target->posX / ONE_PIXEL, target->posY / ONE_PIXEL + 2,
+                        target->posZ / ONE_PIXEL - 2, target);
 
         switch (gWorld->usedItem->kind)
         {
         case ITEM_KIND_HEAL_HP:
             points = points_restored(target->part->hp, target->part->maxHp, gWorld->usedItem->amount);
-            heal_popup_spawn(points - target->part->hp, TO_PIXELS(target->baseX), TO_PIXELS(target->baseY),
+            heal_popup_spawn(points - target->part->hp, target->baseX / ONE_PIXEL, target->baseY / ONE_PIXEL,
                              target->ofsZ, 1);
             target->part->hp = points;
             break;
@@ -468,34 +468,34 @@ static void used_item_fly(struct Actor *item)
 
         case ITEM_KIND_HEAL_BP:
             points = points_restored(target->part->bp, target->part->maxBp, gWorld->usedItem->amount);
-            heal_popup_spawn(points - target->part->bp, TO_PIXELS(target->baseX), TO_PIXELS(target->baseY),
+            heal_popup_spawn(points - target->part->bp, target->baseX / ONE_PIXEL, target->baseY / ONE_PIXEL,
                              target->ofsZ, 1);
             target->part->bp = points;
             break;
 
         case ITEM_KIND_HEAL_HP_BP:
             points = points_restored(target->part->bp, target->part->maxBp, gWorld->usedItem->amount);
-            heal_popup_spawn(points - target->part->bp, TO_PIXELS(target->baseX) - 12,
-                             TO_PIXELS(target->baseY) - 4, target->ofsZ, 1);
+            heal_popup_spawn(points - target->part->bp, target->baseX / ONE_PIXEL - 12,
+                             target->baseY / ONE_PIXEL - 4, target->ofsZ, 1);
             target->part->bp = points;
 
             points = points_restored(target->part->hp, target->part->maxHp, gWorld->usedItem->amount);
-            heal_popup_spawn(points - target->part->hp, TO_PIXELS(target->baseX) + 12,
-                             TO_PIXELS(target->baseY) + 4, target->ofsZ, 1);
+            heal_popup_spawn(points - target->part->hp, target->baseX / ONE_PIXEL + 12,
+                             target->baseY / ONE_PIXEL + 4, target->ofsZ, 1);
             target->part->hp = points;
             break;
 
         case ITEM_KIND_BATTLE_POW:
-            effect_spawn_at(EFFECT_PEPPER, TO_PIXELS(target->posX), TO_PIXELS(target->posY) + 2,
-                            TO_PIXELS(target->posZ) - 2, target);
-            status_change_pow(target->part, gWorld->usedItem->amount + FIXED(1), 200);
+            effect_spawn_at(EFFECT_PEPPER, target->posX / ONE_PIXEL, target->posY / ONE_PIXEL + 2,
+                            target->posZ / ONE_PIXEL - 2, target);
+            status_change_pow(target->part, gWorld->usedItem->amount + 0x100, 200);
             status_try_heavy(target->part, 200);
             break;
 
         case ITEM_KIND_BATTLE_DEF:
-            effect_spawn_at(EFFECT_PEPPER, TO_PIXELS(target->posX), TO_PIXELS(target->posY) + 2,
-                            TO_PIXELS(target->posZ) - 2, target);
-            status_change_def(target->part, gWorld->usedItem->amount + FIXED(1), 200);
+            effect_spawn_at(EFFECT_PEPPER, target->posX / ONE_PIXEL, target->posY / ONE_PIXEL + 2,
+                            target->posZ / ONE_PIXEL - 2, target);
+            status_change_def(target->part, gWorld->usedItem->amount + 0x100, 200);
             status_try_light(target->part, 200);
             break;
 
@@ -521,8 +521,8 @@ static void popple_throw_item_release(struct Actor *obj)
         {
             struct Actor *item;
 
-            item = actor_spawn(data, obj->work[ARG_SPAWN_ID], TO_PIXELS(obj->baseX) - 20,
-                               TO_PIXELS(obj->baseY) - 1, TO_PIXELS(obj->baseZ) + 20, pose->flipX, 1);
+            item = actor_spawn(data, obj->work[ARG_SPAWN_ID], obj->baseX / ONE_PIXEL - 20,
+                               obj->baseY / ONE_PIXEL - 1, obj->baseZ / ONE_PIXEL + 20, pose->flipX, 1);
             obj->child = item;
             item->shadow = 0;
             item->hitOnce = obj->hitOnce;
@@ -655,8 +655,8 @@ static void popple_steal_end(struct Actor *obj)
 /* The robbed hero sinks back to the ground. */
 static void hero_robbed_sink(struct Actor *obj)
 {
-    if (obj->posZ > PIXELS(2))
-        obj->posZ -= PIXELS(2);
+    if (obj->posZ > 2 * ONE_PIXEL)
+        obj->posZ -= 2 * ONE_PIXEL;
     else
         obj->posZ = 0;
 }
@@ -674,8 +674,8 @@ static void thrown_item_start(struct Actor *obj)
 {
     obj->ground = obj->target->part->homeZ;
     obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->target->part->homeX - obj->baseX,
-                                obj->target->part->homeY - obj->baseY, obj->ground - obj->baseZ, PIXELS(40),
-                                FIXED(7.8), FIXED(0.99), NULL);
+                                obj->target->part->homeY - obj->baseY, obj->ground - obj->baseZ,
+                                40 * ONE_PIXEL, 0x7CC, 0xFD, NULL);
     obj->state = thrown_item_fly;
 }
 
@@ -725,10 +725,10 @@ static void popple_rush_wait(struct Actor *obj)
 /* Walks up to the bros. */
 static void popple_rush_walk_up(struct Actor *obj)
 {
-    aim_off_bros(obj, PIXELS(64), 0, 0);
+    aim_off_bros(obj, 64 * ONE_PIXEL, 0, 0);
 
     obj->arrived = 1;
-    obj->motionSpeed = PIXELS(obj->work[ARG_SPEED]);
+    obj->motionSpeed = obj->work[ARG_SPEED] * ONE_PIXEL;
     obj->motionStart = 0;
     start_motion(obj);
     play_sound(SE_ENEMY_SCURRY, -1);
@@ -765,7 +765,7 @@ static void popple_rush_dash(struct Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(2);
+        obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -786,10 +786,10 @@ static void popple_rush_step_back(struct Actor *obj)
             sound_stop_song(SE_ENEMY_ROLL);
             contact_list_remove(obj);
 
-            aim_off_bros(obj, PIXELS(64), 0, 0);
+            aim_off_bros(obj, 64 * ONE_PIXEL, 0, 0);
 
             obj->arrived = 1;
-            obj->motionSpeed = FIXED(2);
+            obj->motionSpeed = 0x200;
             obj->motionStart = 0;
             start_motion(obj);
 

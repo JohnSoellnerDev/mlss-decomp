@@ -112,8 +112,8 @@ void MenuScript::run()
                 {
                     struct TweenEntry *tween = &((struct PauseMenu *)parent)->tweens[emote->object];
 
-                    emote->offsetX = TO_PIXELS(tween->x);
-                    emote->offsetY = TO_PIXELS(tween->y) - tween->height;
+                    emote->offsetX = tween->x / ONE_PIXEL;
+                    emote->offsetY = tween->y / ONE_PIXEL - tween->height;
                 }
 
                 emotes->place(i);
@@ -271,7 +271,7 @@ MenuScript::MenuScript(u32 prio, const char *tag) : Task(prio, tag)
     text = NULL;
     emotes = NULL;
     this->state = heap_alloc_block(1, sizeof *state, "AMEW");
-    MEM_FILL(0, this->state, sizeof *this->state);
+    gMemFill(0, this->state, sizeof *this->state);
 
     gGameVars->cmdHasExtraArg = gScriptHasExtraArg[SCRIPT_COMMANDS_MENU];
     gGameVars->cmdArgCount = gScriptArgCounts[SCRIPT_COMMANDS_MENU];
@@ -329,7 +329,7 @@ struct TileHeap *MenuScript::init_text(u8 layer, u8 pal, u32 vramAddr, u32 textS
         for (count = 12, slot = ((struct PauseMenu *)parent)->tweens; count > 0; count--, slot++)
         {
             slot->sprite = NULL;
-            slot->speed = FIXED(1);
+            slot->speed = 0x100;
             slot->shown = 1;
         }
     }
@@ -377,14 +377,14 @@ void MenuScript::reset()
             {
                 sprite_delete(tween->sprite);
                 tween->sprite = NULL;
-                tween->speed = FIXED(1);
+                tween->speed = 0x100;
                 tween->shown = 1;
             }
         }
     }
 
-    MEM_FILL(0, &state->localFlags, sizeof state->localFlags);
-    MEM_FILL(0, state->vars, sizeof state->vars);
+    gMemFill(0, &state->localFlags, sizeof state->localFlags);
+    gMemFill(0, state->vars, sizeof state->vars);
     state->mode = MENU_SCRIPT_OVER;
 }
 
@@ -471,7 +471,7 @@ void MenuScript::clear_threads()
     struct ScriptThread *thread = state->threads;
 
     for (; count > 0; thread++, count--)
-        MEM_FILL(0, thread, sizeof *thread);
+        gMemFill(0, thread, sizeof *thread);
 }
 
 /* Deletes the sprites of MenuScript::cmd_load_sprite. */
@@ -530,7 +530,7 @@ void MenuScript::menu_slot_save_sprite(u8 index)
     else
     {
         entry->savedDepth = DEPTH_MIDDLE;
-        entry->savedAnimSpeed = ANIM_SPEED(1);
+        entry->savedAnimSpeed = 16;
         entry->savedPrio3 = 1;
         entry->savedPrio2 = 1;
         entry->savedPrio1 = 1;
@@ -856,7 +856,7 @@ u32 MenuScript::cmd_menu_own_set_value(void *unused, s32 *args)
         if (*args & ARG_FRACTION)
             (((struct PauseMenu *)parent)->tweens[index]).speed = (*args & ARG_FRACTION_MASK) << 4;
         else
-            ((struct PauseMenu *)parent)->tweens[index].speed = PIXELS(*args);
+            ((struct PauseMenu *)parent)->tweens[index].speed = *args * ONE_PIXEL;
 
         break;
 
@@ -917,7 +917,7 @@ u32 MenuScript::cmd_menu_slot_set_value(void *unused, s32 *args)
         if (*args & ARG_FRACTION)
             (((struct PauseMenu *)parent)->tweens[index]).speed = (*args & ARG_FRACTION_MASK) << 4;
         else
-            ((struct PauseMenu *)parent)->tweens[index].speed = PIXELS(*args);
+            ((struct PauseMenu *)parent)->tweens[index].speed = *args * ONE_PIXEL;
 
         break;
     case 1:
@@ -971,7 +971,7 @@ u32 MenuScript::cmd_menu_own_move(struct ScriptThread *thread, struct TweenMoveC
         if (args->speed & ARG_FRACTION)
             args->speed = (args->speed & ARG_FRACTION_MASK) << 4;
         else
-            args->speed = PIXELS(args->speed);
+            args->speed = args->speed * ONE_PIXEL;
 
         if (args->speed != 0)
             (((struct PauseMenu *)parent)->tweens[index]).speed = args->speed;
@@ -1012,10 +1012,10 @@ u32 MenuScript::cmd_menu_own_set_position(void *unused, struct TweenPlaceCmd *ar
         baseX = baseY = 0;
     }
 
-    ((struct PauseMenu *)parent)->tweens[index].x = PIXELS(args->x) + baseX;
-    ((struct PauseMenu *)parent)->tweens[index].y = PIXELS(args->y) + baseY;
-    ((struct PauseMenu *)parent)->tweens[index].sprite->x = args->x + TO_PIXELS(baseX);
-    ((struct PauseMenu *)parent)->tweens[index].sprite->y = args->y + TO_PIXELS(baseY);
+    ((struct PauseMenu *)parent)->tweens[index].x = args->x * ONE_PIXEL + baseX;
+    ((struct PauseMenu *)parent)->tweens[index].y = args->y * ONE_PIXEL + baseY;
+    ((struct PauseMenu *)parent)->tweens[index].sprite->x = args->x + baseX / ONE_PIXEL;
+    ((struct PauseMenu *)parent)->tweens[index].sprite->y = args->y + baseY / ONE_PIXEL;
 
     return 0;
 }
@@ -1031,8 +1031,8 @@ u32 MenuScript::cmd_speech_box(struct TextLayer *unused1, void *unused2, s32 *ar
     u8 rows;
     u16 flags;
 
-    x = TO_PIXELS(((struct PauseMenu *)parent)->tweens[args[1]].x);
-    y = TO_PIXELS(((struct PauseMenu *)parent)->tweens[args[1]].y);
+    x = ((struct PauseMenu *)parent)->tweens[args[1]].x / ONE_PIXEL;
+    y = ((struct PauseMenu *)parent)->tweens[args[1]].y / ONE_PIXEL;
     height = ((struct PauseMenu *)parent)->tweens[args[1]].height;
     tailX = x;
     rows = gTextBoxHeights[args[2] & 0xFF];
@@ -1195,8 +1195,8 @@ u32 MenuScript::cmd_own_show_emote(void *unused, s32 *args)
 
     if (args[2] != 0)
     {
-        x = TO_PIXELS(((struct PauseMenu *)parent)->tweens[index].x);
-        y = TO_PIXELS(((struct PauseMenu *)parent)->tweens[index].y) -
+        x = ((struct PauseMenu *)parent)->tweens[index].x / ONE_PIXEL;
+        y = ((struct PauseMenu *)parent)->tweens[index].y / ONE_PIXEL -
             ((struct PauseMenu *)parent)->tweens[index].height;
     }
 

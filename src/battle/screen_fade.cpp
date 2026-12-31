@@ -49,9 +49,6 @@ s8 ScreenFade::step()
 /* from + (to - from) * (3t^2 - 2t^3) with t = step / steps */
 s32 smoothstep_steps(s32 from, s32 to, s32 steps, s32 step)
 {
-    s32 (*divide)(s32, s32);
-    s32 (*divide2)(s32, s32);
-    s32 from3;
     s32 first;
     s32 second;
 
@@ -62,11 +59,8 @@ s32 smoothstep_steps(s32 from, s32 to, s32 steps, s32 step)
     if (step >= steps)
         step = steps;
 
-    divide = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
-    from3 = from * 3;
-    first = divide(divide((to * 3 - from3) * step, steps) * step, steps);
-    divide2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
-    second = divide2(divide2(divide2((from - to) * (step << 1), steps) * step, steps) * step, steps);
+    first = DIV(DIV((-3 * from + 3 * to) * step, steps) * step, steps);
+    second = DIV(DIV(DIV((2 * from - 2 * to) * step, steps) * step, steps) * step, steps);
     return first + from + second;
 }
 

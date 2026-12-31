@@ -63,7 +63,7 @@ static s32 carry_heavy_jump_mario_start(struct Actor *self)
         self->state = carry_heavy_jump_mario_take_off;
     }
 
-    self->dh = jump_speed(PIXELS(40), 88);
+    self->dh = jump_speed(40 * ONE_PIXEL, 88);
 
     return 1;
 }
@@ -93,7 +93,7 @@ static s32 carry_heavy_jump_luigi_start(struct Actor *self)
         self->state = carry_heavy_jump_luigi_take_off;
     }
 
-    self->dh = jump_speed(PIXELS(40), 72);
+    self->dh = jump_speed(40 * ONE_PIXEL, 72);
 
     return 1;
 }
@@ -113,7 +113,7 @@ static void carry_heavy_jump_mario_wind_up(struct Actor *self)
 {
     if (--self->work[WORK_SWING_WAIT] <= 0)
     {
-        self->sprite->animSpeed = ANIM_SPEED(1);
+        self->sprite->animSpeed = 16;
         carry_heavy_jump_mario_take_off(self);
     }
 }
@@ -174,7 +174,7 @@ static void carry_heavy_jump_luigi_wind_up(struct Actor *self)
 {
     if (--self->work[WORK_SWING_WAIT] <= 0)
     {
-        self->sprite->animSpeed = ANIM_SPEED(1);
+        self->sprite->animSpeed = 16;
         carry_heavy_jump_luigi_take_off(self);
     }
 }
@@ -235,8 +235,8 @@ static void carry_heavy_hammer_mario_start(struct Actor *self)
 {
     struct Actor *hammer;
 
-    hammer = actor_spawn(self->part, 0, TO_PIXELS(self->baseX), TO_PIXELS(self->baseY),
-                         TO_PIXELS(self->baseZ), 0, 1);
+    hammer = actor_spawn(self->part, 0, self->baseX / ONE_PIXEL, self->baseY / ONE_PIXEL,
+                         self->baseZ / ONE_PIXEL, 0, 1);
     self->child = hammer;
     hammer->side = SIDE_OUT;
     hammer->boxMinX = -10;
@@ -407,14 +407,14 @@ static void carry_heavy_hammer_mario_swing(struct Actor *self)
     hammer->side = SIDE_HERO;
     hammer->work[WORK_SWING_ANGLE] += hammer->work[WORK_SWING_SPIN];
     turn = DIV(hammer->work[WORK_SWING_ANGLE], 360);
-    hammer->posX = self->baseX + COSINE(turn) * 22;
-    centerZ = self->baseZ + PIXELS(22);
-    hammer->posZ = centerZ + SINE(turn) * 22;
+    hammer->posX = self->baseX + gCosineTable[turn & 0xFF] / 64 * 22;
+    centerZ = self->baseZ + 22 * ONE_PIXEL;
+    hammer->posZ = centerZ + gSineTable[turn & 0xFF] / 64 * 22;
 
     if (self->sprite->flipX)
-        hammer->work[WORK_SWING_SPIN] += PIXELS(12);
+        hammer->work[WORK_SWING_SPIN] += 12 * ONE_PIXEL;
     else
-        hammer->work[WORK_SWING_SPIN] -= PIXELS(12);
+        hammer->work[WORK_SWING_SPIN] -= 12 * ONE_PIXEL;
 
     if (self->timer == 2)
         sprite_set_action(self, HAMMER_POSE_SWING, SPRITE_MARIO_DODGE_HAMMER, 1);
@@ -452,8 +452,8 @@ static void carry_heavy_hammer_luigi_start(struct Actor *self)
 {
     struct Actor *hammer;
 
-    hammer = actor_spawn(self->part, 0, TO_PIXELS(self->baseX), TO_PIXELS(self->baseY),
-                         TO_PIXELS(self->baseZ), 0, 1);
+    hammer = actor_spawn(self->part, 0, self->baseX / ONE_PIXEL, self->baseY / ONE_PIXEL,
+                         self->baseZ / ONE_PIXEL, 0, 1);
     self->child = hammer;
     hammer->side = SIDE_OUT;
     hammer->boxMinX = -10;
@@ -624,9 +624,9 @@ static void carry_heavy_hammer_luigi_swing(struct Actor *self)
     hammer->side = SIDE_HERO;
     hammer->work[WORK_SWING_ANGLE] += hammer->work[WORK_SWING_SPIN];
     turn = DIV(hammer->work[WORK_SWING_ANGLE], 360);
-    hammer->posX = self->baseX + COSINE(turn) * 24;
-    centerZ = self->baseZ + PIXELS(26);
-    hammer->posZ = centerZ + SINE(turn) * 24;
+    hammer->posX = self->baseX + gCosineTable[turn & 0xFF] / 64 * 24;
+    centerZ = self->baseZ + 26 * ONE_PIXEL;
+    hammer->posZ = centerZ + gSineTable[turn & 0xFF] / 64 * 24;
 
     if (self->sprite->flipX)
         hammer->work[WORK_SWING_SPIN] += 0x998;

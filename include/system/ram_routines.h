@@ -4,30 +4,26 @@
 #include "global.h"
 #include "struct/unpack_job.h"
 
-/* The copy of system/mem_routines.s, a block that starts with iwram_fill */
-extern u8 *gMemRoutines;
-extern u8 iwram_fill[];
-extern u8 iwram_copy[];
-
-/* The copy of math/math_routines.s, a block that starts with iwram_sqrt */
-extern u8 *gMathRoutines;
-extern u8 iwram_sqrt[];
-extern u8 iwram_div[];
-extern u8 iwram_modulo[];
-
-#define MEM_ROUTINE(type, name)  ((type)(gMemRoutines + ((u32)name - (u32)iwram_fill)))
-#define MATH_ROUTINE(type, name) ((type)(gMathRoutines + ((u32)name - (u32)iwram_sqrt)))
+/* The copies in fast RAM of system/mem_routines.s and math/math_routines.s. A block is copied in one piece and has
+ * one pointer, to its first routine. The other routines are as far behind the first one as they are in the ROM. */
+void iwram_fill(u32 value, void *dst, u32 size);
+void iwram_copy(const void *src, void *dst, u32 size);
+s32 iwram_sqrt(s32 x);
+s32 iwram_div(s32 num, s32 den);
+s32 iwram_modulo(s32 num, s32 den);
 
 /* Fills size bytes at dst with a 32-bit value. */
-#define MEM_FILL(value, dst, size) MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(value, dst, size)
-#define MEM_COPY(src, dst, size) MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(src, dst, size)
+extern void (*gMemFill)(u32 value, void *dst, u32 size);
 
-/* Division, remainder and square root. The U variants return an unsigned result. */
-#define DIV(num, den)  MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(num, den)
-#define MOD(num, den)  MATH_ROUTINE(s32 (*)(s32, s32), iwram_modulo)(num, den)
-#define SQRT(x)        MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(x)
-#define UDIV(num, den) MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(num, den)
-#define UMOD(num, den) MATH_ROUTINE(u32 (*)(u32, u32), iwram_modulo)(num, den)
+/* The square root, rounded down */
+extern s32 (*gSqrt)(s32 x);
+
+#define MEM_COPY(src, dst, size)                                                                           \
+    ((void (*)(const void *, void *, u32))((u32)gMemFill + ((u32)iwram_copy - (u32)iwram_fill)))(src, dst, \
+                                                                                                 size)
+
+#define DIV(num, den) ((s32 (*)(s32, s32))((u32)gSqrt + ((u32)iwram_div - (u32)iwram_sqrt)))(num, den)
+#define MOD(num, den) ((s32 (*)(s32, s32))((u32)gSqrt + ((u32)iwram_modulo - (u32)iwram_sqrt)))(num, den)
 
 /* A full turn in the angles of arc_tan2, vector_angle and Sprite.rotation */
 #define FULL_TURN 0x10000
@@ -38,10 +34,6 @@ extern s16 gSineTable[];
 extern s16 gCosineTable[];
 
 #define SINE_ONE 0x4000
-
-/* The same as FIXED numbers (1.0 = 0x100), for an angle of any size */
-#define SINE(angle)   (gSineTable[(angle) & 0xFF] / 64)
-#define COSINE(angle) (gCosineTable[(angle) & 0xFF] / 64)
 
 /* Unpacks what is in the queue (gUnpackQueue), in the time a frame has left. As long as it is the
    gUnpackTask, submit_unpack_job queues its jobs; without one it unpacks them at once. */

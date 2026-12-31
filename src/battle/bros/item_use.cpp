@@ -70,9 +70,9 @@ u32 item_use_start(struct Actor *self)
     target->savedState = NULL;
     luigi->savedState = NULL;
     mario->savedState = NULL;
-    target->motionSpeed = FIXED(1);
-    luigi->motionSpeed = FIXED(1);
-    mario->motionSpeed = FIXED(1);
+    target->motionSpeed = 0x100;
+    luigi->motionSpeed = 0x100;
+    mario->motionSpeed = 0x100;
     self->state = item_use_bros_go_home;
     luigi->count = 0;
     mario->count = 0;
@@ -91,8 +91,9 @@ static void item_use_bros_go_home(struct Actor *self)
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
             struct ActorPart *home = mario->part;
-            path_set_end(mario, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(mario, FIXED(2));
+            path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(mario, 0x200);
         }
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -115,8 +116,9 @@ static void item_use_bros_go_home(struct Actor *self)
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
             struct ActorPart *home = luigi->part;
-            path_set_end(luigi, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(luigi, FIXED(2));
+            path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(luigi, 0x200);
         }
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
@@ -208,10 +210,10 @@ static void item_throw_food(struct Actor *self)
         {
             food = actor_spawn_child(self, SPRITE_ITEM + gWorld->usedItem->icon, NULL);
             food->shadow = 1;
-            food->posX += FIXED(16);
+            food->posX += 0x1000;
             food->baseX = food->posX;
             food->baseY = food->posY;
-            food->posZ += FIXED(16);
+            food->posZ += 0x1000;
             food->baseZ = food->posZ;
 
             if (gWorld->usedItem->forBoth == 0)
@@ -303,24 +305,23 @@ static void item_throw_food_fly(struct Actor *self)
             {
                 if (food->side == SIDE_HERO || food->side == SIDE_ENEMY)
                 {
-                    s32 aimX = TO_PIXELS(self->baseX) + self->ofsX + 4;
-                    s32 aimY = TO_PIXELS(self->baseY) + self->ofsY;
-                    path_set_end(food, aimX, aimY, TO_PIXELS(self->baseZ) + self->ofsZ - 8, -1);
+                    s32 aimX = self->baseX / ONE_PIXEL + self->ofsX + 4;
+                    s32 aimY = self->baseY / ONE_PIXEL + self->ofsY;
+                    path_set_end(food, aimX, aimY, self->baseZ / ONE_PIXEL + self->ofsZ - 8, -1);
                     path_set_height_over(food, eater, 40);
-                    path_set_jump_speed(food, FIXED(4.5));
+                    path_set_jump_speed(food, 0x480);
                 }
             }
             else if (food->side == SIDE_HERO || food->side == SIDE_ENEMY)
             {
-                s32 aimX = TO_PIXELS(eater->baseX) + eater->ofsX + 4;
-                s32 aimY = TO_PIXELS(eater->baseY) + eater->ofsY;
-                path_set_end(food, aimX, aimY, TO_PIXELS(eater->baseZ) + eater->ofsZ - 8, -1);
+                s32 aimX = eater->baseX / ONE_PIXEL + eater->ofsX + 4;
+                s32 aimY = eater->baseY / ONE_PIXEL + eater->ofsY;
+                path_set_end(food, aimX, aimY, eater->baseZ / ONE_PIXEL + eater->ofsZ - 8, -1);
                 path_set_height_over(food, eater, 40);
-                path_set_jump_speed(food, FIXED(4.5));
+                path_set_jump_speed(food, 0x480);
             }
 
-            food->motionStart = MATH_ROUTINE(s32 (*)(s32, s32, s32), iwram_div)(
-                food->motionStart << 14, PATH_END - order++ * food->motionStart * 18, 1);
+            food->motionStart = DIV(food->motionStart << 14, PATH_END - order++ * food->motionStart * 18);
             food->state = item_food_arrive;
         }
 
@@ -443,14 +444,14 @@ static void item_take_effect(struct Actor *self)
         }
 
         effect_spawn_at(gItemEffects[gWorld->lastPick[LIST_ITEMS][~gWorld->active->id]],
-                        TO_PIXELS(target->posX), TO_PIXELS(target->posY) + 2, TO_PIXELS(target->posZ) - 2,
+                        target->posX / ONE_PIXEL, target->posY / ONE_PIXEL + 2, target->posZ / ONE_PIXEL - 2,
                         target);
 
         switch (gWorld->usedItem->kind)
         {
         case ITEM_KIND_HEAL_HP:
             points = points_restored(target->part->hp, target->part->maxHp, gWorld->usedItem->amount);
-            heal_popup_spawn(points - target->part->hp, TO_PIXELS(target->baseX), TO_PIXELS(target->baseY),
+            heal_popup_spawn(points - target->part->hp, target->baseX / ONE_PIXEL, target->baseY / ONE_PIXEL,
                              target->ofsZ, 1);
             target->part->hp = points;
             break;
@@ -467,34 +468,34 @@ static void item_take_effect(struct Actor *self)
 
         case ITEM_KIND_HEAL_BP:
             points = points_restored(target->part->bp, target->part->maxBp, gWorld->usedItem->amount);
-            heal_popup_spawn(points - target->part->bp, TO_PIXELS(target->baseX), TO_PIXELS(target->baseY),
+            heal_popup_spawn(points - target->part->bp, target->baseX / ONE_PIXEL, target->baseY / ONE_PIXEL,
                              target->ofsZ, 1);
             target->part->bp = points;
             break;
 
         case ITEM_KIND_HEAL_HP_BP:
             points = points_restored(target->part->bp, target->part->maxBp, gWorld->usedItem->amount);
-            heal_popup_spawn(points - target->part->bp, TO_PIXELS(target->baseX) - 12,
-                             TO_PIXELS(target->baseY) - 4, target->ofsZ, 1);
+            heal_popup_spawn(points - target->part->bp, target->baseX / ONE_PIXEL - 12,
+                             target->baseY / ONE_PIXEL - 4, target->ofsZ, 1);
             target->part->bp = points;
 
             points = points_restored(target->part->hp, target->part->maxHp, gWorld->usedItem->amount);
-            heal_popup_spawn(points - target->part->hp, TO_PIXELS(target->baseX) + 12,
-                             TO_PIXELS(target->baseY) + 4, target->ofsZ, 1);
+            heal_popup_spawn(points - target->part->hp, target->baseX / ONE_PIXEL + 12,
+                             target->baseY / ONE_PIXEL + 4, target->ofsZ, 1);
             target->part->hp = points;
             break;
 
         case ITEM_KIND_BATTLE_POW:
-            effect_spawn_at(EFFECT_PEPPER, TO_PIXELS(target->posX), TO_PIXELS(target->posY) + 2,
-                            TO_PIXELS(target->posZ) - 2, target);
-            status_change_pow(target->part, gWorld->usedItem->amount + FIXED(1), 200);
+            effect_spawn_at(EFFECT_PEPPER, target->posX / ONE_PIXEL, target->posY / ONE_PIXEL + 2,
+                            target->posZ / ONE_PIXEL - 2, target);
+            status_change_pow(target->part, gWorld->usedItem->amount + 0x100, 200);
             status_try_heavy(target->part, 200);
             break;
 
         case ITEM_KIND_BATTLE_DEF:
-            effect_spawn_at(EFFECT_PEPPER, TO_PIXELS(target->posX), TO_PIXELS(target->posY) + 2,
-                            TO_PIXELS(target->posZ) - 2, target);
-            status_change_def(target->part, gWorld->usedItem->amount + FIXED(1), 200);
+            effect_spawn_at(EFFECT_PEPPER, target->posX / ONE_PIXEL, target->posY / ONE_PIXEL + 2,
+                            target->posZ / ONE_PIXEL - 2, target);
+            status_change_def(target->part, gWorld->usedItem->amount + 0x100, 200);
             status_try_light(target->part, 200);
             break;
 
@@ -535,8 +536,8 @@ static void revive_jump_to_bro(struct Actor *self)
     }
 
     self->sprite->endMode = ANIM_HOLD_LAST;
-    path_set_end(self, target == mario ? 54 : 40, target == mario ? 92 : 124, 0, FIXED(1));
-    path_set_jump(self, PIXELS(4), 40);
+    path_set_end(self, target == mario ? 54 : 40, target == mario ? 92 : 124, 0, 0x100);
+    path_set_jump(self, 4 * ONE_PIXEL, 40);
     play_sound(SE_BRO_JUMP, -1);
 
     self->state = revive_land;
@@ -629,12 +630,12 @@ static void revive_jump_home(struct Actor *self)
             self->sprite->endMode = ANIM_HOLD_LAST;
         }
 
-        self->posX = (self == mario) ? PIXELS(40) : PIXELS(54);
+        self->posX = (self == mario) ? 40 * ONE_PIXEL : 54 * ONE_PIXEL;
         self->baseX = self->posX;
-        self->posY = (self == mario) ? PIXELS(124) : PIXELS(92);
+        self->posY = (self == mario) ? 124 * ONE_PIXEL : 92 * ONE_PIXEL;
         self->baseY = self->posY;
-        path_set_end(self, self == mario ? 54 : 40, self == mario ? 92 : 124, 0, FIXED(1));
-        path_set_jump(self, PIXELS(4), 40);
+        path_set_end(self, self == mario ? 54 : 40, self == mario ? 92 : 124, 0, 0x100);
+        path_set_jump(self, 4 * ONE_PIXEL, 40);
 
         self->state = revive_jump_home_wait;
     }
@@ -657,7 +658,7 @@ static void revive_mushroom_eaten(struct Actor *self)
     if (self->sprite->animDone)
     {
         effect_spawn_at(gItemEffects[gWorld->lastPick[LIST_ITEMS][~gWorld->active->id]],
-                        TO_PIXELS(target->posX), TO_PIXELS(target->posY) + 2, TO_PIXELS(target->posZ) - 2,
+                        target->posX / ONE_PIXEL, target->posY / ONE_PIXEL + 2, target->posZ / ONE_PIXEL - 2,
                         target);
         sprite_set_action(target, REVIVE_SWALLOW, target == mario ? SPRITE_MARIO_REVIVE : SPRITE_LUIGI_REVIVE,
                           0);
@@ -705,8 +706,8 @@ static void revive_stand_up(struct Actor *self)
     homeX = part->homeX;
     homeY = part->homeY;
     homeZ = part->homeZ;
-    place_part_in_slot(part->slot, part->id, TO_PIXELS(self->baseX), TO_PIXELS(self->baseY),
-                       TO_PIXELS(self->baseZ), 0, 1);
+    place_part_in_slot(part->slot, part->id, self->baseX / ONE_PIXEL, self->baseY / ONE_PIXEL,
+                       self->baseZ / ONE_PIXEL, 0, 1);
 
     part->homeX = homeX;
     part->homeY = homeY;
@@ -718,8 +719,8 @@ static void revive_stand_up(struct Actor *self)
     sprite_set_action(self, HERO_JUMP, OWN_SPRITE, 0);
     self->sprite->endMode = ANIM_HOLD_LAST;
 
-    path_set_end(self, self == mario ? 54 : 40, self == mario ? 92 : 124, 0, FIXED(1));
-    path_set_jump(self, PIXELS(3), 32);
+    path_set_end(self, self == mario ? 54 : 40, self == mario ? 92 : 124, 0, 0x100);
+    path_set_jump(self, 3 * ONE_PIXEL, 32);
 
     self->state = revive_bro_jump;
 }
@@ -844,10 +845,10 @@ static void item_pour_drink(struct Actor *self)
         {
             food = actor_spawn_child(self, 0, NULL);
             food->shadow = 1;
-            food->posX += FIXED(16);
+            food->posX += 0x1000;
             food->baseX = food->posX;
             food->baseY = food->posY;
-            food->posZ += FIXED(16);
+            food->posZ += 0x1000;
             food->baseZ = food->posZ;
 
             if (gWorld->usedItem->forBoth == 0)
@@ -930,20 +931,20 @@ static void item_throw_drink(struct Actor *self)
             {
                 if (food->side == SIDE_HERO || food->side == SIDE_ENEMY)
                 {
-                    s32 aimX = TO_PIXELS(self->baseX) + self->ofsX + 4;
-                    s32 aimY = TO_PIXELS(self->baseY) + self->ofsY;
-                    path_set_end(food, aimX, aimY, TO_PIXELS(self->baseZ) + self->ofsZ - 8, -1);
+                    s32 aimX = self->baseX / ONE_PIXEL + self->ofsX + 4;
+                    s32 aimY = self->baseY / ONE_PIXEL + self->ofsY;
+                    path_set_end(food, aimX, aimY, self->baseZ / ONE_PIXEL + self->ofsZ - 8, -1);
                     path_set_height_over(food, eater, 40);
-                    path_set_jump_speed(food, FIXED(4.5));
+                    path_set_jump_speed(food, 0x480);
                 }
             }
             else if (food->side == SIDE_HERO || food->side == SIDE_ENEMY)
             {
-                s32 aimX = TO_PIXELS(eater->baseX) + eater->ofsX + 4;
-                s32 aimY = TO_PIXELS(eater->baseY) + eater->ofsY;
-                path_set_end(food, aimX, aimY, TO_PIXELS(eater->baseZ) + eater->ofsZ - 8, -1);
+                s32 aimX = eater->baseX / ONE_PIXEL + eater->ofsX + 4;
+                s32 aimY = eater->baseY / ONE_PIXEL + eater->ofsY;
+                path_set_end(food, aimX, aimY, eater->baseZ / ONE_PIXEL + eater->ofsZ - 8, -1);
                 path_set_height_over(food, eater, 40);
-                path_set_jump_speed(food, FIXED(4.5));
+                path_set_jump_speed(food, 0x480);
             }
 
             food->state = item_drink_arrive;

@@ -84,7 +84,7 @@ static void popup_open(struct PopupWindow *window, u16 *map, u8 x, u8 y, u8 w, u
     u16 *right;
     u16 *row;
 
-    MEM_FILL(0, map, BG_MAP_SIZE);
+    gMemFill(0, map, BG_MAP_SIZE);
     map[y * 32 + x] = 104;
     map[y * 32 + x + w - 1] = 104 | TILEMAP_HFLIP;
     map[(y + h - 1) * 32 + x] = 104 | TILEMAP_VFLIP;
@@ -217,7 +217,7 @@ OptionsMenu::OptionsMenu(u8 prio, const char *tag, u32 mode) : Task(prio, tag)
     lang = gSys.lang;
     options = gSys.easySleep | (gSys.rumble << 1) | (gSaveFile->opts.autoSleep << 2);
     inputDelay = 0;
-    MEM_FILL(0, &window, sizeof(window));
+    gMemFill(0, &window, sizeof(window));
 
     buf = new (1, "CGDW", 0) u16[2 * BG_CHAR_SIZE / sizeof(u16)];
     gRamDecompressRoutine(gOptionsBgTiles, buf);
@@ -289,7 +289,7 @@ OptionsMenu::OptionsMenu(u8 prio, const char *tag, u32 mode) : Task(prio, tag)
     text_printer_init(printerCode, gFonts);
     printer = new (0, "BBWI", 1) TextPrinter;
     textBuf = new (1, "BWCW", 1) u8[6 * OPTION_PAGE_TILES + 31];
-    aligned = ALIGN_UP(textBuf, 32);
+    aligned = ((u32)textBuf + 31) & ~31;
     itemTiles = aligned;
     pageTiles = aligned + 3 * OPTION_PAGE_TILES;
 
@@ -315,7 +315,7 @@ OptionsMenu::OptionsMenu(u8 prio, const char *tag, u32 mode) : Task(prio, tag)
     CpuFastCopy(map, BG_MAP(26), BG_MAP_SIZE);
     CpuFastFill(0, BG_TILES(1, 0), TILE_SIZE_4BPP);
     draw_items(0);
-    MEM_FILL(0, pageTiles, 3 * OPTION_PAGE_TILES);
+    gMemFill(0, pageTiles, 3 * OPTION_PAGE_TILES);
 
     for (i = 1; i < 8; i++)
     {
@@ -817,7 +817,7 @@ void OptionsMenu::draw_items(u32 queue)
 {
     s32 item;
 
-    MEM_FILL(0, itemTiles, OPTION_ITEM_TILES);
+    gMemFill(0, itemTiles, OPTION_ITEM_TILES);
 
     for (item = 0; item < OPTION_ITEMS; item++)
     {
@@ -857,8 +857,8 @@ void OptionsMenu::draw_pages(s32 stage)
 
     if (stage <= 1)
     {
-        MEM_FILL(0, pageTiles, 3 * OPTION_PAGE_TILES);
-        MEM_FILL(0, pageMaps, 3 * OPTION_PAGE_MAP * 2);
+        gMemFill(0, pageTiles, 3 * OPTION_PAGE_TILES);
+        gMemFill(0, pageMaps, 3 * OPTION_PAGE_MAP * 2);
         if (stage == 1)
             return;
     }
@@ -921,8 +921,8 @@ void OptionsMenu::draw_save_error()
     u8 *text;
     u16 *map;
 
-    MEM_FILL(0, pageTiles, OPTION_PAGE_TILES);
-    MEM_FILL(0, pageMaps, OPTION_PAGE_MAP * 2);
+    gMemFill(0, pageTiles, OPTION_PAGE_TILES);
+    gMemFill(0, pageMaps, OPTION_PAGE_MAP * 2);
     lang = this->lang;
     boxWidth = gOptionsSaveErrorSizes[lang * 2];
 
@@ -1150,7 +1150,7 @@ FormatScreen::FormatScreen(u8 prio, const char *tag) : Task(prio, tag)
     text_printer_init(printerCode, gFonts);
     printer = new (0, "BBWI", 1) TextPrinter;
     textBuf = new (1, "BWCW", 1) u8[5 * FORMAT_PAGE_TILES + 31];
-    pageTiles = ALIGN_UP(textBuf, 32);
+    pageTiles = ((u32)textBuf + 31) & ~31;
     pageMaps = new (1, "BWSW", 1) u16[5 * FORMAT_PAGE_MAP];
     CpuFastFill(0, BG_TILES(1, 0), TILE_SIZE_4BPP);
 
@@ -1508,7 +1508,7 @@ SaveErrorScreen::SaveErrorScreen(u32 prio, const char *tag) : Task(prio & 0xFF, 
     text_printer_init(printerCode, gFonts);
     printer = new (0, "BBWI", 1) TextPrinter;
     textBuf = new (1, "BWCW", 1) u8[4 * BG_CHAR_SIZE + 31];
-    this->tiles = ALIGN_UP(textBuf, 32);
+    this->tiles = ((u32)textBuf + 31) & ~31;
     this->map = new (1, "BWSW", 1) u16[4 * BG_MAP_SIZE / sizeof(u16)];
     CpuFastFill(0, BG_TILES(1, 0), TILE_SIZE_4BPP);
 

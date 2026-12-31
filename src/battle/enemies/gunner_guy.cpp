@@ -84,8 +84,8 @@ static void gunner_guy_call_helper(struct Actor *obj)
 
     if (is_unpacking() == 0)
     {
-        helper = actor_spawn(obj->part, SPRITE_GUNNER_GUY_HELPER, 256, TO_PIXELS(obj->baseY) + 2,
-                             TO_PIXELS(obj->baseZ) + 2, obj->sprite->flipX, 1);
+        helper = actor_spawn(obj->part, SPRITE_GUNNER_GUY_HELPER, 256, obj->baseY / ONE_PIXEL + 2,
+                             obj->baseZ / ONE_PIXEL + 2, obj->sprite->flipX, 1);
         obj->child = helper;
         helper->noShadow = 1;
 
@@ -96,7 +96,7 @@ static void gunner_guy_call_helper(struct Actor *obj)
         helper->target = obj->target;
 
         helper->drawGroup = obj->drawGroup;
-        helper->targetX = obj->baseX + PIXELS(34);
+        helper->targetX = obj->baseX + 34 * ONE_PIXEL;
         helper->timer = 0;
         helper->state = gunner_helper_arrive;
 
@@ -121,16 +121,16 @@ static void gunner_guy_wait_helper(struct Actor *obj)
             sound_stop_song(SE_ENEMY_RUN);
 
         sprite_set_action(obj, GUNNER_GUY_IS_PUSHED, SAME_SPRITE, 0);
-        obj->child->posX = PIXELS(256);
-        obj->dx = TO_PIXELS(obj->baseX);
-        obj->dy = TO_PIXELS(obj->baseY);
+        obj->child->posX = 256 * ONE_PIXEL;
+        obj->dx = obj->baseX / ONE_PIXEL;
+        obj->dy = obj->baseY / ONE_PIXEL;
 
-        obj->targetX = obj->target->part->homeX + PIXELS((mt19937_next() % 48) + 48);
+        obj->targetX = obj->target->part->homeX + ((mt19937_next() % 48) + 48) * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(1.4);
+        obj->motionSpeed = 0x166;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -175,7 +175,7 @@ static void gunner_guy_mount(struct Actor *obj)
             obj->timer = 3;
         }
 
-        obj->child->posX = obj->baseX + PIXELS(34);
+        obj->child->posX = obj->baseX + 34 * ONE_PIXEL;
         obj->child->posY = obj->baseY;
         obj->state = gunner_guy_aim;
     }
@@ -190,11 +190,12 @@ static void gunner_guy_fire(struct Actor *obj)
         if (obj->work[CHARGE_VARIANT] == SHOT_BULLET)
         {
             sprite_set_action(obj, GUNNER_GUY_FIRES_BULLET, SAME_SPRITE, 0);
-            effect_spawn_at(EFFECT_BULLET_FIRED, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
-                            TO_PIXELS(obj->baseZ), obj);
+            effect_spawn_at(EFFECT_BULLET_FIRED, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
+                            obj->baseZ / ONE_PIXEL, obj);
 
-            shot = actor_spawn(obj->part, SPRITE_GUNNER_GUY_BULLET, TO_PIXELS(obj->baseX) - 23,
-                               TO_PIXELS(obj->baseY) + 1, TO_PIXELS(obj->baseZ) + 16, obj->sprite->flipX, 1);
+            shot =
+                actor_spawn(obj->part, SPRITE_GUNNER_GUY_BULLET, obj->baseX / ONE_PIXEL - 23,
+                            obj->baseY / ONE_PIXEL + 1, obj->baseZ / ONE_PIXEL + 16, obj->sprite->flipX, 1);
             obj->child->child = shot;
             shot->shadow = 1;
 
@@ -212,11 +213,12 @@ static void gunner_guy_fire(struct Actor *obj)
         else
         {
             sprite_set_action(obj, GUNNER_GUY_FIRES_BALL, SAME_SPRITE, 0);
-            effect_spawn_at(EFFECT_CANNON_BALL_FIRED, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                            TO_PIXELS(obj->baseZ), obj);
+            effect_spawn_at(EFFECT_CANNON_BALL_FIRED, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                            obj->baseZ / ONE_PIXEL, obj);
 
-            shot = actor_spawn(obj->part, SPRITE_GUNNER_GUY_BALL, TO_PIXELS(obj->baseX) - 23,
-                               TO_PIXELS(obj->baseY) + 1, TO_PIXELS(obj->baseZ) + 16, obj->sprite->flipX, 1);
+            shot =
+                actor_spawn(obj->part, SPRITE_GUNNER_GUY_BALL, obj->baseX / ONE_PIXEL - 23,
+                            obj->baseY / ONE_PIXEL + 1, obj->baseZ / ONE_PIXEL + 16, obj->sprite->flipX, 1);
             obj->child->child = shot;
             shot->shadow = 1;
 
@@ -243,7 +245,7 @@ u32 gunner_guy_fire_bullet(struct Actor *obj)
     if (obj->work[CHARGE_DELAY] == 0)
     {
         obj->work[CHARGE_DELAY] = 2;
-        obj->work[CHARGE_SPEED] = FIXED(0.19);
+        obj->work[CHARGE_SPEED] = 0x30;
     }
 
     obj->state = gunner_guy_call_helper;
@@ -326,14 +328,14 @@ static void gunner_guy_go_home(struct Actor *obj)
     if (obj->child->child == NULL)
     {
         sprite_set_action(obj, GUNNER_GUY_IS_PUSHED_HOME, SAME_SPRITE, 0);
-        obj->child->posX = PIXELS(256);
+        obj->child->posX = 256 * ONE_PIXEL;
 
-        obj->targetX = PIXELS(obj->dx);
-        obj->targetY = PIXELS(obj->dy);
+        obj->targetX = obj->dx * ONE_PIXEL;
+        obj->targetY = obj->dy * ONE_PIXEL;
         obj->targetZ = obj->baseZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(1.4);
+        obj->motionSpeed = 0x166;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -346,7 +348,7 @@ static void gunner_guy_end(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, GUNNER_GUY_STANDS, SAME_SPRITE, 0);
-        obj->child->posX = obj->baseX + PIXELS(34);
+        obj->child->posX = obj->baseX + 34 * ONE_PIXEL;
         obj->child->posY = obj->baseY;
         obj->child->state = gunner_helper_leave;
         obj->state = NULL;
@@ -355,8 +357,8 @@ static void gunner_guy_end(struct Actor *obj)
 
 static void gunner_helper_leave(struct Actor *obj)
 {
-    obj->posX += PIXELS(2);
-    if (TO_PIXELS(obj->posX) >= 256)
+    obj->posX += 2 * ONE_PIXEL;
+    if (obj->posX / ONE_PIXEL >= 256)
         actor_release(obj);
 }
 
@@ -364,7 +366,7 @@ static void gunner_helper_arrive(struct Actor *obj)
 {
     if (obj->timer == 0)
     {
-        obj->posX -= PIXELS(2);
+        obj->posX -= 2 * ONE_PIXEL;
         if (obj->targetX >= obj->posX)
             obj->timer = 1;
     }
@@ -372,26 +374,26 @@ static void gunner_helper_arrive(struct Actor *obj)
 
 static void cannon_bullet_fly(struct Actor *obj)
 {
-    obj->posX -= FIXED(2.2);
-    if (TO_PIXELS(obj->posX) <= -32)
+    obj->posX -= 0x233;
+    if (obj->posX / ONE_PIXEL <= -32)
         actor_release(obj);
 }
 
 /* Falls to the ground and rolls on. */
 static void cannon_ball_fly(struct Actor *obj)
 {
-    obj->posX -= FIXED(1.2);
+    obj->posX -= 0x133;
 
-    if (obj->posZ > PIXELS(8))
+    if (obj->posZ > 8 * ONE_PIXEL)
     {
         obj->posZ -= ONE_PIXEL;
-        if (obj->posZ <= PIXELS(8))
+        if (obj->posZ <= 8 * ONE_PIXEL)
         {
-            obj->posZ = PIXELS(8);
+            obj->posZ = 8 * ONE_PIXEL;
             sprite_set_action(obj, CANNON_BALL_ROLLS, SAME_SPRITE, 0);
         }
     }
 
-    if (TO_PIXELS(obj->posX) <= -32)
+    if (obj->posX / ONE_PIXEL <= -32)
         actor_release(obj);
 }

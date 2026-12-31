@@ -145,10 +145,10 @@ void enemy_load_box(s16 *box, struct FieldObj *enemy, u16 flags, u16 index)
         u32 offset = inSensor * sizeof(void *);
         u8 *tables = (u8 *)&enemy->ai.rec;
         u8 *edge = *(u8 **)(tables + offset) + index;
-        box[BOX_LEFT] = CELL_PIXELS(*edge++);
-        box[BOX_TOP] = CELL_PIXELS(*edge++);
-        box[BOX_RIGHT] = CELL_PIXELS(edge[0]);
-        box[BOX_BOTTOM] = CELL_PIXELS(edge[1]);
+        box[BOX_LEFT] = *edge++ * 16;
+        box[BOX_TOP] = *edge++ * 16;
+        box[BOX_RIGHT] = edge[0] * 16;
+        box[BOX_BOTTOM] = edge[1] * 16;
     }
 
     else if (flags & BOX_U16)
@@ -156,10 +156,10 @@ void enemy_load_box(s16 *box, struct FieldObj *enemy, u16 flags, u16 index)
         u32 offset = inSensor * sizeof(void *);
         u8 *tables = (u8 *)&enemy->ai.rec;
         u16 *edge = (u16 *)(*(u8 **)(tables + offset) + index);
-        box[BOX_LEFT] = CELL_PIXELS(*edge++);
-        box[BOX_TOP] = CELL_PIXELS(*edge++);
-        box[BOX_RIGHT] = CELL_PIXELS(edge[0]);
-        box[BOX_BOTTOM] = CELL_PIXELS(edge[1]);
+        box[BOX_LEFT] = *edge++ * 16;
+        box[BOX_TOP] = *edge++ * 16;
+        box[BOX_RIGHT] = edge[0] * 16;
+        box[BOX_BOTTOM] = edge[1] * 16;
     }
 
     else if (flags & BOX_S8)
@@ -167,10 +167,10 @@ void enemy_load_box(s16 *box, struct FieldObj *enemy, u16 flags, u16 index)
         u32 offset = inSensor * sizeof(void *);
         u8 *tables = (u8 *)&enemy->ai.rec;
         s8 *edge = (s8 *)(*(u8 **)(tables + offset) + index);
-        box[BOX_LEFT] = CELL_PIXELS(*edge++);
-        box[BOX_TOP] = CELL_PIXELS(*edge++);
-        box[BOX_RIGHT] = CELL_PIXELS(edge[0]);
-        box[BOX_BOTTOM] = CELL_PIXELS(edge[1]);
+        box[BOX_LEFT] = *edge++ * 16;
+        box[BOX_TOP] = *edge++ * 16;
+        box[BOX_RIGHT] = edge[0] * 16;
+        box[BOX_BOTTOM] = edge[1] * 16;
     }
 
     else if (flags & BOX_S16)
@@ -178,10 +178,10 @@ void enemy_load_box(s16 *box, struct FieldObj *enemy, u16 flags, u16 index)
         u32 offset = inSensor * sizeof(void *);
         u8 *tables = (u8 *)&enemy->ai.rec;
         s16 *edge = (s16 *)(*(u8 **)(tables + offset) + index);
-        box[BOX_LEFT] = CELL_PIXELS(*edge++);
-        box[BOX_TOP] = CELL_PIXELS(*edge++);
-        box[BOX_RIGHT] = CELL_PIXELS(edge[0]);
-        box[BOX_BOTTOM] = CELL_PIXELS(edge[1]);
+        box[BOX_LEFT] = *edge++ * 16;
+        box[BOX_TOP] = *edge++ * 16;
+        box[BOX_RIGHT] = edge[0] * 16;
+        box[BOX_BOTTOM] = edge[1] * 16;
     }
 }
 
@@ -195,10 +195,10 @@ void enemy_load_box_mirrored(s16 *box, struct FieldObj *enemy, u16 flags, u16 in
         u32 offset = inSensor * sizeof(void *);
         u8 *tables = (u8 *)&enemy->ai.rec;
         s8 *edge = (s8 *)(*(u8 **)(tables + offset) + index);
-        box[BOX_LEFT] = CELL_PIXELS(-*edge++);
-        box[BOX_TOP] = CELL_PIXELS(-*edge++);
-        box[BOX_RIGHT] = CELL_PIXELS(edge[0]);
-        box[BOX_BOTTOM] = CELL_PIXELS(edge[1]);
+        box[BOX_LEFT] = -*edge++ * 16;
+        box[BOX_TOP] = -*edge++ * 16;
+        box[BOX_RIGHT] = edge[0] * 16;
+        box[BOX_BOTTOM] = edge[1] * 16;
     }
 
     else if (flags & BOX_S16)
@@ -206,10 +206,10 @@ void enemy_load_box_mirrored(s16 *box, struct FieldObj *enemy, u16 flags, u16 in
         u32 offset = inSensor * sizeof(void *);
         u8 *tables = (u8 *)&enemy->ai.rec;
         s16 *edge = (s16 *)(*(u8 **)(tables + offset) + index);
-        box[BOX_LEFT] = CELL_PIXELS(-*edge++);
-        box[BOX_TOP] = CELL_PIXELS(-*edge++);
-        box[BOX_RIGHT] = CELL_PIXELS(edge[0]);
-        box[BOX_BOTTOM] = CELL_PIXELS(edge[1]);
+        box[BOX_LEFT] = -*edge++ * 16;
+        box[BOX_TOP] = -*edge++ * 16;
+        box[BOX_RIGHT] = edge[0] * 16;
+        box[BOX_BOTTOM] = edge[1] * 16;
     }
 }
 
@@ -224,12 +224,12 @@ void enemy_load_box_oriented(s16 *box, struct FieldObj *enemy, u16 flags, u16 in
         u32 offset = inSensor * sizeof(void *);
         u8 *tables = (u8 *)&enemy->ai.rec;
         u8 *edge = *(u8 **)(tables + offset) + index;
-        box[BOX_LEFT] = CELL_PIXELS(*edge++);
-        box[BOX_BEHIND] = CELL_PIXELS(*edge++);
-        box[BOX_BELOW] = CELL_PIXELS(*edge++);
-        box[BOX_RIGHT] = CELL_PIXELS(*edge++);
-        box[BOX_AHEAD] = CELL_PIXELS(edge[0]);
-        box[BOX_ABOVE] = CELL_PIXELS(edge[1]);
+        box[BOX_LEFT] = *edge++ * 16;
+        box[BOX_BEHIND] = *edge++ * 16;
+        box[BOX_BELOW] = *edge++ * 16;
+        box[BOX_RIGHT] = *edge++ * 16;
+        box[BOX_AHEAD] = edge[0] * 16;
+        box[BOX_ABOVE] = edge[1] * 16;
     }
 
     else if (flags & BOX_U16)
@@ -237,12 +237,12 @@ void enemy_load_box_oriented(s16 *box, struct FieldObj *enemy, u16 flags, u16 in
         u32 offset = inSensor * sizeof(void *);
         u8 *tables = (u8 *)&enemy->ai.rec;
         u16 *edge = (u16 *)(*(u8 **)(tables + offset) + index);
-        box[BOX_LEFT] = CELL_PIXELS(*edge++);
-        box[BOX_BEHIND] = CELL_PIXELS(*edge++);
-        box[BOX_BELOW] = CELL_PIXELS(*edge++);
-        box[BOX_RIGHT] = CELL_PIXELS(*edge++);
-        box[BOX_AHEAD] = CELL_PIXELS(edge[0]);
-        box[BOX_ABOVE] = CELL_PIXELS(edge[1]);
+        box[BOX_LEFT] = *edge++ * 16;
+        box[BOX_BEHIND] = *edge++ * 16;
+        box[BOX_BELOW] = *edge++ * 16;
+        box[BOX_RIGHT] = *edge++ * 16;
+        box[BOX_AHEAD] = edge[0] * 16;
+        box[BOX_ABOVE] = edge[1] * 16;
     }
 
     else if (flags & BOX_S8)
@@ -250,12 +250,12 @@ void enemy_load_box_oriented(s16 *box, struct FieldObj *enemy, u16 flags, u16 in
         u32 offset = inSensor * sizeof(void *);
         u8 *tables = (u8 *)&enemy->ai.rec;
         s8 *edge = (s8 *)(*(u8 **)(tables + offset) + index);
-        box[BOX_LEFT] = CELL_PIXELS(*edge++);
-        box[BOX_BEHIND] = CELL_PIXELS(*edge++);
-        box[BOX_BELOW] = CELL_PIXELS(*edge++);
-        box[BOX_RIGHT] = CELL_PIXELS(*edge++);
-        box[BOX_AHEAD] = CELL_PIXELS(edge[0]);
-        box[BOX_ABOVE] = CELL_PIXELS(edge[1]);
+        box[BOX_LEFT] = *edge++ * 16;
+        box[BOX_BEHIND] = *edge++ * 16;
+        box[BOX_BELOW] = *edge++ * 16;
+        box[BOX_RIGHT] = *edge++ * 16;
+        box[BOX_AHEAD] = edge[0] * 16;
+        box[BOX_ABOVE] = edge[1] * 16;
     }
 
     else if (flags & BOX_S16)
@@ -263,12 +263,12 @@ void enemy_load_box_oriented(s16 *box, struct FieldObj *enemy, u16 flags, u16 in
         u32 offset = inSensor * sizeof(void *);
         u8 *tables = (u8 *)&enemy->ai.rec;
         s16 *edge = (s16 *)(*(u8 **)(tables + offset) + index);
-        box[BOX_LEFT] = CELL_PIXELS(*edge++);
-        box[BOX_BEHIND] = CELL_PIXELS(*edge++);
-        box[BOX_BELOW] = CELL_PIXELS(*edge++);
-        box[BOX_RIGHT] = CELL_PIXELS(*edge++);
-        box[BOX_AHEAD] = CELL_PIXELS(edge[0]);
-        box[BOX_ABOVE] = CELL_PIXELS(edge[1]);
+        box[BOX_LEFT] = *edge++ * 16;
+        box[BOX_BEHIND] = *edge++ * 16;
+        box[BOX_BELOW] = *edge++ * 16;
+        box[BOX_RIGHT] = *edge++ * 16;
+        box[BOX_AHEAD] = edge[0] * 16;
+        box[BOX_ABOVE] = edge[1] * 16;
     }
 }
 
@@ -279,10 +279,10 @@ s8 enemy_bros_in_home(struct Room *room, struct FieldObj *enemy, s32 margin)
     s16 box[BOX_SIZE];
     s8 found = ZONE_HIT_NONE;
 
-    box[BOX_LEFT] = CELL_PIXELS(*edge++) - margin;
-    box[BOX_TOP] = CELL_PIXELS(*edge++) - margin;
-    box[BOX_RIGHT] = CELL_PIXELS(*edge++) + margin;
-    box[BOX_BOTTOM] = CELL_PIXELS(*edge) + margin;
+    box[BOX_LEFT] = *edge++ * 16 - margin;
+    box[BOX_TOP] = *edge++ * 16 - margin;
+    box[BOX_RIGHT] = *edge++ * 16 + margin;
+    box[BOX_BOTTOM] = *edge * 16 + margin;
 
     if (obj_is_in_area(box, room->entries[0], BOX_ANY_HEIGHT, 0))
         found = ZONE_HIT_MARIO;
@@ -326,7 +326,7 @@ s8 enemy_bros_in_reach(struct Room *room, struct FieldObj *enemy, u32 margin)
     }
 
     found = ZONE_HIT_NONE;
-    enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_S16, OFFSET_OF(struct BooSensor, reach));
+    enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_S16, BOO_REACH);
     box[BOX_LEFT] = -box[BOX_LEFT];
     box[BOX_TOP] = -box[BOX_TOP];
     if (obj_reaches(box, enemy, room->entries[0], 0, 0))
@@ -489,17 +489,17 @@ void vec3_cross_int(s32 *vecA, s32 *vecB, s32 *out)
 
 s32 vec2_length_int(s32 *vec)
 {
-    return SQRT(vec[0] * vec[0] + vec[1] * vec[1]);
+    return gSqrt(vec[0] * vec[0] + vec[1] * vec[1]);
 }
 
 s32 vec3_length_int(s32 *v)
 {
-    return SQRT(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    return gSqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
 }
 
 void vec2_normalize_int(s32 *vec, s32 *dir)
 {
-    s32 len = SQRT(vec[0] * vec[0] + vec[1] * vec[1]);
+    s32 len = gSqrt(vec[0] * vec[0] + vec[1] * vec[1]);
 
     dir[0] = DIV(vec[0], len);
     dir[1] = DIV(vec[1], len);
@@ -508,7 +508,7 @@ void vec2_normalize_int(s32 *vec, s32 *dir)
 /* Divides v by its length without a fixed point, so each part of the result is -1, 0 or 1. */
 void vec3_normalize_int(s32 *v, s32 *out)
 {
-    s32 length = SQRT(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    s32 length = gSqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
 
     out[0] = DIV(v[0], length);
     out[1] = DIV(v[1], length);
@@ -547,7 +547,7 @@ void vec3_to_fx8(s32 *src, s32 *dst)
 
 void vec2_normalize_fx8(s32 *vec, s32 *unit)
 {
-    s32 len = SQRT(vec[0] * vec[0] + vec[1] * vec[1]);
+    s32 len = gSqrt(vec[0] * vec[0] + vec[1] * vec[1]);
 
     unit[0] = (vec[0] << 8) / len;
     unit[1] = (vec[1] << 8) / len;
@@ -557,7 +557,7 @@ void vec2_normalize_fx8(s32 *vec, s32 *unit)
 void vec3_normalize_fx8(s32 *v, s32 *out)
 {
     s32 i;
-    s32 length = SQRT(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    s32 length = gSqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
 
     for (i = 0; i < 3; i++)
         out[i] = (v[i] << 8) / length;
@@ -702,7 +702,7 @@ void enemy_start_move(struct FieldObj *enemy, s32 x, s32 y, s32 speed, bool rela
     y -= enemy->posY;
     x = DIV(x, 16);
     y = DIV(y, 16);
-    enemy->ai.moveLength = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(x * x + y * y) << 4;
+    enemy->ai.moveLength = gSqrt(x * x + y * y) << 4;
     frames = enemy->moveTime = enemy->ai.moveFrames = DIV(enemy->ai.moveLength, speed);
 
     if (frames != 0)
@@ -731,7 +731,7 @@ void enemy_start_move_z(struct FieldObj *enemy, s32 z, s32 speed, bool relative)
     /* distance to go, in 1/16 pixel */
     z -= enemy->moveStartZ;
     z = DIV(z, 16);
-    enemy->ai.moveLength = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(z * z) << 4;
+    enemy->ai.moveLength = gSqrt(z * z) << 4;
     frames = enemy->moveTime = enemy->ai.moveFrames = DIV(enemy->ai.moveLength, speed);
 
     if (frames != 0)
@@ -766,7 +766,7 @@ void enemy_start_move_xyz(struct FieldObj *enemy, s32 x, s32 y, s32 z, s32 speed
     x = DIV(x, 16);
     y = DIV(y, 16);
     z = DIV(z, 16);
-    enemy->ai.moveLength = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(x * x + y * y + z * z) << 4;
+    enemy->ai.moveLength = gSqrt(x * x + y * y + z * z) << 4;
     frames = enemy->moveTime = enemy->ai.moveFrames = DIV(enemy->ai.moveLength, speed);
 
     if (frames != 0)
@@ -812,7 +812,7 @@ s8 enemy_wander_straight(struct FieldObj *enemy, u16 dist, s32 speed)
     s16 *edge = enemy->ai.sensor;
     s32 x = enemy->posX;
     s32 y = enemy->posY;
-    s32 step = PIXELS(dist);
+    s32 step = dist * ONE_PIXEL;
     s8 dir = 0;
     s8 dirs[4];
     s32 left;
@@ -821,19 +821,19 @@ s8 enemy_wander_straight(struct FieldObj *enemy, u16 dist, s32 speed)
     s32 down;
 
     left = x - step;
-    if (left > CELLS(*edge++))
+    if (left > *edge++ * ONE_CELL)
         dirs[dir++] = GO_LEFT;
 
     up = y - step;
-    if (up > CELLS(*edge++))
+    if (up > *edge++ * ONE_CELL)
         dirs[dir++] = GO_UP;
 
     right = x + step;
-    if (right < CELLS(*edge++))
+    if (right < *edge++ * ONE_CELL)
         dirs[dir++] = GO_RIGHT;
 
     down = y + step;
-    if (down < CELLS(*edge))
+    if (down < *edge * ONE_CELL)
         dirs[dir++] = GO_DOWN;
     if (dir == 0)
         return -1;
@@ -879,7 +879,9 @@ s8 enemy_wander_straight(struct FieldObj *enemy, u16 dist, s32 speed)
         break;
     }
 
-    enemy->heading = VECTOR_HEADING(enemy->speedX, enemy->speedY);
+    enemy->heading = (enemy->speedX | enemy->speedY) != 0
+                         ? (vector_angle(enemy->speedX, enemy->speedY) + 16) >> 8
+                         : NO_HEADING;
     enemy->moveTime = DIV(step, speed);
 
     return dir;
@@ -891,11 +893,11 @@ s8 enemy_wander_diagonal(struct FieldObj *enemy, u16 dist, s32 speed)
     s16 *edge = enemy->ai.sensor;
     s32 x = enemy->posX;
     s32 y = enemy->posY;
-    s32 reach = PIXELS(dist);
-    s32 left = CELLS(*edge++);
-    s32 top = CELLS(*edge++);
-    s32 right = CELLS(*edge++);
-    s32 bottom = CELLS(*edge);
+    s32 reach = dist * ONE_PIXEL;
+    s32 left = *edge++ * ONE_CELL;
+    s32 top = *edge++ * ONE_CELL;
+    s32 right = *edge++ * ONE_CELL;
+    s32 bottom = *edge * ONE_CELL;
     s8 dir = 0;
     s8 dirs[4];
 
@@ -949,7 +951,9 @@ s8 enemy_wander_diagonal(struct FieldObj *enemy, u16 dist, s32 speed)
     enemy->speedX /= DIV(reach, speed);
     enemy->speedY = enemy->moveDestY - enemy->posY;
     enemy->speedY /= DIV(reach, speed);
-    enemy->heading = VECTOR_HEADING(enemy->speedX, enemy->speedY);
+    enemy->heading = (enemy->speedX | enemy->speedY) != 0
+                         ? (vector_angle(enemy->speedX, enemy->speedY) + 16) >> 8
+                         : NO_HEADING;
     enemy->moveTime = DIV(reach, speed);
 
     return dir;
@@ -965,7 +969,7 @@ s8 enemy_wander_to(struct Room *room, struct FieldObj *enemy, struct FieldObj *o
 
     if (dir != WANDER_NOWHERE)
     {
-        dist = PIXELS(dist);
+        dist = dist * ONE_PIXEL;
 
         if (dir & (WANDER_RIGHT | WANDER_LEFT))
         {
@@ -1020,14 +1024,22 @@ s8 enemy_wander_to(struct Room *room, struct FieldObj *enemy, struct FieldObj *o
             }
         }
 
-        enemy->heading = VECTOR_HEADING(enemy->speedX, enemy->speedY);
-        enemy->dir = VECTOR_DIR8(enemy->speedX, enemy->speedY);
+        enemy->heading = (enemy->speedX | enemy->speedY) != 0
+                             ? (vector_angle(enemy->speedX, enemy->speedY) + 16) >> 8
+                             : NO_HEADING;
+        enemy->dir = (enemy->speedX | enemy->speedY) != 0
+                         ? ((vector_angle(enemy->speedX, enemy->speedY) + 0x1000) >> 13) & 7
+                         : -1;
         return dir;
     }
 
     dir = enemy_wander_straight(enemy, dist, speed);
-    enemy->heading = VECTOR_HEADING(enemy->speedX, enemy->speedY);
-    enemy->dir = VECTOR_DIR8(enemy->speedX, enemy->speedY);
+    enemy->heading = (enemy->speedX | enemy->speedY) != 0
+                         ? (vector_angle(enemy->speedX, enemy->speedY) + 16) >> 8
+                         : NO_HEADING;
+    enemy->dir = (enemy->speedX | enemy->speedY) != 0
+                     ? ((vector_angle(enemy->speedX, enemy->speedY) + 0x1000) >> 13) & 7
+                     : -1;
     return dir;
 }
 
@@ -1078,8 +1090,12 @@ s8 enemy_wander_to_diagonal(struct Room *room, struct FieldObj *enemy, struct Fi
         dir = enemy_wander_diagonal(enemy, dist, speed);
     }
 
-    enemy->heading = VECTOR_HEADING(enemy->speedX, enemy->speedY);
-    enemy->dir = VECTOR_DIR8(enemy->speedX, enemy->speedY);
+    enemy->heading = (enemy->speedX | enemy->speedY) != 0
+                         ? (vector_angle(enemy->speedX, enemy->speedY) + 16) >> 8
+                         : NO_HEADING;
+    enemy->dir = (enemy->speedX | enemy->speedY) != 0
+                     ? ((vector_angle(enemy->speedX, enemy->speedY) + 0x1000) >> 13) & 7
+                     : -1;
     return dir;
 }
 
@@ -1091,7 +1107,7 @@ bool enemy_leap_z_step(struct FieldObj *enemy)
 
     if (rise != 0)
     {
-        s32 dist = SQRT(rise * rise);
+        s32 dist = gSqrt(rise * rise);
 
         enemy->zOffset += DIV(rise * enemy->moveStepZ, dist);
     }
@@ -1138,13 +1154,13 @@ static u8 enemy_dirs_to(struct FieldObj *enemy, struct FieldObj *other, u16 marg
     s32 x = enemy->posX;
     s32 y = enemy->posY;
 
-    step = PIXELS(margin);
+    step = margin * ONE_PIXEL;
     roll = rand_below(100, mt19937_next());
     enemy_load_box(box, enemy, boxFlags, boxIndex);
-    left = PIXELS(box[BOX_LEFT]);
-    right = PIXELS(box[BOX_RIGHT]);
-    top = PIXELS(box[BOX_TOP]);
-    bottom = PIXELS(box[BOX_BOTTOM]);
+    left = box[BOX_LEFT] * ONE_PIXEL;
+    right = box[BOX_RIGHT] * ONE_PIXEL;
+    top = box[BOX_TOP] * ONE_PIXEL;
+    bottom = box[BOX_BOTTOM] * ONE_PIXEL;
     dirs = 0;
 
     if (roll < chanceX)
@@ -1376,7 +1392,9 @@ void enemy_start_rush(struct Room *room, struct Enemy *enemy, struct EnemySteps 
     struct FieldObjAi *ai = &enemy->ai;
     struct FieldObj *bro = room->front;
 
-    enemy->heading = VECTOR_HEADING(bro->posX - enemy->posX, bro->posY - enemy->posY);
+    enemy->heading = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
+                         ? (vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 16) >> 8
+                         : NO_HEADING;
     enemy_start_move(enemy, bro->posX, bro->posY, enemy->moveSpeed, MOVE_ABSOLUTE);
     ai->homeX = enemy->posX;
     ai->homeY = enemy->posY;
@@ -1415,7 +1433,7 @@ u32 enemy_distance_xy(struct FieldObj *from, struct FieldObj *to)
     s32 dx = from->posX - to->posX;
     s32 dy = from->posY - to->posY;
 
-    return MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dx * dx + dy * dy);
+    return gSqrt(dx * dx + dy * dy);
 }
 
 /* Straight-line distance between two objects in 3D. Height is z plus dz for both. */
@@ -1425,7 +1443,7 @@ u32 enemy_distance_xyz(struct FieldObj *from, struct FieldObj *to)
     s32 dy = from->posY - to->posY;
     s32 dz = (from->posZ + from->zOffset) - (to->posZ + to->zOffset);
 
-    return MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dx * dx + dy * dy + dz * dz);
+    return gSqrt(dx * dx + dy * dy + dz * dz);
 }
 
 /* Whether `point` lies in the box around `center`, edges included; the box says in pixels how far it reaches

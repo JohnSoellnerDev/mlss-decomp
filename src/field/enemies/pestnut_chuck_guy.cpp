@@ -63,10 +63,10 @@ static void pestnut_wait_hidden(struct Room *room, struct Enemy *enemy)
         s16 box[BOX_SIZE];
         const struct HuntSensor *sensor = enemy->ai.sensor;
 
-        box[BOX_LEFT] = CELL_MIDDLE(sensor->zone.left);
-        box[BOX_TOP] = CELL_MIDDLE(sensor->zone.top);
-        box[BOX_RIGHT] = CELL_MIDDLE(sensor->zone.right);
-        box[BOX_BOTTOM] = CELL_MIDDLE(sensor->zone.bottom);
+        box[BOX_LEFT] = sensor->zone.left * 16 + 8;
+        box[BOX_TOP] = sensor->zone.top * 16 + 8;
+        box[BOX_RIGHT] = sensor->zone.right * 16 + 8;
+        box[BOX_BOTTOM] = sensor->zone.bottom * 16 + 8;
 
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
@@ -111,10 +111,11 @@ static void pestnut_start_leave(struct Room *room, struct Enemy *enemy, struct E
         enemy->stoppedByBros = 1;
         enemy->savedSolidToBros = 1;
 
-        enemy->ai.vecX = CELL_PIXELS(sensor->nextX);
-        enemy->ai.vecY = CELL_PIXELS(sensor->nextY);
-        enemy->ai.floorHeight = CELL_PIXELS(sensor->nextFloor);
-        enemy_start_straight_move(enemy, MOVE_RELATIVE, PIXELS(enemy->ai.vecX), PIXELS(enemy->ai.vecY));
+        enemy->ai.vecX = sensor->nextX * 16;
+        enemy->ai.vecY = sensor->nextY * 16;
+        enemy->ai.floorHeight = sensor->nextFloor * 16;
+        enemy_start_straight_move(enemy, MOVE_RELATIVE, enemy->ai.vecX * ONE_PIXEL,
+                                  enemy->ai.vecY * ONE_PIXEL);
         enemy_straight_move_step(enemy);
         steps->now = pestnut_leave;
     }
@@ -140,7 +141,7 @@ static void pestnut_fall(struct Room *room, struct Enemy *enemy, struct EnemySte
         enemy->zOffset = 0;
         enemy->activeOffscreen = 0;
         enemy->set_dir_anim(PESTNUT_ANIM_OPEN, 0);
-        enemy->set_anim_speed(ANIM_SPEED(1));
+        enemy->set_anim_speed(16);
         enemy->state = OBJ_STATE_PLAY;
         steps->now = pestnut_start_leave;
     }
@@ -167,7 +168,7 @@ static void pestnut_enter_wander(struct Room *room, struct Enemy *enemy)
 {
     enemy_load_wander(enemy, 0);
     enemy_load_area_tiles(enemy, 0);
-    enemy_load_timer(enemy, OFFSET_OF(struct HuntParams, lookInterval) / 2);
+    enemy_load_timer(enemy, HUNT_LOOK_INTERVAL);
     enemy->ai.state = pestnut_wander;
     enemy->ai.steps.now = enemy_start_wander_move;
     enemy->ai.steps.next = enemy_start_wander_move;
@@ -192,21 +193,21 @@ static void pestnut_wander(struct Room *room, struct Enemy *enemy)
 
             /* zone tiles to tile centres in pixels: left, right, bottom, top */
 
-            box[BOX_LEFT] = CELL_MIDDLE(zone->nextZone.left);
-            box[BOX_TOP] = CELL_MIDDLE(zone->nextZone.top);
-            box[BOX_RIGHT] = CELL_MIDDLE(zone->nextZone.right);
-            box[BOX_BOTTOM] = CELL_MIDDLE(zone->nextZone.bottom);
+            box[BOX_LEFT] = zone->nextZone.left * 16 + 8;
+            box[BOX_TOP] = zone->nextZone.top * 16 + 8;
+            box[BOX_RIGHT] = zone->nextZone.right * 16 + 8;
+            box[BOX_BOTTOM] = zone->nextZone.bottom * 16 + 8;
 
             if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
             {
                 const struct HuntParams *params = enemy->ai.rec;
 
-                box[BOX_LEFT] = CELL_PIXELS(params->sight.left);
-                box[BOX_AHEAD] = CELL_PIXELS(params->sight.ahead);
-                box[BOX_ABOVE] = CELL_PIXELS(params->sight.above);
-                box[BOX_RIGHT] = CELL_PIXELS(params->sight.right);
-                box[BOX_BEHIND] = CELL_PIXELS(params->sight.behind);
-                box[BOX_BELOW] = CELL_PIXELS(params->sight.below);
+                box[BOX_LEFT] = params->sight.left * 16;
+                box[BOX_AHEAD] = params->sight.ahead * 16;
+                box[BOX_ABOVE] = params->sight.above * 16;
+                box[BOX_RIGHT] = params->sight.right * 16;
+                box[BOX_BEHIND] = params->sight.behind * 16;
+                box[BOX_BELOW] = params->sight.below * 16;
 
                 if (obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
                 {
@@ -235,7 +236,9 @@ static void pestnut_chase(struct Room *room, struct Enemy *enemy)
         broIndex = room->leader;
     bro = *(room->entries + broIndex);
 
-    dir = VECTOR_DIR8(bro->posX - enemy->posX, bro->posY - enemy->posY);
+    dir = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
+              ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
+              : -1;
     if (dir != enemy->dir)
         enemy->set_dir(dir);
 
@@ -248,10 +251,10 @@ static void pestnut_chase(struct Room *room, struct Enemy *enemy)
 
         bro = *(room->entries + broIndex);
 
-        box[BOX_LEFT] = CELL_MIDDLE(sensor->nextZone.left);
-        box[BOX_TOP] = CELL_MIDDLE(sensor->nextZone.top);
-        box[BOX_RIGHT] = CELL_MIDDLE(sensor->nextZone.right);
-        box[BOX_BOTTOM] = CELL_MIDDLE(sensor->nextZone.bottom);
+        box[BOX_LEFT] = sensor->nextZone.left * 16 + 8;
+        box[BOX_TOP] = sensor->nextZone.top * 16 + 8;
+        box[BOX_RIGHT] = sensor->nextZone.right * 16 + 8;
+        box[BOX_BOTTOM] = sensor->nextZone.bottom * 16 + 8;
 
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
@@ -259,17 +262,17 @@ static void pestnut_chase(struct Room *room, struct Enemy *enemy)
 
             enemy->state = OBJ_STATE_TURN_WALK;
 
-            box[BOX_LEFT] = CELL_PIXELS(*edge);
+            box[BOX_LEFT] = *edge * 16;
             edge++;
-            box[BOX_AHEAD] = CELL_PIXELS(*edge);
+            box[BOX_AHEAD] = *edge * 16;
             edge++;
-            box[BOX_ABOVE] = CELL_PIXELS(*edge);
+            box[BOX_ABOVE] = *edge * 16;
             edge++;
-            box[BOX_RIGHT] = CELL_PIXELS(*edge);
+            box[BOX_RIGHT] = *edge * 16;
             edge++;
-            box[BOX_BEHIND] = CELL_PIXELS(*edge);
+            box[BOX_BEHIND] = *edge * 16;
             edge++;
-            box[BOX_BELOW] = CELL_PIXELS(*edge);
+            box[BOX_BELOW] = *edge * 16;
 
             if (obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
             {
@@ -287,7 +290,7 @@ static void pestnut_chase(struct Room *room, struct Enemy *enemy)
 /* Loads the parameters of the chase and changes to ai.nextState. */
 static void pestnut_enter_chase(struct Room *room, struct Enemy *enemy)
 {
-    enemy_load_wander(enemy, OFFSET_OF(struct HuntParams, chase) / 2);
+    enemy_load_wander(enemy, HUNT_CHASE);
     enemy->ai.state = enemy->ai.nextState;
     enemy->ai.steps.now = enemy_start_notice;
     enemy->ai.steps.next = enemy_start_notice;
@@ -349,7 +352,9 @@ static void chuck_guy_start_wander(struct Room *room, struct Enemy *enemy, struc
 
     enemy_wander_to(room, enemy, bro, distance, *(wander->speed + mood), wander->stepChance[0],
                     wander->stepChance[1], BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
-    enemy->dir = VECTOR_DIR8(enemy->speedX, enemy->speedY);
+    enemy->dir = (enemy->speedX | enemy->speedY) != 0
+                     ? ((vector_angle(enemy->speedX, enemy->speedY) + 0x1000) >> 13) & 7
+                     : -1;
     enemy->state = OBJ_STATE_TURN_WALK;
     enemy->sprite->endMode = ANIM_LOOP;
     enemy->sprite->animSpeed = *(wander->animSpeed + mood);
@@ -373,8 +378,7 @@ static void chuck_guy_wander(struct Room *room, struct Enemy *enemy, struct Enem
         {
             struct FieldObj *bro = *(room->entries + broIndex);
 
-            enemy_load_box_oriented(box, enemy, BOX_IN_PARAMS | BOX_U8,
-                                    OFFSET_OF(struct ChuckGuyParams, sight));
+            enemy_load_box_oriented(box, enemy, BOX_IN_PARAMS | BOX_U8, SIGHT_BOX);
             if (obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
             {
                 enemy->ai.waitTimer = *(params->noticeTime + enemy->ai.index);
@@ -425,7 +429,11 @@ static void chuck_guy_notice_wait(struct Room *room, struct Enemy *enemy, struct
         {
             struct FieldObj *bro = *(room->entries + broIndex);
 
-            broIndex = DIV(VECTOR_DIR8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2);
+            broIndex = DIV(
+                ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
+                    ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
+                    : -1,
+                2);
             if (DIV(enemy->dir, 2) != broIndex)
                 enemy->set_dir_anim(broIndex, enemy->sprite->frame);
         }
@@ -443,7 +451,7 @@ static void chuck_guy_start_throw(struct Room *room, struct Enemy *enemy, struct
     s32 dy;
 
     enemy->allowsActions = 0;
-    body->place(enemy->posX, enemy->posY, (enemy->posZ + enemy->zOffset) + PIXELS(24), 1, 0);
+    body->place(enemy->posX, enemy->posY, (enemy->posZ + enemy->zOffset) + 24 * ONE_PIXEL, 1, 0);
     if (enemy_body_blocked(room, body, body->posX, body->posY, body->posZ + body->zOffset, 1, NULL))
     {
         chuck_guy_start_wander(room, enemy, steps);
@@ -497,9 +505,9 @@ static void chuck_guy_throw(struct Room *room, struct Enemy *enemy, struct Enemy
     s32 mirrorY = bro->posY + (bro->posY - enemy->posY);
 
     if (room->front->action == BRO_BARREL_RIDE)
-        targetZ = room->back->posZ + room->back->zOffset + PIXELS(54);
+        targetZ = room->back->posZ + room->back->zOffset + 54 * ONE_PIXEL;
     else
-        targetZ = room->front->posZ + PIXELS(24);
+        targetZ = room->front->posZ + 24 * ONE_PIXEL;
 
     speed = *(params->chaseSpeed + ai->index);
     dx = mirrorX - enemy->posX;

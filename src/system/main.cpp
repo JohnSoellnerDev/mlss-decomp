@@ -143,7 +143,7 @@ void agb_main(void)
 
     math_routines_init(gSys.mathRoutines);
     if (gSys.memRoutines == NULL)
-        gSys.memRoutines = new (0, "CLEA", 0) u8[iwram_sqrt - iwram_fill];
+        gSys.memRoutines = new (0, "CLEA", 0) u8[(u32)iwram_sqrt - (u32)iwram_fill];
     mem_routines_init(gSys.memRoutines);
 
     if (gSys.mt == NULL)
@@ -453,7 +453,7 @@ u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 bits, u32 when)
     {
         if (bits == 32)
         {
-            MEM_FILL(value, dst, len);
+            gMemFill(value, dst, len);
         }
         else if (gSys.cpuCopy)
         {
@@ -560,7 +560,7 @@ static void dma_queue_drain(void)
             }
             else if (e->is32 != 0)
             {
-                MEM_FILL(e->src, (void *)e->dst, e->len);
+                gMemFill(e->src, (void *)e->dst, e->len);
             }
             else
             {
@@ -590,7 +590,7 @@ static void dma_queue_drain(void)
             }
             else if (e->is32 != 0)
             {
-                MEM_FILL(e->src, (void *)e->dst, e->len);
+                gMemFill(e->src, (void *)e->dst, e->len);
             }
             else
             {
@@ -809,10 +809,10 @@ void oam_affine_identity_init(void)
     oamBuf = (u16 *)gSys.oam[gSys.oamBank];
     for (i = 32; i != 0; i--, oamBuf += 16)
     {
-        oamBuf[3] = FIXED(1);
+        oamBuf[3] = 0x100;
         oamBuf[7] = 0;
         oamBuf[11] = 0;
-        oamBuf[15] = FIXED(1);
+        oamBuf[15] = 0x100;
     }
 }
 

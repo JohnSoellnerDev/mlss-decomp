@@ -364,7 +364,7 @@ BattleEmotes::BattleEmotes()
     s16 i;
 
     entry = entries = heap_alloc_block(1, EMOTE_COUNT * sizeof(struct Emote), "ABPW");
-    MEM_FILL(0, entries, EMOTE_COUNT * sizeof(struct Emote));
+    gMemFill(0, entries, EMOTE_COUNT * sizeof(struct Emote));
     obj_palettes_load(7, PALETTES_BUBBLES, 1, 0, 0, &slotMask, 15);
     load_sprite_tiles(SPRITE_EMOTES);
     load_sprite_tile_map(SPRITE_EMOTES);
@@ -461,7 +461,7 @@ BattleScript::BattleScript(u8 prio, const char *tag) : Task(prio, tag)
 
     size = sizeof *state;
     state = heap_alloc_block(1, size, "MAII");
-    MEM_FILL(0, state, size);
+    gMemFill(0, state, size);
 
     gGameVars->cmdHasExtraArg = gScriptHasExtraArg[SCRIPT_COMMANDS_BATTLE];
     gGameVars->cmdArgCount = gScriptArgCounts[SCRIPT_COMMANDS_BATTLE];
@@ -732,7 +732,7 @@ void BattleScript::step_scroll(struct BattleThread *thread)
     gWorld->scrollProgress += gWorld->scrollSpeed;
 
     dist = (gWorld->scrollProgress) / 16;
-    length = SQRT(dx * dx + dy * dy);
+    length = gSqrt(dx * dx + dy * dy);
     if (dist < length)
     {
         map = gWorld->battleMap;
@@ -1335,7 +1335,7 @@ u32 BattleScript::cmd_own_set_value(void *unused, s32 *args)
                 (*args & ARG_FRACTION_MASK) << 4;
         else
             (slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8)->baseSpeed =
-                PIXELS(*args);
+                *args * ONE_PIXEL;
         break;
 
     case SLOT_PRIORITY:
@@ -1432,7 +1432,7 @@ u32 BattleScript::cmd_slot_set_value(void *unused, s32 *args)
                 (*args & ARG_FRACTION_MASK) << 4;
         else
             (slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8)->baseSpeed =
-                PIXELS(*args);
+                *args * ONE_PIXEL;
         break;
 
     case SLOT_PRIORITY:
@@ -1517,7 +1517,7 @@ u32 BattleScript::cmd_own_slide_to_stop(void *unused, s32 *args)
 
     args[0] <<= 4; /* to 1/0x100 pixels */
     actor->arcHeight = args[0];
-    actor->dhStep = stop_accel(args[0], PIXELS(args[1]));
+    actor->dhStep = stop_accel(args[0], args[1] * ONE_PIXEL);
     actor_start_motion_task(actor);
 
     return 1;
@@ -1573,7 +1573,7 @@ u32 BattleScript::cmd_own_play_sprite_anim(struct ScriptThread *thread, struct O
 
     slot_save_anim(slot);
     sprite = (slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8)->sprite;
-    speed = sprite != NULL ? sprite->animSpeed : ANIM_SPEED(1);
+    speed = sprite != NULL ? sprite->animSpeed : 16;
     sprite_set_action(slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8, cmd->action,
                       cmd->sprite, 0);
     slot_set_flip(slot, cmd->flip);
@@ -1596,7 +1596,7 @@ u32 BattleScript::cmd_own_show_sprite_anim(void *unused, struct OwnShowSpriteCmd
     if (sprite != NULL)
         speed = sprite->animSpeed;
     else
-        speed = ANIM_SPEED(1);
+        speed = 16;
 
     sprite_set_action(slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8, cmd->action,
                       cmd->sprite, 0);
@@ -1657,7 +1657,7 @@ u32 BattleScript::cmd_slot_play_sprite_anim(struct BattleThread *thread, struct 
     thread = &state->slots[cmd->slot];
     slot_save_anim(cmd->slot);
     sprite = slot_actor(cmd->slot)->sprite;
-    speed = sprite != NULL ? sprite->animSpeed : ANIM_SPEED(1);
+    speed = sprite != NULL ? sprite->animSpeed : 16;
     sprite_set_action(slot_actor(cmd->slot), cmd->action, cmd->sprite, 0);
     slot_set_flip(cmd->slot, cmd->flip);
     sprite = slot_actor(cmd->slot)->sprite;
@@ -1677,7 +1677,7 @@ u32 BattleScript::cmd_slot_show_sprite_anim(void *unused, struct SlotShowSpriteC
     if (sprite != NULL)
         speed = sprite->animSpeed;
     else
-        speed = ANIM_SPEED(1);
+        speed = 16;
 
     sprite_set_action(slot_actor(cmd->slot), cmd->action, cmd->sprite, 0);
     slot_set_frame(cmd->slot, cmd->frame);
@@ -1806,8 +1806,8 @@ u32 BattleScript::cmd_slot_load_palette(struct BattleThread *thread, s32 *args)
 
     palette += args[0];
     args++;
-    MEM_COPY((u8 *)gPictureArchiveData +
-                 *(gPictureArchiveData + gPictureOffsets[*args + (gSys.gbPlayer != 0)]),
+    MEM_COPY(gPictureArchiveData +
+                 ((u32 *)gPictureArchiveData)[gPictureOffsets[*args + (gSys.gbPlayer != 0)]],
              OBJ_PALETTE(palette), PALETTE_SIZE);
     gSys.objPalDirty |= 1 << palette;
 
@@ -1834,8 +1834,8 @@ u32 BattleScript::cmd_set_var_distance(struct BattleThread *thread, struct Dista
         to.y = to.y / 16;
         to.z = to.z / 16;
 
-        distance = SQRT((to.x - from.x) * (to.x - from.x) + (to.y - from.y) * (to.y - from.y) +
-                        (to.z - from.z) * (to.z - from.z)) /
+        distance = gSqrt((to.x - from.x) * (to.x - from.x) + (to.y - from.y) * (to.y - from.y) +
+                         (to.z - from.z) * (to.z - from.z)) /
                    16;
     }
 
@@ -1913,17 +1913,17 @@ u32 BattleScript::cmd_set_var_slot_place(struct BattleThread *thread, s32 *args,
     {
     case SLOT_VAR_X:
         actor = slot_actor(args[2]);
-        value = TO_PIXELS(actor->posX);
+        value = actor->posX / ONE_PIXEL;
         break;
 
     case SLOT_VAR_Y:
         actor = slot_actor(args[2]);
-        value = TO_PIXELS(actor->posY);
+        value = actor->posY / ONE_PIXEL;
         break;
 
     case SLOT_VAR_Z:
         actor = slot_actor(args[2]);
-        value = TO_PIXELS(actor->posZ);
+        value = actor->posZ / ONE_PIXEL;
         break;
 
     case SLOT_VAR_ID:
@@ -2035,7 +2035,7 @@ u32 BattleScript::cmd_slot_effect_or_join(void *unused1, s32 *args)
     case SLOT_SHOW_EFFECT:
         entry->body.noPoseNext = entry->body.noPose;
         entry->body.noPose = 1;
-        effect_spawn_at(*args, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(*args, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, obj);
         break;
 
     case SLOT_JOIN_RINGS:
@@ -2100,9 +2100,9 @@ void BattleScript::clear_slot(u8 idx)
     struct BattleThread *node;
 
     node = &state->parts[idx];
-    MEM_FILL(0, node, sizeof *node);
+    gMemFill(0, node, sizeof *node);
     node = &state->slots[idx];
-    MEM_FILL(0, node, sizeof *node);
+    gMemFill(0, node, sizeof *node);
 }
 
 /* Sets events until they are cleared. */
@@ -2253,8 +2253,8 @@ u32 BattleScript::cmd_slot_remove(struct ScriptThread *thread, s32 *args)
     {
     case SLOT_STARTS_AGAIN:
         home = gWorld->slots[args[0]];
-        place_part_in_slot(args[0], home->id, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY),
-                           TO_PIXELS(home->homeZ), home->flip, 0);
+        place_part_in_slot(args[0], home->id, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL,
+                           home->homeZ / ONE_PIXEL, home->flip, 0);
         load_slot_effects(args[0]);
         sprite_show(home->body.sprite);
         break;
@@ -2454,8 +2454,8 @@ u32 BattleScript::cmd_place_part(void *unused1, s32 *args)
         home = gWorld->slots[args[1]];
 
         /* value: the place flag */
-        place_part_in_slot(args[1], args[0], TO_PIXELS(home->homeX), TO_PIXELS(home->homeY),
-                           TO_PIXELS(home->homeZ), 1, value = args[2] == 0);
+        place_part_in_slot(args[1], args[0], home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL,
+                           home->homeZ / ONE_PIXEL, 1, value = args[2] == 0);
         load_slot_effects(args[1]);
         break;
     }
@@ -2588,9 +2588,9 @@ u32 BattleScript::cmd_own_pass_damage(struct BattleThread *thread, s32 *args)
     dst->attacker = src->attacker;
     dst->hitEffect = src->hitEffect;
     dst->damage = src->damage;
-    dst->popupX = src->popupX + TO_PIXELS(dst->baseX - src->baseX);
-    dst->popupY = src->popupY + TO_PIXELS(dst->baseY - src->baseY);
-    dst->popupZ = src->popupZ + TO_PIXELS(dst->baseZ - src->baseZ);
+    dst->popupX = src->popupX + (dst->baseX - src->baseX) / ONE_PIXEL;
+    dst->popupY = src->popupY + (dst->baseY - src->baseY) / ONE_PIXEL;
+    dst->popupZ = src->popupZ + (dst->baseZ - src->baseZ) / ONE_PIXEL;
     dst->attacker = NULL;
 
     return 1;
@@ -2619,7 +2619,7 @@ u32 BattleScript::cmd_scroll_in_direction(struct ScriptThread *thread, s32 *args
     s32 scaled;
     s32 diagonal;
 
-    scaled = SQRT(2 * 16 * 16) * args[1];
+    scaled = gSqrt(2 * 16 * 16) * args[1];
     diagonal = scaled / 32;
     gWorld->scrollDY = 0;
     gWorld->scrollDX = 0;
@@ -3034,7 +3034,7 @@ void BattleScript::slot_set_speed_or_time(s16 idx, s32 value, u8 isSpeed)
         if ((value & ARG_FRACTION) != 0)
             obj->motionSpeed = (value & ARG_FRACTION_MASK) << 4;
         else if (value != 0)
-            obj->motionSpeed = PIXELS(value);
+            obj->motionSpeed = value * ONE_PIXEL;
         else
             obj->motionSpeed = obj->baseSpeed;
 
@@ -4116,15 +4116,15 @@ u32 BattleScript::cmd_slot_set_home(void *unused1, s32 *args)
     switch (mode)
     {
     case 0:
-        slot->homeX = PIXELS(args[1]);
-        slot->homeY = PIXELS(args[2]);
-        slot->homeZ = PIXELS(args[3]);
+        slot->homeX = args[1] * ONE_PIXEL;
+        slot->homeY = args[2] * ONE_PIXEL;
+        slot->homeZ = args[3] * ONE_PIXEL;
         break;
 
     case 1:
-        slot->homeX += PIXELS(args[1]);
-        slot->homeY += PIXELS(args[3]);
-        slot->homeZ += PIXELS(args[2]);
+        slot->homeX += args[1] * ONE_PIXEL;
+        slot->homeY += args[3] * ONE_PIXEL;
+        slot->homeZ += args[2] * ONE_PIXEL;
         break;
     }
 
@@ -4245,9 +4245,9 @@ u32 BattleScript::cmd_slot_spawn_effect(void *unused1, s32 *args)
 {
     struct Actor *obj = slot_actor(args[0]);
     u32 effectId = args[1];
-    s32 x = TO_PIXELS(obj->baseX) + args[2];
-    s32 y = TO_PIXELS(obj->baseY) + args[3];
-    s32 z = TO_PIXELS(obj->baseZ) + args[4];
+    s32 x = obj->baseX / ONE_PIXEL + args[2];
+    s32 y = obj->baseY / ONE_PIXEL + args[3];
+    s32 z = obj->baseZ / ONE_PIXEL + args[4];
 
     effect_spawn_at(effectId, x, y, z, obj);
     return 1;
@@ -4369,9 +4369,9 @@ void BattleScript::slot_screen_pos(s16 idx, s32 *outX, s32 *outY, s32 *outZ)
     if (outZ == NULL)
         outZ = &z;
 
-    *outX = TO_PIXELS(slot->baseX);
-    *outY = TO_PIXELS(slot->baseY);
-    *outZ = TO_PIXELS(slot->baseZ);
+    *outX = slot->baseX / ONE_PIXEL;
+    *outY = slot->baseY / ONE_PIXEL;
+    *outZ = slot->baseZ / ONE_PIXEL;
     gWorld->battleMap->world_to_screen(outX, outY, outZ, 0);
 }
 
@@ -4404,9 +4404,9 @@ void BattleScript::slot_set_pos_abs(s16 idx, s32 x, s32 y, s32 z)
     struct Actor *actor = slot_actor(idx);
     struct ActorPart *part = actor->part;
 
-    part->homeX = actor->posX = PIXELS(x);
-    part->homeY = actor->posY = PIXELS(y);
-    part->homeZ = actor->posZ = PIXELS(z);
+    part->homeX = actor->posX = x * ONE_PIXEL;
+    part->homeY = actor->posY = y * ONE_PIXEL;
+    part->homeZ = actor->posZ = z * ONE_PIXEL;
 }
 
 /* Puts a slot at an offset from its base, in pixels. */
@@ -4415,9 +4415,9 @@ void BattleScript::slot_set_pos_rel(s16 idx, s32 x, s32 y, s32 z)
     struct Actor *actor = slot_actor(idx);
     struct ActorPart *part = actor->part;
 
-    part->homeX = actor->posX = PIXELS(x) + actor->baseX;
-    part->homeY = actor->posY = PIXELS(y) + actor->baseY;
-    part->homeZ = actor->posZ = PIXELS(z) + actor->baseZ;
+    part->homeX = actor->posX = x * ONE_PIXEL + actor->baseX;
+    part->homeY = actor->posY = y * ONE_PIXEL + actor->baseY;
+    part->homeZ = actor->posZ = z * ONE_PIXEL + actor->baseZ;
 }
 
 /* Where the slot is, in pixels. */
@@ -4425,9 +4425,9 @@ void BattleScript::slot_read_pos(s16 idx, s16 *outX, s16 *outY, s16 *outZ)
 {
     struct Actor *obj = slot_actor(idx);
 
-    *outX = TO_PIXELS(obj->posX);
-    *outY = TO_PIXELS(obj->posY);
-    *outZ = TO_PIXELS(obj->posZ);
+    *outX = obj->posX / ONE_PIXEL;
+    *outY = obj->posY / ONE_PIXEL;
+    *outZ = obj->posZ / ONE_PIXEL;
 }
 
 /* The enemy with the most HP, more than `threshold`, or -1. */
@@ -4523,9 +4523,9 @@ void slot_set_target(s16 idx, s32 x, s32 y, s32 z, u8 absolute)
 {
     struct Actor *obj = slot_actor(idx);
 
-    obj->targetX = PIXELS(x);
-    obj->targetY = PIXELS(y);
-    obj->targetZ = PIXELS(z);
+    obj->targetX = x * ONE_PIXEL;
+    obj->targetY = y * ONE_PIXEL;
+    obj->targetZ = z * ONE_PIXEL;
     obj->arrived = absolute;
 }
 

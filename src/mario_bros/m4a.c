@@ -219,7 +219,7 @@ void m4a_mplay_fade_in(struct MusicPlayer *player, u16 interval)
         player->ident++;
         player->fadeCounter = interval;
         player->fadeInterval = interval;
-        player->fadeVolume = FADE_VOLUME(0) | FADE_IN;
+        player->fadeVolume = 0 | FADE_IN;
         player->status &= ~PLAYER_PAUSED;
         player->ident = SOUND_IDENT;
     }
@@ -631,13 +631,13 @@ void fade_out_body(struct MusicPlayer *player)
 
     if (player->fadeVolume & FADE_IN)
     {
-        if ((player->fadeVolume += FADE_VOLUME(4)) >= FADE_VOLUME_MAX)
+        if ((player->fadeVolume += 4 << FADE_VOLUME_SHIFT) >= FADE_VOLUME_MAX)
         {
             player->fadeVolume = FADE_VOLUME_MAX;
             player->fadeInterval = 0;
         }
     }
-    else if ((s16)(player->fadeVolume -= FADE_VOLUME(4)) <= 0)
+    else if ((s16)(player->fadeVolume -= 4 << FADE_VOLUME_SHIFT) <= 0)
     {
         left = player->trackCount;
         track = player->tracks;

@@ -92,14 +92,14 @@ TileCanvas::TileCanvas(u16 layer, u16 charBlock, u16 screenBlock, u16 palette, s
     else
         tilesBlock = heap_alloc_block(1, CANVAS_SIZE + 31, "KKCG");
 
-    tiles = (u32 *)ALIGN_UP(tilesBlock, 32);
+    tiles = (u32 *)(((u32)tilesBlock + 31) & ~31);
     CpuFastFill(0, tiles, CANVAS_SIZE);
     this->hasSpans = hasSpans;
 
     if (hasSpans != 0)
     {
         spansBlock = heap_alloc_block(0, CANVAS_SPANS_SIZE + 3, "SCAN");
-        spans = (u32 *)ALIGN_UP(spansBlock, 4);
+        spans = (u32 *)(((u32)spansBlock + 3) & ~3);
     }
 
     charBlock = charBlock <= 0 ? 0 : charBlock > 3 ? 3 : charBlock;
@@ -155,7 +155,7 @@ TileCanvas::TileCanvas(u16 layer, u16 charBlock, u16 screenBlock, u16 palette, s
 
     size = tile_canvas_routines_end - tile_canvas_routines;
     codeBlock = heap_alloc_block(0, size + 3, "KKDR");
-    code = (u8 *)ALIGN_UP(codeBlock, 4);
+    code = (u8 *)(((u32)codeBlock + 3) & ~3);
     CpuCopy32(tile_canvas_routines, code, size);
     this->code = code;
 }
@@ -332,7 +332,7 @@ DialogWindow::DialogWindow(u16 layer, u16 charBlock, u16 screenBlock, u16 palett
     if (tilesBlock == NULL)
         return;
 
-    frame.tiles = (u8 *)ALIGN_UP(tilesBlock, 32);
+    frame.tiles = (u8 *)(((u32)tilesBlock + 31) & ~31);
     CpuFastFill(0, frame.tiles, DIALOG_TILES_SIZE);
     CpuFill32(0, &printer, sizeof(printer));
 
@@ -388,7 +388,7 @@ DialogWindow::DialogWindow(u16 layer, u16 charBlock, u16 screenBlock, u16 palett
     if (codeBlock == NULL)
         return;
 
-    code = (u8 *)ALIGN_UP(codeBlock, 4);
+    code = (u8 *)(((u32)codeBlock + 3) & ~3);
     CpuCopy32(dialog_frame_routine, code, codeSize);
     this->code = code;
 

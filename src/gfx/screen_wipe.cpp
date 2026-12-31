@@ -58,14 +58,14 @@ WipeTask::WipeTask(u8 prio, const char *tag, u8 kind, u16 duration, void *shape,
         points = heap_alloc_block(1, 8 * sizeof(struct Vec2), "yWtn");
         time.left = duration;
 
-        points[1].x = PIXELS(SCREEN_WIDTH / 2);
+        points[1].x = SCREEN_WIDTH / 2 * ONE_PIXEL;
         points[1].y = 0;
-        points[3].x = PIXELS(SCREEN_WIDTH);
-        points[3].y = PIXELS(SCREEN_HEIGHT / 2);
-        points[5].x = PIXELS(SCREEN_WIDTH / 2);
-        points[5].y = PIXELS(SCREEN_HEIGHT);
+        points[3].x = SCREEN_WIDTH * ONE_PIXEL;
+        points[3].y = SCREEN_HEIGHT / 2 * ONE_PIXEL;
+        points[5].x = SCREEN_WIDTH / 2 * ONE_PIXEL;
+        points[5].y = SCREEN_HEIGHT * ONE_PIXEL;
         points[7].x = 0;
-        points[7].y = PIXELS(SCREEN_HEIGHT / 2);
+        points[7].y = SCREEN_HEIGHT / 2 * ONE_PIXEL;
 
         run();
         break;
@@ -78,16 +78,16 @@ WipeTask::WipeTask(u8 prio, const char *tag, u8 kind, u16 duration, void *shape,
 
         points[0].x = 0;
         points[0].y = 0;
-        points[1].x = PIXELS(SCREEN_WIDTH / 2);
-        points[2].x = PIXELS(SCREEN_WIDTH);
+        points[1].x = SCREEN_WIDTH / 2 * ONE_PIXEL;
+        points[2].x = SCREEN_WIDTH * ONE_PIXEL;
         points[2].y = 0;
-        points[3].y = PIXELS(SCREEN_HEIGHT / 2);
-        points[4].x = PIXELS(SCREEN_WIDTH);
-        points[4].y = PIXELS(SCREEN_HEIGHT);
-        points[5].x = PIXELS(SCREEN_WIDTH / 2);
+        points[3].y = SCREEN_HEIGHT / 2 * ONE_PIXEL;
+        points[4].x = SCREEN_WIDTH * ONE_PIXEL;
+        points[4].y = SCREEN_HEIGHT * ONE_PIXEL;
+        points[5].x = SCREEN_WIDTH / 2 * ONE_PIXEL;
         points[6].x = 0;
-        points[6].y = PIXELS(SCREEN_HEIGHT);
-        points[7].y = PIXELS(SCREEN_HEIGHT / 2);
+        points[6].y = SCREEN_HEIGHT * ONE_PIXEL;
+        points[7].y = SCREEN_HEIGHT / 2 * ONE_PIXEL;
 
         run();
         break;
@@ -100,10 +100,10 @@ WipeTask::WipeTask(u8 prio, const char *tag, u8 kind, u16 duration, void *shape,
 
         points[0].x = 0;
         points[0].y = 0;
-        points[2].x = PIXELS(SCREEN_WIDTH);
-        points[2].y = PIXELS(SCREEN_HEIGHT);
+        points[2].x = SCREEN_WIDTH * ONE_PIXEL;
+        points[2].y = SCREEN_HEIGHT * ONE_PIXEL;
         points[3].x = 0;
-        points[3].y = PIXELS(SCREEN_HEIGHT);
+        points[3].y = SCREEN_HEIGHT * ONE_PIXEL;
 
         run();
         break;
@@ -154,8 +154,8 @@ static void rotate(s32 *x, s32 *y, u8 angle)
     {
         s32 oldX = *x;
 
-        *x = (oldX * COSINE(angle) - *y * SINE(angle)) / 256;
-        *y = (*y * COSINE(angle) + oldX * SINE(angle)) / 256;
+        *x = (oldX * (gCosineTable[angle & 0xFF] / 64) - *y * (gSineTable[angle & 0xFF] / 64)) / 256;
+        *y = (*y * (gCosineTable[angle & 0xFF] / 64) + oldX * (gSineTable[angle & 0xFF] / 64)) / 256;
     }
 }
 
@@ -197,8 +197,8 @@ void WipeTask::run()
             rotate(&x, &y, frames * 3);
             x *= scale;
             y *= scale;
-            x += PIXELS(SCREEN_WIDTH / 2);
-            y += PIXELS(SCREEN_HEIGHT / 2);
+            x += SCREEN_WIDTH / 2 * ONE_PIXEL;
+            y += SCREEN_HEIGHT / 2 * ONE_PIXEL;
             points[i].x = x;
             points[i].y = y;
         }
@@ -219,18 +219,18 @@ void WipeTask::run()
         else
             frames = time.duration - time.left;
 
-        x = DIV(frames * PIXELS(SCREEN_WIDTH / 2), time.duration);
-        y = DIV(frames * PIXELS(SCREEN_HEIGHT / 2), time.duration);
+        x = DIV(frames * (SCREEN_WIDTH / 2 * ONE_PIXEL), time.duration);
+        y = DIV(frames * (SCREEN_HEIGHT / 2 * ONE_PIXEL), time.duration);
 
         verts = points;
         verts[0].x = x;
         verts[0].y = y;
-        verts[2].x = PIXELS(SCREEN_WIDTH) - x;
+        verts[2].x = SCREEN_WIDTH * ONE_PIXEL - x;
         verts[2].y = y;
-        verts[4].x = PIXELS(SCREEN_WIDTH) - x;
-        verts[4].y = PIXELS(SCREEN_HEIGHT) - y;
+        verts[4].x = SCREEN_WIDTH * ONE_PIXEL - x;
+        verts[4].y = SCREEN_HEIGHT * ONE_PIXEL - y;
         verts[6].x = x;
-        verts[6].y = PIXELS(SCREEN_HEIGHT) - y;
+        verts[6].y = SCREEN_HEIGHT * ONE_PIXEL - y;
 
         line_window_draw_polygon(verts, vertexCount);
         break;
@@ -248,13 +248,13 @@ void WipeTask::run()
         else
             frames = time.duration - time.left;
 
-        x = DIV(frames * PIXELS(SCREEN_WIDTH / 2), time.duration);
-        y = DIV(frames * PIXELS(SCREEN_HEIGHT / 2), time.duration);
+        x = DIV(frames * (SCREEN_WIDTH / 2 * ONE_PIXEL), time.duration);
+        y = DIV(frames * (SCREEN_HEIGHT / 2 * ONE_PIXEL), time.duration);
 
         verts = points;
         verts[1].y = y;
-        verts[3].x = PIXELS(SCREEN_WIDTH) - x;
-        verts[5].y = PIXELS(SCREEN_HEIGHT) - y;
+        verts[3].x = SCREEN_WIDTH * ONE_PIXEL - x;
+        verts[5].y = SCREEN_HEIGHT * ONE_PIXEL - y;
         verts[7].x = x;
 
         line_window_draw_polygon(verts, vertexCount);
@@ -273,10 +273,10 @@ void WipeTask::run()
         else
             frames = time.duration - time.left;
 
-        angle = UDIV(frames << 6, time.duration);
+        angle = DIV(frames << 6, time.duration);
         verts = points;
-        verts[1].x = COSINE(angle) * WIPE_ARM_LENGTH;
-        verts[1].y = SINE(angle) * WIPE_ARM_LENGTH;
+        verts[1].x = gCosineTable[angle & 0xFF] / 64 * WIPE_ARM_LENGTH;
+        verts[1].y = gSineTable[angle & 0xFF] / 64 * WIPE_ARM_LENGTH;
         line_window_draw_polygon(verts, vertexCount);
         break;
     }
@@ -300,17 +300,25 @@ void WipeTask::run()
         if (kind == WIPE_SPIN_OPEN)
             frames = -frames;
 
-        points[0].x = cornerX * COSINE(frames / 8) - cornerY * SINE(frames / 8) + PIXELS(SCREEN_WIDTH / 2);
-        points[0].y = cornerY * COSINE(frames / 8) + cornerX * SINE(frames / 8) + PIXELS(SCREEN_HEIGHT / 2);
+        points[0].x = cornerX * (gCosineTable[(frames / 8) & 0xFF] / 64) -
+                      cornerY * (gSineTable[(frames / 8) & 0xFF] / 64) + SCREEN_WIDTH / 2 * ONE_PIXEL;
+        points[0].y = cornerY * (gCosineTable[(frames / 8) & 0xFF] / 64) +
+                      cornerX * (gSineTable[(frames / 8) & 0xFF] / 64) + SCREEN_HEIGHT / 2 * ONE_PIXEL;
         cornerX = -cornerX;
-        points[1].x = cornerX * COSINE(frames / 8) - cornerY * SINE(frames / 8) + PIXELS(SCREEN_WIDTH / 2);
-        points[1].y = cornerY * COSINE(frames / 8) + cornerX * SINE(frames / 8) + PIXELS(SCREEN_HEIGHT / 2);
+        points[1].x = cornerX * (gCosineTable[(frames / 8) & 0xFF] / 64) -
+                      cornerY * (gSineTable[(frames / 8) & 0xFF] / 64) + SCREEN_WIDTH / 2 * ONE_PIXEL;
+        points[1].y = cornerY * (gCosineTable[(frames / 8) & 0xFF] / 64) +
+                      cornerX * (gSineTable[(frames / 8) & 0xFF] / 64) + SCREEN_HEIGHT / 2 * ONE_PIXEL;
         cornerY = -cornerY;
-        points[2].x = cornerX * COSINE(frames / 8) - cornerY * SINE(frames / 8) + PIXELS(SCREEN_WIDTH / 2);
-        points[2].y = cornerY * COSINE(frames / 8) + cornerX * SINE(frames / 8) + PIXELS(SCREEN_HEIGHT / 2);
+        points[2].x = cornerX * (gCosineTable[(frames / 8) & 0xFF] / 64) -
+                      cornerY * (gSineTable[(frames / 8) & 0xFF] / 64) + SCREEN_WIDTH / 2 * ONE_PIXEL;
+        points[2].y = cornerY * (gCosineTable[(frames / 8) & 0xFF] / 64) +
+                      cornerX * (gSineTable[(frames / 8) & 0xFF] / 64) + SCREEN_HEIGHT / 2 * ONE_PIXEL;
         cornerX = -cornerX;
-        points[3].x = cornerX * COSINE(frames / 8) - cornerY * SINE(frames / 8) + PIXELS(SCREEN_WIDTH / 2);
-        points[3].y = cornerY * COSINE(frames / 8) + cornerX * SINE(frames / 8) + PIXELS(SCREEN_HEIGHT / 2);
+        points[3].x = cornerX * (gCosineTable[(frames / 8) & 0xFF] / 64) -
+                      cornerY * (gSineTable[(frames / 8) & 0xFF] / 64) + SCREEN_WIDTH / 2 * ONE_PIXEL;
+        points[3].y = cornerY * (gCosineTable[(frames / 8) & 0xFF] / 64) +
+                      cornerX * (gSineTable[(frames / 8) & 0xFF] / 64) + SCREEN_HEIGHT / 2 * ONE_PIXEL;
         line_window_draw_polygon(points, vertexCount);
         break;
     }
@@ -393,8 +401,8 @@ void WipeTask::run()
         for (i = 0; i < vertexCount; i++)
         {
             verts = &points[i];
-            verts->x = PIXELS(*++coords);
-            verts->y = PIXELS(*++coords);
+            verts->x = *++coords * ONE_PIXEL;
+            verts->y = *++coords * ONE_PIXEL;
         }
 
         line_window_draw_polygon(points, vertexCount);

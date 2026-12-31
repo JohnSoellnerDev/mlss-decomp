@@ -64,7 +64,7 @@ u32 koopaling_spin(struct Actor *obj)
 {
     if (obj->work[SHELL_SPIN_SPEED] == 0)
     {
-        obj->work[SHELL_SPIN_SPEED] = FIXED(2);
+        obj->work[SHELL_SPIN_SPEED] = 0x200;
         obj->work[SHELL_SPIN_PATH] = mt19937_next() & 3;
         obj->work[SHELL_SPIN_X] = mt19937_next() & 1;
     }
@@ -98,7 +98,7 @@ u32 koopaling_spin(struct Actor *obj)
         contact_list_add_enemy(obj);
         obj->targetX = (gWorld->slots[SLOT_MARIO]->body.baseX + gWorld->slots[SLOT_LUIGI]->body.baseX) / 2;
         obj->targetY = (gWorld->slots[SLOT_MARIO]->body.baseY + gWorld->slots[SLOT_LUIGI]->body.baseY) / 2;
-        obj->targetZ = TO_PIXELS(obj->baseX - obj->targetX);
+        obj->targetZ = (obj->baseX - obj->targetX) / ONE_PIXEL;
 
         obj->timer = 8;
         obj->ground = 0;
@@ -110,7 +110,7 @@ u32 koopaling_spin(struct Actor *obj)
         obj->hitOnce = 0;
         obj->skipHurt = 0;
         contact_list_add_enemy(obj);
-        obj->targetX = TO_PIXELS(obj->baseX) - 84;
+        obj->targetX = obj->baseX / ONE_PIXEL - 84;
         obj->timer = 8;
         obj->ground = 0;
         obj->state = koopaling_spin_round_field;
@@ -125,11 +125,11 @@ u32 koopaling_spin(struct Actor *obj)
 static void spin_dust(struct Actor *obj)
 {
     if (obj->ground > FULL_SPIN / 2)
-        effect_spawn_at(EFFECT_SPIN_DUST_LEFT, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_SPIN_DUST_LEFT, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
     else
-        effect_spawn_at(EFFECT_SPIN_DUST_RIGHT, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_SPIN_DUST_RIGHT, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
     obj->timer = 8;
 }
 
@@ -147,7 +147,7 @@ static void koopaling_spin_there_and_back(struct Actor *obj)
     obj->posX -= obj->work[SHELL_SPIN_SPEED];
     obj->posY = lineDy * (obj->posX - obj->work[SHELL_SPIN_X]) / lineDx + obj->work[SHELL_SPIN_Y];
 
-    if (TO_PIXELS(obj->posX) < -32)
+    if (obj->posX / ONE_PIXEL < -32)
     {
         contact_list_remove(obj);
         obj->work[SHELL_SPIN_SPEED] = -obj->work[SHELL_SPIN_SPEED];
@@ -163,7 +163,7 @@ static void koopaling_spin_there_and_back(struct Actor *obj)
 
 static void koopaling_spin_round_heroes(struct Actor *obj)
 {
-    s32 angle = SPIN_TO_ANGLE(obj->ground) & 0xFF;
+    s32 angle = (obj->ground / 256) & 0xFF;
 
     /* A puff of dust every 8 frames, on the other side for the way back */
     if (--obj->timer <= 0)
@@ -171,8 +171,8 @@ static void koopaling_spin_round_heroes(struct Actor *obj)
         spin_dust(obj);
     }
 
-    obj->posX = COSINE(angle) * obj->targetZ + obj->targetX;
-    obj->posY = SINE(angle) * 16 + obj->targetY;
+    obj->posX = gCosineTable[angle & 0xFF] / 64 * obj->targetZ + obj->targetX;
+    obj->posY = gSineTable[angle & 0xFF] / 64 * 16 + obj->targetY;
     obj->ground += obj->work[SHELL_SPIN_SPEED];
 
     /* the angle left -0x10000 .. 0x10000: a full turn is done */
@@ -186,7 +186,7 @@ static void koopaling_spin_round_heroes(struct Actor *obj)
 
 static void koopaling_spin_round_field(struct Actor *obj)
 {
-    s32 angle = SPIN_TO_ANGLE(obj->ground) & 0xFF;
+    s32 angle = (obj->ground / 256) & 0xFF;
 
     /* A puff of dust every 8 frames, on the other side for the way back */
     if (--obj->timer <= 0)
@@ -194,8 +194,8 @@ static void koopaling_spin_round_field(struct Actor *obj)
         spin_dust(obj);
     }
 
-    obj->posX = COSINE(angle) * obj->targetX + PIXELS(84);
-    obj->posY = SINE(angle) * 32 + PIXELS(108);
+    obj->posX = gCosineTable[angle & 0xFF] / 64 * obj->targetX + 84 * ONE_PIXEL;
+    obj->posY = gSineTable[angle & 0xFF] / 64 * 32 + 108 * ONE_PIXEL;
     obj->ground += obj->work[SHELL_SPIN_SPEED];
 
     /* the angle left -0x10000 .. 0x10000: a full turn is done */

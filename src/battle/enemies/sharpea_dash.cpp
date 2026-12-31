@@ -66,7 +66,7 @@ static void sharpea_dash_run(struct Actor *obj)
     obj->targetZ = obj->baseZ;
 
     obj->arrived = 1;
-    obj->motionSpeed = FIXED(2);
+    obj->motionSpeed = 0x200;
     obj->motionStart = 0;
     start_motion(obj);
 
@@ -85,12 +85,12 @@ static void sharpea_dash_back_off(struct Actor *obj)
         contact_list_remove(obj);
         play_sound(SE_ENEMY_RUN, -1);
 
-        obj->targetX = obj->baseX + PIXELS(40);
+        obj->targetX = obj->baseX + 40 * ONE_PIXEL;
         obj->targetY = obj->baseY;
         obj->targetZ = obj->baseZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(4);
+        obj->motionSpeed = 0x400;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -111,12 +111,12 @@ static void sharpea_dash_approach(struct Actor *obj)
 {
     play_sound(SE_ENEMY_RUN, -1);
 
-    obj->targetX = obj->target->part->homeX + PIXELS(40);
+    obj->targetX = obj->target->part->homeX + 40 * ONE_PIXEL;
     obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->target->part->homeZ;
 
     obj->arrived = 1;
-    obj->motionSpeed = FIXED(2);
+    obj->motionSpeed = 0x200;
     obj->motionStart = 0;
     start_motion(obj);
 
@@ -130,7 +130,7 @@ static void sharpea_dash_hop(struct Actor *obj)
     {
         sound_stop_song(SE_ENEMY_RUN);
         play_sound(SE_HOP, -1);
-        obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, PIXELS(20), FIXED(4.8), 260, NULL);
+        obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, 20 * ONE_PIXEL, 0x4CC, 260, NULL);
         sprite_set_action(obj, SHARPEA_HOPS, SAME_SPRITE, 0);
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = sharpea_dash_touch;

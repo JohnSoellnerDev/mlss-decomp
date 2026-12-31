@@ -77,7 +77,7 @@ static void sworm_ambush_tunnel(struct Actor *obj)
         obj->targetZ = obj->target->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(1);
+        obj->motionSpeed = 0x100;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -169,7 +169,7 @@ static void sworm_home_go_under(struct Actor *obj)
         obj->targetZ = obj->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(4);
+        obj->motionSpeed = 0x400;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -215,12 +215,12 @@ static void sworm_bite_go_under(struct Actor *obj)
     {
         sprite_hide(obj->sprite);
 
-        obj->targetX = obj->target->part->homeX + PIXELS(32);
+        obj->targetX = obj->target->part->homeX + 32 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(2);
+        obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -347,12 +347,12 @@ static void sworm_ambush_go_under(struct Actor *obj)
     {
         sprite_hide(obj->sprite);
 
-        obj->targetX = obj->target->part->homeX + PIXELS(32);
+        obj->targetX = obj->target->part->homeX + 32 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(2);
+        obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
 

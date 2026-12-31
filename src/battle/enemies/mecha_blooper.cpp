@@ -104,7 +104,7 @@ u32 bullet_bill_launch(struct Actor *obj)
 {
     obj->savedState = NULL;
     obj->state = bullet_bill_rise;
-    obj->motionSpeed = FIXED(1);
+    obj->motionSpeed = 0x100;
 
     return 1;
 }
@@ -137,12 +137,12 @@ static void mecha_blooper_launch_part(struct Actor *obj)
                     s32 y = gMechaBlooperPartOffsets[i][1];
                     s32 z = gMechaBlooperPartOffsets[i][2];
 
-                    bullet->posX += PIXELS(x);
-                    bullet->posY += PIXELS(y);
-                    bullet->posZ += PIXELS(z);
+                    bullet->posX += x * ONE_PIXEL;
+                    bullet->posY += y * ONE_PIXEL;
+                    bullet->posZ += z * ONE_PIXEL;
 
-                    effect_spawn_at(EFFECT_BULLET_BILL_LAUNCHED, TO_PIXELS(bullet->posX),
-                                    TO_PIXELS(bullet->posY), TO_PIXELS(bullet->posZ), bullet);
+                    effect_spawn_at(EFFECT_BULLET_BILL_LAUNCHED, bullet->posX / ONE_PIXEL,
+                                    bullet->posY / ONE_PIXEL, bullet->posZ / ONE_PIXEL, bullet);
                     play_sound(SE_ENEMY_FIRE, -1);
                     bullet->attached = 0;
                     sprite_set_action(bullet, BULLET_BILL_UPRIGHT, SPRITE_LAUNCHED_BULLET_BILL, 0);
@@ -174,8 +174,8 @@ static void bullet_bill_get_ready(struct Actor *obj)
     if (obj->work[BULLET_SMOKE_TIMER]++ > 5)
     {
         obj->work[BULLET_SMOKE_TIMER] = 0;
-        effect_spawn_at(EFFECT_BULLET_BILL_SMOKE, TO_PIXELS(obj->posX), TO_PIXELS(obj->posY),
-                        TO_PIXELS(obj->posZ), obj);
+        effect_spawn_at(EFFECT_BULLET_BILL_SMOKE, obj->posX / ONE_PIXEL, obj->posY / ONE_PIXEL,
+                        obj->posZ / ONE_PIXEL, obj);
     }
 
     if (obj->arrived)
@@ -183,15 +183,15 @@ static void bullet_bill_get_ready(struct Actor *obj)
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_JUMP] = bullet_bill_hit_by_jump;
         obj->handlers[CONTACT_HAMMER] = bullet_bill_hit_by_hammer;
-        obj->dx = -PIXELS(2); /* the speed it falls with once it is hit */
+        obj->dx = -2 * ONE_PIXEL; /* the speed it falls with once it is hit */
 
         if (obj->part->hp != 0)
         {
-            s32 toFocus = gWorld->battleMap->camera_x() - TO_PIXELS(obj->baseX);
+            s32 toFocus = gWorld->battleMap->camera_x() - obj->baseX / ONE_PIXEL;
 
-            path_set_end(obj, TO_PIXELS(obj->baseX) + toFocus, TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ),
-                         -1);
-            path_set_accel(obj, FIXED(1), FIXED(0.05));
+            path_set_end(obj, obj->baseX / ONE_PIXEL + toFocus, obj->baseY / ONE_PIXEL,
+                         obj->baseZ / ONE_PIXEL, -1);
+            path_set_accel(obj, 0x100, 0xC);
         }
 
         obj->state = bullet_bill_launched;
@@ -207,8 +207,8 @@ static void bullet_bill_launched(struct Actor *obj)
     if (obj->work[BULLET_SMOKE_TIMER]++ > 5)
     {
         obj->work[BULLET_SMOKE_TIMER] = 0;
-        effect_spawn_at(EFFECT_BULLET_BILL_SMOKE, TO_PIXELS(obj->posX), TO_PIXELS(obj->posY),
-                        TO_PIXELS(obj->posZ), obj);
+        effect_spawn_at(EFFECT_BULLET_BILL_SMOKE, obj->posX / ONE_PIXEL, obj->posY / ONE_PIXEL,
+                        obj->posZ / ONE_PIXEL, obj);
     }
 
     if (obj->arrived)
@@ -256,8 +256,8 @@ static void bullet_bill_rise(struct Actor *obj)
 
     if (obj->part->hp != 0)
     {
-        path_set_end(obj, TO_PIXELS(partner->baseX) + 72, TO_PIXELS(partner->baseY), 20, -1);
-        path_set_speed(obj, FIXED(2));
+        path_set_end(obj, partner->baseX / ONE_PIXEL + 72, partner->baseY / ONE_PIXEL, 20, -1);
+        path_set_speed(obj, 0x200);
     }
 
     obj->work[BULLET_SMOKE_TIMER] = 0;

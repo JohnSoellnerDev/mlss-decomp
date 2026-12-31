@@ -92,7 +92,7 @@ static void bro_set_speed(struct Bro *sub, s32 speed)
     sub->walkSpeed = speed;
 }
 
-#define WATER_FALL_SPEED -FIXED(2)
+#define WATER_FALL_SPEED -0x200
 
 extern const u8 gDirSideMasks[];
 extern u8 gAngleDirTable[];
@@ -146,7 +146,7 @@ extern s8 gGrowHeights[];
 extern struct ComboGlowStep gDashChargeSteps[];
 extern u16 gDashSteerKeys[]; /* 3 for each direction: the pad may point there without slowing the bros down */
 
-#define DASH_SPEED PIXELS(4)
+#define DASH_SPEED (4 * ONE_PIXEL)
 
 /* How the dash goes on after a frame */
 enum DashChange
@@ -190,13 +190,13 @@ extern const struct ComboGlowStep gIdleHandChargeSteps[];
 extern const struct ComboGlowStep gIdleBurnChargeSteps[];
 
 /* Speeds on the board, 8.8 pixels per frame */
-#define SURF_START_SPEED FIXED(0.6)
+#define SURF_START_SPEED 0x99
 
-#define SURF_MAX_SPEED      PIXELS(3)
-#define SURF_ACCEL          FIXED(0.1)
+#define SURF_MAX_SPEED      (3 * ONE_PIXEL)
+#define SURF_ACCEL          0x19
 #define SURF_BRAKE          12   /* down to one pixel per frame */
 #define SURF_MIN_TURN_SPEED 0x18 /* slower the board does not turn */
-#define SURF_ASHORE_SPEED   PIXELS(2)
+#define SURF_ASHORE_SPEED   (2 * ONE_PIXEL)
 
 /* How far a turn has come (8.8 of a heading) when the board shows the next direction */
 #define TURN_SHOWS_FIRST 0x1555
@@ -222,7 +222,7 @@ void Room::init_buttons()
 {
     s32 slot;
 
-    MEM_FILL(0, buttons, sizeof buttons);
+    gMemFill(0, buttons, sizeof buttons);
 
     for (slot = 0; slot < 2; slot++)
     {
@@ -304,7 +304,7 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
         front->followsFloor = 1;
 
         front->set_sprite(front->index == 0 ? BRO_SPRITE_MARIO : BRO_SPRITE_LUIGI);
-        front->sprite->scaleX = front->sprite->scaleY = FIXED(1);
+        front->sprite->scaleX = front->sprite->scaleY = 0x100;
 
         front->shadowOnGround = 0;
         front->spriteOfsY = 0;
@@ -336,7 +336,7 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
         back->followsFloor = 1;
 
         back->set_sprite(back->index == 0 ? BRO_SPRITE_MARIO : BRO_SPRITE_LUIGI);
-        back->sprite->scaleX = back->sprite->scaleY = FIXED(1);
+        back->sprite->scaleX = back->sprite->scaleY = 0x100;
 
         back->shadowOnGround = 0;
         back->spriteOfsY = 0;
@@ -377,7 +377,7 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
             mario->button->nextActionSet = ACTIONS_WATER;
         else
             mario->button->actionSet = ACTIONS_WATER;
-        bro_set_speed(mario, FIXED(1) >> underwater);
+        bro_set_speed(mario, 0x100 >> underwater);
         mario->mini = 0;
         mario->waterFilled = 1;
         mario->set_sprite(BRO_SPRITE_MARIO_FULL);
@@ -400,7 +400,7 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
         luigi->onlyMeetsBoards = 0;
 
         if (this->together)
-            bro_set_speed(luigi, FIXED(1) >> underwater);
+            bro_set_speed(luigi, 0x100 >> underwater);
         break;
 
     case PAIR_MOVE_MINI:
@@ -411,7 +411,7 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
             mario->button->nextActionSet = ACTIONS_MINI;
         else
             mario->button->actionSet = ACTIONS_MINI;
-        bro_set_speed(mario, FIXED(2) >> underwater);
+        bro_set_speed(mario, 0x200 >> underwater);
         mario->mini = 1;
         mario->waterFilled = 0;
         mario->set_sprite(BRO_SPRITE_MINI_MARIO);
@@ -425,7 +425,7 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
         luigi->onlyMeetsBoards = 0;
 
         if (this->together)
-            bro_set_speed(luigi, FIXED(2) >> underwater);
+            bro_set_speed(luigi, 0x200 >> underwater);
         break;
 
     case PAIR_MOVE_UNDERGROUND:
@@ -437,7 +437,7 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
         else
             luigi->button->actionSet = ACTIONS_UNDERGROUND;
 
-        bro_set_speed(luigi, FIXED(1) >> underwater);
+        bro_set_speed(luigi, 0x100 >> underwater);
         luigi->set_sprite(BRO_SPRITE_LUIGI_BURIED);
         luigi->underground = 1;
         luigi->inBarrel = 0;
@@ -469,7 +469,7 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
         mario->waterFilled = 0;
 
         if (this->together)
-            bro_set_speed(mario, FIXED(1) >> underwater);
+            bro_set_speed(mario, 0x100 >> underwater);
         break;
 
     case PAIR_MOVE_BARREL:
@@ -481,7 +481,7 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
         else
             luigi->button->actionSet = ACTIONS_BARREL;
 
-        bro_set_speed(luigi, FIXED(1) >> underwater);
+        bro_set_speed(luigi, 0x100 >> underwater);
         luigi->underground = 0;
         luigi->inBarrel = 1;
         luigi->onlyMeetsBoards = 1;
@@ -509,7 +509,7 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
         mario->waterFilled = 0;
 
         if (this->together)
-            bro_set_speed(mario, FIXED(1) >> underwater);
+            bro_set_speed(mario, 0x100 >> underwater);
         break;
     }
 
@@ -678,24 +678,24 @@ void Room::bros_step_walking()
     if (underwater && !(front->moveMode || front->jumpRuns) && !(back->moveMode || back->jumpRuns))
     {
         if (front->action <= ACTION_WALK)
-            front->maxZ = front->posZ + PIXELS(30);
+            front->maxZ = front->posZ + 30 * ONE_PIXEL;
         if (back->action <= ACTION_WALK)
-            back->maxZ = back->posZ + PIXELS(30);
+            back->maxZ = back->posZ + 30 * ONE_PIXEL;
 
         if (front->action == BRO_SWIM && back->action == BRO_SWIM)
         {
-            front->walkSpeed = FIXED(2);
-            back->walkSpeed = FIXED(2);
+            front->walkSpeed = 0x200;
+            back->walkSpeed = 0x200;
         }
         else if (front->action <= ACTION_WALK || back->action <= ACTION_WALK)
         {
-            front->walkSpeed = FIXED(1);
-            back->walkSpeed = FIXED(1);
+            front->walkSpeed = 0x100;
+            back->walkSpeed = 0x100;
         }
 
         if (front->moveSpeed < front->walkSpeed)
         {
-            front->moveSpeed += FIXED(0.0625);
+            front->moveSpeed += 0x10;
             if (front->moveSpeed > front->walkSpeed)
                 front->moveSpeed = front->walkSpeed;
         }
@@ -774,13 +774,13 @@ void Room::bros_step_walking()
 
                 if (hit & BEAN_SPOT_NEAR)
                 {
-                    front->attached->scaleX = FIXED(1) * 7 / 10;
-                    front->attached->scaleY = FIXED(1) * 7 / 10;
+                    front->attached->scaleX = 0x100 * 7 / 10;
+                    front->attached->scaleY = 0x100 * 7 / 10;
                 }
                 else
                 {
-                    front->attached->scaleX = FIXED(1);
-                    front->attached->scaleY = FIXED(1);
+                    front->attached->scaleX = 0x100;
+                    front->attached->scaleY = 0x100;
                 }
             }
             else
@@ -1496,7 +1496,7 @@ void Room::back_bro_follow_trail()
         {
             dir += gAngleDirTable[arc_tan2(-moving->speedY, moving->speedX) >> 12];
             dir &= 7;
-            moving->heading = DIR8_HEADING(dir);
+            moving->heading = dir << 5;
 
             if (moving->state >= OBJ_STATE_TURN_WALK)
                 moving->dir = dir;
@@ -1591,7 +1591,7 @@ void Room::bros_stop(u8 stopLead, u8 stopFollower)
 
                 /* the angle's top 4 bits (16 sectors) map to a direction 0-7 */
                 dir = gAngleDirTable[(angle << 16) >> 28];
-                follower->heading = DIR8_HEADING(dir & 7);
+                follower->heading = (dir & 7) << 5;
                 if (follower->state >= OBJ_STATE_TURN_WALK)
                     follower->dir = dir;
             }
@@ -1940,7 +1940,7 @@ void Room::bro_step_action(struct Bro *sub)
 
         sub->action = ACTION_STAND;
         sub->busy = 0;
-        sub->walkSpeed = sub->moveSpeed = FIXED(1) >> underwater;
+        sub->walkSpeed = sub->moveSpeed = 0x100 >> underwater;
         sub->partner->action = ACTION_STAND;
         sub->partner->busy = 0;
         inAction = 0;
@@ -1948,7 +1948,7 @@ void Room::bro_step_action(struct Bro *sub)
         if (!together)
             break;
 
-        sub->partner->walkSpeed = sub->partner->moveSpeed = FIXED(1) >> underwater;
+        sub->partner->walkSpeed = sub->partner->moveSpeed = 0x100 >> underwater;
         bros_line_up(0);
         break;
 
@@ -1963,7 +1963,7 @@ void Room::bro_step_action(struct Bro *sub)
             s32 dx = sub->posX - sub->partner->posX;
             s32 dy = sub->posY - sub->partner->posY;
 
-            if (SQRT(dx * dx + dy * dy) > PIXELS(16))
+            if (gSqrt(dx * dx + dy * dy) > 16 * ONE_PIXEL)
                 forceQueue = 1;
         }
 
@@ -2183,9 +2183,9 @@ void Room::bros_approach()
     if (!noCombos && back->button->action == BUTTON_HAMMER)
     {
         /* the direction behind the one in front */
-        angle = DIR8_HEADING(front->dir ^ 4);
-        returnX = TO_PIXELS(back->posX);
-        returnY = TO_PIXELS(back->posY);
+        angle = (front->dir ^ 4) << 5;
+        returnX = back->posX / ONE_PIXEL;
+        returnY = back->posY / ONE_PIXEL;
         speed = followDistance;
         vx = gSineTable[angle] * speed;
         vx = abs(vx);
@@ -2418,7 +2418,7 @@ void Room::bros_line_up(u32 backLeads)
     if (!together)
         return;
 
-    followDistance = pairMove == PAIR_MOVE_BARREL ? PIXELS(20) : ONE_CELL;
+    followDistance = pairMove == PAIR_MOVE_BARREL ? 20 * ONE_PIXEL : ONE_CELL;
     this->backLeads = backLeads;
     if (backLeads == 0)
     {
@@ -2436,7 +2436,7 @@ void Room::bros_line_up(u32 backLeads)
     if (dx != 0 || dy != 0)
     {
         facing = gAngleDirTable[arc_tan2(-dy, dx) >> 12];
-        follower->heading = DIR8_HEADING(facing);
+        follower->heading = facing << 5;
         if (follower->state >= OBJ_STATE_TURN_WALK)
             follower->dir = facing;
     }
@@ -2450,7 +2450,7 @@ void Room::bros_line_up(u32 backLeads)
     y = leader->posY;
     stepX = gDirVectors[(follower->heading >> 5) * 2] / 4;
     stepY = gDirVectors[(follower->heading >> 5) * 2 + 1] / 4;
-    dist = SQRT(dx * dx + dy * dy);
+    dist = gSqrt(dx * dx + dy * dy);
 
     covered = 0;
     count = DIV(followDistance, 64);
@@ -2515,22 +2515,22 @@ void Room::bros_extend_trail()
         {
             stepX = 0;
             if (dx < 0)
-                stepX = -FIXED(0.25);
+                stepX = -0x40;
         }
         else
         {
-            stepX = FIXED(0.25);
+            stepX = 0x40;
         }
 
         if (dy <= 0)
         {
             stepY = 0;
             if (dy < 0)
-                stepY = -FIXED(0.25);
+                stepY = -0x40;
         }
         else
         {
-            stepY = FIXED(0.25);
+            stepY = 0x40;
         }
 
         x = mover->prev.posX;
@@ -2603,7 +2603,7 @@ void Room::bros_join(u32 atOnce)
     follower->stoppedByBros = 0;
     spotX = anchor->posX;
     spotY = anchor->posY;
-    spotAngle = DIR8_HEADING(anchor->dir ^ 4);
+    spotAngle = (anchor->dir ^ 4) << 5;
     spacing = followDistance;
     spotX += gSineTable[spotAngle] * spacing / SINE_ONE;
     spotY -= gCosineTable[spotAngle] * spacing / SINE_ONE;
@@ -2660,7 +2660,7 @@ bool Room::front_bro_at_passage(u32 underground)
     switch (facing)
     {
     case DIR8_UP:
-        y += PIXELS(1);
+        y += ONE_PIXEL;
         break;
     case DIR8_RIGHT:
         x -= front->tileBoxWidth >> 1;
@@ -2669,11 +2669,11 @@ bool Room::front_bro_at_passage(u32 underground)
         y -= front->tileBoxDepth;
         break;
     case DIR8_LEFT:
-        x += (front->tileBoxWidth >> 1) - PIXELS(1);
+        x += (front->tileBoxWidth >> 1) - ONE_PIXEL;
         break;
     }
 
-    tile = map->tile_at(TO_CELL(x), TO_CELL(y));
+    tile = map->tile_at(x / ONE_CELL, y / ONE_CELL);
 
     if (underground == 0)
     {
@@ -2707,7 +2707,7 @@ void Room::bros_part(u8 switching, u8 shrinksOtherButton, u8 joinsOnLeave)
         front->stoppedByBros = front->touchable = front->solidToBros = 0;
         back->stoppedByBros = back->touchable = back->solidToBros = 0;
 
-        back->sprite->animSpeed = ANIM_SPEED(1);
+        back->sprite->animSpeed = 16;
         back->button->savedPosB[0] = back->button->listPos[0];
         back->button->listPos[0] = 0;
         bro_update_button(back, 0, 0);
@@ -2759,13 +2759,13 @@ void Room::bros_change_places(s32 mode)
         front->state = OBJ_STATE_WALK;
         back->state = OBJ_STATE_WALK;
 
-        front->start_straight_move(MOVE_BY_SPEED, 0, TO_PIXELS(back->posX), TO_PIXELS(back->posY), 0,
-                                   FIXED(2) >> underwater);
+        front->start_straight_move(MOVE_BY_SPEED, 0, back->posX / ONE_PIXEL, back->posY / ONE_PIXEL, 0,
+                                   0x200 >> underwater);
         front->moveStopsAtObjs = 1;
         front->moveStopsAtTiles = 1;
 
-        back->start_straight_move(MOVE_BY_SPEED, 0, TO_PIXELS(front->posX), TO_PIXELS(front->posY), 0,
-                                  FIXED(2) >> underwater);
+        back->start_straight_move(MOVE_BY_SPEED, 0, front->posX / ONE_PIXEL, front->posY / ONE_PIXEL, 0,
+                                  0x200 >> underwater);
         back->moveStopsAtObjs = 1;
         back->moveStopsAtTiles = 1;
         iconSwap = 1;
@@ -2865,7 +2865,7 @@ void Room::switch_bro(s32 mode)
                 floor = back->posZ;
             }
 
-            camX = TO_PIXELS(back->posX) - SCREEN_WIDTH / 2;
+            camX = back->posX / ONE_PIXEL - SCREEN_WIDTH / 2;
             camY = (back->posY - floor) / 256;
 
             if (back->jumpFrame != -1)
@@ -2873,7 +2873,7 @@ void Room::switch_bro(s32 mode)
             else
                 margin = &jumpFollowBottom;
 
-            start_scroll(1, 0, camX, camY - *margin, FIXED(12));
+            start_scroll(1, 0, camX, camY - *margin, 0xC00);
         }
         else
         {
@@ -2959,7 +2959,7 @@ void Room::bros_enter_room()
 
     if (pairMove == PAIR_MOVE_DASH)
     {
-        s32 step = FIXED(4) >> underwater;
+        s32 step = 0x400 >> underwater;
         s32 count;
         s32 i;
 
@@ -2972,32 +2972,32 @@ void Room::bros_enter_room()
             if ((++count) == 4)
             {
                 if (step > 0)
-                    step -= FIXED(1) >> underwater;
+                    step -= 0x100 >> underwater;
                 count = 0;
             }
         }
 
         speed /= 256;
         dashesIn = 1;
-        back->walkSpeed = front->walkSpeed = back->moveSpeed = front->moveSpeed = FIXED(4) >> underwater;
+        back->walkSpeed = front->walkSpeed = back->moveSpeed = front->moveSpeed = 0x400 >> underwater;
     }
     else
     {
         if (front->mini)
-            speed = FIXED(0.125);
+            speed = 0x20;
         else if (front->waterFilled)
-            speed = FIXED(0.0625);
+            speed = 0x10;
         else if (front->underground)
-            speed = FIXED(0.0625);
+            speed = 0x10;
         else if (front->inBarrel)
-            speed = FIXED(0.0625);
+            speed = 0x10;
         else
             speed = gEnterRoomSpeeds[pairMove];
 
         if (underwater)
             speed /= 2;
-        if (speed > FIXED(0.125))
-            speed = FIXED(0.125);
+        if (speed > 0x20)
+            speed = 0x20;
     }
 
     dir = enterDir;
@@ -3197,8 +3197,8 @@ void Room::bros_check_on_map()
     s32 pixelY;
 
     bro = front;
-    pixelX = TO_PIXELS(bro->posX);
-    pixelY = TO_PIXELS(bro->posY - bro->posZ - bro->zOffset);
+    pixelX = bro->posX / ONE_PIXEL;
+    pixelY = (bro->posY - bro->posZ - bro->zOffset) / ONE_PIXEL;
     if (pixelX < 0 || pixelY < 0 || pixelX >= mapWidth || pixelY >= mapHeight)
     {
         front->offMap = 1;
@@ -3212,10 +3212,10 @@ void Room::bros_check_on_map()
     if (together)
     {
         bro = back;
-        pixelX = TO_PIXELS(bro->posX);
+        pixelX = bro->posX / ONE_PIXEL;
 
         /* BUG: the zOffset of the other bro */
-        pixelY = TO_PIXELS(bro->posY - bro->posZ - front->zOffset);
+        pixelY = (bro->posY - bro->posZ - front->zOffset) / ONE_PIXEL;
         if (pixelX < 0 || pixelY < 0 || pixelX >= mapWidth || pixelY >= mapHeight)
         {
             back->offMap = 1;
@@ -3550,64 +3550,64 @@ void Room::bros_check_buttons()
             switch (front->dir)
             {
             case DIR8_UP:
-                if (WHOLE_PIXELS(front->posX) != WHOLE_PIXELS(back->posX) ||
-                    WHOLE_PIXELS(front->posY) + ONE_CELL > WHOLE_PIXELS(back->posY))
+                if ((front->posX & ~0xFF) != (back->posX & ~0xFF) ||
+                    (front->posY & ~0xFF) + ONE_CELL > (back->posY & ~0xFF))
                 {
                     back->button->blockReasons |= BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO;
                 }
                 break;
 
             case DIR8_UP_RIGHT:
-                if (WHOLE_PIXELS(front->posX) - PIXELS(12) < WHOLE_PIXELS(back->posX) ||
-                    WHOLE_PIXELS(front->posY) + PIXELS(12) > WHOLE_PIXELS(back->posY))
+                if ((front->posX & ~0xFF) - 12 * ONE_PIXEL < (back->posX & ~0xFF) ||
+                    (front->posY & ~0xFF) + 12 * ONE_PIXEL > (back->posY & ~0xFF))
                 {
                     back->button->blockReasons |= BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO;
                 }
                 break;
 
             case DIR8_RIGHT:
-                if (WHOLE_PIXELS(front->posY) != WHOLE_PIXELS(back->posY) ||
-                    WHOLE_PIXELS(front->posX) - ONE_CELL < WHOLE_PIXELS(back->posX))
+                if ((front->posY & ~0xFF) != (back->posY & ~0xFF) ||
+                    (front->posX & ~0xFF) - ONE_CELL < (back->posX & ~0xFF))
                 {
                     back->button->blockReasons |= BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO;
                 }
                 break;
 
             case DIR8_DOWN_RIGHT:
-                if (WHOLE_PIXELS(front->posX) - PIXELS(12) < WHOLE_PIXELS(back->posX) ||
-                    WHOLE_PIXELS(front->posY) - PIXELS(12) < WHOLE_PIXELS(back->posY))
+                if ((front->posX & ~0xFF) - 12 * ONE_PIXEL < (back->posX & ~0xFF) ||
+                    (front->posY & ~0xFF) - 12 * ONE_PIXEL < (back->posY & ~0xFF))
                 {
                     back->button->blockReasons |= BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO;
                 }
                 break;
 
             case DIR8_DOWN:
-                if (WHOLE_PIXELS(front->posX) != WHOLE_PIXELS(back->posX) ||
-                    WHOLE_PIXELS(front->posY) - ONE_CELL < WHOLE_PIXELS(back->posY))
+                if ((front->posX & ~0xFF) != (back->posX & ~0xFF) ||
+                    (front->posY & ~0xFF) - ONE_CELL < (back->posY & ~0xFF))
                 {
                     back->button->blockReasons |= BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO;
                 }
                 break;
 
             case DIR8_DOWN_LEFT:
-                if (WHOLE_PIXELS(front->posX) + PIXELS(12) > WHOLE_PIXELS(back->posX) ||
-                    WHOLE_PIXELS(front->posY) - PIXELS(12) < WHOLE_PIXELS(back->posY))
+                if ((front->posX & ~0xFF) + 12 * ONE_PIXEL > (back->posX & ~0xFF) ||
+                    (front->posY & ~0xFF) - 12 * ONE_PIXEL < (back->posY & ~0xFF))
                 {
                     back->button->blockReasons |= BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO;
                 }
                 break;
 
             case DIR8_LEFT:
-                if (WHOLE_PIXELS(front->posY) != WHOLE_PIXELS(back->posY) ||
-                    WHOLE_PIXELS(front->posX) + ONE_CELL > WHOLE_PIXELS(back->posX))
+                if ((front->posY & ~0xFF) != (back->posY & ~0xFF) ||
+                    (front->posX & ~0xFF) + ONE_CELL > (back->posX & ~0xFF))
                 {
                     back->button->blockReasons |= BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO;
                 }
                 break;
 
             case DIR8_UP_LEFT:
-                if (WHOLE_PIXELS(front->posX) + PIXELS(12) > WHOLE_PIXELS(back->posX) ||
-                    WHOLE_PIXELS(front->posY) + PIXELS(12) > WHOLE_PIXELS(back->posY))
+                if ((front->posX & ~0xFF) + 12 * ONE_PIXEL > (back->posX & ~0xFF) ||
+                    (front->posY & ~0xFF) + 12 * ONE_PIXEL > (back->posY & ~0xFF))
                 {
                     back->button->blockReasons |= BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO;
                 }
@@ -3797,8 +3797,8 @@ void Room::bros_start_high_jump()
 
     bros_halt(this);
     orderSwitched = 0;
-    returnX = TO_PIXELS(back->posX);
-    returnY = TO_PIXELS(back->posY);
+    returnX = back->posX / ONE_PIXEL;
+    returnY = back->posY / ONE_PIXEL;
 
     /* From less than 4 pixels away he jumps straight up. */
     back->posX &= ~0xFF;
@@ -3806,8 +3806,8 @@ void Room::bros_start_high_jump()
 
     back->prev.posX = back->posX;
     back->prev.posY = back->posY;
-    if (back->posX >= front->posX - PIXELS(4) && back->posX <= front->posX + PIXELS(4) &&
-        back->posY >= front->posY - PIXELS(4) && back->posY <= front->posY + PIXELS(4))
+    if (back->posX >= front->posX - 4 * ONE_PIXEL && back->posX <= front->posX + 4 * ONE_PIXEL &&
+        back->posY >= front->posY - 4 * ONE_PIXEL && back->posY <= front->posY + 4 * ONE_PIXEL)
     {
         back->posX = front->posX;
         back->posY = front->posY;
@@ -3823,12 +3823,12 @@ void Room::bros_start_high_jump()
     if (front->posZ > back->posZ && front->layers & back->layers)
         maxHeight = front->posZ - back->posZ + 32;
 
-    jumpHeight = TO_PIXELS((front->posZ + front->zOffset) - (back->posZ + back->zOffset)) + 32;
+    jumpHeight = ((front->posZ + front->zOffset) - (back->posZ + back->zOffset)) / ONE_PIXEL + 32;
     if (jumpHeight > maxHeight)
         jumpHeight = maxHeight;
 
     back->jump_to_height(jumpHeight, BRO_JUMP_GRAVITY >> underwater, walkSpeed);
-    back->start_straight_move(MOVE_BY_FRAMES, 0, TO_PIXELS(front->posX), TO_PIXELS(front->posY), 0,
+    back->start_straight_move(MOVE_BY_FRAMES, 0, front->posX / ONE_PIXEL, front->posY / ONE_PIXEL, 0,
                               underwater ? 14 : 8);
 
     inAction = 1;
@@ -3870,10 +3870,10 @@ void Room::bros_step_high_jump()
     case BRO_HIGH_JUMP_MISSED:
     case BRO_HIGH_JUMP_LEAVE:
     { /* the one below goes down and up like a spring */
-        s32 height = PIXELS(gHopCurveHeights[curveStep]);
+        s32 height = gHopCurveHeights[curveStep] * ONE_PIXEL;
 
         back->posZ = front->posZ;
-        back->zOffset = front->zOffset + height - PIXELS(4);
+        back->zOffset = front->zOffset + height - 4 * ONE_PIXEL;
         front->sprite->scaleY = height / 32;
         break;
     }
@@ -3976,7 +3976,7 @@ void Room::bros_step_high_jump()
             if (curveStep >= 4 && curveStep <= HOP_STEPS - 4)
             {
                 back->zOffset = front->zOffset + CARRY_HEIGHT;
-                front->sprite->scaleY = FIXED(1);
+                front->sprite->scaleY = 0x100;
                 front->spriteOfsY = 0;
                 back->busy = front->busy = 0;
 
@@ -3988,20 +3988,20 @@ void Room::bros_step_high_jump()
 
                 if (underwater)
                 {
-                    front->jump_at_speed(FIXED(3.91), FIXED(0.125), -1);
-                    front->moveSpeed = FIXED(0.5);
+                    front->jump_at_speed(0x3E8, 0x20, -1);
+                    front->moveSpeed = 0x80;
                 }
                 else
                 {
-                    front->jump_at_speed(FIXED(7.37), DEFAULT_GRAVITY, -1);
-                    front->moveSpeed = FIXED(1);
+                    front->jump_at_speed(0x75E, DEFAULT_GRAVITY, -1);
+                    front->moveSpeed = 0x100;
                 }
 
                 /* While the one in front carries the other, both move as one body. */
-                front->boxHeight = front->boxHeight + back->boxHeight - PIXELS(8);
-                front->tileBoxHeight = front->tileBoxHeight + back->tileBoxHeight - PIXELS(8);
+                front->boxHeight = front->boxHeight + back->boxHeight - 8 * ONE_PIXEL;
+                front->tileBoxHeight = front->tileBoxHeight + back->tileBoxHeight - 8 * ONE_PIXEL;
 
-                front->sprite->scaleX = FIXED(1);
+                front->sprite->scaleX = 0x100;
                 back->action = front->action = BRO_HIGH_JUMP_FLY_UP;
                 play_sound(SOUND_HIGH_JUMP, -1);
             }
@@ -4031,7 +4031,7 @@ void Room::bros_step_high_jump()
         else
         {
             if (underwater)
-                back->jump_at_speed(FIXED(3.53), FIXED(0.21), -1);
+                back->jump_at_speed(0x387, 0x35, -1);
             else
                 back->jump_at_speed(DEFAULT_JUMP_SPEED, DEFAULT_GRAVITY, -1);
 
@@ -4080,9 +4080,9 @@ void Room::bros_step_high_jump()
         back->posX &= ~0xFF;
         back->posY &= ~0xFF;
         /* the one behind jumps down behind the other */
-        x = TO_PIXELS(back->posX) + gDirVectors[(dir = back->dir, dir ^= 4) * 2] / 16;
+        x = back->posX / ONE_PIXEL + gDirVectors[(dir = back->dir, dir ^= 4) * 2] / 16;
         dy = gDirVectors[dir * 2 + 1];
-        y = TO_PIXELS(back->posY) + (front->slowdown ? dy / 32 : dy / 16);
+        y = back->posY / ONE_PIXEL + (front->slowdown ? dy / 32 : dy / 16);
 
         back->busy = front->busy = 1;
         back->speedX = back->speedY = 0;
@@ -4094,8 +4094,8 @@ void Room::bros_step_high_jump()
         back->shadowKind = SHADOW_SMALL;
         back->state = OBJ_STATE_WALK;
 
-        front->boxHeight = front->boxHeight - back->boxHeight + PIXELS(8);
-        front->tileBoxHeight = front->tileBoxHeight - back->tileBoxHeight + PIXELS(8);
+        front->boxHeight = front->boxHeight - back->boxHeight + 8 * ONE_PIXEL;
+        front->tileBoxHeight = front->tileBoxHeight - back->tileBoxHeight + 8 * ONE_PIXEL;
 
         back->linkIndex = front->linkIndex;
         back->action = front->action = BRO_HIGH_JUMP_OFF_UP;
@@ -4149,7 +4149,7 @@ void Room::bros_step_high_jump()
 
         back->state = OBJ_STATE_TURN_WALK;
         back->end_move();
-        back->heading = DIR8_HEADING(back->dir);
+        back->heading = back->dir << 5;
         inAction = 0;
 
         if (cameDown)
@@ -4163,15 +4163,16 @@ void Room::bros_start_spray()
 {
     bros_halt(this);
     orderSwitched = 0;
-    returnX = TO_PIXELS(back->posX);
-    returnY = TO_PIXELS(back->posY);
+    returnX = back->posX / ONE_PIXEL;
+    returnY = back->posY / ONE_PIXEL;
 
     back->action = front->action = BRO_SPRAY_ON_UP;
     back->busy = front->busy = 1;
     back->joined = front->joined = 1;
 
-    back->jump_to_height(TO_PIXELS(front->posZ - back->posZ) + 32, BRO_JUMP_GRAVITY >> underwater, walkSpeed);
-    back->start_straight_move(MOVE_BY_FRAMES, 0, TO_PIXELS(front->posX), TO_PIXELS(front->posY), 0,
+    back->jump_to_height((front->posZ - back->posZ) / ONE_PIXEL + 32, BRO_JUMP_GRAVITY >> underwater,
+                         walkSpeed);
+    back->start_straight_move(MOVE_BY_FRAMES, 0, front->posX / ONE_PIXEL, front->posY / ONE_PIXEL, 0,
                               underwater ? 16 : 10);
 
     front->animSpeed = front->sprite->animSpeed = back->animSpeed = back->sprite->animSpeed = animSpeed;
@@ -4342,12 +4343,12 @@ void Room::bros_step_water()
                 return;
 
             timer = 0;
-            front->sprite->scaleY = FIXED(1);
+            front->sprite->scaleY = 0x100;
             back->state = OBJ_STATE_TURN_WALK;
             back->set_sprite(BRO_SPRITE_LUIGI);
             if (!noCombos)
-                back->start_straight_move(MOVE_BY_SPEED, 0, TO_PIXELS(front->posX), TO_PIXELS(front->posY),
-                                          TO_PIXELS(front->posZ), walkSpeed);
+                back->start_straight_move(MOVE_BY_SPEED, 0, front->posX / ONE_PIXEL, front->posY / ONE_PIXEL,
+                                          front->posZ / ONE_PIXEL, walkSpeed);
 
             back->action = front->action = BRO_SPIT_BACK;
             back->shadowOnGround = 0;
@@ -4355,7 +4356,7 @@ void Room::bros_step_water()
                 return;
 
             front->set_sprite(BRO_SPRITE_MARIO);
-            front->sprite->scaleY = FIXED(1);
+            front->sprite->scaleY = 0x100;
             return;
 
         case BRO_SPIT_BACK:
@@ -4441,8 +4442,8 @@ void Room::bros_step_water()
         if (curveStep >= 0)
         {
             /* Mario gets lower and wider the more the one behind presses him down. */
-            height = PIXELS(gSpraySizes[(SPRAY_STEPS - curveStep) * 2]);
-            back->zOffset = height - PIXELS(4);
+            height = gSpraySizes[(SPRAY_STEPS - curveStep) * 2] * ONE_PIXEL;
+            back->zOffset = height - 4 * ONE_PIXEL;
             front->sprite->scaleY = height / 32;
             front->sprite->scaleX = gSpraySizes[(SPRAY_STEPS - curveStep) * 2 + 1];
         }
@@ -4456,8 +4457,8 @@ void Room::bros_step_water()
         curveStep++;
 
         /* Mario gets lower and wider the more the one behind presses him down. */
-        height = PIXELS(gSpraySizes[(SPRAY_STEPS - curveStep) * 2]);
-        back->zOffset = height - PIXELS(4);
+        height = gSpraySizes[(SPRAY_STEPS - curveStep) * 2] * ONE_PIXEL;
+        back->zOffset = height - 4 * ONE_PIXEL;
         front->sprite->scaleY = height / 32;
         front->sprite->scaleX = gSpraySizes[(SPRAY_STEPS - curveStep) * 2 + 1];
 
@@ -4619,7 +4620,7 @@ void Room::bros_step_water()
 
         back->state = OBJ_STATE_TURN_WALK;
         back->end_move();
-        back->heading = DIR8_HEADING(back->dir);
+        back->heading = back->dir << 5;
         inAction = 0;
 
         if (cameDown)
@@ -4639,8 +4640,8 @@ void Room::bros_start_spin_jump()
     bros_stop(1, 1);
     bros_refresh_buttons(1);
     orderSwitched = 0;
-    returnX = TO_PIXELS(back->posX);
-    returnY = TO_PIXELS(back->posY);
+    returnX = back->posX / ONE_PIXEL;
+    returnY = back->posY / ONE_PIXEL;
 
     back->button->actionSet = front->button->actionSet = ACTIONS_SPIN_JUMP;
     back->action = front->action = BRO_SPIN_ON_UP;
@@ -4659,12 +4660,12 @@ void Room::bros_start_spin_jump()
             maxHeight = front->posZ - back->posZ + 36;
     }
 
-    jumpHeight = TO_PIXELS((front->posZ + front->zOffset) - (back->posZ + back->zOffset)) + 36;
+    jumpHeight = ((front->posZ + front->zOffset) - (back->posZ + back->zOffset)) / ONE_PIXEL + 36;
     if (jumpHeight > maxHeight)
         jumpHeight = maxHeight;
 
     back->jump_to_height(jumpHeight, BRO_JUMP_GRAVITY >> underwater, walkSpeed);
-    back->start_straight_move(MOVE_BY_FRAMES, 0, TO_PIXELS(front->posX), TO_PIXELS(front->posY), 0,
+    back->start_straight_move(MOVE_BY_FRAMES, 0, front->posX / ONE_PIXEL, front->posY / ONE_PIXEL, 0,
                               underwater ? 14 : 8);
 
     inAction = 1;
@@ -4680,9 +4681,9 @@ void Room::bros_spin_onto_peg()
     if (front->action != BRO_SPIN_FLY && front->action != BRO_SPIN_FROM_PEG)
         return;
 
-    brosZ = TO_PIXELS(front->posZ + front->zOffset);
+    brosZ = (front->posZ + front->zOffset) / ONE_PIXEL;
 
-    pegZ = TO_PIXELS(entries[front->contactIndex]->posZ + entries[front->contactIndex]->zOffset);
+    pegZ = (entries[front->contactIndex]->posZ + entries[front->contactIndex]->zOffset) / ONE_PIXEL;
 
     if (brosZ + 8 < pegZ)
         return;
@@ -4691,9 +4692,9 @@ void Room::bros_spin_onto_peg()
 
     back->action = front->action = BRO_SPIN_TO_PEG;
     back->busy = front->busy = 1;
-    front->start_straight_move(MOVE_BY_SPEED, 0, TO_PIXELS(entries[front->contactIndex]->posX),
-                               TO_PIXELS(entries[front->contactIndex]->posY),
-                               TO_PIXELS(front->posZ + front->zOffset), 0);
+    front->start_straight_move(MOVE_BY_SPEED, 0, entries[front->contactIndex]->posX / ONE_PIXEL,
+                               entries[front->contactIndex]->posY / ONE_PIXEL,
+                               (front->posZ + front->zOffset) / ONE_PIXEL, 0);
     iconsForce = ICONS_STAY;
     front->stoppedByObjs = 1;
     front->autoPriority = 0;
@@ -4722,11 +4723,11 @@ void Room::bros_spin_into_whirl()
 
     whirlwind = entries[front->contactIndex];
     spinEntry = front->contactIndex;
-    spinZ = whirlwind->posZ + whirlwind->zOffset + PIXELS(96);
+    spinZ = whirlwind->posZ + whirlwind->zOffset + 96 * ONE_PIXEL;
     back->action = front->action = BRO_SPIN_TO_WHIRL;
     back->busy = front->busy = 1;
-    front->start_straight_move(MOVE_BY_SPEED, 0, TO_PIXELS(whirlwind->posX), TO_PIXELS(whirlwind->posY),
-                               TO_PIXELS(front->posZ + front->zOffset), 0);
+    front->start_straight_move(MOVE_BY_SPEED, 0, whirlwind->posX / ONE_PIXEL, whirlwind->posY / ONE_PIXEL,
+                               (front->posZ + front->zOffset) / ONE_PIXEL, 0);
 
     iconsForce = ICONS_STAY;
     spinTimer = 2;
@@ -4784,7 +4785,7 @@ void Room::bros_step_spin_jump()
     }
 
     case BRO_SPIN_LIFT:
-        front->zOffset += PIXELS(2);
+        front->zOffset += 2 * ONE_PIXEL;
         break;
 
     case BRO_SPIN_FLY:
@@ -4868,7 +4869,7 @@ void Room::bros_step_spin_jump()
         back->posX = front->posX;
         back->posY = front->posY;
         back->posZ = front->posZ;
-        back->zOffset = front->zOffset + PIXELS(32);
+        back->zOffset = front->zOffset + 32 * ONE_PIXEL;
         back->cellX = front->cellX;
         back->cellY = front->cellY;
     }
@@ -4927,7 +4928,7 @@ void Room::bros_step_spin_jump()
 
             back->shadowKind = SHADOW_SMALL;
             back->state = OBJ_STATE_WALK;
-            front->heading = DIR8_HEADING(front->dir);
+            front->heading = front->dir << 5;
             front->state = OBJ_STATE_TURN_WALK;
             back->linkIndex = front->linkIndex;
             back->action = front->action = BRO_SPIN_OFF_UP;
@@ -4936,7 +4937,7 @@ void Room::bros_step_spin_jump()
         else if (test_keys(KEYS_BACK_BUTTON))
         {
             spinTimer = 2 << underwater;
-            spinZ = front->posZ + front->zOffset + PIXELS(12);
+            spinZ = front->posZ + front->zOffset + 12 * ONE_PIXEL;
             front->followsFloor = 0;
             back->canTurn = front->canTurn = 0;
             back->slowdown = front->slowdown = 0;
@@ -4955,11 +4956,11 @@ void Room::bros_step_spin_jump()
         back->busy = front->busy = 0;
         front->jumpStartZ = front->posZ;
         front->jumpStartOffset = front->zOffset;
-        front->moveSpeed = PIXELS(2) >> underwater;
+        front->moveSpeed = (2 * ONE_PIXEL) >> underwater;
 
         /* While the one in front carries the other, both move as one body. */
-        front->boxHeight = front->boxHeight + back->boxHeight - PIXELS(8);
-        front->tileBoxHeight = front->tileBoxHeight + back->tileBoxHeight - PIXELS(8);
+        front->boxHeight = front->boxHeight + back->boxHeight - 8 * ONE_PIXEL;
+        front->tileBoxHeight = front->tileBoxHeight + back->tileBoxHeight - 8 * ONE_PIXEL;
 
         back->action = front->action = BRO_SPIN_FLY;
         break;
@@ -4996,12 +4997,12 @@ void Room::bros_step_spin_jump()
 
         back->dir = front->dir = savedDir;
 
-        back->heading = front->heading = DIR8_HEADING(savedDir);
+        back->heading = front->heading = savedDir << 5;
 
         front->update_slowdown(); /* the one behind jumps down behind the other */
-        x = TO_PIXELS(back->posX) + gDirVectors[(dir = back->dir, dir ^= 4) * 2] / 16;
+        x = back->posX / ONE_PIXEL + gDirVectors[(dir = back->dir, dir ^= 4) * 2] / 16;
         dy = gDirVectors[dir * 2 + 1];
-        y = TO_PIXELS(back->posY) + (front->slowdown ? dy / 32 : dy / 16);
+        y = back->posY / ONE_PIXEL + (front->slowdown ? dy / 32 : dy / 16);
 
         back->jump_to_height(4, BRO_JUMP_GRAVITY >> underwater, walkSpeed);
         back->start_straight_move(MOVE_BY_FRAMES, 0, x, y, 0, underwater ? 14 : 8);
@@ -5010,10 +5011,10 @@ void Room::bros_step_spin_jump()
         back->speedX = back->speedY = 0;
         front->speedX = front->speedY = 0;
 
-        front->boxHeight = front->boxHeight - back->boxHeight + PIXELS(8);
-        front->tileBoxHeight = front->tileBoxHeight - back->tileBoxHeight + PIXELS(8);
+        front->boxHeight = front->boxHeight - back->boxHeight + 8 * ONE_PIXEL;
+        front->tileBoxHeight = front->tileBoxHeight - back->tileBoxHeight + 8 * ONE_PIXEL;
 
-        front->heading = DIR8_HEADING(front->dir);
+        front->heading = front->dir << 5;
         front->state = OBJ_STATE_TURN_WALK;
         back->linkIndex = front->linkIndex;
         back->action = front->action = BRO_SPIN_OFF_UP;
@@ -5068,7 +5069,7 @@ void Room::bros_step_spin_jump()
 
         back->state = OBJ_STATE_TURN_WALK;
         back->end_move();
-        back->heading = DIR8_HEADING(back->dir);
+        back->heading = back->dir << 5;
         inAction = 0;
 
         if (cameDown)
@@ -5090,7 +5091,7 @@ void Room::bros_step_spin_jump()
             break;
 
         back->action = front->action = BRO_SPIN_FROM_PEG;
-        front->moveSpeed = PIXELS(3) >> underwater;
+        front->moveSpeed = (3 * ONE_PIXEL) >> underwater;
         flightTime = 64;
         sound_stop_song(SOUND_PEG);
         play_sound(SOUND_SPIN, -1);
@@ -5102,7 +5103,7 @@ void Room::bros_step_spin_jump()
 
         back->action = front->action = BRO_SPIN_WHIRL_UP;
         timer = 8;
-        whirlSpeed = FIXED(0.5);
+        whirlSpeed = 0x80;
         break;
 
     case BRO_SPIN_WHIRL_UP:
@@ -5130,11 +5131,11 @@ void Room::bros_step_spin_jump()
 
         switch (whirlSpeed)
         {
-        case FIXED(0.5):
-            whirlSpeed = FIXED(1);
+        case 0x80:
+            whirlSpeed = 0x100;
             break;
-        case FIXED(1):
-            whirlSpeed = FIXED(2);
+        case 0x100:
+            whirlSpeed = 0x200;
             break;
         }
 
@@ -5225,8 +5226,8 @@ void Room::bro_dig_out(struct Bro *bro)
         item = drop & 0xF;
         given = (drop >> 4) & 1;
         count = (drop >> 5) & 0x7F;
-        show_popup(CELLS(spot->tileX) + PIXELS(8), CELLS(spot->tileY) - PIXELS(8), spot->tileZ << 11,
-                   PIXELS(12), item, given, true);
+        show_popup(spot->tileX * ONE_CELL + 8 * ONE_PIXEL, spot->tileY * ONE_CELL - 8 * ONE_PIXEL,
+                   spot->tileZ << 11, 12 * ONE_PIXEL, item, given, true);
 
         build_item_message(1, item, count, bro->sprite->y < 64);
 
@@ -5263,15 +5264,16 @@ void Room::bro_dig_out(struct Bro *bro)
 void Room::bros_start_buried_jump()
 {
     bros_stop(1, 1);
-    returnX = TO_PIXELS(back->posX);
-    returnY = TO_PIXELS(back->posY);
+    returnX = back->posX / ONE_PIXEL;
+    returnY = back->posY / ONE_PIXEL;
 
     back->action = front->action = BRO_BURIED_JUMP_ON_UP;
     back->busy = front->busy = 1;
     back->joined = front->joined = 1;
 
-    back->jump_to_height(TO_PIXELS(front->posZ - back->posZ) + 20, BRO_JUMP_GRAVITY >> underwater, walkSpeed);
-    back->start_straight_move(MOVE_BY_FRAMES, 0, TO_PIXELS(front->posX), TO_PIXELS(front->posY), 0,
+    back->jump_to_height((front->posZ - back->posZ) / ONE_PIXEL + 20, BRO_JUMP_GRAVITY >> underwater,
+                         walkSpeed);
+    back->start_straight_move(MOVE_BY_FRAMES, 0, front->posX / ONE_PIXEL, front->posY / ONE_PIXEL, 0,
                               underwater ? 18 : 12);
 
     inAction = 1;
@@ -5326,12 +5328,12 @@ void Room::bros_step_bury()
         this->back->walkSpeed = this->front->walkSpeed = this->back->moveSpeed = this->front->moveSpeed =
             walkSpeed >> underwater;
         this->back->shadowOnGround = 0;
-        this->front->sprite->scaleY = FIXED(1);
+        this->front->sprite->scaleY = 0x100;
         this->back->followsFloor = 0;
 
         if (!noCombos)
-            this->back->start_straight_move(MOVE_BY_SPEED, 0, TO_PIXELS(this->front->posX),
-                                            TO_PIXELS(this->front->posY), TO_PIXELS(this->front->posZ),
+            this->back->start_straight_move(MOVE_BY_SPEED, 0, this->front->posX / ONE_PIXEL,
+                                            this->front->posY / ONE_PIXEL, this->front->posZ / ONE_PIXEL,
                                             walkSpeed);
         this->back->action = this->front->action = BRO_BURY_BACK;
         break;
@@ -5357,7 +5359,7 @@ void Room::bros_step_bury()
             flying = 0;
             inAction = 0;
             this->back->walkSpeed = this->front->walkSpeed = this->back->moveSpeed = this->front->moveSpeed =
-                FIXED(1) >> underwater;
+                0x100 >> underwater;
             bros_line_up(0);
 
             if (fastMoves)
@@ -5451,7 +5453,7 @@ void Room::bros_step_bury()
 
             back = this->back;
             front = this->front;
-            speed = FIXED(1) >> underwater;
+            speed = 0x100 >> underwater;
             back->moveSpeed = front->moveSpeed = speed;
             back->walkSpeed = front->walkSpeed = speed;
 
@@ -5555,18 +5557,19 @@ void Room::bros_start_barrel_mount()
     bros_stop(1, 1);
     front->set_sprite(BRO_SPRITE_BARREL);
     orderSwitched = 0;
-    returnX = TO_PIXELS(back->posX);
-    returnY = TO_PIXELS(back->posY);
+    returnX = back->posX / ONE_PIXEL;
+    returnY = back->posY / ONE_PIXEL;
 
-    mountX = returnX - TO_PIXELS(front->posX);
-    mountY = returnY - TO_PIXELS(front->posY);
+    mountX = returnX - front->posX / ONE_PIXEL;
+    mountY = returnY - front->posY / ONE_PIXEL;
     back->button->actionSet = front->button->actionSet = ACTIONS_BARREL_RIDE;
     back->action = front->action = BRO_BARREL_MOUNT_UP;
     back->busy = front->busy = 1;
     back->joined = front->joined = 1;
 
-    back->jump_to_height(TO_PIXELS(front->posZ - back->posZ) + 26, BRO_JUMP_GRAVITY >> underwater, walkSpeed);
-    back->start_straight_move(MOVE_BY_FRAMES, 0, TO_PIXELS(front->posX), TO_PIXELS(front->posY), 0,
+    back->jump_to_height((front->posZ - back->posZ) / ONE_PIXEL + 26, BRO_JUMP_GRAVITY >> underwater,
+                         walkSpeed);
+    back->start_straight_move(MOVE_BY_FRAMES, 0, front->posX / ONE_PIXEL, front->posY / ONE_PIXEL, 0,
                               underwater ? 16 : 10);
 
     inAction = 1;
@@ -5617,8 +5620,8 @@ void Room::bros_step_barrel()
 
         back->walkSpeed = front->walkSpeed = back->moveSpeed = front->moveSpeed = walkSpeed;
         if (!noCombos)
-            back->start_straight_move(MOVE_BY_SPEED, 0, TO_PIXELS(front->posX), TO_PIXELS(front->posY),
-                                      TO_PIXELS(front->posZ), walkSpeed);
+            back->start_straight_move(MOVE_BY_SPEED, 0, front->posX / ONE_PIXEL, front->posY / ONE_PIXEL,
+                                      front->posZ / ONE_PIXEL, walkSpeed);
         back->action = front->action = BRO_BARREL_BACK;
         break;
 
@@ -5867,13 +5870,13 @@ void Room::bros_step_barrel_ride()
         break;
 
     case BRO_BARREL_MOUNT_DOWN:
-        if (back->posZ + back->zOffset <= front->posZ + front->zOffset + PIXELS(22))
-            back->zOffset = front->posZ + front->zOffset + PIXELS(22) - back->posZ;
+        if (back->posZ + back->zOffset <= front->posZ + front->zOffset + 22 * ONE_PIXEL)
+            back->zOffset = front->posZ + front->zOffset + 22 * ONE_PIXEL - back->posZ;
         if (back->move_running() != 0)
             break;
 
         back->reset_jump();
-        back->zOffset = front->zOffset + PIXELS(23);
+        back->zOffset = front->zOffset + 23 * ONE_PIXEL;
         inAction = 0;
         back->hasShadow = 0;
         drawnInFront = 2;
@@ -6020,8 +6023,8 @@ void Room::bros_start_mini_jump()
 
     bros_halt(this);
     orderSwitched = 0;
-    returnX = TO_PIXELS(back->posX);
-    returnY = TO_PIXELS(back->posY);
+    returnX = back->posX / ONE_PIXEL;
+    returnY = back->posY / ONE_PIXEL;
 
     /* From less than 4 pixels away he jumps straight up. */
     back->posX &= ~0xFF;
@@ -6029,8 +6032,8 @@ void Room::bros_start_mini_jump()
 
     back->prev.posX = back->posX;
     back->prev.posY = back->posY;
-    if (back->posX >= front->posX - PIXELS(4) && back->posX <= front->posX + PIXELS(4) &&
-        back->posY >= front->posY - PIXELS(4) && back->posY <= front->posY + PIXELS(4))
+    if (back->posX >= front->posX - 4 * ONE_PIXEL && back->posX <= front->posX + 4 * ONE_PIXEL &&
+        back->posY >= front->posY - 4 * ONE_PIXEL && back->posY <= front->posY + 4 * ONE_PIXEL)
     {
         back->posX = front->posX;
         back->posY = front->posY;
@@ -6047,11 +6050,11 @@ void Room::bros_start_mini_jump()
     if (frontZ > backZ && (front->layers & back->layers) != 0)
         maxHeight = frontZ - backZ + 48;
 
-    jumpHeight = TO_PIXELS((front->posZ + front->zOffset) - (back->posZ + back->zOffset)) + 48;
+    jumpHeight = ((front->posZ + front->zOffset) - (back->posZ + back->zOffset)) / ONE_PIXEL + 48;
     if (jumpHeight > maxHeight)
         jumpHeight = maxHeight;
     back->jump_to_height(jumpHeight, underwater ? 53 : 107, walkSpeed);
-    back->start_straight_move(MOVE_BY_FRAMES, 0, TO_PIXELS(front->posX), TO_PIXELS(front->posY), 0,
+    back->start_straight_move(MOVE_BY_FRAMES, 0, front->posX / ONE_PIXEL, front->posY / ONE_PIXEL, 0,
                               underwater ? 16 : 10);
     inAction = 1;
     play_sound(SOUND_BRO_JUMP, -1);
@@ -6133,7 +6136,7 @@ void Room::bros_step_mini()
             if (front->jumpFrame != -1 && back->jumpFrame != -1 &&
                 back->posZ + back->zOffset <= front->posZ + front->zOffset)
             {
-                s32 height = 64 - TO_PIXELS(back->zOffset - front->jumpStartOffset);
+                s32 height = 64 - (back->zOffset - front->jumpStartOffset) / ONE_PIXEL;
 
                 back->dir = front->dir;
                 back->heading = front->heading;
@@ -6212,7 +6215,7 @@ void Room::bros_step_mini()
             back->state = OBJ_STATE_TURN_WALK;
             back->end_move();
 
-            back->heading = DIR8_HEADING(back->dir);
+            back->heading = back->dir << 5;
             bros_line_up(0);
             inAction = 0;
 
@@ -6241,7 +6244,7 @@ void Room::bros_step_mini()
 
         if (luigi->action == BRO_GROW_STRETCH)
         {
-            luigi->zOffset += PIXELS(4) << fastMoves;
+            luigi->zOffset += (4 * ONE_PIXEL) << fastMoves;
         }
         else if (luigi->action == BRO_SHRINK_SWING || luigi->action == BRO_GROW_SWING ||
                  (luigi->action == BRO_GROW_SETTLE && luigi->state == OBJ_STATE_STILL))
@@ -6263,7 +6266,7 @@ void Room::bros_step_mini()
                 back->linkIndex = back->prevLinkIndex;
             if (back->sprite->frameTime == animSpeed)
                 front->sprite->scaleY = gShrinkHammerHeights[back->sprite->frame];
-            if (front->sprite->scaleY < FIXED(1))
+            if (front->sprite->scaleY < 0x100)
                 front->spriteOfsY = -1;
             if (!back->sprite->animDone)
                 break;
@@ -6280,15 +6283,15 @@ void Room::bros_step_mini()
             back->state = OBJ_STATE_TURN_WALK;
             back->set_sprite(BRO_SPRITE_LUIGI);
             front->set_sprite(BRO_SPRITE_MINI_MARIO);
-            back->walkSpeed = front->walkSpeed = back->moveSpeed = front->moveSpeed = FIXED(2) >> underwater;
-            front->sprite->scaleY = FIXED(1);
+            back->walkSpeed = front->walkSpeed = back->moveSpeed = front->moveSpeed = 0x200 >> underwater;
+            front->sprite->scaleY = 0x100;
             front->spriteOfsY = 0;
             back->shadowOnGround = 0;
             back->followsFloor = 0;
 
             if (!noCombos)
-                back->start_straight_move(MOVE_BY_SPEED, 0, TO_PIXELS(front->posX), TO_PIXELS(front->posY),
-                                          TO_PIXELS(front->posZ + front->zOffset), walkSpeed);
+                back->start_straight_move(MOVE_BY_SPEED, 0, front->posX / ONE_PIXEL, front->posY / ONE_PIXEL,
+                                          (front->posZ + front->zOffset) / ONE_PIXEL, walkSpeed);
             back->action = front->action = BRO_SHRINK_BACK;
             break;
 
@@ -6331,7 +6334,7 @@ void Room::bros_step_mini()
                 luigi->linkIndex = luigi->prevLinkIndex;
             if (luigi->sprite->frameTime == animSpeed << fastMoves)
                 mario->sprite->scaleY = gGrowHammerHeights[back->sprite->frame];
-            if (mario->sprite->scaleY < FIXED(1))
+            if (mario->sprite->scaleY < 0x100)
                 mario->spriteOfsY = -1;
             if (!luigi->sprite->animDone)
                 break;
@@ -6364,13 +6367,13 @@ void Room::bros_step_mini()
 
         case BRO_GROW_STRETCH:
             mario->sprite->scaleY = gGrowHeights[timer] << 4;
-            if (mario->sprite->scaleY >= FIXED(1))
+            if (mario->sprite->scaleY >= 0x100)
                 mario->spriteOfsY = 0;
             if (timer >= 0 && timer < GROW_FRAMES)
                 timer += 1 << fastMoves;
 
-            pauseTimer += PIXELS(4) << fastMoves;
-            if (pauseTimer < PIXELS(18))
+            pauseTimer += (4 * ONE_PIXEL) << fastMoves;
+            if (pauseTimer < 18 * ONE_PIXEL)
                 break;
 
             luigi->action = mario->action = BRO_GROW_SETTLE;
@@ -6381,7 +6384,7 @@ void Room::bros_step_mini()
 
         case BRO_GROW_SETTLE:
             mario->sprite->scaleY = gGrowHeights[timer] << 4;
-            if (mario->sprite->scaleY >= FIXED(1))
+            if (mario->sprite->scaleY >= 0x100)
                 mario->spriteOfsY = 0;
 
             if (luigi->state == OBJ_STATE_STILL)
@@ -6418,14 +6421,14 @@ void Room::bros_step_mini()
 
             luigi->state = OBJ_STATE_TURN_WALK;
             back->walkSpeed = front->walkSpeed = back->moveSpeed = front->moveSpeed = walkSpeed;
-            mario->sprite->scaleY = FIXED(1);
+            mario->sprite->scaleY = 0x100;
             mario->spriteOfsY = 0;
 
             if (front->index == 0 && !noCombos)
             {
                 luigi->followsFloor = 0;
-                luigi->start_straight_move(MOVE_BY_SPEED, 0, TO_PIXELS(mario->posX), TO_PIXELS(mario->posY),
-                                           TO_PIXELS(mario->posZ + mario->zOffset), walkSpeed);
+                luigi->start_straight_move(MOVE_BY_SPEED, 0, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL,
+                                           (mario->posZ + mario->zOffset) / ONE_PIXEL, walkSpeed);
             }
 
             luigi->action = mario->action = BRO_GROW_BACK;
@@ -6512,7 +6515,7 @@ void Room::bros_start_dash()
     back->state = OBJ_STATE_TURN_PLAY;
     back->set_sprite(BRO_SPRITE_MARIO_HAND);
 
-    front->animSpeed = front->sprite->animSpeed = ANIM_SPEED(0.5);
+    front->animSpeed = front->sprite->animSpeed = 8;
     pairMove = PAIR_MOVE_DASH;
     play_sound(SOUND_FIRE_CHARGE, -1);
 }
@@ -6700,7 +6703,7 @@ void Room::bros_step_dash()
         if (!back->attached->animDone)
             break;
 
-        back->walkSpeed = front->walkSpeed = back->moveSpeed = front->moveSpeed = PIXELS(1);
+        back->walkSpeed = front->walkSpeed = back->moveSpeed = front->moveSpeed = ONE_PIXEL;
         back->busy = front->busy = 0;
         timer = 4;
         front->action = back->action = BRO_DASH_SPEED_UP;
@@ -6728,7 +6731,7 @@ void Room::bros_step_dash()
             else if (--timer == 0)
             {
                 front->moveSpeed +=
-                    (back->action == BRO_DASH_SPEED_UP ? PIXELS(1) : -PIXELS(1)) >> underwater;
+                    (back->action == BRO_DASH_SPEED_UP ? ONE_PIXEL : -ONE_PIXEL) >> underwater;
                 back->walkSpeed = front->walkSpeed = back->moveSpeed = front->moveSpeed;
 
                 if (front->moveSpeed <= 0)
@@ -6964,7 +6967,7 @@ void Room::bros_step_dash()
     {
         if (change == DASH_SLOWS_DOWN)
         {
-            front->moveSpeed -= PIXELS(1);
+            front->moveSpeed -= ONE_PIXEL;
             back->walkSpeed = front->walkSpeed = back->moveSpeed = front->moveSpeed;
             timer = 4;
             front->action = back->action = BRO_DASH_SLOW_DOWN;
@@ -6973,9 +6976,9 @@ void Room::bros_step_dash()
         {
             back->walkSpeed = front->walkSpeed = back->moveSpeed = front->moveSpeed = walkSpeed;
 
-            back->heading = DIR8_HEADING(back->dir);
+            back->heading = back->dir << 5;
 
-            front->heading = DIR8_HEADING(front->dir);
+            front->heading = front->dir << 5;
             back->state = OBJ_STATE_TURN_WALK;
             front->state = OBJ_STATE_TURN_WALK;
             back->set_sprite(BRO_SPRITE_MARIO);
@@ -6990,8 +6993,8 @@ void Room::bros_step_dash()
             {
                 back->followsFloor = 0;
 
-                back->start_straight_move(MOVE_BY_SPEED, 0, TO_PIXELS(front->posX), TO_PIXELS(front->posY),
-                                          TO_PIXELS(front->posZ), walkSpeed);
+                back->start_straight_move(MOVE_BY_SPEED, 0, front->posX / ONE_PIXEL, front->posY / ONE_PIXEL,
+                                          front->posZ / ONE_PIXEL, walkSpeed);
                 back->action = front->action = BRO_DASH_BACK;
             }
             else
@@ -7418,8 +7421,8 @@ void Room::bros_step_sync()
     {
         back->walkSpeed = front->walkSpeed = back->moveSpeed = front->moveSpeed = walkSpeed;
 
-        back->heading = DIR8_HEADING(back->dir);
-        front->heading = DIR8_HEADING(front->dir);
+        back->heading = back->dir << 5;
+        front->heading = front->dir << 5;
         back->state = OBJ_STATE_TURN_WALK;
         front->state = OBJ_STATE_TURN_WALK;
 
@@ -7434,8 +7437,8 @@ void Room::bros_step_sync()
             back->followsFloor = 0;
             front->speedX = back->speedX = 0;
             front->speedY = back->speedY = 0;
-            back->start_straight_move(MOVE_BY_SPEED, 0, TO_PIXELS(front->posX), TO_PIXELS(front->posY),
-                                      TO_PIXELS(front->posZ + front->zOffset), walkSpeed);
+            back->start_straight_move(MOVE_BY_SPEED, 0, front->posX / ONE_PIXEL, front->posY / ONE_PIXEL,
+                                      (front->posZ + front->zOffset) / ONE_PIXEL, walkSpeed);
             back->action = front->action = BRO_SYNC_BACK;
         }
         else
@@ -7489,7 +7492,7 @@ void Room::bros_start_squash()
     back->state = OBJ_STATE_TURN_PLAY;
     back->set_sprite(back->index == 0 ? BRO_SPRITE_MARIO_HAMMER : BRO_SPRITE_LUIGI_HAMMER);
 
-    back->jump_to_height(TO_PIXELS(front->posZ + front->zOffset - (back->posZ + back->zOffset)) + 16,
+    back->jump_to_height((front->posZ + front->zOffset - (back->posZ + back->zOffset)) / ONE_PIXEL + 16,
                          BRO_JUMP_GRAVITY >> underwater, walkSpeed);
     back->sprite->endMode = ANIM_HOLD_LAST;
     timer = 0;
@@ -7517,7 +7520,7 @@ void Room::bros_step_squash()
 
         front->sprite->scaleX = sizes[timer].width << 4;
         front->sprite->scaleY = (sizes[timer].height << 8) / ownHeight;
-        front->spriteOfsY = front->sprite->scaleY >= FIXED(1) ? 0 : -1;
+        front->spriteOfsY = front->sprite->scaleY >= 0x100 ? 0 : -1;
 
         if (timer < frames)
             timer++;
@@ -7556,13 +7559,13 @@ void Room::bros_step_squash()
 
     case BRO_SQUASH_LUIGI_LIFT:
     case BRO_SQUASH_MARIO_LIFT:
-        back->zOffset += PIXELS(4);
+        back->zOffset += 4 * ONE_PIXEL;
 
-        if ((pauseTimer += PIXELS(4)) >= PIXELS(18))
+        if ((pauseTimer += 4 * ONE_PIXEL) >= 18 * ONE_PIXEL)
         {
             front->action++, back->action++;
             back->state = OBJ_STATE_PLAY;
-            back->sprite->animSpeed = ANIM_SPEED(15);
+            back->sprite->animSpeed = 240;
         }
         break;
 
@@ -7601,8 +7604,8 @@ void Room::bros_step_squash()
         front->action++, back->action++;
         back->shadowOnGround = 0;
         maySwitch = 1;
-        front->sprite->scaleX = FIXED(1);
-        front->sprite->scaleY = FIXED(1);
+        front->sprite->scaleX = 0x100;
+        front->sprite->scaleY = 0x100;
         front->spriteOfsY = 0;
         back->state = OBJ_STATE_TURN_WALK;
         front->state = OBJ_STATE_TURN_WALK;
@@ -7627,7 +7630,7 @@ void Room::bros_step_squash()
         {
             front->action++, back->action++;
             front->dir += 4;
-            front->jump_at_speed(FIXED(2.48), DEFAULT_GRAVITY, -1);
+            front->jump_at_speed(0x27A, DEFAULT_GRAVITY, -1);
             front->state = OBJ_STATE_PLAY;
         }
         break;
@@ -7672,8 +7675,8 @@ void Room::bros_step_squash()
 
             if (!noCombos)
             {
-                back->start_straight_move(MOVE_BY_SPEED, 0, TO_PIXELS(front->posX), TO_PIXELS(front->posY),
-                                          TO_PIXELS(front->posZ), back->moveSpeed);
+                back->start_straight_move(MOVE_BY_SPEED, 0, front->posX / ONE_PIXEL, front->posY / ONE_PIXEL,
+                                          front->posZ / ONE_PIXEL, back->moveSpeed);
             }
 
             front->action++, back->action++;
@@ -7740,7 +7743,7 @@ void Room::bros_start_burn()
     front->set_sprite(BRO_SPRITE_LUIGI_GETS_BURNT);
     back->state = OBJ_STATE_TURN_PLAY;
     back->set_sprite(BRO_SPRITE_MARIO_HAND);
-    front->animSpeed = front->sprite->animSpeed = ANIM_SPEED(0.5);
+    front->animSpeed = front->sprite->animSpeed = 8;
     play_sound(SOUND_FIRE_CHARGE, -1);
 }
 
@@ -7884,7 +7887,7 @@ void Room::bros_step_burn()
         if (--timer == 0)
         {
             front->dir += 4;
-            front->jump_at_speed(FIXED(2.48), DEFAULT_GRAVITY, -1);
+            front->jump_at_speed(0x27A, DEFAULT_GRAVITY, -1);
             front->state = OBJ_STATE_PLAY;
             front->action++, back->action++;
         }
@@ -7973,8 +7976,8 @@ void Room::bros_step_burn()
         back->followsFloor = 0;
 
         if (!noCombos)
-            back->start_straight_move(MOVE_BY_SPEED, 0, TO_PIXELS(front->posX), TO_PIXELS(front->posY),
-                                      TO_PIXELS(front->posZ), walkSpeed);
+            back->start_straight_move(MOVE_BY_SPEED, 0, front->posX / ONE_PIXEL, front->posY / ONE_PIXEL,
+                                      front->posZ / ONE_PIXEL, walkSpeed);
     }
 }
 
@@ -8057,8 +8060,8 @@ void Room::bros_step_hand_no_effect()
             back->state = OBJ_STATE_TURN_WALK;
             back->set_sprite(front->index == 0 ? BRO_SPRITE_LUIGI : BRO_SPRITE_MARIO);
             back->followsFloor = 0;
-            back->start_straight_move(MOVE_BY_SPEED, 0, TO_PIXELS(front->posX), TO_PIXELS(front->posY),
-                                      TO_PIXELS(front->posZ), back->moveSpeed);
+            back->start_straight_move(MOVE_BY_SPEED, 0, front->posX / ONE_PIXEL, front->posY / ONE_PIXEL,
+                                      front->posZ / ONE_PIXEL, back->moveSpeed);
 
             /* to the last step */
             back->action += 3;
@@ -8096,7 +8099,7 @@ void Room::bros_step_hand_no_effect()
             sprite_delist(back->attached);
             back->state = OBJ_STATE_TURN_WALK;
             back->set_sprite(front->index == 0 ? BRO_SPRITE_LUIGI : BRO_SPRITE_MARIO);
-            back->start_straight_move(MOVE_BY_SPEED, 0, TO_PIXELS(front->posX), TO_PIXELS(front->posY), 0,
+            back->start_straight_move(MOVE_BY_SPEED, 0, front->posX / ONE_PIXEL, front->posY / ONE_PIXEL, 0,
                                       back->moveSpeed);
             back->action++, front->action++;
             sound_stop_song(back->index == 0 ? SOUND_FIRE_CHARGE : SOUND_THUNDER_CHARGE);
@@ -8197,8 +8200,8 @@ void Room::bros_surf_into_whirlpool(u8 leavesRoom)
 
     back->action = front->action = BRO_SURF_TO_WHIRLPOOL;
     whirlpool = entries[front->contactIndex];
-    front->start_straight_move(MOVE_BY_SPEED, 0, TO_PIXELS(whirlpool->posX), TO_PIXELS(whirlpool->posY), 0,
-                               PIXELS(2));
+    front->start_straight_move(MOVE_BY_SPEED, 0, whirlpool->posX / ONE_PIXEL, whirlpool->posY / ONE_PIXEL, 0,
+                               2 * ONE_PIXEL);
     leavesByWhirlpool = leavesRoom;
 
     inAction = 1;
@@ -8276,7 +8279,7 @@ void Room::bros_step_surf()
             case BRO_SURF_SET_OUT:
                 front->step_motion(entries);
                 timer += front->speedX;
-                if (timer < PIXELS(32))
+                if (timer < 32 * ONE_PIXEL)
                     break;
 
                 back->stoppedByTiles = front->stoppedByTiles = 1;
@@ -8317,12 +8320,12 @@ void Room::bros_step_surf()
                     {
                         if (braking)
                         {
-                            front->jump_at_speed(FIXED(2), FIXED(0.247), front->moveSpeed);
+                            front->jump_at_speed(0x200, 0x3F, front->moveSpeed);
                             lowJump = 1;
                         }
                         else
                         {
-                            front->jump_at_speed(FIXED(3.97), FIXED(0.247), front->moveSpeed);
+                            front->jump_at_speed(0x3F8, 0x3F, front->moveSpeed);
                             lowJump = 0;
                         }
 
@@ -8388,12 +8391,12 @@ void Room::bros_step_surf()
                     }
 
                     if (front->action == BRO_SURF && turnAngle == 0)
-                        front->heading = DIR8_HEADING(front->dir);
+                        front->heading = front->dir << 5;
 
                     /* back on the pad brakes */
                     braking = 0;
 
-                    if (front->moveSpeed >= PIXELS(1) && turnAngle == 0)
+                    if (front->moveSpeed >= ONE_PIXEL && turnAngle == 0)
                     {
                         u16 *row = &gSurfBrakeKeys[front->dir * 3];
                         s32 j;
@@ -8404,8 +8407,8 @@ void Room::bros_step_surf()
                             {
                                 braking = 1;
                                 front->moveSpeed -= SURF_BRAKE;
-                                if (front->moveSpeed < PIXELS(1))
-                                    front->moveSpeed = PIXELS(1);
+                                if (front->moveSpeed < ONE_PIXEL)
+                                    front->moveSpeed = ONE_PIXEL;
                                 break;
                             }
                         }
@@ -8566,7 +8569,7 @@ void Room::bros_step_surf()
 
             case BRO_SURF_ASHORE:
                 /* after 16 pixels they get slower */
-                if (timer >= PIXELS(16))
+                if (timer >= 16 * ONE_PIXEL)
                 {
                     front->moveSpeed -= 8;
                     if (front->moveSpeed <= 7)
@@ -8579,7 +8582,7 @@ void Room::bros_step_surf()
                 timer += front->moveSpeed;
 
                 front->step_motion(entries);
-                if (timer >= PIXELS(80))
+                if (timer >= 80 * ONE_PIXEL)
                 {
                     back->blockedByOpenTop = front->blockedByOpenTop = 1;
                     back->airborne = front->airborne = 0;
@@ -8614,7 +8617,7 @@ void Room::bros_step_surf()
                     break;
 
                 back->end_move();
-                back->heading = DIR8_HEADING(back->dir);
+                back->heading = back->dir << 5;
                 back->state = OBJ_STATE_TURN_WALK;
                 front->state = OBJ_STATE_PLAY;
                 back->action = front->action = BRO_SURF_LIFT_HEAD;
@@ -8656,7 +8659,7 @@ void Room::bros_step_surf()
                 back->state = OBJ_STATE_TURN_WALK;
                 front->state = OBJ_STATE_TURN_WALK;
                 front->dir += 4;
-                front->heading = DIR8_HEADING(front->dir);
+                front->heading = front->dir << 5;
                 back->set_sprite(BRO_SPRITE_MARIO);
                 front->set_sprite(BRO_SPRITE_LUIGI);
                 sound_stop_song(SOUND_SWIM);
@@ -8664,11 +8667,11 @@ void Room::bros_step_surf()
                 /* Mario goes to his place behind Luigi */
                 x = front->posX;
                 y = front->posY;
-                heading = DIR8_HEADING(front->dir ^ 4);
+                heading = (front->dir ^ 4) << 5;
                 distance = followDistance;
                 x += gSineTable[heading] * distance / SINE_ONE;
                 y -= gCosineTable[heading] * distance / SINE_ONE;
-                back->start_straight_move(MOVE_BY_SPEED, 0, TO_PIXELS(x), TO_PIXELS(y), 0, back->moveSpeed);
+                back->start_straight_move(MOVE_BY_SPEED, 0, x / ONE_PIXEL, y / ONE_PIXEL, 0, back->moveSpeed);
 
                 back->moveStopsAtObjs = back->moveStopsAtTiles = 1;
 
@@ -8735,11 +8738,11 @@ void Room::bros_step_surf()
                             }
 
                             reachesLand = true;
-                            tileX = WHOLE_PIXELS(tileX + ONE_PIXEL - 1);
-                            tileY = WHOLE_PIXELS(tileY + ONE_PIXEL - 1);
+                            tileX = (tileX + ONE_PIXEL - 1) & ~0xFF;
+                            tileY = (tileY + ONE_PIXEL - 1) & ~0xFF;
                             for (i = 2; i != 0; i--)
                             {
-                                struct MapTile *tile = map->tile_at(TO_CELL(tileX), TO_CELL(tileY));
+                                struct MapTile *tile = map->tile_at(tileX / ONE_CELL, tileY / ONE_CELL);
 
                                 if (tile->kind != TILE_KIND_SURF_SLOPE ||
                                     (front->dir == DIR8_UP && tile->floorSlope != TILE_RISES_BACK) ||
@@ -8765,7 +8768,7 @@ void Room::bros_step_surf()
                         {
                             timer = 0;
 
-                            front->heading = DIR8_HEADING(front->dir);
+                            front->heading = front->dir << 5;
                             front->speedX = gSineTable[front->heading] * SURF_ASHORE_SPEED / SINE_ONE;
                             front->speedY = -(gCosineTable[front->heading] * SURF_ASHORE_SPEED) / SINE_ONE;
                             front->walkSpeed = front->moveSpeed = SURF_ASHORE_SPEED;

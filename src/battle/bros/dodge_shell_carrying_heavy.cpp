@@ -48,7 +48,7 @@ static u32 carry_shell_heavy_mario_start(struct Actor *self)
         self->state = carry_shell_heavy_mario_take_off;
     }
 
-    self->dh = jump_speed(PIXELS(40), 88);
+    self->dh = jump_speed(40 * ONE_PIXEL, 88);
 
     return 1;
 }
@@ -78,7 +78,7 @@ static u32 carry_shell_heavy_luigi_start(struct Actor *self)
         self->state = carry_shell_heavy_luigi_take_off;
     }
 
-    self->dh = jump_speed(PIXELS(40), 72);
+    self->dh = jump_speed(40 * ONE_PIXEL, 72);
 
     return 1;
 }
@@ -98,7 +98,7 @@ static void carry_shell_heavy_mario_wind_up(struct Actor *self)
 {
     if (--self->work[WORK_SWING_WAIT] <= 0)
     {
-        self->sprite->animSpeed = ANIM_SPEED(1);
+        self->sprite->animSpeed = 16;
         carry_shell_heavy_mario_take_off(self);
     }
 }
@@ -159,7 +159,7 @@ static void carry_shell_heavy_luigi_wind_up(struct Actor *self)
 {
     if (--self->work[WORK_SWING_WAIT] <= 0)
     {
-        self->sprite->animSpeed = ANIM_SPEED(1);
+        self->sprite->animSpeed = 16;
         carry_shell_heavy_luigi_take_off(self);
     }
 }

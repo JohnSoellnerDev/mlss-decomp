@@ -285,10 +285,10 @@ enum MusicTrackMod
 #define PLAYER_MAX_TRACKS 16
 
 /* MusicPlayer.fadeVolume: the volume times four and in the low bits */
-#define FADE_TEMPORARY      1 // pause the song at the end instead of stopping it
-#define FADE_IN             2
-#define FADE_VOLUME(volume) ((volume) * 4)
-#define FADE_VOLUME_MAX     FADE_VOLUME(64)
+#define FADE_TEMPORARY    1 // pause the song at the end instead of stopping it
+#define FADE_IN           2
+#define FADE_VOLUME_SHIFT 2
+#define FADE_VOLUME_MAX   (64 << FADE_VOLUME_SHIFT)
 
 struct MusicPlayer
 {

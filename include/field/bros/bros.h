@@ -23,7 +23,7 @@
 /* What the techniques of the two bros have in common. */
 
 /* The gravity of a bro who jumps over to the other one; half of it under water */
-#define BRO_JUMP_GRAVITY FIXED(0.93)
+#define BRO_JUMP_GRAVITY 0xEE
 
 /* How long the hand is charged until it can be used */
 #define HAND_CHARGE_FRAMES 60
@@ -52,7 +52,7 @@ enum GlowAnim
 };
 
 /* How far above the one who carries him the one behind is in the high jump */
-#define CARRY_HEIGHT PIXELS(28)
+#define CARRY_HEIGHT (28 * ONE_PIXEL)
 
 extern s16 gDirVectors[];
 extern const u8 gDpadHeadingTable[];

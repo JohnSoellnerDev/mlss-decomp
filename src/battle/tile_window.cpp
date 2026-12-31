@@ -29,8 +29,8 @@ TileWindow::TileWindow()
     struct SpanNode *spans;
 
     tilemap = heap_alloc_block(1, TILE_WINDOW_MAP_SIZE, "yScr");
-    MEM_FILL(0, tilemap, TILE_WINDOW_MAP_SIZE);
-    MEM_FILL(0, this, sizeof slots);
+    gMemFill(0, tilemap, TILE_WINDOW_MAP_SIZE);
+    gMemFill(0, this, sizeof slots);
     dirtySpans = NULL;
     spans = freeSpans = spanPool;
 
@@ -50,11 +50,11 @@ TileWindow::TileWindow()
 /* Clears the VRAM of the text layer and loads the tiles and palettes of the window frames. */
 void TileWindow::load_frames()
 {
-    MEM_FILL(0, BG_TILES(1, 0), 1152 * TILE_SIZE_4BPP);
-    MEM_FILL(0, BG_MAP(30), 2 * BG_MAP_SIZE);
-    queue_tile_upload(2, (u8 *)gBattlePictures + *(gBattlePictures + gBattlePictureIds[0]), BG_TILES(2, 0),
+    gMemFill(0, BG_TILES(1, 0), 1152 * TILE_SIZE_4BPP);
+    gMemFill(0, BG_MAP(30), 2 * BG_MAP_SIZE);
+    queue_tile_upload(2, gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[0]], BG_TILES(2, 0),
                       22 * TILE_SIZE_4BPP, NULL, 0);
-    MEM_COPY((u8 *)gBattlePictures + *(gBattlePictures + gBattlePictureIds[9 + (gSys.gbPlayer != 0)]),
+    MEM_COPY(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[9 + (gSys.gbPlayer != 0)]],
              BG_PALETTE(8), 6 * PALETTE_SIZE);
     gSys.bgPalDirty |= 0x3F00; /* BG palette banks 8-13 */
 }
@@ -266,7 +266,7 @@ void TileWindow::slot_alloc(u8 idx, u8 palette)
         bytes = size << 5;
         slot->block = list->alloc(bytes);
         tile = ((u32)slot->block - (u32)BG_TILES(1, 0)) / 32;
-        MEM_FILL(0, slot->block, bytes);
+        gMemFill(0, slot->block, bytes);
         width = slot->width;
 
         rows = slot->height;
@@ -513,7 +513,7 @@ void TileWindow::slot_fill(u8 idx, u32 colors)
     pattern = nibble * 17;
     pattern += pattern << 8;
     pattern += pattern << 16;
-    MEM_FILL(pattern, slot->block, slot->tiles << 5);
+    gMemFill(pattern, slot->block, slot->tiles << 5);
 }
 
 /* Fills a slot with tiles. */
@@ -550,7 +550,7 @@ void TileWindow::fill_rows(u32 map, u16 *src, u32 rows, u32 value)
     }
     else
     {
-        MEM_FILL((value << 16) | value, dst, rows * TILE_WINDOW_MAP_WIDTH * sizeof(u16));
+        gMemFill((value << 16) | value, dst, rows * TILE_WINDOW_MAP_WIDTH * sizeof(u16));
     }
 
     mark_changed(map * TILE_WINDOW_MAP_CELLS, rows * TILE_WINDOW_MAP_WIDTH);

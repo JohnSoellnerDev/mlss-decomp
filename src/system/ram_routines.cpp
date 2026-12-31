@@ -13,15 +13,15 @@ u8 *math_routines_init(u8 *buf)
 
     if (buf == NULL)
     {
-        gMathRoutines = iwram_sqrt;
+        gSqrt = iwram_sqrt;
         return NULL;
     }
 
     dst = (u8 *)(((u32)buf + 3) & -4);
-    sqrtStart = iwram_sqrt;
+    sqrtStart = (u32)iwram_sqrt;
     blockSize = (u32)gSineTable - sqrtStart;
     CpuCopy32(iwram_sqrt, dst, blockSize);
-    gMathRoutines = dst;
+    gSqrt = (s32 (*)(s32))dst;
     dst += blockSize;
     return dst;
 }
@@ -49,15 +49,15 @@ u8 *mem_routines_init(u8 *buf)
 
     if (buf == NULL)
     {
-        gMemRoutines = iwram_fill;
+        gMemFill = iwram_fill;
         return NULL;
     }
 
     copy = (u8 *)(((u32)buf + 3) & -4);
-    routineStart = iwram_fill;
-    routineSize = iwram_sqrt - routineStart;
+    routineStart = (u32)iwram_fill;
+    routineSize = (u32)iwram_sqrt - routineStart;
     CpuCopy16(iwram_fill, copy, routineSize);
-    gMemRoutines = copy;
+    gMemFill = (void (*)(u32, void *, u32))copy;
     copy += routineSize;
     return copy;
 }

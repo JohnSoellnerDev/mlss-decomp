@@ -71,11 +71,11 @@ static void cheep_spawn_trail(struct Actor *obj)
     {
         obj->work[PICK_FRAME] = 0;
         if (obj->work[PICK_VARIANT] == CHEEP_CHEEP)
-            effect_spawn_at(EFFECT_CHEEP_CHEEP_TRAIL, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                            TO_PIXELS(obj->baseZ), obj);
+            effect_spawn_at(EFFECT_CHEEP_CHEEP_TRAIL, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                            obj->baseZ / ONE_PIXEL, obj);
         else
-            effect_spawn_at(EFFECT_PUFFER_CHEEP_TRAIL, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                            TO_PIXELS(obj->baseZ), obj);
+            effect_spawn_at(EFFECT_PUFFER_CHEEP_TRAIL, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                            obj->baseZ / ONE_PIXEL, obj);
     }
 }
 
@@ -86,14 +86,14 @@ static void cheep_leap_dive(struct Actor *obj)
         sprite_set_action(obj, CHEEP_DIVES, SAME_SPRITE, 0);
         if (obj->work[PICK_VARIANT] == CHEEP_CHEEP)
         {
-            effect_spawn_at(EFFECT_CHEEP_CHEEP_DIVES, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                            TO_PIXELS(obj->baseZ), obj);
+            effect_spawn_at(EFFECT_CHEEP_CHEEP_DIVES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                            obj->baseZ / ONE_PIXEL, obj);
             play_sound(SE_WIND_UP, -1);
         }
         else
         {
-            effect_spawn_at(EFFECT_PUFFER_CHEEP_DIVES, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                            TO_PIXELS(obj->baseZ), obj);
+            effect_spawn_at(EFFECT_PUFFER_CHEEP_DIVES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                            obj->baseZ / ONE_PIXEL, obj);
             play_sound(SE_WIND_UP, -1);
         }
 
@@ -107,9 +107,9 @@ static void cheep_leap_swim(struct Actor *obj)
     {
         s32 variant = obj->work[PICK_VARIANT];
 
-        obj->targetX = obj->target->part->homeX + PIXELS(gCheepLeapParams[variant].dx);
-        obj->targetY = obj->target->part->homeY + PIXELS(gCheepLeapParams[variant].dy);
-        obj->targetZ = obj->target->part->homeZ + PIXELS(gCheepLeapParams[variant].dh);
+        obj->targetX = obj->target->part->homeX + gCheepLeapParams[variant].dx * ONE_PIXEL;
+        obj->targetY = obj->target->part->homeY + gCheepLeapParams[variant].dy * ONE_PIXEL;
+        obj->targetZ = obj->target->part->homeZ + gCheepLeapParams[variant].dh * ONE_PIXEL;
 
         obj->arrived = 1;
         obj->motionSpeed = gCheepLeapParams[variant].speed;
@@ -139,7 +139,7 @@ static void cheep_leap_jump(struct Actor *obj)
 
         obj->targetX = obj->target->part->homeX;
         obj->targetY = obj->target->part->homeY;
-        obj->targetZ = obj->target->part->homeZ + PIXELS(gCheepLeapParams[variant].jumpHeight);
+        obj->targetZ = obj->target->part->homeZ + gCheepLeapParams[variant].jumpHeight * ONE_PIXEL;
         obj->arrived = 1;
         obj->motionSpeed = gCheepLeapParams[variant].jumpSpeed;
         obj->motionStart = 0;

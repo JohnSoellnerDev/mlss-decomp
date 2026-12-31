@@ -110,8 +110,8 @@ bool SplinePath::step(s32 *outX, s32 *outY)
         if (pos >= count << 16)
         {
             pos = count << 16;
-            *outX = PIXELS(((s16 *)points + (count - 1) * 2)[0]);
-            *outY = PIXELS(((s16 *)points + (count - 1) * 2)[1]);
+            *outX = ((s16 *)points + (count - 1) * 2)[0] * ONE_PIXEL;
+            *outY = ((s16 *)points + (count - 1) * 2)[1] * ONE_PIXEL;
             points = NULL;
             return false;
         }
@@ -127,7 +127,7 @@ void quat_normalize(s32 *quat)
 {
     s32 len;
 
-    len = SQRT(quat[0] * quat[0] + quat[1] * quat[1] + quat[2] * quat[2] + quat[3] * quat[3]);
+    len = gSqrt(quat[0] * quat[0] + quat[1] * quat[1] + quat[2] * quat[2] + quat[3] * quat[3]);
     if (len == 0)
         return;
 
@@ -153,10 +153,10 @@ void swing_rotate(struct Swing *swing, u8 angle, s32 *outX, s32 *outY, s32 *outZ
     s32 midY;
     s32 midZ;
 
-    ax = (swing->axis[0] * SINE(angle >> 1)) / 256;
-    ay = (swing->axis[1] * SINE(angle >> 1)) / 256;
-    az = (swing->axis[2] * SINE(angle >> 1)) / 256;
-    cosine = COSINE(angle >> 1);
+    ax = (swing->axis[0] * (gSineTable[(angle >> 1) & 0xFF] / 64)) / 256;
+    ay = (swing->axis[1] * (gSineTable[(angle >> 1) & 0xFF] / 64)) / 256;
+    az = (swing->axis[2] * (gSineTable[(angle >> 1) & 0xFF] / 64)) / 256;
+    cosine = gCosineTable[(angle >> 1) & 0xFF] / 64;
 
     x = -ax;
     y = -ay;
@@ -322,7 +322,7 @@ void vec3_normalize(s32 *vec)
 {
     s32 len;
 
-    len = SQRT(vec[0] * vec[0] + vec[1] * vec[1] + vec[2] * vec[2]);
+    len = gSqrt(vec[0] * vec[0] + vec[1] * vec[1] + vec[2] * vec[2]);
     if (len == 0)
         return;
 

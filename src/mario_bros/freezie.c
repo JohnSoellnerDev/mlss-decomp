@@ -75,7 +75,7 @@ void mb_freezie_land(struct MbActor *actor)
     x = (x >> 8) + 8;
 
     cell = gMb.game->tileKindAt(x, y >> 8);
-    if (CELL_IS_BACKGROUND(cell))
+    if (cell >= CELL_BACKGROUND && cell <= CELL_BACKGROUND_LAST)
     {
         actor->inAir = true;
         return;
@@ -87,7 +87,7 @@ void mb_freezie_land(struct MbActor *actor)
         return;
     }
 
-    if (CELL_IS_BUMP(cell))
+    if (cell >= CELL_BUMP_LEFT && cell <= CELL_BUMP_RIGHT + 1)
     {
         mb_freezie_on_bump(actor);
         return;
@@ -116,7 +116,7 @@ bool mb_freezie_find_floor(s16 x, s16 y, struct MbActor *actor, u8 floor)
     if (!(field->frozenFloors & floor))
     {
         cell = mb_cell_get(x, y + 16);
-        if (!CELL_IS_ICE(cell))
+        if (cell < CELL_ICE || cell > CELL_ICE + 1)
         {
             actor->timer = 60;
             actor->frame = 3;
@@ -432,7 +432,7 @@ void mb_freezie_freeze_floor(struct MbActor *actor)
         block = (((leftX >> 8) & 1) + ((y >> 7) & 2)) * 0x800;
         map = (u16 *)(block + (fieldMap + column * 2)) + ((y >> 3) & 0x1F) * 32;
 
-        if (CELL_IS_BUMP(left))
+        if (left >= CELL_BUMP_LEFT && left <= CELL_BUMP_RIGHT + 1)
         {
             index = mb_bumped_floor_find(leftX + 4, y);
             if (index != NO_ACTOR)
@@ -465,7 +465,7 @@ void mb_freezie_freeze_floor(struct MbActor *actor)
         block = (((rightX >> 8) & 1) + ((y >> 7) & 2)) * 0x800;
         map = (u16 *)(block + VRAM + FIELD_MAP_OFFSET + column * 2) + ((y >> 3) & 0x1F) * 32;
 
-        if (CELL_IS_BUMP(right))
+        if (right >= CELL_BUMP_LEFT && right <= CELL_BUMP_RIGHT + 1)
         {
             index = mb_bumped_floor_find(rightX + 4, y);
             if (index != NO_ACTOR)

@@ -212,9 +212,9 @@ static void bowletta_countdown_add_blocks(struct Actor *obj)
         {
             struct ActorPart *bro = gWorld->slots[i + SLOT_MARIO];
 
-            children[i] = actor_spawn(obj->part, SPRITE_COUNT_BLOCK, TO_PIXELS(bro->body.part->homeX),
-                                      TO_PIXELS(bro->body.part->homeY),
-                                      TO_PIXELS(bro->body.part->homeZ) + COUNT_BLOCK_HEIGHT, 0, 1);
+            children[i] = actor_spawn(obj->part, SPRITE_COUNT_BLOCK, bro->body.part->homeX / ONE_PIXEL,
+                                      bro->body.part->homeY / ONE_PIXEL,
+                                      bro->body.part->homeZ / ONE_PIXEL + COUNT_BLOCK_HEIGHT, 0, 1);
             sprite_set_action(children[i], obj->work[COUNTDOWN_HITS], SAME_SPRITE, 0);
             children[i]->child = obj->child;
             obj->child = children[i];
@@ -230,8 +230,8 @@ static void bowletta_countdown_add_blocks(struct Actor *obj)
             children[i]->timer = obj->work[COUNTDOWN_HITS];
             children[i]->state = NULL;
 
-            effect_spawn_at(EFFECT_COUNT_BLOCK_APPEARS, TO_PIXELS(children[i]->posX),
-                            TO_PIXELS(children[i]->posY), TO_PIXELS(children[i]->posZ), children[i]);
+            effect_spawn_at(EFFECT_COUNT_BLOCK_APPEARS, children[i]->posX / ONE_PIXEL,
+                            children[i]->posY / ONE_PIXEL, children[i]->posZ / ONE_PIXEL, children[i]);
         }
 
         play_sound(SE_VANISH, -1);
@@ -249,8 +249,8 @@ static void bowletta_countdown_add_clock(struct Actor *obj)
         sprite_set_action(obj, BOWLETTA_LAUGHS, SAME_SPRITE, 0);
 
         part = obj->part;
-        digit = actor_spawn(part, SPRITE_NUMBER, TO_PIXELS(part->homeX), TO_PIXELS(part->homeY),
-                            TO_PIXELS(part->homeZ) + 64, 0, 1);
+        digit = actor_spawn(part, SPRITE_NUMBER, part->homeX / ONE_PIXEL, part->homeY / ONE_PIXEL,
+                            part->homeZ / ONE_PIXEL + 64, 0, 1);
         sprite_set_action(digit, obj->work[COUNTDOWN_SECONDS], SAME_SPRITE, 0);
         digit->child = obj->child;
         obj->child = digit;
@@ -278,12 +278,12 @@ static void bowletta_countdown_blow(struct Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, BOWLETTA_BLOWS, SAME_SPRITE, 0);
-        effect_spawn_at(EFFECT_BOWLETTA_BLOWS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 5,
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_BOWLETTA_BLOWS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 5,
+                        obj->baseZ / ONE_PIXEL, obj);
 
-        child =
-            actor_spawn(obj->part, SPRITE_BOWLETTA_FIRE, TO_PIXELS(obj->part->homeX) - 72,
-                        TO_PIXELS(obj->part->homeY) + 2, TO_PIXELS(obj->part->homeZ), obj->sprite->flipX, 1);
+        child = actor_spawn(obj->part, SPRITE_BOWLETTA_FIRE, obj->part->homeX / ONE_PIXEL - 72,
+                            obj->part->homeY / ONE_PIXEL + 2, obj->part->homeZ / ONE_PIXEL,
+                            obj->sprite->flipX, 1);
         child->child = obj->child;
         obj->child = child;
         child->noShadow = 1;
@@ -333,8 +333,8 @@ s32 bowletta_countdown(struct Actor *obj)
 static void bowletta_countdown_conjure(struct Actor *obj)
 {
     sprite_set_action(obj, BOWLETTA_CONJURES, SAME_SPRITE, 0);
-    effect_spawn_at(EFFECT_BOWLETTA_CONJURES, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                    TO_PIXELS(obj->baseZ), obj);
+    effect_spawn_at(EFFECT_BOWLETTA_CONJURES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                    obj->baseZ / ONE_PIXEL, obj);
 
     obj->state = bowletta_countdown_add_blocks;
 }
@@ -348,11 +348,11 @@ static void bowletta_spit_release(struct Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, BOWLETTA_SPITS, SAME_SPRITE, 0);
-        effect_spawn_at(EFFECT_BOWLETTA_SPITS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_BOWLETTA_SPITS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
 
-        child = actor_spawn(obj->part, SPRITE_FLARET, TO_PIXELS(obj->part->homeX) - 16,
-                            TO_PIXELS(obj->part->homeY) + 8, TO_PIXELS(obj->part->homeZ) + 16,
+        child = actor_spawn(obj->part, SPRITE_FLARET, obj->part->homeX / ONE_PIXEL - 16,
+                            obj->part->homeY / ONE_PIXEL + 8, obj->part->homeZ / ONE_PIXEL + 16,
                             obj->sprite->flipX, 1);
         sprite_set_action(child, FLARET_BURNS, SAME_SPRITE, 0);
         child->child = obj->child;
@@ -376,12 +376,12 @@ static void bowletta_spit_release(struct Actor *obj)
         }
         else
         {
-            child->targetX = PIXELS(gSpitSpotX[obj->work[SPIT_BALL_SPOT]]);
-            child->targetY = PIXELS(gSpitSpotY[obj->work[SPIT_BALL_SPOT]]);
+            child->targetX = gSpitSpotX[obj->work[SPIT_BALL_SPOT]] * ONE_PIXEL;
+            child->targetY = gSpitSpotY[obj->work[SPIT_BALL_SPOT]] * ONE_PIXEL;
         }
 
-        child->targetZ = PIXELS(8);
-        child->motionSpeed = FIXED(4);
+        child->targetZ = 8 * ONE_PIXEL;
+        child->motionSpeed = 0x400;
         child->arrived = 1;
         child->motionStart = 0;
         start_motion(child);
@@ -389,9 +389,9 @@ static void bowletta_spit_release(struct Actor *obj)
         child->work[SPIT_BALL_ROTATION] = 0;
 
         aimDx = gSpitSpotX[obj->work[SPIT_BALL_SPOT]] + 16;
-        aimDx -= TO_PIXELS(obj->part->homeX);
-        aimDy = -8 - TO_PIXELS(obj->part->homeZ);
-        child->work[SPIT_BALL_ROTATION] = (arc_tan2(aimDx, aimDy) >> 8) - ANGLE_TO_SPIN(64);
+        aimDx -= obj->part->homeX / ONE_PIXEL;
+        aimDy = -8 - obj->part->homeZ / ONE_PIXEL;
+        child->work[SPIT_BALL_ROTATION] = (arc_tan2(aimDx, aimDy) >> 8) - 0x4000;
         play_sound(SE_ENEMY_FIRE, -1);
 
         obj->state = bowletta_spit_end;
@@ -408,16 +408,16 @@ static void spit_ball_fly(struct Actor *obj)
 
         if (obj->work[SPIT_BALL_SPOT] >= SPIT_AT_MARIO)
         {
-            effect_spawn_at(EFFECT_FLARET_BURSTS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                            TO_PIXELS(obj->baseZ), obj);
+            effect_spawn_at(EFFECT_FLARET_BURSTS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                            obj->baseZ / ONE_PIXEL, obj);
 
             actor_release(obj);
             play_sound(SE_THUD, -1);
         }
         else
         {
-            effect_spawn_at(EFFECT_FLARET_LANDS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                            TO_PIXELS(obj->baseZ), obj);
+            effect_spawn_at(EFFECT_FLARET_LANDS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                            obj->baseZ / ONE_PIXEL, obj);
 
             obj->state = NULL;
             obj->posZ = 0;
@@ -447,20 +447,20 @@ static u32 bowletta_add_meteor(struct Actor *obj, s16 lastSpot)
     switch (spot)
     {
     case METEOR_ON_MARIO:
-        child = actor_spawn(obj->part, SPRITE_METEOR_MARIO, TO_PIXELS(obj->part->homeX) + 64,
-                            TO_PIXELS(obj->part->homeY), TO_PIXELS(obj->part->homeZ) + 160,
+        child = actor_spawn(obj->part, SPRITE_METEOR_MARIO, obj->part->homeX / ONE_PIXEL + 64,
+                            obj->part->homeY / ONE_PIXEL, obj->part->homeZ / ONE_PIXEL + 160,
                             obj->sprite->flipX, 1);
         break;
 
     case METEOR_ON_LUIGI:
-        child = actor_spawn(obj->part, SPRITE_METEOR_LUIGI, TO_PIXELS(obj->part->homeX) + 64,
-                            TO_PIXELS(obj->part->homeY), TO_PIXELS(obj->part->homeZ) + 160,
+        child = actor_spawn(obj->part, SPRITE_METEOR_LUIGI, obj->part->homeX / ONE_PIXEL + 64,
+                            obj->part->homeY / ONE_PIXEL, obj->part->homeZ / ONE_PIXEL + 160,
                             obj->sprite->flipX, spot);
         break;
 
     default:
-        child = actor_spawn(obj->part, SPRITE_METEOR, TO_PIXELS(obj->part->homeX) + 64,
-                            TO_PIXELS(obj->part->homeY), TO_PIXELS(obj->part->homeZ) + 160,
+        child = actor_spawn(obj->part, SPRITE_METEOR, obj->part->homeX / ONE_PIXEL + 64,
+                            obj->part->homeY / ONE_PIXEL, obj->part->homeZ / ONE_PIXEL + 160,
                             obj->sprite->flipX, 1);
         break;
     }
@@ -468,10 +468,10 @@ static u32 bowletta_add_meteor(struct Actor *obj, s16 lastSpot)
     child->child = obj->child;
     obj->child = child;
 
-    child->targetX = PIXELS(gMeteorSpotX[spot]);
-    child->targetY = PIXELS(gMeteorSpotY[spot]);
-    child->targetZ = PIXELS(16);
-    child->motionSpeed = FIXED(2.8);
+    child->targetX = gMeteorSpotX[spot] * ONE_PIXEL;
+    child->targetY = gMeteorSpotY[spot] * ONE_PIXEL;
+    child->targetZ = 16 * ONE_PIXEL;
+    child->motionSpeed = 0x2CC;
     child->arrived = 1;
     child->motionStart = 0;
     start_motion(child);
@@ -487,8 +487,8 @@ static u32 bowletta_add_meteor(struct Actor *obj, s16 lastSpot)
 
     child->handlers[CONTACT_BODY] = meteor_touch;
     child->handlers[CONTACT_HAMMER] = meteor_hit_by_hammer;
-    child->dx = TO_PIXELS(obj->part->homeX);
-    child->dy = TO_PIXELS(obj->part->homeY);
+    child->dx = obj->part->homeX / ONE_PIXEL;
+    child->dy = obj->part->homeY / ONE_PIXEL;
 
     child->state = meteor_land;
     return spot;
@@ -501,22 +501,22 @@ static s32 meteor_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 fa
     if (result != CONTACT_PARRIED)
         return result;
 
-    effect_spawn_at(EFFECT_METEOR_KNOCKED_BACK, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                    TO_PIXELS(obj->baseZ), obj);
+    effect_spawn_at(EFFECT_METEOR_KNOCKED_BACK, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                    obj->baseZ / ONE_PIXEL, obj);
 
     sprite_set_action(obj, METEOR_FLIES_BACK, SAME_SPRITE, 0);
 
-    obj->targetX = PIXELS(obj->dx); /* where she stands */
-    obj->targetY = PIXELS(obj->dy);
+    obj->targetX = obj->dx * ONE_PIXEL; /* where she stands */
+    obj->targetY = obj->dy * ONE_PIXEL;
 
-    obj->dx = TO_PIXELS(obj->posX);
-    obj->dy = TO_PIXELS(obj->posY);
-    obj->dh = TO_PIXELS(obj->posZ);
+    obj->dx = obj->posX / ONE_PIXEL;
+    obj->dy = obj->posY / ONE_PIXEL;
+    obj->dh = obj->posZ / ONE_PIXEL;
 
-    s32 distX = obj->targetX - PIXELS(obj->dx);
-    s32 distY = obj->targetY - PIXELS(obj->dy);
-    s32 frames = SQRT(distX * distX + distY * distY) / FIXED(4);
-    s32 curve = PIXELS(56) / ((frames / 2) * (frames / 2));
+    s32 distX = obj->targetX - obj->dx * ONE_PIXEL;
+    s32 distY = obj->targetY - obj->dy * ONE_PIXEL;
+    s32 frames = gSqrt(distX * distX + distY * distY) / 0x400;
+    s32 curve = 56 * ONE_PIXEL / ((frames / 2) * (frames / 2));
 
     if (curve == 1)
         curve = 2;
@@ -534,23 +534,23 @@ static s32 meteor_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 fa
 
 static void meteor_fly_back(struct Actor *obj)
 {
-    obj->targetZ -= PIXELS(8);
+    obj->targetZ -= 8 * ONE_PIXEL;
     obj->sprite->rotation = obj->targetZ;
 
     s32 fromMiddle;
 
-    obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + PIXELS(obj->dx);
-    obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + PIXELS(obj->dy);
+    obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
+    obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
     fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
-    obj->posZ = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + PIXELS(56) + PIXELS(obj->dh);
+    obj->posZ = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + 56 * ONE_PIXEL + obj->dh * ONE_PIXEL;
 
     obj->timer++;
 
     if (obj->timer >= obj->work[ARC_FRAMES])
     {
-        effect_spawn_at(EFFECT_METEOR_HITS_BOWLETTA, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_METEOR_HITS_BOWLETTA, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
 
         actor_release(obj);
         obj->part->body.work[METEORS_HIT] = 1;
@@ -563,7 +563,7 @@ static void bowletta_meteors_rain(struct Actor *obj)
     if (obj->work[METEORS_HIT] != 0)
     {
         /* A meteor a hero has knocked back hits her. */
-        bro_attack_hit(obj->target, obj, TO_PIXELS(obj->posX), TO_PIXELS(obj->posZ),
+        bro_attack_hit(obj->target, obj, obj->posX / ONE_PIXEL, obj->posZ / ONE_PIXEL,
                        (obj->target->part->id == PART_ID_MARIO ? HIT_MARIO : HIT_LUIGI) | HIT_HAMMER |
                            HIT_COUNTER);
         sprite_set_action(obj, BOWLETTA_IS_HIT, SAME_SPRITE, 0);
@@ -584,8 +584,8 @@ static void bowletta_meteors_rain(struct Actor *obj)
 
         if (--obj->work[METEORS_EFFECT_TIMER] <= 0)
         {
-            effect_spawn_at(EFFECT_METEORS_RAIN, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                            TO_PIXELS(obj->baseZ), obj);
+            effect_spawn_at(EFFECT_METEORS_RAIN, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                            obj->baseZ / ONE_PIXEL, obj);
 
             obj->work[METEORS_EFFECT_TIMER] = METEOR_EFFECT_INTERVAL;
         }
@@ -597,7 +597,7 @@ static void bowletta_meteors_last(struct Actor *obj)
     if (obj->work[METEORS_HIT] != 0)
     {
         /* A meteor a hero has knocked back hits her. */
-        bro_attack_hit(obj->target, obj, TO_PIXELS(obj->posX), TO_PIXELS(obj->posZ),
+        bro_attack_hit(obj->target, obj, obj->posX / ONE_PIXEL, obj->posZ / ONE_PIXEL,
                        (obj->target->part->id == PART_ID_MARIO ? HIT_MARIO : HIT_LUIGI) | HIT_HAMMER |
                            HIT_COUNTER);
         sprite_set_action(obj, BOWLETTA_IS_HIT, SAME_SPRITE, 0);
@@ -650,8 +650,8 @@ static void flaret_fireball_throw(struct Actor *obj)
     if (obj->sprite->animDone)
     {
         struct Actor *child =
-            actor_spawn(obj->part, SPRITE_FLARET_FIREBALL, TO_PIXELS(obj->part->homeX),
-                        TO_PIXELS(obj->part->homeY), TO_PIXELS(obj->part->homeZ), obj->sprite->flipX, 1);
+            actor_spawn(obj->part, SPRITE_FLARET_FIREBALL, obj->part->homeX / ONE_PIXEL,
+                        obj->part->homeY / ONE_PIXEL, obj->part->homeZ / ONE_PIXEL, obj->sprite->flipX, 1);
 
         child->child = obj->child;
         obj->child = child;
@@ -675,8 +675,8 @@ static void flaret_fireball_throw(struct Actor *obj)
         if (obj->work[PICK_VARIANT] == THROW_FAR)
         {
             sprite_set_action(obj, FLARET_THROWS_FAR, SAME_SPRITE, 0);
-            dist = SQRT(dx * dx + dy * dy);
-            child->targetZ = dist / FIXED(3);
+            dist = gSqrt(dx * dx + dy * dy);
+            child->targetZ = dist / 0x300;
         }
         else
         {
@@ -685,14 +685,14 @@ static void flaret_fireball_throw(struct Actor *obj)
             child->targetY = dy * 2 / 3;
             dx = child->targetX;
             dy = child->targetY;
-            dist = SQRT(dx * dx + dy * dy);
-            child->targetZ = dist / FIXED(2);
+            dist = gSqrt(dx * dx + dy * dy);
+            child->targetZ = dist / 0x200;
             if (child->targetZ < 48)
                 child->targetZ = 48;
         }
 
-        child->dx = TO_PIXELS(startX);
-        child->dy = TO_PIXELS(startY);
+        child->dx = startX / ONE_PIXEL;
+        child->dy = startY / ONE_PIXEL;
         child->dh = 0;
         duration = dist / 435;
         half = duration / 2;
@@ -715,28 +715,29 @@ static void flaret_fireball_throw(struct Actor *obj)
 
 static void flaret_fireball_hop(struct Actor *obj)
 {
-    if (TO_PIXELS(obj->posX) < -32)
+    if (obj->posX / ONE_PIXEL < -32)
     {
         actor_release(obj);
     }
     else
     {
-        obj->sprite->rotation += ANGLE_TO_SPIN(6);
+        obj->sprite->rotation += 0x600;
 
         s32 fromMiddle;
 
-        obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + PIXELS(obj->dx);
-        obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + PIXELS(obj->dy);
+        obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
+        obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
         fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
-        obj->posZ = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + PIXELS(obj->targetZ) + PIXELS(obj->dh);
+        obj->posZ =
+            fromMiddle * fromMiddle * obj->work[ARC_CURVE] + obj->targetZ * ONE_PIXEL + obj->dh * ONE_PIXEL;
         obj->timer++;
 
-        if (obj->timer > obj->work[ARC_FRAMES] / 2 && TO_PIXELS(obj->posZ) <= 7)
+        if (obj->timer > obj->work[ARC_FRAMES] / 2 && obj->posZ / ONE_PIXEL <= 7)
         {
-            obj->posZ = PIXELS(8);
-            obj->dx = TO_PIXELS(obj->posX);
-            obj->dy = TO_PIXELS(obj->posY);
+            obj->posZ = 8 * ONE_PIXEL;
+            obj->dx = obj->posX / ONE_PIXEL;
+            obj->dy = obj->posY / ONE_PIXEL;
             obj->timer = 0;
         }
     }
@@ -753,7 +754,7 @@ static void bowletta_countdown_laugh(struct Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, BOWLETTA_OPENS_MOUTH, SAME_SPRITE, 0);
-        effect_spawn_at(0x25F5, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(0x25F5, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, obj);
         /* one single command, its meaning is unknown */
         obj->state = bowletta_countdown_add_clock;
     }
@@ -763,8 +764,8 @@ static void bowletta_countdown_wait(struct Actor *obj)
 {
     if (--obj->work[COUNTDOWN_EFFECT_TIMER] <= 0)
     {
-        effect_spawn_at(EFFECT_COUNTDOWN_RUNS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_COUNTDOWN_RUNS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
 
         obj->work[COUNTDOWN_EFFECT_TIMER] = COUNTDOWN_EFFECT_INTERVAL;
     }
@@ -778,8 +779,8 @@ static void bowletta_countdown_inhale(struct Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, BOWLETTA_INHALES, SAME_SPRITE, 0);
-        effect_spawn_at(EFFECT_BOWLETTA_INHALES, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_BOWLETTA_INHALES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
 
         obj->state = bowletta_countdown_blow;
     }
@@ -804,8 +805,8 @@ static void bowletta_countdown_blow_stop(struct Actor *obj)
     {
         actor_release(obj->child);
         sprite_set_action(obj, BOWLETTA_GETS_UP, SAME_SPRITE, 0);
-        effect_spawn_at(EFFECT_BOWLETTA_BLOW_ENDS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_BOWLETTA_BLOW_ENDS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
 
         obj->state = bowletta_countdown_end;
     }
@@ -818,8 +819,8 @@ static void bowletta_countdown_end(struct Actor *obj)
         sprite_set_action(obj, BOWLETTA_STANDS, SAME_SPRITE, 0);
         while (obj->child != NULL)
         {
-            effect_spawn_at(EFFECT_COUNTDOWN_VANISHES, TO_PIXELS(obj->child->baseX),
-                            TO_PIXELS(obj->child->baseY), TO_PIXELS(obj->child->baseZ), obj);
+            effect_spawn_at(EFFECT_COUNTDOWN_VANISHES, obj->child->baseX / ONE_PIXEL,
+                            obj->child->baseY / ONE_PIXEL, obj->child->baseZ / ONE_PIXEL, obj);
             actor_release(obj->child);
         }
 
@@ -856,15 +857,15 @@ static s32 count_block_touch(struct Actor *obj, struct Actor *other, s32 face)
     {
         play_sound(SE_KNOCK, -1);
         sprite_set_action(obj, *hits, SAME_SPRITE, 0);
-        obj->targetZ = PIXELS(3);
+        obj->targetZ = 3 * ONE_PIXEL;
         obj->state = count_block_bounce;
         other->dh = 0;
     }
     else
     {
         play_sound(SE_BUMP, -1);
-        effect_spawn_at(EFFECT_COUNT_BLOCK_BURSTS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_COUNT_BLOCK_BURSTS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
 
         actor_release(obj);
     }
@@ -875,11 +876,11 @@ static s32 count_block_touch(struct Actor *obj, struct Actor *other, s32 face)
 static void count_block_bounce(struct Actor *obj)
 {
     obj->posZ += obj->targetZ;
-    obj->targetZ -= FIXED(0.5);
+    obj->targetZ -= 0x80;
 
-    if (TO_PIXELS(obj->posZ) <= COUNT_BLOCK_HEIGHT)
+    if (obj->posZ / ONE_PIXEL <= COUNT_BLOCK_HEIGHT)
     {
-        obj->posZ = PIXELS(COUNT_BLOCK_HEIGHT);
+        obj->posZ = COUNT_BLOCK_HEIGHT * ONE_PIXEL;
         obj->state = NULL;
     }
 }
@@ -901,8 +902,8 @@ static void bowletta_spit_start(struct Actor *obj)
 static void bowletta_meteors_call(struct Actor *obj)
 {
     sprite_set_action(obj, BOWLETTA_CALLS_METEORS, SAME_SPRITE, 0);
-    effect_spawn_at(EFFECT_BOWLETTA_CALLS_METEORS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                    TO_PIXELS(obj->baseZ), obj);
+    effect_spawn_at(EFFECT_BOWLETTA_CALLS_METEORS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                    obj->baseZ / ONE_PIXEL, obj);
 
     play_sound(SE_BOWLETTA_ROAR, -1);
     obj->state = bowletta_meteors_start;
@@ -947,8 +948,8 @@ static void meteor_land(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        effect_spawn_at(EFFECT_METEOR_LANDS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_METEOR_LANDS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
 
         play_sound(SE_METEOR_LANDS, -1);
         actor_release(obj);
@@ -958,8 +959,8 @@ static void meteor_land(struct Actor *obj)
 static s32 meteor_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
     enemy_attack_hit(obj, partner, FACE_UNKNOWN);
-    effect_spawn_at(EFFECT_METEOR_HITS_HERO, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                    TO_PIXELS(obj->baseZ), obj);
+    effect_spawn_at(EFFECT_METEOR_HITS_HERO, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                    obj->baseZ / ONE_PIXEL, obj);
 
     actor_release(obj);
 

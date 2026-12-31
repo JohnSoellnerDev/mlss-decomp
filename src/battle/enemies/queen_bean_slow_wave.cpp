@@ -41,11 +41,11 @@ static void queen_bean_slow_wave(struct Actor *self)
         play_sound(SE_THUD, -1);
         play_sound(SE_QUAKE, -1);
         sprite_set_action(self, QUEEN_BEAN_WAVE_HITS_ARMS, SAME_SPRITE, 0);
-        effect_spawn_at(EFFECT_QUEEN_BEAN_HITS_ARMS, TO_PIXELS(self->baseX), TO_PIXELS(self->baseY),
-                        TO_PIXELS(self->baseZ), self);
+        effect_spawn_at(EFFECT_QUEEN_BEAN_HITS_ARMS, self->baseX / ONE_PIXEL, self->baseY / ONE_PIXEL,
+                        self->baseZ / ONE_PIXEL, self);
 
-        wave = actor_spawn(self->part, SPRITE_PINK_SPIKES, TO_PIXELS(self->baseX) - 50,
-                           TO_PIXELS(self->baseY), TO_PIXELS(self->baseZ), 1, 1);
+        wave = actor_spawn(self->part, SPRITE_PINK_SPIKES, self->baseX / ONE_PIXEL - 50,
+                           self->baseY / ONE_PIXEL, self->baseZ / ONE_PIXEL, 1, 1);
         self->child = wave;
         wave->noShadow = 1;
         wave->work[CIRCLE_RADIUS] = 0;
@@ -86,7 +86,7 @@ static void queen_bean_slow_wave_spread(struct Actor *self)
 
     self->dx += 12;
     self->work[CIRCLE_RADIUS] += self->dx;
-    radius = TO_PIXELS(self->work[CIRCLE_RADIUS]);
+    radius = self->work[CIRCLE_RADIUS] / ONE_PIXEL;
 
     node = (struct SpriteNode *)&self->nodes;
     prev = node;
@@ -94,13 +94,13 @@ static void queen_bean_slow_wave_spread(struct Actor *self)
     while (node != NULL)
     {
         angle = DIV(i * 96, 5) + 80;
-        node->x = self->targetX + radius * COSINE(angle);
+        node->x = self->targetX + radius * (gCosineTable[angle & 0xFF] / 64);
 
-        node->y = self->targetY + (radius * SINE(angle)) / 2;
-        if (node->y > PIXELS(140))
+        node->y = self->targetY + (radius * (gSineTable[angle & 0xFF] / 64)) / 2;
+        if (node->y > 140 * ONE_PIXEL)
             node->hidden = 1;
 
-        if (node->y <= PIXELS(64))
+        if (node->y <= 64 * ONE_PIXEL)
         {
             prev->next = NULL;
             while (node != NULL)
@@ -115,12 +115,12 @@ static void queen_bean_slow_wave_spread(struct Actor *self)
 
     bro = self->target;
 
-    dx = TO_PIXELS(bro->baseX - self->targetX);
-    dy = TO_PIXELS(bro->baseY - self->targetY);
-    distance = SQRT(dx * dx + dy * (dy << 2));
+    dx = (bro->baseX - self->targetX) / ONE_PIXEL;
+    dy = (bro->baseY - self->targetY) / ONE_PIXEL;
+    distance = gSqrt(dx * dx + dy * (dy << 2));
 
-    if (distance - 8 < radius && radius < distance - 8 + 0x10 && bro->baseZ >= 0 && bro->baseZ < PIXELS(8) &&
-        !bro->hurt)
+    if (distance - 8 < radius && radius < distance - 8 + 0x10 && bro->baseZ >= 0 &&
+        bro->baseZ < 8 * ONE_PIXEL && !bro->hurt)
     {
         enemy_attack_hit(self, bro, FACE_UNKNOWN);
     }
@@ -130,12 +130,12 @@ static void queen_bean_slow_wave_spread(struct Actor *self)
     {
         bro = &other->body;
 
-        dx = TO_PIXELS(bro->baseX - self->targetX);
-        dy = TO_PIXELS(bro->baseY - self->targetY);
-        distance = SQRT(dx * dx + dy * (dy << 2));
+        dx = (bro->baseX - self->targetX) / ONE_PIXEL;
+        dy = (bro->baseY - self->targetY) / ONE_PIXEL;
+        distance = gSqrt(dx * dx + dy * (dy << 2));
 
         if (distance - 8 < radius && radius < distance - 8 + 0x10 && bro->baseZ >= 0 &&
-            bro->baseZ < PIXELS(8) && (bro->side == SIDE_HERO && !bro->hurt))
+            bro->baseZ < 8 * ONE_PIXEL && (bro->side == SIDE_HERO && !bro->hurt))
         {
             enemy_attack_hit(self, bro, FACE_UNKNOWN);
         }
@@ -162,8 +162,8 @@ static void queen_bean_slow_strike(struct Actor *self)
     if (self->sprite->animDone)
     {
         sprite_set_action(self, QUEEN_BEAN_WAVE_SWINGS_ARMS, SAME_SPRITE, 0);
-        effect_spawn_at(EFFECT_QUEEN_BEAN_LIGHT_ARMS, TO_PIXELS(self->baseX), TO_PIXELS(self->baseY),
-                        TO_PIXELS(self->baseZ), self);
+        effect_spawn_at(EFFECT_QUEEN_BEAN_LIGHT_ARMS, self->baseX / ONE_PIXEL, self->baseY / ONE_PIXEL,
+                        self->baseZ / ONE_PIXEL, self);
         play_sound(SE_ENERGY_CHARGE, -1);
         self->state = queen_bean_slow_wave;
     }

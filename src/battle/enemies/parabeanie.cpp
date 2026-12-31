@@ -50,10 +50,10 @@ static void parabeanie_swoop_dive(struct Actor *obj)
 
         obj->targetX = obj->target->part->homeX;
         obj->targetY = obj->target->part->homeY;
-        obj->targetZ = obj->target->part->homeZ + PIXELS(8);
+        obj->targetZ = obj->target->part->homeZ + 8 * ONE_PIXEL;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(2);
+        obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -68,12 +68,12 @@ static void parabeanie_swoop_pull_up(struct Actor *obj)
 {
     if (obj->motionLeft == 0 && --obj->timer < 0)
     {
-        obj->targetX = obj->target->part->homeX + PIXELS(40);
+        obj->targetX = obj->target->part->homeX + 40 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(4);
+        obj->motionSpeed = 0x400;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -91,7 +91,7 @@ static void parabeanie_dash_run(struct Actor *obj)
         obj->targetZ = obj->target->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(2);
+        obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -109,12 +109,12 @@ static void parabeanie_dash_back_off(struct Actor *obj)
     {
         sound_stop_song(SE_ENEMY_RUN);
 
-        obj->targetX = obj->target->part->homeX + PIXELS(40);
+        obj->targetX = obj->target->part->homeX + 40 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(4);
+        obj->motionSpeed = 0x400;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -151,12 +151,12 @@ static void parabeanie_swoop_start(struct Actor *obj)
 
 static void parabeanie_swoop_approach(struct Actor *obj)
 {
-    obj->targetX = obj->target->part->homeX + PIXELS(40);
+    obj->targetX = obj->target->part->homeX + 40 * ONE_PIXEL;
     obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->part->homeZ;
 
     obj->arrived = 1;
-    obj->motionSpeed = FIXED(2);
+    obj->motionSpeed = 0x200;
     obj->motionStart = 0;
     start_motion(obj);
 
@@ -192,7 +192,7 @@ static void parabeanie_swoop_go_home(struct Actor *obj)
         obj->targetZ = obj->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(6);
+        obj->motionSpeed = 0x600;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -218,12 +218,12 @@ static void parabeanie_dash_start(struct Actor *obj)
 
 static void parabeanie_dash_approach(struct Actor *obj)
 {
-    obj->targetX = obj->target->part->homeX + PIXELS(40);
+    obj->targetX = obj->target->part->homeX + 40 * ONE_PIXEL;
     obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->part->homeZ;
 
     obj->arrived = 1;
-    obj->motionSpeed = FIXED(5);
+    obj->motionSpeed = 0x500;
     obj->motionStart = 0;
     start_motion(obj);
 
@@ -237,12 +237,12 @@ static void parabeanie_dash_descend(struct Actor *obj)
     {
         play_sound(SE_ENEMY_FLAP, -1);
 
-        obj->targetX = obj->target->part->homeX + PIXELS(40);
+        obj->targetX = obj->target->part->homeX + 40 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(5);
+        obj->motionSpeed = 0x500;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -296,7 +296,7 @@ static void parabeanie_dash_go_home(struct Actor *obj)
         obj->targetZ = obj->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(6);
+        obj->motionSpeed = 0x600;
         obj->motionStart = 0;
         start_motion(obj);
 

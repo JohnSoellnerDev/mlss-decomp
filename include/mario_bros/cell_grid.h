@@ -34,27 +34,8 @@ enum MbCell
     CELL_COIN = 0xBF /* to 0xC6: two kinds of coins with four cells each */
 };
 
-#define CELL_IS_THIN(cell)       ((cell) >= CELL_THIN && (cell) <= CELL_THIN + 3)
-#define CELL_IS_FLOOR(cell)      ((cell) >= CELL_FLOOR && (cell) <= CELL_ICE + 1)
-#define CELL_IS_ANY_FLOOR(cell)  ((cell) > CELL_AIR && (cell) < CELL_BACKGROUND)
-#define CELL_IS_ICE(cell)        ((cell) >= CELL_ICE && (cell) <= CELL_ICE + 1)
-#define CELL_IS_BUMP(cell)       ((cell) >= CELL_BUMP_LEFT && (cell) <= CELL_BUMP_RIGHT + 1)
-#define CELL_IS_BACKGROUND(cell) ((cell) >= CELL_BACKGROUND && (cell) <= CELL_BACKGROUND_LAST)
-
-/* The cells at the mouth of a lower pipe, CELL_LEFT_PIPE or CELL_RIGHT_PIPE, in both styles */
-#define CELL_IS_PIPE_MOUTH(cell, pipe)                                                                      \
-    (cell) == (pipe) + 2 || (cell) == (pipe) + 3 || (cell) == (pipe) + 13 || (cell) == (pipe) + 33 ||       \
-        (cell) == (pipe) + 34 || (cell) == (pipe) + 35 || (cell) == (pipe) + 74 || (cell) == (pipe) + 75 || \
-        (cell) == (pipe) + 85 || (cell) == (pipe) + 105 || (cell) == (pipe) + 106 || (cell) == (pipe) + 107
-
-#define NO_CELL           0xFF /* mb_pow_lift: the block does not come from the field */
-#define CELL_IS_POW(cell) ((cell) >= CELL_POW && (cell) <= CELL_POW_HIT_TWICE + 3)
-
-/* The lower half of the POW block, on which nobody stands */
-#define CELL_IS_POW_BOTTOM(cell)                                                              \
-    (((cell) >= CELL_POW + 2 && (cell) <= CELL_POW + 3) || (cell) == CELL_POW_HIT_ONCE + 2 || \
-     (cell) == CELL_POW_HIT_ONCE + 3 || (cell) == CELL_POW_HIT_TWICE + 2 ||                   \
-     (cell) == CELL_POW_HIT_TWICE + 3)
+/* mb_pow_lift: the block does not come from the field */
+#define NO_CELL 0xFF
 
 /* The tilemap of the field: 64 x 64 tiles in four blocks */
 #define FIELD_MAP_OFFSET      0x9000 /* in VRAM */

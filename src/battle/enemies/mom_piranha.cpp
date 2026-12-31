@@ -107,11 +107,11 @@ static void mom_piranha_fireball_spit(struct Actor *obj)
     {
         sprite_set_action(obj, MOM_PIRANHA_SPITS, SAME_SPRITE, 0);
         play_sound(SE_ENEMY_FIRE, -1);
-        effect_spawn_at(EFFECT_MOM_PIRANHA_SPITS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_MOM_PIRANHA_SPITS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
 
-        child = actor_spawn(obj->part, FX_SPRITE_PINK_ORB, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
-                            TO_PIXELS(obj->baseZ) + 32, obj->sprite->flipX, 1);
+        child = actor_spawn(obj->part, FX_SPRITE_PINK_ORB, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
+                            obj->baseZ / ONE_PIXEL + 32, obj->sprite->flipX, 1);
         obj->child = child;
         child->shadow = 6;
 
@@ -128,10 +128,10 @@ static void mom_piranha_fireball_spit(struct Actor *obj)
 
         child->targetX = obj->target->part->homeX;
         child->targetY = obj->target->part->homeY;
-        child->targetZ = obj->target->part->homeZ + PIXELS(128);
+        child->targetZ = obj->target->part->homeZ + 128 * ONE_PIXEL;
 
         child->arrived = 1;
-        child->motionSpeed = FIXED(4);
+        child->motionSpeed = 0x400;
         child->motionStart = 0;
         start_motion(child);
 
@@ -160,8 +160,8 @@ static void mom_piranha_fireball_inhale(struct Actor *obj)
     {
         sprite_set_action(obj, MOM_PIRANHA_GATHERS_FIRE, SAME_SPRITE, 0);
         play_sound(SE_ENERGY_CHARGE, -1);
-        effect_spawn_at(EFFECT_MOM_PIRANHA_GATHERS_FIRE, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_MOM_PIRANHA_GATHERS_FIRE, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         obj->state = mom_piranha_fireball_spit;
     }
 }
@@ -186,12 +186,12 @@ static void mom_piranha_lash_approach(struct Actor *obj)
 {
     sprite_set_action(obj, MOM_PIRANHA_WALKS, SAME_SPRITE, 0);
 
-    obj->targetX = obj->baseX - PIXELS(72);
+    obj->targetX = obj->baseX - 72 * ONE_PIXEL;
     obj->targetY = obj->baseY;
     obj->targetZ = obj->baseZ;
 
     obj->arrived = 1;
-    obj->motionSpeed = FIXED(1.5);
+    obj->motionSpeed = 0x180;
     obj->motionStart = 0;
     start_motion(obj);
 
@@ -228,7 +228,7 @@ static void mom_fireball_fall(struct Actor *obj)
         obj->targetZ = obj->target->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(1.4);
+        obj->motionSpeed = 0x166;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -248,14 +248,14 @@ static void mom_fireball_fly_back(struct Actor *obj)
     obj->targetY = obj->part->homeY;
     obj->targetZ = obj->part->homeZ;
 
-    obj->dx = TO_PIXELS(obj->baseX);
-    obj->dy = TO_PIXELS(obj->baseY);
-    obj->dh = TO_PIXELS(obj->baseZ);
+    obj->dx = obj->baseX / ONE_PIXEL;
+    obj->dy = obj->baseY / ONE_PIXEL;
+    obj->dh = obj->baseZ / ONE_PIXEL;
 
-    s32 distX = obj->targetX - PIXELS(obj->dx);
-    s32 distY = obj->targetY - PIXELS(obj->dy);
-    s32 frames = SQRT(distX * distX + distY * distY) / FIXED(5);
-    s32 curve = PIXELS(56) / ((frames / 2) * (frames / 2));
+    s32 distX = obj->targetX - obj->dx * ONE_PIXEL;
+    s32 distY = obj->targetY - obj->dy * ONE_PIXEL;
+    s32 frames = gSqrt(distX * distX + distY * distY) / 0x500;
+    s32 curve = 56 * ONE_PIXEL / ((frames / 2) * (frames / 2));
 
     if (curve == 1)
         curve = 2;
@@ -278,18 +278,18 @@ static void mom_fireball_return(struct Actor *obj)
 
     s32 fromMiddle;
 
-    obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + PIXELS(obj->dx);
-    obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + PIXELS(obj->dy);
+    obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
+    obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
     fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
-    obj->posZ = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + PIXELS(56) + PIXELS(obj->dh);
+    obj->posZ = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + 56 * ONE_PIXEL + obj->dh * ONE_PIXEL;
 
     obj->timer++;
 
     if (obj->timer > obj->work[ARC_FRAMES])
     {
-        effect_spawn_at(EFFECT_MOM_FIREBALL_BURSTS, TO_PIXELS(obj->part->homeX), TO_PIXELS(obj->part->homeY),
-                        TO_PIXELS(obj->part->homeZ), obj);
+        effect_spawn_at(EFFECT_MOM_FIREBALL_BURSTS, obj->part->homeX / ONE_PIXEL,
+                        obj->part->homeY / ONE_PIXEL, obj->part->homeZ / ONE_PIXEL, obj);
         body = &obj->part->body;
         hit = (obj->target->part->id == PART_ID_MARIO ? HIT_MARIO : HIT_LUIGI) | HIT_HAMMER | HIT_COUNTER;
         for (i = 0; i < SLOT_MARIO; i++)
@@ -298,7 +298,7 @@ static void mom_fireball_return(struct Actor *obj)
 
             if (enemy->side == SIDE_ENEMY)
             {
-                bro_attack_hit(body->target, enemy, TO_PIXELS(enemy->posX), TO_PIXELS(enemy->posZ), hit);
+                bro_attack_hit(body->target, enemy, enemy->posX / ONE_PIXEL, enemy->posZ / ONE_PIXEL, hit);
                 sprite_set_action(enemy, ENEMY_HURT, SAME_SPRITE, 0);
             }
         }
@@ -306,7 +306,7 @@ static void mom_fireball_return(struct Actor *obj)
         obj->targetX = 30; /* frames until they recover */
         obj->state = mom_fireball_enemies_wait;
         obj->sprite->hidden = 1;
-        obj->posX = PIXELS(300); /* outside the screen */
+        obj->posX = 300 * ONE_PIXEL; /* outside the screen */
         play_sound(SE_BLAST, -1);
     }
 }
@@ -340,8 +340,8 @@ static void mom_piranha_lash_walk(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         obj->timer = 10;
-        effect_spawn_at(EFFECT_MOM_PIRANHA_DUST, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_MOM_PIRANHA_DUST, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
     }
 
     if (obj->motionLeft == 0)
@@ -370,8 +370,8 @@ static void mom_piranha_lash_ready(struct Actor *obj)
         else
             sprite_set_action(obj, MOM_PIRANHA_LOWERS_VINE, SAME_SPRITE, 0);
 
-        child = actor_spawn(obj->part, SPRITE_MOM_PIRANHA_VINE, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                            TO_PIXELS(obj->baseZ), obj->sprite->flipX, 1);
+        child = actor_spawn(obj->part, SPRITE_MOM_PIRANHA_VINE, obj->baseX / ONE_PIXEL,
+                            obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
         obj->child = child;
         child->noShadow = 1;
 
@@ -393,8 +393,8 @@ static s32 mom_fireball_touch(struct Actor *obj, struct Actor *partner, s32 face
     struct Actor *mario;
     struct Actor *luigi;
 
-    effect_spawn_at(EFFECT_MOM_FIREBALL_BURSTS, TO_PIXELS(obj->target->part->homeX),
-                    TO_PIXELS(obj->target->part->homeY), TO_PIXELS(obj->target->part->homeZ), obj);
+    effect_spawn_at(EFFECT_MOM_FIREBALL_BURSTS, obj->target->part->homeX / ONE_PIXEL,
+                    obj->target->part->homeY / ONE_PIXEL, obj->target->part->homeZ / ONE_PIXEL, obj);
     play_sound(SE_BLAST, -1);
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -556,7 +556,7 @@ static void mom_piranha_lash_go_home(struct Actor *obj)
         obj->targetZ = obj->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(1.5);
+        obj->motionSpeed = 0x180;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -570,8 +570,8 @@ static void mom_piranha_lash_walk_home(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         obj->timer = 10;
-        effect_spawn_at(EFFECT_MOM_PIRANHA_DUST_HOME, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_MOM_PIRANHA_DUST_HOME, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
     }
 
     if (obj->motionLeft == 0)
@@ -583,8 +583,8 @@ static void mom_piranha_lash_walk_home(struct Actor *obj)
 
 static s32 mom_piranha_lash_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    effect_spawn_at(EFFECT_LASH_HITS, TO_PIXELS(partner->baseX), TO_PIXELS(partner->baseY),
-                    TO_PIXELS(partner->baseZ), obj);
+    effect_spawn_at(EFFECT_LASH_HITS, partner->baseX / ONE_PIXEL, partner->baseY / ONE_PIXEL,
+                    partner->baseZ / ONE_PIXEL, obj);
     enemy_attack_hit(obj, partner, FACE_UNKNOWN);
     if (obj->targetX == 0)
         obj->state = mom_piranha_lash_swing_back;

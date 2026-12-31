@@ -127,8 +127,9 @@ extern u16 gFawfulBeamLinks2[];
 /* What flashes at an eye of the headgear */
 static struct Actor *eye_flash_create(struct Actor *obj, struct Actor *prev, s32 left, s32 up)
 {
-    struct Actor *flash = actor_spawn(obj->part, SPRITE_EYE_FLASH, TO_PIXELS(obj->posX) - left,
-                                      TO_PIXELS(obj->posY), TO_PIXELS(obj->posZ) + up, obj->sprite->flipX, 1);
+    struct Actor *flash =
+        actor_spawn(obj->part, SPRITE_EYE_FLASH, obj->posX / ONE_PIXEL - left, obj->posY / ONE_PIXEL,
+                    obj->posZ / ONE_PIXEL + up, obj->sprite->flipX, 1);
 
     prev->child = flash;
     flash->drawGroup = obj->drawGroup;
@@ -141,8 +142,8 @@ static struct Actor *eye_flash_create(struct Actor *obj, struct Actor *prev, s32
 /* Puts a ball of the ring at its angle on an ellipse that is a third as high as it is wide. */
 static void ring_ball_place(struct Actor *obj, s32 radius)
 {
-    obj->posX = obj->targetX + COSINE(obj->work[ORBS_ANGLE] / 256) * radius;
-    obj->posY = obj->targetY - SINE(obj->work[ORBS_ANGLE] / 256) * (radius / 3);
+    obj->posX = obj->targetX + gCosineTable[(obj->work[ORBS_ANGLE] / 256) & 0xFF] / 64 * radius;
+    obj->posY = obj->targetY - gSineTable[(obj->work[ORBS_ANGLE] / 256) & 0xFF] / 64 * (radius / 3);
 }
 
 static void fawful_ball_fly_back(struct Actor *obj);
@@ -185,11 +186,11 @@ static void fawful_ball_shoot(struct Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, FAWFUL_SHOOTS_BALL, SAME_SPRITE, 0);
-        effect_spawn_at(EFFECT_FAWFUL_BALL_SHOT, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_FAWFUL_BALL_SHOT, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
 
-        child = actor_spawn(obj->part, SPRITE_FAWFUL_BALL, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                            TO_PIXELS(obj->baseZ) + 32, obj->sprite->flipX, 1);
+        child = actor_spawn(obj->part, SPRITE_FAWFUL_BALL, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                            obj->baseZ / ONE_PIXEL + 32, obj->sprite->flipX, 1);
         obj->child = child;
         child->shadow = 3;
 
@@ -206,10 +207,10 @@ static void fawful_ball_shoot(struct Actor *obj)
 
         child->targetX = obj->posX;
         child->targetY = obj->posY;
-        child->targetZ = obj->posZ + PIXELS(128);
+        child->targetZ = obj->posZ + 128 * ONE_PIXEL;
 
         child->arrived = 1;
-        child->motionSpeed = FIXED(4);
+        child->motionSpeed = 0x400;
         child->motionStart = 0;
         start_motion(child);
 
@@ -232,7 +233,7 @@ static void fawful_ball_drop(struct Actor *obj)
         obj->targetZ = obj->target->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(2.5);
+        obj->motionSpeed = 0x280;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -247,14 +248,14 @@ static void fawful_ball_thrown_back(struct Actor *obj)
     obj->targetY = obj->part->homeY;
     obj->targetZ = obj->part->homeZ;
 
-    obj->dx = TO_PIXELS(obj->baseX);
-    obj->dy = TO_PIXELS(obj->baseY);
-    obj->dh = TO_PIXELS(obj->baseZ);
+    obj->dx = obj->baseX / ONE_PIXEL;
+    obj->dy = obj->baseY / ONE_PIXEL;
+    obj->dh = obj->baseZ / ONE_PIXEL;
 
-    s32 distX = obj->targetX - PIXELS(obj->dx);
-    s32 distY = obj->targetY - PIXELS(obj->dy);
-    s32 frames = SQRT(distX * distX + distY * distY) / FIXED(4);
-    s32 curve = PIXELS(48) / ((frames / 2) * (frames / 2));
+    s32 distX = obj->targetX - obj->dx * ONE_PIXEL;
+    s32 distY = obj->targetY - obj->dy * ONE_PIXEL;
+    s32 frames = gSqrt(distX * distX + distY * distY) / 0x400;
+    s32 curve = 48 * ONE_PIXEL / ((frames / 2) * (frames / 2));
 
     if (curve == 1)
         curve = 2;
@@ -277,29 +278,29 @@ static void fawful_ball_fly_back(struct Actor *obj)
 
     s32 fromMiddle;
 
-    obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + PIXELS(obj->dx);
-    obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + PIXELS(obj->dy);
+    obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
+    obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
     fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
-    obj->posZ = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + PIXELS(48) + PIXELS(obj->dh);
+    obj->posZ = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + 48 * ONE_PIXEL + obj->dh * ONE_PIXEL;
 
     obj->timer++;
 
     if (obj->timer > obj->work[ARC_FRAMES])
     {
         play_sound(SE_FLY_BACK, -1);
-        effect_spawn_at(EFFECT_BALL_BURST, TO_PIXELS(obj->part->homeX), TO_PIXELS(obj->part->homeY),
-                        TO_PIXELS(obj->part->homeZ), obj);
+        effect_spawn_at(EFFECT_BALL_BURST, obj->part->homeX / ONE_PIXEL, obj->part->homeY / ONE_PIXEL,
+                        obj->part->homeZ / ONE_PIXEL, obj);
         hitObj = &obj->part->body;
         hitOwner = hitObj->target;
-        bro_attack_hit(hitOwner, hitObj, TO_PIXELS(hitObj->posX), TO_PIXELS(hitObj->posZ),
+        bro_attack_hit(hitOwner, hitObj, hitObj->posX / ONE_PIXEL, hitObj->posZ / ONE_PIXEL,
                        (hitOwner->part->id == PART_ID_MARIO ? HIT_MARIO : HIT_LUIGI) | HIT_HAMMER |
                            HIT_COUNTER);
 
         sprite_set_action(hitObj, FAWFUL_IS_HIT, SAME_SPRITE, 0);
         obj->targetX = 30;
         obj->state = fawful_ball_vanish;
-        obj->posX = PIXELS(300); /* off screen */
+        obj->posX = 300 * ONE_PIXEL; /* off screen */
     }
 }
 
@@ -323,10 +324,10 @@ static void fawful_dive_take_off(struct Actor *obj)
 
         obj->targetX = obj->posX;
         obj->targetY = obj->posY;
-        obj->targetZ = obj->posZ + PIXELS(128);
+        obj->targetZ = obj->posZ + 128 * ONE_PIXEL;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(4);
+        obj->motionSpeed = 0x400;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -346,15 +347,15 @@ static void fawful_dive_start(struct Actor *obj)
     sprite_set_action(obj, FAWFUL_DIVES, SAME_SPRITE, 0);
     obj->targetZ = obj->work[ROUNDS_LEFT];
 
-    obj->dx = TO_PIXELS(obj->baseX);
-    obj->dy = TO_PIXELS(obj->baseY);
-    obj->dh = TO_PIXELS(obj->baseZ);
+    obj->dx = obj->baseX / ONE_PIXEL;
+    obj->dy = obj->baseY / ONE_PIXEL;
+    obj->dh = obj->baseZ / ONE_PIXEL;
 
     part = obj->target->part;
-    distX = part->homeX - PIXELS(obj->dx);
-    distY = part->homeY - PIXELS(obj->dy);
-    steps = SQRT(distX * distX + distY * distY) / FIXED(3);
-    arcFactor = PIXELS(obj->dh) / (steps * steps);
+    distX = part->homeX - obj->dx * ONE_PIXEL;
+    distY = part->homeY - obj->dy * ONE_PIXEL;
+    steps = gSqrt(distX * distX + distY * distY) / 0x300;
+    arcFactor = obj->dh * ONE_PIXEL / (steps * steps);
     if (arcFactor == 1)
         arcFactor = 2;
     obj->work[ARC_CURVE] = arcFactor;
@@ -378,14 +379,14 @@ static void fawful_dive_down(struct Actor *obj)
 
     if (--obj->targetX <= 0)
     {
-        effect_spawn_at(EFFECT_SLIDE_TRAIL, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_SLIDE_TRAIL, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         obj->targetX = 5;
     }
 
-    obj->sprite->rotation = -(obj->timer * ANGLE_TO_SPIN(64)) / obj->work[ARC_FRAMES];
-    obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + PIXELS(obj->dx);
-    obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + PIXELS(obj->dy);
+    obj->sprite->rotation = -(obj->timer * 0x4000) / obj->work[ARC_FRAMES];
+    obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
+    obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
     stepsLeft = obj->timer - obj->work[ARC_FRAMES];
     obj->posZ = (stepsLeft * stepsLeft) * obj->work[ARC_CURVE];
@@ -393,7 +394,7 @@ static void fawful_dive_down(struct Actor *obj)
     obj->timer++;
     if (obj->timer > obj->work[ARC_FRAMES])
     {
-        obj->timer = ANGLE_TO_SPIN(192);
+        obj->timer = 0xC000;
         obj->work[ARC_FRAMES] = 0;
         obj->work[ROUNDS_LEFT] = obj->targetZ;
         obj->state = fawful_dive_circle;
@@ -414,8 +415,8 @@ static void fawful_dive_circle(struct Actor *obj)
 
     if (--obj->targetX <= 0)
     {
-        effect_spawn_at(EFFECT_SLIDE_TRAIL, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_SLIDE_TRAIL, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         obj->targetX = 5;
     }
 
@@ -428,15 +429,15 @@ static void fawful_dive_circle(struct Actor *obj)
     part = obj->target->part;
     tgtX = part->homeX;
     tgtY = part->homeY;
-    tgtH = part->homeZ + PIXELS(72);
+    tgtH = part->homeZ + 72 * ONE_PIXEL;
     obj->posY = tgtY;
-    obj->posX = tgtX + COSINE(obj->timer / 256) * 144;
-    obj->posZ = tgtH + SINE(obj->timer / 256) * 72;
+    obj->posX = tgtX + gCosineTable[(obj->timer / 256) & 0xFF] / 64 * 144;
+    obj->posZ = tgtH + gSineTable[(obj->timer / 256) & 0xFF] / 64 * 72;
 
     now = obj->timer;
-    if (now > ANGLE_TO_SPIN(128))
+    if (now > 0x8000)
         obj->work[ROUNDS_HALFWAY] = 1;
-    if (now < ANGLE_TO_SPIN(64) && obj->work[ROUNDS_HALFWAY] != 0)
+    if (now < 0x4000 && obj->work[ROUNDS_HALFWAY] != 0)
     {
         if (obj->target->side != SIDE_HERO)
         {
@@ -471,14 +472,14 @@ static void fawful_dive_knocked_up(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, FAWFUL_IS_HIT, SAME_SPRITE, 0);
-        obj->sprite->rotation = ANGLE_TO_SPIN(128);
+        obj->sprite->rotation = 0x8000;
 
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
-        obj->targetZ = obj->part->homeZ + PIXELS(32);
+        obj->targetZ = obj->part->homeZ + 32 * ONE_PIXEL;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(5);
+        obj->motionSpeed = 0x500;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -500,10 +501,10 @@ u32 fawful_dive(struct Actor *obj)
 static void fawful_beam_flow(struct Actor *obj)
 {
     struct SpriteNode *node = (struct SpriteNode *)&obj->nodes;
-    s32 dX = PIXELS(obj->dx) - obj->targetX;
-    s32 dY = PIXELS(obj->dy) - obj->targetY;
-    s32 dH = PIXELS(obj->dh + 8) - obj->targetZ;
-    s32 unit = FIXED(1);
+    s32 dX = obj->dx * ONE_PIXEL - obj->targetX;
+    s32 dY = obj->dy * ONE_PIXEL - obj->targetY;
+    s32 dH = (obj->dh + 8) * ONE_PIXEL - obj->targetZ;
+    s32 unit = 0x100;
     s32 i = 0;
 
     while (node != NULL)
@@ -522,9 +523,9 @@ static void fawful_beam_flow(struct Actor *obj)
         }
         else
         {
-            node->x = PIXELS(256);
-            node->y = PIXELS(256);
-            node->z = PIXELS(256);
+            node->x = 256 * ONE_PIXEL;
+            node->y = 256 * ONE_PIXEL;
+            node->z = 256 * ONE_PIXEL;
         }
 
         node = node->next;
@@ -536,10 +537,10 @@ static void fawful_beam_flow(struct Actor *obj)
 static void fawful_beam_flow_2(struct Actor *obj)
 {
     struct SpriteNode *node = (struct SpriteNode *)&obj->nodes;
-    s32 dX = PIXELS(obj->dx) - obj->targetX;
-    s32 dY = PIXELS(obj->dy) - obj->targetY;
-    s32 dH = PIXELS(obj->dh + 8) - obj->targetZ;
-    s32 unit = FIXED(1);
+    s32 dX = obj->dx * ONE_PIXEL - obj->targetX;
+    s32 dY = obj->dy * ONE_PIXEL - obj->targetY;
+    s32 dH = (obj->dh + 8) * ONE_PIXEL - obj->targetZ;
+    s32 unit = 0x100;
     s32 i = 0;
 
     while (node != NULL)
@@ -558,9 +559,9 @@ static void fawful_beam_flow_2(struct Actor *obj)
         }
         else
         {
-            node->x = PIXELS(256);
-            node->y = PIXELS(256);
-            node->z = PIXELS(256);
+            node->x = 256 * ONE_PIXEL;
+            node->y = 256 * ONE_PIXEL;
+            node->z = 256 * ONE_PIXEL;
         }
 
         node = node->next;
@@ -591,14 +592,15 @@ static void fawful_beams_shoot(struct Actor *obj)
 
     sprite_set_action(obj, HEADGEAR_SHOOTS_BEAMS, SAME_SPRITE, 0);
     obj->state = fawful_beams_sweep;
-    effect_spawn_at(EFFECT_BEAMS_START, TO_PIXELS(obj->part->homeX), TO_PIXELS(obj->part->homeY),
-                    TO_PIXELS(obj->part->homeZ), obj);
+    effect_spawn_at(EFFECT_BEAMS_START, obj->part->homeX / ONE_PIXEL, obj->part->homeY / ONE_PIXEL,
+                    obj->part->homeZ / ONE_PIXEL, obj);
 
     struct Actor *flashA = eye_flash_create(obj, obj, 8, 36);
     struct Actor *flashB = eye_flash_create(obj, flashA, 28, 40);
 
-    struct Actor *beamA = actor_spawn(obj->part, SPRITE_EYE_BEAM, TO_PIXELS(obj->posX) - 8,
-                                      TO_PIXELS(obj->posY), TO_PIXELS(obj->posZ) + 36, obj->sprite->flipX, 1);
+    struct Actor *beamA =
+        actor_spawn(obj->part, SPRITE_EYE_BEAM, obj->posX / ONE_PIXEL - 8, obj->posY / ONE_PIXEL,
+                    obj->posZ / ONE_PIXEL + 36, obj->sprite->flipX, 1);
 
     flashB->child = beamA;
     beamA->shadow = 1;
@@ -631,8 +633,8 @@ static void fawful_beams_shoot(struct Actor *obj)
     beamA->timer = 0;
 
     struct Actor *beamB =
-        actor_spawn(obj->part, SPRITE_EYE_BEAM, TO_PIXELS(obj->posX) - 28, TO_PIXELS(obj->posY) - 8,
-                    TO_PIXELS(obj->posZ) + 36, obj->sprite->flipX, 1);
+        actor_spawn(obj->part, SPRITE_EYE_BEAM, obj->posX / ONE_PIXEL - 28, obj->posY / ONE_PIXEL - 8,
+                    obj->posZ / ONE_PIXEL + 36, obj->sprite->flipX, 1);
 
     beamA->child = beamB;
     beamB->shadow = 1;
@@ -679,8 +681,8 @@ static void fawful_beams_shoot(struct Actor *obj)
     {
     case BEAMS_FROM_RIGHT:
 
-        beamB->work[WORK_RING_ANGLE] = ANGLE_TO_SPIN(64);
-        beamA->work[WORK_RING_ANGLE] = ANGLE_TO_SPIN(182);
+        beamB->work[WORK_RING_ANGLE] = 0x4000;
+        beamA->work[WORK_RING_ANGLE] = 0xB600;
         beamB->work[WORK_RING_RADIUS] = 124;
         beamA->work[WORK_RING_RADIUS] = 124;
         beamB->work[WORK_RING_CENTER_X] = 132;
@@ -691,8 +693,8 @@ static void fawful_beams_shoot(struct Actor *obj)
         break;
     case BEAMS_CROSS:
 
-        beamB->work[WORK_RING_ANGLE] = ANGLE_TO_SPIN(80);
-        beamA->work[WORK_RING_ANGLE] = ANGLE_TO_SPIN(142);
+        beamB->work[WORK_RING_ANGLE] = 0x5000;
+        beamA->work[WORK_RING_ANGLE] = 0x8E00;
         beamB->work[WORK_RING_RADIUS] = 60;
         beamA->work[WORK_RING_RADIUS] = 60;
         beamB->work[WORK_RING_CENTER_X] = 97;
@@ -703,8 +705,8 @@ static void fawful_beams_shoot(struct Actor *obj)
         break;
     case BEAMS_PART:
 
-        beamB->work[WORK_RING_ANGLE] = ANGLE_TO_SPIN(110);
-        beamA->work[WORK_RING_ANGLE] = ANGLE_TO_SPIN(110);
+        beamB->work[WORK_RING_ANGLE] = 0x6E00;
+        beamA->work[WORK_RING_ANGLE] = 0x6E00;
         beamB->work[WORK_RING_RADIUS] = 60;
         beamA->work[WORK_RING_RADIUS] = 60;
         beamB->work[WORK_RING_CENTER_X] = 97;
@@ -715,8 +717,8 @@ static void fawful_beams_shoot(struct Actor *obj)
         break;
     default:
 
-        beamB->work[WORK_RING_ANGLE] = ANGLE_TO_SPIN(110);
-        beamA->work[WORK_RING_ANGLE] = ANGLE_TO_SPIN(110);
+        beamB->work[WORK_RING_ANGLE] = 0x6E00;
+        beamA->work[WORK_RING_ANGLE] = 0x6E00;
         beamB->work[WORK_RING_RADIUS] = 60;
         beamA->work[WORK_RING_RADIUS] = 60;
         beamB->work[WORK_RING_CENTER_X] = 97;
@@ -743,15 +745,15 @@ static void fawful_beams_sweep(struct Actor *obj)
     struct Actor *flashB;
     s32 i;
 
-    beamA->dx = beamA->work[WORK_RING_CENTER_X] +
-                COSINE(beamA->work[WORK_RING_ANGLE] / 256) * beamA->work[WORK_RING_RADIUS] / 256;
-    beamA->dy = beamA->work[WORK_RING_CENTER_Y] -
-                SINE(beamA->work[WORK_RING_ANGLE] / 256) * beamA->work[WORK_RING_RADIUS] / 256;
+    beamA->dx = beamA->work[WORK_RING_CENTER_X] + gCosineTable[(beamA->work[WORK_RING_ANGLE] / 256) & 0xFF] /
+                                                      64 * beamA->work[WORK_RING_RADIUS] / 256;
+    beamA->dy = beamA->work[WORK_RING_CENTER_Y] - gSineTable[(beamA->work[WORK_RING_ANGLE] / 256) & 0xFF] /
+                                                      64 * beamA->work[WORK_RING_RADIUS] / 256;
 
-    beamB->dx = beamB->work[WORK_RING_CENTER_X] +
-                COSINE(beamB->work[WORK_RING_ANGLE] / 256) * beamB->work[WORK_RING_RADIUS] / 256;
-    beamB->dy = beamB->work[WORK_RING_CENTER_Y] -
-                SINE(beamB->work[WORK_RING_ANGLE] / 256) * beamB->work[WORK_RING_RADIUS] / 256;
+    beamB->dx = beamB->work[WORK_RING_CENTER_X] + gCosineTable[(beamB->work[WORK_RING_ANGLE] / 256) & 0xFF] /
+                                                      64 * beamB->work[WORK_RING_RADIUS] / 256;
+    beamB->dy = beamB->work[WORK_RING_CENTER_Y] - gSineTable[(beamB->work[WORK_RING_ANGLE] / 256) & 0xFF] /
+                                                      64 * beamB->work[WORK_RING_RADIUS] / 256;
 
     if (beamB->timer != 0)
     {
@@ -760,23 +762,23 @@ static void fawful_beams_sweep(struct Actor *obj)
             switch (obj->work[BEAMS_WAY])
             {
             case BEAMS_FROM_RIGHT:
-                beamB->work[WORK_RING_ANGLE] += ANGLE_TO_SPIN(1);
+                beamB->work[WORK_RING_ANGLE] += 0x100;
                 break;
             case BEAMS_CROSS:
                 beamB->work[WORK_RING_ANGLE] += 384;
                 break;
             case BEAMS_PART:
-                beamB->work[WORK_RING_ANGLE] -= ANGLE_TO_SPIN(1);
+                beamB->work[WORK_RING_ANGLE] -= 0x100;
                 break;
             case BEAMS_PART_AND_CROSS:
-                beamB->work[WORK_RING_ANGLE] -= ANGLE_TO_SPIN(1);
+                beamB->work[WORK_RING_ANGLE] -= 0x100;
                 break;
             }
         }
 
-        markB->posX = PIXELS(beamB->dx);
-        markB->posY = PIXELS(beamB->dy);
-        markB->posZ = PIXELS(beamB->dh);
+        markB->posX = beamB->dx * ONE_PIXEL;
+        markB->posY = beamB->dy * ONE_PIXEL;
+        markB->posZ = beamB->dh * ONE_PIXEL;
     }
 
     if (beamA->timer != 0)
@@ -786,23 +788,23 @@ static void fawful_beams_sweep(struct Actor *obj)
             switch (obj->work[BEAMS_WAY])
             {
             case BEAMS_FROM_RIGHT:
-                beamA->work[WORK_RING_ANGLE] -= ANGLE_TO_SPIN(1);
+                beamA->work[WORK_RING_ANGLE] -= 0x100;
                 break;
             case BEAMS_CROSS:
                 beamA->work[WORK_RING_ANGLE] -= 384;
                 break;
             case BEAMS_PART:
-                beamA->work[WORK_RING_ANGLE] += ANGLE_TO_SPIN(1);
+                beamA->work[WORK_RING_ANGLE] += 0x100;
                 break;
             case BEAMS_PART_AND_CROSS:
-                beamA->work[WORK_RING_ANGLE] += ANGLE_TO_SPIN(1);
+                beamA->work[WORK_RING_ANGLE] += 0x100;
                 break;
             }
         }
 
-        markA->posX = PIXELS(beamA->dx);
-        markA->posY = PIXELS(beamA->dy);
-        markA->posZ = PIXELS(beamA->dh);
+        markA->posX = beamA->dx * ONE_PIXEL;
+        markA->posY = beamA->dy * ONE_PIXEL;
+        markA->posZ = beamA->dh * ONE_PIXEL;
 
         if (obj->targetX > 0)
         {
@@ -846,7 +848,7 @@ static void fawful_beams_sweep(struct Actor *obj)
     switch (obj->work[BEAMS_WAY])
     {
     case BEAMS_FROM_RIGHT:
-        if (beamB->work[WORK_RING_ANGLE] > ANGLE_TO_SPIN(108))
+        if (beamB->work[WORK_RING_ANGLE] > 0x6C00)
         {
             actor_release(flashA);
             actor_release(flashB);
@@ -857,7 +859,7 @@ static void fawful_beams_sweep(struct Actor *obj)
         break;
 
     case BEAMS_CROSS:
-        if (beamB->work[WORK_RING_ANGLE] > ANGLE_TO_SPIN(142))
+        if (beamB->work[WORK_RING_ANGLE] > 0x8E00)
         {
             actor_release(flashA);
             actor_release(flashB);
@@ -868,7 +870,7 @@ static void fawful_beams_sweep(struct Actor *obj)
         break;
 
     case BEAMS_PART:
-        if (beamB->work[WORK_RING_ANGLE] < ANGLE_TO_SPIN(80))
+        if (beamB->work[WORK_RING_ANGLE] < 0x5000)
         {
             actor_release(flashA);
             actor_release(flashB);
@@ -879,7 +881,7 @@ static void fawful_beams_sweep(struct Actor *obj)
         break;
 
     case BEAMS_PART_AND_CROSS:
-        if (beamB->work[WORK_RING_ANGLE] < ANGLE_TO_SPIN(80))
+        if (beamB->work[WORK_RING_ANGLE] < 0x5000)
         {
             obj->work[BEAMS_WAY] = BEAMS_WAIT;
             obj->dx = 60;
@@ -891,8 +893,8 @@ static void fawful_beams_sweep(struct Actor *obj)
         {
             sprite_set_action(beamA, EYE_BEAM_IS_PINK, SAME_SPRITE, 0);
             sprite_set_action(beamB, EYE_BEAM_IS_PINK, SAME_SPRITE, 0);
-            beamB->work[WORK_RING_ANGLE] = ANGLE_TO_SPIN(90);
-            beamA->work[WORK_RING_ANGLE] = ANGLE_TO_SPIN(132);
+            beamB->work[WORK_RING_ANGLE] = 0x5A00;
+            beamA->work[WORK_RING_ANGLE] = 0x8400;
             beamB->work[WORK_RING_RADIUS] = 60;
             beamA->work[WORK_RING_RADIUS] = 60;
 
@@ -931,12 +933,12 @@ static void fawful_ring_create(struct Actor *obj)
         sprite_set_action(obj, HEADGEAR_SPINS, SAME_SPRITE, 0);
         play_sound(SE_SPIN, -1);
         play_sound(SE_APPARITION, -1);
-        effect_spawn_at(EFFECT_RING_STARTS, TO_PIXELS(obj->part->homeX), TO_PIXELS(obj->part->homeY),
-                        TO_PIXELS(obj->part->homeZ), obj);
+        effect_spawn_at(EFFECT_RING_STARTS, obj->part->homeX / ONE_PIXEL, obj->part->homeY / ONE_PIXEL,
+                        obj->part->homeZ / ONE_PIXEL, obj);
         chainLen = &obj->work[ORBS_COUNT];
 
-        link = actor_spawn(obj->part, SPRITE_RING_ORB, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) - 10,
-                           TO_PIXELS(obj->baseZ), obj->sprite->flipX, 1);
+        link = actor_spawn(obj->part, SPRITE_RING_ORB, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL - 10,
+                           obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
         obj->child = link;
 
         beam_part_take_attack(link, obj);
@@ -946,23 +948,23 @@ static void fawful_ring_create(struct Actor *obj)
         link->state = ring_ball_appear;
         link->handlers[CONTACT_HAMMER] = ring_ball_hit_by_hammer;
         link->targetX = obj->baseX;
-        link->targetY = obj->baseY - PIXELS(10);
+        link->targetY = obj->baseY - 10 * ONE_PIXEL;
 
         for (i = 1; i < *chainLen; i++)
         {
             link->child =
-                actor_spawn(obj->part, SPRITE_RING_ORB, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) - 10,
-                            TO_PIXELS(obj->baseZ), obj->sprite->flipX, 1);
+                actor_spawn(obj->part, SPRITE_RING_ORB, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL - 10,
+                            obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
             link = link->child;
 
             beam_part_take_attack(link, obj);
             link->work[ORBS_COUNT] = i;
-            link->work[ORBS_ANGLE] = ANGLE_TO_SPIN((i << 8) / *chainLen);
+            link->work[ORBS_ANGLE] = (i << 8) / *chainLen * 0x100;
             contact_list_add_enemy(link);
             link->state = ring_ball_appear;
             link->handlers[CONTACT_HAMMER] = ring_ball_hit_by_hammer;
             link->targetX = obj->baseX;
-            link->targetY = obj->baseY - PIXELS(10);
+            link->targetY = obj->baseY - 10 * ONE_PIXEL;
         }
 
         link->child = NULL;
@@ -994,7 +996,7 @@ static void ring_ball_appear(struct Actor *obj)
     ring_ball_place(obj, part->body.work[ORBS_RADIUS]);
 
     if (part->body.work[ORBS_FASTER])
-        obj->work[ORBS_ANGLE] += ANGLE_TO_SPIN(1);
+        obj->work[ORBS_ANGLE] += 0x100;
     else
         obj->work[ORBS_ANGLE] += 224;
 
@@ -1012,7 +1014,7 @@ static void ring_ball_circle(struct Actor *obj)
     ring_ball_place(obj, part->body.work[ORBS_RADIUS]);
 
     if (part->body.work[ORBS_FASTER])
-        obj->work[ORBS_ANGLE] += ANGLE_TO_SPIN(1);
+        obj->work[ORBS_ANGLE] += 0x100;
     else
         obj->work[ORBS_ANGLE] += 224;
 
@@ -1028,7 +1030,7 @@ static void ring_ball_vanish(struct Actor *obj)
     ring_ball_place(obj, 144);
 
     if (obj->part->body.work[ORBS_FASTER])
-        obj->work[ORBS_ANGLE] += ANGLE_TO_SPIN(1);
+        obj->work[ORBS_ANGLE] += 0x100;
     else
         obj->work[ORBS_ANGLE] += 224;
 
@@ -1057,10 +1059,10 @@ static void fawful_ball_rise(struct Actor *obj)
     {
         obj->targetX = obj->target->part->homeX;
         obj->targetY = obj->target->part->homeY;
-        obj->targetZ = obj->target->part->homeZ + PIXELS(128);
+        obj->targetZ = obj->target->part->homeZ + 128 * ONE_PIXEL;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(3);
+        obj->motionSpeed = 0x300;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -1111,8 +1113,8 @@ static void fawful_ball_vanish(struct Actor *obj)
 static s32 fawful_ball_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
     play_sound(SE_SHOT_BURST, -1);
-    effect_spawn_at(EFFECT_BALL_BURST, TO_PIXELS(obj->target->part->homeX),
-                    TO_PIXELS(obj->target->part->homeY), TO_PIXELS(obj->target->part->homeZ), obj);
+    effect_spawn_at(EFFECT_BALL_BURST, obj->target->part->homeX / ONE_PIXEL,
+                    obj->target->part->homeY / ONE_PIXEL, obj->target->part->homeZ / ONE_PIXEL, obj);
     enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
     obj->state = NULL;
     actor_release(obj);
@@ -1150,10 +1152,10 @@ static s32 fawful_dive_hit_by_hammer(struct Actor *obj, struct Actor *partner, s
     {
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
-        obj->targetZ = PIXELS(192);
+        obj->targetZ = 192 * ONE_PIXEL;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(5);
+        obj->motionSpeed = 0x500;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -1178,7 +1180,7 @@ static void fawful_dive_crash(struct Actor *obj)
     {
         obj->sprite->rotation = 0;
         target = obj->target;
-        bro_attack_hit(target, obj, TO_PIXELS(obj->posX), TO_PIXELS(obj->posZ),
+        bro_attack_hit(target, obj, obj->posX / ONE_PIXEL, obj->posZ / ONE_PIXEL,
                        (target->part->id == PART_ID_MARIO ? HIT_MARIO : HIT_LUIGI) | HIT_HAMMER |
                            HIT_COUNTER);
         obj->posZ = obj->part->homeZ;
@@ -1198,8 +1200,8 @@ static void fawful_dive_lie(struct Actor *obj)
 static void fawful_beams_charge(struct Actor *obj)
 {
     sprite_set_action(obj, HEADGEAR_CHARGES_BEAMS, SAME_SPRITE, 0);
-    effect_spawn_at(EFFECT_BEAMS_CHARGE, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ),
-                    obj);
+    effect_spawn_at(EFFECT_BEAMS_CHARGE, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                    obj->baseZ / ONE_PIXEL, obj);
     obj->state = fawful_beams_shoot;
 }
 
@@ -1243,8 +1245,8 @@ static void fawful_beams_end(struct Actor *obj)
 static void fawful_ring_charge(struct Actor *obj)
 {
     sprite_set_action(obj, HEADGEAR_SPINS_UP, SAME_SPRITE, 0);
-    effect_spawn_at(EFFECT_RING_CHARGE, TO_PIXELS(obj->part->homeX), TO_PIXELS(obj->part->homeY),
-                    TO_PIXELS(obj->part->homeZ), obj);
+    effect_spawn_at(EFFECT_RING_CHARGE, obj->part->homeX / ONE_PIXEL, obj->part->homeY / ONE_PIXEL,
+                    obj->part->homeZ / ONE_PIXEL, obj);
     obj->state = fawful_ring_create;
 }
 
@@ -1308,7 +1310,7 @@ static void fawful_ring_close(struct Actor *obj)
 static void fawful_ring_stop(struct Actor *obj)
 {
     sprite_set_action(obj, HEADGEAR_STOPS_SPINNING, SAME_SPRITE, 0);
-    effect_spawn_at(EFFECT_RING_STOPS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ),
+    effect_spawn_at(EFFECT_RING_STOPS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL,
                     obj);
     sound_stop_song(SE_SPIN);
     obj->state = fawful_ring_end;
@@ -1329,8 +1331,8 @@ static s32 ring_ball_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32
     u32 contact = hammer_contact_check(obj, partner, face);
     if (contact != CONTACT_PARRIED)
         return contact;
-    effect_spawn_at(EFFECT_RING_ORB_BREAKS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                    TO_PIXELS(obj->baseZ), obj);
+    effect_spawn_at(EFFECT_RING_ORB_BREAKS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                    obj->baseZ / ONE_PIXEL, obj);
     actor_release(obj);
     return CONTACT_PARRIED;
 }

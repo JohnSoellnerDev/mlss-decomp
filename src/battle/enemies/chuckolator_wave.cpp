@@ -74,12 +74,12 @@ void chuckolator_wave_walk(struct Actor *obj)
     {
         sprite_set_action(obj, CHUCKOLATOR_WALKS, SAME_SPRITE, 0);
 
-        obj->targetX = obj->target->part->homeX + PIXELS(80);
+        obj->targetX = obj->target->part->homeX + 80 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(1);
+        obj->motionSpeed = 0x100;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -97,11 +97,11 @@ void chuckolator_wave_release(struct Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, CHUCKOLATOR_STRIKES, SAME_SPRITE, 0);
-        effect_spawn_at(EFFECT_CHUCKOLATOR_STRIKES, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_CHUCKOLATOR_STRIKES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
 
-        child = actor_spawn(obj->part, SPRITE_CHUCKOLATOR_WAVE, TO_PIXELS(obj->baseX) - 17,
-                            TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ), obj->sprite->flipX, 1);
+        child = actor_spawn(obj->part, SPRITE_CHUCKOLATOR_WAVE, obj->baseX / ONE_PIXEL - 17,
+                            obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
         obj->child = child;
         child->shadow = 4;
         child->work[VELOCITY_X] = obj->work[VELOCITY_X];

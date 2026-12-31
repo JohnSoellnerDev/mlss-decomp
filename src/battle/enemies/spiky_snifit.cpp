@@ -89,15 +89,15 @@ static void spiky_snifit_throw_release(struct Actor *obj)
         obj->state = spiky_snifit_throw_end;
 
         if (obj->work[THROWN_ITEM] < 0)
-            effect_spawn_at(EFFECT_SPIKY_SNIFIT_SPITS_BALL, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                            TO_PIXELS(obj->baseZ), obj);
+            effect_spawn_at(EFFECT_SPIKY_SNIFIT_SPITS_BALL, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                            obj->baseZ / ONE_PIXEL, obj);
         else
-            effect_spawn_at(EFFECT_SPIKY_SNIFIT_SPITS_ITEM, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                            TO_PIXELS(obj->baseZ), obj);
+            effect_spawn_at(EFFECT_SPIKY_SNIFIT_SPITS_ITEM, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                            obj->baseZ / ONE_PIXEL, obj);
 
-        spawnX = TO_PIXELS(obj->baseX) - 18;
-        spawnY = TO_PIXELS(obj->baseY) + 1;
-        spawnZ = TO_PIXELS(obj->baseZ) + 29;
+        spawnX = obj->baseX / ONE_PIXEL - 18;
+        spawnY = obj->baseY / ONE_PIXEL + 1;
+        spawnZ = obj->baseZ / ONE_PIXEL + 29;
 
         if (obj->work[THROWN_ITEM] < 0)
         {
@@ -150,7 +150,7 @@ static void snifit_throw_start_hop(struct Actor *obj)
     struct ActorPart *partnerData = partner->part;
     s32 dx = (partnerData->homeX - obj->baseX) / 4;
     s32 dy = (partnerData->homeY - obj->baseY) / 4;
-    s32 dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dx * dx + dy * dy);
+    s32 dist = gSqrt(dx * dx + dy * dy);
     s32 pastHero; /* how many pixels behind the hero it lands; below 0: in front of them */
     s32 peakZ;
     s32 riseHeight;
@@ -195,7 +195,7 @@ static void snifit_throw_start_hop(struct Actor *obj)
 
     obj->targetX = obj->baseX + DIV(dx * (pastHero * 64 + dist), dist) * 4;
     obj->targetY = obj->baseY + DIV(dy * (pastHero * 64 + dist), dist) * 4;
-    obj->targetZ = partner->part->homeZ + PIXELS(4);
+    obj->targetZ = partner->part->homeZ + 4 * ONE_PIXEL;
 
     switch (obj->ground & (THROW_STRAIGHT | THROW_AT_LUIGI))
     {
@@ -213,29 +213,29 @@ static void snifit_throw_start_hop(struct Actor *obj)
         break;
     }
 
-    riseHeight = PIXELS(peakZ) - obj->baseZ;
+    riseHeight = peakZ * ONE_PIXEL - obj->baseZ;
     if (riseHeight <= 0)
         riseHeight = 1;
 
     switch (obj->ground & (THROW_STRAIGHT | THROW_AT_LUIGI))
     {
     case 0:
-        gravity = FIXED(5);
+        gravity = 0x500;
         break;
     case THROW_AT_LUIGI:
-        gravity = FIXED(5);
+        gravity = 0x500;
         break;
     case THROW_STRAIGHT:
-        gravity = FIXED(4);
+        gravity = 0x400;
         break;
     case THROW_STRAIGHT | THROW_AT_LUIGI:
-        gravity = FIXED(4);
+        gravity = 0x400;
         break;
     }
 
     obj->dhStep =
         jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
-                      obj->targetZ - obj->baseZ, riseHeight, gravity, FIXED(1), NULL);
+                      obj->targetZ - obj->baseZ, riseHeight, gravity, 0x100, NULL);
     obj->state = snifit_throw_fly;
 }
 
@@ -248,7 +248,7 @@ static void snifit_throw_fly(struct Actor *obj)
     obj->posZ += obj->dh;
 
     if (obj->work[THROWN_ITEM] < 0)
-        obj->sprite->rotation += ANGLE_TO_SPIN(10);
+        obj->sprite->rotation += 0xA00;
 
     if (obj->targetZ >= obj->posZ)
     {
@@ -347,7 +347,7 @@ static void spiky_snifit_throw_end(struct Actor *obj)
 static s32 snifit_throw_touch_item(struct Actor *obj, struct Actor *partner, s32 face)
 {
     battle_change_item_count(obj->work[THROWN_ITEM] & SNIFIT_ITEM_MASK, 1);
-    effect_spawn_at(EFFECT_ITEM_HEALS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ),
+    effect_spawn_at(EFFECT_ITEM_HEALS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL,
                     obj);
     play_sound(SE_SNIFIT_ITEM_CAUGHT, -1);
     actor_release(obj);
@@ -377,11 +377,11 @@ static void snifit_throw_knocked_down(struct Actor *obj)
 
     obj->posX = obj->baseX + obj->dx;
     obj->posZ = obj->baseZ + obj->dh;
-    obj->dh -= FIXED(0.37);
+    obj->dh -= 0x5E;
 
-    x = TO_PIXELS(obj->posX);
-    y = TO_PIXELS(obj->posY);
-    z = TO_PIXELS(obj->posZ);
+    x = obj->posX / ONE_PIXEL;
+    y = obj->posY / ONE_PIXEL;
+    z = obj->posZ / ONE_PIXEL;
     world_to_screen(&x, &y, &z, 0);
 
     if (y > 272)

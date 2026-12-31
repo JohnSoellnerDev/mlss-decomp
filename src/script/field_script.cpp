@@ -400,7 +400,7 @@ static u16 bg2_speed_bits(s32 speed)
 
 static u16 bg1_speed_bits(s32 speed)
 {
-    return PIXELS(speed);
+    return speed * ONE_PIXEL;
 }
 
 enum MovePoint
@@ -1541,7 +1541,7 @@ s8 ScriptTask::cmd_stop_thread(struct ScriptThread *thread, s32 *args)
     entries = room->entries;
     for (; i > 0; i--, entries++)
     {
-        u32 mask = ALL_BUT(SCRIPT_RESUME_CALLER);
+        s16 mask = ~SCRIPT_RESUME_CALLER;
         struct FieldObj *entry = *entries;
 
         if (entry->ai.thread.caller == id)
@@ -1732,7 +1732,7 @@ s8 ScriptTask::cmd_set_object_value(struct FieldObj *obj, void *unused, s32 *arg
             if (args[0] & ARG_FRACTION)
                 obj->set_move_speed((args[0] & ARG_FRACTION_MASK) << 4);
             else
-                obj->set_move_speed(PIXELS(args[0]));
+                obj->set_move_speed(args[0] * ONE_PIXEL);
         }
         break;
 
@@ -1850,7 +1850,7 @@ s8 ScriptTask::cmd_entry_set_value(void *unused, s32 *args)
         if (args[1] & ARG_FRACTION)
             obj->set_move_speed((args[1] & ARG_FRACTION_MASK) << 4);
         else
-            obj->set_move_speed(PIXELS(args[1]));
+            obj->set_move_speed(args[1] * ONE_PIXEL);
         break;
 
     case ENTRY_SPRITE_MODE:
@@ -2105,7 +2105,7 @@ s8 ScriptTask::cmd_swing_to_point(struct FieldObj *obj, struct ScriptThread *thr
     switch (args->keptAxis)
     {
     case SWING_KEEPS_X:
-        x = !((args->flags >> 1) & 1) ? TO_PIXELS(obj->posX) : 0;
+        x = !((args->flags >> 1) & 1) ? obj->posX / ONE_PIXEL : 0;
 
         y = args->first;
         z = args->second;
@@ -2116,7 +2116,7 @@ s8 ScriptTask::cmd_swing_to_point(struct FieldObj *obj, struct ScriptThread *thr
 
     case SWING_KEEPS_Y:
         x = args->first;
-        y = !((args->flags >> 1) & 1) ? TO_PIXELS(obj->posY) : 0;
+        y = !((args->flags >> 1) & 1) ? obj->posY / ONE_PIXEL : 0;
 
         z = args->second;
         keepX = 0;
@@ -2128,7 +2128,7 @@ s8 ScriptTask::cmd_swing_to_point(struct FieldObj *obj, struct ScriptThread *thr
         x = args->first;
         y = args->second;
         u32 flags2 = args->flags;
-        z = !((flags2 >> 1) & 1) ? TO_PIXELS(obj->posZ + obj->zOffset) : 0;
+        z = !((flags2 >> 1) & 1) ? (obj->posZ + obj->zOffset) / ONE_PIXEL : 0;
         keepX = 0;
         keepY = 0;
         keepZ = 1;
@@ -2149,8 +2149,8 @@ s8 ScriptTask::cmd_swing_to_point(struct FieldObj *obj, struct ScriptThread *thr
     }
 
     started = obj->start_swing_move(((args->flags >> 2) & 3) + MOTION_BY_SPEED, (args->flags >> 1) & 1, x, y,
-                                    z, PIXELS(keepX), PIXELS(keepY), PIXELS(keepZ), FIXED(1), FIXED(1),
-                                    FIXED(1), args->angle, args->speed, (args->flags & 1) ? 1 : -1, -1);
+                                    z, keepX * ONE_PIXEL, keepY * ONE_PIXEL, keepZ * ONE_PIXEL, 0x100, 0x100,
+                                    0x100, args->angle, args->speed, (args->flags & 1) ? 1 : -1, -1);
     if (started != 0)
     {
         wait_for_move(obj, thread, 0);
@@ -2179,27 +2179,27 @@ s8 ScriptTask::cmd_swing_to_entry(struct FieldObj *obj, struct ScriptThread *thr
     switch (args->keptAxis)
     {
     case SWING_KEEPS_X:
-        x = TO_PIXELS(obj->posX);
-        y = TO_PIXELS(target->posY);
-        z = TO_PIXELS(target->posZ + target->zOffset);
+        x = obj->posX / ONE_PIXEL;
+        y = target->posY / ONE_PIXEL;
+        z = (target->posZ + target->zOffset) / ONE_PIXEL;
         keepX = 1;
         keepY = 0;
         keepZ = 0;
         break;
 
     case SWING_KEEPS_Y:
-        x = TO_PIXELS(target->posX);
-        y = TO_PIXELS(obj->posY);
-        z = TO_PIXELS(target->posZ + target->zOffset);
+        x = target->posX / ONE_PIXEL;
+        y = obj->posY / ONE_PIXEL;
+        z = (target->posZ + target->zOffset) / ONE_PIXEL;
         keepX = 0;
         keepY = 1;
         keepZ = 0;
         break;
 
     case SWING_KEEPS_Z:
-        x = TO_PIXELS(target->posX);
-        y = TO_PIXELS(target->posY);
-        z = TO_PIXELS(obj->posZ + obj->zOffset);
+        x = target->posX / ONE_PIXEL;
+        y = target->posY / ONE_PIXEL;
+        z = (obj->posZ + obj->zOffset) / ONE_PIXEL;
         keepX = 0;
         keepY = 0;
         keepZ = 1;
@@ -2219,8 +2219,8 @@ s8 ScriptTask::cmd_swing_to_entry(struct FieldObj *obj, struct ScriptThread *thr
             obj->set_move_speed(args->entry);
     }
 
-    started = obj->start_swing_move(((args->flags >> 1) & 3) + MOTION_BY_SPEED, 0, x, y, z, PIXELS(keepX),
-                                    PIXELS(keepY), PIXELS(keepZ), FIXED(1), FIXED(1), FIXED(1), args->angle,
+    started = obj->start_swing_move(((args->flags >> 1) & 3) + MOTION_BY_SPEED, 0, x, y, z, keepX * ONE_PIXEL,
+                                    keepY * ONE_PIXEL, keepZ * ONE_PIXEL, 0x100, 0x100, 0x100, args->angle,
                                     args->speed, (args->flags & 1) ? 1 : -1, args->entry);
     if (started != 0)
     {
@@ -2286,8 +2286,8 @@ s8 ScriptTask::cmd_set_wander_area(struct FieldObj *obj, void *unused2, s32 *arg
 
     scale = (*args & 1) ? 16 : 1;
     centre = (*args & 1) ? 8 : 0;
-    s16 originY = ((*args & 2) ? TO_PIXELS(obj->posY) : 0) + centre;
-    originX = centre + ((*args++ & 2) ? TO_PIXELS(obj->posX) : 0);
+    s16 originY = ((*args & 2) ? obj->posY / ONE_PIXEL : 0) + centre;
+    originX = centre + ((*args++ & 2) ? obj->posX / ONE_PIXEL : 0);
 
     wander->areaLeft = originX + scale * *args++;
     wander->areaTop = originY + scale * *args++;
@@ -2337,11 +2337,11 @@ s8 ScriptTask::cmd_set_path_point(struct FieldObj *obj, void *unused2, struct Pa
         {
             u32 z;
 
-            args->x += TO_PIXELS(obj->posX);
-            args->y += TO_PIXELS(obj->posY);
+            args->x += obj->posX / ONE_PIXEL;
+            args->y += obj->posY / ONE_PIXEL;
             z = args->z;
             if (z != PATH_KEEP_Z)
-                z += TO_PIXELS(obj->posZ + obj->zOffset);
+                z += (obj->posZ + obj->zOffset) / ONE_PIXEL;
             args->z = z;
         }
     }
@@ -2350,7 +2350,7 @@ s8 ScriptTask::cmd_set_path_point(struct FieldObj *obj, void *unused2, struct Pa
 
     path->x[i] = args->x;
     path->y[i] = args->y;
-    path->z[i] = (args->z != PATH_KEEP_Z) ? args->z : TO_PIXELS(obj->posZ + obj->zOffset);
+    path->z[i] = (args->z != PATH_KEEP_Z) ? args->z : (obj->posZ + obj->zOffset) / ONE_PIXEL;
 
     return 1;
 }
@@ -2658,7 +2658,7 @@ s8 ScriptTask::cmd_scroll_to_entry(struct ScriptThread *thread, struct ScrollToE
     if (((args->flags >> 1) & 3) == 1)
     {
         args->speed =
-            (args->speed & ARG_FRACTION) ? (args->speed & ARG_FRACTION_MASK) << 4 : PIXELS(args->speed);
+            (args->speed & ARG_FRACTION) ? (args->speed & ARG_FRACTION_MASK) << 4 : args->speed * ONE_PIXEL;
     }
 
     ((struct Room *)parent)->entry_screen_pos(args->entry, &camX, &camY);
@@ -2688,7 +2688,7 @@ s8 ScriptTask::cmd_start_motion(struct FieldObj *obj, void *unused2, s32 *args)
 
     if ((args[0] >> 1 & 3) == 1)
     {
-        s32 magnitude = SQRT((args[1] * args[1] + args[2] * args[2]) << 4);
+        s32 magnitude = gSqrt((args[1] * args[1] + args[2] * args[2]) << 4);
 
         if ((args[3] & ARG_FRACTION) != 0)
             args[3] = (args[3] & ARG_FRACTION_MASK) << 2;
@@ -3129,7 +3129,7 @@ s8 ScriptTask::cmd_set_enemy_defeated(void *unused1, s32 *args)
 
         *flagWord = args[0] = args[2] != 0 ? -1 : 0;
         flagWord++;
-        MEM_FILL(args[0], flagWord, 63 * sizeof(u32));
+        gMemFill(args[0], flagWord, 63 * sizeof(u32));
         flagWord = &vars->flags[0x960 / 32 + 63];
         *flagWord = args[0];
     }
@@ -3212,15 +3212,15 @@ s8 ScriptTask::cmd_set_var_object_property(struct ScriptThread *thread, struct O
     switch (cmd->property)
     {
     case OBJECT_PROP_X:
-        value = TO_PIXELS(obj->posX);
+        value = obj->posX / ONE_PIXEL;
         break;
 
     case OBJECT_PROP_Y:
-        value = TO_PIXELS(obj->posY);
+        value = obj->posY / ONE_PIXEL;
         break;
 
     case OBJECT_PROP_HEIGHT:
-        value = TO_PIXELS(obj->posZ + obj->zOffset);
+        value = (obj->posZ + obj->zOffset) / ONE_PIXEL;
         break;
 
     case OBJECT_PROP_FACING:
@@ -3396,7 +3396,7 @@ ScriptTask::~ScriptTask() {}
 FieldScript::FieldScript(u8 prio, const char *tag) : ScriptTask(prio, tag)
 {
     gFieldScript = heap_alloc_block(1, sizeof(struct FieldScriptState), "MEVI");
-    MEM_FILL(0, gFieldScript, sizeof(struct FieldScriptState));
+    gMemFill(0, gFieldScript, sizeof(struct FieldScriptState));
     gGameVars->cmdHasExtraArg = gScriptHasExtraArg[SCRIPT_COMMANDS_FIELD];
     gGameVars->cmdArgCount = gScriptArgCounts[SCRIPT_COMMANDS_FIELD];
     gGameVars->cmdArgWidth = gScriptArgWidths[SCRIPT_COMMANDS_FIELD];
@@ -4025,7 +4025,7 @@ s8 ScriptTask::cmd_place_at_point(struct FieldObj *obj, void *unused2, struct Pl
         }
     }
 
-    obj->place(PIXELS(args->x), PIXELS(args->y), PIXELS(args->z), args->warp, args->relative);
+    obj->place(args->x * ONE_PIXEL, args->y * ONE_PIXEL, args->z * ONE_PIXEL, args->warp, args->relative);
     listFocus = 0;
 
     if (((struct Room *)parent)->cameraFollows)
@@ -4266,9 +4266,9 @@ s8 ScriptTask::cmd_change_room_cells(void *unused, struct ChangeRoomArgs *args)
 /* Script command: takes the bros to a place in another room. */
 s8 ScriptTask::cmd_change_room(void *unused, struct ChangeRoomArgs *args)
 {
-    args->x = PIXELS(args->x);
-    args->y = PIXELS(args->y);
-    args->z = PIXELS(args->z);
+    args->x = args->x * ONE_PIXEL;
+    args->y = args->y * ONE_PIXEL;
+    args->z = args->z * ONE_PIXEL;
 
     if (args->script == -1)
         args->script = 0;
@@ -5087,11 +5087,11 @@ void FieldScript::init_text(u16 screenOfs, u16 charOfs)
     REG_BUF_BG0CNT = (((screenOfs >> 11) & 0x1F) << 8) | ((charOfs >> 14) << 2);
 
     gFieldText = new (0, "AFMW", 0) TextLayer(VRAM + TILE_SIZE_4BPP + charOfs, 599 * TILE_SIZE_4BPP, 6);
-    MEM_FILL(NO_TEXT_TILES, (void *)(VRAM + screenOfs), BG_MAP_SIZE);
-    MEM_FILL(0, (void *)(VRAM + charOfs), TILE_SIZE_4BPP);
+    gMemFill(NO_TEXT_TILES, (void *)(VRAM + screenOfs), BG_MAP_SIZE);
+    gMemFill(0, (void *)(VRAM + charOfs), TILE_SIZE_4BPP);
 
     gFieldScript->mapBuf = heap_alloc_block(1, BG_MAP_SIZE, "AMSW");
-    MEM_FILL(NO_TEXT_TILES, gFieldScript->mapBuf, BG_MAP_SIZE);
+    gMemFill(NO_TEXT_TILES, gFieldScript->mapBuf, BG_MAP_SIZE);
 
     gFieldText->set_bg(0, 15, gFieldScript->mapBuf, 2, TEXT_BLANK_TILE, &state->vars[VAR_TEXT_NUMBER - 16],
                        (u16 *)&state->vars[FIELD_VAR_TEXT_ITEM - 16], &state->vars[FIELD_VAR_LEAD_HERO - 16]);
@@ -5107,14 +5107,14 @@ void FieldScript::reset()
     {
         if (i != FIELD_THREAD_SIDE)
         {
-            MEM_FILL(0, thread, sizeof(struct ScriptThread));
+            gMemFill(0, thread, sizeof(struct ScriptThread));
         }
 
         thread++;
     }
 
     CpuFill16(0, gFieldScript->heldObj, 2);
-    MEM_FILL(0, gGameVars->roomFlags, 8);
+    gMemFill(0, gGameVars->roomFlags, 8);
     CpuFill16(0, gGameVars->roomVars8, 0x20);
 
     gFieldScript->eventsOverlap = 0;
@@ -5195,7 +5195,7 @@ void FieldScript::update_waits()
                 {
                     start_on_free(obj, watch->mode, watch->script);
                     gFieldScript->watchMask &= ~(1 << i);
-                    obj->ai.thread.flags &= ALL_BUT(FIELD_SCRIPT_BEHAVE | FIELD_SCRIPT_ENEMY_MOVES);
+                    obj->ai.thread.flags &= ~(FIELD_SCRIPT_BEHAVE | FIELD_SCRIPT_ENEMY_MOVES);
                 }
             }
         }
@@ -5288,46 +5288,46 @@ void FieldScript::step_motions()
 
             if (slot->vx >= 0)
             {
-                if (slot->x - slot->xBase >= PIXELS(1))
+                if (slot->x - slot->xBase >= ONE_PIXEL)
                     slot->xBase = slot->x & ~0xFF;
                 slot->x = slot->x + slot->vx;
-                if (PIXELS(slot->xLim) <= slot->x)
+                if (slot->xLim * ONE_PIXEL <= slot->x)
                 {
-                    slot->x = PIXELS(slot->xLim);
+                    slot->x = slot->xLim * ONE_PIXEL;
                     arrived = 1;
                 }
             }
             else
             {
-                if (slot->xBase - slot->x >= PIXELS(1))
+                if (slot->xBase - slot->x >= ONE_PIXEL)
                     slot->xBase = slot->x & ~0xFF;
                 slot->x = slot->x + slot->vx;
-                if (PIXELS(slot->xLim) >= slot->x)
+                if (slot->xLim * ONE_PIXEL >= slot->x)
                 {
-                    slot->x = PIXELS(slot->xLim);
+                    slot->x = slot->xLim * ONE_PIXEL;
                     arrived = 1;
                 }
             }
 
             if (slot->vy >= 0)
             {
-                if (slot->y - slot->yBase >= PIXELS(1))
+                if (slot->y - slot->yBase >= ONE_PIXEL)
                     slot->yBase = slot->y & ~0xFF;
                 slot->y = slot->y + slot->vy;
-                if (PIXELS(slot->yLim) <= slot->y)
+                if (slot->yLim * ONE_PIXEL <= slot->y)
                 {
-                    slot->y = PIXELS(slot->yLim);
+                    slot->y = slot->yLim * ONE_PIXEL;
                     arrived = arrived | 2;
                 }
             }
             else
             {
-                if (slot->yBase - slot->y >= PIXELS(1))
+                if (slot->yBase - slot->y >= ONE_PIXEL)
                     slot->yBase = slot->y & ~0xFF;
                 slot->y = slot->y + slot->vy;
-                if (PIXELS(slot->yLim) >= slot->y)
+                if (slot->yLim * ONE_PIXEL >= slot->y)
                 {
-                    slot->y = PIXELS(slot->yLim);
+                    slot->y = slot->yLim * ONE_PIXEL;
                     arrived = arrived | 2;
                 }
             }

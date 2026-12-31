@@ -113,7 +113,7 @@ static void koopaling_fireball_charge(struct Actor *obj)
 
         if (obj->part->hp != 0)
         {
-            obj->motionStart = UDIV(PATH_END, 60);
+            obj->motionStart = DIV(PATH_END, 60);
             obj->progress = 0;
             obj->arrived = 0;
         }
@@ -130,8 +130,8 @@ static void koopaling_fireball_charging(struct Actor *obj)
     if (obj->work[FIREBALL_EFFECT_TIMER] > 12)
     {
         obj->work[FIREBALL_EFFECT_TIMER] = 0;
-        effect_spawn_at(EFFECT_KOOPALING_GATHERS_FIRE, TO_PIXELS(obj->posX) + obj->targetX,
-                        TO_PIXELS(obj->posY) + obj->targetY, TO_PIXELS(obj->posZ) + obj->targetZ, obj);
+        effect_spawn_at(EFFECT_KOOPALING_GATHERS_FIRE, obj->posX / ONE_PIXEL + obj->targetX,
+                        obj->posY / ONE_PIXEL + obj->targetY, obj->posZ / ONE_PIXEL + obj->targetZ, obj);
     }
 
     if (obj->arrived)
@@ -150,12 +150,12 @@ static void koopaling_fireball_shoot(struct Actor *obj)
     {
         struct Actor *shot;
 
-        effect_spawn_at(EFFECT_KOOPALING_SPITS_FIRE, TO_PIXELS(obj->posX) + obj->targetX,
-                        TO_PIXELS(obj->posY) + obj->targetY, TO_PIXELS(obj->posZ) + obj->targetZ, obj);
+        effect_spawn_at(EFFECT_KOOPALING_SPITS_FIRE, obj->posX / ONE_PIXEL + obj->targetX,
+                        obj->posY / ONE_PIXEL + obj->targetY, obj->posZ / ONE_PIXEL + obj->targetZ, obj);
         shot = actor_spawn_child(obj, SPRITE_KOOPALING_FIRE, NULL);
-        shot->posX += PIXELS(obj->targetX);
-        shot->posY += PIXELS(obj->targetY);
-        shot->posZ += PIXELS(obj->targetZ);
+        shot->posX += obj->targetX * ONE_PIXEL;
+        shot->posY += obj->targetY * ONE_PIXEL;
+        shot->posZ += obj->targetZ * ONE_PIXEL;
         shot->shadow = 2;
         shot->state = koopaling_fire_start;
         sprite_set_action(obj, KOOPALING_SPITS_FIRE, SAME_SPRITE, 0);
@@ -180,9 +180,9 @@ static void koopaling_fire_start(struct Actor *obj)
     {
         s32 height = obj->work[FIREBALL_HEIGHT];
 
-        path_set_end(obj, TO_PIXELS(partner->baseX), TO_PIXELS(partner->baseY), height, -1);
+        path_set_end(obj, partner->baseX / ONE_PIXEL, partner->baseY / ONE_PIXEL, height, -1);
         obj->arcHeight = obj->work[FIREBALL_ARC_HEIGHT];
-        path_set_jump_speed(obj, PIXELS(obj->work[FIREBALL_SPEED]));
+        path_set_jump_speed(obj, obj->work[FIREBALL_SPEED] * ONE_PIXEL);
     }
 
     obj->state = koopaling_fire_fly;
@@ -202,8 +202,8 @@ static void koopaling_fire_fly_back(struct Actor *obj)
                        (bro->part->id != PART_ID_MARIO) ? HIT_LUIGI | HIT_HAMMER | HIT_COUNTER
                                                         : HIT_MARIO | HIT_HAMMER | HIT_COUNTER);
         koopaling->hitEffect = HIT_EFFECT_DEFAULT;
-        effect_spawn_at(EFFECT_KOOPALING_BURNT, TO_PIXELS(koopaling->posX), TO_PIXELS(koopaling->posY),
-                        TO_PIXELS(koopaling->posZ), koopaling);
+        effect_spawn_at(EFFECT_KOOPALING_BURNT, koopaling->posX / ONE_PIXEL, koopaling->posY / ONE_PIXEL,
+                        koopaling->posZ / ONE_PIXEL, koopaling);
         sprite_hide(obj->sprite);
 
         obj->state = koopaling_fire_wait;
@@ -215,7 +215,7 @@ s32 koopaling_fireball(struct Actor *obj)
 {
     obj->savedState = NULL;
     obj->state = koopaling_fireball_get_ready;
-    obj->motionSpeed = FIXED(1);
+    obj->motionSpeed = 0x100;
 
     return 1;
 }
@@ -235,8 +235,8 @@ static s32 koopaling_fire_touch(struct Actor *obj, struct Actor *partner, s32 fa
 {
     s32 result = enemy_attack_hit(obj, partner, face);
 
-    effect_spawn_at(EFFECT_KOOPALING_FIRE_HITS, TO_PIXELS(obj->posX), TO_PIXELS(obj->posY),
-                    TO_PIXELS(obj->posZ), obj);
+    effect_spawn_at(EFFECT_KOOPALING_FIRE_HITS, obj->posX / ONE_PIXEL, obj->posY / ONE_PIXEL,
+                    obj->posZ / ONE_PIXEL, obj);
     actor_release(obj);
     return result;
 }
@@ -247,8 +247,8 @@ static s32 koopaling_fire_hit_by_hammer(struct Actor *obj, struct Actor *other, 
 
     if (contact == CONTACT_PARRIED)
     {
-        effect_spawn_at(EFFECT_SHOT_RETURNED, TO_PIXELS(obj->posX), TO_PIXELS(obj->posY),
-                        TO_PIXELS(obj->posZ), obj);
+        effect_spawn_at(EFFECT_SHOT_RETURNED, obj->posX / ONE_PIXEL, obj->posY / ONE_PIXEL,
+                        obj->posZ / ONE_PIXEL, obj);
         contact_list_remove(obj);
         obj->target = &obj->part->body;
         obj->state = koopaling_fire_turn_back;
@@ -265,10 +265,10 @@ static void koopaling_fire_turn_back(struct Actor *obj)
     {
         u16 height;
 
-        path_set_end(obj, TO_PIXELS(koopaling->baseX), TO_PIXELS(koopaling->baseY), 16, -1);
+        path_set_end(obj, koopaling->baseX / ONE_PIXEL, koopaling->baseY / ONE_PIXEL, 16, -1);
         height = 16;
         obj->arcHeight = height;
-        path_set_jump_speed(obj, FIXED(6));
+        path_set_jump_speed(obj, 0x600);
     }
 
     obj->state = koopaling_fire_fly_back;

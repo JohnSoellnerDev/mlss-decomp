@@ -96,9 +96,9 @@ u32 thunder_bros_start(struct Actor *self)
     target->savedState = NULL;
     luigi->savedState = NULL;
     mario->savedState = NULL;
-    target->motionSpeed = FIXED(1);
-    luigi->motionSpeed = FIXED(1);
-    mario->motionSpeed = FIXED(1);
+    target->motionSpeed = 0x100;
+    luigi->motionSpeed = 0x100;
+    mario->motionSpeed = 0x100;
     self->state = thunder_bros_line_up;
     luigi->count = 0;
     mario->count = 0;
@@ -120,7 +120,7 @@ static void thunder_bros_line_up(struct Actor *self)
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
     {
         path_set_end_on_screen(mario, 64, 110, 0);
-        path_set_speed(mario, FIXED(2));
+        path_set_speed(mario, 0x200);
     }
 
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -140,7 +140,7 @@ static void thunder_bros_line_up(struct Actor *self)
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
     {
         path_set_end_on_screen(luigi, 30, 110, 0);
-        path_set_speed(luigi, FIXED(2));
+        path_set_speed(luigi, 0x200);
     }
 
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
@@ -208,12 +208,12 @@ static void thunder_bros_spark(struct Actor *self)
         spawned->ownDepth = 1;
         spawned->sprite->depth = luigi->sprite->depth - 3;
         spawned->noShadow = 1;
-        spawned->posX += PIXELS(18);
-        spawned->posZ += PIXELS(14);
+        spawned->posX += 18 * ONE_PIXEL;
+        spawned->posZ += 14 * ONE_PIXEL;
 
         spawned = actor_spawn_child(spawned, 0, NULL);
         sprite_set_action(spawned, ONLY_ACTION, SPRITE_SPARK_RAYS, 0);
-        spawned->posZ += PIXELS(16);
+        spawned->posZ += 16 * ONE_PIXEL;
         spawned->sprite->endMode = ANIM_LOOP;
         spawned->ownDepth = 1;
         spawned->sprite->depth = luigi->sprite->depth + 2;
@@ -351,9 +351,9 @@ static void thunder_bros_charge(struct Actor *self)
 
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
     {
-        path_set_end(luigi, TO_PIXELS(mario->baseX) + mario->ofsX - 20, TO_PIXELS(mario->baseY) + mario->ofsY,
-                     0, -1);
-        path_set_speed(luigi, FIXED(2));
+        path_set_end(luigi, mario->baseX / ONE_PIXEL + mario->ofsX - 20,
+                     mario->baseY / ONE_PIXEL + mario->ofsY, 0, -1);
+        path_set_speed(luigi, 0x200);
     }
 
     self->state = thunder_bros_missed_touch;
@@ -383,9 +383,9 @@ static void thunder_bros_missed_touch(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            path_set_end(luigi, TO_PIXELS(target->baseX) + target->ofsX - 10,
-                         TO_PIXELS(target->baseY) + target->ofsY, 0, -1);
-            path_set_speed(luigi, FIXED(2));
+            path_set_end(luigi, target->baseX / ONE_PIXEL + target->ofsX - 10,
+                         target->baseY / ONE_PIXEL + target->ofsY, 0, -1);
+            path_set_speed(luigi, 0x200);
         }
 
         self->state = thunder_bros_missed_hit;
@@ -408,7 +408,7 @@ static void thunder_bros_missed_hit(struct Actor *self)
         play_sound(SE_HIT, -1);
 
         luigi->statusArg = 0;
-        luigi->statusExtra = FIXED(1);
+        luigi->statusExtra = 0x100;
 
         bro_attack_hit(luigi, target, 0, 0,
                        HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | (0 << 8) | HIT_THUNDER | HIT_PIERCES |
@@ -417,8 +417,8 @@ static void thunder_bros_missed_hit(struct Actor *self)
 
         if (target->part->hp > 0 || target->part->staysUp)
         {
-            s32 aimX = TO_PIXELS(target->baseX) + target->ofsX;
-            s32 aimY = TO_PIXELS(target->baseY) + target->ofsY;
+            s32 aimX = target->baseX / ONE_PIXEL + target->ofsX;
+            s32 aimY = target->baseY / ONE_PIXEL + target->ofsY;
 
             effect_spawn_at(EFFECT_THUNDER_HIT, aimX, aimY, 0, target);
         }
@@ -442,8 +442,9 @@ static void thunder_bros_missed_return(struct Actor *self)
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
             struct ActorPart *home = mario->part;
-            path_set_end(mario, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(mario, FIXED(4));
+            path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(mario, 0x400);
         }
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -463,8 +464,9 @@ static void thunder_bros_missed_return(struct Actor *self)
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
             struct ActorPart *home = luigi->part;
-            path_set_end(luigi, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(luigi, FIXED(4));
+            path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(luigi, 0x400);
         }
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
@@ -529,10 +531,11 @@ static void thunder_bros_jump_on_mario(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            path_set_end(luigi, TO_PIXELS(mario->baseX) + mario->ofsX, TO_PIXELS(mario->baseY) + mario->ofsY,
-                         TO_PIXELS(mario->baseZ) + mario->ofsZ - 12, -1);
+            path_set_end(luigi, mario->baseX / ONE_PIXEL + mario->ofsX,
+                         mario->baseY / ONE_PIXEL + mario->ofsY, mario->baseZ / ONE_PIXEL + mario->ofsZ - 12,
+                         -1);
             path_set_height_over(luigi, mario, 32);
-            path_set_jump_speed(luigi, FIXED(4));
+            path_set_jump_speed(luigi, 0x400);
         }
 
         luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
@@ -764,9 +767,9 @@ static void thunder_bros_mario_bounce(struct Actor *self)
         return;
     }
 
-    if (luigi->posZ < luigi->baseZ && luigi->posZ < mario->posZ + PIXELS(mario->ofsZ))
+    if (luigi->posZ < luigi->baseZ && luigi->posZ < mario->posZ + mario->ofsZ * ONE_PIXEL)
     {
-        if (mario->sprite->scaleY == FIXED(1))
+        if (mario->sprite->scaleY == 0x100)
         {
             if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
             {
@@ -787,7 +790,7 @@ static void thunder_bros_mario_bounce(struct Actor *self)
             }
         }
 
-        mario->sprite->scaleY = DIV(luigi->posZ, TO_PIXELS(mario->posZ) + mario->ofsZ);
+        mario->sprite->scaleY = DIV(luigi->posZ, mario->posZ / ONE_PIXEL + mario->ofsZ);
     }
 
     if (luigi->arrived)
@@ -810,12 +813,12 @@ static void thunder_bros_mario_bounce(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            path_set_end(luigi, TO_PIXELS(target->baseX) + target->ofsX - 16,
-                         TO_PIXELS(target->baseY) + target->ofsY, TO_PIXELS(target->baseZ) + target->ofsZ,
+            path_set_end(luigi, target->baseX / ONE_PIXEL + target->ofsX - 16,
+                         target->baseY / ONE_PIXEL + target->ofsY, target->baseZ / ONE_PIXEL + target->ofsZ,
                          -1);
 
             path_set_height_over(luigi, target, 32);
-            path_set_jump_speed(luigi, FIXED(5));
+            path_set_jump_speed(luigi, 0x500);
         }
 
         self->state = thunder_bros_weak_hit;
@@ -834,12 +837,12 @@ static void thunder_bros_weak_hit(struct Actor *self)
     luigi->child->posY = luigi->posY;
     luigi->child->posZ = luigi->posZ;
 
-    if (mario->sprite->scaleY < FIXED(1))
+    if (mario->sprite->scaleY < 0x100)
     {
-        mario->sprite->scaleY += FIXED(0.0625);
-        if (mario->sprite->scaleY >= FIXED(1))
+        mario->sprite->scaleY += 0x10;
+        if (mario->sprite->scaleY >= 0x100)
         {
-            mario->sprite->scaleY = FIXED(1);
+            mario->sprite->scaleY = 0x100;
 
             if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
             {
@@ -856,7 +859,7 @@ static void thunder_bros_weak_hit(struct Actor *self)
         play_sound(SE_BUMP, -1);
 
         luigi->statusArg = 0;
-        luigi->statusExtra = FIXED(1);
+        luigi->statusExtra = 0x100;
 
         bro_attack_hit(luigi, target, 0, 0,
                        HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | (1 << 8) | HIT_THUNDER | HIT_PIERCES |
@@ -865,8 +868,8 @@ static void thunder_bros_weak_hit(struct Actor *self)
 
         if (target->part->hp > 0 || target->part->staysUp)
         {
-            s32 aimX = TO_PIXELS(target->baseX) + target->ofsX;
-            s32 aimY = TO_PIXELS(target->baseY) + target->ofsY;
+            s32 aimX = target->baseX / ONE_PIXEL + target->ofsX;
+            s32 aimY = target->baseY / ONE_PIXEL + target->ofsY;
 
             effect_spawn_at(EFFECT_THUNDER_HIT, aimX, aimY, 0, target);
         }
@@ -908,11 +911,11 @@ static void thunder_bros_weak_hop(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            path_set_end(luigi, TO_PIXELS(luigi->baseX) + luigi->ofsX - 24,
-                         TO_PIXELS(luigi->baseY) + luigi->ofsY, 0, -1);
+            path_set_end(luigi, luigi->baseX / ONE_PIXEL + luigi->ofsX - 24,
+                         luigi->baseY / ONE_PIXEL + luigi->ofsY, 0, -1);
 
-            luigi->arcHeight = TO_PIXELS(luigi->baseZ) + 12;
-            path_set_jump_speed(luigi, FIXED(4));
+            luigi->arcHeight = luigi->baseZ / ONE_PIXEL + 12;
+            path_set_jump_speed(luigi, 0x400);
         }
 
         luigi->motionStart = PATH_END / 22;
@@ -932,8 +935,9 @@ static void thunder_bros_weak_return(struct Actor *self)
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
             struct ActorPart *home = mario->part;
-            path_set_end(mario, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(mario, FIXED(4));
+            path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(mario, 0x400);
         }
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -953,8 +957,9 @@ static void thunder_bros_weak_return(struct Actor *self)
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
             struct ActorPart *home = luigi->part;
-            path_set_end(luigi, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(luigi, FIXED(4));
+            path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(luigi, 0x400);
         }
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
@@ -977,7 +982,8 @@ static void thunder_bros_high_jump(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    effect_spawn_at(EFFECT_ON_BRO, TO_PIXELS(self->posX), TO_PIXELS(self->posY), TO_PIXELS(self->posZ), self);
+    effect_spawn_at(EFFECT_ON_BRO, self->posX / ONE_PIXEL, self->posY / ONE_PIXEL, self->posZ / ONE_PIXEL,
+                    self);
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
     {
         sprite_set_action(luigi, LUIGI_THUNDER_LEAP, SPRITE_LUIGI_THUNDER, 0);
@@ -999,7 +1005,7 @@ static void thunder_bros_high_jump(struct Actor *self)
         u16 peak = 92;
 
         luigi->arcHeight = peak;
-        path_set_jump_speed(luigi, FIXED(4.2));
+        path_set_jump_speed(luigi, 0x433);
     }
 
     luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
@@ -1026,12 +1032,12 @@ static void thunder_bros_high_rise(struct Actor *self)
     luigi->child->posY = luigi->posY;
     luigi->child->posZ = luigi->posZ;
 
-    if (mario->sprite->scaleY < FIXED(1))
+    if (mario->sprite->scaleY < 0x100)
     {
-        mario->sprite->scaleY += FIXED(0.0625);
-        if (mario->sprite->scaleY >= FIXED(1))
+        mario->sprite->scaleY += 0x10;
+        if (mario->sprite->scaleY >= 0x100)
         {
-            mario->sprite->scaleY = FIXED(1);
+            mario->sprite->scaleY = 0x100;
 
             if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
             {
@@ -1154,9 +1160,9 @@ static void thunder_bros_high_rise(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            path_set_end(luigi, TO_PIXELS(luigi->baseX) + luigi->ofsX, TO_PIXELS(luigi->baseY) + luigi->ofsY,
-                         0, -1);
-            path_set_accel(luigi, 0, FIXED(1));
+            path_set_end(luigi, luigi->baseX / ONE_PIXEL + luigi->ofsX,
+                         luigi->baseY / ONE_PIXEL + luigi->ofsY, 0, -1);
+            path_set_accel(luigi, 0, 0x100);
         }
 
         self->state = thunder_bros_fizzled_hit;
@@ -1197,7 +1203,7 @@ static void thunder_bros_fizzled_hit(struct Actor *self)
             if (targetBody->side == SIDE_ENEMY && !targetBody->part->untargetable)
             {
                 luigi->statusArg = 30;
-                luigi->statusExtra = FIXED(0.8);
+                luigi->statusExtra = 0xCC;
 
                 bro_attack_hit(luigi, targetBody, 0, 0,
                                HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | (2 << 8) | HIT_THUNDER | HIT_PIERCES |
@@ -1205,8 +1211,8 @@ static void thunder_bros_fizzled_hit(struct Actor *self)
                 luigi->count++;
                 if (targetBody->part->hp > 0 || targetBody->part->staysUp)
                 {
-                    s32 aimX = TO_PIXELS(targetBody->baseX) + targetBody->ofsX;
-                    s32 aimY = TO_PIXELS(targetBody->baseY) + targetBody->ofsY;
+                    s32 aimX = targetBody->baseX / ONE_PIXEL + targetBody->ofsX;
+                    s32 aimY = targetBody->baseY / ONE_PIXEL + targetBody->ofsY;
 
                     effect_spawn_at(EFFECT_THUNDER_HITS_ALL, aimX, aimY, 0, targetBody);
                 }
@@ -1231,8 +1237,9 @@ static void thunder_bros_fizzled_return(struct Actor *self)
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
             struct ActorPart *home = mario->part;
-            path_set_end(mario, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(mario, FIXED(4));
+            path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(mario, 0x400);
         }
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -1252,8 +1259,9 @@ static void thunder_bros_fizzled_return(struct Actor *self)
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
             struct ActorPart *home = luigi->part;
-            path_set_end(luigi, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(luigi, FIXED(4));
+            path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(luigi, 0x400);
         }
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
@@ -1290,8 +1298,8 @@ static void thunder_bros_strike(struct Actor *self)
     }
 
     actor_release(luigi->child);
-    effect_spawn_at(EFFECT_LIGHTNING_DOWN, TO_PIXELS(luigi->posX), TO_PIXELS(luigi->posY),
-                    TO_PIXELS(luigi->posZ), luigi);
+    effect_spawn_at(EFFECT_LIGHTNING_DOWN, luigi->posX / ONE_PIXEL, luigi->posY / ONE_PIXEL,
+                    luigi->posZ / ONE_PIXEL, luigi);
 
     self->state = thunder_bros_strike_wait;
 }
@@ -1323,7 +1331,7 @@ static void thunder_bros_strike_all(struct Actor *self)
             if (target->side == SIDE_ENEMY && !target->part->untargetable)
             {
                 luigi->statusArg = 85;
-                luigi->statusExtra = FIXED(0.75);
+                luigi->statusExtra = 0xC0;
 
                 bro_attack_hit(luigi, target, 0, 0,
                                HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | (3 << 8) | HIT_THUNDER | HIT_PIERCES |
@@ -1331,8 +1339,8 @@ static void thunder_bros_strike_all(struct Actor *self)
                 luigi->count++;
                 if (target->part->hp > 0 || target->part->staysUp)
                 {
-                    s32 aimX = TO_PIXELS(target->baseX) + target->ofsX;
-                    s32 aimY = TO_PIXELS(target->baseY) + target->ofsY;
+                    s32 aimX = target->baseX / ONE_PIXEL + target->ofsX;
+                    s32 aimY = target->baseY / ONE_PIXEL + target->ofsY;
 
                     effect_spawn_at(0, aimX, aimY, 0, target);
                 }
@@ -1376,11 +1384,11 @@ static void thunder_bros_strike_fall(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            path_set_end(luigi, TO_PIXELS(luigi->baseX) + luigi->ofsX - 40,
-                         TO_PIXELS(luigi->baseY) + luigi->ofsY, 0, -1);
+            path_set_end(luigi, luigi->baseX / ONE_PIXEL + luigi->ofsX - 40,
+                         luigi->baseY / ONE_PIXEL + luigi->ofsY, 0, -1);
 
-            luigi->arcHeight = TO_PIXELS(luigi->baseZ) + 2;
-            path_set_jump_speed(luigi, FIXED(6));
+            luigi->arcHeight = luigi->baseZ / ONE_PIXEL + 2;
+            path_set_jump_speed(luigi, 0x600);
         }
 
         self->state = thunder_bros_strike_return;
@@ -1400,8 +1408,9 @@ static void thunder_bros_strike_return(struct Actor *self)
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
             struct ActorPart *home = mario->part;
-            path_set_end(mario, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(mario, FIXED(4));
+            path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(mario, 0x400);
         }
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -1421,8 +1430,9 @@ static void thunder_bros_strike_return(struct Actor *self)
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
             struct ActorPart *home = luigi->part;
-            path_set_end(luigi, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(luigi, FIXED(4));
+            path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(luigi, 0x400);
         }
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
@@ -1449,9 +1459,9 @@ static void thunder_adv_start(struct Actor *self)
     mario = &gWorld->slots[SLOT_MARIO]->body;
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
     {
-        path_set_end(mario, TO_PIXELS(mario->baseX) + mario->ofsX - 30, TO_PIXELS(mario->baseY) + mario->ofsY,
-                     0, -1);
-        path_set_speed(mario, FIXED(3));
+        path_set_end(mario, mario->baseX / ONE_PIXEL + mario->ofsX - 30,
+                     mario->baseY / ONE_PIXEL + mario->ofsY, 0, -1);
+        path_set_speed(mario, 0x300);
     }
 
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -1648,9 +1658,9 @@ static void thunder_adv_weak_start(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            path_set_end(luigi, TO_PIXELS(target->baseX) + target->ofsX - 10,
-                         TO_PIXELS(target->baseY) + target->ofsY, 0, -1);
-            path_set_speed(luigi, FIXED(3));
+            path_set_end(luigi, target->baseX / ONE_PIXEL + target->ofsX - 10,
+                         target->baseY / ONE_PIXEL + target->ofsY, 0, -1);
+            path_set_speed(luigi, 0x300);
         }
 
         self->state = thunder_adv_weak_hit;
@@ -1672,7 +1682,7 @@ static void thunder_adv_weak_hit(struct Actor *self)
         play_sound(SE_BUMP, -1);
         actor_release(luigi->child);
         luigi->statusArg = 0;
-        luigi->statusExtra = FIXED(0.9);
+        luigi->statusExtra = 0xE6;
 
         bro_attack_hit(luigi, target, 0, 0,
                        HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | (4 << 8) | HIT_THUNDER | HIT_PIERCES |
@@ -1680,8 +1690,8 @@ static void thunder_adv_weak_hit(struct Actor *self)
         luigi->count++;
         if (target->part->hp > 0 || target->part->staysUp)
         {
-            s32 aimX = TO_PIXELS(target->baseX) + target->ofsX;
-            s32 aimY = TO_PIXELS(target->baseY) + target->ofsY;
+            s32 aimX = target->baseX / ONE_PIXEL + target->ofsX;
+            s32 aimY = target->baseY / ONE_PIXEL + target->ofsY;
 
             effect_spawn_at(EFFECT_THUNDER_HIT, aimX, aimY, 0, target);
         }
@@ -1726,8 +1736,9 @@ static void thunder_adv_weak_return(struct Actor *self)
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
             struct ActorPart *home = mario->part;
-            path_set_end(mario, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(mario, FIXED(4));
+            path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(mario, 0x400);
         }
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -1747,8 +1758,9 @@ static void thunder_adv_weak_return(struct Actor *self)
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
             struct ActorPart *home = luigi->part;
-            path_set_end(luigi, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(luigi, FIXED(4));
+            path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(luigi, 0x400);
         }
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
@@ -1772,7 +1784,7 @@ static void thunder_adv_bat(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    effect_spawn_at(EFFECT_HIT_BRO, TO_PIXELS(self->posX), TO_PIXELS(self->posY), TO_PIXELS(self->posZ),
+    effect_spawn_at(EFFECT_HIT_BRO, self->posX / ONE_PIXEL, self->posY / ONE_PIXEL, self->posZ / ONE_PIXEL,
                     self);
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
     {
@@ -1841,13 +1853,13 @@ static void thunder_adv_launch(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            x = TO_PIXELS(target->baseX);
+            x = target->baseX / ONE_PIXEL;
             x += target->ofsX;
-            y = TO_PIXELS(target->baseY);
+            y = target->baseY / ONE_PIXEL;
             y += target->ofsY;
 
             path_set_end(luigi, x, y, 0, -1);
-            path_set_speed(luigi, FIXED(3));
+            path_set_speed(luigi, 0x300);
         }
 
         luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
@@ -2001,10 +2013,10 @@ static void thunder_adv_toss_rise(struct Actor *self)
     {
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            path_set_end(luigi, TO_PIXELS(target->baseX) + target->ofsX - 24,
-                         TO_PIXELS(target->baseY) + target->ofsY, 0, -1);
+            path_set_end(luigi, target->baseX / ONE_PIXEL + target->ofsX - 24,
+                         target->baseY / ONE_PIXEL + target->ofsY, 0, -1);
             luigi->arcHeight = 32;
-            path_set_jump_speed(luigi, FIXED(6));
+            path_set_jump_speed(luigi, 0x600);
         }
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
@@ -2066,8 +2078,9 @@ static void thunder_adv_toss_return(struct Actor *self)
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
             struct ActorPart *home = mario->part;
-            path_set_end(mario, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(mario, FIXED(4));
+            path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(mario, 0x400);
         }
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -2086,8 +2099,9 @@ static void thunder_adv_toss_return(struct Actor *self)
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
             struct ActorPart *home = luigi->part;
-            path_set_end(luigi, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(luigi, FIXED(4));
+            path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(luigi, 0x400);
         }
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
@@ -2123,7 +2137,7 @@ static void thunder_adv_enemy_tossed(struct Actor *self)
     self->part->tossed = 1;
     self->part->staysUp = 1;
     luigi->statusArg = 70;
-    luigi->statusExtra = FIXED(0.8);
+    luigi->statusExtra = 0xCC;
 
     bro_attack_hit(luigi, self, 0, 0,
                    HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | (5 << 8) | HIT_THUNDER | HIT_PIERCES |
@@ -2131,8 +2145,8 @@ static void thunder_adv_enemy_tossed(struct Actor *self)
     luigi->count++;
     if (self->part->hp > 0 || self->part->staysUp)
     {
-        s32 aimX = TO_PIXELS(self->baseX) + self->ofsX;
-        s32 aimY = TO_PIXELS(self->baseY) + self->ofsY;
+        s32 aimX = self->baseX / ONE_PIXEL + self->ofsX;
+        s32 aimY = self->baseY / ONE_PIXEL + self->ofsY;
 
         effect_spawn_at(EFFECT_THUNDER_HIT, aimX, aimY, 0, self);
     }
@@ -2158,10 +2172,10 @@ static void thunder_adv_enemy_tossed(struct Actor *self)
     if (self->side == SIDE_HERO || self->side == SIDE_ENEMY)
     {
         part = self->part;
-        path_set_end(self, TO_PIXELS(part->homeX), TO_PIXELS(part->homeY), TO_PIXELS(part->homeZ), -1);
+        path_set_end(self, part->homeX / ONE_PIXEL, part->homeY / ONE_PIXEL, part->homeZ / ONE_PIXEL, -1);
 
-        self->arcHeight = TO_PIXELS(self->part->homeZ) + 48;
-        path_set_jump_speed(self, FIXED(6));
+        self->arcHeight = self->part->homeZ / ONE_PIXEL + 48;
+        path_set_jump_speed(self, 0x600);
     }
 
     self->state = thunder_adv_tossed_land;
@@ -2195,8 +2209,8 @@ static void thunder_adv_blast(struct Actor *self)
     if (target->side == SIDE_HERO || target->side == SIDE_ENEMY)
         target->state = thunder_adv_enemy_blasted;
 
-    effect_spawn_at(EFFECT_LIGHTNING_UP, TO_PIXELS(luigi->posX), TO_PIXELS(luigi->posY),
-                    TO_PIXELS(luigi->posZ), luigi);
+    effect_spawn_at(EFFECT_LIGHTNING_UP, luigi->posX / ONE_PIXEL, luigi->posY / ONE_PIXEL,
+                    luigi->posZ / ONE_PIXEL, luigi);
     luigi->drawGroup = 0;
     luigi->drawDepth = 0;
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
@@ -2234,13 +2248,13 @@ static void thunder_adv_blast_hop(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            path_set_end(luigi, TO_PIXELS(luigi->baseX) + luigi->ofsX - 24,
-                         TO_PIXELS(luigi->baseY) + luigi->ofsY, 0, -1);
+            path_set_end(luigi, luigi->baseX / ONE_PIXEL + luigi->ofsX - 24,
+                         luigi->baseY / ONE_PIXEL + luigi->ofsY, 0, -1);
 
             u16 peak = 48;
 
             luigi->arcHeight = peak;
-            path_set_jump_speed(luigi, FIXED(6));
+            path_set_jump_speed(luigi, 0x600);
         }
 
         self->state = thunder_adv_blast_land;
@@ -2255,8 +2269,8 @@ static void thunder_adv_blast_land(struct Actor *self)
     if (luigi->arrived)
     {
         play_sound(SE_FALL_FLAT, -1);
-        effect_spawn_at(EFFECT_LANDING, TO_PIXELS(luigi->posX), TO_PIXELS(luigi->posY),
-                        TO_PIXELS(luigi->posZ), luigi);
+        effect_spawn_at(EFFECT_LANDING, luigi->posX / ONE_PIXEL, luigi->posY / ONE_PIXEL,
+                        luigi->posZ / ONE_PIXEL, luigi);
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
@@ -2289,8 +2303,9 @@ static void thunder_adv_blast_return(struct Actor *self)
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
             struct ActorPart *home = mario->part;
-            path_set_end(mario, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(mario, FIXED(4));
+            path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(mario, 0x400);
         }
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -2309,8 +2324,9 @@ static void thunder_adv_blast_return(struct Actor *self)
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
             struct ActorPart *home = luigi->part;
-            path_set_end(luigi, TO_PIXELS(home->homeX), TO_PIXELS(home->homeY), TO_PIXELS(home->homeZ), -1);
-            path_set_speed(luigi, FIXED(4));
+            path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
+                         -1);
+            path_set_speed(luigi, 0x400);
         }
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
@@ -2337,7 +2353,7 @@ static void thunder_adv_enemy_blasted(struct Actor *self)
     if (self->part->tmpl->reaction & AVOIDS_HAMMER)
     {
         luigi->statusArg = 72;
-        luigi->statusExtra = FIXED(0.95);
+        luigi->statusExtra = 0xF3;
 
         bro_attack_hit(luigi, self, 0, 0,
                        HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | (6 << 8) | HIT_THUNDER | HIT_PIERCES |
@@ -2345,8 +2361,8 @@ static void thunder_adv_enemy_blasted(struct Actor *self)
         luigi->count++;
         if (self->part->hp > 0 || self->part->staysUp)
         {
-            s32 aimX = TO_PIXELS(self->baseX) + self->ofsX;
-            s32 aimY = TO_PIXELS(self->baseY) + self->ofsY;
+            s32 aimX = self->baseX / ONE_PIXEL + self->ofsX;
+            s32 aimY = self->baseY / ONE_PIXEL + self->ofsY;
 
             effect_spawn_at(EFFECT_THUNDER_HIT, aimX, aimY, 0, self);
         }
@@ -2357,7 +2373,7 @@ static void thunder_adv_enemy_blasted(struct Actor *self)
 
     self->part->staysUp = 1;
     luigi->statusArg = 72;
-    luigi->statusExtra = FIXED(0.95);
+    luigi->statusExtra = 0xF3;
 
     bro_attack_hit(luigi, self, 0, 0,
                    HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | (6 << 8) | HIT_THUNDER | HIT_PIERCES |
@@ -2365,8 +2381,8 @@ static void thunder_adv_enemy_blasted(struct Actor *self)
     luigi->count++;
     if (self->part->hp > 0 || self->part->staysUp)
     {
-        s32 aimX = TO_PIXELS(self->baseX) + self->ofsX;
-        s32 aimY = TO_PIXELS(self->baseY) + self->ofsY;
+        s32 aimX = self->baseX / ONE_PIXEL + self->ofsX;
+        s32 aimY = self->baseY / ONE_PIXEL + self->ofsY;
 
         effect_spawn_at(EFFECT_THUNDER_HIT, aimX, aimY, 0, self);
     }
@@ -2389,10 +2405,10 @@ static void thunder_adv_enemy_blasted(struct Actor *self)
     if (self->side == SIDE_HERO || self->side == SIDE_ENEMY)
     {
         part = self->part;
-        path_set_end(self, TO_PIXELS(part->homeX), TO_PIXELS(part->homeY), TO_PIXELS(part->homeZ), -1);
+        path_set_end(self, part->homeX / ONE_PIXEL, part->homeY / ONE_PIXEL, part->homeZ / ONE_PIXEL, -1);
 
-        self->arcHeight = TO_PIXELS(self->part->homeZ) + 64;
-        path_set_jump_speed(self, FIXED(5.5));
+        self->arcHeight = self->part->homeZ / ONE_PIXEL + 64;
+        path_set_jump_speed(self, 0x580);
     }
 
     self->state = thunder_adv_blasted_land;

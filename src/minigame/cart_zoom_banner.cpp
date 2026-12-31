@@ -58,8 +58,8 @@ u32 ZoomBanner::step()
     switch (state)
     {
     case ZOOM_BANNER_GROW:
-        sprite->scaleX = SINE(phase) * 2;
-        sprite->scaleY = SINE(phase) * 2;
+        sprite->scaleX = gSineTable[phase & 0xFF] / 64 * 2;
+        sprite->scaleY = gSineTable[phase & 0xFF] / 64 * 2;
 
         angle += 512;
         if (phase > 64)
@@ -67,8 +67,8 @@ u32 ZoomBanner::step()
         break;
 
     case ZOOM_BANNER_SHRINK:
-        sprite->scaleX = SINE(phase) * 2;
-        sprite->scaleY = SINE(phase) * 2;
+        sprite->scaleX = gSineTable[phase & 0xFF] / 64 * 2;
+        sprite->scaleY = gSineTable[phase & 0xFF] / 64 * 2;
 
         angle += FULL_TURN / 64;
 

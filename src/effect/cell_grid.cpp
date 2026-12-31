@@ -45,20 +45,20 @@ void CellGrid::run()
         {
             struct OamAffineParams *affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + k;
 
-            affine->pa = DIV(FIXED(32), cellW);
+            affine->pa = DIV(0x2000, cellW);
             affine->pb = 0;
             affine->pc = 0;
-            affine->pd = DIV(FIXED(32), cellH);
+            affine->pd = DIV(0x2000, cellH);
             visible |= 1 << k;
         }
         else if (angle < 64)
         {
             struct OamAffineParams *affine;
-            s32 t = COSINE(angle);
-            s32 a = cellW * (t + FIXED(1)) / 2;
-            s32 c = (t - FIXED(1)) * cellH / 2;
-            s32 b = cellW * (t - FIXED(1)) / 2;
-            s32 d = (t + FIXED(1)) * cellH / 2;
+            s32 t = gCosineTable[angle & 0xFF] / 64;
+            s32 a = cellW * (t + 0x100) / 2;
+            s32 c = (t - 0x100) * cellH / 2;
+            s32 b = cellW * (t - 0x100) / 2;
+            s32 d = (t + 0x100) * cellH / 2;
 
             t = (a * d - c * b) / 256; /* the determinant */
 

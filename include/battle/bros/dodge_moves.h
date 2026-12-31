@@ -15,6 +15,6 @@
 
 /* Start speed of the swing, in 256ths of a degree per frame */
 #define MARIO_SWING_SPEED -460
-#define LUIGI_SWING_SPEED PIXELS(10)
+#define LUIGI_SWING_SPEED (10 * ONE_PIXEL)
 
 #endif

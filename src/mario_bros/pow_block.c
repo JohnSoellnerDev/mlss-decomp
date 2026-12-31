@@ -48,7 +48,8 @@ void mb_players_pow(u8 id)
  * cells become those of the flatter block. The original does not check whether there is a free actor. */
 void mb_pow_hit(struct MbPlayer *player, s16 x, s16 y, u8 cell)
 {
-    if (gMb.game->powShake == SHAKE_NONE && CELL_IS_POW(cell) && player->vy <= 0)
+    if (gMb.game->powShake == SHAKE_NONE && (cell >= CELL_POW && cell <= CELL_POW_HIT_TWICE + 3) &&
+        player->vy <= 0)
     {
         u8 hits;
         u8 boxH;
@@ -101,7 +102,8 @@ void mb_pow_hit(struct MbPlayer *player, s16 x, s16 y, u8 cell)
         }
 
         y &= ~7;
-        if (CELL_IS_POW_BOTTOM(cell))
+        if ((cell >= CELL_POW + 2 && cell <= CELL_POW + 3) || cell == CELL_POW_HIT_ONCE + 2 ||
+            cell == CELL_POW_HIT_ONCE + 3 || cell == CELL_POW_HIT_TWICE + 2 || cell == CELL_POW_HIT_TWICE + 3)
             y -= 8;
 
         index = mb_actor_spawn(ACTOR_POW, x << 8, y << 8);
@@ -173,7 +175,8 @@ u16 mb_pow_lift(struct MbPlayer *player, s16 x, s16 y, u8 cell)
         if (cell == CELL_POW + 1 || cell == CELL_POW + 3 || cell == CELL_POW_HIT_ONCE + 1 ||
             cell == CELL_POW_HIT_ONCE + 3 || cell == CELL_POW_HIT_TWICE + 1 || cell == CELL_POW_HIT_TWICE + 3)
             x -= 8;
-        if (CELL_IS_POW_BOTTOM(cell))
+        if ((cell >= CELL_POW + 2 && cell <= CELL_POW + 3) || cell == CELL_POW_HIT_ONCE + 2 ||
+            cell == CELL_POW_HIT_ONCE + 3 || cell == CELL_POW_HIT_TWICE + 2 || cell == CELL_POW_HIT_TWICE + 3)
             y -= 8;
         mb_cell_set_block(CELL_AIR, x, y);
     }
@@ -380,7 +383,7 @@ void mb_pow_state_thrown(struct MbActor *actor)
     {
         u8 cell = gMb.game->tileKindAt(x, y);
 
-        if (cell != CELL_AIR && !CELL_IS_BACKGROUND(cell))
+        if (cell != CELL_AIR && (cell < CELL_BACKGROUND || cell > CELL_BACKGROUND_LAST))
         {
             actor->vy = -0x200;
             actor->state = POW_HIT;

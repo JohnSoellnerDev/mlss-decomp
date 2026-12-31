@@ -74,16 +74,16 @@ bool path_step(struct Actor *obj)
         }
         else
         {
-            height = parabola_height(progress, obj->dhStep, obj->ground, PIXELS(obj->arcHeight));
+            height = parabola_height(progress, obj->dhStep, obj->ground, obj->arcHeight * ONE_PIXEL);
         }
 
         obj->posZ = height;
         return true;
     }
 
-    obj->posX = PIXELS(((struct PathEnds *)&obj->targetX)->to);
-    obj->posY = PIXELS(((struct PathEnds *)&obj->targetY)->to);
-    obj->posZ = PIXELS(((struct PathEnds *)&obj->targetZ)->to);
+    obj->posX = ((struct PathEnds *)&obj->targetX)->to * ONE_PIXEL;
+    obj->posY = ((struct PathEnds *)&obj->targetY)->to * ONE_PIXEL;
+    obj->posZ = ((struct PathEnds *)&obj->targetZ)->to * ONE_PIXEL;
     obj->arrived = 1;
 
     return false;
@@ -100,19 +100,19 @@ bool path_jump_step(struct Actor *obj)
     {
         obj->posX = ((obj->targetX >> 16) * progress + (s16)obj->targetX * (PATH_END - progress)) / 64;
         obj->posY = ((obj->targetY >> 16) * progress + (s16)obj->targetY * (PATH_END - progress)) / 64;
-        obj->posZ = parabola_height(progress, obj->dhStep, obj->ground, PIXELS(obj->arcHeight));
+        obj->posZ = parabola_height(progress, obj->dhStep, obj->ground, obj->arcHeight * ONE_PIXEL);
         return true;
     }
 
-    obj->posX = PIXELS(((struct PathEnds *)&obj->targetX)->to);
-    obj->posY = PIXELS(((struct PathEnds *)&obj->targetY)->to);
+    obj->posX = ((struct PathEnds *)&obj->targetX)->to * ONE_PIXEL;
+    obj->posY = ((struct PathEnds *)&obj->targetY)->to * ONE_PIXEL;
 
-    obj->posZ = parabola_height(progress, obj->dhStep, obj->ground, PIXELS(obj->arcHeight));
+    obj->posZ = parabola_height(progress, obj->dhStep, obj->ground, obj->arcHeight * ONE_PIXEL);
     if (obj->posZ < 0)
     {
         /* landed */
-        obj->posX = PIXELS(((struct PathEnds *)&obj->targetX)->to);
-        obj->posY = PIXELS(((struct PathEnds *)&obj->targetY)->to);
+        obj->posX = ((struct PathEnds *)&obj->targetX)->to * ONE_PIXEL;
+        obj->posY = ((struct PathEnds *)&obj->targetY)->to * ONE_PIXEL;
         obj->posZ = 0;
         obj->arrived = 1;
         return false;
@@ -139,15 +139,15 @@ bool path_accel_step(struct Actor *obj)
         s32 dy = (obj->targetY >> 16) - (s16)obj->targetY;
         s32 dh = (obj->targetZ >> 16) - (s16)obj->targetZ;
 
-        obj->posX = PIXELS((s16)obj->targetX) + (dx * dist) / PATH_END;
-        obj->posY = PIXELS((s16)obj->targetY) + (dy * dist) / PATH_END;
-        obj->posZ = PIXELS((s16)obj->targetZ) + (dh * dist) / PATH_END;
+        obj->posX = (s16)obj->targetX * ONE_PIXEL + (dx * dist) / PATH_END;
+        obj->posY = (s16)obj->targetY * ONE_PIXEL + (dy * dist) / PATH_END;
+        obj->posZ = (s16)obj->targetZ * ONE_PIXEL + (dh * dist) / PATH_END;
         return true;
     }
 
-    obj->posX = PIXELS(((struct PathEnds *)&obj->targetX)->to);
-    obj->posY = PIXELS(((struct PathEnds *)&obj->targetY)->to);
-    obj->posZ = PIXELS(((struct PathEnds *)&obj->targetZ)->to);
+    obj->posX = ((struct PathEnds *)&obj->targetX)->to * ONE_PIXEL;
+    obj->posY = ((struct PathEnds *)&obj->targetY)->to * ONE_PIXEL;
+    obj->posZ = ((struct PathEnds *)&obj->targetZ)->to * ONE_PIXEL;
     obj->arrived = 1;
 
     return false;
@@ -178,7 +178,7 @@ void path_set_speed(struct Actor *obj, u32 speed)
     s32 dx = (obj->targetX >> 16) - (s16)obj->targetX;
     s32 dy = (obj->targetY >> 16) - (s16)obj->targetY;
     s32 dh = (obj->targetZ >> 16) - (s16)obj->targetZ;
-    s32 distance = SQRT(dx * dx + dy * dy + dh * dh);
+    s32 distance = gSqrt(dx * dx + dy * dy + dh * dh);
     s32 rate;
 
     if (distance != 0)
@@ -204,10 +204,10 @@ void path_set_jump_speed(struct Actor *obj, u32 speed)
     s32 root;
 
     struct PathEnds *th = (struct PathEnds *)&obj->targetZ;
-    s32 lo = PIXELS(th->from);
-    s32 hi = PIXELS(th->to);
+    s32 lo = th->from * ONE_PIXEL;
+    s32 hi = th->to * ONE_PIXEL;
     s32 step = obj->arcHeight;
-    u32 clamped = arc_through_peak(&outA, &outB, lo, hi, PIXELS(step));
+    u32 clamped = arc_through_peak(&outA, &outB, lo, hi, step * ONE_PIXEL);
 
     obj->arcHeight = clamped;
     step = (s16)clamped;
@@ -221,7 +221,7 @@ void path_set_jump_speed(struct Actor *obj, u32 speed)
     dy = toY - fromY;
 
     sum = DIV(((outA * (step - th->from)) / 64) * outA, outB * (outB / 64));
-    root = SQRT(dx * dx + dy * dy + sum * sum);
+    root = gSqrt(dx * dx + dy * dy + sum * sum);
 
     obj->motionStart = root != 0 ? DIV((speed << 6) + root / 2, root) : PATH_END;
     obj->arrived = 0;
@@ -235,8 +235,8 @@ void path_set_accel(struct Actor *obj, u32 startSpeed, u32 accel)
     s32 dx = (obj->targetX >> 16) - (s16)obj->targetX;
     s32 dy = (obj->targetY >> 16) - (s16)obj->targetY;
     s32 dz = (obj->targetZ >> 16) - (s16)obj->targetZ;
-    s32 dist = SQRT(dx * dx + dy * dy + dz * dz);
-    s32 endSpeed = SQRT((((dist << 1) * accel) << 8) + startSpeed * startSpeed);
+    s32 dist = gSqrt(dx * dx + dy * dy + dz * dz);
+    s32 endSpeed = gSqrt((((dist << 1) * accel) << 8) + startSpeed * startSpeed);
     s32 step;
 
     obj->ground = DIV((endSpeed - startSpeed) << 8, endSpeed + startSpeed);
@@ -394,9 +394,9 @@ bool path_advance_flagged(struct Actor *obj)
 /* Sets a path from the current position to (toX, toY, toH), in pixels. */
 void path_set_end(struct Actor *obj, s32 toX, s32 toY, s32 toH, s32 speed)
 {
-    obj->targetX = (toX << 16) | (TO_PIXELS(obj->baseX) & 0xFFFF);
-    obj->targetY = (toY << 16) | (TO_PIXELS(obj->baseY) & 0xFFFF);
-    obj->targetZ = (toH << 16) | (TO_PIXELS(obj->baseZ) & 0xFFFF);
+    obj->targetX = (toX << 16) | ((obj->baseX / ONE_PIXEL) & 0xFFFF);
+    obj->targetY = (toY << 16) | ((obj->baseY / ONE_PIXEL) & 0xFFFF);
+    obj->targetZ = (toH << 16) | ((obj->baseZ / ONE_PIXEL) & 0xFFFF);
     obj->ground = 0;
     obj->progress = 0;
 
@@ -426,7 +426,7 @@ void path_set_frames(struct Actor *obj, s32 frames)
     if (frames != 0)
     {
         obj->progress = 0;
-        obj->motionSpeed = FIXED(1);
+        obj->motionSpeed = 0x100;
         obj->motionStart = DIV(frames / 2 + PATH_END, frames);
     }
 }

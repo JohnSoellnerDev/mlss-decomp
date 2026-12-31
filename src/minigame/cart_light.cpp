@@ -19,7 +19,7 @@ CartLight::CartLight()
     scroll.x = 0;
     scroll.y = 0;
     offset.x = 0;
-    offset.y = -PIXELS(100);
+    offset.y = -100 * ONE_PIXEL;
 
     wobbleX = 0;
     wobbleY = 0;
@@ -52,13 +52,13 @@ void CartLight::move_by_keys()
 {
     /* Moves the this 4 pixels a frame with the held D-pad. */
     if (gSys.keys[0].held & DPAD_RIGHT)
-        offset.x += PIXELS(4);
+        offset.x += 4 * ONE_PIXEL;
     if (gSys.keys[0].held & DPAD_LEFT)
-        offset.x -= PIXELS(4);
+        offset.x -= 4 * ONE_PIXEL;
     if (gSys.keys[0].held & DPAD_DOWN)
-        offset.y += PIXELS(4);
+        offset.y += 4 * ONE_PIXEL;
     if (gSys.keys[0].held & DPAD_UP)
-        offset.y -= PIXELS(4);
+        offset.y -= 4 * ONE_PIXEL;
 }
 
 /* Moves the light with the D-pad. While it may change, it grows to its target size or else shrinks a little
@@ -100,13 +100,13 @@ void CartLight::follow_mario(struct Vec2 *mario)
     s32 x = offset.x + mario->x;
     s32 y = offset.y + mario->y;
 
-    if (x > PIXELS(SCREEN_WIDTH))
-        offset.x = PIXELS(SCREEN_WIDTH) - mario->x;
+    if (x > SCREEN_WIDTH * ONE_PIXEL)
+        offset.x = SCREEN_WIDTH * ONE_PIXEL - mario->x;
     else if (x < 0)
         offset.x = -mario->x;
 
-    if (y > PIXELS(SCREEN_HEIGHT))
-        offset.y = PIXELS(SCREEN_HEIGHT) - mario->y;
+    if (y > SCREEN_HEIGHT * ONE_PIXEL)
+        offset.y = SCREEN_HEIGHT * ONE_PIXEL - mario->y;
     else if (y < 0)
         offset.y = -mario->y;
 
@@ -115,7 +115,7 @@ void CartLight::follow_mario(struct Vec2 *mario)
         wobblePhase += 12;
         if (wobblePhase >= 256)
             wobblePhase = 0;
-        wobbleY = lastWobbleY = COSINE(wobblePhase) * 3;
+        wobbleY = lastWobbleY = gCosineTable[wobblePhase & 0xFF] / 64 * 3;
         offset.x += wobbleX;
         offset.y += wobbleY;
     }
@@ -154,7 +154,7 @@ void CartLight::build_rows(struct Vec2 *mario)
             else
             {
                 dy = line - centerY;
-                halfWidth = SQRT(radius * radius - dy * dy);
+                halfWidth = gSqrt(radius * radius - dy * dy);
 
                 left = centerX - halfWidth;
                 if (left <= 0)
@@ -206,7 +206,7 @@ u32 CartLight::hits(struct Vec2 *point, struct Vec2 *mario)
     s32 radius;
     s32 dist;
 
-    dist = SQRT(dx * dx + dy * dy);
+    dist = gSqrt(dx * dx + dy * dy);
     radius = scale / 256 * this->radius;
     radius = radius * 3 / 4;
     if (dist < radius)

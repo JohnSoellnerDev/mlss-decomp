@@ -302,7 +302,7 @@ static s32 unit_distance(struct FieldObj *a, struct FieldObj *b)
     s32 dx = a->posX - b->posX;
     s32 dy = a->posY - b->posY;
 
-    return SQRT(dx * dx + dy * dy);
+    return gSqrt(dx * dx + dy * dy);
 }
 
 /* One frame of the room's task: another step of loading, or the room itself (Room::update). */
@@ -398,7 +398,7 @@ void Room::run()
         exits = room_get_exits(room);
 
         this->script->reset();
-        MEM_FILL(0, entries, sizeof(entries));
+        gMemFill(0, entries, sizeof(entries));
         build_entries(objList);
         if (fromSave)
         {
@@ -409,10 +409,10 @@ void Room::run()
             front = (struct Bro *)entries[leader];
             back = (struct Bro *)entries[leader ^ 1];
             front->defaultRecord = bro->dir;
-            front->posX = PIXELS(bro->x);
-            front->posY = PIXELS(bro->y);
-            front->posZ = PIXELS(bro->z);
-            front->zOffset = PIXELS(bro->zOffset);
+            front->posX = bro->x * ONE_PIXEL;
+            front->posY = bro->y * ONE_PIXEL;
+            front->posZ = bro->z * ONE_PIXEL;
+            front->zOffset = bro->zOffset * ONE_PIXEL;
             front->solidToBros = 0;
 
             front->stoppedByBros = front->touchable = together ^ 1;
@@ -421,10 +421,10 @@ void Room::run()
             if (partner->room == room)
             {
                 back->defaultRecord = partner->dir;
-                back->posX = PIXELS(partner->x);
-                back->posY = PIXELS(partner->y);
-                back->posZ = PIXELS(partner->z);
-                back->zOffset = PIXELS(partner->zOffset);
+                back->posX = partner->x * ONE_PIXEL;
+                back->posY = partner->y * ONE_PIXEL;
+                back->posZ = partner->z * ONE_PIXEL;
+                back->zOffset = partner->zOffset * ONE_PIXEL;
                 back->solidToBros = 0;
 
                 back->stoppedByBros = back->touchable = together ^ 1;
@@ -438,10 +438,10 @@ void Room::run()
                 leftBro = leader ^ 1;
                 leftBroRoom = partner->room;
                 leftBroDir = partner->dir;
-                leftBroX = PIXELS(partner->x);
-                leftBroY = PIXELS(partner->y);
-                leftBroZ = PIXELS(partner->z);
-                leftBroZOffset = PIXELS(partner->zOffset);
+                leftBroX = partner->x * ONE_PIXEL;
+                leftBroY = partner->y * ONE_PIXEL;
+                leftBroZ = partner->z * ONE_PIXEL;
+                leftBroZOffset = partner->zOffset * ONE_PIXEL;
                 other = back;
                 other->visible = 0;
                 other->active = 0;
@@ -469,8 +469,8 @@ void Room::run()
                 buttons[leader ^ 1].savedPosB[0] = 0;
         }
 
-        walkSpeed = this->underwater ? PIXELS(1) : PIXELS(2);
-        animSpeed = ANIM_SPEED(1) >> this->underwater;
+        walkSpeed = this->underwater ? ONE_PIXEL : 2 * ONE_PIXEL;
+        animSpeed = 16 >> this->underwater;
         build_blocks();
         state = ROOM_LOAD_TEXT;
         break;
@@ -734,7 +734,7 @@ void Room::run()
                     back->posX = front->posX;
                     back->posY = front->posY;
                     back->posZ = front->posZ;
-                    back->zOffset = front->zOffset + PIXELS(23);
+                    back->zOffset = front->zOffset + 23 * ONE_PIXEL;
 
                     back->action = front->action = BRO_BARREL_RIDE;
                     back->busy = front->busy = 1;
@@ -789,10 +789,10 @@ void Room::run()
                 back->posZ = front->posZ;
                 back->zOffset = front->zOffset;
 
-                if (back->start_straight_move(MOVE_BY_SPEED, 0, TO_PIXELS(front->posX),
-                                              TO_PIXELS(front->posY), TO_PIXELS(front->posZ), walkSpeed))
+                if (back->start_straight_move(MOVE_BY_SPEED, 0, front->posX / ONE_PIXEL,
+                                              front->posY / ONE_PIXEL, front->posZ / ONE_PIXEL, walkSpeed))
                 {
-                    while (unit_distance(back, front) > CELLS(1) || bro_is_stuck(back))
+                    while (unit_distance(back, front) > ONE_CELL || bro_is_stuck(back))
                     {
                         back->step_move(entries);
                         if (!back->move_running())
@@ -961,10 +961,10 @@ void Room::run()
                 top = front->posZ;
             }
 
-            start_scroll(1, 0, TO_PIXELS(front->posX) - SCREEN_WIDTH / 2,
-                         TO_PIXELS(front->posY - top) -
+            start_scroll(1, 0, front->posX / ONE_PIXEL - SCREEN_WIDTH / 2,
+                         (front->posY - top) / ONE_PIXEL -
                              (front->jumpFrame != -1 ? followBottom : jumpFollowBottom),
-                         FIXED(12));
+                         0xC00);
             battleScrolling = 1;
         }
 
@@ -1549,8 +1549,8 @@ void Room::update()
                 back->attached->depth = support->sprite->depth - 1;
         }
 
-        if (TO_PIXELS(front->posY) < TO_PIXELS(back->posY) ||
-            (TO_PIXELS(front->posY) == TO_PIXELS(back->posY) && drawnInFront == 2))
+        if (front->posY / ONE_PIXEL < back->posY / ONE_PIXEL ||
+            (front->posY / ONE_PIXEL == back->posY / ONE_PIXEL && drawnInFront == 2))
         {
             front->sort_among(entries, entryCount);
             back->sort_among(entries, entryCount);
@@ -2031,10 +2031,10 @@ void Room::write_save()
     lead = &saved->bros[leader];
     lead->room = room;
     lead->dir = front->dir;
-    lead->x = TO_PIXELS(front->posX);
-    lead->y = TO_PIXELS(front->posY);
-    lead->z = TO_PIXELS(front->posZ);
-    lead->zOffset = TO_PIXELS(front->zOffset);
+    lead->x = front->posX / ONE_PIXEL;
+    lead->y = front->posY / ONE_PIXEL;
+    lead->z = front->posZ / ONE_PIXEL;
+    lead->zOffset = front->zOffset / ONE_PIXEL;
 
     partner = &saved->bros[leader ^ 1];
 
@@ -2042,10 +2042,10 @@ void Room::write_save()
     {
         partner->room = room;
         partner->dir = back->dir;
-        partner->x = TO_PIXELS(back->posX);
-        partner->y = TO_PIXELS(back->posY);
-        partner->z = TO_PIXELS(back->posZ);
-        partner->zOffset = TO_PIXELS(back->zOffset);
+        partner->x = back->posX / ONE_PIXEL;
+        partner->y = back->posY / ONE_PIXEL;
+        partner->z = back->posZ / ONE_PIXEL;
+        partner->zOffset = back->zOffset / ONE_PIXEL;
     }
     else
     {
@@ -2054,10 +2054,10 @@ void Room::write_save()
         partner->room = leftBroRoom;
         dir = leftBroDir;
         ((s8 *)partner)[2] = (((s8 *)partner)[2] & ~7) | dir;
-        partner->x = TO_PIXELS(leftBroX);
-        partner->y = TO_PIXELS(leftBroY);
-        partner->z = TO_PIXELS(leftBroZ);
-        partner->zOffset = TO_PIXELS(leftBroZOffset);
+        partner->x = leftBroX / ONE_PIXEL;
+        partner->y = leftBroY / ONE_PIXEL;
+        partner->z = leftBroZ / ONE_PIXEL;
+        partner->zOffset = leftBroZOffset / ONE_PIXEL;
     }
 }
 
@@ -2078,9 +2078,9 @@ u32 Room::find_bean_spot(struct FieldObj *entry)
     if (beanSpotCount != 0)
     {
         spot = beanSpots;
-        x = TO_PIXELS(entry->posX);
-        y = TO_PIXELS(entry->posY);
-        tileZ = entry->posZ / PIXELS(8);
+        x = entry->posX / ONE_PIXEL;
+        y = entry->posY / ONE_PIXEL;
+        tileZ = entry->posZ / (8 * ONE_PIXEL);
 
         for (i = 0; i < beanSpotCount; spot++, i++)
         {
@@ -2093,9 +2093,9 @@ u32 Room::find_bean_spot(struct FieldObj *entry)
             if (entry->index != 1 && !spot->hidden)
                 continue;
 
-            left = CELL_PIXELS(spot->tileX);
+            left = spot->tileX * 16;
             right = left + 15;
-            top = CELL_PIXELS(spot->tileY);
+            top = spot->tileY * 16;
             bottom = top + 15;
             left += 4;
             right -= 4;
@@ -2152,8 +2152,8 @@ void Room::show_popup(s32 x, s32 y, s32 z, s32 h, s32 drop, bool unused, bool so
         }
     }
 
-    x = TO_PIXELS(x);
-    y = TO_PIXELS(y - z - h);
+    x = x / ONE_PIXEL;
+    y = (y - z - h) / ONE_PIXEL;
     sprite_set_anim(slot->sprite, picture, 0, NULL, 0);
     sprite_enlist(slot->sprite);
     slot->sprite->endMode = ANIM_VANISH;
@@ -2306,9 +2306,9 @@ void Room::build_entries(u32 def)
             entry = new (1, "FPC", 1) Bro(def, index);
 
             if (underwater)
-                entry->set_speeds(FIXED(1), FIXED(1), 210, 13);
+                entry->set_speeds(0x100, 0x100, 210, 13);
             else
-                entry->set_speeds(FIXED(2), FIXED(2), FIXED(5.172), DEFAULT_GRAVITY);
+                entry->set_speeds(0x200, 0x200, 0x52C, DEFAULT_GRAVITY);
 
             ((struct Bro *)entry)->button = &buttons[index];
             entries[index] = entry;
@@ -2409,7 +2409,7 @@ void Room::build_entries(u32 def)
         }
 
         entries[index]->savedSolidToBros = entries[index]->solidToBros;
-        entries[index]->animSpeed = ANIM_SPEED(1) >> underwater;
+        entries[index]->animSpeed = 16 >> underwater;
         entries[index]->index = index;
     }
 
@@ -2499,8 +2499,8 @@ void Room::restore_display()
     if (restoresBg0)
     {
         REG_BUF_BG0CNT = savedBg0Cnt;
-        MEM_FILL(0, BG_TILES(3, 0), TILE_SIZE_4BPP);
-        MEM_FILL(0, BG_MAP(25), BG_MAP_SIZE);
+        gMemFill(0, BG_TILES(3, 0), TILE_SIZE_4BPP);
+        gMemFill(0, BG_MAP(25), BG_MAP_SIZE);
         restoresBg0 = 0;
     }
 
@@ -2606,8 +2606,8 @@ void Room::start_circle_wipe(u32 mode, u32 duration, s16 x, s16 y)
 
     script->clear_text_box();
     messageDelay = 0;
-    MEM_FILL(ALL_PIXELS(9), BG_TILES(3, 0), TILE_SIZE_4BPP);
-    MEM_FILL(TWICE(TILEMAP_PALETTE(15)), BG_MAP(25), BG_MAP_SIZE);
+    gMemFill(ALL_PIXELS(9), BG_TILES(3, 0), TILE_SIZE_4BPP);
+    gMemFill(TWICE(TILEMAP_PALETTE(15)), BG_MAP(25), BG_MAP_SIZE);
 
     switch (mode)
     {
@@ -2641,7 +2641,7 @@ void Room::start_circle_wipe(u32 mode, u32 duration, s16 x, s16 y)
         distX = pos < SCREEN_WIDTH / 2 ? SCREEN_WIDTH - pos : pos;
         pos = y;
         distY = pos < SCREEN_HEIGHT / 2 ? SCREEN_HEIGHT - pos : pos;
-        circleWipe.radius = SQRT(distX * distX + distY * distY);
+        circleWipe.radius = gSqrt(distX * distX + distY * distY);
         wipe = new (0, "WIPE", 0) WipeTask(1, "WIPE", mode - FADE_CIRCLE_OPEN + WIPE_CIRCLE_OPEN, duration,
                                            &circleWipe, 3, 62, room_circle_wipe_done);
         fadeColour = 0;
@@ -2894,8 +2894,8 @@ void Room::stop_waves()
 /* Shows a popup above an object, `offset` pixels higher than usual. */
 void Room::show_popup_above(struct FieldObj *entry, u32 count, bool unused, s32 offset, bool sound)
 {
-    show_popup(entry->posX, entry->posY, entry->posZ, entry->zOffset + PIXELS(15) + PIXELS(offset), count,
-               unused, sound);
+    show_popup(entry->posX, entry->posY, entry->posZ, entry->zOffset + 15 * ONE_PIXEL + offset * ONE_PIXEL,
+               count, unused, sound);
 }
 
 void Room::hide_popups()
@@ -3065,12 +3065,12 @@ void Room::take_exit()
         case DIR8_UP:
         case DIR8_DOWN:
             posX = exitOffsetX;
-            posY = PIXELS(15);
+            posY = 15 * ONE_PIXEL;
             break;
 
         case DIR8_RIGHT:
         case DIR8_LEFT:
-            posX = PIXELS(8);
+            posX = 8 * ONE_PIXEL;
             posY = exitOffsetY;
             break;
         }
@@ -3080,8 +3080,8 @@ void Room::take_exit()
     }
     else
     {
-        posX = (exit->cellX << 12) + PIXELS(8) + PIXELS(exit->pixelX);
-        posY = (exit->cellY << 12) + PIXELS(15) + PIXELS(exit->pixelY);
+        posX = (exit->cellX << 12) + 8 * ONE_PIXEL + exit->pixelX * ONE_PIXEL;
+        posY = (exit->cellY << 12) + 15 * ONE_PIXEL + exit->pixelY * ONE_PIXEL;
     }
 
     for (i = 0; i < ACTIONS_ENDED_BY_EXIT; i++)
@@ -3095,7 +3095,8 @@ void Room::take_exit()
 
     change_room(this->exit->room, this->exit->walkIn, this->exit->dir, posX, posY,
                 this->exit->toUpperFloor == 0 ? ENTER_ON_FLOOR : ENTER_ON_UPPER_FLOOR,
-                front->zOffset > PIXELS(30) ? PIXELS(30) : front->zOffset, 0, ENTER_MUSIC_IF_OTHER, true);
+                front->zOffset > 30 * ONE_PIXEL ? 30 * ONE_PIXEL : front->zOffset, 0, ENTER_MUSIC_IF_OTHER,
+                true);
     this->exit = NULL;
 }
 
@@ -3298,7 +3299,7 @@ static void room_circle_wipe_done(void *shape)
     gSys.cpuCopy = 0;
     if (wipe->mode == FADE_CIRCLE_OPEN)
     {
-        MEM_FILL(0, BG_TILES(3, 0), TILE_SIZE_4BPP);
+        gMemFill(0, BG_TILES(3, 0), TILE_SIZE_4BPP);
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(21);
     }
 }
@@ -3358,7 +3359,7 @@ void Room::start_game_over()
         delete this;
 
         party_free();
-        MEM_FILL(0, gGameVars, sizeof(struct GameVars));
+        gMemFill(0, gGameVars, sizeof(struct GameVars));
 
         if (save_slot_in_use())
         {
@@ -3480,8 +3481,8 @@ void Room::camera_jump_to_entry(s32 idx, u32 snap)
         prevX = (u16)scrollX;
         prevY = scrollY;
         target = entries[idx];
-        relX = TO_PIXELS(target->posX) - prevX;
-        relY = TO_PIXELS(target->posY - target->posZ - target->zOffset) - prevY;
+        relX = target->posX / ONE_PIXEL - prevX;
+        relY = (target->posY - target->posZ - target->zOffset) / ONE_PIXEL - prevY;
 
         if (relX < followLeft || relX > followRight)
             scrollX = relX + prevX - SCREEN_WIDTH / 2;
@@ -3523,8 +3524,8 @@ void Room::camera_jump_to_entry(s32 idx, u32 snap)
         floorZ = target->jumpFrame >= 0 ? target->jumpStartZ : target->posZ;
         if (target->zOffset < 0)
             floorZ += target->zOffset;
-        focusFloorY = TO_PIXELS(target->posY - floorZ);
-        focusY = focusFloorY - TO_PIXELS(target->posZ + target->zOffset - floorZ);
+        focusFloorY = (target->posY - floorZ) / ONE_PIXEL;
+        focusY = focusFloorY - (target->posZ + target->zOffset - floorZ) / ONE_PIXEL;
     }
 
     camX = scrollX + shakeX;
@@ -3554,7 +3555,7 @@ void Room::camera_update(s32 focusIndex)
     {
         focus = entries[focusIndex];
         prevFocusX = focusX;
-        focusX = TO_PIXELS(focus->posX);
+        focusX = focus->posX / ONE_PIXEL;
         relX = focusX - scrollX - focus->spriteWidth / 2;
         relRight = relX + focus->spriteWidth;
         deadLeft = !cameraCentered ? followLeft : SCREEN_WIDTH / 2;
@@ -3574,9 +3575,9 @@ void Room::camera_update(s32 focusIndex)
         prevFocusY = focusY;
         floorZ = focus->jumpFrame >= 0 ? focus->jumpStartZ : focus->posZ + focus->zOffset;
         prevFloorZ = focus->jumpFrame >= 0 ? focus->jumpStartZ : focus->prev.posZ + focus->prev.zOffset;
-        prevFloorY = TO_PIXELS(focus->prev.posY - prevFloorZ);
-        focusFloorY = TO_PIXELS(focus->posY - floorZ);
-        focusY = focusFloorY - TO_PIXELS(focus->posZ + focus->zOffset - floorZ);
+        prevFloorY = (focus->prev.posY - prevFloorZ) / ONE_PIXEL;
+        focusFloorY = (focus->posY - floorZ) / ONE_PIXEL;
+        focusY = focusFloorY - (focus->posZ + focus->zOffset - floorZ) / ONE_PIXEL;
         relY = focusY - scrollY;
 
         if (focus->jumpFrame >= 0)
@@ -3726,7 +3727,7 @@ void Room::start_scroll(u32 mode, u32 relative, s32 targetX, s32 targetY, s16 sp
     {
         s32 dx = scrollToX - scrollFromX;
         s32 dy = scrollToY - scrollFromY;
-        s32 dist = SQRT(dx * dx + dy * dy);
+        s32 dist = gSqrt(dx * dx + dy * dy);
 
         scrollDuration = (dist << 8) / speed;
         scrollDuration++;
@@ -3996,8 +3997,8 @@ void Room::entry_screen_pos(u32 index, s32 *screenX, s32 *screenY)
 {
     struct FieldObj *entry = entries[index];
 
-    *screenX = TO_PIXELS(entry->posX) - camX;
-    *screenY = TO_PIXELS(entry->posY - entry->posZ - entry->zOffset) - camY;
+    *screenX = entry->posX / ONE_PIXEL - camX;
+    *screenY = (entry->posY - entry->posZ - entry->zOffset) / ONE_PIXEL - camY;
 }
 
 /* Whether Room::start_scroll still moves the camera. */

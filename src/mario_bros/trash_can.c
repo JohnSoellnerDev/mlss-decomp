@@ -87,7 +87,7 @@ void mb_trash_can_fall(struct MbActor *actor)
         cell = gMb.game->tileKindAt(x, y >> 8);
         if (cell != CELL_AIR)
         {
-            if (CELL_IS_BUMP(cell))
+            if (cell >= CELL_BUMP_LEFT && cell <= CELL_BUMP_RIGHT + 1)
             {
                 actor->inAir = true;
                 actor->vy = -CAN_BOUNCE_SPEED;

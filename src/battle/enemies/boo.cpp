@@ -104,22 +104,22 @@ static void boo_swoop_fly_up(struct Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, BOO_FLIES, SAME_SPRITE, 0);
-        obj->targetX = PIXELS(120);
-        obj->targetY = PIXELS(108);
-        obj->targetZ = PIXELS(64);
+        obj->targetX = 120 * ONE_PIXEL;
+        obj->targetY = 108 * ONE_PIXEL;
+        obj->targetZ = 64 * ONE_PIXEL;
 
         dx = obj->targetX - obj->baseX;
         dy = obj->targetY - obj->baseY;
         dz = obj->targetZ - obj->baseZ;
-        steps = SQRT(dx * dx + dy * dy + dz * dz) / FIXED(2);
+        steps = gSqrt(dx * dx + dy * dy + dz * dz) / 0x200;
 
         /* Sets how fast the height grows on a parabola: made positive, at least 2 */
         s32 curve = dz / (steps * steps);
 
         obj->work[SWOOP_CURVE] = curve > 1 ? curve : curve < 0 ? -curve : 2;
 
-        obj->dx = TO_PIXELS(dx);
-        obj->dy = TO_PIXELS(dy);
+        obj->dx = dx / ONE_PIXEL;
+        obj->dy = dy / ONE_PIXEL;
         obj->dh = steps;
         obj->timer = 0;
         play_sound(SE_BOO_SWOOP, -1);
@@ -133,8 +133,8 @@ static void boo_swoop_rise(struct Actor *obj)
     s32 hero; /* 1 Mario, 2 Luigi */
     s32 action;
 
-    obj->posX = PIXELS(obj->dx * obj->timer) / obj->dh + obj->part->homeX;
-    obj->posY = PIXELS(obj->dy * obj->timer) / obj->dh + obj->part->homeY;
+    obj->posX = obj->dx * obj->timer * ONE_PIXEL / obj->dh + obj->part->homeX;
+    obj->posY = obj->dy * obj->timer * ONE_PIXEL / obj->dh + obj->part->homeY;
     obj->posZ = (obj->timer * obj->timer) * obj->work[SWOOP_CURVE] + obj->part->homeZ;
 
     if (++obj->timer > obj->dh)
@@ -178,15 +178,15 @@ static void boo_swoop_hover(struct Actor *obj)
 
         dx = obj->targetX - obj->baseX;
         dy = obj->targetY - obj->baseY;
-        steps = SQRT(dx * dx + dy * dy) / 256;
+        steps = gSqrt(dx * dx + dy * dy) / 256;
 
         /* Sets how fast the obj->baseZ grows on a parabola: made positive, at least 2 */
         s32 curve = obj->baseZ / (steps * steps);
 
         obj->work[SWOOP_CURVE] = curve > 1 ? curve : curve < 0 ? -curve : 2;
 
-        obj->dx = TO_PIXELS(dx);
-        obj->dy = TO_PIXELS(dy);
+        obj->dx = dx / ONE_PIXEL;
+        obj->dy = dy / ONE_PIXEL;
         obj->dh = steps;
         obj->dhStep = 0;
 
@@ -251,9 +251,9 @@ static void boo_swoop_fly(struct Actor *obj)
     dist = obj->dhStep / 256;
     if (dist > obj->dh * 2)
     {
-        obj->posX = obj->targetX = PIXELS(256);
+        obj->posX = obj->targetX = 256 * ONE_PIXEL;
         obj->posY = obj->targetY = obj->part->homeY;
-        obj->posZ = PIXELS(300);
+        obj->posZ = 300 * ONE_PIXEL;
         sound_stop_song(SE_WHIRR);
 
         obj->state = boo_swoop_return;
@@ -275,15 +275,15 @@ static void boo_swoop_return(struct Actor *obj)
         dx = part->homeX - obj->posX;
         dy = part->homeY - obj->posY;
         dz = part->homeZ - obj->posZ;
-        steps = SQRT(dx * dx + dy * dy) / FIXED(3);
+        steps = gSqrt(dx * dx + dy * dy) / 0x300;
 
         /* Sets how fast the height grows on a parabola: made positive, at least 2 */
         s32 curve = dz / (steps * steps);
 
         obj->work[SWOOP_CURVE] = curve > 1 ? curve : curve < 0 ? -curve : 2;
 
-        obj->dx = TO_PIXELS(dx);
-        obj->dy = TO_PIXELS(dy);
+        obj->dx = dx / ONE_PIXEL;
+        obj->dy = dy / ONE_PIXEL;
         obj->dh = steps;
         obj->timer = 0;
         contact_list_remove(obj);
@@ -296,8 +296,8 @@ static void boo_swoop_fly_home(struct Actor *obj)
 {
     struct ActorPart *part;
 
-    obj->posX = PIXELS(obj->dx * obj->timer) / obj->dh + obj->targetX;
-    obj->posY = PIXELS(obj->dy * obj->timer) / obj->dh + obj->targetY;
+    obj->posX = obj->dx * obj->timer * ONE_PIXEL / obj->dh + obj->targetX;
+    obj->posY = obj->dy * obj->timer * ONE_PIXEL / obj->dh + obj->targetY;
     obj->posZ = ((obj->timer - obj->dh) * (obj->timer - obj->dh)) * obj->work[SWOOP_CURVE] + obj->part->homeZ;
 
     if (++obj->timer > obj->dh)
@@ -441,7 +441,7 @@ static s32 boo_swoop_on_jump(struct Actor *obj, struct Actor *partner, s32 face)
 
 static void boo_fall(struct Actor *obj)
 {
-    s32 remaining = obj->posZ - PIXELS(2);
+    s32 remaining = obj->posZ - 2 * ONE_PIXEL;
 
     obj->posZ = remaining;
     if (remaining <= 0)
@@ -465,11 +465,11 @@ static void boo_ambush_hide(struct Actor *obj)
     if (obj->sprite->animDone)
     {
         path_set_frames(obj, 32);
-        obj->posX = obj->target->part->homeX + PIXELS(32);
+        obj->posX = obj->target->part->homeX + 32 * ONE_PIXEL;
         obj->baseX = obj->posX;
         obj->posY = obj->target->part->homeY;
         obj->baseY = obj->posY;
-        obj->posZ = obj->target->part->homeZ + PIXELS(8);
+        obj->posZ = obj->target->part->homeZ + 8 * ONE_PIXEL;
         obj->baseZ = obj->posZ;
 
         sprite_hide(obj->sprite);
@@ -512,8 +512,8 @@ static void boo_ambush_dash(struct Actor *obj)
 {
     if (!path_advance(obj))
     {
-        path_set_end(obj, -32, TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ), FIXED(1));
-        path_set_speed(obj, FIXED(2));
+        path_set_end(obj, -32, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, 0x100);
+        path_set_speed(obj, 0x200);
         sprite_set_action(obj, BOO_BITES, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
 
@@ -531,14 +531,14 @@ static void boo_ambush_come_back(struct Actor *obj)
     {
         contact_list_remove(obj);
         part = obj->part;
-        obj->posX = PIXELS(256);
-        obj->baseX = PIXELS(256);
+        obj->posX = 256 * ONE_PIXEL;
+        obj->baseX = 256 * ONE_PIXEL;
         obj->baseY = obj->posY = part->homeY;
         obj->baseZ = obj->posZ = part->homeZ;
 
         sprite_set_action(obj, BOO_FLIES, SAME_SPRITE, 0);
-        path_set_end(obj, TO_PIXELS(part->homeX), TO_PIXELS(part->homeY), TO_PIXELS(part->homeZ), FIXED(1));
-        path_set_speed(obj, FIXED(3));
+        path_set_end(obj, part->homeX / ONE_PIXEL, part->homeY / ONE_PIXEL, part->homeZ / ONE_PIXEL, 0x100);
+        path_set_speed(obj, 0x300);
         sound_stop_song(SE_ENEMY_STRIKE);
 
         obj->state = boo_ambush_end;
@@ -561,7 +561,7 @@ static s32 boo_ambush_on_hammer(struct Actor *obj, struct Actor *partner, s32 fa
     if (contact != CONTACT_PARRIED)
         return contact;
 
-    path_set_speed(obj, FIXED(3));
+    path_set_speed(obj, 0x300);
     sprite_set_action(obj, BOO_IS_HIT, SAME_SPRITE, 0);
     obj->motionLeft = 0;
 

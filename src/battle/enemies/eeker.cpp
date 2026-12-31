@@ -97,12 +97,12 @@ static void eeker_lob_approach(struct Actor *obj)
 
     sprite_set_action(obj, EEKER_WALKS, SAME_SPRITE, 0);
 
-    obj->targetX = obj->target->part->homeX + PIXELS(24);
+    obj->targetX = obj->target->part->homeX + 24 * ONE_PIXEL;
     obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->baseZ;
 
     obj->arrived = 1;
-    obj->motionSpeed = FIXED(2);
+    obj->motionSpeed = 0x200;
     obj->motionStart = 0;
     start_motion(obj);
 
@@ -115,8 +115,8 @@ static void eeker_add_flames(struct Actor *obj)
 {
     struct Actor *child;
 
-    child = actor_spawn(obj->part, SPRITE_EEKER_FLAMES, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
-                        TO_PIXELS(obj->baseZ), obj->sprite->flipX, 1);
+    child = actor_spawn(obj->part, SPRITE_EEKER_FLAMES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
+                        obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
     obj->child = child;
     child->noShadow = 1;
     child->attached = 1;
@@ -173,16 +173,16 @@ static void eeker_lob_step_back(struct Actor *obj)
         actor_release(obj->child);
         contact_list_remove(obj);
         sprite_set_action(obj, EEKER_STEPS_BACK, SAME_SPRITE, 0);
-        obj->sprite->animSpeed = ANIM_SPEED(1);
+        obj->sprite->animSpeed = 16;
 
         eeker_add_flames(obj);
 
-        obj->targetX = obj->target->part->homeX + PIXELS(48);
+        obj->targetX = obj->target->part->homeX + 48 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(2);
+        obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -196,7 +196,7 @@ s32 eeker_lob(struct Actor *obj)
     if (obj->work[EEKER_STEP] == 0)
     {
         obj->work[EEKER_STEP] = 3;
-        obj->work[EEKER_SPEED] = ANIM_SPEED(2);
+        obj->work[EEKER_SPEED] = 32;
     }
 
     obj->work[EEKER_ANIM_SPEED] = obj->work[EEKER_SPEED];
@@ -209,7 +209,7 @@ s32 eeker_lob(struct Actor *obj)
 static void eeker_lob_start(struct Actor *obj)
 {
     sprite_set_action(obj, EEKER_SETS_OFF, SAME_SPRITE, 0);
-    obj->sprite->animSpeed = ANIM_SPEED(1);
+    obj->sprite->animSpeed = 16;
     obj->state = eeker_lob_approach;
 }
 
@@ -221,8 +221,8 @@ static void eeker_spawn_drop(struct Actor *obj)
     s32 frames;
     s32 curve;
 
-    child = actor_spawn(obj->part, SPRITE_EEKER_DROP, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
-                        TO_PIXELS(obj->baseZ) + 32, obj->sprite->flipX, 1);
+    child = actor_spawn(obj->part, SPRITE_EEKER_DROP, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
+                        obj->baseZ / ONE_PIXEL + 32, obj->sprite->flipX, 1);
 
     /* walks to the end of the child list (the result is unused) */
     for (walk = obj->child; walk != NULL; walk = walk->child)
@@ -242,11 +242,11 @@ static void eeker_spawn_drop(struct Actor *obj)
     child->handlers[CONTACT_HAMMER] = eeker_drop_hit_by_hammer;
     child->drawGroup = obj->drawGroup;
     child->targetX = obj->target->part->homeX;
-    child->dx = TO_PIXELS(child->baseX);
-    child->dh = TO_PIXELS(child->baseZ);
-    offsetX = PIXELS(child->dx) - child->targetX;
-    frames = offsetX / FIXED(2);
-    curve = PIXELS(48) / ((frames / 2) * (frames / 2));
+    child->dx = child->baseX / ONE_PIXEL;
+    child->dh = child->baseZ / ONE_PIXEL;
+    offsetX = child->dx * ONE_PIXEL - child->targetX;
+    frames = offsetX / 0x200;
+    curve = 48 * ONE_PIXEL / ((frames / 2) * (frames / 2));
     if (curve == 1)
         curve = 2;
 
@@ -295,7 +295,7 @@ static void eeker_hit_wait(struct Actor *obj)
 
         default:
             sprite_set_action(obj, EEKER_WALKS_HOME, SAME_SPRITE, 0);
-            obj->sprite->animSpeed = ANIM_SPEED(1);
+            obj->sprite->animSpeed = 16;
             obj->state = enemy_go_home_when_there;
             break;
         }
@@ -306,15 +306,15 @@ static void eeker_drop_fly(struct Actor *obj)
 {
     s32 fromPeak;
 
-    obj->posX = obj->work[ARC_DX] * obj->timer / obj->work[ARC_FRAMES] + PIXELS(obj->dx);
+    obj->posX = obj->work[ARC_DX] * obj->timer / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
     fromPeak = obj->timer - obj->work[ARC_FRAMES] / 2;
-    obj->posZ = (fromPeak * fromPeak) * obj->work[ARC_CURVE] + PIXELS(48) + PIXELS(obj->dh);
+    obj->posZ = (fromPeak * fromPeak) * obj->work[ARC_CURVE] + 48 * ONE_PIXEL + obj->dh * ONE_PIXEL;
     obj->timer++;
 
-    if (obj->posZ <= PIXELS(8))
+    if (obj->posZ <= 8 * ONE_PIXEL)
     {
-        effect_spawn_at(EFFECT_EEKER_DROP_BURSTS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_EEKER_DROP_BURSTS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         actor_release(obj);
     }
 }
@@ -325,12 +325,12 @@ static void eeker_lunge_approach(struct Actor *obj)
     {
         sprite_set_action(obj, EEKER_LUNGE_WALKS, SAME_SPRITE, 0);
 
-        obj->targetX = obj->target->part->homeX + PIXELS(48);
+        obj->targetX = obj->target->part->homeX + 48 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(1.5);
+        obj->motionSpeed = 0x180;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -385,8 +385,8 @@ static void eeker_lob_throw(struct Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, EEKER_SPITS, SAME_SPRITE, 0);
-        effect_spawn_at(EFFECT_EEKER_SPITS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_EEKER_SPITS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         eeker_spawn_drop(obj);
         play_sound(SE_FIRE_BALL, -1);
 
@@ -474,8 +474,8 @@ static s32 eeker_drop_hit_by_hammer(struct Actor *obj, struct Actor *partner, s3
     u32 contact = hammer_contact_check(obj, partner, face);
     if (contact != CONTACT_PARRIED)
         return contact;
-    effect_spawn_at(EFFECT_EEKER_DROP_BURSTS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                    TO_PIXELS(obj->baseZ), obj);
+    effect_spawn_at(EFFECT_EEKER_DROP_BURSTS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                    obj->baseZ / ONE_PIXEL, obj);
     actor_release(obj);
     return CONTACT_PARRIED;
 }
@@ -529,12 +529,12 @@ static void eeker_lunge_threaten_on(struct Actor *obj)
 
 static void eeker_lunge_strike(struct Actor *obj)
 {
-    obj->targetX = obj->target->part->homeX + PIXELS(8);
+    obj->targetX = obj->target->part->homeX + 8 * ONE_PIXEL;
     obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->baseZ;
 
     obj->arrived = 1;
-    obj->motionSpeed = FIXED(2);
+    obj->motionSpeed = 0x200;
     obj->motionStart = 0;
     start_motion(obj);
 

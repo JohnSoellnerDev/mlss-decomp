@@ -595,10 +595,10 @@ static u16 *room_draw_button(struct Task *task, u16 *oam, u32 broIndex, u32 smal
     if (small)
     {
         /* affine matrix 0 of the bank being built */
-        gSys.oam[gSys.oamBank][0].attr3 = FIXED(1.5);
+        gSys.oam[gSys.oamBank][0].attr3 = 0x180;
         gSys.oam[gSys.oamBank][1].attr3 = 0;
         gSys.oam[gSys.oamBank][2].attr3 = 0;
-        gSys.oam[gSys.oamBank][3].attr3 = FIXED(1.5);
+        gSys.oam[gSys.oamBank][3].attr3 = 0x180;
     }
 
     return oam;
@@ -612,14 +612,14 @@ struct MapTile *FieldMap::map_tile_heights(s32 x, s32 y, s32 *floor, s32 *blockB
 {
     struct MapTile *tile;
 
-    tile = tile_at(TO_CELL(x), TO_CELL(y));
+    tile = tile_at(x / ONE_CELL, y / ONE_CELL);
     *floor = (tile->floor << 11) << tile->doubled;
 
     if (tile->top != 0 || (tile->openTop & openTops))
     {
         bool32 outside = false;
-        s32 cellX = CELL_REST(x);
-        s32 cellY = CELL_REST(y);
+        s32 cellX = x & (ONE_CELL - 1);
+        s32 cellY = y & (ONE_CELL - 1);
 
         switch (tile->blockShape)
         {
@@ -644,11 +644,11 @@ struct MapTile *FieldMap::map_tile_heights(s32 x, s32 y, s32 *floor, s32 *blockB
                 outside = true;
             break;
         case BLOCK_FRONT_RIGHT:
-            if (cellX < PIXELS(15) - cellY)
+            if (cellX < 15 * ONE_PIXEL - cellY)
                 outside = true;
             break;
         case BLOCK_BACK_LEFT:
-            if (cellX > PIXELS(15) - cellY)
+            if (cellX > 15 * ONE_PIXEL - cellY)
                 outside = true;
             break;
         case BLOCK_FRONT_LEFT:
@@ -687,26 +687,26 @@ struct MapTile *FieldMap::map_tile_heights(s32 x, s32 y, s32 *floor, s32 *blockB
         switch (tile->floorSlope)
         {
         case TILE_RISES_RIGHT:
-            *floor += IN_CELL(x);
+            *floor += x & 0xF00;
             break;
         case TILE_RISES_LEFT:
-            *floor += ONE_CELL - IN_CELL(x);
+            *floor += ONE_CELL - (x & 0xF00);
             break;
         case TILE_RISES_BACK:
-            *floor += ONE_CELL - IN_CELL(y);
+            *floor += ONE_CELL - (y & 0xF00);
             break;
         }
 
         switch (tile->blockShape)
         {
         case TILE_RISES_RIGHT:
-            *blockTop += IN_CELL(x);
+            *blockTop += x & 0xF00;
             break;
         case TILE_RISES_LEFT:
-            *blockTop += ONE_CELL - IN_CELL(x);
+            *blockTop += ONE_CELL - (x & 0xF00);
             break;
         case TILE_RISES_BACK:
-            *blockTop += ONE_CELL - IN_CELL(y);
+            *blockTop += ONE_CELL - (y & 0xF00);
             break;
         }
     }

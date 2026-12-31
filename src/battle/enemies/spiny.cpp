@@ -69,8 +69,8 @@ static void spiny_roll_run(struct Actor *obj)
         quarterX = (ownerData->homeX - obj->baseX) / 4;
         quarterY = (ownerData->homeY - obj->baseY) / 4;
         quarterH = (ownerData->homeZ - obj->baseZ) / 4;
-        quarterDist = SQRT(quarterX * quarterX + quarterY * quarterY + quarterH * quarterH);
-        span = quarterDist * 8 + (obj->dx = FIXED(2));
+        quarterDist = gSqrt(quarterX * quarterX + quarterY * quarterY + quarterH * quarterH);
+        span = quarterDist * 8 + (obj->dx = 0x200);
 
         obj->dy = DIV((span >> 1) - 4 * 256 * 256, span);
         obj->onHit = spiny_roll_bounce_back;
@@ -94,7 +94,7 @@ static void spiny_roll_running(struct Actor *obj)
     obj->posY = obj->baseY + y;
     obj->posZ = obj->baseZ + h;
 
-    if (obj->dx <= -FIXED(2))
+    if (obj->dx <= -0x200)
     {
         sprite_set_action(obj, SPINY_UNCURLS, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
@@ -115,7 +115,7 @@ static void spiny_charge_run(struct Actor *obj)
         obj->targetZ = obj->target->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(2);
+        obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -134,12 +134,12 @@ static void spiny_charge_back_off(struct Actor *obj)
         contact_list_remove(obj);
         sound_stop_song(SE_ENEMY_RUN);
 
-        obj->targetX = obj->target->part->homeX + PIXELS(52);
+        obj->targetX = obj->target->part->homeX + 52 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(6);
+        obj->motionSpeed = 0x600;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -173,12 +173,12 @@ static void spiny_roll_start(struct Actor *obj)
 
 static void spiny_roll_approach(struct Actor *obj)
 {
-    obj->targetX = obj->target->part->homeX + PIXELS(32);
+    obj->targetX = obj->target->part->homeX + 32 * ONE_PIXEL;
     obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->target->part->homeZ;
 
     obj->arrived = 1;
-    obj->motionSpeed = FIXED(4);
+    obj->motionSpeed = 0x400;
     obj->motionStart = 0;
     start_motion(obj);
 
@@ -233,7 +233,7 @@ static void spiny_roll_go_home(struct Actor *obj)
         obj->targetZ = obj->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(6);
+        obj->motionSpeed = 0x600;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -256,12 +256,12 @@ static void spiny_charge_start(struct Actor *obj)
 
 static void spiny_charge_approach(struct Actor *obj)
 {
-    obj->targetX = obj->target->part->homeX + PIXELS(52);
+    obj->targetX = obj->target->part->homeX + 52 * ONE_PIXEL;
     obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->target->part->homeZ;
 
     obj->arrived = 1;
-    obj->motionSpeed = FIXED(4);
+    obj->motionSpeed = 0x400;
     obj->motionStart = 0;
     start_motion(obj);
 

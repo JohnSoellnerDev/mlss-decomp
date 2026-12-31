@@ -39,14 +39,14 @@ static void jojora_breath_walk(struct Actor *obj)
     sprite_set_action(obj, JOJORA_FLOATS_TO_HEROES, SAME_SPRITE, 0);
 
     if (mario->side != SIDE_HERO)
-        y = TO_PIXELS(luigi->baseY);
+        y = luigi->baseY / ONE_PIXEL;
     else if (luigi->side != SIDE_HERO)
-        y = TO_PIXELS(mario->baseY);
+        y = mario->baseY / ONE_PIXEL;
     else
         y = (mario->baseY + luigi->baseY) / (2 * ONE_PIXEL);
 
-    path_set_end(obj, TO_PIXELS(obj->target->baseX) + 56, y, 0, FIXED(1));
-    path_set_speed(obj, FIXED(1.5));
+    path_set_end(obj, obj->target->baseX / ONE_PIXEL + 56, y, 0, 0x100);
+    path_set_speed(obj, 0x180);
     play_sound(SE_JOJORA_FLOATS, -1);
     obj->state = jojora_breath_inhale;
 }
@@ -112,16 +112,16 @@ static void jojora_breath_end(struct Actor *obj)
             attachment = hero->child;
             if (attachment != NULL)
             {
-                if (attachment->sprite->scaleY == FIXED(1))
+                if (attachment->sprite->scaleY == 0x100)
                 {
-                    effect_spawn_at(EFFECT_ICE_BREAKS, TO_PIXELS(attachment->baseX),
-                                    TO_PIXELS(attachment->baseY), TO_PIXELS(attachment->baseZ), hero);
+                    effect_spawn_at(EFFECT_ICE_BREAKS, attachment->baseX / ONE_PIXEL,
+                                    attachment->baseY / ONE_PIXEL, attachment->baseZ / ONE_PIXEL, hero);
                     enemy_attack_hit(obj, hero, FACE_UNKNOWN);
                 }
                 else
                 {
-                    effect_spawn_at(EFFECT_ICE_CHIPPED, TO_PIXELS(attachment->baseX),
-                                    TO_PIXELS(attachment->baseY), TO_PIXELS(attachment->baseZ), hero);
+                    effect_spawn_at(EFFECT_ICE_CHIPPED, attachment->baseX / ONE_PIXEL,
+                                    attachment->baseY / ONE_PIXEL, attachment->baseZ / ONE_PIXEL, hero);
                 }
 
                 if (hero->child != NULL)
@@ -147,7 +147,7 @@ static void ice_block_grow(struct Actor *obj)
     obj->sprite->scaleY += 4;
     scale = obj->sprite->scaleY;
 
-    if (obj->sprite->scaleY > (fullScale = FIXED(1)))
+    if (obj->sprite->scaleY > (fullScale = 0x100))
     {
         obj->sprite->scaleY = fullScale;
         obj->state = NULL;
@@ -165,13 +165,13 @@ static void ice_block_grow(struct Actor *obj)
     if (obj->sprite->scaleY <= 0)
         obj->sprite->scaleY = 2;
 
-    effect_spawn_at(EFFECT_ICE_CHIPPED, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ),
-                    obj);
-    path_set_end(obj, TO_PIXELS(obj->posX), TO_PIXELS(obj->posY), TO_PIXELS(obj->posZ), fullScale);
+    effect_spawn_at(EFFECT_ICE_CHIPPED, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                    obj->baseZ / ONE_PIXEL, obj);
+    path_set_end(obj, obj->posX / ONE_PIXEL, obj->posY / ONE_PIXEL, obj->posZ / ONE_PIXEL, fullScale);
     obj->part->body.hold = 0;
     sprite_set_action(&obj->part->body, HERO_JUMP, SAME_SPRITE, 0);
     obj->part->body.hold = 1;
-    obj->part->body.posZ = obj->posZ += PIXELS(2);
+    obj->part->body.posZ = obj->posZ += 2 * ONE_PIXEL;
 
     obj->state = ice_block_land;
 }
@@ -196,8 +196,8 @@ static void jojora_breath_inhale(struct Actor *obj)
         sprite_set_action(obj, JOJORA_WHIRLS_WAND, SAME_SPRITE, 0);
         play_sound(SE_CAST, -1);
         play_sound(SE_INHALE, -1);
-        effect_spawn_at(EFFECT_JOJORA_INHALES, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_JOJORA_INHALES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         obj->timer = 150;
 
         obj->state = jojora_breath_blow;
@@ -206,7 +206,7 @@ static void jojora_breath_inhale(struct Actor *obj)
 
 static void ice_block_land(struct Actor *obj)
 {
-    s32 height = obj->posZ - FIXED(0.8);
+    s32 height = obj->posZ - 0xCC;
     struct ActorPart *part;
 
     if (height < 0)

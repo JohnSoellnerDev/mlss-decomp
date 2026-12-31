@@ -75,14 +75,14 @@ void Enemy::step_toss()
         case TOSS_SPIN:
             if (zOffset <= 0)
             {
-                heading = DIR8_HEADING(DIR8_DOWN);
+                heading = DIR8_DOWN << 5;
                 zOffset = 0;
                 spinTimer = 3;
                 spinStep = TOSS_PAUSE;
             }
             else
             {
-                heading += DIR8_HEADING(1) / 2;
+                heading += (1 << 5) / 2;
             }
             break;
 

@@ -203,7 +203,7 @@ void sprite_set_anim(struct Sprite *sprite, u32 id, s32 frame, SpriteCallback ca
         sprite->frame = 0;
         sprite->animDone = 0;
         sprite->hidden = 1;
-        sprite->animSpeed = ANIM_SPEED(1);
+        sprite->animSpeed = 16;
         tileMap = sprite->tileMap;
         if (tileMap != NULL && *tileMap != TILE_MAP_FILLED)
             sprite_make_tile_map(tileMap, set);
@@ -221,7 +221,7 @@ void sprite_set_anim(struct Sprite *sprite, u32 id, s32 frame, SpriteCallback ca
             rest = size - used;
             if (rest > 0)
             {
-                MEM_FILL(0, sprite->tiles + used, rest);
+                gMemFill(0, sprite->tiles + used, rest);
                 sprite->tileCount = used / 32;
             }
 
@@ -590,12 +590,12 @@ struct OamNode *sprite_draw(struct Sprite *sprite, struct OamNode *node, u8 *dra
                         s16 scale;
 
                         value = affine->scaleX[0] | (affine->scaleX[1] << 8);
-                        scale = DIV(FIXED(1) * 256 * 256, sprite->scaleX * value);
+                        scale = DIV(0x100 * 256 * 256, sprite->scaleX * value);
                         if (sprite->flipX)
                             scale = -scale;
                         partAffine.sx = scale;
                         value = affine->scaleY[0] | (affine->scaleY[1] << 8);
-                        scale = DIV(FIXED(1) * 256 * 256, sprite->scaleY * value);
+                        scale = DIV(0x100 * 256 * 256, sprite->scaleY * value);
 
                         if (sprite->flipY)
                             scale = -scale;
@@ -612,13 +612,13 @@ struct OamNode *sprite_draw(struct Sprite *sprite, struct OamNode *node, u8 *dra
                         s16 shrink;
                         obj_affine_set(&partAffine, oam, 1, 8);
                         shrink = sprite->stretchX;
-                        if (shrink != FIXED(1))
+                        if (shrink != 0x100)
                         {
                             oam[0] = DIV(oam[0] << 8, shrink);
                             oam[8] = DIV(oam[8] << 8, shrink);
                         }
                         shrink = sprite->stretchY;
-                        if (shrink != FIXED(1))
+                        if (shrink != 0x100)
                         {
                             oam[4] = DIV(oam[4] << 8, shrink);
                             oam[12] = DIV(oam[12] << 8, shrink);
@@ -660,14 +660,14 @@ struct OamNode *sprite_draw(struct Sprite *sprite, struct OamNode *node, u8 *dra
 
                     oam = matrices + slots[i] * 16;
                     scale = sprite->scaleX;
-                    if (scale != FIXED(1))
-                        scale = DIV(FIXED(1) * 256, scale);
+                    if (scale != 0x100)
+                        scale = DIV(0x100 * 256, scale);
                     if ((i & 1) == 1)
                         scale = -scale;
                     spriteAffine.sx = scale;
                     scale = sprite->scaleY;
-                    if (scale != FIXED(1))
-                        scale = DIV(FIXED(1) * 256, scale);
+                    if (scale != 0x100)
+                        scale = DIV(0x100 * 256, scale);
                     if (i & 2)
                         scale = -scale;
                     spriteAffine.sy = scale;
@@ -677,13 +677,13 @@ struct OamNode *sprite_draw(struct Sprite *sprite, struct OamNode *node, u8 *dra
                     s16 shrink;
                     obj_affine_set(&spriteAffine, oam, 1, 8);
                     shrink = sprite->stretchX;
-                    if (shrink != FIXED(1))
+                    if (shrink != 0x100)
                     {
                         oam[0] = DIV(oam[0] << 8, shrink);
                         oam[8] = DIV(oam[8] << 8, shrink);
                     }
                     shrink = sprite->stretchY;
-                    if (shrink != FIXED(1))
+                    if (shrink != 0x100)
                     {
                         oam[4] = DIV(oam[4] << 8, shrink);
                         oam[12] = DIV(oam[12] << 8, shrink);
@@ -777,10 +777,10 @@ struct OamNode *draw_parts_format0(struct OamNode *node, struct Sprite *obj, u8 
 
     list_palettes(palettes, obj);
 
-    if ((obj->rotation != 0 && !obj->noDoubleSize) || obj->scaleX > FIXED(1) || obj->scaleY > FIXED(1) ||
-        obj->stretchX > FIXED(1) || obj->stretchY > FIXED(1))
+    if ((obj->rotation != 0 && !obj->noDoubleSize) || obj->scaleX > 0x100 || obj->scaleY > 0x100 ||
+        obj->stretchX > 0x100 || obj->stretchY > 0x100)
         mode = AFFINE_DOUBLE;
-    else if (obj->scaleX != FIXED(1) || obj->scaleY != FIXED(1))
+    else if (obj->scaleX != 0x100 || obj->scaleY != 0x100)
         mode = AFFINE_ON;
     else
         mode = obj->stretchX != obj->scaleX || obj->stretchY != obj->scaleY;
@@ -820,7 +820,7 @@ struct OamNode *draw_parts_format0(struct OamNode *node, struct Sprite *obj, u8 
             dy += h / 2;
         }
 
-        if (obj->scaleX != FIXED(1))
+        if (obj->scaleX != 0x100)
         {
             w <<= 8;
             dx *= obj->scaleX;
@@ -832,7 +832,7 @@ struct OamNode *draw_parts_format0(struct OamNode *node, struct Sprite *obj, u8 
         if (obj->flipX)
             dx = -dx - w;
 
-        if (obj->scaleY != FIXED(1))
+        if (obj->scaleY != 0x100)
         {
             h <<= 8;
             dy *= obj->scaleY;
@@ -859,7 +859,7 @@ struct OamNode *draw_parts_format0(struct OamNode *node, struct Sprite *obj, u8 
             dy = (-centerX * gSineTable[step] + centerY * gCosineTable[step]) / SINE_ONE - halfH;
         }
 
-        if (obj->stretchX != FIXED(1) || obj->stretchY != FIXED(1))
+        if (obj->stretchX != 0x100 || obj->stretchY != 0x100)
         {
             s32 stretch = obj->stretchX;
             s32 stretchV;
@@ -973,10 +973,10 @@ struct OamNode *draw_parts_format1(struct OamNode *node, struct Sprite *obj, u8 
 
     list_palettes(palettes, obj);
 
-    if ((obj->rotation != 0 && !obj->noDoubleSize) || obj->scaleX > FIXED(1) || obj->scaleY > FIXED(1) ||
-        obj->stretchX > FIXED(1) || obj->stretchY > FIXED(1))
+    if ((obj->rotation != 0 && !obj->noDoubleSize) || obj->scaleX > 0x100 || obj->scaleY > 0x100 ||
+        obj->stretchX > 0x100 || obj->stretchY > 0x100)
         mode = AFFINE_DOUBLE;
-    else if (obj->scaleX != FIXED(1) || obj->scaleY != FIXED(1))
+    else if (obj->scaleX != 0x100 || obj->scaleY != 0x100)
         mode = AFFINE_ON;
     else
         mode = obj->stretchX != obj->scaleX || obj->stretchY != obj->scaleY;
@@ -1006,7 +1006,7 @@ struct OamNode *draw_parts_format1(struct OamNode *node, struct Sprite *obj, u8 
             dy += h / 2;
         }
 
-        if (obj->scaleX != FIXED(1))
+        if (obj->scaleX != 0x100)
         {
             w <<= 8;
             dx *= obj->scaleX;
@@ -1018,7 +1018,7 @@ struct OamNode *draw_parts_format1(struct OamNode *node, struct Sprite *obj, u8 
         if (obj->flipX)
             dx = -dx - w;
 
-        if (obj->scaleY != FIXED(1))
+        if (obj->scaleY != 0x100)
         {
             h <<= 8;
             dy *= obj->scaleY;
@@ -1045,7 +1045,7 @@ struct OamNode *draw_parts_format1(struct OamNode *node, struct Sprite *obj, u8 
             dy = (-centerX * gSineTable[step] + centerY * gCosineTable[step]) / SINE_ONE - halfH;
         }
 
-        if (obj->stretchX != FIXED(1) || obj->stretchY != FIXED(1))
+        if (obj->stretchX != 0x100 || obj->stretchY != 0x100)
         {
             s32 stretch = obj->stretchX;
             s32 stretchV;
@@ -1156,15 +1156,15 @@ struct OamNode *draw_parts_format2(struct OamNode *node, struct Sprite *obj, u8 
 
     list_palettes(palettes, obj);
 
-    if ((obj->rotation != 0 && !obj->noDoubleSize) || obj->scaleX > FIXED(1) || obj->scaleY > FIXED(1) ||
-        obj->stretchX > FIXED(1) || obj->stretchY > FIXED(1))
+    if ((obj->rotation != 0 && !obj->noDoubleSize) || obj->scaleX > 0x100 || obj->scaleY > 0x100 ||
+        obj->stretchX > 0x100 || obj->stretchY > 0x100)
     {
         mode = AFFINE_DOUBLE;
     }
     else
     {
         mode = AFFINE_ON;
-        if (obj->rotation == 0 && obj->scaleX == FIXED(1) && obj->scaleY == FIXED(1))
+        if (obj->rotation == 0 && obj->scaleX == 0x100 && obj->scaleY == 0x100)
             mode = obj->stretchX != obj->scaleX || obj->stretchY != obj->scaleY;
     }
 
@@ -1180,7 +1180,7 @@ struct OamNode *draw_parts_format2(struct OamNode *node, struct Sprite *obj, u8 
         dx = part->dx;
         dy = part->dy;
 
-        if (obj->scaleX != FIXED(1))
+        if (obj->scaleX != 0x100)
         {
             w <<= 8;
             dx *= obj->scaleX;
@@ -1192,7 +1192,7 @@ struct OamNode *draw_parts_format2(struct OamNode *node, struct Sprite *obj, u8 
         if (obj->flipX)
             dx = -dx - w;
 
-        if (obj->scaleY != FIXED(1))
+        if (obj->scaleY != 0x100)
         {
             h <<= 8;
             dy *= obj->scaleY;
@@ -1219,7 +1219,7 @@ struct OamNode *draw_parts_format2(struct OamNode *node, struct Sprite *obj, u8 
             dy = (-centerX * gSineTable[step] + centerY * gCosineTable[step]) / SINE_ONE - halfH;
         }
 
-        if (obj->stretchX != FIXED(1) || obj->stretchY != FIXED(1))
+        if (obj->stretchX != 0x100 || obj->stretchY != 0x100)
         {
             s32 stretch = obj->stretchX;
             s32 stretchV;
@@ -1328,15 +1328,15 @@ struct OamNode *draw_parts_format3(struct OamNode *node, struct Sprite *obj, u8 
 
     palette <<= 12;
 
-    if ((obj->rotation != 0 && !obj->noDoubleSize) || obj->scaleX > FIXED(1) || obj->scaleY > FIXED(1) ||
-        obj->stretchX > FIXED(1) || obj->stretchY > FIXED(1))
+    if ((obj->rotation != 0 && !obj->noDoubleSize) || obj->scaleX > 0x100 || obj->scaleY > 0x100 ||
+        obj->stretchX > 0x100 || obj->stretchY > 0x100)
     {
         mode = AFFINE_DOUBLE;
     }
     else
     {
         mode = AFFINE_ON;
-        if (obj->rotation == 0 && obj->scaleX == FIXED(1) && obj->scaleY == FIXED(1))
+        if (obj->rotation == 0 && obj->scaleX == 0x100 && obj->scaleY == 0x100)
             mode = obj->stretchX != obj->scaleX || obj->stretchY != obj->scaleY;
     }
 
@@ -1351,7 +1351,7 @@ struct OamNode *draw_parts_format3(struct OamNode *node, struct Sprite *obj, u8 
         dx = part->dx;
         dy = part->dy;
 
-        if (obj->scaleX != FIXED(1))
+        if (obj->scaleX != 0x100)
         {
             w <<= 8;
             dx *= obj->scaleX;
@@ -1363,7 +1363,7 @@ struct OamNode *draw_parts_format3(struct OamNode *node, struct Sprite *obj, u8 
         if (obj->flipX)
             dx = -dx - w;
 
-        if (obj->scaleY != FIXED(1))
+        if (obj->scaleY != 0x100)
         {
             h <<= 8;
             dy *= obj->scaleY;
@@ -1390,7 +1390,7 @@ struct OamNode *draw_parts_format3(struct OamNode *node, struct Sprite *obj, u8 
             dy = (-centerX * gSineTable[step] + centerY * gCosineTable[step]) / SINE_ONE - halfH;
         }
 
-        if (obj->stretchX != FIXED(1) || obj->stretchY != FIXED(1))
+        if (obj->stretchX != 0x100 || obj->stretchY != 0x100)
         {
             s32 stretch = obj->stretchX;
             s32 stretchV;
@@ -1503,15 +1503,15 @@ struct OamNode *draw_parts_format4(struct OamNode *node, struct Sprite *obj, u8 
 
     palette <<= 12;
 
-    if ((obj->rotation != 0 && !obj->noDoubleSize) || obj->scaleX > FIXED(1) || obj->scaleY > FIXED(1) ||
-        obj->stretchX > FIXED(1) || obj->stretchY > FIXED(1))
+    if ((obj->rotation != 0 && !obj->noDoubleSize) || obj->scaleX > 0x100 || obj->scaleY > 0x100 ||
+        obj->stretchX > 0x100 || obj->stretchY > 0x100)
     {
         mode = AFFINE_DOUBLE;
     }
     else
     {
         mode = AFFINE_ON;
-        if (obj->rotation == 0 && obj->scaleX == FIXED(1) && obj->scaleY == FIXED(1))
+        if (obj->rotation == 0 && obj->scaleX == 0x100 && obj->scaleY == 0x100)
             mode = obj->stretchX != obj->scaleX || obj->stretchY != obj->scaleY;
     }
 
@@ -1536,7 +1536,7 @@ struct OamNode *draw_parts_format4(struct OamNode *node, struct Sprite *obj, u8 
         if (dy & offsetSign)
             dy |= ~0x3F;
 
-        if (obj->scaleX != FIXED(1))
+        if (obj->scaleX != 0x100)
         {
             w <<= 8;
             dx *= obj->scaleX;
@@ -1548,7 +1548,7 @@ struct OamNode *draw_parts_format4(struct OamNode *node, struct Sprite *obj, u8 
         if (obj->flipX)
             dx = -dx - w;
 
-        if (obj->scaleY != FIXED(1))
+        if (obj->scaleY != 0x100)
         {
             h <<= 8;
             dy *= obj->scaleY;
@@ -1575,7 +1575,7 @@ struct OamNode *draw_parts_format4(struct OamNode *node, struct Sprite *obj, u8 
             dy = (-centerX * gSineTable[step] + centerY * gCosineTable[step]) / SINE_ONE - halfH;
         }
 
-        if (obj->stretchX != FIXED(1) || obj->stretchY != FIXED(1))
+        if (obj->stretchX != 0x100 || obj->stretchY != 0x100)
         {
             s32 stretch = obj->stretchX;
             s32 stretchV;
@@ -1672,15 +1672,15 @@ struct OamNode *draw_parts_format5(struct OamNode *node, struct Sprite *obj, u8 
 
     palette <<= 12;
 
-    if ((obj->rotation != 0 && !obj->noDoubleSize) || obj->scaleX > FIXED(1) || obj->scaleY > FIXED(1) ||
-        obj->stretchX > FIXED(1) || obj->stretchY > FIXED(1))
+    if ((obj->rotation != 0 && !obj->noDoubleSize) || obj->scaleX > 0x100 || obj->scaleY > 0x100 ||
+        obj->stretchX > 0x100 || obj->stretchY > 0x100)
     {
         mode = AFFINE_DOUBLE;
     }
     else
     {
         mode = AFFINE_ON;
-        if (obj->rotation == 0 && obj->scaleX == FIXED(1) && obj->scaleY == FIXED(1))
+        if (obj->rotation == 0 && obj->scaleX == 0x100 && obj->scaleY == 0x100)
             mode = obj->stretchX != obj->scaleX || obj->stretchY != obj->scaleY;
     }
 
@@ -1705,7 +1705,7 @@ struct OamNode *draw_parts_format5(struct OamNode *node, struct Sprite *obj, u8 
         if (dy & offsetSign)
             dy |= ~0x3F;
 
-        if (obj->scaleX != FIXED(1))
+        if (obj->scaleX != 0x100)
         {
             w <<= 8;
             dx *= obj->scaleX;
@@ -1717,7 +1717,7 @@ struct OamNode *draw_parts_format5(struct OamNode *node, struct Sprite *obj, u8 
         if (obj->flipX)
             dx = -dx - w;
 
-        if (obj->scaleY != FIXED(1))
+        if (obj->scaleY != 0x100)
         {
             h <<= 8;
             dy *= obj->scaleY;
@@ -1744,7 +1744,7 @@ struct OamNode *draw_parts_format5(struct OamNode *node, struct Sprite *obj, u8 
             dy = (-centerX * gSineTable[step] + centerY * gCosineTable[step]) / SINE_ONE - halfH;
         }
 
-        if (obj->stretchX != FIXED(1) || obj->stretchY != FIXED(1))
+        if (obj->stretchX != 0x100 || obj->stretchY != 0x100)
         {
             s32 stretch = obj->stretchX;
             s32 stretchV;

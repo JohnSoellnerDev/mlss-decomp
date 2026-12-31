@@ -77,10 +77,10 @@ static void oho_jee_circle_hop_down(struct Actor *obj)
         {
             obj->dx = 1;
 
-            obj->targetX = PIXELS(120);
-            obj->targetY = PIXELS(108);
+            obj->targetX = 120 * ONE_PIXEL;
+            obj->targetY = 108 * ONE_PIXEL;
             obj->targetZ = obj->baseZ;
-            obj->motionSpeed = FIXED(2);
+            obj->motionSpeed = 0x200;
             obj->arrived = 1;
             obj->motionStart = 0;
             start_motion(obj);
@@ -89,10 +89,10 @@ static void oho_jee_circle_hop_down(struct Actor *obj)
         {
             obj->dx = 0;
 
-            obj->targetX = PIXELS(88);
-            obj->targetY = PIXELS(108);
+            obj->targetX = 88 * ONE_PIXEL;
+            obj->targetY = 108 * ONE_PIXEL;
             obj->targetZ = obj->baseZ;
-            obj->motionSpeed = FIXED(2);
+            obj->motionSpeed = 0x200;
             obj->arrived = 1;
             obj->motionStart = 0;
             start_motion(obj);
@@ -118,9 +118,9 @@ static void oho_jee_circle_set_off(struct Actor *obj)
         obj->handlers[CONTACT_BODY] = oho_jee_circle_touch;
 
         if (obj->dx != 0)
-            obj->targetX = TO_PIXELS(obj->baseX - PIXELS(80));
+            obj->targetX = (obj->baseX - 80 * ONE_PIXEL) / ONE_PIXEL;
         else
-            obj->targetX = TO_PIXELS(obj->baseX - PIXELS(48));
+            obj->targetX = (obj->baseX - 48 * ONE_PIXEL) / ONE_PIXEL;
 
         obj->targetY = 18;
         obj->targetZ = 0;
@@ -135,33 +135,33 @@ static void oho_jee_circle_run(struct Actor *obj)
 
     if (--obj->timer <= 0)
     {
-        if (obj->targetZ > FIXED(0.5))
-            effect_spawn_at(EFFECT_OHO_JEE_CIRCLE_DUST_RIGHT, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                            TO_PIXELS(obj->baseZ), obj);
+        if (obj->targetZ > 0x80)
+            effect_spawn_at(EFFECT_OHO_JEE_CIRCLE_DUST_RIGHT, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                            obj->baseZ / ONE_PIXEL, obj);
         else
-            effect_spawn_at(EFFECT_OHO_JEE_CIRCLE_DUST_LEFT, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                            TO_PIXELS(obj->baseZ), obj);
+            effect_spawn_at(EFFECT_OHO_JEE_CIRCLE_DUST_LEFT, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                            obj->baseZ / ONE_PIXEL, obj);
 
         obj->timer = 10;
     }
 
     if (obj->dx != 0)
-        obj->posX = COSINE(obj->targetZ) * obj->targetX + PIXELS(80);
+        obj->posX = gCosineTable[obj->targetZ & 0xFF] / 64 * obj->targetX + 80 * ONE_PIXEL;
     else
-        obj->posX = COSINE(obj->targetZ) * obj->targetX + PIXELS(48);
+        obj->posX = gCosineTable[obj->targetZ & 0xFF] / 64 * obj->targetX + 48 * ONE_PIXEL;
 
-    obj->posY = SINE(obj->targetZ) * obj->targetY + PIXELS(108);
+    obj->posY = gSineTable[obj->targetZ & 0xFF] / 64 * obj->targetY + 108 * ONE_PIXEL;
 
     obj->targetZ += obj->work[SWAY_SPEED];
-    limit = PIXELS(obj->work[SWAY_COUNT]);
+    limit = obj->work[SWAY_COUNT] * ONE_PIXEL;
     if (obj->targetZ > limit || obj->targetZ < -limit)
     {
         if (obj->dx != 0)
-            obj->posX = PIXELS(120);
+            obj->posX = 120 * ONE_PIXEL;
         else
-            obj->posX = PIXELS(88);
+            obj->posX = 88 * ONE_PIXEL;
 
-        obj->posY = PIXELS(108);
+        obj->posY = 108 * ONE_PIXEL;
         obj->timer = 45;
         obj->state = oho_jee_circle_end;
     }
@@ -186,8 +186,8 @@ u32 oho_jee_circle(struct Actor *obj)
 static void oho_jee_circle_hop_up(struct Actor *obj)
 {
     sprite_set_action(obj, OHO_JEE_HOPS, SAME_SPRITE, 0);
-    obj->targetX = PIXELS(3);
-    obj->targetZ = FIXED(0.2);
+    obj->targetX = 3 * ONE_PIXEL;
+    obj->targetZ = 0x33;
     obj->state = oho_jee_circle_hop_down;
 }
 
@@ -208,10 +208,10 @@ static void oho_jee_round_hop_down(struct Actor *obj)
         {
             obj->dx = 1;
 
-            obj->targetX = PIXELS(128);
-            obj->targetY = PIXELS(108);
+            obj->targetX = 128 * ONE_PIXEL;
+            obj->targetY = 108 * ONE_PIXEL;
             obj->targetZ = obj->baseZ;
-            obj->motionSpeed = FIXED(2);
+            obj->motionSpeed = 0x200;
             obj->arrived = 1;
             obj->motionStart = 0;
             start_motion(obj);
@@ -220,10 +220,10 @@ static void oho_jee_round_hop_down(struct Actor *obj)
         {
             obj->dx = 0;
 
-            obj->targetX = PIXELS(104);
-            obj->targetY = PIXELS(108);
+            obj->targetX = 104 * ONE_PIXEL;
+            obj->targetY = 108 * ONE_PIXEL;
             obj->targetZ = obj->baseZ;
-            obj->motionSpeed = FIXED(2);
+            obj->motionSpeed = 0x200;
             obj->arrived = 1;
             obj->motionStart = 0;
             start_motion(obj);
@@ -254,11 +254,11 @@ static void oho_jee_round_begin(struct Actor *obj)
     obj->work[SWAY_STEP] = 0;
 
     if (obj->work[SWAY_SIDE] != 0)
-        obj->targetY = PIXELS(90);
+        obj->targetY = 90 * ONE_PIXEL;
     else
-        obj->targetY = PIXELS(126);
+        obj->targetY = 126 * ONE_PIXEL;
 
-    oho_jee_round_sway(obj, PIXELS(72), PIXELS(48));
+    oho_jee_round_sway(obj, 72 * ONE_PIXEL, 48 * ONE_PIXEL);
 
     obj->timer = 10;
     obj->state = oho_jee_round_side_1;
@@ -268,20 +268,20 @@ static void oho_jee_round_side_1(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        effect_spawn_at(EFFECT_OHO_JEE_ROUND_DUST_LEFT, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_OHO_JEE_ROUND_DUST_LEFT, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         obj->timer = 10;
     }
 
     if (obj->motionLeft == 0)
     {
         obj->work[SWAY_STEP] = 1;
-        obj->targetY = PIXELS(108);
+        obj->targetY = 108 * ONE_PIXEL;
 
         if (obj->dx != 0)
-            obj->targetX = PIXELS(40);
+            obj->targetX = 40 * ONE_PIXEL;
         else
-            obj->targetX = -PIXELS(8);
+            obj->targetX = -8 * ONE_PIXEL;
 
         obj->targetZ = obj->baseZ;
         obj->motionSpeed = obj->work[SWAY_SPEED];
@@ -297,8 +297,8 @@ static void oho_jee_round_side_2(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        effect_spawn_at(EFFECT_OHO_JEE_ROUND_DUST_LEFT, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_OHO_JEE_ROUND_DUST_LEFT, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         obj->timer = 10;
     }
 
@@ -307,11 +307,11 @@ static void oho_jee_round_side_2(struct Actor *obj)
         obj->work[SWAY_STEP] = 2;
 
         if (obj->work[SWAY_SIDE] != 0)
-            obj->targetY = PIXELS(126);
+            obj->targetY = 126 * ONE_PIXEL;
         else
-            obj->targetY = PIXELS(90);
+            obj->targetY = 90 * ONE_PIXEL;
 
-        oho_jee_round_sway(obj, PIXELS(72), PIXELS(48));
+        oho_jee_round_sway(obj, 72 * ONE_PIXEL, 48 * ONE_PIXEL);
 
         obj->state = oho_jee_round_side_3;
     }
@@ -321,17 +321,17 @@ static void oho_jee_round_side_3(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        effect_spawn_at(EFFECT_OHO_JEE_ROUND_DUST_RIGHT, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_OHO_JEE_ROUND_DUST_RIGHT, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         obj->timer = 10;
     }
 
     if (obj->motionLeft == 0)
     {
         obj->work[SWAY_STEP] = 3;
-        obj->targetY = PIXELS(108);
+        obj->targetY = 108 * ONE_PIXEL;
 
-        oho_jee_round_sway(obj, PIXELS(128), PIXELS(104));
+        oho_jee_round_sway(obj, 128 * ONE_PIXEL, 104 * ONE_PIXEL);
 
         obj->state = oho_jee_round_side_4;
     }
@@ -341,8 +341,8 @@ static void oho_jee_round_side_4(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        effect_spawn_at(EFFECT_OHO_JEE_ROUND_DUST_RIGHT, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_OHO_JEE_ROUND_DUST_RIGHT, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         obj->timer = 10;
     }
 
@@ -367,7 +367,7 @@ u32 oho_jee_round(struct Actor *obj)
     {
         obj->work[SWAY_SIDE] = mt19937_next() & 1;
         obj->work[SWAY_COUNT] = 2;
-        obj->work[SWAY_SPEED] = FIXED(2.5);
+        obj->work[SWAY_SPEED] = 0x280;
     }
 
     obj->state = oho_jee_round_hop_up;
@@ -377,8 +377,8 @@ u32 oho_jee_round(struct Actor *obj)
 static void oho_jee_round_hop_up(struct Actor *obj)
 {
     sprite_set_action(obj, OHO_JEE_HOPS, SAME_SPRITE, 0);
-    obj->targetX = PIXELS(3);
-    obj->targetZ = FIXED(0.2);
+    obj->targetX = 3 * ONE_PIXEL;
+    obj->targetZ = 0x33;
     obj->state = oho_jee_round_hop_down;
 }
 

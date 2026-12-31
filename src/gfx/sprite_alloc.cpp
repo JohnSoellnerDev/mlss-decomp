@@ -51,7 +51,7 @@ void sprites_init(u16 vramEnd, u8 firstPalette, u8 firstAffine, u8 routines)
     block->size = SPRITE_HEAP_SIZE;
     block->kind = 0;
 
-    MEM_FILL(0, list, sizeof(*list));
+    gMemFill(0, list, sizeof(*list));
     list->vramEnd = list->initialVramEnd = vramEnd;
     list->initialPalette = list->firstPalette = firstPalette;
     list->initialAffine = list->firstAffine = firstAffine;
@@ -312,14 +312,14 @@ void sprite_delist(struct Sprite *obj)
 /* A new sprite stands in the middle of the screen in its own size. */
 static void sprite_init(struct Sprite *obj)
 {
-    MEM_FILL(0, obj, sizeof *obj);
+    gMemFill(0, obj, sizeof *obj);
     obj->sizeFixed = 1;
     obj->x = SCREEN_WIDTH / 2;
     obj->y = SCREEN_HEIGHT / 2;
-    obj->scaleX = FIXED(1);
-    obj->scaleY = FIXED(1);
-    obj->stretchX = FIXED(1);
-    obj->stretchY = FIXED(1);
+    obj->scaleX = 0x100;
+    obj->scaleY = 0x100;
+    obj->stretchX = 0x100;
+    obj->stretchY = 0x100;
     obj->hidden = 1;
 }
 
@@ -614,7 +614,7 @@ struct UnpackJob *sprite_load_tiles(u32 bank, u32 index, s32 tiles, u8 reuse)
         if (job == NULL)
         {
             job = sprite_block_alloc(BLOCK_TILES, tiles + sizeof *job, bank, tilesId);
-            MEM_FILL(0, job, tiles + sizeof *job);
+            gMemFill(0, job, tiles + sizeof *job);
             job->state = UNPACK_PENDING;
             job->src = src;
             job->dst = job + 1;

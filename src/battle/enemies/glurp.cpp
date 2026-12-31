@@ -98,13 +98,13 @@ static void glurp_attack_approach(struct Actor *obj)
         switch (obj->work[PICK_VARIANT])
         {
         case GLURP_ATTACK_STRIKE:
-            obj->targetX = obj->target->part->homeX + PIXELS(24);
+            obj->targetX = obj->target->part->homeX + 24 * ONE_PIXEL;
             obj->targetY = obj->target->part->homeY - 2;
             obj->targetZ = obj->target->part->homeZ;
             break;
 
         case GLURP_ATTACK_SPIT:
-            obj->targetX = obj->target->part->homeX + PIXELS(64);
+            obj->targetX = obj->target->part->homeX + 64 * ONE_PIXEL;
             obj->targetY = obj->target->part->homeY - 2;
             obj->targetZ = obj->target->part->homeZ;
             break;
@@ -117,7 +117,7 @@ static void glurp_attack_approach(struct Actor *obj)
         }
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(1.5);
+        obj->motionSpeed = 0x180;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -150,8 +150,8 @@ static void glurp_spit_shoot(struct Actor *obj)
     {
         sprite_set_action(obj, GLURP_SPITS, SAME_SPRITE, 0);
 
-        shot = actor_spawn(obj->part, SPRITE_SPITTLE, TO_PIXELS(obj->baseX) - 16, TO_PIXELS(obj->baseY),
-                           TO_PIXELS(obj->baseZ) + 8, obj->sprite->flipX, 1);
+        shot = actor_spawn(obj->part, SPRITE_SPITTLE, obj->baseX / ONE_PIXEL - 16, obj->baseY / ONE_PIXEL,
+                           obj->baseZ / ONE_PIXEL + 8, obj->sprite->flipX, 1);
         obj->child = shot;
         shot->noShadow = 1;
         shot->hitOnce = obj->hitOnce;
@@ -292,7 +292,7 @@ static void glurp_attack_go_home(struct Actor *obj)
         obj->targetZ = obj->part->homeZ;
 
         obj->arrived = 1;
-        obj->motionSpeed = FIXED(1.5);
+        obj->motionSpeed = 0x180;
         obj->motionStart = 0;
         start_motion(obj);
 
@@ -343,8 +343,8 @@ static void glurp_spit_inhale(struct Actor *obj)
     {
         obj->timer = 4;
         sprite_set_action(obj, GLURP_INHALES, SAME_SPRITE, 0);
-        effect_spawn_at(EFFECT_GLURP_INHALES, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_GLURP_INHALES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         obj->state = glurp_spit_open_mouth;
     }
 }
@@ -354,8 +354,8 @@ static void glurp_spit_open_mouth(struct Actor *obj)
     if (obj->sprite->animDone && --obj->timer < 0)
     {
         sprite_set_action(obj, GLURP_OPENS_MOUTH, SAME_SPRITE, 0);
-        effect_spawn_at(EFFECT_GLURP_SPITS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_GLURP_SPITS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         obj->state = glurp_spit_shoot;
     }
 }
@@ -392,7 +392,7 @@ static void glurp_cover_hit(struct Actor *obj)
 
 static void glurp_spittle_start(struct Actor *obj)
 {
-    obj->posX -= FIXED(1.4);
+    obj->posX -= 0x166;
 
     if (obj->sprite->animDone)
     {
@@ -404,16 +404,16 @@ static void glurp_spittle_start(struct Actor *obj)
 
 static void glurp_spittle_fly(struct Actor *obj)
 {
-    obj->posX -= FIXED(1.4);
-    if (TO_PIXELS(obj->posX) <= -32)
+    obj->posX -= 0x166;
+    if (obj->posX / ONE_PIXEL <= -32)
         actor_release(obj);
 }
 
 static s32 glurp_spittle_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
     enemy_attack_hit(obj, partner, FACE_UNKNOWN);
-    effect_spawn_at(EFFECT_SPITTLE_HITS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ),
-                    obj);
+    effect_spawn_at(EFFECT_SPITTLE_HITS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                    obj->baseZ / ONE_PIXEL, obj);
     actor_release(obj);
 
     return 0;
@@ -426,8 +426,8 @@ static s32 glurp_spittle_hit_by_jump(struct Actor *obj, struct Actor *partner, s
     if (contact != CONTACT_PARRIED)
         return contact;
 
-    effect_spawn_at(EFFECT_SPITTLE_SQUASHED, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                    TO_PIXELS(obj->baseZ), obj);
+    effect_spawn_at(EFFECT_SPITTLE_SQUASHED, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                    obj->baseZ / ONE_PIXEL, obj);
     actor_release(obj);
     return CONTACT_PARRIED;
 }

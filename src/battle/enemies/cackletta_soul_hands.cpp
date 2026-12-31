@@ -98,11 +98,11 @@ void soul_hand_partner_falls(struct Actor *bro)
 {
     /* A bro who was caught flies back to his place. */
     sprite_set_action(bro, HERO_FLIP, bro->part->id == PART_ID_MARIO ? SPRITE_MARIO : SPRITE_LUIGI, 0);
-    bro->sprite->animSpeed = ANIM_SPEED(-1);
+    bro->sprite->animSpeed = -16;
 
-    path_set_end(bro, TO_PIXELS(bro->part->homeX) - 12, TO_PIXELS(bro->part->homeY),
-                 TO_PIXELS(bro->part->homeZ), FIXED(1));
-    path_set_jump(bro, PIXELS(8), 80);
+    path_set_end(bro, bro->part->homeX / ONE_PIXEL - 12, bro->part->homeY / ONE_PIXEL,
+                 bro->part->homeZ / ONE_PIXEL, 0x100);
+    path_set_jump(bro, 8 * ONE_PIXEL, 80);
     bro->state = soul_hand_partner_lands;
 }
 
@@ -111,11 +111,11 @@ void soul_hand_bro_falls(struct Actor *bro)
 {
     /* A bro who was caught flies back to his place. */
     sprite_set_action(bro, HERO_FLIP, bro->part->id == PART_ID_MARIO ? SPRITE_MARIO : SPRITE_LUIGI, 0);
-    bro->sprite->animSpeed = ANIM_SPEED(-1);
+    bro->sprite->animSpeed = -16;
 
-    path_set_end(bro, TO_PIXELS(bro->part->homeX), TO_PIXELS(bro->part->homeY), TO_PIXELS(bro->part->homeZ),
-                 FIXED(1));
-    path_set_jump(bro, PIXELS(8), 80);
+    path_set_end(bro, bro->part->homeX / ONE_PIXEL, bro->part->homeY / ONE_PIXEL,
+                 bro->part->homeZ / ONE_PIXEL, 0x100);
+    path_set_jump(bro, 8 * ONE_PIXEL, 80);
     bro->state = soul_hand_bro_lands;
 }
 
@@ -128,7 +128,7 @@ static void soul_hand_bro_lands(struct Actor *obj)
     {
         hand = obj->target;
         obj->state = soul_hand_bro_recovers;
-        obj->sprite->animSpeed = ANIM_SPEED(1);
+        obj->sprite->animSpeed = 16;
 
         enemy_attack_hit(hand, obj, FACE_UNKNOWN);
         if (obj->part->hp == 0)
@@ -156,7 +156,7 @@ static void soul_hand_partner_lands(struct Actor *obj)
     {
         gWorld->carrying = 1;
         sprite_set_action(obj, REST_ACTION, OWN_SPRITE, 0);
-        obj->sprite->animSpeed = ANIM_SPEED(1);
+        obj->sprite->animSpeed = 16;
         obj->state = NULL;
     }
 }
@@ -165,7 +165,7 @@ void soul_ball_launch(struct Actor *obj)
 {
     if (--obj->timer == 0)
     {
-        path_set_end(obj, BALL_LEFT_EDGE, TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ), FIXED(1));
+        path_set_end(obj, BALL_LEFT_EDGE, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, 0x100);
         path_set_speed(obj, gSoulBallSpeeds[obj->dx]);
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = soul_ball_on_touch;
@@ -201,8 +201,8 @@ static s32 soul_ball_on_touch(struct Actor *obj, struct Actor *partner, s32 face
         obj->state = soul_ball_burst;
     }
 
-    effect_spawn_at(EFFECT_SOUL_BALL_HITS_HERO, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                    TO_PIXELS(obj->baseZ), partner);
+    effect_spawn_at(EFFECT_SOUL_BALL_HITS_HERO, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                    obj->baseZ / ONE_PIXEL, partner);
     return 0;
 }
 
@@ -252,7 +252,7 @@ static void soul_hands_raise(struct Actor *obj)
     sprite_set_action(obj, HEART_CALLS_HANDS, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
 
-    effect_spawn_at(EFFECT_SOUL_QUAKE, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ),
+    effect_spawn_at(EFFECT_SOUL_QUAKE, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL,
                     obj);
     obj->state = soul_hands_appear;
 }
@@ -333,9 +333,9 @@ void soul_hand_fly_to_bro(struct Actor *obj)
     contact_list_add_enemy(obj);
     obj->handlers[CONTACT_BODY] = soul_hand_on_touch;
     obj->handlers[CONTACT_HAMMER] = soul_hand_on_hammer;
-    path_set_end(obj, TO_PIXELS(bro->homeX) + 28, TO_PIXELS(bro->homeY) + 1, TO_PIXELS(bro->homeZ) + 24,
-                 FIXED(1));
-    path_set_speed(obj, FIXED(4));
+    path_set_end(obj, bro->homeX / ONE_PIXEL + 28, bro->homeY / ONE_PIXEL + 1, bro->homeZ / ONE_PIXEL + 24,
+                 0x100);
+    path_set_speed(obj, 0x400);
     play_sound(SE_APPARITION, -1);
 }
 
@@ -354,9 +354,9 @@ static void soul_hand_change_bro(struct Actor *obj)
     obj = obj->child->child;
     obj->target = &gWorld->heroes[obj->target->part->id + 2]->body;
     part = obj->target->part;
-    path_set_end(obj, TO_PIXELS(part->homeX) + 28, TO_PIXELS(part->homeY) + 1, TO_PIXELS(part->homeZ) + 24,
-                 FIXED(1));
-    path_set_speed(obj, FIXED(2));
+    path_set_end(obj, part->homeX / ONE_PIXEL + 28, part->homeY / ONE_PIXEL + 1, part->homeZ / ONE_PIXEL + 24,
+                 0x100);
+    path_set_speed(obj, 0x200);
 }
 
 static void soul_hand_arrive_at_other(struct Actor *obj)
@@ -417,8 +417,8 @@ void soul_hand_go_home(struct Actor *obj)
 {
     struct Actor *hand = obj->child->child;
 
-    path_set_end(hand, hand->vx, hand->vy, hand->vz, FIXED(1));
-    path_set_speed(hand, FIXED(4));
+    path_set_end(hand, hand->vx, hand->vy, hand->vz, 0x100);
+    path_set_speed(hand, 0x400);
     sprite_set_action(hand, SOUL_HAND_FLIES_HOME, SAME_SPRITE, 0);
     contact_list_remove(hand);
 

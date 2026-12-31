@@ -102,12 +102,12 @@ static void super_fly_chase(struct Room *room, struct Enemy *enemy)
         s16 *edge = enemy->ai.sensor;
         struct FieldObj *bro = *(room->entries + broIndex);
 
-        box[BOX_LEFT] = CELL_MIDDLE(*edge);
+        box[BOX_LEFT] = *edge * 16 + 8;
         edge++;
-        box[BOX_TOP] = CELL_MIDDLE(*edge);
+        box[BOX_TOP] = *edge * 16 + 8;
         edge++;
-        box[BOX_RIGHT] = CELL_MIDDLE(*edge);
-        box[BOX_BOTTOM] = CELL_MIDDLE(edge[1]);
+        box[BOX_RIGHT] = *edge * 16 + 8;
+        box[BOX_BOTTOM] = edge[1] * 16 + 8;
 
         if (!obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
             enemy->ai.state = super_fly_enter_wander;
@@ -139,7 +139,7 @@ static void fly_start_hop(struct Room *room, struct Enemy *enemy, struct EnemySt
 {
     enemy->state = OBJ_STATE_TURN_PLAY;
     enemy_pick_wander_move(enemy, enemy_pick_dir_to_bro(room, enemy));
-    enemy_start_walk(enemy, MOVE_RELATIVE, PIXELS(enemy->ai.vecX), PIXELS(enemy->ai.vecY));
+    enemy_start_walk(enemy, MOVE_RELATIVE, enemy->ai.vecX * ONE_PIXEL, enemy->ai.vecY * ONE_PIXEL);
     enemy_try_start_jump(enemy);
     enemy_walk_step(enemy);
     enemy_jump_step(enemy);
@@ -181,7 +181,7 @@ static void super_fly_start_chase_hop(struct Room *room, struct Enemy *enemy, st
 {
     enemy->state = OBJ_STATE_TURN_PLAY;
     enemy_pick_move_around(enemy, room->entry_or_bro(ROOM_ACTIVE_BRO));
-    enemy_start_walk(enemy, MOVE_RELATIVE, PIXELS(enemy->ai.vecX), PIXELS(enemy->ai.vecY));
+    enemy_start_walk(enemy, MOVE_RELATIVE, enemy->ai.vecX * ONE_PIXEL, enemy->ai.vecY * ONE_PIXEL);
     enemy_try_start_jump(enemy);
     enemy_walk_step(enemy);
     enemy_jump_step(enemy);

@@ -71,7 +71,7 @@ static void chuck_guy_hop_down(struct Actor *obj)
     else
     {
         obj->posZ += obj->targetZ;
-        obj->targetZ -= FIXED(0.5);
+        obj->targetZ -= 0x80;
         if (obj->posZ > 0)
             return;
         obj->posZ = 0;
@@ -79,12 +79,12 @@ static void chuck_guy_hop_down(struct Actor *obj)
 
     sprite_set_action(obj, CHUCK_GUY_WALKS, SAME_SPRITE, 0);
 
-    obj->targetX = obj->target->part->homeX + PIXELS(64);
+    obj->targetX = obj->target->part->homeX + 64 * ONE_PIXEL;
     obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->posZ;
 
     obj->arrived = 1;
-    obj->motionSpeed = FIXED(1.6);
+    obj->motionSpeed = 0x199;
     obj->motionStart = 0;
     start_motion(obj);
 
@@ -101,16 +101,16 @@ static void chuck_guy_ram_run(struct Actor *obj)
 {
     if ((++obj->timer) > 16)
     {
-        effect_spawn_at(EFFECT_CHUCK_GUY_RUN, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_CHUCK_GUY_RUN, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         obj->timer = 0;
     }
 
     obj->posX -= obj->work[CHARGE_SPEED];
-    if (TO_PIXELS(obj->posX) <= -48)
+    if (obj->posX / ONE_PIXEL <= -48)
     {
         contact_list_remove(obj);
-        obj->posX = PIXELS(256);
+        obj->posX = 256 * ONE_PIXEL;
         obj->posY = obj->part->homeY;
         obj->state = chuck_guy_ram_return;
     }
@@ -121,8 +121,8 @@ static void chuck_guy_ram_return(struct Actor *obj)
 {
     if ((++obj->timer) > 16)
     {
-        effect_spawn_at(EFFECT_CHUCK_GUY_RUN, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ), obj);
+        effect_spawn_at(EFFECT_CHUCK_GUY_RUN, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
         obj->timer = 0;
     }
 
@@ -161,7 +161,7 @@ static void chuck_guy_attack_start(struct Actor *obj)
     if (is_unpacking() == 0)
     {
         sprite_set_action(obj, CHUCK_GUY_HOPS, SAME_SPRITE, 0);
-        obj->targetZ = PIXELS(3);
+        obj->targetZ = 3 * ONE_PIXEL;
         obj->state = chuck_guy_hop_down;
     }
 }
@@ -229,7 +229,7 @@ static void chuck_guy_stab_run(struct Actor *obj)
     s32 stopX;
 
     obj->posX -= obj->work[CHARGE_SPEED];
-    stopX = obj->target->part->homeX + PIXELS(22);
+    stopX = obj->target->part->homeX + 22 * ONE_PIXEL;
     if (stopX >= obj->posX)
     {
         obj->posX = stopX;

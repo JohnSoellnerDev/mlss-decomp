@@ -60,7 +60,7 @@ And:
 - **Constants** for ids, states, flags and sizes: an enum or `#define` in the header of the thing they belong
   to, once.
 - **Truth values** are `bool` with `true` and `false`.
-- **Fixed-point numbers**: positions and speeds are 24.8 (0x100 is one pixel). Use the macros that convert them.
+- **Fixed-point numbers**: positions and speeds are 24.8 (0x100 is one pixel). `pos / ONE_PIXEL` are the whole pixels, `16 * ONE_PIXEL` is a distance on the map; speeds and scales are plain numbers.
 - **Control flow** with `if`, `switch`, loops and early `return`. No `goto`.
 - **Repetition**: steps with a body of their own that stand several times in a file go into a plain `static` function, if
   every place still matches with it. The compiler copies small functions into their callers by itself, so `inline` is not
