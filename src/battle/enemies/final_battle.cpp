@@ -353,25 +353,22 @@ static void soul_fists_swing(struct Actor *obj)
 
 static void soul_fists_draw_in(struct Actor *obj)
 {
-    /* Both fists go on along their paths; false once neither moves any more. */
-    s32 bodyMoving = ((s32 (*)(struct Actor *))path_step)(obj);
-    s32 childMoving = path_step(obj->child);
-    s32 negBody = -(u8)bodyMoving;
-    if (!((-(u8)childMoving | negBody) < 0))
-    {
-        actor_release(obj->child->child->child);
-        actor_release(obj->child->child);
-        actor_release(obj->child);
-        actor_release(obj);
-        obj = &obj->part->body;
-        sprite_set_action(obj, SOUL_DRAWS_ARMS_IN, SAME_SPRITE, 0);
-        obj->sprite->endMode = ANIM_LOOP;
+    /* Both fists go on along their paths. */
+    if (path_step(obj) | path_step(obj->child))
+        return;
 
-        effect_spawn_at(EFFECT_SOUL_ARMS_BACK, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL,
-                        obj->pos.z / ONE_PIXEL, obj);
+    actor_release(obj->child->child->child);
+    actor_release(obj->child->child);
+    actor_release(obj->child);
+    actor_release(obj);
+    obj = &obj->part->body;
+    sprite_set_action(obj, SOUL_DRAWS_ARMS_IN, SAME_SPRITE, 0);
+    obj->sprite->endMode = ANIM_LOOP;
 
-        obj->state = soul_fists_end;
-    }
+    effect_spawn_at(EFFECT_SOUL_ARMS_BACK, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL,
+                    obj->pos.z / ONE_PIXEL, obj);
+
+    obj->state = soul_fists_end;
 }
 
 /* Five links to each fist. They start 36 pixels from the owner; vx of the first fist: how much of that has
@@ -716,17 +713,14 @@ static void soul_fists_arrive(struct Actor *obj)
 {
     obj->pos.vx = 0;
 
-    /* Both fists go on along their paths; false once neither moves any more. */
-    s32 bodyMoving = ((s32 (*)(struct Actor *))path_step)(obj);
-    s32 childMoving = path_step(obj->child);
-    s32 negBody = -(u8)bodyMoving;
-    if (!((-(u8)childMoving | negBody) < 0))
-    {
-        obj->targetX = FIRST_FIST_ANGLE * 0x100;
-        obj->child->targetX = SECOND_FIST_ANGLE * 0x100;
-        path_set_frames(obj, 60);
-        obj->state = soul_fists_wind_up;
-    }
+    /* Both fists go on along their paths. */
+    if (path_step(obj) | path_step(obj->child))
+        return;
+
+    obj->targetX = FIRST_FIST_ANGLE * 0x100;
+    obj->child->targetX = SECOND_FIST_ANGLE * 0x100;
+    path_set_frames(obj, 60);
+    obj->state = soul_fists_wind_up;
 }
 
 static void soul_fists_end(struct Actor *obj)

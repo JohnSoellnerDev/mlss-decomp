@@ -837,7 +837,7 @@ void sprite_palette_anim_replace(struct TaskNode *task)
         return;
     }
 
-    key = task->data; /* which animation, as PaletteFader::anim_find returns it */
+    key = (u32)task->data; /* which animation, as PaletteFader::anim_find returns it */
     palIndex = 0;
     while (!(sprite->palMask & (1 << palIndex)))
         palIndex++;

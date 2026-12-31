@@ -117,9 +117,10 @@ void sprite_routines_init(u8 mask)
                                          ((u32)oam_nodes_clear_arm_end - (u32)oam_nodes_clear_arm),
                                      "ANMA");
     CpuCopy32(oam_nodes_sort_arm, gSortOamNodes, (u32)oam_nodes_sort_arm_end - (u32)oam_nodes_sort_arm);
-    gWriteOamNodes = (void *)(gSortOamNodes + ((u32)oam_nodes_sort_arm_end - (u32)oam_nodes_sort_arm));
+    gWriteOamNodes = (void *)((u32)gSortOamNodes + ((u32)oam_nodes_sort_arm_end - (u32)oam_nodes_sort_arm));
     CpuCopy32(oam_nodes_write_arm, gWriteOamNodes, (u32)oam_nodes_write_arm_end - (u32)oam_nodes_write_arm);
-    gClearOamNodes = (void *)(gWriteOamNodes + ((u32)oam_nodes_write_arm_end - (u32)oam_nodes_write_arm));
+    gClearOamNodes =
+        (void *)((u32)gWriteOamNodes + ((u32)oam_nodes_write_arm_end - (u32)oam_nodes_write_arm));
     CpuCopy32(oam_nodes_clear_arm, gClearOamNodes, (u32)oam_nodes_clear_arm_end - (u32)oam_nodes_clear_arm);
 
     CpuFill32(0, gDrawPartsRoutines, PART_FORMAT_COUNT * 4);

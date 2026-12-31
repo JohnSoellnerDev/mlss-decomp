@@ -140,9 +140,9 @@ void hint_window_close(void);
 void hint_window_change_text(struct HintWindow *window);
 void hint_window_open(void);
 
-void info_line_show_centered(const u8 *text);
+void info_line_show_centered(u8 *text);
 void info_line_release(void);
-void info_line_show(const u8 *text);
+void info_line_show(u8 *text);
 void bros_level_icon_show(u16 block);
 void bros_level_icon_load(void);
 

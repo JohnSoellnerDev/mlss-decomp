@@ -4411,7 +4411,7 @@ static void level_number_shrink(struct TaskNode *obj)
     obj->timer -= 19;
     if (obj->timer <= 0)
     {
-        obj->index = obj->obj;
+        obj->index = (s32)obj->obj;
         if (obj->index == 16)
             obj->x += 4;
 

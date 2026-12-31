@@ -32,7 +32,7 @@ void Vector::operator=(const Vector &v)
     z = v.z;
 }
 
-Vector Vector::operator+(const Vector &v)
+Vector Vector::operator+(const Vector &v) const
 {
     return Vector(x + v.x, y + v.y, z + v.z);
 }
@@ -44,7 +44,7 @@ void Vector::operator+=(const Vector &v)
     z += v.z;
 }
 
-Vector Vector::operator-(const Vector &v)
+Vector Vector::operator-(const Vector &v) const
 {
     return Vector(x - v.x, y - v.y, z - v.z);
 }
@@ -56,12 +56,12 @@ void Vector::operator-=(const Vector &v)
     z -= v.z;
 }
 
-Vector Vector::operator-()
+Vector Vector::operator-() const
 {
     return Vector(-x, -y, -z);
 }
 
-Vector Vector::operator*(const Vector &v)
+Vector Vector::operator*(const Vector &v) const
 {
     return Vector(y * v.z - z * v.y, z * v.x - x * v.z, x * v.y - y * v.x);
 }
@@ -73,7 +73,7 @@ Vector &Vector::operator*=(const Vector &v)
 }
 
 /* scale is a whole number. */
-Vector Vector::operator*(s32 scale)
+Vector Vector::operator*(s32 scale) const
 {
     return Vector(x * scale, y * scale, z * scale);
 }
@@ -94,7 +94,7 @@ void Vector::zero()
     z = 0;
 }
 
-s32 Vector::dot(const Vector &v)
+s32 Vector::dot(const Vector &v) const
 {
     return x * v.x + y * v.y + z * v.z;
 }
@@ -112,7 +112,7 @@ Vector &Vector::cross(const Vector &v)
     return *this;
 }
 
-s32 Vector::length()
+s32 Vector::length() const
 {
     return gSqrt(x * x + y * y + z * z);
 }
@@ -134,7 +134,7 @@ Vector &Vector::operator*=(const Mat4 &m)
 }
 
 /* The translation is in the last row of the matrix. */
-Vector Vector::operator*(const Mat4 &mat)
+Vector Vector::operator*(const Mat4 &mat) const
 {
     Vector result;
 
@@ -221,7 +221,7 @@ void Mat4::operator=(const Mat4 &mat)
     m[15] = mat.m[15];
 }
 
-Mat4 Mat4::operator+(const Mat4 &mat)
+Mat4 Mat4::operator+(const Mat4 &mat) const
 {
     return Mat4(m[0] + mat.m[0], m[1] + mat.m[1], m[2] + mat.m[2], m[3] + mat.m[3], m[4] + mat.m[4],
                 m[5] + mat.m[5], m[6] + mat.m[6], m[7] + mat.m[7], m[8] + mat.m[8], m[9] + mat.m[9],
@@ -229,7 +229,7 @@ Mat4 Mat4::operator+(const Mat4 &mat)
                 m[15] + mat.m[15]);
 }
 
-Mat4 Mat4::operator*(const Mat4 &mat)
+Mat4 Mat4::operator*(const Mat4 &mat) const
 {
     return Mat4(m[0] * mat.m[0] + m[1] * mat.m[4] + m[2] * mat.m[8] + m[3] * mat.m[12],
                 m[0] * mat.m[1] + m[1] * mat.m[5] + m[2] * mat.m[9] + m[3] * mat.m[13],

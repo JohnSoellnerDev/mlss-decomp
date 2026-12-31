@@ -2,6 +2,7 @@
 #define GUARD_STRUCT_WORLD_H
 
 #include "global.h"
+#include "battle/actor.h"
 #include "struct/battle_params.h"
 #include "struct/actor_part.h"
 #include "struct/text_printer.h"

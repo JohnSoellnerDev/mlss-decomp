@@ -479,7 +479,7 @@ void TileWindow::slot_draw_frame(u8 slot, u8 rect_index, u32 kind)
 }
 
 /* Draws a text into a slot at pixel (x, y). The high nibble of color is the palette of the slot. */
-void TileWindow::slot_draw_text(u8 slotIdx, u32 x, u32 y, const u8 *text, u8 color)
+void TileWindow::slot_draw_text(u8 slotIdx, u32 x, u32 y, u8 *text, u8 color)
 {
     struct TileSlot *slot;
 

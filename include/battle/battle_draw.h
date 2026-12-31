@@ -22,7 +22,7 @@ void menu_palette_borrow(void);
 s32 part_height(struct ActorPart *part);
 void sprite_move_tiles(struct Sprite *sprite, u32 row);
 s32 part_reaction_to(struct ActorPart *part, s32 kind);
-s32 measure_text(u32 index, const u8 *text, s32 spacing);
+s32 measure_text(u32 index, u8 *text, s32 spacing);
 s32 to_bcd(s32 value);
 s32 draw_decimal_digits(s32 value, void (*put_digit)(s32, s32, u32), u32 arg);
 void oam_node_place_at(struct OamNode *node, s32 x, s32 y, s32 h);

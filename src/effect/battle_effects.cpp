@@ -115,8 +115,8 @@ struct TileStrip
 extern const s16 gFxKeyframes[];
 extern void (*const gEffectRoutineTable[])(u32 x, u32 y, u32 z, u32 mirrored);
 extern const s16 gEffectScriptTable[];
-extern s32 (*gParticleInitFns[])(struct SpriteNode *node, u16 *data, struct EffectTask *task);
-extern void (*gParticleStepFns[])(struct SpriteNode *node, u16 *data, struct EffectTask *task);
+extern s32 (*gParticleInitFns[])(struct SpriteNode *node, s16 *data, struct EffectTask *task);
+extern void (*gParticleStepFns[])(struct SpriteNode *node, s16 *data, struct EffectTask *task);
 
 /* The two highest bits of NodeEffectScript.kind: how the particles are seen */
 #define VIEW_FLAT 0
@@ -571,7 +571,7 @@ static void fx_script_step(struct EffectTask *fx)
 const u16 *fx_script_sprites(s32 *count, u32 index)
 {
     *count = gEffectScriptTable[index];
-    return &gEffectScriptTable[index + 1];
+    return (const u16 *)&gEffectScriptTable[index + 1];
 }
 
 /* Lights the screen again when the time is up. */
@@ -1045,7 +1045,7 @@ static void fx_particles_start(struct EffectTask *task)
 static void fx_particles_step(struct EffectTask *task)
 {
     u16 *oam;
-    u16 *script;
+    s16 *script;
     s16 kind;
     s16 view;
     struct Vec3 origin;

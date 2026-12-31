@@ -1976,7 +1976,7 @@ static void list_window_draw_sprites(struct ListWindow *list)
     }
 }
 
-void info_line_show(const u8 *text)
+void info_line_show(u8 *text)
 {
     info_line_release();
     gWorld->tileWindow->slot_set(0, 0, 13, 0, 18, 3);
@@ -1990,7 +1990,7 @@ void info_line_release(void)
     gWorld->tileWindow->slot_release(1);
 }
 
-void info_line_show_centered(const u8 *text)
+void info_line_show_centered(u8 *text)
 {
     s32 width;
 

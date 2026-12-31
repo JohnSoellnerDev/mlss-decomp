@@ -73,7 +73,7 @@ static u8 *copy_item_name(u8 *dst, u16 idx);
  * divided into. The boxes are drawn in a copy of that region in the RAM (tileBlock, bufferOffset). */
 TextLayer::TextLayer(u32 regionBase, u32 regionSize, u32 recordCount)
 {
-    u32 block;
+    void *block;
     u32 aligned;
 
     gMemFill(0, gTextCursor, sizeof(struct TextCursor));
@@ -90,8 +90,8 @@ TextLayer::TextLayer(u32 regionBase, u32 regionSize, u32 recordCount)
     heap = new (1, "AMCW", 0) TileHeap(regionBase, regionSize, recordCount);
 
     block = heap_alloc_block(1, regionSize + 32, "AERW");
-    state->tileBlock = (u8 *)block;
-    aligned = (block + 31) & ~31;
+    state->tileBlock = block;
+    aligned = ((u32)block + 31) & ~31;
     state->bufferOffset = aligned - regionBase;
     state->frameTiles = gTextFrameTiles;
 }

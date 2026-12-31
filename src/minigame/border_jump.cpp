@@ -173,7 +173,7 @@ BorderDrawTask::~BorderDrawTask() {}
 
 Rope::Rope(u32 gravity, u32 damping, u32 segmentLength)
 {
-    u32 size = rope_routines_end - rope_routines;
+    u32 size = (u32)rope_routines_end - (u32)rope_routines;
     u8 *code;
     s32 i;
 

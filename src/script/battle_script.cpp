@@ -3595,7 +3595,7 @@ u32 BattleScript::cmd_wait_battle(struct BattleThread *thread, s32 *args)
     switch (args[0])
     {
     case WAIT_TASKS:
-        busy = gWorld->blockingTasks;
+        busy = (u32)gWorld->blockingTasks;
         break;
 
     case WAIT_DAMAGE_NUMBERS:

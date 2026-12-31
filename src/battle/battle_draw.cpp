@@ -949,7 +949,7 @@ s32 to_bcd(s32 value)
 
 /* The width of a text in pixels, with `spacing` + 1 pixels after each character. 0xFC to 0xFE take the
  * next character from another font; 0xFF and the byte after it are skipped. */
-s32 measure_text(u32 index, const u8 *text, s32 spacing)
+s32 measure_text(u32 index, u8 *text, s32 spacing)
 {
     u32 *font;
     s32 total;

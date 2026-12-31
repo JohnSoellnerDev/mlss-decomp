@@ -19,23 +19,23 @@ public:
     Vector(const Vector &v);
     virtual ~Vector();
     void operator=(const Vector &v);
-    Vector operator+(const Vector &v);
+    Vector operator+(const Vector &v) const;
     void operator+=(const Vector &v);
-    Vector operator-(const Vector &v);
+    Vector operator-(const Vector &v) const;
     void operator-=(const Vector &v);
-    Vector operator-();
-    Vector operator*(const Vector &v); /* the cross product */
+    Vector operator-() const;
+    Vector operator*(const Vector &v) const; /* the cross product */
     Vector &operator*=(const Vector &v);
-    Vector operator*(s32 scale);
+    Vector operator*(s32 scale) const;
     Vector &operator*=(s32 scale);
     void zero();
-    s32 dot(const Vector &v);
+    s32 dot(const Vector &v) const;
     Vector &cross(const Vector &a, const Vector &b);
     Vector &cross(const Vector &v);
-    s32 length();
+    s32 length() const;
     void normalize();
     Vector &operator*=(const Mat4 &m);
-    Vector operator*(const Mat4 &m);
+    Vector operator*(const Mat4 &m) const;
 };
 
 /* A 4x4 matrix, row by row, 24.8 fixed point */
@@ -50,8 +50,8 @@ public:
          s32 m12, s32 m13, s32 m14, s32 m15);
     virtual ~Mat4();
     void operator=(const Mat4 &mat);
-    Mat4 operator+(const Mat4 &mat);
-    Mat4 operator*(const Mat4 &mat);
+    Mat4 operator+(const Mat4 &mat) const;
+    Mat4 operator*(const Mat4 &mat) const;
     Mat4 &operator*=(const Mat4 &mat);
     void scale(const Vector &v);
     void rotate_zxy(const Vector &v);

@@ -74,7 +74,7 @@ public:
     void mark_changed(s32 start, s32 len);
     void slot_alloc(u8 idx, u8 palette);
     void slot_draw_frame(u8 slot, u8 rect_index, u32 kind);
-    void slot_draw_text(u8 slotIdx, u32 x, u32 y, const u8 *text, u8 color);
+    void slot_draw_text(u8 slotIdx, u32 x, u32 y, u8 *text, u8 color);
     void slot_draw_number(u8 idx, u32 x, u32 y, u32 value, u8 palette, u32 align);
     void slot_fill(u8 idx, u32 colors);
     void slot_set_tiles(u8 slotIdx, u8 *src, u8 palette);

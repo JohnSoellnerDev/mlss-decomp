@@ -49,8 +49,8 @@ u8 *text_printer_init(u8 *ramBuf, u32 **const *fonts)
         return NULL;
     }
 
-    romBase = glyph_routines;
-    size = glyph_routines_end - romBase;
+    romBase = (u32)glyph_routines;
+    size = (u32)glyph_routines_end - romBase;
     CpuCopy16((void *)romBase, ramBuf, size);
 
     gTextRoutines[0] = (u32)ramBuf;
@@ -234,7 +234,7 @@ void text_run_command(struct TextPrinter *printer, u32 measuring)
 
                 if (printer->align != arg - 4)
                 {
-                    printer->align = arg - 4;
+                    printer->align = (enum TextAlign)(arg - 4);
 
                     printer_start_line(printer, measure);
                 }
