@@ -8,5 +8,4 @@ struct BattleThread;
 
 struct ScriptThread;
 
-
 #endif /* GUARD_SCRIPT_BATTLE_ACTOR_CMDS_H */

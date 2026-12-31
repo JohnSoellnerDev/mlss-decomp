@@ -2049,7 +2049,7 @@ static void tanoomba_start_return(struct Room *room, struct Enemy *enemy, struct
             ? (vector_angle(enemy->ai.homeX - enemy->posX, enemy->ai.homeY - enemy->posY) + 16) >> 8
             : NO_HEADING;
 
-    /* eight-way facing towards ai, -1 when already there */
+    /* one of eight directions towards the goal, -1 when it is already there */
     enemy->set_dir_anim(
         DIV(((ai->homeX - enemy->posX) | (ai->homeY - enemy->posY)) != 0
                 ? ((vector_angle(ai->homeX - enemy->posX, ai->homeY - enemy->posY) + 0x1000) >> 13) & 7
@@ -2217,7 +2217,7 @@ static void troopea_return(struct Room *room, struct Enemy *enemy, struct EnemyS
     steps->now = troopea_start_wander;
 }
 
-/* Whether the active bro is in the enemy's sight; they go to *out, which may be NULL. */
+/* Whether the active bro is in the enemy's sight. */
 static bool troopea_sees_bro(struct Room *room, struct FieldObj *enemy, struct FieldObj **out)
 {
     u8 broIndex;
@@ -2488,7 +2488,7 @@ static void tanoomba_return(struct Room *room, struct Enemy *enemy, struct Enemy
     }
 }
 
-/* Whether the active bro is in the enemy's sight; they go to *out, which may be NULL. */
+/* Whether the active bro is in the enemy's sight. */
 static bool tanoomba_sees_bro(struct Room *room, struct FieldObj *enemy, struct FieldObj **out)
 {
     u8 broIndex;
@@ -2702,7 +2702,7 @@ static void bob_omb_start_return(struct Room *room, struct Enemy *enemy, struct 
             ? (vector_angle(enemy->ai.homeX - enemy->posX, enemy->ai.homeY - enemy->posY) + 16) >> 8
             : NO_HEADING;
 
-    /* eight-way facing towards ai, -1 when already there */
+    /* one of eight directions towards the goal, -1 when it is already there */
     enemy->set_dir_anim(
         DIV(((ai->homeX - enemy->posX) | (ai->homeY - enemy->posY)) != 0
                 ? ((vector_angle(ai->homeX - enemy->posX, ai->homeY - enemy->posY) + 0x1000) >> 13) & 7

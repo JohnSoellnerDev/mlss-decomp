@@ -670,7 +670,7 @@ void ShopMenu::run()
             keySettings->interval = savedKeyInterval;
 
             delete this;
-            parent->resume(); /* BUG: read after the this was freed */
+            parent->resume(); /* BUG: read after the menu was freed */
         }
         break;
     }
@@ -866,7 +866,8 @@ u8 ShopMenu::sell_input()
 
     if (keySettings->fired & DPAD_UP)
     {
-        /* The cursor moves in the list, which wraps around; a list longer than the screen scrolls when the cursor is on its first or last row. */
+        /* The cursor moves in the list, which wraps around; a list longer than the screen scrolls when the
+         * cursor is on its first or last row. */
         if (pick == 0)
             pick = count - 1;
         else
@@ -1012,7 +1013,8 @@ u8 ShopMenu::buy_input()
 
     if (keySettings->fired & DPAD_UP)
     {
-        /* The cursor moves in the list, which wraps around; a list longer than the screen scrolls when the cursor is on its first or last row. */
+        /* The cursor moves in the list, which wraps around; a list longer than the screen scrolls when the
+         * cursor is on its first or last row. */
         if (pick == 0)
             pick = count - 1;
         else
@@ -1333,7 +1335,8 @@ u8 ShopMenu::gear_input()
             {
                 if (input->fired & DPAD_UP)
                 {
-                    /* The cursor moves in the list, which wraps around; a list longer than the screen scrolls when the cursor is on its first or last row. */
+                    /* The cursor moves in the list, which wraps around; a list longer than the screen scrolls
+                     * when the cursor is on its first or last row. */
                     if (pick == 0)
                         pick = count - 1;
                     else

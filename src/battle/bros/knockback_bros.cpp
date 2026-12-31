@@ -666,7 +666,8 @@ static void knockback_bros_flatten(struct Actor *self)
             /* The window in which Mario's button leads on in the advanced form */
             if (mario->step_in_window(pressStart, full))
             {
-                /* Mario's button for the advanced form of a Bros. Attack: always shown once it is known, else only a glimpse */
+                /* Mario's button for the advanced form of a Bros. Attack: always shown once it is known, else
+                 * only a glimpse */
                 if (gWorld->advance == ADVANCE_KNOWN)
                     hero_show_button(mario, A_BUTTON, 24, 0, BUTTON_TAP);
                 else if (gWorld->advance == ADVANCE_HINT)
@@ -1749,8 +1750,8 @@ static void knockback_adv_shoot(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *target = self->target;
 
-    /* When the button of the next round has to be pressed (dy: from this frame on, dh: up to this one): fixed for the
-     * first rounds, random after */
+    /* When the button of the next round has to be pressed (dy: from this frame on, dh: up to this one): fixed
+     * for the first rounds, random after */
     s32 round = mario->timing & 0xFFF;
 
     if (round < 4)

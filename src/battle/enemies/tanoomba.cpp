@@ -419,7 +419,8 @@ static void tanoomba_mimic_hop_fly(struct Actor *obj)
 
         if (obj->timer > obj->work[ARC_FRAMES])
         {
-            /* The disguised Tanoomba uses the pictures of the hero it looks like, the one it does not attack. */
+            /* The disguised Tanoomba uses the pictures of the hero it looks like, the one it does not
+             * attack. */
             if (obj->targetY == PARTY_LUIGI)
                 sprite_set_action(obj, HERO_WIND_UP, SPRITE_MARIO, 0);
             else

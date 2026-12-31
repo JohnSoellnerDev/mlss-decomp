@@ -306,7 +306,8 @@ static void gunner_guy_follow_bro(struct Room *room, struct Enemy *enemy, struct
     {
     case GUN_SIDEWAYS:
 
-        /* Follows the other bro when the active one is not beside the Gunner Guy, and gives up when neither is. */
+        /* Follows the other bro when the active one is not beside the Gunner Guy, and gives up when neither
+         * is. */
         if (!gunner_guy_bro_beside(enemy, bro))
         {
             broIndex = !broIndex;
@@ -327,7 +328,6 @@ static void gunner_guy_follow_bro(struct Room *room, struct Enemy *enemy, struct
         break;
     case GUN_DOWN:
 
-        /* Follows the other bro when the active one is not beside the Gunner Guy, and gives up when neither is. */
         if (!gunner_guy_bro_beside(enemy, bro))
         {
             broIndex = !broIndex;

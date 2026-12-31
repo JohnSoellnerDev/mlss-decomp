@@ -273,8 +273,8 @@ void FieldObj::update_action()
     }
 }
 
-/* Creates the object's sprite from what FieldObj::save_sprite has saved, else from its definition; 0x8006 is the
- * sprite of an object without one. */
+/* Creates the object's sprite from what FieldObj::save_sprite has saved, else from its definition; 0x8006 is
+ * the sprite of an object without one. */
 void FieldObj::create_sprite(const u16 *kinds, const u16 *extras, struct PaletteFader *fader)
 {
     struct Sprite *sprite;
@@ -3114,7 +3114,8 @@ void FieldObj::settle_on_tiles(u8 cellStep)
                 height = bestFloor;
         }
 
-        /* Whether the object stands on the block or on the floor. It climbs a block on its own layers by one step. */
+        /* Whether the object stands on the block or on the floor. It climbs a block on its own layers by one
+         * step. */
         climb = 0;
         if (topTile->layers & layers)
             climb = moveSpeed;
@@ -3179,7 +3180,8 @@ void FieldObj::settle_on_tiles(u8 cellStep)
                                                      &blockBottom, &blockTop, true, stoppedByTiles);
                         if (topTile->layers & tile->layers)
                         {
-                            /* The floor or the block of a tile that belongs to the slope, whichever is at its height */
+                            /* The floor or the block of a tile that belongs to the slope, whichever is at its
+                             * height */
                             if (floor >= bestTop - ONE_CELL && floor < bestTop + ONE_CELL)
                                 bestTop = floor;
                             else
@@ -3199,7 +3201,6 @@ void FieldObj::settle_on_tiles(u8 cellStep)
                                                      &blockTop, true, stoppedByTiles);
                         if (topTile->layers & tile->layers)
                         {
-                            /* The floor or the block of a tile that belongs to the slope, whichever is at its height */
                             if (floor >= bestTop - ONE_CELL && floor < bestTop + ONE_CELL)
                                 bestTop = floor;
                             else
@@ -3220,7 +3221,6 @@ void FieldObj::settle_on_tiles(u8 cellStep)
                                                      &blockBottom, &blockTop, true, stoppedByTiles);
                         if (topTile->layers & tile->layers)
                         {
-                            /* The floor or the block of a tile that belongs to the slope, whichever is at its height */
                             if (floor >= bestTop - ONE_CELL && floor < bestTop + ONE_CELL)
                                 bestTop = floor;
                             else
@@ -3240,7 +3240,6 @@ void FieldObj::settle_on_tiles(u8 cellStep)
                                                      &blockBottom, &blockTop, true, stoppedByTiles);
                         if (topTile->layers & tile->layers)
                         {
-                            /* The floor or the block of a tile that belongs to the slope, whichever is at its height */
                             if (floor >= bestTop - ONE_CELL && floor < bestTop + ONE_CELL)
                                 bestTop = floor;
                             else
@@ -3317,7 +3316,6 @@ void FieldObj::settle_on_tiles(u8 cellStep)
                                                      &blockBottom, &blockTop, true, stoppedByTiles);
                         if (floorTile->layers & tile->layers)
                         {
-                            /* The floor or the block of a tile that belongs to the slope, whichever is at its height */
                             if (floor >= bestFloor - ONE_CELL && floor < bestFloor + ONE_CELL)
                                 bestFloor = floor;
                             else
@@ -3347,7 +3345,6 @@ void FieldObj::settle_on_tiles(u8 cellStep)
                                                      &blockBottom, &blockTop, true, stoppedByTiles);
                         if (floorTile->layers & tile->layers)
                         {
-                            /* The floor or the block of a tile that belongs to the slope, whichever is at its height */
                             if (floor >= bestFloor - ONE_CELL && floor < bestFloor + ONE_CELL)
                                 bestFloor = floor;
                             else
@@ -4323,7 +4320,8 @@ void FieldObj::check_move_end()
         if (scaleYMode && sprite->scaleY == scaleYTarget)
             scaleYMode = 0;
 
-        /* FieldObj::tween_stretch_x keeps its target in scaleXTarget. BUG: FieldObj::tween_stretch_y does not do so. */
+        /* FieldObj::tween_stretch_x keeps its target in scaleXTarget. BUG: FieldObj::tween_stretch_y does not
+         * do so. */
         if (stretchXMode && sprite->stretchX == scaleXTarget)
             stretchXMode = 0;
         if (stretchYMode && sprite->stretchY == scaleYTarget)
@@ -4755,8 +4753,8 @@ void FieldObj::set_state(u8 state)
     stateChanged = 1;
 }
 
-/* Puts back what was there before a temporary change: the state, the sprite of FieldObj::override_table_sprite and
- * the animation in slot 0. */
+/* Puts back what was there before a temporary change: the state, the sprite of
+ * FieldObj::override_table_sprite and the animation in slot 0. */
 void FieldObj::undo_override_0()
 {
     if (stateChanged)

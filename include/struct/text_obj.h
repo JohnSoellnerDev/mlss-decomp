@@ -33,7 +33,8 @@ enum TextFrame
     TEXT_FRAME_PLAQUE      /* a dark one with four rivets */
 };
 
-/* The sound of the letters (TextLayer::sound_update): what the box does to it in this frame. Bit 0: it plays. */
+/* The sound of the letters (TextLayer::sound_update): what the box does to it in this frame. Bit 0: it
+ * plays. */
 enum TextSoundMode
 {
     TEXT_SOUND_STOP,

@@ -315,7 +315,6 @@ static void trunkle_shoot_fire(struct Actor *obj)
             effect_spawn_at(EFFECT_TRUNKLE_THROWS_AT_LUIGI, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                             obj->baseZ / ONE_PIXEL, obj);
 
-            /* Four of ten shots cross over to the other row on their way (dy); the others fly higher. */
             heightBias = 0;
 
             if (obj->dy != 0)

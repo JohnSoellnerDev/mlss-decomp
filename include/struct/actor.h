@@ -444,7 +444,8 @@ struct Actor
         return step_reached_at(x);
     }
 
-    /* The last step touched the part lo to hi of the path: it ended at lo or later and began at hi or earlier. */
+    /* The last step touched the part lo to hi of the path: it ended at lo or later and began at hi or
+     * earlier. */
     bool step_in_window(s32 lo, s32 hi)
     {
         if (lo < 0)

@@ -118,7 +118,7 @@ public:
     u16 *palette;
     void *printerBlock; /* the text printer's code and buffers */
     void *codeBlock;
-    u8 *code;  /* codeBlock aligned to 4 bytes: the RAM copy of the frame drawing routines */
+    u8 *code;   /* codeBlock aligned to 4 bytes: the RAM copy of the frame drawing routines */
     vu16 *hofs; /* the layer's scroll shadows */
     vu16 *vofs;
 

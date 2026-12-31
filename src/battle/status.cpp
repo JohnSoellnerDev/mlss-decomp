@@ -528,7 +528,10 @@ static bool status_takes_hold(s32 chance, s32 resist)
  * class (gPoisonChancePct); the mark shows at once unless one of STATUS_NO_TURN is there. */
 bool status_try_poison_short(struct ActorPart *battler, s32 chance)
 {
-    /* A battler has only one kind of poison at a time. * A bug: gearStat is a GEAR_EFFECT_* less 1, but it is compared with the effect itself. So the trousers whose effect comes next in the enum help: against poison the ones against STATUS_DOWN, against that the ones for poison and, with 60 %, GEAR_EFFECT_LIGHT. */
+    /* A battler has only one kind of poison at a time. A bug: gearStat is a GEAR_EFFECT_* less 1, but it is
+     * compared with the effect itself. So the trousers whose effect comes next in the enum help: against
+     * poison the ones against STATUS_DOWN, against that the ones for poison and, with 60 %,
+     * GEAR_EFFECT_LIGHT. */
     if (battler->status & STATUS_POISON_SHORT)
         return 0;
 
@@ -577,7 +580,10 @@ bool status_try_poison_short(struct ActorPart *battler, s32 chance)
 
 static bool status_try_poison(struct ActorPart *battler, s32 chance)
 {
-    /* A battler has only one kind of poison at a time. * A bug: gearStat is a GEAR_EFFECT_* less 1, but it is compared with the effect itself. So the trousers whose effect comes next in the enum help: against poison the ones against STATUS_DOWN, against that the ones for poison and, with 60 %, GEAR_EFFECT_LIGHT. */
+    /* A battler has only one kind of poison at a time. A bug: gearStat is a GEAR_EFFECT_* less 1, but it is
+     * compared with the effect itself. So the trousers whose effect comes next in the enum help: against
+     * poison the ones against STATUS_DOWN, against that the ones for poison and, with 60 %,
+     * GEAR_EFFECT_LIGHT. */
     if (battler->status & STATUS_POISON)
         return 0;
 

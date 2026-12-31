@@ -67,7 +67,8 @@ s32 GameOverBanner::step()
 {
     s32 i;
 
-    /* It falls and bounces with 2/3 of its speed until a bounce is slower than a pixel a frame, then it rests. Returns 1 when that is over. */
+    /* It falls and bounces with 2/3 of its speed until a bounce is slower than a pixel a frame, then it
+     * rests. Returns 1 when that is over. */
     switch (state)
     {
     case DROP_BANNER_FALL:

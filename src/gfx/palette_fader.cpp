@@ -9,8 +9,8 @@
 #include "system/ram_routines.h"
 #include "system/task.h"
 
-/* A moving palette in the ROM: what PaletteFader::anim_start fills a slot of a PaletteFader with. The colours come
- * twice, the second time for the Game Boy Player. */
+/* A moving palette in the ROM: what PaletteFader::anim_start fills a slot of a PaletteFader with. The colours
+ * come twice, the second time for the Game Boy Player. */
 struct PaletteAnim
 {
     u16 kind;  /* bits 0-3 palette row, 4-6 mode, 7 OBJ palette */
@@ -70,7 +70,8 @@ PaletteFader::PaletteFader(u8 prio, const char *tag, u8 entryCount) : Task(prio,
 
 PaletteFader::~PaletteFader()
 {
-    /* Frees the palettes of the slots and the buffers of the table, and removes the task (flags: see ~Task()). */
+    /* Frees the palettes of the slots and the buffers of the table, and removes the task (flags: see
+     * ~Task()). */
     struct PaletteSlot *entry;
     s32 i;
     entry = slots;

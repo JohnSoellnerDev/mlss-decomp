@@ -252,7 +252,8 @@ void text_box_open(struct TextLayer *layer, u8 index, s16 x, s16 y, u8 width, u8
 
     layer->state->busyBoxes |= layer->state->openBoxes |= 1 << index;
 
-    /* Draws the frame and copies the box to VRAM, with the next frame's copies if it is already on the screen */
+    /* Draws the frame and copies the box to VRAM, with the next frame's copies if it is already on the
+     * screen */
     switch (flags & 7)
     {
     case TEXT_FRAME_SPEECH:
@@ -340,7 +341,8 @@ void TextLayer::box_open_text(u8 index, s16 x, s16 y, u8 width, u8 height, u16 p
 
     state->busyBoxes |= state->openBoxes |= 1 << index;
 
-    /* Draws the frame and copies the box to VRAM, with the next frame's copies if it is already on the screen */
+    /* Draws the frame and copies the box to VRAM, with the next frame's copies if it is already on the
+     * screen */
     switch (flags & 7)
     {
     case TEXT_FRAME_SPEECH:
@@ -453,7 +455,6 @@ u16 TextLayer::update()
             {
                 if (gSys.keys[0].fired & DPAD_LEFT)
                 {
-                    /* The cursor goes to the choice before or after; from one end of the list to the other */
                     if (cursor->choice != 0)
                         cursor->choice--;
                     else

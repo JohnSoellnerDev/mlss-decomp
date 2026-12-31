@@ -1266,7 +1266,7 @@ void StacheGame::intro()
     case STACHE_INTRO_LAST_WAIT:
         if (gSys.keys[0].pressed & START_BUTTON)
         {
-            /* The this waits: the pause panel comes in, and afterwards the this goes on with the given stage. */
+            /* The game waits until the pause panel is gone, then goes on with this stage */
 
             bar->stop_sound();
 
@@ -1432,7 +1432,7 @@ void StacheGame::play()
 
     if (gSys.keys[0].pressed & START_BUTTON)
     {
-        /* The this waits: the pause panel comes in, and afterwards the this goes on with the given stage. */
+        /* The game waits until the pause panel is gone, then goes on with this stage */
 
         bar->stop_sound();
 

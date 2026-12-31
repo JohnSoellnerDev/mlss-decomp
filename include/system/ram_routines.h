@@ -4,8 +4,9 @@
 #include "global.h"
 #include "struct/unpack_job.h"
 
-/* The copies in fast RAM of system/mem_routines.s and math/math_routines.s. A block is copied in one piece and has
- * one pointer, to its first routine. The other routines are as far behind the first one as they are in the ROM. */
+/* The copies in fast RAM of system/mem_routines.s and math/math_routines.s. A block is copied in one piece
+ * and has one pointer, to its first routine. The other routines are as far behind the first one as they are
+ * in the ROM. */
 void iwram_fill(u32 value, void *dst, u32 size);
 void iwram_copy(const void *src, void *dst, u32 size);
 s32 iwram_sqrt(s32 x);

@@ -232,7 +232,8 @@ FieldMap::FieldMap(u8 prio, const char *tag, u16 selector, s16 x, s16 y, struct 
         stepY[i] = 0;
     }
 
-    /* Sets up BG1-BG3 for the this's layers, with the priorities the area asks for: 512x256 text BGs with their tilemaps in the first 0x3000 bytes of VRAM and their tiles behind those. */
+    /* Sets up BG1-BG3 for the map's layers, with the priorities the area asks for: 512x256 text BGs with
+     * their tilemaps in the first 0x3000 bytes of VRAM and their tiles behind those. */
     set_layer_priorities();
 
     loaded = 0;
@@ -261,7 +262,8 @@ void FieldMap::reload_vram()
     tileBuf = new (1, "CMPW", 0) u8[MAP_TILE_PART_SIZE];
     CpuFastFill(0, tileBuf, MAP_TILE_PART_SIZE);
 
-    /* Sets up BG1-BG3 for the this's layers, with the priorities the area asks for: 512x256 text BGs with their tilemaps in the first 0x3000 bytes of VRAM and their tiles behind those. */
+    /* Sets up BG1-BG3 for the map's layers, with the priorities the area asks for: 512x256 text BGs with
+     * their tilemaps in the first 0x3000 bytes of VRAM and their tiles behind those. */
     set_layer_priorities();
 }
 

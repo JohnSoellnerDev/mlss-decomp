@@ -2111,7 +2111,8 @@ static mchunkptr mremap_chunk(p, new_size) mchunkptr p; size_t new_size;
   Main interface to _sbrk (but see also malloc_trim).
 */
 
-/* static in newlib; global here so the call from _malloc_r keeps its relocation like the ROM's split objects. */
+/* static in newlib; global here so the call from _malloc_r keeps its relocation like the ROM's split
+ * objects. */
 void malloc_extend_top(RARG INTERNAL_SIZE_T nb)
 {
   char*     brk;                  /* return value from _sbrk */

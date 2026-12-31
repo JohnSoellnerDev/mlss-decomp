@@ -1485,7 +1485,7 @@ s8 ScriptTask::cmd_set_object_flag(struct Enemy *obj, void *unused, s32 *args)
         u8 *table = *(gRoomObjLists + ((struct Room *)parent)->objList);
         const struct ObjDef *def = (const struct ObjDef *)(table - ((table[7] << 8) | table[6])) + obj->index;
 
-        /* The collision flags of an object as its record in the room's object list has them, or all off. For the bros a this's choice stays (brosMarked). */
+        /* As the object's record in the room's list says, or all off. What a script has set for the bros stays. */
         if (obj->index <= 1)
         {
             gFieldScript->brosMarked |= 1 << obj->index;
@@ -1688,7 +1688,7 @@ s8 ScriptTask::cmd_entry_set_flag(void *unused, s32 *args)
         u8 *table = *(gRoomObjLists + ((struct Room *)parent)->objList);
         const struct ObjDef *def = (const struct ObjDef *)(table - ((table[7] << 8) | table[6])) + obj->index;
 
-        /* The collision flags of an object as its record in the room's object list has them, or all off. For the bros a this's choice stays (brosMarked). */
+        /* As the object's record in the room's list says, or all off. What a script has set for the bros stays. */
         if (obj->index <= 1)
         {
             gFieldScript->brosMarked |= 1 << obj->index;
@@ -2053,8 +2053,8 @@ s8 ScriptTask::cmd_swing_to_point(struct FieldObj *obj, struct ScriptThread *thr
     return 1;
 }
 
-/* The object moves on a circle to another object. Its speed is set to the number of that object, not to args->speed.
- * args: flags (bit 0: which way round, 1-2: what `speed` is), keptAxis, entry, angle, speed */
+/* The object moves on a circle to another object. Its speed is set to the number of that object, not to
+ * args->speed. args: flags (bit 0: which way round, 1-2: what `speed` is), keptAxis, entry, angle, speed */
 s8 ScriptTask::cmd_swing_to_entry(struct FieldObj *obj, struct ScriptThread *thread, s32 *args)
 {
     struct FieldObj *target;
@@ -2501,8 +2501,8 @@ s8 ScriptTask::cmd_set_behaviour(struct FieldObj *obj, void *unused2, s32 *args)
     return 1;
 }
 
-/* ScriptTask::cmd_set_behaviour with its parameters in args[1] and the area the enemy watches in args[2], also for its
- * body. */
+/* ScriptTask::cmd_set_behaviour with its parameters in args[1] and the area the enemy watches in args[2],
+ * also for its body. */
 s8 ScriptTask::cmd_set_behaviour_and_sensor(struct Enemy *obj, void *unused2, s32 *args)
 {
     struct FieldObjAi *ai = &obj->ai;
@@ -2536,9 +2536,8 @@ s8 ScriptTask::cmd_set_behaviour_and_sensor(struct Enemy *obj, void *unused2, s3
     return 1;
 }
 
-/* The camera scrolls to an object and the thread waits for it.
- * args: flags (bit 0: x and y are in cells, 1-2: what `speed` is), entry, x (from the object), y, speed (a speed or
- * the number of frames) */
+/* The camera scrolls to an object and the thread waits for it. args: flags (bit 0: x and y are in cells, 1-2:
+ * what `speed` is), entry, x (from the object), y, speed (a speed or the number of frames) */
 s8 ScriptTask::cmd_scroll_to_entry(struct ScriptThread *thread, s32 *args)
 {
     s32 camX;
@@ -2661,7 +2660,8 @@ s8 ScriptTask::cmd_show_speech_box(void *unused, s32 *args)
 
         room->entry_screen_pos(leadIdx, &leadX, &leadY);
 
-        /* Puts the box on the side of the speaker away from the leader at (leadX, leadY). When there is no room, it is on the leader's side, and its tail slanted when it would be over the leader. */
+        /* Puts the box on the side of the speaker away from the leader at (leadX, leadY). When there is no
+         * room, it is on the leader's side, and its tail slanted when it would be over the leader. */
         s32 side;
 
         if ((speaker->spriteHeight >> 1) + 80 < boxY)
@@ -3198,7 +3198,8 @@ s8 ScriptTask::cmd_set_watch_rect(void *unused1, s32 *args)
     return 1;
 }
 
-/* Script command: like ScriptTask::cmd_set_watch_rect with the height too: left, back, above, right, front and below. */
+/* Script command: like ScriptTask::cmd_set_watch_rect with the height too: left, back, above, right, front
+ * and below. */
 s8 ScriptTask::cmd_set_watch_box(void *unused1, s32 *args)
 {
     s32 i;
@@ -3515,7 +3516,7 @@ s8 ScriptTask::cmd_set_move_stops(struct FieldObj *obj, struct ScriptThread *thr
 
 s8 ScriptTask::cmd_set_palette_slot(struct FieldObj *obj, void *unused, s32 *args)
 {
-    /* The object an argument names, which can be the one whose this runs */
+    /* The object an argument names, which can be the one whose script runs */
     if (*args == ENTRY_OWN)
     {
         args++;
@@ -3532,7 +3533,7 @@ s8 ScriptTask::cmd_set_palette_slot(struct FieldObj *obj, void *unused, s32 *arg
 
 s8 ScriptTask::cmd_flip_object(struct FieldObj *obj, void *unused, s32 *args)
 {
-    /* The object an argument names, which can be the one whose this runs */
+    /* The object an argument names, which can be the one whose script runs */
     if (*args == ENTRY_OWN)
     {
         args++;
@@ -3667,8 +3668,8 @@ s8 ScriptTask::cmd_entry_set_state(void *unused, s32 *args)
     return 1;
 }
 
-/* args: entry, sprite (number in the object's table), anim, flip, times (how often it plays while the script waits;
- * 0: the script goes on at once) */
+/* args: entry, sprite (number in the object's table), anim, flip, times (how often it plays while the script
+ * waits; 0: the script goes on at once) */
 u32 ScriptTask::cmd_entry_play_sprite_anim(void *unused, s32 *args)
 {
     struct FieldObj *obj = *(((struct Room *)parent)->entries + args[0]);
@@ -3902,10 +3903,10 @@ s8 ScriptTask::cmd_move_to_entry(struct FieldObj *obj, struct ScriptThread *thre
     return 1;
 }
 
-/* Script command: puts the object at a point . The camera goes along if it follows the object.
- * args: inTiles (nonzero: x/y/z are in 16-pixel tiles; low 4 bits clear: on the tile's centre), x, y, z, unused, warp
- * (FieldObj::place's copy flag: the position becomes the object's base too), relative (add to the object's position
- * instead of setting it) */
+/* Script command: puts the object at a point . The camera goes along if it follows the object. args: inTiles
+ * (nonzero: x/y/z are in 16-pixel tiles; low 4 bits clear: on the tile's centre), x, y, z, unused, warp
+ * (FieldObj::place's copy flag: the position becomes the object's base too), relative (add to the object's
+ * position instead of setting it) */
 s8 ScriptTask::cmd_place_at_point(struct FieldObj *obj, void *unused2, s32 *args)
 {
     s32 flags = args[0];
@@ -4147,9 +4148,9 @@ s8 ScriptTask::cmd_set_move_points(struct Enemy *obj, void *unused2, s32 *args)
     return 1;
 }
 
-/* Script command: like ScriptTask::cmd_change_room, with the place in cells.
- * args: room, flags (bit 0: the bros walk in from the edge, bit 1: a bro who is on his own stays where he is), dir,
- * x, y, z, music (ENTER_MUSIC_* or a song), script (-1: none) */
+/* Script command: like ScriptTask::cmd_change_room, with the place in cells. args: room, flags (bit 0: the
+ * bros walk in from the edge, bit 1: a bro who is on his own stays where he is), dir, x, y, z, music
+ * (ENTER_MUSIC_* or a song), script (-1: none) */
 s8 ScriptTask::cmd_change_room_cells(void *unused, s32 *args)
 {
     args[3] = args[3] << 12;
@@ -4164,9 +4165,9 @@ s8 ScriptTask::cmd_change_room_cells(void *unused, s32 *args)
     return 0;
 }
 
-/* Script command: takes the bros to a place in another room.
- * args: room, flags (bit 0: the bros walk in from the edge, bit 1: a bro who is on his own stays where he is), dir,
- * x, y, z, music (ENTER_MUSIC_* or a song), script (-1: none) */
+/* Script command: takes the bros to a place in another room. args: room, flags (bit 0: the bros walk in from
+ * the edge, bit 1: a bro who is on his own stays where he is), dir, x, y, z, music (ENTER_MUSIC_* or a song),
+ * script (-1: none) */
 s8 ScriptTask::cmd_change_room(void *unused, s32 *args)
 {
     args[3] = args[3] * ONE_PIXEL;
@@ -4666,9 +4667,8 @@ s8 ScriptTask::cmd_revive_enemies(void *unused, s32 *args)
     return 1;
 }
 
-/* Script command: stores the direction (one of 8) from one entry to another in a script variable. With flag set the
- * variable gets garbage.
- * args: var, flag, from, to */
+/* Script command: stores the direction (one of 8) from one entry to another in a script variable. With flag
+ * set the variable gets garbage. args: var, flag, from, to */
 s8 ScriptTask::cmd_set_var_direction(struct ScriptThread *thread, s32 *args, s32 *vars)
 {
     struct FieldObj *from = ((struct Room *)parent)->entries[args[2]];

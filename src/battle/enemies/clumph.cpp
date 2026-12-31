@@ -111,7 +111,8 @@ static void clumph_quake_hit(struct Actor *obj)
  * of the radius unless they are 8 pixels up. */
 static void quake_dust_spread(struct Actor *obj)
 {
-    /* Moves the clouds of a quake, which form a half ring of the given number, and ends it when none is on the screen. */
+    /* Moves the clouds of a quake, which form a half ring of the given number, and ends it when none is on
+     * the screen. */
     struct SpriteNode *node;
     struct SpriteNode *prev;
     struct Actor *hero;
@@ -175,7 +176,6 @@ static void quake_dust_spread(struct Actor *obj)
     {
         hero = &other->body;
 
-        /* Hurts a hero the ring just passes: within 8 pixels of its radius and less than 8 pixels up. */
         dx = (hero->baseX - obj->targetX) / ONE_PIXEL;
         dy = (hero->baseY - obj->targetY) / ONE_PIXEL;
         dist = gSqrt(dx * dx + dy * (dy * 4));
@@ -223,7 +223,8 @@ static void clumph_slow_quake_hit(struct Actor *obj)
 /* The same with four clouds. */
 static void slow_quake_dust_spread(struct Actor *obj)
 {
-    /* Moves the clouds of a quake, which form a half ring of the given number, and ends it when none is on the screen. */
+    /* Moves the clouds of a quake, which form a half ring of the given number, and ends it when none is on
+     * the screen. */
     struct SpriteNode *node;
     struct SpriteNode *prev;
     struct Actor *hero;
@@ -287,7 +288,6 @@ static void slow_quake_dust_spread(struct Actor *obj)
     {
         hero = &other->body;
 
-        /* Hurts a hero the ring just passes: within 8 pixels of its radius and less than 8 pixels up. */
         dx = (hero->baseX - obj->targetX) / ONE_PIXEL;
         dy = (hero->baseY - obj->targetY) / ONE_PIXEL;
         dist = gSqrt(dx * dx + dy * (dy * 4));

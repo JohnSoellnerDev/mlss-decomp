@@ -488,7 +488,8 @@ static void drifter_start_drop_unused(struct Room *room, struct Enemy *enemy, st
 
 static void drifter_drop_unused(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
-    /* Drops until it reaches its height or a tile; then it goes for a bro in reach, if its kind does so, or on its way. */
+    /* Drops until it reaches its height or a tile; then it goes for a bro in reach, if its kind does so, or
+     * on its way. */
     if (enemy->sprite->animDone)
         enemy->state = OBJ_STATE_STILL;
 
@@ -734,7 +735,8 @@ static void drifter_start_drop(struct Room *room, struct Enemy *enemy, struct En
 
 static void drifter_drop(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
-    /* Drops until it reaches its height or a tile; then it goes for a bro in reach, if its kind does so, or on its way. */
+    /* Drops until it reaches its height or a tile; then it goes for a bro in reach, if its kind does so, or
+     * on its way. */
     if (enemy->sprite->animDone)
         enemy->state = OBJ_STATE_STILL;
 

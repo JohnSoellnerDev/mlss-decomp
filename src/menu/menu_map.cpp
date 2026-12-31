@@ -38,7 +38,8 @@ MenuMap::MenuMap(u8 prio, const char *tag, u16 selector, u16 x, u16 y, void *men
     load_area(this->selector);
     clear_tile_anims();
 
-    /* Sets up BG1-BG3 for the this's layers, with the priorities the area asks for: 512x256 text BGs with their tilemaps in the first 0x3000 bytes of VRAM and their tiles behind those. */
+    /* Sets up BG1-BG3 for the map's layers, with the priorities the area asks for: 512x256 text BGs with
+     * their tilemaps in the first 0x3000 bytes of VRAM and their tiles behind those. */
     u8 layerOrder = gAreaLayerCfg.flags & AREA_LAYER_ORDER;
     u16 bg1Priority = 0;
     u16 bg2Priority = 0;
@@ -232,7 +233,9 @@ void MenuMap::load_layouts()
         {
             const u8 *layout = layouts + gMapLayouts[*number];
 
-            /* Unpacks a layout into the tilemap of a this's layer and sets the layer's size. A layout is the number of 15x10 screens across and down and then the metatile numbers, four at a time: a byte with their high bits and the four low bytes. */
+            /* A layout is the
+             * number of 15x10 screens across and down and then the metatile numbers, four at a time: a byte
+             * with their high bits and the four low bytes. */
             s32 width = layout[0] * 15;
             u8 cols;
             u8 rows;

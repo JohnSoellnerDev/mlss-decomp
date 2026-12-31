@@ -13,7 +13,8 @@
 
 /* The slots of the battle scripts: 0-5 are the enemies, 6 and 7 the bros, 8-15 extra objects. */
 
-/* The values of a slot that the scripts read (BattleScript::slot_get_value) and write (BattleScript::cmd_slot_set_stat) */
+/* The values of a slot that the scripts read (BattleScript::slot_get_value) and write
+ * (BattleScript::cmd_slot_set_stat) */
 enum SlotField
 {
     /* read only: a bro's saved values, an enemy's template (it has only HP, speed, level, experience and

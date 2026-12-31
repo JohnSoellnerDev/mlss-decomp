@@ -32,8 +32,8 @@ struct DispEntry
 #define UPLOAD_CPU  1
 #define UPLOAD_DMA  2
 
-/* BattleWork.scratch in a flight (battle/bros/flee.cpp): the heroes run while A and B are pressed, lose coins on the
- * way and stumble now and then */
+/* BattleWork.scratch in a flight (battle/bros/flee.cpp): the heroes run while A and B are pressed, lose
+ * coins on the way and stumble now and then */
 enum FleeScratch
 {
     FLEE_SPEED_FACTOR,     /* 3 if the hero is at least as fast as the enemies' average, else 2 */

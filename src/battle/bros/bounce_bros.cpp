@@ -303,12 +303,14 @@ static void bounce_bros_over_mario(struct Actor *self)
             bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
         }
 
-        /* The window in which the attack splits: Luigi's button goes on with the normal form, Mario's with the advanced one */
+        /* The window in which the attack splits: Luigi's button goes on with the normal form, Mario's with
+         * the advanced one */
         if (luigi->step_in_window(pressStart, pressEnd))
         {
             hero_show_button(luigi, B_BUTTON, 24, 0, BUTTON_TAP);
 
-            /* Mario's button for the advanced form of a Bros. Attack: always shown once it is known, else only a glimpse */
+            /* Mario's button for the advanced form of a Bros. Attack: always shown once it is known, else
+             * only a glimpse */
             if (gWorld->advance == ADVANCE_KNOWN)
                 hero_show_button(mario, A_BUTTON, 24, 0, BUTTON_TAP);
             else if (gWorld->advance == ADVANCE_HINT)

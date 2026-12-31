@@ -203,7 +203,8 @@ static void item_throw_food(struct Actor *self)
 
     if (self->sprite->animDone)
     {
-        /* A helping for the target, and one for the other bro, too, if the item is for both. The one who is served first comes last in the chain. */
+        /* A helping for the target, and one for the other bro, too, if the item is for both. The one who is
+         * served first comes last in the chain. */
         for (served = 0; served < 2; served++)
         {
             food = actor_spawn_child(self, SPRITE_ITEM + gWorld->usedItem->icon, NULL);
@@ -838,7 +839,8 @@ static void item_pour_drink(struct Actor *self)
 
     if (self->sprite->animDone)
     {
-        /* A helping for the target, and one for the other bro, too, if the item is for both. The one who is served first comes last in the chain. */
+        /* A helping for the target, and one for the other bro, too, if the item is for both. The one who is
+         * served first comes last in the chain. */
         for (served = 0; served < 2; served++)
         {
             food = actor_spawn_child(self, 0, NULL);

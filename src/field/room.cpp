@@ -1513,7 +1513,6 @@ void Room::update()
             if (prio < front->sprite->prio1)
                 front->sprite->prio1 = prio;
 
-            /* A bro on top of an object is drawn in front of it, and so is what is attached to him. */
             if (prio < front->attached->prio0)
                 front->attached->prio0 = prio;
             if (prio < front->attached->prio1)
@@ -1531,13 +1530,11 @@ void Room::update()
             prio = support->sprite->prio1 > support->sprite->prio0 ? support->sprite->prio0
                                                                    : support->sprite->prio1;
 
-            /* A bro on top of an object is drawn in front of it, and so is what is attached to him. */
             if (prio < back->sprite->prio0)
                 back->sprite->prio0 = prio;
             if (prio < back->sprite->prio1)
                 back->sprite->prio1 = prio;
 
-            /* A bro on top of an object is drawn in front of it, and so is what is attached to him. */
             if (prio < back->attached->prio0)
                 back->attached->prio0 = prio;
             if (prio < back->attached->prio1)

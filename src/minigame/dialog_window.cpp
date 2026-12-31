@@ -125,7 +125,7 @@ TileCanvas::TileCanvas(u16 layer, u16 charBlock, u16 screenBlock, u16 palette, s
     scrollX = -56;
     scrollY = -16;
 
-    /* Gives a this or a window its BG layer, with the layer's number as its priority. */
+    /* Gives a dialog or a window its BG layer, with the layer's number as its priority. */
     switch (layer)
     {
     case 0:

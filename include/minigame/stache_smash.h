@@ -15,7 +15,8 @@ struct StacheMouth;
 struct StacheScores;
 struct StacheStar;
 
-/* Draws the sprites of "Star Stache Smash" each frame, whatever the game itself does; the game is its parent. */
+/* Draws the sprites of "Star Stache Smash" each frame, whatever the game itself does; the game is its
+ * parent. */
 class StacheDrawTask : public Task
 {
 public:

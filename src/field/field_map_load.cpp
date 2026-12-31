@@ -161,7 +161,9 @@ void FieldMap::load_layouts()
             const u8 *layout = layouts + gMapLayouts[gMapLayoutSets[selector].layers[MAP_MAIN - layer]];
             u16 row;
 
-            /* Unpacks a layout into the tilemap of a this's layer and sets the layer's size. A layout is the number of 15x10 screens across and down and then the metatile numbers, four at a time: a byte with their high bits and the four low bytes. */
+            /* A layout is the
+             * number of 15x10 screens across and down and then the metatile numbers, four at a time: a byte
+             * with their high bits and the four low bytes. */
             s32 width = layout[0] * 15;
             u8 cols;
             u8 rows;
@@ -202,7 +204,7 @@ void FieldMap::load_layouts()
         }
     }
 
-    /* The layers of a this without a layout get the sizes of the main one. */
+    /* The layers without a layout get the sizes of the main one. */
     for (layer = 0; layer < MAP_MAIN; layer++)
     {
         if (gMapLayoutSets[selector].layers[MAP_MAIN - layer] == NO_LAYOUT)
@@ -386,7 +388,7 @@ void FieldMap::scroll_layer(u16 layer, s16 dx, s16 dy)
         scrollX[layer] += dx;
         scrollY[layer] += dy;
 
-        /* A layer scrolls only as far as the this goes. */
+        /* A layer scrolls only as far as the map goes. */
         if (scrollX[layer] < 0)
             scrollX[layer] = 0;
         else if (scrollX[layer] > pixelW[layer] - SCREEN_WIDTH)
@@ -774,7 +776,7 @@ void FieldMap::jump_to(u16 x, u16 y)
             scrollX[layer] = baseX[layer] + ((screenX[MAP_MAIN] * scaleX[layer]) >> 2);
             scrollY[layer] = baseY[layer] + ((screenY[MAP_MAIN] * scaleY[layer]) >> 2);
 
-            /* A layer scrolls only as far as the this goes. */
+            /* A layer scrolls only as far as the map goes. */
             if (scrollX[layer] < 0)
                 scrollX[layer] = 0;
             else if (scrollX[layer] > pixelW[layer] - SCREEN_WIDTH)

@@ -39,7 +39,7 @@ Block::Block(u32 def, u32 index) : FieldObj(def, index)
     fromMap = 0;
     drop = DROP_NOTHING;
 
-    /* Puts a this back to its state before the first hit. */
+    /* As the block was before the first hit */
     spriteOfsY = 0;
     bumpStep = -1;
     hitsLeft = 1;
@@ -112,7 +112,7 @@ Block::Block(struct BlockDef *def, u16 blockId, u32 unused, u32 index) : FieldOb
     fromMap = 1;
     drop = DROP_NOTHING;
 
-    /* Puts a this back to its state before the first hit. */
+    /* As the block was before the first hit */
     spriteOfsY = 0;
     bumpStep = -1;
     hitsLeft = 1;
@@ -311,7 +311,7 @@ void Block::refill()
         set_flag(gGameVars->roomFlags, NULL, blockId + 0x1360, false);
         drop = DROP_NOTHING;
 
-        /* Puts a this back to its state before the first hit. */
+        /* As the block was before the first hit */
         spriteOfsY = 0;
         bumpStep = -1;
         hitsLeft = 1;

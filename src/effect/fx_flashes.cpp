@@ -140,7 +140,8 @@ static void fx_blue_flash_shrink(struct PointModel *obj)
         z = obj->z + z / 256;
         map_point_to_screen(&x, &y, &z, 0);
 
-        /* Draws the sprite at a point on the screen. The first one uses the rows of the sprite itself, the others take the next free ones of the OAM list. */
+        /* Draws the sprite at a point on the screen. The first one uses the rows of the sprite itself, the
+         * others take the next free ones of the OAM list. */
         oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
         if (!oamTaken)
         {

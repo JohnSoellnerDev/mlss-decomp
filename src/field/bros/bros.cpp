@@ -877,7 +877,7 @@ void Room::bros_step_walking()
             if (boardStart != 0)
                 back->resolve_contacts(&this->entries[boardStart], boardCount, 0);
 
-            /* Barrels, rocks and blocks are the last of the this's objects. */
+            /* Barrels, rocks and blocks are the last of the room's objects. */
             if (barrelStart != 0)
                 first = barrelStart;
             else if (rockStart != 0)
@@ -1701,7 +1701,8 @@ void Room::bro_step_action(struct Bro *sub)
                 }
                 else if (contact != 0)
                 {
-                    /* The hammer meets the object the bro touches: a barrel breaks, a rock only if the hammer is good enough for it. */
+                    /* The hammer meets the object the bro touches: a barrel breaks, a rock only if the hammer
+                     * is good enough for it. */
                     struct FieldObj *entry = entries[sub->contactIndex];
 
                     if (entry->type == FIELD_OBJ_BARREL ||
@@ -1731,7 +1732,6 @@ void Room::bro_step_action(struct Bro *sub)
             }
             else if (contact != 0)
             {
-                /* The hammer meets the object the bro touches: a barrel breaks, a rock only if the hammer is good enough for it. */
                 struct FieldObj *entry = entries[sub->contactIndex];
 
                 if (entry->type == FIELD_OBJ_BARREL ||
@@ -3661,7 +3661,8 @@ void Room::bros_check_buttons()
     {
         u8 blockedBy;
 
-        /* The button of a bro is blocked if one of the reasons counts for its action; it then gets the cross. */
+        /* The button of a bro is blocked if one of the reasons counts for its action; it then gets the
+         * cross. */
         blockedBy = gButtonBlockMasks[front->button->action * 2];
         front->button->blocked = 0;
 
@@ -3677,7 +3678,6 @@ void Room::bros_check_buttons()
             front->button->blocked = 1;
         }
 
-        /* The button of a bro is blocked if one of the reasons counts for its action; it then gets the cross. */
         blockedBy = gButtonBlockMasks[back->button->action * 2 + together];
         back->button->blocked = 0;
 
@@ -3918,7 +3918,8 @@ void Room::bros_step_high_jump()
             {
                 back->action = front->action = BRO_HIGH_JUMP_BLOCKED_DOWN;
 
-                /* The one behind has hit his head: he falls back to where he came from, in the time he was on the way. */
+                /* The one behind has hit his head: he falls back to where he came from, in the time he was on
+                 * the way. */
                 u16 frames = back->moveTime;
 
                 back->end_move();
@@ -4483,7 +4484,8 @@ void Room::bros_step_water()
             {
                 back->action = front->action = BRO_SPRAY_BLOCKED_DOWN;
 
-                /* The one behind has hit his head: he falls back to where he came from, in the time he was on the way. */
+                /* The one behind has hit his head: he falls back to where he came from, in the time he was on
+                 * the way. */
                 u16 frames = back->moveTime;
 
                 back->end_move();
@@ -4889,7 +4891,8 @@ void Room::bros_step_spin_jump()
             {
                 back->action = front->action = BRO_SPIN_BLOCKED_DOWN;
 
-                /* The one behind has hit his head: he falls back to where he came from, in the time he was on the way. */
+                /* The one behind has hit his head: he falls back to where he came from, in the time he was on
+                 * the way. */
                 u16 frames = back->moveTime;
 
                 back->end_move();
@@ -5167,7 +5170,8 @@ void Room::bros_start_bury()
     back->jump_to_height(16, BRO_JUMP_GRAVITY >> underwater, walkSpeed);
     back->sprite->endMode = ANIM_HOLD_LAST;
 
-    /* The button of the one in front goes back to the jump until the technique is over; then it does again what it did before. */
+    /* The button of the one in front goes back to the jump until the technique is over; then it does again
+     * what it did before. */
     front->button->savedPos[0] = front->button->listPos[0];
     front->button->listPos[0] = 0;
 
@@ -8178,7 +8182,8 @@ void Room::bros_ready_surf()
     back->action = front->action = BRO_SURF_READY;
     back->joined = front->joined = 1;
 
-    /* The button of the one in front goes back to the jump until the technique is over; then it does again what it did before. */
+    /* The button of the one in front goes back to the jump until the technique is over; then it does again
+     * what it did before. */
     front->button->savedPos[0] = front->button->listPos[0];
     front->button->listPos[0] = 0;
 

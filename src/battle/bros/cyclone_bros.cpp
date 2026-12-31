@@ -671,7 +671,8 @@ static void cyclone_bros_wind_up(struct Actor *self)
             bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
         }
 
-        /* The window before a run of presses: the first one only counts as a hit, and the button stays on the screen */
+        /* The window before a run of presses: the first one only counts as a hit, and the button stays on the
+         * screen */
         if (luigi->step_in_window(pressStart, pressEnd))
         {
             hero_show_button(mario, A_BUTTON, 22, 0, BUTTON_MASH);

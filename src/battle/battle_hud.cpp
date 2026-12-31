@@ -2258,7 +2258,8 @@ static void hp_panel_draw(struct TaskNode *panel)
 
         oldBp = to_bcd(bro->shownBp);
         newBp = to_bcd(bro->bp);
-        /* Where the last digit of the BP goes: the number is centred, so with every digit it moves 8 to the right. */
+        /* Where the last digit of the BP goes: the number is centred, so with every digit it moves 8 to the
+         * right. */
         s32 rightOfTwo = x + 40;
         s32 right;
         if (bro->bp < 100)
@@ -2276,7 +2277,6 @@ static void hp_panel_draw(struct TaskNode *panel)
         u32 bcd;
 
         bcd = to_bcd(bro->bp);
-        /* Where the last digit of the BP goes: the number is centred, so with every digit it moves 8 to the right. */
         s32 rightOfTwo = x + 40;
         s32 right;
         if (bro->bp < 100)

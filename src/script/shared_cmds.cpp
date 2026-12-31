@@ -1173,9 +1173,8 @@ u32 ScriptCommands::cmd_set_var_keys_fired(struct ScriptThread *thread, s32 *arg
     return 1;
 }
 
-/* Jumps if the keys are (or are not) the wanted ones.
- * args: flags (bit 0: jumps if the keys don't match, 1: the held keys instead of the pressed ones), kind (0: none of
- * `keys`, 1: all others), keys, pc */
+/* Jumps if the keys are (or are not) the wanted ones. args: flags (bit 0: jumps if the keys don't match, 1:
+ * the held keys instead of the pressed ones), kind (0: none of `keys`, 1: all others), keys, pc */
 static void branch_if_keys(s32 *args, u32 held, struct ScriptThread *thread)
 {
     u32 mask = args[2];
@@ -1199,8 +1198,8 @@ static void branch_if_keys(s32 *args, u32 held, struct ScriptThread *thread)
         thread->pc = args[3];
 }
 
-/* args: flags (bit 0: jumps if the keys don't match, 1: the held keys instead of the pressed ones), kind (0: none of
- * `keys`, 1: all others), keys, pc */
+/* args: flags (bit 0: jumps if the keys don't match, 1: the held keys instead of the pressed ones), kind (0:
+ * none of `keys`, 1: all others), keys, pc */
 u32 ScriptCommands::cmd_branch_if_keys(struct ScriptThread *thread, s32 *args)
 {
     u32 held = gSys.keys[0].held;
@@ -1213,9 +1212,8 @@ u32 ScriptCommands::cmd_branch_if_keys(struct ScriptThread *thread, s32 *args)
     return 1;
 }
 
-/* The keys that are pressed or repeat.
- * args: flags (bit 0: jumps if the keys don't match, 1: the held keys instead of the pressed ones), kind (0: none of
- * `keys`, 1: all others), keys, pc */
+/* The keys that are pressed or repeat. args: flags (bit 0: jumps if the keys don't match, 1: the held keys
+ * instead of the pressed ones), kind (0: none of `keys`, 1: all others), keys, pc */
 u32 ScriptCommands::cmd_branch_if_keys_fired(struct ScriptThread *thread, s32 *args)
 {
     u32 held = gSys.keys[0].fired;

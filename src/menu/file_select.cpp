@@ -1311,7 +1311,8 @@ void FileSelect::load_infos()
     }
 }
 
-/* Draws the levels of the bros in the selected slot (not called; FileSelectDrawTask::run has the same lines). */
+/* Draws the levels of the bros in the selected slot (not called; FileSelectDrawTask::run has the same
+ * lines). */
 u16 *FileSelect::draw_levels(u16 *oam)
 {
     return draw_file_levels(oam, infos[slot].level[0], infos[slot].level[1], area113Slots & (1 << slot));

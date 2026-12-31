@@ -1305,9 +1305,9 @@ u32 BattleScript::cmd_slot_set_value(void *unused, s32 *args)
     return 1;
 }
 
-/* Moves the slot to a place (or by a distance); the thread waits for it.
- * args: wholePixels (the position is in pixels, else in 1/16 pixels), flags (bit 0: relative to the slot's position,
- * bits 1-2 == 1: speed is a speed, else frames), x, y, z, speed */
+/* Moves the slot to a place (or by a distance); the thread waits for it. args: wholePixels (the position is
+ * in pixels, else in 1/16 pixels), flags (bit 0: relative to the slot's position, bits 1-2 == 1: speed is a
+ * speed, else frames), x, y, z, speed */
 u32 BattleScript::cmd_own_move(struct ScriptThread *thread, s32 *args)
 {
     u8 slot = state->curThread - (state->curThread <= 6 ? BATTLE_THREAD_PARTS : BATTLE_THREAD_SLOTS);
@@ -1679,9 +1679,8 @@ u32 BattleScript::cmd_slot_load_palette(struct BattleThread *thread, s32 *args)
     return 1;
 }
 
-/* The distance in pixels between two slots. The positions are brought down to 1/16 pixel first so that the squares
- * fit.
- * args: var, mode, slotA, slotB */
+/* The distance in pixels between two slots. The positions are brought down to 1/16 pixel first so that the
+ * squares fit. args: var, mode, slotA, slotB */
 u32 BattleScript::cmd_set_var_distance(struct BattleThread *thread, s32 *args, s32 *vars)
 {
     s32 distance;
@@ -2086,7 +2085,9 @@ u32 BattleScript::cmd_slot_attack(struct ScriptThread *thread, s32 *args)
 
     pick_slot(args);
 
-    /* The actor attacks slot args[0] with attack args[1]. args[2]: bit 0 lets the thread wait for its end, with bit 1 it is enemy_start_attack_alone. args[3..5] are the first three words of the attack's own values unless they are KEEP_VAR or less. */
+    /* The actor attacks slot args[0] with attack args[1]. args[2]: bit 0 lets the thread wait for its end,
+     * with bit 1 it is enemy_start_attack_alone. args[3..5] are the first three words of the attack's own
+     * values unless they are KEEP_VAR or less. */
     gWorld->acted = 1;
     if (args[2] & 2)
         enemy_start_attack_alone(&slot->body, &gWorld->slots[args[0]]->body, args[1]);
@@ -3615,8 +3616,8 @@ u32 BattleScript::cmd_wait_battle(struct BattleThread *thread, s32 *args)
     return 1;
 }
 
-/* The own actor walks off in a direction (args[0..2], ScriptCommands::direction_offset) and the thread waits until it
- * is there. args[4] is its speed if args[3] is 1, else the time it takes. */
+/* The own actor walks off in a direction (args[0..2], ScriptCommands::direction_offset) and the thread waits
+ * until it is there. args[4] is its speed if args[3] is 1, else the time it takes. */
 u32 BattleScript::cmd_own_move_in_direction(struct BattleThread *node, s32 *args)
 {
     u8 slot = state->curThread - (state->curThread <= 6 ? BATTLE_THREAD_PARTS : BATTLE_THREAD_SLOTS);
@@ -3737,8 +3738,8 @@ u32 BattleScript::cmd_set_var_slot_value(struct BattleThread *thread, s32 *args,
     return 1;
 }
 
-/* args: var, kind (0: the most HP, 1: the least, 2: the most HP lost), limit (only those above it, with kind 1 below
- * it) */
+/* args: var, kind (0: the most HP, 1: the least, 2: the most HP lost), limit (only those above it, with kind
+ * 1 below it) */
 u32 BattleScript::cmd_set_var_slot_by_hp(struct BattleThread *thread, s32 *args, s32 *vars)
 {
     s32 value;
@@ -3760,8 +3761,8 @@ u32 BattleScript::cmd_set_var_slot_by_hp(struct BattleThread *thread, s32 *args,
     return 1;
 }
 
-/* ScriptCommands::cmd_change_goods, but items go through the battle's own list. args[2] is the thing, args[3] takes away,
- * args[4] how many. */
+/* ScriptCommands::cmd_change_goods, but items go through the battle's own list. args[2] is the thing, args[3]
+ * takes away, args[4] how many. */
 u8 BattleScript::cmd_battle_change_goods(struct ScriptThread *thread, s32 *args, s32 *vars)
 {
     if (args[1] == 0 && args[2] >> 7 == GOODS_ITEM)
@@ -4458,8 +4459,8 @@ void battle_clear_events(u32 bits)
     gWorld->cur->state->vars[BATTLE_VAR_FLAGS - 16] &= ~bits;
 }
 
-/* Raises events for one frame. If a script has asked for one of them (BattleScript::cmd_event) the battle pauses
- * for it. */
+/* Raises events for one frame. If a script has asked for one of them (BattleScript::cmd_event) the battle
+ * pauses for it. */
 void battle_raise_events_and_pause(u32 bits)
 {
     battle_raise_events(bits);

@@ -120,7 +120,8 @@ void MenuScript::speech_box_at(s32 x, s32 y, u32 text)
 
     ((struct Room *)parent)->entry_screen_pos(number, &leadX, &leadY);
 
-    /* Puts the box on the side of the speaker away from the leader at (leadX, leadY). When there is no room, it is on the leader's side, and its tail slanted when it would be over the leader. */
+    /* Puts the box on the side of the speaker away from the leader at (leadX, leadY). When there is no room,
+     * it is on the leader's side, and its tail slanted when it would be over the leader. */
     s32 side;
 
     if (y > 84)

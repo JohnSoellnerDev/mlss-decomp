@@ -485,7 +485,6 @@ static void soul_lightning_shoot(struct Actor *obj)
         shotA->work[BOLT_OVER] = obj->work[PICK_VARIANT];
         shotA->state = lightning_strike;
 
-        /* Creates one of the bolts at a place given relative to the soul, in pixels. */
         shotB = actor_spawn(obj->part, SPRITE_SOUL_BOLT, obj->pos.x / ONE_PIXEL - 14,
                             obj->pos.y / ONE_PIXEL + 6, obj->pos.z / ONE_PIXEL + 90, obj->sprite->flipX, 1);
         shotA->child = shotB;

@@ -50,7 +50,7 @@ CartLight::~CartLight()
 /* Only moves the light with the D-pad. */
 void CartLight::move_by_keys()
 {
-    /* Moves the this 4 pixels a frame with the held D-pad. */
+    /* 4 pixels a frame */
     if (gSys.keys[0].held & DPAD_RIGHT)
         offset.x += 4 * ONE_PIXEL;
     if (gSys.keys[0].held & DPAD_LEFT)
@@ -67,7 +67,7 @@ void CartLight::update(u32 unused)
 {
     s32 evb;
 
-    /* Moves the this 4 pixels a frame with the held D-pad. */
+    /* 4 pixels a frame */
     move_by_keys();
 
     if ((flags & CART_LIGHT_ON) && (flags & CART_LIGHT_CHANGING))

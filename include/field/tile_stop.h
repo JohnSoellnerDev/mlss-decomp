@@ -4,10 +4,10 @@
 #include "struct/field_obj.h"
 #include "struct/map_units.h"
 
-/* What FieldObj::stop_at_tiles and WaterShot::stop_at_tiles have in common. Both have the edges of the box in left,
- * right, back and front, those of the last frame in prevLeft, prevRight, prevBack and prevFront, the edges of
- * the solid part of a cell in blockLeft, blockRight, blockBack and blockFront, and collect in stopX, stopY
- * and `stopped` where the object stops. */
+/* What FieldObj::stop_at_tiles and WaterShot::stop_at_tiles have in common. Both have the edges of the box
+ * in left, right, back and front, those of the last frame in prevLeft, prevRight, prevBack and prevFront,
+ * the edges of the solid part of a cell in blockLeft, blockRight, blockBack and blockFront, and collect in
+ * stopX, stopY and `stopped` where the object stops. */
 
 /* What they look at next: the cells along one edge of the object's box or the one at a corner */
 enum TileStep

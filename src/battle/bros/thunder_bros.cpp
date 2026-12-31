@@ -583,7 +583,8 @@ static void thunder_bros_mario_fall(struct Actor *self)
             /* The window in which Mario's button leads on in the advanced form */
             if (luigi->step_in_window(pressStart, pressEnd))
             {
-                /* Mario's button for the advanced form of a Bros. Attack: always shown once it is known, else only a glimpse */
+                /* Mario's button for the advanced form of a Bros. Attack: always shown once it is known, else
+                 * only a glimpse */
                 if (gWorld->advance == ADVANCE_KNOWN)
                     hero_show_button(mario, A_BUTTON, -22, 0, BUTTON_TAP);
                 else if (gWorld->advance == ADVANCE_HINT)

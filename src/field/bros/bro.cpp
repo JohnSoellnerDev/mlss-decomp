@@ -1558,8 +1558,8 @@ void Bro::clear_contacts()
     meetsUnused2 = kinds % 2;
 }
 
-/* FieldObj::resolve_contacts for a bro. Also goes through the bodies of the enemies, and notes who he touches and
- * how. */
+/* FieldObj::resolve_contacts for a bro. Also goes through the bodies of the enemies, and notes who he touches
+ * and how. */
 void Bro::resolve_contacts(struct FieldObj **list, s32 count, u8 buried)
 {
     s32 boxLeft;
@@ -2574,7 +2574,8 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                         height = bestFloor;
                 }
 
-                /* Whether the object stands on the block or on the floor. It climbs a block on its own layers by one step. */
+                /* Whether the object stands on the block or on the floor. It climbs a block on its own layers
+                 * by one step. */
                 climb = 0;
                 if (topTile->layers & layers)
                     climb = moveSpeed;
@@ -2642,7 +2643,8 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                                                              &blockBottom, &blockTop, true, stoppedByTiles);
                                 if (topTile->layers & tile->layers)
                                 {
-                                    /* The floor or the block of a tile that belongs to the slope, whichever is at its height */
+                                    /* The floor or the block of a tile that belongs to the slope, whichever
+                                     * is at its height */
                                     if (floor >= bestTop - ONE_CELL && floor < bestTop + ONE_CELL)
                                         bestTop = floor;
                                     else
@@ -2662,7 +2664,6 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                                                              &blockBottom, &blockTop, true, stoppedByTiles);
                                 if (topTile->layers & tile->layers)
                                 {
-                                    /* The floor or the block of a tile that belongs to the slope, whichever is at its height */
                                     if (floor >= bestTop - ONE_CELL && floor < bestTop + ONE_CELL)
                                         bestTop = floor;
                                     else
@@ -2684,7 +2685,6 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                                                              &blockBottom, &blockTop, true, stoppedByTiles);
                                 if (topTile->layers & tile->layers)
                                 {
-                                    /* The floor or the block of a tile that belongs to the slope, whichever is at its height */
                                     if (floor >= bestTop - ONE_CELL && floor < bestTop + ONE_CELL)
                                         bestTop = floor;
                                     else
@@ -2705,7 +2705,6 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                                                              stoppedByTiles);
                                 if (topTile->layers & tile->layers)
                                 {
-                                    /* The floor or the block of a tile that belongs to the slope, whichever is at its height */
                                     if (floor >= bestTop - ONE_CELL && floor < bestTop + ONE_CELL)
                                         bestTop = floor;
                                     else
@@ -2794,7 +2793,6 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                                                              &blockBottom, &blockTop, true, stoppedByTiles);
                                 if (floorTile->layers & tile->layers)
                                 {
-                                    /* The floor or the block of a tile that belongs to the slope, whichever is at its height */
                                     if (floor >= bestFloor - ONE_CELL && floor < bestFloor + ONE_CELL)
                                         bestFloor = floor;
                                     else
@@ -2825,7 +2823,6 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                                                              &blockBottom, &blockTop, true, stoppedByTiles);
                                 if (floorTile->layers & tile->layers)
                                 {
-                                    /* The floor or the block of a tile that belongs to the slope, whichever is at its height */
                                     if (floor >= bestFloor - ONE_CELL && floor < bestFloor + ONE_CELL)
                                         bestFloor = floor;
                                     else
@@ -4835,7 +4832,7 @@ void WaterShot::settle_on_tiles()
     s32 floor;
     s32 blockBottom;
     s32 blockTop;
-    s32 blockZ; /* the top of the block below the this */
+    s32 blockZ; /* the top of the block below him */
     s32 ceilZ;
     s32 floorZ;
     s32 shotZ;

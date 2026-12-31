@@ -776,7 +776,8 @@ void cgb_osc_off(u8 channel)
     }
 }
 
-/* Whether a channel is clearly louder on one side; then it sounds only there, as the hardware cannot do it otherwise. */
+/* Whether a channel is clearly louder on one side; then it sounds only there, as the hardware cannot do it
+ * otherwise. */
 static inline int cgb_pan(struct CgbChannel *channel)
 {
     u32 right = channel->rightVolume;

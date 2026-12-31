@@ -1093,7 +1093,8 @@ u8 PauseMenu::items_input()
 
             itemCount[itemList] = item_list_fill(items, ITEM_ANYWHERE, BAG_ITEMS);
 
-            /* After an item was used the list has been filled again: puts the cursor on an item that is still there. */
+            /* After an item was used the list has been filled again: puts the cursor on an item that is still
+             * there. */
             if (itemCount[itemList] == 0)
             {
                 itemPick[itemList] &= ~ITEM_CHOSEN;
@@ -1252,7 +1253,6 @@ u8 PauseMenu::items_input()
                         target = 0;
                         itemCount[itemList] = item_list_fill(items, ITEM_ANYWHERE, BAG_ITEMS);
 
-                        /* After an item was used the list has been filled again: puts the cursor on an item that is still there. */
                         if (itemCount[itemList] == 0)
                         {
                             itemPick[itemList] &= ~ITEM_CHOSEN;
@@ -3110,7 +3110,6 @@ u32 PauseMenu::slider_step()
             if (layers->pos > SLIDER_REST)
                 layers->pos = SLIDER_REST;
 
-            /* The slider gets faster, moves on at 8 pixels per frame, and slows down again. */
             if (slidePhase == 0)
                 slideSpeed++;
             else if (slidePhase == 6)

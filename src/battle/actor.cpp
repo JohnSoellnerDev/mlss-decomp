@@ -671,8 +671,8 @@ void actor_walk_home(struct Actor *obj)
 {
     struct ActorPart *part = obj->part;
 
-    set_velocity_3d(&obj->dx, &obj->dy, &obj->dh, part->homeX - obj->baseX,
-                    part->homeY - obj->baseY, part->homeZ - obj->baseZ, 0x200);
+    set_velocity_3d(&obj->dx, &obj->dy, &obj->dh, part->homeX - obj->baseX, part->homeY - obj->baseY,
+                    part->homeZ - obj->baseZ, 0x200);
     if (obj->dx == 0 && obj->dy == 0 && obj->dh == 0)
     {
         sprite_set_action(obj, REST_ACTION, OWN_SPRITE, 0);

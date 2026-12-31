@@ -78,7 +78,8 @@ static void wiggler_wave_spread(struct Actor *self);
 
 static void wiggler_run_slow_come(struct Actor *self)
 {
-    /* One of the steps of 1/8 pixel towards the bro (both runs take them alike); it stops WIGGLER_DISTANCE right of it. */
+    /* One of the steps of 1/8 pixel towards the bro (both runs take them alike); it stops WIGGLER_DISTANCE
+     * right of it. */
     s16 offset[2]; /* in quarters */
     s16 *offsetY;
     struct Actor *target;
@@ -350,7 +351,8 @@ void load_obj_palette_picture(s32 entry, s32 picture)
 
 static void wiggler_run_come(struct Actor *self)
 {
-    /* One of the steps of 1/8 pixel towards the bro (both runs take them alike); it stops WIGGLER_DISTANCE right of it. */
+    /* One of the steps of 1/8 pixel towards the bro (both runs take them alike); it stops WIGGLER_DISTANCE
+     * right of it. */
     s16 offset[2]; /* in quarters */
     s16 *offsetY;
     struct Actor *target;

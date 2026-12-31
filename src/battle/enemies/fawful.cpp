@@ -671,7 +671,6 @@ static void fawful_beams_shoot(struct Actor *obj)
     beamB->child = markA;
     beam_part_take_attack(markA, obj);
 
-    /* What does the harm where a beam meets the ground. It waits off the screen. */
     struct Actor *markB = actor_spawn(obj->part, SPRITE_EYE_BEAM_MARK, 256, 256, 256, obj->sprite->flipX, 1);
     markA->child = markB;
     beam_part_take_attack(markB, obj);

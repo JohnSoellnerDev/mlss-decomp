@@ -114,7 +114,7 @@ void TileRing::scroll(u32 x, u32 y)
             struct RingCursor cursor = this->cursor;
             cursor.col += 32;
 
-            /* Copies map column srcCol, from row srcRow on, into the this's column at the cursor (i is a loop variable) */
+            /* Copies a column of the map into the ring's column at the cursor */
             for (i = 0; i < 32; i++)
             {
                 ring[cursor.row * 32 + cursor.col] = srcMap[srcRow * mapW + srcCol];
@@ -136,7 +136,6 @@ void TileRing::scroll(u32 x, u32 y)
             struct RingCursor cursor = this->cursor;
             cursor.col--;
 
-            /* Copies map column srcCol, from row srcRow on, into the this's column at the cursor (i is a loop variable) */
             for (i = 0; i < 32; i++)
             {
                 ring[cursor.row * 32 + cursor.col] = srcMap[srcRow * mapW + srcCol];

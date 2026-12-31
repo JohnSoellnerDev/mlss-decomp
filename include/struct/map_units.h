@@ -1,9 +1,10 @@
 #ifndef GUARD_STRUCT_MAP_UNITS_H
 #define GUARD_STRUCT_MAP_UNITS_H
 
-/* Positions and sizes on the map and in battle are 24.8 fixed point pixels: pos / ONE_PIXEL are the whole pixels.
- * Speeds, scales and the like have the same 8 bits of fraction, 0x100 is 1.0. A cell of the map is 16 pixels wide,
- * so pos / ONE_CELL is the number of the cell, and pos & (ONE_CELL - 1) is how far into it a position is. */
+/* Positions and sizes on the map and in battle are 24.8 fixed point pixels: pos / ONE_PIXEL are the whole
+ * pixels. Speeds, scales and the like have the same 8 bits of fraction, 0x100 is 1.0. A cell of the map is
+ * 16 pixels wide, so pos / ONE_CELL is the number of the cell, and pos & (ONE_CELL - 1) is how far into it
+ * a position is. */
 #define ONE_PIXEL 0x100
 #define ONE_CELL  0x1000
 

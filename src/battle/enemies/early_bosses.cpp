@@ -913,7 +913,9 @@ static s32 beam_stretch(struct Actor *obj)
 {
     s32 length;
 
-    /* Lays the nodes between the start and the front of the beam and turns the sprite that way. length becomes the whole length while the beam still grows; once it has arrived (child is the hit actor) it is not set. */
+    /* Lays the nodes between the start and the front of the beam and turns the sprite that way. length
+     * becomes the whole length while the beam still grows; once it has arrived (child is the hit actor) it is
+     * not set. */
     struct Actor *tmpl;
     struct SpriteNode *node;
     s32 fromX;
