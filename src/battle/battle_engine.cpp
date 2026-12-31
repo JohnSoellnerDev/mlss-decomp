@@ -85,7 +85,7 @@ static void number_popup_wait_right(struct TaskNode *task);
 static void number_popup_wait_left(struct TaskNode *task);
 static void heal_popup_wait(struct TaskNode *task);
 static void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred);
-static void raster_frame_nop(void);
+static void raster_frame_nop(struct RasterNode *node);
 static void raster_irq_vcount(void);
 static s32 in_hblank(void);
 static void enemy_hurt_wait(struct TaskNode *task);
@@ -2294,14 +2294,14 @@ struct RasterNode *raster_line_add(void *handler, s32 line, void *frameFn)
     if (frameFn != NULL)
         node->fn = frameFn;
     else
-        node->fn = (void *)raster_frame_nop;
+        node->fn = raster_frame_nop;
 
     node->handler = handler;
     node->line = line;
     return node;
 }
 
-static void raster_frame_nop(void) {}
+static void raster_frame_nop(struct RasterNode *node) {}
 
 /* The battle's VBlank callback: runs the VBlank tasks and what the raster nodes do once a frame, sends
  * the tile window's changes, and sets the VCOUNT interrupt up for the first raster line. */

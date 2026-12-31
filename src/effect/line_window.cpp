@@ -15,7 +15,8 @@
 #include "text/get_font.h"
 #include "text/text_printer.h"
 
-extern void *gWindowLinePrevVBlank; /* the VBlank callback line_window_vblank replaced (and calls first) */
+extern void (*gWindowLinePrevVBlank)(
+    void); /* the VBlank callback line_window_vblank replaced (and calls first) */
 
 /* window line table: 2 banks of 160 lines x WIN0H/WIN1H (0x280 bytes each) */
 extern u32 (*gWindowLineTable)[SCREEN_HEIGHT];
@@ -54,7 +55,7 @@ void line_window_stop(void)
 /* Starts the HBlank DMA for the half of the table that was filled last, and changes halves. */
 static void line_window_vblank(void)
 {
-    ((void (*)(void))gWindowLinePrevVBlank)();
+    gWindowLinePrevVBlank();
 
     switch (gWindowLineDmaChannel)
     {
