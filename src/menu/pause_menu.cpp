@@ -4576,7 +4576,6 @@ void tilemap_fill_block(void *unused, u16 *map, s32 x, s32 y, s32 w, s32 h, u16 
 {
     u16 i;
     u16 j;
-    u16 *row;
 
     x = x >> 3;
     y = y >> 3;
@@ -4587,11 +4586,10 @@ void tilemap_fill_block(void *unused, u16 *map, s32 x, s32 y, s32 w, s32 h, u16 
     {
         for (j = x; j < w; j++)
         {
-            row = (u16 *)((i << 6) + (u32)map);
             if (mode == 0)
-                row[j] = mode;
+                *(map + i * 32 + j) = mode;
             else
-                row[j] = start++;
+                *(map + i * 32 + j) = start++;
         }
     }
 }

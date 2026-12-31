@@ -405,16 +405,10 @@ struct Surface TileRing::surface_above(u32 x, u32 y)
 /* Looks up the ground of every map column. */
 void TileRing::scan_surfaces()
 {
-    struct Surface *table;
-    struct Surface *entry;
     s32 col;
 
     for (col = 0; col < mapW; col++)
-    {
-        table = surfaces;
-        entry = (struct Surface *)(col * 4 + (u32)table);
-        *entry = scan_column(col);
-    }
+        surfaces[col] = scan_column(col);
 }
 
 /* The y in pixels of the ground at x (24.8 fixed point). */
