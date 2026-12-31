@@ -47,7 +47,6 @@
 #include "field/shot.h"
 #include "gfx/sprite.h"
 #include "gfx/sprite_alloc.h"
-#include "math/motion.h"
 #include "menu/credits.h"
 #include "menu/items.h"
 #include "menu/menu_draw.h"

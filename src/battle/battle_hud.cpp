@@ -4,7 +4,6 @@
 
 #include "global.h"
 #include "battle/actor.h"
-#include "battle/actor_inline.h"
 #include "battle/actor_motion.h"
 #include "battle/battle_draw.h"
 #include "battle/battle_engine.h"
@@ -16,7 +15,6 @@
 #include "battle/tile_window.h"
 #include "gfx/archive.h"
 #include "gfx/sprite.h"
-#include "math/motion.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/battle_params.h"
@@ -2117,7 +2115,7 @@ static void hint_window_slide_out(struct RasterNode *line)
     REG_BG2VOFS = y - (line->slide + 6);
     REG_BG3VOFS = REG_BUF_BG3VOFS - line->slide;
 
-    vu32 *winV = (vu32 *)REG_ADDR_WIN0V; /* window 0 for the text and window 1 for its frame */
+    vu32 *winV = &REG_WINV; /* window 0 for the text and window 1 for its frame */
     *winV = hint_window_edges(line) | hint_window_edges(line) << 16;
 }
 
@@ -2156,7 +2154,7 @@ static void hint_window_slide_in(struct RasterNode *line)
         REG_BG2VOFS = y - (line->slide + 6);
         REG_BG3VOFS = REG_BUF_BG3VOFS - line->slide;
 
-        vu32 *winV = (vu32 *)REG_ADDR_WIN0V;
+        vu32 *winV = &REG_WINV;
         *winV = hint_window_edges(line) | hint_window_edges(line) << 16;
     }
 }

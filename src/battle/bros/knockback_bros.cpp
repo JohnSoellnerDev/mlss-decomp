@@ -4,7 +4,6 @@
 
 #include "global.h"
 #include "battle/actor.h"
-#include "battle/actor_inline.h"
 #include "battle/battle_engine.h"
 #include "system/interwork_glue.h"
 #include "math/mt19937.h"
@@ -21,6 +20,7 @@
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/sound.h"
+#include "battle/battle_draw.h"
 
 /* Mario's kicks, for PICK_NEXT_WINDOW */
 extern const s8 gKnockbackKickFirst[];

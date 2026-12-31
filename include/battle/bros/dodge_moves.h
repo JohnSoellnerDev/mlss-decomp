@@ -7,7 +7,6 @@
 #include "battle/bros/dodge.h"
 #include "system/ram_routines.h"
 #include "system/sound.h"
-#include "math/motion.h"
 #include "struct/battle_sound.h"
 #include "struct/party.h"
 #include "struct/sys.h"

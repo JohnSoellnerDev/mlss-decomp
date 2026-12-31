@@ -10,7 +10,6 @@
 #include "battle/bros/dodge_shell.h"
 #include "battle/bros/dodge_shell_carrying.h"
 #include "battle/turn.h"
-#include "math/motion.h"
 #include "script/battle_values.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"

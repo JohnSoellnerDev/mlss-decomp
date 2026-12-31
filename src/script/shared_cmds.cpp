@@ -612,12 +612,13 @@ u32 ScriptCommands::cmd_set_var_goods(struct ScriptThread *thread, s32 *args, s3
     return 1;
 }
 
-/* The end of a loop: steps its counter and goes back to its start if the comparison with the limit holds. */
-u32 ScriptCommands::cmd_loop_next(struct ScriptThread *thread, struct LoopNextCmd *cmd)
+/* The end of a loop: steps its counter and goes back to its start if the comparison with the limit holds.
+ * args: mode (bits 0-2: enum LoopStep, bits 3-4: LOOP_END_*), op (enum CompareOp), limit, loopPc */
+u32 ScriptCommands::cmd_loop_next(struct ScriptThread *thread, s32 *args)
 {
     u8 *depth = &thread->loopDepth;
     u32 *counter = thread->loopCounters + *depth - 1;
-    u8 step = (cmd->mode & ~LOOP_END_MASK);
+    u8 step = (args[0] & ~LOOP_END_MASK);
     u8 again;
 
     if (step == LOOP_INC_BEFORE)
@@ -625,19 +626,19 @@ u32 ScriptCommands::cmd_loop_next(struct ScriptThread *thread, struct LoopNextCm
     else if (step == LOOP_DEC_BEFORE)
         (*counter)--;
 
-    again = compare(cmd->op, cmd->limit, *counter);
+    again = compare(args[1], args[2], *counter);
     if (again != 0)
     {
-        thread->pc = cmd->loopPc;
+        thread->pc = args[3];
 
-        if ((cmd->mode & LOOP_END_MASK) == LOOP_END_IF_TRUE)
+        if ((args[0] & LOOP_END_MASK) == LOOP_END_IF_TRUE)
         {
             (*depth)--;
             *counter = 0;
             return 1;
         }
     }
-    else if ((cmd->mode & LOOP_END_MASK) == LOOP_END_IF_FALSE)
+    else if ((args[0] & LOOP_END_MASK) == LOOP_END_IF_FALSE)
     {
         (*depth)--;
         *counter = 0;
@@ -705,25 +706,27 @@ u32 ScriptCommands::cmd_wait(struct ScriptThread *thread, s32 *count)
     return result;
 }
 
-/* The same with its own height and the flags as text_box_open takes them. */
-u32 cmd_text_box_raw(void *ctx, struct TextLayer *text, void *unused, struct TextBoxCmd *cmd)
+/* The same with its own height and the flags as text_box_open takes them.
+ * args: slot, x, y, size (width << 8 | height, or its index in gTextBoxHeights), a6, style, sound, langTable */
+u32 cmd_text_box_raw(void *ctx, struct TextLayer *text, void *unused, s32 *args)
 {
-    text_box_open(text, cmd->slot, cmd->x, cmd->y, cmd->size >> 8, cmd->size, cmd->a6, cmd->style, cmd->sound,
-                  cmd->langTable);
+    text_box_open(text, args[0], args[1], args[2], args[3] >> 8, args[3], args[4], args[5], args[6],
+                  ((u8 **)args[7]));
     return 1;
 }
 
-/* Opens a text box at a place, with a height from the table. */
-u32 ScriptCommands::cmd_text_box_at(struct TextLayer *text, void *unused, struct TextBoxCmd *cmd)
+/* Opens a text box at a place, with a height from the table.
+ * args: slot, x, y, size (width << 8 | height, or its index in gTextBoxHeights), a6, style, sound, langTable */
+u32 ScriptCommands::cmd_text_box_at(struct TextLayer *text, void *unused, s32 *args)
 {
-    s32 size = cmd->size;
-    u32 style = cmd->style;
+    s32 size = args[3];
+    u32 style = args[5];
     u8 width = size >> 8;
     u8 height = gTextBoxHeights[size & 0xFF];
     u16 flags;
 
     flags = ((style << 2) & 0x800) | (((style - 0x80) << 1) & 0x300) | ((style << 1) & 0xC0) | (style & 0x1F);
-    text_box_open(text, cmd->slot, cmd->x, cmd->y, width, height, cmd->a6, flags, cmd->sound, cmd->langTable);
+    text_box_open(text, args[0], args[1], args[2], width, height, args[4], flags, args[6], ((u8 **)args[7]));
     return 1;
 }
 
@@ -1052,61 +1055,63 @@ u32 ScriptCommands::cmd_set_var_bro_stat(struct ScriptThread *thread, s32 *args,
     return 1;
 }
 
-u32 ScriptCommands::cmd_set_var(struct ScriptThread *thread, struct SetVarCmd *cmd, s32 *vars,
+/* args: var, op, value, operand */
+u32 ScriptCommands::cmd_set_var(struct ScriptThread *thread, s32 *args, s32 *vars,
                                 u32 *localFlags, u32 *threadFlags)
 {
-    switch (cmd->op)
+    switch (args[1])
     {
     case BINOP_NONE:
         break;
     case BINOP_ADD:
-        cmd->value = cmd->value + cmd->operand;
+        args[2] = args[2] + args[3];
         break;
     case BINOP_SUB:
-        cmd->value = cmd->value - cmd->operand;
+        args[2] = args[2] - args[3];
         break;
     case BINOP_MUL:
-        cmd->value = cmd->value * cmd->operand;
+        args[2] = args[2] * args[3];
         break;
     case BINOP_DIV:
-        cmd->value = cmd->value / cmd->operand;
+        args[2] = args[2] / args[3];
         break;
     case BINOP_MOD:
-        cmd->value = cmd->value % cmd->operand;
+        args[2] = args[2] % args[3];
         break;
 
     case BINOP_SHL:
-        cmd->value = cmd->value << cmd->operand;
+        args[2] = args[2] << args[3];
         break;
     case BINOP_SHR:
-        cmd->value = cmd->value >> cmd->operand;
+        args[2] = args[2] >> args[3];
         break;
     case BINOP_AND:
-        cmd->value = cmd->value & cmd->operand;
+        args[2] = args[2] & args[3];
         break;
     case BINOP_OR:
-        cmd->value = cmd->value | cmd->operand;
+        args[2] = args[2] | args[3];
         break;
     case BINOP_XOR:
-        cmd->value = cmd->value ^ cmd->operand;
+        args[2] = args[2] ^ args[3];
         break;
 
     case BINOP_LOGICAL_NOT:
-        cmd->value = cmd->value == 0;
+        args[2] = args[2] == 0;
         break;
     case BINOP_BITWISE_NOT:
-        cmd->value = ~cmd->value;
+        args[2] = ~args[2];
         break;
     }
 
-    set_var(vars, thread->vars, localFlags, threadFlags, cmd->var, cmd->value);
+    set_var(vars, thread->vars, localFlags, threadFlags, args[0], args[2]);
     return 1;
 }
 
-u32 ScriptCommands::cmd_branch_if(struct ScriptThread *thread, struct BranchIfCmd *cmd)
+/* args: op (enum CompareOp), a, b, expect (jumps if the comparison is this), pc */
+u32 ScriptCommands::cmd_branch_if(struct ScriptThread *thread, s32 *args)
 {
-    if (compare(cmd->op, cmd->a, cmd->b) == cmd->expect)
-        thread->pc = cmd->pc;
+    if (compare(args[0], args[1], args[2]) == args[3])
+        thread->pc = args[4];
     return 1;
 }
 
@@ -1146,9 +1151,10 @@ u32 ScriptCommands::cmd_menu_block_keys(void *unused, s32 *src)
     return 1;
 }
 
-u32 ScriptCommands::cmd_set_var_keys(struct ScriptThread *thread, struct SetVarKeysCmd *cmd, s32 *vars)
+/* args: var, which (0: just pressed, 1: held) */
+u32 ScriptCommands::cmd_set_var_keys(struct ScriptThread *thread, s32 *args, s32 *vars)
 {
-    u16 keys = cmd->which;
+    u16 keys = args[1];
 
     if (keys == 0)
         keys = gSys.keys[0].pressed;
@@ -1157,22 +1163,25 @@ u32 ScriptCommands::cmd_set_var_keys(struct ScriptThread *thread, struct SetVarK
     else
         keys = 0;
 
-    set_var(vars, thread->vars, NULL, NULL, cmd->var, keys);
+    set_var(vars, thread->vars, NULL, NULL, args[0], keys);
     return 1;
 }
 
-u32 ScriptCommands::cmd_set_var_keys_fired(struct ScriptThread *thread, struct VarCmd *cmd, s32 *vars)
+/* args: var, arg */
+u32 ScriptCommands::cmd_set_var_keys_fired(struct ScriptThread *thread, s32 *args, s32 *vars)
 {
-    set_var(vars, thread->vars, NULL, NULL, cmd->var, gSys.keys[0].fired);
+    set_var(vars, thread->vars, NULL, NULL, args[0], gSys.keys[0].fired);
     return 1;
 }
 
-/* Jumps if the keys are (or are not) the wanted ones. */
-static void branch_if_keys(struct BranchIfKeysCmd *cmd, u32 held, struct ScriptThread *thread)
+/* Jumps if the keys are (or are not) the wanted ones.
+ * args: flags (bit 0: jumps if the keys don't match, 1: the held keys instead of the pressed ones), kind (0: none of
+ * `keys`, 1: all others), keys, pc */
+static void branch_if_keys(s32 *args, u32 held, struct ScriptThread *thread)
 {
-    u32 mask = cmd->keys;
+    u32 mask = args[2];
     u32 want = mask;
-    switch (cmd->kind + CMP_LOGICAL_NOT)
+    switch (args[1] + CMP_LOGICAL_NOT)
     {
     case CMP_LOGICAL_NOT:
         mask = 0;
@@ -1182,32 +1191,36 @@ static void branch_if_keys(struct BranchIfKeysCmd *cmd, u32 held, struct ScriptT
         want = mask;
         break;
     }
-    if (cmd->flags & 1)
+    if (args[0] & 1)
     {
         if ((want & held) != mask)
-            thread->pc = cmd->pc;
+            thread->pc = args[3];
     }
     else if ((want & held) == mask)
-        thread->pc = cmd->pc;
+        thread->pc = args[3];
 }
 
-u32 ScriptCommands::cmd_branch_if_keys(struct ScriptThread *thread, struct BranchIfKeysCmd *cmd)
+/* args: flags (bit 0: jumps if the keys don't match, 1: the held keys instead of the pressed ones), kind (0: none of
+ * `keys`, 1: all others), keys, pc */
+u32 ScriptCommands::cmd_branch_if_keys(struct ScriptThread *thread, s32 *args)
 {
     u32 held = gSys.keys[0].held;
 
-    if (cmd->flags >> 1 == 0)
+    if (args[0] >> 1 == 0)
         held = gSys.keys[0].pressed;
 
-    branch_if_keys(cmd, held, thread);
+    branch_if_keys(args, held, thread);
 
     return 1;
 }
 
-/* The keys that are pressed or repeat. */
-u32 ScriptCommands::cmd_branch_if_keys_fired(struct ScriptThread *thread, struct BranchIfKeysCmd *cmd)
+/* The keys that are pressed or repeat.
+ * args: flags (bit 0: jumps if the keys don't match, 1: the held keys instead of the pressed ones), kind (0: none of
+ * `keys`, 1: all others), keys, pc */
+u32 ScriptCommands::cmd_branch_if_keys_fired(struct ScriptThread *thread, s32 *args)
 {
     u32 held = gSys.keys[0].fired;
-    branch_if_keys(cmd, held, thread);
+    branch_if_keys(args, held, thread);
 
     return 1;
 }
@@ -1219,12 +1232,13 @@ u32 ScriptCommands::cmd_set_key_sounds(void *unused, u16 *rec)
     return 1;
 }
 
-/* A random number below cmd->arg. */
-u32 ScriptCommands::cmd_set_var_random(struct ScriptThread *thread, struct VarCmd *cmd, s32 *vars)
+/* A random number below cmd->arg.
+ * args: var, arg */
+u32 ScriptCommands::cmd_set_var_random(struct ScriptThread *thread, s32 *args, s32 *vars)
 {
-    s32 range = cmd->arg;
+    s32 range = args[1];
 
-    set_var(vars, thread->vars, NULL, NULL, cmd->var, rand_below(range, mt19937_next()));
+    set_var(vars, thread->vars, NULL, NULL, args[0], rand_below(range, mt19937_next()));
     return 1;
 }
 
@@ -1261,11 +1275,12 @@ u32 ScriptCommands::cmd_loop_leave(struct ScriptThread *thread)
     return 1;
 }
 
-/* Jumps if the comparison with the value of ScriptCommands::cmd_switch holds. */
-u32 ScriptCommands::cmd_case(struct ScriptThread *thread, struct CaseCmd *cmd)
+/* Jumps if the comparison with the value of ScriptCommands::cmd_switch holds.
+ * args: op (enum CompareOp), value, pc */
+u32 ScriptCommands::cmd_case(struct ScriptThread *thread, s32 *args)
 {
-    if (compare(cmd->op, cmd->value, thread->switchValue))
-        thread->pc = cmd->pc;
+    if (compare(args[0], args[1], thread->switchValue))
+        thread->pc = args[2];
     return 1;
 }
 
@@ -1303,13 +1318,14 @@ u32 ScriptCommands::cmd_rumble(void *unused, s32 *rec)
     return 1;
 }
 
-u32 ScriptCommands::cmd_set_var_language(struct ScriptThread *thread, struct VarCmd *cmd, s32 *vars)
+/* args: var, arg */
+u32 ScriptCommands::cmd_set_var_language(struct ScriptThread *thread, s32 *args, s32 *vars)
 {
     u32 lang;
 
-    if (cmd->arg == 0)
+    if (args[1] == 0)
         lang = gSys.lang;
-    set_var(vars, thread->vars, NULL, NULL, cmd->var, lang);
+    set_var(vars, thread->vars, NULL, NULL, args[0], lang);
     return 1;
 }
 

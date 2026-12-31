@@ -111,26 +111,7 @@ struct ObjPlaySpriteCmd
     s32 times; /* how often it plays while the script waits; 0: the script goes on at once */
 };
 
-struct PathPointCmd
-{
-    /* bit 0: x, y and z are in cells; above it 1: they are relative to the point before, or to the object */
-    s32 flags;
-    s32 number;
-    s32 x;
-    s32 y;
-    s32 z; /* PATH_KEEP_Z: the object's height */
-};
-
 #define PATH_KEEP_Z 0x8000
-
-struct ScrollToEntryCmd
-{
-    s32 flags; /* bit 0: x and y are in cells, 1-2: what `speed` is */
-    s32 entry;
-    s32 x; /* from the object */
-    s32 y;
-    s32 speed; /* a speed or the number of frames */
-};
 
 extern void *const gFieldBehaviours[];
 
@@ -159,17 +140,6 @@ enum EntryValue
 
 #define CAMERA_TARGET_LEAD 0xFF
 
-struct EntryPlaySpriteCmd
-{
-    s32 entry;
-    u8 sprite;
-    u8 filler5[3];
-    s32 anim;
-    u8 flip;
-    u8 fillerD[3];
-    s32 times;
-};
-
 enum EntryQuestion
 {
     IS_ENTRY_VISIBLE,
@@ -180,34 +150,11 @@ enum EntryQuestion
     IS_ENTRY_ACTIVE
 };
 
-/* A move on a circle to a point or an object. It is flat: the object keeps its place on one axis. */
-struct SwingToPointCmd
-{
-    /* bit 0: which way round, 1: the point is relative, 2-3: what `speed` is, 4: the point is in cells */
-    s32 flags;
-    s32 keptAxis; /* 0 x, 1 y, 2 z */
-    s32 first;    /* the point on the first other axis */
-    s32 second;   /* and on the second */
-    u16 angle;
-    u16 filler12;
-    s32 speed; /* a speed (0: the object's own) or the number of frames */
-};
-
 enum SwingAxis
 {
     SWING_KEEPS_X,
     SWING_KEEPS_Y,
     SWING_KEEPS_Z
-};
-
-struct SwingToEntryCmd
-{
-    s32 flags; /* bit 0: which way round, 1-2: what `speed` is */
-    s32 keptAxis;
-    s32 entry;
-    u16 angle;
-    u16 fillerE;
-    s32 speed;
 };
 
 enum TurnObject
@@ -247,15 +194,6 @@ enum BehaviourValues
 };
 
 #define ALL_AREAS 0x3FF /* cmd_set_enemy_defeated */
-
-/* Arguments of cmd_set_var_object_property */
-struct ObjectPropCmd
-{
-    s16 var; /* variable to set */
-    u8 filler2[2];
-    s32 property; /* enum ObjectProperty */
-    s32 object;   /* index into the room's entries */
-};
 
 #define NO_BRO_TOUCHES 0xFF
 
@@ -322,40 +260,6 @@ extern struct SideScript *gSideScript;
 
 #define NO_TEXT_TILES (TEXT_BLANK_TILE << 16 | TEXT_BLANK_TILE)
 
-/* Arguments of ScriptTask::cmd_change_room and cmd_change_room_cells */
-struct ChangeRoomArgs
-{
-    u16 room;
-    s32 flags; /* bit 0: the bros walk in from the edge, bit 1: a bro who is on his own stays where he is */
-    u8 dir;
-    s32 x;
-    s32 y;
-    s32 z;
-    s8 music;   /* ENTER_MUSIC_* or a song */
-    s32 script; /* -1: none */
-};
-
-/* Arguments of cmd_place_at_point */
-struct PlaceArgs
-{
-    s32 inTiles; /* nonzero: x/y/z are in 16-pixel tiles; low 4 bits clear: on the tile's centre */
-    s32 x;
-    s32 y;
-    s32 z;
-    s32 unused;
-    s32 warp;     /* FieldObj::place's copy flag: the position becomes the object's base too */
-    s32 relative; /* add to the object's position instead of setting it */
-};
-
-/* Arguments of ScriptTask::cmd_set_var_direction; from and to are entries of the room */
-struct VarDirCmd
-{
-    s16 var;
-    s32 flag;
-    s32 from;
-    s32 to;
-};
-
 enum RoomDisplay
 {
     DISPLAY_BATTLE_TRANSITION, /* the one before a battle */
@@ -420,17 +324,6 @@ enum TweenControl
     TWEEN_WAIT_SCALE,
     TWEEN_END_ROTATION = 16,
     TWEEN_WAIT_ROTATION
-};
-
-struct EntryChangeSpriteCmd
-{
-    s32 entry;
-    u8 sprite; /* number in the object's table */
-    u8 filler5[3];
-    s32 anim;
-    u8 flip;
-    u8 fillerD[3];
-    s32 times; /* how often it plays while the script waits; 0: the script goes on at once */
 };
 
 enum PaletteAnimControl
@@ -816,7 +709,7 @@ s8 ScriptTask::run_command(struct FieldObj *obj, struct ScriptThread *thread, s3
         return cmd_entry_show_frame(thread, args);
 
     case CMD_TEXT_BOX_AT:
-        return cmd_text_box_at(gFieldText, thread, (struct TextBoxCmd *)args);
+        return cmd_text_box_at(gFieldText, thread, args);
 
     case CMD_SPEECH_BOX:
         return cmd_show_speech_box(thread, args);
@@ -916,22 +809,22 @@ s8 ScriptTask::run_command(struct FieldObj *obj, struct ScriptThread *thread, s3
         return cmd_set_var_goods(thread, args, gFieldScript->vars);
 
     case CMD_SET_VAR:
-        return cmd_set_var(thread, (struct SetVarCmd *)args, gFieldScript->vars, gGameVars->roomFlags, NULL);
+        return cmd_set_var(thread, args, gFieldScript->vars, gGameVars->roomFlags, NULL);
 
     case CMD_PRESS_KEYS:
         return cmd_press_keys(thread, args);
 
     case CMD_SET_VAR_KEYS:
-        return cmd_set_var_keys(thread, (struct SetVarKeysCmd *)args, gFieldScript->vars);
+        return cmd_set_var_keys(thread, args, gFieldScript->vars);
 
     case CMD_SET_VAR_KEYS_FIRED:
-        return cmd_set_var_keys_fired(thread, (struct VarCmd *)args, gFieldScript->vars);
+        return cmd_set_var_keys_fired(thread, args, gFieldScript->vars);
 
     case CMD_BRANCH_IF_KEYS:
-        return cmd_branch_if_keys(thread, (struct BranchIfKeysCmd *)args);
+        return cmd_branch_if_keys(thread, args);
 
     case CMD_BRANCH_IF_KEYS_FIRED:
-        return cmd_branch_if_keys_fired(thread, (struct BranchIfKeysCmd *)args);
+        return cmd_branch_if_keys_fired(thread, args);
 
     case CMD_TURN_DPAD:
         return cmd_turn_dpad(thread, (u8 *)args);
@@ -940,10 +833,10 @@ s8 ScriptTask::run_command(struct FieldObj *obj, struct ScriptThread *thread, s3
         return cmd_set_key_sounds(thread, (u16 *)args);
 
     case CMD_BRANCH_IF:
-        return cmd_branch_if(thread, (struct BranchIfCmd *)args);
+        return cmd_branch_if(thread, args);
 
     case CMD_SET_VAR_RANDOM:
-        return cmd_set_var_random(thread, (struct VarCmd *)args, gFieldScript->vars);
+        return cmd_set_var_random(thread, args, gFieldScript->vars);
 
     case CMD_BRANCH_RANDOM:
         return cmd_branch_random(thread, args);
@@ -958,10 +851,10 @@ s8 ScriptTask::run_command(struct FieldObj *obj, struct ScriptThread *thread, s3
         return cmd_loop_leave(thread);
 
     case CMD_LOOP_NEXT:
-        return cmd_loop_next(thread, (struct LoopNextCmd *)args);
+        return cmd_loop_next(thread, args);
 
     case CMD_CASE:
-        return cmd_case(thread, (struct CaseCmd *)args);
+        return cmd_case(thread, args);
 
     case CMD_SYSTEM:
         return cmd_system(thread, args);
@@ -970,7 +863,7 @@ s8 ScriptTask::run_command(struct FieldObj *obj, struct ScriptThread *thread, s3
         return cmd_rumble(thread, args);
 
     case CMD_SET_VAR_LANGUAGE:
-        return cmd_set_var_language(thread, (struct VarCmd *)args, gFieldScript->vars);
+        return cmd_set_var_language(thread, args, gFieldScript->vars);
 
     case CMD_BRANCH_IF_LAST_SCRIPT:
         return cmd_branch_if_last_script(thread, args);
@@ -1047,7 +940,7 @@ s8 ScriptTask::run_command(struct FieldObj *obj, struct ScriptThread *thread, s3
         return cmd_show_sprite_anim(obj, thread, args);
 
     case FIELD_CMD_ENTRY_PLAY_SPRITE_ANIM:
-        return cmd_entry_play_sprite_anim(thread, (struct EntryChangeSpriteCmd *)args);
+        return cmd_entry_play_sprite_anim(thread, args);
 
     case FIELD_CMD_ENTRY_SHOW_SPRITE_ANIM:
         return cmd_entry_show_sprite_anim(thread, args);
@@ -1068,7 +961,7 @@ s8 ScriptTask::run_command(struct FieldObj *obj, struct ScriptThread *thread, s3
         return cmd_play_sprite_anim_then_idle(obj, thread, args);
 
     case FIELD_CMD_ENTRY_PLAY_SPRITE_ANIM_THEN_IDLE:
-        return cmd_entry_play_sprite_anim_then_idle(thread, (struct EntryPlaySpriteCmd *)args);
+        return cmd_entry_play_sprite_anim_then_idle(thread, args);
 
     case FIELD_CMD_SET_PARTY_SPRITE:
         return cmd_set_party_sprite(thread, args);
@@ -1095,13 +988,13 @@ s8 ScriptTask::run_command(struct FieldObj *obj, struct ScriptThread *thread, s3
         return cmd_move_object(obj, thread, args);
 
     case FIELD_CMD_SWING_TO_POINT:
-        return cmd_swing_to_point(obj, thread, (struct SwingToPointCmd *)args);
+        return cmd_swing_to_point(obj, thread, args);
 
     case FIELD_CMD_SWING_TO_ENTRY:
-        return cmd_swing_to_entry(obj, thread, (struct SwingToEntryCmd *)args);
+        return cmd_swing_to_entry(obj, thread, args);
 
     case FIELD_CMD_PLACE_AT_POINT:
-        return cmd_place_at_point(obj, thread, (struct PlaceArgs *)args);
+        return cmd_place_at_point(obj, thread, args);
 
     case FIELD_CMD_MOVE_BESIDE_ENTRY:
         return cmd_move_beside_entry(obj, thread, args);
@@ -1131,7 +1024,7 @@ s8 ScriptTask::run_command(struct FieldObj *obj, struct ScriptThread *thread, s3
         return cmd_set_wander_area(obj, thread, args);
 
     case FIELD_CMD_SET_PATH_POINT:
-        return cmd_set_path_point(obj, thread, (struct PathPointCmd *)args);
+        return cmd_set_path_point(obj, thread, args);
 
     case FIELD_CMD_SET_WANDER_LENGTHS:
         return cmd_set_wander_lengths((struct Enemy *)obj, thread, args);
@@ -1155,16 +1048,16 @@ s8 ScriptTask::run_command(struct FieldObj *obj, struct ScriptThread *thread, s3
         return cmd_set_behaviour_and_sensor((struct Enemy *)obj, thread, args);
 
     case FIELD_CMD_CHANGE_ROOM_CELLS:
-        return cmd_change_room_cells(thread, (struct ChangeRoomArgs *)args);
+        return cmd_change_room_cells(thread, args);
 
     case FIELD_CMD_CHANGE_ROOM:
-        return cmd_change_room(thread, (struct ChangeRoomArgs *)args);
+        return cmd_change_room(thread, args);
 
     case FIELD_CMD_SCROLL_CAMERA:
         return cmd_scroll_camera(thread, args);
 
     case FIELD_CMD_SCROLL_TO_ENTRY:
-        return cmd_scroll_to_entry(thread, (struct ScrollToEntryCmd *)args);
+        return cmd_scroll_to_entry(thread, args);
 
     case FIELD_CMD_SET_LAYER_SPEEDS:
         return cmd_set_layer_speeds(thread, args);
@@ -1316,10 +1209,10 @@ s8 ScriptTask::run_command(struct FieldObj *obj, struct ScriptThread *thread, s3
         return cmd_set_var_room_value(thread, args, gFieldScript->vars);
 
     case FIELD_CMD_SET_VAR_ENTITY_PROPERTY:
-        return cmd_set_var_object_property(thread, (struct ObjectPropCmd *)args, gFieldScript->vars);
+        return cmd_set_var_object_property(thread, args, gFieldScript->vars);
 
     case FIELD_CMD_SET_VAR_DIRECTION:
-        return cmd_set_var_direction(thread, (struct VarDirCmd *)args, gFieldScript->vars);
+        return cmd_set_var_direction(thread, args, gFieldScript->vars);
 
     case FIELD_CMD_SET_VAR_MAP_CELL:
         return cmd_set_var_map_cell(thread, args, gFieldScript->vars);
@@ -1956,25 +1849,26 @@ u32 ScriptTask::cmd_play_sprite_anim_then_idle(struct FieldObj *obj, struct Scri
     return thread_wait_for_anim(thread, obj->sprite, args[3], args[2]);
 }
 
-/* The same for another object. */
-u32 ScriptTask::cmd_entry_play_sprite_anim_then_idle(void *unused1, struct EntryPlaySpriteCmd *args)
+/* The same for another object.
+ * args: entry, sprite, anim, flip, times */
+u32 ScriptTask::cmd_entry_play_sprite_anim_then_idle(void *unused1, s32 *args)
 {
-    struct FieldObj *obj = *(((struct Room *)parent)->entries + args->entry);
+    struct FieldObj *obj = *(((struct Room *)parent)->entries + args[0]);
 
     obj->set_state(OBJ_STATE_PLAY);
     obj->save_anim(0);
 
-    if (args->times != 0)
+    if (args[4] != 0)
     {
         obj->savedKind1 = obj->spriteKind;
         obj->kindSaved1 = 1;
     }
 
-    obj->override_table_sprite(args->sprite);
-    obj->set_dir_anim(args->anim, 0);
+    obj->override_table_sprite(args[1]);
+    obj->set_dir_anim(args[2], 0);
     obj->ai.thread.flags |= FIELD_SCRIPT_THEN_IDLE;
 
-    return thread_wait_for_anim(&obj->ai.thread, obj->sprite, args->times, args->flip);
+    return thread_wait_for_anim(&obj->ai.thread, obj->sprite, args[4], args[3]);
 }
 
 /* Sets which sprite, animation and frame stand for party member args[0]: sprite args[1] of the room's list,
@@ -2082,10 +1976,11 @@ s8 ScriptTask::cmd_branch_if_entry(struct ScriptThread *thread, s32 *args)
     return 1;
 }
 
-/* The object moves on a circle to a point and the thread waits for it. One coordinate stays (enum
- * SwingAxis). */
+/* The object moves on a circle to a point and the thread waits for it. One coordinate stays (enum SwingAxis).
+ * args: flags, keptAxis (0 x, 1 y, 2 z), first (the point on the first other axis), second (and on the second),
+ * angle, speed (a speed (0: the object's own) or the number of frames) */
 s8 ScriptTask::cmd_swing_to_point(struct FieldObj *obj, struct ScriptThread *thread,
-                                  struct SwingToPointCmd *args)
+                                  s32 *args)
 {
     s32 x;
     s32 y;
@@ -2095,39 +1990,39 @@ s8 ScriptTask::cmd_swing_to_point(struct FieldObj *obj, struct ScriptThread *thr
     u32 keepZ;
     u8 started;
 
-    if (((args->flags >> 4) & 1) != 0)
+    if (((args[0] >> 4) & 1) != 0)
     {
         /* tiles to pixels */
-        args->first = args->first << 4;
-        args->second = args->second << 4;
+        args[2] = args[2] << 4;
+        args[3] = args[3] << 4;
     }
 
-    switch (args->keptAxis)
+    switch (args[1])
     {
     case SWING_KEEPS_X:
-        x = !((args->flags >> 1) & 1) ? obj->posX / ONE_PIXEL : 0;
+        x = !((args[0] >> 1) & 1) ? obj->posX / ONE_PIXEL : 0;
 
-        y = args->first;
-        z = args->second;
+        y = args[2];
+        z = args[3];
         keepX = 1;
         keepY = 0;
         keepZ = 0;
         break;
 
     case SWING_KEEPS_Y:
-        x = args->first;
-        y = !((args->flags >> 1) & 1) ? obj->posY / ONE_PIXEL : 0;
+        x = args[2];
+        y = !((args[0] >> 1) & 1) ? obj->posY / ONE_PIXEL : 0;
 
-        z = args->second;
+        z = args[3];
         keepX = 0;
         keepY = 1;
         keepZ = 0;
         break;
 
     case SWING_KEEPS_Z:
-        x = args->first;
-        y = args->second;
-        u32 flags2 = args->flags;
+        x = args[2];
+        y = args[3];
+        u32 flags2 = args[0];
         z = !((flags2 >> 1) & 1) ? (obj->posZ + obj->zOffset) / ONE_PIXEL : 0;
         keepX = 0;
         keepY = 0;
@@ -2135,22 +2030,22 @@ s8 ScriptTask::cmd_swing_to_point(struct FieldObj *obj, struct ScriptThread *thr
         break;
     }
 
-    if (((args->flags >> 2) & 3) == 0)
+    if (((args[0] >> 2) & 3) == 0)
     {
         /* MOTION_BY_SPEED: the speed becomes 8.8 fixed point */
 
-        if (args->speed & ARG_FRACTION)
-            args->speed = (args->speed & ARG_FRACTION_MASK) << 4;
+        if (args[5] & ARG_FRACTION)
+            args[5] = (args[5] & ARG_FRACTION_MASK) << 4;
         else
-            args->speed = args->speed << 8;
+            args[5] = args[5] << 8;
 
-        if (args->speed != 0)
-            obj->set_move_speed(args->speed);
+        if (args[5] != 0)
+            obj->set_move_speed(args[5]);
     }
 
-    started = obj->start_swing_move(((args->flags >> 2) & 3) + MOTION_BY_SPEED, (args->flags >> 1) & 1, x, y,
+    started = obj->start_swing_move(((args[0] >> 2) & 3) + MOTION_BY_SPEED, (args[0] >> 1) & 1, x, y,
                                     z, keepX * ONE_PIXEL, keepY * ONE_PIXEL, keepZ * ONE_PIXEL, 0x100, 0x100,
-                                    0x100, args->angle, args->speed, (args->flags & 1) ? 1 : -1, -1);
+                                    0x100, args[4], args[5], (args[0] & 1) ? 1 : -1, -1);
     if (started != 0)
     {
         wait_for_move(obj, thread, 0);
@@ -2160,10 +2055,10 @@ s8 ScriptTask::cmd_swing_to_point(struct FieldObj *obj, struct ScriptThread *thr
     return 1;
 }
 
-/* The object moves on a circle to another object. Its speed is set to the number of that object, not to
- * args->speed. */
+/* The object moves on a circle to another object. Its speed is set to the number of that object, not to args->speed.
+ * args: flags (bit 0: which way round, 1-2: what `speed` is), keptAxis, entry, angle, speed */
 s8 ScriptTask::cmd_swing_to_entry(struct FieldObj *obj, struct ScriptThread *thread,
-                                  struct SwingToEntryCmd *args)
+                                  s32 *args)
 {
     struct FieldObj *target;
     s32 x;
@@ -2174,9 +2069,9 @@ s8 ScriptTask::cmd_swing_to_entry(struct FieldObj *obj, struct ScriptThread *thr
     u32 keepZ;
     u8 started;
 
-    target = *(((struct Room *)parent)->entries + args->entry);
+    target = *(((struct Room *)parent)->entries + args[2]);
 
-    switch (args->keptAxis)
+    switch (args[1])
     {
     case SWING_KEEPS_X:
         x = obj->posX / ONE_PIXEL;
@@ -2206,22 +2101,22 @@ s8 ScriptTask::cmd_swing_to_entry(struct FieldObj *obj, struct ScriptThread *thr
         break;
     }
 
-    if (((args->flags >> 1) & 3) == 0)
+    if (((args[0] >> 1) & 3) == 0)
     {
         /* MOTION_BY_SPEED: the speed becomes 8.8 fixed point */
 
-        if (args->speed & ARG_FRACTION)
-            args->speed = (args->speed & ARG_FRACTION_MASK) << 4;
+        if (args[4] & ARG_FRACTION)
+            args[4] = (args[4] & ARG_FRACTION_MASK) << 4;
         else
-            args->speed = args->speed << 8;
+            args[4] = args[4] << 8;
 
-        if (args->speed != 0)
-            obj->set_move_speed(args->entry);
+        if (args[4] != 0)
+            obj->set_move_speed(args[2]);
     }
 
-    started = obj->start_swing_move(((args->flags >> 1) & 3) + MOTION_BY_SPEED, 0, x, y, z, keepX * ONE_PIXEL,
-                                    keepY * ONE_PIXEL, keepZ * ONE_PIXEL, 0x100, 0x100, 0x100, args->angle,
-                                    args->speed, (args->flags & 1) ? 1 : -1, args->entry);
+    started = obj->start_swing_move(((args[0] >> 1) & 3) + MOTION_BY_SPEED, 0, x, y, z, keepX * ONE_PIXEL,
+                                    keepY * ONE_PIXEL, keepZ * ONE_PIXEL, 0x100, 0x100, 0x100, args[3],
+                                    args[4], (args[0] & 1) ? 1 : -1, args[2]);
     if (started != 0)
     {
         wait_for_move(obj, thread, 0);
@@ -2297,27 +2192,28 @@ s8 ScriptTask::cmd_set_wander_area(struct FieldObj *obj, void *unused2, s32 *arg
     return 1;
 }
 
-/* Sets a point of the path the object walks. */
-s8 ScriptTask::cmd_set_path_point(struct FieldObj *obj, void *unused2, struct PathPointCmd *args)
+/* Sets a point of the path the object walks.
+ * args: flags, number, x, y, z (PATH_KEEP_Z: the object's height) */
+s8 ScriptTask::cmd_set_path_point(struct FieldObj *obj, void *unused2, s32 *args)
 {
     struct FieldObjPath *path = &obj->ai.params.path;
     s32 from;
     u32 number;
 
-    if ((args->flags & 1) != 0)
+    if ((args[0] & 1) != 0)
     {
         u32 z;
 
-        args->x <<= 4;
-        args->y <<= 4;
-        z = args->z;
+        args[2] <<= 4;
+        args[3] <<= 4;
+        z = args[4];
         if (z != PATH_KEEP_Z)
             z <<= 4;
-        args->z = z;
+        args[4] = z;
     }
 
-    from = args->flags >> 1;
-    number = args->number;
+    from = args[0] >> 1;
+    number = args[1];
 
     if (from == 1)
     {
@@ -2326,31 +2222,31 @@ s8 ScriptTask::cmd_set_path_point(struct FieldObj *obj, void *unused2, struct Pa
             s16 i = (number - 1);
             u32 z;
 
-            args->x += path->x[i];
-            args->y += path->y[i];
-            z = args->z;
+            args[2] += path->x[i];
+            args[3] += path->y[i];
+            z = args[4];
             if (z != PATH_KEEP_Z)
                 z += path->z[i];
-            args->z = z;
+            args[4] = z;
         }
         else
         {
             u32 z;
 
-            args->x += obj->posX / ONE_PIXEL;
-            args->y += obj->posY / ONE_PIXEL;
-            z = args->z;
+            args[2] += obj->posX / ONE_PIXEL;
+            args[3] += obj->posY / ONE_PIXEL;
+            z = args[4];
             if (z != PATH_KEEP_Z)
                 z += (obj->posZ + obj->zOffset) / ONE_PIXEL;
-            args->z = z;
+            args[4] = z;
         }
     }
 
     s16 i = number;
 
-    path->x[i] = args->x;
-    path->y[i] = args->y;
-    path->z[i] = (args->z != PATH_KEEP_Z) ? args->z : (obj->posZ + obj->zOffset) / ONE_PIXEL;
+    path->x[i] = args[2];
+    path->y[i] = args[3];
+    path->z[i] = (args[4] != PATH_KEEP_Z) ? args[4] : (obj->posZ + obj->zOffset) / ONE_PIXEL;
 
     return 1;
 }
@@ -2643,27 +2539,29 @@ s8 ScriptTask::cmd_set_behaviour_and_sensor(struct Enemy *obj, void *unused2, s3
     return 1;
 }
 
-/* The camera scrolls to an object and the thread waits for it. */
-s8 ScriptTask::cmd_scroll_to_entry(struct ScriptThread *thread, struct ScrollToEntryCmd *args)
+/* The camera scrolls to an object and the thread waits for it.
+ * args: flags (bit 0: x and y are in cells, 1-2: what `speed` is), entry, x (from the object), y, speed (a speed or
+ * the number of frames) */
+s8 ScriptTask::cmd_scroll_to_entry(struct ScriptThread *thread, s32 *args)
 {
     s32 camX;
     s32 camY;
 
-    if ((args->flags & 1) != 0)
+    if ((args[0] & 1) != 0)
     {
-        args->x <<= 4;
-        args->y <<= 4;
+        args[2] <<= 4;
+        args[3] <<= 4;
     }
 
-    if (((args->flags >> 1) & 3) == 1)
+    if (((args[0] >> 1) & 3) == 1)
     {
-        args->speed =
-            (args->speed & ARG_FRACTION) ? (args->speed & ARG_FRACTION_MASK) << 4 : args->speed * ONE_PIXEL;
+        args[4] =
+            (args[4] & ARG_FRACTION) ? (args[4] & ARG_FRACTION_MASK) << 4 : args[4] * ONE_PIXEL;
     }
 
-    ((struct Room *)parent)->entry_screen_pos(args->entry, &camX, &camY);
+    ((struct Room *)parent)->entry_screen_pos(args[1], &camX, &camY);
     ((struct Room *)parent)
-        ->start_scroll((args->flags >> 1) & 3, 1, camX + args->x - 120, camY + args->y - 112, args->speed);
+        ->start_scroll((args[0] >> 1) & 3, 1, camX + args[2] - 120, camY + args[3] - 112, args[4]);
     thread->flags |= SCRIPT_WAIT_SCROLL;
 
     return 0;
@@ -3202,14 +3100,15 @@ s8 ScriptTask::cmd_set_var_room_value(struct ScriptThread *thread, s32 *args, s3
     return 1;
 }
 
-/* Script command: stores one property of an object in a script variable. */
-s8 ScriptTask::cmd_set_var_object_property(struct ScriptThread *thread, struct ObjectPropCmd *cmd, s32 *vars)
+/* Script command: stores one property of an object in a script variable.
+ * args: var (variable to set), property (enum ObjectProperty), object (index into the room's entries) */
+s8 ScriptTask::cmd_set_var_object_property(struct ScriptThread *thread, s32 *args, s32 *vars)
 {
-    struct FieldObj *obj = ((struct Room *)parent)->entries[cmd->object];
+    struct FieldObj *obj = ((struct Room *)parent)->entries[args[2]];
     s32 value;
     s32 other;
 
-    switch (cmd->property)
+    switch (args[1])
     {
     case OBJECT_PROP_X:
         value = obj->posX / ONE_PIXEL;
@@ -3232,9 +3131,9 @@ s8 ScriptTask::cmd_set_var_object_property(struct ScriptThread *thread, struct O
         struct Bro *front = ((struct Room *)parent)->front;
         struct Bro *back = ((struct Room *)parent)->back;
 
-        if (front->contactIndex == cmd->object)
+        if (front->contactIndex == args[2])
             value = front->index;
-        else if (back->contactIndex == cmd->object)
+        else if (back->contactIndex == args[2])
             value = back->index;
         else
             value = NO_BRO_TOUCHES;
@@ -3256,11 +3155,11 @@ s8 ScriptTask::cmd_set_var_object_property(struct ScriptThread *thread, struct O
     }
 
     case OBJECT_PROP_SCREEN_X:
-        ((struct Room *)parent)->entry_screen_pos(cmd->object, &value, &other);
+        ((struct Room *)parent)->entry_screen_pos(args[2], &value, &other);
         break;
 
     case OBJECT_PROP_SCREEN_Y:
-        ((struct Room *)parent)->entry_screen_pos(cmd->object, &other, &value);
+        ((struct Room *)parent)->entry_screen_pos(args[2], &other, &value);
         break;
 
     case OBJECT_PROP_ANIM_FRAME:
@@ -3268,15 +3167,15 @@ s8 ScriptTask::cmd_set_var_object_property(struct ScriptThread *thread, struct O
         break;
 
     case OBJECT_PROP_TABLE_VALUE:
-        value = ((struct Room *)parent)->bro_button_value(cmd->object);
+        value = ((struct Room *)parent)->bro_button_value(args[2]);
         break;
 
     case OBJECT_PROP_COLLISION_MASK:
-        value = ((struct Room *)parent)->bros_touching(cmd->object);
+        value = ((struct Room *)parent)->bros_touching(args[2]);
         break;
     }
 
-    set_var(vars, thread->vars, gGameVars->roomFlags, NULL, cmd->var, value);
+    set_var(vars, thread->vars, gGameVars->roomFlags, NULL, args[0], value);
     return 1;
 }
 
@@ -3772,24 +3671,26 @@ s8 ScriptTask::cmd_entry_set_state(void *unused, s32 *args)
     return 1;
 }
 
-u32 ScriptTask::cmd_entry_play_sprite_anim(void *unused, struct EntryChangeSpriteCmd *args)
+/* args: entry, sprite (number in the object's table), anim, flip, times (how often it plays while the script waits;
+ * 0: the script goes on at once) */
+u32 ScriptTask::cmd_entry_play_sprite_anim(void *unused, s32 *args)
 {
-    struct FieldObj *obj = *(((struct Room *)parent)->entries + args->entry);
+    struct FieldObj *obj = *(((struct Room *)parent)->entries + args[0]);
 
     obj->set_state(OBJ_STATE_PLAY);
     obj->save_anim(0);
 
-    if (args->times != 0)
+    if (args[4] != 0)
     {
-        obj->set_table_sprite(args->sprite);
+        obj->set_table_sprite(args[1]);
     }
     else
     {
-        obj->override_table_sprite(args->sprite);
+        obj->override_table_sprite(args[1]);
     }
 
-    obj->set_dir_anim(args->anim, 0);
-    return thread_wait_for_anim(&obj->ai.thread, obj->sprite, args->times, args->flip);
+    obj->set_dir_anim(args[2], 0);
+    return thread_wait_for_anim(&obj->ai.thread, obj->sprite, args[4], args[3]);
 }
 
 /* Object args[0] holds frame args[3] of animation args[2] of sprite args[1] of its table; args[4] mirrors
@@ -4005,27 +3906,29 @@ s8 ScriptTask::cmd_move_to_entry(struct FieldObj *obj, struct ScriptThread *thre
     return 1;
 }
 
-/* Script command: puts the object at a point (struct PlaceArgs). The camera goes along if it follows the
- * object. */
-s8 ScriptTask::cmd_place_at_point(struct FieldObj *obj, void *unused2, struct PlaceArgs *args)
+/* Script command: puts the object at a point . The camera goes along if it follows the object.
+ * args: inTiles (nonzero: x/y/z are in 16-pixel tiles; low 4 bits clear: on the tile's centre), x, y, z, unused, warp
+ * (FieldObj::place's copy flag: the position becomes the object's base too), relative (add to the object's position
+ * instead of setting it) */
+s8 ScriptTask::cmd_place_at_point(struct FieldObj *obj, void *unused2, s32 *args)
 {
-    s32 flags = args->inTiles;
+    s32 flags = args[0];
     s32 listFocus;
 
     if (flags != 0)
     {
-        args->x <<= 4;
-        args->y <<= 4;
-        args->z <<= 4;
+        args[1] <<= 4;
+        args[2] <<= 4;
+        args[3] <<= 4;
 
         if ((flags & 0xF) == 0)
         {
-            args->x += 8;
-            args->y = (args->y >> 4 << 4) + 8;
+            args[1] += 8;
+            args[2] = (args[2] >> 4 << 4) + 8;
         }
     }
 
-    obj->place(args->x * ONE_PIXEL, args->y * ONE_PIXEL, args->z * ONE_PIXEL, args->warp, args->relative);
+    obj->place(args[1] * ONE_PIXEL, args[2] * ONE_PIXEL, args[3] * ONE_PIXEL, args[5], args[6]);
     listFocus = 0;
 
     if (((struct Room *)parent)->cameraFollows)
@@ -4034,7 +3937,7 @@ s8 ScriptTask::cmd_place_at_point(struct FieldObj *obj, void *unused2, struct Pl
             listFocus = 1;
     }
 
-    if (listFocus & args->warp)
+    if (listFocus & args[5])
         ((struct Room *)parent)->camera_jump_to_entry(obj->index, 0);
     return 0;
 }
@@ -4248,33 +4151,37 @@ s8 ScriptTask::cmd_set_move_points(struct Enemy *obj, void *unused2, s32 *args)
     return 1;
 }
 
-/* Script command: like ScriptTask::cmd_change_room, with the place in cells. */
-s8 ScriptTask::cmd_change_room_cells(void *unused, struct ChangeRoomArgs *args)
+/* Script command: like ScriptTask::cmd_change_room, with the place in cells.
+ * args: room, flags (bit 0: the bros walk in from the edge, bit 1: a bro who is on his own stays where he is), dir,
+ * x, y, z, music (ENTER_MUSIC_* or a song), script (-1: none) */
+s8 ScriptTask::cmd_change_room_cells(void *unused, s32 *args)
 {
-    args->x = args->x << 12;
-    args->y = args->y << 12;
-    args->z = (args->z << 11) / 5;
+    args[3] = args[3] << 12;
+    args[4] = args[4] << 12;
+    args[5] = (args[5] << 11) / 5;
 
-    if (args->script == -1)
-        args->script = 0;
+    if (args[7] == -1)
+        args[7] = 0;
     ((struct Room *)parent)
-        ->change_room(args->room, args->flags & 1, args->dir, args->x, args->y, args->z, 0, args->script,
-                      args->music, (args->flags >> 1) & 1);
+        ->change_room(args[0], args[1] & 1, args[2], args[3], args[4], args[5], 0, args[7],
+                      args[6], (args[1] >> 1) & 1);
     return 0;
 }
 
-/* Script command: takes the bros to a place in another room. */
-s8 ScriptTask::cmd_change_room(void *unused, struct ChangeRoomArgs *args)
+/* Script command: takes the bros to a place in another room.
+ * args: room, flags (bit 0: the bros walk in from the edge, bit 1: a bro who is on his own stays where he is), dir,
+ * x, y, z, music (ENTER_MUSIC_* or a song), script (-1: none) */
+s8 ScriptTask::cmd_change_room(void *unused, s32 *args)
 {
-    args->x = args->x * ONE_PIXEL;
-    args->y = args->y * ONE_PIXEL;
-    args->z = args->z * ONE_PIXEL;
+    args[3] = args[3] * ONE_PIXEL;
+    args[4] = args[4] * ONE_PIXEL;
+    args[5] = args[5] * ONE_PIXEL;
 
-    if (args->script == -1)
-        args->script = 0;
+    if (args[7] == -1)
+        args[7] = 0;
     ((struct Room *)parent)
-        ->change_room(args->room, args->flags & 1, args->dir, args->x, args->y, args->z, 0, args->script,
-                      args->music, (args->flags >> 1) & 1);
+        ->change_room(args[0], args[1] & 1, args[2], args[3], args[4], args[5], 0, args[7],
+                      args[6], (args[1] >> 1) & 1);
     return 0;
 }
 
@@ -4763,17 +4670,18 @@ s8 ScriptTask::cmd_revive_enemies(void *unused, s32 *args)
     return 1;
 }
 
-/* Script command: stores the direction (one of 8) from one entry to another in a script variable. With
- * flag set the variable gets garbage. */
-s8 ScriptTask::cmd_set_var_direction(struct ScriptThread *thread, struct VarDirCmd *cmd, s32 *vars)
+/* Script command: stores the direction (one of 8) from one entry to another in a script variable. With flag set the
+ * variable gets garbage.
+ * args: var, flag, from, to */
+s8 ScriptTask::cmd_set_var_direction(struct ScriptThread *thread, s32 *args, s32 *vars)
 {
-    struct FieldObj *from = ((struct Room *)parent)->entries[cmd->from];
-    struct FieldObj *to = ((struct Room *)parent)->entries[cmd->to];
+    struct FieldObj *from = ((struct Room *)parent)->entries[args[2]];
+    struct FieldObj *to = ((struct Room *)parent)->entries[args[3]];
     u32 direction;
 
-    if (cmd->flag == 0)
+    if (args[1] == 0)
         direction = direction_octant(from->posX, from->posY, to->posX, to->posY);
-    set_var(vars, thread->vars, gGameVars->roomFlags, NULL, cmd->var, direction);
+    set_var(vars, thread->vars, gGameVars->roomFlags, NULL, args[0], direction);
     return 1;
 }
 

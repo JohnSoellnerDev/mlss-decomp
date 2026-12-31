@@ -10,6 +10,7 @@
 #include "battle/enemies/unpacking.h"
 #include "math/mt19937.h"
 #include "struct/actor.h"
+#include "struct/actor_part.h"
 #include "struct/battle_sound.h"
 #include "struct/map_units.h"
 #include "system/sound.h"

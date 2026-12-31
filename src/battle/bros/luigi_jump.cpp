@@ -2,7 +2,6 @@
 
 #include "global.h"
 #include "battle/actor.h"
-#include "battle/actor_inline.h"
 #include "battle/bros/hero_moves.h"
 #include "struct/party.h"
 #include "battle/bros/solo_jump.h"
@@ -19,6 +18,7 @@
 #include "struct/world.h"
 #include "system/ram_routines.h"
 #include "system/sound.h"
+#include "battle/battle_draw.h"
 
 static void luigi_jump_step_forward(struct Actor *self);
 static void luigi_jump_arrive(struct Actor *self);

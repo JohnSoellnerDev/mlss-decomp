@@ -7,6 +7,7 @@
 #include "field/obj_state.h"
 #include "math/mt19937.h"
 #include "script/conditions.h"
+#include "script/script_vars.h"
 #include "struct/box.h"
 #include "struct/enemy_params.h"
 #include "struct/field_obj.h"

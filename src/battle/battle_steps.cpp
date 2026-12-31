@@ -4,7 +4,6 @@
 
 #include "global.h"
 #include "battle/actor.h"
-#include "battle/actor_inline.h"
 #include "battle/actor_motion.h"
 #include "battle/battle_draw.h"
 #include "battle/battle_end.h"
@@ -5026,7 +5025,7 @@ static void bonus_digits_roll(u8 *digits, s32 level, u16 *statList, u16 *gains, 
             break;
     }
 
-    quotient = (s32)(level << 8) / 5;
+    quotient = (level << 8) / 5;
     if (quotient < 256)
         quotient = 0x100;
     scale = (scale * quotient) / 256;

@@ -4,7 +4,6 @@
 
 #include "global.h"
 #include "battle/actor.h"
-#include "battle/actor_inline.h"
 #include "battle/actor_motion.h"
 #include "battle/battle_draw.h"
 #include "battle/battle_engine.h"
@@ -22,6 +21,7 @@
 #include "struct/actor_part.h"
 #include "struct/battle_sound.h"
 #include "struct/map_units.h"
+#include "struct/party.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/sound.h"

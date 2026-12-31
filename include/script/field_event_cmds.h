@@ -4,7 +4,6 @@
 #include "global.h"
 
 struct FieldObj;
-struct ObjectPropCmd;
 struct ScriptTask;
 struct ScriptThread;
 

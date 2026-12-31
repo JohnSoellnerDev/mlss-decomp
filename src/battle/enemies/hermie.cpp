@@ -2,7 +2,6 @@
 
 #include "global.h"
 #include "battle/actor.h"
-#include "battle/actor_inline.h"
 #include "battle/battle_draw.h"
 #include "battle/battle_engine.h"
 #include "battle/battle_sprites.h"

@@ -3,7 +3,6 @@
 
 #include "global.h"
 
-struct EntryChangeSpriteCmd;
 struct FieldObj;
 struct ScriptTask;
 struct ScriptThread;

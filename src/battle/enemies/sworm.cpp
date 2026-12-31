@@ -2,10 +2,10 @@
 
 #include "global.h"
 #include "battle/actor.h"
-#include "battle/actor_inline.h"
 #include "battle/actor_motion.h"
 #include "battle/battle_draw.h"
 #include "battle/battle_engine.h"
+#include "battle/damage.h"
 #include "battle/enemies/sworm.h"
 #include "math/mt19937.h"
 #include "struct/actor.h"

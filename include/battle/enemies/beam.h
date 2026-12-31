@@ -12,7 +12,6 @@
 #include "battle/battle_engine.h"
 #include "battle/battle_sprites.h"
 #include "system/ram_routines.h"
-#include "battle/actor_inline.h"
 
 /* The beams of the Hoohooros, the Pillars and the Anuboo: an actor whose nodes lie on the line from
  * (targetX, targetY, targetZ) to its front */

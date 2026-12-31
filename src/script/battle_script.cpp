@@ -23,7 +23,6 @@
 #include "gfx/archive.h"
 #include "gfx/sprite.h"
 #include "gfx/sprite_alloc.h"
-#include "math/motion.h"
 #include "math/mt19937.h"
 #include "script/battle_actor_cmds.h"
 #include "script/battle_event_cmds.h"
@@ -64,113 +63,10 @@
 #include "text/text_box_tiles.h"
 #include "text/text_layer.h"
 
-/* Arguments of the commands that give a sprite an animation. "Play" commands play it `times` times while the
- * script waits (0: it goes on at once and the animation repeats), "show" commands hold it at a frame. */
-struct OwnPlayCmd
-{
-    s32 action;
-    s8 flip;
-    u8 filler5[3];
-    u8 times;
-};
-
-struct OwnShowCmd
-{
-    s32 action; /* ACTION_KEEP: the one it has */
-    s16 frame;
-    u8 filler6[2];
-    s8 flip;
-};
-
 #define ACTION_KEEP 0xFF
-
-struct OwnPlaySpriteCmd
-{
-    s32 sprite;
-    s32 action;
-    s8 flip;
-    u8 filler9[3];
-    s32 times;
-};
-
-struct OwnShowSpriteCmd
-{
-    s32 sprite;
-    s32 action;
-    s16 frame;
-    u8 fillerA[2];
-    s8 flip;
-};
-
-struct SlotPlayCmd
-{
-    s32 slot;
-    s32 action;
-    s8 flip;
-    u8 filler9[3];
-    s32 times;
-};
-
-struct SlotShowCmd
-{
-    s32 slot;
-    s32 action;
-    s16 frame;
-    u8 fillerA[2];
-    s8 flip;
-};
-
-struct SlotPlaySpriteCmd
-{
-    s32 slot;
-    s32 sprite;
-    s32 action;
-    s32 flip;
-    s32 times;
-};
-
-struct SlotShowSpriteCmd
-{
-    s32 slot;
-    s32 sprite;
-    s32 action;
-    s16 frame;
-    u8 fillerE[2];
-    s8 flip;
-};
-
-/* Arguments of BattleScript::cmd_own_move. */
-struct SlotMoveCmd
-{
-    s32 wholePixels; /* the position is in pixels, else in 1/16 pixels */
-    s32 flags; /* bit 0: relative to the slot's position, bits 1-2 == 1: speed is a speed, else frames */
-    s32 x;
-    s32 y;
-    s32 z;
-    s32 speed;
-};
-
-/* Arguments of BattleScript::cmd_own_set_position. */
-struct SlotPosCmd
-{
-    s32 flags; /* SLOT_POS_* */
-    s32 x;
-    s32 y;
-    s32 z;
-};
 
 #define SLOT_POS_RELATIVE 1
 #define SLOT_POS_WHOLE    2 /* in pixels, else in 1/16 pixels */
-
-/* Arguments of BattleScript::cmd_set_var_distance. */
-struct DistanceVarCmd
-{
-    s16 var;
-    u8 filler02[0x04 - 0x02];
-    s32 mode;
-    s32 slotA;
-    s32 slotB;
-};
 
 /* What BattleScript::cmd_set_var_battle_value reads */
 enum BattleSource
@@ -187,14 +83,6 @@ enum BattleSource
 
     SOURCE_ENEMY_STATE,
     SOURCE_LANDED_ON
-};
-
-/* Arguments of BattleScript::cmd_set_var_battle_value. */
-struct SourceVarCmd
-{
-    s16 var;
-    u8 filler02[0x04 - 0x02];
-    s32 source; /* enum BattleSource */
 };
 
 enum SlotFlag
@@ -281,42 +169,6 @@ enum TurnCmd
     TURN_FORGET_TARGETS, /* whom the bros attacked last */
     TURN_START_ACTION,   /* the choice of a command ends */
     TURN_FREE_KEYS
-};
-
-/* Arguments of the commands that fade the palettes of the battle */
-struct BattleFadeCmd
-{
-    s32 mode; /* 0, 1: from and to black, 2, 3: from and to white */
-    s32 frames;
-    u16 bgMask;
-    u8 fillerA[2];
-    u16 objMask;
-};
-
-struct SlotShowFrameCmd
-{
-    s32 slot;
-    s16 frame;
-    u8 filler6[2];
-    s8 flip;
-};
-
-/* BattleScript::cmd_set_var_slot_by_hp and BattleScript::cmd_set_var_slot_value store what they find in variable `var` */
-struct SlotByHpCmd
-{
-    s16 var;
-    u8 filler2[2];
-    s32 kind;  /* 0: the most HP, 1: the least, 2: the most HP lost */
-    s32 limit; /* only those above it, with kind 1 below it */
-};
-
-struct SlotValueCmd
-{
-    s16 var;
-    u8 filler2[2];
-    s16 slot;
-    u8 filler6[2];
-    s32 field; /* enum SlotField */
 };
 
 enum BattleFadeControl
@@ -898,7 +750,7 @@ s8 BattleScript::run_command(struct BattleThread *thread, s32 *args)
     case CMD_WAIT:
         return cmd_wait(&thread->thread, args);
     case CMD_START_SCRIPT:
-        return cmd_start_slot_script(&thread->thread, (struct SlotStartCmd *)args, state->curThread);
+        return cmd_start_slot_script(&thread->thread, args, state->curThread);
     case CMD_PAUSE_SCRIPT:
         return cmd_pause_slot_script(&thread->thread, args);
     case CMD_WAIT_SCRIPT:
@@ -921,18 +773,18 @@ s8 BattleScript::run_command(struct BattleThread *thread, s32 *args)
     case CMD_PLACE_AT:
         return cmd_own_place_at_slot(&thread->thread, args);
     case CMD_PLAY_ANIM:
-        return cmd_own_play_anim(&thread->thread, (struct OwnPlayCmd *)args);
+        return cmd_own_play_anim(&thread->thread, args);
     case CMD_SHOW_ANIM:
-        return cmd_own_show_anim(&thread->thread, (struct OwnShowCmd *)args);
+        return cmd_own_show_anim(&thread->thread, args);
     case CMD_OTHER_PLAY_ANIM:
-        return cmd_slot_play_anim(thread, (struct SlotPlayCmd *)args);
+        return cmd_slot_play_anim(thread, args);
     case CMD_OTHER_SHOW_ANIM:
-        return cmd_slot_show_anim(&thread->thread, (struct SlotShowCmd *)args);
+        return cmd_slot_show_anim(&thread->thread, args);
     case CMD_OTHER_SHOW_FRAME:
-        return cmd_slot_show_frame(&thread->thread, (struct SlotShowFrameCmd *)args);
+        return cmd_slot_show_frame(&thread->thread, args);
 
     case CMD_TEXT_BOX_AT:
-        return cmd_text_box_at(bgText, &thread->thread, (struct TextBoxCmd *)args);
+        return cmd_text_box_at(bgText, &thread->thread, args);
     case CMD_SPEECH_BOX:
         return cmd_slot_speech_box(bgText, &thread->thread, args);
     case CMD_TEXT_BOX:
@@ -979,9 +831,9 @@ s8 BattleScript::run_command(struct BattleThread *thread, s32 *args)
         return cmd_set_var_timer(&thread->thread, args, state->vars);
 
     case CMD_FADE:
-        return cmd_fade_background(&thread->thread, (struct BattleFadeCmd *)args);
+        return cmd_fade_background(&thread->thread, args);
     case CMD_FADE_PALETTES:
-        return cmd_battle_fade_palettes(&thread->thread, (struct BattleFadeCmd *)args);
+        return cmd_battle_fade_palettes(&thread->thread, args);
     case CMD_WAIT_FADE:
         return cmd_battle_wait_fade(&thread->thread);
     case CMD_CONTROL_FADE:
@@ -998,26 +850,26 @@ s8 BattleScript::run_command(struct BattleThread *thread, s32 *args)
         return cmd_set_var_goods(&thread->thread, args, state->vars);
 
     case CMD_SET_VAR:
-        return cmd_set_var(&thread->thread, (struct SetVarCmd *)args, state->vars, &state->localFlags,
+        return cmd_set_var(&thread->thread, args, state->vars, &state->localFlags,
                            &thread->localFlags);
     case CMD_PRESS_KEYS:
         return cmd_press_keys(&thread->thread, args);
     case CMD_TURN_DPAD:
         return cmd_turn_dpad(&thread->thread, (u8 *)args);
     case CMD_SET_VAR_KEYS:
-        return cmd_set_var_keys(&thread->thread, (struct SetVarKeysCmd *)args, state->vars);
+        return cmd_set_var_keys(&thread->thread, args, state->vars);
     case CMD_SET_VAR_KEYS_FIRED:
-        return cmd_set_var_keys_fired(&thread->thread, (struct VarCmd *)args, state->vars);
+        return cmd_set_var_keys_fired(&thread->thread, args, state->vars);
     case CMD_BRANCH_IF_KEYS:
-        return cmd_branch_if_keys(&thread->thread, (struct BranchIfKeysCmd *)args);
+        return cmd_branch_if_keys(&thread->thread, args);
     case CMD_BRANCH_IF_KEYS_FIRED:
-        return cmd_branch_if_keys_fired(&thread->thread, (struct BranchIfKeysCmd *)args);
+        return cmd_branch_if_keys_fired(&thread->thread, args);
     case BATTLE_CMD_BLOCK_KEYS:
         return cmd_block_battle_keys(&thread->thread, args);
     case CMD_BRANCH_IF:
-        return cmd_branch_if(&thread->thread, (struct BranchIfCmd *)args);
+        return cmd_branch_if(&thread->thread, args);
     case CMD_SET_VAR_RANDOM:
-        return cmd_set_var_random(&thread->thread, (struct VarCmd *)args, state->vars);
+        return cmd_set_var_random(&thread->thread, args, state->vars);
     case CMD_BRANCH_RANDOM:
         return cmd_branch_random(&thread->thread, args);
 
@@ -1028,15 +880,15 @@ s8 BattleScript::run_command(struct BattleThread *thread, s32 *args)
     case CMD_LOOP_LEAVE:
         return cmd_loop_leave(&thread->thread);
     case CMD_LOOP_NEXT:
-        return cmd_loop_next(&thread->thread, (struct LoopNextCmd *)args);
+        return cmd_loop_next(&thread->thread, args);
     case CMD_CASE:
-        return cmd_case(&thread->thread, (struct CaseCmd *)args);
+        return cmd_case(&thread->thread, args);
     case CMD_SYSTEM:
         return cmd_system(&thread->thread, args);
     case CMD_RUMBLE:
         return cmd_rumble(&thread->thread, args);
     case CMD_SET_VAR_LANGUAGE:
-        return cmd_set_var_language(&thread->thread, (struct VarCmd *)args, state->vars);
+        return cmd_set_var_language(&thread->thread, args, state->vars);
     case BATTLE_CMD_RETURN:
         return cmd_battle_return(&thread->thread, args);
 
@@ -1056,9 +908,9 @@ s8 BattleScript::run_command(struct BattleThread *thread, s32 *args)
         return cmd_slot_set_value(&thread->thread, args);
 
     case BATTLE_CMD_OWN_MOVE:
-        return cmd_own_move(&thread->thread, (struct SlotMoveCmd *)args);
+        return cmd_own_move(&thread->thread, args);
     case BATTLE_CMD_OWN_SET_POSITION:
-        return cmd_own_set_position(&thread->thread, (struct SlotPosCmd *)args);
+        return cmd_own_set_position(&thread->thread, args);
     case BATTLE_CMD_OWN_SLIDE_TO_STOP:
         return cmd_own_slide_to_stop(&thread->thread, args);
     case BATTLE_CMD_BRANCH_IF_OWN_STILL:
@@ -1068,13 +920,13 @@ s8 BattleScript::run_command(struct BattleThread *thread, s32 *args)
     case BATTLE_CMD_OWN_PLACE_NEAR_SLOT:
         return cmd_own_place_near_slot(&thread->thread, args);
     case BATTLE_CMD_OWN_PLAY_SPRITE_ANIM:
-        return cmd_own_play_sprite_anim(&thread->thread, (struct OwnPlaySpriteCmd *)args);
+        return cmd_own_play_sprite_anim(&thread->thread, args);
     case BATTLE_CMD_OWN_SHOW_SPRITE_ANIM:
-        return cmd_own_show_sprite_anim(&thread->thread, (struct OwnShowSpriteCmd *)args);
+        return cmd_own_show_sprite_anim(&thread->thread, args);
     case BATTLE_CMD_SLOT_PLAY_SPRITE_ANIM:
-        return cmd_slot_play_sprite_anim(thread, (struct SlotPlaySpriteCmd *)args);
+        return cmd_slot_play_sprite_anim(thread, args);
     case BATTLE_CMD_SLOT_SHOW_SPRITE_ANIM:
-        return cmd_slot_show_sprite_anim(&thread->thread, (struct SlotShowSpriteCmd *)args);
+        return cmd_slot_show_sprite_anim(&thread->thread, args);
     case BATTLE_CMD_OWN_HOLD_SPRITE:
         return cmd_own_hold_sprite(&thread->thread, args);
     case BATTLE_CMD_SLOT_HOLD_SPRITE:
@@ -1087,13 +939,13 @@ s8 BattleScript::run_command(struct BattleThread *thread, s32 *args)
         return cmd_event(&thread->thread, args);
 
     case BATTLE_CMD_SET_VAR_SLOT_VALUE:
-        return cmd_set_var_slot_value(thread, (struct SlotValueCmd *)args, state->vars);
+        return cmd_set_var_slot_value(thread, args, state->vars);
     case BATTLE_CMD_SET_VAR_DISTANCE:
-        return cmd_set_var_distance(thread, (struct DistanceVarCmd *)args, state->vars);
+        return cmd_set_var_distance(thread, args, state->vars);
     case BATTLE_CMD_SET_VAR_BATTLE_VALUE:
-        return cmd_set_var_battle_value(thread, (struct SourceVarCmd *)args, state->vars);
+        return cmd_set_var_battle_value(thread, args, state->vars);
     case BATTLE_CMD_SET_VAR_SLOT_BY_HP:
-        return cmd_set_var_slot_by_hp(thread, (struct SlotByHpCmd *)args, state->vars);
+        return cmd_set_var_slot_by_hp(thread, args, state->vars);
     case BATTLE_CMD_SET_VAR_SLOT_PLACE:
         return cmd_set_var_slot_place(thread, args, state->vars);
     case BATTLE_CMD_SLOT_SET_STAT:
@@ -1194,51 +1046,52 @@ s8 BattleScript::run_command(struct BattleThread *thread, s32 *args)
     return 1;
 }
 
-/* Starts a script in the thread of a slot (cmd->mode: enum ScriptStart). */
-u32 BattleScript::cmd_start_slot_script(struct ScriptThread *thread, struct SlotStartCmd *cmd, u8 caller)
+/* Starts a script in the thread of a slot (cmd->mode: enum ScriptStart).
+ * args: mode, slot, pc */
+u32 BattleScript::cmd_start_slot_script(struct ScriptThread *thread, s32 *args, u8 caller)
 {
     u16 flags;
     struct BattleThread *slot;
 
-    slot = &state->main + cmd->slot + BATTLE_THREAD_SLOTS;
+    slot = &state->main + args[1] + BATTLE_THREAD_SLOTS;
     flags = SCRIPT_RUNNING;
-    state->slots[cmd->slot].slot = cmd->slot;
+    state->slots[args[1]].slot = args[1];
 
-    if ((cmd->mode & START_AND_WAIT) != 0)
+    if ((args[0] & START_AND_WAIT) != 0)
     {
         thread->flags |= SCRIPT_PAUSED;
         flags = SCRIPT_RUNNING | SCRIPT_RESUME_CALLER;
     }
 
-    switch (cmd->mode)
+    switch (args[0])
     {
     case START_HERE:
     case START_HERE | START_AND_WAIT:
-        thread_start_script(&slot->thread, thread->pc, cmd->pc, flags, caller);
-        thread->pc = cmd->pc;
+        thread_start_script(&slot->thread, thread->pc, args[2], flags, caller);
+        thread->pc = args[2];
         break;
 
     case START_AT_ADDRESS:
     case START_AT_ADDRESS | START_AND_WAIT:
-        thread_start_script(&slot->thread, cmd->pc, 0, flags, caller);
+        thread_start_script(&slot->thread, args[2], 0, flags, caller);
         break;
 
     case START_QUEUED:
     case START_QUEUED | START_AND_WAIT:
         if (!(slot->thread.flags & 1))
-            thread_start_script(&slot->thread, thread->pc, cmd->pc, flags, caller);
+            thread_start_script(&slot->thread, thread->pc, args[2], flags, caller);
         else
-            thread_queue_script(&slot->thread, thread->pc, cmd->pc, flags, caller);
+            thread_queue_script(&slot->thread, thread->pc, args[2], flags, caller);
 
-        thread->pc = cmd->pc;
+        thread->pc = args[2];
         break;
 
     case START_QUEUED | START_AT_ADDRESS:
     case START_QUEUED | START_AT_ADDRESS | START_AND_WAIT:
         if (!(slot->thread.flags & 1))
-            thread_start_script(&slot->thread, cmd->pc, 0, flags, caller);
+            thread_start_script(&slot->thread, args[2], 0, flags, caller);
         else
-            thread_queue_script(&slot->thread, cmd->pc, 0, flags, caller);
+            thread_queue_script(&slot->thread, args[2], 0, flags, caller);
         break;
     }
 
@@ -1454,48 +1307,51 @@ u32 BattleScript::cmd_slot_set_value(void *unused, s32 *args)
     return 1;
 }
 
-/* Moves the slot to a place (or by a distance); the thread waits for it. */
-u32 BattleScript::cmd_own_move(struct ScriptThread *thread, struct SlotMoveCmd *cmd)
+/* Moves the slot to a place (or by a distance); the thread waits for it.
+ * args: wholePixels (the position is in pixels, else in 1/16 pixels), flags (bit 0: relative to the slot's position,
+ * bits 1-2 == 1: speed is a speed, else frames), x, y, z, speed */
+u32 BattleScript::cmd_own_move(struct ScriptThread *thread, s32 *args)
 {
     u8 slot = state->curThread - (state->curThread <= 6 ? BATTLE_THREAD_PARTS : BATTLE_THREAD_SLOTS);
 
-    if (cmd->wholePixels != 0)
+    if (args[0] != 0)
     {
-        cmd->x = cmd->x << 4;
-        cmd->y = cmd->y << 4;
-        cmd->z = cmd->z << 4;
+        args[2] = args[2] << 4;
+        args[3] = args[3] << 4;
+        args[4] = args[4] << 4;
     }
 
-    slot_set_speed_or_time(slot, cmd->speed, ((cmd->flags >> 1) & 3) == 1);
-    slot_set_target(slot, cmd->x, cmd->y, cmd->z, !(cmd->flags & 1));
+    slot_set_speed_or_time(slot, args[5], ((args[1] >> 1) & 3) == 1);
+    slot_set_target(slot, args[2], args[3], args[4], !(args[1] & 1));
     slot_start_motion(slot, 1);
     thread->flags |= SCRIPT_WAIT_MOVE;
 
     return 0;
 }
 
-/* Puts the slot at a place, or that far from where it is. A place in pixels means the middle of the pixel. */
-u32 BattleScript::cmd_own_set_position(void *unused, struct SlotPosCmd *cmd)
+/* Puts the slot at a place, or that far from where it is. A place in pixels means the middle of the pixel.
+ * args: flags (SLOT_POS_*), x, y, z */
+u32 BattleScript::cmd_own_set_position(void *unused, s32 *args)
 {
     u8 slot = state->curThread - (state->curThread <= 6 ? BATTLE_THREAD_PARTS : BATTLE_THREAD_SLOTS);
 
-    if ((cmd->flags & SLOT_POS_WHOLE) != 0)
+    if ((args[0] & SLOT_POS_WHOLE) != 0)
     {
-        cmd->x = cmd->x << 4;
-        cmd->y = cmd->y << 4;
-        cmd->z = cmd->z << 4;
+        args[1] = args[1] << 4;
+        args[2] = args[2] << 4;
+        args[3] = args[3] << 4;
 
-        if (!(cmd->flags & 1))
+        if (!(args[0] & 1))
         {
-            cmd->x += 8;
-            cmd->y += 8;
+            args[1] += 8;
+            args[2] += 8;
         }
     }
 
-    if ((cmd->flags & SLOT_POS_RELATIVE) != 0)
-        slot_set_pos_rel(slot, cmd->x, cmd->y, cmd->z);
+    if ((args[0] & SLOT_POS_RELATIVE) != 0)
+        slot_set_pos_rel(slot, args[1], args[2], args[3]);
     else
-        slot_set_pos_abs(slot, cmd->x, cmd->y, cmd->z);
+        slot_set_pos_abs(slot, args[1], args[2], args[3]);
 
     return 0;
 }
@@ -1567,8 +1423,9 @@ u32 BattleScript::cmd_own_move_to_slot(struct ScriptThread *thread, s16 *args)
     return 0;
 }
 
-/* Another sprite and its action; its speed stays. */
-u32 BattleScript::cmd_own_play_sprite_anim(struct ScriptThread *thread, struct OwnPlaySpriteCmd *cmd)
+/* Another sprite and its action; its speed stays.
+ * args: sprite, action, flip, times */
+u32 BattleScript::cmd_own_play_sprite_anim(struct ScriptThread *thread, s32 *args)
 {
     u8 slot = state->curThread - (state->curThread <= 6 ? BATTLE_THREAD_PARTS : BATTLE_THREAD_SLOTS);
     struct Sprite *sprite;
@@ -1577,18 +1434,19 @@ u32 BattleScript::cmd_own_play_sprite_anim(struct ScriptThread *thread, struct O
     slot_save_anim(slot);
     sprite = (slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8)->sprite;
     speed = sprite != NULL ? sprite->animSpeed : 16;
-    sprite_set_action(slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8, cmd->action,
-                      cmd->sprite, 0);
-    slot_set_flip(slot, cmd->flip);
+    sprite_set_action(slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8, args[1],
+                      args[0], 0);
+    slot_set_flip(slot, args[2]);
     sprite = (slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8)->sprite;
     sprite->animSpeed = speed;
     sprite->hold = 0;
 
-    return thread_wait_for_anim(thread, sprite, cmd->times, 0);
+    return thread_wait_for_anim(thread, sprite, args[3], 0);
 }
 
-/* Another sprite, held at a frame of an action; its speed stays. */
-u32 BattleScript::cmd_own_show_sprite_anim(void *unused, struct OwnShowSpriteCmd *cmd)
+/* Another sprite, held at a frame of an action; its speed stays.
+ * args: sprite, action, frame, flip */
+u32 BattleScript::cmd_own_show_sprite_anim(void *unused, s32 *args)
 {
     u8 slot = state->curThread - (state->curThread <= 6 ? BATTLE_THREAD_PARTS : BATTLE_THREAD_SLOTS);
     struct Sprite *sprite;
@@ -1601,10 +1459,10 @@ u32 BattleScript::cmd_own_show_sprite_anim(void *unused, struct OwnShowSpriteCmd
     else
         speed = 16;
 
-    sprite_set_action(slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8, cmd->action,
-                      cmd->sprite, 0);
-    slot_set_frame(slot, cmd->frame);
-    slot_set_flip(slot, cmd->flip);
+    sprite_set_action(slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8, args[1],
+                      args[0], 0);
+    slot_set_frame(slot, args[2]);
+    slot_set_flip(slot, args[3]);
     sprite = (slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8)->sprite;
     sprite->animSpeed = speed;
     sprite->hold = 1;
@@ -1612,113 +1470,119 @@ u32 BattleScript::cmd_own_show_sprite_anim(void *unused, struct OwnShowSpriteCmd
     return 1;
 }
 
-u32 BattleScript::cmd_own_play_anim(struct ScriptThread *thread, struct OwnPlayCmd *cmd)
+/* args: action, flip, times */
+u32 BattleScript::cmd_own_play_anim(struct ScriptThread *thread, s32 *args)
 {
     u8 slot = state->curThread - (state->curThread <= 6 ? BATTLE_THREAD_PARTS : BATTLE_THREAD_SLOTS);
     struct Sprite *sprite;
 
     slot_save_anim(slot);
-    sprite_set_action(slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8, cmd->action,
+    sprite_set_action(slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8, args[0],
                       SAME_SPRITE, 0);
-    slot_set_flip(slot, cmd->flip);
+    slot_set_flip(slot, args[1]);
     sprite = (slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8)->sprite;
     sprite->hold = 0;
 
-    return thread_wait_for_anim(thread, sprite, cmd->times, 0);
+    return thread_wait_for_anim(thread, sprite, args[2], 0);
 }
 
-u32 BattleScript::cmd_own_show_anim(void *unused, struct OwnShowCmd *cmd)
+/* args: action (ACTION_KEEP: the one it has), frame, flip */
+u32 BattleScript::cmd_own_show_anim(void *unused, s32 *args)
 {
     u8 slot = state->curThread - (state->curThread <= 6 ? BATTLE_THREAD_PARTS : BATTLE_THREAD_SLOTS);
     struct Sprite *sprite = (slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8)->sprite;
 
     slot_save_anim(slot);
-    if (cmd->action == ACTION_KEEP)
-        cmd->action = sprite != NULL ? sprite->anim : 0;
-    sprite_set_action(slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8, cmd->action,
+    if (args[0] == ACTION_KEEP)
+        args[0] = sprite != NULL ? sprite->anim : 0;
+    sprite_set_action(slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8, args[0],
                       SAME_SPRITE, 0);
-    slot_set_frame(slot, cmd->frame);
-    slot_set_flip(slot, cmd->flip);
+    slot_set_frame(slot, args[1]);
+    slot_set_flip(slot, args[2]);
 
     if (sprite != NULL)
         sprite->hold = 1;
     return 1;
 }
 
-/* With `times` set the thread waits for the slot (linkedSlot). */
-u32 BattleScript::cmd_slot_play_sprite_anim(struct BattleThread *thread, struct SlotPlaySpriteCmd *cmd)
+/* With `times` set the thread waits for the slot (linkedSlot).
+ * args: slot, sprite, action, flip, times */
+u32 BattleScript::cmd_slot_play_sprite_anim(struct BattleThread *thread, s32 *args)
 {
     struct Sprite *sprite;
     u16 speed;
 
-    if (cmd->times != 0)
+    if (args[4] != 0)
     {
         thread->thread.flags |= BATTLE_SCRIPT_WAIT_SLOT;
-        thread->linkedSlot = cmd->slot;
+        thread->linkedSlot = args[0];
     }
 
-    thread = &state->slots[cmd->slot];
-    slot_save_anim(cmd->slot);
-    sprite = slot_actor(cmd->slot)->sprite;
+    thread = &state->slots[args[0]];
+    slot_save_anim(args[0]);
+    sprite = slot_actor(args[0])->sprite;
     speed = sprite != NULL ? sprite->animSpeed : 16;
-    sprite_set_action(slot_actor(cmd->slot), cmd->action, cmd->sprite, 0);
-    slot_set_flip(cmd->slot, cmd->flip);
-    sprite = slot_actor(cmd->slot)->sprite;
+    sprite_set_action(slot_actor(args[0]), args[2], args[1], 0);
+    slot_set_flip(args[0], args[3]);
+    sprite = slot_actor(args[0])->sprite;
     sprite->animSpeed = speed;
     sprite->hold = 0;
 
-    return thread_wait_for_anim(&thread->thread, sprite, cmd->times, 0);
+    return thread_wait_for_anim(&thread->thread, sprite, args[4], 0);
 }
 
-u32 BattleScript::cmd_slot_show_sprite_anim(void *unused, struct SlotShowSpriteCmd *cmd)
+/* args: slot, sprite, action, frame, flip */
+u32 BattleScript::cmd_slot_show_sprite_anim(void *unused, s32 *args)
 {
     struct Sprite *sprite;
     u16 speed;
 
-    slot_save_anim(cmd->slot);
-    sprite = slot_actor(cmd->slot)->sprite;
+    slot_save_anim(args[0]);
+    sprite = slot_actor(args[0])->sprite;
     if (sprite != NULL)
         speed = sprite->animSpeed;
     else
         speed = 16;
 
-    sprite_set_action(slot_actor(cmd->slot), cmd->action, cmd->sprite, 0);
-    slot_set_frame(cmd->slot, cmd->frame);
-    slot_set_flip(cmd->slot, cmd->flip);
-    sprite = slot_actor(cmd->slot)->sprite;
+    sprite_set_action(slot_actor(args[0]), args[2], args[1], 0);
+    slot_set_frame(args[0], args[3]);
+    slot_set_flip(args[0], args[4]);
+    sprite = slot_actor(args[0])->sprite;
     sprite->animSpeed = speed;
     sprite->hold = 1;
 
     return 1;
 }
 
-u32 BattleScript::cmd_slot_play_anim(struct BattleThread *thread, struct SlotPlayCmd *cmd)
+/* args: slot, action, flip, times */
+u32 BattleScript::cmd_slot_play_anim(struct BattleThread *thread, s32 *args)
 {
     struct Sprite *sprite;
 
-    if (cmd->times != 0)
+    if (args[3] != 0)
     {
         thread->thread.flags |= BATTLE_SCRIPT_WAIT_SLOT;
-        thread->linkedSlot = cmd->slot;
+        thread->linkedSlot = args[0];
     }
 
-    thread = &state->slots[cmd->slot];
-    slot_save_anim(cmd->slot);
-    sprite_set_action(slot_actor(cmd->slot), cmd->action, SAME_SPRITE, 0);
-    slot_set_flip(cmd->slot, cmd->flip);
-    sprite = slot_actor(cmd->slot)->sprite;
+    thread = &state->slots[args[0]];
+    slot_save_anim(args[0]);
+    sprite_set_action(slot_actor(args[0]), args[1], SAME_SPRITE, 0);
+    slot_set_flip(args[0], args[2]);
+    sprite = slot_actor(args[0])->sprite;
     sprite->hold = 0;
 
-    return thread_wait_for_anim(&thread->thread, sprite, cmd->times, 0);
+    return thread_wait_for_anim(&thread->thread, sprite, args[3], 0);
 }
 
-u32 BattleScript::cmd_slot_show_anim(void *unused, struct SlotShowCmd *cmd)
+/* args: slot, action, frame, flip */
+u32 BattleScript::cmd_slot_show_anim(void *unused, s32 *args)
 {
-    slot_save_anim(cmd->slot);
-    sprite_set_action(slot_actor(cmd->slot), cmd->action, SAME_SPRITE, 0);
-    slot_set_frame(cmd->slot, cmd->frame);
-    slot_set_flip(cmd->slot, cmd->flip);
-    slot_actor(cmd->slot)->sprite->hold = 1;
+    slot_save_anim(args[0]);
+    sprite_set_action(slot_actor(args[0]), args[1], SAME_SPRITE, 0);
+    slot_set_frame(args[0], args[2]);
+    slot_set_flip(args[0], args[3]);
+    slot_actor(args[0])->sprite->hold = 1;
 
     return 1;
 }
@@ -1817,18 +1681,19 @@ u32 BattleScript::cmd_slot_load_palette(struct BattleThread *thread, s32 *args)
     return 1;
 }
 
-/* The distance in pixels between two slots. The positions are brought down to 1/16 pixel first so that the
- * squares fit. */
-u32 BattleScript::cmd_set_var_distance(struct BattleThread *thread, struct DistanceVarCmd *cmd, s32 *vars)
+/* The distance in pixels between two slots. The positions are brought down to 1/16 pixel first so that the squares
+ * fit.
+ * args: var, mode, slotA, slotB */
+u32 BattleScript::cmd_set_var_distance(struct BattleThread *thread, s32 *args, s32 *vars)
 {
     s32 distance;
     struct SpriteNode from;
     struct SpriteNode to;
 
-    if (cmd->mode == 0)
+    if (args[1] == 0)
     {
-        from = gWorld->slots[cmd->slotA]->body.pos;
-        to = gWorld->slots[cmd->slotB]->body.pos;
+        from = gWorld->slots[args[2]]->body.pos;
+        to = gWorld->slots[args[3]]->body.pos;
 
         from.x = from.x / 16;
         from.y = from.y / 16;
@@ -1842,15 +1707,16 @@ u32 BattleScript::cmd_set_var_distance(struct BattleThread *thread, struct Dista
                    16;
     }
 
-    set_var(vars, thread->thread.vars, &state->localFlags, &thread->localFlags, cmd->var, distance);
+    set_var(vars, thread->thread.vars, &state->localFlags, &thread->localFlags, args[0], distance);
     return 1;
 }
 
-u32 BattleScript::cmd_set_var_battle_value(struct BattleThread *thread, struct SourceVarCmd *cmd, s32 *vars)
+/* args: var, source (enum BattleSource) */
+u32 BattleScript::cmd_set_var_battle_value(struct BattleThread *thread, s32 *args, s32 *vars)
 {
     s32 value;
 
-    switch (cmd->source)
+    switch (args[1])
     {
     case SOURCE_ROUND:
         value = gWorld->round;
@@ -1902,7 +1768,7 @@ u32 BattleScript::cmd_set_var_battle_value(struct BattleThread *thread, struct S
         break;
     }
 
-    set_var(vars, thread->thread.vars, &state->localFlags, &thread->localFlags, cmd->var, value);
+    set_var(vars, thread->thread.vars, &state->localFlags, &thread->localFlags, args[0], value);
     return 1;
 }
 
@@ -3001,9 +2867,8 @@ void BattleScript::slot_restore_anim(s16 idx)
 }
 
 /* Goes to a frame of the slot's animation without losing its flip, depth and callback. */
-void BattleScript::slot_set_frame(s16 idx, s32 frameArg)
+void BattleScript::slot_set_frame(s16 idx, s16 frame)
 {
-    s16 frame = frameArg;
     struct Actor *obj;
     struct Sprite *sprite;
 
@@ -3806,13 +3671,14 @@ u32 BattleScript::cmd_own_place_near_slot(void *unused, s32 *args)
     return 0;
 }
 
-/* The slot's sprite shows one frame of its animation until its next one. */
-u32 BattleScript::cmd_slot_show_frame(void *unused, struct SlotShowFrameCmd *cmd)
+/* The slot's sprite shows one frame of its animation until its next one.
+ * args: slot, frame, flip */
+u32 BattleScript::cmd_slot_show_frame(void *unused, s32 *args)
 {
-    slot_save_anim(cmd->slot);
-    slot_set_frame(cmd->slot, cmd->frame);
-    slot_set_flip(cmd->slot, cmd->flip);
-    slot_actor(cmd->slot)->sprite->hold = 1;
+    slot_save_anim(args[0]);
+    slot_set_frame(args[0], args[1]);
+    slot_set_flip(args[0], args[2]);
+    slot_actor(args[0])->sprite->hold = 1;
 
     return 1;
 }
@@ -3865,31 +3731,34 @@ u32 BattleScript::cmd_event(struct ScriptThread *thread, s32 *args)
     return 1;
 }
 
-u32 BattleScript::cmd_set_var_slot_value(struct BattleThread *thread, struct SlotValueCmd *cmd, s32 *vars)
+/* args: var, slot, field (enum SlotField) */
+u32 BattleScript::cmd_set_var_slot_value(struct BattleThread *thread, s32 *args, s32 *vars)
 {
-    set_var(vars, thread->thread.vars, &state->localFlags, &thread->localFlags, cmd->var,
-            slot_get_value(cmd->slot, cmd->field));
+    set_var(vars, thread->thread.vars, &state->localFlags, &thread->localFlags, args[0],
+            slot_get_value(args[1], args[2]));
     return 1;
 }
 
-u32 BattleScript::cmd_set_var_slot_by_hp(struct BattleThread *thread, struct SlotByHpCmd *cmd, s32 *vars)
+/* args: var, kind (0: the most HP, 1: the least, 2: the most HP lost), limit (only those above it, with kind 1 below
+ * it) */
+u32 BattleScript::cmd_set_var_slot_by_hp(struct BattleThread *thread, s32 *args, s32 *vars)
 {
     s32 value;
 
-    switch (cmd->kind)
+    switch (args[1])
     {
     case SLOT_WITH_MOST_HP:
-        value = slot_find_highest_hp(cmd->limit);
+        value = slot_find_highest_hp(args[2]);
         break;
     case SLOT_WITH_LEAST_HP:
-        value = slot_find_lowest_hp(cmd->limit);
+        value = slot_find_lowest_hp(args[2]);
         break;
     case SLOT_MOST_HURT:
-        value = slot_find_most_hurt(cmd->limit);
+        value = slot_find_most_hurt(args[2]);
         break;
     }
 
-    set_var(vars, thread->thread.vars, &state->localFlags, &thread->localFlags, cmd->var, value);
+    set_var(vars, thread->thread.vars, &state->localFlags, &thread->localFlags, args[0], value);
     return 1;
 }
 
@@ -4275,17 +4144,19 @@ u32 BattleScript::cmd_battle_wait_shake(struct ScriptThread *thread)
     return 1;
 }
 
-u32 BattleScript::cmd_fade_background(void *unused1, struct BattleFadeCmd *cmd)
+/* args: mode (0, 1: from and to black, 2, 3: from and to white), frames, bgMask, objMask */
+u32 BattleScript::cmd_fade_background(void *unused1, s32 *args)
 {
-    battle_fade_start_background((cmd->mode & 1) != 0 ? PALETTE_FADE_OUT : 0,
-                                 cmd->mode > 1 ? RGB_WHITE : RGB_BLACK, cmd->frames);
+    battle_fade_start_background((args[0] & 1) != 0 ? PALETTE_FADE_OUT : 0,
+                                 args[0] > 1 ? RGB_WHITE : RGB_BLACK, args[1]);
     return 1;
 }
 
-u32 BattleScript::cmd_battle_fade_palettes(void *unused1, struct BattleFadeCmd *cmd)
+/* args: mode (0, 1: from and to black, 2, 3: from and to white), frames, bgMask, objMask */
+u32 BattleScript::cmd_battle_fade_palettes(void *unused1, s32 *args)
 {
-    battle_fade_start((cmd->mode & 1) != 0 ? PALETTE_FADE_OUT : 0, cmd->mode > 1 ? RGB_WHITE : RGB_BLACK,
-                      cmd->frames, cmd->bgMask, cmd->objMask);
+    battle_fade_start((args[0] & 1) != 0 ? PALETTE_FADE_OUT : 0, args[0] > 1 ? RGB_WHITE : RGB_BLACK,
+                      args[1], args[2], args[3]);
     return 1;
 }
 

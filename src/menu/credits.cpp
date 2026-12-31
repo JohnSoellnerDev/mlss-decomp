@@ -892,7 +892,7 @@ void Credits::run()
         MEM_COPY(textTiles + 3 * CREDITS_TEXT_ROW, textTiles + 2 * CREDITS_TEXT_ROW, CREDITS_TEXT_ROW);
 
         gMemFill(0, textTiles + 3 * CREDITS_TEXT_ROW, CREDITS_TEXT_ROW);
-        MEM_COPY(textTiles, (void *)((gCreditsTextScroll >> 11) * CREDITS_TEXT_ROW + (u32)BG_TILES(2, 0)),
+        MEM_COPY(textTiles, ((gCreditsTextScroll >> 11) * CREDITS_TEXT_ROW + BG_TILES(2, 0)),
                  CREDITS_TEXT_ROW);
     }
 
@@ -1507,7 +1507,6 @@ static void credits_vblank_irq(void)
     u16 bg2Hofs;
     u16 bandScroll;
     s16 bandEnd;
-    vu32 *dma;
 
     /* the names move up by half a pixel a frame */
     if (gCreditsTextStopped == 0)
@@ -1564,7 +1563,7 @@ static void credits_vblank_irq(void)
     REG_BG1VOFS = gCreditsBands->lines[0][1];
     REG_BG2HOFS = gCreditsBands->lines[0][2];
     REG_BG2VOFS = gCreditsBands->lines[0][3];
-    dma = &REG_DMA0SAD;
+    vu32 *dma = &REG_DMA0SAD;
     dma[0] = gCreditsBands->lines[1];
     dma[1] = &REG_BG1HOFS;
     dma[2] = DMA_EACH_HBLANK(DMA_32BIT | DMA_DEST_RELOAD, 2);

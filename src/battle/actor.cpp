@@ -671,7 +671,7 @@ void actor_walk_home(struct Actor *obj)
 {
     struct ActorPart *part = obj->part;
 
-    set_velocity_3d((u16 *)&obj->dx, (u16 *)&obj->dy, (u16 *)&obj->dh, part->homeX - obj->baseX,
+    set_velocity_3d(&obj->dx, &obj->dy, &obj->dh, part->homeX - obj->baseX,
                     part->homeY - obj->baseY, part->homeZ - obj->baseZ, 0x200);
     if (obj->dx == 0 && obj->dy == 0 && obj->dh == 0)
     {

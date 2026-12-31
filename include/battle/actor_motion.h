@@ -2,7 +2,6 @@
 #define GUARD_BATTLE_ACTOR_MOTION_H
 
 #include "global.h"
-#include "battle/actor_inline.h"
 #include "struct/map_units.h"
 #include "system/ram_routines.h"
 

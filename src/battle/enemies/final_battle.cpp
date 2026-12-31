@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "battle/actor.h"
-#include "battle/actor_inline.h"
 #include "battle/actor_motion.h"
 #include "battle/battle_draw.h"
 #include "battle/battle_engine.h"
@@ -719,7 +718,7 @@ static void soul_fists_arrive(struct Actor *obj)
 
     /* Both fists go on along their paths; false once neither moves any more. */
     s32 bodyMoving = ((s32 (*)(struct Actor *))path_step)(obj);
-    s32 childMoving = ((s32 (*)(struct Actor *))path_step)(obj->child);
+    s32 childMoving = path_step(obj->child);
     s32 negBody = -(u8)bodyMoving;
     if (!((-(u8)childMoving | negBody) < 0))
     {

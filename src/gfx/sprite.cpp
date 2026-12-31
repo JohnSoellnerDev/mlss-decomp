@@ -159,7 +159,7 @@ void sprite_routines_free(void)
         {
             DrawPartsFn **handler = &gDrawPartsRoutines[i];
 
-            *handler = (DrawPartsFn *)((u8 *)*handler - THUMB_BIT);
+            *handler = (DrawPartsFn *)((u32)*handler - THUMB_BIT);
             heap_free(*handler);
             *handler = NULL;
         }

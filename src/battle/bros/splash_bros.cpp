@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "battle/actor.h"
-#include "battle/actor_inline.h"
 #include "battle/battle_draw.h"
 #include "battle/bros/hero_moves.h"
 #include "battle/bros/splash_bros.h"

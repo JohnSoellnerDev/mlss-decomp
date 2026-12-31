@@ -1424,7 +1424,8 @@ void game_flag_set(u16 flag, u8 value)
     u32 *word = &gGameVars->flags[flag >> 5];
     u32 bit = flag & 0x1F;
 
-    *word = (*word & ~(1 << bit)) | ((value & 1) << bit);
+    *word &= ~(1 << bit);
+    *word |= (value & 1) << bit;
 }
 
 bool game_flag_get(u16 flagId)

@@ -4,7 +4,6 @@
 
 #include "global.h"
 #include "battle/actor.h"
-#include "battle/actor_inline.h"
 #include "battle/battle_engine.h"
 #include "battle/battle_map.h"
 #include "battle/bros/chopper_bros.h"
@@ -24,6 +23,7 @@
 #include "struct/world.h"
 #include "system/ram_routines.h"
 #include "system/sound.h"
+#include "battle/battle_draw.h"
 
 enum DashWork
 {

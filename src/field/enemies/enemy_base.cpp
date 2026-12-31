@@ -7,9 +7,9 @@
 #include "field/enemies/enemy_modes.h"
 #include "field/obj_state.h"
 #include "field/room_sprites.h"
-#include "math/motion.h"
 #include "math/mt19937.h"
 #include "script/conditions.h"
+#include "script/script_vars.h"
 #include "struct/box.h"
 #include "struct/enemy_params.h"
 #include "struct/field_obj.h"
@@ -142,7 +142,7 @@ void enemy_load_box(s16 *box, struct FieldObj *enemy, u16 flags, u16 index)
 
     if (flags & BOX_U8)
     {
-        u8 *edge = (u8 *)enemy->ai.tables[inSensor] + index;
+        u8 *edge = enemy->ai.tables[inSensor] + index;
         box[BOX_LEFT] = *edge++ * 16;
         box[BOX_TOP] = *edge++ * 16;
         box[BOX_RIGHT] = edge[0] * 16;
@@ -151,7 +151,7 @@ void enemy_load_box(s16 *box, struct FieldObj *enemy, u16 flags, u16 index)
 
     else if (flags & BOX_U16)
     {
-        u16 *edge = (u16 *)((u8 *)enemy->ai.tables[inSensor] + index);
+        u16 *edge = (enemy->ai.tables[inSensor] + index);
         box[BOX_LEFT] = *edge++ * 16;
         box[BOX_TOP] = *edge++ * 16;
         box[BOX_RIGHT] = edge[0] * 16;
@@ -160,7 +160,7 @@ void enemy_load_box(s16 *box, struct FieldObj *enemy, u16 flags, u16 index)
 
     else if (flags & BOX_S8)
     {
-        s8 *edge = (s8 *)((u8 *)enemy->ai.tables[inSensor] + index);
+        s8 *edge = (enemy->ai.tables[inSensor] + index);
         box[BOX_LEFT] = *edge++ * 16;
         box[BOX_TOP] = *edge++ * 16;
         box[BOX_RIGHT] = edge[0] * 16;
@@ -169,7 +169,7 @@ void enemy_load_box(s16 *box, struct FieldObj *enemy, u16 flags, u16 index)
 
     else if (flags & BOX_S16)
     {
-        s16 *edge = (s16 *)((u8 *)enemy->ai.tables[inSensor] + index);
+        s16 *edge = (enemy->ai.tables[inSensor] + index);
         box[BOX_LEFT] = *edge++ * 16;
         box[BOX_TOP] = *edge++ * 16;
         box[BOX_RIGHT] = edge[0] * 16;
@@ -184,7 +184,7 @@ void enemy_load_box_mirrored(s16 *box, struct FieldObj *enemy, u16 flags, u16 in
 
     if (flags & BOX_S8)
     {
-        s8 *edge = (s8 *)((u8 *)enemy->ai.tables[inSensor] + index);
+        s8 *edge = (enemy->ai.tables[inSensor] + index);
         box[BOX_LEFT] = -*edge++ * 16;
         box[BOX_TOP] = -*edge++ * 16;
         box[BOX_RIGHT] = edge[0] * 16;
@@ -193,7 +193,7 @@ void enemy_load_box_mirrored(s16 *box, struct FieldObj *enemy, u16 flags, u16 in
 
     else if (flags & BOX_S16)
     {
-        s16 *edge = (s16 *)((u8 *)enemy->ai.tables[inSensor] + index);
+        s16 *edge = (enemy->ai.tables[inSensor] + index);
         box[BOX_LEFT] = -*edge++ * 16;
         box[BOX_TOP] = -*edge++ * 16;
         box[BOX_RIGHT] = edge[0] * 16;
@@ -209,7 +209,7 @@ void enemy_load_box_oriented(s16 *box, struct FieldObj *enemy, u16 flags, u16 in
 
     if (flags & BOX_U8)
     {
-        u8 *edge = (u8 *)enemy->ai.tables[inSensor] + index;
+        u8 *edge = enemy->ai.tables[inSensor] + index;
         box[BOX_LEFT] = *edge++ * 16;
         box[BOX_BEHIND] = *edge++ * 16;
         box[BOX_BELOW] = *edge++ * 16;
@@ -220,7 +220,7 @@ void enemy_load_box_oriented(s16 *box, struct FieldObj *enemy, u16 flags, u16 in
 
     else if (flags & BOX_U16)
     {
-        u16 *edge = (u16 *)((u8 *)enemy->ai.tables[inSensor] + index);
+        u16 *edge = (enemy->ai.tables[inSensor] + index);
         box[BOX_LEFT] = *edge++ * 16;
         box[BOX_BEHIND] = *edge++ * 16;
         box[BOX_BELOW] = *edge++ * 16;
@@ -231,7 +231,7 @@ void enemy_load_box_oriented(s16 *box, struct FieldObj *enemy, u16 flags, u16 in
 
     else if (flags & BOX_S8)
     {
-        s8 *edge = (s8 *)((u8 *)enemy->ai.tables[inSensor] + index);
+        s8 *edge = (enemy->ai.tables[inSensor] + index);
         box[BOX_LEFT] = *edge++ * 16;
         box[BOX_BEHIND] = *edge++ * 16;
         box[BOX_BELOW] = *edge++ * 16;
@@ -242,7 +242,7 @@ void enemy_load_box_oriented(s16 *box, struct FieldObj *enemy, u16 flags, u16 in
 
     else if (flags & BOX_S16)
     {
-        s16 *edge = (s16 *)((u8 *)enemy->ai.tables[inSensor] + index);
+        s16 *edge = (enemy->ai.tables[inSensor] + index);
         box[BOX_LEFT] = *edge++ * 16;
         box[BOX_BEHIND] = *edge++ * 16;
         box[BOX_BELOW] = *edge++ * 16;

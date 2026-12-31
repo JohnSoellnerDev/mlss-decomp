@@ -677,7 +677,7 @@ void *sprite_load_tile_map(u32 bank, u32 index, s32 mapSize, u8 reuse)
  * gets the OBJ palettes used. */
 u32 obj_palettes_load(u32 bank, u32 index, u32 own, u32 noCopy, u32 autoFree, u16 *outMask, s32 slot)
 {
-    struct ObjListHead *list;
+    struct ObjListHead *list = &gObjLists;
     u16 freeMask;
     u16 found;
     u32 first;
@@ -687,7 +687,6 @@ u32 obj_palettes_load(u32 bank, u32 index, u32 own, u32 noCopy, u32 autoFree, u1
     s32 n;
     u16 *slots;
 
-    list = &gObjLists;
     freeMask = 0;
     found = 0;
 

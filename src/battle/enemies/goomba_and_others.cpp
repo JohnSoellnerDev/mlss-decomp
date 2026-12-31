@@ -2,7 +2,6 @@
 
 #include "global.h"
 #include "battle/actor.h"
-#include "battle/actor_inline.h"
 #include "battle/actor_motion.h"
 #include "battle/battle_draw.h"
 #include "battle/battle_engine.h"
@@ -11,7 +10,6 @@
 #include "battle/enemies/goomba_and_others.h"
 #include "battle/enemies/shot.h"
 #include "effect/battle_effects.h"
-#include "math/motion.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/battle_sound.h"

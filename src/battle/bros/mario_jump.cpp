@@ -2,7 +2,6 @@
 
 #include "global.h"
 #include "battle/actor.h"
-#include "battle/actor_inline.h"
 #include "battle/bros/hero_moves.h"
 #include "struct/party.h"
 #include "battle/bros/solo_jump.h"
@@ -19,6 +18,7 @@
 #include "struct/world.h"
 #include "system/ram_routines.h"
 #include "system/sound.h"
+#include "battle/battle_draw.h"
 
 /* Actor.dh when a body starts its fall: -0x1B3 in 8.8 fixed point, eased back toward 0 each frame */
 #define BODY_SPEED_Z_START -0x1B3

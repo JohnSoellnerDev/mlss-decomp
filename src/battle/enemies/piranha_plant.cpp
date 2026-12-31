@@ -2,11 +2,11 @@
 
 #include "global.h"
 #include "battle/actor.h"
-#include "battle/actor_inline.h"
 #include "battle/actor_motion.h"
 #include "battle/battle_draw.h"
 #include "battle/battle_setup.h"
 #include "battle/battle_sprites.h"
+#include "battle/damage.h"
 #include "battle/enemies/piranha_plant.h"
 #include "battle/enemies/shot.h"
 #include "battle/enemies/unpacking.h"

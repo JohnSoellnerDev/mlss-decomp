@@ -6,7 +6,6 @@
 #include "field/enemies/enemy_modes.h"
 #include "field/obj_state.h"
 #include "field/room_sprites.h"
-#include "math/motion.h"
 #include "math/mt19937.h"
 #include "script/conditions.h"
 #include "struct/box.h"

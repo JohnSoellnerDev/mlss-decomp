@@ -192,11 +192,6 @@ extern struct TrackClass gTrackClassSilent; /* does nothing */
  * LFOs for volume and pitch
  * ========================================================================== */
 
-static inline struct SoundInfo *sound_info(void)
-{
-    return SOUND_INFO;
-}
-
 /* Restarts the volume LFO: it waits volDelay frames first. */
 void lfo_vol_reset(struct SndTrack *track)
 {
@@ -359,7 +354,7 @@ void voice_set_volume(struct SndTrack *track)
             vol = 0xFF;
     }
 
-    vol = (vol * ((sound_info()->volTable[track->player] >> 8) + 1)) >> 8;
+    vol = (vol * ((SOUND_INFO->volTable[track->player] >> 8) + 1)) >> 8;
     scale = vol + 1;
     left = (panL * scale) >> 8;
     right = (panR * scale) >> 8;
@@ -408,7 +403,7 @@ void sound_hw_init(void)
     REG_NR52 = SOUND_MASTER_ENABLE | SOUND_CGB_ALL;
     REG_SOUNDCNT_H = (REG_SOUNDCNT_H & 0xFFFC) | SOUND_CGB_FULL_VOLUME;
     REG_NR14 = CGB_START;
-    sound_info()->wave = 0xFF;
+    SOUND_INFO->wave = 0xFF;
 }
 
 /* The frequency register value for a pitch (8.8 fixed point), interpolated between two entries of
@@ -979,8 +974,8 @@ void process_cmd_queue(void)
 /* Queues a sound command. */
 u32 cmd_queue_push(u16 cmd)
 {
-    sound_info()->cmdQueue[sound_info()->cmdWrite] = cmd;
-    sound_info()->cmdWrite = (sound_info()->cmdWrite + 1) & (SOUND_QUEUE_SIZE - 1);
+    SOUND_INFO->cmdQueue[SOUND_INFO->cmdWrite] = cmd;
+    SOUND_INFO->cmdWrite = (SOUND_INFO->cmdWrite + 1) & (SOUND_QUEUE_SIZE - 1);
     return 0;
 }
 
@@ -1343,11 +1338,11 @@ u32 active_player_mask(void)
 
     for (player = 0; player <= 2; player++)
     {
-        if (sound_info()->playerFlags[player] & PLAYER_ACTIVE)
+        if (SOUND_INFO->playerFlags[player] & PLAYER_ACTIVE)
         {
             for (track = 0; track <= 11; track++)
             {
-                if (sound_info()->players[player].tracks[track].status & TRACK_ACTIVE)
+                if (SOUND_INFO->players[player].tracks[track].status & TRACK_ACTIVE)
                 {
                     mask |= 1 << player;
                     break;
@@ -1363,7 +1358,7 @@ u32 active_player_mask(void)
 u32 sound_tracks_of_song(u32 song)
 {
     u32 mask = 0;
-    struct SoundInfo *si = sound_info();
+    struct SoundInfo *si = SOUND_INFO;
 
     if (si->playerFlags[0] & PLAYER_ACTIVE)
     {
@@ -1371,7 +1366,7 @@ u32 sound_tracks_of_song(u32 song)
 
         do
         {
-            si = sound_info();
+            si = SOUND_INFO;
             if (si->players[0].tracks[track].status & TRACK_ACTIVE)
             {
                 if (si->trackSong[track] != song)

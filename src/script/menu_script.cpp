@@ -54,22 +54,6 @@ enum MenuSpriteValue
     MENU_SPRITE_PRIORITY
 };
 
-struct TweenMoveCmd
-{
-    s32 inCells;
-    s32 flags; /* bit 0: relative, above it: enum MenuTweenMode */
-    s32 x;
-    s32 y;
-    s32 speed; /* a speed argument (TWEEN_AT_SPEED) or the number of frames */
-};
-
-struct TweenPlaceCmd
-{
-    s32 flags; /* bit 0: relative, 1: x and y are in cells */
-    s32 x;
-    s32 y;
-};
-
 /* One frame of a menu script: the main thread, those of the sprites (their number is in variable
  * MENU_VAR_SLOT), the texts and the emotes over the sprites. */
 void MenuScript::run()
@@ -631,7 +615,7 @@ s8 MenuScript::run_command(struct ScriptThread *thread, s32 *args)
         return cmd_menu_slot_show_frame(thread, args);
 
     case CMD_TEXT_BOX_AT:
-        return cmd_text_box_at(text, thread, (struct TextBoxCmd *)args);
+        return cmd_text_box_at(text, thread, args);
     case CMD_SPEECH_BOX:
         return cmd_speech_box(text, thread, args);
     case CMD_TEXT_BOX:
@@ -693,26 +677,26 @@ s8 MenuScript::run_command(struct ScriptThread *thread, s32 *args)
         return cmd_set_var_goods(thread, args, state->vars);
 
     case CMD_SET_VAR:
-        return cmd_set_var(thread, (struct SetVarCmd *)args, state->vars, &state->localFlags, NULL);
+        return cmd_set_var(thread, args, state->vars, &state->localFlags, NULL);
     case CMD_PRESS_KEYS:
         return cmd_press_keys(thread, args);
     case CMD_SET_VAR_KEYS:
-        return cmd_set_var_keys(thread, (struct SetVarKeysCmd *)args, state->vars);
+        return cmd_set_var_keys(thread, args, state->vars);
     case CMD_SET_VAR_KEYS_FIRED:
-        return cmd_set_var_keys_fired(thread, (struct VarCmd *)args, state->vars);
+        return cmd_set_var_keys_fired(thread, args, state->vars);
     case CMD_BRANCH_IF_KEYS:
-        return cmd_branch_if_keys(thread, (struct BranchIfKeysCmd *)args);
+        return cmd_branch_if_keys(thread, args);
     case CMD_BRANCH_IF_KEYS_FIRED:
-        return cmd_branch_if_keys_fired(thread, (struct BranchIfKeysCmd *)args);
+        return cmd_branch_if_keys_fired(thread, args);
     case CMD_TURN_DPAD:
         return cmd_turn_dpad(thread, (u8 *)args);
     case CMD_SET_KEY_SOUNDS:
         return cmd_set_key_sounds(thread, (u16 *)args);
 
     case CMD_BRANCH_IF:
-        return cmd_branch_if(thread, (struct BranchIfCmd *)args);
+        return cmd_branch_if(thread, args);
     case CMD_SET_VAR_RANDOM:
-        return cmd_set_var_random(thread, (struct VarCmd *)args, state->vars);
+        return cmd_set_var_random(thread, args, state->vars);
     case CMD_BRANCH_RANDOM:
         return cmd_branch_random(thread, args);
     case CMD_LOOP_START:
@@ -722,16 +706,16 @@ s8 MenuScript::run_command(struct ScriptThread *thread, s32 *args)
     case CMD_LOOP_LEAVE:
         return cmd_loop_leave(thread);
     case CMD_LOOP_NEXT:
-        return cmd_loop_next(thread, (struct LoopNextCmd *)args);
+        return cmd_loop_next(thread, args);
     case CMD_CASE:
-        return cmd_case(thread, (struct CaseCmd *)args);
+        return cmd_case(thread, args);
 
     case CMD_SYSTEM:
         return cmd_system(thread, args);
     case CMD_RUMBLE:
         return cmd_rumble(thread, args);
     case CMD_SET_VAR_LANGUAGE:
-        return cmd_set_var_language(thread, (struct VarCmd *)args, state->vars);
+        return cmd_set_var_language(thread, args, state->vars);
 
     case MENU_CMD_OWN_SET_SHOWN:
         return cmd_own_set_shown(thread, args);
@@ -742,9 +726,9 @@ s8 MenuScript::run_command(struct ScriptThread *thread, s32 *args)
     case MENU_CMD_SLOT_SET_VALUE:
         return cmd_menu_slot_set_value(thread, args);
     case MENU_CMD_OWN_MOVE:
-        return cmd_menu_own_move(thread, (struct TweenMoveCmd *)args);
+        return cmd_menu_own_move(thread, args);
     case MENU_CMD_OWN_SET_POSITION:
-        return cmd_menu_own_set_position(thread, (struct TweenPlaceCmd *)args);
+        return cmd_menu_own_set_position(thread, args);
 
     case MENU_CMD_OWN_PLAY_SPRITE_ANIM:
         return cmd_menu_own_play_sprite_anim(thread, args);
@@ -953,56 +937,59 @@ u32 MenuScript::cmd_menu_slot_play_sprite_anim(struct ScriptThread *thread, s32 
     return thread_wait_for_anim(thread, sprite, args[4], 0);
 }
 
-/* Moves the sprite; the thread waits until it is there. */
-u32 MenuScript::cmd_menu_own_move(struct ScriptThread *thread, struct TweenMoveCmd *args)
+/* Moves the sprite; the thread waits until it is there.
+ * args: inCells, flags (bit 0: relative, above it: enum MenuTweenMode), x, y, speed (a speed argument
+ * (TWEEN_AT_SPEED) or the number of frames) */
+u32 MenuScript::cmd_menu_own_move(struct ScriptThread *thread, s32 *args)
 {
-    s32 mode = (args->flags >> 1) & 3;
-    s32 relative = args->flags & 1;
+    s32 mode = (args[1] >> 1) & 3;
+    s32 relative = args[1] & 1;
     u8 index = state->curThread - 1;
 
-    if (args->inCells)
+    if (args[0])
     {
-        args->x = args->x << 4;
-        args->y = args->y << 4;
+        args[2] = args[2] << 4;
+        args[3] = args[3] << 4;
     }
 
     if (mode == TWEEN_AT_SPEED)
     {
-        if (args->speed & ARG_FRACTION)
-            args->speed = (args->speed & ARG_FRACTION_MASK) << 4;
+        if (args[4] & ARG_FRACTION)
+            args[4] = (args[4] & ARG_FRACTION_MASK) << 4;
         else
-            args->speed = args->speed * ONE_PIXEL;
+            args[4] = args[4] * ONE_PIXEL;
 
-        if (args->speed != 0)
-            (((struct PauseMenu *)parent)->tweens[index]).speed = args->speed;
+        if (args[4] != 0)
+            (((struct PauseMenu *)parent)->tweens[index]).speed = args[4];
     }
 
-    ((struct PauseMenu *)parent)->tween_move_to(index, mode, relative, args->x, args->y, args->speed);
+    ((struct PauseMenu *)parent)->tween_move_to(index, mode, relative, args[2], args[3], args[4]);
     thread->flags |= SCRIPT_WAIT_MOVE;
     return 0;
 }
 
-/* Puts the sprite at a place; in cells: in the middle of one. */
-u32 MenuScript::cmd_menu_own_set_position(void *unused, struct TweenPlaceCmd *args)
+/* Puts the sprite at a place; in cells: in the middle of one.
+ * args: flags (bit 0: relative, 1: x and y are in cells), x, y */
+u32 MenuScript::cmd_menu_own_set_position(void *unused, s32 *args)
 {
     u8 index = state->curThread - 1;
-    s32 flags = args->flags;
+    s32 flags = args[0];
     s32 baseX;
     s32 baseY;
 
     if (flags & 2)
     {
-        args->x <<= 4;
-        args->y <<= 4;
+        args[1] <<= 4;
+        args[2] <<= 4;
 
         if ((flags & 1) == 0)
         {
-            args->x += 8;
-            args->y += 8;
+            args[1] += 8;
+            args[2] += 8;
         }
     }
 
-    if (args->flags & 1)
+    if (args[0] & 1)
     {
         baseX = ((struct PauseMenu *)parent)->tweens[index].x;
         baseY = ((struct PauseMenu *)parent)->tweens[index].y;
@@ -1012,10 +999,10 @@ u32 MenuScript::cmd_menu_own_set_position(void *unused, struct TweenPlaceCmd *ar
         baseX = baseY = 0;
     }
 
-    ((struct PauseMenu *)parent)->tweens[index].x = args->x * ONE_PIXEL + baseX;
-    ((struct PauseMenu *)parent)->tweens[index].y = args->y * ONE_PIXEL + baseY;
-    ((struct PauseMenu *)parent)->tweens[index].sprite->x = args->x + baseX / ONE_PIXEL;
-    ((struct PauseMenu *)parent)->tweens[index].sprite->y = args->y + baseY / ONE_PIXEL;
+    ((struct PauseMenu *)parent)->tweens[index].x = args[1] * ONE_PIXEL + baseX;
+    ((struct PauseMenu *)parent)->tweens[index].y = args[2] * ONE_PIXEL + baseY;
+    ((struct PauseMenu *)parent)->tweens[index].sprite->x = args[1] + baseX / ONE_PIXEL;
+    ((struct PauseMenu *)parent)->tweens[index].sprite->y = args[2] + baseY / ONE_PIXEL;
 
     return 0;
 }

@@ -12,7 +12,6 @@
 #include "struct/map_units.h"
 #include "system/heap.h"
 #include "system/ram_routines.h"
-#include "battle/actor_inline.h"
 #include "struct/spline_path.h"
 
 /* What the shots of the enemies have in common */

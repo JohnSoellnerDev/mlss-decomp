@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "battle/actor.h"
-#include "battle/actor_inline.h"
 #include "struct/party.h"
 #include "battle/bros/solo_hammer.h"
 #include "battle/bros/timed_press.h"
@@ -16,6 +15,7 @@
 #include "struct/script.h"
 #include "struct/world.h"
 #include "system/sound.h"
+#include "battle/battle_draw.h"
 
 static void luigi_hammer_walk(struct Actor *self);
 static void luigi_hammer_arrive(struct Actor *self);

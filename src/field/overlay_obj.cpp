@@ -5,7 +5,6 @@
 #include "field/enemies/enemy_base.h"
 #include "field/obj.h"
 #include "field/overlay_obj.h"
-#include "math/motion.h"
 #include "math/mt19937.h"
 #include "struct/field_obj.h"
 #include "struct/map_units.h"

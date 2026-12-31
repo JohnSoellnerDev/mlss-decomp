@@ -6,7 +6,6 @@
 #include "battle/bros/dodge_carrying.h"
 #include "battle/bros/dodge_moves.h"
 #include "battle/turn.h"
-#include "math/motion.h"
 #include "math/mt19937.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"

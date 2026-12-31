@@ -123,7 +123,7 @@ void TileWindow::flush()
     while ((span = dirtySpans) != NULL)
     {
         if (span->start < TILE_WINDOW_MAP_CELLS)
-            map = (u16 *)BG_MAP(30);
+            map = BG_MAP(30);
         else
             map = (u16 *)BG_MAP(31) - TILE_WINDOW_MAP_CELLS;
 

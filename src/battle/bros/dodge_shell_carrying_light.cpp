@@ -3,7 +3,6 @@
 #include "global.h"
 #include "battle/bros/dodge_moves.h"
 #include "battle/bros/dodge_shell_carrying.h"
-#include "math/motion.h"
 #include "math/mt19937.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
