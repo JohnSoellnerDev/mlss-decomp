@@ -399,8 +399,7 @@ CartGame::CartGame(u8 prio, const char *tag) : Task(prio, tag)
 
             for (i = 0; i < 16; i++)
             {
-                u16 *color = (u16 *)(i * 2 + pal * PALETTE_SIZE + BG_PLTT_BUF);
-                u16 old = *color;
+                u16 old = BG_PALETTE(pal)[i];
                 u16 r, g, b;
 
                 b = BLUE(old) * 3 / 2;
@@ -414,7 +413,8 @@ CartGame::CartGame(u8 prio, const char *tag) : Task(prio, tag)
                 r = RED(old) * 3 / 2;
                 if (r > 31)
                     r = 31;
-                *color = r | (g << 5) | (b << 10);
+
+                BG_PALETTE(pal)[i] = r | (g << 5) | (b << 10);
             }
         }
 
@@ -424,8 +424,7 @@ CartGame::CartGame(u8 prio, const char *tag) : Task(prio, tag)
 
             for (i = 0; i < 16; i++)
             {
-                u16 *color = (u16 *)(i * 2 + pal * PALETTE_SIZE + BG_PLTT_BUF);
-                u16 old = *color;
+                u16 old = BG_PALETTE(pal)[i];
                 u16 r, g, b;
 
                 b = BLUE(old) * 5 / 2;
@@ -439,7 +438,8 @@ CartGame::CartGame(u8 prio, const char *tag) : Task(prio, tag)
                 r = RED(old) * 5 / 2;
                 if (r > 31)
                     r = 31;
-                *color = r | (g << 5) | (b << 10);
+
+                BG_PALETTE(pal)[i] = r | (g << 5) | (b << 10);
             }
         }
     }
