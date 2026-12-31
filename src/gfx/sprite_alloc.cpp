@@ -337,7 +337,7 @@ static void sprite_append(struct Sprite *sprite)
  * appends it to the list; -1 makes an empty one. With withTileMap only the tiles of the current cell are in
  * VRAM. -1 for tiles, vramTiles and mapSize takes as much as the sprite needs, -1 for paletteId its own
  * palettes. */
-struct Sprite *sprite_new(u32 bank, u32 index, u32 withTileMap, s32 tiles, s32 vramTiles, s32 mapSize,
+struct Sprite *sprite_new(u32 bank, s32 index, u32 withTileMap, s32 tiles, s32 vramTiles, s32 mapSize,
                           s32 paletteId)
 {
     struct Sprite *obj;
@@ -359,7 +359,7 @@ struct Sprite *sprite_new(u32 bank, u32 index, u32 withTileMap, s32 tiles, s32 v
     {
         if ((index & 0xF000) != 0)
         {
-            bank = ((s32)index >> 12) - 1;
+            bank = (index >> 12) - 1;
             index = index & 0xFFF;
         }
 
@@ -457,7 +457,7 @@ struct Sprite *sprite_new(u32 bank, u32 index, u32 withTileMap, s32 tiles, s32 v
 
 /* Gives an existing sprite another entry of the sprite tables; the arguments are those of sprite_new
  * (vramTiles is not used). */
-void sprite_change(struct Sprite *obj, u32 bank, u32 index, u32 withTileMap, s32 tiles, s32 vramTiles,
+void sprite_change(struct Sprite *obj, u32 bank, s32 index, u32 withTileMap, s32 tiles, s32 vramTiles,
                    s32 mapSize, s32 paletteId)
 {
     const struct SpriteEntry *entry;
@@ -483,7 +483,7 @@ void sprite_change(struct Sprite *obj, u32 bank, u32 index, u32 withTileMap, s32
 
     if ((index & 0xF000) != 0)
     {
-        bank = ((s32)index >> 12) - 1;
+        bank = (index >> 12) - 1;
         index = index & 0xFFF;
     }
 
@@ -566,7 +566,7 @@ void sprite_delete(struct Sprite *obj)
 
 /* Unpacks the tiles of a sprite ahead of time (arguments as for sprite_new) and returns the job. NULL if the
  * ROM has them unpacked, or if they are there already and reuse is not set. */
-struct UnpackJob *sprite_load_tiles(u32 bank, u32 index, s32 tiles, u8 reuse)
+struct UnpackJob *sprite_load_tiles(u32 bank, s32 index, s32 tiles, u8 reuse)
 {
     u32 animSetId;
     u32 tilesId;
@@ -578,7 +578,7 @@ struct UnpackJob *sprite_load_tiles(u32 bank, u32 index, s32 tiles, u8 reuse)
 
     if ((index & 0xF000) != 0)
     {
-        bank = ((s32)index >> 12) - 1;
+        bank = (index >> 12) - 1;
         index = index & 0xFFF;
     }
 
@@ -625,7 +625,7 @@ struct UnpackJob *sprite_load_tiles(u32 bank, u32 index, s32 tiles, u8 reuse)
 
 /* Makes the tile map of a sprite's animation set ahead of time (arguments as for sprite_new), if the ROM
  * does not have it. NULL if it is there already and reuse is not set. */
-void *sprite_load_tile_map(u32 bank, u32 index, s32 mapSize, u8 reuse)
+void *sprite_load_tile_map(u32 bank, s32 index, s32 mapSize, u8 reuse)
 {
     const struct SpriteEntry *entry;
     const struct AnimSet *set;
@@ -635,7 +635,7 @@ void *sprite_load_tile_map(u32 bank, u32 index, s32 mapSize, u8 reuse)
 
     if ((index & 0xF000) != 0)
     {
-        bank = ((s32)index >> 12) - 1;
+        bank = (index >> 12) - 1;
         index = index & 0xFFF;
     }
 
@@ -677,7 +677,7 @@ void *sprite_load_tile_map(u32 bank, u32 index, s32 mapSize, u8 reuse)
 /* Puts the palettes of a sprite palette into OBJ palettes: from `slot` on, with -1 wherever there is room.
  * If they are there already they are shared, unless `own` is set. noCopy: only the slots are taken. outMask
  * gets the OBJ palettes used. */
-u32 obj_palettes_load(u32 bank, u32 index, u32 own, u32 noCopy, u32 autoFree, u16 *outMask, s32 slot)
+u32 obj_palettes_load(u32 bank, s32 index, u32 own, u32 noCopy, u32 autoFree, u16 *outMask, s32 slot)
 {
     struct ObjListHead *list = &gObjLists;
     u16 freeMask;
@@ -694,7 +694,7 @@ u32 obj_palettes_load(u32 bank, u32 index, u32 own, u32 noCopy, u32 autoFree, u1
 
     if ((index & 0xF000) != 0)
     {
-        bank = ((s32)index >> 12) - 1;
+        bank = (index >> 12) - 1;
         index = index & 0xFFF;
     }
 
@@ -785,11 +785,11 @@ void sprite_enlist(struct Sprite *obj)
 }
 
 /* The entry of a sprite in the tables (id as for sprite_new). */
-struct SpriteEntry *sprite_entry(u32 bank, u32 index)
+struct SpriteEntry *sprite_entry(u32 bank, s32 index)
 {
     if ((index & 0xF000) != 0)
     {
-        bank = ((s32)index >> 12) - 1;
+        bank = (index >> 12) - 1;
         index = index & 0xFFF;
     }
 
@@ -1059,7 +1059,7 @@ void sprite_block_free(void *node)
 
 /* Takes the first free block that is big enough from the sprite heap, which grows downwards from gObjLists:
  * each record lies above its payload. */
-void *sprite_block_alloc(s32 kind, u32 size, u8 sub, u16 id)
+void *sprite_block_alloc(s32 kind, s32 size, u8 sub, u16 id)
 {
     struct BlockRec *block = gObjLists.firstBlock;
     struct BlockRec *rest;
@@ -1072,7 +1072,7 @@ void *sprite_block_alloc(s32 kind, u32 size, u8 sub, u16 id)
     do
     {
         blockSize = block->size;
-        if (block->kind == BLOCK_FREE && blockSize >= (s32)size)
+        if (block->kind == BLOCK_FREE && blockSize >= size)
         {
             if (blockSize >= size + sizeof(struct BlockRec))
             {

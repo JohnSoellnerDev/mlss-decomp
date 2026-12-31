@@ -37,7 +37,7 @@ s32 draw_actor_box(struct Actor *obj, s32 slot);
 #define HIT_DIM_DEPTH  76
 #define HIT_DIM_FRAMES 12
 
-void bros_dim_background(u32 depth, u32 frames);
+void bros_dim_background(s32 depth, u32 frames);
 
 /* Actions of SPRITE_BUTTONS: A, then B */
 enum ButtonPicture

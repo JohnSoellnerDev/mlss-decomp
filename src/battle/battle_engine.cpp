@@ -3172,7 +3172,7 @@ s32 draw_actor_box(struct Actor *obj, s32 slot)
 
 /* Darkens the background at once by depth / 256; it takes `frames` frames to get bright again. Only while the
  * bros' move dims at all. */
-void bros_dim_background(u32 depth, u32 frames)
+void bros_dim_background(s32 depth, u32 frames)
 {
     if (gWorld->dims)
     {
@@ -3188,7 +3188,7 @@ void bros_dim_background(u32 depth, u32 frames)
             if (gWorld->fader->fade_state() != PALETTE_FADE_NONE)
                 return;
             gWorld->fader->fade_start(PALETTE_FADE_OUT, RGB_BLACK,
-                                      DIV((frames << 8) + ((s32)depth / 2), depth), 255, 0, NULL, NULL);
+                                      DIV((frames << 8) + (depth / 2), depth), 255, 0, NULL, NULL);
         }
 
         gWorld->fader->fadeLevel = frames;

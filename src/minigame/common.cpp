@@ -1334,7 +1334,7 @@ Scroller::Scroller(u16 layers)
 
 Scroller::~Scroller() {}
 
-void Scroller::set_pos(u32 x, u32 y)
+void Scroller::set_pos(s32 x, s32 y)
 {
     startX = x;
     targetX = x;
@@ -1342,8 +1342,8 @@ void Scroller::set_pos(u32 x, u32 y)
     startY = y;
     targetY = y;
     this->y = y;
-    pixelX = (s32)x >> 8;
-    pixelY = (s32)y >> 8;
+    pixelX = x >> 8;
+    pixelY = y >> 8;
 
     state = SCROLL_IDLE;
 }
@@ -1364,7 +1364,7 @@ void Scroller::scroll_to(u32 x, u32 y, u32 frames, u32 linear)
 }
 
 /* One pixel a frame. */
-void Scroller::glide_to(u32 x, u32 y)
+void Scroller::glide_to(s32 x, s32 y)
 {
     s32 dx;
     s32 dy;
@@ -1373,8 +1373,8 @@ void Scroller::glide_to(u32 x, u32 y)
     startY = this->y;
     targetX = x;
     targetY = y;
-    dx = (this->x - (s32)x) >> 8;
-    dy = (this->y - (s32)y) >> 8;
+    dx = (this->x - x) >> 8;
+    dy = (this->y - y) >> 8;
     length = gSqrt(dx * dx + dy * dy);
     if (length < 0)
         length = 1;

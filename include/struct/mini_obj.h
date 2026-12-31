@@ -282,9 +282,9 @@ public:
     Scroller(u16 layers);
     ~Scroller();
     bool step();
-    void set_pos(u32 x, u32 y);
+    void set_pos(s32 x, s32 y);
     void scroll_to(u32 x, u32 y, u32 frames, u32 linear);
-    void glide_to(u32 x, u32 y);
+    void glide_to(s32 x, s32 y);
     bool is_idle();
     void apply();
 };

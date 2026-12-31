@@ -69,7 +69,7 @@ extern const u16 gButtonPictureAttrs[]; /* and its shape and size (attributes 0 
 
 #define BUTTON_PALETTE OAM_PALETTE(14)
 
-static u16 *room_draw_button(struct Task *task, u16 *oam, u32 broIndex, u32 small);
+static u16 *room_draw_button(struct Task *task, u16 *oam, s32 broIndex, u32 small);
 
 /* Starts what the bros have set off: the script of a zone, of a character or a sign, a battle with an enemy,
  * what comes out of a block, or a rock or barrel that breaks. Then keeps all positions for the next frame. */
@@ -535,7 +535,7 @@ void RoomSpriteTask::run()
 
 /* Draws the button of a bro: the cross over it if it is blocked, what it does, its letter and the frame, two
  * thirds as big with `small`. While the bros change places the two buttons go around each other. */
-static u16 *room_draw_button(struct Task *task, u16 *oam, u32 broIndex, u32 small)
+static u16 *room_draw_button(struct Task *task, u16 *oam, s32 broIndex, u32 small)
 {
     struct Room *room = (struct Room *)task->parent;
     struct Bro *bro = (struct Bro *)room->entries[broIndex];
@@ -563,7 +563,7 @@ static u16 *room_draw_button(struct Task *task, u16 *oam, u32 broIndex, u32 smal
     {
         oam[0] = OAM_Y(y + 11);
         oam[1] = OAM_X(x + 9) | OAM_SIZE(1);
-        oam[2] = ((s32)broIndex * 32 + 126) | BUTTON_PALETTE;
+        oam[2] = (broIndex * 32 + 126) | BUTTON_PALETTE;
         oam += 4;
     }
 
@@ -589,7 +589,7 @@ static u16 *room_draw_button(struct Task *task, u16 *oam, u32 broIndex, u32 smal
     oam += 4;
     oam[0] = affine | OAM_Y(y);
     oam[1] = OAM_X(x) | OAM_SIZE(2);
-    oam[2] = ((s32)broIndex * 16 + 70) | BUTTON_PALETTE;
+    oam[2] = (broIndex * 16 + 70) | BUTTON_PALETTE;
     oam += 4;
 
     if (small)

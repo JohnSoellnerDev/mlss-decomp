@@ -2608,7 +2608,7 @@ void hp_panel_load_tiles(void)
                       gWorld->tileBank + 196 * TILE_SIZE_4BPP, 72 * TILE_SIZE_4BPP, NULL, 0);
 }
 
-void hp_panel_set_mode(u32 index, u32 mode)
+void hp_panel_set_mode(u32 index, s32 mode)
 {
     struct TaskNode *panel = gWorld->hpPanels[index];
     void *callback;
@@ -2619,7 +2619,7 @@ void hp_panel_set_mode(u32 index, u32 mode)
 
         dma_copy_or_queue(gWorld->tileBank + (((mode * 3) << 8) + 196 * TILE_SIZE_4BPP), OBJ_TILES(111),
                           24 * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
-        switch ((s32)mode)
+        switch (mode)
         {
         case HP_PANEL_HP_AND_BP:
             callback = hp_panel_draw;

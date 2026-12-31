@@ -128,7 +128,7 @@ enum HpPanelMode
     HP_PANEL_HP = 2  /* with its maximum */
 };
 
-void hp_panel_set_mode(u32 index, u32 mode);
+void hp_panel_set_mode(u32 index, s32 mode);
 void hp_panel_load_tiles(void);
 void hp_panels_create(void);
 

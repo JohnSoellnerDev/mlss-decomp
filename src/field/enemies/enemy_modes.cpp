@@ -63,7 +63,7 @@ static void enemy_circle_step(struct FieldObj *enemy);
 static void beanie_get_up(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
 static void enemy_spawner_open(struct Room *room, struct Enemy *enemy);
 static void enemy_pick_speed(struct FieldObj *enemy);
-static u32 hop_height(u32 frames, u32 dist, u32 height, u32 speed);
+static u32 hop_height(u32 frames, s32 dist, u32 height, u32 speed);
 
 /* Sends the enemy to the next point of its path with one of its four speeds; with every move it changes the
  * way round the path. At the path's end it wraps, bounces or stops, as path.mode says. */
@@ -2009,9 +2009,9 @@ struct FieldObj *Room::entry_or_bro(u16 index)
 }
 
 /* Height of a hop after `frames` frames: a parabola as wide as the hop's length and `height` high. */
-static u32 hop_height(u32 frames, u32 dist, u32 height, u32 speed)
+static u32 hop_height(u32 frames, s32 dist, u32 height, u32 speed)
 {
-    dist = (s32)dist / 8;
+    dist = dist / 8;
     frames *= speed;
     frames -= dist;
     return (DIV(-height * frames * frames, dist * dist) + height) * ONE_PIXEL;

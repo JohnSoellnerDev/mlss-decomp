@@ -631,7 +631,7 @@ static void wendy_ring_spawn(struct Actor *obj, struct Actor *bro, s16 dx, s16 d
 }
 
 /* path_set_jump on the ground: y goes up to `peak` on its way, not the height. */
-static void wendy_ring_set_curve(struct Actor *obj, u32 speed, u32 peak)
+static void wendy_ring_set_curve(struct Actor *obj, u32 speed, s32 peak)
 {
     s32 toPeak;
     s32 fromPeak;
@@ -658,7 +658,7 @@ static void wendy_ring_set_curve(struct Actor *obj, u32 speed, u32 peak)
     s16 fromZ = obj->targetZ;
     spanZ = toZ - fromZ;
 
-    spanY = DIV(((toPeak * ((s32)peak - (s16)obj->targetY)) / 64) * toPeak, fromPeak * (fromPeak / 64));
+    spanY = DIV(((toPeak * (peak - (s16)obj->targetY)) / 64) * toPeak, fromPeak * (fromPeak / 64));
     len = gSqrt(spanX * spanX + spanY * spanY + spanZ * spanZ);
     obj->motionStart = len != 0 ? DIV((speed << 6) + len / 2, len) : PATH_END;
 
