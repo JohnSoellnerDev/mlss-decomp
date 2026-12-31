@@ -158,7 +158,7 @@ static void popple_steal_dash(struct Actor *obj)
 /* Goes back a few steps. The picture of what he stole is loaded meanwhile. */
 static void popple_steal_step_back(struct Actor *obj)
 {
-    u32 code;
+    u32 held;
 
     if (--obj->timer < 0)
     {
@@ -178,13 +178,13 @@ static void popple_steal_step_back(struct Actor *obj)
 
         obj->state = popple_steal_show_loot;
 
-        code = obj->part->enemyState;
-        if ((code & STOLEN_ITEM) && code != STOLEN_NOTHING)
+        held = obj->part->enemyState;
+        if ((held & STOLEN_ITEM) && held != STOLEN_NOTHING)
         {
             /* Loads the picture of the item Popple holds; its id goes to args.spawnId. */
-            u32 itemMask = STOLEN_ITEM_MASK;
+            held &= STOLEN_ITEM_MASK;
             obj->work[ARG_SPAWN_ID] =
-                (gItemTable[itemMask & *(vu8 *)&obj->part->enemyState].icon & 7) + SPRITE_ITEM;
+                (gItemTable[obj->part->enemyState & STOLEN_ITEM_MASK].icon & 7) + SPRITE_ITEM;
             load_sprite_tiles(obj->work[ARG_SPAWN_ID]);
         }
     }
@@ -570,9 +570,9 @@ static void popple_throw_item_take(struct Actor *obj)
     else
     {
         /* Loads the picture of the item Popple holds; its id goes to args.spawnId. */
-        u32 itemMask = STOLEN_ITEM_MASK;
+        held &= STOLEN_ITEM_MASK;
         obj->work[ARG_SPAWN_ID] =
-            (gItemTable[itemMask & *(vu8 *)&obj->part->enemyState].icon & 7) + SPRITE_ITEM;
+            (gItemTable[obj->part->enemyState & STOLEN_ITEM_MASK].icon & 7) + SPRITE_ITEM;
         load_sprite_tiles(obj->work[ARG_SPAWN_ID]);
 
         obj->state = popple_throw_item_wind_up;
