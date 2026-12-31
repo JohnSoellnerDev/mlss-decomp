@@ -227,11 +227,9 @@ void MenuMap::load_layouts()
 
     for (layer = 0; layer <= MAP_MAIN; layer++)
     {
-        const u16 *number = (const u16 *)((2 - layer) * 2 + selector * 8 + (u32)gMapLayoutSets);
-
-        if (*number != NO_LAYOUT)
+        if (gMapLayoutSets[selector].layers[MAP_MAIN - layer] != NO_LAYOUT)
         {
-            const u8 *layout = layouts + gMapLayouts[*number];
+            const u8 *layout = layouts + gMapLayouts[gMapLayoutSets[selector].layers[MAP_MAIN - layer]];
 
             /* A layout is the
              * number of 15x10 screens across and down and then the metatile numbers, four at a time: a byte

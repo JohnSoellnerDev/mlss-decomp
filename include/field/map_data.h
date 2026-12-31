@@ -47,7 +47,7 @@ struct MapPaletteAnim
     u8 filler2[2];
 };
 
-extern const struct MapLayoutSet gMapLayoutSets[];
+extern struct MapLayoutSet gMapLayoutSets[];
 extern s16 gDriftX[];
 extern s16 gDriftY[];
 extern const struct MetatilePair gMapMetatilePairs[];
