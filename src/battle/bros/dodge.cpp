@@ -107,7 +107,7 @@ static s32 dodge_jump_mario_start(struct Actor *self)
     self->part->damageScale = stats->jumpScale;
 
     self->state = dodge_jump_mario_take_off;
-    self->dh = jump_speed(40 * ONE_PIXEL, 88);
+    self->start_jump(40 * ONE_PIXEL, 88);
 
     return 1;
 }
@@ -225,7 +225,7 @@ static s32 dodge_jump_luigi_start(struct Actor *self)
 static void dodge_jump_luigi_take_off(struct Actor *self)
 {
     play_sound(SE_BRO_JUMP, -1);
-    self->dh = jump_speed(40 * ONE_PIXEL, 72);
+    self->start_jump(40 * ONE_PIXEL, 72);
     self->dhStep = -72;
     sprite_set_action(self, HERO_JUMP, SPRITE_LUIGI, 0);
     self->sprite->endMode = ANIM_HOLD_LAST;

@@ -63,7 +63,7 @@ static s32 carry_heavy_jump_mario_start(struct Actor *self)
         self->state = carry_heavy_jump_mario_take_off;
     }
 
-    self->dh = jump_speed(40 * ONE_PIXEL, 88);
+    self->start_jump(40 * ONE_PIXEL, 88);
 
     return 1;
 }
@@ -93,7 +93,7 @@ static s32 carry_heavy_jump_luigi_start(struct Actor *self)
         self->state = carry_heavy_jump_luigi_take_off;
     }
 
-    self->dh = jump_speed(40 * ONE_PIXEL, 72);
+    self->start_jump(40 * ONE_PIXEL, 72);
 
     return 1;
 }

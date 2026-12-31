@@ -3,6 +3,15 @@
 
 #include "global.h"
 
+/* The sides of the screen a point lies beyond. */
+enum
+{
+    OUT_LEFT = 1,
+    OUT_RIGHT = 2,
+    OUT_TOP = 4,
+    OUT_BOTTOM = 8,
+};
+
 /* Bytes of the canvas's tiles: 32 x 20 tiles with 16 colours */
 #define CANVAS_TILES_SIZE 0x5000
 
@@ -18,6 +27,118 @@ public:
     u8 palette;    /* never read: the tile map always takes palette 15 */
     void (*makeTiles)(u8 *bitmap, u8 *tiles, u8 *bitmapAgain); /* canvas_make_tiles_arm, copied to RAM */
     void (*clearSpans)(s16 *spans);                            /* canvas_clear_spans_arm, copied to RAM */
+
+    /* Cuts off what is above or below the screen. Returns 0 when nothing of the line is left. */
+    bool clip_edge_rows(s16 *x0, s16 *y0, s16 *x1, s16 *y1)
+    {
+        u8 out0;
+        u8 out1;
+
+        out0 = 0;
+        out1 = 0;
+
+        if (*y0 < 0)
+            out0 |= OUT_TOP;
+        else if (*y0 > SCREEN_HEIGHT - 1)
+            out0 |= OUT_BOTTOM;
+
+        if (*y1 < 0)
+            out1 |= OUT_TOP;
+        else if (*y1 > SCREEN_HEIGHT - 1)
+            out1 |= OUT_BOTTOM;
+
+        if (out0 == 0 && out1 == 0)
+            return true;
+        if (out0 & out1)
+            return false;
+
+        if (out0 != 0)
+        {
+            if (out0 & OUT_TOP)
+            {
+                *x0 += (*x1 - *x0) * (0 - *y0) / (*y1 - *y0);
+                *y0 = 0;
+            }
+            else if (out0 & OUT_BOTTOM)
+            {
+                *x0 += (*x1 - *x0) * (SCREEN_HEIGHT - 1 - *y0) / (*y1 - *y0);
+                *y0 = SCREEN_HEIGHT - 1;
+            }
+        }
+
+        if (out1 != 0)
+        {
+            if (out1 & OUT_TOP)
+            {
+                *x1 = *x0 + (*x1 - *x0) * (0 - *y0) / (*y1 - *y0);
+                *y1 = 0;
+            }
+            else if (out1 & OUT_BOTTOM)
+            {
+                *x1 = *x0 + (*x1 - *x0) * (SCREEN_HEIGHT - 1 - *y0) / (*y1 - *y0);
+                *y1 = SCREEN_HEIGHT - 1;
+            }
+        }
+
+        return true;
+    }
+
+    /* Moves the end x, y of the line from x0, y0 to x1, y1 to the edge of the screen. Returns 0 when the line
+     * does not meet the screen at the sides the end lies beyond. */
+    s32 clip_line_end(u8 out, s16 *x, s16 *y, s16 *x0, s16 *y0, s16 *x1, s16 *y1)
+    {
+        if (out & OUT_LEFT)
+        {
+            s32 to = *y1, from = *y0;
+            s32 yEdge = (to - from) * (0 - *x0) / (*x1 - *x0) + from;
+
+            if (yEdge >= 0 && yEdge < SCREEN_HEIGHT)
+            {
+                *x = 0;
+                *y = yEdge;
+                return 1;
+            }
+        }
+        else if (out & OUT_RIGHT)
+        {
+            s32 to = *y1, from = *y0;
+            s32 yEdge = (to - from) * (SCREEN_WIDTH - 1 - *x0) / (*x1 - *x0) + from;
+
+            if (yEdge >= 0 && yEdge < SCREEN_HEIGHT)
+            {
+                *x = SCREEN_WIDTH - 1;
+                *y = yEdge;
+                return 1;
+            }
+        }
+
+        if (out & OUT_TOP)
+        {
+            s32 to = *x1, from = *x0;
+            s32 xEdge = (to - from) * (0 - *y0) / (*y1 - *y0) + from;
+
+            if (xEdge >= 0 && xEdge < SCREEN_WIDTH)
+            {
+                *x = xEdge;
+                *y = 0;
+                return 1;
+            }
+        }
+        else if (out & OUT_BOTTOM)
+        {
+            s32 to = *x1, from = *x0;
+            s32 xEdge = (to - from) * (SCREEN_HEIGHT - 1 - *y0) / (*y1 - *y0) + from;
+
+            if (xEdge >= 0 && xEdge < SCREEN_WIDTH)
+            {
+                *x = xEdge;
+                *y = SCREEN_HEIGHT - 1;
+                return 1;
+            }
+        }
+
+        return 0;
+    }
 
     Canvas(u16 tilesVram, u16 mapVram, u8 palette);
     ~Canvas();

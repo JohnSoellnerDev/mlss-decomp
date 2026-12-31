@@ -1517,7 +1517,10 @@ u32 BattleScript::cmd_own_slide_to_stop(void *unused, s32 *args)
 
     args[0] <<= 4; /* to 1/0x100 pixels */
     actor->arcHeight = args[0];
-    actor->dhStep = stop_accel(args[0], args[1] * ONE_PIXEL);
+    s32 distance = args[1] * ONE_PIXEL;
+    s32 speed = args[0];
+    s32 divisor = speed + 2 * distance;
+    actor->dhStep = DIV(-speed * speed + divisor / 2, divisor);
     actor_start_motion_task(actor);
 
     return 1;

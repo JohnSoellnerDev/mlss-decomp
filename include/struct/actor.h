@@ -378,6 +378,12 @@ struct Actor
     u8 keepStatus : 1; /* set by the script: the next attack doesn't clear hitStatus */
     u8 fillerCD[0xD0 - 0xCD];
 
+    /* The start speed of a jump that rises to `height` and slows down by `gravity` per frame */
+    void start_jump(s32 height, s32 gravity)
+    {
+        dh = (gSqrt(gravity * gravity + 8 * height * gravity) - gravity) / 2;
+    }
+
     /* Makes its path take `frames` frames. */
     void path_start(s32 frames)
     {

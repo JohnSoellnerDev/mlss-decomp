@@ -1152,7 +1152,8 @@ void enemy_start_boomerang(struct FieldObj *enemy, u8 mode, s32 targetX, s32 tar
 
     enemy->moveStepX = enemy->moveSpeed;
     enemy->speedX = enemy->moveSpeed;
-    enemy->gravity = -stop_accel(enemy->moveSpeed, dist * 4);
+    s32 divisor = enemy->moveSpeed + dist * 8;
+    enemy->gravity = -DIV(-enemy->moveSpeed * enemy->moveSpeed + divisor / 2, divisor);
     if (enemy->gravity == 0)
         enemy->gravity = 1;
 

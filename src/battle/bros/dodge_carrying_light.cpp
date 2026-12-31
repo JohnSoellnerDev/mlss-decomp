@@ -525,7 +525,7 @@ static void carry_light_jump_mario_wind_up(struct Actor *self)
 static void carry_light_jump_mario_take_off(struct Actor *self)
 {
     play_sound(SE_BRO_JUMP, -1);
-    self->dh = jump_speed(40 * ONE_PIXEL, 88);
+    self->start_jump(40 * ONE_PIXEL, 88);
     self->dhStep = -88;
     sprite_set_action(self, HERO_JUMP, SPRITE_MARIO, 0);
     self->sprite->endMode = ANIM_HOLD_LAST;
@@ -615,7 +615,7 @@ static void carry_light_jump_luigi_wind_up(struct Actor *self)
 static void carry_light_jump_luigi_take_off(struct Actor *self)
 {
     play_sound(SE_BRO_JUMP, -1);
-    self->dh = jump_speed(40 * ONE_PIXEL, 72);
+    self->start_jump(40 * ONE_PIXEL, 72);
     self->dhStep = -72;
     sprite_set_action(self, HERO_JUMP, SPRITE_LUIGI, 0);
     self->sprite->endMode = ANIM_HOLD_LAST;

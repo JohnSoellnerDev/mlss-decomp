@@ -790,7 +790,8 @@ static void dry_bones_throw_release(struct Actor *obj)
         s32 distance = gSqrt(dx * dx + dy * dy + dz * dz);
 
         child->dx = obj->work[TOSS_SPEED];
-        child->dy = stop_accel(child->dx, distance * 4);
+        s32 divisor = child->dx + distance * 8;
+        child->dy = DIV(-child->dx * child->dx + divisor / 2, divisor);
 
         play_sound(SE_THROW_RELEASE, -1);
         sprite_set_action(obj, DRY_BONES_HEADLESS, SAME_SPRITE, 0);
@@ -1099,7 +1100,8 @@ static void fighter_fly_hop_halfway(struct Actor *obj)
         {
             /* small hop in place, 4 px high */
             obj->dh = 0x80;
-            obj->dhStep = stop_accel(128, 4 * ONE_PIXEL);
+            s32 divisor = 128 + 8 * ONE_PIXEL;
+            obj->dhStep = DIV(-128 * 128 + (128 + 8 * ONE_PIXEL) / 2, divisor);
             obj->state = fighter_fly_hop_in_place;
             play_sound(SE_ENEMY_FLAP, -1);
         }

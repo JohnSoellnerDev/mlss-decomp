@@ -9,127 +9,6 @@
 #include "system/dma_queue.h"
 #include "system/heap.h"
 
-/* The sides of the screen a point lies beyond. */
-enum
-{
-    OUT_LEFT = 1,
-    OUT_RIGHT = 2,
-    OUT_TOP = 4,
-    OUT_BOTTOM = 8,
-};
-
-/* Cuts off what is above or below the screen. Returns 0 when nothing of the line is left. */
-static inline bool clip_edge_rows(s16 *x0, s16 *y0, s16 *x1, s16 *y1)
-{
-    u8 out0;
-    u8 out1;
-
-    out0 = 0;
-    out1 = 0;
-
-    if (*y0 < 0)
-        out0 |= OUT_TOP;
-    else if (*y0 > SCREEN_HEIGHT - 1)
-        out0 |= OUT_BOTTOM;
-
-    if (*y1 < 0)
-        out1 |= OUT_TOP;
-    else if (*y1 > SCREEN_HEIGHT - 1)
-        out1 |= OUT_BOTTOM;
-
-    if (out0 == 0 && out1 == 0)
-        return true;
-    if (out0 & out1)
-        return false;
-
-    if (out0 != 0)
-    {
-        if (out0 & OUT_TOP)
-        {
-            *x0 += (*x1 - *x0) * (0 - *y0) / (*y1 - *y0);
-            *y0 = 0;
-        }
-        else if (out0 & OUT_BOTTOM)
-        {
-            *x0 += (*x1 - *x0) * (SCREEN_HEIGHT - 1 - *y0) / (*y1 - *y0);
-            *y0 = SCREEN_HEIGHT - 1;
-        }
-    }
-
-    if (out1 != 0)
-    {
-        if (out1 & OUT_TOP)
-        {
-            *x1 = *x0 + (*x1 - *x0) * (0 - *y0) / (*y1 - *y0);
-            *y1 = 0;
-        }
-        else if (out1 & OUT_BOTTOM)
-        {
-            *x1 = *x0 + (*x1 - *x0) * (SCREEN_HEIGHT - 1 - *y0) / (*y1 - *y0);
-            *y1 = SCREEN_HEIGHT - 1;
-        }
-    }
-
-    return true;
-}
-
-/* Moves the end x, y of the line from x0, y0 to x1, y1 to the edge of the screen. Returns 0 when the line
- * does not meet the screen at the sides the end lies beyond. */
-static inline s32 clip_line_end(u8 out, s16 *x, s16 *y, s16 *x0, s16 *y0, s16 *x1, s16 *y1)
-{
-    if (out & OUT_LEFT)
-    {
-        s32 to = *y1, from = *y0;
-        s32 yEdge = (to - from) * (0 - *x0) / (*x1 - *x0) + from;
-
-        if (yEdge >= 0 && yEdge < SCREEN_HEIGHT)
-        {
-            *x = 0;
-            *y = yEdge;
-            return 1;
-        }
-    }
-    else if (out & OUT_RIGHT)
-    {
-        s32 to = *y1, from = *y0;
-        s32 yEdge = (to - from) * (SCREEN_WIDTH - 1 - *x0) / (*x1 - *x0) + from;
-
-        if (yEdge >= 0 && yEdge < SCREEN_HEIGHT)
-        {
-            *x = SCREEN_WIDTH - 1;
-            *y = yEdge;
-            return 1;
-        }
-    }
-
-    if (out & OUT_TOP)
-    {
-        s32 to = *x1, from = *x0;
-        s32 xEdge = (to - from) * (0 - *y0) / (*y1 - *y0) + from;
-
-        if (xEdge >= 0 && xEdge < SCREEN_WIDTH)
-        {
-            *x = xEdge;
-            *y = 0;
-            return 1;
-        }
-    }
-    else if (out & OUT_BOTTOM)
-    {
-        s32 to = *x1, from = *x0;
-        s32 xEdge = (to - from) * (SCREEN_HEIGHT - 1 - *y0) / (*y1 - *y0) + from;
-
-        if (xEdge >= 0 && xEdge < SCREEN_WIDTH)
-        {
-            *x = xEdge;
-            *y = SCREEN_HEIGHT - 1;
-            return 1;
-        }
-    }
-
-    return 0;
-}
-
 /* Sets a pixel. */
 static void plot_4bpp(struct Canvas *canvas, s16 x, s16 y, s16 color)
 {
@@ -212,9 +91,9 @@ bool Canvas::clip_line(s16 *x0, s16 *y0, s16 *x1, s16 *y1)
         return true;
     if (out0 & out1)
         return false;
-    if (out0 != 0 && !clip_line_end(out0, x0, y0, x0, y0, x1, y1))
+    if (out0 != 0 && !this->clip_line_end(out0, x0, y0, x0, y0, x1, y1))
         return false;
-    if (out1 != 0 && !clip_line_end(out1, x1, y1, x0, y0, x1, y1))
+    if (out1 != 0 && !this->clip_line_end(out1, x1, y1, x0, y0, x1, y1))
         return false;
     return true;
 }
@@ -547,7 +426,7 @@ void Canvas::draw_line(s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
 /* Takes a line, with its parts above and below the screen cut off, into the span table. */
 void Canvas::draw_edge(s16 x0, s16 y0, s16 x1, s16 y1)
 {
-    if (!clip_edge_rows(&x0, &y0, &x1, &y1))
+    if (!this->clip_edge_rows(&x0, &y0, &x1, &y1))
         return;
 
     s16 ax = x1 - x0;

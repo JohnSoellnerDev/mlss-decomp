@@ -20,13 +20,6 @@ extern struct BlockRec gFirstSpriteBlock;
 
 #define SPRITE_HEAP_SIZE 0x3FFB8 /* all of EWRAM below gObjLists */
 
-/* Sprite.animSetId as its two bytes, which are compared one by one */
-struct IdBytes
-{
-    u8 low;
-    u8 high;
-};
-
 extern const struct AnimSet *const *const gAnimSets[];
 extern u8 *gSpritePaletteCounts[];
 
@@ -97,10 +90,8 @@ void sprites_draw(void)
                     while (earlier != obj)
                     {
                         if (!earlier->hidden && earlier->bank == obj->bank &&
-                            ((struct IdBytes *)&earlier->animSetId)->low ==
-                                ((struct IdBytes *)&obj->animSetId)->low &&
-                            ((struct IdBytes *)&earlier->animSetId)->high ==
-                                ((struct IdBytes *)&obj->animSetId)->high &&
+                            earlier->animSetId == obj->animSetId &&
+                            earlier->animSetId == obj->animSetId && /* twice, as in the original */
                             earlier->cell == obj->cell && earlier->scaleX == obj->scaleX &&
                             earlier->scaleY == obj->scaleY && earlier->stretchX == obj->stretchX &&
                             earlier->stretchY == obj->stretchY && earlier->rotation == obj->rotation &&

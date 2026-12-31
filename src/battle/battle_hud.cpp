@@ -193,7 +193,7 @@ static void bro_jump_start(struct TaskNode *task)
     }
 
     play_sound(SE_BRO_JUMP, -1);
-    bro->dh = jump_speed(32 * ONE_PIXEL, KEY_JUMP_GRAVITY);
+    bro->start_jump(32 * ONE_PIXEL, KEY_JUMP_GRAVITY);
 
     if (bro == &gWorld->active->body)
         sprite_set_action(bro, gWorld->active->body.hitMario ? HERO_JUMP : HERO_JUMP_UP, SAME_SPRITE, 0);

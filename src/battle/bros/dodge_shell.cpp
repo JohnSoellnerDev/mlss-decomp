@@ -131,7 +131,7 @@ static s32 shell_jump_mario_start(struct Actor *self)
 static void shell_jump_mario_take_off(struct Actor *self)
 {
     play_sound(SE_BRO_JUMP, -1);
-    self->dh = jump_speed(28 * ONE_PIXEL, 88);
+    self->start_jump(28 * ONE_PIXEL, 88);
     self->dhStep = -88;
     sprite_set_action(self, HERO_JUMP, SPRITE_MARIO, 0);
     self->sprite->endMode = ANIM_HOLD_LAST;
@@ -196,7 +196,7 @@ static s32 shell_jump_luigi_start(struct Actor *self)
 static void shell_jump_luigi_take_off(struct Actor *self)
 {
     play_sound(SE_BRO_JUMP, -1);
-    self->dh = jump_speed(28 * ONE_PIXEL, 72);
+    self->start_jump(28 * ONE_PIXEL, 72);
     self->dhStep = -72;
     sprite_set_action(self, HERO_JUMP, SPRITE_LUIGI, 0);
     self->sprite->endMode = ANIM_HOLD_LAST;

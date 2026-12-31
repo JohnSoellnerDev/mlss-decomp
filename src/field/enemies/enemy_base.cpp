@@ -1313,7 +1313,8 @@ void enemy_start_leap_z(struct FieldObj *enemy, s32 target, u16 speed, u8 relati
     enemy->moveStartOffset = endOffset;
     enemy->ai.moveLength = enemy->moveDestZ - enemy->moveStartZ;
     enemy->moveStepZ = speed;
-    enemy->gravity = -stop_accel(speed, enemy->ai.moveLength);
+    s32 divisor = speed + 2 * enemy->ai.moveLength;
+    enemy->gravity = -DIV(-speed * speed + divisor / 2, divisor);
     if (enemy->gravity == 0)
         enemy->gravity = 1;
 }

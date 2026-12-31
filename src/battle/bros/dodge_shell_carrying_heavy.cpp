@@ -48,7 +48,7 @@ static u32 carry_shell_heavy_mario_start(struct Actor *self)
         self->state = carry_shell_heavy_mario_take_off;
     }
 
-    self->dh = jump_speed(40 * ONE_PIXEL, 88);
+    self->start_jump(40 * ONE_PIXEL, 88);
 
     return 1;
 }
@@ -78,7 +78,7 @@ static u32 carry_shell_heavy_luigi_start(struct Actor *self)
         self->state = carry_shell_heavy_luigi_take_off;
     }
 
-    self->dh = jump_speed(40 * ONE_PIXEL, 72);
+    self->start_jump(40 * ONE_PIXEL, 72);
 
     return 1;
 }

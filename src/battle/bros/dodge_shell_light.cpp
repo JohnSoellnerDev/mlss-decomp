@@ -63,7 +63,7 @@ static void shell_light_mario_wind_up(struct Actor *self)
 static void shell_light_mario_take_off(struct Actor *self)
 {
     play_sound(SE_BRO_JUMP, -1);
-    self->dh = jump_speed(28 * ONE_PIXEL, 47);
+    self->start_jump(28 * ONE_PIXEL, 47);
     self->dhStep = -47;
     sprite_set_action(self, HERO_JUMP, SPRITE_MARIO, 0);
     self->sprite->endMode = ANIM_HOLD_LAST;
@@ -141,7 +141,7 @@ static void shell_light_luigi_wind_up(struct Actor *self)
 static void shell_light_luigi_take_off(struct Actor *self)
 {
     play_sound(SE_BRO_JUMP, -1);
-    self->dh = jump_speed(28 * ONE_PIXEL, 43);
+    self->start_jump(28 * ONE_PIXEL, 43);
     self->dhStep = -43;
     sprite_set_action(self, HERO_JUMP, SPRITE_LUIGI, 0);
     self->sprite->endMode = ANIM_HOLD_LAST;

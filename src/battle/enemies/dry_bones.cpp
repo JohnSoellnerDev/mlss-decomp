@@ -129,7 +129,8 @@ static void dry_bones_toss_head_release(struct Actor *obj)
         s32 distance = gSqrt(dx * dx + dy * dy + dz * dz);
 
         child->dx = obj->work[TOSS_SPEED];
-        child->dy = stop_accel(child->dx, distance * 4);
+        s32 divisor = child->dx + distance * 8;
+        child->dy = DIV(-child->dx * child->dx + divisor / 2, divisor);
 
         play_sound(SE_THROW_RELEASE, -1);
 
