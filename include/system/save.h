@@ -40,6 +40,6 @@ void music_resume_players(u8 slotMask, u8 *songs, u8 volume);
 u8 music_stop_players(u8 *songs);
 u32 music_fade_out_players(u8 *savedSongs, u32 frames);
 
-u32 byte_sum(u8 *data, u16 len);
+u32 byte_sum(const void *data, u16 len);
 
 #endif /* GUARD_SYSTEM_SAVE_H */

@@ -162,7 +162,7 @@ Logos::Logos(u32 prio, const char *tag) : Task(prio, tag)
     /* What the title screen needs after a reset */
     struct ScoreRecord *record = save_record_get();
     gResetInfo.score = record->score;
-    gResetInfo.phase = record->phase;
+    gResetInfo.phase = record->phase.bytes.reached;
     gResetInfo.bootMode = BOOT_NORMAL;
     gResetInfo.easySleep = gSaveFile->opts.easySleep;
     gResetInfo.autoSleep = gSaveFile->opts.autoSleep;
@@ -387,7 +387,7 @@ TitleScreen::TitleScreen(u32 prio, const char *tag, u32 mode) : Task(prio, tag)
     /* What the title screen needs after a reset */
     struct ScoreRecord *record = save_record_get();
     gResetInfo.score = record->score;
-    gResetInfo.phase = record->phase;
+    gResetInfo.phase = record->phase.bytes.reached;
     gResetInfo.bootMode = BOOT_NORMAL;
     gResetInfo.easySleep = gSaveFile->opts.easySleep;
     gResetInfo.autoSleep = gSaveFile->opts.autoSleep;

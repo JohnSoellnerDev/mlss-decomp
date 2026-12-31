@@ -21,7 +21,7 @@ bool save_mario_bros_record(void)
 
     record = save_record_get();
     score = record->score;
-    phase = record->phase;
+    phase = record->phase.bytes.reached;
     changed = 0;
 
     if (gResetInfo.score > score)
@@ -33,7 +33,7 @@ bool save_mario_bros_record(void)
     if (gResetInfo.phase > phase)
     {
         changed = 1;
-        record->phase = gResetInfo.phase;
+        record->phase.bytes.reached = gResetInfo.phase;
     }
 
     if (changed != 0)
@@ -43,10 +43,10 @@ bool save_mario_bros_record(void)
         {
             fresh = save_record_get();
             fresh->score = DEFAULT_RECORD_SCORE;
-            fresh->phase = DEFAULT_RECORD_PHASE;
+            fresh->phase.bytes.reached = DEFAULT_RECORD_PHASE;
             gResetInfo.score = DEFAULT_RECORD_SCORE;
 
-            gResetInfo.phase = fresh->phase;
+            gResetInfo.phase = fresh->phase.bytes.reached;
         }
 
         return result;

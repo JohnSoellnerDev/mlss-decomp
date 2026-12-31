@@ -73,13 +73,24 @@ struct SaveSlot
     u8 tail[4];
 };
 
+/* The second word of a record: a new record is written as a whole word. */
+union RecordPhase
+{
+    u32 word;
+
+    struct
+    {
+        u8 reached; /* the title shows it below the score */
+        u8 unused[2];
+        u8 sum; /* checksum of the bytes before it */
+    } bytes;
+};
+
 /* The record of Mario Bros., which survives a reset in struct ResetInfo and is saved after it */
 struct ScoreRecord
 {
     u32 score;
-    u8 phase; /* reached; the title shows it below the score */
-    u8 unused[2];
-    u8 sum; /* checksum of the bytes before it */
+    union RecordPhase phase;
 };
 
 #define DEFAULT_RECORD_SCORE 20000

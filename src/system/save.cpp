@@ -39,13 +39,13 @@ extern u8 gEepromClearPlayers; /* song slots playing (bit 0, bit 1) when an EEPR
 extern u8 gEepromClearSongs[]; /* both slots' song ids, saved when an EEPROM erase started */
 
 /* Save checksum: the sum of the len bytes at data. The save files keep only its low byte. */
-u32 byte_sum(u8 *data, u16 len)
+u32 byte_sum(const void *data, u16 len)
 {
     s32 i;
     s32 sum = 0;
 
     for (i = 0; i < len; i++)
-        sum += data[i];
+        sum += ((const u8 *)data)[i];
 
     return sum;
 }
@@ -109,7 +109,7 @@ bool save_init(void)
         if (save->slotsUsed & (1 << i))
         {
             if (save->slots[i].index == i && save->slots[i].tag[0] == 'A' && save->slots[i].tag[1] == 'D' &&
-                save->slots[i].sum == (u8)byte_sum((u8 *)&save->slots[i].data, sizeof(struct SaveData)))
+                save->slots[i].sum == (u8)byte_sum(&save->slots[i].data, sizeof(struct SaveData)))
             {
                 continue;
             }
@@ -141,9 +141,8 @@ bool save_init(void)
 
         record = save_record_get();
 
-        /* Clears the word with the phase and what follows it. */
         record->score = DEFAULT_RECORD_SCORE;
-        *(u32 *)&record->phase = DEFAULT_RECORD_PHASE;
+        record->phase.word = DEFAULT_RECORD_PHASE;
 
         if (tries == SAVE_TRIES) /* BUG: != was meant */
             save_record_write(record, 1);
@@ -167,14 +166,13 @@ bool save_init(void)
         }
 
         record = save_record_get();
-        if (record->sum != (u8)byte_sum((u8 *)record, CHECKED_BYTES))
+        if (record->phase.bytes.sum != (u8)byte_sum(record, CHECKED_BYTES))
         {
-            /* Clears the word with the phase and what follows it. */
             record->score = DEFAULT_RECORD_SCORE;
-            *(u32 *)&record->phase = DEFAULT_RECORD_PHASE;
+            record->phase.word = DEFAULT_RECORD_PHASE;
         }
 
-        if (save->opts.sum == (u8)byte_sum((u8 *)&save->opts, CHECKED_BYTES))
+        if (save->opts.sum == (u8)byte_sum(&save->opts, CHECKED_BYTES))
         {
             gSys.lang = save->opts.lang;
             gSys.easySleep = save->opts.easySleep;
@@ -283,7 +281,7 @@ bool save_slot_write_at_once(u32 mode, u8 songMask, u8 *songs)
         save->slotsUsed |= 1 << gSaveSlotCtl.bits.slot;
         save->slots[gSaveSlotCtl.bits.slot].index = gSaveSlotCtl.bits.slot;
         save->slots[gSaveSlotCtl.bits.slot].sum =
-            byte_sum((u8 *)&save->slots[gSaveSlotCtl.bits.slot].data, sizeof(struct SaveData));
+            byte_sum(&save->slots[gSaveSlotCtl.bits.slot].data, sizeof(struct SaveData));
         save->slots[gSaveSlotCtl.bits.slot].tag[0] = 'A';
         save->slots[gSaveSlotCtl.bits.slot].tag[1] = 'D';
 
@@ -386,7 +384,7 @@ void save_slot_update(u32 mode)
         save->slotsUsed |= 1 << gSaveSlotCtl.bits.slot;
         save->slots[gSaveSlotCtl.bits.slot].index = gSaveSlotCtl.bits.slot;
         save->slots[gSaveSlotCtl.bits.slot].sum =
-            byte_sum((u8 *)&save->slots[gSaveSlotCtl.bits.slot].data, sizeof(struct SaveData));
+            byte_sum(&save->slots[gSaveSlotCtl.bits.slot].data, sizeof(struct SaveData));
         save->slots[gSaveSlotCtl.bits.slot].tag[0] = 'A';
         save->slots[gSaveSlotCtl.bits.slot].tag[1] = 'D';
 
@@ -540,15 +538,14 @@ void save_image_format(void)
     save->opts.easySleep = 0;
     save->opts.rumble = 0;
     save->opts.autoSleep = 0;
-    save->opts.sum = byte_sum((u8 *)&save->opts, CHECKED_BYTES);
+    save->opts.sum = byte_sum(&save->opts, CHECKED_BYTES);
 
     record = save_record_get();
 
-    /* Clears the word with the phase and what follows it. */
     record->score = DEFAULT_RECORD_SCORE;
-    *(u32 *)&record->phase = DEFAULT_RECORD_PHASE;
+    record->phase.word = DEFAULT_RECORD_PHASE;
 
-    record->sum = byte_sum((u8 *)record, CHECKED_BYTES);
+    record->phase.bytes.sum = byte_sum(record, CHECKED_BYTES);
 
     for (player = 0; player < 2; player++)
         music_stop(player);
@@ -695,7 +692,7 @@ bool save_options_write(void)
     REG_KEYCNT &= ~KEY_IRQ_ENABLE;
     REG_JOYCNT &= ~JOY_IRQ_ENABLE;
 
-    save->opts.sum = byte_sum((u8 *)&save->opts, CHECKED_BYTES);
+    save->opts.sum = byte_sum(&save->opts, CHECKED_BYTES);
 
     firstBlock = 1;
     block = (struct EepromBlock *)&gSaveFile->opts;
@@ -778,7 +775,7 @@ bool save_record_write(struct ScoreRecord *record, u8 keepSound)
     REG_KEYCNT &= ~KEY_IRQ_ENABLE;
     REG_JOYCNT &= ~JOY_IRQ_ENABLE;
 
-    record->sum = byte_sum((u8 *)record, CHECKED_BYTES);
+    record->phase.bytes.sum = byte_sum(record, CHECKED_BYTES);
 
     eepromBlock = EEPROM_BLOCK_COUNT - 1;
     blockPtr = (struct EepromBlock *)record;
