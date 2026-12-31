@@ -3213,18 +3213,38 @@ u32 PauseMenu::layer_step(struct BgLayer *layer, u8 bg)
     return result;
 }
 
-/* Window 0 covers the lines that the page has left */
-static void win0v_follow_page(struct PauseMenu *menu)
+/* At each VBlank: starts the DMA that gives WIN0 its edges in each line. */
+static void pause_circle_window_vblank(void)
 {
-    s32 pos;
-    u16 height;
+    DMA_START(0, gCircleWindowNext, REG_ADDR_WIN0H, DMA_EACH_HBLANK(DMA_DEST_FIXED, 1));
+}
 
-    pos = menu->layers[1].pos;
-    height = abs(pos);
-    if (pos <= 0)
-        REG_BUF_WIN0V = height;
+/* Draws the levels of the bros on the overview. */
+u16 *PauseMenu::draw_bro_levels(u16 *oam)
+{
+    s32 i;
+
+    for (i = 0; i < 2; i++)
+        oam = draw_number_sprites(NUMBER_CENTERED, gParty->bros[i].level, oam, 168 - i * 96, 56, 2, -1, -1);
+
+    return oam;
+}
+
+/* Window 0 or 1 covers the upper -value lines of the screen, or the
+ * lower value lines. */
+void PauseMenu::window_v_follow(s16 value, u8 index)
+{
+    s32 absValue = value;
+    u16 magnitude;
+
+    if (value < 0)
+        absValue = -value;
+    magnitude = absValue;
+
+    if (value <= 0)
+        (&REG_BUF_WIN0V)[index] = magnitude;
     else
-        REG_BUF_WIN0V = WIN_RANGE(SCREEN_HEIGHT - height, SCREEN_HEIGHT);
+        (&REG_BUF_WIN0V)[index] = WIN_RANGE(SCREEN_HEIGHT - magnitude, SCREEN_HEIGHT);
 }
 
 /* The page of a bro shows him in a round window */
@@ -3287,7 +3307,7 @@ void PauseMenu::transition_step()
         slide = slider_step();
         layer_step(&layers[1], 2);
         layer_step(&layers[2], 1);
-        win0v_follow_page(this);
+        window_v_follow(layers[1].pos, 0);
 
         switch (slide)
         {
@@ -3321,7 +3341,7 @@ void PauseMenu::transition_step()
         slide = slider_step();
         layer_step(&layers[1], 2);
         layer_step(&layers[2], 1);
-        win0v_follow_page(this);
+        window_v_follow(layers[1].pos, 0);
 
         switch (slide)
         {
@@ -3345,7 +3365,7 @@ void PauseMenu::transition_step()
         slide = slider_step();
         layer_step(&layers[1], 2);
         layer_step(&layers[2], 1);
-        win0v_follow_page(this);
+        window_v_follow(layers[1].pos, 0);
 
         switch (slide)
         {
@@ -3383,7 +3403,7 @@ void PauseMenu::transition_step()
         if (test_flag(gGameVars->roomFlags, NULL, FLAG_MAP_BG0))
             layer_step(&layers[3], 0);
 
-        win0v_follow_page(this);
+        window_v_follow(layers[1].pos, 0);
 
         switch (slide)
         {
@@ -3443,23 +3463,6 @@ void PauseMenu::transition_step()
     REG_BUF_BG3HOFS = (u8)layers[0].x;
     REG_BUF_BG3VOFS = (u8)layers[0].pos;
     REG_BUF_DISPCNT = dispcnt;
-}
-
-/* At each VBlank: starts the DMA that gives WIN0 its edges in each line. */
-static void pause_circle_window_vblank(void)
-{
-    DMA_START(0, gCircleWindowNext, REG_ADDR_WIN0H, DMA_EACH_HBLANK(DMA_DEST_FIXED, 1));
-}
-
-/* Draws the levels of the bros on the overview. */
-u16 *PauseMenu::draw_bro_levels(u16 *oam)
-{
-    s32 i;
-
-    for (i = 0; i < 2; i++)
-        oam = draw_number_sprites(NUMBER_CENTERED, gParty->bros[i].level, oam, 168 - i * 96, 56, 2, -1, -1);
-
-    return oam;
 }
 
 /* Draws the texts of the page again, or frees or allocates their buffers, by redraw. */
@@ -4462,23 +4465,6 @@ void PauseMenuView::run()
 
     if (menu->waveFlag != 0)
         menu->title_wave_step();
-}
-
-/* Unused. Window 0 or 1 covers the upper -value lines of the screen, or the
- * lower value lines. */
-void PauseMenu::window_v_follow(s16 value, u8 index)
-{
-    s32 absValue = value;
-    u16 magnitude;
-
-    if (value < 0)
-        absValue = -value;
-    magnitude = absValue;
-
-    if (value <= 0)
-        (&REG_BUF_WIN0V)[index] = magnitude;
-    else
-        (&REG_BUF_WIN0V)[index] = WIN_RANGE(SCREEN_HEIGHT - magnitude, SCREEN_HEIGHT);
 }
 
 void PauseMenu::fade_in()

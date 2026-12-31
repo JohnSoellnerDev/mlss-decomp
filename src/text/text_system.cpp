@@ -64,24 +64,6 @@ typedef void (*TileRoutine)(u8 *tiles, const u8 *src, u16 x, u16 y, u8 stride);
 typedef void (*TileRowRoutine)(u8 *tiles, const u8 *src, u16 x, u16 y, u8 stride, u16 count);
 typedef void (*TileRepeatRoutine)(u8 *tiles, const u8 *src, u16 x, u16 y, u8 stride, u16 count, u16 times);
 
-/* These fill cols x rows tiles at (x, y) with a pattern. */
-static void fill_white(s16 x, s16 y, u8 cols, u8 rows, u8 *tiles)
-{
-    gTileRectFill(tiles, cols + 1, x + 8, y + 8, x + (u16)(cols - 1) * 8, y + (u16)(rows - 1) * 8,
-                  TEXT_FILL_WHITE);
-}
-
-static void fill_blue(s16 x, s16 y, u8 cols, u8 rows, u8 *tiles)
-{
-    gTileRectFill(tiles, cols + 1, x + 8, y + 8, x + (u16)(cols - 1) * 8, y + (u16)(rows - 1) * 8,
-                  TEXT_FILL_BLUE);
-}
-
-static void fill_none(s16 x, s16 y, u8 cols, u8 rows, u8 *tiles)
-{
-    gTileRectFill(tiles, cols + 1, x, y, x + (cols << 3), y + (rows << 3), 0);
-}
-
 extern u32 gDecPowers[6];
 
 static void *format_decimal(void *dst, u16 width, s32 value);
@@ -1561,42 +1543,6 @@ void TextLayer::box_set_pointer(struct TextBox *rec, u32 unused2, u32 unused3, u
     }
 }
 
-/* Empties a box for the next page: fills it, copies it to VRAM and puts the printer back to its first
- * line. */
-void TextLayer::box_new_page(struct TextBox *slot)
-{
-    struct TextBox *printed;
-    s32 yInTile;
-
-    switch (slot->flags & 7)
-    {
-    case TEXT_FRAME_SPEECH:
-    case TEXT_FRAME_SHOUT:
-        fill_white(slot->x % 8, slot->y % 8, slot->width, slot->height, slot->buffer);
-        break;
-    case TEXT_FRAME_PLAQUE:
-        fill_blue(slot->x % 8, slot->y % 8, slot->width, slot->height, slot->buffer);
-        break;
-    default:
-        fill_none(slot->x % 8, slot->y % 8, slot->width, slot->height, slot->buffer);
-        break;
-    }
-
-    dma_copy_or_queue(slot->buffer, slot->buffer - state->bufferOffset,
-                      (slot->width + 1) * ((slot->height + 1) << 2) << 3, 32, DMA_NEXT_VBLANK);
-
-    printed = slot;
-    printed->printer.x = 0;
-    yInTile = printed->y % 8;
-    printed->printer.y = yInTile + 9 + (printed->height - 4 <= 5 ? gTextBoxTopGaps[printed->height - 4] : 3);
-    printed->printer.inLine = 0;
-    printed->printer.text++;
-    printed->printer.tall = 0;
-    printed->printer.wide = 0;
-    printed->printer.align = 0;
-    printed->printer.proportional = 1;
-}
-
 struct TileHeap *TextLayer::get_heap()
 {
     return heap;
@@ -1633,6 +1579,42 @@ void TextLayer::box_fill_blue(u8 *tiles, s16 x, s16 y, u8 cols, u8 rows)
 {
     gTileRectFill(tiles, cols + 1, x + 8, y + 8, x + (u16)(cols - 1) * 8, y + (u16)(rows - 1) * 8,
                   TEXT_FILL_BLUE);
+}
+
+/* Empties a box for the next page: fills it, copies it to VRAM and puts the printer back to its first
+ * line. */
+void TextLayer::box_new_page(struct TextBox *slot)
+{
+    struct TextBox *printed;
+    s32 yInTile;
+
+    switch (slot->flags & 7)
+    {
+    case TEXT_FRAME_SPEECH:
+    case TEXT_FRAME_SHOUT:
+        box_fill_white(slot->buffer, slot->x % 8, slot->y % 8, slot->width, slot->height);
+        break;
+    case TEXT_FRAME_PLAQUE:
+        box_fill_blue(slot->buffer, slot->x % 8, slot->y % 8, slot->width, slot->height);
+        break;
+    default:
+        box_clear(slot->buffer, slot->x % 8, slot->y % 8, slot->width, slot->height);
+        break;
+    }
+
+    dma_copy_or_queue(slot->buffer, slot->buffer - state->bufferOffset,
+                      (slot->width + 1) * ((slot->height + 1) << 2) << 3, 32, DMA_NEXT_VBLANK);
+
+    printed = slot;
+    printed->printer.x = 0;
+    yInTile = printed->y % 8;
+    printed->printer.y = yInTile + 9 + (printed->height - 4 <= 5 ? gTextBoxTopGaps[printed->height - 4] : 3);
+    printed->printer.inLine = 0;
+    printed->printer.text++;
+    printed->printer.tall = 0;
+    printed->printer.wide = 0;
+    printed->printer.align = 0;
+    printed->printer.proportional = 1;
 }
 
 /* Marks the tiles from (left, top) to (right, bottom) of a box as changed, besides those marked already (not
