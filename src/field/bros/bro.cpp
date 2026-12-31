@@ -2930,7 +2930,7 @@ void Bro::land_on_tiles(bool cellStep, bool force)
             s32 front = (posY + (ONE_PIXEL - 1)) & -ONE_PIXEL;
             s32 z = posZ + zOffset;
             u16 inBlocks;
-            u32 slantedBlock;
+            u16 slantedBlock;
             u16 onSlopes;
             u8 corners;
             struct MapTile *backLeft;
@@ -2992,7 +2992,7 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                 }
                 else if (backLeft->blockShape == BLOCK_BACK_LEFT)
                 {
-                    slantedBlock = (*(u32 *)backLeft & 0xF0000) >> 16;
+                    slantedBlock = backLeft->blockShape;
                 }
 
                 if (blockTop >= z + stepUp)
@@ -3045,7 +3045,7 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                     }
                     else if (backRight->blockShape == BLOCK_BACK_RIGHT)
                     {
-                        slantedBlock = (*(u32 *)backRight & 0xF0000) >> 16;
+                        slantedBlock = backRight->blockShape;
                     }
 
                     if (blockTop >= z + stepUp)
@@ -3098,7 +3098,7 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                         }
                         else if (frontLeft->blockShape == BLOCK_FRONT_LEFT)
                         {
-                            slantedBlock = (*(u32 *)frontLeft & 0xF0000) >> 16;
+                            slantedBlock = frontLeft->blockShape;
                         }
 
                         if (blockTop >= z + stepUp)
@@ -3151,7 +3151,7 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                             }
                             else if (frontRight->blockShape == BLOCK_FRONT_RIGHT)
                             {
-                                slantedBlock = (*(u32 *)frontRight & 0xF0000) >> 16;
+                                slantedBlock = frontRight->blockShape;
                             }
 
                             if (blockTop >= z + stepUp)
@@ -4334,7 +4334,7 @@ u8 WaterShot::stop_at_tiles()
                         break;
                     }
 
-                    if (!pass && (*(u32 *)tile << 12) >> 28 < BLOCK_BACK_HALF)
+                    if (!pass && tile->blockShape < BLOCK_BACK_HALF)
                         continue;
                     if (blockBottom < 0 || blockBottom >= top || blockTop <= bottom ||
                         blockBottom >= prevZ + prevZOffset + tileBoxHeight || blockTop <= prevZ)
@@ -4378,7 +4378,7 @@ u8 WaterShot::stop_at_tiles()
                     {
                         solid = pass;
 
-                        switch ((*(u32 *)tile << 12) >> 28)
+                        switch (tile->blockShape)
                         {
                         case BLOCK_BACK_HALF:
                             blockFront -= ONE_CELL / 2;
@@ -4432,7 +4432,7 @@ u8 WaterShot::stop_at_tiles()
                         break;
                     }
 
-                    if (!pass && (*(u32 *)tile << 12) >> 28 < BLOCK_BACK_HALF)
+                    if (!pass && tile->blockShape < BLOCK_BACK_HALF)
                         continue;
                     if (blockBottom < 0 || blockBottom >= top || blockTop <= bottom ||
                         blockBottom >= prevZ + prevZOffset + tileBoxHeight || blockTop <= prevZ)
@@ -4472,7 +4472,7 @@ u8 WaterShot::stop_at_tiles()
                     {
                         solid = pass;
 
-                        switch ((*(u32 *)tile << 12) >> 28)
+                        switch (tile->blockShape)
                         {
                         case BLOCK_FRONT_HALF:
                             blockBack += ONE_CELL / 2;
@@ -4526,7 +4526,7 @@ u8 WaterShot::stop_at_tiles()
                         break;
                     }
 
-                    if (!pass && (*(u32 *)tile << 12) >> 28 < BLOCK_BACK_HALF)
+                    if (!pass && tile->blockShape < BLOCK_BACK_HALF)
                         continue;
                     if (blockBottom < 0 || blockBottom >= top || blockTop <= bottom ||
                         blockBottom >= prevZ + prevZOffset + tileBoxHeight || blockTop <= prevZ)
@@ -4570,7 +4570,7 @@ u8 WaterShot::stop_at_tiles()
                     {
                         solid = pass;
 
-                        switch ((*(u32 *)tile << 12) >> 28)
+                        switch (tile->blockShape)
                         {
                         case BLOCK_BACK_HALF:
                             blockFront -= ONE_CELL / 2;
@@ -4624,7 +4624,7 @@ u8 WaterShot::stop_at_tiles()
                         break;
                     }
 
-                    if (!pass && (*(u32 *)tile << 12) >> 28 < BLOCK_BACK_HALF)
+                    if (!pass && tile->blockShape < BLOCK_BACK_HALF)
                         continue;
                     if (blockBottom < 0 || blockBottom >= top || blockTop <= bottom ||
                         blockBottom >= prevZ + prevZOffset + tileBoxHeight || blockTop <= prevZ)
@@ -4664,7 +4664,7 @@ u8 WaterShot::stop_at_tiles()
                     {
                         solid = pass;
 
-                        switch ((*(u32 *)tile << 12) >> 28)
+                        switch (tile->blockShape)
                         {
                         case BLOCK_BACK_HALF:
                             blockFront -= ONE_CELL / 2;

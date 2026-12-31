@@ -162,9 +162,7 @@ u8 PaletteFader::anim_start(u8 useSlot, u16 anim, u8 attr, u16 unused4, u16 unus
     slots[slot].step = 0;
     slots[slot].extraStep = 0;
 
-    struct PaletteSlot *e = (struct PaletteSlot *)(slot * sizeof(struct PaletteSlot) + (u32)slots);
-
-    e->colours = new (0, "TPWS", 0) u16[PALETTE_SIZE / sizeof(u16)];
+    slots[slot].colours = new (0, "TPWS", 0) u16[PALETTE_SIZE / sizeof(u16)];
 
     colourIndex = (slots[slot].isObj << 8) + (slots[slot].row << 4);
     CpuCopy32(BG_PALETTE(0) + colourIndex, palettes + colourIndex, PALETTE_SIZE);

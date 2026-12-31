@@ -1659,7 +1659,8 @@ void oam_rows_draw(struct OamNode **cursor, u32 count, s32 x, s32 y, u32 zBits, 
     {
         while (count-- != 0)
         {
-            u16 *attrs = (u16 *)*(u32 *)cursor;
+            u16 *attrs = &(*cursor)->attr0;
+            struct OamNode *node = *cursor;
 
             coord = OAM_Y(*row++ + y);
             attrs[0] = coord | *row++ | attr0;
@@ -1667,41 +1668,41 @@ void oam_rows_draw(struct OamNode **cursor, u32 count, s32 x, s32 y, u32 zBits, 
             attrs[1] = coord | *row++;
             attrs[2] = *row;
             coord = *row++ & OAM_PRIORITY(3);
-            ((struct OamNode *)attrs)->key = (coord << 20) | zBits;
-            attrs[3] = 0;
-            *(u32 *)cursor = (u32)((struct OamNode *)*(u32 *)cursor)->next;
+            node->key = (coord << 20) | zBits;
+            node->attr3 = 0;
+            *cursor = (*cursor)->next;
         }
     }
     else
     {
         while (count-- != 0)
         {
-            u16 *node = (u16 *)*(u32 *)cursor;
-            u16 *oam;
+            u16 *attrs = &(*cursor)->attr0;
+            struct OamNode *node;
             u32 affine;
 
             coord = OAM_Y(*row++ + y);
             affine = *row & OAM_AFFINE_ON;
-            oam = node;
+            node = *cursor;
 
             if (affine)
             {
-                oam[0] = coord | *row++ | attr0;
+                attrs[0] = coord | *row++ | attr0;
                 coord = OAM_X(x - *row++);
-                oam[1] = coord | *row++;
+                attrs[1] = coord | *row++;
             }
             else
             {
-                oam[0] = coord | *row++ | attr0;
+                attrs[0] = coord | *row++ | attr0;
                 coord = OAM_X(x - *row++);
-                oam[1] = coord | (*row++ ^ OAM_HFLIP);
+                attrs[1] = coord | (*row++ ^ OAM_HFLIP);
             }
 
-            node[2] = *row;
+            attrs[2] = *row;
             coord = *row++ & OAM_PRIORITY(3);
-            ((struct OamNode *)oam)->key = (coord << 20) | zBits;
-            oam[3] = 0;
-            *(u32 *)cursor = (u32)((struct OamNode *)*(u32 *)cursor)->next;
+            node->key = (coord << 20) | zBits;
+            node->attr3 = 0;
+            *cursor = (*cursor)->next;
         }
     }
 }

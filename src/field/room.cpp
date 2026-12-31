@@ -2172,25 +2172,23 @@ static const char *sItemMessageStart = "\xFF\x0B\x01\xFF\x35\xFF\x41\xFF\x25";
 
 /* Writes the message that names an item from a block and shows it in a moment. Coins
  * have none. */
-void Room::build_item_message(u32 unused, u32 kind, u32 id, u32 flag)
+void Room::build_item_message(u32 unused, s32 kind, u32 id, u32 flag)
 {
     u8 *name = NULL;
     u8 *dst;
     const char *prefix;
-    u32 offset;
-    u32 names;
 
     if (kind >= DROP_MUSHROOM && kind <= DROP_GREEN_PEPPER)
     {
-        /* gItemTable[id].names[gSys.lang][0], which loads the address of the table before the offset */
-        offset = id * sizeof(struct ItemEntry);
-        names = gItemTable;
-        names += 12;
-        name = *(*(u8 ****)(offset + names))[gSys.lang];
+        const struct ItemEntry *item = &gItemTable[id]; /* not used */
+
+        name = gItemTable[id].names[gSys.lang][0];
     }
-    else if ((s32)kind >= DROP_BEAN)
+    else if (kind >= DROP_BEAN)
     {
-        name = *(&gBeanTable->names)[id * 3][gSys.lang];
+        const struct KeyItemEntry *bean = &gBeanTable[id]; /* not used */
+
+        name = gBeanTable[id].names[gSys.lang][0];
     }
 
     if (name != NULL)

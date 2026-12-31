@@ -124,15 +124,13 @@ void draw_text_line(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
  * given. */
 const u8 *menu_gfx_get(u32 idx, u32 *len_out)
 {
-    u32 off = idx * sizeof(u32);
-    const u8 *base = gMenuGfx;
-    const u8 *entry = *(u32 *)(base + off) + base;
+    const u8 *entry = gMenuGfx + ((u32 *)gMenuGfx)[idx];
 
     if (len_out != NULL)
     {
-        const u8 *ends = base + 4;
+        const u8 *end = gMenuGfx + ((u32 *)gMenuGfx)[idx + 1];
 
-        *len_out = *(u32 *)(ends + off) + base - entry;
+        *len_out = end - entry;
     }
 
     return entry;

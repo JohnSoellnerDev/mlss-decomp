@@ -564,7 +564,7 @@ public:
     void write_save();
     u32 find_bean_spot(struct FieldObj *entry);
     void show_popup(s32 x, s32 y, s32 z, s32 h, s32 drop, bool unused, bool sound);
-    void build_item_message(u32 unused, u32 kind, u32 id, u32 flag);
+    void build_item_message(u32 unused, s32 kind, u32 id, u32 flag);
     void load_palettes(u16 id);
     void create_sprites(u16 def);
     void build_entries(u32 def);

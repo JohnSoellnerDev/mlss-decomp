@@ -1853,12 +1853,17 @@ void oam_nodes_sort(struct OamNode *list, struct OamNode *stop)
     struct OamNode *lastMoved;
     struct OamNode *before;
     struct OamNode *after;
+    u32 leftKey;
+    u32 key;
 
     do
     {
         left = node->prev;
         lastMoved = NULL;
-        while (left->key > node->key)
+        leftKey = left->key;
+        key = node->key;
+
+        while (leftKey > key)
         {
             before = left->prev;
             after = node->next;
@@ -1870,6 +1875,7 @@ void oam_nodes_sort(struct OamNode *list, struct OamNode *stop)
             node->next = left;
             lastMoved = left;
             left = node->prev;
+            leftKey = left->key;
         }
 
         if (lastMoved != NULL)

@@ -3624,7 +3624,7 @@ void Room::bros_check_buttons()
 
         if (front->posZ == floor)
         {
-            if ((*(u32 *)tile << 29) >> 29 >= TILE_RISES_RIGHT)
+            if (tile->floorSlope >= TILE_RISES_RIGHT)
                 (back->button->blockReasons |= BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO);
 
             if (pairMove == PAIR_MOVE_NONE && front->index == 1 && tile->floorSlope == TILE_HARD &&
@@ -3635,8 +3635,8 @@ void Room::bros_check_buttons()
         }
         else if (front->posZ == blockTop)
         {
-            if ((*(u32 *)tile << 12) >> 28 >= TILE_RISES_RIGHT &&
-                (*(u32 *)tile << 12) >> 28 <= TILE_RISES_BACK)
+            if (tile->blockShape >= TILE_RISES_RIGHT &&
+                tile->blockShape <= TILE_RISES_BACK)
             {
                 back->button->blockReasons |= BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO;
             }

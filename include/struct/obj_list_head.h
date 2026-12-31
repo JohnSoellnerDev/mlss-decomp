@@ -14,7 +14,18 @@ struct OamNode
     u16 attr1; /* OBJ attribute 1: screen x (low 9 bits), flips or matrix, size */
     u16 attr2; /* OBJ attribute 2: palette, priority and tile */
     u16 attr3; /* 0: the node goes to the OAM, OAM_NODE_UNUSED: it does not */
-    u32 key;   /* they are sorted by: the priority, then the depth */
+
+    union
+    {
+        u32 key; /* they are sorted by */
+
+        struct
+        {
+            u32 depth : 30;
+            u32 prio  : 2;
+        } keyBits;
+    };
+
     struct OamNode *prev;
     struct OamNode *next;
 };

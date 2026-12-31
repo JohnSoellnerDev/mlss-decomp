@@ -409,7 +409,7 @@
 08025F3C write_save__4Room thumb
 080261D4 find_bean_spot__4RoomP8FieldObj thumb
 080262E0 show_popup__4RoomiiiiibT6 thumb
-08026430 build_item_message__4RoomUiUiUiUi thumb
+08026430 build_item_message__4RoomUiiUiUi thumb
 08026508 load_palettes__4RoomUs thumb
 08026600 create_sprites__4RoomUs thumb
 080267D4 build_entries__4RoomUi thumb
