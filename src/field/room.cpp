@@ -2049,11 +2049,8 @@ void Room::write_save()
     }
     else
     {
-        s32 dir;
-
         partner->room = leftBroRoom;
-        dir = leftBroDir;
-        ((s8 *)partner)[2] = (((s8 *)partner)[2] & ~7) | dir;
+        partner->dir = leftBroDir;
         partner->x = leftBroX / ONE_PIXEL;
         partner->y = leftBroY / ONE_PIXEL;
         partner->z = leftBroZ / ONE_PIXEL;

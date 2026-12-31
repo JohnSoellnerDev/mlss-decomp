@@ -21,8 +21,9 @@ struct SaveOpts
 struct SaveBro
 {
     u16 room;
-    u16 dir  : 3;
-    u16 rest : 13;
+    u8 dir : 3;
+    u8     : 5;
+    u8 filler3;
     s16 x;
     s16 y;
     s16 z;
