@@ -53,9 +53,6 @@ extern const struct BattleGfxSizes gBattleGfxSizes[];
 extern u16 gItemSpriteList[];
 struct SpriteNode;
 
-/* In a preload list: ends the resource groups; single resource ids follow. */
-#define PRELOAD_GROUPS_END 0xFFFF
-
 /* Ends the single ids of a preload list. */
 #define PRELOAD_LIST_END 0
 

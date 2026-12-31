@@ -11,8 +11,6 @@
 #include "system/ram_routines.h"
 
 #define BANNER_ANIM_LEVEL_CLEAR 0x2E /* its second word is 6 further */
-#define BANNER_HOLD_FRAMES      80
-#define BANNER_Y                80
 
 /* Returns 1 when it has been shown long enough. */
 s32 SlideBanner::step()

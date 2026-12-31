@@ -16,16 +16,6 @@
 #include "struct/sprite_node.h"
 #include "system/sound.h"
 
-enum QueenBeanWaveEffect
-{
-    EFFECT_QUEEN_BEAN_LIGHT_FAR_ARM = 0x2811, /* light gathers in the raised fist */
-    EFFECT_QUEEN_BEAN_LIGHT_NEAR_ARM = 0x2829,
-    EFFECT_QUEEN_BEAN_LIGHT_ARMS = 0x2841,
-    EFFECT_QUEEN_BEAN_HITS_FAR_ARM = 0x28AD, /* a flash on the ground, the map shakes */
-    EFFECT_QUEEN_BEAN_HITS_NEAR_ARM = 0x28C6,
-    EFFECT_QUEEN_BEAN_HITS_ARMS = 0x28DF
-};
-
 static void queen_bean_wave_a_spread(struct Actor *self);
 static void queen_bean_wave_a_raise(struct Actor *self);
 static void queen_bean_wave_a_strike(struct Actor *self);

@@ -11,8 +11,6 @@
 #include "system/ram_routines.h"
 
 #define BANNER_ANIM_GAME_OVER 0x4B
-#define BANNER_HOLD_FRAMES    80
-#define BANNER_Y              80
 
 /* The banner of a lost game in the other levels */
 GameOverBanner::GameOverBanner()

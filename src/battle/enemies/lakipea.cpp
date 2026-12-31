@@ -40,16 +40,6 @@ enum LakipeaAction
     LAKIPEA_THROWS_AT_LUIGI = 9
 };
 
-enum SharpeaAction
-{
-    SHARPEA_STANDS = 0,
-    SHARPEA_RUNS = 2,
-    SHARPEA_HOPS = 3, /* one picture */
-    SHARPEA_CHARGES = 4,
-    SHARPEA_BACKS_OFF = 5,
-    SHARPEA_UNCURLS = 6 /* out of the egg */
-};
-
 #define SPRITE_SHARPEA_EGG        0x4070 /* a Sharpea that has curled up */
 #define SHARPEA_EGG_SPINS         2
 #define EFFECT_SHARPEA_EGG_BREAKS 0xC6E /* dust */

@@ -5,6 +5,9 @@
 
 struct Sprite;
 
+#define BANNER_HOLD_FRAMES 80
+#define BANNER_Y           80
+
 /* The banners at the end of a level of the mine cart game. Positions are 24.8. */
 
 enum SlideBannerState

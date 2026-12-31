@@ -13,9 +13,6 @@
 /* The first animation of SPRITE_CART_BANNERS for each banner; one more for each language */
 #define BANNER_ANIM_CLEARED 0x22
 
-#define BANNER_HOLD_FRAMES 80
-#define BANNER_Y           80
-
 ZoomBanner::ZoomBanner()
 {
     sprite = sprite_new(4, SPRITE_CART_BANNERS, 1, -1, -1, -1, -1);

@@ -57,14 +57,6 @@ enum RoyAction
     ROY_WALKS_HOME = 16
 };
 
-enum ShellEffect
-{
-    EFFECT_ROY_LEAPS = 0x2734,
-    EFFECT_ROY_LANDS = 0x273D, /* the map shakes, dust all around */
-    EFFECT_SPIN_DUST_LEFT = 0x27A9,
-    EFFECT_SPIN_DUST_RIGHT = 0x27B2
-};
-
 /* The task roy_quake_landed starts (draw_task_add) to run shock_wave_tile_task. */
 struct ShockWaveTask
 {

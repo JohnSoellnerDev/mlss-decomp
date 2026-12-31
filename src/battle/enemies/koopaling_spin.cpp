@@ -43,14 +43,6 @@ enum ShellPath
     SHELL_ROUND_FIELD = 3
 };
 
-enum ShellEffect
-{
-    EFFECT_ROY_LEAPS = 0x2734,
-    EFFECT_ROY_LANDS = 0x273D, /* the map shakes, dust all around */
-    EFFECT_SPIN_DUST_LEFT = 0x27A9,
-    EFFECT_SPIN_DUST_RIGHT = 0x27B2
-};
-
 #define SE_SHELL_SPIN 0xDB
 
 static void koopaling_spin_there_and_back(struct Actor *obj);

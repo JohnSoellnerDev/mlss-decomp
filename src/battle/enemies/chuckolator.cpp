@@ -17,31 +17,6 @@
 #include "struct/sprite.h"
 #include "system/sound.h"
 
-/* The Chuckolator has four forms, each with a sprite of its own and other actions: with a sword and a shield,
- * a gun and the shield, the sword and the gun, and at last without arms. */
-enum ChuckolatorAction
-{
-    /* all forms */
-    CHUCKOLATOR_STANDS = 0,
-    CHUCKOLATOR_IS_HIT = 1,
-
-    /* with the sword */
-    CHUCKOLATOR_WALKS = 4, /* also back home after the wave */
-    CHUCKOLATOR_RAISES_SWORD = 5,
-    CHUCKOLATOR_STRIKES = 6,
-    CHUCKOLATOR_CATCHES_WAVE = 8,
-
-    /* the first of the seven actions of a shot, with the shield or with the sword */
-    CHUCKOLATOR_SHOOTS_WITH_SHIELD = 3,
-    CHUCKOLATOR_SHOOTS_WITH_SWORD = 9,
-
-    /* without arms */
-    CHUCKOLATOR_BARE_GETS_READY = 2,
-    CHUCKOLATOR_BARE_WALKS = 3,
-    CHUCKOLATOR_BARE_RAMS = 4,
-    CHUCKOLATOR_BARE_WALKS_HOME = 5
-};
-
 /* The actions of a shot, counted from work[TURN_ACTION] */
 enum ChuckolatorShootAction
 {
@@ -58,26 +33,6 @@ enum ChuckolatorShotAction
 {
     CHUCKOLATOR_SHOT_FLIES = 0,
     CHUCKOLATOR_SHOT_SHOWS_FACE = 1 /* behind the hero */
-};
-
-enum ChuckolatorSprite
-{
-    SPRITE_CHUCKOLATOR_WAVE = 0x408A,
-    SPRITE_CHUCKOLATOR_SHOT_AT_MARIO = 0x408B,
-    SPRITE_CHUCKOLATOR_SHOT_AT_LUIGI = 0x408C
-};
-
-enum ChuckolatorEffect
-{
-    /* drops that splash */
-    EFFECT_CHUCKOLATOR_STRIKES = 0xD7A,
-    EFFECT_CHUCKOLATOR_WAVE_BREAKS = 0xD82,
-    EFFECT_CHUCKOLATOR_FIRES_AT_MARIO = 0xD92,
-    EFFECT_CHUCKOLATOR_FIRES_AT_LUIGI = 0xD9A,
-
-    /* dust */
-    EFFECT_CHUCKOLATOR_STEP = 0xDB2,
-    EFFECT_CHUCKOLATOR_STEP_BACK = 0xDBB
 };
 
 static void chuckolator_wave_start(struct Actor *obj);

@@ -52,28 +52,6 @@ enum HoleAction
     HOLE_CLOSES = 2
 };
 
-/* The bats are FX_SPRITE_BAT. */
-enum CacklettaSprite
-{
-    SPRITE_CACKLETTA_SIDE = 0x40BE,
-    SPRITE_CACKLETTA_FRONT = 0x40BF,
-    SPRITE_HOLE = 0x40C0,
-    SPRITE_HOLE_BACK = 0x40C1, /* the half behind the hero who has fallen in */
-    SPRITE_THUNDER = 0x40C2
-};
-
-enum CacklettaEffect
-{
-    EFFECT_HOLES_THROWN = 0x11B8,  /* the screen changes its colour, the map shakes */
-    EFFECT_THUNDER_POINT = 0x11E6, /* it gets dark */
-    EFFECT_THUNDER_FLASH = 0x11F0,
-    EFFECT_THUNDER_STRIKES = 0x1202, /* sparks on the ground */
-    EFFECT_BATS_SWIRL_UP = 0x1B78,
-    EFFECT_HOLES = 0x2C7D /* blue lightning now and then, the map shakes */
-};
-
-#define SE_THUNDER_HOLE 0x15D
-
 /* A sprite's depth: SPRITE_ORDER_DEFAULT unless placed against another. */
 #define SPRITE_ORDER_DEFAULT 0x400
 

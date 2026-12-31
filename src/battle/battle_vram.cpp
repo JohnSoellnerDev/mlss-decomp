@@ -52,9 +52,6 @@
 /* Resource ids (sprite_load_tile_map): bits 12-15 pick the bank ((id >> 12) - 1), bits 0-11 the entry. */
 #define RES_BANK_MASK 0xF000
 
-/* In a preload list: ends the resource groups; single resource ids follow. */
-#define PRELOAD_GROUPS_END 0xFFFF
-
 /* Makes the sprites of the battlers, the fixed actors and the pool of actors, all hidden. */
 void battle_create_sprites(void)
 {

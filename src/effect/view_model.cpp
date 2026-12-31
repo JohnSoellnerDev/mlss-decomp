@@ -13,22 +13,6 @@
 #include "system/ram_routines.h"
 #include "system/task.h"
 
-/* A vertex of a model: its position as drawn, worked out from the one of the source triangles */
-struct ModelVertex
-{
-    struct Vec3 pos;
-    const struct Vec3 *src;
-};
-
-/* A triangle of a model: its corners (in the source triangles the positions, in the built model the pos of
- * its vertices) and the tile or colour it is drawn with */
-struct ModelFace
-{
-    const struct Vec3 *v[3];
-    u16 tile;
-    u16 filler;
-};
-
 /* The same with every face in a colour of its own, shaded by a light (view_model_build) */
 struct ViewModel
 {
