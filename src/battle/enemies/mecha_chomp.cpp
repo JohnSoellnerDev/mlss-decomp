@@ -165,14 +165,14 @@ static void mecha_chomp_launch_shoot(struct Actor *obj)
     chain->drawGroup = obj->drawGroup;
     chain->state = chomp_chain_follow;
 
-    chainLink = (struct SpriteNode *)&chain->nodes;
+    chainLink = &chain->pos;
     chain->node = draw_node_take();
     chain->node->sprite = chain->sprite;
     chain->node->chain = chainLink;
 
     for (i = 0; i < 5; i++)
     {
-        chainLink->next = sprite_node_alloc(chain->posX, chain->posY, chain->posZ);
+        chainLink->next = sprite_node_alloc(chain->pos.x, chain->pos.y, chain->pos.z);
         chainLink = chainLink->next;
     }
 
@@ -208,13 +208,13 @@ static void chomp_head_fly(struct Actor *obj)
     obj->motionStart = 0;
     start_motion(obj);
 
-    chomp_chain_set_end(obj->child, obj->posX, obj->posY, obj->posZ);
+    chomp_chain_set_end(obj->child, obj->pos.x, obj->pos.y, obj->pos.z);
     obj->state = chomp_head_arrive;
 }
 
 static void chomp_head_wait(struct Actor *obj)
 {
-    chomp_chain_set_end(obj->child, obj->posX, obj->posY, obj->posZ);
+    chomp_chain_set_end(obj->child, obj->pos.x, obj->pos.y, obj->pos.z);
     if (--obj->timer <= 0)
     {
         struct Actor *chomp = &obj->part->body;
@@ -271,7 +271,7 @@ static void chomp_chain_follow(struct Actor *obj)
     spanX = endX - startX;
     spanY = endY - startY;
     spanZ = endZ - startZ;
-    for (node = (struct SpriteNode *)&obj->nodes, i = 1; node != NULL; node = node->next, i++)
+    for (node = &obj->pos, i = 1; node != NULL; node = node->next, i++)
     {
         s32 x = spanX * i / 6 + startX;
         s32 y = spanY * i / 6 + startY;
@@ -432,7 +432,7 @@ static void mecha_chomp_launch_end(struct Actor *obj)
 
 static void chomp_head_arrive(struct Actor *obj)
 {
-    chomp_chain_set_end(obj->child, obj->posX, obj->posY, obj->posZ);
+    chomp_chain_set_end(obj->child, obj->pos.x, obj->pos.y, obj->pos.z);
     if (obj->motionLeft == 0)
     {
         obj->timer = 30;
@@ -442,7 +442,7 @@ static void chomp_head_arrive(struct Actor *obj)
 
 static void chomp_head_return(struct Actor *obj)
 {
-    chomp_chain_set_end(obj->child, obj->posX, obj->posY, obj->posZ);
+    chomp_chain_set_end(obj->child, obj->pos.x, obj->pos.y, obj->pos.z);
     if (obj->motionLeft == 0)
     {
         actor_release(obj->child);
@@ -464,7 +464,7 @@ static s32 chomp_head_hit_by_jump(struct Actor *obj, struct Actor *owner, s32 fa
     if (result != CONTACT_PARRIED)
         return result;
 
-    bro_attack_hit(owner, obj, obj->posX / ONE_PIXEL, obj->posZ / ONE_PIXEL,
+    bro_attack_hit(owner, obj, obj->pos.x / ONE_PIXEL, obj->pos.z / ONE_PIXEL,
                    (owner->part->id == PART_ID_MARIO ? HIT_MARIO : HIT_LUIGI) | HIT_HAMMER | HIT_COUNTER);
     sprite_set_action(obj, CHOMP_HEAD_IS_HIT, SAME_SPRITE, 0);
     obj->timer = 8;

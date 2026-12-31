@@ -120,7 +120,7 @@ static void cackletta_holes_create(struct Actor *obj)
         child->state = hole_open;
         child->state(child);
         child->holeSpot = gHoleSpots[0][0];
-        child->vz = 0;
+        child->pos.vz = 0;
 
         child = actor_spawn_child(obj, SPRITE_HOLE, NULL);
         child->noShadow = 1;
@@ -128,10 +128,10 @@ static void cackletta_holes_create(struct Actor *obj)
         child->state = hole_open;
         child->state(child);
         child->holeSpot = gHoleSpots[1][0];
-        child->vz = 1;
+        child->pos.vz = 1;
 
         play_sound(SE_THUNDER_HOLE, -1);
-        effect_spawn_at(EFFECT_HOLES, obj->posX / ONE_PIXEL, obj->posY / ONE_PIXEL, obj->posZ / ONE_PIXEL,
+        effect_spawn_at(EFFECT_HOLES, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL, obj->pos.z / ONE_PIXEL,
                         obj);
         obj->state = cackletta_holes_laugh;
     }
@@ -160,7 +160,7 @@ static void cackletta_holes_watch(struct Actor *obj)
 
     if (--obj->work[HOLES_EFFECT_TIMER] < 0)
     {
-        effect_spawn_at(EFFECT_HOLES, obj->posX / ONE_PIXEL, obj->posY / ONE_PIXEL, obj->posZ / ONE_PIXEL,
+        effect_spawn_at(EFFECT_HOLES, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL, obj->pos.z / ONE_PIXEL,
                         obj);
         obj->work[HOLES_EFFECT_TIMER] = rand_below(10, mt19937_next()) + 50;
     }
@@ -205,7 +205,7 @@ static void cackletta_holes_watch(struct Actor *obj)
     case 1:
         if (obj->child->child != NULL)
         {
-            if (obj->child->posY < obj->child->child->posY)
+            if (obj->child->pos.y < obj->child->child->pos.y)
                 obj->child->child->sprite->depth = obj->child->sprite->depth - 3;
             else
                 obj->child->child->sprite->depth = obj->child->sprite->depth + 1;
@@ -213,7 +213,7 @@ static void cackletta_holes_watch(struct Actor *obj)
         break;
 
     case 2:
-        if (obj->child->child->posY < obj->child->posY)
+        if (obj->child->child->pos.y < obj->child->pos.y)
             obj->child->sprite->depth = obj->child->child->sprite->depth - 3;
         else
             obj->child->sprite->depth = obj->child->child->sprite->depth + 1;
@@ -232,8 +232,8 @@ static void hole_open(struct Actor *obj)
     sprite_set_action(obj, HOLE_OPENS, SPRITE_HOLE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
 
-    obj->vx = rand_below(0, mt19937_next()) + 20; /* flights to go */
-    obj->vy = 0;
+    obj->pos.vx = rand_below(0, mt19937_next()) + 20; /* flights to go */
+    obj->pos.vy = 0;
     obj->drawGroup = 127;
 
     obj->state = hole_ready;
@@ -278,7 +278,7 @@ static void hole_wander(struct Actor *obj)
         if (frame == obj->sprite->frameCount)
             frame = 0;
         sprite_set_anim(back, 0, frame, NULL, 0);
-        obj->work[HOLE_BACK] = (s32)back;
+        obj->work[HOLE_BACK] = back;
         back->objMode = OBJ_MODE_BLEND;
         back->x = obj->sprite->x;
         back->y = obj->sprite->y;
@@ -296,7 +296,7 @@ static void hole_wander(struct Actor *obj)
 
     if (obj->arrived)
     {
-        if (obj->vx != 0)
+        if (obj->pos.vx != 0)
         {
             const u8 *spot = obj->holeSpot;
             s32 i;
@@ -305,11 +305,11 @@ static void hole_wander(struct Actor *obj)
             for (i = HOLE_NEXT, count = 1; spot[i] != HOLE_NEXT_END; i++, count++)
             {
                 if (rand_below(count, mt19937_next()) == 0)
-                    obj->holeSpot = gHoleSpots[obj->vz][spot[i]];
+                    obj->holeSpot = gHoleSpots[obj->pos.vz][spot[i]];
             }
 
-            obj->vx--;
-            obj->vy = 0;
+            obj->pos.vx--;
+            obj->pos.vy = 0;
             if (obj->side == SIDE_HERO || obj->side == SIDE_ENEMY)
                 obj->state = hole_next_spot;
         }
@@ -329,7 +329,7 @@ static void hero_fall_into_hole(struct Actor *obj)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *hole = obj->target;
 
-    obj->posZ += obj->dh;
+    obj->pos.z += obj->dh;
     obj->dh -= 0x33;
 
     if (obj->sprite->y >= hole->sprite->y + 32)
@@ -364,7 +364,7 @@ static void hero_drop_from_hole(struct Actor *obj)
         sprite_set_action(obj, ONLY_ACTION,
                           gHeroPoseSprites[world->carrying][0][HURT_BACKWARDS] + ~obj->part->id, 0);
         obj->sprite->hold = 1;
-        obj->baseZ = obj->posZ = gWorld->battleMap->camera_y() * ONE_PIXEL + obj->part->homeY;
+        obj->baseZ = obj->pos.z = gWorld->battleMap->camera_y() * ONE_PIXEL + obj->part->homeY;
 
         if (obj->part->hp != 0)
         {
@@ -411,8 +411,8 @@ static void cackletta_holes_throw(struct Actor *obj)
         sprite_set_action(obj, CACKLETTA_SIDE_THROWS, SPRITE_CACKLETTA_SIDE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
 
-        effect_spawn_at(EFFECT_HOLES_THROWN, obj->posX / ONE_PIXEL, obj->posY / ONE_PIXEL,
-                        obj->posZ / ONE_PIXEL, obj);
+        effect_spawn_at(EFFECT_HOLES_THROWN, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL,
+                        obj->pos.z / ONE_PIXEL, obj);
         obj->state = cackletta_holes_create;
     }
 }

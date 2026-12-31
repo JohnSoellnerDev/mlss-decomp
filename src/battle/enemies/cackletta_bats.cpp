@@ -103,15 +103,15 @@ static void cackletta_bats_prepare(struct Actor *obj)
 
         period = rand_below(20, mt19937_next()) + 70;
         phase = rand_below(period, mt19937_next());
-        obj->vx = ((rand_below(1, mt19937_next()) + 3) << 8) | (period - phase);
+        obj->pos.vx = ((rand_below(1, mt19937_next()) + 3) << 8) | (period - phase);
         half = period / 2;
         phaseB = phase - half;
 
         if (phase < half)
             phaseB = phase + half;
         phase = phaseB;
-        obj->vy = ((rand_below(1, mt19937_next()) + 3) << 8) | (period - phase);
-        obj->vz = rand_below(15, mt19937_next()) + 35;
+        obj->pos.vy = ((rand_below(1, mt19937_next()) + 3) << 8) | (period - phase);
+        obj->pos.vz = rand_below(15, mt19937_next()) + 35;
 
         obj->state = cackletta_bats_send;
     }
@@ -127,65 +127,65 @@ static void cackletta_bats_send(struct Actor *obj)
     path_advance_flagged(obj);
     if (obj->arrived)
     {
-        if (obj->vx & 0xFF)
+        if (obj->pos.vx & 0xFF)
         {
-            obj->vx--;
+            obj->pos.vx--;
         }
-        else if (obj->vx & 0xFF00)
+        else if (obj->pos.vx & 0xFF00)
         {
-            obj->vx -= 0x100;
+            obj->pos.vx -= 0x100;
 
             delay = rand_below(20, mt19937_next()) + 70;
-            obj->vx = delay + obj->vx;
+            obj->pos.vx = delay + obj->pos.vx;
             delay = rand_below(15, mt19937_next()) + 35;
-            obj->vz = delay + obj->vz;
+            obj->pos.vz = delay + obj->pos.vz;
             obj->target = mario;
             shot = actor_spawn_child(obj, FX_SPRITE_BAT, NULL);
             shot->state = bat_mario_start;
             shot->state(shot);
         }
 
-        if (obj->vy & 0xFF)
+        if (obj->pos.vy & 0xFF)
         {
-            obj->vy--;
+            obj->pos.vy--;
         }
-        else if (obj->vy & 0xFF00)
+        else if (obj->pos.vy & 0xFF00)
         {
-            obj->vy -= 0x100;
+            obj->pos.vy -= 0x100;
             delay = rand_below(20, mt19937_next()) + 70;
-            obj->vy = delay + obj->vy;
+            obj->pos.vy = delay + obj->pos.vy;
             delay = rand_below(15, mt19937_next()) + 35;
-            obj->vz = delay + obj->vz;
+            obj->pos.vz = delay + obj->pos.vz;
             obj->target = luigi;
             shot = actor_spawn_child(obj, FX_SPRITE_BAT, NULL);
             shot->state = bat_luigi_start;
             shot->state(shot);
         }
 
-        if (obj->vz != 0)
+        if (obj->pos.vz != 0)
         {
-            obj->vz -= 1;
+            obj->pos.vz -= 1;
         }
-        else if (obj->vx != 0 && obj->vy != 0)
+        else if (obj->pos.vx != 0 && obj->pos.vy != 0)
         {
             delay = rand_below(15, mt19937_next()) + 35;
-            obj->vz = delay + obj->vz;
+            obj->pos.vz = delay + obj->pos.vz;
             obj->target = NULL;
             shot = actor_spawn_child(obj, FX_SPRITE_BAT, NULL);
             shot->state = bat_middle_start;
             shot->state(shot);
         }
 
-        if ((obj->vx | obj->vy | obj->vz) == 0)
+        if ((obj->pos.vx | obj->pos.vy | obj->pos.vz) == 0)
             obj->state = cackletta_bats_end;
     }
 }
 
 static void bat_mario_start(struct Actor *obj)
 {
-    obj->posX = gWorld->battleMap->camera_x() * ONE_PIXEL + 256 * ONE_PIXEL;
-    obj->baseX = obj->posX;
-    obj->posZ = 120 * ONE_PIXEL;
+    obj->pos.x = gWorld->battleMap->camera_x() * ONE_PIXEL + 256 * ONE_PIXEL;
+    obj->baseX = obj->pos.x;
+    obj->pos.z = 120 * ONE_PIXEL;
     obj->baseZ = 120 * ONE_PIXEL;
     obj->shadow = 1;
 
@@ -225,9 +225,9 @@ static void bat_mario_dive(struct Actor *obj)
 
 static void bat_luigi_start(struct Actor *obj)
 {
-    obj->posX = gWorld->battleMap->camera_x() * ONE_PIXEL + 256 * ONE_PIXEL;
-    obj->baseX = obj->posX;
-    obj->posZ = 120 * ONE_PIXEL;
+    obj->pos.x = gWorld->battleMap->camera_x() * ONE_PIXEL + 256 * ONE_PIXEL;
+    obj->baseX = obj->pos.x;
+    obj->pos.z = 120 * ONE_PIXEL;
     obj->baseZ = 120 * ONE_PIXEL;
 
     if (obj->part->hp != 0)
@@ -266,9 +266,9 @@ static void bat_luigi_dive(struct Actor *obj)
 
 static void bat_middle_start(struct Actor *obj)
 {
-    obj->posX = gWorld->battleMap->camera_x() * ONE_PIXEL + 256 * ONE_PIXEL;
-    obj->baseX = obj->posX;
-    obj->posZ = 120 * ONE_PIXEL;
+    obj->pos.x = gWorld->battleMap->camera_x() * ONE_PIXEL + 256 * ONE_PIXEL;
+    obj->baseX = obj->pos.x;
+    obj->pos.z = 120 * ONE_PIXEL;
     obj->baseZ = 120 * ONE_PIXEL;
 
     if (obj->part->hp != 0)
@@ -308,8 +308,8 @@ static void cackletta_bats_dissolve(struct Actor *obj)
         obj->sprite->endMode = ANIM_HOLD_LAST;
 
         play_sound(SE_APPARITION, -1);
-        effect_spawn_at(EFFECT_BATS_SWIRL_UP, obj->posX / ONE_PIXEL, obj->posY / ONE_PIXEL,
-                        obj->posZ / ONE_PIXEL, obj);
+        effect_spawn_at(EFFECT_BATS_SWIRL_UP, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL,
+                        obj->pos.z / ONE_PIXEL, obj);
         obj->state = cackletta_bats_prepare;
     }
 }

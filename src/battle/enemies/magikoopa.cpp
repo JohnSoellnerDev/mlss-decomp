@@ -220,15 +220,15 @@ static void magikoopa_cast_release(struct Actor *obj)
             break;
         }
 
-        tail = (struct SpriteNode *)&head->nodes;
+        tail = &head->pos;
 
         head->node = draw_node_take();
         head->node->sprite = head->sprite;
-        head->node->chain = (struct SpriteNode *)&head->nodes;
+        head->node->chain = &head->pos;
 
         for (i = 0; i < 11; i++)
         {
-            tail->next = sprite_node_alloc(head->posX, head->posY, head->posZ);
+            tail->next = sprite_node_alloc(head->pos.x, head->pos.y, head->pos.z);
             tail = tail->next;
         }
 
@@ -681,20 +681,20 @@ static void ring_place(struct Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s3
 
     spread = gCosineTable[angle & 0xFF] / 64 * radius;
     ringY = gCosineTable[tilt & 0xFF] / 64 * (spread / 256);
-    obj->posX = gSineTable[tilt & 0xFF] / 64 * (spread / 256) + cx;
-    obj->posY = ringY + cy;
-    obj->posZ = gSineTable[angle & 0xFF] / 64 * radius + ch;
+    obj->pos.x = gSineTable[tilt & 0xFF] / 64 * (spread / 256) + cx;
+    obj->pos.y = ringY + cy;
+    obj->pos.z = gSineTable[angle & 0xFF] / 64 * radius + ch;
 
-    screen[0] = obj->posX / ONE_PIXEL;
-    screen[1] = obj->posY / ONE_PIXEL;
-    screen[2] = obj->posZ / ONE_PIXEL;
+    screen[0] = obj->pos.x / ONE_PIXEL;
+    screen[1] = obj->pos.y / ONE_PIXEL;
+    screen[2] = obj->pos.z / ONE_PIXEL;
     world_to_screen(&screen[0], &screen[1], &screen[2], 0);
 
-    obj->child->posX = cx;
-    obj->child->posY = cy;
-    obj->child->posZ = 0;
+    obj->child->pos.x = cx;
+    obj->child->pos.y = cy;
+    obj->child->pos.z = 0;
 
-    for (node = (struct SpriteNode *)&obj->nodes, i = 0; node != NULL; node = node->next, i++)
+    for (node = &obj->pos, i = 0; node != NULL; node = node->next, i++)
     {
         s32 nodeAngle = (angle + (i << 8) / 11);
 
@@ -809,14 +809,14 @@ static void ring_half_follow(struct Actor *obj)
 {
     s32 screenPos[3];
 
-    obj->posX = obj->dx * ONE_PIXEL;
-    obj->posY = obj->dy * ONE_PIXEL;
-    obj->posZ = obj->dh * ONE_PIXEL;
+    obj->pos.x = obj->dx * ONE_PIXEL;
+    obj->pos.y = obj->dy * ONE_PIXEL;
+    obj->pos.z = obj->dh * ONE_PIXEL;
 
     s32 *screen = screenPos;
-    screen[0] = obj->posX / ONE_PIXEL;
-    screen[1] = obj->posY / ONE_PIXEL;
-    screen[2] = obj->posZ / ONE_PIXEL;
+    screen[0] = obj->pos.x / ONE_PIXEL;
+    screen[1] = obj->pos.y / ONE_PIXEL;
+    screen[2] = obj->pos.z / ONE_PIXEL;
     world_to_screen(&screen[0], &screen[1], &screen[2], 0);
 
     if (obj->work[RING_HALF_RELEASED] != 0)

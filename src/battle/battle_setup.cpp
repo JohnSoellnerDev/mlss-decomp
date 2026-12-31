@@ -688,7 +688,7 @@ static void opening_jump_rise(struct TaskNode *task)
             opening_hit_enemies(obj);
     }
 
-    if (obj->baseZ >= obj->posZ)
+    if (obj->baseZ >= obj->pos.z)
     {
         sprite_set_action(obj, HERO_FALL, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
@@ -1034,11 +1034,11 @@ static void actor_move_above_enemies(struct Actor *obj)
 
     sumX = DIV(sumX, count);
     sumY = DIV(sumY, count);
-    obj->posX = sumX;
+    obj->pos.x = sumX;
     obj->baseX = sumX;
-    obj->posY = sumY;
+    obj->pos.y = sumY;
     obj->baseY = sumY;
-    obj->posZ = top;
+    obj->pos.z = top;
     obj->baseZ = top;
 }
 

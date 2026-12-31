@@ -46,14 +46,6 @@ enum WigglerEffect
     EFFECT_WIGGLER_LANDS = 0xD5F   /* a ring of dust, the map shakes, with a sound */
 };
 
-struct TileNode
-{
-    struct TileNode *next;
-    s32 x;
-    s32 y;
-    s32 z;
-};
-
 /* The task wiggler_wave_start_draw starts for wiggler_wave_draw_task. */
 struct LayerTileTask
 {
@@ -100,8 +92,8 @@ static void wiggler_run_slow_come(struct Actor *self)
     fromX = self->targetX - WIGGLER_DISTANCE;
     distance = set_velocity_2d(&offset[0], offsetY, target->baseX - fromX, target->baseY - self->targetY,
                                self->timer << 7);
-    self->posX = self->targetX + (offset[0] << 2);
-    self->posY = self->targetY + (*offsetY << 2);
+    self->pos.x = self->targetX + (offset[0] << 2);
+    self->pos.y = self->targetY + (*offsetY << 2);
 
     if ((self->timer << 7) >= distance)
     {
@@ -109,8 +101,8 @@ static void wiggler_run_slow_come(struct Actor *self)
         sprite_set_action(self, WIGGLER_RUNS_ON_THE_SPOT, SAME_SPRITE, 0);
         self->timer = 0;
         target = self->target;
-        self->posX = target->baseX + WIGGLER_DISTANCE;
-        self->posY = target->baseY;
+        self->pos.x = target->baseX + WIGGLER_DISTANCE;
+        self->pos.y = target->baseY;
 
         self->state = wiggler_run_slow_wait;
     }
@@ -164,7 +156,7 @@ static void wiggler_run_slow_over(struct Actor *self)
     struct Actor *part;
     s32 stopX;
 
-    self->posX -= 0x2CC;
+    self->pos.x -= 0x2CC;
     self->timer += 1;
     if (self->timer > 5)
     {
@@ -175,8 +167,8 @@ static void wiggler_run_slow_over(struct Actor *self)
 
     if (self->sprite->x < -48)
     {
-        self->posX = gWorld->battleMap->camera_x() * ONE_PIXEL + 288 * ONE_PIXEL;
-        self->posY = self->part->homeY;
+        self->pos.x = gWorld->battleMap->camera_x() * ONE_PIXEL + 288 * ONE_PIXEL;
+        self->pos.y = self->part->homeY;
 
         node = self->part->link;
         for (;;)
@@ -196,9 +188,9 @@ static void wiggler_run_slow_over(struct Actor *self)
     if (self->baseX >= self->part->homeX)
     {
         stopX = self->part->homeX;
-        if (stopX >= self->posX)
+        if (stopX >= self->pos.x)
         {
-            self->posX = stopX;
+            self->pos.x = stopX;
             sprite_set_action(self, REST_ACTION, SAME_SPRITE, 0);
             sound_stop_song(SE_ENEMY_ROLL);
             self->state = NULL;
@@ -372,8 +364,8 @@ static void wiggler_run_come(struct Actor *self)
     fromX = self->targetX - WIGGLER_DISTANCE;
     distance = set_velocity_2d(&offset[0], offsetY, target->baseX - fromX, target->baseY - self->targetY,
                                self->timer << 7);
-    self->posX = self->targetX + (offset[0] << 2);
-    self->posY = self->targetY + (*offsetY << 2);
+    self->pos.x = self->targetX + (offset[0] << 2);
+    self->pos.y = self->targetY + (*offsetY << 2);
 
     if ((self->timer << 7) >= distance)
     {
@@ -381,8 +373,8 @@ static void wiggler_run_come(struct Actor *self)
         sprite_set_action(self, WIGGLER_RUNS_ON_THE_SPOT, SAME_SPRITE, 0);
         self->timer = 0;
         target = self->target;
-        self->posX = target->baseX + WIGGLER_DISTANCE;
-        self->posY = target->baseY;
+        self->pos.x = target->baseX + WIGGLER_DISTANCE;
+        self->pos.y = target->baseY;
 
         self->state = wiggler_run_wait;
     }
@@ -436,7 +428,7 @@ static void wiggler_run_over(struct Actor *self)
     struct Actor *part;
     s32 stopX;
 
-    self->posX -= 0x2CC;
+    self->pos.x -= 0x2CC;
     self->timer += 1;
     if (self->timer > 5)
     {
@@ -447,8 +439,8 @@ static void wiggler_run_over(struct Actor *self)
 
     if (self->sprite->x < -48)
     {
-        self->posX = gWorld->battleMap->camera_x() * ONE_PIXEL + 288 * ONE_PIXEL;
-        self->posY = self->part->homeY;
+        self->pos.x = gWorld->battleMap->camera_x() * ONE_PIXEL + 288 * ONE_PIXEL;
+        self->pos.y = self->part->homeY;
 
         node = self->part->link;
         for (;;)
@@ -468,9 +460,9 @@ static void wiggler_run_over(struct Actor *self)
     if (self->baseX >= self->part->homeX)
     {
         stopX = self->part->homeX;
-        if (stopX >= self->posX)
+        if (stopX >= self->pos.x)
         {
-            self->posX = stopX;
+            self->pos.x = stopX;
             sprite_set_action(self, REST_ACTION, SAME_SPRITE, 0);
             sound_stop_song(SE_ENEMY_ROLL);
             self->state = NULL;
@@ -481,7 +473,7 @@ static void wiggler_run_over(struct Actor *self)
 static void wiggler_wave_draw_task(struct LayerTileTask *task)
 {
     struct Actor *owner = task->owner;
-    struct TileNode *node;
+    struct SpriteNode *node;
     u32 tile;
     s32 i;
 
@@ -490,8 +482,8 @@ static void wiggler_wave_draw_task(struct LayerTileTask *task)
         layer_tile_find_free_palettes();
         tile = 512;
 
-        /* the trail object itself starts like a node (its nodes, then its position) */
-        for (node = (struct TileNode *)&owner->child->nodes; node != NULL; node = node->next)
+        /* the trail itself is the first point */
+        for (node = &owner->child->pos; node != NULL; node = node->next)
         {
             place_layer_tile(node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->z / ONE_PIXEL, 0, tile);
             tile += 2;
@@ -532,15 +524,15 @@ static void wiggler_stamp_wave(struct Actor *self)
         trail->work[CIRCLE_RADIUS] = 0;
         trail->attack = self->attack;
         trail->target = self->target;
-        trail->targetX = trail->posX;
-        trail->targetY = trail->posY;
+        trail->targetX = trail->pos.x;
+        trail->targetY = trail->pos.y;
         trail->dx = 0;
 
         for (i = 0; i < 19; i++)
         {
             node = sprite_node_alloc(trail->baseX, trail->baseY, trail->baseZ);
-            node->next = trail->nodes;
-            trail->nodes = node;
+            node->next = trail->pos.next;
+            trail->pos.next = node;
         }
 
         trail->state = wiggler_wave_spread;
@@ -566,7 +558,7 @@ static void wiggler_wave_spread(struct Actor *self)
     self->work[CIRCLE_RADIUS] += self->dx;
     radius = self->work[CIRCLE_RADIUS] / ONE_PIXEL;
 
-    node = (struct SpriteNode *)&self->nodes;
+    node = &self->pos;
     prev = node;
     i = 0;
     while (node != NULL)

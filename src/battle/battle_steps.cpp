@@ -319,9 +319,9 @@ void battle_begin_rounds(struct TaskNode *task)
         part = gWorld->slots[i];
         if (part->hp != 0)
         {
-            part->body.baseX = part->body.posX = part->homeX;
-            part->body.baseY = part->body.posY = part->homeY;
-            part->body.baseZ = part->body.posZ = part->homeZ;
+            part->body.baseX = part->body.pos.x = part->homeX;
+            part->body.baseY = part->body.pos.y = part->homeY;
+            part->body.baseZ = part->body.pos.z = part->homeZ;
         }
 
         part->turnCount = 0;
@@ -645,8 +645,8 @@ static void turn_regen_effect(struct TaskNode *owner)
     if (is_unpacking() == 0)
     {
         obj = gWorld->active;
-        effect_spawn_at(gItemEffects[(u16)owner->index], obj->body.posX / ONE_PIXEL,
-                        obj->body.posY / ONE_PIXEL + 2, obj->body.posZ / ONE_PIXEL - 2, &obj->body);
+        effect_spawn_at(gItemEffects[(u16)owner->index], obj->body.pos.x / ONE_PIXEL,
+                        obj->body.pos.y / ONE_PIXEL + 2, obj->body.pos.z / ONE_PIXEL - 2, &obj->body);
         owner->fn = turn_regen_apply;
     }
 }
@@ -1017,9 +1017,9 @@ static void ko_pick_up_end(struct TaskNode *obj)
                           0);
         sprite_set_action(carried, HERO_STAND, gWorld->koHero ? SPRITE_LUIGI_ON_BACK : SPRITE_MARIO_ON_BACK,
                           0);
-        carrier->part->homeX = carrier->posX;
-        carrier->part->homeY = carrier->posY;
-        carrier->part->homeZ = carrier->posZ;
+        carrier->part->homeX = carrier->pos.x;
+        carrier->part->homeY = carrier->pos.y;
+        carrier->part->homeZ = carrier->pos.z;
 
         obj->fn = obj->obj;
     }
@@ -1051,7 +1051,7 @@ static void ko_put_down_start(struct TaskNode *owner)
     carrierSprite = carrier->sprite;
     carried->sprite->endMode = ANIM_HOLD_LAST;
     carrierSprite->endMode = ANIM_HOLD_LAST;
-    carried->posX -= 22 * ONE_PIXEL;
+    carried->pos.x -= 22 * ONE_PIXEL;
 
     owner->fn = ko_put_down_jump;
 }
@@ -1083,9 +1083,9 @@ static void ko_put_down_land(struct TaskNode *obj)
     if (!path_step(hero))
     {
         sprite_set_action(hero, HERO_STAND, OWN_SPRITE, 0);
-        hero->part->homeX = hero->posX;
-        hero->part->homeY = hero->posY;
-        hero->part->homeZ = hero->posZ;
+        hero->part->homeX = hero->pos.x;
+        hero->part->homeY = hero->pos.y;
+        hero->part->homeZ = hero->pos.z;
         gWorld->koState = KO_SEEN;
         obj->fn = gWorkBuf->savedState;
         obj->timer = 10;
@@ -3478,9 +3478,9 @@ static void result_bros_walk_up(struct TaskNode *owner)
         bro = gWorld->heroes[i];
         if (bro != NULL && bro->body.side == SIDE_HERO)
         {
-            bro->body.posX += -3 * ONE_PIXEL;
-            if (bro->body.posX < gWorld->battleMap->camera_x() * ONE_PIXEL + 32 * ONE_PIXEL)
-                bro->homeX = bro->body.posX = gWorld->battleMap->camera_x() * ONE_PIXEL + 32 * ONE_PIXEL;
+            bro->body.pos.x += -3 * ONE_PIXEL;
+            if (bro->body.pos.x < gWorld->battleMap->camera_x() * ONE_PIXEL + 32 * ONE_PIXEL)
+                bro->homeX = bro->body.pos.x = gWorld->battleMap->camera_x() * ONE_PIXEL + 32 * ONE_PIXEL;
             else
                 walking = 1;
         }
@@ -4283,17 +4283,17 @@ static void level_up_bro_jumps(struct TaskNode *owner)
 
     bro = owner->data;
     index = owner->x;
-    dx = gWorld->battleMap->camera_x() * ONE_PIXEL - (bro->body.posX - 120 * ONE_PIXEL);
-    dy = gWorld->battleMap->camera_y() * ONE_PIXEL - (bro->body.posY - 160 * ONE_PIXEL);
-    dh = 56 * ONE_PIXEL - bro->body.posZ;
+    dx = gWorld->battleMap->camera_x() * ONE_PIXEL - (bro->body.pos.x - 120 * ONE_PIXEL);
+    dy = gWorld->battleMap->camera_y() * ONE_PIXEL - (bro->body.pos.y - 160 * ONE_PIXEL);
+    dh = 56 * ONE_PIXEL - bro->body.pos.z;
     bro->body.work[0] = jump_velocity(&vx, &vy, &vh, dx, dy, dh, dh + 30 * ONE_PIXEL, 0xA00, 0x100, NULL);
 
     bro->body.dx = vx;
     bro->body.dy = vy;
     bro->body.dh = vh;
-    bro->body.targetX = dx + bro->body.posX;
-    bro->body.targetY = dy + bro->body.posY;
-    bro->body.targetZ = dh + bro->body.posZ;
+    bro->body.targetX = dx + bro->body.pos.x;
+    bro->body.targetY = dy + bro->body.pos.y;
+    bro->body.targetZ = dh + bro->body.pos.z;
 
     bro->body.noShadow = 1;
 
@@ -4412,7 +4412,7 @@ static void level_number_shrink(struct TaskNode *obj)
     obj->timer -= 19;
     if (obj->timer <= 0)
     {
-        obj->index = (u32)obj->obj;
+        obj->index = obj->obj;
         if (obj->index == 16)
             obj->x += 4;
 
@@ -4463,15 +4463,15 @@ static void level_up_bro_lands(struct TaskNode *owner)
 
     bro = owner->data;
     bro->body.dh += bro->body.work[0];
-    bro->body.posX += bro->body.dx;
-    bro->body.posY += bro->body.dy;
+    bro->body.pos.x += bro->body.dx;
+    bro->body.pos.y += bro->body.dy;
 
-    bro->body.posZ += bro->body.dh;
-    if (bro->body.dh <= 0 && bro->body.targetZ >= bro->body.posZ)
+    bro->body.pos.z += bro->body.dh;
+    if (bro->body.dh <= 0 && bro->body.targetZ >= bro->body.pos.z)
     {
-        bro->body.posX = bro->body.targetX;
-        bro->body.posY = bro->body.targetY;
-        bro->body.posZ = bro->body.targetZ;
+        bro->body.pos.x = bro->body.targetX;
+        bro->body.pos.y = bro->body.targetY;
+        bro->body.pos.z = bro->body.targetZ;
         bro_pose(bro, WIN_LAND);
         bro->body.sprite->endMode = ANIM_HOLD_LAST;
 
@@ -4586,7 +4586,7 @@ static void level_up_slide_start(struct TaskNode *owner)
 
         owner->timer = 64;
         bro = owner->data;
-        bro->body.posX -= 3 * ONE_PIXEL;
+        bro->body.pos.x -= 3 * ONE_PIXEL;
         gWorld->nameSign->x -= 3;
         gWorld->levelNumber->x -= 3;
         gWorld->levelUpSign->x -= 3;
@@ -4609,7 +4609,7 @@ static void level_up_slide_left(struct TaskNode *owner)
     s32 row_y2;
     s32 width;
 
-    bro->body.posX += -3 * ONE_PIXEL;
+    bro->body.pos.x += -3 * ONE_PIXEL;
     gWorld->nameSign->x -= 3;
     gWorld->levelNumber->x -= 3;
     gWorld->levelUpSign->x -= 3;
@@ -4621,7 +4621,7 @@ static void level_up_slide_left(struct TaskNode *owner)
 
     if (overshoot != 0)
     {
-        bro->body.posX -= overshoot * ONE_PIXEL;
+        bro->body.pos.x -= overshoot * ONE_PIXEL;
         gWorld->nameSign->x -= overshoot;
         gWorld->levelNumber->x -= overshoot;
         gWorld->levelUpSign->x -= overshoot;
@@ -4826,15 +4826,15 @@ static void bonus_cursor_slide_in(struct TaskNode *owner)
     s32 screenY;
     s32 screenZ;
 
-    cursor->posX = lakitu->posX -= ONE_PIXEL;
-    screenX = lakitu->posX / ONE_PIXEL;
+    cursor->pos.x = lakitu->pos.x -= ONE_PIXEL;
+    screenX = lakitu->pos.x / ONE_PIXEL;
     screenY = 0;
     screenZ = 0;
 
     gWorld->battleMap->world_to_screen(&screenX, &screenY, &screenZ, 0);
     if (screenX <= 208)
     {
-        cursor->posX = lakitu->posX = gWorld->battleMap->camera_x() * ONE_PIXEL + 208 * ONE_PIXEL;
+        cursor->pos.x = lakitu->pos.x = gWorld->battleMap->camera_x() * ONE_PIXEL + 208 * ONE_PIXEL;
         sprite_set_action(cursor, LEVEL_UP_CURSOR_TURNS, SAME_SPRITE, 0);
         gWorld->commandCursor = 0;
 
@@ -4928,7 +4928,7 @@ static void bonus_choose_stat(struct TaskNode *owner)
 /* Rolls the ten numbers (1-5) of the bonus roulette from two random rows of a table. The table is
  * chosen by how far the stat is behind (or ahead of) what the bro should have at his level, so a neglected
  * stat gets more, and the numbers grow with the level. */
-static void bonus_digits_roll(u8 *digits, u32 level, u16 *statList, u16 *gains, u32 stat, s32 hero)
+static void bonus_digits_roll(u8 *digits, s32 level, u16 *statList, u16 *gains, u32 stat, s32 hero)
 {
     s32 value = statList[stat];
     s32 gain = gains[stat];
@@ -5015,7 +5015,7 @@ static void bonus_digits_roll(u8 *digits, u32 level, u16 *statList, u16 *gains, 
     st = stats;
     fGain = gain;
     acc = fGain * 0.75 * 256.0;
-    fScale = classScale * ((s32)level + gain);
+    fScale = classScale * (level + gain);
     st[0] = acc + (s32)(fScale * 0.25);
     st[1] = (s32)(fGain * 0.5 * 256.0) + (s32)(fScale * 0.5);
     st[2] = (s32)(fGain * 0.25 * 256.0) + (s32)(fScale * 0.75);
@@ -5042,11 +5042,11 @@ static void bonus_digits_roll(u8 *digits, u32 level, u16 *statList, u16 *gains, 
     for (i = 0; i < 5; i++)
     {
         digits[i] = (table[j][pick + i] * scale) / 1024 + 1;
-        if (digits[i] > (s32)level / 10 + 3 || digits[i] > 5)
+        if (digits[i] > level / 10 + 3 || digits[i] > 5)
         {
             adjusted++;
-            if (digits[i] > (s32)level / 10 + 3)
-                digits[i] = (s32)level / 10 + 3;
+            if (digits[i] > level / 10 + 3)
+                digits[i] = level / 10 + 3;
             if (digits[i] > 5)
                 digits[i] = 5;
         }
@@ -5060,11 +5060,11 @@ static void bonus_digits_roll(u8 *digits, u32 level, u16 *statList, u16 *gains, 
     for (i = 0; i < 5; i++)
     {
         digits[5 + i] = (table[j][pick + i] * scale) / 1024 + 1;
-        if (digits[5 + i] > (s32)level / 10 + 3 || digits[5 + i] > 5)
+        if (digits[5 + i] > level / 10 + 3 || digits[5 + i] > 5)
         {
             adjusted++;
-            if (digits[5 + i] > (s32)level / 10 + 3)
-                digits[5 + i] = (s32)level / 10 + 3;
+            if (digits[5 + i] > level / 10 + 3)
+                digits[5 + i] = level / 10 + 3;
             if (digits[5 + i] > 5)
                 digits[5 + i] = 5;
         }
@@ -5075,7 +5075,7 @@ static void bonus_digits_roll(u8 *digits, u32 level, u16 *statList, u16 *gains, 
         adjusted /= 2;
         if (adjusted > 0)
         {
-            limit = (s32)level / 10 + 3;
+            limit = level / 10 + 3;
             do
             {
                 j = 0;
@@ -5437,12 +5437,12 @@ static void level_up_bro_returns(struct TaskNode *owner)
     s16 stepH;
 
     obj = owner->data;
-    if (set_velocity_3d(&stepX, &stepY, &stepH, obj->homeX - obj->body.posX, obj->homeY - obj->body.posY,
-                        obj->homeZ - obj->body.posZ, 0x400) > 0x480)
+    if (set_velocity_3d(&stepX, &stepY, &stepH, obj->homeX - obj->body.pos.x, obj->homeY - obj->body.pos.y,
+                        obj->homeZ - obj->body.pos.z, 0x400) > 0x480)
     {
-        obj->body.posX += stepX;
-        obj->body.posY += stepY;
-        obj->body.posZ += stepH;
+        obj->body.pos.x += stepX;
+        obj->body.pos.y += stepY;
+        obj->body.pos.z += stepH;
     }
     else
     {
@@ -5451,9 +5451,9 @@ static void level_up_bro_returns(struct TaskNode *owner)
         obj->body.sprite->prio2 = 2;
         obj->body.sprite->prio3 = 2;
 
-        obj->body.posX = obj->homeX;
-        obj->body.posY = obj->homeY;
-        obj->body.posZ = obj->homeZ;
+        obj->body.pos.x = obj->homeX;
+        obj->body.pos.y = obj->homeY;
+        obj->body.pos.z = obj->homeZ;
 
         owner->fn = NULL;
     }
@@ -5542,12 +5542,12 @@ static void level_up_ring_start(struct TaskNode *owner)
     orbit->sprite->prio3 = 0;
 
     orbit->work[CIRCLE_RADIUS] = 48;
-    orbit->posX += gCosineTable[0] / 64 * orbit->work[CIRCLE_RADIUS];
-    orbit->posZ += gSineTable[0] / 64 * orbit->work[CIRCLE_RADIUS];
+    orbit->pos.x += gCosineTable[0] / 64 * orbit->work[CIRCLE_RADIUS];
+    orbit->pos.z += gSineTable[0] / 64 * orbit->work[CIRCLE_RADIUS];
 
     orbit->node = draw_node_take();
     orbit->node->sprite = orbit->sprite;
-    orbit->node->chain = (struct SpriteNode *)&orbit->nodes;
+    orbit->node->chain = &orbit->pos;
 
     for (i = 1; i < 12; i++)
     {
@@ -5555,8 +5555,8 @@ static void level_up_ring_start(struct TaskNode *owner)
         node = sprite_node_alloc(orbit->baseX + gCosineTable[angle & 0xFF] / 64 * orbit->work[CIRCLE_RADIUS],
                                  orbit->baseY,
                                  orbit->baseZ + gSineTable[angle & 0xFF] / 64 * orbit->work[CIRCLE_RADIUS]);
-        node->next = orbit->nodes;
-        orbit->nodes = node;
+        node->next = orbit->pos.next;
+        orbit->pos.next = node;
     }
 
     gWorld->ringObj = orbit;
@@ -5577,7 +5577,7 @@ static void level_up_ring_grow(struct TaskNode *owner)
     chain = gWorld->ringObj;
     chain->work[CIRCLE_RADIUS] += 6;
 
-    for (node = (struct SpriteNode *)&chain->nodes, i = 0; i < 12; i++)
+    for (node = &chain->pos, i = 0; i < 12; i++)
     {
         angle = DIV(i << 8, 12);
         scale = &chain->work[CIRCLE_RADIUS];
@@ -5753,8 +5753,8 @@ static void bonus_cursor_slide_out(struct TaskNode *owner)
     s32 screenY;
     s32 screenZ;
 
-    cursor->posX = lakitu->posX += 3 * ONE_PIXEL;
-    screenX = lakitu->posX / ONE_PIXEL;
+    cursor->pos.x = lakitu->pos.x += 3 * ONE_PIXEL;
+    screenX = lakitu->pos.x / ONE_PIXEL;
     screenY = 0;
     screenZ = 0;
 

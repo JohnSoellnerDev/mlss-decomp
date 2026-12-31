@@ -273,12 +273,12 @@ static void boomerang_loop_fly(struct Actor *obj)
 
     if (gActorSplinePath->step(&gBoomerangPathX, &gBoomerangPathZ) == true)
     {
-        obj->posX = gBoomerangPathX;
-        obj->posZ = gBoomerangPathZ;
+        obj->pos.x = gBoomerangPathX;
+        obj->pos.z = gBoomerangPathZ;
 
-        pos[0] = obj->posX / ONE_PIXEL;
-        pos[1] = obj->posY / ONE_PIXEL;
-        pos[2] = obj->posZ / ONE_PIXEL + 32;
+        pos[0] = obj->pos.x / ONE_PIXEL;
+        pos[1] = obj->pos.y / ONE_PIXEL;
+        pos[2] = obj->pos.z / ONE_PIXEL + 32;
         world_to_screen(&pos[0], &pos[1], &pos[2], 0);
     }
     else
@@ -322,27 +322,27 @@ static void boomerang_fly_straight(struct Actor *obj)
 {
     obj->sprite->rotation += 0x1000;
 
-    if (obj->posZ < 8 * ONE_PIXEL && obj->timer != 0)
+    if (obj->pos.z < 8 * ONE_PIXEL && obj->timer != 0)
     {
         obj->timer--;
     }
     else
     {
-        obj->posX -= obj->work[VELOCITY_X];
-        obj->posY = (obj->dy * ((obj->posX - obj->targetX) << 8)) / (obj->dx << 8) + obj->targetY;
+        obj->pos.x -= obj->work[VELOCITY_X];
+        obj->pos.y = (obj->dy * ((obj->pos.x - obj->targetX) << 8)) / (obj->dx << 8) + obj->targetY;
 
-        if (obj->posZ > 8 * ONE_PIXEL)
+        if (obj->pos.z > 8 * ONE_PIXEL)
         {
-            obj->posZ += obj->work[VELOCITY_Y];
+            obj->pos.z += obj->work[VELOCITY_Y];
             obj->work[VELOCITY_Y] -= 44;
         }
 
-        if (obj->posX - obj->target->part->homeX < 94 * ONE_PIXEL)
+        if (obj->pos.x - obj->target->part->homeX < 94 * ONE_PIXEL)
             obj->work[VELOCITY_X] -= 25;
         if (obj->work[VELOCITY_X] < -0x280)
             obj->work[VELOCITY_X] = -0x280;
 
-        if (obj->posX > obj->targetX)
+        if (obj->pos.x > obj->targetX)
         {
             obj->part->body.timer = 1;
             actor_release(obj);
@@ -355,18 +355,18 @@ static void boomerang_fly_out(struct Actor *obj)
     s32 x;
 
     obj->sprite->rotation += 0x1000;
-    x = obj->posX - obj->work[VELOCITY_X];
-    obj->posX = x;
-    obj->posY = (obj->dy * ((x - obj->targetX) << 8)) / (obj->dx << 8) + obj->targetY;
+    x = obj->pos.x - obj->work[VELOCITY_X];
+    obj->pos.x = x;
+    obj->pos.y = (obj->dy * ((x - obj->targetX) << 8)) / (obj->dx << 8) + obj->targetY;
     x -= obj->target->part->homeX;
     if (x < 94 * ONE_PIXEL)
         obj->work[VELOCITY_X] -= 17;
-    if (obj->posZ > 8 * ONE_PIXEL)
-        obj->posZ -= 0xE6;
+    if (obj->pos.z > 8 * ONE_PIXEL)
+        obj->pos.z -= 0xE6;
 
-    if (obj->posX < 64 * ONE_PIXEL)
+    if (obj->pos.x < 64 * ONE_PIXEL)
     {
-        if (obj->posY > 104 * ONE_PIXEL)
+        if (obj->pos.y > 104 * ONE_PIXEL)
             obj->work[VELOCITY_Y] = -96;
         else
             obj->work[VELOCITY_Y] = 96;
@@ -379,11 +379,11 @@ static void boomerang_fly_out(struct Actor *obj)
 static void boomerang_turn(struct Actor *obj)
 {
     obj->sprite->rotation += 0x1000;
-    obj->posX -= obj->work[VELOCITY_X];
+    obj->pos.x -= obj->work[VELOCITY_X];
     obj->work[VELOCITY_X] -= 17;
-    obj->posY += obj->work[VELOCITY_Y];
+    obj->pos.y += obj->work[VELOCITY_Y];
 
-    if (obj->posX > 64 * ONE_PIXEL)
+    if (obj->pos.x > 64 * ONE_PIXEL)
     {
         obj->dx = (obj->targetX - obj->baseX) / ONE_PIXEL;
         obj->dy = (obj->targetY - obj->baseY) / ONE_PIXEL;
@@ -394,14 +394,14 @@ static void boomerang_turn(struct Actor *obj)
 static void boomerang_fly_back(struct Actor *obj)
 {
     obj->sprite->rotation += 0x1000;
-    obj->posX -= obj->work[VELOCITY_X];
-    obj->posY = (obj->dy * ((obj->posX - obj->targetX) << 8)) / (obj->dx << 8) + obj->targetY;
+    obj->pos.x -= obj->work[VELOCITY_X];
+    obj->pos.y = (obj->dy * ((obj->pos.x - obj->targetX) << 8)) / (obj->dx << 8) + obj->targetY;
     obj->work[VELOCITY_X] -= 17;
 
-    if (obj->posZ < 16 * ONE_PIXEL)
-        obj->posZ += 0xE6;
+    if (obj->pos.z < 16 * ONE_PIXEL)
+        obj->pos.z += 0xE6;
 
-    if (obj->posX > obj->targetX)
+    if (obj->pos.x > obj->targetX)
     {
         obj->part->body.timer = 1;
         actor_release(obj);

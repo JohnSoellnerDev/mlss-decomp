@@ -167,13 +167,13 @@ static void malibut_bubble_fly(struct Actor *obj)
     }
 
     if (obj->work[BUBBLE_BIG] == 0)
-        obj->posX -= 0x219;
+        obj->pos.x -= 0x219;
     else
-        obj->posX -= 0x133;
+        obj->pos.x -= 0x133;
 
     offsetX = obj->baseX - obj->work[BUBBLE_X];
-    obj->posY = obj->work[BUBBLE_Y] + offsetX * obj->targetY / obj->targetX;
-    if (obj->posX / ONE_PIXEL < -32)
+    obj->pos.y = obj->work[BUBBLE_Y] + offsetX * obj->targetY / obj->targetX;
+    if (obj->pos.x / ONE_PIXEL < -32)
         actor_release(obj);
 }
 
@@ -248,15 +248,15 @@ static void malibut_pillow_fly(struct Actor *shot)
 
     s32 fromMiddle;
 
-    shot->posX = (shot->work[ARC_DX] * shot->timer) / shot->work[ARC_FRAMES] + shot->dx * ONE_PIXEL;
-    shot->posY = (shot->work[ARC_DY] * shot->timer) / shot->work[ARC_FRAMES] + shot->dy * ONE_PIXEL;
+    shot->pos.x = (shot->work[ARC_DX] * shot->timer) / shot->work[ARC_FRAMES] + shot->dx * ONE_PIXEL;
+    shot->pos.y = (shot->work[ARC_DY] * shot->timer) / shot->work[ARC_FRAMES] + shot->dy * ONE_PIXEL;
 
     fromMiddle = shot->timer - shot->work[ARC_FRAMES] / 2;
-    shot->posZ = fromMiddle * fromMiddle * shot->work[ARC_CURVE] + 64 * ONE_PIXEL + shot->dh * ONE_PIXEL;
+    shot->pos.z = fromMiddle * fromMiddle * shot->work[ARC_CURVE] + 64 * ONE_PIXEL + shot->dh * ONE_PIXEL;
 
     shot->timer++;
 
-    if (shot->posZ <= 0)
+    if (shot->pos.z <= 0)
         actor_release(shot);
 }
 
@@ -364,9 +364,9 @@ static s32 malibut_bubble_hit_by_jump(struct Actor *obj, struct Actor *partner, 
 
 static void malibut_bubble_sink(struct Actor *obj)
 {
-    obj->posX -= 0x219;
-    obj->posZ -= ONE_PIXEL;
-    if (obj->posX / ONE_PIXEL <= -0x20 || obj->posZ / ONE_PIXEL <= 0)
+    obj->pos.x -= 0x219;
+    obj->pos.z -= ONE_PIXEL;
+    if (obj->pos.x / ONE_PIXEL <= -0x20 || obj->pos.z / ONE_PIXEL <= 0)
         actor_release(obj);
 }
 
@@ -420,8 +420,8 @@ static s32 malibut_pillow_hit_by_hammer(struct Actor *obj, struct Actor *partner
 
 static void malibut_pillow_knocked_away(struct Actor *obj)
 {
-    obj->posX += 2 * ONE_PIXEL;
-    obj->posZ -= 0x380;
-    if (obj->posZ <= 0)
+    obj->pos.x += 2 * ONE_PIXEL;
+    obj->pos.z -= 0x380;
+    if (obj->pos.z <= 0)
         actor_release(obj);
 }

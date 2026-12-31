@@ -230,8 +230,8 @@ static void bowletta_countdown_add_blocks(struct Actor *obj)
             children[i]->timer = obj->work[COUNTDOWN_HITS];
             children[i]->state = NULL;
 
-            effect_spawn_at(EFFECT_COUNT_BLOCK_APPEARS, children[i]->posX / ONE_PIXEL,
-                            children[i]->posY / ONE_PIXEL, children[i]->posZ / ONE_PIXEL, children[i]);
+            effect_spawn_at(EFFECT_COUNT_BLOCK_APPEARS, children[i]->pos.x / ONE_PIXEL,
+                            children[i]->pos.y / ONE_PIXEL, children[i]->pos.z / ONE_PIXEL, children[i]);
         }
 
         play_sound(SE_VANISH, -1);
@@ -297,14 +297,14 @@ static void bowletta_countdown_blowing(struct Actor *obj)
 {
     struct Actor *hero = &gWorld->slots[SLOT_MARIO]->body;
 
-    if (hero->part->hp != 0 && hero->posZ <= 0 && obj->dx == 0)
+    if (hero->part->hp != 0 && hero->pos.z <= 0 && obj->dx == 0)
     {
         enemy_attack_hit(obj, hero, FACE_UNKNOWN);
         obj->dx = 1;
     }
 
     hero = &gWorld->slots[SLOT_LUIGI]->body;
-    if (hero->part->hp != 0 && hero->posZ <= 0 && obj->dy == 0)
+    if (hero->part->hp != 0 && hero->pos.z <= 0 && obj->dy == 0)
     {
         enemy_attack_hit(obj, hero, FACE_UNKNOWN);
         obj->dy = 1;
@@ -420,7 +420,7 @@ static void spit_ball_fly(struct Actor *obj)
                             obj->baseZ / ONE_PIXEL, obj);
 
             obj->state = NULL;
-            obj->posZ = 0;
+            obj->pos.z = 0;
             sprite_set_action(obj, FLARET_GLOWS, SAME_SPRITE, 0);
             play_sound(SE_THUD, -1);
         }
@@ -509,9 +509,9 @@ static s32 meteor_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 fa
     obj->targetX = obj->dx * ONE_PIXEL; /* where she stands */
     obj->targetY = obj->dy * ONE_PIXEL;
 
-    obj->dx = obj->posX / ONE_PIXEL;
-    obj->dy = obj->posY / ONE_PIXEL;
-    obj->dh = obj->posZ / ONE_PIXEL;
+    obj->dx = obj->pos.x / ONE_PIXEL;
+    obj->dy = obj->pos.y / ONE_PIXEL;
+    obj->dh = obj->pos.z / ONE_PIXEL;
 
     s32 distX = obj->targetX - obj->dx * ONE_PIXEL;
     s32 distY = obj->targetY - obj->dy * ONE_PIXEL;
@@ -539,11 +539,11 @@ static void meteor_fly_back(struct Actor *obj)
 
     s32 fromMiddle;
 
-    obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
-    obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
+    obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
+    obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
     fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
-    obj->posZ = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + 56 * ONE_PIXEL + obj->dh * ONE_PIXEL;
+    obj->pos.z = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + 56 * ONE_PIXEL + obj->dh * ONE_PIXEL;
 
     obj->timer++;
 
@@ -563,7 +563,7 @@ static void bowletta_meteors_rain(struct Actor *obj)
     if (obj->work[METEORS_HIT] != 0)
     {
         /* A meteor a hero has knocked back hits her. */
-        bro_attack_hit(obj->target, obj, obj->posX / ONE_PIXEL, obj->posZ / ONE_PIXEL,
+        bro_attack_hit(obj->target, obj, obj->pos.x / ONE_PIXEL, obj->pos.z / ONE_PIXEL,
                        (obj->target->part->id == PART_ID_MARIO ? HIT_MARIO : HIT_LUIGI) | HIT_HAMMER |
                            HIT_COUNTER);
         sprite_set_action(obj, BOWLETTA_IS_HIT, SAME_SPRITE, 0);
@@ -597,7 +597,7 @@ static void bowletta_meteors_last(struct Actor *obj)
     if (obj->work[METEORS_HIT] != 0)
     {
         /* A meteor a hero has knocked back hits her. */
-        bro_attack_hit(obj->target, obj, obj->posX / ONE_PIXEL, obj->posZ / ONE_PIXEL,
+        bro_attack_hit(obj->target, obj, obj->pos.x / ONE_PIXEL, obj->pos.z / ONE_PIXEL,
                        (obj->target->part->id == PART_ID_MARIO ? HIT_MARIO : HIT_LUIGI) | HIT_HAMMER |
                            HIT_COUNTER);
         sprite_set_action(obj, BOWLETTA_IS_HIT, SAME_SPRITE, 0);
@@ -665,8 +665,8 @@ static void flaret_fireball_throw(struct Actor *obj)
 
         contact_list_add_enemy(child);
 
-        startX = child->posX;
-        startY = child->posY;
+        startX = child->pos.x;
+        startY = child->pos.y;
         aimX = obj->target->part->homeX;
         aimY = obj->target->part->homeY;
         child->targetX = dx = aimX - startX;
@@ -715,7 +715,7 @@ static void flaret_fireball_throw(struct Actor *obj)
 
 static void flaret_fireball_hop(struct Actor *obj)
 {
-    if (obj->posX / ONE_PIXEL < -32)
+    if (obj->pos.x / ONE_PIXEL < -32)
     {
         actor_release(obj);
     }
@@ -725,19 +725,19 @@ static void flaret_fireball_hop(struct Actor *obj)
 
         s32 fromMiddle;
 
-        obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
-        obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
+        obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
+        obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
         fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
-        obj->posZ =
+        obj->pos.z =
             fromMiddle * fromMiddle * obj->work[ARC_CURVE] + obj->targetZ * ONE_PIXEL + obj->dh * ONE_PIXEL;
         obj->timer++;
 
-        if (obj->timer > obj->work[ARC_FRAMES] / 2 && obj->posZ / ONE_PIXEL <= 7)
+        if (obj->timer > obj->work[ARC_FRAMES] / 2 && obj->pos.z / ONE_PIXEL <= 7)
         {
-            obj->posZ = 8 * ONE_PIXEL;
-            obj->dx = obj->posX / ONE_PIXEL;
-            obj->dy = obj->posY / ONE_PIXEL;
+            obj->pos.z = 8 * ONE_PIXEL;
+            obj->dx = obj->pos.x / ONE_PIXEL;
+            obj->dy = obj->pos.y / ONE_PIXEL;
             obj->timer = 0;
         }
     }
@@ -875,12 +875,12 @@ static s32 count_block_touch(struct Actor *obj, struct Actor *other, s32 face)
 
 static void count_block_bounce(struct Actor *obj)
 {
-    obj->posZ += obj->targetZ;
+    obj->pos.z += obj->targetZ;
     obj->targetZ -= 0x80;
 
-    if (obj->posZ / ONE_PIXEL <= COUNT_BLOCK_HEIGHT)
+    if (obj->pos.z / ONE_PIXEL <= COUNT_BLOCK_HEIGHT)
     {
-        obj->posZ = COUNT_BLOCK_HEIGHT * ONE_PIXEL;
+        obj->pos.z = COUNT_BLOCK_HEIGHT * ONE_PIXEL;
         obj->state = NULL;
     }
 }

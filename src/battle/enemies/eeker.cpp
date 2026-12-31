@@ -306,12 +306,12 @@ static void eeker_drop_fly(struct Actor *obj)
 {
     s32 fromPeak;
 
-    obj->posX = obj->work[ARC_DX] * obj->timer / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
+    obj->pos.x = obj->work[ARC_DX] * obj->timer / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
     fromPeak = obj->timer - obj->work[ARC_FRAMES] / 2;
-    obj->posZ = (fromPeak * fromPeak) * obj->work[ARC_CURVE] + 48 * ONE_PIXEL + obj->dh * ONE_PIXEL;
+    obj->pos.z = (fromPeak * fromPeak) * obj->work[ARC_CURVE] + 48 * ONE_PIXEL + obj->dh * ONE_PIXEL;
     obj->timer++;
 
-    if (obj->posZ <= 8 * ONE_PIXEL)
+    if (obj->pos.z <= 8 * ONE_PIXEL)
     {
         effect_spawn_at(EFFECT_EEKER_DROP_BURSTS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);

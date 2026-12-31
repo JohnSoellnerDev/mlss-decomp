@@ -191,11 +191,13 @@ static void piranha_bean_boomerang_release(struct Actor *obj)
 static void bean_ball_fly(struct Actor *shot)
 {
     shot->sprite->rotation += 0x1200;
-    shot->posX -= 4 * ONE_PIXEL;
-    shot->posY = ((shot->posX - shot->dx * ONE_PIXEL) * shot->targetY) / shot->targetX + shot->dy * ONE_PIXEL;
-    shot->posZ = ((shot->posX - shot->dx * ONE_PIXEL) * shot->targetZ) / shot->targetX + shot->dh * ONE_PIXEL;
+    shot->pos.x -= 4 * ONE_PIXEL;
+    shot->pos.y =
+        ((shot->pos.x - shot->dx * ONE_PIXEL) * shot->targetY) / shot->targetX + shot->dy * ONE_PIXEL;
+    shot->pos.z =
+        ((shot->pos.x - shot->dx * ONE_PIXEL) * shot->targetZ) / shot->targetX + shot->dh * ONE_PIXEL;
 
-    if (shot->posX < shot->dx * ONE_PIXEL + shot->targetX)
+    if (shot->pos.x < shot->dx * ONE_PIXEL + shot->targetX)
     {
         play_sound(SE_SHOT_BURST, -1);
         shot->dhStep = jump_velocity(&shot->dx, &shot->dy, &shot->dh, -200 * ONE_PIXEL,
@@ -208,11 +210,13 @@ static void bean_ball_fly(struct Actor *shot)
 static void bean_boomerang_fly(struct Actor *shot)
 {
     shot->sprite->rotation += 0x1000;
-    shot->posX -= 0x280;
-    shot->posY = ((shot->posX - shot->dx * ONE_PIXEL) * shot->targetY) / shot->targetX + shot->dy * ONE_PIXEL;
+    shot->pos.x -= 0x280;
+    shot->pos.y =
+        ((shot->pos.x - shot->dx * ONE_PIXEL) * shot->targetY) / shot->targetX + shot->dy * ONE_PIXEL;
 
-    shot->posZ = ((shot->posX - shot->dx * ONE_PIXEL) * shot->targetZ) / shot->targetX + shot->dh * ONE_PIXEL;
-    if (shot->posZ < 6 * ONE_PIXEL)
+    shot->pos.z =
+        ((shot->pos.x - shot->dx * ONE_PIXEL) * shot->targetZ) / shot->targetX + shot->dh * ONE_PIXEL;
+    if (shot->pos.z < 6 * ONE_PIXEL)
     {
         shot->dhStep = jump_velocity(&shot->dx, &shot->dy, &shot->dh, -160 * ONE_PIXEL,
                                      -(shot->targetY * (160 * ONE_PIXEL)) / shot->targetX, 0, 56 * ONE_PIXEL,
@@ -227,16 +231,16 @@ static void bean_boomerang_bounce(struct Actor *shot)
     shot->sprite->rotation += 0x1000;
     shot->dh += shot->dhStep;
 
-    shot->posX += shot->dx;
-    shot->posY += shot->dy;
-    shot->posZ += shot->dh;
+    shot->pos.x += shot->dx;
+    shot->pos.y += shot->dy;
+    shot->pos.z += shot->dh;
 
-    if (shot->posX < -16 * ONE_PIXEL)
+    if (shot->pos.x < -16 * ONE_PIXEL)
     {
         play_sound(SE_LIFT_OFF, -1);
-        shot->posX = 256 * ONE_PIXEL;
-        shot->posY = shot->part->body.baseY;
-        shot->posZ = shot->part->body.baseZ;
+        shot->pos.x = 256 * ONE_PIXEL;
+        shot->pos.y = shot->part->body.baseY;
+        shot->pos.z = shot->part->body.baseZ;
         shot->dhStep =
             jump_velocity(&shot->dx, &shot->dy, &shot->dh, shot->part->body.baseX - 233 * ONE_PIXEL,
                           5 * ONE_PIXEL, 35 * ONE_PIXEL, 64 * ONE_PIXEL, 0x280, 0x100, NULL);
@@ -251,11 +255,11 @@ static void bean_boomerang_return(struct Actor *shot)
     shot->sprite->rotation += 0x1000;
     shot->dh += shot->dhStep;
 
-    shot->posX += shot->dx;
-    shot->posY += shot->dy;
-    shot->posZ += shot->dh;
+    shot->pos.x += shot->dx;
+    shot->pos.y += shot->dy;
+    shot->pos.z += shot->dh;
 
-    if (shot->posX <= shot->part->body.baseX + 23 * ONE_PIXEL)
+    if (shot->pos.x <= shot->part->body.baseX + 23 * ONE_PIXEL)
     {
         play_sound(SE_TAKE_HOLD, -1);
         sprite_set_action(&shot->part->body, PIRANHA_BEAN_SWALLOWS_BEANISH, SAME_SPRITE, 0);
@@ -333,10 +337,10 @@ static void bean_ball_bounce(struct Actor *obj)
     obj->sprite->rotation += 0x1200;
     obj->dh += obj->dhStep;
 
-    obj->posX += obj->dx;
-    obj->posY += obj->dy;
-    obj->posZ += obj->dh;
+    obj->pos.x += obj->dx;
+    obj->pos.y += obj->dy;
+    obj->pos.z += obj->dh;
 
-    if (obj->posX < -16 * ONE_PIXEL)
+    if (obj->pos.x < -16 * ONE_PIXEL)
         actor_release(obj);
 }

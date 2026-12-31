@@ -69,13 +69,13 @@ static void clumph_spikes_init(struct Actor *spikes, struct Actor *obj)
 
     spikes->node = draw_node_take();
     spikes->node->sprite = spikes->sprite;
-    spikes->node->chain = (struct SpriteNode *)&spikes->nodes;
+    spikes->node->chain = &spikes->pos;
 
     spikes->attack = obj->attack;
     spikes->target = obj->target;
 
-    spikes->targetX = spikes->posX;
-    spikes->targetY = spikes->posY;
+    spikes->targetX = spikes->pos.x;
+    spikes->targetY = spikes->pos.y;
 }
 
 static void clumph_quake_hit(struct Actor *obj)
@@ -98,9 +98,9 @@ static void clumph_quake_hit(struct Actor *obj)
         for (i = 0; i < 5; i++)
         {
             struct SpriteNode *node = sprite_node_alloc(child->baseX, child->baseY, child->baseZ);
-            struct SpriteNode *head = child->nodes;
+            struct SpriteNode *head = child->pos.next;
             node->next = head;
-            child->nodes = node;
+            child->pos.next = node;
         }
 
         child->state = quake_dust_spread;
@@ -128,7 +128,7 @@ static void quake_dust_spread(struct Actor *obj)
     obj->work[CIRCLE_RADIUS] += obj->dx;
     radius = obj->work[CIRCLE_RADIUS] / ONE_PIXEL;
 
-    node = (struct SpriteNode *)&obj->nodes;
+    node = &obj->pos;
     prev = node;
     visible = 0;
     for (i = 0; node != NULL; i++, prev = node, node = node->next)
@@ -212,8 +212,8 @@ static void clumph_slow_quake_hit(struct Actor *obj)
         {
             struct SpriteNode *node;
             node = sprite_node_alloc(child->baseX, child->baseY, child->baseZ);
-            node->next = child->nodes;
-            child->nodes = node;
+            node->next = child->pos.next;
+            child->pos.next = node;
         }
 
         child->state = slow_quake_dust_spread;
@@ -240,7 +240,7 @@ static void slow_quake_dust_spread(struct Actor *obj)
     obj->work[CIRCLE_RADIUS] += obj->dx;
     radius = obj->work[CIRCLE_RADIUS] / ONE_PIXEL;
 
-    node = (struct SpriteNode *)&obj->nodes;
+    node = &obj->pos;
     prev = node;
     visible = 0;
     for (i = 0; node != NULL; i++, prev = node, node = node->next)

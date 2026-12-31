@@ -135,18 +135,18 @@ static void hatching_egg_first_hop(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
 
-    obj->posX = obj->baseX + obj->dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    obj->pos.x = obj->baseX + obj->dx;
+    obj->pos.y = obj->baseY + obj->dy;
+    obj->pos.z = obj->baseZ + obj->dh;
 
-    if (obj->posZ <= obj->ground)
+    if (obj->pos.z <= obj->ground)
     {
         /* An egg lands and hops on, half of the way to the hero. */
         struct ActorPart *ownerPart;
         s32 halfX;
         s32 halfY;
 
-        obj->posZ = obj->ground;
+        obj->pos.z = obj->ground;
         play_sound(SE_LANDING, -1);
         ownerPart = obj->target->part;
         obj->ground = ownerPart->homeZ;
@@ -165,21 +165,21 @@ static void hatching_egg_second_hop(struct Actor *obj)
 
     obj->dh += obj->dhStep;
 
-    obj->posX = obj->baseX + obj->dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    obj->pos.x = obj->baseX + obj->dx;
+    obj->pos.y = obj->baseY + obj->dy;
+    obj->pos.z = obj->baseZ + obj->dh;
 
-    if (obj->posZ <= obj->ground)
+    if (obj->pos.z <= obj->ground)
     {
-        obj->posZ = obj->ground;
+        obj->pos.z = obj->ground;
 
         spawned = place_part_by_layout(obj->work[EGG_SLOT], ENEMY_SHARPEA, 1);
         enemy_start_attack(&spawned->body, obj->target, 0);
         spawned->hadTurn = 1;
         sprite_set_action(&spawned->body, SHARPEA_STANDS, OWN_SPRITE, 0);
-        spawned->body.posX = obj->posX;
-        spawned->body.posY = obj->posY;
-        spawned->body.posZ = obj->posZ;
+        spawned->body.pos.x = obj->pos.x;
+        spawned->body.pos.y = obj->pos.y;
+        spawned->body.pos.z = obj->pos.z;
         spawned->body.state = hatched_sharpea_uncurl;
         obj->part->body.work[EGG_DONE] = 1;
         actor_release(obj);
@@ -192,13 +192,13 @@ static void hatched_sharpea_hopping(struct Actor *obj)
     obj->dy = obj->dy * 260 / 256;
     obj->dh += obj->dhStep;
 
-    obj->posX = obj->baseX + obj->dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    obj->pos.x = obj->baseX + obj->dx;
+    obj->pos.y = obj->baseY + obj->dy;
+    obj->pos.z = obj->baseZ + obj->dh;
 
-    if (obj->posZ <= obj->ground)
+    if (obj->pos.z <= obj->ground)
     {
-        obj->posZ = obj->ground;
+        obj->pos.z = obj->ground;
 
         obj->timer = obj->work[ARG_DELAY];
         actor_play_timed(obj, SHARPEA_HOPS, 0);
@@ -279,18 +279,18 @@ static void plain_egg_first_hop(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
 
-    obj->posX = obj->baseX + obj->dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    obj->pos.x = obj->baseX + obj->dx;
+    obj->pos.y = obj->baseY + obj->dy;
+    obj->pos.z = obj->baseZ + obj->dh;
 
-    if (obj->posZ <= obj->ground)
+    if (obj->pos.z <= obj->ground)
     {
         /* An egg lands and hops on, half of the way to the hero. */
         struct ActorPart *ownerPart;
         s32 halfX;
         s32 halfY;
 
-        obj->posZ = obj->ground;
+        obj->pos.z = obj->ground;
         play_sound(SE_LANDING, -1);
         ownerPart = obj->target->part;
         obj->ground = ownerPart->homeZ;
@@ -311,13 +311,13 @@ static void plain_egg_second_hop(struct Actor *obj)
 
     obj->dh += obj->dhStep;
 
-    obj->posX = obj->baseX + obj->dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    obj->pos.x = obj->baseX + obj->dx;
+    obj->pos.y = obj->baseY + obj->dy;
+    obj->pos.z = obj->baseZ + obj->dh;
 
-    if (obj->posZ <= obj->ground)
+    if (obj->pos.z <= obj->ground)
     {
-        obj->posZ = obj->ground;
+        obj->pos.z = obj->ground;
         target = obj->target->part;
         obj->ground = targetH = target->homeZ;
         obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, target->homeX - obj->baseX,
@@ -332,13 +332,13 @@ static void plain_egg_third_hop(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
 
-    obj->posX = obj->baseX + obj->dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    obj->pos.x = obj->baseX + obj->dx;
+    obj->pos.y = obj->baseY + obj->dy;
+    obj->pos.z = obj->baseZ + obj->dh;
 
-    if (obj->posZ <= obj->ground)
+    if (obj->pos.z <= obj->ground)
     {
-        obj->posZ = obj->ground;
+        obj->pos.z = obj->ground;
         effect_spawn_at(EFFECT_SHARPEA_EGG_BREAKS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj->target);
         play_sound(SE_SHOT_BURST, -1);
@@ -393,13 +393,13 @@ static void lakipea_egg_fall(struct Actor *obj)
     s32 x;
     s32 y;
     s32 z;
-    obj->posX = obj->baseX + obj->dx;
-    obj->posZ = obj->baseZ + obj->dh;
+    obj->pos.x = obj->baseX + obj->dx;
+    obj->pos.z = obj->baseZ + obj->dh;
     obj->dh -= 0x5E;
 
-    x = obj->posX / ONE_PIXEL;
-    y = obj->posY / ONE_PIXEL;
-    z = obj->posZ / ONE_PIXEL;
+    x = obj->pos.x / ONE_PIXEL;
+    y = obj->pos.y / ONE_PIXEL;
+    z = obj->pos.z / ONE_PIXEL;
     world_to_screen(&x, &y, &z, 0);
 
     if (x < -16 || y > 272)

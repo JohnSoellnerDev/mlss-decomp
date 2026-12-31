@@ -324,8 +324,8 @@ static void koopaling_whirl_move(struct Actor *obj)
     else
         centerX = WHIRL_RIGHT - (obj->dx * ((centerX - 128) & 0xFF)) / 128;
 
-    obj->posX = gCosineTable[angle & 0xFF] / 64 * WHIRL_RADIUS_X + centerX * ONE_PIXEL;
-    obj->posY = gSineTable[angle & 0xFF] / 64 * WHIRL_RADIUS_Y + WHIRL_Y * ONE_PIXEL;
+    obj->pos.x = gCosineTable[angle & 0xFF] / 64 * WHIRL_RADIUS_X + centerX * ONE_PIXEL;
+    obj->pos.y = gSineTable[angle & 0xFF] / 64 * WHIRL_RADIUS_Y + WHIRL_Y * ONE_PIXEL;
     obj->ground += obj->dhStep;
 }
 
@@ -385,9 +385,9 @@ static void larry_tennis_serve(struct Actor *obj)
         ball = actor_spawn_child(obj, SPRITE_KOOPALING_FIRE, NULL);
 
         /* Moves an object from where it appeared, in pixels. */
-        ball->posX = ball->baseX += -4 * ONE_PIXEL;
-        ball->posY = ball->baseY += ONE_PIXEL;
-        ball->posZ = ball->baseZ += 20 * ONE_PIXEL;
+        ball->pos.x = ball->baseX += -4 * ONE_PIXEL;
+        ball->pos.y = ball->baseY += ONE_PIXEL;
+        ball->pos.z = ball->baseZ += 20 * ONE_PIXEL;
 
         if (gTennisBallShadows[obj->work[TENNIS_COUNT]] != 0)
             ball->shadow = gTennisBallShadows[obj->work[TENNIS_COUNT]] - 1;
@@ -413,7 +413,7 @@ static void larry_tennis_wait_for_ball(struct Actor *obj)
         return;
     }
 
-    if (ball->baseX > ball->posX)
+    if (ball->baseX > ball->pos.x)
         return;
 
     /* still more than four frames to go */
@@ -447,9 +447,9 @@ static void larry_tennis_hit_back(struct Actor *obj)
         ball = actor_spawn_child(obj, SPRITE_KOOPALING_FIRE, NULL);
 
         /* Moves an object from where it appeared, in pixels. */
-        ball->posX = ball->baseX += 4 * ONE_PIXEL;
-        ball->posY = ball->baseY += ONE_PIXEL;
-        ball->posZ = ball->baseZ += 40 * ONE_PIXEL;
+        ball->pos.x = ball->baseX += 4 * ONE_PIXEL;
+        ball->pos.y = ball->baseY += ONE_PIXEL;
+        ball->pos.z = ball->baseZ += 40 * ONE_PIXEL;
 
         if (gTennisBallShadows[obj->work[TENNIS_COUNT]] != 0)
             ball->shadow = gTennisBallShadows[obj->work[TENNIS_COUNT]] - 1;
@@ -606,9 +606,9 @@ static void wendy_ring_spawn(struct Actor *obj, struct Actor *bro, s16 dx, s16 d
     front = actor_spawn_child(obj, SPRITE_WENDY_RING_FRONT, NULL);
     back = actor_spawn_child(obj, SPRITE_WENDY_RING_BACK, NULL);
 
-    back->posX = front->posX = back->baseX = front->baseX = front->baseX + dx * ONE_PIXEL;
-    back->posY = front->posY = back->baseY = front->baseY = front->baseY + dy * ONE_PIXEL;
-    back->posZ = front->posZ = back->baseZ = front->baseZ = front->baseZ + dz * ONE_PIXEL;
+    back->pos.x = front->pos.x = back->baseX = front->baseX = front->baseX + dx * ONE_PIXEL;
+    back->pos.y = front->pos.y = back->baseY = front->baseY = front->baseY + dy * ONE_PIXEL;
+    back->pos.z = front->pos.z = back->baseZ = front->baseZ = front->baseZ + dz * ONE_PIXEL;
     front->target = bro;
     back->target = bro;
     backSprite = back->sprite;
@@ -677,24 +677,24 @@ static bool wendy_ring_step_curve(struct Actor *obj)
     obj->progress = progress;
     if (progress < PATH_END)
     {
-        obj->posX = ((obj->targetX >> 16) * progress + (s16)obj->targetX * (PATH_END - progress)) / 64;
-        obj->posZ = ((obj->targetZ >> 16) * progress + (s16)obj->targetZ * (PATH_END - progress)) / 64;
+        obj->pos.x = ((obj->targetX >> 16) * progress + (s16)obj->targetX * (PATH_END - progress)) / 64;
+        obj->pos.z = ((obj->targetZ >> 16) * progress + (s16)obj->targetZ * (PATH_END - progress)) / 64;
 
         if (obj->ground == 0)
         {
-            obj->posY = ((obj->targetY >> 16) * progress + (s16)obj->targetY * (PATH_END - progress)) / 64;
+            obj->pos.y = ((obj->targetY >> 16) * progress + (s16)obj->targetY * (PATH_END - progress)) / 64;
         }
         else
         {
-            obj->posY = parabola_height(progress, obj->dhStep, obj->ground, obj->arcHeight * ONE_PIXEL);
+            obj->pos.y = parabola_height(progress, obj->dhStep, obj->ground, obj->arcHeight * ONE_PIXEL);
         }
 
         return true;
     }
 
-    obj->posX = (obj->targetX >> 16) * ONE_PIXEL;
-    obj->posY = (obj->targetY >> 16) * ONE_PIXEL;
-    obj->posZ = (obj->targetZ >> 16) * ONE_PIXEL;
+    obj->pos.x = (obj->targetX >> 16) * ONE_PIXEL;
+    obj->pos.y = (obj->targetY >> 16) * ONE_PIXEL;
+    obj->pos.z = (obj->targetZ >> 16) * ONE_PIXEL;
     obj->arrived = 1;
 
     return false;
@@ -897,7 +897,7 @@ static void larry_tennis_miss(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
-        bro_attack_hit(obj->target, obj, obj->posX / ONE_PIXEL, obj->posZ / ONE_PIXEL,
+        bro_attack_hit(obj->target, obj, obj->pos.x / ONE_PIXEL, obj->pos.z / ONE_PIXEL,
                        (obj->target->part->id == PART_ID_MARIO ? HIT_MARIO : HIT_LUIGI) | HIT_HAMMER |
                            HIT_COUNTER);
         obj->hitEffect = EFFECT_LARRY_LOSES_RACKET;

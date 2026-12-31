@@ -59,8 +59,8 @@ u32 luigi_jump_start(struct Actor *self)
     luigi->motionSpeed = 0x100;
     mario->motionSpeed = 0x100;
     self->state = luigi_jump_step_forward;
-    luigi->count = 0;
-    mario->count = 0;
+    luigi->pos.count = 0;
+    mario->pos.count = 0;
     heroes_draw_in_front(target);
 
     return 1;
@@ -84,8 +84,8 @@ static void luigi_jump_step_forward(struct Actor *self)
         self->sprite->animSpeed = 40 * 16 / 100;
     }
 
-    effect_spawn_at(EFFECT_JUMP_PUFF, luigi->posX / ONE_PIXEL, luigi->posY / ONE_PIXEL,
-                    luigi->posZ / ONE_PIXEL, luigi);
+    effect_spawn_at(EFFECT_JUMP_PUFF, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
+                    luigi->pos.z / ONE_PIXEL, luigi);
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
     {
         struct ActorPart *part = luigi->part;
@@ -277,7 +277,7 @@ static void luigi_jump_fly(struct Actor *self)
     result = bro_attack_hit(luigi, target, 0, 0,
                             HIT_LUIGI | HIT_JUMP | HIT_SOLO | (0 << 8) | HIT_AS_JUMP | HIT_REACHES |
                                 HIT_LANDS_ON | HIT_POPUP_ON_BODY);
-    luigi->count++;
+    luigi->pos.count++;
 
     if (result == ATTACK_ON_SPIKES)
         hero_start_return(luigi);
@@ -348,8 +348,8 @@ static void luigi_jump_weak_land(struct Actor *self)
             luigi->sprite->endMode = ANIM_HOLD_LAST;
         }
 
-        effect_spawn_at(EFFECT_FALL_FLAT, luigi->posX / ONE_PIXEL, luigi->posY / ONE_PIXEL,
-                        luigi->posZ / ONE_PIXEL, luigi);
+        effect_spawn_at(EFFECT_FALL_FLAT, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
+                        luigi->pos.z / ONE_PIXEL, luigi);
         self->state = luigi_jump_weak_return;
     }
 }
@@ -429,7 +429,7 @@ static void luigi_jump_good_hit(struct Actor *self)
     result = bro_attack_hit(luigi, target, 0, 0,
                             HIT_LUIGI | HIT_JUMP | HIT_SOLO | (1 << 8) | HIT_AS_JUMP | HIT_REACHES |
                                 HIT_LANDS_ON | HIT_POPUP_ON_BODY);
-    luigi->count++;
+    luigi->pos.count++;
 
     if (result == ATTACK_ON_SPIKES)
         hero_start_return(luigi);
@@ -528,8 +528,8 @@ static void luigi_jump_good_land(struct Actor *self)
             luigi->sprite->endMode = ANIM_HOLD_LAST;
         }
 
-        effect_spawn_at(EFFECT_LANDING, luigi->posX / ONE_PIXEL, luigi->posY / ONE_PIXEL,
-                        luigi->posZ / ONE_PIXEL, luigi);
+        effect_spawn_at(EFFECT_LANDING, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
+                        luigi->pos.z / ONE_PIXEL, luigi);
         self->state = luigi_jump_good_end;
     }
 }
@@ -571,9 +571,9 @@ static void luigi_jump_target_sink(struct Actor *self)
     self->dh += 0x26;
     if (self->dh < 0)
     {
-        self->posZ += self->dh;
-        if (target->baseZ == target->posZ)
-            target->posZ = target->baseZ + self->dh;
+        self->pos.z += self->dh;
+        if (target->baseZ == target->pos.z)
+            target->pos.z = target->baseZ + self->dh;
         return;
     }
 

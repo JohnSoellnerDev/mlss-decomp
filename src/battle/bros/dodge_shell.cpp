@@ -28,7 +28,7 @@ static void shell_float_luigi_land(struct Actor *self);
 void shell_float_mario_rise(struct Actor *self)
 {
     self->dh += self->dhStep;
-    self->posZ = self->baseZ + self->dh;
+    self->pos.z = self->baseZ + self->dh;
 
     if (gSys.keys[1].held & A_BUTTON)
         self->dhStep = self->dhStep + ((-0x7A - self->dhStep) * 10) / 256;
@@ -48,17 +48,17 @@ void shell_float_mario_rise(struct Actor *self)
 static void shell_float_mario_fall(struct Actor *self)
 {
     self->dh += self->dhStep;
-    self->posZ = self->baseZ + self->dh;
+    self->pos.z = self->baseZ + self->dh;
 
     if (gSys.keys[1].held & A_BUTTON)
         self->dhStep = self->dhStep + ((-0x7A - self->dhStep) * 10) / 256;
     else
         self->dhStep = -0x7A;
 
-    if (self->posZ <= self->part->homeZ)
+    if (self->pos.z <= self->part->homeZ)
     {
         self->contact = CONTACT_BODY;
-        self->posZ = self->part->homeZ;
+        self->pos.z = self->part->homeZ;
         sprite_set_action(self, HERO_LAND, SPRITE_MARIO, 0);
         self->state = shell_float_mario_land;
     }
@@ -67,7 +67,7 @@ static void shell_float_mario_fall(struct Actor *self)
 void shell_float_luigi_rise(struct Actor *self)
 {
     self->dh += self->dhStep;
-    self->posZ = self->baseZ + self->dh;
+    self->pos.z = self->baseZ + self->dh;
 
     if (gSys.keys[1].held & B_BUTTON)
         self->dhStep = self->dhStep + ((-0x7A - self->dhStep) * 10) / 256;
@@ -87,17 +87,17 @@ void shell_float_luigi_rise(struct Actor *self)
 static void shell_float_luigi_fall(struct Actor *self)
 {
     self->dh += self->dhStep;
-    self->posZ = self->baseZ + self->dh;
+    self->pos.z = self->baseZ + self->dh;
 
     if (gSys.keys[1].held & B_BUTTON)
         self->dhStep = self->dhStep + ((-0x7A - self->dhStep) * 10) / 256;
     else
         self->dhStep = -0x7A;
 
-    if (self->posZ <= self->part->homeZ)
+    if (self->pos.z <= self->part->homeZ)
     {
         self->contact = CONTACT_BODY;
-        self->posZ = self->part->homeZ;
+        self->pos.z = self->part->homeZ;
         sprite_set_action(self, HERO_LAND, SPRITE_LUIGI, 0);
         self->state = shell_float_luigi_land;
     }
@@ -142,7 +142,7 @@ static void shell_jump_mario_take_off(struct Actor *self)
 static void shell_jump_mario_rise(struct Actor *self)
 {
     self->dh += self->dhStep;
-    self->posZ = self->baseZ + self->dh;
+    self->pos.z = self->baseZ + self->dh;
 
     if (self->dh <= 0)
     {
@@ -160,11 +160,11 @@ static void shell_jump_mario_rise(struct Actor *self)
 static void shell_jump_mario_fall(struct Actor *self)
 {
     self->dh += self->dhStep;
-    self->posZ = self->baseZ + self->dh;
-    if (self->posZ <= self->part->homeZ)
+    self->pos.z = self->baseZ + self->dh;
+    if (self->pos.z <= self->part->homeZ)
     {
         self->contact = CONTACT_BODY;
-        self->posZ = self->part->homeZ;
+        self->pos.z = self->part->homeZ;
         sprite_set_action(self, HERO_LAND, SPRITE_MARIO, 0);
         self->state = shell_jump_mario_land;
     }
@@ -207,7 +207,7 @@ static void shell_jump_luigi_take_off(struct Actor *self)
 static void shell_jump_luigi_rise(struct Actor *self)
 {
     self->dh += self->dhStep;
-    self->posZ = self->baseZ + self->dh;
+    self->pos.z = self->baseZ + self->dh;
 
     if (self->dh <= 0)
     {
@@ -225,11 +225,11 @@ static void shell_jump_luigi_rise(struct Actor *self)
 static void shell_jump_luigi_fall(struct Actor *self)
 {
     self->dh += self->dhStep;
-    self->posZ = self->baseZ + self->dh;
-    if (self->posZ <= self->part->homeZ)
+    self->pos.z = self->baseZ + self->dh;
+    if (self->pos.z <= self->part->homeZ)
     {
         self->contact = CONTACT_BODY;
-        self->posZ = self->part->homeZ;
+        self->pos.z = self->part->homeZ;
         sprite_set_action(self, HERO_LAND, SPRITE_LUIGI, 0);
         self->state = shell_jump_luigi_land;
     }

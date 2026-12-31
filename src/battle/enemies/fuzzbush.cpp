@@ -84,8 +84,8 @@ static void fuzzbush_throw_release(struct Actor *obj)
     sprite_set_action(obj, FUZZBUSH_THROWS, SAME_SPRITE, 0);
     effect_spawn_at(EFFECT_FUZZBUSH_THROWS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                     obj->baseZ / ONE_PIXEL, obj);
-    child = actor_spawn(obj->part, SPRITE_BURR, obj->posX / ONE_PIXEL - 6, obj->posY / ONE_PIXEL,
-                        obj->posZ / ONE_PIXEL + 12, obj->sprite->flipX, 1);
+    child = actor_spawn(obj->part, SPRITE_BURR, obj->pos.x / ONE_PIXEL - 6, obj->pos.y / ONE_PIXEL,
+                        obj->pos.z / ONE_PIXEL + 12, obj->sprite->flipX, 1);
     struct Actor *last = obj->child; /* never used */
     if (last == NULL)
         last = obj;
@@ -160,20 +160,20 @@ static void burr_fly(struct Actor *obj)
 
     s32 fromMiddle;
 
-    obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
-    obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
+    obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
+    obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
     fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
-    obj->posZ =
+    obj->pos.z =
         fromMiddle * fromMiddle * obj->work[ARC_CURVE] + obj->targetZ * ONE_PIXEL + obj->dh * ONE_PIXEL;
     obj->timer++;
 
-    if (obj->posZ < 0)
+    if (obj->pos.z < 0)
     {
-        obj->posZ = 0;
+        obj->pos.z = 0;
         play_sound(SE_SOFT_LANDING, -1);
 
-        if (obj->posX / ONE_PIXEL < -32)
+        if (obj->pos.x / ONE_PIXEL < -32)
         {
             actor_release(obj);
         }

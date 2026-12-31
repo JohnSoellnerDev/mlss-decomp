@@ -144,16 +144,16 @@ static void koopaling_spin_there_and_back(struct Actor *obj)
         spin_dust(obj);
     }
 
-    obj->posX -= obj->work[SHELL_SPIN_SPEED];
-    obj->posY = lineDy * (obj->posX - obj->work[SHELL_SPIN_X]) / lineDx + obj->work[SHELL_SPIN_Y];
+    obj->pos.x -= obj->work[SHELL_SPIN_SPEED];
+    obj->pos.y = lineDy * (obj->pos.x - obj->work[SHELL_SPIN_X]) / lineDx + obj->work[SHELL_SPIN_Y];
 
-    if (obj->posX / ONE_PIXEL < -32)
+    if (obj->pos.x / ONE_PIXEL < -32)
     {
         contact_list_remove(obj);
         obj->work[SHELL_SPIN_SPEED] = -obj->work[SHELL_SPIN_SPEED];
         contact_list_add_enemy(obj);
     }
-    else if (obj->posX > obj->work[SHELL_SPIN_X])
+    else if (obj->pos.x > obj->work[SHELL_SPIN_X])
     {
         contact_list_remove(obj);
         obj->state = NULL;
@@ -171,8 +171,8 @@ static void koopaling_spin_round_heroes(struct Actor *obj)
         spin_dust(obj);
     }
 
-    obj->posX = gCosineTable[angle & 0xFF] / 64 * obj->targetZ + obj->targetX;
-    obj->posY = gSineTable[angle & 0xFF] / 64 * 16 + obj->targetY;
+    obj->pos.x = gCosineTable[angle & 0xFF] / 64 * obj->targetZ + obj->targetX;
+    obj->pos.y = gSineTable[angle & 0xFF] / 64 * 16 + obj->targetY;
     obj->ground += obj->work[SHELL_SPIN_SPEED];
 
     /* the angle left -0x10000 .. 0x10000: a full turn is done */
@@ -194,8 +194,8 @@ static void koopaling_spin_round_field(struct Actor *obj)
         spin_dust(obj);
     }
 
-    obj->posX = gCosineTable[angle & 0xFF] / 64 * obj->targetX + 84 * ONE_PIXEL;
-    obj->posY = gSineTable[angle & 0xFF] / 64 * 32 + 108 * ONE_PIXEL;
+    obj->pos.x = gCosineTable[angle & 0xFF] / 64 * obj->targetX + 84 * ONE_PIXEL;
+    obj->pos.y = gSineTable[angle & 0xFF] / 64 * 32 + 108 * ONE_PIXEL;
     obj->ground += obj->work[SHELL_SPIN_SPEED];
 
     /* the angle left -0x10000 .. 0x10000: a full turn is done */

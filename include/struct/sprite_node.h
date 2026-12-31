@@ -15,13 +15,12 @@ struct SpriteNode
     s16 vx;
     s16 vy;
     s16 vz;
-    s16 life; /* frames left; 0: gone */
-    s16 turn; /* for the movement routine's own use: outward speed or random factor */
-    u8 filler1A;
-    u8 unused0 : 4;
-    u8 mode    : 2; /* OAM mode of the sprite placed here (attr0 bits 10-11) */
-    u8 flip    : 1; /* placed mirrored */
-    u8 hidden  : 1; /* not drawn */
+    s16 life;              /* frames left; 0: gone */
+    s16 count;             /* for the movement routine's own use: outward speed or random factor */
+    u16 swingTurnDue : 12; /* a hero has not turned yet since the bros whirl (swing_bros.cpp) */
+    u16 mode         : 2;  /* OAM mode of the sprite placed here (attr0 bits 10-11) */
+    u16 flip         : 1;  /* placed mirrored */
+    u16 hidden       : 1;  /* not drawn */
 };
 
 /* An entry of the world's draw list (World.nodeUsed; draw_node_take takes it from World.nodeFree):

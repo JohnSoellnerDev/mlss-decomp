@@ -124,9 +124,9 @@ static void fawful_laser_add_blocks(struct Actor *obj)
 
             child->noShadow = 1;
             child->drawDepth = hero->drawDepth - 1;
-            child->posX = hero->baseX;
-            child->posY = hero->baseY;
-            child->posZ = 160 * ONE_PIXEL;
+            child->pos.x = hero->baseX;
+            child->pos.y = hero->baseY;
+            child->pos.z = 160 * ONE_PIXEL;
             child->target = hero;
             child->state = laser_block_start;
             obj->part->body.work[LASER_SWEEP_BLOCKS]++;
@@ -148,8 +148,8 @@ static void fawful_laser_add_clock(struct Actor *obj)
 
         child->noShadow = 1;
         child->drawDepth = obj->drawDepth - 1;
-        child->posX += 32 * ONE_PIXEL;
-        child->posZ += 32 * ONE_PIXEL;
+        child->pos.x += 32 * ONE_PIXEL;
+        child->pos.z += 32 * ONE_PIXEL;
         sprite_set_action(child, 5, SAME_SPRITE, 0); /* the number 5 */
         child->sprite->flipX = 0;
         sprite_set_action(obj, FAWFUL_WAITS, SAME_SPRITE, 0);
@@ -210,9 +210,9 @@ static void fawful_laser_shoot(struct Actor *obj)
                         obj->baseZ / ONE_PIXEL, obj);
 
         child = obj->child;
-        child->posX = obj->posX;
-        child->posY = obj->posY;
-        child->posZ = obj->posZ;
+        child->pos.x = obj->pos.x;
+        child->pos.y = obj->pos.y;
+        child->pos.z = obj->pos.z;
         sprite_set_action(child, LASER_GROWS, SPRITE_LASER_END, 0);
         child->sprite->endMode = ANIM_HOLD_LAST;
 
@@ -224,15 +224,15 @@ static void fawful_laser_shoot(struct Actor *obj)
         sprite_set_action(child, LASER_GROWS, SAME_SPRITE, 0);
         child->sprite->endMode = ANIM_HOLD_LAST;
 
-        prev = (struct SpriteNode *)&child->nodes;
+        prev = &child->pos;
 
         child->node = draw_node_take();
         child->node->sprite = child->sprite;
-        child->node->chain = (struct SpriteNode *)&child->nodes;
+        child->node->chain = &child->pos;
 
         for (i = 0; i < 12; i++)
         {
-            prev->next = sprite_node_alloc(child->posX, child->posY, child->posZ);
+            prev->next = sprite_node_alloc(child->pos.x, child->pos.y, child->pos.z);
             prev = prev->next;
         }
 
@@ -277,7 +277,7 @@ static void laser_block_come_down(struct Actor *obj)
             sprite_set_action(obj, LASER_BLOCK_HOVERS, SAME_SPRITE, 0);
         }
 
-        obj->posZ += obj->work[LASER_BLOCK_RISE];
+        obj->pos.z += obj->work[LASER_BLOCK_RISE];
     }
 
     if (moving == 0)
@@ -295,16 +295,16 @@ static void laser_block_hover(struct Actor *obj)
     {
         if (obj->work[LASER_BLOCK_RISE] != 0)
         {
-            obj->posZ += obj->work[LASER_BLOCK_RISE];
+            obj->pos.z += obj->work[LASER_BLOCK_RISE];
             obj->work[LASER_BLOCK_RISE] = 0;
         }
 
         obj->dh -= 160;
-        obj->posZ += obj->dh;
-        if (obj->posZ <= (obj->targetZ >> 16) * ONE_PIXEL)
+        obj->pos.z += obj->dh;
+        if (obj->pos.z <= (obj->targetZ >> 16) * ONE_PIXEL)
         {
             obj->dh = 0;
-            obj->posZ = (obj->targetZ >> 16) * ONE_PIXEL;
+            obj->pos.z = (obj->targetZ >> 16) * ONE_PIXEL;
             sprite_set_action(obj, LASER_BLOCK_HOVERS, SAME_SPRITE, 0);
         }
     }
@@ -476,7 +476,7 @@ static void sweep_laser_stretch(struct Actor *obj)
     dx = -(gCosineTable[(angle / 256) & 0xFF] / 64) * 320;
     dy = gSineTable[(angle / 256) & 0xFF] / 64 * 320;
     dz = 0;
-    for (node = (struct SpriteNode *)&child->nodes, step = 1; node != NULL; node = node->next, step += 2)
+    for (node = &child->pos, step = 1; node != NULL; node = node->next, step += 2)
     {
         node->x = baseX + DIV(dx * step, 24);
         node->y = baseY + DIV(dy * step, 24);

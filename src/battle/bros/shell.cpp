@@ -66,8 +66,8 @@ u32 shell_start_bouncing(struct Actor *self)
     self->handlers[3] = shell_contact_jump;
 
     self->hitEffect = EFFECT_SHELL_HURT;
-    self->vx = 0x200;
-    self->vy = SHELL_TO_MARIO;
+    self->pos.vx = 0x200;
+    self->pos.vy = SHELL_TO_MARIO;
 
     if (target->part->id == PART_ID_MARIO)
         target->dh = 3 * ONE_PIXEL;
@@ -84,8 +84,8 @@ u32 shell_start_bouncing(struct Actor *self)
 static s32 shell_contact_hurt(struct Actor *body, struct Actor *partner, s32 face)
 {
     enemy_attack_hit(body, partner, face);
-    effect_spawn_at(EFFECT_SHELL_HITS_BRO, body->posX / ONE_PIXEL, body->posY / ONE_PIXEL,
-                    body->posZ / ONE_PIXEL, body);
+    effect_spawn_at(EFFECT_SHELL_HITS_BRO, body->pos.x / ONE_PIXEL, body->pos.y / ONE_PIXEL,
+                    body->pos.z / ONE_PIXEL, body);
     return 0;
 }
 
@@ -100,9 +100,9 @@ static s32 shell_contact_jump(struct Actor *body, struct Actor *other, s32 face)
         return result;
 
     if (other->part->id == PART_ID_MARIO)
-        body->vy = SHELL_TO_MARIO;
+        body->pos.vy = SHELL_TO_MARIO;
     else
-        body->vy = SHELL_TO_LUIGI;
+        body->pos.vy = SHELL_TO_LUIGI;
 
     if (other->baseX < body->baseX)
     {
@@ -111,10 +111,10 @@ static s32 shell_contact_jump(struct Actor *body, struct Actor *other, s32 face)
     else
     {
         /* the limit has no effect here */
-        speed = body->vx + SHELL_SPEED_STEP;
+        speed = body->pos.vx + SHELL_SPEED_STEP;
         if (speed > SHELL_SPEED_MAX)
             speed = SHELL_SPEED_MAX;
-        path_set_speed(body, body->vx + SHELL_SPEED_STEP);
+        path_set_speed(body, body->pos.vx + SHELL_SPEED_STEP);
     }
 
     body->work[3]++;
@@ -133,7 +133,8 @@ static void shell_kick_at_enemy(struct Actor *self)
     for (slot = 0; slot < 6; slot++)
     {
         candidate = &gWorld->slots[slot]->body;
-        if (candidate->side == SIDE_ENEMY && candidate != self && candidate->posZ < self->boxMaxZ * ONE_PIXEL)
+        if (candidate->side == SIDE_ENEMY && candidate != self &&
+            candidate->pos.z < self->boxMaxZ * ONE_PIXEL)
         {
             count++;
             if (rand_below(count, mt19937_next()) == 0)
@@ -149,14 +150,14 @@ static void shell_kick_at_enemy(struct Actor *self)
         path_set_end(self, self->baseX / ONE_PIXEL + 100, self->baseY / ONE_PIXEL, 0, -1);
 
     /* Off with the speed so far, the next time a bit faster */
-    path_set_speed(self, self->vx);
-    self->vx += SHELL_SPEED_STEP;
-    if (self->vx > SHELL_SPEED_MAX)
-        self->vx = SHELL_SPEED_MAX;
+    path_set_speed(self, self->pos.vx);
+    self->pos.vx += SHELL_SPEED_STEP;
+    if (self->pos.vx > SHELL_SPEED_MAX)
+        self->pos.vx = SHELL_SPEED_MAX;
 
     sprite_set_action(self, TROOPEA_SHELL_SPINS, SAME_SPRITE, 0);
     self->sprite->flipX = 0;
-    self->vz = SHELL_DUST_FRAMES;
+    self->pos.vz = SHELL_DUST_FRAMES;
 
     self->state = shell_fly_to_enemy;
 }
@@ -176,11 +177,11 @@ static void shell_fly_to_enemy(struct Actor *self)
 
     path_coarse_step(self);
 
-    if (--self->vz < 0)
+    if (--self->pos.vz < 0)
     {
-        effect_spawn_at(EFFECT_SHELL_DUST_RIGHT, self->posX / ONE_PIXEL, self->posY / ONE_PIXEL,
-                        self->posZ / ONE_PIXEL, self);
-        self->vz = SHELL_DUST_FRAMES;
+        effect_spawn_at(EFFECT_SHELL_DUST_RIGHT, self->pos.x / ONE_PIXEL, self->pos.y / ONE_PIXEL,
+                        self->pos.z / ONE_PIXEL, self);
+        self->pos.vz = SHELL_DUST_FRAMES;
     }
 
     screenX = self->sprite->x;
@@ -198,19 +199,19 @@ static void shell_fly_to_enemy(struct Actor *self)
     enemy_take_damage(self, target, (self->work[3] << 1) + 6);
     self->hitStatus = hitStatus;
 
-    effect_spawn_at(EFFECT_SHELL_HITS_ENEMY, self->posX / ONE_PIXEL, self->posY / ONE_PIXEL,
-                    self->posZ / ONE_PIXEL, self);
-    if (self->vy == SHELL_TO_MARIO)
+    effect_spawn_at(EFFECT_SHELL_HITS_ENEMY, self->pos.x / ONE_PIXEL, self->pos.y / ONE_PIXEL,
+                    self->pos.z / ONE_PIXEL, self);
+    if (self->pos.vy == SHELL_TO_MARIO)
     {
         if (luigi->side == SIDE_HERO)
-            self->vy = SHELL_TO_LUIGI;
+            self->pos.vy = SHELL_TO_LUIGI;
     }
     else if (mario->side == SIDE_HERO)
     {
-        self->vy = SHELL_TO_MARIO;
+        self->pos.vy = SHELL_TO_MARIO;
     }
 
-    target = (self->vy == SHELL_TO_MARIO) ? mario : luigi;
+    target = (self->pos.vy == SHELL_TO_MARIO) ? mario : luigi;
     self->target = target;
     if (target != NULL)
         path_set_end(self, target->baseX / ONE_PIXEL, target->baseY / ONE_PIXEL, 0, -1);
@@ -218,13 +219,13 @@ static void shell_fly_to_enemy(struct Actor *self)
         path_set_end(self, self->baseX / ONE_PIXEL - 100, self->baseY / ONE_PIXEL, 0, -1);
 
     /* Off with the speed so far, the next time a bit faster */
-    path_set_speed(self, self->vx);
-    self->vx += SHELL_SPEED_STEP;
-    if (self->vx > SHELL_SPEED_MAX)
-        self->vx = SHELL_SPEED_MAX;
+    path_set_speed(self, self->pos.vx);
+    self->pos.vx += SHELL_SPEED_STEP;
+    if (self->pos.vx > SHELL_SPEED_MAX)
+        self->pos.vx = SHELL_SPEED_MAX;
 
     self->sprite->flipX = 1;
-    self->vz = SHELL_DUST_FRAMES;
+    self->pos.vz = SHELL_DUST_FRAMES;
     self->state = shell_fly_to_bro;
 }
 
@@ -234,11 +235,11 @@ static void shell_fly_to_bro(struct Actor *self)
 
     path_coarse_step(self);
 
-    if (--self->vz < 0)
+    if (--self->pos.vz < 0)
     {
-        effect_spawn_at(EFFECT_SHELL_DUST_LEFT, self->posX / ONE_PIXEL, self->posY / ONE_PIXEL,
-                        self->posZ / ONE_PIXEL, self);
-        self->vz = SHELL_DUST_FRAMES;
+        effect_spawn_at(EFFECT_SHELL_DUST_LEFT, self->pos.x / ONE_PIXEL, self->pos.y / ONE_PIXEL,
+                        self->pos.z / ONE_PIXEL, self);
+        self->pos.vz = SHELL_DUST_FRAMES;
     }
 
     screenX = self->sprite->x;

@@ -130,8 +130,8 @@ static void koopaling_fireball_charging(struct Actor *obj)
     if (obj->work[FIREBALL_EFFECT_TIMER] > 12)
     {
         obj->work[FIREBALL_EFFECT_TIMER] = 0;
-        effect_spawn_at(EFFECT_KOOPALING_GATHERS_FIRE, obj->posX / ONE_PIXEL + obj->targetX,
-                        obj->posY / ONE_PIXEL + obj->targetY, obj->posZ / ONE_PIXEL + obj->targetZ, obj);
+        effect_spawn_at(EFFECT_KOOPALING_GATHERS_FIRE, obj->pos.x / ONE_PIXEL + obj->targetX,
+                        obj->pos.y / ONE_PIXEL + obj->targetY, obj->pos.z / ONE_PIXEL + obj->targetZ, obj);
     }
 
     if (obj->arrived)
@@ -150,12 +150,12 @@ static void koopaling_fireball_shoot(struct Actor *obj)
     {
         struct Actor *shot;
 
-        effect_spawn_at(EFFECT_KOOPALING_SPITS_FIRE, obj->posX / ONE_PIXEL + obj->targetX,
-                        obj->posY / ONE_PIXEL + obj->targetY, obj->posZ / ONE_PIXEL + obj->targetZ, obj);
+        effect_spawn_at(EFFECT_KOOPALING_SPITS_FIRE, obj->pos.x / ONE_PIXEL + obj->targetX,
+                        obj->pos.y / ONE_PIXEL + obj->targetY, obj->pos.z / ONE_PIXEL + obj->targetZ, obj);
         shot = actor_spawn_child(obj, SPRITE_KOOPALING_FIRE, NULL);
-        shot->posX += obj->targetX * ONE_PIXEL;
-        shot->posY += obj->targetY * ONE_PIXEL;
-        shot->posZ += obj->targetZ * ONE_PIXEL;
+        shot->pos.x += obj->targetX * ONE_PIXEL;
+        shot->pos.y += obj->targetY * ONE_PIXEL;
+        shot->pos.z += obj->targetZ * ONE_PIXEL;
         shot->shadow = 2;
         shot->state = koopaling_fire_start;
         sprite_set_action(obj, KOOPALING_SPITS_FIRE, SAME_SPRITE, 0);
@@ -202,8 +202,8 @@ static void koopaling_fire_fly_back(struct Actor *obj)
                        (bro->part->id != PART_ID_MARIO) ? HIT_LUIGI | HIT_HAMMER | HIT_COUNTER
                                                         : HIT_MARIO | HIT_HAMMER | HIT_COUNTER);
         koopaling->hitEffect = HIT_EFFECT_DEFAULT;
-        effect_spawn_at(EFFECT_KOOPALING_BURNT, koopaling->posX / ONE_PIXEL, koopaling->posY / ONE_PIXEL,
-                        koopaling->posZ / ONE_PIXEL, koopaling);
+        effect_spawn_at(EFFECT_KOOPALING_BURNT, koopaling->pos.x / ONE_PIXEL, koopaling->pos.y / ONE_PIXEL,
+                        koopaling->pos.z / ONE_PIXEL, koopaling);
         sprite_hide(obj->sprite);
 
         obj->state = koopaling_fire_wait;
@@ -235,8 +235,8 @@ static s32 koopaling_fire_touch(struct Actor *obj, struct Actor *partner, s32 fa
 {
     s32 result = enemy_attack_hit(obj, partner, face);
 
-    effect_spawn_at(EFFECT_KOOPALING_FIRE_HITS, obj->posX / ONE_PIXEL, obj->posY / ONE_PIXEL,
-                    obj->posZ / ONE_PIXEL, obj);
+    effect_spawn_at(EFFECT_KOOPALING_FIRE_HITS, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL,
+                    obj->pos.z / ONE_PIXEL, obj);
     actor_release(obj);
     return result;
 }
@@ -247,8 +247,8 @@ static s32 koopaling_fire_hit_by_hammer(struct Actor *obj, struct Actor *other, 
 
     if (contact == CONTACT_PARRIED)
     {
-        effect_spawn_at(EFFECT_SHOT_RETURNED, obj->posX / ONE_PIXEL, obj->posY / ONE_PIXEL,
-                        obj->posZ / ONE_PIXEL, obj);
+        effect_spawn_at(EFFECT_SHOT_RETURNED, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL,
+                        obj->pos.z / ONE_PIXEL, obj);
         contact_list_remove(obj);
         obj->target = &obj->part->body;
         obj->state = koopaling_fire_turn_back;

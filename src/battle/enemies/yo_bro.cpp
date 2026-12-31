@@ -90,9 +90,9 @@ static void yo_bro_yoyo_throw(struct Actor *obj)
 
         yoyo = actor_spawn_child(
             obj, -obj->target->part->id != -PART_ID_MARIO ? SPRITE_GREEN_YOYO : SPRITE_RED_YOYO, NULL);
-        yoyo->posX = yoyo->baseX = obj->baseX - 27 * ONE_PIXEL;
-        yoyo->posY = yoyo->baseY = obj->baseY + 2 * ONE_PIXEL;
-        yoyo->posZ = yoyo->baseZ = obj->baseZ + 15 * ONE_PIXEL;
+        yoyo->pos.x = yoyo->baseX = obj->baseX - 27 * ONE_PIXEL;
+        yoyo->pos.y = yoyo->baseY = obj->baseY + 2 * ONE_PIXEL;
+        yoyo->pos.z = yoyo->baseZ = obj->baseZ + 15 * ONE_PIXEL;
         yoyo->drawDepth = obj->drawDepth - 1;
         yoyo->state = yoyo_start;
         yoyo->shadow = 1;
@@ -105,15 +105,15 @@ static void yo_bro_yoyo_throw(struct Actor *obj)
         string->shadow = 0;
 
         /* the string itself counts as the node before the first */
-        tail = (struct SpriteNode *)&string->nodes;
+        tail = &string->pos;
 
         string->node = draw_node_take();
         string->node->sprite = string->sprite;
-        string->node->chain = (struct SpriteNode *)&string->nodes;
+        string->node->chain = &string->pos;
 
         for (i = 0; i < YOYO_STRING_NODES; i++)
         {
-            tail = tail->next = sprite_node_alloc(string->posX, string->posY, string->posZ);
+            tail = tail->next = sprite_node_alloc(string->pos.x, string->pos.y, string->pos.z);
         }
 
         tail->next = NULL;
@@ -273,8 +273,8 @@ static void yoyo_string_update(struct Actor *obj)
     s32 i;
 
     part = obj->part;
-    node = (struct SpriteNode *)&(&part->body)->nodes;
-    anchor = (struct SpriteNode *)&part->body.child->nodes;
+    node = &part->body.pos;
+    anchor = &part->body.child->pos;
     baseX = node->x - 14 * ONE_PIXEL;
     targetY = node->y;
     baseY = targetY - ONE_PIXEL;
@@ -284,7 +284,7 @@ static void yoyo_string_update(struct Actor *obj)
 
     stepY = anchor->y - targetY;
     stepZ = anchor->z - baseZ;
-    for (node = (struct SpriteNode *)&obj->nodes, i = 1; node != NULL; node = node->next, i++)
+    for (node = &obj->pos, i = 1; node != NULL; node = node->next, i++)
     {
         node->x = (stepX * i) / (YOYO_STRING_NODES + 1) + baseX;
         node->y = (stepY * i) / (YOYO_STRING_NODES + 1) + baseY;

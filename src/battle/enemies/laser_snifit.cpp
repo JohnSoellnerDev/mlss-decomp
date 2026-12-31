@@ -131,10 +131,10 @@ static void laser_beam_grow(struct Actor *obj)
         obj->sprite->scaleX += 0xC;
         obj->sprite->scaleY += 0xC;
 
-        obj->posX = obj->baseX - 128;
-        screenX = obj->posX / ONE_PIXEL;
-        screenY = obj->posY / ONE_PIXEL;
-        screenH = obj->posZ / ONE_PIXEL;
+        obj->pos.x = obj->baseX - 128;
+        screenX = obj->pos.x / ONE_PIXEL;
+        screenY = obj->pos.y / ONE_PIXEL;
+        screenH = obj->pos.z / ONE_PIXEL;
         world_to_screen(&screenX, &screenY, &screenH, 0);
     }
     else
@@ -232,10 +232,10 @@ static void laser_beam_fly(struct Actor *obj)
     s32 screenH;
 
     obj->dx += 0x14;
-    obj->posX = obj->baseX - obj->dx;
-    screenX = obj->posX / ONE_PIXEL;
-    screenY = obj->posY / ONE_PIXEL;
-    screenH = obj->posZ / ONE_PIXEL;
+    obj->pos.x = obj->baseX - obj->dx;
+    screenX = obj->pos.x / ONE_PIXEL;
+    screenY = obj->pos.y / ONE_PIXEL;
+    screenH = obj->pos.z / ONE_PIXEL;
     world_to_screen(&screenX, &screenY, &screenH, 0);
     if (screenX < -16)
         actor_release(obj);

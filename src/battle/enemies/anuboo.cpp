@@ -79,8 +79,8 @@ static void anuboo_beam_shoot(struct Actor *obj)
     {
         sprite_set_action(obj, ANUBOO_SHOOTS, SAME_SPRITE, 0);
 
-        child = actor_spawn(obj->part, SPRITE_ANUBOO_BEAM, obj->posX / ONE_PIXEL - 8, obj->posY / ONE_PIXEL,
-                            obj->posZ / ONE_PIXEL + 24, obj->sprite->flipX, 1);
+        child = actor_spawn(obj->part, SPRITE_ANUBOO_BEAM, obj->pos.x / ONE_PIXEL - 8, obj->pos.y / ONE_PIXEL,
+                            obj->pos.z / ONE_PIXEL + 24, obj->sprite->flipX, 1);
 
         obj->child = child;
         child->dx = 0;
@@ -97,17 +97,17 @@ static void anuboo_beam_shoot(struct Actor *obj)
         child->work[2] = obj->work[2];
         child->work[3] = obj->work[3];
 
-        nextLink = (struct SpriteNode *)&child->nodes;
+        nextLink = &child->pos;
         child->node = draw_node_take();
         child->node->sprite = child->sprite;
         child->node->chain = nextLink;
         child->node->layer = gWorld->affineNext--;
 
-        struct SpriteNode *link = (struct SpriteNode *)&child->nodes;
+        struct SpriteNode *link = &child->pos;
         s32 i;
         for (i = 0; i < 11; i++)
         {
-            link->next = sprite_node_alloc(child->posX, child->posY, child->posZ);
+            link->next = sprite_node_alloc(child->pos.x, child->pos.y, child->pos.z);
             link = link->next;
         }
         link->next = NULL;
@@ -196,7 +196,7 @@ static s32 anuboo_beam_place(struct Actor *obj)
         s32 ofsY = endY - startY;
         s32 ofsH = endH - startH;
 
-        for (node = (struct SpriteNode *)&obj->nodes, odd = 1; node != NULL; node = node->next, odd += 2)
+        for (node = &obj->pos, odd = 1; node != NULL; node = node->next, odd += 2)
         {
             node->x = startX + DIV(ofsX * odd, 26);
             node->y = startY + DIV(ofsY * odd, 26);
@@ -222,7 +222,7 @@ static s32 anuboo_beam_place(struct Actor *obj)
         stepY *= speed;
         stepH *= speed;
         dist *= 13;
-        for (node = (struct SpriteNode *)&obj->nodes, odd = 1; node != NULL; node = node->next, odd += 2)
+        for (node = &obj->pos, odd = 1; node != NULL; node = node->next, odd += 2)
         {
             node->x = startX + DIV(stepX * odd, dist);
             node->y = startY + DIV(stepY * odd, dist);
@@ -446,7 +446,7 @@ static void anuboo_beam_end(struct Actor *obj)
 /* Jumping keeps the hero out of the beam. */
 static void anuboo_beam_hit(struct Actor *obj)
 {
-    if (!obj->target->hurt && obj->target->posZ == 0)
+    if (!obj->target->hurt && obj->target->pos.z == 0)
         enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
     if (obj->timer-- <= 0)
     {

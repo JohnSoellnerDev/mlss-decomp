@@ -1824,8 +1824,8 @@ u32 BattleScript::cmd_set_var_distance(struct BattleThread *thread, struct Dista
 
     if (cmd->mode == 0)
     {
-        from = *(struct SpriteNode *)&gWorld->slots[cmd->slotA]->body.nodes;
-        to = *(struct SpriteNode *)&gWorld->slots[cmd->slotB]->body.nodes;
+        from = gWorld->slots[cmd->slotA]->body.pos;
+        to = gWorld->slots[cmd->slotB]->body.pos;
 
         from.x = from.x / 16;
         from.y = from.y / 16;
@@ -1913,17 +1913,17 @@ u32 BattleScript::cmd_set_var_slot_place(struct BattleThread *thread, s32 *args,
     {
     case SLOT_VAR_X:
         actor = slot_actor(args[2]);
-        value = actor->posX / ONE_PIXEL;
+        value = actor->pos.x / ONE_PIXEL;
         break;
 
     case SLOT_VAR_Y:
         actor = slot_actor(args[2]);
-        value = actor->posY / ONE_PIXEL;
+        value = actor->pos.y / ONE_PIXEL;
         break;
 
     case SLOT_VAR_Z:
         actor = slot_actor(args[2]);
-        value = actor->posZ / ONE_PIXEL;
+        value = actor->pos.z / ONE_PIXEL;
         break;
 
     case SLOT_VAR_ID:
@@ -2544,17 +2544,17 @@ u32 BattleScript::cmd_load_or_swap_parts(void *unused1, s32 *args)
             sprite_hide(spriteB);
         }
 
-        pos = a->body.posX;
-        a->body.posX = b->body.posX;
-        b->body.posX = (__typeof__(b->body.posX))pos;
+        pos = a->body.pos.x;
+        a->body.pos.x = b->body.pos.x;
+        b->body.pos.x = (__typeof__(b->body.pos.x))pos;
 
-        pos = a->body.posY;
-        a->body.posY = b->body.posY;
-        b->body.posY = (__typeof__(b->body.posY))pos;
+        pos = a->body.pos.y;
+        a->body.pos.y = b->body.pos.y;
+        b->body.pos.y = (__typeof__(b->body.pos.y))pos;
 
-        pos = a->body.posZ;
-        a->body.posZ = b->body.posZ;
-        b->body.posZ = (__typeof__(b->body.posZ))pos;
+        pos = a->body.pos.z;
+        a->body.pos.z = b->body.pos.z;
+        b->body.pos.z = (__typeof__(b->body.pos.z))pos;
 
         break;
 
@@ -4404,9 +4404,9 @@ void BattleScript::slot_set_pos_abs(s16 idx, s32 x, s32 y, s32 z)
     struct Actor *actor = slot_actor(idx);
     struct ActorPart *part = actor->part;
 
-    part->homeX = actor->posX = x * ONE_PIXEL;
-    part->homeY = actor->posY = y * ONE_PIXEL;
-    part->homeZ = actor->posZ = z * ONE_PIXEL;
+    part->homeX = actor->pos.x = x * ONE_PIXEL;
+    part->homeY = actor->pos.y = y * ONE_PIXEL;
+    part->homeZ = actor->pos.z = z * ONE_PIXEL;
 }
 
 /* Puts a slot at an offset from its base, in pixels. */
@@ -4415,9 +4415,9 @@ void BattleScript::slot_set_pos_rel(s16 idx, s32 x, s32 y, s32 z)
     struct Actor *actor = slot_actor(idx);
     struct ActorPart *part = actor->part;
 
-    part->homeX = actor->posX = x * ONE_PIXEL + actor->baseX;
-    part->homeY = actor->posY = y * ONE_PIXEL + actor->baseY;
-    part->homeZ = actor->posZ = z * ONE_PIXEL + actor->baseZ;
+    part->homeX = actor->pos.x = x * ONE_PIXEL + actor->baseX;
+    part->homeY = actor->pos.y = y * ONE_PIXEL + actor->baseY;
+    part->homeZ = actor->pos.z = z * ONE_PIXEL + actor->baseZ;
 }
 
 /* Where the slot is, in pixels. */
@@ -4425,9 +4425,9 @@ void BattleScript::slot_read_pos(s16 idx, s16 *outX, s16 *outY, s16 *outZ)
 {
     struct Actor *obj = slot_actor(idx);
 
-    *outX = obj->posX / ONE_PIXEL;
-    *outY = obj->posY / ONE_PIXEL;
-    *outZ = obj->posZ / ONE_PIXEL;
+    *outX = obj->pos.x / ONE_PIXEL;
+    *outY = obj->pos.y / ONE_PIXEL;
+    *outZ = obj->pos.z / ONE_PIXEL;
 }
 
 /* The enemy with the most HP, more than `threshold`, or -1. */

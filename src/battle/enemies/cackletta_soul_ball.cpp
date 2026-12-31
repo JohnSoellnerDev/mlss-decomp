@@ -218,9 +218,9 @@ static void soul_arm_update(struct Actor *obj)
     s32 deltaX, deltaY, deltaZ;
     s32 step;
 
-    node = (struct SpriteNode *)&obj->nodes;
+    node = &obj->pos;
     hand = obj->child;
-    handPos = (struct SpriteNode *)&hand->nodes;
+    handPos = &hand->pos;
     hand->drawDepth = obj->drawDepth - 12;
     originX = node->x;
     originY = node->y;
@@ -247,7 +247,7 @@ static void soul_arm_init(struct Actor *arm, struct Actor *obj, u16 attacks)
     arm->state = soul_arm_update;
     arm->child = obj->child;
     obj->child = arm;
-    tail = (struct SpriteNode *)&arm->nodes;
+    tail = &arm->pos;
     tail->vx = 8;
     tail->vy = -2;
     tail->vz = 0;
@@ -257,7 +257,7 @@ static void soul_arm_init(struct Actor *arm, struct Actor *obj, u16 attacks)
 
     for (i = 0; i < SOUL_ARM_NODES; i++)
     {
-        tail = tail->next = sprite_node_alloc(arm->posX, arm->posY, arm->posZ);
+        tail = tail->next = sprite_node_alloc(arm->pos.x, arm->pos.y, arm->pos.z);
     }
 
     tail->next = NULL;
@@ -278,12 +278,12 @@ static void soul_hand_spawn_right(struct Actor *obj, u16 attacks)
     sprite_set_action(
         hand, obj->work[WORK_SOUL_HAND_CHANGES_BRO] != 0 ? SOUL_HAND_FLIES_TO_CHANGE : SOUL_HAND_FLIES,
         SAME_SPRITE, 0);
-    hand->vx = obj->baseX / ONE_PIXEL - 28;
-    hand->vy = obj->baseY / ONE_PIXEL - 8;
-    hand->vz = obj->baseZ / ONE_PIXEL + 32;
-    hand->posX = hand->baseX = obj->baseX + -20 * ONE_PIXEL;
-    hand->posY = hand->baseY = obj->baseY + -8 * ONE_PIXEL;
-    hand->posZ = hand->baseZ = obj->baseZ + 32 * ONE_PIXEL;
+    hand->pos.vx = obj->baseX / ONE_PIXEL - 28;
+    hand->pos.vy = obj->baseY / ONE_PIXEL - 8;
+    hand->pos.vz = obj->baseZ / ONE_PIXEL + 32;
+    hand->pos.x = hand->baseX = obj->baseX + -20 * ONE_PIXEL;
+    hand->pos.y = hand->baseY = obj->baseY + -8 * ONE_PIXEL;
+    hand->pos.z = hand->baseZ = obj->baseZ + 32 * ONE_PIXEL;
     hand->drawDepth = obj->drawDepth - 1;
     hand->state = NULL;
     hand->shadow = 3;
@@ -302,12 +302,12 @@ static void soul_hand_spawn_left(struct Actor *obj, u16 attacks)
     sprite_set_action(
         hand, obj->work[WORK_SOUL_HAND_CHANGES_BRO] != 0 ? SOUL_HAND_FLIES_TO_CHANGE : SOUL_HAND_FLIES,
         SAME_SPRITE, 0);
-    hand->vx = obj->baseX / ONE_PIXEL + 32;
-    hand->vy = obj->baseY / ONE_PIXEL + 8;
-    hand->vz = obj->baseZ / ONE_PIXEL + 32;
-    hand->posX = hand->baseX = obj->baseX + 24 * ONE_PIXEL;
-    hand->posY = hand->baseY = obj->baseY + 8 * ONE_PIXEL;
-    hand->posZ = hand->baseZ = obj->baseZ + 32 * ONE_PIXEL;
+    hand->pos.vx = obj->baseX / ONE_PIXEL + 32;
+    hand->pos.vy = obj->baseY / ONE_PIXEL + 8;
+    hand->pos.vz = obj->baseZ / ONE_PIXEL + 32;
+    hand->pos.x = hand->baseX = obj->baseX + 24 * ONE_PIXEL;
+    hand->pos.y = hand->baseY = obj->baseY + 8 * ONE_PIXEL;
+    hand->pos.z = hand->baseZ = obj->baseZ + 32 * ONE_PIXEL;
     hand->drawDepth = obj->drawDepth - 1;
     hand->state = NULL;
     hand->shadow = 3;
@@ -341,9 +341,9 @@ static void soul_ball_spit(struct Actor *obj)
         obj->sprite->endMode = ANIM_HOLD_LAST;
 
         ball = actor_spawn_child(obj, SPRITE_SOUL_BALL, NULL);
-        ball->posX = ball->baseX = gSoulBallStartX[obj->part->enemyState] * ONE_PIXEL;
-        ball->posY = ball->baseY = gSoulBallStartY[obj->part->enemyState] * ONE_PIXEL;
-        ball->posZ = ball->baseZ = gSoulBallStartHeights[obj->part->enemyState] * ONE_PIXEL;
+        ball->pos.x = ball->baseX = gSoulBallStartX[obj->part->enemyState] * ONE_PIXEL;
+        ball->pos.y = ball->baseY = gSoulBallStartY[obj->part->enemyState] * ONE_PIXEL;
+        ball->pos.z = ball->baseZ = gSoulBallStartHeights[obj->part->enemyState] * ONE_PIXEL;
         ball->state = soul_ball_appear;
         effect_spawn_at(EFFECT_SOUL_BALL_APPEARS, ball->baseX / ONE_PIXEL, ball->baseY / ONE_PIXEL,
                         ball->baseZ / ONE_PIXEL, ball);
@@ -386,8 +386,8 @@ static void soul_ball_circle(struct Actor *obj)
     }
 
     s32 angle = ((obj->ground + FULL_SPIN / 2) / 256) & 0xFF;
-    obj->posX = gCosineTable[angle & 0xFF] / 64 * 24 + BALL_CIRCLE_X * ONE_PIXEL;
-    obj->posY = gSineTable[angle & 0xFF] / 64 * 16 + BALL_CIRCLE_Y * ONE_PIXEL;
+    obj->pos.x = gCosineTable[angle & 0xFF] / 64 * 24 + BALL_CIRCLE_X * ONE_PIXEL;
+    obj->pos.y = gSineTable[angle & 0xFF] / 64 * 16 + BALL_CIRCLE_Y * ONE_PIXEL;
 
     obj->ground += obj->part->enemyState != 0 ? gSoulBallTurns[obj->dx] : -gSoulBallTurns[obj->dx];
 
@@ -434,7 +434,7 @@ s32 soul_ball_on_hammer(struct Actor *obj, struct Actor *bro, s32 face)
         return CONTACT_HITS;
     if (obj->baseX < bro->part->body.baseX)
         return CONTACT_IGNORED;
-    if (obj->baseX < obj->posX)
+    if (obj->baseX < obj->pos.x)
         return CONTACT_IGNORED;
 
     path_set_end(obj, BALL_CIRCLE_X, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, 0x100);

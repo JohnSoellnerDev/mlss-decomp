@@ -70,18 +70,18 @@ static void chuck_guy_hop_down(struct Actor *obj)
     }
     else
     {
-        obj->posZ += obj->targetZ;
+        obj->pos.z += obj->targetZ;
         obj->targetZ -= 0x80;
-        if (obj->posZ > 0)
+        if (obj->pos.z > 0)
             return;
-        obj->posZ = 0;
+        obj->pos.z = 0;
     }
 
     sprite_set_action(obj, CHUCK_GUY_WALKS, SAME_SPRITE, 0);
 
     obj->targetX = obj->target->part->homeX + 64 * ONE_PIXEL;
     obj->targetY = obj->target->part->homeY;
-    obj->targetZ = obj->posZ;
+    obj->targetZ = obj->pos.z;
 
     obj->arrived = 1;
     obj->motionSpeed = 0x199;
@@ -106,12 +106,12 @@ static void chuck_guy_ram_run(struct Actor *obj)
         obj->timer = 0;
     }
 
-    obj->posX -= obj->work[CHARGE_SPEED];
-    if (obj->posX / ONE_PIXEL <= -48)
+    obj->pos.x -= obj->work[CHARGE_SPEED];
+    if (obj->pos.x / ONE_PIXEL <= -48)
     {
         contact_list_remove(obj);
-        obj->posX = 256 * ONE_PIXEL;
-        obj->posY = obj->part->homeY;
+        obj->pos.x = 256 * ONE_PIXEL;
+        obj->pos.y = obj->part->homeY;
         obj->state = chuck_guy_ram_return;
     }
 }
@@ -126,8 +126,8 @@ static void chuck_guy_ram_return(struct Actor *obj)
         obj->timer = 0;
     }
 
-    obj->posX -= obj->work[CHARGE_SPEED];
-    if (obj->posX <= obj->part->homeX)
+    obj->pos.x -= obj->work[CHARGE_SPEED];
+    if (obj->pos.x <= obj->part->homeX)
     {
         sound_stop_song(SE_ENEMY_ROLL);
         sprite_set_action(obj, CHUCK_GUY_RAISES_HEAD, SAME_SPRITE, 0);
@@ -228,11 +228,11 @@ static void chuck_guy_stab_run(struct Actor *obj)
 {
     s32 stopX;
 
-    obj->posX -= obj->work[CHARGE_SPEED];
+    obj->pos.x -= obj->work[CHARGE_SPEED];
     stopX = obj->target->part->homeX + 22 * ONE_PIXEL;
-    if (stopX >= obj->posX)
+    if (stopX >= obj->pos.x)
     {
-        obj->posX = stopX;
+        obj->pos.x = stopX;
         sprite_set_action(obj, CHUCK_GUY_STABS, SAME_SPRITE, 0);
         gEffectFollower = actor_spawn_hitbox(obj, HITBOX_CHUCK_GUY_SPEAR);
         play_sound(SE_SWING, -1);

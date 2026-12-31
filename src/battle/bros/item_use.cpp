@@ -74,8 +74,8 @@ u32 item_use_start(struct Actor *self)
     luigi->motionSpeed = 0x100;
     mario->motionSpeed = 0x100;
     self->state = item_use_bros_go_home;
-    luigi->count = 0;
-    mario->count = 0;
+    luigi->pos.count = 0;
+    mario->pos.count = 0;
     heroes_draw_in_front(target);
 
     return 1;
@@ -208,11 +208,11 @@ static void item_throw_food(struct Actor *self)
         {
             food = actor_spawn_child(self, SPRITE_ITEM + gWorld->usedItem->icon, NULL);
             food->shadow = 1;
-            food->posX += 0x1000;
-            food->baseX = food->posX;
-            food->baseY = food->posY;
-            food->posZ += 0x1000;
-            food->baseZ = food->posZ;
+            food->pos.x += 0x1000;
+            food->baseX = food->pos.x;
+            food->baseY = food->pos.y;
+            food->pos.z += 0x1000;
+            food->baseZ = food->pos.z;
 
             if (gWorld->usedItem->forBoth == 0)
                 break;
@@ -442,8 +442,8 @@ static void item_take_effect(struct Actor *self)
         }
 
         effect_spawn_at(gItemEffects[gWorld->lastPick[LIST_ITEMS][~gWorld->active->id]],
-                        target->posX / ONE_PIXEL, target->posY / ONE_PIXEL + 2, target->posZ / ONE_PIXEL - 2,
-                        target);
+                        target->pos.x / ONE_PIXEL, target->pos.y / ONE_PIXEL + 2,
+                        target->pos.z / ONE_PIXEL - 2, target);
 
         switch (gWorld->usedItem->kind)
         {
@@ -484,15 +484,15 @@ static void item_take_effect(struct Actor *self)
             break;
 
         case ITEM_KIND_BATTLE_POW:
-            effect_spawn_at(EFFECT_PEPPER, target->posX / ONE_PIXEL, target->posY / ONE_PIXEL + 2,
-                            target->posZ / ONE_PIXEL - 2, target);
+            effect_spawn_at(EFFECT_PEPPER, target->pos.x / ONE_PIXEL, target->pos.y / ONE_PIXEL + 2,
+                            target->pos.z / ONE_PIXEL - 2, target);
             status_change_pow(target->part, gWorld->usedItem->amount + 0x100, 200);
             status_try_heavy(target->part, 200);
             break;
 
         case ITEM_KIND_BATTLE_DEF:
-            effect_spawn_at(EFFECT_PEPPER, target->posX / ONE_PIXEL, target->posY / ONE_PIXEL + 2,
-                            target->posZ / ONE_PIXEL - 2, target);
+            effect_spawn_at(EFFECT_PEPPER, target->pos.x / ONE_PIXEL, target->pos.y / ONE_PIXEL + 2,
+                            target->pos.z / ONE_PIXEL - 2, target);
             status_change_def(target->part, gWorld->usedItem->amount + 0x100, 200);
             status_try_light(target->part, 200);
             break;
@@ -556,9 +556,9 @@ static void revive_land(struct Actor *self)
             self->sprite->endMode = ANIM_HOLD_LAST;
         }
 
-        self->posX = target->posX;
-        self->posY = target->posY;
-        self->posZ = target->posZ;
+        self->pos.x = target->pos.x;
+        self->pos.y = target->pos.y;
+        self->pos.z = target->pos.z;
         self->timer = 24;
         play_sound(SE_TAKE_HOLD, -1);
 
@@ -628,10 +628,10 @@ static void revive_jump_home(struct Actor *self)
             self->sprite->endMode = ANIM_HOLD_LAST;
         }
 
-        self->posX = (self == mario) ? 40 * ONE_PIXEL : 54 * ONE_PIXEL;
-        self->baseX = self->posX;
-        self->posY = (self == mario) ? 124 * ONE_PIXEL : 92 * ONE_PIXEL;
-        self->baseY = self->posY;
+        self->pos.x = (self == mario) ? 40 * ONE_PIXEL : 54 * ONE_PIXEL;
+        self->baseX = self->pos.x;
+        self->pos.y = (self == mario) ? 124 * ONE_PIXEL : 92 * ONE_PIXEL;
+        self->baseY = self->pos.y;
         path_set_end(self, self == mario ? 54 : 40, self == mario ? 92 : 124, 0, 0x100);
         path_set_jump(self, 4 * ONE_PIXEL, 40);
 
@@ -656,8 +656,8 @@ static void revive_mushroom_eaten(struct Actor *self)
     if (self->sprite->animDone)
     {
         effect_spawn_at(gItemEffects[gWorld->lastPick[LIST_ITEMS][~gWorld->active->id]],
-                        target->posX / ONE_PIXEL, target->posY / ONE_PIXEL + 2, target->posZ / ONE_PIXEL - 2,
-                        target);
+                        target->pos.x / ONE_PIXEL, target->pos.y / ONE_PIXEL + 2,
+                        target->pos.z / ONE_PIXEL - 2, target);
         sprite_set_action(target, REVIVE_SWALLOW, target == mario ? SPRITE_MARIO_REVIVE : SPRITE_LUIGI_REVIVE,
                           0);
         target->sprite->endMode = ANIM_HOLD_LAST;
@@ -726,7 +726,7 @@ static void revive_stand_up(struct Actor *self)
 static void revive_bro_jump(struct Actor *self)
 {
     path_step(self);
-    if (self->baseZ >= self->posZ)
+    if (self->baseZ >= self->pos.z)
     {
         sprite_set_action(self, HERO_FALL, OWN_SPRITE, 0);
         self->sprite->endMode = ANIM_HOLD_LAST;
@@ -843,11 +843,11 @@ static void item_pour_drink(struct Actor *self)
         {
             food = actor_spawn_child(self, 0, NULL);
             food->shadow = 1;
-            food->posX += 0x1000;
-            food->baseX = food->posX;
-            food->baseY = food->posY;
-            food->posZ += 0x1000;
-            food->baseZ = food->posZ;
+            food->pos.x += 0x1000;
+            food->baseX = food->pos.x;
+            food->baseY = food->pos.y;
+            food->pos.z += 0x1000;
+            food->baseZ = food->pos.z;
 
             if (gWorld->usedItem->forBoth == 0)
                 break;

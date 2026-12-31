@@ -392,7 +392,7 @@ static void glurp_cover_hit(struct Actor *obj)
 
 static void glurp_spittle_start(struct Actor *obj)
 {
-    obj->posX -= 0x166;
+    obj->pos.x -= 0x166;
 
     if (obj->sprite->animDone)
     {
@@ -404,8 +404,8 @@ static void glurp_spittle_start(struct Actor *obj)
 
 static void glurp_spittle_fly(struct Actor *obj)
 {
-    obj->posX -= 0x166;
-    if (obj->posX / ONE_PIXEL <= -32)
+    obj->pos.x -= 0x166;
+    if (obj->pos.x / ONE_PIXEL <= -32)
         actor_release(obj);
 }
 

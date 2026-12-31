@@ -118,13 +118,13 @@ static void pestnut_sneak_hopping(struct Actor *obj)
     obj->dy = obj->dy * 0xFD / 256;
     obj->dh += obj->dhStep;
 
-    obj->posX = obj->baseX + obj->dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    obj->pos.x = obj->baseX + obj->dx;
+    obj->pos.y = obj->baseY + obj->dy;
+    obj->pos.z = obj->baseZ + obj->dh;
 
-    if (obj->posZ <= obj->ground)
+    if (obj->pos.z <= obj->ground)
     {
-        obj->posZ = obj->ground;
+        obj->pos.z = obj->ground;
         sprite_set_action(obj, PESTNUT_ROLLS, SAME_SPRITE, 0);
 
         obj->sprite->flipX ^= 1;
@@ -169,11 +169,11 @@ static void pestnut_sneak_run(struct Actor *obj)
 
             part = obj->target->part;
             obj->baseX = part->homeX + obj->work[PESTNUT_SNEAK_FROM_X] * ONE_PIXEL;
-            obj->posX = obj->baseX;
+            obj->pos.x = obj->baseX;
             obj->baseY = part->homeY;
-            obj->posY = obj->baseY;
+            obj->pos.y = obj->baseY;
             obj->baseZ = part->homeZ;
-            obj->posZ = obj->baseZ;
+            obj->pos.z = obj->baseZ;
             obj->targetX = part->homeX + 4 * ONE_PIXEL;
             obj->targetY = part->homeY;
             obj->targetZ = part->homeZ;

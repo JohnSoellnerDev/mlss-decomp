@@ -123,8 +123,8 @@ u32 swing_bros_start(struct Actor *self)
     luigi->motionSpeed = 0x100;
     mario->motionSpeed = 0x100;
     self->state = swing_bros_line_up;
-    luigi->count = 0;
-    mario->count = 0;
+    luigi->pos.count = 0;
+    mario->pos.count = 0;
     heroes_draw_in_front(target);
 
     return 1;
@@ -371,7 +371,7 @@ static void swing_bros_missed_fall(struct Actor *self)
 
     if (luigi->sprite->animDone)
     {
-        luigi->baseX = luigi->posX = luigi->posX - 16 * ONE_PIXEL;
+        luigi->baseX = luigi->pos.x = luigi->pos.x - 16 * ONE_PIXEL;
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
@@ -404,12 +404,12 @@ static void swing_bros_missed_fly(struct Actor *self)
     path_step(luigi);
     if (luigi->arrived)
     {
-        effect_spawn_at(EFFECT_BOUNCE, luigi->posX / ONE_PIXEL, luigi->posY / ONE_PIXEL,
-                        luigi->posZ / ONE_PIXEL, luigi);
+        effect_spawn_at(EFFECT_BOUNCE, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
+                        luigi->pos.z / ONE_PIXEL, luigi);
         play_sound(SE_HOP, -1);
-        luigi->posX += 288 * ONE_PIXEL;
-        luigi->baseX = luigi->posX;
-        luigi->baseY = luigi->posY = target->posY;
+        luigi->pos.x += 288 * ONE_PIXEL;
+        luigi->baseX = luigi->pos.x;
+        luigi->baseY = luigi->pos.y = target->pos.y;
 
         self->state = swing_bros_missed_aim;
     }
@@ -421,7 +421,7 @@ static void swing_bros_missed_aim(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
 
-    if ((target->posX - luigi->posX) / 16 < -720)
+    if ((target->pos.x - luigi->pos.x) / 16 < -720)
     {
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
@@ -467,8 +467,8 @@ static void swing_bros_missed_hop(struct Actor *self)
     {
         if (luigi->work[0] != 0)
         {
-            effect_spawn_at(EFFECT_BOUNCE, luigi->posX / ONE_PIXEL, luigi->posY / ONE_PIXEL,
-                            luigi->posZ / ONE_PIXEL, luigi);
+            effect_spawn_at(EFFECT_BOUNCE, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
+                            luigi->pos.z / ONE_PIXEL, luigi);
             play_sound(SE_HOP, -1);
             if (self->side == SIDE_HERO || self->side == SIDE_ENEMY)
                 self->state = swing_bros_missed_aim;
@@ -483,7 +483,7 @@ static void swing_bros_missed_hop(struct Actor *self)
             result = bro_attack_hit(luigi, target, 0, 0,
                                     HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (0 << 8) |
                                         HIT_AS_JUMP | HIT_REACHES | HIT_POPUP_ON_BODY);
-            luigi->count++;
+            luigi->pos.count++;
 
             if (result == ATTACK_ON_SPIKES)
             {
@@ -528,15 +528,15 @@ static void swing_bros_missed_recoil(struct Actor *self)
 
     luigi->dx = (luigi->dx * 222) / 256;
     luigi->dh -= 0x80;
-    luigi->posX += luigi->dx;
+    luigi->pos.x += luigi->dx;
 
-    luigi->posZ += luigi->dh;
-    if (luigi->posZ <= -4 * ONE_PIXEL)
+    luigi->pos.z += luigi->dh;
+    if (luigi->pos.z <= -4 * ONE_PIXEL)
     {
         play_sound(SE_KNOCK, -1);
         luigi->dx = 0;
         luigi->dh = 0;
-        luigi->posZ = 0;
+        luigi->pos.z = 0;
         luigi->path_start(8);
 
         self->state = swing_bros_missed_return;
@@ -551,7 +551,7 @@ static void swing_bros_missed_return(struct Actor *self)
     path_advance_flagged(luigi);
     if (luigi->arrived)
     {
-        luigi->posZ = 0;
+        luigi->pos.z = 0;
         play_sound(SE_BRO_HURRY, -1);
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
@@ -610,12 +610,12 @@ static void swing_bros_spin_start(struct Actor *self)
     u32 lastPlace;
     u32 place;
 
-    effect_spawn_at(EFFECT_SWING_TURN, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL,
-                    mario->posZ / ONE_PIXEL + 8, mario);
+    effect_spawn_at(EFFECT_SWING_TURN, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
+                    mario->pos.z / ONE_PIXEL + 8, mario);
 
-    luigi->posX = mario->baseX;
-    luigi->posY = mario->baseY;
-    luigi->posZ = mario->baseZ;
+    luigi->pos.x = mario->baseX;
+    luigi->pos.y = mario->baseY;
+    luigi->pos.z = mario->baseZ;
     luigi->drawDepth = mario->drawDepth - 1;
 
     body_speed_slow(mario, luigi, target, 100);
@@ -667,9 +667,10 @@ static void swing_bros_spin_start(struct Actor *self)
     luigi->work[QUEUE_FRAMES] = 0x1400;
     mario->target = &gWorld->slots[luigi->work[QUEUE_NEXT]]->body;
 
-    mario->child->posX = mario->target->posX + mario->target->part->setup->ofsX * ONE_PIXEL;
-    mario->child->posY = mario->target->posY + mario->target->part->setup->ofsY * ONE_PIXEL;
-    mario->child->posZ = mario->target->posZ + mario->target->part->setup->ofsZ * ONE_PIXEL - 12 * ONE_PIXEL;
+    mario->child->pos.x = mario->target->pos.x + mario->target->part->setup->ofsX * ONE_PIXEL;
+    mario->child->pos.y = mario->target->pos.y + mario->target->part->setup->ofsY * ONE_PIXEL;
+    mario->child->pos.z =
+        mario->target->pos.z + mario->target->part->setup->ofsZ * ONE_PIXEL - 12 * ONE_PIXEL;
 
     sprite_set_action(mario->child, gWorld->showButtons ? SWING_MARKER_WITH_BUTTON : SWING_MARKER_CIRCLE,
                       SPRITE_SWING_MARKER, 0);
@@ -728,9 +729,10 @@ static void swing_bros_spin_slow(struct Actor *self)
 
     mario->target = &gWorld->slots[luigi->work[QUEUE_NEXT]]->body;
 
-    mario->child->posX = mario->target->posX + mario->target->part->setup->ofsX * ONE_PIXEL;
-    mario->child->posY = mario->target->posY + mario->target->part->setup->ofsY * ONE_PIXEL;
-    mario->child->posZ = mario->target->posZ + mario->target->part->setup->ofsZ * ONE_PIXEL - 12 * ONE_PIXEL;
+    mario->child->pos.x = mario->target->pos.x + mario->target->part->setup->ofsX * ONE_PIXEL;
+    mario->child->pos.y = mario->target->pos.y + mario->target->part->setup->ofsY * ONE_PIXEL;
+    mario->child->pos.z =
+        mario->target->pos.z + mario->target->part->setup->ofsZ * ONE_PIXEL - 12 * ONE_PIXEL;
 
     mario->child->sprite->depth = enemy_front_sprite(mario->child)->depth - 2;
 
@@ -807,9 +809,10 @@ static void swing_bros_spin_medium(struct Actor *self)
 
     mario->target = &gWorld->slots[luigi->work[QUEUE_NEXT]]->body;
 
-    mario->child->posX = mario->target->posX + mario->target->part->setup->ofsX * ONE_PIXEL;
-    mario->child->posY = mario->target->posY + mario->target->part->setup->ofsY * ONE_PIXEL;
-    mario->child->posZ = mario->target->posZ + mario->target->part->setup->ofsZ * ONE_PIXEL - 12 * ONE_PIXEL;
+    mario->child->pos.x = mario->target->pos.x + mario->target->part->setup->ofsX * ONE_PIXEL;
+    mario->child->pos.y = mario->target->pos.y + mario->target->part->setup->ofsY * ONE_PIXEL;
+    mario->child->pos.z =
+        mario->target->pos.z + mario->target->part->setup->ofsZ * ONE_PIXEL - 12 * ONE_PIXEL;
 
     mario->child->sprite->depth = enemy_front_sprite(mario->child)->depth - 2;
 
@@ -890,9 +893,10 @@ static void swing_bros_spin_fast(struct Actor *self)
 
     mario->target = &gWorld->slots[luigi->work[QUEUE_NEXT]]->body;
 
-    mario->child->posX = mario->target->posX + mario->target->part->setup->ofsX * ONE_PIXEL;
-    mario->child->posY = mario->target->posY + mario->target->part->setup->ofsY * ONE_PIXEL;
-    mario->child->posZ = mario->target->posZ + mario->target->part->setup->ofsZ * ONE_PIXEL - 12 * ONE_PIXEL;
+    mario->child->pos.x = mario->target->pos.x + mario->target->part->setup->ofsX * ONE_PIXEL;
+    mario->child->pos.y = mario->target->pos.y + mario->target->part->setup->ofsY * ONE_PIXEL;
+    mario->child->pos.z =
+        mario->target->pos.z + mario->target->part->setup->ofsZ * ONE_PIXEL - 12 * ONE_PIXEL;
 
     mario->child->sprite->depth = enemy_front_sprite(mario->child)->depth - 2;
 
@@ -938,9 +942,9 @@ static void swing_bros_slip_throw(struct Actor *self)
             mario->sprite->endMode = ANIM_HOLD_LAST;
         }
 
-        luigi->baseX = luigi->posX = mario->baseX + 10 * ONE_PIXEL;
-        luigi->baseY = luigi->posY = mario->baseY;
-        luigi->baseZ = luigi->posZ = mario->baseZ + 6 * ONE_PIXEL;
+        luigi->baseX = luigi->pos.x = mario->baseX + 10 * ONE_PIXEL;
+        luigi->baseY = luigi->pos.y = mario->baseY;
+        luigi->baseZ = luigi->pos.z = mario->baseZ + 6 * ONE_PIXEL;
         play_sound(SE_DIVE, -1);
 
         self->state = swing_bros_slip_aim;
@@ -964,8 +968,8 @@ static void swing_bros_slip_aim(struct Actor *self)
     }
 
     /* distances in 1/16 px */
-    dx = (target->posX - luigi->posX) / 16;
-    dy = (target->posY - luigi->posY) / 16;
+    dx = (target->pos.x - luigi->pos.x) / 16;
+    dy = (target->pos.y - luigi->pos.y) / 16;
 
     dist = gSqrt(dx * dx + dy * dy);
     if (dist > 720)
@@ -1018,7 +1022,7 @@ static void swing_bros_slip_hop(struct Actor *self)
         luigi->sprite->endMode = ANIM_HOLD_LAST;
     }
 
-    if (luigi->sprite->anim == LUIGI_SWING_SLIP_LEVEL && luigi->posZ < 38 * ONE_PIXEL &&
+    if (luigi->sprite->anim == LUIGI_SWING_SLIP_LEVEL && luigi->pos.z < 38 * ONE_PIXEL &&
         (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY))
     {
         sprite_set_action(luigi, LUIGI_SWING_SLIP_UP, SPRITE_LUIGI_SWING, 0);
@@ -1028,8 +1032,8 @@ static void swing_bros_slip_hop(struct Actor *self)
     if (luigi->arrived)
     {
         play_sound(SE_HOP, -1);
-        effect_spawn_at(EFFECT_BOUNCE, luigi->posX / ONE_PIXEL, luigi->posY / ONE_PIXEL,
-                        luigi->posZ / ONE_PIXEL, luigi);
+        effect_spawn_at(EFFECT_BOUNCE, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
+                        luigi->pos.z / ONE_PIXEL, luigi);
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
             sprite_set_action(luigi, LUIGI_SWING_SLIP_LEVEL, SPRITE_LUIGI_SWING, 0);
@@ -1058,7 +1062,7 @@ static void swing_bros_slip_hit(struct Actor *self)
         luigi->sprite->endMode = ANIM_HOLD_LAST;
     }
 
-    if (luigi->sprite->anim == LUIGI_SWING_SLIP_LEVEL && luigi->posZ < 38 * ONE_PIXEL &&
+    if (luigi->sprite->anim == LUIGI_SWING_SLIP_LEVEL && luigi->pos.z < 38 * ONE_PIXEL &&
         (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY))
     {
         sprite_set_action(luigi, LUIGI_SWING_SLIP_UP, SPRITE_LUIGI_SWING, 0);
@@ -1076,7 +1080,7 @@ static void swing_bros_slip_hit(struct Actor *self)
     result = bro_attack_hit(luigi, target, 0, 0,
                             HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (1 << 8) | HIT_AS_JUMP |
                                 HIT_REACHES | HIT_POPUP_ON_BODY);
-    luigi->count++;
+    luigi->pos.count++;
 
     if (result == ATTACK_ON_SPIKES)
     {
@@ -1161,9 +1165,9 @@ static void swing_bros_throw_slow(struct Actor *self)
             luigi->sprite->endMode = ANIM_HOLD_LAST;
         }
 
-        luigi->baseX = luigi->posX = mario->baseX + 10 * ONE_PIXEL;
-        luigi->baseY = luigi->posY = mario->baseY;
-        luigi->baseZ = luigi->posZ = mario->baseZ + 6 * ONE_PIXEL;
+        luigi->baseX = luigi->pos.x = mario->baseX + 10 * ONE_PIXEL;
+        luigi->baseY = luigi->pos.y = mario->baseY;
+        luigi->baseZ = luigi->pos.z = mario->baseZ + 6 * ONE_PIXEL;
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
@@ -1283,7 +1287,7 @@ static void swing_bros_fly_slow(struct Actor *self)
         bro_attack_hit(luigi, target, 0, 0,
                        HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (3 << 8) | HIT_AS_JUMP |
                            HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
-        luigi->count++;
+        luigi->pos.count++;
         if (target->part->hp > 0 || target->part->staysUp)
         {
             s32 aimX = target->baseX / ONE_PIXEL + target->ofsX;
@@ -1315,7 +1319,7 @@ static void swing_bros_fly_slow(struct Actor *self)
     result = bro_attack_hit(luigi, target, 0, 0,
                             HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (2 << 8) | HIT_AS_JUMP |
                                 HIT_REACHES | HIT_POPUP_ON_BODY);
-    luigi->count++;
+    luigi->pos.count++;
 
     if (result == ATTACK_ON_SPIKES)
     {
@@ -1372,9 +1376,9 @@ static void swing_bros_throw_medium(struct Actor *self)
             luigi->sprite->endMode = ANIM_HOLD_LAST;
         }
 
-        luigi->baseX = luigi->posX = mario->baseX + 10 * ONE_PIXEL;
-        luigi->baseY = luigi->posY = mario->baseY;
-        luigi->baseZ = luigi->posZ = mario->baseZ + 6 * ONE_PIXEL;
+        luigi->baseX = luigi->pos.x = mario->baseX + 10 * ONE_PIXEL;
+        luigi->baseY = luigi->pos.y = mario->baseY;
+        luigi->baseZ = luigi->pos.z = mario->baseZ + 6 * ONE_PIXEL;
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
@@ -1494,7 +1498,7 @@ static void swing_bros_fly_medium(struct Actor *self)
         bro_attack_hit(luigi, target, 0, 0,
                        HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (5 << 8) | HIT_AS_JUMP |
                            HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
-        luigi->count++;
+        luigi->pos.count++;
         if (target->part->hp > 0 || target->part->staysUp)
         {
             s32 aimX = target->baseX / ONE_PIXEL + target->ofsX;
@@ -1526,7 +1530,7 @@ static void swing_bros_fly_medium(struct Actor *self)
     result = bro_attack_hit(luigi, target, 0, 0,
                             HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (4 << 8) | HIT_AS_JUMP |
                                 HIT_REACHES | HIT_POPUP_ON_BODY);
-    luigi->count++;
+    luigi->pos.count++;
 
     if (result == ATTACK_ON_SPIKES)
     {
@@ -1573,9 +1577,9 @@ static void swing_bros_throw_fast(struct Actor *self)
             luigi->sprite->endMode = ANIM_HOLD_LAST;
         }
 
-        luigi->baseX = luigi->posX = mario->baseX + 10 * ONE_PIXEL;
-        luigi->baseY = luigi->posY = mario->baseY;
-        luigi->baseZ = luigi->posZ = mario->baseZ + 6 * ONE_PIXEL;
+        luigi->baseX = luigi->pos.x = mario->baseX + 10 * ONE_PIXEL;
+        luigi->baseY = luigi->pos.y = mario->baseY;
+        luigi->baseZ = luigi->pos.z = mario->baseZ + 6 * ONE_PIXEL;
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
@@ -1695,7 +1699,7 @@ static void swing_bros_fly_fast(struct Actor *self)
         bro_attack_hit(luigi, target, 0, 0,
                        HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (7 << 8) | HIT_AS_JUMP |
                            HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
-        luigi->count++;
+        luigi->pos.count++;
         if (target->part->hp > 0 || target->part->staysUp)
         {
             s32 aimX = target->baseX / ONE_PIXEL + target->ofsX;
@@ -1727,7 +1731,7 @@ static void swing_bros_fly_fast(struct Actor *self)
     result = bro_attack_hit(luigi, target, 0, 0,
                             HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (6 << 8) | HIT_AS_JUMP |
                                 HIT_REACHES | HIT_POPUP_ON_BODY);
-    luigi->count++;
+    luigi->pos.count++;
 
     if (result == ATTACK_ON_SPIKES)
     {
@@ -1812,8 +1816,8 @@ static void swing_bros_weak_land(struct Actor *self)
             luigi->sprite->endMode = ANIM_HOLD_LAST;
         }
 
-        effect_spawn_at(EFFECT_LANDING, luigi->posX / ONE_PIXEL, luigi->posY / ONE_PIXEL,
-                        luigi->posZ / ONE_PIXEL, luigi);
+        effect_spawn_at(EFFECT_LANDING, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
+                        luigi->pos.z / ONE_PIXEL, luigi);
         self->state = swing_bros_weak_return;
     }
 }
@@ -2147,7 +2151,7 @@ static void swing_adv_catch(struct Actor *self)
 
     path_step(mario);
     path_step(luigi);
-    if (mario->posX >= luigi->posX)
+    if (mario->pos.x >= luigi->pos.x)
     {
         play_sound(SE_TAKE_HOLD, -1);
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -2162,10 +2166,10 @@ static void swing_adv_catch(struct Actor *self)
             luigi->sprite->endMode = ANIM_LOOP;
         }
 
-        mario->targetX = target->posX + target->ofsX * ONE_PIXEL;
-        mario->targetY = target->posY + target->ofsY * ONE_PIXEL;
-        mario->targetZ = target->posZ + target->ofsZ * ONE_PIXEL + 48 * ONE_PIXEL;
-        mario->swingTurnDue = true;
+        mario->targetX = target->pos.x + target->ofsX * ONE_PIXEL;
+        mario->targetY = target->pos.y + target->ofsY * ONE_PIXEL;
+        mario->targetZ = target->pos.z + target->ofsZ * ONE_PIXEL + 48 * ONE_PIXEL;
+        mario->pos.swingTurnDue = true;
 
         self->state = swing_adv_hover;
     }
@@ -2181,25 +2185,25 @@ static void swing_adv_hover(struct Actor *self)
     s32 easedY;
     s32 dist;
 
-    easedX = (mario->posX * 230 + mario->targetX * 26) / 256;
-    easedY = (mario->posY * 230 + mario->targetY * 26) / 256;
+    easedX = (mario->pos.x * 230 + mario->targetX * 26) / 256;
+    easedY = (mario->pos.y * 230 + mario->targetY * 26) / 256;
 
-    mario->posX += (easedX - mario->baseX + mario->dx) / 2;
-    mario->posY += (easedY - mario->baseY + mario->dy) / 2;
-    mario->posZ += ONE_PIXEL;
+    mario->pos.x += (easedX - mario->baseX + mario->dx) / 2;
+    mario->pos.y += (easedY - mario->baseY + mario->dy) / 2;
+    mario->pos.z += ONE_PIXEL;
 
-    luigi->posX = mario->posX;
-    luigi->posY = mario->posY;
-    luigi->posZ = mario->posZ;
-    mario->dx = mario->posX - mario->baseX;
-    mario->dy = mario->posY - mario->baseY;
+    luigi->pos.x = mario->pos.x;
+    luigi->pos.y = mario->pos.y;
+    luigi->pos.z = mario->pos.z;
+    mario->dx = mario->pos.x - mario->baseX;
+    mario->dy = mario->pos.y - mario->baseY;
 
     dist = gSqrt(mario->dx * mario->dx + mario->dy * mario->dy);
-    if (dist < 0x10 && mario->swingTurnDue)
+    if (dist < 0x10 && mario->pos.swingTurnDue)
     {
-        mario->swingTurnDue = false;
-        effect_spawn_at(EFFECT_SWING_TURN, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL,
-                        mario->posZ / ONE_PIXEL - 14, mario);
+        mario->pos.swingTurnDue = false;
+        effect_spawn_at(EFFECT_SWING_TURN, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
+                        mario->pos.z / ONE_PIXEL - 14, mario);
     }
 
     if (dist < 9)
@@ -2217,8 +2221,8 @@ static void swing_adv_hover(struct Actor *self)
             luigi->sprite->endMode = ANIM_LOOP;
         }
 
-        mario->dh = mario->posZ - mario->baseZ;
-        mario->targetZ = target->posZ + target->ofsZ * ONE_PIXEL;
+        mario->dh = mario->pos.z - mario->baseZ;
+        mario->targetZ = target->pos.z + target->ofsZ * ONE_PIXEL;
         mario->work[MASH_LANDED] = 1;
 
         self->state = swing_adv_drop;
@@ -2238,9 +2242,9 @@ static void swing_adv_drop(struct Actor *self)
     }
 
     mario->dh = (mario->dh * 0xD9 - (s32)(0.3 * 0x10000)) / 256;
-    mario->posZ += mario->dh;
-    luigi->posZ = mario->posZ;
-    if (mario->targetZ >= mario->posZ)
+    mario->pos.z += mario->dh;
+    luigi->pos.z = mario->pos.z;
+    if (mario->targetZ >= mario->pos.z)
     {
         luigi->path_start(11);
 
@@ -2280,9 +2284,9 @@ static void swing_adv_squash(struct Actor *self)
         newVel = vel * 243 / 256;
 
     mario->dh = newVel;
-    mario->posZ += mario->dh;
-    luigi->posZ = mario->posZ;
-    target->sprite->scaleY = DIV(luigi->posZ - target->posZ, target->ofsZ);
+    mario->pos.z += mario->dh;
+    luigi->pos.z = mario->pos.z;
+    target->sprite->scaleY = DIV(luigi->pos.z - target->pos.z, target->ofsZ);
 
     if (mario->work[MASH_LANDED] != 0)
     {
@@ -2373,7 +2377,7 @@ static void swing_adv_weak_hit(struct Actor *self)
         bro_attack_hit(luigi, target, 0, 0,
                        HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (8 << 8) | HIT_PIERCES |
                            HIT_REACHES | HIT_POPUP_ON_BODY);
-        luigi->count++;
+        luigi->pos.count++;
         if (target->part->hp > 0 || target->part->staysUp)
         {
             s32 aimX = target->baseX / ONE_PIXEL + target->ofsX;
@@ -2414,7 +2418,7 @@ static void swing_adv_weak_hit(struct Actor *self)
             path_set_jump_speed(luigi, 0x600);
         }
 
-        mario->targetX = mario->posX;
+        mario->targetX = mario->pos.x;
         self->state = swing_adv_weak_bounce;
     }
 }
@@ -2435,9 +2439,9 @@ static void swing_adv_weak_bounce(struct Actor *self)
             target->sprite->scaleY = 0x100;
     }
 
-    mario->posX = mario->targetX * 2 - luigi->posX;
-    mario->posY = luigi->posY;
-    mario->posZ = luigi->posZ;
+    mario->pos.x = mario->targetX * 2 - luigi->pos.x;
+    mario->pos.y = luigi->pos.y;
+    mario->pos.z = luigi->pos.z;
 
     s32 whole = luigi->dhStep;
     s32 rise = luigi->ground;
@@ -2468,10 +2472,10 @@ static void swing_adv_weak_bounce(struct Actor *self)
     {
         play_sound(SE_FALL_FLAT, -1);
         target->sprite->scaleY = 0x100;
-        effect_spawn_at(EFFECT_LANDING, luigi->posX / ONE_PIXEL, luigi->posY / ONE_PIXEL,
-                        luigi->posZ / ONE_PIXEL, luigi);
-        effect_spawn_at(EFFECT_LANDING, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL,
-                        mario->posZ / ONE_PIXEL, mario);
+        effect_spawn_at(EFFECT_LANDING, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
+                        luigi->pos.z / ONE_PIXEL, luigi);
+        effect_spawn_at(EFFECT_LANDING, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
+                        mario->pos.z / ONE_PIXEL, mario);
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
@@ -2635,9 +2639,9 @@ static void swing_adv_shake(struct Actor *self)
             if (fxId != 0)
             {
                 fxObj = actor_spawn_child(mario, fxId, NULL);
-                fxObj->posX = target->posX + target->ofsX * ONE_PIXEL;
-                fxObj->posY = target->posY + target->ofsY * ONE_PIXEL;
-                fxObj->posZ = target->posZ + target->ofsZ * ONE_PIXEL;
+                fxObj->pos.x = target->pos.x + target->ofsX * ONE_PIXEL;
+                fxObj->pos.y = target->pos.y + target->ofsY * ONE_PIXEL;
+                fxObj->pos.z = target->pos.z + target->ofsZ * ONE_PIXEL;
                 fxObj->shadow = 1;
 
                 if (fxObj->side == SIDE_HERO || fxObj->side == SIDE_ENEMY)
@@ -2663,7 +2667,7 @@ static void swing_adv_shake(struct Actor *self)
         bro_attack_hit(luigi, target, 0, 0,
                        HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (8 << 8) | HIT_PIERCES |
                            HIT_REACHES | HIT_POPUP_ON_BODY);
-        luigi->count++;
+        luigi->pos.count++;
         if (target->part->hp > 0 || target->part->staysUp)
         {
             s32 aimX = target->baseX / ONE_PIXEL + target->ofsX;
@@ -2704,7 +2708,7 @@ static void swing_adv_shake(struct Actor *self)
             path_set_jump_speed(luigi, 0x600);
         }
 
-        mario->targetX = mario->posX;
+        mario->targetX = mario->pos.x;
         self->state = swing_adv_good_bounce;
     }
 }
@@ -2725,9 +2729,9 @@ static void swing_adv_good_bounce(struct Actor *self)
             target->sprite->scaleY = 0x100;
     }
 
-    mario->posX = mario->targetX * 2 - luigi->posX;
-    mario->posY = luigi->posY;
-    mario->posZ = luigi->posZ;
+    mario->pos.x = mario->targetX * 2 - luigi->pos.x;
+    mario->pos.y = luigi->pos.y;
+    mario->pos.z = luigi->pos.z;
 
     s32 whole = luigi->dhStep;
     s32 rise = luigi->ground;
@@ -2758,10 +2762,10 @@ static void swing_adv_good_bounce(struct Actor *self)
     {
         play_sound(SE_FALL_FLAT, -1);
         target->sprite->scaleY = 0x100;
-        effect_spawn_at(EFFECT_LANDING, luigi->posX / ONE_PIXEL, luigi->posY / ONE_PIXEL,
-                        luigi->posZ / ONE_PIXEL, luigi);
-        effect_spawn_at(EFFECT_LANDING, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL,
-                        mario->posZ / ONE_PIXEL, mario);
+        effect_spawn_at(EFFECT_LANDING, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
+                        luigi->pos.z / ONE_PIXEL, luigi);
+        effect_spawn_at(EFFECT_LANDING, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
+                        mario->pos.z / ONE_PIXEL, mario);
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {

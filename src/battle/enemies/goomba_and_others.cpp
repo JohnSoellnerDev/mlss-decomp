@@ -77,9 +77,9 @@ enum GoombaAndOthersSprite
 /* Has this frame's step brought obj closer to the home of goal? */
 static s32 came_closer(const struct Actor *obj, const struct ActorPart *goal)
 {
-    s32 posDX = (obj->posX - goal->homeX) / 16;
-    s32 posDY = (obj->posY - goal->homeY) / 16;
-    s32 posDH = (obj->posZ - goal->homeZ) / 16;
+    s32 posDX = (obj->pos.x - goal->homeX) / 16;
+    s32 posDY = (obj->pos.y - goal->homeY) / 16;
+    s32 posDH = (obj->pos.z - goal->homeZ) / 16;
     s32 baseDX = (obj->baseX - goal->homeX) / 16;
     s32 baseDY = (obj->baseY - goal->homeY) / 16;
     s32 baseDH = (obj->baseZ - goal->homeZ) / 16;
@@ -91,9 +91,9 @@ static s32 came_closer(const struct Actor *obj, const struct ActorPart *goal)
 /* The same for the body of a battler */
 static bool part_came_closer(const struct ActorPart *part, const struct ActorPart *goal)
 {
-    s32 posDX = (part->body.posX - goal->homeX) / 16;
-    s32 posDY = (part->body.posY - goal->homeY) / 16;
-    s32 posDH = (part->body.posZ - goal->homeZ) / 16;
+    s32 posDX = (part->body.pos.x - goal->homeX) / 16;
+    s32 posDY = (part->body.pos.y - goal->homeY) / 16;
+    s32 posDH = (part->body.pos.z - goal->homeZ) / 16;
     s32 baseDX = (part->body.baseX - goal->homeX) / 16;
     s32 baseDY = (part->body.baseY - goal->homeY) / 16;
     s32 baseDH = (part->body.baseZ - goal->homeZ) / 16;
@@ -160,9 +160,9 @@ static void attack_ram_fly(struct Actor *obj)
 {
     struct Actor *target = obj->target;
 
-    obj->posX = obj->baseX + obj->dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    obj->pos.x = obj->baseX + obj->dx;
+    obj->pos.y = obj->baseY + obj->dy;
+    obj->pos.z = obj->baseZ + obj->dh;
 
     if (!came_closer(obj, target->part))
     {
@@ -178,15 +178,15 @@ static void attack_ram_return(struct Actor *obj)
 {
     struct ActorPart *part = obj->part;
 
-    obj->posX = obj->baseX + obj->dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    obj->pos.x = obj->baseX + obj->dx;
+    obj->pos.y = obj->baseY + obj->dy;
+    obj->pos.z = obj->baseZ + obj->dh;
 
     if (!part_came_closer(part, part))
     {
-        obj->posX = part->homeX;
-        obj->posY = part->homeY;
-        obj->posZ = part->homeZ;
+        obj->pos.x = part->homeX;
+        obj->pos.y = part->homeY;
+        obj->pos.z = part->homeZ;
         actor_end_attack(obj);
     }
 }
@@ -240,9 +240,9 @@ static void attack_ram_start(struct Actor *obj)
     struct ActorPart *part = obj->part;
     struct Actor *target = obj->target;
 
-    obj->posZ = part->homeZ;
-    set_velocity_3d(&obj->dx, &obj->dy, &obj->dh, target->posX - obj->baseX, target->posY - obj->baseY,
-                    target->posZ - obj->baseZ, 0x300);
+    obj->pos.z = part->homeZ;
+    set_velocity_3d(&obj->dx, &obj->dy, &obj->dh, target->pos.x - obj->baseX, target->pos.y - obj->baseY,
+                    target->pos.z - obj->baseZ, 0x300);
     sprite_set_action(obj, ENEMY_WALKS, SAME_SPRITE, 0);
     contact_list_add_enemy(obj);
 
@@ -389,7 +389,7 @@ static void bill_blaster_fire_end(struct Actor *obj)
 
 static void bullet_bill_start(struct Actor *obj)
 {
-    obj->posX = obj->baseX + obj->dx;
+    obj->pos.x = obj->baseX + obj->dx;
     if (--obj->timer <= 0)
         obj->state = bullet_bill_fly;
 }
@@ -399,10 +399,10 @@ static void bullet_bill_fly(struct Actor *obj)
     s32 screen[3];
 
     obj->dx -= 8;
-    obj->posX = obj->baseX + obj->dx;
-    screen[0] = obj->posX / ONE_PIXEL;
-    screen[1] = obj->posY / ONE_PIXEL;
-    screen[2] = obj->posZ / ONE_PIXEL;
+    obj->pos.x = obj->baseX + obj->dx;
+    screen[0] = obj->pos.x / ONE_PIXEL;
+    screen[1] = obj->pos.y / ONE_PIXEL;
+    screen[2] = obj->pos.z / ONE_PIXEL;
     world_to_screen(&screen[0], &screen[1], &screen[2], 0);
     if (screen[0] < -16)
         actor_release(obj);
@@ -446,13 +446,13 @@ static void bullet_bill_fall(struct Actor *obj)
     s32 y;
     s32 z;
 
-    obj->posX = obj->baseX + obj->dx;
-    obj->posZ = obj->baseZ + obj->dh;
+    obj->pos.x = obj->baseX + obj->dx;
+    obj->pos.z = obj->baseZ + obj->dh;
     obj->dh -= 0x5E;
 
-    x = obj->posX / ONE_PIXEL;
-    y = obj->posY / ONE_PIXEL;
-    z = obj->posZ / ONE_PIXEL;
+    x = obj->pos.x / ONE_PIXEL;
+    y = obj->pos.y / ONE_PIXEL;
+    z = obj->pos.z / ONE_PIXEL;
     world_to_screen(&x, &y, &z, 0);
 
     if (y > 272)
@@ -561,16 +561,16 @@ static void beanie_feint_run(struct Actor *obj)
     struct ActorPart *part = obj->part;
 
     obj->dh -= 0x5E;
-    obj->posZ += obj->dh;
-    if (obj->posZ < part->homeZ)
-        obj->posZ = part->homeZ;
+    obj->pos.z += obj->dh;
+    if (obj->pos.z < part->homeZ)
+        obj->pos.z = part->homeZ;
 
     if (obj->motionLeft == 0)
     {
         struct Actor *target = obj->target;
 
         obj->dh = 0;
-        obj->posZ = obj->part->homeZ;
+        obj->pos.z = obj->part->homeZ;
         obj->targetX = target->part->homeX;
         obj->targetY = target->part->homeY;
         obj->targetZ = obj->baseZ;
@@ -815,9 +815,9 @@ static void dry_bones_head_fly(struct Actor *obj)
     set_velocity_3d(&stepX, &stepY, &stepH, target->part->homeX - part->body.baseX,
                     target->part->homeY - part->body.baseY,
                     target->part->homeZ - (part->body.baseZ + heightOffset), obj->dx);
-    obj->posX = obj->baseX + stepX;
-    obj->posY = obj->baseY + stepY;
-    obj->posZ = obj->baseZ + stepH;
+    obj->pos.x = obj->baseX + stepX;
+    obj->pos.y = obj->baseY + stepY;
+    obj->pos.z = obj->baseZ + stepH;
 
     if (obj->dx <= -obj->work[TOSS_SPEED])
     {
@@ -841,7 +841,7 @@ static s32 dry_bones_head_hit_by_jump(struct Actor *obj, struct Actor *other, s3
     {
         s32 damage = counter_damage(other, obj, other->part->damageScale);
 
-        hit_apply(other, obj, damage, 0, other->posX / ONE_PIXEL, other->posZ / ONE_PIXEL, 0);
+        hit_apply(other, obj, damage, 0, other->pos.x / ONE_PIXEL, other->pos.z / ONE_PIXEL, 0);
         dry_bones_head_knocked_back(obj);
         obj->timer = 8;
     }
@@ -857,7 +857,7 @@ static s32 dry_bones_head_hit_by_hammer(struct Actor *obj, struct Actor *other, 
     {
         s32 damage = counter_damage(other, obj, other->part->damageScale);
 
-        hit_apply(other, obj, damage, 0, other->posX / ONE_PIXEL, other->posZ / ONE_PIXEL, 0);
+        hit_apply(other, obj, damage, 0, other->pos.x / ONE_PIXEL, other->pos.z / ONE_PIXEL, 0);
         dry_bones_head_knocked_back(obj);
         obj->timer = 8;
     }
@@ -941,7 +941,7 @@ static void dry_bones_head_knocked_back(struct Actor *obj)
 static void dry_bones_head_return(struct Actor *obj)
 {
     obj->dh += (obj->dy - obj->baseZ) / 8;
-    obj->posZ += obj->dh;
+    obj->pos.z += obj->dh;
 
     if (obj->motionLeft == 0)
     {
@@ -1070,15 +1070,15 @@ static void fighter_fly_hop_approach_fly(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
 
-    obj->posX += obj->dx;
-    obj->posY += obj->dy;
-    obj->posZ += obj->dh;
+    obj->pos.x += obj->dx;
+    obj->pos.y += obj->dy;
+    obj->pos.z += obj->dh;
 
-    if (obj->targetZ >= obj->posZ)
+    if (obj->targetZ >= obj->pos.z)
     {
-        obj->posX = obj->targetX;
-        obj->posY = obj->targetY;
-        obj->posZ = obj->targetZ;
+        obj->pos.x = obj->targetX;
+        obj->pos.y = obj->targetY;
+        obj->pos.z = obj->targetZ;
         obj->sprite->animSpeed = 16;
         sprite_set_action(obj, FIGHTER_FLY_WAITS, SAME_SPRITE, 0);
         obj->timer = 32;
@@ -1126,16 +1126,16 @@ static void fighter_fly_hop_halfway_fly(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
 
-    obj->posX += obj->dx;
-    obj->posY += obj->dy;
-    obj->posZ += obj->dh;
+    obj->pos.x += obj->dx;
+    obj->pos.y += obj->dy;
+    obj->pos.z += obj->dh;
 
-    if (obj->targetZ >= obj->posZ)
+    if (obj->targetZ >= obj->pos.z)
     {
         sprite_set_action(obj, FIGHTER_FLY_WAITS, SAME_SPRITE, 0);
-        obj->posX = obj->targetX;
-        obj->posY = obj->targetY;
-        obj->posZ = obj->targetZ;
+        obj->pos.x = obj->targetX;
+        obj->pos.y = obj->targetY;
+        obj->pos.z = obj->targetZ;
         obj->timer = 32;
         obj->state = fighter_fly_hop_at_hero;
     }
@@ -1166,16 +1166,16 @@ static void fighter_fly_hop_at_hero_fly(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
 
-    obj->posX += obj->dx;
-    obj->posY += obj->dy;
-    obj->posZ += obj->dh;
+    obj->pos.x += obj->dx;
+    obj->pos.y += obj->dy;
+    obj->pos.z += obj->dh;
 
-    if (obj->targetZ >= obj->posZ)
+    if (obj->targetZ >= obj->pos.z)
     {
         sprite_set_action(obj, FIGHTER_FLY_WAITS, SAME_SPRITE, 0);
-        obj->posX = obj->targetX;
-        obj->posY = obj->targetY;
-        obj->posZ = obj->targetZ;
+        obj->pos.x = obj->targetX;
+        obj->pos.y = obj->targetY;
+        obj->pos.z = obj->targetZ;
         obj->timer = 10;
         obj->state = fighter_fly_hop_end;
     }
@@ -1206,11 +1206,11 @@ static void fighter_fly_hop_approach(struct Actor *obj)
 static void fighter_fly_hop_in_place(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
-    obj->posZ += obj->dh;
-    if (obj->targetZ >= obj->posZ)
+    obj->pos.z += obj->dh;
+    if (obj->targetZ >= obj->pos.z)
     {
         sprite_set_action(obj, FIGHTER_FLY_WAITS, SAME_SPRITE, 0);
-        obj->posZ = obj->targetZ;
+        obj->pos.z = obj->targetZ;
         obj->ground++;
         obj->timer = 8;
 

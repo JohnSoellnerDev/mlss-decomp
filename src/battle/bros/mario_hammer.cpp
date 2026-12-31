@@ -55,8 +55,8 @@ u32 mario_hammer_start(struct Actor *self)
     luigi->motionSpeed = 0x100;
     mario->motionSpeed = 0x100;
     self->state = mario_hammer_walk;
-    luigi->count = 0;
-    mario->count = 0;
+    luigi->pos.count = 0;
+    mario->pos.count = 0;
     heroes_draw_in_front(target);
 
     return 1;
@@ -255,7 +255,7 @@ static void mario_hammer_weak_hit(struct Actor *self)
         bro_attack_hit(mario, target, 0, 0,
                        HIT_MARIO | HIT_HAMMER | HIT_SOLO | (0 << 8) | HIT_AS_HAMMER | HIT_PIERCES |
                            HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);
-        mario->count++;
+        mario->pos.count++;
 
         self->state = mario_hammer_weak_rest;
     }
@@ -378,7 +378,7 @@ static void mario_hammer_good_hit(struct Actor *self)
         bro_attack_hit(mario, target, 0, 0,
                        HIT_MARIO | HIT_HAMMER | HIT_SOLO | (1 << 8) | HIT_AS_HAMMER | HIT_PIERCES |
                            HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);
-        mario->count++;
+        mario->pos.count++;
 
         self->state = mario_hammer_good_rest;
     }

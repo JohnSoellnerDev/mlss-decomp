@@ -243,14 +243,14 @@ static void snifit_throw_fly(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
 
-    obj->posX += obj->dx;
-    obj->posY += obj->dy;
-    obj->posZ += obj->dh;
+    obj->pos.x += obj->dx;
+    obj->pos.y += obj->dy;
+    obj->pos.z += obj->dh;
 
     if (obj->work[THROWN_ITEM] < 0)
         obj->sprite->rotation += 0xA00;
 
-    if (obj->targetZ >= obj->posZ)
+    if (obj->targetZ >= obj->pos.z)
     {
         if ((obj->sprite->spriteId | ((obj->sprite->bank + 1) << 12)) == SPRITE_SNIFIT_SPIKED_BALL)
             play_sound(SE_SHOT_BOUNCES, -1);
@@ -260,9 +260,9 @@ static void snifit_throw_fly(struct Actor *obj)
         if (!(obj->ground & THROW_BOUNCED))
         {
             obj->ground |= THROW_BOUNCED;
-            obj->posX = obj->targetX;
-            obj->posY = obj->targetY;
-            obj->posZ = obj->targetZ;
+            obj->pos.x = obj->targetX;
+            obj->pos.y = obj->targetY;
+            obj->pos.z = obj->targetZ;
 
             obj->state = snifit_throw_start_hop;
         }
@@ -375,13 +375,13 @@ static void snifit_throw_knocked_down(struct Actor *obj)
     s32 y;
     s32 z;
 
-    obj->posX = obj->baseX + obj->dx;
-    obj->posZ = obj->baseZ + obj->dh;
+    obj->pos.x = obj->baseX + obj->dx;
+    obj->pos.z = obj->baseZ + obj->dh;
     obj->dh -= 0x5E;
 
-    x = obj->posX / ONE_PIXEL;
-    y = obj->posY / ONE_PIXEL;
-    z = obj->posZ / ONE_PIXEL;
+    x = obj->pos.x / ONE_PIXEL;
+    y = obj->pos.y / ONE_PIXEL;
+    z = obj->pos.z / ONE_PIXEL;
     world_to_screen(&x, &y, &z, 0);
 
     if (y > 272)

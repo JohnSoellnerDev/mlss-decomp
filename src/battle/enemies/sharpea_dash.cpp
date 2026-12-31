@@ -43,13 +43,13 @@ static void sharpea_dash_hopping(struct Actor *obj)
     obj->dy = obj->dy * 260 / 256;
     obj->dh += obj->dhStep;
 
-    obj->posX = obj->baseX + obj->dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    obj->pos.x = obj->baseX + obj->dx;
+    obj->pos.y = obj->baseY + obj->dy;
+    obj->pos.z = obj->baseZ + obj->dh;
 
-    if (obj->posZ <= obj->part->homeZ)
+    if (obj->pos.z <= obj->part->homeZ)
     {
-        obj->posZ = obj->part->homeZ;
+        obj->pos.z = obj->part->homeZ;
 
         obj->timer = obj->work[ARG_DELAY];
         actor_play_timed(obj, SHARPEA_HOPS, 0);

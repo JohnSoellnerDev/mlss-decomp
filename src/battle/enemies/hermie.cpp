@@ -305,10 +305,10 @@ static void hermie_shot_fly(struct Actor *obj)
 {
     s32 offsetY;
 
-    obj->posX -= obj->work[BOB_SPEED];
-    offsetY = ((obj->posX - obj->dx * ONE_PIXEL) * obj->targetY) / obj->targetX;
-    obj->posY = offsetY + obj->dy * ONE_PIXEL;
-    obj->posZ = obj->targetZ + ((gSineTable[obj->work[BOB_PHASE] & 0xFF] / 64) << 3);
+    obj->pos.x -= obj->work[BOB_SPEED];
+    offsetY = ((obj->pos.x - obj->dx * ONE_PIXEL) * obj->targetY) / obj->targetX;
+    obj->pos.y = offsetY + obj->dy * ONE_PIXEL;
+    obj->pos.z = obj->targetZ + ((gSineTable[obj->work[BOB_PHASE] & 0xFF] / 64) << 3);
     obj->work[BOB_PHASE] += mt19937_next() & 7;
 
     if (obj->sprite->animDone && obj->dh == 0)
@@ -317,7 +317,7 @@ static void hermie_shot_fly(struct Actor *obj)
         sprite_set_action(obj, HERMIE_SHOT_FLIES, SAME_SPRITE, 0);
     }
 
-    if (obj->posX / ONE_PIXEL <= -32)
+    if (obj->pos.x / ONE_PIXEL <= -32)
         actor_release(obj);
 }
 
@@ -424,7 +424,7 @@ static s32 hermie_claw_hit_by_jump(struct Actor *obj, struct Actor *other, s32 f
         part = gWorld->slots[1];
 
     claw = &part->body;
-    bro_attack_hit(other, claw, claw->posX / ONE_PIXEL, claw->posZ / ONE_PIXEL,
+    bro_attack_hit(other, claw, claw->pos.x / ONE_PIXEL, claw->pos.z / ONE_PIXEL,
                    (other->part->id == PART_ID_MARIO ? HIT_MARIO : HIT_LUIGI) | HIT_COUNTER);
     return CONTACT_PARRIED;
 }

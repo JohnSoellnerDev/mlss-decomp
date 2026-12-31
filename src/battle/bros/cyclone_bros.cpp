@@ -86,8 +86,8 @@ u32 cyclone_bros_start(struct Actor *self)
     luigi->motionSpeed = 0x100;
     mario->motionSpeed = 0x100;
     self->state = cyclone_bros_line_up;
-    luigi->count = 0;
-    mario->count = 0;
+    luigi->pos.count = 0;
+    mario->pos.count = 0;
     heroes_draw_in_front(target);
 
     return 1;
@@ -336,8 +336,8 @@ static void cyclone_bros_missed_start(struct Actor *self)
             mario->sprite->endMode = ANIM_HOLD_LAST;
         }
 
-        effect_spawn_at(EFFECT_NONE, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL,
-                        mario->posZ / ONE_PIXEL, mario);
+        effect_spawn_at(EFFECT_NONE, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
+                        mario->pos.z / ONE_PIXEL, mario);
         self->state = cyclone_bros_missed_swing;
     }
 }
@@ -371,8 +371,8 @@ static void cyclone_bros_missed_push(struct Actor *self)
     if (luigi->arrived)
     {
         play_sound(SE_HAMMER_WEAK_HIT, -1);
-        effect_spawn_at(EFFECT_NONE, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL,
-                        mario->posZ / ONE_PIXEL, mario);
+        effect_spawn_at(EFFECT_NONE, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
+                        mario->pos.z / ONE_PIXEL, mario);
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
             path_set_end(mario, target->baseX / ONE_PIXEL + target->ofsX - 10,
@@ -406,7 +406,7 @@ static void cyclone_bros_missed_hit(struct Actor *self)
         bro_attack_hit(mario, target, 0, 0,
                        HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | (0 << 8) | HIT_PIERCES |
                            HIT_REACHES | HIT_POPUP_ON_BODY);
-        mario->count++;
+        mario->pos.count++;
 
         if (target->part->hp > 0 || target->part->staysUp)
         {
@@ -482,8 +482,8 @@ static void cyclone_bros_missed_fall(struct Actor *self)
             mario->sprite->endMode = ANIM_HOLD_LAST;
         }
 
-        effect_spawn_at(EFFECT_FALL_FLAT, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL,
-                        mario->posZ / ONE_PIXEL, mario);
+        effect_spawn_at(EFFECT_FALL_FLAT, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
+                        mario->pos.z / ONE_PIXEL, mario);
         self->state = cyclone_bros_missed_land;
     }
 }
@@ -579,8 +579,8 @@ static void cyclone_bros_strike_wait(struct Actor *self)
     path_advance_flagged(luigi);
     if (luigi->arrived)
     {
-        effect_spawn_at(EFFECT_HIT_BRO, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL,
-                        mario->posZ / ONE_PIXEL, mario);
+        effect_spawn_at(EFFECT_HIT_BRO, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
+                        mario->pos.z / ONE_PIXEL, mario);
         play_sound(SE_SOFT_LANDING, -1);
         mario->path_start(24);
 
@@ -626,8 +626,8 @@ static void cyclone_bros_flatten(struct Actor *self)
             mario->sprite->endMode = ANIM_LOOP;
         }
 
-        effect_spawn_at(EFFECT_BOUNCE, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL,
-                        mario->posZ / ONE_PIXEL, mario);
+        effect_spawn_at(EFFECT_BOUNCE, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
+                        mario->pos.z / ONE_PIXEL, mario);
         mario->work[PRESS_HITS] = 0;
         mario->work[PRESS_STAGE] = 1;
         luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
@@ -657,8 +657,8 @@ static void cyclone_bros_wind_up(struct Actor *self)
     pressEnd = PATH_END;
     path_step(luigi);
 
-    if (luigi->posZ < luigi->baseZ && luigi->posZ / ONE_PIXEL < 16)
-        mario->sprite->scaleY = DIV(luigi->posZ, 16);
+    if (luigi->pos.z < luigi->baseZ && luigi->pos.z / ONE_PIXEL < 16)
+        mario->sprite->scaleY = DIV(luigi->pos.z, 16);
 
     if (luigi->progress < pressEnd)
         luigi->arrived = 0;
@@ -754,8 +754,8 @@ static void cyclone_bros_wind_up(struct Actor *self)
             battle_word_show(WORD_GOOD, mario, 22, -24);
             if (mario->work[PRESS_STAGE] == firstMark + 1)
             {
-                effect_spawn_at(EFFECT_BOUNCE, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL,
-                                mario->posZ / ONE_PIXEL, mario);
+                effect_spawn_at(EFFECT_BOUNCE, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
+                                mario->pos.z / ONE_PIXEL, mario);
                 if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
                 {
                     sprite_set_action(mario, CYCLONE_SPIN_FAST, SPRITE_MARIO_CYCLONE, 0);
@@ -765,8 +765,8 @@ static void cyclone_bros_wind_up(struct Actor *self)
 
             if (mario->work[PRESS_STAGE] == secondMark + 1)
             {
-                effect_spawn_at(EFFECT_BOUNCE, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL,
-                                mario->posZ / ONE_PIXEL, mario);
+                effect_spawn_at(EFFECT_BOUNCE, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
+                                mario->pos.z / ONE_PIXEL, mario);
                 if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
                 {
                     sprite_set_action(mario, CYCLONE_SPIN_FASTEST, SPRITE_MARIO_CYCLONE, 0);
@@ -782,7 +782,7 @@ static void cyclone_bros_wind_up(struct Actor *self)
 
         bros_undim_background();
         hero_hide_button(mario);
-        luigi->posZ = mario->posZ - ((0x100 - mario->sprite->scaleY) << 4);
+        luigi->pos.z = mario->pos.z - ((0x100 - mario->sprite->scaleY) << 4);
         sprite_set_action(luigi, mario->sprite->anim, SPRITE_LUIGI_CYCLONE, mario->sprite->frame);
 
         luigi->sprite->endMode = ANIM_LOOP;
@@ -799,12 +799,12 @@ static void cyclone_bros_unroll(struct Actor *self)
     if (mario->sprite->scaleY < 0x100)
     {
         mario->sprite->scaleY += 0x10;
-        luigi->posZ += ONE_PIXEL; /* 1 pixel */
+        luigi->pos.z += ONE_PIXEL; /* 1 pixel */
 
         if (mario->sprite->scaleY > 0x100)
         {
             mario->sprite->scaleY = 0x100;
-            luigi->posZ = 0;
+            luigi->pos.z = 0;
         }
     }
     else
@@ -835,20 +835,20 @@ static void cyclone_bros_spin(struct Actor *self)
 
     path_accel_step(mario);
 
-    luigi->posX = mario->posX;
-    luigi->posY = mario->posY;
-    luigi->posZ = mario->posZ;
+    luigi->pos.x = mario->pos.x;
+    luigi->pos.y = mario->pos.y;
+    luigi->pos.z = mario->pos.z;
     if (!mario->arrived)
     {
-        mario->dx = mario->baseX - mario->posX;
-        mario->dy = mario->baseY - mario->posY;
+        mario->dx = mario->baseX - mario->pos.x;
+        mario->dy = mario->baseY - mario->pos.y;
     }
 
     if (!mario->arrived)
         return;
 
-    effect_spawn_at(EFFECT_BOUNCE, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL, mario->posZ / ONE_PIXEL,
-                    mario);
+    effect_spawn_at(EFFECT_BOUNCE, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
+                    mario->pos.z / ONE_PIXEL, mario);
     mario->work[PRESS_STAGE]--;
 
     if (gWorld->brosLevel == 0)
@@ -915,7 +915,7 @@ static void cyclone_bros_spin(struct Actor *self)
     bro_attack_hit(mario, target, 0, 0,
                    HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | (1 << 8) | HIT_PIERCES |
                        HIT_REACHES | HIT_POPUP_ON_BODY);
-    mario->count++;
+    mario->pos.count++;
 
     if (target->part->hp > 0 || target->part->staysUp)
     {
@@ -1006,10 +1006,10 @@ static void cyclone_bros_pick_next(struct Actor *self)
 
     mario->dx = mario->dx * 230 / 256;
     mario->dy = mario->dy * 230 / 256;
-    mario->posX += mario->dx;
-    luigi->posX = mario->posX;
-    mario->posY += mario->dy;
-    luigi->posY = mario->posY;
+    mario->pos.x += mario->dx;
+    luigi->pos.x = mario->pos.x;
+    mario->pos.y += mario->dy;
+    luigi->pos.y = mario->pos.y;
 
     if (mario->work[1] != 0)
     {
@@ -1050,8 +1050,8 @@ static void cyclone_bros_slow_down(struct Actor *self)
     mario->dx = mario->dx * 230 / 256;
     if (pull < mario->dx)
         mario->dx = (mario->dx + pull) / 2;
-    mario->posX += mario->dx;
-    luigi->posX = mario->posX;
+    mario->pos.x += mario->dx;
+    luigi->pos.x = mario->pos.x;
 
     if (mario->dx >= -256)
     {
@@ -1242,8 +1242,8 @@ static void cyclone_bros_luigi_fall(struct Actor *self)
             luigi->sprite->endMode = ANIM_HOLD_LAST;
         }
 
-        effect_spawn_at(EFFECT_FALL_FLAT, luigi->posX / ONE_PIXEL, luigi->posY / ONE_PIXEL,
-                        luigi->posZ / ONE_PIXEL, luigi);
+        effect_spawn_at(EFFECT_FALL_FLAT, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
+                        luigi->pos.z / ONE_PIXEL, luigi);
         self->state = cyclone_bros_luigi_return;
     }
 }
@@ -1746,7 +1746,7 @@ static void cyclone_adv_weak_hit(struct Actor *self)
         bro_attack_hit(luigi, target, 0, 0,
                        HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | (2 << 8) | HIT_AS_HAMMER |
                            HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
-        luigi->count++;
+        luigi->pos.count++;
 
         if (target->part->hp > 0 || target->part->staysUp)
         {
@@ -1857,7 +1857,7 @@ static void cyclone_adv_good_hit(struct Actor *self)
         bro_attack_hit(luigi, target, 0, 0,
                        HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | (3 << 8) | HIT_AS_HAMMER |
                            HIT_PIERCES | HIT_REACHES | HIT_DOWNS | HIT_POPUP_ON_BODY);
-        luigi->count++;
+        luigi->pos.count++;
 
         if (target->part->hp > 0 || target->part->staysUp)
         {

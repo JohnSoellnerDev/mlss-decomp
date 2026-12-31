@@ -93,12 +93,12 @@ static void tanoomba_mimic_unmasked(struct Actor *obj);
 
 static void tanoomba_strike_hop_down(struct Actor *obj)
 {
-    obj->posZ += obj->targetZ;
+    obj->pos.z += obj->targetZ;
     obj->targetZ -= obj->work[STRIKE_TIMER];
 
-    if (obj->posZ <= 0)
+    if (obj->pos.z <= 0)
     {
-        obj->posZ = 0;
+        obj->pos.z = 0;
         sprite_set_action(obj, TANOOMBA_WALKS_UP, SAME_SPRITE, 0);
 
         obj->targetX = obj->target->part->homeX + 48 * ONE_PIXEL;
@@ -392,16 +392,16 @@ static void tanoomba_mimic_hop_fly(struct Actor *obj)
     }
     else
     {
-        obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
-        obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
+        obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
+        obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
         fromPeak = obj->timer - obj->work[ARC_FRAMES] / 2;
 
-        obj->posZ =
+        obj->pos.z =
             (fromPeak * fromPeak) * obj->work[ARC_CURVE] + obj->targetZ * ONE_PIXEL + obj->dh * ONE_PIXEL;
-        child->posX = obj->posX;
-        child->posY = obj->posY;
-        child->posZ = obj->posZ;
+        child->pos.x = obj->pos.x;
+        child->pos.y = obj->pos.y;
+        child->pos.z = obj->pos.z;
 
         obj->timer++;
         if (obj->timer == obj->work[ARC_FRAMES] / 2)
@@ -427,7 +427,7 @@ static void tanoomba_mimic_hop_fly(struct Actor *obj)
                 sprite_set_action(obj, HERO_WIND_UP, SPRITE_LUIGI, 0);
 
             obj->targetX--;
-            obj->posZ = 0;
+            obj->pos.z = 0;
             obj->state = tanoomba_mimic_next_hop;
         }
     }
@@ -443,16 +443,16 @@ static void tanoomba_mimic_stomp(struct Actor *obj)
     }
     else
     {
-        obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
-        obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
+        obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
+        obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
-        obj->posZ = (obj->timer - obj->work[ARC_FRAMES] / 2) * (obj->timer - obj->work[ARC_FRAMES] / 2) *
-                        obj->work[ARC_CURVE] +
-                    obj->targetZ * ONE_PIXEL + obj->dh * ONE_PIXEL;
+        obj->pos.z = (obj->timer - obj->work[ARC_FRAMES] / 2) * (obj->timer - obj->work[ARC_FRAMES] / 2) *
+                         obj->work[ARC_CURVE] +
+                     obj->targetZ * ONE_PIXEL + obj->dh * ONE_PIXEL;
 
-        child->posX = obj->posX;
-        child->posY = obj->posY;
-        child->posZ = obj->posZ;
+        child->pos.x = obj->pos.x;
+        child->pos.y = obj->pos.y;
+        child->pos.z = obj->pos.z;
 
         obj->timer++;
         if (obj->timer == obj->work[ARC_FRAMES] / 2)
@@ -469,12 +469,12 @@ static void tanoomba_mimic_stomp(struct Actor *obj)
             }
         }
 
-        if (obj->timer > obj->work[ARC_FRAMES] / 2 && obj->posZ < obj->target->part->homeZ + 24 * ONE_PIXEL)
+        if (obj->timer > obj->work[ARC_FRAMES] / 2 && obj->pos.z < obj->target->part->homeZ + 24 * ONE_PIXEL)
         {
             actor_release(obj->child);
             obj->timer = 10;
-            obj->posY = obj->target->part->homeY;
-            obj->posX = obj->target->part->homeX;
+            obj->pos.y = obj->target->part->homeY;
+            obj->pos.x = obj->target->part->homeX;
 
             if (obj->targetY == PARTY_LUIGI)
             {
@@ -548,18 +548,18 @@ static void tanoomba_mimic_fly_home(struct Actor *obj)
 
     s32 fromMiddle;
 
-    obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
-    obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
+    obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
+    obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
     fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
-    obj->posZ =
+    obj->pos.z =
         fromMiddle * fromMiddle * obj->work[ARC_CURVE] + obj->targetZ * ONE_PIXEL + obj->dh * ONE_PIXEL;
     obj->timer++;
 
     child = obj->child;
-    child->posX = obj->posX;
-    child->posY = obj->posY;
-    child->posZ = obj->posZ;
+    child->pos.x = obj->pos.x;
+    child->pos.y = obj->pos.y;
+    child->pos.z = obj->pos.z;
 
     if (obj->timer == obj->work[ARC_FRAMES] / 2)
     {
@@ -596,15 +596,15 @@ static void tanoomba_mimic_fly_home(struct Actor *obj)
 
 static void tanoomba_mimic_fall(struct Actor *obj)
 {
-    if (obj->posZ > 0)
+    if (obj->pos.z > 0)
     {
-        obj->posX += 0x133;
-        obj->posZ += obj->work[FALL_SPEED];
+        obj->pos.x += 0x133;
+        obj->pos.z += obj->work[FALL_SPEED];
         obj->work[FALL_SPEED] -= obj->work[FALL_GRAVITY];
     }
     else
     {
-        obj->posZ = 0;
+        obj->pos.z = 0;
 
         if (obj->targetY == PARTY_LUIGI)
         {
@@ -739,7 +739,7 @@ static void tanoomba_mimic_unmasked(struct Actor *obj)
     {
         struct Actor *target = obj->target;
 
-        bro_attack_hit(target, obj, obj->posX / ONE_PIXEL, obj->posZ / ONE_PIXEL,
+        bro_attack_hit(target, obj, obj->pos.x / ONE_PIXEL, obj->pos.z / ONE_PIXEL,
                        (target->part->id == PART_ID_MARIO ? HIT_MARIO : HIT_LUIGI) | HIT_HAMMER |
                            HIT_COUNTER);
         sprite_set_action(obj, TANOOMBA_WALKS_HOME, SPRITE_TANOOMBA, 0);

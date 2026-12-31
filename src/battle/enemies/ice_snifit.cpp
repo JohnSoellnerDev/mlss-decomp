@@ -140,18 +140,18 @@ static void ice_block_fly(struct Actor *obj)
 
     s32 fromMiddle;
 
-    obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
-    obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
+    obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
+    obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
     fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
-    obj->posZ = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + 48 * ONE_PIXEL + obj->dh * ONE_PIXEL;
+    obj->pos.z = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + 48 * ONE_PIXEL + obj->dh * ONE_PIXEL;
 
     obj->timer++;
 
-    if (obj->posZ / ONE_PIXEL <= 8)
+    if (obj->pos.z / ONE_PIXEL <= 8)
     {
-        obj->posZ = 8;
-        obj->posY = obj->target->part->homeY + 2;
+        obj->pos.z = 8;
+        obj->pos.y = obj->target->part->homeY + 2;
         effect_spawn_at(EFFECT_ICE_BLOCK_LANDS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
         sprite_set_action(obj, ICE_BLOCK_SPIKES, SAME_SPRITE, 0);
@@ -312,8 +312,8 @@ static void ice_snifit_toss_end(struct Actor *obj)
 
 static void ice_block_slide(struct Actor *obj)
 {
-    obj->posX -= obj->targetX;
-    if (obj->posX / ONE_PIXEL < -32)
+    obj->pos.x -= obj->targetX;
+    if (obj->pos.x / ONE_PIXEL < -32)
         actor_release(obj);
 }
 
@@ -354,8 +354,8 @@ static void ice_snifit_shoot_charge(struct Actor *obj)
 
 static void ice_shot_fly(struct Actor *obj)
 {
-    obj->posX -= 0x133;
-    if (obj->posX / ONE_PIXEL <= -32)
+    obj->pos.x -= 0x133;
+    if (obj->pos.x / ONE_PIXEL <= -32)
         actor_release(obj);
 }
 
@@ -388,8 +388,8 @@ static s32 ice_shot_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 fa
 
 static void ice_shot_fall(struct Actor *obj)
 {
-    obj->posX -= 0x133;
-    obj->posZ -= 2 * ONE_PIXEL;
-    if (obj->posX / ONE_PIXEL <= -0x20 || obj->posZ / ONE_PIXEL <= 0)
+    obj->pos.x -= 0x133;
+    obj->pos.z -= 2 * ONE_PIXEL;
+    if (obj->pos.x / ONE_PIXEL <= -0x20 || obj->pos.z / ONE_PIXEL <= 0)
         actor_release(obj);
 }

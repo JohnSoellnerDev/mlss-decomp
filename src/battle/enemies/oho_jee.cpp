@@ -64,12 +64,12 @@ static void oho_jee_circle_hop_down(struct Actor *obj)
 {
     struct Actor *mario;
 
-    obj->posZ += obj->targetX;
+    obj->pos.z += obj->targetX;
     obj->targetX -= obj->targetZ;
 
-    if (obj->posZ <= 0)
+    if (obj->pos.z <= 0)
     {
-        obj->posZ = 0;
+        obj->pos.z = 0;
         sprite_set_action(obj, OHO_JEE_WALKS, SAME_SPRITE, 0);
 
         mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -146,22 +146,22 @@ static void oho_jee_circle_run(struct Actor *obj)
     }
 
     if (obj->dx != 0)
-        obj->posX = gCosineTable[obj->targetZ & 0xFF] / 64 * obj->targetX + 80 * ONE_PIXEL;
+        obj->pos.x = gCosineTable[obj->targetZ & 0xFF] / 64 * obj->targetX + 80 * ONE_PIXEL;
     else
-        obj->posX = gCosineTable[obj->targetZ & 0xFF] / 64 * obj->targetX + 48 * ONE_PIXEL;
+        obj->pos.x = gCosineTable[obj->targetZ & 0xFF] / 64 * obj->targetX + 48 * ONE_PIXEL;
 
-    obj->posY = gSineTable[obj->targetZ & 0xFF] / 64 * obj->targetY + 108 * ONE_PIXEL;
+    obj->pos.y = gSineTable[obj->targetZ & 0xFF] / 64 * obj->targetY + 108 * ONE_PIXEL;
 
     obj->targetZ += obj->work[SWAY_SPEED];
     limit = obj->work[SWAY_COUNT] * ONE_PIXEL;
     if (obj->targetZ > limit || obj->targetZ < -limit)
     {
         if (obj->dx != 0)
-            obj->posX = 120 * ONE_PIXEL;
+            obj->pos.x = 120 * ONE_PIXEL;
         else
-            obj->posX = 88 * ONE_PIXEL;
+            obj->pos.x = 88 * ONE_PIXEL;
 
-        obj->posY = 108 * ONE_PIXEL;
+        obj->pos.y = 108 * ONE_PIXEL;
         obj->timer = 45;
         obj->state = oho_jee_circle_end;
     }
@@ -195,12 +195,12 @@ static void oho_jee_round_hop_down(struct Actor *obj)
 {
     struct Actor *mario;
 
-    obj->posZ += obj->targetX;
+    obj->pos.z += obj->targetX;
     obj->targetX -= obj->targetZ;
 
-    if (obj->posZ <= 0)
+    if (obj->pos.z <= 0)
     {
-        obj->posZ = 0;
+        obj->pos.z = 0;
         sprite_set_action(obj, OHO_JEE_WALKS, SAME_SPRITE, 0);
 
         mario = &gWorld->slots[SLOT_MARIO]->body;

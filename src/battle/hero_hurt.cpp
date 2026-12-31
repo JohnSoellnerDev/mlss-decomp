@@ -110,11 +110,11 @@ bool hero_hurt_fall(struct Actor *obj)
     else
     {
         obj->dh -= 0x5E;
-        obj->posZ = obj->baseZ + obj->dh;
-        if (obj->posZ <= 0)
+        obj->pos.z = obj->baseZ + obj->dh;
+        if (obj->pos.z <= 0)
         {
             obj->dh = 0;
-            obj->posZ = 0;
+            obj->pos.z = 0;
             inAir = false;
         }
         else

@@ -89,24 +89,24 @@ static void shock_wave_start(struct Actor *wave, struct Actor *obj)
     wave->work[SHOCK_WAVE_HIT_OTHER] = 0;
     wave->attack = obj->attack;
     wave->target = obj->target;
-    wave->targetX = wave->posX;
-    wave->targetY = wave->posY;
+    wave->targetX = wave->pos.x;
+    wave->targetY = wave->pos.y;
     wave->dx = 0;
     for (i = 0; i < 19; i++)
     {
         node = sprite_node_alloc(wave->baseX, wave->baseY, wave->baseZ);
-        node->next = wave->nodes;
-        wave->nodes = node;
+        node->next = wave->pos.next;
+        wave->pos.next = node;
     }
     wave->state = shock_wave_spread;
 }
 
 static void roy_quake_fall(struct Actor *obj)
 {
-    obj->posZ += obj->targetZ;
+    obj->pos.z += obj->targetZ;
     obj->targetZ -= obj->dhStep;
 
-    if (obj->posZ <= 0)
+    if (obj->pos.z <= 0)
     {
         effect_spawn_at(EFFECT_ROY_LANDS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
                         obj->baseZ / ONE_PIXEL, obj);
@@ -190,11 +190,11 @@ void roy_quake_jump(struct Actor *obj)
 
 void roy_quake_rise(struct Actor *obj)
 {
-    obj->posZ += obj->targetZ;
+    obj->pos.z += obj->targetZ;
     obj->targetZ -= obj->dhStep;
     if (obj->targetZ <= 0)
     {
-        obj->posZ += 16 * ONE_PIXEL;
+        obj->pos.z += 16 * ONE_PIXEL;
         obj->work[QUAKE_X] = 12;
         obj->work[QUAKE_COUNT] = 0;
         sprite_set_action(obj, ROY_TURNS_OVER, SAME_SPRITE, 0);
@@ -213,7 +213,7 @@ static void roy_quake_spin(struct Actor *obj)
         obj->timer++;
         obj->sprite->rotation = 0;
         obj->work[QUAKE_COUNT] = 0;
-        obj->posZ -= 16 * ONE_PIXEL;
+        obj->pos.z -= 16 * ONE_PIXEL;
         obj->state = roy_quake_next_spin;
         sprite_set_action(obj, ROY_HANGS_IN_THE_AIR, SAME_SPRITE, 0);
     }
@@ -225,7 +225,7 @@ void roy_quake_next_spin(struct Actor *obj)
     {
         if (obj->timer < obj->work[QUAKE_WAVES])
         {
-            obj->posZ += 16 * ONE_PIXEL;
+            obj->pos.z += 16 * ONE_PIXEL;
             sprite_set_action(obj, ROY_TURNS_OVER, SAME_SPRITE, 0);
             play_sound(SE_APPARITION, -1);
             obj->state = roy_quake_spin;
@@ -266,7 +266,7 @@ static void shock_wave_tile_task(struct ShockWaveTask *task)
 
         for (chain = part->child; chain != NULL; chain = chain->child)
         {
-            for (node = (struct SpriteNode *)&chain->nodes; node != NULL; node = node->next)
+            for (node = &chain->pos; node != NULL; node = node->next)
             {
                 place_layer_tile(node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->z / ONE_PIXEL, 1, tile);
                 tile += 2;
@@ -335,7 +335,7 @@ static void shock_wave_spread(struct Actor *obj)
     obj->dx += 0x14;
     obj->work[SHOCK_WAVE_RADIUS] += obj->dx;
     radius = obj->work[SHOCK_WAVE_RADIUS] / ONE_PIXEL;
-    node = (struct SpriteNode *)&obj->nodes;
+    node = &obj->pos;
     prev = node;
 
     if (radius == 10)

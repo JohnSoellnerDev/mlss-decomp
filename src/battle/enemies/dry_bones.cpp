@@ -154,9 +154,9 @@ static void thrown_head_fly(struct Actor *obj)
     set_velocity_3d(&stepX, &stepY, &stepH, target->part->homeX - part->body.baseX,
                     target->part->homeY - part->body.baseY,
                     target->part->homeZ - (part->body.baseZ + heightOffset), obj->dx);
-    obj->posX = obj->baseX + stepX;
-    obj->posY = obj->baseY + stepY;
-    obj->posZ = obj->baseZ + stepH;
+    obj->pos.x = obj->baseX + stepX;
+    obj->pos.y = obj->baseY + stepY;
+    obj->pos.z = obj->baseZ + stepH;
 
     if (obj->dx <= -obj->work[TOSS_SPEED])
     {
@@ -179,7 +179,7 @@ static s32 thrown_head_hit_by_jump(struct Actor *target, struct Actor *attacker,
     {
         s32 damage = counter_damage(attacker, target, attacker->part->damageScale);
 
-        hit_apply(attacker, target, damage, 0, attacker->posX / ONE_PIXEL, attacker->posZ / ONE_PIXEL, 0);
+        hit_apply(attacker, target, damage, 0, attacker->pos.x / ONE_PIXEL, attacker->pos.z / ONE_PIXEL, 0);
         thrown_head_stop(target);
         target->timer = 8;
     }
@@ -195,7 +195,7 @@ static s32 thrown_head_hit_by_hammer(struct Actor *obj, struct Actor *other, s32
     {
         s32 damage = counter_damage(other, obj, other->part->damageScale);
 
-        hit_apply(other, obj, damage, 0, other->posX / ONE_PIXEL, other->posZ / ONE_PIXEL, 0);
+        hit_apply(other, obj, damage, 0, other->pos.x / ONE_PIXEL, other->pos.z / ONE_PIXEL, 0);
         thrown_head_stop(obj);
         obj->timer = 8;
     }
@@ -276,7 +276,7 @@ static void thrown_head_stop(struct Actor *obj)
 static void thrown_head_return(struct Actor *obj)
 {
     obj->dh += (obj->dy - obj->baseZ) / 8;
-    obj->posZ += obj->dh;
+    obj->pos.z += obj->dh;
 
     if (obj->motionLeft == 0)
     {

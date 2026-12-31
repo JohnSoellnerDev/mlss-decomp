@@ -66,12 +66,12 @@ static void bob_omb_stumble_end(struct Actor *obj);
 
 static void bob_omb_hop_down(struct Actor *obj)
 {
-    obj->posZ += obj->work[DROP_FALL_SPEED];
+    obj->pos.z += obj->work[DROP_FALL_SPEED];
     obj->work[DROP_FALL_SPEED] -= obj->work[DROP_GRAVITY];
 
-    if (obj->posZ <= 0)
+    if (obj->pos.z <= 0)
     {
-        obj->posZ = 0;
+        obj->pos.z = 0;
         sprite_set_action(obj, BOB_OMB_WALKS, SAME_SPRITE, 0);
         if (obj->dx == BOB_OMB)
         {
@@ -295,13 +295,13 @@ static s32 bob_omb_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 f
 
 static void bob_omb_stumble(struct Actor *obj)
 {
-    obj->posX -= 0x80;
-    obj->posZ += obj->work[DROP_FALL_SPEED];
+    obj->pos.x -= 0x80;
+    obj->pos.z += obj->work[DROP_FALL_SPEED];
     obj->work[DROP_FALL_SPEED] -= obj->work[DROP_GRAVITY];
 
-    if (obj->posZ <= 0)
+    if (obj->pos.z <= 0)
     {
-        obj->posZ = 0;
+        obj->pos.z = 0;
         effect_spawn_at(EFFECT_BOB_OMB_FALLS_OVER, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
                         obj->baseZ / ONE_PIXEL, obj);
         sprite_set_action(obj, BOB_OMB_GETS_UP, SAME_SPRITE, 0);

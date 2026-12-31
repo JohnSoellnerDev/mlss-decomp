@@ -58,8 +58,8 @@ s32 mario_hand_start(struct Actor *self)
     luigi->motionSpeed = 0x100;
     mario->motionSpeed = 0x100;
     self->state = mario_hand_walk;
-    luigi->count = 0;
-    mario->count = 0;
+    luigi->pos.count = 0;
+    mario->pos.count = 0;
     heroes_draw_in_front(target);
 
     return 1;
@@ -292,7 +292,7 @@ static void mario_hand_weak_hit(struct Actor *self)
         bro_attack_hit(mario, target, 0, 0,
                        HIT_MARIO | HIT_HAND | HIT_SOLO | (0 << 8) | HIT_FIRE | HIT_PIERCES |
                            HIT_POPUP_ON_GROUND);
-        mario->count++;
+        mario->pos.count++;
 
         self->state = mario_hand_weak_rest;
     }
@@ -415,7 +415,7 @@ static void mario_hand_good_hit(struct Actor *self)
         bro_attack_hit(mario, target, 0, 0,
                        HIT_MARIO | HIT_HAND | HIT_SOLO | (1 << 8) | HIT_FIRE | HIT_PIERCES |
                            HIT_POPUP_ON_GROUND);
-        mario->count++;
+        mario->pos.count++;
 
         self->state = mario_hand_good_rest;
     }

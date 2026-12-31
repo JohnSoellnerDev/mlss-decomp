@@ -102,13 +102,13 @@ static void hammer_fly(struct Actor *obj)
     obj->dy = obj->dy * 0x100 / 256;
     obj->dh += obj->dhStep;
 
-    obj->posX = obj->baseX + obj->dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    obj->pos.x = obj->baseX + obj->dx;
+    obj->pos.y = obj->baseY + obj->dy;
+    obj->pos.z = obj->baseZ + obj->dh;
 
-    if (obj->dh <= 0 && obj->posZ <= obj->ground)
+    if (obj->dh <= 0 && obj->pos.z <= obj->ground)
     {
-        obj->posZ = obj->ground;
+        obj->pos.z = obj->ground;
         actor_release(obj);
     }
 }
@@ -124,9 +124,9 @@ static void hammer_bro_jump_throw_release(struct Actor *obj)
     obj->dy = obj->dy * 0xFD / 256;
     obj->dh += obj->dhStep;
 
-    obj->posX = obj->baseX + obj->dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    obj->pos.x = obj->baseX + obj->dx;
+    obj->pos.y = obj->baseY + obj->dy;
+    obj->pos.z = obj->baseZ + obj->dh;
 
     if (obj->dh <= 0)
     {
@@ -155,13 +155,13 @@ static void hammer_bro_jump_throw_fall(struct Actor *obj)
     obj->dy = obj->dy * 0xFD / 256;
     obj->dh += obj->dhStep;
 
-    obj->posX = obj->baseX + obj->dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    obj->pos.x = obj->baseX + obj->dx;
+    obj->pos.y = obj->baseY + obj->dy;
+    obj->pos.z = obj->baseZ + obj->dh;
 
-    if (obj->dh <= 0 && obj->posZ <= obj->part->homeZ)
+    if (obj->dh <= 0 && obj->pos.z <= obj->part->homeZ)
     {
-        obj->posZ = obj->part->homeZ;
+        obj->pos.z = obj->part->homeZ;
         obj->state = hammer_bro_jump_throw_end;
     }
 }
@@ -172,13 +172,13 @@ static void jump_hammer_fly(struct Actor *obj)
     obj->dy = obj->dy * 0x100 / 256;
     obj->dh += obj->dhStep;
 
-    obj->posX = obj->baseX + obj->dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    obj->pos.x = obj->baseX + obj->dx;
+    obj->pos.y = obj->baseY + obj->dy;
+    obj->pos.z = obj->baseZ + obj->dh;
 
-    if (obj->dh <= 0 && obj->posZ <= obj->ground)
+    if (obj->dh <= 0 && obj->pos.z <= obj->ground)
     {
-        obj->posZ = obj->ground;
+        obj->pos.z = obj->ground;
         actor_release(obj);
     }
 }
@@ -227,13 +227,13 @@ static void hammer_deflected(struct Actor *obj)
     s32 x;
     s32 y;
     s32 z;
-    obj->posX = obj->baseX + obj->dx;
-    obj->posZ = obj->baseZ + obj->dh;
+    obj->pos.x = obj->baseX + obj->dx;
+    obj->pos.z = obj->baseZ + obj->dh;
     obj->dh -= 0x5E;
 
-    x = obj->posX / ONE_PIXEL;
-    y = obj->posY / ONE_PIXEL;
-    z = obj->posZ / ONE_PIXEL;
+    x = obj->pos.x / ONE_PIXEL;
+    y = obj->pos.y / ONE_PIXEL;
+    z = obj->pos.z / ONE_PIXEL;
     world_to_screen(&x, &y, &z, 0);
 
     if (x < -16 || y > 272)

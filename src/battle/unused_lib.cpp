@@ -17,19 +17,19 @@
 bool unused_motion_step(struct Actor *obj)
 {
     s32 remaining = obj->motionLeft;
-    s32 dx = obj->targetX - obj->posX;
-    s32 dy = obj->targetY - obj->posY;
-    s32 dh = obj->targetZ - obj->posZ;
+    s32 dx = obj->targetX - obj->pos.x;
+    s32 dy = obj->targetY - obj->pos.y;
+    s32 dh = obj->targetZ - obj->pos.z;
     s32 step = obj->progress;
 
     if (remaining < step)
         step = remaining;
     if (dx != 0)
-        obj->posX += DIV(dx * step, remaining);
+        obj->pos.x += DIV(dx * step, remaining);
     if (dy != 0)
-        obj->posY += DIV(dy * step, remaining);
+        obj->pos.y += DIV(dy * step, remaining);
     if (dh != 0)
-        obj->posZ += DIV(dh * step, remaining);
+        obj->pos.z += DIV(dh * step, remaining);
 
     obj->motionLeft -= step;
     if (remaining != 0)
@@ -46,9 +46,9 @@ void unused_motion_start(struct Actor *m)
 
     if (!m->arrived)
     {
-        tx += m->posX;
-        ty += m->posY;
-        th += m->posZ;
+        tx += m->pos.x;
+        ty += m->pos.y;
+        th += m->pos.z;
     }
 
     m->targetX = tx;
@@ -59,9 +59,9 @@ void unused_motion_start(struct Actor *m)
     {
         s32 dist;
 
-        tx = (tx - m->posX) / 4;
-        ty = (ty - m->posY) / 4;
-        th = (th - m->posZ) / 4;
+        tx = (tx - m->pos.x) / 4;
+        ty = (ty - m->pos.y) / 4;
+        th = (th - m->pos.z) / 4;
         dist = gSqrt(tx * tx + ty * ty + th * th);
         motionIndex = DIV(dist << 6, m->motionSpeed / 16);
     }
@@ -91,11 +91,11 @@ void unused_other_hero_go_home(struct Actor *obj)
 bool unused_fall_step(struct Actor *obj)
 {
     obj->arcHeight += obj->dhStep;
-    obj->posZ = obj->baseZ + obj->arcHeight;
-    if (obj->ground < obj->posZ)
+    obj->pos.z = obj->baseZ + obj->arcHeight;
+    if (obj->ground < obj->pos.z)
         return false;
 
-    obj->posZ = obj->ground;
+    obj->pos.z = obj->ground;
     obj->dhStep = 0;
     return true;
 }

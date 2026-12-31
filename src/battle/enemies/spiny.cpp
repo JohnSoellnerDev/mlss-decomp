@@ -90,9 +90,9 @@ static void spiny_roll_running(struct Actor *obj)
     set_velocity_3d(&x, &y, &h, obj->target->part->homeX - obj->targetX,
                     obj->target->part->homeY - obj->targetY, obj->target->part->homeZ - obj->targetZ,
                     obj->dx);
-    obj->posX = obj->baseX + x;
-    obj->posY = obj->baseY + y;
-    obj->posZ = obj->baseZ + h;
+    obj->pos.x = obj->baseX + x;
+    obj->pos.y = obj->baseY + y;
+    obj->pos.z = obj->baseZ + h;
 
     if (obj->dx <= -0x200)
     {

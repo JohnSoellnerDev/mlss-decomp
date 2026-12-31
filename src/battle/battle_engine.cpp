@@ -159,15 +159,15 @@ void battle_update_sprites(void)
 
         if (ring != NULL && grp->tmpl != NULL && (grp->tmpl->status & IS_MAIN_PART))
         {
-            s32 dx = grp->body.posX - grp->body.baseX;
-            s32 dy = grp->body.posY - grp->body.baseY;
-            s32 dz = grp->body.posZ - grp->body.baseZ;
+            s32 dx = grp->body.pos.x - grp->body.baseX;
+            s32 dy = grp->body.pos.y - grp->body.baseY;
+            s32 dz = grp->body.pos.z - grp->body.baseZ;
 
             for (; ring != grp; ring = ring->link)
             {
-                ring->body.posX += dx;
-                ring->body.posY += dy;
-                ring->body.posZ += dz;
+                ring->body.pos.x += dx;
+                ring->body.pos.y += dy;
+                ring->body.pos.z += dz;
             }
         }
     }
@@ -175,18 +175,18 @@ void battle_update_sprites(void)
     for (i = 0; i < 8; i++)
     {
         struct ActorPart *grp = gWorld->slots[i];
-        s32 dx = grp->body.posX - grp->body.baseX;
-        s32 dy = grp->body.posY - grp->body.baseY;
-        s32 dz = grp->body.posZ - grp->body.baseZ;
+        s32 dx = grp->body.pos.x - grp->body.baseX;
+        s32 dy = grp->body.pos.y - grp->body.baseY;
+        s32 dz = grp->body.pos.z - grp->body.baseZ;
         struct Actor *child;
 
         for (child = grp->body.child; child != NULL; child = child->child)
         {
             if (child->attached)
             {
-                child->posX += dx;
-                child->posY += dy;
-                child->posZ += dz;
+                child->pos.x += dx;
+                child->pos.y += dy;
+                child->pos.z += dz;
             }
         }
     }
@@ -281,9 +281,9 @@ void battle_update_sprites(void)
             }
         }
 
-        dst->posX = src->posX;
-        dst->posY = src->posY;
-        dst->posZ = src->posZ;
+        dst->pos.x = src->pos.x;
+        dst->pos.y = src->pos.y;
+        dst->pos.z = src->pos.z;
         dst->sprite->scaleX = src->sprite->scaleX;
 
         dst->sprite->scaleY = src->sprite->scaleY;
@@ -304,9 +304,9 @@ void battle_update_sprites(void)
         struct ActorPart *owner;
         struct ActorPart *hero;
 
-        node->baseX = node->posX;
-        node->baseY = node->posY;
-        node->baseZ = node->posZ;
+        node->baseX = node->pos.x;
+        node->baseY = node->pos.y;
+        node->baseZ = node->pos.z;
         spr = node->sprite;
         if (spr == NULL || spr->hidden)
             continue;
@@ -548,9 +548,9 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 
     part->flip = flipX;
     part->id = id;
 
-    part->homeX = part->body.baseX = part->body.posX = x * ONE_PIXEL;
-    part->homeY = part->body.baseY = part->body.posY = y * ONE_PIXEL;
-    part->homeZ = part->body.baseZ = part->body.posZ = z * ONE_PIXEL;
+    part->homeX = part->body.baseX = part->body.pos.x = x * ONE_PIXEL;
+    part->homeY = part->body.baseY = part->body.pos.y = y * ONE_PIXEL;
+    part->homeZ = part->body.baseZ = part->body.pos.z = z * ONE_PIXEL;
     part->body.baseSpeed = 0x100;
 
     if (id < 0)
@@ -1367,11 +1367,11 @@ struct Actor *actor_spawn(struct ActorPart *parent, u16 spriteId, s32 x, s32 y, 
     }
 
     actor->side = SIDE_ENEMY;
-    actor->posX = x * ONE_PIXEL;
+    actor->pos.x = x * ONE_PIXEL;
     actor->baseX = x * ONE_PIXEL;
-    actor->posY = y * ONE_PIXEL;
+    actor->pos.y = y * ONE_PIXEL;
     actor->baseY = y * ONE_PIXEL;
-    actor->posZ = z * ONE_PIXEL;
+    actor->pos.z = z * ONE_PIXEL;
     actor->baseZ = z * ONE_PIXEL;
     actor->baseSpeed = 0x100;
 
@@ -1503,7 +1503,7 @@ void actor_release(struct Actor *actor)
             }
         }
 
-        node = actor->nodes;
+        node = actor->pos.next;
 
         while (node != NULL)
             node = sprite_node_release(node);
@@ -2124,7 +2124,7 @@ struct DrawNode *draw_node_take_for_actor(struct Actor *actor)
     node = draw_node_take();
     actor->node = node;
     node->sprite = actor->sprite;
-    node->chain = (struct SpriteNode *)&actor->nodes;
+    node->chain = &actor->pos;
 
     return node;
 }
@@ -2774,7 +2774,7 @@ static void enemy_hurt_wait(struct TaskNode *task)
         if (--task->timer == 0)
             obj->hold = 0;
     }
-    else if (obj->baseZ >= obj->posZ && obj->baseZ <= 12 * ONE_PIXEL)
+    else if (obj->baseZ >= obj->pos.z && obj->baseZ <= 12 * ONE_PIXEL)
     {
         sprite_set_action(obj, ENEMY_STANDS, SAME_SPRITE, 0);
         task->fn = NULL;
@@ -3453,9 +3453,9 @@ void battle_word_show(u32 word, struct Actor *body, s32 x, s32 y)
                           { 8343, 8343, 8343, 8343, 8344, 8345, 8343, 8346 },
                           { 8355, 8355, 8355, 8355, 8356, 8357, 8355, 8358 } };
 
-    z = body->posZ / ONE_PIXEL - y + 64;
-    x += body->posX / ONE_PIXEL;
-    y = body->posY / ONE_PIXEL + 64;
+    z = body->pos.z / ONE_PIXEL - y + 64;
+    x += body->pos.x / ONE_PIXEL;
+    y = body->pos.y / ONE_PIXEL + 64;
 
     halfWidth = halfWidths[word];
     gWorld->battleMap->world_to_screen(&x, &y, &z, 0);
@@ -3692,8 +3692,8 @@ s32 enemy_take_damage(void *attacker, struct Actor *victim, u32 damage)
 
     if (victim->sprite == NULL)
         body = &owner->body;
-    hit_apply(attacker, body, damage, 0, body->posX / ONE_PIXEL + body->ofsX,
-              body->posZ / ONE_PIXEL + body->ofsZ, 0);
+    hit_apply(attacker, body, damage, 0, body->pos.x / ONE_PIXEL + body->ofsX,
+              body->pos.z / ONE_PIXEL + body->ofsZ, 0);
     body->hitEffect = HIT_EFFECT_DEFAULT;
 
     if (owner->staysUp)

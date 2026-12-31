@@ -98,8 +98,8 @@ static void cackletta_thunder_start(struct Actor *obj)
         }
     }
 
-    effect_spawn_at(EFFECT_THUNDER_POINT, obj->posX / ONE_PIXEL, obj->posY / ONE_PIXEL, obj->posZ / ONE_PIXEL,
-                    obj);
+    effect_spawn_at(EFFECT_THUNDER_POINT, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL,
+                    obj->pos.z / ONE_PIXEL, obj);
     obj->state = cackletta_thunder_point;
 }
 
@@ -137,8 +137,8 @@ static void cackletta_thunder_flash(struct Actor *obj)
     path_advance_flagged(obj);
     if (obj->arrived)
     {
-        effect_spawn_at(EFFECT_THUNDER_FLASH, obj->posX / ONE_PIXEL, obj->posY / ONE_PIXEL,
-                        obj->posZ / ONE_PIXEL, obj);
+        effect_spawn_at(EFFECT_THUNDER_FLASH, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL,
+                        obj->pos.z / ONE_PIXEL, obj);
         if (obj->part->hp != 0)
         {
             obj->motionStart = DIV(PATH_END, 40);
@@ -252,7 +252,7 @@ static void thunder_first_strike(struct Actor *obj)
         sprite_set_action(obj, THUNDER_STRIKES, SPRITE_THUNDER, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
 
-        effect_spawn_at(EFFECT_THUNDER_STRIKES, hero->posX / ONE_PIXEL, hero->posY / ONE_PIXEL, 0, hero);
+        effect_spawn_at(EFFECT_THUNDER_STRIKES, hero->pos.x / ONE_PIXEL, hero->pos.y / ONE_PIXEL, 0, hero);
         obj->state = thunder_first_burn;
     }
 }
@@ -266,15 +266,15 @@ static void thunder_second_strike(struct Actor *obj)
         sprite_set_action(obj, THUNDER_STRIKES, SPRITE_THUNDER, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
 
-        effect_spawn_at(EFFECT_THUNDER_STRIKES, hero->posX / ONE_PIXEL, hero->posY / ONE_PIXEL, 0, hero);
+        effect_spawn_at(EFFECT_THUNDER_STRIKES, hero->pos.x / ONE_PIXEL, hero->pos.y / ONE_PIXEL, 0, hero);
         obj->state = thunder_second_burn;
     }
 }
 
 static void thunder_first_appear(struct Actor *obj)
 {
-    obj->posY += ONE_PIXEL;
-    obj->posZ = 38 * ONE_PIXEL;
+    obj->pos.y += ONE_PIXEL;
+    obj->pos.z = 38 * ONE_PIXEL;
     sprite_set_action(obj, THUNDER_COMES_DOWN, SPRITE_THUNDER, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
 
@@ -370,8 +370,8 @@ static void cackletta_thunder_end(struct Actor *obj)
 
 static void thunder_second_start(struct Actor *obj)
 {
-    obj->posY += ONE_PIXEL;
-    obj->posZ = 38 * ONE_PIXEL;
+    obj->pos.y += ONE_PIXEL;
+    obj->pos.z = 38 * ONE_PIXEL;
 
     if (obj->part->hp != 0)
     {

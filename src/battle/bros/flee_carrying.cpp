@@ -55,8 +55,8 @@ u32 flee_carrying_start(struct Actor *self)
     luigi->motionSpeed = 0x100;
     mario->motionSpeed = 0x100;
     self->state = flee_carrying_init;
-    luigi->count = 0;
-    mario->count = 0;
+    luigi->pos.count = 0;
+    mario->pos.count = 0;
     heroes_draw_in_front(target);
 
     return 1;
@@ -87,15 +87,15 @@ static void flee_carrying_init(struct Actor *self)
         }
     }
 
-    mario->vx = luigi->vx = DIV(levels, count);
-    mario->vy = luigi->vy = DIV(staches, count);
-    mario->vz = luigi->vz = DIV(speeds, count);
+    mario->pos.vx = luigi->pos.vx = DIV(levels, count);
+    mario->pos.vy = luigi->pos.vy = DIV(staches, count);
+    mario->pos.vz = luigi->pos.vz = DIV(speeds, count);
 
     /* nothing reads these */
     ((s32 *)&gWorkBuf->flee)[0] = 0;
     ((s32 *)&gWorkBuf->flee)[1] = -20;
     ((s32 *)&gWorkBuf->flee)[2] = 179;
-    ((s32 *)&gWorkBuf->flee)[3] = self->part->level - self->vx;
+    ((s32 *)&gWorkBuf->flee)[3] = self->part->level - self->pos.vx;
 
     if (self == mario && luigi->side == SIDE_HERO)
         luigi->state = flee_carrying_other_wait_start;
@@ -218,15 +218,15 @@ static void flee_carrying_run(struct Actor *self)
     self->work[FLEE_X] -= 25;
 
     /* slide left, but not past the limit */
-    speed = ((self->part->speed / ((self->vz * 0x99) / 256)) + 1.2) * 256.0;
-    self->posX -= speed;
-    if (self->posX < self->work[FLEE_X])
-        self->posX = self->work[FLEE_X];
+    speed = ((self->part->speed / ((self->pos.vz * 0x99) / 256)) + 1.2) * 256.0;
+    self->pos.x -= speed;
+    if (self->pos.x < self->work[FLEE_X])
+        self->pos.x = self->work[FLEE_X];
 
     stopX = gWorld->battleMap->camera_x() * ONE_PIXEL + 12 * ONE_PIXEL;
-    if (stopX >= self->posX)
+    if (stopX >= self->pos.x)
     {
-        self->posX = stopX;
+        self->pos.x = stopX;
         hero_hide_button(self);
         if (self->side == SIDE_HERO || self->side == SIDE_ENEMY)
         {
@@ -314,7 +314,7 @@ static void flee_carrying_stumble(struct Actor *self)
     {
         s32 frames = self->part->stache + 100;
 
-        self->motionStart = (frames != self->vy) ? DIV(PATH_END, frames - self->vy) : PATH_END;
+        self->motionStart = (frames != self->pos.vy) ? DIV(PATH_END, frames - self->pos.vy) : PATH_END;
         self->progress = 0;
         self->arrived = 0;
     }
@@ -359,7 +359,7 @@ static void flee_carrying_other_wait_start(struct Actor *self)
     {
         s32 target = self->part->stache + 100;
 
-        self->motionStart = (target != self->vy) ? DIV(PATH_END, target - self->vy) : PATH_END;
+        self->motionStart = (target != self->pos.vy) ? DIV(PATH_END, target - self->pos.vy) : PATH_END;
         self->progress = 0;
         self->arrived = 0;
     }

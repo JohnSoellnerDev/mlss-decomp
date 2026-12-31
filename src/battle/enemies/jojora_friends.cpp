@@ -196,9 +196,9 @@ static void sister_hug_leap(struct Actor *obj)
 /* The hero ends up between the sister's two halves. */
 static void sister_hug_reach(struct Actor *obj)
 {
-    gEffectFollower->posX = obj->posX;
-    gEffectFollower->posY = obj->posY;
-    gEffectFollower->posZ = obj->posZ;
+    gEffectFollower->pos.x = obj->pos.x;
+    gEffectFollower->pos.y = obj->pos.y;
+    gEffectFollower->pos.z = obj->pos.z;
     obj->drawDepth = obj->target->drawDepth - 1;
     obj->child->drawDepth = obj->target->drawDepth + 5;
 
@@ -375,8 +375,8 @@ static void sister_roll_launch(struct Actor *obj)
         sprite_hide(obj->child->sprite);
         obj->child->attached = 0;
         sprite_set_action(obj, ONLY_ACTION, sister_ball_sprite(obj), 0);
-        obj->posY = obj->target->part->homeY;
-        obj->posZ += 48 * ONE_PIXEL;
+        obj->pos.y = obj->target->part->homeY;
+        obj->pos.z += 48 * ONE_PIXEL;
         obj->dh = 0;
         obj->targetZ = 3 * ONE_PIXEL;
         obj->dx = obj->shadow;
@@ -393,18 +393,18 @@ static void sister_roll_launch(struct Actor *obj)
 
 static void sister_roll_fall(struct Actor *obj)
 {
-    obj->posX -= 3 * ONE_PIXEL;
-    obj->posZ += obj->targetZ;
+    obj->pos.x -= 3 * ONE_PIXEL;
+    obj->pos.z += obj->targetZ;
     obj->targetZ -= 0x33;
     obj->sprite->rotation += 256;
 
-    if (obj->posZ <= 48 * ONE_PIXEL)
+    if (obj->pos.z <= 48 * ONE_PIXEL)
     {
         play_sound(SE_THUD, -1);
         play_sound(SE_ENEMY_CHARGE, -1);
         effect_spawn_at(EFFECT_SISTER_BALL_LANDS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
-        obj->posZ = 48 * ONE_PIXEL;
+        obj->pos.z = 48 * ONE_PIXEL;
         obj->timer = 10;
 
         obj->state = sister_roll_run;
@@ -422,12 +422,12 @@ static void sister_roll_run(struct Actor *obj)
     }
 
     obj->drawDepth = obj->target->drawDepth + 5;
-    obj->posX -= 3 * ONE_PIXEL;
+    obj->pos.x -= 3 * ONE_PIXEL;
     obj->sprite->rotation += 256;
 
     if (obj->target->state == hero_held_wait)
-        obj->target->posX -= 3 * ONE_PIXEL;
-    if (obj->posX / ONE_PIXEL <= -64)
+        obj->target->pos.x -= 3 * ONE_PIXEL;
+    if (obj->pos.x / ONE_PIXEL <= -64)
     {
         sound_stop_song(SE_ENEMY_CHARGE);
         play_sound(SE_BLAST, -1);
@@ -447,9 +447,9 @@ static void sister_roll_toss_hero(struct Actor *obj)
     obj->targetZ = obj->work[SISTER_LOOK];
     obj->targetX = obj->target->part->homeX;
     obj->targetY = obj->target->part->homeY;
-    obj->dx = obj->target->posX / ONE_PIXEL;
-    obj->dy = obj->target->posY / ONE_PIXEL;
-    obj->dh = obj->target->posZ / ONE_PIXEL;
+    obj->dx = obj->target->pos.x / ONE_PIXEL;
+    obj->dy = obj->target->pos.y / ONE_PIXEL;
+    obj->dh = obj->target->pos.z / ONE_PIXEL;
 
     s32 distX = obj->targetX - obj->dx * ONE_PIXEL;
     s32 distY = obj->targetY - obj->dy * ONE_PIXEL;
@@ -475,22 +475,22 @@ static void sister_roll_hero_fly(struct Actor *obj)
     s32 drop;
     s32 apexH;
 
-    hero->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
-    hero->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
+    hero->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
+    hero->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
     fromApex = obj->timer - obj->work[ARC_FRAMES] / 2;
     drop = (fromApex * fromApex) * obj->work[ARC_CURVE];
     apexH = obj->dh * ONE_PIXEL + 48 * ONE_PIXEL;
-    hero->posZ = drop + apexH;
+    hero->pos.z = drop + apexH;
 
     obj->timer++;
     if (obj->timer >= obj->work[ARC_FRAMES] / 2)
     {
         struct Actor *landed = obj->target;
 
-        if (landed->posZ <= 0)
+        if (landed->pos.z <= 0)
         {
-            landed->posZ = landed->part->homeZ;
+            landed->pos.z = landed->part->homeZ;
             obj->work[SISTER_LOOK] = obj->targetZ;
             landed->state = NULL;
 
@@ -510,13 +510,13 @@ static void sister_roll_hero_fly(struct Actor *obj)
             }
 
             obj->sprite->rotation = 0;
-            obj->posX = 300 * ONE_PIXEL;
-            obj->posY = obj->part->homeY;
-            obj->posZ = obj->part->homeZ;
+            obj->pos.x = 300 * ONE_PIXEL;
+            obj->pos.y = obj->part->homeY;
+            obj->pos.z = obj->part->homeZ;
 
-            obj->child->posX = 300 * ONE_PIXEL;
-            obj->child->posY = obj->posY;
-            obj->child->posZ = obj->posZ;
+            obj->child->pos.x = 300 * ONE_PIXEL;
+            obj->child->pos.y = obj->pos.y;
+            obj->child->pos.z = obj->pos.z;
             obj->child->attached = 1;
 
             obj->drawGroup = obj->target->drawGroup;
@@ -542,20 +542,20 @@ static void sister_roll_fly_back(struct Actor *obj)
     s32 h;
     s32 peakH;
 
-    obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
-    obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
+    obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
+    obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
     h = ((obj->timer - obj->work[ARC_FRAMES] / 2) * (obj->timer - obj->work[ARC_FRAMES] / 2)) *
         obj->work[ARC_CURVE];
     peakH = obj->dh * ONE_PIXEL + 40 * ONE_PIXEL;
     h += peakH;
-    obj->posZ = h;
+    obj->pos.z = h;
 
-    obj->child->posX = obj->posX;
-    obj->child->posY = obj->posY;
-    obj->child->posZ = obj->posZ;
+    obj->child->pos.x = obj->pos.x;
+    obj->child->pos.y = obj->pos.y;
+    obj->child->pos.z = obj->pos.z;
     obj->timer++;
-    if (obj->timer >= obj->work[ARC_FRAMES] / 2 && obj->posZ <= 0)
+    if (obj->timer >= obj->work[ARC_FRAMES] / 2 && obj->pos.z <= 0)
         obj->state = enemy_go_home_when_there;
 }
 
@@ -584,17 +584,17 @@ static void sister_roll_knocked_back(struct Actor *obj)
     obj->child->drawGroup = obj->target->drawGroup;
     obj->drawDepth = obj->target->drawDepth;
     obj->child->drawDepth = obj->target->drawDepth + 1;
-    obj->posZ -= 48 * ONE_PIXEL;
-    if (obj->posZ < 0)
-        obj->posZ = 0;
+    obj->pos.z -= 48 * ONE_PIXEL;
+    if (obj->pos.z < 0)
+        obj->pos.z = 0;
 
     obj->targetX = obj->part->homeX;
     obj->targetY = obj->part->homeY;
     obj->targetZ = obj->part->homeZ;
 
-    obj->dx = obj->posX / ONE_PIXEL;
-    obj->dy = obj->posY / ONE_PIXEL;
-    obj->dh = obj->posZ / ONE_PIXEL;
+    obj->dx = obj->pos.x / ONE_PIXEL;
+    obj->dy = obj->pos.y / ONE_PIXEL;
+    obj->dh = obj->pos.z / ONE_PIXEL;
 
     s32 distX = obj->targetX - obj->dx * ONE_PIXEL;
     s32 distY = obj->targetY - obj->dy * ONE_PIXEL;
@@ -798,9 +798,9 @@ static void sister_roll_walk_home(struct Actor *obj)
 {
     struct Actor *child = obj->child;
 
-    child->posX = obj->posX;
-    child->posY = obj->posY;
-    child->posZ = obj->posZ;
+    child->pos.x = obj->pos.x;
+    child->pos.y = obj->pos.y;
+    child->pos.z = obj->pos.z;
 
     if (obj->motionLeft == 0)
     {

@@ -414,9 +414,9 @@ static void actor_toss_used_item(struct Actor *obj)
 
     itemObj = actor_spawn_child(obj, SPRITE_ITEM + world->usedItem->icon, NULL);
     itemObj->baseZ += obj->ofsZ * ONE_PIXEL;
-    itemObj->posX = itemObj->baseX;
-    itemObj->posY = itemObj->baseY;
-    itemObj->posZ = itemObj->baseZ;
+    itemObj->pos.x = itemObj->baseX;
+    itemObj->pos.y = itemObj->baseY;
+    itemObj->pos.z = itemObj->baseZ;
     itemObj->shadow = 1;
     itemObj->target = obj->target;
     itemObj->motionSpeed = obj->motionSpeed;
@@ -444,8 +444,8 @@ static void used_item_fly(struct Actor *item)
     path_step(item);
     if (item->arrived)
     {
-        effect_spawn_at(gItemEffects[gWorld->item], target->posX / ONE_PIXEL, target->posY / ONE_PIXEL + 2,
-                        target->posZ / ONE_PIXEL - 2, target);
+        effect_spawn_at(gItemEffects[gWorld->item], target->pos.x / ONE_PIXEL, target->pos.y / ONE_PIXEL + 2,
+                        target->pos.z / ONE_PIXEL - 2, target);
 
         switch (gWorld->usedItem->kind)
         {
@@ -486,15 +486,15 @@ static void used_item_fly(struct Actor *item)
             break;
 
         case ITEM_KIND_BATTLE_POW:
-            effect_spawn_at(EFFECT_PEPPER, target->posX / ONE_PIXEL, target->posY / ONE_PIXEL + 2,
-                            target->posZ / ONE_PIXEL - 2, target);
+            effect_spawn_at(EFFECT_PEPPER, target->pos.x / ONE_PIXEL, target->pos.y / ONE_PIXEL + 2,
+                            target->pos.z / ONE_PIXEL - 2, target);
             status_change_pow(target->part, gWorld->usedItem->amount + 0x100, 200);
             status_try_heavy(target->part, 200);
             break;
 
         case ITEM_KIND_BATTLE_DEF:
-            effect_spawn_at(EFFECT_PEPPER, target->posX / ONE_PIXEL, target->posY / ONE_PIXEL + 2,
-                            target->posZ / ONE_PIXEL - 2, target);
+            effect_spawn_at(EFFECT_PEPPER, target->pos.x / ONE_PIXEL, target->pos.y / ONE_PIXEL + 2,
+                            target->pos.z / ONE_PIXEL - 2, target);
             status_change_def(target->part, gWorld->usedItem->amount + 0x100, 200);
             status_try_light(target->part, 200);
             break;
@@ -655,10 +655,10 @@ static void popple_steal_end(struct Actor *obj)
 /* The robbed hero sinks back to the ground. */
 static void hero_robbed_sink(struct Actor *obj)
 {
-    if (obj->posZ > 2 * ONE_PIXEL)
-        obj->posZ -= 2 * ONE_PIXEL;
+    if (obj->pos.z > 2 * ONE_PIXEL)
+        obj->pos.z -= 2 * ONE_PIXEL;
     else
-        obj->posZ = 0;
+        obj->pos.z = 0;
 }
 
 static void popple_throw_item_end(struct Actor *obj)
@@ -687,12 +687,12 @@ static void thrown_item_fly(struct Actor *obj)
     obj->dy = (obj->dy * 253) / 256;
 
     obj->dh += obj->dhStep;
-    obj->posX = obj->baseX + obj->dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
-    if (obj->dh <= 0 && obj->posZ <= obj->ground)
+    obj->pos.x = obj->baseX + obj->dx;
+    obj->pos.y = obj->baseY + obj->dy;
+    obj->pos.z = obj->baseZ + obj->dh;
+    if (obj->dh <= 0 && obj->pos.z <= obj->ground)
     {
-        obj->posZ = obj->ground;
+        obj->pos.z = obj->ground;
         actor_release(obj);
     }
 }

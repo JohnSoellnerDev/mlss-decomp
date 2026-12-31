@@ -304,9 +304,9 @@ static void trunkle_shoot_fire(struct Actor *obj)
             child->handlers[CONTACT_HAMMER] = trunkle_shot_hit_by_hammer;
             child->work[ROW_SHOT_SPEED] = obj->work[SHOOT_SPEED];
 
-            child->targetX = obj->posX - 32 * ONE_PIXEL;
+            child->targetX = obj->pos.x - 32 * ONE_PIXEL;
             child->targetY = mario->part->homeY;
-            child->targetZ = obj->posZ + heightBias;
+            child->targetZ = obj->pos.z + heightBias;
 
             child->arrived = 1;
             child->motionSpeed = child->work[ROW_SHOT_SPEED];
@@ -359,9 +359,9 @@ static void trunkle_shoot_fire(struct Actor *obj)
             child->handlers[CONTACT_HAMMER] = trunkle_shot_hit_by_hammer;
             child->work[ROW_SHOT_SPEED] = obj->work[SHOOT_SPEED];
 
-            child->targetX = obj->posX - 48 * ONE_PIXEL;
+            child->targetX = obj->pos.x - 48 * ONE_PIXEL;
             child->targetY = luigi->part->homeY;
-            child->targetZ = obj->posZ + heightBias;
+            child->targetZ = obj->pos.z + heightBias;
 
             child->arrived = 1;
             child->motionSpeed = child->work[ROW_SHOT_SPEED];
@@ -417,7 +417,7 @@ static void trunkle_shot_1_approach(struct Actor *obj)
 
             obj->targetX = obj->target->part->homeX + 32 * ONE_PIXEL;
             obj->targetY = luigiPart->body.part->homeY;
-            obj->targetZ = obj->posZ;
+            obj->targetZ = obj->pos.z;
 
             obj->arrived = 1;
             obj->motionSpeed = obj->work[ROW_SHOT_SPEED];
@@ -441,8 +441,8 @@ static void trunkle_shot_1_pass(struct Actor *obj)
         fist_dust(obj);
     }
 
-    obj->posX -= obj->work[ROW_SHOT_SPEED];
-    if (obj->posX / ONE_PIXEL <= -32)
+    obj->pos.x -= obj->work[ROW_SHOT_SPEED];
+    if (obj->pos.x / ONE_PIXEL <= -32)
     {
         sound_stop_song(SE_QUAKE);
         actor_release(obj);
@@ -473,7 +473,7 @@ static void trunkle_shot_2_approach(struct Actor *obj)
 
             obj->targetX = obj->target->part->homeX + 32 * ONE_PIXEL;
             obj->targetY = marioPart->body.part->homeY;
-            obj->targetZ = obj->posZ;
+            obj->targetZ = obj->pos.z;
 
             obj->arrived = 1;
             obj->motionSpeed = obj->work[ROW_SHOT_SPEED];
@@ -497,8 +497,8 @@ static void trunkle_shot_2_pass(struct Actor *obj)
         fist_dust(obj);
     }
 
-    obj->posX -= obj->work[ROW_SHOT_SPEED];
-    if (obj->posX / ONE_PIXEL <= -32)
+    obj->pos.x -= obj->work[ROW_SHOT_SPEED];
+    if (obj->pos.x / ONE_PIXEL <= -32)
     {
         actor_release(obj);
         sound_stop_song(SE_QUAKE);
@@ -606,26 +606,26 @@ static void inhaled_item_hop(struct Actor *obj)
         obj->sprite->rotation = obj->work[SPIN_ROTATION];
     }
 
-    obj->posX += 2 * ONE_PIXEL;
-    obj->posY = obj->dy * ONE_PIXEL + ((obj->dx * ONE_PIXEL - obj->posX) * obj->targetY) / obj->targetX;
-    obj->posZ += obj->targetZ;
+    obj->pos.x += 2 * ONE_PIXEL;
+    obj->pos.y = obj->dy * ONE_PIXEL + ((obj->dx * ONE_PIXEL - obj->pos.x) * obj->targetY) / obj->targetX;
+    obj->pos.z += obj->targetZ;
     obj->targetZ -= 0x80;
 
     if (obj->work[SPIN_KIND] == INHALED_SHARPEA)
     {
-        if (obj->posZ < 8 * ONE_PIXEL)
+        if (obj->pos.z < 8 * ONE_PIXEL)
         {
             obj->targetZ = 2 * ONE_PIXEL;
-            obj->posZ = 8 * ONE_PIXEL;
+            obj->pos.z = 8 * ONE_PIXEL;
         }
     }
-    else if (obj->posZ < 0)
+    else if (obj->pos.z < 0)
     {
         obj->targetZ = 2 * ONE_PIXEL;
-        obj->posZ = 0;
+        obj->pos.z = 0;
     }
 
-    if (obj->posX > obj->dx * ONE_PIXEL)
+    if (obj->pos.x > obj->dx * ONE_PIXEL)
     {
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY + ONE_PIXEL;
@@ -852,7 +852,7 @@ static void trunkle_roll_start(struct Actor *obj)
 {
     if (obj->sprite->animDone)
     {
-        obj->posZ += 12 * ONE_PIXEL;
+        obj->pos.z += 12 * ONE_PIXEL;
         sprite_set_action(obj, LITTLE_TRUNKLE_ROLLS, SAME_SPRITE, 0);
         play_sound(SE_QUAKE, -1);
 
@@ -927,7 +927,7 @@ static void trunkle_roll_back(struct Actor *obj)
 
     if (obj->motionLeft == 0)
     {
-        obj->posZ = 0;
+        obj->pos.z = 0;
         obj->sprite->rotation = 0;
         sprite_set_action(obj, LITTLE_TRUNKLE_UNCURLS, SAME_SPRITE, 0);
         obj->state = trunkle_roll_end;
@@ -1270,7 +1270,7 @@ static s32 trunkle_roll_hit_by_jump(struct Actor *obj, struct Actor *partner, s3
         return slot;
 
     sound_stop_song(SE_QUAKE);
-    obj->posZ = slot;
+    obj->pos.z = slot;
     obj->sprite->rotation = slot;
     sprite_set_action(obj, LITTLE_TRUNKLE_IS_HURT, SAME_SPRITE, 0);
     obj->timer = 30;

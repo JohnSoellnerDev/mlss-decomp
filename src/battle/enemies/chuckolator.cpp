@@ -421,8 +421,8 @@ static void chuckolator_shoot_aim(struct Actor *obj)
 
 void chuckolator_wave_roll(struct Actor *obj)
 {
-    obj->posX -= obj->work[VELOCITY_X];
-    if (obj->posX / ONE_PIXEL <= -64)
+    obj->pos.x -= obj->work[VELOCITY_X];
+    if (obj->pos.x / ONE_PIXEL <= -64)
     {
         sound_stop_song(SE_GROUND_WAVE);
         actor_release(obj);
@@ -431,8 +431,8 @@ void chuckolator_wave_roll(struct Actor *obj)
 
 static void chuckolator_wave_roll_home(struct Actor *obj)
 {
-    obj->posX -= obj->work[VELOCITY_X];
-    if (obj->posX <= obj->targetX)
+    obj->pos.x -= obj->work[VELOCITY_X];
+    if (obj->pos.x <= obj->targetX)
         actor_release(obj);
 }
 

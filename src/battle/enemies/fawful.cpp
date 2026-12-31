@@ -128,8 +128,8 @@ extern u16 gFawfulBeamLinks2[];
 static struct Actor *eye_flash_create(struct Actor *obj, struct Actor *prev, s32 left, s32 up)
 {
     struct Actor *flash =
-        actor_spawn(obj->part, SPRITE_EYE_FLASH, obj->posX / ONE_PIXEL - left, obj->posY / ONE_PIXEL,
-                    obj->posZ / ONE_PIXEL + up, obj->sprite->flipX, 1);
+        actor_spawn(obj->part, SPRITE_EYE_FLASH, obj->pos.x / ONE_PIXEL - left, obj->pos.y / ONE_PIXEL,
+                    obj->pos.z / ONE_PIXEL + up, obj->sprite->flipX, 1);
 
     prev->child = flash;
     flash->drawGroup = obj->drawGroup;
@@ -142,8 +142,8 @@ static struct Actor *eye_flash_create(struct Actor *obj, struct Actor *prev, s32
 /* Puts a ball of the ring at its angle on an ellipse that is a third as high as it is wide. */
 static void ring_ball_place(struct Actor *obj, s32 radius)
 {
-    obj->posX = obj->targetX + gCosineTable[(obj->work[ORBS_ANGLE] / 256) & 0xFF] / 64 * radius;
-    obj->posY = obj->targetY - gSineTable[(obj->work[ORBS_ANGLE] / 256) & 0xFF] / 64 * (radius / 3);
+    obj->pos.x = obj->targetX + gCosineTable[(obj->work[ORBS_ANGLE] / 256) & 0xFF] / 64 * radius;
+    obj->pos.y = obj->targetY - gSineTable[(obj->work[ORBS_ANGLE] / 256) & 0xFF] / 64 * (radius / 3);
 }
 
 static void fawful_ball_fly_back(struct Actor *obj);
@@ -205,9 +205,9 @@ static void fawful_ball_shoot(struct Actor *obj)
         child->handlers[CONTACT_BODY] = fawful_ball_touch;
         child->handlers[CONTACT_HAMMER] = fawful_ball_hit_by_hammer;
 
-        child->targetX = obj->posX;
-        child->targetY = obj->posY;
-        child->targetZ = obj->posZ + 128 * ONE_PIXEL;
+        child->targetX = obj->pos.x;
+        child->targetY = obj->pos.y;
+        child->targetZ = obj->pos.z + 128 * ONE_PIXEL;
 
         child->arrived = 1;
         child->motionSpeed = 0x400;
@@ -278,11 +278,11 @@ static void fawful_ball_fly_back(struct Actor *obj)
 
     s32 fromMiddle;
 
-    obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
-    obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
+    obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
+    obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
     fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
-    obj->posZ = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + 48 * ONE_PIXEL + obj->dh * ONE_PIXEL;
+    obj->pos.z = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + 48 * ONE_PIXEL + obj->dh * ONE_PIXEL;
 
     obj->timer++;
 
@@ -293,14 +293,14 @@ static void fawful_ball_fly_back(struct Actor *obj)
                         obj->part->homeZ / ONE_PIXEL, obj);
         hitObj = &obj->part->body;
         hitOwner = hitObj->target;
-        bro_attack_hit(hitOwner, hitObj, hitObj->posX / ONE_PIXEL, hitObj->posZ / ONE_PIXEL,
+        bro_attack_hit(hitOwner, hitObj, hitObj->pos.x / ONE_PIXEL, hitObj->pos.z / ONE_PIXEL,
                        (hitOwner->part->id == PART_ID_MARIO ? HIT_MARIO : HIT_LUIGI) | HIT_HAMMER |
                            HIT_COUNTER);
 
         sprite_set_action(hitObj, FAWFUL_IS_HIT, SAME_SPRITE, 0);
         obj->targetX = 30;
         obj->state = fawful_ball_vanish;
-        obj->posX = 300 * ONE_PIXEL; /* off screen */
+        obj->pos.x = 300 * ONE_PIXEL; /* off screen */
     }
 }
 
@@ -322,9 +322,9 @@ static void fawful_dive_take_off(struct Actor *obj)
     {
         sprite_set_action(obj, FAWFUL_FLIES, SAME_SPRITE, 0);
 
-        obj->targetX = obj->posX;
-        obj->targetY = obj->posY;
-        obj->targetZ = obj->posZ + 128 * ONE_PIXEL;
+        obj->targetX = obj->pos.x;
+        obj->targetY = obj->pos.y;
+        obj->targetZ = obj->pos.z + 128 * ONE_PIXEL;
 
         obj->arrived = 1;
         obj->motionSpeed = 0x400;
@@ -385,11 +385,11 @@ static void fawful_dive_down(struct Actor *obj)
     }
 
     obj->sprite->rotation = -(obj->timer * 0x4000) / obj->work[ARC_FRAMES];
-    obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
-    obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
+    obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
+    obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
     stepsLeft = obj->timer - obj->work[ARC_FRAMES];
-    obj->posZ = (stepsLeft * stepsLeft) * obj->work[ARC_CURVE];
+    obj->pos.z = (stepsLeft * stepsLeft) * obj->work[ARC_CURVE];
 
     obj->timer++;
     if (obj->timer > obj->work[ARC_FRAMES])
@@ -430,9 +430,9 @@ static void fawful_dive_circle(struct Actor *obj)
     tgtX = part->homeX;
     tgtY = part->homeY;
     tgtH = part->homeZ + 72 * ONE_PIXEL;
-    obj->posY = tgtY;
-    obj->posX = tgtX + gCosineTable[(obj->timer / 256) & 0xFF] / 64 * 144;
-    obj->posZ = tgtH + gSineTable[(obj->timer / 256) & 0xFF] / 64 * 72;
+    obj->pos.y = tgtY;
+    obj->pos.x = tgtX + gCosineTable[(obj->timer / 256) & 0xFF] / 64 * 144;
+    obj->pos.z = tgtH + gSineTable[(obj->timer / 256) & 0xFF] / 64 * 72;
 
     now = obj->timer;
     if (now > 0x8000)
@@ -500,7 +500,7 @@ u32 fawful_dive(struct Actor *obj)
 
 static void fawful_beam_flow(struct Actor *obj)
 {
-    struct SpriteNode *node = (struct SpriteNode *)&obj->nodes;
+    struct SpriteNode *node = &obj->pos;
     s32 dX = obj->dx * ONE_PIXEL - obj->targetX;
     s32 dY = obj->dy * ONE_PIXEL - obj->targetY;
     s32 dH = (obj->dh + 8) * ONE_PIXEL - obj->targetZ;
@@ -536,7 +536,7 @@ static void fawful_beam_flow(struct Actor *obj)
 /* The same for the other beam. */
 static void fawful_beam_flow_2(struct Actor *obj)
 {
-    struct SpriteNode *node = (struct SpriteNode *)&obj->nodes;
+    struct SpriteNode *node = &obj->pos;
     s32 dX = obj->dx * ONE_PIXEL - obj->targetX;
     s32 dY = obj->dy * ONE_PIXEL - obj->targetY;
     s32 dH = (obj->dh + 8) * ONE_PIXEL - obj->targetZ;
@@ -599,8 +599,8 @@ static void fawful_beams_shoot(struct Actor *obj)
     struct Actor *flashB = eye_flash_create(obj, flashA, 28, 40);
 
     struct Actor *beamA =
-        actor_spawn(obj->part, SPRITE_EYE_BEAM, obj->posX / ONE_PIXEL - 8, obj->posY / ONE_PIXEL,
-                    obj->posZ / ONE_PIXEL + 36, obj->sprite->flipX, 1);
+        actor_spawn(obj->part, SPRITE_EYE_BEAM, obj->pos.x / ONE_PIXEL - 8, obj->pos.y / ONE_PIXEL,
+                    obj->pos.z / ONE_PIXEL + 36, obj->sprite->flipX, 1);
 
     flashB->child = beamA;
     beamA->shadow = 1;
@@ -615,14 +615,14 @@ static void fawful_beams_shoot(struct Actor *obj)
     beamA->side = SIDE_OUT;
     beamA->target = obj->target;
 
-    struct SpriteNode *link = (struct SpriteNode *)&beamA->nodes;
+    struct SpriteNode *link = &beamA->pos;
     beamA->node = draw_node_take();
     beamA->node->sprite = beamA->sprite;
     beamA->node->chain = link;
 
     for (s32 i = 0; i < 11; i++)
     {
-        node = sprite_node_alloc(beamA->posX, beamA->posY, beamA->posZ);
+        node = sprite_node_alloc(beamA->pos.x, beamA->pos.y, beamA->pos.z);
         link->next = node;
         link = node;
         gFawfulBeamLinks1[i] = 0;
@@ -633,8 +633,8 @@ static void fawful_beams_shoot(struct Actor *obj)
     beamA->timer = 0;
 
     struct Actor *beamB =
-        actor_spawn(obj->part, SPRITE_EYE_BEAM, obj->posX / ONE_PIXEL - 28, obj->posY / ONE_PIXEL - 8,
-                    obj->posZ / ONE_PIXEL + 36, obj->sprite->flipX, 1);
+        actor_spawn(obj->part, SPRITE_EYE_BEAM, obj->pos.x / ONE_PIXEL - 28, obj->pos.y / ONE_PIXEL - 8,
+                    obj->pos.z / ONE_PIXEL + 36, obj->sprite->flipX, 1);
 
     beamA->child = beamB;
     beamB->shadow = 1;
@@ -649,14 +649,14 @@ static void fawful_beams_shoot(struct Actor *obj)
     beamB->side = SIDE_OUT;
     beamB->target = obj->target;
 
-    link = (struct SpriteNode *)&beamB->nodes;
+    link = &beamB->pos;
     beamB->node = draw_node_take();
     beamB->node->sprite = beamB->sprite;
     beamB->node->chain = link;
 
     for (s32 j = 0; j < 11; j++)
     {
-        node = sprite_node_alloc(beamB->posX, beamB->posY, beamB->posZ);
+        node = sprite_node_alloc(beamB->pos.x, beamB->pos.y, beamB->pos.z);
         link->next = node;
         link = node;
         gFawfulBeamLinks2[j] = 0;
@@ -776,9 +776,9 @@ static void fawful_beams_sweep(struct Actor *obj)
             }
         }
 
-        markB->posX = beamB->dx * ONE_PIXEL;
-        markB->posY = beamB->dy * ONE_PIXEL;
-        markB->posZ = beamB->dh * ONE_PIXEL;
+        markB->pos.x = beamB->dx * ONE_PIXEL;
+        markB->pos.y = beamB->dy * ONE_PIXEL;
+        markB->pos.z = beamB->dh * ONE_PIXEL;
     }
 
     if (beamA->timer != 0)
@@ -802,9 +802,9 @@ static void fawful_beams_sweep(struct Actor *obj)
             }
         }
 
-        markA->posX = beamA->dx * ONE_PIXEL;
-        markA->posY = beamA->dy * ONE_PIXEL;
-        markA->posZ = beamA->dh * ONE_PIXEL;
+        markA->pos.x = beamA->dx * ONE_PIXEL;
+        markA->pos.y = beamA->dy * ONE_PIXEL;
+        markA->pos.z = beamA->dh * ONE_PIXEL;
 
         if (obj->targetX > 0)
         {
@@ -1180,10 +1180,10 @@ static void fawful_dive_crash(struct Actor *obj)
     {
         obj->sprite->rotation = 0;
         target = obj->target;
-        bro_attack_hit(target, obj, obj->posX / ONE_PIXEL, obj->posZ / ONE_PIXEL,
+        bro_attack_hit(target, obj, obj->pos.x / ONE_PIXEL, obj->pos.z / ONE_PIXEL,
                        (target->part->id == PART_ID_MARIO ? HIT_MARIO : HIT_LUIGI) | HIT_HAMMER |
                            HIT_COUNTER);
-        obj->posZ = obj->part->homeZ;
+        obj->pos.z = obj->part->homeZ;
         sprite_set_action(obj, FAWFUL_IS_HIT, SAME_SPRITE, 0);
         obj->timer = 30;
 

@@ -196,7 +196,7 @@ static s32 gritty_goomba_hit_by_hammer(struct Actor *obj, struct Actor *partner,
         return contact;
 
     sound_stop_song(SE_ENEMY_RUN);
-    bro_attack_hit(partner, obj, obj->posX / ONE_PIXEL, obj->posZ / ONE_PIXEL,
+    bro_attack_hit(partner, obj, obj->pos.x / ONE_PIXEL, obj->pos.z / ONE_PIXEL,
                    (partner->part->id == PART_ID_MARIO ? HIT_MARIO : HIT_LUIGI) | HIT_HAMMER | HIT_COUNTER);
     obj->state = enemy_go_home_when_there;
 

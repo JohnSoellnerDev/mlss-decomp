@@ -133,9 +133,9 @@ static void boo_swoop_rise(struct Actor *obj)
     s32 hero; /* 1 Mario, 2 Luigi */
     s32 action;
 
-    obj->posX = obj->dx * obj->timer * ONE_PIXEL / obj->dh + obj->part->homeX;
-    obj->posY = obj->dy * obj->timer * ONE_PIXEL / obj->dh + obj->part->homeY;
-    obj->posZ = (obj->timer * obj->timer) * obj->work[SWOOP_CURVE] + obj->part->homeZ;
+    obj->pos.x = obj->dx * obj->timer * ONE_PIXEL / obj->dh + obj->part->homeX;
+    obj->pos.y = obj->dy * obj->timer * ONE_PIXEL / obj->dh + obj->part->homeY;
+    obj->pos.z = (obj->timer * obj->timer) * obj->work[SWOOP_CURVE] + obj->part->homeZ;
 
     if (++obj->timer > obj->dh)
     {
@@ -145,9 +145,9 @@ static void boo_swoop_rise(struct Actor *obj)
             action = BOO_AIMS_AT_LUIGI;
         sprite_set_action(obj, action, SAME_SPRITE, 0);
 
-        obj->posX = obj->targetX;
-        obj->posY = obj->targetY;
-        obj->posZ = obj->targetZ;
+        obj->pos.x = obj->targetX;
+        obj->pos.y = obj->targetY;
+        obj->pos.z = obj->targetZ;
         obj->timer = 64; /* hover frames */
         sound_stop_song(SE_BOO_SWOOP);
         play_sound(SE_WIND_UP, -1);
@@ -165,7 +165,7 @@ static void boo_swoop_hover(struct Actor *obj)
     s32 steps;
 
     obj->baseZ += gSineTable[(obj->timer * 4) & 0xFF] / 256;
-    obj->posZ = obj->baseZ;
+    obj->pos.z = obj->baseZ;
 
     if (--obj->timer == 0)
     {
@@ -173,8 +173,8 @@ static void boo_swoop_hover(struct Actor *obj)
         obj->targetX = dest->homeX;
         obj->targetY = dest->homeY;
         obj->targetZ = dest->homeZ;
-        obj->vx = obj->baseX;
-        obj->vy = obj->baseY;
+        obj->pos.vx = obj->baseX;
+        obj->pos.vy = obj->baseY;
 
         dx = obj->targetX - obj->baseX;
         dy = obj->targetY - obj->baseY;
@@ -240,20 +240,20 @@ static void boo_swoop_fly(struct Actor *obj)
     }
 
     /* x and y move evenly; the height is swoop.curve * (progress - frames)^2, 0 at the bro */
-    obj->posX = (obj->dx * obj->dhStep) / obj->dh + obj->vx;
-    obj->posY = (obj->dy * obj->dhStep) / obj->dh + obj->vy;
+    obj->pos.x = (obj->dx * obj->dhStep) / obj->dh + obj->pos.vx;
+    obj->pos.y = (obj->dy * obj->dhStep) / obj->dh + obj->pos.vy;
     fromBro = obj->dhStep / 256 - obj->dh;
     dist = fromBro * fromBro;
-    obj->posZ = obj->work[SWOOP_CURVE] * dist;
+    obj->pos.z = obj->work[SWOOP_CURVE] * dist;
     obj->timer += 20;
     obj->dhStep += obj->timer;
 
     dist = obj->dhStep / 256;
     if (dist > obj->dh * 2)
     {
-        obj->posX = obj->targetX = 256 * ONE_PIXEL;
-        obj->posY = obj->targetY = obj->part->homeY;
-        obj->posZ = 300 * ONE_PIXEL;
+        obj->pos.x = obj->targetX = 256 * ONE_PIXEL;
+        obj->pos.y = obj->targetY = obj->part->homeY;
+        obj->pos.z = 300 * ONE_PIXEL;
         sound_stop_song(SE_WHIRR);
 
         obj->state = boo_swoop_return;
@@ -272,9 +272,9 @@ static void boo_swoop_return(struct Actor *obj)
     if (obj->child == NULL)
     {
         part = obj->part;
-        dx = part->homeX - obj->posX;
-        dy = part->homeY - obj->posY;
-        dz = part->homeZ - obj->posZ;
+        dx = part->homeX - obj->pos.x;
+        dy = part->homeY - obj->pos.y;
+        dz = part->homeZ - obj->pos.z;
         steps = gSqrt(dx * dx + dy * dy) / 0x300;
 
         /* Sets how fast the height grows on a parabola: made positive, at least 2 */
@@ -296,16 +296,17 @@ static void boo_swoop_fly_home(struct Actor *obj)
 {
     struct ActorPart *part;
 
-    obj->posX = obj->dx * obj->timer * ONE_PIXEL / obj->dh + obj->targetX;
-    obj->posY = obj->dy * obj->timer * ONE_PIXEL / obj->dh + obj->targetY;
-    obj->posZ = ((obj->timer - obj->dh) * (obj->timer - obj->dh)) * obj->work[SWOOP_CURVE] + obj->part->homeZ;
+    obj->pos.x = obj->dx * obj->timer * ONE_PIXEL / obj->dh + obj->targetX;
+    obj->pos.y = obj->dy * obj->timer * ONE_PIXEL / obj->dh + obj->targetY;
+    obj->pos.z =
+        ((obj->timer - obj->dh) * (obj->timer - obj->dh)) * obj->work[SWOOP_CURVE] + obj->part->homeZ;
 
     if (++obj->timer > obj->dh)
     {
         part = obj->part;
-        obj->posX = obj->baseX = part->homeX;
-        obj->posY = obj->baseY = part->homeY;
-        obj->posZ = obj->baseZ = part->homeZ;
+        obj->pos.x = obj->baseX = part->homeX;
+        obj->pos.y = obj->baseY = part->homeY;
+        obj->pos.z = obj->baseZ = part->homeZ;
 
         if (part->enemyState != 0)
         {
@@ -333,11 +334,11 @@ static void boo_afterimage_step(struct Actor *obj)
     if (!path_advance(obj))
     {
         flyer = &obj->part->body;
-        if (obj->work[AFTERIMAGE_ENDS] == 0 && flyer->posX < flyer->part->homeX)
+        if (obj->work[AFTERIMAGE_ENDS] == 0 && flyer->pos.x < flyer->part->homeX)
         {
-            obj->posX = obj->baseX = flyer->posX;
-            obj->posY = obj->baseY = flyer->posY;
-            obj->posZ = obj->baseZ = flyer->posZ;
+            obj->pos.x = obj->baseX = flyer->pos.x;
+            obj->pos.y = obj->baseY = flyer->pos.y;
+            obj->pos.z = obj->baseZ = flyer->pos.z;
             obj->drawDepth = obj->part->body.drawDepth + 1;
 
             /* copy the pose the flyer is showing */
@@ -441,12 +442,12 @@ static s32 boo_swoop_on_jump(struct Actor *obj, struct Actor *partner, s32 face)
 
 static void boo_fall(struct Actor *obj)
 {
-    s32 remaining = obj->posZ - 2 * ONE_PIXEL;
+    s32 remaining = obj->pos.z - 2 * ONE_PIXEL;
 
-    obj->posZ = remaining;
+    obj->pos.z = remaining;
     if (remaining <= 0)
     {
-        obj->posZ = 0;
+        obj->pos.z = 0;
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -465,12 +466,12 @@ static void boo_ambush_hide(struct Actor *obj)
     if (obj->sprite->animDone)
     {
         path_set_frames(obj, 32);
-        obj->posX = obj->target->part->homeX + 32 * ONE_PIXEL;
-        obj->baseX = obj->posX;
-        obj->posY = obj->target->part->homeY;
-        obj->baseY = obj->posY;
-        obj->posZ = obj->target->part->homeZ + 8 * ONE_PIXEL;
-        obj->baseZ = obj->posZ;
+        obj->pos.x = obj->target->part->homeX + 32 * ONE_PIXEL;
+        obj->baseX = obj->pos.x;
+        obj->pos.y = obj->target->part->homeY;
+        obj->baseY = obj->pos.y;
+        obj->pos.z = obj->target->part->homeZ + 8 * ONE_PIXEL;
+        obj->baseZ = obj->pos.z;
 
         sprite_hide(obj->sprite);
         sound_stop_song(SE_VANISH);
@@ -531,10 +532,10 @@ static void boo_ambush_come_back(struct Actor *obj)
     {
         contact_list_remove(obj);
         part = obj->part;
-        obj->posX = 256 * ONE_PIXEL;
+        obj->pos.x = 256 * ONE_PIXEL;
         obj->baseX = 256 * ONE_PIXEL;
-        obj->baseY = obj->posY = part->homeY;
-        obj->baseZ = obj->posZ = part->homeZ;
+        obj->baseY = obj->pos.y = part->homeY;
+        obj->baseZ = obj->pos.z = part->homeZ;
 
         sprite_set_action(obj, BOO_FLIES, SAME_SPRITE, 0);
         path_set_end(obj, part->homeX / ONE_PIXEL, part->homeY / ONE_PIXEL, part->homeZ / ONE_PIXEL, 0x100);

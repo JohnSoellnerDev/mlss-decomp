@@ -278,11 +278,11 @@ static void mom_fireball_return(struct Actor *obj)
 
     s32 fromMiddle;
 
-    obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
-    obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
+    obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
+    obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
     fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
-    obj->posZ = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + 56 * ONE_PIXEL + obj->dh * ONE_PIXEL;
+    obj->pos.z = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + 56 * ONE_PIXEL + obj->dh * ONE_PIXEL;
 
     obj->timer++;
 
@@ -298,7 +298,7 @@ static void mom_fireball_return(struct Actor *obj)
 
             if (enemy->side == SIDE_ENEMY)
             {
-                bro_attack_hit(body->target, enemy, enemy->posX / ONE_PIXEL, enemy->posZ / ONE_PIXEL, hit);
+                bro_attack_hit(body->target, enemy, enemy->pos.x / ONE_PIXEL, enemy->pos.z / ONE_PIXEL, hit);
                 sprite_set_action(enemy, ENEMY_HURT, SAME_SPRITE, 0);
             }
         }
@@ -306,7 +306,7 @@ static void mom_fireball_return(struct Actor *obj)
         obj->targetX = 30; /* frames until they recover */
         obj->state = mom_fireball_enemies_wait;
         obj->sprite->hidden = 1;
-        obj->posX = 300 * ONE_PIXEL; /* outside the screen */
+        obj->pos.x = 300 * ONE_PIXEL; /* outside the screen */
         play_sound(SE_BLAST, -1);
     }
 }

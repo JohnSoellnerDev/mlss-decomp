@@ -106,14 +106,14 @@ static void soul_fists_create(struct Actor *obj)
         child->flatShadow = 1;
         contact_list_add_enemy(child);
 
-        link = (struct SpriteNode *)&child->nodes;
+        link = &child->pos;
         child->node = draw_node_take();
         child->node->sprite = child->sprite;
         child->node->chain = link;
 
         for (i = 0; i < 8; i++)
         {
-            node = sprite_node_alloc(child->posX, child->posY, child->posZ);
+            node = sprite_node_alloc(child->pos.x, child->pos.y, child->pos.z);
             link->next = node;
             link = node;
         }
@@ -186,16 +186,16 @@ static void soul_fists_wind_up(struct Actor *obj)
 
     obj->targetX = (obj->targetX * 204 + 0xC000 * 52) / 256;
 
-    obj->posX = owner->baseX - gCosineTable[(obj->targetX / 256) & 0xFF] / 64 * ELLIPSE_RADIUS;
-    obj->posY = owner->baseY -
-                (gSineTable[(obj->targetX / 256) & 0xFF] / 64 * (ELLIPSE_RADIUS * ELLIPSE_HEIGHT)) / 256;
+    obj->pos.x = owner->baseX - gCosineTable[(obj->targetX / 256) & 0xFF] / 64 * ELLIPSE_RADIUS;
+    obj->pos.y = owner->baseY -
+                 (gSineTable[(obj->targetX / 256) & 0xFF] / 64 * (ELLIPSE_RADIUS * ELLIPSE_HEIGHT)) / 256;
 
     child = obj->child;
     child->targetX = (child->targetX * 204 + 0x4000 * 52) / 256;
 
-    child->posX = owner->baseX - gCosineTable[(child->targetX / 256) & 0xFF] / 64 * ELLIPSE_RADIUS;
-    child->posY = owner->baseY -
-                  (gSineTable[(child->targetX / 256) & 0xFF] / 64 * (ELLIPSE_RADIUS * ELLIPSE_HEIGHT)) / 256;
+    child->pos.x = owner->baseX - gCosineTable[(child->targetX / 256) & 0xFF] / 64 * ELLIPSE_RADIUS;
+    child->pos.y = owner->baseY -
+                   (gSineTable[(child->targetX / 256) & 0xFF] / 64 * (ELLIPSE_RADIUS * ELLIPSE_HEIGHT)) / 256;
 
     if (path_advance(obj))
         return;
@@ -302,20 +302,20 @@ static void soul_fists_swing(struct Actor *obj)
         }
     }
 
-    obj->posX = owner->baseX - gCosineTable[(obj->targetX / 256) & 0xFF] / 64 * ELLIPSE_RADIUS;
-    obj->posY = owner->baseY -
-                (gSineTable[(obj->targetX / 256) & 0xFF] / 64 * (ELLIPSE_RADIUS * ELLIPSE_HEIGHT)) / 256;
+    obj->pos.x = owner->baseX - gCosineTable[(obj->targetX / 256) & 0xFF] / 64 * ELLIPSE_RADIUS;
+    obj->pos.y = owner->baseY -
+                 (gSineTable[(obj->targetX / 256) & 0xFF] / 64 * (ELLIPSE_RADIUS * ELLIPSE_HEIGHT)) / 256;
 
-    obj->posZ = (obj->posZ * 243 + obj->dh * (13 * ONE_PIXEL)) / 256;
+    obj->pos.z = (obj->pos.z * 243 + obj->dh * (13 * ONE_PIXEL)) / 256;
 
     obj->child->targetX = (obj->child->targetX * 204 + (obj->targetX - 0x8000) * 52) / 256;
 
-    obj->child->posX = owner->baseX - gCosineTable[(obj->child->targetX / 256) & 0xFF] / 64 * ELLIPSE_RADIUS;
-    obj->child->posY =
+    obj->child->pos.x = owner->baseX - gCosineTable[(obj->child->targetX / 256) & 0xFF] / 64 * ELLIPSE_RADIUS;
+    obj->child->pos.y =
         owner->baseY -
         (gSineTable[(obj->child->targetX / 256) & 0xFF] / 64 * (ELLIPSE_RADIUS * ELLIPSE_HEIGHT)) / 256;
 
-    obj->child->posZ = (obj->child->posZ * 243 + obj->child->dh * (13 * ONE_PIXEL)) / 256;
+    obj->child->pos.z = (obj->child->pos.z * 243 + obj->child->dh * (13 * ONE_PIXEL)) / 256;
 
     if (obj->dy < 0)
     {
@@ -368,8 +368,8 @@ static void soul_fists_draw_in(struct Actor *obj)
         sprite_set_action(obj, SOUL_DRAWS_ARMS_IN, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_LOOP;
 
-        effect_spawn_at(EFFECT_SOUL_ARMS_BACK, obj->posX / ONE_PIXEL, obj->posY / ONE_PIXEL,
-                        obj->posZ / ONE_PIXEL, obj);
+        effect_spawn_at(EFFECT_SOUL_ARMS_BACK, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL,
+                        obj->pos.z / ONE_PIXEL, obj);
 
         obj->state = soul_fists_end;
     }
@@ -379,7 +379,7 @@ static void soul_fists_draw_in(struct Actor *obj)
  * come already (0x100: all). */
 static void chain_links_place(struct Actor *obj)
 {
-    struct SpriteNode *node = (struct SpriteNode *)&obj->nodes;
+    struct SpriteNode *node = &obj->pos;
     struct Actor *owner = &obj->part->body;
     struct Actor *other = owner->child;
     s32 progress;
@@ -391,14 +391,14 @@ static void chain_links_place(struct Actor *obj)
     s32 ofsY;
     s32 i;
 
-    other->vx += 6;
-    if (other->vx > 0x100)
-        other->vx = 0x100;
-    progress = other->vx;
+    other->pos.vx += 6;
+    if (other->pos.vx > 0x100)
+        other->pos.vx = 0x100;
+    progress = other->pos.vx;
 
-    dx = other->posX - owner->posX;
-    dy = other->posY - owner->posY;
-    dz = other->posZ - (owner->posZ + 32 * ONE_PIXEL);
+    dx = other->pos.x - owner->pos.x;
+    dy = other->pos.y - owner->pos.y;
+    dz = other->pos.z - (owner->pos.z + 32 * ONE_PIXEL);
     len = gSqrt((dx / 16 * dx) / 16 + (dy * (dy / 16)) / 16) * 16;
     if (len < 36)
         len = 36;
@@ -408,9 +408,9 @@ static void chain_links_place(struct Actor *obj)
     i = 4;
     while (true)
     {
-        node->x = DIV((dx - ofsX) * i, 5) + ofsX + owner->posX;
-        node->y = DIV((dy - ofsY) * i, 5) + ofsY + owner->posY;
-        node->z = DIV(dz * i, 5) + owner->posZ + 32 * ONE_PIXEL;
+        node->x = DIV((dx - ofsX) * i, 5) + ofsX + owner->pos.x;
+        node->y = DIV((dy - ofsY) * i, 5) + ofsY + owner->pos.y;
+        node->z = DIV(dz * i, 5) + owner->pos.z + 32 * ONE_PIXEL;
         node = node->next;
 
         if (--i < 0)
@@ -419,25 +419,25 @@ static void chain_links_place(struct Actor *obj)
 
     other = other->child;
 
-    dx = other->posX - owner->posX;
-    dy = other->posY - owner->posY;
-    dz = other->posZ - (owner->posZ + 32 * ONE_PIXEL);
+    dx = other->pos.x - owner->pos.x;
+    dy = other->pos.y - owner->pos.y;
+    dz = other->pos.z - (owner->pos.z + 32 * ONE_PIXEL);
     len = gSqrt((dx / 16 * dx) / 16 + (dy * (dy / 16)) / 16) * 16;
     if (len < 36)
         len = 36;
     ofsX = DIV(dx * 36 * progress, len);
     ofsY = DIV(dy * (36 * ONE_PIXEL), len) * ELLIPSE_HEIGHT / 256;
 
-    obj->child->posX = DIV((dx - ofsX) * 4, 5) + ofsX + owner->posX;
-    obj->child->posY = DIV((dy - ofsY) * 4, 5) + ofsY + owner->posY;
-    obj->child->posZ = DIV(dz * 4, 5) + owner->posZ + 32 * ONE_PIXEL;
+    obj->child->pos.x = DIV((dx - ofsX) * 4, 5) + ofsX + owner->pos.x;
+    obj->child->pos.y = DIV((dy - ofsY) * 4, 5) + ofsY + owner->pos.y;
+    obj->child->pos.z = DIV(dz * 4, 5) + owner->pos.z + 32 * ONE_PIXEL;
 
     i = 3;
     while (true)
     {
-        node->x = DIV((dx - ofsX) * i, 5) + ofsX + owner->posX;
-        node->y = DIV((dy - ofsY) * i, 5) + ofsY + owner->posY;
-        node->z = DIV(dz * i, 5) + owner->posZ + 32 * ONE_PIXEL;
+        node->x = DIV((dx - ofsX) * i, 5) + ofsX + owner->pos.x;
+        node->y = DIV((dy - ofsY) * i, 5) + ofsY + owner->pos.y;
+        node->z = DIV(dz * i, 5) + owner->pos.z + 32 * ONE_PIXEL;
         node = node->next;
 
         if (--i < 0)
@@ -467,11 +467,11 @@ static void soul_flames_create(struct Actor *obj)
         flame->noShadow = 1;
         flame->targetX = 0x4000;
         flame->targetZ = 80 * ONE_PIXEL;
-        flame->posX =
+        flame->pos.x =
             47 * ONE_PIXEL - (flame->targetZ * (gCosineTable[(flame->targetX / 256) & 0xFF] / 64)) / 256;
-        flame->posY =
+        flame->pos.y =
             108 * ONE_PIXEL - (flame->targetZ * (gSineTable[(flame->targetX / 256) & 0xFF] / 64)) / 256;
-        flame->posZ = 0;
+        flame->pos.z = 0;
 
         sprite = flame->sprite;
         sprite->scaleY = 4;
@@ -480,11 +480,11 @@ static void soul_flames_create(struct Actor *obj)
 
         other = actor_spawn_child(flame, SPRITE_SOUL_FLAME, NULL);
         other->noShadow = 1;
-        other->posX = 47 * ONE_PIXEL -
-                      (flame->targetZ * (gCosineTable[(flame->targetX / 256 + 128) & 0xFF] / 64)) / 256;
-        other->posY =
+        other->pos.x = 47 * ONE_PIXEL -
+                       (flame->targetZ * (gCosineTable[(flame->targetX / 256 + 128) & 0xFF] / 64)) / 256;
+        other->pos.y =
             108 * ONE_PIXEL - (flame->targetZ * (gSineTable[(flame->targetX / 256 + 128) & 0xFF] / 64)) / 256;
-        other->posZ = 0;
+        other->pos.z = 0;
         sprite = other->sprite;
         sprite->scaleY = 4;
         sprite->scaleX = 4;
@@ -495,11 +495,11 @@ static void soul_flames_create(struct Actor *obj)
         sprite = trail->sprite;
         sprite->scaleY = 4;
         sprite->scaleX = 4;
-        node = (struct SpriteNode *)&trail->nodes;
+        node = &trail->pos;
 
         trail->node = draw_node_take();
         trail->node->sprite = trail->sprite;
-        trail->node->chain = (struct SpriteNode *)&trail->nodes;
+        trail->node->chain = &trail->pos;
 
         for (i = 1; i < 20; i++)
         {
@@ -507,9 +507,9 @@ static void soul_flames_create(struct Actor *obj)
                 node->hidden = 1;
 
             if (i < 10)
-                node->next = sprite_node_alloc(flame->posX, flame->posY, flame->posZ);
+                node->next = sprite_node_alloc(flame->pos.x, flame->pos.y, flame->pos.z);
             else
-                node->next = sprite_node_alloc(other->posX, other->posY, other->posZ);
+                node->next = sprite_node_alloc(other->pos.x, other->pos.y, other->pos.z);
 
             node = node->next;
         }
@@ -579,9 +579,9 @@ static void soul_flames_circle(struct Actor *obj)
     sprite->scaleX = sprite->scaleY = scale;
     obj->targetX += obj->targetY;
 
-    obj->posX = 47 * ONE_PIXEL -
-                (obj->targetZ * (gCosineTable[(obj->targetX / 256) & 0xFF] / 64)) / 256 * 0x280 / 256;
-    obj->posY = 108 * ONE_PIXEL - (obj->targetZ * (gSineTable[(obj->targetX / 256) & 0xFF] / 64)) / 256;
+    obj->pos.x = 47 * ONE_PIXEL -
+                 (obj->targetZ * (gCosineTable[(obj->targetX / 256) & 0xFF] / 64)) / 256 * 0x280 / 256;
+    obj->pos.y = 108 * ONE_PIXEL - (obj->targetZ * (gSineTable[(obj->targetX / 256) & 0xFF] / 64)) / 256;
 
     if (obj->dy < 0)
     {
@@ -623,9 +623,9 @@ static void soul_flames_fly_off(struct Actor *obj)
         sprite->scaleX = sprite->scaleY = scale;
         obj->targetX += obj->targetY;
 
-        obj->posX = 47 * ONE_PIXEL -
-                    (obj->targetZ * (gCosineTable[(obj->targetX / 256) & 0xFF] / 64)) / 256 * 0x280 / 256;
-        obj->posY = 108 * ONE_PIXEL - (obj->targetZ * (gSineTable[(obj->targetX / 256) & 0xFF] / 64)) / 256;
+        obj->pos.x = 47 * ONE_PIXEL -
+                     (obj->targetZ * (gCosineTable[(obj->targetX / 256) & 0xFF] / 64)) / 256 * 0x280 / 256;
+        obj->pos.y = 108 * ONE_PIXEL - (obj->targetZ * (gSineTable[(obj->targetX / 256) & 0xFF] / 64)) / 256;
     }
     else
     {
@@ -640,7 +640,7 @@ static void soul_flames_follow(struct Actor *obj)
 {
     struct Actor *leader = obj->part->body.child;
     u32 n = 0;
-    struct SpriteNode *node = (struct SpriteNode *)&obj->child->nodes;
+    struct SpriteNode *node = &obj->child->pos;
 
     while (node != NULL)
     {
@@ -667,13 +667,13 @@ static void soul_flames_follow(struct Actor *obj)
         n++;
     }
 
-    obj->posX =
+    obj->pos.x =
         47 * ONE_PIXEL -
         (leader->targetZ * (gCosineTable[(leader->targetX / 256 + 128) & 0xFF] / 64)) / 256 * 0x280 / 256;
-    obj->posY =
+    obj->pos.y =
         108 * ONE_PIXEL - (leader->targetZ * (gSineTable[(leader->targetX / 256 + 128) & 0xFF] / 64)) / 256;
 
-    obj->posZ = leader->posZ;
+    obj->pos.z = leader->pos.z;
     obj->sprite->scaleX = obj->child->sprite->scaleX = leader->sprite->scaleX;
     obj->sprite->scaleY = obj->child->sprite->scaleY = leader->sprite->scaleY;
 }
@@ -690,7 +690,7 @@ static void soul_fists_charge(struct Actor *obj)
     sprite_set_action(obj, SOUL_DRAWS_ARMS_IN, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_LOOP;
 
-    effect_spawn_at(EFFECT_SOUL_QUAKE, obj->posX / ONE_PIXEL, obj->posY / ONE_PIXEL, obj->posZ / ONE_PIXEL,
+    effect_spawn_at(EFFECT_SOUL_QUAKE, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL, obj->pos.z / ONE_PIXEL,
                     obj);
     obj->state = soul_fists_create;
 }
@@ -707,15 +707,15 @@ static void soul_flames_charge(struct Actor *obj)
     sprite_set_action(obj, SOUL_POINTS_UP, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
 
-    effect_spawn_at(EFFECT_SOUL_FLAMES_CHARGE, obj->posX / ONE_PIXEL, obj->posY / ONE_PIXEL,
-                    obj->posZ / ONE_PIXEL, obj);
+    effect_spawn_at(EFFECT_SOUL_FLAMES_CHARGE, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL,
+                    obj->pos.z / ONE_PIXEL, obj);
     play_sound(SE_APPARITION, -1);
     obj->state = soul_flames_create;
 }
 
 static void soul_fists_arrive(struct Actor *obj)
 {
-    obj->vx = 0;
+    obj->pos.vx = 0;
 
     /* Both fists go on along their paths; false once neither moves any more. */
     s32 bodyMoving = ((s32 (*)(struct Actor *))path_step)(obj);
@@ -750,7 +750,7 @@ static void soul_flames_end(struct Actor *obj)
 
 static s32 soul_flames_touch(struct Actor *obj, struct Actor *hero, s32 face)
 {
-    effect_spawn_at(EFFECT_SOUL_FLAME_HITS, obj->posX / ONE_PIXEL, obj->posY / ONE_PIXEL,
-                    obj->posZ / ONE_PIXEL, hero);
+    effect_spawn_at(EFFECT_SOUL_FLAME_HITS, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL,
+                    obj->pos.z / ONE_PIXEL, hero);
     return enemy_attack_hit(obj, hero, face);
 }

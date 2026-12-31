@@ -87,8 +87,8 @@ u32 bounce_bros_start(struct Actor *self)
     luigi->motionSpeed = 0x100;
     mario->motionSpeed = 0x100;
     self->state = bounce_bros_line_up;
-    luigi->count = 0;
-    mario->count = 0;
+    luigi->pos.count = 0;
+    mario->pos.count = 0;
     heroes_draw_in_front(target);
 
     return 1;
@@ -452,7 +452,7 @@ static void bounce_bros_weak_land(struct Actor *self)
     s32 aTop;
 
     path_accel_step(luigi);
-    bZ = luigi->posZ / ONE_PIXEL;
+    bZ = luigi->pos.z / ONE_PIXEL;
     aTop = mario->ofsZ;
     if (bZ < aTop)
     {
@@ -622,7 +622,7 @@ static void bounce_bros_low_fly(struct Actor *self)
         }
 
         contact = bro_attack_hit(luigi, target, 0, 0, hit);
-        luigi->count++;
+        luigi->pos.count++;
 
         if (!(hit & HIT_PIERCES) && contact == 1)
         {
@@ -631,11 +631,11 @@ static void bounce_bros_low_fly(struct Actor *self)
         }
 
         if (result > TIMING_MISSED)
-            effect_spawn_at(EFFECT_GOOD_HIT, luigi->posX / ONE_PIXEL, luigi->posY / ONE_PIXEL,
-                            luigi->posZ / ONE_PIXEL, target);
+            effect_spawn_at(EFFECT_GOOD_HIT, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
+                            luigi->pos.z / ONE_PIXEL, target);
         else
-            effect_spawn_at(EFFECT_WEAK_HIT, luigi->posX / ONE_PIXEL, luigi->posY / ONE_PIXEL,
-                            luigi->posZ / ONE_PIXEL, target);
+            effect_spawn_at(EFFECT_WEAK_HIT, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
+                            luigi->pos.z / ONE_PIXEL, target);
 
         luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
         luigi->arrived = 1;
@@ -745,7 +745,7 @@ static void bounce_bros_good_land(struct Actor *self)
     s32 limitB = PATH_END;
 
     path_accel_step(luigi);
-    z = luigi->posZ / ONE_PIXEL;
+    z = luigi->pos.z / ONE_PIXEL;
     ofsZ = mario->ofsZ;
     if (z < ofsZ)
     {
@@ -768,8 +768,8 @@ static void bounce_bros_good_land(struct Actor *self)
         battle_raise_events(BATTLE_EVENT_CUE);
     if (luigi->arrived)
     {
-        effect_spawn_at(EFFECT_ON_BRO, luigi->posX / ONE_PIXEL, luigi->posY / ONE_PIXEL,
-                        luigi->posZ / ONE_PIXEL, luigi);
+        effect_spawn_at(EFFECT_ON_BRO, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
+                        luigi->pos.z / ONE_PIXEL, luigi);
         self->state = bounce_bros_high_jump;
     }
 }
@@ -1090,7 +1090,7 @@ static void bounce_bros_high_fall(struct Actor *self)
         }
 
         contact = bro_attack_hit(luigi, target, 0, 0, hit);
-        luigi->count++;
+        luigi->pos.count++;
 
         if (!(hit & HIT_PIERCES) && contact == 1)
         {
@@ -1099,11 +1099,11 @@ static void bounce_bros_high_fall(struct Actor *self)
         }
 
         if (result > TIMING_MISSED)
-            effect_spawn_at(EFFECT_GOOD_HIT_2, luigi->posX / ONE_PIXEL, luigi->posY / ONE_PIXEL,
-                            luigi->posZ / ONE_PIXEL, target);
+            effect_spawn_at(EFFECT_GOOD_HIT_2, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
+                            luigi->pos.z / ONE_PIXEL, target);
         else
-            effect_spawn_at(EFFECT_WEAK_HIT_2, luigi->posX / ONE_PIXEL, luigi->posY / ONE_PIXEL,
-                            luigi->posZ / ONE_PIXEL, target);
+            effect_spawn_at(EFFECT_WEAK_HIT_2, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
+                            luigi->pos.z / ONE_PIXEL, target);
 
         luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
         luigi->arrived = 1;
@@ -1170,8 +1170,8 @@ static void bounce_bros_mario_jump(struct Actor *self)
 
     if (mario->sprite->animDone)
     {
-        effect_spawn_at(EFFECT_LEAP, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL,
-                        mario->posZ / ONE_PIXEL, mario);
+        effect_spawn_at(EFFECT_LEAP, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
+                        mario->pos.z / ONE_PIXEL, mario);
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
             path_set_end(mario, luigi->baseX / ONE_PIXEL + luigi->ofsX,
@@ -1259,9 +1259,9 @@ static void bounce_bros_joint_fall(struct Actor *self)
     pressEnd = PATH_END;
     path_accel_step(luigi);
 
-    mario->posX = luigi->posX;
-    mario->posY = luigi->posY;
-    mario->posZ = luigi->posZ;
+    mario->pos.x = luigi->pos.x;
+    mario->pos.y = luigi->pos.y;
+    mario->pos.z = luigi->pos.z;
 
     if (luigi->step_reached(pressEnd))
     {
@@ -1380,7 +1380,7 @@ static void bounce_bros_joint_fall(struct Actor *self)
         }
 
         contact = bro_attack_hit(luigi, target, 0, 0, hit);
-        luigi->count++;
+        luigi->pos.count++;
 
         if (!(hit & HIT_PIERCES) && contact == 1)
         {
@@ -1389,11 +1389,11 @@ static void bounce_bros_joint_fall(struct Actor *self)
         }
 
         if (result > TIMING_MISSED)
-            effect_spawn_at(EFFECT_GOOD_HIT_3, luigi->posX / ONE_PIXEL, luigi->posY / ONE_PIXEL,
-                            luigi->posZ / ONE_PIXEL, target);
+            effect_spawn_at(EFFECT_GOOD_HIT_3, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
+                            luigi->pos.z / ONE_PIXEL, target);
         else
-            effect_spawn_at(EFFECT_WEAK_HIT_3, luigi->posX / ONE_PIXEL, luigi->posY / ONE_PIXEL,
-                            luigi->posZ / ONE_PIXEL, target);
+            effect_spawn_at(EFFECT_WEAK_HIT_3, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
+                            luigi->pos.z / ONE_PIXEL, target);
 
         luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
         luigi->arrived = 1;
@@ -1503,11 +1503,11 @@ static void bounce_adv_mario_join(struct Actor *self)
             path_set_jump_speed(luigi, 0x600);
         }
 
-        mario->posX = luigi->posX;
-        mario->posY = luigi->posY;
-        mario->posZ = luigi->posZ;
-        effect_spawn_at(EFFECT_ON_BRO, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL,
-                        mario->posZ / ONE_PIXEL, mario);
+        mario->pos.x = luigi->pos.x;
+        mario->pos.y = luigi->pos.y;
+        mario->pos.z = luigi->pos.z;
+        effect_spawn_at(EFFECT_ON_BRO, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
+                        mario->pos.z / ONE_PIXEL, mario);
         luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
 
         self->state = bounce_adv_land;
@@ -1533,9 +1533,9 @@ static void bounce_adv_land(struct Actor *self)
 
     path_step(luigi);
 
-    mario->posX = luigi->posX;
-    mario->posY = luigi->posY;
-    mario->posZ = luigi->posZ;
+    mario->pos.x = luigi->pos.x;
+    mario->pos.y = luigi->pos.y;
+    mario->pos.z = luigi->pos.z;
     perFrame = luigi->motionStart;
     slowStart = pressEnd + perFrame * -10;
     pressStart = pressEnd + perFrame * -6;
@@ -1677,9 +1677,9 @@ static void bounce_adv_joint_fly(struct Actor *self)
 
     path_step(luigi);
 
-    mario->posX = luigi->posX;
-    mario->posY = luigi->posY;
-    mario->posZ = luigi->posZ;
+    mario->pos.x = luigi->pos.x;
+    mario->pos.y = luigi->pos.y;
+    mario->pos.z = luigi->pos.z;
     if (luigi->arrived)
     {
         play_sound(SE_BUMP, -1);
@@ -1715,7 +1715,7 @@ static void bounce_adv_joint_hit(struct Actor *self)
         result = bro_attack_hit(mario, target, 0, 0,
                                 HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | (6 << 8) | HIT_AS_JUMP |
                                     HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
-        mario->count++;
+        mario->pos.count++;
 
         if (result == ATTACK_ON_SPIKES)
         {
@@ -1916,7 +1916,7 @@ static void bounce_adv_luigi_fly(struct Actor *self)
         }
 
         contact = bro_attack_hit(luigi, target, 0, 0, hit);
-        luigi->count++;
+        luigi->pos.count++;
 
         if (!(hit & HIT_PIERCES) && contact == 1)
         {
@@ -1925,11 +1925,11 @@ static void bounce_adv_luigi_fly(struct Actor *self)
         }
 
         if (result > TIMING_MISSED)
-            effect_spawn_at(EFFECT_GOOD_HIT_2, luigi->posX / ONE_PIXEL, luigi->posY / ONE_PIXEL,
-                            luigi->posZ / ONE_PIXEL, target);
+            effect_spawn_at(EFFECT_GOOD_HIT_2, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
+                            luigi->pos.z / ONE_PIXEL, target);
         else
-            effect_spawn_at(EFFECT_WEAK_HIT, luigi->posX / ONE_PIXEL, luigi->posY / ONE_PIXEL,
-                            luigi->posZ / ONE_PIXEL, target);
+            effect_spawn_at(EFFECT_WEAK_HIT, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
+                            luigi->pos.z / ONE_PIXEL, target);
 
         luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
         luigi->arrived = 1;
@@ -2199,7 +2199,7 @@ static void bounce_adv_mario_fly(struct Actor *self)
         }
 
         contact = bro_attack_hit(mario, target, 0, 0, hit);
-        mario->count++;
+        mario->pos.count++;
 
         if (!(hit & HIT_PIERCES) && contact == 1)
         {
@@ -2208,11 +2208,11 @@ static void bounce_adv_mario_fly(struct Actor *self)
         }
 
         if (result > TIMING_MISSED)
-            effect_spawn_at(EFFECT_GOOD_HIT_2, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL,
-                            mario->posZ / ONE_PIXEL, target);
+            effect_spawn_at(EFFECT_GOOD_HIT_2, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
+                            mario->pos.z / ONE_PIXEL, target);
         else
-            effect_spawn_at(EFFECT_WEAK_HIT, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL,
-                            mario->posZ / ONE_PIXEL, target);
+            effect_spawn_at(EFFECT_WEAK_HIT, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
+                            mario->pos.z / ONE_PIXEL, target);
 
         mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
         mario->arrived = 1;

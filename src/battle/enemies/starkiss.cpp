@@ -243,12 +243,12 @@ static void kiss_fly(struct Actor *obj)
 
     if (gActorSplinePath->step(&gKissPathX, &gKissPathY) == true)
     {
-        obj->posX = gKissPathX;
-        obj->posY = gKissPathY;
+        obj->pos.x = gKissPathX;
+        obj->pos.y = gKissPathY;
 
         screen[0] = gKissPathX / ONE_PIXEL;
         screen[1] = gKissPathY / ONE_PIXEL;
-        screen[2] = obj->posZ / ONE_PIXEL;
+        screen[2] = obj->pos.z / ONE_PIXEL;
         world_to_screen(&screen[0], &screen[1], &screen[2], 0);
     }
     else

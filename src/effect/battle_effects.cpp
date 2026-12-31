@@ -405,7 +405,8 @@ static void fx_script_step(struct EffectTask *fx)
             break;
 
         case FX_WAIT_OWNER_LANDED:
-            if (fx->owner != NULL && fx->owner->side != SIDE_OUT && fx->owner->posZ != fx->owner->part->homeZ)
+            if (fx->owner != NULL && fx->owner->side != SIDE_OUT &&
+                fx->owner->pos.z != fx->owner->part->homeZ)
             {
                 return;
             }
@@ -946,12 +947,12 @@ void particle_spiral_step(struct SpriteNode *node, s16 *params)
     s32 radius;
 
     node->y -= node->vy;
-    node->vx += node->turn;
+    node->vx += node->count;
     node->vz += params[3];
 
     node->vy = (node->vy * params[4]) / 256;
 
-    node->turn = (node->turn * params[5]) / 256;
+    node->count = (node->count * params[5]) / 256;
 
     angle = node->vz;
     radius = node->vx;
@@ -972,7 +973,7 @@ s32 particle_spiral_init(struct SpriteNode *node, s16 *params)
     rnd >>= 8;
     node->vy = (((rnd & 0xFF) + 0x100) * params[1]) >> 8;
     rnd >>= 8;
-    node->turn = (((rnd & 0xFF) + 0x100) * params[2]) >> 8;
+    node->count = (((rnd & 0xFF) + 0x100) * params[2]) >> 8;
 
     node->vx = 0;
     rnd >>= 8;

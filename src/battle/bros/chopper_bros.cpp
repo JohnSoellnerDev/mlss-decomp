@@ -138,8 +138,8 @@ s32 chopper_bros_start(struct Actor *self)
     luigi->motionSpeed = 0x100;
     mario->motionSpeed = 0x100;
     self->state = chopper_bros_line_up;
-    luigi->count = 0;
-    mario->count = 0;
+    luigi->pos.count = 0;
+    mario->pos.count = 0;
     heroes_draw_in_front(target);
 
     return 1;
@@ -378,7 +378,7 @@ static void chopper_bros_hammer_luigi(struct Actor *self)
         luigi->sprite->endMode = ANIM_HOLD_LAST;
     }
 
-    effect_spawn_at(EFFECT_NONE, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL, mario->posZ / ONE_PIXEL,
+    effect_spawn_at(EFFECT_NONE, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL, mario->pos.z / ONE_PIXEL,
                     luigi);
 
     self->state = chopper_bros_missed_start;
@@ -417,8 +417,8 @@ static void chopper_bros_missed_dash(struct Actor *self)
     if (luigi->sprite->animDone)
     {
         play_sound(SE_HAMMER_WEAK_HIT, -1);
-        effect_spawn_at(EFFECT_NONE, luigi->posX / ONE_PIXEL, luigi->posY / ONE_PIXEL,
-                        luigi->posZ / ONE_PIXEL, luigi);
+        effect_spawn_at(EFFECT_NONE, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
+                        luigi->pos.z / ONE_PIXEL, luigi);
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
             sprite_set_action(luigi, LUIGI_CHOPPER_HOP, SPRITE_LUIGI_CHOPPER, 0);
@@ -452,7 +452,7 @@ static void chopper_bros_missed_hit(struct Actor *self)
         bro_attack_hit(luigi, target, 0, 0,
                        HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | (0 << 8) | HIT_AS_HAMMER | HIT_PIERCES |
                            HIT_REACHES | HIT_POPUP_ON_BODY);
-        luigi->count++;
+        luigi->pos.count++;
 
         if (target->part->hp > 0 || target->part->staysUp)
         {
@@ -505,8 +505,8 @@ static void chopper_bros_missed_land(struct Actor *self)
     if (luigi->arrived)
     {
         play_sound(SE_FALL_FLAT, -1);
-        effect_spawn_at(EFFECT_LANDING, luigi->posX / ONE_PIXEL, luigi->posY / ONE_PIXEL,
-                        luigi->posZ / ONE_PIXEL, luigi);
+        effect_spawn_at(EFFECT_LANDING, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
+                        luigi->pos.z / ONE_PIXEL, luigi);
         self->state = chopper_bros_missed_return;
     }
 }
@@ -579,8 +579,8 @@ static void chopper_bros_bury_luigi(struct Actor *self)
         luigi->sprite->endMode = ANIM_HOLD_LAST;
     }
 
-    effect_spawn_at(EFFECT_HIT_BRO, mario->posX / ONE_PIXEL + 24, mario->posY / ONE_PIXEL,
-                    mario->posZ / ONE_PIXEL + 24, luigi);
+    effect_spawn_at(EFFECT_HIT_BRO, mario->pos.x / ONE_PIXEL + 24, mario->pos.y / ONE_PIXEL,
+                    mario->pos.z / ONE_PIXEL + 24, luigi);
     self->state = chopper_bros_wait_buried;
 }
 
@@ -654,8 +654,8 @@ static void chopper_bros_fly(struct Actor *self)
     pressEnd = PATH_END;
     pathEnd = PATH_END;
     path_step(mario);
-    luigi->posX = mario->posX;
-    luigi->posY = mario->posY;
+    luigi->pos.x = mario->pos.x;
+    luigi->pos.y = mario->pos.y;
 
     perFrame = mario->motionStart;
     slowStart = pressEnd - perFrame * 20;
@@ -827,8 +827,8 @@ static void chopper_bros_weak_swing(struct Actor *self)
             luigi->sprite->endMode = ANIM_HOLD_LAST;
         }
 
-        effect_spawn_at(EFFECT_WEAK_HIT, luigi->posX / ONE_PIXEL + 28, luigi->posY / ONE_PIXEL,
-                        luigi->posZ / ONE_PIXEL + 24, luigi);
+        effect_spawn_at(EFFECT_WEAK_HIT, luigi->pos.x / ONE_PIXEL + 28, luigi->pos.y / ONE_PIXEL,
+                        luigi->pos.z / ONE_PIXEL + 24, luigi);
         mario->path_start(5);
 
         self->state = chopper_bros_weak_hit;
@@ -851,7 +851,7 @@ static void chopper_bros_weak_hit(struct Actor *self)
         bro_attack_hit(mario, target, 0, 0,
                        HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | (1 << 8) | HIT_AS_HAMMER | HIT_PIERCES |
                            HIT_REACHES | HIT_POPUP_ON_BODY);
-        mario->count++;
+        mario->pos.count++;
 
         if (target->part->hp > 0 || target->part->staysUp)
         {
@@ -1163,7 +1163,7 @@ static void chopper_bros_short_fall(struct Actor *self)
 
     path_accel_step(mario);
     hitZ = target->baseZ + target->ofsZ * ONE_PIXEL - 4 * ONE_PIXEL;
-    if ((mario->posZ - hitZ) * (mario->baseZ - hitZ) < 0)
+    if ((mario->pos.z - hitZ) * (mario->baseZ - hitZ) < 0)
     {
         mario->statusArg = 0;
         mario->statusExtra = 0x100;
@@ -1171,7 +1171,7 @@ static void chopper_bros_short_fall(struct Actor *self)
         bro_attack_hit(mario, target, 0, 0,
                        HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | (2 << 8) | HIT_AS_HAMMER | HIT_PIERCES |
                            HIT_REACHES | HIT_POPUP_ON_BODY);
-        mario->count++;
+        mario->pos.count++;
 
         if (target->part->hp > 0 || target->part->staysUp)
         {
@@ -1185,8 +1185,8 @@ static void chopper_bros_short_fall(struct Actor *self)
     if (mario->arrived)
     {
         play_sound(SE_FALL_FLAT, -1);
-        effect_spawn_at(EFFECT_LANDING, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL + 2,
-                        mario->posZ / ONE_PIXEL, mario);
+        effect_spawn_at(EFFECT_LANDING, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL + 2,
+                        mario->pos.z / ONE_PIXEL, mario);
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
             sprite_set_action(mario, MARIO_CHOPPER_FALL_FLAT, SPRITE_MARIO_CHOPPER, 0);
@@ -1272,7 +1272,7 @@ static void chopper_bros_luigi_pop_out(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     play_sound(SE_LIFT_OFF, -1);
-    effect_spawn_at(EFFECT_DIRT, luigi->posX / ONE_PIXEL, luigi->posY / ONE_PIXEL, luigi->posZ / ONE_PIXEL,
+    effect_spawn_at(EFFECT_DIRT, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL, luigi->pos.z / ONE_PIXEL,
                     luigi);
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
     {
@@ -1319,8 +1319,8 @@ static void chopper_bros_luigi_land(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     play_sound(SE_FALL_FLAT, -1);
-    effect_spawn_at(EFFECT_LANDING, luigi->posX / ONE_PIXEL, luigi->posY / ONE_PIXEL, luigi->posZ / ONE_PIXEL,
-                    luigi);
+    effect_spawn_at(EFFECT_LANDING, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
+                    luigi->pos.z / ONE_PIXEL, luigi);
     luigi->state = NULL;
 }
 
@@ -1520,7 +1520,7 @@ static void chopper_adv_weak_hit(struct Actor *self)
         bro_attack_hit(mario, target, 0, 0,
                        HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | (3 << 8) | HIT_AS_HAMMER | HIT_PIERCES |
                            HIT_REACHES | HIT_POPUP_ON_BODY);
-        mario->count++;
+        mario->pos.count++;
 
         if (target->part->hp > 0 || target->part->staysUp)
         {
@@ -1671,8 +1671,8 @@ static void chopper_adv_luigi_come_home(struct Actor *self)
     path_step(luigi);
     if (luigi->arrived)
     {
-        luigi->posX -= 304 * ONE_PIXEL;
-        luigi->baseX = luigi->posX;
+        luigi->pos.x -= 304 * ONE_PIXEL;
+        luigi->baseX = luigi->pos.x;
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
             struct ActorPart *home = luigi->part;
@@ -1711,7 +1711,7 @@ static void chopper_bros_whirl_start(struct Actor *self)
     bro_attack_hit(mario, target, 0, 0,
                    HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | (4 << 8) | HIT_AS_HAMMER | HIT_PIERCES |
                        HIT_REACHES | HIT_POPUP_ON_BODY);
-    mario->count++;
+    mario->pos.count++;
 
     if (target->part->hp > 0 || target->part->staysUp)
     {
@@ -1781,7 +1781,7 @@ static void chopper_bros_whirl(struct Actor *self)
         bro_attack_hit(mario, target, 0, 0,
                        HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | (4 << 8) | HIT_AS_HAMMER | HIT_PIERCES |
                            HIT_REACHES | HIT_POPUP_ON_BODY);
-        mario->count++;
+        mario->pos.count++;
 
         if (target->part->hp > 0 || target->part->staysUp)
         {
@@ -1833,7 +1833,7 @@ static void chopper_bros_whirl(struct Actor *self)
 
     luigi->walk_to_end();
 
-    if (mario->posZ == 0)
+    if (mario->pos.z == 0)
     {
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
@@ -1941,7 +1941,7 @@ static void chopper_adv_pop_up(struct Actor *self)
     if (target->baseZ == 0 && (target->side == SIDE_HERO || target->side == SIDE_ENEMY))
         target->state = chopper_adv_target_launch;
 
-    effect_spawn_at(EFFECT_DIRT, luigi->posX / ONE_PIXEL, luigi->posY / ONE_PIXEL, luigi->posZ / ONE_PIXEL,
+    effect_spawn_at(EFFECT_DIRT, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL, luigi->pos.z / ONE_PIXEL,
                     luigi);
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
     {
@@ -2023,7 +2023,7 @@ static void chopper_adv_luigi_jump(struct Actor *self)
         }
     }
 
-    if (target->work[PARTNER_JOINED] != 0 && target->baseZ < luigi->posZ + luigi->ofsZ &&
+    if (target->work[PARTNER_JOINED] != 0 && target->baseZ < luigi->pos.z + luigi->ofsZ &&
         (target->side == SIDE_HERO || target->side == SIDE_ENEMY))
         target->state = chopper_adv_target_launch;
 
@@ -2262,7 +2262,7 @@ static void chopper_adv_target_launch(struct Actor *self)
         bro_attack_hit(mario, self, 0, 0,
                        HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | (5 << 8) | HIT_PIERCES |
                            HIT_POPUP_ON_GROUND);
-        mario->count++;
+        mario->pos.count++;
 
         if (self->part->hp > 0 || self->part->staysUp)
         {
@@ -2348,7 +2348,7 @@ static void chopper_adv_luigi_walk_off(struct Actor *self)
     if (luigi->sprite->animDone)
     {
         luigi->baseX += 32 * ONE_PIXEL;
-        luigi->posX = luigi->baseX;
+        luigi->pos.x = luigi->baseX;
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
@@ -2377,8 +2377,8 @@ static void chopper_adv_bury_luigi(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     self->target->work[PARTNER_JOINED] = 1;
-    effect_spawn_at(EFFECT_HIT_BRO, mario->posX / ONE_PIXEL + 28, mario->posY / ONE_PIXEL,
-                    mario->posZ / ONE_PIXEL + 16, mario);
+    effect_spawn_at(EFFECT_HIT_BRO, mario->pos.x / ONE_PIXEL + 28, mario->pos.y / ONE_PIXEL,
+                    mario->pos.z / ONE_PIXEL + 16, mario);
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
     {
         sprite_set_action(mario, HAMMER_POSE_SWING, SPRITE_MARIO_DODGE_HAMMER, 0);
@@ -2399,12 +2399,12 @@ static void chopper_adv_sink(struct Actor *self)
 
     path_advance_flagged(mario);
     remain = PATH_END - mario->progress;
-    if (remain >= 0 && mario->posZ != 0)
-        newZ = DIV(mario->posZ * remain, remain + mario->motionStart);
+    if (remain >= 0 && mario->pos.z != 0)
+        newZ = DIV(mario->pos.z * remain, remain + mario->motionStart);
     else
         newZ = 0;
 
-    mario->posZ = newZ;
+    mario->pos.z = newZ;
 
     if (mario->arrived)
     {
@@ -2477,9 +2477,9 @@ static void chopper_adv_wait_fall(struct Actor *self)
         self->state = chopper_adv_slip;
     if (target->state != NULL)
     {
-        if (target->baseZ < target->posZ)
+        if (target->baseZ < target->pos.z)
             return;
-        if (mario->dh < target->posZ / ONE_PIXEL)
+        if (mario->dh < target->pos.z / ONE_PIXEL)
             return;
     }
 
@@ -2696,8 +2696,8 @@ static void chopper_adv_slip_jump_off(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(mario);
-    luigi->posX = mario->posX;
-    luigi->posY = mario->posY;
+    luigi->pos.x = mario->pos.x;
+    luigi->pos.y = mario->pos.y;
 
     if (mario->arrived)
     {
@@ -2765,7 +2765,7 @@ static void chopper_adv_pop_up_again(struct Actor *self)
     if (target->baseZ == 0 && (target->side == SIDE_HERO || target->side == SIDE_ENEMY))
         target->state = chopper_adv_target_launch;
 
-    effect_spawn_at(EFFECT_DIRT, luigi->posX / ONE_PIXEL, luigi->posY / ONE_PIXEL, luigi->posZ / ONE_PIXEL,
+    effect_spawn_at(EFFECT_DIRT, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL, luigi->pos.z / ONE_PIXEL,
                     luigi);
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
     {
@@ -2882,7 +2882,7 @@ static void chopper_adv_luigi_jump_again(struct Actor *self)
         }
     }
 
-    if (target->work[PARTNER_JOINED] != 0 && target->baseZ < luigi->posZ + luigi->ofsZ &&
+    if (target->work[PARTNER_JOINED] != 0 && target->baseZ < luigi->pos.z + luigi->ofsZ &&
         (target->side == SIDE_HERO || target->side == SIDE_ENEMY))
         target->state = chopper_adv_target_launch;
 

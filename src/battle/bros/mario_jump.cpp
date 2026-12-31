@@ -62,8 +62,8 @@ u32 mario_jump_start(struct Actor *self)
     luigi->motionSpeed = 0x100;
     mario->motionSpeed = 0x100;
     self->state = mario_jump_step_forward;
-    luigi->count = 0;
-    mario->count = 0;
+    luigi->pos.count = 0;
+    mario->pos.count = 0;
     heroes_draw_in_front(target);
 
     return 1;
@@ -87,8 +87,8 @@ static void mario_jump_step_forward(struct Actor *self)
         self->sprite->animSpeed = 40 * 16 / 100;
     }
 
-    effect_spawn_at(EFFECT_JUMP_PUFF, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL,
-                    mario->posZ / ONE_PIXEL, mario);
+    effect_spawn_at(EFFECT_JUMP_PUFF, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
+                    mario->pos.z / ONE_PIXEL, mario);
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
     {
         struct ActorPart *part = mario->part;
@@ -297,7 +297,7 @@ static void mario_jump_fly(struct Actor *self)
     result = bro_attack_hit(mario, target, 0, 0,
                             HIT_MARIO | HIT_JUMP | HIT_SOLO | (0 << 8) | HIT_AS_JUMP | HIT_REACHES |
                                 HIT_LANDS_ON | HIT_POPUP_ON_BODY);
-    mario->count++;
+    mario->pos.count++;
 
     if (result == ATTACK_ON_SPIKES)
         hero_start_return(mario);
@@ -370,8 +370,8 @@ static void mario_jump_weak_land(struct Actor *self)
             mario->sprite->endMode = ANIM_HOLD_LAST;
         }
 
-        effect_spawn_at(EFFECT_FALL_FLAT, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL,
-                        mario->posZ / ONE_PIXEL, mario);
+        effect_spawn_at(EFFECT_FALL_FLAT, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
+                        mario->pos.z / ONE_PIXEL, mario);
         self->state = mario_jump_weak_return;
     }
 }
@@ -452,7 +452,7 @@ static void mario_jump_good_hit(struct Actor *self)
     result = bro_attack_hit(mario, target, 0, 0,
                             HIT_MARIO | HIT_JUMP | HIT_SOLO | (1 << 8) | HIT_AS_JUMP | HIT_REACHES |
                                 HIT_LANDS_ON | HIT_POPUP_ON_BODY);
-    mario->count++;
+    mario->pos.count++;
 
     if (result == ATTACK_ON_SPIKES)
         hero_start_return(mario);
@@ -554,8 +554,8 @@ static void mario_jump_good_land(struct Actor *self)
             mario->sprite->endMode = ANIM_HOLD_LAST;
         }
 
-        effect_spawn_at(EFFECT_LANDING, mario->posX / ONE_PIXEL, mario->posY / ONE_PIXEL,
-                        mario->posZ / ONE_PIXEL, mario);
+        effect_spawn_at(EFFECT_LANDING, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
+                        mario->pos.z / ONE_PIXEL, mario);
         self->state = mario_jump_good_end;
     }
 }
@@ -599,9 +599,9 @@ static void mario_jump_target_sink(struct Actor *self)
     self->dh += 0x26;
     if (self->dh < 0)
     {
-        self->posZ += self->dh;
-        if (target->baseZ == target->posZ)
-            target->posZ = target->baseZ + self->dh;
+        self->pos.z += self->dh;
+        if (target->baseZ == target->pos.z)
+            target->pos.z = target->baseZ + self->dh;
         return;
     }
 

@@ -129,19 +129,19 @@ static void thrown_chomp_fly(struct Actor *obj)
     s32 spanY = obj->work[LINE_Y] - obj->targetY;
 
     obj->dx = obj->dx * 0x100 / 256;
-    obj->posX -= obj->dx;
-    obj->posY = (obj->posX - obj->work[LINE_X]) * spanY / spanX + obj->work[LINE_Y];
+    obj->pos.x -= obj->dx;
+    obj->pos.y = (obj->pos.x - obj->work[LINE_X]) * spanY / spanX + obj->work[LINE_Y];
 
-    screen[0] = obj->posX / ONE_PIXEL;
-    screen[1] = obj->posY / ONE_PIXEL;
-    screen[2] = obj->posZ / ONE_PIXEL;
+    screen[0] = obj->pos.x / ONE_PIXEL;
+    screen[1] = obj->pos.y / ONE_PIXEL;
+    screen[2] = obj->pos.z / ONE_PIXEL;
     world_to_screen(&screen[0], &screen[1], &screen[2], 0);
 
     if (screen[0] < -32)
     {
-        obj->posX = 246 * ONE_PIXEL;
-        obj->posY = obj->part->body.baseY - 6 * ONE_PIXEL;
-        obj->posZ = obj->part->body.baseZ + 42 * ONE_PIXEL;
+        obj->pos.x = 246 * ONE_PIXEL;
+        obj->pos.y = obj->part->body.baseY - 6 * ONE_PIXEL;
+        obj->pos.z = obj->part->body.baseZ + 42 * ONE_PIXEL;
         contact_list_remove(obj);
 
         obj->state = thrown_chomp_return;
@@ -252,8 +252,8 @@ static void chomp_bro_throw_mourn(struct Actor *obj)
 
 static void thrown_chomp_return(struct Actor *obj)
 {
-    obj->posX -= obj->dx;
-    if (obj->posX <= obj->part->body.baseX - 10 * ONE_PIXEL)
+    obj->pos.x -= obj->dx;
+    if (obj->pos.x <= obj->part->body.baseX - 10 * ONE_PIXEL)
     {
         sprite_set_action(&obj->part->body, CHOMP_BRO_CATCHES, SAME_SPRITE, 0);
         play_sound(SE_FALL_FLAT, -1);
@@ -294,12 +294,12 @@ static void thrown_chomp_deflected(struct Actor *obj)
     s32 screenX;
     s32 screenY;
     s32 screenZ;
-    obj->posX = obj->baseX - obj->dx;
-    obj->posZ = obj->baseZ - obj->dh;
+    obj->pos.x = obj->baseX - obj->dx;
+    obj->pos.z = obj->baseZ - obj->dh;
     obj->dh += 32;
-    screenX = obj->posX / ONE_PIXEL;
-    screenY = obj->posY / ONE_PIXEL;
-    screenZ = obj->posZ / ONE_PIXEL;
+    screenX = obj->pos.x / ONE_PIXEL;
+    screenY = obj->pos.y / ONE_PIXEL;
+    screenZ = obj->pos.z / ONE_PIXEL;
     world_to_screen(&screenX, &screenY, &screenZ, 0);
     if (screenY > 272)
         actor_release(obj);

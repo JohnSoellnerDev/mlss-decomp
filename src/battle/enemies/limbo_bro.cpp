@@ -155,7 +155,7 @@ static void limbo_bro_light_appear(struct Actor *obj)
 
         if (partKind == ENEMY_LIMBO_BRO)
             fireSprite -= FX_SPRITE_PURPLE_FIREBALL - FX_SPRITE_FIREBALL_2;
-        child = actor_spawn(obj->part, fireSprite, target->posX / ONE_PIXEL, target->posY / ONE_PIXEL, 0,
+        child = actor_spawn(obj->part, fireSprite, target->pos.x / ONE_PIXEL, target->pos.y / ONE_PIXEL, 0,
                             obj->sprite->flipX, 1);
         obj->child = child;
         sprite_set_action(child, LIMBO_FIRE_COMES_UP, SAME_SPRITE, 0);
@@ -173,7 +173,7 @@ static void limbo_bro_light_burn(struct Actor *obj)
 {
     struct Actor *target = obj->target;
 
-    if (!target->hurt && target->posZ == 0)
+    if (!target->hurt && target->pos.z == 0)
         enemy_attack_hit(obj, target, FACE_UNKNOWN);
     if (!path_advance(obj))
     {
@@ -317,9 +317,9 @@ static void limbo_bro_ram_come_back(struct Actor *obj)
         sound_stop_song(SE_ENEMY_FIRE);
 
         part = obj->part;
-        obj->baseX = obj->posX = 256 * ONE_PIXEL;
-        obj->baseY = obj->posY = part->homeY;
-        obj->baseZ = obj->posZ = part->homeZ;
+        obj->baseX = obj->pos.x = 256 * ONE_PIXEL;
+        obj->baseY = obj->pos.y = part->homeY;
+        obj->baseZ = obj->pos.z = part->homeZ;
 
         path_set_end(obj, part->homeX / ONE_PIXEL, part->homeY / ONE_PIXEL, part->homeZ / ONE_PIXEL, 0x100);
         path_set_speed(obj, 0x200);

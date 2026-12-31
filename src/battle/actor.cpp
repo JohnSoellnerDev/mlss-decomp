@@ -170,19 +170,19 @@ s32 plan_jump_axis(s32 *outLandFrame, s32 *outVelH, s32 distance, s32 height, s3
 bool motion_step(struct Actor *m)
 {
     s32 left = m->motionLeft;
-    s32 dx = m->targetX - m->posX;
-    s32 dy = m->targetY - m->posY;
-    s32 dh = m->targetZ - m->posZ;
+    s32 dx = m->targetX - m->pos.x;
+    s32 dy = m->targetY - m->pos.y;
+    s32 dh = m->targetZ - m->pos.z;
     s32 step = m->progress;
 
     if (left < step)
         step = left;
     if (dx != 0)
-        m->posX += DIV(dx * step, left);
+        m->pos.x += DIV(dx * step, left);
     if (dy != 0)
-        m->posY += DIV(dy * step, left);
+        m->pos.y += DIV(dy * step, left);
     if (dh != 0)
-        m->posZ += DIV(dh * step, left);
+        m->pos.z += DIV(dh * step, left);
 
     m->motionLeft -= step;
     if (m->motionLeft != 0)
@@ -201,9 +201,9 @@ void start_motion(struct Actor *m)
 
     if (!m->arrived)
     {
-        tx += m->posX;
-        ty += m->posY;
-        th += m->posZ;
+        tx += m->pos.x;
+        ty += m->pos.y;
+        th += m->pos.z;
     }
 
     m->targetX = tx;
@@ -214,9 +214,9 @@ void start_motion(struct Actor *m)
     {
         s32 len;
 
-        tx = (tx - m->posX) / 4;
-        ty = (ty - m->posY) / 4;
-        th = (th - m->posZ) / 4;
+        tx = (tx - m->pos.x) / 4;
+        ty = (ty - m->pos.y) / 4;
+        th = (th - m->pos.z) / 4;
         len = gSqrt(tx * tx + ty * ty + th * th);
         index = DIV(len << 6, m->motionSpeed / 16);
     }
@@ -358,18 +358,19 @@ bool glide_step_to_base(struct Actor *mover)
     {
         s32 remaining = mover->progress;
 
-        mover->posX = mover->targetX - (mover->dx * remaining) / 4096;
-        mover->posY = mover->targetY - (mover->dy * remaining) / 4096;
-        mover->posZ = mover->dhStep != 0 ? parabola_height(PATH_END - remaining, mover->dhStep, mover->ground,
-                                                           mover->targetZ)
-                                         : mover->targetZ - (mover->dh * remaining) / 4096;
+        mover->pos.x = mover->targetX - (mover->dx * remaining) / 4096;
+        mover->pos.y = mover->targetY - (mover->dy * remaining) / 4096;
+        mover->pos.z = mover->dhStep != 0 ? parabola_height(PATH_END - remaining, mover->dhStep,
+                                                            mover->ground, mover->targetZ)
+                                          : mover->targetZ - (mover->dh * remaining) / 4096;
         return false;
     }
 
-    mover->posX = mover->targetX;
-    mover->posY = mover->targetY;
-    mover->posZ = mover->dhStep != 0 ? parabola_height(PATH_END, mover->dhStep, mover->ground, mover->targetZ)
-                                     : mover->targetZ;
+    mover->pos.x = mover->targetX;
+    mover->pos.y = mover->targetY;
+    mover->pos.z = mover->dhStep != 0
+                       ? parabola_height(PATH_END, mover->dhStep, mover->ground, mover->targetZ)
+                       : mover->targetZ;
     mover->progress = 0;
 
     return true;
@@ -386,13 +387,13 @@ void start_jump_to_point(struct Actor *obj, s32 x, s32 y, s32 z, s32 peakH)
     peakH <<= 8;
     obj->targetX = x;
     obj->targetY = y;
-    obj->dx = (x - obj->posX) / 4;
-    obj->dy = (y - obj->posY) / 4;
+    obj->dx = (x - obj->pos.x) / 4;
+    obj->dy = (y - obj->pos.y) / 4;
 
-    if (peakH < z || peakH < obj->posZ)
+    if (peakH < z || peakH < obj->pos.z)
     {
         obj->targetZ = z;
-        obj->dh = (z - obj->posZ) / 4;
+        obj->dh = (z - obj->pos.z) / 4;
         obj->dhStep = 0;
     }
     else
@@ -400,7 +401,7 @@ void start_jump_to_point(struct Actor *obj, s32 x, s32 y, s32 z, s32 peakH)
         obj->targetZ = peakH;
         obj->dh = 0;
 
-        arc_through_peak(&obj->dhStep, &obj->ground, obj->posZ, z, obj->targetZ);
+        arc_through_peak(&obj->dhStep, &obj->ground, obj->pos.z, z, obj->targetZ);
     }
 
     obj->progress = PATH_END;
@@ -448,7 +449,7 @@ static s32 contact_face(struct Actor *obj, struct Actor *other)
 
     /* x */
     gap = (other->baseX + otherLeft * ONE_PIXEL) - (obj->baseX + selfRight * ONE_PIXEL);
-    approach = (other->baseX - obj->baseX) - (other->posX - obj->posX);
+    approach = (other->baseX - obj->baseX) - (other->pos.x - obj->pos.x);
 
     if (gap >= 0)
     {
@@ -469,7 +470,7 @@ static s32 contact_face(struct Actor *obj, struct Actor *other)
 
     /* y */
     newGap = (other->baseY + otherBox[4] * ONE_PIXEL) - (obj->baseY + selfBox[5] * ONE_PIXEL);
-    newApproach = (other->baseY - obj->baseY) - (other->posY - obj->posY);
+    newApproach = (other->baseY - obj->baseY) - (other->pos.y - obj->pos.y);
 
     if (newGap >= 0)
     {
@@ -501,7 +502,7 @@ static s32 contact_face(struct Actor *obj, struct Actor *other)
 
     /* height */
     newGap = (other->baseZ + otherBox[2] * ONE_PIXEL) - (obj->baseZ + selfBox[3] * ONE_PIXEL);
-    newApproach = (other->baseZ - obj->baseZ) - (other->posZ - obj->posZ);
+    newApproach = (other->baseZ - obj->baseZ) - (other->pos.z - obj->pos.z);
 
     if (newGap >= 0)
     {
@@ -536,13 +537,13 @@ static void actor_spring_home(struct Actor *obj)
     obj->dh += pullH;
     obj->dx = (obj->dx * 242) / 256;
     obj->dh = (obj->dh * 242) / 256;
-    obj->posX += obj->dx;
-    obj->posZ += obj->dh;
+    obj->pos.x += obj->dx;
+    obj->pos.z += obj->dh;
 
     if (obj->dx * obj->dx + pullX * pullX <= 0x40 && obj->dh * obj->dh + pullH * pullH <= 64)
     {
-        obj->posX = obj->part->homeX;
-        obj->posZ = obj->part->homeZ;
+        obj->pos.x = obj->part->homeX;
+        obj->pos.z = obj->part->homeZ;
         obj->state = NULL;
     }
 }
@@ -711,16 +712,16 @@ static void actor_walk_home_step(struct Actor *obj)
     s32 baseDy;
     s32 baseDh;
 
-    obj->posX = obj->baseX + obj->dx;
-    obj->posY = obj->baseY + obj->dy;
+    obj->pos.x = obj->baseX + obj->dx;
+    obj->pos.y = obj->baseY + obj->dy;
     nextH = obj->baseZ + obj->dh;
-    obj->posZ = nextH;
+    obj->pos.z = nextH;
 
     part = obj->part;
     targetX = part->homeX;
-    nextDx = (obj->posX - targetX) / 16;
+    nextDx = (obj->pos.x - targetX) / 16;
     targetY = part->homeY;
-    nextDy = (obj->posY - targetY) / 16;
+    nextDy = (obj->pos.y - targetY) / 16;
     targetH = part->homeZ;
     nextDh = (nextH - targetH) / 16;
 
@@ -731,9 +732,9 @@ static void actor_walk_home_step(struct Actor *obj)
     if (nextDx * nextDx + nextDy * nextDy + nextDh * nextDh >=
         baseDx * baseDx + baseDy * baseDy + baseDh * baseDh)
     {
-        obj->posX = targetX;
-        obj->posY = part->homeY;
-        obj->posZ = part->homeZ;
+        obj->pos.x = targetX;
+        obj->pos.y = part->homeY;
+        obj->pos.z = part->homeZ;
 
         sprite_set_action(obj, REST_ACTION, OWN_SPRITE, 0);
         obj->sprite->flipX = 0;
@@ -836,9 +837,9 @@ struct Actor *actor_spawn_hitbox(struct Actor *obj, u32 row)
     follower->boxMaxY = header[5];
     follower->target = obj->target;
 
-    follower->targetX = obj->posX;
-    follower->targetY = obj->posY;
-    follower->targetZ = obj->posZ;
+    follower->targetX = obj->pos.x;
+    follower->targetY = obj->pos.y;
+    follower->targetZ = obj->pos.z;
     follower->motionSpeed = obj->sprite->anim; /* the action it belongs to */
     follower->child = obj;
     follower->motionStart = row;
@@ -850,9 +851,9 @@ struct Actor *actor_spawn_hitbox(struct Actor *obj, u32 row)
     follower->state = follow;
     contact_list_add_enemy(follower);
     follow(follower);
-    follower->baseX = follower->posX;
-    follower->baseY = follower->posY;
-    follower->baseZ = follower->posZ;
+    follower->baseX = follower->pos.x;
+    follower->baseY = follower->pos.y;
+    follower->baseZ = follower->pos.z;
 
     for (i = 0; i < 4; i++)
         obj->handlers[i] = follower->handlers[i];
@@ -901,9 +902,9 @@ void hitbox_follow(struct Actor *obj)
     else
         x = anchorX + offset[0] * ONE_PIXEL;
 
-    obj->posX = x;
-    obj->posY = obj->targetY + offset[1] * ONE_PIXEL;
-    obj->posZ = obj->targetZ + offset[2] * ONE_PIXEL;
+    obj->pos.x = x;
+    obj->pos.y = obj->targetY + offset[1] * ONE_PIXEL;
+    obj->pos.z = obj->targetZ + offset[2] * ONE_PIXEL;
 }
 
 /* A hero goes home in three hops. */
@@ -973,11 +974,11 @@ static void hero_drop_back_walk(struct Actor *obj)
 bool actor_fall_step(struct Actor *obj)
 {
     obj->arcHeight += obj->dhStep;
-    obj->posZ = obj->baseZ + obj->arcHeight;
-    if (obj->ground < obj->posZ)
+    obj->pos.z = obj->baseZ + obj->arcHeight;
+    if (obj->ground < obj->pos.z)
         return false;
 
-    obj->posZ = obj->ground;
+    obj->pos.z = obj->ground;
     obj->dhStep = 0;
     return true;
 }
@@ -1028,9 +1029,9 @@ void actor_carry_other_hero(struct Actor *obj)
 {
     struct Actor *body = &other_active_hero(obj->part)->body;
 
-    body->posX = obj->posX;
-    body->posY = obj->posY;
-    body->posZ = obj->posZ;
+    body->pos.x = obj->pos.x;
+    body->pos.y = obj->pos.y;
+    body->pos.z = obj->pos.z;
 }
 
 /* Height of the top of the actor's sprite as it is scaled at the moment (8.8). */
@@ -1043,7 +1044,7 @@ s32 actor_top_z(struct Actor *obj)
     else
         height <<= 8;
 
-    height += obj->posZ;
+    height += obj->pos.z;
     return height;
 }
 
@@ -1479,10 +1480,10 @@ s32 hammer_contact_check(struct Actor *obj, struct Actor *partner, s32 face)
     if (partner != partner->part->body.child)
         return CONTACT_HITS;
 
-    partnerX = partner->posX / ONE_PIXEL;
-    partnerH = -partner->posZ / ONE_PIXEL;
-    objX = obj->posX / ONE_PIXEL;
-    objH = -obj->posZ / ONE_PIXEL;
+    partnerX = partner->pos.x / ONE_PIXEL;
+    partnerH = -partner->pos.z / ONE_PIXEL;
+    objX = obj->pos.x / ONE_PIXEL;
+    objH = -obj->pos.z / ONE_PIXEL;
     angle = arc_tan2(objX - partnerX, objH - partnerH);
 
     /* degrees (8.8) to a 16-bit binary angle */
@@ -1565,7 +1566,7 @@ static void heroes_in_front_step(struct TaskNode *task)
                 luigi->sprite->depth++;
             else if (luigiDepth < marioDepth)
                 mario->sprite->depth++;
-            else if (mario->posY < luigi->posY)
+            else if (mario->pos.y < luigi->pos.y)
                 mario->sprite->depth++;
             else
                 luigi->sprite->depth++;

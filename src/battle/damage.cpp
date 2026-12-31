@@ -93,7 +93,7 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
                 {
                     /* the hero lands on spikes */
                     hit_apply(target, actor, rand_below(3, mt19937_next()) + 1, HURT_UPWARDS,
-                              actor->posX / ONE_PIXEL, actor->posZ / ONE_PIXEL, hit & HIT_PIERCES);
+                              actor->pos.x / ONE_PIXEL, actor->pos.z / ONE_PIXEL, hit & HIT_PIERCES);
                 }
                 else
                 {
@@ -309,12 +309,12 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
 
     if ((hit & HIT_POPUP_ON_BODY) != 0)
     {
-        x = target->posX / ONE_PIXEL + target->ofsX;
-        z = target->posZ / ONE_PIXEL + target->ofsZ;
+        x = target->pos.x / ONE_PIXEL + target->ofsX;
+        z = target->pos.z / ONE_PIXEL + target->ofsZ;
     }
     else
     {
-        x = target->posX / ONE_PIXEL + target->ofsX;
+        x = target->pos.x / ONE_PIXEL + target->ofsX;
         z = 0;
     }
 
@@ -390,7 +390,7 @@ s32 enemy_attack_hit(struct Actor *enemy, struct Actor *target, s32 face)
         target->dh = pose;
     }
 
-    hit_apply(enemy, target, amount, pose, target->posX / ONE_PIXEL, target->posZ / ONE_PIXEL, 0);
+    hit_apply(enemy, target, amount, pose, target->pos.x / ONE_PIXEL, target->pos.z / ONE_PIXEL, 0);
     if (!target->part->staysUp && target->part->hp == 0)
     {
         enemy_defeat(target);
@@ -435,9 +435,9 @@ u32 poison_hurt(struct Actor *actor)
 
     actor->damage = amount;
     actor->popupKind = POPUP_POISON;
-    actor->popupX = actor->posX / ONE_PIXEL + actor->part->setup->ofsX;
-    actor->popupY = actor->posY / ONE_PIXEL + actor->part->setup->ofsY;
-    actor->popupZ = actor->posZ / ONE_PIXEL + actor->part->setup->ofsZ;
+    actor->popupX = actor->pos.x / ONE_PIXEL + actor->part->setup->ofsX;
+    actor->popupY = actor->pos.y / ONE_PIXEL + actor->part->setup->ofsY;
+    actor->popupZ = actor->pos.z / ONE_PIXEL + actor->part->setup->ofsZ;
 
     if (battler->id < 0)
     {
@@ -574,7 +574,7 @@ void hit_apply(struct Actor *attacker, struct Actor *target, s32 amount, s32 row
     target->damage = amount;
     target->popupKind = popupKind;
     target->popupX = popupX;
-    target->popupY = target->posY / ONE_PIXEL;
+    target->popupY = target->pos.y / ONE_PIXEL;
     target->popupZ = popupZ;
 }
 
@@ -666,7 +666,7 @@ static void hit_apply_to_bro(struct Actor *attacker, struct Actor *target, s32 d
     target->damage = damage;
     target->popupKind = popupKind;
     target->popupX = popupX;
-    target->popupY = target->posY / ONE_PIXEL;
+    target->popupY = target->pos.y / ONE_PIXEL;
     target->popupZ = popupZ;
     gWorld->heroHurt = 1;
     battle_raise_events(BATTLE_EVENT_BRO_HIT);
@@ -926,26 +926,26 @@ static s32 bro_attack_damage(struct Actor *obj, struct Actor *target, s32 hit)
                 break;
 
             case 4:
-                if (obj->count == 0)
+                if (obj->pos.count == 0)
                     scale = 0x180;
-                else if (obj->count <= 2)
+                else if (obj->pos.count <= 2)
                     scale = 0x66;
-                else if (obj->count <= 4)
+                else if (obj->pos.count <= 4)
                     scale = 0x33;
-                else if (obj->count <= 6)
+                else if (obj->pos.count <= 6)
                     scale = 0x19;
                 else
                     scale = 0xC;
                 break;
 
             case 5:
-                if (obj->count == 0)
+                if (obj->pos.count == 0)
                     scale = 0x200;
-                else if (obj->count <= 2)
+                else if (obj->pos.count <= 2)
                     scale = 0x99;
-                else if (obj->count <= 4)
+                else if (obj->pos.count <= 4)
                     scale = 0x4C;
-                else if (obj->count <= 6)
+                else if (obj->pos.count <= 6)
                     scale = 0x33;
                 else
                     scale = 0x19;
@@ -1183,20 +1183,20 @@ static s32 bro_attack_damage(struct Actor *obj, struct Actor *target, s32 hit)
                 scale = 0x200;
                 break;
             case 4:
-                if (obj->count == 0)
+                if (obj->pos.count == 0)
                     scale = 0x180;
                 else
                     scale = 7;
                 break;
 
             case 5:
-                if (obj->count == 0)
+                if (obj->pos.count == 0)
                     scale = 0x233;
-                else if (obj->count <= 2)
+                else if (obj->pos.count <= 2)
                     scale = 0x66;
-                else if (obj->count <= 4)
+                else if (obj->pos.count <= 4)
                     scale = 0x33;
-                else if (obj->count <= 6)
+                else if (obj->pos.count <= 6)
                     scale = 0x19;
                 else
                     scale = 0xC;

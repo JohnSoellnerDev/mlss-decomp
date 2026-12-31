@@ -141,9 +141,9 @@ static void ice_block_grow(struct Actor *obj)
     s32 fullScale;
     u32 button;
 
-    obj->posX = obj->part->body.posX;
-    obj->posY = obj->part->body.posY;
-    obj->posZ = obj->part->body.posZ;
+    obj->pos.x = obj->part->body.pos.x;
+    obj->pos.y = obj->part->body.pos.y;
+    obj->pos.z = obj->part->body.pos.z;
     obj->sprite->scaleY += 4;
     scale = obj->sprite->scaleY;
 
@@ -167,11 +167,11 @@ static void ice_block_grow(struct Actor *obj)
 
     effect_spawn_at(EFFECT_ICE_CHIPPED, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                     obj->baseZ / ONE_PIXEL, obj);
-    path_set_end(obj, obj->posX / ONE_PIXEL, obj->posY / ONE_PIXEL, obj->posZ / ONE_PIXEL, fullScale);
+    path_set_end(obj, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL, obj->pos.z / ONE_PIXEL, fullScale);
     obj->part->body.hold = 0;
     sprite_set_action(&obj->part->body, HERO_JUMP, SAME_SPRITE, 0);
     obj->part->body.hold = 1;
-    obj->part->body.posZ = obj->posZ += 2 * ONE_PIXEL;
+    obj->part->body.pos.z = obj->pos.z += 2 * ONE_PIXEL;
 
     obj->state = ice_block_land;
 }
@@ -206,15 +206,15 @@ static void jojora_breath_inhale(struct Actor *obj)
 
 static void ice_block_land(struct Actor *obj)
 {
-    s32 height = obj->posZ - 0xCC;
+    s32 height = obj->pos.z - 0xCC;
     struct ActorPart *part;
 
     if (height < 0)
         height = 0;
 
     part = obj->part;
-    obj->posZ = height;
-    part->body.posZ = height;
+    obj->pos.z = height;
+    part->body.pos.z = height;
 
     if (height == 0)
     {

@@ -59,13 +59,13 @@ static void super_fly_hop_approach_fly(struct Actor *obj)
     obj->dy = obj->dy * 0xFD / 256;
     obj->dh += obj->dhStep;
 
-    obj->posX = obj->baseX + obj->dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    obj->pos.x = obj->baseX + obj->dx;
+    obj->pos.y = obj->baseY + obj->dy;
+    obj->pos.z = obj->baseZ + obj->dh;
 
-    if (obj->dh <= 0 && obj->posZ <= obj->ground)
+    if (obj->dh <= 0 && obj->pos.z <= obj->ground)
     {
-        obj->posZ = obj->ground;
+        obj->pos.z = obj->ground;
         sprite_set_action(obj, SUPER_FLY_LANDS, SAME_SPRITE, 0);
         obj->work[HOPS_LEFT] = rand_below(3, mt19937_next());
         obj->timer = 8;
@@ -110,13 +110,13 @@ static void super_fly_hop_halfway_fly(struct Actor *obj)
     obj->dy = obj->dy * 0xFD / 256;
     obj->dh += obj->dhStep;
 
-    obj->posX = obj->baseX + obj->dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    obj->pos.x = obj->baseX + obj->dx;
+    obj->pos.y = obj->baseY + obj->dy;
+    obj->pos.z = obj->baseZ + obj->dh;
 
-    if (obj->dh <= 0 && obj->posZ <= obj->ground)
+    if (obj->dh <= 0 && obj->pos.z <= obj->ground)
     {
-        obj->posZ = obj->ground;
+        obj->pos.z = obj->ground;
         sprite_set_action(obj, SUPER_FLY_LANDS, SAME_SPRITE, 0);
         obj->timer = 8;
         obj->state = super_fly_hop_onto_hero;
@@ -148,13 +148,13 @@ static void super_fly_hop_onto_hero_fly(struct Actor *obj)
     obj->dy = obj->dy * 0xFD / 256;
     obj->dh += obj->dhStep;
 
-    obj->posX = obj->baseX + obj->dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    obj->pos.x = obj->baseX + obj->dx;
+    obj->pos.y = obj->baseY + obj->dy;
+    obj->pos.z = obj->baseZ + obj->dh;
 
-    if (obj->dh <= 0 && obj->posZ <= obj->ground)
+    if (obj->dh <= 0 && obj->pos.z <= obj->ground)
     {
-        obj->posZ = obj->ground;
+        obj->pos.z = obj->ground;
         sprite_set_action(obj, SUPER_FLY_LANDS, SAME_SPRITE, 0);
         obj->timer = 16;
         obj->state = super_fly_hop_home;
@@ -189,11 +189,11 @@ static void super_fly_hop_home_fly(struct Actor *obj)
     obj->dy = obj->dy * 0xFD / 256;
     obj->dh += obj->dhStep;
 
-    obj->posX = obj->baseX + obj->dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    obj->pos.x = obj->baseX + obj->dx;
+    obj->pos.y = obj->baseY + obj->dy;
+    obj->pos.z = obj->baseZ + obj->dh;
 
-    if (obj->dh <= 0 && obj->posZ <= obj->ground)
+    if (obj->dh <= 0 && obj->pos.z <= obj->ground)
         actor_end_attack(obj);
 }
 
@@ -203,11 +203,11 @@ static void super_fly_hop_in_place_fly(struct Actor *obj)
     obj->dy = obj->dy * 0xFD / 256;
     obj->dh += obj->dhStep;
 
-    obj->posX = obj->baseX + obj->dx;
-    obj->posY = obj->baseY + obj->dy;
-    obj->posZ = obj->baseZ + obj->dh;
+    obj->pos.x = obj->baseX + obj->dx;
+    obj->pos.y = obj->baseY + obj->dy;
+    obj->pos.z = obj->baseZ + obj->dh;
 
-    if (obj->dh <= 0 && obj->posZ <= obj->ground)
+    if (obj->dh <= 0 && obj->pos.z <= obj->ground)
     {
         obj->timer = 8;
         obj->state = super_fly_hop_next;

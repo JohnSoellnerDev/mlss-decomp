@@ -417,7 +417,7 @@ void soul_hand_go_home(struct Actor *obj)
 {
     struct Actor *hand = obj->child->child;
 
-    path_set_end(hand, hand->vx, hand->vy, hand->vz, 0x100);
+    path_set_end(hand, hand->pos.vx, hand->pos.vy, hand->pos.vz, 0x100);
     path_set_speed(hand, 0x400);
     sprite_set_action(hand, SOUL_HAND_FLIES_HOME, SAME_SPRITE, 0);
     contact_list_remove(hand);

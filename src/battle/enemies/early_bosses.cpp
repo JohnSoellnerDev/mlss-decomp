@@ -207,8 +207,8 @@ static void bowser_fire_start(struct Actor *obj)
         sprite_set_action(obj, BOWSER_BREATHES_FIRE, SAME_SPRITE, 0);
         play_sound(SE_FLARE, -1);
         obj->sprite->endMode = ANIM_LOOP;
-        obj->child = actor_spawn(obj->part, SPRITE_BOWSER_FIRE, obj->posX / ONE_PIXEL, obj->posY / ONE_PIXEL,
-                                 obj->posZ / ONE_PIXEL, obj->sprite->flipX, 1);
+        obj->child = actor_spawn(obj->part, SPRITE_BOWSER_FIRE, obj->pos.x / ONE_PIXEL,
+                                 obj->pos.y / ONE_PIXEL, obj->pos.z / ONE_PIXEL, obj->sprite->flipX, 1);
         sprite_set_action(obj->child, BOWSER_FIRE_GROWS, SAME_SPRITE, 0);
         obj->child->sprite->endMode = ANIM_HOLD_LAST;
 
@@ -313,7 +313,7 @@ static void bowser_fire_burn(struct Actor *obj)
 {
     struct Actor *target = obj->target;
 
-    if (!target->hurt && target->posZ == 0)
+    if (!target->hurt && target->pos.z == 0)
         enemy_attack_hit(obj, target, FACE_UNKNOWN);
     if (obj->timer-- <= 0)
     {
@@ -373,8 +373,8 @@ static void fawful_shoot_mario_fire(struct Actor *obj)
         struct Actor *shot;
 
         target = obj->target;
-        shot = actor_spawn(obj->part, SPRITE_ENERGY_BALL, obj->posX / ONE_PIXEL - 12, obj->posY / ONE_PIXEL,
-                           obj->posZ / ONE_PIXEL + 50, 1, 1);
+        shot = actor_spawn(obj->part, SPRITE_ENERGY_BALL, obj->pos.x / ONE_PIXEL - 12, obj->pos.y / ONE_PIXEL,
+                           obj->pos.z / ONE_PIXEL + 50, 1, 1);
         shot_attach(obj, shot);
 
         shot->targetX = target->part->homeX;
@@ -417,8 +417,8 @@ static void fawful_shoot_luigi_fire(struct Actor *obj)
         struct Actor *shot;
 
         target = obj->target;
-        shot = actor_spawn(obj->part, SPRITE_ENERGY_BALL, obj->posX / ONE_PIXEL - 12, obj->posY / ONE_PIXEL,
-                           obj->posZ / ONE_PIXEL + 50, 1, 1);
+        shot = actor_spawn(obj->part, SPRITE_ENERGY_BALL, obj->pos.x / ONE_PIXEL - 12, obj->pos.y / ONE_PIXEL,
+                           obj->pos.z / ONE_PIXEL + 50, 1, 1);
         shot_attach(obj, shot);
 
         shot->targetX = target->part->homeX;
@@ -611,9 +611,9 @@ static void dragohoho_spit_mario_fire(struct Actor *obj)
         obj->state = dragohoho_spit_mario_end;
         play_sound(SE_ENEMY_SHOOT, -1);
 
-        x = obj->posX / ONE_PIXEL;
-        y = obj->posY / ONE_PIXEL;
-        z = obj->posZ / ONE_PIXEL;
+        x = obj->pos.x / ONE_PIXEL;
+        y = obj->pos.y / ONE_PIXEL;
+        z = obj->pos.z / ONE_PIXEL;
         target = obj->target;
         shot = actor_spawn(obj->part, SPRITE_DRAGOHOHO_SHOT, x - 12, y, z + 50, 1, 1);
         effect_spawn_at(EFFECT_DRAGOHOHO_SPITS, x, y, z, obj);
@@ -642,8 +642,8 @@ static void dragohoho_shot_land(struct Actor *shot)
     if (shot->motionLeft == 0)
     {
         play_sound(SE_SHOT_BURST, -1);
-        effect_spawn_at(EFFECT_DRAGOHOHO_SHOT_BREAKS, shot->posX / ONE_PIXEL, shot->posY / ONE_PIXEL,
-                        shot->posZ / ONE_PIXEL, shot);
+        effect_spawn_at(EFFECT_DRAGOHOHO_SHOT_BREAKS, shot->pos.x / ONE_PIXEL, shot->pos.y / ONE_PIXEL,
+                        shot->pos.z / ONE_PIXEL, shot);
         actor_release(shot);
     }
 }
@@ -662,9 +662,9 @@ static void dragohoho_spit_luigi_fire(struct Actor *obj)
         obj->state = dragohoho_spit_luigi_end;
         play_sound(SE_ENEMY_SHOOT, -1);
 
-        x = obj->posX / ONE_PIXEL;
-        y = obj->posY / ONE_PIXEL;
-        z = obj->posZ / ONE_PIXEL;
+        x = obj->pos.x / ONE_PIXEL;
+        y = obj->pos.y / ONE_PIXEL;
+        z = obj->pos.z / ONE_PIXEL;
         target = obj->target;
         shot = actor_spawn(obj->part, SPRITE_DRAGOHOHO_SHOT, x - 10, y, z + 40, 1, 1);
         effect_spawn_at(EFFECT_DRAGOHOHO_SPITS, x, y, z, obj);
@@ -776,9 +776,9 @@ static void dragohoho_stone_mario_fire(struct Actor *obj)
         obj->state = dragohoho_stone_mario_end;
         play_sound(SE_ENEMY_SHOOT, -1);
 
-        x = obj->posX / ONE_PIXEL;
-        y = obj->posY / ONE_PIXEL;
-        z = obj->posZ / ONE_PIXEL;
+        x = obj->pos.x / ONE_PIXEL;
+        y = obj->pos.y / ONE_PIXEL;
+        z = obj->pos.z / ONE_PIXEL;
         target = obj->target;
         shot = actor_spawn(obj->part, SPRITE_DRAGOHOHO_SHOT, x - 12, y, z + 50, 1, 1);
         effect_spawn_at(EFFECT_DRAGOHOHO_SPITS_STONE, x, y, z, obj);
@@ -848,9 +848,9 @@ static void dragohoho_stone_luigi_fire(struct Actor *obj)
         obj->state = dragohoho_stone_luigi_end;
         play_sound(SE_ENEMY_SHOOT, -1);
 
-        x = obj->posX / ONE_PIXEL;
-        y = obj->posY / ONE_PIXEL;
-        z = obj->posZ / ONE_PIXEL;
+        x = obj->pos.x / ONE_PIXEL;
+        y = obj->pos.y / ONE_PIXEL;
+        z = obj->pos.z / ONE_PIXEL;
         target = obj->target;
         shot = actor_spawn(obj->part, SPRITE_DRAGOHOHO_SHOT, x - 10, y, z + 22, 1, 1);
         effect_spawn_at(EFFECT_DRAGOHOHO_SPITS_STONE, x, y, z, obj);
@@ -980,7 +980,7 @@ static s32 beam_stretch(struct Actor *obj)
         s32 ofsY = endY - startY;
         s32 ofsH = endH - startH;
 
-        for (node = (struct SpriteNode *)&obj->nodes, odd = 1; node != NULL; node = node->next, odd += 2)
+        for (node = &obj->pos, odd = 1; node != NULL; node = node->next, odd += 2)
         {
             node->x = startX + DIV(ofsX * odd, 26);
             node->y = startY + DIV(ofsY * odd, 26);
@@ -1006,7 +1006,7 @@ static s32 beam_stretch(struct Actor *obj)
         stepY *= speed;
         stepH *= speed;
         dist *= 13;
-        for (node = (struct SpriteNode *)&obj->nodes, odd = 1; node != NULL; node = node->next, odd += 2)
+        for (node = &obj->pos, odd = 1; node != NULL; node = node->next, odd += 2)
         {
             node->x = startX + DIV(stepX * odd, dist);
             node->y = startY + DIV(stepY * odd, dist);
@@ -1044,19 +1044,19 @@ static void pillar_beam_shoot(struct Actor *obj)
     {
         /* Creates the beam of a Hoohooros or a Pillar at its eyes. */
         struct Actor *beam;
-        beam = actor_spawn(obj->part, SPRITE_BEAM, obj->posX / ONE_PIXEL - 10, obj->posY / ONE_PIXEL,
-                           obj->posZ / ONE_PIXEL + 24, obj->sprite->flipX, 1);
+        beam = actor_spawn(obj->part, SPRITE_BEAM, obj->pos.x / ONE_PIXEL - 10, obj->pos.y / ONE_PIXEL,
+                           obj->pos.z / ONE_PIXEL + 24, obj->sprite->flipX, 1);
         beam_init(obj, beam);
 
         draw_node_take_for_actor(beam);
         beam->node->layer = gWorld->affineNext--;
 
         /* The nodes of a beam, all at its start */
-        struct SpriteNode *link = (struct SpriteNode *)&beam->nodes;
+        struct SpriteNode *link = &beam->pos;
         s32 i;
         for (i = 0; i < 11; i++)
         {
-            link->next = sprite_node_alloc(beam->posX, beam->posY, beam->posZ);
+            link->next = sprite_node_alloc(beam->pos.x, beam->pos.y, beam->pos.z);
             link = link->next;
         }
         link->next = NULL;
@@ -1161,7 +1161,7 @@ static void pillar_beam_burn(struct Actor *obj)
 {
     struct Actor *target = obj->target;
 
-    if (!target->hurt && target->posZ == 0)
+    if (!target->hurt && target->pos.z == 0)
         enemy_attack_hit(obj, target, FACE_UNKNOWN);
     if (obj->timer-- <= 0)
     {
@@ -1188,21 +1188,21 @@ static void hoohooros_beam_shoot(struct Actor *obj)
 
     if (obj->timer-- <= 0)
     {
-        beam = actor_spawn(obj->part, SPRITE_BEAM, obj->posX / ONE_PIXEL - 10, obj->posY / ONE_PIXEL,
-                           obj->posZ / ONE_PIXEL + 24, obj->sprite->flipX, 1);
+        beam = actor_spawn(obj->part, SPRITE_BEAM, obj->pos.x / ONE_PIXEL - 10, obj->pos.y / ONE_PIXEL,
+                           obj->pos.z / ONE_PIXEL + 24, obj->sprite->flipX, 1);
 
         beam_init(obj, beam);
 
-        link = (struct SpriteNode *)&beam->nodes;
+        link = &beam->pos;
         beam->node = draw_node_take();
         beam->node->sprite = beam->sprite;
         beam->node->chain = link;
         beam->node->layer = gWorld->affineNext--;
 
-        link = (struct SpriteNode *)&beam->nodes;
+        link = &beam->pos;
         for (i = 0; i < 11; i++)
         {
-            link->next = sprite_node_alloc(beam->posX, beam->posY, beam->posZ);
+            link->next = sprite_node_alloc(beam->pos.x, beam->pos.y, beam->pos.z);
             link = link->next;
         }
 
@@ -1425,10 +1425,10 @@ static void tolstar_throw_release(struct Actor *obj)
         play_sound(SE_ENEMY_ROLL, -1);
         target = obj->target;
 
-        x = obj->posX / ONE_PIXEL - ball_offset_x(obj);
-        y = obj->posY / ONE_PIXEL + ball_offset_y(obj);
+        x = obj->pos.x / ONE_PIXEL - ball_offset_x(obj);
+        y = obj->pos.y / ONE_PIXEL + ball_offset_y(obj);
 
-        ball = actor_spawn(obj->part, SPRITE_TOLSTAR_BALL, x, y, obj->posZ / ONE_PIXEL, 1, 1);
+        ball = actor_spawn(obj->part, SPRITE_TOLSTAR_BALL, x, y, obj->pos.z / ONE_PIXEL, 1, 1);
         shot_attach(obj, ball);
 
         ball->attack = obj->attack;
@@ -1539,15 +1539,15 @@ static void spike_ball_first_hop(struct Actor *obj)
 
     obj->dh += obj->dhStep;
 
-    obj->posX += obj->dx;
-    obj->posY += obj->dy;
-    obj->posZ += obj->dh;
+    obj->pos.x += obj->dx;
+    obj->pos.y += obj->dy;
+    obj->pos.z += obj->dh;
 
-    if (obj->targetZ >= obj->posZ)
+    if (obj->targetZ >= obj->pos.z)
     {
-        obj->posX = obj->targetX;
-        obj->posY = obj->targetY;
-        obj->posZ = obj->targetZ;
+        obj->pos.x = obj->targetX;
+        obj->pos.y = obj->targetY;
+        obj->pos.z = obj->targetZ;
         target = obj->target;
         dx = (target->part->homeX - obj->baseX) / 4;
         dy = (target->part->homeY - obj->baseY) / 4;
@@ -1570,14 +1570,14 @@ static void spike_ball_first_hop(struct Actor *obj)
 static void spike_ball_second_hop(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
-    obj->posX += obj->dx;
-    obj->posY += obj->dy;
+    obj->pos.x += obj->dx;
+    obj->pos.y += obj->dy;
 
-    obj->posZ += obj->dh;
-    if (obj->targetZ >= obj->posZ)
+    obj->pos.z += obj->dh;
+    if (obj->targetZ >= obj->pos.z)
     {
-        effect_spawn_at(EFFECT_TOLSTAR_BALL_BURSTS, obj->posX / ONE_PIXEL, obj->posY / ONE_PIXEL,
-                        obj->posZ / ONE_PIXEL, obj);
+        effect_spawn_at(EFFECT_TOLSTAR_BALL_BURSTS, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL,
+                        obj->pos.z / ONE_PIXEL, obj);
         sound_stop_song(SE_ENEMY_ROLL);
         play_sound(SE_SHOT_BURST, -1);
         actor_release(obj);
@@ -1616,9 +1616,9 @@ static void hoohooros_beam_end(struct Actor *obj)
 /* Keeps the whole way as its velocity. */
 static void sweep_beam_sweep(struct Actor *obj)
 {
-    obj->dx = obj->posX - obj->baseX;
-    obj->dy = obj->posY - obj->baseY;
-    obj->dh = obj->posZ - obj->baseZ;
+    obj->dx = obj->pos.x - obj->baseX;
+    obj->dy = obj->pos.y - obj->baseY;
+    obj->dh = obj->pos.z - obj->baseZ;
     obj->state = sweep_beam_past;
 }
 
@@ -1634,9 +1634,9 @@ static void sweep_beam_past(struct Actor *obj)
 
 static void sweep_beam_move_on(struct Actor *obj)
 {
-    obj->posX += obj->dx;
-    obj->posY += obj->dy;
-    obj->posZ += obj->dh;
+    obj->pos.x += obj->dx;
+    obj->pos.y += obj->dy;
+    obj->pos.z += obj->dh;
 }
 
 s32 tolstar_throw_low_mario(struct Actor *obj)

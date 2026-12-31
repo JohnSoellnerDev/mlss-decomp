@@ -30,12 +30,12 @@ static inline void flee_set_tuning(struct Actor *self)
     s32 over;
     s32 quarter;
 
-    if (self->part->speed >= self->vz)
+    if (self->part->speed >= self->pos.vz)
         gWorkBuf->flee.speedFactor = 3;
     else
         gWorkBuf->flee.speedFactor = 2;
 
-    speed = (self->part->speed << 8) / self->vz * gWorkBuf->flee.speedFactor / 256;
+    speed = (self->part->speed << 8) / self->pos.vz * gWorkBuf->flee.speedFactor / 256;
     gWorkBuf->flee.runBase = 0;
     gWorkBuf->flee.runRandom = 1;
 
@@ -51,7 +51,7 @@ static inline void flee_set_tuning(struct Actor *self)
         gWorkBuf->flee.runRandom = 0;
     }
 
-    gWorkBuf->flee.speedRatio = ((self->part->speed << 8) / self->vz + 0x100) / 256;
+    gWorkBuf->flee.speedRatio = ((self->part->speed << 8) / self->pos.vz + 0x100) / 256;
     if (gWorkBuf->flee.speedRatio > 4)
         gWorkBuf->flee.speedRatio = 4;
     if (gWorkBuf->flee.speedRatio <= 0)
@@ -62,21 +62,21 @@ static inline void flee_set_tuning(struct Actor *self)
     if (gWorkBuf->flee.coinDelay < 4)
         gWorkBuf->flee.coinDelay = 4;
 
-    gWorkBuf->flee.coinDelayRange = 10 - (self->vx - self->part->level);
+    gWorkBuf->flee.coinDelayRange = 10 - (self->pos.vx - self->part->level);
     if (gWorkBuf->flee.coinDelayRange < 4)
         gWorkBuf->flee.coinDelayRange = 4;
     if (gWorkBuf->flee.coinDelayRange > 14)
         gWorkBuf->flee.coinDelayRange = 14;
 
     gWorkBuf->flee.stumbleFrames =
-        (self->part->stache << 8) / (self->vy + self->vx * 51 / 256) * 70 / 256 + 50;
-    gWorkBuf->flee.stumbleStep = self->part->stache - self->vy;
+        (self->part->stache << 8) / (self->pos.vy + self->pos.vx * 51 / 256) * 70 / 256 + 50;
+    gWorkBuf->flee.stumbleStep = self->part->stache - self->pos.vy;
     if (gWorkBuf->flee.stumbleStep < 4)
         gWorkBuf->flee.stumbleStep = 4;
     if (gWorkBuf->flee.stumbleStep > 8)
         gWorkBuf->flee.stumbleStep = 8;
 
-    over = self->vx - self->part->level;
+    over = self->pos.vx - self->part->level;
     if (over < 0)
         over = 0;
     gWorkBuf->flee.stumbleCoins = self->part->level / 2 + over * (self->part->level * 25 + 192) / 256;
@@ -116,8 +116,8 @@ u32 flee_start(struct Actor *self)
     luigi->motionSpeed = 0x100;
     mario->motionSpeed = 0x100;
     self->state = flee_init;
-    luigi->count = 0;
-    mario->count = 0;
+    luigi->pos.count = 0;
+    mario->pos.count = 0;
     heroes_draw_in_front(target);
 
     return 1;
@@ -148,9 +148,9 @@ static void flee_init(struct Actor *self)
         }
     }
 
-    mario->vx = luigi->vx = DIV(levels, count);
-    mario->vy = luigi->vy = DIV(staches, count);
-    mario->vz = luigi->vz = DIV(speeds, count);
+    mario->pos.vx = luigi->pos.vx = DIV(levels, count);
+    mario->pos.vy = luigi->pos.vy = DIV(staches, count);
+    mario->pos.vz = luigi->pos.vz = DIV(speeds, count);
 
     flee_set_tuning(self);
 
@@ -271,7 +271,7 @@ static void flee_run(struct Actor *self)
         rnd = rand_below(gWorkBuf->flee.speedFactor, mt19937_next());
         self->work[FLEE_X] -= (s32)((gWorkBuf->flee.runBase * 1.4 +
                                      gWorkBuf->flee.runRandom * (rnd * 0.5 + 0.3 +
-                                                                 ((self->part->speed << 8) / self->vz) *
+                                                                 ((self->part->speed << 8) / self->pos.vz) *
                                                                      gWorkBuf->flee.speedFactor / 256)) *
                                     256.0);
         if (self->sprite->anim != FLEE_SPRINT)
@@ -283,14 +283,14 @@ static void flee_run(struct Actor *self)
 
     self->work[FLEE_X] -= 25;
 
-    self->posX -= 2 * ONE_PIXEL;
-    if (self->posX < self->work[FLEE_X])
-        self->posX = self->work[FLEE_X];
+    self->pos.x -= 2 * ONE_PIXEL;
+    if (self->pos.x < self->work[FLEE_X])
+        self->pos.x = self->work[FLEE_X];
 
     stopX = gWorld->battleMap->camera_x() * ONE_PIXEL + 12 * ONE_PIXEL;
-    if (stopX >= self->posX)
+    if (stopX >= self->pos.x)
     {
-        self->posX = stopX;
+        self->pos.x = stopX;
         hero_hide_button(self);
         if (self->side == SIDE_HERO || self->side == SIDE_ENEMY)
         {

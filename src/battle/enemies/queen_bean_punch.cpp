@@ -214,9 +214,9 @@ static void queen_bean_throw_bean(struct Actor *obj)
         bean = actor_spawn_child(obj, SPRITE_BEANIE_BEAN, NULL);
 
         /* Moves an object from where it appeared, in pixels. */
-        bean->posX = bean->baseX += -12 * ONE_PIXEL;
-        bean->posY = bean->baseY += 2 * ONE_PIXEL;
-        bean->posZ = bean->baseZ += 48 * ONE_PIXEL;
+        bean->pos.x = bean->baseX += -12 * ONE_PIXEL;
+        bean->pos.y = bean->baseY += 2 * ONE_PIXEL;
+        bean->pos.z = bean->baseZ += 48 * ONE_PIXEL;
 
         bean->motionSpeed = 0x100;
         bean->state = beanie_bean_start;
@@ -238,9 +238,9 @@ static void beanie_bean_start(struct Actor *bean)
     bean->targetX = bro->homeX;
     bean->targetY = bro->homeY;
     bean->targetZ = 8 * ONE_PIXEL;
-    bean->vx = bean->baseX / ONE_PIXEL;
-    bean->vy = bean->baseY / ONE_PIXEL;
-    bean->vz = bean->baseZ / ONE_PIXEL;
+    bean->pos.vx = bean->baseX / ONE_PIXEL;
+    bean->pos.vy = bean->baseY / ONE_PIXEL;
+    bean->pos.vz = bean->baseZ / ONE_PIXEL;
 
     s32 dx = bean->targetX - bean->baseX;
     s32 dy = bean->targetY - bean->baseY;
@@ -263,35 +263,35 @@ static void beanie_bean_start(struct Actor *bean)
 /* It is gone when it has left the screen on the left. */
 static void beanie_bean_bounce(struct Actor *bean)
 {
-    bean->posX = bean->dx * bean->timer * ONE_PIXEL / bean->dh + bean->vx * ONE_PIXEL;
-    bean->posY = bean->dy * bean->timer * ONE_PIXEL / bean->dh + bean->vy * ONE_PIXEL;
-    bean->posZ += bean->arcHeight;
+    bean->pos.x = bean->dx * bean->timer * ONE_PIXEL / bean->dh + bean->pos.vx * ONE_PIXEL;
+    bean->pos.y = bean->dy * bean->timer * ONE_PIXEL / bean->dh + bean->pos.vy * ONE_PIXEL;
+    bean->pos.z += bean->arcHeight;
     bean->arcHeight -= 0xCC;
     bean->sprite->rotation += 2892;
     bean->timer++;
 
-    if (bean->posZ <= 8 * ONE_PIXEL)
+    if (bean->pos.z <= 8 * ONE_PIXEL)
     {
-        bean->posZ = 8 * ONE_PIXEL;
+        bean->pos.z = 8 * ONE_PIXEL;
         bean->arcHeight = -(bean->arcHeight << 8) / 0x180;
         play_sound(SE_BEANIE_BEAN_BOUNCES, -1);
     }
 
-    if (bean->posX / ONE_PIXEL <= -32)
+    if (bean->pos.x / ONE_PIXEL <= -32)
         actor_release(bean);
 }
 
 static void beanie_bean_fly_back(struct Actor *bean)
 {
-    bean->posX = bean->dx * bean->timer * ONE_PIXEL / bean->dh + bean->vx * ONE_PIXEL;
-    bean->posY = bean->dy * bean->timer * ONE_PIXEL / bean->dh + bean->vy * ONE_PIXEL;
+    bean->pos.x = bean->dx * bean->timer * ONE_PIXEL / bean->dh + bean->pos.vx * ONE_PIXEL;
+    bean->pos.y = bean->dy * bean->timer * ONE_PIXEL / bean->dh + bean->pos.vy * ONE_PIXEL;
     bean->sprite->rotation -= 2892;
 
     bean->timer++;
     if (bean->dh <= bean->timer)
     {
-        bean->posX = bean->targetX;
-        bean->posY = bean->targetY;
+        bean->pos.x = bean->targetX;
+        bean->pos.y = bean->targetY;
         bean->state = beanie_bean_hatch;
     }
 }
@@ -304,9 +304,9 @@ static void beanie_bean_hatch(struct Actor *bean)
     beanie = gWorld->slots[bean->work[BEAN_SLOT]];
     body = &beanie->body;
     beanie->sprite->flipX = beanie->flip;
-    body->posX = beanie->homeX;
-    body->posY = beanie->homeY;
-    body->posZ = beanie->homeZ;
+    body->pos.x = beanie->homeX;
+    body->pos.y = beanie->homeY;
+    body->pos.z = beanie->homeZ;
 
     sprite_set_action(body, REST_ACTION, OWN_SPRITE, 0);
     sprite_show(body->sprite);
@@ -329,7 +329,7 @@ static s32 beanie_bean_on_jump(struct Actor *bean, struct Actor *bro, s32 face)
     if (hit != CONTACT_PARRIED)
         return hit;
 
-    bean->posZ = 8 * ONE_PIXEL;
+    bean->pos.z = 8 * ONE_PIXEL;
     bean->arcHeight = 0;
 
     slot = bean->work[BEAN_SLOT];
@@ -345,8 +345,8 @@ static s32 beanie_bean_on_jump(struct Actor *bean, struct Actor *bro, s32 face)
         bean->targetX = part->homeX;
         bean->targetY = part->homeY;
         bean->targetZ = part->homeZ;
-        bean->vx = bean->baseX / ONE_PIXEL;
-        bean->vy = bean->baseY / ONE_PIXEL;
+        bean->pos.vx = bean->baseX / ONE_PIXEL;
+        bean->pos.vy = bean->baseY / ONE_PIXEL;
 
         s32 dx = bean->targetX - bean->baseX;
         s32 dy = bean->targetY - bean->baseY;

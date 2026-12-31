@@ -125,7 +125,7 @@ static void dodge_jump_mario_take_off(struct Actor *self)
 static void dodge_jump_mario_rise(struct Actor *self)
 {
     self->dh += self->dhStep;
-    self->posZ = self->baseZ + self->dh;
+    self->pos.z = self->baseZ + self->dh;
 
     if (self->dh <= 0)
     {
@@ -143,11 +143,11 @@ static void dodge_jump_mario_rise(struct Actor *self)
 static void dodge_jump_mario_fall(struct Actor *self)
 {
     self->dh += self->dhStep;
-    self->posZ = self->baseZ + self->dh;
-    if (self->posZ <= self->part->homeZ)
+    self->pos.z = self->baseZ + self->dh;
+    if (self->pos.z <= self->part->homeZ)
     {
         self->contact = CONTACT_BODY;
-        self->posZ = self->part->homeZ;
+        self->pos.z = self->part->homeZ;
         sprite_set_action(self, HERO_LAND, SPRITE_MARIO, 0);
         self->sprite->endMode = ANIM_HOLD_LAST;
 
@@ -236,7 +236,7 @@ static void dodge_jump_luigi_take_off(struct Actor *self)
 static void dodge_jump_luigi_rise(struct Actor *self)
 {
     self->dh += self->dhStep;
-    self->posZ = self->baseZ + self->dh;
+    self->pos.z = self->baseZ + self->dh;
 
     if (self->dh <= 0)
     {
@@ -254,11 +254,11 @@ static void dodge_jump_luigi_rise(struct Actor *self)
 static void dodge_jump_luigi_fall(struct Actor *self)
 {
     self->dh += self->dhStep;
-    self->posZ = self->baseZ + self->dh;
-    if (self->posZ <= self->part->homeZ)
+    self->pos.z = self->baseZ + self->dh;
+    if (self->pos.z <= self->part->homeZ)
     {
         self->contact = CONTACT_BODY;
-        self->posZ = self->part->homeZ;
+        self->pos.z = self->part->homeZ;
         sprite_set_action(self, HERO_LAND, SPRITE_LUIGI, 0);
         self->sprite->endMode = ANIM_HOLD_LAST;
 
@@ -530,9 +530,9 @@ static void dodge_hammer_mario_swing(struct Actor *self)
     hammer->side = SIDE_HERO;
     hammer->work[WORK_SWING_ANGLE] += hammer->work[WORK_SWING_SPIN];
     turn = DIV(hammer->work[WORK_SWING_ANGLE], 360);
-    hammer->posX = self->baseX + gCosineTable[turn & 0xFF] / 64 * 22;
+    hammer->pos.x = self->baseX + gCosineTable[turn & 0xFF] / 64 * 22;
     centerZ = self->baseZ + 22 * ONE_PIXEL;
-    hammer->posZ = centerZ + gSineTable[turn & 0xFF] / 64 * 22;
+    hammer->pos.z = centerZ + gSineTable[turn & 0xFF] / 64 * 22;
 
     if (self->sprite->flipX)
         hammer->work[WORK_SWING_SPIN] += 12 * ONE_PIXEL;
@@ -745,9 +745,9 @@ static void dodge_hammer_luigi_swing(struct Actor *self)
     hammer->side = SIDE_HERO;
     hammer->work[WORK_SWING_ANGLE] += hammer->work[WORK_SWING_SPIN];
     turn = DIV(hammer->work[WORK_SWING_ANGLE], 360);
-    hammer->posX = self->baseX + gCosineTable[turn & 0xFF] / 64 * 24;
+    hammer->pos.x = self->baseX + gCosineTable[turn & 0xFF] / 64 * 24;
     centerZ = self->baseZ + 26 * ONE_PIXEL;
-    hammer->posZ = centerZ + gSineTable[turn & 0xFF] / 64 * 24;
+    hammer->pos.z = centerZ + gSineTable[turn & 0xFF] / 64 * 24;
 
     if (self->sprite->flipX)
         hammer->work[WORK_SWING_SPIN] += 0x998;
@@ -800,7 +800,7 @@ static void dodge_hammer_luigi_swing_end(struct Actor *self)
 void float_jump_mario_rise(struct Actor *self)
 {
     self->dh += self->dhStep;
-    self->posZ = self->baseZ + self->dh;
+    self->pos.z = self->baseZ + self->dh;
 
     if (gSys.keys[1].held & A_BUTTON)
         self->dhStep = self->dhStep + ((-0x7A - self->dhStep) * 10) / 256;
@@ -820,18 +820,18 @@ void float_jump_mario_rise(struct Actor *self)
 static void float_jump_mario_fall(struct Actor *self)
 {
     self->dh += self->dhStep;
-    self->posZ = self->baseZ + self->dh;
+    self->pos.z = self->baseZ + self->dh;
 
     if (gSys.keys[1].held & A_BUTTON)
         self->dhStep = self->dhStep + ((-0x7A - self->dhStep) * 10) / 256;
     else
         self->dhStep = -0x7A;
 
-    if (self->posZ > self->part->homeZ)
+    if (self->pos.z > self->part->homeZ)
         return;
 
     self->contact = CONTACT_BODY;
-    self->posZ = self->part->homeZ;
+    self->pos.z = self->part->homeZ;
     sprite_set_action(self, HERO_LAND, SPRITE_MARIO, 0);
     self->sprite->endMode = ANIM_HOLD_LAST;
 
@@ -850,7 +850,7 @@ static void float_jump_mario_land(struct Actor *self)
 void float_jump_luigi_rise(struct Actor *self)
 {
     self->dh += self->dhStep;
-    self->posZ = self->baseZ + self->dh;
+    self->pos.z = self->baseZ + self->dh;
 
     if (gSys.keys[1].held & B_BUTTON)
         self->dhStep = self->dhStep + ((-0x7A - self->dhStep) * 10) / 256;
@@ -870,18 +870,18 @@ void float_jump_luigi_rise(struct Actor *self)
 static void float_jump_luigi_fall(struct Actor *self)
 {
     self->dh += self->dhStep;
-    self->posZ = self->baseZ + self->dh;
+    self->pos.z = self->baseZ + self->dh;
 
     if (gSys.keys[1].held & B_BUTTON)
         self->dhStep = self->dhStep + ((-0x7A - self->dhStep) * 10) / 256;
     else
         self->dhStep = -0x7A;
 
-    if (self->posZ > self->part->homeZ)
+    if (self->pos.z > self->part->homeZ)
         return;
 
     self->contact = CONTACT_BODY;
-    self->posZ = self->part->homeZ;
+    self->pos.z = self->part->homeZ;
     sprite_set_action(self, HERO_LAND, SPRITE_LUIGI, 0);
     self->sprite->endMode = ANIM_HOLD_LAST;
 

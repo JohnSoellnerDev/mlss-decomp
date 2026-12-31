@@ -65,8 +65,8 @@ bool path_step(struct Actor *obj)
     obj->progress = progress;
     if (progress < PATH_END && obj->motionStart != 0)
     {
-        obj->posX = ((obj->targetX >> 16) * progress + (s16)obj->targetX * (PATH_END - progress)) / 64;
-        obj->posY = ((obj->targetY >> 16) * progress + (s16)obj->targetY * (PATH_END - progress)) / 64;
+        obj->pos.x = ((obj->targetX >> 16) * progress + (s16)obj->targetX * (PATH_END - progress)) / 64;
+        obj->pos.y = ((obj->targetY >> 16) * progress + (s16)obj->targetY * (PATH_END - progress)) / 64;
 
         if (obj->ground == 0)
         {
@@ -77,13 +77,13 @@ bool path_step(struct Actor *obj)
             height = parabola_height(progress, obj->dhStep, obj->ground, obj->arcHeight * ONE_PIXEL);
         }
 
-        obj->posZ = height;
+        obj->pos.z = height;
         return true;
     }
 
-    obj->posX = (obj->targetX >> 16) * ONE_PIXEL;
-    obj->posY = (obj->targetY >> 16) * ONE_PIXEL;
-    obj->posZ = (obj->targetZ >> 16) * ONE_PIXEL;
+    obj->pos.x = (obj->targetX >> 16) * ONE_PIXEL;
+    obj->pos.y = (obj->targetY >> 16) * ONE_PIXEL;
+    obj->pos.z = (obj->targetZ >> 16) * ONE_PIXEL;
     obj->arrived = 1;
 
     return false;
@@ -98,22 +98,22 @@ bool path_jump_step(struct Actor *obj)
     obj->progress = progress;
     if (progress < PATH_END)
     {
-        obj->posX = ((obj->targetX >> 16) * progress + (s16)obj->targetX * (PATH_END - progress)) / 64;
-        obj->posY = ((obj->targetY >> 16) * progress + (s16)obj->targetY * (PATH_END - progress)) / 64;
-        obj->posZ = parabola_height(progress, obj->dhStep, obj->ground, obj->arcHeight * ONE_PIXEL);
+        obj->pos.x = ((obj->targetX >> 16) * progress + (s16)obj->targetX * (PATH_END - progress)) / 64;
+        obj->pos.y = ((obj->targetY >> 16) * progress + (s16)obj->targetY * (PATH_END - progress)) / 64;
+        obj->pos.z = parabola_height(progress, obj->dhStep, obj->ground, obj->arcHeight * ONE_PIXEL);
         return true;
     }
 
-    obj->posX = (obj->targetX >> 16) * ONE_PIXEL;
-    obj->posY = (obj->targetY >> 16) * ONE_PIXEL;
+    obj->pos.x = (obj->targetX >> 16) * ONE_PIXEL;
+    obj->pos.y = (obj->targetY >> 16) * ONE_PIXEL;
 
-    obj->posZ = parabola_height(progress, obj->dhStep, obj->ground, obj->arcHeight * ONE_PIXEL);
-    if (obj->posZ < 0)
+    obj->pos.z = parabola_height(progress, obj->dhStep, obj->ground, obj->arcHeight * ONE_PIXEL);
+    if (obj->pos.z < 0)
     {
         /* landed */
-        obj->posX = (obj->targetX >> 16) * ONE_PIXEL;
-        obj->posY = (obj->targetY >> 16) * ONE_PIXEL;
-        obj->posZ = 0;
+        obj->pos.x = (obj->targetX >> 16) * ONE_PIXEL;
+        obj->pos.y = (obj->targetY >> 16) * ONE_PIXEL;
+        obj->pos.z = 0;
         obj->arrived = 1;
         return false;
     }
@@ -139,15 +139,15 @@ bool path_accel_step(struct Actor *obj)
         s32 dy = (obj->targetY >> 16) - (s16)obj->targetY;
         s32 dh = (obj->targetZ >> 16) - (s16)obj->targetZ;
 
-        obj->posX = (s16)obj->targetX * ONE_PIXEL + (dx * dist) / PATH_END;
-        obj->posY = (s16)obj->targetY * ONE_PIXEL + (dy * dist) / PATH_END;
-        obj->posZ = (s16)obj->targetZ * ONE_PIXEL + (dh * dist) / PATH_END;
+        obj->pos.x = (s16)obj->targetX * ONE_PIXEL + (dx * dist) / PATH_END;
+        obj->pos.y = (s16)obj->targetY * ONE_PIXEL + (dy * dist) / PATH_END;
+        obj->pos.z = (s16)obj->targetZ * ONE_PIXEL + (dh * dist) / PATH_END;
         return true;
     }
 
-    obj->posX = (obj->targetX >> 16) * ONE_PIXEL;
-    obj->posY = (obj->targetY >> 16) * ONE_PIXEL;
-    obj->posZ = (obj->targetZ >> 16) * ONE_PIXEL;
+    obj->pos.x = (obj->targetX >> 16) * ONE_PIXEL;
+    obj->pos.y = (obj->targetY >> 16) * ONE_PIXEL;
+    obj->pos.z = (obj->targetZ >> 16) * ONE_PIXEL;
     obj->arrived = 1;
 
     return false;
@@ -161,11 +161,11 @@ bool path_coarse_step(struct Actor *obj)
     obj->timer = obj->progress;
     obj->progress = progress;
 
-    obj->posX = ((obj->targetX >> 16) * progress + (s16)obj->targetX * (PATH_END / 8 - progress)) / 8;
+    obj->pos.x = ((obj->targetX >> 16) * progress + (s16)obj->targetX * (PATH_END / 8 - progress)) / 8;
 
-    obj->posY = ((obj->targetY >> 16) * progress + (s16)obj->targetY * (PATH_END / 8 - progress)) / 8;
+    obj->pos.y = ((obj->targetY >> 16) * progress + (s16)obj->targetY * (PATH_END / 8 - progress)) / 8;
 
-    obj->posZ = ((obj->targetZ >> 16) * progress + (s16)obj->targetZ * (PATH_END / 8 - progress)) / 8;
+    obj->pos.z = ((obj->targetZ >> 16) * progress + (s16)obj->targetZ * (PATH_END / 8 - progress)) / 8;
 
     if (progress < PATH_END / 8)
         return true;

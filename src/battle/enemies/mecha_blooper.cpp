@@ -137,12 +137,12 @@ static void mecha_blooper_launch_part(struct Actor *obj)
                     s32 y = gMechaBlooperPartOffsets[i][1];
                     s32 z = gMechaBlooperPartOffsets[i][2];
 
-                    bullet->posX += x * ONE_PIXEL;
-                    bullet->posY += y * ONE_PIXEL;
-                    bullet->posZ += z * ONE_PIXEL;
+                    bullet->pos.x += x * ONE_PIXEL;
+                    bullet->pos.y += y * ONE_PIXEL;
+                    bullet->pos.z += z * ONE_PIXEL;
 
-                    effect_spawn_at(EFFECT_BULLET_BILL_LAUNCHED, bullet->posX / ONE_PIXEL,
-                                    bullet->posY / ONE_PIXEL, bullet->posZ / ONE_PIXEL, bullet);
+                    effect_spawn_at(EFFECT_BULLET_BILL_LAUNCHED, bullet->pos.x / ONE_PIXEL,
+                                    bullet->pos.y / ONE_PIXEL, bullet->pos.z / ONE_PIXEL, bullet);
                     play_sound(SE_ENEMY_FIRE, -1);
                     bullet->attached = 0;
                     sprite_set_action(bullet, BULLET_BILL_UPRIGHT, SPRITE_LAUNCHED_BULLET_BILL, 0);
@@ -174,8 +174,8 @@ static void bullet_bill_get_ready(struct Actor *obj)
     if (obj->work[BULLET_SMOKE_TIMER]++ > 5)
     {
         obj->work[BULLET_SMOKE_TIMER] = 0;
-        effect_spawn_at(EFFECT_BULLET_BILL_SMOKE, obj->posX / ONE_PIXEL, obj->posY / ONE_PIXEL,
-                        obj->posZ / ONE_PIXEL, obj);
+        effect_spawn_at(EFFECT_BULLET_BILL_SMOKE, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL,
+                        obj->pos.z / ONE_PIXEL, obj);
     }
 
     if (obj->arrived)
@@ -207,8 +207,8 @@ static void bullet_bill_launched(struct Actor *obj)
     if (obj->work[BULLET_SMOKE_TIMER]++ > 5)
     {
         obj->work[BULLET_SMOKE_TIMER] = 0;
-        effect_spawn_at(EFFECT_BULLET_BILL_SMOKE, obj->posX / ONE_PIXEL, obj->posY / ONE_PIXEL,
-                        obj->posZ / ONE_PIXEL, obj);
+        effect_spawn_at(EFFECT_BULLET_BILL_SMOKE, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL,
+                        obj->pos.z / ONE_PIXEL, obj);
     }
 
     if (obj->arrived)

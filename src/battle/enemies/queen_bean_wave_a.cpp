@@ -49,18 +49,18 @@ static void queen_bean_wave_a_send(struct Actor *self)
         wave->work[CIRCLE_RADIUS] = 0;
         wave->node = draw_node_take();
         wave->node->sprite = wave->sprite;
-        wave->node->chain = (struct SpriteNode *)&wave->nodes;
+        wave->node->chain = &wave->pos;
         wave->attack = self->attack;
         wave->target = self->target;
-        wave->targetX = wave->posX;
-        wave->targetY = wave->posY;
+        wave->targetX = wave->pos.x;
+        wave->targetY = wave->pos.y;
         wave->dx = 0;
 
         for (i = 0; i < 8; i++)
         {
             struct SpriteNode *node = sprite_node_alloc(wave->baseX, wave->baseY, wave->baseZ);
-            node->next = wave->nodes;
-            wave->nodes = node;
+            node->next = wave->pos.next;
+            wave->pos.next = node;
         }
 
         wave->state = queen_bean_wave_a_spread;
@@ -86,7 +86,7 @@ static void queen_bean_wave_a_spread(struct Actor *self)
     self->work[CIRCLE_RADIUS] += self->dx;
     radius = self->work[CIRCLE_RADIUS] / ONE_PIXEL;
 
-    node = (struct SpriteNode *)&self->nodes;
+    node = &self->pos;
     prev = node;
     i = 0;
     while (node != NULL)

@@ -3,6 +3,7 @@
 
 #include "global.h"
 #include "struct/map_units.h"
+#include "struct/sprite_node.h"
 #include "system/ram_routines.h"
 
 /* Actor.side of a battler's body */
@@ -239,20 +240,10 @@ struct Actor
     struct DrawNode *node; /* its entry in the draw list */
     struct Sprite *sprite;
 
-    /* list of extra sprite parts (each node starts with its next pointer); given back on release */
-    struct SpriteNode *nodes;
-    s32 posX;
-    s32 posY;
-    s32 posZ; /* drawn height: baseZ + dh while an arc runs */
-
-    /* speed and life of its own point of the list; most routines use them as counters */
-    s16 vx;
-    s16 vy;
-    s16 vz;
-    s16 life;
-    s16 count;
-    u16 swingTurnDue : 12; /* the hero has not turned yet since the bros whirl (swing_bros.cpp) */
-    u16              : 4;
+    /* Its own point: position, speed and life, and the first point of the chain its sprite is drawn at
+     * (DrawNode.chain). pos.next: more points, given back on release; pos.z: the drawn height, baseZ + dh while
+     * an arc runs. Most routines use the speed, life and count for things of their own. */
+    struct SpriteNode pos;
     struct ActorPart *part; /* the battler it belongs to; pool objects: actor_spawn's parent */
     struct Actor *target;   /* the battler it attacks; the objects it spawns get the same one */
 

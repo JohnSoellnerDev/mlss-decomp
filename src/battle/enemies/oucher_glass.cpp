@@ -233,12 +233,12 @@ static void glass_drop_fall(struct Actor *obj)
     s32 drop;
 
     obj->sprite->rotation += 0x200;
-    obj->posX -= 0xE6;
-    dxPx = (obj->posX - obj->targetX) / ONE_PIXEL;
+    obj->pos.x -= 0xE6;
+    dxPx = (obj->pos.x - obj->targetX) / ONE_PIXEL;
     drop = (dxPx * dxPx) * 17;
 
-    obj->posZ = obj->targetZ - drop;
-    if (obj->posZ < 8 * ONE_PIXEL)
+    obj->pos.z = obj->targetZ - drop;
+    if (obj->pos.z < 8 * ONE_PIXEL)
     {
         effect_spawn_at(EFFECT_SAND_BALL_LANDS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);

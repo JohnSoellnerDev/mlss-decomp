@@ -157,19 +157,19 @@ static void paratroopea_dive_down(struct Actor *obj)
 /* Down to the hero, up again and off the screen, then home from the right. */
 static void paratroopea_dive_fly(struct Actor *obj)
 {
-    obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
-    obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
+    obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
+    obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
-    obj->posZ =
+    obj->pos.z =
         ((obj->timer - obj->work[ARC_FRAMES]) * (obj->timer - obj->work[ARC_FRAMES])) * obj->work[ARC_CURVE];
 
     obj->timer++;
     if (obj->timer > obj->work[ARC_FRAMES] * 2)
     {
         contact_list_remove(obj);
-        obj->posX = 256 * ONE_PIXEL;
-        obj->posY = obj->part->homeY;
-        obj->posZ = obj->part->homeZ;
+        obj->pos.x = 256 * ONE_PIXEL;
+        obj->pos.y = obj->part->homeY;
+        obj->pos.z = obj->part->homeZ;
 
         sprite_set_action(obj, PARATROOPEA_FLIES_HOME, SAME_SPRITE, 0);
 
@@ -289,10 +289,10 @@ static void paratroopea_dive_end(struct Actor *obj)
 
 static void paratroopea_dive_fall(struct Actor *obj)
 {
-    obj->posZ -= 2 * ONE_PIXEL;
-    if (obj->posZ <= 0)
+    obj->pos.z -= 2 * ONE_PIXEL;
+    if (obj->pos.z <= 0)
     {
-        obj->posZ = 0;
+        obj->pos.z = 0;
         obj->state = enemy_go_home_when_there;
     }
 }

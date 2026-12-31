@@ -146,8 +146,8 @@ static void sand_fish_emerge(struct Actor *obj)
 
             child->handlers[CONTACT_HAMMER] = sand_cheep_hit_by_hammer;
             child->drawGroup = obj->drawGroup;
-            child->posZ = obj->posZ + 8 * ONE_PIXEL;
-            child->baseZ = child->posZ;
+            child->pos.z = obj->pos.z + 8 * ONE_PIXEL;
+            child->baseZ = child->pos.z;
 
             /* fly 64 px to the left, starting from its whole-pixel position */
             child->targetX = child->baseX - 64 * ONE_PIXEL;
@@ -179,11 +179,11 @@ static void sand_fish_emerge(struct Actor *obj)
             child->targetZ = FULL_SPIN / 4 / frames;
 
             /* hide off the map until the child has landed */
-            obj->targetX = obj->posX - 64 * ONE_PIXEL;
-            obj->targetY = obj->posY;
-            obj->posX = 256 * ONE_PIXEL;
+            obj->targetX = obj->pos.x - 64 * ONE_PIXEL;
+            obj->targetY = obj->pos.y;
+            obj->pos.x = 256 * ONE_PIXEL;
             obj->baseX = 256 * ONE_PIXEL;
-            obj->posY = 256 * ONE_PIXEL;
+            obj->pos.y = 256 * ONE_PIXEL;
             obj->baseY = 256 * ONE_PIXEL;
 
             obj->state = sand_cheep_leap_land;
@@ -206,11 +206,11 @@ static void sand_cheep_leap_fly(struct Actor *obj)
 
     s32 fromMiddle;
 
-    obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
-    obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
+    obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
+    obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
     fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
-    obj->posZ = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + 48 * ONE_PIXEL + obj->dh * ONE_PIXEL;
+    obj->pos.z = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + 48 * ONE_PIXEL + obj->dh * ONE_PIXEL;
 
     obj->timer++;
 
@@ -258,8 +258,8 @@ static void sand_cheep_leap_land(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
-        obj->baseX = obj->posX = obj->targetX;
-        obj->baseY = obj->posY = obj->targetY;
+        obj->baseX = obj->pos.x = obj->targetX;
+        obj->baseY = obj->pos.y = obj->targetY;
         effect_spawn_at(EFFECT_SAND_SPRAY, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
                         obj->baseZ / ONE_PIXEL, obj);
         sprite_set_action(obj, SAND_CHEEP_COMES_UP, SAME_SPRITE, 0);
@@ -279,10 +279,10 @@ static void sand_cheep_leap_sink(struct Actor *obj)
 
 static void sand_cheep_leap_swim_off(struct Actor *obj)
 {
-    obj->posX -= 2 * ONE_PIXEL;
-    if (obj->posX / ONE_PIXEL < -32)
+    obj->pos.x -= 2 * ONE_PIXEL;
+    if (obj->pos.x / ONE_PIXEL < -32)
     {
-        obj->posX = 256 * ONE_PIXEL;
+        obj->pos.x = 256 * ONE_PIXEL;
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -372,7 +372,7 @@ static s32 sand_cheep_hit_by_hammer(struct Actor *obj, struct Actor *partner, s3
     if (status != 0)
         return status;
 
-    bro_attack_hit(partner, obj, obj->posX / ONE_PIXEL, obj->posZ / ONE_PIXEL,
+    bro_attack_hit(partner, obj, obj->pos.x / ONE_PIXEL, obj->pos.z / ONE_PIXEL,
                    (partner->part->id == PART_ID_MARIO ? HIT_MARIO : HIT_LUIGI) | HIT_HAMMER | HIT_COUNTER);
     sprite_set_action(obj, SAND_CHEEP_LEAP_IS_HIT, SAME_SPRITE, 0);
     obj->targetX = 30; /* frames */

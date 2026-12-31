@@ -296,17 +296,17 @@ static void piranha_seed_fly(struct Actor *obj)
     s32 drop;
 
     obj->sprite->rotation += 0x800;
-    obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
-    obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
+    obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
+    obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
     fromPeak = obj->timer + 6;
     fromPeak -= obj->work[ARC_FRAMES] / 2;
     drop = fromPeak * fromPeak;
     drop = obj->work[ARC_CURVE] * drop;
-    obj->posZ = drop + obj->targetZ * ONE_PIXEL + obj->dh * ONE_PIXEL;
+    obj->pos.z = drop + obj->targetZ * ONE_PIXEL + obj->dh * ONE_PIXEL;
     obj->timer++;
 
-    if (obj->posZ < 4 * ONE_PIXEL)
+    if (obj->pos.z < 4 * ONE_PIXEL)
     {
         obj->timer = -1;
         actor_release(obj);
@@ -449,9 +449,9 @@ static void piranha_ball_fly(struct Actor *obj)
     s32 newX;
 
     obj->sprite->rotation += 0x1600;
-    newX = obj->posX - 0x280;
-    obj->posX = newX;
-    obj->posY = ((newX - obj->dx * ONE_PIXEL) * obj->targetY) / obj->targetX + obj->dy * ONE_PIXEL;
+    newX = obj->pos.x - 0x280;
+    obj->pos.x = newX;
+    obj->pos.y = ((newX - obj->dx * ONE_PIXEL) * obj->targetY) / obj->targetX + obj->dy * ONE_PIXEL;
 
     /* a position against a number of pixels: true as soon as it is at the left edge */
     if (newX < -32)

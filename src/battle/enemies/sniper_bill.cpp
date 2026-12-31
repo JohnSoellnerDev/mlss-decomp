@@ -189,8 +189,8 @@ static void sniper_bill_fire_fly(struct Actor *obj)
     else
         obj->dx += 19;
 
-    obj->posX -= obj->dx;
-    obj->posY = (obj->posX - obj->work[LINE_HOME_X]) * lineDY / lineDX + obj->work[LINE_HOME_Y];
+    obj->pos.x -= obj->dx;
+    obj->pos.y = (obj->pos.x - obj->work[LINE_HOME_X]) * lineDY / lineDX + obj->work[LINE_HOME_Y];
 
     if (++obj->timer > 7)
     {
@@ -200,11 +200,11 @@ static void sniper_bill_fire_fly(struct Actor *obj)
     }
 
     /* a position against a number of pixels: true as soon as it is at the left edge */
-    if (obj->posX < -32)
+    if (obj->pos.x < -32)
     {
         contact_list_remove(obj);
-        obj->posX = 272 * ONE_PIXEL;
-        obj->posY = obj->work[LINE_HOME_Y];
+        obj->pos.x = 272 * ONE_PIXEL;
+        obj->pos.y = obj->work[LINE_HOME_Y];
         obj->state = sniper_bill_fire_return;
     }
 }
@@ -217,12 +217,12 @@ static void sniper_shot_fly_fast(struct Actor *obj)
     s32 lineDY = obj->work[LINE_Y] - obj->targetY;
 
     obj->dx += 12;
-    obj->posX -= obj->dx;
-    obj->posY = (obj->posX - obj->work[LINE_X]) * lineDY / lineDX + obj->work[LINE_Y];
+    obj->pos.x -= obj->dx;
+    obj->pos.y = (obj->pos.x - obj->work[LINE_X]) * lineDY / lineDX + obj->work[LINE_Y];
 
-    screen[0] = obj->posX / ONE_PIXEL;
-    screen[1] = obj->posY / ONE_PIXEL;
-    screen[2] = obj->posZ / ONE_PIXEL;
+    screen[0] = obj->pos.x / ONE_PIXEL;
+    screen[1] = obj->pos.y / ONE_PIXEL;
+    screen[2] = obj->pos.z / ONE_PIXEL;
     world_to_screen(&screen[0], &screen[1], &screen[2], 0);
 
     if (++obj->timer > 11)
@@ -246,12 +246,12 @@ static void sniper_shot_fly_slow(struct Actor *obj)
     s32 lineDY = obj->work[LINE_Y] - obj->targetY;
 
     obj->dx += 4;
-    obj->posX -= obj->dx;
-    obj->posY = (obj->posX - obj->work[LINE_X]) * lineDY / lineDX + obj->work[LINE_Y];
+    obj->pos.x -= obj->dx;
+    obj->pos.y = (obj->pos.x - obj->work[LINE_X]) * lineDY / lineDX + obj->work[LINE_Y];
 
-    screen[0] = obj->posX / ONE_PIXEL;
-    screen[1] = obj->posY / ONE_PIXEL;
-    screen[2] = obj->posZ / ONE_PIXEL;
+    screen[0] = obj->pos.x / ONE_PIXEL;
+    screen[1] = obj->pos.y / ONE_PIXEL;
+    screen[2] = obj->pos.z / ONE_PIXEL;
     world_to_screen(&screen[0], &screen[1], &screen[2], 0);
 
     if (++obj->timer > 11)
@@ -272,8 +272,8 @@ s32 sniper_bill_fire_fast(struct Actor *obj)
     obj->dx = 0x100;
     obj->targetX = obj->target->part->homeX;
     obj->targetY = obj->target->part->homeY;
-    obj->work[LINE_HOME_X] = obj->posX;
-    obj->work[LINE_HOME_Y] = obj->posY;
+    obj->work[LINE_HOME_X] = obj->pos.x;
+    obj->work[LINE_HOME_Y] = obj->pos.y;
     obj->dy = SNIPER_SHOT_FAST;
 
     obj->state = sniper_bill_fire_start;
@@ -286,8 +286,8 @@ s32 sniper_bill_fire_slow(struct Actor *obj)
     obj->dx = 0x100;
     obj->targetX = obj->target->part->homeX;
     obj->targetY = obj->target->part->homeY;
-    obj->work[LINE_HOME_X] = obj->posX;
-    obj->work[LINE_HOME_Y] = obj->posY;
+    obj->work[LINE_HOME_X] = obj->pos.x;
+    obj->work[LINE_HOME_Y] = obj->pos.y;
     obj->dy = SNIPER_SHOT_SLOW;
 
     obj->state = sniper_bill_fire_start;
@@ -319,11 +319,11 @@ static void sniper_bill_fire_return(struct Actor *obj)
     else
         obj->dx += 19;
 
-    obj->posX -= obj->dx;
-    if (obj->posX < obj->work[LINE_HOME_X])
+    obj->pos.x -= obj->dx;
+    if (obj->pos.x < obj->work[LINE_HOME_X])
     {
         obj->dh = 0;
-        obj->posX = obj->work[LINE_HOME_X];
+        obj->pos.x = obj->work[LINE_HOME_X];
         sprite_set_action(obj, SNIPER_BILL_IS_BACK, SAME_SPRITE, 0);
         obj->state = sniper_bill_fire_end;
     }
@@ -376,7 +376,7 @@ static void sniper_bill_fire_stomped(struct Actor *obj)
     {
         obj->sprite->flipX = 1;
         obj->dh = 0;
-        obj->posX = obj->work[LINE_HOME_X];
+        obj->pos.x = obj->work[LINE_HOME_X];
         sprite_set_action(obj, SNIPER_BILL_IS_BACK, SAME_SPRITE, 0);
 
         obj->state = sniper_bill_fire_end;
@@ -405,12 +405,12 @@ static void sniper_shot_fall(struct Actor *obj)
     s32 screenX;
     s32 screenY;
     s32 screenZ;
-    obj->posX = obj->baseX - obj->dx;
-    obj->posZ = obj->baseZ - obj->dh;
+    obj->pos.x = obj->baseX - obj->dx;
+    obj->pos.z = obj->baseZ - obj->dh;
     obj->dh += 32;
-    screenX = obj->posX / ONE_PIXEL;
-    screenY = obj->posY / ONE_PIXEL;
-    screenZ = obj->posZ / ONE_PIXEL;
+    screenX = obj->pos.x / ONE_PIXEL;
+    screenY = obj->pos.y / ONE_PIXEL;
+    screenZ = obj->pos.z / ONE_PIXEL;
     world_to_screen(&screenX, &screenY, &screenZ, 0);
     if (screenY > 272)
         actor_release(obj);

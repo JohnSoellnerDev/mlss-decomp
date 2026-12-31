@@ -218,7 +218,7 @@ static void bro_jump_rise(struct TaskNode *task)
     }
 
     bro->dh -= KEY_JUMP_GRAVITY;
-    bro->posZ = bro->baseZ + bro->dh;
+    bro->pos.z = bro->baseZ + bro->dh;
     if (bro->dh > 0)
         return;
 
@@ -244,13 +244,13 @@ static void bro_jump_fall(struct TaskNode *task)
     }
 
     bro->dh -= KEY_JUMP_GRAVITY;
-    bro->posZ = bro->baseZ + bro->dh;
-    if (bro->posZ > bro->part->homeZ)
+    bro->pos.z = bro->baseZ + bro->dh;
+    if (bro->pos.z > bro->part->homeZ)
         return;
 
     bro->handlers[CONTACT_BODY] = NULL;
     bro->contact = CONTACT_BODY;
-    bro->posZ = bro->part->homeZ;
+    bro->pos.z = bro->part->homeZ;
 
     if (bro != &gWorld->active->body)
         sprite_set_action(bro, HERO_LAND, SAME_SPRITE, 0);
@@ -448,8 +448,8 @@ static void command_ring_update(struct CommandRing *ring)
     s32 dy;
 
     active = gWorld->active;
-    activeX = active->body.posX;
-    activeY = active->body.posY;
+    activeX = active->body.pos.x;
+    activeY = active->body.pos.y;
     count = ring->shown;
     ringRadius = gWorld->blockRadius;
     index = gWorld->commandRing->index;
@@ -550,26 +550,26 @@ static void command_ring_update(struct CommandRing *ring)
             dy = (ringRadius * (gCosineTable[ownAngle & 0xFF] / 64)) / 256 - RING_RADIUS;
             scale = DIV(3200 * 4096, 3200 - dy / 16);
 
-            slot->posX = activeX + (dx * scale) / 4096;
-            slot->posY = activeY + (scale * RING_EYE_HEIGHT) / 4096 - RING_EYE_HEIGHT;
+            slot->pos.x = activeX + (dx * scale) / 4096;
+            slot->pos.y = activeY + (scale * RING_EYE_HEIGHT) / 4096 - RING_EYE_HEIGHT;
             slot->targetX = activeX + dx;
             slot->targetY = activeX + dy; /* a bug: activeY is meant; command_block_fly sets it anew */
         }
         else
         {
             scale = DIV(3200 * 4096, 3200 - (ringRadius - RING_RADIUS) / 16);
-            slot->posX = activeX;
-            slot->posY = activeY + (scale * RING_EYE_HEIGHT) / 4096 - RING_EYE_HEIGHT;
+            slot->pos.x = activeX;
+            slot->pos.y = activeY + (scale * RING_EYE_HEIGHT) / 4096 - RING_EYE_HEIGHT;
         }
 
         if (i == index && state == CMD_BLOCK_STATE_NORMAL)
         {
             if (ring->hopSpeed != 0)
             {
-                slot->posZ += ring->hopSpeed;
+                slot->pos.z += ring->hopSpeed;
                 ring->hopSpeed -= 128;
 
-                if (gSineTable[1] / 64 * 2 + RING_BLOCK_Z >= slot->posZ)
+                if (gSineTable[1] / 64 * 2 + RING_BLOCK_Z >= slot->pos.z)
                 {
                     slot->timer = 0;
                     ring->hopSpeed = 0;
@@ -577,12 +577,12 @@ static void command_ring_update(struct CommandRing *ring)
             }
             else
             {
-                slot->posZ = gSineTable[(slot->timer++ * 4 + 1) & 0xFF] / 64 * 2 + RING_BLOCK_Z;
+                slot->pos.z = gSineTable[(slot->timer++ * 4 + 1) & 0xFF] / 64 * 2 + RING_BLOCK_Z;
             }
         }
         else
         {
-            slot->posZ = RING_BLOCK_Z;
+            slot->pos.z = RING_BLOCK_Z;
         }
 
         if (state == CMD_BLOCK_STATE_PASS_THROUGH)
@@ -685,7 +685,7 @@ static struct BlockFlight *command_block_fly(struct Actor *block, s32 x, s32 y, 
         block->state = (void (*)(struct Actor *))motion;
     }
 
-    arc_through_peak(&offsetX, &offsetY, block->posZ, height, peak);
+    arc_through_peak(&offsetX, &offsetY, block->pos.z, height, peak);
     block->work[2] = offsetX;
     block->work[3] = offsetY;
     block->motionSpeed = DIV(0xB3 * 0x4000, offsetX / 32 * offsetX / 64);
@@ -720,9 +720,9 @@ static void command_block_fly_step(struct BlockFlight *task)
     task->progress += block->motionSpeed;
     if (task->progress > PATH_END)
     {
-        block->posX = block->targetX;
-        block->posY = block->targetY;
-        block->posZ = block->targetZ;
+        block->pos.x = block->targetX;
+        block->pos.y = block->targetY;
+        block->pos.z = block->targetZ;
         block->sprite->scaleX = 0x100;
         block->sprite->scaleY = 0x100;
 
@@ -739,9 +739,9 @@ static void command_block_fly_step(struct BlockFlight *task)
 
         /* the part of the way done, 0x100 = all */
         frac = t / 64;
-        block->posX = fromX + (frac * (toX - fromX)) / 256;
-        block->posY = fromY + (frac * (toY - fromY)) / 256;
-        block->posZ = parabola_height(t, block->work[2], block->work[3], block->ground);
+        block->pos.x = fromX + (frac * (toX - fromX)) / 256;
+        block->pos.y = fromY + (frac * (toY - fromY)) / 256;
+        block->pos.z = parabola_height(t, block->work[2], block->work[3], block->ground);
         startScale = block->dhStep;
         sprite = block->sprite;
         sprite->scaleY = sprite->scaleX = startScale + (frac * (0x100 - startScale)) / 256;
@@ -806,10 +806,10 @@ s32 command_block_check_hit(u32 slot)
         return 0;
 
     topZ = CMD_BLOCK_TOP_Z - part_height(bro->part) * ONE_PIXEL;
-    if (bro->posZ < topZ)
+    if (bro->pos.z < topZ)
         return 0;
 
-    bro->posZ = topZ;
+    bro->pos.z = topZ;
     bro->dh = -bro->dh / 2;
     if (block->work[ICON_STATE] == CMD_BLOCK_STATE_DISABLED)
         return 0;
@@ -1383,11 +1383,11 @@ void cursor_set_position(s32 x, s32 y, s32 z)
     struct Actor *cursor = gWorld->cursor;
 
     cursor->targetX = x * ONE_PIXEL;
-    cursor->posX = x * ONE_PIXEL;
+    cursor->pos.x = x * ONE_PIXEL;
     cursor->targetY = y * ONE_PIXEL;
-    cursor->posY = y * ONE_PIXEL;
+    cursor->pos.y = y * ONE_PIXEL;
     cursor->targetZ = z * ONE_PIXEL;
-    cursor->posZ = z * ONE_PIXEL;
+    cursor->pos.z = z * ONE_PIXEL;
 }
 
 void cursor_point_at_active(s32 frame)
