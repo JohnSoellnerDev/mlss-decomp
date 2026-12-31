@@ -101,7 +101,7 @@ struct Sprite
     u8 filler32[0x34 - 0x32];
 
     struct OamNode *oamNodes; /* its first entry in the frame's OAM list */
-    const struct AnimSet *animSet;
+    u8 *animSet;
     u8 *animData; /* the current animation */
     u8 *cellData; /* the parts of the current cell */
     u8 *tileMap;  /* where each cell's tiles went (sprite_make_tile_map), after TILE_MAP_FILLED */

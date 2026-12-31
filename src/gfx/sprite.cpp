@@ -173,8 +173,8 @@ void sprite_routines_free(void)
  * animation. */
 void sprite_set_anim(struct Sprite *sprite, u32 id, s32 frame, SpriteCallback callback, s32 callbackArg)
 {
-    const struct AnimSet *set = sprite->animSet;
-    const struct CellTable *table;
+    u8 *set = sprite->animSet;
+    u8 *table;
     u8 *anim;
     u8 *tileMap;
     u32 counts;
@@ -184,14 +184,14 @@ void sprite_set_anim(struct Sprite *sprite, u32 id, s32 frame, SpriteCallback ca
     s32 time;
     s32 step;
 
-    table = (const struct CellTable *)((const u8 *)set - (set->cellsOffset[0] | (set->cellsOffset[1] << 8)));
-    counts = set->tileCount[0] | (set->tileCount[1] << 8);
+    table = set - (set[SET_CELLS] | (set[SET_CELLS + 1] << 8));
+    counts = set[SET_TILE_COUNT] | (set[SET_TILE_COUNT + 1] << 8);
     sprite->cellTiles = (counts >> 9) + 1;
     sprite->tileCount = (counts & 0x1FF) + 1;
-    sprite->colors256 = set->maxParts >> 7;
-    sprite->maxParts = (set->maxParts & 0x7F) + 1;
-    sprite->animCount = set->animCount;
-    anim = (u8 *)set + ((*(set->anims + id))[0] | ((*(set->anims + id))[1] << 8));
+    sprite->colors256 = set[SET_MAX_PARTS] >> 7;
+    sprite->maxParts = (set[SET_MAX_PARTS] & 0x7F) + 1;
+    sprite->animCount = set[SET_ANIM_COUNT];
+    anim = set + (set[SET_ANIMS + id * 2] | (set[SET_ANIMS + id * 2 + 1] << 8));
 
     sprite->hold = 0;
     sprite->endMode = ANIM_LOOP;
@@ -247,8 +247,8 @@ void sprite_set_anim(struct Sprite *sprite, u32 id, s32 frame, SpriteCallback ca
         mirror = anim[1];
         if (mirror & ANIM_FLIP)
         {
-            anim = (u8 *)set + ((*(set->anims + (mirror & ANIM_MIRRORED)))[0] |
-                                ((*(set->anims + (mirror & ANIM_MIRRORED)))[1] << 8));
+            anim = set + (set[SET_ANIMS + (mirror & ANIM_MIRRORED) * 2] |
+                          (set[SET_ANIMS + (mirror & ANIM_MIRRORED) * 2 + 1] << 8));
             sprite->flipX = mirror >> 6;
             sprite->flipY = mirror >> 7;
             frameCount = anim[0];
@@ -266,17 +266,16 @@ void sprite_set_anim(struct Sprite *sprite, u32 id, s32 frame, SpriteCallback ca
     sprite->frameCount = frameCount;
     sprite->animTime = 0;
     sprite->animData = anim;
-    sprite->cellData =
-        (u8 *)table + ((*(table->cells + sprite->cell))[0] | ((table->cells[sprite->cell])[1] << 8));
+    sprite->cellData = table + (table[1 + sprite->cell * 2] | (table[2 + sprite->cell * 2] << 8));
     sprite->loaded = 1;
 }
 
 /* Makes the tile map of an animation set in out: a 1, then for each cell a row with the place of each of
  * its parts' tiles among the tiles that are copied to VRAM for the cell. After the parts a cell lists
  * these tiles as runs: the first tile (2 bytes) and how many. */
-void sprite_make_tile_map(u8 *out, const struct AnimSet *set)
+void sprite_make_tile_map(u8 *out, u8 *set)
 {
-    const struct CellTable *table;
+    u8 *table;
     s32 stride;
     s32 cellCount;
     struct TileRun *runs;
@@ -296,20 +295,20 @@ void sprite_make_tile_map(u8 *out, const struct AnimSet *set)
     u16 place;
     s32 tile;
 
-    table = (const struct CellTable *)((const u8 *)set - (set->cellsOffset[0] | (set->cellsOffset[1] << 8)));
-    stride = (set->maxParts & 0x7F) + 1;
+    table = set - (set[SET_CELLS] | (set[SET_CELLS + 1] << 8));
+    stride = (set[SET_MAX_PARTS] & 0x7F) + 1;
 
-    cellCount = table->count;
+    cellCount = table[0];
     runs = new (0, "TINF", 0) TileRun[TILE_RUNS_MAX];
     *out++ = TILE_MAP_FILLED;
     for (cell = 0; cell < cellCount; cell++)
     {
-        parts = (u8 *)table + ((*(table->cells + cell))[0] | ((table->cells[cell])[1] << 8));
+        parts = table + (table[1 + cell * 2] | (table[2 + cell * 2] << 8));
         partCount = *parts++;
         if (partCount & 0x80)
         {
             partCount &= 0x7F;
-            parts += partCount * sizeof(struct CellAffine);
+            parts += partCount * AFFINE_SIZE;
             partCount = *parts++;
         }
 
@@ -452,12 +451,10 @@ void sprite_step_anim(struct Sprite *sprite)
 
         if (shown)
         {
-            const struct CellTable *table =
-                (const struct CellTable *)((const u8 *)sprite->animSet -
-                                           (sprite->animSet->cellsOffset[0] |
-                                            (sprite->animSet->cellsOffset[1] << 8)));
+            u8 *table =
+                sprite->animSet - (sprite->animSet[SET_CELLS] | (sprite->animSet[SET_CELLS + 1] << 8));
 
-            sprite->cellData = (u8 *)table + ((*(table->cells + cell))[0] | ((table->cells[cell])[1] << 8));
+            sprite->cellData = table + (table[1 + cell * 2] | (table[2 + cell * 2] << 8));
             sprite->animTime = time;
             sprite->frameTime = left;
             sprite->frame = frame;
@@ -583,24 +580,23 @@ struct OamNode *sprite_draw(struct Sprite *sprite, struct OamNode *node, u8 *dra
                 {
                     s16 *oam = (s16 *)&gSys.oam[gSys.oamBank][slot * 4].attr3;
 
-                    for (i = 0; i < count; i++, cur += sizeof(struct CellAffine))
+                    for (i = 0; i < count; i++, cur += AFFINE_SIZE)
                     {
-                        const struct CellAffine *affine = (const struct CellAffine *)cur;
                         s16 value;
                         s16 scale;
 
-                        value = affine->scaleX[0] | (affine->scaleX[1] << 8);
+                        value = cur[AFFINE_SCALE_X] | (cur[AFFINE_SCALE_X + 1] << 8);
                         scale = DIV(0x100 * 256 * 256, sprite->scaleX * value);
                         if (sprite->flipX)
                             scale = -scale;
                         partAffine.sx = scale;
-                        value = affine->scaleY[0] | (affine->scaleY[1] << 8);
+                        value = cur[AFFINE_SCALE_Y] | (cur[AFFINE_SCALE_Y + 1] << 8);
                         scale = DIV(0x100 * 256 * 256, sprite->scaleY * value);
 
                         if (sprite->flipY)
                             scale = -scale;
                         partAffine.sy = scale;
-                        value = affine->rotation[0] | (affine->rotation[1] << 8);
+                        value = cur[AFFINE_ROTATION] | (cur[AFFINE_ROTATION + 1] << 8);
 
                         if (sprite->flipX)
                             value = -value;
@@ -631,7 +627,7 @@ struct OamNode *sprite_draw(struct Sprite *sprite, struct OamNode *node, u8 *dra
                 }
                 else
                 {
-                    cur += count * sizeof(struct CellAffine);
+                    cur += count * AFFINE_SIZE;
                     slot += count;
                     sprite->affineCount += count;
                 }

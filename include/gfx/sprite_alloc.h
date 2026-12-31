@@ -3,7 +3,6 @@
 
 #include "global.h"
 
-struct AnimSet;
 struct Sprite;
 struct SpriteEntry;
 struct UnpackJob;

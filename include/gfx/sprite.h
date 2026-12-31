@@ -5,11 +5,9 @@
 #include "struct/obj_list_head.h"
 #include "struct/sprite.h"
 
-struct AnimSet;
-
 void sprite_routines_init(u8 mask);
 void sprite_set_anim(struct Sprite *sprite, u32 id, s32 frame, SpriteCallback callback, s32 callbackArg);
-void sprite_make_tile_map(u8 *out, const struct AnimSet *set);
+void sprite_make_tile_map(u8 *out, u8 *set);
 void sprite_step_anim(struct Sprite *sprite);
 struct OamNode *sprite_draw(struct Sprite *sprite, struct OamNode *node, u8 *drawn);
 

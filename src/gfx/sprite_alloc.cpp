@@ -20,13 +20,13 @@ extern struct BlockRec gFirstSpriteBlock;
 
 #define SPRITE_HEAP_SIZE 0x3FFB8 /* all of EWRAM below gObjLists */
 
-extern const struct AnimSet *const *const gAnimSets[];
+extern u8 *const *const gAnimSets[];
 extern u8 *gSpritePaletteCounts[];
 
 static struct Sprite *sprite_find_sharer(struct Sprite *obj, u32 mode);
 static void *sprite_block_find(u32 kind, u8 sub, u16 id);
-static void sprite_alloc_blocks(struct Sprite *obj, const u8 *tileSrc, const struct AnimSet *set,
-                                u16 *palettes, s32 tileBytes, s32 mapSize, s32 unpacked, s32 keepsVram);
+static void sprite_alloc_blocks(struct Sprite *obj, const u8 *tileSrc, u8 *set, u16 *palettes, s32 tileBytes,
+                                s32 mapSize, s32 unpacked, s32 keepsVram);
 static void sprite_free_blocks(struct Sprite *obj);
 
 /* Sets up the sprite list and the sprite heap. The OBJ VRAM below vramEnd, the palettes below firstPalette
@@ -346,12 +346,12 @@ struct Sprite *sprite_new(u32 bank, s32 index, u32 withTileMap, s32 tiles, s32 v
     u32 animSetId;
     u32 tilesId;
     u32 paletteBank;
-    const struct AnimSet *set;
+    u8 *set;
     const union TileArchive *archive;
     const u8 *src;
     u32 paletteCount;
     u16 *palettes;
-    const struct CellTable *table;
+    u8 *table;
     u32 parts;
     u32 cells;
 
@@ -394,7 +394,7 @@ struct Sprite *sprite_new(u32 bank, s32 index, u32 withTileMap, s32 tiles, s32 v
 
         if (tiles == -1)
         {
-            s32 minTiles = (set->tileCount[0] | ((set->tileCount[1] & 1) << 8)) + 1;
+            s32 minTiles = (set[SET_TILE_COUNT] | ((set[SET_TILE_COUNT + 1] & 1) << 8)) + 1;
             s32 dataTiles = (unpacked == 0) ? read_packed_length(src) >> 5 : 0;
 
             tiles = dataTiles;
@@ -406,7 +406,8 @@ struct Sprite *sprite_new(u32 bank, s32 index, u32 withTileMap, s32 tiles, s32 v
         {
             if (withTileMap == 1)
             {
-                vramTiles = set->tileMapOffset[1] >> 1;
+                /* A bug: the tiles of a cell are in SET_TILE_COUNT + 1. */
+                vramTiles = set[SET_TILE_MAP + 1] >> 1;
                 vramTiles++;
             }
             else
@@ -417,10 +418,9 @@ struct Sprite *sprite_new(u32 bank, s32 index, u32 withTileMap, s32 tiles, s32 v
 
         tiles <<= 5;
         vramTiles <<= 5;
-        table =
-            (const struct CellTable *)((const u8 *)set - (set->cellsOffset[0] | (set->cellsOffset[1] << 8)));
-        parts = (set->maxParts & 0x7F) + 1;
-        cells = table->count;
+        table = set - (set[SET_CELLS] | (set[SET_CELLS + 1] << 8));
+        parts = (set[SET_MAX_PARTS] & 0x7F) + 1;
+        cells = table[0];
 
         if (mapSize == -1)
             mapSize = parts * cells + 1;
@@ -465,12 +465,12 @@ void sprite_change(struct Sprite *obj, u32 bank, s32 index, u32 withTileMap, s32
     u32 animSetId;
     u32 tilesId;
     u32 paletteBank;
-    const struct AnimSet *set;
+    u8 *set;
     const union TileArchive *archive;
     const u8 *src;
     u32 paletteCount;
     u16 *palettes;
-    const struct CellTable *table;
+    u8 *table;
     u32 parts;
     u32 cells;
 
@@ -518,7 +518,7 @@ void sprite_change(struct Sprite *obj, u32 bank, s32 index, u32 withTileMap, s32
 
     if (tiles == -1)
     {
-        s32 minTiles = (set->tileCount[0] | ((set->tileCount[1] & 1) << 8)) + 1;
+        s32 minTiles = (set[SET_TILE_COUNT] | ((set[SET_TILE_COUNT + 1] & 1) << 8)) + 1;
         s32 dataTiles = (unpacked == 0) ? read_packed_length(src) >> 5 : 0;
 
         tiles = dataTiles;
@@ -530,9 +530,9 @@ void sprite_change(struct Sprite *obj, u32 bank, s32 index, u32 withTileMap, s32
         vramTiles = 0;
 
     tiles <<= 5;
-    table = (const struct CellTable *)((const u8 *)set - (set->cellsOffset[0] | (set->cellsOffset[1] << 8)));
-    parts = (set->maxParts & 0x7F) + 1;
-    cells = table->count;
+    table = set - (set[SET_CELLS] | (set[SET_CELLS + 1] << 8));
+    parts = (set[SET_MAX_PARTS] & 0x7F) + 1;
+    cells = table[0];
 
     if (mapSize == -1)
         mapSize = cells * parts + 1;
@@ -571,7 +571,7 @@ struct UnpackJob *sprite_load_tiles(u32 bank, s32 index, s32 tiles, u8 reuse)
     u32 animSetId;
     u32 tilesId;
     s32 minTiles;
-    const struct AnimSet *set;
+    u8 *set;
     const union TileArchive *archive;
     const u8 *src;
     struct UnpackJob *job;
@@ -593,7 +593,7 @@ struct UnpackJob *sprite_load_tiles(u32 bank, s32 index, s32 tiles, u8 reuse)
 
         if (tiles == -1)
         {
-            minTiles = (set->tileCount[0] | ((set->tileCount[1] & 1) << 8)) + 1;
+            minTiles = (set[SET_TILE_COUNT] | ((set[SET_TILE_COUNT + 1] & 1) << 8)) + 1;
             tiles = read_packed_length(src) >> 5;
             if (tiles < minTiles)
                 tiles = minTiles;
@@ -628,7 +628,7 @@ struct UnpackJob *sprite_load_tiles(u32 bank, s32 index, s32 tiles, u8 reuse)
 void *sprite_load_tile_map(u32 bank, s32 index, s32 mapSize, u8 reuse)
 {
     const struct SpriteEntry *entry;
-    const struct AnimSet *set;
+    u8 *set;
     void *block;
     u32 animSetId;
     u32 tileMapOffset;
@@ -643,13 +643,12 @@ void *sprite_load_tile_map(u32 bank, s32 index, s32 mapSize, u8 reuse)
     animSetId = entry->animSetId;
     set = gAnimSets[bank][animSetId];
 
-    tileMapOffset = set->tileMapOffset[0] | (set->tileMapOffset[1] << 8);
+    tileMapOffset = set[SET_TILE_MAP] | (set[SET_TILE_MAP + 1] << 8);
     if (tileMapOffset == 0)
     {
-        const struct CellTable *table =
-            (const struct CellTable *)((const u8 *)set - (set->cellsOffset[0] | (set->cellsOffset[1] << 8)));
-        u32 parts = (set->maxParts & 0x7F) + 1;
-        u16 cells = table->count;
+        u8 *table = set - (set[SET_CELLS] | (set[SET_CELLS + 1] << 8));
+        u32 parts = (set[SET_MAX_PARTS] & 0x7F) + 1;
+        u16 cells = table[0];
 
         if (mapSize == -1)
             mapSize = parts * cells + 1;
@@ -668,7 +667,7 @@ void *sprite_load_tile_map(u32 bank, s32 index, s32 mapSize, u8 reuse)
     }
     else
     {
-        block = (u8 *)set - tileMapOffset;
+        block = set - tileMapOffset;
     }
 
     return block;
@@ -907,8 +906,8 @@ static void *sprite_block_find(u32 kind, u8 sub, u16 id)
 /* Gives a sprite its tiles and tile map: those of another sprite with the same ones, or new blocks; the ROM
  * can have the tiles unpacked and the map ready. Without a tile map all its tiles get a fixed place in VRAM,
  * unless it keeps the one it has. */
-static void sprite_alloc_blocks(struct Sprite *obj, const u8 *tileSrc, const struct AnimSet *set,
-                                u16 *palettes, s32 tileBytes, s32 mapSize, s32 unpacked, s32 keepsVram)
+static void sprite_alloc_blocks(struct Sprite *obj, const u8 *tileSrc, u8 *set, u16 *palettes, s32 tileBytes,
+                                s32 mapSize, s32 unpacked, s32 keepsVram)
 {
     struct UnpackJob *job;
     u8 *tileMap;
@@ -946,7 +945,7 @@ static void sprite_alloc_blocks(struct Sprite *obj, const u8 *tileSrc, const str
 
     if (mapSize != 0)
     {
-        tileMapOffset = set->tileMapOffset[0] | (set->tileMapOffset[1] << 8);
+        tileMapOffset = set[SET_TILE_MAP] | (set[SET_TILE_MAP + 1] << 8);
         if (tileMapOffset == 0)
         {
             tileMap = sprite_block_find(BLOCK_TILE_MAP, obj->bank, obj->animSetId);
@@ -962,7 +961,7 @@ static void sprite_alloc_blocks(struct Sprite *obj, const u8 *tileSrc, const str
         }
         else
         {
-            tileMap = (u8 *)set - tileMapOffset;
+            tileMap = set - tileMapOffset;
         }
 
         obj->tileMap = tileMap;
