@@ -354,26 +354,26 @@ DialogWindow::DialogWindow(u16 layer, u16 charBlock, u16 screenBlock, u16 palett
     {
     case 0:
         REG_BUF_BG0CNT = BGCNT_SCREENBASE(screenBlock) | BGCNT_CHARBASE(charBlock);
-        hofs = (s16 *)&REG_BUF_BG0HOFS;
-        vofs = (s16 *)&REG_BUF_BG0VOFS;
+        hofs = &REG_BUF_BG0HOFS;
+        vofs = &REG_BUF_BG0VOFS;
         break;
 
     case 1:
         REG_BUF_BG1CNT = BGCNT_SCREENBASE(screenBlock) | BGCNT_CHARBASE(charBlock) | BGCNT_PRIORITY(1);
-        hofs = (s16 *)&REG_BUF_BG1HOFS;
-        vofs = (s16 *)&REG_BUF_BG1VOFS;
+        hofs = &REG_BUF_BG1HOFS;
+        vofs = &REG_BUF_BG1VOFS;
         break;
 
     case 2:
         REG_BUF_BG2CNT = BGCNT_SCREENBASE(screenBlock) | BGCNT_CHARBASE(charBlock) | BGCNT_PRIORITY(2);
-        hofs = (s16 *)&REG_BUF_BG2HOFS;
-        vofs = (s16 *)&REG_BUF_BG2VOFS;
+        hofs = &REG_BUF_BG2HOFS;
+        vofs = &REG_BUF_BG2VOFS;
         break;
 
     case 3:
         REG_BUF_BG3CNT = BGCNT_SCREENBASE(screenBlock) | BGCNT_CHARBASE(charBlock) | BGCNT_PRIORITY(3);
-        hofs = (s16 *)&REG_BUF_BG3HOFS;
-        vofs = (s16 *)&REG_BUF_BG3VOFS;
+        hofs = &REG_BUF_BG3HOFS;
+        vofs = &REG_BUF_BG3VOFS;
         break;
     }
 

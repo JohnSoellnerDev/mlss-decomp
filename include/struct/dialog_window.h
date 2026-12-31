@@ -119,8 +119,8 @@ public:
     void *printerBlock; /* the text printer's code and buffers */
     void *codeBlock;
     u8 *code;  /* codeBlock aligned to 4 bytes: the RAM copy of the frame drawing routines */
-    s16 *hofs; /* the layer's scroll shadows */
-    s16 *vofs;
+    vu16 *hofs; /* the layer's scroll shadows */
+    vu16 *vofs;
 
     u8 *returnText;  /* where DLG_END goes on after a DLG_BRANCH, NULL for the real end */
     s32 wait;        /* frames to wait before the next character */

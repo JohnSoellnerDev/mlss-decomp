@@ -152,9 +152,9 @@ void TextLayer::set_bg(u8 bg, u8 palette, u16 *tileMap, u8 fontGroup, u16 blankT
 {
     const u8 *src;
 
-    state->bgCnt = (u16 *)&REG_BUF_BG0CNT + bg;
-    state->bgHofs = (u16 *)&REG_BUF_BG0HOFS + bg * 2;
-    state->bgVofs = (u16 *)&REG_BUF_BG0VOFS + bg * 2;
+    state->bgCnt = &REG_BUF_BG0CNT + bg;
+    state->bgHofs = &REG_BUF_BG0HOFS + bg * 2;
+    state->bgVofs = &REG_BUF_BG0VOFS + bg * 2;
     state->bgLayer = bg;
 
     state->palette = palette;
