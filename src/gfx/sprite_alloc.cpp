@@ -341,7 +341,7 @@ struct Sprite *sprite_new(u32 bank, u32 index, u32 withTileMap, s32 tiles, s32 v
                           s32 paletteId)
 {
     struct Sprite *obj;
-    struct SpriteEntry entry;
+    const struct SpriteEntry *entry;
     u32 unpacked;
     u32 animSetId;
     u32 tilesId;
@@ -363,15 +363,15 @@ struct Sprite *sprite_new(u32 bank, u32 index, u32 withTileMap, s32 tiles, s32 v
             index = index & 0xFFF;
         }
 
-        entry = *(const struct SpriteEntry *)(gSpriteTables[bank] + (index << 2));
-        unpacked = entry.unpacked;
-        animSetId = entry.animSetId;
-        tilesId = entry.tilesId;
+        entry = &gSpriteTables[bank][index];
+        unpacked = entry->unpacked;
+        animSetId = entry->animSetId;
+        tilesId = entry->tilesId;
 
         if (paletteId == -1)
         {
             paletteBank = bank;
-            paletteId = entry.paletteId;
+            paletteId = entry->paletteId;
         }
         else if ((paletteId & 0xF000) != 0)
         {
@@ -460,7 +460,7 @@ struct Sprite *sprite_new(u32 bank, u32 index, u32 withTileMap, s32 tiles, s32 v
 void sprite_change(struct Sprite *obj, u32 bank, u32 index, u32 withTileMap, s32 tiles, s32 vramTiles,
                    s32 mapSize, s32 paletteId)
 {
-    struct SpriteEntry entry;
+    const struct SpriteEntry *entry;
     u32 unpacked;
     u32 animSetId;
     u32 tilesId;
@@ -487,15 +487,15 @@ void sprite_change(struct Sprite *obj, u32 bank, u32 index, u32 withTileMap, s32
         index = index & 0xFFF;
     }
 
-    entry = *(const struct SpriteEntry *)(gSpriteTables[bank] + (index << 2));
-    unpacked = entry.unpacked;
-    animSetId = entry.animSetId;
-    tilesId = entry.tilesId;
+    entry = &gSpriteTables[bank][index];
+    unpacked = entry->unpacked;
+    animSetId = entry->animSetId;
+    tilesId = entry->tilesId;
 
     if (paletteId == -1)
     {
         paletteBank = bank;
-        paletteId = entry.paletteId;
+        paletteId = entry->paletteId;
     }
     else if ((paletteId & 0xF000) != 0)
     {
@@ -582,7 +582,7 @@ struct UnpackJob *sprite_load_tiles(u32 bank, u32 index, s32 tiles, u8 reuse)
         index = index & 0xFFF;
     }
 
-    const struct SpriteEntry *entry = (const struct SpriteEntry *)(gSpriteTables[bank] + (index << 2));
+    const struct SpriteEntry *entry = &gSpriteTables[bank][index];
     if (!entry->unpacked)
     {
         animSetId = entry->animSetId;
@@ -627,6 +627,7 @@ struct UnpackJob *sprite_load_tiles(u32 bank, u32 index, s32 tiles, u8 reuse)
  * does not have it. NULL if it is there already and reuse is not set. */
 void *sprite_load_tile_map(u32 bank, u32 index, s32 mapSize, u8 reuse)
 {
+    const struct SpriteEntry *entry;
     const struct AnimSet *set;
     void *block;
     u32 animSetId;
@@ -638,7 +639,8 @@ void *sprite_load_tile_map(u32 bank, u32 index, s32 mapSize, u8 reuse)
         index = index & 0xFFF;
     }
 
-    animSetId = ((const struct SpriteEntry *)(gSpriteTables[bank] + (index << 2)))->animSetId;
+    entry = &gSpriteTables[bank][index];
+    animSetId = entry->animSetId;
     set = gAnimSets[bank][animSetId];
 
     tileMapOffset = set->tileMapOffset[0] | (set->tileMapOffset[1] << 8);
@@ -791,7 +793,7 @@ struct SpriteEntry *sprite_entry(u32 bank, u32 index)
         index = index & 0xFFF;
     }
 
-    return (struct SpriteEntry *)(gSpriteTables[bank] + (index << 2));
+    return &gSpriteTables[bank][index];
 }
 
 /* Frees the OBJ palettes that hold palette `id` of `bank`; returns their mask. */

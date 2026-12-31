@@ -316,7 +316,7 @@ void FieldObj::create_sprite(const u16 *kinds, const u16 *extras, struct Palette
     defaultSprite = isBro;
 
     paletteAnimStarted = 0;
-    entry = (const struct SpriteEntry *)(gSpriteTables[sprite->bank] + (sprite->spriteId << 2));
+    entry = &gSpriteTables[sprite->bank][sprite->spriteId];
     dirMode = entry->dirMode;
     allDirsDrawn = entry->allDirsDrawn;
     frame = -1;
@@ -419,7 +419,7 @@ void FieldObj::restart_anim(u8 mode, s32 anim, s32 flip)
         paletteAnimStarted = 0;
     }
 
-    entry = (const struct SpriteEntry *)(gSpriteTables[sprite->bank] + (sprite->spriteId << 2));
+    entry = &gSpriteTables[sprite->bank][sprite->spriteId];
 
     dirMode = entry->dirMode;
     allDirsDrawn = entry->allDirsDrawn;

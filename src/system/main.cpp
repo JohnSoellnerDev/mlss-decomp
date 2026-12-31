@@ -625,17 +625,15 @@ void copy_shadow_to_io(void)
     u32 *src = (u32 *)EWRAM_START;
     u32 *dst = (u32 *)REG_BASE;
 
+    /* DISPCNT */
     *(u16 *)dst = *(u16 *)src;
     src++;
-    dst++
+    dst++;
 
-        ; /* DISPCNT */
-
+    /* DISPSTAT */
     *(u16 *)dst = *(u16 *)src;
     src++;
-    dst++
-
-        ; /* DISPSTAT */
+    dst++;
 
     *dst++ = *src++; /* BG0CNT, BG1CNT */
     *dst++ = *src++; /* BG2CNT, BG3CNT */
@@ -657,18 +655,16 @@ void copy_shadow_to_io(void)
     *dst++ = *src++; /* WIN0V, WIN1V */
     *dst++ = *src++; /* WININ, WINOUT */
 
+    /* MOSAIC */
     *(u16 *)dst = *(u16 *)src;
     src++;
-    dst++
-
-        ;            /* MOSAIC */
+    dst++;
     *dst++ = *src++; /* BLDCNT, BLDALPHA */
 
+    /* BLDY */
     *(u16 *)dst = *(u16 *)src;
     src++;
-    dst++
-
-        ; /* BLDY */
+    dst++;
 }
 
 /* Makes the keys the game reads (keys[1]) out of the pad's (keys[0]): turns and swaps the d-pad as the

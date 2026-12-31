@@ -718,9 +718,9 @@ struct MapTile *FieldMap::map_tile_heights(s32 x, s32 y, s32 *floor, s32 *blockB
  * several directions, as FieldObj::set_dir_anim numbers them. */
 void sprite_dir_anim(u32 bank, u32 index, s32 frame, u8 *outRecord, u8 *outFlip)
 {
-    struct SpriteEntry entry = *(const struct SpriteEntry *)(gSpriteTables[bank] + (index << 2));
-    u32 dirMode = entry.dirMode;
-    u32 allDirsDrawn = entry.allDirsDrawn;
+    const struct SpriteEntry *entry = &gSpriteTables[bank][index];
+    u32 dirMode = entry->dirMode;
+    u32 allDirsDrawn = entry->allDirsDrawn;
     s32 groupStart;
     u8 attr;
 
