@@ -88,9 +88,9 @@ union TileSidesByte
 
     struct
     {
-        u8       : 3;
-        u8 sides : 4;
-        u8       : 1;
+        u32       : 3;
+        u32 sides : 4;
+        u32       : 1;
     } __attribute__((packed)) bits;
 } __attribute__((packed));
 
@@ -1543,7 +1543,7 @@ void Bro::clear_contacts()
     if (onlyMeetsBoards)
         kinds = MEETS_BOARDS;
     else
-        kinds = gBroTouchableKinds[(((u8 *)this)[0x352] >> 7) ^ 1][action];
+        kinds = gBroTouchableKinds[leads ^ 1][action];
 
     meetsChars = kinds % 2;
     kinds >>= 1;
@@ -3393,7 +3393,7 @@ s32 Bro::slip_around_corner()
     sideCount = 0;
     for (side = 1, i = 4; i != 0; side <<= 1, i--)
     {
-        if (((((u32)hit.raw << 25) >> 28) & side) && ++sideCount == 2)
+        if ((hit.bits.sides & side) && ++sideCount == 2)
             break;
     }
 
