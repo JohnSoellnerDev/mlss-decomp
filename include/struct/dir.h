@@ -14,7 +14,7 @@ enum Dir8
     DIR8_UP_LEFT
 };
 
-/* The four sides that the sprites have pictures for: dir / 2 (OBJ_ANIM_DIR) */
+/* The four sides that the sprites have pictures for: dir / 2 */
 enum Dir4
 {
     DIR4_UP,

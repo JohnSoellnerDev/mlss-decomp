@@ -48,7 +48,7 @@ struct MapAnimEntry
     const struct MapAnimFrame *frames;
 };
 
-#define MAP_ANIM_ENTRY_ON_DEMAND 0x40 /* not started with the map (field_map_start_tile_anim does it) */
+#define MAP_ANIM_ENTRY_ON_DEMAND 0x40 /* not started with the map (FieldMap::start_tile_anim does it) */
 #define MAP_ANIM_ENTRY_LAST      0x80
 
 /* A change to a map, like a bridge that appears: rectangles of metatiles and collision tiles. */
@@ -60,8 +60,8 @@ struct MapChange
     /* the event flag that keeps the change: MAP_CHANGE_FLAG_BASE + flag, or MAP_CHANGE_NO_FLAG */
     u16 flag  : 15;
     u32 id    : 8;
-    u16 group : 8; /* changes made together */
-    u16 last  : 1;
+    u32 group : 8; /* changes made together */
+    u8 last   : 1;
 };
 
 #define MAP_CHANGE_NO_FLAG   0x7FFF
@@ -83,7 +83,7 @@ struct BlendKeyframe
     u32 eva      : 5; /* BLDALPHA first-target coefficient */
     u32 evb      : 5; /* BLDALPHA second-target coefficient */
     u32 duration : 8;
-    u16 last     : 1;
+    u8 last      : 1;
 };
 
 /* Loading a map takes several frames (FieldMap.phase, MapPicture.phase, BattleMap.phase, MenuMap.phase). */
@@ -105,7 +105,7 @@ enum MapLayer
     MAP_MAIN, /* BG3 */
 };
 
-/* The edges of the map the camera has reached (field_map_aim_camera) */
+/* The edges of the map the camera has reached (FieldMap::aim_camera) */
 enum MapEdge
 {
     MAP_EDGE_TOP = 1 << 0,
@@ -116,10 +116,10 @@ enum MapEdge
 
 /* The map of a room: three BG layers of metatiles (0: BG1, 1: BG2, 2: BG3, the main layer), their
  * scrolling, the collision grid, and the map's tile, blend and line-scroll animations. */
-struct FieldMap
+class FieldMap : public Task
 {
-    struct Task task;
-    s16 phase;    /* enum MapPhase (field_map_step) */
+public:
+    s16 phase;    /* enum MapPhase (FieldMap::run) */
     u16 selector; /* the map's row in gMapLayoutSets */
     u8 filler20[0x22 - 0x20];
 
@@ -140,8 +140,8 @@ struct FieldMap
     s16 screenY[3];
     s16 stepX[3]; /* pixels to scroll this frame */
     s16 stepY[3];
-    u16 baseX[3]; /* offset of a parallax layer: scrollX = (screenX[2] * scaleX >> 2) + baseX */
-    u16 baseY[3];
+    s16 baseX[3]; /* offset of a parallax layer: scrollX = (screenX[2] * scaleX >> 2) + baseX */
+    s16 baseY[3];
 
     s16 scaleX[3]; /* parallax factor, 4 = 1:1 */
     s16 scaleY[3];
@@ -165,9 +165,8 @@ struct FieldMap
     u16 blendBldCnt;
     u16 blendTimer; /* frames left on the current keyframe */
     struct BlendKeyframe *blendKeys;
-    u8 loaded; /* the layers are still in memory (field_map_reload_vram) */
-    u8 bgDirty;
-    u8 filler57A[0x57C - 0x57A];
+    u8 loaded;     /* the layers are still in memory (FieldMap::reload_vram) */
+    u8 bgDirty[3]; /* set: the tilemap is copied to VRAM; only the first one is used */
 
     struct PaletteFader *fader; /* runs the palette animations */
     u8 paletteAnims[4];         /* their slots in the fader */
@@ -187,8 +186,63 @@ struct FieldMap
     u8 waveSpeedY;
     u8 waveMode; /* WAVE_* */
     u8 waveGrowTimer;
-    u8 changed; /* a map change was made this frame (field_map_make_change) */
+    u8 changed; /* a map change was made this frame (FieldMap::make_change) */
     u8 filler59A[0x59C - 0x59A];
+
+    FieldMap(u8 prio, const char *tag, u16 selector, s16 x, s16 y, struct PaletteFader *fader);
+    ~FieldMap();
+    virtual void run();
+    void scroll_layers();
+    void drift_layers();
+    void place_layers();
+    void load_layouts();
+    void draw_layers();
+    void load_metatiles(u32 mode);
+    void draw_metatile(u16 layer, s16 col, s16 row, u16 tile);
+    void scroll_layer(u16 layer, s16 dx, s16 dy);
+    void draw_row(u16 layer, s16 col, s16 row);
+    void draw_column(u16 layer, s16 col, s16 row);
+    void draw_wrapped_row(u16 layer, s16 col, s16 row, s16 dstCol, s16 dstRow);
+    void draw_wrapped_column(u16 layer, s16 col, s16 row, s16 dstCol, s16 dstRow);
+    void jump_to(u16 x, u16 y);
+    void clear_vram();
+    void get_layer_scroll(u16 layer, u16 *x, u16 *y);
+    u8 tile_number_at(s16 x, s16 y);
+    struct MapTile *tile_at(s16 x, s16 y);
+    struct MapTile *get_grid_tile(u8 index);
+    void get_layer_size(u16 layer, u16 *width, u16 *height);
+    void load_grid_tiles();
+    void load_grid();
+    void load_layers();
+    void load_palettes();
+    void write_scroll();
+    void load_area(u16 areaIdx);
+    void reload_vram();
+    u8 aim_camera(s16 x, s16 y);
+    void move_layer(u8 layer, s16 dx, s16 dy);
+    void step_tile_anims();
+    void upload_tiles(u16 vramTile, u8 tileCount, u16 frameIndex);
+    void load_tile_anims();
+    void start_tile_anim(u16 animId);
+    void repeat_changes();
+    void make_change(u16 index);
+    void put_rect(u16 layer, u16 *rect);
+    void load_blend_anim();
+    void step_blend_anim();
+    void start_palette_anims();
+    void set_metatiles(u16 first, u16 count, u16 *src);
+    void make_changes_by_id(u16 id);
+    void make_change_group(u16 group);
+    void put_grid_rect(u8 *rect);
+    void start_palette_anim(u8 slot);
+    void stop_palette_anim(u8 slot, u8 restore);
+    void start_waves();
+    void start_growing_waves();
+    void start_full_waves();
+    void step_waves();
+    void stop_waves();
+    struct MapTile *map_tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, s32 *blockTop,
+                                     bool withSlopesArg, bool openTopsArg);
 };
 
 /* FieldMap.layerFlags */
@@ -207,7 +261,6 @@ struct FieldMap
 #define WAVE_BOTH         2
 #define WAVE_BOTH_GROWING 3
 
-extern const u8 gBattleMapClass[];
 extern const struct MapChangeSet gMapChanges[];
 
 #endif /* GUARD_STRUCT_FIELD_MAP_H */

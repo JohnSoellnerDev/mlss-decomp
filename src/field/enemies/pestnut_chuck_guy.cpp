@@ -1,0 +1,583 @@
+/* The Pestnut and the Chuck Guy on the map. */
+
+#include "global.h"
+#include "field/enemies/beanie_dry_bones.h"
+#include "field/enemies/enemy_base.h"
+#include "field/enemies/enemy_modes.h"
+#include "field/enemies/pestnut_chuck_guy.h"
+#include "field/enemies/troopea_and_others.h"
+#include "field/obj_state.h"
+#include "gfx/sprite.h"
+#include "math/motion.h"
+#include "math/mt19937.h"
+#include "script/conditions.h"
+#include "struct/box.h"
+#include "struct/bro_action.h"
+#include "struct/enemy_params.h"
+#include "struct/field_obj.h"
+#include "struct/map_units.h"
+#include "struct/room.h"
+#include "struct/sensor.h"
+#include "struct/sprite.h"
+#include "system/ram_routines.h"
+
+struct Room;
+struct FieldObj;
+
+enum ChuckGuyAnim /* the numbers in the sprite: up, to the side and down */
+{
+    CHUCK_GUY_ANIM_WALK = 0,
+    CHUCK_GUY_ANIM_THROW = 3,
+    CHUCK_GUY_ANIM_SPEAR = 6
+};
+
+enum PestnutAnim /* 0 to 3: rolls, one for each side */
+{
+    PESTNUT_ANIM_CLOSED = 5,
+    PESTNUT_ANIM_OPEN = 6
+};
+
+static void pestnut_fall(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
+static void pestnut_leave(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
+static void pestnut_enter_wander(struct Room *room, struct Enemy *enemy);
+static void pestnut_wander(struct Room *room, struct Enemy *enemy);
+static void pestnut_chase(struct Room *room, struct Enemy *enemy);
+static void pestnut_enter_chase(struct Room *room, struct Enemy *enemy);
+static void pestnut_start_dash(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
+static void chuck_guy_start_wander(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
+static void chuck_guy_wander(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
+static void chuck_guy_notice_wait(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
+static void chuck_guy_start_throw(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
+static void chuck_guy_wind_up(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
+static void chuck_guy_throw(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
+static void chuck_guy_fly_body(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
+
+/* Hangs in its tree until the active bro is in its zone, then lets go. */
+static void pestnut_wait_hidden(struct Room *room, struct Enemy *enemy)
+{
+    u8 broIndex;
+
+    if (room->find_able_bro(&broIndex))
+    {
+        struct FieldObj *bro = *(room->entries + broIndex);
+        s16 box[BOX_SIZE];
+        const struct HuntSensor *sensor = enemy->ai.sensor;
+
+        box[BOX_LEFT] = CELL_MIDDLE(sensor->zone.left);
+        box[BOX_TOP] = CELL_MIDDLE(sensor->zone.top);
+        box[BOX_RIGHT] = CELL_MIDDLE(sensor->zone.right);
+        box[BOX_BOTTOM] = CELL_MIDDLE(sensor->zone.bottom);
+
+        if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
+        {
+            enemy_load_packed_wander(enemy, 0);
+
+            enemy->shadowKind = SHADOW_SMALL;
+            enemy->followsFloor = 1;
+            enemy->zOffset += 1;
+            enemy->activeOffscreen = 1;
+            enemy->ai.busy = 1;
+            enemy->ai.ready = 0;
+
+            enemy->ai.state = enemy_run_until_ready;
+            enemy->ai.nextState = pestnut_enter_wander;
+            enemy->ai.steps.now = pestnut_fall;
+            enemy->ai.steps.next = pestnut_fall;
+            enemy_run_until_ready(room, enemy);
+        }
+    }
+}
+
+/* Once it has opened: walks to the point `next` of its sensor, away from the tree. */
+static void pestnut_start_leave(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+{
+    if (enemy->sprite->animDone)
+    {
+        struct FieldObjWander *wander = &enemy->ai.params.wander;
+        const struct HuntSensor *sensor = enemy->ai.sensor;
+        struct Sprite *sprite;
+        u32 move;
+        u16 offset;
+
+        enemy->state = OBJ_STATE_TURN_WALK;
+        move = rand_below(4, mt19937_next());
+        sprite = enemy->sprite;
+        offset = move;
+        sprite->animSpeed = enemy->animSpeed = enemy->ai.params.wander.animSpeed[offset];
+        enemy->moveSpeed = wander->speed[offset];
+
+        enemy->solidToBros = 1;
+        enemy->touchable = 1;
+        enemy->stoppedByBros = 1;
+        enemy->savedSolidToBros = 1;
+
+        enemy->ai.vecX = CELL_PIXELS(sensor->nextX);
+        enemy->ai.vecY = CELL_PIXELS(sensor->nextY);
+        enemy->ai.floorHeight = CELL_PIXELS(sensor->nextFloor);
+        enemy_start_straight_move(enemy, MOVE_RELATIVE, PIXELS(enemy->ai.vecX), PIXELS(enemy->ai.vecY));
+        enemy_straight_move_step(enemy);
+        steps->now = pestnut_leave;
+    }
+}
+
+/* Behaviour 26: a Pestnut. */
+void pestnut_start(struct Room *room, struct Enemy *enemy)
+{
+    enemy->startsWithBody = 1;
+    enemy->set_dir_anim(PESTNUT_ANIM_CLOSED, 0);
+    enemy->state = OBJ_STATE_STILL;
+    enemy->blockedByOpenTop = 0;
+    enemy->usesUpperFloor = 0;
+    enemy->moveStopsAtObjs = 1;
+    pestnut_wait_hidden(room, enemy);
+}
+
+/* Falls from the tree and starts to open. */
+static void pestnut_fall(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+{
+    if (enemy->zOffset <= 0)
+    {
+        enemy->zOffset = 0;
+        enemy->activeOffscreen = 0;
+        enemy->set_dir_anim(PESTNUT_ANIM_OPEN, 0);
+        enemy->set_anim_speed(ANIM_SPEED(1));
+        enemy->state = OBJ_STATE_PLAY;
+        steps->now = pestnut_start_leave;
+    }
+}
+
+/* Walks away from the tree. From then on tiles stop it. */
+static void pestnut_leave(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+{
+    if (enemy_check_move(room, enemy) == true)
+    {
+        enemy_straight_move_step(enemy);
+    }
+    else
+    {
+        enemy->ai.ready = 1;
+        enemy->ai.busy = 0;
+        enemy->stoppedByTiles = 1;
+        enemy->blockedByOpenTop = 1;
+        enemy->usesUpperFloor = 1;
+    }
+}
+
+static void pestnut_enter_wander(struct Room *room, struct Enemy *enemy)
+{
+    enemy_load_wander(enemy, 0);
+    enemy_load_area_tiles(enemy, 0);
+    enemy_load_timer(enemy, OFFSET_OF(struct HuntParams, lookInterval) / 2);
+    enemy->ai.state = pestnut_wander;
+    enemy->ai.steps.now = enemy_start_wander_move;
+    enemy->ai.steps.next = enemy_start_wander_move;
+    enemy->ai.state(room, enemy);
+}
+
+/* Wanders and looks for the active bro every lookInterval frames; it goes for one that is in its zone and in
+ * its sight. */
+static void pestnut_wander(struct Room *room, struct Enemy *enemy)
+{
+    u8 broIndex;
+
+    enemy->ai.steps.now(room, enemy, &enemy->ai.steps);
+
+    if (enemy->ai.timer == 0)
+    {
+        if (room->find_able_bro(&broIndex))
+        {
+            const struct HuntSensor *zone = enemy->ai.sensor;
+            struct FieldObj *bro = *(room->entries + broIndex);
+            s16 box[BOX_SIZE];
+
+            /* zone tiles to tile centres in pixels: left, right, bottom, top */
+
+            box[BOX_LEFT] = CELL_MIDDLE(zone->nextZone.left);
+            box[BOX_TOP] = CELL_MIDDLE(zone->nextZone.top);
+            box[BOX_RIGHT] = CELL_MIDDLE(zone->nextZone.right);
+            box[BOX_BOTTOM] = CELL_MIDDLE(zone->nextZone.bottom);
+
+            if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
+            {
+                const struct HuntParams *params = enemy->ai.rec;
+
+                box[BOX_LEFT] = CELL_PIXELS(params->sight.left);
+                box[BOX_AHEAD] = CELL_PIXELS(params->sight.ahead);
+                box[BOX_ABOVE] = CELL_PIXELS(params->sight.above);
+                box[BOX_RIGHT] = CELL_PIXELS(params->sight.right);
+                box[BOX_BEHIND] = CELL_PIXELS(params->sight.behind);
+                box[BOX_BELOW] = CELL_PIXELS(params->sight.below);
+
+                if (obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
+                {
+                    enemy->ai.state = pestnut_enter_chase;
+                    enemy->ai.nextState = pestnut_chase;
+                }
+            }
+        }
+    }
+    else
+    {
+        enemy->ai.timer--;
+    }
+}
+
+/* Follows the bro it has seen. When a move is over it dashes at him if he is near enough, or gives up if he
+ * has left its area. */
+static void pestnut_chase(struct Room *room, struct Enemy *enemy)
+{
+    struct FieldObjAi *ai = &enemy->ai;
+    u8 broIndex;
+    struct FieldObj *bro;
+    u16 dir;
+
+    if (!room->find_able_bro(&broIndex))
+        broIndex = room->leader;
+    bro = *(room->entries + broIndex);
+
+    dir = VECTOR_DIR8(bro->posX - enemy->posX, bro->posY - enemy->posY);
+    if (dir != enemy->dir)
+        enemy->set_dir(dir);
+
+    ai->steps.now(room, enemy, &ai->steps);
+
+    if (ai->ready)
+    {
+        const struct HuntSensor *sensor = ai->sensor;
+        s16 box[BOX_SIZE];
+
+        bro = *(room->entries + broIndex);
+
+        box[BOX_LEFT] = CELL_MIDDLE(sensor->nextZone.left);
+        box[BOX_TOP] = CELL_MIDDLE(sensor->nextZone.top);
+        box[BOX_RIGHT] = CELL_MIDDLE(sensor->nextZone.right);
+        box[BOX_BOTTOM] = CELL_MIDDLE(sensor->nextZone.bottom);
+
+        if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
+        {
+            const s8 *edge = &((const struct HuntParams *)ai->rec)->attack.left;
+
+            enemy->state = OBJ_STATE_TURN_WALK;
+
+            box[BOX_LEFT] = CELL_PIXELS(*edge);
+            edge++;
+            box[BOX_AHEAD] = CELL_PIXELS(*edge);
+            edge++;
+            box[BOX_ABOVE] = CELL_PIXELS(*edge);
+            edge++;
+            box[BOX_RIGHT] = CELL_PIXELS(*edge);
+            edge++;
+            box[BOX_BEHIND] = CELL_PIXELS(*edge);
+            edge++;
+            box[BOX_BELOW] = CELL_PIXELS(*edge);
+
+            if (obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
+            {
+                ai->state = enemy_run_until_ready;
+                ai->nextState = pestnut_enter_wander;
+                ai->steps.now = pestnut_start_dash;
+                return;
+            }
+        }
+
+        ai->state = pestnut_enter_wander;
+    }
+}
+
+/* Loads the parameters of the chase and changes to ai.nextState. */
+static void pestnut_enter_chase(struct Room *room, struct Enemy *enemy)
+{
+    enemy_load_wander(enemy, OFFSET_OF(struct HuntParams, chase) / 2);
+    enemy->ai.state = enemy->ai.nextState;
+    enemy->ai.steps.now = enemy_start_notice;
+    enemy->ai.steps.next = enemy_start_notice;
+    enemy->state = OBJ_STATE_PLAY;
+    enemy->ai.state(room, enemy);
+}
+
+/* Starts a dash at the active bro, or at the leader if none is active. */
+static void pestnut_start_dash(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+{
+    u8 broIndex;
+    struct FieldObj *bro;
+
+    if (!room->find_able_bro(&broIndex))
+        broIndex = room->leader;
+    bro = *(room->entries + broIndex);
+
+    enemy_start_straight_move(enemy, MOVE_ABSOLUTE, bro->posX, bro->posY);
+    enemy_straight_move_step(enemy);
+    enemy->ai.busy = 1;
+    enemy->ai.ready = 0;
+    steps->now = enemy_dash;
+}
+
+/* Behaviour 27: a Chuck Guy. The body it throws is put away. */
+void chuck_guy_start(struct Room *room, struct Enemy *enemy)
+{
+    struct FieldObj *body = enemy->body;
+
+    enemy->startsWithBody = 1;
+
+    enemy_load_wander_raw(enemy);
+    enemy->ai.timer = 0;
+    enemy->hidesBodyForBattle = 1;
+
+    body->allowsActions = 0;
+    body->state = OBJ_STATE_STILL;
+    body->blockedByOpenTop = 0;
+    body->stoppedByTiles = 1;
+    body->airborne = 0;
+    body->followsFloor = 0;
+    body->shadowKind = SHADOW_SMALL;
+    body->hasShadow = 1;
+    body->set_visible(0);
+    body->set_active(0);
+
+    enemy->ai.state = enemy_run;
+    enemy->ai.steps.now = chuck_guy_start_wander;
+}
+
+/* Starts a wandering move near the bro. */
+static void chuck_guy_start_wander(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+{
+    struct FieldObjAi *ai = &enemy->ai;
+    struct FieldObjWander *wander = &enemy->ai.params.wander;
+    u8 mood = rand_below(4, mt19937_next());
+    struct FieldObj *bro = enemy_target_bro(room);
+    u16 distance = *(wander->length + rand_below(2, mt19937_next()));
+
+    enemy_wander_to(room, enemy, bro, distance, *(wander->speed + mood), wander->stepChance[0],
+                    wander->stepChance[1], BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
+    enemy->dir = VECTOR_DIR8(enemy->speedX, enemy->speedY);
+    enemy->state = OBJ_STATE_TURN_WALK;
+    enemy->sprite->endMode = ANIM_LOOP;
+    enemy->sprite->animSpeed = *(wander->animSpeed + mood);
+    enemy->set_dir_anim(DIV(enemy->dir, 2), 0);
+    ai->index = mood;
+    steps->now = chuck_guy_wander;
+}
+
+/* Wanders and looks for the active bro every lookInterval frames. */
+static void chuck_guy_wander(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+{
+    struct FieldObjAi *ai = &enemy->ai;
+    const struct ChuckGuyParams *params = enemy->ai.rec;
+
+    if (enemy->ai.timer == 0)
+    {
+        s16 box[BOX_SIZE];
+        u8 broIndex;
+
+        if (room->find_able_bro(&broIndex))
+        {
+            struct FieldObj *bro = *(room->entries + broIndex);
+
+            enemy_load_box_oriented(box, enemy, BOX_IN_PARAMS | BOX_U8,
+                                    OFFSET_OF(struct ChuckGuyParams, sight));
+            if (obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
+            {
+                enemy->ai.waitTimer = *(params->noticeTime + enemy->ai.index);
+                enemy->sprite->animSpeed = *(params->noticeAnimSpeed + enemy->ai.index);
+                enemy->state = OBJ_STATE_PLAY;
+                steps->now = chuck_guy_notice_wait;
+                return;
+            }
+        }
+
+        ai->timer = params->lookInterval; /* ai.timer */
+    }
+    else
+    {
+        enemy->ai.timer--;
+    }
+
+    if (!enemy_move_step_2(enemy))
+    {
+        ai->waitTimer = ai->params.wander.wait[rand_below(4, mt19937_next())];
+        steps->now = enemy_wait;
+        steps->afterWait = chuck_guy_start_wander;
+    }
+}
+
+/* Has seen a bro: keeps facing them for noticeTime frames, then throws. */
+static void chuck_guy_notice_wait(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+{
+    struct FieldObjWander *wander = &enemy->ai.params.wander;
+    u8 broIndex;
+    s8 found = room->find_able_bro(&broIndex);
+
+    if (!found)
+    {
+        enemy->ai.waitTimer = *(wander->wait + rand_below(4, mt19937_next()));
+        steps->now = enemy_wait;
+        steps->afterWait = chuck_guy_start_wander;
+    }
+    else
+    {
+        enemy->ai.waitTimer--;
+        if (enemy->ai.waitTimer == 0)
+        {
+            enemy->ai.index = rand_below(4, mt19937_next());
+            steps->now = chuck_guy_start_throw;
+        }
+        else
+        {
+            struct FieldObj *bro = *(room->entries + broIndex);
+
+            broIndex = DIV(VECTOR_DIR8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2);
+            if (DIV(enemy->dir, 2) != broIndex)
+                enemy->set_dir_anim(broIndex, enemy->sprite->frame);
+        }
+    }
+}
+
+/* Picks a mood and starts to throw at the bro, if the body has room in front of it. */
+static void chuck_guy_start_throw(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+{
+    struct FieldObjAi *ai = &enemy->ai;
+    const struct ChuckGuyParams *params = ai->rec;
+    struct FieldObj *body = enemy->body;
+    struct FieldObj *bro;
+    s32 dx;
+    s32 dy;
+
+    enemy->allowsActions = 0;
+    body->place(enemy->posX, enemy->posY, (enemy->posZ + enemy->zOffset) + PIXELS(24), 1, 0);
+    if (enemy_body_blocked(room, body, body->posX, body->posY, body->posZ + body->zOffset, 1, NULL))
+    {
+        chuck_guy_start_wander(room, enemy, steps);
+        return;
+    }
+
+    bro = enemy_target_bro(room);
+    dx = bro->posX - enemy->posX;
+    dy = bro->posY - enemy->posY;
+    enemy->gravity = *(params->jumpGravity + ai->index);
+
+    if (abs(dx) > abs(dy))
+    {
+        enemy->sprite->anim = CHUCK_GUY_ANIM_THROW + DIR4_RIGHT;
+        enemy->sprite->flipX = dx >> 31;
+    }
+    else
+    {
+        enemy->sprite->anim = (dy >= 0) ? CHUCK_GUY_ANIM_THROW + DIR4_DOWN : CHUCK_GUY_ANIM_THROW + DIR4_UP;
+        enemy->sprite->flipX = 0;
+    }
+
+    enemy->reload_anim();
+    enemy->state = OBJ_STATE_PLAY;
+    enemy->sprite->endMode = ANIM_HOLD_LAST;
+    enemy->sprite->animSpeed = *(params->jumpAnimSpeed + ai->index);
+    steps->now = chuck_guy_wind_up;
+}
+
+/* Waits for the first frame of the throw to end. */
+static void chuck_guy_wind_up(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+{
+    if (enemy->sprite->frame == 0 && enemy->sprite->frameTime <= enemy->sprite->animSpeed)
+        steps->now = chuck_guy_throw;
+}
+
+/* Throws the body: it flies over the bro to the point as far behind them as the Chuck Guy is in front. */
+static void chuck_guy_throw(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+{
+    bool relative = false;
+    struct FieldObjAi *ai = &enemy->ai;
+    const struct ChuckGuyParams *params = enemy->ai.rec;
+    struct FieldObj *body = enemy->body;
+    s32 targetZ;
+    s32 dx;
+    s32 dy;
+
+    u16 speed;
+    struct FieldObj *bro = enemy_target_bro(room);
+    s32 mirrorX = bro->posX + (bro->posX - enemy->posX);
+    s32 mirrorY = bro->posY + (bro->posY - enemy->posY);
+
+    if (room->front->action == BRO_BARREL_RIDE)
+        targetZ = room->back->posZ + room->back->zOffset + PIXELS(54);
+    else
+        targetZ = room->front->posZ + PIXELS(24);
+
+    speed = *(params->chaseSpeed + ai->index);
+    dx = mirrorX - enemy->posX;
+    dy = mirrorY - enemy->posY;
+    enemy_start_move_xyz(body, mirrorX, mirrorY, targetZ, speed, relative);
+
+    if (abs(dx) > abs(dy))
+    {
+        enemy->sprite->anim = CHUCK_GUY_ANIM_THROW + DIR4_RIGHT;
+        enemy->sprite->flipX = dx >> 31;
+    }
+    else
+    {
+        enemy->sprite->anim = dy >= 0 ? CHUCK_GUY_ANIM_THROW + DIR4_DOWN : CHUCK_GUY_ANIM_THROW + DIR4_UP;
+        enemy->sprite->flipX = 0;
+    }
+
+    sprite_set_anim(enemy->sprite, enemy->sprite->anim, 1, NULL, 0);
+    enemy->state = OBJ_STATE_STILL;
+    body->sprite->anim = enemy->sprite->anim + CHUCK_GUY_ANIM_SPEAR - CHUCK_GUY_ANIM_THROW;
+    body->sprite->flipX = enemy->sprite->flipX;
+    body->reload_anim();
+    body->set_active(1);
+    body->set_visible(1);
+    steps->now = chuck_guy_fly_body;
+}
+
+/* Flies the thrown body until it hits a tile, a rock or a bro, then waits and goes on wandering. */
+static void chuck_guy_fly_body(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
+{
+    struct FieldObjAi *ai = &enemy->ai;
+    const struct ChuckGuyParams *params = enemy->ai.rec;
+    struct FieldObj *body = enemy->body;
+    u8 hit;
+    u8 i;
+
+    if (enemy->sprite->animDone)
+        enemy->state = OBJ_STATE_STILL;
+
+    body->posX += body->speedX;
+    body->posY += body->speedY;
+    body->zOffset += body->moveStepZ;
+    body->moveStepZ -= enemy->gravity;
+    hit = 0;
+
+    if (room->rockCount != 0)
+    {
+        for (i = room->rockStart; i < room->rockStart + room->rockCount; i++)
+        {
+            struct FieldObj *other = *(room->entries + i);
+
+            if (other->active && body->posX + (body->boxWidth >> 1) >= other->posX - (other->boxWidth >> 1) &&
+                body->posX - (body->boxWidth >> 1) <= other->posX + (other->boxWidth >> 1) &&
+                body->posY >= other->posY - other->boxDepth && body->posY - body->boxDepth <= other->posY)
+            {
+                s32 bz = body->posZ + body->zOffset;
+
+                if (bz + body->boxHeight >= other->posZ + other->zOffset &&
+                    bz <= other->posZ + other->zOffset + other->boxHeight)
+                {
+                    hit = 1;
+                    break;
+                }
+            }
+        }
+    }
+
+    if ((!body->active && !body->visible) || (body->tileSides || body->tileContact) || body->disabled ||
+        body->touchedBro || body->prev.objSides != 0 || hit != 0)
+    {
+        enemy->allowsActions = 1;
+        body->set_visible(0);
+        body->set_active(0);
+
+        ai->waitTimer = *(params->wait + ai->index);
+        steps->now = enemy_wait;
+        steps->afterWait = enemy_start_stroll;
+
+        steps->next = chuck_guy_start_wander;
+    }
+}

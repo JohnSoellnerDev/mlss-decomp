@@ -26,49 +26,10 @@ enum RookieAction
     ROOKIE_SLAM_REACHES_OUT = 22 /* for Popple, both */
 };
 
-void rookie_jump_fire_breathe(struct Actor *obj);
-void rookie_jump_fire_fall(struct Actor *obj);
-void rookie_hammer_throw(struct Actor *obj);
-void trail_hammer_spawn_next(struct Actor *obj);
-void trail_hammer_fly(struct Actor *obj);
-void rookie_jump_hammer_throw(struct Actor *obj);
-void rookie_jump_hammer_fall(struct Actor *obj);
-
-void ghost_hammer_fly(struct Actor *obj);
-void ghost_hammer_deflected(struct Actor *obj);
-void rookie_breathe_fire(struct Actor *obj);
-void rookie_fire_fly(struct Actor *obj);
-
-void afterimage_task(struct TaskNode *task);
-s32 ghost_hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
-void ghost_hammer_launch(struct Actor *obj);
-void trail_hammer_launch(struct Actor *obj);
-void rookie_hammer_end(struct Actor *obj);
-void trail_hammer_deflected(struct Actor *obj);
-s32 trail_hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
-
 u32 rookie_jump_hammer(struct Actor *obj);
 u32 rookie_hammer(struct Actor *obj);
 u32 rookie_jump_fire(struct Actor *obj);
 u32 rookie_fire(struct Actor *obj);
 u32 rookie_random(struct Actor *obj);
-
-void rookie_jump_hammer_start(struct Actor *obj);
-void rookie_hammer_start(struct Actor *obj);
-void rookie_jump_fire_start(struct Actor *obj);
-void rookie_fire_start(struct Actor *obj);
-void rookie_jump_hammer_crouch(struct Actor *obj);
-void rookie_hammer_take_out(struct Actor *obj);
-void rookie_jump_fire_open_mouth(struct Actor *obj);
-void rookie_fire_open_mouth(struct Actor *obj);
-
-void rookie_jump_hammer_jump(struct Actor *obj);
-void rookie_hammer_swing(struct Actor *obj);
-void rookie_jump_fire_inhale(struct Actor *obj);
-void rookie_fire_inhale(struct Actor *obj);
-void rookie_jump_fire_jump(struct Actor *obj);
-void rookie_fire_aim(struct Actor *obj);
-void rookie_fire_breathe(struct Actor *obj);
-void rookie_fire_end(struct Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_ROOKIE_H */

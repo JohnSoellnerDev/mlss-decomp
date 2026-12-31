@@ -753,9 +753,7 @@ void cgb_update_all(void)
  * ========================================================================== */
 
 /* What the tracks do that have no voice */
-void track_no_voice(void)
-{
-}
+void track_no_voice(void) {}
 
 /* Starts the sound driver: player 0 is active, all tracks are silent. */
 void sound_players_init(struct SoundInfo *info)
@@ -1055,7 +1053,6 @@ void track_step(struct SndTrack *track, struct TrackClass *cls, s32 tickLength)
     if (ticks == 0)
         return;
 
-/* The jumps to these labels are loops; written as loops the function gets other registers. */
 next_tick:
     ticks -= track->wait;
     if (ticks < 0)

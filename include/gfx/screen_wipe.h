@@ -5,9 +5,4 @@
 
 struct WipeTask;
 
-struct WipeTask *wipe_init(struct WipeTask *obj, u8 prio, const u8 *tag, u8 kind, u16 duration, void *shape,
-                           u32 window, u32 windowArg, void (*release)(void *shape));
-void wipe_step(struct WipeTask *task);
-void wipe_destroy(struct WipeTask *task, u32 freeMem);
-
 #endif /* GUARD_GFX_SCREEN_WIPE_H */

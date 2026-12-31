@@ -17,8 +17,8 @@ enum PaletteSlotMode
 
 #define PAL_SLOT_HAS_ALTERNATES 6 /* the bits that only the modes from PAL_SLOT_SWAP on have */
 
-/* One moving palette of a PaletteFader (slots); filled by palette_anim_start,
- * cleared by palette_anim_stop. */
+/* One moving palette of a PaletteFader (slots); filled by PaletteFader::anim_start,
+ * cleared by PaletteFader::anim_stop. */
 enum FaderSlotState
 {
     FADER_SLOT_FREE,
@@ -28,37 +28,25 @@ enum FaderSlotState
 
 struct PaletteSlot
 {
-    struct
-    {
-        u8 state : 2; /* enum FaderSlotState */
-        u8 isObj : 1; /* 1: OBJ palette, 0: BG palette */
-        u8 mode  : 3; /* enum PaletteSlotMode */
-        u8       : 2;
-    } __attribute__((packed)) kind;
+    u8 state : 2; /* enum FaderSlotState */
+    u8 isObj : 1; /* 1: OBJ palette, 0: BG palette */
+    u8 mode  : 3; /* enum PaletteSlotMode */
+    u8       : 2;
 
     /* first and last are the colours the cycle modes rotate; the other modes can take their alternate
      * palettes from the rows `last` and `first`. */
-    struct
-    {
-        u8 row   : 4;
-        u8 first : 4;
-    } __attribute__((packed)) rows;
+    u8 row   : 4;
+    u8 first : 4;
 
-    struct
-    {
-        u8 last : 4;
-        u8      : 4;
-    } __attribute__((packed)) altRow;
+    u8 last : 4;
+    u8      : 4;
 
     u8 frames; /* per step, nonzero while the slot is in use */
 
     /* Two colours with a time of their own (none if extraFrames is 0). The cycle modes stay extraFrames at
      * them. */
-    struct
-    {
-        u8 a : 4;
-        u8 b : 4;
-    } __attribute__((packed)) extra;
+    u8 extraA : 4;
+    u8 extraB : 4;
 
     u8 extraFrames;
     u16 timer;
@@ -70,13 +58,23 @@ struct PaletteSlot
     s8 direction;     /* of the cycle: 1 or -1; 0 = the slot stands still */
 
     /* the palettes being blended */
-    struct
-    {
-        u8 step      : 4;
-        u8 extraStep : 4;
-    } __attribute__((packed)) phase;
+    u8 step      : 4;
+    u8 extraStep : 4;
 
     u8 filler1A[0x1C - 0x1A];
+};
+
+#define NO_PALETTE_SLOT 0xFF   /* PaletteFader::anim_start: any slot, or there is none */
+#define OWN_PALETTE     0xFF   /* PaletteFader::anim_start: the palette the animation was made for */
+#define NO_PALETTE_ANIM 0xFFFF /* PaletteFader::anim_find: the sprite has none */
+
+/* What a fade does at the moment (PaletteFader::fade_state) */
+enum
+{
+    PALETTE_FADE_NONE,
+    PALETTE_FADES_IN,
+    PALETTE_FADES_OUT,
+    PALETTE_FADE_HELD = 4
 };
 
 /* PaletteFader.fadeFlags; without PALETTE_FADE_OUT the fade goes from the fade colour back to the colours */
@@ -87,9 +85,9 @@ struct PaletteSlot
 #define PALETTE_FADE_AND_BACK  8
 #define PALETTE_FADE_THEN_FREE 0x10 /* frees the table when the fade is over */
 
-struct PaletteFader
+class PaletteFader : public Task
 {
-    struct Task task;
+public:
     u16 *palettes;  /* copy of the 16 BG and the 16 OBJ palettes */
     void *routines; /* RAM copy of palette_routines */
     u8 slotCount;
@@ -97,7 +95,7 @@ struct PaletteFader
     u32 takenRows;             /* palette rows the slots use: BG, then OBJ */
     struct PaletteSlot *slots; /* slotCount of them */
 
-    /* Palette fade (started by palette_fade_start, drawn with palette_fader_blend_rows) */
+    /* Palette fade (started by PaletteFader::fade_start, drawn with PaletteFader::blend_rows) */
     u16 fadeColour; /* BGR555 */
     u8 fadeFlags;   /* PALETTE_FADE_* flags */
     u8 filler33;
@@ -108,7 +106,7 @@ struct PaletteFader
 
     u16 *extraSrc;     /* extra 0xA0 colours to fade: source */
     u16 *extraDst;     /* extra 0xA0 colours to fade: destination */
-    u16 savedFrames;   /* fadeFrames while the fade is held (palette_fade_hold) */
+    u16 savedFrames;   /* fadeFrames while the fade is held (PaletteFader::fade_hold) */
     u16 fadeSixteenth; /* fadeFrames / 16; nothing reads it */
     s8 fadeStep;       /* level step per update: 1 (towards the colour) or -1 (away from it) */
     u8 filler49;
@@ -125,6 +123,20 @@ struct PaletteFader
 
     /* copies count colours of src to dst with the colours first..last moved up by `by` places */
     void (*rotate)(void *dst, const void *src, u32 first, u32 last, u32 count, u32 by);
+
+    PaletteFader(u8 prio, const char *tag, u8 entryCount);
+    ~PaletteFader();
+    virtual void run();
+    u8 anim_start(u8 useSlot, u16 anim, u8 attr, u16 unused4, u16 unused5);
+    bool anim_stop(u8 slotIndex, u8 restorePalette);
+    void anim_pause(u8 index);
+    void anim_resume(u8 index);
+    void fade_start(u8 mode, u16 colour, u16 frames, u16 bgMask, u16 objMask, u16 *extraSrc, u16 *extraDst);
+    u8 fade_state();
+    void fade_hold();
+    void fade_resume(u32 fade);
+    u16 anim_find(u16 spriteId);
+    void blend_rows(u16 *src, u16 *dst, u16 level, u16 rows, u16 colour, u8 fill);
 };
 
 extern u8 palette_routines[];

@@ -334,22 +334,10 @@ def lab(a):
 
 
 def load_numeric_pool():
-    """Pool words written differently from the symbol that has their value
-    (config/pool_numbers.txt), as {ROM address: text}. A line ending in "written as a number"
-    gives None: the original source used a plain address there, e.g. gObjLists as a number, and
-    only a number lets GCC build the next addresses from it.
-    A line ending in "written as SYMBOL+0xOFF" gives that text: the original reached the
-    address as an offset into another object (e.g. a field of gSys)."""
+    """The ROM addresses of the pool words that are numbers although a symbol has their value
+    (config/pool_numbers.txt)."""
     path = os.path.join(ROOT, "config/pool_numbers.txt")
-    if not os.path.exists(path):
-        return {}
-    pool = {}
-    for l in open(path):
-        if not l.strip() or l.startswith("#"):
-            continue
-        as_text = l.rsplit(" written as ", 1)[-1].strip()
-        pool[int(l.split()[0], 16)] = None if as_text == "a number" else as_text
-    return pool
+    return {int(l.split()[0], 16) for l in open(path) if l.strip() and not l.startswith("#")}
 
 
 class Writer:
@@ -373,12 +361,12 @@ class Writer:
             return s.name  # functions outside the code units are PROVIDEd by the linker script
         s = self.syms.get(w)
         if s is not None and not s.is_func:
-            return s.name
+            return f"0x{w:08X}" if "fixed" in s.flags else s.name
         import bisect
         i = bisect.bisect_right(self.data_starts, w) - 1
         if i >= 0:
             s = self.syms[self.data_starts[i]]
-            if s.addr < w < s.addr + s.size:
+            if s.addr < w < s.addr + s.size and "fixed" not in s.flags:
                 return f"{s.name}+0x{w - s.addr:X}"
         return f"0x{w:08X}"
 
@@ -390,14 +378,7 @@ class Writer:
         copies a block of routines has its end and its start in two words next to each other: the end
         gets the `end=` name."""
         if a in self.numeric_pool:
-            text = self.numeric_pool[a]
-            if text is None:
-                return f"0x{self.dis.u32(a):08X}"  # the original wrote this address as a number
-            name, _, off = text.partition("+")
-            s = next((x for x in self.syms.values() if x.name == name), None)
-            if s is None or s.addr + int(off or "0", 16) != self.dis.u32(a):
-                sys.exit(f"config/pool_numbers.txt: {a:08X} is not {text}")
-            return text  # the original reached this address as an offset into another object
+            return f"0x{self.dis.u32(a):08X}"
         text = self.symbolize(self.dis.u32(a), f)
         s = self.syms.get(self.dis.u32(a) & ~1)
         named = s is not None and s.name == text
@@ -433,7 +414,7 @@ class Writer:
             if t in f.labels and (insn.id == csarm.ARM_INS_B or t not in self.syms):
                 return f"{mn} {lab(t)}"
             s = self.syms.get(t)
-            if s is not None and s.is_func and self.in_code(t) and (s.kind == "thumb") == f.thumb:
+            if s is not None and s.is_func and (self.in_code(t) or "inline" in s.flags) and (s.kind == "thumb") == f.thumb:
                 return f"{mn} {s.name}"  # (a branch into the other mode would get a linker veneer)
             return None  # target without a symbol in the code units
         if insn.id == csarm.ARM_INS_ADR:
@@ -556,7 +537,7 @@ def write_some_units(job):
     """The part of write_units one process does: (functions, texts kept raw, files written, all files)."""
     import tempfile
     rom, program, todo, outroot = job
-    dis = Disassembler(rom, program.syms)
+    dis = Disassembler(rom, program.all_syms())
     w = Writer(dis, [(s, e) for s, e, _ in program.units])
     funcs = []
     for u in todo:
@@ -631,7 +612,7 @@ def main():
         if not found:
             sys.exit(f"{name}: no such symbol")
         program, s = found[0]
-        dis = Disassembler(rom, program.syms)
+        dis = Disassembler(rom, program.all_syms())
         w = Writer(dis, [(s, e) for s, e, _ in program.units])
         f = dis.analyze(s)
         print(f"@ {s.name} {s.addr:08X}..{f.end:08X} (limit {f.limit:08X})")

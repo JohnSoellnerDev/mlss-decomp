@@ -154,7 +154,7 @@ void mb_shell_slide(struct MbActor *actor)
         vy = SHELL_MAX_FALL;
     actor->vy = vy;
 
-    if (X_LEAVES_FIELD(x + vx))
+    if (x + vx < -(FIELD_MARGIN << 8) || x + vx > (FIELD_WIDTH - FIELD_MARGIN) << 8)
     {
         if (actor->edgeTimer != 0)
         {

@@ -34,7 +34,7 @@
 #define AREA_BG1_WRAPS   0x0800
 #define AREA_BG2_MODE    0x3000
 #define AREA_BG2_DRIFTS  0x1000
-#define AREA_BG2_MOVABLE 0x2000 /* scripts can move it (field_map_move_layer) */
+#define AREA_BG2_MOVABLE 0x2000 /* scripts can move it (FieldMap::move_layer) */
 
 #define AREA_BG1_MODE    0xC000
 #define AREA_BG1_DRIFTS  0x4000
@@ -57,7 +57,7 @@ struct AreaEntry
 {
     u8 area;
     u8 layout;
-    u8 flags;          /* bit 4: copied to the scene's flags (field/room.c) */
+    u8 flags;          /* bit 4: copied to the scene's flags (field/room.cpp) */
     u8 tileset;        /* the row of gMapTilesetParts with its three parts of tile graphics */
     u8 metatileSet;    /* the pair of metatile sets in gMapMetatilePairs */
     u8 palette;        /* the BG palette set, through gMapPaletteNumbers */
@@ -69,17 +69,17 @@ struct AreaEntry
     u8 changeSet;    /* the list of changes in gMapChanges, 0: none */
     u8 lineScroll;   /* low 5 bits: the line scroll in gMapWaves */
 
-    u16 layerMode;   /* how BG1 and BG2 follow the camera (field_map_init) */
+    u16 layerMode;   /* how BG1 and BG2 follow the camera (FieldMap()) */
     u16 zones;       /* Room.zoneTable (get_room_zones) */
     u16 objList;     /* the area's record set in gRoomObjLists */
-    u16 layerOffset; /* where BG1 and BG2 start (field_map_init) */
+    u16 layerOffset; /* where BG1 and BG2 start (FieldMap()) */
 
     u32 music    : 8; /* the song of the room */
     u32 filler15 : 8;
     u32 blocks   : 16; /* Room.blockTable (get_room_blocks) */
 };
 
-/* The pictures of maps, after the maps themselves (field_map_init, menu_map_init) */
+/* The pictures of maps, after the maps themselves (FieldMap(), MenuMap()) */
 #define MAP_OF_THE_WORLD   0x200
 #define MAP_OF_THE_CREDITS 0x207 /* the first one */
 

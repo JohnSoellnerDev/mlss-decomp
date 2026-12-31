@@ -1,0 +1,438 @@
+/* The map of a room (struct FieldMap): its layers and how they scroll and are drawn. */
+
+#include "global.h"
+#include "field/field_map.h"
+#include "field/field_map_anim.h"
+#include "field/field_map_load.h"
+#include "field/map_data.h"
+#include "struct/area_entry.h"
+#include "struct/field_map.h"
+#include "struct/map_tile.h"
+#include "struct/palette_fader.h"
+#include "struct/task.h"
+#include "struct/unpack_job.h"
+#include "system/dma_queue.h"
+#include "system/heap.h"
+#include "system/task.h"
+
+#define MAP_GRID_SIZE       0x1000
+#define MAP_GRID_TILES_SIZE 0x400
+
+static void set_layer_priorities(void)
+{
+    u8 layerOrder = gAreaLayerCfg.flags & AREA_LAYER_ORDER;
+    u16 bg1Priority = 0;
+    u16 bg2Priority = 0;
+    u16 bg3Priority = 0;
+    switch (layerOrder)
+    {
+    case AREA_ORDER_BG1_BG2_BG3:
+        bg1Priority = 1;
+        bg2Priority = 2;
+        bg3Priority = 3;
+        break;
+    case AREA_ORDER_BG1_BG3_BG2:
+        bg1Priority = 1;
+        bg2Priority = 3;
+        bg3Priority = 2;
+        break;
+    case AREA_ORDER_BG3_BG1_BG2:
+        bg1Priority = 2;
+        bg2Priority = 3;
+        bg3Priority = 1;
+        break;
+    }
+    REG_BUF_BG1CNT = bg1Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(0) | BGCNT_CHARBASE(1));
+    REG_BUF_BG2CNT = bg2Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(2) | BGCNT_CHARBASE(1));
+    REG_BUF_BG3CNT = bg3Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(4) | BGCNT_CHARBASE(1));
+}
+
+/* Constructor of a room's map: takes the settings of the area (gAreaLayerCfg) and places its layers.
+ * FieldMap::run loads the rest. (x, y) is the camera, fader runs the palette animations. */
+FieldMap::FieldMap(u8 prio, const char *tag, u16 selector, s16 x, s16 y, struct PaletteFader *fader)
+    : Task(prio, tag)
+{
+    s16 i;
+
+    this->fader = fader;
+    phase = MAP_PHASE_START;
+    this->selector = selector;
+    startX = x;
+    startY = y;
+
+    bgBuf = new (1, "MAPW", 0) u16[MAP_BG_SIZE / sizeof(u16)];
+    tilemap = new (1, "MPDW", 0) u16[MAP_TILEMAP_SIZE / sizeof(u16)];
+    metatiles = new (1, "MPCL", 0) u16[MAP_METATILES_SIZE / sizeof(u16[4])][4];
+    grid = new (1, "MIDS", 0) u8[MAP_GRID_SIZE];
+    gridTiles = new (1, "MIDT", 0) MapTile[MAP_GRID_TILES_SIZE / sizeof(struct MapTile)];
+    tileBuf = new (1, "CMPW", 0) u8[MAP_TILE_PART_SIZE];
+    CpuFastFill(0, bgBuf, MAP_BG_SIZE);
+
+    CpuFastFill(0, tilemap, MAP_TILEMAP_SIZE);
+
+    CpuFastFill(0, metatiles, MAP_METATILES_SIZE);
+
+    CpuFastFill(0, grid, MAP_GRID_SIZE);
+
+    CpuFastFill(0, gridTiles, MAP_GRID_TILES_SIZE);
+
+    CpuFastFill(0, tileBuf, MAP_TILE_PART_SIZE);
+
+    load_area(this->selector & 0x7FFF);
+    baseX[MAP_MAIN] = 0;
+    baseY[MAP_MAIN] = 0;
+    layerFlags[MAP_MAIN] = 0;
+
+    if (gAreaLayerCfg.layerOffset & AREA_BG2_X_NEGATIVE)
+        baseX[MAP_BG2] = -((gAreaLayerCfg.layerOffset & AREA_BG2_X) >> 4) * 480;
+    else
+        baseX[MAP_BG2] = ((gAreaLayerCfg.layerOffset & AREA_BG2_X) >> 4) * 480;
+
+    if (gAreaLayerCfg.layerOffset & AREA_BG2_Y_NEGATIVE)
+        baseY[MAP_BG2] = -(gAreaLayerCfg.layerOffset & AREA_BG2_Y) * 320;
+    else
+        baseY[MAP_BG2] = (gAreaLayerCfg.layerOffset & AREA_BG2_Y) * 320;
+    layerFlags[MAP_BG2] = 0;
+
+    if ((gAreaLayerCfg.layerMode & AREA_BG2_MODE) == AREA_BG2_DRIFTS)
+    {
+        layerFlags[MAP_BG2] = MAP_LAYER_DRIFTS;
+        layerFlags[MAP_BG2] |= gAreaLayerCfg.layerMode & AREA_BG2_DIR;
+    }
+
+    if (gAreaLayerCfg.layerMode & AREA_BG2_WRAPS)
+        layerFlags[MAP_BG2] |= MAP_LAYER_WRAPS;
+
+    if (gAreaLayerCfg.layerOffset & AREA_BG1_X_NEGATIVE)
+        baseX[MAP_BG1] = -((gAreaLayerCfg.layerOffset & AREA_BG1_X) >> 12) * 480;
+    else
+        baseX[MAP_BG1] = ((gAreaLayerCfg.layerOffset & AREA_BG1_X) >> 12) * 480;
+
+    if (gAreaLayerCfg.layerOffset & AREA_BG1_Y_NEGATIVE)
+        baseY[MAP_BG1] = -((gAreaLayerCfg.layerOffset & AREA_BG1_Y) >> 8) * 320;
+    else
+        baseY[MAP_BG1] = ((gAreaLayerCfg.layerOffset & AREA_BG1_Y) >> 8) * 320;
+    layerFlags[MAP_BG1] = 0;
+
+    if ((gAreaLayerCfg.layerMode & AREA_BG1_MODE) == AREA_BG1_DRIFTS)
+    {
+        layerFlags[MAP_BG1] = MAP_LAYER_DRIFTS;
+        layerFlags[MAP_BG1] |= (gAreaLayerCfg.layerMode & AREA_BG1_DIR) >> 3;
+    }
+
+    if (gAreaLayerCfg.layerMode & AREA_BG1_WRAPS)
+        layerFlags[MAP_BG1] |= MAP_LAYER_WRAPS;
+
+    scaleY[MAP_MAIN] = 4;
+    scaleX[MAP_MAIN] = 4;
+
+    switch (gAreaLayerCfg.layerMode & AREA_BG1_SPEED)
+    {
+    case AREA_BG1_SPEED_FULL:
+
+        scaleX[MAP_BG1] = 4;
+        scaleY[MAP_BG1] = 4;
+        driftRate[MAP_BG1] = 4;
+
+        break;
+    case AREA_BG1_SPEED_QUARTER:
+
+        scaleX[MAP_BG1] = 1;
+        scaleY[MAP_BG1] = 1;
+        driftRate[MAP_BG1] = 1;
+
+        break;
+    case AREA_BG1_SPEED_HALF:
+
+        scaleX[MAP_BG1] = 2;
+        scaleY[MAP_BG1] = 2;
+        driftRate[MAP_BG1] = 2;
+
+        break;
+    case AREA_BG1_SPEED_DOUBLE:
+
+        scaleX[MAP_BG1] = 8;
+        scaleY[MAP_BG1] = 8;
+        driftRate[MAP_BG1] = 8;
+
+        break;
+    }
+
+    if ((gAreaLayerCfg.layerMode & AREA_BG1_DIR) == AREA_BG1_DIR_X)
+        scaleY[MAP_BG1] = 4;
+    else if ((gAreaLayerCfg.layerMode & AREA_BG1_DIR) == AREA_BG1_DIR_Y)
+        scaleX[MAP_BG1] = 4;
+
+    switch (gAreaLayerCfg.layerMode & AREA_BG2_SPEED)
+    {
+    case AREA_BG2_SPEED_FULL:
+
+        scaleX[MAP_BG2] = 4;
+        scaleY[MAP_BG2] = 4;
+        driftRate[MAP_BG2] = 4;
+
+        break;
+    case AREA_BG2_SPEED_QUARTER:
+
+        scaleX[MAP_BG2] = 1;
+        scaleY[MAP_BG2] = 1;
+        driftRate[MAP_BG2] = 1;
+
+        break;
+    case AREA_BG2_SPEED_HALF:
+
+        scaleX[MAP_BG2] = 2;
+        scaleY[MAP_BG2] = 2;
+        driftRate[MAP_BG2] = 2;
+
+        break;
+    case AREA_BG2_SPEED_DOUBLE:
+
+        scaleX[MAP_BG2] = 8;
+        scaleY[MAP_BG2] = 8;
+        driftRate[MAP_BG2] = 8;
+
+        break;
+    }
+
+    if ((gAreaLayerCfg.layerMode & AREA_BG2_DIR) == AREA_BG2_DIR_X)
+        scaleY[MAP_BG2] = 4;
+    else if ((gAreaLayerCfg.layerMode & AREA_BG2_DIR) == AREA_BG2_DIR_Y)
+        scaleX[MAP_BG2] = 4;
+
+    for (i = MAP_MAIN; i >= MAP_BG1; i--)
+    {
+        if (i != MAP_MAIN && !(layerFlags[i] & MAP_LAYER_DRIFTS))
+        {
+            scrollX[i] = baseX[i] + (screenX[MAP_MAIN] * scaleX[i] >> 2);
+            scrollY[i] = baseY[i] + (screenY[MAP_MAIN] * scaleY[i] >> 2);
+
+            if (scrollX[i] < 0)
+                scrollX[i] = 0;
+            else if (scrollX[i] > pixelW[i] - SCREEN_WIDTH)
+                scrollX[i] = pixelW[i] - SCREEN_WIDTH;
+
+            if (scrollY[i] < 0)
+                scrollY[i] = 0;
+            else if (scrollY[i] > pixelH[i] - SCREEN_HEIGHT)
+                scrollY[i] = pixelH[i] - SCREEN_HEIGHT;
+
+            screenX[i] = scrollX[i];
+            screenY[i] = scrollY[i];
+        }
+        else
+        {
+            scrollX[i] = startX;
+            scrollY[i] = startY;
+            screenX[i] = startX;
+            screenY[i] = startY;
+        }
+
+        stepX[i] = 0;
+        stepY[i] = 0;
+    }
+
+    /* Sets up BG1-BG3 for the this's layers, with the priorities the area asks for: 512x256 text BGs with their tilemaps in the first 0x3000 bytes of VRAM and their tiles behind those. */
+    set_layer_priorities();
+
+    loaded = 0;
+}
+
+/* Destructor of a room's map. */
+FieldMap::~FieldMap()
+{
+    if (lineScrollOn != 0)
+        stop_waves();
+
+    dma_cancel_request(VRAM);
+    delete[] tileBuf;
+    delete[] gridTiles;
+    delete[] grid;
+    delete[] metatiles;
+    delete[] tilemap;
+    delete[] bgBuf;
+}
+
+/* Loads the map's graphics to VRAM again, after something else was there. The layers are still in memory. */
+void FieldMap::reload_vram()
+{
+    phase = MAP_PHASE_START;
+    loaded = 1;
+    tileBuf = new (1, "CMPW", 0) u8[MAP_TILE_PART_SIZE];
+    CpuFastFill(0, tileBuf, MAP_TILE_PART_SIZE);
+
+    /* Sets up BG1-BG3 for the this's layers, with the priorities the area asks for: 512x256 text BGs with their tilemaps in the first 0x3000 bytes of VRAM and their tiles behind those. */
+    set_layer_priorities();
+}
+
+/* Lets the main layer scroll to (x, y) in this frame, as far as the map goes. Returns the edges it has
+ * reached (enum MapEdge). */
+u8 FieldMap::aim_camera(s16 x, s16 y)
+{
+    s16 cameraX = x;
+    s16 cameraY = y;
+    u8 edges = 0;
+    u32 layer = MAP_MAIN;
+
+    if (cameraX <= 0)
+    {
+        cameraX = 0;
+        edges = MAP_EDGE_LEFT;
+    }
+    else if (cameraX >= pixelW[layer] - SCREEN_WIDTH)
+    {
+        cameraX = pixelW[layer] - SCREEN_WIDTH;
+        edges = MAP_EDGE_RIGHT;
+    }
+
+    if (cameraY <= 0)
+    {
+        cameraY = 0;
+        edges |= MAP_EDGE_TOP;
+    }
+    else if (cameraY >= pixelH[layer] - SCREEN_HEIGHT)
+    {
+        cameraY = pixelH[layer] - SCREEN_HEIGHT;
+        edges |= MAP_EDGE_BOTTOM;
+    }
+
+    stepX[layer] = cameraX - scrollX[layer];
+    stepY[layer] = cameraY - scrollY[layer];
+    return edges;
+}
+
+/* One frame of the map: loads it step by step (phase), then scrolls it and runs its animations. */
+void FieldMap::run()
+{
+    const u8 *tiles = (const u8 *)gMapTilesets;
+    const u32 *offsets = gMapTilesets;
+    u8 tileset = gAreaLayerCfg.tileset;
+
+    u32 state;
+
+    changed = 0;
+
+    switch (phase)
+    {
+    case MAP_PHASE_START:
+        /* The copy of the tile maps to VRAM is due. */
+        *bgDirty = true;
+
+        load_palettes();
+        state = UNPACK_DONE;
+        gTileUnpackJob.state = state;
+
+        if (gMapTilesetParts[tileset * 4] != NO_TILE_PART)
+        {
+            gTileUnpackJob.src = tiles + offsets[gMapTilesetParts[tileset * 4]];
+            gTileUnpackJob.dst = tileBuf;
+            gTileUnpackJob.onDone = NULL;
+            submit_unpack_job(&gTileUnpackJob);
+        }
+
+        phase++;
+        break;
+
+    case MAP_PHASE_TILES_1:
+        if (gTileUnpackJob.state != UNPACK_DONE)
+            break;
+
+        CpuFastCopy(tileBuf, (void *)(VRAM + 0x4000 + 0 * MAP_TILE_PART_SIZE), MAP_TILE_PART_SIZE);
+        gTileUnpackJob.state = UNPACK_DONE;
+
+        if (gMapTilesetParts[tileset * 4 + 1] != NO_TILE_PART)
+        {
+            gTileUnpackJob.src = tiles + offsets[gMapTilesetParts[tileset * 4 + 1]];
+            gTileUnpackJob.dst = tileBuf;
+            gTileUnpackJob.onDone = NULL;
+            submit_unpack_job(&gTileUnpackJob);
+        }
+
+        phase++;
+        break;
+
+    case MAP_PHASE_TILES_2:
+        if (gTileUnpackJob.state != UNPACK_DONE)
+            break;
+
+        CpuFastCopy(tileBuf, (void *)(VRAM + 0x4000 + 1 * MAP_TILE_PART_SIZE), MAP_TILE_PART_SIZE);
+        gTileUnpackJob.state = UNPACK_DONE;
+
+        if (gMapTilesetParts[tileset * 4 + 2] != NO_TILE_PART)
+        {
+            gTileUnpackJob.src = tiles + offsets[gMapTilesetParts[tileset * 4 + 2]];
+            gTileUnpackJob.dst = tileBuf;
+            gTileUnpackJob.onDone = NULL;
+            submit_unpack_job(&gTileUnpackJob);
+
+            phase++;
+        }
+        else
+        {
+            phase = MAP_PHASE_LAYERS;
+        }
+        break;
+
+    case MAP_PHASE_TILES_3:
+        if (gTileUnpackJob.state != UNPACK_DONE)
+            break;
+
+        CpuFastCopy(tileBuf, (void *)(VRAM + 0x4000 + 2 * MAP_TILE_PART_SIZE), MAP_TILE_PART_SIZE);
+        phase++;
+        break;
+
+    case MAP_PHASE_LAYERS:
+        if (loaded == 0)
+            load_layers();
+
+        load_tile_anims();
+        load_blend_anim();
+        load_grid_tiles();
+        load_grid();
+        start_palette_anims();
+        repeat_changes();
+        lineScrollOn = 0;
+
+        phase++;
+        break;
+
+    default:
+        scroll_layers();
+        drift_layers();
+        step_tile_anims();
+        step_blend_anim();
+        write_scroll();
+        if (lineScrollOn != 0)
+            step_waves();
+        break;
+    }
+
+    if (*bgDirty != 0)
+    {
+        dma_copy_or_queue(bgBuf, BG_MAP(0), MAP_BG_SIZE, 32, DMA_NEXT_VBLANK);
+        *bgDirty = 0;
+    }
+}
+
+/* Moves a layer that scripts can move by (dx, dy) pixels. */
+void FieldMap::move_layer(u8 layer, s16 dx, s16 dy)
+{
+    switch (layer)
+    {
+    case MAP_BG1:
+        if ((gAreaLayerCfg.layerMode & AREA_BG1_MODE) != AREA_BG1_MOVABLE)
+            return;
+
+        baseX[MAP_BG1] += dx;
+        baseY[MAP_BG1] += dy;
+        break;
+
+    case MAP_BG2:
+        if ((gAreaLayerCfg.layerMode & AREA_BG2_MODE) != AREA_BG2_MOVABLE)
+            return;
+
+        baseX[MAP_BG2] += dx;
+        baseY[MAP_BG2] += dy;
+        break;
+    }
+}

@@ -19,7 +19,4 @@ void mt19937_seed(struct Mt19937 *mt, u32 seed);
 
 extern struct Mt19937 *gRandomState;
 
-/* A random number from 0 to n - 1 */
-#define RANDOM(n) rand_below(n, mt19937_next())
-
 #endif /* GUARD_MATH_MT19937_H */

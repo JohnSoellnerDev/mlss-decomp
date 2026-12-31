@@ -3,16 +3,6 @@
 #include "mario_bros/score_panel.h"
 #include "mario_bros/main.h"
 
-/* A cell of the tilemap, seen from the first digit of a score */
-#define PANEL_CELL(place, x, y) (*(u16 *)((u32)BG_MAP(16) + (y) * 0x40 + (x) * 2 + (place)))
-
-/* Sets a cell of the panel */
-#define PANEL_PUT(place, x, y, value)    \
-    {                                    \
-        tile = &PANEL_CELL(place, x, y); \
-        *tile = value;                   \
-    }
-
 #define TILE_DIGIT       0x4140
 #define TILE_NO_DIGIT    0x4170
 #define TILE_TIMES       0x175
@@ -87,7 +77,7 @@ void mb_redraw_panel(void)
 
     for (i = 0; i <= gMb.game->playerMax; i++)
     {
-        tile = &PANEL_CELL(gPanelPlaces[i], 0, 0);
+        tile = BG_MAP(16) + gPanelPlaces[i];
         mb_number_to_tiles(gMb.game->scores[i], digits);
 
         shown = false;
@@ -111,49 +101,60 @@ void mb_redraw_panel(void)
         }
 
         *tile = digits[5];
-        PANEL_PUT(gPanelPlaces[i], 2, 1, TILE_METER_P)
-        PANEL_PUT(gPanelPlaces[i], 3, 1, TILE_METER_NUMBER + i)
+        tile = BG_MAP(16) + gPanelPlaces[i] + 0x44;
+        *tile = TILE_METER_P;
+        tile = BG_MAP(16) + gPanelPlaces[i] + 0x46;
+        *tile = TILE_METER_NUMBER + i;
     }
 
     place = gPanelPlaces[gMb.game->localPlayer];
-    PANEL_PUT(place, -1, 0, TILE_FRAME_LEFT)
-    PANEL_CELL(place, -1, 1) = TILE_FRAME_BOTTOM_LEFT;
-    PANEL_CELL(place, 0, 1) = TILE_FRAME_BOTTOM;
-    PANEL_CELL(place, 1, 1) = TILE_FRAME_TOP_RIGHT;
-    PANEL_CELL(place, 4, 1) = TILE_FRAME_TOP_LEFT;
+    tile = BG_MAP(16) + place - 0x2;
+    *tile = TILE_FRAME_LEFT;
+    *(u16 *)(BG_MAP(16) + place + 0x3E) = TILE_FRAME_BOTTOM_LEFT;
+    *(u16 *)(BG_MAP(16) + place + 0x40) = TILE_FRAME_BOTTOM;
+    *(u16 *)(BG_MAP(16) + place + 0x42) = TILE_FRAME_TOP_RIGHT;
+    *(u16 *)(BG_MAP(16) + place + 0x48) = TILE_FRAME_TOP_LEFT;
 
-    PANEL_CELL(place, 5, 1) = TILE_FRAME_BOTTOM;
+    *(u16 *)(BG_MAP(16) + place + 0x4A) = TILE_FRAME_BOTTOM;
     tile[7] = TILE_FRAME_RIGHT;
-    PANEL_CELL(place, 6, 1) = TILE_FRAME_BOTTOM_RIGHT;
+    *(u16 *)(BG_MAP(16) + place + 0x4C) = TILE_FRAME_BOTTOM_RIGHT;
     for (i = 0; i <= gMb.game->playerMax; i++)
     {
         if (gMb.pause)
         {
-            PANEL_PUT(gPanelPlaces[i], 1, -1, TILE_PLAYER_ICON + i * 2)
-            PANEL_PUT(gPanelPlaces[i], 2, -1, TILE_PLAYER_ICON + 1 + i * 2)
-            PANEL_PUT(gPanelPlaces[i], 3, -1, TILE_TIMES)
-            tile = &PANEL_CELL(gPanelPlaces[i], 4, -1);
+            tile = BG_MAP(16) + gPanelPlaces[i] - 0x3E;
+            *tile = TILE_PLAYER_ICON + i * 2;
+            tile = BG_MAP(16) + gPanelPlaces[i] - 0x3C;
+            *tile = TILE_PLAYER_ICON + 1 + i * 2;
+            tile = BG_MAP(16) + gPanelPlaces[i] - 0x3A;
+            *tile = TILE_TIMES;
+            tile = BG_MAP(16) + gPanelPlaces[i] - 0x38;
 
             if (gMb.game->lives[i] > 9)
             {
                 *tile = (u8)(gMb.game->lives[i] / 10) + TILE_DIGIT;
-                tile = &PANEL_CELL(gPanelPlaces[i], 5, -1);
+                tile = BG_MAP(16) + gPanelPlaces[i] - 0x36;
             }
             else
             {
                 *tile = 0;
-                tile = &PANEL_CELL(gPanelPlaces[i], 5, -1);
+                tile = BG_MAP(16) + gPanelPlaces[i] - 0x36;
             }
 
             *tile = (u8)(gMb.game->lives[i] % 10) + TILE_DIGIT;
         }
         else
         {
-            PANEL_PUT(gPanelPlaces[i], 1, -1, 0)
-            PANEL_PUT(gPanelPlaces[i], 2, -1, 0)
-            PANEL_PUT(gPanelPlaces[i], 3, -1, 0)
-            PANEL_PUT(gPanelPlaces[i], 4, -1, 0)
-            PANEL_PUT(gPanelPlaces[i], 5, -1, 0)
+            tile = BG_MAP(16) + gPanelPlaces[i] - 0x3E;
+            *tile = 0;
+            tile = BG_MAP(16) + gPanelPlaces[i] - 0x3C;
+            *tile = 0;
+            tile = BG_MAP(16) + gPanelPlaces[i] - 0x3A;
+            *tile = 0;
+            tile = BG_MAP(16) + gPanelPlaces[i] - 0x38;
+            *tile = 0;
+            tile = BG_MAP(16) + gPanelPlaces[i] - 0x36;
+            *tile = 0;
         }
     }
 }

@@ -3,11 +3,6 @@
 
 #include "global.h"
 
-/* A sprite id above 0xFFF names its own bank: bits 12-15 are the bank plus 1, bits 0-11 the number in it. */
-#define SPRITE_ID_HAS_BANK(id) (((id) & 0xF000) != 0)
-#define SPRITE_ID_BANK(id)     (((id) >> 12) - 1)
-#define SPRITE_ID_NUMBER(id)   ((id) & 0xFFF)
-
 struct AnimSet;
 struct Sprite;
 struct SpriteEntry;
@@ -54,14 +49,9 @@ struct UnpackJob *sprite_load_tiles(u32 bank, u32 index, s32 tiles, u8 reuse);
 void *sprite_load_tile_map(u32 bank, u32 index, s32 mapSize, u8 reuse);
 u32 obj_palettes_load(u32 bank, u32 index, u32 own, u32 noCopy, u32 autoFree, u16 *outMask, s32 slot);
 u16 obj_palettes_free_at(u32 slotIndex);
-struct Sprite *sprite_find_sharer(struct Sprite *obj, u32 mode);
-void sprite_alloc_blocks(struct Sprite *obj, const u8 *tileSrc, const struct AnimSet *set, u16 *palettes,
-                         s32 tileBytes, s32 mapSize, s32 unpacked, s32 keepsVram);
 
-void sprite_free_blocks(struct Sprite *obj);
 void *sprite_block_alloc(s32 kind, u32 size, u8 sub, u16 id);
 void sprite_block_free(void *node);
-void *sprite_block_find(u32 kind, u8 sub, u16 id);
 u16 obj_palettes_free(u32 bank, u32 id);
 
 struct SpriteEntry *sprite_entry(u32 bank, u32 index);

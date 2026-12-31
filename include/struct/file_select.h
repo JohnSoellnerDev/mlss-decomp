@@ -6,6 +6,7 @@
 #include "struct/task.h"
 #include "struct/text_printer.h"
 
+struct FileSelectDrawTask;
 struct KeyRecord;
 struct MenuScript;
 struct PaletteFader;
@@ -61,25 +62,25 @@ enum FileSelectRow
 /* FileSelect.timer while the save file is written */
 #define TIMER_WRITES 0xFFFF
 
-/* The screen with the three save slots shown before a game (menu/file_select.c): the parties, the cursor
+/* The screen with the three save slots shown before a game (menu/file_select.cpp): the parties, the cursor
  * and the box with the menu of the selected slot. */
-struct FileSelect
+class FileSelect : public Task
 {
-    struct Task task;
+public:
     struct Sprite *cursor;
     struct Sprite *heroSprites[6]; /* the bros of each slot; those of the other slots wait below the screen */
 
-    /* records 3-6 of sprite 0x6005, made one per frame by file_select_make_sprites */
+    /* records 3-6 of sprite 0x6005, made one per frame by FileSelect::make_sprites */
     struct Sprite *cover[4];
     struct SaveFile *save;
     u16 palMask;
     struct KeyRecord *keys;
-    void *textMap; /* the text layer's tilemap */
+    u16 *textMap;  /* the text layer's tilemap */
     u8 *boxTiles;  /* tiles of the box's text, in VRAM */
     u8 *areaTiles; /* tiles of the slot's area name, in VRAM */
     struct TileHeap *tileHeap;
 
-    struct TextPrinter boxPrinter; /* writes into boxTiles (file_select_draw_text) */
+    struct TextPrinter boxPrinter; /* writes into boxTiles (FileSelect::draw_text) */
     u8 filler78[0xB4 - 0x78];
     struct TextPrinter areaPrinter; /* writes into areaTiles */
     const void *packed;             /* the graphics being unpacked */
@@ -98,7 +99,7 @@ struct FileSelect
     u16 noFreeSlotTimer; /* runs while the text shows that there is no slot to copy to */
     u16 timer;           /* TIMER_WRITES as long as the save file is written */
 
-    u8 redraw; /* SAVE_REDRAW_TEXT, SAVE_FREE_TEXT or SAVE_ALLOC_TEXT: what file_select_draw_text has to do */
+    u8 redraw; /* SAVE_REDRAW_TEXT, SAVE_FREE_TEXT or SAVE_ALLOC_TEXT: what FileSelect::draw_text has to do */
     u8 fading;
     u8 action;       /* enum FileSelectAction */
     u8 slotsUsed;    /* bit per slot */
@@ -116,9 +117,22 @@ struct FileSelect
     struct SaveSlotInfo infos[3];
     u8 freeSlots[3];
     u8 freeCount;
-    struct Task *drawTask;
+    struct FileSelectDrawTask *drawTask;
     struct PaletteFader *fader;
     struct MenuScript *script; /* owns the text layer */
+
+    FileSelect(u8 prio, const char *tag, u16 flags);
+    ~FileSelect();
+    virtual void run();
+    u8 input();
+    void make_sprites();
+    u16 *draw_tabs(u16 *oam);
+    void draw_texts();
+    void load_infos();
+    u16 *draw_levels(u16 *oam);
+    void fade_in();
+    void fade_out(u16 colour);
+    bool is_fading();
 };
 
 #endif /* GUARD_STRUCT_FILE_SELECT_H */

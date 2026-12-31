@@ -291,14 +291,6 @@ void mb_draw_face(s32 x, s32 y, u8 face, s32 palette, u8 affineMode)
     }
 }
 
-#define SCROLL_BACK(y, step) \
-    if (y != 0)              \
-    {                        \
-        y -= step;           \
-        if (y < 0)           \
-            y = 0;           \
-    }
-
 /* The layers go back to the top, a few pixels in every frame. */
 void mb_result_scroll_home(void)
 {
@@ -306,11 +298,26 @@ void mb_result_scroll_home(void)
     s16 y2 = gMb.scroll[2].y;
     s16 y3 = gMb.scroll[3].y;
 
-    SCROLL_BACK(y1, 4)
+    if (y1 != 0)
+    {
+        y1 -= 4;
+        if (y1 < 0)
+            y1 = 0;
+    }
     gMb.scroll[1].y = y1;
-    SCROLL_BACK(y2, 2)
+    if (y2 != 0)
+    {
+        y2 -= 2;
+        if (y2 < 0)
+            y2 = 0;
+    }
     gMb.scroll[2].y = y2;
-    SCROLL_BACK(y3, 4)
+    if (y3 != 0)
+    {
+        y3 -= 4;
+        if (y3 < 0)
+            y3 = 0;
+    }
     gMb.scroll[3].y = y3;
 }
 
@@ -979,9 +986,7 @@ void mb_result_draw_table(s32 x, u8 view)
     }
 }
 
-void mb_result_nop(void)
-{
-}
+void mb_result_nop(void) {}
 
 /* The players and the actors of a round while its title or its end is shown */
 void mb_draw_field(void)

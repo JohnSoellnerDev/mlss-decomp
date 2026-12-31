@@ -217,7 +217,7 @@ void mb_coin_roll(struct MbActor *actor)
             vx = -COIN_ROLL_SPEED;
     }
 
-    if (X_LEAVES_FIELD(x + vx))
+    if (x + vx < -(FIELD_MARGIN << 8) || x + vx > (FIELD_WIDTH - FIELD_MARGIN) << 8)
     {
         if (actor->edgeTimer == 0)
         {

@@ -1,0 +1,409 @@
+/* Attack of the Boomerang Bro. */
+
+#include "global.h"
+#include "battle/actor.h"
+#include "battle/actor_inline.h"
+#include "battle/actor_motion.h"
+#include "battle/battle_draw.h"
+#include "battle/battle_engine.h"
+#include "battle/battle_setup.h"
+#include "battle/battle_sprites.h"
+#include "battle/enemies/boomerang_bro.h"
+#include "battle/enemies/shot.h"
+#include "battle/enemies/unpacking.h"
+#include "effect/battle_effects.h"
+#include "math/spline_path.h"
+#include "struct/actor.h"
+#include "struct/battle_sound.h"
+#include "struct/map_units.h"
+#include "struct/spline_path.h"
+#include "struct/sprite.h"
+#include "system/heap.h"
+#include "system/sound.h"
+
+/* work[AIM_VARIANT], and the action of the boomerang */
+enum BoomerangThrow
+{
+    THROW_STRAIGHT = 0,
+    THROW_WIDE = 1
+};
+
+enum BoomerangBroAction
+{
+    BOOMERANG_BRO_STANDS = 0,
+    BOOMERANG_BRO_NODS = 2,
+    BOOMERANG_BRO_AIMS_AT_MARIO = 3, /* no different from the next one */
+    BOOMERANG_BRO_AIMS_AT_LUIGI = 4,
+    BOOMERANG_BRO_SWINGS_STRAIGHT = 5, /* over his head */
+
+    BOOMERANG_BRO_THROWS_STRAIGHT = 6,
+    BOOMERANG_BRO_CATCHES_STRAIGHT = 7,
+    BOOMERANG_BRO_CATCHES_STRAIGHT_2 = 8, /* not used: the boomerang always sets body.timer to 1 */
+    BOOMERANG_BRO_SWINGS_WIDE = 9,        /* turned away, sideways */
+
+    BOOMERANG_BRO_THROWS_WIDE = 10,
+    BOOMERANG_BRO_CATCHES_WIDE = 11,
+    BOOMERANG_BRO_CATCHES_WIDE_2 = 12
+};
+
+#define SPRITE_BOOMERANG 0x40F6
+
+/* A glint on his glasses, at another place for each hero */
+enum BoomerangBroEffect
+{
+    EFFECT_BOOMERANG_BRO_AIMS_AT_MARIO = 0x1284,
+    EFFECT_BOOMERANG_BRO_AIMS_AT_LUIGI = 0x128D
+};
+
+extern s16 gBoomerangPathPoints[][2];
+extern const s16 gBoomerangPathOffsets[][2];
+extern s32 gBoomerangPathX;
+extern s32 gBoomerangPathZ;
+
+static void boomerang_bro_throw_start(struct Actor *obj);
+static void boomerang_bro_throw_swing(struct Actor *obj);
+static void boomerang_bro_throw_wait(struct Actor *obj);
+static void boomerang_bro_throw_catch(struct Actor *obj);
+static void boomerang_loop_fly(struct Actor *obj);
+static void boomerang_loop_turn(struct Actor *obj);
+static void boomerang_loop_return(struct Actor *obj);
+static void boomerang_fly_straight(struct Actor *obj);
+static void boomerang_fly_out(struct Actor *obj);
+static void boomerang_turn(struct Actor *obj);
+static void boomerang_fly_back(struct Actor *obj);
+
+static void boomerang_bro_throw_show_hero(struct Actor *obj)
+{
+    if (obj->sprite->animDone)
+    {
+        if (obj->work[AIM_HERO] == PARTY_MARIO)
+        {
+            sprite_set_action(obj, BOOMERANG_BRO_AIMS_AT_MARIO, SAME_SPRITE, 0);
+            effect_spawn_at(EFFECT_BOOMERANG_BRO_AIMS_AT_MARIO, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
+                            TO_PIXELS(obj->baseZ), obj);
+        }
+        else
+        {
+            sprite_set_action(obj, BOOMERANG_BRO_AIMS_AT_LUIGI, SAME_SPRITE, 0);
+            effect_spawn_at(EFFECT_BOOMERANG_BRO_AIMS_AT_LUIGI, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
+                            TO_PIXELS(obj->baseZ), obj);
+        }
+
+        if (obj->work[AIM_VARIANT] == THROW_STRAIGHT)
+            play_sound(SE_NOTICE, -1);
+        else
+            play_sound(SE_NOTICE, -1);
+
+        obj->state = boomerang_bro_throw_swing;
+    }
+}
+
+/* u.dx and dy: the way of the boomerang in pixels. */
+static void boomerang_bro_throw_release(struct Actor *obj)
+{
+    struct Actor *shot;
+
+    if (obj->sprite->animDone)
+    {
+        if (obj->work[AIM_VARIANT] == THROW_STRAIGHT)
+            sprite_set_action(obj, BOOMERANG_BRO_THROWS_STRAIGHT, SAME_SPRITE, 0);
+        else
+            sprite_set_action(obj, BOOMERANG_BRO_THROWS_WIDE, SAME_SPRITE, 0);
+
+        obj->sprite->endMode = ANIM_HOLD_LAST;
+        obj->timer = 0;
+        shot = actor_spawn(obj->part, SPRITE_BOOMERANG, TO_PIXELS(obj->baseX) - 16, TO_PIXELS(obj->baseY) + 2,
+                           TO_PIXELS(obj->baseZ) + 32, obj->sprite->flipX, 1);
+        obj->child = shot;
+        shot->shadow = 1;
+
+        shot->hitOnce = obj->hitOnce;
+        shot->skipHurt = obj->skipHurt;
+        shot->onEnd = actor_end_attack;
+        shot->attack = obj->attack;
+        shot->target = obj->target;
+
+        contact_list_add_enemy(shot);
+
+        shot->drawGroup = obj->drawGroup;
+
+        if (obj->work[AIM_VARIANT] == THROW_STRAIGHT)
+        {
+            shot->dx = TO_PIXELS(shot->baseX - obj->target->part->homeX);
+            shot->dy = TO_PIXELS(shot->baseY - obj->target->part->homeY);
+            shot->targetX = shot->baseX;
+            shot->targetY = shot->baseY;
+
+            shot->work[VELOCITY_X] = FIXED(5);
+            shot->timer = 0;
+            shot->work[VELOCITY_Y] = FIXED(5);
+            shot->state = boomerang_fly_straight;
+            play_sound(SE_ENEMY_THROW, -1);
+        }
+        else
+        {
+            sprite_set_action(shot, THROW_WIDE, SAME_SPRITE, 0);
+            shot->dx = TO_PIXELS(shot->baseX - PIXELS(64));
+            shot->dy = TO_PIXELS(shot->baseY - obj->target->part->homeY);
+            shot->targetX = shot->baseX;
+            shot->targetY = shot->baseY;
+            shot->work[VELOCITY_X] = FIXED(4.5);
+            shot->state = boomerang_fly_out;
+            play_sound(SE_ENEMY_THROW, -1);
+        }
+
+        obj->state = boomerang_bro_throw_wait;
+    }
+}
+
+u32 boomerang_bro_throw_wide(struct Actor *obj)
+{
+    obj->work[AIM_VARIANT] = THROW_WIDE;
+
+    if (obj->target->part->id == PART_ID_MARIO)
+        obj->work[AIM_HERO] = PARTY_MARIO;
+    else
+        obj->work[AIM_HERO] = PARTY_LUIGI;
+
+    obj->state = boomerang_bro_throw_start;
+
+    return 1;
+}
+
+u32 boomerang_bro_throw_straight(struct Actor *obj)
+{
+    obj->work[AIM_VARIANT] = THROW_STRAIGHT;
+
+    if (obj->target->part->id == PART_ID_MARIO)
+        obj->work[AIM_HERO] = PARTY_MARIO;
+    else
+        obj->work[AIM_HERO] = PARTY_LUIGI;
+
+    obj->state = boomerang_bro_throw_start;
+
+    return 1;
+}
+
+static void boomerang_bro_throw_start(struct Actor *obj)
+{
+    if (is_unpacking() == 0)
+    {
+        sprite_set_action(obj, BOOMERANG_BRO_NODS, SAME_SPRITE, 0);
+        obj->state = boomerang_bro_throw_show_hero;
+    }
+}
+
+static void boomerang_bro_throw_swing(struct Actor *obj)
+{
+    if (obj->sprite->animDone)
+    {
+        if (obj->work[AIM_VARIANT] == THROW_STRAIGHT)
+            sprite_set_action(obj, BOOMERANG_BRO_SWINGS_STRAIGHT, SAME_SPRITE, 0);
+        else
+            sprite_set_action(obj, BOOMERANG_BRO_SWINGS_WIDE, SAME_SPRITE, 0);
+
+        obj->state = boomerang_bro_throw_release;
+    }
+}
+
+static void boomerang_bro_throw_wait(struct Actor *obj)
+{
+    s16 caught = obj->timer;
+
+    if (caught != 0)
+    {
+        if (caught == 1)
+        {
+            if (obj->work[AIM_VARIANT] == THROW_STRAIGHT)
+            {
+                sound_stop_song(SE_ENEMY_THROW);
+                sprite_set_action(obj, BOOMERANG_BRO_CATCHES_STRAIGHT, SAME_SPRITE, 0);
+            }
+            else
+            {
+                sound_stop_song(SE_ENEMY_THROW);
+                sprite_set_action(obj, BOOMERANG_BRO_CATCHES_WIDE, SAME_SPRITE, 0);
+            }
+        }
+        else if (obj->work[AIM_VARIANT] == THROW_STRAIGHT)
+        {
+            sprite_set_action(obj, BOOMERANG_BRO_CATCHES_STRAIGHT_2, SAME_SPRITE, 0);
+        }
+        else
+        {
+            sprite_set_action(obj, BOOMERANG_BRO_CATCHES_WIDE_2, SAME_SPRITE, 0);
+        }
+
+        obj->state = boomerang_bro_throw_catch;
+    }
+}
+
+static void boomerang_bro_throw_catch(struct Actor *obj)
+{
+    if (obj->sprite->animDone)
+    {
+        sprite_set_action(obj, BOOMERANG_BRO_STANDS, SAME_SPRITE, 0);
+        obj->state = enemy_go_home_when_there;
+    }
+}
+
+/* No attack uses these states: a curve in x and height around the hero, then straight back. */
+void boomerang_loop_start(struct Actor *obj)
+{
+    s32 i;
+
+    gActorSplinePath = new (0, "BTSL", 0) SplinePath();
+    gBoomerangPathPoints[0][0] = TO_PIXELS(obj->baseX);
+    gBoomerangPathPoints[0][1] = TO_PIXELS(obj->baseZ);
+    for (i = 1; i <= 4; i++)
+    {
+        gBoomerangPathPoints[i][0] = TO_PIXELS(obj->target->part->homeX) + gBoomerangPathOffsets[i - 1][0];
+        gBoomerangPathPoints[i][1] = TO_PIXELS(obj->target->part->homeZ) + gBoomerangPathOffsets[i - 1][1];
+    }
+
+    gActorSplinePath->start(gBoomerangPathPoints, 5, FIXED(3));
+    obj->state = boomerang_loop_fly;
+}
+
+static void boomerang_loop_fly(struct Actor *obj)
+{
+    s32 pos[3];
+
+    obj->sprite->rotation += ANGLE_TO_SPIN(16);
+
+    if (gActorSplinePath->step(&gBoomerangPathX, &gBoomerangPathZ) == true)
+    {
+        obj->posX = gBoomerangPathX;
+        obj->posZ = gBoomerangPathZ;
+
+        pos[0] = TO_PIXELS(obj->posX);
+        pos[1] = TO_PIXELS(obj->posY);
+        pos[2] = TO_PIXELS(obj->posZ) + 32;
+        world_to_screen(&pos[0], &pos[1], &pos[2], 0);
+    }
+    else
+    {
+        delete gActorSplinePath;
+        obj->timer = 0;
+        obj->state = boomerang_loop_turn;
+    }
+}
+
+static void boomerang_loop_turn(struct Actor *obj)
+{
+    obj->sprite->rotation += ANGLE_TO_SPIN(16);
+    if (--obj->timer <= 0)
+    {
+        obj->targetX = obj->part->homeX;
+        obj->targetY = obj->part->homeY;
+        obj->targetZ = obj->part->homeZ;
+
+        obj->arrived = 1;
+        obj->motionSpeed = FIXED(9);
+        obj->motionStart = 0;
+        start_motion(obj);
+
+        obj->state = boomerang_loop_return;
+    }
+}
+
+static void boomerang_loop_return(struct Actor *obj)
+{
+    obj->sprite->rotation += ANGLE_TO_SPIN(16);
+    if (obj->motionLeft == 0)
+    {
+        obj->part->body.timer = 1;
+        actor_release(obj);
+    }
+}
+
+/* Slows down in front of the hero until it flies back; body.timer tells the Bro that it is there. */
+static void boomerang_fly_straight(struct Actor *obj)
+{
+    obj->sprite->rotation += ANGLE_TO_SPIN(16);
+
+    if (obj->posZ < PIXELS(8) && obj->timer != 0)
+    {
+        obj->timer--;
+    }
+    else
+    {
+        obj->posX -= obj->work[VELOCITY_X];
+        obj->posY = (obj->dy * ((obj->posX - obj->targetX) << 8)) / (obj->dx << 8) + obj->targetY;
+
+        if (obj->posZ > PIXELS(8))
+        {
+            obj->posZ += obj->work[VELOCITY_Y];
+            obj->work[VELOCITY_Y] -= 44;
+        }
+
+        if (obj->posX - obj->target->part->homeX < PIXELS(94))
+            obj->work[VELOCITY_X] -= 25;
+        if (obj->work[VELOCITY_X] < -FIXED(2.5))
+            obj->work[VELOCITY_X] = -FIXED(2.5);
+
+        if (obj->posX > obj->targetX)
+        {
+            obj->part->body.timer = 1;
+            actor_release(obj);
+        }
+    }
+}
+
+static void boomerang_fly_out(struct Actor *obj)
+{
+    s32 x;
+
+    obj->sprite->rotation += ANGLE_TO_SPIN(16);
+    x = obj->posX - obj->work[VELOCITY_X];
+    obj->posX = x;
+    obj->posY = (obj->dy * ((x - obj->targetX) << 8)) / (obj->dx << 8) + obj->targetY;
+    x -= obj->target->part->homeX;
+    if (x < PIXELS(94))
+        obj->work[VELOCITY_X] -= 17;
+    if (obj->posZ > PIXELS(8))
+        obj->posZ -= FIXED(0.9);
+
+    if (obj->posX < PIXELS(64))
+    {
+        if (obj->posY > PIXELS(104))
+            obj->work[VELOCITY_Y] = -96;
+        else
+            obj->work[VELOCITY_Y] = 96;
+
+        obj->state = boomerang_turn;
+    }
+}
+
+/* On the left it changes to the row of the other hero. */
+static void boomerang_turn(struct Actor *obj)
+{
+    obj->sprite->rotation += ANGLE_TO_SPIN(16);
+    obj->posX -= obj->work[VELOCITY_X];
+    obj->work[VELOCITY_X] -= 17;
+    obj->posY += obj->work[VELOCITY_Y];
+
+    if (obj->posX > PIXELS(64))
+    {
+        obj->dx = TO_PIXELS(obj->targetX - obj->baseX);
+        obj->dy = TO_PIXELS(obj->targetY - obj->baseY);
+        obj->state = boomerang_fly_back;
+    }
+}
+
+static void boomerang_fly_back(struct Actor *obj)
+{
+    obj->sprite->rotation += ANGLE_TO_SPIN(16);
+    obj->posX -= obj->work[VELOCITY_X];
+    obj->posY = (obj->dy * ((obj->posX - obj->targetX) << 8)) / (obj->dx << 8) + obj->targetY;
+    obj->work[VELOCITY_X] -= 17;
+
+    if (obj->posZ < PIXELS(16))
+        obj->posZ += FIXED(0.9);
+
+    if (obj->posX > obj->targetX)
+    {
+        obj->part->body.timer = 1;
+        actor_release(obj);
+    }
+}

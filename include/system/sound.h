@@ -4,7 +4,6 @@
 #include "global.h"
 
 void sound_init(void);
-void set_vcount_mode(u32 mode, u32 line);
 void sound_step_fades(void);
 
 #define FULL_VOLUME 0xFF

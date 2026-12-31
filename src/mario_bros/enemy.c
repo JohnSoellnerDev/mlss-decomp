@@ -473,9 +473,7 @@ void mb_actor_draw_spinning(struct MbActor *actor)
 }
 
 /* For the states in which nothing happens */
-void mb_actor_no_step(struct MbActor *actor)
-{
-}
+void mb_actor_no_step(struct MbActor *actor) {}
 
 /* Has it come to the mouth of a lower pipe, on the side to which it goes? */
 bool mb_enemy_at_lower_pipe(struct MbActor *actor)

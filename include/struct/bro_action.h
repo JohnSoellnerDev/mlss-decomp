@@ -228,8 +228,6 @@ enum BroAction
     BRO_SURF_STOP /* the script goes on */
 };
 
-#define ACTION_IN(obj, first, last) ((obj)->action >= (first) && (obj)->action <= (last))
-
 /* What a bro's button does (BroButtonState.action) */
 enum BroButton
 {
@@ -278,7 +276,7 @@ enum BroActionSet
     ACTIONS_SURF
 };
 
-/* What a bro is doing, as the scripts get to know it (FieldObj.u.bro.doing) */
+/* What a bro is doing, as the scripts get to know it (FieldObj.doing) */
 enum BroDoing
 {
     DOING_NOTHING,

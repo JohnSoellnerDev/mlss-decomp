@@ -1,0 +1,526 @@
+/* Attacks of the Lakipea, which throws an egg that turns into a Sharpea, or a plain one. */
+
+#include "global.h"
+#include "battle/actor.h"
+#include "battle/actor_inline.h"
+#include "battle/actor_motion.h"
+#include "battle/battle_draw.h"
+#include "battle/battle_engine.h"
+#include "battle/battle_setup.h"
+#include "battle/battle_sprites.h"
+#include "battle/damage.h"
+#include "battle/enemies/lakipea.h"
+#include "battle/enemies/shot.h"
+#include "battle/enemies/unpacking.h"
+#include "effect/battle_effects.h"
+#include "struct/actor.h"
+#include "struct/actor_part.h"
+#include "struct/battle_sound.h"
+#include "struct/map_units.h"
+#include "struct/sprite.h"
+#include "system/sound.h"
+
+/* the attacker of an egg, and the egg itself */
+enum EggWork
+{
+    EGG_DELAY,
+    EGG_SLOT = 2, /* the enemy slot for the Sharpea in the egg, -1 none is free */
+    EGG_DONE      /* set in the thrower when the egg is gone */
+};
+
+/* It dives into its cloud for an egg. The leaf on its head sticks out meanwhile and shows whom it aims at. */
+enum LakipeaAction
+{
+    LAKIPEA_DIVES_FOR_MARIO = 2,
+    LAKIPEA_HIDES_FOR_MARIO = 3,
+    LAKIPEA_COMES_UP_FOR_MARIO = 4,
+    LAKIPEA_THROWS_AT_MARIO = 5,
+    LAKIPEA_DIVES_FOR_LUIGI = 6,
+    LAKIPEA_HIDES_FOR_LUIGI = 7,
+    LAKIPEA_COMES_UP_FOR_LUIGI = 8,
+    LAKIPEA_THROWS_AT_LUIGI = 9
+};
+
+enum SharpeaAction
+{
+    SHARPEA_STANDS = 0,
+    SHARPEA_RUNS = 2,
+    SHARPEA_HOPS = 3, /* one picture */
+    SHARPEA_CHARGES = 4,
+    SHARPEA_BACKS_OFF = 5,
+    SHARPEA_UNCURLS = 6 /* out of the egg */
+};
+
+#define SPRITE_SHARPEA_EGG        0x4070 /* a Sharpea that has curled up */
+#define SHARPEA_EGG_SPINS         2
+#define EFFECT_SHARPEA_EGG_BREAKS 0xC6E /* dust */
+#define ENEMY_SHARPEA             0x16  /* ActorPart.id */
+
+static void hatching_egg_first_hop(struct Actor *obj);
+static void hatching_egg_second_hop(struct Actor *obj);
+static void hatched_sharpea_run(struct Actor *obj);
+static void hatched_sharpea_back_off(struct Actor *obj);
+static void plain_egg_first_hop(struct Actor *obj);
+static void plain_egg_second_hop(struct Actor *obj);
+static void plain_egg_third_hop(struct Actor *obj);
+static s32 lakipea_egg_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
+static void lakipea_egg_fall(struct Actor *obj);
+static void lakipea_throw_hatching(struct Actor *obj);
+static void lakipea_throw_hatching_look(struct Actor *obj);
+static void lakipea_throw_hatching_raise(struct Actor *obj);
+static void lakipea_throw_hatching_swing(struct Actor *obj);
+static void lakipea_throw_hatching_end(struct Actor *obj);
+static void hatched_sharpea_uncurl(struct Actor *obj);
+static void hatched_sharpea_hop(struct Actor *obj);
+static void lakipea_throw_plain(struct Actor *obj);
+static void lakipea_throw_plain_look(struct Actor *obj);
+static void lakipea_throw_plain_raise(struct Actor *obj);
+static void lakipea_throw_plain_swing(struct Actor *obj);
+static void lakipea_throw_plain_end(struct Actor *obj);
+
+/* The egg spins and can be hit with the hammer */
+static void egg_throw(struct Actor *egg, struct Actor *obj)
+{
+    egg->onEnd = actor_end_attack;
+    egg->attack = obj->attack;
+    egg->target = obj->target;
+
+    contact_list_add_enemy(egg);
+
+    egg->handlers[CONTACT_HAMMER] = lakipea_egg_hit_by_hammer;
+
+    egg->work[0] = obj->work[0];
+    egg->work[1] = obj->work[1];
+    egg->work[2] = obj->work[2];
+    egg->work[3] = obj->work[3];
+
+    egg->drawGroup = -1;
+    sprite_set_action(egg, SHARPEA_EGG_SPINS, SAME_SPRITE, 0);
+    egg->ground = obj->target->part->homeZ;
+}
+
+static void lakipea_throw_hatching_release(struct Actor *obj)
+{
+    struct Actor *child;
+
+    if (obj->sprite->animDone)
+    {
+        child = actor_spawn(obj->part, SPRITE_SHARPEA_EGG, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
+                            TO_PIXELS(obj->baseZ) + 12, obj->sprite->flipX, 1);
+        obj->child = child;
+        child->shadow = 1;
+        child->hitOnce = obj->hitOnce;
+        child->skipHurt = obj->skipHurt;
+
+        child->state = hatching_egg_first_hop;
+
+        egg_throw(child, obj);
+        child->dhStep =
+            jump_velocity(&child->dx, &child->dy, &child->dh, (obj->target->part->homeX - child->baseX) / 3,
+                          (obj->target->part->homeY - child->baseY) / 3, child->ground - child->baseZ,
+                          PIXELS(60), FIXED(4.8), FIXED(0.99), NULL);
+
+        obj->attack = NULL;
+
+        sprite_set_action(
+            obj, (obj->target->part->id == PART_ID_MARIO) ? LAKIPEA_THROWS_AT_MARIO : LAKIPEA_THROWS_AT_LUIGI,
+            SAME_SPRITE, 0);
+        obj->sprite->endMode = ANIM_HOLD_LAST;
+
+        obj->state = lakipea_throw_hatching_end;
+    }
+}
+
+static void hatching_egg_first_hop(struct Actor *obj)
+{
+    obj->dh += obj->dhStep;
+
+    obj->posX = obj->baseX + obj->dx;
+    obj->posY = obj->baseY + obj->dy;
+    obj->posZ = obj->baseZ + obj->dh;
+
+    if (obj->posZ <= obj->ground)
+    {
+        /* An egg lands and hops on, half of the way to the hero. */
+        struct ActorPart *ownerPart;
+        s32 halfX;
+        s32 halfY;
+
+        obj->posZ = obj->ground;
+        play_sound(SE_LANDING, -1);
+        ownerPart = obj->target->part;
+        obj->ground = ownerPart->homeZ;
+        halfX = (ownerPart->homeX - obj->baseX) / 2;
+        halfY = (ownerPart->homeY - obj->baseY) / 2;
+        obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, halfX, halfY, obj->ground - obj->baseZ,
+                                    PIXELS(20), FIXED(4.8), FIXED(0.99), NULL);
+
+        obj->state = hatching_egg_second_hop;
+    }
+}
+
+static void hatching_egg_second_hop(struct Actor *obj)
+{
+    struct ActorPart *spawned;
+
+    obj->dh += obj->dhStep;
+
+    obj->posX = obj->baseX + obj->dx;
+    obj->posY = obj->baseY + obj->dy;
+    obj->posZ = obj->baseZ + obj->dh;
+
+    if (obj->posZ <= obj->ground)
+    {
+        obj->posZ = obj->ground;
+
+        spawned = place_part_by_layout(obj->work[EGG_SLOT], ENEMY_SHARPEA, 1);
+        enemy_start_attack(&spawned->body, obj->target, 0);
+        spawned->hadTurn = 1;
+        sprite_set_action(&spawned->body, SHARPEA_STANDS, OWN_SPRITE, 0);
+        spawned->body.posX = obj->posX;
+        spawned->body.posY = obj->posY;
+        spawned->body.posZ = obj->posZ;
+        spawned->body.state = hatched_sharpea_uncurl;
+        obj->part->body.work[EGG_DONE] = 1;
+        actor_release(obj);
+    }
+}
+
+static void hatched_sharpea_hopping(struct Actor *obj)
+{
+    obj->dx = obj->dx * 260 / 256;
+    obj->dy = obj->dy * 260 / 256;
+    obj->dh += obj->dhStep;
+
+    obj->posX = obj->baseX + obj->dx;
+    obj->posY = obj->baseY + obj->dy;
+    obj->posZ = obj->baseZ + obj->dh;
+
+    if (obj->posZ <= obj->ground)
+    {
+        obj->posZ = obj->ground;
+
+        obj->timer = obj->work[ARG_DELAY];
+        actor_play_timed(obj, SHARPEA_HOPS, 0);
+        obj->savedState = hatched_sharpea_run;
+    }
+}
+
+static void hatched_sharpea_run(struct Actor *obj)
+{
+    obj->targetX = obj->target->part->homeX;
+    obj->targetY = obj->target->part->homeY;
+    obj->targetZ = obj->target->part->homeZ;
+    obj->targetZ = obj->baseZ;
+
+    obj->arrived = 1;
+    obj->motionSpeed = FIXED(2);
+    obj->motionStart = 0;
+    start_motion(obj);
+
+    sprite_set_action(obj, SHARPEA_CHARGES, SAME_SPRITE, 0);
+    obj->timer = 16;
+
+    obj->state = hatched_sharpea_back_off;
+}
+
+static void hatched_sharpea_back_off(struct Actor *obj)
+{
+    if (obj->motionLeft == 0 && --obj->timer <= 0)
+    {
+        contact_list_remove(obj);
+
+        obj->targetX = obj->baseX + PIXELS(40);
+        obj->targetY = obj->baseY;
+        obj->targetZ = obj->baseZ;
+
+        obj->arrived = 1;
+        obj->motionSpeed = FIXED(4);
+        obj->motionStart = 0;
+        start_motion(obj);
+
+        sprite_set_action(obj, SHARPEA_BACKS_OFF, SAME_SPRITE, 0);
+        obj->state = enemy_go_home_when_there;
+    }
+}
+
+static void lakipea_throw_plain_release(struct Actor *obj)
+{
+    struct Actor *child;
+
+    if (obj->sprite->animDone)
+    {
+        child = actor_spawn(obj->part, SPRITE_SHARPEA_EGG, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
+                            TO_PIXELS(obj->baseZ) + 12, obj->sprite->flipX, 1);
+        obj->child = child;
+        child->shadow = 1;
+        child->hitOnce = obj->hitOnce;
+        child->skipHurt = obj->skipHurt;
+
+        child->state = plain_egg_first_hop;
+
+        egg_throw(child, obj);
+        child->dhStep =
+            jump_velocity(&child->dx, &child->dy, &child->dh, (obj->target->part->homeX - child->baseX) / 3,
+                          (obj->target->part->homeY - child->baseY) / 3, obj->ground - child->baseZ,
+                          PIXELS(60), FIXED(4.8), FIXED(0.99), NULL);
+        obj->attack = NULL;
+
+        sprite_set_action(
+            obj, (obj->target->part->id == PART_ID_MARIO) ? LAKIPEA_THROWS_AT_MARIO : LAKIPEA_THROWS_AT_LUIGI,
+            SAME_SPRITE, 0);
+        obj->sprite->endMode = ANIM_HOLD_LAST;
+
+        obj->state = lakipea_throw_plain_end;
+    }
+}
+
+static void plain_egg_first_hop(struct Actor *obj)
+{
+    obj->dh += obj->dhStep;
+
+    obj->posX = obj->baseX + obj->dx;
+    obj->posY = obj->baseY + obj->dy;
+    obj->posZ = obj->baseZ + obj->dh;
+
+    if (obj->posZ <= obj->ground)
+    {
+        /* An egg lands and hops on, half of the way to the hero. */
+        struct ActorPart *ownerPart;
+        s32 halfX;
+        s32 halfY;
+
+        obj->posZ = obj->ground;
+        play_sound(SE_LANDING, -1);
+        ownerPart = obj->target->part;
+        obj->ground = ownerPart->homeZ;
+        halfX = (ownerPart->homeX - obj->baseX) / 2;
+        halfY = (ownerPart->homeY - obj->baseY) / 2;
+        obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, halfX, halfY, obj->ground - obj->baseZ,
+                                    PIXELS(40), FIXED(4.8), FIXED(0.99), NULL);
+
+        obj->part->body.work[EGG_DONE] = 1;
+        obj->state = plain_egg_second_hop;
+    }
+}
+
+static void plain_egg_second_hop(struct Actor *obj)
+{
+    struct ActorPart *target;
+    s32 targetH;
+
+    obj->dh += obj->dhStep;
+
+    obj->posX = obj->baseX + obj->dx;
+    obj->posY = obj->baseY + obj->dy;
+    obj->posZ = obj->baseZ + obj->dh;
+
+    if (obj->posZ <= obj->ground)
+    {
+        obj->posZ = obj->ground;
+        target = obj->target->part;
+        obj->ground = targetH = target->homeZ;
+        obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, target->homeX - obj->baseX,
+                                    target->homeY - obj->baseY, targetH - obj->baseZ, PIXELS(20), FIXED(4.8),
+                                    FIXED(0.99), NULL);
+
+        obj->state = plain_egg_third_hop;
+    }
+}
+
+static void plain_egg_third_hop(struct Actor *obj)
+{
+    obj->dh += obj->dhStep;
+
+    obj->posX = obj->baseX + obj->dx;
+    obj->posY = obj->baseY + obj->dy;
+    obj->posZ = obj->baseZ + obj->dh;
+
+    if (obj->posZ <= obj->ground)
+    {
+        obj->posZ = obj->ground;
+        effect_spawn_at(EFFECT_SHARPEA_EGG_BREAKS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
+                        TO_PIXELS(obj->baseZ), obj->target);
+        play_sound(SE_SHOT_BURST, -1);
+        actor_release(obj);
+    }
+}
+
+/* If there is room for another enemy, a Sharpea hatches where the egg lands; else the egg flies on at the
+ * hero. */
+u32 lakipea_throw_egg(struct Actor *obj)
+{
+    obj->work[EGG_SLOT] = find_enemy_slot(ENEMY_SHARPEA);
+    if (obj->work[EGG_SLOT] >= 0)
+        obj->state = lakipea_throw_hatching;
+    else
+        obj->state = lakipea_throw_plain;
+
+    return 1;
+}
+
+u32 lakipea_throw_hatching_start(struct Actor *obj)
+{
+    obj->state = lakipea_throw_hatching;
+    return 1;
+}
+
+u32 lakipea_throw_plain_start(struct Actor *obj)
+{
+    obj->state = lakipea_throw_plain;
+    return 1;
+}
+
+static s32 lakipea_egg_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+{
+    u32 result = hammer_contact_check(obj, partner, face);
+
+    if (result == CONTACT_PARRIED)
+    {
+        obj->dx = -obj->dx / 2;
+        obj->dy = 0;
+        obj->dh = 0;
+        obj->state = lakipea_egg_fall;
+        sprite_set_action(obj, REST_ACTION, SAME_SPRITE, 0);
+    }
+
+    return result;
+}
+
+static void lakipea_egg_fall(struct Actor *obj)
+{
+    /* A shot that a hammer knocked back falls until it is off the screen. */
+    s32 x;
+    s32 y;
+    s32 z;
+    obj->posX = obj->baseX + obj->dx;
+    obj->posZ = obj->baseZ + obj->dh;
+    obj->dh -= FIXED(0.37);
+
+    x = TO_PIXELS(obj->posX);
+    y = TO_PIXELS(obj->posY);
+    z = TO_PIXELS(obj->posZ);
+    world_to_screen(&x, &y, &z, 0);
+
+    if (x < -16 || y > 272)
+        actor_release(obj);
+}
+
+static void lakipea_throw_hatching(struct Actor *obj)
+{
+    if (!is_unpacking())
+        obj->state = lakipea_throw_hatching_look;
+}
+
+static void lakipea_throw_hatching_look(struct Actor *obj)
+{
+    sprite_set_action(
+        obj, obj->target->part->id == PART_ID_MARIO ? LAKIPEA_DIVES_FOR_MARIO : LAKIPEA_DIVES_FOR_LUIGI,
+        SAME_SPRITE, 0);
+    obj->sprite->endMode = ANIM_HOLD_LAST;
+
+    obj->state = lakipea_throw_hatching_raise;
+}
+
+static void lakipea_throw_hatching_raise(struct Actor *obj)
+{
+    if (obj->sprite->animDone)
+    {
+        sprite_set_action(
+            obj, obj->target->part->id == PART_ID_MARIO ? LAKIPEA_HIDES_FOR_MARIO : LAKIPEA_HIDES_FOR_LUIGI,
+            SAME_SPRITE, 0);
+        obj->timer = 24;
+        obj->state = lakipea_throw_hatching_swing;
+    }
+}
+
+static void lakipea_throw_hatching_swing(struct Actor *obj)
+{
+    if (--obj->timer < 0)
+    {
+        sprite_set_action(obj,
+                          obj->target->part->id == PART_ID_MARIO ? LAKIPEA_COMES_UP_FOR_MARIO
+                                                                 : LAKIPEA_COMES_UP_FOR_LUIGI,
+                          SAME_SPRITE, 0);
+        obj->sprite->endMode = ANIM_HOLD_LAST;
+
+        obj->state = lakipea_throw_hatching_release;
+    }
+}
+
+static void lakipea_throw_hatching_end(struct Actor *obj)
+{
+    if (obj->sprite->animDone)
+        actor_end_attack(obj);
+}
+
+static void hatched_sharpea_uncurl(struct Actor *obj)
+{
+    contact_list_add_enemy(obj);
+    sprite_set_action(obj, SHARPEA_UNCURLS, SAME_SPRITE, 0);
+    obj->sprite->endMode = ANIM_HOLD_LAST;
+
+    obj->state = hatched_sharpea_hop;
+}
+
+static void hatched_sharpea_hop(struct Actor *obj)
+{
+    s32 targetH;
+
+    if (obj->sprite->animDone)
+    {
+        obj->ground = targetH = obj->part->homeZ;
+        obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, targetH - obj->baseZ, PIXELS(20),
+                                    FIXED(4.8), 260, NULL);
+        sprite_set_action(obj, SHARPEA_HOPS, SAME_SPRITE, 0);
+        obj->state = hatched_sharpea_hopping;
+    }
+}
+
+static void lakipea_throw_plain(struct Actor *obj)
+{
+    if (!is_unpacking())
+        obj->state = lakipea_throw_plain_look;
+}
+
+static void lakipea_throw_plain_look(struct Actor *obj)
+{
+    sprite_set_action(
+        obj, obj->target->part->id == PART_ID_MARIO ? LAKIPEA_DIVES_FOR_MARIO : LAKIPEA_DIVES_FOR_LUIGI,
+        SAME_SPRITE, 0);
+    obj->sprite->endMode = ANIM_HOLD_LAST;
+
+    obj->state = lakipea_throw_plain_raise;
+}
+
+static void lakipea_throw_plain_raise(struct Actor *obj)
+{
+    if (obj->sprite->animDone)
+    {
+        sprite_set_action(
+            obj, obj->target->part->id == PART_ID_MARIO ? LAKIPEA_HIDES_FOR_MARIO : LAKIPEA_HIDES_FOR_LUIGI,
+            SAME_SPRITE, 0);
+        obj->timer = 24;
+        obj->state = lakipea_throw_plain_swing;
+    }
+}
+
+static void lakipea_throw_plain_swing(struct Actor *obj)
+{
+    if (--obj->timer < 0)
+    {
+        sprite_set_action(obj,
+                          obj->target->part->id == PART_ID_MARIO ? LAKIPEA_COMES_UP_FOR_MARIO
+                                                                 : LAKIPEA_COMES_UP_FOR_LUIGI,
+                          SAME_SPRITE, 0);
+        obj->sprite->endMode = ANIM_HOLD_LAST;
+
+        obj->state = lakipea_throw_plain_release;
+    }
+}
+
+static void lakipea_throw_plain_end(struct Actor *obj)
+{
+    if (obj->sprite->animDone)
+        actor_end_attack(obj);
+}

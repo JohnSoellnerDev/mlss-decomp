@@ -56,12 +56,12 @@ struct TextPrinter
     s32 lineGap    : 4; /* the same after each line */
     u32 baseColour : 4; /* the colour of the text in its palette */
     u32 colour     : 4; /* of the glyphs: baseColour + n after command 0x2n */
-    u8 tall        : 1; /* glyphs are drawn twice as high */
-    u8 wide        : 1;
+    u32 tall       : 1; /* glyphs are drawn twice as high */
+    u32 wide       : 1;
     enum TextAlign align : 2;
     u8 proportional : 1; /* each glyph takes its own width */
-    u8 inLine       : 1; /* the cursor stands in a line that has been measured and aligned */
-    u16 spaceWidth  : 4; /* pixels a blank takes */
+    u32 inLine      : 1; /* the cursor stands in a line that has been measured and aligned */
+    u32 spaceWidth  : 4; /* pixels a blank takes */
     u32 lineTiles   : 6; /* tiles a line is wide */
 };
 
@@ -84,8 +84,5 @@ extern u8 glyph_draw_16_tall[];
 extern u8 glyph_draw_16_wide[];
 extern u8 glyph_draw_16_big[];
 extern u8 glyph_routines_end[];
-
-/* The room text_printer_init needs for its copy of them */
-#define GLYPH_ROUTINES_SIZE ((u32)glyph_routines_end - (u32)glyph_routines)
 
 #endif /* GUARD_STRUCT_TEXT_PRINTER_H */

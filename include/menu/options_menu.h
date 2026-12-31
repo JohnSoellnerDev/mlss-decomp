@@ -13,47 +13,12 @@
 #include "system/task.h"
 
 /* Shared by the options menu, the format screen and the save error screen */
-extern const u8 gHeapTagTitleScreen[];
-extern void (*gRamDecompressRoutine)(const void *src, void *dst);
-extern const u8 gHeapTagPopupMap[];
-extern const u8 gHeapTagOptionsGfx[];
-extern const u8 gHeapTagPrinterCode[];
-extern const u8 gHeapTagPrinter[];
-extern const u8 gHeapTagTextTiles[];
-extern const u8 gHeapTagTextMap[];
 
 extern const u8 gOptionsBgTiles[];
 extern const u8 gOptionsBgPalette[];
 extern const u8 gOptionsBgPaletteGbPlayer[];
-extern const u8 gOptionsMenuClass[];
-extern const u8 gOptionsMenuSpriteTaskClass[];
-
-/* Fills a tile map with the tiles of a text (16 rows, from tile 1 on), in the middle of the screen. */
-#define CENTRE_TEXT_MAP(map, width)             \
-    {                                           \
-        u16 tile = 0xE001;                      \
-        s32 row;                                \
-        s32 col;                                \
-                                                \
-        for (row = 0; row < 16; row++)          \
-        {                                       \
-            map += (30 - (width)) / 2;          \
-            for (col = 0; col < (width); col++) \
-                *map++ = tile++;                \
-                                                \
-            map += (30 - (width)) / 2 + 2;      \
-        }                                       \
-    }
 
 #define POPUP_STEPS 8 /* an opening or closing popup window has this many sizes */
-
-/* Starts the closing of a popup window. */
-#define POPUP_CLOSE(window)              \
-    {                                    \
-        gBgRequestPtr->win0On = 1;       \
-        (window).closing = 1;            \
-        (window).step = POPUP_STEPS - 1; \
-    }
 
 /* A message window opening or closing, shown through window 0 (popup_step). */
 struct PopupWindow
@@ -67,14 +32,14 @@ struct PopupWindow
 };
 
 /* The options menu: language, Easy Sleep, Rumble Feature, Auto Sleep. */
-struct OptionsMenu
+class OptionsMenu : public Task
 {
-    struct Task task;
+public:
     s8 timer;      /* frames left of the fade or the error message */
     s8 inputDelay; /* frames left without input after the rumble was turned on */
     u8 filler1E[0x20 - 0x1E];
 
-    struct Task *oamTask; /* writes the sprites (options_menu_draw_sprites) */
+    struct Task *oamTask; /* writes the sprites (OptionsMenuSpriteTask::run) */
     u8 *textBuf;
     u8 *itemTiles; /* textBuf, aligned: the text of the menu's items */
     u8 *pageTiles; /* the text of the three info pages, OPTION_PAGE_TILES each */
@@ -95,32 +60,17 @@ struct OptionsMenu
     u8 filler46[0x48 - 0x46];
     struct PopupWindow window;
     struct Sprite *cursor;
+
+    OptionsMenu(u8 prio, const char *tag, u32 mode);
+    ~OptionsMenu();
+    virtual void run();
+    bool save();
+    void draw_items(u32 queue);
+    void draw_pages(s32 stage);
+    void draw_save_error();
+    void open_save_error();
+    void open_page(s32 w, s32 h);
 };
-
-static inline void options_menu_free(struct OptionsMenu *menu, u32 flags)
-{
-    menu->task.vtable = gOptionsMenuClass;
-    sprites_free();
-    if (menu->oamTask != NULL)
-        task_remove(menu->oamTask, 3);
-    if (menu->windowMap != NULL)
-        heap_delete_array(menu->windowMap);
-    if (menu->textBuf != NULL)
-        heap_delete_array(menu->textBuf);
-    if (menu->pageMaps != NULL)
-        heap_delete_array(menu->pageMaps);
-    if (menu->printerCode != NULL)
-        heap_delete_array(menu->printerCode);
-
-    heap_delete(menu->printer);
-    if (!menu->languageOnly)
-        gbplayer_link_close();
-
-    gSys.keys[0].interval = 2;
-    REG_BUF_DISPCNT = 0;
-    REG_BUF_BLDCNT = BLDCNT_TGT1_OBJ;
-    task_remove(&menu->task, flags);
-}
 
 /* OptionsMenu.options, in the order of the menu's items after the language */
 enum OptionBits
@@ -158,15 +108,12 @@ enum OptionsState
 #define OPTION_PAGE_TILES 0x4B00
 #define OPTION_PAGE_MAP   0x280
 
-void popup_open(struct PopupWindow *window, u16 *map, u8 x, u8 y, u8 w, u8 h, u16 vram);
-void popup_step(struct PopupWindow *win);
-struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const u8 *tag, u32 mode);
-void options_menu_update(struct OptionsMenu *menu);
-bool options_menu_save(struct OptionsMenu *menu);
-void options_menu_draw_items(struct OptionsMenu *menu, u32 queue);
-void options_menu_draw_pages(struct OptionsMenu *menu, s32 stage);
-void options_menu_draw_save_error(struct OptionsMenu *menu);
-void options_menu_open_save_error(struct OptionsMenu *menu);
-void options_menu_draw_sprites(struct Task *task);
+/* Draws the sprites of the options menu */
+class OptionsMenuSpriteTask : public Task
+{
+public:
+    OptionsMenuSpriteTask(u8 prio, const char *tag);
+    virtual void run();
+};
 
 #endif /* GUARD_MENU_OPTIONS_MENU_H */

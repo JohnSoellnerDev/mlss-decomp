@@ -1,0 +1,405 @@
+/* Attacks of the Koopalings: Roy's and Morton's shock waves, and the spin of Ludwig and Roy in their
+ * shells. */
+
+#include "global.h"
+#include "battle/actor.h"
+#include "battle/actor_inline.h"
+#include "battle/actor_motion.h"
+#include "battle/battle_draw.h"
+#include "battle/battle_engine.h"
+#include "battle/battle_screen.h"
+#include "battle/battle_setup.h"
+#include "battle/battle_sprites.h"
+#include "battle/damage.h"
+#include "battle/enemies/koopaling_shell.h"
+#include "battle/enemies/unpacking.h"
+#include "effect/battle_effects.h"
+#include "math/mt19937.h"
+#include "struct/actor.h"
+#include "struct/actor_part.h"
+#include "struct/battle_sound.h"
+#include "struct/battle_work.h"
+#include "struct/map_units.h"
+#include "struct/obj_list_head.h"
+#include "struct/sprite.h"
+#include "struct/sprite_node.h"
+#include "struct/sys.h"
+#include "struct/world.h"
+#include "system/ram_routines.h"
+#include "system/sound.h"
+
+/* Morton and Roy */
+enum QuakeWork
+{
+    QUAKE_WAVES,
+    QUAKE_INTERVAL, /* frames between two waves */
+    QUAKE_X,        /* where he jumps, in pixels; then the frames of one turn in the air */
+    QUAKE_COUNT
+};
+
+/* one of their shock waves */
+enum ShockWaveWork
+{
+    SHOCK_WAVE_RADIUS, /* 8.8 */
+    SHOCK_WAVE_HIT_TARGET,
+    SHOCK_WAVE_HIT_OTHER
+};
+
+/* What Roy and Morton do for the shock waves */
+enum RoyAction
+{
+    ROY_WALKS_TO_HIS_PLACE = 9,
+    ROY_CROUCHES = 10,
+    ROY_LEAPS = 11,
+    ROY_TURNS_OVER = 12,
+    ROY_HANGS_IN_THE_AIR = 13, /* between two turns */
+    ROY_FALLS = 14,
+    ROY_LANDS = 15,
+    ROY_WALKS_HOME = 16
+};
+
+enum ShellEffect
+{
+    EFFECT_ROY_LEAPS = 0x2734,
+    EFFECT_ROY_LANDS = 0x273D, /* the map shakes, dust all around */
+    EFFECT_SPIN_DUST_LEFT = 0x27A9,
+    EFFECT_SPIN_DUST_RIGHT = 0x27B2
+};
+
+/* The task roy_quake_landed starts (draw_task_add) to run shock_wave_tile_task. */
+struct ShockWaveTask
+{
+    u8 filler0[4];
+    u32 active; /* 0 ends the task */
+    struct Actor *part;
+};
+
+static void roy_quake_spin(struct Actor *obj);
+static void roy_quake_landed(struct Actor *obj);
+static void shock_wave_tile_task(struct ShockWaveTask *task);
+static void roy_quake_send_waves(struct Actor *obj);
+static void shock_wave_spread(struct Actor *obj);
+
+/* A wave with its chain of sprites, at Roy's feet. */
+static void shock_wave_start(struct Actor *wave, struct Actor *obj)
+{
+    s32 i;
+    struct SpriteNode *node;
+
+    wave->work[SHOCK_WAVE_HIT_OTHER] = 0;
+    wave->attack = obj->attack;
+    wave->target = obj->target;
+    wave->targetX = wave->posX;
+    wave->targetY = wave->posY;
+    wave->dx = 0;
+    for (i = 0; i < 19; i++)
+    {
+        node = sprite_node_alloc(wave->baseX, wave->baseY, wave->baseZ);
+        node->next = wave->nodes;
+        wave->nodes = node;
+    }
+    wave->state = shock_wave_spread;
+}
+
+static void roy_quake_fall(struct Actor *obj)
+{
+    obj->posZ += obj->targetZ;
+    obj->targetZ -= obj->dhStep;
+
+    if (obj->posZ <= 0)
+    {
+        effect_spawn_at(EFFECT_ROY_LANDS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
+                        TO_PIXELS(obj->baseZ), obj);
+        play_sound(SE_THUD, -1);
+
+        struct Actor *wave;
+        wave = actor_spawn(obj->part, 0, TO_PIXELS(obj->baseX) - 20, TO_PIXELS(obj->baseY) - 8,
+                           TO_PIXELS(obj->baseZ), 1, 1);
+        wave->child = obj->child;
+        obj->child = wave;
+        if (!true)
+        {
+            wave->work[SHOCK_WAVE_RADIUS] = 0;
+            wave->work[SHOCK_WAVE_HIT_TARGET] = 0;
+        }
+        shock_wave_start(wave, obj);
+
+        sprite_set_action(obj, ROY_LANDS, SAME_SPRITE, 0);
+        obj->timer = 1;
+        obj->state = roy_quake_landed;
+    }
+}
+
+/* He turns over in the air once for each shock wave he is going to send. The arguments: their number (0: 1 to
+ * 4), the frames between two, and where he jumps, in pixels. */
+u32 roy_quake(struct Actor *obj)
+{
+    if (obj->work[QUAKE_WAVES] == 0)
+    {
+        obj->work[QUAKE_WAVES] = (mt19937_next() & 3) + 1;
+        obj->work[QUAKE_INTERVAL] = 40;
+        obj->work[QUAKE_X] = 140;
+    }
+
+    obj->timer = 0;
+    obj->state = roy_quake_approach;
+    return 1;
+}
+
+void roy_quake_approach(struct Actor *obj)
+{
+    if (is_unpacking() == 0)
+    {
+        obj->targetX = PIXELS(obj->work[QUAKE_X]);
+        obj->targetY = PIXELS(106);
+        obj->targetZ = obj->baseZ;
+
+        obj->arrived = 1;
+        obj->motionSpeed = FIXED(2.5);
+        obj->motionStart = 0;
+        start_motion(obj);
+
+        sprite_set_action(obj, ROY_WALKS_TO_HIS_PLACE, SAME_SPRITE, 0);
+        obj->state = roy_quake_crouch;
+    }
+}
+
+void roy_quake_crouch(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        sprite_set_action(obj, ROY_CROUCHES, SAME_SPRITE, 0);
+        obj->state = roy_quake_jump;
+    }
+}
+
+void roy_quake_jump(struct Actor *obj)
+{
+    if (obj->sprite->animDone)
+    {
+        effect_spawn_at(EFFECT_ROY_LEAPS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
+                        TO_PIXELS(obj->baseZ), obj);
+        obj->targetZ = PIXELS(8);
+        obj->dhStep = 128;
+        sprite_set_action(obj, ROY_LEAPS, SAME_SPRITE, 0);
+        play_sound(SE_ENEMY_JUMP, -1);
+
+        obj->state = roy_quake_rise;
+    }
+}
+
+void roy_quake_rise(struct Actor *obj)
+{
+    obj->posZ += obj->targetZ;
+    obj->targetZ -= obj->dhStep;
+    if (obj->targetZ <= 0)
+    {
+        obj->posZ += PIXELS(16);
+        obj->work[QUAKE_X] = 12;
+        obj->work[QUAKE_COUNT] = 0;
+        sprite_set_action(obj, ROY_TURNS_OVER, SAME_SPRITE, 0);
+        play_sound(SE_APPARITION, -1);
+
+        obj->state = roy_quake_spin;
+    }
+}
+
+static void roy_quake_spin(struct Actor *obj)
+{
+    obj->sprite->rotation += ANGLE_TO_SPIN(20);
+
+    if (++obj->work[QUAKE_COUNT] >= obj->work[QUAKE_X])
+    {
+        obj->timer++;
+        obj->sprite->rotation = 0;
+        obj->work[QUAKE_COUNT] = 0;
+        obj->posZ -= PIXELS(16);
+        obj->state = roy_quake_next_spin;
+        sprite_set_action(obj, ROY_HANGS_IN_THE_AIR, SAME_SPRITE, 0);
+    }
+}
+
+void roy_quake_next_spin(struct Actor *obj)
+{
+    if (obj->sprite->animDone)
+    {
+        if (obj->timer < obj->work[QUAKE_WAVES])
+        {
+            obj->posZ += PIXELS(16);
+            sprite_set_action(obj, ROY_TURNS_OVER, SAME_SPRITE, 0);
+            play_sound(SE_APPARITION, -1);
+            obj->state = roy_quake_spin;
+        }
+        else
+        {
+            obj->timer = 0;
+            sprite_set_action(obj, ROY_FALLS, SAME_SPRITE, 0);
+            obj->state = roy_quake_fall;
+        }
+    }
+}
+
+static void roy_quake_landed(struct Actor *obj)
+{
+    MEM_COPY(OBJ_PALETTE(15), gWorkBuf->savedPalettes[15], PALETTE_SIZE);
+    gActiveObjList->palSlots[14] = gActiveObjList->palSlots[15];
+    gActiveObjList->palSlots[15] |= OBJ_SLOT_FREE;
+    draw_task_add(shock_wave_tile_task, obj);
+
+    obj->state = roy_quake_send_waves;
+}
+
+/* Gives each point of all shock waves its two tiles; when the last wave is gone it puts back the palette and
+ * ends. */
+static void shock_wave_tile_task(struct ShockWaveTask *task)
+{
+    struct Actor *part = task->part;
+    struct Actor *chain;
+    struct SpriteNode *node;
+    s32 i;
+
+    if (part->child != NULL)
+    {
+        u32 tile = 512;
+
+        layer_tile_find_free_palettes();
+
+        for (chain = part->child; chain != NULL; chain = chain->child)
+        {
+            for (node = (struct SpriteNode *)&chain->nodes; node != NULL; node = node->next)
+            {
+                place_layer_tile(TO_PIXELS(node->x), TO_PIXELS(node->y), TO_PIXELS(node->z), 1, tile);
+                tile += 2;
+            }
+        }
+    }
+    else
+    {
+        MEM_COPY(gWorkBuf->savedPalettes[15], OBJ_PALETTE(15), PALETTE_SIZE);
+        gSys.objPalDirty |= 1 << 15;
+        gActiveObjList->palSlots[15] = gActiveObjList->palSlots[14];
+        gActiveObjList->palSlots[14] = gActiveObjList->palSlots[13];
+
+        for (i = 0; i < 15; i++)
+        {
+            if (gActiveObjList->palSlots[i] == PAL_SLOT_LENT)
+                gActiveObjList->palSlots[i] = OBJ_SLOT_FREE;
+        }
+
+        task->active = 0;
+    }
+}
+
+static void roy_quake_send_waves(struct Actor *obj)
+{
+    obj->work[QUAKE_COUNT] += 1;
+    if (obj->work[QUAKE_COUNT] >= obj->work[QUAKE_INTERVAL])
+    {
+        obj->work[QUAKE_COUNT] = 0;
+        obj->timer += 1;
+        if (obj->timer <= obj->work[QUAKE_WAVES])
+        {
+            struct Actor *wave;
+            wave = actor_spawn(obj->part, 0, TO_PIXELS(obj->baseX) - 20, TO_PIXELS(obj->baseY) - 8,
+                               TO_PIXELS(obj->baseZ), 1, 1);
+            wave->child = obj->child;
+            obj->child = wave;
+            if (!false)
+            {
+                wave->work[SHOCK_WAVE_RADIUS] = 0;
+                wave->work[SHOCK_WAVE_HIT_TARGET] = 0;
+            }
+            shock_wave_start(wave, obj);
+        }
+        else
+        {
+            sprite_set_action(obj, ROY_WALKS_HOME, SAME_SPRITE, 0);
+            obj->state = enemy_go_home_when_there;
+        }
+    }
+}
+
+/* Half a ring of up to 20 points that grows faster and faster. It hits each hero on the ground once. */
+static void shock_wave_spread(struct Actor *obj)
+{
+    struct SpriteNode *node;
+    struct SpriteNode *prev;
+    struct Actor *partner;
+    struct ActorPart *cand;
+    s32 radius;
+    s32 i;
+    s32 dxp;
+    s32 dyp;
+    s32 dist;
+
+    obj->dx += FIXED(0.08);
+    obj->work[SHOCK_WAVE_RADIUS] += obj->dx;
+    radius = TO_PIXELS(obj->work[SHOCK_WAVE_RADIUS]);
+    node = (struct SpriteNode *)&obj->nodes;
+    prev = node;
+
+    if (radius == 10)
+        play_sound(SE_QUAKE, -1);
+
+    i = 0;
+    while (node != NULL)
+    {
+        s32 angle = DIV(i * 96, 20) + 80;
+
+        node->x = obj->targetX + radius * COSINE(angle);
+        node->y = obj->targetY + (radius * SINE(angle)) / 2;
+        if (node->y <= PIXELS(64))
+        {
+            prev->next = NULL;
+            while (node != NULL)
+                node = sprite_node_release(node);
+            break;
+        }
+
+        i++;
+        prev = node;
+        node = node->next;
+    }
+
+    partner = obj->target;
+
+    dxp = TO_PIXELS(partner->baseX - obj->targetX);
+    dyp = TO_PIXELS(partner->baseY - obj->targetY);
+
+    dist = SQRT(dxp * dxp + dyp * (dyp << 2));
+    if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ < PIXELS(8) &&
+        obj->work[SHOCK_WAVE_HIT_TARGET] == 0)
+    {
+        enemy_attack_hit(obj, partner, FACE_UNKNOWN);
+        obj->work[SHOCK_WAVE_HIT_TARGET] = 1;
+    }
+
+    cand = other_active_hero(partner->part);
+    if (cand != NULL)
+    {
+        partner = &cand->body;
+
+        dxp = TO_PIXELS(partner->baseX - obj->targetX);
+        dyp = TO_PIXELS(partner->baseY - obj->targetY);
+
+        dist = SQRT(dxp * dxp + dyp * (dyp << 2));
+        if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 &&
+            partner->baseZ < PIXELS(8) && obj->work[SHOCK_WAVE_HIT_OTHER] == 0)
+        {
+            enemy_attack_hit(obj, partner, FACE_UNKNOWN);
+            obj->work[SHOCK_WAVE_HIT_OTHER] = 1;
+        }
+    }
+
+    if (radius >= 200)
+        actor_release(obj);
+}
+
+void unused_roy_quake_end(struct Actor *obj)
+{
+    if (obj->sprite->animDone)
+    {
+        sprite_set_action(obj, ROY_WALKS_HOME, SAME_SPRITE, 0);
+        obj->state = enemy_go_home_when_there;
+    }
+}

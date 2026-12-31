@@ -48,27 +48,4 @@ extern s16 gLightShapePoints[];
 #define SAME_SPRITE 0
 #define OWN_SPRITE  (-1)
 
-/* The actor plays an action of the sprite it shows: as the sprite says, once and then stays on the last
- * picture, or over and over. (Macros because the compiler orders the arguments of the calls differently in
- * inline functions.) */
-#define PLAY(actor, action)      sprite_set_action(actor, action, SAME_SPRITE, 0)
-#define PLAY_ONCE(actor, action) PLAY_SPRITE_ONCE(actor, action, SAME_SPRITE)
-#define PLAY_LOOP(actor, action) PLAY_SPRITE_LOOP(actor, action, SAME_SPRITE)
-
-/* The same with another sprite, and from a picture in the middle on */
-#define PLAY_SPRITE(actor, action, id)             sprite_set_action(actor, action, id, 0)
-#define PLAY_SPRITE_FROM(actor, action, id, frame) sprite_set_action(actor, action, id, frame)
-
-#define PLAY_SPRITE_ONCE(actor, action, id)           \
-    {                                                 \
-        sprite_set_action(actor, action, id, 0);      \
-        (actor)->sprite->flags.mode = ANIM_HOLD_LAST; \
-    }
-
-#define PLAY_SPRITE_LOOP(actor, action, id)      \
-    {                                            \
-        sprite_set_action(actor, action, id, 0); \
-        (actor)->sprite->flags.mode = ANIM_LOOP; \
-    }
-
 #endif /* GUARD_BATTLE_BATTLE_DRAW_H */

@@ -27,33 +27,6 @@
  * Setting up the program
  * ========================================================================== */
 
-static inline void wait_for_vblank(void)
-{
-    gMb.vblankFlag &= ~1;
-
-    while (1)
-    {
-        if (gMb.vblankFlag & 1)
-            break;
-    }
-
-    gMb.vblankFlag &= ~1;
-}
-
-/* Copies the sprites and the palettes to the screen. */
-static inline void flush_screen(void)
-{
-    CpuCopy32(gMb.oam, (void *)OAM, sizeof(gMb.oam));
-    if (gMb.palRequest)
-    {
-        if (gMb.palRequest & PAL_REQUEST_BG)
-            CpuCopy16(gMb.bgPalette, (void *)BG_PLTT, sizeof(gMb.bgPalette));
-        if (gMb.palRequest & PAL_REQUEST_OBJ)
-            CpuCopy16(gMb.objPalette, (void *)OBJ_PLTT, sizeof(gMb.objPalette));
-        gMb.palRequest = 0;
-    }
-}
-
 void mb_link_vblank_handler(void)
 {
     if (!gMb.soundStopped)
@@ -77,9 +50,7 @@ void mb_link_vblank_handler(void)
 }
 
 /* The handler of all interrupts that do not come */
-void mb_link_irq_nop(void)
-{
-}
+void mb_link_irq_nop(void) {}
 
 void mb_link_game_init(void)
 {
@@ -192,13 +163,6 @@ u8 mb_link_classic_can_pause(u16 keys)
     return true;
 }
 
-/* Until the keys come over the cable this console controls its own player. */
-static inline void use_own_keys(void)
-{
-    gMb.playerKeys[gMb.game->localPlayer][KEYS_PRESSED] = gMb.pressedKeys;
-    gMb.playerKeys[gMb.game->localPlayer][KEYS_HELD] = gMb.heldKeys;
-}
-
 /* The classic game over the link cable */
 void mb_link_classic_loop(void)
 {
@@ -222,13 +186,15 @@ void mb_link_classic_loop(void)
         case GAME_LINK_READY:
             gMbLinkWordOut[0] = LINK_WORD_READY;
             gMbLinkResult = mb_link_main(gMbLinkWordOut, gMbPartnerWords);
-            use_own_keys();
+            gMb.playerKeys[gMb.game->localPlayer][KEYS_PRESSED] = gMb.pressedKeys;
+            gMb.playerKeys[gMb.game->localPlayer][KEYS_HELD] = gMb.heldKeys;
             break;
 
         case GAME_LINK_BEGIN:
             gMbLinkWordOut[0] = LINK_WORD_BEGIN;
             gMbLinkResult = mb_link_main(gMbLinkWordOut, gMbPartnerWords);
-            use_own_keys();
+            gMb.playerKeys[gMb.game->localPlayer][KEYS_PRESSED] = gMb.pressedKeys;
+            gMb.playerKeys[gMb.game->localPlayer][KEYS_HELD] = gMb.heldKeys;
             break;
 
         case GAME_LINK_KEYS:
@@ -248,7 +214,8 @@ void mb_link_classic_loop(void)
             break;
 
         default:
-            use_own_keys();
+            gMb.playerKeys[gMb.game->localPlayer][KEYS_PRESSED] = gMb.pressedKeys;
+            gMb.playerKeys[gMb.game->localPlayer][KEYS_HELD] = gMb.heldKeys;
             break;
         }
 
@@ -335,14 +302,30 @@ void mb_link_classic_loop(void)
 
         gMb.pressedKeys = pressedKeys;
         gMb.heldKeys = heldKeys;
-        flush_screen();
+        CpuCopy32(gMb.oam, (void *)OAM, sizeof(gMb.oam));
+        if (gMb.palRequest)
+        {
+            if (gMb.palRequest & PAL_REQUEST_BG)
+                CpuCopy16(gMb.bgPalette, (void *)BG_PLTT, sizeof(gMb.bgPalette));
+            if (gMb.palRequest & PAL_REQUEST_OBJ)
+                CpuCopy16(gMb.objPalette, (void *)OBJ_PLTT, sizeof(gMb.objPalette));
+            gMb.palRequest = 0;
+        }
 
         if (!gMb.soundStopped)
             m4a_sound_main();
 
         if (!gMbLink.state)
         {
-            wait_for_vblank();
+            gMb.vblankFlag &= ~1;
+
+            while (1)
+            {
+                if (gMb.vblankFlag & 1)
+                    break;
+            }
+
+            gMb.vblankFlag &= ~1;
         }
         else
         {
@@ -370,7 +353,15 @@ void mb_link_classic_loop(void)
                     }
                 }
 
-                wait_for_vblank();
+                gMb.vblankFlag &= ~1;
+
+                while (1)
+                {
+                    if (gMb.vblankFlag & 1)
+                        break;
+                }
+
+                gMb.vblankFlag &= ~1;
                 REG_TM3CNT &= ~(TIMER_ENABLE << 16);
                 REG_IF = IRQ_SERIAL | IRQ_TIMER3;
                 REG_TM3CNT = LINK_TIMER;
@@ -559,13 +550,15 @@ void mb_link_battle_loop(void)
         case GAME_LINK_READY:
             gMbLinkWordOut[0] = LINK_WORD_READY;
             gMbLinkResult = mb_link_main(gMbLinkWordOut, gMbPartnerWords);
-            use_own_keys();
+            gMb.playerKeys[gMb.game->localPlayer][KEYS_PRESSED] = gMb.pressedKeys;
+            gMb.playerKeys[gMb.game->localPlayer][KEYS_HELD] = gMb.heldKeys;
             break;
 
         case GAME_LINK_BEGIN:
             gMbLinkWordOut[0] = LINK_WORD_BEGIN;
             gMbLinkResult = mb_link_main(gMbLinkWordOut, gMbPartnerWords);
-            use_own_keys();
+            gMb.playerKeys[gMb.game->localPlayer][KEYS_PRESSED] = gMb.pressedKeys;
+            gMb.playerKeys[gMb.game->localPlayer][KEYS_HELD] = gMb.heldKeys;
             break;
 
         case GAME_LINK_KEYS:
@@ -585,7 +578,8 @@ void mb_link_battle_loop(void)
             break;
 
         default:
-            use_own_keys();
+            gMb.playerKeys[gMb.game->localPlayer][KEYS_PRESSED] = gMb.pressedKeys;
+            gMb.playerKeys[gMb.game->localPlayer][KEYS_HELD] = gMb.heldKeys;
             break;
         }
 
@@ -664,7 +658,15 @@ void mb_link_battle_loop(void)
 
         gMb.pressedKeys = pressedKeys;
         gMb.heldKeys = heldKeys;
-        flush_screen();
+        CpuCopy32(gMb.oam, (void *)OAM, sizeof(gMb.oam));
+        if (gMb.palRequest)
+        {
+            if (gMb.palRequest & PAL_REQUEST_BG)
+                CpuCopy16(gMb.bgPalette, (void *)BG_PLTT, sizeof(gMb.bgPalette));
+            if (gMb.palRequest & PAL_REQUEST_OBJ)
+                CpuCopy16(gMb.objPalette, (void *)OBJ_PLTT, sizeof(gMb.objPalette));
+            gMb.palRequest = 0;
+        }
         REG_IE &= ~IRQ_VBLANK;
 
         if (!gMb.soundStopped)
@@ -674,7 +676,15 @@ void mb_link_battle_loop(void)
 
         if (!gMbLink.state)
         {
-            wait_for_vblank();
+            gMb.vblankFlag &= ~1;
+
+            while (1)
+            {
+                if (gMb.vblankFlag & 1)
+                    break;
+            }
+
+            gMb.vblankFlag &= ~1;
         }
         else
         {
@@ -702,7 +712,15 @@ void mb_link_battle_loop(void)
                     }
                 }
 
-                wait_for_vblank();
+                gMb.vblankFlag &= ~1;
+
+                while (1)
+                {
+                    if (gMb.vblankFlag & 1)
+                        break;
+                }
+
+                gMb.vblankFlag &= ~1;
                 REG_TM3CNT &= ~(TIMER_ENABLE << 16);
                 REG_IF = IRQ_SERIAL | IRQ_TIMER3;
                 REG_TM3CNT = LINK_TIMER;

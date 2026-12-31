@@ -8,8 +8,6 @@
 
 /* The place of a cell's barrel, 1/256 px */
 #define BARREL_CELL           PIXELS(16)
-#define BARREL_X(column)      ((column) * BARREL_CELL + PIXELS(70))
-#define BARREL_Y(row)         ((row) * BARREL_CELL + PIXELS(58))
 #define BARREL_BELOW_SCREEN_Y PIXELS(154)
 
 /* Bink's hands, where a barrel starts its flight */
@@ -17,10 +15,8 @@
 #define BINK_THROW_Y PIXELS(52)
 
 /* Mario walks above the board and Luigi at its left. */
-#define BARREL_MARIO_X(column) ((column) * BARREL_CELL + PIXELS(72))
-#define BARREL_MARIO_Y         PIXELS(36)
-#define BARREL_LUIGI_X         PIXELS(48)
-#define BARREL_LUIGI_Y(row)    ((row) * BARREL_CELL + PIXELS(60))
+#define BARREL_MARIO_Y PIXELS(36)
+#define BARREL_LUIGI_X PIXELS(48)
 
 #define SPRITE_BARREL_GAME 0x5009
 
@@ -68,25 +64,23 @@ enum BarrelStep
 #define SE_BARREL_COLUMN_CLEARED 0x7B
 #define SE_BARREL_THROW          0xA7
 
-/* A brother who picks a line of the board: Mario a column, Luigi a row */
-struct BarrelBro
-{
-    struct MiniObj base;
-    s32 line;  /* 0..5 */
-    s32 moves; /* counted for the tutorial */
-    u16 flags; /* BARREL_BRO_* */
-};
-
 #define BARREL_BRO_NO_SLIDE 1 /* may not slide its line */
 #define BARREL_BRO_NO_MOVE  2 /* may not go to another line */
 
 /* The clock of a timed game */
-struct BarrelClock
+class BarrelClock : public MiniObj
 {
-    struct MiniObj base;
+public:
     s32 seconds; /* left */
     s32 frames;  /* into the current second */
     u8 visible;
+
+    BarrelClock();
+    virtual ~BarrelClock();
+    void draw();
+    void hide();
+    void step();
+    void wind_up();
 };
 
 /* BarrelMarks.base.anim: whether A is held */
@@ -94,19 +88,26 @@ struct BarrelClock
 #define MARKS_PRESSED 5
 
 /* The two bars that mark the row and the column of the cursors while A is held */
-struct BarrelMarks
+class BarrelMarks : public MiniObj
 {
-    struct MiniObj base;
+public:
     struct MiniObj *row;
     struct MiniObj *column;
+
+    BarrelMarks(struct MiniObjList *list);
+    virtual ~BarrelMarks();
+    void step(struct BarrelBoard *board, u32 x, u32 y);
+    void show();
+    void hide();
 };
 
 /* BarrelBoard.timers */
 #define BARREL_ROWS    0
 #define BARREL_COLUMNS 1
 
-struct BarrelBoard
+class BarrelBoard
 {
+public:
     struct MiniObj *bink;         /* throws in the barrels; the texts show above him */
     struct MiniObj *cheeringBink; /* comes in after three or four lines at once */
     struct MiniObj *pieces[BARREL_BOARD_SIZE][BARREL_BOARD_SIZE];
@@ -122,11 +123,28 @@ struct BarrelBoard
     u16 flags;                                       /* BARREL_BOARD_* */
     u16 soundOn;                                     /* the sliding sound is playing */
     u8 values[BARREL_BOARD_SIZE][BARREL_BOARD_SIZE]; /* 1..5, 0: empty */
-};
 
-#define DEAL_TIME(board)   ((board)->timers[BARREL_COLUMNS][0])
-#define DEAL_ROW(board)    ((board)->timers[BARREL_COLUMNS][1])
-#define DEAL_COLUMN(board) ((board)->timers[BARREL_COLUMNS][2])
+    BarrelBoard(struct MiniObjList *list);
+    ~BarrelBoard();
+    void deal(const u8 *src, u8 shuffle, u8 throwIn);
+    void empty();
+    s32 level();
+    void refill_row(s32 row);
+    void refill_column(s32 col);
+    void step(struct MiniObjList *list);
+    void slide_left(s32 row);
+    void slide_right(s32 row);
+    void slide_up(s32 col);
+    void slide_down(s32 col);
+    void draw_scores();
+    bool is_moving();
+    void set_color(struct MiniObj *piece, u32 value);
+    void show_scores();
+    void hide_scores();
+    void reset_score();
+    void start_sound();
+    void stop_sound();
+};
 
 /* BarrelBoard.flags */
 #define BARREL_BOARD_ROW      0x0001 /* a row slides or is cleared */
@@ -145,44 +163,32 @@ struct BarrelBoard
 #define BARREL_BOARD_NO_REFILL   0x0800 /* a cleared line keeps its values (tutorial) */
 #define BARREL_BOARD_SCORE_SHOWN 0x1000
 
-/* Whether a line is still moving. */
-static inline bool board_is_moving(struct BarrelBoard *board)
+/* Luigi, who picks a row of the board */
+class BarrelLuigi : public MiniObj
 {
-    s32 i;
+public:
+    s32 line;  /* 0..5 */
+    s32 moves; /* counted for the tutorial */
+    u16 flags; /* BARREL_BRO_* */
 
-    for (i = 0; i < 2 * BARREL_BOARD_SIZE; i++)
-    {
-        if (board->timers[0][i] != 0)
-            return true;
-    }
+    BarrelLuigi();
+    virtual ~BarrelLuigi();
+    void step(struct BarrelBoard *board);
+    void go_home();
+};
 
-    return false;
-}
+/* Mario, who picks a column of the board */
+class BarrelMario : public MiniObj
+{
+public:
+    s32 line;  /* 0..5 */
+    s32 moves; /* counted for the tutorial */
+    u16 flags; /* BARREL_BRO_* */
 
-void barrel_clock_draw(struct BarrelClock *clock);
-void barrel_clock_hide(struct BarrelClock *clock);
-struct BarrelBoard *barrel_board_init(struct BarrelBoard *board, struct MiniObjList *list);
-
-void barrel_board_deal(struct BarrelBoard *board, const u8 *src, u8 shuffle, u8 throwIn);
-void barrel_board_empty(struct BarrelBoard *board);
-void barrel_board_refill_row(struct BarrelBoard *board, s32 row);
-void barrel_board_refill_column(struct BarrelBoard *board, s32 col);
-
-void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list);
-void barrel_board_slide_left(struct BarrelBoard *board, s32 row);
-void barrel_board_slide_right(struct BarrelBoard *board, s32 row);
-void barrel_board_slide_up(struct BarrelBoard *board, s32 col);
-void barrel_board_slide_down(struct BarrelBoard *board, s32 col);
-
-void barrel_board_draw_scores(struct BarrelBoard *board);
-void barrel_board_show_scores(struct BarrelBoard *board);
-void barrel_board_hide_scores(struct BarrelBoard *board);
-
-void barrel_mario_step(struct BarrelBro *bro, struct BarrelBoard *board);
-void barrel_luigi_step(struct BarrelBro *bro, struct BarrelBoard *board);
-struct BarrelMarks *barrel_marks_init(struct BarrelMarks *marks, struct MiniObjList *list);
-void barrel_marks_step(struct BarrelMarks *marks, struct BarrelBoard *board, u32 x, u32 y);
-
-extern const struct MiniObjClass gClassBarrelMarks[];
+    BarrelMario();
+    virtual ~BarrelMario();
+    void step(struct BarrelBoard *board);
+    void go_home();
+};
 
 #endif /* GUARD_MINIGAME_BARREL_BOARD_H */

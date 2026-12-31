@@ -18,7 +18,6 @@ enum Minigame
 
 void minigame_start(s32 minigame);
 void save_set_minigame_byte(s32 index, u8 value);
-u8 game_var_read(s32 index);
 void game_var_write(s32 index, u8 value);
 void minigame_free_sprites(void);
 

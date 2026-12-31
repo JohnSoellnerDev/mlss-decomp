@@ -51,7 +51,6 @@ struct ToneData
 /* status of a channel */
 #define CHANNEL_START            0x80
 #define CHANNEL_STOP             0x40 // the note was released
-#define CHANNEL_LOOP             0x10
 #define CHANNEL_ECHO             0x04 // it echoes after its release
 #define CHANNEL_ENVELOPE         0x03
 #define CHANNEL_ENVELOPE_ATTACK  3

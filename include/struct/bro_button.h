@@ -17,7 +17,7 @@ enum BroBlock
     BLOCK_ALL = 0x7F
 };
 
-/* What the button of one bro does (FieldObjBro.button): the action shown by its icon, the
+/* What the button of one bro does (Bro.button): the action shown by its icon, the
  * actions its switch button goes through and the place in that list. */
 struct BroButtonState
 {
@@ -38,12 +38,5 @@ struct BroButtonState
     u8 prevBlockReasons : 7; /* the same two on the frame before */
     u8 prevBlocked      : 1;
 };
-
-/* Where the icon of the bro's button is among the tiles of the sprites, and the cross over it */
-#define BUTTON_ICON_TILES(bro)  OBJ_TILES(110 + (bro)->index * 32)
-#define BUTTON_CROSS_TILES(bro) OBJ_TILES(126 + (bro)->index * 32)
-
-/* The cross among the tiles of all icons */
-#define BUTTON_CROSS(icons) ((icons)->dst + 136 * TILE_SIZE_4BPP)
 
 #endif /* GUARD_STRUCT_BRO_BUTTON_H */

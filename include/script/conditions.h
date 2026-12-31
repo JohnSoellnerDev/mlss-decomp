@@ -14,16 +14,15 @@ u8 cond_bro_in_area_and_view_z(struct Room *room, struct ScriptWatch *watch);
 bool cond_bro_faces_obj(struct Room *room, struct ScriptWatch *watch);
 bool obj_reaches(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 above, s16 below);
 bool obj_sees(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 above, s16 below);
-bool room_find_able_bro(struct Room *room, u8 *chosen);
 
-/* The bro an enemy goes for: the one room_find_able_bro picks, else the one playerSteers selects */
-static inline struct FieldObj *enemy_target_bro(struct Room *room)
+/* The bro an enemy goes for: the one Room::find_able_bro picks, else the one playerSteers selects */
+inline struct FieldObj *enemy_target_bro(struct Room *room)
 {
     u8 found;
 
-    if (room_find_able_bro(room, &found))
-        return room_entry(room, found);
-    return room_entry(room, room->playerSteers);
+    if (room->find_able_bro(&found))
+        return *(room->entries + found);
+    return *(room->entries + room->playerSteers);
 }
 
 bool obj_is_in_area(s16 *area, struct FieldObj *obj, s16 above, s16 below);

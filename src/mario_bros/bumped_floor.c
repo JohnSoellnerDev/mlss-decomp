@@ -195,7 +195,9 @@ void mb_bumped_floor_update(struct MbActor *actor)
     if (gMb.game->frozen)
         return;
 
-    GET_MAP_COLUMN(column, x);
+    column = ((x >> 3) * 2) & 0x3E;
+    if (x > 255)
+        column |= FIELD_MAP_BLOCK_RIGHT;
     row = ((y & 0xF8) << 3) - 0x40;
     if (y > 255)
         row += FIELD_MAP_BLOCK_DOWN;

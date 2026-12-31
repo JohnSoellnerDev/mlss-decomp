@@ -1,0 +1,1842 @@
+/* Attacks of Cackletta's soul: she stops the heroes and shoots a lightning bolt at each, sends a helper that
+ * shoots in fans or strikes himself, drops a ball that loses its strength under hammer blows, or attacks with
+ * phantoms. */
+
+#include "global.h"
+#include "battle/actor.h"
+#include "battle/actor_inline.h"
+#include "battle/actor_motion.h"
+#include "battle/battle_draw.h"
+#include "battle/battle_engine.h"
+#include "battle/battle_sprites.h"
+#include "battle/damage.h"
+#include "battle/enemies/beam.h"
+#include "battle/enemies/cackletta_soul.h"
+#include "battle/enemies/shot.h"
+#include "effect/battle_effects.h"
+#include "effect/point_model.h"
+#include "math/mt19937.h"
+#include "struct/actor.h"
+#include "struct/actor_part.h"
+#include "struct/battle_sound.h"
+#include "struct/map_units.h"
+#include "struct/party.h"
+#include "struct/sprite.h"
+#include "struct/sprite_node.h"
+#include "struct/world.h"
+#include "system/ram_routines.h"
+#include "system/sound.h"
+
+/* one of the two lightning bolts of Cackletta's soul */
+enum BoltWork
+{
+    BOLT_INDEX, /* 0: at Mario, 1: at Luigi */
+    BOLT_OVER   /* LIGHTNING_OVER_*: which of them fly over their hero */
+};
+
+/* the helper of Cackletta's soul; what he does ends the turn of hers that waits for it */
+enum HelperWork
+{
+    HELPER_SPOT, /* where he flies next (enum HelperSpot), but first always 0 */
+    HELPER_FANS, /* still to shoot */
+    HELPER_PAUSE,
+    HELPER_SHOT
+};
+
+enum HelperWatchWork
+{
+    HELPER_WATCH_OUTCOME /* enum HelperOutcome */
+};
+
+/* The helper is a pink Fawful, who shoots with his headgear. At the back it flies higher above his head. */
+enum HelperAction
+{
+    HELPER_HOVERS = 0,
+    HELPER_LIFTS_HEADGEAR_FRONT = 2,
+    HELPER_CHARGES_FRONT = 3, /* its mouth is open */
+    HELPER_STRIKES = 4,       /* laughs */
+    HELPER_AIMS_FRONT = 5,
+    HELPER_LOWERS_HEADGEAR_FRONT = 6,
+
+    HELPER_LIFTS_HEADGEAR_BACK = 7,
+    HELPER_CHARGES_BACK = 8,
+    HELPER_AIMS_BACK = 9,
+    HELPER_LOWERS_HEADGEAR_BACK = 10,
+    HELPER_SHOOTS = 13
+};
+
+enum HelperShotAction
+{
+    HELPER_SHOT_FLIES = 0,
+    HELPER_SHOT_BURSTS = 1
+};
+
+#define DARK_BALL_FLIES 0
+
+/* A phantom is an orb: blue, but pink while it goes for Mario and green for Luigi. The actions for Luigi are
+ * always the next ones. */
+enum PhantomAction
+{
+    PHANTOM_APPEARS = 0,
+    PHANTOM_IS_THERE = 1,
+    PHANTOM_VANISHES = 2,
+    PHANTOM_VANISHES_FOR_MARIO = 3,
+    PHANTOM_AIMS_AT_MARIO = 5,
+    PHANTOM_APPEARS_BY_MARIO = 8
+};
+
+/* The ball is first FX_SPRITE_BLUE_ORB and gets another colour with every blow. */
+enum SoulSprite
+{
+    SPRITE_SOUL_BOLT = 0x4025,
+    SPRITE_SOUL_BOLT_FLASH = 0x4026,
+    SPRITE_HELPER_ORB = 0x4028, /* the helper before he takes shape */
+    SPRITE_SOUL_HELPER = 0x4029,
+    SPRITE_WHITE_ORB = 0x402C,
+    SPRITE_YELLOW_ORB = 0x402D,
+    SPRITE_PINK_ORB = 0x402E,
+    SPRITE_PHANTOM = 0x402F,
+    SPRITE_PHANTOM_TRAIL = 0x4030 /* its action is the hero (PARTY_*) */
+};
+
+enum SoulEffect
+{
+    EFFECT_SOUL_RAISES_ARMS = 0x2983,      /* flashing crosses, it gets dark */
+    EFFECT_SOUL_SHOOTS_LIGHTNING = 0x29CA, /* a flash */
+    EFFECT_SOUL_CHARGES_BALL = 0x29D2,     /* a blue orb grows */
+    EFFECT_SOUL_THROWS_BALL = 0x29DB,      /* a flash, the map shakes */
+
+    EFFECT_DARK_BALL_SINKS = 0x29E8, /* a ring of dust on the ground */
+    EFFECT_DARK_BALL_HIT = 0x29F1,
+    EFFECT_DARK_BALL_HITS_HERO = 0x2A0C,
+    EFFECT_DARK_BALL_BURSTS = 0x2A32, /* looks the same */
+
+    EFFECT_SOUL_CALLS_PHANTOMS = 0x2A58,
+    EFFECT_SOUL_SENDS_PHANTOM = 0x2A61, /* a flash, the map shakes */
+    EFFECT_PHANTOM_HIT = 0x2A6E,
+    EFFECT_PHANTOM_HITS_SOUL = 0x2A76,
+    EFFECT_PHANTOM_HITS_HERO = 0x2A7E,
+    EFFECT_PHANTOM_SMOKE = 0x2A86, /* behind one that flies back */
+
+    EFFECT_SOUL_CALLS_HELPER = 0x2A8B,
+    EFFECT_SOUL_SENDS_HELPER = 0x2A94, /* this and the next two: lilac smoke */
+    EFFECT_HELPER_TAKES_SHAPE = 0x2A9D,
+    EFFECT_HELPER_GONE = 0x2AA6
+};
+
+enum SoulSound
+{
+    SE_SOUL_SIGNALS = 0x42,
+    SE_LIGHTNING_CHARGE = SE_SPIN_UP,
+    SE_HELPER_CHANGES_SPOT = 0xD7,
+    SE_HELPER_IS_HIT = 0xE3,
+    SE_HELPER_STRIKES = 0xE6
+};
+
+/* The helper's two spots. gSoulHelperSpot is where he came to first: it does not change when he flies to the
+ * other one, so there he still shoots as at the first. */
+enum HelperSpot
+{
+    HELPER_SPOT_FRONT = 0,
+    HELPER_SPOT_BACK = 1
+};
+
+/* What became of the helper who was sent to strike: work[HELPER_WATCH_OUTCOME] and enemyState */
+enum HelperOutcome
+{
+    HELPER_IS_GONE = 1, /* a hammer has hit him */
+    HELPER_IS_BACK = 2
+};
+
+/* SE_LIGHTNING_CHARGE comes again after so many frames (u.dx) until the bolts are gone. */
+#define LIGHTNING_SOUND_INTERVAL 10
+
+/* Which bolts fly over their hero; any other value: both strike the ground. */
+enum LightningPattern
+{
+    LIGHTNING_OVER_MARIO = 0,
+    LIGHTNING_OVER_LUIGI = 1,
+    LIGHTNING_OVER_BOTH = 2,
+};
+
+/* where each bolt ends (8.8); [PARTY_*] */
+extern s32 gLightningTargetX[];
+
+extern s32 gLightningTargetY[];
+extern s32 gLightningTargetH[];
+
+/* what the heroes and the actors they carry (16 at most) did when they were stopped */
+extern void *gFrozenMarioState;
+
+extern void *gFrozenLuigiState;
+extern void *gFrozenMarioChildStates[];
+extern void *gFrozenLuigiChildStates[];
+extern u8 gFrozenMarioChildCount;
+extern u8 gFrozenLuigiChildCount;
+
+/* the direction of each bolt, as OAM affine parameters */
+extern s16 gLightningCos[];
+
+extern s16 gLightningSin[];
+extern u8 gSoulHelperTurns;
+extern u32 gSoulHelperSpot;
+extern u8 gPhantomHammerHero;
+extern struct Actor *gPhantomTarget;
+extern struct Actor *gPhantomHitter;
+extern s32 gPhantomTargetDx[];
+extern s32 gPhantomTargetDh[];
+
+/* Actor.dh of the phantoms and of their trails */
+#define PHANTOM_BODY 0x1111
+
+#define PHANTOM_TRAIL 0x2222
+
+static void soul_lightning_freeze(struct Actor *obj);
+static void soul_lightning_gather(struct Actor *obj);
+static void soul_lightning_shoot(struct Actor *obj);
+static void lightning_strike(struct Actor *obj);
+static void lightning_fade(struct Actor *obj);
+static void lightning_impact(struct Actor *obj);
+static s32 lightning_stretch(struct Actor *obj);
+static void soul_lightning_show(struct Actor *obj);
+static void hero_frozen(struct Actor *obj);
+static void lightning_hand_glow(struct Actor *obj);
+static void soul_lightning_shooting(struct Actor *obj);
+static void soul_lightning_lower_arms(struct Actor *obj);
+static void soul_dark_ball_charge(struct Actor *obj);
+static void soul_phantoms_charge(struct Actor *obj);
+static void soul_phantoms_start(struct Actor *obj);
+static void soul_dark_ball_end(struct Actor *obj);
+static void dark_ball_above_hero(struct Actor *obj);
+static void dark_ball_sink(struct Actor *shot);
+static void dark_ball_remove(struct Actor *obj);
+static s32 dark_ball_hit_by_hammer(struct Actor *shot, struct Actor *hero, s32 face);
+static void soul_phantoms_send(struct Actor *obj);
+static s32 dark_ball_touch(struct Actor *obj, struct Actor *partner, s32 face);
+static void soul_phantoms_end(struct Actor *obj);
+static void phantom_appear(struct Actor *obj);
+static void phantom_vanish(struct Actor *obj);
+static void phantom_move_on(struct Actor *obj);
+static void phantom_face_hero(struct Actor *obj);
+static void phantom_aim(struct Actor *obj);
+static void phantom_dash_start(struct Actor *obj);
+static void phantom_dash(struct Actor *obj);
+static s32 phantom_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 face);
+static void phantom_fly_back(struct Actor *obj);
+static void phantom_trail_dash(struct Actor *obj);
+static s32 phantom_touch(struct Actor *obj, struct Actor *partner, s32 face);
+static void phantom_remove(struct Actor *obj);
+static void soul_helper_call_charge(struct Actor *obj);
+static void soul_helper_call_send(struct Actor *obj);
+static void soul_helper_call_end(struct Actor *obj);
+static void helper_take_shape(struct Actor *obj);
+static void soul_helper_shoot_order(struct Actor *obj);
+static void soul_helper_shoot_watch(struct Actor *obj);
+static void soul_helper_shoot_end(struct Actor *obj);
+static void helper_shoot_turn(struct Actor *obj);
+static void helper_shoot_charge(struct Actor *obj);
+static void helper_shoot_open(struct Actor *obj);
+static void helper_shoot_start(struct Actor *obj);
+static void helper_shoot_begin_fan(struct Actor *obj);
+static void helper_shoot_fan(struct Actor *obj);
+static void helper_shoot_change_spot(struct Actor *obj);
+static void helper_shoot_arrive(struct Actor *obj);
+static void helper_shoot_add_shot(struct Actor *obj);
+static void helper_shot_land(struct Actor *obj);
+static void helper_shot_burst(struct Actor *obj);
+static void soul_helper_strike_order(struct Actor *obj);
+static void soul_helper_strike_watch(struct Actor *obj);
+static void helper_strike_wind_up(struct Actor *obj);
+static void helper_strike_go_back(struct Actor *obj);
+static void helper_strike_end(struct Actor *obj);
+static void soul_helper_remove(struct Actor *obj);
+static s32 helper_strike_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
+
+static void soul_lightning_raise_arms(struct Actor *obj)
+{
+    if (obj->sprite->animDone && --obj->timer <= 0)
+    {
+        sprite_set_action(obj, SOUL_RAISES_ARMS, SAME_SPRITE, 0);
+        play_sound(SE_THROW_RELEASE, -1);
+        effect_spawn_at(EFFECT_SOUL_RAISES_ARMS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
+                        TO_PIXELS(obj->baseZ), obj);
+        obj->timer = 60;
+
+        obj->state = soul_lightning_freeze;
+    }
+}
+
+/* The heroes stand still in mid-air until the bolts are gone; their states and those of all they carry are
+ * kept meanwhile. */
+static void soul_lightning_freeze(struct Actor *obj)
+{
+    struct Actor *mario;
+    struct Actor *luigi;
+    struct Actor *child;
+
+    if (obj->sprite->animDone)
+        sprite_set_action(obj, SOUL_HOLDS_ARMS_UP, SAME_SPRITE, 0);
+    if (--obj->timer <= 0)
+    {
+        obj->timer = 32;
+        mario = &gWorld->slots[SLOT_MARIO]->body;
+        luigi = &gWorld->slots[SLOT_LUIGI]->body;
+        mario->hurt = 0;
+        luigi->hurt = 0;
+
+        gFrozenMarioState = mario->state;
+        gFrozenLuigiState = luigi->state;
+        mario->sprite->hold = 1;
+        luigi->sprite->hold = 1;
+        mario->state = hero_frozen;
+        luigi->state = hero_frozen;
+
+        gFrozenMarioChildCount = 0;
+        gFrozenLuigiChildCount = 0;
+
+        for (child = mario->child; child != NULL; child = child->child)
+        {
+            child->sprite->hold = 1;
+            gFrozenMarioChildStates[gFrozenMarioChildCount++] = child->state;
+            child->state = hero_frozen;
+        }
+
+        for (child = luigi->child; child != NULL; child = child->child)
+        {
+            child->sprite->hold = 1;
+            gFrozenLuigiChildStates[gFrozenLuigiChildCount++] = child->state;
+            child->state = hero_frozen;
+        }
+
+        music_set_volume(1, 0, 0);
+        play_sound(SE_LIGHTNING_CHARGE, -1);
+        gWorld->battleMap->animLock = 1;
+        obj->dx = LIGHTNING_SOUND_INTERVAL;
+
+        obj->state = soul_lightning_gather;
+    }
+}
+
+static void soul_lightning_gather(struct Actor *obj)
+{
+    if (--obj->dx <= 0)
+    {
+        play_sound(SE_LIGHTNING_CHARGE, -1);
+        obj->dx = LIGHTNING_SOUND_INTERVAL;
+    }
+
+    if (--obj->timer <= 0)
+    {
+        sprite_set_action(obj, SOUL_OPENS_MOUTH, SAME_SPRITE, 0);
+        obj->timer = 100;
+        obj->state = soul_lightning_shoot;
+    }
+}
+
+/* A bolt is a chain of 13 points between the hand and gLightningTargetX. One that flies over its hero ends at
+ * the left edge of the screen. */
+static void actor_take_draw_node(struct Actor *obj, struct SpriteNode *chain)
+{
+    struct DrawNode *draw = draw_node_take();
+
+    obj->node = draw;
+    draw->sprite = obj->sprite;
+    draw->chain = chain;
+    draw->layer = gWorld->affineNext--;
+}
+
+/* A bolt of lightning is a chain of 12 points */
+static void soul_bolt_init(struct Actor *bolt, struct Actor *obj)
+{
+    struct SpriteNode *last;
+    s32 i;
+    struct SpriteNode *node;
+
+    bolt->side = SIDE_OUT;
+    bolt->target = obj->target;
+    actor_take_draw_node(bolt, (struct SpriteNode *)&bolt->nodes);
+
+    last = (struct SpriteNode *)&bolt->nodes;
+    for (i = 0; i < 11; i++)
+    {
+        node = sprite_node_alloc(bolt->posX, bolt->posY, bolt->posZ);
+        last->next = node;
+        last = node;
+    }
+
+    last->next = NULL;
+}
+
+static void soul_lightning_shoot(struct Actor *obj)
+{
+    struct Actor *muzzleA;
+    struct Actor *muzzleB;
+    struct Actor *shotA;
+    struct Actor *shotB;
+    struct Actor *mario;
+    struct Actor *luigi;
+    s32 originX;
+    s32 originY;
+    s32 edgeYA;
+    s32 edgeYB;
+
+    if (--obj->dx <= 0)
+    {
+        play_sound(SE_LIGHTNING_CHARGE, -1);
+        obj->dx = LIGHTNING_SOUND_INTERVAL;
+    }
+
+    if (--obj->timer <= 0)
+    {
+        sprite_set_action(obj, SOUL_SHOOTS_LIGHTNING, SAME_SPRITE, 0);
+        play_sound(SE_ENERGY_SHOT, -1);
+        effect_spawn_at(EFFECT_SOUL_SHOOTS_LIGHTNING, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
+                        TO_PIXELS(obj->baseZ), obj);
+
+        muzzleA = actor_spawn(obj->part, SPRITE_SOUL_BOLT_FLASH, TO_PIXELS(obj->posX) - 26,
+                              TO_PIXELS(obj->posY) + 4, TO_PIXELS(obj->posZ) + 87, obj->sprite->flipX, 1);
+        muzzleB = actor_spawn(obj->part, SPRITE_SOUL_BOLT_FLASH, TO_PIXELS(obj->posX) - 14,
+                              TO_PIXELS(obj->posY) + 5, TO_PIXELS(obj->posZ) + 90, obj->sprite->flipX, 1);
+
+        obj->child = muzzleA;
+        muzzleA->child = muzzleB;
+        muzzleA->noShadow = 1;
+        muzzleA->drawGroup = 0;
+        muzzleB->noShadow = 1;
+        muzzleB->drawGroup = 0;
+        muzzleA->state = lightning_hand_glow;
+        muzzleB->state = lightning_hand_glow;
+
+        mario = &gWorld->slots[SLOT_MARIO]->body;
+        luigi = &gWorld->slots[SLOT_LUIGI]->body;
+
+        /* where the lines from her hand to the heroes meet the left edge */
+        originX = obj->posX - PIXELS(26);
+        originY = obj->posY + PIXELS(5);
+        edgeYA = (mario->part->homeY - originY) * (-PIXELS(16) - originX) / (mario->part->homeX - originX) +
+                 originY;
+        edgeYB = (luigi->part->homeY - originY) * (-PIXELS(16) - originX) / (luigi->part->homeX - originX) +
+                 originY;
+
+        switch (obj->work[PICK_VARIANT])
+        {
+        case LIGHTNING_OVER_MARIO:
+
+            gLightningTargetX[PARTY_MARIO] = -PIXELS(16);
+            gLightningTargetY[PARTY_MARIO] = edgeYA;
+            gLightningTargetH[PARTY_MARIO] = PIXELS(8);
+
+            gLightningTargetX[PARTY_LUIGI] = luigi->part->homeX;
+            gLightningTargetY[PARTY_LUIGI] = luigi->part->homeY;
+            gLightningTargetH[PARTY_LUIGI] = luigi->part->homeZ;
+
+            break;
+
+        case LIGHTNING_OVER_LUIGI:
+
+            gLightningTargetX[PARTY_MARIO] = mario->part->homeX;
+            gLightningTargetY[PARTY_MARIO] = mario->part->homeY;
+            gLightningTargetH[PARTY_MARIO] = mario->part->homeZ;
+
+            gLightningTargetX[PARTY_LUIGI] = -PIXELS(16);
+            gLightningTargetY[PARTY_LUIGI] = edgeYB;
+            gLightningTargetH[PARTY_LUIGI] = PIXELS(16);
+
+            break;
+
+        case LIGHTNING_OVER_BOTH:
+
+            gLightningTargetX[PARTY_MARIO] = -PIXELS(16);
+            gLightningTargetY[PARTY_MARIO] = edgeYA;
+            gLightningTargetH[PARTY_MARIO] = PIXELS(8);
+
+            gLightningTargetX[PARTY_LUIGI] = -PIXELS(16);
+            gLightningTargetY[PARTY_LUIGI] = edgeYB;
+            gLightningTargetH[PARTY_LUIGI] = PIXELS(16);
+
+            break;
+
+        default:
+
+            gLightningTargetX[PARTY_MARIO] = mario->part->homeX;
+            gLightningTargetY[PARTY_MARIO] = mario->part->homeY;
+            gLightningTargetH[PARTY_MARIO] = mario->part->homeZ;
+
+            gLightningTargetX[PARTY_LUIGI] = luigi->part->homeX;
+            gLightningTargetY[PARTY_LUIGI] = luigi->part->homeY;
+            gLightningTargetH[PARTY_LUIGI] = luigi->part->homeZ;
+
+            break;
+        }
+
+        /* Creates one of the bolts at a place given relative to the soul, in pixels. */
+        shotA = actor_spawn(obj->part, SPRITE_SOUL_BOLT, TO_PIXELS(obj->posX) - 26, TO_PIXELS(obj->posY) + 5,
+                            TO_PIXELS(obj->posZ) + 87, obj->sprite->flipX, 1);
+        muzzleB->child = shotA;
+        shotA->dx = 0;
+        shotA->noShadow = 1;
+        shotA->targetX = shotA->baseX;
+        shotA->targetY = shotA->baseY;
+        shotA->targetZ = shotA->baseZ;
+        shotA->drawGroup = 0;
+        soul_bolt_init(shotA, obj);
+        shotA->work[BOLT_INDEX] = PARTY_MARIO;
+        shotA->work[BOLT_OVER] = obj->work[PICK_VARIANT];
+        shotA->state = lightning_strike;
+
+        /* Creates one of the bolts at a place given relative to the soul, in pixels. */
+        shotB = actor_spawn(obj->part, SPRITE_SOUL_BOLT, TO_PIXELS(obj->posX) - 14, TO_PIXELS(obj->posY) + 6,
+                            TO_PIXELS(obj->posZ) + 90, obj->sprite->flipX, 1);
+        shotA->child = shotB;
+        shotB->dx = 0;
+        shotB->noShadow = 1;
+        shotB->targetX = shotB->baseX;
+        shotB->targetY = shotB->baseY;
+        shotB->targetZ = shotB->baseZ;
+        shotB->drawGroup = 0;
+        soul_bolt_init(shotB, obj);
+        shotB->work[BOLT_INDEX] = PARTY_LUIGI;
+        shotB->work[BOLT_OVER] = obj->work[PICK_VARIANT];
+        shotB->state = lightning_strike;
+
+        gLightningCos[1] = 0;
+        gLightningCos[0] = 0;
+        gLightningSin[1] = 0;
+        gLightningSin[0] = 0;
+
+        obj->state = soul_lightning_shooting;
+    }
+}
+
+static void soul_lightning_unfreeze(struct Actor *obj)
+{
+    struct Actor *mario;
+    struct Actor *luigi;
+    struct Actor *child;
+
+    if (--obj->dx <= 0)
+    {
+        play_sound(SE_LIGHTNING_CHARGE, -1);
+        obj->dx = LIGHTNING_SOUND_INTERVAL;
+    }
+
+    if (obj->child != NULL)
+        return;
+
+    music_set_volume(1, FULL_VOLUME, 0);
+    gWorld->battleMap->animLock = 0;
+    mario = &gWorld->slots[SLOT_MARIO]->body;
+    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+
+    if (mario->state == hero_frozen)
+    {
+        mario->state = gFrozenMarioState;
+        mario->sprite->hold = 0;
+    }
+
+    if (luigi->state == hero_frozen)
+    {
+        luigi->state = gFrozenLuigiState;
+        luigi->sprite->hold = 0;
+    }
+
+    gFrozenMarioChildCount = 0;
+    gFrozenLuigiChildCount = 0;
+
+    for (child = mario->child; child != NULL; child = child->child)
+    {
+        if (child->state == hero_frozen)
+        {
+            child->sprite->hold = 0;
+            child->state = gFrozenMarioChildStates[gFrozenMarioChildCount++];
+        }
+    }
+
+    for (child = luigi->child; child != NULL; child = child->child)
+    {
+        if (child->state == hero_frozen)
+        {
+            child->sprite->hold = 0;
+            child->state = gFrozenLuigiChildStates[gFrozenLuigiChildCount++];
+        }
+    }
+
+    obj->state = NULL;
+}
+
+static void lightning_strike(struct Actor *obj)
+{
+    struct ActorPart *parent;
+    struct Actor *soul;
+    struct Actor *impact;
+
+    obj->dx += FIXED(4);
+    lightning_stretch(obj);
+    parent = obj->part;
+    soul = &parent->body;
+
+    impact = actor_spawn(parent, SPRITE_SOUL_BOLT, TO_PIXELS(gLightningTargetX[obj->work[BOLT_INDEX]]),
+                         TO_PIXELS(gLightningTargetY[obj->work[BOLT_INDEX]]),
+                         TO_PIXELS(gLightningTargetH[obj->work[BOLT_INDEX]]), 0, 1);
+    sprite_set_action(impact, BEAM_HITS_GROUND, SAME_SPRITE, 0);
+    impact->drawGroup = -1;
+    impact->noShadow = 1;
+    impact->side = SIDE_OUT;
+    impact->target = soul->target;
+    impact->attack = soul->attack;
+    impact->hitOnce = obj->hitOnce;
+    impact->skipHurt = obj->skipHurt;
+
+    impact->sprite->endMode = ANIM_LOOP;
+    impact->state = lightning_impact;
+    impact->timer = 30;
+
+    impact->child = obj->child;
+    impact->work[BOLT_INDEX] = obj->work[BOLT_INDEX];
+    impact->work[BOLT_OVER] = obj->work[BOLT_OVER];
+    impact->child = obj->child;
+    obj->child = impact;
+    obj->timer = 40;
+
+    if (obj->work[BOLT_INDEX] == PARTY_MARIO)
+    {
+        if (obj->work[BOLT_OVER] == LIGHTNING_OVER_MARIO || obj->work[BOLT_OVER] == LIGHTNING_OVER_BOTH)
+            impact->posX = PIXELS(256);
+    }
+    else
+    {
+        switch (obj->work[BOLT_OVER])
+        {
+        case LIGHTNING_OVER_LUIGI:
+        case LIGHTNING_OVER_BOTH:
+            impact->posX = PIXELS(256);
+            break;
+        }
+    }
+
+    obj->state = lightning_fade;
+}
+
+/* In the last 18 frames the bolt gets thinner. */
+static void lightning_fade(struct Actor *obj)
+{
+    lightning_stretch(obj);
+    if (--obj->timer <= 18)
+    {
+        s32 pa = DIV(gLightningCos[obj->work[BOLT_INDEX]] * 18, obj->timer);
+        s32 pb = DIV(gLightningSin[obj->work[BOLT_INDEX]] * 18, obj->timer);
+
+        struct OamAffineParams *affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + obj->node->layer;
+        affine->pa = pa;
+        affine->pb = pb;
+        affine->pc = -pb;
+        affine->pd = pa;
+
+        if (obj->timer == 1)
+            actor_release(obj);
+    }
+}
+
+/* A low bolt hits a hero on the ground, a high one a hero who is more than 16 pixels up. */
+static void lightning_impact(struct Actor *obj)
+{
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+
+    if (obj->work[BOLT_INDEX] == PARTY_MARIO)
+    {
+        switch (obj->work[BOLT_OVER])
+        {
+        case LIGHTNING_OVER_MARIO:
+        case LIGHTNING_OVER_BOTH:
+            if (!mario->hurt && mario->posZ > PIXELS(16))
+                enemy_attack_hit(obj, mario, FACE_UNKNOWN);
+            break;
+        default:
+            if (!mario->hurt && mario->posZ == 0)
+                enemy_attack_hit(obj, mario, FACE_UNKNOWN);
+            break;
+        }
+    }
+    else
+    {
+        switch (obj->work[BOLT_OVER])
+        {
+        case LIGHTNING_OVER_LUIGI:
+        case LIGHTNING_OVER_BOTH:
+            if (!luigi->hurt && luigi->posZ > PIXELS(16))
+                enemy_attack_hit(obj, luigi, FACE_UNKNOWN);
+            break;
+        default:
+            if (!luigi->hurt && luigi->posZ == 0)
+                enemy_attack_hit(obj, luigi, FACE_UNKNOWN);
+            break;
+        }
+    }
+
+    if (obj->timer-- <= 0)
+        actor_release(obj);
+}
+
+/* Lays the points of the bolt between its two ends. What it returns was never set; nobody uses it. */
+static s32 lightning_stretch(struct Actor *obj)
+{
+    s32 fromX = TO_PIXELS(obj->targetX);
+    s32 fromY = TO_PIXELS(obj->targetY);
+    s32 fromH = TO_PIXELS(obj->targetZ);
+    struct SpriteNode *node;
+    s32 toX;
+    s32 toY;
+    s32 toH;
+    s32 dx;
+    s32 dy;
+    s32 dist;
+    s32 cosScaled;
+    s32 sinScaled;
+    s32 pathLength;
+    s32 startX;
+    s32 startY;
+    s32 startH;
+    s32 weight;
+    s32 endX;
+    s32 endY;
+    s32 endH;
+    s32 ofsX;
+    s32 ofsY;
+    s32 ofsH;
+
+    if (obj->child != NULL)
+    {
+        toX = TO_PIXELS(gLightningTargetX[obj->work[BOLT_INDEX]]);
+        toY = TO_PIXELS(gLightningTargetY[obj->work[BOLT_INDEX]]);
+        toH = TO_PIXELS(gLightningTargetH[obj->work[BOLT_INDEX]]);
+    }
+    else
+    {
+        toX = TO_PIXELS(gLightningTargetX[obj->work[BOLT_INDEX]]);
+        toY = TO_PIXELS(gLightningTargetY[obj->work[BOLT_INDEX]]);
+        toH = TO_PIXELS(gLightningTargetH[obj->work[BOLT_INDEX]]);
+    }
+
+    world_to_screen(&fromX, &fromY, &fromH, 0);
+    world_to_screen(&toX, &toY, &toH, 0);
+
+    dx = fromX - toX;
+    dy = fromY - toY;
+    dist = SQRT(dx * dx + dy * dy);
+    cosScaled = DIV(dx << 8, dist);
+    sinScaled = DIV(dy << 8, dist);
+
+    gLightningCos[obj->work[BOLT_INDEX]] = cosScaled;
+    gLightningSin[obj->work[BOLT_INDEX]] = sinScaled;
+
+    struct OamAffineParams *affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + obj->node->layer;
+    affine->pa = cosScaled;
+    affine->pb = sinScaled;
+    affine->pc = -sinScaled;
+    affine->pd = cosScaled;
+
+    startX = obj->targetX;
+    startY = obj->targetY;
+    startH = obj->targetZ;
+    endX = gLightningTargetX[obj->work[BOLT_INDEX]];
+    endY = gLightningTargetY[obj->work[BOLT_INDEX]];
+    endH = gLightningTargetH[obj->work[BOLT_INDEX]];
+
+    ofsX = endX - startX;
+    ofsY = endY - startY;
+    ofsH = endH - startH;
+    for (node = (struct SpriteNode *)&obj->nodes, weight = 1; node != NULL; node = node->next, weight += 2)
+    {
+        node->x = startX + DIV(ofsX * weight, 26);
+        node->y = startY + DIV(ofsY * weight, 26);
+        node->z = startH + DIV(ofsH * weight, 26);
+
+        if (TO_PIXELS(node->x) < -8)
+            node->x = PIXELS(256);
+    }
+
+    return pathLength;
+}
+
+static void soul_dark_ball_throw(struct Actor *obj)
+{
+    struct Actor *child;
+
+    if (obj->sprite->animDone)
+    {
+        sprite_set_action(obj, SOUL_THROWS_BALL, SAME_SPRITE, 0);
+        effect_spawn_at(EFFECT_SOUL_THROWS_BALL, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
+                        TO_PIXELS(obj->baseZ), obj);
+
+        child = actor_spawn(obj->part, FX_SPRITE_BLUE_ORB, TO_PIXELS(obj->baseX) - 16,
+                            TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ) + 80, obj->sprite->flipX, 1);
+        obj->child = child;
+        child->shadow = 4;
+        child->hitOnce = 0;
+        child->skipHurt = 0;
+
+        child->onEnd = actor_end_attack;
+        child->attack = obj->attack;
+        child->target = obj->target;
+
+        contact_list_add_enemy(child);
+
+        child->handlers[CONTACT_BODY] = dark_ball_touch;
+        child->handlers[CONTACT_HAMMER] = dark_ball_hit_by_hammer;
+
+        child->targetX = obj->target->part->homeX;
+        child->targetY = obj->target->part->homeY;
+        child->targetZ = PIXELS(192);
+
+        child->arrived = 1;
+        child->motionSpeed = FIXED(2);
+        child->motionStart = 0;
+        start_motion(child);
+
+        child->drawGroup = obj->drawGroup;
+        child->state = dark_ball_above_hero;
+        child->dx = 0;
+        play_sound(SE_ENEMY_FIRE, -1);
+
+        obj->state = soul_dark_ball_end;
+    }
+}
+
+u32 soul_lightning(struct Actor *obj)
+{
+    obj->state = soul_lightning_show;
+    return 1;
+}
+
+/* The pose tells which bolts will fly over their hero, who then must not jump. */
+static void soul_lightning_show(struct Actor *obj)
+{
+    s32 pattern;
+
+    obj->work[PICK_VARIANT] = pattern = mt19937_next() & 3;
+
+    switch (pattern)
+    {
+    case LIGHTNING_OVER_MARIO:
+        sprite_set_action(obj, SOUL_SIGNALS_OVER_MARIO, SAME_SPRITE, 0);
+        break;
+    case LIGHTNING_OVER_LUIGI:
+        sprite_set_action(obj, SOUL_SIGNALS_OVER_LUIGI, SAME_SPRITE, 0);
+        break;
+    case LIGHTNING_OVER_BOTH:
+        sprite_set_action(obj, SOUL_SIGNALS_OVER_BOTH, SAME_SPRITE, 0);
+        break;
+    default:
+        sprite_set_action(obj, SOUL_SIGNALS_STRIKES, SAME_SPRITE, 0);
+        break;
+    }
+
+    obj->state = soul_lightning_raise_arms;
+    obj->timer = 4;
+    play_sound(SE_SOUL_SIGNALS, -1);
+}
+
+u32 soul_helper_call(struct Actor *obj)
+{
+    obj->state = soul_helper_call_charge;
+    return 1;
+}
+
+/* The argument is the number of fans he shoots; he changes his spot in between. */
+u32 soul_helper_shoot(struct Actor *obj)
+{
+    obj->state = soul_helper_shoot_order;
+    return 1;
+}
+
+u32 soul_helper_dismiss(struct Actor *obj)
+{
+    obj->state = soul_helper_remove;
+    return 1;
+}
+
+u32 soul_helper_strike(struct Actor *obj)
+{
+    obj->state = soul_helper_strike_order;
+    return 1;
+}
+
+u32 soul_dark_ball(struct Actor *obj)
+{
+    obj->state = soul_dark_ball_charge;
+    return 1;
+}
+
+u32 soul_phantoms(struct Actor *obj)
+{
+    obj->state = soul_phantoms_charge;
+    return 1;
+}
+
+static void hero_frozen(struct Actor *obj) {}
+
+static void lightning_hand_glow(struct Actor *obj)
+{
+    if (obj->child == NULL)
+        actor_release(obj);
+}
+
+static void soul_lightning_shooting(struct Actor *obj)
+{
+    if (--obj->dx <= 0)
+    {
+        play_sound(SE_LIGHTNING_CHARGE, -1);
+        obj->dx = LIGHTNING_SOUND_INTERVAL;
+    }
+
+    if (obj->sprite->animDone)
+    {
+        sprite_set_action(obj, SOUL_SHOOTS_LIGHTNING, SAME_SPRITE, 0);
+        obj->state = soul_lightning_lower_arms;
+    }
+}
+
+static void soul_lightning_lower_arms(struct Actor *obj)
+{
+    if (--obj->dx <= 0)
+    {
+        play_sound(SE_LIGHTNING_CHARGE, -1);
+        obj->dx = LIGHTNING_SOUND_INTERVAL;
+    }
+
+    if (obj->sprite->animDone)
+    {
+        sprite_set_action(obj, SOUL_STANDS, SAME_SPRITE, 0);
+        obj->state = soul_lightning_unfreeze;
+    }
+}
+
+static void soul_dark_ball_charge(struct Actor *obj)
+{
+    sprite_set_action(obj, SOUL_CHARGES_BALL, SAME_SPRITE, 0);
+    effect_spawn_at(EFFECT_SOUL_CHARGES_BALL, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
+                    TO_PIXELS(obj->baseZ), obj);
+    play_sound(SE_ENERGY_CHARGE, -1);
+    obj->state = soul_dark_ball_throw;
+}
+
+static void soul_phantoms_charge(struct Actor *obj)
+{
+    sprite_set_action(obj, SOUL_CALLS_PHANTOMS, SAME_SPRITE, 0);
+    effect_spawn_at(EFFECT_SOUL_CALLS_PHANTOMS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
+                    TO_PIXELS(obj->baseZ), obj);
+    obj->state = soul_phantoms_start;
+}
+
+static void soul_phantoms_start(struct Actor *obj)
+{
+    if (obj->sprite->animDone)
+    {
+        sprite_set_action(obj, SOUL_SENDS_PHANTOMS, SAME_SPRITE, 0);
+        obj->timer = 6;
+        obj->work[TURN_TIME] = 0;
+        obj->state = soul_phantoms_send;
+    }
+}
+
+static void soul_dark_ball_end(struct Actor *obj)
+{
+    if (obj->sprite->animDone)
+    {
+        sprite_set_action(obj, SOUL_STANDS, SAME_SPRITE, 0);
+        obj->state = NULL;
+    }
+}
+
+static void dark_ball_above_hero(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        obj->work[FALL_SPEED] = FIXED(1);
+        obj->targetZ = 16;
+        obj->timer = 1;
+        obj->dh = 0;
+        obj->state = dark_ball_sink;
+        play_sound(SE_FIRE_BALL, -1);
+    }
+}
+
+/* Every blow takes 51/256 off the damage. */
+static void dark_ball_sink(struct Actor *shot)
+{
+    s32 cut;
+
+    shot->targetZ -= 1;
+    if (shot->targetZ <= 0)
+    {
+        effect_spawn_at(EFFECT_DARK_BALL_SINKS, TO_PIXELS(shot->baseX), TO_PIXELS(shot->baseY), 0, shot);
+        shot->targetZ = 16;
+    }
+
+    shot->work[FALL_SPEED] += FIXED(0.3);
+    if (shot->work[FALL_SPEED] > FIXED(2))
+        shot->work[FALL_SPEED] = FIXED(2);
+
+    shot->posZ -= shot->work[FALL_SPEED];
+    if (shot->posZ <= PIXELS(32))
+    {
+        contact_list_remove(shot);
+        cut = shot->dh * 3;
+        cut += cut << 4;
+        if (cut <= FIXED(1))
+            shot->part->onceScale = FIXED(1) - cut;
+        else
+            shot->part->onceScale = 0;
+
+        enemy_attack_hit(shot, shot->target, FACE_UNKNOWN);
+        play_sound(SE_SHOT_HITS, -1);
+        shot->part->onceScale = FIXED(1);
+        effect_spawn_at(EFFECT_DARK_BALL_HITS_HERO, TO_PIXELS(shot->baseX), TO_PIXELS(shot->baseY),
+                        TO_PIXELS(shot->baseZ), shot);
+
+        shot->state = dark_ball_remove;
+    }
+}
+
+static void dark_ball_remove(struct Actor *obj)
+{
+    actor_release(obj);
+}
+
+/* Flies up again in another colour; the fourth time it bursts. */
+static s32 dark_ball_hit_by_hammer(struct Actor *shot, struct Actor *hero, s32 face)
+{
+    s32 result = hammer_contact_check(shot, hero, face);
+
+    if (result != CONTACT_PARRIED)
+        return result;
+
+    if (--shot->timer <= 0)
+    {
+        shot->timer = 1;
+        shot->dh++;
+
+        switch (shot->dx) /* blows so far */
+        {
+        case 0:
+            sprite_set_action(shot, DARK_BALL_FLIES, SPRITE_WHITE_ORB, 0);
+            effect_spawn_at(EFFECT_DARK_BALL_HIT, TO_PIXELS(shot->baseX), TO_PIXELS(shot->baseY),
+                            TO_PIXELS(shot->baseZ), shot);
+            break;
+
+        case 1:
+            sprite_set_action(shot, DARK_BALL_FLIES, SPRITE_YELLOW_ORB, 0);
+            effect_spawn_at(EFFECT_DARK_BALL_HIT, TO_PIXELS(shot->baseX), TO_PIXELS(shot->baseY),
+                            TO_PIXELS(shot->baseZ), shot);
+            break;
+
+        case 2:
+            sprite_set_action(shot, DARK_BALL_FLIES, SPRITE_PINK_ORB, 0);
+            effect_spawn_at(EFFECT_DARK_BALL_HIT, TO_PIXELS(shot->baseX), TO_PIXELS(shot->baseY),
+                            TO_PIXELS(shot->baseZ), shot);
+            break;
+
+        default:
+            effect_spawn_at(EFFECT_DARK_BALL_BURSTS, TO_PIXELS(shot->baseX), TO_PIXELS(shot->baseY),
+                            TO_PIXELS(shot->baseZ), shot);
+            actor_release(shot);
+            play_sound(SE_SHOT_HITS, -1);
+            return CONTACT_PARRIED;
+        }
+
+        shot->dx++;
+    }
+    else
+    {
+        effect_spawn_at(EFFECT_DARK_BALL_HIT, TO_PIXELS(shot->baseX), TO_PIXELS(shot->baseY),
+                        TO_PIXELS(shot->baseZ), shot);
+    }
+
+    shot->work[FALL_SPEED] = -FIXED(7);
+    shot->state = dark_ball_sink;
+    return CONTACT_IGNORED;
+}
+
+/* Six phantoms, 80 frames apart. */
+static void soul_phantoms_send(struct Actor *obj)
+{
+    struct Actor *child;
+
+    obj->work[TURN_TIME] -= 1;
+    if (obj->work[TURN_TIME] <= 0)
+    {
+        obj->work[TURN_TIME] = 80;
+
+        if (--obj->timer >= 0)
+        {
+            play_sound(SE_APPARITION, -1);
+            effect_spawn_at(EFFECT_SOUL_SENDS_PHANTOM, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
+                            TO_PIXELS(obj->baseZ), obj);
+
+            child = actor_spawn(obj->part, SPRITE_PHANTOM, TO_PIXELS(obj->baseX) - 16,
+                                TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ) + 48, obj->sprite->flipX, 1);
+            child->child = obj->child;
+            obj->child = child;
+            child->shadow = 1;
+            child->hitOnce = 0;
+            child->skipHurt = 0;
+
+            child->onEnd = actor_end_attack;
+            child->attack = obj->attack;
+            child->target = obj->target;
+
+            child->drawGroup = obj->drawGroup;
+            child->state = phantom_appear;
+            child->dh = PHANTOM_BODY;
+            child->timer = 3;
+        }
+        else
+        {
+            sprite_set_action(obj, SOUL_ENDS_PHANTOMS, SAME_SPRITE, 0);
+            obj->state = soul_phantoms_end;
+        }
+    }
+}
+
+static s32 dark_ball_touch(struct Actor *obj, struct Actor *partner, s32 face)
+{
+    return -1;
+}
+
+static void soul_phantoms_end(struct Actor *obj)
+{
+    if (obj->sprite->animDone)
+    {
+        sprite_set_action(obj, SOUL_STANDS, SAME_SPRITE, 0);
+        obj->state = NULL;
+    }
+}
+
+static void phantom_appear(struct Actor *obj)
+{
+    if (obj->sprite->animDone)
+    {
+        sprite_set_action(obj, PHANTOM_IS_THERE, SAME_SPRITE, 0);
+        obj->work[TURN_TIME] = 4;
+        obj->state = phantom_vanish;
+    }
+}
+
+/* Turns up at two places first and then beside one of the heroes. */
+static void phantom_vanish(struct Actor *obj)
+{
+    if (--obj->work[TURN_TIME] <= 0)
+    {
+        if (--obj->timer > 0)
+        {
+            sprite_set_action(obj, PHANTOM_VANISHES, SAME_SPRITE, 0);
+            obj->state = phantom_move_on;
+        }
+        else
+        {
+            u8 tries = 0;
+            u8 hero = mt19937_next() & 1;
+
+            do
+            {
+                tries++;
+                hero++;
+                hero &= 1;
+            } while (gWorld->slots[hero + SLOT_MARIO]->body.part->hp == 0 && tries <= 2);
+
+            if (tries > 2)
+                hero = PARTY_MARIO;
+            obj->work[TURN_SIDE] = hero;
+            sprite_set_action(obj, hero + PHANTOM_VANISHES_FOR_MARIO, SAME_SPRITE, 0);
+            obj->state = phantom_face_hero;
+        }
+
+        play_sound(SE_VANISH, -1);
+    }
+}
+
+static void phantom_move_on(struct Actor *obj)
+{
+    if (obj->sprite->animDone)
+    {
+        s32 spawnX;
+        s32 spawnY;
+        s32 spawnH;
+        s32 keepSearching = 1;
+
+        do
+        {
+            spawnX = ((mt19937_next() % 7) + 1) << 13;
+            spawnY = ((mt19937_next() & 7) + 4) << 12;
+            spawnH = ((mt19937_next() & 3) + 2) << 12;
+
+            if (spawnX > PIXELS(88))
+                break;
+            if (spawnH > spawnY - PIXELS(48))
+                keepSearching = 0;
+        } while (keepSearching);
+
+        obj->posX = spawnX;
+        obj->posY = spawnY;
+        obj->posZ = spawnH;
+        sprite_set_action(obj, PHANTOM_APPEARS, SAME_SPRITE, 0);
+
+        obj->state = phantom_appear;
+    }
+}
+
+static void phantom_face_hero(struct Actor *obj)
+{
+    if (obj->sprite->animDone)
+    {
+        struct ActorPart *hero = gWorld->slots[obj->work[TURN_SIDE] + SLOT_MARIO]->body.part;
+
+        obj->posX = hero->homeX + PIXELS(56);
+        obj->posY = hero->homeY + PIXELS(2);
+        obj->posZ = hero->homeZ;
+        sprite_set_action(obj, obj->work[TURN_SIDE] + PHANTOM_APPEARS_BY_MARIO, SAME_SPRITE, 0);
+
+        obj->state = phantom_aim;
+    }
+}
+
+static void phantom_aim(struct Actor *obj)
+{
+    if (obj->sprite->animDone)
+    {
+        sprite_set_action(obj, obj->work[TURN_SIDE] + PHANTOM_AIMS_AT_MARIO, SAME_SPRITE, 0);
+        obj->timer = 20;
+        obj->state = phantom_dash_start;
+    }
+}
+
+/* A trail of four sprites goes with it, a child with dh PHANTOM_TRAIL. */
+static void phantom_dash_start(struct Actor *obj)
+{
+    struct Actor *child;
+    struct SpriteNode *slot;
+    s32 i;
+
+    if (--obj->timer <= 0)
+    {
+        contact_list_add_enemy(obj);
+        obj->handlers[CONTACT_BODY] = phantom_touch;
+        obj->handlers[CONTACT_HAMMER] = phantom_hit_by_hammer;
+
+        child = actor_spawn(obj->part, SPRITE_PHANTOM_TRAIL, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) - 2,
+                            TO_PIXELS(obj->baseZ), obj->sprite->flipX, 1);
+        sprite_set_action(child, obj->work[TURN_SIDE], SAME_SPRITE, 0);
+        child->child = obj->child;
+        obj->child = child;
+        child->noShadow = 1;
+        child->drawGroup = obj->drawGroup;
+        child->state = phantom_trail_dash;
+        child->dh = PHANTOM_TRAIL;
+
+        slot = (struct SpriteNode *)&child->nodes;
+        child->node = draw_node_take();
+        child->node->sprite = child->sprite;
+        child->node->chain = slot;
+        child->node->layer = gWorld->affineNext--;
+
+        for (i = 0; i < 3; i++)
+        {
+            slot->next = sprite_node_alloc(child->posX, child->posY, child->posZ);
+            slot = slot->next;
+        }
+
+        slot->next = NULL;
+        obj->state = phantom_dash;
+    }
+}
+
+static void phantom_dash(struct Actor *obj)
+{
+    obj->posX -= FIXED(2.5);
+    if (TO_PIXELS(obj->posX) <= -32)
+        actor_release(obj);
+}
+
+/* It flies to the soul or one of her other parts, by chance, and hurts it. */
+static s32 phantom_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 face)
+{
+    u32 contact = hammer_contact_check(obj, other, face);
+    s32 i;
+    s32 pick;
+    s32 slotBase;
+    s32 walkSlot;
+    u8 idx;
+    struct Actor *child;
+    struct ActorPart *walk;
+
+    if (contact != CONTACT_PARRIED)
+        return contact;
+
+    gPhantomHitter = other;
+
+    if (other->part->id == PART_ID_MARIO)
+        gPhantomHammerHero = contact; /* PARTY_MARIO */
+    else
+        gPhantomHammerHero = PARTY_LUIGI;
+
+    for (child = obj->part->body.child; child != NULL; child = child->child)
+    {
+        if (child->dh == PHANTOM_TRAIL)
+            actor_release(child);
+    }
+
+    effect_spawn_at(EFFECT_PHANTOM_HIT, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ),
+                    obj);
+    pick = mt19937_next() & 3;
+    gPhantomTarget = NULL;
+
+    walk = obj->part->link;
+    slotBase = obj->part->id;
+    for (i = 0; i < pick + 1; i++)
+    {
+        do
+        {
+            walk = walk->link;
+            walkSlot = walk->id;
+        } while (walk->hp == 0 || walkSlot == slotBase + 1);
+    }
+
+    gPhantomTarget = &walk->body;
+    idx = walkSlot - slotBase;
+
+    obj->targetX = obj->part->homeX + PIXELS(gPhantomTargetDx[idx]);
+    obj->targetY = obj->part->homeY;
+    obj->targetZ = obj->part->homeZ + PIXELS(gPhantomTargetDh[idx]);
+
+    obj->arrived = 1;
+    obj->motionSpeed = FIXED(2);
+    obj->motionStart = 0;
+    start_motion(obj);
+
+    obj->timer = 8;
+
+    obj->state = phantom_fly_back;
+    return CONTACT_PARRIED;
+}
+
+static void phantom_fly_back(struct Actor *obj)
+{
+    if (--obj->timer <= 0)
+    {
+        effect_spawn_at(EFFECT_PHANTOM_SMOKE, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
+                        TO_PIXELS(obj->baseZ), obj);
+        obj->timer = 8;
+    }
+
+    obj->sprite->rotation += ANGLE_TO_SPIN(18);
+
+    if (obj->motionLeft == 0)
+    {
+        struct Actor *shooter = &gWorld->slots[gPhantomHammerHero + SLOT_MARIO]->body;
+
+        if (gPhantomTarget != NULL)
+        {
+            bro_attack_hit(
+                shooter, gPhantomTarget, TO_PIXELS(gPhantomTarget->posX), TO_PIXELS(gPhantomTarget->posZ),
+                (shooter->part->id == PART_ID_MARIO ? HIT_MARIO : HIT_LUIGI) | HIT_HAMMER | HIT_COUNTER);
+        }
+
+        play_sound(SE_FLY_BACK, -1);
+        effect_spawn_at(EFFECT_PHANTOM_HITS_SOUL, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
+                        TO_PIXELS(obj->baseZ), obj);
+        obj->state = phantom_remove;
+    }
+}
+
+static void phantom_trail_dash(struct Actor *obj)
+{
+    struct SpriteNode *node;
+    s32 carry = obj->posX;
+
+    obj->posX = carry - FIXED(2.5);
+
+    for (node = obj->nodes; node != NULL; node = node->next)
+    {
+        s32 prev = node->x;
+
+        node->x = carry;
+        carry = prev;
+    }
+
+    if (TO_PIXELS(obj->posX) <= -40)
+        actor_release(obj);
+}
+
+static s32 phantom_touch(struct Actor *obj, struct Actor *partner, s32 face)
+{
+    struct Actor *child;
+
+    effect_spawn_at(EFFECT_PHANTOM_HITS_HERO, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
+                    TO_PIXELS(obj->baseZ), obj);
+    enemy_attack_hit(obj, partner, FACE_UNKNOWN);
+    contact_list_remove(obj);
+    actor_release(obj);
+
+    for (child = obj->part->body.child; child != NULL; child = child->child)
+    {
+        if (child->dh == PHANTOM_TRAIL)
+            actor_release(child);
+    }
+
+    return 0;
+}
+
+static void phantom_remove(struct Actor *obj)
+{
+    actor_release(obj);
+}
+
+static void soul_helper_call_charge(struct Actor *obj)
+{
+    sprite_set_action(obj, SOUL_CALLS_HELPER, SAME_SPRITE, 0);
+    effect_spawn_at(EFFECT_SOUL_CALLS_HELPER, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
+                    TO_PIXELS(obj->baseZ), obj);
+    play_sound(SE_VANISH, -1);
+    obj->state = soul_helper_call_send;
+}
+
+/* He hovers at one of two spots. */
+static void soul_helper_call_send(struct Actor *obj)
+{
+    struct Actor *child;
+    u32 side;
+
+    if (obj->sprite->animDone)
+    {
+        sprite_set_action(obj, SOUL_SENDS_HELPER, SAME_SPRITE, 0);
+        play_sound(SE_LAUNCH, -1);
+        effect_spawn_at(EFFECT_SOUL_SENDS_HELPER, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
+                        TO_PIXELS(obj->baseZ), obj);
+
+        child = actor_spawn(obj->part, SPRITE_HELPER_ORB, TO_PIXELS(obj->baseX) - 16,
+                            TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ) + 64, obj->sprite->flipX, 1);
+        child->child = obj->child;
+        obj->child = child;
+        child->noShadow = 1;
+        child->drawGroup = obj->drawGroup;
+        child->state = helper_take_shape;
+        child->hitOnce = 0;
+        child->skipHurt = 0;
+        child->onEnd = actor_end_attack;
+        child->attack = obj->attack;
+        child->target = obj->target;
+
+        side = mt19937_next() & 1;
+        gSoulHelperSpot = side;
+
+        /* Sets the target to one of the helper's two spots. */
+        if (side == HELPER_SPOT_FRONT)
+        {
+            child->targetX = PIXELS(120);
+            child->targetY = PIXELS(128);
+            child->targetZ = PIXELS(40);
+        }
+        else
+        {
+            child->targetX = PIXELS(112);
+            child->targetY = PIXELS(96);
+            child->targetZ = PIXELS(40);
+        }
+
+        child->arrived = 1;
+        child->motionSpeed = FIXED(3);
+        child->motionStart = 0;
+        start_motion(child);
+
+        obj->state = soul_helper_call_end;
+    }
+}
+
+static void soul_helper_call_end(struct Actor *obj)
+{
+    if (obj->sprite->animDone)
+    {
+        sprite_set_action(obj, SOUL_STANDS, SAME_SPRITE, 0);
+        obj->state = NULL;
+    }
+}
+
+static void helper_take_shape(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        effect_spawn_at(EFFECT_HELPER_TAKES_SHAPE, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
+                        TO_PIXELS(obj->baseZ), obj);
+        sprite_set_action(obj, HELPER_HOVERS, SPRITE_SOUL_HELPER, 0);
+        obj->noShadow = 0;
+        obj->shadow = 1;
+
+        if (gSoulHelperSpot == HELPER_SPOT_FRONT)
+            obj->posZ = PIXELS(24);
+        else
+            obj->posZ = PIXELS(24);
+
+        obj->state = NULL;
+        gSoulHelperTurns = 1;
+        play_sound(SE_BUMP, -1);
+    }
+}
+
+static void soul_helper_shoot_order(struct Actor *obj)
+{
+    if (obj->child == NULL)
+    {
+        obj->state = NULL;
+    }
+    else
+    {
+        struct Actor *child;
+
+        sprite_set_action(obj, SOUL_OPENS_MOUTH, SAME_SPRITE, 0);
+        obj->state = soul_helper_shoot_watch;
+        child = obj->child;
+        child->work[HELPER_FANS] = obj->work[TARGET_COUNT];
+
+        child->state = helper_shoot_turn;
+    }
+}
+
+static void soul_helper_shoot_watch(struct Actor *obj)
+{
+    if (obj->child->state == NULL)
+    {
+        sprite_set_action(obj, SOUL_CLOSES_MOUTH, SAME_SPRITE, 0);
+        obj->state = soul_helper_shoot_end;
+    }
+}
+
+static void soul_helper_shoot_end(struct Actor *obj)
+{
+    if (obj->sprite->animDone)
+    {
+        sprite_set_action(obj, SOUL_STANDS, SAME_SPRITE, 0);
+        obj->state = NULL;
+        gSoulHelperTurns++;
+    }
+}
+
+static void helper_shoot_turn(struct Actor *obj)
+{
+    if (gSoulHelperSpot == HELPER_SPOT_FRONT)
+        sprite_set_action(obj, HELPER_LIFTS_HEADGEAR_FRONT, SPRITE_SOUL_HELPER, 0);
+    else
+        sprite_set_action(obj, HELPER_LIFTS_HEADGEAR_BACK, SPRITE_SOUL_HELPER, 0);
+
+    obj->state = helper_shoot_charge;
+}
+
+static void helper_shoot_charge(struct Actor *obj)
+{
+    if (obj->sprite->animDone)
+    {
+        if (gSoulHelperSpot == HELPER_SPOT_FRONT)
+            sprite_set_action(obj, HELPER_CHARGES_FRONT, SPRITE_SOUL_HELPER, 0);
+        else
+            sprite_set_action(obj, HELPER_CHARGES_BACK, SPRITE_SOUL_HELPER, 0);
+
+        obj->timer = 6;
+        obj->state = helper_shoot_open;
+    }
+}
+
+static void helper_shoot_open(struct Actor *obj)
+{
+    if (obj->sprite->animDone && --obj->timer <= 0)
+    {
+        if (gSoulHelperSpot == HELPER_SPOT_FRONT)
+            sprite_set_action(obj, HELPER_AIMS_FRONT, SPRITE_SOUL_HELPER, 0);
+        else
+            sprite_set_action(obj, HELPER_AIMS_BACK, SPRITE_SOUL_HELPER, 0);
+
+        obj->state = helper_shoot_start;
+    }
+}
+
+static void helper_shoot_start(struct Actor *obj)
+{
+    if (obj->sprite->animDone)
+    {
+        sprite_set_action(obj, HELPER_SHOOTS, SPRITE_SOUL_HELPER, 0);
+        obj->state = helper_shoot_begin_fan;
+    }
+}
+
+static void helper_shoot_begin_fan(struct Actor *obj)
+{
+    sprite_set_action(obj, HELPER_SHOOTS, SPRITE_SOUL_HELPER, 0);
+    obj->state = helper_shoot_fan;
+    obj->work[HELPER_PAUSE] = 0;
+    obj->work[HELPER_SHOT] = 0;
+}
+
+static void helper_shoot_fan(struct Actor *obj)
+{
+    obj->work[HELPER_PAUSE] -= 1;
+    if (obj->work[HELPER_PAUSE] <= 0)
+    {
+        helper_shoot_add_shot(obj);
+        play_sound(SE_ENEMY_FIRE, -1);
+        obj->work[HELPER_PAUSE] = 6;
+
+        obj->work[HELPER_SHOT] += 1;
+        if (obj->work[HELPER_SHOT] > 5 && obj->sprite->animDone)
+        {
+            if (gSoulHelperSpot == HELPER_SPOT_FRONT)
+                sprite_set_action(obj, HELPER_LOWERS_HEADGEAR_FRONT, SPRITE_SOUL_HELPER, 0);
+            else
+                sprite_set_action(obj, HELPER_LOWERS_HEADGEAR_BACK, SPRITE_SOUL_HELPER, 0);
+
+            obj->state = helper_shoot_change_spot;
+        }
+    }
+}
+
+static void helper_shoot_change_spot(struct Actor *obj)
+{
+    if (obj->sprite->animDone)
+    {
+        sprite_set_action(obj, HELPER_HOVERS, SPRITE_SOUL_HELPER, 0);
+        obj->work[HELPER_FANS] -= 1;
+        if (obj->work[HELPER_FANS] > 0)
+        {
+            obj->work[HELPER_SPOT] = (obj->work[HELPER_SPOT] + 1) & 1;
+
+            /* Sets the target to one of the helper's two spots. */
+            if (obj->work[HELPER_SPOT] == HELPER_SPOT_FRONT)
+            {
+                obj->targetX = PIXELS(120);
+                obj->targetY = PIXELS(128);
+                obj->targetZ = PIXELS(24);
+            }
+            else
+            {
+                obj->targetX = PIXELS(112);
+                obj->targetY = PIXELS(96);
+                obj->targetZ = PIXELS(24);
+            }
+
+            obj->arrived = 1;
+            obj->motionSpeed = FIXED(3);
+            obj->motionStart = 0;
+            start_motion(obj);
+
+            obj->state = helper_shoot_arrive;
+            play_sound(SE_HELPER_CHANGES_SPOT, -1);
+        }
+        else
+        {
+            obj->state = NULL;
+        }
+    }
+}
+
+static void helper_shoot_arrive(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+        obj->state = helper_shoot_turn;
+}
+
+/* Six shots along a line across the heroes' places, from the far end if he hovers at the other spot. */
+static void helper_shoot_add_shot(struct Actor *obj)
+{
+    s32 place = obj->work[HELPER_SHOT];
+    s32 stepX;
+    s32 stepY;
+    s32 destX;
+    s32 destY;
+    struct Actor *child;
+
+    if (gSoulHelperSpot != HELPER_SPOT_FRONT)
+        place = 5 - place;
+
+    stepX = -FIXED(4.8);
+    stepY = FIXED(11.2);
+    destX = stepX * place + PIXELS(64);
+    destY = place;
+    destY = destY * stepY + PIXELS(80);
+
+    child = actor_spawn(obj->part, SPRITE_ENERGY_BALL, TO_PIXELS(obj->baseX) - 16, TO_PIXELS(obj->baseY) + 4,
+                        TO_PIXELS(obj->baseZ) + 56, obj->sprite->flipX, 1);
+    child->child = obj->child;
+    obj->child = child;
+    child->shadow = 1;
+    child->drawGroup = obj->drawGroup;
+    child->state = helper_shot_land;
+
+    child->targetX = destX;
+    child->targetY = destY;
+    child->targetZ = 0;
+
+    child->arrived = 1;
+    child->motionSpeed = FIXED(4);
+    child->motionStart = 0;
+    start_motion(child);
+
+    child->hitOnce = 0;
+    child->skipHurt = 0;
+
+    child->onEnd = actor_end_attack;
+    child->attack = obj->attack;
+    child->target = obj->target;
+
+    contact_list_add_enemy(child);
+}
+
+static void helper_shot_land(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        sprite_set_action(obj, HELPER_SHOT_BURSTS, SAME_SPRITE, 0);
+        obj->state = helper_shot_burst;
+        play_sound(SE_SHOT_BURST, -1);
+    }
+}
+
+static void helper_shot_burst(struct Actor *obj)
+{
+    if (obj->sprite->animDone)
+        actor_release(obj);
+}
+
+static void soul_helper_strike_order(struct Actor *obj)
+{
+    if (obj->sprite->animDone)
+    {
+        sprite_set_action(obj, SOUL_OPENS_MOUTH, SAME_SPRITE, 0);
+        obj->state = soul_helper_strike_watch;
+        obj->work[HELPER_WATCH_OUTCOME] = 0;
+
+        if (obj->child == NULL)
+        {
+            obj->state = NULL;
+        }
+        else
+        {
+            struct Actor *child = obj->child;
+
+            child->targetX = obj->target->part->homeX + PIXELS(28);
+            child->targetY = obj->target->part->homeY;
+            child->targetZ = 0;
+
+            child->arrived = 1;
+            child->motionSpeed = FIXED(3);
+            child->motionStart = 0;
+            start_motion(child);
+
+            if (obj->target->part->id == PART_ID_MARIO)
+                child->dx = PARTY_MARIO;
+            else
+                child->dx = PARTY_LUIGI;
+
+            child->state = helper_strike_wind_up;
+        }
+    }
+}
+
+static void soul_helper_strike_watch(struct Actor *obj)
+{
+    if (obj->work[HELPER_WATCH_OUTCOME] != 0)
+    {
+        if (obj->work[HELPER_WATCH_OUTCOME] == HELPER_IS_GONE)
+            gSoulHelperTurns = 0;
+        else
+            gSoulHelperTurns++;
+
+        obj->state = NULL;
+    }
+}
+
+static void helper_strike_wind_up(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        sprite_set_action(obj, HELPER_STRIKES, SPRITE_SOUL_HELPER, 0);
+        play_sound(SE_HELPER_STRIKES, -1);
+        obj->timer = 4;
+        obj->state = helper_strike_go_back;
+        contact_list_add_enemy(obj);
+        obj->handlers[CONTACT_HAMMER] = helper_strike_hit_by_hammer;
+    }
+}
+
+static void helper_strike_go_back(struct Actor *obj)
+{
+    if (obj->sprite->animDone && --obj->timer <= 0)
+    {
+        contact_list_remove(obj);
+        sprite_set_action(obj, HELPER_HOVERS, SAME_SPRITE, 0);
+
+        /* Sets the target to one of the helper's two spots. */
+        if (gSoulHelperSpot == HELPER_SPOT_FRONT)
+        {
+            obj->targetX = PIXELS(120);
+            obj->targetY = PIXELS(128);
+            obj->targetZ = PIXELS(24);
+        }
+        else
+        {
+            obj->targetX = PIXELS(112);
+            obj->targetY = PIXELS(96);
+            obj->targetZ = PIXELS(24);
+        }
+
+        obj->arrived = 1;
+        obj->motionSpeed = FIXED(3);
+        obj->motionStart = 0;
+        start_motion(obj);
+
+        obj->state = helper_strike_end;
+    }
+}
+
+static void helper_strike_end(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        struct ActorPart *mainObj;
+
+        obj->state = NULL;
+        mainObj = obj->part;
+        mainObj->body.work[HELPER_WATCH_OUTCOME] = HELPER_IS_BACK;
+        mainObj->enemyState = HELPER_IS_BACK;
+    }
+}
+
+static void soul_helper_remove(struct Actor *obj)
+{
+    struct Actor *child = obj->child;
+
+    effect_spawn_at(EFFECT_HELPER_GONE, TO_PIXELS(child->baseX), TO_PIXELS(child->baseY),
+                    TO_PIXELS(child->baseZ), child);
+    actor_release(obj->child);
+    obj->state = NULL;
+    play_sound(SE_BUMP, -1);
+    gSoulHelperTurns = 0;
+}
+
+/* That is his end. */
+static s32 helper_strike_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+{
+    u32 result = hammer_contact_check(obj, partner, face);
+    struct ActorPart *part;
+
+    if (result != CONTACT_PARRIED)
+        return result;
+
+    contact_list_remove(obj);
+    play_sound(SE_HELPER_IS_HIT, -1);
+    effect_spawn_at(EFFECT_HELPER_GONE, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ),
+                    obj);
+    actor_release(obj);
+    part = obj->part;
+    part->body.work[HELPER_WATCH_OUTCOME] = HELPER_IS_GONE;
+    part->enemyState = HELPER_IS_GONE;
+
+    return CONTACT_IGNORED;
+}

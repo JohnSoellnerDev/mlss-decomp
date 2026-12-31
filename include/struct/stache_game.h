@@ -13,11 +13,11 @@ struct StacheScores;
 
 /* The game: the player thrusts the bar up to bounce the falling stars into the open mouth until the time is
  * up. */
-struct StacheGame
+class StacheGame : public Task
 {
-    struct Task task;
+public:
     struct MiniObjList *objs;
-    struct MiniDrawTask *drawTask;
+    struct StacheDrawTask *drawTask;
     u8 filler24[0x28 - 0x24];
 
     struct DialogWindow *window;
@@ -42,6 +42,15 @@ struct StacheGame
     u16 spawnTime;  /* a star every fourth frame */
     u16 spawnCount; /* 0 to 15, decides the kind of the next star */
     u16 flags;      /* STACHE_GAME_* */
+
+    StacheGame(u8 prio, const char *tag);
+    virtual ~StacheGame();
+    virtual void run();
+    void step_objs();
+    void intro();
+    void play();
+    void results();
+    void paused();
 };
 
 /* StacheGame.flags */

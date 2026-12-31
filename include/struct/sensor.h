@@ -23,7 +23,7 @@ struct TileReach
     s8 bottom;
 } __attribute__((packed));
 
-/* DiveParams, BlooperParams and the enemies of field/enemies/blooper_sand_cheep.c */
+/* DiveParams, BlooperParams and the enemies of field/enemies/blooper_sand_cheep.cpp */
 struct DiveSensor
 {
     struct TileBox home;

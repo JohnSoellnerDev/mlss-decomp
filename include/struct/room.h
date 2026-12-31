@@ -16,10 +16,10 @@
  * cell is 16 pixels wide. */
 struct RoomExit
 {
-    u8 left; /* the cells it covers */
-    u8 top;
-    u8 right;
-    u8 bottom;
+    u32 left   : 8; /* the cells it covers */
+    u32 top    : 8;
+    u32 right  : 8;
+    u32 bottom : 8;
 
     u16 fixedPlace   : 1; /* they come in at one point, else as far along the edge as they left */
     u16 dir          : 3; /* the direction they walk out and in */
@@ -31,15 +31,15 @@ struct RoomExit
 
     u8 cellX; /* where they come in, */
     u8 cellY;
-    u8 pixelX : 4; /* and the point in that cell */
-    u8 pixelY : 4;
-    u8 walkIn : 1; /* they walk in from the edge */
-    u8 last   : 1; /* the list ends here */
-    u8        : 6;
+    u16 pixelX : 4; /* and the point in that cell */
+    u16 pixelY : 4;
+    u16 walkIn : 1; /* they walk in from the edge */
+    u16 last   : 1; /* the list ends here */
+    u16        : 6;
     u8 fillerB;
 };
 
-/* A box in the room that starts a script when a bro is in it (bro_find_zone). A cell is 16 pixels wide,
+/* A box in the room that starts a script when a bro is in it (Bro::find_zone). A cell is 16 pixels wide,
  * heights are in 8 pixels. */
 struct RoomZone
 {
@@ -47,16 +47,14 @@ struct RoomZone
     u8 cellY;
     u8 width;
     u8 depth;
-    u8 z;       /* bits 0-6; ZONE_ALWAYS */
-    u8 height;  /* bits 0-6, 0x7F: no upper end; ZONE_ENDS_ACTION */
+    u8 z;       /* bits 0-6; bit 7: always */
+    u8 height;  /* bits 0-6, 0x7F: no upper end; bit 7: ends the action */
     u8 trigger; /* bits 0-1, enum ZoneTrigger */
     u8 script[4];
 } __attribute__((packed));
 
-#define ZONE_SIZE_MASK         0x7F
-#define ZONE_ENDLESS           0x7F                  /* height: no upper end */
-#define ZONE_ALWAYS(zone)      ((zone)->z >> 7)      /* also while he stays in it or flies over it */
-#define ZONE_ENDS_ACTION(zone) ((zone)->height >> 7) /* an action of both bros is ended first */
+#define ZONE_SIZE_MASK 0x7F
+#define ZONE_ENDLESS   0x7F /* height: no upper end */
 
 enum ZoneTrigger
 {
@@ -64,8 +62,6 @@ enum ZoneTrigger
     ZONE_INSIDE, /* he stands well inside */
     ZONE_BUTTON  /* and presses his button (3: the same) */
 };
-
-#define ZONE_TRIGGER(zone) ((zone)->trigger & 3)
 
 /* What Room.zoneTable points at; the zones lie before it. */
 struct RoomZoneTable
@@ -75,11 +71,8 @@ struct RoomZoneTable
     u8 offset[2]; /* back to the first zone */
 };
 
-/* The zones are in front of their table. */
-#define FIRST_ZONE(table) \
-    ((struct RoomZone *)((u8 *)(table) - (((table)->offset[1] << 8) | (table)->offset[0])))
-
 struct RoomExit;
+struct RoomSpriteTask;
 struct RoomZone;
 struct RoomZoneTable;
 struct WaterShot;
@@ -87,7 +80,7 @@ struct FieldMap;
 struct RingWipe;
 struct GradientTask;
 
-/* What the bros do together (Room.pairMove, bros_set_pair_move) */
+/* What the bros do together (Room.pairMove, Room::bros_set_pair_move) */
 enum PairMove
 {
     PAIR_MOVE_NONE,
@@ -100,7 +93,7 @@ enum PairMove
     PAIR_MOVE_SURF         /* on the surfboards */
 };
 
-/* What goes on in the room (Room.phase). From ROOM_LEAVE_6 on the room is left: room_update waits for
+/* What goes on in the room (Room.phase). From ROOM_LEAVE_6 on the room is left: Room::update waits for
  * the fade and then starts what comes next. */
 enum RoomPhase
 {
@@ -150,8 +143,7 @@ enum RoomStep
     ROOM_RUN
 };
 
-/* Room.leader while Mario walks in front. Unsigned like the field: compared with a signed number the field is
- * read as a whole word first (docs/matching.md). */
+/* Room.leader while Mario walks in front */
 #define LEADER_MARIO 0u
 
 /* Room.iconsY: the icons of the buttons are above the screen */
@@ -165,7 +157,7 @@ enum IconsForce
     ICONS_STAY_AWAY
 };
 
-/* How room_start_scroll moves the camera to a place */
+/* How Room::start_scroll moves the camera to a place */
 enum ScrollMode
 {
     SCROLL_NONE,
@@ -233,7 +225,7 @@ struct RoomGfx
     u8 message[0x44]; /* the text that names an item from a block */
 };
 
-/* A copy of the game's variables (gGameVars) and of the bits at Room.maySwitch (room_save_backup) */
+/* A copy of the game's variables (gGameVars) and of the bits at Room.maySwitch (Room::save_backup) */
 struct RoomBackup
 {
     u8 taken        : 1;
@@ -244,7 +236,7 @@ struct RoomBackup
     u8 together     : 1;
     u8 switching    : 1;
     u8 joinsOnLeave : 1;
-    u32 vars[0x570 / 4];
+    s32 vars[0x570 / 4];
 };
 
 #define BRO_QUEUE_POINTS 512
@@ -252,10 +244,9 @@ struct RoomBackup
 /* The room object: the field's manager for the current room. It holds the room's field objects
  * (entries[0] and entries[1] are the two bros, also kept in front and back), the room's data
  * tables, the hit list, the pair's shared state, the scroll and camera, and the room's tasks. */
-struct Room
+class Room : public Task
 {
-    struct Task task;
-
+public:
     struct RoomGfx *gfx;
     struct RoomBackup *backup;
     u16 *palettes;                       /* copy of the 16 BG and the 16 OBJ palettes */
@@ -275,44 +266,44 @@ struct Room
     u16 fadedObjPalettes;
 
     /* 0xF8 */
-    u8 callbacksPending   : 1; /* see sprites_free */
-    u8 fromSave           : 1; /* made from the save image */
-    u8 afterGameOver      : 1; /* entered again after a lost battle */
-    u8 unusedArg          : 1; /* last argument of room_init */
-    u8 firstLoad          : 1; /* not left since it was made */
-    u8 keysFiltered       : 1; /* room_block_keys has run in this frame */
-    u8 cameraFollows      : 1; /* the camera follows entries[cameraTarget] */
-    u8 savedCameraFollows : 1;
+    u32 callbacksPending   : 1; /* see sprites_free */
+    u32 fromSave           : 1; /* made from the save image */
+    u32 afterGameOver      : 1; /* entered again after a lost battle */
+    u32 unusedArg          : 1; /* last argument of Room() */
+    u32 firstLoad          : 1; /* not left since it was made */
+    u32 keysFiltered       : 1; /* Room::block_keys has run in this frame */
+    u32 cameraFollows      : 1; /* the camera follows entries[cameraTarget] */
+    u32 savedCameraFollows : 1;
 
     /* 0xF9 */
-    u8 scrollMode      : 2; /* enum ScrollMode */
-    u8 cameraCentered  : 1; /* no dead zone around the bro the camera follows */
-    u8 runsEnterScript : 1;
-    u8 suspended       : 1; /* left for a menu or battle until the bros play again: no contacts */
-    u8 noContacts      : 1; /* the player switches to the bro in another room */
-    u8 fadedOut        : 1; /* the fade before the room is left is over */
-    u8 tornDown        : 1; /* its parts are gone while a menu or battle is on */
+    u32 scrollMode      : 2;
+    u32 cameraCentered  : 1; /* no dead zone around the bro the camera follows */
+    u32 runsEnterScript : 1;
+    u32 suspended       : 1; /* left for a menu or battle until the bros play again: no contacts */
+    u32 noContacts      : 1; /* the player switches to the bro in another room */
+    u32 fadedOut        : 1; /* the fade before the room is left is over */
+    u32 tornDown        : 1; /* its parts are gone while a menu or battle is on */
 
     /* 0xFA */
-    u16 linksReported : 4; /* entries that have been told a bro stands on them (room_mark_link) */
-    u16 unusedFlag    : 1;
+    u32 linksReported : 4; /* entries that have been told a bro stands on them (Room::mark_link) */
+    u32 unusedFlag    : 1;
     u32 cameraTarget  : 5; /* entries[] index */
-    u8 underwater     : 1; /* everything runs at half speed and with half the gravity */
-    u16 animSpeed     : 5; /* speed of the sprites here: 0x10, underwater 8 */
+    u32 underwater    : 1; /* everything runs at half speed and with half the gravity */
+    u32 animSpeed     : 5; /* speed of the sprites here: 0x10, underwater 8 */
 
     /* 0xFC */
     u16 restoresVolume : 1; /* the music was turned down for a menu */
 
     u16 messageAtBottom : 1;
     u16 messageDue      : 1;
-    u16 fadeMode        : 4; /* enum RoomFade, the last one started */
-    s32 waveMode        : 4; /* 0: the map waves (room_start_waves), -1: it does not */
+    u16 fadeMode        : 4; /* the last one started */
+    s16 waveMode        : 4; /* 0: the map waves (Room::start_waves), -1: it does not */
     u16 restoresColour9 : 1;
     u16                 : 4;
     u16 savedColour9; /* colour 9 of BG palette 15 while a fade uses it */
 
     s16 walkSpeed;                /* of the bros, 8.8 */
-    struct WipeCircle circleWipe; /* the fade modes 6 and 7 (room_start_circle_wipe) */
+    struct WipeCircle circleWipe; /* the fade modes 6 and 7 (Room::start_circle_wipe) */
     s8 messageDelay;              /* frames until the message window opens */
     u8 entryCount;
     u8 spriteCount;
@@ -353,17 +344,17 @@ struct Room
     s8 minigame;    /* to start, NO_MINIGAME */
 
     /* 0x12C */
-    s8 opensSaveMenu : 1;
-    s8 opensMap      : 1;
-    s8 menuId        : 6; /* the menu to open next, NO_MENU */
+    s16 opensSaveMenu : 1;
+    s16 opensMap      : 1;
+    s16 menuId        : 6; /* the menu to open next, NO_MENU */
 
     /* 0x12D */
-    u8 opensShop    : 1;
-    u8 shopBuying   : 1;
-    u8 shop         : 2;
-    u8 gameOver     : 1;
-    u8 startsEnding : 1;
-    u8              : 2;
+    u16 opensShop    : 1;
+    u16 shopBuying   : 1;
+    u16 shop         : 2;
+    u16 gameOver     : 1;
+    u16 startsEnding : 1;
+    u16              : 2;
 
     s16 shakeX; /* added to the camera's position */
     s16 shakeY;
@@ -376,44 +367,44 @@ struct Room
     u8 filler1F9;
     u16 savedVolume;
     struct RingWipe *ringWipe; /* fade modes 3-5 */
-    struct FieldObj *front;    /* the bro who leads */
-    struct FieldObj *back;     /* the one who follows */
+    struct Bro *front;         /* the bro who leads */
+    struct Bro *back;          /* the one who follows */
 
     /* 0x208 */
-    u8 maySwitch : 1; /* Start switches the leading bro */
+    u32 maySwitch : 1; /* Start switches the leading bro */
 
     /* 0: a script has the bros; enemies take it for the index of a bro to go for */
-    unsigned playerSteers : 1;
-    unsigned leader       : 1; /* index of the bro that walks in front (front) */
-    u8 joinsOnTouch  : 1; /* bros who are apart walk together again when they touch; 0: a script runs then */
-    u16 together     : 1; /* the two walk together; 0: only the leader moves */
-    u8 catchUp       : 1; /* the second bro is still above the first one and walks on */
-    u16 switching    : 1; /* apart only while the leader is switched */
-    u16 joinsOnLeave : 1; /* they are only apart for a passage: together again in the next room */
+    u32 playerSteers : 1;
+    u32 leader       : 1; /* index of the bro that walks in front (front) */
+    u32 joinsOnTouch : 1; /* bros who are apart walk together again when they touch; 0: a script runs then */
+    u32 together     : 1; /* the two walk together; 0: only the leader moves */
+    u32 catchUp      : 1; /* the second bro is still above the first one and walks on */
+    u32 switching    : 1; /* apart only while the leader is switched */
+    u32 joinsOnLeave : 1; /* they are only apart for a passage: together again in the next room */
 
     /* 0x209 */
-    u8 changingPlaces : 1; /* the bros run to each other's place (bros_change_places) */
-    unsigned iconSwap : 4; /* frame of the A and B icons changing places */
-    u8 backApproaches : 1; /* the second bro moves up to the first one for an action of both */
-    u8 noCombos       : 1; /* actions of both bros are off here */
-    u16 drawnInFront  : 2; /* on the same height of the screen 1: front, 2: back is drawn in front */
+    u32 changingPlaces : 1; /* the bros run to each other's place (Room::bros_change_places) */
+    u32 iconSwap       : 4; /* frame of the A and B icons changing places */
+    u32 backApproaches : 1; /* the second bro moves up to the first one for an action of both */
+    u32 noCombos       : 1; /* actions of both bros are off here */
+    u32 drawnInFront   : 2; /* on the same height of the screen 1: front, 2: back is drawn in front */
 
     /* 0x20A */
-    u8 fastMoves       : 1; /* the actions run at double speed */
-    u8 atDistanceLimit : 1; /* the bro in front was held back by followDistance in the last frame */
+    u8 fastMoves        : 1; /* the actions run at double speed */
+    u32 atDistanceLimit : 1; /* the bro in front was held back by followDistance in the last frame */
 
     /* the bros are carried through the air by a technique: zones on the ground do not count */
-    u16 flying     : 1;
-    u16 prevFlying : 1;
-    u8 pendingZone : 2; /* 1, 2: the script of the zone the bro stands in runs once the action is over */
-    u16 iconsForce : 2; /* enum IconsForce */
-    u16 shrinksOtherButton : 1; /* apart: the icon of the bro behind is small */
-    u8 backLeads           : 1; /* the queue is walked from back to front */
-    u8 forceQueue          : 1; /* queue a point although the bro has not moved */
-    u8 resumesPairMove     : 1; /* the bros met again and go back to their pairMove */
-    u8 unusedSetting       : 1; /* a script can set it */
-    u8 dashesIn            : 1; /* they come into the room dashing */
-    u8 inAction            : 1; /* the bros are in the middle of an action */
+    u32 flying      : 1;
+    u32 prevFlying  : 1;
+    u32 pendingZone : 2; /* 1, 2: the script of the zone the bro stands in runs once the action is over */
+    u32 iconsForce  : 2;
+    u32 shrinksOtherButton : 1; /* apart: the icon of the bro behind is small */
+    u32 backLeads          : 1; /* the queue is walked from back to front */
+    u32 forceQueue         : 1; /* queue a point although the bro has not moved */
+    u32 resumesPairMove    : 1; /* the bros met again and go back to their pairMove */
+    u32 unusedSetting      : 1; /* a script can set it */
+    u32 dashesIn           : 1; /* they come into the room dashing */
+    u32 inAction           : 1; /* the bros are in the middle of an action */
 
     struct BroButtonState buttons[2];
     struct Vec2 *queue; /* motion queue of BRO_QUEUE_POINTS, filled by bros_extend_trail */
@@ -424,7 +415,7 @@ struct Room
     /* 0x246 */
     u8 resetsAction  : 1; /* the bros stand without an action when the room is back */
     u8 orderSwitched : 1; /* in this action the second bro has come in front of the first one */
-    u8 pairMove      : 3; /* enum PairMove */
+    u8 pairMove      : 3;
     u8 savedDir      : 3;
     u8 filler247;
 
@@ -484,7 +475,7 @@ struct Room
     s8 gfxState; /* enum TransitionStep */
 
     /* 0x291 */
-    u8 inTransition       : 1; /* the room fades out or in (room_step_battle_star) */
+    u8 inTransition       : 1; /* the room fades out or in (Room::step_battle_star) */
     u8 restoresBg0        : 1; /* the transition used BG0: savedBg0Cnt goes back into it */
     u8 transitionToBattle : 1;
     u8 unusedKind         : 3;
@@ -494,18 +485,18 @@ struct Room
     u8 filler296[0x2A8 - 0x296];
 
     /* 0x2A8 */
-    u16 battleEntry  : 5; /* entries[] index of the enemy the battle is with */
-    u16 battleBody   : 1; /* its body was touched */
-    u8 startsBattle  : 1;
-    u8 staysAfterWin : 1; /* the enemy is not removed when it is beaten */
+    u16 battleEntry   : 5; /* entries[] index of the enemy the battle is with */
+    u16 battleBody    : 1; /* its body was touched */
+    u16 startsBattle  : 1;
+    u16 staysAfterWin : 1; /* the enemy is not removed when it is beaten */
 
     /* 0x2A9 */
-    u8 mayLose          : 1;    /* a lost battle does not end the game */
-    u8 staysAfterFlight : 1;    /* the enemy is not stopped when the bros fled */
-    u8 battleStart      : 3;    /* enum BattleStart */
-    u8 battleBro        : 1;    /* index of the bro who met the enemy */
-    u16 battleScrolling : 1;    /* the camera moves to the bros */
-    u8 scrollsBack      : 1;    /* and again after the battle */
+    u16 mayLose          : 1; /* a lost battle does not end the game */
+    u16 staysAfterFlight : 1; /* the enemy is not stopped when the bros fled */
+    u16 battleStart      : 3;
+    u16 battleBro        : 1;   /* index of the bro who met the enemy */
+    u16 battleScrolling  : 1;   /* the camera moves to the bros */
+    u16 scrollsBack      : 1;   /* and again after the battle */
     u16 touchedBattleId;        /* the battle of the enemy that was touched */
     struct BattleParams battle; /* 0x2AC: the next battle, and how the last one ended */
 
@@ -529,8 +520,8 @@ struct Room
     s32 exitOffsetY;
 
     /* 0x2D8: the bro who was left behind in another room */
-    u8 leftBro : 5; /* index, NO_BRO_LEFT */
-    enum Dir8 leftBroDir : 3;
+    u8 leftBro    : 5; /* index, NO_BRO_LEFT */
+    u8 leftBroDir : 3;
     u8 filler2D9;
     u16 leftBroRoom;
     s32 leftBroX;
@@ -549,14 +540,212 @@ struct Room
     u8 scrollAngle;
     u8 filler2FF[0x304 - 0x2FF];
 
-    struct FieldMap *map;          /* the map map_tile_heights reads */
+    struct FieldMap *map;          /* the map FieldMap::map_tile_heights reads */
     struct GradientTask *gradient; /* never made */
-    struct Task *oamTask;          /* class gRoomSpriteTaskClass */
-    struct Task *entryTask;        /* class gRoomTriggerTaskClass */
+    struct RoomSpriteTask *oamTask;
+    struct RoomTriggerTask *entryTask;
     struct PaletteFader *fader;
-    struct WipeTask *wipe;          /* the fade modes 6 and 7 */
-    struct FieldScript *script;     /* runs all threads but the side thread */
-    struct FieldScript *sideScript; /* runs the side thread */
+    struct WipeTask *wipe;         /* the fade modes 6 and 7 */
+    struct FieldScript *script;    /* runs all threads but the side thread */
+    struct SideScript *sideScript; /* runs the side thread */
+
+    Room(u8 prio, const char *tag, u32 id, bool runsEnterScript, bool unusedArg);
+    ~Room();
+    virtual void run();
+    void update();
+    void play_buzzer();
+    void save_backup();
+    void restore_backup();
+    void step_contacts();
+    void step_entries();
+    u32 bros_touching(u32 idx);
+    bool test_keys(u32 which);
+    bool step_konami_code();
+    void write_save();
+    u32 find_bean_spot(struct FieldObj *entry);
+    void show_popup(s32 x, s32 y, s32 z, s32 h, s32 drop, bool unused, bool sound);
+    void build_item_message(u32 unused, u32 kind, u32 id, u32 flag);
+    void load_palettes(u16 id);
+    void create_sprites(u16 def);
+    void build_entries(u32 def);
+    void build_blocks();
+    void restore_display();
+    void start_fade(u32 mode, u32 frames, u16 colour, u16 bgMask, u16 objMask);
+    void start_circle_wipe(u32 mode, u32 duration, s16 x, s16 y);
+    bool fade_running();
+    void tear_down();
+    void open_menu();
+    void open_save_menu();
+    void open_map();
+    void open_shop();
+    void meet_enemy(u32 mode, struct Bro *lead, struct Enemy *other, bool scrolls);
+    void set_battle(u32 battle, u8 index, u8 body, u32 start, u32 background, u32 music, u32 staysAfterWin,
+                    u32 staysAfterFlight, u32 mayLose, u32 bro);
+    void start_battle();
+    void take_exit();
+    void give_control();
+    void take_control();
+    void start_waves(s32 flag);
+    void restart_waves();
+    void stop_waves();
+    void show_popup_above(struct FieldObj *entry, u32 count, bool unused, s32 offset, bool sound);
+    void hide_popups();
+    void place_popups();
+    void load_shared_tiles();
+    void load_shared_tile_maps();
+    void copy_shared_tiles();
+    void load_tiles(u16 bank);
+    void load_tile_maps();
+    void revive_enemies();
+    void destroy_entries();
+    void change_room(u16 id, u16 walkIn, u8 dir, s32 x, s32 y, s32 z, s32 zOffset, s32 script, s8 music,
+                     bool leavesBro);
+    void fade_palettes(u32 closes, u32 frames, u16 colour, u16 bgMask, u16 objMask);
+    void start_game_over();
+    void place_bros();
+    void camera_jump_to_entry(s32 idx, u32 snap);
+    void camera_update(s32 focusIndex);
+    void start_obj_script(struct Bro *bro, struct FieldObj *other);
+    void start_scroll(u32 mode, u32 relative, s32 targetX, s32 targetY, s16 speed);
+    void step_scroll();
+    void block_keys(u16 blocked);
+    void hold_fade();
+    void resume_fade(s32 reverse);
+    void keep_palettes(u32 maskHi, u16 maskLo);
+    void restore_palettes();
+    void request_menu(u32 menuId);
+    void open_menu_after_battle();
+    void request_save_menu();
+    void request_map();
+    void request_shop(u32 buying, u32 shop);
+    void request_minigame(s32 slot);
+    void start_minigame();
+    void start_next_battle();
+    void request_game_over();
+    void request_ending();
+    void start_ending();
+    void camera_start_following();
+    void camera_stop_following();
+    void entry_screen_pos(u32 index, s32 *screenX, s32 *screenY);
+    bool is_scrolling();
+    void stop_scroll();
+    void init_buttons();
+    void bros_set_pair_move(u32 mode, u32 unstick);
+    void bros_set_pair_move_unstuck(u32 mode);
+    void back_bro_update_slowdown();
+    void bros_update_exhausted();
+    void bros_step_walking();
+    void bro_step_collisions(struct Bro *bro);
+    void bro_update_contacts(struct Bro *bro, u8 skipEntities);
+    void bro_check_dig_out(struct Bro *bro);
+    u32 bros_limit_distance();
+    void mark_link(struct Bro *bro);
+    void front_bro_set_heading(u8 dir);
+    void front_bro_steer(struct KeyRecord *keys);
+    void back_bro_follow_trail();
+    void slide_buttons();
+    void bro_select_button(u32 idx, s32 count);
+    void bros_stop(u8 stopLead, u8 stopFollower);
+    void bro_press_button(struct Bro *sub);
+    void bro_step_action(struct Bro *sub);
+    void bro_end_barrel(struct Bro *sub);
+    void bro_load_button_icon(struct Bro *bro);
+    void front_bro_check_button(u32 animFlag);
+    void back_bro_check_button(u32 active);
+    void bros_approach();
+    void bros_start_tool_technique();
+    bool bro_is_stuck(struct Bro *sub);
+    void bro_update_button(struct Bro *bro, u32 list, u32 switchable);
+    void bros_line_up(u32 backLeads);
+    void bros_extend_trail();
+    void bros_join(u32 atOnce);
+    bool front_bro_at_passage(u32 underground);
+    void bros_part(u8 switching, u8 shrinksOtherButton, u8 joinsOnLeave);
+    void bros_reset_buttons(u32 which);
+    void bros_refresh_buttons(u32 which);
+    void bros_change_places(s32 mode);
+    void bros_switch_leader();
+    void switch_bro(s32 mode);
+    bool bro_check_exit(struct Bro *bro, bool engage, bool grounded, bool useDir);
+    u8 bro_button_value(u32 broIndex);
+    void bros_enter_room();
+    void bros_step_entering();
+    void bros_check_on_map();
+    void front_bro_end_tool();
+    void bros_stop_hand_sounds();
+    void set_joins_on_touch(u32 value);
+    void bros_step_change_places();
+    u32 hammer_level();
+    void set_hammer_color();
+    void bros_update();
+    void bros_end_pair_move(u32 miniOnly, u32 unstick);
+    void bros_end_pair_move_unstuck(u32 miniOnly);
+    void bros_check_buttons();
+    bool bros_in_technique();
+    bool bros_pair_jumping();
+    bool bros_on_peg();
+    bool bros_in_whirl();
+    bool bros_dashing();
+    void bros_stop_surf();
+    void bro_resolve_room_contacts(struct Bro *bro);
+    void bros_start_high_jump();
+    void bros_step_high_jump();
+    void bros_start_spray();
+    void bros_start_spit();
+    void bros_start_spit_out();
+    void bro_start_spit_out(struct Bro *bro);
+    u32 bros_shot_state();
+    void bros_step_water();
+    void bros_start_spin_jump();
+    void bros_spin_onto_peg();
+    void bros_spin_into_whirl();
+    void bros_step_spin_jump();
+    void bros_start_bury();
+    void bro_dig_out(struct Bro *bro);
+    void bros_start_buried_jump();
+    void bros_step_bury();
+    void bro_enter_barrel(struct Bro *bro);
+    void bro_break_barrel(struct Bro *bro);
+    void bros_start_barrel_hammer();
+    void bros_start_barrel_mount();
+    void bros_step_barrel();
+    void bros_start_barrel_dismount();
+    void bros_step_barrel_ride();
+    void bros_start_resize();
+    void bros_start_mini_jump();
+    void bros_step_mini();
+    void bros_start_dash();
+    void bros_step_dash();
+    void bros_start_sync();
+    void bros_step_sync();
+    void bros_start_squash();
+    void bros_step_squash();
+    void bros_start_burn();
+    void bros_start_zap();
+    void bros_step_burn();
+    void bros_start_hand_no_effect();
+    void bros_step_hand_no_effect();
+    void bros_start_surf();
+    void bros_ready_surf();
+    void bros_surf_into_whirlpool(u8 leavesRoom);
+    void bros_end_surf();
+    void bros_step_surf();
+    void start_battle_transition(u32 unused, u8 toBattle);
+    void step_battle_transition();
+    bool in_transition();
+    void bros_step_battle_start();
+    void bro_step_battle_start(struct Bro *bro);
+    void bros_step_joined_battle_start();
+    void bro_step_regrow(struct Bro *bro);
+    void bro_dig_out_for_battle(struct Bro *bro);
+    void bro_regrow_for_battle(struct Bro *bro);
+    void bro_break_barrel_for_battle(struct Bro *bro);
+    void bros_break_barrel_for_battle();
+    void bro_spit_out_for_battle(struct Bro *bro);
+    void bro_drop_technique(struct Bro *bro);
+    void step_battle_star();
+    bool find_able_bro(u8 *chosen);
+    struct FieldObj *entry_or_bro(u16 index);
 };
 
 /* Which part of the game runs (gRunningScreen) */
@@ -567,70 +756,9 @@ enum RunningScreen
     SCREEN_MENU
 };
 
-/* Frees a part of the room with its destructor; DESTROY_AND_CLEAR also forgets it. */
-#define DESTROY(part, destroy) \
-    if ((part) != NULL)        \
-        destroy((part), 3);
-
-#define DESTROY_AND_CLEAR(part, destroy) \
-    if ((part) != NULL)                  \
-    {                                    \
-        destroy((part), 3);              \
-        (part) = NULL;                   \
-    }
-
-/* Index that stands for the bro who is active (room_entry_or_bro) */
+/* Index that stands for the bro who is active (Room::entry_or_bro) */
 #define ROOM_ACTIVE_BRO 0xFF
 
-static inline struct FieldObj *room_entry(struct Room *room, s32 index)
-{
-    return *(room->entries + index);
-}
-
-/* A byte of the room, for code that handles several of its bit fields at once */
-#define ROOM_BYTE(room, offset) (((u8 *)(room))[offset])
-
-static inline bool room_is_underwater(struct Room *room)
-{
-    return room->underwater != 0;
-}
-
-static inline bool room_above_water(struct Room *room)
-{
-    return !room->underwater;
-}
-
-/* underwater as a whole word, read from its byte, where the code of the game does so */
-#define ROOM_UNDERWATER_U32(room) (((u32)ROOM_BYTE(room, 0xFB) << 29) >> 31)
-
-/* Flags as whole words */
-static inline u32 room_underwater(struct Room *room)
-{
-    return room->underwater;
-}
-
-static inline u32 room_turned(struct Room *room)
-{
-    return room->turned;
-}
-
-static inline struct FieldObj *room_back(struct Room *room)
-{
-    return room->back;
-}
-
-static inline void room_allow_switch(struct Room *room, u32 allowed)
-{
-    room->maySwitch = allowed;
-}
-
-static inline u32 room_saved_camera_follows(struct Room *room)
-{
-    return room->savedCameraFollows;
-}
-
-extern const u8 gRoomTriggerTaskClass[];
-extern const u8 gRoomSpriteTaskClass[];
 extern u8 gRunningScreen; /* enum RunningScreen; nothing reads it */
 
 #endif /* GUARD_STRUCT_ROOM_H */

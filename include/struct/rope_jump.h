@@ -12,8 +12,9 @@
 
 /* The rope: a chain of points between the hands of the two turners, moved by a routine that runs from RAM.
    Positions are in 1/256 px. */
-struct Rope
+class Rope
 {
+public:
     struct Vec3 points[ROPE_POINTS];
     struct Vec3 velocities[ROPE_POINTS];
     struct Vec3 prevPoints[ROPE_POINTS];
@@ -25,30 +26,45 @@ struct Rope
 
     void *codeBlock;
     u8 *code; /* codeBlock aligned to 4 bytes: the RAM copy of rope_routines */
+
+    Rope(u32 gravity, u32 damping, u32 segmentLength);
+    ~Rope();
+    void step();
+    bool touches(u32 x, u32 y, u32 z, u32 dist);
+    s32 middle_x();
+    s32 middle_z();
 };
 
 /* Mario or Luigi */
-struct BorderBro
+class BorderBro : public MiniObj
 {
-    struct MiniObj base;
+public:
     u16 hitTime; /* frames until the rope can hit the brother again */
     u16 misses;
+
+    BorderBro(u32 sprite, const void *script);
+    virtual ~BorderBro();
+    void draw(s32 ropeY);
+    void reset();
 };
 
 /* The flagpole, and what a cleared level brings: fireworks and its score */
-struct BorderFlagpole
+class BorderFlagpole
 {
+public:
     struct MiniObj *pole;
     struct MiniObj *flag; /* rises while the rope swings */
     struct MiniObj *fireworks;
     struct MiniObj *score;
-    const struct MiniObjClass *vtable;
+
+    BorderFlagpole(struct MiniObjList *list);
+    virtual ~BorderFlagpole();
+    void show_score(u32 score);
 };
 
-struct BorderJump
+class BorderJump : public Task
 {
-    struct Task task;
-
+public:
     struct MiniObjList *objs;
     struct BorderBro *bros[2];  /* Mario jumps with A, Luigi with B */
     struct MiniObj *turners[2]; /* hold the ends of the rope */
@@ -59,7 +75,7 @@ struct BorderJump
     struct Rope *rope;
     struct TileCanvas *canvas; /* the rope and its shadow are drawn on it */
     struct DialogWindow *window;
-    struct MiniDrawTask *drawTask;
+    struct BorderDrawTask *drawTask;
     struct Timer wait; /* of the fades */
 
     u32 phase;      /* enum BorderJumpPhase */
@@ -69,6 +85,20 @@ struct BorderJump
     s32 pattern;    /* of level 5 */
     s32 score;      /* 6 minus the misses of both brothers */
     u32 flags;      /* BORDER_JUMP_* */
+
+    BorderJump(u8 prio, const char *tag);
+    virtual ~BorderJump();
+    virtual void run();
+    void step_objs();
+    void start_bros(const void *marioScript, const void *luigiScript);
+    void start_turners(const void *script0, const void *script1);
+    void menu();
+    void tutorial();
+    void play();
+    void paused();
+    void move_rope();
+    void face(struct MiniObj *obj, s32 x, s32 z);
+    void draw_rope();
 };
 
 /* BorderJump.phase */
@@ -238,39 +268,55 @@ enum BorderAnim
 #define FLAG_BORDER_JUMP_CLEARED    0x1F4
 #define FLAG_BORDER_JUMP_VISITED    0x1F5
 
-/* What is said in the game: offsets for LANG_TEXT */
-#define TEXT_BORDER_SURPRISE        0x11C040 /* "Talk about a nice surprise!" */
-#define TEXT_BORDER_MEMORIES        0x11C054
-#define TEXT_BORDER_LET_YOU_PASS    0x11C07C
-#define TEXT_BORDER_CANT_LET_YOU_IN 0x11C090
-#define TEXT_BORDER_RULES           0x11C0A4 /* "Just jump to avoid touching the royal Border Line!" */
+/* What is said in the game, in each language */
+extern u8 *const gTextBorderSurprise[]; /* "Talk about a nice surprise!" */
+extern u8 *const gTextBorderMemories[];
+extern u8 *const gTextBorderLetYouPass[];
+extern u8 *const gTextBorderCantLetYouIn[];
+extern u8 *const gTextBorderRules[]; /* "Just jump to avoid touching the royal Border Line!" */
 
-#define TEXT_BORDER_RULES_FLAG     0x11C0B8 /* "until that flag reaches the top of the flagpole" */
-#define TEXT_BORDER_PRACTICE_FIRST 0x11C0CC
-#define TEXT_BORDER_MARIO_JUMP     0x11C0E0 /* "OK, Mario, you go first." */
-#define TEXT_BORDER_OK             0x11C0F4
-#define TEXT_BORDER_NOT_YOUR_TURN  0x11C108
-#define TEXT_BORDER_LUIGI_JUMP     0x11C11C /* "Next it's your turn" */
-#define TEXT_BORDER_TAKE_A_BREAK   0x11C130 /* to Mario */
+extern u8 *const gTextBorderRulesFlag[]; /* "until that flag reaches the top of the flagpole" */
+extern u8 *const gTextBorderPracticeFirst[];
+extern u8 *const gTextBorderMarioJump[]; /* "OK, Mario, you go first." */
+extern u8 *const gTextBorderOk[];
+extern u8 *const gTextBorderNotYourTurn[];
+extern u8 *const gTextBorderLuigiJump[];  /* "Next it's your turn" */
+extern u8 *const gTextBorderTakeABreak[]; /* to Mario */
 
-#define TEXT_BORDER_MARIO_ROPE    0x11C144 /* "try to jump the royal Border Line" */
-#define TEXT_BORDER_LUIGI_ROPE    0x11C158
-#define TEXT_BORDER_INCREDIBLE    0x11C16C
-#define TEXT_BORDER_FAILURE       0x11C180
-#define TEXT_BORDER_BOTH_ROPE     0x11C194
-#define TEXT_BORDER_PRACTICE_OVER 0x11C1A8
-#define TEXT_BORDER_LATER         0x11C1E4
+extern u8 *const gTextBorderMarioRope[]; /* "try to jump the royal Border Line" */
+extern u8 *const gTextBorderLuigiRope[];
+extern u8 *const gTextBorderIncredible[];
+extern u8 *const gTextBorderFailure[];
+extern u8 *const gTextBorderBothRope[];
+extern u8 *const gTextBorderPracticeOver[];
+extern u8 *const gTextBorderLater[];
 
-#define TEXT_BORDER_ASK_LEVEL1 0x11C8B0 /* "Want to do the Border Jump?" */
-#define TEXT_BORDER_ASK_LEVEL2 0x11C8C4 /* "Border Jump 2" */
-#define TEXT_BORDER_ASK_LEVEL3 0x11C8D8 /* "Super Border Jump" */
-#define TEXT_BORDER_ASK_LEVEL4 0x11C8EC /* "Super Border Jump Sunshine" */
-#define TEXT_BORDER_ASK_WHICH  0x11C900 /* "Want to play?" */
-#define TEXT_BORDER_ASK_LEVEL5 0x11C914 /* "Complete Border Jump" */
+extern u8 *const gTextBorderAskLevel1[]; /* "Want to do the Border Jump?" */
+extern u8 *const gTextBorderAskLevel2[]; /* "Border Jump 2" */
+extern u8 *const gTextBorderAskLevel3[]; /* "Super Border Jump" */
+extern u8 *const gTextBorderAskLevel4[]; /* "Super Border Jump Sunshine" */
+extern u8 *const gTextBorderAskWhich[];  /* "Want to play?" */
+extern u8 *const gTextBorderAskLevel5[]; /* "Complete Border Jump" */
 
-#define TEXT_BORDER_TRY_AGAIN  0x11C1F8 /* "You'll have to try again!" */
-#define TEXT_BORDER_COOL       0x11C2D4 /* "Man! Very cool!" */
-#define TEXT_BORDER_BE_CAREFUL 0x11C2FC /* "Just beyond here is Beanbean Kingdom." */
-#define TEXT_BORDER_ASK_AGAIN  0x11C89C /* "You guys want to try again?" */
+extern u8 *const gTextBorderTryAgain[];  /* "You'll have to try again!" */
+extern u8 *const gTextBorderCool[];      /* "Man! Very cool!" */
+extern u8 *const gTextBorderBeCareful[]; /* "Just beyond here is Beanbean Kingdom." */
+extern u8 *const gTextBorderAskAgain[];  /* "You guys want to try again?" */
+
+/* One of the two that hold the ends of the rope */
+class BorderTurner : public MiniObj
+{
+public:
+    BorderTurner(const void *script);
+    virtual ~BorderTurner();
+};
+
+/* An emote over the head of somebody */
+class BorderEmote : public MiniObj
+{
+public:
+    BorderEmote(u32 anim, u32 x, u32 y, u32 z);
+    virtual ~BorderEmote();
+};
 
 #endif /* GUARD_ROPE_JUMP_H */

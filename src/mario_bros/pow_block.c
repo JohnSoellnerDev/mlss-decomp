@@ -122,8 +122,12 @@ void mb_pow_hit(struct MbPlayer *player, s16 x, s16 y, u8 cell)
 
         x = actor->x >> 8;
         y = actor->y >> 8;
-        GET_MAP_COLUMN(column, x);
-        GET_MAP_ROW(row, y);
+        column = ((x >> 3) * 2) & 0x3E;
+        if (x > 255)
+            column |= FIELD_MAP_BLOCK_RIGHT;
+        row = (y & 0xF8) << 3;
+        if (y > 255)
+            row |= FIELD_MAP_BLOCK_DOWN;
 
         variant = actor->frame;
         for (i = 0; i < 4; i++)
@@ -166,7 +170,8 @@ u16 mb_pow_lift(struct MbPlayer *player, s16 x, s16 y, u8 cell)
 
     if (cell != NO_CELL)
     {
-        if (CELL_IS_POW_RIGHT(cell))
+        if (cell == CELL_POW + 1 || cell == CELL_POW + 3 || cell == CELL_POW_HIT_ONCE + 1 ||
+            cell == CELL_POW_HIT_ONCE + 3 || cell == CELL_POW_HIT_TWICE + 1 || cell == CELL_POW_HIT_TWICE + 3)
             x -= 8;
         if (CELL_IS_POW_BOTTOM(cell))
             y -= 8;

@@ -223,9 +223,7 @@ void mb_can_give_fish_bone(struct MbActor *actor, struct MbPlayer *player)
 }
 
 /* CAN_NOTHING */
-void mb_can_give_nothing(struct MbActor *actor, struct MbPlayer *player)
-{
-}
+void mb_can_give_nothing(struct MbActor *actor, struct MbPlayer *player) {}
 
 /* CAN_COIN_EGG */
 void mb_can_give_coin_egg(struct MbActor *actor, struct MbPlayer *player)

@@ -17,7 +17,7 @@ struct PartSetup
 
     u8 shadow;       /* one of World.shadows, 1-based; 0: none */
     s8 hurtAction;   /* what it plays when it is hit (mostly ENEMY_HURT); REST_ACTION: it goes on */
-    u8 tossedAction; /* and when the hit throws it into the air (battleFlags.tossed) */
+    u8 tossedAction; /* and when the hit throws it into the air (ActorPart.tossed) */
     u8 drawDepth;
     s8 markX; /* where the marks of raised and lowered stats are, from the sprite's position */
     s8 markY;
@@ -58,7 +58,7 @@ struct EnemyAttack
     struct Attack attack;
     u16 power;
 
-    /* what the routine finds in Actor.work.args */
+    /* what the routine finds in Actor.work (enum ArgsWork) */
     s16 delay;
     s16 speed;
     s16 x        : 15;
@@ -67,10 +67,7 @@ struct EnemyAttack
 
 /* PartTemplate.status: how likely the statuses are to take hold on an enemy, classes 0-3 for 0 (immune), 30,
  * 60 and 100% */
-#define STATS_CLASS(status)  ((status) & 3)        /* a lowered stat (gStatChancePct) */
-#define POISON_CLASS(status) (((status) >> 2) & 3) /* STATUS_POISONED (gPoisonChancePct) */
-#define DOWN_CLASS(status)   (((status) >> 4) & 3) /* STATUS_DOWN (gDownChancePct) */
-#define IS_MAIN_PART         0x80                  /* the main part of an enemy made of several parts */
+#define IS_MAIN_PART 0x80 /* the main part of an enemy made of several parts */
 
 /* What happens when a hero hits it with a kind of attack (part_reaction_to) */
 enum PartReaction
@@ -81,10 +78,7 @@ enum PartReaction
 };
 
 /* PartTemplate.reaction */
-#define HAND_REACTION(reaction)   (((reaction) >> 2) & 3)
-#define HAMMER_REACTION(reaction) (((reaction) >> 4) & 3)
-#define JUMP_REACTION(reaction)   ((u32)(reaction) >> 6)
-#define AVOIDS_HAMMER             0x10 /* the hammer's is REACTION_AVOID */
+#define AVOIDS_HAMMER 0x10 /* the hammer's is REACTION_AVOID */
 
 /* What fire and thunder do to it */
 enum PartElement
@@ -93,13 +87,6 @@ enum PartElement
     ELEMENT_WEAK = 1, /* twice the damage */
     ELEMENT_HEALS = 2 /* gives it HP */
 };
-
-struct PartElementBits
-{
-    u8 unused0 : 4;
-    u8 thunder : 2;
-    u8 fire    : 2;
-} __attribute__((packed));
 
 /* An enemy (gPartTemplates, indexed by ActorPart.id); place_part_in_slot copies it to
  * BattleWork.templates. */
@@ -117,9 +104,11 @@ struct PartTemplate
     s16 def;
 
     u16 speed;
-    u8 status;   /* STATS_CLASS, ... */
-    u8 reaction; /* JUMP_REACTION, ... */
-    struct PartElementBits element;
+    u8 status;   /* what class it is */
+    u8 reaction; /* how it reacts to a jump */
+    u8 unused0 : 4;
+    u8 thunder : 2;
+    u8 fire    : 2;
     u8 filler1F;
     u32 turnScript; /* ActorPart.turnScript */
     u16 exp;        /* added to gWorld->expGain when it is beaten */

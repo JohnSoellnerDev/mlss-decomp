@@ -1,0 +1,208 @@
+/* Attack of the Koopalings Ludwig and Roy: the spin in their shells. */
+
+#include "global.h"
+#include "battle/actor.h"
+#include "battle/actor_inline.h"
+#include "battle/actor_motion.h"
+#include "battle/battle_draw.h"
+#include "battle/battle_engine.h"
+#include "battle/battle_screen.h"
+#include "battle/battle_setup.h"
+#include "battle/battle_sprites.h"
+#include "battle/damage.h"
+#include "battle/enemies/koopaling_shell.h"
+#include "effect/battle_effects.h"
+#include "math/mt19937.h"
+#include "struct/actor.h"
+#include "struct/actor_part.h"
+#include "struct/battle_sound.h"
+#include "struct/battle_work.h"
+#include "struct/map_units.h"
+#include "struct/obj_list_head.h"
+#include "struct/sprite.h"
+#include "struct/sprite_node.h"
+#include "struct/sys.h"
+#include "struct/world.h"
+#include "system/ram_routines.h"
+#include "system/sound.h"
+
+/* Ludwig and Roy spinning in their shells */
+enum ShellSpinWork
+{
+    SHELL_SPIN_SPEED,
+    SHELL_SPIN_PATH,
+    SHELL_SPIN_X, /* where he starts; as an argument: 1 for the other way round */
+    SHELL_SPIN_Y
+};
+
+/* work[SHELL_SPIN_PATH] */
+enum ShellPath
+{
+    SHELL_TO_MARIO = 0, /* and back */
+    SHELL_TO_LUIGI = 1,
+    SHELL_ROUND_HEROES = 2,
+    SHELL_ROUND_FIELD = 3
+};
+
+enum ShellEffect
+{
+    EFFECT_ROY_LEAPS = 0x2734,
+    EFFECT_ROY_LANDS = 0x273D, /* the map shakes, dust all around */
+    EFFECT_SPIN_DUST_LEFT = 0x27A9,
+    EFFECT_SPIN_DUST_RIGHT = 0x27B2
+};
+
+#define SE_SHELL_SPIN 0xDB
+
+static void koopaling_spin_there_and_back(struct Actor *obj);
+static void koopaling_spin_round_heroes(struct Actor *obj);
+static void koopaling_spin_round_field(struct Actor *obj);
+
+/* The arguments: the speed (0: everything at random), the path (SHELL_*) and whether it goes the other way
+ * round. */
+u32 koopaling_spin(struct Actor *obj)
+{
+    if (obj->work[SHELL_SPIN_SPEED] == 0)
+    {
+        obj->work[SHELL_SPIN_SPEED] = FIXED(2);
+        obj->work[SHELL_SPIN_PATH] = mt19937_next() & 3;
+        obj->work[SHELL_SPIN_X] = mt19937_next() & 1;
+    }
+
+    obj->timer = 0;
+    if (obj->work[SHELL_SPIN_X] != 0)
+        obj->work[SHELL_SPIN_SPEED] = -obj->work[SHELL_SPIN_SPEED];
+
+    switch (obj->work[SHELL_SPIN_PATH])
+    {
+    case SHELL_TO_MARIO:
+    case SHELL_TO_LUIGI:
+        obj->target = &gWorld->slots[obj->work[SHELL_SPIN_PATH] + SLOT_MARIO]->body;
+        obj->hitOnce = 0;
+        obj->skipHurt = 0;
+        contact_list_add_enemy(obj);
+        obj->timer = 8;
+
+        obj->work[SHELL_SPIN_X] = obj->baseX;
+        obj->work[SHELL_SPIN_Y] = obj->baseY;
+        obj->targetX = obj->target->part->homeX;
+        obj->targetY = obj->target->part->homeY;
+        obj->dx = obj->work[SHELL_SPIN_SPEED];
+        obj->state = koopaling_spin_there_and_back;
+        play_sound(SE_SHELL_SPIN, -1);
+        break;
+
+    case SHELL_ROUND_HEROES:
+        obj->hitOnce = 0;
+        obj->skipHurt = 0;
+        contact_list_add_enemy(obj);
+        obj->targetX = (gWorld->slots[SLOT_MARIO]->body.baseX + gWorld->slots[SLOT_LUIGI]->body.baseX) / 2;
+        obj->targetY = (gWorld->slots[SLOT_MARIO]->body.baseY + gWorld->slots[SLOT_LUIGI]->body.baseY) / 2;
+        obj->targetZ = TO_PIXELS(obj->baseX - obj->targetX);
+
+        obj->timer = 8;
+        obj->ground = 0;
+        obj->state = koopaling_spin_round_heroes;
+        play_sound(SE_SHELL_SPIN, -1);
+        break;
+
+    case SHELL_ROUND_FIELD:
+        obj->hitOnce = 0;
+        obj->skipHurt = 0;
+        contact_list_add_enemy(obj);
+        obj->targetX = TO_PIXELS(obj->baseX) - 84;
+        obj->timer = 8;
+        obj->ground = 0;
+        obj->state = koopaling_spin_round_field;
+        play_sound(SE_SHELL_SPIN, -1);
+        break;
+    }
+
+    return 1;
+}
+
+/* Dust on the side he spins to */
+static void spin_dust(struct Actor *obj)
+{
+    if (obj->ground > FULL_SPIN / 2)
+        effect_spawn_at(EFFECT_SPIN_DUST_LEFT, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
+                        TO_PIXELS(obj->baseZ), obj);
+    else
+        effect_spawn_at(EFFECT_SPIN_DUST_RIGHT, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
+                        TO_PIXELS(obj->baseZ), obj);
+    obj->timer = 8;
+}
+
+static void koopaling_spin_there_and_back(struct Actor *obj)
+{
+    s32 lineDx = obj->work[SHELL_SPIN_X] - obj->targetX;
+    s32 lineDy = obj->work[SHELL_SPIN_Y] - obj->targetY;
+
+    /* A puff of dust every 8 frames, on the other side for the way back */
+    if (--obj->timer <= 0)
+    {
+        spin_dust(obj);
+    }
+
+    obj->posX -= obj->work[SHELL_SPIN_SPEED];
+    obj->posY = lineDy * (obj->posX - obj->work[SHELL_SPIN_X]) / lineDx + obj->work[SHELL_SPIN_Y];
+
+    if (TO_PIXELS(obj->posX) < -32)
+    {
+        contact_list_remove(obj);
+        obj->work[SHELL_SPIN_SPEED] = -obj->work[SHELL_SPIN_SPEED];
+        contact_list_add_enemy(obj);
+    }
+    else if (obj->posX > obj->work[SHELL_SPIN_X])
+    {
+        contact_list_remove(obj);
+        obj->state = NULL;
+        sound_stop_song(SE_SHELL_SPIN);
+    }
+}
+
+static void koopaling_spin_round_heroes(struct Actor *obj)
+{
+    s32 angle = SPIN_TO_ANGLE(obj->ground) & 0xFF;
+
+    /* A puff of dust every 8 frames, on the other side for the way back */
+    if (--obj->timer <= 0)
+    {
+        spin_dust(obj);
+    }
+
+    obj->posX = COSINE(angle) * obj->targetZ + obj->targetX;
+    obj->posY = SINE(angle) * 16 + obj->targetY;
+    obj->ground += obj->work[SHELL_SPIN_SPEED];
+
+    /* the angle left -0x10000 .. 0x10000: a full turn is done */
+    if (obj->ground < -FULL_SPIN || obj->ground > FULL_SPIN)
+    {
+        contact_list_remove(obj);
+        obj->state = NULL;
+        sound_stop_song(SE_SHELL_SPIN);
+    }
+}
+
+static void koopaling_spin_round_field(struct Actor *obj)
+{
+    s32 angle = SPIN_TO_ANGLE(obj->ground) & 0xFF;
+
+    /* A puff of dust every 8 frames, on the other side for the way back */
+    if (--obj->timer <= 0)
+    {
+        spin_dust(obj);
+    }
+
+    obj->posX = COSINE(angle) * obj->targetX + PIXELS(84);
+    obj->posY = SINE(angle) * 32 + PIXELS(108);
+    obj->ground += obj->work[SHELL_SPIN_SPEED];
+
+    /* the angle left -0x10000 .. 0x10000: a full turn is done */
+    if (obj->ground < -FULL_SPIN || obj->ground > FULL_SPIN)
+    {
+        contact_list_remove(obj);
+        obj->state = NULL;
+        sound_stop_song(SE_SHELL_SPIN);
+    }
+}

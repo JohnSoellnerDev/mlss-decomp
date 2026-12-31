@@ -21,8 +21,8 @@ struct SaveOpts
 struct SaveBro
 {
     u16 room;
-    enum Dir8 dir : 3;
-    u32 rest : 13;
+    u16 dir  : 3;
+    u16 rest : 13;
     s16 x;
     s16 y;
     s16 z;
@@ -101,16 +101,14 @@ struct SaveFile
 #define EEPROM_BLOCK_COUNT 0x400
 #define SAVE_BLOCK_FAILED  0xFFFF /* instead of the next block to write: this one could not be written */
 #define SAVE_SLOT_BLOCKS   0xDF
-#define SAVE_SLOT_FIRST_BLOCK(slot) ((slot) * SAVE_SLOT_BLOCKS + 2)
 
 /* gSaveSlotCtl: save/session state bits. */
 struct SaveCtl
 {
-    u8 sessionOpen : 1; /* the serial buffers (var, flag and anim blocks) are allocated */
-    u16 fromSave   : 1; /* the game was loaded from a save */
-    u16 slot       : 2; /* selected save slot */
-    u8 rest        : 4;
-    u8 filler1;
+    u16 sessionOpen : 1; /* the serial buffers (var, flag and anim blocks) are allocated */
+    u16 fromSave    : 1; /* the game was loaded from a save */
+    u16 slot        : 2; /* selected save slot */
+    u16 rest        : 12;
 };
 
 /* gSaveSlotCtl, read as a whole word or by its bits */

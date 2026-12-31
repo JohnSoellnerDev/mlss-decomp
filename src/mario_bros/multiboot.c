@@ -75,14 +75,14 @@ output_burst:
         k = 0xE;
         for (i = MULTIBOOT_NCHILD; i != 0; k >>= 1, i--)
         {
-            if (SIO_MULTI_RECV(i) != 0xFFFF)
+            if (REG_SIOMULTI(i) != 0xFFFF)
                 break;
         }
         k &= 0xE;
         mp->responseBit = k;
         for (i = MULTIBOOT_NCHILD; i != 0; i--)
         {
-            j = SIO_MULTI_RECV(i);
+            j = REG_SIOMULTI(i);
             if (mp->clientBit & (1 << i))
             {
                 if (j != ((MULTIBOOT_CLIENT_INFO << 8) | (1 << i)))
@@ -116,7 +116,7 @@ output_burst:
         mp->probeTargetBit = 0;
         for (i = MULTIBOOT_NCHILD; i != 0; i--)
         {
-            j = SIO_MULTI_RECV(i);
+            j = REG_SIOMULTI(i);
             if ((j >> 8) == MULTIBOOT_CLIENT_INFO)
             {
                 gMultiBootRequiredData[i - 1] = j;
@@ -135,7 +135,7 @@ output_burst:
         {
             if (mp->probeTargetBit & (1 << i))
             {
-                j = SIO_MULTI_RECV(i);
+                j = REG_SIOMULTI(i);
                 if (j != gMultiBootRequiredData[i - 1])
                     mp->probeTargetBit ^= 1 << i;
             }
@@ -146,7 +146,7 @@ output_burst:
         k = 1;
         for (i = MULTIBOOT_NCHILD; i != 0; i--)
         {
-            j = SIO_MULTI_RECV(i);
+            j = REG_SIOMULTI(i);
             mp->clientData[i - 1] = j;
             if (mp->probeTargetBit & (1 << i))
             {
@@ -171,7 +171,7 @@ output_burst:
     case MULTIBOOT_PROBE_DLREADY:
         for (i = MULTIBOOT_NCHILD; i != 0; i--)
         {
-            j = SIO_MULTI_RECV(i);
+            j = REG_SIOMULTI(i);
             if (mp->probeTargetBit & (1 << i))
             {
                 if ((j >> 8) != MULTIBOOT_CLIENT_DLREADY)
@@ -197,7 +197,7 @@ output_burst:
         {
             if (mp->probeTargetBit & (1 << i))
             {
-                j = SIO_MULTI_RECV(i);
+                j = REG_SIOMULTI(i);
                 if ((j >> 8) != (MULTIBOOT_MASTER_INFO - (mp->probeCount >> 1)) || (j & 0xFF) != (1 << i))
                     mp->probeTargetBit ^= 1 << i;
             }
@@ -325,7 +325,7 @@ s32 multi_boot_hand_shake(struct MultiBootParam *mp)
     default: /* 0xE1 to 0xE6 */
         for (i = MULTIBOOT_NCHILD; i != 0; i--)
         {
-            j = SIO_MULTI_RECV(i);
+            j = REG_SIOMULTI(i);
             if ((mp->clientBit & (1 << i)) && j != mp->handShakeExpected)
                 goto case_0xe0;
         }
@@ -344,7 +344,7 @@ s32 multi_boot_hand_shake(struct MultiBootParam *mp)
     case 0xE8:
         for (i = MULTIBOOT_NCHILD; i != 0; i--)
         {
-            j = SIO_MULTI_RECV(i);
+            j = REG_SIOMULTI(i);
             if ((mp->clientBit & (1 << i)) && j != mp->handShakeExpected)
             {
                 multi_boot_init(mp);

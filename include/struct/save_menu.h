@@ -3,6 +3,9 @@
 
 #include "global.h"
 #include "struct/file_select.h"
+#include "struct/task.h"
+
+struct SaveMenuDrawTask;
 
 /* SaveMenu.nameStep: the eraser takes the old name of the area away, then the writer writes the new one. */
 enum SaveNameStep
@@ -20,12 +23,11 @@ enum SaveNameStep
 /* SaveMenu.choice once the player has said yes */
 #define SAVE_CHOICE_MADE 0x80
 
-/* The save menu in the game (save_menu_create) */
-struct SaveMenu
+/* The save menu in the game (SaveMenu()) */
+class SaveMenu : public Task
 {
-    struct Task task;
-
-    struct Task *drawTask;
+public:
+    struct SaveMenuDrawTask *drawTask;
     struct PaletteFader *fader;
     struct MenuScript *script; /* owns the text layer */
     struct Sprite *cursor;
@@ -42,9 +44,9 @@ struct SaveMenu
     u8 songs[2];
     u8 unused65; /* these two are only set: 0 and 4 */
     u8 unused66;
-    u8 redraw;     /* SAVE_MENU_REDRAW_TEXT, ...: what save_menu_draw_text has to do */
+    u8 redraw;     /* SAVE_MENU_REDRAW_TEXT, ...: what SaveMenu::draw_text has to do */
     u8 redrawPart; /* REDRAW_* */
-    u8 fading;     /* set by save_menu_fade_in/out, cleared once the fade is done */
+    u8 fading;     /* set by SaveMenu::fade_in/out, cleared once the fade is done */
     u8 filler6A[0x6C - 0x6A];
 
     struct TileHeap *tileHeap;
@@ -56,7 +58,7 @@ struct SaveMenu
     s32 bgSize; /* of the data unpacked last */
 
     u16 vramEnd; /* where the next background data goes */
-    u16 dispcnt; /* what save_menu_fade_in restores */
+    u16 dispcnt; /* what SaveMenu::fade_in restores */
     u16 timer;
     u16 savedKeyMask; /* the key settings from before the menu was opened */
     u8 savedKeyDelay;
@@ -91,6 +93,19 @@ struct SaveMenu
     u8 filler11C[0x120 - 0x11C];
     u8 *boxTiles;
     u8 *areaTiles;
+
+    SaveMenu(u32 prio, const char *tag, s32 b);
+    ~SaveMenu();
+    virtual void run();
+    u8 input();
+    void make_sprites();
+    u16 *draw_info(u16 *oam);
+    void draw_texts();
+    void step_name();
+    u16 *draw_levels(u16 *oam);
+    void fade_in();
+    void fade_out(u16 colour);
+    bool is_fading();
 };
 
 #endif /* GUARD_STRUCT_SAVE_MENU_H */

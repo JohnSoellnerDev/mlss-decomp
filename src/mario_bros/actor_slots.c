@@ -197,8 +197,12 @@ void mb_cell_set_block(u8 cell, s16 x, s16 y)
     mb_cell_set(cell, x, y + 8);
     mb_cell_set(cell, x + 8, y + 8);
 
-    GET_MAP_COLUMN(column, x);
-    GET_MAP_ROW(row, y);
+    column = ((x >> 3) * 2) & 0x3E;
+    if (x > 255)
+        column |= FIELD_MAP_BLOCK_RIGHT;
+    row = (y & 0xF8) << 3;
+    if (y > 255)
+        row |= FIELD_MAP_BLOCK_DOWN;
     upperLine = VRAM + FIELD_MAP_OFFSET + row;
     map = (u16 *)(column + upperLine);
     map[0] = gCellTiles[cell];

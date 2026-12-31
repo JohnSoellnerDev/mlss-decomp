@@ -217,9 +217,7 @@ bool mb_fly_land(struct MbActor *actor)
     return true;
 }
 
-void mb_fly_on_last_one(struct MbActor *actor)
-{
-}
+void mb_fly_on_last_one(struct MbActor *actor) {}
 
 /* FLY_SETUP */
 void mb_fly_setup(struct MbActor *actor)
@@ -273,7 +271,7 @@ void mb_fly_jump(struct MbActor *actor)
     actor->priority = 2;
     vy += gFlyGravity[actor->anger];
 
-    if (X_LEAVES_FIELD(x + vx))
+    if (x + vx < -(FIELD_MARGIN << 8) || x + vx > (FIELD_WIDTH - FIELD_MARGIN) << 8)
     {
         if (actor->edgeTimer != 0)
         {

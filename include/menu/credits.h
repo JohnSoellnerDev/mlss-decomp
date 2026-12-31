@@ -3,14 +3,16 @@
 
 #include "global.h"
 
+#include "struct/task.h"
 struct Credits;
 struct Task;
 
-struct Credits *credits_init(struct Credits *credits, u8 prio, const u8 *tag);
-void credits_step(struct Credits *credits);
-void credits_draw_task_step(struct Task *task);
-void credits_vblank_irq(void);
-void credits_destroy(struct Credits *credits, u32 flags);
-struct Task *credits_draw_task_init(struct Task *task, u8 prio, const u8 *tag);
+/* Draws the sprites of the credits */
+class CreditsDrawTask : public Task
+{
+public:
+    CreditsDrawTask(u8 prio, const char *tag);
+    virtual void run();
+};
 
 #endif /* GUARD_MENU_CREDITS_H */

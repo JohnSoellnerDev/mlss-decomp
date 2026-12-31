@@ -66,7 +66,6 @@ struct OamAffineParams
 
 /* Sys.objPalDirty, bgPalDirty and the masks of fades: the palettes as bits */
 #define ALL_PALETTES         0xFFFF
-#define PALETTES_BELOW(n)    ((1 << (n)) - 1)
 #define BG_AND_OBJ_PALETTES  0xFFFFFFFF /* Sys.palMask */
 #define BG_PALETTES_BUT_TEXT 0x7FFF     /* the last one belongs to the text */
 
@@ -105,38 +104,38 @@ struct Sys
     u16 *oamCur; /* next free entry of the OAM buffer being filled */
     u32 palMask; /* palettes flush_palette_blocks may copy: BG in bits 0-15, OBJ in 16-31 */
 
-    u8 resetting  : 1;
-    u8 gbPlayer   : 2; /* 1: the game runs on a Game Boy Player */
-    u32 oamBank   : 1; /* the OAM buffer being filled */
-    u8 oamHold    : 1;
-    u8 oamSwap    : 1; /* set: the buffers swap every frame (the other one is shown); cart_game_init
+    u32 resetting  : 1;
+    u32 gbPlayer   : 2; /* 1: the game runs on a Game Boy Player */
+    u32 oamBank    : 1; /* the OAM buffer being filled */
+    u32 oamHold    : 1;
+    u32 oamSwap    : 1; /* set: the buffers swap every frame (the other one is shown); CartGame()
                           also picks the palette bank of freshly loaded sprite records by it */
-    u8 cpuCopy    : 1; /* copy OAM and palettes with the CPU instead of DMA3 */
-    u8 waitIntr   : 1;
-    u32 tickOn    : 1; /* the play-time counter is running */
-    u32 keyTimer  : 4;
-    u32 keyPeriod : 4;
-    u8            : 1;
-    u8 saveValid  : 1; /* save_init passed */
-    u8 resetCombo : 1;
-    u8 easySleep  : 1; /* option: L+R+Select puts the console to sleep */
-    u8 maySleep   : 1;
-    u8 sleepArmed : 1;
-    u8 asleep     : 1;
-    u8 rumble     : 1; /* option: rumble (Game Boy Player) */
-    u8            : 7;
+    u32 cpuCopy    : 1; /* copy OAM and palettes with the CPU instead of DMA3 */
+    u32 waitIntr   : 1;
+    u32 tickOn     : 1; /* the play-time counter is running */
+    u32 keyTimer   : 4;
+    u32 keyPeriod  : 4;
+    u32            : 1;
+    u32 saveValid  : 1; /* save_init passed */
+    u32 resetCombo : 1;
+    u32 easySleep  : 1; /* option: L+R+Select puts the console to sleep */
+    u32 maySleep   : 1;
+    u32 sleepArmed : 1;
+    u32 asleep     : 1;
+    u32 rumble     : 1; /* option: rumble (Game Boy Player) */
+    u32            : 7;
 
-    u8 soundOn     : 1;
-    u8 vcountMode  : 2; /* 1: the VCOUNT interrupt is on (set_vcount_mode) */
+    u16 soundOn    : 1;
+    u16 vcountMode : 2; /* 1: the VCOUNT interrupt is on (set_vcount_mode) */
     u16 vcountLine : 7; /* its scanline */
 
     /* Fades in progress, stepped once a frame by sound_step_fades. */
-    u8 soundVolRamping   : 1; /* player 0 volume */
-    u8 music0VolRamping  : 1; /* player 1 volume */
-    u8 music1VolRamping  : 1; /* player 2 volume */
-    u8 music0TickRamping : 1; /* player 1 word (sound command 8) */
-    u8 music1TickRamping : 1; /* player 2 word */
-    u8 rampUnk7          : 1;
+    u16 soundVolRamping   : 1; /* player 0 volume */
+    u16 music0VolRamping  : 1; /* player 1 volume */
+    u16 music1VolRamping  : 1; /* player 2 volume */
+    u16 music0TickRamping : 1; /* player 1 word (sound command 8) */
+    u16 music1TickRamping : 1; /* player 2 word */
+    u16 rampUnk7          : 1;
     u8 filler88E[0x890 - 0x88E];
 
     /* Levels are 8.8 fixed point: the high byte goes to the sound driver. */
@@ -170,10 +169,6 @@ struct Sys
     u8 filler8D4[0x8D8 - 0x8D4];
 };
 
-/* Affine matrix n (0-31) of the OAM buffer being filled. */
-#define OAM_AFFINE(n) ((struct OamAffineParams *)gSys.oam[gSys.oamBank] + (n))
-
 extern struct Sys gSys;
-extern u8 gSysLang;
 
 #endif /* GUARD_STRUCT_SYS_H */

@@ -44,7 +44,7 @@ struct TweenEntry
 {
     struct Sprite *sprite;
 
-    /* the sprite's state, kept by tween_save_sprite_state (unused) */
+    /* the sprite's state, kept by PauseMenu::tween_save_sprite_state (unused) */
     u16 savedX;
     u16 savedY;
     u16 savedSpriteId;
@@ -55,13 +55,13 @@ struct TweenEntry
     u8 savedAnimSpeed;
 
     /* 0x10 */
-    u8 savedShown  : 1;
-    u16 savedHold  : 1;
-    u16 savedFlipX : 1;
-    u8 savedPrio0  : 2;
-    u8 savedPrio1  : 2;
-    u16 savedPrio2 : 2;
-    u8 savedPrio3  : 2;
+    u8 savedShown : 1;
+    u8 savedHold  : 1;
+    u8 savedFlipX : 1;
+    u8 savedPrio0 : 2;
+    u8 savedPrio1 : 2;
+    u8 savedPrio2 : 2;
+    u8 savedPrio3 : 2;
 
     u16 savedDepth;
     s32 x; /* position, 24.8 fixed point */
@@ -75,7 +75,7 @@ struct TweenEntry
     s16 velY;
     u16 frame;
     u16 duration; /* frames from start to end in interpolate mode */
-    u8 angle;     /* direction of travel, 256 steps (tween_move_to) */
+    u8 angle;     /* direction of travel, 256 steps (PauseMenu::tween_move_to) */
     u8 filler35;
     s16 stepX; /* about how far it moves per frame, 0 while it stands */
     s16 stepY;
@@ -95,7 +95,7 @@ enum MenuTweenMode
     TWEEN_IN_TIME   /* is there after `duration` frames */
 };
 
-#define TWEEN_STANDS 0xFF /* tween_step: nothing to move */
+#define TWEEN_STANDS 0xFF /* PauseMenu::tween_step: nothing to move */
 
 /* PauseMenu.busy: the palettes fade while the menu opens, closes or changes the page */
 enum PageFade
@@ -134,7 +134,7 @@ enum PauseMenuState
     PAUSE_CLOSE
 };
 
-#define PAUSE_LEAVE 2 /* pause_menu_input returns this when the menu is to close, else 0 */
+#define PAUSE_LEAVE 2 /* PauseMenu::input returns this when the menu is to close, else 0 */
 
 #define PAUSE_LAYERS 4  /* PauseMenu.layers */
 #define PAUSE_TWEENS 12 /* PauseMenu.tweens */
@@ -156,15 +156,14 @@ enum PauseMenuPage
 };
 
 /* The pause menu, a task whose parent is the room. */
-struct PauseMenu
+class PauseMenu : public Task
 {
-    struct Task task;
-
+public:
     struct Task *child;
     struct PaletteFader *fader; /* fades the palettes */
     struct MenuScript *script;
     struct MapPicture *mapPicture;
-    void *spline; /* path of the icon (spline_path_start) */
+    struct SplinePath *spline; /* path of the icon (SplinePath::start) */
     struct Sprite *cursor;
     struct Sprite *title;
     struct Sprite *pageTitle;
@@ -265,10 +264,45 @@ struct PauseMenu
     u16 *textMap; /* tilemap of the texts */
     u8 filler224[0x24C - 0x224];
 
-    u8 *description; /* text buffers (pause_texts_redraw) */
+    u8 *description; /* text buffers (PauseMenu::texts_redraw) */
     u8 *list;
     u8 *effects;
     void *labelGfx[2]; /* rendered label tiles, 0x20-aligned inside */
+
+    PauseMenu(u32 prio, const char *tag, u32 mode, s32 b, u32 flag);
+    ~PauseMenu();
+    virtual void run();
+    u8 input();
+    u8 overview_input();
+    u8 items_input();
+    u8 gear_input();
+    u32 status_input();
+    s32 map_input();
+    void create_sprites();
+    u16 *overview_draw(u16 *oam);
+    u16 *items_draw(u16 *oam);
+    u16 *items_draw_labels(u16 *oam);
+    u16 *gear_draw(u16 *oam);
+    u16 *status_draw(u16 *oam);
+    u16 *map_draw_labels(u16 *oam);
+    u32 slider_step();
+    u32 layer_step(struct BgLayer *layer, u8 bg);
+    void transition_step();
+    u16 *draw_bro_levels(u16 *oam);
+    void texts_redraw();
+    u32 title_wave_step();
+    void tween_move_to(u8 index, u32 mode, u32 relative, s32 x, s32 y, s16 speed);
+    u8 tween_step(u8 index);
+    void tween_save_sprite_state();
+    void fade_in();
+    void fade_out();
+    bool fade_busy();
+    void tween_create_sprite(u8 index, s32 spriteId);
+    void tween_set_sprite(u8 index, s32 spriteId);
+    void tween_set_anim(u8 index, u32 anim, s32 frame);
+    u8 return_0();
+    void cursor_show();
+    void cursor_hide();
 };
 
 /* BgLayer.state of the slider */
@@ -283,18 +317,8 @@ enum SlideState
 /* PauseMenu.mode of the menu that the player opened */
 #define PAUSE_MODE_PLAYER 0xFF
 
-/* DISPCNT with the sprites, the slider's layer (BG3) and other layers */
-#define PAUSE_DISPCNT(layers) (DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON | DISPCNT_BG3_ON | (layers))
-
-/* BGxCNT of a layer whose tilemap lies at `base` in VRAM */
-#define PAUSE_BGCNT(base, priority) (((base) >> 11) << 8 | (priority))
-
 /* PauseMenu.itemPick: the item is chosen, now its target is */
-#define ITEM_CHOSEN     0x80
-#define ITEM_PICK(menu) ((menu)->itemPick[(menu)->itemList] & 0x7F)
-
-/* The item under the cursor of the first list */
-#define PICKED_ITEM(menu) gItemTable[(menu)->items[ITEM_PICK(menu)]]
+#define ITEM_CHOSEN 0x80
 
 /* PauseMenu.reelMode */
 enum StatReel
@@ -314,12 +338,6 @@ enum PauseBroState
 
 #define STAT_REEL_NONE  0xFF /* PauseMenu.reelStat */
 #define STAT_REEL_STATS 6
-
-/* Puts the cursor of the gear page on the list it chooses from. The lists stand further apart as long as some
- * are missing. */
-#define GEAR_CURSOR_PLACE(menu)                                                                    \
-    ((menu)->cursor->y = 44 - (GAME_FLAG(FLAG_BADGES) << 4) - (GAME_FLAG(FLAG_ACCESSORIES) << 3) + \
-                         (menu)->gearList * (0x20 - (GAME_FLAG(FLAG_ACCESSORIES) << 3)))
 
 /* PauseMenu.redraw */
 enum PauseRedraw
@@ -359,6 +377,5 @@ struct MapPlace
 };
 
 extern u16 *gCircleWindowNext;
-extern const u8 gPauseMenuViewClass[];
 
 #endif /* GUARD_STRUCT_PAUSE_MENU_H */

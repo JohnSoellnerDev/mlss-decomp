@@ -26,13 +26,6 @@
 #define BG0_MAP(offset) ((u16 *)(((REG_BG0CNT & BGCNT_SCREENBASE(31)) << 3) + (offset) + VRAM))
 #define TILE_AT(x, y)   (((y) * 32 + (x)) * 2)
 
-/* The parent sends a word and starts the transfer. */
-#define LINK_SEND(word)           \
-    {                             \
-        REG_SIOMLT_SEND = (word); \
-        REG_SIOCNT |= SIO_START;  \
-    }
-
 /* ==========================================================================
  * Set-up and battle options
  * ========================================================================== */
@@ -406,7 +399,8 @@ void mb_link_check_cable(void)
     {
         if (!REG_SIO_MULTI->si)
         {
-            LINK_SEND(LINK_WORD_IDLE);
+            REG_SIOMLT_SEND = (LINK_WORD_IDLE);
+            REG_SIOCNT |= SIO_START;
             gMb.phase = LINK_PHASE_PARENT_BEGIN;
             gMb.waitTimer = CABLE_WAIT_FRAMES;
         }
@@ -454,7 +448,8 @@ void mb_link_wait_for_cable(void)
     {
         if (!REG_SIO_MULTI->si)
         {
-            LINK_SEND(LINK_WORD_IDLE);
+            REG_SIOMLT_SEND = (LINK_WORD_IDLE);
+            REG_SIOCNT |= SIO_START;
             gMb.phase = LINK_PHASE_PARENT_BEGIN;
             gMb.waitTimer = CABLE_WAIT_FRAMES;
         }
@@ -483,7 +478,8 @@ void mb_link_parent_begin(void)
     {
         gMb.waitTimer = 0;
         gMb.phase = LINK_PHASE_FIND_PLAYERS;
-        LINK_SEND(LINK_WORD_IDLE);
+        REG_SIOMLT_SEND = (LINK_WORD_IDLE);
+        REG_SIOCNT |= SIO_START;
     }
 }
 
@@ -499,7 +495,8 @@ void mb_link_find_players(void)
 
     if (gMb.pressedKeys & B_BUTTON)
     {
-        LINK_SEND(0);
+        REG_SIOMLT_SEND = (0);
+        REG_SIOCNT |= SIO_START;
         gMb.bldcnt = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
         gMb.bldy = 0;
         gMb.phase = LINK_PHASE_LEAVE;
@@ -745,7 +742,8 @@ void mb_link_parent_handshake(void)
         else
         {
             gMbPlayerCount = i + 1;
-            LINK_SEND(LINK_WORD_START);
+            REG_SIOMLT_SEND = (LINK_WORD_START);
+            REG_SIOCNT |= SIO_START;
             gMb.phase++;
         }
     }
@@ -753,7 +751,8 @@ void mb_link_parent_handshake(void)
 
 void mb_link_ask_game_code(void)
 {
-    LINK_SEND(LINK_WORD_ASK_GAME_CODE);
+    REG_SIOMLT_SEND = (LINK_WORD_ASK_GAME_CODE);
+    REG_SIOCNT |= SIO_START;
     gMb.waitTimer = 0;
     gMb.phase++;
     mb_title_draw_letters();
@@ -966,7 +965,8 @@ void mb_link_choose_options(void)
     else if (--gMb.waitTimer == 0)
     {
         gMbGameKind &= 1;
-        LINK_SEND(gMbGameKind | LINK_WORD_MODE);
+        REG_SIOMLT_SEND = (gMbGameKind | LINK_WORD_MODE);
+        REG_SIOCNT |= SIO_START;
         gMb.phase++;
 
         if (gMbGameKind != GAME_CLASSIC)
@@ -1005,7 +1005,8 @@ void mb_link_send_options(void)
     options |= title->level << BOOT_OPTION_LEVEL_SHIFT;
     options |= title->fireballs << BOOT_OPTION_FIREBALLS_SHIFT;
     BOOT_OPTIONS = options;
-    LINK_SEND(options);
+    REG_SIOMLT_SEND = (options);
+    REG_SIOCNT |= SIO_START;
 
     gMb.phase++;
 }
@@ -1052,8 +1053,7 @@ void mb_link_wait_for_start(void)
     REG_SIOCNT |= SIO_START;
 }
 
-/* The end of the link menu: leaves the options where the game looks for them and starts it. */
-static inline void start_game(void)
+void mb_link_parent_leave_menu(void)
 {
     mb_link_draw_bros();
     mb_title_draw_letters();
@@ -1081,11 +1081,6 @@ static inline void start_game(void)
         register_ram_reset(RESET_SIO_REGS);
         mb_link_game_main();
     }
-}
-
-void mb_link_parent_leave_menu(void)
-{
-    start_game();
 }
 
 /* ==========================================================================
@@ -1166,7 +1161,32 @@ void mb_link_child_wait_for_start(void)
 
 void mb_link_child_leave_menu(void)
 {
-    start_game();
+    mb_link_draw_bros();
+    mb_title_draw_letters();
+    mb_sprite_add_list(gTitleSigns[gMbGameKind], SIGN_X, SIGN_Y);
+
+    gMb.waitTimer--;
+    if (gMb.waitTimer == 0)
+    {
+        BOOT_OBJ_TILES_1 = gBattleObjTiles1;
+        BOOT_OBJ_TILES_2 = gBattleObjTiles2;
+        BOOT_BG_TILES = gBattleBgTiles;
+
+        BOOT_FLAGS = gMbPlayerCount | (gMbGameKind << 5);
+        m4a_sound_vsync_off();
+        gMb.soundStopped = true;
+        REG_IME = 0;
+        REG_IF = 0xFFFF;
+
+        if (gMb.scene != NULL)
+        {
+            mb_heap_free(&gMb.heap, gMb.scene);
+            gMb.scene = NULL;
+        }
+
+        register_ram_reset(RESET_SIO_REGS);
+        mb_link_game_main();
+    }
 }
 
 /* ==========================================================================
@@ -1176,7 +1196,8 @@ void mb_link_child_leave_menu(void)
 /* "ERROR": the other consoles are told; a key goes back to the title. */
 void mb_link_error(void)
 {
-    LINK_SEND(LINK_WORD_ERROR);
+    REG_SIOMLT_SEND = (LINK_WORD_ERROR);
+    REG_SIOCNT |= SIO_START;
     mb_link_blink_message(LINK_MESSAGE_ERROR, 100);
     mb_title_draw_letters();
 

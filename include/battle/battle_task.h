@@ -3,16 +3,20 @@
 
 #include "global.h"
 
+#include "struct/task.h"
 struct BattleParams;
 struct Task;
 struct TaskNode;
 
-struct Task *battle_task_init(struct Task *task, u32 prio, const u8 *tag, struct BattleParams *params);
-void battle_task_destroy(struct Task *task, u32 flags);
-void battle_init(void);
-void battle_frame(void);
-void battle_setup_frame(void);
-void battle_task_update(struct Task *task);
 void battle_start_music(struct TaskNode *node);
+
+/* Runs a battle */
+class BattleTask : public Task
+{
+public:
+    BattleTask(u32 prio, const char *tag, struct BattleParams *params);
+    ~BattleTask();
+    virtual void run();
+};
 
 #endif /* GUARD_BATTLE_BATTLE_TASK_H */

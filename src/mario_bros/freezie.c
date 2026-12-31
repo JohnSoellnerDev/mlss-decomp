@@ -212,7 +212,7 @@ void mb_freezie_walk(struct MbActor *actor)
     actor->priority = 2;
     vy += ENEMY_GRAVITY;
 
-    if (X_LEAVES_FIELD(x + vx))
+    if (x + vx < -(FIELD_MARGIN << 8) || x + vx > (FIELD_WIDTH - FIELD_MARGIN) << 8)
     {
         if (actor->edgeTimer == 0)
         {
@@ -609,9 +609,7 @@ void mb_freezie_animate_walk(struct MbActor *actor)
 }
 
 /* FREEZIE_BURST: mb_freezie_burst does it. */
-void mb_freezie_animate_burst(struct MbActor *actor)
-{
-}
+void mb_freezie_animate_burst(struct MbActor *actor) {}
 
 /* FREEZIE_MELT */
 void mb_freezie_animate_melt(struct MbActor *actor)

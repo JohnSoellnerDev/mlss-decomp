@@ -57,7 +57,7 @@ u8 mb_air_mode_without_floor(u8 airMode)
 /* The player takes the coin at a point of the field. Returns whether there is one. */
 u8 mb_player_take_coin(struct MbPlayer *player, s16 x, s16 y, u8 cell)
 {
-    if (CELL_IS_COIN(cell))
+    if (cell >= CELL_COIN && cell <= CELL_COIN + 7)
     {
         if (cell == CELL_COIN + 1 || cell == CELL_COIN + 3 || cell == CELL_COIN + 5 || cell == CELL_COIN + 7)
             x -= 8;
@@ -595,46 +595,6 @@ void mb_players_squash_by_throw(struct MbPlayer *player, struct MbPlayer *other,
     }
 }
 
-/* They overlap from the side by the part of distance: x goes back and both run away from each other, at least
- * with the speed away. op and cmp: += and > to the right, -= and < to the left */
-#define PLAYERS_PUSH_APART(distance, op, cmp, away)                                   \
-    {                                                                                 \
-        depth = mb_overlap_from_side(distance, middleY - otherY, reachX, reachY - 4); \
-        if (depth)                                                                    \
-        {                                                                             \
-            if (player->starTimer || other->starTimer)                                \
-            {                                                                         \
-                if (other->starTimer)                                                 \
-                {                                                                     \
-                    mb_player_hit(player);                                            \
-                    return;                                                           \
-                }                                                                     \
-                                                                                      \
-                mb_player_hit(other);                                                 \
-            }                                                                         \
-            else                                                                      \
-            {                                                                         \
-                x op depth;                                                           \
-                                                                                      \
-                if (vx cmp - (away))                                                  \
-                    vx = (away);                                                      \
-                else                                                                  \
-                    vx = -vx;                                                         \
-                                                                                      \
-                vx = mb_push_speed(vx, size, other->size);                            \
-                if (mb_player_push(other, vx, size) == true)                          \
-                    mb_burst_spawn(middleX, middleY, otherX, otherY);                 \
-                                                                                      \
-                m4a_song_start(SONG_RUN_INTO);                                        \
-                if (other->pushes)                                                    \
-                    player->pushesBack = true;                                        \
-                                                                                      \
-                player->skids = false;                                                \
-                mb_players_squash_by_throw(player, other, middleY, otherY);           \
-            }                                                                         \
-        }                                                                             \
-    }
-
 /* A player against another one: he lands on him, or both push each other away. The field is closed to a ring,
  * so the sides are also tested one width of the field further. */
 void mb_players_touch(struct MbPlayer *player, struct MbPlayer *other)
@@ -735,11 +695,123 @@ void mb_players_touch(struct MbPlayer *player, struct MbPlayer *other)
         }
     }
 
-    PLAYERS_PUSH_APART(middleX - otherX, +=, >, 0x200)
+    depth = mb_overlap_from_side(middleX - otherX, middleY - otherY, reachX, reachY - 4);
+    if (depth)
+    {
+        if (player->starTimer || other->starTimer)
+        {
+            if (other->starTimer)
+            {
+                mb_player_hit(player);
+                return;
+            }
+            mb_player_hit(other);
+        }
+        else
+        {
+            x += depth;
+            if (vx > -(0x200))
+                vx = (0x200);
+            else
+                vx = -vx;
+            vx = mb_push_speed(vx, size, other->size);
+            if (mb_player_push(other, vx, size) == true)
+                mb_burst_spawn(middleX, middleY, otherX, otherY);
+            m4a_song_start(SONG_RUN_INTO);
+            if (other->pushes)
+                player->pushesBack = true;
+            player->skids = false;
+            mb_players_squash_by_throw(player, other, middleY, otherY);
+        }
+    }
     tmp = otherX + (BATTLE_FIELD_WIDTH << 8);
-    PLAYERS_PUSH_APART(middleX - tmp, +=, >, 0x200)
-    PLAYERS_PUSH_APART(otherX - middleX, -=, <, -0x200)
-    PLAYERS_PUSH_APART(tmp - middleX, -=, <, -0x200)
+    depth = mb_overlap_from_side(middleX - tmp, middleY - otherY, reachX, reachY - 4);
+    if (depth)
+    {
+        if (player->starTimer || other->starTimer)
+        {
+            if (other->starTimer)
+            {
+                mb_player_hit(player);
+                return;
+            }
+            mb_player_hit(other);
+        }
+        else
+        {
+            x += depth;
+            if (vx > -(0x200))
+                vx = (0x200);
+            else
+                vx = -vx;
+            vx = mb_push_speed(vx, size, other->size);
+            if (mb_player_push(other, vx, size) == true)
+                mb_burst_spawn(middleX, middleY, otherX, otherY);
+            m4a_song_start(SONG_RUN_INTO);
+            if (other->pushes)
+                player->pushesBack = true;
+            player->skids = false;
+            mb_players_squash_by_throw(player, other, middleY, otherY);
+        }
+    }
+    depth = mb_overlap_from_side(otherX - middleX, middleY - otherY, reachX, reachY - 4);
+    if (depth)
+    {
+        if (player->starTimer || other->starTimer)
+        {
+            if (other->starTimer)
+            {
+                mb_player_hit(player);
+                return;
+            }
+            mb_player_hit(other);
+        }
+        else
+        {
+            x -= depth;
+            if (vx < -(-0x200))
+                vx = (-0x200);
+            else
+                vx = -vx;
+            vx = mb_push_speed(vx, size, other->size);
+            if (mb_player_push(other, vx, size) == true)
+                mb_burst_spawn(middleX, middleY, otherX, otherY);
+            m4a_song_start(SONG_RUN_INTO);
+            if (other->pushes)
+                player->pushesBack = true;
+            player->skids = false;
+            mb_players_squash_by_throw(player, other, middleY, otherY);
+        }
+    }
+    depth = mb_overlap_from_side(tmp - middleX, middleY - otherY, reachX, reachY - 4);
+    if (depth)
+    {
+        if (player->starTimer || other->starTimer)
+        {
+            if (other->starTimer)
+            {
+                mb_player_hit(player);
+                return;
+            }
+            mb_player_hit(other);
+        }
+        else
+        {
+            x -= depth;
+            if (vx < -(-0x200))
+                vx = (-0x200);
+            else
+                vx = -vx;
+            vx = mb_push_speed(vx, size, other->size);
+            if (mb_player_push(other, vx, size) == true)
+                mb_burst_spawn(middleX, middleY, otherX, otherY);
+            m4a_song_start(SONG_RUN_INTO);
+            if (other->pushes)
+                player->pushesBack = true;
+            player->skids = false;
+            mb_players_squash_by_throw(player, other, middleY, otherY);
+        }
+    }
     player->vx = vx;
     player->x = x;
     player->y = y;

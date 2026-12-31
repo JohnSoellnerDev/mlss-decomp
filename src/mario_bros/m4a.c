@@ -62,9 +62,7 @@ u32 midi_key_to_freq(struct WaveData *wave, u8 key, u8 fineAdjust)
     return umul_high(wave->freq, freq + umul_high(nextFreq - freq, fraction));
 }
 
-void m4a_unused(void)
-{
-}
+void m4a_unused(void) {}
 
 void mplay_continue(struct MusicPlayer *player)
 {
@@ -323,22 +321,16 @@ void call_clear_64_bytes(void *p)
     ((void (*)(void *))*clear)(p);
 }
 
-/* DMA 1 and 2 bring the samples to the output. A DMA that repeats is set to one without repeating first, so that it ends. */
-static inline void stop_fifo_dma(void)
+void sound_init(struct SoundInfo *info)
 {
+    info->ident = 0;
+
     if (REG_DMA1CNT & (DMA_REPEAT << 16))
         REG_DMA1CNT = ((DMA_ENABLE | DMA_32BIT | DMA_DEST_FIXED) << 16) | 4;
     if (REG_DMA2CNT & (DMA_REPEAT << 16))
         REG_DMA2CNT = ((DMA_ENABLE | DMA_32BIT | DMA_DEST_FIXED) << 16) | 4;
     REG_DMA1CNT_H = DMA_32BIT;
     REG_DMA2CNT_H = DMA_32BIT;
-}
-
-void sound_init(struct SoundInfo *info)
-{
-    info->ident = 0;
-
-    stop_fifo_dma();
 
     REG_SOUNDCNT_X = SOUND_MASTER_ENABLE | SOUND_CGB_ALL;
     REG_SOUNDCNT_H = SOUND_FIFO_B_RESET | SOUND_FIFO_B_LEFT | SOUND_FIFO_A_RESET | SOUND_FIFO_A_RIGHT |
@@ -484,7 +476,12 @@ void m4a_sound_vsync_off(void)
     if (info->ident >= SOUND_IDENT && info->ident <= SOUND_IDENT + 1)
     {
         info->ident += SOUND_IDENT_OFF;
-        stop_fifo_dma();
+        if (REG_DMA1CNT & (DMA_REPEAT << 16))
+            REG_DMA1CNT = ((DMA_ENABLE | DMA_32BIT | DMA_DEST_FIXED) << 16) | 4;
+        if (REG_DMA2CNT & (DMA_REPEAT << 16))
+            REG_DMA2CNT = ((DMA_ENABLE | DMA_32BIT | DMA_DEST_FIXED) << 16) | 4;
+        REG_DMA1CNT_H = DMA_32BIT;
+        REG_DMA2CNT_H = DMA_32BIT;
         CpuFill32(0, info->pcmBuffer, sizeof(info->pcmBuffer));
     }
 }
@@ -1093,60 +1090,94 @@ void m4a_mplay_tempo_control(struct MusicPlayer *player, u16 tempo)
     }
 }
 
-/* Does something with each of the chosen tracks (a bit for each) that plays. */
-#define FOR_CHOSEN_TRACKS(player, chosen, code) \
-    {                                           \
-        s32 left;                               \
-        u32 bit;                                \
-        struct MusicTrack *track;               \
-                                                \
-        if ((player)->ident != SOUND_IDENT)     \
-            return;                             \
-        (player)->ident++;                      \
-        left = (player)->trackCount;            \
-        track = (player)->tracks;               \
-        bit = 1;                                \
-        while (left > 0)                        \
-        {                                       \
-            if (chosen & bit)                   \
-            {                                   \
-                if (track->flags & TRACK_ON)    \
-                {                               \
-                    code                        \
-                }                               \
-            }                                   \
-            left--;                             \
-            track++;                            \
-            bit <<= 1;                          \
-        }                                       \
-        (player)->ident = SOUND_IDENT;          \
-    }
-
 /* volume: 0x100 is that of the song. */
 void m4a_mplay_volume_control(struct MusicPlayer *player, u16 tracks, u16 volume)
 {
-    FOR_CHOSEN_TRACKS(player, tracks, {
-        track->volumeX = volume / 4;
-        track->flags |= TRACK_VOLUME_CHANGED;
-    })
+    s32 left;
+    u32 bit;
+    struct MusicTrack *track;
+
+    if (player->ident != SOUND_IDENT)
+        return;
+    player->ident++;
+    left = player->trackCount;
+    track = player->tracks;
+    bit = 1;
+    while (left > 0)
+    {
+        if (tracks & bit)
+        {
+            if (track->flags & TRACK_ON)
+            {
+                track->volumeX = volume / 4;
+                track->flags |= TRACK_VOLUME_CHANGED;
+            }
+        }
+        left--;
+        track++;
+        bit <<= 1;
+    }
+    player->ident = SOUND_IDENT;
 }
 
 /* pitch: 0x100 is a half tone. */
 void m4a_mplay_pitch_control(struct MusicPlayer *player, u16 tracks, s16 pitch)
 {
-    FOR_CHOSEN_TRACKS(player, tracks, {
-        track->keyShiftX = pitch >> 8;
-        track->pitchX = pitch;
-        track->flags |= TRACK_PITCH_CHANGED;
-    })
+    s32 left;
+    u32 bit;
+    struct MusicTrack *track;
+
+    if (player->ident != SOUND_IDENT)
+        return;
+    player->ident++;
+    left = player->trackCount;
+    track = player->tracks;
+    bit = 1;
+    while (left > 0)
+    {
+        if (tracks & bit)
+        {
+            if (track->flags & TRACK_ON)
+            {
+                track->keyShiftX = pitch >> 8;
+                track->pitchX = pitch;
+                track->flags |= TRACK_PITCH_CHANGED;
+            }
+        }
+        left--;
+        track++;
+        bit <<= 1;
+    }
+    player->ident = SOUND_IDENT;
 }
 
 void m4a_mplay_panpot_control(struct MusicPlayer *player, u16 tracks, s8 pan)
 {
-    FOR_CHOSEN_TRACKS(player, tracks, {
-        track->panX = pan;
-        track->flags |= TRACK_VOLUME_CHANGED;
-    })
+    s32 left;
+    u32 bit;
+    struct MusicTrack *track;
+
+    if (player->ident != SOUND_IDENT)
+        return;
+    player->ident++;
+    left = player->trackCount;
+    track = player->tracks;
+    bit = 1;
+    while (left > 0)
+    {
+        if (tracks & bit)
+        {
+            if (track->flags & TRACK_ON)
+            {
+                track->panX = pan;
+                track->flags |= TRACK_VOLUME_CHANGED;
+            }
+        }
+        left--;
+        track++;
+        bit <<= 1;
+    }
+    player->ident = SOUND_IDENT;
 }
 
 void clear_mod_m(struct MusicTrack *track)
@@ -1161,26 +1192,63 @@ void clear_mod_m(struct MusicTrack *track)
 
 void m4a_mplay_mod_depth_set(struct MusicPlayer *player, u16 tracks, u8 depth)
 {
-    FOR_CHOSEN_TRACKS(player, tracks, {
-        track->modDepth = depth;
-        if (!track->modDepth)
-            clear_mod_m(track);
-    })
+    s32 left;
+    u32 bit;
+    struct MusicTrack *track;
+
+    if (player->ident != SOUND_IDENT)
+        return;
+    player->ident++;
+    left = player->trackCount;
+    track = player->tracks;
+    bit = 1;
+    while (left > 0)
+    {
+        if (tracks & bit)
+        {
+            if (track->flags & TRACK_ON)
+            {
+                track->modDepth = depth;
+                if (!track->modDepth)
+                    clear_mod_m(track);
+            }
+        }
+        left--;
+        track++;
+        bit <<= 1;
+    }
+    player->ident = SOUND_IDENT;
 }
 
-void m4a_mplay_lfo_speed_set(struct MusicPlayer *player, u16 tracks,
-                             u8 speed){ FOR_CHOSEN_TRACKS(player, tracks,
-                                                          {
-                                                              track->lfoSpeed = speed;
-                                                              if (!track->lfoSpeed)
-                                                                  clear_mod_m(track);
-                                                          }) }
+void m4a_mplay_lfo_speed_set(struct MusicPlayer *player, u16 tracks, u8 speed)
+{
+    s32 left;
+    u32 bit;
+    struct MusicTrack *track;
 
-#define JUMP_IF(condition) \
-    if (condition)         \
-        goto jump;         \
-    else                   \
-        goto no_jump;
+    if (player->ident != SOUND_IDENT)
+        return;
+    player->ident++;
+    left = player->trackCount;
+    track = player->tracks;
+    bit = 1;
+    while (left > 0)
+    {
+        if (tracks & bit)
+        {
+            if (track->flags & TRACK_ON)
+            {
+                track->lfoSpeed = speed;
+                if (!track->lfoSpeed)
+                    clear_mod_m(track);
+            }
+        }
+        left--;
+        track++;
+        bit <<= 1;
+    }
+    player->ident = SOUND_IDENT;
+}
 
 /* Song command: changes one of the player's bytes, or compares it and jumps. Followed by the operation, the
    number of the byte and a value; a comparison also by the place to go to. */
@@ -1218,29 +1286,65 @@ void ply_memacc(struct MusicPlayer *player, struct MusicTrack *track)
         *byte -= player->memAccArea[value];
         return;
     case MEMACC_EQUAL:
-        JUMP_IF(*byte == value)
+        if (*byte == value)
+            goto jump;
+        else
+            goto no_jump;
     case MEMACC_NOT_EQUAL:
-        JUMP_IF(*byte != value)
+        if (*byte != value)
+            goto jump;
+        else
+            goto no_jump;
     case MEMACC_GREATER:
-        JUMP_IF(*byte > value)
+        if (*byte > value)
+            goto jump;
+        else
+            goto no_jump;
     case MEMACC_GREATER_EQUAL:
-        JUMP_IF(*byte >= value)
+        if (*byte >= value)
+            goto jump;
+        else
+            goto no_jump;
     case MEMACC_LESS_EQUAL:
-        JUMP_IF(*byte <= value)
+        if (*byte <= value)
+            goto jump;
+        else
+            goto no_jump;
     case MEMACC_LESS:
-        JUMP_IF(*byte < value)
+        if (*byte < value)
+            goto jump;
+        else
+            goto no_jump;
     case MEMACC_EQUAL_BYTE:
-        JUMP_IF(*byte == player->memAccArea[value])
+        if (*byte == player->memAccArea[value])
+            goto jump;
+        else
+            goto no_jump;
     case MEMACC_NOT_EQUAL_BYTE:
-        JUMP_IF(*byte != player->memAccArea[value])
+        if (*byte != player->memAccArea[value])
+            goto jump;
+        else
+            goto no_jump;
     case MEMACC_GREATER_BYTE:
-        JUMP_IF(*byte > player->memAccArea[value])
+        if (*byte > player->memAccArea[value])
+            goto jump;
+        else
+            goto no_jump;
     case MEMACC_GREATER_EQUAL_BYTE:
-        JUMP_IF(*byte >= player->memAccArea[value])
+        if (*byte >= player->memAccArea[value])
+            goto jump;
+        else
+            goto no_jump;
     case MEMACC_LESS_EQUAL_BYTE:
-        JUMP_IF(*byte <= player->memAccArea[value])
+        if (*byte <= player->memAccArea[value])
+            goto jump;
+        else
+            goto no_jump;
     case MEMACC_LESS_BYTE:
-        JUMP_IF(*byte < player->memAccArea[value])
+        if (*byte < player->memAccArea[value])
+            goto jump;
+        else
+            goto no_jump;
     default:
         return;
     }
@@ -1268,25 +1372,21 @@ void ply_xxx(struct MusicPlayer *player, struct MusicTrack *track)
     ((PlyFunc)gMPlayJumpTable[MPLAY_PLY_FINE])(player, track);
 }
 
-#define PUT_BYTE(var, n)              \
-    {                                 \
-        u32 byte = track->command[n]; \
-        byte <<= (n) * 8;             \
-        var &= ~(0xFF << ((n) * 8));  \
-        var |= byte;                  \
-    }
-
 /* The ply_x... commands set the parts of the track's instrument. */
 void ply_xwave(struct MusicPlayer *player, struct MusicTrack *track)
 {
-    u32 wave;
+    union
+    {
+        struct WaveData *data;
+        u8 byte[4];
+    } wave;
 
-    PUT_BYTE(wave, 0)
-    PUT_BYTE(wave, 1)
-    PUT_BYTE(wave, 2)
-    PUT_BYTE(wave, 3)
+    wave.byte[0] = track->command[0];
+    wave.byte[1] = track->command[1];
+    wave.byte[2] = track->command[2];
+    wave.byte[3] = track->command[3];
 
-    track->tone.wave = (struct WaveData *)wave;
+    track->tone.wave = wave.data;
     track->command += 4;
 }
 
@@ -1344,6 +1444,4 @@ void ply_xswee(struct MusicPlayer *player, struct MusicTrack *track)
     track->command++;
 }
 
-void m4a_dummy(void)
-{
-}
+void m4a_dummy(void) {}

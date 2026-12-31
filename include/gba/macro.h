@@ -17,13 +17,6 @@
 #define CpuFill16(value, dst, size) CPU_FILL(value, dst, size, 16)
 #define CpuFill32(value, dst, size) CPU_FILL(value, dst, size, 32)
 
-// CpuFill32 with a variable of the caller that holds the value
-#define CpuFillFrom(var, value, dst, size)                                               \
-    {                                                                                    \
-        var = value;                                                                     \
-        cpu_set(&var, dst, CPU_SET_SRC_FIXED | CPU_SET_32BIT | ((size) / 4 & 0x1FFFFF)); \
-    }
-
 #define CPU_COPY(src, dst, size, bit) cpu_set(src, dst, CPU_SET_##bit##BIT | ((size) / (bit / 8) & 0x1FFFFF))
 #define CpuCopy16(src, dst, size)     CPU_COPY(src, dst, size, 16)
 #define CpuCopy32(src, dst, size)     CPU_COPY(src, dst, size, 32)

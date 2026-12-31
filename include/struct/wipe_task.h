@@ -46,10 +46,10 @@ struct WipeTime
 
 /* A screen wipe: windows 0 and 1 show the inside of a shape that changes from frame to frame. release is
  * called with shape at the end. */
-struct WipeTask
+class WipeTask : public Task
 {
-    struct Task task;
-    void *buffer; /* the shape's points (struct Vec2), or -1 when the windows were in use */
+public:
+    struct Vec2 *points; /* of the shape, or -1 when the windows were in use */
     void (*release)(void *shape);
     void *shape; /* the struct WipeCircle, or the function that gives the points */
     u8 filler28[0x32 - 0x28];
@@ -58,6 +58,11 @@ struct WipeTask
     u8 kind; /* enum WipeKind */
     u8 filler34[0x40 - 0x34];
     struct WipeTime time;
+
+    WipeTask(u8 prio, const char *tag, u8 kind, u16 duration, void *shape, u32 window, u32 windowArg,
+             void (*release)(void *shape));
+    ~WipeTask();
+    virtual void run();
 };
 
 #endif /* GUARD_STRUCT_WIPE_TASK_H */

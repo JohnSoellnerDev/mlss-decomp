@@ -1,0 +1,61 @@
+/* The objects drawn over the map without a place on it (overlay_obj_*), the methods that do nothing, and an
+ * object that wanders about. */
+
+#include "global.h"
+#include "field/enemies/enemy_base.h"
+#include "field/obj.h"
+#include "field/overlay_obj.h"
+#include "math/motion.h"
+#include "math/mt19937.h"
+#include "struct/field_obj.h"
+#include "struct/map_units.h"
+#include "struct/room.h"
+#include "struct/sprite.h"
+
+/* Constructor of an object that a script places on the screen instead of the map. */
+OverlayObj::OverlayObj(u32 def, u32 index) : FieldObj(def, index)
+{
+    solidToBros = 0;
+    stoppedByBros = 0;
+    touchable = 0;
+    stoppedByObjs = 0;
+    solidToObjs = 0;
+    stoppedByTiles = 0;
+    autoPriority = 0;
+    followsFloor = 0;
+    shadowKind = SHADOW_NONE;
+    activeOffscreen = 1;
+    interacts = 0;
+    depthLayer = 0;
+}
+
+void OverlayObj::store_previous() {}
+
+void nop_method_5(void) {}
+
+void OverlayObj::clear_contacts() {}
+
+void nop_method_3(void) {}
+
+u8 OverlayObj::stop_at_tiles() {}
+
+/* Methods that do nothing for them */
+void nop_method_1(void) {}
+
+/* Creates the object's sprite in front of everything. */
+void OverlayObj::create_sprite(const u16 *spriteIds, const u16 *animIds, struct PaletteFader *codes)
+{
+    FieldObj::create_sprite(spriteIds, animIds, codes);
+    sprite->prio0 = sprite->prio1 = 0;
+}
+
+/* The object's position is one on the screen. */
+void OverlayObj::place_sprite(s16 camX, s16 camY, struct FieldObj **entries)
+{
+    if (visible)
+    {
+        sprite->x = TO_PIXELS(posX);
+        sprite->y = TO_PIXELS(posY);
+        sprite->depth = depthLayer << 12;
+    }
+}

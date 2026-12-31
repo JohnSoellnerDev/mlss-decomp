@@ -14,72 +14,40 @@
 08001DF8 080022A4 minigame/rope_physics
 080022A4 08002C28 minigame/tile_canvas_routines
 08002C28 08002D2C minigame/dialog_frame
-08017A00 0801822C system/main
-0801822C 080187BC system/dma_queue
-080187BC 08018BD4 system/hardware
+08017A00 08018BD4 system/main
 08018BD4 08018E38 system/heap
 08018E38 0801978C system/sound
-0801978C 080197F4 math/fixed
-080197F4 080199BC system/unpack
+0801978C 0801981C math/fixed
+0801981C 080199BC system/unpack
 080199BC 08019CB8 system/task
 08019CB8 0801A368 system/multi_link
 0801A368 0801AF64 system/gbplayer
 0801AF64 0801B0CC system/session
-0801B0CC 0801B7C4 math/spline_path
-0801B7C4 0801B8EC system/fade_task
+0801B0CC 0801B8EC math/spline_path
 0801B8EC 0801BD9C system/screen_timer
 0801BD9C 0801DFC4 gfx/canvas
-0801DFC4 08020798 gfx/sprite
-08020798 08020CD0 gfx/sprite_draw
-08020CD0 0802200C gfx/sprite_alloc
-0802200C 08023DE8 field/room
-08023DE8 08025F3C field/room_update
-08025F3C 08026EA8 field/room_build
-08026EA8 0802825C field/room_change
-0802825C 08028D80 field/room_camera
-08028D80 08029A20 field/room_state
-08029A20 0802B818 field/bros/bros_update
-0802B818 0802F94C field/bros/bros_walk
-0802F94C 08030498 field/bros/bros_pair_move
-08030498 08031248 field/bros/bros_high_jump
-08031248 08032528 field/bros/bros_water
-08032528 080339CC field/bros/bros_spin_jump
-080339CC 08034710 field/bros/bros_bury
-08034710 08035988 field/bros/bros_barrel
-08035988 08036E28 field/bros/bros_mini
-08036E28 08038154 field/bros/bros_dash
-08038154 0803908C field/bros/bros_sync
-0803908C 08039A14 field/bros/bros_squash
-08039A14 0803A44C field/bros/bros_burn
-0803A44C 0803AAF8 field/bros/bros_hand_no_effect
-0803AAF8 0803C454 field/bros/bros_surf
-0803C454 0803C8B8 field/bros/bros_state
-0803C8B8 0803E084 field/bros/bros_battle_start
-0803E084 0803FECC field/room_sprites
-0803FECC 08044644 field/obj
-08044644 08045AA8 field/obj_floor
-08045AA8 08046AA4 field/obj_move
-08046AA4 08047168 field/obj_tween
-08047168 08049C4C field/obj_state
-08049C4C 0804B374 field/bros/bro_contacts
-0804B374 0804D748 field/bros/bro_walls
-0804D748 0804DFFC field/bros/bro_tools
-0804DFFC 0804FB50 field/shot
-0804FB50 0804FEDC field/bros/bro_class
+0801DFC4 080209A8 gfx/sprite
+080209A8 0802200C gfx/sprite_alloc
+0802200C 08029948 field/room
+08029948 0803C8B8 field/bros/bros
+0803C8B8 0803EA14 field/bros/bros_battle_start
+0803EA14 0803FECC field/room_sprites
+0803FECC 08048078 field/obj
+08048078 0804FEDC field/bros/bro
 0804FEDC 080508BC field/enemies/enemy_class
 080508BC 080513B0 field/hit_block
-080513B0 0805163C field/overlay_obj
+080513B0 080514D8 field/overlay_obj
+080514D8 0805163C field/wanderer
 0805163C 08051BAC menu/area_map
-08051BAC 08053858 menu/options_menu
-08053858 08054AC8 menu/format_screen
+08051BAC 08054AC8 menu/options_menu
 08054AC8 08055AE8 menu/game_over_screen
-08055AE8 080561E0 menu/logos
-080561E0 08057CDC menu/title_screen
-08057CDC 08057E04 system/mario_bros_link
-08057E04 08059F40 field/field_map
-08059F40 0805A6D4 field/map_picture
-0805A6D4 0805AA6C field/field_map_load
-0805AA6C 0805B990 battle/battle_bg
+08055AE8 08057CDC menu/title_screen
+08057CDC 08057DA4 system/mario_bros_link
+08057DA4 08057E04 system/mario_bros_record
+08057E04 08058808 field/field_map
+08058808 0805AA6C field/field_map_load
+0805AA6C 0805B224 battle/battle_bg
+0805B224 0805B990 battle/battle_bg_anims
 0805B990 0805D218 field/field_map_anim
 0805D218 0805D51C gfx/ring_wipe
 0805D51C 0805E2B4 menu/menu_map
@@ -108,7 +76,8 @@
 08069778 08069CF0 battle/enemies/bob_omb
 08069CF0 0806AC34 battle/enemies/tanoomba
 0806AC34 0806B1D8 battle/enemies/troopea
-0806B1D8 0806BE80 battle/enemies/chuckolator
+0806B1D8 0806B3BC battle/enemies/chuckolator_wave
+0806B3BC 0806BE80 battle/enemies/chuckolator
 0806BE80 0806CB50 battle/enemies/mom_piranha
 0806CB50 0806D408 battle/enemies/hermie
 0806D408 0806DDD0 battle/enemies/oho_jee
@@ -120,27 +89,42 @@
 08076A24 08077F40 battle/enemies/bowletta
 08077F40 0807A558 battle/enemies/cackletta_soul
 0807A558 0807AED4 gfx/screen_wipe
-0807AED4 0807D478 battle/battle_sprites
-0807D478 08080B18 battle/battle_engine
-08080B18 0808335C battle/battle_setup
+0807AED4 080808A0 battle/battle_engine
+080808A0 08080B18 battle/hero_hurt
+08080B18 08082BFC battle/battle_setup
+08082BFC 0808335C battle/battle_vram
 0808335C 08083658 battle/battle_map
 08083658 08084BFC battle/battle_draw
 08084BFC 08085D68 battle/tile_window
-08085D68 080868CC battle/actor_motion
-080868CC 08088F78 battle/actor
+08085D68 080884A8 battle/actor
+080884A8 08088F78 battle/actor_path
 08088F78 0808AAB8 battle/enemies/goomba_and_others
 0808AAB8 0808D1D0 battle/enemies/early_bosses
-0808D1D0 08090938 battle/bros/dodge
-08090938 080916B0 battle/bros/dodge_shell
-080916B0 08094B5C battle/bros/dodge_carrying
-08094B5C 08095864 battle/bros/dodge_shell_carrying
+0808D1D0 0808E92C battle/bros/dodge
+0808E92C 0808F93C battle/bros/dodge_heavy
+0808F93C 08090938 battle/bros/dodge_light
+08090938 08090F48 battle/bros/dodge_shell
+08090F48 080912B4 battle/bros/dodge_shell_heavy
+080912B4 080916B0 battle/bros/dodge_shell_light
+080916B0 08092840 battle/bros/dodge_carrying
+08092840 080939D0 battle/bros/dodge_carrying_heavy
+080939D0 08094B5C battle/bros/dodge_carrying_light
+08094B5C 08094FB4 battle/bros/dodge_shell_carrying
+08094FB4 0809540C battle/bros/dodge_shell_carrying_heavy
+0809540C 08095864 battle/bros/dodge_shell_carrying_light
 08095864 08095DC0 battle/bros/shell
 08095DC0 080978F4 battle/bros/item_use
-080978F4 08099190 battle/bros/flee
-08099190 08099C84 battle/enemies/queen_bean
+080978F4 0809876C battle/bros/flee
+0809876C 08099190 battle/bros/flee_carrying
+08099190 0809955C battle/enemies/queen_bean_slow_wave
+0809955C 080998F0 battle/enemies/queen_bean_wave_b
+080998F0 08099C84 battle/enemies/queen_bean_wave_a
 08099C84 0809A9B4 battle/enemies/wiggler
 0809A9B4 0809B0DC battle/enemies/spiky_snifit
-0809B0DC 0809CDD8 battle/enemies/cackletta
+0809B0DC 0809B950 battle/enemies/cackletta_holes
+0809B950 0809C014 battle/enemies/cackletta_thunder
+0809C014 0809C38C battle/enemies/cackletta_thunder_both
+0809C38C 0809CDD8 battle/enemies/cackletta_bats
 0809CDD8 0809D32C battle/enemies/mecha_blooper
 0809D32C 0809DD20 battle/enemies/clumph
 0809DD20 0809E230 battle/enemies/jojora
@@ -148,9 +132,12 @@
 0809ED00 0809F464 battle/enemies/dry_bones
 0809F464 0809FA28 battle/enemies/koopaling_fire
 0809FA28 080A113C battle/enemies/final_battle
-080A113C 080A34D4 battle/bros/solo_jump
-080A34D4 080A52B4 battle/bros/solo_hammer
-080A52B4 080A74EC battle/bros/solo_hand
+080A113C 080A230C battle/bros/mario_jump
+080A230C 080A34D4 battle/bros/luigi_jump
+080A34D4 080A43C8 battle/bros/mario_hammer
+080A43C8 080A52B4 battle/bros/luigi_hammer
+080A52B4 080A63D0 battle/bros/mario_hand
+080A63D0 080A74EC battle/bros/luigi_hand
 080A74EC 080ACEC4 battle/bros/splash_bros
 080ACEC4 080B3B38 battle/bros/swing_bros
 080B3B38 080B9EAC battle/bros/bounce_bros
@@ -159,57 +146,41 @@
 080C9070 080CD6B8 battle/bros/cyclone_bros
 080CD6B8 080D3798 battle/bros/fire_bros
 080D3798 080D9600 battle/bros/thunder_bros
-080D9600 080DA598 battle/enemies/lakipea
+080D9600 080D9918 battle/enemies/sharpea_dash
+080D9918 080DA598 battle/enemies/lakipea
 080DA598 080DACF4 battle/enemies/sworm
 080DACF4 080DB438 battle/enemies/hammer_bro
 080DB438 080DBA20 battle/enemies/parabeanie
 080DBA20 080DC09C battle/enemies/super_fly
 080DC09C 080DC654 battle/enemies/pestnut
 080DC654 080DC91C battle/enemies/gold_beanie
-080DC91C 080DCF58 battle/enemies/spiny
-080DCF58 080DE320 battle/enemies/rookie
+080DC91C 080DCEE0 battle/enemies/spiny
+080DCEE0 080DE320 battle/enemies/rookie
 080DE320 080DF6E4 battle/enemies/popple
 080DF6E4 080E237C effect/battle_effects
-080E237C 080E377C effect/models
-080E377C 080E40FC effect/page_turn
-080E40FC 080E48C0 battle/battle_screen
+080E237C 080E2BE0 effect/view_model
+080E2BE0 080E32BC effect/spin_model
+080E32BC 080E377C effect/cell_grid
+080E377C 080E4124 effect/page_turn
+080E4124 080E48C0 battle/battle_screen
 080E48C0 080E5804 effect/spin_mesh
-080E5804 080E60C8 effect/line_window
-080E60C8 080E8384 text/text_layer
-080E8384 080E9020 text/text_box_frame
-080E9020 080E9758 text/text_system
-080E9758 080E9BC0 text/text_box_tiles
-080E9BC0 080E9DD0 gfx/tile_heap
-080E9DD0 080EA58C script/script_vars
-080EA58C 080EA8A0 script/text_cmds
-080EA8A0 080EBA84 script/shared_cmds
-080EBA84 080ED35C script/field_threads
-080ED35C 080EF010 script/field_object_cmds
-080EF010 080EFB88 script/field_event_cmds
-080EFB88 080F0D28 script/field_script
-080F0D28 080F1C78 script/field_room_cmds
-080F1C78 080F2724 script/field_anim_cmds
-080F2724 080F3F2C script/battle_script
-080F3F2C 080F5D4C script/battle_actor_cmds
-080F5D4C 080F72FC script/battle_event_cmds
-080F72FC 080F83F0 script/battle_values
-080F83F0 080F9308 script/battle_short_cmds
-080F9308 080F97B4 script/battle_threads
+080E5804 080E5CC8 effect/line_window
+080E5CC8 080E6038 effect/line_scroll
+080E6038 080E60C8 text/text_routines
+080E60C8 080E9BC0 text/text_system
+080E9BC0 080E9DD0 text/tile_heap
+080E9DD0 080E9E30 math/vector_angle
+080E9E30 080EA58C script/script_vars
+080EA58C 080EBA84 script/shared_cmds
+080EBA84 080F2724 script/field_script
+080F2724 080F97B4 script/battle_script
 080F97B4 080FB964 script/menu_script
 080FB964 080FC03C field/obj_defs
 080FC03C 080FC9D4 script/conditions
 080FC9D4 080FCA98 system/save_slots
 080FCA98 080FD1E0 battle/battle_task
-080FD1E0 08101CDC battle/turn
-08101CDC 081022D8 battle/battle_end
-081022D8 08103910 battle/result_screen
-08103910 081061F0 battle/level_up
-081061F0 08106A28 battle/battle_rewards
-08106A28 08106FF4 battle/hint_scene
-08106FF4 08107500 battle/game_over
-08107500 081080F0 battle/battle_steps
-081080F0 08108AC8 battle/status_marks
-08108AC8 08109C84 battle/status
+080FD1E0 081080F0 battle/battle_steps
+081080F0 08109C84 battle/status
 08109C84 0810E4A8 battle/battle_hud
 0810E4A8 08110354 battle/damage
 08110354 08110F2C battle/enemies/limbo_bro
@@ -217,37 +188,36 @@
 08111A20 08111FA4 battle/enemies/yo_bro
 08111FA4 08113794 battle/enemies/koopalings
 08113794 08114218 battle/enemies/queen_bean_punch
-08114218 08115628 battle/enemies/cackletta_soul_hands
+08114218 08114D24 battle/enemies/cackletta_soul_ball
+08114D24 08115628 battle/enemies/cackletta_soul_hands
 08115628 081158BC menu/debug_menu
 081158BC 08117498 gfx/palette_fader
 08117498 0811779C menu/palette_test
-0811779C 081184E8 menu/items
-081184E8 08118A0C menu/gear
-08118A0C 08119D5C menu/pause_menu
-08119D5C 0811C754 menu/pause_menu_input
-0811C754 0811D48C menu/pause_menu_sprites
-0811D48C 0811F2CC menu/pause_menu_pages
-0811F2CC 0811FB90 menu/pause_menu_slides
-0811FB90 081218F0 menu/pause_menu_texts
-081218F0 08122900 menu/pause_menu_view
-08122900 081239A0 menu/menu_draw
-081239A0 08124084 system/party
-08124084 08126138 system/save
-08126138 08128CA4 menu/file_select
+0811779C 08118A0C menu/items
+08118A0C 08122900 menu/pause_menu
+08122900 08123944 menu/menu_draw
+08123944 081239A0 menu/menu_open
+081239A0 08124158 system/party
+08124158 08126138 system/save
+08126138 08128974 menu/file_select
+08128974 08128CA4 menu/save_slot_view
 08128CA4 0812B74C menu/save_menu
-0812B74C 0812EE7C menu/shop
-0812EE7C 08130384 menu/shop_goods
+0812B74C 08130350 menu/shop
+08130350 08130384 menu/shop_open
 08130384 08133324 menu/credits
-08133324 08133D18 battle/enemies/piranha_bean
+08133324 08133480 battle/enemies/unused_dash
+08133480 08133D18 battle/enemies/piranha_bean
 08133D18 081342FC battle/enemies/chomp_bro
-081342FC 081350A0 battle/enemies/koopaling_shell
-081350A0 08135AB4 battle/unused_lib
-08135AB4 081362EC math/matrix
-081362EC 08136D48 gfx/t3d_model
-08136D48 08137510 math/vec3
+081342FC 08134BC8 battle/enemies/koopaling_shell
+08134BC8 081350A0 battle/enemies/koopaling_spin
+081350A0 081352DC battle/unused_lib
+081352DC 081358B0 battle/shadow_sprite
+081358B0 08135AB4 battle/screen_fade
+08135AB4 08137510 gfx/t3d_model
 08137510 081376B4 menu/choice_screen
 081376B4 0813A8A8 field/enemies/enemy_modes
-0813A8A8 0813D2B4 field/enemies/enemy_base
+0813A8A8 0813CD9C field/enemies/enemy_base
+0813CD9C 0813D2B4 field/enemies/axis_chaser
 0813D2B4 0813D6DC field/enemies/flies
 0813D6DC 0813E724 field/enemies/beanie_dry_bones
 0813E724 0813EE64 field/enemies/sworm
@@ -262,44 +232,33 @@
 0814EC54 08151664 field/enemies/gunner_guy_boo_magikoopa
 08151664 0815184C minigame/minigame_start
 0815184C 08151D98 minigame/cart_light
-08151D98 081539FC minigame/cart_game
-081539FC 0815410C minigame/cart_heroes
-0815410C 08154818 minigame/cart_bats
-08154818 08154D64 minigame/cart_diamonds
-08154D64 0815592C minigame/cart_objects
-0815592C 08155C18 minigame/cart_banner
-08155C18 08159044 minigame/cart_steps
-08159044 0815A2E4 minigame/cart_classes
+08151D98 0815A2E4 minigame/cart_game
 0815A2E4 0815A8D8 minigame/old_cart_light
-0815A8D8 0815C26C minigame/old_cart_game
-0815C26C 0815E024 minigame/old_cart_objects
-0815E024 0815EADC minigame/old_cart_banners
-0815EADC 0815F860 minigame/old_cart_steps
-0815F860 0816073C minigame/old_cart_classes
+0815A8D8 0816073C minigame/old_cart_game
 0816073C 081609D0 minigame/cart_obj
 081609D0 08161D24 minigame/tile_ring
-08161D24 081624E0 minigame/tile_ring_test
-081624E0 08162CFC minigame/cart_banners
-08162CFC 08164EE0 minigame/common
-08164EE0 081650C4 math/vec3_lerp
-081650C4 08166274 minigame/dialog_window
-08166274 08166558 minigame/tile_canvas
+08161D24 08162220 minigame/ring_test
+08162220 081624E0 minigame/ring_test_state
+081624E0 08162704 minigame/cart_endless_banner
+08162704 08162918 minigame/cart_slide_banner
+08162918 08162AD8 minigame/cart_zoom_banner
+08162AD8 08162CFC minigame/cart_game_over_banner
+08162CFC 081650C4 minigame/common
+081650C4 08166558 minigame/dialog_window
 08166558 081693A0 minigame/border_jump
 081693A0 0816C530 minigame/chuckola_bounce
 0816C530 0816EA78 minigame/stache_smash
-0816EA78 08171338 minigame/barrel_board
-08171338 081730CC minigame/barrel_game
-081730CC 08178254 effect/fx_heroes
-08178254 0818EAD4 effect/fx_enemies
-0818EAD4 0819919C effect/fx_flashes
-0819919C 081991AC text/get_font
+0816EA78 081730CC minigame/barrel_game
+081730CC 0817814C effect/fx_heroes
+0817814C 0818EAD4 effect/fx_enemies
+0818EAD4 081991AC effect/fx_flashes
 081991AC 081992F4 system/mem_routines
 081992F4 081995D8 math/math_routines
 08199858 0819A4F0 text/glyph_routines
 0819A4F0 0819A4F8 system/umull_high
 0819A4F8 0819A5C0 system/ram_routines
 0819A5C0 0819B004 text/text_printer
-0819B004 0819B2D8 math/mt19937
+0819B004 0819B2D8 system/mt19937
 0819B2D8 0819B310 sound/pitch_lookup
 0819B3C4 0819B768 sound/mixer
 0819B768 0819CC00 sound/sound_driver
@@ -330,5 +289,86 @@
 081DE3B4 081DE3C0 libc/errno
 081DE3C0 081DE640 libc/freer
 081DE640 081DE684 libc/strlen
-081DE684 081DE840 system/class_list
 081DE840 081DE858 system/interwork_glue
+
+# The data that the source of a unit gives itself (strings, tables of a function): START END NAME SECTION
+081DE860 081DE895 system/main .rodata
+081DE898 081DE89D system/heap .rodata
+081DE8A0 081DE8A5 system/unpack .rodata
+081DE8A8 081DE8B9 system/multi_link .rodata
+081DE8BC 081DE8C4 system/gbplayer .rodata
+081E3470 081E3485 system/session .rodata
+081E3490 081E3495 math/spline_path .rodata
+081E3498 081E349D system/screen_timer .rodata
+081E361C 081E3639 gfx/canvas .rodata
+081E363C 081E3679 gfx/sprite .rodata
+081E367C 081E3681 gfx/sprite_alloc .rodata
+081E3684 081E3769 field/room .rodata
+081E376C 081E3789 field/bros/bros_battle_start .rodata
+081E378C 081E3791 field/enemies/enemy_class .rodata
+081E3794 081E37A9 menu/area_map .rodata
+081E37AC 081E3809 menu/options_menu .rodata
+081E380C 081E3831 menu/game_over_screen .rodata
+081E3834 081E3861 menu/title_screen .rodata
+081E3864 081E3891 field/field_map .rodata
+081E3894 081E38B9 field/field_map_load .rodata
+081E38BC 081E38D9 battle/battle_bg .rodata
+081E38E0 081E38FD field/field_map_anim .rodata
+081E3900 081E390D gfx/ring_wipe .rodata
+081E3910 081E392D menu/menu_map .rodata
+082010DC 082010E1 battle/enemies/goomdiver .rodata
+082010E4 082010E9 battle/enemies/starkiss .rodata
+082010EC 082010F1 battle/enemies/boomerang_bro .rodata
+082010F4 082010F9 gfx/screen_wipe .rodata
+082010FC 08201184 battle/battle_engine .rodata
+08201184 082011A1 battle/battle_setup .rodata
+082011A4 082011A9 battle/tile_window .rodata
+082011AC 082011AF battle/bros/swing_bros .rodata
+082011B0 082011BD effect/battle_effects .rodata
+082011C0 082011C5 effect/view_model .rodata
+082011C8 082011CD effect/spin_model .rodata
+082011D0 082011DC effect/page_turn .rodata
+082011DC 082011ED effect/spin_mesh .rodata
+082011F0 082011F5 effect/line_window .rodata
+082011F8 082011FD effect/line_scroll .rodata
+08201200 08201205 text/text_routines .rodata
+08201218 08201255 text/text_system .rodata
+08201258 0820125D text/tile_heap .rodata
+08201260 0820126D script/script_vars .rodata
+08201270 0820128D script/field_script .rodata
+08201290 082012AD script/battle_script .rodata
+082012B0 082012C5 script/menu_script .rodata
+082012C8 082012D5 battle/battle_task .rodata
+0820204C 08202191 battle/battle_steps .rodata
+0820224C 08202269 menu/debug_menu .rodata
+0820226C 082022C5 gfx/palette_fader .rodata
+082022C8 082022DD menu/palette_test .rodata
+08203000 08203009 menu/items .rodata
+08203F78 08204026 menu/pause_menu .rodata
+08204028 08204040 menu/menu_draw .rodata
+08204040 0820404D menu/menu_open .rodata
+08211FD0 08211FD5 system/party .rodata
+08211FE0 08211FE5 system/save .rodata
+08211FE8 08212034 menu/file_select .rodata
+08212034 08212039 menu/save_slot_view .rodata
+0821203C 0821208C menu/save_menu .rodata
+08212B60 08212BF0 menu/shop .rodata
+08212BF0 08212BF5 menu/shop_open .rodata
+082135BC 08213609 menu/credits .rodata
+08213638 0821365D gfx/t3d_model .rodata
+08213660 0821366D menu/choice_screen .rodata
+08213670 08213695 minigame/minigame_start .rodata
+08213698 0821369D minigame/cart_light .rodata
+082136A0 082137B5 minigame/cart_game .rodata
+082137B8 08213885 minigame/old_cart_game .rodata
+08213888 0821388D minigame/tile_ring .rodata
+08213890 082138A5 minigame/ring_test .rodata
+082138A8 082138D9 minigame/ring_test_state .rodata
+082138DC 082138F9 minigame/common .rodata
+08213BB0 08213BDD minigame/dialog_window .rodata
+08213C60 08213CFD minigame/border_jump .rodata
+08216820 082168A5 minigame/chuckola_bounce .rodata
+08217B74 08217C09 minigame/stache_smash .rodata
+08219F98 0821A005 minigame/barrel_game .rodata
+083A0680 083A0698 gfx/sprite .data
+083A0E08 083A0E0C field/room .data

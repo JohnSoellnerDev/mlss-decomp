@@ -1,8 +1,8 @@
 #ifndef GUARD_TILE_WINDOW_H
 #define GUARD_TILE_WINDOW_H
 
-/* The window layer's tilemap manager (battle/tile_window.c). Windows draw into a RAM copy of two 32x20 BG
- * tilemaps; every run of cells they change is queued as a span, and tile_window_flush copies the spans to
+/* The window layer's tilemap manager (battle/tile_window.cpp). Windows draw into a RAM copy of two 32x20 BG
+ * tilemaps; every run of cells they change is queued as a span, and TileWindow::flush copies the spans to
  * VRAM. */
 
 #define TILE_WINDOW_SLOT_COUNT 12
@@ -50,17 +50,39 @@ struct TileWindowNode
     u32 data[3];
 };
 
-struct TileWindow
+class TileWindow
 {
+public:
     struct TileSlot slots[TILE_WINDOW_SLOT_COUNT];
     struct SpanNode spanPool[TILE_WINDOW_SPAN_COUNT];
     struct SpanNode *freeSpans;  /* unused nodes of spanPool */
-    struct SpanNode *dirtySpans; /* waiting for tile_window_flush, sorted by start */
+    struct SpanNode *dirtySpans; /* waiting for TileWindow::flush, sorted by start */
     struct TileWindowNode nodePool[TILE_WINDOW_NODE_COUNT];
     struct TileWindowNode *freeNodes;
     struct TileWindowNode *usedNodes;
-    struct TileHeap *tileHeaps[2]; /* free lists of each tilemap's tile block (battle_script_create_text) */
+    struct TileHeap *tileHeaps[2]; /* free lists of each tilemap's tile block (BattleScript::create_text) */
     u16 *tilemap;                  /* TILE_WINDOW_MAP_SIZE bytes */
+
+    TileWindow();
+    ~TileWindow();
+    void load_frames();
+    void show();
+    void free_blocks();
+    void flush();
+    void slot_set(u8 idx, u32 tilemap, u32 column, u32 row, u32 width, u32 height);
+    void slot_release(u8 idx);
+    void mark_changed(s32 start, s32 len);
+    void slot_alloc(u8 idx, u8 palette);
+    void slot_draw_frame(u8 slot, u8 rect_index, u32 kind);
+    void slot_draw_text(u8 slotIdx, u32 x, u32 y, const u8 *text, u8 color);
+    void slot_draw_number(u8 idx, u32 x, u32 y, u32 value, u8 palette, u32 align);
+    void slot_fill(u8 idx, u32 colors);
+    void slot_set_tiles(u8 slotIdx, u8 *src, u8 palette);
+    void slot_queue_tiles(u8 idx, void *tiles, u32 firstTile, u32 tileCount);
+    void fill_rows(u32 map, u16 *src, u32 rows, u32 value);
+    void copy_rect(u32 map, u32 x, u32 y, s32 w, s32 h, u16 *src, u32 add);
+    void clear_rect(u32 map, u32 x, u32 y, s32 width, s32 height);
+    void *slot_tiles(u8 idx);
 };
 
 #endif /* GUARD_TILE_WINDOW_H */

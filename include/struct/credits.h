@@ -6,6 +6,7 @@
 #include "struct/task.h"
 
 struct CreditsCue;
+struct CreditsDrawTask;
 struct MenuMap;
 struct PaletteFader;
 struct Sprite;
@@ -101,20 +102,15 @@ struct CreditsSpark
     u8 filler3;
 };
 
-struct CreditsBandFlags
+/* Four bands of the picture that scroll at their own speed: BG1's and BG2's offsets of each scanline, which
+ * HBlank DMA feeds to the registers */
+struct CreditsBands
 {
     u8 on    : 1; /* the bands scroll each frame */
     u8 fast  : 1;
     u8 onBg1 : 1; /* they are on this layer */
     u8 onBg2 : 2;
     u8 rest  : 3;
-} __attribute__((packed));
-
-/* Four bands of the picture that scroll at their own speed: BG1's and BG2's offsets of each scanline, which
- * HBlank DMA feeds to the registers */
-struct CreditsBands
-{
-    struct CreditsBandFlags flags;
     u8 filler1;
     u16 top;                     /* how far the picture has scrolled up */
     s32 scroll[4];               /* per band, 24.8 */
@@ -174,9 +170,9 @@ enum CreditsAction
 
 /* The credits after the end of the game: pictures with moving sprites, run by a script (gCreditsScript), and
  * the names that scroll over them */
-struct Credits
+class Credits : public Task
 {
-    struct Task task;
+public:
     u16 scrolls            : 1; /* the picture moves up */
     u16 printsText         : 1;
     u16 secondFlight       : 1; /* the star has flown its first path */
@@ -193,7 +189,7 @@ struct Credits
     s16 blendLeft;   /* frames */
     u16 blendFrames;
 
-    u16 trailPalette;                  /* code of the moving palette of the star (palette_anim_find) */
+    u16 trailPalette;                  /* code of the moving palette of the star (PaletteFader::anim_find) */
     u16 spriteAction[CREDITS_SPRITES]; /* what it does now: enum CreditsAction */
     u8 filler9A[0x9C - 0x9A];
 
@@ -225,7 +221,7 @@ struct Credits
     struct SplinePath path; /* the flight of the star */
     struct PaletteFader *fader;
     struct MenuMap *map;
-    struct Task *drawTask; /* draws the sparks and the sprites (credits_draw_task_step) */
+    struct CreditsDrawTask *drawTask;
     u16 fadeFrom[2][16];
     u16 tick;
     u8 filler306[0x308 - 0x306];
@@ -233,6 +229,10 @@ struct Credits
     struct CreditsCue *cue;
     struct CreditsSpark sparks[CREDITS_SPARKS];
     struct Sprite *sprites[CREDITS_SPRITES];
+
+    Credits(u8 prio, const char *tag);
+    ~Credits();
+    virtual void run();
 };
 
 #endif /* GUARD_STRUCT_CREDITS_H */

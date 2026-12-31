@@ -12,21 +12,6 @@
 /* The parameters of the field enemies' behaviours in the ROM (FieldObjAi.rec): one struct per species.
  * The four entries of an array belong to the four moods in FieldObjAi.index. */
 
-/* The parameters of an enemy's behaviour in the ROM */
-#define ENEMY_PARAMS(ai, Type) ((const struct Type *)(ai)->rec)
-
-/* The same for the sensor */
-#define ENEMY_SENSOR(ai, Type) ((const struct Type *)(ai)->sensor)
-
-/* One of the first `count` values of an array of the parameters, by chance */
-#define RANDOM_OF(values, count) (*((values) + RANDOM(count)))
-
-/* The one of the four values that belongs to the enemy's mood (FieldObjAi.index) */
-#define OF_MOOD(values, ai) (*((values) + (ai)->index))
-
-/* Where in the parameters enemy_load_wander and the like start, in u16 */
-#define PARAM_INDEX(type, member) (OFFSET_OF(type, member) / 2)
-
 /* Which groups of values follow at the start of WanderParams */
 enum WanderGroup
 {
@@ -44,13 +29,12 @@ enum WanderGroup
  * the mask are left out; the behaviours below have all of these. */
 struct WanderParams
 {
-    u16 groups; /* enum WanderGroup; bits 12-15: FieldObjEnemy.spiked */
+    u16 groups; /* enum WanderGroup; bits 12-15: Enemy.spiked */
     u16 wait[4];
     u16 speed[4];
     s8 animSpeed[4];
     s8 length[2];
-    s8 stepXChance;
-    s8 stepYChance;
+    s8 stepChance[2];
 } __attribute__((packed, aligned(2)));
 
 /* The same with the speeds in one byte each, for enemy_load_packed_wander */
@@ -61,8 +45,7 @@ struct PackedWanderParams
     s8 speed[4];
     s8 animSpeed[4];
     s8 length[2];
-    s8 stepXChance;
-    s8 stepYChance;
+    s8 stepChance[2];
 } __attribute__((packed, aligned(2)));
 
 /* A box around the enemy, turned with it, in cells. The enemies that load it with enemy_load_box_oriented
@@ -223,6 +206,14 @@ struct ChuckGuyParams
     u8 wait[4];
 };
 
+enum GoomdiverDive
+{
+    DIVE_SPEED_UP,   /* added to its speed downwards each frame */
+    DIVE_SPEED_DOWN, /* the speed it starts with */
+    DIVE_TIME,
+    DIVE_SPEED
+};
+
 /* Its shadow (the body) appears ahead of a bro, then it dives there */
 struct GoomdiverParams
 {
@@ -232,10 +223,7 @@ struct GoomdiverParams
     u8 filler22[8];
     u8 noticeTime[4];
 
-    u16 fallDelay;
-    u16 riseSpeed;
-    u16 jumpTime;
-    u16 jumpSpeed;
+    u16 dive[4]; /* enum GoomdiverDive */
     u16 returnSpeed;
 };
 
@@ -478,32 +466,5 @@ struct GunnerGuyParams
     u16 shotFallingSpeed[4];
     s8 wait[4];
 };
-
-/* Turns a struct EnemyBox into pixels */
-#define ENEMY_BOX_TO_PIXELS(box, cells)                  \
-    {                                                    \
-        (box)[BOX_LEFT] = CELL_PIXELS((cells).left);     \
-        (box)[BOX_AHEAD] = CELL_PIXELS((cells).ahead);   \
-        (box)[BOX_ABOVE] = CELL_PIXELS((cells).above);   \
-        (box)[BOX_RIGHT] = CELL_PIXELS((cells).right);   \
-        (box)[BOX_BEHIND] = CELL_PIXELS((cells).behind); \
-        (box)[BOX_BELOW] = CELL_PIXELS((cells).below);   \
-    }
-
-/* The same, one edge after the other; `edge` is a pointer to the first one. */
-#define ENEMY_EDGES_TO_PIXELS(box, edge)          \
-    {                                             \
-        (box)[BOX_LEFT] = CELL_PIXELS(*(edge));   \
-        (edge)++;                                 \
-        (box)[BOX_AHEAD] = CELL_PIXELS(*(edge));  \
-        (edge)++;                                 \
-        (box)[BOX_ABOVE] = CELL_PIXELS(*(edge));  \
-        (edge)++;                                 \
-        (box)[BOX_RIGHT] = CELL_PIXELS(*(edge));  \
-        (edge)++;                                 \
-        (box)[BOX_BEHIND] = CELL_PIXELS(*(edge)); \
-        (edge)++;                                 \
-        (box)[BOX_BELOW] = CELL_PIXELS(*(edge));  \
-    }
 
 #endif /* GUARD_STRUCT_ENEMY_PARAMS_H */

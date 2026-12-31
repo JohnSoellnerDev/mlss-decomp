@@ -7,7 +7,7 @@
  * room flags and the command tables is saved. */
 struct GameVars
 {
-    u32 words[8];           /* script variables 53-60 */
+    s32 words[8];           /* script variables 53-60 */
     u32 flags[0x1B60 / 32]; /* flags 0-0x1B5F */
     u32 roomFlags[2];       /* flags 0x1B60-0x1B8F, cleared with each room */
     u16 vars16[0x40];       /* game variables 0x1CD8-0x1D17 */
@@ -50,7 +50,6 @@ struct GameVars
 #define FLAG_RESIZE      0x207
 #define FLAG_FIREBRAND   0x208
 #define FLAG_THUNDERHAND 0x209
-#define FLAG_HAND(bro)   ((bro) + FLAG_FIREBRAND)
 #define FLAG_DASH        0x20A
 #define FLAG_SYNC        0x20B
 
@@ -66,11 +65,8 @@ struct GameVars
 #define FLAG_FLEE               0x234
 #define FLAG_HERMIE_STAR        0x297 /* Hermie has got a star for his decoration */
 
-#define FLAG_ACTIONS_OFF        0x2A2 /* the bros can do nothing with their buttons */
-#define FLAG_MENU_SCRIPT        0x700 /* for the scripts of the menus: off again when a script is stopped */
-#define FLAG_ENEMY_DEFEATED(id) ((id) + 0x960)
-#define FLAG_ROCK_BROKEN(id)    ((id) + 0x1160)
-#define FLAG_BLOCK_HIT(id)      ((id) + 0x1360) /* blocks and bean spots */
+#define FLAG_ACTIONS_OFF 0x2A2 /* the bros can do nothing with their buttons */
+#define FLAG_MENU_SCRIPT 0x700 /* for the scripts of the menus: off again when a script is stopped */
 
 #define VAR_STAR_PIECES   0x1B9A /* pieces of the Beanstar: bits 0-3: found */
 #define VAR_NEON_EGGS     0x1B9E /* bits 0-6: found */

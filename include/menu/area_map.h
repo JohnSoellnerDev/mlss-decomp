@@ -29,33 +29,39 @@ enum AreaMapState
 
 /* The map screen: a map larger than the screen, scrolled with the d-pad, with a marker
    on it and an arrow at each edge there is more map beyond. */
-struct AreaMapScreen
+class AreaMapScreen : public Task
 {
-    struct Task task;
+public:
     s16 scrollX;
     s16 scrollY;
     u16 mapWidth; /* pixels */
     u16 mapHeight;
 
-    u16 mapLayout; /* given to field_map_init */
+    u16 mapLayout; /* given to FieldMap() */
     u16 markerX;   /* on the map */
     u16 markerY;
 
     u16 room;                 /* looked up in gAreaMapTable */
     struct Sprite *arrows[4]; /* at the edges: up, right, down, left */
     struct Sprite *marker;
-    struct Task *spriteTask;
+    struct AreaMapSpriteTask *spriteTask;
     struct FieldMap *map;
     struct PaletteFader *fader; /* fades the screen in and out */
+
+    AreaMapScreen(u8 prio, const char *tag, u16 room);
+    ~AreaMapScreen();
+    virtual void run();
+    void place_sprites();
+    void clamp_scroll();
 };
 
-struct AreaMapScreen *area_map_create(struct AreaMapScreen *window, u8 prio, const u8 *tag, u16 room);
-void area_map_update(struct AreaMapScreen *window);
-void area_map_place_sprites(struct AreaMapScreen *window);
-void area_map_draw_sprites(void);
-void area_map_clamp_scroll(struct AreaMapScreen *window);
-void area_map_destroy(struct AreaMapScreen *window, u32 flags);
-void area_map_sprite_task_destroy(struct Task *task, u32 flags);
-struct Task *area_map_sprite_task_create(struct Task *task, u8 prio, const u8 *tag);
+/* Draws the sprites of the area map */
+class AreaMapSpriteTask : public Task
+{
+public:
+    AreaMapSpriteTask(u8 prio, const char *tag);
+    ~AreaMapSpriteTask();
+    virtual void run();
+};
 
 #endif /* GUARD_MENU_AREA_MAP_H */

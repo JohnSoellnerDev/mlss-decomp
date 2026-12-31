@@ -30,7 +30,4 @@ enum HomingBatState
     HOMING_BAT_DONE,
 };
 
-u32 cart_ground_bat_update(struct CartObj *obj, void *view, s16 gravity, u32 unused, u8 msg);
-u32 cart_homing_bat_update(struct CartObj *obj, u32 unused, u16 gravity, s32 *scrollX, u8 msg);
-
 #endif /* GUARD_MINIGAME_CART_BATS_H */

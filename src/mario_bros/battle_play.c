@@ -237,9 +237,7 @@ void mb_battle_load(void)
         m4a_song_start(scene->song);
 }
 
-void mb_battle_nop(void)
-{
-}
+void mb_battle_nop(void) {}
 
 /* The screen fades out with the result on it, then the next course of the group is loaded. */
 void mb_battle_next_round(void)

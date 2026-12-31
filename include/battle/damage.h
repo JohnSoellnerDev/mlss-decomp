@@ -25,9 +25,6 @@ struct Actor;
 #define HIT_ATTACK      0x7F /* mask of all of the above */
 #define HIT_BROS_ATTACK (HIT_BROS | 0x80)
 
-#define HIT_STEP(n)       ((n) << 8) /* solo: 0 badly timed, 1 well timed; bros: which hit of the attack */
-#define HIT_GET_STEP(hit) (((hit) >> 8) & 0xF)
-
 /* ... what it is to the target (PartTemplate.reaction, neither: a hand; PartTemplate.element) ... */
 #define HIT_AS_JUMP   0x1000
 #define HIT_AS_HAMMER 0x2000
@@ -38,7 +35,7 @@ struct Actor;
 #define HIT_PIERCES       0x10000 /* spikes don't hurt the hero, the hit counts double instead */
 #define HIT_REACHES       0x20000 /* also hits a target that would get out of the way */
 #define HIT_AVOIDED_WAITS 0x40000 /* a target that got out of the way goes on to actor_spring_home_delayed */
-#define HIT_LANDS_ON      0x80000 /* the hero lands on the target (World.hitFlags.landedOn) */
+#define HIT_LANDS_ON      0x80000 /* the hero lands on the target (World.landedOn) */
 
 /* mask of the next six: the status it inflicts, or the item it gets out of the target */
 #define HIT_EXTRA           0x3F00000
@@ -55,7 +52,6 @@ struct Actor;
 #define HIT_COUNTER_JUMP (HIT_JUMP | HIT_COUNTER | HIT_AS_JUMP | HIT_REACHES | HIT_POPUP_ON_BODY)
 #define HIT_COUNTER_HAMMER \
     (HIT_HAMMER | HIT_COUNTER | HIT_AS_HAMMER | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_GROUND)
-#define HIT_BY(hero) ((hero)->part->id == PART_ID_MARIO ? HIT_MARIO : HIT_LUIGI)
 
 /* How the number over the target looks (Actor.popupKind) */
 enum HitPopup
@@ -83,8 +79,5 @@ u32 poison_hurt(struct Actor *actor);
 /* Takes `amount` off the HP of the target's part and records the hit in the target. */
 void hit_apply(struct Actor *attacker, struct Actor *target, s32 amount, s32 row, s32 popupX, s32 popupZ,
                s32 popupKind);
-void hit_apply_to_bro(struct Actor *attacker, struct Actor *target, s32 damage, s32 pose, s32 popupX,
-                      s32 popupZ, s32 popupKind);
-s32 bro_attack_damage(struct Actor *obj, struct Actor *target, s32 hit);
 
 #endif /* GUARD_BATTLE_DAMAGE_H */

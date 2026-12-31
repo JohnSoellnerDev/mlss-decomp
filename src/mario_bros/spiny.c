@@ -298,7 +298,7 @@ void mb_spiny_walk(struct MbActor *actor)
     actor->priority = 2;
     vy += ENEMY_GRAVITY;
 
-    if (X_LEAVES_FIELD(x + vx))
+    if (x + vx < -(FIELD_MARGIN << 8) || x + vx > (FIELD_WIDTH - FIELD_MARGIN) << 8)
     {
         if (actor->edgeTimer != 0)
         {

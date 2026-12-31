@@ -81,6 +81,8 @@ void mb_battle_winner_name(void)
 {
     struct MbBattleResult *result = gMb.game->result;
     u16 timer = gMb.game->timer;
+    u16 keys;
+    u8 i;
 
     mb_draw_field();
     mb_result_flash_coins();
@@ -148,6 +150,8 @@ void mb_battle_result_hold(void)
 {
     struct MbBattleResult *result = gMb.game->result;
     u16 timer = gMb.game->timer;
+    u16 keys;
+    u8 i;
 
     mb_draw_stage_title(25, 88, result->titleY);
     mb_draw_field();
@@ -385,6 +389,8 @@ void mb_battle_total_slide_in(void)
 {
     struct MbBattleResult *result = gMb.game->result;
     u16 timer = gMb.game->timer;
+    u16 keys;
+    u8 i;
 
     mb_battle_anim_wall();
 
@@ -484,33 +490,12 @@ void mb_battle_champion_check(void)
     }
 }
 
-static inline u16 pressed_by_anybody(void)
-{
-    u16 keys = 0;
-    u8 i;
-
-    for (i = 0; i <= gMb.game->playerMax; i++)
-        keys |= gMb.playerKeys[i][KEYS_PRESSED];
-
-    return keys;
-}
-
-static inline void close_result(struct MbBattleResult *result)
-{
-    m4a_song_start(SONG_CONFIRM);
-    mb_heap_free(&gMb.heap, gMb.game->stageTitle);
-    gMb.game->stageTitle = NULL;
-    mb_heap_free(&gMb.heap, result);
-    gMb.game->result = NULL;
-    gMb.bldcnt = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
-
-    gMb.phase = BATTLE_NEXT_ROUND;
-}
-
 /* One of the players starts the next round. */
 void mb_battle_press_start(void)
 {
     struct MbBattleResult *result = gMb.game->result;
+    u16 keys;
+    u8 i;
 
     mb_draw_total_title(100, 8);
     mb_result_draw_table(0, RESULT_VIEW_LOCAL_BLINK);
@@ -518,8 +503,21 @@ void mb_battle_press_start(void)
 
     if (gMb.frameCounter & 0x10)
         mb_result_draw_press_start(76);
-    if (pressed_by_anybody() & (A_BUTTON | START_BUTTON))
-        close_result(result);
+    keys = 0;
+    for (i = 0; i <= gMb.game->playerMax; i++)
+        keys |= gMb.playerKeys[i][KEYS_PRESSED];
+
+    if (keys & (A_BUTTON | START_BUTTON))
+    {
+        m4a_song_start(SONG_CONFIRM);
+        mb_heap_free(&gMb.heap, gMb.game->stageTitle);
+        gMb.game->stageTitle = NULL;
+        mb_heap_free(&gMb.heap, result);
+        gMb.game->result = NULL;
+        gMb.bldcnt = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
+
+        gMb.phase = BATTLE_NEXT_ROUND;
+    }
 }
 
 void mb_battle_champion(void)
@@ -544,6 +542,8 @@ void mb_battle_try_again(void)
 {
     struct MbBattleResult *result = gMb.game->result;
     u16 timer = gMb.game->timer;
+    u16 keys;
+    u8 i;
 
     mb_draw_total_title(100, 8);
     mb_result_draw_table(0, RESULT_VIEW_CHAMPION);
@@ -559,6 +559,19 @@ void mb_battle_try_again(void)
         return;
     }
 
-    if (pressed_by_anybody() & (A_BUTTON | START_BUTTON))
-        close_result(result);
+    keys = 0;
+    for (i = 0; i <= gMb.game->playerMax; i++)
+        keys |= gMb.playerKeys[i][KEYS_PRESSED];
+
+    if (keys & (A_BUTTON | START_BUTTON))
+    {
+        m4a_song_start(SONG_CONFIRM);
+        mb_heap_free(&gMb.heap, gMb.game->stageTitle);
+        gMb.game->stageTitle = NULL;
+        mb_heap_free(&gMb.heap, result);
+        gMb.game->result = NULL;
+        gMb.bldcnt = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
+
+        gMb.phase = BATTLE_NEXT_ROUND;
+    }
 }

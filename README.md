@@ -1,9 +1,9 @@
 # Mario & Luigi: Superstar Saga (GBA) – decompilation
 
 A matching decompilation of *Mario & Luigi: Superstar Saga* for the Game Boy Advance, European
-release (`A88P`, English/French/German/Spanish/Italian). The C code here compiles, with the
-same compiler the game was built with (agbcc, from Nintendo's GBA SDK), to a ROM that is
-byte-for-byte identical to the original.
+release (`A88P`, English/French/German/Spanish/Italian). The game was written in C++, and so is the code here (its
+libraries and the second program on the cartridge are C). It compiles, with the compiler the game was built with
+(the GCC 2.95 of Nintendo's GBA SDK), to a ROM that is byte-for-byte identical to the original.
 
 ![Code](https://git.johnsoellner.me/swoopy/mlss/raw/branch/progress/badge-code.svg) ![Functions](https://git.johnsoellner.me/swoopy/mlss/raw/branch/progress/badge-functions.svg) ![Complete units](https://git.johnsoellner.me/swoopy/mlss/raw/branch/progress/badge-complete.svg)
 
@@ -11,7 +11,7 @@ byte-for-byte identical to the original.
 
 ![Progress over time: the share of matched code and the fuzzy match after every push](https://git.johnsoellner.me/swoopy/mlss/raw/branch/progress/history.svg)
 
-The code is complete: all of it is C, or assembly where the original was assembly. The work now is to make it read
+The code is complete: all of it is C++ or C, or assembly where the original was assembly. The work now is to make it read
 the way its developers would have written it. What still comes from the ROM is data. CI rebuilds the ROM and redraws
 the pictures after every push; every block of the map is one source file, its area the size of its code.
 
@@ -21,7 +21,7 @@ started like a cartridge of its own and is also what the console sends to others
 links it first and puts it into the ROM of the main game.
 
 This repository contains **nothing of the game**: no ROM, no graphics, music or text, and none of
-its code. The original assembly that the C is compared against is generated from your own copy
+its code. The original assembly that the source is compared against is generated from your own copy
 of the game when you configure the build.
 
 | ROM | SHA-1 |
@@ -33,7 +33,7 @@ of the game when you configure the build.
 Linux (x86-64) with a C compiler, `make`, `curl`, `git`, `xz`, `unzip` and Python 3.
 
 ```sh
-tools/setup.sh                 # agbcc, binutils, ninja, objdiff, capstone into tools/ (a few minutes, once)
+tools/setup.sh                 # agbcc, agbcp, binutils, ninja, objdiff, capstone into tools/ (a few minutes, once)
 cp /path/to/your/rom.gba baserom.gba
 python3 configure.py           # the first time also disassembles the ROM into asm/ (up to a minute)
 tools/bin/ninja                # builds mlss.gba and checks it: "mlss.gba: OK (fa2314c2…)"
@@ -69,13 +69,12 @@ OK), `tools/bin/ninja report` writes the progress report `build/report.json`,
 | `config/symbols.txt` | Names of functions, data and RAM variables with their addresses. |
 | `config/mario_bros/` | The same two files for *Mario Bros.*, whose variables lie at the same addresses in RAM. |
 | `configure.py` | Writes `build.ninja`, the linker script and `objdiff.json`, and `asm/` when `config/` changed. |
-| `asm/UNIT/FUNC.s` | The original assembly of every function: what the C is compared against. Generated from `baserom.gba` by `configure.py` and not part of the repository. |
+| `asm/UNIT/FUNC.s` | The original assembly of every function: what the source is compared against. Generated from `baserom.gba` by `configure.py` and not part of the repository. |
 | `tools/` | Toolchain setup, compiler wrapper, ROM check, `asmdiff.py`, `rename.py`, the disassembler that generates `asm/`. |
 
-The original names of files, functions and variables are not known. The code lies in the ROM in the order of the
-original files, but nothing says where one ends; the borders here are drawn where the subject changes. One hint
-helps: many stretches end with their shortest functions, in the reverse order of the code they belong to. Those
-were probably inline functions, which the compiler puts at the end of a file.
+The original names of files, functions and variables are not known. The borders of the files are: the compiler
+puts the small functions of a file at its end, in the reverse order of the source, and so every such run in the
+ROM closes one original file.
 
 ## Contributing
 
@@ -90,14 +89,14 @@ Gitea workflow `.gitea/workflows/progress.yml` publishes them on the `progress` 
 
 ## Use of AI
 
-Most of the C code in this repository was written with the help of AI models (Claude, by
+Most of the code in this repository was written with the help of AI models (Claude, by
 Anthropic), working function by function under a human who coordinates the work and reviews
 what goes in. The rule for what counts as decompiled does not change with that: a function is
-only done when the compiled C is byte-for-byte identical to the original, which the build checks
+only done when the compiled code is byte-for-byte identical to the original, which the build checks
 for the whole ROM. Names, comments and struct layouts are educated guesses and can be wrong;
 corrections are welcome.
 
 ## Thanks
 
-[pret](https://github.com/pret) for agbcc and the conventions this project follows, encounter
-for objdiff.
+[pret](https://github.com/pret) for agbcc and the conventions this project follows, notyourav for its C++
+compiler, encounter for objdiff.

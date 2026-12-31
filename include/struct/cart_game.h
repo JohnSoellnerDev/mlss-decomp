@@ -3,10 +3,11 @@
 
 #include "global.h"
 #include "struct/task.h"
-#include "struct/tile_ring.h"
+#include "minigame/tile_ring.h"
 #include "struct/vec.h"
 
 struct CartCounter;
+struct CartDrawTask;
 struct CartLight;
 struct CartTitle;
 struct SlideBanner;
@@ -23,15 +24,7 @@ enum CartGameFlags
     CART_FLAG_ENDLESS = 0x20, /* game modes above 5: all levels in a row */
 };
 
-/* CartGame.tileBufs: the ground of each brother, and the layer behind them */
-enum CartLayer
-{
-    MARIO_GROUND,
-    LUIGI_GROUND,
-    CART_BACK,
-};
-
-/* What a frame of the level came to (cart_game_update_objects) */
+/* What a frame of the level came to (CartGame::update_objects) */
 enum CartResult
 {
     CART_PLAYING,
@@ -43,18 +36,20 @@ enum CartResult
 #define CART_OBJS 256
 
 /* The mine cart game. Positions and scrolls are 24.8 fixed point. */
-struct CartGame
+class CartGame : public Task
 {
-    struct Task task;
-    struct TileRing tileBufs[3]; /* BG1 (Mario's ground), BG3 (Luigi's ground), BG0 */
+public:
+    struct TileRing marioGround; /* BG1 */
+    struct TileRing luigiGround; /* BG3 */
+    struct TileRing back;        /* BG0 */
     s32 bg1OffsetX;              /* added to the camera's scroll */
     s32 bg1OffsetY;
     s32 bg3OffsetX; /* BG0 scrolls at a quarter of it */
     s32 bg3OffsetY;
 
     struct CartObj *objects[CART_OBJS]; /* NULL where free; the heroes are the first two */
-    struct CartObj *mario;
-    struct CartObj *luigi;
+    struct CartHero *mario;
+    struct CartHero *luigi;
     struct CartTitle *title;
     struct SlideBanner *clearBanner;
     struct DialogWindow *window;
@@ -84,11 +79,29 @@ struct CartGame
     s16 levelRecord; /* the records read at setup (script vars 0x1CDF / 0x1CE0) */
     s16 diamondRecord;
 
-    s16 cooldownSound;  /* sound id last started by cart_game_play_sound; 0 once its cooldown ends */
-    s16 cooldownFrames; /* frames left on that sound's cooldown (cart_game_play_sound sets 0x5A) */
+    s16 cooldownSound;  /* sound id last started by CartGame::play_sound; 0 once its cooldown ends */
+    s16 cooldownFrames; /* frames left on that sound's cooldown (CartGame::play_sound sets 0x5A) */
     s16 diamonds;       /* the counter's value at the end of the last level */
     u8 filler1F2E[2];
-    struct Task *drawTask; /* runs cart_draw_task_update */
+    struct CartDrawTask *drawTask;
+
+    CartGame(u8 prio, const char *tag);
+    ~CartGame();
+    virtual void run();
+    void load_level();
+    void free_level();
+    s32 update_objects();
+    void light_mario();
+    void move_light();
+    void center_camera();
+    s32 find_free_slot();
+    struct CartObj *spawn(const struct CartSpawn *spawn);
+    struct CartObj *find_obj(s32 kind);
+    struct CartObj *find_variant(s32 kind, s32 variant);
+    void set_step(struct CartStep *step);
+    void play_sound_once(s32 sound);
+    void update_sound();
+    void set_stopped(u32 stopped);
 };
 
 extern struct CartGame *gCartGame;

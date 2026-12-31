@@ -30,16 +30,4 @@ enum BlockKind
     BEAN_SPOT_HIDDEN = 0xC0
 };
 
-struct FieldObj *block_init(struct FieldObj *block, u32 def, u32 index);
-struct FieldObj *block_init_from_map(struct FieldObj *block, struct BlockDef *def, u16 blockId, u32 unused,
-                                     u32 index);
-void block_create_sprites(struct FieldObj *block, const u16 *spriteIds, const u16 *animIds, void *codes);
-void block_save_sprite(struct FieldObj *block);
-bool block_roll_drop(struct FieldObj *block, u32 broIndex);
-void block_refill(struct FieldObj *block);
-void block_use_up(struct FieldObj *block);
-void block_step_anim(struct FieldObj *block, u32 frame);
-void block_start_bump(struct FieldObj *block);
-void block_show_sprite(struct FieldObj *block);
-
 #endif /* GUARD_FIELD_HIT_BLOCK_H */

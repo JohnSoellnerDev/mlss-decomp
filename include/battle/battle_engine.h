@@ -16,18 +16,10 @@ struct TaskNode *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind
 
 #define HIT_EFFECT_DEFAULT 0x193 /* Actor.hitEffect of a hit without one of its own */
 
-void number_popup_fly_right(struct TaskNode *task);
-void number_popup_rest_right(struct TaskNode *task);
-struct TaskNode *number_popup_left(u32 value, s32 x, s32 y, s32 z, s32 kind);
-void number_popup_fly_left(struct TaskNode *task);
-void number_popup_rest_left(struct TaskNode *task);
-
 struct TaskNode *heal_popup_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag);
 void heal_popup_fly_off(struct TaskNode *task);
-void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred);
 struct RasterNode *raster_line_add(void *handler, s32 line, void *frameFn);
 void battle_vblank(void);
-void raster_irq_vcount(void);
 
 void actor_show_number(struct Actor *obj, s32 value, s32 kind, s32 x, s32 y, s32 z);
 void actor_show_hit(struct Actor *obj);
@@ -35,8 +27,6 @@ void hero_hurt_start(struct Actor *obj, s32 status);
 void hero_hurt_end(struct TaskNode *task);
 void hero_ko_start(struct TaskNode *task);
 
-void contact_check_hero(struct Actor *obj, struct Actor *part);
-s32 contact_check_tool(struct Actor *obj, struct Actor *part);
 void contact_list_update(void);
 s32 draw_actor_box(struct Actor *obj, s32 slot);
 
@@ -114,28 +104,18 @@ void bros_undim_background(void);
 void contact_list_remove(struct Actor *obj);
 void contact_list_add(struct Actor *obj, ContactHandler handler);
 void contact_list_add_enemy(struct Actor *obj);
-void hero_dropped_start(struct Actor *obj);
-void hero_ko_move(struct TaskNode *task);
-void hero_hurt_step(struct TaskNode *task);
-void enemy_hurt_wait(struct TaskNode *task);
 
 void battle_fade_hold(void);
 void battle_fade_resume(u32 reverse, s32 unused);
 void battle_fade_start(u32 kind, u16 colour, u32 frames, u16 bgMask, u16 objMask);
 void battle_fade_start_background(u32 kind, u16 colour, u32 frames);
-s32 in_hblank(void);
-void raster_frame_nop(void);
 void draw_number(u32 digits, s32 x, s32 y, u32 palette, u32 centred);
 
-void heal_popup_wait(struct TaskNode *task);
-void number_popup_wait_left(struct TaskNode *task);
-void number_popup_wait_right(struct TaskNode *task);
-void oam_nodes_copy_affine(struct OamNode *row, u32 count, u32 layer);
 void oam_nodes_copy(struct OamNode *row, u32 count);
 
 struct DrawNode *draw_node_take_for_actor(struct Actor *actor);
 struct DrawNode *draw_node_take(void);
-u8 *fixed_actor(u32 slot);
+struct Actor *fixed_actor(u32 slot);
 struct SpriteNode *sprite_node_release(struct SpriteNode *node);
 struct SpriteNode *sprite_node_alloc(s32 x, s32 y, s32 z);
 struct SpriteNode *sprite_node_alloc_empty(void);
@@ -153,13 +133,12 @@ void part_rings_join(struct ActorPart *head_a, struct ActorPart *head_b);
 void part_leave_ring(struct ActorPart *head);
 
 void actor_start_motion_task(struct Actor *obj);
-void actor_motion_task(struct TaskNode *task);
-void *vblank_task_add(void *fn, void *obj);
-void *late_task_add(void *fn, void *obj);
-void *draw_task_add(void *fn, void *obj);
-void *model_task_add(void *fn);
-void *blocking_task_add(void *fn);
-void *task_list_add(struct TaskNode **list, void *fn);
+struct TaskNode *vblank_task_add(void *fn, void *obj);
+struct TaskNode *late_task_add(void *fn, void *obj);
+struct TaskNode *draw_task_add(void *fn, void *obj);
+struct TaskNode *model_task_add(void *fn);
+struct TaskNode *blocking_task_add(void *fn);
+struct TaskNode *task_list_add(struct TaskNode **list, void *fn);
 void run_task_list(struct TaskNode **list);
 
 void hero_dropped_fall(struct Actor *obj);
@@ -167,7 +146,5 @@ void hero_ko_lie(struct TaskNode *task);
 bool hero_hurt_fall(struct Actor *obj);
 void hero_hurt_land(struct TaskNode *task);
 void heal_popup_rise(struct TaskNode *task);
-void hero_dropped_lie(struct Actor *obj);
-void heal_popup_rest(struct TaskNode *task);
 
 #endif /* GUARD_BATTLE_BATTLE_ENGINE_H */

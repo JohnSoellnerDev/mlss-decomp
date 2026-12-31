@@ -3,14 +3,6 @@
 
 #include "global.h"
 
-struct SpriteNodeFlags
-{
-    u8 unused0 : 4;
-    u8 mode    : 2; /* OAM mode of the sprite placed here (attr0 bits 10-11) */
-    u8 flip    : 1; /* placed mirrored */
-    u8 hidden  : 1; /* not drawn */
-} __attribute__((packed));
-
 /* A point of a draw chain (struct DrawNode): one of the world's 0x1C-byte nodes (World.nodePool),
  * taken by sprite_node_alloc and given back by sprite_node_release. */
 struct SpriteNode
@@ -26,7 +18,10 @@ struct SpriteNode
     s16 life; /* frames left; 0: gone */
     s16 turn; /* for the movement routine's own use: outward speed or random factor */
     u8 filler1A;
-    struct SpriteNodeFlags flags;
+    u8 unused0 : 4;
+    u8 mode    : 2; /* OAM mode of the sprite placed here (attr0 bits 10-11) */
+    u8 flip    : 1; /* placed mirrored */
+    u8 hidden  : 1; /* not drawn */
 };
 
 /* An entry of the world's draw list (World.nodeUsed; draw_node_take takes it from World.nodeFree):
@@ -37,8 +32,8 @@ struct DrawNode
     struct DrawNode *next;
 
     struct Sprite *sprite;
-    struct SpriteNode *chain; /* the first point is mostly the owner itself (ACTOR_NODE) */
-    u8 layer    : 5; /* nonzero: drawn on an OAM layer of its own (set from gWorld->affine.affineNext,
+    struct SpriteNode *chain; /* the first point is mostly the owner itself */
+    u8 layer    : 5;          /* nonzero: drawn on an OAM layer of its own (set from gWorld->affineNext,
                       * then the layer it got each frame); 0: drawn on the shared rows */
     u8 noShadow : 1;
     u8 rest     : 2;

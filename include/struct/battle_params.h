@@ -35,7 +35,7 @@ enum BattleParty
     PARTY_LUIGI_ALONE
 };
 
-/* What a battle is started with (battle_task_init gets the room's copy), and its result */
+/* What a battle is started with (BattleTask() gets the room's copy), and its result */
 struct BattleParams
 {
     u16 battle; /* entry of gBattles */
@@ -118,10 +118,10 @@ struct PaletteFader;
 
 /* The background of a battle: two layers of metatiles (BG0 and BG1), BG1 the ground that follows the
  * camera, BG0 with its own parallax or drift. */
-struct BattleMap
+class BattleBackground : public Task
 {
-    struct Task task;
-    s16 phase;    /* loading phase, -4 to 0 (battle_bg_step) */
+public:
+    s16 phase;    /* loading phase, -4 to 0 (BattleBackground::run) */
     u16 selector; /* the map's row in gBattleBgs */
 
     s16 moveX; /* pixels the camera moves this frame */
@@ -149,10 +149,48 @@ struct BattleMap
     u8 paletteAnims[4];         /* their slots in the fader */
     u8 animLock;                /* stops the tile animations */
     u8 filler771[0x774 - 0x771];
+    BattleBackground(u8 prio, const char *tag, u16 selector, s16 x, s16 y, struct PaletteFader *fader);
+    ~BattleBackground();
+    virtual void run();
+    void draw();
+    void load_layouts();
+    void draw_layers();
+    void draw_metatile(u16 layer, s16 col, s16 row, u16 tile);
+    void write_scroll();
+    void move(s32 x, s32 y);
+    void load_metatiles();
+    void load_rect_anims();
+    void step_rect_anims();
+    void put_rect(u16 layer, u16 *rect);
+    void step_tile_anims();
+    void upload_tiles(u16 tileSlot, u8 tileCount, u16 tileset);
+    void load_tile_anims();
+    void start_palette_anims();
+};
+
+/* The map a battle takes place on */
+class BattleMap : public BattleBackground
+{
+public:
     s16 cameraX;
     s16 cameraY;
     s16 targetX; /* where the camera moves next */
     s16 targetY;
+
+    BattleMap(u8 prio, const char *tag, u8 cfg, s16 x, s16 y, u32 ptr);
+    BattleMap(u8 prio, const char *tag, u8 cfg, u32 ptr);
+    ~BattleMap();
+    void scroll();
+    void place_actor_sprite(struct Actor *obj);
+    s16 camera_x();
+    s16 camera_y();
+    void set_camera(s32 x, s32 y);
+    void move_camera(s32 dx, s32 dy);
+    void place_sprite(struct Sprite *sprite, u32 x, u32 y, u32 z, u32 unused);
+    void place_sprite_flat(struct Sprite *sprite, s32 x, s32 y, s32 z);
+    void world_to_screen(s32 *x, s32 *y, s32 *z, u32 hide);
+    void point_to_screen(s32 *x, s32 *y, s32 *z, u32 e);
+    void screen_to_map(s32 *x, s32 *y);
 };
 
 extern const struct BattleEntry gBattles[];

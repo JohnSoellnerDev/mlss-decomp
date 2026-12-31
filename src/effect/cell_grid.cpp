@@ -1,0 +1,112 @@
+/* The task that uncovers the screen: squares cover it and turn away, one diagonal after the other. */
+
+#include "global.h"
+#include "battle/battle_engine.h"
+#include "effect/model_defs.h"
+#include "effect/models.h"
+#include "struct/map_units.h"
+#include "struct/obj_list_head.h"
+#include "struct/sys.h"
+#include "struct/task.h"
+#include "struct/vec.h"
+#include "system/heap.h"
+#include "system/ram_routines.h"
+#include "system/task.h"
+
+CellGrid::~CellGrid()
+{
+    if (flag != NULL)
+        *flag = 0;
+}
+
+/* Turns the squares of the grid one diagonal after the other. The squares of a diagonal share a matrix. */
+void CellGrid::run()
+{
+    s32 frame = this->frame;
+    s32 tile = this->tile;
+    u32 palette = this->palette;
+    s32 cols = this->cols;
+    s32 rows = this->rows;
+    s32 speed = this->speed;
+    s32 stagger = this->stagger;
+    s32 cellW = (cols + SCREEN_WIDTH - 1) / cols;
+    s32 cellH = (rows + SCREEN_HEIGHT - 1) / rows;
+    u32 visible = 0; /* a bit per matrix */
+    s32 k;           /* the matrix */
+
+    if (speed != 0)
+        this->frame = frame + 1;
+
+    for (k = 33 - (cols + rows); k < 32; k++)
+    {
+        s32 angle = frame * speed + k * stagger - stagger * 32;
+
+        if (angle <= 0)
+        {
+            struct OamAffineParams *affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + k;
+
+            affine->pa = DIV(FIXED(32), cellW);
+            affine->pb = 0;
+            affine->pc = 0;
+            affine->pd = DIV(FIXED(32), cellH);
+            visible |= 1 << k;
+        }
+        else if (angle < 64)
+        {
+            struct OamAffineParams *affine;
+            s32 t = COSINE(angle);
+            s32 a = cellW * (t + FIXED(1)) / 2;
+            s32 c = (t - FIXED(1)) * cellH / 2;
+            s32 b = cellW * (t - FIXED(1)) / 2;
+            s32 d = (t + FIXED(1)) * cellH / 2;
+
+            t = (a * d - c * b) / 256; /* the determinant */
+
+            d = DIV((d * 31) << 8, t);
+            b = DIV((b * -31) << 8, t);
+            c = DIV((c * -31) << 8, t);
+            a = DIV((a * 31) << 8, t);
+
+            affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + k;
+            affine->pa = d;
+            affine->pb = b;
+            affine->pc = c;
+            affine->pd = a;
+            visible |= 1 << k;
+        }
+    }
+
+    if (visible == 0)
+    {
+        delete this;
+    }
+    else
+    {
+        u16 *oam = gSys.oamCur;
+        u32 attr2 = OAM_PALETTE(palette) | tile;
+        s32 row;
+        s32 col;
+        s32 x;
+        s32 y;
+
+        for (row = 0, y = (cellH - 32) / 2; row < rows; row++, y += cellH)
+        {
+            y = OAM_Y(y);
+            for (col = 0, x = (cellW - 32) / 2; col < cols; col++, x += cellW)
+            {
+                s32 diagonal = 31 - (row + col);
+
+                if ((1 << diagonal) & visible)
+                {
+                    x = OAM_X(x);
+                    oam[0] = y | OAM_AFFINE_ON;
+                    oam[1] = x | OAM_SIZE(2) | OAM_MATRIX(diagonal);
+                    oam[2] = attr2;
+                    oam += 4;
+                }
+            }
+        }
+
+        gSys.oamCur = oam;
+    }
+}

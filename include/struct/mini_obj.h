@@ -2,21 +2,10 @@
 #define GUARD_STRUCT_MINI_OBJ_H
 
 #include "global.h"
-#include "struct/vtable.h"
 #include "struct/task.h"
 #include "struct/vec.h"
 
 struct Sprite;
-
-/* The class table of the minigames' objects and lists: a destructor is all they have. */
-struct MiniObjClass
-{
-    struct ClassInfo info;
-    OBJ_METHOD(void, destroy, void *obj, u32 flags);
-};
-
-/* Destroys an object with such a class and frees it. */
-#define MINI_OBJ_DELETE(obj) CLASS_CALL((obj)->vtable, obj, destroy, 3)
 
 /* The next step of an object's script (MiniObj.state) */
 enum MiniObjState
@@ -83,11 +72,6 @@ enum MiniBroSprite
     SPRITE_MINI_LUIGI_YES = 0x107D
 };
 
-/* The tiles and the tile maps of a sprite, for all of its animations */
-#define LOAD_SPRITE(bank, sprite)           \
-    sprite_load_tiles(bank, sprite, -1, 1); \
-    sprite_load_tile_map(bank, sprite, -1, 1)
-
 /* MiniObj.frame of Mario and Luigi: the way they face, in eighths of a turn */
 enum MiniBroDirection
 {
@@ -98,17 +82,25 @@ enum MiniBroDirection
 };
 
 /* MiniObj.anim of Mario and Luigi */
-#define MINI_BRO_STAND 0
-#define MINI_BRO_WALK  1
+#define MINI_BRO_WALK 1
 
-/* An object of the minigames: a sprite with its shadow that a script moves around. Positions are in
- * 1/256 px; z goes into the screen and gives the depth, y and jumpY are heights (negative is up). */
-struct MiniObj
+/* What a MiniObjList holds */
+class MiniObjBase
 {
+public:
     s32 kind;
     struct MiniObj *prev; /* in its MiniObjList */
     struct MiniObj *next;
-    const struct MiniObjClass *vtable;
+
+    MiniObjBase(u32 value);
+    virtual ~MiniObjBase();
+};
+
+/* An object of the minigames: a sprite with its shadow that a script moves around. Positions are in
+ * 1/256 px; z goes into the screen and gives the depth, y and jumpY are heights (negative is up). */
+class MiniObj : public MiniObjBase
+{
+public:
     struct Sprite *sprite;
     struct Sprite *shadow;
 
@@ -118,7 +110,7 @@ struct MiniObj
     s32 jumpY;          /* height offset, negative is up */
 
     u32 state;         /* enum MiniObjState */
-    const s16 *script; /* what mini_obj_run_script runs, NULL: nothing */
+    const s16 *script; /* what MiniObj::run_script runs, NULL: nothing */
     u16 scriptPos;     /* the next word of it */
     s16 duration;
     s16 time;  /* frames done of `duration` */
@@ -136,36 +128,132 @@ struct MiniObj
     u32 jumpCurve;
     const u8 *records; /* the first sprite record of each animation */
     const u8 *frames;  /* the record of each step, the top bit mirrors it */
+
+    MiniObj(u32 kind);
+    virtual ~MiniObj();
+
+    u32 get_kind()
+    {
+        return kind;
+    }
+
+    struct MiniObj *get_prev()
+    {
+        return prev;
+    }
+
+    struct MiniObj *get_next()
+    {
+        return next;
+    }
+
+    s32 get_x()
+    {
+        return pos.x;
+    }
+
+    s32 get_height()
+    {
+        return pos.y + jumpY;
+    }
+
+    s32 get_z()
+    {
+        return pos.z;
+    }
+
+    s32 get_screen_y()
+    {
+        return pos.y + jumpY + pos.z;
+    } /* the line of the screen at which it is drawn */
+
+    void set_records(const u8 *records);
+    void create_sprite(u32 bank, u32 index, u32 withSize, u32 anim, u32 prio);
+    void create_shadow(u32 bank, u32 spriteIndex, u32 withSize, u32 recordId, u32 prio);
+    void keep_frame();
+    void set_pos(s32 x, s32 y, s32 z);
+    void show();
+    void hide();
+    bool is_done();
+    void start_script(const void *script);
+    bool run_new_script(const void *script);
+    void set_script(const void *script);
+    void place_sprites(u32 camX, u32 camY);
+    void update_shadow();
+    void update_frame();
+    bool run_script();
+    void start_jump(s32 height, s32 length, u8 oneWay);
+    void jump_step();
+    void wait(u32 frames);
+    void jump(u32 height, u32 frames, u8 oneWay);
+    void move_to(u32 x, u32 y, u32 z, u32 frames, bool eased);
+    void jump_to(u32 x, u32 y, u32 z, u32 height, u32 frames, bool eased, bool oneWay);
+    void set_state(u32 state, u32 frames);
+    void set_move(u32 x, u32 y, u32 z, bool eased);
 };
 
 /* The three miss marks of each brother in "Border Jump" */
-struct MissMarks
+class MissMarks
 {
+public:
     u32 unused;
     struct MiniObj *marks[2][3];
+
+    MissMarks();
+    ~MissMarks();
+    void show();
+    void update();
+    void take(u32 group, u32 slot);
+    void hide();
+    bool are_done();
 };
 
 #define BANNER_PARTS 3
 
 /* A line of text in the middle of the screen: the level's name with its number, or "clear" */
-struct Banner
+class Banner
 {
+public:
     u32 active;
     struct MiniObj *parts[BANNER_PARTS];
+
+    Banner();
+    ~Banner();
+    void show_level(u32 level);
+    void update();
+    void show_clear();
+    bool is_done();
 };
 
 #define NUMBER_LABEL_TEXT 3
 
 /* A number of three digits, the ones first, and its label */
-struct NumberLabel
+class NumberLabel
 {
+public:
     struct MiniObj *parts[4];
+
+    NumberLabel();
+    ~NumberLabel();
+    void show(u8 isRecord);
+    void update();
+    void hide();
+    void set_value(u32 value);
+    void flash_text();
+    bool is_done();
 };
 
-struct Timer
+class Timer
 {
+public:
     u16 limit;   /* frames to count to */
     u16 counter; /* frames counted so far */
+
+    Timer();
+    ~Timer();
+    void set(u16 frames);
+    bool tick();
+    bool is_done();
 };
 
 /* Scroller.state */
@@ -174,8 +262,9 @@ struct Timer
 #define SCROLL_LINEAR 2
 
 /* A scroll position of BG layers that moves to a target. x and y are in 1/256 px. */
-struct Scroller
+class Scroller
 {
+public:
     s32 x;
     s32 y;
     s32 targetX;
@@ -189,23 +278,40 @@ struct Scroller
     s32 state;  /* SCROLL_* */
     s32 length; /* in frames */
     s32 time;   /* frames done */
+
+    Scroller(u16 layers);
+    ~Scroller();
+    bool step();
+    void set_pos(u32 x, u32 y);
+    void scroll_to(u32 x, u32 y, u32 frames, u32 linear);
+    void glide_to(u32 x, u32 y);
+    bool is_idle();
+    void apply();
 };
 
-struct MiniObjList
+/* A list of objects that it owns */
+class MiniObjListBase
 {
+public:
     struct MiniObj *head;
     struct MiniObj *tail;
     u32 count;
-    const struct MiniObjClass *vtable;
+
+    MiniObjListBase();
+    virtual ~MiniObjListBase();
+    void append(struct MiniObj *obj);
+    void unlink(struct MiniObj *node);
+    void remove(struct MiniObj *node);
+    void clear();
 };
 
-/* The task that draws a minigame's sprites each frame, whatever the game itself does; the game is the
-   task's parent. */
-struct MiniDrawTask
+class MiniObjList : public MiniObjListBase
 {
-    struct Task task;
-    s32 scrollX;
-    s32 scrollY;
+public:
+    MiniObjList();
+    virtual ~MiniObjList();
+    s32 count_kind(u32 kind);
+    void place_sprites(u32 camX, u32 camY);
 };
 
 #endif /* GUARD_STRUCT_MINI_OBJ_H */

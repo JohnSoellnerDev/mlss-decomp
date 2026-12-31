@@ -32,7 +32,7 @@ struct DispEntry
 #define UPLOAD_CPU  1
 #define UPLOAD_DMA  2
 
-/* The numbers of a flight (battle/bros/flee.c): the heroes run while A and B are pressed, lose coins on the
+/* The numbers of a flight (battle/bros/flee.cpp): the heroes run while A and B are pressed, lose coins on the
  * way and stumble now and then */
 struct FleeTuning
 {
@@ -54,12 +54,12 @@ struct FleeTuning
  * game does) */
 struct LevelUpStats
 {
-    u16 hp     : 16;
-    u16 bp     : 16;
-    u16 pow    : 16;
-    u16 def    : 16;
-    u16 speed  : 16;
-    u16 stache : 16;
+    u32 hp     : 16;
+    u32 bp     : 16;
+    u32 pow    : 16;
+    u32 def    : 16;
+    u32 speed  : 16;
+    u32 stache : 16;
 };
 
 union LevelUpStatList
@@ -74,7 +74,7 @@ union LevelUpStatList
 struct BattleWork
 {
     struct ActorPart parts[8];          /* World.slots */
-    struct Actor fixedObjs[8];          /* taken by number: the slots 8-15 of the scripts (WORK_SLOT_ACTOR) */
+    struct Actor fixedObjs[8];          /* taken by number: the slots 8-15 of the scripts */
     struct Actor objPool[16];           /* actor_spawn */
     struct TaskNode tasks[72];          /* World.taskFree */
     struct SpriteNode spriteNodes[128]; /* World.nodePool, also the number popups */
@@ -102,7 +102,7 @@ struct BattleWork
 
     struct Vec3 points[32]; /* World.pointCount of them */
 
-    struct FleeTuning flee; /* shares its place with the tiles (WORK_TILES) */
+    struct FleeTuning flee; /* shares its place with the tiles of the page turn */
     u8 tiles[0x39A0 - sizeof(struct FleeTuning)];
 
     union
@@ -117,15 +117,9 @@ struct BattleWork
     u16 beatenIds[4]; /* gPartTemplates index of each kind of enemy beaten (World.beatenKinds) */
     u8 beatenCounts[4];
     u8 rewardCounts[4];                    /* of each item won */
-    u16 rewards[4];                        /* World.status.count of them: kind << 7 | index, sorted */
+    u16 rewards[4];                        /* World.iconCount of them: kind << 7 | index, sorted */
     void (*savedState)(struct TaskNode *); /* the battle state to go back to */
 };
-
-/* 0x39A0 bytes for tiles; World.tileBank starts at the first 32-byte boundary in it */
-#define WORK_TILES ((u8 *)&gWorkBuf->flee)
-
-/* The object of slot 8-15 of the scripts; slots 0-7 are WORLD_SLOT_ACTOR */
-#define WORK_SLOT_ACTOR(idx) (gWorkBuf->fixedObjs + (idx) - 8)
 
 extern struct BattleWork *gWorkBuf;
 

@@ -267,7 +267,7 @@ u8 mb_link_players_ready(void)
 
     for (i = LINK_PLAYERS_MAX - 1; i != 0; mask >>= 1, i--)
     {
-        if (SIO_MULTI_RECV(i) != LINK_WORD_FREE)
+        if (REG_SIOMULTI(i) != LINK_WORD_FREE)
             break;
     }
 
@@ -279,7 +279,7 @@ u8 mb_link_players_ready(void)
     ready = true;
     for (i = 1; i < gMbPlayerCount; i++)
     {
-        if (SIO_MULTI_RECV(i) != LINK_WORD_CHILD)
+        if (REG_SIOMULTI(i) != LINK_WORD_CHILD)
             ready = false;
     }
 

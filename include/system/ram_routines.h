@@ -15,9 +15,8 @@ extern u8 iwram_sqrt[];
 extern u8 iwram_div[];
 extern u8 iwram_modulo[];
 
-#define MEM_ROUTINE(type, name)           ((type)(gMemRoutines + ((u32)name - (u32)iwram_fill)))
-#define MATH_ROUTINE_AT(base, type, name) ((type)((base) + ((u32)name - (u32)iwram_sqrt)))
-#define MATH_ROUTINE(type, name)          MATH_ROUTINE_AT(gMathRoutines, type, name)
+#define MEM_ROUTINE(type, name)  ((type)(gMemRoutines + ((u32)name - (u32)iwram_fill)))
+#define MATH_ROUTINE(type, name) ((type)(gMathRoutines + ((u32)name - (u32)iwram_sqrt)))
 
 /* Fills size bytes at dst with a 32-bit value. */
 #define MEM_FILL(value, dst, size) MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(value, dst, size)
@@ -29,14 +28,12 @@ extern u8 iwram_modulo[];
 #define SQRT(x)        MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(x)
 #define UDIV(num, den) MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(num, den)
 #define UMOD(num, den) MATH_ROUTINE(u32 (*)(u32, u32), iwram_modulo)(num, den)
-#define USQRT(x)       MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(x)
 
 /* A full turn in the angles of arc_tan2, vector_angle and Sprite.rotation */
 #define FULL_TURN 0x10000
 
 /* Sine and cosine over 256 steps (1.0 = SINE_ONE). The two tables overlap in ROM (the cosine
- * table starts 64 entries into the sine table) but the code always uses them by name. Not const:
- * the original reads the entries again after stores instead of keeping them in registers. */
+ * table starts 64 entries into the sine table) but the code always uses them by name. */
 extern s16 gSineTable[];
 extern s16 gCosineTable[];
 
@@ -45,11 +42,6 @@ extern s16 gCosineTable[];
 /* The same as FIXED numbers (1.0 = 0x100), for an angle of any size */
 #define SINE(angle)   (gSineTable[(angle) & 0xFF] / 64)
 #define COSINE(angle) (gCosineTable[(angle) & 0xFF] / 64)
-
-/* From now on data is unpacked in the frame task, not at once. */
-#define QUEUE_UNPACKING()    \
-    if (gUnpackTask == NULL) \
-    gUnpackTask = unpack_queue_run
 
 /* Unpacks what is in the queue (gUnpackQueue), in the time a frame has left. As long as it is the
    gUnpackTask, submit_unpack_job queues its jobs; without one it unpacks them at once. */
@@ -67,7 +59,7 @@ void dialog_frame_routine(void);
 void dialog_frame_routine_end(void);
 void dialog_frame_draw(void);
 
-/* Start-up helpers (system/ram_routines.c). */
+/* Start-up helpers (system/ram_routines.cpp). */
 u8 *mem_routines_init(u8 *buf);
 u8 vcount_store(u8 *scanline);
 u32 atan2_angle(s32 dx, s32 dy);

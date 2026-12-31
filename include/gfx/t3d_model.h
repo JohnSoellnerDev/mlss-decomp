@@ -2,13 +2,72 @@
 #define GUARD_GFX_T3D_MODEL_H
 
 #include "global.h"
-#include "math/matrix.h"
-#include "math/vec3.h"
+
+class Mat4;
+
+/* A vector, 24.8 fixed point */
+class Vector
+{
+public:
+    s32 x;
+    s32 y;
+    s32 z;
+    s32 w; /* never used */
+
+    Vector();
+    Vector(s32 x, s32 y, s32 z);
+    Vector(Vector &v);
+    virtual ~Vector();
+    void operator=(Vector &v);
+    Vector operator+(Vector &v);
+    void operator+=(Vector &v);
+    Vector operator-(Vector &v);
+    void operator-=(Vector &v);
+    Vector operator-();
+    Vector operator*(Vector &v); /* the cross product */
+    Vector &operator*=(Vector &v);
+    Vector operator*(s32 scale);
+    Vector &operator*=(s32 scale);
+    void zero();
+    s32 dot(Vector &v);
+    Vector &cross(Vector &a, Vector &b);
+    Vector &cross(Vector &v);
+    s32 length();
+    void normalize();
+    Vector &operator*=(Mat4 &m);
+    Vector operator*(Mat4 &m);
+};
+
+/* A 4x4 matrix, row by row, 24.8 fixed point */
+class Mat4
+{
+public:
+    s32 m[16];
+
+    Mat4();
+    Mat4(Mat4 &mat);
+    Mat4(s32 m0, s32 m1, s32 m2, s32 m3, s32 m4, s32 m5, s32 m6, s32 m7, s32 m8, s32 m9, s32 m10, s32 m11,
+         s32 m12, s32 m13, s32 m14, s32 m15);
+    virtual ~Mat4();
+    void operator=(Mat4 &mat);
+    Mat4 operator+(Mat4 &mat);
+    Mat4 operator*(Mat4 &mat);
+    Mat4 &operator*=(Mat4 &mat);
+    void scale(Vector &v);
+    void rotate_zxy(Vector &v);
+    void rotate_yxz(Vector &v);
+    void translate(Vector &v);
+    void set_identity();
+    void scale(s32 x, s32 y, s32 z);
+    void rotate_zxy(s32 angleX, s32 angleY, s32 angleZ);
+    void rotate_yxz(s32 angleX, s32 angleY, s32 angleZ);
+    void translate(s32 x, s32 y, s32 z);
+};
 
 struct T3dVertex
 {
-    struct Vector pos;
-    struct Vector normal; /* the mean of its faces' normals */
+    Vector pos;
+    Vector normal; /* the mean of its faces' normals */
     s32 screenX;
     s32 screenY;
     s32 faceCount; /* faces that share the vertex */
@@ -22,70 +81,79 @@ struct T3dFace
     u16 idx[3]; /* its vertices */
     u16 extra;  /* the fourth number of its data; nothing reads it */
     s32 depth;
-    struct Vector normal;
+    Vector normal;
 };
 
 /* A node of the tree that makes up a 3D model */
-struct T3dNode
+class T3dNode
 {
-    struct T3dNode *parent;
-    struct T3dNode *next;  /* sibling */
-    struct T3dNode *child; /* the first one */
+public:
+    T3dNode *parent;
+    T3dNode *next;  /* sibling */
+    T3dNode *child; /* the first one */
 
-    struct Vector scale;
-    struct Vector rot;
-    struct Vector pos;
-    struct Mat4 local;
-    struct Mat4 world;
+    Vector scale;
+    Vector rot;
+    Vector pos;
+    Mat4 local;
+    Mat4 world;
 
     s32 vertexCount;
-    struct T3dVertex *vertices;
+    T3dVertex *vertices;
     s32 faceCount;
-    struct T3dFace *faces;
+    T3dFace *faces;
+
+    T3dNode();
+    ~T3dNode();
+    void walk();
+    void load(s32 vertexCount, const u32 *vertices, s32 faceCount, const u16 *const *faces);
+    void update(Mat4 &parent);
 };
 
-/* The camera and the light are only made and freed, nothing sets their vectors. */
-struct T3dCamera
+/* The camera and the light are only made and freed; nothing uses their vectors, whose names are guesses. */
+class T3dCamera
 {
+public:
     u8 filler0[0x8 - 0x0];
-    struct Vector vecs[4];
-    struct Mat4 matrix; /* of the view */
+    Vector pos;
+    Vector rot;
+    Vector target;
+    Vector up;
+    Mat4 matrix; /* of the view */
+
+    T3dCamera();
+    ~T3dCamera();
+    void update();
 };
 
-struct T3dLight
+class T3dLight
 {
+public:
     u8 filler0[0x4 - 0x0];
-    struct Vector vecs[3];
-    struct Mat4 matrix;
+    Vector pos;
+    Vector rot;
+    Vector target;
+    Mat4 matrix;
+
+    T3dLight();
+    ~T3dLight();
+    void update();
 };
 
-struct T3dModel
+class T3dModel
 {
-    struct T3dCamera *camera;
-    struct T3dLight *light;
+public:
+    T3dCamera *camera;
+    T3dLight *light;
     s32 nodeCount;
-    struct T3dNode *root;
-    struct Mat4 matrix;
+    T3dNode *root;
+    Mat4 matrix;
+
+    T3dModel();
+    ~T3dModel();
+    void add_node(T3dNode *node);
+    void update();
+    void walk();
 };
-
-struct T3dNode *t3d_node_init(struct T3dNode *node);
-void t3d_node_free(struct T3dNode *node, u32 flags);
-void t3d_load_nodes(struct T3dNode *node, s32 vertexCount, const u32 *vertices, s32 faceCount,
-                    const u16 *const *faces);
-void t3d_node_update(struct T3dNode *node, struct Mat4 *parent);
-
-struct T3dModel *t3d_model_new(struct T3dModel *model);
-void t3d_model_free(struct T3dModel *model, u32 flags);
-void t3d_model_update(struct T3dModel *model);
-void t3d_model_walk(struct T3dModel *model);
-void t3d_model_add_node(struct T3dModel *model, struct T3dNode *node);
-
-void t3d_light_free(void);
-void t3d_light_destroy(struct T3dLight *light, u32 flags);
-struct T3dLight *t3d_light_init(struct T3dLight *light);
-void t3d_camera_free(void);
-void t3d_camera_destroy(struct T3dCamera *camera, u32 flags);
-struct T3dCamera *t3d_camera_init(struct T3dCamera *camera);
-void t3d_node_walk(struct T3dNode *node);
 
 #endif /* GUARD_GFX_T3D_MODEL_H */

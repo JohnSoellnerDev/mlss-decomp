@@ -5,19 +5,29 @@
 #include "struct/mini_obj.h"
 #include "struct/task.h"
 
+struct ChuckolaField;
 struct ChuckolaPair;
 struct Chuckorok;
 struct DialogWindow;
 struct TimeBar;
+
+/* The field that the brothers stay in: it has no data of its own */
+class ChuckolaField
+{
+public:
+    ChuckolaField();
+    ~ChuckolaField();
+    void keep_inside(struct Vec3 *pos, struct Vec3 *vel);
+};
 
 /* ChuckolaGame.stage */
 enum ChuckolaGameStage
 {
     CHUCKOLA_GAME_START, /* reload the palettes, start the music */
     CHUCKOLA_GAME_FADE_IN,
-    CHUCKOLA_GAME_MENU,     /* chuckola_game_menu */
-    CHUCKOLA_GAME_TUTORIAL, /* chuckola_game_tutorial */
-    CHUCKOLA_GAME_PLAY,     /* chuckola_game_play */
+    CHUCKOLA_GAME_MENU,     /* ChuckolaGame::menu */
+    CHUCKOLA_GAME_TUTORIAL, /* ChuckolaGame::tutorial */
+    CHUCKOLA_GAME_PLAY,     /* ChuckolaGame::play */
     CHUCKOLA_GAME_PAUSED,   /* START goes back to playing */
     CHUCKOLA_GAME_FADE_OUT,
     CHUCKOLA_GAME_EXIT
@@ -84,14 +94,14 @@ enum ChuckolaPlayStep
 #define CHUCKOROKS 11
 
 /* The task of Chuckola Bounce */
-struct ChuckolaGame
+class ChuckolaGame : public Task
 {
-    struct Task task;
+public:
     struct MiniObjList *objs;
     struct ChuckolaPair *pair;
-    void *field; /* an object without contents */
+    struct ChuckolaField *field;
     struct Banner *banner;
-    struct MiniDrawTask *drawTask;
+    struct ChuckolaDrawTask *drawTask;
     struct Scroller *view;
     u8 filler34[0x38 - 0x34];
 
@@ -110,6 +120,25 @@ struct ChuckolaGame
     s32 bestScore; /* of this visit */
     u32 wavePhase; /* of the waves of BG3 */
     u32 flags;     /* CHUCKOLA_GAME_... */
+
+    ChuckolaGame(u8 prio, const char *tag);
+    virtual ~ChuckolaGame();
+    virtual void run();
+    void menu();
+    void tutorial();
+    void play();
+    void draw();
+    void paused();
+    void show_score();
+    void hide_score();
+};
+
+/* What a thrown rock leaves behind */
+class ChuckolaTrail : public MiniObj
+{
+public:
+    ChuckolaTrail(struct Vec3 *pos, s32 offX, s32 offZ);
+    virtual ~ChuckolaTrail();
 };
 
 #endif /* GUARD_STRUCT_CHUCKOLA_GAME_H */

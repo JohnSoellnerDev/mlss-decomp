@@ -1,0 +1,595 @@
+/* Attacks of Mom Piranha: a fireball, and lashes with a vine from close up. */
+
+#include "global.h"
+#include "battle/actor.h"
+#include "battle/actor_inline.h"
+#include "battle/actor_motion.h"
+#include "battle/battle_draw.h"
+#include "battle/battle_sprites.h"
+#include "battle/damage.h"
+#include "battle/enemies/mom_piranha.h"
+#include "battle/enemies/shot.h"
+#include "effect/battle_effects.h"
+#include "effect/point_model.h"
+#include "struct/actor.h"
+#include "struct/actor_part.h"
+#include "struct/battle_sound.h"
+#include "struct/map_units.h"
+#include "struct/sprite.h"
+#include "struct/world.h"
+#include "system/sound.h"
+
+enum MomPiranhaAction
+{
+    MOM_PIRANHA_STANDS = 0,
+    MOM_PIRANHA_OPENS_MOUTH = 2,
+    MOM_PIRANHA_GATHERS_FIRE = 3,
+    MOM_PIRANHA_SPITS = 4,
+    MOM_PIRANHA_WALKS = 5,
+
+    /* the lashes that start above */
+    MOM_PIRANHA_HALTS = 6,
+    MOM_PIRANHA_RAISES_VINE = 7,
+    MOM_PIRANHA_HOLDS_VINE_HIGH = 8,
+    MOM_PIRANHA_LASHES_DOWN = 9,
+    MOM_PIRANHA_STOPS_VINE_LOW = 10,
+    MOM_PIRANHA_LASHES_BACK_UP = 11,
+    MOM_PIRANHA_TAKES_BACK_HIGH_VINE = 12,
+
+    MOM_PIRANHA_WALKS_HOME = 13,
+
+    /* the lashes that start below */
+    MOM_PIRANHA_HALTS_VINE_DOWN = 14,
+    MOM_PIRANHA_LOWERS_VINE = 15,
+    MOM_PIRANHA_HOLDS_VINE_LOW = 16,
+    MOM_PIRANHA_LASHES_UP = 17,
+    MOM_PIRANHA_STOPS_VINE_HIGH = 18,
+    MOM_PIRANHA_LASHES_BACK_DOWN = 19,
+    MOM_PIRANHA_TAKES_BACK_LOW_VINE = 20
+};
+
+#define SPRITE_MOM_PIRANHA_VINE 0x40D0 /* its thorns */
+
+enum MomPiranhaEffect
+{
+    EFFECT_MOM_PIRANHA_GATHERS_FIRE = 0x1BFE, /* the ball grows in her mouth */
+    EFFECT_MOM_PIRANHA_SPITS = 0x1C07,        /* the map shakes */
+    EFFECT_MOM_FIREBALL_BURSTS = 0x1C19,
+    EFFECT_LASH_HITS = 0x1C4A,
+    EFFECT_MOM_PIRANHA_DUST = 0x1C52, /* on her way to the bros */
+    EFFECT_MOM_PIRANHA_DUST_HOME = 0x1C5B
+};
+
+/* Rows for actor_spawn_hitbox */
+enum MomPiranhaHitbox
+{
+    HITBOX_LASH_DOWN = 0x1534,
+    HITBOX_LASH_BACK_UP = 0x1569,
+    HITBOX_LASH_UP = 0x159E,
+    HITBOX_LASH_BACK_DOWN = 0x15D3
+};
+
+/* work[TURN_SIDE] */
+enum LashSide
+{
+    LASH_FROM_ABOVE = 0,
+    LASH_FROM_BELOW = 1
+};
+
+static void mom_piranha_fireball_start(struct Actor *obj);
+static void mom_piranha_fireball_inhale(struct Actor *obj);
+static void mom_piranha_lash_approach(struct Actor *obj);
+static void mom_piranha_fireball_end(struct Actor *obj);
+static void mom_fireball_top(struct Actor *obj);
+static void mom_fireball_fall(struct Actor *obj);
+static void mom_fireball_gone(struct Actor *obj);
+static void mom_fireball_return(struct Actor *obj);
+static void mom_fireball_enemies_wait(struct Actor *obj);
+static void mom_piranha_lash_walk(struct Actor *obj);
+static void mom_piranha_lash_ready(struct Actor *obj);
+static s32 mom_fireball_touch(struct Actor *obj, struct Actor *partner, s32 face);
+static s32 mom_fireball_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
+static void mom_piranha_lash_wind_up(struct Actor *obj);
+static void mom_piranha_lash_first(struct Actor *obj);
+static void mom_piranha_lash_swing_back(struct Actor *obj);
+static void mom_piranha_lash_second(struct Actor *obj);
+static void mom_piranha_lash_repeat(struct Actor *obj);
+static void mom_piranha_lash_go_home(struct Actor *obj);
+static void mom_piranha_lash_walk_home(struct Actor *obj);
+static s32 mom_piranha_lash_touch(struct Actor *obj, struct Actor *partner, s32 face);
+
+/* Up above the hero, then straight down. */
+static void mom_piranha_fireball_spit(struct Actor *obj)
+{
+    struct Actor *child;
+
+    if (obj->sprite->animDone)
+    {
+        sprite_set_action(obj, MOM_PIRANHA_SPITS, SAME_SPRITE, 0);
+        play_sound(SE_ENEMY_FIRE, -1);
+        effect_spawn_at(EFFECT_MOM_PIRANHA_SPITS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
+                        TO_PIXELS(obj->baseZ), obj);
+
+        child = actor_spawn(obj->part, FX_SPRITE_PINK_ORB, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
+                            TO_PIXELS(obj->baseZ) + 32, obj->sprite->flipX, 1);
+        obj->child = child;
+        child->shadow = 6;
+
+        child->hitOnce = obj->hitOnce;
+        child->skipHurt = obj->skipHurt;
+        child->onEnd = actor_end_attack;
+        child->attack = obj->attack;
+        child->target = obj->target;
+
+        contact_list_add_enemy(child);
+
+        child->handlers[CONTACT_BODY] = mom_fireball_touch;
+        child->handlers[CONTACT_HAMMER] = mom_fireball_hit_by_hammer;
+
+        child->targetX = obj->target->part->homeX;
+        child->targetY = obj->target->part->homeY;
+        child->targetZ = obj->target->part->homeZ + PIXELS(128);
+
+        child->arrived = 1;
+        child->motionSpeed = FIXED(4);
+        child->motionStart = 0;
+        start_motion(child);
+
+        child->drawGroup = obj->drawGroup;
+
+        child->state = mom_fireball_top;
+        obj->state = mom_piranha_fireball_end;
+    }
+}
+
+u32 mom_piranha_fireball(struct Actor *obj)
+{
+    obj->state = mom_piranha_fireball_start;
+    return 1;
+}
+
+static void mom_piranha_fireball_start(struct Actor *obj)
+{
+    sprite_set_action(obj, MOM_PIRANHA_OPENS_MOUTH, SAME_SPRITE, 0);
+    obj->state = mom_piranha_fireball_inhale;
+}
+
+static void mom_piranha_fireball_inhale(struct Actor *obj)
+{
+    if (obj->sprite->animDone)
+    {
+        sprite_set_action(obj, MOM_PIRANHA_GATHERS_FIRE, SAME_SPRITE, 0);
+        play_sound(SE_ENERGY_CHARGE, -1);
+        effect_spawn_at(EFFECT_MOM_PIRANHA_GATHERS_FIRE, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
+                        TO_PIXELS(obj->baseZ), obj);
+        obj->state = mom_piranha_fireball_spit;
+    }
+}
+
+/* turn.time, the argument, is how often it lashes there and back. */
+u32 mom_piranha_lash(struct Actor *obj)
+{
+    obj->work[TURN_SIDE] = LASH_FROM_ABOVE;
+    obj->state = mom_piranha_lash_approach;
+    return 1;
+}
+
+/* The same with the vine from below. */
+u32 mom_piranha_lash_other_hand(struct Actor *obj)
+{
+    obj->work[TURN_SIDE] = LASH_FROM_BELOW;
+    obj->state = mom_piranha_lash_approach;
+    return 1;
+}
+
+static void mom_piranha_lash_approach(struct Actor *obj)
+{
+    sprite_set_action(obj, MOM_PIRANHA_WALKS, SAME_SPRITE, 0);
+
+    obj->targetX = obj->baseX - PIXELS(72);
+    obj->targetY = obj->baseY;
+    obj->targetZ = obj->baseZ;
+
+    obj->arrived = 1;
+    obj->motionSpeed = FIXED(1.5);
+    obj->motionStart = 0;
+    start_motion(obj);
+
+    obj->timer = 10;
+    play_sound(SE_ENEMY_CHARGE, -1);
+
+    obj->state = mom_piranha_lash_walk;
+}
+
+static void mom_piranha_fireball_end(struct Actor *obj)
+{
+    if (obj->sprite->animDone)
+    {
+        sprite_set_action(obj, MOM_PIRANHA_STANDS, SAME_SPRITE, 0);
+        obj->state = NULL;
+    }
+}
+
+static void mom_fireball_top(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        obj->timer = 8;
+        obj->state = mom_fireball_fall;
+    }
+}
+
+static void mom_fireball_fall(struct Actor *obj)
+{
+    if (--obj->timer <= 0)
+    {
+        obj->targetX = obj->target->part->homeX;
+        obj->targetY = obj->target->part->homeY;
+        obj->targetZ = obj->target->part->homeZ;
+
+        obj->arrived = 1;
+        obj->motionSpeed = FIXED(1.4);
+        obj->motionStart = 0;
+        start_motion(obj);
+
+        obj->state = mom_fireball_gone;
+    }
+}
+
+static void mom_fireball_gone(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+        actor_release(obj);
+}
+
+static void mom_fireball_fly_back(struct Actor *obj)
+{
+    obj->targetX = obj->part->homeX;
+    obj->targetY = obj->part->homeY;
+    obj->targetZ = obj->part->homeZ;
+
+    obj->dx = TO_PIXELS(obj->baseX);
+    obj->dy = TO_PIXELS(obj->baseY);
+    obj->dh = TO_PIXELS(obj->baseZ);
+
+    s32 distX = obj->targetX - PIXELS(obj->dx);
+    s32 distY = obj->targetY - PIXELS(obj->dy);
+    s32 frames = SQRT(distX * distX + distY * distY) / FIXED(5);
+    s32 curve = PIXELS(56) / ((frames / 2) * (frames / 2));
+
+    if (curve == 1)
+        curve = 2;
+    obj->work[ARC_CURVE] = -curve;
+    obj->work[ARC_FRAMES] = frames;
+    obj->work[ARC_DX] = distX;
+    obj->work[ARC_DY] = distY;
+
+    obj->timer = 0;
+
+    obj->state = mom_fireball_return;
+}
+
+/* Hit with the hammer it goes back to Mom Piranha and hurts every enemy. */
+static void mom_fireball_return(struct Actor *obj)
+{
+    struct Actor *body;
+    u32 hit;
+    s32 i;
+
+    s32 fromMiddle;
+
+    obj->posX = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + PIXELS(obj->dx);
+    obj->posY = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + PIXELS(obj->dy);
+
+    fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
+    obj->posZ = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + PIXELS(56) + PIXELS(obj->dh);
+
+    obj->timer++;
+
+    if (obj->timer > obj->work[ARC_FRAMES])
+    {
+        effect_spawn_at(EFFECT_MOM_FIREBALL_BURSTS, TO_PIXELS(obj->part->homeX), TO_PIXELS(obj->part->homeY),
+                        TO_PIXELS(obj->part->homeZ), obj);
+        body = &obj->part->body;
+        hit = (obj->target->part->id == PART_ID_MARIO ? HIT_MARIO : HIT_LUIGI) | HIT_HAMMER | HIT_COUNTER;
+        for (i = 0; i < SLOT_MARIO; i++)
+        {
+            struct Actor *enemy = &gWorld->slots[i]->body;
+
+            if (enemy->side == SIDE_ENEMY)
+            {
+                bro_attack_hit(body->target, enemy, TO_PIXELS(enemy->posX), TO_PIXELS(enemy->posZ), hit);
+                sprite_set_action(enemy, ENEMY_HURT, SAME_SPRITE, 0);
+            }
+        }
+
+        obj->targetX = 30; /* frames until they recover */
+        obj->state = mom_fireball_enemies_wait;
+        obj->sprite->hidden = 1;
+        obj->posX = PIXELS(300); /* outside the screen */
+        play_sound(SE_BLAST, -1);
+    }
+}
+
+static void mom_fireball_enemies_wait(struct Actor *obj)
+{
+    s32 i;
+
+    if (--obj->targetX <= 0)
+    {
+        for (i = 0; i < SLOT_MARIO; i++)
+        {
+            struct Actor *enemy = &gWorld->slots[i]->body;
+
+            if (enemy->side == SIDE_ENEMY)
+            {
+                if (enemy->part->hp != 0)
+                    sprite_set_action(enemy, ENEMY_STANDS, SAME_SPRITE, 0);
+                else
+                    enemy_defeat(enemy);
+            }
+        }
+
+        obj->state = NULL;
+        actor_release(obj);
+    }
+}
+
+static void mom_piranha_lash_walk(struct Actor *obj)
+{
+    if (--obj->timer <= 0)
+    {
+        obj->timer = 10;
+        effect_spawn_at(EFFECT_MOM_PIRANHA_DUST, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
+                        TO_PIXELS(obj->baseZ), obj);
+    }
+
+    if (obj->motionLeft == 0)
+    {
+        sound_stop_song(SE_ENEMY_CHARGE);
+
+        if (obj->work[TURN_SIDE] == LASH_FROM_ABOVE)
+            sprite_set_action(obj, MOM_PIRANHA_HALTS, SAME_SPRITE, 0);
+        else
+            sprite_set_action(obj, MOM_PIRANHA_HALTS_VINE_DOWN, SAME_SPRITE, 0);
+
+        obj->timer = 0;
+        obj->state = mom_piranha_lash_ready;
+    }
+}
+
+/* The child is the vine while it lashes; it has the same actions, and no picture in the others. */
+static void mom_piranha_lash_ready(struct Actor *obj)
+{
+    struct Actor *child;
+
+    if (obj->sprite->animDone && --obj->timer <= 0)
+    {
+        if (obj->work[TURN_SIDE] == LASH_FROM_ABOVE)
+            sprite_set_action(obj, MOM_PIRANHA_RAISES_VINE, SAME_SPRITE, 0);
+        else
+            sprite_set_action(obj, MOM_PIRANHA_LOWERS_VINE, SAME_SPRITE, 0);
+
+        child = actor_spawn(obj->part, SPRITE_MOM_PIRANHA_VINE, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
+                            TO_PIXELS(obj->baseZ), obj->sprite->flipX, 1);
+        obj->child = child;
+        child->noShadow = 1;
+
+        child->hitOnce = obj->hitOnce;
+        child->skipHurt = obj->skipHurt;
+        child->onEnd = actor_end_attack;
+        child->attack = obj->attack;
+        child->target = obj->target;
+
+        child->drawDepth = obj->drawDepth + 1;
+
+        obj->state = mom_piranha_lash_wind_up;
+    }
+}
+
+/* Bursts and hurts both heroes. */
+static s32 mom_fireball_touch(struct Actor *obj, struct Actor *partner, s32 face)
+{
+    struct Actor *mario;
+    struct Actor *luigi;
+
+    effect_spawn_at(EFFECT_MOM_FIREBALL_BURSTS, TO_PIXELS(obj->target->part->homeX),
+                    TO_PIXELS(obj->target->part->homeY), TO_PIXELS(obj->target->part->homeZ), obj);
+    play_sound(SE_BLAST, -1);
+    mario = &gWorld->slots[SLOT_MARIO]->body;
+    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+
+    if (mario->side == SIDE_HERO)
+        enemy_attack_hit(obj, mario, FACE_UNKNOWN);
+    if (luigi->side == SIDE_HERO)
+        enemy_attack_hit(obj, luigi, FACE_UNKNOWN);
+
+    obj->state = NULL;
+    actor_release(obj);
+    return 0;
+}
+
+static s32 mom_fireball_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
+{
+    u32 contact = hammer_contact_check(obj, partner, face);
+
+    if (contact != CONTACT_PARRIED)
+        return contact;
+
+    obj->state = mom_fireball_fly_back;
+    return CONTACT_PARRIED;
+}
+
+static void mom_piranha_lash_wind_up(struct Actor *obj)
+{
+    if (obj->sprite->animDone)
+    {
+        if (obj->work[TURN_SIDE] == LASH_FROM_ABOVE)
+            sprite_set_action(obj, MOM_PIRANHA_HOLDS_VINE_HIGH, SAME_SPRITE, 0);
+        else
+            sprite_set_action(obj, MOM_PIRANHA_HOLDS_VINE_LOW, SAME_SPRITE, 0);
+
+        obj->timer = 8;
+        obj->state = mom_piranha_lash_first;
+    }
+}
+
+static void mom_piranha_lash_first(struct Actor *obj)
+{
+    if (obj->sprite->animDone && --obj->timer <= 0)
+    {
+        obj->hitOnce = obj->hitOnce; /* changes nothing */
+        obj->skipHurt = 0;
+        obj->targetX = 0; /* the lash there */
+
+        /* One lash: the action of her and of the vine and what it hits with, for each side */
+        u32 hitbox;
+
+        play_sound(SE_VANISH, -1);
+
+        if (obj->work[TURN_SIDE] == LASH_FROM_ABOVE)
+        {
+            sprite_set_action(obj, MOM_PIRANHA_LASHES_DOWN, SAME_SPRITE, 0);
+            sprite_set_action(obj->child, MOM_PIRANHA_LASHES_DOWN, SAME_SPRITE, 0);
+            hitbox = HITBOX_LASH_DOWN;
+        }
+        else
+        {
+            sprite_set_action(obj, MOM_PIRANHA_LASHES_UP, SAME_SPRITE, 0);
+            sprite_set_action(obj->child, MOM_PIRANHA_LASHES_UP, SAME_SPRITE, 0);
+            hitbox = HITBOX_LASH_UP;
+        }
+
+        gEffectFollower = actor_spawn_hitbox(obj, hitbox);
+        obj->handlers[CONTACT_BODY] = mom_piranha_lash_touch;
+
+        obj->state = mom_piranha_lash_swing_back;
+    }
+}
+
+static void mom_piranha_lash_swing_back(struct Actor *obj)
+{
+    if (obj->sprite->animDone)
+    {
+        if (obj->work[TURN_SIDE] == LASH_FROM_ABOVE)
+        {
+            sprite_set_action(obj, MOM_PIRANHA_STOPS_VINE_LOW, SAME_SPRITE, 0);
+            sprite_set_action(obj->child, MOM_PIRANHA_STOPS_VINE_LOW, SAME_SPRITE, 0);
+        }
+        else
+        {
+            sprite_set_action(obj, MOM_PIRANHA_STOPS_VINE_HIGH, SAME_SPRITE, 0);
+            sprite_set_action(obj->child, MOM_PIRANHA_STOPS_VINE_HIGH, SAME_SPRITE, 0);
+        }
+
+        obj->timer = 8;
+        obj->state = mom_piranha_lash_second;
+    }
+}
+
+static void mom_piranha_lash_second(struct Actor *obj)
+{
+    if (obj->sprite->animDone && --obj->timer <= 0)
+    {
+        obj->targetX = 1; /* the lash back */
+
+        /* One lash: the action of her and of the vine and what it hits with, for each side */
+        u32 hitbox;
+
+        play_sound(SE_VANISH, -1);
+
+        if (obj->work[TURN_SIDE] == LASH_FROM_ABOVE)
+        {
+            sprite_set_action(obj, MOM_PIRANHA_LASHES_BACK_UP, SAME_SPRITE, 0);
+            sprite_set_action(obj->child, MOM_PIRANHA_LASHES_BACK_UP, SAME_SPRITE, 0);
+            hitbox = HITBOX_LASH_BACK_UP;
+        }
+        else
+        {
+            sprite_set_action(obj, MOM_PIRANHA_LASHES_BACK_DOWN, SAME_SPRITE, 0);
+            sprite_set_action(obj->child, MOM_PIRANHA_LASHES_BACK_DOWN, SAME_SPRITE, 0);
+            hitbox = HITBOX_LASH_BACK_DOWN;
+        }
+
+        gEffectFollower = actor_spawn_hitbox(obj, hitbox);
+        obj->handlers[CONTACT_BODY] = mom_piranha_lash_touch;
+
+        obj->state = mom_piranha_lash_repeat;
+    }
+}
+
+static void mom_piranha_lash_repeat(struct Actor *obj)
+{
+    if (obj->sprite->animDone)
+    {
+        if (--obj->work[TURN_TIME] > 0)
+        {
+            if (obj->work[TURN_SIDE] == LASH_FROM_ABOVE)
+                sprite_set_action(obj, MOM_PIRANHA_HOLDS_VINE_HIGH, SAME_SPRITE, 0);
+            else
+                sprite_set_action(obj, MOM_PIRANHA_HOLDS_VINE_LOW, SAME_SPRITE, 0);
+
+            obj->timer = 8;
+            obj->state = mom_piranha_lash_first;
+        }
+        else
+        {
+            actor_release(obj->child);
+            if (obj->work[TURN_SIDE] == LASH_FROM_ABOVE)
+                sprite_set_action(obj, MOM_PIRANHA_TAKES_BACK_HIGH_VINE, SAME_SPRITE, 0);
+            else
+                sprite_set_action(obj, MOM_PIRANHA_TAKES_BACK_LOW_VINE, SAME_SPRITE, 0);
+
+            obj->state = mom_piranha_lash_go_home;
+        }
+    }
+}
+
+static void mom_piranha_lash_go_home(struct Actor *obj)
+{
+    if (obj->sprite->animDone)
+    {
+        sprite_set_action(obj, MOM_PIRANHA_WALKS_HOME, SAME_SPRITE, 0);
+
+        obj->targetX = obj->part->homeX;
+        obj->targetY = obj->part->homeY;
+        obj->targetZ = obj->part->homeZ;
+
+        obj->arrived = 1;
+        obj->motionSpeed = FIXED(1.5);
+        obj->motionStart = 0;
+        start_motion(obj);
+
+        obj->timer = 10;
+        obj->state = mom_piranha_lash_walk_home;
+    }
+}
+
+static void mom_piranha_lash_walk_home(struct Actor *obj)
+{
+    if (--obj->timer <= 0)
+    {
+        obj->timer = 10;
+        effect_spawn_at(EFFECT_MOM_PIRANHA_DUST_HOME, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
+                        TO_PIXELS(obj->baseZ), obj);
+    }
+
+    if (obj->motionLeft == 0)
+    {
+        sprite_set_action(obj, MOM_PIRANHA_STANDS, SAME_SPRITE, 0);
+        obj->state = NULL;
+    }
+}
+
+static s32 mom_piranha_lash_touch(struct Actor *obj, struct Actor *partner, s32 face)
+{
+    effect_spawn_at(EFFECT_LASH_HITS, TO_PIXELS(partner->baseX), TO_PIXELS(partner->baseY),
+                    TO_PIXELS(partner->baseZ), obj);
+    enemy_attack_hit(obj, partner, FACE_UNKNOWN);
+    if (obj->targetX == 0)
+        obj->state = mom_piranha_lash_swing_back;
+    else
+        obj->state = mom_piranha_lash_repeat;
+
+    return 0;
+}

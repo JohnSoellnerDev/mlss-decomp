@@ -17,15 +17,4 @@ void sprite_routines_free(void);
 void sprites_init(u16 vramEnd, u8 firstPalette, u8 firstAffine, u8 routines);
 void sprites_draw(void);
 
-/* Sorts the OAM nodes of this frame by their key. */
-#define SORT_OAM_NODES() gSortOamNodes(gObjLists.oamNodes, gObjLists.oamNodes + (OAM_NODE_COUNT - 1))
-
-/* Sorts the OAM nodes of this frame and writes them to the OAM entries from oam on, which moves behind
- * them. */
-#define WRITE_OAM_NODES(oam)                               \
-    {                                                      \
-        SORT_OAM_NODES();                                  \
-        (oam) = gWriteOamNodes(gObjLists.oamNodes, (oam)); \
-    }
-
 #endif /* GUARD_GFX_SPRITE_DRAW_H */

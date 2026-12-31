@@ -4,11 +4,12 @@
 #include "global.h"
 #include "struct/text_printer.h"
 
-/* A 16x16-tile 4bpp canvas on a BG layer (tile_canvas_init): its tiles are drawn in a RAM buffer
+/* A 16x16-tile 4bpp canvas on a BG layer (TileCanvas()): its tiles are drawn in a RAM buffer
    and copied to the char block, with the drawing routines (tile_canvas_routines)
    copied to RAM. */
-struct TileCanvas
+class TileCanvas
 {
+public:
     void *tilesBlock;
     u32 *tiles; /* tilesBlock aligned to 32 bytes: 0x2000 bytes of tiles */
     void *spansBlock;
@@ -25,6 +26,23 @@ struct TileCanvas
     vu16 *hofs; /* the layer's scroll shadows */
     vu16 *vofs;
     u8 hasSpans;
+
+    TileCanvas(u16 layer, u16 charBlock, u16 screenBlock, u16 palette, s32 heap, bool hasSpans);
+    ~TileCanvas();
+    void scroll(s32 scrollX, s32 scrollY);
+    void upload();
+    void clear();
+    void fill_rect(const s32 *rect, u16 color);
+    void draw_dot3(u32 x, u32 y, u16 color);
+    void draw_pixel(u32 x, u32 y, u16 color);
+    void draw_dot2(u32 x, u32 y, u16 color);
+    void draw_thick_line(const struct Vec2 *line, u16 color);
+    void draw_line(const struct Vec2 *line, u16 color);
+    void ramp_palette(u16 red, u16 green, u16 blue);
+    void set_color(u32 index, u16 red, u16 green, u16 blue);
+    void clear_spans();
+    void add_triangle(const struct Vec2 *corners);
+    void fill_spans(u16 color);
 };
 
 struct Sprite;
@@ -39,7 +57,7 @@ enum DialogState
     DIALOG_FAST      /* A was pressed: everything up to the next stop at once */
 };
 
-/* Flags of dialog_say */
+/* Flags of DialogWindow::say */
 #define DIALOG_AT_LEFT     1    /* the window goes to the left margin, not above the speaker */
 #define DIALOG_AT_RIGHT    2    /* or to the right one */
 #define DIALOG_SIDE_TAIL   0x10 /* the tail points to the side */
@@ -62,7 +80,7 @@ enum DialogAnim
 
 #define DIALOG_MAX_CHOICES 4
 
-/* What dialog_step returns, besides the choice (1 for the first). */
+/* What DialogWindow::step returns, besides the choice (1 for the first). */
 #define DIALOG_BUSY   (-1)
 #define DIALOG_CANCEL 999 /* B on a choice */
 
@@ -84,10 +102,11 @@ struct DialogSpot
     s32 y;
 };
 
-/* A text window on a BG layer that prints its text one character a frame (dialog_step). Its tiles
+/* A text window on a BG layer that prints its text one character a frame (DialogWindow::step). Its tiles
    are drawn in a RAM buffer and copied to the char block, the drawing routines run from RAM. */
-struct DialogWindow
+class DialogWindow
 {
+public:
     struct Sprite *cursor; /* the "more" arrow, or the cursor of a choice */
     struct Sprite *tail;   /* points from the window at who is talking */
     struct TextPrinter printer;
@@ -111,21 +130,37 @@ struct DialogWindow
     s32 startChoice; /* the choice the cursor starts on */
     s32 choicePos[DIALOG_MAX_CHOICES][2];
 
-    s32 slideX; /* where dialog_slide_step moves the window to */
+    s32 slideX; /* where DialogWindow::slide_step moves the window to */
     s32 slideY;
     s32 slideLength; /* in frames */
     s32 slideTime;
     u16 soundOn; /* the typing sound is playing */
     s16 soundId; /* the typing sound */
+
+    DialogWindow(u16 layer, u16 charBlock, u16 screenBlock, u16 palette);
+    ~DialogWindow();
+
+    void set_sound(u16 id)
+    {
+        soundId = id;
+    }
+
+    void build_frame_tiles(u32 (*gfx)[8]);
+    void open_plain(u8 *text, s32 x, s32 y);
+    void open(u8 *text, s32 x, s32 y);
+    void say(u8 *text, s32 x, s32 y, u32 flags);
+    u32 step();
+    s32 text_width(u8 *text);
+    s32 text_height(u8 *text);
+    void upload_tiles();
+    void close(u8 flush);
+    void clear();
+    s32 update();
+    void slide_to(s32 x, s32 y, s32 frames);
+    bool slide_step();
 };
 
-/* The sound that plays while the text is typed */
-static inline void dialog_set_sound(struct DialogWindow *win, u16 sound)
-{
-    win->soundId = sound;
-}
-
-/* The answers to a question (dialog_update) */
+/* The answers to a question (DialogWindow::update) */
 #define DIALOG_YES 1
 #define DIALOG_NO  2
 

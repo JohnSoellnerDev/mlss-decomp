@@ -102,9 +102,6 @@ u32 mb_link_recv_data_check(u16 *data)
     return gMbLink.received;
 }
 
-/* Halfword n of a packet, in the order in which they are sent */
-#define PACKET_WORD(packet, n) (((u16 *)(packet))[n])
-
 /* Serial interrupt during the game; on the parent the interrupt of timer 3 */
 void mb_link_intr(void)
 {
@@ -121,7 +118,7 @@ void mb_link_intr(void)
         }
         else
         {
-            PACKET_WORD(gMbLink.currentRecv[i], gMbLink.recvCount[i]) = words[i];
+            (((u16 *)(gMbLink.currentRecv[i]))[gMbLink.recvCount[i]]) = words[i];
             if (words[i] == LINK_WORD_END)
                 gMbLink.complete[i] = true;
             if (gMbLink.recvCount[i] < 2)
@@ -160,7 +157,7 @@ void mb_link_intr(void)
     }
     else
     {
-        REG_SIO_MULTI->send = PACKET_WORD(gMbLink.currentSend, gMbLink.sendCount);
+        REG_SIO_MULTI->send = (((u16 *)(gMbLink.currentSend))[gMbLink.sendCount]);
         if (gMbLink.sendCount < 2)
             gMbLink.sendCount++;
     }
