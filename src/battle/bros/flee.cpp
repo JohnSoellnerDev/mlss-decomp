@@ -30,57 +30,57 @@ static inline void flee_set_tuning(struct Actor *self)
     s32 quarter;
 
     if (self->part->speed >= self->pos.vz)
-        gWorkBuf->flee.speedFactor = 3;
+        gWorkBuf->scratch[FLEE_SPEED_FACTOR] = 3;
     else
-        gWorkBuf->flee.speedFactor = 2;
+        gWorkBuf->scratch[FLEE_SPEED_FACTOR] = 2;
 
-    speed = (self->part->speed << 8) / self->pos.vz * gWorkBuf->flee.speedFactor / 256;
-    gWorkBuf->flee.runBase = 0;
-    gWorkBuf->flee.runRandom = 1;
+    speed = (self->part->speed << 8) / self->pos.vz * gWorkBuf->scratch[FLEE_SPEED_FACTOR] / 256;
+    gWorkBuf->scratch[FLEE_RUN_BASE] = 0;
+    gWorkBuf->scratch[FLEE_RUN_RANDOM] = 1;
 
     if (speed > 8)
     {
-        gWorkBuf->flee.runBase = 7;
-        gWorkBuf->flee.runRandom = 0;
+        gWorkBuf->scratch[FLEE_RUN_BASE] = 7;
+        gWorkBuf->scratch[FLEE_RUN_RANDOM] = 0;
     }
 
     if (speed <= 0)
     {
-        gWorkBuf->flee.runBase = 1;
-        gWorkBuf->flee.runRandom = 0;
+        gWorkBuf->scratch[FLEE_RUN_BASE] = 1;
+        gWorkBuf->scratch[FLEE_RUN_RANDOM] = 0;
     }
 
-    gWorkBuf->flee.speedRatio = ((self->part->speed << 8) / self->pos.vz + 0x100) / 256;
-    if (gWorkBuf->flee.speedRatio > 4)
-        gWorkBuf->flee.speedRatio = 4;
-    if (gWorkBuf->flee.speedRatio <= 0)
-        gWorkBuf->flee.speedRatio = 1;
+    gWorkBuf->scratch[FLEE_SPEED_RATIO] = ((self->part->speed << 8) / self->pos.vz + 0x100) / 256;
+    if (gWorkBuf->scratch[FLEE_SPEED_RATIO] > 4)
+        gWorkBuf->scratch[FLEE_SPEED_RATIO] = 4;
+    if (gWorkBuf->scratch[FLEE_SPEED_RATIO] <= 0)
+        gWorkBuf->scratch[FLEE_SPEED_RATIO] = 1;
 
     quarter = self->part->level / 4;
-    gWorkBuf->flee.coinDelay = 16 - quarter;
-    if (gWorkBuf->flee.coinDelay < 4)
-        gWorkBuf->flee.coinDelay = 4;
+    gWorkBuf->scratch[FLEE_COIN_DELAY] = 16 - quarter;
+    if (gWorkBuf->scratch[FLEE_COIN_DELAY] < 4)
+        gWorkBuf->scratch[FLEE_COIN_DELAY] = 4;
 
-    gWorkBuf->flee.coinDelayRange = 10 - (self->pos.vx - self->part->level);
-    if (gWorkBuf->flee.coinDelayRange < 4)
-        gWorkBuf->flee.coinDelayRange = 4;
-    if (gWorkBuf->flee.coinDelayRange > 14)
-        gWorkBuf->flee.coinDelayRange = 14;
+    gWorkBuf->scratch[FLEE_COIN_DELAY_RANGE] = 10 - (self->pos.vx - self->part->level);
+    if (gWorkBuf->scratch[FLEE_COIN_DELAY_RANGE] < 4)
+        gWorkBuf->scratch[FLEE_COIN_DELAY_RANGE] = 4;
+    if (gWorkBuf->scratch[FLEE_COIN_DELAY_RANGE] > 14)
+        gWorkBuf->scratch[FLEE_COIN_DELAY_RANGE] = 14;
 
-    gWorkBuf->flee.stumbleFrames =
+    gWorkBuf->scratch[FLEE_STUMBLE_FRAMES] =
         (self->part->stache << 8) / (self->pos.vy + self->pos.vx * 51 / 256) * 70 / 256 + 50;
-    gWorkBuf->flee.stumbleStep = self->part->stache - self->pos.vy;
-    if (gWorkBuf->flee.stumbleStep < 4)
-        gWorkBuf->flee.stumbleStep = 4;
-    if (gWorkBuf->flee.stumbleStep > 8)
-        gWorkBuf->flee.stumbleStep = 8;
+    gWorkBuf->scratch[FLEE_STUMBLE_STEP] = self->part->stache - self->pos.vy;
+    if (gWorkBuf->scratch[FLEE_STUMBLE_STEP] < 4)
+        gWorkBuf->scratch[FLEE_STUMBLE_STEP] = 4;
+    if (gWorkBuf->scratch[FLEE_STUMBLE_STEP] > 8)
+        gWorkBuf->scratch[FLEE_STUMBLE_STEP] = 8;
 
     over = self->pos.vx - self->part->level;
     if (over < 0)
         over = 0;
-    gWorkBuf->flee.stumbleCoins = self->part->level / 2 + over * (self->part->level * 25 + 192) / 256;
-    if (self->part->level < gWorkBuf->flee.stumbleCoins)
-        gWorkBuf->flee.stumbleCoins = self->part->level;
+    gWorkBuf->scratch[FLEE_STUMBLE_COINS] = self->part->level / 2 + over * (self->part->level * 25 + 192) / 256;
+    if (self->part->level < gWorkBuf->scratch[FLEE_STUMBLE_COINS])
+        gWorkBuf->scratch[FLEE_STUMBLE_COINS] = self->part->level;
 }
 
 static void flee_init(struct Actor *self);
@@ -255,7 +255,7 @@ static void flee_run(struct Actor *self)
     else
         hero_show_button(self, B_BUTTON, 0, -36, BUTTON_MASH);
 
-    particleDelay = gWorkBuf->flee.coinDelay + rand_below(gWorkBuf->flee.coinDelayRange, mt19937_next());
+    particleDelay = gWorkBuf->scratch[FLEE_COIN_DELAY] + rand_below(gWorkBuf->scratch[FLEE_COIN_DELAY_RANGE], mt19937_next());
     if (particleDelay < self->work[FLEE_FRAMES])
     {
         self->work[FLEE_FRAMES] = 0;
@@ -267,11 +267,11 @@ static void flee_run(struct Actor *self)
     if ((self == mario && (gSys.keys[1].pressed & A_BUTTON) != 0) ||
         (self == luigi && (gSys.keys[1].pressed & B_BUTTON) != 0))
     {
-        rnd = rand_below(gWorkBuf->flee.speedFactor, mt19937_next());
-        self->work[FLEE_X] -= (s32)((gWorkBuf->flee.runBase * 1.4 +
-                                     gWorkBuf->flee.runRandom * (rnd * 0.5 + 0.3 +
+        rnd = rand_below(gWorkBuf->scratch[FLEE_SPEED_FACTOR], mt19937_next());
+        self->work[FLEE_X] -= (s32)((gWorkBuf->scratch[FLEE_RUN_BASE] * 1.4 +
+                                     gWorkBuf->scratch[FLEE_RUN_RANDOM] * (rnd * 0.5 + 0.3 +
                                                                  ((self->part->speed << 8) / self->pos.vz) *
-                                                                     gWorkBuf->flee.speedFactor / 256)) *
+                                                                     gWorkBuf->scratch[FLEE_SPEED_FACTOR] / 256)) *
                                     256.0);
         if (self->sprite->anim != FLEE_SPRINT)
             sprite_set_action(self, FLEE_SPRINT, SAME_SPRITE, 0);
@@ -376,16 +376,16 @@ static void flee_stumble(struct Actor *self)
     if (self->side == SIDE_HERO || self->side == SIDE_ENEMY)
     {
         self->motionStart =
-            gWorkBuf->flee.stumbleFrames + rand_below(3, mt19937_next()) * gWorkBuf->flee.stumbleStep != 0
-                ? DIV(PATH_END, gWorkBuf->flee.stumbleFrames +
-                                    rand_below(3, mt19937_next()) * gWorkBuf->flee.stumbleStep)
+            gWorkBuf->scratch[FLEE_STUMBLE_FRAMES] + rand_below(3, mt19937_next()) * gWorkBuf->scratch[FLEE_STUMBLE_STEP] != 0
+                ? DIV(PATH_END, gWorkBuf->scratch[FLEE_STUMBLE_FRAMES] +
+                                    rand_below(3, mt19937_next()) * gWorkBuf->scratch[FLEE_STUMBLE_STEP])
                 : PATH_END;
         self->progress = 0;
         self->arrived = 0;
     }
 
     self->work[FLEE_FRAMES] = 0;
-    self->work[FLEE_STUMBLES] = gWorkBuf->flee.stumbleCoins;
+    self->work[FLEE_STUMBLES] = gWorkBuf->scratch[FLEE_STUMBLE_COINS];
     self->state = flee_stumble_wait;
 }
 
@@ -424,9 +424,9 @@ static void flee_other_wait_start(struct Actor *self)
     if (self->side == SIDE_HERO || self->side == SIDE_ENEMY)
     {
         self->motionStart =
-            gWorkBuf->flee.stumbleFrames + rand_below(3, mt19937_next()) * gWorkBuf->flee.stumbleStep != 0
-                ? DIV(PATH_END, gWorkBuf->flee.stumbleFrames +
-                                    rand_below(3, mt19937_next()) * gWorkBuf->flee.stumbleStep)
+            gWorkBuf->scratch[FLEE_STUMBLE_FRAMES] + rand_below(3, mt19937_next()) * gWorkBuf->scratch[FLEE_STUMBLE_STEP] != 0
+                ? DIV(PATH_END, gWorkBuf->scratch[FLEE_STUMBLE_FRAMES] +
+                                    rand_below(3, mt19937_next()) * gWorkBuf->scratch[FLEE_STUMBLE_STEP])
                 : PATH_END;
         self->progress = 0;
         self->arrived = 0;

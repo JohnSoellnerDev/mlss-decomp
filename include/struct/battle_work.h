@@ -32,22 +32,21 @@ struct DispEntry
 #define UPLOAD_CPU  1
 #define UPLOAD_DMA  2
 
-/* The numbers of a flight (battle/bros/flee.cpp): the heroes run while A and B are pressed, lose coins on the
+/* BattleWork.scratch in a flight (battle/bros/flee.cpp): the heroes run while A and B are pressed, lose coins on the
  * way and stumble now and then */
-struct FleeTuning
+enum FleeScratch
 {
-    s32 speedFactor;    /* 3 if the hero is at least as fast as the enemies' average, else 2 */
-    s32 speedRatio;     /* the hero's speed over the enemies', 1-4 (not used) */
-    s32 coinDelay;      /* frames between two coins, */
-    s32 coinDelayRange; /* plus a random number below this */
+    FLEE_SPEED_FACTOR,     /* 3 if the hero is at least as fast as the enemies' average, else 2 */
+    FLEE_SPEED_RATIO,      /* the hero's speed over the enemies', 1-4 (not used) */
+    FLEE_COIN_DELAY,       /* frames between two coins, */
+    FLEE_COIN_DELAY_RANGE, /* plus a random number below this */
 
-    s32 stumbleFrames; /* length of a stumble, */
-    s32 stumbleStep;   /* plus 0-2 times this */
-    s32 stumbleCoins;  /* coins lost in it */
-    u8 filler1C[0x28 - 0x1C];
+    FLEE_STUMBLE_FRAMES, /* length of a stumble, */
+    FLEE_STUMBLE_STEP,   /* plus 0-2 times this */
+    FLEE_STUMBLE_COINS,  /* coins lost in it */
 
-    s32 runBase; /* how far a button press gets the hero */
-    s32 runRandom;
+    FLEE_RUN_BASE = 10, /* how far a button press gets the hero */
+    FLEE_RUN_RANDOM
 };
 
 /* A hero's six stats (the 16-bit bit-fields store the value before working out the address, as the
@@ -102,8 +101,7 @@ struct BattleWork
 
     struct Vec3 points[32]; /* World.pointCount of them */
 
-    struct FleeTuning flee; /* shares its place with the tiles of the page turn */
-    u8 tiles[0x39A0 - sizeof(struct FleeTuning)];
+    s32 scratch[0x39A0 / 4]; /* for the flight, the tiles of World.tileBank and the map of the page turn */
 
     union
     {

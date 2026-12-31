@@ -90,11 +90,10 @@ static void flee_carrying_init(struct Actor *self)
     mario->pos.vy = luigi->pos.vy = DIV(staches, count);
     mario->pos.vz = luigi->pos.vz = DIV(speeds, count);
 
-    /* nothing reads these */
-    ((s32 *)&gWorkBuf->flee)[0] = 0;
-    ((s32 *)&gWorkBuf->flee)[1] = -20;
-    ((s32 *)&gWorkBuf->flee)[2] = 179;
-    ((s32 *)&gWorkBuf->flee)[3] = self->part->level - self->pos.vx;
+    *(gWorkBuf->scratch + 0) = 0;
+    *(gWorkBuf->scratch + 1) = -20;
+    *(gWorkBuf->scratch + 2) = 179;
+    *(gWorkBuf->scratch + 3) = self->part->level - self->pos.vx;
 
     if (self == mario && luigi->side == SIDE_HERO)
         luigi->state = flee_carrying_other_wait_start;

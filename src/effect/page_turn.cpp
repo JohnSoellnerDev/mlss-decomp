@@ -64,15 +64,9 @@ static void page_turn_load_bg2(void)
     REG_BUF_BG2VOFS = 8;
 
     for (i = 0; i < PAGE_MAP_WORDS; i++)
-    {
-        struct BattleWork *work = gWorkBuf;
-        u32 offset = i * sizeof(u32);
-        u8 *map = (u8 *)&work->flee;
+        gWorkBuf->scratch[i] = gTileBlock5x2Table[i] + TWICE(TILEMAP_PALETTE(8));
 
-        *(u32 *)(map + offset) = gTileBlock5x2Table[i] + TWICE(TILEMAP_PALETTE(8));
-    }
-
-    dma_copy_or_queue(&gWorkBuf->flee, BG_MAP(30), PAGE_MAP_WORDS * sizeof(u32), 32, DMA_NEXT_VBLANK);
+    dma_copy_or_queue(gWorkBuf->scratch, BG_MAP(30), PAGE_MAP_WORDS * sizeof(u32), 32, DMA_NEXT_VBLANK);
     MEM_COPY(gPaletteGrayPink, BG_PALETTE(8), PALETTE_SIZE);
     gSys.bgPalDirty = ALL_PALETTES;
     gSys.palMask = -1; /* reload every palette */

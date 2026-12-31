@@ -129,7 +129,7 @@ static void battle_init(void)
     gWorkBuf = heap_alloc_block(1, sizeof(struct BattleWork), "yBtB");
     gMemFill(0, gWorkBuf, sizeof(struct BattleWork));
     gWorld->params->menu = NO_MENU;
-    gWorld->tileBank = (u8 *)(((u32)&gWorkBuf->flee + 31) & ~31);
+    gWorld->tileBank = (u8 *)(((u32)gWorkBuf->scratch + 31) & ~31);
 
     for (i = 0; i < 8; i++)
         gWorld->slots[i] = &gWorkBuf->parts[i];
