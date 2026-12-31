@@ -749,7 +749,7 @@ static void boo_lurk(struct Room *room, struct Enemy *enemy, struct EnemySteps *
     if (enemy_bros_in_home(room, enemy, 0) == ZONE_HIT_NONE)
         return;
 
-    bro = enemy_target_bro(room);
+    bro = room->target_bro();
     if (sensor->minHeight * ONE_PIXEL > bro->posZ + bro->zOffset ||
         sensor->maxHeight * ONE_PIXEL < bro->posZ + bro->zOffset)
         return;
@@ -1547,7 +1547,7 @@ static void magikoopa_play_cast(struct Room *room, struct FieldObj *enemy, u16 p
 
     if (turns)
     {
-        struct FieldObj *target = enemy_target_bro(room);
+        struct FieldObj *target = room->target_bro();
         s32 dx = target->posX - enemy->posX;
         s32 dy = target->posY - enemy->posY;
 

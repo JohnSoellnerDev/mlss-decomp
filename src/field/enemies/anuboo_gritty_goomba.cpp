@@ -66,7 +66,7 @@ static void gritty_goomba_wander(struct Room *room, struct Enemy *enemy, struct 
 
     if (((const struct GuardSensor *)enemy->ai.tables[AI_SENSOR])->hasZone != 0)
     {
-        bro = enemy_target_bro(room);
+        bro = room->target_bro();
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, GUARD_ZONE);
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
@@ -167,7 +167,7 @@ static void gritty_goomba_start_leap(struct Room *room, struct Enemy *enemy, str
 {
     struct FieldObjAi *ai = &enemy->ai;
     const struct GrittyGoombaParams *params = enemy->ai.tables[AI_PARAMS];
-    struct FieldObj *bro = enemy_target_bro(room);
+    struct FieldObj *bro = room->target_bro();
     u16 speed = *(params->leapSpeed + rand_below(4, mt19937_next()));
 
     enemy_start_move(enemy, bro->posX, bro->posY, speed, MOVE_ABSOLUTE);
@@ -252,7 +252,7 @@ static void anuboo_look(struct Room *room, struct Enemy *enemy, struct EnemyStep
 
     if (enemy_box_hits_bros(room, enemy, BOX_IN_PARAMS | BOX_U8, ANUBOO_SIGHT, BOX_HIT_EITHER))
     {
-        struct FieldObj *bro = enemy_target_bro(room);
+        struct FieldObj *bro = room->target_bro();
         u8 facing =
             DIV(((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
                     ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
@@ -495,7 +495,7 @@ static void anuboo_aim(struct Room *room, struct Enemy *enemy, struct EnemySteps
 {
     struct FieldObjAi *ai = &enemy->ai;
     const struct AnubooParams *params = enemy->ai.tables[AI_PARAMS];
-    struct FieldObj *bro = enemy_target_bro(room);
+    struct FieldObj *bro = room->target_bro();
 
     enemy->state = OBJ_STATE_PLAY;
     enemy->sprite->animSpeed = *(params->aimAnimSpeed + ai->index);
@@ -520,7 +520,7 @@ static void anuboo_throw(struct Room *room, struct Enemy *enemy, struct EnemySte
     struct FieldObj *body = enemy->body;
     const struct AnubooParams *params = enemy->ai.tables[AI_PARAMS];
     u16 speed;
-    struct FieldObj *bro = enemy_target_bro(room);
+    struct FieldObj *bro = room->target_bro();
     u8 facing = DIV(enemy->dir, 2);
 
     anuboo_reset_body(body);

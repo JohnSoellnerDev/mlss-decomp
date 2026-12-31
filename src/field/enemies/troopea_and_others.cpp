@@ -169,7 +169,7 @@ static void troopea_start_wander(struct Room *room, struct Enemy *enemy, struct 
     enemy->sprite->endMode = ANIM_LOOP;
     speed = *(wander->speed + rand_below(4, mt19937_next()));
     dist = *(wander->length + rand_below(2, mt19937_next()));
-    enemy_wander_to(room, enemy, enemy_target_bro(room), dist, speed, wander->stepChance[0],
+    enemy_wander_to(room, enemy, room->target_bro(), dist, speed, wander->stepChance[0],
                     wander->stepChance[1], BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
     steps->now = troopea_wander;
 }
@@ -350,7 +350,7 @@ static void paratroopea_pick_way(struct Room *room, struct FieldObjWander *wande
     u16 speed;
     u16 dist;
 
-    bro = enemy_target_bro(room);
+    bro = room->target_bro();
     speed = *(wander->speed + rand_below(4, mt19937_next()));
     dist = *(wander->length + rand_below(2, mt19937_next()));
     enemy_wander_to(room, enemy, bro, dist, speed, wander->stepChance[0], wander->stepChance[1],
@@ -426,7 +426,7 @@ static void paratroopea_start_rise(struct Room *room, struct Enemy *enemy, struc
     s32 dy;
     s32 lengthX;
     s32 lengthY;
-    struct FieldObj *bro = enemy_target_bro(room);
+    struct FieldObj *bro = room->target_bro();
 
     ai->index = rand_below(4, mt19937_next());
     cells = *(((const struct ParatroopeaParams *)ai->tables[AI_PARAMS])->riseHeight + ai->index);
@@ -480,7 +480,7 @@ static void paratroopea_start_strike(struct Room *room, struct Enemy *enemy, str
     const struct ParatroopeaParams *params = enemy->ai.tables[AI_PARAMS];
     u16 speed;
 
-    struct FieldObj *bro = enemy_target_bro(room);
+    struct FieldObj *bro = room->target_bro();
 
     ai->homeZ = enemy->posZ;
     ai->homeZOffset = enemy->zOffset;
@@ -1031,7 +1031,7 @@ static bool paratroopea_can_land(struct Room *room, struct FieldObj *enemy, s32 
 static void paratroopea_take_off(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     const struct ParatroopeaParams *params = enemy->ai.tables[AI_PARAMS];
-    struct FieldObj *bro = enemy_target_bro(room);
+    struct FieldObj *bro = room->target_bro();
 
     u8 anim = DIV(((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
                       ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
@@ -1188,7 +1188,7 @@ static void sharpea_wander(struct Room *room, struct Enemy *enemy, struct EnemyS
         }
     }
 
-    bro = enemy_target_bro(room);
+    bro = room->target_bro();
 
     if (ai->timer == 0)
     {
@@ -1241,7 +1241,7 @@ static void sharpea_start_rush(struct Room *room, struct Enemy *enemy, struct En
     speed = *(params->riseSpeed + mood);
     enemy_start_leap_z(enemy, enemy->posZ + enemy->zOffset + *(params->riseHeight + mood), speed, 0, 0);
 
-    bro = enemy_target_bro(room);
+    bro = room->target_bro();
     enemy->set_dir_anim(
         (((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
              ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
@@ -1268,7 +1268,7 @@ static void sharpea_rush(struct Room *room, struct Enemy *enemy, struct EnemySte
         if (enemy_leap_z_step(enemy))
             return;
 
-        bro = enemy_target_bro(room);
+        bro = room->target_bro();
         enemy->heading = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
                              ? (vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 16) >> 8
                              : NO_HEADING;
@@ -1467,7 +1467,7 @@ static void lakipea_throw_sharpea(struct Room *room, struct Enemy *enemy, struct
     if (enemy->sprite->animTime < 96)
         return;
 
-    bro = enemy_target_bro(room);
+    bro = room->target_bro();
 
     enemy_load_box(box, enemy, BOX_IN_PARAMS | BOX_U8, LAKIPEA_SEND_BOX + ai->index);
     if (obj_reaches(box, enemy, bro, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT) == 0)
@@ -1771,7 +1771,7 @@ static void parabeanie_start_aim(struct Room *room, struct Enemy *enemy, struct 
     u8 facing;
 
     /* the hero in front, or the leading one (playerSteers) */
-    bro = enemy_target_bro(room);
+    bro = room->target_bro();
     ai->index = rand_below(4, mt19937_next());
     enemy->state = OBJ_STATE_PLAY;
     enemy->sprite->animSpeed = *(params->aimAnimSpeed + ai->index);
@@ -1797,7 +1797,7 @@ static void parabeanie_dive(struct Room *room, struct Enemy *enemy, struct Enemy
     if (ai->waitTimer != 0)
     {
         /* the hero in front, or the leading one (playerSteers) */
-        bro = enemy_target_bro(room);
+        bro = room->target_bro();
         facing =
             DIV(((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
                     ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
@@ -1835,7 +1835,7 @@ static void tanoomba_start_wander(struct Room *room, struct Enemy *enemy, struct
     enemy->sprite->animSpeed = *(wander->animSpeed + mood);
     speed = wander->speed[mood];
     distance = *(wander->length + rand_below(2, mt19937_next()));
-    enemy_wander_to(room, enemy, enemy_target_bro(room), distance, speed, wander->stepChance[0],
+    enemy_wander_to(room, enemy, room->target_bro(), distance, speed, wander->stepChance[0],
                     wander->stepChance[1], BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
     steps->now = tanoomba_wander;
 }
@@ -1893,7 +1893,7 @@ static void tanoomba_notice(struct Room *room, struct Enemy *enemy, struct Enemy
     struct FieldObjAi *ai = &enemy->ai;
     const struct TanoombaParams *params = enemy->ai.tables[AI_PARAMS];
 
-    struct FieldObj *bro = enemy_target_bro(room);
+    struct FieldObj *bro = room->target_bro();
     u8 facing =
         DIV(((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
                 ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
@@ -1929,7 +1929,7 @@ static void tanoomba_start_chase(struct Room *room, struct Enemy *enemy, struct 
     enemy->sprite->endMode = ANIM_LOOP;
     enemy->state = OBJ_STATE_PLAY;
 
-    bro = enemy_target_bro(room);
+    bro = room->target_bro();
     enemy->state = OBJ_STATE_PLAY;
     sprite_set_anim(enemy->sprite, TANOOMBA_ANIM_WHIRL, -1, NULL, 0);
     sprite_step_anim(enemy->sprite);
@@ -2097,7 +2097,7 @@ static void bob_omb_start_wander(struct Room *room, struct Enemy *enemy, struct 
         firstAnim = BOB_OMB_ANIM_WALK;
     }
 
-    enemy_wander_to(room, enemy, enemy_target_bro(room), distance, speed, stepXChance, stepYChance,
+    enemy_wander_to(room, enemy, room->target_bro(), distance, speed, stepXChance, stepYChance,
                     BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
     enemy->set_dir_anim(DIV(enemy->dir, 2) + firstAnim, 0);
     steps->now = bob_omb_wander;
@@ -2590,7 +2590,7 @@ static void bob_omb_notice(struct Room *room, struct Enemy *enemy, struct EnemyS
 {
     struct FieldObjAi *ai = &enemy->ai;
     const struct BobOmbParams *params = enemy->ai.tables[AI_PARAMS];
-    struct FieldObj *bro = enemy_target_bro(room);
+    struct FieldObj *bro = room->target_bro();
 
     enemy->state = OBJ_STATE_PLAY;
     enemy->animSpeed = *(params->noticeAnimSpeed + ai->index);

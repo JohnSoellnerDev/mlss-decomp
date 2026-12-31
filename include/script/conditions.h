@@ -15,16 +15,6 @@ bool cond_bro_faces_obj(struct Room *room, struct ScriptWatch *watch);
 bool obj_reaches(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 above, s16 below);
 bool obj_sees(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 above, s16 below);
 
-/* The bro an enemy goes for: the one Room::find_able_bro picks, else the one playerSteers selects */
-inline struct FieldObj *enemy_target_bro(struct Room *room)
-{
-    u8 found;
-
-    if (room->find_able_bro(&found))
-        return *(room->entries + found);
-    return *(room->entries + room->playerSteers);
-}
-
 bool obj_is_in_area(s16 *area, struct FieldObj *obj, s16 above, s16 below);
 bool cond_obj_ready(struct Room *room, struct ScriptWatch *watch);
 bool cond_obj_not_stuck(struct Room *room, struct ScriptWatch *watch);

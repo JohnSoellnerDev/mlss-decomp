@@ -347,7 +347,7 @@ static void chuck_guy_start_wander(struct Room *room, struct Enemy *enemy, struc
     struct FieldObjAi *ai = &enemy->ai;
     struct FieldObjWander *wander = &enemy->ai.params.wander;
     u8 mood = rand_below(4, mt19937_next());
-    struct FieldObj *bro = enemy_target_bro(room);
+    struct FieldObj *bro = room->target_bro();
     u16 distance = *(wander->length + rand_below(2, mt19937_next()));
 
     enemy_wander_to(room, enemy, bro, distance, *(wander->speed + mood), wander->stepChance[0],
@@ -458,7 +458,7 @@ static void chuck_guy_start_throw(struct Room *room, struct Enemy *enemy, struct
         return;
     }
 
-    bro = enemy_target_bro(room);
+    bro = room->target_bro();
     dx = bro->posX - enemy->posX;
     dy = bro->posY - enemy->posY;
     enemy->gravity = *(params->jumpGravity + ai->index);
@@ -500,7 +500,7 @@ static void chuck_guy_throw(struct Room *room, struct Enemy *enemy, struct Enemy
     s32 dy;
 
     u16 speed;
-    struct FieldObj *bro = enemy_target_bro(room);
+    struct FieldObj *bro = room->target_bro();
     s32 mirrorX = bro->posX + (bro->posX - enemy->posX);
     s32 mirrorY = bro->posY + (bro->posY - enemy->posY);
 

@@ -455,7 +455,7 @@ static void virus_start_wander(struct Room *room, struct Enemy *enemy, struct En
     struct FieldObjWander *wander = &enemy->ai.params.wander;
     u16 distance = *(wander->length + rand_below(2, mt19937_next()));
     u16 speed = wander->speed[rand_below(4, mt19937_next())];
-    struct FieldObj *bro = enemy_target_bro(room);
+    struct FieldObj *bro = room->target_bro();
     const struct VirusParams *params = ai->tables[AI_PARAMS];
     s32 mode = params->mode;
 
@@ -711,7 +711,7 @@ static void virus_start_leap(struct Room *room, struct Enemy *enemy, struct Enem
     struct FieldObjAi *ai = &enemy->ai;
     const struct VirusParams *params = enemy->ai.tables[AI_PARAMS];
     u8 height;
-    struct FieldObj *bro = enemy_target_bro(room);
+    struct FieldObj *bro = room->target_bro();
     u16 speed = *(params->leapSpeed + ai->index);
 
     /* the member's position 6 frames ahead */
@@ -850,7 +850,7 @@ static bool virus_sees_bro(struct Room *room, struct Enemy *enemy)
     if (sensor->oneSided == 0)
         return true;
 
-    bro = enemy_target_bro(room);
+    bro = room->target_bro();
     sides = sensor->sides;
     if (!(sides & 1) && bro->posY - enemy->posY <= 0)
         return false;

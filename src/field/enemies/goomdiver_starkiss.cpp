@@ -331,7 +331,7 @@ static void cheep_cheep_start_wander(struct Room *room, struct Enemy *enemy, str
 {
     struct FieldObjWander *wander = &enemy->ai.params.wander;
     u8 mood = rand_below(4, mt19937_next());
-    struct FieldObj *bro = enemy_target_bro(room);
+    struct FieldObj *bro = room->target_bro();
     u16 distance = *(wander->length + rand_below(2, mt19937_next()));
 
     enemy_wander_to(room, enemy, bro, distance, *(wander->speed + mood), wander->stepChance[0],
@@ -385,7 +385,7 @@ static void cheep_cheep_start_chase(struct Room *room, struct Enemy *enemy, stru
 {
     struct FieldObjAi *ai = &enemy->ai;
     const struct CheepCheepParams *params = enemy->ai.tables[AI_PARAMS];
-    struct FieldObj *bro = enemy_target_bro(room);
+    struct FieldObj *bro = room->target_bro();
     u16 speed;
 
     enemy->heading = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
@@ -406,7 +406,7 @@ static void cheep_cheep_chase(struct Room *room, struct Enemy *enemy, struct Ene
 
     s16 box[BOX_SIZE];
 
-    bro = enemy_target_bro(room);
+    bro = room->target_bro();
     enemy_load_box_mirrored(box, enemy, BOX_IN_PARAMS | BOX_S8, CHEEP_CHEEP_HOP_REACH);
     if (!obj_reaches(box, enemy, bro, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT))
         steps->now = cheep_cheep_start_hop;
@@ -422,7 +422,7 @@ static void cheep_cheep_start_hop(struct Room *room, struct Enemy *enemy, struct
     struct FieldObjAi *ai = &enemy->ai;
     const struct CheepCheepParams *params = enemy->ai.tables[AI_PARAMS];
     u8 height;
-    struct FieldObj *bro = enemy_target_bro(room);
+    struct FieldObj *bro = room->target_bro();
     u16 speed = *(params->hopSpeed + ai->index);
 
     enemy_start_move(enemy, bro->posX, bro->posY, speed, MOVE_ABSOLUTE);
@@ -532,7 +532,7 @@ static void starkiss_start_wander(struct Room *room, struct Enemy *enemy, struct
     struct FieldObjWander *wander = &enemy->ai.params.wander;
     u8 mood = rand_below(4, mt19937_next());
 
-    enemy_wander_to(room, enemy, enemy_target_bro(room), *(wander->length + mood), wander->speed[mood],
+    enemy_wander_to(room, enemy, room->target_bro(), *(wander->length + mood), wander->speed[mood],
                     wander->stepChance[0], wander->stepChance[1], BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
     enemy->set_dir_anim(gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8], 0);
     enemy->state = OBJ_STATE_TURN_WALK;
@@ -625,7 +625,7 @@ static void starkiss_pose(struct Room *room, struct Enemy *enemy, struct EnemySt
     }
     else if (--enemy->ai.waitTimer == 0)
     {
-        struct FieldObj *bro = enemy_target_bro(room);
+        struct FieldObj *bro = room->target_bro();
         s32 dx = bro->posX - enemy->posX;
         s32 dy = bro->posY - enemy->posY;
 

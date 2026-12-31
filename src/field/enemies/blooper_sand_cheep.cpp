@@ -120,7 +120,7 @@ static void blooper_start_rise(struct Room *room, struct Enemy *enemy, struct En
     speed = *(wander->speed + enemy->ai.index);
     length = *(wander->length + rand_below(2, mt19937_next()));
     rise = sensor->flyHeight;
-    enemy_wander_to(room, enemy, enemy_target_bro(room), length, speed, wander->stepChance[0],
+    enemy_wander_to(room, enemy, room->target_bro(), length, speed, wander->stepChance[0],
                     wander->stepChance[1], BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
 
     enemy_start_timed_move_z(enemy, enemy->posZ + rise * ONE_PIXEL, enemy->moveTime, 0);
@@ -190,7 +190,7 @@ static void blooper_start_chase(struct Room *room, struct Enemy *enemy, struct E
     speed = *(params->hopSpeed + enemy->ai.index);
     hopLength = *(params->hopLength + enemy->ai.index);
     rise = sensor->flyHeight;
-    bro = enemy_target_bro(room);
+    bro = room->target_bro();
     dx = bro->posX - enemy->posX;
     dy = bro->posY - enemy->posY;
     dx = DIV(dx, 16);
@@ -200,7 +200,7 @@ static void blooper_start_chase(struct Room *room, struct Enemy *enemy, struct E
     dy = DIV(dy, distance) * hopLength;
     z = bro->posZ + rise * ONE_PIXEL - (enemy->posZ + enemy->zOffset);
 
-    bro = enemy_target_bro(room);
+    bro = room->target_bro();
     enemy_start_move_xyz(enemy, dx, dy, z, speed, MOVE_RELATIVE);
 
     enemy->set_dir_anim(0, 2);
@@ -793,7 +793,7 @@ static void hidden_blooper_first_dive(struct Room *room, struct Enemy *enemy, st
     {
         if (enemy->sprite->animDone)
         {
-            struct FieldObj *bro = enemy_target_bro(room);
+            struct FieldObj *bro = room->target_bro();
 
             enemy->place(ai->homeX, ai->homeY, ai->homeZ + ai->homeZOffset, 1, 0);
 
@@ -830,7 +830,7 @@ static void hidden_blooper_first_drop(struct Room *room, struct Enemy *enemy, st
     struct FieldObjAi *ai = &enemy->ai;
     const struct DiveParams *params = enemy->ai.tables[AI_PARAMS];
     const struct DiveSensor *sensor = enemy->ai.tables[AI_SENSOR];
-    struct FieldObj *bro = enemy_target_bro(room);
+    struct FieldObj *bro = room->target_bro();
     u16 height;
 
     enemy->moveStartZ = enemy->posZ + enemy->zOffset;
@@ -848,7 +848,7 @@ static void hidden_blooper_start_chase(struct Room *room, struct Enemy *enemy, s
     struct FieldObjAi *ai = &enemy->ai;
     const struct DiveParams *params = enemy->ai.tables[AI_PARAMS];
     const struct DiveSensor *sensor = enemy->ai.tables[AI_SENSOR];
-    struct FieldObj *bro = enemy_target_bro(room);
+    struct FieldObj *bro = room->target_bro();
     s32 dx = bro->posX - enemy->posX;
     s32 dy = bro->posY - enemy->posY;
     s32 distance = DIV(gSqrt(dx * dx + dy * dy), ONE_PIXEL);
@@ -883,7 +883,7 @@ static void hidden_blooper_start_drop(struct Room *room, struct Enemy *enemy, st
     struct FieldObjAi *ai = &enemy->ai;
     const struct DiveParams *params = enemy->ai.tables[AI_PARAMS];
     const struct DiveSensor *sensor = enemy->ai.tables[AI_SENSOR];
-    struct FieldObj *bro = enemy_target_bro(room);
+    struct FieldObj *bro = room->target_bro();
     u16 height;
 
     enemy->moveStartZ = enemy->posZ + enemy->zOffset;
