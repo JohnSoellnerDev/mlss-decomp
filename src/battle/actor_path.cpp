@@ -54,7 +54,7 @@ static void hero_jump_wait_landing(struct Actor *obj)
     }
 }
 
-/* One step along the path from PathEnds.from to PathEnds.to, straight or, with Actor.ground set, on a jump's curve.
+/* One step along the path between the two ends, straight or, with Actor.ground set, on a jump's curve.
  * Returns false at the end. */
 bool path_step(struct Actor *obj)
 {
@@ -81,9 +81,9 @@ bool path_step(struct Actor *obj)
         return true;
     }
 
-    obj->posX = ((struct PathEnds *)&obj->targetX)->to * ONE_PIXEL;
-    obj->posY = ((struct PathEnds *)&obj->targetY)->to * ONE_PIXEL;
-    obj->posZ = ((struct PathEnds *)&obj->targetZ)->to * ONE_PIXEL;
+    obj->posX = (obj->targetX >> 16) * ONE_PIXEL;
+    obj->posY = (obj->targetY >> 16) * ONE_PIXEL;
+    obj->posZ = (obj->targetZ >> 16) * ONE_PIXEL;
     obj->arrived = 1;
 
     return false;
@@ -104,15 +104,15 @@ bool path_jump_step(struct Actor *obj)
         return true;
     }
 
-    obj->posX = ((struct PathEnds *)&obj->targetX)->to * ONE_PIXEL;
-    obj->posY = ((struct PathEnds *)&obj->targetY)->to * ONE_PIXEL;
+    obj->posX = (obj->targetX >> 16) * ONE_PIXEL;
+    obj->posY = (obj->targetY >> 16) * ONE_PIXEL;
 
     obj->posZ = parabola_height(progress, obj->dhStep, obj->ground, obj->arcHeight * ONE_PIXEL);
     if (obj->posZ < 0)
     {
         /* landed */
-        obj->posX = ((struct PathEnds *)&obj->targetX)->to * ONE_PIXEL;
-        obj->posY = ((struct PathEnds *)&obj->targetY)->to * ONE_PIXEL;
+        obj->posX = (obj->targetX >> 16) * ONE_PIXEL;
+        obj->posY = (obj->targetY >> 16) * ONE_PIXEL;
         obj->posZ = 0;
         obj->arrived = 1;
         return false;
@@ -145,9 +145,9 @@ bool path_accel_step(struct Actor *obj)
         return true;
     }
 
-    obj->posX = ((struct PathEnds *)&obj->targetX)->to * ONE_PIXEL;
-    obj->posY = ((struct PathEnds *)&obj->targetY)->to * ONE_PIXEL;
-    obj->posZ = ((struct PathEnds *)&obj->targetZ)->to * ONE_PIXEL;
+    obj->posX = (obj->targetX >> 16) * ONE_PIXEL;
+    obj->posY = (obj->targetY >> 16) * ONE_PIXEL;
+    obj->posZ = (obj->targetZ >> 16) * ONE_PIXEL;
     obj->arrived = 1;
 
     return false;
@@ -203,9 +203,8 @@ void path_set_jump_speed(struct Actor *obj, u32 speed)
     s32 sum;
     s32 root;
 
-    struct PathEnds *th = (struct PathEnds *)&obj->targetZ;
-    s32 lo = th->from * ONE_PIXEL;
-    s32 hi = th->to * ONE_PIXEL;
+    s32 lo = (s16)obj->targetZ * ONE_PIXEL;
+    s32 hi = (obj->targetZ >> 16) * ONE_PIXEL;
     s32 step = obj->arcHeight;
     u32 clamped = arc_through_peak(&outA, &outB, lo, hi, step * ONE_PIXEL);
 
@@ -220,7 +219,7 @@ void path_set_jump_speed(struct Actor *obj, u32 speed)
     s16 fromY = obj->targetY;
     dy = toY - fromY;
 
-    sum = DIV(((outA * (step - th->from)) / 64) * outA, outB * (outB / 64));
+    sum = DIV(((outA * (step - (s16)obj->targetZ)) / 64) * outA, outB * (outB / 64));
     root = gSqrt(dx * dx + dy * dy + sum * sum);
 
     obj->motionStart = root != 0 ? DIV((speed << 6) + root / 2, root) : PATH_END;

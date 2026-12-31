@@ -124,8 +124,7 @@ static void bounce_bros_line_up(struct Actor *self)
         else
             sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-        mario->sprite->flipX =
-            ((struct PathEnds *)&mario->targetX)->from >= ((struct PathEnds *)&mario->targetX)->to;
+        mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
         mario->sprite->endMode = ANIM_LOOP;
     }
 
@@ -148,8 +147,7 @@ static void bounce_bros_line_up(struct Actor *self)
         else
             sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-        luigi->sprite->flipX =
-            ((struct PathEnds *)&luigi->targetX)->from >= ((struct PathEnds *)&luigi->targetX)->to;
+        luigi->sprite->flipX = (s16)luigi->targetX >= (luigi->targetX >> 16);
         luigi->sprite->endMode = ANIM_LOOP;
     }
 
@@ -690,8 +688,7 @@ static void bounce_bros_low_fly(struct Actor *self)
             else
                 sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            mario->sprite->flipX =
-                ((struct PathEnds *)&mario->targetX)->from >= ((struct PathEnds *)&mario->targetX)->to;
+            mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
             mario->sprite->endMode = ANIM_LOOP;
         }
 
@@ -850,8 +847,7 @@ static void bounce_bros_high_rise(struct Actor *self)
                 else
                     sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-                mario->sprite->flipX =
-                    ((struct PathEnds *)&mario->targetX)->from >= ((struct PathEnds *)&mario->targetX)->to;
+                mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
                 mario->sprite->endMode = ANIM_LOOP;
             }
 
@@ -1130,8 +1126,7 @@ static void bounce_bros_high_fall(struct Actor *self)
         else
             sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-        mario->sprite->flipX =
-            ((struct PathEnds *)&mario->targetX)->from >= ((struct PathEnds *)&mario->targetX)->to;
+        mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
         mario->sprite->endMode = ANIM_LOOP;
     }
 
@@ -2032,8 +2027,7 @@ static void bounce_adv_luigi_drop(struct Actor *self)
             else
                 sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            luigi->sprite->flipX =
-                ((struct PathEnds *)&luigi->targetX)->from >= ((struct PathEnds *)&luigi->targetX)->to;
+            luigi->sprite->flipX = (s16)luigi->targetX >= (luigi->targetX >> 16);
 
             luigi->sprite->endMode = ANIM_LOOP;
         }
@@ -2317,8 +2311,7 @@ static void bounce_adv_mario_drop(struct Actor *self)
             else
                 sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            mario->sprite->flipX =
-                ((struct PathEnds *)&mario->targetX)->from >= ((struct PathEnds *)&mario->targetX)->to;
+            mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
             mario->sprite->endMode = ANIM_LOOP;
         }
 

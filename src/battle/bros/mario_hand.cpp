@@ -100,8 +100,7 @@ static void mario_hand_walk(struct Actor *self)
         else
             sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-        mario->sprite->flipX =
-            ((struct PathEnds *)&mario->targetX)->from >= ((struct PathEnds *)&mario->targetX)->to;
+        mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
         mario->sprite->endMode = ANIM_LOOP;
     }
 
@@ -354,8 +353,7 @@ static void mario_hand_weak_return(struct Actor *self)
             else
                 sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            mario->sprite->flipX =
-                ((struct PathEnds *)&mario->targetX)->from >= ((struct PathEnds *)&mario->targetX)->to;
+            mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
             mario->sprite->endMode = ANIM_LOOP;
         }
 
@@ -376,8 +374,7 @@ static void mario_hand_weak_return(struct Actor *self)
             else
                 sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            luigi->sprite->flipX =
-                ((struct PathEnds *)&luigi->targetX)->from >= ((struct PathEnds *)&luigi->targetX)->to;
+            luigi->sprite->flipX = (s16)luigi->targetX >= (luigi->targetX >> 16);
             luigi->sprite->endMode = ANIM_LOOP;
         }
 
@@ -479,8 +476,7 @@ static void mario_hand_good_return(struct Actor *self)
             else
                 sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            mario->sprite->flipX =
-                ((struct PathEnds *)&mario->targetX)->from >= ((struct PathEnds *)&mario->targetX)->to;
+            mario->sprite->flipX = (s16)mario->targetX >= (mario->targetX >> 16);
             mario->sprite->endMode = ANIM_LOOP;
         }
 
@@ -501,8 +497,7 @@ static void mario_hand_good_return(struct Actor *self)
             else
                 sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
-            luigi->sprite->flipX =
-                ((struct PathEnds *)&luigi->targetX)->from >= ((struct PathEnds *)&luigi->targetX)->to;
+            luigi->sprite->flipX = (s16)luigi->targetX >= (luigi->targetX >> 16);
             luigi->sprite->endMode = ANIM_LOOP;
         }
 

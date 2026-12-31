@@ -334,7 +334,8 @@ struct Actor
     s16 motionSpeed; /* start_motion: speed when motionStart is 0 */
     s16 progress;    /* how much of motionLeft one frame of motion_step covers */
     s32 motionLeft;  /* time of the move left, 8.8 frames (0: arrived) */
-    s32 targetX;     /* where start_motion moves the actor (8.8), or a struct PathEnds */
+    s32 targetX;     /* where start_motion moves the actor (8.8). A path (path_set_end, path_step)
+                        packs both its ends in here, in pixels: from in the low half, to in the high */
     s32 targetY;
     s32 targetZ;
 
@@ -471,14 +472,6 @@ enum TimingResult
     TIMING_MISSED = 1,
     TIMING_HIT = 2,
     TIMING_ADVANCED = 3 /* in time, but the button that leads on to the advanced form */
-};
-
-/* The moves along a path (path_set_end, path_step) keep both ends of an axis, in pixels, in targetX, targetY
- * and targetZ */
-struct PathEnds
-{
-    s16 from;
-    s16 to;
 };
 
 #endif /* GUARD_STRUCT_ACTOR_H */
