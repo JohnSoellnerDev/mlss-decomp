@@ -2374,32 +2374,25 @@ s32 OldCartPopBanner::update()
         return BANNER_GONE;
     }
 
-    do
+    for (i = 0; i < 5; i++)
     {
-        for (i = 0; i < 5; i++)
+        if (--delay[i] <= 0 && shown[i] == 0)
         {
-            if (--delay[i] <= 0 && shown[i] == 0)
+            s16 width;
+
+            phase[i] += 4;
+            width = gCosineTable[phase[i] & 0xFF] / 64;
+            width = width != 0 ? width : 10;
+
+            parts[i]->scaleX = width;
+
+            if (phase[i] > 256)
             {
-                s16 turn;
-                u16 width;
-
-                phase[i] += 4;
-                turn = gCosineTable[phase[i] & 0xFF] / 64;
-                if (turn != 0)
-                    width = turn;
-                else
-                    width = 10;
-
-                parts[i]->scaleX = width;
-
-                if (phase[i] > 256)
-                {
-                    shown[i] = 1;
-                    parts[i]->scaleX = 0x100;
-                }
+                shown[i] = 1;
+                parts[i]->scaleX = 0x100;
             }
         }
-    } while (0);
+    }
 
     return BANNER_BUSY;
 }
@@ -2519,32 +2512,25 @@ s32 OldCartEndBanner::update()
     if (left > 950)
         return 1;
 
-    do
+    for (i = 0; i < 9; i++)
     {
-        for (i = 0; i < 9; i++)
+        if (--delay[i] <= 0 && shown[i] == 0)
         {
-            if (--delay[i] <= 0 && shown[i] == 0)
+            s16 width;
+
+            phase[i] += 4;
+            width = gCosineTable[phase[i] & 0xFF] / 64;
+            width = width != 0 ? width : 10;
+
+            parts[i]->scaleX = width;
+
+            if (phase[i] > 256)
             {
-                s16 turn;
-                u16 width;
-
-                phase[i] += 4;
-                turn = gCosineTable[phase[i] & 0xFF] / 64;
-                if (turn != 0)
-                    width = turn;
-                else
-                    width = 10;
-
-                parts[i]->scaleX = width;
-
-                if (phase[i] > 256)
-                {
-                    shown[i] = 1;
-                    parts[i]->scaleX = 0x100;
-                }
+                shown[i] = 1;
+                parts[i]->scaleX = 0x100;
             }
         }
-    } while (0);
+    }
 
     return 0;
 }
@@ -2590,15 +2576,11 @@ s32 OldCartFinalBanner::update()
         {
             if (--delay[i] <= 0 && shown[i] == 0)
             {
-                s16 turn;
-                u16 width;
+                s16 width;
 
                 phase[i] += 4;
-                turn = gCosineTable[phase[i] & 0xFF] / 64;
-                if (turn != 0)
-                    width = turn;
-                else
-                    width = 10;
+                width = gCosineTable[phase[i] & 0xFF] / 64;
+                width = width != 0 ? width : 10;
 
                 parts[i]->scaleX = width;
 
