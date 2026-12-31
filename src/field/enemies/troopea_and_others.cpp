@@ -146,7 +146,7 @@ static void paratroopea_take_off_rise(struct Room *room, struct Enemy *enemy, st
 static void sharpea_thrown_start(struct Room *room, struct Enemy *enemy);
 static void sharpea_held(struct Room *room, struct Enemy *enemy);
 static bool sharpea_behind_barrier(struct FieldObj *enemy, struct FieldObj *bro);
-static inline void lakipea_pick_mood(struct FieldObj *enemy);
+static void lakipea_pick_mood(struct FieldObj *enemy);
 static void parabeanie_start_wander(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
 static void parabeanie_start_return(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
 static void parabeanie_return(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
@@ -2389,7 +2389,7 @@ static bool sharpea_behind_barrier(struct FieldObj *enemy, struct FieldObj *bro)
 }
 
 /* Lets it wait for the next throw, in one of its four moods. */
-static inline void lakipea_pick_mood(struct FieldObj *enemy)
+static void lakipea_pick_mood(struct FieldObj *enemy)
 {
     const struct LakipeaParams *params = enemy->ai.tables[AI_PARAMS];
 
