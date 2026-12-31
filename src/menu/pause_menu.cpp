@@ -1703,7 +1703,7 @@ u8 PauseMenu::gear_input()
                     iconPath[2][1] = 8;
                     iconPath[1][0] = 80;
                     iconPath[1][1] = DIV(iconPath[0][1] + iconPath[2][1], 2);
-                    spline->start(iconPath[0], 3, 0x1000);
+                    spline->start(iconPath, 3, 0x1000);
 
                     iconX = 100 * ONE_PIXEL;
                     iconY = (gearRow * 11 + 24) * ONE_PIXEL;

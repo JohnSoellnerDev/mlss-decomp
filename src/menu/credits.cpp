@@ -111,8 +111,8 @@ extern const u8 gCreditsScript[];
 extern const s16 gCreditsSpriteStarts[]; /* x and y of each */
 extern u16 gCreditsTextStopped;
 extern const u8 gCreditsCueSizes[];
-extern const s16 gCreditsFlight1[];
-extern const s16 gCreditsFlight2[];
+extern const s16 gCreditsFlight1[][2];
+extern const s16 gCreditsFlight2[][2];
 extern const u16 gCreditsBgSetups[];
 extern const u16 gCreditsBankTargets[];
 extern const u16 gCreditsEndPalette[];
@@ -486,15 +486,15 @@ void Credits::run()
                         if (!secondFlight)
                         {
                             path.start(gCreditsFlight1, 18, 0x100);
-                            sprites[idx]->y = gCreditsFlight1[1];
-                            spriteY[idx] = gCreditsFlight1[1] * ONE_PIXEL;
+                            sprites[idx]->y = gCreditsFlight1[0][1];
+                            spriteY[idx] = gCreditsFlight1[0][1] * ONE_PIXEL;
                             trailPalette = fader->anim_find(PALETTE_ANIM_TRAIL);
                         }
                         else
                         {
                             path.start(gCreditsFlight2, 15, 0x100);
-                            sprites[idx]->y = gCreditsFlight2[1];
-                            spriteY[idx] = gCreditsFlight2[1] * ONE_PIXEL;
+                            sprites[idx]->y = gCreditsFlight2[0][1];
+                            spriteY[idx] = gCreditsFlight2[0][1] * ONE_PIXEL;
                             fader->anim_resume(0);
                         }
                         break;

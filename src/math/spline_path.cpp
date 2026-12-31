@@ -99,8 +99,8 @@ bool SplinePath::step(s32 *outX, s32 *outY)
                 weight = 0;
             }
 
-            sumX += weight * points[point].x;
-            sumY += weight * points[point].y;
+            sumX += weight * points[point][0];
+            sumY += weight * points[point][1];
         }
 
         *outX = sumX / 256;
@@ -110,8 +110,8 @@ bool SplinePath::step(s32 *outX, s32 *outY)
         if (pos >= count << 16)
         {
             pos = count << 16;
-            *outX = ((s16 *)points + (count - 1) * 2)[0] * ONE_PIXEL;
-            *outY = ((s16 *)points + (count - 1) * 2)[1] * ONE_PIXEL;
+            *outX = points[count - 1][0] * ONE_PIXEL;
+            *outY = points[count - 1][1] * ONE_PIXEL;
             points = NULL;
             return false;
         }
@@ -250,7 +250,7 @@ SplinePath::SplinePath()
 }
 
 /* Starts one segment before the first point, where it weighs all. */
-void SplinePath::start(const void *points, u16 count, s16 speed)
+void SplinePath::start(const s16 (*points)[2], u16 count, s16 speed)
 {
     this->points = points;
     this->count = count;

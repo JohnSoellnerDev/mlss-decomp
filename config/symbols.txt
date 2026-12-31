@@ -326,7 +326,7 @@
 0801B684 quat_mul thumb
 0801B73C quat_set thumb
 0801B750 quat_clear thumb
-0801B75C start__10SplinePathPCvUss thumb
+0801B75C start__10SplinePathPA1_CsUss thumb
 0801B770 __10SplinePath thumb
 0801B77C run__12MovingSprite thumb
 0801B7C4 set_blend__8FadeTaskiii thumb

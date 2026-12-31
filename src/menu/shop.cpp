@@ -920,7 +920,7 @@ u8 ShopMenu::buy_input()
             handPath[1][1] = row * 11 + (SHOP_LIST_Y - 4);
 
             /* The hand flies in a curve; it starts at the row of the entry. */
-            spline->start(handPath[0], 3, 0xA00);
+            spline->start(handPath, 3, 0xA00);
             handX = 28 * ONE_PIXEL;
             handY = (row * 11 + (SHOP_LIST_Y - 4)) * ONE_PIXEL;
 
@@ -1134,7 +1134,7 @@ u8 ShopMenu::gear_input()
                 }
 
                 /* The hand flies in a curve; it starts at the row of the entry. */
-                spline->start(handPath[0], 3, 0xA00);
+                spline->start(handPath, 3, 0xA00);
                 handX = 28 * ONE_PIXEL;
                 handY = (row * 11 + (GEAR_LIST_Y - 4)) * ONE_PIXEL;
 
@@ -1153,7 +1153,7 @@ u8 ShopMenu::gear_input()
                 handPath[1][1] = row * 11 + (GEAR_LIST_Y - 4);
 
                 /* The hand flies in a curve; it starts at the row of the entry. */
-                spline->start(handPath[0], 3, 0xA00);
+                spline->start(handPath, 3, 0xA00);
                 handX = 28 * ONE_PIXEL;
                 handY = (row * 11 + (GEAR_LIST_Y - 4)) * ONE_PIXEL;
 
@@ -1252,7 +1252,7 @@ u8 ShopMenu::gear_input()
                         handPath[1][1] = row * 11 + (GEAR_LIST_Y - 4);
 
                         /* The hand flies in a curve; it starts at the row of the entry. */
-                        spline->start(handPath[0], 3, 0xA00);
+                        spline->start(handPath, 3, 0xA00);
                         handX = 28 * ONE_PIXEL;
                         handY = (row * 11 + (GEAR_LIST_Y - 4)) * ONE_PIXEL;
 
