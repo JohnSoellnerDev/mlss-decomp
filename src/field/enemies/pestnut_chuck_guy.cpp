@@ -258,7 +258,8 @@ static void pestnut_chase(struct Room *room, struct Enemy *enemy)
 
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
-            const s8 *edge = &((const struct HuntParams *)ai->tables[AI_PARAMS])->attack.left;
+            const struct HuntParams *params = ai->tables[AI_PARAMS];
+            const s8 *edge = &params->attack.left;
 
             enemy->state = OBJ_STATE_TURN_WALK;
 

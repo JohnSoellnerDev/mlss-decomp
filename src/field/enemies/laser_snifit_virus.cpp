@@ -132,7 +132,8 @@ static void laser_snifit_face_bro(struct Room *room, struct Enemy *enemy)
     if (ai->ready)
     {
         s16 box[BOX_SIZE];
-        const s8 *edge = &((const struct HuntParams *)ai->tables[AI_PARAMS])->attack.left;
+        const struct HuntParams *params = ai->tables[AI_PARAMS];
+        const s8 *edge = &params->attack.left;
 
         box[BOX_LEFT] = *edge * 16;
         edge++;
@@ -220,7 +221,8 @@ static void laser_snifit_line_up(struct Room *room, struct Enemy *enemy)
         s16 sightBox[BOX_SIZE];
         u8 broIndex;
         struct FieldObj *bro;
-        const s8 *edge = &((const struct HuntParams *)ai->tables[AI_PARAMS])->attack.left;
+        const struct HuntParams *params = ai->tables[AI_PARAMS];
+        const s8 *edge = &params->attack.left;
 
         if (!room->find_able_bro(&broIndex))
             broIndex = room->leader;

@@ -64,7 +64,8 @@ static void spiny_chase(struct Room *room, struct Enemy *enemy)
     {
         s16 box[BOX_SIZE];
         struct FieldObj *bro = *(room->entries + broIndex);
-        const s8 *edge = &((const struct SpinyParams *)enemy->ai.tables[AI_PARAMS])->attack.left;
+        const struct SpinyParams *params = enemy->ai.tables[AI_PARAMS];
+        const s8 *edge = &params->attack.left;
 
         box[BOX_LEFT] = *edge * 16;
         edge++;

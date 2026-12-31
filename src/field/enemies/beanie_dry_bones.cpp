@@ -99,7 +99,8 @@ static void beanie_chase(struct Room *room, struct Enemy *enemy)
     if (ai->ready)
     {
         s16 box[BOX_SIZE];
-        const s8 *edge = &((const struct BeanieParams *)ai->tables[AI_PARAMS])->attack.left;
+        const struct BeanieParams *params = ai->tables[AI_PARAMS];
+        const s8 *edge = &params->attack.left;
 
         enemy->state = OBJ_STATE_TURN_WALK;
 
@@ -213,7 +214,8 @@ static void beanie_zone_chase(struct Room *room, struct Enemy *enemy)
 
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
-            const s8 *edge = &((const struct BeanieParams *)ai->tables[AI_PARAMS])->attack.left;
+            const struct BeanieParams *params = ai->tables[AI_PARAMS];
+            const s8 *edge = &params->attack.left;
 
             box[BOX_LEFT] = *edge * 16;
             edge++;
