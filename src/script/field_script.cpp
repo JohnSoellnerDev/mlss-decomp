@@ -1433,13 +1433,12 @@ s8 ScriptTask::cmd_stop_thread(struct ScriptThread *thread, s32 *args)
     entries = room->entries;
     for (; i > 0; i--, entries++)
     {
-        s16 mask = ~SCRIPT_RESUME_CALLER;
-        struct FieldObj *entry = *entries;
+        other = &(*entries)->ai.thread;
 
-        if (entry->ai.thread.caller == id)
+        if (other->caller == id)
         {
-            entry->ai.thread.caller = NO_CALLER;
-            entry->ai.thread.flags &= mask;
+            other->caller = NO_CALLER;
+            other->flags &= ~SCRIPT_RESUME_CALLER;
         }
     }
 
