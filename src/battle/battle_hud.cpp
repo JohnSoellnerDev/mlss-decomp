@@ -84,7 +84,7 @@ extern u8 gListWindowHeight[];
 #define ANIM_PERIOD      0x26  /* frames per animation cycle */
 #define ANIM_SECOND_HALF 0x13  /* countdown value that shows the second frame */
 
-extern u32 *gTextLangTable[];
+extern u8 **gTextLangTable[];
 
 #define TEXT_NORMAL 1 /* palettes of the text */
 #define TEXT_GREY   3
@@ -1638,7 +1638,7 @@ static void list_window_fill(struct ListWindow *list)
     s32 row;
     s32 entry;
     s32 item;
-    u32 line;
+    u8 line;
 
     kind = list->kind & 0xF;
     tiles = gWorld->tileBank;
@@ -1695,7 +1695,7 @@ static void list_window_fill(struct ListWindow *list)
                 pal = TEXT_NORMAL;
             }
 
-            draw_text(tiles, 9, 0, row * LIST_ROW_HEIGHT + 1, (u8 *)gTextLangTable[gSys.lang][item], pal);
+            draw_text(tiles, 9, 0, row * LIST_ROW_HEIGHT + 1, gTextLangTable[gSys.lang][item], pal);
             break;
         }
 
@@ -1724,7 +1724,7 @@ static void list_window_fill(struct ListWindow *list)
             }
 
             y = row * LIST_ROW_HEIGHT + 1;
-            draw_text(tiles, 12, 0, y, (u8 *)attack->text[gSys.lang][0], pal);
+            draw_text(tiles, 12, 0, y, attack->text[gSys.lang][0], pal);
             draw_text_number(tiles, 12, 96, y, cost, pal, 1, NULL);
             break;
         }
@@ -1852,7 +1852,7 @@ static void list_window_fill(struct ListWindow *list)
             break;
         }
 
-        if (vcount_store((u8 *)&line) > 70)
+        if (vcount_store(&line) > 70)
         {
             list->row = row;
             break;

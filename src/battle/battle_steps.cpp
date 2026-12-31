@@ -3616,7 +3616,7 @@ static void result_draw_rewards(struct TaskNode *owner)
     s32 rowCount;
     s32 icon;
     u8 *text;
-    u32 vcount;
+    u8 vcount;
 
     tiles = gWorld->tileBank;
     row = owner->timer;
@@ -3663,7 +3663,7 @@ static void result_draw_rewards(struct TaskNode *owner)
 
         draw_text(tiles, 15, 8, row * 11 + 1, text, 1);
         row++;
-        if (rowCount <= row || (vcount_store((u8 *)&vcount) & 0xFF) > 140)
+        if (rowCount <= row || vcount_store(&vcount) > 140)
         {
             gWorld->tileWindow->slot_queue_tiles(2, tiles + firstTile * 15 * 32, firstTile * 15,
                                                  ((row * 11 + 8) / 8 - firstTile) * 15);
