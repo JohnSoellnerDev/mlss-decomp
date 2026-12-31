@@ -132,7 +132,7 @@ ShopMenu::~ShopMenu()
     REG_BUF_WININ = 0;
     REG_BUF_WINOUT = 0;
     REG_BUF_BLDCNT = 0;
-    dma_cancel_request((u32)BG_MAP(26));
+    dma_cancel_request(VRAM + 26 * BG_MAP_SIZE);
     sprites_free();
 
     delete script;
@@ -383,7 +383,7 @@ void ShopMenu::run()
         script = new (0, "TMEV", 0) MenuScript(7, "TMEV");
         script->parent = this;
         gMemFill(0, BG_TILES(2, 0), BG_CHAR_SIZE);
-        textHeap = script->init_text(0, 15, (u32)BG_TILES(2, 0), 600 * TILE_SIZE_4BPP, textMap, 0,
+        textHeap = script->init_text(0, 15, VRAM + 2 * BG_CHAR_SIZE, 600 * TILE_SIZE_4BPP, textMap, 0,
                                      896 * TILE_SIZE_4BPP, 15, 1);
         redraw = SHOP_TEXTS_ALLOC;
         texts_step();

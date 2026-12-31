@@ -404,10 +404,10 @@ void OldCartGame::load_level()
     luigi = (struct OldCartHero *)objects[1];
 
     marioGround.init_packed(gOldCartLevels[level].marioMap, gOldCartLevels[level].width * 32, 32, 0, 0,
-                            (u32)BG_MAP(20), gOldCartLevels[level].marioSurfaces);
+                            VRAM + 20 * BG_MAP_SIZE, gOldCartLevels[level].marioSurfaces);
     luigiGround.init_packed(gOldCartLevels[level].luigiMap, gOldCartLevels[level].width * 32, 32, 0, 0,
-                            (u32)BG_MAP(17), gOldCartLevels[level].luigiSurfaces);
-    back.init_packed(gOldCartLevels[level].mapBack, 96, 32, 0, 0, (u32)BG_MAP(30), NULL);
+                            VRAM + 17 * BG_MAP_SIZE, gOldCartLevels[level].luigiSurfaces);
+    back.init_packed(gOldCartLevels[level].mapBack, 96, 32, 0, 0, VRAM + 30 * BG_MAP_SIZE, NULL);
 
     title = new (1, "STOB", 0) OldCartTitle();
     endBanner = new (1, "GOAL", 0) OldCartEndBanner();

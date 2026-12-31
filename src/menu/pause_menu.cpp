@@ -482,7 +482,7 @@ void PauseMenu::run()
         this->script = script;
         script->parent = this;
         gMemFill(0, BG_TILES(2, 0), BG_CHAR_SIZE);
-        textHeap = this->script->init_text(0, 15, (u32)BG_TILES(2, 0), 600 * TILE_SIZE_4BPP, textMap, 0,
+        textHeap = this->script->init_text(0, 15, VRAM + 2 * BG_CHAR_SIZE, 600 * TILE_SIZE_4BPP, textMap, 0,
                                            896 * TILE_SIZE_4BPP, 15, 0);
         redraw = PAUSE_REDRAW_ALLOC;
 

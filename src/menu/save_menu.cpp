@@ -342,7 +342,7 @@ void SaveMenu::run()
         script = new (0, "TSEV", 0) MenuScript(7, "TSEV");
         script->parent = this;
         gMemFill(0, BG_TILES(2, 0), BG_CHAR_SIZE);
-        tileHeap = script->init_text(0, 15, (u32)BG_TILES(2, 0), 600 * TILE_SIZE_4BPP, map, 0,
+        tileHeap = script->init_text(0, 15, VRAM + 2 * BG_CHAR_SIZE, 600 * TILE_SIZE_4BPP, map, 0,
                                      896 * TILE_SIZE_4BPP, 15, 1);
         redraw = SAVE_MENU_ALLOC_TEXT;
         draw_texts();

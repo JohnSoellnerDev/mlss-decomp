@@ -265,7 +265,7 @@ void TileWindow::slot_alloc(u8 idx, u8 palette)
         list = tileHeaps[sel];
         bytes = size << 5;
         slot->block = list->alloc(bytes);
-        tile = ((u32)slot->block - (u32)BG_TILES(1, 0)) / 32;
+        tile = ((u32)slot->block - (VRAM + BG_CHAR_SIZE)) / 32;
         gMemFill(0, slot->block, bytes);
         width = slot->width;
 

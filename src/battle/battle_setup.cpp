@@ -536,9 +536,9 @@ static void battle_setup_start_script(struct TaskNode *task)
         sprite_block_free(gWorld->screenSprite->tileJob->dst);
         gWorld->cur->resume();
         gWorld->tileWindow->tileHeaps[0] =
-            gWorld->cur->create_text(0, (u32)BG_TILES(1, 1), 511 * TILE_SIZE_4BPP, 12);
-        gWorld->tileWindow->tileHeaps[1] =
-            gWorld->cur->create_text(1, (u32)BG_TILES(2, 22), 490 * TILE_SIZE_4BPP, 12);
+            gWorld->cur->create_text(0, VRAM + BG_CHAR_SIZE + TILE_SIZE_4BPP, 511 * TILE_SIZE_4BPP, 12);
+        gWorld->tileWindow->tileHeaps[1] = gWorld->cur->create_text(
+            1, VRAM + 2 * BG_CHAR_SIZE + 22 * TILE_SIZE_4BPP, 490 * TILE_SIZE_4BPP, 12);
         gWorld->cur->init_text_layer(0, 2, 15, gWorld->tileWindow->tilemap, 0, 896 * TILE_SIZE_4BPP, 15);
 
         gWorld->menuOpen = 0;

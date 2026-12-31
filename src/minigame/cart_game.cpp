@@ -539,9 +539,9 @@ void CartGame::load_level()
 
     waterLine = gCartLevels[level].waterLine;
     marioGround.init_packed(gCartLevels[level].marioMap, gCartLevels[level].width * 32, 32, 0, 0,
-                            (u32)BG_MAP(23), gCartLevels[level].marioSurfaces);
+                            VRAM + 23 * BG_MAP_SIZE, gCartLevels[level].marioSurfaces);
     luigiGround.init_packed(gCartLevels[level].luigiMap, gCartLevels[level].width * 32, 32, 0, 0,
-                            (u32)BG_MAP(29), gCartLevels[level].luigiSurfaces);
+                            VRAM + 29 * BG_MAP_SIZE, gCartLevels[level].luigiSurfaces);
 
     title = new (1, "STOB", 0) CartTitle();
     clearBanner = new (1, "GOAL", 0) SlideBanner();
@@ -560,7 +560,7 @@ void CartGame::load_level()
     else
     {
         REG_BUF_BG0CNT = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(28);
-        back.init_packed(gCartLevels[level].mapBack, 96, 32, 0, 0, (u32)BG_MAP(28), NULL);
+        back.init_packed(gCartLevels[level].mapBack, 96, 32, 0, 0, VRAM + 28 * BG_MAP_SIZE, NULL);
     }
 
     if (gCartMode.bg2On)
@@ -3719,7 +3719,7 @@ s32 CartPlayStep::run(struct CartGame *game)
         break;
 
     case PLAY_QUIT_RESTORE_BG0:
-        game->back.init_packed(gCartLevels[game->level].mapBack, 96, 32, 0, 0, (u32)BG_MAP(28), NULL);
+        game->back.init_packed(gCartLevels[game->level].mapBack, 96, 32, 0, 0, VRAM + 28 * BG_MAP_SIZE, NULL);
         game->back.copy_to_vram();
         REG_BUF_BG0CNT = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(28);
         REG_BUF_DISPCNT |= DISPCNT_BG0_ON;

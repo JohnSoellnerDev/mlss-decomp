@@ -36,10 +36,10 @@ s32 RingTestMainState::step(struct RingTest *scene)
         gRingTest = scene;
 
         scene->tilesA = new (1, "BG01", 0) TileRing();
-        scene->tilesA->init_packed(gCartLevel0MapA, 224, 32, 0, 0, (u32)BG_MAP(23), 0);
+        scene->tilesA->init_packed(gCartLevel0MapA, 224, 32, 0, 0, VRAM + 23 * BG_MAP_SIZE, 0);
 
         scene->tilesB = new (1, "BG03", 0) TileRing();
-        scene->tilesB->init_packed(gCartLevel0MapB, 224, 32, 0, 0, (u32)BG_MAP(29), 0);
+        scene->tilesB->init_packed(gCartLevel0MapB, 224, 32, 0, 0, VRAM + 29 * BG_MAP_SIZE, 0);
         scene->load_bg();
 
         scene->child = new (1, "7CHR", 0)
