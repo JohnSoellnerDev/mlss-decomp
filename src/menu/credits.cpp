@@ -36,14 +36,14 @@
 #include "system/unpack.h"
 #include "text/text_printer.h"
 
-/* A command of the credits' script: at tick `time`, run `cmd` with as many of the arguments as it takes. */
-struct CreditsCue
+/* A command of the credits' script: at tick CUE_TIME, run CUE_CMD with as many of the arguments as it takes. */
+enum CreditsCuePart
 {
-    u16 time; /* CREDITS_END: no more commands */
-    u16 cmd;  /* enum CreditsCommand */
-    u16 a;
-    u16 b;
-    u16 c;
+    CUE_TIME, /* CREDITS_END: no more commands */
+    CUE_CMD,  /* enum CreditsCommand */
+    CUE_A,
+    CUE_B,
+    CUE_C
 };
 
 #define CREDITS_END        0xFFFF
@@ -105,9 +105,9 @@ extern u16 gCreditsEndMapSizes[];
 extern u16 gCreditsTitleSprites[];
 extern u16 gCreditsTileSprites[];
 extern u16 gCreditsPaletteSprites[];
-extern const u16 gCreditsSprites[]; /* CREDITS_SPRITES times struct CreditsSpriteDef */
+extern const u16 gCreditsSprites[]; /* CREDITS_SPRITES times CREDITS_DEF_SIZE */
 extern u16 gCreditsTextScroll;
-extern const u8 gCreditsScript[];
+extern const u16 gCreditsScript[];
 extern const s16 gCreditsSpriteStarts[]; /* x and y of each */
 extern u16 gCreditsTextStopped;
 extern const u8 gCreditsCueSizes[];
@@ -215,20 +215,19 @@ Credits::Credits(u8 prio, const char *tag) : Task(prio, tag)
     {
         if (i == 0)
         {
-            sprites[0] =
-                sprite_new(9, gCreditsTitleSprites[gSys.lang],
-                           ((const struct CreditsSpriteDef *)gCreditsSprites)[0].withSize, -1, -1, -1, -1);
+            sprites[0] = sprite_new(9, gCreditsTitleSprites[gSys.lang],
+                                    gCreditsSprites[CREDITS_DEF_WITH_SIZE], -1, -1, -1, -1);
         }
         else
         {
             sprites[i] =
-                sprite_new(9, ((const struct CreditsSpriteDef *)gCreditsSprites)[i].id,
-                           ((const struct CreditsSpriteDef *)gCreditsSprites)[i].withSize, -1, -1, -1, -1);
+                sprite_new(9, gCreditsSprites[i * CREDITS_DEF_SIZE + CREDITS_DEF_ID],
+                           gCreditsSprites[i * CREDITS_DEF_SIZE + CREDITS_DEF_WITH_SIZE], -1, -1, -1, -1);
         }
 
-        sprite_set_anim(sprites[i], ((const struct CreditsSpriteDef *)gCreditsSprites)[i].anim, -1, NULL, 0);
-        sprites[i]->prio0 = ((const struct CreditsSpriteDef *)gCreditsSprites)[i].prio;
-        sprites[i]->depth = ((const struct CreditsSpriteDef *)gCreditsSprites)[i].depth;
+        sprite_set_anim(sprites[i], gCreditsSprites[i * CREDITS_DEF_SIZE + CREDITS_DEF_ANIM], -1, NULL, 0);
+        sprites[i]->prio0 = gCreditsSprites[i * CREDITS_DEF_SIZE + CREDITS_DEF_PRIO];
+        sprites[i]->depth = gCreditsSprites[i * CREDITS_DEF_SIZE + CREDITS_DEF_DEPTH];
         sprites[i]->x = gCreditsSpriteStarts[i * 2];
         sprites[i]->y = gCreditsSpriteStarts[i * 2 + 1];
         spriteX[i] = gCreditsSpriteStarts[i * 2] * ONE_PIXEL;
@@ -265,7 +264,7 @@ Credits::Credits(u8 prio, const char *tag) : Task(prio, tag)
     textWait = 0;
 
     tick = 0;
-    cue = (struct CreditsCue *)gCreditsScript;
+    cue = gCreditsScript;
     scrollY = 0;
     fadeLeft[1] = 0;
     fadeLeft[0] = 0;
@@ -458,17 +457,17 @@ void Credits::run()
         break;
 
     case CREDITS_RUNNING:
-        if (cue->time != CREDITS_END)
+        if (cue[CUE_TIME] != CREDITS_END)
         {
-            while (tick == cue->time)
+            while (tick == cue[CUE_TIME])
             {
-                u32 cmd = cue->cmd;
+                u32 cmd = cue[CUE_CMD];
 
                 switch (cmd)
                 {
                 case CREDITS_SHOW_SPRITE:
                 {
-                    u32 idx = cue->a;
+                    u32 idx = cue[CUE_A];
 
                     if (idx == CREDITS_HERMIE)
                     {
@@ -478,7 +477,8 @@ void Credits::run()
                     }
 
                     sprite_turn_on(sprites[idx]);
-                    sprites[idx]->palMask <<= gCreditsSprites[idx * 6 + 5];
+                    sprites[idx]->palMask <<=
+                        gCreditsSprites[idx * CREDITS_DEF_SIZE + CREDITS_DEF_PALETTE_SHIFT];
 
                     switch (idx)
                     {
@@ -549,7 +549,7 @@ void Credits::run()
                 }
 
                 case CREDITS_HIDE_SPRITE:
-                    sprite_turn_off(sprites[cue->a]);
+                    sprite_turn_off(sprites[cue[CUE_A]]);
                     break;
 
                 case CREDITS_START_MUSIC:
@@ -561,17 +561,17 @@ void Credits::run()
                     break;
 
                 case CREDITS_FADE_MUSIC:
-                    music_set_volume(0, 0, cue->a);
+                    music_set_volume(0, 0, cue[CUE_A]);
                     break;
 
                 case CREDITS_FADE_IN:
                     blend = CREDITS_BLEND_FADE_IN;
-                    blendLeft = blendFrames = cue->a;
+                    blendLeft = blendFrames = cue[CUE_A];
                     break;
 
                 case CREDITS_FADE_OUT:
                     blend = CREDITS_BLEND_FADE_OUT;
-                    blendLeft = blendFrames = cue->a;
+                    blendLeft = blendFrames = cue[CUE_A];
 
                     gBgRequestPtr->aBg0 = 1;
                     gBgRequestPtr->aBg1 = 1;
@@ -617,12 +617,13 @@ void Credits::run()
                         blend = CREDITS_BLEND_BG2_OUT;
                     }
 
-                    blendLeft = blendFrames = cue->a;
+                    blendLeft = blendFrames = cue[CUE_A];
                     pictureCount++;
                     break;
 
                 case CREDITS_FADE_PALETTES:
-                    fader->fade_start(PALETTE_FADE_OUT, RGB_BLACK, cue->a, cue->c, cue->b, NULL, NULL);
+                    fader->fade_start(PALETTE_FADE_OUT, RGB_BLACK, cue[CUE_A], cue[CUE_C], cue[CUE_B], NULL,
+                                      NULL);
                     break;
 
                 case CREDITS_START_TEXT:
@@ -669,7 +670,7 @@ void Credits::run()
 
                 case CREDITS_COPY_BANK:
                 {
-                    u32 bank = cue->a;
+                    u32 bank = cue[CUE_A];
 
                     dma_copy_or_queue(banks[bank], (void *)(gCreditsBankTargets[bank] + VRAM),
                                       2 * BG_MAP_SIZE, 32, DMA_NEXT_VBLANK);
@@ -678,12 +679,12 @@ void Credits::run()
 
                 case CREDITS_SHOW_BG:
                 {
-                    u32 bg = gCreditsBgSetups[cue->a * 4];
+                    u32 bg = gCreditsBgSetups[cue[CUE_A] * 4];
 
-                    (&REG_BUF_BG0HOFS)[bg * 2] = gCreditsBgSetups[cue->a * 4 + 1];
-                    (&REG_BUF_BG0VOFS)[bg * 2] = gCreditsBgSetups[cue->a * 4 + 2];
+                    (&REG_BUF_BG0HOFS)[bg * 2] = gCreditsBgSetups[cue[CUE_A] * 4 + 1];
+                    (&REG_BUF_BG0VOFS)[bg * 2] = gCreditsBgSetups[cue[CUE_A] * 4 + 2];
 
-                    switch (cue->a)
+                    switch (cue[CUE_A])
                     {
                     case CREDITS_BG_SKY:
                         skyX = gCreditsBgSetups[CREDITS_BG_SKY * 4 + 1] * ONE_PIXEL;
@@ -730,13 +731,13 @@ void Credits::run()
                     else if (bg == 2)
                         gCreditsBands->onBg2 = 0;
 
-                    (&REG_BUF_BG0CNT)[bg] = gCreditsBgSetups[cue->a * 4 + 3];
+                    (&REG_BUF_BG0CNT)[bg] = gCreditsBgSetups[cue[CUE_A] * 4 + 3];
                     REG_BUF_DISPCNT |= DISPCNT_BG0_ON << bg;
                     break;
                 }
 
                 case CREDITS_HIDE_BG:
-                    REG_BUF_DISPCNT &= ~(DISPCNT_BG0_ON << gCreditsBgSetups[cue->a * 4]);
+                    REG_BUF_DISPCNT &= ~(DISPCNT_BG0_ON << gCreditsBgSetups[cue[CUE_A] * 4]);
                     break;
 
                 case CREDITS_WINDOWS_ON:
@@ -752,7 +753,7 @@ void Credits::run()
                     break;
 
                 case CREDITS_SPRITE_ACTION:
-                    spriteAction[cue->a] = cue->b;
+                    spriteAction[cue[CUE_A]] = cue[CUE_B];
                     break;
 
                 case CREDITS_FADE_SPRITE:
@@ -760,7 +761,7 @@ void Credits::run()
                     {
                         if (fadeLeft[k] == 0)
                         {
-                            u16 a = cue->a;
+                            u16 a = cue[CUE_A];
                             s32 bit;
                             u8 bank;
                             u32 n;
@@ -774,12 +775,12 @@ void Credits::run()
                                 }
                             }
 
-                            bank = (cue->b >> 12) - 1;
-                            n = cue->b & 0xFFF;
+                            bank = (cue[CUE_B] >> 12) - 1;
+                            n = cue[CUE_B] & 0xFFF;
                             fadeTo[k] = (gSys.gbPlayer == 1 && gSpritePalettes[bank] != NULL)
                                             ? gSpritePalettesBright[bank][n]
                                             : gSpritePalettes[bank][n];
-                            fadeLeft[k] = fadeFrames[k] = cue->c;
+                            fadeLeft[k] = fadeFrames[k] = cue[CUE_C];
                             MEM_COPY(OBJ_PALETTE(bit), fadeFrom[k], PALETTE_SIZE);
                             break;
                         }
@@ -791,11 +792,11 @@ void Credits::run()
                     {
                         if (fadeLeft[j] == 0)
                         {
-                            fadeRow[j] = cue->a;
-                            fadeTo[j] = gSys.gbPlayer == 1 ? gCreditsFadePalettesBright[cue->b]
-                                                           : gCreditsFadePalettes[cue->b];
-                            fadeLeft[j] = fadeFrames[j] = cue->c;
-                            MEM_COPY(BG_PALETTE(cue->a), fadeFrom[j], PALETTE_SIZE);
+                            fadeRow[j] = cue[CUE_A];
+                            fadeTo[j] = gSys.gbPlayer == 1 ? gCreditsFadePalettesBright[cue[CUE_B]]
+                                                           : gCreditsFadePalettes[cue[CUE_B]];
+                            fadeLeft[j] = fadeFrames[j] = cue[CUE_C];
+                            MEM_COPY(BG_PALETTE(cue[CUE_A]), fadeFrom[j], PALETTE_SIZE);
                             break;
                         }
                     }
@@ -814,45 +815,45 @@ void Credits::run()
                     break;
 
                 case CREDITS_BG_PRIORITY:
-                    switch (cue->a)
+                    switch (cue[CUE_A])
                     {
                     case 0:
-                        gBgRequestPtr->bg0Prio = cue->b;
+                        gBgRequestPtr->bg0Prio = cue[CUE_B];
                         break;
                     case 1:
-                        gBgRequestPtr->bg1Prio = cue->b;
+                        gBgRequestPtr->bg1Prio = cue[CUE_B];
                         break;
                     case 2:
-                        gBgRequestPtr->bg2Prio = cue->b;
+                        gBgRequestPtr->bg2Prio = cue[CUE_B];
                         break;
                     case 3:
-                        gBgRequestPtr->bg3Prio = cue->b;
+                        gBgRequestPtr->bg3Prio = cue[CUE_B];
                         break;
                     }
                     break;
 
                 case CREDITS_SPRITE_ANIM:
-                    sprite_set_anim(sprites[cue->a], cue->b, 0, NULL, 0);
+                    sprite_set_anim(sprites[cue[CUE_A]], cue[CUE_B], 0, NULL, 0);
                     break;
 
                 case CREDITS_HOLD_SPRITE:
-                    sprites[cue->a]->hold = 1;
+                    sprites[cue[CUE_A]]->hold = 1;
                     break;
 
                 case CREDITS_MOVE_SPRITE:
-                    sprites[cue->a]->hold = 0;
+                    sprites[cue[CUE_A]]->hold = 0;
                     break;
 
                 case CREDITS_PLAY_SOUND:
-                    play_sound(cue->a, -1);
+                    play_sound(cue[CUE_A], -1);
                     break;
 
                 case CREDITS_STOP_SOUND:
-                    sound_stop_song(cue->a);
+                    sound_stop_song(cue[CUE_A]);
                     break;
                 }
 
-                cue = (struct CreditsCue *)((u16 *)cue + gCreditsCueSizes[cmd]);
+                cue += gCreditsCueSizes[cmd];
             }
 
             tick++;

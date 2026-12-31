@@ -5,7 +5,6 @@
 #include "struct/spline_path.h"
 #include "struct/task.h"
 
-struct CreditsCue;
 struct CreditsDrawTask;
 struct MenuMap;
 struct PaletteFader;
@@ -81,16 +80,16 @@ enum CreditsState
     CREDITS_LEAVING
 };
 
-/* One sprite of the credits (gCreditsSprites). */
-struct CreditsSpriteDef
+/* What gCreditsSprites holds of each sprite */
+enum CreditsSpritePart
 {
-    u16 id;
-    u16 withSize;
-    u16 anim;
-    u8 prio;
-    u8 filler7;
-    u16 depth;
-    u16 paletteShift; /* its palettes are moved up by so many rows */
+    CREDITS_DEF_ID,
+    CREDITS_DEF_WITH_SIZE,
+    CREDITS_DEF_ANIM,
+    CREDITS_DEF_PRIO,
+    CREDITS_DEF_DEPTH,
+    CREDITS_DEF_PALETTE_SHIFT, /* its palettes are moved up by so many rows */
+    CREDITS_DEF_SIZE
 };
 
 /* A spark of the trail behind the star */
@@ -226,7 +225,7 @@ public:
     u16 tick;
     u8 filler306[0x308 - 0x306];
 
-    struct CreditsCue *cue;
+    const u16 *cue; /* the next command of gCreditsScript */
     struct CreditsSpark sparks[CREDITS_SPARKS];
     struct Sprite *sprites[CREDITS_SPRITES];
 
