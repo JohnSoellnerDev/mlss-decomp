@@ -834,7 +834,7 @@ s32 command_block_check_hit(u32 slot)
 /* Squeezes a digit that rolls to this part of its height (0x100 = all of it). */
 static void digit_set_height(s32 affineSlot, s32 height)
 {
-    struct OamAffineParams *affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + affineSlot;
+    struct OamAffineParams *affine = &gSys.affine[gSys.oamBank][affineSlot];
     affine->pa = 0x100;
     affine->pb = 0;
     affine->pc = 0;
@@ -1153,7 +1153,7 @@ void draw_battle_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred)
     oam = gSys.oamCur;
     slot = gWorld->affineNext--;
     invScale = DIV(0x100 * 256, scale);
-    affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + slot;
+    affine = &gSys.affine[gSys.oamBank][slot];
     affine->pa = invScale;
     affine->pb = 0;
     affine->pc = 0;

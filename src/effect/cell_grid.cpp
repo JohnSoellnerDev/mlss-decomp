@@ -43,7 +43,7 @@ void CellGrid::run()
 
         if (angle <= 0)
         {
-            struct OamAffineParams *affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + k;
+            struct OamAffineParams *affine = &gSys.affine[gSys.oamBank][k];
 
             affine->pa = DIV(0x2000, cellW);
             affine->pb = 0;
@@ -67,7 +67,7 @@ void CellGrid::run()
             c = DIV((c * -31) << 8, t);
             a = DIV((a * 31) << 8, t);
 
-            affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + k;
+            affine = &gSys.affine[gSys.oamBank][k];
             affine->pa = d;
             affine->pb = b;
             affine->pc = c;

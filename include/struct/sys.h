@@ -100,7 +100,12 @@ struct Sys
     u16 keysOnce;   /* keys reported pressed at the next poll only */
     u8 filler7E[0x80 - 0x7E];
 
-    volatile struct OamSlot oam[2][0x80];
+    union /* the shadow OAM: two buffers */
+    {
+        volatile struct OamSlot oam[2][0x80];
+        struct OamAffineParams affine[2][0x20];
+    };
+
     u16 *oamCur; /* next free entry of the OAM buffer being filled */
     u32 palMask; /* palettes flush_palette_blocks may copy: BG in bits 0-15, OBJ in 16-31 */
 

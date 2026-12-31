@@ -961,7 +961,7 @@ static s32 beam_stretch(struct Actor *obj)
     tmpl->dx = cosScaled;
     tmpl->dy = sinScaled;
 
-    struct OamAffineParams *affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + obj->node->layer;
+    struct OamAffineParams *affine = &gSys.affine[gSys.oamBank][obj->node->layer];
     affine->pa = cosScaled;
     affine->pb = sinScaled;
     affine->pc = -sinScaled;
@@ -1120,7 +1120,7 @@ static void pillar_beam_fade(struct Actor *obj)
         s32 cosScaled = DIV(obj->part->body.dx * 18, obj->timer);
         s32 sinScaled = DIV(obj->part->body.dy * 18, obj->timer);
 
-        struct OamAffineParams *affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + obj->node->layer;
+        struct OamAffineParams *affine = &gSys.affine[gSys.oamBank][obj->node->layer];
         affine->pa = cosScaled;
         affine->pb = sinScaled;
         affine->pc = -sinScaled;
@@ -1285,7 +1285,7 @@ static void sweep_beam_fade(struct Actor *obj)
         cosScaled = DIV(obj->part->body.dx << 4, obj->timer);
         sinScaled = DIV(obj->part->body.dy << 4, obj->timer);
 
-        struct OamAffineParams *affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + obj->node->layer;
+        struct OamAffineParams *affine = &gSys.affine[gSys.oamBank][obj->node->layer];
         affine->pa = cosScaled;
         affine->pb = sinScaled;
         affine->pc = -sinScaled;

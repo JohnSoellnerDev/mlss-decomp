@@ -241,25 +241,25 @@ static void page_turn_task(struct TaskNode *task)
 
         scale = lowerStep + 0x100;
 
-        struct OamAffineParams *matrix28 = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + 28;
+        struct OamAffineParams *matrix28 = &gSys.affine[gSys.oamBank][28];
         matrix28->pa = 0x100;
         matrix28->pb = 0;
         matrix28->pc = 0;
         matrix28->pd = scale;
 
-        struct OamAffineParams *matrix29 = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + 29;
+        struct OamAffineParams *matrix29 = &gSys.affine[gSys.oamBank][29];
         matrix29->pa = -0x100;
         matrix29->pb = 0;
         matrix29->pc = 0;
         matrix29->pd = scale;
 
-        struct OamAffineParams *matrix30 = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + 30;
+        struct OamAffineParams *matrix30 = &gSys.affine[gSys.oamBank][30];
         matrix30->pa = 0x100;
         matrix30->pb = 0;
         matrix30->pc = 0;
         matrix30->pd = -scale;
 
-        struct OamAffineParams *matrix31 = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + 31;
+        struct OamAffineParams *matrix31 = &gSys.affine[gSys.oamBank][31];
         matrix31->pa = -0x100;
         matrix31->pb = 0;
         matrix31->pc = 0;
@@ -313,25 +313,25 @@ static void page_turn_task(struct TaskNode *task)
 
         scale = upperStep + 0x100;
 
-        struct OamAffineParams *matrix28 = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + 28;
+        struct OamAffineParams *matrix28 = &gSys.affine[gSys.oamBank][28];
         matrix28->pa = 0x100;
         matrix28->pb = 0;
         matrix28->pc = 0;
         matrix28->pd = scale;
 
-        struct OamAffineParams *matrix29 = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + 29;
+        struct OamAffineParams *matrix29 = &gSys.affine[gSys.oamBank][29];
         matrix29->pa = -0x100;
         matrix29->pb = 0;
         matrix29->pc = 0;
         matrix29->pd = scale;
 
-        struct OamAffineParams *matrix30 = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + 30;
+        struct OamAffineParams *matrix30 = &gSys.affine[gSys.oamBank][30];
         matrix30->pa = 0x100;
         matrix30->pb = 0;
         matrix30->pc = 0;
         matrix30->pd = -scale;
 
-        struct OamAffineParams *matrix31 = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + 31;
+        struct OamAffineParams *matrix31 = &gSys.affine[gSys.oamBank][31];
         matrix31->pa = -0x100;
         matrix31->pb = 0;
         matrix31->pc = 0;

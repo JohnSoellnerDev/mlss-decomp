@@ -1817,7 +1817,7 @@ u16 *shadows_draw(u16 *oam)
         if (scale > 0x200)
             scale = 0x200;
 
-        affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + level;
+        affine = &gSys.affine[gSys.oamBank][level];
         affine->pa = scale;
         affine->pb = 0;
         affine->pc = 0;
@@ -2262,7 +2262,7 @@ static void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred)
     oam = gSys.oamCur;
     affineSlot = gWorld->affineNext--;
     invScale = DIV(0x100 * 256, scale);
-    params = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + affineSlot;
+    params = &gSys.affine[gSys.oamBank][affineSlot];
     params->pa = invScale;
     params->pb = 0;
     params->pc = 0;
@@ -3087,7 +3087,7 @@ s32 draw_actor_box(struct Actor *obj, s32 slot)
 
     if (w <= 8 && h <= 32)
     {
-        struct OamAffineParams *affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + slot;
+        struct OamAffineParams *affine = &gSys.affine[gSys.oamBank][slot];
 
         affine->pa = DIV(8 * ONE_PIXEL, w);
         affine->pb = 0;
@@ -3106,7 +3106,7 @@ s32 draw_actor_box(struct Actor *obj, s32 slot)
     }
     else if (w <= 16)
     {
-        struct OamAffineParams *affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + slot;
+        struct OamAffineParams *affine = &gSys.affine[gSys.oamBank][slot];
 
         affine->pa = DIV(8 * ONE_PIXEL, w);
         affine->pb = 0;
@@ -3125,7 +3125,7 @@ s32 draw_actor_box(struct Actor *obj, s32 slot)
     }
     else if (w <= 32)
     {
-        struct OamAffineParams *affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + slot;
+        struct OamAffineParams *affine = &gSys.affine[gSys.oamBank][slot];
 
         affine->pa = DIV(16 * ONE_PIXEL, w);
         affine->pb = 0;
@@ -3144,7 +3144,7 @@ s32 draw_actor_box(struct Actor *obj, s32 slot)
     }
     else if (w <= 64)
     {
-        struct OamAffineParams *affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + slot;
+        struct OamAffineParams *affine = &gSys.affine[gSys.oamBank][slot];
 
         affine->pa = DIV(32 * ONE_PIXEL, w);
         affine->pb = 0;

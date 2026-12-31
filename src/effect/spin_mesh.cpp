@@ -437,7 +437,7 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
             if (pd < -S16_MAX)
                 continue;
 
-            struct OamAffineParams *affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + n;
+            struct OamAffineParams *affine = &gSys.affine[gSys.oamBank][n];
 
             affine->pa = pa;
             affine->pb = pb;

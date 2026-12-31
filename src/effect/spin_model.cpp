@@ -251,7 +251,7 @@ void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
         if (pd < -S16_MAX)
             continue;
 
-        struct OamAffineParams *affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + matrix;
+        struct OamAffineParams *affine = &gSys.affine[gSys.oamBank][matrix];
 
         affine->pa = pa;
         affine->pb = pb;

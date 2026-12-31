@@ -4363,7 +4363,7 @@ static void level_number_draw_big(struct TaskNode *obj)
     else if (--obj->timer != 0)
     {
         affineIndex = gWorld->affineNext--;
-        affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + affineIndex;
+        affine = &gSys.affine[gSys.oamBank][affineIndex];
 
         /* 4x zoom */
         affine->pa = 64;
@@ -4423,7 +4423,7 @@ static void level_number_shrink(struct TaskNode *obj)
     else
     {
         affineIndex = gWorld->affineNext--;
-        affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + affineIndex;
+        affine = &gSys.affine[gSys.oamBank][affineIndex];
         affine->pa = 0x100 - obj->timer;
         affine->pb = 0;
         affine->pc = 0;

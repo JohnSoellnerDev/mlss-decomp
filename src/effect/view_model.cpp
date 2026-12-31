@@ -281,7 +281,7 @@ void view_model_draw(struct ViewModel *model, u32 *colourCount)
         if (pd < -S16_MAX)
             continue;
 
-        struct OamAffineParams *affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + matrix;
+        struct OamAffineParams *affine = &gSys.affine[gSys.oamBank][matrix];
 
         affine->pa = pa;
         affine->pb = pb;

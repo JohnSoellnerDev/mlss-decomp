@@ -1830,7 +1830,7 @@ void build_corner_affine_inverse(void)
 
     slot = gWorld->affineNext--;
 
-    struct OamAffineParams *affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + slot;
+    struct OamAffineParams *affine = &gSys.affine[gSys.oamBank][slot];
 
     affine->pa = pa;
     affine->pb = pb;

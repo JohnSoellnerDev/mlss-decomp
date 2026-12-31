@@ -177,7 +177,7 @@ static s32 anuboo_beam_place(struct Actor *obj)
     tmpl->dx = cosScaled;
     tmpl->dy = sinScaled;
 
-    struct OamAffineParams *affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + obj->node->layer;
+    struct OamAffineParams *affine = &gSys.affine[gSys.oamBank][obj->node->layer];
     affine->pa = cosScaled;
     affine->pb = sinScaled;
     affine->pc = -sinScaled;
@@ -277,7 +277,7 @@ static void anuboo_beam_shrink(struct Actor *obj)
         s32 cosScaled = DIV(obj->part->body.dx * 18, obj->timer);
         s32 sinScaled = DIV(obj->part->body.dy * 18, obj->timer);
 
-        struct OamAffineParams *affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + obj->node->layer;
+        struct OamAffineParams *affine = &gSys.affine[gSys.oamBank][obj->node->layer];
         affine->pa = cosScaled;
         affine->pb = sinScaled;
         affine->pc = -sinScaled;

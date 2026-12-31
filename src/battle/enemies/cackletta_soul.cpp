@@ -628,7 +628,7 @@ static void lightning_fade(struct Actor *obj)
         s32 pa = DIV(gLightningCos[obj->work[BOLT_INDEX]] * 18, obj->timer);
         s32 pb = DIV(gLightningSin[obj->work[BOLT_INDEX]] * 18, obj->timer);
 
-        struct OamAffineParams *affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + obj->node->layer;
+        struct OamAffineParams *affine = &gSys.affine[gSys.oamBank][obj->node->layer];
         affine->pa = pa;
         affine->pb = pb;
         affine->pc = -pb;
@@ -732,7 +732,7 @@ static s32 lightning_stretch(struct Actor *obj)
     gLightningCos[obj->work[BOLT_INDEX]] = cosScaled;
     gLightningSin[obj->work[BOLT_INDEX]] = sinScaled;
 
-    struct OamAffineParams *affine = (struct OamAffineParams *)gSys.oam[gSys.oamBank] + obj->node->layer;
+    struct OamAffineParams *affine = &gSys.affine[gSys.oamBank][obj->node->layer];
     affine->pa = cosScaled;
     affine->pb = sinScaled;
     affine->pc = -sinScaled;
