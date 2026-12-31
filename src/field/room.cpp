@@ -4010,7 +4010,7 @@ void Room::stop_scroll()
 }
 
 /* Loads a palette in place of the one in `slot` (-1: any free slot). */
-void room_replace_palette(s32 unused, u32 bank, u32 index, s32 slot)
+void Room::replace_palette(u32 bank, u32 index, s32 slot)
 {
     u16 slotMask;
 

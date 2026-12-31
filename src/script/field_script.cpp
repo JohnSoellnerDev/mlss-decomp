@@ -915,7 +915,7 @@ s8 ScriptTask::run_command(struct FieldObj *obj, struct ScriptThread *thread, s3
         break;
 
     case FIELD_CMD_REPLACE_PALETTE:
-        room_replace_palette((s32)parent, 0, args[0], args[1]);
+        ((struct Room *)parent)->replace_palette(0, args[0], args[1]);
         break;
 
     case FIELD_CMD_RESTORE_SPRITE:

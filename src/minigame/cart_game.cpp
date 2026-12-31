@@ -215,8 +215,6 @@ enum CartGameOverState
     OVER_END,
 };
 
-static struct CartObj *cart_obj_create(void *unused, const struct CartSpawn *spawn);
-
 static void hblank_irq_off(void)
 {
     REG_IME = 0;
@@ -571,7 +569,7 @@ void CartGame::load_level()
     spawn = gCartLevels[level].spawns;
     for (objIndex = 0; objIndex < CART_OBJS && (spawn->x != 0 || spawn->y != 0); objIndex++)
     {
-        objects[objIndex] = cart_obj_create(this, spawn);
+        objects[objIndex] = create_obj(spawn);
         spawn++;
     }
 
@@ -1007,7 +1005,7 @@ struct CartObj *CartGame::spawn(const struct CartSpawn *spawn)
 {
     s32 slot = find_free_slot();
 
-    return objects[slot] = cart_obj_create(this, spawn);
+    return objects[slot] = create_obj(spawn);
 }
 
 /* The first object of a kind (enum CartObjKind), NULL: none */
@@ -1085,7 +1083,7 @@ void CartGame::update_sound()
 }
 
 /* Makes an object of a level. NULL for a kind that does not exist. */
-static struct CartObj *cart_obj_create(void *unused, const struct CartSpawn *spawn)
+struct CartObj *CartGame::create_obj(const struct CartSpawn *spawn)
 {
     struct CartObj *obj;
 

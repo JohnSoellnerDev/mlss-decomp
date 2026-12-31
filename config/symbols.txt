@@ -436,7 +436,7 @@
 08028B10 start_scroll__4RoomUiUiiis thumb
 08028C54 step_scroll__4Room thumb
 08028D80 block_keys__4RoomUs thumb
-08028E28 room_replace_palette thumb
+08028E28 replace_palette__4RoomUlUll thumb
 08028E60 stop_scroll__4Room thumb
 08028E84 is_scrolling__4Room thumb
 08028E9C entry_screen_pos__4RoomUiPiT2 thumb
@@ -5628,7 +5628,7 @@
 08152AE4 update_objects__8CartGame thumb
 08153308 move_light__8CartGame thumb
 081533D0 center_camera__8CartGame thumb
-08153458 cart_obj_create thumb
+08153458 create_obj__8CartGamePC9CartSpawn thumb
 081536D8 set_stopped__8CartGameUi thumb
 08153754 run__12CartDrawTask thumb
 081539FC update__8CartHeroP8TileRingsP4Vec2Uc thumb

@@ -146,16 +146,19 @@ public:
         s16 speedX;
         s8 speedXBytes[2];
     };
+
     union
     {
         s16 speedY;
         s8 speedYBytes[2];
     };
+
     union
     {
         s16 accelX; /* some classes keep an angle here */
         s8 accelXBytes[2];
     };
+
     union
     {
         u16 accelY; /* on top of the game's gravity */
@@ -299,7 +302,7 @@ struct CartSpawn
     u8 anim;
     u8 depth;    /* the sprite's draw order */
     u8 priority; /* 0-3, the BG priority of all the sprite's parts */
-    u8 kind;     /* picks the class (OldCartGame::create_obj, cart_obj_create) */
+    u8 kind;     /* picks the class (CartGame::create_obj, OldCartGame::create_obj) */
     u8 fillerD[3];
 };
 
