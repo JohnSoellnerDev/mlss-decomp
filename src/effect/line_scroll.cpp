@@ -73,12 +73,12 @@ void line_scroll_fill_wave(s32 phase, s32 lines, s32 start, s32 amp, s32 freq)
 
 static void line_scroll_vblank(void)
 {
-    u32 src;
+    u8 *src;
     u32 dst;
     s32 size;
 
     DmaStop(0);
-    src = (u32)gLineScrollBuf + ((gLineScrollBgCount * SCREEN_HEIGHT) << 2) * gLineScrollBank;
+    src = gLineScrollBuf + ((gLineScrollBgCount * SCREEN_HEIGHT) << 2) * gLineScrollBank;
     size = gLineScrollBgCount * 4;
     dst = gLineScrollFirstBg * 4 + REG_ADDR_BG0HOFS;
     DmaSet(0, src, dst, DMA_EACH_HBLANK(DMA_32BIT | DMA_DEST_RELOAD, size / 4));

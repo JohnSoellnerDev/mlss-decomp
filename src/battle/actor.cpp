@@ -870,7 +870,7 @@ void hitbox_follow(struct Actor *obj)
     const s16 *offset;
     s32 anchorX;
     s32 x;
-    const u8 *row;
+    const s16 *row;
 
     if (pose == NULL || pose->anim != obj->motionSpeed || pose->hidden)
     {
@@ -893,8 +893,8 @@ void hitbox_follow(struct Actor *obj)
     }
 
     /* the row starts with a 6-halfword header, then (x, y, z) per frame */
-    row = (const u8 *)gLightShapePoints + (obj->motionStart << 1);
-    offset = (const s16 *)(row + (pose->frame * 6 + 12));
+    row = &gLightShapePoints[obj->motionStart];
+    offset = &row[6 + pose->frame * 3];
     anchorX = obj->targetX;
 
     if (pose->flipX)

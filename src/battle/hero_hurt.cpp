@@ -46,7 +46,7 @@ void heal_popup_rise(struct TaskNode *task)
     struct SpriteNode *node = task->data;
 
     node->y += node->vy;
-    draw_number((u32)task->obj, node->x / ONE_PIXEL, node->y / ONE_PIXEL, 14, 0);
+    draw_number(task->number, node->x / ONE_PIXEL, node->y / ONE_PIXEL, 14, 0);
     gWorld->popupBusy = 1;
 
     node->life -= 1;
@@ -61,7 +61,7 @@ static void heal_popup_rest(struct TaskNode *task)
 {
     struct SpriteNode *node = task->data;
 
-    draw_number((u32)task->obj, node->x / ONE_PIXEL, node->y / ONE_PIXEL, 14, 0);
+    draw_number(task->number, node->x / ONE_PIXEL, node->y / ONE_PIXEL, 14, 0);
     gWorld->popupBusy = 1;
 
     if (node->life > 0)

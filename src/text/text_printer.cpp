@@ -107,7 +107,7 @@ void text_draw_glyph(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, u8 ch, u32 co
 /* The place of a line of this width (16.16) */
 static void printer_start_line(struct TextPrinter *printer, u32 textWidth)
 {
-    switch ((u32)printer->align)
+    switch (printer->align)
     {
     case TEXT_ALIGN_LEFT:
         printer->x = printer->leftMargin;

@@ -52,13 +52,13 @@ struct TextPrinter
     u8 leftMargin; /* pixels */
     u8 rightMargin;
 
-    u32 charGap    : 4; /* extra pixels after each character */
-    s32 lineGap    : 4; /* the same after each line */
-    u32 baseColour : 4; /* the colour of the text in its palette */
-    u32 colour     : 4; /* of the glyphs: baseColour + n after command 0x2n */
-    u32 tall       : 1; /* glyphs are drawn twice as high */
-    u32 wide       : 1;
-    enum TextAlign align : 2;
+    u32 charGap     : 4; /* extra pixels after each character */
+    s32 lineGap     : 4; /* the same after each line */
+    u32 baseColour  : 4; /* the colour of the text in its palette */
+    u32 colour      : 4; /* of the glyphs: baseColour + n after command 0x2n */
+    u32 tall        : 1; /* glyphs are drawn twice as high */
+    u32 wide        : 1;
+    u32 align       : 2; /* enum TextAlign */
     u8 proportional : 1; /* each glyph takes its own width */
     u32 inLine      : 1; /* the cursor stands in a line that has been measured and aligned */
     u32 spaceWidth  : 4; /* pixels a blank takes */

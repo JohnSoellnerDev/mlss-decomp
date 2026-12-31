@@ -540,7 +540,7 @@ static void fx_script_step(struct EffectTask *fx)
             struct Actor *owner = fx->owner;
             struct TaskNode *replace = late_task_add(sprite_palette_anim_replace, owner->sprite);
 
-            replace->data = (void *)args[0];
+            replace->paletteAnim = args[0];
             args++;
             break;
         }

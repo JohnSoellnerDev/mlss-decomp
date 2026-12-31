@@ -45,8 +45,18 @@ struct TaskNode
 {
     struct TaskNode *next;
     void (*fn)(struct TaskNode *);
-    void *obj; /* the object the task works on */
-    void *data;
+
+    union
+    {
+        void *obj;  /* the object the task works on */
+        u32 number; /* the number it shows, as to_bcd returns it */
+    };
+
+    union
+    {
+        void *data;
+        u32 paletteAnim; /* which animation, as PaletteFader::anim_find returns it */
+    };
 
     s16 timer; /* task_list_add and the others clear it */
     s16 x;

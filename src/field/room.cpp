@@ -3052,7 +3052,7 @@ void Room::take_exit()
     exit = this->exit;
     if (!exit->fixedPlace)
     {
-        switch ((u32)exit->dir)
+        switch (exit->dir)
         {
         case DIR8_UP:
         case DIR8_DOWN:

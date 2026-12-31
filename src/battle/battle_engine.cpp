@@ -837,7 +837,7 @@ void sprite_palette_anim_replace(struct TaskNode *task)
         return;
     }
 
-    key = (u32)task->data; /* which animation, as PaletteFader::anim_find returns it */
+    key = task->paletteAnim;
     palIndex = 0;
     while (!(sprite->palMask & (1 << palIndex)))
         palIndex++;
@@ -1974,7 +1974,7 @@ struct TaskNode *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind
     gWorld->battleMap->world_to_screen(&x, &y, &z, 0);
     if (out != NULL)
         *out = 1;
-    node->z = (s32)out;
+    node->shown = out;
     node->x = (x + 8) * ONE_PIXEL;
     node->vx = 0x100;
     node->y = (y - 16) * ONE_PIXEL;
@@ -1983,7 +1983,7 @@ struct TaskNode *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind
     node->life = 14;
 
     task->fn = number_popup_fly_right;
-    task->obj = (u8 *)to_bcd(value);
+    task->number = to_bcd(value);
     task->data = node;
 
     return task;
@@ -1999,7 +1999,7 @@ static void number_popup_fly_right(struct TaskNode *task)
     node->vy += 0x3D;
     node->x += node->vx;
     node->y += node->vy;
-    draw_number((u32)task->obj, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->count, 0);
+    draw_number(task->number, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->count, 0);
     gWorld->popupBusy = 1;
 
     if (--node->life == 0)
@@ -2015,13 +2015,13 @@ static void number_popup_rest_right(struct TaskNode *task)
     struct SpriteNode *node = task->data;
     u8 *out;
     s16 life;
-    draw_number((u32)task->obj, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->count, 0);
+    draw_number(task->number, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->count, 0);
     gWorld->popupBusy = 1;
     life = node->life = node->life - 1;
     if (life != 0)
         return;
 
-    out = (u8 *)node->z;
+    out = node->shown;
     if (out != NULL)
         *out = 0;
 
@@ -2048,7 +2048,7 @@ static struct TaskNode *number_popup_left(u32 value, s32 x, s32 y, s32 z, s32 ki
     node->life = 14;
 
     task->fn = number_popup_fly_left;
-    task->obj = (u8 *)to_bcd(value);
+    task->number = to_bcd(value);
     task->data = node;
 
     return task;
@@ -2063,7 +2063,7 @@ static void number_popup_fly_left(struct TaskNode *task)
     node->vy += 0x3D;
     node->x += node->vx;
     node->y += node->vy;
-    draw_number((u32)task->obj, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->count, 0);
+    draw_number(task->number, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->count, 0);
     gWorld->popupBusy = 1;
 
     if (--node->life == 0)
@@ -2079,13 +2079,13 @@ static void number_popup_rest_left(struct TaskNode *task)
     struct SpriteNode *node = task->data;
     u8 *out;
     s16 life;
-    draw_number((u32)task->obj, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->count, 0);
+    draw_number(task->number, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->count, 0);
     gWorld->popupBusy = 1;
     life = node->life = node->life - 1;
     if (life != 0)
         return;
 
-    out = (u8 *)node->z;
+    out = node->shown;
     if (out != NULL)
         *out = 0;
 
@@ -2116,7 +2116,7 @@ struct TaskNode *heal_popup_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
     node->y = y * ONE_PIXEL;
     node->vy = -0x100;
     node->life = 10;
-    task->obj = (u8 *)to_bcd(digit);
+    task->number = to_bcd(digit);
     task->data = node;
 
     return task;
@@ -2130,7 +2130,7 @@ void heal_popup_fly_off(struct TaskNode *task)
     node->vy -= 180;
     node->y += node->vy;
     node->life--;
-    draw_number_scaled((u32)task->obj, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->life * 12, 0);
+    draw_number_scaled(task->number, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->life * 12, 0);
     gWorld->popupBusy = 1;
 
     if (node->y / ONE_PIXEL <= -16)
@@ -2145,7 +2145,7 @@ static void number_popup_wait_right(struct TaskNode *task)
 {
     struct SpriteNode *node = task->data;
 
-    draw_number((u32)task->obj, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->count, 0);
+    draw_number(task->number, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->count, 0);
     gWorld->popupBusy = 1;
 
     if (--node->life == 0)
@@ -2159,7 +2159,7 @@ static void number_popup_wait_left(struct TaskNode *task)
 {
     struct SpriteNode *node = task->data;
 
-    draw_number((u32)task->obj, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->count, 0);
+    draw_number(task->number, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->count, 0);
     gWorld->popupBusy = 1;
 
     if (--node->life == 0)

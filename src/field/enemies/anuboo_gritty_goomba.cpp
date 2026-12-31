@@ -597,7 +597,7 @@ static void anuboo_throw(struct Room *room, struct Enemy *enemy, struct EnemySte
         if (abs(body->speedX) >= abs(body->speedY))
         {
             sprite_set_anim(body->sprite, ANUBOO_BODY_CROSSWISE, -1, NULL, 0);
-            body->sprite->flipX = (u32)body->speedX >> 31;
+            body->sprite->flipX = body->speedX < 0;
         }
         else
         {
@@ -654,7 +654,7 @@ static void anuboo_throw(struct Room *room, struct Enemy *enemy, struct EnemySte
         if (abs(body->speedX) <= abs(body->speedY))
         {
             sprite_set_anim(body->sprite, ANUBOO_BODY_CROSSWISE, -1, NULL, 0);
-            body->sprite->flipX = (u32)body->speedY >> 31;
+            body->sprite->flipX = body->speedY < 0;
         }
         else
         {

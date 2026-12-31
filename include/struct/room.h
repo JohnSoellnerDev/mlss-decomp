@@ -22,7 +22,7 @@ struct RoomExit
     u32 bottom : 8;
 
     u16 fixedPlace   : 1; /* they come in at one point, else as far along the edge as they left */
-    u16 dir          : 3; /* the direction they walk out and in */
+    u32 dir          : 3; /* the direction they walk out and in */
     u16 upperFloor   : 1; /* it is on the upper floor of its cells */
     u16 toUpperFloor : 1; /* and leads to the upper floor there */
     u16 room         : 9;

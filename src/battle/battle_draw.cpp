@@ -996,7 +996,7 @@ s32 part_reaction_to(struct ActorPart *part, s32 kind)
     switch (kind)
     {
     case SOLO_JUMP:
-        return (u32)reaction >> 6;
+        return (reaction >> 6) & 3;
     case SOLO_HAMMER:
         return (reaction >> 4) & 3;
     case SOLO_HAND:

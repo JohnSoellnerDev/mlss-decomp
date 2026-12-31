@@ -4411,7 +4411,7 @@ static void level_number_shrink(struct TaskNode *obj)
     obj->timer -= 19;
     if (obj->timer <= 0)
     {
-        obj->index = (s32)obj->obj;
+        obj->index = obj->number;
         if (obj->index == 16)
             obj->x += 4;
 
@@ -5476,7 +5476,7 @@ static void level_up_new_number(struct TaskNode *owner)
         index = owner->x;
         hero = &gParty->bros[index];
         digits = to_bcd(hero->level);
-        gWorld->levelNumber->obj = (void *)digits;
+        gWorld->levelNumber->number = digits;
         gWorld->levelNumber->timer = 30;
         vram = (u8 *)OBJ_VRAM;
         gMemFill(0, vram + 912 * TILE_SIZE_4BPP, 32 * TILE_SIZE_4BPP);

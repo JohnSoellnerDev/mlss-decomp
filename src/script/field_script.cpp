@@ -296,16 +296,6 @@ enum ScreenFade
     SCREEN_CIRCLE_CLOSES
 };
 
-static u16 bg2_speed_bits(s32 speed)
-{
-    return (speed << 6) | AREA_BG1_MODE | AREA_BG2_MOVABLE;
-}
-
-static u16 bg1_speed_bits(s32 speed)
-{
-    return speed * ONE_PIXEL;
-}
-
 enum MovePoint
 {
     MOVE_POINT_START = 0,
@@ -1919,8 +1909,8 @@ s8 ScriptTask::cmd_block_keys(struct FieldObj *obj, struct ScriptThread *thread,
     else
     {
         ((struct Room *)parent)->block_keys(gFieldScript->keys[0]);
-        gFieldScript->keysSet = -gFieldScript->keys[0] >> 31;
-        gFieldScript->keysThread = (u32)-gFieldScript->keys[0] >> 31;
+        gFieldScript->keysSet = gFieldScript->keys[0] != 0;
+        gFieldScript->keysThread = gFieldScript->keys[0] != 0;
     }
 
     return 1;
@@ -4217,7 +4207,7 @@ s8 ScriptTask::cmd_set_layer_speeds(void *unused, s32 *args)
     if (bg1Speed & 0x40)
     {
         bg1Speed &= 0x3F;
-        bg1Speed = (u32)bg1Speed >> 2;
+        bg1Speed = (bg1Speed >> 2) & 0xF;
     }
     else
     {
@@ -4228,7 +4218,7 @@ s8 ScriptTask::cmd_set_layer_speeds(void *unused, s32 *args)
     if (bg2Speed & 0x40)
     {
         bg2Speed &= 0x3F;
-        bg2Speed = (u32)bg2Speed >> 2;
+        bg2Speed = (bg2Speed >> 2) & 0xF;
     }
     else
     {
@@ -4236,7 +4226,8 @@ s8 ScriptTask::cmd_set_layer_speeds(void *unused, s32 *args)
     }
 
     area = ((struct Room *)parent)->area;
-    area->layerMode = (bg1_speed_bits(bg1Speed) | bg2_speed_bits(bg2Speed)) | (args[0] << 3) | args[0];
+    area->layerMode =
+        AREA_BG1_MODE | AREA_BG2_MOVABLE | (bg1Speed << 8) | (bg2Speed << 6) | (args[0] << 3) | args[0];
     return 0;
 }
 
