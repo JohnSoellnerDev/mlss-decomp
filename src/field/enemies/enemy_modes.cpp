@@ -63,6 +63,8 @@ static void enemy_circle_step(struct FieldObj *enemy);
 static void beanie_get_up(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
 static void enemy_spawner_open(struct Room *room, struct Enemy *enemy);
 static void enemy_pick_speed(struct FieldObj *enemy);
+static void enemy_load_area(struct FieldObj *enemy, s16 index);
+static void enemy_load_path(struct FieldObj *enemy, s16 index);
 static u32 hop_height(u32 frames, s32 dist, u32 height, u32 speed);
 
 /* Sends the enemy to the next point of its path with one of its four speeds; with every move it changes the

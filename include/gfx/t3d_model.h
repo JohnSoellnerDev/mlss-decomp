@@ -16,26 +16,26 @@ public:
 
     Vector();
     Vector(s32 x, s32 y, s32 z);
-    Vector(Vector &v);
+    Vector(const Vector &v);
     virtual ~Vector();
-    void operator=(Vector &v);
-    Vector operator+(Vector &v);
-    void operator+=(Vector &v);
-    Vector operator-(Vector &v);
-    void operator-=(Vector &v);
+    void operator=(const Vector &v);
+    Vector operator+(const Vector &v);
+    void operator+=(const Vector &v);
+    Vector operator-(const Vector &v);
+    void operator-=(const Vector &v);
     Vector operator-();
-    Vector operator*(Vector &v); /* the cross product */
-    Vector &operator*=(Vector &v);
+    Vector operator*(const Vector &v); /* the cross product */
+    Vector &operator*=(const Vector &v);
     Vector operator*(s32 scale);
     Vector &operator*=(s32 scale);
     void zero();
-    s32 dot(Vector &v);
-    Vector &cross(Vector &a, Vector &b);
-    Vector &cross(Vector &v);
+    s32 dot(const Vector &v);
+    Vector &cross(const Vector &a, const Vector &b);
+    Vector &cross(const Vector &v);
     s32 length();
     void normalize();
-    Vector &operator*=(Mat4 &m);
-    Vector operator*(Mat4 &m);
+    Vector &operator*=(const Mat4 &m);
+    Vector operator*(const Mat4 &m);
 };
 
 /* A 4x4 matrix, row by row, 24.8 fixed point */
@@ -45,18 +45,18 @@ public:
     s32 m[16];
 
     Mat4();
-    Mat4(Mat4 &mat);
+    Mat4(const Mat4 &mat);
     Mat4(s32 m0, s32 m1, s32 m2, s32 m3, s32 m4, s32 m5, s32 m6, s32 m7, s32 m8, s32 m9, s32 m10, s32 m11,
          s32 m12, s32 m13, s32 m14, s32 m15);
     virtual ~Mat4();
-    void operator=(Mat4 &mat);
-    Mat4 operator+(Mat4 &mat);
-    Mat4 operator*(Mat4 &mat);
-    Mat4 &operator*=(Mat4 &mat);
-    void scale(Vector &v);
-    void rotate_zxy(Vector &v);
-    void rotate_yxz(Vector &v);
-    void translate(Vector &v);
+    void operator=(const Mat4 &mat);
+    Mat4 operator+(const Mat4 &mat);
+    Mat4 operator*(const Mat4 &mat);
+    Mat4 &operator*=(const Mat4 &mat);
+    void scale(const Vector &v);
+    void rotate_zxy(const Vector &v);
+    void rotate_yxz(const Vector &v);
+    void translate(const Vector &v);
     void set_identity();
     void scale(s32 x, s32 y, s32 z);
     void rotate_zxy(s32 angleX, s32 angleY, s32 angleZ);
@@ -107,7 +107,7 @@ public:
     ~T3dNode();
     void walk();
     void load(s32 vertexCount, const u32 *vertices, s32 faceCount, const u16 *const *faces);
-    void update(Mat4 &parent);
+    void update(const Mat4 &parent);
 };
 
 /* The camera and the light are only made and freed; nothing uses their vectors, whose names are guesses. */

@@ -67,7 +67,7 @@ typedef void (*TileRepeatRoutine)(u8 *tiles, const u8 *src, u16 x, u16 y, u8 str
 extern u32 gDecPowers[6];
 
 static void *format_decimal(void *dst, u16 width, s32 value);
-static char *copy_item_name(char *dst, u16 idx);
+static u8 *copy_item_name(u8 *dst, u16 idx);
 
 /* Makes a text layer whose tiles lie in VRAM from regionBase on; recordCount: how many blocks they may be
  * divided into. The boxes are drawn in a copy of that region in the RAM (tileBlock, bufferOffset). */
@@ -1614,7 +1614,7 @@ void TextLayer::box_new_page(struct TextBox *slot)
     printed->printer.text++;
     printed->printer.tall = 0;
     printed->printer.wide = 0;
-    printed->printer.align = 0;
+    printed->printer.align = TEXT_ALIGN_LEFT;
     printed->printer.proportional = 1;
 }
 
@@ -2115,7 +2115,7 @@ void text_insert_free(void)
 }
 
 /* Writes the name of an item in the current language to dst, ended by TEXT_CODE_RETURN. */
-static char *copy_item_name(char *dst, u16 idx)
+static u8 *copy_item_name(u8 *dst, u16 idx)
 {
     u8 *src;
     u8 *out;

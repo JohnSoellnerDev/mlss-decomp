@@ -220,7 +220,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
 {
     struct TaskNode *countdown;
     struct ActorPart *part;
-    void (*routine)();
+    void (*routine)(struct EffectTask *);
     s16 *cursor;
     s32 skipWords;
     u32 mirror;

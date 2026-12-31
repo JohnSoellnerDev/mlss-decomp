@@ -122,7 +122,7 @@ void draw_text_line(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
 
 /* Entry idx of the menu graphics, a table of offsets with the data behind it, and its length, if len_out is
  * given. */
-const u8 *menu_gfx_get(u32 idx, u32 *len_out)
+const u8 *menu_gfx_get(u32 idx, s32 *len_out)
 {
     const u8 *entry = gMenuGfx + ((u32 *)gMenuGfx)[idx];
 

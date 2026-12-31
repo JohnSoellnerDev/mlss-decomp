@@ -175,7 +175,7 @@ bool is_unpacking(void)
 void load_sprite_tiles(u32 key)
 {
     struct BlockListEntry *entry;
-    u32 block;
+    struct UnpackJob *block;
 
     if (key != 0)
     {
@@ -187,12 +187,12 @@ void load_sprite_tiles(u32 key)
 
         block = sprite_load_tiles(0, key, -1, 0);
 
-        if (block != 0)
+        if (block != NULL)
         {
-            if (block < ROM_START)
+            if ((u32)block < ROM_START)
             {
                 entry->id = key;
-                entry->block = (void *)block;
+                entry->block = block;
             }
         }
     }

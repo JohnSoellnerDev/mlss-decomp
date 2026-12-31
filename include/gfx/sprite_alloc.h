@@ -53,7 +53,7 @@ void *sprite_block_alloc(s32 kind, s32 size, u8 sub, u16 id);
 void sprite_block_free(void *node);
 u16 obj_palettes_free(u32 bank, u32 id);
 
-struct SpriteEntry *sprite_entry(u32 bank, s32 index);
+const struct SpriteEntry *sprite_entry(u32 bank, s32 index);
 void sprite_enlist(struct Sprite *obj);
 void sprite_turn_off(struct Sprite *obj);
 void sprites_step_anims(void);

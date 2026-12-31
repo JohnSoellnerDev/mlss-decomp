@@ -3,6 +3,7 @@
 
 #include "global.h"
 #include "battle/actor.h"
+#include "battle/battle_draw.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/map_units.h"

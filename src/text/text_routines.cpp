@@ -2,6 +2,7 @@
 
 #include "global.h"
 #include "agb/libagbsyscall.h"
+#include "battle/battle_screen.h"
 #include "effect/model_defs.h"
 #include "struct/text_printer.h"
 #include "system/heap.h"

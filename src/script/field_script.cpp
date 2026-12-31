@@ -3001,7 +3001,7 @@ s8 ScriptTask::cmd_set_enemy_defeated(void *unused1, s32 *args)
 {
     if (args[0] != ALL_AREAS)
     {
-        const struct AreaEntry *area = &gAreaEntryTable[*args++];
+        struct AreaEntry *area = &gAreaEntryTable[*args++];
         u8 *header = *(gRoomObjLists + area->objList);
         const struct ObjDef *def = (const struct ObjDef *)(header - ((header[7] << 8) | header[6])) + *args++;
 
@@ -4684,7 +4684,7 @@ s8 ScriptTask::cmd_set_var_direction(struct ScriptThread *thread, s32 *args, s32
  * The point is in pixels when args[1] is set, else in cells. */
 s8 ScriptTask::cmd_set_var_map_cell(struct ScriptThread *thread, s32 *args, s32 *vars)
 {
-    void *tile;
+    struct MapTile *tile;
 
     if (args[1] != 0)
     {
@@ -4693,7 +4693,7 @@ s8 ScriptTask::cmd_set_var_map_cell(struct ScriptThread *thread, s32 *args, s32 
     }
 
     tile = ((struct Room *)parent)->map->tile_at(args[2], args[3]);
-    set_var(vars, thread->vars, gGameVars->roomFlags, NULL, args[0], tile);
+    set_var(vars, thread->vars, gGameVars->roomFlags, NULL, args[0], (s32)tile);
     return 1;
 }
 

@@ -829,7 +829,7 @@ void Room::run()
             }
             else
             {
-                script = gRoomDefaultScript;
+                script = (u32)gRoomDefaultScript;
             }
 
             runner->start_room(script);

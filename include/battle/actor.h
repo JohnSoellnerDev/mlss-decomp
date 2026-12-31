@@ -54,8 +54,8 @@ bool actor_fall_step(struct Actor *obj);
 s32 parabola_height(s32 fraction, s32 span, s32 offset, s32 baseHeight);
 u32 arc_through_peak(s32 *outA, s32 *outB, s32 lo, s32 hi, s32 v);
 s32 actor_fall_frames(struct Actor *obj);
-s32 set_velocity_3d(u16 *outX, u16 *outY, u16 *outH, s32 dx, s32 dy, s32 dh, s32 speed);
-s32 set_velocity_2d(u16 *outX, u16 *outY, s32 dx, s32 dy, s32 speed);
+s32 set_velocity_3d(s16 *outX, s16 *outY, s16 *outH, s32 dx, s32 dy, s32 dh, s32 speed);
+s32 set_velocity_2d(s16 *outX, s16 *outY, s32 dx, s32 dy, s32 speed);
 
 bool path_step(struct Actor *obj);
 bool path_jump_step(struct Actor *obj);

@@ -7,7 +7,7 @@
 
 struct Actor;
 
-s32 jump_velocity(u16 *outVx, u16 *outVy, u16 *outVh, s32 dx, s32 dy, s32 height, s32 rise, s32 speed,
+s32 jump_velocity(s16 *outVx, s16 *outVy, s16 *outVh, s32 dx, s32 dy, s32 height, s32 rise, s32 speed,
                   s32 damping, s32 *outLandFrame);
 s32 plan_jump_deltas_damped(u16 *outVx, u16 *outVy, u16 *outVh, s32 dx, s32 dy, s32 height, s32 rise,
                             s32 speed, s32 damping, s32 *outLandFrame);

@@ -255,7 +255,7 @@ static void hole_wander(struct Actor *obj)
         if (frame == obj->sprite->frameCount)
             frame = 0;
         sprite_set_anim(back, 0, frame, NULL, 0);
-        obj->work[HOLE_BACK] = back;
+        obj->work[HOLE_BACK] = (s32)back;
         back->objMode = OBJ_MODE_BLEND;
         back->x = obj->sprite->x;
         back->y = obj->sprite->y;

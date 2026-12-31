@@ -1191,7 +1191,7 @@ void FieldMap::write_scroll()
 u16 area_count_entries(void)
 {
     u32 count = 0;
-    const struct AreaEntry *entry = gAreaEntryTable;
+    struct AreaEntry *entry = gAreaEntryTable;
 
     while (entry->area != AREA_TABLE_END && entry->layout != AREA_TABLE_END)
     {

@@ -597,7 +597,7 @@ void FileSelect::run()
  * 2 when the screen is to be left (action says how). */
 u8 FileSelect::input()
 {
-    u8 *sel;
+    s8 *sel;
     s32 rowVal;
     s32 i;
     s32 selecting;
@@ -798,7 +798,7 @@ u8 FileSelect::input()
     else
     {
         selecting = choice & (SAVE_ASK_ERASE | SAVE_ASK_ERASE_AGAIN);
-        sel = (&choice);
+        sel = &choice;
 
         if (selecting != 0)
         {

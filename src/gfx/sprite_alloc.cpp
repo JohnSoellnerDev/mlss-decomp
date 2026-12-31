@@ -784,7 +784,7 @@ void sprite_enlist(struct Sprite *obj)
 }
 
 /* The entry of a sprite in the tables (id as for sprite_new). */
-struct SpriteEntry *sprite_entry(u32 bank, s32 index)
+const struct SpriteEntry *sprite_entry(u32 bank, s32 index)
 {
     if ((index & 0xF000) != 0)
     {

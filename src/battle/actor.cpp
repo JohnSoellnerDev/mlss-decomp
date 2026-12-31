@@ -53,7 +53,7 @@ static void hero_drop_back(struct Actor *obj);
 static void hero_drop_back_land(struct Actor *obj);
 static void heroes_in_front_start(struct TaskNode *task);
 
-s32 jump_velocity(u16 *outVx, u16 *outVy, u16 *outVh, s32 dx, s32 dy, s32 height, s32 rise, s32 speed,
+s32 jump_velocity(s16 *outVx, s16 *outVy, s16 *outVh, s32 dx, s32 dy, s32 height, s32 rise, s32 speed,
                   s32 damping, s32 *outLandFrame)
 {
     s32 dist = gSqrt(dx * dx + dy * dy);
@@ -229,7 +229,7 @@ void start_motion(struct Actor *m)
 }
 
 /* The same on the ground. */
-s32 set_velocity_2d(u16 *outX, u16 *outY, s32 dx, s32 dy, s32 speed)
+s32 set_velocity_2d(s16 *outX, s16 *outY, s32 dx, s32 dy, s32 speed)
 {
     s32 length;
 
@@ -251,7 +251,7 @@ s32 set_velocity_2d(u16 *outX, u16 *outY, s32 dx, s32 dy, s32 speed)
 
 /* Sets the velocity to `speed` in the direction (dx, dy, dh); returns the distance / 4. The distances are
  * taken / 4 so that their squares don't overflow. */
-s32 set_velocity_3d(u16 *outX, u16 *outY, u16 *outH, s32 dx, s32 dy, s32 dh, s32 speed)
+s32 set_velocity_3d(s16 *outX, s16 *outY, s16 *outH, s32 dx, s32 dy, s32 dh, s32 speed)
 {
     s32 dist;
 
@@ -823,7 +823,7 @@ struct Actor *actor_spawn_hitbox(struct Actor *obj, u32 row)
     s32 i;
     struct Actor *follower;
     void (*follow)(struct Actor *);
-    const u16 *header;
+    const s16 *header;
 
     follower = actor_spawn(obj->part, 0, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                            obj->baseZ / ONE_PIXEL, 0, 1);

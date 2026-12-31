@@ -18,38 +18,38 @@ Vector::Vector(s32 x, s32 y, s32 z)
     this->z = z;
 }
 
-Vector::Vector(Vector &v)
+Vector::Vector(const Vector &v)
 {
     *this = v;
 }
 
 Vector::~Vector() {}
 
-void Vector::operator=(Vector &v)
+void Vector::operator=(const Vector &v)
 {
     x = v.x;
     y = v.y;
     z = v.z;
 }
 
-Vector Vector::operator+(Vector &v)
+Vector Vector::operator+(const Vector &v)
 {
     return Vector(x + v.x, y + v.y, z + v.z);
 }
 
-void Vector::operator+=(Vector &v)
+void Vector::operator+=(const Vector &v)
 {
     x += v.x;
     y += v.y;
     z += v.z;
 }
 
-Vector Vector::operator-(Vector &v)
+Vector Vector::operator-(const Vector &v)
 {
     return Vector(x - v.x, y - v.y, z - v.z);
 }
 
-void Vector::operator-=(Vector &v)
+void Vector::operator-=(const Vector &v)
 {
     x -= v.x;
     y -= v.y;
@@ -61,12 +61,12 @@ Vector Vector::operator-()
     return Vector(-x, -y, -z);
 }
 
-Vector Vector::operator*(Vector &v)
+Vector Vector::operator*(const Vector &v)
 {
     return Vector(y * v.z - z * v.y, z * v.x - x * v.z, x * v.y - y * v.x);
 }
 
-Vector &Vector::operator*=(Vector &v)
+Vector &Vector::operator*=(const Vector &v)
 {
     *this = *this * v;
     return *this;
@@ -94,19 +94,19 @@ void Vector::zero()
     z = 0;
 }
 
-s32 Vector::dot(Vector &v)
+s32 Vector::dot(const Vector &v)
 {
     return x * v.x + y * v.y + z * v.z;
 }
 
 /* Sets the vector to a x b. */
-Vector &Vector::cross(Vector &a, Vector &b)
+Vector &Vector::cross(const Vector &a, const Vector &b)
 {
     *this = a * b;
     return *this;
 }
 
-Vector &Vector::cross(Vector &v)
+Vector &Vector::cross(const Vector &v)
 {
     *this = *this * v;
     return *this;
@@ -127,14 +127,14 @@ void Vector::normalize()
     z = DIV(z * invLength, 0x100);
 }
 
-Vector &Vector::operator*=(Mat4 &m)
+Vector &Vector::operator*=(const Mat4 &m)
 {
     *this = *this * m;
     return *this;
 }
 
 /* The translation is in the last row of the matrix. */
-Vector Vector::operator*(Mat4 &mat)
+Vector Vector::operator*(const Mat4 &mat)
 {
     Vector result;
 
@@ -149,7 +149,7 @@ Mat4::Mat4()
     set_identity();
 }
 
-Mat4::Mat4(Mat4 &mat)
+Mat4::Mat4(const Mat4 &mat)
 {
     m[0] = mat.m[0];
     m[1] = mat.m[1];
@@ -198,7 +198,7 @@ Mat4::Mat4(s32 m0, s32 m1, s32 m2, s32 m3, s32 m4, s32 m5, s32 m6, s32 m7, s32 m
 
 Mat4::~Mat4() {}
 
-void Mat4::operator=(Mat4 &mat)
+void Mat4::operator=(const Mat4 &mat)
 {
     m[0] = mat.m[0];
     m[1] = mat.m[1];
@@ -221,7 +221,7 @@ void Mat4::operator=(Mat4 &mat)
     m[15] = mat.m[15];
 }
 
-Mat4 Mat4::operator+(Mat4 &mat)
+Mat4 Mat4::operator+(const Mat4 &mat)
 {
     return Mat4(m[0] + mat.m[0], m[1] + mat.m[1], m[2] + mat.m[2], m[3] + mat.m[3], m[4] + mat.m[4],
                 m[5] + mat.m[5], m[6] + mat.m[6], m[7] + mat.m[7], m[8] + mat.m[8], m[9] + mat.m[9],
@@ -229,7 +229,7 @@ Mat4 Mat4::operator+(Mat4 &mat)
                 m[15] + mat.m[15]);
 }
 
-Mat4 Mat4::operator*(Mat4 &mat)
+Mat4 Mat4::operator*(const Mat4 &mat)
 {
     return Mat4(m[0] * mat.m[0] + m[1] * mat.m[4] + m[2] * mat.m[8] + m[3] * mat.m[12],
                 m[0] * mat.m[1] + m[1] * mat.m[5] + m[2] * mat.m[9] + m[3] * mat.m[13],
@@ -249,28 +249,28 @@ Mat4 Mat4::operator*(Mat4 &mat)
                 m[12] * mat.m[3] + m[13] * mat.m[7] + m[14] * mat.m[11] + m[15] * mat.m[15]);
 }
 
-Mat4 &Mat4::operator*=(Mat4 &mat)
+Mat4 &Mat4::operator*=(const Mat4 &mat)
 {
     *this = *this * mat;
     return *this;
 }
 
-void Mat4::scale(Vector &v)
+void Mat4::scale(const Vector &v)
 {
     scale(v.x, v.y, v.z);
 }
 
-void Mat4::rotate_zxy(Vector &v)
+void Mat4::rotate_zxy(const Vector &v)
 {
     rotate_zxy(v.x, v.y, v.z);
 }
 
-void Mat4::rotate_yxz(Vector &v)
+void Mat4::rotate_yxz(const Vector &v)
 {
     rotate_yxz(v.x, v.y, v.z);
 }
 
-void Mat4::translate(Vector &v)
+void Mat4::translate(const Vector &v)
 {
     translate(v.x, v.y, v.z);
 }
@@ -480,7 +480,7 @@ void T3dNode::load(s32 vertexCount, const u32 *vertices, s32 faceCount, const u1
 
 /* Works out the matrices of a node, its siblings and all below it, and puts its vertices onto the screen. The
  * tree is drawn nowhere: the game has no 3D models. */
-void T3dNode::update(Mat4 &parent)
+void T3dNode::update(const Mat4 &parent)
 {
     Vector pos;
     s32 i;

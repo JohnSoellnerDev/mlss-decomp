@@ -5483,7 +5483,7 @@ static void fx_small_star_ring8_hop(struct PointModel *obj)
 
 static void fx_small_star_pair_spiral_up(struct PointModel *obj)
 {
-    s32 *data = obj->data;
+    u32 *data = obj->data;
     s32 offsetY = *data++;
     s32 spin = *data++;
 
@@ -6193,7 +6193,7 @@ static void fx_flame_pair_orbit_80(struct PointModel *obj)
 
 static void fx_flame_fly_grow(struct PointModel *obj)
 {
-    s32 *data = obj->data;
+    u32 *data = obj->data;
     s32 offsetX = *data++;
     s32 size = *data++;
     struct Sprite *sprite = obj->sprite;
@@ -6250,7 +6250,7 @@ static void fx_flame_fly_grow(struct PointModel *obj)
 /* Jumps up again whenever it reaches the ground. */
 static void fx_flame_hop_grow(struct PointModel *obj)
 {
-    s32 *data = obj->data;
+    u32 *data = obj->data;
     s32 offsetX = *data++;
     s32 offsetY = *data++;
     s32 speedY = *data++;
@@ -6317,7 +6317,7 @@ static void fx_flame_hop_grow(struct PointModel *obj)
 
 static void fx_leaf_ring3_spiral_up(struct PointModel *obj)
 {
-    s32 *data = obj->data;
+    u32 *data = obj->data;
     s32 zoom = *data++;
     s32 spin = *data++;
     s32 offsetY = *data++;
@@ -6456,7 +6456,7 @@ static void fx_leaf_ring3_swirl_up(struct PointModel *obj)
 static void fx_coin_drop_bounce(struct PointModel *obj)
 {
     /* The piece falls and bounces on the spot, lower each time. */
-    s32 *data = obj->data;
+    u32 *data = obj->data;
     s32 offsetY = *data++;
     s32 speedY = *data++;
     s32 rebound = *data++;
@@ -6513,7 +6513,7 @@ static void fx_coin_drop_bounce(struct PointModel *obj)
 
 static void fx_coin_toss_bounce(struct PointModel *obj)
 {
-    s32 *data = obj->data;
+    u32 *data = obj->data;
     s32 offsetY = *data++;
     s32 speedY = *data++;
     s32 rebound = *data++;
@@ -6571,7 +6571,7 @@ static void fx_coin_toss_bounce(struct PointModel *obj)
 static void fx_blue_coin_bounce_away(struct PointModel *obj)
 {
     /* The pieces bounce away from the object, lower each time. */
-    s32 *data = obj->data;
+    u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
     s32 offsetY = *data++;
@@ -6642,7 +6642,7 @@ static void fx_blue_coin_bounce_away(struct PointModel *obj)
 
 static void fx_coin_bounce_away(struct PointModel *obj)
 {
-    s32 *data = obj->data;
+    u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
     s32 offsetY = *data++;
@@ -6713,7 +6713,7 @@ static void fx_coin_bounce_away(struct PointModel *obj)
 
 static void fx_coin_spray10_bounce(struct PointModel *obj)
 {
-    s32 *data = obj->data;
+    u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
     s32 offsetY = *data++;
@@ -6784,7 +6784,7 @@ static void fx_coin_spray10_bounce(struct PointModel *obj)
 
 static void fx_coin_toss_bounce_short(struct PointModel *obj)
 {
-    s32 *data = obj->data;
+    u32 *data = obj->data;
     s32 offsetY = *data++;
     s32 speedY = *data++;
     s32 rebound = *data++;
@@ -7920,7 +7920,7 @@ static void fx_dust_circle4_spread(struct PointModel *obj)
 /* The leaf rises slower and slower, then falls and turns back to the other side. */
 static void fx_leaf_flutter(struct PointModel *obj)
 {
-    s32 *data = obj->data;
+    u32 *data = obj->data;
     s32 offsetX = *data++;
     s32 speedX = *data++;
     s32 offsetY = *data++;
@@ -7987,7 +7987,7 @@ static void fx_leaf_flutter(struct PointModel *obj)
 /* Its speed sideways is pulled back to the middle, its speed down is highest there. */
 static void fx_leaf_swing(struct PointModel *obj)
 {
-    s32 *data = obj->data;
+    u32 *data = obj->data;
     s32 offsetX = *data++;
     s32 offsetY = *data++;
     s32 speedX = *data++;
@@ -8367,7 +8367,7 @@ static void fx_small_star_hoop5_spin(struct PointModel *obj)
 
 static void fx_wand_bounce_away(struct PointModel *obj)
 {
-    s32 *data = obj->data;
+    u32 *data = obj->data;
     s32 offsetX = *data++;
     s32 speedX = *data++;
     s32 offsetY = *data++;
@@ -8751,7 +8751,7 @@ static void fx_heart_rise(struct PointModel *obj)
 
 static void fx_popple_bag_bounce_away(struct PointModel *obj)
 {
-    s32 *data = obj->data;
+    u32 *data = obj->data;
     s32 offsetX = *data++;
     s32 speedX = *data++;
     s32 offsetY = *data++;
@@ -8820,7 +8820,7 @@ static void fx_popple_bag_bounce_away(struct PointModel *obj)
 
 static void fx_hammer_bounce_away(struct PointModel *obj)
 {
-    s32 *data = obj->data;
+    u32 *data = obj->data;
     s32 offsetX = *data++;
     s32 speedX = *data++;
     s32 offsetY = *data++;
@@ -8889,7 +8889,7 @@ static void fx_hammer_bounce_away(struct PointModel *obj)
 
 static void fx_gold_hammer_bounce_away(struct PointModel *obj)
 {
-    s32 *data = obj->data;
+    u32 *data = obj->data;
     s32 offsetX = *data++;
     s32 speedX = *data++;
     s32 offsetY = *data++;
@@ -9254,7 +9254,7 @@ static void fx_purple_fireball_fly_up(struct PointModel *obj)
 static void fx_red_oho_jee_bounce(struct PointModel *obj)
 {
     /* A piece bounces away sideways, lower and at half the speed after each bounce. */
-    s32 *data = obj->data;
+    u32 *data = obj->data;
     s32 offsetX = *data++;
     s32 speedX = *data++;
     s32 offsetY = *data++;
@@ -9320,7 +9320,7 @@ static void fx_red_oho_jee_bounce(struct PointModel *obj)
 
 static void fx_blue_oho_jee_bounce(struct PointModel *obj)
 {
-    s32 *data = obj->data;
+    u32 *data = obj->data;
     s32 offsetX = *data++;
     s32 speedX = *data++;
     s32 offsetY = *data++;
@@ -10350,7 +10350,7 @@ static void fx_spiny_knocked_off(struct PointModel *obj)
 
 static void fx_mace_bounce_away(struct PointModel *obj)
 {
-    s32 *data = obj->data;
+    u32 *data = obj->data;
     s32 offsetX = *data++;
     s32 speedX = *data++;
     s32 offsetY = *data++;

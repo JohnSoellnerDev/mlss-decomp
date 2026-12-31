@@ -2391,12 +2391,12 @@ static bool sharpea_behind_barrier(struct FieldObj *enemy, struct FieldObj *bro)
 /* Lets it wait for the next throw, in one of its four moods. */
 static void lakipea_pick_mood(struct FieldObj *enemy)
 {
-    const struct LakipeaParams *params = enemy->ai.tables[AI_PARAMS];
+    void **tables = enemy->ai.tables;
+    const struct LakipeaParams *params = tables[AI_PARAMS];
 
     enemy->ai.index = rand_below(4, mt19937_next());
     enemy->sprite->animSpeed = *(params->followAnimSpeed + enemy->ai.index);
-    enemy->ai.waitTimer =
-        *(((const struct LakipeaParams *)enemy->ai.tables[AI_PARAMS])->wait + enemy->ai.index);
+    enemy->ai.waitTimer = *(((const struct LakipeaParams *)tables[AI_PARAMS])->wait + enemy->ai.index);
     enemy->ai.steps.now = lakipea_wait_throw;
 }
 

@@ -1565,8 +1565,8 @@ static void credits_vblank_irq(void)
     REG_BG2HOFS = gCreditsBands->lines[0][2];
     REG_BG2VOFS = gCreditsBands->lines[0][3];
     vu32 *dma = &REG_DMA0SAD;
-    dma[0] = gCreditsBands->lines[1];
-    dma[1] = &REG_BG1HOFS;
+    dma[0] = (u32)gCreditsBands->lines[1];
+    dma[1] = (u32)&REG_BG1HOFS;
     dma[2] = DMA_EACH_HBLANK(DMA_32BIT | DMA_DEST_RELOAD, 2);
 }
 

@@ -616,7 +616,7 @@ u32 ScriptCommands::cmd_set_var_goods(struct ScriptThread *thread, s32 *args, s3
 u32 ScriptCommands::cmd_loop_next(struct ScriptThread *thread, s32 *args)
 {
     u8 *depth = &thread->loopDepth;
-    u32 *counter = thread->loopCounters + *depth - 1;
+    s32 *counter = thread->loopCounters + *depth - 1;
     u8 step = (args[0] & ~LOOP_END_MASK);
     u8 again;
 

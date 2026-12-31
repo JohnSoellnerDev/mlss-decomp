@@ -14,7 +14,7 @@ void vec3_sub(struct Vec3 *dst, struct Vec3 *src);
 void vec3_sub_to(struct Vec3 *dst, struct Vec3 *a, struct Vec3 *b);
 void vec3_add(struct Vec3 *dst, struct Vec3 *src);
 void vec3_add_to(struct Vec3 *dst, struct Vec3 *a, struct Vec3 *b);
-void vec3_copy(struct Vec3 *dst, struct Vec3 *src);
+void vec3_copy(struct Vec3 *dst, const struct Vec3 *src);
 void vec3_set(struct Vec3 *dst, s32 x, s32 y, s32 z);
 
 #endif /* GUARD_MATH_VEC3_LERP_H */

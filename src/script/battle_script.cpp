@@ -419,7 +419,7 @@ void BattleScript::run()
         {
             if (entry->follow != 0)
             {
-                slot_screen_pos(entry->object, &x, &y, (s32 *)NULL);
+                slot_screen_pos(entry->object, &x, &y, NULL);
                 if (entry->object <= 7)
                     followed = &gWorld->slots[entry->object]->body;
                 else
@@ -2307,10 +2307,9 @@ u32 BattleScript::cmd_place_part(void *unused1, s32 *args)
         else
             value = gWorld->gfxSizes.size2;
 
-        if (gWorld->partGfx[args[0]] != 0)
-            sprite_block_free((void *)gWorld->partGfx[args[0]]);
-        gWorld->partGfx[args[0]] =
-            (u32)sprite_load_tiles(gPartTemplates[args[1]].setup->spriteId, value, -1, 1);
+        if (gWorld->partGfx[args[0]] != NULL)
+            sprite_block_free(gWorld->partGfx[args[0]]);
+        gWorld->partGfx[args[0]] = sprite_load_tiles(gPartTemplates[args[1]].setup->spriteId, value, -1, 1);
         break;
 
     case PART_DO_NOTHING:
@@ -2341,8 +2340,10 @@ u32 BattleScript::cmd_load_or_swap_parts(void *unused1, s32 *args)
     struct Sprite *spriteB;
     u32 activeA;
     u32 activeB;
-    u32 old;
+    s32 old;
     s32 pos;
+    struct PartSetup *setup;
+    struct PartTemplate *tmpl;
 
     switch (*args++)
     {
@@ -2360,29 +2361,29 @@ u32 BattleScript::cmd_load_or_swap_parts(void *unused1, s32 *args)
         a = gWorld->slots[args[0]];
         b = gWorld->slots[args[1]];
 
-        old = a->setup;
+        setup = a->setup;
         a->setup = b->setup;
-        b->setup = (__typeof__(b->setup))old;
+        b->setup = setup;
 
         old = a->id;
         a->id = b->id;
-        b->id = (__typeof__(b->id))old;
+        b->id = old;
 
         old = a->body.ofsX;
         a->body.ofsX = b->body.ofsX;
-        b->body.ofsX = (__typeof__(b->body.ofsX))old;
+        b->body.ofsX = old;
 
         old = a->body.ofsY;
         a->body.ofsY = b->body.ofsY;
-        b->body.ofsY = (__typeof__(b->body.ofsY))old;
+        b->body.ofsY = old;
 
         old = a->body.ofsZ;
         a->body.ofsZ = b->body.ofsZ;
-        b->body.ofsZ = (__typeof__(b->body.ofsZ))old;
+        b->body.ofsZ = old;
 
-        old = a->tmpl;
+        tmpl = a->tmpl;
         a->tmpl = b->tmpl;
-        b->tmpl = (__typeof__(b->tmpl))old;
+        b->tmpl = tmpl;
 
         spriteA = a->body.sprite;
         spriteB = b->body.sprite;
@@ -2414,15 +2415,15 @@ u32 BattleScript::cmd_load_or_swap_parts(void *unused1, s32 *args)
 
         pos = a->body.pos.x;
         a->body.pos.x = b->body.pos.x;
-        b->body.pos.x = (__typeof__(b->body.pos.x))pos;
+        b->body.pos.x = pos;
 
         pos = a->body.pos.y;
         a->body.pos.y = b->body.pos.y;
-        b->body.pos.y = (__typeof__(b->body.pos.y))pos;
+        b->body.pos.y = pos;
 
         pos = a->body.pos.z;
         a->body.pos.z = b->body.pos.z;
-        b->body.pos.z = (__typeof__(b->body.pos.z))pos;
+        b->body.pos.z = pos;
 
         break;
 
@@ -2810,7 +2811,7 @@ u32 BattleScript::cmd_battle_show_emote(void *unused, s32 *args)
 
     if (args[2] != 0)
     {
-        slot_screen_pos(*args, &offsetX, &offsetY, (s32 *)NULL);
+        slot_screen_pos(*args, &offsetX, &offsetY, NULL);
         offsetY -= slot_actor(args[0])->ofsZ;
     }
 

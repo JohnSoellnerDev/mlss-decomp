@@ -85,6 +85,7 @@ static void opening_hurt_wait_ko(struct TaskNode *task);
 static void opening_trip_start(struct TaskNode *task);
 static void opening_trip_fade_in(struct TaskNode *task);
 static void opening_trip_wait(struct TaskNode *task);
+static void opening_hit_enemies(struct Actor *obj);
 
 /* First step of a battle's setup: the fader, the pools of nodes, the VBlank callback, the tile window and
  * the sprites. Each step is a state of World.stateTask and hands on to the next one. */
@@ -160,7 +161,7 @@ static void battle_setup_pick_battle(struct TaskNode *task)
 {
     const struct BattleEntry *entry;
     const struct BattleEnemy *enemies;
-    u32 *partTiles;
+    struct UnpackJob **partTiles;
     const struct BattleGfxSizes *sizes;
     s32 pickLeft;
     u32 pickWeight;

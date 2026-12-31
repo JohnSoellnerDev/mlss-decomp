@@ -359,12 +359,12 @@ void PauseMenu::run()
                     }
                     else
                     {
-                        u32 dst;
+                        u8 *dst;
 
                         labelWidth[n] = ((labelWidth[n] + 7) & ~7) + 8;
                         /* the tiles start at the next 0x20 boundary of the block */
                         labelGfx[n] = new (1, "MMPP", 1) u8[labelWidth[n] * 8 + 32];
-                        dst = ((u32)labelGfx[n] + 31) & ~31;
+                        dst = (u8 *)(((u32)labelGfx[n] + 31) & ~31);
 
                         if (n != 0)
                         {

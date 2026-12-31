@@ -23,7 +23,7 @@ struct Task;
 
 #define ROOM_MARIO_ALONE 0x113 /* a slot saved here has a box without Luigi's part */
 
-const u8 *menu_gfx_get(u32 idx, u32 *len_out);
+const u8 *menu_gfx_get(u32 idx, s32 *len_out);
 s32 unpack_to(const u8 *src, void *dst, u32 direct);
 
 /* The bros in the box of a slot */

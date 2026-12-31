@@ -198,7 +198,7 @@ OptionsMenu::OptionsMenu(u8 prio, const char *tag, u32 mode) : Task(prio, tag)
     s32 i;
     u16 *buf;
     u16 *map;
-    u32 aligned;
+    u8 *aligned;
 
     REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
     REG_BUF_BLDY = 16;
@@ -289,7 +289,7 @@ OptionsMenu::OptionsMenu(u8 prio, const char *tag, u32 mode) : Task(prio, tag)
     text_printer_init(printerCode, gFonts);
     printer = new (0, "BBWI", 1) TextPrinter;
     textBuf = new (1, "BWCW", 1) u8[6 * OPTION_PAGE_TILES + 31];
-    aligned = ((u32)textBuf + 31) & ~31;
+    aligned = (u8 *)(((u32)textBuf + 31) & ~31);
     itemTiles = aligned;
     pageTiles = aligned + 3 * OPTION_PAGE_TILES;
 
@@ -1137,7 +1137,7 @@ FormatScreen::FormatScreen(u8 prio, const char *tag) : Task(prio, tag)
     text_printer_init(printerCode, gFonts);
     printer = new (0, "BBWI", 1) TextPrinter;
     textBuf = new (1, "BWCW", 1) u8[5 * FORMAT_PAGE_TILES + 31];
-    pageTiles = ((u32)textBuf + 31) & ~31;
+    pageTiles = (u8 *)(((u32)textBuf + 31) & ~31);
     pageMaps = new (1, "BWSW", 1) u16[5 * FORMAT_PAGE_MAP];
     CpuFastFill(0, BG_TILES(1, 0), TILE_SIZE_4BPP);
 
@@ -1495,7 +1495,7 @@ SaveErrorScreen::SaveErrorScreen(u32 prio, const char *tag) : Task(prio & 0xFF, 
     text_printer_init(printerCode, gFonts);
     printer = new (0, "BBWI", 1) TextPrinter;
     textBuf = new (1, "BWCW", 1) u8[4 * BG_CHAR_SIZE + 31];
-    this->tiles = ((u32)textBuf + 31) & ~31;
+    this->tiles = (u8 *)(((u32)textBuf + 31) & ~31);
     this->map = new (1, "BWSW", 1) u16[4 * BG_MAP_SIZE / sizeof(u16)];
     CpuFastFill(0, BG_TILES(1, 0), TILE_SIZE_4BPP);
 

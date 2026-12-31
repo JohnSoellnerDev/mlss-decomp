@@ -321,7 +321,7 @@ struct World
     struct BattleParams *params;
     const struct ItemEntry *usedItem; /* the item being used */
 
-    u32 partGfx[3];                 /* the graphics of up to three kinds of enemies */
+    struct UnpackJob *partGfx[3];   /* the graphics of up to three kinds of enemies */
     struct BattleGfxSizes gfxSizes; /* of partGfx */
     struct CellGrid *cellGrid;      /* uncovers the screen (CellGrid::run) */
     u32 pendingFlags;               /* script flags battle_raise_events_and_pause waits for */

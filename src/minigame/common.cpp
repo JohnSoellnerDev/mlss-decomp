@@ -55,7 +55,7 @@ void vec3_set(struct Vec3 *dst, s32 x, s32 y, s32 z)
     dst->z = z;
 }
 
-void vec3_copy(struct Vec3 *dst, struct Vec3 *src)
+void vec3_copy(struct Vec3 *dst, const struct Vec3 *src)
 {
     dst->x = src->x;
     dst->y = src->y;

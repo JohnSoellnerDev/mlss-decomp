@@ -19,7 +19,7 @@ void ScreenTimer::run()
     u8 digits[8];
     u8 n;
     u8 tileOfs;
-    s16 *oam;
+    u16 *oam;
     u16 x;
     u16 y;
     u16 dy;
