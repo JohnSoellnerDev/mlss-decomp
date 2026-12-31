@@ -2419,24 +2419,10 @@ static void chopper_adv_sink(struct Actor *self)
     }
 }
 
-/* A random number between two of the bounds, whichever of them is the lower one. */
-static s32 rand_between_bounds(const s8 *bounds, s32 a, s32 b)
-{
-    s32 start;
-
-    if (bounds[a] < bounds[b])
-        start = bounds[a] + rand_below(bounds[b] - bounds[a], mt19937_next());
-    else
-        start = bounds[b] + rand_below(bounds[a] - bounds[b], mt19937_next());
-
-    return start;
-}
-
 /* How long this round waits: fixed for the first four, random after */
 static void chopper_adv_pick_delay(struct Actor *self)
 {
-    struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
-    struct Actor *mario = &marioPart->body;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     if (mario->sprite->animDone)
     {
@@ -2451,8 +2437,15 @@ static void chopper_adv_pick_delay(struct Actor *self)
         {
             const s8 *bounds = gChopperDelayRange;
 
-            marioPart->body.dy = rand_between_bounds(bounds, 0, 2);
-            mario->dh = rand_between_bounds(bounds, 1, 3);
+            if (bounds[0] < bounds[2])
+                mario->dy = bounds[0] + rand_below(bounds[2] - bounds[0], mt19937_next());
+            else
+                mario->dy = bounds[2] + rand_below(bounds[0] - bounds[2], mt19937_next());
+
+            if (bounds[1] < bounds[3])
+                mario->dh = bounds[1] + rand_below(bounds[3] - bounds[1], mt19937_next());
+            else
+                mario->dh = bounds[3] + rand_below(bounds[1] - bounds[3], mt19937_next());
         }
 
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -2810,7 +2803,9 @@ static void chopper_adv_push_again(struct Actor *self)
 
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
     {
-        if (luigi->part->id == PART_ID_MARIO)
+        s32 id = luigi->part->id;
+
+        if (id == PART_ID_MARIO)
             sprite_set_action(luigi, HERO_JUMP, SPRITE_MARIO, 0);
         else
             sprite_set_action(luigi, HERO_JUMP, SPRITE_LUIGI, 0);
@@ -2835,8 +2830,15 @@ static void chopper_adv_push_again(struct Actor *self)
     {
         const s8 *bounds = gChopperWindowRange;
 
-        mario->dy = rand_between_bounds(bounds, 0, 2);
-        mario->dh = rand_between_bounds(bounds, 1, 3);
+        if (bounds[0] < bounds[2])
+            mario->dy = bounds[0] + rand_below(bounds[2] - bounds[0], mt19937_next());
+        else
+            mario->dy = bounds[2] + rand_below(bounds[0] - bounds[2], mt19937_next());
+
+        if (bounds[1] < bounds[3])
+            mario->dh = bounds[1] + rand_below(bounds[3] - bounds[1], mt19937_next());
+        else
+            mario->dh = bounds[3] + rand_below(bounds[1] - bounds[3], mt19937_next());
     }
 
     mario->timing++;

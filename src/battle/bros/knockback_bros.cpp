@@ -1744,23 +1744,9 @@ static void knockback_bros_return(struct Actor *self)
     }
 }
 
-/* A random number between two of the bounds, whichever of them is the lower one. */
-static s32 rand_between_bounds(const s8 *bounds, s32 a, s32 b)
-{
-    s32 start;
-
-    if (bounds[a] < bounds[b])
-        start = bounds[a] + rand_below(bounds[b] - bounds[a], mt19937_next());
-    else
-        start = bounds[b] + rand_below(bounds[a] - bounds[b], mt19937_next());
-
-    return start;
-}
-
 static void knockback_adv_shoot(struct Actor *self)
 {
-    struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
-    struct Actor *mario = &marioPart->body;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *target = self->target;
 
     /* When the button of the next round has to be pressed (dy: from this frame on, dh: up to this one): fixed for the
@@ -1776,8 +1762,15 @@ static void knockback_adv_shoot(struct Actor *self)
     {
         const s8 *bounds = gKnockbackKickRange;
 
-        marioPart->body.dy = rand_between_bounds(bounds, 0, 2);
-        mario->dh = rand_between_bounds(bounds, 1, 3);
+        if (bounds[0] < bounds[2])
+            mario->dy = bounds[0] + rand_below(bounds[2] - bounds[0], mt19937_next());
+        else
+            mario->dy = bounds[2] + rand_below(bounds[0] - bounds[2], mt19937_next());
+
+        if (bounds[1] < bounds[3])
+            mario->dh = bounds[1] + rand_below(bounds[3] - bounds[1], mt19937_next());
+        else
+            mario->dh = bounds[3] + rand_below(bounds[1] - bounds[3], mt19937_next());
     }
 
     effect_spawn_at(EFFECT_HIT_BRO, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
@@ -2141,30 +2134,33 @@ static void knockback_adv_short_return(struct Actor *self)
 /* Mario kicks himself off the target; picks the window for Luigi's next blow. */
 static void knockback_adv_kick(struct Actor *self)
 {
-    struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
-    struct Actor *mario = &marioPart->body;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *target = self->target;
 
     target->part->staysUp = 1;
     mario->timing++;
 
-    do
+    s32 round = mario->timing & 0xFFF;
+
+    if (round < 5)
     {
-        s32 round = mario->timing & 0xFFF;
+        mario->dy = gKnockbackBatFirst[round * 2];
+        mario->dh = gKnockbackBatFirst[(mario->timing & 0xFFF) * 2 + 1];
+    }
+    else
+    {
+        const s8 *bounds = gKnockbackBatRange;
 
-        if (round < 5)
-        {
-            mario->dy = gKnockbackBatFirst[round * 2];
-            mario->dh = gKnockbackBatFirst[(mario->timing & 0xFFF) * 2 + 1];
-        }
+        if (bounds[0] < bounds[2])
+            mario->dy = bounds[0] + rand_below(bounds[2] - bounds[0], mt19937_next());
         else
-        {
-            const s8 *bounds = gKnockbackBatRange;
+            mario->dy = bounds[2] + rand_below(bounds[0] - bounds[2], mt19937_next());
 
-            marioPart->body.dy = rand_between_bounds(bounds, 0, 2);
-            mario->dh = rand_between_bounds(bounds, 1, 3);
-        }
-    } while (0);
+        if (bounds[1] < bounds[3])
+            mario->dh = bounds[1] + rand_below(bounds[3] - bounds[1], mt19937_next());
+        else
+            mario->dh = bounds[3] + rand_below(bounds[1] - bounds[3], mt19937_next());
+    }
 
     mario->statusArg = 0;
     mario->statusExtra = 0x100;
@@ -2413,8 +2409,7 @@ static void knockback_adv_drop_return(struct Actor *self)
 
 static void knockback_adv_shoot_again(struct Actor *self)
 {
-    struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
-    struct Actor *mario = &marioPart->body;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     s32 round = mario->timing & 0xFFF;
@@ -2428,8 +2423,15 @@ static void knockback_adv_shoot_again(struct Actor *self)
     {
         const s8 *bounds = gKnockbackKickRange;
 
-        marioPart->body.dy = rand_between_bounds(bounds, 0, 2);
-        mario->dh = rand_between_bounds(bounds, 1, 3);
+        if (bounds[0] < bounds[2])
+            mario->dy = bounds[0] + rand_below(bounds[2] - bounds[0], mt19937_next());
+        else
+            mario->dy = bounds[2] + rand_below(bounds[0] - bounds[2], mt19937_next());
+
+        if (bounds[1] < bounds[3])
+            mario->dh = bounds[1] + rand_below(bounds[3] - bounds[1], mt19937_next());
+        else
+            mario->dh = bounds[3] + rand_below(bounds[1] - bounds[3], mt19937_next());
     }
 
     effect_spawn_at(EFFECT_HIT_BRO, mario->pos.x / ONE_PIXEL - 4, mario->pos.y / ONE_PIXEL,
