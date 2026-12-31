@@ -1812,20 +1812,19 @@ struct OamNode *draw_parts_format5(struct OamNode *node, struct Sprite *obj, u8 
 void oam_nodes_link(struct OamNode *node, u32 count)
 {
     struct OamNode *prev = NULL;
+    struct OamNode *next = node + 1;
 
     while (count != 0)
     {
-        do
-        {
-            node->attr3 = OAM_NODE_UNUSED;
-            node->key = -1;
-            node->prev = prev;
-            node->next = node + 1;
-            prev = node;
-        } while (0);
+        node->attr3 = OAM_NODE_UNUSED;
+        node->key = -1;
+        node->prev = prev;
+        node->next = next;
+        prev = node;
 
         count--;
         node++;
+        next++;
     }
 
     (node - 1)->next = NULL;
