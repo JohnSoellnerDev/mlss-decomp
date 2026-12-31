@@ -255,7 +255,7 @@ public:
     u16 *spriteList;
     u16 *paletteList;
     struct KeyRecord *keys; /* &gSys.keys[1] */
-    const struct AreaEntry *area;
+    struct AreaEntry *area;
     struct RoomZoneTable *zoneTable;
     u8 *blockTable;            /* count, first block id (u16), offset back to its 8-byte entries (u16) */
     struct RoomExit *exits;    /* the ways out of the room */

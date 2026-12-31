@@ -56,7 +56,7 @@ struct ListWindow
     struct TaskNode *next;
     void (*fn)(struct ListWindow *);
     u8 *items;
-    u32 kind; /* 0-2; LIST_NEW */
+    s32 kind; /* 0-2; LIST_NEW */
     s16 row;
     u8 filler12[2];
     s16 scroll; /* 8.8 fixed point */

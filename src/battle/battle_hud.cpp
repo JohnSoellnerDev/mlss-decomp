@@ -1816,7 +1816,7 @@ static void list_window_fill(struct ListWindow *list)
         row++;
         if (count <= row || row > LIST_ROWS_SHOWN - 1)
         {
-            if ((s32)list->kind < 0)
+            if (list->kind < 0)
             {
                 u16 height;
 

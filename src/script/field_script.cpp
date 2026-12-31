@@ -4239,7 +4239,7 @@ s8 ScriptTask::cmd_set_layer_speeds(void *unused, s32 *args)
         bg2Speed = (bg2Speed > 1) ? 3 : 0;
     }
 
-    area = (struct AreaEntry *)((struct Room *)parent)->area;
+    area = ((struct Room *)parent)->area;
     area->layerMode = (bg1_speed_bits(bg1Speed) | bg2_speed_bits(bg2Speed)) | (args[0] << 3) | args[0];
     return 0;
 }
