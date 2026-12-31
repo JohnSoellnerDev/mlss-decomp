@@ -280,6 +280,13 @@ struct EnemySteps
     EnemyStep afterWait; /* the one once waitTimer is over (enemy_wait) */
 };
 
+/* FieldObjAi.tables */
+enum AiTable
+{
+    AI_PARAMS, /* the parameters of the behaviour (their layout depends on it) */
+    AI_SENSOR  /* more of them: often the box a bro has to be in to be noticed */
+};
+
 /* What drives the object: its script thread and, for enemies, their behaviour. */
 struct FieldObjAi
 {
@@ -288,8 +295,7 @@ struct FieldObjAi
     EnemyState state;
     EnemyState nextState; /* the state to go on to when this one is done */
     struct EnemySteps steps;
-    void *rec;    /* the parameters of its behaviour in the ROM (their layout depends on it) */
-    void *sensor; /* more of them: often the box a bro has to be in to be noticed */
+    void *tables[2]; /* the tables of its behaviour in the ROM (enum AiTable) */
 
     s16 vecX; /* point of a move back, pixels */
     s16 vecY;

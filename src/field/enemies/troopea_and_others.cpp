@@ -180,7 +180,7 @@ static void troopea_wander(struct Room *room, struct Enemy *enemy, struct EnemyS
 {
     struct FieldObjAi *ai = &enemy->ai;
     struct FieldObjWander *wander = &ai->params.wander;
-    const struct TroopeaParams *params = enemy->ai.rec;
+    const struct TroopeaParams *params = enemy->ai.tables[AI_PARAMS];
     struct FieldObj *bro;
 
     if (enemy->ai.timer == 0)
@@ -189,7 +189,7 @@ static void troopea_wander(struct Room *room, struct Enemy *enemy, struct EnemyS
         {
             s16 box[BOX_SIZE];
 
-            if (((const struct GuardSensor *)enemy->ai.sensor)->hasZone == 0)
+            if (((const struct GuardSensor *)enemy->ai.tables[AI_SENSOR])->hasZone == 0)
             {
                 steps->now = troopea_notice;
                 return;
@@ -221,7 +221,7 @@ static void troopea_wander(struct Room *room, struct Enemy *enemy, struct EnemyS
 /* Has seen a bro: picks one of the four moods and starts to go into its shell. */
 static void troopea_notice(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
-    const struct TroopeaParams *params = enemy->ai.rec;
+    const struct TroopeaParams *params = enemy->ai.tables[AI_PARAMS];
 
     enemy->ai.index = rand_below(4, mt19937_next());
     enemy->sprite->animSpeed = *(params->noticeAnimSpeed + enemy->ai.index);
@@ -237,7 +237,7 @@ static void troopea_notice(struct Room *room, struct Enemy *enemy, struct EnemyS
 /* In its shell: waits noticeTime frames, then dashes. */
 static void troopea_ready_dash(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
-    const struct TroopeaParams *params = enemy->ai.rec;
+    const struct TroopeaParams *params = enemy->ai.tables[AI_PARAMS];
     s16 time;
 
     enemy->sprite->animSpeed = *(params->noticeAnimSpeed + enemy->ai.index);
@@ -256,7 +256,7 @@ static void troopea_ready_dash(struct Room *room, struct Enemy *enemy, struct En
 static void troopea_start_return(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    const struct TroopeaParams *params = enemy->ai.rec;
+    const struct TroopeaParams *params = enemy->ai.tables[AI_PARAMS];
     u32 speed;
 
     enemy->heading =
@@ -280,8 +280,8 @@ static void troopea_start_return(struct Room *room, struct Enemy *enemy, struct 
 /* Behaviour 24: a Paratroopea or Scaratroopea. One with onGround starts sitting on the ground. */
 void paratroopea_start(struct Room *room, struct Enemy *enemy)
 {
-    const struct ParatroopeaParams *params = enemy->ai.rec;
-    const struct ParatroopeaSensor *sensor = enemy->ai.sensor;
+    const struct ParatroopeaParams *params = enemy->ai.tables[AI_PARAMS];
+    const struct ParatroopeaSensor *sensor = enemy->ai.tables[AI_SENSOR];
 
     enemy->startsWithBody = 1;
     enemy_load_wander_raw(enemy);
@@ -307,7 +307,7 @@ void paratroopea_start(struct Room *room, struct Enemy *enemy)
 /* Runs the current step and lets the Paratroopea hover and bob, except while it strikes, falls or climbs. */
 static void paratroopea_run(struct Room *room, struct Enemy *enemy)
 {
-    const struct ParatroopeaParams *params = enemy->ai.rec;
+    const struct ParatroopeaParams *params = enemy->ai.tables[AI_PARAMS];
     EnemyStep current;
 
     enemy->ai.steps.now(room, enemy, &enemy->ai.steps);
@@ -378,7 +378,7 @@ static void paratroopea_wander(struct Room *room, struct Enemy *enemy, struct En
 {
     struct FieldObjAi *ai = &enemy->ai;
     struct FieldObjWander *wander = &enemy->ai.params.wander;
-    const struct ParatroopeaParams *params = enemy->ai.rec;
+    const struct ParatroopeaParams *params = enemy->ai.tables[AI_PARAMS];
 
     if (enemy->ai.timer == 0)
     {
@@ -417,7 +417,7 @@ static void paratroopea_start_rise(struct Room *room, struct Enemy *enemy, struc
 {
     u8 relative = true;
     struct FieldObjAi *ai = &enemy->ai;
-    const struct ParatroopeaParams *params = enemy->ai.rec;
+    const struct ParatroopeaParams *params = enemy->ai.tables[AI_PARAMS];
     s32 broZ;
     s32 enemyZ;
     s32 cells;
@@ -429,7 +429,7 @@ static void paratroopea_start_rise(struct Room *room, struct Enemy *enemy, struc
     struct FieldObj *bro = enemy_target_bro(room);
 
     ai->index = rand_below(4, mt19937_next());
-    cells = *(((const struct ParatroopeaParams *)ai->rec)->riseHeight + ai->index);
+    cells = *(((const struct ParatroopeaParams *)ai->tables[AI_PARAMS])->riseHeight + ai->index);
 
     broZ = bro->posZ + bro->zOffset;
     enemyZ = enemy->posZ + enemy->zOffset;
@@ -439,7 +439,8 @@ static void paratroopea_start_rise(struct Room *room, struct Enemy *enemy, struc
         rise = broZ + cells * ONE_CELL - enemyZ;
 
     enemy_start_move_xyz(enemy, 0, 0, rise,
-                         *(((const struct ParatroopeaParams *)ai->rec)->riseSpeed + ai->index), relative);
+                         *(((const struct ParatroopeaParams *)ai->tables[AI_PARAMS])->riseSpeed + ai->index),
+                         relative);
 
     dx = bro->posX - enemy->posX;
     lengthX = abs(dx);
@@ -476,7 +477,7 @@ static void paratroopea_start_rise(struct Room *room, struct Enemy *enemy, struc
 static void paratroopea_start_strike(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    const struct ParatroopeaParams *params = enemy->ai.rec;
+    const struct ParatroopeaParams *params = enemy->ai.tables[AI_PARAMS];
     u16 speed;
 
     struct FieldObj *bro = enemy_target_bro(room);
@@ -525,7 +526,7 @@ static void paratroopea_start_strike(struct Room *room, struct Enemy *enemy, str
         break;
     }
 
-    speed = *(((const struct ParatroopeaParams *)ai->rec)->strikeSpeed + ai->index);
+    speed = *(((const struct ParatroopeaParams *)ai->tables[AI_PARAMS])->strikeSpeed + ai->index);
     s32 targetX = bro->posX + bro->speedX * 16;
     s32 targetY = bro->posY + bro->speedY * 16;
     s32 dx;
@@ -906,16 +907,16 @@ static void paratroopea_strike(struct Room *room, struct Enemy *enemy, struct En
 /* Drops onto the bro; it stays on the ground for one of the four waits. */
 static void paratroopea_start_fall(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
-    const struct ParatroopeaParams *params = enemy->ai.rec;
+    const struct ParatroopeaParams *params = enemy->ai.tables[AI_PARAMS];
 
     enemy->state = OBJ_STATE_PLAY;
     enemy->set_dir_anim(gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8] + PARATROOPEA_ANIM_FALL, 0);
     enemy->dropped = 1;
     enemy->sprite->animSpeed = *(params->fallAnimSpeed + enemy->ai.index);
-    enemy->ai.waitTimer =
-        *(((const struct ParatroopeaParams *)enemy->ai.rec)->fallWait + rand_below(4, mt19937_next()));
-    enemy->moveStepZ = ((const struct ParatroopeaParams *)enemy->ai.rec)->fallSpeed[0];
-    enemy->gravity = ((const struct ParatroopeaParams *)enemy->ai.rec)->fallGravity[0];
+    enemy->ai.waitTimer = *(((const struct ParatroopeaParams *)enemy->ai.tables[AI_PARAMS])->fallWait +
+                            rand_below(4, mt19937_next()));
+    enemy->moveStepZ = ((const struct ParatroopeaParams *)enemy->ai.tables[AI_PARAMS])->fallSpeed[0];
+    enemy->gravity = ((const struct ParatroopeaParams *)enemy->ai.tables[AI_PARAMS])->fallGravity[0];
     steps->now = paratroopea_fall;
 }
 
@@ -933,7 +934,8 @@ static void paratroopea_start_climb(struct Room *room, struct Enemy *enemy, stru
     if (top != NO_HEIGHT)
         floor = top;
 
-    speed = *(((const struct ParatroopeaParams *)enemy->ai.rec)->climbSpeed + rand_below(4, mt19937_next()));
+    speed = *(((const struct ParatroopeaParams *)enemy->ai.tables[AI_PARAMS])->climbSpeed +
+              rand_below(4, mt19937_next()));
     enemy_start_move_xyz(enemy, enemy->posX, enemy->posY, floor + 3 * ONE_CELL, speed, relative);
     enemy->state = OBJ_STATE_TURN_PLAY;
     enemy->set_dir_anim(gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8], 0);
@@ -944,16 +946,16 @@ static void paratroopea_start_climb(struct Room *room, struct Enemy *enemy, stru
 static void paratroopea_start_return(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    const struct ParatroopeaParams *params = enemy->ai.rec;
+    const struct ParatroopeaParams *params = enemy->ai.tables[AI_PARAMS];
 
     enemy->heading =
         ((enemy->ai.homeX - enemy->posX) | (enemy->ai.homeY - enemy->posY)) != 0
             ? (vector_angle(enemy->ai.homeX - enemy->posX, enemy->ai.homeY - enemy->posY) + 16) >> 8
             : NO_HEADING;
-    enemy_start_move(
-        enemy, ai->homeX, ai->homeY,
-        *(((const struct ParatroopeaParams *)ai->rec)->homeSpeed + rand_below(4, mt19937_next())),
-        MOVE_ABSOLUTE);
+    enemy_start_move(enemy, ai->homeX, ai->homeY,
+                     *(((const struct ParatroopeaParams *)ai->tables[AI_PARAMS])->homeSpeed +
+                       rand_below(4, mt19937_next())),
+                     MOVE_ABSOLUTE);
     enemy->state = OBJ_STATE_TURN_PLAY;
     enemy->set_dir_anim(gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8], 0);
     enemy->sprite->animSpeed = *(params->homeAnimSpeed + ai->index);
@@ -972,7 +974,7 @@ static bool enemy_bro_in_sight(struct Room *room, struct Enemy *enemy)
 
     bro = *(room->entries + broIndex);
 
-    if (((const struct ParatroopeaSensor *)enemy->ai.sensor)->hasZone)
+    if (((const struct ParatroopeaSensor *)enemy->ai.tables[AI_SENSOR])->hasZone)
     {
         enemy_load_box(box, enemy, BOX_IN_PARAMS | BOX_U16, 0);
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
@@ -1028,7 +1030,7 @@ static bool paratroopea_can_land(struct Room *room, struct FieldObj *enemy, s32 
 /* Turns to the bro and takes off from the ground, up to the height at which it hovers. */
 static void paratroopea_take_off(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
-    const struct ParatroopeaParams *params = enemy->ai.rec;
+    const struct ParatroopeaParams *params = enemy->ai.tables[AI_PARAMS];
     struct FieldObj *bro = enemy_target_bro(room);
 
     u8 anim = DIV(((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
@@ -1049,7 +1051,7 @@ void sharpea_held_start(struct Room *room, struct Enemy *enemy)
     s8 siblingOffset;
 
     enemy->startsWithBody = 0;
-    sensor = enemy->ai.sensor;
+    sensor = enemy->ai.tables[AI_SENSOR];
 
     siblingOffset = sensor->sibling;
     if (!(&room->entries[enemy->index])[siblingOffset]->active)
@@ -1085,7 +1087,7 @@ static void sharpea_fly(struct Room *room, struct Enemy *enemy, struct EnemyStep
     s32 cornerX;
     s32 cornerY;
 
-    sensor = enemy->ai.sensor;
+    sensor = enemy->ai.tables[AI_SENSOR];
     nextX = enemy->posX + enemy->speedX;
     nextY = enemy->posY + enemy->speedY;
 
@@ -1157,8 +1159,8 @@ static void sharpea_wander(struct Room *room, struct Enemy *enemy, struct EnemyS
 {
     struct FieldObjAi *ai = &enemy->ai;
     struct FieldObjWander *wander = &enemy->ai.params.wander;
-    const struct SharpeaParams *params = enemy->ai.rec;
-    const struct SharpeaSensor *sensor = enemy->ai.sensor;
+    const struct SharpeaParams *params = enemy->ai.tables[AI_PARAMS];
+    const struct SharpeaSensor *sensor = enemy->ai.tables[AI_SENSOR];
     s16 box[BOX_SIZE];
     u8 i;
     struct FieldObj *bro;
@@ -1235,7 +1237,7 @@ static void sharpea_start_rush(struct Room *room, struct Enemy *enemy, struct En
 
     enemy->ai.index = rand_below(4, mt19937_next());
     mood = enemy->ai.index;
-    params = enemy->ai.rec;
+    params = enemy->ai.tables[AI_PARAMS];
     speed = *(params->riseSpeed + mood);
     enemy_start_leap_z(enemy, enemy->posZ + enemy->zOffset + *(params->riseHeight + mood), speed, 0, 0);
 
@@ -1255,8 +1257,8 @@ static void sharpea_rush(struct Room *room, struct Enemy *enemy, struct EnemySte
 {
     struct FieldObjAi *ai = &enemy->ai;
     struct FieldObjWander *wander = &enemy->ai.params.wander;
-    const struct SharpeaParams *params = enemy->ai.rec;
-    const struct SharpeaSensor *sensor = enemy->ai.sensor;
+    const struct SharpeaParams *params = enemy->ai.tables[AI_PARAMS];
+    const struct SharpeaSensor *sensor = enemy->ai.tables[AI_SENSOR];
     struct FieldObj *bro;
     u16 behindBarrier;
     u16 speed;
@@ -1311,8 +1313,8 @@ static void sharpea_rush(struct Room *room, struct Enemy *enemy, struct EnemySte
 void lakipea_start(struct Room *room, struct Enemy *enemy)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    const struct LakipeaParams *params = enemy->ai.rec;
-    const struct LakipeaSensor *sensor = enemy->ai.sensor;
+    const struct LakipeaParams *params = enemy->ai.tables[AI_PARAMS];
+    const struct LakipeaSensor *sensor = enemy->ai.tables[AI_SENSOR];
     u8 i;
 
     enemy->startsWithBody = 1;
@@ -1345,7 +1347,7 @@ void lakipea_start(struct Room *room, struct Enemy *enemy)
 static void lakipea_run(struct Room *room, struct Enemy *enemy)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    const struct LakipeaParams *params = enemy->ai.rec;
+    const struct LakipeaParams *params = enemy->ai.tables[AI_PARAMS];
     u8 broIndex;
     s32 floor;
     s32 underside;
@@ -1386,7 +1388,7 @@ static void lakipea_run(struct Room *room, struct Enemy *enemy)
         }
     }
 
-    for (i = 1; i < ((const struct LakipeaSensor *)enemy->ai.sensor)->others + 1; i++)
+    for (i = 1; i < ((const struct LakipeaSensor *)enemy->ai.tables[AI_SENSOR])->others + 1; i++)
     {
         struct Enemy *sharpea = (struct Enemy *)(&room->entries[enemy->index])[i];
 
@@ -1427,7 +1429,7 @@ static void lakipea_run(struct Room *room, struct Enemy *enemy)
 /* Waits, then plays the throw. */
 static void lakipea_wait_throw(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
-    const struct LakipeaParams *params = enemy->ai.rec;
+    const struct LakipeaParams *params = enemy->ai.tables[AI_PARAMS];
 
     if (--enemy->ai.waitTimer == 0)
     {
@@ -1442,8 +1444,8 @@ static void lakipea_wait_throw(struct Room *room, struct Enemy *enemy, struct En
 static void lakipea_throw_sharpea(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    const struct LakipeaParams *params = enemy->ai.rec;
-    const struct LakipeaSensor *sensor = enemy->ai.sensor;
+    const struct LakipeaParams *params = enemy->ai.tables[AI_PARAMS];
+    const struct LakipeaSensor *sensor = enemy->ai.tables[AI_SENSOR];
     struct FieldObj *bro;
     s16 box[BOX_SIZE];
     u8 i;
@@ -1481,7 +1483,7 @@ static void lakipea_throw_sharpea(struct Room *room, struct Enemy *enemy, struct
     }
 
     ai->timer = 0;
-    limit = ((const struct LakipeaSensor *)enemy->ai.sensor)->others + 1;
+    limit = ((const struct LakipeaSensor *)enemy->ai.tables[AI_SENSOR])->others + 1;
     for (i = 1; i < limit; i++)
     {
         struct Enemy *sharpea = (struct Enemy *)(&room->entries[enemy->index])[i];
@@ -1622,7 +1624,7 @@ static void lakipea_throw_sharpea(struct Room *room, struct Enemy *enemy, struct
 void lakipea_move_thrown(struct Room *room, struct Enemy *enemy)
 {
     struct FieldObj *sharpea = (&room->entries[enemy->index])[enemy->ai.timer];
-    const struct LakipeaSensor *sensor = enemy->ai.sensor;
+    const struct LakipeaSensor *sensor = enemy->ai.tables[AI_SENSOR];
     s16 box[BOX_SIZE];
     s32 nextX = sharpea->posX + sharpea->speedX;
     s32 nextY = sharpea->posY + sharpea->speedY;
@@ -1661,8 +1663,8 @@ void lakipea_move_thrown(struct Room *room, struct Enemy *enemy)
 static void lakipea_follow_bro(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    const struct LakipeaParams *params = enemy->ai.rec;
-    const struct LakipeaSensor *sensor = enemy->ai.sensor;
+    const struct LakipeaParams *params = enemy->ai.tables[AI_PARAMS];
+    const struct LakipeaSensor *sensor = enemy->ai.tables[AI_SENSOR];
     u8 index;
     struct FieldObj *bro;
     s16 box[BOX_SIZE];
@@ -1695,7 +1697,7 @@ static void lakipea_follow_bro(struct Room *room, struct Enemy *enemy, struct En
 /* Runs the current step and lets the Parabeanie hover and bob, except while it aims, dives or flies home. */
 static void parabeanie_run(struct Room *room, struct Enemy *enemy)
 {
-    const struct ParabeanieParams *params = enemy->ai.rec;
+    const struct ParabeanieParams *params = enemy->ai.tables[AI_PARAMS];
     EnemyStep current;
 
     enemy->ai.steps.now(room, enemy, &enemy->ai.steps);
@@ -1735,7 +1737,7 @@ static void parabeanie_wander(struct Room *room, struct Enemy *enemy, struct Ene
 {
     struct FieldObjAi *ai = &enemy->ai;
     struct FieldObjWander *wander = &enemy->ai.params.wander;
-    const struct ParabeanieParams *params = enemy->ai.rec;
+    const struct ParabeanieParams *params = enemy->ai.tables[AI_PARAMS];
 
     if (enemy->ai.timer == 0)
     {
@@ -1764,7 +1766,7 @@ static void parabeanie_wander(struct Room *room, struct Enemy *enemy, struct Ene
 static void parabeanie_start_aim(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    const struct ParabeanieParams *params = enemy->ai.rec;
+    const struct ParabeanieParams *params = enemy->ai.tables[AI_PARAMS];
     struct FieldObj *bro;
     u8 facing;
 
@@ -1788,7 +1790,7 @@ static void parabeanie_start_aim(struct Room *room, struct Enemy *enemy, struct 
 static void parabeanie_dive(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    const struct ParabeanieParams *params = ai->rec;
+    const struct ParabeanieParams *params = ai->tables[AI_PARAMS];
     struct FieldObj *bro;
     u8 facing;
 
@@ -1870,7 +1872,7 @@ static void tanoomba_wander(struct Room *room, struct Enemy *enemy, struct Enemy
             }
         }
 
-        ai->timer = ((const struct TanoombaParams *)ai->rec)->lookInterval;
+        ai->timer = ((const struct TanoombaParams *)ai->tables[AI_PARAMS])->lookInterval;
     }
     else
     {
@@ -1889,7 +1891,7 @@ static void tanoomba_wander(struct Room *room, struct Enemy *enemy, struct Enemy
 static void tanoomba_notice(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    const struct TanoombaParams *params = enemy->ai.rec;
+    const struct TanoombaParams *params = enemy->ai.tables[AI_PARAMS];
 
     struct FieldObj *bro = enemy_target_bro(room);
     u8 facing =
@@ -1915,7 +1917,7 @@ static void tanoomba_notice(struct Room *room, struct Enemy *enemy, struct Enemy
 static void tanoomba_start_chase(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    const struct TanoombaParams *params = enemy->ai.rec;
+    const struct TanoombaParams *params = enemy->ai.tables[AI_PARAMS];
     struct FieldObj *bro;
     u16 speed;
 
@@ -1947,7 +1949,7 @@ static void tanoomba_start_chase(struct Room *room, struct Enemy *enemy, struct 
 static void tanoomba_chase(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    const struct TanoombaParams *params = enemy->ai.rec;
+    const struct TanoombaParams *params = enemy->ai.tables[AI_PARAMS];
     struct FieldObj *bro;
     u8 broIndex;
     s16 box[BOX_SIZE];
@@ -2037,7 +2039,7 @@ static void tanoomba_chase(struct Room *room, struct Enemy *enemy, struct EnemyS
 static void tanoomba_start_return(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    const struct TanoombaParams *params = enemy->ai.rec;
+    const struct TanoombaParams *params = enemy->ai.tables[AI_PARAMS];
     u16 speed;
 
     enemy->state = OBJ_STATE_TURN_PLAY;
@@ -2063,7 +2065,7 @@ static void tanoomba_start_return(struct Room *room, struct Enemy *enemy, struct
 static void bob_omb_start_wander(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjWander *wander = &enemy->ai.params.wander;
-    const struct BobOmbParams *params = enemy->ai.rec;
+    const struct BobOmbParams *params = enemy->ai.tables[AI_PARAMS];
     u16 speed;
     u16 distance;
     s8 stepXChance;
@@ -2144,7 +2146,7 @@ static void troopea_start_dash(struct Room *room, struct Enemy *enemy, struct En
 
     enemy->ai.homeX = enemy->posX;
     enemy->ai.homeY = enemy->posY;
-    speed = *(((const struct TroopeaParams *)ai->rec)->dashSpeed + ai->index);
+    speed = *(((const struct TroopeaParams *)ai->tables[AI_PARAMS])->dashSpeed + ai->index);
     enemy_start_move(enemy, bro->posX + bro->speedX * 16, bro->posY + bro->speedY * 16, speed, MOVE_ABSOLUTE);
     steps->now = troopea_dash;
 }
@@ -2158,7 +2160,7 @@ static void troopea_dash(struct Room *room, struct Enemy *enemy, struct EnemySte
     if (!enemy_move_step_5(enemy))
     {
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
-        enemy->ai.waitTimer = ((const struct TroopeaParams *)enemy->ai.rec)->homeWait[0];
+        enemy->ai.waitTimer = ((const struct TroopeaParams *)enemy->ai.tables[AI_PARAMS])->homeWait[0];
 
         if (obj_is_in_area(box, enemy, BOX_ANY_HEIGHT, 0))
         {
@@ -2179,7 +2181,7 @@ static void troopea_dash(struct Room *room, struct Enemy *enemy, struct EnemySte
 /* Starts to come out of its shell. */
 static void troopea_leave_shell(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
-    const struct TroopeaParams *params = enemy->ai.rec;
+    const struct TroopeaParams *params = enemy->ai.tables[AI_PARAMS];
 
     enemy->sprite->animSpeed = *(params->shrinkAnimSpeed + enemy->ai.index);
     enemy->state = OBJ_STATE_PLAY;
@@ -2290,7 +2292,7 @@ static void paratroopea_climb(struct Room *room, struct Enemy *enemy, struct Ene
 /* Flies home, then waits and goes on wandering. */
 static void paratroopea_return(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
-    const struct ParatroopeaParams *params = enemy->ai.rec;
+    const struct ParatroopeaParams *params = enemy->ai.tables[AI_PARAMS];
 
     if (!enemy_move_step_5(enemy))
     {
@@ -2371,7 +2373,7 @@ static void sharpea_held(struct Room *room, struct Enemy *enemy) {}
 /* Whether `target` is behind one of the enemy's barriers, seen from the enemy. */
 static bool sharpea_behind_barrier(struct FieldObj *enemy, struct FieldObj *bro)
 {
-    const struct SharpeaSensor *sensor = enemy->ai.sensor;
+    const struct SharpeaSensor *sensor = enemy->ai.tables[AI_SENSOR];
     u8 count = sensor->barrierCount;
     u8 i;
     s16 box[BOX_SIZE];
@@ -2389,18 +2391,19 @@ static bool sharpea_behind_barrier(struct FieldObj *enemy, struct FieldObj *bro)
 /* Lets it wait for the next throw, in one of its four moods. */
 static inline void lakipea_pick_mood(struct FieldObj *enemy)
 {
-    const struct LakipeaParams *params = enemy->ai.rec;
+    const struct LakipeaParams *params = enemy->ai.tables[AI_PARAMS];
 
     enemy->ai.index = rand_below(4, mt19937_next());
     enemy->sprite->animSpeed = *(params->followAnimSpeed + enemy->ai.index);
-    enemy->ai.waitTimer = *(((const struct LakipeaParams *)enemy->ai.rec)->wait + enemy->ai.index);
+    enemy->ai.waitTimer =
+        *(((const struct LakipeaParams *)enemy->ai.tables[AI_PARAMS])->wait + enemy->ai.index);
     enemy->ai.steps.now = lakipea_wait_throw;
 }
 
 /* Behaviour 17: a Parabeanie. */
 void parabeanie_start(struct Room *room, struct Enemy *enemy)
 {
-    const struct ParabeanieParams *params = enemy->ai.rec;
+    const struct ParabeanieParams *params = enemy->ai.tables[AI_PARAMS];
 
     enemy->startsWithBody = 1;
     enemy_load_wander_raw(enemy);
@@ -2425,7 +2428,7 @@ static void parabeanie_start_wander(struct Room *room, struct Enemy *enemy, stru
 /* Starts the way back up to where the dive began. */
 static void parabeanie_start_return(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
-    const struct ParabeanieParams *params = enemy->ai.rec;
+    const struct ParabeanieParams *params = enemy->ai.tables[AI_PARAMS];
     u16 speed;
 
     enemy->sprite->animSpeed = *(params->homeAnimSpeed + enemy->ai.index);
@@ -2439,7 +2442,7 @@ static void parabeanie_start_return(struct Room *room, struct Enemy *enemy, stru
 /* Flies home, then waits and goes on wandering. */
 static void parabeanie_return(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
-    const struct ParabeanieParams *params = enemy->ai.rec;
+    const struct ParabeanieParams *params = enemy->ai.tables[AI_PARAMS];
 
     if (!enemy_move_step_xyz(enemy))
     {
@@ -2473,7 +2476,7 @@ static void tanoomba_notice_wait(struct Room *room, struct Enemy *enemy, struct 
 /* Walks home, then waits and goes on wandering. */
 static void tanoomba_return(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
-    const struct TanoombaParams *params = enemy->ai.rec;
+    const struct TanoombaParams *params = enemy->ai.tables[AI_PARAMS];
 
     if (!enemy_move_step_5(enemy))
     {
@@ -2512,7 +2515,7 @@ static void bob_omb_wander(struct Room *room, struct Enemy *enemy, struct EnemyS
 {
     struct FieldObjAi *ai = &enemy->ai;
     struct FieldObjWander *wander = &enemy->ai.params.wander;
-    const struct BobOmbParams *params = enemy->ai.rec;
+    const struct BobOmbParams *params = enemy->ai.tables[AI_PARAMS];
     struct FieldObj *bro;
 
     if (!ai->bit4)
@@ -2534,7 +2537,7 @@ static void bob_omb_wander(struct Room *room, struct Enemy *enemy, struct EnemyS
                 }
             }
 
-            ai->timer = ((const struct BobOmbParams *)ai->rec)->lookInterval;
+            ai->timer = ((const struct BobOmbParams *)ai->tables[AI_PARAMS])->lookInterval;
         }
         else
         {
@@ -2586,7 +2589,7 @@ static void bob_omb_wander(struct Room *room, struct Enemy *enemy, struct EnemyS
 static void bob_omb_notice(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    const struct BobOmbParams *params = enemy->ai.rec;
+    const struct BobOmbParams *params = enemy->ai.tables[AI_PARAMS];
     struct FieldObj *bro = enemy_target_bro(room);
 
     enemy->state = OBJ_STATE_PLAY;
@@ -2607,7 +2610,7 @@ static void bob_omb_notice(struct Room *room, struct Enemy *enemy, struct EnemyS
 static void bob_omb_charge(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    const struct BobOmbParams *params = enemy->ai.rec;
+    const struct BobOmbParams *params = enemy->ai.tables[AI_PARAMS];
     s16 box[BOX_SIZE];
     u8 broIndex;
     struct FieldObj *bro;
@@ -2689,7 +2692,7 @@ static void bob_omb_lost_bro(struct Room *room, struct Enemy *enemy, struct Enem
 static void bob_omb_start_return(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    const struct BobOmbParams *params = enemy->ai.rec;
+    const struct BobOmbParams *params = enemy->ai.tables[AI_PARAMS];
     u16 speed;
 
     enemy->state = OBJ_STATE_TURN_PLAY;
@@ -2726,7 +2729,7 @@ void bob_omb_start(struct Room *room, struct Enemy *enemy)
 /* The fuse has burnt down: swells to swellScale. */
 static void bob_omb_start_swell(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
-    const struct BobOmbParams *params = enemy->ai.rec;
+    const struct BobOmbParams *params = enemy->ai.tables[AI_PARAMS];
 
     enemy->tween_scale_x(TWEEN_TIMED, 0, params->swellScale, params->swellTime);
     enemy->step_tweens();
@@ -2737,7 +2740,7 @@ static void bob_omb_start_swell(struct Room *room, struct Enemy *enemy, struct E
 /* Shrinks again once it is as big as it gets, then goes on wandering. */
 static void bob_omb_swell(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
-    const struct BobOmbParams *params = enemy->ai.rec;
+    const struct BobOmbParams *params = enemy->ai.tables[AI_PARAMS];
 
     if (!enemy->ai.ready)
     {
@@ -2758,7 +2761,7 @@ static void bob_omb_swell(struct Room *room, struct Enemy *enemy, struct EnemySt
 /* Walks home, then waits and goes on wandering. */
 static void bob_omb_return(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
-    const struct BobOmbParams *params = enemy->ai.rec;
+    const struct BobOmbParams *params = enemy->ai.tables[AI_PARAMS];
 
     if (!enemy_move_step_5(enemy))
     {

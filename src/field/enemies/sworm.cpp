@@ -109,7 +109,7 @@ static void hoverer_leave(struct Room *room, struct Enemy *enemy, struct EnemySt
 /* Waits in the ground until the active bro is in its zone. */
 static void sworm_wait_hidden(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
-    s16 *edge = enemy->ai.sensor;
+    s16 *edge = enemy->ai.tables[AI_SENSOR];
     u8 broIndex;
 
     if (room->find_able_bro(&broIndex))

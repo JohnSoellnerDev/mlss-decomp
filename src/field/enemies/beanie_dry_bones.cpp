@@ -51,7 +51,7 @@ static void beanie_wander(struct Room *room, struct Enemy *enemy)
         if (room->find_able_bro(&broIndex))
         {
             s16 box[BOX_SIZE];
-            const struct BeanieParams *params = enemy->ai.rec;
+            const struct BeanieParams *params = enemy->ai.tables[AI_PARAMS];
             struct FieldObj *bro = *(room->entries + broIndex);
 
             box[BOX_LEFT] = params->sight.left * 16;
@@ -98,7 +98,7 @@ static void beanie_chase(struct Room *room, struct Enemy *enemy)
     if (ai->ready)
     {
         s16 box[BOX_SIZE];
-        const s8 *edge = &((const struct BeanieParams *)ai->rec)->attack.left;
+        const s8 *edge = &((const struct BeanieParams *)ai->tables[AI_PARAMS])->attack.left;
 
         enemy->state = OBJ_STATE_TURN_WALK;
 
@@ -140,7 +140,7 @@ static void beanie_zone_wander(struct Room *room, struct Enemy *enemy)
         if (room->find_able_bro(&broIndex))
         {
             s16 box[BOX_SIZE];
-            const struct HuntSensor *sensor = enemy->ai.sensor;
+            const struct HuntSensor *sensor = enemy->ai.tables[AI_SENSOR];
             struct FieldObj *bro = *(room->entries + broIndex);
 
             box[BOX_LEFT] = sensor->zone.left * 16 + 8;
@@ -150,7 +150,7 @@ static void beanie_zone_wander(struct Room *room, struct Enemy *enemy)
 
             if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
             {
-                const struct BeanieParams *params = enemy->ai.rec;
+                const struct BeanieParams *params = enemy->ai.tables[AI_PARAMS];
 
                 box[BOX_LEFT] = params->sight.left * 16;
                 box[BOX_AHEAD] = params->sight.ahead * 16;
@@ -198,7 +198,7 @@ static void beanie_zone_chase(struct Room *room, struct Enemy *enemy)
 
     if (ai->ready)
     {
-        const struct HuntSensor *sensor = ai->sensor;
+        const struct HuntSensor *sensor = ai->tables[AI_SENSOR];
         s16 box[BOX_SIZE];
 
         bro = *(room->entries + broIndex);
@@ -212,7 +212,7 @@ static void beanie_zone_chase(struct Room *room, struct Enemy *enemy)
 
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
-            const s8 *edge = &((const struct BeanieParams *)ai->rec)->attack.left;
+            const s8 *edge = &((const struct BeanieParams *)ai->tables[AI_PARAMS])->attack.left;
 
             box[BOX_LEFT] = *edge * 16;
             edge++;
@@ -279,7 +279,8 @@ static void beanie_dash(struct Room *room, struct Enemy *enemy)
 
     if (enemy->ai.ready)
     {
-        if (rand_below(100, mt19937_next()) < ((const struct BeanieParams *)enemy->ai.rec)->glideChance)
+        if (rand_below(100, mt19937_next()) <
+            ((const struct BeanieParams *)enemy->ai.tables[AI_PARAMS])->glideChance)
         {
             enemy_load_waits(enemy, BEANIE_GLIDE_WAIT);
             steps->now = beanie_start_rest;
@@ -342,7 +343,7 @@ static void dry_bones_wander(struct Room *room, struct Enemy *enemy)
         {
             s16 box[BOX_SIZE];
             struct FieldObj *bro = *(room->entries + broIndex);
-            const struct HuntParams *params = enemy->ai.rec;
+            const struct HuntParams *params = enemy->ai.tables[AI_PARAMS];
 
             box[BOX_LEFT] = params->sight.left * 16;
             box[BOX_AHEAD] = params->sight.ahead * 16;
@@ -522,7 +523,7 @@ static void dry_bones_zone_wander(struct Room *room, struct Enemy *enemy)
         {
             s16 box[BOX_SIZE];
             struct FieldObj *bro = *(room->entries + broIndex);
-            const struct HuntSensor *sensor = enemy->ai.sensor;
+            const struct HuntSensor *sensor = enemy->ai.tables[AI_SENSOR];
 
             box[BOX_LEFT] = sensor->zone.left * 16 + 8;
             box[BOX_TOP] = sensor->zone.top * 16 + 8;
@@ -531,7 +532,7 @@ static void dry_bones_zone_wander(struct Room *room, struct Enemy *enemy)
 
             if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
             {
-                const struct HuntParams *params = enemy->ai.rec;
+                const struct HuntParams *params = enemy->ai.tables[AI_PARAMS];
 
                 box[BOX_LEFT] = params->sight.left * 16;
                 box[BOX_AHEAD] = params->sight.ahead * 16;
@@ -571,7 +572,7 @@ static void dry_bones_zone_throw(struct Room *room, struct Enemy *enemy)
     {
         s16 box[BOX_SIZE];
         struct FieldObj *bro = *(room->entries + broIndex);
-        const struct HuntSensor *sensor = enemy->ai.sensor;
+        const struct HuntSensor *sensor = enemy->ai.tables[AI_SENSOR];
 
         box[BOX_LEFT] = sensor->zone.left * 16 + 8;
         box[BOX_TOP] = sensor->zone.top * 16 + 8;
@@ -580,7 +581,7 @@ static void dry_bones_zone_throw(struct Room *room, struct Enemy *enemy)
 
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
-            const struct HuntParams *params = enemy->ai.rec;
+            const struct HuntParams *params = enemy->ai.tables[AI_PARAMS];
 
             box[BOX_LEFT] = params->sight.left * 16;
             box[BOX_AHEAD] = params->sight.ahead * 16;

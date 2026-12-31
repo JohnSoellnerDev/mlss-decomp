@@ -40,7 +40,7 @@ static void axis_chaser_look(struct Room *room, struct Enemy *enemy, struct Enem
     {
         s16 box[BOX_SIZE];
         struct FieldObj *bro = *(room->entries + broIndex);
-        const struct SpinyParams *params = enemy->ai.rec;
+        const struct SpinyParams *params = enemy->ai.tables[AI_PARAMS];
 
         box[BOX_LEFT] = params->sight.left * 16;
         box[BOX_AHEAD] = params->sight.ahead * 16;

@@ -120,7 +120,7 @@ static void goomdiver_wait(struct Room *room, struct Enemy *enemy, struct EnemyS
     if (enemy_bros_in_home(room, enemy, 0) != ZONE_HIT_NONE)
     {
         u8 mood = rand_below(4, mt19937_next());
-        const struct GoomdiverParams *params = enemy->ai.rec;
+        const struct GoomdiverParams *params = enemy->ai.tables[AI_PARAMS];
 
         enemy->ai.waitTimer = *(params->noticeTime + mood);
         enemy->ai.index = mood;
@@ -235,8 +235,8 @@ static void goomdiver_start_dive(struct Room *room, struct Enemy *enemy, struct 
         enemy->zOffset = bro->zOffset + 10 * ONE_CELL;
     }
 
-    tables.params = ai->rec;
-    tables.sensor = ai->sensor;
+    tables.params = ai->tables[AI_PARAMS];
+    tables.sensor = ai->tables[AI_SENSOR];
     enemy->moveStepZ = *(tables.params->dive + DIVE_SPEED_DOWN);
     ai->waitTimer = *(tables.params->dive + DIVE_SPEED_UP);
 
@@ -275,7 +275,7 @@ static void goomdiver_start_return(struct Room *room, struct Enemy *enemy, struc
 {
     enemy->state = OBJ_STATE_TURN_PLAY;
     enemy->sprite->endMode = ANIM_LOOP;
-    enemy->moveStepZ = ((const struct GoomdiverParams *)enemy->ai.rec)->returnSpeed;
+    enemy->moveStepZ = ((const struct GoomdiverParams *)enemy->ai.tables[AI_PARAMS])->returnSpeed;
     steps->now = goomdiver_return;
 }
 
@@ -346,7 +346,7 @@ static void cheep_cheep_start_wander(struct Room *room, struct Enemy *enemy, str
 static void cheep_cheep_wander(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    const struct CheepCheepParams *params = enemy->ai.rec;
+    const struct CheepCheepParams *params = enemy->ai.tables[AI_PARAMS];
     struct FieldObjWander *wander = &enemy->ai.params.wander;
     s16 box[BOX_SIZE];
     u8 broIndex;
@@ -384,7 +384,7 @@ static void cheep_cheep_wander(struct Room *room, struct Enemy *enemy, struct En
 static void cheep_cheep_start_chase(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    const struct CheepCheepParams *params = enemy->ai.rec;
+    const struct CheepCheepParams *params = enemy->ai.tables[AI_PARAMS];
     struct FieldObj *bro = enemy_target_bro(room);
     u16 speed;
 
@@ -420,7 +420,7 @@ static void cheep_cheep_chase(struct Room *room, struct Enemy *enemy, struct Ene
 static void cheep_cheep_start_hop(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    const struct CheepCheepParams *params = enemy->ai.rec;
+    const struct CheepCheepParams *params = enemy->ai.tables[AI_PARAMS];
     u8 height;
     struct FieldObj *bro = enemy_target_bro(room);
     u16 speed = *(params->hopSpeed + ai->index);
@@ -448,7 +448,7 @@ static void cheep_cheep_start_hop(struct Room *room, struct Enemy *enemy, struct
 static void cheep_cheep_start_return(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    const struct CheepCheepParams *params = enemy->ai.rec;
+    const struct CheepCheepParams *params = enemy->ai.tables[AI_PARAMS];
 
     u16 speed;
 
@@ -496,7 +496,7 @@ static void cheep_cheep_hop(struct Room *room, struct Enemy *enemy, struct Enemy
 /* Flies home, then waits and goes on wandering. */
 static void cheep_cheep_return(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
-    const struct CheepCheepParams *params = enemy->ai.rec;
+    const struct CheepCheepParams *params = enemy->ai.tables[AI_PARAMS];
 
     if (!enemy_move_step_xyz(enemy))
     {
@@ -546,7 +546,7 @@ static void starkiss_start_wander(struct Room *room, struct Enemy *enemy, struct
 static void starkiss_wander(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    const struct StarkissParams *params = enemy->ai.rec;
+    const struct StarkissParams *params = enemy->ai.tables[AI_PARAMS];
     struct FieldObjWander *wander = &enemy->ai.params.wander;
 
     u32 roll;
@@ -572,7 +572,8 @@ static void starkiss_wander(struct Room *room, struct Enemy *enemy, struct Enemy
     roll = rand_below(100, mt19937_next());
     if (roll > 59)
     {
-        ai->waitTimer = *(((const struct StarkissParams *)ai->rec)->wait + rand_below(4, mt19937_next()));
+        ai->waitTimer =
+            *(((const struct StarkissParams *)ai->tables[AI_PARAMS])->wait + rand_below(4, mt19937_next()));
         enemy->set_dir_anim(gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8] + STARKISS_ANIM_BOB, 0);
         enemy->state = OBJ_STATE_PLAY;
         enemy->sprite->endMode = ANIM_LOOP;
@@ -592,7 +593,7 @@ static void starkiss_wander(struct Room *room, struct Enemy *enemy, struct Enemy
 /* Has seen a bro: picks a mood and strikes a pose. */
 static void starkiss_notice(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
-    const struct StarkissParams *params = enemy->ai.rec;
+    const struct StarkissParams *params = enemy->ai.tables[AI_PARAMS];
 
     enemy->ai.index = rand_below(4, mt19937_next());
     enemy->set_dir_anim(gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8] + STARKISS_ANIM_LEAN, 0);
@@ -607,7 +608,7 @@ static void starkiss_notice(struct Room *room, struct Enemy *enemy, struct Enemy
 /* Holds the pose for poseTime frames, then turns to the bro and starts to blow a kiss. */
 static void starkiss_pose(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
-    const struct StarkissParams *params = enemy->ai.rec;
+    const struct StarkissParams *params = enemy->ai.tables[AI_PARAMS];
 
     s32 down;
 
@@ -653,7 +654,7 @@ static void starkiss_pose(struct Room *room, struct Enemy *enemy, struct EnemySt
 static void starkiss_release_heart(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    const struct StarkissParams *params = enemy->ai.rec;
+    const struct StarkissParams *params = enemy->ai.tables[AI_PARAMS];
     struct FieldObjWander *wander = &enemy->ai.params.wander;
     struct Enemy *body = (struct Enemy *)enemy->body;
 
@@ -713,7 +714,7 @@ static void starkiss_swing_heart(struct Room *room, struct Enemy *enemy, struct 
 {
     bool relative = false;
     struct FieldObjAi *ai = &enemy->ai;
-    const struct StarkissParams *params = enemy->ai.rec;
+    const struct StarkissParams *params = enemy->ai.tables[AI_PARAMS];
     struct FieldObjWander *wander = &enemy->ai.params.wander;
     struct FieldObj *body = enemy->body;
     struct FieldObj *bro;
@@ -863,7 +864,7 @@ static void starkiss_star_rise(struct Room *room, struct Enemy *enemy, struct En
 
     body->posX = body->pivotX + cos * DIV(body->arcPos, 256);
     body->posY = body->pivotY + sin * DIV(body->arcAngle, 256);
-    step = *(((const struct StarkissParams *)body->ai.rec)->shrinkStep + body->ai.index);
+    step = *(((const struct StarkissParams *)body->ai.tables[AI_PARAMS])->shrinkStep + body->ai.index);
     body->zOffset += step;
     body->scaleXStep = step;
     body->scaleYStep = step + 128;

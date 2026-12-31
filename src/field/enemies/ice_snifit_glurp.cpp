@@ -124,7 +124,7 @@ static void ice_snifit_stroll(struct Room *room, struct Enemy *enemy, struct Ene
     s16 box[BOX_SIZE];
     const s8 *edge;
     u8 broIndex;
-    void **paramsPtr = &enemy->ai.rec;
+    void **paramsPtr = &enemy->ai.tables[AI_PARAMS];
 
     if (room->find_able_bro(&broIndex))
     {
@@ -207,9 +207,10 @@ static void ice_snifit_start_chase(struct Room *room, struct Enemy *enemy, struc
 
     ai->bit2 = 0;
     ai->bit3 = 0;
-    enemy_start_move(enemy, aimX, aimY,
-                     *(((const struct IceSnifitParams *)ai->rec)->walkSpeed + rand_below(2, mt19937_next())),
-                     MOVE_RELATIVE);
+    enemy_start_move(
+        enemy, aimX, aimY,
+        *(((const struct IceSnifitParams *)ai->tables[AI_PARAMS])->walkSpeed + rand_below(2, mt19937_next())),
+        MOVE_RELATIVE);
 
     /* The picture for the direction of the walk */
     u8 side;
@@ -235,7 +236,7 @@ static void ice_snifit_chase(struct Room *room, struct Enemy *enemy, struct Enem
     if (room->find_able_bro(&broIndex))
     {
         struct FieldObj *bro = *(room->entries + broIndex);
-        const struct IceSnifitParams *params = enemy->ai.rec;
+        const struct IceSnifitParams *params = enemy->ai.tables[AI_PARAMS];
 
         edge = &params->sight.left;
 
@@ -356,7 +357,7 @@ static void ice_snifit_aim(struct Room *room, struct Enemy *enemy, struct EnemyS
         enemy->sprite->frameTime <= enemy->sprite->animSpeed)
     {
         u32 roll = rand_below(100, mt19937_next());
-        const struct IceSnifitParams *params = ai->rec;
+        const struct IceSnifitParams *params = ai->tables[AI_PARAMS];
 
         if (roll < params->longThrowChance)
         {
@@ -368,15 +369,15 @@ static void ice_snifit_aim(struct Room *room, struct Enemy *enemy, struct EnemyS
         }
 
         enemy->set_dir_anim(DIV(enemy->dir, 2) + ICE_SNIFIT_ANIM_LOAD, 0);
-        enemy->sprite->animSpeed =
-            *(((const struct IceSnifitParams *)ai->rec)->throwAnimSpeed + rand_below(2, mt19937_next()));
+        enemy->sprite->animSpeed = *(((const struct IceSnifitParams *)ai->tables[AI_PARAMS])->throwAnimSpeed +
+                                     rand_below(2, mt19937_next()));
         ai->timer = ICE_SNIFIT_LOADS;
     }
     else if (enemy->sprite->animDone && ai->timer == ICE_SNIFIT_LOADS)
     {
         if (--ai->waitTimer == 0)
         {
-            if (ai->index == ((const struct IceSnifitParams *)ai->rec)->longThrowWait)
+            if (ai->index == ((const struct IceSnifitParams *)ai->tables[AI_PARAMS])->longThrowWait)
             {
                 enemy->sprite->anim = ICE_SNIFIT_ANIM_THROW_UP;
                 sprite_set_anim(enemy->sprite, enemy->sprite->anim, -1, NULL, 0);
@@ -415,7 +416,8 @@ static void ice_snifit_throw_ahead(struct Room *room, struct Enemy *enemy, struc
 
     shot = enemy->body;
     side = gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8];
-    speed = *(((const struct IceSnifitParams *)enemy->ai.rec)->throwSpeed + rand_below(2, mt19937_next()));
+    speed = *(((const struct IceSnifitParams *)enemy->ai.tables[AI_PARAMS])->throwSpeed +
+              rand_below(2, mt19937_next()));
     enemy->allowsActions = 0;
 
     switch (side)
@@ -542,7 +544,8 @@ static void ice_snifit_throw_up(struct Room *room, struct Enemy *enemy, struct E
     shot->tileBoxDepth = 8 * ONE_PIXEL;
     shot->boxDepth = 8 * ONE_PIXEL;
 
-    shot->moveStepZ = *(((const struct IceSnifitParams *)ai->rec)->riseSpeed + rand_below(2, mt19937_next()));
+    shot->moveStepZ =
+        *(((const struct IceSnifitParams *)ai->tables[AI_PARAMS])->riseSpeed + rand_below(2, mt19937_next()));
 
     enemy->sprite->endMode = ANIM_HOLD_LAST;
     sprite_set_anim(shot->sprite, ICE_SNIFIT_ANIM_SHOT_UP, -1, NULL, 0);
@@ -582,8 +585,8 @@ static void ice_snifit_shot_rise(struct Room *room, struct Enemy *enemy, struct 
         shot->prevSpriteY < 0 || shot->prevSpriteY >= SCREEN_HEIGHT)
     {
         shot->set_visible(0);
-        ai->waitTimer =
-            *(((const struct IceSnifitParams *)ai->rec)->riseWait + rand_below(2, mt19937_next()));
+        ai->waitTimer = *(((const struct IceSnifitParams *)ai->tables[AI_PARAMS])->riseWait +
+                          rand_below(2, mt19937_next()));
         enemy->state = OBJ_STATE_STILL;
         steps->now = enemy_wait;
         steps->afterWait = ice_snifit_shot_aim;
@@ -629,8 +632,10 @@ static void ice_snifit_shot_aim(struct Room *room, struct Enemy *enemy, struct E
     }
 
     shot->set_visible(1);
-    shot->gravity = *(((const struct IceSnifitParams *)ai->rec)->fallGravity + rand_below(2, mt19937_next()));
-    shot->moveStepZ = *(((const struct IceSnifitParams *)ai->rec)->fallSpeed + rand_below(2, mt19937_next()));
+    shot->gravity = *(((const struct IceSnifitParams *)ai->tables[AI_PARAMS])->fallGravity +
+                      rand_below(2, mt19937_next()));
+    shot->moveStepZ =
+        *(((const struct IceSnifitParams *)ai->tables[AI_PARAMS])->fallSpeed + rand_below(2, mt19937_next()));
     steps->now = ice_snifit_shot_drop;
 }
 
@@ -717,7 +722,7 @@ void glurp_start(struct Room *room, struct Enemy *enemy)
 
 static void glurp_lurk(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
-    const struct GlurpSensor *sensor = enemy->ai.sensor;
+    const struct GlurpSensor *sensor = enemy->ai.tables[AI_SENSOR];
     s16 box[BOX_SIZE];
     u8 broIndex;
 
@@ -731,7 +736,8 @@ static void glurp_lurk(struct Room *room, struct Enemy *enemy, struct EnemySteps
             s8 speed;
 
             enemy->set_visible(1);
-            speed = *(((const struct GlurpParams *)enemy->ai.rec)->growSpeed + rand_below(4, mt19937_next()));
+            speed = *(((const struct GlurpParams *)enemy->ai.tables[AI_PARAMS])->growSpeed +
+                      rand_below(4, mt19937_next()));
             enemy->tween_scale_x(TWEEN_TIMED, 0, 0x100, speed);
             enemy->tween_scale_y(TWEEN_TIMED, 0, 0x100, speed);
             enemy->step_tweens();
@@ -812,7 +818,8 @@ static void glurp_start_crawl(struct Room *room, struct Enemy *enemy, struct Ene
         break;
     }
 
-    chance = *(((const struct GlurpParams *)enemy->ai.rec)->straightChance + rand_below(2, mt19937_next()));
+    chance = *(((const struct GlurpParams *)enemy->ai.tables[AI_PARAMS])->straightChance +
+               rand_below(2, mt19937_next()));
     seed = mt19937_next();
     if (rand_below(1001, seed) <= chance * 10)
     {
@@ -981,7 +988,7 @@ static void glurp_bite_back_down(struct Room *room, struct Enemy *enemy, struct 
 static void glurp_load_params(struct FieldObj *enemy)
 {
     struct FieldObjSeek *seek = &enemy->ai.params.seek;
-    u16 *params = enemy->ai.rec;
+    u16 *params = enemy->ai.tables[AI_PARAMS];
     s8 *bytes;
 
     CpuCopy16(params, seek->speed, 8);
@@ -1028,8 +1035,8 @@ static void glurp_face_movement(struct Room *room, struct Enemy *enemy)
 
 static void glurp_play_bite_backwards(struct Room *room, struct Enemy *enemy)
 {
-    const struct GlurpSensor *sensor = enemy->ai.sensor;
-    const void *params = enemy->ai.rec;
+    const struct GlurpSensor *sensor = enemy->ai.tables[AI_SENSOR];
+    const void *params = enemy->ai.tables[AI_PARAMS];
     struct Sprite *sprite = enemy->sprite;
     u32 noArg = 0;
 

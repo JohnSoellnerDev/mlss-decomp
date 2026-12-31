@@ -2630,14 +2630,14 @@ s8 ScriptTask::cmd_set_behaviour_and_sensor(struct Enemy *obj, void *unused2, s3
     set_behaviour(args, ai);
 
     args++;
-    ai->rec = (void *)*args++;
-    ai->sensor = (void *)*args;
+    ai->tables[AI_PARAMS] = (void *)*args++;
+    ai->tables[AI_SENSOR] = (void *)*args;
 
     body = obj->body;
     if (body != NULL)
     {
-        body->ai.rec = ai->rec;
-        body->ai.sensor = ai->sensor;
+        body->ai.tables[AI_PARAMS] = ai->tables[AI_PARAMS];
+        body->ai.tables[AI_SENSOR] = ai->tables[AI_SENSOR];
     }
 
     return 1;

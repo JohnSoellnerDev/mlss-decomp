@@ -61,7 +61,7 @@ static void pestnut_wait_hidden(struct Room *room, struct Enemy *enemy)
     {
         struct FieldObj *bro = *(room->entries + broIndex);
         s16 box[BOX_SIZE];
-        const struct HuntSensor *sensor = enemy->ai.sensor;
+        const struct HuntSensor *sensor = enemy->ai.tables[AI_SENSOR];
 
         box[BOX_LEFT] = sensor->zone.left * 16 + 8;
         box[BOX_TOP] = sensor->zone.top * 16 + 8;
@@ -94,7 +94,7 @@ static void pestnut_start_leave(struct Room *room, struct Enemy *enemy, struct E
     if (enemy->sprite->animDone)
     {
         struct FieldObjWander *wander = &enemy->ai.params.wander;
-        const struct HuntSensor *sensor = enemy->ai.sensor;
+        const struct HuntSensor *sensor = enemy->ai.tables[AI_SENSOR];
         struct Sprite *sprite;
         u32 move;
         u16 offset;
@@ -187,7 +187,7 @@ static void pestnut_wander(struct Room *room, struct Enemy *enemy)
     {
         if (room->find_able_bro(&broIndex))
         {
-            const struct HuntSensor *zone = enemy->ai.sensor;
+            const struct HuntSensor *zone = enemy->ai.tables[AI_SENSOR];
             struct FieldObj *bro = *(room->entries + broIndex);
             s16 box[BOX_SIZE];
 
@@ -200,7 +200,7 @@ static void pestnut_wander(struct Room *room, struct Enemy *enemy)
 
             if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
             {
-                const struct HuntParams *params = enemy->ai.rec;
+                const struct HuntParams *params = enemy->ai.tables[AI_PARAMS];
 
                 box[BOX_LEFT] = params->sight.left * 16;
                 box[BOX_AHEAD] = params->sight.ahead * 16;
@@ -246,7 +246,7 @@ static void pestnut_chase(struct Room *room, struct Enemy *enemy)
 
     if (ai->ready)
     {
-        const struct HuntSensor *sensor = ai->sensor;
+        const struct HuntSensor *sensor = ai->tables[AI_SENSOR];
         s16 box[BOX_SIZE];
 
         bro = *(room->entries + broIndex);
@@ -258,7 +258,7 @@ static void pestnut_chase(struct Room *room, struct Enemy *enemy)
 
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
-            const s8 *edge = &((const struct HuntParams *)ai->rec)->attack.left;
+            const s8 *edge = &((const struct HuntParams *)ai->tables[AI_PARAMS])->attack.left;
 
             enemy->state = OBJ_STATE_TURN_WALK;
 
@@ -367,7 +367,7 @@ static void chuck_guy_start_wander(struct Room *room, struct Enemy *enemy, struc
 static void chuck_guy_wander(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    const struct ChuckGuyParams *params = enemy->ai.rec;
+    const struct ChuckGuyParams *params = enemy->ai.tables[AI_PARAMS];
 
     if (enemy->ai.timer == 0)
     {
@@ -444,7 +444,7 @@ static void chuck_guy_notice_wait(struct Room *room, struct Enemy *enemy, struct
 static void chuck_guy_start_throw(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    const struct ChuckGuyParams *params = ai->rec;
+    const struct ChuckGuyParams *params = ai->tables[AI_PARAMS];
     struct FieldObj *body = enemy->body;
     struct FieldObj *bro;
     s32 dx;
@@ -493,7 +493,7 @@ static void chuck_guy_throw(struct Room *room, struct Enemy *enemy, struct Enemy
 {
     bool relative = false;
     struct FieldObjAi *ai = &enemy->ai;
-    const struct ChuckGuyParams *params = enemy->ai.rec;
+    const struct ChuckGuyParams *params = enemy->ai.tables[AI_PARAMS];
     struct FieldObj *body = enemy->body;
     s32 targetZ;
     s32 dx;
@@ -539,7 +539,7 @@ static void chuck_guy_throw(struct Room *room, struct Enemy *enemy, struct Enemy
 static void chuck_guy_fly_body(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    const struct ChuckGuyParams *params = enemy->ai.rec;
+    const struct ChuckGuyParams *params = enemy->ai.tables[AI_PARAMS];
     struct FieldObj *body = enemy->body;
     u8 hit;
     u8 i;

@@ -119,7 +119,7 @@ void gunner_guy_start(struct Room *room, struct Enemy *enemy)
     gunner_shot_init(shot);
 
     sprite = enemy->sprite;
-    sensor = enemy->ai.sensor;
+    sensor = enemy->ai.tables[AI_SENSOR];
     flipX = sensor->flipX;
     sprite->flipX = flipX;
     enemy->ai.hopHeight = enemy->sprite->anim;
@@ -429,7 +429,7 @@ static void gunner_guy_load_params(struct Enemy *enemy)
     struct FieldObjWander *wander = &ai->params.wander;
     struct FieldObjAi *shotAi = &enemy->body->ai;
     struct FieldObjShot *shotParams = &shotAi->params.shot;
-    u16 *params = ai->rec;
+    u16 *params = ai->tables[AI_PARAMS];
     s8 *bytes;
 
     CpuCopy16(params, wander->speed, 8);
@@ -616,7 +616,7 @@ bool gunner_guy_bro_ahead_unused(struct Room *room, struct FieldObj *enemy, stru
 /* Whether the bro is beside the cannon, so that it cannot hit them. */
 static bool gunner_guy_bro_beside(struct FieldObj *enemy, struct FieldObj *bro)
 {
-    const struct GunnerGuySensor *sensor = enemy->ai.sensor;
+    const struct GunnerGuySensor *sensor = enemy->ai.tables[AI_SENSOR];
 
     if (enemy->ai.hopHeight == GUN_SIDEWAYS)
     {
@@ -641,7 +641,7 @@ static bool gunner_guy_bro_beside(struct FieldObj *enemy, struct FieldObj *bro)
 static void boo_chase(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    const struct BooSensor *sensor = enemy->ai.sensor;
+    const struct BooSensor *sensor = enemy->ai.tables[AI_SENSOR];
     struct FieldObj *target;
     s16 box[BOX_SIZE];
     s32 dx;
@@ -699,11 +699,11 @@ static void boo_chase(struct Room *room, struct Enemy *enemy, struct EnemySteps 
     /* the longer the chase, the longer it hides */
     if (boo_is_seen(enemy, target))
     {
-        if (ai->timer >= ((const struct BooParams *)ai->rec)->chaseTime)
+        if (ai->timer >= ((const struct BooParams *)ai->tables[AI_PARAMS])->chaseTime)
         {
-            ai->index += ((const struct BooParams *)ai->rec)->moodStep;
-            if (ai->index > ((const struct BooParams *)ai->rec)->maxMood)
-                ai->index = ((const struct BooParams *)ai->rec)->maxMood;
+            ai->index += ((const struct BooParams *)ai->tables[AI_PARAMS])->moodStep;
+            if (ai->index > ((const struct BooParams *)ai->tables[AI_PARAMS])->maxMood)
+                ai->index = ((const struct BooParams *)ai->tables[AI_PARAMS])->maxMood;
         }
 
         ai->timer = 0;
@@ -737,7 +737,7 @@ static void boo_chase(struct Room *room, struct Enemy *enemy, struct EnemySteps 
 static void boo_lurk(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjWander *wander = &enemy->ai.params.wander;
-    const struct BooSensor *sensor = enemy->ai.sensor;
+    const struct BooSensor *sensor = enemy->ai.tables[AI_SENSOR];
     struct FieldObj *bro;
     s32 dx;
     s32 dy;
@@ -830,7 +830,7 @@ static void boo_vanish(struct Room *room, struct Enemy *enemy, struct EnemySteps
         enemy->posY = enemy->ai.homeY;
         enemy->posZ = enemy->ai.homeZ;
         enemy->zOffset = enemy->ai.homeZOffset;
-        params = enemy->ai.rec;
+        params = enemy->ai.tables[AI_PARAMS];
         enemy->ai.index = params->startMood;
 
         enemy->touchable = 0;
@@ -844,7 +844,7 @@ static void boo_vanish(struct Room *room, struct Enemy *enemy, struct EnemySteps
 static void boo_load_params(struct FieldObj *enemy)
 {
     struct FieldObjWander *wander = &enemy->ai.params.wander;
-    u16 *params = enemy->ai.rec;
+    u16 *params = enemy->ai.tables[AI_PARAMS];
     s8 *bytes;
 
     CpuCopy16(params, wander->speed, 8);
@@ -1020,7 +1020,7 @@ void boo_start(struct Room *room, struct Enemy *enemy)
     enemy->ai.homeZ = enemy->posZ;
     enemy->ai.homeZOffset = enemy->zOffset;
 
-    enemy->ai.index = ((const struct BooParams *)enemy->ai.rec)->startMood;
+    enemy->ai.index = ((const struct BooParams *)enemy->ai.tables[AI_PARAMS])->startMood;
     enemy->ai.state = enemy_run;
     enemy->ai.steps.now = boo_lurk;
 }
@@ -1515,7 +1515,7 @@ static void magikoopa_spell_init(struct Enemy *spell)
     spell->shadowKind = SHADOW_SMALL;
     spell->hasShadow = 1;
 
-    params = spell->ai.rec;
+    params = spell->ai.tables[AI_PARAMS];
     CpuCopy16(params->bodyJumpSpeed, wander->jumpSpeed, 8);
     wander->jumpGravity[0] = params->bodyJumpGravity[0];
     wander->jumpGravity[1] = params->bodyJumpGravity[1];

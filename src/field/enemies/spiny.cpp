@@ -31,7 +31,7 @@ static void spiny_wander(struct Room *room, struct Enemy *enemy)
     {
         s16 box[BOX_SIZE];
         struct FieldObj *bro = *(room->entries + broIndex);
-        const struct SpinyParams *params = enemy->ai.rec;
+        const struct SpinyParams *params = enemy->ai.tables[AI_PARAMS];
 
         box[BOX_LEFT] = params->sight.left * 16;
         box[BOX_AHEAD] = params->sight.ahead * 16;
@@ -64,7 +64,7 @@ static void spiny_chase(struct Room *room, struct Enemy *enemy)
     {
         s16 box[BOX_SIZE];
         struct FieldObj *bro = *(room->entries + broIndex);
-        const s8 *edge = &((const struct SpinyParams *)enemy->ai.rec)->attack.left;
+        const s8 *edge = &((const struct SpinyParams *)enemy->ai.tables[AI_PARAMS])->attack.left;
 
         box[BOX_LEFT] = *edge * 16;
         edge++;

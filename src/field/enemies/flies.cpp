@@ -99,7 +99,7 @@ static void super_fly_chase(struct Room *room, struct Enemy *enemy)
 
     if (enemy->ai.ready && room->find_able_bro(&broIndex))
     {
-        s16 *edge = enemy->ai.sensor;
+        s16 *edge = enemy->ai.tables[AI_SENSOR];
         struct FieldObj *bro = *(room->entries + broIndex);
 
         box[BOX_LEFT] = *edge * 16 + 8;

@@ -546,7 +546,8 @@ bool status_try_poison_short(struct ActorPart *battler, s32 chance)
             chance -= 30;
         }
 
-        if (chance < (s32)rand_below(100, mt19937_next()))
+        s32 roll = rand_below(100, mt19937_next());
+        if (chance < roll)
             return 0;
     }
     else
@@ -594,7 +595,8 @@ static bool status_try_poison(struct ActorPart *battler, s32 chance)
             chance -= 30;
         }
 
-        if (chance < (s32)rand_below(100, mt19937_next()))
+        s32 roll = rand_below(100, mt19937_next());
+        if (chance < roll)
             return 0;
     }
     else
@@ -686,14 +688,16 @@ bool status_try_down(struct ActorPart *battler, s32 value)
         chance = 100 - value;
         chance = (rate * chance) / 256;
         limit = penalty / 3;
-        if (chance > (s32)rand_below(100 - limit, mt19937_next()))
+        s32 roll = rand_below(100 - limit, mt19937_next());
+        if (chance > roll)
         {
             result = 0;
         }
         else
         {
             limit = 100 - penalty;
-            if (chance > (s32)rand_below(limit, mt19937_next()))
+            s32 roll = rand_below(limit, mt19937_next());
+            if (chance > roll)
                 result = 1;
             else
                 result = 2;
@@ -717,14 +721,16 @@ bool status_try_down(struct ActorPart *battler, s32 value)
         else
         {
             chance = value - (limit / 3);
-            if (chance < (s32)rand_below(100, mt19937_next()))
+            s32 roll = rand_below(100, mt19937_next());
+            if (chance < roll)
             {
                 result = 0;
             }
             else
             {
                 chance = value - limit;
-                if (chance < (s32)rand_below(100, mt19937_next()))
+                s32 roll = rand_below(100, mt19937_next());
+                if (chance < roll)
                     result = 1;
                 else
                     result = 2;
@@ -780,7 +786,8 @@ bool status_try_heavy(struct ActorPart *battler, s32 chance)
 
     if (battler->status & STATUS_HEAVY)
         return 0;
-    if (chance < (s32)rand_below(100, mt19937_next()))
+    s32 roll = rand_below(100, mt19937_next());
+    if (chance < roll)
         return 0;
 
     before = battler->status;
@@ -814,7 +821,8 @@ bool status_try_light(struct ActorPart *battler, s32 chance)
 
     if (battler->status & STATUS_LIGHT)
         return 0;
-    if (chance < (s32)rand_below(100, mt19937_next()))
+    s32 roll = rand_below(100, mt19937_next());
+    if (chance < roll)
         return 0;
 
     before = battler->status;
@@ -845,7 +853,8 @@ static bool status_try_no_jump(struct ActorPart *battler, s32 chance)
 {
     if (battler->status & STATUS_NO_JUMP)
         return 0;
-    if (chance < (s32)rand_below(100, mt19937_next()))
+    s32 roll = rand_below(100, mt19937_next());
+    if (chance < roll)
         return 0;
 
     battler->status = (battler->status & ~STATUS_SEALED) | STATUS_NO_JUMP;
@@ -857,7 +866,8 @@ static bool status_try_no_hammer(struct ActorPart *battler, s32 chance)
 {
     if (battler->status & STATUS_NO_HAMMER)
         return 0;
-    if (chance < (s32)rand_below(100, mt19937_next()))
+    s32 roll = rand_below(100, mt19937_next());
+    if (chance < roll)
         return 0;
 
     battler->status = (battler->status & ~STATUS_SEALED) | STATUS_NO_HAMMER;
@@ -869,7 +879,8 @@ static bool status_try_no_hand(struct ActorPart *battler, s32 chance)
 {
     if (battler->status & STATUS_NO_HAND)
         return 0;
-    if (chance < (s32)rand_below(100, mt19937_next()))
+    s32 roll = rand_below(100, mt19937_next());
+    if (chance < roll)
         return 0;
 
     battler->status = (battler->status & ~STATUS_SEALED) | STATUS_NO_HAND;
@@ -881,7 +892,8 @@ static bool status_try_no_items(struct ActorPart *battler, s32 chance)
 {
     if (battler->status & STATUS_NO_ITEMS)
         return 0;
-    if (chance < (s32)rand_below(100, mt19937_next()))
+    s32 roll = rand_below(100, mt19937_next());
+    if (chance < roll)
         return 0;
 
     battler->status = (battler->status & ~STATUS_SEALED) | STATUS_NO_ITEMS;
@@ -898,7 +910,8 @@ bool status_change_pow(struct ActorPart *battler, u16 factor, s32 chance)
     {
         if (battler->id < 0)
         {
-            if (chance < (s32)rand_below(100, mt19937_next()))
+            s32 roll = rand_below(100, mt19937_next());
+            if (chance < roll)
                 return 0;
         }
         else
@@ -942,7 +955,8 @@ bool status_change_def(struct ActorPart *battler, u16 factor, s32 chance)
     {
         if (battler->id < 0)
         {
-            if (chance < (s32)rand_below(100, mt19937_next()))
+            s32 roll = rand_below(100, mt19937_next());
+            if (chance < roll)
                 return 0;
         }
         else
@@ -986,7 +1000,8 @@ bool status_change_speed(struct ActorPart *battler, u16 factor, s32 chance)
     {
         if (battler->id < 0)
         {
-            if (chance < (s32)rand_below(100, mt19937_next()))
+            s32 roll = rand_below(100, mt19937_next());
+            if (chance < roll)
                 return 0;
         }
         else
