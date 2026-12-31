@@ -38,26 +38,12 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
-/* The number of number_popup or heal_popup_spawn, from World.nodePool */
-struct PopupNode
-{
-    struct PopupNode *next;
-    s32 x; /* screen position, 8.8 fixed point */
-    s32 y;
-    u8 *out; /* 1 while the number shows, then 0; may be NULL */
-    s16 vx;  /* speed per frame, 8.8 fixed point */
-    s16 vy;
-    u8 filler14[2];
-    s16 life; /* frames left in the current step */
-    s16 kind; /* OBJ palette (POPUP_PAL_*) */
-};
-
 static void heal_popup_rest(struct TaskNode *task);
 static void hero_dropped_lie(struct Actor *obj);
 
 void heal_popup_rise(struct TaskNode *task)
 {
-    struct PopupNode *node = task->data;
+    struct SpriteNode *node = task->data;
 
     node->y += node->vy;
     draw_number((u32)task->obj, node->x / ONE_PIXEL, node->y / ONE_PIXEL, 14, 0);
@@ -73,7 +59,7 @@ void heal_popup_rise(struct TaskNode *task)
 
 static void heal_popup_rest(struct TaskNode *task)
 {
-    struct PopupNode *node = task->data;
+    struct SpriteNode *node = task->data;
 
     draw_number((u32)task->obj, node->x / ONE_PIXEL, node->y / ONE_PIXEL, 14, 0);
     gWorld->popupBusy = 1;

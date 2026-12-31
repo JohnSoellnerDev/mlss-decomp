@@ -239,12 +239,7 @@ struct World
     struct DrawNode *nodeFree;
     struct DrawNode *nodeUsed;
 
-    /* free 0x1C-byte nodes: struct SpriteNode (sprite_node_alloc) or a number popup */
-    union
-    {
-        struct SpriteNode *nodePool;
-        struct PopupNode *popupPool;
-    };
+    struct SpriteNode *nodePool; /* the free ones (sprite_node_alloc) */
     struct BattleScript *cur;
     struct PaletteFader *fader; /* sprite slots of the menus, and the fade of the palettes */
     struct BattleMap *battleMap;

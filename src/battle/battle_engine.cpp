@@ -68,32 +68,6 @@ extern const s16 gDownShakeSteps[];
 
 #define POPUP_PAL_SPECIAL 14 /* OBJ_PALETTE(14), loaded before use */
 
-/* The number of number_popup or heal_popup_spawn, from World.nodePool */
-struct PopupNode
-{
-    struct PopupNode *next;
-    s32 x; /* screen position, 8.8 fixed point */
-    s32 y;
-    u8 *out; /* 1 while the number shows, then 0; may be NULL */
-    s16 vx;  /* speed per frame, 8.8 fixed point */
-    s16 vy;
-    u8 filler14[2];
-    s16 life; /* frames left in the current step */
-    s16 kind; /* OBJ palette (POPUP_PAL_*) */
-};
-
-/* Takes a cleared node for a popup number from the pool. */
-static struct PopupNode *popup_node_alloc(void)
-{
-    struct PopupNode *node = gWorld->popupPool;
-
-    gWorld->popupPool = node->next;
-    gMemFill(0, node, sizeof(struct PopupNode));
-    return node;
-}
-
-struct SpriteNode;
-
 /* The bits of `mask` that are set in a byte-sized flag set. */
 static u8 flags_test(u8 flags, u8 mask)
 {
@@ -1856,198 +1830,6 @@ u16 *shadows_draw(u16 *oam)
     return out;
 }
 
-/* Shows `value` as a number that flies off from the world point (x, y, z), to the left for side 1, else
- * to the right. kind is its OBJ palette (POPUP_PAL_*); *out is 1 until it is gone. */
-struct TaskNode *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind, u8 *out)
-{
-    struct TaskNode *task;
-    struct PopupNode *node;
-
-    if (side == 1)
-        return number_popup_left(value, x, y, z, kind);
-
-    task = task_list_add(&gWorld->drawTasks, number_popup_wait_right);
-    node = popup_node_alloc();
-
-    /* world point to screen */
-    gWorld->battleMap->world_to_screen(&x, &y, &z, 0);
-    if (out != NULL)
-        *out = 1;
-    node->out = out;
-    node->x = (x + 8) * ONE_PIXEL;
-    node->vx = 0x100;
-    node->y = (y - 16) * ONE_PIXEL;
-    node->vy = -0x266;
-    node->kind = kind;
-    node->life = 14;
-
-    task->fn = number_popup_fly_right;
-    task->obj = (u8 *)to_bcd(value);
-    task->data = node;
-
-    return task;
-}
-
-/* After 14 frames of flying the number rests for 24 frames. */
-static void number_popup_fly_right(struct TaskNode *task)
-{
-    struct PopupNode *node = task->data;
-
-    /* Moves and draws a flying number: it slows down sideways and falls ever faster. */
-    node->vx = (node->vx * 250) / 256;
-    node->vy += 0x3D;
-    node->x += node->vx;
-    node->y += node->vy;
-    draw_number((u32)task->obj, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->kind, 0);
-    gWorld->popupBusy = 1;
-
-    if (--node->life == 0)
-    {
-        node->life = 24;
-        task->fn = number_popup_rest_right;
-    }
-}
-
-/* Gives the node of a popup back and ends its task */
-static void popup_free(struct PopupNode *node, struct TaskNode *task)
-{
-    if (node != NULL)
-    {
-        node->next = gWorld->popupPool;
-        gWorld->popupPool = node;
-    }
-
-    task->fn = NULL;
-}
-
-static void number_popup_rest_right(struct TaskNode *task)
-{
-    /* Draws the number where it is until its time is over, then ends it. */
-    struct PopupNode *node = task->data;
-    u8 *out;
-    s16 life;
-    draw_number((u32)task->obj, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->kind, 0);
-    gWorld->popupBusy = 1;
-    life = node->life = node->life - 1;
-    if (life != 0)
-        return;
-
-    out = node->out;
-    if (out != NULL)
-        *out = 0;
-
-    popup_free(node, task);
-}
-
-/* number_popup's side 1. It has no `out`. */
-static struct TaskNode *number_popup_left(u32 value, s32 x, s32 y, s32 z, s32 kind)
-{
-    struct TaskNode *task;
-    struct PopupNode *node;
-
-    task = task_list_add(&gWorld->drawTasks, number_popup_wait_left);
-    node = popup_node_alloc();
-
-    /* world point to screen */
-    gWorld->battleMap->world_to_screen(&x, &y, &z, 0);
-    node->x = (x - 12) * ONE_PIXEL;
-    node->vx = -0xCC;
-    node->y = (y - 24) * ONE_PIXEL;
-    node->vy = -0x166;
-    node->kind = kind;
-    node->life = 14;
-
-    task->fn = number_popup_fly_left;
-    task->obj = (u8 *)to_bcd(value);
-    task->data = node;
-
-    return task;
-}
-
-static void number_popup_fly_left(struct TaskNode *task)
-{
-    struct PopupNode *node = task->data;
-
-    /* Moves and draws a flying number: it slows down sideways and falls ever faster. */
-    node->vx = (node->vx * 250) / 256;
-    node->vy += 0x3D;
-    node->x += node->vx;
-    node->y += node->vy;
-    draw_number((u32)task->obj, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->kind, 0);
-    gWorld->popupBusy = 1;
-
-    if (--node->life == 0)
-    {
-        node->life = 24;
-        task->fn = number_popup_rest_left;
-    }
-}
-
-static void number_popup_rest_left(struct TaskNode *task)
-{
-    /* Draws the number where it is until its time is over, then ends it. */
-    struct PopupNode *node = task->data;
-    u8 *out;
-    s16 life;
-    draw_number((u32)task->obj, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->kind, 0);
-    gWorld->popupBusy = 1;
-    life = node->life = node->life - 1;
-    if (life != 0)
-        return;
-
-    out = node->out;
-    if (out != NULL)
-        *out = 0;
-
-    popup_free(node, task);
-}
-
-/* Shows `value` as healed points: the number waits for 10 frames, rises for 20, rests for 30, then flies
- * off to the top while it shrinks. flag is not used. */
-struct TaskNode *heal_popup_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
-{
-    struct PopupNode *node;
-    struct TaskNode *task;
-
-    MEM_COPY(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[13 + (gSys.gbPlayer != 0)]],
-             OBJ_PALETTE(14), PALETTE_SIZE);
-    gSys.objPalDirty |= 1 << 14;
-    task = task_list_add(&gWorld->drawTasks, heal_popup_wait);
-    node = popup_node_alloc();
-    gWorld->battleMap->world_to_screen(&x, &y, &z, 0);
-
-    if (digit <= 9)
-        node->x = x + 4;
-    else
-        node->x = x + 8;
-
-    node->x = node->x * ONE_PIXEL;
-    node->y = y * ONE_PIXEL;
-    node->vy = -0x100;
-    node->life = 10;
-    task->obj = (u8 *)to_bcd(digit);
-    task->data = node;
-
-    return task;
-}
-
-/* The number speeds up and shrinks, and ends above the screen. */
-void heal_popup_fly_off(struct TaskNode *task)
-{
-    struct PopupNode *node = task->data;
-
-    node->vy -= 180;
-    node->y += node->vy;
-    node->life--;
-    draw_number_scaled((u32)task->obj, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->life * 12, 0);
-    gWorld->popupBusy = 1;
-
-    if (node->y / ONE_PIXEL <= -16)
-    {
-        popup_free(node, task);
-    }
-}
-
 void hidden_sprite_release(struct Sprite *obj)
 {
     if (obj != NULL)
@@ -2175,12 +1957,195 @@ static void oam_nodes_copy_affine(struct OamNode *row, u32 count, u32 layer)
     }
 }
 
+/* Shows `value` as a number that flies off from the world point (x, y, z), to the left for side 1, else
+ * to the right. kind is its OBJ palette (POPUP_PAL_*); *out is 1 until it is gone. */
+struct TaskNode *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind, u8 *out)
+{
+    struct TaskNode *task;
+    struct SpriteNode *node;
+
+    if (side == 1)
+        return number_popup_left(value, x, y, z, kind);
+
+    task = task_list_add(&gWorld->drawTasks, number_popup_wait_right);
+    node = sprite_node_alloc_empty();
+
+    /* world point to screen */
+    gWorld->battleMap->world_to_screen(&x, &y, &z, 0);
+    if (out != NULL)
+        *out = 1;
+    node->z = (s32)out;
+    node->x = (x + 8) * ONE_PIXEL;
+    node->vx = 0x100;
+    node->y = (y - 16) * ONE_PIXEL;
+    node->vy = -0x266;
+    node->count = kind;
+    node->life = 14;
+
+    task->fn = number_popup_fly_right;
+    task->obj = (u8 *)to_bcd(value);
+    task->data = node;
+
+    return task;
+}
+
+/* After 14 frames of flying the number rests for 24 frames. */
+static void number_popup_fly_right(struct TaskNode *task)
+{
+    struct SpriteNode *node = task->data;
+
+    /* Moves and draws a flying number: it slows down sideways and falls ever faster. */
+    node->vx = (node->vx * 250) / 256;
+    node->vy += 0x3D;
+    node->x += node->vx;
+    node->y += node->vy;
+    draw_number((u32)task->obj, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->count, 0);
+    gWorld->popupBusy = 1;
+
+    if (--node->life == 0)
+    {
+        node->life = 24;
+        task->fn = number_popup_rest_right;
+    }
+}
+
+static void number_popup_rest_right(struct TaskNode *task)
+{
+    /* Draws the number where it is until its time is over, then ends it. */
+    struct SpriteNode *node = task->data;
+    u8 *out;
+    s16 life;
+    draw_number((u32)task->obj, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->count, 0);
+    gWorld->popupBusy = 1;
+    life = node->life = node->life - 1;
+    if (life != 0)
+        return;
+
+    out = (u8 *)node->z;
+    if (out != NULL)
+        *out = 0;
+
+    sprite_node_release(node);
+    task->fn = NULL;
+}
+
+/* number_popup's side 1. It has no `out`. */
+static struct TaskNode *number_popup_left(u32 value, s32 x, s32 y, s32 z, s32 kind)
+{
+    struct TaskNode *task;
+    struct SpriteNode *node;
+
+    task = task_list_add(&gWorld->drawTasks, number_popup_wait_left);
+    node = sprite_node_alloc_empty();
+
+    /* world point to screen */
+    gWorld->battleMap->world_to_screen(&x, &y, &z, 0);
+    node->x = (x - 12) * ONE_PIXEL;
+    node->vx = -0xCC;
+    node->y = (y - 24) * ONE_PIXEL;
+    node->vy = -0x166;
+    node->count = kind;
+    node->life = 14;
+
+    task->fn = number_popup_fly_left;
+    task->obj = (u8 *)to_bcd(value);
+    task->data = node;
+
+    return task;
+}
+
+static void number_popup_fly_left(struct TaskNode *task)
+{
+    struct SpriteNode *node = task->data;
+
+    /* Moves and draws a flying number: it slows down sideways and falls ever faster. */
+    node->vx = (node->vx * 250) / 256;
+    node->vy += 0x3D;
+    node->x += node->vx;
+    node->y += node->vy;
+    draw_number((u32)task->obj, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->count, 0);
+    gWorld->popupBusy = 1;
+
+    if (--node->life == 0)
+    {
+        node->life = 24;
+        task->fn = number_popup_rest_left;
+    }
+}
+
+static void number_popup_rest_left(struct TaskNode *task)
+{
+    /* Draws the number where it is until its time is over, then ends it. */
+    struct SpriteNode *node = task->data;
+    u8 *out;
+    s16 life;
+    draw_number((u32)task->obj, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->count, 0);
+    gWorld->popupBusy = 1;
+    life = node->life = node->life - 1;
+    if (life != 0)
+        return;
+
+    out = (u8 *)node->z;
+    if (out != NULL)
+        *out = 0;
+
+    sprite_node_release(node);
+    task->fn = NULL;
+}
+
+/* Shows `value` as healed points: the number waits for 10 frames, rises for 20, rests for 30, then flies
+ * off to the top while it shrinks. flag is not used. */
+struct TaskNode *heal_popup_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
+{
+    struct SpriteNode *node;
+    struct TaskNode *task;
+
+    MEM_COPY(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[13 + (gSys.gbPlayer != 0)]],
+             OBJ_PALETTE(14), PALETTE_SIZE);
+    gSys.objPalDirty |= 1 << 14;
+    task = task_list_add(&gWorld->drawTasks, heal_popup_wait);
+    node = sprite_node_alloc_empty();
+    gWorld->battleMap->world_to_screen(&x, &y, &z, 0);
+
+    if (digit <= 9)
+        node->x = x + 4;
+    else
+        node->x = x + 8;
+
+    node->x = node->x * ONE_PIXEL;
+    node->y = y * ONE_PIXEL;
+    node->vy = -0x100;
+    node->life = 10;
+    task->obj = (u8 *)to_bcd(digit);
+    task->data = node;
+
+    return task;
+}
+
+/* The number speeds up and shrinks, and ends above the screen. */
+void heal_popup_fly_off(struct TaskNode *task)
+{
+    struct SpriteNode *node = task->data;
+
+    node->vy -= 180;
+    node->y += node->vy;
+    node->life--;
+    draw_number_scaled((u32)task->obj, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->life * 12, 0);
+    gWorld->popupBusy = 1;
+
+    if (node->y / ONE_PIXEL <= -16)
+    {
+        sprite_node_release(node);
+        task->fn = NULL;
+    }
+}
+
 /* The popups start with the flight, so nothing runs this wait. */
 static void number_popup_wait_right(struct TaskNode *task)
 {
-    struct PopupNode *node = task->data;
+    struct SpriteNode *node = task->data;
 
-    draw_number((u32)task->obj, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->kind, 0);
+    draw_number((u32)task->obj, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->count, 0);
     gWorld->popupBusy = 1;
 
     if (--node->life == 0)
@@ -2192,9 +2157,9 @@ static void number_popup_wait_right(struct TaskNode *task)
 
 static void number_popup_wait_left(struct TaskNode *task)
 {
-    struct PopupNode *node = task->data;
+    struct SpriteNode *node = task->data;
 
-    draw_number((u32)task->obj, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->kind, 0);
+    draw_number((u32)task->obj, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->count, 0);
     gWorld->popupBusy = 1;
 
     if (--node->life == 0)
@@ -2206,7 +2171,7 @@ static void number_popup_wait_left(struct TaskNode *task)
 
 static void heal_popup_wait(struct TaskNode *task)
 {
-    struct PopupNode *node = task->data;
+    struct SpriteNode *node = task->data;
 
     gWorld->popupBusy = 1;
 
@@ -3187,8 +3152,8 @@ void bros_dim_background(s32 depth, u32 frames)
         {
             if (gWorld->fader->fade_state() != PALETTE_FADE_NONE)
                 return;
-            gWorld->fader->fade_start(PALETTE_FADE_OUT, RGB_BLACK,
-                                      DIV((frames << 8) + (depth / 2), depth), 255, 0, NULL, NULL);
+            gWorld->fader->fade_start(PALETTE_FADE_OUT, RGB_BLACK, DIV((frames << 8) + (depth / 2), depth),
+                                      255, 0, NULL, NULL);
         }
 
         gWorld->fader->fadeLevel = frames;
