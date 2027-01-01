@@ -150,7 +150,7 @@ static void battle_setup_load_map(TaskNode *task)
         delete gWorld->battleMap;
 
         gWorld->battleMap =
-            new (0, "yMap", 0) BattleMap(9, "yMap", gWorld->background, 16, 80, (u32)gWorld->fader);
+            new (0, "yMap", 0) BattleMap(9, "yMap", gWorld->background, 16, 80, gWorld->fader);
         task->fn = battle_setup_pick_battle;
     }
 }

@@ -52,8 +52,8 @@ void BattleMap::place_actor_sprite(Actor *obj)
     }
 }
 
-BattleMap::BattleMap(u8 prio, const char *tag, u8 cfg, u32 ptr)
-    : BattleBackground(prio, tag, cfg, 0, 0, (PaletteFader *)ptr)
+BattleMap::BattleMap(u8 prio, const char *tag, u8 cfg, PaletteFader *fader)
+    : BattleBackground(prio, tag, cfg, 0, 0, fader)
 {
     targetX = 0;
     cameraX = 0;
@@ -62,8 +62,8 @@ BattleMap::BattleMap(u8 prio, const char *tag, u8 cfg, u32 ptr)
 }
 
 /* Constructor of the battle's map. */
-BattleMap::BattleMap(u8 prio, const char *tag, u8 cfg, s16 x, s16 y, u32 ptr)
-    : BattleBackground(prio, tag, cfg, x, y, (PaletteFader *)ptr)
+BattleMap::BattleMap(u8 prio, const char *tag, u8 cfg, s16 x, s16 y, PaletteFader *fader)
+    : BattleBackground(prio, tag, cfg, x, y, fader)
 {
     targetX = 0;
     cameraX = 0;

@@ -130,7 +130,7 @@ static void sworm_ambush_burst_out(Actor *obj)
         actor_spawn_hitbox(obj, HITBOX_SWORM_BURSTS_OUT);
         play_sound(SE_SWING, -1);
         obj->handlers[CONTACT_JUMP] = sworm_hit_by_jump;
-        obj->onHit = (void(*))index;
+        obj->onHit = NULL;
         obj->timer = 0;
 
         obj->state = sworm_ambush_hang;
@@ -393,7 +393,7 @@ static void sworm_ambush_fall(Actor *obj)
             sprite_set_action(obj, SWORM_AMBUSH_BARES_TEETH, SAME_SPRITE, 0);
             actor_spawn_hitbox(obj, HITBOX_SWORM_AMBUSH_TEETH);
             obj->handlers[CONTACT_JUMP] = sworm_hit_by_jump;
-            obj->onHit = (void(*))flag;
+            obj->onHit = NULL;
         }
 
         obj->timer = 24;

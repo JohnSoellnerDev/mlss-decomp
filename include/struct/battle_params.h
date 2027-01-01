@@ -177,8 +177,8 @@ public:
     s16 targetX; /* where the camera moves next */
     s16 targetY;
 
-    BattleMap(u8 prio, const char *tag, u8 cfg, s16 x, s16 y, u32 ptr);
-    BattleMap(u8 prio, const char *tag, u8 cfg, u32 ptr);
+    BattleMap(u8 prio, const char *tag, u8 cfg, s16 x, s16 y, PaletteFader *fader);
+    BattleMap(u8 prio, const char *tag, u8 cfg, PaletteFader *fader);
     ~BattleMap();
     void scroll();
     void place_actor_sprite(Actor *obj);

@@ -2045,8 +2045,8 @@
 0808357C camera_y__9BattleMap thumb
 0808358C camera_x__9BattleMap thumb
 0808359C _._9BattleMap thumb
-080835B0 __9BattleMapUcPCcUcssUi thumb
-0808360C __9BattleMapUcPCcUcUi thumb
+080835B0 __9BattleMapUcPCcUcssP12PaletteFader thumb
+0808360C __9BattleMapUcPCcUcP12PaletteFader thumb
 08083658 sprite_set_action thumb
 08083E1C sprite_copy_pose_to_ring thumb
 08084034 oam_node_set_position thumb

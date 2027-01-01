@@ -78,14 +78,14 @@ static void fire_adv_jump_to_ball(Actor *self);
 static void fire_adv_final_swing(Actor *self);
 static void fire_adv_weak_hang(Actor *self);
 static void fire_adv_weak_fall(Actor *self);
-static void fire_adv_weak_return(void);
+static void fire_adv_weak_return(Actor *self);
 static void fire_adv_weak_ball_drop(Actor *self);
 static void fire_adv_weak_ball_bounce(Actor *self);
 static void fire_adv_weak_ball_hit(Actor *self);
 static void fire_adv_good_strike(Actor *self);
 static void fire_adv_good_hang(Actor *self);
 static void fire_adv_good_fall(Actor *self);
-static void fire_adv_good_return(void);
+static void fire_adv_good_return(Actor *self);
 static void fire_adv_good_ball_launch(Actor *self);
 static void fire_adv_good_ball_hit(Actor *self);
 
@@ -2093,11 +2093,11 @@ static void fire_adv_weak_fall(Actor *self)
             mario->sprite->endMode = ANIM_LOOP;
         }
 
-        self->state = (void(*))fire_adv_weak_return;
+        self->state = fire_adv_weak_return;
     }
 }
 
-static void fire_adv_weak_return(void)
+static void fire_adv_weak_return(Actor *self)
 {
     Actor *mario;
     Actor *luigi;
@@ -2304,11 +2304,11 @@ static void fire_adv_good_fall(Actor *self)
             mario->sprite->endMode = ANIM_HOLD_LAST;
         }
 
-        self->state = (void(*))fire_adv_good_return;
+        self->state = fire_adv_good_return;
     }
 }
 
-static void fire_adv_good_return(void)
+static void fire_adv_good_return(Actor *self)
 {
     Actor *mario;
     Actor *luigi;
