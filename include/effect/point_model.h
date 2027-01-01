@@ -118,4 +118,55 @@ enum FxSprite
     FX_SPRITE_SANDOON = 0x4184
 };
 
+/* The steps of the effects. They were macros: all 308 effects have them, the same each time, and when they are
+ * functions that the compiler copies in, no effect matches (docs/matching.md). Their names are ours. */
+
+/* Before the first point: finds how many parts the sprite's picture has, and their rows in the OAM list */
+#define MODEL_BEGIN(oam, partCount, oamTaken, sprite) \
+    oam = sprite->oamNodes;                           \
+    partCount = sprite_count_parts(sprite);           \
+    oamTaken = 0;                                     \
+    oam_nodes_copy(oam, partCount)
+
+/* Makes the model bigger or smaller; 0x100 leaves it as it is */
+#define MODEL_SCALE(x, y, z, scale) \
+    x = x * (scale) / 256;            \
+    y = y * (scale) / 256;            \
+    z = z * (scale) / 256
+
+/* Turns the model around one axis; `a` and `b` are the coordinates of the other two */
+#define MODEL_ROTATE(a, b, angle)                                                                     \
+    {                                                                                                 \
+        s32 oldA = a;                                                                                 \
+                                                                                                      \
+        a = (oldA * (gCosineTable[(angle) & 0xFF] / 64) - gSineTable[(angle) & 0xFF] / 64 * b) / 256; \
+        b = (b * (gCosineTable[(angle) & 0xFF] / 64) + gSineTable[(angle) & 0xFF] / 64 * oldA) / 256; \
+    }
+
+/* Moves a point to its owner and from there to the screen. The model is mirrored when the owner faces left. */
+#define MODEL_PLACE(x, y, z, obj) \
+    if (obj->mirrored)            \
+        x = obj->x - x / 256;     \
+    else                          \
+        x = obj->x + x / 256;     \
+                                  \
+    y = obj->y + y / 256;         \
+    z = obj->z + z / 256;         \
+    map_point_to_screen(&x, &y, &z, 0)
+
+/* Draws the sprite at a point of the screen. The first point uses the sprite's own rows of the OAM list, the
+ * others the next free ones. */
+#define MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z) \
+    oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);    \
+    if (!oamTaken)                                          \
+    {                                                       \
+        oam = gActiveObjList->oamCur;                       \
+        oamTaken = 1;                                       \
+    }
+
+/* After the last point: keeps the rows that the points have taken */
+#define MODEL_END(oam, oamTaken) \
+    if (oamTaken)                \
+    gActiveObjList->oamCur = oam
+
 #endif /* GUARD_EFFECT_POINT_MODEL_H */

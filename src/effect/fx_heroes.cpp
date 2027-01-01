@@ -59,10 +59,7 @@ static void fx_puff_pair_tiny(PointModel *obj)
     u32 oamTaken;
     s32 i;
 
-    oam = obj->sprite->oamNodes;
-    partCount = sprite_count_parts(obj->sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
 
     for (i = 0; i < 2; i++)
     {
@@ -71,39 +68,22 @@ static void fx_puff_pair_tiny(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        x = x * zoom / 256;
-        y = y * zoom / 256;
-        z = z * zoom / 256;
+        MODEL_SCALE(x, y, z, zoom);
 
-        s32 oldY = y;
-        y = (oldY * (gCosineTable[0] / 64) - gSineTable[0] / 64 * z) / 256;
-        z = (z * (gCosineTable[0] / 64) + gSineTable[0] / 64 * oldY) / 256;
+        MODEL_ROTATE(y, z, 0);
 
         y -= 0x400;
 
         /* Moves a point to the object, mirrored when the object faces left, and from there to the screen. */
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
-
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
+        MODEL_PLACE(x, y, z, obj);
 
         /* Draws the sprite at a point on the screen. The first one uses the rows of the sprite itself, the
          * others take the next free ones of the OAM list. */
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     /* Keeps the OAM rows that the points have taken. */
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 3 / 4;
@@ -124,10 +104,7 @@ static void fx_puff_pair_small(PointModel *obj)
     u32 oamTaken;
     s32 i;
 
-    oam = obj->sprite->oamNodes;
-    partCount = sprite_count_parts(obj->sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
 
     for (i = 0; i < 2; i++)
     {
@@ -135,35 +112,18 @@ static void fx_puff_pair_small(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        x = x * zoom / 256;
-        y = y * zoom / 256;
-        z = z * zoom / 256;
+        MODEL_SCALE(x, y, z, zoom);
 
-        s32 oldY = y;
-        y = (oldY * (gCosineTable[0] / 64) - gSineTable[0] / 64 * z) / 256;
-        z = (z * (gCosineTable[0] / 64) + gSineTable[0] / 64 * oldY) / 256;
+        MODEL_ROTATE(y, z, 0);
 
         y -= 0x400;
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 3 / 4;
@@ -184,10 +144,7 @@ static void fx_puff_pair_medium(PointModel *obj)
     u32 oamTaken;
     s32 i;
 
-    oam = obj->sprite->oamNodes;
-    partCount = sprite_count_parts(obj->sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
 
     for (i = 0; i < 2; i++)
     {
@@ -195,35 +152,18 @@ static void fx_puff_pair_medium(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        x = x * zoom / 256;
-        y = y * zoom / 256;
-        z = z * zoom / 256;
+        MODEL_SCALE(x, y, z, zoom);
 
-        s32 oldY = y;
-        y = (oldY * (gCosineTable[0] / 64) - gSineTable[0] / 64 * z) / 256;
-        z = (z * (gCosineTable[0] / 64) + gSineTable[0] / 64 * oldY) / 256;
+        MODEL_ROTATE(y, z, 0);
 
         y -= 0x400;
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 3 / 4;
@@ -244,10 +184,7 @@ static void fx_puff_pair_large(PointModel *obj)
     u32 oamTaken;
     s32 i;
 
-    oam = obj->sprite->oamNodes;
-    partCount = sprite_count_parts(obj->sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
 
     for (i = 0; i < 2; i++)
     {
@@ -255,35 +192,18 @@ static void fx_puff_pair_large(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        x = x * zoom / 256;
-        y = y * zoom / 256;
-        z = z * zoom / 256;
+        MODEL_SCALE(x, y, z, zoom);
 
-        s32 oldY = y;
-        y = (oldY * (gCosineTable[0] / 64) - gSineTable[0] / 64 * z) / 256;
-        z = (z * (gCosineTable[0] / 64) + gSineTable[0] / 64 * oldY) / 256;
+        MODEL_ROTATE(y, z, 0);
 
         y -= 0x400;
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 4 / 5;
@@ -306,10 +226,7 @@ static void fx_star_toss_shrink(PointModel *obj)
     s32 i;
 
     /* Before the first point: finds the part count of the sprite's picture and its rows in the OAM list. */
-    oam = sprite->oamNodes;
-    partCount = sprite_count_parts(sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
     for (i = 0; i < 1; i++)
     {
@@ -317,25 +234,12 @@ static void fx_star_toss_shrink(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 
     age++;
     sprite->scaleX = 0x180 - age;
@@ -359,10 +263,7 @@ static void fx_star_toss_shrink_flip(PointModel *obj)
     u32 oamTaken;
     s32 i;
 
-    oam = sprite->oamNodes;
-    partCount = sprite_count_parts(sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
     for (i = 0; i < 1; i++)
     {
@@ -370,25 +271,12 @@ static void fx_star_toss_shrink_flip(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 
     age++;
     sprite->scaleX = 0x180 - age;
@@ -413,10 +301,7 @@ static void fx_star_circle4_spread(PointModel *obj)
     u32 oamTaken;
     s32 i;
 
-    oam = sprite->oamNodes;
-    partCount = sprite_count_parts(sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
     for (i = 0; i < 4; i++)
     {
@@ -424,37 +309,18 @@ static void fx_star_circle4_spread(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        x = x * zoom / 256;
-        y = y * zoom / 256;
-        z = z * zoom / 256;
+        MODEL_SCALE(x, y, z, zoom);
 
-        s32 oldZ = z;
-        z = (oldZ * (gCosineTable[32] / 64) - gSineTable[32] / 64 * x) / 256;
-        x = (x * (gCosineTable[32] / 64) + gSineTable[32] / 64 * oldZ) / 256;
+        MODEL_ROTATE(z, x, 32);
 
-        s32 oldY = y;
-        y = (oldY * (gCosineTable[64] / 64) - gSineTable[64] / 64 * z) / 256;
-        z = (z * (gCosineTable[64] / 64) + gSineTable[64] / 64 * oldY) / 256;
+        MODEL_ROTATE(y, z, 64);
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 3) / 4;
@@ -480,10 +346,7 @@ static void fx_star_pair_spread(PointModel *obj)
     u32 oamTaken;
     s32 i;
 
-    oam = obj->sprite->oamNodes;
-    partCount = sprite_count_parts(obj->sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
 
     for (i = 0; i < 2; i++)
     {
@@ -491,33 +354,16 @@ static void fx_star_pair_spread(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        x = x * zoom / 256;
-        y = y * zoom / 256;
-        z = z * zoom / 256;
+        MODEL_SCALE(x, y, z, zoom);
 
-        s32 oldY = y;
-        y = (oldY * (gCosineTable[0] / 64) - gSineTable[0] / 64 * z) / 256;
-        z = (z * (gCosineTable[0] / 64) + gSineTable[0] / 64 * oldY) / 256;
+        MODEL_ROTATE(y, z, 0);
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 3 / 4;
@@ -535,34 +381,18 @@ static void fx_flame_wisp(PointModel *obj)
     u32 partCount;
     u32 oamTaken;
     s32 i;
-    oam = obj->sprite->oamNodes;
-    partCount = sprite_count_parts(obj->sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
     data = obj->data;
     *data = unused;
 }
@@ -576,34 +406,18 @@ static void fx_star_fork(PointModel *obj)
     u32 partCount;
     u32 oamTaken;
     s32 i;
-    oam = obj->sprite->oamNodes;
-    partCount = sprite_count_parts(obj->sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
     data = obj->data;
     *data = unused;
 }
@@ -617,34 +431,18 @@ static void fx_star_fork_flip(PointModel *obj)
     u32 partCount;
     u32 oamTaken;
     s32 i;
-    oam = obj->sprite->oamNodes;
-    partCount = sprite_count_parts(obj->sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
     data = obj->data;
     *data = unused;
 }
@@ -658,34 +456,18 @@ static void fx_ice_drops(PointModel *obj)
     u32 partCount;
     u32 oamTaken;
     s32 i;
-    oam = obj->sprite->oamNodes;
-    partCount = sprite_count_parts(obj->sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
     data = obj->data;
     *data = unused;
 }
@@ -702,10 +484,7 @@ static void fx_puff_ring5_spread(PointModel *obj)
     u32 oamTaken;
     s32 i;
 
-    oam = obj->sprite->oamNodes;
-    partCount = sprite_count_parts(obj->sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
 
     for (i = 0; i < 5; i++)
     {
@@ -713,35 +492,18 @@ static void fx_puff_ring5_spread(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        x = x * zoom / 256;
-        y = y * zoom / 256;
-        z = z * zoom / 256;
+        MODEL_SCALE(x, y, z, zoom);
 
-        s32 oldY = y;
-        y = (oldY * (gCosineTable[42] / 64) - gSineTable[42] / 64 * z) / 256;
-        z = (z * (gCosineTable[42] / 64) + gSineTable[42] / 64 * oldY) / 256;
+        MODEL_ROTATE(y, z, 42);
 
         y -= 0x400;
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 3 / 4;
@@ -766,10 +528,7 @@ static void fx_star_hoop5_spin_100(PointModel *obj)
     u32 oamTaken;
     s32 i;
 
-    oam = sprite->oamNodes;
-    partCount = sprite_count_parts(sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
     for (i = 0; i < 5; i++)
     {
@@ -777,41 +536,20 @@ static void fx_star_hoop5_spin_100(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        x = x * zoom / 256;
-        y = y * zoom / 256;
-        z = z * zoom / 256;
+        MODEL_SCALE(x, y, z, zoom);
 
-        s32 oldY = y;
-        y = (oldY * (gCosineTable[48] / 64) - gSineTable[48] / 64 * z) / 256;
-        z = (z * (gCosineTable[48] / 64) + gSineTable[48] / 64 * oldY) / 256;
+        MODEL_ROTATE(y, z, 48);
 
-        s32 oldZ = z;
-        z = (oldZ * (gCosineTable[82] / 64) - gSineTable[82] / 64 * x) / 256;
-        x = (x * (gCosineTable[82] / 64) + gSineTable[82] / 64 * oldZ) / 256;
+        MODEL_ROTATE(z, x, 82);
 
-        s32 oldX = x;
-        x = (oldX * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * y) / 256;
-        y = (y * (gCosineTable[spin & 0xFF] / 64) + gSineTable[spin & 0xFF] / 64 * oldX) / 256;
+        MODEL_ROTATE(x, y, spin);
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 4 / 5;
@@ -846,10 +584,7 @@ static void fx_star_hoop5_spin_150(PointModel *obj)
     u32 oamTaken;
     s32 i;
 
-    oam = sprite->oamNodes;
-    partCount = sprite_count_parts(sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
     for (i = 0; i < 5; i++)
     {
@@ -857,41 +592,20 @@ static void fx_star_hoop5_spin_150(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        x = x * zoom / 256;
-        y = y * zoom / 256;
-        z = z * zoom / 256;
+        MODEL_SCALE(x, y, z, zoom);
 
-        s32 oldY = y;
-        y = (oldY * (gCosineTable[48] / 64) - gSineTable[48] / 64 * z) / 256;
-        z = (z * (gCosineTable[48] / 64) + gSineTable[48] / 64 * oldY) / 256;
+        MODEL_ROTATE(y, z, 48);
 
-        s32 oldZ = z;
-        z = (oldZ * (gCosineTable[82] / 64) - gSineTable[82] / 64 * x) / 256;
-        x = (x * (gCosineTable[82] / 64) + gSineTable[82] / 64 * oldZ) / 256;
+        MODEL_ROTATE(z, x, 82);
 
-        s32 oldX = x;
-        x = (oldX * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * y) / 256;
-        y = (y * (gCosineTable[spin & 0xFF] / 64) + gSineTable[spin & 0xFF] / 64 * oldX) / 256;
+        MODEL_ROTATE(x, y, spin);
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 4 / 5;
@@ -926,10 +640,7 @@ static void fx_star_hoop6_spin_200(PointModel *obj)
     u32 oamTaken;
     s32 i;
 
-    oam = sprite->oamNodes;
-    partCount = sprite_count_parts(sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
     for (i = 0; i < 6; i++)
     {
@@ -937,41 +648,20 @@ static void fx_star_hoop6_spin_200(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        x = x * zoom / 256;
-        y = y * zoom / 256;
-        z = z * zoom / 256;
+        MODEL_SCALE(x, y, z, zoom);
 
-        s32 oldY = y;
-        y = (oldY * (gCosineTable[48] / 64) - gSineTable[48] / 64 * z) / 256;
-        z = (z * (gCosineTable[48] / 64) + gSineTable[48] / 64 * oldY) / 256;
+        MODEL_ROTATE(y, z, 48);
 
-        s32 oldZ = z;
-        z = (oldZ * (gCosineTable[82] / 64) - gSineTable[82] / 64 * x) / 256;
-        x = (x * (gCosineTable[82] / 64) + gSineTable[82] / 64 * oldZ) / 256;
+        MODEL_ROTATE(z, x, 82);
 
-        s32 oldX = x;
-        x = (oldX * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * y) / 256;
-        y = (y * (gCosineTable[spin & 0xFF] / 64) + gSineTable[spin & 0xFF] / 64 * oldX) / 256;
+        MODEL_ROTATE(x, y, spin);
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 5 / 6;
@@ -1002,10 +692,7 @@ static void fx_star_slide_100(PointModel *obj)
     u32 oamTaken;
     s32 i;
 
-    oam = sprite->oamNodes;
-    partCount = sprite_count_parts(sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
     for (i = 0; i < 1; i++)
     {
@@ -1013,25 +700,12 @@ static void fx_star_slide_100(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 
     age++;
     sprite->scaleX = 0x100 - age;
@@ -1053,10 +727,7 @@ static void fx_star_slide_100_flip(PointModel *obj)
     u32 oamTaken;
     s32 i;
 
-    oam = sprite->oamNodes;
-    partCount = sprite_count_parts(sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
     for (i = 0; i < 1; i++)
     {
@@ -1064,25 +735,12 @@ static void fx_star_slide_100_flip(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 
     age++;
     sprite->scaleX = 0x100 - age;
@@ -1104,10 +762,7 @@ static void fx_star_slide_150(PointModel *obj)
     u32 oamTaken;
     s32 i;
 
-    oam = sprite->oamNodes;
-    partCount = sprite_count_parts(sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
     for (i = 0; i < 1; i++)
     {
@@ -1115,25 +770,12 @@ static void fx_star_slide_150(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 
     age++;
     sprite->scaleX = 0x180 - age;
@@ -1155,10 +797,7 @@ static void fx_star_slide_150_flip(PointModel *obj)
     u32 oamTaken;
     s32 i;
 
-    oam = sprite->oamNodes;
-    partCount = sprite_count_parts(sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
     for (i = 0; i < 1; i++)
     {
@@ -1166,25 +805,12 @@ static void fx_star_slide_150_flip(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 
     age++;
     sprite->scaleX = 0x180 - age;
@@ -1206,10 +832,7 @@ static void fx_star_slide_200(PointModel *obj)
     u32 oamTaken;
     s32 i;
 
-    oam = sprite->oamNodes;
-    partCount = sprite_count_parts(sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
     for (i = 0; i < 1; i++)
     {
@@ -1217,25 +840,12 @@ static void fx_star_slide_200(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 
     age++;
     sprite->scaleX = 0x200 - age;
@@ -1257,10 +867,7 @@ static void fx_star_slide_200_flip(PointModel *obj)
     u32 oamTaken;
     s32 i;
 
-    oam = sprite->oamNodes;
-    partCount = sprite_count_parts(sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
     for (i = 0; i < 1; i++)
     {
@@ -1268,25 +875,12 @@ static void fx_star_slide_200_flip(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 
     age++;
     sprite->scaleX = 0x200 - age;
@@ -1304,34 +898,18 @@ static void fx_star_rise(PointModel *obj)
     u32 partCount;
     u32 oamTaken;
     s32 i;
-    oam = obj->sprite->oamNodes;
-    partCount = sprite_count_parts(obj->sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 }
 
 static void fx_star_rise_shrink(PointModel *obj)
@@ -1346,10 +924,7 @@ static void fx_star_rise_shrink(PointModel *obj)
     u32 oamTaken;
     s32 i;
 
-    oam = sprite->oamNodes;
-    partCount = sprite_count_parts(sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
     for (i = 0; i < 1; i++)
     {
@@ -1357,25 +932,12 @@ static void fx_star_rise_shrink(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 
     age++;
     sprite->scaleX = 0x180 - age;
@@ -1400,10 +962,7 @@ static void fx_puff_ring4_spin_125(PointModel *obj)
     u32 oamTaken;
     s32 i;
 
-    oam = sprite->oamNodes;
-    partCount = sprite_count_parts(sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
     for (i = 0; i < 4; i++)
     {
@@ -1411,41 +970,20 @@ static void fx_puff_ring4_spin_125(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        x = x * zoom / 256;
-        y = y * zoom / 256;
-        z = z * zoom / 256;
+        MODEL_SCALE(x, y, z, zoom);
 
-        s32 oldZ = z;
-        z = (oldZ * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * x) / 256;
-        x = (x * (gCosineTable[spin & 0xFF] / 64) + gSineTable[spin & 0xFF] / 64 * oldZ) / 256;
+        MODEL_ROTATE(z, x, spin);
 
-        s32 oldY = y;
-        y = (oldY * (gCosineTable[16] / 64) - gSineTable[16] / 64 * z) / 256;
-        z = (z * (gCosineTable[16] / 64) + gSineTable[16] / 64 * oldY) / 256;
+        MODEL_ROTATE(y, z, 16);
 
-        s32 oldX = x;
-        x = (oldX * (gCosineTable[48] / 64) - gSineTable[48] / 64 * y) / 256;
-        y = (y * (gCosineTable[48] / 64) + gSineTable[48] / 64 * oldX) / 256;
+        MODEL_ROTATE(x, y, 48);
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 3 / 4;
@@ -1477,10 +1015,7 @@ static void fx_puff_ring6_spin(PointModel *obj)
     u32 oamTaken;
     s32 i;
 
-    oam = obj->sprite->oamNodes;
-    partCount = sprite_count_parts(obj->sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
 
     for (i = 0; i < 6; i++)
     {
@@ -1488,37 +1023,18 @@ static void fx_puff_ring6_spin(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        x = x * zoom / 256;
-        y = y * zoom / 256;
-        z = z * zoom / 256;
+        MODEL_SCALE(x, y, z, zoom);
 
-        s32 oldZ = z;
-        z = (oldZ * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * x) / 256;
-        x = (x * (gCosineTable[spin & 0xFF] / 64) + gSineTable[spin & 0xFF] / 64 * oldZ) / 256;
+        MODEL_ROTATE(z, x, spin);
 
-        s32 oldY = y;
-        y = (oldY * (gCosineTable[12] / 64) - gSineTable[12] / 64 * z) / 256;
-        z = (z * (gCosineTable[12] / 64) + gSineTable[12] / 64 * oldY) / 256;
+        MODEL_ROTATE(y, z, 12);
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 3) / 4;
@@ -1542,10 +1058,7 @@ static void fx_puff_shrink_100(PointModel *obj)
     u32 oamTaken;
     s32 i;
 
-    oam = sprite->oamNodes;
-    partCount = sprite_count_parts(sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
     for (i = 0; i < 1; i++)
     {
@@ -1553,25 +1066,12 @@ static void fx_puff_shrink_100(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 
     age++;
     sprite->scaleX = 0x100 - age;
@@ -1593,10 +1093,7 @@ static void fx_puff_shrink_125(PointModel *obj)
     u32 oamTaken;
     s32 i;
 
-    oam = sprite->oamNodes;
-    partCount = sprite_count_parts(sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
     for (i = 0; i < 1; i++)
     {
@@ -1604,25 +1101,12 @@ static void fx_puff_shrink_125(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 
     age++;
     sprite->scaleX = 0x140 - age;
@@ -1644,10 +1128,7 @@ static void fx_puff_shrink_150(PointModel *obj)
     u32 oamTaken;
     s32 i;
 
-    oam = sprite->oamNodes;
-    partCount = sprite_count_parts(sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
     for (i = 0; i < 1; i++)
     {
@@ -1655,25 +1136,12 @@ static void fx_puff_shrink_150(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 
     age++;
     sprite->scaleX = 0x180 - age;
@@ -1695,10 +1163,7 @@ static void fx_puff_shrink_175(PointModel *obj)
     u32 oamTaken;
     s32 i;
 
-    oam = sprite->oamNodes;
-    partCount = sprite_count_parts(sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
     for (i = 0; i < 1; i++)
     {
@@ -1706,25 +1171,12 @@ static void fx_puff_shrink_175(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 
     age++;
     sprite->scaleX = 0x1C0 - age;
@@ -1750,10 +1202,7 @@ static void fx_star_ring5_spin_100(PointModel *obj)
     u32 oamTaken;
     s32 i;
 
-    oam = sprite->oamNodes;
-    partCount = sprite_count_parts(sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
     for (i = 0; i < 5; i++)
     {
@@ -1761,41 +1210,20 @@ static void fx_star_ring5_spin_100(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        x = x * zoom / 256;
-        y = y * zoom / 256;
-        z = z * zoom / 256;
+        MODEL_SCALE(x, y, z, zoom);
 
-        s32 oldZ = z;
-        z = (oldZ * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * x) / 256;
-        x = (x * (gCosineTable[spin & 0xFF] / 64) + gSineTable[spin & 0xFF] / 64 * oldZ) / 256;
+        MODEL_ROTATE(z, x, spin);
 
-        s32 oldY = y;
-        y = (oldY * (gCosineTable[16] / 64) - gSineTable[16] / 64 * z) / 256;
-        z = (z * (gCosineTable[16] / 64) + gSineTable[16] / 64 * oldY) / 256;
+        MODEL_ROTATE(y, z, 16);
 
-        s32 oldX = x;
-        x = (oldX * (gCosineTable[36] / 64) - gSineTable[36] / 64 * y) / 256;
-        y = (y * (gCosineTable[36] / 64) + gSineTable[36] / 64 * oldX) / 256;
+        MODEL_ROTATE(x, y, 36);
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 3 / 4;
@@ -1830,10 +1258,7 @@ static void fx_star_ring5_spin_175(PointModel *obj)
     u32 oamTaken;
     s32 i;
 
-    oam = sprite->oamNodes;
-    partCount = sprite_count_parts(sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
     for (i = 0; i < 5; i++)
     {
@@ -1841,41 +1266,20 @@ static void fx_star_ring5_spin_175(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        x = x * zoom / 256;
-        y = y * zoom / 256;
-        z = z * zoom / 256;
+        MODEL_SCALE(x, y, z, zoom);
 
-        s32 oldZ = z;
-        z = (oldZ * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * x) / 256;
-        x = (x * (gCosineTable[spin & 0xFF] / 64) + gSineTable[spin & 0xFF] / 64 * oldZ) / 256;
+        MODEL_ROTATE(z, x, spin);
 
-        s32 oldY = y;
-        y = (oldY * (gCosineTable[16] / 64) - gSineTable[16] / 64 * z) / 256;
-        z = (z * (gCosineTable[16] / 64) + gSineTable[16] / 64 * oldY) / 256;
+        MODEL_ROTATE(y, z, 16);
 
-        s32 oldX = x;
-        x = (oldX * (gCosineTable[36] / 64) - gSineTable[36] / 64 * y) / 256;
-        y = (y * (gCosineTable[36] / 64) + gSineTable[36] / 64 * oldX) / 256;
+        MODEL_ROTATE(x, y, 36);
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 3 / 4;
@@ -1910,10 +1314,7 @@ static void fx_star_ring5_spin_200(PointModel *obj)
     u32 oamTaken;
     s32 i;
 
-    oam = sprite->oamNodes;
-    partCount = sprite_count_parts(sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
     for (i = 0; i < 5; i++)
     {
@@ -1921,41 +1322,20 @@ static void fx_star_ring5_spin_200(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        x = x * zoom / 256;
-        y = y * zoom / 256;
-        z = z * zoom / 256;
+        MODEL_SCALE(x, y, z, zoom);
 
-        s32 oldZ = z;
-        z = (oldZ * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * x) / 256;
-        x = (x * (gCosineTable[spin & 0xFF] / 64) + gSineTable[spin & 0xFF] / 64 * oldZ) / 256;
+        MODEL_ROTATE(z, x, spin);
 
-        s32 oldY = y;
-        y = (oldY * (gCosineTable[16] / 64) - gSineTable[16] / 64 * z) / 256;
-        z = (z * (gCosineTable[16] / 64) + gSineTable[16] / 64 * oldY) / 256;
+        MODEL_ROTATE(y, z, 16);
 
-        s32 oldX = x;
-        x = (oldX * (gCosineTable[36] / 64) - gSineTable[36] / 64 * y) / 256;
-        y = (y * (gCosineTable[36] / 64) + gSineTable[36] / 64 * oldX) / 256;
+        MODEL_ROTATE(x, y, 36);
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 4 / 5;
@@ -1990,10 +1370,7 @@ static void fx_puff_ring5_spin_125(PointModel *obj)
     u32 oamTaken;
     s32 i;
 
-    oam = sprite->oamNodes;
-    partCount = sprite_count_parts(sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
     for (i = 0; i < 5; i++)
     {
@@ -2001,41 +1378,20 @@ static void fx_puff_ring5_spin_125(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        x = x * zoom / 256;
-        y = y * zoom / 256;
-        z = z * zoom / 256;
+        MODEL_SCALE(x, y, z, zoom);
 
-        s32 oldZ = z;
-        z = (oldZ * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * x) / 256;
-        x = (x * (gCosineTable[spin & 0xFF] / 64) + gSineTable[spin & 0xFF] / 64 * oldZ) / 256;
+        MODEL_ROTATE(z, x, spin);
 
-        s32 oldY = y;
-        y = (oldY * (gCosineTable[16] / 64) - gSineTable[16] / 64 * z) / 256;
-        z = (z * (gCosineTable[16] / 64) + gSineTable[16] / 64 * oldY) / 256;
+        MODEL_ROTATE(y, z, 16);
 
-        s32 oldX = x;
-        x = (oldX * (gCosineTable[32] / 64) - gSineTable[32] / 64 * y) / 256;
-        y = (y * (gCosineTable[32] / 64) + gSineTable[32] / 64 * oldX) / 256;
+        MODEL_ROTATE(x, y, 32);
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 
     zoom += zoomSpeed;
     zoomSpeed /= 2;
@@ -2070,10 +1426,7 @@ static void fx_puff_ring4_spin_150(PointModel *obj)
     u32 oamTaken;
     s32 i;
 
-    oam = sprite->oamNodes;
-    partCount = sprite_count_parts(sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
     for (i = 0; i < 4; i++)
     {
@@ -2081,41 +1434,20 @@ static void fx_puff_ring4_spin_150(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        x = x * zoom / 256;
-        y = y * zoom / 256;
-        z = z * zoom / 256;
+        MODEL_SCALE(x, y, z, zoom);
 
-        s32 oldZ = z;
-        z = (oldZ * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * x) / 256;
-        x = (x * (gCosineTable[spin & 0xFF] / 64) + gSineTable[spin & 0xFF] / 64 * oldZ) / 256;
+        MODEL_ROTATE(z, x, spin);
 
-        s32 oldY = y;
-        y = (oldY * (gCosineTable[16] / 64) - gSineTable[16] / 64 * z) / 256;
-        z = (z * (gCosineTable[16] / 64) + gSineTable[16] / 64 * oldY) / 256;
+        MODEL_ROTATE(y, z, 16);
 
-        s32 oldX = x;
-        x = (oldX * (gCosineTable[32] / 64) - gSineTable[32] / 64 * y) / 256;
-        y = (y * (gCosineTable[32] / 64) + gSineTable[32] / 64 * oldX) / 256;
+        MODEL_ROTATE(x, y, 32);
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 3 / 4;
@@ -2150,10 +1482,7 @@ static void fx_puff_ring5_spin_175(PointModel *obj)
     u32 oamTaken;
     s32 i;
 
-    oam = sprite->oamNodes;
-    partCount = sprite_count_parts(sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
     for (i = 0; i < 5; i++)
     {
@@ -2161,41 +1490,20 @@ static void fx_puff_ring5_spin_175(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        x = x * zoom / 256;
-        y = y * zoom / 256;
-        z = z * zoom / 256;
+        MODEL_SCALE(x, y, z, zoom);
 
-        s32 oldZ = z;
-        z = (oldZ * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * x) / 256;
-        x = (x * (gCosineTable[spin & 0xFF] / 64) + gSineTable[spin & 0xFF] / 64 * oldZ) / 256;
+        MODEL_ROTATE(z, x, spin);
 
-        s32 oldY = y;
-        y = (oldY * (gCosineTable[16] / 64) - gSineTable[16] / 64 * z) / 256;
-        z = (z * (gCosineTable[16] / 64) + gSineTable[16] / 64 * oldY) / 256;
+        MODEL_ROTATE(y, z, 16);
 
-        s32 oldX = x;
-        x = (oldX * (gCosineTable[32] / 64) - gSineTable[32] / 64 * y) / 256;
-        y = (y * (gCosineTable[32] / 64) + gSineTable[32] / 64 * oldX) / 256;
+        MODEL_ROTATE(x, y, 32);
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 3 / 4;
@@ -2228,10 +1536,7 @@ static void fx_puff_ring5_turn_small(PointModel *obj)
     u32 oamTaken;
     s32 i;
 
-    oam = obj->sprite->oamNodes;
-    partCount = sprite_count_parts(obj->sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
 
     for (i = 0; i < 5; i++)
     {
@@ -2239,39 +1544,20 @@ static void fx_puff_ring5_turn_small(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        x = x * zoom / 256;
-        y = y * zoom / 256;
-        z = z * zoom / 256;
+        MODEL_SCALE(x, y, z, zoom);
 
-        s32 oldZ = z;
-        z = (oldZ * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * x) / 256;
-        x = (x * (gCosineTable[spin & 0xFF] / 64) + gSineTable[spin & 0xFF] / 64 * oldZ) / 256;
+        MODEL_ROTATE(z, x, spin);
 
-        s32 oldY = y;
-        y = (oldY * (gCosineTable[32] / 64) - gSineTable[32] / 64 * z) / 256;
-        z = (z * (gCosineTable[32] / 64) + gSineTable[32] / 64 * oldY) / 256;
+        MODEL_ROTATE(y, z, 32);
 
         y -= 8 * ONE_PIXEL;
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 3) / 4;
@@ -2295,10 +1581,7 @@ static void fx_puff_ring5_turn_large(PointModel *obj)
     u32 oamTaken;
     s32 i;
 
-    oam = obj->sprite->oamNodes;
-    partCount = sprite_count_parts(obj->sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
 
     for (i = 0; i < 5; i++)
     {
@@ -2306,39 +1589,20 @@ static void fx_puff_ring5_turn_large(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        x = x * zoom / 256;
-        y = y * zoom / 256;
-        z = z * zoom / 256;
+        MODEL_SCALE(x, y, z, zoom);
 
-        s32 oldZ = z;
-        z = (oldZ * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * x) / 256;
-        x = (x * (gCosineTable[spin & 0xFF] / 64) + gSineTable[spin & 0xFF] / 64 * oldZ) / 256;
+        MODEL_ROTATE(z, x, spin);
 
-        s32 oldY = y;
-        y = (oldY * (gCosineTable[32] / 64) - gSineTable[32] / 64 * z) / 256;
-        z = (z * (gCosineTable[32] / 64) + gSineTable[32] / 64 * oldY) / 256;
+        MODEL_ROTATE(y, z, 32);
 
         y -= 8 * ONE_PIXEL;
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 3) / 4;
@@ -2362,10 +1626,7 @@ static void fx_puff_ring6_turn(PointModel *obj)
     u32 oamTaken;
     s32 i;
 
-    oam = obj->sprite->oamNodes;
-    partCount = sprite_count_parts(obj->sprite);
-    oamTaken = 0;
-    oam_nodes_copy(oam, partCount);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
 
     for (i = 0; i < 6; i++)
     {
@@ -2373,39 +1634,20 @@ static void fx_puff_ring6_turn(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        x = x * zoom / 256;
-        y = y * zoom / 256;
-        z = z * zoom / 256;
+        MODEL_SCALE(x, y, z, zoom);
 
-        s32 oldZ = z;
-        z = (oldZ * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * x) / 256;
-        x = (x * (gCosineTable[spin & 0xFF] / 64) + gSineTable[spin & 0xFF] / 64 * oldZ) / 256;
+        MODEL_ROTATE(z, x, spin);
 
-        s32 oldY = y;
-        y = (oldY * (gCosineTable[32] / 64) - gSineTable[32] / 64 * z) / 256;
-        z = (z * (gCosineTable[32] / 64) + gSineTable[32] / 64 * oldY) / 256;
+        MODEL_ROTATE(y, z, 32);
 
         y -= 8 * ONE_PIXEL;
 
-        if (obj->mirrored)
-            x = obj->x - x / 256;
-        else
-            x = obj->x + x / 256;
+        MODEL_PLACE(x, y, z, obj);
 
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
-
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);
-        if (!oamTaken)
-        {
-            oam = gActiveObjList->oamCur;
-            oamTaken = 1;
-        }
+        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
-    if (oamTaken)
-        gActiveObjList->oamCur = oam;
+    MODEL_END(oam, oamTaken);
 
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 3) / 4;
