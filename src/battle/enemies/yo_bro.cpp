@@ -117,10 +117,10 @@ static void yo_bro_yoyo_throw(Actor *obj)
 }
 
 /* Yo Bro throws his yo-yo at the bro, who has to jump over it. With an argument he only pretends to. */
-u32 yo_bro_yoyo_start(Actor *obj)
+bool yo_bro_yoyo_start(Actor *obj)
 {
     obj->state = obj->work[PICK_VARIANT] != 0 ? yo_bro_yoyo_feint : yo_bro_yoyo_wind_up;
-    return 1;
+    return true;
 }
 
 static void yo_bro_yoyo_wind_up(Actor *obj)

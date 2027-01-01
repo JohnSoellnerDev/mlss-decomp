@@ -24,11 +24,25 @@
 
 #define HITBOX_SOUL_HAND_STRIKES 0x18CE
 
-extern const u32 gSoulBallSpeeds[];
-extern const u16 gSoulBallStartX[];
-extern const u16 gSoulBallStartY[];
-extern const u16 gSoulBallStartHeights[];
-extern const u32 gSoulBallTurns[];
+extern const u16 gSoulBallStartX[] = {
+#include "data/battle/enemies/cackletta_soul_ball/gSoulBallStartX.inc"
+};
+
+extern const u16 gSoulBallStartY[] = {
+#include "data/battle/enemies/cackletta_soul_ball/gSoulBallStartY.inc"
+};
+
+extern const u16 gSoulBallStartHeights[] = {
+#include "data/battle/enemies/cackletta_soul_ball/gSoulBallStartHeights.inc"
+};
+
+extern const u32 gSoulBallSpeeds[] = {
+#include "data/battle/enemies/cackletta_soul_ball/gSoulBallSpeeds.inc"
+};
+
+extern const u32 gSoulBallTurns[] = {
+#include "data/battle/enemies/cackletta_soul_ball/gSoulBallTurns.inc"
+};
 
 #define SOUL_ARM_NODES 4
 

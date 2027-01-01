@@ -45,7 +45,12 @@
 
 CartGame *gCartGame;
 
-extern const CartLevel gCartLevels[];
+#include "data/minigame/cart_game/gCartLevels_refs.inc"
+
+CartLevel gCartLevels[] = {
+#include "data/minigame/cart_game/gCartLevels.inc"
+};
+
 extern const u8 gCartPaletteBright[];
 
 class TileRing;

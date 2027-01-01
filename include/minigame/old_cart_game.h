@@ -287,7 +287,7 @@ public:
 extern OldCartLines *gOldCartLines;
 extern OldCartGame *gOldCartGame;
 
-extern const CartLevel gOldCartLevels[];
+extern CartLevel gOldCartLevels[];
 
 enum OldGroundBatState
 {

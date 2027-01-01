@@ -67,7 +67,11 @@ enum HoleSpotByte
     HOLE_NEXT,
 };
 
-extern const u8 *gHoleSpots[2][18];
+#include "data/battle/enemies/cackletta_holes/gHoleSpots_refs.inc"
+
+const u8 *gHoleSpots[2][18] = {
+#include "data/battle/enemies/cackletta_holes/gHoleSpots.inc"
+};
 
 static void hole_open(Actor *obj);
 static void hero_fall_into_hole(Actor *obj);
@@ -370,12 +374,12 @@ static void hero_drop_from_hole(Actor *obj)
     }
 }
 
-u32 cackletta_holes(Actor *obj)
+bool cackletta_holes(Actor *obj)
 {
     obj->savedState = NULL;
     obj->state = cackletta_holes_start;
     obj->motionSpeed = 0x100;
-    return 1;
+    return true;
 }
 
 static void cackletta_holes_start(Actor *obj)

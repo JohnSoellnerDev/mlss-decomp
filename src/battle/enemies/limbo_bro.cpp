@@ -198,10 +198,10 @@ static void limbo_bro_light_burn(Actor *obj)
 
 /* Limbo Bro limbos up to the bro and lights a fire under him with the torch: the bro has to jump. The way
  * there is the one of limbo_bro_ram_*. */
-u32 limbo_bro_light_start(Actor *obj)
+bool limbo_bro_light_start(Actor *obj)
 {
     obj->state = limbo_bro_light_prepare;
-    return 1;
+    return true;
 }
 
 static void limbo_bro_light_prepare(Actor *obj)
@@ -322,10 +322,10 @@ static void limbo_bro_ram_come_back(Actor *obj)
 
 /* Limbo Bro limbos up to the bro and rams him: in his way to the left he can be hit with the hammer. With an
  * argument he falls over once on the way, which spoils the timing. */
-u32 limbo_bro_ram_start(Actor *obj)
+bool limbo_bro_ram_start(Actor *obj)
 {
     obj->state = limbo_bro_ram_prepare;
-    return 1;
+    return true;
 }
 
 static void limbo_bro_light_fall(Actor *obj)

@@ -17,7 +17,7 @@
  *
  * There are 308 of these effects. Each has a step (fx_white_disc_grow), which draws the model where its
  * state says and moves the state on by a frame, a function in gEffectRoutineTable that starts it
- * (spawn_fx_white_disc_grow) and a start state (gFxWhiteDiscGrowStart). The state is the locals that are
+ * (spawn_fx_white_disc_grow) in its start state. The state is the locals that are
  * read from obj->data; sizes, zooms and offsets in it are 8.8 fixed point, too. The names say what is
  * drawn, how many pieces of it and how they move. The arrangements of the pieces:
  *   pair    two pieces, left and right

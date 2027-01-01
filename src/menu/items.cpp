@@ -13,18 +13,6 @@
 #include "system/party.h"
 #include "system/ram_routines.h"
 
-/* What a hit block drops: one of two rewards, each a kind and an amount */
-struct DropRoll
-{
-    u32 chance  : 2; /* of the first one, 0-3 */
-    u32 item1   : 4;
-    u32 amount1 : 7;
-    u32 item2   : 4;
-    u32 amount2 : 7;
-};
-
-extern const DropRoll gDropRollTable[];
-
 #define ITEM_STAT_NONE 0xFF /* no stat was chosen */
 
 /* Rolls which of its two drops a block gives, and gives it. Two kinds have one for Mario and one for Luigi,

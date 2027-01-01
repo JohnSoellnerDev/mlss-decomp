@@ -217,10 +217,10 @@ static void wiggler_run_slow_over(Actor *self)
  * Starts of the runs, and jumps on the body
  * ========================================================================== */
 
-u32 wiggler_run_slow_start(Actor *self)
+bool wiggler_run_slow_start(Actor *self)
 {
     self->state = wiggler_run_slow_approach;
-    return 1;
+    return true;
 }
 
 static void wiggler_run_slow_approach(Actor *self)
@@ -232,16 +232,16 @@ static void wiggler_run_slow_approach(Actor *self)
     self->state = wiggler_run_slow_come;
 }
 
-u32 wiggler_run_start(Actor *self)
+bool wiggler_run_start(Actor *self)
 {
     self->state = wiggler_run_approach;
-    return 1;
+    return true;
 }
 
-u32 wiggler_stamp_start(Actor *self)
+bool wiggler_stamp_start(Actor *self)
 {
     self->state = wiggler_stamp_rear_up;
-    return 1;
+    return true;
 }
 
 static s32 wiggler_part_contact_jump(Actor *body, Actor *partner, s32 face)

@@ -8,21 +8,6 @@
 #include "struct/map_units.h"
 #include "struct/room.h"
 
-/* The second body of an enemy, in pixels. All in bytes, as it need not be aligned; a zero sprite ends the
- * table. */
-struct EnemyBodyDef
-{
-    /* 00 */ u8 sprite[2]; /* of the enemy that has it */
-    /* 02 */ u8 boxWidth;
-    /* 03 */ u8 boxHeight;
-    /* 04 */ u8 boxDepth;
-    /* 05 */ u8 tileBoxWidth;
-    /* 06 */ u8 tileBoxHeight;
-    /* 07 */ u8 tileBoxDepth;
-    /* 08 */ u8 shadowKind; /* not used, see enemy_body_load_def */
-} __attribute__((packed));
-
-extern const EnemyBodyDef gEnemyBodyDefs[];
 extern RoomZoneTable *const gRoomZoneTables[];
 extern u8 *const gRoomBlockTables[];
 

@@ -49,11 +49,20 @@ enum AreaField
 };
 
 static AreaEntry gCurAreaEntry;
-struct MapTile;
-extern RoomExit *const gRoomExits[];
-extern MapTile gMapTileOutside[];
+
+MapTile gMapTileOutside[] = {
+#include "data/field/field_map_load/gMapTileOutside.inc"
+};
+
+s16 gDriftX[] = {
+#include "data/field/field_map_load/gDriftX.inc"
+};
+
+s16 gDriftY[] = {
+#include "data/field/field_map_load/gDriftY.inc"
+};
+
 extern const u32 gCollisionGrids[];
-extern const MapTile *const gMapGridTiles[];
 
 #define AREA_TABLE_END 0xFF
 

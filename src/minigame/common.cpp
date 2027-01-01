@@ -27,27 +27,84 @@
 
 #define MINI_OBJ_ANIM_JUMP_DOWN 3
 
-extern u8 gMiniObjDefaultFrames[];
-extern const s16 *const gNumberLabelPlaceScripts[4];
-extern const s16 *const gMissMarkPlaceScripts[2][3];
-extern const s16 gMissMarkShowScript[];
-extern s16 gNumberLabelTextRecords[];
-extern s16 gNumberLabelOtherTextRecords[];
-extern const s16 gNumberLabelShowScript[];
+const s16 gMiniObjEndScript[] = {
+#include "data/minigame/common/gMiniObjEndScript.inc"
+};
+
+const u8 gMiniObjDefaultFrames[] = {
+#include "data/minigame/common/gMiniObjDefaultFrames.inc"
+};
+
+const s16 gBannerLevelNameScript[] = {
+#include "data/minigame/common/gBannerLevelNameScript.inc"
+};
+
+const s16 gBannerClearScript[] = {
+#include "data/minigame/common/gBannerClearScript.inc"
+};
+
+const s16 gBannerLevelNumberScript[] = {
+#include "data/minigame/common/gBannerLevelNumberScript.inc"
+};
+
+const s16 gBannerLevelNameRecords[] = {
+#include "data/minigame/common/gBannerLevelNameRecords.inc"
+};
+
+const s16 gBannerClearRecords[] = {
+#include "data/minigame/common/gBannerClearRecords.inc"
+};
+
+const s16 gBannerLevelNumberRecords[] = {
+#include "data/minigame/common/gBannerLevelNumberRecords.inc"
+};
+
+const s16 gObjGroup5001ClassRecs[] = {
+#include "data/minigame/common/gObjGroup5001ClassRecs.inc"
+};
+
+#include "data/minigame/common/gMissMarkShowScript_refs.inc"
+
+const s16 gMissMarkShowScript[] = {
+#include "data/minigame/common/gMissMarkShowScript.inc"
+};
+
+const s16 gMissMarkTakeScript[] = {
+#include "data/minigame/common/gMissMarkTakeScript.inc"
+};
+
+const s16 gNumberLabelTextRecords[] = {
+#include "data/minigame/common/gNumberLabelTextRecords.inc"
+};
+
+const s16 gNumberLabelOtherTextRecords[] = {
+#include "data/minigame/common/gNumberLabelOtherTextRecords.inc"
+};
+
+#include "data/minigame/common/gNumberLabelShowScript_refs.inc"
+
+const s16 gNumberLabelShowScript[] = {
+#include "data/minigame/common/gNumberLabelShowScript.inc"
+};
+
+const s16 gNumberLabelHideScript[] = {
+#include "data/minigame/common/gNumberLabelHideScript.inc"
+};
+
+const s16 *gMissMarkPlaceScripts[2][3] = {
+#include "data/minigame/common/gMissMarkPlaceScripts.inc"
+};
+
 static u32 gLerpRandSeed;
 static s16 gScriptGates;
 
-extern s16 gBannerLevelNameRecords[];
-extern s16 gBannerLevelNumberRecords[];
-extern const s16 gBannerLevelNameScript[];
-extern const s16 gBannerLevelNumberScript[];
-extern const s16 gMiniObjEndScript[];
-extern const s16 gMissMarkTakeScript[];
+const s16 *gNumberLabelFlashScripts[] = {
+#include "data/minigame/common/gNumberLabelFlashScripts.inc"
+};
 
-extern const s16 *gNumberLabelFlashScripts[];
-extern const s16 gBannerClearScript[];
-extern const s16 gNumberLabelHideScript[];
-extern const s16 gBannerClearRecords[];
+const s16 *gNumberLabelPlaceScripts[4] = {
+#include "data/minigame/common/gNumberLabelPlaceScripts.inc"
+};
 
 /* ==========================================================================
  * Small helpers: vectors, random numbers and VRAM

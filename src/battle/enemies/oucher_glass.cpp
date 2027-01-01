@@ -123,10 +123,10 @@ static void oucher_glass_drop_release(Actor *obj)
     obj->state = oucher_glass_drop_wait;
 }
 
-s32 oucher_glass_drop(Actor *obj)
+bool oucher_glass_drop(Actor *obj)
 {
     obj->state = oucher_glass_drop_start;
-    return 1;
+    return true;
 }
 
 static void oucher_glass_drop_start(Actor *obj)
@@ -177,10 +177,10 @@ static void glass_fist_rise(Actor *obj)
     }
 }
 
-s32 oucher_glass_fist(Actor *obj)
+bool oucher_glass_fist(Actor *obj)
 {
     obj->state = oucher_glass_fist_start;
-    return 1;
+    return true;
 }
 
 static void oucher_glass_fist_start(Actor *obj)

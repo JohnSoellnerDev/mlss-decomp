@@ -399,7 +399,7 @@ static void virus_infect_fly_back(Actor *obj)
     }
 }
 
-u32 blue_virus_infect(Actor *obj)
+bool blue_virus_infect(Actor *obj)
 {
     obj->work[AIM_VARIANT] = VIRUS_BLUE;
 
@@ -409,10 +409,10 @@ u32 blue_virus_infect(Actor *obj)
         obj->work[AIM_HERO] = PARTY_LUIGI;
 
     obj->state = virus_infect_start;
-    return 1;
+    return true;
 }
 
-u32 red_virus_infect(Actor *obj)
+bool red_virus_infect(Actor *obj)
 {
     obj->work[AIM_VARIANT] = VIRUS_RED;
 
@@ -422,10 +422,10 @@ u32 red_virus_infect(Actor *obj)
         obj->work[AIM_HERO] = PARTY_LUIGI;
 
     obj->state = virus_infect_start;
-    return 1;
+    return true;
 }
 
-u32 yellow_virus_infect(Actor *obj)
+bool yellow_virus_infect(Actor *obj)
 {
     obj->work[AIM_VARIANT] = VIRUS_YELLOW;
 
@@ -435,7 +435,7 @@ u32 yellow_virus_infect(Actor *obj)
         obj->work[AIM_HERO] = PARTY_LUIGI;
 
     obj->state = virus_infect_start;
-    return 1;
+    return true;
 }
 
 static void virus_infect_start(Actor *obj)

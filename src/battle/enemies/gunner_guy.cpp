@@ -245,7 +245,7 @@ static void gunner_guy_fire(Actor *obj)
     }
 }
 
-u32 gunner_guy_fire_bullet(Actor *obj)
+bool gunner_guy_fire_bullet(Actor *obj)
 {
     obj->work[CHARGE_VARIANT] = SHOT_BULLET;
 
@@ -256,14 +256,14 @@ u32 gunner_guy_fire_bullet(Actor *obj)
     }
 
     obj->state = gunner_guy_call_helper;
-    return 1;
+    return true;
 }
 
-u32 gunner_guy_fire_ball(Actor *obj)
+bool gunner_guy_fire_ball(Actor *obj)
 {
     obj->work[CHARGE_VARIANT] = SHOT_CANNON_BALL;
     obj->state = gunner_guy_call_helper;
-    return 1;
+    return true;
 }
 
 static void gunner_guy_arrive(Actor *obj)

@@ -35,8 +35,6 @@ void sprite_list_push(Sprite *node);
 void sprite_list_remove(Sprite *node);
 Sprite *sprite_create(u16 id, u32 variant, u32 attr, u32 mode);
 
-extern s16 gLightShapePoints[];
-
 /* sprite_set_action: the action the actor rests in (Actor.restAction) */
 #define REST_ACTION (-1)
 
@@ -47,5 +45,13 @@ extern s16 gLightShapePoints[];
 /* and instead of the number of a sprite: the one it shows, or its usual one */
 #define SAME_SPRITE 0
 #define OWN_SPRITE  (-1)
+
+/* The boxes: for each sprite rows of 9 bytes, which are the frame (-1 ends the sprite's rows), the box, an
+ * unused byte and whether this is the frame's last box. The offsets say where the rows of a sprite start, -1:
+ * none. */
+extern s16 gBroBoxOffsets[];
+extern s8 gBroBoxes[];
+extern s16 gEnemyBoxOffsets[];
+extern s8 gEnemyBoxes[];
 
 #endif /* GUARD_BATTLE_BATTLE_DRAW_H */

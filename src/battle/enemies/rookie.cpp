@@ -240,10 +240,10 @@ u32 rookie_random(Actor *obj)
     return 1;
 }
 
-u32 rookie_fire(Actor *obj)
+bool rookie_fire(Actor *obj)
 {
     obj->state = rookie_fire_start;
-    return 1;
+    return true;
 }
 
 static void rookie_fire_start(Actor *obj)
@@ -304,10 +304,10 @@ static void rookie_fire_end(Actor *obj)
     }
 }
 
-u32 rookie_jump_fire(Actor *obj)
+bool rookie_jump_fire(Actor *obj)
 {
     obj->state = rookie_jump_fire_start;
-    return 1;
+    return true;
 }
 
 static void rookie_jump_fire_start(Actor *obj)
@@ -350,10 +350,10 @@ static void rookie_jump_fire_jump(Actor *obj)
 }
 
 /* The argument: the gravity of the hammer. */
-u32 rookie_hammer(Actor *obj)
+bool rookie_hammer(Actor *obj)
 {
     obj->state = rookie_hammer_start;
-    return 1;
+    return true;
 }
 
 static void rookie_hammer_start(Actor *obj)
@@ -382,10 +382,10 @@ static void rookie_hammer_swing(Actor *obj)
 }
 
 /* The argument: the gravity of the hammer. */
-u32 rookie_jump_hammer(Actor *obj)
+bool rookie_jump_hammer(Actor *obj)
 {
     obj->state = rookie_jump_hammer_start;
-    return 1;
+    return true;
 }
 
 static void rookie_jump_hammer_start(Actor *obj)

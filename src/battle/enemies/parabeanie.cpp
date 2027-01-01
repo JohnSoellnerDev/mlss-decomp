@@ -126,10 +126,10 @@ u32 parabeanie_random(Actor *obj)
 }
 
 /* It dives at the hero from the air. */
-u32 parabeanie_swoop(Actor *obj)
+bool parabeanie_swoop(Actor *obj)
 {
     obj->state = parabeanie_swoop_start;
-    return 1;
+    return true;
 }
 
 static void parabeanie_swoop_start(Actor *obj)
@@ -165,10 +165,10 @@ static void parabeanie_swoop_aim(Actor *obj)
 }
 
 /* It lands in front of the hero and runs at them. */
-u32 parabeanie_dash(Actor *obj)
+bool parabeanie_dash(Actor *obj)
 {
     obj->state = parabeanie_dash_start;
-    return 1;
+    return true;
 }
 
 static void parabeanie_swoop_go_home(Actor *obj)

@@ -38,7 +38,7 @@ static void mario_hand_good_rest(Actor *self);
 static void mario_hand_good_end(Actor *self);
 static void mario_hand_good_return(Actor *self);
 
-s32 mario_hand_start(Actor *self)
+bool mario_hand_start(Actor *self)
 {
     BroStats *stats = gParty->bros - (self->part->id + 1);
 
@@ -62,7 +62,7 @@ s32 mario_hand_start(Actor *self)
     luigi->pos.count = 0;
     mario->pos.count = 0;
     heroes_draw_in_front(target);
-    return 1;
+    return true;
 }
 
 /* The weight changes the speed at random here: 0.4 to 0.7 times the normal one when Mario is heavy, 1.5 to

@@ -40,7 +40,10 @@
 World *gWorld;
 BattleWork *gWorkBuf;
 
-extern const u8 gRoomBattleBackgrounds[];
+const u8 gRoomBattleBackgrounds[] = {
+#include "data/battle/battle_task/gRoomBattleBackgrounds.inc"
+};
+
 static void (*gBattleFrameFunc)(void);
 
 static void battle_init(void);

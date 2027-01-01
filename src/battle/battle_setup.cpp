@@ -50,8 +50,6 @@
 #include "system/task.h"
 #include "system/unpack.h"
 
-extern const BattleGfxSizes gBattleGfxSizes[];
-extern u16 gItemSpriteList[];
 struct SpriteNode;
 
 /* Ends the single ids of a preload list. */

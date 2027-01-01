@@ -5,6 +5,6 @@
 
 struct Actor;
 
-u32 chomp_bro_throw(Actor *obj);
+bool chomp_bro_throw(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_CHOMP_BRO_H */

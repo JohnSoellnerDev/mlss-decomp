@@ -35,19 +35,32 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
-extern s8 *gBroDoingByAction[];
-
-/* [enum GlowPlace][direction]: x, y and depth of the glow at a bro's hand */
-extern u8 gAuxOffsetTable[];
+#include "data/field/bros/bro/gBroTouchableKinds_refs.inc"
 
 /* What a bro can touch during each action (enum BroAction), for the one in front and the one behind: bits for
  * Bro.meetsChars and the ones after it */
-extern u8 *gBroTouchableKinds[];
+u8 *gBroTouchableKinds[] = {
+#include "data/field/bros/bro/gBroTouchableKinds.inc"
+};
+
+#include "data/field/bros/bro/gBroDoingByAction_refs.inc"
+
+s8 *gBroDoingByAction[] = {
+#include "data/field/bros/bro/gBroDoingByAction.inc"
+};
+
+/* [enum GlowPlace][direction]: x, y and depth of the glow at a bro's hand */
+u8 gAuxOffsetTable[] = {
+#include "data/field/bros/bro/gAuxOffsetTable.inc"
+};
 
 #define MEETS_BOARDS 2
 
-extern const u16 gTableCornerMask;
-extern const u8 gTableDirClass[];
+u16 gTableCornerMask = 0x953E;
+
+u8 gTableDirClass[] = {
+#include "data/field/bros/bro/gTableDirClass.inc"
+};
 
 /* The height of the lower part of a sprite, which has a priority of its own (prio1) */
 #define LOWER_PART 16
@@ -70,14 +83,6 @@ enum Tapers
     TAPERS_BRO
 };
 
-/* Per direction: the side that counts as blocked when only the back left, back right, front left or front
- * right corner is (enum BoxCorner) */
-extern const u8 gTileFacingDirATable[];
-
-extern const u8 gTileFacingDirBTable[];
-extern const u8 gTileFacingDirCTable[];
-extern const u8 gTileFacingDirDTable[];
-
 /* No ceiling found yet */
 #define NO_CEILING 0x00FFFFFF
 
@@ -90,13 +95,6 @@ extern const u8 gTileFacingDirDTable[];
 
 struct MapTile;
 class FieldMap;
-
-/* The areas the hammer and the hand reach, one for enemies and one for other objects: for each direction
- * left, right, back and front, from the bro's position */
-extern const s16 gBoxOffsetTable[][32];
-
-extern const u8 gDirFrontSides[];
-extern const u8 gDirRearSides[];
 
 /* whether an area overlaps the ground area of an object */
 static s32 area_hits_obj(FieldObj *other, s32 left, s32 right, s32 back, s32 front)
@@ -115,32 +113,91 @@ static s32 area_hits_obj(FieldObj *other, s32 left, s32 right, s32 back, s32 fro
     return 1;
 }
 
-extern const s16 gProbeRows[][8][6];
-extern const u8 gShotProbePoints[];
-
 /* gFrameAttrTable row for eight directions with mirrored ones sharing frames
    (see FieldObj::set_dir_anim): frame in bits 0-6, drawn flipped in bit 7. */
 #define FRAME_ATTR_8DIR_MIRRORED 0x20
 
-extern const u16 gAttachedSpriteProtoTable[];
-
 /* From the animation of a flying shot to that of its splash */
 #define SHOT_SPLASH 5
 
-extern const s16 gAttachedSpriteZOffsetTable[];
 extern const u8 gPartShapeRow00[];
-extern const u16 gAttachedSpriteSpeedTable[];
-extern const s16 gDirectionStepVectors[];
-extern const s16 gAttachedSpriteLimitTable[];
-extern const s16 gAttachedSpriteOffsetTable[];
-extern const u8 gSpriteFlipTable[];
-
-/* The steps for each of the eight directions of the flight */
-extern const s8 gWallSnapCommandTable[];
+extern s16 gDirectionStepVectors[];
 
 #define MAX_HEIGHT 0xFFFFFF
 
-extern const u8 gFacingTable[]; /* Bro.slowdown by direction and FieldObj.slopeDir */
+/* Bro.slowdown by direction and FieldObj.slopeDir */
+u8 gFacingTable[] = {
+#include "data/field/bros/bro/gFacingTable.inc"
+};
+
+/* Per direction: the side that counts as blocked when only the back left, back right, front left or front
+ * right corner is (enum BoxCorner) */
+u8 gTileFacingDirATable[] = {
+#include "data/field/bros/bro/gTileFacingDirATable.inc"
+};
+
+u8 gTileFacingDirBTable[] = {
+#include "data/field/bros/bro/gTileFacingDirBTable.inc"
+};
+
+u8 gTileFacingDirCTable[] = {
+#include "data/field/bros/bro/gTileFacingDirCTable.inc"
+};
+
+u8 gTileFacingDirDTable[] = {
+#include "data/field/bros/bro/gTileFacingDirDTable.inc"
+};
+
+/* The areas the hammer and the hand reach, one for enemies and one for other objects: for each direction
+ * left, right, back and front, from the bro's position */
+s16 gBoxOffsetTable[][32] = {
+#include "data/field/bros/bro/gBoxOffsetTable.inc"
+};
+
+u8 gDirFrontSides[] = {
+#include "data/field/bros/bro/gDirFrontSides.inc"
+};
+
+u8 gDirRearSides[] = {
+#include "data/field/bros/bro/gDirRearSides.inc"
+};
+
+s16 gProbeRows[][8][6] = {
+#include "data/field/bros/bro/gProbeRows.inc"
+};
+
+u8 gShotProbePoints[] = {
+#include "data/field/bros/bro/gShotProbePoints.inc"
+};
+
+u16 gAttachedSpriteProtoTable[] = {
+#include "data/field/bros/bro/gAttachedSpriteProtoTable.inc"
+};
+
+u16 gAttachedSpriteSpeedTable[] = {
+#include "data/field/bros/bro/gAttachedSpriteSpeedTable.inc"
+};
+
+s16 gAttachedSpriteLimitTable[] = {
+#include "data/field/bros/bro/gAttachedSpriteLimitTable.inc"
+};
+
+u8 gSpriteFlipTable[] = {
+#include "data/field/bros/bro/gSpriteFlipTable.inc"
+};
+
+s16 gAttachedSpriteZOffsetTable[] = {
+#include "data/field/bros/bro/gAttachedSpriteZOffsetTable.inc"
+};
+
+s16 gAttachedSpriteOffsetTable[] = {
+#include "data/field/bros/bro/gAttachedSpriteOffsetTable.inc"
+};
+
+/* The steps for each of the eight directions of the flight */
+s8 gWallSnapCommandTable[] = {
+#include "data/field/bros/bro/gWallSnapCommandTable.inc"
+};
 
 /* ==========================================================================
  * A bro's state and his sprites

@@ -5,7 +5,7 @@
 
 struct Actor;
 
-s32 puffer_cheep_leap(Actor *obj);
-s32 cheep_cheep_leap(Actor *obj);
+bool puffer_cheep_leap(Actor *obj);
+bool cheep_cheep_leap(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_CHEEP_CHEEP_H */

@@ -68,7 +68,13 @@ static s32 dma_queue_fill_gap(DmaQueueEntry *e, s32 i)
     return j;
 }
 
-extern const u16 gKeyRepeatMaskPairs[];
+u16 gKeyRepeatMaskPairs[] = {
+#include "data/system/main/gKeyRepeatMaskPairs.inc"
+};
+
+IoShadow *gIoShadowUnused = (IoShadow *)EWRAM_START;
+
+IoShadow *gBgRequestPtr = (IoShadow *)EWRAM_START;
 
 /* The d-pad, one direction a quarter turn from the next */
 enum

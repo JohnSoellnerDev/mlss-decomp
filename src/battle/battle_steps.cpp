@@ -70,16 +70,24 @@
 
 #define REGEN_BP 2
 
-extern BrosAttack gMarioBrosAttacks[];
-extern BrosAttack gLuigiBrosAttacks[];
+#include "data/battle/battle_steps/gStatusTextPtrs_refs.inc"
 
-extern u8 **const gCommandNames[]; /* the names of the commands, by language */
-extern u8 **gBroNames[];
+u8 *gStatusTextPtrs[] = {
+#include "data/battle/battle_steps/gStatusTextPtrs.inc"
+};
+
+#include "data/battle/battle_steps/gBroNames_refs.inc"
+
+u8 **gBroNames[] = {
+#include "data/battle/battle_steps/gBroNames.inc"
+};
 
 /* x of a mark that is not shown */
 #define MARK_NOWHERE 0x80000000
 
-extern u8 **gHeroMenuTextA[];
+u8 **gHeroMenuTextA[] = {
+#include "data/battle/battle_steps/gHeroMenuTextA.inc"
+};
 
 #define MAX_EXP 999999U
 
@@ -88,7 +96,24 @@ extern u8 **gHeroMenuTextA[];
 
 #define LABEL_DIM 0x9000
 
-extern u8 **gNoRewardTexts[];
+u8 **gNoRewardTexts[] = {
+#include "data/battle/battle_steps/gNoRewardTexts.inc"
+};
+
+u8 **gTextLangTable[] = {
+#include "data/battle/battle_steps/gTextLangTable.inc"
+};
+
+/* the names of the commands, by language */
+u8 **gCommandNames[] = {
+#include "data/battle/battle_steps/gCommandNames.inc"
+};
+
+#include "data/battle/battle_steps/gBlockGameHelpPtrs_refs.inc"
+
+void *gBlockGameHelpPtrs[] = {
+#include "data/battle/battle_steps/gBlockGameHelpPtrs.inc"
+};
 
 /* result_count_add: no x for the arrow */
 #define ARROW_LEFT_OF_GAIN -1234
@@ -295,9 +320,24 @@ static TaskNode *level_number_add(s32 level)
 #define FACTOR_1_3 0x14C
 
 struct Actor;
-extern void *const gHintControls[];
-extern void *const gHintControlsOneBlock[];
-extern void *const *gHintTexts[][3];
+
+void *gHintControls[] = {
+#include "data/battle/battle_steps/gHintControls.inc"
+};
+
+void *gHintControlsOneBlock[] = {
+#include "data/battle/battle_steps/gHintControlsOneBlock.inc"
+};
+
+#include "data/battle/battle_steps/gUnk_083BC2CC_refs.inc"
+
+void *gUnk_083BC2CC[] = {
+#include "data/battle/battle_steps/gUnk_083BC2CC.inc"
+};
+
+void *const *gHintTexts[][3] = {
+#include "data/battle/battle_steps/gHintTexts.inc"
+};
 
 /* Actions of SPRITE_EMOTE; gEmoteDurations has their times */
 enum HintEmote

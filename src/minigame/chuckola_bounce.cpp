@@ -322,18 +322,39 @@ public:
 
 #define TIME_BAR_ANIM_RUN 1
 
-extern const s16 gChuckorokWaitScript[];
+const u8 gChuckolaFieldMap[] = {
+#include "data/minigame/chuckola_bounce/gChuckolaFieldMap.inc"
+};
+
+const u8 gChuckolaFloorMap[] = {
+#include "data/minigame/chuckola_bounce/gChuckolaFloorMap.inc"
+};
+
+const u8 gChuckolaTiles[] = {
+#include "data/minigame/chuckola_bounce/gChuckolaTiles.inc"
+};
+
+const u8 gChuckolaPalettes[] = {
+#include "data/minigame/chuckola_bounce/gChuckolaPalettes.inc"
+};
+
+const u8 gChuckolaPalettesBright[] = {
+#include "data/minigame/chuckola_bounce/gChuckolaPalettesBright.inc"
+};
 
 /* The step (x, z) of a frame for each combination of the d-pad's keys, DPAD_... >> 4 */
-extern const s16 gChuckolaDirectionSteps[][2];
+const s16 gChuckolaDirectionSteps[][2] = {
+#include "data/minigame/chuckola_bounce/gChuckolaDirectionSteps.inc"
+};
 
-extern const s16 gCounterSpriteRecordByLang[];
+const s16 gChuckorokWaitScript[] = {
+#include "data/minigame/chuckola_bounce/gChuckorokWaitScript.inc"
+};
 
-extern const u8 gChuckolaTiles[];
-extern const u8 gChuckolaFieldMap[];
-extern const u8 gChuckolaFloorMap[];
-extern const u8 gChuckolaPalettesBright[];
-extern const u8 gChuckolaPalettes[];
+const s16 gCounterSpriteRecordByLang[] = {
+#include "data/minigame/chuckola_bounce/gCounterSpriteRecordByLang.inc"
+};
+
 static s16 (*gHBlankScrollRows)[2];
 
 /* Places a brother at his end of the line, and turns him. After a hit he blinks and shows animation anim + 1

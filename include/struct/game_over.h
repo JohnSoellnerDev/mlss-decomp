@@ -2,6 +2,7 @@
 #define GUARD_STRUCT_GAME_OVER_H
 
 #include "global.h"
+#include "struct/room.h"
 #include "struct/task.h"
 
 class GameOverDrawTask;
@@ -50,5 +51,14 @@ enum GameOverState
     GAME_OVER_LOAD_SAVE, /* after a fade out */
     GAME_OVER_GO_ON
 };
+
+/* One choice of a Game Over screen (gGameOverChoices[style]). */
+struct GameOverChoice
+{
+    RoomExit exit; /* where it goes on */
+    u8 **text;     /* one per language */
+};
+
+extern GameOverChoice *gGameOverChoices[];
 
 #endif /* GUARD_STRUCT_GAME_OVER_H */

@@ -5,7 +5,7 @@
 
 struct Actor;
 
-u32 time_bob_omb_run_and_explode(Actor *obj);
-u32 bob_omb_run_and_explode(Actor *obj);
+bool time_bob_omb_run_and_explode(Actor *obj);
+bool bob_omb_run_and_explode(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_BOB_OMB_H */

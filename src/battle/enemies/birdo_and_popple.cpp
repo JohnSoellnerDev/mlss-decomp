@@ -111,7 +111,7 @@ enum BirdoSound
     SE_BIRDO_LAY_EGG = 0x13B
 };
 
-/* Popple's invisible hammer in gLightShapePoints */
+/* Popple's invisible hammer in gEffectScriptTable */
 #define HITBOX_POPPLE_HAMMER 0x17D2
 
 /* What the object of a shot (targetX) and work[SEQUENCE_ROW] say about the hero it is for: one more than in
@@ -149,7 +149,9 @@ static u8 gBirdoVolleyStep;
 
 #define VOLLEY_END 0xFF
 
-extern const u8 gBirdoVolleyOrders[];
+u8 gBirdoVolleyOrders[] = {
+#include "data/battle/enemies/birdo_and_popple/gBirdoVolleyOrders.inc"
+};
 
 static void birdo_egg_fly(Actor *obj);
 static void birdo_shot_fly(Actor *obj);
@@ -524,7 +526,7 @@ static void birdo_shot_burst(Actor *obj)
 }
 
 /* The arguments: where the egg lands, in pixels (both 0: somewhere on the right). */
-u32 birdo_lay_egg(Actor *obj)
+bool birdo_lay_egg(Actor *obj)
 {
     if (obj->work[PLACE_X] == 0 && obj->work[PLACE_Y] == 0)
     {
@@ -535,7 +537,7 @@ u32 birdo_lay_egg(Actor *obj)
     obj->work[PLACE_X] <<= 8;
     obj->work[PLACE_Y] <<= 8;
     obj->state = birdo_lay_egg_start;
-    return 1;
+    return true;
 }
 
 static void birdo_lay_egg_start(Actor *obj)
@@ -544,7 +546,7 @@ static void birdo_lay_egg_start(Actor *obj)
     obj->state = birdo_lay_egg_spit;
 }
 
-u32 birdo_inhale(Actor *obj)
+bool birdo_inhale(Actor *obj)
 {
     if (obj->target->part->id == PART_ID_MARIO)
         obj->work[TARGET_HERO] = PARTY_MARIO;
@@ -552,7 +554,7 @@ u32 birdo_inhale(Actor *obj)
         obj->work[TARGET_HERO] = PARTY_LUIGI;
 
     obj->state = birdo_inhale_approach;
-    return 1;
+    return true;
 }
 
 static void birdo_inhale_approach(Actor *obj)
@@ -615,12 +617,12 @@ static s32 birdo_inhale_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 }
 
 /* The argument is the row of the table with the orders. */
-u32 birdo_volley(Actor *obj)
+bool birdo_volley(Actor *obj)
 {
     gBirdoVolleyRow = obj->work[SEQUENCE_ROW];
     gBirdoVolleyStep = 0;
     obj->state = birdo_volley_show_hero;
-    return 1;
+    return true;
 }
 
 static void birdo_lay_egg_end(Actor *obj)
@@ -873,7 +875,7 @@ static void egg_roll_back_stop(Actor *obj)
 }
 
 /* It hops once if it aims at Luigi, twice for Mario. */
-u32 egg_roll(Actor *obj)
+bool egg_roll(Actor *obj)
 {
     if (obj->target->part->id == PART_ID_MARIO)
         obj->work[AIM_HERO] = PARTY_MARIO;
@@ -882,7 +884,7 @@ u32 egg_roll(Actor *obj)
 
     obj->targetZ = 3 * ONE_PIXEL;
     obj->state = egg_roll_hop;
-    return 1;
+    return true;
 }
 
 static void egg_roll_hop(Actor *obj)
@@ -934,10 +936,10 @@ static void egg_hatch_land(Actor *obj)
     }
 }
 
-u32 egg_hatch(Actor *obj)
+bool egg_hatch(Actor *obj)
 {
     obj->state = egg_hatch_start;
-    return 1;
+    return true;
 }
 
 static void egg_hatch_start(Actor *obj)
@@ -1123,10 +1125,10 @@ static void popple_dash_set_off(Actor *obj)
     }
 }
 
-u32 popple_dash(Actor *obj)
+bool popple_dash(Actor *obj)
 {
     obj->state = popple_dash_walk;
-    return 1;
+    return true;
 }
 
 static void popple_dash_walk(Actor *obj)
@@ -1241,13 +1243,13 @@ static void popple_blows_next(Actor *obj)
 }
 
 /* The argument is the number of blows (0: 5). */
-u32 popple_blows(Actor *obj)
+bool popple_blows(Actor *obj)
 {
     if (obj->work[BLOWS_LEFT] == 0)
         obj->work[BLOWS_LEFT] = 5;
 
     obj->state = popple_blows_jump;
-    return 1;
+    return true;
 }
 
 /* ==========================================================================
@@ -1502,10 +1504,10 @@ static s32 popple_item_touch(Actor *item, Actor *unit, s32 face)
     return -1;
 }
 
-u32 popple_throw(Actor *obj)
+bool popple_throw(Actor *obj)
 {
     obj->state = popple_throw_walk;
-    return 1;
+    return true;
 }
 
 static void popple_dash_run(Actor *obj)

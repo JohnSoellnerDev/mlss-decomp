@@ -5,6 +5,6 @@
 
 struct Actor;
 
-s32 koopaling_fireball(Actor *obj);
+bool koopaling_fireball(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_KOOPALING_FIRE_H */

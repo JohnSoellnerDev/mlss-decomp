@@ -322,10 +322,10 @@ s32 popple_random_attack(Actor *obj)
 }
 
 /* Popple steals an item. */
-s32 popple_steal(Actor *obj)
+bool popple_steal(Actor *obj)
 {
     obj->state = popple_steal_wait;
-    return 1;
+    return true;
 }
 
 /* Waits until nothing else is going on in the battle. */
@@ -336,10 +336,10 @@ static void popple_steal_wait(Actor *obj)
 }
 
 /* Popple uses the item he stole on himself or his partner. */
-s32 popple_use_item(Actor *obj)
+bool popple_use_item(Actor *obj)
 {
     obj->state = popple_use_item_take;
-    return 1;
+    return true;
 }
 
 /* ==========================================================================
@@ -563,10 +563,10 @@ static void popple_throw_item_release(Actor *obj)
 }
 
 /* Popple throws the item he stole at a hero. */
-s32 popple_throw_item(Actor *obj)
+bool popple_throw_item(Actor *obj)
 {
     obj->state = popple_throw_item_take;
-    return 1;
+    return true;
 }
 
 /* Without an item he does nothing. */
@@ -610,10 +610,10 @@ static void popple_throw_item_swing(Actor *obj)
 }
 
 /* Popple runs into a hero. */
-s32 popple_rush(Actor *obj)
+bool popple_rush(Actor *obj)
 {
     obj->state = popple_rush_wait;
-    return 1;
+    return true;
 }
 
 /* Turns to the hero he has chosen and waits. */

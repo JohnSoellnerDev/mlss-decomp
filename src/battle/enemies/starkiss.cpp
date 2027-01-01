@@ -50,8 +50,14 @@ enum StarkissSound
 static s32 gKissPathX;
 static s32 gKissPathY;
 static s16 gKissPathPoints[6][2];
-extern const s16 gKissPathOffsets[][4][2];
-extern const s16 gKissPathSpeeds[];
+
+s16 gKissPathOffsets[][4][2] = {
+#include "data/battle/enemies/starkiss/gKissPathOffsets.inc"
+};
+
+s16 gKissPathSpeeds[] = {
+#include "data/battle/enemies/starkiss/gKissPathSpeeds.inc"
+};
 
 static void kiss_start(Actor *obj);
 static void starkiss_kiss_start(Actor *obj);
@@ -118,7 +124,7 @@ static void kiss_start(Actor *obj)
     obj->state = kiss_fly;
 }
 
-u32 starkiss_kiss(Actor *obj)
+bool starkiss_kiss(Actor *obj)
 {
     if (obj->target->part->id == PART_ID_MARIO)
         obj->work[CURVE_HERO] = PARTY_MARIO;
@@ -127,7 +133,7 @@ u32 starkiss_kiss(Actor *obj)
 
     obj->work[CURVE_PATH] = mt19937_next() % 3;
     obj->state = starkiss_kiss_start;
-    return 1;
+    return true;
 }
 
 static void starkiss_kiss_start(Actor *obj)

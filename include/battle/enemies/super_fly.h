@@ -5,6 +5,6 @@
 
 struct Actor;
 
-u32 super_fly_hop(Actor *obj);
+bool super_fly_hop(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_SUPER_FLY_H */

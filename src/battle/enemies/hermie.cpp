@@ -174,7 +174,7 @@ static void hermie_slam_strike(Actor *obj)
 }
 
 /* The arguments: frames until the slam, the speed of its animation, and whether it switches claws first. */
-u32 hermie_slam(Actor *obj)
+bool hermie_slam(Actor *obj)
 {
     /* What the attack does when its script gives it no arguments */
     if (obj->work[TURN_TIME] == 0 && obj->work[TURN_SPEED] == 0 && obj->work[TURN_ACTION] == 0)
@@ -186,10 +186,10 @@ u32 hermie_slam(Actor *obj)
 
     obj->work[TURN_SIDE] = CLAW_FAR;
     obj->state = hermie_slam_start;
-    return 1;
+    return true;
 }
 
-u32 hermie_slam_other_claw(Actor *obj)
+bool hermie_slam_other_claw(Actor *obj)
 {
     /* What the attack does when its script gives it no arguments */
     if (obj->work[TURN_TIME] == 0 && obj->work[TURN_SPEED] == 0 && obj->work[TURN_ACTION] == 0)
@@ -201,7 +201,7 @@ u32 hermie_slam_other_claw(Actor *obj)
 
     obj->work[TURN_SIDE] = CLAW_NEAR;
     obj->state = hermie_slam_start;
-    return 1;
+    return true;
 }
 
 static void hermie_slam_start(Actor *obj)
@@ -339,7 +339,7 @@ static void hermie_shot_fly(Actor *obj)
 }
 
 /* The arguments: how many shots (0: chosen by chance), their speed and the pause between them. */
-u32 hermie_spit(Actor *obj)
+bool hermie_spit(Actor *obj)
 {
     s32 given = obj->work[SPIT_SHOTS];
 
@@ -351,7 +351,7 @@ u32 hermie_spit(Actor *obj)
     }
 
     obj->state = hermie_spit_start;
-    return 1;
+    return true;
 }
 
 /* ==========================================================================

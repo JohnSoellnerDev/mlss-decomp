@@ -211,7 +211,8 @@ public:
     void screen_to_map(s32 *x, s32 *y);
 };
 
-extern const BattleEntry gBattles[];
-extern const BattlePlace gBattleLayouts[][6];
+extern BattleEntry gBattles[];
+extern BattleGfxSizes gBattleGfxSizes[];
+extern BattlePlace gBattleLayouts[][6];
 
 #endif /* GUARD_STRUCT_BATTLE_PARAMS_H */

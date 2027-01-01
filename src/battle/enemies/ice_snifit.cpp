@@ -264,10 +264,10 @@ static void ice_snifit_shoot_next(Actor *obj)
     }
 }
 
-u32 ice_snifit_toss(Actor *obj)
+bool ice_snifit_toss(Actor *obj)
 {
     obj->state = ice_snifit_toss_start;
-    return 1;
+    return true;
 }
 
 static void ice_snifit_toss_start(Actor *obj)
@@ -289,7 +289,7 @@ static void ice_snifit_toss_raise(Actor *obj)
 }
 
 /* The arguments: how many shots (0: 2) and the frames between them. */
-u32 ice_snifit_shoot(Actor *obj)
+bool ice_snifit_shoot(Actor *obj)
 {
     if (obj->work[BURST_SHOTS] == 0)
     {
@@ -298,7 +298,7 @@ u32 ice_snifit_shoot(Actor *obj)
     }
 
     obj->state = ice_snifit_shoot_approach;
-    return 1;
+    return true;
 }
 
 static void ice_snifit_toss_end(Actor *obj)

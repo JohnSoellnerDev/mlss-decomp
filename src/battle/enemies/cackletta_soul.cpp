@@ -182,8 +182,13 @@ Actor *gPhantomHitter;
 u8 gPhantomHammerHero;
 u32 gSoulHelperSpot;
 
-extern s32 gPhantomTargetDx[];
-extern s32 gPhantomTargetDh[];
+s32 gPhantomTargetDx[] = {
+#include "data/battle/enemies/cackletta_soul/gPhantomTargetDx.inc"
+};
+
+s32 gPhantomTargetDh[] = {
+#include "data/battle/enemies/cackletta_soul/gPhantomTargetDh.inc"
+};
 
 /* Actor.dh of the phantoms and of their trails */
 #define PHANTOM_BODY 0x1111
@@ -840,10 +845,10 @@ static void soul_dark_ball_throw(Actor *obj)
     }
 }
 
-u32 soul_lightning(Actor *obj)
+bool soul_lightning(Actor *obj)
 {
     obj->state = soul_lightning_show;
-    return 1;
+    return true;
 }
 
 /* The pose tells which bolts will fly over their hero, who then must not jump. */
@@ -874,41 +879,41 @@ static void soul_lightning_show(Actor *obj)
     play_sound(SE_SOUL_SIGNALS, -1);
 }
 
-u32 soul_helper_call(Actor *obj)
+bool soul_helper_call(Actor *obj)
 {
     obj->state = soul_helper_call_charge;
-    return 1;
+    return true;
 }
 
 /* The argument is the number of fans he shoots; he changes his spot in between. */
-u32 soul_helper_shoot(Actor *obj)
+bool soul_helper_shoot(Actor *obj)
 {
     obj->state = soul_helper_shoot_order;
-    return 1;
+    return true;
 }
 
-u32 soul_helper_dismiss(Actor *obj)
+bool soul_helper_dismiss(Actor *obj)
 {
     obj->state = soul_helper_remove;
-    return 1;
+    return true;
 }
 
-u32 soul_helper_strike(Actor *obj)
+bool soul_helper_strike(Actor *obj)
 {
     obj->state = soul_helper_strike_order;
-    return 1;
+    return true;
 }
 
-u32 soul_dark_ball(Actor *obj)
+bool soul_dark_ball(Actor *obj)
 {
     obj->state = soul_dark_ball_charge;
-    return 1;
+    return true;
 }
 
-u32 soul_phantoms(Actor *obj)
+bool soul_phantoms(Actor *obj)
 {
     obj->state = soul_phantoms_charge;
-    return 1;
+    return true;
 }
 
 static void hero_frozen(Actor *obj) {}

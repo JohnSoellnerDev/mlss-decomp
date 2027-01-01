@@ -32,9 +32,6 @@
 #include "system/sound.h"
 #include "system/unpack.h"
 
-extern const u8 gSpriteFacingTable[];
-extern const s8 gMovementModeYOffsetTable[];
-
 /* An object's shadow: offset from the object's place on the floor and its OAM attributes. */
 struct OamTemplate
 {
@@ -43,15 +40,7 @@ struct OamTemplate
     u16 attr0, attr1, attr2;
 };
 
-extern const OamTemplate gOamEntryTemplateTable[];
-extern const u8 *const gTablePartRows[];
-
-/* The steps for each of the eight directions of the move */
-extern const s8 gDirStepLists[][4];
-
 #define BLINK_END (-1) /* the time that ends the sequence */
-
-extern s16 gTableLedge[];
 
 /* FieldObj.moveMode as an unsigned field */
 struct FieldObjMoveMode
@@ -77,7 +66,41 @@ struct FieldObjDepthWord
     u32 rest  : 15;
 };
 
-extern u8 gBlinkTimes[]; /* 0xFF at both ends */
+u8 gFrameAttrTable[] = {
+#include "data/field/obj/gFrameAttrTable.inc"
+};
+
+/* 0xFF at both ends */
+u8 gBlinkTimes[] = {
+#include "data/field/obj/gBlinkTimes.inc"
+};
+
+u8 gSpriteFacingTable[] = {
+#include "data/field/obj/gSpriteFacingTable.inc"
+};
+
+s8 gMovementModeYOffsetTable[] = {
+#include "data/field/obj/gMovementModeYOffsetTable.inc"
+};
+
+OamTemplate gOamEntryTemplateTable[] = {
+#include "data/field/obj/gOamEntryTemplateTable.inc"
+};
+
+#include "data/field/obj/gTablePartRows_refs.inc"
+
+const u8 *gTablePartRows[] = {
+#include "data/field/obj/gTablePartRows.inc"
+};
+
+/* The steps for each of the eight directions of the move */
+s8 gDirStepLists[][4] = {
+#include "data/field/obj/gDirStepLists.inc"
+};
+
+s16 gTableLedge[] = {
+#include "data/field/obj/gTableLedge.inc"
+};
 
 /* Constructor of the base class, with record `index` of set `def`; def -1: with the defaults. */
 FieldObj::FieldObj(s32 def, u32 index)

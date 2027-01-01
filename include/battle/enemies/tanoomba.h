@@ -5,7 +5,7 @@
 
 struct Actor;
 
-u32 tanoomba_mimic(Actor *obj);
-u32 tanoomba_strike(Actor *obj);
+bool tanoomba_mimic(Actor *obj);
+bool tanoomba_strike(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_TANOOMBA_H */

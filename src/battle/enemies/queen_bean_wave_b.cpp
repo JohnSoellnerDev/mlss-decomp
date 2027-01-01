@@ -125,10 +125,10 @@ static void queen_bean_wave_b_spread(Actor *self)
         actor_release(self);
 }
 
-u32 queen_bean_wave_b_start(Actor *self)
+bool queen_bean_wave_b_start(Actor *self)
 {
     self->state = queen_bean_wave_b_raise;
-    return 1;
+    return true;
 }
 
 static void queen_bean_wave_b_raise(Actor *self)

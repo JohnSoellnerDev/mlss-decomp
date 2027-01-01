@@ -87,7 +87,7 @@ static void thunder_adv_blasted_land(Actor *self);
  * ========================================================================== */
 
 /* Starts a bros move with thunder_bros_line_up. */
-u32 thunder_bros_start(Actor *self)
+bool thunder_bros_start(Actor *self)
 {
     BroStats *stats = gParty->bros - (self->part->id + 1);
 
@@ -111,7 +111,7 @@ u32 thunder_bros_start(Actor *self)
     luigi->pos.count = 0;
     mario->pos.count = 0;
     heroes_draw_in_front(target);
-    return 1;
+    return true;
 }
 
 /* Mario and Luigi walk to their places for the thunder move. */

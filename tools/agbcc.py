@@ -49,12 +49,12 @@ def unit_flags(path):
     return m.group(1).split() if m else []
 
 
-def preprocess(src, out, *options, overlay=None):
-    """cpp for IN.c or IN.cpp. The headers in overlay/include, if given, hide those of the project."""
+def preprocess(src, out, *options, overlay=None, cxx=None):
+    """cpp for IN.c or IN.cpp, or for either as C++ (cxx). The headers in overlay/include, if given, hide those of the project."""
     include = [d + "/include" for d in ([overlay] if overlay else []) + ["."]]
-    lang = ["-x", "c++", "-std=gnu++98", "-D__cplusplus=1"] if src.endswith(".cpp") else ["-std=gnu89"]
+    lang = ["-x", "c++", "-std=gnu++98", "-D__cplusplus=1"] if cxx or src.endswith(".cpp") else ["-std=gnu89"]
     return ["cpp", *lang, "-nostdinc", "-undef", *[x for d in include for x in ("-I", d)],
-            "-I", "tools/agbcc/include", *[x for d in include for x in ("-iquote", d)],
+            "-I", "tools/agbcc/include", *[x for d in include for x in ("-iquote", d)], "-iquote", ".",
             *options, src, "-o", out]
 
 

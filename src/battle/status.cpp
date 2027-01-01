@@ -24,32 +24,72 @@
 #include "system/sound.h"
 
 /* The two stars of STATUS_DOWN stand half a circle apart (steps 2n and 2n + 1). */
-extern u8 gDownStarSteps[];
+extern const u8 gDownStarSteps[] = {
+#include "data/battle/status/gDownStarSteps.inc"
+};
 
-extern s8 gDownStarX[];
-extern s8 gDownStarY[];
+extern const s8 gDownStarX[] = {
+#include "data/battle/status/gDownStarX.inc"
+};
+
+extern const s8 gDownStarY[] = {
+#include "data/battle/status/gDownStarY.inc"
+};
 
 /* How far the weight of STATUS_HEAVY has come down in each frame, and how long the frame lasts */
-extern s8 gHeavyMarkY[];
+extern const s8 gHeavyMarkY[] = {
+#include "data/battle/status/gHeavyMarkY.inc"
+};
 
-extern s8 gHeavyMarkTimes[];
+extern const s8 gHeavyMarkTimes[] = {
+#include "data/battle/status/gHeavyMarkTimes.inc"
+};
 
 /* The five feathers of STATUS_LIGHT: when each appears and goes, where it starts and where in its swaying */
-extern s8 gFeatherFirstFrame[];
+extern const s8 gFeatherFirstFrame[] = {
+#include "data/battle/status/gFeatherFirstFrame.inc"
+};
 
-extern s8 gFeatherLastFrame[];
-extern s8 gFeatherX[];
-extern s8 gFeatherY[];
-extern s8 gFeatherPhase[];
+extern const s8 gFeatherLastFrame[] = {
+#include "data/battle/status/gFeatherLastFrame.inc"
+};
+
+extern const s8 gFeatherX[] = {
+#include "data/battle/status/gFeatherX.inc"
+};
+
+extern const s8 gFeatherY[] = {
+#include "data/battle/status/gFeatherY.inc"
+};
+
+extern const s8 gFeatherPhase[] = {
+#include "data/battle/status/gFeatherPhase.inc"
+};
 
 /* The swaying in ten steps: picture, distance to the side and flip */
-extern s8 gFeatherTiles[];
+extern const s8 gFeatherTiles[] = {
+#include "data/battle/status/gFeatherTiles.inc"
+};
 
-extern s8 gFeatherSway[];
-extern s8 gFeatherFlip[];
-extern s8 gPoisonChancePct[];
-extern s8 gDownChancePct[];
-extern s8 gStatChancePct[];
+extern const s8 gFeatherSway[] = {
+#include "data/battle/status/gFeatherSway.inc"
+};
+
+extern const s8 gFeatherFlip[] = {
+#include "data/battle/status/gFeatherFlip.inc"
+};
+
+extern const s8 gPoisonChancePct[] = {
+#include "data/battle/status/gPoisonChancePct.inc"
+};
+
+s8 gDownChancePct[] = {
+#include "data/battle/status/gDownChancePct.inc"
+};
+
+extern const s8 gStatChancePct[] = {
+#include "data/battle/status/gStatChancePct.inc"
+};
 
 static void status_mark_down(ActorPart *obj);
 static void status_mark_poison_short(ActorPart *obj);

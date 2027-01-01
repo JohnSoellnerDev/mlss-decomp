@@ -72,10 +72,10 @@ void soul_hand_rest(Actor *obj);
 void soul_hand_fly_to_bro(Actor *obj);
 void soul_hands_sync(Actor *obj);
 
-u32 soul_ball_start(Actor *obj);
-u32 soul_hands_start_left(Actor *obj);
-u32 soul_hands_start_right(Actor *obj);
-u32 soul_hands_start_both(Actor *obj);
+bool soul_ball_start(Actor *obj);
+bool soul_hands_start_left(Actor *obj);
+bool soul_hands_start_right(Actor *obj);
+bool soul_hands_start_both(Actor *obj);
 
 void soul_ball_launch(Actor *obj);
 

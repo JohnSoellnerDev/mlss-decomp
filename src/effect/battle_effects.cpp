@@ -9,6 +9,9 @@
 #include "battle/battle_sprites.h"
 #include "battle/battle_vram.h"
 #include "effect/battle_effects.h"
+#include "effect/fx_enemies.h"
+#include "effect/fx_flashes.h"
+#include "effect/fx_heroes.h"
 #include "effect/line_window.h"
 #include "effect/model_defs.h"
 #include "effect/spin_mesh.h"
@@ -85,7 +88,7 @@ enum FxOp
     FX_OP_LIGHT_START = 0xFFFB,  /* colour */
     FX_OP_LIGHT_CIRCLE = 0xFFFA, /* x, y, h, radius */
     FX_OP_LIGHT_STOP = 0xFFF9,
-    FX_OP_LIGHT_POINTS = 0xFFF8,   /* index into gLightShapePoints */
+    FX_OP_LIGHT_POINTS = 0xFFF8,   /* an entry of gEffectScriptTable */
     FX_OP_LIGHT_SCALE = 0xFFF7,    /* x, y, z */
     FX_OP_LIGHT_ROTATE_X = 0xFFF6, /* angle */
     FX_OP_LIGHT_ROTATE_Y = 0xFFF5, /* angle */
@@ -112,11 +115,25 @@ struct TileStrip
     s16 second;
 };
 
-extern const s16 gFxKeyframes[];
-extern void (*const gEffectRoutineTable[])(u32 x, u32 y, u32 z, u32 mirrored);
-extern const s16 gEffectScriptTable[];
-extern s32 (*gParticleInitFns[])(SpriteNode *node, s16 *data, EffectTask *task);
-extern void (*gParticleStepFns[])(SpriteNode *node, s16 *data, EffectTask *task);
+void (*gEffectRoutineTable[])(u32 x, u32 y, u32 z, u32 mirrored) = {
+#include "data/effect/battle_effects/gEffectRoutineTable.inc"
+};
+
+s32 (*gParticleInitFns[])(SpriteNode *node, s16 *data, EffectTask *task) = {
+#include "data/effect/battle_effects/gParticleInitFns.inc"
+};
+
+void (*gParticleStepFns[])(SpriteNode *node, s16 *data, EffectTask *task) = {
+#include "data/effect/battle_effects/gParticleStepFns.inc"
+};
+
+u8 gObjWidths[] = {
+#include "data/effect/battle_effects/gObjWidths.inc"
+};
+
+u8 gObjHeights[] = {
+#include "data/effect/battle_effects/gObjHeights.inc"
+};
 
 /* The two highest bits of NodeEffectScript.kind: how the particles are seen */
 #define VIEW_FLAT 0
@@ -169,7 +186,7 @@ static void sprite_copy_tile_strip(Sprite *obj, void *args);
  * spriteId. Its data starts with the state, `stateWords` words. Behind it come the points: `count` of them on
  * a unit circle, unless noPoints is set (then they are part of the state). */
 void point_model_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(PointModel *), u32 spriteId, u32 anim,
-                       u32 noPoints, u32 count, u32 mirrored, u32 flipX, const u32 *state, u32 stateWords)
+                       u32 noPoints, u32 count, u32 mirrored, u32 flipX, const s32 *state, u32 stateWords)
 {
     PointModel *model = model_task_add(step);
 
@@ -499,7 +516,7 @@ static void fx_script_step(EffectTask *fx)
             /* the points are taken from a row of the table */
             u16 row = args[0];
 
-            light_shape_load_points(&gLightShapePoints[row]);
+            light_shape_load_points(&gEffectScriptTable[row + 2]);
             args++;
             break;
         }
@@ -738,7 +755,7 @@ static void fx_spawn_list_step(EffectTask *fx)
  * Keyframes: moving and resizing a sprite
  * ========================================================================== */
 
-/* Moves the owner's sprite along up to three tracks of gFxKeyframes: x is the key of its offset (dx, dy,
+/* Moves the owner's sprite along up to three tracks of keyframes: x is the key of its offset (dx, dy,
  * last frame), y the key of its size (width, height, last frame) and z the key of its action (frame,
  * action). The objects that belong to the owner move with it. */
 static void fx_keyframes_step(EffectTask *fx)
@@ -785,7 +802,7 @@ static void fx_keyframes_step(EffectTask *fx)
     /* past the key's last frame, the track moves on to the next key */
     if (offsetTrack != 0)
     {
-        const s16 *key = &gFxKeyframes[offsetTrack];
+        const s16 *key = &gEffectScriptTable[offsetTrack + 1];
 
         if (key[2] < 0)
             fx->x = 0;
@@ -796,7 +813,7 @@ static void fx_keyframes_step(EffectTask *fx)
     /* the size track moves on the same way */
     if (sizeTrack != 0)
     {
-        const s16 *key = &gFxKeyframes[sizeTrack];
+        const s16 *key = &gEffectScriptTable[sizeTrack + 1];
 
         if (key[2] < 0)
             fx->y = 0;
@@ -807,7 +824,7 @@ static void fx_keyframes_step(EffectTask *fx)
     /* the action track sets the owner's action at its key frame */
     if (actionTrack != 0)
     {
-        const s16 *key = &gFxKeyframes[actionTrack];
+        const s16 *key = &gEffectScriptTable[actionTrack + 1];
 
         if (key[0] < timer)
         {
@@ -865,7 +882,7 @@ static void actor_apply_keyframes(Actor *obj, u32 offsetTrack, u32 sizeTrack)
 
     if (offsetTrack != 0)
     {
-        const s16 *offset = &gFxKeyframes[offsetTrack];
+        const s16 *offset = &gEffectScriptTable[offsetTrack + 1];
 
         if (sprite->flipX)
             sprite->x -= offset[0];
@@ -877,7 +894,7 @@ static void actor_apply_keyframes(Actor *obj, u32 offsetTrack, u32 sizeTrack)
 
     if (sizeTrack != 0)
     {
-        const s16 *size = &gFxKeyframes[sizeTrack];
+        const s16 *size = &gEffectScriptTable[sizeTrack + 1];
 
         sprite->scaleX = size[0];
         sprite->scaleY = size[1];
@@ -890,7 +907,7 @@ static void actor_apply_keyframes(Actor *obj, u32 offsetTrack, u32 sizeTrack)
 
 /* A star in a random direction from the middle, at least params[0] away. It flies towards the viewer or
  * away. */
-u32 particle_starfield_init(SpriteNode *node, s16 *src)
+s32 particle_starfield_init(SpriteNode *node, s16 *src, EffectTask *task)
 {
     u32 rnd = mt19937_next();
     u32 elev = rnd & 0xFF;
@@ -921,7 +938,7 @@ u32 particle_starfield_init(SpriteNode *node, s16 *src)
     return 1;
 }
 
-void particle_starfield_step(SpriteNode *node, s16 *params)
+void particle_starfield_step(SpriteNode *node, s16 *params, EffectTask *task)
 {
     node->z += node->vz;
 
@@ -937,7 +954,7 @@ void particle_starfield_step(SpriteNode *node, s16 *params)
 }
 
 /* A drop that jumps up and drifts in a random direction, with 75 to 100% of the speeds in params. */
-u32 particle_fountain_init(SpriteNode *node, s16 *src)
+s32 particle_fountain_init(SpriteNode *node, s16 *src, EffectTask *task)
 {
     node->x = 0;
     node->z = 0;
@@ -960,7 +977,7 @@ u32 particle_fountain_init(SpriteNode *node, s16 *src)
 }
 
 /* Falls and bounces to 3/4 of the height until it is slower than params[3]. */
-void particle_fountain_step(SpriteNode *node, s16 *params)
+void particle_fountain_step(SpriteNode *node, s16 *params, EffectTask *task)
 {
     node->x += node->vx;
     node->y += node->vy;
@@ -982,7 +999,7 @@ void particle_fountain_step(SpriteNode *node, s16 *params)
 }
 
 /* The drop spirals up and out: vx is the radius, turn its growth, vz the angle. */
-void particle_spiral_step(SpriteNode *node, s16 *params)
+void particle_spiral_step(SpriteNode *node, s16 *params, EffectTask *task)
 {
     node->y -= node->vy;
     node->vx += node->count;
@@ -998,7 +1015,7 @@ void particle_spiral_step(SpriteNode *node, s16 *params)
 }
 
 /* Speed up, turn speed and life are 1 to 2 times those in params. */
-s32 particle_spiral_init(SpriteNode *node, s16 *params)
+s32 particle_spiral_init(SpriteNode *node, s16 *params, EffectTask *task)
 {
     node->y = 0;
     u32 rnd = mt19937_next();
@@ -1024,7 +1041,7 @@ static void rotate(s32 *a, s32 *b, s32 angle)
     *b = (*b * (gCosineTable[angle & 0xFF] / 64) + old * (gSineTable[angle & 0xFF] / 64)) / 256;
 }
 
-void particle_orbit_step(SpriteNode *node)
+void particle_orbit_step(SpriteNode *node, s16 *params, EffectTask *task)
 {
     s32 radius = node->vx;
     s32 angle = node->vy;

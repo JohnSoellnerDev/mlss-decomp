@@ -58,9 +58,6 @@
 #include "system/sound.h"
 #include "system/task.h"
 
-extern const u8 gRegrowSteps[];
-extern const u16 gRegrowSizes[];
-
 /* ==========================================================================
  * Which actions are techniques
  * ========================================================================== */
@@ -92,12 +89,38 @@ static u32 bro_action_is_technique(s32 action)
     }
 }
 
-extern const GlowStep gBattleHandChargeSteps[];
-extern const u8 gRegrowStepsAlone[];
-extern const u16 gRegrowSizesAlone[];
-extern const u8 gRegrowStepsJoined[];
-extern const u16 gRegrowSizesJoined[];
-extern const u16 gMiniMarioSprites[]; /* 5 ids; the place of his one in it goes into statusIndex */
+GlowStep gBattleHandChargeSteps[] = {
+#include "data/field/bros/bros_battle_start/gBattleHandChargeSteps.inc"
+};
+
+u8 gRegrowStepsAlone[] = {
+#include "data/field/bros/bros_battle_start/gRegrowStepsAlone.inc"
+};
+
+u16 gRegrowSizesAlone[] = {
+#include "data/field/bros/bros_battle_start/gRegrowSizesAlone.inc"
+};
+
+u8 gRegrowStepsJoined[] = {
+#include "data/field/bros/bros_battle_start/gRegrowStepsJoined.inc"
+};
+
+u16 gRegrowSizesJoined[] = {
+#include "data/field/bros/bros_battle_start/gRegrowSizesJoined.inc"
+};
+
+u8 gRegrowSteps[] = {
+#include "data/field/bros/bros_battle_start/gRegrowSteps.inc"
+};
+
+u16 gRegrowSizes[] = {
+#include "data/field/bros/bros_battle_start/gRegrowSizes.inc"
+};
+
+/* 5 ids; the place of his one in it goes into statusIndex */
+u16 gMiniMarioSprites[] = {
+#include "data/field/bros/bros_battle_start/gMiniMarioSprites.inc"
+};
 
 #define STAR_VERTICES   20
 #define STAR_FACES      26
@@ -115,10 +138,24 @@ static u8 gBattleStarAngleY;
 static u8 gBattleStarAngleZ;
 static s16 gBattleStarScale;     /* in 1/16 */
 static u8 gBattleStarVblankSnap; /* frames the last picture took */
-extern const u16 gGradientPaletteTable[];
-extern const u16 gRoomBattleStartSounds[]; /* sounds by enum BattleStart: for both bros, Mario and Luigi */
-extern const s16 gBattleStarVertices[];
-extern const u8 gBattleStarFaces[][STAR_FACE_BYTES]; /* 0: triangle, else quad; then its vertices */
+
+s16 gBattleStarVertices[] = {
+#include "data/field/bros/bros_battle_start/gBattleStarVertices.inc"
+};
+
+/* 0: triangle, else quad; then its vertices */
+u8 gBattleStarFaces[][STAR_FACE_BYTES] = {
+#include "data/field/bros/bros_battle_start/gBattleStarFaces.inc"
+};
+
+u16 gGradientPaletteTable[] = {
+#include "data/field/bros/bros_battle_start/gGradientPaletteTable.inc"
+};
+
+/* sounds by enum BattleStart: for both bros, Mario and Luigi */
+u16 gRoomBattleStartSounds[] = {
+#include "data/field/bros/bros_battle_start/gRoomBattleStartSounds.inc"
+};
 
 /* ==========================================================================
  * Way into a battle: the bros stop and the camera moves

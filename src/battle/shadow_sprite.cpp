@@ -14,9 +14,18 @@
 #include "system/heap.h"
 #include "system/ram_routines.h"
 
-extern const u8 gShadowSpriteFrames[];
-extern const u8 gShadowSpriteRecordBases[];
-extern const s32 gShadowSizes[3][2]; /* the shadow: height limit, record */
+extern const u8 gShadowSpriteFrames[] = {
+#include "data/battle/shadow_sprite/gShadowSpriteFrames.inc"
+};
+
+extern const u8 gShadowSpriteRecordBases[] = {
+#include "data/battle/shadow_sprite/gShadowSpriteRecordBases.inc"
+};
+
+/* the shadow: height limit, record */
+extern const s32 gShadowSizes[3][2] = {
+#include "data/battle/shadow_sprite/gShadowSizes.inc"
+};
 
 ShadowSprite::ShadowSprite()
 {

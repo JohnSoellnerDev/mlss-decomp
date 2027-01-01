@@ -12,10 +12,10 @@ struct TrackClass;
    posts song requests to. */
 
 void lfo_vol_reset(struct SndTrack *track);
-void lfo_vol_step(struct SndTrack *track, struct TrackClass *cls);
+void lfo_vol_step(struct SndTrack *track, const struct TrackClass *cls);
 s32 lfo_vol_value(struct SndTrack *track);
 void lfo_pitch_reset(struct SndTrack *track);
-void lfo_pitch_step(struct SndTrack *track, struct TrackClass *cls);
+void lfo_pitch_step(struct SndTrack *track, const struct TrackClass *cls);
 s32 lfo_pitch_value(struct SndTrack *track);
 void voice_set_pitch(struct SndTrack *track);
 
@@ -43,7 +43,7 @@ u32 cgb_env_level(u32 idx);
 void cgb_sequencer(u32 idx);
 void cgb_wave_step(void);
 void cgb_update_all(void);
-void track_no_voice(void);
+void track_no_voice(struct SndTrack *track);
 void sound_players_init(struct SoundInfo *info);
 void track_init(struct SndTrack *track, u8 *data);
 
@@ -59,7 +59,7 @@ void stop_all_tracks(void);
 
 void process_cmd_queue(void);
 u32 cmd_queue_push(u16 cmd);
-void track_step(struct SndTrack *track, struct TrackClass *cls, s32 tickLength);
+void track_step(struct SndTrack *track, const struct TrackClass *cls, s32 tickLength);
 void players_update(void);
 void sound_tick(void);
 

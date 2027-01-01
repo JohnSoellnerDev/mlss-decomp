@@ -155,13 +155,13 @@ static void blooper_dive_drop(Actor *obj)
 
 /* The Blooper's attack: swims to the hero in three strokes, sinking after each, and drops on it. Its place on
  * the field is kept in work.place. */
-s32 blooper_dive(Actor *obj)
+bool blooper_dive(Actor *obj)
 {
     obj->work[PLACE_X] = obj->baseX / ONE_PIXEL;
     obj->work[PLACE_Y] = obj->baseY / ONE_PIXEL;
     obj->work[PLACE_Z] = obj->baseZ / ONE_PIXEL;
     obj->state = blooper_dive_start;
-    return 1;
+    return true;
 }
 
 static void blooper_dive_start(Actor *obj)

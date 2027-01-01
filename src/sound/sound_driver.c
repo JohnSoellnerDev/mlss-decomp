@@ -169,19 +169,92 @@ struct TrackClass
     void (*update)(struct SndTrack *);
 };
 
+/* The tones of all programs and the waves of channel 3. The tones of program n are between the places that
+   toneOffsets[n] and [n + 1] give, in bytes from the start of the bank. */
+struct ToneBank
+{
+    u16 toneOffsets[261];
+    struct ToneEntry tones[241] __attribute__((packed));
+    u8 waves[4][16];
+};
+
+/* Each CGB channel's sound registers, copied onto the stack by cgb_sequencer: frequency and
+   control (NRx3/NRx4), envelope (NRx2), length and duty (NRx1, NULL for channel 3). */
+struct CgbFreqRegs
+{
+    vu16 *reg[4];
+};
+
+struct CgbByteRegs
+{
+    vu8 *reg[4];
+};
+
 struct Voice gSndVoiceSlots[8];
-extern const u8 gKeyNoiseFreqs[];
-extern const u8 gPsgWaveTable[];
-extern const u8 gWaveVolumeCodes[];
+
+const struct TrackClass gVoiceTrackClass = {
+#include "data/sound/sound_driver/gVoiceTrackClass.inc"
+};
+
+const u16 gPsgFreqTable[] = {
+#include "data/sound/sound_driver/gPsgFreqTable.inc"
+};
+
+const u8 gKeyNoiseFreqs[] = {
+#include "data/sound/sound_driver/gKeyNoiseFreqs.inc"
+};
+
+const struct TrackClass gPsgTrackClassTable[] = {
+#include "data/sound/sound_driver/gPsgTrackClassTable.inc"
+};
+
+const struct CgbFreqRegs gCgbFreqRegTable = {
+#include "data/sound/sound_driver/gCgbFreqRegTable.inc"
+};
+
+const struct CgbByteRegs gCgbEnvelopeRegTable = {
+#include "data/sound/sound_driver/gCgbEnvelopeRegTable.inc"
+};
+
+const struct CgbByteRegs gCgbLengthRegTable = {
+#include "data/sound/sound_driver/gCgbLengthRegTable.inc"
+};
+
+const u8 gWaveVolumeCodes[] = {
+#include "data/sound/sound_driver/gWaveVolumeCodes.inc"
+};
+
+/* does nothing */
+const struct TrackClass gTrackClassSilent = {
+#include "data/sound/sound_driver/gTrackClassSilent.inc"
+};
+
+const u32 gSoundUnused[] = {
+#include "data/sound/sound_driver/gSoundUnused.inc"
+};
+
+#include "data/sound/sound_driver/gMusicTable_refs.inc"
 
 /* A song: the mask of the tracks it uses (bit n = track n), then for each of them the offset of its data
    from the song's start */
-extern const u16 *const gMusicTable[];
-extern const u16 *const gSoundTable[];
-extern struct TrackClass *const gTrackClasses[]; /* per track */
-extern const u16 gPsgFreqTable[];
-extern const u16 gToneProgramOffsets[];
-extern struct TrackClass gTrackClassSilent; /* does nothing */
+const u16 *const gMusicTable[] = {
+#include "data/sound/sound_driver/gMusicTable.inc"
+};
+
+#include "data/sound/sound_driver/gSoundTable_refs.inc"
+
+const u16 *const gSoundTable[] = {
+#include "data/sound/sound_driver/gSoundTable.inc"
+};
+
+const struct ToneBank gToneBank = {
+#include "data/sound/sound_driver/gToneBank.inc"
+};
+
+/* per track */
+const struct TrackClass *gTrackClasses[] = {
+#include "data/sound/sound_driver/gTrackClasses.inc"
+};
 
 /* The BIOS keeps this word for the sound driver. */
 #define SOUND_INFO (*(struct SoundInfo **)0x03007FF0)
@@ -199,7 +272,7 @@ void lfo_vol_reset(struct SndTrack *track)
 
 /* Steps the volume LFO by one frame. After volDelay frames it is on, and from then on it changes between
    its two halves every volReload frames. */
-void lfo_vol_step(struct SndTrack *track, struct TrackClass *cls)
+void lfo_vol_step(struct SndTrack *track, const struct TrackClass *cls)
 {
     if (track->volCounter != 0)
     {
@@ -243,7 +316,7 @@ void lfo_pitch_reset(struct SndTrack *track)
 
 /* Steps the pitch LFO by one frame. After pitchDelay frames it is on, and from then on it changes between
    its two halves every pitchReload frames. */
-void lfo_pitch_step(struct SndTrack *track, struct TrackClass *cls)
+void lfo_pitch_step(struct SndTrack *track, const struct TrackClass *cls)
 {
     if (track->pitchCounter != 0)
     {
@@ -379,8 +452,8 @@ void voice_update(struct SndTrack *track)
 /* The tone of a program for a key, or NULL. */
 struct ToneEntry *find_tone(u32 program, s32 key)
 {
-    struct ToneEntry *tone = (struct ToneEntry *)((u32)gToneProgramOffsets + gToneProgramOffsets[program]);
-    struct ToneEntry *end = (struct ToneEntry *)((u32)gToneProgramOffsets + gToneProgramOffsets[program + 1]);
+    struct ToneEntry *tone = (struct ToneEntry *)((u32)&gToneBank + gToneBank.toneOffsets[program]);
+    struct ToneEntry *end = (struct ToneEntry *)((u32)&gToneBank + gToneBank.toneOffsets[program + 1]);
 
     for (; tone != end; tone++)
     {
@@ -437,10 +510,10 @@ u32 key_to_noise_freq(s32 key)
     return gKeyNoiseFreqs[key - 21];
 }
 
-/* Copies one 16-byte PSG wave pattern from gPsgWaveTable into channel 3's wave RAM. */
+/* Copies one 16-byte PSG wave pattern from gToneBank into channel 3's wave RAM. */
 void psg_wave_load(u32 waveIndex)
 {
-    const u16 *src = (const u16 *)(gPsgWaveTable + (waveIndex << 4));
+    const u16 *src = (const u16 *)gToneBank.waves[waveIndex];
     vu16 *dst;
 
     REG_NR30 = 0xC0;
@@ -582,22 +655,6 @@ u32 cgb_env_level(u32 idx)
 
     return (u8)level;
 }
-
-/* Each CGB channel's sound registers, copied onto the stack by cgb_sequencer: frequency and
-   control (NRx3/NRx4), envelope (NRx2), length and duty (NRx1, NULL for channel 3). */
-struct CgbFreqRegs
-{
-    vu16 *reg[4];
-};
-
-struct CgbByteRegs
-{
-    vu8 *reg[4];
-};
-
-extern const struct CgbFreqRegs gCgbFreqRegTable;
-extern const struct CgbByteRegs gCgbEnvelopeRegTable;
-extern const struct CgbByteRegs gCgbLengthRegTable;
 
 #define CGB_RESTART 0x8000 /* in the frequency register */
 
@@ -747,7 +804,7 @@ void cgb_update_all(void)
  * ========================================================================== */
 
 /* What the tracks do that have no voice */
-void track_no_voice(void) {}
+void track_no_voice(struct SndTrack *track) {}
 
 /* Starts the sound driver: player 0 is active, all tracks are silent. */
 void sound_players_init(struct SoundInfo *info)
@@ -1016,7 +1073,7 @@ enum TrackCmd
 };
 
 /* Steps a track by one frame: the LFOs, then its commands for as many ticks as its tempo gives. */
-void track_step(struct SndTrack *track, struct TrackClass *cls, s32 tickLength)
+void track_step(struct SndTrack *track, const struct TrackClass *cls, s32 tickLength)
 {
     s32 ticks;
     s32 sum;
@@ -1282,7 +1339,7 @@ void players_update(void)
                     }
                     else
                     {
-                        struct TrackClass *cls;
+                        const struct TrackClass *cls;
 
                         /* this player takes the voice */
                         used |= 1 << i;

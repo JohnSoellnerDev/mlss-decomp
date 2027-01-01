@@ -5,8 +5,8 @@
 
 struct Actor;
 
-s32 mario_hand_start(Actor *self);
+bool mario_hand_start(Actor *self);
 
-s32 luigi_hand_start(Actor *self);
+bool luigi_hand_start(Actor *self);
 
 #endif /* GUARD_BATTLE_BROS_SOLO_HAND_H */

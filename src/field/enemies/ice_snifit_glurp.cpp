@@ -1153,7 +1153,7 @@ static void glurp_play_crawl(FieldObj *enemy, u8 mode)
 }
 
 /* Entity mode 42 (the mode table's entry for it) does nothing. */
-void enemy_mode_42_noop(void) {}
+void enemy_mode_42_noop(Room *room, Enemy *enemy) {}
 
 static void glurp_go_home(Room *room, Enemy *enemy, EnemySteps *steps)
 {

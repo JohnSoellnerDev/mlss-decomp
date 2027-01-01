@@ -286,34 +286,33 @@ static void snifit_throw_fly(Actor *obj)
 }
 
 /* The same, but the thing lands in front of the hero first and jumps over them if they stand still. */
-u32 spiky_snifit_throw_hop(Actor *obj)
+bool spiky_snifit_throw_hop(Actor *obj)
 {
-    u32 mode;
-
     obj->state = spiky_snifit_throw_start;
     obj->onEnd = actor_end_attack;
-    mode = THROW_AT_LUIGI;
+    bool started = true;
 
     if (obj->target->part->id == PART_ID_MARIO)
         obj->ground = 0;
     else
-        obj->ground = mode;
+        obj->ground = THROW_AT_LUIGI;
 
-    return mode;
+    return started;
 }
 
 /* The argument is what it throws: an item, or a spiked ball if it is negative. */
-u32 spiky_snifit_throw_straight(Actor *obj)
+bool spiky_snifit_throw_straight(Actor *obj)
 {
     obj->state = spiky_snifit_throw_start;
     obj->onEnd = actor_end_attack;
+    bool started = true;
 
     if (obj->target->part->id == PART_ID_MARIO)
         obj->ground = THROW_BOUNCED | THROW_STRAIGHT;
     else
         obj->ground = THROW_BOUNCED | THROW_STRAIGHT | THROW_AT_LUIGI;
 
-    return 1;
+    return started;
 }
 
 static void spiky_snifit_throw_start(Actor *obj)

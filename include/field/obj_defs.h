@@ -38,4 +38,20 @@ void *room_objs_sprites(u16 objList, u8 *count);
 RoomZoneTable *get_room_zones(u16 index);
 u8 *get_room_blocks(u16 index);
 
+/* The second body of an enemy, in pixels. All in bytes, as it need not be aligned; a zero sprite ends the
+ * table. */
+struct EnemyBodyDef
+{
+    /* 00 */ u8 sprite[2]; /* of the enemy that has it */
+    /* 02 */ u8 boxWidth;
+    /* 03 */ u8 boxHeight;
+    /* 04 */ u8 boxDepth;
+    /* 05 */ u8 tileBoxWidth;
+    /* 06 */ u8 tileBoxHeight;
+    /* 07 */ u8 tileBoxDepth;
+    /* 08 */ u8 shadowKind; /* not used, see enemy_body_load_def */
+} __attribute__((packed));
+
+extern EnemyBodyDef gEnemyBodyDefs[];
+
 #endif /* GUARD_FIELD_OBJ_DEFS_H */

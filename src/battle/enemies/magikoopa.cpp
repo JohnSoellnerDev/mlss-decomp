@@ -695,27 +695,27 @@ static void ring_place(Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 angle
  * ========================================================================== */
 
 /* The ring comes from the upper left. */
-s32 magikoopa_cast_falling_ring(Actor *obj)
+bool magikoopa_cast_falling_ring(Actor *obj)
 {
     obj->work[PICK_VARIANT] = RING_FALLING;
     obj->state = magikoopa_cast_start;
-    return 1;
+    return true;
 }
 
 /* The ring goes over the hero and comes back. */
-s32 magikoopa_cast_sweeping_ring(Actor *obj)
+bool magikoopa_cast_sweeping_ring(Actor *obj)
 {
     obj->work[PICK_VARIANT] = RING_SWEEPING;
     obj->state = magikoopa_cast_start;
-    return 1;
+    return true;
 }
 
 /* The ring goes over one hero, turns and comes back over the other. */
-s32 magikoopa_cast_looping_ring(Actor *obj)
+bool magikoopa_cast_looping_ring(Actor *obj)
 {
     obj->work[PICK_VARIANT] = RING_LOOPING;
     obj->state = magikoopa_cast_start;
-    return 1;
+    return true;
 }
 
 static void magikoopa_cast_start(Actor *obj)

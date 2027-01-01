@@ -56,10 +56,10 @@ enum PoppleAction
     POPPLE_WAITS_FOR_ROOKIE = 48 /* turned to him */
 };
 
-s32 popple_rush(Actor *obj);
-s32 popple_throw_item(Actor *obj);
-s32 popple_use_item(Actor *obj);
-s32 popple_steal(Actor *obj);
+bool popple_rush(Actor *obj);
+bool popple_throw_item(Actor *obj);
+bool popple_use_item(Actor *obj);
+bool popple_steal(Actor *obj);
 s32 popple_random_attack(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_POPPLE_H */

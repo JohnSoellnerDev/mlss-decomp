@@ -5,6 +5,7 @@
 #include "script/conditions.h"
 #include "script/script_vars.h"
 #include "struct/box.h"
+#include "script/field_script.h"
 #include "struct/dir.h"
 #include "struct/field_obj.h"
 #include "struct/room.h"
@@ -12,6 +13,10 @@
 
 /* No limit to the height */
 #define ANY_HEIGHT 0x7FFF
+
+ScriptCondition gScriptConditions[] = {
+#include "data/script/conditions/gScriptConditions.inc"
+};
 
 /* ==========================================================================
  * Watches: the object and the bro in boxes and view
@@ -95,7 +100,7 @@ u8 cond_obj_in_area_bro_in_view_z(Room *room, ScriptWatch *watch)
 }
 
 /* A bro has touched the object. */
-bool cond_obj_touched(Room *room, ScriptWatch *watch)
+u8 cond_obj_touched(Room *room, ScriptWatch *watch)
 {
     FieldObj *obj = watch->obj;
     WatchBox *box = watch->boxes;
@@ -107,9 +112,9 @@ bool cond_obj_touched(Room *room, ScriptWatch *watch)
         index = room->leader;
 
     if (obj->touchedIndex == index)
-        return true;
+        return 1;
 
-    return false;
+    return 0;
 }
 
 u8 cond_obj_in_area(Room *room, ScriptWatch *watch)
@@ -274,7 +279,7 @@ u8 cond_bro_in_area_z(Room *room, ScriptWatch *watch)
 }
 
 /* He looks at the object, or past it by one of the 8 directions. */
-bool cond_bro_faces_obj(Room *room, ScriptWatch *watch)
+u8 cond_bro_faces_obj(Room *room, ScriptWatch *watch)
 {
     WatchBox *box = &watch->boxes[0];
     FieldObj *obj = watch->obj;
@@ -313,54 +318,54 @@ bool cond_bro_faces_obj(Room *room, ScriptWatch *watch)
     {
     case DIR8_UP:
         if (bro->dir < DIR8_RIGHT || bro->dir > DIR8_LEFT)
-            return true;
+            return 1;
 
         break;
 
     case DIR8_UP_RIGHT:
         if (bro->dir <= DIR8_RIGHT)
-            return true;
+            return 1;
 
         break;
 
     case DIR8_RIGHT:
         if (bro->dir != DIR8_UP && bro->dir <= DIR8_DOWN_RIGHT)
-            return true;
+            return 1;
 
         break;
 
     case DIR8_DOWN_RIGHT:
         if (bro->dir >= DIR8_RIGHT && bro->dir <= DIR8_DOWN)
-            return true;
+            return 1;
 
         break;
 
     case DIR8_DOWN:
         if (bro->dir >= DIR8_DOWN_RIGHT && bro->dir <= DIR8_DOWN_LEFT)
-            return true;
+            return 1;
 
         break;
 
     case DIR8_DOWN_LEFT:
         if (bro->dir >= DIR8_DOWN && bro->dir <= DIR8_LEFT)
-            return true;
+            return 1;
 
         break;
 
     case DIR8_LEFT:
         if (bro->dir >= DIR8_DOWN_LEFT)
-            return true;
+            return 1;
 
         break;
 
     case DIR8_UP_LEFT:
         if (bro->dir >= DIR8_LEFT || bro->dir == DIR8_UP)
-            return true;
+            return 1;
 
         break;
     }
 
-    return false;
+    return 0;
 }
 
 /* ==========================================================================
@@ -644,18 +649,18 @@ u8 cond_bro_in_view_z(Room *room, ScriptWatch *watch)
  * ========================================================================== */
 
 /* A dash has not run into something. */
-bool cond_obj_not_stuck(Room *room, ScriptWatch *watch)
+u8 cond_obj_not_stuck(Room *room, ScriptWatch *watch)
 {
     if (watch->obj->ai.bit2 & watch->obj->ai.bit3)
-        return false;
+        return 0;
 
-    return true;
+    return 1;
 }
 
-bool cond_obj_ready(Room *room, ScriptWatch *watch)
+u8 cond_obj_ready(Room *room, ScriptWatch *watch)
 {
     if (watch->obj->ai.ready)
-        return true;
+        return 1;
 
-    return false;
+    return 0;
 }

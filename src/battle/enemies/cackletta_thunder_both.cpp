@@ -69,12 +69,12 @@ void cackletta_thunder_both_strike(Actor *obj)
 }
 
 /* The argument: whether she raises her arms first. */
-u32 cackletta_thunder_both(Actor *obj)
+bool cackletta_thunder_both(Actor *obj)
 {
     obj->savedState = NULL;
     obj->state = cackletta_thunder_both_start;
     obj->motionSpeed = 0x100;
-    return 1;
+    return true;
 }
 
 static void cackletta_thunder_both_start(Actor *obj)

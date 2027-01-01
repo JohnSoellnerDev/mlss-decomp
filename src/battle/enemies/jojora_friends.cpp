@@ -621,9 +621,9 @@ static void sister_roll_knocked_back(Actor *obj)
     obj->state = sister_roll_fly_back;
 }
 
-void sister_init_look_0(Actor *obj)
+void sister_init_look_0(ActorPart *part)
 {
-    obj->onHit = sister_add_half_0;
+    part->body.state = sister_add_half_0;
 }
 
 /* A sister consists of two pictures, so that she can hold a hero between them. */
@@ -638,9 +638,9 @@ static void sister_add_half_0(Actor *obj)
     obj->state = NULL;
 }
 
-void sister_init_look_1(Actor *obj)
+void sister_init_look_1(ActorPart *part)
 {
-    obj->onHit = sister_add_half_1;
+    part->body.state = sister_add_half_1;
 }
 
 static void sister_add_half_1(Actor *obj)
@@ -654,7 +654,7 @@ static void sister_add_half_1(Actor *obj)
     obj->state = NULL;
 }
 
-u32 sister_hug(Actor *obj)
+bool sister_hug(Actor *obj)
 {
     if (obj->target->part->id == PART_ID_MARIO)
         obj->work[SISTER_HERO] = PARTY_MARIO;
@@ -662,10 +662,10 @@ u32 sister_hug(Actor *obj)
         obj->work[SISTER_HERO] = PARTY_LUIGI;
 
     obj->state = sister_hug_step_back;
-    return 1;
+    return true;
 }
 
-u32 sister_roll(Actor *obj)
+bool sister_roll(Actor *obj)
 {
     if (obj->target->part->id == PART_ID_MARIO)
         obj->work[SISTER_HERO] = PARTY_MARIO;
@@ -673,7 +673,7 @@ u32 sister_roll(Actor *obj)
         obj->work[SISTER_HERO] = PARTY_LUIGI;
 
     obj->state = sister_roll_start;
-    return 1;
+    return true;
 }
 
 /* ==========================================================================
@@ -752,10 +752,10 @@ static void jojora_freeze_strike(Actor *obj)
     }
 }
 
-u32 jojora_freeze(Actor *obj)
+bool jojora_freeze(Actor *obj)
 {
     obj->state = jojora_freeze_approach;
-    return 1;
+    return true;
 }
 
 /* No script starts this one. */

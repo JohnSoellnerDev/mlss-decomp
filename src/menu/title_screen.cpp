@@ -56,13 +56,29 @@ enum LogoState
     DEVELOPER_FADE_OUT
 };
 
-extern const u8 gNintendoLogo[];
-extern const u8 gNintendoLogoMap[];
-extern const u8 gDeveloperLogoMap[];
-extern const u8 gDeveloperLogoTiles[];
-extern const u8 gNintendoLogoPalette[];
-extern const u8 gDeveloperLogoPalette[];
-extern const u8 gTitleScrollGroupEnds[]; /* last scanline of each scroll group */
+u8 gNintendoLogo[] = {
+#include "data/menu/title_screen/gNintendoLogo.inc"
+};
+
+u8 gNintendoLogoMap[] = {
+#include "data/menu/title_screen/gNintendoLogoMap.inc"
+};
+
+u8 gNintendoLogoPalette[] = {
+#include "data/menu/title_screen/gNintendoLogoPalette.inc"
+};
+
+u8 gDeveloperLogoTiles[] = {
+#include "data/menu/title_screen/gDeveloperLogoTiles.inc"
+};
+
+u8 gDeveloperLogoMap[] = {
+#include "data/menu/title_screen/gDeveloperLogoMap.inc"
+};
+
+u8 gDeveloperLogoPalette[] = {
+#include "data/menu/title_screen/gDeveloperLogoPalette.inc"
+};
 
 /* The clouds behind the title: groups of scanlines, each with its own speed. An HBlank DMA writes lineHofs to
  * the scroll register of BG1. */
@@ -74,15 +90,34 @@ struct TitleScroll
 
 static TitleScroll *gTitleScroll;
 static u32 sUnused[6]; /* nothing uses them */
-extern u8 gTitleSkyCopyright[];
-extern u8 gTitleLogoTiles[];
-extern u8 gTitleCopyrightMap[];
-extern u8 gTitleSkyMap[];
-extern u8 gTitleLogoMap[];
-extern u16 gTitlePromptSprites[];
-extern u16 gTitleSprites[];
-extern u8 gTitlePaletteGbPlayer[];
-extern u8 gTitlePalette[];
+
+u8 gTitleSkyCopyright[] = {
+#include "data/menu/title_screen/gTitleSkyCopyright.inc"
+};
+
+u8 gTitleLogoTiles[] = {
+#include "data/menu/title_screen/gTitleLogoTiles.inc"
+};
+
+u8 gTitleCopyrightMap[] = {
+#include "data/menu/title_screen/gTitleCopyrightMap.inc"
+};
+
+u8 gTitleSkyMap[] = {
+#include "data/menu/title_screen/gTitleSkyMap.inc"
+};
+
+u8 gTitleLogoMap[] = {
+#include "data/menu/title_screen/gTitleLogoMap.inc"
+};
+
+u8 gTitlePalette[] = {
+#include "data/menu/title_screen/gTitlePalette.inc"
+};
+
+u8 gTitlePaletteGbPlayer[] = {
+#include "data/menu/title_screen/gTitlePaletteGbPlayer.inc"
+};
 
 #define TITLE_X      121
 #define TITLE_Y      80
@@ -92,15 +127,49 @@ extern u8 gTitlePalette[];
 #define WOBBLE_STEPS 17
 #define ZOOM_SMALL   0x33
 
-extern const u8 gTitleEntryAnims[];
+u8 gTitleEntryAnims[] = {
+#include "data/menu/title_screen/gTitleEntryAnims.inc"
+};
 
-extern u8 gTitleFadeInNext[];
+u16 gTitleSprites[] = {
+#include "data/menu/title_screen/gTitleSprites.inc"
+};
 
-extern const s16 gTitleLogoWobble[2 * WOBBLE_STEPS];  /* scaleX and scaleY of each frame */
-extern const s16 gTitleZoom1Wobble[2 * WOBBLE_STEPS]; /* scaleX and scaleY of each frame */
-extern const s16 gTitleZoom2Wobble[2 * WOBBLE_STEPS]; /* scaleX and scaleY of each frame */
-extern const s16 gTitleScoreY[];
-extern const s16 gTitlePhaseY[];
+u16 gTitlePromptSprites[] = {
+#include "data/menu/title_screen/gTitlePromptSprites.inc"
+};
+
+/* last scanline of each scroll group */
+u8 gTitleScrollGroupEnds[] = {
+#include "data/menu/title_screen/gTitleScrollGroupEnds.inc"
+};
+
+u8 gTitleFadeInNext[] = {
+#include "data/menu/title_screen/gTitleFadeInNext.inc"
+};
+
+/* scaleX and scaleY of each frame */
+s16 gTitleLogoWobble[2 * WOBBLE_STEPS] = {
+#include "data/menu/title_screen/gTitleLogoWobble.inc"
+};
+
+/* scaleX and scaleY of each frame */
+s16 gTitleZoom1Wobble[2 * WOBBLE_STEPS] = {
+#include "data/menu/title_screen/gTitleZoom1Wobble.inc"
+};
+
+/* scaleX and scaleY of each frame */
+s16 gTitleZoom2Wobble[2 * WOBBLE_STEPS] = {
+#include "data/menu/title_screen/gTitleZoom2Wobble.inc"
+};
+
+s16 gTitleScoreY[] = {
+#include "data/menu/title_screen/gTitleScoreY.inc"
+};
+
+s16 gTitlePhaseY[] = {
+#include "data/menu/title_screen/gTitlePhaseY.inc"
+};
 
 static void title_irq_vblank(void);
 

@@ -101,10 +101,10 @@ static void gold_beanie_flee_on(Actor *obj)
 }
 
 /* It runs off the screen and is out of the battle. */
-u32 gold_beanie_flee(Actor *obj)
+bool gold_beanie_flee(Actor *obj)
 {
     obj->state = gold_beanie_flee_run;
-    return 1;
+    return true;
 }
 
 static void gold_beanie_flee_gone(Actor *obj)

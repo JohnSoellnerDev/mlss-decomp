@@ -55,9 +55,9 @@ enum GlowAnim
 #define CARRY_HEIGHT (28 * ONE_PIXEL)
 
 extern s16 gDirVectors[];
-extern const u8 gDpadHeadingTable[];
-extern const u8 gButtonIconTiles[];
-extern const u8 gButtonIconSizes[];
-extern const s16 gTileCodeOffsets[];
+extern u8 gDpadHeadingTable[];
+extern u8 gButtonIconTiles[];
+extern u8 gButtonIconSizes[];
+extern s16 gTileCodeOffsets[];
 
 #endif /* GUARD_FIELD_BROS_BROS_H */

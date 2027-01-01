@@ -37,11 +37,15 @@
 #define DLG_BRANCH 13 /* + byte: goes to one of two texts (by whether the byte is 0), then back */
 #define DLG_STOP   17 /* + byte: wait for A (byte 1: another arrow), or let the player choose */
 
-extern const u32 gDialogEmptyTile[];
+const u32 gDialogEmptyTile[] = {
+#include "data/minigame/dialog_window/gDialogEmptyTile.inc"
+};
+
+const u32 gWindowTileGraphics[][8] = {
+#include "data/minigame/dialog_window/gWindowTileGraphics.inc"
+};
 
 #define CANVAS_EMPTY_TILE 0x100
-
-extern u32 gWindowTileGraphics[][8];
 
 /* Windows stay 4 px inside the 240x160 screen. */
 #define WIN_MARGIN 4
@@ -56,8 +60,11 @@ extern u32 gWindowTileGraphics[][8];
 #define SE_DIALOG_CURSOR  0x4E
 #define SE_DIALOG_CHOOSE  0x60
 
-extern u8 *gDialogJumpTargetFlagNonzero;
-extern u8 *gDialogJumpTargetFlagZero;
+/* The signs that show whether an entry of a list is the chosen one */
+u8 *gDialogJumpTargetFlagNonzero = (u8 *)"\xFF-\xFF\n";
+
+u8 *gDialogJumpTargetFlagZero = (u8 *)"\xFF)\xFF\n";
+
 extern u8 span_fill_rows[];
 extern u8 span_extents_line[];
 extern u8 span_clear_rows[];

@@ -11,6 +11,20 @@
 #include "field/bros/bros_update.h"
 #include "field/bros/bros_walk.h"
 #include "field/bros/bros_water.h"
+#include "field/enemies/anuboo_gritty_goomba.h"
+#include "field/enemies/beanie_dry_bones.h"
+#include "field/enemies/blooper_sand_cheep.h"
+#include "field/enemies/enemy_base.h"
+#include "field/enemies/enemy_modes.h"
+#include "field/enemies/flies.h"
+#include "field/enemies/goomdiver_starkiss.h"
+#include "field/enemies/gunner_guy_boo_magikoopa.h"
+#include "field/enemies/ice_snifit_glurp.h"
+#include "field/enemies/laser_snifit_virus.h"
+#include "field/enemies/pestnut_chuck_guy.h"
+#include "field/enemies/spiny.h"
+#include "field/enemies/sworm.h"
+#include "field/enemies/troopea_and_others.h"
 #include "field/field_map.h"
 #include "field/field_map_anim.h"
 #include "field/field_map_load.h"
@@ -20,6 +34,7 @@
 #include "field/obj_move.h"
 #include "field/obj_state.h"
 #include "field/obj_tween.h"
+#include "field/overlay_obj.h"
 #include "field/room_camera.h"
 #include "field/room_change.h"
 #include "field/room_sprites.h"
@@ -120,7 +135,9 @@ struct ObjPlaySpriteCmd
 
 #define PATH_KEEP_Z 0x8000
 
-extern const EnemyState gFieldBehaviours[];
+EnemyState gFieldBehaviours[] = {
+#include "data/script/field_script/gFieldBehaviours.inc"
+};
 
 #define FIELD_BEHAVIOUR_COUNT 0x34
 

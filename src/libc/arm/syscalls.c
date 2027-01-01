@@ -511,4 +511,3 @@ _times(struct tms * tp)
   return timeval;
 };
 
-

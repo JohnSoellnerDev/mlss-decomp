@@ -59,8 +59,8 @@ s32 chuckolator_wave_touch(Actor *obj, Actor *partner, s32 face);
 
 void chuckolator_wave_roll(Actor *obj);
 void chuckolator_wave_walk_on(Actor *obj);
-u32 chuckolator_charge(Actor *obj);
-u32 chuckolator_shoot(Actor *obj);
-u32 chuckolator_wave(Actor *obj);
+bool chuckolator_charge(Actor *obj);
+bool chuckolator_shoot(Actor *obj);
+bool chuckolator_wave(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_CHUCKOLATOR_H */

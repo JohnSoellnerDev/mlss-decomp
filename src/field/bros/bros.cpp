@@ -82,8 +82,6 @@
 #include "system/task.h"
 #include "text/text_system.h"
 
-extern s8 **gBroActionLists[];
-
 /* ==========================================================================
  * Speed and sprites of the bros
  * ========================================================================== */
@@ -97,14 +95,9 @@ static void bro_set_speed(Bro *sub, s32 speed)
 
 #define WATER_FALL_SPEED -0x200
 
-extern const u8 gDirSideMasks[];
-extern u8 gAngleDirTable[];
-extern const GlowStep gHandChargeSteps[];
-extern const u16 gButtonSwitchFlags[];
-extern const u16 gButtonActionFlags[];
-extern const u8 gButtonActionSounds[];
-extern const u16 gHammerColors[];
-extern const s8 gEnterRoomSpeeds[];
+u8 gAngleDirTable[] = {
+#include "data/field/bros/bros/gAngleDirTable.inc"
+};
 
 static void bro_set_swim_sprite(Bro *sub)
 {
@@ -125,29 +118,29 @@ static void bro_set_swim_sprite(Bro *sub)
     sub->set_sprite(id);
 }
 
-extern const s16 gFrontBroCorners[];
-extern const u8 gButtonBlockMasks[];
 #define HOP_STEPS 25
 
-extern const s8 gHopCurveHeights[HOP_STEPS]; /* of the one below, frame by frame */
-
-extern const u16 gSpitHammerHeights[];
-extern const u16 gSpraySizes[]; /* how high the one behind stands, and how wide Mario gets, for each step */
+/* of the one below, frame by frame */
+s8 gHopCurveHeights[HOP_STEPS] = {
+#include "data/field/bros/bros/gHopCurveHeights.inc"
+};
 
 #define SPRAY_STEPS 8
 
-/* The object the bro touches */
-extern u16 gBuryHammerHeights[];
-extern const GlowStep gBarrelHandChargeSteps[];
-extern u16 gShrinkHammerHeights[];
-extern u16 gGrowHammerHeights[];
 #define GROW_FRAMES 17
 
-extern s8 gGrowWidths[GROW_FRAMES]; /* of Mario while he grows, frame by frame, in 16ths */
-extern s8 gGrowHeights[];
+/* of Mario while he grows, frame by frame, in 16ths */
+s8 gGrowWidths[GROW_FRAMES] = {
+#include "data/field/bros/bros/gGrowWidths.inc"
+};
 
-extern ComboGlowStep gDashChargeSteps[];
-extern u16 gDashSteerKeys[]; /* 3 for each direction: the pad may point there without slowing the bros down */
+s8 gGrowHeights[] = {
+#include "data/field/bros/bros/gGrowHeights.inc"
+};
+
+u8 gUnk_083A0EAD[] = {
+#include "data/field/bros/bros/gUnk_083A0EAD.inc"
+};
 
 #define DASH_SPEED (4 * ONE_PIXEL)
 
@@ -159,8 +152,6 @@ enum DashChange
     DASH_WALK_BACK, /* unused: ends it with the one behind walking up to the other */
     DASH_ENDS
 };
-
-extern GlowStep gSyncChargeSteps[];
 
 /* How long the bros walk in step */
 #define SYNC_FRAMES 240
@@ -179,17 +170,47 @@ struct SquashSize
     s8 width, height;
 } __attribute__((packed));
 
-extern SquashSize gSquashLuigiSizes[];
-extern SquashSize gSquashMarioSizes[];
+SquashSize gSquashLuigiSizes[] = {
+#include "data/field/bros/bros/gSquashLuigiSizes.inc"
+};
+
+SquashSize gSquashMarioSizes[] = {
+#include "data/field/bros/bros/gSquashMarioSizes.inc"
+};
+
+#include "data/field/bros/bros/gBroActionLists_refs.inc"
+
+s8 **gBroActionLists[] = {
+#include "data/field/bros/bros/gBroActionLists.inc"
+};
+
+u8 gDpadHeadingTable[] = {
+#include "data/field/bros/bros/gDpadHeadingTable.inc"
+};
+
+u8 gUnk_083A1160[] = {
+#include "data/field/bros/bros/gUnk_083A1160.inc"
+};
+
+u8 gButtonBlockMasks[] = {
+#include "data/field/bros/bros/gButtonBlockMasks.inc"
+};
+
+u8 gDirSideMasks[] = {
+#include "data/field/bros/bros/gDirSideMasks.inc"
+};
+
+u8 gButtonIconTiles[] = {
+#include "data/field/bros/bros/gButtonIconTiles.inc"
+};
+
+u8 gButtonIconSizes[] = {
+#include "data/field/bros/bros/gButtonIconSizes.inc"
+};
 
 #define SQUASH_FRAMES 0x30
 #define MARIO_HEIGHT  32
 #define LUIGI_HEIGHT  36
-
-extern const ComboGlowStep gBurnChargeSteps[];
-extern const ComboGlowStep gZapChargeSteps[];
-extern const ComboGlowStep gIdleHandChargeSteps[];
-extern const ComboGlowStep gIdleBurnChargeSteps[];
 
 /* Speeds on the board, 8.8 pixels per frame */
 #define SURF_START_SPEED 0x99
@@ -213,11 +234,108 @@ struct WhirlpoolExit
     RoomExit exit;
 };
 
-extern s8 gSurfTurnAngles[];
-extern u16 gSurfTurnKeys[];
-extern u16 gSurfBrakeKeys[];
-extern WhirlpoolExit gWhirlpoolExits[];
-extern const u8 gButtonScriptValues[];
+u8 gButtonScriptValues[] = {
+#include "data/field/bros/bros/gButtonScriptValues.inc"
+};
+
+GlowStep gHandChargeSteps[] = {
+#include "data/field/bros/bros/gHandChargeSteps.inc"
+};
+
+u16 gButtonSwitchFlags[] = {
+#include "data/field/bros/bros/gButtonSwitchFlags.inc"
+};
+
+u16 gButtonActionFlags[] = {
+#include "data/field/bros/bros/gButtonActionFlags.inc"
+};
+
+u8 gButtonActionSounds[] = {
+#include "data/field/bros/bros/gButtonActionSounds.inc"
+};
+
+s8 gEnterRoomSpeeds[] = {
+#include "data/field/bros/bros/gEnterRoomSpeeds.inc"
+};
+
+u16 gHammerColors[] = {
+#include "data/field/bros/bros/gHammerColors.inc"
+};
+
+s16 gFrontBroCorners[] = {
+#include "data/field/bros/bros/gFrontBroCorners.inc"
+};
+
+u16 gSpitHammerHeights[] = {
+#include "data/field/bros/bros/gSpitHammerHeights.inc"
+};
+
+/* how high the one behind stands, and how wide Mario gets, for each step */
+u16 gSpraySizes[] = {
+#include "data/field/bros/bros/gSpraySizes.inc"
+};
+
+u16 gBuryHammerHeights[] = {
+#include "data/field/bros/bros/gBuryHammerHeights.inc"
+};
+
+GlowStep gBarrelHandChargeSteps[] = {
+#include "data/field/bros/bros/gBarrelHandChargeSteps.inc"
+};
+
+u16 gShrinkHammerHeights[] = {
+#include "data/field/bros/bros/gShrinkHammerHeights.inc"
+};
+
+/* The object the bro touches */
+u16 gGrowHammerHeights[] = {
+#include "data/field/bros/bros/gGrowHammerHeights.inc"
+};
+
+ComboGlowStep gDashChargeSteps[] = {
+#include "data/field/bros/bros/gDashChargeSteps.inc"
+};
+
+/* 3 for each direction: the pad may point there without slowing the bros down */
+u16 gDashSteerKeys[] = {
+#include "data/field/bros/bros/gDashSteerKeys.inc"
+};
+
+GlowStep gSyncChargeSteps[] = {
+#include "data/field/bros/bros/gSyncChargeSteps.inc"
+};
+
+ComboGlowStep gBurnChargeSteps[] = {
+#include "data/field/bros/bros/gBurnChargeSteps.inc"
+};
+
+ComboGlowStep gZapChargeSteps[] = {
+#include "data/field/bros/bros/gZapChargeSteps.inc"
+};
+
+ComboGlowStep gIdleBurnChargeSteps[] = {
+#include "data/field/bros/bros/gIdleBurnChargeSteps.inc"
+};
+
+ComboGlowStep gIdleHandChargeSteps[] = {
+#include "data/field/bros/bros/gIdleHandChargeSteps.inc"
+};
+
+WhirlpoolExit gWhirlpoolExits[] = {
+#include "data/field/bros/bros/gWhirlpoolExits.inc"
+};
+
+u16 gSurfTurnKeys[] = {
+#include "data/field/bros/bros/gSurfTurnKeys.inc"
+};
+
+s8 gSurfTurnAngles[] = {
+#include "data/field/bros/bros/gSurfTurnAngles.inc"
+};
+
+u16 gSurfBrakeKeys[] = {
+#include "data/field/bros/bros/gSurfBrakeKeys.inc"
+};
 
 /* Gives each bro the jump on his button. */
 void Room::init_buttons()

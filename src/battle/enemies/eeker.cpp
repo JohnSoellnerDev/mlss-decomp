@@ -194,7 +194,7 @@ static void eeker_lob_step_back(Actor *obj)
 }
 
 /* The arguments: how many drops (0: 3) and the speed of the charging animation. */
-s32 eeker_lob(Actor *obj)
+bool eeker_lob(Actor *obj)
 {
     if (obj->work[EEKER_STEP] == 0)
     {
@@ -205,7 +205,7 @@ s32 eeker_lob(Actor *obj)
     obj->work[EEKER_ANIM_SPEED] = obj->work[EEKER_SPEED];
     obj->work[EEKER_COUNT] = obj->work[EEKER_STEP];
     obj->state = eeker_lob_start;
-    return 1;
+    return true;
 }
 
 static void eeker_lob_start(Actor *obj)
@@ -345,14 +345,14 @@ static void eeker_lunge_approach(Actor *obj)
 }
 
 /* The argument says how often it threatens before it strikes (0: twice). */
-s32 eeker_lunge(Actor *obj)
+bool eeker_lunge(Actor *obj)
 {
     if (obj->work[EEKER_STEP] == 0)
         obj->work[EEKER_STEP] = 2;
 
     obj->work[EEKER_COUNT] = obj->work[EEKER_STEP];
     obj->state = eeker_lunge_start;
-    return 1;
+    return true;
 }
 
 /* ==========================================================================

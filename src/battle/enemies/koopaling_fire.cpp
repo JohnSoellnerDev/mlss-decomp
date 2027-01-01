@@ -208,12 +208,12 @@ static void koopaling_fire_fly_back(Actor *obj)
 }
 
 /* The arguments: height it goes for, speed and height of the arc. */
-s32 koopaling_fireball(Actor *obj)
+bool koopaling_fireball(Actor *obj)
 {
     obj->savedState = NULL;
     obj->state = koopaling_fireball_get_ready;
     obj->motionSpeed = 0x100;
-    return 1;
+    return true;
 }
 
 static void koopaling_fireball_end(Actor *obj)

@@ -200,13 +200,14 @@ struct GearEffectText
     u8 filler5[0x8 - 0x5];
 };
 
-extern const ItemEntry gItemTable[];
-extern const KeyItemEntry gKeyItemTable[];
-extern const KeyItemEntry gBeanTable[];
+extern ItemEntry gItemTable[];
+extern KeyItemEntry gKeyItemTable[];
+extern KeyItemEntry gBeanTable[];
 extern GearRow gBadgeTable[];
 extern GearRow gPantsTable[];
 extern AccessoryRow gAccessoryTable[];
-extern const GearEffectText gGearEffectTexts[];
+extern GearEffectText gGearEffectTexts[];
 extern u16 gItemEffects[];
+extern u16 gItemSpriteList[];
 
 #endif /* GUARD_STRUCT_ITEMS_H */

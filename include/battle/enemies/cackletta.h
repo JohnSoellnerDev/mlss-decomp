@@ -53,15 +53,15 @@ enum CacklettaThunderAction
     THUNDER_FADES = 3
 };
 
-u32 cackletta_holes(Actor *obj);
+bool cackletta_holes(Actor *obj);
 
-u32 cackletta_thunder(Actor *obj);
+bool cackletta_thunder(Actor *obj);
 
 void cackletta_thunder_both_lower(Actor *obj);
 void cackletta_thunder_both_strike(Actor *obj);
 void thunder_both_strike(Actor *obj);
-u32 cackletta_thunder_both(Actor *obj);
+bool cackletta_thunder_both(Actor *obj);
 
-u32 cackletta_bats(Actor *obj);
+bool cackletta_bats(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_CACKLETTA_H */

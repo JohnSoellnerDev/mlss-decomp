@@ -146,10 +146,10 @@ u32 spiny_random(Actor *obj)
     return 1;
 }
 
-u32 spiny_roll(Actor *obj)
+bool spiny_roll(Actor *obj)
 {
     obj->state = spiny_roll_start;
-    return 1;
+    return true;
 }
 
 static void spiny_roll_start(Actor *obj)
@@ -195,10 +195,10 @@ static void spiny_roll_curl_up(Actor *obj)
     }
 }
 
-u32 spiny_charge(Actor *obj)
+bool spiny_charge(Actor *obj)
 {
     obj->state = spiny_charge_start;
-    return 1;
+    return true;
 }
 
 static void spiny_roll_bounce_back(Actor *obj)

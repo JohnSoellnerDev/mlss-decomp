@@ -34,7 +34,7 @@ struct EepromBlock
     u16 data[EEPROM_BLOCK_SIZE / 2];
 };
 
-extern const u8 *gSaveMagic;
+const u8 *gSaveMagic = (const u8 *)"MALRPG";
 
 #define NO_STOP 0xFF
 

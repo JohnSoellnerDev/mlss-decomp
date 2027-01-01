@@ -104,13 +104,13 @@ void chuckolator_wave_walk_home(Actor *obj)
  * ========================================================================== */
 
 /* The argument is the speed of the wave (0: 1.5 pixels per frame). */
-u32 chuckolator_wave(Actor *obj)
+bool chuckolator_wave(Actor *obj)
 {
     if (obj->work[VELOCITY_X] == 0)
         obj->work[VELOCITY_X] = 0x180;
 
     obj->state = chuckolator_wave_start;
-    return 1;
+    return true;
 }
 
 static void chuckolator_wave_start(Actor *obj)
@@ -197,7 +197,7 @@ static void chuckolator_shoot_fire(Actor *obj)
 
 /* The argument says what it holds besides the gun: 0 the shield, 1 the sword. turn.side is the hero it shoots
  * at, turn.action the first of the seven actions of the shot. */
-u32 chuckolator_shoot(Actor *obj)
+bool chuckolator_shoot(Actor *obj)
 {
     if (obj->work[TURN_TIME] == 0)
         obj->work[TURN_ACTION] = CHUCKOLATOR_SHOOTS_WITH_SHIELD;
@@ -210,7 +210,7 @@ u32 chuckolator_shoot(Actor *obj)
         obj->work[TURN_SIDE] = PARTY_LUIGI;
 
     obj->state = chuckolator_shoot_start;
-    return 1;
+    return true;
 }
 
 /* ==========================================================================
@@ -309,10 +309,10 @@ static void chuckolator_charge_go_home(Actor *obj)
     }
 }
 
-u32 chuckolator_charge(Actor *obj)
+bool chuckolator_charge(Actor *obj)
 {
     obj->state = chuckolator_charge_start;
-    return 1;
+    return true;
 }
 
 /* ==========================================================================

@@ -170,18 +170,18 @@ static void malibut_bubble_fly(Actor *obj)
         actor_release(obj);
 }
 
-u32 malibut_bubble_small(Actor *obj)
+bool malibut_bubble_small(Actor *obj)
 {
     obj->work[BUBBLE_BIG] = 0;
     obj->state = malibut_bubble_ready;
-    return 1;
+    return true;
 }
 
-u32 malibut_bubble_big(Actor *obj)
+bool malibut_bubble_big(Actor *obj)
 {
     obj->work[BUBBLE_BIG] = 1;
     obj->state = malibut_bubble_start;
-    return 1;
+    return true;
 }
 
 /* Malibut throws a pillow at the hero once its animation is over; the pillow flies in an arc. */
@@ -245,18 +245,18 @@ static void malibut_pillow_fly(Actor *shot)
         actor_release(shot);
 }
 
-u32 malibut_toss(Actor *obj)
+bool malibut_toss(Actor *obj)
 {
     obj->state = malibut_toss_start;
-    return 1;
+    return true;
 }
 
 /* Only the start of the attack; the enemy's script goes on with malibut_bubble_small. */
-u32 malibut_breathe_in(Actor *obj)
+bool malibut_breathe_in(Actor *obj)
 {
     obj->work[BUBBLE_BIG] = 0;
     obj->state = malibut_bubble_start;
-    return 1;
+    return true;
 }
 
 static void malibut_bubble_start(Actor *obj)
@@ -298,10 +298,10 @@ static void malibut_bubble_breathe_out(Actor *obj)
     }
 }
 
-u32 malibut_gesture(Actor *obj)
+bool malibut_gesture(Actor *obj)
 {
     obj->state = malibut_gesture_start;
-    return 1;
+    return true;
 }
 
 static void malibut_bubble_recover(Actor *obj)

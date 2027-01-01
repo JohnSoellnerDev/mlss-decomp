@@ -15,10 +15,10 @@ enum SharpeaAction
     SHARPEA_UNCURLS = 6 /* out of the egg */
 };
 
-u32 sharpea_dash(Actor *obj);
+bool sharpea_dash(Actor *obj);
 
 u32 lakipea_throw_plain_start(Actor *obj);
 u32 lakipea_throw_hatching_start(Actor *obj);
-u32 lakipea_throw_egg(Actor *obj);
+bool lakipea_throw_egg(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_LAKIPEA_H */

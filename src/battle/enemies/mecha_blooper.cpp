@@ -46,7 +46,9 @@ enum MechaBlooperEffect
 
 #define SE_MECHA_BLOOPER_REBUILDS 0x122
 
-extern const s8 gMechaBlooperPartOffsets[][3];
+s8 gMechaBlooperPartOffsets[][3] = {
+#include "data/battle/enemies/mecha_blooper/gMechaBlooperPartOffsets.inc"
+};
 
 static void mecha_blooper_set_up(Actor *obj);
 static void bullet_bill_launched(Actor *obj);
@@ -86,9 +88,9 @@ static void mecha_blooper_add_parts(Actor *obj)
     part->drawDepth = obj->drawDepth - 5;
 }
 
-void mecha_blooper_init(Actor *obj)
+void mecha_blooper_init(ActorPart *part)
 {
-    obj->onHit = mecha_blooper_set_up;
+    part->body.state = mecha_blooper_set_up;
 }
 
 static void mecha_blooper_set_up(Actor *obj)
@@ -234,10 +236,10 @@ static void bullet_bill_launched(Actor *obj)
 }
 
 /* The arguments go to the Bullet Bill, which does not read them. */
-u32 mecha_blooper_launch(Actor *obj)
+bool mecha_blooper_launch(Actor *obj)
 {
     obj->state = mecha_blooper_launch_start;
-    return 1;
+    return true;
 }
 
 static void mecha_blooper_launch_start(Actor *obj)

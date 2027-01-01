@@ -16,32 +16,68 @@ EXTERN = re.compile(r"(?m)^\s*extern\s[^;{}]*;")
 SIZES = {"8": 1, "16": 2, "32": 4}
 POINTER = Type("pointer", to=Type("void", bytes=0))
 BYTE = Type("int", bytes=1, signed=False)
+ADDRESS_TYPES = {"ScriptAddr"}  # numbers that are addresses
+
+
+INCLUDE = re.compile(r'#include "data/(.+)/(\w+)\.inc"')  # of a table, or of what it points to (NAME_refs)
+
+
+def included_tables():
+    """The data that the sources define themselves: source -> names of the files they include from data/UNIT/."""
+    found = {}
+    for folder, _, files in os.walk(os.path.join(ROOT, "src")):
+        for f in files:
+            path = os.path.join(folder, f)
+            source = os.path.relpath(path, ROOT)
+            with open(path, encoding="utf-8") as file:
+                text = file.read()
+            names = [m[2] for m in INCLUDE.finditer(text)]
+            wrong = [m[0] for m in INCLUDE.finditer(text) if "src/" + m[1] != os.path.splitext(source)[0]]
+            if wrong:
+                sys.exit(f"{source}: {wrong[0]}: a source includes its own data only")
+            if names:
+                found[source] = names
+    return found
 
 
 def declared_types(names):
-    """name -> Type of the names that a source under src/ declares as extern.
+    """name -> Type of the names that a source under src/ declares as extern or defines with data from data/, and for
+    each such include the words of the source in front of it: (source, name) -> set.
 
-    The compiler only writes the types of what a file defines, so each file gets one pointer more per declaration."""
-    sources = sorted(os.path.relpath(os.path.join(folder, f), ROOT)
-                     for folder, _, files in os.walk(os.path.join(ROOT, "src")) for f in files if f.endswith(".cpp"))
+    The compiler only writes the types of what a file defines, so each file gets one pointer more per declaration. Only
+    the C++ compiler can write them; it takes the files in C, too."""
+    included, words = included_tables(), {}
+    sources = sorted({os.path.relpath(os.path.join(folder, f), ROOT)
+                      for folder, _, files in os.walk(os.path.join(ROOT, "src")) for f in files if f.endswith(".cpp")} | {*included})
     with tempfile.TemporaryDirectory() as tmp:
         paths = {s: os.path.join(tmp, s.replace("/", "_") + ".ii") for s in sources}
+        for source, files in included.items():  # data/ is not there yet
+            folder = os.path.join(tmp, "include/data", os.path.splitext(source)[0][4:])
+            os.makedirs(folder, exist_ok=True)
+            for f in files:
+                with open(os.path.join(folder, f + ".inc"), "w") as file:
+                    file.write("" if f.endswith("_refs") else "0\n")
 
         def preprocess(source):
-            r = subprocess.run(agbcc.preprocess(source, paths[source]), cwd=ROOT, capture_output=True, text=True)
+            r = subprocess.run(agbcc.preprocess(source, paths[source], overlay=tmp, cxx=True), cwd=ROOT, capture_output=True, text=True)
             if r.returncode:
                 sys.exit(r.stderr)
             agbcc.plain_names(paths[source])
             with open(paths[source]) as f:
                 text = f.read()
-            return [w for m in EXTERN.finditer(text) for w in re.findall(r"\w+", re.sub(r"(?m)^#.*", "", m[0])) if w in names]
+            tables = included.get(source, [])
+            for name in tables:
+                start = re.search(rf'(?m)^# 1 ".*/{name}\.inc" 1', text).start()
+                words[source, name] = set(re.findall(r"[A-Za-z_]\w*", text[:start]))
+            found = [w for m in EXTERN.finditer(text) for w in re.findall(r"\w+", re.sub(r"(?m)^#.*", "", m[0])) if w in names]
+            return found + [name for name in tables if name in names]
 
         def compile_types(job):
             source, found = job
             with open(paths[source], "a") as f:
                 f.write("".join(f"\n__typeof__({name}) *type_of_{name};" for name in found) + "\n")
             out = paths[source] + ".s"
-            r = subprocess.run([*agbcc.compiler(source), "-gstabs+", paths[source], "-o", out], cwd=ROOT, capture_output=True, text=True)
+            r = subprocess.run([agbcc.AGBCP, *agbcc.CXXFLAGS, "-gstabs+", paths[source], "-o", out], cwd=ROOT, capture_output=True, text=True)
             if r.returncode:
                 sys.exit(f"{source}: {r.stderr}")
             with open(out) as f:
@@ -49,13 +85,15 @@ def declared_types(names):
             return {name: variables["type_of_" + name].target.to for name in found}
 
         with ThreadPoolExecutor(min(os.cpu_count() or 1, 8)) as pool:
+            # the source that defines a table knows all of its type, others perhaps only the names of structures
+            owners = {name: source for source, files in included.items() for name in files}
             seen, jobs = set(), []
             for source, found in zip(sources, pool.map(preprocess, sources)):
-                new = [n for n in dict.fromkeys(found) if n not in seen]
+                new = [n for n in dict.fromkeys(found) if n not in seen and owners.get(n, source) == source]
                 seen.update(new)
                 if new:
                     jobs.append((source, new))
-            return {name: t for types in pool.map(compile_types, jobs) for name, t in types.items()}
+            return {name: t for types in pool.map(compile_types, jobs) for name, t in types.items()}, words
 
 
 def parse_type(text):
@@ -69,7 +107,7 @@ def parse_type(text):
         elif m[2]:
             t = Type("array", of=Type("char", bytes=1), count=int(m[2]))
         else:
-            t = Type("int", bytes=SIZES[m[1][1:]], signed=m[1][0] == "s", hexadecimal=m[1][0] == "x")
+            t = Type("hexadecimal" if m[1][0] == "x" else "int", bytes=SIZES[m[1][1:]], signed=m[1][0] == "s")
         return Type("array", of=t, count=int(m[3])) if m[3] else t
 
     if ":" not in text:
@@ -97,7 +135,9 @@ def flatten(t):
     values, bits = [], []
 
     def walk(t, offset, name):
-        u = t.target
+        while t.kind == "same" and t.name not in ADDRESS_TYPES:
+            t = t.of
+        u = POINTER if t.name in ADDRESS_TYPES else t.target
         if u.kind == "array":
             for i in range(u.count):
                 walk(u.of, offset + i * u.of.size * 8, f"{name}{i}" if name and not name[-1].isdigit() else f"{name}_{i}".lstrip("_"))
@@ -130,7 +170,7 @@ def flatten(t):
         for i in range(offset, max((end + 7) // 8, offset + size), size):
             if not taken & set(range(i, i + size)):
                 label = names[0] if len(names) == 1 else (names[0].rsplit("_", 1)[0] + "_" if "_" in names[0] else "") + "bits"
-                values.append(Value(i, size, "int", label, Type("int", bytes=size, signed=False, hexadecimal=True)))
+                values.append(Value(i, size, "hexadecimal", label, Type("int", bytes=size, signed=False)))
                 taken |= set(range(i, i + size))
     for i in range(t.size):
         if i not in taken:

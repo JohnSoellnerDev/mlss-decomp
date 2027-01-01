@@ -173,7 +173,7 @@ static void oho_jee_circle_run(Actor *obj)
 }
 
 /* The same arguments. */
-u32 oho_jee_circle(Actor *obj)
+bool oho_jee_circle(Actor *obj)
 {
     if (obj->work[SWAY_COUNT] == 0)
     {
@@ -186,7 +186,7 @@ u32 oho_jee_circle(Actor *obj)
         obj->work[SWAY_SPEED] = -obj->work[SWAY_SPEED];
 
     obj->state = oho_jee_circle_hop_up;
-    return 1;
+    return true;
 }
 
 static void oho_jee_circle_hop_up(Actor *obj)
@@ -370,7 +370,7 @@ static void oho_jee_round_side_4(Actor *obj)
 }
 
 /* The arguments: which way round, how many rounds (0: 2, and the way by chance) and the speed. */
-u32 oho_jee_round(Actor *obj)
+bool oho_jee_round(Actor *obj)
 {
     if (obj->work[SWAY_COUNT] == 0)
     {
@@ -380,7 +380,7 @@ u32 oho_jee_round(Actor *obj)
     }
 
     obj->state = oho_jee_round_hop_up;
-    return 1;
+    return true;
 }
 
 static void oho_jee_round_hop_up(Actor *obj)

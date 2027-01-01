@@ -5,9 +5,9 @@
 
 struct Actor;
 
-u32 hermie_spit(Actor *obj);
-u32 hermie_slam_other_claw(Actor *obj);
+bool hermie_spit(Actor *obj);
+bool hermie_slam_other_claw(Actor *obj);
 
-u32 hermie_slam(Actor *obj);
+bool hermie_slam(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_HERMIE_H */

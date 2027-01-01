@@ -5,7 +5,7 @@
 
 struct Actor;
 
-u32 oho_jee_round(Actor *obj);
-u32 oho_jee_circle(Actor *obj);
+bool oho_jee_round(Actor *obj);
+bool oho_jee_circle(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_OHO_JEE_H */

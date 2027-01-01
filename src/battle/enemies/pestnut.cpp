@@ -190,10 +190,10 @@ u32 pestnut_random(Actor *obj)
 }
 
 /* The arguments: its speed and how long it takes aim. */
-u32 pestnut_roll(Actor *obj)
+bool pestnut_roll(Actor *obj)
 {
     obj->state = pestnut_roll_start;
-    return 1;
+    return true;
 }
 
 static void pestnut_roll_start(Actor *obj)
@@ -212,10 +212,10 @@ static void pestnut_roll_curl_up(Actor *obj)
 
 /* It leaves the screen on the right and comes back at the hero from a given side. The arguments: unused,
  * where it comes back, in pixels from the hero, and its speed. */
-u32 pestnut_sneak(Actor *obj)
+bool pestnut_sneak(Actor *obj)
 {
     obj->state = pestnut_sneak_start;
-    return 1;
+    return true;
 }
 
 static void pestnut_sneak_start(Actor *obj)

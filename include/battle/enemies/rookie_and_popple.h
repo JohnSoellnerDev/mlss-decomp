@@ -5,7 +5,7 @@
 
 struct Actor;
 
-s32 rookie_slam(Actor *obj);
-s32 rookie_throw(Actor *obj);
+bool rookie_slam(Actor *obj);
+bool rookie_throw(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_ROOKIE_AND_POPPLE_H */

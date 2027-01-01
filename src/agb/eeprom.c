@@ -12,8 +12,15 @@ const struct EepromType *gEepromType;
 #define EEPROM_ADDR ((u16 *)0x0D000000)
 #define EEPROM_REG  (*(vu16 *)0x0D000000)
 
-extern const struct EepromType gSaveLayout4k;
-extern const struct EepromType gSaveLayout8k;
+const char gEepromVersion[] = "EEPROM_V124";
+
+const struct EepromType gSaveLayout4k = {
+#include "data/agb/eeprom/gSaveLayout4k.inc"
+};
+
+const struct EepromType gSaveLayout8k = {
+#include "data/agb/eeprom/gSaveLayout8k.inc"
+};
 
 /* Selects the EEPROM type from its size in kbit (4 or 64). Returns 1 for an unknown size (then the
    4 kbit type is used). */

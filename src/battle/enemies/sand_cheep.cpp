@@ -207,18 +207,18 @@ static void sand_cheep_leap_fly(Actor *obj)
     }
 }
 
-u32 sand_cheep_leap(Actor *obj)
+bool sand_cheep_leap(Actor *obj)
 {
     obj->work[PICK_VARIANT] = SAND_FISH_CHEEP;
     obj->state = sand_fish_start;
-    return 1;
+    return true;
 }
 
-u32 sharkbone_bite(Actor *obj)
+bool sharkbone_bite(Actor *obj)
 {
     obj->work[PICK_VARIANT] = SAND_FISH_SHARKBONE;
     obj->state = sand_fish_start;
-    return 1;
+    return true;
 }
 
 static void sand_fish_start(Actor *obj)

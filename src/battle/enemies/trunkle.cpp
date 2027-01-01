@@ -962,26 +962,26 @@ static void trunkle_roll_get_up(Actor *obj)
     }
 }
 
-s32 trunkle_shoot_mario(Actor *obj)
+bool trunkle_shoot_mario(Actor *obj)
 {
     obj->dx = TRUNKLE_AT_MARIO;
     obj->state = trunkle_shoot;
-    return 1;
+    return true;
 }
 
-s32 trunkle_shoot_luigi(Actor *obj)
+bool trunkle_shoot_luigi(Actor *obj)
 {
     obj->dx = TRUNKLE_AT_LUIGI;
     obj->state = trunkle_shoot;
-    return 1;
+    return true;
 }
 
 /* The arguments: speed of the shots (0: 256) and how often he whirls his fists before. */
-s32 trunkle_shoot_both(Actor *obj)
+bool trunkle_shoot_both(Actor *obj)
 {
     obj->dx = TRUNKLE_AT_BOTH;
     obj->state = trunkle_shoot;
-    return 1;
+    return true;
 }
 
 static void trunkle_shoot(Actor *obj)
@@ -1030,10 +1030,10 @@ static void trunkle_shoot_aim(Actor *obj)
     }
 }
 
-s32 trunkle_inhale(Actor *obj)
+bool trunkle_inhale(Actor *obj)
 {
     obj->state = trunkle_inhale_start;
-    return 1;
+    return true;
 }
 
 static void trunkle_inhale_start(Actor *obj)
@@ -1064,7 +1064,7 @@ static void trunkle_inhale_scroll_in(Actor *obj)
 }
 
 /* The argument is the number of blows (0: 3). */
-s32 trunkle_punch(Actor *obj)
+bool trunkle_punch(Actor *obj)
 {
     if (obj->work[BLOWS_LEFT] == 0)
         obj->work[BLOWS_LEFT] = 3;
@@ -1075,7 +1075,7 @@ s32 trunkle_punch(Actor *obj)
         obj->work[BLOWS_HERO] = PARTY_LUIGI;
 
     obj->state = trunkle_punch_start;
-    return 1;
+    return true;
 }
 
 static void trunkle_punch_start(Actor *obj)
@@ -1087,10 +1087,10 @@ static void trunkle_punch_start(Actor *obj)
     obj->state = trunkle_punch_set_off;
 }
 
-s32 trunkle_roll(Actor *obj)
+bool trunkle_roll(Actor *obj)
 {
     obj->state = trunkle_roll_crouch;
-    return 1;
+    return true;
 }
 
 static void trunkle_roll_crouch(Actor *obj)

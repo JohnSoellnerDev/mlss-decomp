@@ -83,10 +83,10 @@ static void sharpea_dash_back_off(Actor *obj)
 }
 
 /* The argument: how long it takes aim after its hop, in frames. */
-u32 sharpea_dash(Actor *obj)
+bool sharpea_dash(Actor *obj)
 {
     obj->state = sharpea_dash_approach;
-    return 1;
+    return true;
 }
 
 static void sharpea_dash_approach(Actor *obj)

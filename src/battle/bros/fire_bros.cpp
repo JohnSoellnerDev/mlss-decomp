@@ -100,7 +100,7 @@ static void fire_adv_good_ball_hit(Actor *self);
  * ========================================================================== */
 
 /* The first state of Fire Bros. */
-u32 fire_bros_start(Actor *self)
+bool fire_bros_start(Actor *self)
 {
     BroStats *stats = gParty->bros - (self->part->id + 1);
 
@@ -124,7 +124,7 @@ u32 fire_bros_start(Actor *self)
     luigi->pos.count = 0;
     mario->pos.count = 0;
     heroes_draw_in_front(target);
-    return 1;
+    return true;
 }
 
 /* Luigi and Mario walk to the target. The advanced form is known or hinted from what Mario has learnt. */

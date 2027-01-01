@@ -15,15 +15,7 @@
 
 #define BATTLE_BG_VRAM BG_MAP(26)
 
-extern const BattleBg gBattleBgs[];
-extern const u8 gBattleBgPaletteNumbers[];
 extern const u16 gBattleBgPriorities[];
-extern const TilesetParts gBattleBgTilesetParts[];
-extern const u16 gBattleBgMetatilePairs[][2];
-extern const u16 gBattleBgLayoutSets[][2];
-
-/* The lists of the rectangle animations, NULL: none */
-extern const MapTileAnimDef *const gBattleBgRectAnims[];
 
 /* Starts the animations of the background that change rectangles of metatiles. Never used, like
  * BattleBackground::step_rect_anims. */

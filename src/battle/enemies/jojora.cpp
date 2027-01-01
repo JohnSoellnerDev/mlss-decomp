@@ -176,7 +176,7 @@ static void ice_block_grow(Actor *obj)
     obj->state = ice_block_land;
 }
 
-u32 jojora_breath(Actor *obj)
+bool jojora_breath(Actor *obj)
 {
     for (s32 slot = SLOT_MARIO; slot <= SLOT_LUIGI; slot++)
     {

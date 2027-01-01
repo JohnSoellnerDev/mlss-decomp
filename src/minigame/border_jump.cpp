@@ -36,77 +36,280 @@
 
 class MiniObj;
 class Scroller;
-extern const s16 gBorderFlagPlaceScript[];
-extern const s16 gBorderPolePlaceScript[];
-extern const s16 gBorderFireworksHideScript[];
-extern const s16 gBorderScoreHideScript[];
-extern const u8 gBorderBroRecords[];
-extern const u8 gBorderDirectionAnims[]; /* the first animation of each way to face */
-extern const u8 gBorderTurnerAnims[];    /* those of the turners' states, for the first way to face */
-extern const u8 gBorderTiles[];
-extern const u8 gBorderMap[];
-extern const u8 gBorderPalettesBright[];
-extern const u8 gBorderPalettes[];
-extern const s16 gBorderTurner0PlaceLeftScript[];
-extern const s16 gBorderTurner1PlaceLeftScript[];
-extern const s16 gBorderMarioPlaceRightScript[];
-extern const s16 gBorderLuigiPlaceRightScript[];
 
-extern const s16 gBorderMarioEnterRightScript[];
-extern const s16 gBorderLuigiEnterRightScript[];
-extern const s16 gBorderTurner0PlaceRightScript[];
-extern const s16 gBorderTurner1PlaceRightScript[];
-extern const s16 gBorderMarioPlaceLeftScript[];
-extern const s16 gBorderLuigiPlaceLeftScript[];
-extern const s16 gBorderMarioEnterLeftScript[];
-extern const s16 gBorderLuigiEnterLeftScript[];
-extern const s16 gBorderJumpScript[];
+const u8 gBorderMap[] = {
+#include "data/minigame/border_jump/gBorderMap.inc"
+};
 
-extern const s16 gBorderTurnerTalkScript[];
-extern const s16 gBorderMarioYesScript[];
-extern const s16 gBorderLuigiYesScript[];
-extern const s16 gBorderMarioNoScript[];
-extern const s16 gBorderLuigiNoScript[];
-extern const s16 gBorderMarioPracticeScript[];
-extern const s16 gBorderLuigiPracticeScript[];
-extern const s16 gBorderMarioToRopeFromRightScript[];
-extern const s16 gBorderLuigiToRopeFromRightScript[];
-extern const s16 gBorderMarioToRopeFromLeftScript[];
+const u8 gBorderTiles[] = {
+#include "data/minigame/border_jump/gBorderTiles.inc"
+};
 
-extern const s16 gBorderLuigiToRopeFromLeftScript[];
-extern const s16 gBorderTurner0ToRopeScript[];
-extern const s16 gBorderTurner1ToRopeScript[];
-extern const s16 gBorderMarioLeaveRightScript[];
-extern const s16 gBorderLuigiLeaveRightScript[];
-extern const s16 gBorderMarioLeaveLeftScript[];
-extern const s16 gBorderLuigiLeaveLeftScript[];
-extern const s8 gBorderSectorFrames[];
-extern const u8 gBorderScoreRecords[];
-extern const s16 gBorderScoreRiseScript[];
+const u8 gBorderPalettes[] = {
+#include "data/minigame/border_jump/gBorderPalettes.inc"
+};
 
-extern const s16 *const gBorderFireworksScripts[];
-extern const s16 *const gBorderTurner0Patterns[];
-extern const s16 *const gBorderTurner1Patterns[];
-extern const s16 gBorderTurner0ReadyScript[];
-extern const s16 gBorderTurner1ReadyScript[];
-extern const s16 gBorderFlagLowerScript[];
-extern const s16 gBorderTurner0Pattern1[];
-extern const s16 gBorderTurner1Pattern1[];
-extern const s16 gBorderFlagRiseSlowScript[];
-extern const s16 gBorderFlagRiseScript[];
+const u8 gBorderPalettesBright[] = {
+#include "data/minigame/border_jump/gBorderPalettesBright.inc"
+};
 
-extern const s16 gBorderMarioBackRightScript[];
-extern const s16 gBorderLuigiBackRightScript[];
-extern const s16 gBorderTurner0BackLeftScript[];
-extern const s16 gBorderTurner1BackLeftScript[];
-extern const s16 gBorderMarioBackLeftScript[];
-extern const s16 gBorderLuigiBackLeftScript[];
-extern const s16 gBorderTurner0BackRightScript[];
-extern const s16 gBorderTurner1BackRightScript[];
-extern const s16 gBorderLookUpScript[];
-extern const s16 gBorderPracticeRightScript[];
-extern const s16 gBorderPracticeLeftScript[];
-extern const s16 gBorderPracticeBothScript[];
+const u8 gBorderBroRecords[] = {
+#include "data/minigame/border_jump/gBorderBroRecords.inc"
+};
+
+/* the first animation of each way to face */
+const u8 gBorderDirectionAnims[] = {
+#include "data/minigame/border_jump/gBorderDirectionAnims.inc"
+};
+
+/* those of the turners' states, for the first way to face */
+const u8 gBorderTurnerAnims[] = {
+#include "data/minigame/border_jump/gBorderTurnerAnims.inc"
+};
+
+const s8 gBorderSectorFrames[] = {
+#include "data/minigame/border_jump/gBorderSectorFrames.inc"
+};
+
+const s16 gBorderMarioPlaceLeftScript[] = {
+#include "data/minigame/border_jump/gBorderMarioPlaceLeftScript.inc"
+};
+
+const s16 gBorderLuigiPlaceLeftScript[] = {
+#include "data/minigame/border_jump/gBorderLuigiPlaceLeftScript.inc"
+};
+
+const s16 gBorderMarioPlaceRightScript[] = {
+#include "data/minigame/border_jump/gBorderMarioPlaceRightScript.inc"
+};
+
+const s16 gBorderLuigiPlaceRightScript[] = {
+#include "data/minigame/border_jump/gBorderLuigiPlaceRightScript.inc"
+};
+
+const s16 gBorderMarioEnterLeftScript[] = {
+#include "data/minigame/border_jump/gBorderMarioEnterLeftScript.inc"
+};
+
+const s16 gBorderLuigiEnterLeftScript[] = {
+#include "data/minigame/border_jump/gBorderLuigiEnterLeftScript.inc"
+};
+
+const s16 gBorderMarioEnterRightScript[] = {
+#include "data/minigame/border_jump/gBorderMarioEnterRightScript.inc"
+};
+
+const s16 gBorderLuigiEnterRightScript[] = {
+#include "data/minigame/border_jump/gBorderLuigiEnterRightScript.inc"
+};
+
+const s16 gBorderMarioToRopeFromLeftScript[] = {
+#include "data/minigame/border_jump/gBorderMarioToRopeFromLeftScript.inc"
+};
+
+const s16 gBorderLuigiToRopeFromLeftScript[] = {
+#include "data/minigame/border_jump/gBorderLuigiToRopeFromLeftScript.inc"
+};
+
+const s16 gBorderMarioToRopeFromRightScript[] = {
+#include "data/minigame/border_jump/gBorderMarioToRopeFromRightScript.inc"
+};
+
+const s16 gBorderLuigiToRopeFromRightScript[] = {
+#include "data/minigame/border_jump/gBorderLuigiToRopeFromRightScript.inc"
+};
+
+const s16 gBorderMarioBackLeftScript[] = {
+#include "data/minigame/border_jump/gBorderMarioBackLeftScript.inc"
+};
+
+const s16 gBorderLuigiBackLeftScript[] = {
+#include "data/minigame/border_jump/gBorderLuigiBackLeftScript.inc"
+};
+
+const s16 gBorderMarioBackRightScript[] = {
+#include "data/minigame/border_jump/gBorderMarioBackRightScript.inc"
+};
+
+const s16 gBorderLuigiBackRightScript[] = {
+#include "data/minigame/border_jump/gBorderLuigiBackRightScript.inc"
+};
+
+const s16 gBorderMarioLeaveLeftScript[] = {
+#include "data/minigame/border_jump/gBorderMarioLeaveLeftScript.inc"
+};
+
+const s16 gBorderLuigiLeaveLeftScript[] = {
+#include "data/minigame/border_jump/gBorderLuigiLeaveLeftScript.inc"
+};
+
+const s16 gBorderMarioLeaveRightScript[] = {
+#include "data/minigame/border_jump/gBorderMarioLeaveRightScript.inc"
+};
+
+const s16 gBorderLuigiLeaveRightScript[] = {
+#include "data/minigame/border_jump/gBorderLuigiLeaveRightScript.inc"
+};
+
+const s16 gBorderJumpScript[] = {
+#include "data/minigame/border_jump/gBorderJumpScript.inc"
+};
+
+const s16 gBorderMarioYesScript[] = {
+#include "data/minigame/border_jump/gBorderMarioYesScript.inc"
+};
+
+const s16 gBorderLuigiYesScript[] = {
+#include "data/minigame/border_jump/gBorderLuigiYesScript.inc"
+};
+
+const s16 gBorderMarioNoScript[] = {
+#include "data/minigame/border_jump/gBorderMarioNoScript.inc"
+};
+
+const s16 gBorderLuigiNoScript[] = {
+#include "data/minigame/border_jump/gBorderLuigiNoScript.inc"
+};
+
+const s16 gBorderMarioPracticeScript[] = {
+#include "data/minigame/border_jump/gBorderMarioPracticeScript.inc"
+};
+
+const s16 gBorderLuigiPracticeScript[] = {
+#include "data/minigame/border_jump/gBorderLuigiPracticeScript.inc"
+};
+
+const s16 gBorderLookUpScript[] = {
+#include "data/minigame/border_jump/gBorderLookUpScript.inc"
+};
+
+const s16 gBorderTurner0PlaceLeftScript[] = {
+#include "data/minigame/border_jump/gBorderTurner0PlaceLeftScript.inc"
+};
+
+const s16 gBorderTurner1PlaceLeftScript[] = {
+#include "data/minigame/border_jump/gBorderTurner1PlaceLeftScript.inc"
+};
+
+const s16 gBorderTurner0PlaceRightScript[] = {
+#include "data/minigame/border_jump/gBorderTurner0PlaceRightScript.inc"
+};
+
+const s16 gBorderTurner1PlaceRightScript[] = {
+#include "data/minigame/border_jump/gBorderTurner1PlaceRightScript.inc"
+};
+
+const s16 gBorderTurnerTalkScript[] = {
+#include "data/minigame/border_jump/gBorderTurnerTalkScript.inc"
+};
+
+const s16 gBorderTurner0ToRopeScript[] = {
+#include "data/minigame/border_jump/gBorderTurner0ToRopeScript.inc"
+};
+
+const s16 gBorderTurner1ToRopeScript[] = {
+#include "data/minigame/border_jump/gBorderTurner1ToRopeScript.inc"
+};
+
+const s16 gBorderTurner0BackRightScript[] = {
+#include "data/minigame/border_jump/gBorderTurner0BackRightScript.inc"
+};
+
+const s16 gBorderTurner1BackRightScript[] = {
+#include "data/minigame/border_jump/gBorderTurner1BackRightScript.inc"
+};
+
+const s16 gBorderTurner0BackLeftScript[] = {
+#include "data/minigame/border_jump/gBorderTurner0BackLeftScript.inc"
+};
+
+const s16 gBorderTurner1BackLeftScript[] = {
+#include "data/minigame/border_jump/gBorderTurner1BackLeftScript.inc"
+};
+
+const s16 gBorderTurner0ReadyScript[] = {
+#include "data/minigame/border_jump/gBorderTurner0ReadyScript.inc"
+};
+
+const s16 gBorderTurner1ReadyScript[] = {
+#include "data/minigame/border_jump/gBorderTurner1ReadyScript.inc"
+};
+
+const s16 gBorderPracticeRightScript[] = {
+#include "data/minigame/border_jump/gBorderPracticeRightScript.inc"
+};
+
+const s16 gBorderPracticeLeftScript[] = {
+#include "data/minigame/border_jump/gBorderPracticeLeftScript.inc"
+};
+
+const s16 gBorderPracticeBothScript[] = {
+#include "data/minigame/border_jump/gBorderPracticeBothScript.inc"
+};
+
+const s16 gBorderTurner0Pattern1[] = {
+#include "data/minigame/border_jump/gBorderTurner0Pattern1.inc"
+};
+
+const s16 gBorderTurner1Pattern1[] = {
+#include "data/minigame/border_jump/gBorderTurner1Pattern1.inc"
+};
+
+const s16 gBorderTurnerPatterns2To4[] = {
+#include "data/minigame/border_jump/gBorderTurnerPatterns2To4.inc"
+};
+
+#include "data/minigame/border_jump/gBorderPolePlaceScript_refs.inc"
+
+const s16 gBorderPolePlaceScript[] = {
+#include "data/minigame/border_jump/gBorderPolePlaceScript.inc"
+};
+
+const s16 gBorderFlagPlaceScript[] = {
+#include "data/minigame/border_jump/gBorderFlagPlaceScript.inc"
+};
+
+const s16 gBorderFireworksHideScript[] = {
+#include "data/minigame/border_jump/gBorderFireworksHideScript.inc"
+};
+
+const s16 gBorderScoreHideScript[] = {
+#include "data/minigame/border_jump/gBorderScoreHideScript.inc"
+};
+
+const s16 gBorderFlagRiseScript[] = {
+#include "data/minigame/border_jump/gBorderFlagRiseScript.inc"
+};
+
+const s16 gBorderFlagRiseSlowScript[] = {
+#include "data/minigame/border_jump/gBorderFlagRiseSlowScript.inc"
+};
+
+const s16 gBorderFlagLowerScript[] = {
+#include "data/minigame/border_jump/gBorderFlagLowerScript.inc"
+};
+
+#include "data/minigame/border_jump/gBorderScoreRiseScript_refs.inc"
+
+const s16 gBorderScoreRiseScript[] = {
+#include "data/minigame/border_jump/gBorderScoreRiseScript.inc"
+};
+
+const u8 gBorderScoreRecords[] = {
+#include "data/minigame/border_jump/gBorderScoreRecords.inc"
+};
+
+const s16 *gBorderTurner0Patterns[] = {
+#include "data/minigame/border_jump/gBorderTurner0Patterns.inc"
+};
+
+const s16 *gBorderTurner1Patterns[] = {
+#include "data/minigame/border_jump/gBorderTurner1Patterns.inc"
+};
+
+const s16 *gBorderFireworksScripts[] = {
+#include "data/minigame/border_jump/gBorderFireworksScripts.inc"
+};
 
 /* ==========================================================================
  * The brothers and the turners on the screen

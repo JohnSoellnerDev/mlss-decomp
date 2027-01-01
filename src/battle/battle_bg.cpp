@@ -29,19 +29,15 @@
 #define BATTLE_BG_SPEED_DOUBLE  0x30
 #define BATTLE_BG_DRIFTS        0x80
 
-extern const BattleBg gBattleBgs[];
 extern const u32 gBattleBgPalettesGbp[];
 extern const u32 gBattleBgPalettes[];
-extern const u8 gBattleBgPaletteNumbers[];
-extern const u16 gBattleBgPriorities[];
-extern const u32 gBattleBgTilesets[];
-extern const TilesetParts gBattleBgTilesetParts[];
-extern const u32 gBattleBgMetatileSets[];
-extern const u16 gBattleBgMetatilePairs[][2];
-extern const u16 gBattleBgLayoutSets[][2];
 
-/* The lists of the rectangle animations, NULL: none */
-extern const MapTileAnimDef *const gBattleBgRectAnims[];
+const u16 gBattleBgPriorities[] = {
+#include "data/battle/battle_bg/gBattleBgPriorities.inc"
+};
+
+extern const u32 gBattleBgTilesets[];
+extern const u32 gBattleBgMetatileSets[];
 
 extern const u32 gBattleBgLayouts[];
 

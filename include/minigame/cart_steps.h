@@ -176,7 +176,7 @@ public:
     virtual void nop() {}
 };
 
-extern const CartLevel gCartLevels[];
+extern CartLevel gCartLevels[];
 
 /* The texts of the mine cart game, in each language */
 extern u8 *const gTextCartLuigiJump[];

@@ -33,13 +33,25 @@ enum DashWork
 
 #define EFFECT_DIRT 0x5DF /* where somebody comes out of the ground */
 
-extern const s8 gChopperDelayFirst[][2];
-extern const s8 gChopperDelayRange[];
+s8 gChopperDelayFirst[][2] = {
+#include "data/battle/bros/chopper_bros/gChopperDelayFirst.inc"
+};
 
-extern const s8 gChopperWindowFirst[][2];
+s8 gChopperDelayRange[] = {
+#include "data/battle/bros/chopper_bros/gChopperDelayRange.inc"
+};
 
-extern const s8 gChopperWindowRange[];
-extern const u8 gChopperMaxRounds[];
+s8 gChopperWindowFirst[][2] = {
+#include "data/battle/bros/chopper_bros/gChopperWindowFirst.inc"
+};
+
+s8 gChopperWindowRange[] = {
+#include "data/battle/bros/chopper_bros/gChopperWindowRange.inc"
+};
+
+u8 gChopperMaxRounds[] = {
+#include "data/battle/bros/chopper_bros/gChopperMaxRounds.inc"
+};
 
 static void chopper_bros_line_up(Actor *self);
 static void chopper_bros_mario_arrive(Actor *self);
@@ -126,7 +138,7 @@ static void chopper_adv_mario_return(Actor *self);
 static void chopper_adv_finish(Actor *self);
 
 /* The first state of the attack */
-s32 chopper_bros_start(Actor *self)
+bool chopper_bros_start(Actor *self)
 {
     BroStats *stats = gParty->bros - (self->part->id + 1);
     Actor *mario;
@@ -152,7 +164,7 @@ s32 chopper_bros_start(Actor *self)
     luigi->pos.count = 0;
     mario->pos.count = 0;
     heroes_draw_in_front(target);
-    return 1;
+    return true;
 }
 
 /* ==========================================================================

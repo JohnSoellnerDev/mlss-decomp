@@ -49,9 +49,9 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
-/* How an enemy that is down shakes: x, y and the last frame for this offset; -1 as the frame ends the
- * table */
-extern const s16 gDownShakeSteps[];
+/* The entry of gEffectScriptTable for how an enemy that is down shakes: x, y and the last frame for this
+ * offset; -1 as the frame ends it */
+#define DOWN_SHAKE_STEPS 0x1952
 
 /* The numbers of the fixed actors for scripts */
 #define FIXED_ACTOR_FIRST 8
@@ -95,7 +95,7 @@ static void hero_dropped_start(Actor *obj);
 
 /* Moves the sprites of the battle to where their actors are, once a frame: the parts of an enemy follow
  * its main part, attached actors their owner, and while a bro carries the other one both stay together.
- * An enemy that is down shakes (gDownShakeSteps). */
+ * An enemy that is down shakes (DOWN_SHAKE_STEPS). */
 void battle_update_sprites(void)
 {
     s32 i;
@@ -313,11 +313,11 @@ void battle_update_sprites(void)
         if (hero == NULL || &hero->body != node || hero->id < 0)
             continue;
 
-        /* an enemy that is down shakes, with the steps of gDownShakeSteps */
+        /* an enemy that is down shakes, step by step */
         if (hero->status & STATUS_DOWN)
         {
             Actor *child;
-            const s16 *step = gDownShakeSteps;
+            const s16 *step = &gEffectScriptTable[DOWN_SHAKE_STEPS + 2];
             s32 frame = hero->shakeFrame++;
 
             /* the shake moves on to its next step; the table wraps around at its end */
@@ -327,7 +327,7 @@ void battle_update_sprites(void)
 
                 if (step[2] == -1)
                 {
-                    step = gDownShakeSteps;
+                    step = &gEffectScriptTable[DOWN_SHAKE_STEPS + 2];
                     hero->shakeFrame = 0;
                     break;
                 }
@@ -537,7 +537,7 @@ ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 flipX, 
     /* a bro: Mario (-1) or Luigi (-2), with his stats from the party */
     if (id < 0)
     {
-        PartSetup *heroSetup;
+        BodySetup *heroSetup;
         BroStats *stats;
         Sprite *sprite;
 
@@ -594,7 +594,7 @@ ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 flipX, 
         part->bp = stats->bp;
         part->maxBp = stats->maxBp;
         part->body.shadow = 1;
-        part->setup = heroSetup;
+        part->setup = (PartSetup *)heroSetup;
         part->turnScript = 0;
         part->body.sprite = sprite;
 

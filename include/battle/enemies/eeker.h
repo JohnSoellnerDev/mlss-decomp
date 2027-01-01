@@ -5,7 +5,7 @@
 
 struct Actor;
 
-s32 eeker_lunge(Actor *obj);
-s32 eeker_lob(Actor *obj);
+bool eeker_lunge(Actor *obj);
+bool eeker_lob(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_EEKER_H */

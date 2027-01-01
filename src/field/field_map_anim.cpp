@@ -30,36 +30,11 @@ u16 *gGradientLines;
 
 #define RGB_GREEN 0x3E0
 
-/* The waves of a map whose screen lines move (AreaEntry.lineScroll) */
-struct MapWave
-{
-    u16 layer : 2;
-    u16 mode  : 1; /* WAVE_HORIZONTAL or WAVE_VERTICAL */
-    u16 speed : 4;
-    u16 amp   : 4;
-    u16 freq  : 5;
-    u8 top; /* the lines that wave */
-    u8 bottom;
-} __attribute__((packed, aligned(2)));
-
-/* The alpha-blend animation of a map (AreaEntry.blendAnim) */
-struct MapBlendEntry
-{
-    u16 target1 : 6; /* BLDCNT first-target layers */
-    u16 target2 : 6; /* BLDCNT second-target layers */
-    u16 mode    : 4; /* a BLEND_ANIM_* mode */
-    u16 filler2;
-    BlendKeyframe *keys; /* NULL: the map has none */
-};
-
 /* The scroll position (x, y) of the layer that waves on each of the 160 lines of the screen */
 static u16 *gWaveLines;
 
 static u16 *gWaveLinesShown; /* the copy for the frame on the screen */
 static u32 sUnused;          /* nothing uses it */
-extern const MapWave gMapWaves[];
-extern MapBlendEntry gMapBlendAnims[];
-extern const u16 gMapGradientLineTable[]; /* 3 lines for each map: where the gradient has its 3 colours */
 
 /* The waves end at this line of the map. */
 #define WAVES_END 152

@@ -30,11 +30,18 @@ struct Pos16
     u16 x, y;
 };
 
-/* The area map */
-extern Pos16 gAreaMapArrowPos[];
+AreaMapEntry gAreaMapTable[] = {
+#include "data/menu/area_map/gAreaMapTable.inc"
+};
 
-extern s8 gAreaMapScrollSteps[];
-extern const AreaMapEntry gAreaMapTable[];
+/* The area map */
+Pos16 gAreaMapArrowPos[] = {
+#include "data/menu/area_map/gAreaMapArrowPos.inc"
+};
+
+s8 gAreaMapScrollSteps[] = {
+#include "data/menu/area_map/gAreaMapScrollSteps.inc"
+};
 
 AreaMapSpriteTask::AreaMapSpriteTask(u8 prio, const char *tag) : Task(prio, tag) {}
 

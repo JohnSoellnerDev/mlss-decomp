@@ -253,12 +253,12 @@ static void thunder_second_appear(Actor *obj)
 }
 
 /* The argument: whether she raises her arm first. */
-u32 cackletta_thunder(Actor *obj)
+bool cackletta_thunder(Actor *obj)
 {
     obj->savedState = NULL;
     obj->state = cackletta_thunder_start;
     obj->motionSpeed = 0x100;
-    return 1;
+    return true;
 }
 
 static void cackletta_thunder_point(Actor *obj)

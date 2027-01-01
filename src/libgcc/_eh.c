@@ -19,14 +19,12 @@ struct EhInfo
     void *(*match)(void *info, void *rtime, void *obj);
 };
 
-extern void (*__terminate_func)(void);
-extern struct EhContext *(*get_eh_context)(void);
-
 void abort(void);
 void *malloc(u32 size);
 void *memset(void *dst, s32 c, u32 n);
 s32 strcmp(const char *a, const char *b);
 void __terminate(void);
+struct EhContext *eh_context_initialize(void);
 struct EhContext *eh_context_static(void);
 void __sjthrow(void) __attribute__((noreturn));
 void __sjpopnthrow(void) __attribute__((noreturn));
@@ -36,6 +34,8 @@ void __default_terminate(void)
 {
     abort();
 }
+
+void (*__terminate_func)(void) = __default_terminate;
 
 /* Calls the installed terminate handler. */
 void __terminate(void)
@@ -70,6 +70,8 @@ struct EhContext *new_eh_context(void)
         __terminate();
     return &ehfc->c;
 }
+
+struct EhContext *(*get_eh_context)(void) = eh_context_initialize;
 
 /* Returns the current context. */
 struct EhContext *__get_eh_context(void)

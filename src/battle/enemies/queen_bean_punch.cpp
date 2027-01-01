@@ -185,19 +185,19 @@ static void queen_bean_punch_go_home(Actor *obj)
 }
 
 /* Queen Bean walks up to the bro and punches with one arm; he can hit the fist with the hammer. */
-u32 queen_bean_punch_start_far(Actor *obj)
+bool queen_bean_punch_start_far(Actor *obj)
 {
     obj->state = queen_bean_punch_approach;
     obj->part->enemyState = QUEEN_BEAN_FAR_ARM;
-    return 1;
+    return true;
 }
 
 /* The same with the other arm. */
-u32 queen_bean_punch_start_near(Actor *obj)
+bool queen_bean_punch_start_near(Actor *obj)
 {
     obj->state = queen_bean_punch_approach;
     obj->part->enemyState = QUEEN_BEAN_NEAR_ARM;
-    return 1;
+    return true;
 }
 
 static void queen_bean_throw_bean(Actor *obj)
@@ -359,11 +359,11 @@ static s32 beanie_bean_on_jump(Actor *bean, Actor *bro, s32 face)
 
 /* Queen Bean spits a bean that bounces towards the bro. When he jumps on it, it flies behind her and a
  * Beanie hatches from it. */
-u32 queen_bean_throw_start(Actor *obj)
+bool queen_bean_throw_start(Actor *obj)
 {
     obj->state = queen_bean_throw_aim;
     obj->part->enemyState = 0;
-    return 1;
+    return true;
 }
 
 static void queen_bean_throw_aim(Actor *obj)

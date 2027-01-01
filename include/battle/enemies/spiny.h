@@ -5,8 +5,8 @@
 
 struct Actor;
 
-u32 spiny_charge(Actor *obj);
-u32 spiny_roll(Actor *obj);
+bool spiny_charge(Actor *obj);
+bool spiny_roll(Actor *obj);
 u32 spiny_random(Actor *obj);
 
 void unused_shot_fly(Actor *obj);

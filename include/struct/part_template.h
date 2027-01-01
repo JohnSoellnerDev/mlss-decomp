@@ -6,8 +6,8 @@
 struct Actor;
 struct ActorPart;
 
-/* What a battler's sprite needs: gMarioSetup, gLuigiSetup or an enemy template's */
-struct PartSetup
+/* What the sprite of a bro needs in battle; an enemy's PartSetup starts the same way */
+struct BodySetup
 {
     u16 spriteId;     /* for hidden_sprite_set_id; 0: no sprite of its own */
     u16 defeatEffect; /* the effect when it is defeated, 0: none */
@@ -15,7 +15,19 @@ struct PartSetup
     s8 ofsY;
     s8 ofsZ;
 
-    u8 shadow;       /* one of World.shadows, 1-based; 0: none */
+    u8 shadow; /* one of World.shadows, 1-based; 0: none */
+};
+
+/* What an enemy's sprite needs */
+struct PartSetup
+{
+    u16 spriteId; /* see BodySetup */
+    u16 defeatEffect;
+    s8 ofsX;
+    s8 ofsY;
+    s8 ofsZ;
+    u8 shadow;
+
     s8 hurtAction;   /* what it plays when it is hit (mostly ENEMY_HURT); REST_ACTION: it goes on */
     u8 tossedAction; /* and when the hit throws it into the air (ActorPart.tossed) */
     u8 drawDepth;
@@ -45,7 +57,7 @@ enum DodgeKind
 struct Attack
 {
     const u16 *codes;         /* the reaction codes of a target that is hit, [0]: the kind of the attack */
-    void (*routine)(Actor *); /* the attacker's first state */
+    bool (*routine)(Actor *); /* starts it; false: it cannot be used now */
     u8 hitFlags;              /* ATTACK_* */
     u8 openFlags;             /* ATTACK_OPEN */
     u8 dodge;                 /* enum DodgeKind */
@@ -121,8 +133,8 @@ struct PartTemplate
     u16 dropItem1   : 11;
 };
 
-extern PartSetup gMarioSetup;
-extern PartSetup gLuigiSetup;
-extern const PartTemplate gPartTemplates[];
+extern BodySetup gMarioSetup;
+extern BodySetup gLuigiSetup;
+extern PartTemplate gPartTemplates[];
 
 #endif /* GUARD_STRUCT_PART_TEMPLATE_H */

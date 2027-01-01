@@ -38,7 +38,31 @@ s32 unpack_to(const u8 *src, void *dst, u32 direct);
 #define AREA_NAME_HEIGHT 3
 #define AREA_NAME_SIZE   (AREA_NAME_WIDTH * AREA_NAME_HEIGHT * 32)
 
-/* The save menu's texts, per language */
+#define MENU_TEXT_COUNT 14
+
+/* The texts of a menu, in one language */
+struct MenuTexts
+{
+    u8 *text[MENU_TEXT_COUNT];
+};
+
+/* The file select screen's texts */
+enum FileSelectText
+{
+    SAVE_TEXT_ROWS, /* the slot's menu, a text for each FileSelectRow */
+    SAVE_TEXT_COPY_TO = 6,
+    SAVE_TEXT_COPYING,
+    SAVE_TEXT_NO_FREE_SLOT,
+    SAVE_TEXT_ERASE,
+    SAVE_TEXT_ERASE_AGAIN,
+    SAVE_TEXT_ERASING,
+    SAVE_TEXT_YES,
+    SAVE_TEXT_NO
+};
+
+extern MenuTexts *gFileSelectTexts[]; /* per language */
+
+/* The save menu's texts */
 enum SaveMenuText
 {
     SAVE_MENU_TEXT_ROWS,          /* a text for each SaveMenuRow */
@@ -48,16 +72,10 @@ enum SaveMenuText
     SAVE_MENU_TEXT_FAILED,
     SAVE_MENU_TEXT_YES,
     SAVE_MENU_TEXT_NO,
-    SAVE_MENU_TEXT_NO_SAVE, /* in place of the area's name */
-    SAVE_MENU_TEXT_COUNT
+    SAVE_MENU_TEXT_NO_SAVE /* in place of the area's name */
 };
 
-struct SaveMenuTexts
-{
-    u8 *text[SAVE_MENU_TEXT_COUNT];
-};
-
-extern SaveMenuTexts *gSaveMenuTexts[];
+extern MenuTexts *gSaveMenuTexts[]; /* per language */
 
 void save_slot_get_info(SaveSlotInfo *info, u8 slotIndex);
 void draw_text_line(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette);

@@ -67,8 +67,40 @@ struct PauseMenuScript
 static u16 *gCircleWindowLines;
 static u32 sUnused1; /* nothing uses these two */
 static u32 sUnused2;
-extern const PauseMenuScript gPauseMenuScripts[];
-extern const MapPlace gMapPlaces[];
+
+#include "data/menu/pause_menu/gPauseMenuScripts_refs.inc"
+
+PauseMenuScript gPauseMenuScripts[] = {
+#include "data/menu/pause_menu/gPauseMenuScripts.inc"
+};
+
+#include "data/menu/pause_menu/gMenuTextLists_refs.inc"
+
+/* per language: the texts of the pause menu, the file select screen and the save menu */
+MenuTexts gMenuTextLists[] = {
+#include "data/menu/pause_menu/gMenuTextLists.inc"
+};
+
+MenuTexts *gPauseMenuTexts[] = {
+#include "data/menu/pause_menu/gPauseMenuTexts.inc"
+};
+
+MenuTexts *gFileSelectTexts[] = {
+#include "data/menu/pause_menu/gFileSelectTexts.inc"
+};
+
+MenuTexts *gSaveMenuTexts[] = {
+#include "data/menu/pause_menu/gSaveMenuTexts.inc"
+};
+
+MapPlace gMapPlaces[] = {
+#include "data/menu/pause_menu/gMapPlaces.inc"
+};
+
+/* Nothing reads it */
+u32 gUnusedOffsets[] = {
+#include "data/menu/pause_menu/gUnusedOffsets.inc"
+};
 
 /* Lists a bag, also the items that are of no use here. */
 static u8 menu_items(u8 bag, u8 *out)
@@ -86,14 +118,6 @@ static u8 menu_items(u8 bag, u8 *out)
 
 /* Where the slider rests on the overview */
 #define SLIDER_REST 0x60
-
-/* The 42 page titles of one language. */
-struct PauseMenuTexts
-{
-    u8 *text[42];
-};
-
-extern PauseMenuTexts *gPauseMenuTexts[];
 
 static void pause_circle_window_vblank(void);
 
@@ -3676,7 +3700,7 @@ void PauseMenu::texts_redraw()
         if (redraw == PAUSE_REDRAW_TEXTS)
         {
             /* the text of the row that is chosen, in the language of the game */
-            PauseMenuTexts *texts = gPauseMenuTexts[gSys.lang];
+            MenuTexts *texts = gPauseMenuTexts[gSys.lang];
 
             /* the description is cleared and written again */
             gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);

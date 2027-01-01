@@ -36,7 +36,7 @@ static void luigi_hammer_good_put_away(Actor *self);
 static void luigi_hammer_good_end(Actor *self);
 static void luigi_hammer_good_return(Actor *self);
 
-u32 luigi_hammer_start(Actor *self)
+bool luigi_hammer_start(Actor *self)
 {
     BroStats *stats = gParty->bros - (self->part->id + 1);
 
@@ -60,7 +60,7 @@ u32 luigi_hammer_start(Actor *self)
     luigi->pos.count = 0;
     mario->pos.count = 0;
     heroes_draw_in_front(target);
-    return 1;
+    return true;
 }
 
 static void luigi_hammer_walk(Actor *self)

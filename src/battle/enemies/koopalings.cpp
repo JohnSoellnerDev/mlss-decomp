@@ -120,17 +120,44 @@ struct WhirlSpeeds
     u16 step[4];
 };
 
-extern const WhirlSpeeds gKoopalingWhirlSpeeds[];
-extern const u16 gKoopalingWhirlSpeedChanges[][4]; /* laps in 1/256 after which the next speed begins */
-extern const u16 gKoopalingWhirlSounds[];          /* one for each speed, 0: none */
+WhirlSpeeds gKoopalingWhirlSpeeds[] = {
+#include "data/battle/enemies/koopalings/gKoopalingWhirlSpeeds.inc"
+};
+
+/* laps in 1/256 after which the next speed begins */
+u16 gKoopalingWhirlSpeedChanges[][4] = {
+#include "data/battle/enemies/koopalings/gKoopalingWhirlSpeedChanges.inc"
+};
+
+/* one for each speed, 0: none */
+u16 gKoopalingWhirlSounds[] = {
+#include "data/battle/enemies/koopalings/gKoopalingWhirlSounds.inc"
+};
 
 /* by the number of strokes so far */
-extern const u16 gLarryTennisChances[]; /* of hitting back, percent */
+/* of hitting back, percent */
+u16 gLarryTennisChances[] = {
+#include "data/battle/enemies/koopalings/gLarryTennisChances.inc"
+};
 
-extern u32 gTennisBallSpeeds[]; /* 8.8 pixels a frame */
-extern u16 gTennisBallSizes[];  /* 8.8 */
-extern u32 gTennisBallDamage[]; /* ActorPart.onceScale */
-extern u16 gTennisBallShadows[];
+/* 8.8 pixels a frame */
+u32 gTennisBallSpeeds[] = {
+#include "data/battle/enemies/koopalings/gTennisBallSpeeds.inc"
+};
+
+/* 8.8 */
+u16 gTennisBallSizes[] = {
+#include "data/battle/enemies/koopalings/gTennisBallSizes.inc"
+};
+
+/* ActorPart.onceScale */
+u32 gTennisBallDamage[] = {
+#include "data/battle/enemies/koopalings/gTennisBallDamage.inc"
+};
+
+u16 gTennisBallShadows[] = {
+#include "data/battle/enemies/koopalings/gTennisBallShadows.inc"
+};
 
 static void koopaling_whirl_arrive(Actor *obj);
 static void koopaling_whirl_circle(Actor *obj);
@@ -349,10 +376,10 @@ static void koopaling_whirl_move(Actor *obj)
 
 /* The Koopaling whirls like a top and circles the bros faster and faster until they are carried along; the
  * hammer stops it. */
-u32 koopaling_whirl_start(Actor *obj)
+bool koopaling_whirl_start(Actor *obj)
 {
     obj->state = koopaling_whirl_hide;
-    return 1;
+    return true;
 }
 
 static void koopaling_whirl_hide(Actor *obj)
@@ -714,21 +741,21 @@ static bool wendy_ring_step_curve(Actor *obj)
 
 /* Larry plays tennis with the bro, who has to hit the ball back with the hammer. The ball gets faster and
  * stronger with every stroke, until one of them misses it. */
-u32 larry_tennis_start(Actor *obj)
+bool larry_tennis_start(Actor *obj)
 {
     /* Step handler: hands the object over to larry_tennis_approach at normal speed (0x100). */
     obj->state = larry_tennis_approach;
     obj->motionSpeed = 0x100;
-    return 1;
+    return true;
 }
 
 /* Wendy throws a ring around each bro. When she gives the signal they close, and the bros have to jump out
  * of them. */
-u32 wendy_rings_start(Actor *obj)
+bool wendy_rings_start(Actor *obj)
 {
     obj->state = wendy_rings_approach;
     obj->part->enemyState = 0;
-    return 1;
+    return true;
 }
 
 /* ==========================================================================

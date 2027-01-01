@@ -119,7 +119,7 @@ static void roy_quake_fall(Actor *obj)
 
 /* He turns over in the air once for each shock wave he is going to send. The arguments: their number (0: 1 to
  * 4), the frames between two, and where he jumps, in pixels. */
-u32 roy_quake(Actor *obj)
+bool roy_quake(Actor *obj)
 {
     if (obj->work[QUAKE_WAVES] == 0)
     {
@@ -130,7 +130,7 @@ u32 roy_quake(Actor *obj)
 
     obj->timer = 0;
     obj->state = roy_quake_approach;
-    return 1;
+    return true;
 }
 
 void roy_quake_approach(Actor *obj)

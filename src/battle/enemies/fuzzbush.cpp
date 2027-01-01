@@ -52,8 +52,13 @@ enum FuzzbushEffect
     EFFECT_BURR_BURSTS = 0xD0C      /* pink smoke */
 };
 
-extern const s32 gHeroHomeX[];
-extern const s32 gHeroHomeY[];
+s32 gHeroHomeX[] = {
+#include "data/battle/enemies/fuzzbush/gHeroHomeX.inc"
+};
+
+s32 gHeroHomeY[] = {
+#include "data/battle/enemies/fuzzbush/gHeroHomeY.inc"
+};
 
 static void burr_fly(Actor *obj);
 static void fuzzbush_throw_start(Actor *obj);
@@ -186,18 +191,18 @@ static void burr_fly(Actor *obj)
     }
 }
 
-u32 fuzzbush_throw(Actor *obj)
+bool fuzzbush_throw(Actor *obj)
 {
     obj->work[VOLLEY_FIRST] = PARTY_MARIO;
     obj->state = fuzzbush_throw_start;
-    return 1;
+    return true;
 }
 
-u32 fuzzbush_throw_other_first(Actor *obj)
+bool fuzzbush_throw_other_first(Actor *obj)
 {
     obj->work[VOLLEY_FIRST] = PARTY_LUIGI;
     obj->state = fuzzbush_throw_start;
-    return 1;
+    return true;
 }
 
 static void fuzzbush_throw_start(Actor *obj)

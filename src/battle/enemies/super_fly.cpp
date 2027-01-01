@@ -209,10 +209,10 @@ static void super_fly_hop_in_place_fly(Actor *obj)
     }
 }
 
-u32 super_fly_hop(Actor *obj)
+bool super_fly_hop(Actor *obj)
 {
     obj->state = super_fly_hop_start;
-    return 1;
+    return true;
 }
 
 static void super_fly_hop_start(Actor *obj)

@@ -166,10 +166,21 @@ enum FlaretThrow
 #define COUNTDOWN_EFFECT_INTERVAL 10
 #define COUNT_BLOCK_HEIGHT        40
 
-extern const s32 gSpitSpotX[];
-extern const s32 gSpitSpotY[];
-extern const s32 gMeteorSpotX[];
-extern const s32 gMeteorSpotY[];
+s32 gSpitSpotX[] = {
+#include "data/battle/enemies/bowletta/gSpitSpotX.inc"
+};
+
+s32 gSpitSpotY[] = {
+#include "data/battle/enemies/bowletta/gSpitSpotY.inc"
+};
+
+s32 gMeteorSpotX[] = {
+#include "data/battle/enemies/bowletta/gMeteorSpotX.inc"
+};
+
+s32 gMeteorSpotY[] = {
+#include "data/battle/enemies/bowletta/gMeteorSpotY.inc"
+};
 
 static void bowletta_countdown_conjure(Actor *obj);
 static void spit_ball_fly(Actor *obj);
@@ -326,7 +337,7 @@ static void bowletta_countdown_blowing(Actor *obj)
 
 /* The arguments: how often each block has to be hit (0: 5) and the seconds for it (0: 4). Afterwards the blow
  * hurts every hero who stands on the ground. */
-s32 bowletta_countdown(Actor *obj)
+bool bowletta_countdown(Actor *obj)
 {
     if (obj->work[COUNTDOWN_HITS] == 0)
         obj->work[COUNTDOWN_HITS] = 5;
@@ -334,7 +345,7 @@ s32 bowletta_countdown(Actor *obj)
         obj->work[COUNTDOWN_SECONDS] = 4;
 
     obj->state = bowletta_countdown_conjure;
-    return 1;
+    return true;
 }
 
 static void bowletta_countdown_conjure(Actor *obj)
@@ -628,24 +639,24 @@ static void bowletta_meteors_last(Actor *obj)
 }
 
 /* The argument is an enum SpitSpot: the Flaret bursts at a hero and stays on the ground elsewhere. */
-s32 bowletta_spit(Actor *obj)
+bool bowletta_spit(Actor *obj)
 {
     obj->state = bowletta_spit_start;
-    return 1;
+    return true;
 }
 
 /* Takes the Flarets she has spat away again. */
-s32 bowletta_clear(Actor *obj)
+bool bowletta_clear(Actor *obj)
 {
     obj->state = bowletta_clear_children;
-    return 1;
+    return true;
 }
 
 /* The argument is the number of meteors. */
-s32 bowletta_meteors(Actor *obj)
+bool bowletta_meteors(Actor *obj)
 {
     obj->state = bowletta_meteors_call;
-    return 1;
+    return true;
 }
 
 /* ==========================================================================
@@ -761,10 +772,10 @@ static void flaret_fireball_hop(Actor *obj)
     }
 }
 
-s32 flaret_fireball(Actor *obj)
+bool flaret_fireball(Actor *obj)
 {
     obj->state = flaret_fireball_start;
-    return 1;
+    return true;
 }
 
 /* ==========================================================================

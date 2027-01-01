@@ -58,15 +58,27 @@
 #define RING_BLOCK_Z    (48 * ONE_PIXEL) /* the blocks float this high above the bro */
 #define CMD_BLOCK_TOP_Z (48 * ONE_PIXEL) /* height (8.8) a bro's head reaches when it hits a command block */
 
-extern u8 gCommandLabelTiles[];
+const u8 gCommandLabelTiles[] = {
+#include "data/battle/battle_hud/gCommandLabelTiles.inc"
+};
 
 /* Per list-window kind (ListWindow.kind & 0xF): the box's tile column, tile row, width and
    height in tiles. */
-extern u8 gListWindowX[];
+const u8 gListWindowX[] = {
+#include "data/battle/battle_hud/gListWindowX.inc"
+};
 
-extern u8 gListWindowY[];
-extern u8 gListWindowWidth[];
-extern u8 gListWindowHeight[];
+const u8 gListWindowY[] = {
+#include "data/battle/battle_hud/gListWindowY.inc"
+};
+
+const u8 gListWindowWidth[] = {
+#include "data/battle/battle_hud/gListWindowWidth.inc"
+};
+
+const u8 gListWindowHeight[] = {
+#include "data/battle/battle_hud/gListWindowHeight.inc"
+};
 
 #define SMALL_DIGITS  0x49 /* first tile of the digits 0-9 */
 #define BIG_DIGITS    0xC0

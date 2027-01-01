@@ -189,7 +189,7 @@ void SaveMenu::run()
     case SAVE_MENU_INIT:
     {
         s32 i;
-        SaveMenuTexts *texts = gSaveMenuTexts[gSys.lang];
+        MenuTexts *texts = gSaveMenuTexts[gSys.lang];
 
         /* the save file in use; nothing is known about the names yet */
         saveFile = gSaveFile;
@@ -212,7 +212,7 @@ void SaveMenu::run()
             /* a broken save is shown like an empty slot */
             if (saveFile->slots[gSaveSlotCtl.bits.slot].index == SAVE_SLOT_BROKEN)
             {
-                SaveMenuTexts *slotTexts = gSaveMenuTexts[gSys.lang];
+                MenuTexts *slotTexts = gSaveMenuTexts[gSys.lang];
 
                 slotFlags = SLOT_EMPTY;
                 gMemFill(0, &slot, sizeof(slot));
@@ -1296,7 +1296,7 @@ void SaveMenu::draw_texts()
     if (mode == SAVE_MENU_REDRAW_TEXT)
     {
         u8 *area = NULL;
-        SaveMenuTexts *texts = gSaveMenuTexts[gSys.lang];
+        MenuTexts *texts = gSaveMenuTexts[gSys.lang];
 
         /* the box is drawn unless only the name changed */
         if (redrawPart != REDRAW_NAME)

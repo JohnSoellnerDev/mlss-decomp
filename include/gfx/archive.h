@@ -5,7 +5,7 @@
 #include "struct/sys.h"
 
 extern u8 gPictureArchiveData[];
-extern const u16 gPictureOffsets[];
+extern u16 gPictureOffsets[];
 extern u8 gBattlePictures[];
 extern u16 gBattlePictureIds[];
 
