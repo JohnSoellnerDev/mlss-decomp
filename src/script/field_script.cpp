@@ -1581,7 +1581,7 @@ s8 ScriptTask::cmd_set_object_flag(struct Enemy *obj, void *unused, s32 *args)
         if (*args)
             obj->spiked |= 1;
         else
-            obj->spiked = obj->spiked & ~1;
+            obj->spiked &= ~1;
 
         break;
     }
@@ -1706,7 +1706,7 @@ s8 ScriptTask::cmd_entry_set_flag(void *unused, s32 *args)
         if (*args)
             obj->spiked |= 1;
         else
-            obj->spiked = obj->spiked & ~1;
+            obj->spiked &= ~1;
 
         break;
     }
@@ -1877,7 +1877,7 @@ s8 ScriptTask::cmd_set_party_sprite(void *unused, s32 *args)
     rec->anim = anim;
     rec->frame = *args++;
     rec->otherFace = *args++;
-    rec->flipped = (*args ^ flipped);
+    rec->flipped = *args ^ flipped;
     rec->upsideDown = 0;
 
     return 1;
@@ -1980,8 +1980,8 @@ s8 ScriptTask::cmd_swing_to_point(struct FieldObj *obj, struct ScriptThread *thr
     if (((args[0] >> 4) & 1) != 0)
     {
         /* tiles to pixels */
-        args[2] = args[2] << 4;
-        args[3] = args[3] << 4;
+        args[2] <<= 4;
+        args[3] <<= 4;
     }
 
     switch (args[1])
@@ -2024,7 +2024,7 @@ s8 ScriptTask::cmd_swing_to_point(struct FieldObj *obj, struct ScriptThread *thr
         if (args[5] & ARG_FRACTION)
             args[5] = (args[5] & ARG_FRACTION_MASK) << 4;
         else
-            args[5] = args[5] << 8;
+            args[5] <<= 8;
 
         if (args[5] != 0)
             obj->set_move_speed(args[5]);
@@ -2094,7 +2094,7 @@ s8 ScriptTask::cmd_swing_to_entry(struct FieldObj *obj, struct ScriptThread *thr
         if (args[4] & ARG_FRACTION)
             args[4] = (args[4] & ARG_FRACTION_MASK) << 4;
         else
-            args[4] = args[4] << 8;
+            args[4] <<= 8;
 
         if (args[4] != 0)
             obj->set_move_speed(args[2]);
@@ -2317,26 +2317,26 @@ s8 ScriptTask::cmd_set_behaviour_values(struct Enemy *obj, void *unused2, s32 *a
     case BEHAVIOUR_ANIM_SPEEDS:
 
         if (*args & ARG_FRACTION)
-            wander->animSpeed[0] = (*args & ARG_FRACTION_MASK);
+            wander->animSpeed[0] = *args & ARG_FRACTION_MASK;
         else
             wander->animSpeed[0] = *args << 4;
 
         (args)++;
 
         if (*args & ARG_FRACTION)
-            wander->animSpeed[1] = (*args & ARG_FRACTION_MASK);
+            wander->animSpeed[1] = *args & ARG_FRACTION_MASK;
         else
             wander->animSpeed[1] = *args << 4;
 
         (args)++;
 
         if (*args & ARG_FRACTION)
-            wander->animSpeed[2] = (*args & ARG_FRACTION_MASK);
+            wander->animSpeed[2] = *args & ARG_FRACTION_MASK;
         else
             wander->animSpeed[2] = *args << 4;
 
         if (args[1] & ARG_FRACTION)
-            wander->animSpeed[3] = (args[1] & ARG_FRACTION_MASK);
+            wander->animSpeed[3] = args[1] & ARG_FRACTION_MASK;
         else
             wander->animSpeed[3] = args[1] << 4;
 
@@ -2564,8 +2564,8 @@ s8 ScriptTask::cmd_start_motion(struct FieldObj *obj, void *unused2, s32 *args)
     args[2] = -args[2];
     if ((args[0] & 1) != 0)
     {
-        args[1] = args[1] << 4;
-        args[2] = args[2] << 4;
+        args[1] <<= 4;
+        args[2] <<= 4;
     }
 
     if ((args[0] >> 1 & 3) == 1)
@@ -2575,7 +2575,7 @@ s8 ScriptTask::cmd_start_motion(struct FieldObj *obj, void *unused2, s32 *args)
         if ((args[3] & ARG_FRACTION) != 0)
             args[3] = (args[3] & ARG_FRACTION_MASK) << 2;
         else
-            args[3] = args[3] << 6;
+            args[3] <<= 6;
 
         slot->vx = ((args[3] * args[1]) << 4) / magnitude;
         slot->vy = ((args[3] * args[2]) << 4) / magnitude;
@@ -2711,7 +2711,7 @@ s8 ScriptTask::cmd_show_speech_box(void *unused, s32 *args)
     s32 tailOfs;
 
     if ((flags & SPEECH_BOX_SIDE) == SPEECH_BOX_ABOVE)
-        boxY = boxY - ((((boxH + 2) << 3) + speaker->spriteHeight) + 13);
+        boxY -= (boxH + 2) * 8 + speaker->spriteHeight + 13;
     else
         boxY -= 2;
 
@@ -2763,7 +2763,7 @@ s8 ScriptTask::cmd_show_speech_box(void *unused, s32 *args)
         flags |= SPEECH_BOX_TAIL_SLANTED | SPEECH_BOX_TAIL_LEFT;
     }
 
-    boxX = boxX - ((cols << 2) + 16);
+    boxX -= cols * 4 + 16;
     if (boxX + 24 > tailX)
         boxX = tailX - 24;
     else if (boxX + (cols << 3) + 8 < tailX)
@@ -2772,7 +2772,7 @@ s8 ScriptTask::cmd_show_speech_box(void *unused, s32 *args)
     if (tailX < 24)
     {
         if ((flags & SPEECH_BOX_TAIL_SLANTED) && (flags & SPEECH_BOX_TAIL_LEFT))
-            tailX = tailX + 48;
+            tailX += 48;
         else
             tailX = 24;
 
@@ -2785,7 +2785,7 @@ s8 ScriptTask::cmd_show_speech_box(void *unused, s32 *args)
     else if (tailX >= 216)
     {
         if ((flags & SPEECH_BOX_TAIL_SLANTED) && !(flags & SPEECH_BOX_TAIL_LEFT))
-            tailX = tailX - 48;
+            tailX -= 48;
         else
             tailX = 200;
 
@@ -2845,7 +2845,7 @@ s8 ScriptTask::cmd_show_emote(void *unused, s32 *args)
     if (args[2] != 0)
     {
         room->entry_screen_pos(index, &offsetX, &offsetY);
-        offsetY = offsetY - obj->spriteHeight;
+        offsetY -= obj->spriteHeight;
     }
 
     if (args[5] == EMOTE_USUAL_TIME)
@@ -4139,8 +4139,8 @@ s8 ScriptTask::cmd_set_move_points(struct Enemy *obj, void *unused2, s32 *args)
  * (ENTER_MUSIC_* or a song), script (-1: none) */
 s8 ScriptTask::cmd_change_room_cells(void *unused, s32 *args)
 {
-    args[3] = args[3] << 12;
-    args[4] = args[4] << 12;
+    args[3] <<= 12;
+    args[4] <<= 12;
     args[5] = (args[5] << 11) / 5;
 
     if (args[7] == -1)
@@ -4156,9 +4156,9 @@ s8 ScriptTask::cmd_change_room_cells(void *unused, s32 *args)
  * script (-1: none) */
 s8 ScriptTask::cmd_change_room(void *unused, s32 *args)
 {
-    args[3] = args[3] * ONE_PIXEL;
-    args[4] = args[4] * ONE_PIXEL;
-    args[5] = args[5] * ONE_PIXEL;
+    args[3] *= ONE_PIXEL;
+    args[4] *= ONE_PIXEL;
+    args[5] *= ONE_PIXEL;
 
     if (args[7] == -1)
         args[7] = 0;
@@ -4875,7 +4875,7 @@ void FieldScript::update_sprites()
                 struct FieldObj *obj = room->entries[slot->object];
 
                 room->entry_screen_pos(slot->object, &x, &y);
-                y = y - obj->spriteHeight;
+                y -= obj->spriteHeight;
                 slot->offsetX = x;
                 slot->offsetY = y;
             }
@@ -5145,7 +5145,7 @@ void FieldScript::step_shake()
         }
 
         if (edge < 0)
-            edge = edge * -1;
+            edge *= -1;
         if (magnitude - edge <= 0)
         {
             ((struct Room *)parent)->shakeY = 0;
@@ -5176,7 +5176,7 @@ void FieldScript::step_motions()
             {
                 if (slot->x - slot->xBase >= ONE_PIXEL)
                     slot->xBase = slot->x & ~0xFF;
-                slot->x = slot->x + slot->vx;
+                slot->x += slot->vx;
                 if (slot->xLim * ONE_PIXEL <= slot->x)
                 {
                     slot->x = slot->xLim * ONE_PIXEL;
@@ -5187,7 +5187,7 @@ void FieldScript::step_motions()
             {
                 if (slot->xBase - slot->x >= ONE_PIXEL)
                     slot->xBase = slot->x & ~0xFF;
-                slot->x = slot->x + slot->vx;
+                slot->x += slot->vx;
                 if (slot->xLim * ONE_PIXEL >= slot->x)
                 {
                     slot->x = slot->xLim * ONE_PIXEL;
@@ -5199,22 +5199,22 @@ void FieldScript::step_motions()
             {
                 if (slot->y - slot->yBase >= ONE_PIXEL)
                     slot->yBase = slot->y & ~0xFF;
-                slot->y = slot->y + slot->vy;
+                slot->y += slot->vy;
                 if (slot->yLim * ONE_PIXEL <= slot->y)
                 {
                     slot->y = slot->yLim * ONE_PIXEL;
-                    arrived = arrived | 2;
+                    arrived |= 2;
                 }
             }
             else
             {
                 if (slot->yBase - slot->y >= ONE_PIXEL)
                     slot->yBase = slot->y & ~0xFF;
-                slot->y = slot->y + slot->vy;
+                slot->y += slot->vy;
                 if (slot->yLim * ONE_PIXEL >= slot->y)
                 {
                     slot->y = slot->yLim * ONE_PIXEL;
-                    arrived = arrived | 2;
+                    arrived |= 2;
                 }
             }
 

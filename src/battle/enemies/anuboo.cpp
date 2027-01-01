@@ -103,14 +103,14 @@ static void anuboo_beam_shoot(struct Actor *obj)
         child->node->chain = nextLink;
         child->node->layer = gWorld->affineNext--;
 
-        struct SpriteNode *link = &child->pos;
+        struct SpriteNode *nextLink = &child->pos;
         s32 i;
         for (i = 0; i < 11; i++)
         {
-            link->next = sprite_node_alloc(child->pos.x, child->pos.y, child->pos.z);
-            link = link->next;
+            nextLink->next = sprite_node_alloc(child->pos.x, child->pos.y, child->pos.z);
+            nextLink = nextLink->next;
         }
-        link->next = NULL;
+        nextLink->next = NULL;
 
         child->state = anuboo_beam_grow;
 
@@ -164,9 +164,9 @@ static s32 anuboo_beam_place(struct Actor *obj)
     }
     else
     {
-        toX = obj->part->body.targetX / ONE_PIXEL;
-        toY = obj->part->body.targetY / ONE_PIXEL;
-        toH = obj->part->body.targetZ / ONE_PIXEL;
+        toX = tmpl->targetX / ONE_PIXEL;
+        toY = tmpl->targetY / ONE_PIXEL;
+        toH = tmpl->targetZ / ONE_PIXEL;
     }
 
     world_to_screen(&fromX, &fromY, &fromH, 0);
@@ -247,9 +247,8 @@ static void anuboo_beam_grow(struct Actor *obj)
         /* The beam has arrived: what burns the hero stands at its front for a while. */
         struct ActorPart *part = obj->part;
         struct Actor *owner = &part->body;
-        struct Actor *flame =
-            actor_spawn(part, SPRITE_ANUBOO_BEAM, part->body.targetX / ONE_PIXEL,
-                        part->body.targetY / ONE_PIXEL, part->body.targetZ / ONE_PIXEL, 0, 1);
+        struct Actor *flame = actor_spawn(part, SPRITE_ANUBOO_BEAM, owner->targetX / ONE_PIXEL,
+                                          owner->targetY / ONE_PIXEL, owner->targetZ / ONE_PIXEL, 0, 1);
 
         sprite_set_action(flame, BEAM_HITS_GROUND, SAME_SPRITE, 0);
         flame->drawGroup = -1;
@@ -258,8 +257,8 @@ static void anuboo_beam_grow(struct Actor *obj)
         flame->target = owner->target;
         flame->attack = owner->attack;
         contact_list_add(flame, NULL);
-        flame->hitOnce = part->body.hitOnce;
-        flame->skipHurt = part->body.skipHurt;
+        flame->hitOnce = owner->hitOnce;
+        flame->skipHurt = owner->skipHurt;
 
         flame->sprite->endMode = ANIM_LOOP;
         flame->state = anuboo_beam_hit;

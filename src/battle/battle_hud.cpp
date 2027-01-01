@@ -427,7 +427,6 @@ static void command_ring_update(struct CommandRing *ring)
 {
     struct ActorPart *active;
     struct Actor *slot;
-    struct ActorPart *bro;
     s32 activeX;
     s32 activeY;
     s32 count;
@@ -496,9 +495,8 @@ static void command_ring_update(struct CommandRing *ring)
             break;
 
         case COMMAND_BROS:
-            bro = gWorld->heroes[0];
-            if (bro->body.side != SIDE_HERO || gWorld->heroes[1]->body.side != SIDE_HERO ||
-                gWorld->brosCount == 0 || (bro->status & STATUS_NO_TURN) != 0 ||
+            if (gWorld->heroes[0]->body.side != SIDE_HERO || gWorld->heroes[1]->body.side != SIDE_HERO ||
+                gWorld->brosCount == 0 || (gWorld->heroes[0]->status & STATUS_NO_TURN) != 0 ||
                 (gWorld->heroes[1]->status & STATUS_NO_TURN) != 0)
             {
                 state = CMD_BLOCK_STATE_DISABLED;
@@ -610,7 +608,6 @@ void command_ring_draw_labels(void)
     struct OamNode *anchorPrev;
     struct OamNode *anchor;
     struct Actor *slot;
-    struct Sprite *pic;
     s32 i;
     s32 kind;
     s32 posX;
@@ -624,15 +621,14 @@ void command_ring_draw_labels(void)
         slot = gWorld->commandBlocks[i];
         if (slot != NULL)
         {
-            pic = slot->sprite;
-            kind = pic->anim;
+            kind = slot->sprite->anim;
             if (kind == COMMAND_BACK)
                 kind = COMMAND_BLANK;
             if (kind > COMMAND_BLANK)
                 kind -= COMMAND_GREYED;
 
-            posX = pic->x;
-            posY = pic->y;
+            posX = slot->sprite->x;
+            posY = slot->sprite->y;
             tile = gCommandLabelTiles[kind] + 93;
 
             if (kind == COMMAND_FLEE)
@@ -1246,7 +1242,6 @@ s32 number_right_edge(u32 value, s32 x)
 void cursor_place(s32 x, s32 y, s32 z, s32 mode, u32 picture)
 {
     struct Actor *cursor;
-    struct Sprite *sprite;
     s32 action;
     s32 handle;
 
@@ -1268,16 +1263,15 @@ void cursor_place(s32 x, s32 y, s32 z, s32 mode, u32 picture)
         if (cursor->sprite->hidden)
             sprite_show(cursor->sprite);
 
-        sprite = cursor->sprite;
-        sprite->prio0 = sprite->prio1 = sprite->prio2 = sprite->prio3 = 2;
+        cursor->sprite->prio0 = cursor->sprite->prio1 = cursor->sprite->prio2 = cursor->sprite->prio3 = 2;
 
         if (cursor->sprite->anim != action)
             sprite_set_action(cursor, action, SAME_SPRITE, 0);
     }
 
-    x = x * ONE_PIXEL;
-    y = y * ONE_PIXEL;
-    z = z * ONE_PIXEL;
+    x *= ONE_PIXEL;
+    y *= ONE_PIXEL;
+    z *= ONE_PIXEL;
     if (cursor->targetX != x || cursor->targetY != y || cursor->targetZ != z)
     {
         cursor->targetX = x;
@@ -1351,7 +1345,7 @@ void cursor_place_in_list(s32 index, s32 list, s32 highlighted, s32 modeBase)
     if (count > 5)
     {
         top = gWorld->listRow[list];
-        index = index - gWorld->listScroll[list];
+        index -= gWorld->listScroll[list];
         if (index < 0)
             index += count;
         if (index - 1 > top)
@@ -1418,16 +1412,13 @@ void cursor_release(void)
 /* The icon for the level of a Bros. Attack in its list has two pictures that take turns. */
 void bros_level_icon_step(u16 block)
 {
-    u8 countdown;
-
-    countdown = gWorld->uploadState;
-    if (countdown == 0)
+    if (gWorld->uploadState == 0)
     {
         dma_copy_or_queue(gWorkBuf->lines.tiles.animTiles[block * 16], ANIM_TILES_VRAM, ANIM_FRAME_BYTES, 32,
                           DMA_NEXT_VBLANK);
         gWorld->uploadState = ANIM_PERIOD;
     }
-    else if (countdown == ANIM_SECOND_HALF)
+    else if (gWorld->uploadState == ANIM_SECOND_HALF)
     {
         dma_copy_or_queue((u8 *)gWorkBuf->lines.tiles.animTiles + (((block << 4) + 8) << 5), ANIM_TILES_VRAM,
                           ANIM_FRAME_BYTES, 32, DMA_NEXT_VBLANK);
@@ -2324,7 +2315,7 @@ static void hp_panel_draw(struct TaskNode *panel)
         }
 
         idx = panel->step;
-        sel = panel->step;
+        sel = idx;
         if (sel >= 0)
         {
             u16 *p = oam;

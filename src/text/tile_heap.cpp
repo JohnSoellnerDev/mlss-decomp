@@ -13,7 +13,6 @@ void TileHeap::release(u8 *blockStart)
     struct TileHeapBlock *prev;
     struct TileHeapBlock *block;
     struct TileHeapBlock *next;
-    u32 size;
 
     prev = NULL;
     for (block = used; block != NULL && block->start != blockStart; block = block->next)
@@ -43,10 +42,9 @@ void TileHeap::release(u8 *blockStart)
     block->next = next;
     if (next != NULL)
     {
-        size = block->size;
-        if (block->start + size == next->start)
+        if (block->start + block->size == next->start)
         {
-            block->size = size + next->size;
+            block->size += next->size;
             block->next = next->next;
             next->next = spare;
             spare = next;
@@ -55,7 +53,7 @@ void TileHeap::release(u8 *blockStart)
 
     if (prev != NULL && prev->start + prev->size == block->start)
     {
-        prev->size = prev->size + block->size;
+        prev->size += block->size;
         prev->next = block->next;
         block->next = spare;
         spare = block;

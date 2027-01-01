@@ -403,7 +403,7 @@ static void battle_setup_make_shadows(struct TaskNode *task)
                 do
                 {
                     attr = node->attr0;
-                    *out = OAM_Y(node->attr0) - 80;
+                    *out = OAM_Y(attr) - 80;
                     out++;
                     *out = OAM_WITHOUT_Y(attr) | OAM_BLEND;
                     out++;
@@ -560,7 +560,7 @@ static void battle_opening_start(struct TaskNode *task)
         part = !gWorld->luigiLeads ? gWorld->slots[SLOT_MARIO] : gWorld->slots[SLOT_LUIGI];
         partObj = &part->body;
 
-        if (part->body.side == SIDE_HERO)
+        if (partObj->side == SIDE_HERO)
             task->obj = partObj;
         obj = task->obj;
         if (obj == NULL)
@@ -698,7 +698,7 @@ static void opening_jump_rise(struct TaskNode *task)
 static void opening_trip_wait(struct TaskNode *task)
 {
     if (task->timer > 0)
-        task->timer = task->timer - 1;
+        task->timer--;
     else
         task->fn = battle_opening_end;
 }
@@ -726,7 +726,7 @@ static void opening_stun_wait(struct TaskNode *task)
 
     if (task->timer > 0)
     {
-        task->timer = task->timer - 1;
+        task->timer--;
     }
     else
     {
@@ -1046,7 +1046,7 @@ static s32 hit_damage(s32 attack, s32 defense)
     s32 damage = attack * 0x66;
 
     damage -= defense * 0x33;
-    damage /= (2 * 0x100);
+    damage /= 2 * 0x100;
     if (damage < 2)
         damage = 2;
 
@@ -1135,7 +1135,7 @@ static void show_part_scaled(struct Actor *obj, s32 index)
     s32 scale;
     s32 ratio;
 
-    if (part->body.side == SIDE_ENEMY)
+    if (slotObj->side == SIDE_ENEMY)
     {
         objSize = obj->part->stache;
         slotSize = slotObj->part->stache;
@@ -1241,11 +1241,9 @@ static void opening_hurt_hop_home(struct TaskNode *task)
 static void opening_hurt_arrive(struct TaskNode *task)
 {
     struct Actor *obj = task->obj;
-    struct ActorPart *head = obj->part;
-
-    if (head->hp == 0)
+    if (obj->part->hp == 0)
     {
-        head->goingDown = 1;
+        obj->part->goingDown = 1;
         late_task_add(hero_ko_start, obj);
         task->fn = opening_hurt_wait_ko;
         task->timer = 0;
@@ -1254,7 +1252,7 @@ static void opening_hurt_arrive(struct TaskNode *task)
     }
     else if (task->timer > 0)
     {
-        task->timer = task->timer - 1;
+        task->timer--;
     }
     else
     {

@@ -146,9 +146,8 @@ static void spiky_snifit_throw_release(struct Actor *obj)
 static void snifit_throw_start_hop(struct Actor *obj)
 {
     struct Actor *partner = obj->target;
-    struct ActorPart *partnerData = partner->part;
-    s32 dx = (partnerData->homeX - obj->baseX) / 4;
-    s32 dy = (partnerData->homeY - obj->baseY) / 4;
+    s32 dx = (partner->part->homeX - obj->baseX) / 4;
+    s32 dy = (partner->part->homeY - obj->baseY) / 4;
     s32 dist = gSqrt(dx * dx + dy * dy);
     s32 pastHero; /* how many pixels behind the hero it lands; below 0: in front of them */
     s32 peakZ;

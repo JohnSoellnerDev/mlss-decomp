@@ -459,7 +459,6 @@ u32 poison_hurt(struct Actor *actor)
 void hit_apply(struct Actor *attacker, struct Actor *target, s32 amount, s32 row, s32 popupX, s32 popupZ,
                s32 popupKind)
 {
-    struct ActorPart *attackerPart;
     const u16 *codes;
 
     if (target->part == NULL)
@@ -477,11 +476,10 @@ void hit_apply(struct Actor *attacker, struct Actor *target, s32 amount, s32 row
 
     if (!gWorld->fixedDamage)
     {
-        attackerPart = attacker->part;
-        if (attackerPart->onceScale != 0)
+        if (attacker->part->onceScale != 0)
         {
-            amount = amount * attackerPart->onceScale / 256;
-            attackerPart->onceScale = 0;
+            amount = amount * attacker->part->onceScale / 256;
+            attacker->part->onceScale = 0;
         }
 
         /* 0.2, 0.2, 0.25 and 0.3 more for each of the four kinds of Mushrooms carried */

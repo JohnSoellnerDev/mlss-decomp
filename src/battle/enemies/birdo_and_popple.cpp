@@ -301,7 +301,6 @@ static void birdo_egg_fly(struct Actor *obj)
 static void birdo_inhale_pull(struct Actor *obj)
 {
     struct Actor *target;
-    struct ActorPart *part;
     struct ActorPart *targetPart;
     s32 power;
     s32 powScale;
@@ -332,8 +331,7 @@ static void birdo_inhale_pull(struct Actor *obj)
 
         target = obj->target;
         power = ((const struct EnemyAttack *)obj->attack)->power;
-        part = obj->part;
-        powScale = part->powScale;
+        powScale = obj->part->powScale;
         targetPart = target->part;
         defense = targetPart->def;
         defScale = targetPart->defScale;
@@ -344,7 +342,7 @@ static void birdo_inhale_pull(struct Actor *obj)
             damage = 1;
 
         heal = (damage * 60) / 100;
-        newHp = points_restored(part->hp, part->maxHp, heal);
+        newHp = points_restored(obj->part->hp, obj->part->maxHp, heal);
         popupZ = part_height(obj->part);
         heal_popup_spawn(newHp - obj->part->hp, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, popupZ, 1);
         obj->part->hp = newHp;

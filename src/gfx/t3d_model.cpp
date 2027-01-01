@@ -108,7 +108,7 @@ Vector &Vector::cross(const Vector &a, const Vector &b)
 
 Vector &Vector::cross(const Vector &v)
 {
-    *this = *this * v;
+    *this *= v;
     return *this;
 }
 

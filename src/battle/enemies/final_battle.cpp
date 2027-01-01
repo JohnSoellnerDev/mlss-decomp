@@ -179,7 +179,6 @@ static s32 soul_fist_height(struct Actor *obj, s32 second, s32 first)
 static void soul_fists_wind_up(struct Actor *obj)
 {
     struct Actor *owner = &obj->part->body;
-    struct Actor *child;
     s32 pos;
     s32 count;
 
@@ -189,12 +188,12 @@ static void soul_fists_wind_up(struct Actor *obj)
     obj->pos.y = owner->baseY -
                  (gSineTable[(obj->targetX / 256) & 0xFF] / 64 * (ELLIPSE_RADIUS * ELLIPSE_HEIGHT)) / 256;
 
-    child = obj->child;
-    child->targetX = (child->targetX * 204 + 0x4000 * 52) / 256;
+    obj->child->targetX = (obj->child->targetX * 204 + 0x4000 * 52) / 256;
 
-    child->pos.x = owner->baseX - gCosineTable[(child->targetX / 256) & 0xFF] / 64 * ELLIPSE_RADIUS;
-    child->pos.y = owner->baseY -
-                   (gSineTable[(child->targetX / 256) & 0xFF] / 64 * (ELLIPSE_RADIUS * ELLIPSE_HEIGHT)) / 256;
+    obj->child->pos.x = owner->baseX - gCosineTable[(obj->child->targetX / 256) & 0xFF] / 64 * ELLIPSE_RADIUS;
+    obj->child->pos.y =
+        owner->baseY -
+        (gSineTable[(obj->child->targetX / 256) & 0xFF] / 64 * (ELLIPSE_RADIUS * ELLIPSE_HEIGHT)) / 256;
 
     if (path_advance(obj))
         return;
@@ -503,7 +502,7 @@ static void soul_flames_create(struct Actor *obj)
 
         trail->node = draw_node_take();
         trail->node->sprite = trail->sprite;
-        trail->node->chain = &trail->pos;
+        trail->node->chain = node;
 
         for (i = 1; i < 20; i++)
         {

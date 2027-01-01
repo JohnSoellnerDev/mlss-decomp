@@ -1538,7 +1538,7 @@ void BorderJump::move_rope()
         rope->points[ROPE_POINTS - 1].y = y2;
         rope->points[ROPE_POINTS - 1].z = z2;
 
-        this->rope->step();
+        rope->step();
     }
 }
 

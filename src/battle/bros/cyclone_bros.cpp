@@ -1215,9 +1215,8 @@ static void cyclone_bros_luigi_return(struct Actor *self)
         play_sound(SE_BRO_HURRY, -1);
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = luigi->part;
-            path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
-                         -1);
+            path_set_end(luigi, luigi->part->homeX / ONE_PIXEL, luigi->part->homeY / ONE_PIXEL,
+                         luigi->part->homeZ / ONE_PIXEL, -1);
             path_set_speed(luigi, 0x400);
         }
 
@@ -1290,9 +1289,8 @@ static void cyclone_bros_mario_return(struct Actor *self)
         play_sound(SE_BRO_HURRY, -1);
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = mario->part;
-            path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
-                         -1);
+            path_set_end(mario, mario->part->homeX / ONE_PIXEL, mario->part->homeY / ONE_PIXEL,
+                         mario->part->homeZ / ONE_PIXEL, -1);
             path_set_speed(mario, 0x400);
         }
 

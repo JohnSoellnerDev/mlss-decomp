@@ -26,7 +26,7 @@ u32 decimal_digits(s32 x)
     do
     {
         digits++;
-        power = power * 10;
+        power *= 10;
     } while (power <= x);
 
     return digits;

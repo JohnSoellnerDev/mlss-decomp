@@ -145,7 +145,7 @@ u16 text_print_char(struct TextPrinter *printer)
     if (c == TEXT_COMMAND)
     {
         c = printer->text[1] | 0xFF00;
-        printer->text = printer->text + 2;
+        printer->text += 2;
         text_run_command(printer, 0);
         return c;
     }
@@ -179,7 +179,7 @@ u16 text_print_char(struct TextPrinter *printer)
         width >>= 4;
         width *= 4;
         advance = (glyphs[(glyph >> 3) + 1] >> ((glyph & 7) << 2)) & 0xF;
-        advance = advance + 1;
+        advance++;
 
         x = printer->x;
 
@@ -195,7 +195,7 @@ u16 text_print_char(struct TextPrinter *printer)
             printer->x += width << printer->wide;
     }
 
-    printer->text = printer->text + 1;
+    printer->text++;
     return c;
 }
 
@@ -300,7 +300,7 @@ static u32 text_measure_line(struct TextPrinter printer)
             return (lineHeight & 0xFFFF) | (maxRight << 16);
         if (ch == TEXT_COMMAND)
         {
-            printer.text = printer.text + 2;
+            printer.text += 2;
             text_run_command(&printer, 1);
             continue;
         }
@@ -313,7 +313,7 @@ static u32 text_measure_line(struct TextPrinter printer)
         {
             if (0xFF - ch <= GLYPH_SET_LAST && printer.font[0xFF - ch] != NULL)
             {
-                printer.text = printer.text + 1;
+                printer.text++;
                 glyphs = printer.font[0xFF - ch];
             }
             else
@@ -346,7 +346,7 @@ static u32 text_measure_line(struct TextPrinter printer)
             }
         }
 
-        printer.text = printer.text + 1;
+        printer.text++;
         if (maxRight < printer.x)
             maxRight = printer.x;
     }
@@ -407,7 +407,7 @@ u32 text_measure_block(struct TextPrinter printer)
 
         if (ch == TEXT_COMMAND)
         {
-            printer.text = printer.text + 2;
+            printer.text += 2;
             text_run_command(&printer, 1);
             continue;
         }
@@ -420,7 +420,7 @@ u32 text_measure_block(struct TextPrinter printer)
         {
             if (0xFF - ch <= GLYPH_SET_LAST && printer.font[0xFF - ch] != NULL)
             {
-                printer.text = printer.text + 1;
+                printer.text++;
                 glyphs = printer.font[0xFF - ch];
             }
             else
@@ -445,7 +445,7 @@ u32 text_measure_block(struct TextPrinter printer)
                 printer.x += (hdr >> 4) * ((printer.wide + 1) << 2);
         }
 
-        printer.text = printer.text + 1;
+        printer.text++;
     }
 }
 

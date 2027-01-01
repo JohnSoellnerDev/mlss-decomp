@@ -207,7 +207,6 @@ static void boo_swoop_hover(struct Actor *obj)
 static void boo_swoop_fly(struct Actor *obj)
 {
     struct Actor *trail;
-    struct Sprite *sprite;
     s32 dist;
     s32 fromBro;
     s32 anim;
@@ -222,9 +221,8 @@ static void boo_swoop_fly(struct Actor *obj)
             trail->drawDepth = obj->drawDepth + 1;
 
             /* the afterimage copies the pose the flyer is showing */
-            sprite = obj->sprite;
-            if ((sprite->spriteId | ((sprite->bank + 1) << 12)) == SPRITE_BOO_CARRYING)
-                anim = sprite->anim + BOO_IMAGE_CARRIES_BLOCK;
+            if ((obj->sprite->spriteId | ((obj->sprite->bank + 1) << 12)) == SPRITE_BOO_CARRYING)
+                anim = obj->sprite->anim + BOO_IMAGE_CARRIES_BLOCK;
             else
                 anim = BOO_IMAGE_SWOOPS;
 
@@ -338,7 +336,7 @@ static void boo_afterimage_step(struct Actor *obj)
             obj->pos.x = obj->baseX = flyer->pos.x;
             obj->pos.y = obj->baseY = flyer->pos.y;
             obj->pos.z = obj->baseZ = flyer->pos.z;
-            obj->drawDepth = obj->part->body.drawDepth + 1;
+            obj->drawDepth = flyer->drawDepth + 1;
 
             /* copy the pose the flyer is showing */
             if ((flyer->sprite->spriteId | ((flyer->sprite->bank + 1) << 12)) == SPRITE_BOO_CARRYING)

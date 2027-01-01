@@ -914,7 +914,7 @@ static void fx_rock_ring4_bounce_high(struct PointModel *obj)
 
     if (offsetY > 0)
     {
-        zoomSpeed = zoomSpeed / 2;
+        zoomSpeed /= 2;
         offsetY = 0;
 
         rebound += 2;
@@ -1013,7 +1013,7 @@ static void fx_rock_ring4_bounce_low(struct PointModel *obj)
 
     if (offsetY > 0)
     {
-        zoomSpeed = zoomSpeed / 2;
+        zoomSpeed /= 2;
         offsetY = 0;
 
         rebound += 2;
@@ -1066,9 +1066,9 @@ static void fx_orb_ring4_rise(struct PointModel *obj)
         y = *data++;
         z = *data++;
 
-        x = x * 24;
-        y = y * 24;
-        z = z * 24;
+        x *= 24;
+        y *= 24;
+        z *= 24;
 
         s32 oldZ = z;
         z = (oldZ * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * x) / 256;
@@ -1126,9 +1126,9 @@ static void fx_orb_ring4_turn(struct PointModel *obj)
         y = *data++;
         z = *data++;
 
-        x = x * 24;
-        y = y * 24;
-        z = z * 24;
+        x *= 24;
+        y *= 24;
+        z *= 24;
 
         s32 oldZ = z;
         z = (oldZ * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * x) / 256;
@@ -1186,9 +1186,9 @@ static void fx_orb_ring4_sink_right(struct PointModel *obj)
         y = *data++;
         z = *data++;
 
-        x = x * 24;
-        y = y * 24;
-        z = z * 24;
+        x *= 24;
+        y *= 24;
+        z *= 24;
 
         s32 oldZ = z;
         z = (oldZ * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * x) / 256;
@@ -1250,9 +1250,9 @@ static void fx_orb_ring4_rise_left(struct PointModel *obj)
         y = *data++;
         z = *data++;
 
-        x = x * 24;
-        y = y * 24;
-        z = z * 24;
+        x *= 24;
+        y *= 24;
+        z *= 24;
 
         s32 oldZ = z;
         z = (oldZ * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * x) / 256;
@@ -5504,9 +5504,9 @@ static void fx_small_star_pair_spiral_up(struct PointModel *obj)
         y = *data++;
         z = *data++;
 
-        x = x * 24;
-        y = y * 24;
-        z = z * 24;
+        x *= 24;
+        y *= 24;
+        z *= 24;
 
         s32 oldZ = z;
         z = (oldZ * (gCosineTable[spin & 0xFF] / 64) - gSineTable[spin & 0xFF] / 64 * x) / 256;
@@ -6625,7 +6625,7 @@ static void fx_blue_coin_bounce_away(struct PointModel *obj)
     speedY += 0x40;
     if (offsetY > 0)
     {
-        zoomSpeed = zoomSpeed / 2;
+        zoomSpeed /= 2;
         offsetY = 0;
         rebound += 1;
         if (rebound > 0)
@@ -6696,7 +6696,7 @@ static void fx_coin_bounce_away(struct PointModel *obj)
     speedY += 0x40;
     if (offsetY > 0)
     {
-        zoomSpeed = zoomSpeed / 2;
+        zoomSpeed /= 2;
         offsetY = 0;
         rebound += 1;
         if (rebound > 0)
@@ -6767,7 +6767,7 @@ static void fx_coin_spray10_bounce(struct PointModel *obj)
     speedY += 0x40;
     if (offsetY > 0)
     {
-        zoomSpeed = zoomSpeed / 2;
+        zoomSpeed /= 2;
         offsetY = 0;
         rebound += 1;
         if (rebound > 0)

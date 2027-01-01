@@ -895,9 +895,8 @@ static void chopper_bros_weak_return(struct Actor *self)
             luigi->state = chopper_bros_luigi_dig_out;
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = mario->part;
-            path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
-                         -1);
+            path_set_end(mario, mario->part->homeX / ONE_PIXEL, mario->part->homeY / ONE_PIXEL,
+                         mario->part->homeZ / ONE_PIXEL, -1);
             path_set_speed(mario, 0x400);
         }
 
@@ -974,9 +973,8 @@ static void chopper_bros_luigi_return(struct Actor *self)
     {
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = luigi->part;
-            path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
-                         -1);
+            path_set_end(luigi, luigi->part->homeX / ONE_PIXEL, luigi->part->homeY / ONE_PIXEL,
+                         luigi->part->homeZ / ONE_PIXEL, -1);
             path_set_speed(luigi, 0x400);
         }
 
@@ -1570,9 +1568,8 @@ static void chopper_adv_weak_return(struct Actor *self)
     {
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = mario->part;
-            path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
-                         -1);
+            path_set_end(mario, mario->part->homeX / ONE_PIXEL, mario->part->homeY / ONE_PIXEL,
+                         mario->part->homeZ / ONE_PIXEL, -1);
             path_set_speed(mario, 0x400);
         }
 
@@ -1648,9 +1645,8 @@ static void chopper_adv_luigi_come_home(struct Actor *self)
         luigi->baseX = luigi->pos.x;
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = luigi->part;
-            path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
-                         -1);
+            path_set_end(luigi, luigi->part->homeX / ONE_PIXEL, luigi->part->homeY / ONE_PIXEL,
+                         luigi->part->homeZ / ONE_PIXEL, -1);
             path_set_speed(luigi, 0x400);
         }
 
@@ -1879,9 +1875,8 @@ static void chopper_bros_whirl_return(struct Actor *self)
     {
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = mario->part;
-            path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
-                         -1);
+            path_set_end(mario, mario->part->homeX / ONE_PIXEL, mario->part->homeY / ONE_PIXEL,
+                         mario->part->homeZ / ONE_PIXEL, -1);
             path_set_speed(mario, 0x400);
         }
 
@@ -2178,9 +2173,8 @@ static void chopper_adv_stop_return(struct Actor *self)
     {
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = mario->part;
-            path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
-                         -1);
+            path_set_end(mario, mario->part->homeX / ONE_PIXEL, mario->part->homeY / ONE_PIXEL,
+                         mario->part->homeZ / ONE_PIXEL, -1);
             path_set_speed(mario, 0x400);
         }
 
@@ -3004,9 +2998,8 @@ static void chopper_adv_mario_return(struct Actor *self)
     {
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = mario->part;
-            path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
-                         -1);
+            path_set_end(mario, mario->part->homeX / ONE_PIXEL, mario->part->homeY / ONE_PIXEL,
+                         mario->part->homeZ / ONE_PIXEL, -1);
             path_set_speed(mario, 0x400);
         }
 

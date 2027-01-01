@@ -658,7 +658,6 @@ static void thunder_bros_mario_bounce(struct Actor *self)
     struct Actor *mario;
     struct Actor *luigi;
     struct Actor *target;
-    struct Actor *child;
     s32 pressEnd;
     s32 perFrame;
     s32 slowStart;
@@ -671,11 +670,9 @@ static void thunder_bros_mario_bounce(struct Actor *self)
     pressEnd = PATH_END;
 
     path_step(luigi);
-    child = luigi->child;
-
-    child->pos.x = luigi->pos.x;
-    child->pos.y = luigi->pos.y;
-    child->pos.z = luigi->pos.z;
+    luigi->child->pos.x = luigi->pos.x;
+    luigi->child->pos.y = luigi->pos.y;
+    luigi->child->pos.z = luigi->pos.z;
     perFrame = luigi->motionStart;
     slowStart = pressEnd - perFrame * 8;
     pressStart = pressEnd - perFrame * 4;
@@ -1832,7 +1829,6 @@ static void thunder_adv_fly(struct Actor *self)
     struct Actor *mario;
     struct Actor *luigi;
     struct Actor *target;
-    struct Actor *child;
     s32 pressEnd;
     s32 pressStart;
     s32 perFrame;
@@ -1845,11 +1841,9 @@ static void thunder_adv_fly(struct Actor *self)
     pressStart = PATH_END;
 
     path_step(luigi);
-    child = luigi->child;
-
-    child->pos.x = luigi->pos.x;
-    child->pos.y = luigi->pos.y;
-    child->pos.z = luigi->pos.z;
+    luigi->child->pos.x = luigi->pos.x;
+    luigi->child->pos.y = luigi->pos.y;
+    luigi->child->pos.z = luigi->pos.z;
     perFrame = luigi->motionStart;
     slowStart = pressEnd - perFrame * 4;
     pressEnd += perFrame * 10;
@@ -2084,7 +2078,6 @@ static void thunder_adv_enemy_tossed(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *hitObj = self;
     struct ActorPart *part;
-    struct ActorPart *head;
 
     if (self->part->tmpl->reaction & AVOIDS_HAMMER)
     {
@@ -2108,13 +2101,12 @@ static void thunder_adv_enemy_tossed(struct Actor *self)
 
     self->work[PARTNER_JOINED] = 0;
 
-    head = self->part;
-    if (head->link != NULL)
+    if (self->part->link != NULL)
     {
         struct ActorPart *root;
 
         self->state = NULL;
-        root = head;
+        root = self->part;
         while (!(root->tmpl->status & IS_MAIN_PART))
             root = root->link;
 

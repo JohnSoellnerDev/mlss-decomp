@@ -235,7 +235,7 @@ void gbplayer_link_open(void)
 
         REG_RCNT = 0;
         REG_SIOCNT = SIO_32BIT_MODE | SIO_SO_HIGH;
-        REG_SIOCNT = REG_SIOCNT | SIO_IRQ_ENABLE;
+        REG_SIOCNT |= SIO_IRQ_ENABLE;
 
         set_irq_callback(IRQ_SLOT_SERIAL, gbplayer_serial_irq);
         set_irq_callback(IRQ_SLOT_TIMER3, gbplayer_timeout_irq);
@@ -246,7 +246,7 @@ void gbplayer_link_open(void)
         gGbPlayerLink.phase = GBPLAYER_HANDSHAKE;
         CpuFill32(0, &gGbPlayerHandshake, sizeof(gGbPlayerHandshake));
         REG_IME = 0;
-        REG_SIOCNT = REG_SIOCNT | SIO_START;
+        REG_SIOCNT |= SIO_START;
         REG_IME = 1;
 
         REG_TM3CNT_L = TIMER_RELOAD;

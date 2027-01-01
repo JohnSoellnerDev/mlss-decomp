@@ -150,13 +150,13 @@ static void sworm_try_appear(struct Room *room, struct Enemy *enemy, struct Enem
     sworm_pick_spot(enemy, room->entry_or_bro(ROOM_ACTIVE_BRO));
     hitFlags = 0;
 
-    quarterX = (enemy->ai.vecX * ONE_PIXEL - enemy->posX) / 4;
-    quarterY = (enemy->ai.vecY * ONE_PIXEL - enemy->posY) / 4;
-    enemy->ai.moveFrames = gSqrt(quarterX * quarterX + quarterY * quarterY) << 2;
-    enemy->ai.waitTimer = enemy->ai.params.wander.wait[enemy->ai.index];
+    quarterX = (ai->vecX * ONE_PIXEL - enemy->posX) / 4;
+    quarterY = (ai->vecY * ONE_PIXEL - enemy->posY) / 4;
+    ai->moveFrames = gSqrt(quarterX * quarterX + quarterY * quarterY) << 2;
+    ai->waitTimer = ai->params.wander.wait[ai->index];
 
-    enemy->posX = x = enemy->ai.vecX * ONE_PIXEL;
-    enemy->posY = y = enemy->ai.vecY * ONE_PIXEL;
+    enemy->posX = x = ai->vecX * ONE_PIXEL;
+    enemy->posY = y = ai->vecY * ONE_PIXEL;
     enemy->posZ = -1;
     enemy->zOffset = 0;
 

@@ -59,12 +59,12 @@ static void anuboo_reset_body(struct FieldObj *enemy);
 static void gritty_goomba_wander(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    struct FieldObjWander *wander = &enemy->ai.params.wander;
+    struct FieldObjWander *wander = &ai->params.wander;
 
     s16 box[BOX_SIZE];
     struct FieldObj *bro;
 
-    if (((const struct GuardSensor *)enemy->ai.tables[AI_SENSOR])->hasZone != 0)
+    if (((const struct GuardSensor *)ai->tables[AI_SENSOR])->hasZone != 0)
     {
         bro = room->target_bro();
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, GUARD_ZONE);
@@ -92,13 +92,13 @@ static void gritty_goomba_wander(struct Room *room, struct Enemy *enemy, struct 
 static void gritty_goomba_hop(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    const struct GrittyGoombaParams *params = enemy->ai.tables[AI_PARAMS];
+    const struct GrittyGoombaParams *params = ai->tables[AI_PARAMS];
     u8 facing;
     u8 height;
 
-    if (enemy->ai.bit4)
+    if (ai->bit4)
     {
-        if (enemy->ai.timer != 0)
+        if (ai->timer != 0)
         {
             u32 index = room->find_able_bro(&facing) ? facing : room->playerSteers;
             struct FieldObj *bro = *(room->entries + index);
@@ -125,7 +125,7 @@ static void gritty_goomba_hop(struct Room *room, struct Enemy *enemy, struct Ene
     }
     else if (!enemy_leap_z_step(enemy))
     {
-        enemy->ai.bit4 = 1;
+        ai->bit4 = 1;
     }
 }
 
@@ -166,7 +166,7 @@ static void gritty_goomba_start_hop(struct Room *room, struct Enemy *enemy, stru
 static void gritty_goomba_start_leap(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    const struct GrittyGoombaParams *params = enemy->ai.tables[AI_PARAMS];
+    const struct GrittyGoombaParams *params = ai->tables[AI_PARAMS];
     struct FieldObj *bro = room->target_bro();
     u16 speed = *(params->leapSpeed + rand_below(4, mt19937_next()));
 
@@ -231,23 +231,23 @@ static void anuboo_look(struct Room *room, struct Enemy *enemy, struct EnemyStep
 {
     struct FieldObjAi *ai = &enemy->ai;
 
-    if (enemy->ai.bit2)
+    if (ai->bit2)
     {
-        enemy->ai.bit2 = 0;
+        ai->bit2 = 0;
         steps->now = anuboo_start_vanish;
         steps->extra = anuboo_appear;
         return;
     }
 
-    if (enemy->ai.waitTimer != 0)
+    if (ai->waitTimer != 0)
     {
-        enemy->ai.waitTimer -= 1;
+        ai->waitTimer -= 1;
     }
     else
     {
         enemy->dir = rand_below(8, mt19937_next());
         enemy->set_dir_anim(DIV(enemy->dir, 2), 0);
-        enemy->ai.waitTimer = 30;
+        ai->waitTimer = 30;
     }
 
     if (enemy_box_hits_bros(room, enemy, BOX_IN_PARAMS | BOX_U8, ANUBOO_SIGHT, BOX_HIT_EITHER))
@@ -309,9 +309,9 @@ static void anuboo_vanish(struct Room *room, struct Enemy *enemy, struct EnemySt
     struct FieldObjAi *ai = &enemy->ai;
 
     /* An Anuboo that vanishes or comes up shakes from side to side, two steps each way, and flickers. */
-    if (++enemy->ai.timer > 1)
+    if (++ai->timer > 1)
     {
-        enemy->ai.waitTimer++;
+        ai->waitTimer++;
 
         anuboo_shake_step(enemy);
 
@@ -458,9 +458,9 @@ static void anuboo_appear_shake(struct Room *room, struct Enemy *enemy, struct E
     struct FieldObjAi *ai = &enemy->ai;
 
     /* An Anuboo that vanishes or comes up shakes from side to side, two steps each way, and flickers. */
-    if (++enemy->ai.timer > 1)
+    if (++ai->timer > 1)
     {
-        enemy->ai.waitTimer++;
+        ai->waitTimer++;
 
         anuboo_shake_step(enemy);
 
@@ -494,7 +494,7 @@ static void anuboo_appear_shake(struct Room *room, struct Enemy *enemy, struct E
 static void anuboo_aim(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    const struct AnubooParams *params = enemy->ai.tables[AI_PARAMS];
+    const struct AnubooParams *params = ai->tables[AI_PARAMS];
     struct FieldObj *bro = room->target_bro();
 
     enemy->state = OBJ_STATE_PLAY;
@@ -518,7 +518,7 @@ static void anuboo_throw(struct Room *room, struct Enemy *enemy, struct EnemySte
 {
     struct FieldObjAi *ai = &enemy->ai;
     struct FieldObj *body = enemy->body;
-    const struct AnubooParams *params = enemy->ai.tables[AI_PARAMS];
+    const struct AnubooParams *params = ai->tables[AI_PARAMS];
     u16 speed;
     struct FieldObj *bro = room->target_bro();
     u8 facing = DIV(enemy->dir, 2);
@@ -683,10 +683,10 @@ static void anuboo_fly_body(struct Room *room, struct Enemy *enemy, struct Enemy
     struct FieldObjAi *ai = &enemy->ai;
     struct FieldObj *body = enemy->body;
 
-    if (!enemy->ai.bit4 && --enemy->ai.waitTimer == 0)
+    if (!ai->bit4 && --ai->waitTimer == 0)
     {
         enemy->set_dir_anim(DIV(enemy->dir, 2), 0);
-        enemy->ai.bit4 = 1;
+        ai->bit4 = 1;
     }
 
     body->posX += body->speedX;
@@ -723,9 +723,9 @@ static void anuboo_return_shake(struct Room *room, struct Enemy *enemy, struct E
     struct FieldObjAi *ai = &enemy->ai;
 
     /* An Anuboo that vanishes or comes up shakes from side to side, two steps each way, and flickers. */
-    if (++enemy->ai.timer > 1)
+    if (++ai->timer > 1)
     {
-        enemy->ai.waitTimer++;
+        ai->waitTimer++;
 
         anuboo_shake_step(enemy);
 

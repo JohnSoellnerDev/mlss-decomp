@@ -734,7 +734,7 @@ void draw_text_number(u8 *base, u8 maxTiles, u16 x, u16 y, s32 value, u8 palette
         }
         else if (align == 2)
         {
-            x = x - count * 7 / 2;
+            x -= count * 7 / 2;
         }
     }
 

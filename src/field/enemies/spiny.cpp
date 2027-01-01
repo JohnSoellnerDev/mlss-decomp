@@ -53,18 +53,18 @@ static void spiny_wander(struct Room *room, struct Enemy *enemy)
 static void spiny_chase(struct Room *room, struct Enemy *enemy)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    struct EnemySteps *steps = &enemy->ai.steps;
+    struct EnemySteps *steps = &ai->steps;
     u8 broIndex;
 
     steps->now(room, enemy, steps);
-    if (!enemy->ai.ready)
+    if (!ai->ready)
         return;
 
     if (room->find_able_bro(&broIndex))
     {
         s16 box[BOX_SIZE];
         struct FieldObj *bro = *(room->entries + broIndex);
-        const struct SpinyParams *params = enemy->ai.tables[AI_PARAMS];
+        const struct SpinyParams *params = ai->tables[AI_PARAMS];
         const s8 *edge = &params->attack.left;
 
         box[BOX_LEFT] = *edge * 16;
@@ -81,10 +81,10 @@ static void spiny_chase(struct Room *room, struct Enemy *enemy)
 
         if (obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
         {
-            enemy->ai.state = spiny_dash;
-            enemy->ai.nextState = spiny_enter_wander;
+            ai->state = spiny_dash;
+            ai->nextState = spiny_enter_wander;
             steps->now = enemy_start_dash;
-            enemy->ai.steps.next = enemy_start_dash;
+            ai->steps.next = enemy_start_dash;
             return;
         }
     }

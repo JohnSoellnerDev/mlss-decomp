@@ -206,7 +206,6 @@ void agb_main(void)
    the other OAM buffer, which starts hidden but keeps its affine parameters. */
 void frame_update(void)
 {
-    u32 keys;
     struct OamSlot *dst;
     struct OamSlot *src;
     u32 i;
@@ -231,12 +230,11 @@ void frame_update(void)
         }
         else if (gSys.sleepArmed)
         {
-            keys = gSys.keys[0].held;
-            if ((keys & ~SLEEP_KEYS) != 0)
+            if ((gSys.keys[0].held & ~SLEEP_KEYS) != 0)
             {
                 gSys.sleepArmed = 0;
             }
-            else if ((keys & SLEEP_KEYS) == 0)
+            else if ((gSys.keys[0].held & SLEEP_KEYS) == 0)
             {
                 gSys.sleepArmed = 0;
                 sleep_until_key();
@@ -724,7 +722,6 @@ static void update_key_state(u32 keys, u32 slot)
 {
     struct KeyRecord *rec;
     u32 now;
-    u32 prev;
     u32 held;
     u32 fired;
     u32 i;
@@ -732,9 +729,8 @@ static void update_key_state(u32 keys, u32 slot)
 
     rec = &gSys.keys[slot];
     now = (keys << 22) >> 22; /* the 10 key bits */
-    prev = rec->held;
-    rec->pressed = now & ~prev;
-    rec->released = prev & ~now;
+    rec->pressed = now & ~rec->held;
+    rec->released = rec->held & ~now;
 
     fired = 0;
     held = rec->held;

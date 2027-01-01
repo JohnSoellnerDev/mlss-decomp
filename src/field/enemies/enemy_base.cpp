@@ -949,7 +949,7 @@ s8 enemy_wander_to(struct Room *room, struct FieldObj *enemy, struct FieldObj *o
 
     if (dir != WANDER_NOWHERE)
     {
-        dist = dist * ONE_PIXEL;
+        dist *= ONE_PIXEL;
 
         if (dir & (WANDER_RIGHT | WANDER_LEFT))
         {

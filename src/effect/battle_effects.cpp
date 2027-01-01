@@ -467,9 +467,13 @@ static void fx_script_step(struct EffectTask *fx)
             break;
 
         case FX_OP_LIGHT_POINTS:
-            light_shape_load_points(&gLightShapePoints[(u16)args[0]]);
+        {
+            u16 row = args[0];
+
+            light_shape_load_points(&gLightShapePoints[row]);
             args++;
             break;
+        }
 
         case FX_OP_LIGHT_SCALE:
             light_shape_scale(args[0], args[1], args[2]);
@@ -628,7 +632,9 @@ static void fx_sequence_step(struct EffectTask *task)
     {
         s16 *cmd = task->script;
 
-        effect_spawn_at((u16)cmd[0], task->x, task->y, task->z, task->owner);
+        u16 type = cmd[0];
+
+        effect_spawn_at(type, task->x, task->y, task->z, task->owner);
         task->timer = cmd[1];
         task->script = cmd + 2;
     }
@@ -1068,10 +1074,10 @@ static void fx_particles_step(struct EffectTask *task)
         node = task->nodes;
         while (node != NULL)
         {
-            struct SpriteNode *nx = node->next;
+            struct SpriteNode *next = node->next;
 
             sprite_node_release(node);
-            node = nx;
+            node = next;
         }
 
         if (gWorld->palette15Users != 0 && --gWorld->palette15Users == 0)

@@ -205,7 +205,7 @@ void MenuScript::speech_box_at(s32 x, s32 y, u32 text)
         flags |= SPEECH_BOX_TAIL_SLANTED | SPEECH_BOX_TAIL_LEFT;
     }
 
-    x = x - ((cols << 2) + 16);
+    x -= cols * 4 + 16;
     if (x + 24 > tailX)
         x = tailX - 24;
     else if (x + (cols << 3) + 8 < tailX)
@@ -214,7 +214,7 @@ void MenuScript::speech_box_at(s32 x, s32 y, u32 text)
     if (tailX < 24)
     {
         if ((flags & SPEECH_BOX_TAIL_SLANTED) && (flags & SPEECH_BOX_TAIL_LEFT))
-            tailX = tailX + 48;
+            tailX += 48;
         else
             tailX = 24;
 
@@ -227,7 +227,7 @@ void MenuScript::speech_box_at(s32 x, s32 y, u32 text)
     else if (tailX >= 216)
     {
         if ((flags & SPEECH_BOX_TAIL_SLANTED) && !(flags & SPEECH_BOX_TAIL_LEFT))
-            tailX = tailX - 48;
+            tailX -= 48;
         else
             tailX = 200;
 
@@ -762,7 +762,7 @@ u32 MenuScript::cmd_menu_start_slot_script(struct ScriptThread *thread, s32 *arg
 
     if (args[0] & START_AND_WAIT)
     {
-        thread->flags = thread->flags | SCRIPT_PAUSED;
+        thread->flags |= SCRIPT_PAUSED;
         flags = SCRIPT_RUNNING | SCRIPT_RESUME_CALLER;
     }
 
@@ -948,8 +948,8 @@ u32 MenuScript::cmd_menu_own_move(struct ScriptThread *thread, s32 *args)
 
     if (args[0])
     {
-        args[2] = args[2] << 4;
-        args[3] = args[3] << 4;
+        args[2] <<= 4;
+        args[3] <<= 4;
     }
 
     if (mode == TWEEN_AT_SPEED)
@@ -957,7 +957,7 @@ u32 MenuScript::cmd_menu_own_move(struct ScriptThread *thread, s32 *args)
         if (args[4] & ARG_FRACTION)
             args[4] = (args[4] & ARG_FRACTION_MASK) << 4;
         else
-            args[4] = args[4] * ONE_PIXEL;
+            args[4] *= ONE_PIXEL;
 
         if (args[4] != 0)
             (((struct PauseMenu *)parent)->tweens[index]).speed = args[4];
@@ -1055,7 +1055,7 @@ u32 MenuScript::cmd_speech_box(struct TextLayer *unused1, void *unused2, s32 *ar
     s32 tailOfs;
 
     if ((flags & SPEECH_BOX_SIDE) == SPEECH_BOX_ABOVE)
-        y = y - ((((rows + 2) << 3) + height) + 13);
+        y -= (rows + 2) * 8 + height + 13;
     else
         y -= 2;
 
@@ -1107,7 +1107,7 @@ u32 MenuScript::cmd_speech_box(struct TextLayer *unused1, void *unused2, s32 *ar
         flags |= SPEECH_BOX_TAIL_SLANTED | SPEECH_BOX_TAIL_LEFT;
     }
 
-    x = x - ((cols << 2) + 16);
+    x -= cols * 4 + 16;
     if (x + 24 > tailX)
         x = tailX - 24;
     else if (x + (cols << 3) + 8 < tailX)
@@ -1116,7 +1116,7 @@ u32 MenuScript::cmd_speech_box(struct TextLayer *unused1, void *unused2, s32 *ar
     if (tailX < 24)
     {
         if ((flags & SPEECH_BOX_TAIL_SLANTED) && (flags & SPEECH_BOX_TAIL_LEFT))
-            tailX = tailX + 48;
+            tailX += 48;
         else
             tailX = 24;
 
@@ -1129,7 +1129,7 @@ u32 MenuScript::cmd_speech_box(struct TextLayer *unused1, void *unused2, s32 *ar
     else if (tailX >= 216)
     {
         if ((flags & SPEECH_BOX_TAIL_SLANTED) && !(flags & SPEECH_BOX_TAIL_LEFT))
-            tailX = tailX - 48;
+            tailX -= 48;
         else
             tailX = 216;
 
@@ -1403,12 +1403,10 @@ u32 MenuScript::cmd_menu_slot_show_frame(void *unused, s32 *args)
 /* Makes sprite args[0] so that its graphics are unpacked before they are needed. */
 u32 MenuScript::cmd_load_sprite(void *unused, s32 *args)
 {
-    struct MenuScriptState *state;
     struct Sprite *sprite = sprite_new(0, args[0], 1, -1, -1, -1, -1);
 
     sprite_set_anim(sprite, 0, -1, NULL, 0);
-    state = this->state;
-    state->sprites[state->spriteCount++] = sprite;
+    this->state->sprites[this->state->spriteCount++] = sprite;
     this->state->spriteAdded = 1;
 
     return 0;

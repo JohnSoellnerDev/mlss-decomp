@@ -267,11 +267,9 @@ static struct ObjListHead *sprite_unlink(struct Sprite *obj)
     struct ObjListHead *list;
 
     list = &gObjLists;
-    struct Sprite *prev;
     struct Sprite *next;
-    prev = obj->prev;
-    if (prev != NULL)
-        prev->next = obj->next;
+    if (obj->prev != NULL)
+        obj->prev->next = obj->next;
     else
         list->first = obj->next;
     next = obj->next;
@@ -360,7 +358,7 @@ struct Sprite *sprite_new(u32 bank, s32 index, u32 withTileMap, s32 tiles, s32 v
         if ((index & 0xF000) != 0)
         {
             bank = (index >> 12) - 1;
-            index = index & 0xFFF;
+            index &= 0xFFF;
         }
 
         entry = &gSpriteTables[bank][index];
@@ -376,7 +374,7 @@ struct Sprite *sprite_new(u32 bank, s32 index, u32 withTileMap, s32 tiles, s32 v
         else if ((paletteId & 0xF000) != 0)
         {
             paletteBank = (paletteId >> 12) - 1;
-            paletteId = paletteId & 0xFFF;
+            paletteId &= 0xFFF;
         }
         else
         {
@@ -484,7 +482,7 @@ void sprite_change(struct Sprite *obj, u32 bank, s32 index, u32 withTileMap, s32
     if ((index & 0xF000) != 0)
     {
         bank = (index >> 12) - 1;
-        index = index & 0xFFF;
+        index &= 0xFFF;
     }
 
     entry = &gSpriteTables[bank][index];
@@ -500,7 +498,7 @@ void sprite_change(struct Sprite *obj, u32 bank, s32 index, u32 withTileMap, s32
     else if ((paletteId & 0xF000) != 0)
     {
         paletteBank = (paletteId >> 12) - 1;
-        paletteId = paletteId & 0xFFF;
+        paletteId &= 0xFFF;
     }
     else
     {
@@ -579,7 +577,7 @@ struct UnpackJob *sprite_load_tiles(u32 bank, s32 index, s32 tiles, u8 reuse)
     if ((index & 0xF000) != 0)
     {
         bank = (index >> 12) - 1;
-        index = index & 0xFFF;
+        index &= 0xFFF;
     }
 
     const struct SpriteEntry *entry = &gSpriteTables[bank][index];
@@ -636,7 +634,7 @@ void *sprite_load_tile_map(u32 bank, s32 index, s32 mapSize, u8 reuse)
     if ((index & 0xF000) != 0)
     {
         bank = (index >> 12) - 1;
-        index = index & 0xFFF;
+        index &= 0xFFF;
     }
 
     entry = &gSpriteTables[bank][index];
@@ -694,7 +692,7 @@ u32 obj_palettes_load(u32 bank, s32 index, u32 own, u32 noCopy, u32 autoFree, u1
     if ((index & 0xF000) != 0)
     {
         bank = (index >> 12) - 1;
-        index = index & 0xFFF;
+        index &= 0xFFF;
     }
 
     slots = list->palSlots;
@@ -789,7 +787,7 @@ const struct SpriteEntry *sprite_entry(u32 bank, s32 index)
     if ((index & 0xF000) != 0)
     {
         bank = (index >> 12) - 1;
-        index = index & 0xFFF;
+        index &= 0xFFF;
     }
 
     return &gSpriteTables[bank][index];

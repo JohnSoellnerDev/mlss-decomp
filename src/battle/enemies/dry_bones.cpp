@@ -41,19 +41,18 @@ static void dry_bones_toss_head_approach(struct Actor *obj)
 {
     /* A place in front of the heroes: halfway between their homes, or before the one who still stands. */
     struct Actor *hero = obj->target;
-    struct ActorPart *heroPart = hero->part;
     struct ActorPart *second;
     struct ActorPart *first;
 
-    if (heroPart->id == PART_ID_MARIO)
+    if (hero->part->id == PART_ID_MARIO)
     {
-        first = heroPart;
-        second = heroPart + 1;
+        first = hero->part;
+        second = hero->part + 1;
     }
-    else if (heroPart->id == PART_ID_LUIGI)
+    else if (hero->part->id == PART_ID_LUIGI)
     {
-        first = heroPart - 1;
-        second = heroPart;
+        first = hero->part - 1;
+        second = hero->part;
     }
 
     if (first->id != 0)

@@ -91,10 +91,8 @@ static void mario_jump_step_forward(struct Actor *self)
                     mario->pos.z / ONE_PIXEL, mario);
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
     {
-        struct ActorPart *part = mario->part;
-
-        path_set_end(mario, part->homeX / ONE_PIXEL + 24, part->homeY / ONE_PIXEL, part->homeZ / ONE_PIXEL,
-                     -1);
+        path_set_end(mario, mario->part->homeX / ONE_PIXEL + 24, mario->part->homeY / ONE_PIXEL,
+                     mario->part->homeZ / ONE_PIXEL, -1);
 
         path_set_speed(mario, 0x300);
     }
@@ -515,9 +513,8 @@ static void mario_jump_good_land(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            struct ActorPart *home = luigi->part;
-            path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
-                         -1);
+            path_set_end(luigi, luigi->part->homeX / ONE_PIXEL, luigi->part->homeY / ONE_PIXEL,
+                         luigi->part->homeZ / ONE_PIXEL, -1);
             path_set_speed(luigi, 0x400);
         }
 

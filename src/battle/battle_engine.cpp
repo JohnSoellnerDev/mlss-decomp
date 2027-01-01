@@ -268,7 +268,6 @@ void battle_update_sprites(void)
     for (node = gWorld->layers; node != NULL; node = node->next)
     {
         struct Sprite *spr;
-        struct ActorPart *owner;
         struct ActorPart *hero;
 
         node->baseX = node->pos.x;
@@ -285,14 +284,13 @@ void battle_update_sprites(void)
             continue;
         }
 
-        owner = node->part;
-        if (owner == NULL || &owner->body != node)
+        if (node->part == NULL || &node->part->body != node)
         {
             gWorld->battleMap->place_actor_sprite(node);
             continue;
         }
 
-        if (owner->setup->spriteId == 0)
+        if (node->part->setup->spriteId == 0)
             continue;
 
         gWorld->battleMap->place_actor_sprite(node);
@@ -1940,7 +1938,7 @@ static void oam_nodes_copy_affine(struct OamNode *row, u32 count, u32 layer)
     while (--count != -1)
     {
         yAttr = row->attr0;
-        *out++ = OAM_Y(row->attr0) - 80;
+        *out++ = OAM_Y(yAttr) - 80;
         *out++ = OAM_WITHOUT_Y(yAttr) | OAM_AFFINE_ON;
         xAttr = row->attr1;
         *out++ = OAM_X(xAttr) - 120;
@@ -2106,7 +2104,7 @@ struct TaskNode *heal_popup_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
     else
         node->x = x + 8;
 
-    node->x = node->x * ONE_PIXEL;
+    node->x *= ONE_PIXEL;
     node->y = y * ONE_PIXEL;
     node->vy = -0x100;
     node->life = 10;
@@ -2373,7 +2371,7 @@ static void raster_irq_vcount(void)
                 ;
 
             REG_IME = 0;
-            REG_DISPSTAT = REG_DISPSTAT & 0xFF;
+            REG_DISPSTAT &= 0xFF;
             dispstat |= DISPSTAT_VCOUNT_IRQ;
             dispstat |= REG_DISPSTAT;
             REG_DISPSTAT = dispstat;

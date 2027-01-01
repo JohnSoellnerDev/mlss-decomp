@@ -85,7 +85,6 @@ static void jojora_breath_blow(struct Actor *obj)
 /* Hurts every hero whose ice has reached its full height. */
 static void jojora_breath_end(struct Actor *obj)
 {
-    struct Actor *attachment;
     s32 slot;
 
     if (--obj->timer > 0)
@@ -108,19 +107,18 @@ static void jojora_breath_end(struct Actor *obj)
         if (hero->side == SIDE_HERO)
         {
             hero->hold = 0;
-            attachment = hero->child;
-            if (attachment != NULL)
+            if (hero->child != NULL)
             {
-                if (attachment->sprite->scaleY == 0x100)
+                if (hero->child->sprite->scaleY == 0x100)
                 {
-                    effect_spawn_at(EFFECT_ICE_BREAKS, attachment->baseX / ONE_PIXEL,
-                                    attachment->baseY / ONE_PIXEL, attachment->baseZ / ONE_PIXEL, hero);
+                    effect_spawn_at(EFFECT_ICE_BREAKS, hero->child->baseX / ONE_PIXEL,
+                                    hero->child->baseY / ONE_PIXEL, hero->child->baseZ / ONE_PIXEL, hero);
                     enemy_attack_hit(obj, hero, FACE_UNKNOWN);
                 }
                 else
                 {
-                    effect_spawn_at(EFFECT_ICE_CHIPPED, attachment->baseX / ONE_PIXEL,
-                                    attachment->baseY / ONE_PIXEL, attachment->baseZ / ONE_PIXEL, hero);
+                    effect_spawn_at(EFFECT_ICE_CHIPPED, hero->child->baseX / ONE_PIXEL,
+                                    hero->child->baseY / ONE_PIXEL, hero->child->baseZ / ONE_PIXEL, hero);
                 }
 
                 if (hero->child != NULL)
@@ -135,7 +133,6 @@ static void jojora_breath_end(struct Actor *obj)
 /* Each press of the hero's button takes away 24 of the 256 and makes the hero hop. */
 static void ice_block_grow(struct Actor *obj)
 {
-    struct ActorPart *hero;
     u16 scale;
     s32 fullScale;
     u32 button;
@@ -153,11 +150,10 @@ static void ice_block_grow(struct Actor *obj)
         return;
     }
 
-    hero = obj->part;
-    button = (hero->id == PART_ID_MARIO) ? A_BUTTON : B_BUTTON;
+    button = (obj->part->id == PART_ID_MARIO) ? A_BUTTON : B_BUTTON;
     if ((gSys.keys[1].pressed & button) == 0)
         return;
-    if ((hero->status & STATUS_NO_TURN) != 0)
+    if ((obj->part->status & STATUS_NO_TURN) != 0)
         return;
 
     obj->sprite->scaleY = scale - 24;

@@ -2257,9 +2257,8 @@ void ChuckolaGame::play()
  * whose first row moves on. */
 void ChuckolaGame::draw()
 {
-    struct ChuckolaPair *pair = this->pair;
-    s32 x = (pair->pos.x + FIELD_CENTER) / 2 - 120 * ONE_PIXEL;
-    s32 z = (pair->pos.z + FIELD_CENTER) / 2 - 80 * ONE_PIXEL;
+    s32 x = (this->pair->pos.x + FIELD_CENTER) / 2 - 120 * ONE_PIXEL;
+    s32 z = (this->pair->pos.z + FIELD_CENTER) / 2 - 80 * ONE_PIXEL;
     struct MiniObj *obj;
     s32 row;
 

@@ -175,7 +175,7 @@ static void popup_step(struct PopupWindow *win)
         }
         else
         {
-            win->step = win->step + 1;
+            win->step++;
         }
     }
     else
@@ -392,8 +392,6 @@ static void cursor_back(struct OptionsMenu *menu)
 
 void OptionsMenu::run()
 {
-    s8 anim;
-
     switch (state)
     {
     case OPTIONS_FADE_IN:
@@ -745,12 +743,12 @@ void OptionsMenu::run()
         }
 
         popup_step(&window);
-        anim = window.step;
-        if (anim == 6)
+        step = window.step;
+        if (step == 6)
             dma_copy_or_queue(pageTiles, BG_TILES(1, 1), OPTION_PAGE_TILES, 32, DMA_NEXT_VBLANK);
-        else if (anim == 7)
+        else if (step == 7)
             dma_copy_or_queue(pageMaps, BG_MAP(24), OPTION_PAGE_MAP * 2, 32, DMA_NEXT_VBLANK);
-        else if (anim == 0)
+        else if (step == 0)
             REG_BUF_DISPCNT |= DISPCNT_BG0_ON;
         break;
 

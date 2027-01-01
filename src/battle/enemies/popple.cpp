@@ -77,19 +77,18 @@ static void popple_rush_end(struct Actor *obj);
 /* A place at that distance from the middle between the bros, or from the only one who is there */
 static inline void aim_off_bros(struct Actor *obj, s32 dx, s32 dy, s32 dz)
 {
-    struct ActorPart *part = obj->target->part;
     struct ActorPart *mario;
     struct ActorPart *luigi;
 
-    if (part->id == PART_ID_MARIO)
+    if (obj->target->part->id == PART_ID_MARIO)
     {
-        mario = part;
-        luigi = part + 1;
+        mario = obj->target->part;
+        luigi = obj->target->part + 1;
     }
     else
     {
-        mario = part - 1;
-        luigi = part;
+        mario = obj->target->part - 1;
+        luigi = obj->target->part;
     }
     if (mario->id != 0)
     {
@@ -508,9 +507,7 @@ static void used_item_fly(struct Actor *item)
 /* The item flies from behind his head. If a hero catches it, the bros have it back. */
 static void popple_throw_item_release(struct Actor *obj)
 {
-    struct Sprite *pose = obj->sprite;
-
-    if (pose->animDone)
+    if (obj->sprite->animDone)
     {
         struct ActorPart *data = obj->part;
 
@@ -518,8 +515,9 @@ static void popple_throw_item_release(struct Actor *obj)
         {
             struct Actor *item;
 
-            item = actor_spawn(data, obj->work[ARG_SPAWN_ID], obj->baseX / ONE_PIXEL - 20,
-                               obj->baseY / ONE_PIXEL - 1, obj->baseZ / ONE_PIXEL + 20, pose->flipX, 1);
+            item =
+                actor_spawn(data, obj->work[ARG_SPAWN_ID], obj->baseX / ONE_PIXEL - 20,
+                            obj->baseY / ONE_PIXEL - 1, obj->baseZ / ONE_PIXEL + 20, obj->sprite->flipX, 1);
             obj->child = item;
             item->shadow = 0;
             item->hitOnce = obj->hitOnce;

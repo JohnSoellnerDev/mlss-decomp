@@ -698,8 +698,8 @@ void FieldObj::update_priority()
         y = posY;
     }
 
-    x = x / ONE_CELL;
-    y = y / ONE_CELL;
+    x /= ONE_CELL;
+    y /= ONE_CELL;
     tile = map->tile_at(x, y);
 
     if (onUpperFloor)
@@ -3922,9 +3922,9 @@ bool FieldObj::start_straight_move(s32 kind, s32 relative, s32 x, s32 y, s32 z, 
     s32 product;
     s16 stepLen;
 
-    x = x * ONE_PIXEL;
-    y = y * ONE_PIXEL;
-    z = z * ONE_PIXEL;
+    x *= ONE_PIXEL;
+    y *= ONE_PIXEL;
+    z *= ONE_PIXEL;
 
     if (relative == 1)
     {
@@ -4047,9 +4047,9 @@ bool FieldObj::start_swing_move(u32 kind, u32 relative, s32 pivotX, s32 pivotY, 
     if (kind == SWING_BY_FRAMES && angle == 0)
         return false;
 
-    pivotX = pivotX * ONE_PIXEL;
-    pivotY = pivotY * ONE_PIXEL;
-    pivotZ = pivotZ * ONE_PIXEL;
+    pivotX *= ONE_PIXEL;
+    pivotY *= ONE_PIXEL;
+    pivotZ *= ONE_PIXEL;
 
     if (relative == 1)
     {

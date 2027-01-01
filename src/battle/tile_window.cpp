@@ -155,7 +155,6 @@ void TileWindow::slot_set(u8 idx, u32 tilemap, u32 column, u32 row, u32 width, u
 void TileWindow::slot_release(u8 idx)
 {
     struct TileSlot *slot = &slots[idx];
-    u8 *block;
     u16 *row;
     s32 rows;
     s32 col;
@@ -164,10 +163,9 @@ void TileWindow::slot_release(u8 idx)
     {
         if (slot->spare != NULL)
         {
-            block = slot->block;
-            if (block == NULL)
+            if (slot->block == NULL)
                 return;
-            tileHeaps[slot->map]->release(block);
+            tileHeaps[slot->map]->release(slot->block);
         }
         else
         {

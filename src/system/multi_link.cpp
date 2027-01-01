@@ -91,7 +91,7 @@ void multi_link_open(void)
     IRQ_OFF(IRQ_SERIAL);
     REG_RCNT = 0;
     REG_SIOCNT = SIO_MULTI_MODE;
-    REG_SIOCNT = REG_SIOCNT | SIO_IRQ_ENABLE | SIO_115200_BPS;
+    REG_SIOCNT |= SIO_IRQ_ENABLE | SIO_115200_BPS;
 
     gMultiLink = new (0, "MSA", 0) LinkState;
     CpuFill32(0, gMultiLink, sizeof(struct LinkState));
@@ -295,7 +295,7 @@ void multi_link_vblank(void)
                 sio = (vu16 *)REG_ADDR_SIOCNT;
                 sync = 0xFEFE;
                 sio[1] = sync; /* REG_SIOMLT_SEND */
-                sio[0] = sio[0] | SIO_START;
+                sio[0] |= SIO_START;
                 REG_TM3CNT_H = TIMER_ENABLE | TIMER_IRQ_ENABLE;
             }
         }

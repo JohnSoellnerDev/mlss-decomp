@@ -199,12 +199,12 @@ static void gunner_guy_watch(struct Room *room, struct Enemy *enemy, struct Enem
 static void gunner_guy_start_shot(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    struct FieldObjWander *wander = &enemy->ai.params.wander;
+    struct FieldObjWander *wander = &ai->params.wander;
 
     enemy->sprite->endMode = ANIM_HOLD_LAST;
     enemy->sprite->animSpeed = *(wander->animSpeed + rand_below(4, mt19937_next()));
 
-    switch (enemy->ai.hopHeight)
+    switch (ai->hopHeight)
     {
     case GUN_SIDEWAYS:
         sprite_set_anim(enemy->sprite, GUNNER_GUY_ANIM_SHOOT_SIDEWAYS, -1, NULL, 0);
@@ -291,7 +291,7 @@ static void gunner_guy_follow_bro(struct Room *room, struct Enemy *enemy, struct
     s16 unusedBox[BOX_SIZE];
     u8 broIndex;
     struct FieldObjAi *ai = &enemy->ai;
-    struct FieldObjWander *wander = &enemy->ai.params.wander;
+    struct FieldObjWander *wander = &ai->params.wander;
     struct Bro *bro;
 
     if (!room->find_able_bro(&broIndex))
@@ -302,7 +302,7 @@ static void gunner_guy_follow_bro(struct Room *room, struct Enemy *enemy, struct
 
     bro = (struct Bro *)*(room->entries + broIndex);
 
-    switch (enemy->ai.hopHeight)
+    switch (ai->hopHeight)
     {
     case GUN_SIDEWAYS:
 
@@ -497,7 +497,6 @@ static void gunner_shot_launch(struct Enemy *shot, u8 kind)
 {
     struct FieldObjAi *gunnerAi = &shot->body->ai;
     struct FieldObjShot *params = &shot->ai.params.shot;
-    struct FieldObj *gunner;
     s32 direction;
     u32 speed;
     s32 height;
@@ -516,19 +515,18 @@ static void gunner_shot_launch(struct Enemy *shot, u8 kind)
     switch (direction)
     {
     case GUN_SIDEWAYS:
-        gunner = shot->body;
-        if (gunner->sprite->flipX)
+        if (shot->body->sprite->flipX)
         {
-            shot->place(gunner->posX - 20 * ONE_PIXEL, gunner->posY,
-                        gunner->posZ + gunner->zOffset + 11 * ONE_PIXEL, 1, direction);
+            shot->place(shot->body->posX - 20 * ONE_PIXEL, shot->body->posY,
+                        shot->body->posZ + shot->body->zOffset + 11 * ONE_PIXEL, 1, direction);
             shot->speedX = -speed;
             shot->speedY = direction;
         }
         else
         {
             height = 11 * ONE_PIXEL;
-            shot->place(gunner->posX + 20 * ONE_PIXEL, gunner->posY, gunner->posZ + height + gunner->zOffset,
-                        1, direction);
+            shot->place(shot->body->posX + 20 * ONE_PIXEL, shot->body->posY,
+                        shot->body->posZ + height + shot->body->zOffset, 1, direction);
             shot->speedX = speed;
             shot->speedY = direction;
         }
@@ -790,12 +788,12 @@ static void boo_appear(struct Room *room, struct Enemy *enemy, struct EnemySteps
     struct FieldObjAi *ai = &enemy->ai;
     struct FieldObjWander *wander = &ai->params.wander;
 
-    if (!enemy->ai.bit2)
+    if (!ai->bit2)
     {
         enemy->set_visible(1);
         enemy->tween_scale_x(TWEEN_TIMED, 0, 0x100, *(wander->wait + rand_below(4, mt19937_next())));
         enemy->step_tweens();
-        enemy->ai.bit2 = 1;
+        ai->bit2 = 1;
     }
 
     if (enemy->scale_x_tween_running() == 0)
@@ -804,7 +802,7 @@ static void boo_appear(struct Room *room, struct Enemy *enemy, struct EnemySteps
         enemy->touchable = 1;
         enemy->stoppedByBros = 1;
         enemy->solidToBros = 1;
-        enemy->ai.bit2 = 0;
+        ai->bit2 = 0;
         steps->now = boo_chase;
     }
 }
@@ -1075,14 +1073,12 @@ static bool boo_bro_faces_quadrant(struct FieldObj *bro, s32 pastFirst, s32 befo
                                    u8 last)
 {
     s32 edge = bro->spriteHeight * ONE_PIXEL;
-    u32 dir;
 
     if (pastFirst <= edge)
     {
         if (beforeLast <= edge)
         {
-            dir = bro->dir;
-            if (dir == ahead || dir == first || dir == last)
+            if (bro->dir == ahead || bro->dir == first || bro->dir == last)
                 return true;
         }
         else if (bro->dir == first)
@@ -1117,7 +1113,7 @@ static void boo_change_visibility(struct FieldObj *enemy, u8 vanishes)
 static void magikoopa_wander(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    struct FieldObjWander *wander = &enemy->ai.params.wander;
+    struct FieldObjWander *wander = &ai->params.wander;
     u8 broIndex;
 
     if (room->find_able_bro(&broIndex))
@@ -1264,7 +1260,7 @@ static void magikoopa_run_spell(struct Room *room, struct Enemy *enemy, struct E
     wander = &enemy->body->ai.params.wander;
     target = room->front;
 
-    switch (enemy->ai.timer)
+    switch (ai->timer)
     {
     case CAST_HOLDS_WAND:
         if (rand_below(100, mt19937_next()) < 60)
@@ -1286,15 +1282,15 @@ static void magikoopa_run_spell(struct Room *room, struct Enemy *enemy, struct E
             failed->touchable = 0;
             failed->stoppedByBros = 0;
             enemy->body->hasShadow = 0;
-            enemy->ai.timer = SPELL_FAILS;
+            ai->timer = SPELL_FAILS;
         }
         else
         {
-            struct FieldObj *whole = enemy->body;
+            struct FieldObj *failed = enemy->body;
 
-            whole->solidToBros = 1;
-            whole->touchable = 1;
-            whole->stoppedByBros = 1;
+            failed->solidToBros = 1;
+            failed->touchable = 1;
+            failed->stoppedByBros = 1;
 
             magikoopa_place_spell(enemy, 1);
             enemy->body->hasShadow = 1;
@@ -1314,7 +1310,7 @@ static void magikoopa_run_spell(struct Room *room, struct Enemy *enemy, struct E
             dist = gSqrt(dx * dx + dy * dy) / 256;
             enemy->body->speedX = DIV(dx, dist);
             enemy->body->speedY = DIV(dy, dist);
-            enemy->ai.timer++;
+            ai->timer++;
         }
         break;
 
@@ -1330,16 +1326,16 @@ static void magikoopa_run_spell(struct Room *room, struct Enemy *enemy, struct E
             enemy->body->tween_scale_x(TWEEN_TIMED, 0, 5, spell_scale(3) / 2);
             enemy->body->tween_scale_y(TWEEN_TIMED, 0, 5, spell_scale(3) / 2);
 
-            enemy->ai.index = 30;
+            ai->index = 30;
             enemy->body->state = OBJ_STATE_TURN_PLAY;
             enemy->body->sprite->animSpeed = *(wander->animSpeed + rand_below(4, mt19937_next()));
 
-            enemy->ai.waitTimer = *(wander->wait + rand_below(4, mt19937_next()));
+            ai->waitTimer = *(wander->wait + rand_below(4, mt19937_next()));
             steps->now = enemy_wait;
             steps->afterWait = magikoopa_run_spell;
             enemy->body->moveDestX = room->front->posX;
             enemy->body->moveDestY = room->front->posY;
-            enemy->ai.timer++;
+            ai->timer++;
         }
         break;
 
@@ -1476,10 +1472,10 @@ static void magikoopa_run_spell(struct Room *room, struct Enemy *enemy, struct E
         {
             enemy->body->set_visible(0);
             enemy->body->set_active(0);
-            enemy->ai.waitTimer = 15;
+            ai->waitTimer = 15;
             steps->afterWait = steps->now;
             steps->now = enemy_wait;
-            enemy->ai.timer++;
+            ai->timer++;
         }
         break;
 
@@ -1487,10 +1483,10 @@ static void magikoopa_run_spell(struct Room *room, struct Enemy *enemy, struct E
         magikoopa_play_cast(room, enemy, CAST_HOLDS_WAND, 0);
         enemy->state = OBJ_STATE_PLAY;
         enemy->sprite->endMode = ANIM_LOOP;
-        enemy->ai.waitTimer = 60;
+        ai->waitTimer = 60;
         steps->now = enemy_wait;
         steps->afterWait = enemy_start_stroll;
-        enemy->ai.steps.next = magikoopa_wander;
+        ai->steps.next = magikoopa_wander;
         break;
     }
 

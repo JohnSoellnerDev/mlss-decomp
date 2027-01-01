@@ -13,13 +13,13 @@ void sio_start_multi(void)
     REG_IME = 0;
     REG_RCNT = 0;
     REG_SIOCNT = SIO_MULTI_MODE;
-    REG_SIOCNT = REG_SIOCNT | SIO_IRQ_ENABLE | SIO_115200_BPS;
+    REG_SIOCNT |= SIO_IRQ_ENABLE | SIO_115200_BPS;
     REG_SIOMLT_SEND = SIO_IDLE;
     REG_IME = 1;
 
     REG_IME = 0;
     REG_IE |= IRQ_SERIAL;
-    REG_IF = REG_IF | IRQ_SERIAL;
+    REG_IF |= IRQ_SERIAL;
     REG_IME = 1;
 }
 
@@ -28,7 +28,7 @@ void sio_stop(void)
 {
     REG_IME = 0;
     REG_IE &= ~IRQ_SERIAL;
-    REG_IF = REG_IF | IRQ_SERIAL;
+    REG_IF |= IRQ_SERIAL;
     REG_IME = 1;
     REG_IME = 0;
     REG_SIOCNT = SIO_MULTI_MODE | SIO_115200_BPS;

@@ -171,9 +171,9 @@ static void laser_snifit_line_up(struct Room *room, struct Enemy *enemy)
 
     enemy_load_box(areaBox, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
     if (obj_is_in_area(areaBox, enemy, BOX_ANY_HEIGHT, 0))
-        enemy->ai.steps.now(room, enemy, &enemy->ai.steps);
+        ai->steps.now(room, enemy, &ai->steps);
     else
-        enemy->ai.ready = 1;
+        ai->ready = 1;
 
     if (bodyAi->steps.now != NULL)
         bodyAi->steps.now(room, enemy, &bodyAi->steps);
@@ -258,8 +258,8 @@ static void laser_snifit_charge(struct Room *room, struct Enemy *enemy)
     s32 z;
     u8 facing;
 
-    if (enemy->ai.timer == 7 && enemy->sprite->animTime > 224)
-        enemy->ai.timer++;
+    if (ai->timer == 7 && enemy->sprite->animTime > 224)
+        ai->timer++;
     if (ai->timer < 6 && enemy->sprite->animDone && ++ai->timer == 6)
     {
         enemy->set_dir_anim(gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8] + LASER_SNIFIT_ANIM_SHOOT,
@@ -454,7 +454,7 @@ static void laser_snifit_fly_laser(struct Room *room, struct Enemy *enemy, struc
 static void virus_start_wander(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    struct FieldObjWander *wander = &enemy->ai.params.wander;
+    struct FieldObjWander *wander = &ai->params.wander;
     u16 distance = *(wander->length + rand_below(2, mt19937_next()));
     u16 speed = wander->speed[rand_below(4, mt19937_next())];
     struct FieldObj *bro = room->target_bro();
@@ -506,17 +506,17 @@ static void virus_start_wander(struct Room *room, struct Enemy *enemy, struct En
 static void virus_wander(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    const struct VirusParams *params = enemy->ai.tables[AI_PARAMS];
+    const struct VirusParams *params = ai->tables[AI_PARAMS];
     s32 unused[4];
 
     if (!enemy_move_step_3(enemy))
     {
-        enemy->ai.waitTimer = *(ai->params.wander.wait + rand_below(4, mt19937_next()));
+        ai->waitTimer = *(ai->params.wander.wait + rand_below(4, mt19937_next()));
         steps->now = enemy_wait;
         steps->afterWait = virus_start_wander;
     }
 
-    if (enemy->ai.timer == 0)
+    if (ai->timer == 0)
     {
         if (enemy_box_hits_bros(room, enemy, BOX_IN_PARAMS | BOX_U8, VIRUS_SIGHT, BOX_HIT_EITHER))
         {
@@ -525,11 +525,11 @@ static void virus_wander(struct Room *room, struct Enemy *enemy, struct EnemySte
             steps->now = virus_notice;
         }
 
-        enemy->ai.timer = params->lookInterval;
+        ai->timer = params->lookInterval;
     }
     else
     {
-        enemy->ai.timer--;
+        ai->timer--;
     }
 }
 
@@ -711,7 +711,7 @@ static void virus_ready(struct Room *room, struct Enemy *enemy, struct EnemyStep
 static void virus_start_leap(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    const struct VirusParams *params = enemy->ai.tables[AI_PARAMS];
+    const struct VirusParams *params = ai->tables[AI_PARAMS];
     u8 height;
     struct FieldObj *bro = room->target_bro();
     u16 speed = *(params->leapSpeed + ai->index);

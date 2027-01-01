@@ -31,7 +31,7 @@ void shell_float_mario_rise(struct Actor *self)
     self->pos.z = self->baseZ + self->dh;
 
     if (gSys.keys[1].held & A_BUTTON)
-        self->dhStep = self->dhStep + ((-0x7A - self->dhStep) * 10) / 256;
+        self->dhStep += ((-0x7A - self->dhStep) * 10) / 256;
     else
         self->dhStep = -0x7A;
 
@@ -51,7 +51,7 @@ static void shell_float_mario_fall(struct Actor *self)
     self->pos.z = self->baseZ + self->dh;
 
     if (gSys.keys[1].held & A_BUTTON)
-        self->dhStep = self->dhStep + ((-0x7A - self->dhStep) * 10) / 256;
+        self->dhStep += ((-0x7A - self->dhStep) * 10) / 256;
     else
         self->dhStep = -0x7A;
 
@@ -70,7 +70,7 @@ void shell_float_luigi_rise(struct Actor *self)
     self->pos.z = self->baseZ + self->dh;
 
     if (gSys.keys[1].held & B_BUTTON)
-        self->dhStep = self->dhStep + ((-0x7A - self->dhStep) * 10) / 256;
+        self->dhStep += ((-0x7A - self->dhStep) * 10) / 256;
     else
         self->dhStep = -0x7A;
 
@@ -90,7 +90,7 @@ static void shell_float_luigi_fall(struct Actor *self)
     self->pos.z = self->baseZ + self->dh;
 
     if (gSys.keys[1].held & B_BUTTON)
-        self->dhStep = self->dhStep + ((-0x7A - self->dhStep) * 10) / 256;
+        self->dhStep += ((-0x7A - self->dhStep) * 10) / 256;
     else
         self->dhStep = -0x7A;
 

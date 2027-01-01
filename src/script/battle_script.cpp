@@ -604,23 +604,22 @@ void BattleScript::step_scroll(struct BattleThread *thread)
 /* Shakes the screen: the camera moves by the amplitude, which changes its sign every `period` frames. */
 void BattleScript::step_shake()
 {
-    struct BattleScriptState *state = this->state;
     s16 dx;
     s16 dy;
 
     /* stop == 0 && swings == 0: no shake running */
-    if (state->shakeStop == 0 && state->shakeSwings == 0)
+    if (this->state->shakeStop == 0 && this->state->shakeSwings == 0)
         return;
 
-    if (state->shakeVertical)
+    if (this->state->shakeVertical)
     {
         dx = 0;
-        dy = state->shakeAmp;
+        dy = this->state->shakeAmp;
     }
     else
     {
         dy = 0;
-        dx = state->shakeAmp;
+        dx = this->state->shakeAmp;
     }
 
     gWorld->battleMap->move_camera(dx, dy);
@@ -1314,9 +1313,9 @@ u32 BattleScript::cmd_own_move(struct ScriptThread *thread, s32 *args)
 
     if (args[0] != 0)
     {
-        args[2] = args[2] << 4;
-        args[3] = args[3] << 4;
-        args[4] = args[4] << 4;
+        args[2] <<= 4;
+        args[3] <<= 4;
+        args[4] <<= 4;
     }
 
     slot_set_speed_or_time(slot, args[5], ((args[1] >> 1) & 3) == 1);
@@ -1335,9 +1334,9 @@ u32 BattleScript::cmd_own_set_position(void *unused, s32 *args)
 
     if ((args[0] & SLOT_POS_WHOLE) != 0)
     {
-        args[1] = args[1] << 4;
-        args[2] = args[2] << 4;
-        args[3] = args[3] << 4;
+        args[1] <<= 4;
+        args[2] <<= 4;
+        args[3] <<= 4;
 
         if (!(args[0] & 1))
         {
@@ -1692,12 +1691,12 @@ u32 BattleScript::cmd_set_var_distance(struct BattleThread *thread, s32 *args, s
         from = gWorld->slots[args[2]]->body.pos;
         to = gWorld->slots[args[3]]->body.pos;
 
-        from.x = from.x / 16;
-        from.y = from.y / 16;
-        from.z = from.z / 16;
-        to.x = to.x / 16;
-        to.y = to.y / 16;
-        to.z = to.z / 16;
+        from.x /= 16;
+        from.y /= 16;
+        from.z /= 16;
+        to.x /= 16;
+        to.y /= 16;
+        to.z /= 16;
 
         distance = gSqrt((to.x - from.x) * (to.x - from.x) + (to.y - from.y) * (to.y - from.y) +
                          (to.z - from.z) * (to.z - from.z)) /
@@ -1899,8 +1898,8 @@ u32 BattleScript::cmd_slot_effect_or_join(void *unused1, s32 *args)
     switch (mode)
     {
     case SLOT_SHOW_EFFECT:
-        entry->body.noPoseNext = entry->body.noPose;
-        entry->body.noPose = 1;
+        obj->noPoseNext = obj->noPose;
+        obj->noPose = 1;
         effect_spawn_at(*args, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, obj);
         break;
 
@@ -2681,7 +2680,7 @@ u32 BattleScript::cmd_slot_speech_box(struct TextLayer *unused1, void *unused2, 
     s32 tailOfs;
 
     if ((flags & SPEECH_BOX_SIDE) == SPEECH_BOX_ABOVE)
-        top = top - ((((rows + 2) << 3) + height) + 13);
+        top -= (rows + 2) * 8 + height + 13;
     else
         top -= 2;
 
@@ -2733,7 +2732,7 @@ u32 BattleScript::cmd_slot_speech_box(struct TextLayer *unused1, void *unused2, 
         flags |= SPEECH_BOX_TAIL_SLANTED | SPEECH_BOX_TAIL_LEFT;
     }
 
-    left = left - ((cols << 2) + 16);
+    left -= cols * 4 + 16;
     if (left + 24 > tailX)
         left = tailX - 24;
     else if (left + (cols << 3) + 8 < tailX)
@@ -2742,7 +2741,7 @@ u32 BattleScript::cmd_slot_speech_box(struct TextLayer *unused1, void *unused2, 
     if (tailX < 24)
     {
         if ((flags & SPEECH_BOX_TAIL_SLANTED) && (flags & SPEECH_BOX_TAIL_LEFT))
-            tailX = tailX + 48;
+            tailX += 48;
         else
             tailX = 24;
 
@@ -2755,7 +2754,7 @@ u32 BattleScript::cmd_slot_speech_box(struct TextLayer *unused1, void *unused2, 
     else if (tailX >= 216)
     {
         if ((flags & SPEECH_BOX_TAIL_SLANTED) && !(flags & SPEECH_BOX_TAIL_LEFT))
-            tailX = tailX - 48;
+            tailX -= 48;
         else
             tailX = 216;
 
@@ -2836,13 +2835,11 @@ u32 BattleScript::cmd_battle_show_emote(void *unused, s32 *args)
 void BattleScript::slot_save_anim(s16 idx)
 {
     struct Actor *obj;
-    struct Sprite *sprite;
 
     obj = slot_actor(idx);
-    sprite = obj->sprite;
-    if (sprite != NULL)
+    if (obj->sprite != NULL)
     {
-        obj->returnSprite = sprite->spriteId | ((sprite->bank + 1) << 12);
+        obj->returnSprite = obj->sprite->spriteId | ((obj->sprite->bank + 1) << 12);
         obj->returnAction = obj->sprite->anim;
         if (idx <= 7)
             obj->savedFlip = gWorld->slots[idx]->flip;

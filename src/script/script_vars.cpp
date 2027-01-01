@@ -145,7 +145,7 @@ u8 test_flag(u32 *localFlags, u32 *threadFlags, u16 flag)
     }
     else if (flag <= ROOM_FLAG_LAST)
     {
-        flag = flag - ROOM_FLAG_FIRST;
+        flag -= ROOM_FLAG_FIRST;
         bit = flag & 0x1F;
         flag = (localFlags[flag >> 5] >> bit) & 1;
     }
@@ -153,13 +153,13 @@ u8 test_flag(u32 *localFlags, u32 *threadFlags, u16 flag)
     {
         if (threadFlags != NULL)
         {
-            flag = flag - THREAD_FLAG_FIRST;
+            flag -= THREAD_FLAG_FIRST;
             bit = flag & 0x1F;
             flag = (threadFlags[flag >> 5] >> bit) & 1;
         }
         else
         {
-            flag = flag - ROOM_FLAG_FIRST;
+            flag -= ROOM_FLAG_FIRST;
             bit = flag & 0x1F;
             flag = (localFlags[flag >> 5] >> bit) & 1;
         }
@@ -184,7 +184,7 @@ void set_flag(u32 *localFlags, u32 *threadFlags, u16 flag, u8 value)
     }
     else if (flag <= ROOM_FLAG_LAST)
     {
-        flag = flag - ROOM_FLAG_FIRST;
+        flag -= ROOM_FLAG_FIRST;
         word = &localFlags[flag >> 5];
     }
     else
@@ -194,12 +194,12 @@ void set_flag(u32 *localFlags, u32 *threadFlags, u16 flag, u8 value)
 
         if (threadFlags != NULL)
         {
-            flag = flag - THREAD_FLAG_FIRST;
+            flag -= THREAD_FLAG_FIRST;
             word = &threadFlags[flag >> 5];
         }
         else
         {
-            flag = flag - ROOM_FLAG_FIRST;
+            flag -= ROOM_FLAG_FIRST;
             word = &localFlags[flag >> 5];
         }
     }
@@ -215,17 +215,17 @@ u16 read_var(u16 id)
 
     if (id <= VAR8_LAST)
     {
-        id = id - VAR8_FIRST;
+        id -= VAR8_FIRST;
         value = gGameVars->vars8[id];
     }
     else if (id <= ROOM_VAR8_LAST)
     {
-        id = id - ROOM_VAR8_FIRST;
+        id -= ROOM_VAR8_FIRST;
         value = gGameVars->roomVars8[id];
     }
     else if (id <= VAR16_LAST)
     {
-        id = id - VAR16_FIRST;
+        id -= VAR16_FIRST;
         value = gGameVars->vars16[id];
     }
     else
@@ -240,17 +240,17 @@ void write_var(u16 id, u16 value)
 {
     if (id <= VAR8_LAST)
     {
-        id = id - VAR8_FIRST;
+        id -= VAR8_FIRST;
         gGameVars->vars8[id] = value;
     }
     else if (id <= ROOM_VAR8_LAST)
     {
-        id = id - ROOM_VAR8_FIRST;
+        id -= ROOM_VAR8_FIRST;
         gGameVars->roomVars8[id] = value;
     }
     else if (id <= VAR16_LAST)
     {
-        id = id - VAR16_FIRST;
+        id -= VAR16_FIRST;
         gGameVars->vars16[id] = value;
     }
 }

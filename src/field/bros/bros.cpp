@@ -249,11 +249,9 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
     struct Bro *mario;
     struct Bro *luigi;
     u16 slots;
-    u32 together;
 
     pairMove = mode;
-    together = this->together;
-    maySwitch = together ^ 1;
+    maySwitch = this->together ^ 1;
     inAction = 0;
     backApproaches = 0;
     front->drawnBelowAll = 0;
@@ -1467,7 +1465,6 @@ void Room::back_bro_follow_trail()
     struct Bro *moving;
     struct Bro *partner;
     u32 dir;
-    u32 index;
 
     if (!backLeads)
     {
@@ -1487,8 +1484,7 @@ void Room::back_bro_follow_trail()
 
     if (!moving->busy && together && (partner->queueing || catchUp))
     {
-        index = moving->queuePos;
-        moving->queuePos = index + (moving->moveSpeed >> moving->slowdown) / 64;
+        moving->queuePos += (moving->moveSpeed >> moving->slowdown) / 64;
         moving->speedX = queue[moving->queuePos].x - moving->posX;
         moving->speedY = queue[moving->queuePos].y - moving->posY;
         if (moving->speedX != 0 || moving->speedY != 0)
@@ -6783,16 +6779,11 @@ void Room::bros_step_dash()
             ((front->speedX != 0 && front->speedY != 0) ||
              (front->posX == front->prev.posX && front->posY == front->prev.posY)))
         {
-            s16 action;
-
             sound_stop_song(SOUND_DASH);
-            action = front->action;
-            if (action == BRO_DASH_RUN)
+            if (front->action == BRO_DASH_RUN)
             {
                 u32 heldUp = 0; /* straight on, and not as far as the speed says */
-                s16 speedX = front->speedX;
-
-                if (speedX == 0)
+                if (front->speedX == 0)
                 {
                     s32 dy = front->posY - front->prev.posY;
 
@@ -6810,7 +6801,7 @@ void Room::bros_step_dash()
                 {
                     s32 dx = front->posX - front->prev.posX;
 
-                    if (speedX < 0)
+                    if (front->speedX < 0)
                     {
                         if (dx > front->speedX)
                             heldUp = 1;
@@ -6869,7 +6860,7 @@ void Room::bros_step_dash()
                     soundTimer = 8;
                 }
             }
-            else if (action == BRO_DASH_SPEED_UP)
+            else if (front->action == BRO_DASH_SPEED_UP)
             {
                 change = DASH_ENDS;
             }

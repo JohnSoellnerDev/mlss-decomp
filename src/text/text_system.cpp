@@ -99,17 +99,15 @@ TextLayer::TextLayer(u32 regionBase, u32 regionSize, u32 recordCount)
 /* Frees a text layer and stops the sounds of its open boxes. */
 TextLayer::~TextLayer()
 {
-    struct TextLayerState *state;
     struct TextBox *box;
     s32 i;
 
     delete heap;
 
     heap = NULL;
-    state = this->state;
-    if (state != NULL)
+    if (this->state != NULL)
     {
-        for (i = 0, box = state->boxes; i < TEXT_BOX_COUNT; i++, box++)
+        for (i = 0, box = this->state->boxes; i < TEXT_BOX_COUNT; i++, box++)
         {
             bool closed = !(this->state->openBoxes & (1 << i));
 
@@ -421,7 +419,6 @@ u16 TextLayer::update()
     s32 code;
     u8 soundMode;
     u32 textHeight;
-    u32 sound;
 
     if (state->openBoxes == 0)
         return 0;
@@ -631,10 +628,9 @@ u16 TextLayer::update()
                 box->fast = 0;
                 soundMode = TEXT_SOUND_STOP;
 
-                sound = box->sound;
-                if (sound > 4)
+                if (box->sound > 4)
                 {
-                    sound_stop_song(gTextSounds[sound]);
+                    sound_stop_song(gTextSounds[box->sound]);
                     box->sound = 1;
                 }
                 goto next_char;
@@ -877,7 +873,6 @@ void TextLayer::close_boxes()
 /* Closes a box, if it is open. */
 void TextLayer::box_close(u16 index)
 {
-    struct TextLayerState *state;
     struct TextLayerState *curState;
     struct TextBox *box;
     u16 col;
@@ -886,17 +881,16 @@ void TextLayer::box_close(u16 index)
     u8 rowEnd;
     u16 y;
 
-    state = this->state;
-    bool closed = !(state->openBoxes & (1 << index));
+    bool closed = !(this->state->openBoxes & (1 << index));
 
     if (!closed)
     {
-        box = &state->boxes[index];
+        box = &this->state->boxes[index];
         col = box->x >> 3;
         row = box->y >> 3;
         colEnd = box->width + col + 1;
         rowEnd = box->height + row + 1;
-        heap->release(box->buffer - state->bufferOffset);
+        heap->release(box->buffer - this->state->bufferOffset);
         box->buffer = NULL;
 
         for (y = row; y < rowEnd; y++)
@@ -926,16 +920,14 @@ void TextLayer::box_close(u16 index)
 /* Copies the parts of the tile map under the boxes in mask to VRAM. */
 void TextLayer::copy_maps(u8 mask)
 {
-    struct TextLayerState *state;
     struct TextBox *box;
     u16 *vram;
     s16 i;
 
     if (mask != 0)
     {
-        state = this->state;
-        vram = BG_MAP((*state->bgCnt & 0x1F00) >> 8);
-        for (i = 0, box = state->boxes; i < TEXT_BOX_COUNT; i++, box++)
+        vram = BG_MAP((*this->state->bgCnt & 0x1F00) >> 8);
+        for (i = 0, box = this->state->boxes; i < TEXT_BOX_COUNT; i++, box++)
         {
             bool skipped = !(mask & (1 << i));
 
@@ -976,7 +968,7 @@ void TextLayer::scroll_start(u8 mode, s16 x, s16 y, s16 speed)
         if (speed & SCROLL_SPEED_SLOW)
             speed = (speed & 0xF) << 2;
         else
-            speed = speed << 6;
+            speed <<= 6;
 
         state->velX = speed * x / dist;
         state->velY = speed * y / dist;
@@ -1634,7 +1626,7 @@ void TextLayer::box_mark_dirty(struct TextBox *slot, s16 left, s16 top, s16 righ
     {
         if (oldStart < slot->dirtyStart)
         {
-            slot->dirtyLength = slot->dirtyLength + (slot->dirtyStart - oldStart);
+            slot->dirtyLength += slot->dirtyStart - oldStart;
             slot->dirtyStart = oldStart;
         }
         else
@@ -1834,7 +1826,7 @@ u32 text_measure_pages(struct TextPrinter printer, u32 mode)
                 code = 0;
 
             ch = printer.text[2];
-            printer.text = printer.text + 2;
+            printer.text += 2;
             text_run_command(&printer, 1);
 
             if (code == TEXT_CODE_KEY && ch == 1)
@@ -1871,7 +1863,7 @@ u32 text_measure_pages(struct TextPrinter printer, u32 mode)
             {
                 if (0xFF - ch <= GLYPH_SET_LAST && printer.font[0xFF - ch] != NULL)
                 {
-                    printer.text = printer.text + 1;
+                    printer.text++;
                     glyphs = printer.font[0xFF - ch];
                 }
                 else
@@ -1896,7 +1888,7 @@ u32 text_measure_pages(struct TextPrinter printer, u32 mode)
                     printer.x += ((glyphHeader >> 2) & 0xFC) << printer.wide;
             }
 
-            printer.text = printer.text + 1;
+            printer.text++;
         }
 
         if (savedText != NULL && *printer.text == 0)

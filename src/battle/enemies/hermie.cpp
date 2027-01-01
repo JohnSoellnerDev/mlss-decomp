@@ -325,7 +325,7 @@ u32 hermie_spit(struct Actor *obj)
 {
     s32 given = obj->work[SPIT_SHOTS];
 
-    if (obj->work[SPIT_SHOTS] == 0)
+    if (given == 0)
     {
         obj->work[SPIT_SHOTS] = mt19937_next() % 5;
         obj->work[SPIT_SPEED] = 0x100;

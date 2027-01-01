@@ -202,17 +202,16 @@ void MiniObjListBase::append(struct MiniObj *obj)
 
 void MiniObjListBase::unlink(struct MiniObj *node)
 {
-    struct MiniObj *prev = node->prev;
-    if (prev != NULL)
+    if (node->prev != NULL)
     {
         if (node->next != NULL)
         {
-            prev->next = node->next;
+            node->prev->next = node->next;
             node->next->prev = node->prev;
         }
         else
         {
-            prev->next = NULL;
+            node->prev->next = NULL;
             tail = node->prev;
         }
     }

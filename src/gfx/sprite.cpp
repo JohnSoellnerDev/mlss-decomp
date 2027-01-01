@@ -172,7 +172,6 @@ void sprite_set_anim(struct Sprite *sprite, u32 id, s32 frame, SpriteCallback ca
     u8 *set = sprite->animSet;
     u8 *table;
     u8 *anim;
-    u8 *tileMap;
     u32 counts;
     u32 frameCount;
     u32 mirror;
@@ -200,9 +199,8 @@ void sprite_set_anim(struct Sprite *sprite, u32 id, s32 frame, SpriteCallback ca
         sprite->animDone = 0;
         sprite->hidden = 1;
         sprite->animSpeed = 16;
-        tileMap = sprite->tileMap;
-        if (tileMap != NULL && *tileMap != TILE_MAP_FILLED)
-            sprite_make_tile_map(tileMap, set);
+        if (sprite->tileMap != NULL && *sprite->tileMap != TILE_MAP_FILLED)
+            sprite_make_tile_map(sprite->tileMap, set);
 
         if (sprite->packedTiles != NULL && sprite->tileJob->state == UNPACK_PENDING &&
             (sprite->unpackNow || gUnpackTask != unpack_queue_run))

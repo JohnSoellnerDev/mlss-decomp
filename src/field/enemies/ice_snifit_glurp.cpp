@@ -164,7 +164,7 @@ static void ice_snifit_stroll(struct Room *room, struct Enemy *enemy, struct Ene
 static void ice_snifit_start_chase(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    struct FieldObjWander *wander = &enemy->ai.params.wander;
+    struct FieldObjWander *wander = &ai->params.wander;
     u8 broIndex = !room->find_able_bro(&broIndex) ? room->playerSteers : broIndex;
     struct FieldObj *bro = *(room->entries + broIndex);
     s32 aimX;
@@ -236,7 +236,7 @@ static void ice_snifit_chase(struct Room *room, struct Enemy *enemy, struct Enem
     if (room->find_able_bro(&broIndex))
     {
         struct FieldObj *bro = *(room->entries + broIndex);
-        const struct IceSnifitParams *params = enemy->ai.tables[AI_PARAMS];
+        const struct IceSnifitParams *params = ai->tables[AI_PARAMS];
 
         edge = &params->sight.left;
 
@@ -847,7 +847,7 @@ static void glurp_crawl(struct Room *room, struct Enemy *enemy, struct EnemyStep
 {
     s16 unusedBox[BOX_SIZE];
     struct FieldObjAi *ai = &enemy->ai;
-    struct FieldObjSeek *seek = &enemy->ai.params.seek;
+    struct FieldObjSeek *seek = &ai->params.seek;
     u16 boxWidth = enemy->boxWidth;
     u16 boxHeight = enemy->boxHeight;
     u16 boxDepth = enemy->boxDepth;
@@ -943,7 +943,7 @@ static void glurp_bite(struct Room *room, struct Enemy *enemy, struct EnemySteps
 static void glurp_bite_back_down(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    struct FieldObjSeek *seek = &enemy->ai.params.seek;
+    struct FieldObjSeek *seek = &ai->params.seek;
 
     if (enemy->sprite->frame == 0)
     {

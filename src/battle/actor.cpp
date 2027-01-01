@@ -529,9 +529,8 @@ static s32 contact_face(struct Actor *obj, struct Actor *other)
 /* Swings back to its home position (x and height) on a damped spring. */
 static void actor_spring_home(struct Actor *obj)
 {
-    struct ActorPart *part = obj->part;
-    s32 pullX = (part->homeX - obj->baseX) / 32;
-    s32 pullH = (part->homeZ - obj->baseZ) / 32;
+    s32 pullX = (obj->part->homeX - obj->baseX) / 32;
+    s32 pullH = (obj->part->homeZ - obj->baseZ) / 32;
 
     obj->dx += pullX;
     obj->dh += pullH;
@@ -669,10 +668,8 @@ void enemy_start_attack_alone(struct Actor *obj, struct Actor *target, s32 index
  * before. */
 void actor_walk_home(struct Actor *obj)
 {
-    struct ActorPart *part = obj->part;
-
-    set_velocity_3d(&obj->dx, &obj->dy, &obj->dh, part->homeX - obj->baseX, part->homeY - obj->baseY,
-                    part->homeZ - obj->baseZ, 0x200);
+    set_velocity_3d(&obj->dx, &obj->dy, &obj->dh, obj->part->homeX - obj->baseX,
+                    obj->part->homeY - obj->baseY, obj->part->homeZ - obj->baseZ, 0x200);
     if (obj->dx == 0 && obj->dy == 0 && obj->dh == 0)
     {
         sprite_set_action(obj, REST_ACTION, OWN_SPRITE, 0);
@@ -703,8 +700,6 @@ static void actor_walk_home_step(struct Actor *obj)
     struct ActorPart *part;
     s32 nextH;
     s32 targetX;
-    s32 targetY;
-    s32 targetH;
     s32 nextDx;
     s32 nextDy;
     s32 nextDh;
@@ -720,14 +715,12 @@ static void actor_walk_home_step(struct Actor *obj)
     part = obj->part;
     targetX = part->homeX;
     nextDx = (obj->pos.x - targetX) / 16;
-    targetY = part->homeY;
-    nextDy = (obj->pos.y - targetY) / 16;
-    targetH = part->homeZ;
-    nextDh = (nextH - targetH) / 16;
+    nextDy = (obj->pos.y - part->homeY) / 16;
+    nextDh = (nextH - part->homeZ) / 16;
 
     baseDx = (obj->baseX - targetX) / 16;
-    baseDy = (obj->baseY - targetY) / 16;
-    baseDh = (obj->baseZ - targetH) / 16;
+    baseDy = (obj->baseY - part->homeY) / 16;
+    baseDh = (obj->baseZ - part->homeZ) / 16;
 
     if (nextDx * nextDx + nextDy * nextDy + nextDh * nextDh >=
         baseDx * baseDx + baseDy * baseDy + baseDh * baseDh)

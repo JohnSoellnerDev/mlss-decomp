@@ -296,11 +296,9 @@ static void bowser_fire_open_mouth(struct Actor *obj)
 
 static void bowser_fire_grow(struct Actor *obj)
 {
-    struct Actor *child = obj->child;
-
-    if (child->sprite->animDone)
+    if (obj->child->sprite->animDone)
     {
-        sprite_set_action(child, BOWSER_FIRE_BURNS, SAME_SPRITE, 0);
+        sprite_set_action(obj->child, BOWSER_FIRE_BURNS, SAME_SPRITE, 0);
         obj->child->sprite->endMode = ANIM_LOOP;
         obj->timer = 8;
         obj->state = bowser_fire_burn;
@@ -947,9 +945,9 @@ static s32 beam_stretch(struct Actor *obj)
     }
     else
     {
-        toX = obj->part->body.targetX / ONE_PIXEL;
-        toY = obj->part->body.targetY / ONE_PIXEL;
-        toH = obj->part->body.targetZ / ONE_PIXEL;
+        toX = tmpl->targetX / ONE_PIXEL;
+        toY = tmpl->targetY / ONE_PIXEL;
+        toH = tmpl->targetZ / ONE_PIXEL;
     }
 
     world_to_screen(&fromX, &fromY, &fromH, 0);
@@ -1087,9 +1085,8 @@ static void pillar_beam_reach(struct Actor *obj)
         /* The beam has arrived: what burns the hero stands at its front for a while. */
         struct ActorPart *part = obj->part;
         struct Actor *owner = &part->body;
-        struct Actor *flame =
-            actor_spawn(part, SPRITE_BEAM, part->body.targetX / ONE_PIXEL, part->body.targetY / ONE_PIXEL,
-                        part->body.targetZ / ONE_PIXEL, 0, 1);
+        struct Actor *flame = actor_spawn(part, SPRITE_BEAM, owner->targetX / ONE_PIXEL,
+                                          owner->targetY / ONE_PIXEL, owner->targetZ / ONE_PIXEL, 0, 1);
 
         sprite_set_action(flame, BEAM_HITS_GROUND, SAME_SPRITE, 0);
         flame->drawGroup = -1;
@@ -1098,8 +1095,8 @@ static void pillar_beam_reach(struct Actor *obj)
         flame->target = owner->target;
         flame->attack = owner->attack;
         contact_list_add(flame, NULL);
-        flame->hitOnce = part->body.hitOnce;
-        flame->skipHurt = part->body.skipHurt;
+        flame->hitOnce = owner->hitOnce;
+        flame->skipHurt = owner->skipHurt;
 
         flame->sprite->endMode = ANIM_LOOP;
         flame->state = pillar_beam_burn;
@@ -1253,8 +1250,8 @@ static void sweep_beam_reach(struct Actor *obj)
     part = obj->part;
     body = &part->body;
 
-    light = actor_spawn(part, SPRITE_BEAM, part->body.targetX / ONE_PIXEL, part->body.targetY / ONE_PIXEL,
-                        part->body.targetZ / ONE_PIXEL, 0, 1);
+    light = actor_spawn(part, SPRITE_BEAM, body->targetX / ONE_PIXEL, body->targetY / ONE_PIXEL,
+                        body->targetZ / ONE_PIXEL, 0, 1);
     sprite_set_action(light, BEAM_HITS_GROUND, SAME_SPRITE, 0);
     light->sprite->endMode = ANIM_LOOP;
 
@@ -1263,8 +1260,8 @@ static void sweep_beam_reach(struct Actor *obj)
     light->noShadow = 1;
     light->attack = body->attack;
     contact_list_add(light, NULL);
-    light->hitOnce = part->body.hitOnce;
-    light->skipHurt = part->body.skipHurt;
+    light->hitOnce = body->hitOnce;
+    light->skipHurt = body->skipHurt;
 
     light->timer = 60;
     light->state = sweep_beam_wait;
@@ -1506,9 +1503,8 @@ static s32 throw_speed_scale(struct Actor *obj)
 static void spike_ball_start(struct Actor *obj)
 {
     struct Actor *target = obj->target;
-    struct ActorPart *part = target->part;
-    s32 dx = (part->homeX - obj->baseX) / 4;
-    s32 dy = (part->homeY - obj->baseY) / 4;
+    s32 dx = (target->part->homeX - obj->baseX) / 4;
+    s32 dy = (target->part->homeY - obj->baseY) / 4;
     s32 dist = gSqrt(dx * dx + dy * dy);
     s32 riseH;
     s32 speed;

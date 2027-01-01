@@ -611,21 +611,7 @@ static void turn_regen_start(struct TaskNode *owner)
 /* The effect is the one of the item that heals HP, BP or both. */
 static void turn_regen_load(struct TaskNode *owner)
 {
-    s16 status = owner->step;
-    u16 effectIndex;
-
-    if (status != 1)
-    {
-        effectIndex = 14;
-        if (status == 2)
-            effectIndex = 8;
-    }
-    else
-    {
-        effectIndex = 0;
-    }
-
-    owner->index = effectIndex;
+    owner->index = owner->step == 1 ? 0 : owner->step == 2 ? 8 : 14;
     owner->fn = turn_regen_effect;
     load_effect_sprites(gItemEffects[(u16)owner->index]);
 }
@@ -1602,11 +1588,11 @@ static void turn_choose_solo_attack(struct TaskNode *owner)
     {
         struct Actor *body = &active->body;
 
-        active->body.hitMario = 0;
+        body->hitMario = 0;
 
         hero_face_player(body);
 
-        active->body.hitMario = 0;
+        body->hitMario = 0;
         body->target = NULL;
         list_window_close();
 
@@ -2263,7 +2249,6 @@ static void target_marks_show(struct TaskNode *owner)
     struct ActorPart *cand;
     struct Sprite *sprite;
     u32 side;
-    u32 mode;
     s32 i;
 
     if (gWorld->cursor->motionLeft != 0)
@@ -2274,11 +2259,10 @@ static void target_marks_show(struct TaskNode *owner)
     gWorld->targetMarks->sprite = sprite_create(SPRITE_BATTLE_ICONS, ICON_TARGET_MARK, 1, 1);
     sprite_show(gWorld->targetMarks->sprite);
 
-    mode = gWorld->targetMode;
-    if (mode != SIDE_OUT)
+    if (gWorld->targetMode != SIDE_OUT)
     {
         /* a node for each targetable figure on that side */
-        side = mode & TARGET_SIDE;
+        side = gWorld->targetMode & TARGET_SIDE;
         gWorld->targetMarks->chain = NULL;
 
         for (i = 0; i < 8; i++)
@@ -3710,7 +3694,7 @@ static struct ResultCount *result_count_add(struct TaskNode *owner, u32 gain, u3
         arrowX = gainX - 8;
         do
         {
-            gainBcd = gainBcd >> 4;
+            gainBcd >>= 4;
             arrowX -= 8;
         } while (gainBcd != 0);
     }
@@ -4717,7 +4701,6 @@ static void bonus_cursor_draw_rope(struct TaskNode *owner)
 static void level_up_count_stats(struct TaskNode *owner)
 {
     s32 i;
-    u16 timer;
 
     for (i = 0; i < 6; i++)
     {
@@ -4729,10 +4712,9 @@ static void level_up_count_stats(struct TaskNode *owner)
                 TILEMAP_PALETTE(8) | 512);
     }
 
-    timer = owner->timer;
     if (owner->timer <= 91)
     {
-        owner->timer = timer + 1;
+        owner->timer++;
 
         if (gSys.keys[1].pressed & A_BUTTON)
         {
@@ -4755,7 +4737,7 @@ static void level_up_count_stats(struct TaskNode *owner)
     }
     else if (owner->timer <= 164)
     {
-        owner->timer = timer + 1;
+        owner->timer++;
         if (gSys.keys[1].pressed & A_BUTTON)
             owner->timer = 165;
     }
@@ -5401,12 +5383,11 @@ static void level_up_border_start(struct TaskNode *owner)
 /* The border changes between its two frames every 13 frames. */
 static void level_up_border_anim(struct TaskNode *owner)
 {
-    u16 timer = owner->timer;
-    owner->timer = timer + 1;
+    owner->timer++;
     if (owner->timer > 12)
     {
         owner->timer = 0;
-        owner->x = owner->x ^ 1;
+        owner->x ^= 1;
         gWorld->tileWindow->copy_rect(
             1, 0, 0, 30, 2,
             (u16 *)(gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[PICTURE_BORDER]]) +
@@ -5783,17 +5764,15 @@ void hint_texts_set(u32 entry)
 u8 *hint_text_next(void)
 {
     void *text;
-    u8 index;
 
     do
     {
-        index = gWorld->hintTextIndex;
-        text = gWorld->hintTexts[index];
+        text = gWorld->hintTexts[gWorld->hintTextIndex];
 
-        if (index == 2)
+        if (gWorld->hintTextIndex == 2)
             gWorld->hintTextIndex = 0;
         else
-            gWorld->hintTextIndex = index + 1;
+            gWorld->hintTextIndex++;
     } while (text == NULL);
 
     /* the text just taken was the second one */

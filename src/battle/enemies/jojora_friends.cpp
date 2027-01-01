@@ -470,18 +470,17 @@ static void sister_roll_toss_hero(struct Actor *obj)
 
 static void sister_roll_hero_fly(struct Actor *obj)
 {
-    struct Actor *hero = obj->target;
     s32 fromApex;
     s32 drop;
     s32 apexH;
 
-    hero->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
-    hero->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
+    obj->target->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
+    obj->target->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
     fromApex = obj->timer - obj->work[ARC_FRAMES] / 2;
     drop = (fromApex * fromApex) * obj->work[ARC_CURVE];
     apexH = obj->dh * ONE_PIXEL + 48 * ONE_PIXEL;
-    hero->pos.z = drop + apexH;
+    obj->target->pos.z = drop + apexH;
 
     obj->timer++;
     if (obj->timer >= obj->work[ARC_FRAMES] / 2)

@@ -63,14 +63,14 @@ void heap_free(void *p)
     blk = (struct HeapBlock *)p - 1;
     prev = blk->prev;
     next = blk->next;
-    blk->size = blk->size | HEAP_BLOCK_FREE;
+    blk->size |= HEAP_BLOCK_FREE;
 
     for (k = 0; k < 4; k++)
         blk->tag[k] = "FREE"[k];
 
     if (next != NULL && (next->size & HEAP_BLOCK_FREE) != 0)
     {
-        blk->size = blk->size + (next->size & ~1);
+        blk->size += next->size & ~1;
         blk->next = next->next;
         if (blk->next != NULL)
             blk->next->prev = blk;
@@ -78,7 +78,7 @@ void heap_free(void *p)
 
     if (prev != NULL && (prev->size & HEAP_BLOCK_FREE) != 0)
     {
-        prev->size = prev->size + (blk->size & ~1);
+        prev->size += blk->size & ~1;
         prev->next = blk->next;
         if (prev->next != NULL)
             prev->next->prev = prev;

@@ -1811,10 +1811,8 @@ static void helper_strike_end(struct Actor *obj)
 
 static void soul_helper_remove(struct Actor *obj)
 {
-    struct Actor *child = obj->child;
-
-    effect_spawn_at(EFFECT_HELPER_GONE, child->baseX / ONE_PIXEL, child->baseY / ONE_PIXEL,
-                    child->baseZ / ONE_PIXEL, child);
+    effect_spawn_at(EFFECT_HELPER_GONE, obj->child->baseX / ONE_PIXEL, obj->child->baseY / ONE_PIXEL,
+                    obj->child->baseZ / ONE_PIXEL, obj->child);
     actor_release(obj->child);
     obj->state = NULL;
     play_sound(SE_BUMP, -1);

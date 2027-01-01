@@ -382,8 +382,7 @@ static void fire_bros_load(struct Actor *self)
 
                 path_set_end(mario->child, mario->aim_x() + dx, mario->aim_y(), 0, -1);
 
-                struct Actor *ball = mario->child;
-                ball->set_peak(40);
+                mario->child->set_peak(40);
                 path_set_jump_speed(mario->child, 0x500);
             }
 
@@ -407,8 +406,7 @@ static void fire_bros_unloaded_hop(struct Actor *self)
         {
             path_set_end(mario->child, luigi->aim_x() + 6, luigi->aim_y(), 12, -1);
 
-            struct Actor *ball = mario->child;
-            ball->set_peak(40);
+            mario->child->set_peak(40);
             path_set_jump_speed(mario->child, 0x500);
         }
 
@@ -646,8 +644,7 @@ static void fire_bros_throw(struct Actor *self)
     {
         path_set_end(mario->child, luigi->aim_x() + 6, luigi->aim_y(), 12, -1);
 
-        struct Actor *ball = mario->child;
-        ball->set_peak(100);
+        mario->child->set_peak(100);
         path_set_jump_speed(mario->child, 0x400);
     }
 
@@ -1260,12 +1257,9 @@ static void fire_adv_ball_rest(struct Actor *self)
 
 static void fire_adv_ball_grown(struct Actor *self)
 {
-    struct Sprite *sprite;
-
-    sprite = self->sprite;
-    if (sprite->animDone)
+    if (self->sprite->animDone)
     {
-        sprite_set_action(self, sprite->anim + 1, SAME_SPRITE, 0);
+        sprite_set_action(self, self->sprite->anim + 1, SAME_SPRITE, 0);
         self->sprite->endMode = ANIM_LOOP;
 
         self->state = NULL;
@@ -1384,8 +1378,8 @@ static void fire_adv_throw(struct Actor *self)
         {
             path_set_end(newest, luigi->aim_x() + 6, luigi->aim_y(), 12, -1);
 
-            struct Actor *ball = mario->child;
-            ball->set_peak(100);
+            struct Actor *newest = mario->child;
+            newest->set_peak(100);
             path_set_jump_speed(mario->child, 0x400);
         }
 
@@ -1631,11 +1625,9 @@ static void fire_adv_missed_ball_launch(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *target = self->target;
-    struct Actor *child = mario->child;
-
-    if (child->side == SIDE_HERO || child->side == SIDE_ENEMY)
+    if (mario->child->side == SIDE_HERO || mario->child->side == SIDE_ENEMY)
     {
-        path_set_end(child, target->aim_x(), target->aim_y(), target->aim_z() - 8, -1);
+        path_set_end(mario->child, target->aim_x(), target->aim_y(), target->aim_z() - 8, -1);
 
         struct Actor *ball = mario->child;
         ball->set_peak(32);

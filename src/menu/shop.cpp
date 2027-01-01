@@ -1099,14 +1099,12 @@ u8 ShopMenu::gear_input()
                 else
                 {
                     u8 bro = broPick & 0x7F;
-                    u8 wearers = gPantsTable[entries[pick & 0x7F] & 0x7F].wearers;
-
-                    if (bro != (wearers + 1) >> 1)
+                    if (bro != (gPantsTable[entries[pick & 0x7F] & 0x7F].wearers + 1) >> 1)
                     {
-                        if (wearers == 3)
+                        if (gPantsTable[entries[pick & 0x7F] & 0x7F].wearers == 3)
                             this->bro = bro;
                         else
-                            this->bro = wearers - 1;
+                            this->bro = gPantsTable[entries[pick & 0x7F] & 0x7F].wearers - 1;
                     }
                     else
                     {

@@ -948,7 +948,7 @@ void eeprom_write_end(void *buf, u16 offset)
     first = EEPROM_BLOCK_COUNT;
 
     if ((offset & 7) != 0)
-        first = first - ((offset >> 3) + 1);
+        first -= (offset >> 3) + 1;
     else
         first -= offset >> 3;
 

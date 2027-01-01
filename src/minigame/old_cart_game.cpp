@@ -2598,19 +2598,15 @@ s32 OldCartFinalBanner::update()
 /* Loads the level and puts the brothers on their tracks, with the light as big as it gets. */
 s32 OldCartSetupStep::run(struct OldCartGame *game)
 {
-    struct OldCartHero *mario;
-    struct OldCartHero *luigi;
     struct Vec2 ref;
     struct Vec2 pos;
 
     game->load_level();
     gSys.palMask = -1;
 
-    mario = game->mario;
-    mario->put_on_ground(&game->marioGround);
+    game->mario->put_on_ground(&game->marioGround);
 
-    luigi = game->luigi;
-    luigi->put_on_ground(&game->luigiGround);
+    game->luigi->put_on_ground(&game->luigiGround);
 
     ref.x = SCREEN_WIDTH / 2 * ONE_PIXEL;
     ref.y = game->luigi->pos.y;
@@ -3013,7 +3009,7 @@ void OldCartCounter::add(s16 delta)
     if (value + delta < 0)
         value = 0;
     else
-        value = value + delta;
+        value += delta;
 
     if (delta < 0)
     {
@@ -3074,8 +3070,6 @@ void OldCartTitle::show()
 /* The start of a level: the title comes and goes, and the light closes in on Mario. */
 s32 OldCartReadyStep::run(struct OldCartGame *game)
 {
-    struct OldCartTitle *banner;
-
     game->update_objects();
 
     switch (state)
@@ -3087,8 +3081,7 @@ s32 OldCartReadyStep::run(struct OldCartGame *game)
         /* fall through */
 
     case READY_SHOW_TITLE:
-        banner = game->title;
-        banner->show();
+        game->title->show();
 
         state++;
         /* fall through */

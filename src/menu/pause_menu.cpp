@@ -182,7 +182,7 @@ void PauseMenu::run()
             if (dy <= 46)
                 dy = 46 - dy;
             else
-                dy = dy - 46;
+                dy -= 46;
 
             halfWidth = 0;
             if (dy < 30)
@@ -1710,7 +1710,7 @@ u8 PauseMenu::gear_input()
             }
             else if (keys->pressed & B_BUTTON)
             {
-                gearList = gearList & 0x7F;
+                gearList &= 0x7F;
                 REG_BUF_BG1CNT = (bgBase[6] >> 11) << 8 | 2;
                 cursor->y =
                     44 - (test_flag(gGameVars->roomFlags, NULL, FLAG_BADGES) << 4) -
@@ -2500,7 +2500,7 @@ u16 *PauseMenu::overview_draw(u16 *oam)
         for (i = 0; i <= 1; i++)
         {
             digitX = 172;
-            time = time / 60;
+            time /= 60;
 
             value = MOD(time, i != 0 ? 99 : 60); /* BUG: 99 hours are shown as 0 (100 was meant) */
             if (DIV(value, 10) == 0)
@@ -4556,10 +4556,10 @@ void PauseMenu::tilemap_fill_block(u16 *map, s32 x, s32 y, s32 w, s32 h, u16 sta
     u16 i;
     u16 j;
 
-    x = x >> 3;
-    y = y >> 3;
-    w = w + x;
-    h = h + y;
+    x >>= 3;
+    y >>= 3;
+    w += x;
+    h += y;
 
     for (i = y; i < h; i++)
     {

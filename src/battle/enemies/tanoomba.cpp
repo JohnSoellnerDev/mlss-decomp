@@ -435,11 +435,9 @@ static void tanoomba_mimic_hop_fly(struct Actor *obj)
 
 static void tanoomba_mimic_stomp(struct Actor *obj)
 {
-    struct Actor *child = obj->child;
-
-    if (child->work[TAIL_WAS_HIT] != 0)
+    if (obj->child->work[TAIL_WAS_HIT] != 0)
     {
-        mimic_start_fall(obj, child);
+        mimic_start_fall(obj, obj->child);
     }
     else
     {
@@ -450,9 +448,9 @@ static void tanoomba_mimic_stomp(struct Actor *obj)
                          obj->work[ARC_CURVE] +
                      obj->targetZ * ONE_PIXEL + obj->dh * ONE_PIXEL;
 
-        child->pos.x = obj->pos.x;
-        child->pos.y = obj->pos.y;
-        child->pos.z = obj->pos.z;
+        obj->child->pos.x = obj->pos.x;
+        obj->child->pos.y = obj->pos.y;
+        obj->child->pos.z = obj->pos.z;
 
         obj->timer++;
         if (obj->timer == obj->work[ARC_FRAMES] / 2)

@@ -1205,7 +1205,6 @@ void Bro::sort_among(struct FieldObj **list, s32 count)
         struct FieldObj *other = *list;
         s32 x;
         s32 halfWidth;
-        s32 y;
 
         if (index == other->index)
             continue;
@@ -1221,17 +1220,16 @@ void Bro::sort_among(struct FieldObj **list, s32 count)
         if (x + halfWidth <= other->screenX - (other->spriteWidth >> 1))
             continue;
 
-        y = sprite->y;
-        if (y >= other->sprite->y + other->spriteHeight)
+        if (sprite->y >= other->sprite->y + other->spriteHeight)
             continue;
-        if (y <= other->sprite->y - other->spriteHeight)
+        if (sprite->y <= other->sprite->y - other->spriteHeight)
             continue;
 
         if ((posY / ONE_PIXEL >= other->posY / ONE_PIXEL ||
              posZ + zOffset >= other->posZ + other->zOffset + other->boxHeight) &&
             !drawnBelowAll)
         {
-            if (y - LOWER_PART < other->sprite->y && sprite->prio1 > other->sprite->prio1)
+            if (sprite->y - LOWER_PART < other->sprite->y && sprite->prio1 > other->sprite->prio1)
             {
                 sprite->prio1 = other->sprite->prio1;
             }

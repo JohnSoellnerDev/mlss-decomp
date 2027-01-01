@@ -186,7 +186,6 @@ static void virus_infect_step(struct Actor *obj)
 static void virus_infect_enter(struct Actor *obj)
 {
     struct Actor *child;
-    struct Actor *target;
     struct ActorPart *targetPart;
     s32 poisoned;
 
@@ -205,9 +204,8 @@ static void virus_infect_enter(struct Actor *obj)
         if (obj->target->onEnd != NULL)
             obj->target->onEnd(obj->target);
 
-        target = obj->target;
-        target->state = virus_host_wait;
-        targetPart = target->part;
+        obj->target->state = virus_host_wait;
+        targetPart = obj->target->part;
         poisoned = (targetPart->status & STATUS_POISONED) != 0;
 
         switch (obj->targetX)

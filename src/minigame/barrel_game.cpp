@@ -1595,8 +1595,6 @@ void BarrelGame::menu()
         {
         case BARREL_ANSWER_PLAY:
         {
-            struct BarrelClock *clock;
-
             window->close(0);
             mario->start_script(gBarrelMarioToBoardScript);
             luigi->start_script(gBarrelLuigiToBoardScript);
@@ -1605,12 +1603,11 @@ void BarrelGame::menu()
             board->reset_score();
 
             board->show_scores();
-            clock = this->clock;
-            clock->seconds = BARREL_GAME_SECONDS;
-            clock->frames = 1;
+            this->clock->seconds = BARREL_GAME_SECONDS;
+            this->clock->frames = 1;
 
-            if (clock->visible)
-                clock->draw();
+            if (this->clock->visible)
+                this->clock->draw();
             this->clock->draw();
             break;
         }
@@ -1966,7 +1963,7 @@ void BarrelGame::play()
 
         marks->hide();
 
-        this->board->flags |= BARREL_BOARD_LOCKED;
+        board->flags |= BARREL_BOARD_LOCKED;
         step = BARREL_PLAY_TIME_UP;
         break;
 
@@ -1987,17 +1984,17 @@ void BarrelGame::play()
             break;
 
         window->close(0);
-        this->board->bink->start_script(gBarrelBinkRestScript);
+        board->bink->start_script(gBarrelBinkRestScript);
         step = BARREL_PLAY_BINK_RESTS;
         break;
 
     case BARREL_PLAY_BINK_RESTS:
-        if (!this->board->bink->run_script())
+        if (!board->bink->run_script())
             break;
 
         window->open_plain(gTextBarrelPracticing[gSys.lang], 64, 136);
 
-        this->board->reset_score();
+        board->reset_score();
 
         step = BARREL_PLAY_RESUME;
         break;
@@ -2021,7 +2018,7 @@ void BarrelGame::play()
             window->close(0);
             mario->start_script(gBarrelMarioToBoardScript);
             luigi->start_script(gBarrelLuigiToBoardScript);
-            this->board->empty();
+            board->empty();
 
             step = BARREL_PLAY_TO_MENU;
             break;
@@ -2042,7 +2039,7 @@ void BarrelGame::play()
         if (!mario->is_done())
             break;
 
-        this->board->flags &= ~BARREL_BOARD_LOCKED;
+        board->flags &= ~BARREL_BOARD_LOCKED;
         marks->show();
 
         step = BARREL_PLAY_RUN;
@@ -2070,9 +2067,9 @@ void BarrelGame::play()
         if (board->is_moving())
             break;
 
-        if (bestScore < this->board->score)
+        if (bestScore < board->score)
         {
-            bestScore = this->board->score;
+            bestScore = board->score;
             write_var(VAR_BARREL_BEST_SCORE, bestScore);
             game_flag_set(FLAG_BARREL_NEW_BEST, 1);
         }
@@ -2081,12 +2078,12 @@ void BarrelGame::play()
         {
             clock->hide();
             window->close(0);
-            this->board->empty();
+            board->empty();
             step = BARREL_PLAY_TO_MENU;
             break;
         }
 
-        if (this->board->score >= BARREL_GAME_WIN_SCORE)
+        if (board->score >= BARREL_GAME_WIN_SCORE)
         {
             window->say(gTextBarrelWon[gSys.lang], spot.x, spot.y, flags);
             game_flag_set(FLAG_BARREL_WON, 1);
@@ -2105,7 +2102,7 @@ void BarrelGame::play()
             break;
 
         clock->hide();
-        this->board->empty();
+        board->empty();
         step = BARREL_PLAY_TO_MENU;
         break;
 

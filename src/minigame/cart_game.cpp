@@ -3442,7 +3442,7 @@ void CartCounter::add(s16 value)
     if (this->value + value < 0)
         this->value = 0;
     else
-        this->value = this->value + value;
+        this->value += value;
 
     if (value < 0)
     {
@@ -3468,19 +3468,15 @@ void CartCounter::stop_effect()
  * level. */
 s32 CartSetupStep::run(struct CartGame *game)
 {
-    struct CartHero *mario;
-    struct CartHero *luigi;
     struct Vec2 centre;
     struct Vec2 pos;
 
     game->load_level();
     gSys.palMask = -1;
 
-    mario = game->mario;
-    mario->put_on_ground(&game->marioGround);
+    game->mario->put_on_ground(&game->marioGround);
 
-    luigi = game->luigi;
-    luigi->put_on_ground(&game->luigiGround);
+    game->luigi->put_on_ground(&game->luigiGround);
 
     centre.x = SCREEN_WIDTH / 2 * ONE_PIXEL;
     centre.y = game->luigi->pos.y;

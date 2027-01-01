@@ -2146,7 +2146,7 @@ void Room::show_popup(s32 x, s32 y, s32 z, s32 h, s32 drop, bool unused, bool so
         }
     }
 
-    x = x / ONE_PIXEL;
+    x /= ONE_PIXEL;
     y = (y - z - h) / ONE_PIXEL;
     sprite_set_anim(slot->sprite, picture, 0, NULL, 0);
     sprite_enlist(slot->sprite);
@@ -2906,8 +2906,6 @@ void Room::hide_popups()
  * bros, plays the sound for it and starts the transition. scrolls: the camera first moves to the bros. */
 void Room::meet_enemy(u32 mode, struct Bro *lead, struct Enemy *other, bool scrolls)
 {
-    u32 bro;
-
     sound_stop_all();
     script->clear_text_box();
     hide_popups();
@@ -2917,8 +2915,7 @@ void Room::meet_enemy(u32 mode, struct Bro *lead, struct Enemy *other, bool scro
     battleStart = mode;
     battleEntry = other->index;
     battleBody = lead->contactChild;
-    bro = lead->index;
-    battleBro = bro;
+    battleBro = lead->index;
 
     if (!other->statePending)
     {
@@ -3044,15 +3041,13 @@ void Room::start_battle()
  * line as they left on. Actions that cannot go on there are ended first. */
 void Room::take_exit()
 {
-    struct RoomExit *exit;
     s32 posX;
     s32 posY;
     u32 i;
 
-    exit = this->exit;
-    if (!exit->fixedPlace)
+    if (!this->exit->fixedPlace)
     {
-        switch (exit->dir)
+        switch (this->exit->dir)
         {
         case DIR8_UP:
         case DIR8_DOWN:
@@ -3072,8 +3067,8 @@ void Room::take_exit()
     }
     else
     {
-        posX = (exit->cellX << 12) + 8 * ONE_PIXEL + exit->pixelX * ONE_PIXEL;
-        posY = (exit->cellY << 12) + 15 * ONE_PIXEL + exit->pixelY * ONE_PIXEL;
+        posX = (this->exit->cellX << 12) + 8 * ONE_PIXEL + this->exit->pixelX * ONE_PIXEL;
+        posY = (this->exit->cellY << 12) + 15 * ONE_PIXEL + this->exit->pixelY * ONE_PIXEL;
     }
 
     for (i = 0; i < ACTIONS_ENDED_BY_EXIT; i++)

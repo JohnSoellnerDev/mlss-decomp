@@ -1063,35 +1063,35 @@ u32 ScriptCommands::cmd_set_var(struct ScriptThread *thread, s32 *args, s32 *var
     case BINOP_NONE:
         break;
     case BINOP_ADD:
-        args[2] = args[2] + args[3];
+        args[2] += args[3];
         break;
     case BINOP_SUB:
-        args[2] = args[2] - args[3];
+        args[2] -= args[3];
         break;
     case BINOP_MUL:
-        args[2] = args[2] * args[3];
+        args[2] *= args[3];
         break;
     case BINOP_DIV:
-        args[2] = args[2] / args[3];
+        args[2] /= args[3];
         break;
     case BINOP_MOD:
         args[2] = args[2] % args[3];
         break;
 
     case BINOP_SHL:
-        args[2] = args[2] << args[3];
+        args[2] <<= args[3];
         break;
     case BINOP_SHR:
-        args[2] = args[2] >> args[3];
+        args[2] >>= args[3];
         break;
     case BINOP_AND:
-        args[2] = args[2] & args[3];
+        args[2] &= args[3];
         break;
     case BINOP_OR:
-        args[2] = args[2] | args[3];
+        args[2] |= args[3];
         break;
     case BINOP_XOR:
-        args[2] = args[2] ^ args[3];
+        args[2] ^= args[3];
         break;
 
     case BINOP_LOGICAL_NOT:
@@ -1427,9 +1427,9 @@ void ScriptCommands::direction_offset(s32 *args, s32 *outX, s32 *outY, s32 *outZ
 
     if (args[1] != 0)
     {
-        *outX = *outX << 4;
-        *outY = *outY << 4;
-        *outZ = *outZ << 4;
+        *outX <<= 4;
+        *outY <<= 4;
+        *outZ <<= 4;
     }
 }
 
