@@ -57,12 +57,6 @@ extern const struct MapWave gMapWaves[];
 extern struct MapBlendEntry gMapBlendAnims[];
 extern const u16 gMapGradientLineTable[]; /* 3 lines for each map: where the gradient has its 3 colours */
 
-/* One colour component of a gradient: from + (to - from) * step / steps. */
-static s32 gradient_step(s32 from, s32 to, s32 step, s32 steps)
-{
-    return (s16)from + DIV(((s16)to - (s16)from) * step, (s16)steps);
-}
-
 /* The waves end at this line of the map. */
 #define WAVES_END 152
 
@@ -540,18 +534,18 @@ GradientTask::GradientTask(u8 prio, const char *tag, u16 mapId) : Task(prio, tag
     const u8 *palettes;
     const u32 *offsets;
     const u16 *palette;
-    s32 topRed;
-    s32 topGreen;
-    s32 topBlue;
+    s16 topRed;
+    s16 topGreen;
+    s16 topBlue;
     s16 start;
-    u16 upperLines;
-    s32 middleRed;
-    s32 middleGreen;
-    s32 middleBlue;
-    s32 bottomRed;
-    s32 bottomGreen;
-    s32 bottomBlue;
-    u16 lowerLines;
+    s16 upperLines;
+    s16 middleRed;
+    s16 middleGreen;
+    s16 middleBlue;
+    s16 bottomRed;
+    s16 bottomGreen;
+    s16 bottomBlue;
+    s16 lowerLines;
     u16 i;
     u16 line;
     s16 red;
@@ -596,23 +590,23 @@ GradientTask::GradientTask(u8 prio, const char *tag, u16 mapId) : Task(prio, tag
         for (i = 0; i < start; i++)
             gGradientColors[i] = palette[0];
 
-        for (i = 0; i < (s16)upperLines; i++)
+        for (i = 0; i < upperLines; i++)
         {
-            red = gradient_step(topRed, middleRed, i, upperLines) & RGB_RED;
-            green = gradient_step(topGreen, middleGreen, i, upperLines) & RGB_GREEN;
-            blue = gradient_step(topBlue, middleBlue, i, upperLines) & RGB_BLUE;
+            red = (topRed + DIV((middleRed - topRed) * i, upperLines)) & RGB_RED;
+            green = (topGreen + DIV((middleGreen - topGreen) * i, upperLines)) & RGB_GREEN;
+            blue = (topBlue + DIV((middleBlue - topBlue) * i, upperLines)) & RGB_BLUE;
             gGradientColors[i + start] = red | green | blue;
         }
 
-        for (i = 0; i < (s16)lowerLines; i++)
+        for (i = 0; i < lowerLines; i++)
         {
-            red = gradient_step(middleRed, bottomRed, i, lowerLines) & RGB_RED;
-            green = gradient_step(middleGreen, bottomGreen, i, lowerLines) & RGB_GREEN;
-            blue = gradient_step(middleBlue, bottomBlue, i, lowerLines) & RGB_BLUE;
-            gGradientColors[i + (s16)upperLines + start] = red | green | blue;
+            red = (middleRed + DIV((bottomRed - middleRed) * i, lowerLines)) & RGB_RED;
+            green = (middleGreen + DIV((bottomGreen - middleGreen) * i, lowerLines)) & RGB_GREEN;
+            blue = (middleBlue + DIV((bottomBlue - middleBlue) * i, lowerLines)) & RGB_BLUE;
+            gGradientColors[i + upperLines + start] = red | green | blue;
         }
 
-        if ((s16)upperLines + i < SCREEN_HEIGHT)
+        if (upperLines + i < SCREEN_HEIGHT)
         {
             for (line = i + upperLines; line < SCREEN_HEIGHT; line++)
                 gGradientColors[line] = red | green | blue;
