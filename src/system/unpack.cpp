@@ -18,11 +18,6 @@ extern const u8 decompress_end[];
 
 extern u8 gUnpackQueueHead; /* unpack queue head: the slot the search for a free one starts at */
 
-static struct UnpackJob *queued_job(s32 slot)
-{
-    return gUnpackQueue[slot];
-}
-
 /* Decompresses a block: queued for the time a frame has left, or at once when gUnpackTask is NULL. Returns
  * true if the job was queued. */
 bool submit_unpack_job(struct UnpackJob *job)
@@ -36,9 +31,9 @@ bool submit_unpack_job(struct UnpackJob *job)
 
             for (tries = 0; tries < UNPACK_QUEUE_SIZE; tries++)
             {
-                if (queued_job(slot) != NULL && queued_job(slot)->dst == job->dst)
+                if (gUnpackQueue[slot] != NULL && gUnpackQueue[slot]->dst == job->dst)
                     break; /* already waiting */
-                if (queued_job(slot) == NULL)
+                if (gUnpackQueue[slot] == NULL)
                 {
                     gUnpackQueue[slot] = job;
                     job->state = UNPACK_QUEUED;

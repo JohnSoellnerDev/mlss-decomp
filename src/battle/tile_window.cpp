@@ -17,11 +17,6 @@
 
 extern u32 gTileWindowSavedDispcnt;
 
-static s32 span_start(struct SpanNode *span)
-{
-    return span->start;
-}
-
 /* Constructor of a tile window: an empty tile map in RAM, and no slot in use. */
 TileWindow::TileWindow()
 {
@@ -200,19 +195,21 @@ void TileWindow::mark_changed(s32 start, s32 len)
 {
     s32 end = start + len;
     struct SpanNode *prev = NULL;
-    struct SpanNode *node = dirtySpans;
+    struct SpanNode *node;
     struct SpanNode *span;
 
-    while (node != NULL && end >= span_start(node))
+    for (node = dirtySpans; node != NULL; node = node->next)
     {
+        if (end < node->start)
+            break;
+
         if (node->start + node->len < start)
         {
             prev = node;
-            node = node->next;
             continue;
         }
 
-        if (start < span_start(node))
+        if (start < node->start)
         {
             node->len += node->start - start;
             node->start = start;
