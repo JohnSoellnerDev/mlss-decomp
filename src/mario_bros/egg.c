@@ -39,10 +39,10 @@ u16 mb_egg_spawn(struct MbPlayer *player, u8 content)
 
     if (!actor->work.egg)
         actor->work.egg = mb_heap_alloc(&gMb.heap, sizeof(struct MbEggWork));
+
     work = actor->work.egg;
     work->fade = 0;
     work->player = player;
-
     return index;
 }
 
@@ -82,6 +82,7 @@ struct MbPlayer *mb_egg_find_player(struct MbActor *actor)
             s16 dx, dy;
             u8 reach;
 
+            /* the horizontal distance between the egg's box and the player's box */
             dx = (player->x >> 8) + player->boxX;
             dx -= x;
             if (dx < 0)
@@ -90,6 +91,7 @@ struct MbPlayer *mb_egg_find_player(struct MbActor *actor)
             reach = player->boxW;
             if (dx <= reach + w)
             {
+                /* the same test for the height, with the heights of both boxes */
                 dy = (player->y >> 8) + player->boxY;
                 dy -= y;
                 if (dy < 0)
@@ -115,10 +117,12 @@ void mb_egg_thrown(struct MbActor *actor)
     s32 y;
     u8 cell;
 
+    /* the egg flies only while the game runs */
     if (!gMb.game->frozen)
     {
         struct MbPlayer *player;
 
+        /* for the thrower's frames the egg uses its own search, then the usual one */
         if (timer < EGG_THROWER_FRAMES)
         {
             timer++;
@@ -129,6 +133,7 @@ void mb_egg_thrown(struct MbActor *actor)
             player = mb_actor_find_player(actor);
         }
 
+        /* the egg turns back at a player it reaches */
         if (player)
         {
             s16 playerX;
@@ -152,14 +157,20 @@ void mb_egg_thrown(struct MbActor *actor)
 
         actor->timer = timer;
         mb_actor_move(actor);
+
+        /* gravity pulls the egg down, up to a limit */
         if (vy < 0x500)
             vy += 0x28;
         actor->vy = vy;
     }
 
+    /* the cell below the egg decides */
     y = actor->y + ((actor->boxY + actor->boxH) << 8);
     cell = gMb.game->tileKindAt(x, y >> 8);
-    if (cell == CELL_AIR || (cell >= 0xBF && cell <= 0xC2) || CELL_IS_BACKGROUND(cell))
+
+    /* in the air or in the background the egg is only drawn */
+    if (cell == CELL_AIR || (cell >= 0xBF && cell <= 0xC2) ||
+        (cell >= CELL_BACKGROUND && cell <= CELL_BACKGROUND_LAST))
     {
         mb_actor_draw(actor);
     }
@@ -168,22 +179,27 @@ void mb_egg_thrown(struct MbActor *actor)
         u8 toRight = actor->vx >= 0;
 
         y += 0x100;
+
+        /* the egg is lifted out of the floor if it can, else it breaks */
         if (mb_actor_lift_out(actor, x, y, cell) == 1)
         {
             mb_actor_draw_wide(actor);
         }
         else
         {
+            /* the broken egg moves once more, then stays */
             actor->vx = -0x800;
             actor->vy = 0;
             mb_actor_move(actor);
             actor->vx = 0;
             actor->tile = 0x2A2;
             actor->state = EGG_BROKEN;
+
             m4a_song_start(SONG_KNOCK);
             mb_actor_draw_wide(actor);
             actor->priority = 2;
 
+            /* the egg holds a coin, a star or a heart */
             switch (actor->frame)
             {
             case EGG_COIN:
@@ -208,10 +224,12 @@ void mb_egg_broken(struct MbActor *actor)
     s32 fade = work->fade;
     u8 hidden = actor->frameTimer;
 
+    /* while the game is frozen the shell is drawn and does not blink */
     if (!gMb.game->frozen)
     {
         fade += speed;
 
+        /* the speed grows by one each step; at 0x80 it jumps to 0x100 */
         if (speed < 0x80)
             speed++;
         else
@@ -219,6 +237,8 @@ void mb_egg_broken(struct MbActor *actor)
 
         actor->vx = speed;
         work->fade = fade;
+
+        /* the shell blinks: drawn in one stretch of the fade and hidden in the next */
         if (!(fade & 0x100))
         {
             if (hidden)

@@ -36,21 +36,22 @@ void mb_pause_menu(u16 keys)
 {
     u8 pause = gMb.pause;
     struct MbSprite sprite;
-    u16 wins;
     u8 i;
-    u8 j;
 
+    /* the cursor toggles between the two entries with Down, Up or Select */
     if ((pause == PAUSE_CONTINUE && (keys & (DPAD_DOWN | SELECT_BUTTON))) ||
         (pause == PAUSE_QUIT && (keys & (DPAD_UP | SELECT_BUTTON))))
     {
         pause++;
         if (pause > PAUSE_QUIT)
             pause = PAUSE_CONTINUE;
+
         m4a_song_start(SONG_CURSOR);
     }
 
     gMb.pause = pause;
 
+    /* one sprite is reused for every letter and symbol */
     sprite.shape = OAM_SHAPE_TALL;
     sprite.hFlip = false;
     sprite.vFlip = false;
@@ -60,11 +61,11 @@ void mb_pause_menu(u16 keys)
     sprite.palette = 6;
 
     mb_draw_stage_title(25, 88, 48);
-
     sprite.shape = OAM_SHAPE_SQUARE;
     sprite.palette = 9;
     sprite.y = 76;
 
+    /* the eight letters of CONTINUE */
     for (i = 0; i < 8; i++)
     {
         sprite.x = gPauseContinueX[i];
@@ -72,6 +73,7 @@ void mb_pause_menu(u16 keys)
         gMb.game->drawSprite(&sprite);
     }
 
+    /* one player in the classic game gets QUIT; otherwise START OVER */
     if (gMbGameKind == GAME_CLASSIC && gMb.game->playerMax == 0)
     {
         sprite.y = 92;
@@ -95,12 +97,14 @@ void mb_pause_menu(u16 keys)
         }
     }
 
+    /* the cursor sits next to the chosen entry */
     sprite.y = (pause - 1) * 16 + 76;
     sprite.x = 74;
     sprite.tile = PAUSE_CURSOR_TILE;
     sprite.palette = 8;
     gMb.game->drawSprite(&sprite);
 
+    /* in a battle: the wins of each player, out of the maximum */
     if (gMbGameKind == GAME_BATTLE)
     {
         sprite.shape = OAM_SHAPE_TALL;
@@ -108,6 +112,8 @@ void mb_pause_menu(u16 keys)
 
         for (i = 0; i <= gMb.game->playerMax; i++)
         {
+            u16 wins;
+
             sprite.x = gPauseWinsPlaces[i][0];
             sprite.y = gPauseWinsPlaces[i][1];
             sprite.shape = OAM_SHAPE_TALL;
@@ -117,6 +123,7 @@ void mb_pause_menu(u16 keys)
             gMb.game->drawSprite(&sprite);
             sprite.x += 8;
             sprite.tile = RESULT_TILE_SLASH;
+
             gMb.game->drawSprite(&sprite);
             sprite.x += 8;
             sprite.tile = RESULT_TILE_DIGIT + BATTLE_WINS_MAX;
@@ -128,14 +135,18 @@ void mb_pause_menu(u16 keys)
 
     sprite.palette = 6;
     sprite.size = 1;
-
     sprite.y = 64;
+
+    /* the box around the menu, row by row */
     for (i = 0; i < 3; i++, sprite.y += 16)
     {
+        u8 j;
+
         for (j = 0, sprite.x = 64; j < PAUSE_BOX_COLUMNS; j++, sprite.x += 16)
         {
             sprite.tile = gPauseBoxTiles[i * PAUSE_BOX_COLUMNS + j];
 
+            /* the last tile of each row is mirrored */
             if (j != PAUSE_BOX_COLUMNS - 1)
                 sprite.hFlip = false;
             else

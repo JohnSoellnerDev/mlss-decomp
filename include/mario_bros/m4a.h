@@ -51,7 +51,6 @@ struct ToneData
 /* status of a channel */
 #define CHANNEL_START            0x80
 #define CHANNEL_STOP             0x40 // the note was released
-#define CHANNEL_LOOP             0x10
 #define CHANNEL_ECHO             0x04 // it echoes after its release
 #define CHANNEL_ENVELOPE         0x03
 #define CHANNEL_ENVELOPE_ATTACK  3
@@ -286,10 +285,10 @@ enum MusicTrackMod
 #define PLAYER_MAX_TRACKS 16
 
 /* MusicPlayer.fadeVolume: the volume times four and in the low bits */
-#define FADE_TEMPORARY      1 // pause the song at the end instead of stopping it
-#define FADE_IN             2
-#define FADE_VOLUME(volume) ((volume) * 4)
-#define FADE_VOLUME_MAX     FADE_VOLUME(64)
+#define FADE_TEMPORARY    1 // pause the song at the end instead of stopping it
+#define FADE_IN           2
+#define FADE_VOLUME_SHIFT 2
+#define FADE_VOLUME_MAX   (64 << FADE_VOLUME_SHIFT)
 
 struct MusicPlayer
 {

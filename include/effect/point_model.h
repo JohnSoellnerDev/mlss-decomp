@@ -15,9 +15,11 @@
  * the object's position, and the sprite of the object's part is drawn there.
  * Angles: 0x100 to a full turn.
  *
- * There are 308 of these effects. Each has a step fx_x, a function spawn_fx_x that starts it (in
- * gEffectRoutineTable) and a start state gFxXStart. Their names say what is drawn, how many pieces of it and
- * how they move. The arrangements of the pieces:
+ * There are 308 of these effects. Each has a step (fx_white_disc_grow), which draws the model where its
+ * state says and moves the state on by a frame, a function in gEffectRoutineTable that starts it
+ * (spawn_fx_white_disc_grow) and a start state (gFxWhiteDiscGrowStart). The state is the locals that are
+ * read from obj->data; sizes, zooms and offsets in it are 8.8 fixed point, too. The names say what is
+ * drawn, how many pieces of it and how they move. The arrangements of the pieces:
  *   pair    two pieces, left and right
  *   ring    lies on the ground, seen from above
  *   circle  faces the viewer
@@ -116,148 +118,55 @@ enum FxSprite
     FX_SPRITE_SANDOON = 0x4184
 };
 
-/* Before the first point: finds the part count of the sprite's picture and its rows in the OAM list. */
+/* The steps of the effects. They were macros: all 308 effects have them, the same each time, and when they are
+ * functions that the compiler copies in, no effect matches (docs/matching.md). Their names are ours. */
+
+/* Before the first point: finds how many parts the sprite's picture has, and their rows in the OAM list */
 #define MODEL_BEGIN(oam, partCount, oamTaken, sprite) \
-    {                                                 \
-        oam.node = sprite->oamNodes;                  \
-        partCount = sprite_count_parts(sprite);       \
-        oamTaken = 0;                                 \
-        oam_nodes_copy(oam.node, partCount);          \
-    }
+    oam = sprite->oamNodes;                           \
+    partCount = sprite_count_parts(sprite);           \
+    oamTaken = 0;                                     \
+    oam_nodes_copy(oam, partCount)
 
-/* Reads the next point of the model. */
-#define MODEL_READ_POINT(x, y, z, data) \
-    {                                   \
-        x = *data++;                    \
-        y = *data++;                    \
-        z = *data++;                    \
-    }
-
-/* Scales a point; 0x100 leaves it as it is. */
+/* Makes the model bigger or smaller; 0x100 leaves it as it is */
 #define MODEL_SCALE(x, y, z, scale) \
-    {                               \
-        x = x * (scale) / 256;      \
-        y = y * (scale) / 256;      \
-        z = z * (scale) / 256;      \
+    x = x * (scale) / 256;          \
+    y = y * (scale) / 256;          \
+    z = z * (scale) / 256
+
+/* Turns the model around one axis; `a` and `b` are the coordinates of the other two */
+#define MODEL_ROTATE(a, b, angle)                                                                       \
+    {                                                                                                   \
+        s32 oldA = a;                                                                                   \
+                                                                                                        \
+        a = (oldA * (gCosineTable[(angle) & 0xFF] / 64) - b * (gSineTable[(angle) & 0xFF] / 64)) / 256; \
+        b = (b * (gCosineTable[(angle) & 0xFF] / 64) + oldA * (gSineTable[(angle) & 0xFF] / 64)) / 256; \
     }
 
-/* Rotates (a, b), two coordinates of a point, around the origin. */
-#define MODEL_ROTATE(a, b, angle)                           \
+/* Moves a point to its owner and from there to the screen. The model is mirrored when the owner faces left. */
+#define MODEL_PLACE(x, y, z, obj) \
+    if (obj->mirrored)            \
+        x = obj->x - x / 256;     \
+    else                          \
+        x = obj->x + x / 256;     \
+                                  \
+    y = obj->y + y / 256;         \
+    z = obj->z + z / 256;         \
+    map_point_to_screen(&x, &y, &z, 0)
+
+/* Draws the sprite at a point of the screen. The first point uses the sprite's own rows of the OAM list, the
+ * others the next free ones. */
+#define MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z) \
+    oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0);    \
+    if (!oamTaken)                                          \
     {                                                       \
-        s32 oldA = a;                                       \
-                                                            \
-        a = (oldA * COSINE(angle) - SINE(angle) * b) / 256; \
-        b = (b * COSINE(angle) + SINE(angle) * oldA) / 256; \
+        oam = gActiveObjList->oamCur;                       \
+        oamTaken = 1;                                       \
     }
 
-/* Moves a point from the object's position in the world to the screen. */
-static inline void model_point_to_screen(s32 *x, s32 *y, s32 *z)
-{
-    map_point_to_screen(x, y, z, 0);
-}
-
-/* Moves a point to the object, mirrored when the object faces left, and from there to the screen. */
-#define MODEL_PLACE(x, y, z, obj)          \
-    {                                      \
-        if (obj->mirrored)                 \
-            x = obj->x - x / 256;          \
-        else                               \
-            x = obj->x + x / 256;          \
-                                           \
-        y = obj->y + y / 256;              \
-        z = obj->z + z / 256;              \
-        model_point_to_screen(&x, &y, &z); \
-    }
-
-/* The same for an object that never faces left. */
-#define MODEL_PLACE_STRAIGHT(x, y, z, obj) \
-    {                                      \
-        x = obj->x + x / 256;              \
-        y = obj->y + y / 256;              \
-        z = obj->z + z / 256;              \
-        model_point_to_screen(&x, &y, &z); \
-    }
-
-/* Draws the sprite at a point on the screen. The first one uses the rows of the sprite itself, the others
- * take the next free ones of the OAM list. */
-#define MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z)  \
-    {                                                        \
-        oam_rows_draw(&oam, partCount, x, y, z << 14, 0, 0); \
-        if (!oamTaken)                                       \
-        {                                                    \
-            oam.node = gModelCtx->oamCur;                    \
-            oamTaken = 1;                                    \
-        }                                                    \
-    }
-
-/* Keeps the OAM rows that the points have taken. */
-#define MODEL_END(oam, oamTaken)          \
-    {                                     \
-        if (oamTaken)                     \
-            gModelCtx->oamCur = oam.node; \
-    }
-
-#define MODEL_DRAW_PLACED(obj, sprite, data, count, turn, PLACE) \
-    {                                                            \
-        s32 x, y, z;                                             \
-        union OamCursor oam;                                     \
-        u32 partCount;                                           \
-        u32 oamTaken;                                            \
-        s32 i;                                                   \
-                                                                 \
-        MODEL_BEGIN(oam, partCount, oamTaken, sprite);           \
-                                                                 \
-        for (i = 0; i < (count); i++)                            \
-        {                                                        \
-            MODEL_READ_POINT(x, y, z, data);                     \
-            turn;                                                \
-            PLACE(x, y, z, obj);                                 \
-            MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z); \
-        }                                                        \
-                                                                 \
-        MODEL_END(oam, oamTaken);                                \
-    }
-
-/* Draws a model of `count` points. `turn` are the statements that scale, turn and move a point (x, y, z)
- * before it is placed at the object. */
-#define MODEL_DRAW(obj, sprite, data, count, turn) \
-    MODEL_DRAW_PLACED(obj, sprite, data, count, turn, MODEL_PLACE)
-
-/* The same for an object that never faces left. */
-#define MODEL_DRAW_STRAIGHT(obj, sprite, data, count, turn) \
-    MODEL_DRAW_PLACED(obj, sprite, data, count, turn, MODEL_PLACE_STRAIGHT)
-
-/* Draws a model of one point that is only moved by (offX, offY), not turned or scaled. */
-#define MODEL_DRAW_ONE_AT(obj, sprite, data, offX, offY) \
-    MODEL_DRAW(obj, sprite, data, 1, {                   \
-        x += (offX);                                     \
-        y += (offY);                                     \
-    })
-
-#define MODEL_DRAW_ONE(obj, sprite, data) MODEL_DRAW_ONE_AT(obj, sprite, data, 0, 0)
-
-/* The sprite of all points gets the same width and height. */
-#define MODEL_SIZE_SPRITE(sprite, size) \
-    {                                   \
-        sprite->scaleX = size;          \
-        sprite->scaleY = size;          \
-    }
-
-/* Turns the sprite, the other way when the object faces left. */
-#define MODEL_TURN_SPRITE(obj, sprite, turn) sprite->rotation = (obj->mirrored ? -turn : turn) << 8
-
-/* The same for an angle in finer steps. */
-#define MODEL_TURN_SPRITE_BY(obj, sprite, turn, steps) \
-    sprite->rotation = (obj->mirrored ? -turn : turn) / steps << 8
-
-/* A piece that has landed jumps up again. `rebound` is the speed of the next jump in pixels a frame; it gets
- * weaker by `loss`, until the piece lies still at 0. */
-#define MODEL_REBOUND(speedY, rebound, loss) \
-    {                                        \
-        rebound += loss;                     \
-        if (rebound > 0)                     \
-            rebound = 0;                     \
-        speedY = rebound << 8;               \
-    }
+/* After the last point: keeps the rows that the points have taken */
+#define MODEL_END(oam, oamTaken) \
+    if (oamTaken)                \
+    gActiveObjList->oamCur = oam
 
 #endif /* GUARD_EFFECT_POINT_MODEL_H */

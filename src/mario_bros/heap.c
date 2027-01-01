@@ -2,12 +2,10 @@
 
 #include "mario_bros/heap.h"
 
-#define BLOCK_AT(block, offset) ((u16 *)((u8 *)(block) + (offset)))
-
 void mb_heap_init(struct MbHeap *heap, u32 size)
 {
     u16 *block = heap->blocks;
-    u16 *end = BLOCK_AT(block, size - 10);
+    u16 *end = (u16 *)((u8 *)block + (size - 10));
 
     *block = (size - 12) & ~HEAP_BLOCK_USED;
     *end = HEAP_END;
@@ -24,27 +22,32 @@ void *mb_heap_alloc(struct MbHeap *heap, u32 size)
     s32 aligned = false;
     u32 needed;
     u16 *block;
-    u16 *next;
     u32 length; /* of the block with its header */
-    u32 usable;
-    u16 *rest;
-    u32 restLength;
 
+    /* a size that is a multiple of four gives an aligned block */
     if (!(size & 3))
         aligned = true;
 
+    /* sizes are rounded up to even numbers */
     size = (size + 1) & ~1;
     needed = size + 2;
     if (needed > heap->size)
         return NULL;
 
+    /* the search starts at the first free block, or at the first block */
     block = heap->blocks;
     if (heap->firstFree)
         block = heap->firstFree;
+
+    /* the blocks are walked in turn; a used block is skipped */
     while (*block != HEAP_END)
     {
+        u32 usable;
+        u16 *next;
+
         length = (*block & ~HEAP_BLOCK_USED) + 2;
 
+        /* an aligned block may lose a halfword at its start */
         if (aligned)
         {
             usable = length;
@@ -56,10 +59,12 @@ void *mb_heap_alloc(struct MbHeap *heap, u32 size)
             usable = length;
         }
 
-        next = BLOCK_AT(block, length);
+        next = (u16 *)((u8 *)block + length);
 
+        /* only free blocks are used */
         if (!(*block & HEAP_BLOCK_USED))
         {
+            /* too small: the free blocks behind it are joined */
             if (needed > usable && !(*next & HEAP_BLOCK_USED))
             {
                 do
@@ -68,7 +73,7 @@ void *mb_heap_alloc(struct MbHeap *heap, u32 size)
 
                     length += more;
                     usable += more;
-                    next = BLOCK_AT(block, length);
+                    next = (u16 *)((u8 *)block + length);
                 } while (needed > usable && !(*next & HEAP_BLOCK_USED));
 
                 *block = (length - 2) & ~HEAP_BLOCK_USED;
@@ -76,9 +81,14 @@ void *mb_heap_alloc(struct MbHeap *heap, u32 size)
 
             if (needed <= usable)
             {
+                u32 restLength;
+                u16 *rest;
+
+                /* an aligned block starts after a halfword, which becomes a free piece */
                 if (aligned && ((u32)(block + 1) & 3))
                 {
                     rest = block + 1;
+
                     restLength = length - 2;
                     if (needed <= restLength)
                     {
@@ -92,9 +102,10 @@ void *mb_heap_alloc(struct MbHeap *heap, u32 size)
 
                 if (needed <= usable)
                 {
+                    /* what is left over behind the block is a free block */
                     if (needed < length)
                     {
-                        rest = BLOCK_AT(block, needed);
+                        rest = (u16 *)((u8 *)block + needed);
                         restLength = length - needed;
                         *rest = (restLength - 2) & ~HEAP_BLOCK_USED;
                         if (heap->firstFree > rest)
@@ -135,14 +146,17 @@ void mb_heap_coalesce(struct MbHeap *heap)
 {
     u16 *firstFree = NULL;
     u16 *block = heap->blocks;
-    u16 *next;
-    u32 length;
 
+    /* walks the blocks from the first one to the end marker */
     while (*block != HEAP_END)
     {
-        length = (*block & ~HEAP_BLOCK_USED) + 2;
-        next = BLOCK_AT(block, length);
+        u32 length;
+        u16 *next;
 
+        length = (*block & ~HEAP_BLOCK_USED) + 2;
+        next = (u16 *)((u8 *)block + length);
+
+        /* a free block: the free blocks after it are joined into it */
         if (!(*block & HEAP_BLOCK_USED))
         {
             if (!(*next & HEAP_BLOCK_USED))
@@ -150,12 +164,13 @@ void mb_heap_coalesce(struct MbHeap *heap)
                 do
                 {
                     length += (*next & ~HEAP_BLOCK_USED) + 2;
-                    next = BLOCK_AT(block, length);
+                    next = (u16 *)((u8 *)block + length);
                 } while (!(*next & HEAP_BLOCK_USED));
 
                 *block = (length - 2) & ~HEAP_BLOCK_USED;
             }
 
+            /* the first free block is remembered for the next search */
             if (!firstFree)
                 firstFree = block;
         }

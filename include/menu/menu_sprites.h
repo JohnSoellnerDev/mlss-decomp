@@ -24,22 +24,6 @@
 
 #define MENU_SPRITE_DEPTH 0xEFFF
 
-/* Places a sprite of a menu, drawn with one of the background layers' priorities and moved by nothing else */
-#define MENU_SPRITE_PLACE(sprite, posX, posY, prio) \
-    {                                               \
-        (sprite)->x = (posX);                       \
-        (sprite)->y = (posY);                       \
-        (sprite)->depth = MENU_SPRITE_DEPTH;        \
-        SPRITE_SET_PRIORITIES(sprite, prio);        \
-        SPRITE_PLAIN(sprite);                       \
-    }
-
-#define MENU_SPRITE_SHOW(sprite, posX, posY, prio)  \
-    {                                               \
-        sprite_turn_on(sprite);                     \
-        MENU_SPRITE_PLACE(sprite, posX, posY, prio) \
-    }
-
 /* Animations of SPRITE_SAVE_MENU */
 enum SaveMenuAnim
 {

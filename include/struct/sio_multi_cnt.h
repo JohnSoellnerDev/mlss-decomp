@@ -25,10 +25,10 @@ struct SioMultiCnt
 /* REG_RCNT: the levels of the lines of the cable */
 struct SioLines
 {
-    u16 sc : 1;
-    u16 sd : 1;
-    u16 si : 1;
-    u16 so : 1;
+    u8 sc : 1;
+    u8 sd : 1;
+    u8 si : 1;
+    u8 so : 1;
 };
 
 #define REG_SIO_LINES ((struct SioLines *)REG_ADDR_RCNT)
@@ -36,8 +36,7 @@ struct SioLines
 #define SIO_MULTI_SI 4 /* the same bits in the register */
 #define SIO_MULTI_SD 8
 
-/* The halfword that GBA number i has sent, and those of all four at once */
-#define SIO_MULTI_RECV(i)  (*(vu16 *)(REG_ADDR_SIOMULTI0 + (i) * 2))
+/* The halfwords that all four GBAs have sent (REG_SIOMULTI: one of them) */
 #define SIO_MULTI_RECV_ALL (*(u64 *)REG_ADDR_SIOMULTI0)
 
 #endif /* GUARD_STRUCT_SIO_MULTI_CNT_H */

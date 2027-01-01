@@ -8,7 +8,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-from symbols import binutil, load_programs  # noqa: E402
+from symbols import binutil, data_label, load_programs  # noqa: E402
 
 # asm/ is written from these and baserom.gba; asm/.stamp holds their hash
 ASM_INPUTS = ["config/symbols.txt", "config/units.txt", "config/mario_bros/symbols.txt",
@@ -50,17 +50,17 @@ def generate_asm():
 
 
 def unit_source(name):
-    """Source of a unit relative to the root: src/UNIT.c or src/UNIT.s (code that was
+    """Source of a unit relative to the root: src/UNIT.cpp, src/UNIT.c or src/UNIT.s (code that was
     hand-written assembly in the original, assembled like the expected objects)."""
-    found = [p for p in (f"src/{name}.c", f"src/{name}.s") if os.path.exists(os.path.join(ROOT, p))]
+    found = [p for p in (f"src/{name}.cpp", f"src/{name}.c", f"src/{name}.s") if os.path.exists(os.path.join(ROOT, p))]
     if len(found) != 1:
         sys.exit(f"{name}: {' and '.join(found)}: a unit has one source file" if found else
-                 f"config/units.txt: src/{name}.c does not exist")
+                 f"config/units.txt: src/{name}.cpp does not exist")
     return found[0]
 
 
-def expected_source(name, funcs):
-    """Assembly source of a unit's original code: every function from asm/UNIT/FUNC.s."""
+def expected_source(name, funcs, data=()):
+    """Assembly source of a unit's original code: every function from asm/UNIT/FUNC.s, and its data (Program.data_of)."""
     lines = ['\t.include "asm/macros.inc"', "\t.syntax unified", "\t.text"]
     for s in funcs:
         if s.kind == "arm":
@@ -69,6 +69,9 @@ def expected_source(name, funcs):
             start = "thumb_func_start" if s.addr % 4 == 0 else "non_word_aligned_thumb_func_start"
         lines += [f"\t{start} {s.name}", f'\t.include "asm/{name}/{s.name}.s"', f"\tfunc_end {s.name}", ""]
     lines.append("\t.align 2, 0")
+    for start, end, _, section in data:
+        lines += [f"\t.section {section}", "\t.align 2, 0", f"{data_label((start, end, name, section))}:",
+                  f'\t.incbin "baserom.gba", 0x{start - 0x08000000:X}, 0x{end - start:X}']
     return "\n".join(lines) + "\n"
 
 
@@ -99,10 +102,11 @@ class Project:
         return self.program_of(unit).funcs(unit)
 
     def build_expected(self, unit, tmp):
+        generate_asm()  # only does something when config/ has changed
         src = os.path.join(tmp, unit[2].replace("/", "_") + ".expected.s")
         obj = src[:-2] + ".o"
         with open(src, "w") as f:
-            f.write(expected_source(unit[2], self.funcs(unit)))
+            f.write(expected_source(unit[2], self.funcs(unit), self.program_of(unit).data_of(unit[2])))
         run([binutil("as"), "-mcpu=arm7tdmi", "-I", ".", "-o", obj, src])
         return obj
 

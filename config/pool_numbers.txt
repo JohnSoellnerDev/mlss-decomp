@@ -1,29 +1,16 @@
-# Pool words (ROM address) that the disassembler writes as numbers although a symbol has that value:
-# the original source used a plain address there (tools/disasm.py, load_numeric_pool).
-# A line ending in "written as SYMBOL+0xOFF" writes the word as that offset into another object.
-08020EE8  sprite_new: 0x0203FFB8 written as a number
-08021220  sprite_change: 0x0203FFB8 written as a number
-0803F8B8  room_draw_sprites: 0x0203FFB8 written as a number
-08021634  obj_palettes_load: 0x0203FFC4 written as a number
-0802178C  obj_palettes_load: 0x0203FFB8 written as a number
-08021838  obj_palettes_load: 0x0203FFC4 written as a number
-08021F10  sprite_enlist: 0x0203FFB8 written as a number
-0802189C  obj_palettes_load: 0x0203FFC4 written as a number
-08021904  obj_palettes_load: 0x0203FFC4 written as a number
-08019E3C  multi_link_open: heap tag 0x081DE8A8 written as a number
-08019E4C  multi_link_open: heap tag 0x081DE8AC written as a number
-08019E64  multi_link_open: heap tag 0x081DE8B4 written as a number
-080CE7E8  fire_bros_unloaded_hit: hit word 0x0801008C written as a number
-080CF5F0  fire_bros_missed_hit: hit word 0x0801018C written as a number
-080A635C  mario_hand_good_hit: hit word 0x08014104 written as a number
-080A63C8  mario_hand_weak_hit: hit word 0x08014004 written as a number
-080D7C34  thunder_adv_weak_hit: hit word 0x0881848D written as a number
-080D68F4  thunder_bros_fizzled_hit: hit word 0x0881828D written as a number
-080D6DD0  thunder_bros_strike_all: hit word 0x0881838D written as a number
-080D8E04  thunder_adv_enemy_tossed: hit word 0x0881858D written as a number
-080D9340  thunder_adv_enemy_blasted: hit word 0x0843868D written as a number
-080D9498  thunder_adv_enemy_blasted: hit word 0x0843868D written as a number
-080BF100  chopper_adv_target_launch: hit word 0x0801058A written as a number
-08152218  cart_game_init: the tiles behind the maps, written as gCartTilesPack+0x81F4
-0815B080  old_cart_game_init: the same tiles, written as gCartTilesPack+0x81F4
-08161F48  ring_test_load_bg: the same tiles, written as gCartTilesPack+0x81F4
+# Pool words (ROM address) that the disassembler writes as numbers although a symbol has that value
+# (tools/disasm.py, load_numeric_pool).
+08019E3C  multi_link_open: heap tag 0x081DE8A8
+08019E4C  multi_link_open: heap tag 0x081DE8AC
+08019E64  multi_link_open: heap tag 0x081DE8B4
+080CE7E8  fire_bros_unloaded_hit: hit word 0x0801008C
+080CF5F0  fire_bros_missed_hit: hit word 0x0801018C
+080A635C  mario_hand_good_hit: hit word 0x08014104
+080A63C8  mario_hand_weak_hit: hit word 0x08014004
+080D7C34  thunder_adv_weak_hit: hit word 0x0881848D
+080D68F4  thunder_bros_fizzled_hit: hit word 0x0881828D
+080D6DD0  thunder_bros_strike_all: hit word 0x0881838D
+080D8E04  thunder_adv_enemy_tossed: hit word 0x0881858D
+080D9340  thunder_adv_enemy_blasted: hit word 0x0843868D
+080D9498  thunder_adv_enemy_blasted: hit word 0x0843868D
+080BF100  chopper_adv_target_launch: hit word 0x0801058A

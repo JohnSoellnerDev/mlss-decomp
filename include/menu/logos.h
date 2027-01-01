@@ -7,15 +7,15 @@
 #include "struct/task.h"
 #include "system/task.h"
 
-#define FADE_FRAMES 16
+class LogosDrawTask;
 
-extern void (*gRamDecompressRoutine)(const void *src, void *dst);
+#define FADE_FRAMES 16
 
 /* The logos at the start: Mario and Luigi run into Nintendo's logo, which falls down to them, and fly off,
  * then the developer's logo shows. */
-struct Logos
+class Logos : public Task
 {
-    struct Task task;
+public:
     s8 timer;
     u8 brosMove : 1;
     u8 rest1D   : 7;
@@ -29,31 +29,14 @@ struct Logos
     s32 gravity;
     s32 speedY;
 
-    struct Task *drawTask; /* logos_draw_task_update */
-    struct Sprite *mario;
-    struct Sprite *luigi;
-    struct Sprite *developer; /* its logo */
+    LogosDrawTask *drawTask;
+    Sprite *mario;
+    Sprite *luigi;
+    Sprite *developer; /* its logo */
+
+    Logos(u32 prio, const char *tag);
+    ~Logos();
+    virtual void run();
 };
-
-extern u8 gHeapTagTitleRecord[];
-extern u8 gHeapTagTitleUnpack[];
-
-extern u8 gLogosClass[];
-extern u8 gLogosDrawTaskClass[];
-
-/* logos_destroy, inlined where the logos end. */
-static inline void logos_tear_down(struct Logos *logos, u32 flags)
-{
-    logos->task.vtable = gLogosClass;
-    sprites_free();
-    if (logos->drawTask != NULL)
-        task_remove(logos->drawTask, 3);
-    task_remove(&logos->task, flags);
-}
-
-extern const u8 gHeapTagOptionsMenu[];
-
-struct Logos *logos_init(struct Logos *logos, u32 prio, const u8 *tag);
-void logos_update(struct Logos *logos);
 
 #endif /* GUARD_MENU_LOGOS_H */

@@ -62,10 +62,6 @@ enum Goods
     GOODS_10_COINS = 12
 };
 
-#define GOODS_ID(kind, id)  ((kind) << 7 | (id))
-#define GOODS_KIND(goods)   ((goods) >> 7)
-#define GOODS_NUMBER(goods) ((goods) & 0x7F)
-
 /* Rows of gItemTable (Party.items) */
 #define ITEM_MUSHROOM       0
 #define ITEM_SUPER_MUSHROOM 1
@@ -104,8 +100,7 @@ enum GearList
 };
 
 /* gearList of a menu: the list is open */
-#define GEAR_LIST_OPEN  0x80
-#define GEAR_LIST(menu) ((menu)->gearList & 0x7F)
+#define GEAR_LIST_OPEN 0x80
 
 /* What a piece of gear does besides raising a stat, in the order of the texts of gGearEffectTexts.
  * ActorPart.gearEffect holds these numbers; GearRow.stat1 / stat2, AccessoryRow.stat and BroStats.gearStat
@@ -205,13 +200,13 @@ struct GearEffectText
     u8 filler5[0x8 - 0x5];
 };
 
-extern const struct ItemEntry gItemTable[];
-extern const struct KeyItemEntry gKeyItemTable[];
-extern const struct KeyItemEntry gBeanTable[];
-extern struct GearRow gBadgeTable[];
-extern struct GearRow gPantsTable[];
-extern struct AccessoryRow gAccessoryTable[];
-extern const struct GearEffectText gGearEffectTexts[];
+extern const ItemEntry gItemTable[];
+extern const KeyItemEntry gKeyItemTable[];
+extern const KeyItemEntry gBeanTable[];
+extern GearRow gBadgeTable[];
+extern GearRow gPantsTable[];
+extern AccessoryRow gAccessoryTable[];
+extern const GearEffectText gGearEffectTexts[];
 extern u16 gItemEffects[];
 
 #endif /* GUARD_STRUCT_ITEMS_H */

@@ -5,7 +5,7 @@
 #include "struct/dir.h"
 #include "struct/party.h"
 
-/* The options; the menu for them is struct OptionsMenu. */
+/* The options; the menu for them is class OptionsMenu. */
 struct SaveOpts
 {
     u8 lang      : 3; /* enum Language */
@@ -21,15 +21,16 @@ struct SaveOpts
 struct SaveBro
 {
     u16 room;
-    enum Dir8 dir : 3;
-    u32 rest : 13;
+    u8 dir : 3;
+    u8     : 5;
+    u8 filler3;
     s16 x;
     s16 y;
     s16 z;
     s16 zOffset;
 };
 
-/* What struct Room holds about the bros */
+/* What class Room holds about the bros */
 struct SaveRoom
 {
     u32 cameraFollows : 1;
@@ -48,17 +49,17 @@ struct SaveRoom
 
     u32 keyMask : 10; /* gKeySoundMask */
     u32 rest    : 2;
-    struct SaveBro bros[2];
+    SaveBro bros[2];
 };
 
 /* What a save slot keeps of the game */
 struct SaveData
 {
-    struct SaveRoom room;
-    struct Party party; /* gParty */
-    u32 flags[0xDB];    /* GameVars.flags */
-    u16 vars[0xD4];     /* GameVars.vars16 and vars8 */
-    u32 playTime;       /* Sys.playTime */
+    SaveRoom room;
+    Party party;     /* gParty */
+    u32 flags[0xDB]; /* GameVars.flags */
+    u16 vars[0xD4];  /* GameVars.vars16 and vars8 */
+    u32 playTime;    /* Sys.playTime */
 };
 
 /* SaveSlot.index: its write was broken off */
@@ -69,17 +70,28 @@ struct SaveSlot
     u8 index;  /* 0-2, SAVE_SLOT_BROKEN */
     u8 sum;    /* checksum of data */
     u8 tag[2]; /* "AD" */
-    struct SaveData data;
+    SaveData data;
     u8 tail[4];
+};
+
+/* The second word of a record: a new record is written as a whole word. */
+union RecordPhase
+{
+    u32 word;
+
+    struct
+    {
+        u8 reached; /* the title shows it below the score */
+        u8 unused[2];
+        u8 sum; /* checksum of the bytes before it */
+    } bytes;
 };
 
 /* The record of Mario Bros., which survives a reset in struct ResetInfo and is saved after it */
 struct ScoreRecord
 {
     u32 score;
-    u8 phase; /* reached; the title shows it below the score */
-    u8 unused[2];
-    u8 sum; /* checksum of the bytes before it */
+    RecordPhase phase;
 };
 
 #define DEFAULT_RECORD_SCORE 20000
@@ -91,36 +103,34 @@ struct SaveFile
     u8 magic[6];  /* "MALRPG" */
     u8 slotsUsed; /* bit n: slot n */
     u8 damaged;   /* while loading; bit 0: the header, bit n + 1: slot n */
-    struct SaveOpts opts;
-    struct SaveSlot slots[3];
+    SaveOpts opts;
+    SaveSlot slots[3];
     u8 unused[0x1FF8 - 0x14F8];
-    struct ScoreRecord record;
+    ScoreRecord record;
 };
 
 #define EEPROM_BLOCK_SIZE  8
 #define EEPROM_BLOCK_COUNT 0x400
 #define SAVE_BLOCK_FAILED  0xFFFF /* instead of the next block to write: this one could not be written */
 #define SAVE_SLOT_BLOCKS   0xDF
-#define SAVE_SLOT_FIRST_BLOCK(slot) ((slot) * SAVE_SLOT_BLOCKS + 2)
 
 /* gSaveSlotCtl: save/session state bits. */
 struct SaveCtl
 {
-    u8 sessionOpen : 1; /* the serial buffers (var, flag and anim blocks) are allocated */
-    u16 fromSave   : 1; /* the game was loaded from a save */
-    u16 slot       : 2; /* selected save slot */
-    u8 rest        : 4;
-    u8 filler1;
+    u16 sessionOpen : 1; /* the serial buffers (var, flag and anim blocks) are allocated */
+    u16 fromSave    : 1; /* the game was loaded from a save */
+    u16 slot        : 2; /* selected save slot */
+    u16 rest        : 12;
 };
 
 /* gSaveSlotCtl, read as a whole word or by its bits */
 union SaveSlotCtl
 {
     u32 word;
-    struct SaveCtl bits;
+    SaveCtl bits;
 };
 
 extern u16 gKeySoundMask;
-extern struct SaveFile *gSaveFile;
+extern SaveFile *gSaveFile;
 
 #endif /* GUARD_STRUCT_SAVE_FILE_H */

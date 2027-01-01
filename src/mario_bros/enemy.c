@@ -13,6 +13,10 @@
 #include "mario_bros/song.h"
 #include "mario_bros/sprite_list.h"
 
+/* ==========================================================================
+ * Pipes, the edges of the field and points
+ * ========================================================================== */
+
 /* Battle: an enemy that has left the field comes out of a pipe again after a while. */
 void mb_enemy_gone(struct MbActor *actor)
 {
@@ -30,6 +34,7 @@ void mb_enemy_set_spawn_pos(struct MbActor *actor)
     u16 kind = actor->kind;
 
     actor->y = 300 << 8;
+
     if (kind == ACTOR_COIN || kind == ACTOR_FREEZIE)
         actor->x = gPipeStartXWide[actor->goesRight];
     else
@@ -78,7 +83,6 @@ s32 mb_wrap_x(s32 x, s32 vx)
         x += FIELD_WIDTH << 8;
     if (x >= (FIELD_WIDTH - FIELD_MARGIN) << 8)
         x -= FIELD_WIDTH << 8;
-
     return x;
 }
 
@@ -128,6 +132,10 @@ void mb_enemy_splash(struct MbActor *actor)
         gMb.effects[index]->fromRight = actor->fromRight;
 }
 
+/* ==========================================================================
+ * Other actors in the way
+ * ========================================================================== */
+
 /* The first other actor in the way of this one (index in gMb.actors), NO_ACTOR if there is none. When both
  * stand at the same place this one is pushed back a little. The game runs a copy of it in RAM
  * (MbGame.findOverlap). */
@@ -141,6 +149,7 @@ u8 mb_enemy_find_overlap(struct MbActor *actor)
     u8 h = actor->boxH;
     u8 i;
 
+    /* the other actors are checked one by one */
     for (i = 0; i < ACTOR_COUNT; i++)
     {
         if (i != index)
@@ -148,6 +157,7 @@ u8 mb_enemy_find_overlap(struct MbActor *actor)
             struct MbActor *other = gMb.actors[i];
             u32 kind = other->kind;
 
+            /* fireballs, icicles and flames are not in the way */
             if (!other->untouchable && kind != ACTOR_FIREBALL && kind != ACTOR_ICICLE && kind != ACTOR_FLAME)
             {
                 s32 reachY = h + other->boxH;
@@ -155,11 +165,14 @@ u8 mb_enemy_find_overlap(struct MbActor *actor)
 
                 if (distance < 0)
                     distance = -distance;
+
+                /* at the same height: now the distance along the floor counts */
                 if (distance <= reachY)
                 {
                     s32 reachX = w + other->boxW;
                     s32 otherX = other->x + (other->boxX << 8);
 
+                    /* a shell counts the distance both ways */
                     if (actor->kind == ACTOR_SHELL && kind != ACTOR_SHELL)
                     {
                         distance = x - otherX;
@@ -168,11 +181,13 @@ u8 mb_enemy_find_overlap(struct MbActor *actor)
                     }
                     else
                     {
+                        /* the other must be ahead of it: to the right, or to the left when it walks left */
                         distance = otherX - x;
                         if (!goesRight)
                             distance = x - otherX;
                     }
 
+                    /* in front of it and close: it is in the way */
                     if (distance > 0)
                     {
                         if (distance >> 8 <= reachX)
@@ -180,6 +195,7 @@ u8 mb_enemy_find_overlap(struct MbActor *actor)
                     }
                     else if (distance == 0)
                     {
+                        /* at the same place this one is pushed back by 3 */
                         if (!goesRight)
                             actor->x += 3;
                         else
@@ -188,6 +204,7 @@ u8 mb_enemy_find_overlap(struct MbActor *actor)
                         return i;
                     }
 
+                    /* across the ring: the other one is moved a whole turn of the field, and checked again */
                     if (x <= otherX)
                         x += FIELD_WIDTH << 8;
                     else
@@ -196,6 +213,7 @@ u8 mb_enemy_find_overlap(struct MbActor *actor)
                     distance = otherX - x;
                     if (!goesRight)
                         distance = x - otherX;
+
                     if (distance > 0)
                     {
                         if (distance >> 8 <= reachX)
@@ -218,6 +236,10 @@ u8 mb_enemy_find_overlap(struct MbActor *actor)
     return NO_ACTOR;
 }
 
+/* ==========================================================================
+ * The POW block and catching a player
+ * ========================================================================== */
+
 /* The player has hit the POW block: what stands on a floor is shaken. */
 void mb_actor_pow(struct MbActor *actor, u8 player)
 {
@@ -238,6 +260,7 @@ void mb_actor_pow(struct MbActor *actor, u8 player)
     {
         if (actor->kind == ACTOR_COIN)
         {
+            /* in a battle the coin jumps up; otherwise the player who hit the block takes it */
             if (gMbGameKind == GAME_BATTLE)
             {
                 actor->vy = -0x200;
@@ -257,6 +280,7 @@ void mb_actor_pow(struct MbActor *actor, u8 player)
     }
     else if (actor->kind == ACTOR_TRASH_CAN)
     {
+        /* a trash can reacts to the POW block even when nothing is shaken */
         actor->onPow(actor);
     }
 }
@@ -274,6 +298,7 @@ void mb_enemy_catch_player(struct MbPlayer *player, struct MbActor *actor)
     }
     else
     {
+        /* Bowser, and a freezie that is stopped or melting, do not react to a player */
         if (actor->kind == ACTOR_BOWSER)
             return;
         if (actor->kind == ACTOR_FREEZIE && (actor->state == FREEZIE_STOP || actor->state == FREEZIE_MELT))
@@ -294,11 +319,17 @@ void mb_enemy_catch_player(struct MbPlayer *player, struct MbActor *actor)
                 actor->hFlip = false;
         }
 
+        /* the laugh lasts 60 steps */
         actor->timer = 60;
     }
 
+    /* then the actor goes into its taunt state */
     actor->state = actor->tauntState;
 }
+
+/* ==========================================================================
+ * Kicking enemies off the field and their fall
+ * ========================================================================== */
 
 /* A player kicks it off the field. With the last enemy the stage is cleared; the last but one makes it
  * faster. */
@@ -308,14 +339,18 @@ void mb_enemy_kick(u8 index, u8 toRight)
     u16 kind = gMb.actorKinds[index];
     u16 i;
 
+    /* the other kinds of actor are not kicked */
     if (kind > ACTOR_FREEZIE)
         return;
+
+    /* these react to the POW block instead of a kick */
     if (kind > ACTOR_SPINY)
     {
         actor->onPow(actor);
         return;
     }
 
+    /* the kick throws it to the right or the left, as the player kicks */
     if (kind == ACTOR_SHELL)
     {
         if (toRight)
@@ -331,16 +366,21 @@ void mb_enemy_kick(u8 index, u8 toRight)
             actor->vx = -0x280;
     }
 
+    /* it jumps up and cannot be hit while it falls */
     actor->vy = -0x200;
     actor->inAir = true;
     actor->untouchable = true;
     actor->kicked = 1;
     actor->state = actor->kickedState;
 
+    /* in a battle the kick is all; the count of targets is for a stage */
     if (gMbGameKind == GAME_BATTLE)
         return;
 
+    /* one enemy less to kick in a stage */
     gMb.game->targetsLeft--;
+
+    /* one left: the last enemy is told */
     if (gMb.game->targetsLeft == 1)
     {
         for (i = 0; i < ACTOR_COUNT; i++)
@@ -358,6 +398,7 @@ void mb_enemy_kick(u8 index, u8 toRight)
     }
     else if (gMb.game->targetsLeft == 0)
     {
+        /* the last enemy is gone: the players still in play finish the stage */
         i = 0;
 
         for (index = 0; index <= gMb.game->playerMax; index++)
@@ -373,8 +414,11 @@ void mb_enemy_kick(u8 index, u8 toRight)
         }
 
         gMb.game->timer = 0;
+
+        /* the stage is cleared only when every player has finished */
         if (i >= gMb.game->playerMax + 1)
             gMb.phase = CLASSIC_CLEARED;
+
         m4a_song_start(SONG_CLEARED);
     }
 }
@@ -387,6 +431,7 @@ void mb_actor_fall_out(struct MbActor *actor, u8 nextState)
     s32 vx = actor->vx;
     s32 vy = actor->vy;
 
+    /* the sideways speed goes back to zero, by 8 each step */
     if (vx < 0)
     {
         vx += 8;
@@ -400,6 +445,7 @@ void mb_actor_fall_out(struct MbActor *actor, u8 nextState)
             vx = 0;
     }
 
+    /* it falls faster each step; the field wraps around sideways */
     vy += ENEMY_GRAVITY;
     x = mb_wrap_x(x, vx);
     y += vy;
@@ -408,6 +454,7 @@ void mb_actor_fall_out(struct MbActor *actor, u8 nextState)
     actor->vx = vx;
     actor->vy = vy;
 
+    /* under the bottom of the field: a splash */
     if (y > 496 << 8)
     {
         mb_enemy_splash(actor);
@@ -451,7 +498,6 @@ void mb_actor_spin(struct MbActor *actor)
 /* Draws it turned: the matrices 16 to 23 are the eighths of a turn. */
 void mb_actor_draw_spinning(struct MbActor *actor)
 {
-    struct MbSprite sprite;
     s32 y = (actor->y >> 8) - gMb.scroll[1].y - 8;
 
     if (y < -32)
@@ -460,6 +506,8 @@ void mb_actor_draw_spinning(struct MbActor *actor)
         return;
 
     {
+        struct MbSprite sprite;
+
         sprite.x = mb_screen_x(actor->x - (8 << 8));
         sprite.y = y;
         sprite.palette = actor->palette;
@@ -473,27 +521,44 @@ void mb_actor_draw_spinning(struct MbActor *actor)
 }
 
 /* For the states in which nothing happens */
-void mb_actor_no_step(struct MbActor *actor)
-{
-}
+void mb_actor_no_step(struct MbActor *actor) {}
+
+/* ==========================================================================
+ * Enemies going into a lower pipe
+ * ========================================================================== */
 
 /* Has it come to the mouth of a lower pipe, on the side to which it goes? */
 bool mb_enemy_at_lower_pipe(struct MbActor *actor)
 {
     s16 y = actor->y >> 8;
 
+    /* only on the floor, low down, and while it moves */
     if (actor->vx != 0 && y > 447 && !actor->inAir)
     {
         s16 x = actor->x >> 8;
         u8 goesRight = actor->goesRight;
         u8 cell;
 
+        /* the cell in front of it, on the side it walks to */
         if (goesRight)
             x += 16;
+
         cell = gMb.game->tileKindAt(x, y);
-        if ((CELL_IS_PIPE_MOUTH(cell, CELL_RIGHT_PIPE)) && goesRight)
+
+        /* the mouth of a right pipe, for one that walks right */
+        if ((cell == CELL_RIGHT_PIPE + 2 || cell == CELL_RIGHT_PIPE + 3 || cell == CELL_RIGHT_PIPE + 13 ||
+             cell == CELL_RIGHT_PIPE + 33 || cell == CELL_RIGHT_PIPE + 34 || cell == CELL_RIGHT_PIPE + 35 ||
+             cell == CELL_RIGHT_PIPE + 74 || cell == CELL_RIGHT_PIPE + 75 || cell == CELL_RIGHT_PIPE + 85 ||
+             cell == CELL_RIGHT_PIPE + 105 || cell == CELL_RIGHT_PIPE + 106 ||
+             cell == CELL_RIGHT_PIPE + 107) &&
+            goesRight)
             return true;
-        if ((CELL_IS_PIPE_MOUTH(cell, CELL_LEFT_PIPE)) && !goesRight)
+
+        if ((cell == CELL_LEFT_PIPE + 2 || cell == CELL_LEFT_PIPE + 3 || cell == CELL_LEFT_PIPE + 13 ||
+             cell == CELL_LEFT_PIPE + 33 || cell == CELL_LEFT_PIPE + 34 || cell == CELL_LEFT_PIPE + 35 ||
+             cell == CELL_LEFT_PIPE + 74 || cell == CELL_LEFT_PIPE + 75 || cell == CELL_LEFT_PIPE + 85 ||
+             cell == CELL_LEFT_PIPE + 105 || cell == CELL_LEFT_PIPE + 106 || cell == CELL_LEFT_PIPE + 107) &&
+            !goesRight)
             return true;
     }
 
@@ -521,5 +586,6 @@ bool mb_enemy_enter_pipe(struct MbActor *actor)
 
     if (x < 12 << 8 || x > 244 << 8)
         return true;
+
     return false;
 }

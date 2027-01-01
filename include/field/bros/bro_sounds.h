@@ -49,11 +49,4 @@ enum BroSound
     SOUND_THUNDER_THROW = 0x9A
 };
 
-/* When the player tries to switch from one bro to the other */
-#define SOUND_SWITCH_BRO(room) (room->leader == LEADER_MARIO ? 0x1B : 9)
-
-#define HAND_SOUND_CHARGE(bro) ((bro)->index == 0 ? SOUND_FIRE_CHARGE : SOUND_THUNDER_CHARGE)
-#define HAND_SOUND_READY(bro)  ((bro)->index == 0 ? SOUND_FIRE_READY : SOUND_THUNDER_READY)
-#define HAND_SOUND_THROW(bro)  ((bro)->index == 0 ? SOUND_FIRE_THROW : SOUND_THUNDER_THROW)
-
 #endif /* GUARD_FIELD_BROS_BRO_SOUNDS_H */

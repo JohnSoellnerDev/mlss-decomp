@@ -24,7 +24,7 @@ struct DispEntry
     s16 tiles : 14;
     u16 srcOffset; /* where in the unpacked data the copy starts */
     void *dst;
-    struct UnpackJob job;
+    UnpackJob job;
 };
 
 /* DispEntry.mode */
@@ -32,39 +32,38 @@ struct DispEntry
 #define UPLOAD_CPU  1
 #define UPLOAD_DMA  2
 
-/* The numbers of a flight (battle/bros/flee.c): the heroes run while A and B are pressed, lose coins on the
- * way and stumble now and then */
-struct FleeTuning
+/* BattleWork.scratch in a flight (battle/bros/flee.cpp): the heroes run while A and B are pressed, lose
+ * coins on the way and stumble now and then */
+enum FleeScratch
 {
-    s32 speedFactor;    /* 3 if the hero is at least as fast as the enemies' average, else 2 */
-    s32 speedRatio;     /* the hero's speed over the enemies', 1-4 (not used) */
-    s32 coinDelay;      /* frames between two coins, */
-    s32 coinDelayRange; /* plus a random number below this */
+    FLEE_SPEED_FACTOR,     /* 3 if the hero is at least as fast as the enemies' average, else 2 */
+    FLEE_SPEED_RATIO,      /* the hero's speed over the enemies', 1-4 (not used) */
+    FLEE_COIN_DELAY,       /* frames between two coins, */
+    FLEE_COIN_DELAY_RANGE, /* plus a random number below this */
 
-    s32 stumbleFrames; /* length of a stumble, */
-    s32 stumbleStep;   /* plus 0-2 times this */
-    s32 stumbleCoins;  /* coins lost in it */
-    u8 filler1C[0x28 - 0x1C];
+    FLEE_STUMBLE_FRAMES, /* length of a stumble, */
+    FLEE_STUMBLE_STEP,   /* plus 0-2 times this */
+    FLEE_STUMBLE_COINS,  /* coins lost in it */
 
-    s32 runBase; /* how far a button press gets the hero */
-    s32 runRandom;
+    FLEE_RUN_BASE = 10, /* how far a button press gets the hero */
+    FLEE_RUN_RANDOM
 };
 
 /* A hero's six stats (the 16-bit bit-fields store the value before working out the address, as the
  * game does) */
 struct LevelUpStats
 {
-    u16 hp     : 16;
-    u16 bp     : 16;
-    u16 pow    : 16;
-    u16 def    : 16;
-    u16 speed  : 16;
-    u16 stache : 16;
+    u32 hp     : 16;
+    u32 bp     : 16;
+    u32 pow    : 16;
+    u32 def    : 16;
+    u32 speed  : 16;
+    u32 stache : 16;
 };
 
 union LevelUpStatList
 {
-    struct LevelUpStats stat;
+    LevelUpStats stat;
     u16 list[6];
 };
 
@@ -73,16 +72,16 @@ union LevelUpStatList
 /* gWorkBuf: the memory of a battle besides struct World */
 struct BattleWork
 {
-    struct ActorPart parts[8];          /* World.slots */
-    struct Actor fixedObjs[8];          /* taken by number: the slots 8-15 of the scripts (WORK_SLOT_ACTOR) */
-    struct Actor objPool[16];           /* actor_spawn */
-    struct TaskNode tasks[72];          /* World.taskFree */
-    struct SpriteNode spriteNodes[128]; /* World.nodePool, also the number popups */
-    struct DrawNode drawNodes[16];      /* World.nodeFree */
+    ActorPart parts[8];          /* World.slots */
+    Actor fixedObjs[8];          /* taken by number: the slots 8-15 of the scripts */
+    Actor objPool[16];           /* actor_spawn */
+    TaskNode tasks[72];          /* World.taskFree */
+    SpriteNode spriteNodes[128]; /* World.nodePool, also the number popups */
+    DrawNode drawNodes[16];      /* World.nodeFree */
 
-    struct PartTemplate templates[6]; /* of the enemies in World.slots 0-5 */
-    struct BlockListEntry blocks[48];
-    struct DispEntry uploads[16];
+    PartTemplate templates[6]; /* of the enemies in World.slots 0-5 */
+    BlockListEntry blocks[48];
+    DispEntry uploads[16];
     u16 oamRows[64][5]; /* y, attr0, x, attr1 with the layer bits, tile */
     u16 frameLists[0x44];
     u16 savedPalettes[32][16];
@@ -100,33 +99,26 @@ struct BattleWork
         } tiles;
     } lines;
 
-    struct Vec3 points[32]; /* World.pointCount of them */
+    Vec3 points[32]; /* World.pointCount of them */
 
-    struct FleeTuning flee; /* shares its place with the tiles (WORK_TILES) */
-    u8 tiles[0x39A0 - sizeof(struct FleeTuning)];
+    s32 scratch[0x39A0 / 4]; /* for the flight, the tiles of World.tileBank and the map of the page turn */
 
     union
     {
-        union LevelUpStatList stats;
-        struct WipeCircle wipeCircle; /* of the game over wipe */
-    } before;                         /* the level-up */
+        LevelUpStatList stats;
+        WipeCircle wipeCircle; /* of the game over wipe */
+    } before;                  /* the level-up */
 
-    union LevelUpStatList after;
-    union LevelUpStatList gains;
+    LevelUpStatList after;
+    LevelUpStatList gains;
     u8 bonusDigits[BONUS_DIGIT_COUNT]; /* the bonus roulette */
     u16 beatenIds[4]; /* gPartTemplates index of each kind of enemy beaten (World.beatenKinds) */
     u8 beatenCounts[4];
-    u8 rewardCounts[4];                    /* of each item won */
-    u16 rewards[4];                        /* World.status.count of them: kind << 7 | index, sorted */
-    void (*savedState)(struct TaskNode *); /* the battle state to go back to */
+    u8 rewardCounts[4];             /* of each item won */
+    u16 rewards[4];                 /* World.iconCount of them: kind << 7 | index, sorted */
+    void (*savedState)(TaskNode *); /* the battle state to go back to */
 };
 
-/* 0x39A0 bytes for tiles; World.tileBank starts at the first 32-byte boundary in it */
-#define WORK_TILES ((u8 *)&gWorkBuf->flee)
-
-/* The object of slot 8-15 of the scripts; slots 0-7 are WORLD_SLOT_ACTOR */
-#define WORK_SLOT_ACTOR(idx) (gWorkBuf->fixedObjs + (idx) - 8)
-
-extern struct BattleWork *gWorkBuf;
+extern BattleWork *gWorkBuf;
 
 #endif /* GUARD_STRUCT_BATTLE_WORK_H */

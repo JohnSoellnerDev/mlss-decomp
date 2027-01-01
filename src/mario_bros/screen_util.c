@@ -61,6 +61,7 @@ void mb_reset_scroll(void)
 void mb_fade_to_stage(u8 stage)
 {
     gMb.bldy++;
+
     if (gMb.bldy & 0x20)
     {
         gMb.bldy = 31;

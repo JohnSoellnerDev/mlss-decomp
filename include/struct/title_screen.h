@@ -8,11 +8,14 @@
 struct Sprite;
 
 /* Task that draws the title screen's sprites and the record of Mario Bros. */
-struct TitleRecord
+class TitleRecord : public Task
 {
-    struct Task task;
+public:
     u8 score[6]; /* decimal digits, the first is the highest */
     u8 phase[2];
+
+    TitleRecord(u8 prio, const char *tag, u32 score, u8 phase);
+    virtual void run();
 };
 
 /* A part of the title that flies in and grows; then a table makes it wobble. */
@@ -116,16 +119,13 @@ enum TitleIconAnim
     TITLE_ICON_GOES /* another entry was chosen, whose picture comes next */
 };
 
-#define TITLE_ICON_ANIM(entry, step) ((entry) * 3 + (step))
+/* TitleScreen(): with the intro, or at the menu with the cursor on an entry (enum TitleMenu) */
+#define TITLE_WITH_INTRO 0
 
-/* title_init: with the intro, or at the menu with the cursor on an entry (enum TitleMenu) */
-#define TITLE_WITH_INTRO      0
-#define TITLE_AT_ENTRY(entry) ((entry) + 1)
-
-/* The title screen with the main menu: the game, Mario Bros. and the options (title_init). */
-struct TitleScreen
+/* The title screen with the main menu: the game, Mario Bros. and the options (TitleScreen()). */
+class TitleScreen : public Task
 {
-    struct Task task;
+public:
     s8 timer;
     u8 iconAnim : 2; /* 0: comes, 1: rests, 2: goes */
     u8 fadeNext : 2; /* index of the state after TITLE_FADE_IN */
@@ -138,7 +138,7 @@ struct TitleScreen
     s32 heroY;
     s16 heroSpeedX;
     s16 heroSpeedY;
-    struct TitleZoom zooms[3]; /* BG2, TITLE_ZOOM1 and TITLE_ZOOM2 */
+    TitleZoom zooms[3]; /* BG2, TITLE_ZOOM1 and TITLE_ZOOM2 */
 
     s16 promptSpeed;
     u8 filler5E[2];
@@ -153,12 +153,18 @@ struct TitleScreen
     u16 frame;             /* since the hero's last step began */
     u8 filler88[0x94 - 0x88];
 
-    struct BgAffineSrc affSrc; /* BG2 */
-    struct BgAffineDst affDst;
-    struct TitleRecord *record;
+    BgAffineSrc affSrc; /* BG2 */
+    BgAffineDst affDst;
+    TitleRecord *record;
     s8 cursor;
     u8 fillerBD[3];
-    struct Sprite *sprites[9]; /* enum TitleSprite */
+    Sprite *sprites[9]; /* enum TitleSprite */
+
+    TitleScreen(u32 prio, const char *tag, u32 mode);
+    ~TitleScreen();
+    virtual void run();
+    void end_intro();
+    void show_menu(u32 entry);
 };
 
 #endif /* GUARD_STRUCT_TITLE_SCREEN_H */

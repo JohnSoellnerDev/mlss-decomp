@@ -2,6 +2,7 @@
 # KIND: thumb/arm = function, data = ROM data, ram = EWRAM/IWRAM variable,
 # label = a place inside a function that other code refers to,
 # number = not an address: a number the linker gives (the C takes the address of the symbol)
+# The flag fixed: the source gives the address as a number
 00000000 gMaxLines number
 00000020 gNumMusicPlayers number
 03000000 gMultiBootRequiredData ram

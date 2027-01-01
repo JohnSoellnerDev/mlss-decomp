@@ -14,7 +14,7 @@ struct SpriteEntry
     u32 animSetId    : 9;
     u32              : 1;
     u32 allDirsDrawn : 1; /* no direction is another one mirrored */
-    unsigned dirMode : 2; /* directions it can face; 0: one, 1: four, 2 and 3: eight */
+    u8 dirMode       : 2; /* directions it can face; 0: one, 1: four, 2 and 3: eight */
     u32 unpacked     : 1; /* its tiles are not packed */
 };
 
@@ -25,55 +25,38 @@ union TileArchive
     u8 data[1];
 };
 
-/* The animation sets have no padding: a number of 16 bits is a pair of bytes */
-#define READ_U16(bytes) ((bytes)[0] | ((bytes)[1] << 8))
-
-struct AnimSet
+/* The parts of an animation set. The sets are read byte by byte; what is longer than a byte has its low
+ * byte first. */
+enum AnimSetPart
 {
-    u8 cellsOffset[2];   /* the cells (struct CellTable) start that many bytes before the set */
-    u8 tileMapOffset[2]; /* the same for its tile map; 0: sprite_make_tile_map makes it */
-    u8 tileCount[2]; /* the low 9 bits: all of its tiles, the others: most tiles of a cell; both minus 1 */
-    u8 maxParts;     /* the low 7 bits: most parts of a cell, minus 1; bit 7: has 256 colours */
-    u8 animCount;
-    u8 anims[1][2]; /* offsets from the start of the set */
+    SET_CELLS = 0,      /* 2 bytes: the cells start that many bytes before the set */
+    SET_TILE_MAP = 2,   /* 2 bytes: the same for its tile map; 0: sprite_make_tile_map makes it */
+    SET_TILE_COUNT = 4, /* 9 bits: all of its tiles, 7 bits: most tiles of a cell; both minus 1 */
+    SET_MAX_PARTS = 6,  /* the low 7 bits: most parts of a cell, minus 1; bit 7: has 256 colours */
+    SET_ANIM_COUNT = 7,
+    SET_ANIMS = 8 /* 2 bytes each: where the animation starts, from the start of the set */
 };
-
-#define ANIM_SET_TILES(set) (((set)->tileCount[0] | (((set)->tileCount[1] & 1) << 8)) + 1)
-#define ANIM_SET_PARTS(set) (((set)->maxParts & 0x7F) + 1)
 
 /* An animation is the number of its frames, then the cell and the duration (in 1/60 s) of each. Without
  * frames it is another one mirrored: the next byte has its number (ANIM_MIRRORED) and the ANIM_FLIP bits. */
-#define ANIM_FRAME(frame) ((frame) * 2 + 1)
-#define ANIM_MIRRORED     0x3F
-#define ANIM_FLIP_X       0x40
-#define ANIM_FLIP_Y       0x80
-#define ANIM_FLIP         (ANIM_FLIP_X | ANIM_FLIP_Y)
+#define ANIM_MIRRORED 0x3F
+#define ANIM_FLIP_X   0x40
+#define ANIM_FLIP_Y   0x80
+#define ANIM_FLIP     (ANIM_FLIP_X | ANIM_FLIP_Y)
 
-struct CellTable
+/* The cells of a set: how many there are, then 2 bytes for each: where it starts, from the start of this
+ * table. A cell with turned parts has these before the parts: */
+enum CellAffinePart
 {
-    u8 count;
-    u8 cells[1][2]; /* offsets from the start of the table */
+    AFFINE_ROTATION = 0, /* 2 bytes each */
+    AFFINE_SCALE_X = 2,
+    AFFINE_SCALE_Y = 4,
+    AFFINE_SIZE = 6
 };
 
-#define ANIM_SET_CELLS(set) ((const struct CellTable *)((const u8 *)(set) - READ_U16((set)->cellsOffset)))
+extern const SpriteEntry *const gSpriteTables[]; /* the banks' tables of sprites */
 
-/* The data of an animation and of a cell */
-#define ANIM_SET_ANIM(set, id) ((u8 *)(set) + READ_U16(*((set)->anims + (id))))
-#define CELL_DATA(table, cell) ((u8 *)(table) + READ_U16(*((table)->cells + (cell))))
-
-/* How some parts of a cell are turned */
-struct CellAffine
-{
-    u8 rotation[2];
-    u8 scaleX[2];
-    u8 scaleY[2];
-} __attribute__((packed));
-
-extern const u32 gSpriteTables[]; /* addresses of the banks' sprite tables */
-
-#define SPRITE_ENTRY(bank, index) ((const struct SpriteEntry *)(gSpriteTables[bank] + ((index) << 2)))
-
-extern const union TileArchive *const gTileArchives[];
+extern const TileArchive *const gTileArchives[];
 extern u16 **gSpritePalettes[];
 extern u16 **gSpritePalettesBright[];
 

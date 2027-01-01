@@ -4,25 +4,30 @@
 #include "global.h"
 #include "struct/dir.h"
 
-struct FieldMap;
-struct FieldObj;
+class Bro;
+class FieldMap;
+class FieldObj;
+struct MapTile;
+struct RoomZone;
+struct RoomZoneTable;
 struct Sprite;
 
 /* Water that a bro spits out (Room.shots). It flies until it hits an object or a wall; its position,
- * boxes and side bits work like those of struct FieldObj. */
-struct WaterShot
+ * boxes and side bits work like those of class FieldObj. */
+class WaterShot
 {
-    u8 slot        : 3; /* its place in Room.shots */
-    u8 kind        : 3; /* TOOL_SPRAY, TOOL_SPIT: flies; TOOL_SPIT_ALL: stands in front of the bro */
-    u8 active      : 1;
-    u32 depthLayer : 4;
-    enum Dir8 dir : 3;
-    u8 onUpperFloor : 1;
-    u8 solid        : 1; /* objects and walls push it back out */
+public:
+    u32 slot         : 3; /* its place in Room.shots */
+    u32 kind         : 3; /* TOOL_SPRAY, TOOL_SPIT: flies; TOOL_SPIT_ALL: stands in front of the bro */
+    u32 active       : 1;
+    u32 depthLayer   : 4;
+    u32 dir          : 3;
+    u32 onUpperFloor : 1;
+    u32 solid        : 1; /* objects and walls push it back out */
 
     /* 0x02 */
-    unsigned objSides : 4; /* the sides an object was hit on */
-    u8 tileSides      : 4; /* and a wall */
+    u16 objSides  : 4; /* the sides an object was hit on */
+    u16 tileSides : 4; /* and a wall */
     u8 filler3[5];
 
     s32 posX; /* 0x08 */
@@ -50,9 +55,31 @@ struct WaterShot
     s8 startFrame; /* 0x3E: animation frame it starts with (wrapped to the animation's length) */
     u8 filler3F;
 
-    struct FieldMap *map; /* 0x40: the map it flies over (field_map_tile_at) */
-    struct Sprite *sprite;
-    struct FieldObj *owner; /* 0x48: the bro who spat it */
+    FieldMap *map; /* 0x40: the map it flies over (FieldMap::tile_at) */
+    Sprite *sprite;
+    Bro *owner; /* 0x48: the bro who spat it */
+
+    WaterShot(u32 slot);
+
+    /* Starting and ending its flight */
+    void start(u32 kind, Bro *bro, s32 frame);
+    void end();
+
+    /* Moving it */
+    void step(FieldObj **list, u32 count);
+    void store_previous();
+    void resolve_contacts(FieldObj **list, s32 count);
+    u8 stop_at_tiles();
+    void settle_on_tiles();
+
+    /* The map and the zones it meets */
+    MapTile *tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, s32 *blockTop);
+    RoomZone *find_zone(RoomZoneTable *table);
+
+    /* Its sprite */
+    void create_sprite();
+    void update_priority();
+    void place_sprite(s16 camX, s16 camY);
 };
 
 #endif /* GUARD_STRUCT_WATER_SHOT_H */

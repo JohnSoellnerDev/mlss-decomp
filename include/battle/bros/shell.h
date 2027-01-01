@@ -5,15 +5,6 @@
 
 struct Actor;
 
-u32 shell_start_bouncing(struct Actor *self);
-void shell_kick_at_enemy(struct Actor *self);
-void shell_fly_to_enemy(struct Actor *self);
-void shell_fly_to_bro(struct Actor *self);
-void shell_wait(struct Actor *self);
-s32 shell_contact_jump(struct Actor *body, struct Actor *other, s32 face);
-s32 shell_contact_hurt(struct Actor *body, struct Actor *partner, s32 face);
-void shell_withdraw(struct Actor *self);
-void shell_lie(struct Actor *self);
-void shell_lie_wait(struct Actor *self);
+u32 shell_start_bouncing(Actor *self);
 
 #endif /* GUARD_BATTLE_BROS_SHELL_H */

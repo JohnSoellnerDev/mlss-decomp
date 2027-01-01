@@ -5,17 +5,6 @@
 
 struct Actor;
 
-void dry_bones_toss_head_approach(struct Actor *obj);
-void dry_bones_toss_head_release(struct Actor *obj);
-void thrown_head_fly(struct Actor *obj);
-s32 thrown_head_hit_by_jump(struct Actor *target, struct Actor *attacker, s32 face);
-s32 thrown_head_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 face);
-void thrown_head_wait(struct Actor *obj);
-void thrown_head_return(struct Actor *obj);
-void thrown_head_stop(struct Actor *obj);
-void dry_bones_toss_head_end(struct Actor *obj);
-void dry_bones_toss_head_aim(struct Actor *obj);
-s32 dry_bones_toss_head(struct Actor *obj);
-void dry_bones_toss_head_swing(struct Actor *obj);
+s32 dry_bones_toss_head(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_DRY_BONES_H */

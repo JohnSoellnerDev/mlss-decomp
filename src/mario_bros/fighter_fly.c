@@ -10,6 +10,10 @@
 #include "mario_bros/song.h"
 #include "mario_bros/sprite_list.h"
 
+/* ==========================================================================
+ * The fly's speed and colour
+ * ========================================================================== */
+
 void mb_fly_set_speed(struct MbActor *actor)
 {
     u8 anger = actor->anger;
@@ -42,14 +46,20 @@ void mb_fly_set_palette(struct MbActor *actor)
     actor->palette = gFlyPalettes[anger];
 }
 
+/* ==========================================================================
+ * Hit from below and by the POW block
+ * ========================================================================== */
+
 /* The floor below the fly is hit at a cell of the bump: it falls on its back to the side of the bump. A fly
  * that already lies there gets on its feet again. */
 void mb_fly_bump(struct MbActor *actor, u8 cell)
 {
+    /* the first hit knocks it on its back; it stays there for a while */
     if (!actor->onBack)
     {
         actor->state = FLY_KNOCKED_OVER;
 
+        /* the lying time is shorter in later stages */
         if (gMb.level < LEVEL_SHORT_REST)
             actor->timer = 388;
         else
@@ -60,6 +70,7 @@ void mb_fly_bump(struct MbActor *actor, u8 cell)
         actor->tile = 0x1B2;
         actor->frame = 0;
 
+        /* it slides away from the side of the bump */
         if (cell >= CELL_BUMP_LEFT && cell <= CELL_BUMP_LEFT + 1)
         {
             actor->vx = -0x80;
@@ -74,6 +85,7 @@ void mb_fly_bump(struct MbActor *actor, u8 cell)
         }
         else
         {
+            /* on a plain floor it slides back the way it came */
             if (actor->vx < 0)
                 actor->vx = 0x80;
             else
@@ -86,11 +98,13 @@ void mb_fly_bump(struct MbActor *actor, u8 cell)
     }
     else
     {
+        /* a hit on its back turns it up: it gets on its feet */
         actor->state = FLY_TURNED_UP;
         actor->vy = -0xE0;
         actor->onBack = false;
         actor->tile = 0x1AE;
 
+        /* it gets up facing away from the bump */
         if (cell >= CELL_BUMP_LEFT && cell <= CELL_BUMP_LEFT + 1)
         {
             actor->hFlip = false;
@@ -106,11 +120,13 @@ void mb_fly_bump(struct MbActor *actor, u8 cell)
             actor->hFlip = actor->goesRight;
         }
 
+        /* its speed and colour are set again */
         mb_fly_set_speed(actor);
         mb_fly_set_palette(actor);
         actor->frame = 1;
     }
 
+    /* in the air again; the timers start afresh */
     actor->inAir = true;
     actor->frameTimer = 0;
     actor->untouchable = false;
@@ -128,6 +144,8 @@ void mb_fly_on_bump(struct MbActor *actor)
     mb_fly_bump(actor, gMb.game->tileKindAt(x, y));
 }
 
+/* The POW block turns the fly over like a bump does. The first hit knocks it on its back, the next one
+ * gets it up. */
 void mb_fly_on_pow(struct MbActor *actor)
 {
     if (!actor->onBack)
@@ -153,12 +171,12 @@ void mb_fly_on_pow(struct MbActor *actor)
     }
     else
     {
+        /* the second hit: it gets back on its feet, facing the way it walks */
         actor->state = FLY_TURNED_UP;
         actor->vy = -0xE0;
         actor->onBack = false;
         actor->tile = 0x1AE;
         actor->hFlip = actor->goesRight;
-
         mb_fly_set_speed(actor);
         mb_fly_set_palette(actor);
         actor->frame = 1;
@@ -168,6 +186,10 @@ void mb_fly_on_pow(struct MbActor *actor)
     actor->frameTimer = 0;
 }
 
+/* ==========================================================================
+ * Landing on the floor
+ * ========================================================================== */
+
 /* Lands the fly: moves it to the top of the floor under its feet and returns true; false when there is only
  * air. */
 bool mb_fly_land(struct MbActor *actor)
@@ -176,25 +198,31 @@ bool mb_fly_land(struct MbActor *actor)
     s32 y = actor->y;
     u8 cell;
 
+    /* the floor is looked for just below the feet */
     y += 15 << 8;
-    x = (x >> 8) + 8;
 
+    x = (x >> 8) + 8;
     cell = gMb.game->tileKindAt(x, y >> 8);
-    if (CELL_IS_BACKGROUND(cell) || cell == CELL_AIR)
+
+    /* the air and the background: no floor here */
+    if ((cell >= CELL_BACKGROUND && cell <= CELL_BACKGROUND_LAST) || cell == CELL_AIR)
     {
         actor->inAir = true;
         return false;
     }
 
-    if (CELL_IS_BUMP(cell))
+    /* a bump under its feet knocks it over */
+    if (cell >= CELL_BUMP_LEFT && cell <= CELL_BUMP_RIGHT + 1)
     {
         mb_fly_bump(actor, cell);
         return false;
     }
 
-    if (CELL_IS_POW(cell))
+    if (cell >= CELL_POW && cell <= CELL_POW_HIT_TWICE + 3)
     {
-        if (CELL_IS_POW_BOTTOM(cell))
+        /* some parts of the POW block do not hold the fly */
+        if ((cell >= CELL_POW + 2 && cell <= CELL_POW + 3) || cell == CELL_POW_HIT_ONCE + 2 ||
+            cell == CELL_POW_HIT_ONCE + 3 || cell == CELL_POW_HIT_TWICE + 2 || cell == CELL_POW_HIT_TWICE + 3)
         {
             actor->inAir = true;
             return false;
@@ -206,20 +234,24 @@ bool mb_fly_land(struct MbActor *actor)
         return false;
     }
 
+    /* stuck in a cell it cannot stand on: it stays in the air */
     if (mb_actor_lift_out(actor, x, y, cell) == 1)
     {
         actor->inAir = true;
         return false;
     }
 
+    /* it stands on the floor now */
     actor->inAir = false;
     actor->vy = 0;
     return true;
 }
 
-void mb_fly_on_last_one(struct MbActor *actor)
-{
-}
+void mb_fly_on_last_one(struct MbActor *actor) {}
+
+/* ==========================================================================
+ * Setup, jumps, resting and the pipes
+ * ========================================================================== */
 
 /* FLY_SETUP */
 void mb_fly_setup(struct MbActor *actor)
@@ -245,7 +277,6 @@ void mb_fly_setup(struct MbActor *actor)
     actor->onBump = mb_fly_on_bump;
     actor->onPow = mb_fly_on_pow;
     actor->onLastOne = mb_fly_on_last_one;
-
     actor->state++;
 }
 
@@ -270,14 +301,17 @@ void mb_fly_jump(struct MbActor *actor)
     s32 vx = actor->vx;
     s32 vy = actor->vy;
 
+    /* the jump: gravity depends on how angry the fly is */
     actor->priority = 2;
     vy += gFlyGravity[actor->anger];
 
-    if (X_LEAVES_FIELD(x + vx))
+    /* at the edge it waits, then comes out on the other side */
+    if (x + vx < -(FIELD_MARGIN << 8) || x + vx > (FIELD_WIDTH - FIELD_MARGIN) << 8)
     {
         if (actor->edgeTimer != 0)
         {
             actor->edgeTimer--;
+
             if (actor->edgeTimer == 0)
             {
                 actor->untouchable = false;
@@ -303,6 +337,7 @@ void mb_fly_jump(struct MbActor *actor)
     actor->vx = vx;
     actor->vy = vy;
 
+    /* another actor in the way: it turns round */
     if (gMb.game->findOverlap(actor) != NO_ACTOR)
     {
         actor->vx = 0;
@@ -310,6 +345,7 @@ void mb_fly_jump(struct MbActor *actor)
         actor->hFlip = actor->goesRight;
     }
 
+    /* when it lands it rests, for a time that depends on its anger */
     if (mb_fly_land(actor))
     {
         actor->tile = 0x1B0;
@@ -326,12 +362,14 @@ void mb_fly_rest(struct MbActor *actor)
     s32 vy = actor->vy;
     u16 timer = actor->timer;
 
+    /* gravity pulls it down onto the floor */
     actor->priority = 2;
     vy += ENEMY_GRAVITY;
     y += vy;
     actor->y = y;
     actor->vy = vy;
 
+    /* another actor in the way: it turns round */
     if (mb_enemy_find_overlap(actor) != NO_ACTOR)
     {
         actor->goesRight ^= 1;
@@ -339,13 +377,19 @@ void mb_fly_rest(struct MbActor *actor)
     }
 
     mb_fly_land(actor);
+
+    /* on the floor the rest counts down */
     if (!actor->inAir)
     {
         timer--;
         actor->timer = timer;
+
+        /* the rest is over: the next move is chosen */
         if (timer == 0)
         {
             mb_fly_set_speed(actor);
+
+            /* at the bottom, on the side of a pipe, it goes into the pipe */
             if (y >= 464 << 8 && ((x < 64 << 8 && !actor->goesRight) || (x > 192 << 8 && actor->goesRight)))
             {
                 actor->vy = -0x1B0;
@@ -356,11 +400,11 @@ void mb_fly_rest(struct MbActor *actor)
             }
             else
             {
+                /* otherwise it jumps again */
                 mb_fly_set_jump_speed(actor);
                 actor->tile = 0x1AC;
                 actor->frame = 0;
                 actor->frameTimer = 0;
-
                 actor->state = FLY_JUMP;
             }
         }
@@ -390,6 +434,10 @@ void mb_fly_enter_pipe(struct MbActor *actor)
     }
 }
 
+/* ==========================================================================
+ * Lying on its back, turning up and kicks
+ * ========================================================================== */
+
 /* FLY_KNOCKED_OVER */
 void mb_fly_knocked_over(struct MbActor *actor)
 {
@@ -408,6 +456,7 @@ void mb_fly_knocked_over(struct MbActor *actor)
 
     if (vy > 0)
         mb_fly_land(actor);
+
     if (!actor->inAir)
     {
         actor->vy = 0;
@@ -430,21 +479,25 @@ void mb_fly_on_back(struct MbActor *actor)
 
     timer--;
     actor->timer = timer;
+
+    /* time is up: it gets up; its anger goes up, to a maximum */
     if (timer == 0)
     {
         if (actor->anger < FLY_ANGER_MAX)
             actor->anger++;
 
+        /* the palette shows its anger */
         mb_fly_set_palette(actor);
         actor->goesRight ^= 1;
         actor->hFlip = actor->goesRight;
         actor->onBack = false;
         mb_fly_set_speed(actor);
         mb_fly_set_jump_speed(actor);
+
+        /* the jump picture: it gets up by jumping */
         actor->tile = 0x1AC;
         actor->frame = 0;
         actor->frameTimer = 0;
-
         actor->state = FLY_JUMP;
     }
 
@@ -466,6 +519,7 @@ void mb_fly_turned_up(struct MbActor *actor)
     actor->y = y;
     actor->vx = vx;
     actor->vy = vy;
+
     if (vy >= 0)
         actor->state = FLY_JUMP;
 }
@@ -493,6 +547,7 @@ void mb_fly_taunt(struct MbActor *actor)
     actor->tile = 0x1B6;
     timer--;
     actor->timer = timer;
+
     if (timer == 0)
     {
         actor->goesRight = actor->hFlip ^= 1;
@@ -500,10 +555,13 @@ void mb_fly_taunt(struct MbActor *actor)
         actor->tile = 0x1AC;
         actor->frame = 0;
         actor->frameTimer = 0;
-
         actor->state = FLY_JUMP;
     }
 }
+
+/* ==========================================================================
+ * Animation of the fly and its update
+ * ========================================================================== */
 
 /* FLY_JUMP: moves the wings, faster when it is angry */
 void mb_fly_animate_jump(struct MbActor *actor)
@@ -557,6 +615,7 @@ void mb_fly_animate_on_back(struct MbActor *actor)
     frames = gFlyKickFrames[frame];
     if (gMb.level >= LEVEL_SHORT_REST)
         frames >>= 1;
+
     if (frameTimer >= frames)
     {
         frameTimer = 0;

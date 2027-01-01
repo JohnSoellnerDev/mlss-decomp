@@ -13,6 +13,10 @@
 #include "mario_bros/sprite.h"
 #include "mario_bros/sprite_list.h"
 
+/* ==========================================================================
+ * Speed, hits and bouncing off floors
+ * ========================================================================== */
+
 void mb_fireball_set_speed(struct MbActor *actor)
 {
     u8 goesRight = actor->goesRight;
@@ -47,6 +51,7 @@ void mb_fireball_on_pow(struct MbActor *actor)
 void mb_fireball_on_bump(struct MbActor *actor)
 {
     mb_fireball_on_pow(actor);
+
     if (actor->work.fireball->kind == FIREBALL_RED)
     {
         mb_show_points(actor->x, actor->y, POINTS_1000, actor->work.fireball->player);
@@ -66,15 +71,13 @@ void mb_fireball_bounce(struct MbActor *actor)
     s32 x = actor->x >> 8;
     s32 y = actor->y >> 8;
     u8 bottom;
-    u8 left;
-    u8 right;
-    u8 topLeft;
-    u8 topRight;
-    u8 bottomLeft;
-    u8 bottomRight;
+    u8 left, right;
+    u8 topLeft, topRight;
+    u8 bottomLeft, bottomRight;
     s32 bounced = 0;
     u8 top = gMb.game->tileKindAt(x + 8, y);
 
+    /* the cells around the fireball: its top, bottom, sides and corners */
     bottom = gMb.game->tileKindAt(x + 8, y + 15);
     left = gMb.game->tileKindAt(x, y + 8);
     right = gMb.game->tileKindAt(x + 15, y + 8);
@@ -83,9 +86,11 @@ void mb_fireball_bounce(struct MbActor *actor)
     bottomLeft = gMb.game->tileKindAt(x + 3, y + 13);
     bottomRight = gMb.game->tileKindAt(x + 13, y + 13);
 
+    /* moving up: it bounces off what is above it */
     if (actor->vy < 0)
     {
-        if (CELL_IS_ANY_FLOOR(topLeft) || CELL_IS_ANY_FLOOR(topRight) || CELL_IS_ANY_FLOOR(top))
+        if ((topLeft > CELL_AIR && topLeft < CELL_BACKGROUND) ||
+            (topRight > CELL_AIR && topRight < CELL_BACKGROUND) || (top > CELL_AIR && top < CELL_BACKGROUND))
         {
             actor->vy = -actor->vy;
             bounced = 1;
@@ -93,16 +98,21 @@ void mb_fireball_bounce(struct MbActor *actor)
     }
     else if (actor->vy > 0)
     {
-        if (CELL_IS_ANY_FLOOR(bottomLeft) || CELL_IS_ANY_FLOOR(bottomRight) || CELL_IS_ANY_FLOOR(bottom))
+        if ((bottomLeft > CELL_AIR && bottomLeft < CELL_BACKGROUND) ||
+            (bottomRight > CELL_AIR && bottomRight < CELL_BACKGROUND) ||
+            (bottom > CELL_AIR && bottom < CELL_BACKGROUND))
         {
             actor->vy = -actor->vy;
             bounced = 1;
         }
     }
 
+    /* moving left: a wall or a floor on the left turns it */
     if (actor->vx < 0)
     {
-        if (CELL_IS_ANY_FLOOR(topLeft) || CELL_IS_ANY_FLOOR(bottomLeft) || CELL_IS_ANY_FLOOR(left))
+        if ((topLeft > CELL_AIR && topLeft < CELL_BACKGROUND) ||
+            (bottomLeft > CELL_AIR && bottomLeft < CELL_BACKGROUND) ||
+            (left > CELL_AIR && left < CELL_BACKGROUND))
         {
             actor->vx = -actor->vx;
             bounced = 1;
@@ -110,19 +120,23 @@ void mb_fireball_bounce(struct MbActor *actor)
     }
     else if (actor->vx > 0)
     {
-        if (CELL_IS_ANY_FLOOR(topRight) || CELL_IS_ANY_FLOOR(bottomRight) || CELL_IS_ANY_FLOOR(right))
+        if ((topRight > CELL_AIR && topRight < CELL_BACKGROUND) ||
+            (bottomRight > CELL_AIR && bottomRight < CELL_BACKGROUND) ||
+            (right > CELL_AIR && right < CELL_BACKGROUND))
         {
             actor->vx = -actor->vx;
             bounced = 1;
         }
     }
 
+    /* the sides of the field turn it too */
     if (x < 9 || x > 247)
     {
         actor->vx = -actor->vx;
         bounced = 1;
     }
 
+    /* at the top it vanishes when its age is over 3600, otherwise it bounces down */
     if (y <= 264)
     {
         if (actor->work.fireball->age > 3600)
@@ -137,6 +151,7 @@ void mb_fireball_bounce(struct MbActor *actor)
         }
     }
 
+    /* a bounce makes its sound */
     if (bounced)
         m4a_song_start(SONG_FIREBALL);
 }
@@ -148,7 +163,7 @@ void mb_fireball_check_bump(struct MbActor *actor)
     s16 y = (actor->y >> 8) + 16;
     u8 cell = gMb.game->tileKindAt(x, y);
 
-    if (CELL_IS_BUMP(cell))
+    if (cell >= CELL_BUMP_LEFT && cell <= CELL_BUMP_RIGHT + 1)
     {
         actor->work.fireball->player = mb_bumped_floor_player(x, y);
         mb_fireball_on_bump(actor);
@@ -167,15 +182,21 @@ void mb_fireball_schedule_next(struct MbActor *actor)
         field->greenTimer = 240;
 }
 
+/* ==========================================================================
+ * Setup, appearing and flying
+ * ========================================================================== */
+
 /* FIREBALL_SETUP */
 void mb_fireball_setup(struct MbActor *actor)
 {
+    /* the stage is cleared: no new fireball */
     if (gMbGameKind == GAME_CLASSIC && gMb.game->targetsLeft == 0)
     {
         mb_actor_remove(actor);
         return;
     }
 
+    /* its work area is allocated once and kept */
     if (!actor->work.fireball)
     {
         actor->work.fireball = mb_heap_alloc(&gMb.heap, sizeof(struct MbFireballWork));
@@ -187,6 +208,7 @@ void mb_fireball_setup(struct MbActor *actor)
     actor->work.fireball->age = 0;
     actor->work.fireball->player = NO_PLAYER;
 
+    /* no place given: a red fireball starts at its fixed place */
     if (actor->x == 0)
     {
         actor->work.fireball->kind = FIREBALL_RED;
@@ -195,26 +217,28 @@ void mb_fireball_setup(struct MbActor *actor)
         actor->y = 272 << 8;
     }
 
+    /* its speed and the box for hits */
     mb_fireball_set_speed(actor);
     actor->boxX = 8;
     actor->boxY = 8;
     actor->boxW = 4;
     actor->boxH = 4;
 
+    /* it cannot be touched while it appears */
     actor->untouchable = true;
     actor->inAir = false;
     actor->frame = FIREBALL_FRAMES;
     actor->frameTimer = 0;
-
     actor->palette = actor->work.fireball->kind + 4;
     actor->priority = 2;
     actor->objMode = 1;
+
+    /* the states it changes to when something happens to it */
     actor->tauntState = FIREBALL_VANISH;
     actor->kickedState = FIREBALL_GONE;
     actor->onBump = mb_fireball_on_bump;
     actor->onPow = mb_fireball_on_pow;
     actor->onLastOne = mb_actor_no_step;
-
     actor->state++;
 }
 
@@ -224,6 +248,7 @@ void mb_fireball_appear(struct MbActor *actor)
     u8 frame = actor->frame;
     u8 frameTimer = actor->frameTimer;
 
+    /* in a classic stage with no coins left, the fireball vanishes at once */
     if (gMbGameKind == GAME_CLASSIC && gMb.game->targetsLeft == 0)
     {
         actor->untouchable = true;
@@ -231,14 +256,18 @@ void mb_fireball_appear(struct MbActor *actor)
         return;
     }
 
+    /* the picture changes when its number of steps is over */
     frameTimer++;
     if (frameTimer >= gFireballVanishFrames[frame - 1])
     {
         frameTimer = 0;
+
         frame--;
         if (frame <= 4)
         {
             actor->work.fireball->age++;
+
+            /* the first five flashes show picture 8 again, then it flies */
             if (actor->work.fireball->age <= 5)
             {
                 frame = 8;
@@ -250,7 +279,6 @@ void mb_fireball_appear(struct MbActor *actor)
                 actor->frameTimer = 0;
                 actor->untouchable = false;
                 actor->timer = 72;
-
                 actor->state = FIREBALL_FLY;
                 return;
             }
@@ -271,8 +299,8 @@ void mb_fireball_fly(struct MbActor *actor)
     s32 y = actor->y;
     s32 vx = actor->vx;
     s32 vy = actor->vy;
-    u16 timer;
 
+    /* the stage is cleared: it vanishes */
     if (gMbGameKind == GAME_CLASSIC && gMb.game->targetsLeft == 0)
     {
         actor->untouchable = true;
@@ -280,6 +308,7 @@ void mb_fireball_fly(struct MbActor *actor)
         return;
     }
 
+    /* it moves on round the field; its age counts up */
     x = mb_wrap_x(x, vx);
     y += vy;
     actor->x = x;
@@ -288,15 +317,20 @@ void mb_fireball_fly(struct MbActor *actor)
     actor->vy = vy;
     actor->work.fireball->age++;
 
+    /* a red one bounces; the green one follows its timer */
     if (actor->work.fireball->kind == FIREBALL_RED)
     {
         mb_fireball_bounce(actor);
     }
     else
     {
+        u16 timer;
+
+        /* the green one turns up and down on a timer */
         timer = actor->timer;
         timer--;
         actor->timer = timer;
+
         if (timer == 12 || timer == 24 || timer == 48)
         {
             actor->vy = -actor->vy;
@@ -309,6 +343,7 @@ void mb_fireball_fly(struct MbActor *actor)
             m4a_song_start(SONG_FIREBALL);
         }
 
+        /* the green one vanishes at the sides of the field */
         if (x < 8 << 8 || x > 248 << 8)
         {
             actor->untouchable = true;
@@ -316,8 +351,13 @@ void mb_fireball_fly(struct MbActor *actor)
         }
     }
 
+    /* a hit by a player can put it out */
     mb_fireball_check_bump(actor);
 }
+
+/* ==========================================================================
+ * Vanishing and being put out
+ * ========================================================================== */
 
 /* FIREBALL_VANISH */
 void mb_fireball_vanish(struct MbActor *actor)
@@ -329,9 +369,11 @@ void mb_fireball_vanish(struct MbActor *actor)
     if (frameTimer >= gFireballVanishFrames[frame - 1])
     {
         frameTimer = 0;
+
         frame++;
         if (frame > FIREBALL_FRAMES)
         {
+            /* a green one schedules the next fireball and is removed; a red one waits, gone */
             if (actor->work.fireball->kind == FIREBALL_GREEN)
             {
                 mb_fireball_schedule_next(actor);
@@ -339,6 +381,7 @@ void mb_fireball_vanish(struct MbActor *actor)
             }
             else
             {
+                /* the other kind stays in the gone state for 240 steps */
                 actor->frame = 0;
                 actor->timer = 240;
                 actor->state = FIREBALL_GONE;
@@ -363,9 +406,11 @@ void mb_fireball_die(struct MbActor *actor)
     if (frameTimer >= gFireballVanishFrames[frame - 1])
     {
         frameTimer = 0;
+
         frame++;
         if (frame > FIREBALL_FRAMES)
         {
+            /* a green one schedules the next fireball and is removed; a red one waits, gone */
             if (actor->work.fireball->kind == FIREBALL_GREEN)
             {
                 mb_fireball_schedule_next(actor);
@@ -373,6 +418,7 @@ void mb_fireball_die(struct MbActor *actor)
             }
             else
             {
+                /* the other kind stays in the gone state for 240 steps */
                 actor->frame = 0;
                 actor->timer = 240;
                 actor->state = FIREBALL_GONE;
@@ -406,6 +452,10 @@ void mb_fireball_animate_fly(struct MbActor *actor)
     actor->frameTimer = frameTimer;
 }
 
+/* ==========================================================================
+ * Drawing the fireball
+ * ========================================================================== */
+
 /* The large pictures are one sprite, the next ones four mirrored quarters, the last ones a single small
  * sprite. */
 void mb_fireball_draw(struct MbActor *actor)
@@ -421,6 +471,7 @@ void mb_fireball_draw(struct MbActor *actor)
     }
     else if (frame <= 10)
     {
+        /* the place on the screen follows the scrolling field */
         u16 x = (actor->x >> 8) - gMb.scroll[1].x;
         u16 y = (actor->y >> 8) - gMb.scroll[1].y;
 
@@ -430,6 +481,7 @@ void mb_fireball_draw(struct MbActor *actor)
         sprite.vFlip = false;
         sprite.palette = actor->palette;
         sprite.tile = gFireballTiles[frame - 1];
+
         sprite.priority = 2;
         sprite.shape = OAM_SHAPE_SQUARE;
         sprite.size = 0;
@@ -441,6 +493,7 @@ void mb_fireball_draw(struct MbActor *actor)
         sprite.hFlip = true;
         sprite.vFlip = false;
         gMb.game->drawSprite(&sprite);
+
         sprite.x = x + 1;
         sprite.y = y + 8;
         sprite.hFlip = false;
@@ -455,12 +508,14 @@ void mb_fireball_draw(struct MbActor *actor)
     }
     else if (frame <= FIREBALL_FRAMES)
     {
+        /* the small sprite is centred on the fireball */
         sprite.x = (actor->x >> 8) - gMb.scroll[1].x + 4;
         sprite.y = (actor->y >> 8) - gMb.scroll[1].y + 4;
         sprite.hFlip = false;
         sprite.vFlip = false;
         sprite.palette = actor->palette;
         sprite.tile = gFireballTiles[frame - 1];
+
         sprite.priority = 2;
         sprite.shape = OAM_SHAPE_SQUARE;
         sprite.size = 0;
@@ -468,6 +523,10 @@ void mb_fireball_draw(struct MbActor *actor)
         gMb.game->drawSprite(&sprite);
     }
 }
+
+/* ==========================================================================
+ * Where a new fireball starts
+ * ========================================================================== */
 
 void mb_fireball_update(struct MbActor *actor)
 {
@@ -485,19 +544,19 @@ void mb_fireball_update(struct MbActor *actor)
  * stands. Returns 0 when there is none, also in a battle that is played without fireballs. */
 bool mb_fireball_spawn_at(u8 kind, struct MbPlayer *player)
 {
-    s32 x;
-    s32 y;
+    s32 x, y;
     u8 goesRight;
     u16 slot;
 
+    /* in a battle without fireballs none is made */
     if (gMbGameKind == GAME_BATTLE && !gMb.game->battleFireballs)
         return false;
 
     x = player->x + (player->boxX << 8);
     y = player->y + (player->boxY << 8);
-
     if (x > FIELD_WIDTH << 8)
         x -= 0x10000;
+
     if (x < (FIELD_WIDTH / 2) << 8)
         goesRight = 0;
     else
@@ -507,6 +566,7 @@ bool mb_fireball_spawn_at(u8 kind, struct MbPlayer *player)
 
     if (kind == FIREBALL_GREEN)
     {
+        /* a green one starts at the height of the floor the player is on */
         if (y < 336 << 8)
             y = 328 << 8;
         else if (y < 392 << 8)
@@ -521,6 +581,7 @@ bool mb_fireball_spawn_at(u8 kind, struct MbPlayer *player)
         y = 272 << 8;
     }
 
+    /* the actor is made; without room there is no fireball */
     slot = mb_actor_spawn(ACTOR_FIREBALL, x, y);
     if (slot == NO_ACTOR)
         return false;

@@ -22,35 +22,4 @@ enum PickupState
 /* Upward speed a pickup jumps with (8.8 fixed point) */
 #define PICKUP_JUMP_SPEED -0x190
 
-/* Jump so that it comes down where the hero will be in 90 frames. */
-static inline void pickup_jump_to(struct CartObj *obj, struct CartObj *hero)
-{
-    obj->speedX = (hero->pos.x + hero->speedX * 90 - obj->pos.x) / 90;
-    obj->speedY = PICKUP_JUMP_SPEED;
-    obj->state = PICKUP_LANDING;
-}
-
-/* Fall until it reaches the ground, then wait there. */
-static inline void pickup_land(struct CartObj *obj, struct TileRing *ground, s16 gravity)
-{
-    cart_obj_fall(obj, gravity);
-    if (obj->pos.y > PIXELS(tile_ring_ground_y(ground, obj->pos.x)))
-    {
-        obj->pos.y = PIXELS(tile_ring_ground_y(ground, obj->pos.x));
-        obj->state = PICKUP_WAITING;
-    }
-}
-
-/* Whether the pickup's jump is at its top: the whole pixels of its speed are 0. */
-#define PICKUP_AT_TOP(obj) (((s8 *)&(obj)->speedY)[1] == 0)
-
-/* Pop up out of the hero that took it. */
-#define PICKUP_POP_OUT(obj, hero, newDepth)          \
-    (obj)->speedY = PICKUP_JUMP_SPEED;               \
-    (obj)->speedX = (hero)->speedX;                  \
-    (obj)->pos.x = (hero)->pos.x;                    \
-    cart_obj_get_sprite(obj)->depth = (newDepth);    \
-    cart_obj_set_anim(obj, CART_ANIM_DIAMOND_TAKEN); \
-    (obj)->state = PICKUP_COLLECTED
-
 #endif /* GUARD_ACTOR_PICKUP_STEPS_H */

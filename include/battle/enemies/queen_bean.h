@@ -5,6 +5,16 @@
 
 struct Actor;
 
+enum QueenBeanWaveEffect
+{
+    EFFECT_QUEEN_BEAN_LIGHT_FAR_ARM = 0x2811, /* light gathers in the raised fist */
+    EFFECT_QUEEN_BEAN_LIGHT_NEAR_ARM = 0x2829,
+    EFFECT_QUEEN_BEAN_LIGHT_ARMS = 0x2841,
+    EFFECT_QUEEN_BEAN_HITS_FAR_ARM = 0x28AD, /* a flash on the ground, the map shakes */
+    EFFECT_QUEEN_BEAN_HITS_NEAR_ARM = 0x28C6,
+    EFFECT_QUEEN_BEAN_HITS_ARMS = 0x28DF
+};
+
 enum QueenBeanAction
 {
     QUEEN_BEAN_RAISES_FIST = 4, /* the far one; QUEEN_BEAN_NEAR_ARM added: the near one */
@@ -29,25 +39,10 @@ enum QueenBeanAction
     QUEEN_BEAN_WALKS = 25
 };
 
-void queen_bean_slow_wave(struct Actor *self);
-void queen_bean_slow_wave_spread(struct Actor *self);
-void queen_bean_slow_end(struct Actor *self);
-u32 queen_bean_slow_start(struct Actor *self);
-void queen_bean_slow_raise(struct Actor *self);
-void queen_bean_slow_strike(struct Actor *self);
+u32 queen_bean_slow_start(Actor *self);
 
-void queen_bean_wave_b_send(struct Actor *self);
-void queen_bean_wave_b_spread(struct Actor *self);
-void queen_bean_wave_b_end(struct Actor *self);
-u32 queen_bean_wave_b_start(struct Actor *self);
-void queen_bean_wave_b_raise(struct Actor *self);
-void queen_bean_wave_b_strike(struct Actor *self);
+u32 queen_bean_wave_b_start(Actor *self);
 
-void queen_bean_wave_a_send(struct Actor *self);
-void queen_bean_wave_a_spread(struct Actor *self);
-void queen_bean_wave_a_end(struct Actor *self);
-u32 queen_bean_wave_a_start(struct Actor *self);
-void queen_bean_wave_a_raise(struct Actor *self);
-void queen_bean_wave_a_strike(struct Actor *self);
+u32 queen_bean_wave_a_start(Actor *self);
 
 #endif /* GUARD_BATTLE_ENEMIES_QUEEN_BEAN_H */

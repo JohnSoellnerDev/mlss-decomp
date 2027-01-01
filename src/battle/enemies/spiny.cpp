@@ -1,0 +1,283 @@
+/* Attacks of the Spiny: it rolls at the hero or charges. */
+
+#include "global.h"
+#include "battle/actor.h"
+#include "battle/actor_motion.h"
+#include "battle/battle_draw.h"
+#include "battle/battle_engine.h"
+#include "battle/battle_setup.h"
+#include "battle/battle_sprites.h"
+#include "battle/damage.h"
+#include "battle/enemies/spiny.h"
+#include "battle/enemies/unpacking.h"
+#include "math/mt19937.h"
+#include "struct/actor.h"
+#include "struct/actor_part.h"
+#include "struct/battle_sound.h"
+#include "struct/map_units.h"
+#include "struct/sprite.h"
+#include "system/ram_routines.h"
+#include "system/sound.h"
+
+enum SpinyAction
+{
+    SPINY_WALKS = 2,
+    SPINY_CURLS_UP = 3,
+    SPINY_SPINS = 4, /* on the spot */
+    SPINY_ROLLS = 5,
+    SPINY_UNCURLS = 6, /* and stands again */
+    SPINY_RUNS_ON_THE_SPOT = 7,
+    SPINY_GETS_SET = 8,
+    SPINY_CHARGES = 9
+};
+
+static void spiny_roll_running(Actor *obj);
+static void spiny_charge_back_off(Actor *obj);
+static void spiny_roll_start(Actor *obj);
+static void spiny_roll_approach(Actor *obj);
+static void spiny_roll_stop(Actor *obj);
+static void spiny_roll_curl_up(Actor *obj);
+static void spiny_roll_bounce_back(Actor *obj);
+
+static void spiny_roll_go_home(Actor *obj);
+static void spiny_roll_end(Actor *obj);
+static void spiny_charge_start(Actor *obj);
+static void spiny_charge_approach(Actor *obj);
+static void spiny_charge_aim(Actor *obj);
+static void spiny_charge_get_set(Actor *obj);
+static s32 spiny_charge_touch(Actor *obj, Actor *partner, s32 face);
+static void spiny_charge_end(Actor *obj);
+
+/* It is thrown like a ball that comes to a halt and rolls back: the speed falls from 0x200 to -0x200, just so
+ * that the distance is a little more than that to the hero. */
+static void spiny_roll_run(Actor *obj)
+{
+    if (--obj->timer < 0)
+    {
+        s32 span;
+
+        obj->targetX = obj->baseX;
+        obj->targetY = obj->baseY;
+        obj->targetZ = obj->baseZ;
+
+        ActorPart *ownerData = obj->target->part;
+        s32 quarterX = (ownerData->homeX - obj->baseX) / 4;
+        s32 quarterY = (ownerData->homeY - obj->baseY) / 4;
+        s32 quarterH = (ownerData->homeZ - obj->baseZ) / 4;
+        s32 quarterDist = gSqrt(quarterX * quarterX + quarterY * quarterY + quarterH * quarterH);
+        span = quarterDist * 8 + (obj->dx = 0x200);
+
+        obj->dy = DIV((span >> 1) - 4 * 256 * 256, span);
+        obj->onHit = spiny_roll_bounce_back;
+        sprite_set_action(obj, SPINY_ROLLS, SAME_SPRITE, 0);
+        obj->state = spiny_roll_running;
+    }
+}
+
+static void spiny_roll_running(Actor *obj)
+{
+    s16 x, y;
+    s16 h;
+
+    obj->dx += obj->dy;
+    set_velocity_3d(&x, &y, &h, obj->target->part->homeX - obj->targetX,
+                    obj->target->part->homeY - obj->targetY, obj->target->part->homeZ - obj->targetZ,
+                    obj->dx);
+    obj->pos.x = obj->baseX + x;
+    obj->pos.y = obj->baseY + y;
+    obj->pos.z = obj->baseZ + h;
+
+    if (obj->dx <= -0x200)
+    {
+        sprite_set_action(obj, SPINY_UNCURLS, SAME_SPRITE, 0);
+        obj->sprite->endMode = ANIM_HOLD_LAST;
+        obj->state = spiny_roll_go_home;
+    }
+}
+
+static void spiny_charge_run(Actor *obj)
+{
+    if (obj->sprite->animDone)
+    {
+        contact_list_add_enemy(obj);
+        obj->handlers[CONTACT_BODY] = spiny_charge_touch;
+        obj->targetX = obj->target->part->homeX;
+        obj->targetY = obj->target->part->homeY;
+        obj->targetZ = obj->target->part->homeZ;
+
+        obj->arrived = 1;
+        obj->motionSpeed = 0x200;
+        obj->motionStart = 0;
+        start_motion(obj);
+
+        sprite_set_action(obj, SPINY_CHARGES, SAME_SPRITE, 0);
+        play_sound(SE_ENEMY_RUN, -1);
+        obj->timer = 2;
+        obj->state = spiny_charge_back_off;
+    }
+}
+
+static void spiny_charge_back_off(Actor *obj)
+{
+    if (obj->motionLeft == 0 && --obj->timer < 0)
+    {
+        contact_list_remove(obj);
+        sound_stop_song(SE_ENEMY_RUN);
+
+        obj->targetX = obj->target->part->homeX + 52 * ONE_PIXEL;
+        obj->targetY = obj->target->part->homeY;
+        obj->targetZ = obj->target->part->homeZ;
+        obj->arrived = 1;
+        obj->motionSpeed = 0x600;
+        obj->motionStart = 0;
+        start_motion(obj);
+        sprite_set_action(obj, SPINY_WALKS, SAME_SPRITE, 0);
+        obj->state = spiny_charge_end;
+    }
+}
+
+u32 spiny_random(Actor *obj)
+{
+    if (rand_below(1, mt19937_next()) != 0)
+        obj->state = spiny_roll_start;
+    else
+        obj->state = spiny_charge_start;
+
+    return 1;
+}
+
+u32 spiny_roll(Actor *obj)
+{
+    obj->state = spiny_roll_start;
+    return 1;
+}
+
+static void spiny_roll_start(Actor *obj)
+{
+    if (is_unpacking() == 0)
+        obj->state = spiny_roll_approach;
+}
+
+static void spiny_roll_approach(Actor *obj)
+{
+    obj->targetX = obj->target->part->homeX + 32 * ONE_PIXEL;
+    obj->targetY = obj->target->part->homeY;
+    obj->targetZ = obj->target->part->homeZ;
+    obj->arrived = 1;
+    obj->motionSpeed = 0x400;
+    obj->motionStart = 0;
+    start_motion(obj);
+
+    play_sound(SE_ENEMY_RUN, -1);
+    sprite_set_action(obj, SPINY_WALKS, SAME_SPRITE, 0);
+    obj->state = spiny_roll_stop;
+}
+
+static void spiny_roll_stop(Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        sprite_set_action(obj, SPINY_CURLS_UP, SAME_SPRITE, 0);
+        obj->sprite->endMode = ANIM_HOLD_LAST;
+        contact_list_add_enemy(obj);
+        obj->state = spiny_roll_curl_up;
+    }
+}
+
+static void spiny_roll_curl_up(Actor *obj)
+{
+    if (obj->sprite->animDone)
+    {
+        sprite_set_action(obj, SPINY_SPINS, SAME_SPRITE, 0);
+        play_sound(SE_LIFT_OFF, -1);
+        obj->timer = 32;
+        obj->state = spiny_roll_run;
+    }
+}
+
+u32 spiny_charge(Actor *obj)
+{
+    obj->state = spiny_charge_start;
+    return 1;
+}
+
+static void spiny_roll_bounce_back(Actor *obj)
+{
+    obj->dx = -100;
+    obj->state = spiny_roll_running;
+}
+
+static void spiny_roll_go_home(Actor *obj)
+{
+    if (obj->sprite->animDone)
+    {
+        contact_list_remove(obj);
+        obj->targetX = obj->part->homeX;
+        obj->targetY = obj->part->homeY;
+        obj->targetZ = obj->part->homeZ;
+        obj->arrived = 1;
+        obj->motionSpeed = 0x600;
+        obj->motionStart = 0;
+        start_motion(obj);
+
+        sprite_set_action(obj, SPINY_WALKS, SAME_SPRITE, 0);
+        obj->state = spiny_roll_end;
+    }
+}
+
+static void spiny_roll_end(Actor *obj)
+{
+    if (obj->motionLeft == 0)
+        actor_end_attack(obj);
+}
+
+static void spiny_charge_start(Actor *obj)
+{
+    if (is_unpacking() == 0)
+        obj->state = spiny_charge_approach;
+}
+
+static void spiny_charge_approach(Actor *obj)
+{
+    obj->targetX = obj->target->part->homeX + 52 * ONE_PIXEL;
+    obj->targetY = obj->target->part->homeY;
+    obj->targetZ = obj->target->part->homeZ;
+    obj->arrived = 1;
+    obj->motionSpeed = 0x400;
+    obj->motionStart = 0;
+    start_motion(obj);
+    obj->state = spiny_charge_aim;
+}
+
+static void spiny_charge_aim(Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        sprite_set_action(obj, SPINY_RUNS_ON_THE_SPOT, SAME_SPRITE, 0);
+        obj->timer = 32;
+        obj->state = spiny_charge_get_set;
+    }
+}
+
+static void spiny_charge_get_set(Actor *obj)
+{
+    if (--obj->timer < 0)
+    {
+        sprite_set_action(obj, SPINY_GETS_SET, SAME_SPRITE, 0);
+        obj->state = spiny_charge_run;
+    }
+}
+
+static s32 spiny_charge_touch(Actor *obj, Actor *partner, s32 face)
+{
+    u32 result = enemy_attack_hit(obj, partner, face);
+
+    sound_stop_song(SE_ENEMY_RUN);
+    return result;
+}
+
+static void spiny_charge_end(Actor *obj)
+{
+    if (obj->motionLeft == 0)
+        obj->state = enemy_go_home_when_there;
+}

@@ -5,7 +5,8 @@
     ninja report                             # build/report.json (progress)
 
 Layout of the ROM (config/units.txt): code units in ROM order, data in between. A code unit
-is built from src/UNIT.c or src/UNIT.s. Data still comes from baserom.gba (.incbin).
+is built from src/UNIT.cpp, src/UNIT.c or src/UNIT.s. The data that a unit's source gives itself (strings,
+tables of a function) is linked at its place, all other data comes from baserom.gba (.incbin).
 Mario Bros. (config/mario_bros/) is a program of its own with other variables at the same RAM addresses: it is
 linked first (build/mario_bros.bin) and lies in the ROM of the game like a piece of data.
 
@@ -14,7 +15,7 @@ config/symbols.txt, config/units.txt or tools/disasm.py changed (tools/unitbuild
 
 Objects per code unit:
   build/expected/UNIT.o  all functions from asm/UNIT/ (the target objdiff compares against)
-  build/src/UNIT.o       src/UNIT.c or src/UNIT.s (objdiff's base)
+  build/src/UNIT.o       src/UNIT.cpp, src/UNIT.c or src/UNIT.s (objdiff's base)
   build/packed/FILE.lz   src/FILE.s of PACKED_CODE, assembled and packed; the unit that unpacks it includes it
 A unit from src/UNIT.s (code that was hand-written assembly in the original) is objdiff's target
 as well: the source is the original form, and the ROM check proves its bytes.
@@ -49,10 +50,22 @@ def category(unit):
     return FOLDER_CATEGORIES.get(unit.split("/")[0], "game")
 
 
+def once_section(s):
+    """The section of a symbol that is linked once, else None."""
+    if s.name.startswith("_vt."):
+        return ".gnu.linkonce.d." + s.name
+    return ".gnu.linkonce.t." + s.name if "inline" in s.flags else None
+
+
 def segments(program, programs):
-    """The pieces of a program in ROM order: (kind, start, end, name) with the kinds code (a unit), program
-    (another program, already linked) and data."""
+    """The pieces of a program in ROM order: (kind, start, end, name) with the kinds code (a unit), once (what the
+    compiler writes into every object that needs it and the linker keeps one of: the table of a class's virtual
+    functions, a method defined in its class), unitdata (data from a unit's source: UNIT.o(SECTION)), program (another
+    program, already linked) and data."""
     parts = [(start, end, "code", name) for start, end, name in program.units]
+    parts += [(start, end, "unitdata", f"{name}.o({section})") for start, end, name, section in program.unit_data]
+    order = sorted(program.syms)
+    parts += [(a, a + s.size if s.size else order[order.index(a) + 1], "once", s.name) for a, s in program.syms.items() if once_section(s)]
     parts += [(p.start, p.end, "program", p.name) for p in programs if p is not program and program.start < p.start]
     segs, pos = [], program.start
     for start, end, kind, name in sorted(parts) + [(program.end, program.end, None, None)]:
@@ -79,22 +92,33 @@ def main():
     for p in programs:
         for unit in p.units:
             if p.owns(unit[2]):
-                write_if_changed(gen("expected", unit[2] + ".s"), expected_source(unit[2], p.funcs(unit)))
+                write_if_changed(gen("expected", unit[2] + ".s"), expected_source(unit[2], p.funcs(unit), p.data_of(unit[2])))
 
     # linker script: every segment at its original address; symbols that no object defines
     # (RAM, data inside incbin blobs, functions inside data) are given as absolute addresses
     def link_script(program, objs):
         out = ["OUTPUT_ARCH(arm)", "SECTIONS", "{", f"\t. = 0x{program.start:08X};", "\t.rom :", "\t{"]
         for o in objs:
+            if o.startswith(".gnu.linkonce."):  # from whichever unit has it
+                out.append(f"\t\t*({o})")
+                continue
+            if o.endswith(")"):
+                out.append(f"\t\t{o}")
+                continue
             unit = o.split("/", 2)[2][:-2]  # build/{src,expected,data}/UNIT.o
-            fixed = {s for s, _ in FIXED_SECTIONS.get(unit, [])}
+            fixed = {s for s, _ in FIXED_SECTIONS.get(unit, [])} | {d[3] for d in program.data_of(unit)}
             out.append(f"\t\t{o}(" + " ".join(s for s in (".text", ".text.*", ".rodata", ".rodata.*", ".data")
                                             if s not in fixed) + ")")
         out.append("\t}")
         for o in objs:  # static variables of library sources, at their original addresses
+            if o.startswith(".gnu.linkonce.") or o.endswith(")"):
+                continue
             unit = o.split("/", 2)[2][:-2]
             for sec, addr in FIXED_SECTIONS.get(unit, []):
                 out.append(f"\t{sec.lower()}.{unit.replace('/', '_')} 0x{addr:08X} (NOLOAD) : {{ {o}({sec}) }}")
+        for a, s in sorted(program.syms.items()):  # check_unit.py links one unit of ours with the expected ones
+            if once_section(s) and once_section(s) not in objs:
+                out.append(f"\t.{s.name} 0x{a:08X} (NOLOAD) : {{ *({once_section(s)}) }}")
         out += ["\t/DISCARD/ : { *(.comment) *(.note.*) }", "}", ""]
         in_code = lambda a: any(start <= a < end for start, end, _ in program.units)
         for a, s in sorted(program.syms.items()):
@@ -112,21 +136,25 @@ def main():
     objects = {}  # (program, "src" or "expected") -> its objects in ROM order
     for p in programs:
         for kind, start, end, name in segs[p.name]:
-            if kind == "data":
+            section = kind == "once" and once_section(p.syms[start])
+            if kind == "once":
+                name = f"once_{start:08X}"
+            if kind in ("data", "once"):
                 write_if_changed(gen("data", name + ".s"),
                                  f'\t.section .rodata\n\t.incbin "baserom.gba", 0x{start - ROM_START:X}, 0x{end - start:X}\n')
             for build in ("src", "expected"):
                 if kind == "program":
                     write_if_changed(gen("data", f"{name}_{build}.s"), f'\t.section .rodata\n\t.incbin "build/{name}_{build}.bin"\n')
-                obj = {"data": f"build/data/{name}.o", "program": f"build/data/{name}_{build}.o",
-                       "code": f"build/{build}/{name}.o"}[kind]
+                obj = {"data": f"build/data/{name}.o", "once": f"build/data/{name}.o" if build == "expected" else section,
+                       "program": f"build/data/{name}_{build}.o",
+                       "code": f"build/{build}/{name}.o", "unitdata": f"build/{build}/{name}"}[kind]
                 objects.setdefault((p.name, build), []).append(obj)
         # Thumb functions that no unit has yet: the linker has to know that they are Thumb code
         outside = [s for a, s in sorted(p.syms.items())
                    if s.kind == "thumb" and not any(start <= a < end for start, end, _ in p.units)]
-        if outside:
+        if outside:  # weak: a method defined in its class also has a copy in our objects
             write_if_changed(gen("data", f"{p.name}_functions.s"), "".join(
-                f"\t.globl {s.name}\n\t.type {s.name}, %function\n\t.thumb_set {s.name}, 0x{s.addr | 1:08X}\n" for s in outside))
+                f"\t.weak {s.name}\n\t.type {s.name}, %function\n\t.thumb_set {s.name}, 0x{s.addr | 1:08X}\n" for s in outside))
             for build in ("src", "expected"):
                 objects[p.name, build].append(f"build/data/{p.name}_functions.o")
         write_if_changed(gen(f"{p.name}_src.ld"), link_script(p, objects[p.name, "src"]))
@@ -153,7 +181,7 @@ def main():
           "rule report", "  command = tools/objdiff-cli report generate -o $out",
           "  description = objdiff report", ""]
     config_files = sorted(set(ASM_INPUTS) | {"configure.py", "tools/unitbuild.py"})
-    src_dirs = sorted({os.path.dirname(os.path.join("src", u[2] + ".c")) for u in units})
+    src_dirs = sorted({os.path.dirname(os.path.join("src", u[2])) for u in units})
     n += [f"build build.ninja: configure | {' '.join(config_files)} " + " ".join(d for d in src_dirs if os.path.isdir(os.path.join(ROOT, d))), ""]
 
     packed = {}  # unit -> the packed files it includes
@@ -169,14 +197,16 @@ def main():
         if f"build/data/{p.name}_functions.o" in objects[p.name, "src"]:
             n.append(f"build build/data/{p.name}_functions.o: as build/data/{p.name}_functions.s")
         for kind, start, end, name in segs[p.name]:
-            if kind == "data":
+            if kind == "once":
+                name = f"once_{start:08X}"
+            if kind in ("data", "once"):
                 n.append(f"build build/data/{name}.o: as build/data/{name}.s | baserom.gba")
             for build in ("src", "expected"):
                 if kind == "program":
                     n.append(f"build build/data/{name}_{build}.o: as build/data/{name}_{build}.s | build/{name}_{build}.bin")
         for build, elf in (("src", f"build/{p.name}.elf"), ("expected", f"build/{p.name}_expected.elf")):
             script = f"build/{p.name}_{build}.ld"
-            n += [f"build {elf}: link | {script} " + " ".join(objects[p.name, build]),
+            n += [f"build {elf}: link | {script} " + " ".join(o for o in objects[p.name, build] if not o.startswith(".gnu.linkonce.") and not o.endswith(")")),
                   f"  script = {script}", f"  map = {elf[:-4]}.map"]
             if p.name != "mlss":
                 n.append(f"build build/{p.name}_{build}.bin: objcopy {elf}")
@@ -201,7 +231,7 @@ def main():
         "custom_args": [],
         "build_target": False,
         "build_base": True,
-        "watch_patterns": ["*.c", "*.h", "*.s", "*.inc"],
+        "watch_patterns": ["*.cpp", "*.c", "*.h", "*.s", "*.inc"],
         "units": [],
         "progress_categories": [{"id": i, "name": t} for i, t in CATEGORIES],
     }

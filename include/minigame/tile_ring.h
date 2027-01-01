@@ -2,110 +2,86 @@
 #define GUARD_MINIGAME_TILE_RING_H
 
 #include "global.h"
-#include "minigame/tile_ring_test.h"
-#include "struct/obj_list.h"
-#include "struct/sprite.h"
-#include "struct/task.h"
-#include "struct/tile_ring.h"
-#include "struct/vec.h"
-#include "struct/vtable.h"
 
-extern void (*gRamDecompressRoutine)(const void *src, void *dst);
-
-struct RingTestObjClass
+/* TileRing.cursor: where the next tile goes in the 32x32 ring */
+struct RingCursor
 {
-    struct ClassInfo info;
-    OBJ_METHOD(void, destroy, struct RingTestObj *self, u32 flags);
-    OBJ_METHOD(void, update, struct RingTestObj *self, struct Vec2 *camera);
-    OBJ_METHOD(void, createSprite, struct RingTestObj *self, u32 withSize);
-    OBJ_METHOD(void, removeSprite, struct RingTestObj *self);
-    OBJ_METHOD(void, refreshSprite, struct RingTestObj *self, u32 show);
-    OBJ_METHOD(void, placeSprite, struct RingTestObj *self, struct Vec2 *camera);
-    OBJ_METHOD(void, moveBySpeed, struct RingTestObj *self);
-    OBJ_METHOD(void, updateSpeed, struct RingTestObj *self);
+    u8 col  : 5;
+    u8 row  : 5;
+    u8 rest : 6;
+    u8 filler2[2];
 };
 
-/* An object that falls onto the ground of BG1. Positions are 24.8. */
-struct RingTestObj
+/* Surface.kind */
+enum SurfaceKind
 {
-    struct RingTestObjInit init;
-    struct Sprite *sprite;
-    s32 gravity;
-    struct Vec2 pos;
-    struct Vec2 prev; /* the position one frame ago */
-    s32 speedX;
-    s32 speedY;
-    const struct RingTestObjClass *klass;
-    struct TileRing *ground;
+    SURFACE_SOLID = 0, /* flat-topped ground, or no ground at all */
+    SURFACE_SLOPE = 1, /* one-tile slope: tiles 0xCF, 0xF0, 0x1EF, 0x210 */
+    SURFACE_SLOPE_FLIPPED = 2,
+    SURFACE_SLOPE2_B_FLIPPED = 3, /* second tile of a two-tile slope: 0xF2, 0x1A7 */
+    SURFACE_SLOPE2_A_FLIPPED = 4, /* first tile of a two-tile slope: 0xF1, 0x1A6 */
+    SURFACE_SLOPE2_A = 5,
+    SURFACE_SLOPE2_B = 6
 };
 
-/* What the test does each frame. */
-struct RingTestState
+/* The ground of a map column: the first row from the top whose tile is ground, and the shape of its top. */
+struct Surface
 {
-    s32 state;
-    const struct RingTestStateClass *klass;
+    s32 row  : 8; /* 0-31, or 32 when the column has no ground */
+    s32 kind : 4; /* enum SurfaceKind */
+    s32 rest : 20;
 };
 
-/* The test: a task with two scrolling backgrounds and one object */
-struct RingTest
+/* A scrolling background layer: a 32x32 tilemap that follows the camera over a larger map, and the
+ * ground surface of every map column. */
+class TileRing
 {
-    struct Task task;
-    struct Task *frameTask; /* runs ring_test_draw_task_update */
-    struct RingTestState *state;
+public:
+    /* The ring tilemap and where the next tile goes */
+    u16 ring[0x400];
+    RingCursor cursor;
 
-    struct Vec2 camera;      /* 24.8 fixed point */
-    struct TileRing *tilesA; /* BG1 */
-    struct TileRing *tilesB; /* BG3 */
-    u8 filler34[8];
+    /* The map it scrolls over, and its ground */
+    u16 *mapBuf; /* the unpacked map (TileRing::init_packed) */
+    u16 *srcMap;
+    Surface *surfaces; /* of each map column (TileRing::scan_surfaces) */
 
-    struct RingTestObj *child;
-    u32 unused;
-    u32 unused2;
+    /* Where it is */
+    u32 vramDest; /* where TileRing::copy_to_vram copies the ring to */
+    s32 lastX;
+
+    s32 lastY;
+    u16 tileCol;
+    u16 tileRow;
+    u16 mapW;
+    u16 mapH;
+
+    TileRing();
+    ~TileRing();
+
+    /* Setting it up */
+    void init_packed(const void *packedMap, s16 mapW, s16 mapH, s32 x, s32 y, s32 vramDest,
+                     Surface *surfaces);
+    void init(u16 *srcMap, u16 mapW, u16 mapH, s32 x, s32 y, s32 vramDest, Surface *surfaces);
+    void free_buffers();
+
+    /* Scrolling and copying to VRAM */
+    void scroll(u32 x, u32 y);
+    void copy_to_vram();
+
+    /* Finding the ground of the map */
+    void scan_surfaces();
+    Surface scan_column(u32 col);
+    Surface tile_surface(u16 tile, s32 row);
+
+    /* The ground at a point */
+    Surface column_surface(u32 x);
+    Surface surface_above(u32 x, u32 y);
+    Surface surface_below(u32 x, u32 y);
+    s16 ground_y(s32 pos);
+    s16 ground_y_below(s32 xpos, s32 ypos);
+    s32 slope_step(s32 pos);
+    s32 ground_angle(s32 x, s32 y);
 };
-
-struct RingTestStateClass
-{
-    struct ClassInfo info;
-    OBJ_METHOD(void, destroy, struct RingTestState *self, u32 flags);
-    OBJ_METHOD(s32, step, struct RingTestState *self,
-               struct RingTest *scene); /* nonzero: the scene is over */
-};
-
-/* An object that owns an object list. */
-struct ObjListOwner
-{
-    struct ObjList *list;
-    const struct ObjListOwnerClass *klass;
-};
-
-struct ObjListOwnerClass
-{
-    struct ClassInfo info;
-    OBJ_METHOD(void, destroy, struct ObjListOwner *self, u32 flags);
-};
-
-void tile_ring_init_packed(struct TileRing *ring, const void *packedMap, s16 mapW, s16 mapH, s32 x, s32 y,
-                           s32 vramDest, struct Surface *surfaces);
-void tile_ring_init(struct TileRing *ring, u16 *srcMap, u16 mapW, u16 mapH, s32 x, s32 y, s32 vramDest,
-                    struct Surface *surfaces);
-
-void tile_ring_scroll(struct TileRing *ring, u32 x, u32 y);
-struct Surface tile_ring_tile_surface(void *unused, u16 tile, s32 row);
-struct Surface tile_ring_scan_column(struct TileRing *ring, u32 col);
-
-s16 tile_ring_ground_y(struct TileRing *ring, s32 pos);
-s16 tile_ring_ground_y_below(struct TileRing *ring, s32 xpos, s32 ypos);
-s32 tile_ring_slope_step(struct TileRing *ring, s32 pos);
-s32 tile_ring_ground_angle(struct TileRing *ring, s32 x, s32 y);
-void tile_ring_scan_surfaces(struct TileRing *ring);
-
-struct Surface tile_ring_surface_above(struct TileRing *ring, u32 x, u32 y);
-struct Surface tile_ring_surface_below(struct TileRing *ring, u32 x, u32 y);
-struct Surface tile_ring_column_surface(struct TileRing *ring, u32 x);
-
-void tile_ring_copy_to_vram(struct TileRing *ring);
-void tile_ring_free_buffers(struct TileRing *ring);
-void tile_ring_destroy(struct TileRing *ring, u32 flags);
-struct TileRing *tile_ring_clear_buffers(struct TileRing *ring);
 
 #endif /* GUARD_MINIGAME_TILE_RING_H */

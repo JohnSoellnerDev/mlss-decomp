@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Compare a function with the original: what the compiler makes of your C (src/UNIT.c)
-against the original assembly, line by line.
+"""Compare a function with the original: what the compiler makes of your source against the original
+assembly, line by line.
 
     tools/asmdiff.py FUNC
+    tools/asmdiff.py CLASS::METHOD     # CLASS::CLASS and CLASS::~CLASS as well
 
 Prints MATCH when code and relocations are identical, otherwise a unified diff (- original,
 + yours). Offsets are relative to the function start. Builds in a private temporary
@@ -21,10 +22,15 @@ from symbols import binutil  # noqa: E402
 from unitbuild import Project  # noqa: E402
 
 
-def disasm(obj, func):
-    out = subprocess.run([binutil("objdump"), "-d", "-r", "--disassemble=" + func, obj],
+def disasm(obj, func, symbols={}):
+    """The lines of a function. symbols: {name: address}, to give a place inside a table the name it has in config/."""
+    names = {a: n for n, a in symbols.items()}
+    out = subprocess.run([binutil("objdump"), "-d", "-r", "-z", "--disassemble=" + func, obj],
                          cwd=ROOT, capture_output=True, text=True).stdout
     lines, start = [], None
+    # a call of a static function is resolved already: written like one with a relocation
+    out = re.sub(r"^(\s*[0-9a-f]+:\s+)[0-9a-f]{4} [0-9a-f]{4}\s+bl\s+[0-9a-f]+ <([\w.$]+)>\n(?!.*R_ARM_)",
+                 r"\1f7ff fffe bl\n\1R_ARM_THM_CALL\t\2\n", out, flags=re.M)
     for line in out.split("\n"):
         m = re.match(r"^\s*([0-9a-f]+):\s+(.*)$", line)
         if not m:
@@ -49,19 +55,39 @@ def disasm(obj, func):
             if re.search(r"R_ARM_ABS32\s+\.text$", lines[i + 1]):
                 lines[i] = re.sub(r"[0-9a-f]{8} \.word 0x([0-9a-f]+)$",
                                   lambda w: f".word <func+0x{int(w.group(1), 16) - start:x}>", lines[i])
+            # the address of a symbol, with or without an offset
+            m = re.search(r"R_ARM_ABS32\s+(\w+)$", lines[i + 1])
+            w = re.match(r"(.*): [0-9a-f]{8} \.word 0x([0-9a-f]+)$", lines[i])
+            if m and w and m.group(1) in symbols:
+                addr = symbols[m.group(1)] + int(w.group(2), 16)
+                lines[i] = f"{w.group(1)}: .word"
+                lines[i + 1] = f"{w.group(1)}: R_ARM_ABS32 " + names.get(addr, f"0x{addr:08X}")
     return lines
+
+
+def method_symbol(p, name):
+    """The symbol of a method given as CLASS::METHOD."""
+    cls, method = name.split("::")
+    start = {cls: "__", "~" + cls: "_._"}.get(method, method + "__") + f"{len(cls)}{cls}"
+    found = [s.name for q in p.programs for s in q.syms.values() if s.is_func and s.name.startswith(start)]
+    if len(found) != 1:
+        sys.exit(f"{name}: " + (" or ".join(found) if found else "not in config/symbols.txt"))
+    return found[0]
 
 
 def main(func):
     p = Project()
+    if "::" in func:
+        func = method_symbol(p, func)
     sym = p.func(func)
     unit = p.unit_of(sym.addr)
     with tempfile.TemporaryDirectory(prefix="asmdiff-") as tmp:
         exp = p.build_expected(unit, tmp)
         mine = p.build_src(unit, tmp)
-        a, b = disasm(exp, func), disasm(mine, func)
+        symbols = {s.name: s.addr for s in p.program_of(unit).syms.values()}
+        a, b = disasm(exp, func, symbols), disasm(mine, func, symbols)
     if not b:
-        sys.exit(f"{func} is not in src/{unit[2]}.c")
+        sys.exit(f"{func} is not in src/{unit[2]}")
     if a == b:
         print(f"MATCH {func} ({len(a)} lines)")
         return 0

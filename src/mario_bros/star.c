@@ -13,6 +13,7 @@
 #define STAR_BLINK_FRAMES 120 /* before it begins to blink */
 #define STAR_POWER_FRAMES 380
 
+/* Makes a star at this place, 8 pixels to the right of it. The star starts to the left and rises. */
 void mb_star_spawn(s32 x, s32 y)
 {
     u16 slot;
@@ -25,17 +26,21 @@ void mb_star_spawn(s32 x, s32 y)
         return;
 
     actor = gMb.actors[slot];
+
+    /* the hit box of the star */
     actor->boxX = 8;
     actor->boxY = 8;
     actor->boxW = 7;
     actor->boxH = 7;
 
+    /* the look of the star: a palette and a tile */
     actor->palette = 9;
     actor->tile = 0x27D;
     actor->priority = 1;
     actor->vx = -STAR_SPEED;
     actor->vy = -0x60;
 
+    /* the swing needs a work area, made only once */
     if (!actor->work.heart)
     {
         work = mb_heap_alloc(&gMb.heap, sizeof(struct MbHeartWork));
@@ -55,6 +60,7 @@ void mb_star_update(struct MbActor *actor)
     u8 swingsLeft = actor->hFlip;
     struct MbPlayer *player;
 
+    /* the star moves only while the game is not frozen */
     if (!gMb.game->frozen)
     {
         s32 vx;
@@ -62,6 +68,7 @@ void mb_star_update(struct MbActor *actor)
         mb_actor_move(actor);
         vx = actor->vx;
 
+        /* the swing: the sideways speed grows by 8 each frame, then it turns at the top speed */
         if (swingsLeft)
         {
             vx -= 8;
@@ -86,6 +93,7 @@ void mb_star_update(struct MbActor *actor)
         timer++;
     }
 
+    /* a player who touches the star gets the star power */
     player = mb_actor_find_player(actor);
     if (player && player->size != SIZE_OUT)
     {
@@ -96,9 +104,12 @@ void mb_star_update(struct MbActor *actor)
         return;
     }
 
+    /* the star lasts for a while, then it goes away */
     if (timer < STAR_FRAMES)
     {
         actor->timer = timer;
+
+        /* in the last frames the star blinks: it is drawn only on some frames */
         if (timer > STAR_BLINK_FRAMES && !gMb.game->frozen)
         {
             struct MbHeartWork *work = actor->work.heart;
@@ -106,6 +117,7 @@ void mb_star_update(struct MbActor *actor)
             s32 speed = work->speed;
             u8 wasOdd = work->wasOdd;
 
+            /* the blink phase moves on, faster and faster */
             phase += speed;
 
             if (speed < 0x80)
@@ -115,6 +127,8 @@ void mb_star_update(struct MbActor *actor)
 
             work->speed = speed;
             work->phase = phase;
+
+            /* the star is drawn on every other frame while it blinks */
             if (!(phase & 0x100))
             {
                 if (!wasOdd)

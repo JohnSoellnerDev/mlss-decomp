@@ -6,18 +6,22 @@
 #include "struct/sprite.h"
 #include "struct/task.h"
 
-/* What B switches on and off in the palette test screen (palette_test_view_init) */
-struct PaletteTestView
+/* What B switches on and off in the palette test screen (PaletteTestView()) */
+class PaletteTestView : public Task
 {
-    struct Task task;
+public:
     u8 drawn;
+
+    PaletteTestView(u8 prio, const char *tag);
+    virtual void run();
+    void toggle();
 };
 
-/* A test screen for palette animations (palette_test_init, palette_test_step). */
-struct PaletteTest
+/* A test screen for palette animations (PaletteTest(), PaletteTest::run). */
+class PaletteTest : public Task
 {
-    struct Task task;
-    struct Sprite *sprite;
+public:
+    Sprite *sprite;
     u16 loaded;   /* 1 while the palette `shown` is loaded into slot 0 of the fader */
     u16 unused22; /* these two are only cleared */
     u16 unused24;
@@ -27,15 +31,12 @@ struct PaletteTest
     u8 shown;  /* the palette that was loaded */
     u8 filler48[0x4C - 0x48];
 
-    struct PaletteTestView *toggle;
-    struct PaletteFader *fader;
-};
+    PaletteTestView *toggle;
+    PaletteFader *fader;
 
-struct PaletteTest *palette_test_init(struct PaletteTest *test, u8 prio, const u8 *tag);
-void palette_test_step(struct PaletteTest *test);
-void palette_test_view_draw(void);
-void palette_test_view_toggle(struct PaletteTestView *view);
-void palette_test_destroy(struct PaletteTest *test, u32 flags);
-struct PaletteTestView *palette_test_view_init(struct PaletteTestView *view, u8 prio, const u8 *tag);
+    PaletteTest(u8 prio, const char *tag);
+    ~PaletteTest();
+    virtual void run();
+};
 
 #endif /* GUARD_MENU_PALETTE_TEST_H */

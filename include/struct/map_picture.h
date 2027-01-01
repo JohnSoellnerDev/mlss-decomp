@@ -5,10 +5,10 @@
 #include "struct/task.h"
 
 /* A still picture of a map's top left corner for a menu: its tiles, tilemap and palette. */
-struct MapPicture
+class MapPicture : public Task
 {
-    struct Task task;
-    s16 phase;    /* enum MapPhase (map_picture_step) */
+public:
+    s16 phase;    /* enum MapPhase (MapPicture::run) */
     u16 selector; /* the map's row in gMapLayoutSets */
     u8 filler20[0x22 - 0x20];
 
@@ -31,12 +31,22 @@ struct MapPicture
     u8 filler66[0x68 - 0x66];
 
     u16 *bgBuf;   /* tilemap of the picture, 0x400 entries a layer */
-    u16 *tilemap; /* 0x800 metatile numbers a layer (map_picture_draw) */
+    u16 *tilemap; /* 0x800 metatile numbers a layer (MapPicture::draw) */
     u8 *tileBuf;  /* tile graphics */
     u16 (*metatiles)[4];
     void *paletteBuf;
     u16 palette; /* palette number of the first of the map's palettes */
     u8 filler7E[0x80 - 0x7E];
+
+    MapPicture(u8 prio, const char *tag, u16 areaIndex, u16 palette);
+    ~MapPicture();
+    virtual void run();
+    void draw_layers();
+    void draw_metatile(u16 layer, s16 col, s16 row, u16 tile);
+    void load_layouts();
+    void draw();
+    void load_palettes();
+    void load_metatiles(u32 unused);
 };
 
 #endif /* GUARD_STRUCT_MAP_PICTURE_H */

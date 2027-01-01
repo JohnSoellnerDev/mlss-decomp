@@ -20,6 +20,7 @@
 #define SHELL_MAX_FALL  0x400
 #define SHELL_MIN_SPEED 0x111 /* it slows down to this */
 
+/* Prepares a shell as an actor: its box, its colours and its sliding state, and clears its work. */
 void mb_shell_init(struct MbActor *actor)
 {
     struct MbShellWork *work;
@@ -28,7 +29,6 @@ void mb_shell_init(struct MbActor *actor)
     actor->boxY = 9;
     actor->boxW = 6;
     actor->boxH = 6;
-
     actor->isThing = true;
     actor->priority = 3;
     actor->tauntState = SHELL_SLIDE;
@@ -39,12 +39,14 @@ void mb_shell_init(struct MbActor *actor)
     actor->palette = 4;
     actor->tile = 0x2A6;
 
+    /* the work space is allocated only the first time */
     if (!actor->work.shell)
     {
         work = mb_heap_alloc(&gMb.heap, sizeof(struct MbShellWork));
         actor->work.shell = work;
     }
 
+    /* a new shell is not from a can, nobody holds it, and it has no hits */
     work = actor->work.shell;
     work->fromCan = false;
     work->player = NULL;
@@ -64,10 +66,10 @@ u16 mb_shell_spawn_carried(struct MbPlayer *player)
     actor = gMb.actors[index];
     mb_shell_init(actor);
     actor->state = SHELL_CARRIED;
+
     work = actor->work.shell;
     work->fromCan = true;
     work->player = player;
-
     return index;
 }
 
@@ -77,7 +79,6 @@ void mb_shell_on_bump(struct MbActor *actor)
     actor->vy = -0x200;
     actor->inAir = true;
     actor->untouchable = true;
-
     if (actor->edgeTimer != 0)
         actor->edgeTimer = 0;
 }
@@ -89,7 +90,6 @@ void mb_shell_setup(struct MbActor *actor)
     actor->hFlip = actor->goesRight;
     actor->vx = gShellBumpSpeed[actor->goesRight];
     mb_enemy_set_spawn_pos(actor);
-
     actor->state++;
 }
 
@@ -149,16 +149,19 @@ void mb_shell_slide(struct MbActor *actor)
     u8 index;
     u8 cell;
 
+    /* the shell falls, but not faster than its maximum */
     vy += SHELL_GRAVITY;
     if (vy >= SHELL_MAX_FALL)
         vy = SHELL_MAX_FALL;
     actor->vy = vy;
 
-    if (X_LEAVES_FIELD(x + vx))
+    /* at the edge: a few frames untouchable, then it comes back on the other side */
+    if (x + vx < -(FIELD_MARGIN << 8) || x + vx > (FIELD_WIDTH - FIELD_MARGIN) << 8)
     {
         if (actor->edgeTimer != 0)
         {
             actor->edgeTimer--;
+
             if (actor->edgeTimer == 0)
             {
                 actor->untouchable = false;
@@ -173,6 +176,7 @@ void mb_shell_slide(struct MbActor *actor)
     }
     else
     {
+        /* inside the field the shell moves freely */
         actor->edgeTimer = 0;
         actor->untouchable = false;
         actor->x = mb_wrap_x(actor->x, actor->vx);
@@ -180,6 +184,7 @@ void mb_shell_slide(struct MbActor *actor)
 
     actor->y += actor->vy;
 
+    /* a shell that reaches a lower pipe goes into it */
     if (mb_enemy_at_lower_pipe(actor))
     {
         actor->vx >>= 2;
@@ -195,20 +200,24 @@ void mb_shell_slide(struct MbActor *actor)
     vx = actor->vx;
     actor->untouchable = false;
 
+    /* an actor that overlaps the shell is hit by it */
     index = gMb.game->findOverlap(actor);
     if (index != NO_ACTOR && vx != 0)
     {
         struct MbActor *other = gMb.actors[index];
         u16 kind = other->kind;
 
+        /* a flame does not stop the shell */
         if (kind != ACTOR_FLAME)
         {
+            /* a sidestepper gets angry, and the shell counts as a hit */
             if (kind == ACTOR_SIDESTEPPER)
             {
                 other->work.sidestepper->angry = true;
                 hit = true;
             }
 
+            /* a coin is pushed up into the air */
             if (kind == ACTOR_COIN)
             {
                 other->vy = -0x100;
@@ -216,13 +225,16 @@ void mb_shell_slide(struct MbActor *actor)
             }
             else if (kind == ACTOR_BOWSER)
             {
+                /* Bowser turns the shell around */
                 vx = -vx;
             }
             else if (kind == ACTOR_SHELL)
             {
+                /* two shells meet: both are kicked the other way */
                 mb_enemy_kick(index, actor->goesRight);
                 actor->vx = -actor->vx;
                 vx = -vx;
+
                 actor->goesRight ^= 1;
                 mb_enemy_kick(actor->index, actor->goesRight);
                 hit = true;
@@ -231,10 +243,12 @@ void mb_shell_slide(struct MbActor *actor)
             }
             else
             {
+                /* any other enemy is kicked away by the shell */
                 mb_enemy_kick(index, actor->goesRight);
                 hit = true;
             }
 
+            /* each hit plays a knock sound, higher with each hit, up to three */
             if (hit && work)
             {
                 hit = work->hits; /* now the height of the sound */
@@ -248,6 +262,7 @@ void mb_shell_slide(struct MbActor *actor)
         }
     }
 
+    /* for the first eight frames it is untouchable */
     if (timer < 8)
     {
         actor->untouchable = true;
@@ -263,13 +278,15 @@ void mb_shell_slide(struct MbActor *actor)
         work->player = NULL;
     }
 
+    /* the cell under the shell decides whether it falls or lies on it */
     cellX = (actor->x >> 8) + actor->boxX;
-    bottom = actor->y + ((actor->boxY + actor->boxH) << 8);
 
+    bottom = actor->y + ((actor->boxY + actor->boxH) << 8);
     cell = gMb.game->tileKindAt(cellX, bottom >> 8);
     if (cell != CELL_AIR)
     {
-        if (CELL_IS_BUMP(cell))
+        /* a floor that somebody hits from below throws the shell up */
+        if (cell >= CELL_BUMP_LEFT && cell <= CELL_BUMP_RIGHT + 1)
         {
             actor->edgeTimer = 0;
             actor->untouchable = false;
@@ -278,6 +295,7 @@ void mb_shell_slide(struct MbActor *actor)
             return;
         }
 
+        /* a cell that is not solid: the shell is in the air */
         if (cell > CELL_SOLID_LAST)
         {
             actor->inAir = true;
@@ -286,6 +304,7 @@ void mb_shell_slide(struct MbActor *actor)
         {
             actor->inAir = false;
 
+            /* falling onto solid ground: it is lifted out of it, or it stops */
             if (actor->vy > 0)
             {
                 if (mb_actor_lift_out(actor, cellX, bottom, cell) == 0)
@@ -300,6 +319,7 @@ void mb_shell_slide(struct MbActor *actor)
         actor->inAir = true;
     }
 
+    /* the shell slows down to its minimum speed, and faces the way it goes */
     if (vx != 0)
     {
         if (vx > 0)
@@ -321,6 +341,7 @@ void mb_shell_slide(struct MbActor *actor)
     }
     else
     {
+        /* a shell that stands still has no hits left */
         work->hits = 0;
     }
 
@@ -343,7 +364,6 @@ void mb_shell_enter_pipe(struct MbActor *actor)
             actor->vx = gShellBumpSpeed[actor->goesRight];
             mb_enemy_set_spawn_pos(actor);
             actor->timer = 300;
-
             actor->state = SHELL_WAIT_PIPE;
         }
     }
@@ -364,6 +384,7 @@ void mb_shell_animate(struct MbActor *actor)
             frame++;
             if (frame >= SHELL_FRAMES)
                 frame = 0;
+
             actor->frame = frame;
             actor->tile = gShellTiles[frame];
             actor->hFlip = gShellFlips[frame];

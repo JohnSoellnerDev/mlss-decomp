@@ -13,18 +13,8 @@
 
 /* The slots of the battle scripts: 0-5 are the enemies, 6 and 7 the bros, 8-15 extra objects. */
 
-/* The slot whose thread runs: a part's (threads 1-6) or a slot's (7-22) */
-#define OWN_SLOT(script)          \
-    ((script)->state->curThread - \
-     ((script)->state->curThread <= 6 ? BATTLE_THREAD_PARTS : BATTLE_THREAD_SLOTS))
-
-/* The thread of a part, enemies and bros */
-#define PART_THREAD(script, idx) (&(script)->state->parts[idx].thread)
-
-/* The thread of a slot */
-#define SLOT_THREAD(script, idx) (&(&(script)->state->main + (idx))[BATTLE_THREAD_SLOTS].thread)
-
-/* The values of a slot that the scripts read (slot_get_value) and write (cmd_slot_set_stat) */
+/* The values of a slot that the scripts read (BattleScript::slot_get_value) and write
+ * (BattleScript::cmd_slot_set_stat) */
 enum SlotField
 {
     /* read only: a bro's saved values, an enemy's template (it has only HP, speed, level, experience and
@@ -63,91 +53,5 @@ enum SlotField
     SLOT_FIELD_HAD_TURN,
     SLOT_FIELD_BATTLE_COINS = 31 /* written: the coins the battle gives, whatever the slot */
 };
-
-static inline struct Actor *slot_actor(s32 slot)
-{
-    if (slot <= 7)
-        return WORLD_SLOT_ACTOR(slot);
-    return WORK_SLOT_ACTOR(slot);
-}
-
-/* The same for OWN_SLOT, which is a byte */
-static inline struct Actor *own_slot_actor(u8 slot)
-{
-    if (slot <= 7)
-        return WORLD_SLOT_ACTOR(slot);
-    return WORK_SLOT_ACTOR(slot);
-}
-
-/* The sprite of a slot. For the commands on sprites 16 is the cursor, 17 and 18 are the bros' dodge signs and
- * 19 is the sign with a name. */
-static inline struct Sprite *slot_sprite(s32 slot)
-{
-    if (slot < 16)
-        return slot_actor(slot)->sprite;
-    if (slot == 16)
-        return gWorld->cursor->sprite;
-    if (slot <= 18)
-        return gWorld->dodgeSigns[slot - 17]->obj;
-    if (slot == 19)
-        return gWorld->nameSign;
-    return NULL;
-}
-
-static inline struct Sprite *own_slot_sprite(u8 slot)
-{
-    if (slot < 16)
-        return own_slot_actor(slot)->sprite;
-    if (slot == 16)
-        return gWorld->cursor->sprite;
-    if (slot <= 18)
-        return gWorld->dodgeSigns[slot - 17]->obj;
-    if (slot == 19)
-        return gWorld->nameSign;
-    return NULL;
-}
-
-/* The same as battle_emote_countdown, battle_emote_place and battle_emote_hide */
-static inline bool emote_countdown_inline(struct Emotes *table, u8 idx)
-{
-    struct Emote *entry = &table->entries[idx];
-    u8 left;
-
-    if (entry->inUse == 0)
-        return false;
-
-    if (entry->lifetime != 0)
-    {
-        left = --entry->lifetime;
-        if (left == 0)
-        {
-            struct Emote *emote = &table->entries[idx];
-
-            sprite_hide(emote->sprite);
-            emote->inUse = left;
-            return false;
-        }
-    }
-
-    return true;
-}
-
-static inline void emote_place_inline(struct Emotes *table, u8 idx)
-{
-    struct Emote *entry = &table->entries[idx];
-    struct Sprite *sprite = entry->sprite;
-
-    sprite->x = entry->baseX + entry->offsetX;
-    sprite->y = entry->baseY + entry->offsetY;
-    sprite->depth = DEPTH_BY_Y(sprite->y);
-}
-
-static inline void emote_hide_inline(struct Emotes *table, u8 idx)
-{
-    struct Emote *entry = &table->entries[idx];
-
-    sprite_hide(entry->sprite);
-    entry->inUse = 0;
-}
 
 #endif /* GUARD_SCRIPT_BATTLE_SLOTS_H */

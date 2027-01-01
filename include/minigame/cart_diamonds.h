@@ -3,10 +3,7 @@
 
 #include "global.h"
 
-struct CartObj;
-struct TileRing;
-
-u32 cart_diamond_update(struct CartObj *obj, struct TileRing *ground, u16 gravity, u32 unused3, u8 msg);
-u32 cart_late_diamond_update(struct CartObj *obj, struct TileRing *ground, u16 gravity, u32 unused3, u8 msg);
+class CartObj;
+class TileRing;
 
 #endif /* GUARD_MINIGAME_CART_DIAMONDS_H */

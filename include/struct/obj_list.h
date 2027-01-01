@@ -2,32 +2,90 @@
 #define GUARD_STRUCT_OBJ_LIST_H
 
 #include "global.h"
-#include "struct/vtable.h"
 
-/* A node of an object list (struct ObjList): obj_list_append makes one per object it adds. */
-struct ObjListNode
+/* A doubly linked list that keeps copies of the objects added to it */
+template <class T> class List
 {
-    struct ObjListNode *prev;
-    struct ObjListNode *next;
-    struct BaseObj obj;
-};
+public:
+    struct Node
+    {
+        Node *prev;
+        Node *next;
+        T obj;
+    };
 
-struct ObjList;
-
-struct ObjListClass
-{
-    struct ClassInfo info;
-    OBJ_METHOD(void, destroy, struct ObjList *self, u32 flags); /* flags bit 0: free the list too */
-    OBJ_METHOD(void, append, struct ObjList *self, struct BaseObj *obj);
-};
-
-/* A doubly linked list of class objects. */
-struct ObjList
-{
-    struct ObjListNode *head;
-    struct ObjListNode *tail;
+    Node *head;
+    Node *tail;
     u32 count;
-    const struct ObjListClass *klass;
+
+    List();
+    virtual ~List();
+    virtual void append(T obj);
+};
+
+template <class T> List<T>::List()
+{
+    tail = NULL;
+    head = NULL;
+    count = 0;
+}
+
+template <class T> List<T>::~List()
+{
+    Node *node;
+
+    for (node = head; node != NULL; node = node->next)
+    {
+        node->obj.~T();
+        delete node;
+    }
+
+    tail = NULL;
+    head = NULL;
+    count = 0;
+}
+
+template <class T> void List<T>::append(T obj)
+{
+    Node *node = new (1, "NODE", 0) Node;
+
+    node->obj = obj;
+
+    if (tail == NULL && head == NULL)
+    {
+        tail = node;
+        head = node;
+        node->prev = NULL;
+        node->next = node; /* BUG: NULL was meant, the destructor does not end with a single node */
+    }
+    else
+    {
+        tail->next = node;
+        node->prev = tail;
+        node->next = NULL;
+        tail = node;
+    }
+
+    count++;
+}
+
+/* An object that can stand in a list */
+class BaseObj
+{
+public:
+    BaseObj();
+    virtual ~BaseObj();
+    virtual void nop();
+};
+
+/* An object that owns a list of objects */
+class ObjListOwner
+{
+public:
+    List<BaseObj> *list;
+
+    ObjListOwner();
+    virtual ~ObjListOwner();
 };
 
 #endif /* GUARD_STRUCT_OBJ_LIST_H */

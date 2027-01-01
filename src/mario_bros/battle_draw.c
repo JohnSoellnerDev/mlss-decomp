@@ -16,6 +16,7 @@ void mb_anim_coins(void)
     if (gMb.game->hasCoins)
     {
         gMb.game->coinTimer++;
+
         if (gMb.game->coinTimer > 5)
         {
             u8 frame;
@@ -25,6 +26,7 @@ void mb_anim_coins(void)
             frame++;
             if (frame > 4)
                 frame = 0;
+
             gMb.game->coinFrame = frame;
             CpuFastCopy((void *)(VRAM + gCoinAnimTiles[frame]), BG_TILES(0, 0x90), 4 * 0x20);
             CpuFastCopy((void *)(VRAM + gCoinAnimTiles[frame + 2]), BG_TILES(0, 0x94), 4 * 0x20);
@@ -47,6 +49,7 @@ void mb_anim_water(void)
         frame = gMb.game->waterFrame + 1;
         if (frame > 2)
             frame = 0;
+
         gMb.game->waterFrame = frame;
         CpuFastCopy(BG_TILES(0, 10) + frame * 2 * 0x20, BG_TILES(0, 0x6C), 2 * 0x20);
     }
@@ -60,8 +63,11 @@ void mb_draw_player_sign(struct MbPlayer *player, s32 lift)
     struct MbSprite sprite;
     s32 y;
 
+    /* a copy of the four number tiles: the one of this player is used below */
     memcpy(numbers, gPlayerNumberTiles, sizeof(numbers));
     y = (player->y >> 8) - gMb.scroll[1].y;
+
+    /* a big player has his sign higher, and a helpless one lower */
     if (player->size > 1)
         y -= 8;
     if (player->helpless)
@@ -80,6 +86,7 @@ void mb_draw_player_sign(struct MbPlayer *player, s32 lift)
     sprite.tile = 0xAB;
     gMb.game->drawSprite(&sprite);
 
+    /* the number goes right of the first tile; the arrow is under both */
     sprite.x += 8;
     sprite.tile = numbers[id];
     gMb.game->drawSprite(&sprite);
@@ -134,40 +141,54 @@ void mb_battle_anim_wall(void)
 {
     void *tile;
 
+    /* the wall's timer counts one frame */
     gMb.game->wallTimer++;
+
+    /* the wall opens at frames 10 to 34; from 44 on it cycles, and 60 goes back to 44 */
     switch (gMb.game->wallTimer)
     {
     case 10:
         tile = BG_TILES(0, 0xC6);
         break;
+
     case 16:
         tile = BG_TILES(0, 0xC7);
         break;
+
     case 24:
         tile = BG_TILES(0, 0xC8);
         break;
+
     case 34:
         tile = BG_TILES(0, 0xC9);
         break;
+
     case 48:
         tile = BG_TILES(0, 0xD7);
         break;
+
     case 52:
         tile = BG_TILES(0, 0xD8);
         break;
+
     case 56:
         tile = BG_TILES(0, 0xD9);
         break;
+
     case 60:
         gMb.game->wallTimer = 44;
+
         /* fallthrough */
+
     case 44:
         tile = BG_TILES(0, 0xD6);
         break;
+
     default:
         return;
     }
 
+    /* the chosen picture goes into the wall's tile */
     CpuFastCopy(tile, BG_TILES(0, 7), TILE_SIZE_4BPP);
 }
 
@@ -184,6 +205,7 @@ void mb_battle_draw_players(void)
 
         gMb.game->drawPlayer(player);
         mb_player_draw_lives(player);
+
         if (player->signTimer != 0 && !player->holds)
         {
             player->signTimer--;

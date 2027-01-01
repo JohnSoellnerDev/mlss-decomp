@@ -7,15 +7,18 @@
 #include "mario_bros/main.h"
 #include "struct/sio_multi_cnt.h"
 
+/* Prepares the link cable for the game: the serial port is set up, and all buffers and flags start empty. */
 void mb_link_init(void)
 {
     s32 i;
 
+    /* the serial interrupt is off while it is set up */
     REG_IE &= ~IRQ_SERIAL;
     REG_RCNT = 0;
     REG_SIOCNT = SIO_MULTI_MODE;
     REG_SIOCNT |= SIO_IRQ_ENABLE | SIO_115200_BPS;
 
+    /* all link data is cleared */
     CpuFill32(0, &gMbLink, sizeof(gMbLink));
     gMbLink.nextSend = &gMbLink.sendBuf[0];
     gMbLink.currentSend = &gMbLink.sendBuf[1];
@@ -23,6 +26,7 @@ void mb_link_init(void)
     gMbLink.currentSend->end = LINK_WORD_SYNC;
     gMbLink.sendCount = -1;
 
+    /* every player's slot starts empty */
     for (i = 0; i < LINK_PLAYERS_MAX; i++)
     {
         gMbLink.currentRecv[i] = &gMbLink.recvBuf[i][0];
@@ -32,6 +36,7 @@ void mb_link_init(void)
         gMbLink.complete[i] = false;
     }
 
+    /* the serial interrupt is switched on again */
     REG_IE |= IRQ_SERIAL;
 }
 
@@ -81,7 +86,6 @@ void mb_link_send_data_set(u16 *data)
 u32 mb_link_recv_data_check(u16 *data)
 {
     s32 i;
-    s32 j;
 
     gMbLink.received = 0;
 
@@ -89,8 +93,11 @@ u32 mb_link_recv_data_check(u16 *data)
     {
         gMbLink.recvFrameCounter[i][1] = gMbLink.recvFrameCounter[i][0];
         gMbLink.recvFrameCounter[i][0] = gMbLink.checkRecv[i]->frameCounter;
+
         if ((u8)(gMbLink.recvFrameCounter[i][0] - gMbLink.recvFrameCounter[i][1]) == 1)
         {
+            s32 j;
+
             for (j = 0; j < LINK_WORD_COUNT; j++)
                 data[i + j] = gMbLink.checkRecv[i]->data[j];
 
@@ -102,9 +109,6 @@ u32 mb_link_recv_data_check(u16 *data)
     return gMbLink.received;
 }
 
-/* Halfword n of a packet, in the order in which they are sent */
-#define PACKET_WORD(packet, n) (((u16 *)(packet))[n])
-
 /* Serial interrupt during the game; on the parent the interrupt of timer 3 */
 void mb_link_intr(void)
 {
@@ -112,8 +116,11 @@ void mb_link_intr(void)
     u16 i;
 
     *(u64 *)words = SIO_MULTI_RECV_ALL;
+
+    /* each player's word is handled in turn */
     for (i = 0; i < LINK_PLAYERS_MAX; i++)
     {
+        /* before the game starts, an idle word means the player has joined */
         if (gMbLink.recvCount[i] == -1)
         {
             if (words[i] == LINK_WORD_IDLE)
@@ -121,7 +128,8 @@ void mb_link_intr(void)
         }
         else
         {
-            PACKET_WORD(gMbLink.currentRecv[i], gMbLink.recvCount[i]) = words[i];
+            /* during the game each word goes to the receive buffer of its player */
+            (((u16 *)(gMbLink.currentRecv[i]))[gMbLink.recvCount[i]]) = words[i];
             if (words[i] == LINK_WORD_END)
                 gMbLink.complete[i] = true;
             if (gMbLink.recvCount[i] < 2)
@@ -129,6 +137,7 @@ void mb_link_intr(void)
         }
     }
 
+    /* when all players have joined, the sending starts */
     if (gMbLink.sendCount == -1)
     {
         u8 all = true;
@@ -150,6 +159,7 @@ void mb_link_intr(void)
         }
     }
 
+    /* the next word to send: idle, then the data words, then the end word */
     if (gMbLink.sendCount == -1)
     {
         REG_SIO_MULTI->send = LINK_WORD_IDLE;
@@ -160,11 +170,12 @@ void mb_link_intr(void)
     }
     else
     {
-        REG_SIO_MULTI->send = PACKET_WORD(gMbLink.currentSend, gMbLink.sendCount);
+        REG_SIO_MULTI->send = (((u16 *)(gMbLink.currentSend))[gMbLink.sendCount]);
         if (gMbLink.sendCount < 2)
             gMbLink.sendCount++;
     }
 
+    /* the parent starts each transfer itself */
     if (gMbLink.type == SIO_MULTI_SD)
         REG_SIOCNT |= SIO_START;
 }
@@ -189,12 +200,13 @@ void mb_link_handshake_init(void)
 u8 mb_link_words_valid(void)
 {
     struct SioMultiCnt sio = *REG_SIO_MULTI;
-    u8 i;
 
     if (sio.sd)
     {
         if (sio.si)
         {
+            u8 i;
+
             if (sio.error)
                 return false;
 
@@ -219,12 +231,16 @@ void mb_link_handshake_intr(void)
     u8 i;
 
     *(u64 *)words = SIO_MULTI_RECV_ALL;
+
+    /* the word of each player is kept for the game code */
     for (i = 0; i < LINK_PLAYERS_MAX; i++)
         gMbPartnerWords[i] = words[i];
 
+    /* the parent (id 0) does not answer; a child answers */
     if (id == 0)
         return;
 
+    /* a child that got the start word goes on to the game code */
     if (gMbLinkState == LINK_STATE_CHILD && gMbPartnerWords[0] == LINK_WORD_START)
     {
         gMbLinkState = LINK_STATE_GAME_CODE_1;
@@ -232,8 +248,11 @@ void mb_link_handshake_intr(void)
         gMb.sleepLocked = true;
     }
 
+    /* the joined state becomes the mode once the mode word arrives */
     if (gMbLinkState == LINK_STATE_JOINED && (gMbPartnerWords[0] & 0xFFFE) == LINK_WORD_MODE)
         gMbLinkState = LINK_STATE_MODE;
+
+    /* each state sends its own word */
     switch (gMbLinkState)
     {
     case LINK_STATE_CHILD:
@@ -250,12 +269,14 @@ void mb_link_handshake_intr(void)
         gMbLinkState = LINK_STATE_MODE_NEXT;
         break;
 
+    /* the mode word tells classic or battle */
     case LINK_STATE_MODE:
         gMbGameKind = gMbPartnerWords[0] & 1;
         REG_SIOMLT_SEND = LINK_WORD_MODE;
         gMbLinkState++;
         break;
 
+    /* the parent's options are kept */
     case LINK_STATE_OPTIONS:
         BOOT_OPTIONS = gMbPartnerWords[0];
         REG_SIOMLT_SEND = LINK_WORD_SYNC;
@@ -275,10 +296,12 @@ void mb_link_handshake_intr(void)
         gMbPlayerCount = gMbPartnerWords[0];
         REG_SIOMLT_SEND = LINK_WORD_IDLE;
 
+        /* consoles with a number within the count go on, the others wait as children */
         if (id < gMbPlayerCount)
             gMbLinkState++;
         else
             gMbLinkState = LINK_STATE_CHILD;
+
         break;
 
     case LINK_STATE_JOINED:

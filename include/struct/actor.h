@@ -2,27 +2,11 @@
 #define GUARD_STRUCT_ACTOR_H
 
 #include "global.h"
-#include "struct/actor_touch_flags.h"
 #include "struct/map_units.h"
+#include "struct/sprite_node.h"
+#include "system/ram_routines.h"
 
-/* Actor.statusArg */
-struct ActorStatusArg
-{
-    u8 value : 7;
-    u8 keep  : 1; /* set by the script: the next attack doesn't clear hitStatus */
-} __attribute__((packed));
-
-/* Actor.mode */
-struct ActorMode
-{
-    u8 savedFlip : 1; /* the sprite's flip while a script turns it */
-    u8 side      : 2; /* enum ActorSide */
-    u8 hold      : 3; /* not 0: the action is to be broken off */
-    u8 noContact : 1; /* touches nothing (actor_load_touch_box) */
-    u8 hurt      : 1; /* was hit in this turn */
-} __attribute__((packed));
-
-/* ActorMode.side of a battler's body */
+/* Actor.side of a battler's body */
 enum ActorSide
 {
     SIDE_NONE = 0,
@@ -31,820 +15,261 @@ enum ActorSide
     SIDE_OUT = 3 /* defeated or not there */
 };
 
-/* a hero or an enemy that is in play */
-#define MODE_IS_ACTIVE(mode) ((mode).side == SIDE_HERO || (mode).side == SIDE_ENEMY)
-#define ACTOR_ACTIVE(actor)  MODE_IS_ACTIVE((actor)->mode)
-
-/* Actor.showFlags */
-struct ActorShowFlags
+/* Actor.contact: the part of a hero (or of what the hero uses) an attacker touches; it picks
+ * the attacker's handler (Actor.handlers) */
+enum ContactKind
 {
-    u8 noPopup     : 1; /* no number popup for the next hit; */
-    u8 noPopupNext : 1; /* and the value noPopup gets after it */
-    u8 noPose      : 1; /* the same for the pose it is hit in */
-    u8 noPoseNext  : 1;
-    u8 paused      : 1; /* its state does not run (cmd_pause_active) */
-    u8 shadow      : 3; /* which of World.shadows is drawn under it */
-} __attribute__((packed));
+    CONTACT_BODY = 0,
+    CONTACT_JUMP = 1, /* the hero comes down from a jump */
+    CONTACT_HAMMER = 2
+};
 
-/* Actor.flags */
-struct ActorFlags
+/* What a handler for a jump or a hammer returns */
+enum ContactResult
 {
-    u8 noShadow   : 1;
-    u8 flatShadow : 1; /* the shadow doesn't shrink with the height */
-    u8 ownDepth   : 1; /* the depth of its sprite isn't worked out from its position */
-    u8 attached   : 1; /* a part of its owner's object: moved and released with it */
-    u8 taskMoves  : 1; /* a task moves it, not battle_actors_step */
-    u8 arrived    : 1; /* path_step has reached the end */
-    u8 unused6    : 2;
-} __attribute__((packed));
+    CONTACT_IGNORED = -1, /* nothing else happens now */
+    CONTACT_PARRIED = 0,  /* the bro has fended the attack off; it leaves the list of active objects */
+    CONTACT_HITS = 1      /* the attack hits him: handlers[CONTACT_BODY] runs, too */
+};
 
-/* ActorFlags.arrived until start_motion clears it: the target is absolute, not relative to the position */
-#define absTarget arrived
-
-/* What Actor.ground is for the actors that do not fall (as a union it would not match: the compiler reads
- * other fields again after a store into a union) */
-/* path_step: the second factor of the arc (the first is dhStep); 0 on a straight way */
-#define arcBend    ground
-#define spinPos    ground /* what whirls or circles: how far it is, FULL_SPIN once around */
-#define throwKind  ground /* what throws, and at whom: every enemy has its own numbers */
-#define stayHops   ground /* up to 0: it still hops in place */
-#define imagesLeft ground /* the afterimages it still leaves behind */
+/* Where the box of another actor meets one's own (actors_touch) */
+enum ContactFace
+{
+    FACE_NONE,  /* they don't touch */
+    FACE_RIGHT, /* the other one is on the right */
+    FACE_LEFT,
+    FACE_TOP,
+    FACE_BOTTOM,
+    FACE_FRONT, /* nearer to the player */
+    FACE_BACK,
+    FACE_UNKNOWN = 0xFF /* the attack hits without a contact (enemy_attack_hit) */
+};
 
 /* What turns slowly counts its angle in 1/0x100 of the units of gSineTable */
-#define FULL_SPIN            0x10000
-#define ANGLE_TO_SPIN(angle) ((angle) * 0x100)
-#define SPIN_TO_ANGLE(spin)  ((spin) / 256)
+#define FULL_SPIN 0x10000
 
+struct ActorPart;
 struct Attack;
 struct OamNode;
+struct Sprite;
 
-/*
- * Four numbers the steps of an actor keep for themselves: first the arguments of the entry that started it
- * (often passed on to the objects it spawns), later whatever its kind needs.
- */
-union ActorWork
+/* Actor.work: four numbers the steps of an actor keep for themselves, first the arguments of the entry that
+ * started it (often passed on to the objects it spawns), later whatever its kind needs. The enums name the
+ * places; those of a single kind of enemy are in its file. */
+
+enum ArgsWork
 {
-    s32 vars[4];
-
-    struct
-    {
-        s32 delay;
-        s32 speed; /* pixels per frame */
-        s32 x;
-        s32 spawnId;
-    } args;
-
-    /* flies on an arc from (dx, dy, dh) over frames; the height follows curve * (frames from the top)^2 */
-    struct
-    {
-        s32 curve; /* negative */
-        s32 frames;
-        s32 dx; /* distance to the target (8.8) */
-        s32 dy;
-    } arc;
-
-    struct
-    {
-        s32 speed;
-        s32 gravity;
-    } fall;
-
-    struct
-    {
-        s32 phase;
-        s32 speed;
-        s32 gravity;
-    } hop;
-
-    struct
-    {
-        s32 distance; /* how far from the target it stops, in pixels */
-        s32 speed;
-        s32 fallSpeed;
-        s32 gravity;
-    } drop;
-
-    struct
-    {
-        s32 x;
-        s32 y;
-    } velocity;
-
-    struct
-    {
-        s32 x;
-        s32 y;
-        s32 z;
-        s32 moved;
-    } place;
-
-    struct
-    {
-        s32 x;
-        s32 y;
-        s32 moved; /* how far it has slid from there */
-    } drift;
-
-    /* moves on the straight line between its target and (x, y) */
-    struct
-    {
-        s32 homeX;
-        s32 homeY;
-        s32 x;
-        s32 y;
-    } line;
-
-    /* Ludwig and Roy spinning in their shells */
-    struct
-    {
-        s32 speed;
-        s32 path;
-        s32 x; /* where he starts; as an argument: 1 for the other way round */
-        s32 y;
-    } shellSpin;
-
-    struct
-    {
-        s32 hero; /* PARTY_* of the hero it attacks */
-        s32 variant;
-    } aim;
-
-    struct
-    {
-        s32 count;
-        s32 hero; /* PARTY_* of the hero it attacks */
-    } target;
-
-    struct
-    {
-        s32 variant;
-        s32 frame;
-        s32 duration;
-    } pick;
-
-    struct
-    {
-        s32 time;
-        s32 speed;
-        s32 action;
-        s32 side;
-    } turn;
-
-    struct
-    {
-        s32 side;
-        s32 count;
-        s32 speed;
-        s32 step;
-    } sway;
-
-    struct
-    {
-        s32 side;
-        s32 speed;
-    } roll;
-
-    struct
-    {
-        s32 kind;
-        s32 rotation;
-        s32 scale;
-    } spin;
-
-    /* the beam of a Laser Snifit */
-    struct
-    {
-        s32 x; /* where the Snifit stands, in pixels from the hero */
-        s32 height;
-        s32 charge; /* frames */
-    } laser;
-
-    /* the ring of a Magikoopa: tilt is the angle it stands at (256 for a full turn; ringLoop: 8.8) */
-    struct
-    {
-        s32 tilt;
-        s32 speed; /* 8.8 */
-        s32 wait;
-        s32 direction; /* 256 for a full turn */
-    } ringFall;
-
-    struct
-    {
-        s32 tilt;
-        s32 x; /* the place in front of the hero (8.8) */
-        s32 y;
-        s32 speed;
-    } ringSweep;
-
-    struct
-    {
-        s32 tilt;
-        s32 x;
-        s32 y;
-        s32 turn; /* added to tilt every frame */
-    } ringLoop;
-
-    /* a link of a chain that circles a point */
-    struct
-    {
-        s32 angle; /* 8.8, 256 for a full turn */
-        s32 radius;
-        s32 centerX;
-        s32 centerY;
-    } ring;
-
-    /* sprites on a circle around the actor */
-    struct
-    {
-        s32 radius; /* 8.8 */
-    } circle;
-
-    /* a snake-like body: its parts circle the point it moves along */
-    struct
-    {
-        s32 radius;
-        s32 x;
-        s32 y;
-        s32 angle;
-    } coil;
-
-    struct
-    {
-        s32 row;
-        s32 launched;
-        s32 frame;
-        s32 loops;
-    } sequence;
-
-    struct
-    {
-        s32 skip;
-        s32 unused[2];
-        s32 pos;
-    } script;
-
-    /* one of the two lightning bolts of Cackletta's soul */
-    struct
-    {
-        s32 index; /* 0: at Mario, 1: at Luigi */
-        s32 over;  /* LIGHTNING_OVER_*: which of them fly over their hero */
-    } bolt;
-
-    struct
-    {
-        s32 unused;
-        s32 start; /* frames until it moves */
-        s32 animSpeed;
-        s32 curve;
-    } entrance;
-
-    /* a Limbo Bro */
-    struct
-    {
-        s32 falls; /* once on his way */
-        s32 speed; /* while he limbos */
-        s32 animSpeed;
-    } limbo;
-
-    /* icons of the battle display */
-    struct
-    {
-        s32 kind;
-        s32 state;
-    } icon;
-
-    /* a Koopaling whirls around the bros */
-    struct
-    {
-        s32 level; /* row of gKoopalingWhirlSpeeds */
-        s32 clockwise;
-        s32 unused;
-        s32 flags; /* WHIRL_* */
-    } whirl;
-
-    /* Larry, or the ball he plays */
-    struct
-    {
-        s32 x; /* where he plays */
-        s32 y;
-        s32 unused;
-        s32 count; /* times he gathers fire at first, then strokes; of the ball: frames to the next smoke */
-    } tennis;
-
-    /* half of one of Wendy's rings */
-    struct
-    {
-        s32 unused[3];
-        s32 inFront; /* the half in front of the bro */
-    } wendyRing;
-
-    /* Queen Bean */
-    struct
-    {
-        s32 goesHome; /* after the punch */
-        s32 unused[2];
-        s32 dustTimer;
-    } punch;
-
-    /* a Boo, and one of its afterimages */
-    struct
-    {
-        s32 unused[3];
-        s32 curve; /* of its height, never negative */
-    } swoop;
-
-    struct
-    {
-        s32 unused[3];
-        s32 ends; /* a bro has jumped on the Boo: it does not go on */
-    } afterimage;
-
-    /* a hand of Cackletta's soul (or its heart, which hands the first three on) */
-    struct
-    {
-        s32 changesBro; /* aims at the other bro first */
-        s32 strikes;    /* still to come */
-        s32 unused;
-        s32 busy; /* it has touched a bro, or was hit */
-    } soulHand;
-
-    /* the ball of Cackletta's soul */
-    struct
-    {
-        s32 lastHit; /* number of the hit after which it bursts */
-    } soulBall;
-
-    /* the bean she throws */
-    struct
-    {
-        s32 slot; /* of the Beanie that hatches from it */
-        s32 unused[2];
-        s32 fall; /* never read */
-    } bean;
-
-    /* bros attacks: the hero who swings the hammer; button is the one that has to stay held */
-    struct
-    {
-        s32 wait;  /* frames before the next jump */
-        s32 angle; /* 8.8 degrees */
-        s32 spin;  /* added to angle every frame */
-        s32 button;
-    } swing;
-
-    struct
-    {
-        s32 hits; /* presses in time */
-        s32 shots;
-        s32 stage;
-        s32 waiting;
-    } press;
-
-    struct
-    {
-        s32 presses;
-        s32 button; /* the next one to press, A and B in turn */
-        s32 unused;
-        s32 landed;
-    } mash;
-
-    struct
-    {
-        s32 unused[2];
-        s32 presses;
-        s32 until; /* progress after which presses no longer count */
-    } dash;
-
-    struct
-    {
-        s32 unused[3];
-        s32 joined;
-    } partner;
-
-    /* the enemies a bros attack hits one after the other */
-    struct
-    {
-        s32 next; /* World.slots index, -1: none */
-        s32 turns;
-        s32 tooSoon; /* letting go of the button now makes a bad throw */
-        s32 frames;  /* 8.8, until that changes */
-    } queue;
-
-    /* a curved path around the hero */
-    struct
-    {
-        s32 hero; /* PARTY_* of the hero it attacks */
-        s32 unused;
-        s32 frames; /* never read */
-        s32 path;   /* row of the table with the path's points */
-    } curve;
-
-    struct
-    {
-        s32 hero;  /* PARTY_* of the hero it attacks */
-        s32 shots; /* still to come */
-    } beam;
-
-    struct
-    {
-        s32 step; /* in the first frame: the argument for count */
-        s32 speed;
-        s32 animSpeed;
-        s32 count; /* of drops or threats */
-    } eeker;
-
-    /* throws one thing after the other */
-    struct
-    {
-        s32 first; /* index of the hero it starts with */
-        s32 next;
-        s32 left; /* throws still to come */
-    } volley;
-
-    struct
-    {
-        s32 shots;
-        s32 pause; /* frames between them */
-    } burst;
-
-    /* waits for a while that chance picks, then attacks */
-    struct
-    {
-        s32 count;
-        s32 minWait; /* frames */
-        s32 maxWait;
-        s32 timer; /* before that: the gravity of its hop */
-    } strike;
-
-    struct
-    {
-        s32 minWait; /* frames */
-        s32 waitRange;
-        s32 distance; /* how far from the hero it waits, in pixels */
-    } ambush;
-
-    struct
-    {
-        s32 delay; /* frames */
-        s32 speed;
-        s32 unused;
-        s32 variant; /* which of the enemy's two attacks */
-    } charge;
-
-    struct
-    {
-        s32 shots;
-        s32 speed;
-        s32 pause; /* frames between them */
-    } spit;
-
-    struct
-    {
-        s32 left; /* blows still to come */
-        s32 unused[2];
-        s32 hero; /* bit 0: the hero whose turn it is */
-    } blows;
-
-    /* bobs up and down on its way */
-    struct
-    {
-        s32 speed;
-        s32 phase; /* 256 for a full turn */
-    } bob;
-
-    /* one of the four sisters */
-    struct
-    {
-        s32 look; /* 0 or 1: which of the two sets of pictures */
-        s32 hero; /* PARTY_* of the hero she attacks */
-        s32 unused;
-        s32 caught;
-    } sister;
-
-    /* Fawful's dive */
-    struct
-    {
-        s32 left; /* rounds still to fly */
-        s32 halfway;
-    } rounds;
-
-    /* Fawful's two beams */
-    struct
-    {
-        s32 way; /* how they sweep, 0 to 3; 4 between the two halves of 3 */
-    } beams;
-
-    /* Fawful's ring: count and radius are his, index and angle belong to the balls */
-    struct
-    {
-        s32 count; /* or index */
-        s32 faster;
-        s32 angle; /* 8.8, 256 for a full turn */
-        s32 radius;
-    } orbs;
-
-    /* the tail of a Tanoomba that looks like a bro */
-    struct
-    {
-        s32 wasHit; /* by a hammer */
-    } tail;
-
-    /* one of Trunkle's shots */
-    struct
-    {
-        s32 crosses; /* changes the row in front of the heroes */
-        s32 speed;
-    } rowShot;
-
-    /* Trunkle */
-    struct
-    {
-        s32 speed; /* of his shots */
-        s32 loops; /* of his arms before he shoots */
-    } shoot;
-
-    /* Bowletta's number blocks */
-    struct
-    {
-        s32 hits;
-        s32 seconds;
-        s32 running;
-        s32 effectTimer;
-    } countdown;
-
-    /* the Flaret she spits */
-    struct
-    {
-        s32 spot; /* enum SpitSpot */
-        s32 rotation;
-    } spitBall;
-
-    /* her meteors */
-    struct
-    {
-        s32 wait; /* until the next one; first the number of meteors */
-        s32 effectTimer;
-        s32 unused;
-        s32 hit; /* set by a meteor that comes back; then enum MeteorsGoOn */
-    } meteors;
-
-    /* the helper of Cackletta's soul; what he does ends the turn of hers that waits for it */
-    struct
-    {
-        s32 spot; /* where he flies next (enum HelperSpot), but first always 0 */
-        s32 fans; /* still to shoot */
-        s32 pause;
-        s32 shot;
-    } helper;
-
-    struct
-    {
-        s32 outcome; /* enum HelperOutcome */
-    } helperWatch;
-
-    /* the beam of a Pillar */
-    struct
-    {
-        s32 speed; /* 1/2 pixel per frame */
-    } beamShot;
-
-    /* the dark holes of Cackletta; effectTimer is hers */
-    struct
-    {
-        s32 unused[3];
-        struct Sprite *back; /* the half behind the hero who has fallen in */
-    } hole;
-
-    struct
-    {
-        s32 unused[3];
-        s32 effectTimer;
-    } holes;
-
-    /* what a Spiky Snifit throws: an item (bits 0-6), or a spiked ball if it is negative */
-    struct
-    {
-        s32 item;
-    } thrown;
-
-    /* Fawful's sweeping laser; blocks is his, hits and rise belong to a block, angle to the beam */
-    struct
-    {
-        s32 hits;
-        s32 unused[2];
-        s32 blocks; /* that have not come down yet */
-    } laserSweep;
-
-    struct
-    {
-        s32 unused[3];
-        s32 effectTimer; /* frames until the next particles, once the blocks are there */
-    } laserCountdown;
-
-    struct
-    {
-        s32 unused[3];
-        s32 rise; /* added to its height every frame */
-    } laserBlock;
-
-    struct
-    {
-        s32 unused[3];
-        s32 angle; /* 8.8, 256 for a full turn */
-    } sweepLaser;
-
-    /* Dry Bones throwing its head */
-    struct
-    {
-        s32 speed;
-        s32 delay;
-        s32 distance; /* from the heroes, in pixels */
-    } toss;
-
-    /* a Koopaling's fireball */
-    struct
-    {
-        s32 height; /* pixels */
-        s32 speed;  /* pixels per frame */
-        s32 arcHeight;
-        s32 effectTimer;
-    } fireball;
-
-    /* a Bullet Bill of Mecha-Blooper; the arguments of the attack come first */
-    struct
-    {
-        s32 unused[3];
-        s32 smokeTimer;
-    } bullet;
-
-    /* Popple as Rookie throws him */
-    struct
-    {
-        s32 phase; /* 1 he has hit, 2 he was knocked away or missed */
-        s32 frames;
-        s32 dx;
-        s32 curve; /* negative */
-    } popple;
-
-    /* the attacker of an egg, and the egg itself */
-    struct
-    {
-        s32 delay;
-        s32 unused;
-        s32 slot; /* the enemy slot for the Sharpea in the egg, -1 none is free */
-        s32 done; /* set in the thrower when the egg is gone */
-    } egg;
-
-    /* Trunkle rolling */
-    struct
-    {
-        s32 rotation;
-    } tumble;
-
-    /* how often a Super Fly still hops on the spot */
-    struct
-    {
-        s32 unused[3];
-        s32 left;
-    } hops;
-
-    struct
-    {
-        s32 unused[3];
-        s32 noSecondHit; /* never set */
-    } sworm;
-
-    /* the two attacks of a Pestnut, in pixels and pixels per frame */
-    struct
-    {
-        s32 speed;
-        s32 aimTime;
-    } pestnutRoll;
-
-    struct
-    {
-        s32 unused;
-        s32 fromX; /* where it comes back, seen from the hero */
-        s32 speed;
-    } pestnutSneak;
-
-    /* Rookie's hammer and his fire */
-    struct
-    {
-        s32 gravity;
-        s32 unused[2];
-        s32 copies; /* how many more fly behind it */
-    } hammer;
-
-    struct
-    {
-        s32 unused[3];
-        s32 puffWait; /* frames until the next puff */
-    } fire;
-
-    /* Morton and Roy */
-    struct
-    {
-        s32 waves;
-        s32 interval; /* frames between two waves */
-        s32 x;        /* where he jumps, in pixels; then the frames of one turn in the air */
-        s32 count;
-    } quake;
-
-    /* one of their shock waves */
-    struct
-    {
-        s32 radius; /* 8.8 */
-        s32 hitTarget;
-        s32 hitOther;
-    } shockWave;
-
-    /* Cackletta's thunder */
-    struct
-    {
-        s32 windUp; /* it takes the pose for it first */
-    } thunder;
-
-    /* the way home of a beaten hero */
-    struct
-    {
-        s32 unused[3];
-        s32 left; /* hops, then the frames until it gets up */
-    } hopHome;
-
-    /* the ice an Ice Snifit throws */
-    struct
-    {
-        s32 spin; /* per frame; also picks the speed it slides at */
-    } iceToss;
-
-    /* half of a Magikoopa's ring */
-    struct
-    {
-        s32 released;
-    } ringHalf;
-
-    /* a Malibut's bubble */
-    struct
-    {
-        s32 big;
-        s32 x; /* where it came from (8.8) */
-        s32 y;
-    } bubble;
-
-    /* the heroes run from the battle */
-    struct
-    {
-        s32 x;
-        s32 frames;
-        s32 stumbles;
-    } flee;
+    ARG_DELAY,
+    ARG_SPEED, /* pixels per frame */
+    ARG_X,
+    ARG_SPAWN_ID
+};
+
+/* flies on an arc from (dx, dy, dh) over frames; the height follows curve * (frames from the top)^2 */
+enum ArcWork
+{
+    ARC_CURVE, /* negative */
+    ARC_FRAMES,
+    ARC_DX, /* distance to the target (8.8) */
+    ARC_DY
+};
+
+enum FallWork
+{
+    FALL_SPEED,
+    FALL_GRAVITY
+};
+
+enum VelocityWork
+{
+    VELOCITY_X,
+    VELOCITY_Y
+};
+
+enum PlaceWork
+{
+    PLACE_X,
+    PLACE_Y,
+    PLACE_Z,
+    PLACE_MOVED
+};
+
+/* moves on the straight line between its target and (x, y) */
+enum LineWork
+{
+    LINE_HOME_X,
+    LINE_HOME_Y,
+    LINE_X,
+    LINE_Y
+};
+
+enum AimWork
+{
+    AIM_HERO, /* PARTY_* of the hero it attacks */
+    AIM_VARIANT
+};
+
+enum TargetWork
+{
+    TARGET_COUNT,
+    TARGET_HERO /* PARTY_* of the hero it attacks */
+};
+
+enum PickWork
+{
+    PICK_VARIANT,
+    PICK_FRAME,
+    PICK_DURATION
+};
+
+enum TurnWork
+{
+    TURN_TIME,
+    TURN_SPEED,
+    TURN_ACTION,
+    TURN_SIDE
+};
+
+/* sprites on a circle around the actor */
+enum CircleWork
+{
+    CIRCLE_RADIUS /* 8.8 */
+};
+
+/* icons of the battle display */
+enum IconWork
+{
+    ICON_KIND,
+    ICON_STATE
+};
+
+/* a hand of Cackletta's soul (or its heart, which hands the first three on) */
+enum SoulHandWork
+{
+    WORK_SOUL_HAND_CHANGES_BRO, /* aims at the other bro first */
+    WORK_SOUL_HAND_STRIKES,     /* still to come */
+    WORK_SOUL_HAND_UNUSED,
+    WORK_SOUL_HAND_BUSY /* it has touched a bro, or was hit */
+};
+
+/* the ball of Cackletta's soul */
+enum SoulBallWork
+{
+    SOUL_BALL_LAST_HIT /* number of the hit after which it bursts */
+};
+
+/* bros attacks: the hero who swings the hammer; button is the one that has to stay held */
+enum SwingWork
+{
+    WORK_SWING_WAIT,  /* frames before the next jump */
+    WORK_SWING_ANGLE, /* 8.8 degrees */
+    WORK_SWING_SPIN,  /* added to angle every frame */
+    WORK_SWING_BUTTON
+};
+
+enum PressWork
+{
+    PRESS_HITS, /* presses in time */
+    PRESS_SHOTS,
+    PRESS_STAGE,
+    PRESS_WAITING
+};
+
+enum PartnerWork
+{
+    PARTNER_JOINED = 3
+};
+
+/* a curved path around the hero */
+enum CurveWork
+{
+    CURVE_HERO,       /* PARTY_* of the hero it attacks */
+    CURVE_FRAMES = 2, /* never read */
+    CURVE_PATH        /* row of the table with the path's points */
+};
+
+enum ChargeWork
+{
+    CHARGE_DELAY, /* frames */
+    CHARGE_SPEED,
+    CHARGE_VARIANT = 3 /* which of the enemy's two attacks */
+};
+
+enum BlowsWork
+{
+    BLOWS_LEFT,    /* blows still to come */
+    BLOWS_HERO = 3 /* bit 0: the hero whose turn it is */
+};
+
+/* Dry Bones throwing its head */
+enum TossWork
+{
+    TOSS_SPEED,
+    TOSS_DELAY,
+    TOSS_DISTANCE /* from the heroes, in pixels */
+};
+
+/* Cackletta's thunder */
+enum ThunderWork
+{
+    THUNDER_WIND_UP /* it takes the pose for it first */
+};
+
+/* the heroes run from the battle */
+enum FleeWork
+{
+    FLEE_X,
+    FLEE_FRAMES,
+    FLEE_STUMBLES
 };
 
 struct Actor;
 
 /* What obj does when it touches partner; face: where (enum ContactFace). Returns enum
  * ContactResult, which only counts for a jump and a hammer. */
-typedef s32 (*ContactHandler)(struct Actor *obj, struct Actor *partner, s32 face);
+typedef s32 (*ContactHandler)(Actor *obj, Actor *partner, s32 face);
+
+/* Actor.progress at the end of a path, and the start of one that takes `frames` frames at normal speed */
+#define PATH_END 0x4000
+
+void hero_finish_walk(Actor *obj);
+void hero_crouch_and_jump(Actor *obj);
+
+/* Takes part in the battle. Almost every step of a bro's move asks this first. The ROM has no trace of a
+ * function for it, see battle/bros/hero_moves.h. */
+#define IN_PLAY(actor) ((actor)->side == SIDE_HERO || (actor)->side == SIDE_ENEMY)
 
 /* A battle object (0xD0 bytes): positions are 8.8 fixed point, Z is the height. */
 struct Actor
 {
-    struct Actor *next;    /* next entry when listed in World.nodes */
-    struct DrawNode *node; /* its entry in the draw list */
-    struct Sprite *sprite;
+    /* Its place in the lists and its sprite */
+    Actor *next;    /* next entry when listed in World.nodes */
+    DrawNode *node; /* its entry in the draw list */
+    Sprite *sprite;
 
-    /* list of extra sprite parts (each node starts with its next pointer); given back on release */
-    struct SpriteNode *nodes;
-    s32 posX;
-    s32 posY;
-    s32 posZ; /* drawn height: baseZ + dh while an arc runs */
-
-    /* speed and life of its own point of the list (ACTOR_NODE); most routines use them as counters */
-    s16 vx;
-    s16 vy;
-    s16 vz;
-    s16 life;
-    s16 count;
-    u16 swingTurnDue : 12; /* the hero has not turned yet since the bros whirl (swing_bros.c) */
-    u16              : 4;
-    struct ActorPart *part; /* the battler it belongs to; pool objects: actor_spawn's parent */
-    struct Actor *target;   /* the battler it attacks; the objects it spawns get the same one */
+    /* Its own point: position, speed and life, and the first point of the chain its sprite is drawn at
+     * (DrawNode.chain). pos.next: more points, given back on release; pos.z: the drawn height, baseZ + dh while
+     * an arc runs. Most routines use the speed, life and count for things of their own. */
+    SpriteNode pos;
+    ActorPart *part; /* the battler it belongs to; pool objects: actor_spawn's parent */
+    Actor *target;   /* the battler it attacks; the objects it spawns get the same one */
 
     /* pool objects: the next object of the same owner, chained from the owner's object */
-    struct Actor *child;
+    Actor *child;
 
     union
     {
         /* next object on the world's active list (gWorld->objs, contact_list_add_enemy) */
-        struct Actor *activeNext;
-        /* the bros' hand attacks: the flame or spark over the hand (solo_hand.c) */
-        struct Sprite *handLight;
+        Actor *activeNext;
+        /* the bros' hand attacks: the flame or spark over the hand (solo_hand.cpp) */
+        Sprite *handLight;
         /* Cackletta's holes: where they fly (enum HoleSpotByte) */
         const u8 *holeSpot;
         /* pool objects (actor_spawn): the first OAM node draw_nodes_step fills for it */
-        struct OamNode *oamStart;
-    } link;
+        OamNode *oamStart;
+    };
 
+    /* Where it is and its box */
     s32 baseX;
     s32 baseY;
     s32 baseZ;  /* height the current jump arc started from */
@@ -855,63 +280,110 @@ struct Actor
     s8 boxMinY;
     s8 boxMaxY;
     u8 filler4A[0x4C - 0x4A];
-    void (*state)(struct Actor *);
-    void (*savedState)(struct Actor *);
-    void (*onHit)(struct Actor *); /* its next state when an attack with ATTACK_RUNS_ON_HIT has hit */
+
+    /* Its states */
+    void (*state)(Actor *);
+    void (*savedState)(Actor *);
+    void (*onHit)(Actor *); /* its next state when an attack with ATTACK_RUNS_ON_HIT has hit */
 
     /* by enum ContactKind, what the bro touches it with; unless that one takes care of the contact,
      * CONTACT_BODY runs, too (contact_check_hero) */
     ContactHandler handlers[4];
 
-    void (*onEnd)(struct Actor *); /* ends what it does: at the end of the turn, or when it is released */
-    const struct Attack *attack;   /* the one it is carrying out; its extra objects get it, too */
+    void (*onEnd)(Actor *); /* ends what it does: at the end of the turn, or when it is released */
+    const Attack *attack;   /* the one it is carrying out; its extra objects get it, too */
     u16 returnSprite;
     u16 returnAction;
 
+    /* Its side, and how it is drawn */
     s8 drawGroup;
-    s8 drawDepth; /* within the group */
-    struct ActorMode mode;
-    struct ActorTouchFlags touchFlags;
-    struct ActorShowFlags showFlags;
-    struct ActorFlags flags;
+    s8 drawDepth;     /* within the group */
+    u8 savedFlip : 1; /* the sprite's flip while a script turns it */
+    u8 side      : 2; /* enum ActorSide */
+    u8 hold      : 3; /* not 0: the action is to be broken off */
+    u8 noContact : 1; /* touches nothing (actor_load_touch_box) */
+    u8 hurt      : 1; /* was hit in this turn */
 
+    u8 contact : 3; /* enum ContactKind */
+
+    /* has hit this hero in this attack. In the menu hitMario of the hero whose turn it is says that one of the
+     * lists behind the command blocks is open. */
+    u8 hitMario : 1;
+    u8 hitLuigi : 1;
+    u8 skipHurt : 1; /* doesn't hit a hero who has just been hit (Actor.hurt) */
+    u8 hitOnce  : 1; /* hits each hero only once (hitMario, hitLuigi) */
+    u8 noDamage : 1; /* hits don't lower its HP */
+
+    /* Number popups and poses */
+    u8 noPopup     : 1; /* no number popup for the next hit; */
+    u8 noPopupNext : 1; /* and the value noPopup gets after it */
+    u8 noPose      : 1; /* the same for the pose it is hit in */
+    u8 noPoseNext  : 1;
+    u8 paused      : 1; /* its state does not run (BattleScript::cmd_pause_active) */
+    u8 shadow      : 3; /* which of World.shadows is drawn under it */
+
+    /* Its shadow and its depth */
+    u8 noShadow   : 1;
+    u8 flatShadow : 1; /* the shadow doesn't shrink with the height */
+    u8 ownDepth   : 1; /* the depth of its sprite isn't worked out from its position */
+    u8 attached   : 1; /* a part of its owner's object: moved and released with it */
+    u8 taskMoves  : 1; /* a task moves it, not battle_actors_step */
+
+    /* path_step has reached the end. Whoever sets it before start_motion gives an absolute target, else it
+     * counts from the position on. */
+    u8 arrived : 1;
+    u8 unused6 : 2;
+
+    /* Its motion to its target */
     s16 motionStart; /* start_motion: frames of the move, or 0 to work them out from motionSpeed */
     s16 motionSpeed; /* start_motion: speed when motionStart is 0 */
     s16 progress;    /* how much of motionLeft one frame of motion_step covers */
     s32 motionLeft;  /* time of the move left, 8.8 frames (0: arrived) */
-    s32 targetX;     /* where start_motion moves the actor (8.8), or PATH_ENDS */
+    s32 targetX;     /* where start_motion moves the actor (8.8). A path (path_set_end, path_step)
+                        packs both its ends in here, in pixels: from in the low half, to in the high */
     s32 targetY;
     s32 targetZ;
 
+    /* Its speed and jump arc */
     u16 baseSpeed; /* what a script starts its moves with */
     s16 arcHeight; /* height of a jump arc set up by path_set_end / path_set_jump_speed */
     s32 dhStep;    /* vertical velocity, added to dh every step */
-    s32 ground;    /* where it lands: the height it falls down to (8.8); it has other names, too, see above */
-    union ActorWork work;
-    s16 timer; /* frames in the current state; path_step keeps the progress before its last step here */
 
+    /* Where it lands: the height it falls down to (8.8). What does not fall keeps something else here:
+     * on a path (path_step) the second factor of its arc, 0 on a straight way (the first is dhStep);
+     * what whirls or circles how far it is, FULL_SPIN once around; what throws how and at whom, by numbers
+     * of its own; a boo the afterimages it still leaves behind. */
+    s32 ground;
+    s32 work[4]; /* see enum ArgsWork and the ones behind it */
+    s16 timer;   /* frames in the current state; path_step keeps the progress before its last step here */
+
+    /* Its timing */
     union
     {
-        s16 dx;     /* arc flight: start x, y, z in whole units; else often a speed */
-        s16 count;  /* frames in the current state, of those that do not fly */
-        u16 timing; /* hero moves: frames or repeats in bits 0-11, TIMING_RESULT above */
-    } __attribute__((packed)) u;
+        s16 dx;         /* arc flight: start x, y, z in whole units; else often a speed */
+        s16 frameCount; /* frames in the current state, of those that do not fly */
+        u16 timing;     /* hero moves: frames or repeats in bits 0-11, the result of the timing above */
+    } __attribute__((packed));
 
+    /* Its height and the hit it takes */
     s16 dy;
-    s16 dh;                 /* height offset above baseZ; negative once the arc is falling */
-    struct Actor *attacker; /* 0xB4: object that last hit this actor */
-    u16 hitEffect;          /* the effect that shows the hit; for a bro his sprite for it */
-    u16 damage;             /* 0xBA: hit/popup value */
-    s16 popupX;             /* where its number popup starts, in pixels */
+    s16 dh;          /* height offset above baseZ; negative once the arc is falling */
+    Actor *attacker; /* 0xB4: object that last hit this actor */
+    u16 hitEffect;   /* the effect that shows the hit; for a bro his sprite for it */
+    u16 damage;      /* 0xBA: hit/popup value */
+    s16 popupX;      /* where its number popup starts, in pixels */
 
+    /* Its number popup */
     union
     {
-        s16 start;
-        u8 shown; /* 1 while number_popup shows the number */
-    } __attribute__((packed)) popupY;
+        s16 popupY;
+        u8 popupShown; /* 1 while number_popup shows the number */
+    } __attribute__((packed));
 
     s16 popupZ;
     u8 popupKind;
+
+    /* Where others aim at it */
     s8 ofsX; /* offset (pixels) of the point others aim at */
     s8 ofsY;
     s8 ofsZ;       /* height of its top above posZ: number popups and markers are raised by it */
@@ -922,20 +394,125 @@ struct Actor
      * it; actor_spawn copies them from the owner's object */
     u16 hitStatus;
     u16 statusExtra;
-    struct ActorStatusArg statusArg; /* most often the chance in percent */
+    u8 statusArg  : 7;
+    u8 keepStatus : 1; /* set by the script: the next attack doesn't clear hitStatus */
     u8 fillerCD[0xD0 - 0xCD];
+
+    /* Damage and jumps over others */
+    s32 counter_damage(Actor *target, s32 mult);
+    void jump_over(Actor *target, s32 rise);
+    void set_end_on_screen(s32 x, s32 y, s32 z);
+
+    /* The start speed of a jump that rises to `height` and slows down by `gravity` per frame */
+    void start_jump(s32 height, s32 gravity)
+    {
+        dh = (gSqrt(gravity * gravity + 8 * height * gravity) - gravity) / 2;
+    }
+
+    /* The point (pixels) that others aim at */
+    s32 aim_x()
+    {
+        return baseX / ONE_PIXEL + ofsX;
+    }
+
+    s32 aim_y()
+    {
+        return baseY / ONE_PIXEL + ofsY;
+    }
+
+    /* The height (pixels) of its top */
+    s32 aim_z()
+    {
+        return baseZ / ONE_PIXEL + ofsZ;
+    }
+
+    /* How high (pixels) the jump along its path goes: for path_set_jump_speed */
+    void set_peak(s32 peak)
+    {
+        arcHeight = peak;
+    }
+
+    /* Makes its path take `frames` frames. */
+    void path_start(s32 frames)
+    {
+        if (IN_PLAY(this))
+        {
+            if (frames != 0)
+                motionStart = DIV(PATH_END, frames);
+            else
+                motionStart = PATH_END;
+
+            progress = 0;
+            arrived = 0;
+        }
+    }
+
+    /* A bro walks to the end of his path and stands. */
+    void walk_to_end()
+    {
+        if (IN_PLAY(this))
+        {
+            state = NULL;
+            hero_finish_walk(this);
+        }
+    }
+
+    /* A bro crouches, then jumps along his path. */
+    void crouch_and_jump()
+    {
+        if (IN_PLAY(this))
+        {
+            state = NULL;
+            hero_crouch_and_jump(this);
+        }
+    }
+
+    /* The last step passed the mark x of the path (`timer`: where it began, `progress`: where it ended). */
+    bool step_reached_at(s32 x)
+    {
+        if (timer > x)
+            return false;
+        if (progress < x)
+            return false;
+        return true;
+    }
+
+    /* The same for a mark that may lie outside of the path: it counts as its start or end. */
+    bool step_reached(s32 x)
+    {
+        if (x < 0)
+            x = 0;
+        if (x > S16_MAX)
+            x = S16_MAX;
+
+        return step_reached_at(x);
+    }
+
+    /* The last step touched the part lo to hi of the path: it ended at lo or later and began at hi or
+     * earlier. */
+    bool step_in_window(s32 lo, s32 hi)
+    {
+        if (lo < 0)
+            lo = 0;
+        if (hi < 0)
+            hi = 0;
+        if (lo > PATH_END)
+            lo = PATH_END;
+        if (hi > S16_MAX)
+            hi = S16_MAX;
+
+        if (hi < lo)
+            lo = hi;
+        if (progress < lo)
+            return false;
+        if (timer > hi)
+            return false;
+        return true;
+    }
 };
 
-/* Hands the entry's arguments on to an object the actor spawned */
-static inline void pass_work(struct Actor *to, const struct Actor *from)
-{
-    to->work.vars[0] = from->work.vars[0];
-    to->work.vars[1] = from->work.vars[1];
-    to->work.vars[2] = from->work.vars[2];
-    to->work.vars[3] = from->work.vars[3];
-}
-
-/* Actor.u.timing, bits 12-15: how the button press that a hero's move waits for turned out */
+/* Actor.timing, bits 12-15: how the button press that a hero's move waits for turned out. `timing &= 0xFFF`
+ * sets it back to TIMING_PENDING. */
 enum TimingResult
 {
     TIMING_PENDING = 0,
@@ -943,62 +520,5 @@ enum TimingResult
     TIMING_HIT = 2,
     TIMING_ADVANCED = 3 /* in time, but the button that leads on to the advanced form */
 };
-
-/* The actor's side (enum ActorSide) as a word */
-static inline u32 actor_side(struct Actor *actor)
-{
-    return actor->mode.side;
-}
-
-static inline s16 actor_progress(struct Actor *actor)
-{
-    return actor->progress;
-}
-
-#define TIMING_COUNT(actor)              ((actor)->u.timing & 0xFFF)
-#define TIMING_RESULT(actor)             ((actor)->u.timing >> 12)
-#define SET_TIMING_RESULT(actor, result) ((actor)->u.timing = TIMING_COUNT(actor) | ((result) << 12))
-
-/* The position in whole pixels: the arguments x, y and z of a call */
-#define POS_PX(actor)  TO_PIXELS((actor)->posX), TO_PIXELS((actor)->posY), TO_PIXELS((actor)->posZ)
-#define BASE_PX(actor) TO_PIXELS((actor)->baseX), TO_PIXELS((actor)->baseY), TO_PIXELS((actor)->baseZ)
-
-/* The point of it others aim at (ofsX, ofsY, ofsZ), in whole pixels, too */
-#define AIM_X(actor)  (TO_PIXELS((actor)->baseX) + (actor)->ofsX)
-#define AIM_Y(actor)  (TO_PIXELS((actor)->baseY) + (actor)->ofsY)
-#define AIM_Z(actor)  (TO_PIXELS((actor)->baseZ) + (actor)->ofsZ)
-#define AIM_PX(actor) AIM_X(actor), AIM_Y(actor), AIM_Z(actor)
-
-/* The moves along a path (path_set_end, path_step) keep both ends of an axis, in pixels, in targetX, targetY
- * and targetZ: PATH_ENDS(actor->targetX) */
-struct PathEnds
-{
-    s16 from;
-    s16 to;
-};
-
-#define PATH_ENDS(target) ((struct PathEnds *)&(target))
-
-/* the same as values */
-#define PATH_TO(target)        ((target) >> 16)
-#define PATH_FROM(target)      ((s16)(target))
-#define PATH_BETWEEN(from, to) (((to) << 16) | ((from) & 0xFFFF))
-
-/* Actor.progress at the end of a path, and the start of one that takes `frames` frames at normal speed */
-#define PATH_END 0x4000
-
-#define START_PATH(actor, frames)                     \
-    {                                                 \
-        (actor)->motionStart = DIV(PATH_END, frames); \
-        (actor)->progress = 0;                        \
-        (actor)->flags.arrived = 0;                   \
-    }
-
-/* the way to the target leads left (or straight up or down): its sprite is to be mirrored */
-#define PATH_GOES_LEFT(actor) (PATH_ENDS((actor)->targetX)->from >= PATH_ENDS((actor)->targetX)->to)
-
-/* An actor starts its own list of extra sprite positions: nodes, posX, posY, posZ and the fields up to
- * swingTurnDue are laid out like a struct SpriteNode */
-#define ACTOR_NODE(actor) ((struct SpriteNode *)&(actor)->nodes)
 
 #endif /* GUARD_STRUCT_ACTOR_H */

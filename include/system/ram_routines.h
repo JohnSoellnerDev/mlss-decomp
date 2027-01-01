@@ -4,52 +4,41 @@
 #include "global.h"
 #include "struct/unpack_job.h"
 
-/* The copy of system/mem_routines.s, a block that starts with iwram_fill */
-extern u8 *gMemRoutines;
-extern u8 iwram_fill[];
+/* The copies in fast RAM of system/mem_routines.s and math/math_routines.s. A block is copied in one piece
+ * and has one pointer, to its first routine. The other routines are as far behind the first one as they are
+ * in the ROM. */
+extern u8 mem_routines[];
+extern u8 mem_routines_end[];
+void iwram_fill(u32 value, void *dst, u32 size);
 extern u8 iwram_copy[];
 
-/* The copy of math/math_routines.s, a block that starts with iwram_sqrt */
-extern u8 *gMathRoutines;
-extern u8 iwram_sqrt[];
+extern u8 math_routines[];
+extern u8 math_routines_end[];
+s32 iwram_sqrt(s32 x);
 extern u8 iwram_div[];
 extern u8 iwram_modulo[];
 
-#define MEM_ROUTINE(type, name)           ((type)(gMemRoutines + ((u32)name - (u32)iwram_fill)))
-#define MATH_ROUTINE_AT(base, type, name) ((type)((base) + ((u32)name - (u32)iwram_sqrt)))
-#define MATH_ROUTINE(type, name)          MATH_ROUTINE_AT(gMathRoutines, type, name)
-
 /* Fills size bytes at dst with a 32-bit value. */
-#define MEM_FILL(value, dst, size) MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(value, dst, size)
-#define MEM_COPY(src, dst, size) MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(src, dst, size)
+extern void (*gMemFill)(u32 value, void *dst, u32 size);
 
-/* Division, remainder and square root. The U variants return an unsigned result. */
-#define DIV(num, den)  MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(num, den)
-#define MOD(num, den)  MATH_ROUTINE(s32 (*)(s32, s32), iwram_modulo)(num, den)
-#define SQRT(x)        MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(x)
-#define UDIV(num, den) MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(num, den)
-#define UMOD(num, den) MATH_ROUTINE(u32 (*)(u32, u32), iwram_modulo)(num, den)
-#define USQRT(x)       MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(x)
+/* The square root, rounded down */
+extern s32 (*gSqrt)(s32 x);
+
+#define MEM_COPY(src, dst, size) \
+    ((void (*)(const void *, void *, u32))((u32)gMemFill + (iwram_copy - mem_routines)))(src, dst, size)
+
+#define DIV(num, den) ((s32 (*)(s32, s32))((u32)gSqrt + (iwram_div - math_routines)))(num, den)
+#define MOD(num, den) ((s32 (*)(s32, s32))((u32)gSqrt + (iwram_modulo - math_routines)))(num, den)
 
 /* A full turn in the angles of arc_tan2, vector_angle and Sprite.rotation */
 #define FULL_TURN 0x10000
 
 /* Sine and cosine over 256 steps (1.0 = SINE_ONE). The two tables overlap in ROM (the cosine
- * table starts 64 entries into the sine table) but the code always uses them by name. Not const:
- * the original reads the entries again after stores instead of keeping them in registers. */
+ * table starts 64 entries into the sine table) but the code always uses them by name. */
 extern s16 gSineTable[];
 extern s16 gCosineTable[];
 
 #define SINE_ONE 0x4000
-
-/* The same as FIXED numbers (1.0 = 0x100), for an angle of any size */
-#define SINE(angle)   (gSineTable[(angle) & 0xFF] / 64)
-#define COSINE(angle) (gCosineTable[(angle) & 0xFF] / 64)
-
-/* From now on data is unpacked in the frame task, not at once. */
-#define QUEUE_UNPACKING()    \
-    if (gUnpackTask == NULL) \
-    gUnpackTask = unpack_queue_run
 
 /* Unpacks what is in the queue (gUnpackQueue), in the time a frame has left. As long as it is the
    gUnpackTask, submit_unpack_job queues its jobs; without one it unpacks them at once. */
@@ -58,16 +47,16 @@ void unpack_queue_run(void);
 /* Routines of a block are called as copy + (routine - block). The block and its first routine have a name
    each, although both are the same place: rope_routines and rope_move, tile_canvas_routines and
    fill_rect_4bpp_clip, dialog_frame_routine and dialog_frame_draw. */
-void rope_routines(void);
-void rope_routines_end(void);
-void rope_move(void);
-void rope_stop_points_near(void);
-void fill_rect_4bpp_clip(void);
-void dialog_frame_routine(void);
-void dialog_frame_routine_end(void);
-void dialog_frame_draw(void);
+extern u8 rope_routines[];
+extern u8 rope_routines_end[];
+extern u8 rope_move[];
+extern u8 rope_stop_points_near[];
+extern u8 fill_rect_4bpp_clip[];
+extern u8 dialog_frame_routine[];
+extern u8 dialog_frame_routine_end[];
+extern u8 dialog_frame_draw[];
 
-/* Start-up helpers (system/ram_routines.c). */
+/* Start-up helpers (system/ram_routines.cpp). */
 u8 *mem_routines_init(u8 *buf);
 u8 vcount_store(u8 *scanline);
 u32 atan2_angle(s32 dx, s32 dy);

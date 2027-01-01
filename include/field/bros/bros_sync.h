@@ -3,9 +3,6 @@
 
 #include "global.h"
 
-struct Room;
-
-void bros_start_sync(struct Room *room);
-void bros_step_sync(struct Room *room);
+class Room;
 
 #endif /* GUARD_FIELD_BROS_BROS_SYNC_H */

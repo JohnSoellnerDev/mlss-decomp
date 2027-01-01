@@ -3,8 +3,8 @@
 
 #include "global.h"
 
-struct CartObj;
-struct TileRing;
+class CartObj;
+class TileRing;
 struct Vec2;
 
 #define SOUND_CART_LANDING 0x38
@@ -19,12 +19,5 @@ enum DropperState
     DROP_STATE_LANDED, /* its dust shows */
     DROP_STATE_DONE,
 };
-
-u32 cart_hero_update(struct CartObj *hero, struct TileRing *ground, u16 gravity, struct Vec2 *scroll, u8 msg);
-u32 cart_hero_move(struct CartObj *hero, struct TileRing *ground, s16 gravity, struct Vec2 *scroll);
-u32 cart_mario_dropper_update(struct CartObj *obj, struct TileRing *ground, u16 gravity, struct Vec2 *scroll,
-                              u8 msg);
-u32 cart_luigi_dropper_update(struct CartObj *obj, struct TileRing *ground, u16 gravity, struct Vec2 *scroll,
-                              u8 msg);
 
 #endif /* GUARD_MINIGAME_CART_HEROES_H */

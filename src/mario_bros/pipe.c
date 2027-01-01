@@ -15,6 +15,7 @@
 #define PIPE_UPPER 0
 #define PIPE_LOWER 1
 
+/* Draws the upper half of a pipe into the screen map, mirrored when it comes out to the right. */
 void mb_pipe_draw_upper(struct MbActor *pipe)
 {
     u8 frame = pipe->frame;
@@ -24,9 +25,11 @@ void mb_pipe_draw_upper(struct MbActor *pipe)
     u8 row;
     u8 column;
 
+    /* a pipe that comes out to the right: its tiles are read backwards and flipped */
     if (right)
     {
         map = (u16 *)UPPER_PIPE_RIGHT;
+
         for (row = 0; row < PIPE_ROWS; row++)
         {
             for (column = 0; column < PIPE_COLUMNS; column++)
@@ -38,7 +41,9 @@ void mb_pipe_draw_upper(struct MbActor *pipe)
     }
     else
     {
+        /* a pipe that comes out to the left: the tiles are copied as they are */
         map = (u16 *)UPPER_PIPE_LEFT;
+
         for (row = 0; row < PIPE_ROWS; row++)
         {
             for (column = 0; column < PIPE_COLUMNS; column++)
@@ -47,6 +52,7 @@ void mb_pipe_draw_upper(struct MbActor *pipe)
     }
 }
 
+/* Draws the lower half of a pipe into the screen map, in the same way as the upper half. */
 void mb_pipe_draw_lower(struct MbActor *pipe)
 {
     u8 frame = pipe->frame;
@@ -56,9 +62,12 @@ void mb_pipe_draw_lower(struct MbActor *pipe)
     u8 row;
     u8 column;
 
+    /* for the right pipe the columns come in reverse order, flipped */
     if (right)
     {
         map = (u16 *)LOWER_PIPE_RIGHT;
+
+        /* the tiles go into the screen map row by row, 32 tiles to a row */
         for (row = 0; row < PIPE_ROWS; row++)
         {
             for (column = 0; column < PIPE_COLUMNS; column++)
@@ -71,6 +80,8 @@ void mb_pipe_draw_lower(struct MbActor *pipe)
     else
     {
         map = (u16 *)LOWER_PIPE_LEFT;
+
+        /* the left pipe is copied as it is, without flipping */
         for (row = 0; row < PIPE_ROWS; row++)
         {
             for (column = 0; column < PIPE_COLUMNS; column++)
@@ -90,9 +101,11 @@ u8 mb_pipe_open_upper(struct MbActor *actor)
     s32 speed;
     s32 way;
 
+    /* no room for the pipe: nothing comes out */
     if (slot == NO_ACTOR)
         return false;
 
+    /* a pipe on the other side is still in use: this one goes away and the enemy waits */
     for (i = 0; i < ACTOR_COUNT; i++)
     {
         if (slot != i && gMb.actorKinds[i] == ACTOR_PIPE && gMb.actors[i]->goesRight != right)
@@ -102,6 +115,7 @@ u8 mb_pipe_open_upper(struct MbActor *actor)
         }
     }
 
+    /* the pipe faces the opposite way to the enemy */
     if (right)
         gMb.actors[slot]->goesRight = false;
     else
@@ -112,6 +126,7 @@ u8 mb_pipe_open_upper(struct MbActor *actor)
     if (speed < 0)
         speed = -speed;
 
+    /* the steps to cover 0x400 units at this speed are the pipe's timer */
     way = 0;
     i = 0;
     do
@@ -136,6 +151,7 @@ void mb_pipe_open_lower(struct MbActor *actor)
     if (slot == NO_ACTOR)
         return;
 
+    /* an old lower pipe on the same side is taken away */
     for (i = 0; i < ACTOR_COUNT; i++)
     {
         if (i != slot && gMb.actorKinds[i] == ACTOR_PIPE)
@@ -147,12 +163,14 @@ void mb_pipe_open_lower(struct MbActor *actor)
         }
     }
 
+    /* the new pipe takes the side and the lower picture */
     gMb.actors[slot]->goesRight = right;
     gMb.actors[slot]->tile = PIPE_LOWER;
     speed = actor->vx;
     if (speed < 0)
         speed = -speed;
 
+    /* the steps to cover 0xE00 units at this speed are the pipe's timer */
     way = 0;
     i = 0;
     do

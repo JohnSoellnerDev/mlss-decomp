@@ -3,15 +3,19 @@
 
 #include "global.h"
 #include "struct/task.h"
-#include "struct/tile_ring.h"
+#include "minigame/tile_ring.h"
 #include "struct/vec.h"
 
-struct CartCounter;
-struct CartLight;
-struct CartTitle;
-struct SlideBanner;
-struct CartObj;
-struct CartStep;
+class CartCounter;
+class CartDrawTask;
+class CartHero;
+class CartLight;
+class CartObj;
+struct CartSpawn;
+class CartStep;
+class CartTitle;
+class DialogWindow;
+class SlideBanner;
 
 enum CartGameFlags
 {
@@ -23,15 +27,7 @@ enum CartGameFlags
     CART_FLAG_ENDLESS = 0x20, /* game modes above 5: all levels in a row */
 };
 
-/* CartGame.tileBufs: the ground of each brother, and the layer behind them */
-enum CartLayer
-{
-    MARIO_GROUND,
-    LUIGI_GROUND,
-    CART_BACK,
-};
-
-/* What a frame of the level came to (cart_game_update_objects) */
+/* What a frame of the level came to (CartGame::update_objects) */
 enum CartResult
 {
     CART_PLAYING,
@@ -43,26 +39,31 @@ enum CartResult
 #define CART_OBJS 256
 
 /* The mine cart game. Positions and scrolls are 24.8 fixed point. */
-struct CartGame
+class CartGame : public Task
 {
-    struct Task task;
-    struct TileRing tileBufs[3]; /* BG1 (Mario's ground), BG3 (Luigi's ground), BG0 */
-    s32 bg1OffsetX;              /* added to the camera's scroll */
+public:
+    /* The three background layers and the camera */
+    TileRing marioGround; /* BG1 */
+    TileRing luigiGround; /* BG3 */
+    TileRing back;        /* BG0 */
+    s32 bg1OffsetX;       /* added to the camera's scroll */
     s32 bg1OffsetY;
     s32 bg3OffsetX; /* BG0 scrolls at a quarter of it */
     s32 bg3OffsetY;
 
-    struct CartObj *objects[CART_OBJS]; /* NULL where free; the heroes are the first two */
-    struct CartObj *mario;
-    struct CartObj *luigi;
-    struct CartTitle *title;
-    struct SlideBanner *clearBanner;
-    struct DialogWindow *window;
-    struct CartStep *step; /* the step running now */
-    struct CartCounter *counter;
-    struct CartLight *light;
-    union ScrollPos scroll;
+    /* The objects, the heroes and what is on the screen */
+    CartObj *objects[CART_OBJS]; /* NULL where free; the heroes are the first two */
+    CartHero *mario;
+    CartHero *luigi;
+    CartTitle *title;
+    SlideBanner *clearBanner;
+    DialogWindow *window;
+    CartStep *step; /* the step running now */
+    CartCounter *counter;
+    CartLight *light;
+    ScrollPos scroll;
 
+    /* The flags and the water */
     u8 filler1CC0[4];
     u16 flags; /* enum CartGameFlags */
     u16 unused;
@@ -70,6 +71,7 @@ struct CartGame
     u16 dimPalette[0x40]; /* the first 4 palette rows, recoloured */
     u8 filler1D4A[0x1F12 - 0x1D4A];
 
+    /* How the heroes move and the level */
     s16 gravity; /* passed to every object's update */
     u16 unused2;
     u16 heroSpeed;     /* the level's walkSpeed */
@@ -81,16 +83,46 @@ struct CartGame
     u8 unused3;
     u8 unused4;
     u8 filler1F23;
+
+    /* The records and the sound */
     s16 levelRecord; /* the records read at setup (script vars 0x1CDF / 0x1CE0) */
     s16 diamondRecord;
-
-    s16 cooldownSound;  /* sound id last started by cart_game_play_sound; 0 once its cooldown ends */
-    s16 cooldownFrames; /* frames left on that sound's cooldown (cart_game_play_sound sets 0x5A) */
+    s16 cooldownSound;  /* sound id last started by CartGame::play_sound_once; 0 once its cooldown ends */
+    s16 cooldownFrames; /* frames left on that sound's cooldown (CartGame::play_sound_once sets 0x5A) */
     s16 diamonds;       /* the counter's value at the end of the last level */
     u8 filler1F2E[2];
-    struct Task *drawTask; /* runs cart_draw_task_update */
+    CartDrawTask *drawTask;
+
+    CartGame(u8 prio, const char *tag);
+    ~CartGame();
+    virtual void run();
+
+    /* Loading the level */
+    void load_level();
+    void free_level();
+
+    /* The objects */
+    s32 find_free_slot();
+    CartObj *create_obj(const CartSpawn *spawn);
+    CartObj *spawn(const CartSpawn *spawn);
+    CartObj *find_obj(s32 kind);
+    CartObj *find_variant(s32 kind, s32 variant);
+    s32 update_objects();
+
+    /* The light and the camera */
+    void light_mario();
+    void move_light();
+    void center_camera();
+
+    /* Sound */
+    void play_sound_once(s32 sound);
+    void update_sound();
+
+    /* The step it is in, and whether the heroes may move */
+    void set_step(CartStep *step);
+    void set_stopped(u32 stopped);
 };
 
-extern struct CartGame *gCartGame;
+extern CartGame *gCartGame;
 
 #endif /* GUARD_STRUCT_CART_GAME_H */

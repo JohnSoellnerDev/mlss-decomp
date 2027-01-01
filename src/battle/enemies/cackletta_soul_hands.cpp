@@ -1,0 +1,368 @@
+/* Attacks of Cackletta's soul: the hands that knock a bro down. */
+
+#include "global.h"
+#include "battle/actor.h"
+#include "battle/battle_draw.h"
+#include "battle/battle_engine.h"
+#include "battle/battle_sprites.h"
+#include "battle/damage.h"
+#include "battle/enemies/cackletta_soul_hands.h"
+#include "battle/enemies/shot.h"
+#include "effect/battle_effects.h"
+#include "struct/actor.h"
+#include "struct/actor_part.h"
+#include "struct/battle_sound.h"
+#include "struct/hero_sprite.h"
+#include "struct/map_units.h"
+#include "struct/sprite.h"
+#include "struct/sprite_node.h"
+#include "struct/world.h"
+#include "system/ram_routines.h"
+#include "system/sound.h"
+
+/* World.slots */
+#define SLOT_HEART 0
+
+extern const u32 gSoulBallSpeeds[];
+
+static void soul_hand_bro_lands(Actor *obj);
+static void soul_hand_bro_recovers(Actor *obj);
+static void soul_hand_partner_lands(Actor *obj);
+static s32 soul_ball_on_touch(Actor *obj, Actor *partner, s32 face);
+static void soul_hands_raise(Actor *obj);
+static void soul_hands_vanish(Actor *obj);
+static void soul_hands_end(Actor *obj);
+
+static void soul_hand_wait(Actor *obj);
+static void soul_hand_arrive(Actor *obj);
+static void soul_hand_change_bro(Actor *obj);
+static void soul_hand_arrive_at_other(Actor *obj);
+static void soul_hand_get_ready(Actor *obj);
+static void soul_hand_aim(Actor *obj);
+static void soul_hand_strike_again(Actor *obj);
+static void soul_hand_come_home(Actor *obj);
+
+/* State of the bro who was carried, or who carried the one that was caught. */
+void soul_hand_partner_falls(Actor *bro)
+{
+    /* A bro who was caught flies back to his place. */
+    sprite_set_action(bro, HERO_FLIP, bro->part->id == PART_ID_MARIO ? SPRITE_MARIO : SPRITE_LUIGI, 0);
+    bro->sprite->animSpeed = -16;
+    path_set_end(bro, bro->part->homeX / ONE_PIXEL - 12, bro->part->homeY / ONE_PIXEL,
+                 bro->part->homeZ / ONE_PIXEL, 0x100);
+    path_set_jump(bro, 8 * ONE_PIXEL, 80);
+    bro->state = soul_hand_partner_lands;
+}
+
+/* State of the bro who was caught. */
+void soul_hand_bro_falls(Actor *bro)
+{
+    /* A bro who was caught flies back to his place. */
+    sprite_set_action(bro, HERO_FLIP, bro->part->id == PART_ID_MARIO ? SPRITE_MARIO : SPRITE_LUIGI, 0);
+    bro->sprite->animSpeed = -16;
+    path_set_end(bro, bro->part->homeX / ONE_PIXEL, bro->part->homeY / ONE_PIXEL,
+                 bro->part->homeZ / ONE_PIXEL, 0x100);
+    path_set_jump(bro, 8 * ONE_PIXEL, 80);
+    bro->state = soul_hand_bro_lands;
+}
+
+/* He is hurt now. When that has finished him, the hand goes home. */
+static void soul_hand_bro_lands(Actor *obj)
+{
+    if (path_step(obj) == 0)
+    {
+        Actor *hand = obj->target;
+
+        obj->state = soul_hand_bro_recovers;
+        obj->sprite->animSpeed = 16;
+        enemy_attack_hit(hand, obj, FACE_UNKNOWN);
+
+        if (obj->part->hp == 0)
+        {
+            hand->part->body.state = soul_hand_go_home;
+            hand->part->enemyState = 1;
+        }
+
+        hand->work[WORK_SOUL_HAND_BUSY] = 0;
+    }
+}
+
+static void soul_hand_bro_recovers(Actor *obj)
+{
+    if (!obj->hold)
+    {
+        obj->state = NULL;
+        obj->target->part->enemyState = 0;
+    }
+}
+
+static void soul_hand_partner_lands(Actor *obj)
+{
+    if (path_step(obj) == 0)
+    {
+        gWorld->carrying = 1;
+        sprite_set_action(obj, REST_ACTION, OWN_SPRITE, 0);
+        obj->sprite->animSpeed = 16;
+        obj->state = NULL;
+    }
+}
+
+void soul_ball_launch(Actor *obj)
+{
+    if (--obj->timer == 0)
+    {
+        path_set_end(obj, BALL_LEFT_EDGE, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, 0x100);
+        path_set_speed(obj, gSoulBallSpeeds[obj->dx]);
+        contact_list_add_enemy(obj);
+        obj->handlers[CONTACT_BODY] = soul_ball_on_touch;
+        obj->handlers[CONTACT_HAMMER] = soul_ball_on_hammer;
+        obj->state = soul_ball_fly;
+        play_sound(SE_ENERGY_CHARGE, -1);
+    }
+}
+
+static void soul_ball_burst(Actor *obj)
+{
+    if (path_step(obj) == 0 || obj->sprite->animDone)
+    {
+        sound_stop_song(SE_ENERGY_CHARGE);
+        actor_release(obj);
+    }
+}
+
+/* It flies on, but every bro it hits counts as a hit, too. */
+static s32 soul_ball_on_touch(Actor *obj, Actor *partner, s32 face)
+{
+    u32 result = enemy_attack_hit(obj, partner, FACE_UNKNOWN);
+
+    if (result != 0)
+        return result;
+
+    obj->dx++;
+
+    if (obj->dx >= obj->work[SOUL_BALL_LAST_HIT])
+    {
+        sprite_set_action(obj, SOUL_BALL_BURSTS, SAME_SPRITE, 0);
+        obj->sprite->endMode = ANIM_HOLD_LAST;
+        obj->state = soul_ball_burst;
+    }
+
+    effect_spawn_at(EFFECT_SOUL_BALL_HITS_HERO, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                    obj->baseZ / ONE_PIXEL, partner);
+    return 0;
+}
+
+/* Picks the bro and lets the heart (the part both arms hang on) raise the hands: enum SoulHands. */
+static void soul_hands_start(Actor *obj, s32 hands)
+{
+    Actor *bro;
+
+    if (obj->work[WORK_SOUL_HAND_CHANGES_BRO] != 0)
+        bro = &gWorld->heroes[obj->target->part->id + 2]->body;
+    else
+        bro = obj->target;
+
+    obj->target = bro;
+    obj->state = soul_hand_wait;
+
+    ActorPart *heart = gWorld->slots[SLOT_HEART];
+    heart->enemyState = hands;
+    heart->body.target = obj->target;
+    heart->body.work[WORK_SOUL_HAND_CHANGES_BRO] = obj->work[WORK_SOUL_HAND_CHANGES_BRO];
+    heart->body.work[WORK_SOUL_HAND_STRIKES] = obj->work[WORK_SOUL_HAND_STRIKES];
+    heart->body.work[WORK_SOUL_HAND_UNUSED] = obj->work[WORK_SOUL_HAND_UNUSED];
+    heart->body.state = soul_hands_raise;
+}
+
+u32 soul_hands_start_both(Actor *obj)
+{
+    soul_hands_start(obj, SOUL_HANDS_BOTH);
+    return 1;
+}
+
+u32 soul_hands_start_right(Actor *obj)
+{
+    soul_hands_start(obj, SOUL_HAND_RIGHT);
+    return 1;
+}
+
+u32 soul_hands_start_left(Actor *obj)
+{
+    soul_hands_start(obj, SOUL_HAND_LEFT);
+    return 1;
+}
+
+static void soul_hands_raise(Actor *obj)
+{
+    sprite_set_action(obj, HEART_CALLS_HANDS, SAME_SPRITE, 0);
+    obj->sprite->endMode = ANIM_HOLD_LAST;
+    effect_spawn_at(EFFECT_SOUL_QUAKE, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL,
+                    obj);
+    obj->state = soul_hands_appear;
+}
+
+u32 soul_ball_start(Actor *obj)
+{
+    obj->state = soul_ball_charge;
+    return 1;
+}
+
+/* The hands wait for each other after every step (savedState is the next one). When both have nothing left
+ * to do, they vanish. */
+void soul_hands_sync(Actor *obj)
+{
+    Actor *right = &gWorld->slots[SLOT_RIGHT_HAND]->body;
+
+    if (right->part->enemyState != 0)
+        return;
+
+    Actor *left = &gWorld->slots[SLOT_LEFT_HAND]->body;
+    if (left->part->enemyState != 0)
+        return;
+
+    right->state = right->savedState;
+    left->state = left->savedState;
+    right->savedState = NULL;
+    left->savedState = NULL;
+
+    obj->state = ((right->state != NULL && right->state != soul_hand_wait) ||
+                  (left->state != NULL && left->state != soul_hand_wait))
+                     ? soul_hands_sync
+                     : soul_hands_vanish;
+}
+
+static void soul_hands_vanish(Actor *obj)
+{
+    sprite_set_action(obj, HEART_DISMISSES_HANDS, SAME_SPRITE, 0);
+    obj->sprite->endMode = ANIM_HOLD_LAST;
+    Actor *arm = &gWorld->slots[SLOT_RIGHT_HAND]->body;
+    while (arm->child != NULL)
+        actor_release(arm->child);
+
+    arm->sprite->endMode = ANIM_HOLD_LAST;
+    arm = &gWorld->slots[SLOT_LEFT_HAND]->body;
+    while (arm->child != NULL)
+        actor_release(arm->child);
+
+    arm->sprite->endMode = ANIM_HOLD_LAST;
+    obj->state = soul_hands_end;
+}
+
+static void soul_hands_end(Actor *obj)
+{
+    if (obj->sprite->animDone)
+    {
+        gWorld->slots[SLOT_RIGHT_HAND]->body.state = NULL;
+        gWorld->slots[SLOT_LEFT_HAND]->body.state = NULL;
+        sprite_set_action(obj, REST_ACTION, OWN_SPRITE, 0);
+        obj->state = NULL;
+    }
+}
+
+static void soul_hand_wait(Actor *obj) {}
+
+void soul_hand_fly_to_bro(Actor *obj)
+{
+    obj->state = soul_hand_arrive;
+    obj = obj->child->child;
+    ActorPart *bro = obj->target->part;
+
+    contact_list_add_enemy(obj);
+    obj->handlers[CONTACT_BODY] = soul_hand_on_touch;
+    obj->handlers[CONTACT_HAMMER] = soul_hand_on_hammer;
+    path_set_end(obj, bro->homeX / ONE_PIXEL + 28, bro->homeY / ONE_PIXEL + 1, bro->homeZ / ONE_PIXEL + 24,
+                 0x100);
+    path_set_speed(obj, 0x400);
+    play_sound(SE_APPARITION, -1);
+}
+
+static void soul_hand_arrive(Actor *obj)
+{
+    if (path_step(obj->child->child) == 0)
+        obj->state =
+            (obj->work[WORK_SOUL_HAND_CHANGES_BRO] != 0) ? soul_hand_change_bro : soul_hand_get_ready;
+}
+
+static void soul_hand_change_bro(Actor *obj)
+{
+    obj->state = soul_hand_arrive_at_other;
+    obj = obj->child->child;
+    obj->target = &gWorld->heroes[obj->target->part->id + 2]->body;
+
+    ActorPart *part = obj->target->part;
+    path_set_end(obj, part->homeX / ONE_PIXEL + 28, part->homeY / ONE_PIXEL + 1, part->homeZ / ONE_PIXEL + 24,
+                 0x100);
+    path_set_speed(obj, 0x200);
+}
+
+static void soul_hand_arrive_at_other(Actor *obj)
+{
+    if (path_step(obj->child->child) == 0)
+    {
+        sound_stop_song(SE_APPARITION);
+        obj->state = soul_hand_get_ready;
+        obj->state(obj);
+    }
+}
+
+static void soul_hand_get_ready(Actor *obj)
+{
+    soul_hand_aim(obj);
+    obj->part->enemyState = 0;
+}
+
+static void soul_hand_aim(Actor *obj)
+{
+    sprite_set_action(obj->child->child, SOUL_HAND_AIMS, SAME_SPRITE, 0);
+    obj->timer = 32;
+    obj->savedState = soul_hand_strike;
+    obj->state = soul_hand_wait;
+    play_sound(SE_CHARGE_UP, -1);
+}
+
+void soul_hand_rest(Actor *obj)
+{
+    obj->part->enemyState = 0;
+    obj->savedState = soul_hand_wait;
+    obj->state = soul_hand_wait;
+}
+
+void soul_hand_strike_over(Actor *obj)
+{
+    Actor *hand = obj->child->child;
+
+    if (hand->sprite->animDone)
+    {
+        sprite_set_action(hand, SOUL_HAND_CLOSES, SAME_SPRITE, 0);
+        hand->sprite->endMode = ANIM_HOLD_LAST;
+        obj->state = soul_hand_strike_again;
+    }
+}
+
+static void soul_hand_strike_again(Actor *obj)
+{
+    if (obj->child->child->sprite->animDone)
+    {
+        obj->work[WORK_SOUL_HAND_STRIKES] -= 1;
+        obj->state = (obj->work[WORK_SOUL_HAND_STRIKES] != 0) ? soul_hand_aim : soul_hand_go_home;
+    }
+}
+
+void soul_hand_go_home(Actor *obj)
+{
+    Actor *hand = obj->child->child;
+
+    path_set_end(hand, hand->pos.vx, hand->pos.vy, hand->pos.vz, 0x100);
+    path_set_speed(hand, 0x400);
+    sprite_set_action(hand, SOUL_HAND_FLIES_HOME, SAME_SPRITE, 0);
+    contact_list_remove(hand);
+    obj->state = soul_hand_come_home;
+}
+
+static void soul_hand_come_home(Actor *obj)
+{
+    if (path_step(obj->child->child) == 0)
+    {
+        soul_hand_rest(obj);
+    }
+}

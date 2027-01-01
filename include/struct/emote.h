@@ -17,10 +17,10 @@ enum EmoteKind
     EMOTE_IDEA /* a light bulb */
 };
 
-/* One such bubble (emote_show, emote_place) */
+/* One such bubble (Emotes::show, Emotes::place) */
 struct Emote
 {
-    struct Sprite *sprite;
+    Sprite *sprite;
     u16 baseX; /* screen position the script asked for */
     u16 baseY;
     u16 offsetX; /* added to it: the followed object's position, or 0 */
@@ -34,13 +34,35 @@ struct Emote
 #define EMOTE_COUNT 4
 
 #define EMOTE_USUAL_TIME 0xFF /* emote commands: for gEmoteDurations frames */
-#define NO_EMOTE         0xFF /* emote_show: all are in use */
+#define NO_EMOTE         0xFF /* Emotes::show: all are in use */
 #define NO_EMOTE_OBJECT  0xFF /* Emote.object of a free one */
 
 /* The bubbles of a scene */
-struct Emotes
+class Emotes
 {
-    struct Emote *entries; /* EMOTE_COUNT of them */
+public:
+    Emote *entries; /* EMOTE_COUNT of them */
+
+    Emotes();
+    ~Emotes();
+    u8 show(u8 objIndex, u8 record, u8 follow, s16 x, s16 y, u8 lifetime);
+    void hide(u8 index);
+    bool countdown(u8 index);
+    void place(u8 index);
+};
+
+/* The bubbles of a battle */
+class BattleEmotes
+{
+public:
+    Emote *entries; /* EMOTE_COUNT of them */
+
+    BattleEmotes();
+    ~BattleEmotes();
+    u8 show(u8 objIndex, u8 record, u8 follow, s16 baseX, s16 baseY, u8 lifetime);
+    void hide(u8 idx);
+    bool countdown(u8 idx);
+    void place(u8 idx);
 };
 
 #endif /* GUARD_STRUCT_EMOTE_H */

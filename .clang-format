@@ -1,14 +1,15 @@
-# clang-format -i src/FILE.c (the vendored sources in src/libc and src/libgcc keep their own style)
+# clang-format -i src/FILE.cpp (the vendored sources in src/libc and src/libgcc keep their own style)
 Language: Cpp
 BasedOnStyle: LLVM
 IndentWidth: 4
+AccessModifierOffset: -4
 ColumnLimit: 110
 BreakBeforeBraces: Allman
 PointerAlignment: Right
 SortIncludes: Never
 ReflowComments: Never
 IndentCaseLabels: false
-AllowShortFunctionsOnASingleLine: None
+AllowShortFunctionsOnASingleLine: Empty
 AllowShortIfStatementsOnASingleLine: Never
 AllowShortLoopsOnASingleLine: false
 AllowShortBlocksOnASingleLine: Never

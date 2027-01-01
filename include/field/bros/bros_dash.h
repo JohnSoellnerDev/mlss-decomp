@@ -3,9 +3,6 @@
 
 #include "global.h"
 
-struct Room;
-
-void bros_start_dash(struct Room *room);
-void bros_step_dash(struct Room *room);
+class Room;
 
 #endif /* GUARD_FIELD_BROS_BROS_DASH_H */

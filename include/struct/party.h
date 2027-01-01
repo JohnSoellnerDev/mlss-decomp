@@ -3,9 +3,6 @@
 
 #include "global.h"
 
-/* a bit field that may cross into the next word */
-#define PACKED __attribute__((packed))
-
 /* A bro's stats in gParty (0x3C bytes each; 0: Mario, 1: Luigi). The first of each
  * pair is the bro's own value, the second the one in effect with the worn gear. */
 struct BroStats
@@ -15,19 +12,19 @@ struct BroStats
     u32     : 2;
 
     /* the bros attacks, 6 bits per kind (jump, hammer, hand): the hero can use it, */
-    u32 brosJump   : 6 PACKED;
-    u32 brosHammer : 6 PACKED;
-    u32 brosHand   : 6 PACKED;
+    u32 brosJump   : 6;
+    u32 brosHammer : 6;
+    u32 brosHand   : 6;
 
     /* there is a hint about its advanced form (enum BrosAdvance), */
-    u32 hintJump   : 6 PACKED;
-    u32 hintHammer : 6 PACKED;
-    u32 hintHand   : 6 PACKED;
+    u32 hintJump   : 6;
+    u32 hintHammer : 6;
+    u32 hintHand   : 6;
 
     /* the hero knows the advanced form */
-    u32 advancedJump   : 6 PACKED;
-    u32 advancedHammer : 6 PACKED;
-    u32 advancedHand   : 6 PACKED;
+    u32 advancedJump   : 6;
+    u32 advancedHammer : 6;
+    u32 advancedHand   : 6;
 
     u16 hp; /* never above maxHp */
     u16 maxHpBase;
@@ -73,7 +70,6 @@ enum WornStat
 #define WORN_PANTS     1
 #define WORN_ACCESSORY 2
 #define GEAR_NONE      0xFF
-#define IS_GEAR(gear)  (((gear) & 0x80) == 0) /* not GEAR_NONE */
 
 #define STAT_MAX  999
 #define LEVEL_MAX 99
@@ -100,31 +96,28 @@ struct LevelExp
 /* A bro's sprite in the party block (gParty + 0x78, two of them; gPartySpriteRecs points at them) */
 struct PartySpriteRec
 {
-    u16 spriteId; /* SPRITE_ID_BANK, SPRITE_ID_NUMBER */
+    u16 spriteId; /* bits 12-15: the bank, bits 0-11: the number in it */
     u8 anim;      /* with the direction worked in (sprite_dir_anim) */
     u8 frame;
     u8 otherFace;      /* the menus show the other picture of his face */
     u8 flipped    : 1; /* the sprite faces the other way */
     u8 upsideDown : 1; /* never set */
     u8 rest       : 6;
-    u8 filler6[2]; /* agbcc pads the struct to 8 bytes */
+    u8 filler6[2];
 };
 
 /* index into gParty->bros */
 #define PARTY_MARIO 0
 #define PARTY_LUIGI 1
 
-/* The record of the hero with this battle object (struct ActorPart, id -1: Mario, -2: Luigi). */
-#define HERO_STATS(part) (gParty->bros - ((part)->id + 1))
-
 /* gParty: the two bros' records, the coins and how many of each item and gear row they carry
  * (worn gear included), with the order the gear rows were got in (party_init, party_give). */
 struct Party
 {
-    struct BroStats bros[2];
+    BroStats bros[2];
 
-    struct PartySpriteRec sprites[2]; /* gPartySpriteRecs points at them */
-    u16 coins;                        /* 9999 max */
+    PartySpriteRec sprites[2];   /* gPartySpriteRecs points at them */
+    u16 coins;                   /* 9999 max */
     u8 items[170 - 138];         /* per gItemTable entry: the amount carried (99 max, or ITEM_NEVER_HAD) */
     u8 beans[178 - 170];         /* per gBeanTable entry (99 max, or ITEM_NEVER_HAD) */
     u8 keyItems[186 - 178];      /* one bit per GOODS_KEY_ITEM */
@@ -142,13 +135,10 @@ struct Party
 #define MAX_GEAR  9 /* of one kind */
 #define MAX_ITEMS 99
 
-/* A bro's stats, 0: Mario, 1: Luigi */
-#define BRO(i) (gParty->bros[i])
-
-extern struct Party *gParty; /* the party block: the bros' records, money, items and gear */
+extern Party *gParty; /* the party block: the bros' records, money, items and gear */
 
 /* the two sprite records in the party block (gParty->sprites) */
-extern struct PartySpriteRec *gPartySpriteRecs;
-extern const struct LevelExp gLevelExpTable[2][99];
+extern PartySpriteRec *gPartySpriteRecs;
+extern const LevelExp gLevelExpTable[2][99];
 
 #endif /* GUARD_STRUCT_PARTY_H */

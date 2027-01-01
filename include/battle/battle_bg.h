@@ -3,30 +3,51 @@
 
 #include "global.h"
 
-struct BattleMap;
-struct PaletteFader;
+class BattleBackground;
+class PaletteFader;
 
-struct BattleMap *battle_bg_init(struct BattleMap *map, u8 prio, const u8 *tag, u16 selector, s16 x, s16 y,
-                                 struct PaletteFader *fader);
+#define BATTLE_BG_MAP_SIZE 0x2000
 
-void battle_bg_step(struct BattleMap *map);
-void battle_bg_draw(struct BattleMap *map);
-void battle_bg_load_layouts(struct BattleMap *map);
-void battle_bg_draw_layers(struct BattleMap *map);
-void battle_bg_draw_metatile(struct BattleMap *map, u16 layer, s16 col, s16 row, u16 tile);
-void battle_bg_load_metatiles(struct BattleMap *map);
+/* The background of a battle */
+struct BattleBg
+{
+    u8 tileset;      /* gBattleBgTilesetParts */
+    u8 metatiles;    /* gBattleBgMetatilePairs */
+    u8 palette;      /* gBattleBgPaletteNumbers */
+    u8 layouts;      /* gBattleBgLayoutSets */
+    u8 anims;        /* gMapTileAnims (and gBattleBgRectAnims) */
+    u8 paletteAnims; /* gMapPaletteAnims */
+    u8 filler6;
 
-void battle_bg_move(struct BattleMap *map, s32 x, s32 y);
-void battle_bg_write_scroll(struct BattleMap *map);
-void battle_bg_destroy(struct BattleMap *map, u32 flags);
+    u8 backMode;   /* how BG0 follows the camera: BATTLE_BG_* */
+    u8 backStart;  /* where BG0 starts: x in 32 pixels (high nibble) and y in 16 pixels */
+    u8 priorities; /* those of BG0 (high nibble) and BG1, in gBattleBgPriorities */
+    u8 fillerA[0x2];
+};
 
-void battle_bg_load_rect_anims(struct BattleMap *map);
-void battle_bg_step_rect_anims(struct BattleMap *map);
-void battle_bg_put_rect(struct BattleMap *const map, u16 layer, u16 *rect);
+/* The two parts of a tileset in gBattleBgTilesets */
+struct TilesetParts
+{
+    u8 part0;
+    u8 part1;
+    u8 filler2[2];
+};
 
-void battle_bg_step_tile_anims(struct BattleMap *map);
-void battle_bg_load_tile_anims(struct BattleMap *map);
-void battle_bg_start_palette_anims(struct BattleMap *map);
-void battle_bg_upload_tiles(struct BattleMap *unused, u16 tileSlot, u8 tileCount, u16 tileset);
+/* One frame of an animation that changes rectangles of the map */
+struct MapTileAnimFrameDef
+{
+    u8 duration; /* bit 7: last frame */
+    u8 filler1[3];
+    u16 *rect0;
+    u16 *rect1;
+};
+
+/* One such animation: a list has up to 4, and the last one has bit 7 of flags set. */
+struct MapTileAnimDef
+{
+    u8 flags;
+    u8 filler1[3];
+    const MapTileAnimFrameDef *frames;
+};
 
 #endif /* GUARD_BATTLE_BATTLE_BG_H */

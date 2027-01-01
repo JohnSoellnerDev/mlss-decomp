@@ -10,9 +10,9 @@
 #include "system/save_slots.h"
 #include "text/text_printer.h"
 
-struct FileSelect;
+class FileSelect;
 struct SaveSlotInfo;
-struct Task;
+class Task;
 
 #define MENU_LANG_TILES 0x1400 /* offset of the tiles with words */
 
@@ -23,58 +23,12 @@ struct Task;
 
 #define ROOM_MARIO_ALONE 0x113 /* a slot saved here has a box without Luigi's part */
 
-/* BG control for the tile map at offset map of VRAM */
-#define SLOT_MAP_BGCNT(map)    (((map) >> 11) & 0x1F) << 8 | BGCNT_PRIORITY(2)
-#define SLOT_MAP_BGCNT_AT(map) ((map) >> 11) << 8 | BGCNT_PRIORITY(2)
-
-/* the next map starts at a multiple of its size */
-#define VRAM_END_ROUND_UP(menu)                                                              \
-    {                                                                                        \
-        if (MOD((menu)->vramEnd, BG_MAP_SIZE) != 0)                                          \
-            (menu)->vramEnd = DIV((menu)->vramEnd, BG_MAP_SIZE) * BG_MAP_SIZE + BG_MAP_SIZE; \
-    }
-
-const u8 *menu_gfx_get(u32 idx, u32 *len_out);
+const u8 *menu_gfx_get(u32 idx, s32 *len_out);
 s32 unpack_to(const u8 *src, void *dst, u32 direct);
 
-/* unpacks tile map `entry` of the menu graphics to the end of the background data, its offset goes to map */
-#define LOAD_TILE_MAP(obj, map, entry)                                                \
-    {                                                                                 \
-        (obj)->packed = menu_gfx_get(entry, NULL);                                    \
-        map = (obj)->vramEnd;                                                         \
-        MEM_FILL(0, (void *)((obj)->vramEnd + VRAM), BG_MAP_SIZE);                    \
-        (obj)->bgSize = unpack_to((obj)->packed, (void *)((obj)->vramEnd + VRAM), 0); \
-        (obj)->vramEnd += (obj)->bgSize;                                              \
-        VRAM_END_ROUND_UP(obj);                                                       \
-    }
-
-/* stays on the last frame of its animation */
-#define SPRITE_HOLD_LAST(sprite)               \
-    {                                          \
-        (sprite)->flags.hold = 1;              \
-        (sprite)->flags.mode = ANIM_HOLD_LAST; \
-    }
-
 /* The bros in the box of a slot */
-#define HERO_SPRITE_X(bro)   (188 - (bro) * 40)
 #define HERO_SPRITE_Y        104
 #define HERO_SPRITE_Y_HIDDEN 180
-
-/* a bro as the sprite record of his party has him */
-#define HERO_SPRITE_NEW(sprite, rec)                               \
-    {                                                              \
-        sprite = sprite_new(0, (rec).spriteId, 1, -1, -1, -1, -1); \
-        sprite_set_anim(sprite, (rec).anim, -1, NULL, 0);          \
-        sprite_set_anim(sprite, (rec).anim, (rec).frame, NULL, 0); \
-    }
-
-/* the picture in the place of a bro who isn't there */
-#define MISSING_HERO_SPRITE_NEW(sprite, bro, arg, palMask)               \
-    {                                                                    \
-        obj_palettes_load(5, PALETTES_MENU_BROS, 0, 0, 0, palMask, -1);  \
-        sprite = sprite_new(5, SPRITE_MISSING_BRO, arg, -1, -1, -1, -1); \
-        sprite_set_anim(sprite, bro, -1, NULL, 0);                       \
-    }
 
 /* The two texts, in tiles: the box with the menu and the name of the slot's area */
 #define TEXT_BOX_WIDTH   11
@@ -83,45 +37,6 @@ s32 unpack_to(const u8 *src, void *dst, u32 direct);
 #define AREA_NAME_WIDTH  23
 #define AREA_NAME_HEIGHT 3
 #define AREA_NAME_SIZE   (AREA_NAME_WIDTH * AREA_NAME_HEIGHT * 32)
-
-/* The selected save slot, from gSaveSlotCtl. */
-#define CUR_SAVE_SLOT (gSaveSlotCtl.bits.slot)
-
-extern void (*gRamDecompressRoutine)(const void *src, void *dst);
-
-/* A text goes on while its byte isn't 0 or follows TEXT_COMMAND. */
-#define TRACK_MORE(text, i) ((text)[i] != 0 || (text)[(i) - 1] == TEXT_COMMAND)
-
-/* prints a track as far as TRACK_MORE says */
-#define PRINT_TRACK(printer, track)            \
-    {                                          \
-        u32 i;                                 \
-        for (i = 0; TRACK_MORE(track, i); i++) \
-            text_print_char(printer);          \
-    }
-
-/* prints text into the box from line y on */
-#define BOX_PRINT(printer, tiles, colour, y, text)                                    \
-    {                                                                                 \
-        text_printer_setup(printer, tiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, colour, 4); \
-        text_set_string(printer, 0, y, text);                                         \
-        PRINT_TRACK(printer, text)                                                    \
-    }
-
-/* prints a text in one line: line breaks (FF 00) are left out */
-#define TEXT_PRINT_LINE(printer)                                     \
-    do                                                               \
-    {                                                                \
-        if (printer.text[0] == TEXT_COMMAND && printer.text[1] == 0) \
-            printer.text += 2;                                       \
-    } while (text_print_char(&printer) != 0)
-
-#define AREA_NAME_PRINT(obj, name)                                                                        \
-    {                                                                                                     \
-        text_printer_setup(&(obj)->areaPrinter, (obj)->areaTiles, AREA_NAME_WIDTH, 0, 0, 0, 0, 2, 11, 4); \
-        text_set_string(&(obj)->areaPrinter, 0, 8, name);                                                 \
-        TEXT_PRINT_LINE((obj)->areaPrinter);                                                              \
-    }
 
 /* The save menu's texts, per language */
 enum SaveMenuText
@@ -133,38 +48,21 @@ enum SaveMenuText
     SAVE_MENU_TEXT_FAILED,
     SAVE_MENU_TEXT_YES,
     SAVE_MENU_TEXT_NO,
-    SAVE_MENU_TEXT_NO_SAVE /* in place of the area's name */
+    SAVE_MENU_TEXT_NO_SAVE, /* in place of the area's name */
+    SAVE_MENU_TEXT_COUNT
 };
 
-extern u8 **gSaveMenuTexts[];
-
-/* The width of a character, which the font's table has in 4 bits, one pixel less. */
-static inline s32 glyph_width(u32 **fonts, s32 font, s32 ch)
+struct SaveMenuTexts
 {
-    return (fonts[font][ch / 8 + 1] >> ((ch & 7) << 2)) & 0xF;
-}
+    u8 *text[SAVE_MENU_TEXT_COUNT];
+};
 
-struct FileSelect *file_select_create(struct FileSelect *obj, u8 prio, const u8 *tag, u16 flags);
-void file_select_destroy(struct FileSelect *screen, u32 flags);
-void file_select_update(struct FileSelect *obj);
-u8 file_select_input(struct FileSelect *obj);
-void file_select_make_sprites(struct FileSelect *obj);
-u16 *file_select_draw_tabs(struct FileSelect *obj, u16 *oam);
+extern SaveMenuTexts *gSaveMenuTexts[];
 
-void file_select_draw_text(struct FileSelect *obj);
-void file_select_load_infos(struct FileSelect *obj);
-void file_select_draw(struct Task *task);
-struct Task *file_select_draw_task_create(struct Task *task, u8 prio, const u8 *tag);
-
-bool file_select_fading(struct FileSelect *screen);
-void file_select_fade_out(struct FileSelect *obj, u16 colour);
-void file_select_fade_in(struct FileSelect *obj);
-
-u16 *file_select_draw_levels(struct FileSelect *obj, u16 *oam);
-void save_slot_get_info(struct SaveSlotInfo *info, u8 slotIndex);
+void save_slot_get_info(SaveSlotInfo *info, u8 slotIndex);
 void draw_text_line(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette);
 void fill_tile_rect(u16 *map, s32 x, s32 y, s32 width, s32 height, u16 firstTile, u8 flag);
-u32 vram_tile_index(u32 addr);
+u32 vram_tile_index(u8 *addr);
 
 /* The graphics of the menus in gMenuGfx (menu_gfx_get). _LANG: one entry per language */
 enum MenuGfx

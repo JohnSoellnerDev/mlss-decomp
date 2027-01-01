@@ -14,8 +14,7 @@
 /* Two things have touched each other: the burst begins near the left and the upper one of the two points. */
 void mb_burst_spawn(s32 x, s32 y, s32 otherX, s32 otherY)
 {
-    s32 burstX;
-    s32 burstY;
+    s32 burstX, burstY;
     u16 index;
     struct MbBurstWork *work;
     s32 *starX;
@@ -23,12 +22,14 @@ void mb_burst_spawn(s32 x, s32 y, s32 otherX, s32 otherY)
     s32 *starVx;
     s32 *starVy;
 
+    /* the burst's x: next to the left point, 4 pixels to its right or 2 to its left */
     burstX = x - otherX;
     if (burstX >= 0)
         burstX = x - burstX + 0x400;
     else
         burstX = otherX + burstX - 0x200;
 
+    /* the burst's y: the upper of the two points, 8 pixels higher */
     burstY = y - otherY;
     if (burstY >= 0)
         burstY = y - burstY;
@@ -40,6 +41,7 @@ void mb_burst_spawn(s32 x, s32 y, s32 otherX, s32 otherY)
     if (index == NO_EFFECT)
         return;
 
+    /* only a few bursts at a time: when there are too many, this one is removed */
     if (gMb.game->burstCount >= BURSTS_MAX)
     {
         mb_effect_remove(gMb.effects[index]);
@@ -53,10 +55,11 @@ void mb_burst_spawn(s32 x, s32 y, s32 otherX, s32 otherY)
     work = mb_heap_alloc(&gMb.heap, sizeof(struct MbBurstWork));
     gMb.effects[index]->work.burst = work;
     starX = work->x;
-
     starY = work->y;
     starVx = work->vx;
     starVy = work->vy;
+
+    /* each star starts at the centre, with a speed picked at random from the table */
     for (index = 0; index < BURST_STARS; index++)
     {
         starX[index] = 0;
@@ -66,15 +69,19 @@ void mb_burst_spawn(s32 x, s32 y, s32 otherX, s32 otherY)
         mb_rand_step();
     }
 
+    /* all the stars are in use */
     work->count = BURST_STARS;
 }
 
+/* A flash where two things touched: each picture shows for four frames, and after the third one the effect
+ * goes on to its next phase. */
 void mb_burst_flash(struct MbEffect *effect)
 {
     u8 frame = effect->frame;
     u8 picture = effect->picture;
     struct MbSprite sprite;
 
+    /* each picture is shown for four frames */
     frame++;
     if (frame > 3)
     {
@@ -85,19 +92,21 @@ void mb_burst_flash(struct MbEffect *effect)
     effect->frame = frame;
     effect->picture = picture;
 
+    /* the flash is drawn where the effect is, moved with the scroll */
     sprite.x = (effect->x >> 8) - gMb.scroll[1].x;
     sprite.y = (effect->y >> 8) - gMb.scroll[1].y;
     sprite.hFlip = false;
     sprite.vFlip = false;
     sprite.palette = 8;
     sprite.tile = gBurstFlashTiles[picture];
+
     sprite.priority = 0;
     sprite.objMode = 1;
     sprite.shape = OAM_SHAPE_SQUARE;
     sprite.size = 1;
-
     gMb.game->drawSprite(&sprite);
 
+    /* after the third picture the effect goes on to its next phase */
     if (picture > 1)
         effect->phase++;
 }
@@ -117,7 +126,6 @@ void mb_burst_draw_star(s32 x, s32 y)
     sprite.objMode = 1;
     sprite.shape = OAM_SHAPE_SQUARE;
     sprite.size = 0;
-
     gMb.game->drawSprite(&sprite);
 }
 
@@ -135,6 +143,7 @@ void mb_burst_fly(struct MbEffect *effect)
     s32 *starVy = work->vy;
     u8 i;
 
+    /* every star is moved and drawn; while the game is frozen they stand still */
     for (i = 0; i < count; i++)
     {
         if (!gMb.game->frozen)
@@ -143,10 +152,13 @@ void mb_burst_fly(struct MbEffect *effect)
             starY[i] += starVy[i];
         }
 
+        /* the star is drawn at its place on the screen */
         mb_burst_draw_star((starX[i] >> 8) + x, (starY[i] >> 8) + y);
 
+        /* the speed of each star goes down towards zero: the brake */
         if (!gMb.game->frozen)
         {
+            /* the sideways speed is braked first, then the vertical one */
             if (starVx[i] != 0)
             {
                 if (starVx[i] > 0)
@@ -181,10 +193,13 @@ void mb_burst_fly(struct MbEffect *effect)
         }
     }
 
+    /* the effect's timer counts while the game runs */
     if (!gMb.game->frozen)
     {
         timer++;
         effect->timer = timer;
+
+        /* after STAR_FRAMES frames the burst is removed and no longer counted */
         if (timer >= STAR_FRAMES)
         {
             mb_effect_remove(effect);

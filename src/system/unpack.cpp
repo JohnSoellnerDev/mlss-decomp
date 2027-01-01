@@ -1,0 +1,95 @@
+/* The queue of packed data that is decompressed in the frame task. */
+
+#include "global.h"
+#include "agb/libagbsyscall.h"
+#include "struct/unpack_job.h"
+#include "system/heap.h"
+#include "system/main.h"
+#include "system/ram_routines.h"
+#include "system/unpack.h"
+
+/* Size of the decompression queue gUnpackQueue (a ring) */
+#define UNPACK_QUEUE_SIZE 32
+
+extern const u8 decompress[];
+extern const u8 decompress_end[];
+
+/* the RAM copy of decompress */
+
+extern u8 gUnpackQueueHead; /* unpack queue head: the slot the search for a free one starts at */
+
+/* Decompresses a block: queued for the time a frame has left, or at once when gUnpackTask is NULL. Returns
+ * true if the job was queued. */
+bool submit_unpack_job(UnpackJob *job)
+{
+    if (gUnpackTask == unpack_queue_run)
+    {
+        if (job->state <= UNPACK_PENDING)
+        {
+            s32 slot = gUnpackQueueHead;
+
+            for (s32 tries = 0; tries < UNPACK_QUEUE_SIZE; tries++)
+            {
+                if (gUnpackQueue[slot] != NULL && gUnpackQueue[slot]->dst == job->dst)
+                    break; /* already waiting */
+
+                if (gUnpackQueue[slot] == NULL)
+                {
+                    gUnpackQueue[slot] = job;
+                    job->state = UNPACK_QUEUED;
+                    gUnpackQueueCount++;
+                    return true;
+                }
+
+                slot++;
+                slot %= UNPACK_QUEUE_SIZE;
+            }
+        }
+    }
+    else
+    {
+        gRamDecompressRoutine(job->src, job->dst);
+        job->state = UNPACK_DONE;
+    }
+
+    return false;
+}
+
+/* Copies the decompression routine to RAM and starts the queue. */
+void unpack_init(void)
+{
+    s32 len = decompress_end - decompress;
+    u8 *buf = new (0, "DECD", 0) u8[len];
+
+    gRamDecompressRoutine = (void (*)(const void *, void *))buf;
+    CpuCopy32(decompress, buf, len);
+    gUnpackTask = unpack_queue_run;
+    gUnpackQueueHead = 0;
+    gUnpackQueueCount = 0;
+}
+
+/* The unpacked size at the start of packed data: bits 6-7 of the first byte are the number of bytes that
+   follow. */
+u32 read_packed_length(const u8 *src)
+{
+    u32 value = src[0];
+    u32 extra = value >> 6;
+
+    value &= 0x3F;
+
+    if (extra != 0)
+    {
+        s32 shift = 6;
+        u32 count = extra;
+
+        do
+        {
+            extra = *(++src);
+            value += extra << shift;
+            shift += 8;
+        } while ((--count) != 0);
+    }
+
+    value += 1;
+    return value;
+}

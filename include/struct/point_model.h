@@ -9,9 +9,9 @@ struct Sprite;
  * run by model_tasks_step), whose step function moves the model and draws it once per frame. */
 struct PointModel
 {
-    struct PointModel *next;
-    void (*step)(struct PointModel *);
-    struct Sprite *sprite;
+    PointModel *next;
+    void (*step)(PointModel *);
+    Sprite *sprite;
     u32 *data; /* the words of its state, then x, y and z of each point */
 
     s16 timer; /* frames left */

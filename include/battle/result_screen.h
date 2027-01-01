@@ -2,7 +2,6 @@
 #define GUARD_BATTLE_RESULT_SCREEN_H
 
 #include "global.h"
-#include "struct/stack_arg.h"
 #include "struct/task.h"
 
 struct ActorPart;
@@ -39,15 +38,15 @@ struct ResultGain
 
 struct ResultCount
 {
-    struct ResultCount *next;
-    void (*fn)(struct ResultCount *);
-    struct TaskNode *owner; /* its timer is the clock */
+    ResultCount *next;
+    void (*fn)(ResultCount *);
+    TaskNode *owner; /* its timer is the clock */
 
     union
     {
-        struct ResultGain *gain; /* a node of the sprite nodes' pool */
-        s32 total;               /* with the gain, once it has been added */
-    } u;
+        ResultGain *gain; /* a node of the sprite nodes' pool */
+        s32 total;        /* with the gain, once it has been added */
+    };
 
     s16 until; /* bits 0-11: it is drawn in palette 12 until then; bit 12: x is its left edge */
     s16 x;
@@ -56,15 +55,5 @@ struct ResultCount
     s16 limit; /* LIMIT_3_DIGITS, or LIMIT_IS_4_DIGITS, LIMIT_IS_6_DIGITS */
     u8 filler1A[2];
 };
-
-void result_bros_walk_up(struct TaskNode *owner);
-void result_draw_rewards(struct TaskNode *owner);
-struct ResultCount *result_count_add(struct TaskNode *owner, u32 gain, u32 total, u32 limit,
-                                     HalfArg gainUntil, HalfArg totalUntil, HalfArg start, HalfArg frames,
-                                     u32 gainX, u32 gainY, u32 totalX, u32 totalY, s32 arrowX);
-void result_count_draw(struct ResultCount *count);
-void result_counts_start(struct TaskNode *owner);
-void result_bro_pose(struct ActorPart *bro);
-void result_count_up(struct TaskNode *owner);
 
 #endif /* GUARD_BATTLE_RESULT_SCREEN_H */

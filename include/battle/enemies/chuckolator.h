@@ -5,42 +5,62 @@
 
 struct Actor;
 
-void chuckolator_wave_walk(struct Actor *obj);
-void chuckolator_wave_release(struct Actor *obj);
-void chuckolator_wave_end(struct Actor *obj);
-void chuckolator_wave_walk_home(struct Actor *obj);
+/* The Chuckolator has four forms, each with a sprite of its own and other actions: with a sword and a shield,
+ * a gun and the shield, the sword and the gun, and at last without arms. */
+enum ChuckolatorAction
+{
+    /* all forms */
+    CHUCKOLATOR_STANDS = 0,
+    CHUCKOLATOR_IS_HIT = 1,
 
-void chuckolator_shoot_fire(struct Actor *obj);
-void chuckolator_charge_approach(struct Actor *obj);
-void chuckolator_charge_walk(struct Actor *obj);
-void chuckolator_charge_strike(struct Actor *obj);
-void chuckolator_charge_slide(struct Actor *obj);
-void chuckolator_charge_go_home(struct Actor *obj);
+    /* with the sword */
+    CHUCKOLATOR_WALKS = 4, /* also back home after the wave */
+    CHUCKOLATOR_RAISES_SWORD = 5,
+    CHUCKOLATOR_STRIKES = 6,
+    CHUCKOLATOR_CATCHES_WAVE = 8,
 
-s32 chuckolator_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
-s32 chuckolator_charge_touch(struct Actor *obj, struct Actor *partner, s32 face);
-void chuckolator_charge_walk_home(struct Actor *obj);
-s32 chuckolator_shot_hit_by_jump(struct Actor *obj, struct Actor *other, s32 face);
-s32 chuckolator_shot_touch(struct Actor *obj, struct Actor *partner, s32 face);
-void chuckolator_shot_pass(struct Actor *obj);
-void chuckolator_shoot_end(struct Actor *obj);
-s32 chuckolator_wave_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
-s32 chuckolator_wave_touch(struct Actor *obj, struct Actor *partner, s32 face);
+    /* the first of the seven actions of a shot, with the shield or with the sword */
+    CHUCKOLATOR_SHOOTS_WITH_SHIELD = 3,
+    CHUCKOLATOR_SHOOTS_WITH_SWORD = 9,
 
-void chuckolator_wave_roll_home(struct Actor *obj);
-void chuckolator_wave_roll(struct Actor *obj);
-void chuckolator_wave_wait_home(struct Actor *obj);
-void chuckolator_wave_walk_on(struct Actor *obj);
-u32 chuckolator_charge(struct Actor *obj);
-u32 chuckolator_shoot(struct Actor *obj);
-u32 chuckolator_wave(struct Actor *obj);
+    /* without arms */
+    CHUCKOLATOR_BARE_GETS_READY = 2,
+    CHUCKOLATOR_BARE_WALKS = 3,
+    CHUCKOLATOR_BARE_RAMS = 4,
+    CHUCKOLATOR_BARE_WALKS_HOME = 5
+};
 
-void chuckolator_charge_start(struct Actor *obj);
-void chuckolator_shot_gone(struct Actor *obj);
-void chuckolator_shoot_start(struct Actor *obj);
-void chuckolator_wave_caught(struct Actor *obj);
-void chuckolator_wave_start(struct Actor *obj);
-void chuckolator_shoot_raise(struct Actor *obj);
-void chuckolator_shoot_aim(struct Actor *obj);
+enum ChuckolatorSprite
+{
+    SPRITE_CHUCKOLATOR_WAVE = 0x408A,
+    SPRITE_CHUCKOLATOR_SHOT_AT_MARIO = 0x408B,
+    SPRITE_CHUCKOLATOR_SHOT_AT_LUIGI = 0x408C
+};
+
+enum ChuckolatorEffect
+{
+    /* drops that splash */
+    EFFECT_CHUCKOLATOR_STRIKES = 0xD7A,
+    EFFECT_CHUCKOLATOR_WAVE_BREAKS = 0xD82,
+    EFFECT_CHUCKOLATOR_FIRES_AT_MARIO = 0xD92,
+    EFFECT_CHUCKOLATOR_FIRES_AT_LUIGI = 0xD9A,
+
+    /* dust */
+    EFFECT_CHUCKOLATOR_STEP = 0xDB2,
+    EFFECT_CHUCKOLATOR_STEP_BACK = 0xDBB
+};
+
+void chuckolator_wave_walk(Actor *obj);
+void chuckolator_wave_release(Actor *obj);
+void chuckolator_wave_walk_home(Actor *obj);
+
+s32 chuckolator_wave_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
+s32 chuckolator_wave_touch(Actor *obj, Actor *partner, s32 face);
+
+void chuckolator_wave_roll(Actor *obj);
+void chuckolator_wave_walk_on(Actor *obj);
+u32 chuckolator_charge(Actor *obj);
+u32 chuckolator_shoot(Actor *obj);
+u32 chuckolator_wave(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_CHUCKOLATOR_H */

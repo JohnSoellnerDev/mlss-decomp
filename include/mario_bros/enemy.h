@@ -10,8 +10,7 @@
 #define LEVEL_SHORT_REST 24
 
 /* x wraps around at both ends of the field, 8 pixels beyond the screen */
-#define FIELD_MARGIN      8
-#define X_LEAVES_FIELD(x) ((u32)((x) + (FIELD_MARGIN << 8)) > FIELD_WIDTH << 8)
+#define FIELD_MARGIN 8
 
 extern const s32 gPipeStartX[2];     /* where an actor waits in the left or right pipe */
 extern const s32 gPipeStartXWide[2]; /* a coin and a Freezie */

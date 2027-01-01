@@ -24,6 +24,7 @@ void mb_sprite_add(struct MbSprite *sprite)
 {
     struct MbOam *oam;
 
+    /* sprites outside the screen are left out */
     if (sprite->y < SPRITE_MIN)
         return;
     if (sprite->y > SPRITE_MAX_Y)
@@ -50,7 +51,6 @@ void mb_sprite_add(struct MbSprite *sprite)
     oam->vFlip = sprite->vFlip;
     oam->hFlip = sprite->hFlip;
     oam->matrixNum = 0;
-
     oam->tile = sprite->tile;
     oam->palette = sprite->palette;
     oam->priority = sprite->priority;
@@ -102,18 +102,22 @@ void mb_sprite_add_tall(s32 x, s32 y, u8 hFlip, u8 vFlip, u8 palette, u16 tile, 
     struct MbOam *upper;
     struct MbOam *lower;
 
+    /* not on the screen: nothing is added */
     if (y < SPRITE_MIN)
         return;
     if (y > SPRITE_MAX_Y)
         return;
+
     if (x < SPRITE_MIN)
         return;
     if (x > SPRITE_MAX_X)
         return;
 
+    /* two sprite slots: the square part and the wide part */
     upper = &gMb.oam[gMb.oamCount++];
     lower = &gMb.oam[gMb.oamCount++];
 
+    /* flipped up and down, the wide part comes on top */
     if (vFlip)
     {
         upper->y = y + 8;
@@ -125,21 +129,25 @@ void mb_sprite_add_tall(s32 x, s32 y, u8 hFlip, u8 vFlip, u8 palette, u16 tile, 
         lower->y = y + 16;
     }
 
+    /* the square above, 16 x 16; the wide part below, 16 x 8 */
     upper->shape = OAM_SHAPE_SQUARE;
     lower->shape = OAM_SHAPE_WIDE;
+
+    /* both parts share the settings */
     upper->bpp = lower->bpp = 0;
     upper->mosaic = lower->mosaic = 0;
     upper->objMode = lower->objMode = 0;
     upper->affineMode = lower->affineMode = 0;
-
     upper->x = lower->x = x;
     upper->size = 1;
+
     lower->size = 0;
     upper->vFlip = lower->vFlip = vFlip;
     upper->hFlip = lower->hFlip = hFlip;
     upper->matrixNum = lower->matrixNum = 0;
-
     upper->tile = tile;
+
+    /* the lower part takes the tiles that follow */
     lower->tile = tile + 0x40;
     upper->palette = lower->palette = palette;
     upper->priority = lower->priority = priority;
@@ -160,12 +168,15 @@ void mb_sprite_add_list(const struct MbOam *list, s32 x, s32 y)
 {
     struct MbOam *oam;
 
+    /* a picture that starts below the screen is left out */
     if (y > 160)
         return;
 
     oam = &gMb.oam[gMb.oamCount++];
+
     while (list->affineParam != 0xFFFF)
     {
+        /* each sprite is placed relative to the corner of the picture */
         oam->y = list->y + y;
         oam->affineMode = list->affineMode;
         oam->objMode = list->objMode;
@@ -173,6 +184,7 @@ void mb_sprite_add_list(const struct MbOam *list, s32 x, s32 y)
         oam->bpp = list->bpp;
         oam->shape = list->shape;
         oam->x = x + list->x;
+
         oam->matrixNum = list->matrixNum;
         oam->vFlip = list->vFlip;
         oam->hFlip = list->hFlip;
@@ -180,6 +192,7 @@ void mb_sprite_add_list(const struct MbOam *list, s32 x, s32 y)
         oam->tile = list->tile;
         oam->priority = list->priority;
         oam->palette = list->palette;
+
         oam++;
         gMb.oamCount++;
         list++;
@@ -204,7 +217,6 @@ void mb_sprite_add_affine(struct MbSprite *sprite, u8 affineMode, u8 matrix)
     oam->vFlip = (matrix >> 4) & 1;
     oam->hFlip = (matrix >> 3) & 1;
     oam->matrixNum = matrix;
-
     oam->tile = sprite->tile;
     oam->palette = sprite->palette;
     oam->priority = sprite->priority;

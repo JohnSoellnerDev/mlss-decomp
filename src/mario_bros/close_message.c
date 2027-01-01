@@ -22,6 +22,7 @@ void mb_close_message_spawn(struct MbPlayer *player)
         effect->vx = -MESSAGE_SPEED;
         if (effect->work.any == NULL)
             effect->work.any = mb_heap_alloc(&gMb.heap, sizeof(struct MbCloseWork));
+
         effect->work.close->player = player;
     }
 }
@@ -72,6 +73,7 @@ void mb_close_message_update(struct MbEffect *effect)
     sprite.y = y;
     sprite.hFlip = false;
     sprite.vFlip = false;
+
     sprite.priority = 0;
     sprite.objMode = 0;
     sprite.shape = OAM_SHAPE_SQUARE;
@@ -90,6 +92,7 @@ void mb_close_message_update(struct MbEffect *effect)
     gMb.game->drawSprite(&sprite);
     sprite.x += 16;
     sprite.tile = 0x235;
+
     gMb.game->drawSprite(&sprite);
     sprite.x += 16;
     sprite.tile = 0x237;
@@ -102,6 +105,7 @@ void mb_close_message_update(struct MbEffect *effect)
     sprite.shape = OAM_SHAPE_SQUARE;
     sprite.size = 1;
     gMb.game->drawSprite(&sprite);
+
     sprite.x += 16;
     sprite.tile = 0x16A; /* "!" */
     sprite.shape = OAM_SHAPE_SQUARE;

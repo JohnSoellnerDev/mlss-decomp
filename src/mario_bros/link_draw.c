@@ -9,6 +9,7 @@
 #define NAME_PALETTE  11
 #define SIGN_Y        80
 
+/* Draws a link message as a row of letter sprites at height y. */
 void mb_link_draw_message(u8 message, u8 y)
 {
     const struct MbLinkLetter *letters = gLinkMessages[message];
@@ -29,6 +30,7 @@ void mb_link_draw_message(u8 message, u8 y)
         oam->mosaic = 0;
         oam->bpp = 0;
 
+        /* each letter is one tall sprite */
         oam->shape = OAM_SHAPE_TALL;
         oam->x = letters[i].x;
         oam->matrixNum = 0;
@@ -87,10 +89,10 @@ void mb_link_draw_game_kinds(void)
 void mb_link_clear_game_kinds(void)
 {
     u8 row;
-    u8 i;
 
     for (row = 0; row < 4; row++)
     {
+        u8 i;
         u16 *map = GAME_KIND_MAP + row * 32;
 
         for (i = 0; i < GAME_KIND_TILES; i++)
@@ -118,9 +120,8 @@ void mb_link_draw_badges(void)
     u8 dimmed = title->badgeDimmed;
     u8 timer = title->badgeTimer;
     u8 player;
-    u8 i;
-    struct MbOam *oam;
 
+    /* the badges blink: the timer counts and switches the dimmed state */
     timer++;
     if (timer >= gBadgeBlinkFrames[dimmed])
     {
@@ -130,8 +131,12 @@ void mb_link_draw_badges(void)
 
     title->badgeTimer = timer;
 
+    /* each player: the sprites of the badge, then one more below them */
     for (player = 0; player < gMbPlayerCount; player++)
     {
+        struct MbOam *oam;
+        u8 i;
+
         for (i = 0; i < BADGE_SPRITE_COUNT; i++)
         {
             oam = &gMb.oam[gMb.oamCount++];
@@ -146,11 +151,11 @@ void mb_link_draw_badges(void)
             oam->matrixNum = 0;
             oam->vFlip = false;
             oam->hFlip = false;
-
             oam->size = gBadgeSprites[i].size;
             oam->tile = gBadgeSprites[i].tile;
             oam->priority = 0;
 
+            /* only the badge of this console's player has its colour */
             if (player == id && !dimmed)
                 oam->palette = player + 12;
             else
@@ -169,7 +174,6 @@ void mb_link_draw_badges(void)
         oam->matrixNum = 0;
         oam->vFlip = false;
         oam->hFlip = false;
-
         oam->size = 1;
         oam->tile = player * 2 + 0x2C0;
         oam->priority = 0;
@@ -206,14 +210,17 @@ void mb_link_draw_bros(void)
     struct MbTitle *title = &gMb.scene->title;
     u8 id = (REG_SIOCNT & SIO_ID) >> 4;
     u8 frameTimer;
-    u8 frame;
     u8 i;
     struct MbOam *oam;
 
+    /* the brother's animation: a new frame every fourth time */
     frameTimer = title->bros[id].frameTimer + 1;
     title->bros[id].frameTimer = frameTimer;
+
     if (!(frameTimer & 3))
     {
+        u8 frame;
+
         frame = title->bros[id].frame + 1;
         if (frame > 2)
             frame = 0;
@@ -223,6 +230,7 @@ void mb_link_draw_bros(void)
     for (i = 0; i < gMbPlayerCount; i++)
         mb_title_draw_bro(i);
 
+    /* the sign with his number */
     oam = &gMb.oam[gMb.oamCount++];
     oam->y = SIGN_Y;
     oam->affineMode = 0;
@@ -267,7 +275,7 @@ u8 mb_link_players_ready(void)
 
     for (i = LINK_PLAYERS_MAX - 1; i != 0; mask >>= 1, i--)
     {
-        if (SIO_MULTI_RECV(i) != LINK_WORD_FREE)
+        if (REG_SIOMULTI(i) != LINK_WORD_FREE)
             break;
     }
 
@@ -277,9 +285,10 @@ u8 mb_link_players_ready(void)
         return false;
 
     ready = true;
+
     for (i = 1; i < gMbPlayerCount; i++)
     {
-        if (SIO_MULTI_RECV(i) != LINK_WORD_CHILD)
+        if (REG_SIOMULTI(i) != LINK_WORD_CHILD)
             ready = false;
     }
 

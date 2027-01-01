@@ -16,6 +16,7 @@ void mb_points_start(struct MbEffect *effect)
     effect->vy = -0x80;
     if (points > POINTS_1UP)
         points = POINTS_0;
+
     effect->tile = gPointsTiles[points];
     effect->palette = 8;
     effect->priority = 0;
@@ -29,6 +30,7 @@ void mb_points_start(struct MbEffect *effect)
     effect->phase++;
 }
 
+/* Lets a number of points rise on the screen, and removes it when its timer has run out. */
 void mb_points_rise(struct MbEffect *effect)
 {
     u16 tile = effect->tile;
@@ -38,11 +40,13 @@ void mb_points_rise(struct MbEffect *effect)
     struct MbSprite sprite;
     u16 x;
 
+    /* the points stop rising while the game is frozen */
     if (!gMb.game->frozen)
     {
         y += vy;
         timer--;
         effect->timer = timer;
+
         if (timer == 0)
         {
             mb_effect_remove(effect);
@@ -53,6 +57,7 @@ void mb_points_rise(struct MbEffect *effect)
     effect->y = y;
     effect->vy = vy;
 
+    /* the small points are a number followed by zeros, side by side */
     if (tile < WIDE_POINTS_TILE)
     {
         x = (effect->x >> 8) - gMb.scroll[1].x;
@@ -62,6 +67,7 @@ void mb_points_rise(struct MbEffect *effect)
         sprite.vFlip = false;
         sprite.palette = 13;
         sprite.tile = effect->tile;
+
         sprite.priority = 2;
         sprite.shape = OAM_SHAPE_SQUARE;
         sprite.size = 0;
@@ -72,12 +78,14 @@ void mb_points_rise(struct MbEffect *effect)
     }
     else
     {
+        /* the bigger points are one wide sprite */
         x = (effect->x >> 8) - gMb.scroll[1].x;
         sprite.x = x - 8;
         sprite.y = (y >> 8) - gMb.scroll[1].y - 4;
         sprite.hFlip = false;
         sprite.vFlip = false;
         sprite.palette = 11;
+
         sprite.tile = effect->tile;
         sprite.priority = 2;
         sprite.shape = OAM_SHAPE_WIDE;

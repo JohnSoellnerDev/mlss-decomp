@@ -52,7 +52,7 @@ def main(path):
     first = next((i for i in range(n) if data[i] != orig[i]), n)
     addr = ROM_START + first
     program = [p for p in programs if p.start <= addr < p.end][-1]
-    unit = next((u[2] for u in program.units if u[0] <= addr < u[1]), "data")
+    unit = next((u[2] for u in program.units + program.unit_data if u[0] <= addr < u[1]), "data")
     funcs = sorted(a for a, s in program.syms.items() if s.is_func)
     i = bisect.bisect_right(funcs, addr) - 1
     func = f"{program.syms[funcs[i]].name}+0x{addr - funcs[i]:X}" if i >= 0 else "?"

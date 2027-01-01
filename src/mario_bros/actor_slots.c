@@ -18,6 +18,7 @@ u16 mb_actor_spawn(u16 kind, s32 x, s32 y)
     u16 index;
     u16 i;
 
+    /* the first slot with no actor in it */
     for (i = 0; i < ACTOR_COUNT; i++)
     {
         if (gMb.actorKinds[i] == ACTOR_NONE)
@@ -28,6 +29,7 @@ u16 mb_actor_spawn(u16 kind, s32 x, s32 y)
     {
         struct MbActor *actor;
 
+        /* the slot gets the template of an actor, then its position */
         gMb.actorKinds[i] = kind;
         *gMb.actors[i] = gActorTemplate;
         gMb.actors[i]->kind = kind;
@@ -158,10 +160,12 @@ u8 mb_actor_lift_out(struct MbActor *actor, s16 x, s32 y, u8 cell)
     u8 (*tileKindAt)(s16 x, s16 y);
     u8 newCell = cell;
 
+    /* each hit makes a POW block flatter, so the foot is measured from a higher point */
     if (newCell >= CELL_POW_HIT_ONCE && newCell <= CELL_POW_HIT_ONCE + 1)
     {
         if ((y & 0x700) < 0x200)
             return true;
+
         y -= 0x200;
     }
 
@@ -169,10 +173,13 @@ u8 mb_actor_lift_out(struct MbActor *actor, s16 x, s32 y, u8 cell)
     {
         if ((y & 0x700) < 0x400)
             return true;
+
         y -= 0x400;
     }
 
     tileKindAt = gMb.game->tileKindAt;
+
+    /* the actor is moved up, 16 at a time, while the cell is still the same */
     while (newCell == cell)
     {
         actor->y -= 16;
@@ -197,8 +204,14 @@ void mb_cell_set_block(u8 cell, s16 x, s16 y)
     mb_cell_set(cell, x, y + 8);
     mb_cell_set(cell, x + 8, y + 8);
 
-    GET_MAP_COLUMN(column, x);
-    GET_MAP_ROW(row, y);
+    column = ((x >> 3) * 2) & 0x3E;
+    if (x > 255)
+        column |= FIELD_MAP_BLOCK_RIGHT;
+
+    row = (y & 0xF8) << 3;
+    if (y > 255)
+        row |= FIELD_MAP_BLOCK_DOWN;
+
     upperLine = VRAM + FIELD_MAP_OFFSET + row;
     map = (u16 *)(column + upperLine);
     map[0] = gCellTiles[cell];
@@ -235,6 +248,7 @@ struct MbPlayer *mb_actor_find_player(struct MbActor *actor)
             s16 dx, dy;
             u8 reach;
 
+            /* the horizontal distance between the two touch boxes */
             dx = (player->x >> 8) + player->boxX;
             dx -= x;
             if (dx < 0)
@@ -243,6 +257,7 @@ struct MbPlayer *mb_actor_find_player(struct MbActor *actor)
             reach = player->boxW;
             if (dx <= reach + w)
             {
+                /* the vertical distance is tested the same way, with the heights */
                 dy = (player->y >> 8) + player->boxY;
                 dy -= y;
                 if (dy < 0)
@@ -266,25 +281,30 @@ void mb_add_score(u8 player, u8 points)
     {
         u32 score = gMb.game->scores[player];
         u32 value = gScorePointsTable[points];
-        s32 toLife;
         u8 lives;
 
+        /* the points are added; the score stops at its maximum */
         score += value;
         if (score > SCORE_MAX)
             score = SCORE_MAX;
-        gMb.game->scores[player] = score;
 
+        /* the best score so far is kept as the high score */
+        gMb.game->scores[player] = score;
         if (gMb.highScore < score)
             gMb.highScore = score;
 
+        /* the points to the next extra life count down; passing zero gives a life */
         if (gMb.game->scoreToLife[player] <= EXTRA_LIFE_SCORE)
         {
+            s32 toLife;
+
             toLife = gMb.game->scoreToLife[player];
             if (toLife >= 0)
             {
                 toLife -= value;
                 if (toLife < 0)
                 {
+                    /* one more life, up to the maximum, and the extra life jingle */
                     lives = gMb.game->lives[player];
                     lives++;
                     if (lives > LIVES_MAX)
@@ -298,6 +318,7 @@ void mb_add_score(u8 player, u8 points)
             gMb.game->scoreToLife[player] = toLife;
         }
 
+        /* a 1UP item always gives a life, up to the maximum */
         if (points == POINTS_1UP)
         {
             lives = gMb.game->lives[player];
@@ -308,6 +329,7 @@ void mb_add_score(u8 player, u8 points)
             }
         }
 
+        /* the score panel is drawn again */
         gMb.game->redrawPanel = true;
     }
 }
@@ -320,22 +342,27 @@ u8 mb_bumped_floor_find(s16 x, s16 y)
     s16 rightX = x + 264;
     u8 i;
 
+    /* a bumped floor is found if its box covers the left, middle or right point */
     for (i = 0; i < ACTOR_COUNT; i++)
     {
         struct MbActor *actor = gMb.actors[i];
 
+        /* only bumped floors count, not other actors */
         if (actor->kind == ACTOR_BUMPED_FLOOR)
         {
+            /* the floor's centre in x: its position plus its box offset */
             s16 actorX = (actor->x >> 8) + actor->boxX;
             s16 distance;
             s16 distanceY;
 
+            /* the left point first, then the middle and the right point, all in x */
             distance = actorX - leftX;
-
             if (distance < 0)
                 distance = -distance + 1;
+
             if (distance <= actor->boxW)
             {
+                /* in y the same test, with the height of the box */
                 distanceY = (actor->y >> 8) + actor->boxY - y;
                 if (distanceY < 0)
                     distanceY = -distanceY + 1;
@@ -346,6 +373,7 @@ u8 mb_bumped_floor_find(s16 x, s16 y)
             distance = actorX - x;
             if (distance < 0)
                 distance = -distance + 1;
+
             if (distance <= actor->boxW)
             {
                 distanceY = (actor->y >> 8) + actor->boxY - y;
@@ -358,6 +386,7 @@ u8 mb_bumped_floor_find(s16 x, s16 y)
             distance = actorX - rightX;
             if (distance < 0)
                 distance = -distance + 1;
+
             if (distance <= actor->boxW)
             {
                 distanceY = (actor->y >> 8) + actor->boxY - y;
@@ -394,6 +423,7 @@ void mb_effects_init(void)
     {
         if (gMb.effects[i] == NULL)
             gMb.effects[i] = mb_heap_alloc(&gMb.heap, sizeof(struct MbEffect));
+
         *gMb.effects[i] = gEffectTemplate;
     }
 }

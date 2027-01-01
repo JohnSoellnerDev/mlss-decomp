@@ -25,7 +25,7 @@ def load_symbols(path):
 
     Flags give an address a second name: `dup=NAME` for the routine a block of routines starts with,
     `end=NAME` for the end of the code in front of it (which name a pool word gets: tools/disasm.py,
-    pool_word)."""
+    pool_word). `fixed` is a variable whose address the source gives as a number."""
     syms = {}
     for n, line in enumerate(open(path), 1):
         line = line.split("#")[0].split()
@@ -53,11 +53,20 @@ class Program:
         self.units_path = os.path.join(ROOT, config, "units.txt")
         self.syms = load_symbols(self.symbols_path)
         self.units = load_units(self.units_path)
+        self.unit_data = load_unit_data(self.units_path)
 
     def funcs(self, unit):
         """The functions of a unit in ROM order."""
         start, end, _ = unit
         return [s for a, s in sorted(self.syms.items()) if start <= a < end and s.is_func]
+
+    def data_of(self, unit_name):
+        """The data that a unit's source gives itself: (start, end, name, section)."""
+        return [d for d in self.unit_data if d[2] == unit_name]
+
+    def all_syms(self):
+        """The symbols, with a name for the data of each unit: what it holds (strings, tables of a function) has none."""
+        return self.syms | {d[0]: Sym(d[0], data_label(d), "data", d[1] - d[0]) for d in self.unit_data if d[0] not in self.syms}
 
     def owns(self, unit_name):
         """Whether the unit is this program's own (Mario Bros. shares the library units of the game)."""
@@ -77,7 +86,8 @@ def write_symbols(path, syms):
         f.write(f"# Symbols of {title}: ADDR NAME KIND [size=N]\n"
                 "# KIND: thumb/arm = function, data = ROM data, ram = EWRAM/IWRAM variable,\n"
                 "# label = a place inside a function that other code refers to,\n"
-                "# number = not an address: a number the linker gives (the C takes the address of the symbol)\n")
+                "# number = not an address: a number the linker gives (the C takes the address of the symbol)\n"
+                "# The flag fixed: the source gives the address as a number\n")
         for s in sorted(syms.values(), key=lambda s: s.addr):
             extra = (f" size={s.size:X}" if s.size else "") + "".join(" " + x for x in sorted(s.flags))
             f.write(f"{s.addr:08X} {s.name} {s.kind}{extra}\n")
@@ -85,12 +95,22 @@ def write_symbols(path, syms):
 
 def load_units(path):
     """config/units.txt: `START END NAME` per code unit, in ROM order."""
-    units = []
-    for line in open(path):
-        line = line.split("#")[0].split()
-        if line:
-            units.append((int(line[0], 16), int(line[1], 16), line[2]))
-    return units
+    return [line[:3] for line in _unit_lines(path) if len(line) == 3]
+
+
+def load_unit_data(path):
+    """config/units.txt: `START END NAME SECTION` for the data that the source of a unit gives itself."""
+    return [line for line in _unit_lines(path) if len(line) == 4]
+
+
+def _unit_lines(path):
+    lines = [line.split("#")[0].split() for line in open(path)]
+    return [(int(x[0], 16), int(x[1], 16), *x[2:]) for x in lines if x]
+
+
+def data_label(data):
+    start, _, _, section = data
+    return f"{section[1:]}_{start:08X}"
 
 
 def binutil(name, root=None):

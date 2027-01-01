@@ -13,10 +13,11 @@ enum CounterEffect
 
 #define COUNTER_DIGITS_BLINK 10 /* animation of digit 0 in the other colour */
 
-/* A three-digit counter on screen (cart_counter_init, cart_counter_add, cart_counter_show). */
-struct CartCounter
+/* A three-digit counter on screen (CartCounter(), CartCounter::add, CartCounter::show). */
+class CartCounter
 {
-    struct Sprite *digits[3]; /* hundreds, tens and ones */
+public:
+    Sprite *digits[3]; /* hundreds, tens and ones */
     u8 fillerC[8];
     s32 x; /* 24.8 (nothing reads it) */
     s32 y;
@@ -28,10 +29,16 @@ struct CartCounter
     s32 framesShown; /* nothing reads it */
     s32 firstRecord; /* animation of digit 0: 0, or COUNTER_DIGITS_BLINK */
     s32 blinkTimer;  /* frames until the colour flips */
-};
 
-struct CartCounter *cart_counter_init(struct CartCounter *counter);
-void cart_counter_update(struct CartCounter *counter);
+    CartCounter();
+    ~CartCounter();
+    void update();
+    void set(s16 value);
+    s16 get();
+    void add(s16 value);
+    void stop_effect();
+    void show();
+};
 
 #define SOUND_CART_START 0x4B
 
@@ -43,7 +50,7 @@ enum CartTitleState
     TITLE_SLIDE_OUT,
 };
 
-/* What cart_title_update returns */
+/* What CartTitle::update returns */
 enum CartTitleEvent
 {
     TITLE_BUSY = 0,
@@ -52,12 +59,13 @@ enum CartTitleEvent
 };
 
 /* The title that slides in from the left at the start of a level, holds, then slides out to the right
-   (cart_title_update); cart_title_start creates its sprite. Positions and speeds are 8.8. */
-struct CartTitle
+   (CartTitle::update); CartTitle::start creates its sprite. Positions and speeds are 8.8. */
+class CartTitle
 {
+public:
     s16 timer; /* frames it has held */
     u8 filler02[2];
-    struct Sprite *sprite;
+    Sprite *sprite;
     s16 state; /* enum CartTitleState */
     u8 filler0A[2];
 
@@ -66,9 +74,11 @@ struct CartTitle
     s32 speed;
     s32 speedY;
     s32 accel;
-};
 
-u32 cart_title_update(struct CartTitle *title);
-void cart_title_start(struct CartTitle *title);
+    CartTitle();
+    ~CartTitle();
+    u32 update();
+    void start();
+};
 
 #endif /* GUARD_MINIGAME_CART_BANNER_H */

@@ -14,7 +14,7 @@ enum Dir8
     DIR8_UP_LEFT
 };
 
-/* The four sides that the sprites have pictures for: dir / 2 (OBJ_ANIM_DIR) */
+/* The four sides that the sprites have pictures for: dir / 2 */
 enum Dir4
 {
     DIR4_UP,
@@ -22,5 +22,9 @@ enum Dir4
     DIR4_DOWN,
     DIR4_LEFT
 };
+
+/* vector_angle turned into one of the eight directions (0-7, clockwise from up) is (angle + 0x1000) >> 13, and
+ * into a heading, 256ths of a turn, (angle + 16) >> 8. A zero vector has no direction (-1) and no heading. */
+#define NO_HEADING 0xFF
 
 #endif /* GUARD_STRUCT_DIR_H */

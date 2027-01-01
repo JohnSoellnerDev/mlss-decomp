@@ -3,51 +3,52 @@
 
 #include "global.h"
 
+struct Sprite;
+
 #define OAM_NODE_UNUSED 1   /* OamNode.attr3 */
 #define OAM_NODE_COUNT  130 /* a head, the 128 entries of the OAM and an end */
 
 /* One entry of the OAM list built each frame (the nodes of the object list's buffer, next free
- * one at gModelCtx->oamCur): the OBJ attributes, a sort key, and the neighbours in its ring. */
+ * one at gActiveObjList->oamCur): the OBJ attributes, a sort key, and the neighbours in its ring. */
 struct OamNode
 {
     u16 attr0; /* OBJ attribute 0: screen y (low 8 bits), shape and modes */
     u16 attr1; /* OBJ attribute 1: screen x (low 9 bits), flips or matrix, size */
     u16 attr2; /* OBJ attribute 2: palette, priority and tile */
     u16 attr3; /* 0: the node goes to the OAM, OAM_NODE_UNUSED: it does not */
-    u32 key;   /* they are sorted by: OAM_KEY_PRIORITY, then the depth */
-    struct OamNode *prev;
-    struct OamNode *next;
-};
 
-/* The OAM priority within OamNode.key */
-#define OAM_KEY_PRIORITY(n) ((u32)(n) << 30)
+    union
+    {
+        u32 key; /* they are sorted by */
 
-/* A place in the OAM list: the next node to fill, or its attributes */
-union OamCursor
-{
-    struct OamNode *node;
-    u16 *attrs;
+        struct
+        {
+            u32 depth : 30;
+            u32 prio  : 2;
+        } keyBits;
+    };
+
+    OamNode *prev;
+    OamNode *next;
 };
 
 /* The record of a block of the sprite heap. The heap grows downwards: the payload lies below its record, and
  * right below the payload is the record of the next block. */
 struct BlockRec
 {
-    struct BlockRec *prev; /* the block above */
-    struct BlockRec *next; /* the block below */
-    u32 size;              /* record + payload bytes */
-    u8 kind;               /* BLOCK_* */
-    u8 sub;                /* bank the block belongs to */
-    u16 id;                /* record index within that bank */
+    BlockRec *prev; /* the block above */
+    BlockRec *next; /* the block below */
+    u32 size;       /* record + payload bytes */
+    u8 kind;        /* BLOCK_* */
+    u8 sub;         /* bank the block belongs to */
+    u16 id;         /* record index within that bank */
 };
 
-/* What an OBJ palette holds (ObjListHead.palSlots): palette PAL_SLOT_ID of bank PAL_SLOT_BANK */
-#define OBJ_SLOT_FREE       0xFFFF
-#define PAL_SLOT_LENT       0x1FFF /* to place_layer_tile */
-#define PAL_SLOT_BANK(slot) (((slot) >> 10) & 0xF)
-#define PAL_SLOT_ID(slot)   ((slot) & 0x3FF)
-#define PAL_SLOT_AUTO_FREE  0x4000 /* free again after the last sprite that uses it */
-#define PAL_SLOT_OWN        0x8000 /* one sprite's own */
+/* What an OBJ palette holds (ObjListHead.palSlots): the number of a palette and its bank */
+#define OBJ_SLOT_FREE      0xFFFF
+#define PAL_SLOT_LENT      0x1FFF /* to place_layer_tile */
+#define PAL_SLOT_AUTO_FREE 0x4000 /* free again after the last sprite that uses it */
+#define PAL_SLOT_OWN       0x8000 /* one sprite's own */
 
 /* BlockRec.kind */
 #define BLOCK_FREE     0
@@ -60,8 +61,8 @@ struct BlockRec
 #define LIST_SHARES_AFFINE      2 /* and the same affine matrix */
 #define LIST_NO_BRIGHT_PALETTES 4 /* also not on the Game Boy Player */
 
-/* The sprite object list (gObjLists, at the end of EWRAM): its objects and blocks, palette and
-   tile slots, and the OAM node buffer the sprite routines sort and emit each frame. */
+/* The list of the sprites: its objects and blocks, palette and tile slots, and the OAM node buffer the sprite
+ * routines sort and emit each frame. */
 struct ObjListHead
 {
     u8 mode;
@@ -77,17 +78,15 @@ struct ObjListHead
     u16 initialVramEnd;
     u16 palSlots[16]; /* what each OBJ palette holds */
 
-    struct BlockRec *firstBlock;
-    struct Sprite *first;
-    struct Sprite *last;
-    struct OamNode *oamCur;   /* the next OAM node to fill this frame */
-    struct OamNode *oamNodes; /* OAM_NODE_COUNT of them; the first stays the head, the last the end */
+    BlockRec *firstBlock;
+    Sprite *first;
+    Sprite *last;
+    OamNode *oamCur;   /* the next OAM node to fill this frame */
+    OamNode *oamNodes; /* OAM_NODE_COUNT of them; the first stays the head, the last the end */
 };
 
-/* gObjLists where the code has its address as a number */
-#define OBJ_LISTS ((struct ObjListHead *)0x0203FFB8)
-
-extern struct ObjListHead gObjLists;
-extern struct ObjListHead *gModelCtx; /* the object list (gObjLists) once sprites_init set it up */
+/* It has a fixed place at the end of EWRAM; the sprite heap lies below it. */
+#define gObjLists (*(ObjListHead *)0x0203FFB8)
+extern ObjListHead *gActiveObjList; /* gObjLists between sprites_init and sprites_free */
 
 #endif /* GUARD_STRUCT_OBJ_LIST_HEAD_H */

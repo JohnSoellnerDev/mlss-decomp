@@ -11,6 +11,7 @@ void mb_init_actors(void)
     {
         if (gMb.actors[i] == NULL)
             gMb.actors[i] = mb_heap_alloc(&gMb.heap, sizeof(struct MbActor));
+
         *gMb.actors[i] = gActorTemplate;
         gMb.actorKinds[i] = ACTOR_NONE;
     }
@@ -37,10 +38,11 @@ void mb_update_actors(void)
 {
     struct MbOam *oam = &gMb.oam[64];
     u8 i;
-    u8 j;
 
     for (i = 0; i < 8; i++)
     {
+        u8 j;
+
         for (j = 0; j < 4; j++)
         {
             oam->affineParam = gSpriteRotations[i][j];

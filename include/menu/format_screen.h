@@ -19,9 +19,9 @@ enum FormatState
 };
 
 /* The screen that erases all save data, opened with L+R+Select+A+B at the start. */
-struct FormatScreen
+class FormatScreen : public Task
 {
-    struct Task task;
+public:
     u8 answerNo : 1;
     u8 timer; /* frames left of the last message */
     u8 filler1E[0x20 - 0x1E];
@@ -30,14 +30,19 @@ struct FormatScreen
     u8 *pageTiles; /* textBuf, aligned: the text of the five pages, FORMAT_PAGE_TILES each */
     u16 *pageMaps; /* their tilemaps, FORMAT_PAGE_MAP entries each */
     void *printerCode;
-    struct TextPrinter *printer;
-    struct Task *oamTask;
+    TextPrinter *printer;
+    Task *oamTask;
     u16 *windowMap;
 
     u16 nextBlock; /* save block to erase next */
     u8 filler3E[0x40 - 0x3E];
-    struct PopupWindow window;
-    struct Sprite *cursor;
+    PopupWindow window;
+    Sprite *cursor;
+
+    FormatScreen(u8 prio, const char *tag);
+    ~FormatScreen();
+    virtual void run();
+    void open_popup(s32 width, s32 height);
 };
 
 #define FORMAT_PAGE_TILES 0x3C00
@@ -51,33 +56,32 @@ enum SaveErrorState
 };
 
 /* The notice that saving in Mario Bros. failed. */
-struct SaveErrorScreen
+class SaveErrorScreen : public Task
 {
-    struct Task task; /* enum SaveErrorState */
-    u8 timer;         /* frames left until it closes by itself */
+public:
+    u8 timer; /* frames left until it closes by itself */
     u8 filler1D[0x20 - 0x1D];
     u8 *textBuf;
     u8 *tiles; /* textBuf, aligned */
     u16 *map;
 
     void *printerCode;
-    struct TextPrinter *printer;
+    TextPrinter *printer;
     u16 *windowMap;
-    struct PopupWindow window;
+    PopupWindow window;
+
+    SaveErrorScreen(u32 prio, const char *tag);
+    ~SaveErrorScreen();
+    virtual void run();
+    void open_popup();
 };
 
-struct FormatScreen *format_screen_create(struct FormatScreen *screen, u8 prio, const u8 *tag);
-void format_screen_destroy(struct FormatScreen *screen, u32 flags);
-void format_screen_update(struct FormatScreen *screen);
-struct SaveErrorScreen *save_error_screen_create(struct SaveErrorScreen *screen, u32 prio, const u8 *tag);
-void save_error_screen_update(struct SaveErrorScreen *screen);
-void save_error_screen_open_popup(struct SaveErrorScreen *screen);
-void save_error_screen_destroy(struct SaveErrorScreen *screen, u32 flags);
-void format_screen_draw_sprites(void);
-void format_screen_open_popup(struct FormatScreen *screen, s32 width, s32 height);
-void options_menu_open_page(struct OptionsMenu *menu, s32 w, s32 h);
-void options_menu_destroy(struct OptionsMenu *menu, u32 flags);
-struct Task *format_screen_sprite_task_create(struct Task *obj, u8 prio, const u8 *tag);
-struct Task *options_menu_sprite_task_create(struct Task *obj, u8 prio, const u8 *tag);
+/* Draws the sprites of the format screen */
+class FormatScreenSpriteTask : public Task
+{
+public:
+    FormatScreenSpriteTask(u8 prio, const char *tag);
+    virtual void run();
+};
 
 #endif /* GUARD_MENU_FORMAT_SCREEN_H */

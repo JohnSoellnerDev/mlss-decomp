@@ -11,11 +11,13 @@ void mb_star_sparkle_spawn(struct MbPlayer *player)
 {
     u16 timer = player->starTimer;
     u16 rates[SPARKLE_RATES];
-    u8 height;
 
     memcpy(rates, gStarSparkleRates, sizeof(rates));
+
     if (timer > 7 && (gMb.frameCounter & rates[timer >> 10]) == 0)
     {
+        u8 height;
+
         if (player->size <= SIZE_SMALL)
             height = 15;
         else
@@ -41,6 +43,8 @@ void mb_star_sparkle_update(struct MbEffect *effect)
     sprite.objMode = 1;
     sprite.shape = OAM_SHAPE_SQUARE;
     sprite.size = 0;
+
+    /* the top left part: the picture as it is */
     sprite.tile = gStarSparkleTiles[picture];
     sprite.x = x;
     sprite.y = y;
@@ -48,19 +52,24 @@ void mb_star_sparkle_update(struct MbEffect *effect)
     sprite.vFlip = false;
     gMb.game->drawSprite(&sprite);
 
+    /* the top right part: the picture mirrored to the right */
     sprite.x = x + 8;
     sprite.hFlip = true;
     gMb.game->drawSprite(&sprite);
 
+    /* the bottom left part: mirrored up and down */
     sprite.x = x;
     sprite.y = y + 8;
     sprite.hFlip = false;
     sprite.vFlip = true;
     gMb.game->drawSprite(&sprite);
+
+    /* the bottom right part: mirrored both ways */
     sprite.x = x + 8;
     sprite.hFlip = true;
     gMb.game->drawSprite(&sprite);
 
+    /* the pictures change only while the game is not frozen */
     if (!gMb.game->frozen)
     {
         frame++;
@@ -74,6 +83,7 @@ void mb_star_sparkle_update(struct MbEffect *effect)
         effect->frame = frame;
     }
 
+    /* the last picture is done: the sparkle is removed */
     if (picture >= SPARKLE_PICTURES)
         mb_effect_remove(effect);
 }

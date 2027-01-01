@@ -12,21 +12,6 @@
 /* The parameters of the field enemies' behaviours in the ROM (FieldObjAi.rec): one struct per species.
  * The four entries of an array belong to the four moods in FieldObjAi.index. */
 
-/* The parameters of an enemy's behaviour in the ROM */
-#define ENEMY_PARAMS(ai, Type) ((const struct Type *)(ai)->rec)
-
-/* The same for the sensor */
-#define ENEMY_SENSOR(ai, Type) ((const struct Type *)(ai)->sensor)
-
-/* One of the first `count` values of an array of the parameters, by chance */
-#define RANDOM_OF(values, count) (*((values) + RANDOM(count)))
-
-/* The one of the four values that belongs to the enemy's mood (FieldObjAi.index) */
-#define OF_MOOD(values, ai) (*((values) + (ai)->index))
-
-/* Where in the parameters enemy_load_wander and the like start, in u16 */
-#define PARAM_INDEX(type, member) (OFFSET_OF(type, member) / 2)
-
 /* Which groups of values follow at the start of WanderParams */
 enum WanderGroup
 {
@@ -44,13 +29,12 @@ enum WanderGroup
  * the mask are left out; the behaviours below have all of these. */
 struct WanderParams
 {
-    u16 groups; /* enum WanderGroup; bits 12-15: FieldObjEnemy.spiked */
+    u16 groups; /* enum WanderGroup; bits 12-15: Enemy.spiked */
     u16 wait[4];
     u16 speed[4];
     s8 animSpeed[4];
     s8 length[2];
-    s8 stepXChance;
-    s8 stepYChance;
+    s8 stepChance[2];
 } __attribute__((packed, aligned(2)));
 
 /* The same with the speeds in one byte each, for enemy_load_packed_wander */
@@ -61,8 +45,7 @@ struct PackedWanderParams
     s8 speed[4];
     s8 animSpeed[4];
     s8 length[2];
-    s8 stepXChance;
-    s8 stepYChance;
+    s8 stepChance[2];
 } __attribute__((packed, aligned(2)));
 
 /* A box around the enemy, turned with it, in cells. The enemies that load it with enemy_load_box_oriented
@@ -80,9 +63,9 @@ struct EnemyBox
 /* The beginning of most of the behaviours below */
 struct SightParams
 {
-    struct WanderParams wander;
+    WanderParams wander;
     u16 lookInterval; /* frames between two looks for a bro */
-    struct EnemyBox sight;
+    EnemyBox sight;
 };
 
 /* An enemy that hovers up and down */
@@ -97,10 +80,10 @@ struct HoverParams
 /* Hovers over its home and dives at a bro */
 struct ParabeanieParams
 {
-    struct WanderParams wander;
+    WanderParams wander;
     u16 lookInterval; /* frames between two looks for a bro */
-    struct EnemyBox sight;
-    struct HoverParams hover;
+    EnemyBox sight;
+    HoverParams hover;
 
     u8 aimAnimSpeed[4];
     u8 aimTime[4];
@@ -114,9 +97,9 @@ struct ParabeanieParams
 /* Runs up to a bro step by step */
 struct TanoombaParams
 {
-    struct WanderParams wander;
+    WanderParams wander;
     u16 lookInterval;
-    struct EnemyBox sight;
+    EnemyBox sight;
 
     u8 noticeAnimSpeed[4];
     u8 noticeTime[4];
@@ -133,9 +116,9 @@ struct TanoombaParams
 /* Charges at a bro; now and then it wanders while it hovers */
 struct BobOmbParams
 {
-    struct WanderParams wander;
+    WanderParams wander;
     u16 lookInterval;
-    struct EnemyBox sight;
+    EnemyBox sight;
 
     u16 litChance; /* percent */
     s16 swellScale;
@@ -161,9 +144,9 @@ struct BobOmbParams
 /* Goes into its shell and dashes at a bro */
 struct TroopeaParams
 {
-    struct WanderParams wander;
+    WanderParams wander;
     u16 lookInterval;
-    struct EnemyBox sight;
+    EnemyBox sight;
 
     u8 noticeAnimSpeed[4];
     s8 noticeTime[4];
@@ -177,11 +160,11 @@ struct TroopeaParams
 /* Chases a bro through the air and hops at them */
 struct CheepCheepParams
 {
-    struct WanderParams wander;
+    WanderParams wander;
     u16 lookInterval;
-    struct EnemyBox sight;
-    struct TileReach chaseReach; /* a bro this near is chased */
-    struct TileReach hopReach;   /* it hops once the bro is further away than this */
+    EnemyBox sight;
+    TileReach chaseReach; /* a bro this near is chased */
+    TileReach hopReach;   /* it hops once the bro is further away than this */
 
     u8 chaseAnimSpeed[4];
     u16 chaseSpeed[4];
@@ -196,9 +179,9 @@ struct CheepCheepParams
 /* Lets its star circle towards a bro */
 struct StarkissParams
 {
-    struct WanderParams wander;
+    WanderParams wander;
     u16 lookInterval;
-    struct EnemyBox sight;
+    EnemyBox sight;
 
     u8 poseAnimSpeed[4];
     s8 poseTime[4];
@@ -212,9 +195,9 @@ struct StarkissParams
 /* Throws itself at the far side of a bro */
 struct ChuckGuyParams
 {
-    struct WanderParams wander;
+    WanderParams wander;
     u16 lookInterval;
-    struct EnemyBox sight;
+    EnemyBox sight;
     u8 noticeAnimSpeed[4];
     u8 noticeTime[4];
     u8 jumpAnimSpeed[4];
@@ -223,29 +206,34 @@ struct ChuckGuyParams
     u8 wait[4];
 };
 
+enum GoomdiverDive
+{
+    DIVE_SPEED_UP,   /* added to its speed downwards each frame */
+    DIVE_SPEED_DOWN, /* the speed it starts with */
+    DIVE_TIME,
+    DIVE_SPEED
+};
+
 /* Its shadow (the body) appears ahead of a bro, then it dives there */
 struct GoomdiverParams
 {
-    struct WanderParams wander;
+    WanderParams wander;
     u16 lookInterval;
-    struct EnemyBox sight;
+    EnemyBox sight;
     u8 filler22[8];
     u8 noticeTime[4];
 
-    u16 fallDelay;
-    u16 riseSpeed;
-    u16 jumpTime;
-    u16 jumpSpeed;
+    u16 dive[4]; /* enum GoomdiverDive */
     u16 returnSpeed;
 };
 
 /* Wanders around the bros, then leaps at one */
 struct VirusParams
 {
-    struct WanderParams wander;
+    WanderParams wander;
     s16 mode; /* how it wanders: 0 along one axis, 1 along one or diagonally, else diagonally */
     u16 lookInterval;
-    struct EnemyBox sight;
+    EnemyBox sight;
     u8 noticeTime[4];
     u8 leapHeight[4];
 
@@ -258,7 +246,7 @@ struct VirusParams
 /* Comes out next to a bro, throws its body and disappears */
 struct AnubooParams
 {
-    struct EnemyBox sight;
+    EnemyBox sight;
     u8 waitAnimSpeed[4];
     u8 shakeTime[4];
     u8 runTime[4];
@@ -270,7 +258,7 @@ struct AnubooParams
 /* Hops on the spot, then leaps at a bro */
 struct GrittyGoombaParams
 {
-    struct WanderParams wander;
+    WanderParams wander;
     u16 unused1A[2];
     u8 hops[4];
     u8 hopHeight[4];
@@ -283,10 +271,10 @@ struct GrittyGoombaParams
 /* Hovers, rises over a bro and drops on them */
 struct ParatroopeaParams
 {
-    struct WanderParams wander;
+    WanderParams wander;
     u16 lookInterval;
-    struct EnemyBox sight;
-    struct HoverParams hover;
+    EnemyBox sight;
+    HoverParams hover;
 
     u8 riseAnimSpeed[4];
     u16 riseSpeed[4];
@@ -307,9 +295,9 @@ struct ParatroopeaParams
 /* Lands where the Lakipea threw it and rushes at a bro */
 struct SharpeaParams
 {
-    struct WanderParams wander;
+    WanderParams wander;
     u16 lookInterval;
-    struct EnemyBox sight;
+    EnemyBox sight;
     u16 riseHeight[4];
     u16 riseSpeed[4];
     u8 rushAnimSpeed[4];
@@ -320,7 +308,7 @@ struct SharpeaParams
 /* Hovers after a bro and throws its Sharpeas */
 struct LakipeaParams
 {
-    struct HoverParams hover;
+    HoverParams hover;
     u16 followSpeed[4];
     u16 sendSpeed[4]; /* while it sends one out */
     u8 wait[4];
@@ -341,41 +329,41 @@ struct BlooperParams
 /* The Spiny that chases: dashes at a bro who comes near */
 struct SpinyParams
 {
-    struct WanderParams wander;
-    struct EnemyBox sight;
+    WanderParams wander;
+    EnemyBox sight;
     u16 chaseGroups; /* as WanderParams.groups, for the next three */
     u16 chaseWait[4];
     u16 chaseSpeed[4];
     s8 chaseAnimSpeed[4];
-    struct EnemyBox attack;
+    EnemyBox attack;
 };
 
 /* Pestnut, Laser Snifit, Dry Bones: walks up to a bro and attacks once near */
 struct HuntParams
 {
-    struct PackedWanderParams wander;
+    PackedWanderParams wander;
     u16 lookInterval;
-    struct EnemyBox sight;
-    struct PackedWanderParams chase; /* or how its body moves */
-    struct EnemyBox attack;
+    EnemyBox sight;
+    PackedWanderParams chase; /* or how its body moves */
+    EnemyBox attack;
     s8 throwSpeed[4];
 };
 
 /* Walks up to a bro and dashes at them; sometimes lies down after it */
 struct BeanieParams
 {
-    struct PackedWanderParams wander;
+    PackedWanderParams wander;
     u16 lookInterval;
-    struct EnemyBox sight;
+    EnemyBox sight;
     u16 chaseGroups;
     u16 chaseWait[4];
     s8 chaseSpeed[4];
     s8 chaseAnimSpeed[4];
 
-    struct EnemyBox attack;
+    EnemyBox attack;
     s16 glideChance; /* percent */
     u16 glideWait[4];
-    struct PackedWanderParams glide;
+    PackedWanderParams glide;
 };
 
 /* Dives at a bro and goes up again (hidden_blooper_first_dive) */
@@ -406,7 +394,7 @@ struct IceSnifitParams
     u8 filler0[0x22];
     u16 walkSpeed[2];
     u8 filler26[2];
-    struct EnemyBox sight;
+    EnemyBox sight;
 
     u8 throwAnimSpeed[2];
     u16 throwSpeed[2];
@@ -437,7 +425,7 @@ struct BooParams
 /* Wanders with its body, which hops along on its own */
 struct MagikoopaParams
 {
-    struct WanderParams wander;
+    WanderParams wander;
     u8 filler1A[2];
     u16 bodyJumpSpeed[4];
     s8 bodyJumpGravity[4];
@@ -449,7 +437,7 @@ struct MagikoopaParams
 /* Runs after a bro from one of its states to the next */
 struct SandCheepParams
 {
-    struct WanderParams wander;
+    WanderParams wander;
     u8 filler1A[0xE];
     u16 chaseSpeed[4];
 };
@@ -479,31 +467,25 @@ struct GunnerGuyParams
     s8 wait[4];
 };
 
-/* Turns a struct EnemyBox into pixels */
-#define ENEMY_BOX_TO_PIXELS(box, cells)                  \
-    {                                                    \
-        (box)[BOX_LEFT] = CELL_PIXELS((cells).left);     \
-        (box)[BOX_AHEAD] = CELL_PIXELS((cells).ahead);   \
-        (box)[BOX_ABOVE] = CELL_PIXELS((cells).above);   \
-        (box)[BOX_RIGHT] = CELL_PIXELS((cells).right);   \
-        (box)[BOX_BEHIND] = CELL_PIXELS((cells).behind); \
-        (box)[BOX_BELOW] = CELL_PIXELS((cells).below);   \
-    }
+/* Where a box is in the parameters (enemy_load_box), in bytes */
+enum ParamsBox
+{
+    SIGHT_BOX = 28, /* SightParams, SharpeaParams and ChuckGuyParams */
+    CHEEP_CHEEP_CHASE_REACH = 34,
+    CHEEP_CHEEP_HOP_REACH = 38,
+    LAKIPEA_SEND_BOX = 34,
+    VIRUS_SIGHT = 30,
+    ANUBOO_SIGHT = 0
+};
 
-/* The same, one edge after the other; `edge` is a pointer to the first one. */
-#define ENEMY_EDGES_TO_PIXELS(box, edge)          \
-    {                                             \
-        (box)[BOX_LEFT] = CELL_PIXELS(*(edge));   \
-        (edge)++;                                 \
-        (box)[BOX_AHEAD] = CELL_PIXELS(*(edge));  \
-        (edge)++;                                 \
-        (box)[BOX_ABOVE] = CELL_PIXELS(*(edge));  \
-        (edge)++;                                 \
-        (box)[BOX_RIGHT] = CELL_PIXELS(*(edge));  \
-        (edge)++;                                 \
-        (box)[BOX_BEHIND] = CELL_PIXELS(*(edge)); \
-        (edge)++;                                 \
-        (box)[BOX_BELOW] = CELL_PIXELS(*(edge));  \
-    }
+/* Where a group of numbers is in the parameters (enemy_load_wander, enemy_load_timer and the like), in u16 */
+enum ParamsGroup
+{
+    HUNT_LOOK_INTERVAL = 11,
+    HUNT_CHASE = 15,
+    BEANIE_GLIDE_WAIT = 28,
+    BEANIE_GLIDE = 32,
+    SPINY_CHASE = 16
+};
 
 #endif /* GUARD_STRUCT_ENEMY_PARAMS_H */

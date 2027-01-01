@@ -26,11 +26,13 @@ void mb_player_turn_coins(struct MbPlayer *player)
 {
     u8 coins = player->coins;
 
+    /* only in a battle, and only for a player who is in the field */
     if (gMbGameKind != GAME_CLASSIC && player->size != SIZE_OUT)
     {
         u16 *map;
         u8 i;
 
+        /* below the last coin: the meter shows the coins, after a turn */
         if (coins < METER_COINS - 1)
         {
             if (player->coinsTurn)
@@ -40,6 +42,7 @@ void mb_player_turn_coins(struct MbPlayer *player)
                 player->coinsTurn = false;
                 player->coinFrame = 0;
 
+                /* each cell of the meter is a coin or empty */
                 for (i = 1; i <= METER_COINS; i++)
                 {
                     if (i <= coins)
@@ -56,20 +59,25 @@ void mb_player_turn_coins(struct MbPlayer *player)
             u8 timer;
             u8 frame;
 
+            /* the CLOSE message appears when the meter starts to turn */
             if (!player->coinsTurn)
                 mb_close_message_spawn(player);
 
             timer = player->coinTimer;
             frame = player->coinFrame;
 
+            /* the coins turn: a new picture every six frames */
             timer++;
             if (timer > 5)
             {
                 timer = 0;
+
                 frame++;
                 if (frame >= COIN_TURN_FRAMES)
                 {
                     frame = 0;
+
+                    /* the turn is complete: the coin sound plays */
                     m4a_song_start(SONG_COIN);
                 }
             }
@@ -79,6 +87,7 @@ void mb_player_turn_coins(struct MbPlayer *player)
             map = gMeterTilemaps[player->id];
             player->coinsTurn = true;
 
+            /* the first three cells show the turning coin */
             for (i = 0; i < METER_COINS - 1; i++)
             {
                 *map = gCoinTurnTiles[frame][i];
@@ -103,10 +112,12 @@ void mb_player_kick(struct MbPlayer *player, u8 index)
     u16 points;
     struct MbCoinWork *coin;
 
+    /* the actor is kicked to the side it is on, away from the player */
     if (middleX < otherX)
         toRight = true;
     mb_enemy_kick(index, toRight);
 
+    /* the last enemy is kicked: players who are finished or hit miss the end */
     if (gMbGameKind == GAME_CLASSIC && gMb.game->targetsLeft == 0)
     {
         u8 i;
@@ -130,6 +141,7 @@ void mb_player_kick(struct MbPlayer *player, u8 index)
 
     coin = actor->work.coin;
 
+    /* a coin is taken: it counts for the player, and nothing is kicked */
     if (actor->kind == ACTOR_COIN)
     {
         coin->player = id;
@@ -137,12 +149,14 @@ void mb_player_kick(struct MbPlayer *player, u8 index)
         return;
     }
 
+    /* the player turns toward the kick */
     player->facesRight = toRight;
     if (!player->holds)
         player->kickTimer = KICK_FRAMES;
 
     combo = player->combo;
 
+    /* the first kick, or too late for the combo: no combo */
     if (player->comboTimer == 0)
     {
         combo = 0;
@@ -150,22 +164,28 @@ void mb_player_kick(struct MbPlayer *player, u8 index)
     }
     else
     {
+        /* another kick in time: one step more combo, at most four */
         combo++;
         if (combo > 3)
             combo = 4;
         m4a_song_start(gKickSongs[combo]);
     }
 
+    /* the single player of the classic game also hears the throw */
     if (gMb.game->playerMax == 0 && gMbGameKind == GAME_CLASSIC)
         m4a_song_start(SONG_THROW);
 
+    /* a kick restarts the combo time */
     player->comboTimer = COMBO_FRAMES;
     player->combo = combo;
+
+    /* a turtle and a fireball react to the kick in their own way */
     if (actor->kind == ACTOR_KOOPA)
         actor->onBump(actor);
     if (actor->kind == ACTOR_FIREBALL)
         actor->onPow(actor);
 
+    /* the points of the combo are shown and added to the score */
     points = gKickPoints[combo];
     mb_show_points(x, y, points, id);
     mb_add_score(id, points);
@@ -173,6 +193,7 @@ void mb_player_kick(struct MbPlayer *player, u8 index)
     y = player->y + (player->boxY << 8);
     middleX = player->x + (player->boxX << 8);
 
+    /* the burst goes out in the direction he faces */
     if (player->facesRight)
         otherX = middleX + 0x1800;
     else
@@ -196,12 +217,15 @@ void mb_player_move_x(struct MbPlayer *player)
     s32 way;
     s32 toRight;
 
+    /* the camera works in the same fractions as the player */
     cameraX |= player->x & 0xFF;
     screenX = (x - cameraX) >> 8;
 
+    /* the camera either stays, or travels to the other side of the field */
     switch (turn)
     {
     case CAMERA_STAYS:
+        /* a push moves him this frame; his speed is then zero */
         if (player->pushX == 0)
         {
             way = player->vx;
@@ -215,6 +239,7 @@ void mb_player_move_x(struct MbPlayer *player)
 
         x += way;
 
+        /* the side he moves to, or the side he faces when he does not move */
         if (way != 0)
             toRight = way > 0;
         else
@@ -222,6 +247,7 @@ void mb_player_move_x(struct MbPlayer *player)
 
         if (toRight)
         {
+            /* he is past the middle of the screen: the camera moves along */
             if (screenX > 104)
             {
                 if (cameraX < CAMERA_X_MAX)
@@ -231,6 +257,7 @@ void mb_player_move_x(struct MbPlayer *player)
                         cameraX = CAMERA_X_MAX;
                 }
 
+                /* past the right edge he reappears on the left, and the camera travels there */
                 if (x > (FIELD_WIDTH - 8) << 8)
                 {
                     x -= FIELD_WIDTH << 8;
@@ -251,6 +278,7 @@ void mb_player_move_x(struct MbPlayer *player)
                         cameraX = CAMERA_X_MIN;
                 }
 
+                /* past the left edge he reappears on the right side */
                 if (x < -8 << 8)
                 {
                     x += FIELD_WIDTH << 8;
@@ -260,15 +288,18 @@ void mb_player_move_x(struct MbPlayer *player)
                 }
             }
         }
+
         break;
 
     case CAMERA_TO_RIGHT:
+        /* the camera moves two pixels per frame, until its edge */
         cameraX += 0x200;
         if (cameraX > CAMERA_X_MAX)
         {
             cameraX = CAMERA_X_MAX;
             turn = CAMERA_STAYS;
         }
+
         break;
 
     case CAMERA_TO_LEFT:
@@ -278,9 +309,11 @@ void mb_player_move_x(struct MbPlayer *player)
             cameraX = CAMERA_X_MIN;
             turn = CAMERA_STAYS;
         }
+
         break;
     }
 
+    /* the new position and camera are saved */
     player->x = x;
     player->cameraX = cameraX >> 8;
     player->cameraTurn = turn;
@@ -296,6 +329,7 @@ void mb_player_move_y(struct MbPlayer *player)
     s16 cameraMax = CAMERA_Y_MAX;
     s16 wrapY = player->wrapY;
 
+    /* a player who is stopped by the head does not rise until he falls */
     if (player->headStopped)
     {
         if (vy >= 0)
@@ -309,12 +343,14 @@ void mb_player_move_y(struct MbPlayer *player)
         y += vy;
     }
 
+    /* while the POW block shakes, the camera does not move */
     if (gMb.game->powShake)
     {
         player->y = y;
         return;
     }
 
+    /* above the top of the field: the camera goes back to the top */
     if (y < 0)
     {
         player->y = y;
@@ -322,11 +358,13 @@ void mb_player_move_y(struct MbPlayer *player)
         return;
     }
 
+    /* the field wraps around vertically: the camera moves around with him */
     if (wrapY != 0)
     {
         if (vy >= 0 && y > 0xD100)
         {
             cameraY += 6;
+
             wrapY += 6;
             if (wrapY >= 160)
             {
@@ -338,6 +376,7 @@ void mb_player_move_y(struct MbPlayer *player)
         else
         {
             cameraY -= 6;
+
             wrapY -= 6;
             if (wrapY & 0x8000)
             {
@@ -349,6 +388,8 @@ void mb_player_move_y(struct MbPlayer *player)
     else
     {
         screenY = (y >> 8) - cameraY;
+
+        /* he is near the top of the screen: the camera goes up with him */
         if (screenY < 48)
         {
             if (vy < 0)
@@ -360,9 +401,11 @@ void mb_player_move_y(struct MbPlayer *player)
 
             if (cameraY & 0x8000)
                 cameraY = 0;
+
             player->look = LOOK_AHEAD;
         }
 
+        /* falling fast, and low on the screen: the camera goes down */
         if (screenY > 64 && vy > 0x10)
         {
             cameraY += 4;
@@ -370,6 +413,7 @@ void mb_player_move_y(struct MbPlayer *player)
                 cameraY += 8;
             if (!(cameraY & 0x8000) && cameraY > cameraMax)
                 cameraY = cameraMax;
+
             player->look = LOOK_AHEAD;
         }
     }
@@ -377,6 +421,7 @@ void mb_player_move_y(struct MbPlayer *player)
     player->y = y;
     player->wrapY = wrapY;
 
+    /* a charged player: the camera moves on unless L is held in the air */
     if ((!(gMb.heldKeys & L_BUTTON) || player->standsOn) && player->charged)
     {
         cameraY = player->cameraY;
@@ -394,6 +439,7 @@ void mb_player_move_y(struct MbPlayer *player)
         }
     }
 
+    /* the camera is only stored when it is inside its range */
     if (cameraY > CAMERA_Y_MIN)
         player->cameraY = cameraY;
 }
@@ -404,18 +450,22 @@ void mb_player_run(struct MbPlayer *player)
     s32 vx = player->vx;
     u16 keys = gMb.heldKeys;
 
+    /* a player who is moving and not helpless changes his speed */
     if (vx != 0 && !player->helpless)
     {
         u16 starTimer = player->starTimer;
         u8 facesRight = player->facesRight;
 
+        /* B or R with a direction key: he runs, up to the run speed */
         if (((keys & B_BUTTON) || (keys & R_BUTTON)) && (keys & (DPAD_LEFT | DPAD_RIGHT)))
         {
             if (vx >= 0)
             {
+                /* only in the direction he faces, and not while he kicks */
                 if (!facesRight || player->kickTimer)
                     return;
 
+                /* without a star: speed rises to the run speed, and comes down to it */
                 if (starTimer == 0)
                 {
                     if (vx < RUN_SPEED)
@@ -431,6 +481,7 @@ void mb_player_run(struct MbPlayer *player)
                 }
                 else
                 {
+                    /* with a star: the speed goes up to the star's run speed */
                     if (vx < STAR_RUN_SPEED)
                         vx += 8;
                     else
@@ -466,6 +517,7 @@ void mb_player_run(struct MbPlayer *player)
         }
         else
         {
+            /* without B or R: the speed falls back to the walk speed */
             if (vx >= 0)
             {
                 if (!facesRight)
@@ -549,6 +601,7 @@ void mb_player_throw(struct MbPlayer *player, u16 keys)
             mb_player_let_go(player);
             if (holds != HOLDS_ACTOR)
                 other->holds = HOLDS_NOTHING;
+
             m4a_song_start(SONG_THROW_AWAY);
         }
     }
@@ -561,6 +614,7 @@ void mb_player_touch_thing(struct MbPlayer *player, struct MbActor *actor)
     u16 starTimer = player->starTimer;
     u16 safeTimer = player->safeTimer;
 
+    /* nothing is touched: no actor, or not a thing */
     if (!actor)
         return;
     if (!actor->isThing)
@@ -568,8 +622,10 @@ void mb_player_touch_thing(struct MbPlayer *player, struct MbActor *actor)
     if (actor->untouchable)
         return;
 
+    /* a player who is safe touches nothing */
     if (!player->safe)
     {
+        /* an icicle breaks at the touch */
         if (actor->kind == ACTOR_ICICLE)
         {
             actor->state = actor->kickedState;
@@ -580,8 +636,10 @@ void mb_player_touch_thing(struct MbPlayer *player, struct MbActor *actor)
             s16 feet = (player->y >> 8) + (player->boxY + player->boxH);
             s16 top = (actor->y >> 8) + actor->boxY + 2;
 
+            /* his feet are lower than the top of the actor: he touches it from the side */
             if (feet > top)
             {
+                /* a sliding shell hurts him, unless he has a star */
                 if (vx != 0)
                 {
                     s16 x = (player->x >> 8) + player->boxX;
@@ -604,6 +662,7 @@ void mb_player_touch_thing(struct MbPlayer *player, struct MbActor *actor)
                     if (!player->holds)
                         player->kickTimer = KICK_FRAMES;
 
+                    /* the lying shell is kicked in the direction he faces */
                     vx = -0x200;
                     if (player->facesRight)
                         vx = -vx;
@@ -625,6 +684,7 @@ void mb_player_touch_thing(struct MbPlayer *player, struct MbActor *actor)
             }
             else if (player->vy >= 0)
             {
+                /* he lands on the lying shell, on its top */
                 player->airMode = AIR_NONE;
                 player->bumped = false;
                 player->vy = 0x10;
@@ -638,6 +698,7 @@ void mb_player_touch_thing(struct MbPlayer *player, struct MbActor *actor)
                         player->y -= depth << 8;
                 }
 
+                /* B pressed on a lying shell: he lifts it */
                 if (!player->holds && (gMb.heldKeys & B_BUTTON) && player->throwTimer == 0)
                 {
                     player->state = PLAYER_LIFT_THING;
@@ -656,7 +717,6 @@ void mb_player_touch_thing(struct MbPlayer *player, struct MbActor *actor)
                     actor->vx = 0;
                     actor->priority = 0;
                     actor->work.shell->player = player;
-
                     actor->state = SHELL_CARRIED;
                 }
             }

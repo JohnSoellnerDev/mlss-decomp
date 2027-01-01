@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""Rename a symbol everywhere: config/, asm/ (file name too), src/, include/.
+"""Rename a function, table or variable everywhere: config/, asm/ (file name too), src/, include/.
 
     tools/rename.py OLD NEW
+
+Not for methods: their symbols are made of the names of the class and the types of the arguments
+(`clear__15MiniObjListBase`). Change those in the source and in config/symbols.txt.
 """
 import os
 import re
@@ -35,7 +38,7 @@ def main(old, new):
     for top in ("asm", "src", "include"):
         for dp, _, files in os.walk(os.path.join(ROOT, top)):
             for fn in files:
-                if not fn.endswith((".s", ".c", ".h", ".inc")):
+                if not fn.endswith((".s", ".c", ".cpp", ".h", ".inc")):
                     continue
                 p = os.path.join(dp, fn)
                 text = open(p).read()

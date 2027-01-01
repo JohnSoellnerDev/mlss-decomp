@@ -27,37 +27,11 @@
  * Setting up the program
  * ========================================================================== */
 
-static inline void wait_for_vblank(void)
-{
-    gMb.vblankFlag &= ~1;
-
-    while (1)
-    {
-        if (gMb.vblankFlag & 1)
-            break;
-    }
-
-    gMb.vblankFlag &= ~1;
-}
-
-/* Copies the sprites and the palettes to the screen. */
-static inline void flush_screen(void)
-{
-    CpuCopy32(gMb.oam, (void *)OAM, sizeof(gMb.oam));
-    if (gMb.palRequest)
-    {
-        if (gMb.palRequest & PAL_REQUEST_BG)
-            CpuCopy16(gMb.bgPalette, (void *)BG_PLTT, sizeof(gMb.bgPalette));
-        if (gMb.palRequest & PAL_REQUEST_OBJ)
-            CpuCopy16(gMb.objPalette, (void *)OBJ_PLTT, sizeof(gMb.objPalette));
-        gMb.palRequest = 0;
-    }
-}
-
 void mb_link_vblank_handler(void)
 {
     if (!gMb.soundStopped)
         m4a_sound_vsync();
+
     if (gMb.soundPending)
     {
         m4a_sound_vsync_off();
@@ -77,37 +51,45 @@ void mb_link_vblank_handler(void)
 }
 
 /* The handler of all interrupts that do not come */
-void mb_link_irq_nop(void)
-{
-}
+void mb_link_irq_nop(void) {}
 
+/* Prepares a link game. The memory is cleared, the game is reset, and the player count, the game kind and
+ * the battle options are read from the boot data. */
 void mb_link_game_init(void)
 {
     DmaFill32(3, 0, IWRAM_START, 0x7C00);
     DmaFill16(3, 0, VRAM, 0x18000);
     DmaFill16(3, 0, BG_PLTT, 0x400);
 
+    /* the registers are reset, and the interrupt handler goes to RAM */
     register_ram_reset(RESET_SIO_REGS);
     REG_WAITCNT = WAITCNT_PREFETCH | WAITCNT_ROM_3_1;
     DmaCopy16(3, mb_irq_handler_no_timers, gMb.irqHandlerCode, sizeof(gMb.irqHandlerCode));
     INTR_VECTOR = gMb.irqHandlerCode;
 
+    /* the sprites are cleared */
     DmaFill32(3, 0, OAM, 0x400);
     mb_heap_init(&gMb.heap, 0x3800);
     mb_game_init();
     mb_reset_players();
     gMb.linkGame = true;
 
+    /* the game starts at its first stage */
     gMb.phase = 0;
     gMb.stage = LINK_STAGE_START;
     gMb.soundStopped = false;
+
+    /* the link state starts empty; the player count comes from the boot flags */
     gMbLinkResult = 0;
     gMbLinkState = GAME_LINK_NONE;
     gMbPlayerCount = BOOT_FLAGS & BOOT_FLAG_PLAYERS;
     gMb.game->playerMax = gMbPlayerCount - 1;
     gMbNoCartridge = false;
 
+    /* the game kind comes from the boot flags */
     gMbGameKind = (BOOT_FLAGS & BOOT_FLAG_BATTLE) >> 5;
+
+    /* a battle: its graphics are copied, and the options are read */
     if (gMbGameKind)
     {
         u16 options;
@@ -118,14 +100,18 @@ void mb_link_game_init(void)
         CpuCopy16(BOOT_OBJ_TILES_2, OBJ_TILES(0x68), 0x7300);
 
         options = BOOT_OPTIONS;
+
+        /* each player's handicap takes three bits of the options */
         for (i = 0; i < gMbPlayerCount; i++)
             gMb.game->handicaps[i] = (options >> (9 - i * 3)) & 7;
 
+        /* the level and the fireballs are the last bits of the options */
         gMb.game->battleLevel = (options & (3 << BOOT_OPTION_LEVEL_SHIFT)) >> BOOT_OPTION_LEVEL_SHIFT;
         gMb.game->battleFireballs =
             (options & (1 << BOOT_OPTION_FIREBALLS_SHIFT)) >> BOOT_OPTION_FIREBALLS_SHIFT;
     }
 
+    /* the sound starts last */
     m4a_sound_init();
 }
 
@@ -150,15 +136,18 @@ u8 mb_link_classic_can_pause(u16 keys)
     u8 state = gMb.phase;
     u8 i;
 
+    /* only while the classic stage is being played */
     if (gMb.stage != STAGE_GAME || (state != CLASSIC_PLAY && state != CLASSIC_PLAY_ON))
         return false;
 
+    /* a classic game: the first player who presses Start pauses, unless he is out */
     if (gMbGameKind == GAME_CLASSIC)
     {
         if (gMb.game->playerMax == 0)
         {
             if (keys & START_BUTTON)
                 return true;
+
             return false;
         }
         else
@@ -170,6 +159,7 @@ u8 mb_link_classic_can_pause(u16 keys)
                     state = gMb.players[i]->state;
                     if (state == PLAYER_CONTINUE || state == PLAYER_OVER)
                         return false;
+
                     return true;
                 }
             }
@@ -182,6 +172,7 @@ u8 mb_link_classic_can_pause(u16 keys)
         if (!(keys & START_BUTTON))
             return false;
 
+        /* in a battle nobody may pause while a sign falls */
         for (i = 0; i < gMbPlayerCount; i++)
         {
             if (gMb.players[i]->signFalls)
@@ -190,13 +181,6 @@ u8 mb_link_classic_can_pause(u16 keys)
     }
 
     return true;
-}
-
-/* Until the keys come over the cable this console controls its own player. */
-static inline void use_own_keys(void)
-{
-    gMb.playerKeys[gMb.game->localPlayer][KEYS_PRESSED] = gMb.pressedKeys;
-    gMb.playerKeys[gMb.game->localPlayer][KEYS_HELD] = gMb.heldKeys;
 }
 
 /* The classic game over the link cable */
@@ -210,52 +194,61 @@ void mb_link_classic_loop(void)
         u16 heldKeys;
         u16 keys;
         u16 held;
-        u8 all;
         u8 i;
         u16 ie;
         struct MbLinkPacket *packet;
 
+        /* the keys of this console and of the others are read */
         mb_update_keys();
 
+        /* the keys of every player come in, in step with the link state */
         switch (gMbLinkState)
         {
         case GAME_LINK_READY:
             gMbLinkWordOut[0] = LINK_WORD_READY;
             gMbLinkResult = mb_link_main(gMbLinkWordOut, gMbPartnerWords);
-            use_own_keys();
+            gMb.playerKeys[gMb.game->localPlayer][KEYS_PRESSED] = gMb.pressedKeys;
+            gMb.playerKeys[gMb.game->localPlayer][KEYS_HELD] = gMb.heldKeys;
             break;
 
         case GAME_LINK_BEGIN:
             gMbLinkWordOut[0] = LINK_WORD_BEGIN;
             gMbLinkResult = mb_link_main(gMbLinkWordOut, gMbPartnerWords);
-            use_own_keys();
+            gMb.playerKeys[gMb.game->localPlayer][KEYS_PRESSED] = gMb.pressedKeys;
+            gMb.playerKeys[gMb.game->localPlayer][KEYS_HELD] = gMb.heldKeys;
             break;
 
         case GAME_LINK_KEYS:
             gMbLinkWordOut[0] = gMb.heldKeys + 1;
             gMbLinkResult = mb_link_main(gMbLinkWordOut, gMbPartnerWords);
+
+            /* each player's new presses are the keys that were not held before */
             for (i = 0; i < PLAYER_COUNT; i++)
             {
                 if (gMbLinkResult & (1 << i))
                     gMbPartnerWords[i]--;
+
                 gMb.playerKeys[i][KEYS_PRESSED] =
                     gMbPartnerWords[i] & (gMbPartnerWords[i] ^ gMb.playerKeys[i][KEYS_HELD]);
                 gMb.playerKeys[i][KEYS_HELD] = gMbPartnerWords[i];
             }
+
             break;
 
         case GAME_LINK_LOST:
             break;
 
         default:
-            use_own_keys();
+            gMb.playerKeys[gMb.game->localPlayer][KEYS_PRESSED] = gMb.pressedKeys;
+            gMb.playerKeys[gMb.game->localPlayer][KEYS_HELD] = gMb.heldKeys;
             break;
         }
 
         pressedKeys = gMb.pressedKeys;
         heldKeys = gMb.heldKeys;
-
         keys = 0;
+
+        /* the keys of all players are put together */
         for (i = 0; i < gMbPlayerCount; i++)
             keys |= gMb.playerKeys[i][KEYS_PRESSED];
 
@@ -263,6 +256,7 @@ void mb_link_classic_loop(void)
         for (i = 0; i < gMbPlayerCount; i++)
             held |= gMb.playerKeys[i][KEYS_HELD];
 
+        /* A, B, Select and Start together clear the top score and reset the console */
         if (!gMb.resetLocked)
         {
             for (i = 0; i < gMbPlayerCount; i++)
@@ -279,17 +273,21 @@ void mb_link_classic_loop(void)
             }
         }
 
+        /* the sprites are built again for this frame */
         mb_fill_oam_shadow();
         gMb.oamCount = 0;
         gMb.oamTail = 111;
 
+        /* paused: the pause menu is shown */
         if (gMb.pause)
         {
             mb_pause_menu(keys);
             gLinkClassicStageTable[gMb.stage]();
 
+            /* A or Start closes the pause menu */
             if (keys & (A_BUTTON | START_BUTTON))
             {
+                /* quit: the scores and lives start again, from the first stage */
                 if (gMb.pause == PAUSE_QUIT)
                 {
                     gMb.bldcnt = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
@@ -308,6 +306,7 @@ void mb_link_classic_loop(void)
                     }
                 }
 
+                /* the game goes on, and the music is full again */
                 gMb.pause = PAUSE_OFF;
                 gMb.game->frozen = false;
                 gMb.game->redrawPanel = true;
@@ -318,8 +317,10 @@ void mb_link_classic_loop(void)
         }
         else
         {
+            /* the frame counter goes up while the game runs */
             gMb.frameCounter++;
 
+            /* Start pauses the game; the music gets quiet */
             if (mb_link_classic_can_pause(keys) == true)
             {
                 gMb.pause = PAUSE_CONTINUE;
@@ -330,30 +331,56 @@ void mb_link_classic_loop(void)
                 m4a_mplay_volume_control(&gMPlayMusic, MUSIC_TRACKS, MUSIC_VOLUME_LOW);
             }
 
+            /* the stage runs its step for this frame */
             gLinkClassicStageTable[gMb.stage]();
         }
 
         gMb.pressedKeys = pressedKeys;
         gMb.heldKeys = heldKeys;
-        flush_screen();
+        CpuCopy32(gMb.oam, (void *)OAM, sizeof(gMb.oam));
 
+        /* colours are copied only when they changed */
+        if (gMb.palRequest)
+        {
+            if (gMb.palRequest & PAL_REQUEST_BG)
+                CpuCopy16(gMb.bgPalette, (void *)BG_PLTT, sizeof(gMb.bgPalette));
+            if (gMb.palRequest & PAL_REQUEST_OBJ)
+                CpuCopy16(gMb.objPalette, (void *)OBJ_PLTT, sizeof(gMb.objPalette));
+
+            gMb.palRequest = 0;
+        }
+
+        /* the sound driver runs once per frame */
         if (!gMb.soundStopped)
             m4a_sound_main();
 
+        /* without a link transfer the frame waits for the vertical blank */
         if (!gMbLink.state)
         {
-            wait_for_vblank();
+            gMb.vblankFlag &= ~1;
+
+            while (1)
+            {
+                if (gMb.vblankFlag & 1)
+                    break;
+            }
+
+            gMb.vblankFlag &= ~1;
         }
         else
         {
+            u8 all;
+
             if (gMbLink.type == SIO_MULTI_SD)
             {
                 /* The parent waits for the packets of the others and starts the next transfer with the
                  * VBlank. */
                 tries = 0;
+
                 while (1)
                 {
                     all = true;
+
                     for (i = 1; i < gMbPlayerCount; i++)
                     {
                         if (!gMbLink.complete[i] || gMbLink.recvCount[i] < 2)
@@ -370,7 +397,15 @@ void mb_link_classic_loop(void)
                     }
                 }
 
-                wait_for_vblank();
+                gMb.vblankFlag &= ~1;
+
+                while (1)
+                {
+                    if (gMb.vblankFlag & 1)
+                        break;
+                }
+
+                gMb.vblankFlag &= ~1;
                 REG_TM3CNT &= ~(TIMER_ENABLE << 16);
                 REG_IF = IRQ_SERIAL | IRQ_TIMER3;
                 REG_TM3CNT = LINK_TIMER;
@@ -381,6 +416,7 @@ void mb_link_classic_loop(void)
                 while (1)
                 {
                     all = true;
+
                     for (i = 0; i < gMbPlayerCount; i++)
                     {
                         if (gMbLink.recvCount[i] < 2)
@@ -401,9 +437,11 @@ void mb_link_classic_loop(void)
             /* LINK_WORD_END follows; all have to send it. */
             gMbLink.sendCount = 3;
             tries = 0;
+
             while (1)
             {
                 all = true;
+
                 for (i = 0; i < gMbPlayerCount; i++)
                 {
                     if (!gMbLink.complete[i])
@@ -429,6 +467,7 @@ void mb_link_classic_loop(void)
         gMbLink.nextSend = packet;
         gMbLink.sendCount = -1;
 
+        /* the receive slots are swapped and cleared for the next transfer */
         for (i = 0; i < LINK_PLAYERS_MAX; i++)
         {
             packet = gMbLink.checkRecv[i];
@@ -439,6 +478,7 @@ void mb_link_classic_loop(void)
             gMbLink.complete[i] = false;
         }
 
+        /* the interrupts are back, then the coins, the field and the water are animated */
         REG_IE = ie;
         mb_anim_coins();
         mb_field_anim_step();
@@ -546,12 +586,9 @@ void mb_link_battle_loop(void)
         u16 heldKeys;
         u16 keys;
         u16 held;
-        u32 tries;
-        u8 all;
         u8 i;
-        u16 ie;
-        struct MbLinkPacket *packet;
 
+        /* the keys of all consoles come in */
         mb_update_keys();
 
         switch (gMbLinkState)
@@ -559,39 +596,44 @@ void mb_link_battle_loop(void)
         case GAME_LINK_READY:
             gMbLinkWordOut[0] = LINK_WORD_READY;
             gMbLinkResult = mb_link_main(gMbLinkWordOut, gMbPartnerWords);
-            use_own_keys();
+            gMb.playerKeys[gMb.game->localPlayer][KEYS_PRESSED] = gMb.pressedKeys;
+            gMb.playerKeys[gMb.game->localPlayer][KEYS_HELD] = gMb.heldKeys;
             break;
 
         case GAME_LINK_BEGIN:
             gMbLinkWordOut[0] = LINK_WORD_BEGIN;
             gMbLinkResult = mb_link_main(gMbLinkWordOut, gMbPartnerWords);
-            use_own_keys();
+            gMb.playerKeys[gMb.game->localPlayer][KEYS_PRESSED] = gMb.pressedKeys;
+            gMb.playerKeys[gMb.game->localPlayer][KEYS_HELD] = gMb.heldKeys;
             break;
 
         case GAME_LINK_KEYS:
             gMbLinkWordOut[0] = gMb.heldKeys + 1;
             gMbLinkResult = mb_link_main(gMbLinkWordOut, gMbPartnerWords);
+
             for (i = 0; i < PLAYER_COUNT; i++)
             {
                 if (gMbLinkResult & (1 << i))
                     gMbPartnerWords[i]--;
+
                 gMb.playerKeys[i][KEYS_PRESSED] =
                     gMbPartnerWords[i] & (gMbPartnerWords[i] ^ gMb.playerKeys[i][KEYS_HELD]);
                 gMb.playerKeys[i][KEYS_HELD] = gMbPartnerWords[i];
             }
+
             break;
 
         case GAME_LINK_LOST:
             break;
 
         default:
-            use_own_keys();
+            gMb.playerKeys[gMb.game->localPlayer][KEYS_PRESSED] = gMb.pressedKeys;
+            gMb.playerKeys[gMb.game->localPlayer][KEYS_HELD] = gMb.heldKeys;
             break;
         }
 
         pressedKeys = gMb.pressedKeys;
         heldKeys = gMb.heldKeys;
-
         keys = 0;
         for (i = 0; i < gMbPlayerCount; i++)
             keys |= gMb.playerKeys[i][KEYS_PRESSED];
@@ -600,6 +642,7 @@ void mb_link_battle_loop(void)
         for (i = 0; i < gMbPlayerCount; i++)
             held |= gMb.playerKeys[i][KEYS_HELD];
 
+        /* A, B, Select and Start held together restart the machine */
         if (!gMb.resetLocked)
         {
             for (i = 0; i < gMbPlayerCount; i++)
@@ -607,6 +650,7 @@ void mb_link_battle_loop(void)
                 if ((gMb.playerKeys[i][KEYS_HELD] & KEYS_ALL) ==
                     (A_BUTTON | B_BUTTON | SELECT_BUTTON | START_BUTTON))
                 {
+                    /* with a cartridge the link is restarted; without one the program is started */
                     if (!gMbNoCartridge)
                     {
                         mb_link_restart();
@@ -633,6 +677,7 @@ void mb_link_battle_loop(void)
         if (gMb.pause)
         {
             mb_pause_menu(keys);
+
             if (keys & (A_BUTTON | START_BUTTON))
             {
                 if (gMb.pause == PAUSE_QUIT)
@@ -653,6 +698,7 @@ void mb_link_battle_loop(void)
             gMb.frameCounter++;
             gLinkBattleStageTable[gMb.stage]();
 
+            /* Start pauses the battle; the music gets quiet */
             if (mb_link_battle_can_pause(keys) == true)
             {
                 gMb.pause = PAUSE_CONTINUE;
@@ -664,9 +710,20 @@ void mb_link_battle_loop(void)
 
         gMb.pressedKeys = pressedKeys;
         gMb.heldKeys = heldKeys;
-        flush_screen();
-        REG_IE &= ~IRQ_VBLANK;
+        CpuCopy32(gMb.oam, (void *)OAM, sizeof(gMb.oam));
 
+        if (gMb.palRequest)
+        {
+            if (gMb.palRequest & PAL_REQUEST_BG)
+                CpuCopy16(gMb.bgPalette, (void *)BG_PLTT, sizeof(gMb.bgPalette));
+            if (gMb.palRequest & PAL_REQUEST_OBJ)
+                CpuCopy16(gMb.objPalette, (void *)OBJ_PLTT, sizeof(gMb.objPalette));
+
+            gMb.palRequest = 0;
+        }
+
+        /* the vertical blank interrupt is off while the sound runs */
+        REG_IE &= ~IRQ_VBLANK;
         if (!gMb.soundStopped)
             m4a_sound_main();
 
@@ -674,18 +731,33 @@ void mb_link_battle_loop(void)
 
         if (!gMbLink.state)
         {
-            wait_for_vblank();
+            gMb.vblankFlag &= ~1;
+
+            while (1)
+            {
+                if (gMb.vblankFlag & 1)
+                    break;
+            }
+
+            gMb.vblankFlag &= ~1;
         }
         else
         {
+            struct MbLinkPacket *packet;
+            u16 ie;
+            u8 all;
+            u32 tries;
+
             if (gMbLink.type == SIO_MULTI_SD)
             {
                 /* The parent waits for the packets of the others and starts the next transfer with the
                  * VBlank. */
                 tries = 0;
+
                 while (1)
                 {
                     all = true;
+
                     for (i = 1; i < gMbPlayerCount; i++)
                     {
                         if (!gMbLink.complete[i] || gMbLink.recvCount[i] < 2)
@@ -702,17 +774,28 @@ void mb_link_battle_loop(void)
                     }
                 }
 
-                wait_for_vblank();
+                gMb.vblankFlag &= ~1;
+
+                while (1)
+                {
+                    if (gMb.vblankFlag & 1)
+                        break;
+                }
+
+                gMb.vblankFlag &= ~1;
                 REG_TM3CNT &= ~(TIMER_ENABLE << 16);
                 REG_IF = IRQ_SERIAL | IRQ_TIMER3;
                 REG_TM3CNT = LINK_TIMER;
             }
             else
             {
+                /* a child waits for the packets of the others */
                 tries = 0;
+
                 while (1)
                 {
                     all = true;
+
                     for (i = 0; i < gMbPlayerCount; i++)
                     {
                         if (gMbLink.recvCount[i] < 2)
@@ -733,9 +816,11 @@ void mb_link_battle_loop(void)
             /* LINK_WORD_END follows; all have to send it. */
             gMbLink.sendCount = 3;
             tries = 0;
+
             while (1)
             {
                 all = true;
+
                 for (i = 0; i < gMbPlayerCount; i++)
                 {
                     if (!gMbLink.complete[i])
@@ -773,6 +858,7 @@ void mb_link_battle_loop(void)
             REG_IE = ie;
         }
 
+        /* the coins and the water are animated */
         mb_anim_coins();
         mb_anim_water();
     }

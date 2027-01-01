@@ -32,6 +32,7 @@
 #define VRAM      0x06000000
 #define VRAM_END  (VRAM + 0x18000)
 #define OBJ_VRAM  (VRAM + 0x10000)
+#define BG_VRAM   ((u8 *)VRAM)
 #define OAM       0x07000000
 #define ROM_START 0x08000000
 
