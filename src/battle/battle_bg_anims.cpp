@@ -200,7 +200,7 @@ void BattleBackground::upload_tiles(u16 tileSlot, u8 tileCount, u16 tileset)
     const void *archive = gMapAnimTiles;
     const u8 *bytes = archive;
     const u32 *offsets = archive;
-    dma_copy_or_queue(bytes + offsets[tileset], (void *)(VRAM + tileSlot * TILE_SIZE_4BPP),
+    dma_copy_or_queue(bytes + offsets[tileset], BG_VRAM + tileSlot * TILE_SIZE_4BPP,
                       tileCount * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
 }
 

@@ -115,7 +115,7 @@ static void popup_open(PopupWindow *window, u16 *map, u8 x, u8 y, u8 w, u8 h, u1
             *row++ = 107;
     }
 
-    dma_copy_or_queue(map, (void *)(VRAM + vram), BG_MAP_SIZE, 32, DMA_NEXT_VBLANK);
+    dma_copy_or_queue(map, BG_VRAM + vram, BG_MAP_SIZE, 32, DMA_NEXT_VBLANK);
 
     window->closing = 0;
     window->step = 1;

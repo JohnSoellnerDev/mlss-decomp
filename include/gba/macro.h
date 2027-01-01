@@ -10,14 +10,14 @@
 #define CPU_FILL(value, dst, size, bit)                                                    \
     {                                                                                      \
         vu##bit tmp = (vu##bit)(value);                                                    \
-        cpu_set((void *)&tmp, dst,                                                         \
+        cpu_set((u8 *)&tmp, (u8 *)(dst),                                                         \
                 CPU_SET_##bit##BIT | CPU_SET_SRC_FIXED | ((size) / (bit / 8) & 0x1FFFFF)); \
     }
 
 #define CpuFill16(value, dst, size) CPU_FILL(value, dst, size, 16)
 #define CpuFill32(value, dst, size) CPU_FILL(value, dst, size, 32)
 
-#define CPU_COPY(src, dst, size, bit) cpu_set(src, dst, CPU_SET_##bit##BIT | ((size) / (bit / 8) & 0x1FFFFF))
+#define CPU_COPY(src, dst, size, bit) cpu_set((u8 *)(src), (u8 *)(dst), CPU_SET_##bit##BIT | ((size) / (bit / 8) & 0x1FFFFF))
 #define CpuCopy16(src, dst, size)     CPU_COPY(src, dst, size, 16)
 #define CpuCopy32(src, dst, size)     CPU_COPY(src, dst, size, 32)
 
@@ -25,10 +25,10 @@
 #define CpuFastFill(value, dst, size)                                                 \
     {                                                                                 \
         vu32 tmp = (vu32)(value);                                                     \
-        cpu_fast_set((void *)&tmp, dst, CPU_SET_SRC_FIXED | ((size) / 4 & 0x1FFFFF)); \
+        cpu_fast_set((u8 *)&tmp, (u8 *)(dst), CPU_SET_SRC_FIXED | ((size) / 4 & 0x1FFFFF)); \
     }
 
-#define CpuFastCopy(src, dst, size) cpu_fast_set(src, dst, (size) / 4 & 0x1FFFFF)
+#define CpuFastCopy(src, dst, size) cpu_fast_set((u8 *)(src), (u8 *)(dst), (size) / 4 & 0x1FFFFF)
 
 #define DmaSet(channel, src, dst, control)                  \
     {                                                       \

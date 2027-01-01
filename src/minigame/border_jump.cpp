@@ -173,7 +173,7 @@ BorderDrawTask::~BorderDrawTask() {}
 
 Rope::Rope(u32 gravity, u32 damping, u32 segmentLength)
 {
-    u32 size = (u32)rope_routines_end - (u32)rope_routines;
+    u32 size = rope_routines_end - rope_routines;
     u8 *code;
     s32 i;
 
@@ -202,7 +202,7 @@ Rope::~Rope()
 /* Moves the rope by a frame. */
 void Rope::step()
 {
-    ((void (*)(Rope *))(code + ((u8 *)rope_move - (u8 *)rope_routines)))(this);
+    ((void (*)(Rope *))(code + (rope_move - rope_routines)))(this);
 }
 
 /* Whether the rope comes within dist of the point (x, y, z) */
@@ -214,7 +214,7 @@ bool Rope::touches(u32 x, u32 y, u32 z, u32 dist)
     point[0] = x;
     point[1] = y;
     point[2] = z;
-    hit = ((u32 (*)(Rope *, u32 *, u32))(code + ((u8 *)rope_stop_points_near - (u8 *)rope_routines)))(
+    hit = ((u32 (*)(Rope *, u32 *, u32))(code + (rope_stop_points_near - rope_routines)))(
               this, point, dist * dist) != 0;
     return hit;
 }

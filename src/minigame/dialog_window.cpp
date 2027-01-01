@@ -191,7 +191,7 @@ void TileCanvas::clear()
 /* Fills a rectangle. */
 void TileCanvas::fill_rect(const s32 *rect, u16 color)
 {
-    ((void (*)(u32 *, const s32 *, u32))(code + ((u8 *)fill_rect_4bpp_clip - tile_canvas_routines)))(
+    ((void (*)(u32 *, const s32 *, u32))(code + (fill_rect_4bpp_clip - tile_canvas_routines)))(
         tiles, rect, color);
 }
 
@@ -381,7 +381,7 @@ DialogWindow::DialogWindow(u16 layer, u16 charBlock, u16 screenBlock, u16 palett
     text_printer_init(printerBlock, gFonts);
     text_set_control_handler(text_insert_command);
 
-    codeSize = (u32)dialog_frame_routine_end - (u32)dialog_frame_routine;
+    codeSize = dialog_frame_routine_end - dialog_frame_routine;
     codeBlock = heap_alloc_block(0, codeSize + 3, "KKMG");
     if (codeBlock == NULL)
         return;
@@ -553,7 +553,7 @@ void DialogWindow::open(u8 *text, s32 x, s32 y)
 
     text_printer_setup(&printer, frame.tiles, 32, 12, (32 - frame.width) * 8 + 12, 0, 0, 6, 1, 2);
     text_set_string(&printer, 0, 6, text + 2);
-    ((void (*)(DialogFrame *))(code + ((u32)dialog_frame_draw - (u32)dialog_frame_routine)))(&frame);
+    ((void (*)(DialogFrame *))(code + (dialog_frame_draw - dialog_frame_routine)))(&frame);
 
     /* Goes to the start of a text. */
     wait = 0;
@@ -721,7 +721,7 @@ u32 DialogWindow::step()
             case DLG_PAGE:
                 sprite_turn_off(cursor);
                 ((void (*)(DialogFrame *))(this->code +
-                                           ((u32)dialog_frame_draw - (u32)dialog_frame_routine)))(&frame);
+                                           (dialog_frame_draw - dialog_frame_routine)))(&frame);
 
                 printer.x = 12;
                 printer.y = 20;
@@ -919,7 +919,7 @@ u32 DialogWindow::step()
 /* The window's tiles go to VRAM, in place of a copy that is still pending. */
 void DialogWindow::upload_tiles()
 {
-    dma_cancel_request((u32)charBase);
+    dma_cancel_request(charBase);
     dma_copy_or_queue(frame.tiles, charBase, DIALOG_TILES_SIZE, 32, DMA_NEXT_VBLANK);
 }
 

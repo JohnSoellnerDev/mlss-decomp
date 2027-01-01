@@ -13,7 +13,7 @@ extern u32 **const *gTextFonts;
 
 /* The routines that draw a glyph: for the widths of 8, 12 and 16 pixels each a plain, a tall, a wide and a
  * big one */
-extern u32 gTextRoutines[];
+extern u8 *gTextRoutines[];
 
 typedef void (*GlyphRoutine)(u32 *dst, u32 height, u32 color, u32 shift, u32 nextRow, u32 *bitmap, u32 mask);
 
@@ -24,7 +24,7 @@ static u32 text_set_font(TextPrinter *printer, u32 font);
  * the fast RAM), and the end of the copy is returned; without one they run in the ROM. */
 u8 *text_printer_init(u8 *ramBuf, u32 **const *fonts)
 {
-    u32 romBase;
+    u8 *romBase;
     u32 size;
 
     gTextFonts = fonts;
@@ -32,41 +32,41 @@ u8 *text_printer_init(u8 *ramBuf, u32 **const *fonts)
 
     if (ramBuf == NULL)
     {
-        gTextRoutines[0] = (u32)glyph_routines; /* glyph_draw_8 */
-        gTextRoutines[1] = (u32)glyph_draw_8_tall;
-        gTextRoutines[2] = (u32)glyph_draw_8_wide;
-        gTextRoutines[3] = (u32)glyph_draw_8_big;
+        gTextRoutines[0] = glyph_routines; /* glyph_draw_8 */
+        gTextRoutines[1] = glyph_draw_8_tall;
+        gTextRoutines[2] = glyph_draw_8_wide;
+        gTextRoutines[3] = glyph_draw_8_big;
 
-        gTextRoutines[4] = (u32)glyph_draw_12;
-        gTextRoutines[5] = (u32)glyph_draw_12_tall;
-        gTextRoutines[6] = (u32)glyph_draw_12_wide;
-        gTextRoutines[7] = (u32)glyph_draw_12_big;
+        gTextRoutines[4] = glyph_draw_12;
+        gTextRoutines[5] = glyph_draw_12_tall;
+        gTextRoutines[6] = glyph_draw_12_wide;
+        gTextRoutines[7] = glyph_draw_12_big;
 
-        gTextRoutines[8] = (u32)glyph_draw_16;
-        gTextRoutines[9] = (u32)glyph_draw_16_tall;
-        gTextRoutines[10] = (u32)glyph_draw_16_wide;
-        gTextRoutines[11] = (u32)glyph_draw_16_big;
+        gTextRoutines[8] = glyph_draw_16;
+        gTextRoutines[9] = glyph_draw_16_tall;
+        gTextRoutines[10] = glyph_draw_16_wide;
+        gTextRoutines[11] = glyph_draw_16_big;
         return NULL;
     }
 
-    romBase = (u32)glyph_routines;
-    size = (u32)glyph_routines_end - romBase;
-    CpuCopy16((void *)romBase, ramBuf, size);
+    romBase = glyph_routines;
+    size = glyph_routines_end - romBase;
+    CpuCopy16(romBase, ramBuf, size);
 
-    gTextRoutines[0] = (u32)ramBuf;
-    gTextRoutines[1] = (u32)ramBuf - (romBase - (u32)glyph_draw_8_tall);
-    gTextRoutines[2] = (u32)ramBuf - (romBase - (u32)glyph_draw_8_wide);
-    gTextRoutines[3] = (u32)ramBuf - (romBase - (u32)glyph_draw_8_big);
+    gTextRoutines[0] = ramBuf;
+    gTextRoutines[1] = ramBuf - (romBase - glyph_draw_8_tall);
+    gTextRoutines[2] = ramBuf - (romBase - glyph_draw_8_wide);
+    gTextRoutines[3] = ramBuf - (romBase - glyph_draw_8_big);
 
-    gTextRoutines[4] = (u32)ramBuf - (romBase - (u32)glyph_draw_12);
-    gTextRoutines[5] = (u32)ramBuf - (romBase - (u32)glyph_draw_12_tall);
-    gTextRoutines[6] = (u32)ramBuf - (romBase - (u32)glyph_draw_12_wide);
-    gTextRoutines[7] = (u32)ramBuf - (romBase - (u32)glyph_draw_12_big);
+    gTextRoutines[4] = ramBuf - (romBase - glyph_draw_12);
+    gTextRoutines[5] = ramBuf - (romBase - glyph_draw_12_tall);
+    gTextRoutines[6] = ramBuf - (romBase - glyph_draw_12_wide);
+    gTextRoutines[7] = ramBuf - (romBase - glyph_draw_12_big);
 
-    gTextRoutines[8] = (u32)ramBuf - (romBase - (u32)glyph_draw_16);
-    gTextRoutines[9] = (u32)ramBuf - (romBase - (u32)glyph_draw_16_tall);
-    gTextRoutines[10] = (u32)ramBuf - (romBase - (u32)glyph_draw_16_wide);
-    gTextRoutines[11] = (u32)ramBuf - (romBase - (u32)glyph_draw_16_big);
+    gTextRoutines[8] = ramBuf - (romBase - glyph_draw_16);
+    gTextRoutines[9] = ramBuf - (romBase - glyph_draw_16_tall);
+    gTextRoutines[10] = ramBuf - (romBase - glyph_draw_16_wide);
+    gTextRoutines[11] = ramBuf - (romBase - glyph_draw_16_big);
 
     return ramBuf + size;
 }

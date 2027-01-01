@@ -47,10 +47,10 @@ static s32 dma_queue_fill_gap(DmaQueueEntry *e, s32 i)
     {
         j++;
         f++;
-        if (j < gSys.dmaCount && f->dst != 0)
+        if (j < gSys.dmaCount && f->dst != NULL)
         {
             *e = *f;
-            f->dst = 0;
+            f->dst = NULL;
             return j;
         }
     }
@@ -92,8 +92,8 @@ void agb_main(void)
 
     register_ram_reset(RESET_ALL_BUT_RAM);
     REG_WAITCNT = WAITCNT_ROM_FAST;
-    CpuFill32(0, (void *)IWRAM_START, gUnpackStackTop - (IWRAM_START + UNPACK_STACK_SIZE));
-    CpuFill32(0, (void *)EWRAM_START, EWRAM_END - EWRAM_START - sizeof(gResetInfo)); /* all but gResetInfo */
+    CpuFill32(0, IWRAM_START, gUnpackStackTop - (IWRAM_START + UNPACK_STACK_SIZE));
+    CpuFill32(0, EWRAM_START, EWRAM_END - EWRAM_START - sizeof(gResetInfo)); /* all but gResetInfo */
 
     gSys.gbPlayer = gResetInfo.gbPlayer;
     gSys.maySleep = false;
@@ -307,7 +307,7 @@ static void vblank_irq_callback(void)
     }
     else
     {
-        MEM_COPY((void *)gSys.oam[gSys.oamBank ^ gSys.oamSwap], (u8 *)OAM, sizeof(gSys.oam[0]));
+        MEM_COPY(gSys.oam[gSys.oamBank ^ gSys.oamSwap], (u8 *)OAM, sizeof(gSys.oam[0]));
     }
 
     flush_palette_blocks();
@@ -404,9 +404,9 @@ u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 bits, u32 when)
         entry = gSys.dmaQueue;
         for (i = DMA_QUEUE_ENTRIES; i != 0; i--, entry++)
         {
-            if (entry->dst != 0)
+            if (entry->dst != NULL)
             {
-                if (entry->dst != (u32)dst)
+                if (entry->dst != dst)
                     continue;
             }
             else
@@ -415,7 +415,7 @@ u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 bits, u32 when)
             }
 
             entry->src = (u32)src;
-            entry->dst = (u32)dst;
+            entry->dst = dst;
             entry->len = len;
             entry->isFill = 0;
             is32 = bits == 32;
@@ -466,9 +466,9 @@ u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 bits, u32 when)
         entry = gSys.dmaQueue;
         for (i = DMA_QUEUE_ENTRIES; i != 0; i--, entry++)
         {
-            if (entry->dst != 0)
+            if (entry->dst != NULL)
             {
-                if (entry->dst != (u32)dst)
+                if (entry->dst != dst)
                     continue;
             }
             else
@@ -477,7 +477,7 @@ u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 bits, u32 when)
             }
 
             entry->src = value;
-            entry->dst = (u32)dst;
+            entry->dst = dst;
             entry->len = len;
             entry->isFill = 1;
             is32 = bits == 32;
@@ -501,7 +501,7 @@ u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 bits, u32 when)
 }
 
 /* Takes the entry for dst out of the DMA queue. */
-u32 dma_cancel_request(u32 dst)
+u32 dma_cancel_request(void *dst)
 {
     s32 i;
     s32 j;
@@ -522,7 +522,7 @@ u32 dma_cancel_request(u32 dst)
 
             queue = gSys.dmaQueue;
             queue[i].src = 0;
-            queue[i].dst = 0;
+            queue[i].dst = NULL;
             gSys.dmaCount--;
             REG_IME = 1;
             return 1;
@@ -556,7 +556,7 @@ static void dma_queue_drain(void)
             }
             else if (e->is32 != 0)
             {
-                gMemFill(e->src, (void *)e->dst, e->len);
+                gMemFill(e->src, e->dst, e->len);
             }
             else
             {
@@ -566,7 +566,7 @@ static void dma_queue_drain(void)
             }
 
             if (e->keep == 0)
-                e->dst = 0;
+                e->dst = NULL;
         }
     }
     else
@@ -582,27 +582,27 @@ static void dma_queue_drain(void)
             if (e->isFill == 0)
             {
                 if (e->is32 != 0)
-                    MEM_COPY((void *)e->src, (void *)e->dst, e->len);
+                    MEM_COPY((void *)e->src, e->dst, e->len);
                 else
-                    CpuCopy16((void *)e->src, (void *)e->dst, e->len);
+                    CpuCopy16(e->src, e->dst, e->len);
             }
             else if (e->is32 != 0)
             {
-                gMemFill(e->src, (void *)e->dst, e->len);
+                gMemFill(e->src, e->dst, e->len);
             }
             else
             {
-                CpuFill16(e->src, (void *)e->dst, e->len);
+                CpuFill16(e->src, e->dst, e->len);
             }
 
             if (e->keep == 0)
-                e->dst = 0;
+                e->dst = NULL;
         }
     }
 
     for (i = 0, e = gSys.dmaQueue; i < gSys.dmaCount - 1; i++, e++)
     {
-        if (e->dst == 0)
+        if (e->dst == NULL)
         {
             if (dma_queue_fill_gap(e, i) == gSys.dmaCount)
                 break;
@@ -611,7 +611,7 @@ static void dma_queue_drain(void)
 
     count = 0;
     p = gSys.dmaQueue;
-    while (p->dst != 0)
+    while (p->dst != NULL)
     {
         p++;
         count++;

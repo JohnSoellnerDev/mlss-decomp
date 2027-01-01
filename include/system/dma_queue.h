@@ -14,7 +14,7 @@ enum DmaWhen
 struct DmaQueueEntry
 {
     u32 src; /* or the fill value */
-    u32 dst;
+    void *dst;
     u32 len        : 19; /* bytes */
     u32 isFill     : 1;  /* a fill (src is the value), not a copy */
     u32 is32       : 1;  /* 32-bit transfer */
@@ -27,6 +27,6 @@ struct DmaQueueEntry
 
 u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 bits, u32 when);
 u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 bits, u32 when);
-u32 dma_cancel_request(u32 dst);
+u32 dma_cancel_request(void *dst);
 
 #endif /* GUARD_SYSTEM_DMA_QUEUE_H */

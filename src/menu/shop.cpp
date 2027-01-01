@@ -132,7 +132,7 @@ ShopMenu::~ShopMenu()
     REG_BUF_WININ = 0;
     REG_BUF_WINOUT = 0;
     REG_BUF_BLDCNT = 0;
-    dma_cancel_request(VRAM + 26 * BG_MAP_SIZE);
+    dma_cancel_request(BG_VRAM + 26 * BG_MAP_SIZE);
     sprites_free();
 
     delete script;
@@ -402,7 +402,7 @@ void ShopMenu::run()
         break;
 
     case SHOP_COPY_TILES:
-        CpuCopy32(unpacked, (void *)(vramEnd + VRAM), mapSize);
+        CpuCopy32(unpacked, BG_VRAM + vramEnd, mapSize);
         heap_free(unpacked);
         vramEnd += mapSize;
         if (MOD(vramEnd, BG_MAP_SIZE) != 0)
@@ -420,8 +420,8 @@ void ShopMenu::run()
         {
             packed = menu_gfx_get(ids[i], NULL);
             maps[i] = vramEnd;
-            gMemFill(0, (void *)(vramEnd + VRAM), BG_MAP_SIZE);
-            mapSize = unpack_to(packed, (void *)(vramEnd + VRAM), 0);
+            gMemFill(0, BG_VRAM + vramEnd, BG_MAP_SIZE);
+            mapSize = unpack_to(packed, BG_VRAM + vramEnd, 0);
             vramEnd += mapSize;
             if (MOD(vramEnd, BG_MAP_SIZE) != 0)
                 vramEnd = DIV(vramEnd, BG_MAP_SIZE) * BG_MAP_SIZE + BG_MAP_SIZE;

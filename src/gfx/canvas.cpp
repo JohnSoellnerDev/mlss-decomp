@@ -54,7 +54,7 @@ Canvas::Canvas(u16 tilesVram, u16 mapVram, u8 palette)
     this->tilesVram = tilesVram;
     this->mapVram = mapVram;
     this->palette = palette;
-    dma_copy_or_queue(tiles, (void *)(VRAM + tilesVram), CANVAS_TILES_SIZE, 32, DMA_NEXT_VBLANK);
+    dma_copy_or_queue(tiles, BG_VRAM + tilesVram, CANVAS_TILES_SIZE, 32, DMA_NEXT_VBLANK);
 }
 
 /* Cuts a line off at the edges of the screen (Cohen-Sutherland). Returns 0 when nothing of it is left.
@@ -591,22 +591,22 @@ void Canvas::fill_spans(u8 color)
 void Canvas::upload_tiles()
 {
     REG_IME = 0;
-    dma_copy_or_queue(tiles + 0 * CHUNK_SIZE, (void *)(VRAM + 0 * CHUNK_SIZE + tilesVram), CHUNK_SIZE, 32,
+    dma_copy_or_queue(tiles + 0 * CHUNK_SIZE, BG_VRAM + 0 * CHUNK_SIZE + tilesVram, CHUNK_SIZE, 32,
                       DMA_NEXT_VBLANK);
     REG_IME = 1;
 
     REG_IME = 0;
-    dma_copy_or_queue(tiles + 1 * CHUNK_SIZE, (void *)(VRAM + 1 * CHUNK_SIZE + tilesVram), CHUNK_SIZE, 32,
+    dma_copy_or_queue(tiles + 1 * CHUNK_SIZE, BG_VRAM + 1 * CHUNK_SIZE + tilesVram, CHUNK_SIZE, 32,
                       DMA_NEXT_VBLANK);
     REG_IME = 1;
 
     REG_IME = 0;
-    dma_copy_or_queue(tiles + 2 * CHUNK_SIZE, (void *)(VRAM + 2 * CHUNK_SIZE + tilesVram), CHUNK_SIZE, 32,
+    dma_copy_or_queue(tiles + 2 * CHUNK_SIZE, BG_VRAM + 2 * CHUNK_SIZE + tilesVram, CHUNK_SIZE, 32,
                       DMA_NEXT_VBLANK);
     REG_IME = 1;
 
     REG_IME = 0;
-    dma_copy_or_queue(tiles + 3 * CHUNK_SIZE, (void *)(VRAM + 3 * CHUNK_SIZE + tilesVram), CHUNK_SIZE, 32,
+    dma_copy_or_queue(tiles + 3 * CHUNK_SIZE, BG_VRAM + 3 * CHUNK_SIZE + tilesVram, CHUNK_SIZE, 32,
                       DMA_NEXT_VBLANK);
     REG_IME = 1;
 }
@@ -615,19 +615,19 @@ void Canvas::upload_tiles()
 Canvas::~Canvas()
 {
     REG_IME = 0;
-    dma_cancel_request(VRAM + 0 * CHUNK_SIZE + tilesVram);
+    dma_cancel_request(BG_VRAM + 0 * CHUNK_SIZE + tilesVram);
     REG_IME = 1;
 
     REG_IME = 0;
-    dma_cancel_request(VRAM + 1 * CHUNK_SIZE + tilesVram);
+    dma_cancel_request(BG_VRAM + 1 * CHUNK_SIZE + tilesVram);
     REG_IME = 1;
 
     REG_IME = 0;
-    dma_cancel_request(VRAM + 2 * CHUNK_SIZE + tilesVram);
+    dma_cancel_request(BG_VRAM + 2 * CHUNK_SIZE + tilesVram);
     REG_IME = 1;
 
     REG_IME = 0;
-    dma_cancel_request(VRAM + 3 * CHUNK_SIZE + tilesVram);
+    dma_cancel_request(BG_VRAM + 3 * CHUNK_SIZE + tilesVram);
     REG_IME = 1;
 
     delete[] (u8 *)clearSpans;
@@ -649,7 +649,7 @@ void Canvas::upload_map()
         dst++;
     }
 
-    dma_copy_or_queue(tiles, (void *)(VRAM + mapVram), 32 * 20 * sizeof(u16), 32, DMA_NEXT_VBLANK);
+    dma_copy_or_queue(tiles, BG_VRAM + mapVram, 32 * 20 * sizeof(u16), 32, DMA_NEXT_VBLANK);
 }
 
 /* Fills a triangle, with the same rule for its back. */

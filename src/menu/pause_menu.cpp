@@ -506,7 +506,7 @@ void PauseMenu::run()
         break;
 
     case PAUSE_COPY_TILES:
-        CpuCopy32(work, (void *)(vramEnd + VRAM), mapSize);
+        CpuCopy32(work, BG_VRAM + vramEnd, mapSize);
         heap_free(work);
         vramEnd += mapSize;
         if (MOD(vramEnd, BG_MAP_SIZE) != 0)
@@ -527,8 +527,8 @@ void PauseMenu::run()
         {
             packed = menu_gfx_get(ids[i], NULL);
             bgBase[i] = vramEnd;
-            gMemFill(0, (void *)(vramEnd + VRAM), BG_MAP_SIZE);
-            mapSize = unpack_to(packed, (void *)(vramEnd + VRAM), 0);
+            gMemFill(0, BG_VRAM + vramEnd, BG_MAP_SIZE);
+            mapSize = unpack_to(packed, BG_VRAM + vramEnd, 0);
             vramEnd += mapSize;
             if (MOD(vramEnd, BG_MAP_SIZE) != 0)
                 vramEnd = DIV(vramEnd, BG_MAP_SIZE) * BG_MAP_SIZE + BG_MAP_SIZE;
@@ -838,9 +838,9 @@ u8 PauseMenu::overview_input()
             busy = PAGE_FADE_RUNS;
 
             page = PAUSE_SLIDE_ITEMS;
-            MEM_COPY(pageMaps[0], (void *)(vramEnd + (VRAM + 0 * BG_MAP_SIZE)), BG_MAP_SIZE);
-            MEM_COPY(pageMaps[1], (void *)(vramEnd + (VRAM + 1 * BG_MAP_SIZE)), BG_MAP_SIZE);
-            MEM_COPY(pageMaps[2], (void *)(vramEnd + (VRAM + 2 * BG_MAP_SIZE)), BG_MAP_SIZE);
+            MEM_COPY(pageMaps[0], BG_VRAM + 0 * BG_MAP_SIZE + vramEnd, BG_MAP_SIZE);
+            MEM_COPY(pageMaps[1], BG_VRAM + 1 * BG_MAP_SIZE + vramEnd, BG_MAP_SIZE);
+            MEM_COPY(pageMaps[2], BG_VRAM + 2 * BG_MAP_SIZE + vramEnd, BG_MAP_SIZE);
 
             dispcnt =
                 DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON | DISPCNT_BG3_ON | (DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
@@ -881,10 +881,10 @@ u8 PauseMenu::overview_input()
             busy = PAGE_FADE_RUNS;
 
             page = PAUSE_SLIDE_GEAR;
-            MEM_COPY(pageMaps[7], (void *)(vramEnd + (VRAM + 0 * BG_MAP_SIZE)), BG_MAP_SIZE);
-            MEM_COPY(pageMaps[8], (void *)(vramEnd + (VRAM + 1 * BG_MAP_SIZE)), BG_MAP_SIZE);
-            MEM_COPY(pageMaps[9], (void *)(vramEnd + (VRAM + 2 * BG_MAP_SIZE)), BG_MAP_SIZE);
-            MEM_COPY(pageMaps[10], (void *)(vramEnd + (VRAM + 3 * BG_MAP_SIZE)), BG_MAP_SIZE);
+            MEM_COPY(pageMaps[7], BG_VRAM + 0 * BG_MAP_SIZE + vramEnd, BG_MAP_SIZE);
+            MEM_COPY(pageMaps[8], BG_VRAM + 1 * BG_MAP_SIZE + vramEnd, BG_MAP_SIZE);
+            MEM_COPY(pageMaps[9], BG_VRAM + 2 * BG_MAP_SIZE + vramEnd, BG_MAP_SIZE);
+            MEM_COPY(pageMaps[10], BG_VRAM + 3 * BG_MAP_SIZE + vramEnd, BG_MAP_SIZE);
 
             bgBase[3] = vramEnd;
             bgBase[4] = vramEnd + BG_MAP_SIZE;
@@ -929,10 +929,10 @@ u8 PauseMenu::overview_input()
             busy = PAGE_FADE_RUNS;
 
             page = PAUSE_SLIDE_STATUS;
-            MEM_COPY(pageMaps[3], (void *)(vramEnd + (VRAM + 0 * BG_MAP_SIZE)), BG_MAP_SIZE);
-            MEM_COPY(pageMaps[4], (void *)(vramEnd + (VRAM + 1 * BG_MAP_SIZE)), BG_MAP_SIZE);
-            MEM_COPY(pageMaps[5], (void *)(vramEnd + (VRAM + 2 * BG_MAP_SIZE)), BG_MAP_SIZE);
-            MEM_COPY(pageMaps[6], (void *)(vramEnd + (VRAM + 3 * BG_MAP_SIZE)), BG_MAP_SIZE);
+            MEM_COPY(pageMaps[3], BG_VRAM + 0 * BG_MAP_SIZE + vramEnd, BG_MAP_SIZE);
+            MEM_COPY(pageMaps[4], BG_VRAM + 1 * BG_MAP_SIZE + vramEnd, BG_MAP_SIZE);
+            MEM_COPY(pageMaps[5], BG_VRAM + 2 * BG_MAP_SIZE + vramEnd, BG_MAP_SIZE);
+            MEM_COPY(pageMaps[6], BG_VRAM + 3 * BG_MAP_SIZE + vramEnd, BG_MAP_SIZE);
 
             bgBase[3] = vramEnd;
             bgBase[4] = vramEnd + BG_MAP_SIZE;

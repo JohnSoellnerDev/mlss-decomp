@@ -161,7 +161,7 @@ void BattleBackground::run()
         if (gTileUnpackJob.state != UNPACK_DONE)
             break;
 
-        CpuFastCopy(tileBuf, (void *)(VRAM + BATTLE_BG_TILE_PART_SIZE), BATTLE_BG_TILE_PART_SIZE);
+        CpuFastCopy(tileBuf, BG_VRAM + BATTLE_BG_TILE_PART_SIZE, BATTLE_BG_TILE_PART_SIZE);
         phase++;
         break;
 
@@ -203,7 +203,7 @@ void BattleBackground::run()
 /* Destructor of a battle's background. */
 BattleBackground::~BattleBackground()
 {
-    dma_cancel_request(VRAM);
+    dma_cancel_request(BG_VRAM);
     delete[] tileBuf;
     delete[] metatiles;
     delete[] tilemap;

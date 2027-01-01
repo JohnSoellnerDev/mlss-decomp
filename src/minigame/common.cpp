@@ -147,8 +147,8 @@ void vram_load_packed(const u8 *src, void *dst)
 /* Fills the whole BG and OBJ palettes (256 colours each) with one colour. */
 void palette_fill(u16 color)
 {
-    CpuFastFill(color | (color << 16), (void *)BG_PLTT, BG_PLTT_SIZE);
-    CpuFastFill(color | (color << 16), (void *)OBJ_PLTT, BG_PLTT_SIZE);
+    CpuFastFill(color | (color << 16), BG_PLTT, BG_PLTT_SIZE);
+    CpuFastFill(color | (color << 16), OBJ_PLTT, BG_PLTT_SIZE);
 }
 
 MiniObjBase::MiniObjBase(u32 value)

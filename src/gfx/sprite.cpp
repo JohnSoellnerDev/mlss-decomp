@@ -104,19 +104,21 @@ struct TileRun
  * bit is set in mask; the others run from the ROM. */
 void sprite_routines_init(u8 mask)
 {
+    u32 sortSize;
+    u32 writeSize;
+    u32 clearSize;
     s32 i;
 
     gSortOamNodes = heap_alloc_block(0,
-                                     (u32)oam_nodes_sort_arm_end - (u32)oam_nodes_sort_arm +
-                                         ((u32)oam_nodes_write_arm_end - (u32)oam_nodes_write_arm) +
-                                         ((u32)oam_nodes_clear_arm_end - (u32)oam_nodes_clear_arm),
+                                     (sortSize = oam_nodes_sort_arm_end - oam_nodes_sort_arm) +
+                                         (writeSize = oam_nodes_write_arm_end - oam_nodes_write_arm) +
+                                         (clearSize = oam_nodes_clear_arm_end - oam_nodes_clear_arm),
                                      "ANMA");
-    CpuCopy32(oam_nodes_sort_arm, gSortOamNodes, (u32)oam_nodes_sort_arm_end - (u32)oam_nodes_sort_arm);
-    gWriteOamNodes = (void *)((u32)gSortOamNodes + ((u32)oam_nodes_sort_arm_end - (u32)oam_nodes_sort_arm));
-    CpuCopy32(oam_nodes_write_arm, gWriteOamNodes, (u32)oam_nodes_write_arm_end - (u32)oam_nodes_write_arm);
-    gClearOamNodes =
-        (void *)((u32)gWriteOamNodes + ((u32)oam_nodes_write_arm_end - (u32)oam_nodes_write_arm));
-    CpuCopy32(oam_nodes_clear_arm, gClearOamNodes, (u32)oam_nodes_clear_arm_end - (u32)oam_nodes_clear_arm);
+    CpuCopy32(oam_nodes_sort_arm, gSortOamNodes, sortSize);
+    gWriteOamNodes = (void *)((u32)gSortOamNodes + sortSize);
+    CpuCopy32(oam_nodes_write_arm, gWriteOamNodes, writeSize);
+    gClearOamNodes = (void *)((u32)gWriteOamNodes + writeSize);
+    CpuCopy32(oam_nodes_clear_arm, gClearOamNodes, clearSize);
 
     CpuFill32(0, gDrawPartsRoutines, PART_FORMAT_COUNT * 4);
 

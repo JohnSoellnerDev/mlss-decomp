@@ -135,7 +135,7 @@ void FieldMap::upload_tiles(u16 vramTile, u8 tileCount, u16 frameIndex)
     const void *archive = gMapAnimTiles;
     const u8 *bytes = archive;
     const u32 *offsets = archive;
-    dma_copy_or_queue(bytes + offsets[frameIndex], (void *)(VRAM + 0x4000 + vramTile * TILE_SIZE_4BPP),
+    dma_copy_or_queue(bytes + offsets[frameIndex], BG_VRAM + 0x4000 + vramTile * TILE_SIZE_4BPP,
                       tileCount * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
 }
 

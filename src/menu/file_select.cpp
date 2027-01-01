@@ -214,10 +214,10 @@ void FileSelect::run()
         REG_BUF_BG3HOFS = 0;
 
         packed = menu_gfx_get(MENU_GFX_SAVE_BG, NULL);
-        gMemFill(0, (void *)(vramEnd + VRAM), 2 * BG_CHAR_SIZE);
-        bgSize = unpack_to(packed, (void *)(vramEnd + VRAM), 0);
+        gMemFill(0, BG_VRAM + vramEnd, 2 * BG_CHAR_SIZE);
+        bgSize = unpack_to(packed, BG_VRAM + vramEnd, 0);
         packed = menu_gfx_get(MENU_GFX_SAVE_BG_LANG + gSys.lang, NULL);
-        unpack_to(packed, (void *)(vramEnd + VRAM + MENU_LANG_TILES), 0);
+        unpack_to(packed, BG_VRAM + vramEnd + MENU_LANG_TILES, 0);
         vramEnd += bgSize;
         if (MOD(vramEnd, BG_MAP_SIZE) != 0)
             vramEnd = DIV(vramEnd, BG_MAP_SIZE) * BG_MAP_SIZE + BG_MAP_SIZE;
@@ -229,24 +229,24 @@ void FileSelect::run()
 
         packed = menu_gfx_get(MENU_GFX_SAVE_FRAME_MAP, NULL);
         frameMap = vramEnd;
-        gMemFill(0, (void *)(vramEnd + VRAM), BG_MAP_SIZE);
-        bgSize = unpack_to(packed, (void *)(vramEnd + VRAM), 0);
+        gMemFill(0, BG_VRAM + vramEnd, BG_MAP_SIZE);
+        bgSize = unpack_to(packed, BG_VRAM + vramEnd, 0);
         vramEnd += bgSize;
         if (MOD(vramEnd, BG_MAP_SIZE) != 0)
             vramEnd = DIV(vramEnd, BG_MAP_SIZE) * BG_MAP_SIZE + BG_MAP_SIZE;
 
         packed = menu_gfx_get(MENU_GFX_SAVE_SLOT_MAP, NULL);
         slotMap = vramEnd;
-        gMemFill(0, (void *)(vramEnd + VRAM), BG_MAP_SIZE);
-        bgSize = unpack_to(packed, (void *)(vramEnd + VRAM), 0);
+        gMemFill(0, BG_VRAM + vramEnd, BG_MAP_SIZE);
+        bgSize = unpack_to(packed, BG_VRAM + vramEnd, 0);
         vramEnd += bgSize;
         if (MOD(vramEnd, BG_MAP_SIZE) != 0)
             vramEnd = DIV(vramEnd, BG_MAP_SIZE) * BG_MAP_SIZE + BG_MAP_SIZE;
 
         packed = menu_gfx_get(MENU_GFX_SAVE_SLOT_MAP, NULL);
         slotMapArea113 = vramEnd;
-        gMemFill(0, (void *)(vramEnd + VRAM), BG_MAP_SIZE);
-        bgSize = unpack_to(packed, (void *)(vramEnd + VRAM), 0);
+        gMemFill(0, BG_VRAM + vramEnd, BG_MAP_SIZE);
+        bgSize = unpack_to(packed, BG_VRAM + vramEnd, 0);
         vramEnd += bgSize;
         if (MOD(vramEnd, BG_MAP_SIZE) != 0)
             vramEnd = DIV(vramEnd, BG_MAP_SIZE) * BG_MAP_SIZE + BG_MAP_SIZE;

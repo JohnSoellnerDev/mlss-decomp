@@ -494,7 +494,7 @@ CartGame::~CartGame()
     free_level();
     delete drawTask;
 
-    dma_cancel_request((u32)gCartLines->win0h);
+    dma_cancel_request(gCartLines->win0h);
     delete light;
 
     heap_free(gCartLines);

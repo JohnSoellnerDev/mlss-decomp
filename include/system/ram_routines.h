@@ -43,14 +43,14 @@ void unpack_queue_run(void);
 /* Routines of a block are called as copy + (routine - block). The block and its first routine have a name
    each, although both are the same place: rope_routines and rope_move, tile_canvas_routines and
    fill_rect_4bpp_clip, dialog_frame_routine and dialog_frame_draw. */
-void rope_routines(void);
-void rope_routines_end(void);
-void rope_move(void);
-void rope_stop_points_near(void);
-void fill_rect_4bpp_clip(void);
-void dialog_frame_routine(void);
-void dialog_frame_routine_end(void);
-void dialog_frame_draw(void);
+extern u8 rope_routines[];
+extern u8 rope_routines_end[];
+extern u8 rope_move[];
+extern u8 rope_stop_points_near[];
+extern u8 fill_rect_4bpp_clip[];
+extern u8 dialog_frame_routine[];
+extern u8 dialog_frame_routine_end[];
+extern u8 dialog_frame_draw[];
 
 /* Start-up helpers (system/ram_routines.cpp). */
 u8 *mem_routines_init(u8 *buf);

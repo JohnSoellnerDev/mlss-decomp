@@ -374,8 +374,10 @@ u32 var_count_down(u16 id)
 /* Copies the routine that reads the bits of the script commands into the RAM. */
 void script_reader_alloc(void)
 {
-    gScriptReadBits = heap_alloc_block(0, (u32)script_read_bits_end - (u32)script_read_bits, "MADO");
-    CpuCopy16(script_read_bits, gScriptReadBits, (u32)script_read_bits_end - (u32)script_read_bits);
+    u32 size;
+
+    gScriptReadBits = heap_alloc_block(0, size = script_read_bits_end - script_read_bits, "MADO");
+    CpuCopy16(script_read_bits, gScriptReadBits, size);
 }
 
 void script_reader_free(void)

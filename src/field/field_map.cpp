@@ -245,7 +245,7 @@ FieldMap::~FieldMap()
     if (lineScrollOn != 0)
         stop_waves();
 
-    dma_cancel_request(VRAM);
+    dma_cancel_request(BG_VRAM);
     delete[] tileBuf;
     delete[] gridTiles;
     delete[] grid;
@@ -339,7 +339,7 @@ void FieldMap::run()
         if (gTileUnpackJob.state != UNPACK_DONE)
             break;
 
-        CpuFastCopy(tileBuf, (void *)(VRAM + 0x4000 + 0 * MAP_TILE_PART_SIZE), MAP_TILE_PART_SIZE);
+        CpuFastCopy(tileBuf, BG_VRAM + 0x4000 + 0 * MAP_TILE_PART_SIZE, MAP_TILE_PART_SIZE);
         gTileUnpackJob.state = UNPACK_DONE;
 
         if (gMapTilesetParts[tileset * 4 + 1] != NO_TILE_PART)
@@ -357,7 +357,7 @@ void FieldMap::run()
         if (gTileUnpackJob.state != UNPACK_DONE)
             break;
 
-        CpuFastCopy(tileBuf, (void *)(VRAM + 0x4000 + 1 * MAP_TILE_PART_SIZE), MAP_TILE_PART_SIZE);
+        CpuFastCopy(tileBuf, BG_VRAM + 0x4000 + 1 * MAP_TILE_PART_SIZE, MAP_TILE_PART_SIZE);
         gTileUnpackJob.state = UNPACK_DONE;
 
         if (gMapTilesetParts[tileset * 4 + 2] != NO_TILE_PART)
@@ -379,7 +379,7 @@ void FieldMap::run()
         if (gTileUnpackJob.state != UNPACK_DONE)
             break;
 
-        CpuFastCopy(tileBuf, (void *)(VRAM + 0x4000 + 2 * MAP_TILE_PART_SIZE), MAP_TILE_PART_SIZE);
+        CpuFastCopy(tileBuf, BG_VRAM + 0x4000 + 2 * MAP_TILE_PART_SIZE, MAP_TILE_PART_SIZE);
         phase++;
         break;
 

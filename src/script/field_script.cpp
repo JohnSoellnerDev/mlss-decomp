@@ -4970,8 +4970,8 @@ void FieldScript::init_text(u16 screenOfs, u16 charOfs)
     REG_BUF_BG0CNT = (((screenOfs >> 11) & 0x1F) << 8) | ((charOfs >> 14) << 2);
 
     gFieldText = new (0, "AFMW", 0) TextLayer(VRAM + TILE_SIZE_4BPP + charOfs, 599 * TILE_SIZE_4BPP, 6);
-    gMemFill(NO_TEXT_TILES, (void *)(VRAM + screenOfs), BG_MAP_SIZE);
-    gMemFill(0, (void *)(VRAM + charOfs), TILE_SIZE_4BPP);
+    gMemFill(NO_TEXT_TILES, BG_VRAM + screenOfs, BG_MAP_SIZE);
+    gMemFill(0, BG_VRAM + charOfs, TILE_SIZE_4BPP);
 
     gFieldScript->mapBuf = heap_alloc_block(1, BG_MAP_SIZE, "AMSW");
     gMemFill(NO_TEXT_TILES, gFieldScript->mapBuf, BG_MAP_SIZE);

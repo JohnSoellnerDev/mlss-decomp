@@ -107,7 +107,7 @@ void MenuMap::run()
         const u8 *parts = gMapTilesetParts;
 
         if (parts[tileset * 4] != NO_TILE_PART)
-            CpuFastCopy(tileBuf, (void *)(VRAM + 0x4000 + 0 * MAP_TILE_PART_SIZE), MAP_TILE_PART_SIZE);
+            CpuFastCopy(tileBuf, BG_VRAM + 0x4000 + 0 * MAP_TILE_PART_SIZE, MAP_TILE_PART_SIZE);
 
         gTileUnpackJob.state = UNPACK_DONE;
 
@@ -131,7 +131,7 @@ void MenuMap::run()
         const u8 *parts = gMapTilesetParts;
 
         if (parts[tileset * 4 + 1] != NO_TILE_PART)
-            CpuFastCopy(tileBuf, (void *)(VRAM + 0x4000 + 1 * MAP_TILE_PART_SIZE), MAP_TILE_PART_SIZE);
+            CpuFastCopy(tileBuf, BG_VRAM + 0x4000 + 1 * MAP_TILE_PART_SIZE, MAP_TILE_PART_SIZE);
 
         gTileUnpackJob.state = UNPACK_DONE;
 
@@ -159,7 +159,7 @@ void MenuMap::run()
         const u8 *parts = gMapTilesetParts;
 
         if (parts[tileset * 4 + 2] != NO_TILE_PART)
-            CpuFastCopy(tileBuf, (void *)(VRAM + 0x4000 + 2 * MAP_TILE_PART_SIZE), MAP_TILE_PART_SIZE);
+            CpuFastCopy(tileBuf, BG_VRAM + 0x4000 + 2 * MAP_TILE_PART_SIZE, MAP_TILE_PART_SIZE);
         phase++;
         break;
     }
@@ -534,7 +534,7 @@ void MenuMap::start_tile_anim(u16 entryId)
 /* Destructor of the map. */
 MenuMap::~MenuMap()
 {
-    dma_cancel_request(VRAM);
+    dma_cancel_request(BG_VRAM);
     delete[] tileBuf;
     delete[] metatiles;
     delete[] tilemap;
@@ -587,6 +587,6 @@ void MenuMap::upload_tiles(u16 tileSlot, u8 tileCount, u16 tileset)
     const void *archive = gMapAnimTiles;
     const u8 *bytes = archive;
     const u32 *offsets = archive;
-    dma_copy_or_queue(bytes + offsets[tileset], (void *)(VRAM + 0x4000 + tileSlot * TILE_SIZE_4BPP),
+    dma_copy_or_queue(bytes + offsets[tileset], BG_VRAM + 0x4000 + tileSlot * TILE_SIZE_4BPP,
                       tileCount * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
 }

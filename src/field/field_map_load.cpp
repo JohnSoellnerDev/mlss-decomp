@@ -1069,7 +1069,7 @@ void RingWipeTask::run() {}
 /* Clears the tile maps and the first tiles in VRAM and drops the buffer for the tiles. */
 void FieldMap::clear_vram()
 {
-    dma_cancel_request(VRAM);
+    dma_cancel_request(BG_VRAM);
     delete[] tileBuf;
     CpuFastFill(0, BG_TILES(0, 0), 2 * BG_CHAR_SIZE);
 }

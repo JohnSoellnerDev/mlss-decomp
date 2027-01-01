@@ -365,7 +365,7 @@ void SaveMenu::run()
         break;
 
     case SAVE_MENU_LOAD_BG:
-        CpuCopy32(unpacked, (void *)(vramEnd + VRAM), bgSize);
+        CpuCopy32(unpacked, BG_VRAM + vramEnd, bgSize);
         heap_free(unpacked);
         vramEnd += bgSize;
         if (MOD(vramEnd, BG_MAP_SIZE) != 0)
@@ -383,8 +383,8 @@ void SaveMenu::run()
         {
             packed = menu_gfx_get(keys[i], NULL);
             maps[i] = vramEnd;
-            gMemFill(0, (void *)(vramEnd + VRAM), BG_MAP_SIZE);
-            bgSize = unpack_to(packed, (void *)(vramEnd + VRAM), 0);
+            gMemFill(0, BG_VRAM + vramEnd, BG_MAP_SIZE);
+            bgSize = unpack_to(packed, BG_VRAM + vramEnd, 0);
             vramEnd += bgSize;
             if (MOD(vramEnd, BG_MAP_SIZE) != 0)
                 vramEnd = DIV(vramEnd, BG_MAP_SIZE) * BG_MAP_SIZE + BG_MAP_SIZE;
@@ -392,8 +392,8 @@ void SaveMenu::run()
 
         packed = menu_gfx_get(keys[1], NULL);
         maps[2] = vramEnd;
-        gMemFill(0, (void *)(vramEnd + VRAM), BG_MAP_SIZE);
-        bgSize = unpack_to(packed, (void *)(vramEnd + VRAM), 0);
+        gMemFill(0, BG_VRAM + vramEnd, BG_MAP_SIZE);
+        bgSize = unpack_to(packed, BG_VRAM + vramEnd, 0);
         vramEnd += bgSize;
         if (MOD(vramEnd, BG_MAP_SIZE) != 0)
             vramEnd = DIV(vramEnd, BG_MAP_SIZE) * BG_MAP_SIZE + BG_MAP_SIZE;
