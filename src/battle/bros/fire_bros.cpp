@@ -693,7 +693,6 @@ static void fire_bros_strike(Actor *self)
             hero_show_button(luigi, B_BUTTON, 0, -40, BUTTON_TAP);
             if (gSys.keys[1].pressed & B_BUTTON)
             {
-                (void)0;
                 hero_hide_button(luigi);
                 gWorld->pressDone |= B_BUTTON;
 
@@ -736,7 +735,6 @@ static void fire_bros_strike(Actor *self)
 
                     bros_undim_background();
                     hero_hide_button(luigi);
-                    (void)0;
                 }
             }
         }

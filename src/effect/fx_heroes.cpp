@@ -2038,7 +2038,7 @@ static void fx_puff_ring5_spin_125(PointModel *obj)
         gActiveObjList->oamCur = oam;
 
     zoom += zoomSpeed;
-    zoomSpeed = zoomSpeed * 1 / 2;
+    zoomSpeed /= 2;
     shrink += shrinkSpeed;
     shrinkSpeed++;
     spin += 6;

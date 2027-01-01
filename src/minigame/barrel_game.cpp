@@ -1519,9 +1519,6 @@ void BarrelGame::run()
         REG_BUF_BLDCNT = 0;
         REG_BUF_BLDY = 0;
 
-        if (this == NULL)
-            return;
-
         delete this;
         return;
 
