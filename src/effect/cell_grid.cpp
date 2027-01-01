@@ -53,20 +53,19 @@ void CellGrid::run()
         }
         else if (angle < 64)
         {
-            OamAffineParams *affine;
             s32 t = gCosineTable[angle & 0xFF] / 64;
             s32 a = cellW * (t + 0x100) / 2;
             s32 c = (t - 0x100) * cellH / 2;
             s32 b = cellW * (t - 0x100) / 2;
-            s32 d = (t + 0x100) * cellH / 2;
 
+            s32 d = (t + 0x100) * cellH / 2;
             t = (a * d - c * b) / 256; /* the determinant */
             d = DIV((d * 31) << 8, t);
             b = DIV((b * -31) << 8, t);
             c = DIV((c * -31) << 8, t);
             a = DIV((a * 31) << 8, t);
 
-            affine = &gSys.affine[gSys.oamBank][k];
+            OamAffineParams *affine = &gSys.affine[gSys.oamBank][k];
             affine->pa = d;
             affine->pb = b;
             affine->pc = c;
@@ -83,16 +82,15 @@ void CellGrid::run()
     {
         u16 *oam = gSys.oamCur;
         u32 attr2 = OAM_PALETTE(palette) | tile;
-        s32 row;
-        s32 col;
-        s32 x;
         s32 y;
 
-        for (row = 0, y = (cellH - 32) / 2; row < rows; row++, y += cellH)
+        for (s32 row = 0, y = (cellH - 32) / 2; row < rows; row++, y += cellH)
         {
+            s32 x;
+
             y = OAM_Y(y);
 
-            for (col = 0, x = (cellW - 32) / 2; col < cols; col++, x += cellW)
+            for (s32 col = 0, x = (cellW - 32) / 2; col < cols; col++, x += cellW)
             {
                 s32 diagonal = 31 - (row + col);
 

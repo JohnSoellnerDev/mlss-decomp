@@ -72,6 +72,7 @@ static void malibut_bubble_breathe_out(Actor *obj);
 static void malibut_bubble_ready(Actor *obj);
 static void malibut_bubble_recover(Actor *obj);
 static void malibut_bubble_end(Actor *obj);
+
 static s32 malibut_bubble_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
 static void malibut_bubble_burst(Actor *obj);
 static s32 malibut_bubble_hit_by_jump(Actor *obj, Actor *partner, s32 face);
@@ -86,10 +87,10 @@ static void malibut_pillow_knocked_away(Actor *obj);
 /* The small bubble can be jumped on, the big one has to be burst with the hammer. */
 static void malibut_bubble_blow(Actor *obj)
 {
-    Actor *shot;
-
     if (obj->sprite->animDone)
     {
+        Actor *shot;
+
         sprite_set_action(obj, MALIBUT_FLICKS_BUBBLE, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
         effect_spawn_at(EFFECT_MALIBUT_BLOWS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
@@ -152,8 +153,6 @@ static void malibut_bubble_blow(Actor *obj)
 /* On a line through the hero and off the screen. */
 static void malibut_bubble_fly(Actor *obj)
 {
-    s32 offsetX;
-
     if (obj->sprite->animDone && obj->dx != 0)
     {
         sprite_set_action(obj, MALIBUT_BUBBLE_FLIES, SAME_SPRITE, 0);
@@ -165,7 +164,7 @@ static void malibut_bubble_fly(Actor *obj)
     else
         obj->pos.x -= 0x133;
 
-    offsetX = obj->baseX - obj->work[BUBBLE_X];
+    s32 offsetX = obj->baseX - obj->work[BUBBLE_X];
     obj->pos.y = obj->work[BUBBLE_Y] + offsetX * obj->targetY / obj->targetX;
     if (obj->pos.x / ONE_PIXEL < -32)
         actor_release(obj);
@@ -187,13 +186,11 @@ u32 malibut_bubble_big(Actor *obj)
 
 static void malibut_toss_throw(Actor *obj)
 {
-    Actor *shot;
-
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, MALIBUT_THROWS_PILLOW, SAME_SPRITE, 0);
-        shot = actor_spawn(obj->part, SPRITE_MALIBUT_PILLOW, obj->baseX / ONE_PIXEL - 9,
-                           obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL + 15, obj->sprite->flipX, 1);
+        Actor *shot = actor_spawn(obj->part, SPRITE_MALIBUT_PILLOW, obj->baseX / ONE_PIXEL - 9,
+                                  obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL + 15, obj->sprite->flipX, 1);
         obj->child = shot;
 
         shot->shadow = 1;

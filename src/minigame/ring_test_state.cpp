@@ -27,9 +27,6 @@ static void ring_test_copy_tilemaps(void);
  * itself. */
 s32 RingTestMainState::step(RingTest *scene)
 {
-    s32 scrollX;
-    s32 scrollY;
-
     switch (state)
     {
     case 0:
@@ -57,8 +54,8 @@ s32 RingTestMainState::step(RingTest *scene)
         scene->child->updateSpeed();
         scene->child->placeSprite(&scene->camera);
 
-        scrollX = scene->camera.x >> 8;
-        scrollY = scene->camera.y >> 8;
+        s32 scrollX = scene->camera.x >> 8;
+        s32 scrollY = scene->camera.y >> 8;
         scene->tilesA->scroll(scrollX, scrollY);
         scene->tilesB->scroll(scrollX, scrollY);
 

@@ -28,6 +28,7 @@ static void light_hammer_mario_swing(Actor *self);
 static void light_hammer_luigi_raise(Actor *self);
 static void light_hammer_luigi_hold(Actor *self);
 static void light_hammer_luigi_swing(Actor *self);
+
 static s32 light_jump_mario_start(Actor *self);
 static void light_jump_mario_wind_up(Actor *self);
 static void light_jump_mario_take_off(Actor *self);
@@ -36,6 +37,7 @@ static void light_jump_mario_fall(Actor *self);
 static void light_jump_mario_land(Actor *self);
 static s32 light_jump_luigi_start(Actor *self);
 static void light_jump_luigi_wind_up(Actor *self);
+
 static void light_jump_luigi_take_off(Actor *self);
 static void light_jump_luigi_rise(Actor *self);
 static void light_jump_luigi_fall(Actor *self);
@@ -47,12 +49,10 @@ static void light_hammer_luigi_swing_end(Actor *self);
 
 static void light_hammer_mario_start(Actor *self)
 {
-    Actor *hammer;
+    Actor *hammer = actor_spawn(self->part, 0, self->baseX / ONE_PIXEL, self->baseY / ONE_PIXEL,
+                                self->baseZ / ONE_PIXEL, 0, 1);
 
-    hammer = actor_spawn(self->part, 0, self->baseX / ONE_PIXEL, self->baseY / ONE_PIXEL,
-                         self->baseZ / ONE_PIXEL, 0, 1);
     self->child = hammer;
-
     hammer->side = SIDE_OUT;
     hammer->boxMinX = -10;
     hammer->boxMaxX = 8;
@@ -264,12 +264,10 @@ static void light_hammer_mario_swing(Actor *self)
 
 static void light_hammer_luigi_start(Actor *self)
 {
-    Actor *hammer;
+    Actor *hammer = actor_spawn(self->part, 0, self->baseX / ONE_PIXEL, self->baseY / ONE_PIXEL,
+                                self->baseZ / ONE_PIXEL, 0, 1);
 
-    hammer = actor_spawn(self->part, 0, self->baseX / ONE_PIXEL, self->baseY / ONE_PIXEL,
-                         self->baseZ / ONE_PIXEL, 0, 1);
     self->child = hammer;
-
     hammer->side = SIDE_OUT;
     hammer->boxMinX = -10;
     hammer->boxMaxX = 8;
@@ -492,10 +490,8 @@ s32 light_jump_start(Actor *self)
 
 static s32 light_jump_mario_start(Actor *self)
 {
-    BroStats *stats;
-
     self->attack = gMarioSoloAttacks;
-    stats = &gParty->bros[PARTY_MARIO];
+    BroStats *stats = &gParty->bros[PARTY_MARIO];
     self->hitOnce = 0;
     self->skipHurt = 0;
     self->part->damageScale = stats->jumpScale;
@@ -569,10 +565,8 @@ static void light_jump_mario_land(Actor *self)
 
 static s32 light_jump_luigi_start(Actor *self)
 {
-    BroStats *stats;
-
     self->attack = gLuigiSoloAttacks;
-    stats = &gParty->bros[PARTY_LUIGI];
+    BroStats *stats = &gParty->bros[PARTY_LUIGI];
     self->hitOnce = 0;
     self->skipHurt = 0;
     self->part->damageScale = stats->jumpScale;

@@ -137,8 +137,7 @@ struct Voice
     u16 sample;
     u32 pos;
 
-    u8 volLeft;
-    u8 volRight;
+    u8 volLeft, volRight;
     u16 pitch;
 
     u8 attack;
@@ -150,8 +149,7 @@ struct Voice
 /* An entry of a program's tone list: the keys it is for, its sample (or wave or duty) and envelope */
 struct ToneEntry
 {
-    u8 keyLo;
-    u8 keyHi;
+    u8 keyLo, keyHi;
     u16 sample;
     u8 attack;
     u8 decay;
@@ -331,8 +329,7 @@ void voice_set_volume(struct SndTrack *track)
     s32 panR;
     s32 vol;
     s32 scale;
-    s32 left;
-    s32 right;
+    s32 left, right;
 
     if ((s8)track->pan >= 0)
     {
@@ -866,15 +863,16 @@ void player_resume(u32 player)
 /* Sets a player's volume. */
 void player_set_volume(u32 player, u32 vol)
 {
-    s32 i;
-    struct SndTrack *track;
-
     SOUND_INFO->volTable[player] = vol * 0x101;
 
     if (SOUND_INFO->playerFlags[player] & PLAYER_ACTIVE)
     {
+        s32 i;
+
         for (i = 0; i < TRACK_COUNT; i++)
         {
+            struct SndTrack *track;
+
             track = &SOUND_INFO->players[player].tracks[i];
             if ((track->status & TRACK_ACTIVE) && !(track->status & TRACK_KEYED_OFF))
                 gTrackClasses[i]->setVolume(track);
@@ -940,10 +938,10 @@ void stop_all_tracks(void)
 /* Runs the queued sound commands. */
 void process_cmd_queue(void)
 {
-    u32 cmd;
-
     while (SOUND_INFO->cmdRead != SOUND_INFO->cmdWrite)
     {
+        u32 cmd;
+
         cmd = SOUND_INFO->cmdQueue[SOUND_INFO->cmdRead];
         SOUND_INFO->cmdRead = (SOUND_INFO->cmdRead + 1) & (SOUND_QUEUE_SIZE - 1);
 
@@ -1242,9 +1240,6 @@ void players_update(void)
 {
     u32 used;
     s32 player;
-    s32 i;
-    struct SndTrack *track;
-    struct TrackClass *cls;
 
     used = 0;
 
@@ -1252,8 +1247,12 @@ void players_update(void)
     {
         if (SOUND_INFO->playerFlags[player] & PLAYER_ACTIVE)
         {
+            s32 i;
+
             for (i = 0; i < TRACK_COUNT; i++)
             {
+                struct SndTrack *track;
+
                 track = &SOUND_INFO->players[player].tracks[i];
                 if (track->status & TRACK_ACTIVE)
                 {
@@ -1264,6 +1263,8 @@ void players_update(void)
                     }
                     else
                     {
+                        struct TrackClass *cls;
+
                         used |= 1 << i;
                         cls = gTrackClasses[i];
 
@@ -1348,12 +1349,13 @@ u32 active_player_mask(void)
 {
     u32 mask = 0;
     s32 player;
-    s32 track;
 
     for (player = 0; player <= 2; player++)
     {
         if (SOUND_INFO->playerFlags[player] & PLAYER_ACTIVE)
         {
+            s32 track;
+
             for (track = 0; track <= 11; track++)
             {
                 if (SOUND_INFO->players[player].tracks[track].status & TRACK_ACTIVE)

@@ -38,6 +38,7 @@ enum HopHomeWork
 static void actor_walk_home_step(Actor *obj);
 static void hero_hop_home(Actor *obj);
 static void hero_hop_home_step(Actor *obj);
+
 static s32 fall_frames(s32 speed, s32 accel, s32 distance);
 static void actor_set_glide_frames(Actor *obj, s32 frames);
 static void enemy_wait_attack(Actor *obj);
@@ -46,6 +47,7 @@ static void enemy_defeat_when_down(TaskNode *task);
 static void enemy_defeated_wait(Actor *obj);
 static void enemy_defeat_land(TaskNode *task);
 static void enemy_defeat_effect(TaskNode *task);
+
 static void actor_play_timed_wait(Actor *obj);
 static void hero_hop_home_wait(Actor *obj);
 static void hero_defeated_wait(Actor *obj);
@@ -58,32 +60,23 @@ s32 jump_velocity(s16 *outVx, s16 *outVy, s16 *outVh, s32 dx, s32 dy, s32 height
 {
     s32 dist = gSqrt(dx * dx + dy * dy);
 
-    s32 fallPart;
-    s32 apex;
-    s32 pathSq;
-    s32 path;
-    s32 frames;
-    s32 way;
     /* what a start speed of 1.0 covers in all frames */
-    s32 framesLeft;
-    s32 i;
-    s32 frameSpeed;
-    s32 frameProduct;
     s32 accel;
+    s32 fallPart = (rise * (rise / 2)) / 2 - (rise * (height / 2)) / 2;
+    s32 apex = rise + gSqrt(fallPart) * 2;
+    s32 pathSq = ((apex * (apex / 2)) / 2) + (dist * (dist / 4)) / 4;
+    s32 path = gSqrt(pathSq) * 4;
 
-    fallPart = (rise * (rise / 2)) / 2 - (rise * (height / 2)) / 2;
-    apex = rise + gSqrt(fallPart) * 2;
-    pathSq = ((apex * (apex / 2)) / 2) + (dist * (dist / 4)) / 4;
-    path = gSqrt(pathSq) * 4;
     *outVh = DIV((speed * apex) * 2 + (path >> 1), path);
-    frames = DIV(path + speed / 2, speed);
-    way = 0;
+    s32 frames = DIV(path + speed / 2, speed);
+    s32 way = 0;
 
-    framesLeft = frames;
+    s32 framesLeft = frames;
     do
     {
-        frameSpeed = 0x4000;
-        for (i = 0; i < framesLeft; i++)
+        s32 frameSpeed = 0x4000;
+
+        for (s32 i = 0; i < framesLeft; i++)
             frameSpeed = (frameSpeed * damping) / 256;
         way += frameSpeed;
         framesLeft--;
@@ -91,7 +84,7 @@ s32 jump_velocity(s16 *outVx, s16 *outVy, s16 *outVh, s32 dx, s32 dy, s32 height
 
     *outVx = DIV((dx << 14) + way / 2, way);
     *outVy = DIV((dy << 14) + way / 2, way);
-    frameProduct = frames * (frames + 1);
+    s32 frameProduct = frames * (frames + 1);
     accel = DIV(2 * (height - *outVh * frames) + frameProduct / 2, frameProduct);
 
     if (outLandFrame != NULL)
@@ -161,13 +154,11 @@ s32 plan_jump_axis(s32 *outLandFrame, s32 *outVelH, s32 distance, s32 height, s3
     s32 rise = gSqrt((peak * (peak / 2)) / 2 - (peak * (height / 2)) / 2);
     s32 apex = peak + rise * 2;
     s32 path = gSqrt((apex * (apex / 2)) / 2 + (distance * (distance / 4)) / 4);
-    s32 frames;
     s32 gravity;
-    s32 frameProduct;
 
     *outVelH = DIV(speed * apex * 16 + path / 2, path) << 3;
-    frames = DIV(path * 4 + speed / 2, speed);
-    frameProduct = frames * (frames + 1);
+    s32 frames = DIV(path * 4 + speed / 2, speed);
+    s32 frameProduct = frames * (frames + 1);
     gravity = DIV((height * 256 - *outVelH * frames) * 2 + frameProduct / 2, frameProduct);
     *outLandFrame = fall_frames(*outVelH, gravity, height);
     return gravity;
@@ -221,12 +212,10 @@ void start_motion(Actor *m)
 
     if (index == 0)
     {
-        s32 len;
-
         tx = (tx - m->pos.x) / 4;
         ty = (ty - m->pos.y) / 4;
         th = (th - m->pos.z) / 4;
-        len = gSqrt(tx * tx + ty * ty + th * th);
+        s32 len = gSqrt(tx * tx + ty * ty + th * th);
         index = DIV(len << 6, m->motionSpeed / 16);
     }
 
@@ -304,8 +293,6 @@ static s32 fall_frames(s32 speed, s32 accel, s32 distance)
 u32 arc_through_peak(s32 *outA, s32 *outB, s32 lo, s32 hi, s32 v)
 {
     s32 flip = 0;
-    s32 distHi;
-    s32 distLo;
 
     if (v < lo)
     {
@@ -324,8 +311,8 @@ u32 arc_through_peak(s32 *outA, s32 *outB, s32 lo, s32 hi, s32 v)
         v = hi;
     }
 
-    distHi = gSqrt((v - hi) << 8);
-    distLo = gSqrt((v - lo) << 8);
+    s32 distHi = gSqrt((v - hi) << 8);
+    s32 distLo = gSqrt((v - lo) << 8);
     *outA = distLo + distHi;
     *outB = distLo;
 
@@ -427,10 +414,6 @@ static s32 contact_face(Actor *obj, Actor *other)
     s32 selfLeft;
     s32 otherRight;
     s32 otherLeft;
-    s32 gap;
-    s32 approach;
-    s32 newGap;
-    s32 newApproach;
     s32 newFace;
 
     if (obj->sprite->flipX)
@@ -456,8 +439,8 @@ static s32 contact_face(Actor *obj, Actor *other)
     }
 
     /* x */
-    gap = (other->baseX + otherLeft * ONE_PIXEL) - (obj->baseX + selfRight * ONE_PIXEL);
-    approach = (other->baseX - obj->baseX) - (other->pos.x - obj->pos.x);
+    s32 gap = (other->baseX + otherLeft * ONE_PIXEL) - (obj->baseX + selfRight * ONE_PIXEL);
+    s32 approach = (other->baseX - obj->baseX) - (other->pos.x - obj->pos.x);
 
     if (gap >= 0)
     {
@@ -476,8 +459,8 @@ static s32 contact_face(Actor *obj, Actor *other)
         return 0;
 
     /* y */
-    newGap = (other->baseY + otherBox[4] * ONE_PIXEL) - (obj->baseY + selfBox[5] * ONE_PIXEL);
-    newApproach = (other->baseY - obj->baseY) - (other->pos.y - obj->pos.y);
+    s32 newGap = (other->baseY + otherBox[4] * ONE_PIXEL) - (obj->baseY + selfBox[5] * ONE_PIXEL);
+    s32 newApproach = (other->baseY - obj->baseY) - (other->pos.y - obj->pos.y);
 
     if (newGap >= 0)
     {
@@ -555,9 +538,6 @@ static void actor_spring_home(Actor *obj)
  * other parts of its ring do the attack's damage, too. */
 void enemy_start_attack(Actor *obj, Actor *target, u32 index)
 {
-    EnemyAttack *attack;
-    ActorPart *part;
-
     if (obj->side != SIDE_ENEMY)
         return;
 
@@ -565,7 +545,7 @@ void enemy_start_attack(Actor *obj, Actor *target, u32 index)
     obj->target = target;
     obj->hitMario = 0;
     obj->hitLuigi = 0;
-    attack = &obj->part->tmpl->attacks[index];
+    EnemyAttack *attack = &obj->part->tmpl->attacks[index];
 
     s32 unset;
     unset =
@@ -574,11 +554,9 @@ void enemy_start_attack(Actor *obj, Actor *target, u32 index)
     obj->skipHurt = unset >> 6;
     obj->attack = &attack->attack;
 
-    part = obj->part;
+    ActorPart *part = obj->part;
     if (part != NULL && (&part->body == obj || obj->attached))
     {
-        ActorPart *cur;
-
         Actor *child2 = part->body.child;
 
         for (; child2 != NULL; child2 = child2->child)
@@ -587,7 +565,7 @@ void enemy_start_attack(Actor *obj, Actor *target, u32 index)
                 child2->attack = &attack->attack;
         }
 
-        cur = part->link;
+        ActorPart *cur = part->link;
         if (cur != NULL && cur != part)
         {
             do
@@ -630,8 +608,6 @@ void enemy_start_attack(Actor *obj, Actor *target, u32 index)
 /* The same for this object only: the rest of the enemy stays as it is. */
 void enemy_start_attack_alone(Actor *obj, Actor *target, s32 index)
 {
-    EnemyAttack *attack;
-
     if (obj->side != SIDE_ENEMY)
         return;
 
@@ -639,7 +615,7 @@ void enemy_start_attack_alone(Actor *obj, Actor *target, s32 index)
     obj->target = target;
     obj->hitMario = 0;
     obj->hitLuigi = 0;
-    attack = &obj->part->tmpl->attacks[index];
+    EnemyAttack *attack = &obj->part->tmpl->attacks[index];
 
     s32 unset;
     unset =
@@ -702,30 +678,20 @@ void actor_walk_home(Actor *obj)
  * squares would overflow). */
 static void actor_walk_home_step(Actor *obj)
 {
-    ActorPart *part;
-    s32 nextH;
-    s32 targetX;
-    s32 nextDx;
-    s32 nextDy;
-    s32 nextDh;
-    s32 baseDx;
-    s32 baseDy;
-    s32 baseDh;
-
     obj->pos.x = obj->baseX + obj->dx;
     obj->pos.y = obj->baseY + obj->dy;
-    nextH = obj->baseZ + obj->dh;
+    s32 nextH = obj->baseZ + obj->dh;
     obj->pos.z = nextH;
 
-    part = obj->part;
-    targetX = part->homeX;
-    nextDx = (obj->pos.x - targetX) / 16;
-    nextDy = (obj->pos.y - part->homeY) / 16;
-    nextDh = (nextH - part->homeZ) / 16;
-    baseDx = (obj->baseX - targetX) / 16;
+    ActorPart *part = obj->part;
+    s32 targetX = part->homeX;
+    s32 nextDx = (obj->pos.x - targetX) / 16;
+    s32 nextDy = (obj->pos.y - part->homeY) / 16;
+    s32 nextDh = (nextH - part->homeZ) / 16;
+    s32 baseDx = (obj->baseX - targetX) / 16;
 
-    baseDy = (obj->baseY - part->homeY) / 16;
-    baseDh = (obj->baseZ - part->homeZ) / 16;
+    s32 baseDy = (obj->baseY - part->homeY) / 16;
+    s32 baseDh = (obj->baseZ - part->homeZ) / 16;
     if (nextDx * nextDx + nextDy * nextDy + nextDh * nextDh >=
         baseDx * baseDx + baseDy * baseDy + baseDh * baseDh)
     {
@@ -744,14 +710,12 @@ static void actor_walk_home_step(Actor *obj)
  * up in spite of its last hit. Returns true when it is out. */
 bool enemy_defeat(Actor *obj)
 {
-    ActorPart *part;
-
     if (obj->side == SIDE_OUT)
         return false;
     if (obj->side == SIDE_HERO)
         return false;
 
-    part = obj->part;
+    ActorPart *part = obj->part;
     if (part == NULL)
         return false;
     if (part->staysUp)
@@ -817,7 +781,6 @@ void hero_start_return(Actor *obj)
  * of gLightShapePoints gives its box and its offset from obj for every picture of the action. */
 Actor *actor_spawn_hitbox(Actor *obj, u32 row)
 {
-    s32 i;
     Actor *follower;
     void (*follow)(Actor *);
     const s16 *header;
@@ -853,7 +816,7 @@ Actor *actor_spawn_hitbox(Actor *obj, u32 row)
     follower->baseY = follower->pos.y;
     follower->baseZ = follower->pos.z;
 
-    for (i = 0; i < 4; i++)
+    for (s32 i = 0; i < 4; i++)
         obj->handlers[i] = follower->handlers[i];
 
     return follower;
@@ -864,11 +827,7 @@ Actor *actor_spawn_hitbox(Actor *obj, u32 row)
 void hitbox_follow(Actor *obj)
 {
     Sprite *pose = obj->child->sprite;
-    Actor *cur;
-    const s16 *offset;
-    s32 anchorX;
     s32 x;
-    const s16 *row;
 
     if (pose == NULL || pose->anim != obj->motionSpeed || pose->hidden)
     {
@@ -876,7 +835,7 @@ void hitbox_follow(Actor *obj)
         return;
     }
 
-    cur = gWorld->layers;
+    Actor *cur = gWorld->layers;
 
     for (;;)
     {
@@ -893,9 +852,9 @@ void hitbox_follow(Actor *obj)
     }
 
     /* the row starts with a 6-halfword header, then (x, y, z) per frame */
-    row = &gLightShapePoints[obj->motionStart];
-    offset = &row[6 + pose->frame * 3];
-    anchorX = obj->targetX;
+    const s16 *row = &gLightShapePoints[obj->motionStart];
+    const s16 *offset = &row[6 + pose->frame * 3];
+    s32 anchorX = obj->targetX;
 
     if (pose->flipX)
         x = anchorX - offset[0] * ONE_PIXEL;
@@ -1006,13 +965,12 @@ bool actor_progress_done(Actor *obj)
 /* Counts down; returns 1 at the end. */
 u32 actor_tick_progress(Actor *obj)
 {
-    s32 value;
     u32 done;
 
     if (obj->progress > 0)
         obj->progress--;
 
-    value = obj->progress;
+    s32 value = obj->progress;
     done = 1;
     if (value != 0)
         done = 0;
@@ -1073,14 +1031,13 @@ ActorPart *other_hero(ActorPart *obj)
 u32 actors_touch(Actor *obj, Actor *other)
 {
     s32 selfIdx = 0;
-    s32 otherIdx;
     s32 face;
 
     while (selfIdx >= 0)
     {
         selfIdx = actor_load_touch_box(obj, selfIdx);
 
-        otherIdx = 0;
+        s32 otherIdx = 0;
         while (otherIdx >= 0)
         {
             otherIdx = actor_load_touch_box(other, otherIdx);
@@ -1172,11 +1129,10 @@ static void enemy_go_home_wait(Actor *obj)
 bool enemy_defeat_all_parts(Actor *obj)
 {
     ActorPart *head = obj->part;
-    ActorPart *cur;
 
     if (head->link != NULL)
     {
-        for (cur = head->link;; cur = cur->link)
+        for (ActorPart *cur = head->link;; cur = cur->link)
         {
             if (cur->staysUp)
                 late_task_add(enemy_defeat_when_down, cur);
@@ -1238,10 +1194,8 @@ static void enemy_defeat_effect(TaskNode *task)
  * stretched to it and played once, else it is repeated. */
 void actor_play_timed(Actor *obj, s32 action, s32 duration)
 {
-    Sprite *pose;
-
     sprite_set_action(obj, action, SAME_SPRITE, 0);
-    pose = obj->sprite;
+    Sprite *pose = obj->sprite;
 
     if (duration != 0)
     {
@@ -1373,8 +1327,6 @@ u32 jump_contact_check(Actor *obj, Actor *other, u32 face)
 s32 enemy_hit_by_jump(Actor *obj, Actor *partner, s32 face)
 {
     s32 result = jump_contact_check(obj, partner, face);
-    ActorPart *part;
-    u8 found;
 
     if (result != 0)
         return result;
@@ -1385,17 +1337,15 @@ s32 enemy_hit_by_jump(Actor *obj, Actor *partner, s32 face)
     if (result > 0)
         return result;
 
-    part = obj->part;
+    ActorPart *part = obj->part;
     if (part == NULL)
         return CONTACT_PARRIED;
 
-    found = false;
+    u8 found = false;
 
     if (obj != &part->body)
     {
-        Actor *cur;
-
-        for (cur = part->body.child; cur != NULL; cur = cur->child)
+        for (Actor *cur = part->body.child; cur != NULL; cur = cur->child)
         {
             if (obj == cur)
             {
@@ -1425,7 +1375,6 @@ s32 enemy_hit_by_jump(Actor *obj, Actor *partner, s32 face)
 s32 enemy_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     s32 result = hammer_contact_check(obj, partner, face);
-    ActorPart *part;
 
     if (result != CONTACT_PARRIED)
         return result;
@@ -1436,16 +1385,14 @@ s32 enemy_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
     if (result > 0)
         return result;
 
-    part = obj->part;
+    ActorPart *part = obj->part;
     if (part != NULL)
     {
         u8 found = false;
 
         if (obj != &part->body)
         {
-            Actor *cur;
-
-            for (cur = part->body.child; cur != NULL; cur = cur->child)
+            for (Actor *cur = part->body.child; cur != NULL; cur = cur->child)
             {
                 if (obj == cur)
                 {
@@ -1469,24 +1416,17 @@ s32 enemy_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
  * it (else CONTACT_IGNORED). */
 s32 hammer_contact_check(Actor *obj, Actor *partner, s32 face)
 {
-    s32 partnerX;
-    s32 partnerH;
-    s32 objX;
-    s32 objH;
-    s32 angle;
-    s32 facing;
-
     if (partner != partner->part->body.child)
         return CONTACT_HITS;
 
-    partnerX = partner->pos.x / ONE_PIXEL;
-    partnerH = -partner->pos.z / ONE_PIXEL;
-    objX = obj->pos.x / ONE_PIXEL;
-    objH = -obj->pos.z / ONE_PIXEL;
-    angle = arc_tan2(objX - partnerX, objH - partnerH);
+    s32 partnerX = partner->pos.x / ONE_PIXEL;
+    s32 partnerH = -partner->pos.z / ONE_PIXEL;
+    s32 objX = obj->pos.x / ONE_PIXEL;
+    s32 objH = -obj->pos.z / ONE_PIXEL;
+    s32 angle = arc_tan2(objX - partnerX, objH - partnerH);
 
     /* degrees (8.8) to a 16-bit binary angle */
-    facing = DIV((-partner->work[WORK_SWING_ANGLE]) << 8, 360) & 0xFFFF;
+    s32 facing = DIV((-partner->work[WORK_SWING_ANGLE]) << 8, 360) & 0xFFFF;
     if (partner->part->body.sprite->flipX)
         angle = (angle + FULL_TURN / 2) & 0xFFFF;
     if (angle < facing)
@@ -1509,18 +1449,15 @@ s32 hammer_contact_check(Actor *obj, Actor *partner, s32 face)
 Sprite *enemy_front_sprite(Actor *obj)
 {
     Sprite *lowest = obj->sprite;
-    Actor *child;
-    ActorPart *head;
-    ActorPart *part;
 
-    for (child = obj->child; child != NULL; child = child->child)
+    for (Actor *child = obj->child; child != NULL; child = child->child)
     {
         if (child->attached && child->sprite->depth < lowest->depth)
             lowest = child->sprite;
     }
 
-    head = obj->part;
-    part = head->link;
+    ActorPart *head = obj->part;
+    ActorPart *part = head->link;
     if (part != NULL)
     {
         while (part != head)
@@ -1528,7 +1465,7 @@ Sprite *enemy_front_sprite(Actor *obj)
             if (part->body.sprite->depth < lowest->depth)
                 lowest = part->body.sprite;
 
-            child = part->body.child;
+            Actor *child = part->body.child;
             for (; child != NULL; child = child->child)
             {
                 if (child->attached && child->sprite->depth < lowest->depth)
@@ -1621,8 +1558,6 @@ s32 attack_routine_none(Actor *obj)
  * watches its frontmost one. */
 void heroes_draw_in_front(Actor *obj)
 {
-    ActorPart *part;
-    Actor *child;
     s32 single; /* bit 0: no other parts, bit 1: no attached objects */
 
     if (obj == NULL)
@@ -1630,13 +1565,13 @@ void heroes_draw_in_front(Actor *obj)
 
     single = 0;
 
-    part = obj->part;
+    ActorPart *part = obj->part;
     if (part->link == NULL)
         single = 1;
     else if (part->link == part)
         single = 1;
 
-    for (child = obj->child;; child = child->child)
+    for (Actor *child = obj->child;; child = child->child)
     {
         if (child == NULL)
         {

@@ -172,8 +172,7 @@ enum SyncChange
 /* The size of the bro who has been hit, for each frame: the width in 16ths, the height in parts of his own */
 struct SquashSize
 {
-    s8 width;
-    s8 height;
+    s8 width, height;
 } __attribute__((packed));
 
 extern SquashSize gSquashLuigiSizes[];
@@ -219,11 +218,9 @@ extern const u8 gButtonScriptValues[];
 /* Gives each bro the jump on his button. */
 void Room::init_buttons()
 {
-    s32 slot;
-
     gMemFill(0, buttons, sizeof buttons);
 
-    for (slot = 0; slot < 2; slot++)
+    for (s32 slot = 0; slot < 2; slot++)
     {
         buttons[slot].actionSet = ACTIONS_NORMAL;
         buttons[slot].actionLists[0] = gBroActionLists[slot * 2];
@@ -539,9 +536,7 @@ void Room::bros_set_pair_move_unstuck(u32 mode)
 /* How much the stairs slow the bro behind down, so that he keeps up with the one in front. */
 void Room::back_bro_update_slowdown()
 {
-    u8 facing;
-
-    facing = back->heading >> 5;
+    u8 facing = back->heading >> 5;
 
     if (front->slowdown != 0)
     {
@@ -632,14 +627,6 @@ void Room::bros_update_exhausted()
 /* One frame of the bros while they do nothing together: buttons, walking, following and what they touch. */
 void Room::bros_step_walking()
 {
-    s32 locked;
-    s32 i;
-    s32 first;
-    s32 hit;
-    u8 fell;
-    s32 link;
-    FieldObj **entries;
-
     if (test_flag(gGameVars->roomFlags, NULL, FLAG_ACTIONS_OFF))
     {
         front->button->blockReasons |= BLOCK_ALL;
@@ -651,10 +638,13 @@ void Room::bros_step_walking()
         back->button->blockReasons = 0;
     }
 
-    locked = entering != 0;
+    s32 locked = entering != 0;
 
     if (phase != ROOM_IDLE)
     {
+        FieldObj **entries;
+        s32 i;
+
         if (entering)
         {
             bros_step_entering();
@@ -765,7 +755,8 @@ void Room::bros_step_walking()
 
         if (front->mini && front->action <= BRO_SWIM)
         {
-            hit = find_bean_spot(front);
+            s32 hit = find_bean_spot(front);
+
             if (hit != -1)
             {
                 if (front->attached->hidden || front->attached->spriteId != SPRITE_BEAN_SIGN)
@@ -876,6 +867,8 @@ void Room::bros_step_walking()
         }
         else if (!entering)
         {
+            s32 first;
+
             if (back->solidToBros || back->stoppedByBros)
                 back->resolve_contacts(&this->entries[leader], 1, 0);
             if (pairMove == PAIR_MOVE_UNDERGROUND && charStart != 0)
@@ -903,7 +896,7 @@ void Room::bros_step_walking()
             }
 
             back->stop_at_tiles();
-            fell = bros_limit_distance();
+            u8 fell = bros_limit_distance();
             back->settle_on_floor(this->entries, false, false);
 
             if (!front->slopeDir && !back->slopeDir &&
@@ -946,7 +939,8 @@ void Room::bros_step_walking()
             (front->posZ + front->zOffset == back->posZ + back->zOffset ||
              (front->layers & back->layers) != 0))
         {
-            link = front->contactIndex;
+            s32 link = front->contactIndex;
+
             if (link == (leader ^ 1) && front->prevContactIndex == link && front->contactTool == -1)
             {
                 front->restore_action_set();
@@ -998,8 +992,6 @@ void Room::bros_step_walking()
 /* Stops the bro at the objects and tiles of the room and puts him on the floor. */
 void Room::bro_step_collisions(Bro *bro)
 {
-    s32 first;
-
     if (bro->underground)
     {
         if (bro->partner != NULL)
@@ -1009,6 +1001,8 @@ void Room::bro_step_collisions(Bro *bro)
     }
     else
     {
+        s32 first;
+
         if (!changingPlaces && charStart != 0)
             bro->resolve_contacts(&entries[charStart], charCount, 0);
         if (boardStart != 0)
@@ -1040,14 +1034,8 @@ void Room::bro_step_collisions(Bro *bro)
  * it. */
 void Room::bro_update_contacts(Bro *bro, u8 skipEntities)
 {
-    FieldObj **slot;
-    Enemy *other;
-    FieldObj *touched;
-    u32 left;
-    s32 first;
     s32 broX, broY, touchedX, touchedY, halfWidths;
     u32 type, sides, trigger;
-    s32 against;
 
     if (bro != NULL && bro->contactIndex == -1 && bro->active && !bro->disabled && bro->interacts)
     {
@@ -1067,9 +1055,10 @@ void Room::bro_update_contacts(Bro *bro, u8 skipEntities)
             {
                 Enemy **enemy = &enemies[enemyStart];
 
-                for (left = enemyCount; left != 0; left--, enemy++)
+                for (u32 left = enemyCount; left != 0; left--, enemy++)
                 {
-                    other = *enemy;
+                    Enemy *other = *enemy;
+
                     if (bro->touches_obj(other))
                     {
                         bro->contactChild = 0;
@@ -1086,6 +1075,8 @@ void Room::bro_update_contacts(Bro *bro, u8 skipEntities)
 
             if (skipEntities == 0 && bro->contactIndex == -1)
             {
+                s32 first;
+
                 /* the characters and the signs, or only the signs */
                 if ((!together || bro->leads || pairMove == PAIR_MOVE_UNDERGROUND ||
                      pairMove == PAIR_MOVE_SYNC) &&
@@ -1104,12 +1095,14 @@ void Room::bro_update_contacts(Bro *bro, u8 skipEntities)
 
                 if (first > 0)
                 {
-                    slot = &entries[first];
-                    for (left = charCount + boardCount - first + 2; left != 0; left--, slot++)
+                    FieldObj **slot = &entries[first];
+
+                    for (u32 left = charCount + boardCount - first + 2; left != 0; left--, slot++)
                     {
                         if (bro->touches_obj(*slot) && !bro->joined)
                         {
-                            touched = entries[bro->contactIndex];
+                            FieldObj *touched = entries[bro->contactIndex];
+
                             if ((touched->type == FIELD_OBJ_CHAR && bro->meetsChars) ||
                                 (touched->type == FIELD_OBJ_BOARD && bro->meetsBoards))
                             {
@@ -1121,7 +1114,7 @@ void Room::bro_update_contacts(Bro *bro, u8 skipEntities)
                                     touchedX = touched->posX;
                                     touchedY = touched->posY + touched->boxOfsY;
                                     halfWidths = (bro->boxWidth + touched->boxWidth) >> 1;
-                                    against = 0;
+                                    s32 against = 0;
 
                                     if (broX - halfWidths < touchedX && broX + halfWidths > touchedX &&
                                         broY - bro->boxDepth < touchedY &&
@@ -1176,9 +1169,8 @@ void Room::bro_update_contacts(Bro *bro, u8 skipEntities)
                 if (bro->contactIndex == -1 && blockStart != 0)
                 {
                     FieldObj **dSlot = &entries[blockStart];
-                    u32 dLeft;
 
-                    for (dLeft = blockCount; dLeft != 0; dLeft--, dSlot++)
+                    for (u32 dLeft = blockCount; dLeft != 0; dLeft--, dSlot++)
                     {
                         if (bro->touches_obj(*dSlot))
                             break;
@@ -1233,10 +1225,6 @@ void Room::bro_check_dig_out(Bro *bro)
 u32 Room::bros_limit_distance()
 {
     u32 result;
-    s32 dx;
-    s32 dy;
-    u32 wasHeld;
-    u32 ok;
 
     result = 0;
 
@@ -1244,9 +1232,10 @@ u32 Room::bros_limit_distance()
     {
         if (front->posX != front->prev.posX || front->posY != front->prev.posY)
         {
-            dx = front->posX - back->posX;
-            dy = front->posY - back->posY;
-            wasHeld = atDistanceLimit != 0;
+            s32 dx = front->posX - back->posX;
+            s32 dy = front->posY - back->posY;
+            u32 wasHeld = atDistanceLimit != 0;
+
             atDistanceLimit = 0;
 
             if (dx > followDistance)
@@ -1283,7 +1272,7 @@ u32 Room::bros_limit_distance()
                         back->posZ + ONE_CELL >= front->posZ)
                     {
                         pushFrames++;
-                        ok = 0;
+                        u32 ok = 0;
 
                         if ((pairMove == PAIR_MOVE_MINI || pairMove == PAIR_MOVE_UNDERGROUND) &&
                             pushFrames == 10 && front_bro_at_passage(pairMove != PAIR_MOVE_MINI))
@@ -1364,17 +1353,12 @@ void Room::mark_link(Bro *bro)
  * slowdown and rounded up to quarter pixels. */
 void Room::front_bro_set_heading(u8 dir)
 {
-    s16 *vec;
-    s32 dx;
-    s32 dy;
-    u32 slowShift;
-
     front->heading = dir;
-    vec = &gDirVectors[(dir >> 5) << 1];
-    dx = (front->moveSpeed * vec[0]) / 256;
-    slowShift = front->slowdown;
+    s16 *vec = &gDirVectors[(dir >> 5) << 1];
+    s32 dx = (front->moveSpeed * vec[0]) / 256;
+    u32 slowShift = front->slowdown;
     dx >>= slowShift;
-    dy = (front->moveSpeed * vec[1]) / 256;
+    s32 dy = (front->moveSpeed * vec[1]) / 256;
     dy >>= slowShift;
 
     if (dx > 0)
@@ -1406,9 +1390,6 @@ void Room::front_bro_set_heading(u8 dir)
 /* Steers the bro in front with the d-pad. A swimming one goes on drifting for a while without it. */
 void Room::front_bro_steer(KeyRecord *keys)
 {
-    u32 dpad;
-    s32 dir;
-
     if (entering)
         return;
     if (front->moveMode != 0)
@@ -1416,8 +1397,9 @@ void Room::front_bro_steer(KeyRecord *keys)
 
     if (phase == ROOM_PLAY && !front->busy && keys != NULL)
     {
-        dpad = (keys->held & DPAD_ANY) >> 4;
-        dir = gDpadHeadingTable[dpad];
+        u32 dpad = (keys->held & DPAD_ANY) >> 4;
+        s32 dir = gDpadHeadingTable[dpad];
+
         if (dir != NO_HEADING)
         {
             front_bro_set_heading(dir);
@@ -1544,9 +1526,6 @@ void Room::bro_select_button(u32 idx, s32 count)
 {
     Bro *bro = bros[idx];
     BroButtonState *button = bro->button;
-    const u8 *iconTiles;
-    u32 icon;
-    UnpackJob *icons;
 
     if (bro->leads)
     {
@@ -1563,9 +1542,9 @@ void Room::bro_select_button(u32 idx, s32 count)
     }
 
     button->listPos[!bro->leads] = count;
-    icons = gfx->tiles[4];
-    iconTiles = gButtonIconTiles;
-    icon = bro->button->action;
+    UnpackJob *icons = gfx->tiles[4];
+    const u8 *iconTiles = gButtonIconTiles;
+    u32 icon = bro->button->action;
     dma_copy_or_queue(icons->dst + iconTiles[icon] * TILE_SIZE_4BPP, OBJ_TILES(110 + bro->index * 32),
                       gButtonIconSizes[icon] * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
 }
@@ -1576,9 +1555,6 @@ void Room::bros_stop(u8 stopLead, u8 stopFollower)
     FieldObj *follower = back;
     FieldObj *lead = front;
     s32 dx = 0; /* also the 0 the offsets are cleared with */
-    s32 dy;
-    u32 angle;
-    u8 dir;
 
     if (stopLead != 0)
     {
@@ -1594,13 +1570,14 @@ void Room::bros_stop(u8 stopLead, u8 stopFollower)
         if (together)
         {
             dx = lead->posX - follower->posX;
-            dy = lead->posY - follower->posY;
+            s32 dy = lead->posY - follower->posY;
             if (dx != 0 || dy != 0)
             {
-                angle = arc_tan2(-dy, dx);
+                u32 angle = arc_tan2(-dy, dx);
 
                 /* the angle's top 4 bits (16 sectors) map to a direction 0-7 */
-                dir = gAngleDirTable[(angle << 16) >> 28];
+                u8 dir = gAngleDirTable[(angle << 16) >> 28];
+
                 follower->heading = (dir & 7) << 5;
                 if (follower->state >= OBJ_STATE_TURN_WALK)
                     follower->dir = dir;
@@ -1612,8 +1589,6 @@ void Room::bros_stop(u8 stopLead, u8 stopFollower)
 /* Does what the bro's button shows, for a bro on his own. */
 void Room::bro_press_button(Bro *sub)
 {
-    u32 sfxId;
-
     switch (sub->button->action)
     {
     case BUTTON_JUMP:
@@ -1624,6 +1599,8 @@ void Room::bro_press_button(Bro *sub)
         }
         else
         {
+            u32 sfxId;
+
             sub->animSpeed = sub->sprite->animSpeed = animSpeed;
             sub->jump_at_speed(sub->defaultJumpSpeed, sub->defaultGravity, -1);
             sub->action = ACTION_RISE;
@@ -1698,10 +1675,8 @@ void Room::bro_step_action(Bro *sub)
 
     case BRO_HAMMER_SWING:
     {
-        u8 contact;
-        u32 record;
+        u8 contact = 0;
 
-        contact = 0;
         if (!sub->hasStruck)
             contact = sub->tool_hits_obj(0, entries, entryCount);
 
@@ -1777,7 +1752,7 @@ void Room::bro_step_action(Bro *sub)
         if (sub->action == BRO_HAMMER_SWING)
             break;
 
-        record = sub->sprite->anim;
+        u32 record = sub->sprite->anim;
 
         if (sub->mini)
             record += (sub->sprite->frame == 3) ? 10 : 5;
@@ -2090,8 +2065,6 @@ void Room::front_bro_check_button(u32 animFlag)
  * is chosen. */
 void Room::back_bro_check_button(u32 active)
 {
-    u32 spriteId;
-
     if (!entering && !inTransition && !back->jumpRuns && active != 0 &&
         ((underwater && back->button->action == BUTTON_JUMP && back->action <= BRO_SWIM) ||
          back->action <= ACTION_WALK) &&
@@ -2117,6 +2090,8 @@ void Room::back_bro_check_button(u32 active)
                 }
                 else
                 {
+                    u32 spriteId;
+
                     back->animSpeed = back->sprite->animSpeed = animSpeed;
                     back->jump_at_speed(back->defaultJumpSpeed, back->defaultGravity, back->moveSpeed);
                     back->action = ACTION_RISE;
@@ -2206,21 +2181,17 @@ void Room::back_bro_check_button(u32 active)
  * not used.) */
 void Room::bros_approach()
 {
-    u8 angle;
-    s32 speed;
-    s32 vx;
-    s32 vy;
-
     if (!noCombos && back->button->action == BUTTON_HAMMER)
     {
         /* the direction behind the one in front */
-        angle = (front->dir ^ 4) << 5;
+        u8 angle = (front->dir ^ 4) << 5;
+
         returnX = back->posX / ONE_PIXEL;
         returnY = back->posY / ONE_PIXEL;
-        speed = followDistance;
-        vx = gSineTable[angle] * speed;
+        s32 speed = followDistance;
+        s32 vx = gSineTable[angle] * speed;
         vx = abs(vx);
-        vy = gCosineTable[angle] * speed;
+        s32 vy = gCosineTable[angle] * speed;
         vy = abs(vy);
     }
 
@@ -2334,8 +2305,6 @@ void Room::bros_start_tool_technique()
 bool Room::bro_is_stuck(Bro *sub)
 {
     FieldObj **entry;
-    s32 countA;
-    s32 countB;
     s32 startB;
 
     if (sub->hits_tile())
@@ -2344,7 +2313,7 @@ bool Room::bro_is_stuck(Bro *sub)
     if (boardStart != 0)
     {
         entry = &entries[boardStart];
-        for (countA = boardCount; countA != 0; countA--, entry++)
+        for (s32 countA = boardCount; countA != 0; countA--, entry++)
         {
             if (sub->overlaps_obj(*entry))
                 return true;
@@ -2361,7 +2330,7 @@ bool Room::bro_is_stuck(Bro *sub)
     if (startB > 0)
     {
         entry = &entries[startB];
-        for (countB = barrelCount + rockCount; countB != 0; countB--, entry++)
+        for (s32 countB = barrelCount + rockCount; countB != 0; countB--, entry++)
         {
             if (sub->overlaps_obj(*entry))
                 return true;
@@ -2375,30 +2344,25 @@ bool Room::bro_is_stuck(Bro *sub)
  * learnt; the buzzer sounds if there is no other. */
 void Room::bro_update_button(Bro *bro, u32 list, u32 switchable)
 {
-    BroButtonState *button;
-    s8 *actions;
-    s8 prevAction;
-    u8 advanced;
-    s8 action;
-    u16 learntFlag;
-    u8 sound;
+    BroButtonState *button = bro->button;
+    s8 *actions = button->actionLists[list][button->actionSet];
 
-    button = bro->button;
-    actions = button->actionLists[list][button->actionSet];
     if (actions[0] == -1)
         return;
 
-    prevAction = button->action;
-    advanced = false;
+    s8 prevAction = button->action;
+    u8 advanced = false;
 
     if (!bro->moveMode && !bro->jumpRuns && switchable && test_keys(KEYS_FRONT_SWITCH + (bro->leads ^ 1)) &&
         test_flag(gGameVars->roomFlags, NULL, gButtonSwitchFlags[bro->index * 2 + list]))
     {
+        u16 learntFlag;
+
         do
         {
             button->listPos[list]++;
 
-            action = actions[button->listPos[list]];
+            s8 action = actions[button->listPos[list]];
             if (action == -1)
             {
                 button->listPos[list] = 0;
@@ -2419,7 +2383,8 @@ void Room::bro_update_button(Bro *bro, u32 list, u32 switchable)
 
         if (advanced)
         {
-            sound = gButtonActionSounds[bro->index * 28 + list * 14 + button->action];
+            u8 sound = gButtonActionSounds[bro->index * 28 + list * 14 + button->action];
+
             if (sound != 0)
                 play_sound(sound, -1);
         }
@@ -2436,18 +2401,6 @@ void Room::bros_line_up(u32 backLeads)
 {
     Bro *follower;
     Bro *leader;
-    s32 dx;
-    s32 dy;
-    s32 facing;
-    s32 x;
-    s32 y;
-    s32 stepX;
-    s32 stepY;
-    s32 dist;
-    s32 covered;
-    s32 count;
-    s32 shift;
-    s32 i;
 
     if (!together)
         return;
@@ -2466,11 +2419,12 @@ void Room::bros_line_up(u32 backLeads)
         follower = front;
     }
 
-    dx = leader->posX - follower->posX;
-    dy = leader->posY - follower->posY;
+    s32 dx = leader->posX - follower->posX;
+    s32 dy = leader->posY - follower->posY;
     if (dx != 0 || dy != 0)
     {
-        facing = gAngleDirTable[arc_tan2(-dy, dx) >> 12];
+        s32 facing = gAngleDirTable[arc_tan2(-dy, dx) >> 12];
+
         follower->heading = facing << 5;
         if (follower->state >= OBJ_STATE_TURN_WALK)
             follower->dir = facing;
@@ -2481,21 +2435,21 @@ void Room::bros_line_up(u32 backLeads)
     leader->queuePos = 0;
     leader->queueing = 0;
 
-    x = leader->posX;
-    y = leader->posY;
-    stepX = gDirVectors[(follower->heading >> 5) * 2] / 4;
-    stepY = gDirVectors[(follower->heading >> 5) * 2 + 1] / 4;
-    dist = gSqrt(dx * dx + dy * dy);
+    s32 x = leader->posX;
+    s32 y = leader->posY;
+    s32 stepX = gDirVectors[(follower->heading >> 5) * 2] / 4;
+    s32 stepY = gDirVectors[(follower->heading >> 5) * 2 + 1] / 4;
+    s32 dist = gSqrt(dx * dx + dy * dy);
 
-    covered = 0;
-    count = DIV(followDistance, 64);
-    shift = 0;
+    s32 covered = 0;
+    s32 count = DIV(followDistance, 64);
+    s32 shift = 0;
 
     if (leader->slopeDir == SLOPE_RISES_BACK && follower->slopeDir == SLOPE_RISES_BACK)
         shift = leader->slowdown != 0;
     leader->queuePos = count >> shift;
 
-    for (i = leader->queuePos - 1; i >= 0; i--)
+    for (s32 i = leader->queuePos - 1; i >= 0; i--)
     {
         queue[i].x = x;
         queue[i].y = y;
@@ -2516,13 +2470,6 @@ void Room::bros_extend_trail()
 {
     Bro *mover;
     FieldObj *other;
-    s32 dx;
-    s32 dy;
-    s32 stepX;
-    s32 stepY;
-    s32 x;
-    s32 y;
-    s32 count;
 
     if (!together)
         return;
@@ -2544,8 +2491,10 @@ void Room::bros_extend_trail()
     if (forceQueue || mover->posX != mover->prev.posX || mover->posY != mover->prev.posY ||
         mover->compare_depth(other) < 0)
     {
-        dx = mover->posX - mover->prev.posX;
-        dy = mover->posY - mover->prev.posY;
+        s32 stepY;
+        s32 stepX;
+        s32 dx = mover->posX - mover->prev.posX;
+        s32 dy = mover->posY - mover->prev.posY;
 
         if (dx <= 0)
         {
@@ -2569,10 +2518,10 @@ void Room::bros_extend_trail()
             stepY = 0x40;
         }
 
-        x = mover->prev.posX;
-        y = mover->prev.posY;
+        s32 x = mover->prev.posX;
+        s32 y = mover->prev.posY;
 
-        for (count = (mover->moveSpeed >> mover->slowdown) / 64; count != 0; count--)
+        for (s32 count = (mover->moveSpeed >> mover->slowdown) / 64; count != 0; count--)
         {
             x += stepX;
             y += stepY;
@@ -2618,18 +2567,11 @@ void Room::bros_extend_trail()
  * at once with atOnce. */
 void Room::bros_join(u32 atOnce)
 {
-    FieldObj *follower;
-    Bro *anchor;
-    s32 spotX;
-    s32 spotY;
-    u8 spotAngle;
-    s32 spacing;
-
     if (together)
         return;
 
-    follower = back;
-    anchor = front;
+    FieldObj *follower = back;
+    Bro *anchor = front;
     anchor->solidToBros = 0;
     anchor->touchable = 0;
     anchor->stoppedByBros = 0;
@@ -2638,10 +2580,10 @@ void Room::bros_join(u32 atOnce)
     follower->touchable = 0;
     follower->stoppedByBros = 0;
 
-    spotX = anchor->posX;
-    spotY = anchor->posY;
-    spotAngle = (anchor->dir ^ 4) << 5;
-    spacing = followDistance;
+    s32 spotX = anchor->posX;
+    s32 spotY = anchor->posY;
+    u8 spotAngle = (anchor->dir ^ 4) << 5;
+    s32 spacing = followDistance;
     spotX += gSineTable[spotAngle] * spacing / SINE_ONE;
     spotY -= gCosineTable[spotAngle] * spacing / SINE_ONE;
 
@@ -2677,20 +2619,15 @@ void Room::bros_join(u32 atOnce)
  * fits through? */
 bool Room::front_bro_at_passage(u32 underground)
 {
-    FieldObj *front;
-    s32 facing;
-    s32 x;
-    s32 y;
-    MapTile *tile;
-
-    front = this->front;
-    facing = front->heading >> 5;
+    FieldObj *front = this->front;
+    s32 facing = front->heading >> 5;
     bool straight = !(facing & 1);
+
     if (!straight)
         return false;
 
-    x = front->prev.posX;
-    y = front->prev.posY;
+    s32 x = front->prev.posX;
+    s32 y = front->prev.posY;
 
     switch (facing)
     {
@@ -2708,7 +2645,7 @@ bool Room::front_bro_at_passage(u32 underground)
         break;
     }
 
-    tile = map->tile_at(x / ONE_CELL, y / ONE_CELL);
+    MapTile *tile = map->tile_at(x / ONE_CELL, y / ONE_CELL);
 
     if (underground == 0)
     {
@@ -2829,8 +2766,6 @@ void Room::bros_change_places(s32 mode)
 /* Makes the bro who was behind the leader. */
 void Room::bros_switch_leader()
 {
-    u32 savedMid8;
-
     leader ^= 1;
     changingPlaces = 0;
     together = 1;
@@ -2847,7 +2782,7 @@ void Room::bros_switch_leader()
     back->button->key = B_BUTTON;
     back->button->switchKey = L_BUTTON;
 
-    savedMid8 = front->queuePos;
+    u32 savedMid8 = front->queuePos;
     front->queuePos = back->queuePos;
     back->queuePos = savedMid8;
     front->leads = 1;
@@ -2873,9 +2808,6 @@ void Room::bros_switch_leader()
  * him, otherwise his room is loaded. */
 void Room::switch_bro(s32 mode)
 {
-    s32 camX;
-    s32 camY;
-
     bros_refresh_buttons(1);
     front->busy = 1;
     back->busy = 1;
@@ -2898,8 +2830,8 @@ void Room::switch_bro(s32 mode)
                 floor = back->posZ;
             }
 
-            camX = back->posX / ONE_PIXEL - SCREEN_WIDTH / 2;
-            camY = (back->posY - floor) / 256;
+            s32 camX = back->posX / ONE_PIXEL - SCREEN_WIDTH / 2;
+            s32 camY = (back->posY - floor) / 256;
 
             if (back->jumpFrame != -1)
                 margin = &followBottom;
@@ -2980,27 +2912,22 @@ u8 Room::bro_button_value(u32 broIndex)
 void Room::bros_enter_room()
 {
     s32 speed;
-    s32 moveX;
-    s32 moveY;
-    s32 moveZ;
-    s8 dir;
+    s32 moveX, moveY;
 
     if (pairMove == PAIR_MOVE_SURF && turned)
         return;
 
-    moveZ = 0;
+    s32 moveZ = 0;
     back->hasShadow = front->hasShadow = 0;
 
     if (pairMove == PAIR_MOVE_DASH)
     {
         s32 step = 0x400 >> underwater;
-        s32 count;
-        s32 i;
 
         speed = 0;
-        count = 0;
+        s32 count = 0;
 
-        for (i = 0; i < 16; i++)
+        for (s32 i = 0; i < 16; i++)
         {
             speed += step;
 
@@ -3036,7 +2963,7 @@ void Room::bros_enter_room()
             speed = 0x20;
     }
 
-    dir = enterDir;
+    s8 dir = enterDir;
     switch (dir)
     {
     case DIR8_UP:
@@ -3229,14 +3156,10 @@ void Room::bros_step_entering()
 /* Are the bros still outside the map? There is no floor there. */
 void Room::bros_check_on_map()
 {
-    FieldObj *bro;
-    s32 pixelX;
-    s32 pixelY;
+    FieldObj *bro = front;
+    s32 pixelX = bro->posX / ONE_PIXEL;
+    s32 pixelY = (bro->posY - bro->posZ - bro->zOffset) / ONE_PIXEL;
 
-    bro = front;
-
-    pixelX = bro->posX / ONE_PIXEL;
-    pixelY = (bro->posY - bro->posZ - bro->zOffset) / ONE_PIXEL;
     if (pixelX < 0 || pixelY < 0 || pixelX >= mapWidth || pixelY >= mapHeight)
     {
         front->offMap = 1;
@@ -3332,17 +3255,14 @@ u32 Room::hammer_level()
 /* Colours the hammers of both bros after the best one they have. */
 void Room::set_hammer_color()
 {
-    s32 index;
-    u16 entry;
-    ObjListHead *ctx;
+    s32 index = hammer_level();
 
-    index = hammer_level();
     if (index > 0)
     {
         index--;
 
-        ctx = gActiveObjList;
-        entry = ctx->palSlots[0];
+        ObjListHead *ctx = gActiveObjList;
+        u16 entry = ctx->palSlots[0];
         if ((entry & 0x1FF) == 1 && ((entry >> 9) & 0xF) == 0)
         {
             OBJ_PALETTE(0)[1] = gHammerColors[(gSys.gbPlayer * 3) + index];
@@ -3362,16 +3282,14 @@ void Room::set_hammer_color()
  * stand on and look like. */
 void Room::bros_update()
 {
-    s32 i;
-
     if (phase != ROOM_IDLE)
     {
-        for (i = 2; i < entryCount; i++)
+        for (s32 i = 2; i < entryCount; i++)
             entries[i]->ride_platform(entries);
 
         step_contacts();
         step_entries();
-        for (i = 0; i < 2; i++)
+        for (s32 i = 0; i < 2; i++)
             entries[i]->ride_platform(entries);
 
         if (backApproaches)
@@ -3563,12 +3481,6 @@ void Room::bros_end_pair_move_unstuck(u32 miniOnly)
  * blocks the buttons for it. A button that has just been blocked or freed gets its icon redrawn. */
 void Room::bros_check_buttons()
 {
-    s32 floor;
-    s32 blockBottom;
-    s32 blockTop;
-    MapTile *tile;
-    u32 corner;
-
     if (front->joined)
         return;
 
@@ -3668,9 +3580,11 @@ void Room::bros_check_buttons()
     }
 
     /* not on slopes; and Mario cannot be driven into anything but plain ground */
-    for (corner = 0; corner < 4; corner++)
+    for (u32 corner = 0; corner < 4; corner++)
     {
-        tile = map->map_tile_heights(front->posX + gFrontBroCorners[corner * 2],
+        s32 blockTop, blockBottom;
+        s32 floor;
+        MapTile *tile = map->map_tile_heights(front->posX + gFrontBroCorners[corner * 2],
                                      front->posY + gFrontBroCorners[corner * 2 + 1], &floor, &blockBottom,
                                      &blockTop, false, front->stoppedByTiles != 0);
 
@@ -3711,11 +3625,10 @@ void Room::bros_check_buttons()
     }
     else
     {
-        u8 blockedBy;
-
         /* The button of a bro is blocked if one of the reasons counts for its action; it then gets the
          * cross. */
-        blockedBy = gButtonBlockMasks[front->button->action * 2];
+        u8 blockedBy = gButtonBlockMasks[front->button->action * 2];
+
         front->button->blocked = 0;
 
         if (blockedBy & front->button->blockReasons)
@@ -3844,9 +3757,6 @@ static void bros_halt(Room *room)
 /* High jump: Mario jumps onto Luigi, who throws him up. */
 void Room::bros_start_high_jump()
 {
-    s32 maxHeight;
-    s32 jumpHeight;
-
     bros_halt(this);
     orderSwitched = 0;
     returnX = back->posX / ONE_PIXEL;
@@ -3871,11 +3781,11 @@ void Room::bros_start_high_jump()
     back->joined = front->joined = 1;
 
     /* 32 pixels higher than the other stands */
-    maxHeight = 32;
+    s32 maxHeight = 32;
     if (front->posZ > back->posZ && front->layers & back->layers)
         maxHeight = front->posZ - back->posZ + 32;
 
-    jumpHeight = ((front->posZ + front->zOffset) - (back->posZ + back->zOffset)) / ONE_PIXEL + 32;
+    s32 jumpHeight = ((front->posZ + front->zOffset) - (back->posZ + back->zOffset)) / ONE_PIXEL + 32;
     if (jumpHeight > maxHeight)
         jumpHeight = maxHeight;
 
@@ -3889,11 +3799,9 @@ void Room::bros_start_high_jump()
 /* One frame of the high jump. */
 void Room::bros_step_high_jump()
 {
-    s32 x;
-    s32 y;
+    s32 x, y;
     s32 dy;
     u32 dir;
-    u32 cameDown;
 
     switch (back->action)
     {
@@ -4187,7 +4095,7 @@ void Room::bros_step_high_jump()
         if (back->jumpFrame != -1)
             break;
 
-        cameDown = back->action == BRO_HIGH_JUMP_OFF_DOWN;
+        u32 cameDown = back->action == BRO_HIGH_JUMP_OFF_DOWN;
         back->button->actionSet = front->button->actionSet = ACTIONS_NORMAL;
 
         /* He has jumped down from the other: both stand and are free. */
@@ -4288,9 +4196,7 @@ void Room::bro_start_spit_out(Bro *bro)
 /* For the scripts: what comes out of the bros' shot now. The first shot that flies counts. */
 u32 Room::bros_shot_state()
 {
-    s32 slot;
-
-    for (slot = 0; slot < ROOM_SHOTS; slot++)
+    for (s32 slot = 0; slot < ROOM_SHOTS; slot++)
     {
         if (shots[slot]->active)
         {
@@ -4666,9 +4572,6 @@ void Room::bros_step_water()
 /* Spin jump: Luigi jumps over to Mario and whirls him around. */
 void Room::bros_start_spin_jump()
 {
-    s32 maxHeight;
-    s32 jumpHeight;
-
     bros_stop(1, 1);
     bros_refresh_buttons(1);
     orderSwitched = 0;
@@ -4683,7 +4586,7 @@ void Room::bros_start_spin_jump()
     savedDir = front->dir;
 
     /* 36 pixels higher than the other stands */
-    maxHeight = 36;
+    s32 maxHeight = 36;
 
     if (front->posZ + front->zOffset > back->posZ + back->zOffset)
     {
@@ -4691,7 +4594,7 @@ void Room::bros_start_spin_jump()
             maxHeight = front->posZ - back->posZ + 36;
     }
 
-    jumpHeight = ((front->posZ + front->zOffset) - (back->posZ + back->zOffset)) / ONE_PIXEL + 36;
+    s32 jumpHeight = ((front->posZ + front->zOffset) - (back->posZ + back->zOffset)) / ONE_PIXEL + 36;
     if (jumpHeight > maxHeight)
         jumpHeight = maxHeight;
 
@@ -4705,14 +4608,11 @@ void Room::bros_start_spin_jump()
 /* While the bros spin low enough over the peg they touch they go on turning on it. */
 void Room::bros_spin_onto_peg()
 {
-    s32 brosZ;
-    s32 pegZ;
-
     if (front->action != BRO_SPIN_FLY && front->action != BRO_SPIN_FROM_PEG)
         return;
 
-    brosZ = (front->posZ + front->zOffset) / ONE_PIXEL;
-    pegZ = (entries[front->contactIndex]->posZ + entries[front->contactIndex]->zOffset) / ONE_PIXEL;
+    s32 brosZ = (front->posZ + front->zOffset) / ONE_PIXEL;
+    s32 pegZ = (entries[front->contactIndex]->posZ + entries[front->contactIndex]->zOffset) / ONE_PIXEL;
     if (brosZ + 8 < pegZ)
         return;
     if (brosZ - 8 > pegZ)
@@ -4739,15 +4639,13 @@ void Room::bros_spin_onto_peg()
 /* A whirlwind takes the spinning bros up; it carries them 96 pixels high. */
 void Room::bros_spin_into_whirl()
 {
-    FieldObj *whirlwind;
-
     if ((front->action < BRO_SPIN_READY || front->action > BRO_SPIN_FALL) &&
         front->action != BRO_SPIN_WHIRL_GLIDE)
     {
         return;
     }
 
-    whirlwind = entries[front->contactIndex];
+    FieldObj *whirlwind = entries[front->contactIndex];
     spinEntry = front->contactIndex;
     spinZ = whirlwind->posZ + whirlwind->zOffset + 96 * ONE_PIXEL;
 
@@ -5016,8 +4914,6 @@ void Room::bros_step_spin_jump()
     case BRO_SPIN_WHIRL_GLIDE:
     {
         s32 x;
-        s32 y;
-        s32 dy;
         u32 dir;
 
         if (front->jumpFrame != -1)
@@ -5029,8 +4925,8 @@ void Room::bros_step_spin_jump()
         back->heading = front->heading = savedDir << 5;
         front->update_slowdown(); /* the one behind jumps down behind the other */
         x = back->posX / ONE_PIXEL + gDirVectors[(dir = back->dir, dir ^= 4) * 2] / 16;
-        dy = gDirVectors[dir * 2 + 1];
-        y = back->posY / ONE_PIXEL + (front->slowdown ? dy / 32 : dy / 16);
+        s32 dy = gDirVectors[dir * 2 + 1];
+        s32 y = back->posY / ONE_PIXEL + (front->slowdown ? dy / 32 : dy / 16);
 
         back->jump_to_height(4, BRO_JUMP_GRAVITY >> underwater, walkSpeed);
         back->start_straight_move(MOVE_BY_FRAMES, 0, x, y, 0, underwater ? 14 : 8);
@@ -5068,8 +4964,6 @@ void Room::bros_step_spin_jump()
     case BRO_SPIN_BLOCKED_DOWN:
     case BRO_SPIN_OFF_DOWN:
     {
-        u8 cameDown;
-
         if (!orderSwitched && back->compare_depth(front))
         {
             back->posX = back->prev.posX & ~0xFF;
@@ -5085,7 +4979,7 @@ void Room::bros_step_spin_jump()
         if (back->jumpFrame != -1)
             break;
 
-        cameDown = back->action == BRO_SPIN_OFF_DOWN;
+        u8 cameDown = back->action == BRO_SPIN_OFF_DOWN;
         back->button->actionSet = front->button->actionSet = ACTIONS_NORMAL;
 
         /* He has jumped down from the other: both stand and are free. */
@@ -5211,14 +5105,6 @@ void Room::bros_start_bury()
  * in the save, and it is given to him. */
 void Room::bro_dig_out(Bro *bro)
 {
-    u32 spotIndex;
-    BeanSpot *spot;
-    u32 drop;
-    u16 item;
-    u8 given;
-    u32 count;
-    u32 tableHigh;
-
     bros_stop(1, 1);
     bro->underground = 0;
     bro->passesHardFloor = 1;
@@ -5245,16 +5131,17 @@ void Room::bro_dig_out(Bro *bro)
     if (fastMoves)
         return;
 
-    spotIndex = find_bean_spot(bro);
+    u32 spotIndex = find_bean_spot(bro);
     if (spotIndex != -1 && !(spotIndex & BEAN_SPOT_NEAR))
     {
-        spot = &beanSpots[spotIndex];
+        BeanSpot *spot = &beanSpots[spotIndex];
+
         spot->dug = 1;
-        tableHigh = spot->def->drops[1] << 8;
-        drop = drop_roll(spot->def->drops[0] | tableHigh, spot->def->kind, bro->index);
-        item = drop & 0xF;
-        given = (drop >> 4) & 1;
-        count = (drop >> 5) & 0x7F;
+        u32 tableHigh = spot->def->drops[1] << 8;
+        u32 drop = drop_roll(spot->def->drops[0] | tableHigh, spot->def->kind, bro->index);
+        u16 item = drop & 0xF;
+        u8 given = (drop >> 4) & 1;
+        u32 count = (drop >> 5) & 0x7F;
 
         show_popup(spot->tileX * ONE_CELL + 8 * ONE_PIXEL, spot->tileY * ONE_CELL - 8 * ONE_PIXEL,
                    spot->tileZ << 11, 12 * ONE_PIXEL, item, given, true);
@@ -5467,10 +5354,6 @@ void Room::bros_step_bury()
         case BRO_BURIED_JUMP_BLOCKED_DOWN:
         case BRO_BURIED_JUMP_OFF_DOWN:
         {
-            FieldObj *front;
-            FieldObj *back;
-            s32 speed;
-
             if (this->back->zOffset > 0 && this->back->prev.standingOn == -1)
                 break;
 
@@ -5480,9 +5363,9 @@ void Room::bros_step_bury()
             this->back->state = OBJ_STATE_TURN_WALK;
             this->back->end_move();
 
-            back = this->back;
-            front = this->front;
-            speed = 0x100 >> underwater;
+            FieldObj *back = this->back;
+            FieldObj *front = this->front;
+            s32 speed = 0x100 >> underwater;
             back->moveSpeed = front->moveSpeed = speed;
             back->walkSpeed = front->walkSpeed = speed;
 
@@ -5752,10 +5635,6 @@ void Room::bros_step_barrel_ride()
     {
     case BRO_HAMMER_SWING:
     {
-        u32 anim;
-        u32 frame;
-        u32 stopAnim;
-
         if (!back->tool_hits_obj(TOOL_HAMMER, entries, entryCount))
         {
             if (back->tool_hits_tile(TOOL_HAMMER))
@@ -5774,9 +5653,9 @@ void Room::bros_step_barrel_ride()
             break;
 
         /* the hammer comes back from where it is: high up in frame 3, else on the ground */
-        anim = back->sprite->anim;
-        frame = back->sprite->frame;
-        stopAnim = anim + 5;
+        u32 anim = back->sprite->anim;
+        u32 frame = back->sprite->frame;
+        u32 stopAnim = anim + 5;
 
         if (frame == 3)
             stopAnim += 5;
@@ -5804,13 +5683,10 @@ void Room::bros_step_barrel_ride()
     case BRO_HAND_CHARGE:
         if (back->counter < HAND_CHARGE_FRAMES)
         {
-            const GlowStep *step;
-            u32 i;
-
             back->counter++;
-            step = gBarrelHandChargeSteps;
 
-            for (i = 0; i < 4; i++, step++)
+            const GlowStep *step = gBarrelHandChargeSteps;
+            for (u32 i = 0; i < 4; i++, step++)
             {
                 if (step->frame == back->counter)
                 {
@@ -6052,11 +5928,6 @@ void Room::bros_start_resize()
 /* Luigi jumps to mini Mario to pick him up. */
 void Room::bros_start_mini_jump()
 {
-    s32 maxHeight;
-    s32 frontZ;
-    s32 backZ;
-    s32 jumpHeight;
-
     bros_halt(this);
     orderSwitched = 0;
     returnX = back->posX / ONE_PIXEL;
@@ -6080,13 +5951,13 @@ void Room::bros_start_mini_jump()
     back->joined = front->joined = 1;
 
     /* 48 pixels higher than the other stands */
-    maxHeight = 48;
-    frontZ = front->posZ + front->zOffset;
-    backZ = back->posZ + back->zOffset;
+    s32 maxHeight = 48;
+    s32 frontZ = front->posZ + front->zOffset;
+    s32 backZ = back->posZ + back->zOffset;
     if (frontZ > backZ && (front->layers & back->layers) != 0)
         maxHeight = frontZ - backZ + 48;
 
-    jumpHeight = ((front->posZ + front->zOffset) - (back->posZ + back->zOffset)) / ONE_PIXEL + 48;
+    s32 jumpHeight = ((front->posZ + front->zOffset) - (back->posZ + back->zOffset)) / ONE_PIXEL + 48;
     if (jumpHeight > maxHeight)
         jumpHeight = maxHeight;
 
@@ -6138,10 +6009,8 @@ void Room::bros_step_mini()
         case BRO_MINI_JUMP:
             if (back->speedZ < 0 && ((back->objContact & OBJ_ABOVE) || (back->tileContact & TILE_ABOVE)))
             {
-                u16 frames;
-
                 back->action = front->action = BRO_MINI_JUMP_BLOCKED_DOWN;
-                frames = back->moveTime;
+                u16 frames = back->moveTime;
                 back->end_move();
                 back->start_straight_move(MOVE_BY_FRAMES, 0, returnX, returnY, 0, frames);
                 back->set_sprite(BRO_SPRITE_LUIGI);
@@ -6556,7 +6425,6 @@ void Room::bros_start_dash()
 void Room::bros_step_dash()
 {
     u32 moved = 0;
-    u32 change;
 
     if (entering)
     {
@@ -6668,19 +6536,18 @@ void Room::bros_step_dash()
             back->jumpFrame = front->jumpFrame;
     }
 
-    change = DASH_GOES_ON;
+    u32 change = DASH_GOES_ON;
 
     switch (back->action)
     {
     case BRO_DASH_CHARGE:
         if (timer < HAND_CHARGE_FRAMES)
         {
-            ComboGlowStep *step;
             u32 i;
 
             timer++;
-            step = gDashChargeSteps;
 
+            ComboGlowStep *step = gDashChargeSteps;
             for (i = 0; i < 4; i++, step++)
             {
                 if (step->frame == timer)
@@ -7097,8 +6964,6 @@ void Room::bros_start_sync()
 /* One frame of walking in step. */
 void Room::bros_step_sync()
 {
-    s32 change;
-
     if (phase > ROOM_ENTER)
     {
         if (front->action >= BRO_SYNC_STAND && front->action <= BRO_SYNC_WALK &&
@@ -7148,8 +7013,7 @@ void Room::bros_step_sync()
         /* what stops one of them holds the other back as far; first the one who walks in front */
         Bro *first;
         Bro *second;
-        s32 x;
-        s32 y;
+        s32 x, y;
 
         if (back->action == BRO_SYNC_FALL || back->action > BRO_SYNC_FOLLOW)
         {
@@ -7194,7 +7058,7 @@ void Room::bros_step_sync()
         mark_link(back);
     }
 
-    change = SYNC_GOES_ON;
+    s32 change = SYNC_GOES_ON;
 
     switch (front->action)
     {
@@ -7251,12 +7115,11 @@ void Room::bros_step_sync()
         case BRO_SYNC_CHARGE:
             if (timer < HAND_CHARGE_FRAMES)
             {
-                GlowStep *step;
                 u32 i;
 
                 timer++;
-                step = gSyncChargeSteps;
 
+                GlowStep *step = gSyncChargeSteps;
                 for (i = 0; i < 4; i++, step++)
                 {
                     if (step->frame == timer)
@@ -7307,7 +7170,6 @@ void Room::bros_step_sync()
 
         case BRO_SYNC_FLAME:
         {
-            FieldObj **entry;
             s32 i;
 
             if (back->attached->anim != GLOW_THROWN)
@@ -7329,7 +7191,7 @@ void Room::bros_step_sync()
             back->onTileCorners = back->hits_tile();
             back->airborne = back->onTileCorners;
 
-            entry = &entries[2];
+            FieldObj **entry = &entries[2];
             for (i = 0; i < entryCount - 2; i++, entry++)
             {
                 if (back->overlaps_obj(*entry))
@@ -7541,14 +7403,13 @@ void Room::bros_step_squash()
         (back->action >= BRO_SQUASH_MARIO_SWING && back->action <= BRO_SQUASH_MARIO_RECOVER))
     {
         u8 flatBro = front->index;
-        s32 ownHeight;
         s32 frames = SQUASH_FRAMES;
         SquashSize *sizes = gSquashLuigiSizes;
 
         if (flatBro == 0)
             sizes = gSquashMarioSizes;
 
-        ownHeight = LUIGI_HEIGHT;
+        s32 ownHeight = LUIGI_HEIGHT;
         if (flatBro == 0)
             ownHeight = MARIO_HEIGHT;
 
@@ -7677,12 +7538,10 @@ void Room::bros_step_squash()
     case BRO_SQUASH_LUIGI_TURN:
     case BRO_SQUASH_MARIO_TURN:
     {
-        s32 jumpFrame;
-
         front->step_jump();
         front->check_move_end();
         front->settle_on_floor(entries, false, false);
-        jumpFrame = front->jumpFrame;
+        s32 jumpFrame = front->jumpFrame;
         if (jumpFrame != -1)
             break;
 
@@ -7828,18 +7687,16 @@ void Room::bros_step_burn()
         if (timer < HAND_CHARGE_FRAMES)
         {
             const ComboGlowStep *step;
-            s32 i;
-            s32 count;
 
             timer++;
-            count = 4;
+            s32 count = 4;
 
             if (back->action == BRO_BURN_LUIGI_CHARGE)
                 step = gBurnChargeSteps;
             else
                 step = gZapChargeSteps;
 
-            for (i = 0; i < count; i++, step++)
+            for (s32 i = 0; i < count; i++, step++)
             {
                 if (step->frame == timer)
                 {
@@ -8072,18 +7929,16 @@ void Room::bros_step_hand_no_effect()
         if (timer < HAND_CHARGE_FRAMES)
         {
             const ComboGlowStep *step;
-            s32 i;
-            s32 count;
 
             timer++;
-            count = 4;
+            s32 count = 4;
 
             if (back->action == BRO_BURN_LUIGI_CHARGE)
                 step = gIdleBurnChargeSteps;
             else
                 step = gIdleHandChargeSteps;
 
-            for (i = 0; i < count; i++, step++)
+            for (s32 i = 0; i < count; i++, step++)
             {
                 if (step->frame == timer)
                 {
@@ -8247,10 +8102,8 @@ void Room::bros_ready_surf()
 /* The whirlpool they touch pulls the bros in. */
 void Room::bros_surf_into_whirlpool(u8 leavesRoom)
 {
-    FieldObj *whirlpool;
-
     back->action = front->action = BRO_SURF_TO_WHIRLPOOL;
-    whirlpool = entries[front->contactIndex];
+    FieldObj *whirlpool = entries[front->contactIndex];
     front->start_straight_move(MOVE_BY_SPEED, 0, whirlpool->posX / ONE_PIXEL, whirlpool->posY / ONE_PIXEL, 0,
                                2 * ONE_PIXEL);
     leavesByWhirlpool = leavesRoom;
@@ -8288,15 +8141,6 @@ void Room::bros_end_surf()
 /* One frame of surfing (BRO_SURF and on). */
 void Room::bros_step_surf()
 {
-    s32 i;
-    s32 oldTurn;
-    u8 stoppedSides;
-    WhirlpoolExit *way;
-    s32 x;
-    s32 y;
-    u8 heading;
-    s32 distance;
-
     if (back->button->actionSet == ACTIONS_SURF_READY)
     {
         if (back->jumpFrame >= 0)
@@ -8323,6 +8167,12 @@ void Room::bros_step_surf()
 
         if (phase >= ROOM_PLAY)
         {
+            s32 distance;
+            u8 heading;
+            s32 y;
+            s32 x;
+            WhirlpoolExit *way;
+
             switch (back->action)
             {
             case BRO_SURF_SET_OUT:
@@ -8482,7 +8332,7 @@ void Room::bros_step_surf()
                     if (turnAngle < 0)
                         turnSpeed = -turnSpeed;
 
-                    oldTurn = turned;
+                    s32 oldTurn = turned;
                     turned += turnSpeed;
                     front->heading = turnFrom + turned / 256;
 
@@ -8760,7 +8610,7 @@ void Room::bros_step_surf()
             s32 zOffset = front->zOffset;
 
             front->zOffset = 0;
-            stoppedSides = front->stop_at_tiles();
+            u8 stoppedSides = front->stop_at_tiles();
             front->zOffset = zOffset;
 
             if (back->action == BRO_SURF && stoppedSides != 0)
@@ -8773,13 +8623,10 @@ void Room::bros_step_surf()
 
                         if (front->dir == DIR8_UP || front->dir == DIR8_LEFT || front->dir == DIR8_RIGHT)
                         {
-                            s32 tileY;
-
                             s32 tileX =
                                 front->posX +
                                 (front->dir == DIR8_RIGHT ? front->tileBoxWidth : -front->tileBoxWidth) / 2;
-
-                            tileY = front->posY + front->boxOfsY - front->tileBoxDepth;
+                            s32 tileY = front->posY + front->boxOfsY - front->tileBoxDepth;
 
                             switch (front->dir)
                             {
@@ -8798,7 +8645,7 @@ void Room::bros_step_surf()
                             tileX = (tileX + ONE_PIXEL - 1) & ~0xFF;
                             tileY = (tileY + ONE_PIXEL - 1) & ~0xFF;
 
-                            for (i = 2; i != 0; i--)
+                            for (s32 i = 2; i != 0; i--)
                             {
                                 MapTile *tile = map->tile_at(tileX / ONE_CELL, tileY / ONE_CELL);
 

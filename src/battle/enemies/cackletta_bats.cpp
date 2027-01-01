@@ -31,6 +31,7 @@ static void bat_middle_start(Actor *obj);
 static void cackletta_bats_start(Actor *obj);
 static void cackletta_bats_dissolve(Actor *obj);
 static void cackletta_bats_end(Actor *obj);
+
 static void bat_mario_hover(Actor *obj);
 static void bat_mario_near(Actor *obj);
 static void bat_mario_leave(Actor *obj);
@@ -46,11 +47,6 @@ static void bat_middle_leave(Actor *obj);
  * the time to the next bat that flies between them. */
 static void cackletta_bats_prepare(Actor *obj)
 {
-    s32 period;
-    s32 phase;
-    s32 half;
-    s32 phaseB;
-
     if (obj->sprite->animDone)
     {
         sprite_hide(obj->sprite);
@@ -62,11 +58,11 @@ static void cackletta_bats_prepare(Actor *obj)
             obj->arrived = 0;
         }
 
-        period = rand_below(20, mt19937_next()) + 70;
-        phase = rand_below(period, mt19937_next());
+        s32 period = rand_below(20, mt19937_next()) + 70;
+        s32 phase = rand_below(period, mt19937_next());
         obj->pos.vx = ((rand_below(1, mt19937_next()) + 3) << 8) | (period - phase);
-        half = period / 2;
-        phaseB = phase - half;
+        s32 half = period / 2;
+        s32 phaseB = phase - half;
 
         if (phase < half)
             phaseB = phase + half;
@@ -82,8 +78,6 @@ static void cackletta_bats_send(Actor *obj)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    Actor *shot;
-    s32 delay;
 
     path_advance_flagged(obj);
 
@@ -96,13 +90,13 @@ static void cackletta_bats_send(Actor *obj)
         else if (obj->pos.vx & 0xFF00)
         {
             obj->pos.vx -= 0x100;
-            delay = rand_below(20, mt19937_next()) + 70;
+            s32 delay = rand_below(20, mt19937_next()) + 70;
             obj->pos.vx = delay + obj->pos.vx;
 
             delay = rand_below(15, mt19937_next()) + 35;
             obj->pos.vz = delay + obj->pos.vz;
             obj->target = mario;
-            shot = actor_spawn_child(obj, FX_SPRITE_BAT, NULL);
+            Actor *shot = actor_spawn_child(obj, FX_SPRITE_BAT, NULL);
             shot->state = bat_mario_start;
             shot->state(shot);
         }
@@ -114,13 +108,13 @@ static void cackletta_bats_send(Actor *obj)
         else if (obj->pos.vy & 0xFF00)
         {
             obj->pos.vy -= 0x100;
-            delay = rand_below(20, mt19937_next()) + 70;
+            s32 delay = rand_below(20, mt19937_next()) + 70;
             obj->pos.vy = delay + obj->pos.vy;
 
             delay = rand_below(15, mt19937_next()) + 35;
             obj->pos.vz = delay + obj->pos.vz;
             obj->target = luigi;
-            shot = actor_spawn_child(obj, FX_SPRITE_BAT, NULL);
+            Actor *shot = actor_spawn_child(obj, FX_SPRITE_BAT, NULL);
             shot->state = bat_luigi_start;
             shot->state(shot);
         }
@@ -131,10 +125,11 @@ static void cackletta_bats_send(Actor *obj)
         }
         else if (obj->pos.vx != 0 && obj->pos.vy != 0)
         {
-            delay = rand_below(15, mt19937_next()) + 35;
+            s32 delay = rand_below(15, mt19937_next()) + 35;
+
             obj->pos.vz = delay + obj->pos.vz;
             obj->target = NULL;
-            shot = actor_spawn_child(obj, FX_SPRITE_BAT, NULL);
+            Actor *shot = actor_spawn_child(obj, FX_SPRITE_BAT, NULL);
             shot->state = bat_middle_start;
             shot->state(shot);
         }

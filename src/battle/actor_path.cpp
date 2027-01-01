@@ -52,13 +52,14 @@ static void hero_jump_wait_landing(Actor *obj)
 bool path_step(Actor *obj)
 {
     s32 progress = obj->progress + (obj->motionStart * obj->motionSpeed) / 256;
-    s32 height;
 
     obj->timer = obj->progress;
     obj->progress = progress;
 
     if (progress < PATH_END && obj->motionStart != 0)
     {
+        s32 height;
+
         obj->pos.x = ((obj->targetX >> 16) * progress + (s16)obj->targetX * (PATH_END - progress)) / 64;
         obj->pos.y = ((obj->targetY >> 16) * progress + (s16)obj->targetY * (PATH_END - progress)) / 64;
 
@@ -187,13 +188,7 @@ void path_set_speed(Actor *obj, u32 speed)
  * measured along the ground and over the peak. */
 void path_set_jump_speed(Actor *obj, u32 speed)
 {
-    s32 outA;
-    s32 outB;
-    s32 dx;
-    s32 dy;
-    s32 sum;
-    s32 root;
-
+    s32 outA, outB;
     s32 lo = (s16)obj->targetZ * ONE_PIXEL;
     s32 hi = (obj->targetZ >> 16) * ONE_PIXEL;
     s32 peak = obj->arcHeight;
@@ -201,14 +196,14 @@ void path_set_jump_speed(Actor *obj, u32 speed)
     peak = obj->arcHeight = arc_through_peak(&outA, &outB, lo, hi, peak * ONE_PIXEL);
     s32 toX = obj->targetX >> 16;
     s16 fromX = obj->targetX;
-    dx = toX - fromX;
+    s32 dx = toX - fromX;
 
     s32 toY = obj->targetY >> 16;
     s16 fromY = obj->targetY;
-    dy = toY - fromY;
+    s32 dy = toY - fromY;
 
-    sum = DIV(((outA * (peak - (s16)obj->targetZ)) / 64) * outA, outB * (outB / 64));
-    root = gSqrt(dx * dx + dy * dy + sum * sum);
+    s32 sum = DIV(((outA * (peak - (s16)obj->targetZ)) / 64) * outA, outB * (outB / 64));
+    s32 root = gSqrt(dx * dx + dy * dy + sum * sum);
     obj->motionStart = root != 0 ? DIV(speed * 64 + root / 2, root) : PATH_END;
     obj->arrived = 0;
     obj->dhStep = outA;

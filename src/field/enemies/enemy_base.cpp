@@ -23,12 +23,9 @@
 
 struct Box6
 {
-    s16 left;
-    s16 right;
-    s16 top;
-    s16 bottom;
-    s16 zTop;
-    s16 zBottom;
+    s16 left, right;
+    s16 top, bottom;
+    s16 zTop, zBottom;
 };
 
 /* What enemy_dirs_to returns: the bits of the sides that lead towards the bro */
@@ -420,25 +417,19 @@ void vec3_set_int(s32 x, s32 y, s32 z, s32 *out)
 
 void vec2_add_int(s32 *a, s32 *b, s32 *out)
 {
-    s32 i;
-
-    for (i = 0; i < 2; i++)
+    for (s32 i = 0; i < 2; i++)
         out[i] = a[i] + b[i];
 }
 
 void vec3_add_int(s32 *a, s32 *b, s32 *out)
 {
-    s32 i;
-
-    for (i = 0; i < 3; i++)
+    for (s32 i = 0; i < 3; i++)
         out[i] = a[i] + b[i];
 }
 
 void vec2_sub_int(s32 *a, s32 *b, s32 *out)
 {
-    s32 i;
-
-    for (i = 0; i < 2; i++)
+    for (s32 i = 0; i < 2; i++)
         out[i] = a[i] - b[i];
 }
 
@@ -451,17 +442,13 @@ void vec3_sub_int(Vec3 *a, Vec3 *b, Vec3 *out)
 
 void vec2_scale_int(s32 *src, s32 scale, s32 *dst)
 {
-    s32 i;
-
-    for (i = 0; i < 2; i++)
+    for (s32 i = 0; i < 2; i++)
         dst[i] = src[i] * scale;
 }
 
 void vec3_scale_int(s32 *src, s32 scale, s32 *dst)
 {
-    s32 i;
-
-    for (i = 0; i < 3; i++)
+    for (s32 i = 0; i < 3; i++)
         dst[i] = src[i] * scale;
 }
 
@@ -526,18 +513,14 @@ void vec3_from_fx8(s32 *v, s32 *out)
 
 void vec2_to_fx8(s32 *src, s32 *dst)
 {
-    s32 i;
-
-    for (i = 0; i < 2; i++)
+    for (s32 i = 0; i < 2; i++)
         dst[i] = src[i] << 8;
 }
 
 /* Whole numbers to 24.8 fixed point and back. */
 void vec3_to_fx8(s32 *src, s32 *dst)
 {
-    s32 i;
-
-    for (i = 0; i < 3; i++)
+    for (s32 i = 0; i < 3; i++)
         dst[i] = src[i] << 8;
 }
 
@@ -552,10 +535,9 @@ void vec2_normalize_fx8(s32 *vec, s32 *unit)
 /* Scales v to the length 1.0 in 24.8 fixed point. */
 void vec3_normalize_fx8(s32 *v, s32 *out)
 {
-    s32 i;
     s32 length = gSqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
 
-    for (i = 0; i < 3; i++)
+    for (s32 i = 0; i < 3; i++)
         out[i] = (v[i] << 8) / length;
 }
 
@@ -617,9 +599,8 @@ bool enemy_cell_blocks(Room *room, s32 x, s32 y, s32 z, s32 span, u8 dir, u16 *h
     s32 floorZ;
     s32 stepZ;
     s32 ceilZ;
-    MapTile *tile;
+    MapTile *tile = room->map->map_tile_heights(x, y, &floorZ, &stepZ, &ceilZ, true, dir != 0);
 
-    tile = room->map->map_tile_heights(x, y, &floorZ, &stepZ, &ceilZ, true, dir != 0);
     if (hitFlags != NULL && (tile->kind == TILE_KIND_HARD || tile->kind == TILE_KIND_SHOTS_PASS))
         *hitFlags |= 1;
 
@@ -810,24 +791,20 @@ s8 enemy_wander_straight(FieldObj *enemy, u16 dist, s32 speed)
     s32 step = dist * ONE_PIXEL;
     s8 dir = 0;
     s8 dirs[4];
-    s32 left;
-    s32 up;
-    s32 right;
-    s32 down;
+    s32 left = x - step;
 
-    left = x - step;
     if (left > *edge++ * ONE_CELL)
         dirs[dir++] = GO_LEFT;
 
-    up = y - step;
+    s32 up = y - step;
     if (up > *edge++ * ONE_CELL)
         dirs[dir++] = GO_UP;
 
-    right = x + step;
+    s32 right = x + step;
     if (right < *edge++ * ONE_CELL)
         dirs[dir++] = GO_RIGHT;
 
-    down = y + step;
+    s32 down = y + step;
     if (down < *edge * ONE_CELL)
         dirs[dir++] = GO_DOWN;
     if (dir == 0)
@@ -1135,26 +1112,19 @@ static u8 enemy_dirs_to(FieldObj *enemy, FieldObj *other, u16 margin, s8 chanceX
                         u16 boxIndex)
 {
     s16 box[BOX_SIZE];
-    s32 left;
-    s32 right;
-    s32 top;
-    s32 bottom;
-    s32 step;
     u16 dirs;
-    s8 roll;
     const void *params = enemy->ai.tables[AI_PARAMS];
     const void *sensor = enemy->ai.tables[AI_SENSOR];
     s32 x = enemy->posX;
     s32 y = enemy->posY;
+    s32 step = margin * ONE_PIXEL;
+    s8 roll = rand_below(100, mt19937_next());
 
-    step = margin * ONE_PIXEL;
-    roll = rand_below(100, mt19937_next());
     enemy_load_box(box, enemy, boxFlags, boxIndex);
-
-    left = box[BOX_LEFT] * ONE_PIXEL;
-    right = box[BOX_RIGHT] * ONE_PIXEL;
-    top = box[BOX_TOP] * ONE_PIXEL;
-    bottom = box[BOX_BOTTOM] * ONE_PIXEL;
+    s32 left = box[BOX_LEFT] * ONE_PIXEL;
+    s32 right = box[BOX_RIGHT] * ONE_PIXEL;
+    s32 top = box[BOX_TOP] * ONE_PIXEL;
+    s32 bottom = box[BOX_BOTTOM] * ONE_PIXEL;
     dirs = 0;
 
     if (roll < chanceX)

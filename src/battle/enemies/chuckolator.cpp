@@ -42,11 +42,13 @@ static void chuckolator_charge_slide(Actor *obj);
 static void chuckolator_charge_go_home(Actor *obj);
 static void chuckolator_wave_wait_home(Actor *obj);
 static void chuckolator_wave_caught(Actor *obj);
+
 static void chuckolator_shoot_start(Actor *obj);
 static void chuckolator_shoot_raise(Actor *obj);
 static void chuckolator_shoot_aim(Actor *obj);
 static void chuckolator_wave_roll_home(Actor *obj);
 static void chuckolator_shoot_end(Actor *obj);
+
 static void chuckolator_shot_pass(Actor *obj);
 static void chuckolator_shot_gone(Actor *obj);
 static void chuckolator_charge_start(Actor *obj);
@@ -58,8 +60,6 @@ static s32 chuckolator_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
 
 void chuckolator_wave_walk_home(Actor *obj)
 {
-    Actor *child;
-
     if (--obj->timer <= 0)
     {
         effect_spawn_at(EFFECT_CHUCKOLATOR_STEP, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
@@ -73,19 +73,19 @@ void chuckolator_wave_walk_home(Actor *obj)
 
         if (obj->work[VELOCITY_Y] != 0)
         {
-            child = actor_spawn(obj->part, SPRITE_CHUCKOLATOR_WAVE, 1, obj->baseY / ONE_PIXEL + 2,
-                                obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
-            obj->child = child;
+            Actor *child = actor_spawn(obj->part, SPRITE_CHUCKOLATOR_WAVE, 1, obj->baseY / ONE_PIXEL + 2,
+                                       obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
 
+            obj->child = child;
             child->shadow = 4;
             child->hitOnce = obj->hitOnce;
             child->skipHurt = obj->skipHurt;
+
             child->onEnd = actor_end_attack;
             child->attack = obj->attack;
             child->target = obj->target;
             child->targetX = obj->baseX;
             child->drawGroup = obj->drawGroup;
-
             child->state = chuckolator_wave_roll_home;
             obj->state = chuckolator_wave_wait_home;
         }
@@ -116,12 +116,10 @@ static void chuckolator_wave_start(Actor *obj)
 /* u.dx, dy and dh: the point as far behind the hero as the muzzle is in front. */
 static void chuckolator_shoot_fire(Actor *obj)
 {
-    Actor *child;
-    s32 pastX;
-    s32 pastY;
-
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
+        Actor *child;
+
         if (obj->work[TURN_SIDE] == PARTY_MARIO)
         {
             sprite_set_action(obj, obj->work[TURN_ACTION] + SHOOT_FIRES_AT_MARIO, SAME_SPRITE, 0);
@@ -172,8 +170,8 @@ static void chuckolator_shoot_fire(Actor *obj)
         start_motion(child);
 
         child->state = chuckolator_shot_pass;
-        pastY = obj->target->part->homeY - child->baseY;
-        pastX = obj->target->part->homeX - child->baseX;
+        s32 pastY = obj->target->part->homeY - child->baseY;
+        s32 pastX = obj->target->part->homeX - child->baseX;
 
         child->dh = child->baseZ / ONE_PIXEL;
         child->dy = (obj->target->part->homeY + pastY) / ONE_PIXEL;

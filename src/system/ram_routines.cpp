@@ -8,8 +8,6 @@
 u8 *math_routines_init(u8 *buf)
 {
     u8 *dst;
-    u32 blockSize;
-    u8 *start;
 
     if (buf == NULL)
     {
@@ -18,8 +16,8 @@ u8 *math_routines_init(u8 *buf)
     }
 
     dst = (u8 *)(((u32)buf + 3) & -4);
-    start = math_routines;
-    blockSize = math_routines_end - start;
+    u8 *start = math_routines;
+    u32 blockSize = math_routines_end - start;
     CpuCopy32(start, dst, blockSize);
     gSqrt = (s32 (*)(s32))dst;
     dst += blockSize;
@@ -44,8 +42,6 @@ u8 vcount_store(u8 *scanline)
 u8 *mem_routines_init(u8 *buf)
 {
     u8 *copy;
-    u32 routineSize;
-    u8 *start;
 
     if (buf == NULL)
     {
@@ -54,8 +50,8 @@ u8 *mem_routines_init(u8 *buf)
     }
 
     copy = (u8 *)(((u32)buf + 3) & -4);
-    start = mem_routines;
-    routineSize = mem_routines_end - start;
+    u8 *start = mem_routines;
+    u32 routineSize = mem_routines_end - start;
     CpuCopy16(start, copy, routineSize);
     gMemFill = (void (*)(u32, void *, u32))copy;
     copy += routineSize;

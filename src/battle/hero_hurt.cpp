@@ -141,10 +141,10 @@ void hero_ko_lie(TaskNode *task)
 /* Once the bro has hit the ground he collapses. */
 void hero_dropped_fall(Actor *obj)
 {
-    u32 anim;
-
     if (path_step(obj) == 0)
     {
+        u32 anim;
+
         if (obj->part->id == PART_ID_MARIO)
             anim = SPRITE_MARIO_KO;
         else

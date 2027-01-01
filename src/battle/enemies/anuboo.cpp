@@ -61,6 +61,7 @@ static void anuboo_beam_series_walk(Actor *obj);
 static void anuboo_beam_series_arrive(Actor *obj);
 static void anuboo_beam_series_point(Actor *obj);
 static void anuboo_beam_series_ready(Actor *obj);
+
 static void anuboo_beam_start(Actor *obj);
 static void anuboo_beam_charge(Actor *obj);
 static void anuboo_beam_wait(Actor *obj);
@@ -71,15 +72,14 @@ static void anuboo_beam_hit(Actor *obj);
 /* The beam: a head and 12 pictures on the line from the Anuboo to the hero. */
 static void anuboo_beam_shoot(Actor *obj)
 {
-    Actor *child;
     SpriteNode *nextLink;
-    ActorPart *heroPart;
 
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, ANUBOO_SHOOTS, SAME_SPRITE, 0);
-        child = actor_spawn(obj->part, SPRITE_ANUBOO_BEAM, obj->pos.x / ONE_PIXEL - 8, obj->pos.y / ONE_PIXEL,
-                            obj->pos.z / ONE_PIXEL + 24, obj->sprite->flipX, 1);
+        Actor *child =
+            actor_spawn(obj->part, SPRITE_ANUBOO_BEAM, obj->pos.x / ONE_PIXEL - 8, obj->pos.y / ONE_PIXEL,
+                        obj->pos.z / ONE_PIXEL + 24, obj->sprite->flipX, 1);
         obj->child = child;
 
         child->dx = 0;
@@ -114,7 +114,7 @@ static void anuboo_beam_shoot(Actor *obj)
         nextLink->next = NULL;
         child->state = anuboo_beam_grow;
 
-        heroPart = obj->target->part;
+        ActorPart *heroPart = obj->target->part;
         obj->targetX = heroPart->homeX;
         obj->targetY = heroPart->homeY;
         obj->targetZ = heroPart->homeZ;
@@ -132,28 +132,15 @@ static s32 anuboo_beam_place(Actor *obj)
     /* Lays the nodes between the start and the front of the beam and turns the sprite that way. length
      * becomes the whole length while the beam still grows; once it has arrived (child is the hit actor) it is
      * not set. */
-    Actor *tmpl;
     SpriteNode *node;
-    s32 fromX;
-    s32 fromY;
-    s32 fromH;
-    s32 toX;
-    s32 toY;
+    s32 toX, toY;
     s32 toH;
-    s32 dx;
-    s32 dy;
-    s32 len;
-    s32 cosScaled;
-    s32 sinScaled;
-    s32 startX;
-    s32 startY;
-    s32 startH;
     s32 odd;
 
-    tmpl = &obj->part->body;
-    fromX = obj->targetX / ONE_PIXEL;
-    fromY = obj->targetY / ONE_PIXEL;
-    fromH = obj->targetZ / ONE_PIXEL;
+    Actor *tmpl = &obj->part->body;
+    s32 fromX = obj->targetX / ONE_PIXEL;
+    s32 fromY = obj->targetY / ONE_PIXEL;
+    s32 fromH = obj->targetZ / ONE_PIXEL;
 
     if (obj->child != NULL)
     {
@@ -170,11 +157,11 @@ static s32 anuboo_beam_place(Actor *obj)
 
     world_to_screen(&fromX, &fromY, &fromH, 0);
     world_to_screen(&toX, &toY, &toH, 0);
-    dx = fromX - toX;
-    dy = fromY - toY;
-    len = gSqrt(dx * dx + dy * dy);
-    cosScaled = DIV(dx << 8, len);
-    sinScaled = DIV(dy << 8, len);
+    s32 dx = fromX - toX;
+    s32 dy = fromY - toY;
+    s32 len = gSqrt(dx * dx + dy * dy);
+    s32 cosScaled = DIV(dx << 8, len);
+    s32 sinScaled = DIV(dy << 8, len);
 
     tmpl->dx = cosScaled;
     tmpl->dy = sinScaled;
@@ -185,9 +172,9 @@ static s32 anuboo_beam_place(Actor *obj)
     affine->pc = -sinScaled;
     affine->pd = cosScaled;
 
-    startX = obj->targetX;
-    startY = obj->targetY;
-    startH = obj->targetZ;
+    s32 startX = obj->targetX;
+    s32 startY = obj->targetY;
+    s32 startH = obj->targetZ;
 
     if (obj->child != NULL)
     {
@@ -213,12 +200,10 @@ static s32 anuboo_beam_place(Actor *obj)
         s32 stepX = (endX - startX) / 8;
         s32 stepY = (endY - startY) / 8;
         s32 stepH = (endH - startH) / 8;
-        s32 dist;
-        s32 speed;
 
-        dist = gSqrt(stepX * stepX + stepY * stepY + stepH * stepH);
+        s32 dist = gSqrt(stepX * stepX + stepY * stepY + stepH * stepH);
         length = dist << 3;
-        speed = obj->dx;
+        s32 speed = obj->dx;
         stepX *= speed;
         stepY *= speed;
         stepH *= speed;
@@ -238,11 +223,9 @@ static s32 anuboo_beam_place(Actor *obj)
 /* On arrival, a second actor at the hero does the damage. */
 static void anuboo_beam_grow(Actor *obj)
 {
-    s32 length;
-
     obj->dx += 0x280;
 
-    length = anuboo_beam_place(obj);
+    s32 length = anuboo_beam_place(obj);
     if ((obj->dx << 1) >= length)
     {
         /* The beam has arrived: what burns the hero stands at its front for a while. */
@@ -279,7 +262,6 @@ static void anuboo_beam_shrink(Actor *obj)
     {
         s32 cosScaled = DIV(obj->part->body.dx * 18, obj->timer);
         s32 sinScaled = DIV(obj->part->body.dy * 18, obj->timer);
-
         OamAffineParams *affine = &gSys.affine[gSys.oamBank][obj->node->layer];
 
         affine->pa = cosScaled;

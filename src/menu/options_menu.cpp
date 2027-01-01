@@ -39,6 +39,7 @@ extern u8 **gOptionItemTexts[];
 extern u8 **gOptionPageTexts[];
 extern u16 gOptionPageTextY[];
 extern u16 gOptionPageSizes[];
+
 extern const u8 gOptionsObjTiles[];
 extern const u8 gOptionsMenuTilemap[];
 extern const u8 gOptionsObjPalette[];
@@ -74,34 +75,24 @@ extern const u16 gSaveErrorScreenSizes[];
    starts to open the window. */
 static void popup_open(PopupWindow *window, u16 *map, u8 x, u8 y, u8 w, u8 h, u16 vram)
 {
-    s32 i;
-    s32 j;
-    s32 k;
-    s32 l;
-    u16 *top;
-    u16 *bottom;
-    u16 *left;
-    u16 *right;
-    u16 *row;
-
     gMemFill(0, map, BG_MAP_SIZE);
     map[y * 32 + x] = 104;
     map[y * 32 + x + w - 1] = 104 | TILEMAP_HFLIP;
     map[(y + h - 1) * 32 + x] = 104 | TILEMAP_VFLIP;
     map[(y + h - 1) * 32 + x + w - 1] = 104 | TILEMAP_HFLIP | TILEMAP_VFLIP;
-    top = &map[y * 32 + x + 1];
-    bottom = &map[(y + h - 1) * 32 + x + 1];
+    u16 *top = &map[y * 32 + x + 1];
+    u16 *bottom = &map[(y + h - 1) * 32 + x + 1];
 
-    for (i = 0; i < w - 2; i++)
+    for (s32 i = 0; i < w - 2; i++)
     {
         *top++ = 105;
         *bottom++ = 105 | TILEMAP_VFLIP;
     }
 
-    left = &map[(y + 1) * 32 + x];
-    right = &map[(y + 1) * 32 + x + w - 1];
+    u16 *left = &map[(y + 1) * 32 + x];
+    u16 *right = &map[(y + 1) * 32 + x + w - 1];
 
-    for (j = 0; j < h - 2; j++)
+    for (s32 j = 0; j < h - 2; j++)
     {
         *left = 106;
         *right = 106 | TILEMAP_HFLIP;
@@ -109,10 +100,11 @@ static void popup_open(PopupWindow *window, u16 *map, u8 x, u8 y, u8 w, u8 h, u1
         right += 32;
     }
 
-    for (k = 0; k < h - 2; k++)
+    for (s32 k = 0; k < h - 2; k++)
     {
-        row = &map[(y + k + 1) * 32 + x + 1];
-        for (l = 0; l < w - 2; l++)
+        u16 *row = &map[(y + k + 1) * 32 + x + 1];
+
+        for (s32 l = 0; l < w - 2; l++)
             *row++ = 107;
     }
 
@@ -151,14 +143,11 @@ static void popup_open(PopupWindow *window, u16 *map, u8 x, u8 y, u8 w, u8 h, u1
    Once it is open the whole screen shows again; once it is closed the frame's background is off. */
 static void popup_step(PopupWindow *win)
 {
-    u8 halfWidth;
-    u8 halfHeight;
-
     if (win->step == 0)
         return;
 
-    halfWidth = (win->width * win->step) / 16;
-    halfHeight = (win->height * win->step) / 16;
+    u8 halfWidth = (win->width * win->step) / 16;
+    u8 halfHeight = (win->height * win->step) / 16;
     gBgRequestPtr->win0Right = win->x + (win->width >> 1) + halfWidth;
     gBgRequestPtr->win0Left = ((win->width >> 1) + win->x) - halfWidth;
     gBgRequestPtr->win0Bottom = halfHeight + ((win->height >> 1) + win->y);
@@ -193,10 +182,7 @@ FormatScreenSpriteTask::FormatScreenSpriteTask(u8 prio, const char *tag) : Task(
 /* Opens the options menu, or only its language window (mode 1) when the game starts for the first time. */
 OptionsMenu::OptionsMenu(u8 prio, const char *tag, u32 mode) : Task(prio, tag)
 {
-    s32 i;
-    u16 *buf;
     u16 *map;
-    u8 *aligned;
 
     REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
     REG_BUF_BLDY = 16;
@@ -217,7 +203,7 @@ OptionsMenu::OptionsMenu(u8 prio, const char *tag, u32 mode) : Task(prio, tag)
     inputDelay = 0;
     gMemFill(0, &window, sizeof(window));
 
-    buf = new (1, "CGDW", 0) u16[2 * BG_CHAR_SIZE / sizeof(u16)];
+    u16 *buf = new (1, "CGDW", 0) u16[2 * BG_CHAR_SIZE / sizeof(u16)];
     gRamDecompressRoutine(gOptionsBgTiles, buf);
     CpuFastCopy(buf, BG_TILES(0, 0), read_packed_length(gOptionsBgTiles));
     gRamDecompressRoutine(gOptionsObjTiles, buf);
@@ -233,14 +219,13 @@ OptionsMenu::OptionsMenu(u8 prio, const char *tag, u32 mode) : Task(prio, tag)
         /* the boxes of the four items */
         for (row = buf + 160, count = 4; count != 0; count--, row += 3 * 32)
         {
-            u16 *a;
             s32 k;
 
             row[4] = 1;
             row[32 + 4] = 3;
             row[25] = 1 | TILEMAP_HFLIP;
             row[32 + 25] = 3 | TILEMAP_HFLIP;
-            a = row + 5;
+            u16 *a = row + 5;
 
             for (k = 0; k < 20; k++)
             {
@@ -287,7 +272,7 @@ OptionsMenu::OptionsMenu(u8 prio, const char *tag, u32 mode) : Task(prio, tag)
 
     printer = new (0, "BBWI", 1) TextPrinter;
     textBuf = new (1, "BWCW", 1) u8[6 * OPTION_PAGE_TILES + 31];
-    aligned = (u8 *)(((u32)textBuf + 31) & ~31);
+    u8 *aligned = (u8 *)(((u32)textBuf + 31) & ~31);
     itemTiles = aligned;
     pageTiles = aligned + 3 * OPTION_PAGE_TILES;
 
@@ -299,7 +284,6 @@ OptionsMenu::OptionsMenu(u8 prio, const char *tag, u32 mode) : Task(prio, tag)
     for (row = pageMaps + 160, line = 0, map = pageMaps; line < 4; line++, row += 3 * 32)
     {
         u16 tile = (line * 64 + 128) | TILEMAP_PALETTE(14);
-
         u16 *bottom = row + 36;
         u16 *top = row + 4;
 
@@ -315,7 +299,7 @@ OptionsMenu::OptionsMenu(u8 prio, const char *tag, u32 mode) : Task(prio, tag)
     draw_items(0);
     gMemFill(0, pageTiles, 3 * OPTION_PAGE_TILES);
 
-    for (i = 1; i < 8; i++)
+    for (s32 i = 1; i < 8; i++)
     {
         draw_pages(i);
         frame_update();
@@ -786,11 +770,9 @@ void OptionsMenu::run()
 /* Takes the settings over and saves them. */
 bool OptionsMenu::save()
 {
-    u32 rumble;
-
     gSys.lang = lang;
     gSys.easySleep = options & 1;
-    rumble = (options >> 1) & 1;
+    u32 rumble = (options >> 1) & 1;
     gSys.rumble = rumble;
 
     gSaveFile->opts.lang = lang;
@@ -817,13 +799,11 @@ static void print_text(OptionsMenu *menu)
 static void fill_page_map(u16 *map, s16 width)
 {
     u16 tile = 0xE001;
-    s32 row;
-    s32 col;
 
-    for (row = 0; row < 16; row++)
+    for (s32 row = 0; row < 16; row++)
     {
         map += (30 - width) / 2;
-        for (col = 0; col < width; col++)
+        for (s32 col = 0; col < width; col++)
             *map++ = tile++;
 
         map += (30 - width) / 2 + 2;
@@ -834,11 +814,9 @@ static void fill_page_map(u16 *map, s16 width)
  * of at once. The rumble's item is grey unless the game runs on a Game Boy Player. */
 void OptionsMenu::draw_items(u32 queue)
 {
-    s32 item;
-
     gMemFill(0, itemTiles, OPTION_ITEM_TILES);
 
-    for (item = 0; item < OPTION_ITEMS; item++)
+    for (s32 item = 0; item < OPTION_ITEMS; item++)
     {
         if (gSys.gbPlayer != 1 && item == OPTION_ITEM_RUMBLE)
             text_printer_setup(printer, itemTiles, 32, 4, 0, 0, 1, 2, 7, 0);
@@ -864,8 +842,7 @@ void OptionsMenu::draw_pages(s32 stage)
     u32 lang;
     u8 *headingText;
     u8 *bodyText;
-    s16 width;
-    s16 height;
+    s16 width, height;
     u16 headingY;
     u16 bodyY;
     u16 topY;
@@ -917,21 +894,14 @@ void OptionsMenu::draw_pages(s32 stage)
 /* Draws "Settings Save Error" over the first info page. */
 void OptionsMenu::draw_save_error()
 {
-    u32 lang;
-    s16 boxWidth;
-    s16 boxHeight;
-    u16 x;
-    u16 y;
-    u8 *text;
-
     gMemFill(0, pageTiles, OPTION_PAGE_TILES);
     gMemFill(0, pageMaps, OPTION_PAGE_MAP * 2);
-    lang = this->lang;
-    boxWidth = gOptionsSaveErrorSizes[lang * 2];
-    boxHeight = gOptionsSaveErrorSizes[lang * 2 + 1]; /* not used */
-    x = gOptionsSaveErrorTextPos[lang * 2];
-    y = gOptionsSaveErrorTextPos[lang * 2 + 1];
-    text = gTextOptionsSaveError[lang];
+    u32 lang = this->lang;
+    s16 boxWidth = gOptionsSaveErrorSizes[lang * 2];
+    s16 boxHeight = gOptionsSaveErrorSizes[lang * 2 + 1]; /* not used */
+    u16 x = gOptionsSaveErrorTextPos[lang * 2];
+    u16 y = gOptionsSaveErrorTextPos[lang * 2 + 1];
+    u8 *text = gTextOptionsSaveError[lang];
 
     text_printer_setup(printer, pageTiles, boxWidth, x, 0, 0, 1, 2, 5, 3);
     text_set_string(printer, 0, y + 1, text + 2);
@@ -941,18 +911,13 @@ void OptionsMenu::draw_save_error()
 
 void OptionsMenu::open_save_error()
 {
-    s8 lang;
-    u8 w;
-    u8 h;
-    u8 x;
-    u8 y;
+    s8 lang = this->lang;
+    u8 w = gOptionsSaveErrorSizes[lang * 2];
 
     lang = this->lang;
-    w = gOptionsSaveErrorSizes[lang * 2];
-    lang = this->lang;
-    h = gOptionsSaveErrorSizes[lang * 2 + 1];
-    x = 15 - w / 2;
-    y = 10 - h / 2;
+    u8 h = gOptionsSaveErrorSizes[lang * 2 + 1];
+    u8 x = 15 - w / 2;
+    u8 y = 10 - h / 2;
     popup_open(&window, windowMap, x, y, w, h, VRAM_OFFSET(BG_MAP(25)));
 }
 
@@ -963,8 +928,6 @@ void OptionsMenuSpriteTask::run()
     OptionsMenu *menu = (OptionsMenu *)parent;
     u16 *oam = gSys.oamCur;
     u8 y = 64;
-    s32 i;
-    u16 palette;
 
     if (menu->window.step == 0)
     {
@@ -980,7 +943,7 @@ void OptionsMenuSpriteTask::run()
             break;
 
         case OPTIONS_LANGUAGE:
-            for (i = 0; i < 5; i++)
+            for (s32 i = 0; i < 5; i++)
             {
                 oam[0] = (40 + i * 18) | OAM_WIDE;
                 oam[1] = 88 | OAM_SIZE(2);
@@ -1014,8 +977,10 @@ void OptionsMenuSpriteTask::run()
         oam[2] = (menu->lang * 16 + 48) | OAM_PRIORITY(3);
         oam += 4;
 
-        for (i = 0; i < 3; i++, y += 24)
+        for (s32 i = 0; i < 3; i++, y += 24)
         {
+            u16 palette;
+
             if (gSys.gbPlayer != 1 && i == 1)
                 palette = 1;
             else
@@ -1070,16 +1035,6 @@ void OptionsMenuSpriteTask::run()
 /* Opens the format screen and draws its five pages. */
 FormatScreen::FormatScreen(u8 prio, const char *tag) : Task(prio, tag)
 {
-    u8 *text;
-    void *gfx;
-    u16 *map;
-    s32 i;
-    s32 page;
-    u32 lang;
-    u8 *source;
-    u16 y;
-    s16 boxW;
-
     REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
     REG_BUF_BLDY = 16;
     REG_BUF_DISPCNT = 0;
@@ -1098,13 +1053,13 @@ FormatScreen::FormatScreen(u8 prio, const char *tag) : Task(prio, tag)
     timer = 16;
     windowMap = new (1, "WINW", 0) u16[BG_MAP_SIZE / sizeof(u16)];
 
-    gfx = new (1, "CGDW", 0) u16[2 * BG_CHAR_SIZE / sizeof(u16)];
+    void *gfx = new (1, "CGDW", 0) u16[2 * BG_CHAR_SIZE / sizeof(u16)];
     gRamDecompressRoutine(gOptionsBgTiles, gfx);
     CpuFastCopy(gfx, BG_TILES(0, 0), read_packed_length(gOptionsBgTiles));
     delete[] gfx;
-    map = new (1, "SCDW", 1) u16[BG_MAP_SIZE / sizeof(u16)];
+    u16 *map = new (1, "SCDW", 1) u16[BG_MAP_SIZE / sizeof(u16)];
 
-    for (i = 0; i < 16; i++)
+    for (s32 i = 0; i < 16; i++)
         map[11 * 32 + 7 + i] = (TILEMAP_PALETTE(1) | 108) + i;
 
     CpuFastCopy(map, BG_MAP(29), BG_MAP_SIZE);
@@ -1136,14 +1091,14 @@ FormatScreen::FormatScreen(u8 prio, const char *tag) : Task(prio, tag)
     pageTiles = (u8 *)(((u32)textBuf + 31) & ~31);
     pageMaps = new (1, "BWSW", 1) u16[5 * FORMAT_PAGE_MAP];
     CpuFastFill(0, BG_TILES(1, 0), TILE_SIZE_4BPP);
-    text = new (0, "STRW", 0) u8[FORMAT_TEXT_SIZE];
+    u8 *text = new (0, "STRW", 0) u8[FORMAT_TEXT_SIZE];
 
-    for (page = 0; page < 5; page++)
+    for (s32 page = 0; page < 5; page++)
     {
-        lang = gSys.lang;
-        y = gFormatTextY[lang * 5 + page];
-        boxW = gFormatPageSizes[lang * 10 + page * 2];
-        source = gFormatPageTexts[page][lang];
+        u32 lang = gSys.lang;
+        u16 y = gFormatTextY[lang * 5 + page];
+        s16 boxW = gFormatPageSizes[lang * 10 + page * 2];
+        u8 *source = gFormatPageTexts[page][lang];
 
         text[0] = TEXT_COMMAND;
         text[1] = 0x35;
@@ -1314,10 +1269,8 @@ void FormatScreen::run()
     case FORMAT_RUN:
         if (window.step > 0)
         {
-            s32 frames;
-
             popup_step(&window);
-            frames = window.step;
+            s32 frames = window.step;
             if (frames != 0)
                 break;
 
@@ -1417,11 +1370,9 @@ void FormatScreen::run()
    edge. */
 void OptionsMenu::open_page(s32 w, s32 h)
 {
-    u8 left;
-    u8 top;
+    u8 left = 15 - w / 2;
+    u8 top = 10 - h / 2;
 
-    left = 15 - w / 2;
-    top = 10 - h / 2;
     popup_open(&window, windowMap, left, top, w, h, VRAM_OFFSET(BG_MAP(25)));
     promptX = left * 8 + w * 4 - 16;
     promptY = (top + h) * 8 - 22;
@@ -1430,11 +1381,9 @@ void OptionsMenu::open_page(s32 w, s32 h)
 /* Opens a popup of width by height tiles in the middle of the screen. */
 void FormatScreen::open_popup(s32 width, s32 height)
 {
-    u32 left;
-    u32 top;
+    u32 left = 15 - width / 2;
+    u32 top = 10 - height / 2;
 
-    left = 15 - width / 2;
-    top = 10 - height / 2;
     popup_open(&window, windowMap, left, top, width, height, TILEMAP_PALETTE(14));
     gBgRequestPtr->outObj = 1;
 }
@@ -1442,9 +1391,8 @@ void FormatScreen::open_popup(s32 width, s32 height)
 /* The task that writes the sprites */
 void FormatScreenSpriteTask::run()
 {
-    u16 *oam;
+    u16 *oam = gSys.oamCur;
 
-    oam = gSys.oamCur;
     sprites_draw();
     gSortOamNodes(gObjLists.oamNodes, gObjLists.oamNodes + (OAM_NODE_COUNT - 1));
     oam = gWriteOamNodes(gObjLists.oamNodes, oam);
@@ -1453,12 +1401,6 @@ void FormatScreenSpriteTask::run()
 
 SaveErrorScreen::SaveErrorScreen(u32 prio, const char *tag) : Task(prio & 0xFF, tag)
 {
-    void *tiles;
-    u32 lang_idx;
-    u8 *text_ptr;
-    u16 box_w;
-    u16 *map;
-
     REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
     REG_BUF_BLDY = 16;
     REG_BUF_DISPCNT = 0;
@@ -1466,7 +1408,7 @@ SaveErrorScreen::SaveErrorScreen(u32 prio, const char *tag) : Task(prio & 0xFF, 
     timer = 240;
     windowMap = new (1, "WINW", 0) u16[BG_MAP_SIZE / sizeof(u16)];
 
-    tiles = new (1, "CGDW", 0) u16[2 * BG_CHAR_SIZE / sizeof(u16)];
+    void *tiles = new (1, "CGDW", 0) u16[2 * BG_CHAR_SIZE / sizeof(u16)];
     gRamDecompressRoutine(gOptionsBgTiles, tiles);
     CpuFastCopy(tiles, BG_TILES(0, 0), read_packed_length(gOptionsBgTiles));
     delete[] tiles;
@@ -1491,9 +1433,9 @@ SaveErrorScreen::SaveErrorScreen(u32 prio, const char *tag) : Task(prio & 0xFF, 
     this->map = new (1, "BWSW", 1) u16[4 * BG_MAP_SIZE / sizeof(u16)];
     CpuFastFill(0, BG_TILES(1, 0), TILE_SIZE_4BPP);
 
-    lang_idx = gSys.lang == LANG_NONE ? 0 : gSys.lang;
-    text_ptr = gTextSaveError[lang_idx];
-    box_w = gSaveErrorScreenSizes[gSys.lang * 2];
+    u32 lang_idx = gSys.lang == LANG_NONE ? 0 : gSys.lang;
+    u8 *text_ptr = gTextSaveError[lang_idx];
+    u16 box_w = gSaveErrorScreenSizes[gSys.lang * 2];
     text_printer_setup(printer, this->tiles, box_w, 0, 0, 0, 1, 2, 5, 0);
     text_set_string(printer, 0, 72, text_ptr + 2);
 
@@ -1505,7 +1447,7 @@ SaveErrorScreen::SaveErrorScreen(u32 prio, const char *tag) : Task(prio & 0xFF, 
         }
     } while (text_print_char(printer) != 0);
 
-    map = this->map;
+    u16 *map = this->map;
     u16 tile = 0xE001;
     s32 row;
     s32 col;

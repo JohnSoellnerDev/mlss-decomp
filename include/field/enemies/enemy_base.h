@@ -35,6 +35,7 @@ s8 enemy_bros_in_home(Room *room, FieldObj *enemy, s32 margin);
 s8 enemy_bros_in_reach(Room *room, FieldObj *enemy, u32 margin);
 bool enemy_box_hits_bros(Room *room, FieldObj *enemy, u16 boxFlags, u16 boxIndex, u16 kind);
 u8 enemy_body_blocked(Room *room, FieldObj *enemy, s32 x, s32 y, s32 z, u8 dir, u16 *hitFlags);
+
 bool objs_overlap(FieldObj *a, FieldObj *b);
 void enemy_start_move(FieldObj *enemy, s32 x, s32 y, s32 speed, bool relative);
 void enemy_start_move_z(FieldObj *enemy, s32 z, s32 speed, bool relative);

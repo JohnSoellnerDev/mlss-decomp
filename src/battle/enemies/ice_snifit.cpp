@@ -68,6 +68,7 @@ static void ice_snifit_toss_end(Actor *obj);
 static void ice_block_slide(Actor *obj);
 static s32 ice_block_hit_by_hammer(Actor *obj, Actor *other, s32 face);
 static void ice_block_remove(Actor *obj);
+
 static void ice_snifit_shoot_arrive(Actor *obj);
 static void ice_snifit_shoot_charge(Actor *obj);
 static void ice_shot_fly(Actor *obj);
@@ -78,16 +79,15 @@ static void ice_shot_fall(Actor *obj);
 
 static void ice_snifit_toss_throw(Actor *obj)
 {
-    Actor *child;
-
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, ICE_SNIFIT_SPITS_BLOCK, SAME_SPRITE, 0);
         effect_spawn_at(EFFECT_ICE_SNIFIT_SPITS_BLOCK, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
 
-        child = actor_spawn(obj->part, SPRITE_ICE_BLOCK, obj->baseX / ONE_PIXEL - 18, obj->baseY / ONE_PIXEL,
-                            obj->baseZ / ONE_PIXEL + 16, obj->sprite->flipX, 1);
+        Actor *child =
+            actor_spawn(obj->part, SPRITE_ICE_BLOCK, obj->baseX / ONE_PIXEL - 18, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL + 16, obj->sprite->flipX, 1);
         obj->child = child;
 
         child->shadow = 1;
@@ -189,16 +189,16 @@ static void ice_snifit_shoot_approach(Actor *obj)
 
 static void ice_snifit_shoot_fire(Actor *obj)
 {
-    Actor *spawned;
-    Actor *tail;
-
     if (obj->sprite->animDone)
     {
+        Actor *tail;
+
         sprite_set_action(obj, ICE_SNIFIT_SHOOTS, SAME_SPRITE, 0);
         effect_spawn_at(EFFECT_ICE_SNIFIT_SHOOTS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
-        spawned = actor_spawn(obj->part, SPRITE_ICE_SHOT, obj->baseX / ONE_PIXEL - 18, obj->baseY / ONE_PIXEL,
-                              obj->baseZ / ONE_PIXEL + 4, obj->sprite->flipX, 1);
+        Actor *spawned =
+            actor_spawn(obj->part, SPRITE_ICE_SHOT, obj->baseX / ONE_PIXEL - 18, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL + 4, obj->sprite->flipX, 1);
 
         /* the walk always ends at NULL: a bug of the original, the store goes to address 0x30 */
         for (tail = obj->child; tail != NULL; tail = tail->child)

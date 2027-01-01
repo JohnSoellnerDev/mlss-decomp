@@ -57,6 +57,7 @@ static void status_mark_poison(ActorPart *obj);
 static void status_mark_stats(ActorPart *obj);
 static void status_mark_heavy(ActorPart *obj);
 static void status_mark_light(ActorPart *obj);
+
 static bool status_try_poison(ActorPart *battler, s32 chance);
 static bool status_try_no_jump(ActorPart *battler, s32 chance);
 static bool status_try_no_hammer(ActorPart *battler, s32 chance);
@@ -68,12 +69,10 @@ static void bro_get_up_start(TaskNode *task);
  * on turning while nothing is drawn. */
 void status_marks_update(void)
 {
-    ActorPart **slot;
     ActorPart *unit;
-    s32 i;
+    ActorPart **slot = gWorld->slots;
 
-    slot = gWorld->slots;
-    for (i = 6; i > 0; slot++, i--)
+    for (s32 i = 6; i > 0; slot++, i--)
     {
         unit = *slot;
         if (unit == NULL || unit->body.side != SIDE_ENEMY)
@@ -105,7 +104,7 @@ void status_marks_update(void)
     }
 
     /* slot now points at the heroes, slots[6] and [7] */
-    for (i = 0; i < 2; i++, slot++)
+    for (s32 i = 0; i < 2; i++, slot++)
     {
         unit = *slot;
         if (unit != NULL && unit->body.side == SIDE_HERO && unit->turns.frontCached != 0)
@@ -121,11 +120,6 @@ void status_marks_update(void)
 /* STATUS_DOWN: two stars circle over the head. */
 static void status_mark_down(ActorPart *obj)
 {
-    Sprite *sprite;
-    OamNode *star;
-    OamNode *other;
-    u8 step;
-
     if (--obj->markTimer == 0)
     {
         obj->markFrame++;
@@ -134,16 +128,17 @@ static void status_mark_down(ActorPart *obj)
             obj->markFrame = 0;
     }
 
-    sprite = obj->body.sprite;
+    Sprite *sprite = obj->body.sprite;
     if (sprite->oamNodes != NULL && sprite->oamNodes->attr3 == 0 && !sprite->hidden)
     {
-        star = gActiveObjList->oamCur;
-        other = star->next;
-        step = gDownStarSteps[obj->markFrame];
+        OamNode *star = gActiveObjList->oamCur;
+        OamNode *other = star->next;
+        u8 step = gDownStarSteps[obj->markFrame];
+
         gActiveObjList->oamCur = other->next;
         gActiveObjList->oamUsed += 2;
-
         other->attr3 = 0;
+
         star->attr3 = 0;
         star->attr0 = OAM_Y(sprite->y + obj->setup->ofsY - obj->setup->ofsZ + gDownStarY[step]);
         star->attr1 = OAM_X(sprite->x + obj->setup->ofsX + gDownStarX[step]);
@@ -183,16 +178,13 @@ static void status_mark_poison_short(ActorPart *obj)
     if (sprite->oamNodes != NULL && sprite->oamNodes->attr3 == 0 && !sprite->hidden)
     {
         OamNode *oam = gActiveObjList->oamCur;
-        OamNode *ringPrev;
-        s32 top;
-        s32 rest;
         s32 screenY;
 
         gActiveObjList->oamCur = oam->next;
         gActiveObjList->oamUsed++;
         oam->attr3 = 0;
-        top = sprite->y + obj->setup->ofsY - obj->setup->ofsZ;
-        rest = top - 8;
+        s32 top = sprite->y + obj->setup->ofsY - obj->setup->ofsZ;
+        s32 rest = top - 8;
 
         /* one pixel up in each of the steps 0-4, back down in 5-7 */
         if (obj->markFrame <= 4)
@@ -217,7 +209,7 @@ static void status_mark_poison_short(ActorPart *obj)
         oam->prev->next = oam->next;
         oam->next->prev = oam->prev;
         oam->next = obj->frontSprite->oamNodes;
-        ringPrev = oam->next->prev;
+        OamNode *ringPrev = oam->next->prev;
         oam->prev = ringPrev;
         oam->next->prev = oam;
         ringPrev->next = oam;
@@ -247,16 +239,13 @@ static void status_mark_poison(ActorPart *obj)
     if (sprite->oamNodes != NULL && sprite->oamNodes->attr3 == 0 && !sprite->hidden)
     {
         OamNode *oam = gActiveObjList->oamCur;
-        OamNode *ringPrev;
-        s32 top;
-        s32 rest;
         s32 screenY;
 
         gActiveObjList->oamCur = oam->next;
         gActiveObjList->oamUsed++;
         oam->attr3 = 0;
-        top = sprite->y + obj->setup->ofsY - obj->setup->ofsZ;
-        rest = top - 8;
+        s32 top = sprite->y + obj->setup->ofsY - obj->setup->ofsZ;
+        s32 rest = top - 8;
 
         /* one pixel up in each of the steps 0-4, back down in 5-7 */
         if (obj->markFrame <= 4)
@@ -281,7 +270,7 @@ static void status_mark_poison(ActorPart *obj)
         oam->prev->next = oam->next;
         oam->next->prev = oam->prev;
         oam->next = obj->frontSprite->oamNodes;
-        ringPrev = oam->next->prev;
+        OamNode *ringPrev = oam->next->prev;
         oam->prev = ringPrev;
         oam->next->prev = oam;
         ringPrev->next = oam;
@@ -292,8 +281,6 @@ static void status_mark_poison(ActorPart *obj)
 static void status_mark_stats(ActorPart *obj)
 {
     s16 stat = obj->statMark;
-    Sprite *sprite;
-    s32 attr2;
 
     if (!gWorld->marksHeld && gWorld->frameCount % 64 == 32)
     {
@@ -312,13 +299,11 @@ static void status_mark_stats(ActorPart *obj)
     if (stat < 0)
         return;
 
-    sprite = obj->body.sprite;
+    Sprite *sprite = obj->body.sprite;
     if (sprite->oamNodes != NULL && sprite->oamNodes->attr3 == 0 && !sprite->hidden)
     {
         OamNode *name = gActiveObjList->oamCur;
         OamNode *arrow = name->next;
-        s32 bob;
-        s32 arrowY;
 
         gActiveObjList->oamCur = arrow->next;
         gActiveObjList->oamUsed += 2;
@@ -327,16 +312,16 @@ static void status_mark_stats(ActorPart *obj)
         name->attr0 = OAM_Y(obj->setup->markY + sprite->y - 12);
         name->attr1 = OAM_X(obj->setup->markX + sprite->x - 8) | OAM_SIZE(1);
 
-        attr2 = (stat > 3 ? OAM_PALETTE(12) | OAM_PRIORITY(2) : OAM_PALETTE(11) | OAM_PRIORITY(2)) |
-                ((stat >> 1) * 4 + 137);
+        s32 attr2 = (stat > 3 ? OAM_PALETTE(12) | OAM_PRIORITY(2) : OAM_PALETTE(11) | OAM_PRIORITY(2)) |
+                    ((stat >> 1) * 4 + 137);
         name->attr2 = attr2;
         stat &= 1;
-        bob = 0;
+        s32 bob = 0;
 
         if (gWorld->frameCount % 64 < 32)
             bob = 1;
 
-        arrowY = sprite->y + obj->setup->markY - 12 + (stat ? 2 : -2) * bob;
+        s32 arrowY = sprite->y + obj->setup->markY - 12 + (stat ? 2 : -2) * bob;
         arrowY = OAM_Y(arrowY) | OAM_TALL;
         arrow->attr0 = arrowY;
         arrow->attr1 = OAM_X(obj->setup->markX + sprite->x + 8);
@@ -358,13 +343,7 @@ static void status_mark_stats(ActorPart *obj)
 /* STATUS_HEAVY: a weight that comes down on the bro; its frames differ in length (gHeavyMarkTimes). */
 static void status_mark_heavy(ActorPart *obj)
 {
-    Sprite *sprite;
-    OamNode *left;
-    OamNode *right;
     s32 remaining = obj->markTimer - 1;
-    s16 bank;
-    s32 y;
-    s32 x;
 
     obj->markTimer = remaining;
 
@@ -377,17 +356,18 @@ static void status_mark_heavy(ActorPart *obj)
         obj->markTimer = gHeavyMarkTimes[obj->markFrame];
     }
 
-    sprite = obj->body.sprite;
+    Sprite *sprite = obj->body.sprite;
     if (sprite->oamNodes != NULL && sprite->oamNodes->attr3 == 0 && !sprite->hidden)
     {
-        bank = 0;
+        s16 bank = 0;
+
         while (bank < 16 && ((sprite->palMask >> bank) & 1) == 0)
             bank++;
 
-        left = gActiveObjList->oamCur;
-        x = sprite->x;
-        y = sprite->y + gHeavyMarkY[obj->markFrame];
-        right = left->next;
+        OamNode *left = gActiveObjList->oamCur;
+        s32 x = sprite->x;
+        s32 y = sprite->y + gHeavyMarkY[obj->markFrame];
+        OamNode *right = left->next;
         gActiveObjList->oamCur = right->next;
         gActiveObjList->oamUsed += 2;
 
@@ -413,19 +393,6 @@ static void status_mark_heavy(ActorPart *obj)
 /* STATUS_LIGHT: five feathers rise beside the bro one after the other, swaying as they go. */
 static void status_mark_light(ActorPart *obj)
 {
-    Sprite *sprite;
-    OamNode *firstNode;
-    OamNode *node;
-    s32 x;
-    s32 y;
-    s16 bank;
-    s32 i;
-    s32 frameNow;
-    s32 first;
-    s32 age;
-    s32 swayStep;
-    s32 startX;
-
     if (--obj->markTimer == 0)
     {
         obj->markTimer = 5;
@@ -434,27 +401,31 @@ static void status_mark_light(ActorPart *obj)
             obj->markFrame = 0;
     }
 
-    sprite = obj->body.sprite;
+    Sprite *sprite = obj->body.sprite;
     if (sprite->oamNodes != NULL && sprite->oamNodes->attr3 == 0 && !sprite->hidden)
     {
+        s16 bank;
+
         for (bank = 0; bank < 16 && ((sprite->palMask >> bank) & 1) == 0; bank++)
             ;
 
-        firstNode = gActiveObjList->oamCur;
-        node = firstNode;
-        x = sprite->x;
-        y = sprite->y;
+        OamNode *firstNode = gActiveObjList->oamCur;
+        OamNode *node = firstNode;
+        s32 x = sprite->x;
+        s32 y = sprite->y;
 
-        for (i = 0; i <= 4; i++)
+        for (s32 i = 0; i <= 4; i++)
         {
-            frameNow = obj->markFrame;
-            first = gFeatherFirstFrame[i];
+            s32 frameNow = obj->markFrame;
+            s32 first = gFeatherFirstFrame[i];
+
             if (frameNow >= first && frameNow <= gFeatherLastFrame[i])
             {
-                age = frameNow - first;
-                swayStep = (age + gFeatherPhase[i]) % 10;
+                s32 age = frameNow - first;
+                s32 swayStep = (age + gFeatherPhase[i]) % 10;
+
                 node->attr0 = OAM_Y(gFeatherY[i] + y - age);
-                startX = gFeatherX[i] + x;
+                s32 startX = gFeatherX[i] + x;
                 node->attr1 = OAM_X(gFeatherSway[swayStep] + startX) | (gFeatherFlip[swayStep] << 12);
                 node->attr2 = (((bank << 16) >> 4) | OAM_PRIORITY(2)) | (gFeatherTiles[swayStep] + 184);
 
@@ -680,13 +651,6 @@ void part_cache_front_sprite(ActorPart *obj)
  * against its own counts as well. */
 bool status_try_down(ActorPart *battler, s32 value)
 {
-    u8 kind;
-    World *world;
-    s32 penalty;
-    s32 divisor;
-    s32 rate;
-    s32 chance;
-    s32 limit;
     u32 result;
 
     if (battler->status & STATUS_DOWN)
@@ -694,9 +658,11 @@ bool status_try_down(ActorPart *battler, s32 value)
 
     if (battler->id < 0)
     {
+        s32 penalty;
+
         /* the same bug as with the poison */
-        kind = gParty->bros[~battler->id].gearStat[WORN_PANTS_EFFECT];
-        world = gWorld;
+        u8 kind = gParty->bros[~battler->id].gearStat[WORN_PANTS_EFFECT];
+        World *world = gWorld;
 
         if (kind != GEAR_EFFECT_DOWN_DODGE_30)
         {
@@ -709,12 +675,12 @@ bool status_try_down(ActorPart *battler, s32 value)
             penalty = 30;
         }
 
-        divisor = world->active->stache;
-        rate = battler->stache_8_8() / divisor;
-        chance = 100 - value;
+        s32 divisor = world->active->stache;
+        s32 rate = battler->stache_8_8() / divisor;
+        s32 chance = 100 - value;
         chance = (rate * chance) / 256;
 
-        limit = penalty / 3;
+        s32 limit = penalty / 3;
         s32 roll = rand_below(100 - limit, mt19937_next());
         if (chance > roll)
         {
@@ -736,7 +702,8 @@ bool status_try_down(ActorPart *battler, s32 value)
     }
     else
     {
-        limit = 100 - gDownChancePct[(battler->tmpl->status >> 4) & 3];
+        s32 limit = 100 - gDownChancePct[(battler->tmpl->status >> 4) & 3];
+
         if (limit == 100)
         {
             result = 0;
@@ -747,8 +714,9 @@ bool status_try_down(ActorPart *battler, s32 value)
         }
         else
         {
-            chance = value - (limit / 3);
+            s32 chance = value - (limit / 3);
             s32 roll = rand_below(100, mt19937_next());
+
             if (chance < roll)
             {
                 result = 0;
@@ -781,12 +749,10 @@ bool status_try_down(ActorPart *battler, s32 value)
 /* Only for a bro: with half the chance, for one turn, and not while it can't act already. */
 bool status_try_tripped(ActorPart *battler, s32 chance)
 {
-    u8 kind;
-
     if (battler->status & STATUS_NO_TURN)
         return false;
 
-    kind = gParty->bros[~battler->id].gearStat[WORN_PANTS_EFFECT]; /* the same bug as with the poison */
+    u8 kind = gParty->bros[~battler->id].gearStat[WORN_PANTS_EFFECT]; /* the same bug as with the poison */
     if (kind != GEAR_EFFECT_DOWN_DODGE_30)
     {
         if (kind == GEAR_EFFECT_DOWN_DODGE_60)
@@ -811,8 +777,6 @@ bool status_try_tripped(ActorPart *battler, s32 chance)
  * from its trousers, for the 4 turns the new status would have lasted (status_end_weight). */
 bool status_try_heavy(ActorPart *battler, s32 chance)
 {
-    u16 before;
-
     if (battler->status & STATUS_HEAVY)
         return 0;
 
@@ -820,7 +784,7 @@ bool status_try_heavy(ActorPart *battler, s32 chance)
     if (chance < roll)
         return 0;
 
-    before = battler->status;
+    u16 before = battler->status;
     battler->status = before & ~STATUS_WEIGHT;
 
     if ((before & STATUS_LIGHT) == 0)
@@ -846,8 +810,6 @@ bool status_try_heavy(ActorPart *battler, s32 chance)
 /* The same the other way round */
 bool status_try_light(ActorPart *battler, s32 chance)
 {
-    u16 before;
-
     if (battler->status & STATUS_LIGHT)
         return 0;
 
@@ -855,7 +817,7 @@ bool status_try_light(ActorPart *battler, s32 chance)
     if (chance < roll)
         return 0;
 
-    before = battler->status;
+    u16 before = battler->status;
     battler->status = before & ~STATUS_WEIGHT;
 
     if ((before & STATUS_HEAVY) == 0)

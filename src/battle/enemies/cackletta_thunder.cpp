@@ -125,10 +125,8 @@ static void cackletta_thunder_other_hero(Actor *obj)
 
         if (target != NULL)
         {
-            Actor *child;
-
             obj->target = target;
-            child = actor_spawn_child(obj, SPRITE_THUNDER, target);
+            Actor *child = actor_spawn_child(obj, SPRITE_THUNDER, target);
             child->state = thunder_second_start;
             child->state(child);
         }

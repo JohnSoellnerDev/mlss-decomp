@@ -104,6 +104,7 @@ static void attack_touch_state(Actor *obj);
 static void attack_wait_state(Actor *obj);
 static void attack_end_state(Actor *obj);
 static void attack_ram_start(Actor *obj);
+
 static void goomba_charge_back_off(Actor *obj);
 static void goomba_charge_approach(Actor *obj);
 static void goomba_charge_wind_up(Actor *obj);
@@ -111,6 +112,7 @@ static void bill_blaster_fire_end(Actor *obj);
 static void bullet_bill_start(Actor *obj);
 static void bullet_bill_fly(Actor *obj);
 static void bullet_bill_fall(Actor *obj);
+
 static void beanie_rush_back_off(Actor *obj);
 static void beanie_rush_approach(Actor *obj);
 static void beanie_feint_run(Actor *obj);
@@ -119,6 +121,7 @@ static void beanie_feint_approach(Actor *obj);
 static void beanie_rush_wind_up(Actor *obj);
 static void beanie_feint_wind_up(Actor *obj);
 static void beanie_feint_first_run(Actor *obj);
+
 static void dry_bones_head_fly(Actor *obj);
 static s32 dry_bones_head_hit_by_jump(Actor *obj, Actor *other, s32 face);
 static s32 dry_bones_head_hit_by_hammer(Actor *obj, Actor *other, s32 face);
@@ -127,12 +130,14 @@ static void dry_bones_throw_swing(Actor *obj);
 static void dry_bones_throw_end(Actor *obj);
 static void dry_bones_head_knocked_back(Actor *obj);
 static void dry_bones_head_return(Actor *obj);
+
 static void rex_charge_back_off(Actor *obj);
 static void rex_charge_approach(Actor *obj);
 static void rex_charge_wind_up(Actor *obj);
 static s32 rex_touch(Actor *obj, Actor *partner, s32 face);
 static s32 rex_hit_by_jump(Actor *obj, Actor *partner, s32 face);
 static s32 rex_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
+
 static void fighter_fly_hop_halfway(Actor *obj);
 static void fighter_fly_hop_halfway_fly(Actor *obj);
 static void fighter_fly_hop_at_hero(Actor *obj);
@@ -313,12 +318,10 @@ static void goomba_charge_wind_up(Actor *obj)
 /* Fires a Bullet Bill that carries the attack from here on. */
 static void bill_blaster_fire_shoot(Actor *obj)
 {
-    Actor *child;
+    Actor *child = actor_spawn(obj->part, SPRITE_BULLET_BILL, obj->baseX / ONE_PIXEL - 32,
+                               obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL + 14, obj->sprite->flipX, 1);
 
-    child = actor_spawn(obj->part, SPRITE_BULLET_BILL, obj->baseX / ONE_PIXEL - 32, obj->baseY / ONE_PIXEL,
-                        obj->baseZ / ONE_PIXEL + 14, obj->sprite->flipX, 1);
     obj->child = child;
-
     child->shadow = 1;
     child->hitOnce = obj->hitOnce;
     child->skipHurt = obj->skipHurt;
@@ -418,17 +421,13 @@ s32 bullet_bill_hit_by_hammer(Actor *obj, Actor *other, s32 face)
 
 static void bullet_bill_fall(Actor *obj)
 {
-    s32 x;
-    s32 y;
-    s32 z;
-
     obj->pos.x = obj->baseX + obj->dx;
     obj->pos.z = obj->baseZ + obj->dh;
     obj->dh -= 0x5E;
 
-    x = obj->pos.x / ONE_PIXEL;
-    y = obj->pos.y / ONE_PIXEL;
-    z = obj->pos.z / ONE_PIXEL;
+    s32 x = obj->pos.x / ONE_PIXEL;
+    s32 y = obj->pos.y / ONE_PIXEL;
+    s32 z = obj->pos.z / ONE_PIXEL;
     world_to_screen(&x, &y, &z, 0);
 
     if (y > 272)
@@ -712,11 +711,10 @@ static void dry_bones_throw_approach(Actor *obj)
 /* Throws its head. It slows down so that it turns around just behind the hero. */
 static void dry_bones_throw_release(Actor *obj)
 {
-    Actor *child;
-    u32 spriteId;
-
     if (obj->sprite->animDone)
     {
+        u32 spriteId;
+
         /* each kind of Dry Bones has a sprite of the thrown head for either hero */
         if (obj->part->id == FIRST_DRY_BONES)
             spriteId = obj->target->part->id == PART_ID_MARIO ? SPRITE_FIRST_DRY_BONES_HEAD_AT_MARIO
@@ -725,8 +723,8 @@ static void dry_bones_throw_release(Actor *obj)
             spriteId = obj->target->part->id == PART_ID_MARIO ? SPRITE_DRY_BONES_HEAD_AT_MARIO
                                                               : SPRITE_DRY_BONES_HEAD_AT_LUIGI;
 
-        child = actor_spawn(obj->part, spriteId, obj->baseX / ONE_PIXEL - 10, obj->baseY / ONE_PIXEL,
-                            obj->baseZ / ONE_PIXEL + 13, obj->sprite->flipX, 1);
+        Actor *child = actor_spawn(obj->part, spriteId, obj->baseX / ONE_PIXEL - 10, obj->baseY / ONE_PIXEL,
+                                   obj->baseZ / ONE_PIXEL + 13, obj->sprite->flipX, 1);
         obj->child = child;
 
         child->shadow = 1;
@@ -772,8 +770,7 @@ static void dry_bones_head_fly(Actor *obj)
     /* The head slows down on its way to the target, turns and is caught by its body. */
     ActorPart *part = obj->part;
     Actor *target = obj->target;
-    s16 stepX;
-    s16 stepY;
+    s16 stepX, stepY;
     s16 stepH;
     s32 heightOffset = 5 * ONE_PIXEL;
 
@@ -1064,10 +1061,8 @@ static void fighter_fly_hop_halfway(Actor *obj)
         }
         else
         {
-            Actor *target;
-
             contact_list_add_enemy(obj);
-            target = obj->target;
+            Actor *target = obj->target;
             obj->targetX = (target->part->homeX + obj->baseX) / 2 + ONE_PIXEL;
             obj->targetY = (target->part->homeY + obj->baseY) / 2;
             obj->targetZ = (target->part->homeZ + obj->baseZ) / 2;
@@ -1104,10 +1099,8 @@ static void fighter_fly_hop_at_hero(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        Actor *target;
-
         sprite_set_action(obj, FIGHTER_FLY_HOPS, SAME_SPRITE, 0);
-        target = obj->target;
+        Actor *target = obj->target;
         obj->targetX = target->part->homeX + 2 * ONE_PIXEL;
         obj->targetY = target->part->homeY;
         obj->targetZ = target->part->homeZ;

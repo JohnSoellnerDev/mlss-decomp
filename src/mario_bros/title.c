@@ -80,10 +80,11 @@ void mb_title_draw_letters(void)
 void mb_title_cycle_palette(void)
 {
     struct MbTitle *title = &gMb.scene->title;
-    u8 frame;
 
     if (gMb.stage != STAGE_QUIT && !(title->timer & 7))
     {
+        u8 frame;
+
         frame = title->paletteFrame;
         frame++;
         if (frame > 5)
@@ -99,10 +100,11 @@ void mb_title_cycle_palette(void)
 void mb_draw_press_start(u8 y)
 {
     struct MbTitle *title = &gMb.scene->title;
-    u8 i;
 
     if (title->timer & 0x10)
     {
+        u8 i;
+
         for (i = 0; i < 10; i++)
         {
             struct MbOam *oam;
@@ -460,10 +462,11 @@ void mb_title_bros(void)
     for (i = 0; i < TITLE_LETTER_COUNT; i++)
     {
         u8 frame = title->letters[i].frame;
-        u8 frameTimer;
 
         if (frame >= 1 && frame < LETTER_LAST_FRAME)
         {
+            u8 frameTimer;
+
             frameTimer = title->letters[i].frameTimer;
             frameTimer++;
             if (frameTimer >= gTitleLetterDurations[frame])

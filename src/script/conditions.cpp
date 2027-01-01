@@ -124,10 +124,11 @@ u8 cond_bro_in_area_and_view(Room *room, ScriptWatch *watch)
     WatchBox *box = &watch->boxes[0];
     FieldObj *obj = watch->obj;
     FieldObj *bro;
-    u8 active;
 
     if (box->entry < 0)
     {
+        u8 active;
+
         if (!watch->useLeader)
         {
             if (!room->find_able_bro(&active))
@@ -159,10 +160,11 @@ u8 cond_bro_in_area_and_view_z(Room *room, ScriptWatch *watch)
     WatchBox *box = &watch->boxes[0];
     FieldObj *obj = watch->obj;
     FieldObj *bro;
-    u8 active;
 
     if (box->entry < 0)
     {
+        u8 active;
+
         if (!watch->useLeader)
         {
             if (!room->find_able_bro(&active))
@@ -192,13 +194,12 @@ u8 cond_bro_in_area_and_view_z(Room *room, ScriptWatch *watch)
 u8 cond_bro_in_area(Room *room, ScriptWatch *watch)
 {
     WatchBox *box = &watch->boxes[0];
-    FieldObj *obj;
-
-    u8 active;
     s32 index;
 
     if (box->entry < 0)
     {
+        u8 active;
+
         if (!watch->useLeader)
         {
             if (!room->find_able_bro(&active))
@@ -218,19 +219,19 @@ u8 cond_bro_in_area(Room *room, ScriptWatch *watch)
         index = box->entry;
     }
 
-    obj = *(room->entries + index);
+    FieldObj *obj = *(room->entries + index);
     return obj_is_in_area(box->box, obj, ANY_HEIGHT, 0);
 }
 
 u8 cond_bro_in_area_z(Room *room, ScriptWatch *watch)
 {
     WatchBox *box = &watch->boxes[0];
-    FieldObj *bro;
-    u8 active;
     s32 index;
 
     if (box->entry < 0)
     {
+        u8 active;
+
         if (!watch->useLeader)
         {
             if (!room->find_able_bro(&active))
@@ -250,7 +251,7 @@ u8 cond_bro_in_area_z(Room *room, ScriptWatch *watch)
         index = box->entry;
     }
 
-    bro = *(room->entries + index);
+    FieldObj *bro = *(room->entries + index);
     return obj_is_in_area(box->box, bro, box->box[BOX_ABOVE], box->box[BOX_BELOW]);
 }
 
@@ -259,15 +260,12 @@ bool cond_bro_faces_obj(Room *room, ScriptWatch *watch)
 {
     WatchBox *box = &watch->boxes[0];
     FieldObj *obj = watch->obj;
-    FieldObj *bro;
-    u16 angle;
-    u32 octant;
-
-    u8 active;
     s32 index;
 
     if (box->entry < 0)
     {
+        u8 active;
+
         if (!watch->useLeader)
         {
             if (!room->find_able_bro(&active))
@@ -287,10 +285,10 @@ bool cond_bro_faces_obj(Room *room, ScriptWatch *watch)
         index = box->entry;
     }
 
-    bro = *(room->entries + index);
+    FieldObj *bro = *(room->entries + index);
 
-    angle = vector_angle(obj->posX - bro->posX, obj->posY - bro->posY);
-    octant = angle >> 13;
+    u16 angle = vector_angle(obj->posX - bro->posX, obj->posY - bro->posY);
+    u32 octant = angle >> 13;
     switch (octant)
     {
     case DIR8_UP:
@@ -349,12 +347,12 @@ u8 cond_bro_near(Room *room, ScriptWatch *watch)
 {
     WatchBox *box = &watch->boxes[0];
     FieldObj *obj = watch->obj;
-    FieldObj *bro;
-    u8 active;
     s32 index;
 
     if (box->entry < 0)
     {
+        u8 active;
+
         if (!watch->useLeader)
         {
             if (!room->find_able_bro(&active))
@@ -374,7 +372,7 @@ u8 cond_bro_near(Room *room, ScriptWatch *watch)
         index = box->entry;
     }
 
-    bro = *(room->entries + index);
+    FieldObj *bro = *(room->entries + index);
     return obj_reaches(box->box, obj, bro, ANY_HEIGHT, ANY_HEIGHT);
 }
 
@@ -398,10 +396,8 @@ bool obj_reaches(s16 *reach, FieldObj *self, FieldObj *other, s16 above, s16 bel
  * behind. */
 bool obj_sees(s16 *reach, FieldObj *self, FieldObj *other, s16 above, s16 below)
 {
-    s16 left;
-    s16 right;
-    s16 top;
-    s16 bottom;
+    s16 left, right;
+    s16 top, bottom;
 
     switch (gFrameAttrTable[self->dirMode * 16 + self->dir + 8])
     {
@@ -502,12 +498,12 @@ u8 cond_bro_near_z(Room *room, ScriptWatch *watch)
 {
     WatchBox *box = &watch->boxes[0];
     FieldObj *obj = watch->obj;
-    FieldObj *bro;
-    u8 active;
     s32 index;
 
     if (box->entry < 0)
     {
+        u8 active;
+
         if (!watch->useLeader)
         {
             if (!room->find_able_bro(&active))
@@ -527,7 +523,7 @@ u8 cond_bro_near_z(Room *room, ScriptWatch *watch)
         index = box->entry;
     }
 
-    bro = *(room->entries + index);
+    FieldObj *bro = *(room->entries + index);
     return obj_reaches(box->box, obj, bro, box->box[BOX_ABOVE], box->box[BOX_BELOW]);
 }
 
@@ -535,12 +531,12 @@ u8 cond_bro_in_view(Room *room, ScriptWatch *watch)
 {
     WatchBox *box = &watch->boxes[0];
     FieldObj *obj = watch->obj;
-    FieldObj *bro;
-    u8 active;
     s32 index;
 
     if (box->entry < 0)
     {
+        u8 active;
+
         if (!watch->useLeader)
         {
             if (!room->find_able_bro(&active))
@@ -560,7 +556,7 @@ u8 cond_bro_in_view(Room *room, ScriptWatch *watch)
         index = box->entry;
     }
 
-    bro = *(room->entries + index);
+    FieldObj *bro = *(room->entries + index);
     return obj_sees(box->box, obj, bro, ANY_HEIGHT, ANY_HEIGHT);
 }
 
@@ -568,12 +564,12 @@ u8 cond_bro_in_view_z(Room *room, ScriptWatch *watch)
 {
     WatchBox *box = &watch->boxes[0];
     FieldObj *obj = watch->obj;
-    FieldObj *bro;
-    u8 active;
     s32 index;
 
     if (box->entry < 0)
     {
+        u8 active;
+
         if (!watch->useLeader)
         {
             if (!room->find_able_bro(&active))
@@ -593,7 +589,7 @@ u8 cond_bro_in_view_z(Room *room, ScriptWatch *watch)
         index = box->entry;
     }
 
-    bro = *(room->entries + index);
+    FieldObj *bro = *(room->entries + index);
     return obj_sees(box->box, obj, bro, box->box[BOX_ABOVE], box->box[BOX_BELOW]);
 }
 

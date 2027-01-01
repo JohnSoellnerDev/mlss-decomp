@@ -208,18 +208,14 @@ void multi_link_frame(void)
 /* Builds the next packet from the transfer buffer and marks it finished. */
 void multi_link_build_packet(void)
 {
-    u16 *words;
-    u32 sum;
-    s32 i;
-
     gMultiLink->packet->counter = gMultiLink->counter;
     gMultiLink->packet->missing = gMultiLink->connected ^ gMultiLink->received;
     gMultiLink->packet->checksum = 0;
     CpuCopy32(gMultiLinkBuf->send, gMultiLink->packet->data, sizeof(gMultiLink->packet->data));
-    words = (u16 *)gMultiLink->packet;
-    sum = 0;
+    u16 *words = (u16 *)gMultiLink->packet;
+    u32 sum = 0;
 
-    for (i = 0; i < 10; i++)
+    for (s32 i = 0; i < 10; i++)
         sum += words[i];
     words[1] = ~sum - 12;
     gMultiLink->packetReady = 1;
@@ -229,22 +225,18 @@ void multi_link_build_packet(void)
    returns a bit per GBA. */
 static u8 multi_link_receive(u8 *base)
 {
-    s32 recIdx;
-    s32 word;
-    u16 *rec;
-    u32 sum;
-    u8 ready;
+    u8 ready = ((u8 (*)(void))gMultiLink->code)();
 
-    ready = ((u8 (*)(void))gMultiLink->code)();
     gMultiLink->received = 0;
 
     if (ready)
     {
-        for (recIdx = 0; recIdx < 4; recIdx++)
+        for (s32 recIdx = 0; recIdx < 4; recIdx++)
         {
-            rec = (u16 *)(gMultiLink->records + recIdx);
-            sum = 0;
-            for (word = 0; word < 10; word++)
+            u16 *rec = (u16 *)(gMultiLink->records + recIdx);
+            u32 sum = 0;
+
+            for (s32 word = 0; word < 10; word++)
                 sum += rec[word];
 
             if ((s16)sum == -13)
@@ -271,19 +263,15 @@ void multi_link_vblank(void)
         {
             if (gMultiLink->phase != 0 && gMultiLink->sendRequested != 0)
             {
-                LinkPacket *recv;
-                LinkPacket *packet;
-                vu16 *sio;
-                u32 sync;
-
                 gMultiLink->recvPos = -2;
-                recv = gMultiLink->arrived;
+                LinkPacket *recv = gMultiLink->arrived;
                 gMultiLink->arrived = gMultiLink->receiving;
                 gMultiLink->receiving = recv;
 
                 if (gMultiLink->packetReady != 0)
                 {
-                    packet = gMultiLink->sending;
+                    LinkPacket *packet = gMultiLink->sending;
+
                     gMultiLink->sending = gMultiLink->packet;
                     gMultiLink->packet = packet;
                     gMultiLink->packetReady = 0;
@@ -291,8 +279,8 @@ void multi_link_vblank(void)
                 }
 
                 gMultiLink->error = REG_SIO_MULTI->error;
-                sio = (vu16 *)REG_ADDR_SIOCNT;
-                sync = 0xFEFE;
+                vu16 *sio = (vu16 *)REG_ADDR_SIOCNT;
+                u32 sync = 0xFEFE;
                 sio[1] = sync; /* REG_SIOMLT_SEND */
                 sio[0] |= SIO_START;
                 REG_TM3CNT_H = TIMER_ENABLE | TIMER_IRQ_ENABLE;

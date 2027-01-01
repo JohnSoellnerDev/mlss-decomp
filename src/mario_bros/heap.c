@@ -22,11 +22,7 @@ void *mb_heap_alloc(struct MbHeap *heap, u32 size)
     s32 aligned = false;
     u32 needed;
     u16 *block;
-    u16 *next;
     u32 length; /* of the block with its header */
-    u32 usable;
-    u16 *rest;
-    u32 restLength;
 
     if (!(size & 3))
         aligned = true;
@@ -42,6 +38,9 @@ void *mb_heap_alloc(struct MbHeap *heap, u32 size)
 
     while (*block != HEAP_END)
     {
+        u32 usable;
+        u16 *next;
+
         length = (*block & ~HEAP_BLOCK_USED) + 2;
 
         if (aligned)
@@ -75,6 +74,9 @@ void *mb_heap_alloc(struct MbHeap *heap, u32 size)
 
             if (needed <= usable)
             {
+                u32 restLength;
+                u16 *rest;
+
                 if (aligned && ((u32)(block + 1) & 3))
                 {
                     rest = block + 1;
@@ -135,11 +137,12 @@ void mb_heap_coalesce(struct MbHeap *heap)
 {
     u16 *firstFree = NULL;
     u16 *block = heap->blocks;
-    u16 *next;
-    u32 length;
 
     while (*block != HEAP_END)
     {
+        u32 length;
+        u16 *next;
+
         length = (*block & ~HEAP_BLOCK_USED) + 2;
         next = (u16 *)((u8 *)block + length);
 

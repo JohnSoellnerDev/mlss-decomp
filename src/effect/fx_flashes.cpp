@@ -21,6 +21,7 @@ extern const u32 gFxWhiteTwinkleCircle6SpreadStart[];
 extern const u32 gFxBlueRaysShrinkStart[];
 extern const u32 gFxBlueFlashShrinkLargeStart[];
 extern const u32 gFxBlueSparkCircle8Spread2Start[];
+
 extern const u32 gFxWhiteTwinkleCircle8SpreadStart[];
 extern const u32 gFxGoldFlashShrinkStart[];
 extern const u32 gFxGreenSparkPairSpreadStart[];
@@ -29,6 +30,7 @@ extern const u32 gFxGoldTwinklePairSpreadStart[];
 extern const u32 gFxGreenSparkCircle3SpreadStart[];
 extern const u32 gFxRedSparkCircle3SpreadStart[];
 extern const u32 gFxGoldTwinkleCircle4SpreadStart[];
+
 extern const u32 gFxGreenSparkCircle4Spread1Start[];
 extern const u32 gFxRedSparkCircle4Spread1Start[];
 extern const u32 gFxGoldTwinkleCircle6SpreadStart[];
@@ -36,6 +38,7 @@ extern const u32 gFxGoldRaysShrinkStart[];
 extern const u32 gFxGoldFlashShrinkLargeStart[];
 extern const u32 gFxGreenSparkCircle4Spread2Start[];
 extern const u32 gFxRedSparkCircle4Spread2Start[];
+
 extern const u32 gFxGoldTwinkleCircle8SpreadStart[];
 extern const u32 gFxWhiteRaysShrinkStart[];
 extern const u32 gFxWhiteRingShrinkStart[];
@@ -45,6 +48,7 @@ extern const u32 gFxYellowRaysShrinkStart[];
 extern const u32 gFxYellowFlashShrinkStart[];
 extern const u32 gFxYellowSparkCircle8SpreadStart[];
 extern const u32 gFxYellowTwinkleCircle8SpreadStart[];
+
 extern const u32 gFxGreenSmokeRing4SpreadStart[];
 extern const u32 gFxRedDropsStart[];
 extern const u32 gFxBlueDropsStart[];
@@ -52,6 +56,7 @@ extern const u32 gFxBlueDiscSpinShrinkStart[];
 extern const u32 gFxRedDiscSpinGrowStart[];
 extern const u32 gFxStarTwinsShrink125Start[];
 extern const u32 gFxStarTwinsShrink125FlipStart[];
+
 extern const u32 gFxStarTwinsShrink140Start[];
 extern const u32 gFxStarTwinsShrink140FlipStart[];
 extern const u32 gFxStarTwinsShrink156Start[];
@@ -60,6 +65,7 @@ extern const u32 gFxSparkleCircle6SpreadStart[];
 extern const u32 gFxSparkleCircle8SpreadStart[];
 extern const u32 gFxSpikyFlashGrowTinyStart[];
 extern const u32 gFxSpikyFlashGrowLargeStart[];
+
 extern const u32 gFxStarCircle6Spread125Start[];
 extern const u32 gFxStarCircle6Spread140Start[];
 extern const u32 gFxStarCircle6Spread156Start[];
@@ -70,6 +76,7 @@ extern const u32 gFxShockRingGrowLargeStart[];
 extern const u32 gFxEmberCircle6SpreadStart[];
 extern const u32 gFxEmberCircle8SpreadStart[];
 extern const u32 gFxBigEmberCircle8SpreadStart[];
+
 extern const u32 gFxExplosionGrowStart[];
 extern const u32 gFxFireRingGrowSmallStart[];
 extern const u32 gFxFireRingGrowLargeStart[];
@@ -78,6 +85,7 @@ extern const u32 gFxFlaresGrowMediumStart[];
 extern const u32 gFxFlaresGrowLargeStart[];
 extern const u32 gFxExplosionGrowLongStart[];
 extern const u32 gFxBlueSparkRing8SpreadStart[];
+
 extern const u32 gFxStormBallFlatGrowStart[];
 extern const u32 gFxLightningFlatGrowEaseStart[];
 extern const u32 gFxBlueDiscGrowEaseStart[];
@@ -86,6 +94,7 @@ extern const u32 gFxBlueDiscGrowStart[];
 extern const u32 gFxBoltsGrowStart[];
 extern const u32 gFxLightningFlatGrowStart[];
 extern const u32 gFxGoldDiscFlatGrowStart[];
+
 extern const u32 gFxGoldCrossGrowStart[];
 extern const u32 gFxStarGlintGrowStart[];
 extern const u32 gFxGoldRingGrowStart[];
@@ -94,6 +103,7 @@ extern const u32 gFxSwirlRingSpinGrowStart[];
 extern const u32 gFxSmokeRing8SpreadFastStart[];
 extern const u32 gFxSmokeRing8SpreadSlowStart[];
 extern const u32 gFxSmokeRing4SpreadSmallStart[];
+
 extern const u32 gFxSplashWideGrowStart[];
 extern const u32 gFxSplashTallGrowStart[];
 extern const u32 gFxFlatRingGrowStart[];
@@ -115,12 +125,11 @@ static void fx_blue_flash_shrink(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     /* Before the first point: finds the part count of the sprite's picture and its rows in the OAM list. */
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         /* Reads the next point of the model. */
         x = *data++;
@@ -137,6 +146,7 @@ static void fx_blue_flash_shrink(PointModel *obj)
 
     /* Keeps the OAM rows that the points have taken. */
     MODEL_END(oam, oamTaken);
+
     size -= shrink;
     shrink = shrink * 31 / 32;
     sprite->scaleX = size;
@@ -160,24 +170,25 @@ static void fx_blue_spark_circle5_spread(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 5; i++)
+    for (s32 i = 0; i < 5; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
-        MODEL_SCALE(x, y, z, zoom);
 
+        MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 64);
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 6) / 7;
     spin -= 4;
@@ -202,26 +213,28 @@ static void fx_white_twinkle_pair_spread(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
 
-    for (i = 0; i < 2; i++)
+    for (s32 i = 0; i < 2; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
-        MODEL_SCALE(x, y, z, zoom);
 
+        MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, 0);
         MODEL_ROTATE(y, z, 64);
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
+
     data = obj->data;
     *data++ = zoom;
     *data = zoomSpeed;
@@ -240,24 +253,25 @@ static void fx_blue_spark_circle6_spread(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 6; i++)
+    for (s32 i = 0; i < 6; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
-        MODEL_SCALE(x, y, z, zoom);
 
+        MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 64);
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 6) / 7;
     spin -= 4;
@@ -282,26 +296,28 @@ static void fx_white_twinkle_circle4_spread(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
 
-    for (i = 0; i < 4; i++)
+    for (s32 i = 0; i < 4; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
-        MODEL_SCALE(x, y, z, zoom);
 
+        MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, 32);
         MODEL_ROTATE(y, z, 64);
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
+
     data = obj->data;
     *data++ = zoom;
     *data = zoomSpeed;
@@ -320,24 +336,25 @@ static void fx_blue_spark_circle8_spread_1(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 8; i++)
+    for (s32 i = 0; i < 8; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
-        MODEL_SCALE(x, y, z, zoom);
 
+        MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 64);
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 6) / 7;
     spin -= 4;
@@ -362,26 +379,28 @@ static void fx_white_twinkle_circle6_spread(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
 
-    for (i = 0; i < 6; i++)
+    for (s32 i = 0; i < 6; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
-        MODEL_SCALE(x, y, z, zoom);
 
+        MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, 0);
         MODEL_ROTATE(y, z, 64);
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
+
     data = obj->data;
     *data++ = zoom;
     *data = zoomSpeed;
@@ -398,20 +417,21 @@ static void fx_blue_rays_shrink(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size -= shrink;
     shrink = shrink * 31 / 32;
     sprite->scaleX = size;
@@ -433,20 +453,21 @@ static void fx_blue_flash_shrink_large(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size -= shrink;
     shrink = shrink * 15 / 16;
     sprite->scaleX = size;
@@ -470,24 +491,25 @@ static void fx_blue_spark_circle8_spread_2(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 8; i++)
+    for (s32 i = 0; i < 8; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
-        MODEL_SCALE(x, y, z, zoom);
 
+        MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 64);
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 6) / 7;
     spin -= 4;
@@ -512,26 +534,28 @@ static void fx_white_twinkle_circle8_spread(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
 
-    for (i = 0; i < 8; i++)
+    for (s32 i = 0; i < 8; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
-        MODEL_SCALE(x, y, z, zoom);
 
+        MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, 0);
         MODEL_ROTATE(y, z, 64);
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
+
     data = obj->data;
     *data++ = zoom;
     *data = zoomSpeed;
@@ -548,20 +572,21 @@ static void fx_gold_flash_shrink(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size -= shrink;
     shrink = shrink * 31 / 32;
     sprite->scaleX = size;
@@ -585,24 +610,25 @@ static void fx_green_spark_pair_spread(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 2; i++)
+    for (s32 i = 0; i < 2; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
-        MODEL_SCALE(x, y, z, zoom);
 
+        MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 64);
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 6) / 7;
     spin -= 4;
@@ -630,24 +656,25 @@ static void fx_red_spark_pair_spread(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 2; i++)
+    for (s32 i = 0; i < 2; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
-        MODEL_SCALE(x, y, z, zoom);
 
+        MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 64);
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 6) / 7;
     spin -= 4;
@@ -672,26 +699,28 @@ static void fx_gold_twinkle_pair_spread(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
 
-    for (i = 0; i < 2; i++)
+    for (s32 i = 0; i < 2; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
-        MODEL_SCALE(x, y, z, zoom);
 
+        MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, 0);
         MODEL_ROTATE(y, z, 64);
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
+
     data = obj->data;
     *data++ = zoom;
     *data = zoomSpeed;
@@ -710,24 +739,25 @@ static void fx_green_spark_circle3_spread(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 3; i++)
+    for (s32 i = 0; i < 3; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
-        MODEL_SCALE(x, y, z, zoom);
 
+        MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 64);
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 6) / 7;
     spin -= 4;
@@ -755,24 +785,25 @@ static void fx_red_spark_circle3_spread(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 3; i++)
+    for (s32 i = 0; i < 3; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
-        MODEL_SCALE(x, y, z, zoom);
 
+        MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 64);
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 6) / 7;
     spin -= 4;
@@ -797,26 +828,28 @@ static void fx_gold_twinkle_circle4_spread(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
 
-    for (i = 0; i < 4; i++)
+    for (s32 i = 0; i < 4; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
-        MODEL_SCALE(x, y, z, zoom);
 
+        MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, 32);
         MODEL_ROTATE(y, z, 64);
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
+
     data = obj->data;
     *data++ = zoom;
     *data = zoomSpeed;
@@ -835,24 +868,25 @@ static void fx_green_spark_circle4_spread_1(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 4; i++)
+    for (s32 i = 0; i < 4; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
-        MODEL_SCALE(x, y, z, zoom);
 
+        MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 64);
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 6) / 7;
     spin -= 4;
@@ -880,24 +914,25 @@ static void fx_red_spark_circle4_spread_1(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 4; i++)
+    for (s32 i = 0; i < 4; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
-        MODEL_SCALE(x, y, z, zoom);
 
+        MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 64);
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 6) / 7;
     spin -= 4;
@@ -922,26 +957,28 @@ static void fx_gold_twinkle_circle6_spread(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
 
-    for (i = 0; i < 6; i++)
+    for (s32 i = 0; i < 6; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
-        MODEL_SCALE(x, y, z, zoom);
 
+        MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, 0);
         MODEL_ROTATE(y, z, 64);
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
+
     data = obj->data;
     *data++ = zoom;
     *data = zoomSpeed;
@@ -958,20 +995,21 @@ static void fx_gold_rays_shrink(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size -= shrink;
     shrink = shrink * 31 / 32;
     sprite->scaleX = size;
@@ -993,20 +1031,21 @@ static void fx_gold_flash_shrink_large(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size -= shrink;
     shrink = shrink * 15 / 16;
     sprite->scaleX = size;
@@ -1030,24 +1069,25 @@ static void fx_green_spark_circle4_spread_2(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 4; i++)
+    for (s32 i = 0; i < 4; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
-        MODEL_SCALE(x, y, z, zoom);
 
+        MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 64);
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 6) / 7;
     spin -= 4;
@@ -1075,24 +1115,25 @@ static void fx_red_spark_circle4_spread_2(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 4; i++)
+    for (s32 i = 0; i < 4; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
-        MODEL_SCALE(x, y, z, zoom);
 
+        MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 64);
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 6) / 7;
     spin -= 4;
@@ -1117,26 +1158,28 @@ static void fx_gold_twinkle_circle8_spread(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
 
-    for (i = 0; i < 8; i++)
+    for (s32 i = 0; i < 8; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
-        MODEL_SCALE(x, y, z, zoom);
 
+        MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, 0);
         MODEL_ROTATE(y, z, 64);
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
+
     data = obj->data;
     *data++ = zoom;
     *data = zoomSpeed;
@@ -1152,20 +1195,21 @@ static void fx_white_rays_shrink(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     s8 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size -= shrink;
     shrink = shrink * 27 / 28;
     sprite->scaleX = size;
@@ -1186,20 +1230,21 @@ static void fx_white_ring_shrink(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     s8 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size -= shrink;
     shrink = shrink * 21 / 22;
     sprite->scaleX = size;
@@ -1221,25 +1266,27 @@ static void fx_white_twinkle_circle4_turn(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
 
-    for (i = 0; i < 4; i++)
+    for (s32 i = 0; i < 4; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
-        MODEL_SCALE(x, y, z, zoom);
 
+        MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 64);
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     spin -= 3;
+
     data = obj->data;
     *data++ = zoom;
     *data++ = zoomSpeed;
@@ -1257,25 +1304,27 @@ static void fx_gold_twinkle_circle4_turn(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
 
-    for (i = 0; i < 4; i++)
+    for (s32 i = 0; i < 4; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
-        MODEL_SCALE(x, y, z, zoom);
 
+        MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 64);
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     spin += 3;
+
     data = obj->data;
     *data++ = zoom;
     *data++ = zoomSpeed;
@@ -1293,20 +1342,21 @@ static void fx_yellow_rays_shrink(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size -= shrink;
     shrink = shrink * 31 / 32;
     sprite->scaleX = size;
@@ -1328,20 +1378,21 @@ static void fx_yellow_flash_shrink(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size -= shrink;
     shrink = shrink * 15 / 16;
     sprite->scaleX = size;
@@ -1365,24 +1416,25 @@ static void fx_yellow_spark_circle8_spread(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 8; i++)
+    for (s32 i = 0; i < 8; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
-        MODEL_SCALE(x, y, z, zoom);
 
+        MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 64);
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 6) / 7;
     spin -= 4;
@@ -1407,26 +1459,28 @@ static void fx_yellow_twinkle_circle8_spread(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
 
-    for (i = 0; i < 8; i++)
+    for (s32 i = 0; i < 8; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
-        MODEL_SCALE(x, y, z, zoom);
 
+        MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, 0);
         MODEL_ROTATE(y, z, 64);
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
+
     data = obj->data;
     *data++ = zoom;
     *data = zoomSpeed;
@@ -1444,25 +1498,26 @@ static void fx_green_smoke_ring4_spread(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 4; i++)
+    for (s32 i = 0; i < 4; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 12);
-
         y -= 8 * ONE_PIXEL;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
     sprite->scaleX = 280;
@@ -1484,21 +1539,23 @@ static void fx_red_drops(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     unused = (unused * 31) / 32;
+
     data = obj->data;
     *data = unused;
 }
@@ -1513,21 +1570,23 @@ static void fx_blue_drops(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     unused = (unused * 31) / 32;
+
     data = obj->data;
     *data = unused;
 }
@@ -1545,20 +1604,21 @@ static void fx_blue_disc_spin_shrink(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size = size - shrink - 6;
     shrink /= 2;
     turn -= 6;
@@ -1586,20 +1646,21 @@ static void fx_red_disc_spin_grow(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size = size - shrink + 6;
     shrink = (shrink * 3) / 5;
     turn += 6;
@@ -1625,20 +1686,21 @@ static void fx_star_twins_shrink_125(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     age++;
     sprite->scaleX = 0x140 - age;
     sprite->scaleY = 0x140 - age;
@@ -1659,20 +1721,21 @@ static void fx_star_twins_shrink_125_flip(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     age++;
     sprite->scaleX = 0x140 - age;
     sprite->scaleY = 0x140 - age;
@@ -1693,20 +1756,21 @@ static void fx_star_twins_shrink_140(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     age++;
     sprite->scaleX = 0x168 - age;
     sprite->scaleY = 0x168 - age;
@@ -1727,20 +1791,21 @@ static void fx_star_twins_shrink_140_flip(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     age++;
     sprite->scaleX = 0x168 - age;
     sprite->scaleY = 0x168 - age;
@@ -1761,20 +1826,21 @@ static void fx_star_twins_shrink_156(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     age++;
     sprite->scaleX = 0x190 - age;
     sprite->scaleY = 0x190 - age;
@@ -1795,20 +1861,21 @@ static void fx_star_twins_shrink_156_flip(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     age++;
     sprite->scaleX = 0x190 - age;
     sprite->scaleY = 0x190 - age;
@@ -1828,26 +1895,28 @@ static void fx_sparkle_circle6_spread(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
 
-    for (i = 0; i < 6; i++)
+    for (s32 i = 0; i < 6; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
-        MODEL_SCALE(x, y, z, zoom);
 
+        MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, 0);
         MODEL_ROTATE(y, z, 64);
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
+
     data = obj->data;
     *data++ = zoom;
     *data = zoomSpeed;
@@ -1863,26 +1932,28 @@ static void fx_sparkle_circle8_spread(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
 
-    for (i = 0; i < 8; i++)
+    for (s32 i = 0; i < 8; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
-        MODEL_SCALE(x, y, z, zoom);
 
+        MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, 0);
         MODEL_ROTATE(y, z, 64);
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
+
     data = obj->data;
     *data++ = zoom;
     *data = zoomSpeed;
@@ -1898,20 +1969,21 @@ static void fx_spiky_flash_grow_tiny(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -1931,20 +2003,21 @@ static void fx_spiky_flash_grow_large(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -1966,22 +2039,24 @@ static void fx_star_circle6_spread_125(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 6; i++)
+    for (s32 i = 0; i < 6; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(y, z, 64);
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 3) / 4;
     age++;
@@ -2006,22 +2081,24 @@ static void fx_star_circle6_spread_140(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 6; i++)
+    for (s32 i = 0; i < 6; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(y, z, 64);
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 3) / 4;
     age++;
@@ -2046,22 +2123,24 @@ static void fx_star_circle6_spread_156(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 6; i++)
+    for (s32 i = 0; i < 6; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(y, z, 64);
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 3) / 4;
     age++;
@@ -2084,20 +2163,21 @@ static void fx_spiky_flash_grow_small(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -2117,20 +2197,21 @@ static void fx_spiky_flash_grow_medium(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -2150,20 +2231,21 @@ static void fx_shock_ring_grow_small(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -2183,20 +2265,21 @@ static void fx_shock_ring_grow_large(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -2216,26 +2299,28 @@ static void fx_ember_circle6_spread(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
 
-    for (i = 0; i < 6; i++)
+    for (s32 i = 0; i < 6; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
-        MODEL_SCALE(x, y, z, zoom);
 
+        MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, 32);
         MODEL_ROTATE(y, z, 64);
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
+
     data = obj->data;
     *data++ = zoom;
     *data = zoomSpeed;
@@ -2251,26 +2336,28 @@ static void fx_ember_circle8_spread(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
 
-    for (i = 0; i < 8; i++)
+    for (s32 i = 0; i < 8; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
-        MODEL_SCALE(x, y, z, zoom);
 
+        MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, 32);
         MODEL_ROTATE(y, z, 64);
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
+
     data = obj->data;
     *data++ = zoom;
     *data = zoomSpeed;
@@ -2286,26 +2373,28 @@ static void fx_big_ember_circle8_spread(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
 
-    for (i = 0; i < 8; i++)
+    for (s32 i = 0; i < 8; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
-        MODEL_SCALE(x, y, z, zoom);
 
+        MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, 32);
         MODEL_ROTATE(y, z, 64);
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
+
     data = obj->data;
     *data++ = zoom;
     *data = zoomSpeed;
@@ -2321,20 +2410,21 @@ static void fx_explosion_grow(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -2354,20 +2444,21 @@ static void fx_fire_ring_grow_small(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -2387,20 +2478,21 @@ static void fx_fire_ring_grow_large(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -2420,20 +2512,21 @@ static void fx_flares_grow_small(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -2453,20 +2546,21 @@ static void fx_flares_grow_medium(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -2486,20 +2580,21 @@ static void fx_flares_grow_large(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -2519,20 +2614,21 @@ static void fx_explosion_grow_long(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -2552,26 +2648,28 @@ static void fx_blue_spark_ring8_spread(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
 
-    for (i = 0; i < 8; i++)
+    for (s32 i = 0; i < 8; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
-        MODEL_SCALE(x, y, z, zoom);
 
+        MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, 32);
         MODEL_ROTATE(y, z, 16);
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
+
     data = obj->data;
     *data++ = zoom;
     *data = zoomSpeed;
@@ -2588,20 +2686,21 @@ static void fx_storm_ball_flat_grow(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size += growth;
     growth = (growth * 6) / 7;
     sprite->scaleX = size;
@@ -2623,20 +2722,21 @@ static void fx_lightning_flat_grow_ease(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size += growth;
     growth = (growth * 2) / 3;
     sprite->scaleX = size;
@@ -2658,20 +2758,21 @@ static void fx_blue_disc_grow_ease(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size += growth;
     growth = (growth * 4) / 5;
     sprite->scaleX = size;
@@ -2693,20 +2794,21 @@ static void fx_bolts_grow_ease(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size += growth;
     growth = (growth * 6) / 7;
     sprite->scaleX = size;
@@ -2727,20 +2829,21 @@ static void fx_blue_disc_grow(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -2760,20 +2863,21 @@ static void fx_bolts_grow(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -2795,20 +2899,21 @@ static void fx_lightning_flat_grow(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size / 3;
@@ -2829,20 +2934,21 @@ static void fx_gold_disc_flat_grow(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size / 2;
@@ -2862,20 +2968,21 @@ static void fx_gold_cross_grow(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -2895,20 +3002,21 @@ static void fx_star_glint_grow(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -2928,20 +3036,21 @@ static void fx_gold_ring_grow(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -2963,20 +3072,21 @@ static void fx_blue_cross_spin_grow(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size += growth;
     turn += 2;
     sprite->scaleX = size;
@@ -3001,20 +3111,21 @@ static void fx_swirl_ring_spin_grow(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size += growth;
     turn -= 4;
     sprite->scaleX = size;
@@ -3039,25 +3150,26 @@ static void fx_smoke_ring8_spread_fast(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 8; i++)
+    for (s32 i = 0; i < 8; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 12);
-
         y -= 8 * ONE_PIXEL;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
     sprite->scaleX = 260;
@@ -3081,25 +3193,26 @@ static void fx_smoke_ring8_spread_slow(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 8; i++)
+    for (s32 i = 0; i < 8; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 12);
-
         y -= 8 * ONE_PIXEL;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
     sprite->scaleX = 260;
@@ -3122,25 +3235,26 @@ static void fx_smoke_ring4_spread_small(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 4; i++)
+    for (s32 i = 0; i < 4; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, 64);
         MODEL_ROTATE(y, z, 12);
-
         y -= 8 * ONE_PIXEL;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
     sprite->scaleX = 240;
@@ -3162,20 +3276,21 @@ static void fx_splash_wide_grow(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size += growth;
     sprite->scaleX = size + 32;
     sprite->scaleY = size - 32;
@@ -3196,20 +3311,21 @@ static void fx_splash_tall_grow(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size += growth;
     sprite->scaleX = size - 32;
     sprite->scaleY = size + 32;
@@ -3230,20 +3346,21 @@ static void fx_flat_ring_grow(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size / 2;
@@ -3265,20 +3382,21 @@ static void fx_spiked_ring_flat_grow_1(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size / 3;
@@ -3302,20 +3420,21 @@ static void fx_spiked_ring_flat_grow_2(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size / 3;
@@ -3337,20 +3456,21 @@ static void fx_orange_rays_grow_large(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -3370,20 +3490,21 @@ static void fx_orange_rays_grow_small(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -3403,20 +3524,21 @@ static void fx_yellow_disc_grow(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -3437,20 +3559,21 @@ static void fx_cyan_rays_shrink(PointModel *obj)
     OamNode *oam;
     u32 partCount;
     u32 oamTaken;
-    s32 i;
 
     MODEL_BEGIN(oam, partCount, oamTaken, sprite);
 
-    for (i = 0; i < 1; i++)
+    for (s32 i = 0; i < 1; i++)
     {
         x = *data++;
         y = *data++;
         z = *data++;
+
         MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
     MODEL_END(oam, oamTaken);
+
     size -= shrink;
     sprite->scaleX = size;
     sprite->scaleY = size;

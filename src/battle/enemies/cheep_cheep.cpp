@@ -47,8 +47,7 @@ enum CheepEffect
 struct CheepLeapParams
 {
     s32 dx; /* where it swims to, in pixels from the hero */
-    s32 dy;
-    s32 dh;
+    s32 dy, dh;
     s32 speed;
     s32 windUp;     /* frames below the hero */
     s32 jumpHeight; /* in pixels above the hero's feet */
@@ -175,10 +174,8 @@ static void cheep_leap_arrive(Actor *obj)
 
     if (obj->motionLeft == 0)
     {
-        s32 variant;
-
         sprite_set_action(obj, CHEEP_WINDS_UP, SAME_SPRITE, 0);
-        variant = obj->work[PICK_VARIANT];
+        s32 variant = obj->work[PICK_VARIANT];
         obj->timer = gCheepLeapParams[variant].windUp;
 
         if (obj->work[PICK_VARIANT] == CHEEP_CHEEP)

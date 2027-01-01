@@ -44,6 +44,7 @@ static void pestnut_sneak_leave(Actor *obj);
 static void pestnut_sneak_run(Actor *obj);
 static void pestnut_roll_start(Actor *obj);
 static void pestnut_roll_curl_up(Actor *obj);
+
 static void pestnut_sneak_start(Actor *obj);
 static void pestnut_sneak_hop(Actor *obj);
 static void pestnut_roll_aim(Actor *obj);
@@ -147,14 +148,12 @@ static void pestnut_sneak_run(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        ActorPart *part;
-
         if (--obj->timer < 0)
         {
             contact_list_add_enemy(obj);
             obj->handlers[CONTACT_JUMP] = pestnut_sneak_hit_by_jump;
 
-            part = obj->target->part;
+            ActorPart *part = obj->target->part;
             obj->baseX = part->homeX + obj->work[PESTNUT_SNEAK_FROM_X] * ONE_PIXEL;
             obj->pos.x = obj->baseX;
             obj->baseY = part->homeY;

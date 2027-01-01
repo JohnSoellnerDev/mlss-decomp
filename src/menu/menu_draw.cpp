@@ -51,16 +51,13 @@ u16 *draw_sprite(u16 *oam, s16 x, s16 y, u8 mode, u8 shape, u8 size, u16 tile, u
                  u8 flipV)
 {
     u8 heights[3][4] = { { 8, 16, 32, 64 }, { 8, 8, 16, 32 }, { 16, 32, 32, 64 } };
-    u16 attrY;
-    u16 attrX;
-    u8 flip;
 
     if (y < 0 && y < heights[shape][size])
         return oam;
 
-    attrY = y & 0xFF;
-    attrX = OAM_X(x);
-    flip = flipV << 4 | flipH << 3;
+    u16 attrY = y & 0xFF;
+    u16 attrX = OAM_X(x);
+    u8 flip = flipV << 4 | flipH << 3;
     oam[0] = attrY | (shape << 14 | mode << 10);
     oam[1] = attrX | (size << 14 | flip << 9);
     oam[2] = (palette << 12 | prio << 10) | tile;
@@ -74,20 +71,17 @@ u16 *draw_number_sprites(u8 flags, u32 value, u16 *oam, u16 x, u16 y, u16 width,
 {
     u16 count = decimal_digits(value);
     u8 step;
-    s32 i;
 
     if (spacing == -1)
         step = 8;
     else
         step = spacing;
 
-    for (i = 0; i < count; i++)
+    for (s32 i = 0; i < count; i++)
     {
         s32 place = 1;
         u32 fontTiles[3] = { 1, 21, 46 };
         u16 px = x + i * step;
-        s32 j;
-        u16 tile;
         u8 pal;
 
         if (width != count)
@@ -103,9 +97,9 @@ u16 *draw_number_sprites(u8 flags, u32 value, u16 *oam, u16 x, u16 y, u16 width,
             }
         }
 
-        for (j = 0; j < count - i - 1; j++)
+        for (s32 j = 0; j < count - i - 1; j++)
             place *= 10;
-        tile = fontTiles[flags & NUMBER_FONT_MASK] + DIV(value, place) * 2 + 32;
+        u16 tile = fontTiles[flags & NUMBER_FONT_MASK] + DIV(value, place) * 2 + 32;
         value -= DIV(value, place) * place;
 
         if (palette != -1)
@@ -134,14 +128,12 @@ u16 *draw_number_sprites(u8 flags, u32 value, u16 *oam, u16 x, u16 y, u16 width,
 u8 draw_number_attrs(u8 flags, s32 value, OamAttrs *oam, u16 x, u16 y, u16 width)
 {
     u16 digits;
-    s32 i;
     u8 digitWidth = 8;
 
     digits = decimal_digits(value);
-    for (i = 0; i < digits; i++)
+    for (s32 i = 0; i < digits; i++)
     {
         s32 placeValue = 1;
-        s32 j;
 
         oam->y = y;
         oam->objMode = 0;
@@ -163,7 +155,7 @@ u8 draw_number_attrs(u8 flags, s32 value, OamAttrs *oam, u16 x, u16 y, u16 width
         }
 
         oam->size = 0;
-        for (j = 0; j < digits - i - 1; j++)
+        for (s32 j = 0; j < digits - i - 1; j++)
             placeValue *= 10;
 
         if (flags & NUMBER_FONT_1)
@@ -223,9 +215,8 @@ u16 *draw_file_portraits(u16 *oam, u8 member0Active, u8 member1Active)
 {
     u16 tiles[2] = { member0Active ? 212 : 192, member1Active ? 212 : 192 };
     u8 pals[2] = { member0Active ? 3 : 2, member1Active ? 3 : 2 };
-    s32 i;
 
-    for (i = 0; i < 2; i++)
+    for (s32 i = 0; i < 2; i++)
     {
         oam = draw_sprite(oam, 172 - (i * 40), 68, 0, OAM_SHAPE_SQUARE, 2, tiles[i] + 32, 3, pals[i], 0, 0);
         oam = draw_sprite(oam, 172 - (i * 40), 100, 0, OAM_SHAPE_WIDE, 1, tiles[i] + 48, 3, pals[i], 0, 0);
@@ -238,12 +229,11 @@ u16 *draw_file_portraits(u16 *oam, u8 member0Active, u8 member1Active)
 u16 *draw_file_levels(u16 *oam, u8 first, u8 second, u8 onlyFirst)
 {
     u8 values[2];
-    s32 i;
 
     values[0] = first;
     values[1] = second;
 
-    for (i = 0; i < 2; i++)
+    for (s32 i = 0; i < 2; i++)
     {
         if (i != 0 && onlyFirst)
             break;

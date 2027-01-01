@@ -59,10 +59,11 @@ static void grid_draw_cells(s32 mx, s32 my, s32 w, s32 h, s32 tile)
     u16 bl = (tile + 12) | TILEMAP_PALETTE(15);
     u16 br = (tile + 13) | TILEMAP_PALETTE(15);
     s32 i;
-    s32 j;
 
     for (i = 0; i < h; i++)
     {
+        s32 j;
+
         for (j = 0; j < w; j++)
         {
             u16 *p = CELL_MAP + (my + i * 2) * 32 + (mx + j * 2);
@@ -164,7 +165,6 @@ void BarrelClock::hide()
 BarrelBoard::BarrelBoard(MiniObjList *list)
 {
     s32 i;
-    s32 j;
 
     bink = new (0, "K_DK", 0) MiniObj(BARREL_OBJ_BINK);
     list->append(bink);
@@ -179,6 +179,8 @@ BarrelBoard::BarrelBoard(MiniObjList *list)
 
     for (i = 0; i < BARREL_BOARD_SIZE; i++)
     {
+        s32 j;
+
         for (j = 0; j < BARREL_BOARD_SIZE; j++)
             pieces[i][j] = NULL;
     }
@@ -258,13 +260,14 @@ void BarrelBoard::deal(const u8 *src, u8 shuffle, u8 throwIn)
 void BarrelBoard::empty()
 {
     s32 row;
-    s32 col;
 
     flags |= BARREL_BOARD_EMPTYING;
     flags &= ~(BARREL_BOARD_MOVING | BARREL_BOARD_NEW_BEST);
 
     for (row = 0; row < BARREL_BOARD_SIZE; row++)
     {
+        s32 col;
+
         for (col = 0; col < BARREL_BOARD_SIZE; col++)
         {
             if (pieces[row][col] != NULL)
@@ -457,15 +460,12 @@ void BarrelBoard::step(MiniObjList *list)
 {
     s32 result;
     s32 count;
-    s32 col;
-    s32 row;
+    s32 col, row;
     s32 lines;
     s32 colsCleared;
-    s32 rowsCleared;
     u32 kind;
-    MiniObj *piece;
+    s32 rowsCleared = 0;
 
-    rowsCleared = 0;
     colsCleared = 0;
     lines = 0;
 
@@ -568,6 +568,8 @@ void BarrelBoard::step(MiniObjList *list)
     }
     else if (flags & BARREL_BOARD_CLEARING)
     {
+        MiniObj *piece;
+
         if (flags & BARREL_BOARD_ROW)
         {
             result = 0;

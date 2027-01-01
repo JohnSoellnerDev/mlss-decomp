@@ -42,8 +42,6 @@ void chuckolator_wave_walk(Actor *obj)
 
 void chuckolator_wave_release(Actor *obj)
 {
-    Actor *child;
-
     if ((++obj->timer) == 30)
         play_sound(SE_CHUCKOLATOR_RAISES_SWORD, -1);
 
@@ -53,7 +51,7 @@ void chuckolator_wave_release(Actor *obj)
         effect_spawn_at(EFFECT_CHUCKOLATOR_STRIKES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
 
-        child = actor_spawn(obj->part, SPRITE_CHUCKOLATOR_WAVE, obj->baseX / ONE_PIXEL - 17,
+        Actor *child = actor_spawn(obj->part, SPRITE_CHUCKOLATOR_WAVE, obj->baseX / ONE_PIXEL - 17,
                             obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
         obj->child = child;
 

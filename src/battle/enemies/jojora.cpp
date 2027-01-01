@@ -52,8 +52,6 @@ static void jojora_breath_walk(Actor *obj)
 
 static void jojora_breath_blow(Actor *obj)
 {
-    s32 slot;
-
     if (obj->sprite->animDone && obj->sprite->anim == JOJORA_WHIRLS_WAND)
     {
         sprite_set_action(obj, JOJORA_HOLDS_UP_WAND, SAME_SPRITE, 0);
@@ -62,7 +60,7 @@ static void jojora_breath_blow(Actor *obj)
 
     if (--obj->timer <= 0)
     {
-        for (slot = SLOT_MARIO; slot <= SLOT_LUIGI; slot++)
+        for (s32 slot = SLOT_MARIO; slot <= SLOT_LUIGI; slot++)
         {
             Actor *hero = &gWorld->slots[slot]->body;
 
@@ -85,8 +83,6 @@ static void jojora_breath_blow(Actor *obj)
 /* Hurts every hero whose ice has reached its full height. */
 static void jojora_breath_end(Actor *obj)
 {
-    s32 slot;
-
     if (--obj->timer > 0)
     {
         Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -100,7 +96,7 @@ static void jojora_breath_end(Actor *obj)
 
     sprite_set_action(obj, JOJORA_FLOATS_BACK, SAME_SPRITE, 0);
 
-    for (slot = SLOT_MARIO; slot <= SLOT_LUIGI; slot++)
+    for (s32 slot = SLOT_MARIO; slot <= SLOT_LUIGI; slot++)
     {
         Actor *hero = &gWorld->slots[slot]->body;
 
@@ -134,15 +130,13 @@ static void jojora_breath_end(Actor *obj)
 /* Each press of the hero's button takes away 24 of the 256 and makes the hero hop. */
 static void ice_block_grow(Actor *obj)
 {
-    u16 scale;
     s32 fullScale;
-    u32 button;
 
     obj->pos.x = obj->part->body.pos.x;
     obj->pos.y = obj->part->body.pos.y;
     obj->pos.z = obj->part->body.pos.z;
     obj->sprite->scaleY += 4;
-    scale = obj->sprite->scaleY;
+    u16 scale = obj->sprite->scaleY;
 
     if (obj->sprite->scaleY > (fullScale = 0x100))
     {
@@ -151,7 +145,7 @@ static void ice_block_grow(Actor *obj)
         return;
     }
 
-    button = (obj->part->id == PART_ID_MARIO) ? A_BUTTON : B_BUTTON;
+    u32 button = (obj->part->id == PART_ID_MARIO) ? A_BUTTON : B_BUTTON;
     if ((gSys.keys[1].pressed & button) == 0)
         return;
     if ((obj->part->status & STATUS_NO_TURN) != 0)
@@ -174,9 +168,7 @@ static void ice_block_grow(Actor *obj)
 
 u32 jojora_breath(Actor *obj)
 {
-    s32 slot;
-
-    for (slot = SLOT_MARIO; slot <= SLOT_LUIGI; slot++)
+    for (s32 slot = SLOT_MARIO; slot <= SLOT_LUIGI; slot++)
     {
         if (gWorld->slots[slot]->body.side == SIDE_HERO)
             gWorld->slots[slot]->body.hold = 1;
@@ -202,12 +194,11 @@ static void jojora_breath_inhale(Actor *obj)
 static void ice_block_land(Actor *obj)
 {
     s32 height = obj->pos.z - 0xCC;
-    ActorPart *part;
 
     if (height < 0)
         height = 0;
 
-    part = obj->part;
+    ActorPart *part = obj->part;
     obj->pos.z = height;
     part->body.pos.z = height;
 

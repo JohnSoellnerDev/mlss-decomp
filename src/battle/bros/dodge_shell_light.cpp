@@ -15,6 +15,7 @@ static void shell_light_mario_take_off(Actor *self);
 static void shell_light_mario_rise(Actor *self);
 static void shell_light_mario_fall(Actor *self);
 static void shell_light_mario_land(Actor *self);
+
 static u32 shell_light_luigi_start(Actor *self);
 static void shell_light_luigi_wind_up(Actor *self);
 static void shell_light_luigi_take_off(Actor *self);
@@ -35,10 +36,8 @@ u32 shell_light_start(Actor *self)
 
 static u32 shell_light_mario_start(Actor *self)
 {
-    BroStats *stats;
-
     self->attack = gMarioSoloAttacks;
-    stats = &gParty->bros[PARTY_MARIO];
+    BroStats *stats = &gParty->bros[PARTY_MARIO];
     self->hitOnce = 0;
     self->skipHurt = 0;
     self->part->damageScale = stats->jumpScale;
@@ -112,10 +111,8 @@ static void shell_light_mario_land(Actor *self)
 
 static u32 shell_light_luigi_start(Actor *self)
 {
-    BroStats *stats;
-
     self->attack = gLuigiSoloAttacks;
-    stats = &gParty->bros[PARTY_LUIGI];
+    BroStats *stats = &gParty->bros[PARTY_LUIGI];
     self->hitOnce = 0;
     self->skipHurt = 0;
     self->part->damageScale = stats->jumpScale;

@@ -19,9 +19,6 @@ struct Sprite;
 /* The light is on and full size; the picture is blended by the shade of the game mode. */
 OldCartLight::OldCartLight()
 {
-    OldCartLine *lines;
-    s32 i;
-
     scroll.x = 0;
     scroll.y = 0;
     offset.x = 0;
@@ -39,9 +36,9 @@ OldCartLight::OldCartLight()
     scale = CART_LIGHT_FULL_SCALE;
     unused2 = 0;
     targetScale = scale;
-    lines = this->lines;
+    OldCartLine *lines = this->lines;
 
-    for (i = 0; i < SCREEN_HEIGHT; i++)
+    for (s32 i = 0; i < SCREEN_HEIGHT; i++)
     {
         lines[i].scrollX = 0;
         lines[i].scrollY = i;
@@ -145,10 +142,9 @@ void OldCartLight::build_rows(Vec2 *pos)
     s32 cx = (pos->x + offset.x) >> 8;
     s32 cy = (pos->y + offset.y) >> 8;
     s32 r = (radius * (scale / 256)) / 256;
-    s32 i;
     OldCartLine *lines = this->lines;
 
-    for (i = 0; i < SCREEN_HEIGHT; i++)
+    for (s32 i = 0; i < SCREEN_HEIGHT; i++)
     {
         if (i < cy - r || i > cy + r)
         {

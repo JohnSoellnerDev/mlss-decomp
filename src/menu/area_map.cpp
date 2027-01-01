@@ -27,8 +27,7 @@
 
 struct Pos16
 {
-    u16 x;
-    u16 y;
+    u16 x, y;
 };
 
 /* The area map */
@@ -44,8 +43,6 @@ AreaMapSpriteTask::~AreaMapSpriteTask() {}
 /* Opens the map of the area a room belongs to. */
 AreaMapScreen::AreaMapScreen(u8 prio, const char *tag, u16 room) : Task(prio, tag)
 {
-    const AreaMapEntry *entry;
-
     REG_BUF_DISPCNT = 0;
     gSys.palMask = 0;
     this->room = room;
@@ -58,7 +55,7 @@ AreaMapScreen::AreaMapScreen(u8 prio, const char *tag, u16 room) : Task(prio, ta
     markerX = SCREEN_WIDTH / 2;
     markerY = SCREEN_HEIGHT / 2;
 
-    for (entry = gAreaMapTable; entry->room != AREA_MAPS_END; entry++)
+    for (const AreaMapEntry *entry = gAreaMapTable; entry->room != AREA_MAPS_END; entry++)
     {
         if (entry->room == room)
         {
@@ -95,7 +92,6 @@ AreaMapScreen::~AreaMapScreen()
 void AreaMapScreen::run()
 {
     s32 i;
-    u32 dir;
     Pos16 *points;
 
     switch (state)
@@ -164,7 +160,8 @@ void AreaMapScreen::run()
         }
         else
         {
-            dir = (gSys.keys[0].held & (DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN)) >> 4;
+            u32 dir = (gSys.keys[0].held & (DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN)) >> 4;
+
             scrollX += gAreaMapScrollSteps[dir * 2];
             scrollY += gAreaMapScrollSteps[dir * 2 + 1];
         }
@@ -231,9 +228,8 @@ void AreaMapScreen::clamp_scroll()
 /* The task that writes the sprites */
 void AreaMapSpriteTask::run()
 {
-    u16 *oam;
+    u16 *oam = gSys.oamCur;
 
-    oam = gSys.oamCur;
     sprites_draw();
     gSortOamNodes(gObjLists.oamNodes, gObjLists.oamNodes + (OAM_NODE_COUNT - 1));
     oam = gWriteOamNodes(gObjLists.oamNodes, oam);

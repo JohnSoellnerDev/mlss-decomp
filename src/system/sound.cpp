@@ -15,15 +15,13 @@ extern SoundInfo gSoundInfo;
 /* One step of a fade: true while it is still running. */
 static bool fade_step(u16 *value, u8 *count, s16 speed, u16 target, u8 period)
 {
-    s32 v;
-
     if (++*count == period)
     {
         *value = target;
         return false;
     }
 
-    v = *value;
+    s32 v = *value;
     v += speed;
 
     if (speed > 0)
@@ -60,8 +58,6 @@ void sound_init(void)
 /* Mode 1 turns the VCOUNT interrupt on at a scanline (it flips the sound buffers there), 0 turns it off. */
 static void set_vcount_mode(u32 mode, u32 line)
 {
-    u32 dispstat;
-
     if (mode != gSys.vcountMode || (mode == 1 && gSys.vcountMode == 1 && line != gSys.vcountLine))
     {
         DmaStop(1);
@@ -84,7 +80,7 @@ static void set_vcount_mode(u32 mode, u32 line)
             REG_IME = 0;
             REG_BUF_DISPSTAT &= 0xFF;
 
-            dispstat = (line << DISPSTAT_VCOUNT_SHIFT) | DISPSTAT_VCOUNT_IRQ;
+            u32 dispstat = (line << DISPSTAT_VCOUNT_SHIFT) | DISPSTAT_VCOUNT_IRQ;
             REG_BUF_DISPSTAT = dispstat | REG_BUF_DISPSTAT;
             REG_IE |= IRQ_VCOUNT;
             REG_IF |= IRQ_VCOUNT;
@@ -147,9 +143,7 @@ void sound_step_fades(void)
 
 void sound_turn_off(void)
 {
-    s32 i;
-
-    for (i = 0; i < 2; i++)
+    for (s32 i = 0; i < 2; i++)
         queue_player_stop(i); /* BUG: the players of the music are 1 and 2 */
 
     queue_stop_all();

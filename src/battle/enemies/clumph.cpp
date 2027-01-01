@@ -48,6 +48,7 @@ enum ClumphEffect
 
 static void quake_dust_spread(Actor *obj);
 static void slow_quake_dust_spread(Actor *obj);
+
 static void clumph_add_club(Actor *obj);
 static void clumph_quake_start(Actor *obj);
 static void clumph_quake_raise(Actor *obj);
@@ -78,9 +79,6 @@ static void clumph_spikes_init(Actor *spikes, Actor *obj)
 
 static void clumph_quake_hit(Actor *obj)
 {
-    s32 i;
-    Actor *child;
-
     if (obj->sprite->animDone)
     {
         play_sound(SE_THUD, -1);
@@ -89,12 +87,12 @@ static void clumph_quake_hit(Actor *obj)
         effect_spawn_at(EFFECT_CLUMPH_STRIKES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
 
-        child = actor_spawn(obj->part, SPRITE_CLUMPH_YELLOW_SPIKES, obj->baseX / ONE_PIXEL - 21,
-                            obj->baseY / ONE_PIXEL + 1, obj->baseZ / ONE_PIXEL, 1, 1);
+        Actor *child = actor_spawn(obj->part, SPRITE_CLUMPH_YELLOW_SPIKES, obj->baseX / ONE_PIXEL - 21,
+                                   obj->baseY / ONE_PIXEL + 1, obj->baseZ / ONE_PIXEL, 1, 1);
         clumph_spikes_init(child, obj);
         child->dx = 20;
 
-        for (i = 0; i < 5; i++)
+        for (s32 i = 0; i < 5; i++)
         {
             SpriteNode *node = sprite_node_alloc(child->baseX, child->baseY, child->baseZ);
             SpriteNode *head = child->pos.next;
@@ -114,25 +112,14 @@ static void quake_dust_spread(Actor *obj)
 {
     /* Moves the clouds of a quake, which form a half ring of the given number, and ends it when none is on
      * the screen. */
-    SpriteNode *node;
-    SpriteNode *prev;
-    Actor *hero;
-    ActorPart *other;
-    s32 visible;
-    s32 i;
-    s32 radius;
-    s32 dx;
-    s32 dy;
-    s32 dist;
-
     obj->dx += 35;
     obj->work[CIRCLE_RADIUS] += obj->dx;
-    radius = obj->work[CIRCLE_RADIUS] / ONE_PIXEL;
-    node = &obj->pos;
-    prev = node;
-    visible = 0;
+    s32 radius = obj->work[CIRCLE_RADIUS] / ONE_PIXEL;
+    SpriteNode *node = &obj->pos;
+    SpriteNode *prev = node;
+    s32 visible = 0;
 
-    for (i = 0; node != NULL; i++, prev = node, node = node->next)
+    for (s32 i = 0; node != NULL; i++, prev = node, node = node->next)
     {
         s32 angle = DIV(i * 96, 6) + 80;
         s32 x = obj->targetX + gCosineTable[angle & 0xFF] / 64 * radius;
@@ -161,20 +148,20 @@ static void quake_dust_spread(Actor *obj)
         }
     }
 
-    hero = obj->target;
+    Actor *hero = obj->target;
 
     /* Hurts a hero the ring just passes: within 8 pixels of its radius and less than 8 pixels up. */
-    dx = (hero->baseX - obj->targetX) / ONE_PIXEL;
+    s32 dx = (hero->baseX - obj->targetX) / ONE_PIXEL;
 
-    dy = (hero->baseY - obj->targetY) / ONE_PIXEL;
-    dist = gSqrt(dx * dx + (dy * 2) * (dy * 2));
+    s32 dy = (hero->baseY - obj->targetY) / ONE_PIXEL;
+    s32 dist = gSqrt(dx * dx + (dy * 2) * (dy * 2));
     if (dist - 8 < radius && radius < dist + 8 && hero->baseZ < 8 * ONE_PIXEL &&
         (hero->side == SIDE_HERO && !hero->hurt))
     {
         enemy_attack_hit(obj, hero, FACE_UNKNOWN);
     }
 
-    other = other_active_hero(hero->part);
+    ActorPart *other = other_active_hero(hero->part);
     if (other != NULL)
     {
         hero = &other->body;
@@ -195,9 +182,6 @@ static void quake_dust_spread(Actor *obj)
 
 static void clumph_slow_quake_hit(Actor *obj)
 {
-    s32 i;
-    Actor *child;
-
     if (obj->sprite->animDone)
     {
         play_sound(SE_THUD, -1);
@@ -206,16 +190,15 @@ static void clumph_slow_quake_hit(Actor *obj)
         effect_spawn_at(EFFECT_CLUMPH_STRIKES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
 
-        child = actor_spawn(obj->part, SPRITE_PINK_SPIKES, obj->baseX / ONE_PIXEL - 21,
-                            obj->baseY / ONE_PIXEL + 1, obj->baseZ / ONE_PIXEL, 1, 1);
+        Actor *child = actor_spawn(obj->part, SPRITE_PINK_SPIKES, obj->baseX / ONE_PIXEL - 21,
+                                   obj->baseY / ONE_PIXEL + 1, obj->baseZ / ONE_PIXEL, 1, 1);
         clumph_spikes_init(child, obj);
         child->dx = 2;
 
-        for (i = 0; i < 3; i++)
+        for (s32 i = 0; i < 3; i++)
         {
-            SpriteNode *node;
+            SpriteNode *node = sprite_node_alloc(child->baseX, child->baseY, child->baseZ);
 
-            node = sprite_node_alloc(child->baseX, child->baseY, child->baseZ);
             node->next = child->pos.next;
             child->pos.next = node;
         }
@@ -230,25 +213,14 @@ static void slow_quake_dust_spread(Actor *obj)
 {
     /* Moves the clouds of a quake, which form a half ring of the given number, and ends it when none is on
      * the screen. */
-    SpriteNode *node;
-    SpriteNode *prev;
-    Actor *hero;
-    ActorPart *other;
-    s32 visible;
-    s32 i;
-    s32 radius;
-    s32 dx;
-    s32 dy;
-    s32 dist;
-
     obj->dx += 5;
     obj->work[CIRCLE_RADIUS] += obj->dx;
-    radius = obj->work[CIRCLE_RADIUS] / ONE_PIXEL;
-    node = &obj->pos;
-    prev = node;
-    visible = 0;
+    s32 radius = obj->work[CIRCLE_RADIUS] / ONE_PIXEL;
+    SpriteNode *node = &obj->pos;
+    SpriteNode *prev = node;
+    s32 visible = 0;
 
-    for (i = 0; node != NULL; i++, prev = node, node = node->next)
+    for (s32 i = 0; node != NULL; i++, prev = node, node = node->next)
     {
         s32 angle = DIV(i * 96, 4) + 80;
         s32 x = obj->targetX + gCosineTable[angle & 0xFF] / 64 * radius;
@@ -277,20 +249,20 @@ static void slow_quake_dust_spread(Actor *obj)
         }
     }
 
-    hero = obj->target;
+    Actor *hero = obj->target;
 
     /* Hurts a hero the ring just passes: within 8 pixels of its radius and less than 8 pixels up. */
-    dx = (hero->baseX - obj->targetX) / ONE_PIXEL;
+    s32 dx = (hero->baseX - obj->targetX) / ONE_PIXEL;
 
-    dy = (hero->baseY - obj->targetY) / ONE_PIXEL;
-    dist = gSqrt(dx * dx + (dy * 2) * (dy * 2));
+    s32 dy = (hero->baseY - obj->targetY) / ONE_PIXEL;
+    s32 dist = gSqrt(dx * dx + (dy * 2) * (dy * 2));
     if (dist - 8 < radius && radius < dist + 8 && hero->baseZ < 8 * ONE_PIXEL &&
         (hero->side == SIDE_HERO && !hero->hurt))
     {
         enemy_attack_hit(obj, hero, FACE_UNKNOWN);
     }
 
-    other = other_active_hero(hero->part);
+    ActorPart *other = other_active_hero(hero->part);
     if (other != NULL)
     {
         hero = &other->body;

@@ -28,6 +28,7 @@ static void luigi_hand_charge(Actor *self);
 static void luigi_hand_charged(Actor *self);
 static void luigi_hand_weak_throw(Actor *self);
 static void luigi_hand_weak_hit(Actor *self);
+
 static void luigi_hand_weak_rest(Actor *self);
 static void luigi_hand_weak_end(Actor *self);
 static void luigi_hand_weak_return(Actor *self);
@@ -40,14 +41,11 @@ static void luigi_hand_good_return(Actor *self);
 s32 luigi_hand_start(Actor *self)
 {
     BroStats *stats = gParty->bros - (self->part->id + 1);
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
 
     self->part->damageScale = stats->jumpScale;
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
     luigi->target = target;
 
     mario->target = target;
@@ -109,18 +107,12 @@ static void luigi_hand_raise(Actor *self)
 
 static void luigi_hand_charge(Actor *self)
 {
-    Actor *luigi;
-    Sprite *node;
-    s32 pressEnd;
-    s32 pressStart;
-    Sprite *rec;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    s32 pressEnd = PATH_END;
+    s32 pressStart = 0;
 
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    pressEnd = PATH_END;
-    pressStart = 0;
     path_advance_flagged(luigi);
-
-    node = luigi->handLight;
+    Sprite *node = luigi->handLight;
     sprite_show(node);
     node->x = luigi->sprite->x + 20;
     node->y = luigi->sprite->y - 14;
@@ -172,7 +164,7 @@ static void luigi_hand_charge(Actor *self)
         return;
 
     play_sound(SE_THUNDER_READY, -1);
-    rec = luigi->handLight;
+    Sprite *rec = luigi->handLight;
     sprite_set_anim(rec, HAND_LIGHT_FULL, -1, NULL, 0);
     rec->endMode = ANIM_LOOP;
 
@@ -183,17 +175,12 @@ static void luigi_hand_charge(Actor *self)
 
 static void luigi_hand_charged(Actor *self)
 {
-    Actor *luigi;
-    Sprite *node;
-    s32 pressEnd;
-    s32 pressStart;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    s32 pressEnd = PATH_END;
+    s32 pressStart = 0;
 
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    pressEnd = PATH_END;
-    pressStart = 0;
     path_advance_flagged(luigi);
-
-    node = luigi->handLight;
+    Sprite *node = luigi->handLight;
     sprite_show(node);
     node->x = luigi->sprite->x + 20;
     node->y = luigi->sprite->y - 14;
@@ -263,9 +250,8 @@ static void luigi_hand_weak_throw(Actor *self)
 static void luigi_hand_weak_hit(Actor *self)
 {
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    Actor *target;
+    Actor *target = self->target;
 
-    target = self->target;
     path_advance_flagged(luigi);
 
     if (luigi->arrived)
@@ -340,9 +326,8 @@ static void luigi_hand_good_throw(Actor *self)
 static void luigi_hand_good_hit(Actor *self)
 {
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    Actor *target;
+    Actor *target = self->target;
 
-    target = self->target;
     path_advance_flagged(luigi);
 
     if (luigi->arrived)

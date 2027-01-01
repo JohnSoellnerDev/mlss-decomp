@@ -14,8 +14,7 @@
 /* Two things have touched each other: the burst begins near the left and the upper one of the two points. */
 void mb_burst_spawn(s32 x, s32 y, s32 otherX, s32 otherY)
 {
-    s32 burstX;
-    s32 burstY;
+    s32 burstX, burstY;
     u16 index;
     struct MbBurstWork *work;
     s32 *starX;

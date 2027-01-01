@@ -63,6 +63,7 @@ static void battle_setup_init_parts(TaskNode *task);
 static void battle_setup_make_shadows(TaskNode *task);
 static void battle_setup_load_sprites(TaskNode *task);
 static void battle_setup_wait_part(TaskNode *task);
+
 static void battle_setup_make_sprites(TaskNode *task);
 static void battle_setup_start_script(TaskNode *task);
 static void battle_setup_wait_script(TaskNode *task);
@@ -71,6 +72,7 @@ static void battle_opening_end(TaskNode *task);
 static void opening_stun_start(TaskNode *task);
 static void opening_hurt_start(TaskNode *task);
 static void opening_hurt_arrive(TaskNode *task);
+
 static void load_template_sprites(s32 index);
 static void opening_jump_start(TaskNode *task);
 static void opening_jump_fade_in(TaskNode *task);
@@ -78,6 +80,7 @@ static void opening_jump_rise(TaskNode *task);
 static void opening_jump_fall(TaskNode *task);
 static void opening_jump_land(TaskNode *task);
 static void opening_jump_wait_numbers(TaskNode *task);
+
 static void opening_stun_fade_in(TaskNode *task);
 static void opening_stun_wait(TaskNode *task);
 static void opening_hurt_fade_in(TaskNode *task);
@@ -152,12 +155,6 @@ static void battle_setup_load_map(TaskNode *task)
  * and loads the tiles of the enemies and of the bros. */
 static void battle_setup_pick_battle(TaskNode *task)
 {
-    const BattleEntry *entry;
-    const BattleEnemy *enemies;
-    UnpackJob **partTiles;
-    const BattleGfxSizes *sizes;
-    s32 pickLeft;
-    u32 pickWeight;
     u16 objSlotOut;
 
     if (gWorld->battleMap->phase != 0)
@@ -168,8 +165,8 @@ static void battle_setup_pick_battle(TaskNode *task)
     gWorld->cur->pause();
     gWorld->pickedBattle = &gBattles[gWorld->battle];
 
-    pickWeight = gWorld->pickedBattle->flags & BATTLE_CHANCE;
-    pickLeft = 100;
+    u32 pickWeight = gWorld->pickedBattle->flags & BATTLE_CHANCE;
+    s32 pickLeft = 100;
     while (pickWeight < rand_below(pickLeft, mt19937_next()))
     {
         gWorld->battle++;
@@ -181,10 +178,10 @@ static void battle_setup_pick_battle(TaskNode *task)
         pickWeight = gWorld->pickedBattle->flags & BATTLE_CHANCE;
     }
 
-    entry = gWorld->pickedBattle;
-    sizes = &gBattleGfxSizes[entry->gfxSizes];
-    partTiles = gWorld->partGfx;
-    enemies = entry->enemies;
+    const BattleEntry *entry = gWorld->pickedBattle;
+    const BattleGfxSizes *sizes = &gBattleGfxSizes[entry->gfxSizes];
+    UnpackJob **partTiles = gWorld->partGfx;
+    const BattleEnemy *enemies = entry->enemies;
     gWorld->gfxSizes = *sizes;
 
     s32 i;
@@ -260,15 +257,12 @@ static void battle_setup_pick_battle(TaskNode *task)
 /* Puts the enemies and the bros in their slots and joins the parts of one enemy to rings. */
 static void battle_setup_place_parts(TaskNode *task)
 {
-    const BattleEnemy *slots;
-    ActorPart **parts;
     s32 i;
-    s32 j;
 
     if (is_unpacking())
         return;
 
-    slots = gWorld->pickedBattle->enemies;
+    const BattleEnemy *slots = gWorld->pickedBattle->enemies;
 
     for (i = 0; i < 6; i++)
     {
@@ -278,10 +272,11 @@ static void battle_setup_place_parts(TaskNode *task)
 
     for (i = 0; i < 6; i++)
     {
-        parts = gWorld->slots;
+        ActorPart **parts = gWorld->slots;
+
         if (slots[i].ring != 0 && (parts[i]->tmpl->status & IS_MAIN_PART))
         {
-            for (j = 0; j < 6; j++)
+            for (s32 j = 0; j < 6; j++)
             {
                 if (i != j && slots[j].ring == slots[i].ring)
                     part_rings_join(parts[i], parts[j]);
@@ -326,12 +321,10 @@ static void battle_setup_place_parts(TaskNode *task)
  * loads the tiles of the shadows. */
 static void battle_setup_init_parts(TaskNode *task)
 {
-    s32 index;
-    ActorPart *part;
-
-    for (index = task->timer; index < 6; index++)
+    for (s32 index = task->timer; index < 6; index++)
     {
-        part = gWorld->slots[index];
+        ActorPart *part = gWorld->slots[index];
+
         if (part->tmpl != NULL && part->tmpl->init != NULL)
         {
             part->tmpl->init(part);
@@ -358,19 +351,11 @@ static void battle_setup_init_parts(TaskNode *task)
  * start at a random frame. */
 static void battle_setup_make_shadows(TaskNode *task)
 {
-    u8 frameCount;
-    u32 span;
-    u16 *out;
-    s32 i;
-    ActorPart *part;
-    Actor *pose;
-    s32 poseFrames;
-    s32 randomPose;
-    OamNode *node;
-
     if (is_unpacking() == 0)
     {
-        out = gWorkBuf->frameLists;
+        s32 i;
+        u32 span;
+        u16 *out = gWorkBuf->frameLists;
 
         for (i = 0; i < 8; i++)
         {
@@ -381,7 +366,7 @@ static void battle_setup_make_shadows(TaskNode *task)
             obj->x = 120;
             obj->y = 80;
 
-            frameCount = 0;
+            u8 frameCount = 0;
             sprite_draw(obj, gActiveObjList->oamNodes, &frameCount);
             span = obj->vramSize;
             obj->ownsTiles = 0;
@@ -390,23 +375,21 @@ static void battle_setup_make_shadows(TaskNode *task)
             gWorld->shadows[i] = out;
             *out = frameCount;
             out++;
-            node = gActiveObjList->oamNodes;
+            OamNode *node = gActiveObjList->oamNodes;
 
             frameCount--;
             if (frameCount != 0xFF)
             {
-                u16 attr;
-                u16 pos;
-
                 do
                 {
-                    attr = node->attr0;
+                    u16 attr = node->attr0;
+
                     *out = OAM_Y(attr) - 80;
                     out++;
                     *out = OAM_WITHOUT_Y(attr) | OAM_BLEND;
                     out++;
 
-                    pos = node->attr1;
+                    u16 pos = node->attr1;
                     *out = OAM_X(pos) - 120;
                     out++;
                     *out = OAM_WITHOUT_X(pos);
@@ -424,12 +407,14 @@ static void battle_setup_make_shadows(TaskNode *task)
 
         for (i = 0; i < 8; i++)
         {
-            part = gWorld->slots[i];
+            ActorPart *part = gWorld->slots[i];
+
             if (part->body.side == SIDE_ENEMY || part->body.side == SIDE_HERO)
             {
-                pose = &part->body;
-                poseFrames = part->body.sprite->frameCount;
-                randomPose = rand_below(poseFrames, mt19937_next());
+                Actor *pose = &part->body;
+                s32 poseFrames = part->body.sprite->frameCount;
+                s32 randomPose = rand_below(poseFrames, mt19937_next());
+
                 sprite_set_action(pose, ENEMY_STANDS, SAME_SPRITE, randomPose);
             }
         }
@@ -441,11 +426,9 @@ static void battle_setup_make_shadows(TaskNode *task)
 /* Loads the sprites the enemies' templates name and those of the bros in this battle. */
 static void battle_setup_load_sprites(TaskNode *task)
 {
-    s32 i;
-
     if (is_unpacking() == 0)
     {
-        for (i = 0; i < 6; i++)
+        for (s32 i = 0; i < 6; i++)
         {
             ActorPart *part = gWorld->slots[i];
 
@@ -458,8 +441,6 @@ static void battle_setup_load_sprites(TaskNode *task)
 
         if (gWorld->party != PARTY_LUIGI_ALONE)
         {
-            s32 j;
-
             load_sprite_tiles(SPRITE_MARIO_KO);
             load_sprite_tiles(SPRITE_MARIO_DODGE_HAMMER);
             load_sprite_tiles(SPRITE_MARIO_CARRIES);
@@ -476,7 +457,7 @@ static void battle_setup_load_sprites(TaskNode *task)
             load_sprite_tiles(SPRITE_MARIO_POISONED);
             load_sprite_tiles(SPRITE_MARIO_POISON_HURTS);
 
-            for (j = 0; j < 6; j++)
+            for (s32 j = 0; j < 6; j++)
             {
                 load_sprite_tiles(gHeroPoseSprites[0][j][HURT_BACKWARDS]);
                 load_sprite_tiles(gHeroPoseSprites[0][j][HURT_FORWARDS]);
@@ -489,8 +470,6 @@ static void battle_setup_load_sprites(TaskNode *task)
 
         if (gWorld->party != PARTY_MARIO_ALONE)
         {
-            s32 k;
-
             load_sprite_tiles(SPRITE_LUIGI_KO);
             load_sprite_tiles(SPRITE_LUIGI_DODGE_HAMMER);
             load_sprite_tiles(SPRITE_LUIGI_CARRIES);
@@ -507,7 +486,7 @@ static void battle_setup_load_sprites(TaskNode *task)
             load_sprite_tiles(SPRITE_LUIGI_POISONED);
             load_sprite_tiles(SPRITE_LUIGI_POISON_HURTS);
 
-            for (k = 0; k < 6; k++)
+            for (s32 k = 0; k < 6; k++)
             {
                 load_sprite_tiles(gHeroPoseSprites[0][k][HURT_BACKWARDS] + 1);
                 load_sprite_tiles(gHeroPoseSprites[0][k][HURT_FORWARDS] + 1);
@@ -549,18 +528,14 @@ static void battle_opening_start(TaskNode *task)
 {
     if (!is_unpacking())
     {
-        ActorPart *part;
-        Actor *partObj;
-        Actor *obj;
-
         gWorld->phase = BATTLE_PHASE_OPENING;
         task->obj = NULL;
-        part = !gWorld->luigiLeads ? gWorld->slots[SLOT_MARIO] : gWorld->slots[SLOT_LUIGI];
-        partObj = &part->body;
+        ActorPart *part = !gWorld->luigiLeads ? gWorld->slots[SLOT_MARIO] : gWorld->slots[SLOT_LUIGI];
+        Actor *partObj = &part->body;
         if (partObj->side == SIDE_HERO)
             task->obj = partObj;
 
-        obj = task->obj;
+        Actor *obj = task->obj;
         if (obj == NULL)
         {
             task->fn = battle_opening_end;
@@ -758,15 +733,12 @@ static void battle_setup_wait_part(TaskNode *task)
 /* Makes the eight sprites for the words (battle_word_show). */
 static void battle_setup_make_sprites(TaskNode *task)
 {
-    s32 i;
-    Sprite *sceneObj;
-
     if (!is_unpacking())
     {
-        for (i = 0; i < 8; i++)
+        for (s32 i = 0; i < 8; i++)
             gWorld->sprites[i] = sprite_create(SPRITE_WORDS, 0, 2, 1);
 
-        sceneObj = sprite_new(0, SPRITE_STAT_MARKS, 0, -1, -1, -1, -1);
+        Sprite *sceneObj = sprite_new(0, SPRITE_STAT_MARKS, 0, -1, -1, -1, -1);
         sprite_set_anim(sceneObj, 0, -1, NULL, 0);
         gWorld->screenSprite = sceneObj;
         task->fn = battle_setup_swap_sprite;
@@ -822,8 +794,6 @@ static void battle_opening_end(TaskNode *task)
 /* Loads the hit effects of the enemy in a slot. */
 void load_slot_effects(s32 slot)
 {
-    ActorPart *part;
-
     if (gWorld->loadedBlocks == NULL)
         return;
     if (slot < 0)
@@ -831,7 +801,7 @@ void load_slot_effects(s32 slot)
     if (slot > 5)
         return;
 
-    part = gWorld->slots[slot];
+    ActorPart *part = gWorld->slots[slot];
     if ((part->body.side == SIDE_ENEMY || part->body.side == SIDE_HERO) && part->setup != NULL)
         load_effect_sprites(part->setup->defeatEffect);
 }
@@ -839,11 +809,9 @@ void load_slot_effects(s32 slot)
 /* Loads the hit effects of all battlers. */
 void load_all_slot_effects(void)
 {
-    s32 partIndex;
-
     load_effect_sprites(EFFECT_OPENING_HIT);
 
-    for (partIndex = 0; partIndex < 8; partIndex++)
+    for (s32 partIndex = 0; partIndex < 8; partIndex++)
     {
         load_slot_effects(partIndex);
     }
@@ -852,21 +820,18 @@ void load_all_slot_effects(void)
 /* Loads the picture and the effects of the item in use. index is not used. */
 void load_item_sprites(u32 index)
 {
-    u32 effectIndex;
-    u16 *preload;
-    u16 resId;
+    u32 effectIndex = gWorld->usedItem->icon;
 
-    effectIndex = gWorld->usedItem->icon;
     load_sprite_tiles(effectIndex + SPRITE_ITEM);
     effectIndex = gWorld->item;
     load_effect_sprites(gItemEffects[effectIndex]);
     load_effect_sprites(gItemEffects[effectIndex]);
 
-    preload = gItemSpriteList;
+    u16 *preload = gItemSpriteList;
     if (preload == NULL)
         return;
 
-    resId = *preload;
+    u16 resId = *preload;
     preload++;
 
     if (resId == PRELOAD_LIST_END)
@@ -917,12 +882,11 @@ void load_attack_nop(void) {}
 void load_actor_sprites(Actor *obj)
 {
     const u16 *cursor = obj->attack->codes;
-    u16 id;
 
     if (cursor == NULL)
         return;
 
-    id = *cursor++;
+    u16 id = *cursor++;
     if (id == PRELOAD_LIST_END)
     {
         return;
@@ -958,12 +922,11 @@ void load_actor_sprites(Actor *obj)
 void load_attack_sprites(Actor *obj)
 {
     const u16 *cursor = obj->attack->codes + 1;
-    u16 item;
 
     if (cursor == NULL)
         return;
 
-    item = *cursor++;
+    u16 item = *cursor++;
     if (item == PRELOAD_LIST_END)
     {
         return;
@@ -1002,19 +965,16 @@ static void actor_move_above_enemies(Actor *obj)
     s32 sumY = 0;
     s32 top = 0;
     s32 count = 0;
-    s32 i;
 
-    for (i = 0; i < 6; i++)
+    for (s32 i = 0; i < 6; i++)
     {
         Actor *part = &gWorld->slots[i]->body;
 
         if (part->side == SIDE_ENEMY)
         {
-            s32 partTop;
-
             sumX += part->baseX;
             sumY += part->baseY;
-            partTop = part->baseZ + part->ofsZ * ONE_PIXEL;
+            s32 partTop = part->baseZ + part->ofsZ * ONE_PIXEL;
             if (top < partTop)
                 top = partTop;
 
@@ -1049,17 +1009,14 @@ static s32 hit_damage(s32 attack, s32 defense)
  * (obj->work[0]). */
 static void opening_hit_enemies(Actor *obj)
 {
-    s32 slot;
-    Actor *target;
-    s32 damage;
-    s8 hitAction;
-
-    for (slot = 0; slot < 6; slot++)
+    for (s32 slot = 0; slot < 6; slot++)
     {
-        target = &gWorld->slots[slot]->body;
+        Actor *target = &gWorld->slots[slot]->body;
+
         if (target->side == SIDE_ENEMY)
         {
-            damage = hit_damage(obj->part->pow, target->part->def);
+            s32 damage = hit_damage(obj->part->pow, target->part->def);
+
             if (obj->work[0] != 0)
                 damage *= 2;
 
@@ -1112,7 +1069,7 @@ static void opening_hit_enemies(Actor *obj)
             effect_spawn_at(EFFECT_OPENING_HIT, target->baseX / ONE_PIXEL, target->baseY / ONE_PIXEL,
                             target->baseZ / ONE_PIXEL, target);
 
-            hitAction = target->part->setup->hurtAction;
+            s8 hitAction = target->part->setup->hurtAction;
             if (hitAction != REST_ACTION)
                 hitAction = ENEMY_HURT;
             sprite_set_action(target, hitAction, SAME_SPRITE, 0);
@@ -1124,17 +1081,14 @@ static void show_part_scaled(Actor *obj, s32 index)
 {
     ActorPart *part = gWorld->slots[index];
     Actor *slotObj = &part->body;
-    s32 objSize;
-    s32 slotSize;
-    s32 scale;
-    s32 ratio;
 
     if (slotObj->side == SIDE_ENEMY)
     {
-        objSize = obj->part->stache;
-        slotSize = slotObj->part->stache;
-        scale = (obj->part->id == -1) ? 120 : 140;
-        ratio = (scale * objSize) / slotSize;
+        s32 objSize = obj->part->stache;
+        s32 slotSize = slotObj->part->stache;
+        s32 scale = (obj->part->id == -1) ? 120 : 140;
+        s32 ratio = (scale * objSize) / slotSize;
+
         status_try_down(slotObj->part, ratio);
         sprite_set_action(slotObj, ENEMY_STANDS, OWN_SPRITE, 0);
     }
@@ -1145,16 +1099,14 @@ static void show_part_scaled(Actor *obj, s32 index)
 static void opening_stun_start(TaskNode *task)
 {
     Actor *obj = task->obj;
-    s32 anim;
-    s32 part;
+    s32 anim = !gWorld->luigiLeads ? SPRITE_MARIO_DODGE_HAMMER : SPRITE_LUIGI_DODGE_HAMMER;
 
-    anim = !gWorld->luigiLeads ? SPRITE_MARIO_DODGE_HAMMER : SPRITE_LUIGI_DODGE_HAMMER;
     sprite_set_action(obj, HAMMER_POSE_REST, anim, 0);
     obj->sprite->endMode = ANIM_LOOP;
     effect_spawn_at(EFFECT_SHAKE, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL,
                     obj);
 
-    for (part = 0; part < 6; part++)
+    for (s32 part = 0; part < 6; part++)
         show_part_scaled(obj, part);
 
     task->timer = 30;
@@ -1166,11 +1118,9 @@ static void opening_stun_start(TaskNode *task)
 static void opening_hurt_start(TaskNode *task)
 {
     Actor *obj = task->obj;
-    s32 damage;
-    s32 anim;
 
     actor_move_above_enemies(obj);
-    damage = rand_below(3, mt19937_next()) + 1;
+    s32 damage = rand_below(3, mt19937_next()) + 1;
     if (gWorld->doubleDamage)
         damage <<= 1;
 
@@ -1181,7 +1131,7 @@ static void opening_hurt_start(TaskNode *task)
 
     number_popup(damage, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL + obj->ofsZ,
                  1, 11, NULL);
-    anim = gHeroPoseSprites[0][1][HURT_UPWARDS];
+    s32 anim = gHeroPoseSprites[0][1][HURT_UPWARDS];
     if (gWorld->luigiLeads)
         anim++;
 
@@ -1202,20 +1152,18 @@ static void opening_hurt_start(TaskNode *task)
 static void opening_hurt_hop_home(TaskNode *task)
 {
     Actor *obj = task->obj;
-    s32 hopsLeft;
-    s32 hopX;
-    s32 hopY;
 
     if (path_step(obj) != 0)
         return;
 
     if (task->timer != 0)
     {
-        hopsLeft = task->timer;
+        s32 hopsLeft = task->timer;
 
         /* (home + position * (n - 1)) / n, in whole pixels */
-        hopX = DIV((obj->part->homeX + obj->baseX * (hopsLeft - 1)) / ONE_PIXEL, hopsLeft);
-        hopY = DIV((obj->part->homeY + obj->baseY * (hopsLeft - 1)) / ONE_PIXEL, hopsLeft);
+        s32 hopX = DIV((obj->part->homeX + obj->baseX * (hopsLeft - 1)) / ONE_PIXEL, hopsLeft);
+        s32 hopY = DIV((obj->part->homeY + obj->baseY * (hopsLeft - 1)) / ONE_PIXEL, hopsLeft);
+
         path_set_end(obj, hopX, hopY, 0, 0x100);
         path_set_jump(obj, 7 * ONE_PIXEL, obj->baseZ / ONE_PIXEL + 20);
         task->timer--;
@@ -1313,14 +1261,11 @@ static void load_template_sprites(s32 index)
 static void opening_jump_start(TaskNode *task)
 {
     Actor *obj = task->obj;
-    ActorPart *head;
-    s32 x;
-    s32 y;
 
     actor_move_above_enemies(obj);
-    head = obj->part;
-    x = head->homeX / ONE_PIXEL;
-    y = head->homeY / ONE_PIXEL;
+    ActorPart *head = obj->part;
+    s32 x = head->homeX / ONE_PIXEL;
+    s32 y = head->homeY / ONE_PIXEL;
     path_set_end(obj, x, y, 0, 0x100);
     path_set_jump(obj, 6 * ONE_PIXEL, obj->baseZ / ONE_PIXEL + 32);
 
@@ -1361,10 +1306,9 @@ static void opening_hurt_wait_ko(TaskNode *task)
 static void opening_trip_start(TaskNode *task)
 {
     Actor *obj = task->obj;
-    s32 effectType;
 
     status_try_tripped(obj->part, 200);
-    effectType = !gWorld->luigiLeads ? EFFECT_MARIO_TRIPS : EFFECT_LUIGI_TRIPS;
+    s32 effectType = !gWorld->luigiLeads ? EFFECT_MARIO_TRIPS : EFFECT_LUIGI_TRIPS;
     effect_spawn_at(effectType, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, obj);
     task->timer = 60;
     task->fn = opening_trip_fade_in;

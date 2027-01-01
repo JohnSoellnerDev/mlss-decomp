@@ -28,10 +28,6 @@ extern const RingWipeEntry gRingWipes[];
 /* Starts a wipe unless one is running. Returns true when it started. */
 bool RingWipe::start(u8 mode)
 {
-    const u8 *rings;
-    u16 x;
-    u16 y;
-
     if (active)
         return false;
 
@@ -40,11 +36,11 @@ bool RingWipe::start(u8 mode)
     dma_copy_or_queue(tiles, RING_WIPE_TILES_VRAM, RING_WIPE_TILES_SIZE, 32, DMA_AT_ONCE);
     map = new (1, "MAPE", 0) u16[RING_WIPE_MAP_SIZE / sizeof(u16)];
     CpuFastFill(0, map, RING_WIPE_MAP_SIZE);
-    rings = gRingWipes[mode].rings;
+    const u8 *rings = gRingWipes[mode].rings;
 
-    for (y = 0; y < 10; y++)
+    for (u16 y = 0; y < 10; y++)
     {
-        for (x = 0; x < 15; x++)
+        for (u16 x = 0; x < 15; x++)
         {
             map[y * 32 + x] = RING_WIPE_TILE + rings[y * 15 + x];
             map[y * 32 + (29 - x)] = (RING_WIPE_TILE | TILEMAP_HFLIP) + rings[y * 15 + x];
@@ -87,16 +83,12 @@ void RingWipe::end()
  * over. */
 bool RingWipe::update()
 {
-    const u8 *shapes;
-    u16 ring;
-    u8 i;
-
     if (!active)
         return false;
 
-    shapes = gRingWipes[mode].shapes;
+    const u8 *shapes = gRingWipes[mode].shapes;
 
-    for (ring = 0; ring < 16; ring++)
+    for (u16 ring = 0; ring < 16; ring++)
     {
         if (ring <= this->step)
         {
@@ -105,7 +97,7 @@ bool RingWipe::update()
             if (step >= 16)
                 step = 15;
 
-            for (i = 0; i < 32; i++)
+            for (u8 i = 0; i < 32; i++)
             {
                 u8 pixels = (shapes[(i >> 2) * 16 + step] >> ((~i & 3) * 2)) & 3;
 

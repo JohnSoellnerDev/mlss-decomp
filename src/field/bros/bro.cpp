@@ -1284,9 +1284,7 @@ s32 FieldObj::link_on_floor()
  * feet. Returns NULL when he is in none. */
 RoomZone *Bro::find_zone(RoomZoneTable *table)
 {
-    s32 x;
-    s32 y;
-    s32 z;
+    s32 x, y, z;
     u16 width;
     s32 depth;
     s32 zoneCount;
@@ -1295,7 +1293,6 @@ RoomZone *Bro::find_zone(RoomZoneTable *table)
     s32 zoneBottom;
     s32 zoneTop;
     s32 zoneHeight;
-    s32 height;
     RoomZone *zone;
 
     if (active && interacts)
@@ -1317,7 +1314,7 @@ RoomZone *Bro::find_zone(RoomZoneTable *table)
             s32 bottom = firstY + zone->depth * 16;
             lastY = bottom - 1;
             zoneBottom = (zone->z & ZONE_SIZE_MASK) * 8;
-            height = zone->height & ZONE_SIZE_MASK;
+            s32 height = zone->height & ZONE_SIZE_MASK;
             zoneHeight = 255 * 8;
 
             if (height != ZONE_ENDLESS)
@@ -1357,8 +1354,7 @@ RoomExit *Bro::find_exit(RoomExit *exit, s32 *offsetX, s32 *offsetY, bool ground
     s32 floor;
     s32 blockBottom;
     s32 blockTop;
-    s32 left;
-    s32 right;
+    s32 left, right;
     s32 back;
     s32 front;
     u8 corners;
@@ -1561,7 +1557,6 @@ void Bro::resolve_contacts(FieldObj **list, s32 count, u8 buried)
         if (index != other->index && (buried == 0 || other->stopsBuried))
         {
             s32 bodies = 0;
-
             Enemy *enemy;
 
             do
@@ -2152,29 +2147,10 @@ void Bro::land_on_tiles(bool cellStep, bool force)
     s32 ceiling;
     s32 floorLimit;
     s32 topLimit;
-    s32 floorX;
-    s32 floorY;
-    s32 topX;
-    s32 topY;
+    s32 floorX, floorY;
+    s32 topX, topY;
     u8 floorProbe;
     u8 topProbe;
-    s32 prevBottom;
-    s32 prevTop;
-    s32 bottom;
-    s32 top;
-    MapTile *backTile;
-    MapTile *tile;
-    s32 bestFloor;
-    s32 bestTop;
-    s32 probeX;
-    s32 probeY;
-    s32 seam;
-    s32 height;
-    s32 climb;
-    s32 onBlock;
-    s32 aboveFloor;
-    s32 maxStep;
-    s32 hitCeiling;
 
     if (cellStep != 0 || (active && !disabled))
     {
@@ -2215,20 +2191,22 @@ void Bro::land_on_tiles(bool cellStep, bool force)
             if (posX != prev.posX || posY != prev.posY || posZ != prev.posZ || zOffset != prev.zOffset ||
                 cellStep != 0)
             {
+                s32 maxStep;
+                MapTile *tile;
                 s32 floor;
                 s32 blockBottom;
                 s32 blockTop;
 
                 topTile = NULL;
                 ceiling = NO_CEILING;
-                bestTop = 0;
+                s32 bestTop = 0;
                 floorProbe = AT_MIDDLE;
                 topProbe = AT_MIDDLE;
 
-                prevBottom = prev.posZ + prev.zOffset;
-                prevTop = prevBottom + tileBoxHeight;
-                bottom = posZ + zOffset;
-                top = bottom + tileBoxHeight;
+                s32 prevBottom = prev.posZ + prev.zOffset;
+                s32 prevTop = prevBottom + tileBoxHeight;
+                s32 bottom = posZ + zOffset;
+                s32 top = bottom + tileBoxHeight;
 
                 tile =
                     map->map_tile_heights(posX, posY, &floor, &blockBottom, &blockTop, true, stoppedByTiles);
@@ -2257,7 +2235,7 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                     topLimit = NO_HEIGHT;
                 }
 
-                bestFloor = floor;
+                s32 bestFloor = floor;
                 floorX = posX;
                 floorY = posY;
                 floorTile = tile;
@@ -2271,8 +2249,8 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                 }
 
                 /* the left edge */
-                probeX = floorX - (floorBoxWidth >> 1);
-                probeY = floorY;
+                s32 probeX = floorX - (floorBoxWidth >> 1);
+                s32 probeY = floorY;
                 tile = map->map_tile_heights(probeX, probeY, &floor, &blockBottom, &blockTop, true,
                                              stoppedByTiles);
                 if (tile->floorSlope == TILE_RISES_LEFT)
@@ -2356,7 +2334,7 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                         ceiling = blockBottom;
                 }
 
-                backTile = map->tile_at((posX & -ONE_CELL) / ONE_CELL,
+                MapTile *backTile = map->tile_at((posX & -ONE_CELL) / ONE_CELL,
                                         ((posY - (floorBoxDepth - ONE_PIXEL)) & -ONE_CELL) / ONE_CELL);
 
                 /* the two back corners */
@@ -2441,7 +2419,7 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                      tile->blockShape != TILE_SECRET))
                     rightLayers = tile->layers;
 
-                seam = 0;
+                s32 seam = 0;
 
                 if (tile->floorSlope == TILE_RISES_RIGHT)
                 {
@@ -2518,8 +2496,8 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                 if (ceiling == NO_CEILING)
                     ceiling = 0;
 
-                height = bottom;
-                hitCeiling = false;
+                s32 height = bottom;
+                s32 hitCeiling = false;
 
                 if (height > prevBottom)
                 {
@@ -2550,11 +2528,11 @@ void Bro::land_on_tiles(bool cellStep, bool force)
 
                 /* Whether the object stands on the block or on the floor. It climbs a block on its own layers
                  * by one step. */
-                climb = 0;
+                s32 climb = 0;
                 if (topTile->layers & layers)
                     climb = moveSpeed;
 
-                onBlock = false;
+                s32 onBlock = false;
 
                 if (bestTop > 0)
                 {
@@ -2701,7 +2679,7 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                         slopeDir = 0;
                     }
 
-                    aboveFloor = height - bestTop;
+                    s32 aboveFloor = height - bestTop;
 
                     if (followsFloor)
                         maxStep = moveSpeed + ONE_PIXEL;
@@ -2830,7 +2808,7 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                         slopeDir = 0;
                     }
 
-                    aboveFloor = height - bestFloor;
+                    s32 aboveFloor = height - bestFloor;
 
                     if (followsFloor)
                         maxStep = moveSpeed + ONE_PIXEL;
@@ -2915,9 +2893,6 @@ void Bro::land_on_tiles(bool cellStep, bool force)
             MapTile *backRight;
             MapTile *frontLeft;
             MapTile *frontRight;
-            s32 x;
-            s32 y;
-            u8 blockedSides;
             s32 floor;
             s32 blockBottom;
             s32 blockTop;
@@ -3142,7 +3117,7 @@ void Bro::land_on_tiles(bool cellStep, bool force)
             if (corners != 0)
             {
                 /* two corners of a side: that side is blocked; with only one it depends on the way he goes */
-                blockedSides = 0;
+                u8 blockedSides = 0;
 
                 if ((corners & CORNER_BACK_LEFT) == CORNER_BACK_LEFT &&
                     (corners & CORNER_BACK_RIGHT) == CORNER_BACK_RIGHT)
@@ -3182,7 +3157,7 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                 /* to the border of the cell, the middle of one that is half solid, or the slant */
                 if (blockedSides & OBJ_SIDE_UP)
                 {
-                    y = (back + ONE_CELL) & -ONE_CELL;
+                    s32 y = (back + ONE_CELL) & -ONE_CELL;
 
                     if (((inBlocks & CORNER_BACK_LEFT) && backLeft->blockShape == BLOCK_BACK_HALF) ||
                         ((inBlocks & CORNER_BACK_RIGHT) && backRight->blockShape == BLOCK_BACK_HALF))
@@ -3202,7 +3177,7 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                 }
                 else if (blockedSides & OBJ_SIDE_DOWN)
                 {
-                    y = front & -ONE_CELL;
+                    s32 y = front & -ONE_CELL;
 
                     if (((inBlocks & CORNER_FRONT_LEFT) && frontLeft->blockShape == BLOCK_FRONT_HALF) ||
                         ((inBlocks & CORNER_FRONT_RIGHT) && frontRight->blockShape == BLOCK_FRONT_HALF))
@@ -3223,7 +3198,7 @@ void Bro::land_on_tiles(bool cellStep, bool force)
 
                 if (blockedSides & OBJ_SIDE_LEFT)
                 {
-                    x = (left + ONE_CELL) & -ONE_CELL;
+                    s32 x = (left + ONE_CELL) & -ONE_CELL;
 
                     if (((inBlocks & CORNER_BACK_LEFT) && backLeft->blockShape == BLOCK_LEFT_HALF) ||
                         ((inBlocks & CORNER_FRONT_LEFT) && frontLeft->blockShape == BLOCK_LEFT_HALF))
@@ -3243,7 +3218,7 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                 }
                 else if (blockedSides & OBJ_SIDE_RIGHT)
                 {
-                    x = right & -ONE_CELL;
+                    s32 x = right & -ONE_CELL;
 
                     if (((inBlocks & CORNER_BACK_RIGHT) && backRight->blockShape == BLOCK_RIGHT_HALF) ||
                         ((inBlocks & CORNER_FRONT_RIGHT) && frontRight->blockShape == BLOCK_RIGHT_HALF))
@@ -3346,19 +3321,18 @@ s32 Bro::slip_around_corner()
     s32 bottom;
     s32 top;
     s32 aheadX;
-    s32 backY;
     s32 frontY;
-    s32 aheadY;
     s32 posX;
-    s32 rightX;
-    u8 side;
-    s32 i;
-    u8 sideCount;
 
     if (tileSides != 0 && prev.objSides == 0 && (speedX == 0 || speedY == 0))
     {
+        s32 rightX;
+        s32 aheadY;
+        s32 i;
+        u8 side;
+
         /* only one side may be blocked */
-        sideCount = 0;
+        u8 sideCount = 0;
 
         for (side = 1, i = 4; i != 0; side <<= 1, i--)
         {
@@ -3375,8 +3349,6 @@ s32 Bro::slip_around_corner()
 
         if (speedX != 0)
         {
-            s32 y;
-
             if (slideY != posY)
                 return -1;
 
@@ -3391,9 +3363,9 @@ s32 Bro::slip_around_corner()
                 aheadX = (x + (tileBoxWidth >> 1) + (ONE_PIXEL - 1)) & -ONE_PIXEL;
             }
 
-            y = slideY;
+            s32 y = slideY;
             y += ONE_PIXEL;
-            backY = y - tileBoxDepth;
+            s32 backY = y - tileBoxDepth;
             frontY = ((y + (ONE_PIXEL - 1)) & -ONE_PIXEL) - ONE_PIXEL;
 
             map->map_tile_heights(aheadX, backY, &floor, &blockBottom, &blockTop, true, stoppedByTiles);
@@ -3476,8 +3448,7 @@ s32 Bro::slip_around_corner()
  * object. */
 bool Bro::tool_hits_obj(u32 tool, FieldObj **list, u32 count)
 {
-    s32 reachTop;
-    s32 reachBottom;
+    s32 reachTop, reachBottom;
     s32 enemyLeft;
     s32 objLeft;
     s32 enemyRight;
@@ -3486,7 +3457,6 @@ bool Bro::tool_hits_obj(u32 tool, FieldObj **list, u32 count)
     s32 objBack;
     s32 enemyFront;
     s32 objFront;
-    s32 remaining;
 
     if (tool != TOOL_HAND && (!mini || sprite->frame < 3 || sprite->frame > 4) &&
         (sprite->frame < 3 || sprite->frame > 4))
@@ -3550,7 +3520,7 @@ bool Bro::tool_hits_obj(u32 tool, FieldObj **list, u32 count)
     reachTop += broZ;
     reachBottom += broZ;
 
-    for (remaining = count; remaining != 0; remaining--, list++)
+    for (s32 remaining = count; remaining != 0; remaining--, list++)
     {
         FieldObj *other = *list;
         s32 part = 0;
@@ -3619,8 +3589,7 @@ bool Bro::tool_hits_obj(u32 tool, FieldObj **list, u32 count)
 bool Bro::tool_hits_tile(u32 tool)
 {
     const s16 *offsets;
-    s32 reachTop;
-    s32 reachBottom;
+    s32 reachTop, reachBottom;
     s32 floor;
     s32 blockBottom;
     s32 blockTop;
@@ -3832,8 +3801,7 @@ void WaterShot::start(u32 kind, Bro *bro, s32 frame)
     u32 anim;
     u32 flipped;
     u8 attr;
-    s32 x;
-    s32 y;
+    s32 x, y;
 
     this->kind = kind;
     kind -= TOOL_SPRAY;
@@ -4002,9 +3970,7 @@ void WaterShot::update_priority()
  * counts when the shot is on the ground. */
 RoomZone *WaterShot::find_zone(RoomZoneTable *table)
 {
-    s32 pointX;
-    s32 pointY;
-    s32 pointZ;
+    s32 pointX, pointY, pointZ;
     u16 width;
     s32 depth;
     s32 zoneCount;
@@ -4013,7 +3979,6 @@ RoomZone *WaterShot::find_zone(RoomZoneTable *table)
     s32 bottom;
     s32 top;
     s32 height;
-    s32 eighths;
     RoomZone *zone;
 
     if (active && kind == TOOL_SPIT_ALL)
@@ -4035,7 +4000,7 @@ RoomZone *WaterShot::find_zone(RoomZoneTable *table)
             s32 frontEnd = back + zone->depth * 16;
             front = frontEnd - 1;
             bottom = (zone->z & ZONE_SIZE_MASK) << 3;
-            eighths = zone->height & ZONE_SIZE_MASK;
+            s32 eighths = zone->height & ZONE_SIZE_MASK;
             height = 255 * 8;
 
             if (eighths != ZONE_ENDLESS)
@@ -4082,19 +4047,8 @@ void WaterShot::resolve_contacts(FieldObj **list, s32 count)
     s32 bottom;
     s32 i;
     s32 part;
-    s32 otherWidth;
-    s32 otherDepth;
-    s32 otherHeight;
-    s32 shotDepth;
+    s32 otherWidth, otherHeight;
     s32 shotHeight;
-    s32 shotWidth;
-    s32 overlapY;
-    s32 otherPrevX;
-    s32 prevX;
-    s32 prevMiddle;
-    s32 otherPrevMiddle;
-    u8 side;
-    u8 otherSide;
 
     left = posX - (boxWidth >> 1);
     front = posY;
@@ -4108,8 +4062,11 @@ void WaterShot::resolve_contacts(FieldObj **list, s32 count)
         {
             if (owner->index != other->index && other->active && !other->disabled)
             {
+                s32 shotWidth;
+                s32 shotDepth;
+
                 otherWidth = other->boxWidth;
-                otherDepth = other->boxDepth;
+                s32 otherDepth = other->boxDepth;
                 otherHeight = other->boxHeight;
                 shotWidth = boxWidth;
                 shotDepth = boxDepth;
@@ -4125,6 +4082,7 @@ void WaterShot::resolve_contacts(FieldObj **list, s32 count)
 
                 if (overlapX > 0)
                 {
+                    s32 overlapY;
                     s32 otherFront = other->posY;
 
                     if (otherFront > front)
@@ -4144,11 +4102,15 @@ void WaterShot::resolve_contacts(FieldObj **list, s32 count)
 
                         if (overlapZ > 0)
                         {
-                            otherPrevX = other->prev.posX;
-                            prevMiddle = prevY - (shotDepth / 2);
+                            s32 otherPrevX;
+                            u8 otherSide;
+                            u8 side;
 
-                            otherPrevMiddle = other->prev.posY - (otherDepth / 2);
-                            prevX = this->prevX;
+                            otherPrevX = other->prev.posX;
+                            s32 prevMiddle = prevY - (shotDepth / 2);
+
+                            s32 otherPrevMiddle = other->prev.posY - (otherDepth / 2);
+                            s32 prevX = this->prevX;
                             if (prevX == otherPrevX && prevMiddle == otherPrevMiddle)
                             {
                                 if (dir <= DIR8_UP_RIGHT)
@@ -4257,19 +4219,13 @@ u8 WaterShot::stop_at_tiles()
     s32 floor;
     s32 blockBottom;
     s32 blockTop;
-    s32 prevLeft;
-    s32 prevRight;
+    s32 prevLeft, prevRight;
     s32 prevBack;
     s32 prevFront;
     s32 prevTop;
-    s32 left;
-    s32 right;
+    s32 left, right;
     s32 back;
     s32 front;
-    s32 bottom;
-    s32 top;
-    s32 dir;
-    s32 pass;
 
     if (!this->solid)
         return tileSides;
@@ -4284,11 +4240,11 @@ u8 WaterShot::stop_at_tiles()
     back = posY - (tileBoxDepth - ONE_PIXEL);
     front = back + tileBoxDepth;
 
-    bottom = posZ + zOffset;
-    top = bottom + tileBoxHeight;
-    dir = this->dir;
+    s32 bottom = posZ + zOffset;
+    s32 top = bottom + tileBoxHeight;
+    s32 dir = this->dir;
 
-    for (pass = 0; pass < 2; pass++)
+    for (s32 pass = 0; pass < 2; pass++)
     {
         const s8 *steps = &gWallSnapCommandTable[dir * 4];
 
@@ -4312,8 +4268,7 @@ u8 WaterShot::stop_at_tiles()
 
                 for (; i <= last; i++)
                 {
-                    s32 blockLeft;
-                    s32 blockRight;
+                    s32 blockLeft, blockRight;
                     s32 blockFront;
                     s32 solid;
                     MapTile *tile = tile_heights(i, row, &floor, &blockBottom, &blockTop);
@@ -4414,8 +4369,7 @@ u8 WaterShot::stop_at_tiles()
 
                 for (; i <= last; i++)
                 {
-                    s32 blockLeft;
-                    s32 blockRight;
+                    s32 blockLeft, blockRight;
                     s32 blockBack;
                     s32 solid;
                     MapTile *tile = tile_heights(i, row, &floor, &blockBottom, &blockTop);

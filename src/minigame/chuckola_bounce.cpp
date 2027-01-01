@@ -406,8 +406,6 @@ ChuckolaBro::~ChuckolaBro() {}
 /* Sets up the two brothers, the line between them and their barriers, hidden at first. */
 ChuckolaPair::ChuckolaPair(MiniObjList *objList, s32 x, s32 y, s32 z)
 {
-    s32 i;
-
     mode = PAIR_NO_INPUT;
     sine = 0;
     angle = 0;
@@ -431,7 +429,7 @@ ChuckolaPair::ChuckolaPair(MiniObjList *objList, s32 x, s32 y, s32 z)
     line->create_sprite(4, SPRITE_CHUCKOLA_BOUNCE, 0, CHUCKOLA_ANIM_LINE, 2);
     line->sprite->hold = 1;
 
-    for (i = 0; i < 2; i++)
+    for (s32 i = 0; i < 2; i++)
     {
         bros[i]->create_sprite(4, SPRITE_CHUCKOLA_BOUNCE, 0, CHUCKOLA_ANIM_MARIO + i * 2, 2);
         bros[i]->sprite->hold = 1;
@@ -448,13 +446,8 @@ ChuckolaPair::ChuckolaPair(MiniObjList *objList, s32 x, s32 y, s32 z)
 void ChuckolaPair::place(u32 moved)
 {
     u32 barrier = CHUCKOLA_BRO_BARRIER;
-    s32 side;
-    s32 offX;
-    s32 offZ;
-    s32 centerX;
-    s32 centerZ;
 
-    for (side = 0; side < 2; side++)
+    for (s32 side = 0; side < 2; side++)
     {
         bros[side]->place(moved, angle + 128, &pos, CHUCKOLA_ANIM_MARIO + side * 2);
         vec3_copy(&barriers[side]->pos, &bros[side]->pos);
@@ -467,12 +460,12 @@ void ChuckolaPair::place(u32 moved)
 
     vec3_copy(&line->pos, &pos);
     line->sprite->rotation = angle << 8;
-    offX = cosine * PAIR_HALF_LENGTH;
-    centerX = pos.x;
+    s32 offX = cosine * PAIR_HALF_LENGTH;
+    s32 centerX = pos.x;
     lineStart.x = centerX - offX;
 
-    offZ = sine * PAIR_HALF_LENGTH;
-    centerZ = pos.z;
+    s32 offZ = sine * PAIR_HALF_LENGTH;
+    s32 centerZ = pos.z;
     lineStart.z = centerZ + offZ;
     lineEnd.x = centerX + offX;
     lineEnd.z = centerZ - offZ;
@@ -482,25 +475,18 @@ void ChuckolaPair::place(u32 moved)
  * fire the barriers. */
 void ChuckolaPair::update(ChuckolaField *field, MiniObjList *list)
 {
-    s32 i;
     KeyRecord *keys = &gSys.keys[0];
-    u32 moved;
-    s32 stepZ;
-    u32 turn;
-    s32 stepX;
-    u32 dpad;
-    ChuckolaRock *rock;
-
-    moved = 0;
-    turn = 0;
-    stepZ = 0;
-    stepX = 0;
+    u32 moved = 0;
+    u32 turn = 0;
+    s32 stepZ = 0;
+    s32 stepX = 0;
 
     if (mode == PAIR_PLAY)
     {
         if (keys->held & DPAD_ANY)
         {
-            dpad = (keys->held >> 4) & 0xF;
+            u32 dpad = (keys->held >> 4) & 0xF;
+
             stepX = gChuckolaDirectionSteps[dpad][0];
             stepZ = gChuckolaDirectionSteps[dpad][1];
         }
@@ -525,13 +511,15 @@ void ChuckolaPair::update(ChuckolaField *field, MiniObjList *list)
 
         if ((keys->pressed & R_BUTTON) && bros[PARTY_MARIO]->has_flag(CHUCKOLA_BRO_BARRIER))
         {
-            rock = new (0, "K_MI", 0) ChuckolaRock(&bros[PARTY_MARIO]->pos, &pos, ROCK_THROWN);
+            ChuckolaRock *rock = new (0, "K_MI", 0) ChuckolaRock(&bros[PARTY_MARIO]->pos, &pos, ROCK_THROWN);
+
             list->append(rock);
             rock->fire(bros[PARTY_MARIO]);
         }
         else if ((keys->pressed & L_BUTTON) && bros[PARTY_LUIGI]->has_flag(CHUCKOLA_BRO_BARRIER))
         {
-            rock = new (0, "K_MI", 0) ChuckolaRock(&bros[PARTY_LUIGI]->pos, &pos, ROCK_THROWN);
+            ChuckolaRock *rock = new (0, "K_MI", 0) ChuckolaRock(&bros[PARTY_LUIGI]->pos, &pos, ROCK_THROWN);
+
             list->append(rock);
             rock->fire(bros[PARTY_LUIGI]);
         }
@@ -545,7 +533,7 @@ void ChuckolaPair::update(ChuckolaField *field, MiniObjList *list)
     step.z = stepZ;
     field->keep_inside(&pos, &step);
 
-    for (i = 0; i < 2; i++)
+    for (s32 i = 0; i < 2; i++)
     {
         bros[i]->keep_frame();
         bros[i]->run_script();
@@ -567,12 +555,9 @@ void ChuckolaPair::reset()
 /* Sets up a rock or a Barrier Mushroom that flies from src towards dst. */
 ChuckolaRock::ChuckolaRock(Vec3 *src, Vec3 *dst, u32 kind) : MiniObj(CHUCKOLA_OBJ_ROCK)
 {
-    s32 sinValue;
-    s32 cosValue;
-
     angle = arc_tan2((dst->x - src->x) >> 8, (dst->z - src->z) >> 8) >> 8;
-    sinValue = gSineTable[angle & 0xFF] / 64;
-    cosValue = gCosineTable[angle & 0xFF] / 64;
+    s32 sinValue = gSineTable[angle & 0xFF] / 64;
+    s32 cosValue = gCosineTable[angle & 0xFF] / 64;
     velocity.y = 0;
     time = ROCK_LIFETIME;
 
@@ -596,12 +581,9 @@ ChuckolaRock::ChuckolaRock(Vec3 *src, Vec3 *dst, u32 kind) : MiniObj(CHUCKOLA_OB
 /* One frame of a rock: it flies on and hits whatever its state says, then fades away. */
 void ChuckolaRock::step(ChuckolaPair *pair, MiniObjList *objs)
 {
-    Chuckorok *chuckorok;
-    s32 dx;
-    s32 dy;
+    s32 dx, dy;
     s32 distSq;
-    s32 relX;
-    s32 relY;
+    s32 relX, relY;
     s32 proj;
     s32 cross;
     s32 dist;
@@ -686,7 +668,7 @@ void ChuckolaRock::step(ChuckolaPair *pair, MiniObjList *objs)
         break;
 
     case ROCK_BOUNCED:
-        for (chuckorok = (Chuckorok *)objs->head; chuckorok != NULL; chuckorok = (Chuckorok *)chuckorok->next)
+        for (Chuckorok *chuckorok = (Chuckorok *)objs->head; chuckorok != NULL; chuckorok = (Chuckorok *)chuckorok->next)
         {
             if (chuckorok->kind == CHUCKOLA_OBJ_CHUCKOROK)
             {
@@ -722,7 +704,7 @@ void ChuckolaRock::step(ChuckolaPair *pair, MiniObjList *objs)
         break;
 
     case ROCK_FIRED:
-        for (chuckorok = (Chuckorok *)objs->head; chuckorok != NULL; chuckorok = (Chuckorok *)chuckorok->next)
+        for (Chuckorok *chuckorok = (Chuckorok *)objs->head; chuckorok != NULL; chuckorok = (Chuckorok *)chuckorok->next)
         {
             if (chuckorok->kind == CHUCKOLA_OBJ_CHUCKOROK)
             {
@@ -796,14 +778,12 @@ ChuckolaRock::~ChuckolaRock() {}
 /* Fires the barrier of a brother: the rock flies away from the middle of the pair. */
 void ChuckolaRock::fire(ChuckolaBro *bro)
 {
-    s32 distance;
-
     bro->clear_flag(CHUCKOLA_BRO_BARRIER);
     play_sound(SE_CHUCKOLA_FIRE, -1);
     time = ROCK_LIFETIME;
     sprite_set_anim(sprite, CHUCKOLA_ANIM_ROCK_FIRED, 0, NULL, 0);
 
-    distance = bro->distance;
+    s32 distance = bro->distance;
     velocity.x = -distance * (bro->cosine >> 3);
     velocity.z = distance * (bro->sine >> 3);
     state = ROCK_FIRED;
@@ -812,13 +792,11 @@ void ChuckolaRock::fire(ChuckolaBro *bro)
 /* A rock against a brother: within 7 px it hits him, or fires his barrier. Returns whether it touched him. */
 bool ChuckolaRock::touches(ChuckolaBro *bro)
 {
-    s32 dx;
-    s32 dz;
-
     if (bro->hitTime == 0)
     {
-        dx = pos.x - bro->pos.x;
-        dz = pos.z - bro->pos.z;
+        s32 dx = pos.x - bro->pos.x;
+        s32 dz = pos.z - bro->pos.z;
+
         if (((dx * dx + dz * dz) >> 8) < ((7 * 7) << 8))
         {
             if (!bro->has_flag(CHUCKOLA_BRO_BARRIER))
@@ -846,14 +824,11 @@ bool ChuckolaRock::touches(ChuckolaBro *bro)
 /* A Barrier Mushroom against a brother: within 12 px it wraps him in a barrier. Returns whether it did. */
 bool ChuckolaRock::try_catch(ChuckolaBro *bro)
 {
-    s32 dx;
-    s32 dz;
-
     if (bro->has_flag(CHUCKOLA_BRO_BARRIER))
         return false;
 
-    dx = pos.x - bro->pos.x;
-    dz = pos.z - bro->pos.z;
+    s32 dx = pos.x - bro->pos.x;
+    s32 dz = pos.z - bro->pos.z;
     if (((dx * dx + dz * dz) >> 8) >= ((12 * 12) << 8))
         return false;
 
@@ -867,15 +842,9 @@ bool ChuckolaRock::try_catch(ChuckolaBro *bro)
 Chuckorok::Chuckorok(s32 centerX, s32 centerZ, s32 angle, u32 radiusX, u32 radiusZ, s32 moveTime)
     : MiniObj(CHUCKOLA_OBJ_CHUCKOROK)
 {
-    s32 orbitX;
-    s32 orbitZ;
-    s32 startX;
-    s32 startZ;
-    Sprite *sprite;
-
     create_sprite(4, SPRITE_CHUCKOLA_BOUNCE, 0, CHUCKOROK_ANIM_THROW, 2);
     this->sprite->hold = 1;
-    sprite = this->sprite;
+    Sprite *sprite = this->sprite;
     sprite->scaleY = 0x200;
     sprite->scaleX = 0x200;
 
@@ -891,12 +860,12 @@ Chuckorok::Chuckorok(s32 centerX, s32 centerZ, s32 angle, u32 radiusX, u32 radiu
     idleTime = rand_between(0, 128);
 
     vec3_set(&center, centerX, 0, centerZ);
-    startX = centerX + (((gSineTable[angle & 0xFF] / 64) * radiusX) << 1);
-    startZ = (((gCosineTable[angle & 0xFF] / 64) * radiusZ) << 1) + centerZ;
+    s32 startX = centerX + (((gSineTable[angle & 0xFF] / 64) * radiusX) << 1);
+    s32 startZ = (((gCosineTable[angle & 0xFF] / 64) * radiusZ) << 1) + centerZ;
     set_pos(startX, 0, startZ);
 
-    orbitX = centerX + (gSineTable[angle & 0xFF] / 64) * radiusX;
-    orbitZ = (gCosineTable[angle & 0xFF] / 64) * radiusZ + centerZ;
+    s32 orbitX = centerX + (gSineTable[angle & 0xFF] / 64) * radiusX;
+    s32 orbitZ = (gCosineTable[angle & 0xFF] / 64) * radiusZ + centerZ;
     move_to(orbitX, 0, orbitZ, moveTime + 60, MOVE_EASED);
     set_script(gChuckorokWaitScript);
     state = CHUCKOROK_APPEAR;
@@ -907,7 +876,6 @@ Chuckorok::~Chuckorok() {}
 /* One frame of a Chuckorok, which always looks at the pair. Returns whether it is free to throw something. */
 bool Chuckorok::step(ChuckolaPair *pair, u32 turn, MiniObjList *list)
 {
-    ChuckolaRock *rock;
     Sprite *sprite;
     s32 scale;
 
@@ -965,7 +933,8 @@ bool Chuckorok::step(ChuckolaPair *pair, u32 turn, MiniObjList *list)
 
         if (++stateTimer >= 30)
         {
-            rock = new (0, "K_MI", 0) ChuckolaRock(&pos, target, rockKind);
+            ChuckolaRock *rock = new (0, "K_MI", 0) ChuckolaRock(&pos, target, rockKind);
+
             list->append(rock);
 
             if (hits > 1)
@@ -1240,15 +1209,14 @@ void TimeBar::boost(s32 frames)
  * it; if that does not work either, the edge stops it. */
 void ChuckolaField::keep_inside(Vec3 *pos, Vec3 *vel)
 {
-    s32 turned;
     s32 x, y;
     s32 dx, dy;
-    s32 d;
-
-    turned = 0;
+    s32 turned = 0;
 
     for (;;)
     {
+        s32 d;
+
         x = pos->x + vel->x;
         y = pos->z + vel->z;
 
@@ -1513,8 +1481,6 @@ ChuckolaField::~ChuckolaField() {}
 ChuckolaGame::ChuckolaGame(u8 prio, const char *tag) : Task(prio, tag)
 {
     u16 slots;
-    ChuckolaDrawTask *task;
-    s32 i;
 
     wait.set(MINIGAME_FADE_FRAMES);
     new (0, "K_FA", 0) FadeTask(8, "K_FA", FADE_FROM_BLACK, MINIGAME_FADE_FRAMES);
@@ -1555,7 +1521,7 @@ ChuckolaGame::ChuckolaGame(u8 prio, const char *tag) : Task(prio, tag)
     window->set_sound(SE_CHUCKOLA_TALK);
 
     ChuckolaDrawTask *drawTask = new (0, "K_DR", 0) ChuckolaDrawTask(8, "K_DR");
-    task = drawTask;
+    ChuckolaDrawTask *task = drawTask;
     this->drawTask = task;
     task->parent = this;
 
@@ -1580,15 +1546,14 @@ ChuckolaGame::ChuckolaGame(u8 prio, const char *tag) : Task(prio, tag)
     view = new (0, "K_SC", 0) Scroller(4);
     draw();
 
-    for (i = 0; i < 256; i++)
+    for (s32 i = 0; i < 256; i++)
     {
         s32 value = gSineTable[(i * 8) & 0xFF];
-        s32 sine;
 
         if (value < 0)
             value += 63;
 
-        sine = value >> 6;
+        s32 sine = value >> 6;
         value = gCosineTable[(i * 8) & 0xFF] / 64;
         scroll[i][0] = (value >> 6) + 8;
         scroll[i][1] = (sine >> 7) + 48;
@@ -1680,11 +1645,10 @@ void ChuckolaGame::run()
 void ChuckolaGame::menu()
 {
     DialogSpot spot;
-    u32 flags;
 
     spot.x = timeBar->icon->sprite->x;
     spot.y = timeBar->icon->sprite->y - 24;
-    flags = 0;
+    u32 flags = 0;
 
     switch (step)
     {
@@ -1791,13 +1755,10 @@ void ChuckolaGame::menu()
 void ChuckolaGame::tutorial()
 {
     DialogSpot spot;
-    u32 flags;
-    MiniObj *node;
-    MiniObj *next;
 
     spot.x = timeBar->icon->sprite->x;
     spot.y = timeBar->icon->sprite->y - 24;
-    flags = 0;
+    u32 flags = 0;
 
     switch (step)
     {
@@ -1967,10 +1928,11 @@ void ChuckolaGame::tutorial()
 
     if (!(this->flags & CHUCKOLA_GAME_HOLD))
     {
-        node = objs->head;
+        MiniObj *node = objs->head;
+
         while (node != NULL)
         {
-            next = node->next;
+            MiniObj *next = node->next;
 
             switch (node->kind)
             {
@@ -2003,13 +1965,6 @@ void ChuckolaGame::tutorial()
  * end the host tells the result and asks whether to play again. */
 void ChuckolaGame::play()
 {
-    s32 rocks;
-    s32 longestWait;
-    Chuckorok *thrower;
-    MiniObj *node;
-    MiniObj *next;
-    u16 kind;
-
     switch (step)
     {
     case ROUND_SHOW_RECORD:
@@ -2182,14 +2137,14 @@ void ChuckolaGame::play()
         break;
     }
 
-    rocks = 0;
-    longestWait = 0;
-    thrower = NULL;
+    s32 rocks = 0;
+    s32 longestWait = 0;
+    Chuckorok *thrower = NULL;
 
-    node = objs->head;
+    MiniObj *node = objs->head;
     while (node != NULL)
     {
-        next = node->next;
+        MiniObj *next = node->next;
 
         switch (node->kind)
         {
@@ -2232,6 +2187,8 @@ void ChuckolaGame::play()
 
     if (thrower != NULL && rocks < CHUCKOLA_MAX_ROCKS && rand_between(0, 8) == 0)
     {
+        u16 kind;
+
         if (pair->catchable > 3)
         {
             pair->catchable -= 4;
@@ -2282,14 +2239,12 @@ void ChuckolaGame::draw()
 {
     s32 x = (this->pair->pos.x + FIELD_CENTER) / 2 - 120 * ONE_PIXEL;
     s32 z = (this->pair->pos.z + FIELD_CENTER) / 2 - 80 * ONE_PIXEL;
-    MiniObj *obj;
-    s32 row;
 
     x = x > 0 ? (x > 16 * ONE_PIXEL ? 16 * ONE_PIXEL : x) : 0;
     z = z > 0 ? (z > 96 * ONE_PIXEL ? 96 * ONE_PIXEL : z) : 0;
     view->set_pos(x, z);
 
-    for (obj = objs->head; obj != NULL; obj = obj->next)
+    for (MiniObj *obj = objs->head; obj != NULL; obj = obj->next)
     {
         obj->place_sprites(view->pixelX, view->pixelY);
 
@@ -2324,7 +2279,7 @@ void ChuckolaGame::draw()
         scoreLabel->set_value(this->pair->score);
 
     wavePhase = (wavePhase + 1) & 0xFF;
-    row = ((gSineTable[wavePhase & 0xFF] / 64) >> 4) + 16;
+    s32 row = ((gSineTable[wavePhase & 0xFF] / 64) >> 4) + 16;
     gHBlankScrollRows = &scroll[row > 1 ? (row >= 32 ? 31 : row) : 1];
 }
 

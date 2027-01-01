@@ -469,8 +469,7 @@ void mb_spiny_hop(struct MbActor *actor)
 void mb_spiny_turn(struct MbActor *actor)
 {
     u16 timer = actor->timer;
-    s32 x;
-    s32 y;
+    s32 x, y;
     u8 cell;
 
     timer--;
@@ -563,10 +562,11 @@ void mb_spiny_animate_on_back(struct MbActor *actor)
     u8 frame = actor->frame;
     u8 frameTimer = actor->frameTimer;
     u16 timer = actor->timer;
-    u8 frames;
 
     if (!actor->inAir)
     {
+        u8 frames;
+
         frameTimer++;
         frames = gSpinyKickFrames[frame];
         if (gMb.level >= LEVEL_SHORT_REST)

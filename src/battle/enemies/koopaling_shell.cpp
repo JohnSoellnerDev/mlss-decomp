@@ -74,9 +74,6 @@ static void shock_wave_spread(Actor *obj);
 /* A wave with its chain of sprites, at Roy's feet. */
 static void shock_wave_start(Actor *wave, Actor *obj)
 {
-    s32 i;
-    SpriteNode *node;
-
     wave->work[SHOCK_WAVE_HIT_OTHER] = 0;
     wave->attack = obj->attack;
     wave->target = obj->target;
@@ -84,9 +81,10 @@ static void shock_wave_start(Actor *wave, Actor *obj)
     wave->targetY = wave->pos.y;
     wave->dx = 0;
 
-    for (i = 0; i < 19; i++)
+    for (s32 i = 0; i < 19; i++)
     {
-        node = sprite_node_alloc(wave->baseX, wave->baseY, wave->baseZ);
+        SpriteNode *node = sprite_node_alloc(wave->baseX, wave->baseY, wave->baseZ);
+
         node->next = wave->pos.next;
         wave->pos.next = node;
     }
@@ -244,9 +242,6 @@ static void roy_quake_landed(Actor *obj)
 static void shock_wave_tile_task(ShockWaveTask *task)
 {
     Actor *part = task->part;
-    Actor *chain;
-    SpriteNode *node;
-    s32 i;
 
     if (part->child != NULL)
     {
@@ -254,9 +249,9 @@ static void shock_wave_tile_task(ShockWaveTask *task)
 
         layer_tile_find_free_palettes();
 
-        for (chain = part->child; chain != NULL; chain = chain->child)
+        for (Actor *chain = part->child; chain != NULL; chain = chain->child)
         {
-            for (node = &chain->pos; node != NULL; node = node->next)
+            for (SpriteNode *node = &chain->pos; node != NULL; node = node->next)
             {
                 place_layer_tile(node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->z / ONE_PIXEL, 1, tile);
                 tile += 2;
@@ -270,7 +265,7 @@ static void shock_wave_tile_task(ShockWaveTask *task)
         gActiveObjList->palSlots[15] = gActiveObjList->palSlots[14];
         gActiveObjList->palSlots[14] = gActiveObjList->palSlots[13];
 
-        for (i = 0; i < 15; i++)
+        for (s32 i = 0; i < 15; i++)
         {
             if (gActiveObjList->palSlots[i] == PAL_SLOT_LENT)
                 gActiveObjList->palSlots[i] = OBJ_SLOT_FREE;
@@ -291,10 +286,9 @@ static void roy_quake_send_waves(Actor *obj)
 
         if (obj->timer <= obj->work[QUAKE_WAVES])
         {
-            Actor *wave;
-
-            wave = actor_spawn(obj->part, 0, obj->baseX / ONE_PIXEL - 20, obj->baseY / ONE_PIXEL - 8,
+            Actor *wave = actor_spawn(obj->part, 0, obj->baseX / ONE_PIXEL - 20, obj->baseY / ONE_PIXEL - 8,
                                obj->baseZ / ONE_PIXEL, 1, 1);
+
             wave->child = obj->child;
             obj->child = wave;
 
@@ -317,26 +311,16 @@ static void roy_quake_send_waves(Actor *obj)
 /* Half a ring of up to 20 points that grows faster and faster. It hits each hero on the ground once. */
 static void shock_wave_spread(Actor *obj)
 {
-    SpriteNode *node;
-    SpriteNode *prev;
-    Actor *partner;
-    ActorPart *cand;
-    s32 radius;
-    s32 i;
-    s32 dxp;
-    s32 dyp;
-    s32 dist;
-
     obj->dx += 0x14;
     obj->work[SHOCK_WAVE_RADIUS] += obj->dx;
-    radius = obj->work[SHOCK_WAVE_RADIUS] / ONE_PIXEL;
-    node = &obj->pos;
-    prev = node;
+    s32 radius = obj->work[SHOCK_WAVE_RADIUS] / ONE_PIXEL;
+    SpriteNode *node = &obj->pos;
+    SpriteNode *prev = node;
 
     if (radius == 10)
         play_sound(SE_QUAKE, -1);
 
-    i = 0;
+    s32 i = 0;
 
     while (node != NULL)
     {
@@ -359,11 +343,11 @@ static void shock_wave_spread(Actor *obj)
         node = node->next;
     }
 
-    partner = obj->target;
-    dxp = (partner->baseX - obj->targetX) / ONE_PIXEL;
+    Actor *partner = obj->target;
+    s32 dxp = (partner->baseX - obj->targetX) / ONE_PIXEL;
 
-    dyp = (partner->baseY - obj->targetY) / ONE_PIXEL;
-    dist = gSqrt(dxp * dxp + (dyp * 2) * (dyp * 2));
+    s32 dyp = (partner->baseY - obj->targetY) / ONE_PIXEL;
+    s32 dist = gSqrt(dxp * dxp + (dyp * 2) * (dyp * 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 &&
         partner->baseZ < 8 * ONE_PIXEL && obj->work[SHOCK_WAVE_HIT_TARGET] == 0)
     {
@@ -371,7 +355,7 @@ static void shock_wave_spread(Actor *obj)
         obj->work[SHOCK_WAVE_HIT_TARGET] = 1;
     }
 
-    cand = other_active_hero(partner->part);
+    ActorPart *cand = other_active_hero(partner->part);
     if (cand != NULL)
     {
         partner = &cand->body;

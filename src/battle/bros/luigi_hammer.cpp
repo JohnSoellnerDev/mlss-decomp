@@ -26,6 +26,7 @@ static void luigi_hammer_hold(Actor *self);
 static void luigi_hammer_wait_press(Actor *self);
 static void luigi_hammer_weak_hit(Actor *self);
 static void luigi_hammer_weak_rest(Actor *self);
+
 static void luigi_hammer_weak_end(Actor *self);
 static void luigi_hammer_weak_return(Actor *self);
 static void luigi_hammer_good_swing(Actor *self);
@@ -38,14 +39,11 @@ static void luigi_hammer_good_return(Actor *self);
 u32 luigi_hammer_start(Actor *self)
 {
     BroStats *stats = gParty->bros - (self->part->id + 1);
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
 
     self->part->damageScale = stats->jumpScale;
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
     luigi->target = target;
 
     mario->target = target;
@@ -144,15 +142,11 @@ static void luigi_hammer_hold(Actor *self)
 
 static void luigi_hammer_wait_press(Actor *self)
 {
-    Actor *luigi;
-    s32 pressEnd;
-    s32 pressStart;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    s32 pressEnd = PATH_END;
+    s32 pressStart = 0;
 
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    pressEnd = PATH_END;
-    pressStart = 0;
     path_advance_flagged(luigi);
-
     if (luigi->progress < pressEnd)
         luigi->arrived = 0;
 

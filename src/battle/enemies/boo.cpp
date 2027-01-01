@@ -81,6 +81,7 @@ static s32 boo_swoop_on_bro(Actor *obj, Actor *partner, s32 face);
 static void boo_swoop_prepare(Actor *obj);
 static void boo_swoop_end(Actor *obj);
 static s32 boo_swoop_on_jump(Actor *obj, Actor *partner, s32 face);
+
 static void boo_fall(Actor *obj);
 static void boo_ambush_vanish(Actor *obj);
 static void boo_ambush_hide(Actor *obj);
@@ -95,11 +96,6 @@ static s32 boo_ambush_on_hammer(Actor *obj, Actor *partner, s32 face);
  * frames it takes. */
 static void boo_swoop_fly_up(Actor *obj)
 {
-    s32 dx;
-    s32 dy;
-    s32 dz;
-    s32 steps;
-
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, BOO_FLIES, SAME_SPRITE, 0);
@@ -107,10 +103,10 @@ static void boo_swoop_fly_up(Actor *obj)
         obj->targetY = 108 * ONE_PIXEL;
         obj->targetZ = 64 * ONE_PIXEL;
 
-        dx = obj->targetX - obj->baseX;
-        dy = obj->targetY - obj->baseY;
-        dz = obj->targetZ - obj->baseZ;
-        steps = gSqrt(dx * dx + dy * dy + dz * dz) / 0x200;
+        s32 dx = obj->targetX - obj->baseX;
+        s32 dy = obj->targetY - obj->baseY;
+        s32 dz = obj->targetZ - obj->baseZ;
+        s32 steps = gSqrt(dx * dx + dy * dy + dz * dz) / 0x200;
 
         /* Sets how fast the height grows on a parabola: made positive, at least 2 */
         s32 curve = dz / (steps * steps);
@@ -127,7 +123,6 @@ static void boo_swoop_fly_up(Actor *obj)
 static void boo_swoop_rise(Actor *obj)
 {
     s32 hero; /* 1 Mario, 2 Luigi */
-    s32 action;
 
     obj->pos.x = obj->dx * obj->timer * ONE_PIXEL / obj->dh + obj->part->homeX;
     obj->pos.y = obj->dy * obj->timer * ONE_PIXEL / obj->dh + obj->part->homeY;
@@ -136,7 +131,7 @@ static void boo_swoop_rise(Actor *obj)
     if (++obj->timer > obj->dh)
     {
         hero = -obj->target->part->id;
-        action = BOO_AIMS_AT_MARIO;
+        s32 action = BOO_AIMS_AT_MARIO;
         if (hero != -PART_ID_MARIO)
             action = BOO_AIMS_AT_LUIGI;
 
@@ -155,26 +150,22 @@ static void boo_swoop_rise(Actor *obj)
 /* Bobs for 64 frames, then aims at the bro and swoops. */
 static void boo_swoop_hover(Actor *obj)
 {
-    ActorPart *dest;
-    s32 dx;
-    s32 dy;
-    s32 steps;
-
     obj->baseZ += gSineTable[(obj->timer * 4) & 0xFF] / 256;
     obj->pos.z = obj->baseZ;
 
     if (--obj->timer == 0)
     {
-        dest = obj->target->part;
+        ActorPart *dest = obj->target->part;
+
         obj->targetX = dest->homeX;
         obj->targetY = dest->homeY;
         obj->targetZ = dest->homeZ;
         obj->pos.vx = obj->baseX;
         obj->pos.vy = obj->baseY;
 
-        dx = obj->targetX - obj->baseX;
-        dy = obj->targetY - obj->baseY;
-        steps = gSqrt(dx * dx + dy * dy) / 256;
+        s32 dx = obj->targetX - obj->baseX;
+        s32 dy = obj->targetY - obj->baseY;
+        s32 steps = gSqrt(dx * dx + dy * dy) / 256;
 
         /* Sets how fast the obj->baseZ grows on a parabola: made positive, at least 2 */
         s32 curve = obj->baseZ / (steps * steps);
@@ -201,16 +192,13 @@ static void boo_swoop_hover(Actor *obj)
  * the bro on it comes back over the right edge. */
 static void boo_swoop_fly(Actor *obj)
 {
-    Actor *trail;
-    s32 dist;
-    s32 fromBro;
-    s32 anim;
-
     if (obj->ground != 0)
     {
         if (--obj->arcHeight == 0)
         {
-            trail = actor_spawn_child(obj, SPRITE_BOO_AFTERIMAGE, NULL);
+            s32 anim;
+            Actor *trail = actor_spawn_child(obj, SPRITE_BOO_AFTERIMAGE, NULL);
+
             trail->noShadow = 1;
             trail->work[AFTERIMAGE_ENDS] = 0;
             trail->drawDepth = obj->drawDepth + 1;
@@ -235,8 +223,8 @@ static void boo_swoop_fly(Actor *obj)
     /* x and y move evenly; the height is swoop.curve * (progress - frames)^2, 0 at the bro */
     obj->pos.x = (obj->dx * obj->dhStep) / obj->dh + obj->pos.vx;
     obj->pos.y = (obj->dy * obj->dhStep) / obj->dh + obj->pos.vy;
-    fromBro = obj->dhStep / 256 - obj->dh;
-    dist = fromBro * fromBro;
+    s32 fromBro = obj->dhStep / 256 - obj->dh;
+    s32 dist = fromBro * fromBro;
     obj->pos.z = obj->work[SWOOP_CURVE] * dist;
     obj->timer += 20;
     obj->dhStep += obj->timer;
@@ -255,19 +243,13 @@ static void boo_swoop_fly(Actor *obj)
 /* Waits until the last afterimage is gone. */
 static void boo_swoop_return(Actor *obj)
 {
-    ActorPart *part;
-    s32 dx;
-    s32 dy;
-    s32 dz;
-    s32 steps;
-
     if (obj->child == NULL)
     {
-        part = obj->part;
-        dx = part->homeX - obj->pos.x;
-        dy = part->homeY - obj->pos.y;
-        dz = part->homeZ - obj->pos.z;
-        steps = gSqrt(dx * dx + dy * dy) / 0x300;
+        ActorPart *part = obj->part;
+        s32 dx = part->homeX - obj->pos.x;
+        s32 dy = part->homeY - obj->pos.y;
+        s32 dz = part->homeZ - obj->pos.z;
+        s32 steps = gSqrt(dx * dx + dy * dy) / 0x300;
 
         /* Sets how fast the height grows on a parabola: made positive, at least 2 */
         s32 curve = dz / (steps * steps);
@@ -283,8 +265,6 @@ static void boo_swoop_return(Actor *obj)
 
 static void boo_swoop_fly_home(Actor *obj)
 {
-    ActorPart *part;
-
     obj->pos.x = obj->dx * obj->timer * ONE_PIXEL / obj->dh + obj->targetX;
     obj->pos.y = obj->dy * obj->timer * ONE_PIXEL / obj->dh + obj->targetY;
     obj->pos.z =
@@ -292,7 +272,8 @@ static void boo_swoop_fly_home(Actor *obj)
 
     if (++obj->timer > obj->dh)
     {
-        part = obj->part;
+        ActorPart *part = obj->part;
+
         obj->pos.x = obj->baseX = part->homeX;
         obj->pos.y = obj->baseY = part->homeY;
         obj->pos.z = obj->baseZ = part->homeZ;
@@ -316,14 +297,14 @@ static void boo_swoop_fly_home(Actor *obj)
  * jumped on. */
 static void boo_afterimage_step(Actor *obj)
 {
-    Actor *flyer;
-    s32 anim;
-
     if (!path_advance(obj))
     {
-        flyer = &obj->part->body;
+        Actor *flyer = &obj->part->body;
+
         if (obj->work[AFTERIMAGE_ENDS] == 0 && flyer->pos.x < flyer->part->homeX)
         {
+            s32 anim;
+
             obj->pos.x = obj->baseX = flyer->pos.x;
             obj->pos.y = obj->baseY = flyer->pos.y;
             obj->pos.z = obj->baseZ = flyer->pos.z;
@@ -354,7 +335,6 @@ static s32 boo_swoop_on_bro(Actor *obj, Actor *partner, s32 face)
     Actor *target = obj->target;
     u16 *status = &target->part->status;
     u16 newSeals = ~(*status & STATUS_SEALED);
-    s16 action;
 
     enemy_attack_hit(obj, target, FACE_UNKNOWN);
     obj->state = boo_swoop_fly;
@@ -363,7 +343,7 @@ static s32 boo_swoop_on_bro(Actor *obj, Actor *partner, s32 face)
     if (newSeals != 0)
     {
         newSeals >>= STATUS_SEALED_SHIFT;
-        action = 0;
+        s16 action = 0;
         while (!(newSeals & (1 << action)))
             action++;
 
@@ -410,13 +390,12 @@ static void boo_swoop_end(Actor *obj)
 /* A bro has jumped on it: the afterimages end and it falls. */
 static s32 boo_swoop_on_jump(Actor *obj, Actor *partner, s32 face)
 {
-    Actor *node;
     u32 result;
 
     result = enemy_hit_by_jump(obj, partner, face);
     if (result == 0)
     {
-        for (node = obj->child; node != NULL; node = node->child)
+        for (Actor *node = obj->child; node != NULL; node = node->child)
             node->work[AFTERIMAGE_ENDS] = 1;
 
         obj->state = boo_fall;
@@ -509,12 +488,10 @@ static void boo_ambush_dash(Actor *obj)
 
 static void boo_ambush_come_back(Actor *obj)
 {
-    ActorPart *part;
-
     if (path_step(obj) == 0)
     {
         contact_list_remove(obj);
-        part = obj->part;
+        ActorPart *part = obj->part;
         obj->pos.x = 256 * ONE_PIXEL;
         obj->baseX = 256 * ONE_PIXEL;
         obj->baseY = obj->pos.y = part->homeY;

@@ -69,12 +69,12 @@ static void fly_hop(Room *room, Enemy *enemy, EnemySteps *steps)
 static void super_fly_wander(Room *room, Enemy *enemy)
 {
     s16 box[BOX_SIZE];
-    u8 broIndex;
 
     enemy->ai.steps.now(room, enemy, &enemy->ai.steps);
 
     if (enemy->ai.ready)
     {
+        u8 broIndex;
         FieldObjWander *wander = &enemy->ai.params.wander;
 
         if (room->find_able_bro(&broIndex))

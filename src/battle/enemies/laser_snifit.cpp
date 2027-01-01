@@ -82,9 +82,6 @@ static void beam_init(Actor *beam, Actor *obj)
  * off. */
 static void laser_snifit_beam_shoot(Actor *obj)
 {
-    Actor *front;
-    Actor *back;
-
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, LASER_SNIFIT_SHOOTS, SAME_SPRITE, 0);
@@ -92,7 +89,7 @@ static void laser_snifit_beam_shoot(Actor *obj)
                         obj->baseZ / ONE_PIXEL, obj);
         obj->state = laser_snifit_beam_end;
 
-        front = actor_spawn(obj->part, SPRITE_LASER_FRONT, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 1,
+        Actor *front = actor_spawn(obj->part, SPRITE_LASER_FRONT, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 1,
                             obj->baseZ / ONE_PIXEL + obj->work[LASER_HEIGHT], obj->sprite->flipX, 1);
         obj->child = front;
 
@@ -102,7 +99,7 @@ static void laser_snifit_beam_shoot(Actor *obj)
         beam_init(front, obj);
         front->sprite->scaleY = 0x10;
 
-        back = actor_spawn(obj->part, SPRITE_LASER_BACK, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL - 1,
+        Actor *back = actor_spawn(obj->part, SPRITE_LASER_BACK, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL - 1,
                            obj->baseZ / ONE_PIXEL + obj->work[LASER_HEIGHT], obj->sprite->flipX, 1);
         front->child = back;
 
@@ -117,19 +114,15 @@ static void laser_snifit_beam_shoot(Actor *obj)
 
 static void laser_beam_grow(Actor *obj)
 {
-    s32 screenX;
-    s32 screenY;
-    s32 screenH;
-
     if (obj->sprite->scaleX < LASER_FULL_SIZE)
     {
         obj->sprite->scaleX += 0xC;
         obj->sprite->scaleY += 0xC;
         obj->pos.x = obj->baseX - 128;
 
-        screenX = obj->pos.x / ONE_PIXEL;
-        screenY = obj->pos.y / ONE_PIXEL;
-        screenH = obj->pos.z / ONE_PIXEL;
+        s32 screenX = obj->pos.x / ONE_PIXEL;
+        s32 screenY = obj->pos.y / ONE_PIXEL;
+        s32 screenH = obj->pos.z / ONE_PIXEL;
         world_to_screen(&screenX, &screenY, &screenH, 0);
     }
     else
@@ -221,15 +214,11 @@ static void laser_snifit_beam_end(Actor *obj)
 
 static void laser_beam_fly(Actor *obj)
 {
-    s32 screenX;
-    s32 screenY;
-    s32 screenH;
-
     obj->dx += 0x14;
     obj->pos.x = obj->baseX - obj->dx;
-    screenX = obj->pos.x / ONE_PIXEL;
-    screenY = obj->pos.y / ONE_PIXEL;
-    screenH = obj->pos.z / ONE_PIXEL;
+    s32 screenX = obj->pos.x / ONE_PIXEL;
+    s32 screenY = obj->pos.y / ONE_PIXEL;
+    s32 screenH = obj->pos.z / ONE_PIXEL;
     world_to_screen(&screenX, &screenY, &screenH, 0);
 
     if (screenX < -16)

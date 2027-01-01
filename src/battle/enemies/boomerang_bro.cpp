@@ -102,8 +102,6 @@ static void boomerang_bro_throw_show_hero(Actor *obj)
 /* u.dx and dy: the way of the boomerang in pixels. */
 static void boomerang_bro_throw_release(Actor *obj)
 {
-    Actor *shot;
-
     if (obj->sprite->animDone)
     {
         if (obj->work[AIM_VARIANT] == THROW_STRAIGHT)
@@ -113,7 +111,7 @@ static void boomerang_bro_throw_release(Actor *obj)
 
         obj->sprite->endMode = ANIM_HOLD_LAST;
         obj->timer = 0;
-        shot = actor_spawn(obj->part, SPRITE_BOOMERANG, obj->baseX / ONE_PIXEL - 16,
+        Actor *shot = actor_spawn(obj->part, SPRITE_BOOMERANG, obj->baseX / ONE_PIXEL - 16,
                            obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 32, obj->sprite->flipX, 1);
         obj->child = shot;
 
@@ -247,13 +245,11 @@ static void boomerang_bro_throw_catch(Actor *obj)
 /* No attack uses these states: a curve in x and height around the hero, then straight back. */
 void boomerang_loop_start(Actor *obj)
 {
-    s32 i;
-
     gActorSplinePath = new (0, "BTSL", 0) SplinePath();
     gBoomerangPathPoints[0][0] = obj->baseX / ONE_PIXEL;
     gBoomerangPathPoints[0][1] = obj->baseZ / ONE_PIXEL;
 
-    for (i = 1; i <= 4; i++)
+    for (s32 i = 1; i <= 4; i++)
     {
         gBoomerangPathPoints[i][0] = obj->target->part->homeX / ONE_PIXEL + gBoomerangPathOffsets[i - 1][0];
         gBoomerangPathPoints[i][1] = obj->target->part->homeZ / ONE_PIXEL + gBoomerangPathOffsets[i - 1][1];
@@ -265,12 +261,12 @@ void boomerang_loop_start(Actor *obj)
 
 static void boomerang_loop_fly(Actor *obj)
 {
-    s32 pos[3];
-
     obj->sprite->rotation += 0x1000;
 
     if (gActorSplinePath->step(&gBoomerangPathX, &gBoomerangPathZ) == true)
     {
+        s32 pos[3];
+
         obj->pos.x = gBoomerangPathX;
         obj->pos.z = gBoomerangPathZ;
         pos[0] = obj->pos.x / ONE_PIXEL;
@@ -349,10 +345,8 @@ static void boomerang_fly_straight(Actor *obj)
 
 static void boomerang_fly_out(Actor *obj)
 {
-    s32 x;
-
     obj->sprite->rotation += 0x1000;
-    x = obj->pos.x - obj->work[VELOCITY_X];
+    s32 x = obj->pos.x - obj->work[VELOCITY_X];
     obj->pos.x = x;
     obj->pos.y = (obj->dy * ((x - obj->targetX) << 8)) / (obj->dx * 256) + obj->targetY;
 

@@ -151,6 +151,7 @@ static void fawful_beams_sweep(Actor *obj);
 static void ring_ball_appear(Actor *obj);
 static void ring_ball_circle(Actor *obj);
 static void ring_ball_vanish(Actor *obj);
+
 static void fawful_ball_end(Actor *obj);
 static void fawful_ball_rise(Actor *obj);
 static void fawful_ball_above_hero(Actor *obj);
@@ -159,6 +160,7 @@ static void fawful_ball_missed(Actor *obj);
 static void fawful_ball_vanish(Actor *obj);
 static s32 fawful_ball_touch(Actor *obj, Actor *partner, s32 face);
 static s32 fawful_ball_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
+
 static void fawful_dive_in_air(Actor *obj);
 static s32 fawful_dive_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
 static void fawful_dive_crash(Actor *obj);
@@ -166,6 +168,7 @@ static void fawful_dive_lie(Actor *obj);
 static void fawful_beams_charge(Actor *obj);
 static void fawful_beams_run_out(Actor *obj);
 static void fawful_beams_end(Actor *obj);
+
 static void fawful_ring_charge(Actor *obj);
 static void fawful_ring_grow(Actor *obj);
 static void fawful_ring_turn(Actor *obj);
@@ -178,16 +181,15 @@ static s32 ring_ball_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
 
 static void fawful_ball_shoot(Actor *obj)
 {
-    Actor *child;
-
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, FAWFUL_SHOOTS_BALL, SAME_SPRITE, 0);
         effect_spawn_at(EFFECT_FAWFUL_BALL_SHOT, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
 
-        child = actor_spawn(obj->part, SPRITE_FAWFUL_BALL, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
-                            obj->baseZ / ONE_PIXEL + 32, obj->sprite->flipX, 1);
+        Actor *child =
+            actor_spawn(obj->part, SPRITE_FAWFUL_BALL, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL + 32, obj->sprite->flipX, 1);
         obj->child = child;
 
         child->shadow = 3;
@@ -259,9 +261,6 @@ static void fawful_ball_thrown_back(Actor *obj)
 
 static void fawful_ball_fly_back(Actor *obj)
 {
-    Actor *hitObj;
-    Actor *hitOwner;
-
     obj->sprite->rotation += FULL_TURN / 64;
     s32 fromMiddle;
     obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
@@ -277,8 +276,8 @@ static void fawful_ball_fly_back(Actor *obj)
         effect_spawn_at(EFFECT_BALL_BURST, obj->part->homeX / ONE_PIXEL, obj->part->homeY / ONE_PIXEL,
                         obj->part->homeZ / ONE_PIXEL, obj);
 
-        hitObj = &obj->part->body;
-        hitOwner = hitObj->target;
+        Actor *hitObj = &obj->part->body;
+        Actor *hitOwner = hitObj->target;
         bro_attack_hit(hitOwner, hitObj, hitObj->pos.x / ONE_PIXEL, hitObj->pos.z / ONE_PIXEL,
                        (hitOwner->part->id == PART_ID_MARIO ? HIT_MARIO : HIT_LUIGI) | HIT_HAMMER |
                            HIT_COUNTER);
@@ -322,23 +321,17 @@ static void fawful_dive_take_off(Actor *obj)
 
 static void fawful_dive_start(Actor *obj)
 {
-    ActorPart *part;
-    s32 distX;
-    s32 distY;
-    s32 steps;
-    s32 arcFactor;
-
     sprite_set_action(obj, FAWFUL_DIVES, SAME_SPRITE, 0);
     obj->targetZ = obj->work[ROUNDS_LEFT];
     obj->dx = obj->baseX / ONE_PIXEL;
     obj->dy = obj->baseY / ONE_PIXEL;
     obj->dh = obj->baseZ / ONE_PIXEL;
 
-    part = obj->target->part;
-    distX = part->homeX - obj->dx * ONE_PIXEL;
-    distY = part->homeY - obj->dy * ONE_PIXEL;
-    steps = gSqrt(distX * distX + distY * distY) / 0x300;
-    arcFactor = obj->dh * ONE_PIXEL / (steps * steps);
+    ActorPart *part = obj->target->part;
+    s32 distX = part->homeX - obj->dx * ONE_PIXEL;
+    s32 distY = part->homeY - obj->dy * ONE_PIXEL;
+    s32 steps = gSqrt(distX * distX + distY * distY) / 0x300;
+    s32 arcFactor = obj->dh * ONE_PIXEL / (steps * steps);
     if (arcFactor == 1)
         arcFactor = 2;
 
@@ -359,8 +352,6 @@ static void fawful_dive_start(Actor *obj)
 /* The lower half of an arc, from above Fawful to the hero's feet. */
 static void fawful_dive_down(Actor *obj)
 {
-    s32 stepsLeft;
-
     if (--obj->targetX <= 0)
     {
         effect_spawn_at(EFFECT_SLIDE_TRAIL, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
@@ -372,7 +363,7 @@ static void fawful_dive_down(Actor *obj)
     obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
     obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
-    stepsLeft = obj->timer - obj->work[ARC_FRAMES];
+    s32 stepsLeft = obj->timer - obj->work[ARC_FRAMES];
     obj->pos.z = (stepsLeft * stepsLeft) * obj->work[ARC_CURVE];
     obj->timer++;
 
@@ -388,14 +379,7 @@ static void fawful_dive_down(Actor *obj)
 /* Rounds on an ellipse, 288 pixels wide and 144 high, that touches the ground where the hero stands. */
 static void fawful_dive_circle(Actor *obj)
 {
-    ActorPart *part;
-    s32 tgtX;
-    s32 tgtY;
-    s32 tgtH;
-    s32 none;
-    s32 reset;
     u16 phase[1]; /* one value, but it is kept in memory */
-    u16 now;
 
     if (--obj->targetX <= 0)
     {
@@ -405,21 +389,21 @@ static void fawful_dive_circle(Actor *obj)
     }
 
     phase[0] = obj->timer - 384;
-    reset = 0; /* these two are loaded here already */
-    none = -1;
+    s32 reset = 0; /* these two are loaded here already */
+    s32 none = -1;
     obj->timer = *phase;
     obj->sprite->rotation = *phase;
 
-    part = obj->target->part;
-    tgtX = part->homeX;
-    tgtY = part->homeY;
-    tgtH = part->homeZ + 72 * ONE_PIXEL;
+    ActorPart *part = obj->target->part;
+    s32 tgtX = part->homeX;
+    s32 tgtY = part->homeY;
+    s32 tgtH = part->homeZ + 72 * ONE_PIXEL;
 
     obj->pos.y = tgtY;
     obj->pos.x = tgtX + gCosineTable[(obj->timer / 256) & 0xFF] / 64 * 144;
     obj->pos.z = tgtH + gSineTable[(obj->timer / 256) & 0xFF] / 64 * 72;
 
-    now = obj->timer;
+    u16 now = obj->timer;
     if (now > 0x8000)
         obj->work[ROUNDS_HALFWAY] = 1;
 
@@ -725,9 +709,6 @@ static void fawful_beams_sweep(Actor *obj)
     Actor *beamB = beamA->child;
     Actor *markA = beamB->child;
     Actor *markB = markA->child;
-    Actor *flashA;
-    Actor *flashB;
-    s32 i;
 
     beamA->dx = beamA->work[WORK_RING_CENTER_X] + gCosineTable[(beamA->work[WORK_RING_ANGLE] / 256) & 0xFF] /
                                                       64 * beamA->work[WORK_RING_RADIUS] / 256;
@@ -812,6 +793,8 @@ static void fawful_beams_sweep(Actor *obj)
 
     if ((obj->timer & 1) == 0)
     {
+        s32 i;
+
         for (i = 0; gFawfulBeamLinks1[i] != 0 && i < 12; i++)
             ;
         if (i < 12)
@@ -825,8 +808,8 @@ static void fawful_beams_sweep(Actor *obj)
 
     fawful_beam_flow(beamA);
     fawful_beam_flow_2(beamB);
-    flashA = obj->child;
-    flashB = flashA->child;
+    Actor *flashA = obj->child;
+    Actor *flashB = flashA->child;
 
     switch (obj->work[BEAMS_WAY])
     {
@@ -911,10 +894,6 @@ u32 fawful_beams(Actor *obj)
 
 static void fawful_ring_create(Actor *obj)
 {
-    Actor *link;
-    s32 *chainLen;
-    s32 i;
-
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, HEADGEAR_SPINS, SAME_SPRITE, 0);
@@ -922,10 +901,10 @@ static void fawful_ring_create(Actor *obj)
         play_sound(SE_APPARITION, -1);
         effect_spawn_at(EFFECT_RING_STARTS, obj->part->homeX / ONE_PIXEL, obj->part->homeY / ONE_PIXEL,
                         obj->part->homeZ / ONE_PIXEL, obj);
-        chainLen = &obj->work[ORBS_COUNT];
+        s32 *chainLen = &obj->work[ORBS_COUNT];
 
-        link = actor_spawn(obj->part, SPRITE_RING_ORB, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL - 10,
-                           obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
+        Actor *link = actor_spawn(obj->part, SPRITE_RING_ORB, obj->baseX / ONE_PIXEL,
+                                  obj->baseY / ONE_PIXEL - 10, obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
         obj->child = link;
 
         beam_part_take_attack(link, obj);
@@ -938,7 +917,7 @@ static void fawful_ring_create(Actor *obj)
         link->targetX = obj->baseX;
         link->targetY = obj->baseY - 10 * ONE_PIXEL;
 
-        for (i = 1; i < *chainLen; i++)
+        for (s32 i = 1; i < *chainLen; i++)
         {
             link->child =
                 actor_spawn(obj->part, SPRITE_RING_ORB, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL - 10,
@@ -1164,12 +1143,10 @@ static s32 fawful_dive_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 
 static void fawful_dive_crash(Actor *obj)
 {
-    Actor *target;
-
     if (obj->motionLeft == 0)
     {
         obj->sprite->rotation = 0;
-        target = obj->target;
+        Actor *target = obj->target;
         bro_attack_hit(target, obj, obj->pos.x / ONE_PIXEL, obj->pos.z / ONE_PIXEL,
                        (target->part->id == PART_ID_MARIO ? HIT_MARIO : HIT_LUIGI) | HIT_HAMMER |
                            HIT_COUNTER);
@@ -1198,14 +1175,12 @@ static void fawful_beams_charge(Actor *obj)
 static void fawful_beams_run_out(Actor *obj)
 {
     Actor *chainB = obj->child->child;
-    u8 activeCount;
-    s32 i;
 
     fawful_beam_flow(obj->child);
     fawful_beam_flow_2(chainB);
-    activeCount = 0;
+    u8 activeCount = 0;
 
-    for (i = 0; i < 12; i++)
+    for (s32 i = 0; i < 12; i++)
     {
         if (gFawfulBeamLinks1[i] != 0)
             activeCount++;

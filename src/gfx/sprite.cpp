@@ -22,8 +22,7 @@
 /* The source of obj_affine_set */
 struct GfxAffineSrc
 {
-    s16 sx;
-    s16 sy;
+    s16 sx, sy;
     u16 theta;
     u16 pad;
 };
@@ -42,8 +41,7 @@ struct PartFormat0
 /* Format 1 */
 struct PartFormat1
 {
-    s8 dx;
-    s8 dy;
+    s8 dx, dy;
     u8 form; /* bits 0-3: matrix (or 2-3: mirroring), 4-7: palette */
     u8 tile;
     u8 flags; /* bit 0: high bit of the tile, 1: second priority, 2-3: affine mode, 4-5: size, 6-7: shape */
@@ -52,8 +50,7 @@ struct PartFormat1
 /* Formats 2 and 3 */
 struct PartFormat2
 {
-    s8 dx;
-    s8 dy;
+    s8 dx, dy;
     u8 tile;
 
     /* bits 0-1: palette (format 3: high bit of the tile, second priority), 2-3: mirroring, 4-5: size, 6-7:
@@ -176,10 +173,6 @@ void sprite_set_anim(Sprite *sprite, u32 id, s32 frame, SpriteCallback callback,
     u8 *anim;
     u32 counts;
     u32 frameCount;
-    u32 mirror;
-    s32 pos;
-    s32 time;
-    s32 step;
 
     table = set - (set[SET_CELLS] | (set[SET_CELLS + 1] << 8));
     counts = set[SET_TILE_COUNT] | (set[SET_TILE_COUNT + 1] << 8);
@@ -208,14 +201,10 @@ void sprite_set_anim(Sprite *sprite, u32 id, s32 frame, SpriteCallback callback,
         if (sprite->packedTiles != NULL && sprite->tileJob->state == UNPACK_PENDING &&
             (sprite->unpackNow || gUnpackTask != unpack_queue_run))
         {
-            s32 size;
-            s32 used;
-            s32 rest;
+            s32 size = sprite->tileCount * 32;
+            s32 used = read_packed_length(sprite->packedTiles);
+            s32 rest = size - used;
 
-            size = sprite->tileCount * 32;
-
-            used = read_packed_length(sprite->packedTiles);
-            rest = size - used;
             if (rest > 0)
             {
                 gMemFill(0, sprite->tiles + used, rest);
@@ -241,7 +230,8 @@ void sprite_set_anim(Sprite *sprite, u32 id, s32 frame, SpriteCallback callback,
     frameCount = anim[0];
     if (frameCount == 0)
     {
-        mirror = anim[1];
+        u32 mirror = anim[1];
+
         if (mirror & ANIM_FLIP)
         {
             anim = set + (set[SET_ANIMS + (mirror & ANIM_MIRRORED) * 2] |
@@ -252,10 +242,10 @@ void sprite_set_anim(Sprite *sprite, u32 id, s32 frame, SpriteCallback callback,
         }
     }
 
-    pos = sprite->frame * 2 + 1;
+    s32 pos = sprite->frame * 2 + 1;
     sprite->cell = anim[pos];
-    time = anim[pos + 1] << 4;
-    step = sprite->animSpeed;
+    s32 time = anim[pos + 1] << 4;
+    s32 step = sprite->animSpeed;
     step = abs(step);
     sprite->frameTime = time + step;
 
@@ -276,21 +266,6 @@ void sprite_make_tile_map(u8 *out, u8 *set)
     s32 stride;
     s32 cellCount;
     TileRun *runs;
-    TileRun *newRun;
-    TileRun *run;
-    s32 cell;
-    s32 part;
-    s32 i;
-    s32 j;
-    u8 *parts;
-    u8 *tiles;
-    s32 partCount;
-    u32 format;
-    s32 partSize;
-    s32 runCount;
-    u8 *nextRow;
-    u16 place;
-    s32 tile;
 
     table = set - (set[SET_CELLS] | (set[SET_CELLS + 1] << 8));
     stride = (set[SET_MAX_PARTS] & 0x7F) + 1;
@@ -298,10 +273,11 @@ void sprite_make_tile_map(u8 *out, u8 *set)
     runs = new (0, "TINF", 0) TileRun[TILE_RUNS_MAX];
     *out++ = TILE_MAP_FILLED;
 
-    for (cell = 0; cell < cellCount; cell++)
+    for (s32 cell = 0; cell < cellCount; cell++)
     {
-        parts = table + (table[1 + cell * 2] | (table[2 + cell * 2] << 8));
-        partCount = *parts++;
+        u8 *parts = table + (table[1 + cell * 2] | (table[2 + cell * 2] << 8));
+        s32 partCount = *parts++;
+
         if (partCount & 0x80)
         {
             partCount &= 0x7F;
@@ -309,15 +285,15 @@ void sprite_make_tile_map(u8 *out, u8 *set)
             partCount = *parts++;
         }
 
-        format = *parts++;
-        partSize = gPartFormatSizes[format];
-        tiles = parts + partCount * partSize;
-        runCount = *tiles++;
-        place = 0;
-        newRun = runs;
-        nextRow = out + stride;
+        u32 format = *parts++;
+        s32 partSize = gPartFormatSizes[format];
+        u8 *tiles = parts + partCount * partSize;
+        s32 runCount = *tiles++;
+        u16 place = 0;
+        TileRun *newRun = runs;
+        u8 *nextRow = out + stride;
 
-        for (i = 0; i < runCount; i++, tiles += 3, newRun++)
+        for (s32 i = 0; i < runCount; i++, tiles += 3, newRun++)
         {
             newRun->tile = tiles[0] | (tiles[1] << 8);
             newRun->count = tiles[2];
@@ -325,8 +301,10 @@ void sprite_make_tile_map(u8 *out, u8 *set)
             place += tiles[2];
         }
 
-        for (part = 0; part < partCount; part++, parts += partSize)
+        for (s32 part = 0; part < partCount; part++, parts += partSize)
         {
+            s32 tile;
+
             switch (format)
             {
             case 0:
@@ -371,8 +349,8 @@ void sprite_make_tile_map(u8 *out, u8 *set)
             }
             }
 
-            run = runs;
-            for (j = 0; j < runCount; j++, run++)
+            TileRun *run = runs;
+            for (s32 j = 0; j < runCount; j++, run++)
             {
                 if (tile >= run->tile && tile < run->tile + run->count)
                 {
@@ -392,30 +370,25 @@ void sprite_make_tile_map(u8 *out, u8 *set)
  * hides the sprite (enum AnimEnd), and the sprite's callback runs. */
 void sprite_step_anim(Sprite *sprite)
 {
-    u8 *anim;
     s32 frameCount;
     s32 frame;
-    s32 time;
-    s32 left;
-    s32 cell;
-    s32 step;
-    s32 wasDone;
-    bool shown;
-    s32 pos;
 
     if (!((sprite->tileJob != NULL && sprite->tileJob->state != UNPACK_DONE) ||
           (sprite->tileMap != NULL && *sprite->tileMap != TILE_MAP_FILLED) || sprite->hold || sprite->hidden))
     {
-        wasDone = sprite->animDone;
+        s32 left;
+        u8 *anim;
+        s32 wasDone = sprite->animDone;
+
         sprite->animDone = 0;
         anim = sprite->animData;
         frameCount = sprite->frameCount;
-        time = sprite->animTime;
+        s32 time = sprite->animTime;
 
         left = sprite->frameTime;
         frame = sprite->frame;
-        cell = sprite->cell;
-        step = sprite->animSpeed;
+        s32 cell = sprite->cell;
+        s32 step = sprite->animSpeed;
         step = abs(step);
         time += step;
 
@@ -443,12 +416,12 @@ void sprite_step_anim(Sprite *sprite)
                 }
             }
 
-            pos = frame * 2 + 1;
+            s32 pos = frame * 2 + 1;
             cell = anim[pos];
             left += anim[pos + 1] << 4;
         }
 
-        shown = true;
+        bool shown = true;
 
         if (sprite->animDone)
         {
@@ -456,7 +429,7 @@ void sprite_step_anim(Sprite *sprite)
             {
                 sprite->hold = 1;
                 frame = frameCount - 1;
-                pos = frame * 2 + 1;
+                s32 pos = frame * 2 + 1;
                 cell = anim[pos];
                 left = 1;
                 time = 0;
@@ -491,15 +464,8 @@ void sprite_step_anim(Sprite *sprite)
  * the number of OBJs drawn so far. */
 OamNode *sprite_draw(Sprite *sprite, OamNode *node, u8 *drawn)
 {
-    GfxAffineSrc partAffine;
     void *parts;
     GfxAffineSrc spriteAffine;
-    u8 *cur;
-    s32 count;
-    s32 slot;
-    u8 *tiles;
-    s32 i;
-    u8 format;
 
     if (sprite->packedTiles != NULL)
     {
@@ -553,6 +519,10 @@ OamNode *sprite_draw(Sprite *sprite, OamNode *node, u8 *drawn)
 
         if (!sprite->hidden)
         {
+            s32 slot;
+            s32 i;
+            u8 *tiles;
+
             /* the affine matrix for each mirroring, or NO_MATRIX */
             s8 slots[4];
 
@@ -562,9 +532,8 @@ OamNode *sprite_draw(Sprite *sprite, OamNode *node, u8 *drawn)
                 {
                     s32 bit = 0;
                     s32 mask = sprite->palMask;
-                    u32 j;
 
-                    for (j = 0; j < sprite->paletteCount; j++)
+                    for (u32 j = 0; j < sprite->paletteCount; j++)
                     {
                         while (!(mask & 1))
                         {
@@ -590,8 +559,8 @@ OamNode *sprite_draw(Sprite *sprite, OamNode *node, u8 *drawn)
             else
                 tiles = NULL;
 
-            cur = sprite->cellData;
-            count = *cur++;
+            u8 *cur = sprite->cellData;
+            s32 count = *cur++;
             if (count & 0x80)
             {
                 count &= 0x7F;
@@ -602,10 +571,10 @@ OamNode *sprite_draw(Sprite *sprite, OamNode *node, u8 *drawn)
 
                     for (i = 0; i < count; i++, cur += AFFINE_SIZE)
                     {
-                        s16 value;
+                        GfxAffineSrc partAffine;
                         s16 scale;
+                        s16 value = cur[AFFINE_SCALE_X] | (cur[AFFINE_SCALE_X + 1] << 8);
 
-                        value = cur[AFFINE_SCALE_X] | (cur[AFFINE_SCALE_X + 1] << 8);
                         scale = DIV(0x100 * 256 * 256, sprite->scaleX * value);
                         if (sprite->flipX)
                             scale = -scale;
@@ -658,7 +627,7 @@ OamNode *sprite_draw(Sprite *sprite, OamNode *node, u8 *drawn)
                 count = *cur++;
             }
 
-            format = *cur++;
+            u8 format = *cur++;
             parts = cur;
             *(s32 *)slots = -1; /* NO_MATRIX for all four */
 
@@ -672,13 +641,12 @@ OamNode *sprite_draw(Sprite *sprite, OamNode *node, u8 *drawn)
 
                 for (i = 0; i < 4; i++)
                 {
-                    s16 *oam;
                     s16 scale;
 
                     if (slots[i] == NO_MATRIX)
                         continue;
 
-                    oam = matrices + slots[i] * 16;
+                    s16 *oam = matrices + slots[i] * 16;
                     scale = sprite->scaleX;
                     if (scale != 0x100)
                         scale = DIV(0x100 * 256, scale);
@@ -790,14 +758,8 @@ OamNode *draw_parts_format0(OamNode *node, Sprite *obj, void **cells, s32 count,
     s32 mode;
     PartFormat0 *part;
     s32 i;
-    s32 partMode;
-    s32 affine;
-    s32 mirror;
     s32 w, h, dx, dy;
     const u8 *size;
-    s32 attr0;
-    s32 palette;
-    s32 tile;
 
     list_palettes(palettes, obj);
 
@@ -817,8 +779,8 @@ OamNode *draw_parts_format0(OamNode *node, Sprite *obj, void **cells, s32 count,
     part = *cells;
     for (i = 0; i < count; i++, part++)
     {
-        partMode = part->attr0High & 3;
-        affine = AFFINE_DOUBLE;
+        s32 partMode = part->attr0High & 3;
+        s32 affine = AFFINE_DOUBLE;
 
         if (mode != AFFINE_DOUBLE)
         {
@@ -883,11 +845,10 @@ OamNode *draw_parts_format0(OamNode *node, Sprite *obj, void **cells, s32 count,
         if (obj->stretchX != 0x100 || obj->stretchY != 0x100)
         {
             s32 stretch = obj->stretchX;
-            s32 stretchV;
 
             dx = dx * stretch / 256;
             dx -= (w - w * stretch / 256) / 2;
-            stretchV = obj->stretchY;
+            s32 stretchV = obj->stretchY;
             dy = dy * stretchV / 256;
             dy -= (h - h * stretchV / 256) / 2;
         }
@@ -904,10 +865,11 @@ OamNode *draw_parts_format0(OamNode *node, Sprite *obj, void **cells, s32 count,
         dy += obj->y;
         if (dx >= -w && dx <= SCREEN_WIDTH - 1 && dy >= -h && dy <= SCREEN_HEIGHT - 1)
         {
-            s32 prioBits;
-            OamNode *oam;
+            s32 tile;
+            s32 attr0;
+            s32 mirror;
+            s32 prioBits = priorities[(part->attr2High >> 2) & 3] << 10;
 
-            prioBits = priorities[(part->attr2High >> 2) & 3] << 10;
             node->key = (prioBits << 20) | (obj->depth << 14) | (*drawn << 7) | i;
             (*drawn)++;
 
@@ -923,7 +885,7 @@ OamNode *draw_parts_format0(OamNode *node, Sprite *obj, void **cells, s32 count,
             }
 
             node->attr3 = 0;
-            oam = node;
+            OamNode *oam = node;
 
             if (obj->objMode != 0)
                 attr0 = obj->objMode << 10;
@@ -955,7 +917,7 @@ OamNode *draw_parts_format0(OamNode *node, Sprite *obj, void **cells, s32 count,
                              OAM_X(dx);
             }
 
-            palette = part->attr2High >> 4;
+            s32 palette = part->attr2High >> 4;
 
             if (tiles == NULL)
                 tile = part->tile | ((part->attr2High & 3) << 8);
@@ -980,16 +942,10 @@ OamNode *draw_parts_format1(OamNode *node, Sprite *obj, void **cells, s32 count,
 {
     u16 palettes[16];
     s32 mode;
-    s32 prio;
     PartFormat1 *part;
     s32 i;
     s32 partMode;
-    s32 affine;
-    s32 mirror;
     s32 w, h, dx, dy;
-    const u8 *size;
-    s32 palette;
-    s32 tile;
 
     list_palettes(palettes, obj);
 
@@ -1004,6 +960,8 @@ OamNode *draw_parts_format1(OamNode *node, Sprite *obj, void **cells, s32 count,
     part = *cells;
     for (i = 0; i < count; i++, part++)
     {
+        s32 affine;
+
         partMode = (part->flags >> 2) & 3;
 
         if (mode == AFFINE_DOUBLE)
@@ -1013,7 +971,7 @@ OamNode *draw_parts_format1(OamNode *node, Sprite *obj, void **cells, s32 count,
         else
             affine = mode;
 
-        size = gOamSizeTable + (part->flags >> 4) * 2;
+        const u8 *size = gOamSizeTable + (part->flags >> 4) * 2;
         w = size[0];
         h = size[1];
         dx = part->dx;
@@ -1065,11 +1023,10 @@ OamNode *draw_parts_format1(OamNode *node, Sprite *obj, void **cells, s32 count,
         if (obj->stretchX != 0x100 || obj->stretchY != 0x100)
         {
             s32 stretch = obj->stretchX;
-            s32 stretchV;
 
             dx = dx * stretch / 256;
             dx -= (w - w * stretch / 256) / 2;
-            stretchV = obj->stretchY;
+            s32 stretchV = obj->stretchY;
             dy = dy * stretchV / 256;
             dy -= (h - h * stretchV / 256) / 2;
         }
@@ -1086,7 +1043,9 @@ OamNode *draw_parts_format1(OamNode *node, Sprite *obj, void **cells, s32 count,
         dy += obj->y;
         if (dx >= -w && dx <= SCREEN_WIDTH - 1 && dy >= -h && dy <= SCREEN_HEIGHT - 1)
         {
-            OamNode *oam;
+            s32 tile;
+            s32 prio;
+            s32 mirror;
 
             if ((part->flags >> 1) & 1)
                 prio = obj->prio1 << 10;
@@ -1108,7 +1067,7 @@ OamNode *draw_parts_format1(OamNode *node, Sprite *obj, void **cells, s32 count,
             }
 
             node->attr3 = 0;
-            oam = node;
+            OamNode *oam = node;
             oam->attr0 = (((u16 *)obj)[8] & 0x3C00) | ((part->flags & 0xC0) << 8) | (affine << 8) | OAM_Y(dy);
 
             if (affine != AFFINE_OFF)
@@ -1133,7 +1092,7 @@ OamNode *draw_parts_format1(OamNode *node, Sprite *obj, void **cells, s32 count,
                 node->attr1 = ((sizeBits | flipBits) << 10) | OAM_X(dx);
             }
 
-            palette = part->form >> 4;
+            s32 palette = part->form >> 4;
 
             if (tiles == NULL)
                 tile = part->tile | ((part->flags & 1) << 8);
@@ -1161,13 +1120,7 @@ OamNode *draw_parts_format2(OamNode *node, Sprite *obj, void **cells, s32 count,
     s32 prio;
     PartFormat2 *part;
     s32 i;
-    u8 flags;
-    s32 mirror;
     s32 w, h, dx, dy;
-    const u8 *size;
-    s32 attr0;
-    s32 palette;
-    s32 tile;
 
     list_palettes(palettes, obj);
 
@@ -1188,8 +1141,9 @@ OamNode *draw_parts_format2(OamNode *node, Sprite *obj, void **cells, s32 count,
     part = *cells;
     for (i = 0; i < count; i++, part++)
     {
-        flags = part->flags;
-        size = gOamSizeTable + (flags >> 4) * 2;
+        u8 flags = part->flags;
+        const u8 *size = gOamSizeTable + (flags >> 4) * 2;
+
         w = size[0];
         h = size[1];
         dx = part->dx;
@@ -1235,11 +1189,10 @@ OamNode *draw_parts_format2(OamNode *node, Sprite *obj, void **cells, s32 count,
         if (obj->stretchX != 0x100 || obj->stretchY != 0x100)
         {
             s32 stretch = obj->stretchX;
-            s32 stretchV;
 
             dx = dx * stretch / 256;
             dx -= (w - w * stretch / 256) / 2;
-            stretchV = obj->stretchY;
+            s32 stretchV = obj->stretchY;
             dy = dy * stretchV / 256;
             dy -= (h - h * stretchV / 256) / 2;
         }
@@ -1256,7 +1209,8 @@ OamNode *draw_parts_format2(OamNode *node, Sprite *obj, void **cells, s32 count,
         dy += obj->y;
         if (dx >= -w && dx <= SCREEN_WIDTH - 1 && dy >= -h && dy <= SCREEN_HEIGHT - 1)
         {
-            OamNode *oam;
+            s32 tile;
+            s32 mirror;
 
             node->key = (prio << 20) | (obj->depth << 14) | (*drawn << 7) | i;
             (*drawn)++;
@@ -1275,8 +1229,8 @@ OamNode *draw_parts_format2(OamNode *node, Sprite *obj, void **cells, s32 count,
             }
 
             node->attr3 = 0;
-            oam = node;
-            attr0 = (((u16 *)obj)[8] & 0x3C00) | ((flags & 0xC0) << 8) | (mode << 8) | OAM_Y(dy);
+            OamNode *oam = node;
+            s32 attr0 = (((u16 *)obj)[8] & 0x3C00) | ((flags & 0xC0) << 8) | (mode << 8) | OAM_Y(dy);
             oam->attr0 = attr0;
 
             if (mode != AFFINE_OFF)
@@ -1292,7 +1246,7 @@ OamNode *draw_parts_format2(OamNode *node, Sprite *obj, void **cells, s32 count,
                 node->attr1 = bits | OAM_X(dx);
             }
 
-            palette = flags & 3;
+            s32 palette = flags & 3;
 
             if (tiles == NULL)
                 tile = part->tile;
@@ -1319,19 +1273,11 @@ OamNode *draw_parts_format3(OamNode *node, Sprite *obj, void **cells, s32 count,
     s32 mode;
     s32 prio;
     PartFormat2 *part;
-    s32 i;
-    u32 flags;
-    s32 mirror;
     s32 w, h, dx, dy;
-    const u8 *size;
-    s32 attr0;
-    s32 tile;
-
-    s32 mask;
 
     palette = 0;
 
-    mask = obj->palMask;
+    s32 mask = obj->palMask;
     while (!(mask & 1))
     {
         palette++;
@@ -1353,10 +1299,11 @@ OamNode *draw_parts_format3(OamNode *node, Sprite *obj, void **cells, s32 count,
     }
 
     part = *cells;
-    for (i = 0; i < count; i++, part++)
+    for (s32 i = 0; i < count; i++, part++)
     {
-        flags = part->flags;
-        size = gOamSizeTable + (flags >> 4) * 2;
+        u32 flags = part->flags;
+        const u8 *size = gOamSizeTable + (flags >> 4) * 2;
+
         w = size[0];
         h = size[1];
         dx = part->dx;
@@ -1402,11 +1349,10 @@ OamNode *draw_parts_format3(OamNode *node, Sprite *obj, void **cells, s32 count,
         if (obj->stretchX != 0x100 || obj->stretchY != 0x100)
         {
             s32 stretch = obj->stretchX;
-            s32 stretchV;
 
             dx = dx * stretch / 256;
             dx -= (w - w * stretch / 256) / 2;
-            stretchV = obj->stretchY;
+            s32 stretchV = obj->stretchY;
             dy = dy * stretchV / 256;
             dy -= (h - h * stretchV / 256) / 2;
         }
@@ -1423,7 +1369,8 @@ OamNode *draw_parts_format3(OamNode *node, Sprite *obj, void **cells, s32 count,
         dy += obj->y;
         if (dx >= -w && dx <= SCREEN_WIDTH - 1 && dy >= -h && dy <= SCREEN_HEIGHT - 1)
         {
-            OamNode *oam;
+            s32 tile;
+            s32 mirror;
 
             if ((flags >> 1) & 1)
                 prio = obj->prio1 << 10;
@@ -1447,8 +1394,8 @@ OamNode *draw_parts_format3(OamNode *node, Sprite *obj, void **cells, s32 count,
             }
 
             node->attr3 = 0;
-            oam = node;
-            attr0 = (((u16 *)obj)[8] & 0x3C00) | ((flags & 0xC0) << 8) | (mode << 8) | OAM_Y(dy);
+            OamNode *oam = node;
+            s32 attr0 = (((u16 *)obj)[8] & 0x3C00) | ((flags & 0xC0) << 8) | (mode << 8) | OAM_Y(dy);
             oam->attr0 = attr0;
 
             if (mode != AFFINE_OFF)
@@ -1489,20 +1436,11 @@ OamNode *draw_parts_format4(OamNode *node, Sprite *obj, void **cells, s32 count,
     s32 mode;
     s32 prio;
     PartFormat4 *part;
-    s32 i;
-    u8 x;
-    u8 y;
-    u8 tileBits;
     s32 w, h, dx, dy;
-    s32 offsetSign;
-    const u8 *size;
-    s32 tile;
-
-    s32 mask;
 
     palette = 0;
 
-    mask = obj->palMask;
+    s32 mask = obj->palMask;
     while (!(mask & 1))
     {
         palette++;
@@ -1525,15 +1463,15 @@ OamNode *draw_parts_format4(OamNode *node, Sprite *obj, void **cells, s32 count,
 
     prio = obj->prio0 << 10;
     part = *cells;
-    offsetSign = 0x20;
+    s32 offsetSign = 0x20;
 
-    for (i = 0; i < count; i++, part++)
+    for (s32 i = 0; i < count; i++, part++)
     {
-        x = part->x;
-        y = part->y;
-        tileBits = part->tile;
+        u8 x = part->x;
+        u8 y = part->y;
+        u8 tileBits = part->tile;
+        const u8 *size = gOamSizeTable + ((x >> 6) * 8 + (y >> 6) * 2);
 
-        size = gOamSizeTable + ((x >> 6) * 8 + (y >> 6) * 2);
         w = size[0];
         h = size[1];
         dx = x & 0x3F;
@@ -1584,11 +1522,10 @@ OamNode *draw_parts_format4(OamNode *node, Sprite *obj, void **cells, s32 count,
         if (obj->stretchX != 0x100 || obj->stretchY != 0x100)
         {
             s32 stretch = obj->stretchX;
-            s32 stretchV;
 
             dx = dx * stretch / 256;
             dx -= (w - w * stretch / 256) / 2;
-            stretchV = obj->stretchY;
+            s32 stretchV = obj->stretchY;
             dy = dy * stretchV / 256;
             dy -= (h - h * stretchV / 256) / 2;
         }
@@ -1605,12 +1542,11 @@ OamNode *draw_parts_format4(OamNode *node, Sprite *obj, void **cells, s32 count,
         dy += obj->y;
         if (dx >= -w && dx <= SCREEN_WIDTH - 1 && dy >= -h && dy <= SCREEN_HEIGHT - 1)
         {
-            OamNode *oam;
-            u32 mirror;
+            s32 tile;
 
             node->key = (prio << 20) | (obj->depth << 14) | (*drawn << 7) | i;
             (*drawn)++;
-            mirror = (tileBits >> 7) ^ (obj->flipX | (obj->flipY << 1));
+            u32 mirror = (tileBits >> 7) ^ (obj->flipX | (obj->flipY << 1));
 
             if (mode != AFFINE_OFF)
             {
@@ -1623,7 +1559,7 @@ OamNode *draw_parts_format4(OamNode *node, Sprite *obj, void **cells, s32 count,
             }
 
             node->attr3 = 0;
-            oam = node;
+            OamNode *oam = node;
             oam->attr0 = (((u16 *)obj)[8] & 0x3C00) | ((x & 0xC0) << 8) | (mode << 8) | OAM_Y(dy);
 
             if (mode != AFFINE_OFF)
@@ -1656,20 +1592,11 @@ OamNode *draw_parts_format5(OamNode *node, Sprite *obj, void **cells, s32 count,
     s32 mode;
     s32 prio;
     PartFormat4 *part;
-    s32 i;
-    u8 x;
-    u8 y;
-    u8 tileBits;
     s32 w, h, dx, dy;
-    s32 offsetSign;
-    const u8 *size;
-    s32 tile;
-
-    s32 mask;
 
     palette = 0;
 
-    mask = obj->palMask;
+    s32 mask = obj->palMask;
     while (!(mask & 1))
     {
         palette++;
@@ -1692,15 +1619,15 @@ OamNode *draw_parts_format5(OamNode *node, Sprite *obj, void **cells, s32 count,
 
     prio = obj->prio0 << 10;
     part = *cells;
-    offsetSign = 0x20;
+    s32 offsetSign = 0x20;
 
-    for (i = 0; i < count; i++, part++)
+    for (s32 i = 0; i < count; i++, part++)
     {
-        x = part->x;
-        y = part->y;
-        tileBits = part->tile;
+        u8 x = part->x;
+        u8 y = part->y;
+        u8 tileBits = part->tile;
+        const u8 *size = gOamSizeTable + ((x >> 6) * 8 + (y >> 6) * 2);
 
-        size = gOamSizeTable + ((x >> 6) * 8 + (y >> 6) * 2);
         w = size[0];
         h = size[1];
         dx = x & 0x3F;
@@ -1751,11 +1678,10 @@ OamNode *draw_parts_format5(OamNode *node, Sprite *obj, void **cells, s32 count,
         if (obj->stretchX != 0x100 || obj->stretchY != 0x100)
         {
             s32 stretch = obj->stretchX;
-            s32 stretchV;
 
             dx = dx * stretch / 256;
             dx -= (w - w * stretch / 256) / 2;
-            stretchV = obj->stretchY;
+            s32 stretchV = obj->stretchY;
             dy = dy * stretchV / 256;
             dy -= (h - h * stretchV / 256) / 2;
         }
@@ -1772,12 +1698,11 @@ OamNode *draw_parts_format5(OamNode *node, Sprite *obj, void **cells, s32 count,
         dy += obj->y;
         if (dx >= -w && dx <= SCREEN_WIDTH - 1 && dy >= -h && dy <= SCREEN_HEIGHT - 1)
         {
-            OamNode *oam;
-            u32 mirror;
+            s32 tile;
 
             node->key = (prio << 20) | (obj->depth << 14) | (*drawn << 7) | i;
             (*drawn)++;
-            mirror = obj->flipX | (obj->flipY << 1);
+            u32 mirror = obj->flipX | (obj->flipY << 1);
 
             if (mode != AFFINE_OFF)
             {
@@ -1790,7 +1715,7 @@ OamNode *draw_parts_format5(OamNode *node, Sprite *obj, void **cells, s32 count,
             }
 
             node->attr3 = 0;
-            oam = node;
+            OamNode *oam = node;
             oam->attr0 = (((u16 *)obj)[8] & 0x3C00) | ((x & 0xC0) << 8) | (mode << 8) | OAM_Y(dy);
 
             if (mode != AFFINE_OFF)
@@ -1850,22 +1775,22 @@ void oam_nodes_clear(OamNode *first, s32 nodeCount)
 void oam_nodes_sort(OamNode *list, OamNode *stop)
 {
     OamNode *node = list->next;
-    OamNode *left;
     OamNode *lastMoved;
     OamNode *before;
-    OamNode *after;
-    u32 leftKey;
-    u32 key;
 
     do
     {
+        OamNode *left;
+
         left = node->prev;
         lastMoved = NULL;
 
-        leftKey = left->key;
-        key = node->key;
+        u32 leftKey = left->key;
+        u32 key = node->key;
         while (leftKey > key)
         {
+            OamNode *after;
+
             before = left->prev;
             after = node->next;
             before->next = node;

@@ -85,8 +85,7 @@ void mb_draw_coin_meters(void)
 /* The picture behind the field of a battle. */
 void mb_draw_back_picture(u8 style)
 {
-    u8 x;
-    u8 y;
+    u8 x, y;
     u8 i;
     u8 block;
     u16 place;
@@ -189,8 +188,6 @@ void mb_draw_back_picture(u8 style)
 void mb_place_coins(const u8 *coins)
 {
     u32 map = FIELD_MAP;
-    u16 column;
-    u16 row;
     u32 line; /* y of two cells, then the address of their tiles */
 
     gMb.game->hasCoins = false;
@@ -199,6 +196,8 @@ void mb_place_coins(const u8 *coins)
 
     while (*coins != COINS_END)
     {
+        u16 row;
+        u16 column;
         u16 x = *coins++ * 8;
         u16 y = *coins++ * 8;
         u8 kind = *coins++;

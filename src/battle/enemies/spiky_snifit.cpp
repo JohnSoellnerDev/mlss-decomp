@@ -73,13 +73,10 @@ static void snifit_throw_knocked_down(Actor *obj);
 
 static void spiky_snifit_throw_release(Actor *obj)
 {
-    Actor *child;
-    s32 spawnX;
-    s32 spawnY;
-    s32 spawnZ;
-
     if (obj->sprite->animDone)
     {
+        Actor *child;
+
         if ((obj->ground & THROW_STRAIGHT) == 0)
             sprite_set_action(obj, SPIKY_SNIFIT_SPITS_HOP, SAME_SPRITE, 0);
         else
@@ -94,9 +91,9 @@ static void spiky_snifit_throw_release(Actor *obj)
             effect_spawn_at(EFFECT_SPIKY_SNIFIT_SPITS_ITEM, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                             obj->baseZ / ONE_PIXEL, obj);
 
-        spawnX = obj->baseX / ONE_PIXEL - 18;
-        spawnY = obj->baseY / ONE_PIXEL + 1;
-        spawnZ = obj->baseZ / ONE_PIXEL + 29;
+        s32 spawnX = obj->baseX / ONE_PIXEL - 18;
+        s32 spawnY = obj->baseY / ONE_PIXEL + 1;
+        s32 spawnZ = obj->baseZ / ONE_PIXEL + 29;
 
         if (obj->work[THROWN_ITEM] < 0)
         {
@@ -365,17 +362,13 @@ static s32 snifit_throw_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 
 static void snifit_throw_knocked_down(Actor *obj)
 {
-    s32 x;
-    s32 y;
-    s32 z;
-
     obj->pos.x = obj->baseX + obj->dx;
     obj->pos.z = obj->baseZ + obj->dh;
     obj->dh -= 0x5E;
 
-    x = obj->pos.x / ONE_PIXEL;
-    y = obj->pos.y / ONE_PIXEL;
-    z = obj->pos.z / ONE_PIXEL;
+    s32 x = obj->pos.x / ONE_PIXEL;
+    s32 y = obj->pos.y / ONE_PIXEL;
+    s32 z = obj->pos.z / ONE_PIXEL;
     world_to_screen(&x, &y, &z, 0);
 
     if (y > 272)

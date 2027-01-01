@@ -33,6 +33,7 @@ enum ThrownHammerAction
 static void hammer_fly(Actor *obj);
 static void hammer_bro_jump_throw_fall(Actor *obj);
 static void jump_hammer_fly(Actor *obj);
+
 static s32 hammer_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
 static void hammer_deflected(Actor *obj);
 static void hammer_bro_throw_wind_up(Actor *obj);
@@ -45,8 +46,6 @@ static void hammer_bro_jump_throw_end(Actor *obj);
 /* The hammer flies in an arc to the place of the target */
 static void hammer_throw(Actor *hammer, Actor *obj, s32 aimXOfs, s32 aimHOfs)
 {
-    ActorPart *target;
-
     hammer->onEnd = actor_end_attack;
     hammer->attack = obj->attack;
     hammer->target = obj->target;
@@ -61,7 +60,7 @@ static void hammer_throw(Actor *hammer, Actor *obj, s32 aimXOfs, s32 aimHOfs)
     sprite_set_action(hammer, HAMMER_SPINS, SAME_SPRITE, 0);
     hammer->ground = obj->target->part->homeZ;
 
-    target = obj->target->part;
+    ActorPart *target = obj->target->part;
     hammer->dhStep =
         jump_velocity(&hammer->dx, &hammer->dy, &hammer->dh, target->homeX - (hammer->baseX - aimXOfs),
                       target->homeY - hammer->baseY, hammer->ground - (hammer->baseZ - aimHOfs),
@@ -72,15 +71,15 @@ static void hammer_bro_throw_release(Actor *obj)
 {
     s32 aimHOfs = 4;
     s32 aimXOfs = 10;
-    Actor *child;
 
     if (obj->sprite->animDone)
     {
         /* Lets go of a hammer that flies to the target. */
-        child = actor_spawn(obj->part, SPRITE_HAMMER, obj->baseX / ONE_PIXEL - 20, obj->baseY / ONE_PIXEL - 1,
-                            obj->baseZ / ONE_PIXEL + 20, obj->sprite->flipX, 1);
-        obj->child = child;
+        Actor *child =
+            actor_spawn(obj->part, SPRITE_HAMMER, obj->baseX / ONE_PIXEL - 20, obj->baseY / ONE_PIXEL - 1,
+                        obj->baseZ / ONE_PIXEL + 20, obj->sprite->flipX, 1);
 
+        obj->child = child;
         child->shadow = 1;
         child->hitOnce = obj->hitOnce;
         child->skipHurt = obj->skipHurt;
@@ -116,7 +115,6 @@ static void hammer_bro_jump_throw_release(Actor *obj)
 {
     s32 aimHOfs = 4;
     s32 aimXOfs = 10;
-    Actor *child;
 
     obj->dx = obj->dx * 0xFD / 256;
     obj->dy = obj->dy * 0xFD / 256;
@@ -128,10 +126,11 @@ static void hammer_bro_jump_throw_release(Actor *obj)
     if (obj->dh <= 0)
     {
         /* Lets go of a hammer that flies to the target. */
-        child = actor_spawn(obj->part, SPRITE_HAMMER, obj->baseX / ONE_PIXEL - 20, obj->baseY / ONE_PIXEL - 1,
-                            obj->baseZ / ONE_PIXEL + 20, obj->sprite->flipX, 1);
-        obj->child = child;
+        Actor *child =
+            actor_spawn(obj->part, SPRITE_HAMMER, obj->baseX / ONE_PIXEL - 20, obj->baseY / ONE_PIXEL - 1,
+                        obj->baseZ / ONE_PIXEL + 20, obj->sprite->flipX, 1);
 
+        obj->child = child;
         child->shadow = 1;
         child->hitOnce = obj->hitOnce;
         child->skipHurt = obj->skipHurt;
@@ -219,17 +218,13 @@ static s32 hammer_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 static void hammer_deflected(Actor *obj)
 {
     /* A shot that a hammer knocked back falls until it is off the screen. */
-    s32 x;
-    s32 y;
-    s32 z;
-
     obj->pos.x = obj->baseX + obj->dx;
     obj->pos.z = obj->baseZ + obj->dh;
     obj->dh -= 0x5E;
 
-    x = obj->pos.x / ONE_PIXEL;
-    y = obj->pos.y / ONE_PIXEL;
-    z = obj->pos.z / ONE_PIXEL;
+    s32 x = obj->pos.x / ONE_PIXEL;
+    s32 y = obj->pos.y / ONE_PIXEL;
+    s32 z = obj->pos.z / ONE_PIXEL;
     world_to_screen(&x, &y, &z, 0);
 
     if (x < -16 || y > 272)

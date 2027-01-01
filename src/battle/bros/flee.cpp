@@ -26,16 +26,12 @@
 
 static inline void flee_set_tuning(Actor *self)
 {
-    s32 speed;
-    s32 over;
-    s32 quarter;
-
     if (self->part->speed >= self->pos.vz)
         gWorkBuf->scratch[FLEE_SPEED_FACTOR] = 3;
     else
         gWorkBuf->scratch[FLEE_SPEED_FACTOR] = 2;
 
-    speed = (self->part->speed << 8) / self->pos.vz * gWorkBuf->scratch[FLEE_SPEED_FACTOR] / 256;
+    s32 speed = (self->part->speed << 8) / self->pos.vz * gWorkBuf->scratch[FLEE_SPEED_FACTOR] / 256;
     gWorkBuf->scratch[FLEE_RUN_BASE] = 0;
     gWorkBuf->scratch[FLEE_RUN_RANDOM] = 1;
 
@@ -57,7 +53,7 @@ static inline void flee_set_tuning(Actor *self)
     if (gWorkBuf->scratch[FLEE_SPEED_RATIO] <= 0)
         gWorkBuf->scratch[FLEE_SPEED_RATIO] = 1;
 
-    quarter = self->part->level / 4;
+    s32 quarter = self->part->level / 4;
     gWorkBuf->scratch[FLEE_COIN_DELAY] = 16 - quarter;
     if (gWorkBuf->scratch[FLEE_COIN_DELAY] < 4)
         gWorkBuf->scratch[FLEE_COIN_DELAY] = 4;
@@ -77,7 +73,7 @@ static inline void flee_set_tuning(Actor *self)
     if (gWorkBuf->scratch[FLEE_STUMBLE_STEP] > 8)
         gWorkBuf->scratch[FLEE_STUMBLE_STEP] = 8;
 
-    over = self->pos.vx - self->part->level;
+    s32 over = self->pos.vx - self->part->level;
     if (over < 0)
         over = 0;
 
@@ -101,14 +97,11 @@ static void flee_other_wait(Actor *self);
 u32 flee_start(Actor *self)
 {
     BroStats *stats = gParty->bros - (self->part->id + 1);
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
 
     self->part->damageScale = stats->jumpScale;
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
     luigi->target = target;
 
     mario->target = target;
@@ -138,9 +131,8 @@ static void flee_init(Actor *self)
     s32 levels = 0;
     s32 staches = 0;
     s32 speeds = 0;
-    s32 i;
 
-    for (i = 0; i < 6; i++)
+    for (s32 i = 0; i < 6; i++)
     {
         ActorPart *enemy = gWorld->slots[i];
 
@@ -224,16 +216,16 @@ static void flee_hop_land(Actor *self)
 static void flee_first_run(Actor *self)
 {
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    Actor *child;
 
     if (self->sprite->animDone)
     {
-        child = actor_spawn(luigi->part, SPRITE_COIN, 0, -64, -1, 0, 1);
+        Actor *child = actor_spawn(luigi->part, SPRITE_COIN, 0, -64, -1, 0, 1);
+
         sprite_set_action(child, ONLY_ACTION, SAME_SPRITE, 0);
         child->shadow = 0;
-
         self->child = child;
         draw_node_take_for_actor(child);
+
         if (IN_PLAY(child))
             child->state = flee_coins_fall;
 
@@ -245,9 +237,6 @@ static void flee_run(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    u32 particleDelay;
-    u32 rnd;
-    s32 stopX;
 
     gWorld->showButtons = 1;
 
@@ -256,7 +245,7 @@ static void flee_run(Actor *self)
     else
         hero_show_button(self, B_BUTTON, 0, -36, BUTTON_MASH);
 
-    particleDelay = gWorkBuf->scratch[FLEE_COIN_DELAY] +
+    u32 particleDelay = gWorkBuf->scratch[FLEE_COIN_DELAY] +
                     rand_below(gWorkBuf->scratch[FLEE_COIN_DELAY_RANGE], mt19937_next());
     if (particleDelay < self->work[FLEE_FRAMES])
     {
@@ -269,7 +258,8 @@ static void flee_run(Actor *self)
     if ((self == mario && (gSys.keys[1].pressed & A_BUTTON) != 0) ||
         (self == luigi && (gSys.keys[1].pressed & B_BUTTON) != 0))
     {
-        rnd = rand_below(gWorkBuf->scratch[FLEE_SPEED_FACTOR], mt19937_next());
+        u32 rnd = rand_below(gWorkBuf->scratch[FLEE_SPEED_FACTOR], mt19937_next());
+
         self->work[FLEE_X] -=
             (s32)((gWorkBuf->scratch[FLEE_RUN_BASE] * 1.4 +
                    gWorkBuf->scratch[FLEE_RUN_RANDOM] * (rnd * 0.5 + 0.3 +
@@ -289,7 +279,7 @@ static void flee_run(Actor *self)
     if (self->pos.x < self->work[FLEE_X])
         self->pos.x = self->work[FLEE_X];
 
-    stopX = gWorld->battleMap->camera_x() * ONE_PIXEL + 12 * ONE_PIXEL;
+    s32 stopX = gWorld->battleMap->camera_x() * ONE_PIXEL + 12 * ONE_PIXEL;
     if (stopX >= self->pos.x)
     {
         self->pos.x = stopX;
@@ -473,11 +463,11 @@ static void flee_other_wait(Actor *self)
 void flee_coins_fall(Actor *self)
 {
     SpriteNode *prev = self->node->chain;
-    SpriteNode *particle;
 
     while (1)
     {
-        particle = prev->next;
+        SpriteNode *particle = prev->next;
+
         if (particle == NULL)
             return;
 
@@ -511,11 +501,8 @@ void flee_drop_coin(Actor *self)
 
     if (gParty->coins != 0)
     {
-        SpriteNode *coin;
-        SpriteNode *head;
-
         gParty->coins--;
-        coin = sprite_node_alloc_empty();
+        SpriteNode *coin = sprite_node_alloc_empty();
         coin->x = self->baseX + 6 * ONE_PIXEL;
         coin->y = self->baseY;
         coin->z = self->baseZ + (self->ofsZ - 22) * ONE_PIXEL;
@@ -525,7 +512,7 @@ void flee_drop_coin(Actor *self)
         coin->vz = rand_below(speedBase, mt19937_next());
         coin->vz += 0x280;
 
-        head = self->child->node->chain;
+        SpriteNode *head = self->child->node->chain;
         coin->next = head->next;
         head->next = coin;
         play_sound(SE_COIN, -1);

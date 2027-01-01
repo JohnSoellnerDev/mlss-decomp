@@ -10,11 +10,10 @@
  * there is no such block. */
 void TileHeap::release(u8 *blockStart)
 {
-    TileHeapBlock *prev;
     TileHeapBlock *block;
     TileHeapBlock *next;
+    TileHeapBlock *prev = NULL;
 
-    prev = NULL;
     for (block = used; block != NULL && block->start != blockStart; block = block->next)
         prev = block;
 
@@ -64,15 +63,13 @@ void TileHeap::release(u8 *blockStart)
 /* Makes a heap of `size` bytes at `start` with records for `count` blocks. */
 TileHeap::TileHeap(u32 start, u32 size, u32 count)
 {
-    TileHeapBlock *desc;
-    u32 bytes;
-
     records = NULL;
     used = NULL;
 
     if (size != 0 && count != 0)
     {
-        bytes = count * sizeof(TileHeapBlock);
+        u32 bytes = count * sizeof(TileHeapBlock);
+
         records = heap_alloc_block(1, bytes, "AMBW");
         gMemFill(0, records, bytes);
         free = records;
@@ -89,7 +86,7 @@ TileHeap::TileHeap(u32 start, u32 size, u32 count)
         else
         {
             count--;
-            desc = &records[count];
+            TileHeapBlock *desc = &records[count];
             spare = desc;
 
             while (count != 0)
@@ -117,20 +114,18 @@ TileHeap::~TileHeap()
  * start of the block, 0 if there is none. */
 u8 *TileHeap::alloc(u32 wanted)
 {
-    TileHeapBlock *larger;
-    TileHeapBlock *prev;
     TileHeapBlock *block;
-    u32 blockSize;
 
     if (spare == NULL)
         return NULL;
 
-    larger = NULL;
-    prev = NULL;
+    TileHeapBlock *larger = NULL;
+    TileHeapBlock *prev = NULL;
 
     for (block = free; block != NULL; block = block->next)
     {
-        blockSize = block->size;
+        u32 blockSize = block->size;
+
         if (blockSize > wanted)
         {
             if (larger == NULL)

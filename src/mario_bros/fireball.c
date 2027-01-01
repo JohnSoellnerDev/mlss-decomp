@@ -67,12 +67,9 @@ void mb_fireball_bounce(struct MbActor *actor)
     s32 x = actor->x >> 8;
     s32 y = actor->y >> 8;
     u8 bottom;
-    u8 left;
-    u8 right;
-    u8 topLeft;
-    u8 topRight;
-    u8 bottomLeft;
-    u8 bottomRight;
+    u8 left, right;
+    u8 topLeft, topRight;
+    u8 bottomLeft, bottomRight;
     s32 bounced = 0;
     u8 top = gMb.game->tileKindAt(x + 8, y);
 
@@ -279,7 +276,6 @@ void mb_fireball_fly(struct MbActor *actor)
     s32 y = actor->y;
     s32 vx = actor->vx;
     s32 vy = actor->vy;
-    u16 timer;
 
     if (gMbGameKind == GAME_CLASSIC && gMb.game->targetsLeft == 0)
     {
@@ -302,6 +298,8 @@ void mb_fireball_fly(struct MbActor *actor)
     }
     else
     {
+        u16 timer;
+
         timer = actor->timer;
         timer--;
         actor->timer = timer;
@@ -499,8 +497,7 @@ void mb_fireball_update(struct MbActor *actor)
  * stands. Returns 0 when there is none, also in a battle that is played without fireballs. */
 bool mb_fireball_spawn_at(u8 kind, struct MbPlayer *player)
 {
-    s32 x;
-    s32 y;
+    s32 x, y;
     u8 goesRight;
     u16 slot;
 

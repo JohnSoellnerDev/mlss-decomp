@@ -98,6 +98,7 @@ class FieldObj;
 /* tanoomba_sees_bro without the test for NULL. */
 static void troopea_wander(Room *room, Enemy *enemy, EnemySteps *steps);
 static void troopea_notice(Room *room, Enemy *enemy, EnemySteps *steps);
+
 static void paratroopea_run(Room *room, Enemy *enemy);
 static void paratroopea_start_wander(Room *room, Enemy *enemy, EnemySteps *steps);
 static void paratroopea_wander(Room *room, Enemy *enemy, EnemySteps *steps);
@@ -106,6 +107,7 @@ static void paratroopea_start_strike(Room *room, Enemy *enemy, EnemySteps *steps
 static void paratroopea_strike(Room *room, Enemy *enemy, EnemySteps *steps);
 static void paratroopea_start_fall(Room *room, Enemy *enemy, EnemySteps *steps);
 static void paratroopea_start_climb(Room *room, Enemy *enemy, EnemySteps *steps);
+
 static bool enemy_bro_in_sight(Room *room, Enemy *enemy);
 static bool paratroopea_can_land(Room *room, FieldObj *enemy, s32 floor, s32 underside, s32 top);
 static void sharpea_fly(Room *room, Enemy *enemy, EnemySteps *steps);
@@ -113,21 +115,25 @@ static void sharpea_start_wander(Room *room, Enemy *enemy, EnemySteps *steps);
 static void sharpea_wander(Room *room, Enemy *enemy, EnemySteps *steps);
 static void sharpea_start_rush(Room *room, Enemy *enemy, EnemySteps *steps);
 static void sharpea_rush(Room *room, Enemy *enemy, EnemySteps *steps);
+
 static void lakipea_run(Room *room, Enemy *enemy);
 static void lakipea_wait_throw(Room *room, Enemy *enemy, EnemySteps *steps);
 static void lakipea_throw_sharpea(Room *room, Enemy *enemy, EnemySteps *steps);
 static void lakipea_follow_bro(Room *room, Enemy *enemy, EnemySteps *steps);
+
 static void parabeanie_start_aim(Room *room, Enemy *enemy, EnemySteps *steps);
 static void parabeanie_dive(Room *room, Enemy *enemy, EnemySteps *steps);
 static void tanoomba_wander(Room *room, Enemy *enemy, EnemySteps *steps);
 static void tanoomba_notice(Room *room, Enemy *enemy, EnemySteps *steps);
 static void tanoomba_chase(Room *room, Enemy *enemy, EnemySteps *steps);
 static void tanoomba_start_return(Room *room, Enemy *enemy, EnemySteps *steps);
+
 static void bob_omb_wander(Room *room, Enemy *enemy, EnemySteps *steps);
 static void bob_omb_notice(Room *room, Enemy *enemy, EnemySteps *steps);
 static void bob_omb_charge(Room *room, Enemy *enemy, EnemySteps *steps);
 static void bob_omb_lost_bro(Room *room, Enemy *enemy, EnemySteps *steps);
 static void bob_omb_start_return(Room *room, Enemy *enemy, EnemySteps *steps);
+
 static void troopea_notice_wait(Room *room, Enemy *enemy, EnemySteps *steps);
 static void troopea_start_dash(Room *room, Enemy *enemy, EnemySteps *steps);
 static void troopea_dash(Room *room, Enemy *enemy, EnemySteps *steps);
@@ -135,6 +141,7 @@ static void troopea_leave_shell(Room *room, Enemy *enemy, EnemySteps *steps);
 static void troopea_leave_shell_wait(Room *room, Enemy *enemy, EnemySteps *steps);
 static void troopea_return(Room *room, Enemy *enemy, EnemySteps *steps);
 static bool troopea_sees_bro(Room *room, FieldObj *enemy, FieldObj **out);
+
 static void paratroopea_rise(Room *room, Enemy *enemy, EnemySteps *steps);
 static void paratroopea_fall(Room *room, Enemy *enemy, EnemySteps *steps);
 static void paratroopea_climb(Room *room, Enemy *enemy, EnemySteps *steps);
@@ -142,6 +149,7 @@ static void paratroopea_return(Room *room, Enemy *enemy, EnemySteps *steps);
 static void paratroopea_sit(Room *room, Enemy *enemy, EnemySteps *steps);
 static void paratroopea_sit_wait(Room *room, Enemy *enemy, EnemySteps *steps);
 static void paratroopea_take_off_rise(Room *room, Enemy *enemy, EnemySteps *steps);
+
 static void sharpea_thrown_start(Room *room, Enemy *enemy);
 static void sharpea_held(Room *room, Enemy *enemy);
 static bool sharpea_behind_barrier(FieldObj *enemy, FieldObj *bro);
@@ -149,6 +157,7 @@ static void lakipea_pick_mood(FieldObj *enemy);
 static void parabeanie_start_wander(Room *room, Enemy *enemy, EnemySteps *steps);
 static void parabeanie_start_return(Room *room, Enemy *enemy, EnemySteps *steps);
 static void parabeanie_return(Room *room, Enemy *enemy, EnemySteps *steps);
+
 static void tanoomba_notice_wait(Room *room, Enemy *enemy, EnemySteps *steps);
 static void tanoomba_return(Room *room, Enemy *enemy, EnemySteps *steps);
 static bool tanoomba_sees_bro(Room *room, FieldObj *enemy, FieldObj **out);
@@ -160,15 +169,13 @@ static void bob_omb_return(Room *room, Enemy *enemy, EnemySteps *steps);
 static void troopea_start_wander(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     FieldObjWander *wander = &enemy->ai.params.wander;
-    u16 speed;
-    u16 dist;
 
     enemy->sprite->animSpeed = *(wander->animSpeed + rand_below(4, mt19937_next()));
     enemy->state = OBJ_STATE_TURN_PLAY;
     enemy->sprite->endMode = ANIM_LOOP;
 
-    speed = *(wander->speed + rand_below(4, mt19937_next()));
-    dist = *(wander->length + rand_below(2, mt19937_next()));
+    u16 speed = *(wander->speed + rand_below(4, mt19937_next()));
+    u16 dist = *(wander->length + rand_below(2, mt19937_next()));
     enemy_wander_to(room, enemy, room->target_bro(), dist, speed, wander->stepChance[0],
                     wander->stepChance[1], BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
     steps->now = troopea_wander;
@@ -181,14 +188,14 @@ static void troopea_wander(Room *room, Enemy *enemy, EnemySteps *steps)
     FieldObjAi *ai = &enemy->ai;
     FieldObjWander *wander = &ai->params.wander;
     const TroopeaParams *params = ai->tables[AI_PARAMS];
-    FieldObj *bro;
 
     if (ai->timer == 0)
     {
+        FieldObj *bro;
+
         if (troopea_sees_bro(room, enemy, &bro))
         {
             s16 box[BOX_SIZE];
-
             const GuardSensor *sensor = ai->tables[AI_SENSOR];
 
             if (sensor->hasZone == 0)
@@ -241,7 +248,6 @@ static void troopea_notice(Room *room, Enemy *enemy, EnemySteps *steps)
 static void troopea_ready_dash(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     const TroopeaParams *params = enemy->ai.tables[AI_PARAMS];
-    s16 time;
 
     enemy->sprite->animSpeed = *(params->noticeAnimSpeed + enemy->ai.index);
     enemy->state = OBJ_STATE_PLAY;
@@ -249,7 +255,7 @@ static void troopea_ready_dash(Room *room, Enemy *enemy, EnemySteps *steps)
     sprite_set_anim(enemy->sprite, TROOPEA_ANIM_SPIN, 0, NULL, 0);
     sprite_step_anim(enemy->sprite);
 
-    time = *(params->noticeTime + enemy->ai.index);
+    s16 time = *(params->noticeTime + enemy->ai.index);
     enemy->ai.waitTimer = time;
     steps->now = enemy_wait;
     steps->afterWait = troopea_start_dash;
@@ -260,7 +266,6 @@ static void troopea_start_return(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     FieldObjAi *ai = &enemy->ai;
     const TroopeaParams *params = ai->tables[AI_PARAMS];
-    u32 speed;
 
     enemy->heading = ((ai->homeX - enemy->posX) | (ai->homeY - enemy->posY)) != 0
                          ? (vector_angle(ai->homeX - enemy->posX, ai->homeY - enemy->posY) + 16) >> 8
@@ -276,7 +281,7 @@ static void troopea_start_return(Room *room, Enemy *enemy, EnemySteps *steps)
             2),
         0);
 
-    speed = *(params->homeSpeed + ai->index);
+    u32 speed = *(params->homeSpeed + ai->index);
     enemy_start_move(enemy, ai->homeX, ai->homeY, speed, MOVE_ABSOLUTE);
     steps->now = troopea_return;
 }
@@ -312,11 +317,10 @@ void paratroopea_start(Room *room, Enemy *enemy)
 static void paratroopea_run(Room *room, Enemy *enemy)
 {
     const ParatroopeaParams *params = enemy->ai.tables[AI_PARAMS];
-    EnemyStep current;
 
     enemy->ai.steps.now(room, enemy, &enemy->ai.steps);
 
-    current = enemy->ai.steps.now;
+    EnemyStep current = enemy->ai.steps.now;
     if (current != paratroopea_start_fall && current != paratroopea_fall &&
         current != paratroopea_start_rise && current != paratroopea_rise &&
         current != paratroopea_start_strike && current != paratroopea_strike &&
@@ -347,13 +351,10 @@ static void paratroopea_run(Room *room, Enemy *enemy)
 
 static void paratroopea_pick_way(Room *room, FieldObjWander *wander, Enemy *enemy)
 {
-    FieldObj *bro;
-    u16 speed;
-    u16 dist;
+    FieldObj *bro = room->target_bro();
+    u16 speed = *(wander->speed + rand_below(4, mt19937_next()));
+    u16 dist = *(wander->length + rand_below(2, mt19937_next()));
 
-    bro = room->target_bro();
-    speed = *(wander->speed + rand_below(4, mt19937_next()));
-    dist = *(wander->length + rand_below(2, mt19937_next()));
     enemy_wander_to(room, enemy, bro, dist, speed, wander->stepChance[0], wander->stepChance[1],
                     BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
 }
@@ -418,21 +419,14 @@ static void paratroopea_start_rise(Room *room, Enemy *enemy, EnemySteps *steps)
     u8 relative = true;
     FieldObjAi *ai = &enemy->ai;
     const ParatroopeaParams *params = ai->tables[AI_PARAMS];
-    s32 broZ;
-    s32 enemyZ;
-    s32 cells;
     s32 rise;
-    s32 dx;
-    s32 dy;
-    s32 lengthX;
-    s32 lengthY;
     FieldObj *bro = room->target_bro();
 
     ai->index = rand_below(4, mt19937_next());
-    cells = *(((const ParatroopeaParams *)ai->tables[AI_PARAMS])->riseHeight + ai->index);
+    s32 cells = *(((const ParatroopeaParams *)ai->tables[AI_PARAMS])->riseHeight + ai->index);
 
-    broZ = bro->posZ + bro->zOffset;
-    enemyZ = enemy->posZ + enemy->zOffset;
+    s32 broZ = bro->posZ + bro->zOffset;
+    s32 enemyZ = enemy->posZ + enemy->zOffset;
     if (enemyZ > broZ)
         rise = cells * ONE_CELL;
     else
@@ -441,11 +435,11 @@ static void paratroopea_start_rise(Room *room, Enemy *enemy, EnemySteps *steps)
     enemy_start_move_xyz(enemy, 0, 0, rise,
                          *(((const ParatroopeaParams *)ai->tables[AI_PARAMS])->riseSpeed + ai->index),
                          relative);
-    dx = bro->posX - enemy->posX;
-    lengthX = abs(dx);
+    s32 dx = bro->posX - enemy->posX;
+    s32 lengthX = abs(dx);
 
-    dy = bro->posY - enemy->posY;
-    lengthY = abs(dy);
+    s32 dy = bro->posY - enemy->posY;
+    s32 lengthY = abs(dy);
     if (lengthX > lengthY)
     {
         if (dx >= 0)
@@ -474,8 +468,6 @@ static void paratroopea_start_strike(Room *room, Enemy *enemy, EnemySteps *steps
 {
     FieldObjAi *ai = &enemy->ai;
     const ParatroopeaParams *params = ai->tables[AI_PARAMS];
-    u16 speed;
-
     FieldObj *bro = room->target_bro();
 
     ai->homeZ = enemy->posZ;
@@ -526,11 +518,10 @@ static void paratroopea_start_strike(Room *room, Enemy *enemy, EnemySteps *steps
         break;
     }
 
-    speed = *(((const ParatroopeaParams *)ai->tables[AI_PARAMS])->strikeSpeed + ai->index);
+    u16 speed = *(((const ParatroopeaParams *)ai->tables[AI_PARAMS])->strikeSpeed + ai->index);
     s32 targetX = bro->posX + bro->speedX * 16;
     s32 targetY = bro->posY + bro->speedY * 16;
-    s32 dx;
-    s32 dy;
+    s32 dx, dy;
     s32 lengthX;
 
     enemy_start_move(enemy, targetX, targetY, speed, MOVE_ABSOLUTE);
@@ -945,14 +936,12 @@ static void paratroopea_start_climb(Room *room, Enemy *enemy, EnemySteps *steps)
     s32 underside;
     s32 top;
 
-    u16 speed;
-
     enemy->tile_heights(enemy->posX / ONE_CELL, enemy->posY / ONE_CELL, &floor, &underside, &top);
     if (top != NO_HEIGHT)
         floor = top;
 
-    speed = *(((const ParatroopeaParams *)enemy->ai.tables[AI_PARAMS])->climbSpeed +
-              rand_below(4, mt19937_next()));
+    u16 speed = *(((const ParatroopeaParams *)enemy->ai.tables[AI_PARAMS])->climbSpeed +
+                  rand_below(4, mt19937_next()));
     enemy_start_move_xyz(enemy, enemy->posX, enemy->posY, floor + 3 * ONE_CELL, speed, relative);
     enemy->state = OBJ_STATE_TURN_PLAY;
     enemy->set_dir_anim(gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8], 0);
@@ -984,12 +973,11 @@ static bool enemy_bro_in_sight(Room *room, Enemy *enemy)
 {
     u8 broIndex;
     s16 box[BOX_SIZE];
-    FieldObj *bro;
 
     if (!room->find_able_bro(&broIndex))
         return false;
 
-    bro = *(room->entries + broIndex);
+    FieldObj *bro = *(room->entries + broIndex);
 
     const ParatroopeaSensor *sensor = enemy->ai.tables[AI_SENSOR];
     if (sensor->hasZone)
@@ -1055,7 +1043,6 @@ static void paratroopea_take_off(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     const ParatroopeaParams *params = enemy->ai.tables[AI_PARAMS];
     FieldObj *bro = room->target_bro();
-
     u8 anim = DIV(((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
                       ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
                       : -1,
@@ -1071,13 +1058,10 @@ static void paratroopea_take_off(Room *room, Enemy *enemy, EnemySteps *steps)
 /* Behaviour 20: a Sharpea that its Lakipea holds until it throws it. Without a Lakipea it is switched off. */
 void sharpea_held_start(Room *room, Enemy *enemy)
 {
-    const SharpeaSensor *sensor;
-    s8 siblingOffset;
-
     enemy->startsWithBody = 0;
 
-    sensor = enemy->ai.tables[AI_SENSOR];
-    siblingOffset = sensor->sibling;
+    const SharpeaSensor *sensor = enemy->ai.tables[AI_SENSOR];
+    s8 siblingOffset = sensor->sibling;
     if (!(&room->entries[enemy->index])[siblingOffset]->active)
     {
         enemy->set_visible(0);
@@ -1097,29 +1081,21 @@ void sharpea_held_start(Room *room, Enemy *enemy)
  * it walks on by itself. */
 static void sharpea_fly(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    s16 box[BOX_SIZE];
-    u8 i;
-    const SharpeaSensor *sensor;
     s32 floor;
     s32 underside;
     s32 top;
-    s32 nextX;
-    s32 nextY;
-    s32 halfWidth;
-    s32 cornerDx;
-    s32 cornerDy;
-    s32 cornerX;
-    s32 cornerY;
 
-    sensor = enemy->ai.tables[AI_SENSOR];
-    nextX = enemy->posX + enemy->speedX;
-    nextY = enemy->posY + enemy->speedY;
+    const SharpeaSensor *sensor = enemy->ai.tables[AI_SENSOR];
+    s32 nextX = enemy->posX + enemy->speedX;
+    s32 nextY = enemy->posY + enemy->speedY;
 
     if (enemy->moveTime != 0)
     {
         /* it does not cross into a barrier */
-        for (i = 0; i < sensor->barrierCount; i++)
+        for (u8 i = 0; i < sensor->barrierCount; i++)
         {
+            s16 box[BOX_SIZE];
+
             enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, SHARPEA_BARRIERS + i * sizeof(TileBox));
 
             if (!(enemy->posX >= box[BOX_LEFT] * ONE_PIXEL && enemy->posX <= box[BOX_RIGHT] * ONE_PIXEL &&
@@ -1135,12 +1111,12 @@ static void sharpea_fly(Room *room, Enemy *enemy, EnemySteps *steps)
     }
 
     /* the corner of its box that goes ahead */
-    halfWidth = DIV(enemy->boxWidth, 2);
-    cornerDx = enemy->speedX > 0 ? halfWidth : enemy->speedX < 0 ? -halfWidth : 0;
-    cornerDy = enemy->speedY > 0 ? 0 : -enemy->boxDepth;
+    s32 halfWidth = DIV(enemy->boxWidth, 2);
+    s32 cornerDx = enemy->speedX > 0 ? halfWidth : enemy->speedX < 0 ? -halfWidth : 0;
+    s32 cornerDy = enemy->speedY > 0 ? 0 : -enemy->boxDepth;
 
-    cornerX = enemy->posX + enemy->speedX + cornerDx;
-    cornerY = enemy->posY + enemy->speedY + cornerDy;
+    s32 cornerX = enemy->posX + enemy->speedX + cornerDx;
+    s32 cornerY = enemy->posY + enemy->speedY + cornerDy;
     if ((enemy->speedX | enemy->speedY) != 0 &&
         enemy->map->map_tile_heights(cornerX, cornerY, &floor, &underside, &top, false, true)->openTop)
     {
@@ -1187,8 +1163,6 @@ static void sharpea_wander(Room *room, Enemy *enemy, EnemySteps *steps)
     const SharpeaParams *params = ai->tables[AI_PARAMS];
     const SharpeaSensor *sensor = ai->tables[AI_SENSOR];
     s16 box[BOX_SIZE];
-    u8 i;
-    FieldObj *bro;
 
     if (sensor->hasBarriers != 0)
     {
@@ -1196,7 +1170,7 @@ static void sharpea_wander(Room *room, Enemy *enemy, EnemySteps *steps)
         s32 nextY = enemy->posY + enemy->speedY;
         s32 halfWidth = DIV(enemy->boxWidth, 2);
 
-        for (i = 0; i < sensor->barrierCount; i++)
+        for (u8 i = 0; i < sensor->barrierCount; i++)
         {
             enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, SHARPEA_BARRIERS + i * sizeof(TileBox));
 
@@ -1213,7 +1187,7 @@ static void sharpea_wander(Room *room, Enemy *enemy, EnemySteps *steps)
         }
     }
 
-    bro = room->target_bro();
+    FieldObj *bro = room->target_bro();
 
     if (ai->timer == 0)
     {
@@ -1251,22 +1225,17 @@ static void sharpea_wander(Room *room, Enemy *enemy, EnemySteps *steps)
 /* Picks the height and the speed of its rush and turns to the bro. */
 static void sharpea_start_rush(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    u16 mood;
-    const SharpeaParams *params;
-    u16 speed;
-    FieldObj *bro;
-
     enemy->ai.bit4 = 0;
     enemy->followsFloor = 0;
     enemy->hasShadow = 1;
     enemy->ai.index = rand_below(4, mt19937_next());
 
-    mood = enemy->ai.index;
-    params = enemy->ai.tables[AI_PARAMS];
-    speed = *(params->riseSpeed + mood);
+    u16 mood = enemy->ai.index;
+    const SharpeaParams *params = enemy->ai.tables[AI_PARAMS];
+    u16 speed = *(params->riseSpeed + mood);
     enemy_start_leap_z(enemy, enemy->posZ + enemy->zOffset + *(params->riseHeight + mood), speed, 0, 0);
 
-    bro = room->target_bro();
+    FieldObj *bro = room->target_bro();
     enemy->set_dir_anim(
         (((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
              ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
@@ -1285,22 +1254,19 @@ static void sharpea_rush(Room *room, Enemy *enemy, EnemySteps *steps)
     FieldObjWander *wander = &ai->params.wander;
     const SharpeaParams *params = ai->tables[AI_PARAMS];
     const SharpeaSensor *sensor = ai->tables[AI_SENSOR];
-    FieldObj *bro;
-    u16 behindBarrier;
-    u16 speed;
 
     if (!ai->bit4)
     {
         if (enemy_leap_z_step(enemy))
             return;
 
-        bro = room->target_bro();
+        FieldObj *bro = room->target_bro();
         enemy->heading = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
                              ? (vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 16) >> 8
                              : NO_HEADING;
         enemy->state = OBJ_STATE_TURN_WALK;
 
-        behindBarrier = sensor->hasBarriers;
+        u16 behindBarrier = sensor->hasBarriers;
         if (behindBarrier != 0)
         {
             enemy->followsFloor = 1;
@@ -1315,13 +1281,13 @@ static void sharpea_rush(Room *room, Enemy *enemy, EnemySteps *steps)
             }
 
             enemy->sprite->animSpeed = *(params->rushAnimSpeed + ai->index);
-            speed = *(params->rushSpeed + ai->index);
+            u16 speed = *(params->rushSpeed + ai->index);
             enemy_start_move(enemy, bro->posX, bro->posY, speed, behindBarrier);
         }
         else
         {
             enemy->sprite->animSpeed = *(params->rushAnimSpeed + ai->index);
-            speed = *(params->rushSpeed + ai->index);
+            u16 speed = *(params->rushSpeed + ai->index);
             enemy_start_move(enemy, bro->posX, bro->posY, speed, behindBarrier);
         }
 
@@ -1341,11 +1307,10 @@ void lakipea_start(Room *room, Enemy *enemy)
     FieldObjAi *ai = &enemy->ai;
     const LakipeaParams *params = ai->tables[AI_PARAMS];
     const LakipeaSensor *sensor = ai->tables[AI_SENSOR];
-    u8 i;
 
     enemy->startsWithBody = 1;
 
-    for (i = 1; i < sensor->others + 1; i++)
+    for (u8 i = 1; i < sensor->others + 1; i++)
     {
         Enemy *sharpea = (&room->enemies[enemy->index])[i];
 
@@ -1378,7 +1343,6 @@ static void lakipea_run(Room *room, Enemy *enemy)
     s32 floor;
     s32 underside;
     s32 top;
-    u8 i;
 
     room->find_able_bro(&broIndex);
     EnemyStep *beside = &ai->steps.extra;
@@ -1409,7 +1373,7 @@ static void lakipea_run(Room *room, Enemy *enemy)
         }
     }
 
-    for (i = 1; i < ((const LakipeaSensor *)enemy->ai.tables[AI_SENSOR])->others + 1; i++)
+    for (u8 i = 1; i < ((const LakipeaSensor *)enemy->ai.tables[AI_SENSOR])->others + 1; i++)
     {
         Enemy *sharpea = (&room->enemies[enemy->index])[i];
 
@@ -1465,28 +1429,14 @@ static void lakipea_throw_sharpea(Room *room, Enemy *enemy, EnemySteps *steps)
     FieldObjAi *ai = &enemy->ai;
     const LakipeaParams *params = enemy->ai.tables[AI_PARAMS];
     const LakipeaSensor *sensor = enemy->ai.tables[AI_SENSOR];
-    FieldObj *bro;
     s16 box[BOX_SIZE];
     u8 i;
-    u8 barrier;
-    u8 limit;
-    s32 dx;
-    s32 dy;
-    s8 cellsX;
-    s8 cellsY;
-    s32 x;
-    s32 y;
-    s32 floor;
-    s32 underside;
-    s32 top;
-    MapTile *tile;
     s32 rise = 3 * ONE_PIXEL / 2;
-    s32 speed;
 
     if (enemy->sprite->animTime < 96)
         return;
 
-    bro = room->target_bro();
+    FieldObj *bro = room->target_bro();
     enemy_load_box(box, enemy, BOX_IN_PARAMS | BOX_U8, LAKIPEA_SEND_BOX + ai->index);
     if (obj_reaches(box, enemy, bro, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT) == 0)
         return;
@@ -1502,9 +1452,16 @@ static void lakipea_throw_sharpea(Room *room, Enemy *enemy, EnemySteps *steps)
 
     ai->timer = 0;
 
-    limit = ((const LakipeaSensor *)enemy->ai.tables[AI_SENSOR])->others + 1;
+    u8 limit = ((const LakipeaSensor *)enemy->ai.tables[AI_SENSOR])->others + 1;
     for (i = 1; i < limit; i++)
     {
+        s32 top;
+        s32 underside;
+        s32 floor;
+        s8 cellsY;
+        s8 cellsX;
+        s32 dy;
+        s32 dx;
         Enemy *sharpea = (&room->enemies[enemy->index])[i];
 
         if (sharpea->active || sharpea->visible)
@@ -1567,8 +1524,8 @@ static void lakipea_throw_sharpea(Room *room, Enemy *enemy, EnemySteps *steps)
         if (bro->speedY != 0)
             dy *= 4;
 
-        tile = enemy->map->map_tile_heights(bro->posX + dx, bro->posY + dy, &floor, &underside, &top, false,
-                                            true);
+        MapTile *tile = enemy->map->map_tile_heights(bro->posX + dx, bro->posY + dy, &floor, &underside, &top,
+                                                     false, true);
 
         if (enemy_body_blocked(room, sharpea, bro->posX + dx, bro->posY + dy, 0, 1, NULL))
             return;
@@ -1580,10 +1537,10 @@ static void lakipea_throw_sharpea(Room *room, Enemy *enemy, EnemySteps *steps)
         if (tile->openTop)
             return;
 
-        x = bro->posX + dx;
-        y = bro->posY + dy;
+        s32 x = bro->posX + dx;
+        s32 y = bro->posY + dy;
 
-        for (barrier = 0; barrier < sensor->barrierCount; barrier++)
+        for (u8 barrier = 0; barrier < sensor->barrierCount; barrier++)
         {
             enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, LAKIPEA_BARRIERS + barrier * sizeof(TileBox));
             if (x >= box[BOX_LEFT] * ONE_PIXEL && x <= box[BOX_RIGHT] * ONE_PIXEL &&
@@ -1594,7 +1551,7 @@ static void lakipea_throw_sharpea(Room *room, Enemy *enemy, EnemySteps *steps)
         x = bro->posX + DIV(dx, 2);
         y = bro->posY + DIV(dy, 2);
 
-        for (barrier = 0; barrier < sensor->barrierCount; barrier++)
+        for (u8 barrier = 0; barrier < sensor->barrierCount; barrier++)
         {
             enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, LAKIPEA_BARRIERS + barrier * sizeof(TileBox));
             if (x >= box[BOX_LEFT] * ONE_PIXEL && x <= box[BOX_RIGHT] * ONE_PIXEL &&
@@ -1615,7 +1572,7 @@ static void lakipea_throw_sharpea(Room *room, Enemy *enemy, EnemySteps *steps)
         enemy_start_leap_z(sharpea, sharpea->posZ + sharpea->zOffset + rise, 160, 0, 0);
         ai->timer = i;
 
-        speed = 3 * ONE_PIXEL / 2;
+        s32 speed = 3 * ONE_PIXEL / 2;
         enemy_start_move(sharpea, bro->posX + dx, bro->posY + dy, speed, MOVE_ABSOLUTE);
         sharpea->solidToBros = 1;
         sharpea->touchable = 1;
@@ -1644,15 +1601,17 @@ void lakipea_move_thrown(Room *room, Enemy *enemy)
 {
     FieldObj *sharpea = (&room->entries[enemy->index])[enemy->ai.timer];
     const LakipeaSensor *sensor = enemy->ai.tables[AI_SENSOR];
-    s16 box[BOX_SIZE];
     s32 nextX = sharpea->posX + sharpea->speedX;
     s32 nextY = sharpea->posY + sharpea->speedY;
-    u8 i;
 
     if (sharpea->moveTime != 0)
     {
+        u8 i;
+
         for (i = 0; i < sensor->barrierCount; i++)
         {
+            s16 box[BOX_SIZE];
+
             enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, LAKIPEA_BARRIERS + i * sizeof(TileBox));
 
             if (!(sharpea->posX >= box[BOX_LEFT] * ONE_PIXEL && sharpea->posX <= box[BOX_RIGHT] * ONE_PIXEL &&
@@ -1783,19 +1742,19 @@ static void parabeanie_start_aim(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     FieldObjAi *ai = &enemy->ai;
     const ParabeanieParams *params = ai->tables[AI_PARAMS];
-    FieldObj *bro;
-    u8 facing;
 
     /* the hero in front, or the leading one (playerSteers) */
-    bro = room->target_bro();
+    FieldObj *bro = room->target_bro();
+
     ai->index = rand_below(4, mt19937_next());
     enemy->state = OBJ_STATE_PLAY;
     enemy->sprite->animSpeed = *(params->aimAnimSpeed + ai->index);
 
-    facing = DIV(((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
-                     ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
-                     : -1,
-                 2);
+    u8 facing =
+        DIV(((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
+                ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
+                : -1,
+            2);
     enemy->set_dir_anim(facing + PARABEANIE_ANIM_AIM, 0);
 
     ai->bit4 = 0;
@@ -1808,13 +1767,14 @@ static void parabeanie_dive(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     FieldObjAi *ai = &enemy->ai;
     const ParabeanieParams *params = ai->tables[AI_PARAMS];
-    FieldObj *bro;
-    u8 facing;
 
     if (ai->waitTimer != 0)
     {
+        u8 facing;
+
         /* the hero in front, or the leading one (playerSteers) */
-        bro = room->target_bro();
+        FieldObj *bro = room->target_bro();
+
         facing =
             DIV(((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
                     ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
@@ -1842,14 +1802,12 @@ static void parabeanie_dive(Room *room, Enemy *enemy, EnemySteps *steps)
 static void tanoomba_start_wander(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     FieldObjWander *wander = &enemy->ai.params.wander;
-    u16 speed;
-    u16 distance;
     s8 mood = rand_below(4, mt19937_next());
 
     enemy->state = OBJ_STATE_TURN_PLAY;
     enemy->sprite->animSpeed = *(wander->animSpeed + mood);
-    speed = wander->speed[mood];
-    distance = *(wander->length + rand_below(2, mt19937_next()));
+    u16 speed = wander->speed[mood];
+    u16 distance = *(wander->length + rand_below(2, mt19937_next()));
     enemy_wander_to(room, enemy, room->target_bro(), distance, speed, wander->stepChance[0],
                     wander->stepChance[1], BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
     steps->now = tanoomba_wander;
@@ -1862,10 +1820,10 @@ static void tanoomba_wander(Room *room, Enemy *enemy, EnemySteps *steps)
     FieldObjAi *ai = &enemy->ai;
     FieldObjWander *wander = &ai->params.wander;
 
-    FieldObj *bro;
-
     if (ai->timer == 0)
     {
+        FieldObj *bro;
+
         if (tanoomba_sees_bro(room, enemy, &bro))
         {
             s16 box[BOX_SIZE];
@@ -1908,7 +1866,6 @@ static void tanoomba_notice(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     FieldObjAi *ai = &enemy->ai;
     const TanoombaParams *params = ai->tables[AI_PARAMS];
-
     FieldObj *bro = room->target_bro();
     u8 facing =
         DIV(((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
@@ -1934,8 +1891,6 @@ static void tanoomba_start_chase(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     FieldObjAi *ai = &enemy->ai;
     const TanoombaParams *params = ai->tables[AI_PARAMS];
-    FieldObj *bro;
-    u16 speed;
 
     ai->waitTimer = *(params->walkTime + ai->index);
     sprite_set_anim(enemy->sprite, TANOOMBA_ANIM_WHIRL, -1, NULL, 0);
@@ -1944,12 +1899,12 @@ static void tanoomba_start_chase(Room *room, Enemy *enemy, EnemySteps *steps)
     enemy->sprite->endMode = ANIM_LOOP;
     enemy->state = OBJ_STATE_PLAY;
 
-    bro = room->target_bro();
+    FieldObj *bro = room->target_bro();
     enemy->state = OBJ_STATE_PLAY;
     sprite_set_anim(enemy->sprite, TANOOMBA_ANIM_WHIRL, -1, NULL, 0);
     sprite_step_anim(enemy->sprite);
 
-    speed = *(params->walkSpeed + ai->index);
+    u16 speed = *(params->walkSpeed + ai->index);
     enemy_start_move(enemy, bro->posX, bro->posY, speed, MOVE_ABSOLUTE);
     enemy_set_home(ai, enemy);
     ai->ready = 0;
@@ -1964,10 +1919,6 @@ static void tanoomba_chase(Room *room, Enemy *enemy, EnemySteps *steps)
     FieldObjAi *ai = &enemy->ai;
     const TanoombaParams *params = ai->tables[AI_PARAMS];
     FieldObj *bro;
-    u8 broIndex;
-    s16 box[BOX_SIZE];
-
-    u32 speed;
 
     if (ai->ready)
     {
@@ -1991,6 +1942,10 @@ static void tanoomba_chase(Room *room, Enemy *enemy, EnemySteps *steps)
 
     if (--ai->waitTimer == 0)
     {
+        u32 speed;
+        u8 broIndex;
+        s16 box[BOX_SIZE];
+
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
 
         if (!obj_is_in_area(box, enemy, BOX_ANY_HEIGHT, 0))
@@ -2055,7 +2010,6 @@ static void tanoomba_start_return(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     FieldObjAi *ai = &enemy->ai;
     const TanoombaParams *params = ai->tables[AI_PARAMS];
-    u16 speed;
 
     enemy->state = OBJ_STATE_TURN_PLAY;
     enemy->sprite->animSpeed = *(params->homeAnimSpeed + ai->index);
@@ -2070,7 +2024,7 @@ static void tanoomba_start_return(Room *room, Enemy *enemy, EnemySteps *steps)
                 : -1,
             2),
         0);
-    speed = *(params->homeSpeed + ai->index);
+    u16 speed = *(params->homeSpeed + ai->index);
     enemy_start_move(enemy, ai->homeX, ai->homeY, speed, MOVE_ABSOLUTE);
     steps->now = tanoomba_return;
 }
@@ -2154,11 +2108,10 @@ static void troopea_start_dash(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     FieldObjAi *ai = &enemy->ai;
     FieldObj *bro = room->front;
-    u16 speed;
 
     ai->homeX = enemy->posX;
     ai->homeY = enemy->posY;
-    speed = *(((const TroopeaParams *)ai->tables[AI_PARAMS])->dashSpeed + ai->index);
+    u16 speed = *(((const TroopeaParams *)ai->tables[AI_PARAMS])->dashSpeed + ai->index);
     enemy_start_move(enemy, bro->posX + bro->speedX * 16, bro->posY + bro->speedY * 16, speed, MOVE_ABSOLUTE);
     steps->now = troopea_dash;
 }
@@ -2167,10 +2120,10 @@ static void troopea_start_dash(Room *room, Enemy *enemy, EnemySteps *steps)
  * back. */
 static void troopea_dash(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    s16 box[BOX_SIZE];
-
     if (!enemy_move_step_5(enemy))
     {
+        s16 box[BOX_SIZE];
+
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
         const TroopeaParams *params = enemy->ai.tables[AI_PARAMS];
         enemy->ai.waitTimer = params->homeWait[0];
@@ -2389,10 +2342,11 @@ static bool sharpea_behind_barrier(FieldObj *enemy, FieldObj *bro)
     const SharpeaSensor *sensor = enemy->ai.tables[AI_SENSOR];
     u8 count = sensor->barrierCount;
     u8 i;
-    s16 box[BOX_SIZE];
 
     for (i = 0; i < count; i++)
     {
+        s16 box[BOX_SIZE];
+
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, SHARPEA_BARRIERS + i * sizeof(TileBox));
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
             return true;
@@ -2622,12 +2576,10 @@ static void bob_omb_charge(Room *room, Enemy *enemy, EnemySteps *steps)
     FieldObjAi *ai = &enemy->ai;
     const BobOmbParams *params = ai->tables[AI_PARAMS];
     s16 box[BOX_SIZE];
-    u8 broIndex;
-    FieldObj *bro;
-    u16 speed;
 
     if (ai->waitTimer != 0)
     {
+        u8 broIndex;
         s32 left = ai->waitTimer - 1;
 
         ai->waitTimer = left;
@@ -2640,7 +2592,7 @@ static void bob_omb_charge(Room *room, Enemy *enemy, EnemySteps *steps)
             return;
         }
 
-        bro = *(room->entries + broIndex);
+        FieldObj *bro = *(room->entries + broIndex);
         enemy->state = OBJ_STATE_PLAY;
         enemy->dir =
             ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
@@ -2648,7 +2600,7 @@ static void bob_omb_charge(Room *room, Enemy *enemy, EnemySteps *steps)
                 : -1;
         enemy->set_dir_anim(DIV(enemy->dir, 2), 0);
 
-        speed = *(params->chargeSpeed + ai->index);
+        u16 speed = *(params->chargeSpeed + ai->index);
         enemy_start_move(enemy, bro->posX + bro->speedX * 20, bro->posY + bro->speedY * 20, speed,
                          MOVE_ABSOLUTE);
         return;

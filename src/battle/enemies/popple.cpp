@@ -50,6 +50,7 @@ static void popple_use_item_wind_up(Actor *obj);
 static void popple_use_item_swing(Actor *obj);
 static void popple_use_item_toss(Actor *obj);
 static void popple_use_item_end(Actor *obj);
+
 static void actor_toss_used_item(Actor *obj);
 static void used_item_fly(Actor *item);
 static void popple_throw_item_take(Actor *obj);
@@ -59,12 +60,14 @@ static void popple_steal_wind_up(Actor *obj);
 static s32 popple_steal_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
 static void popple_steal_dash_end(Actor *obj);
 static void popple_steal_end(Actor *obj);
+
 static void hero_robbed_sink(Actor *obj);
 static void popple_throw_item_end(Actor *obj);
 static void thrown_item_start(Actor *obj);
 static void thrown_item_fly(Actor *obj);
 static s32 thrown_item_caught(Actor *obj, Actor *partner, s32 face);
 static void thrown_item_remove(Actor *obj);
+
 static void popple_rush_wait(Actor *obj);
 static void popple_rush_walk_up(Actor *obj);
 static void popple_rush_wind_up(Actor *obj);
@@ -156,8 +159,6 @@ static void popple_steal_dash(Actor *obj)
 /* Goes back a few steps. The picture of what he stole is loaded meanwhile. */
 static void popple_steal_step_back(Actor *obj)
 {
-    u32 held;
-
     if (--obj->timer < 0)
     {
         sound_stop_song(SE_POPPLE_SEARCHES);
@@ -172,7 +173,7 @@ static void popple_steal_step_back(Actor *obj)
         obj->sprite->flipX ^= 1;
         obj->state = popple_steal_show_loot;
 
-        held = obj->part->enemyState;
+        u32 held = obj->part->enemyState;
         if ((held & STOLEN_ITEM) && held != STOLEN_NOTHING)
         {
             /* Loads the picture of the item Popple holds; its id goes to args.spawnId. */
@@ -187,8 +188,6 @@ static void popple_steal_step_back(Actor *obj)
 /* Holds up the item he stole, if he got one. */
 static void popple_steal_show_loot(Actor *obj)
 {
-    Actor *itemSprite;
-
     if (is_unpacking())
         return;
     if (obj->motionLeft != 0)
@@ -201,6 +200,8 @@ static void popple_steal_show_loot(Actor *obj)
     }
     else
     {
+        Actor *itemSprite;
+
         sprite_set_action(obj, POPPLE_SHOWS_LOOT, SAME_SPRITE, 0);
         play_sound(SE_COMES_DOWN, -1);
         itemSprite =
@@ -247,9 +248,8 @@ static s32 popple_steal_touch(Actor *obj, Actor *hit, s32 face)
 {
     s32 item = -1;
     u32 totalWeight = 0;
-    u8 count;
+    u8 count = gParty->items[ITEM_MUSHROOM];
 
-    count = gParty->items[ITEM_MUSHROOM];
     if (count != 0 && count != ITEM_COUNT_UNUSABLE)
     {
         totalWeight = 70;
@@ -399,9 +399,8 @@ static void actor_toss_used_item(Actor *obj)
 {
     World *world = gWorld;
     Actor *receiver = obj->target;
-    Actor *itemObj;
+    Actor *itemObj = actor_spawn_child(obj, SPRITE_ITEM + world->usedItem->icon, NULL);
 
-    itemObj = actor_spawn_child(obj, SPRITE_ITEM + world->usedItem->icon, NULL);
     itemObj->baseZ += obj->ofsZ * ONE_PIXEL;
     itemObj->pos.x = itemObj->baseX;
     itemObj->pos.y = itemObj->baseY;

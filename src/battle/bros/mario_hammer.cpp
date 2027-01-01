@@ -26,6 +26,7 @@ static void mario_hammer_hold(Actor *self);
 static void mario_hammer_wait_press(Actor *self);
 static void mario_hammer_weak_hit(Actor *self);
 static void mario_hammer_weak_rest(Actor *self);
+
 static void mario_hammer_weak_end(Actor *self);
 static void mario_hammer_weak_return(Actor *self);
 static void mario_hammer_good_swing(Actor *self);
@@ -38,14 +39,11 @@ static void mario_hammer_good_return(Actor *self);
 u32 mario_hammer_start(Actor *self)
 {
     BroStats *stats = gParty->bros - (self->part->id + 1);
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
 
     self->part->damageScale = stats->jumpScale;
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
     luigi->target = target;
 
     mario->target = target;
@@ -67,11 +65,8 @@ u32 mario_hammer_start(Actor *self)
 
 static void mario_hammer_walk(Actor *self)
 {
-    Actor *mario;
-    Actor *target;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *target = self->target;
 
     if (self->part->status & STATUS_HEAVY)
     {
@@ -154,15 +149,11 @@ static void mario_hammer_hold(Actor *self)
 /* 20 frames to press A in; without a press the hammer drops by itself. */
 static void mario_hammer_wait_press(Actor *self)
 {
-    Actor *mario;
-    s32 pressEnd;
-    s32 pressStart;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    s32 pressEnd = PATH_END;
+    s32 pressStart = 0;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    pressEnd = PATH_END;
-    pressStart = 0;
     path_advance_flagged(mario);
-
     if (mario->progress < pressEnd)
         mario->arrived = 0;
 

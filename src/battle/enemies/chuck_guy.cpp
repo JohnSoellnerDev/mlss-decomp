@@ -227,11 +227,9 @@ static void chuck_guy_set_off(Actor *obj)
 
 static void chuck_guy_stab_run(Actor *obj)
 {
-    s32 stopX;
-
     obj->pos.x -= obj->work[CHARGE_SPEED];
 
-    stopX = obj->target->part->homeX + 22 * ONE_PIXEL;
+    s32 stopX = obj->target->part->homeX + 22 * ONE_PIXEL;
     if (stopX >= obj->pos.x)
     {
         obj->pos.x = stopX;

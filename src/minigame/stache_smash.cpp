@@ -265,8 +265,7 @@ enum StacheStarState
 class StacheStar : public MiniObj
 {
 public:
-    s32 speedX;
-    s32 speedY;
+    s32 speedX, speedY;
     s32 kind;
     s32 state; /* enum StacheStarState */
     s32 radius;
@@ -361,14 +360,13 @@ StacheDrawTask::~StacheDrawTask() {}
 StacheClock::StacheClock(MiniObjList *list)
 {
     s32 i;
-    MiniObj *digit;
 
     for (i = 0; i < 2; i++)
     {
         digits[i] = new (0, "K_TI", 0) MiniObj(STACHE_OBJ_CLOCK_DIGIT);
         list->append(digits[i]);
         digits[i]->create_sprite(4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_CLOCK_DIGIT, 3);
-        digit = digits[i];
+        MiniObj *digit = digits[i];
         digit->pos.x = 7 * ONE_CELL + i * DIGIT_WIDTH;
         digit->pos.y = CLOCK_Y;
     }
@@ -383,9 +381,7 @@ StacheClock::~StacheClock() {}
 /* Makes the score and the best score, with their digits. */
 StacheScores::StacheScores(MiniObjList *list, u32 best)
 {
-    s32 i;
-
-    for (i = 0; i < 3; i++)
+    for (s32 i = 0; i < 3; i++)
     {
         digits[SCORE_NOW][i] = new (0, "K_SA", 0) MiniObj(STACHE_OBJ_SCORE_DIGIT);
         list->append(digits[SCORE_NOW][i]);
@@ -681,8 +677,6 @@ void StacheBar::stop_sound()
  * frame. */
 StacheMouth::StacheMouth(MiniObjList *list, s32 x, s32 y, s32 yStep) : MiniObj(STACHE_OBJ_MOUTH)
 {
-    Sprite *upperSprite;
-
     upper = new (0, "K_T2", 0) MiniObj(STACHE_OBJ_UPPER_LIP);
     list->append(upper);
     upper->create_sprite(4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_UPPER_LIP, 2);
@@ -695,7 +689,8 @@ StacheMouth::StacheMouth(MiniObjList *list, s32 x, s32 y, s32 yStep) : MiniObj(S
 
     if (x > 120 * ONE_PIXEL)
     {
-        upperSprite = upper->sprite;
+        Sprite *upperSprite = upper->sprite;
+
         lower->sprite->flipX = 1;
         upperSprite->flipX = 1;
         eyes->create_sprite(4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_RIGHT_EYES, 2);
@@ -772,7 +767,6 @@ void StacheMouth::step()
 void StacheMouth::place()
 {
     MiniObj *eyes;
-    s32 offset;
     s32 x;
 
     upper->pos.x = pos.x;
@@ -789,7 +783,8 @@ void StacheMouth::place()
 
     if (upper->sprite->flipX)
     {
-        offset = gSineTable[wobble & 0xFF];
+        s32 offset = gSineTable[wobble & 0xFF];
+
         eyes = this->eyes;
         if (offset < 0)
             offset += 63;
@@ -801,7 +796,8 @@ void StacheMouth::place()
     }
     else
     {
-        offset = gSineTable[wobble & 0xFF];
+        s32 offset = gSineTable[wobble & 0xFF];
+
         eyes = this->eyes;
         if (offset < 0)
             offset += 63;
@@ -837,19 +833,15 @@ bool StacheMouth::is_closed()
 s32 StacheStar::step(MiniObjList *list, StacheBar *bar, StacheMouth *left, StacheMouth *right)
 {
     s32 nx;
-    s32 ny;
-    s32 dx;
-    s32 dy;
-    s32 px;
-    s32 py;
+    s32 dx, dy;
+    s32 px, py;
     s32 dist;
     s32 lenSq;
     s32 dot;
-    s32 kind;
     s32 r; /* the radius, then x - radius */
 
     nx = pos.x + speedX;
-    ny = pos.y + speedY;
+    s32 ny = pos.y + speedY;
 
     switch (state)
     {
@@ -987,7 +979,8 @@ s32 StacheStar::step(MiniObjList *list, StacheBar *bar, StacheMouth *left, Stach
         if (pos.y - radius > SCREEN_HEIGHT_FIXED || (dot = pos.x) + (r = radius) < 0 ||
             (r = dot - r) > SCREEN_WIDTH_FIXED)
         {
-            kind = this->kind;
+            s32 kind = this->kind;
+
             list->unlink(this);
             delete this;
             return gStacheStarPoints[kind];
@@ -1035,9 +1028,7 @@ static void copy_label(s32 srcX, s32 srcY, s32 dstX, s32 dstY)
 /* Makes the game: its screen, the bar, the mouths, the scores, the clock and the host. */
 StacheGame::StacheGame(u8 prio, const char *tag) : Task(prio, tag)
 {
-    s32 best;
     u16 slots;
-    StacheDrawTask *drawTask;
 
     flags = 0;
     timer.set(MINIGAME_FADE_FRAMES);
@@ -1046,7 +1037,7 @@ StacheGame::StacheGame(u8 prio, const char *tag) : Task(prio, tag)
     bestScore = STACHE_FIRST_RECORD;
     game_flag_set(FLAG_STACHE_NEW_BEST, 0);
     write_var(VAR_STACHE_BEST_SCORE, 0);
-    best = read_var(VAR_STACHE_RECORD);
+    s32 best = read_var(VAR_STACHE_RECORD);
     if (best < STACHE_FIRST_RECORD)
         best = STACHE_FIRST_RECORD;
 
@@ -1080,7 +1071,7 @@ StacheGame::StacheGame(u8 prio, const char *tag) : Task(prio, tag)
     sprite_load_tile_map(4, SPRITE_STACHE_GAME, -1, 1);
     obj_palettes_load(4, SPRITE_STACHE_GAME, 0, 0, 0, &slots, -1);
 
-    drawTask = new (0, "K_DR", 0) StacheDrawTask(8, "K_DR");
+    StacheDrawTask *drawTask = new (0, "K_DR", 0) StacheDrawTask(8, "K_DR");
     this->drawTask = drawTask;
     drawTask->parent = this;
 
@@ -1187,14 +1178,12 @@ void StacheGame::run()
  * the open mouth, and a star that stops the clock does so for a second. */
 void StacheGame::step_objs()
 {
-    MiniObj *node;
-    MiniObj *next;
-    s32 points;
+    MiniObj *node = objs->head;
 
-    node = objs->head;
     while (node != NULL)
     {
-        next = node->next;
+        s32 points;
+        MiniObj *next = node->next;
 
         switch (node->kind)
         {
@@ -1436,8 +1425,6 @@ void StacheGame::intro()
  * over when the clock is and both mouths have closed. */
 void StacheGame::play()
 {
-    s32 kind;
-
     if (gSys.keys[0].pressed & START_BUTTON)
     {
         /* The game waits until the pause panel is gone, then goes on with this stage */
@@ -1462,7 +1449,7 @@ void StacheGame::play()
             spawnTime++;
             if ((spawnTime & 3) == 0)
             {
-                kind = STAR_ONE_POINT;
+                s32 kind = STAR_ONE_POINT;
 
                 switch (spawnCount)
                 {
@@ -1551,11 +1538,6 @@ void StacheGame::play()
  * asks whether to play again. */
 void StacheGame::results()
 {
-    MiniObj *node;
-    MiniObj *next;
-    s32 starCount;
-    s32 points;
-
     host->run_script();
     leftMouth->run_script();
     rightMouth->run_script();
@@ -1565,17 +1547,17 @@ void StacheGame::results()
     end = bar->right;
     end->rise();
     bar->place();
-    starCount = 0;
+    s32 starCount = 0;
 
-    node = objs->head;
+    MiniObj *node = objs->head;
     while (node != NULL)
     {
-        next = node->next;
+        MiniObj *next = node->next;
 
         if (node->kind == STACHE_OBJ_STAR)
         {
             starCount++;
-            points = ((StacheStar *)node)->step(objs, bar, leftMouth, rightMouth);
+            s32 points = ((StacheStar *)node)->step(objs, bar, leftMouth, rightMouth);
             points = abs(points);
             scores->add(points);
         }

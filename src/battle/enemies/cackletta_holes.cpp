@@ -76,6 +76,7 @@ static void cackletta_holes_start(Actor *obj);
 static void cackletta_holes_charge(Actor *obj);
 static void cackletta_holes_throw(Actor *obj);
 static void cackletta_holes_laugh(Actor *obj);
+
 static void hole_ready(Actor *obj);
 static void hole_next_spot(Actor *obj);
 static void hole_close(Actor *obj);
@@ -84,14 +85,12 @@ static void hero_out_of_hole(Actor *obj);
 
 static void cackletta_holes_create(Actor *obj)
 {
-    Actor *child;
-
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, CACKLETTA_SIDE_RECOVERS, SPRITE_CACKLETTA_SIDE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
 
-        child = actor_spawn_child(obj, SPRITE_HOLE, NULL);
+        Actor *child = actor_spawn_child(obj, SPRITE_HOLE, NULL);
         child->noShadow = 1;
         child->ownDepth = 1;
         child->state = hole_open;
@@ -118,11 +117,6 @@ static void cackletta_holes_create(Actor *obj)
  * out of the way. */
 static void cackletta_holes_watch(Actor *obj)
 {
-    Actor *hole;
-    Actor *other;
-    Sprite *back;
-    s32 heroIn;
-
     if (obj->child == NULL)
     {
         obj->state = NULL;
@@ -143,10 +137,10 @@ static void cackletta_holes_watch(Actor *obj)
     }
 
     /* bit 0: a hero is in the first hole, bit 1: one is in the second */
-    heroIn = 0;
+    s32 heroIn = 0;
 
-    hole = obj->child;
-    back = (Sprite *)hole->work[HOLE_BACK];
+    Actor *hole = obj->child;
+    Sprite *back = (Sprite *)hole->work[HOLE_BACK];
     if (back != NULL)
     {
         u16 heroDepth = hole->target->sprite->depth;
@@ -158,7 +152,7 @@ static void cackletta_holes_watch(Actor *obj)
         heroIn = 1;
     }
 
-    other = obj->child->child;
+    Actor *other = obj->child->child;
     if (other != NULL && other->work[HOLE_BACK] != 0)
     {
         Sprite *otherBack = (Sprite *)other->work[HOLE_BACK];
@@ -223,8 +217,6 @@ static void hole_open(Actor *obj)
 static void hole_wander(Actor *obj)
 {
     s32 i;
-    Sprite *back;
-    u32 frame;
 
     if (obj->target != NULL)
         return;
@@ -233,8 +225,6 @@ static void hole_wander(Actor *obj)
 
     for (i = 0; i < 2; i++)
     {
-        s32 dx16;
-        s32 dy8;
         Actor *hero = &gWorld->slots[SLOT_MARIO + i]->body;
 
         if (hero->side != SIDE_HERO)
@@ -242,18 +232,18 @@ static void hole_wander(Actor *obj)
         if (hero->baseZ < 0)
             continue;
 
-        dx16 = (obj->baseX - hero->baseX) / 16;
-        dy8 = (obj->baseY - hero->baseY) / 8;
+        s32 dx16 = (obj->baseX - hero->baseX) / 16;
+        s32 dy8 = (obj->baseY - hero->baseY) / 8;
         if (dx16 * dx16 + dy8 * dy8 > 160 * 160 || hero->baseZ != 0)
             continue;
 
         if (hero->state == NULL || hero->dh > 0)
             hero->dh = 0;
 
-        back = sprite_create(SPRITE_HOLE_BACK, 0, 2, 1);
+        Sprite *back = sprite_create(SPRITE_HOLE_BACK, 0, 2, 1);
         sprite_show(back);
 
-        frame = obj->sprite->frame + 1;
+        u32 frame = obj->sprite->frame + 1;
         if (frame == obj->sprite->frameCount)
             frame = 0;
         sprite_set_anim(back, 0, frame, NULL, 0);

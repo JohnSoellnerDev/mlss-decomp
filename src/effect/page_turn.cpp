@@ -57,12 +57,10 @@ static void page_turn_task(TaskNode *task);
 /* Puts the pattern of gTileBlock5x2Table on BG2, in palette 8. */
 static void page_turn_load_bg2(void)
 {
-    s32 i;
-
     REG_BUF_BG2CNT = BGCNT_SCREENBASE(30) | BGCNT_CHARBASE(1) | BGCNT_PRIORITY(0);
     REG_BUF_BG2HOFS = 0;
     REG_BUF_BG2VOFS = 8;
-    for (i = 0; i < PAGE_MAP_WORDS; i++)
+    for (s32 i = 0; i < PAGE_MAP_WORDS; i++)
         gWorkBuf->scratch[i] = gTileBlock5x2Table[i] + TWICE(TILEMAP_PALETTE(8));
 
     dma_copy_or_queue(gWorkBuf->scratch, BG_MAP(30), PAGE_MAP_WORDS * sizeof(u32), 32, DMA_NEXT_VBLANK);
@@ -131,43 +129,16 @@ static void page_turn_end_vblank(void)
  * them. */
 static void page_turn_task(TaskNode *task)
 {
-    s32 upperLayers;
-    s32 lowerLayers;
-    s32 speed;
-    s32 angle;
-    s32 sine;
-    s32 cosine;
-    s32 top;
-    s32 rows;
-    s32 upperStep;
-    s32 lowerStep;
-    u32 *dst;
-    u32 hofs0;
-    u32 hofs1;
-    u32 hofs2;
-    u32 hofs3;
-    u32 vofs0;
-    u32 vofs1;
-    u32 vofs2;
-    u32 vofs3;
-    s32 shift;
     s32 line;
-    u32 vofs;
-    OamEntry *oamBase;
-    OamEntry *oam;
-    u32 attr0;
-    u16 flips;
-    s32 half;
     u16 mode;
-    OamEntry *matrix;
 
     gWorld->lineBuffer ^= 1;
-    upperLayers = task->index;
-    lowerLayers = task->index >> 4;
-    speed = task->y;
+    s32 upperLayers = task->index;
+    s32 lowerLayers = task->index >> 4;
+    s32 speed = task->y;
     task->x += speed;
 
-    angle = task->x / ONE_PIXEL;
+    s32 angle = task->x / ONE_PIXEL;
     if ((speed > 0 && angle >= 64) || (speed < 0 && angle <= 0))
     {
         set_irq_callback(IRQ_SLOT_VBLANK, page_turn_end_vblank);
@@ -175,26 +146,27 @@ static void page_turn_task(TaskNode *task)
         return;
     }
 
-    sine = gSineTable[angle & 0xFF] / 64;
-    cosine = gCosineTable[angle & 0xFF] / 64;
-    top = ((0x100 - cosine - sine) * (SCREEN_HEIGHT / 2)) / 256;
-    rows = ((cosine + 0x100 - sine) * (SCREEN_HEIGHT / 2)) / 256;
-    upperStep = DIV(0x100 * 256, cosine) - 0x100;
-    dst = (u32 *)gWorkBuf->lines.scroll[gWorld->lineBuffer];
+    s32 sine = gSineTable[angle & 0xFF] / 64;
+    s32 cosine = gCosineTable[angle & 0xFF] / 64;
+    s32 top = ((0x100 - cosine - sine) * (SCREEN_HEIGHT / 2)) / 256;
+    s32 rows = ((cosine + 0x100 - sine) * (SCREEN_HEIGHT / 2)) / 256;
+    s32 upperStep = DIV(0x100 * 256, cosine) - 0x100;
+    u32 *dst = (u32 *)gWorkBuf->lines.scroll[gWorld->lineBuffer];
 
-    hofs0 = REG_BUF_BG0HOFS;
-    hofs1 = REG_BUF_BG1HOFS;
-    hofs2 = REG_BUF_BG2HOFS;
-    hofs3 = REG_BUF_BG3HOFS;
-    vofs0 = REG_BUF_BG0VOFS;
-    vofs1 = REG_BUF_BG1VOFS;
-    vofs2 = REG_BUF_BG2VOFS;
-    vofs3 = REG_BUF_BG3VOFS;
+    u32 hofs0 = REG_BUF_BG0HOFS;
+    u32 hofs1 = REG_BUF_BG1HOFS;
+    u32 hofs2 = REG_BUF_BG2HOFS;
+    u32 hofs3 = REG_BUF_BG3HOFS;
+    u32 vofs0 = REG_BUF_BG0VOFS;
+    u32 vofs1 = REG_BUF_BG1VOFS;
+    u32 vofs2 = REG_BUF_BG2VOFS;
+    u32 vofs3 = REG_BUF_BG3VOFS;
 
     for (line = 0; line < rows; line++)
     {
-        shift = ((line - top) * upperStep) / 256 - top;
-        vofs = (upperLayers & 1) ? (shift + vofs0) & 0xFFFF : NO_LINE - line;
+        s32 shift = ((line - top) * upperStep) / 256 - top;
+        u32 vofs = (upperLayers & 1) ? (shift + vofs0) & 0xFFFF : NO_LINE - line;
+
         dst[0] = (vofs << 16) | hofs0;
         vofs = (upperLayers & 2) ? (shift + vofs1) & 0xFFFF : NO_LINE - line;
         dst[1] = (vofs << 16) | hofs1;
@@ -206,12 +178,13 @@ static void page_turn_task(TaskNode *task)
         dst += 4;
     }
 
-    lowerStep = DIV(0x100 * 256, sine) - 0x100;
+    s32 lowerStep = DIV(0x100 * 256, sine) - 0x100;
 
     for (; line < SCREEN_HEIGHT; line++)
     {
-        shift = ((line - rows) * lowerStep) / 256 - rows;
-        vofs = (lowerLayers & 1) ? (shift + vofs0) & 0xFFFF : NO_LINE - line;
+        s32 shift = ((line - rows) * lowerStep) / 256 - rows;
+        u32 vofs = (lowerLayers & 1) ? (shift + vofs0) & 0xFFFF : NO_LINE - line;
+
         dst[0] = (vofs << 16) | hofs0;
         vofs = (lowerLayers & 2) ? (shift + vofs1) & 0xFFFF : NO_LINE - line;
         dst[1] = (vofs << 16) | hofs1;
@@ -223,8 +196,8 @@ static void page_turn_task(TaskNode *task)
         dst += 4;
     }
 
-    oamBase = (OamEntry *)gSys.oam[gSys.oamBank];
-    oam = oamBase;
+    OamEntry *oamBase = (OamEntry *)gSys.oam[gSys.oamBank];
+    OamEntry *oam = oamBase;
 
     if (speed > 0)
     {
@@ -262,9 +235,9 @@ static void page_turn_task(TaskNode *task)
         for (k = 127; k >= 0; k--)
         {
             u8 halfSizes[12] = { 4, 8, 16, 32, 4, 4, 8, 16, 8, 16, 16, 32 };
+            s32 half = halfSizes[(oam->attr1.v >> 14) | ((oam->attr0 >> 14) << 2)];
+            u32 attr0 = oam->attr0;
 
-            half = halfSizes[(oam->attr1.v >> 14) | ((oam->attr0 >> 14) << 2)];
-            attr0 = oam->attr0;
             mode = oam->attr0 & OAM_AFFINE_DOUBLE;
 
             if (mode != OAM_HIDDEN)
@@ -279,7 +252,7 @@ static void page_turn_task(TaskNode *task)
                 if (mode != 0)
                 {
                     oam->attr0 = OAM_WITHOUT_Y(attr0) | OAM_Y(y);
-                    matrix = &oamBase[((oam->attr1.v >> 9) & 0x1F) * 4];
+                    OamEntry *matrix = &oamBase[((oam->attr1.v >> 9) & 0x1F) * 4];
                     matrix[3].affine = matrix[3].affine * scale / 256;
                 }
                 else
@@ -287,7 +260,7 @@ static void page_turn_task(TaskNode *task)
                     oam->attr0 = OAM_WITHOUT_Y(attr0) | OAM_Y(y) | OAM_AFFINE_ON;
 
                     /* the matrix for its flips; a flipped one is drawn one pixel to the right */
-                    flips = oam->attr1.v & (OAM_HFLIP | OAM_VFLIP);
+                    u16 flips = oam->attr1.v & (OAM_HFLIP | OAM_VFLIP);
                     oam->attr1.v = (oam->attr1.v & ~(OAM_HFLIP | OAM_VFLIP)) + (flips >> 3) + OAM_MATRIX(28) -
                                    ((flips / OAM_HFLIP) & 1);
                 }
@@ -333,9 +306,9 @@ static void page_turn_task(TaskNode *task)
         for (k = 127; k >= 0; k--)
         {
             u8 halfSizes[12] = { 4, 8, 16, 32, 4, 4, 8, 16, 8, 16, 16, 32 };
+            s32 half = halfSizes[(oam->attr1.v >> 14) | ((oam->attr0 >> 14) << 2)];
+            u32 attr0 = oam->attr0;
 
-            half = halfSizes[(oam->attr1.v >> 14) | ((oam->attr0 >> 14) << 2)];
-            attr0 = oam->attr0;
             mode = oam->attr0 & OAM_AFFINE_DOUBLE;
 
             if (mode != OAM_HIDDEN)
@@ -350,7 +323,7 @@ static void page_turn_task(TaskNode *task)
                 if (mode != 0)
                 {
                     oam->attr0 = OAM_WITHOUT_Y(attr0) | OAM_Y(y);
-                    matrix = &oamBase[((oam->attr1.v >> 9) & 0x1F) * 4];
+                    OamEntry *matrix = &oamBase[((oam->attr1.v >> 9) & 0x1F) * 4];
                     matrix[3].affine = matrix[3].affine * scale / 256;
                 }
                 else
@@ -358,7 +331,7 @@ static void page_turn_task(TaskNode *task)
                     oam->attr0 = OAM_WITHOUT_Y(attr0) | OAM_Y(y) | OAM_AFFINE_ON;
 
                     /* the matrix for its flips; a flipped one is drawn one pixel to the right */
-                    flips = oam->attr1.v & (OAM_HFLIP | OAM_VFLIP);
+                    u16 flips = oam->attr1.v & (OAM_HFLIP | OAM_VFLIP);
                     oam->attr1.v = (oam->attr1.v & ~(OAM_HFLIP | OAM_VFLIP)) + (flips >> 3) + OAM_MATRIX(28) -
                                    ((flips / OAM_HFLIP) & 1);
                 }

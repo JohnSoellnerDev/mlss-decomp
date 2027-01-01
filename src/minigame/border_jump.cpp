@@ -51,6 +51,7 @@ extern const u8 gBorderTurner0PlaceLeftScript[];
 extern const u8 gBorderTurner1PlaceLeftScript[];
 extern const u8 gBorderMarioPlaceRightScript[];
 extern const u8 gBorderLuigiPlaceRightScript[];
+
 extern const u8 gBorderMarioEnterRightScript[];
 extern const u8 gBorderLuigiEnterRightScript[];
 extern const u8 gBorderTurner0PlaceRightScript[];
@@ -71,6 +72,7 @@ extern const u8 gBorderLuigiPracticeScript[];
 extern const u8 gBorderMarioToRopeFromRightScript[];
 extern const u8 gBorderLuigiToRopeFromRightScript[];
 extern const u8 gBorderMarioToRopeFromLeftScript[];
+
 extern const u8 gBorderLuigiToRopeFromLeftScript[];
 extern const u8 gBorderTurner0ToRopeScript[];
 extern const u8 gBorderTurner1ToRopeScript[];
@@ -81,6 +83,7 @@ extern const u8 gBorderLuigiLeaveLeftScript[];
 extern const s8 gBorderSectorFrames[];
 extern const u8 gBorderScoreRecords[];
 extern const u8 gBorderScoreRiseScript[];
+
 extern const void *const gBorderFireworksScripts[];
 extern const void *const gBorderTurner0Patterns[];
 extern const void *const gBorderTurner1Patterns[];
@@ -91,6 +94,7 @@ extern const u8 gBorderTurner0Pattern1[];
 extern const u8 gBorderTurner1Pattern1[];
 extern const u8 gBorderFlagRiseSlowScript[];
 extern const u8 gBorderFlagRiseScript[];
+
 extern const u8 gBorderMarioBackRightScript[];
 extern const u8 gBorderLuigiBackRightScript[];
 extern const u8 gBorderTurner0BackLeftScript[];
@@ -135,11 +139,10 @@ void BorderBro::draw(s32 ropeY)
 /* Shows a turner: the animation for what he does and where he faces, behind the rope or in front of it. */
 static void border_turner_draw(MiniObj *turner)
 {
-    Sprite *sprite;
-    const u8 *directionAnims;
-
     if (turner->anim != turner->prevAnim || turner->frame != turner->prevFrame)
     {
+        Sprite *sprite;
+
         switch (turner->anim)
         {
         case BORDER_TURNER_STAND:
@@ -147,7 +150,7 @@ static void border_turner_draw(MiniObj *turner)
         case BORDER_TURNER_TALK:
         case BORDER_TURNER_SWING:
             sprite = turner->sprite;
-            directionAnims = gBorderDirectionAnims;
+            const u8 *directionAnims = gBorderDirectionAnims;
             sprite_set_anim(sprite, directionAnims[turner->frame] + gBorderTurnerAnims[turner->anim], 0, NULL,
                             0);
 
@@ -177,15 +180,13 @@ BorderDrawTask::~BorderDrawTask() {}
 Rope::Rope(u32 gravity, u32 damping, u32 segmentLength)
 {
     u32 size = rope_routines_end - rope_routines;
-    u8 *code;
-    s32 i;
 
     codeBlock = heap_alloc_block(0, size + 3, "CARM");
-    code = (u8 *)(((u32)codeBlock + 3) & ~3);
+    u8 *code = (u8 *)(((u32)codeBlock + 3) & ~3);
     CpuCopy32(rope_routines, code, size);
     this->code = code;
 
-    for (i = 0; i < ROPE_POINTS; i++)
+    for (s32 i = 0; i < ROPE_POINTS; i++)
     {
         vec3_set(&points[i], 0, 0, 0);
         vec3_set(&velocities[i], 0, 0, 0);
@@ -226,9 +227,8 @@ bool Rope::touches(u32 x, u32 y, u32 z, u32 dist)
 s32 Rope::middle_x()
 {
     s32 sum = 0;
-    s32 i;
 
-    for (i = 0; i < ROPE_POINTS; i++)
+    for (s32 i = 0; i < ROPE_POINTS; i++)
         sum += points[i].x;
     return sum / ROPE_POINTS;
 }
@@ -237,9 +237,8 @@ s32 Rope::middle_x()
 s32 Rope::middle_z()
 {
     s32 sum = 0;
-    s32 i;
 
-    for (i = 0; i < ROPE_POINTS; i++)
+    for (s32 i = 0; i < ROPE_POINTS; i++)
         sum += points[i].z;
     return sum / ROPE_POINTS;
 }
@@ -545,17 +544,13 @@ void BorderJump::run()
  * Mario jumps with A, Luigi with B), whether the rope hits them, and the other objects. */
 void BorderJump::step_objs()
 {
-    s32 ropeX;
-    s32 ropeZ;
-    s32 i;
-    MiniObj *node;
     MiniObj *next;
+    s32 ropeX = rope->middle_x();
+    s32 ropeZ = rope->middle_z();
 
-    ropeX = rope->middle_x();
-    ropeZ = rope->middle_z();
     view->step();
 
-    for (i = 0; i < 2; i++)
+    for (s32 i = 0; i < 2; i++)
     {
         MiniObj *turner = turners[i];
 
@@ -569,7 +564,7 @@ void BorderJump::step_objs()
 
     move_rope();
 
-    for (i = 0; i < 2; i++)
+    for (s32 i = 0; i < 2; i++)
     {
         BorderBro *bro = bros[i];
 
@@ -605,7 +600,7 @@ void BorderJump::step_objs()
         bro->draw(rope->points[ROPE_POINTS / 2].y);
     }
 
-    for (node = objs->head; node != NULL; node = next)
+    for (MiniObj *node = objs->head; node != NULL; node = next)
     {
         next = node->next;
 
@@ -659,11 +654,9 @@ void BorderJump::start_turners(const void *script0, const void *script1)
  * the rope, or the brothers leave. */
 void BorderJump::menu()
 {
-    s32 i;
     DialogSpot spot0;
     u32 flags0;
     DialogSpot spot1;
-    u32 flags1;
 
     step_objs();
 
@@ -681,7 +674,7 @@ void BorderJump::menu()
     spot0.y = turners[0]->sprite->y - 24;
     spot1.x = turners[1]->sprite->x;
     spot1.y = turners[1]->sprite->y - 32;
-    flags1 = 0;
+    u32 flags1 = 0;
 
     switch (step)
     {
@@ -776,7 +769,7 @@ void BorderJump::menu()
 
         window->say(gTextBorderLetYouPass[gSys.lang], spot1.x, spot1.y, flags1);
         turners[1]->start_script(gBorderTurnerTalkScript);
-        for (i = 0; i < 2; i++)
+        for (s32 i = 0; i < 2; i++)
             bros[i]->wait(60);
 
         bros[PARTY_MARIO]->set_script(gBorderMarioYesScript);
@@ -1551,8 +1544,7 @@ void BorderJump::draw_rope()
 {
     Rope *rope;
     s32 camY;
-    s32 x;
-    s32 y;
+    s32 x, y;
     s32 i;
     Vec2 line[2];
 

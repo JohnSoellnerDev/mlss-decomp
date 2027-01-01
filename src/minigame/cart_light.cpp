@@ -14,8 +14,6 @@
 /* Makes the light: full size, 100 pixels above Mario, still off. */
 CartLight::CartLight()
 {
-    s32 row;
-
     scroll.x = 0;
     scroll.y = 0;
     offset.x = 0;
@@ -35,7 +33,7 @@ CartLight::CartLight()
     targetScale = CART_LIGHT_FULL_SCALE;
     rows = new (1, "LINE", 0) u16[CART_LINES];
 
-    for (row = 0; row < SCREEN_HEIGHT; row++)
+    for (s32 row = 0; row < SCREEN_HEIGHT; row++)
         rows[row] = SCREEN_WIDTH - 1;
 }
 
@@ -66,8 +64,6 @@ void CartLight::move_by_keys()
  * every frame, and the darkness inside it follows its size. */
 void CartLight::update(u32 unused)
 {
-    s32 evb;
-
     /* 4 pixels a frame */
     move_by_keys();
 
@@ -89,7 +85,7 @@ void CartLight::update(u32 unused)
                 scale = 0;
         }
 
-        evb = scale / 4096 + 1;
+        s32 evb = scale / 4096 + 1;
         REG_BUF_BLDALPHA = BLDALPHA_BLEND(8, evb);
     }
 }
@@ -131,24 +127,14 @@ void CartLight::follow_mario(Vec2 *mario)
 /* Computes the left and right edge of the light for every line, 0 where it does not reach. */
 void CartLight::build_rows(Vec2 *mario)
 {
-    s32 centerX;
-    s32 centerY;
-    s32 radius;
-    s32 line;
-    s32 dy;
-    s32 halfWidth;
-    s32 left;
-    s32 right;
-    s32 i;
-
-    centerX = (mario->x + offset.x) >> 8;
-    centerY = (mario->y + offset.y) >> 8;
+    s32 centerX = (mario->x + offset.x) >> 8;
+    s32 centerY = (mario->y + offset.y) >> 8;
 
     if (flags & CART_LIGHT_ON)
     {
-        radius = this->radius;
+        s32 radius = this->radius;
 
-        for (line = 0; line < CART_LINES; line++)
+        for (s32 line = 0; line < CART_LINES; line++)
         {
             if (line <= centerY - radius || line >= centerY + radius)
             {
@@ -156,16 +142,16 @@ void CartLight::build_rows(Vec2 *mario)
             }
             else
             {
-                dy = line - centerY;
+                s32 dy = line - centerY;
+                s32 halfWidth = gSqrt(radius * radius - dy * dy);
+                s32 left = centerX - halfWidth;
 
-                halfWidth = gSqrt(radius * radius - dy * dy);
-                left = centerX - halfWidth;
                 if (left <= 0)
                     left = 1;
                 else if (left > SCREEN_WIDTH - 1)
                     left = SCREEN_WIDTH - 1;
 
-                right = centerX + halfWidth;
+                s32 right = centerX + halfWidth;
                 if (right <= 0)
                     right = 1;
                 else if (right > SCREEN_WIDTH - 1)
@@ -177,7 +163,7 @@ void CartLight::build_rows(Vec2 *mario)
     }
     else
     {
-        for (i = 0; i < CART_LINES; i++)
+        for (s32 i = 0; i < CART_LINES; i++)
             rows[i] = 0;
     }
 }
@@ -207,11 +193,8 @@ u32 CartLight::hits(Vec2 *point, Vec2 *mario)
     s32 centreY = mario->y + offset.y;
     s32 dx = point->x - centreX;
     s32 dy = point->y - centreY;
-    s32 radius;
-    s32 dist;
-
-    dist = gSqrt(dx * dx + dy * dy);
-    radius = scale / 256 * this->radius;
+    s32 dist = gSqrt(dx * dx + dy * dy);
+    s32 radius = scale / 256 * this->radius;
     radius = radius * 3 / 4;
     if (dist < radius)
         return 1;

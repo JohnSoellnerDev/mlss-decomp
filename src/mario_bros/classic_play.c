@@ -51,7 +51,6 @@ void mb_draw_bonus_time(void)
     u16 *map = BONUS_TIME_MAP;
     u16 time = gMb.game->bonusTime;
     u16 digits[3];
-    u8 color;
 
     if (time <= 1184 && !(time & 7))
         m4a_song_start(SONG_TIME_TICK);
@@ -79,6 +78,8 @@ void mb_draw_bonus_time(void)
 
     if (!(gMb.frameCounter & 3))
     {
+        u8 color;
+
         color = gMb.game->bonusTimeColor;
         gMb.bgPalette[0x68] = gBonusTimeColors[color][0];
         gMb.bgPalette[0x69] = gBonusTimeColors[color][1];
@@ -102,7 +103,6 @@ void mb_classic_load(void)
     u8 localPlayer = gMb.game->localPlayer;
     u8 *cells;
     u16 *map;
-    u16 *frame;
     const u8 *layout;
     u16 place;
     u16 block;
@@ -253,6 +253,8 @@ void mb_classic_load(void)
 
     if (scene->coins != NULL)
     {
+        u16 *frame;
+
         gMb.game->bonusCoins = gMb.game->targetsLeft;
         gMb.game->bonusTime = 20 * 60;
         if (gMb.level > 14)
@@ -505,7 +507,6 @@ void mb_draw_game_over(struct MbPlayer *player)
     u8 id = player->id;
     u16 overTimer = player->overTimer;
     struct MbSprite sprite;
-    u8 i;
 
     if (id == gMb.game->localPlayer)
     {
@@ -547,6 +548,8 @@ void mb_draw_game_over(struct MbPlayer *player)
 
             if (!(gMb.frameCounter & 0x10) && id == gMb.game->localPlayer)
             {
+                u8 i;
+
                 sprite.y = 120;
                 sprite.palette = 9;
                 sprite.x = 76;
@@ -727,9 +730,6 @@ void mb_draw_continue(struct MbPlayer *player)
 /* Like mb_classic_play while some players have no lives left. */
 void mb_classic_play_on(void)
 {
-    struct MbPlayer *player;
-    u8 i;
-
     if (gMb.game->bonusCoins != 0)
     {
         if (gMb.pause == PAUSE_OFF)
@@ -747,8 +747,12 @@ void mb_classic_play_on(void)
 
     if (gMb.pause == PAUSE_OFF)
     {
+        u8 i;
+
         for (i = 0; i < PLAYER_COUNT; i++)
         {
+            struct MbPlayer *player;
+
             player = gMb.players[i];
             if (player->state == PLAYER_CONTINUE)
                 mb_draw_continue(player);
@@ -779,15 +783,17 @@ void mb_classic_cleared(void)
 {
     u16 duration = 180;
     u16 timer = gMb.game->timer;
-    struct MbPlayer *player;
-    u8 i;
 
     mb_draw_field();
 
     if (gMb.pause == PAUSE_OFF)
     {
+        u8 i;
+
         for (i = 0; i < PLAYER_COUNT; i++)
         {
+            struct MbPlayer *player;
+
             player = gMb.players[i];
 
             if (gMb.game->playersOver & gFigureMaskTable[i])

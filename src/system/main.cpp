@@ -78,9 +78,7 @@ static void sleep_until_key(void);
 void agb_main(void)
 {
     s32 i;
-    u64 *oam;
     void *queue;
-    u32 valid;
 
     REG_WAITCNT = WAITCNT_ROM_FAST;
     if (gResetInfo.bootMode == BOOT_MARIO_BROS)
@@ -111,7 +109,7 @@ void agb_main(void)
     gSys.dmaQueue = queue = new (1, "VBCP", 0) u8[DMA_QUEUE_SIZE];
     CpuFill32(0, queue, DMA_QUEUE_SIZE);
 
-    oam = (u64 *)gSys.oam;
+    u64 *oam = (u64 *)gSys.oam;
     for (i = 256; i != 0; i--)
         *oam++ = OAM_HIDDEN;
 
@@ -142,7 +140,7 @@ void agb_main(void)
         gSys.mt = (Mt19937 *)new (1, "RAND", 0) u8[sizeof(Mt19937)];
 
     mt19937_seed(gSys.mt, 0x49895963);
-    valid = save_init();
+    u32 valid = save_init();
     gSys.saveValid = valid;
     gResetInfo.recordSaved = 0;
 
@@ -204,10 +202,6 @@ void agb_main(void)
    the other OAM buffer, which starts hidden but keeps its affine parameters. */
 void frame_update(void)
 {
-    OamSlot *dst;
-    OamSlot *src;
-    u32 i;
-
     rumble_tick();
     sound_step_fades();
 
@@ -274,9 +268,9 @@ void frame_update(void)
         gSys.oamBank ^= gSys.oamSwap;
         gSys.oamCur = (u16 *)gSys.oam[gSys.oamBank];
 
-        dst = (OamSlot *)gSys.oamCur;
-        src = (OamSlot *)gSys.oam[gSys.oamBank ^ gSys.oamSwap];
-        for (i = 128; i != 0; i--, dst++, src++)
+        OamSlot *dst = (OamSlot *)gSys.oamCur;
+        OamSlot *src = (OamSlot *)gSys.oam[gSys.oamBank ^ gSys.oamSwap];
+        for (u32 i = 128; i != 0; i--, dst++, src++)
         {
             dst->attr01 = OAM_HIDDEN;
             dst->attr2.half = 0;
@@ -322,14 +316,13 @@ static void vblank_irq_callback(void)
 /* Copies the changed palettes that palMask allows to palette RAM. */
 static void flush_palette_blocks(void)
 {
-    u32 dirty;
     u16 *src;
     u16 *dst;
 
     if (gSys.palMask == 0)
         return;
 
-    dirty = (gSys.objPalDirty << 16) | gSys.bgPalDirty;
+    u32 dirty = (gSys.objPalDirty << 16) | gSys.bgPalDirty;
     dirty &= gSys.palMask;
 
     if (gSys.cpuCopy == 0)
@@ -396,14 +389,10 @@ u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 bits, u32 when)
     }
     else
     {
-        DmaQueueEntry *entry;
-        u32 i;
-        u32 is32;
-
         REG_IME = 0;
 
-        entry = gSys.dmaQueue;
-        for (i = DMA_QUEUE_ENTRIES; i != 0; i--, entry++)
+        DmaQueueEntry *entry = gSys.dmaQueue;
+        for (u32 i = DMA_QUEUE_ENTRIES; i != 0; i--, entry++)
         {
             if (entry->dst != NULL)
             {
@@ -420,7 +409,7 @@ u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 bits, u32 when)
             entry->len = len;
             entry->isFill = 0;
 
-            is32 = bits == 32;
+            u32 is32 = bits == 32;
             entry->is32 = is32;
             entry->keep = when;
 
@@ -460,14 +449,10 @@ u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 bits, u32 when)
     }
     else
     {
-        DmaQueueEntry *entry;
-        u32 i;
-        u32 is32;
-
         REG_IME = 0;
 
-        entry = gSys.dmaQueue;
-        for (i = DMA_QUEUE_ENTRIES; i != 0; i--, entry++)
+        DmaQueueEntry *entry = gSys.dmaQueue;
+        for (u32 i = DMA_QUEUE_ENTRIES; i != 0; i--, entry++)
         {
             if (entry->dst != NULL)
             {
@@ -484,7 +469,7 @@ u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 bits, u32 when)
             entry->len = len;
             entry->isFill = 1;
 
-            is32 = bits == 32;
+            u32 is32 = bits == 32;
             entry->is32 = is32;
             entry->keep = when;
 
@@ -507,24 +492,20 @@ u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 bits, u32 when)
 /* Takes the entry for dst out of the DMA queue. */
 u32 dma_cancel_request(void *dst)
 {
-    s32 i;
-    s32 j;
-
-    for (i = 0; i < gSys.dmaCount; i++)
+    for (s32 i = 0; i < gSys.dmaCount; i++)
     {
         if (gSys.dmaQueue[i].dst == dst)
         {
-            DmaQueueEntry *queue;
-
             REG_IME = 0;
 
-            for (j = i + 1; i < gSys.dmaCount - 1; i++, j++)
+            for (s32 j = i + 1; i < gSys.dmaCount - 1; i++, j++)
             {
-                queue = gSys.dmaQueue;
+                DmaQueueEntry *queue = gSys.dmaQueue;
+
                 queue[i] = queue[j];
             }
 
-            queue = gSys.dmaQueue;
+            DmaQueueEntry *queue = gSys.dmaQueue;
             queue[i].src = 0;
             queue[i].dst = NULL;
             gSys.dmaCount--;
@@ -541,8 +522,6 @@ static void dma_queue_drain(void)
 {
     DmaQueueEntry *e;
     s32 i;
-    DmaQueueEntry *p;
-    s32 count;
 
     if (!gSys.cpuCopy)
     {
@@ -613,9 +592,9 @@ static void dma_queue_drain(void)
         }
     }
 
-    count = 0;
+    s32 count = 0;
 
-    p = gSys.dmaQueue;
+    DmaQueueEntry *p = gSys.dmaQueue;
     while (p->dst != NULL)
     {
         p++;
@@ -677,20 +656,18 @@ void copy_shadow_to_io(void)
    settings say and adds forced keys. */
 void poll_keys(void)
 {
-    u16 keys;
     u8 dpad[4];
-    s32 turn;
-    u8 up;
+    u16 keys = gSys.keys[0].held & gSys.keyMask;
 
-    keys = gSys.keys[0].held & gSys.keyMask;
     dpad[PAD_UP] = (keys >> 6) & 1;
     dpad[PAD_RIGHT] = (keys >> 4) & 1;
     dpad[PAD_DOWN] = (keys >> 7) & 1;
     dpad[PAD_LEFT] = (keys >> 5) & 1;
 
-    for (turn = 0; turn < gSys.dpadTurns; turn++)
+    for (s32 turn = 0; turn < gSys.dpadTurns; turn++)
     {
-        up = dpad[PAD_UP];
+        u8 up = dpad[PAD_UP];
+
         dpad[PAD_UP] = dpad[PAD_LEFT];
         dpad[PAD_LEFT] = dpad[PAD_DOWN];
         dpad[PAD_DOWN] = dpad[PAD_RIGHT];
@@ -724,23 +701,18 @@ void poll_keys(void)
    `delay` frames, then every `interval` frames. */
 static void update_key_state(u32 keys, u32 slot)
 {
-    KeyRecord *rec;
-    u32 now;
-    u32 held;
-    u32 fired;
-    u32 i;
-    u32 down;
+    KeyRecord *rec = &gSys.keys[slot];
+    u32 now = (keys << 22) >> 22; /* the 10 key bits */
 
-    rec = &gSys.keys[slot];
-    now = (keys << 22) >> 22; /* the 10 key bits */
     rec->pressed = now & ~rec->held;
     rec->released = rec->held & ~now;
-    fired = 0;
-    held = rec->held;
+    u32 fired = 0;
+    u32 held = rec->held;
 
-    for (i = 0; i < 8; i++)
+    for (u32 i = 0; i < 8; i++)
     {
-        down = gKeyRepeatMaskPairs[i] & now;
+        u32 down = gKeyRepeatMaskPairs[i] & now;
+
         if (down != 0)
         {
             if ((held & down) == 0)
@@ -799,11 +771,9 @@ static void irq_nop(void) {}
 
 void oam_affine_identity_init(void)
 {
-    u16 *oamBuf;
-    s32 i;
+    u16 *oamBuf = (u16 *)gSys.oam[gSys.oamBank];
 
-    oamBuf = (u16 *)gSys.oam[gSys.oamBank];
-    for (i = 32; i != 0; i--, oamBuf += 16)
+    for (s32 i = 32; i != 0; i--, oamBuf += 16)
     {
         oamBuf[3] = 0x100;
         oamBuf[7] = 0;
@@ -815,16 +785,14 @@ void oam_affine_identity_init(void)
 /* Stops the console until L, R and Select are pressed together. KEY_IRQ_ENABLE is not set. */
 static void sleep_until_key(void)
 {
-    u16 dispcnt;
-    u16 ie;
+    u16 dispcnt = REG_BUF_DISPCNT;
 
-    dispcnt = REG_BUF_DISPCNT;
     REG_DISPCNT = DISPCNT_FORCED_BLANK;
     REG_BUF_DISPCNT = REG_DISPCNT;
     REG_KEYCNT = KEY_IRQ_ALL | L_BUTTON | R_BUTTON | SELECT_BUTTON;
 
     REG_IME = 0;
-    ie = REG_IE;
+    u16 ie = REG_IE;
     REG_IE = IRQ_KEYPAD | IRQ_GAMEPAK;
     REG_IF = 0;
     REG_IME = 1;

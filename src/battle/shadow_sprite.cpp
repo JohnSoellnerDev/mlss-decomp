@@ -249,10 +249,8 @@ void ShadowSprite::update_shadow()
 
 void ShadowSprite::place(s32 off_x, s32 off_y)
 {
-    s32 y;
-
     sprite->x = x / ONE_PIXEL - off_x;
-    y = this->y + z;
+    s32 y = this->y + z;
     sprite->y = y / 256 - off_y;
 
     if (shadow != NULL)
@@ -354,9 +352,7 @@ void ShadowSpriteList::clear()
 
 u32 ShadowSpriteList::contains(ShadowSprite *node)
 {
-    ShadowSprite *cur;
-
-    for (cur = head; cur != NULL; cur = cur->next)
+    for (ShadowSprite *cur = head; cur != NULL; cur = cur->next)
     {
         if (cur == node)
             return 1;
@@ -382,9 +378,7 @@ u32 ShadowSpriteList::size()
 
 void ShadowSpriteList::update_all()
 {
-    ShadowSprite *obj;
-
-    for (obj = head; obj != NULL; obj = obj->next)
+    for (ShadowSprite *obj = head; obj != NULL; obj = obj->next)
         obj->update_virtual();
 
     sprites_step_anims();

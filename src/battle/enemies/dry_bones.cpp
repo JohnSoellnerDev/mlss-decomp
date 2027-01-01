@@ -87,17 +87,15 @@ static void dry_bones_toss_head_approach(Actor *obj)
 static void dry_bones_toss_head_release(Actor *obj)
 {
     Sprite *spr = obj->sprite;
-    Actor *child;
 
     if (spr->animDone)
     {
         s32 headSprite = obj->target->part->id == PART_ID_MARIO ? SPRITE_DRY_BONES_HEAD_AT_MARIO
                                                                 : SPRITE_DRY_BONES_HEAD_AT_LUIGI;
-
-        child = actor_spawn(obj->part, headSprite, obj->baseX / ONE_PIXEL - 10, obj->baseY / ONE_PIXEL,
+        Actor *child = actor_spawn(obj->part, headSprite, obj->baseX / ONE_PIXEL - 10, obj->baseY / ONE_PIXEL,
                             obj->baseZ / ONE_PIXEL + 13, spr->flipX, 1);
-        obj->child = child;
 
+        obj->child = child;
         child->shadow = 1;
         child->hitOnce = obj->hitOnce;
         child->skipHurt = obj->skipHurt;
@@ -140,8 +138,7 @@ static void thrown_head_fly(Actor *obj)
     /* The head slows down on its way to the target, turns and is caught by its body. */
     ActorPart *part = obj->part;
     Actor *target = obj->target;
-    s16 stepX;
-    s16 stepY;
+    s16 stepX, stepY;
     s16 stepH;
     s32 heightOffset = 5 * ONE_PIXEL;
 

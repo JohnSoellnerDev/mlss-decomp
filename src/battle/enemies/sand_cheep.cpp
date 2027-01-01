@@ -79,6 +79,7 @@ static void sand_fish_arrive(Actor *obj);
 static void sand_cheep_leap_land(Actor *obj);
 static void sand_cheep_leap_sink(Actor *obj);
 static void sand_cheep_leap_swim_off(Actor *obj);
+
 static void sharkbone_bite_open(Actor *obj);
 static void sharkbone_bite_snap(Actor *obj);
 static void sharkbone_bite_hold(Actor *obj);
@@ -116,20 +117,14 @@ static void sand_fish_approach(Actor *obj)
 /* The leaping fish is an actor of its own; until it lands, the ripple waits off the screen. */
 static void sand_fish_emerge(Actor *obj)
 {
-    Actor *child;
-    s32 deltaX;
-    s32 deltaY;
-    s32 frames;
-    s32 curve;
-
     if (obj->sprite->animDone)
     {
         if (obj->work[PICK_VARIANT] == SAND_FISH_CHEEP)
         {
             effect_spawn_at(EFFECT_SAND_SPRAY, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
                             obj->baseZ / ONE_PIXEL, obj);
-            child = actor_spawn(obj->part, SPRITE_SAND_CHEEP_LEAPS, obj->baseX / ONE_PIXEL,
-                                obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
+            Actor *child = actor_spawn(obj->part, SPRITE_SAND_CHEEP_LEAPS, obj->baseX / ONE_PIXEL,
+                                       obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
             obj->child = child;
 
             child->shadow = 1;
@@ -153,12 +148,12 @@ static void sand_fish_emerge(Actor *obj)
             child->dy = child->baseY / ONE_PIXEL;
             child->dh = child->baseZ / ONE_PIXEL;
 
-            deltaX = child->targetX - child->dx * ONE_PIXEL;
-            deltaY = child->targetY - child->dy * ONE_PIXEL;
-            frames = gSqrt(deltaX * deltaX + deltaY * deltaY) / 307;
+            s32 deltaX = child->targetX - child->dx * ONE_PIXEL;
+            s32 deltaY = child->targetY - child->dy * ONE_PIXEL;
+            s32 frames = gSqrt(deltaX * deltaX + deltaY * deltaY) / 307;
 
             /* height = 48 * ONE_PIXEL - curve * (t - frames / 2)^2 (sand_cheep_leap_fly) */
-            curve = 48 * ONE_PIXEL / ((frames / 2) * (frames / 2));
+            s32 curve = 48 * ONE_PIXEL / ((frames / 2) * (frames / 2));
             if (curve == 1)
                 curve = 2;
 

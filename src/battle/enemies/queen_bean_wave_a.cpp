@@ -23,9 +23,6 @@ static void queen_bean_wave_a_end(Actor *self);
 
 static void queen_bean_wave_a_send(Actor *self)
 {
-    s32 i;
-    Actor *wave;
-
     if (self->sprite->animDone)
     {
         play_sound(SE_THUD, -1);
@@ -34,7 +31,7 @@ static void queen_bean_wave_a_send(Actor *self)
         effect_spawn_at(EFFECT_QUEEN_BEAN_HITS_FAR_ARM, self->baseX / ONE_PIXEL, self->baseY / ONE_PIXEL,
                         self->baseZ / ONE_PIXEL, self);
 
-        wave = actor_spawn(self->part, SPRITE_GROUND_WAVE, self->baseX / ONE_PIXEL - 50,
+        Actor *wave = actor_spawn(self->part, SPRITE_GROUND_WAVE, self->baseX / ONE_PIXEL - 50,
                            self->baseY / ONE_PIXEL, self->baseZ / ONE_PIXEL, 1, 1);
         self->child = wave;
 
@@ -48,7 +45,7 @@ static void queen_bean_wave_a_send(Actor *self)
         wave->targetY = wave->pos.y;
         wave->dx = 0;
 
-        for (i = 0; i < 8; i++)
+        for (s32 i = 0; i < 8; i++)
         {
             SpriteNode *node = sprite_node_alloc(wave->baseX, wave->baseY, wave->baseZ);
 
@@ -63,27 +60,17 @@ static void queen_bean_wave_a_send(Actor *self)
 
 static void queen_bean_wave_a_spread(Actor *self)
 {
-    SpriteNode *node;
-    SpriteNode *prev;
-    Actor *bro;
-    ActorPart *other;
-    s32 radius;
-    s32 i;
-    s32 angle;
-    s32 dx;
-    s32 dy;
-    s32 distance;
-
     self->dx += 25;
     self->work[CIRCLE_RADIUS] += self->dx;
-    radius = self->work[CIRCLE_RADIUS] / ONE_PIXEL;
-    node = &self->pos;
-    prev = node;
-    i = 0;
+    s32 radius = self->work[CIRCLE_RADIUS] / ONE_PIXEL;
+    SpriteNode *node = &self->pos;
+    SpriteNode *prev = node;
+    s32 i = 0;
 
     while (node != NULL)
     {
-        angle = DIV(i * 96, 9) + 80;
+        s32 angle = DIV(i * 96, 9) + 80;
+
         node->x = self->targetX + radius * (gCosineTable[angle & 0xFF] / 64);
         node->y = self->targetY + (radius * (gSineTable[angle & 0xFF] / 64)) / 2;
         if (node->y > 140 * ONE_PIXEL)
@@ -103,18 +90,18 @@ static void queen_bean_wave_a_spread(Actor *self)
         node = node->next;
     }
 
-    bro = self->target;
-    dx = (bro->baseX - self->targetX) / ONE_PIXEL;
+    Actor *bro = self->target;
+    s32 dx = (bro->baseX - self->targetX) / ONE_PIXEL;
 
-    dy = (bro->baseY - self->targetY) / ONE_PIXEL;
-    distance = gSqrt(dx * dx + (dy * 2) * (dy * 2));
+    s32 dy = (bro->baseY - self->targetY) / ONE_PIXEL;
+    s32 distance = gSqrt(dx * dx + (dy * 2) * (dy * 2));
     if (distance - 8 < radius && radius < distance - 8 + 0x10 && bro->baseZ >= 0 &&
         bro->baseZ < 8 * ONE_PIXEL && !bro->hurt)
     {
         enemy_attack_hit(self, bro, FACE_UNKNOWN);
     }
 
-    other = other_active_hero(bro->part);
+    ActorPart *other = other_active_hero(bro->part);
     if (other != NULL)
     {
         bro = &other->body;

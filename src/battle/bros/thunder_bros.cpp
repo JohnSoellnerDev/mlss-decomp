@@ -37,6 +37,7 @@ static void thunder_bros_charge(Actor *self);
 static void thunder_bros_missed_touch(Actor *self);
 static void thunder_bros_missed_hit(Actor *self);
 static void thunder_bros_missed_return(Actor *self);
+
 static void thunder_bros_glow(Actor *self);
 static void thunder_bros_jump_on_mario(Actor *self);
 static void thunder_bros_mario_fall(Actor *self);
@@ -45,6 +46,7 @@ static void thunder_bros_weak_hit(Actor *self);
 static void thunder_bros_weak_hop(Actor *self);
 static void thunder_bros_weak_return(Actor *self);
 static void thunder_bros_high_jump(Actor *self);
+
 static void thunder_bros_high_rise(Actor *self);
 static void thunder_bros_fizzled_hit(Actor *self);
 static void thunder_bros_fizzled_return(Actor *self);
@@ -53,6 +55,7 @@ static void thunder_bros_strike_wait(Actor *self);
 static void thunder_bros_strike_all(Actor *self);
 static void thunder_bros_strike_fall(Actor *self);
 static void thunder_bros_strike_return(Actor *self);
+
 static void thunder_adv_start(Actor *self);
 static void thunder_adv_luigi_lands(Actor *obj);
 static void thunder_adv_wait_mario(Actor *self);
@@ -61,6 +64,7 @@ static void thunder_adv_weak_start(Actor *self);
 static void thunder_adv_weak_hit(Actor *self);
 static void thunder_adv_weak_wait(Actor *self);
 static void thunder_adv_weak_return(Actor *self);
+
 static void thunder_adv_bat(Actor *self);
 static void thunder_adv_bat_wait(Actor *self);
 static void thunder_adv_launch(Actor *self);
@@ -68,6 +72,7 @@ static void thunder_adv_fly(Actor *self);
 static void thunder_adv_toss_rise(Actor *self);
 static void thunder_adv_toss_fly(Actor *self);
 static void thunder_adv_toss_return(Actor *self);
+
 static void thunder_adv_enemy_tossed(Actor *self);
 static void thunder_adv_tossed_land(Actor *self);
 static void thunder_adv_blast(Actor *self);
@@ -81,14 +86,11 @@ static void thunder_adv_blasted_land(Actor *self);
 u32 thunder_bros_start(Actor *self)
 {
     BroStats *stats = gParty->bros - (self->part->id + 1);
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
 
     self->part->damageScale = stats->jumpScale;
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
     luigi->target = target;
 
     mario->target = target;
@@ -165,7 +167,6 @@ static void thunder_bros_wait_mario(Actor *self)
 static void thunder_bros_spark(Actor *self)
 {
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    Actor *spawned;
 
     path_advance_flagged(luigi);
 
@@ -174,7 +175,7 @@ static void thunder_bros_spark(Actor *self)
         play_sound(SE_THUNDER_SPARK, -1);
         HERO_PLAY(luigi, HAND_RAISE, SPRITE_LUIGI_HAND, ANIM_HOLD_LAST);
 
-        spawned = actor_spawn_child(luigi, SPRITE_SPARK, NULL);
+        Actor *spawned = actor_spawn_child(luigi, SPRITE_SPARK, NULL);
         spawned->ownDepth = 1;
         spawned->sprite->depth = luigi->sprite->depth - 3;
         spawned->noShadow = 1;
@@ -197,26 +198,17 @@ static void thunder_bros_spark(Actor *self)
 
 static void thunder_bros_charge(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-    s32 pressStart;
-    s32 pressEnd;
-    s32 perFrame;
-    s32 slowStart;
-    s32 goOnFrom;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
-    pressStart = PATH_END;
-    pressEnd = PATH_END;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    s32 pressStart = PATH_END;
+    s32 pressEnd = PATH_END;
 
     path_advance_flagged(luigi);
-    perFrame = luigi->motionStart;
-    slowStart = pressStart + perFrame * -30;
+    s32 perFrame = luigi->motionStart;
+    s32 slowStart = pressStart + perFrame * -30;
     pressStart += perFrame * -26;
-    goOnFrom = pressStart;
+    s32 goOnFrom = pressStart;
 
     if (luigi->progress < pressEnd)
         luigi->arrived = 0;
@@ -430,18 +422,10 @@ static void thunder_bros_jump_on_mario(Actor *self)
 /* Until Luigi comes down on Mario, A starts the advanced form. */
 static void thunder_bros_mario_fall(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-    s32 pressEnd;
-    s16 perFrame;
-    s32 pressStart;
-    s32 goOnFrom;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
-    pressEnd = PATH_END;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    s32 pressEnd = PATH_END;
 
     path_step(luigi);
     luigi->child->pos.x = luigi->pos.x;
@@ -450,10 +434,12 @@ static void thunder_bros_mario_fall(Actor *self)
 
     if (gWorld->advance != ADVANCE_NONE)
     {
-        perFrame = luigi->motionStart;
+        s32 pressStart;
+        s16 perFrame = luigi->motionStart;
 
         /* both marks lie 26 frames before the end of the path */
-        goOnFrom = pressEnd + perFrame * -26;
+        s32 goOnFrom = pressEnd + perFrame * -26;
+
         pressStart = pressEnd + perFrame * -26;
         pressEnd -= perFrame * 14;
         if (luigi->progress < pressEnd)
@@ -545,27 +531,20 @@ static void thunder_bros_mario_fall(Actor *self)
 
 static void thunder_bros_mario_bounce(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-    s32 pressEnd;
-    s32 perFrame;
-    s32 slowStart;
     s32 pressStart;
     s32 goOnFrom;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
-    pressEnd = PATH_END;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    s32 pressEnd = PATH_END;
 
     path_step(luigi);
     luigi->child->pos.x = luigi->pos.x;
     luigi->child->pos.y = luigi->pos.y;
     luigi->child->pos.z = luigi->pos.z;
 
-    perFrame = luigi->motionStart;
-    slowStart = pressEnd + perFrame * -8;
+    s32 perFrame = luigi->motionStart;
+    s32 slowStart = pressEnd + perFrame * -8;
     goOnFrom = pressStart = pressEnd + perFrame * -4;
     pressEnd += perFrame * 8;
     if (luigi->progress < pressEnd)
@@ -804,18 +783,11 @@ static void thunder_bros_high_jump(Actor *self)
 
 static void thunder_bros_high_rise(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-    s32 perFrame;
-    s32 slowStart;
     s32 pressStart;
-    s32 goOnFrom;
-    s32 pressEnd;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
     path_step(luigi);
     luigi->child->pos.x = luigi->pos.x;
     luigi->child->pos.y = luigi->pos.y;
@@ -832,11 +804,11 @@ static void thunder_bros_high_rise(Actor *self)
         }
     }
 
-    perFrame = luigi->motionStart;
-    slowStart = -(perFrame * 9) + PATH_END;
-    goOnFrom = PATH_END + perFrame * -6;
+    s32 perFrame = luigi->motionStart;
+    s32 slowStart = -(perFrame * 9) + PATH_END;
+    s32 goOnFrom = PATH_END + perFrame * -6;
     pressStart = goOnFrom;
-    pressEnd = perFrame * 10 + PATH_END;
+    s32 pressEnd = perFrame * 10 + PATH_END;
     if (luigi->progress < pressEnd)
         luigi->arrived = 0;
 
@@ -946,7 +918,6 @@ static void thunder_bros_high_rise(Actor *self)
 static void thunder_bros_fizzled_hit(Actor *self)
 {
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    s32 i;
 
     path_accel_step(luigi);
     luigi->child->pos.x = luigi->pos.x;
@@ -965,7 +936,7 @@ static void thunder_bros_fizzled_hit(Actor *self)
             luigi->child->sprite->endMode = ANIM_LOOP;
         }
 
-        for (i = 0; i < 6; i++)
+        for (s32 i = 0; i < 6; i++)
         {
             Actor *targetBody = &gWorld->slots[i]->body;
 
@@ -1044,16 +1015,15 @@ static void thunder_bros_strike_wait(Actor *self)
 static void thunder_bros_strike_all(Actor *self)
 {
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    Actor *target;
-    s32 i;
 
     path_advance_flagged(luigi);
 
     if (luigi->arrived)
     {
-        for (i = 0; i < 6; i++)
+        for (s32 i = 0; i < 6; i++)
         {
-            target = &gWorld->slots[i]->body;
+            Actor *target = &gWorld->slots[i]->body;
+
             if (target->side == SIDE_ENEMY && !target->part->untargetable)
             {
                 luigi->statusArg = 85;
@@ -1120,10 +1090,8 @@ static void thunder_bros_strike_return(Actor *self)
 
 static void thunder_adv_start(Actor *self)
 {
-    Actor *mario;
-
     gWorld->advance = ADVANCE_RUNNING;
-    mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     HERO_GO_TO(mario, mario->aim_x() - 30, mario->aim_y(), 0, 0x300);
 
     HERO_WALK(mario);
@@ -1162,26 +1130,17 @@ static void thunder_adv_wait_mario(Actor *self)
 
 static void thunder_adv_swing(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-    s32 pressStart;
-    s32 pressEnd;
-    s32 perFrame;
-    s32 slowStart;
-    s32 goOnFrom;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
-    pressStart = PATH_END;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    s32 pressStart = PATH_END;
 
     path_advance_flagged(luigi);
-    perFrame = luigi->motionStart;
-    slowStart = pressStart + perFrame * -14;
-    goOnFrom = pressStart + perFrame * -12;
+    s32 perFrame = luigi->motionStart;
+    s32 slowStart = pressStart + perFrame * -14;
+    s32 goOnFrom = pressStart + perFrame * -12;
     pressStart += perFrame * -12;
-    pressEnd = PATH_END;
+    s32 pressEnd = PATH_END;
     if (luigi->progress < pressEnd)
         luigi->arrived = 0;
 
@@ -1399,8 +1358,6 @@ static void thunder_adv_launch(Actor *self)
 {
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     Actor *target = self->target;
-    s32 x;
-    s32 y;
 
     path_advance_flagged(luigi);
 
@@ -1417,9 +1374,10 @@ static void thunder_adv_launch(Actor *self)
 
         if (IN_PLAY(luigi))
         {
-            x = target->baseX / ONE_PIXEL;
+            s32 x = target->baseX / ONE_PIXEL;
+
             x += target->ofsX;
-            y = target->baseY / ONE_PIXEL;
+            s32 y = target->baseY / ONE_PIXEL;
             y += target->ofsY;
             path_set_end(luigi, x, y, 0, -1);
             path_set_speed(luigi, 0x300);
@@ -1432,27 +1390,19 @@ static void thunder_adv_launch(Actor *self)
 
 static void thunder_adv_fly(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-    s32 pressEnd;
-    s32 pressStart;
-    s32 perFrame;
-    s32 slowStart;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
-    pressEnd = PATH_END;
-    pressStart = PATH_END;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    s32 pressEnd = PATH_END;
+    s32 pressStart = PATH_END;
 
     path_step(luigi);
     luigi->child->pos.x = luigi->pos.x;
     luigi->child->pos.y = luigi->pos.y;
     luigi->child->pos.z = luigi->pos.z;
 
-    perFrame = luigi->motionStart;
-    slowStart = pressEnd + perFrame * -4;
+    s32 perFrame = luigi->motionStart;
+    s32 slowStart = pressEnd + perFrame * -4;
     pressEnd += perFrame * 10;
     if (luigi->progress < pressEnd)
         luigi->arrived = 0;
@@ -1601,12 +1551,9 @@ static void thunder_adv_toss_fly(Actor *self)
 
 static void thunder_adv_toss_return(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
     if (luigi->sprite->animDone)
     {
         actor_release(luigi->child);
@@ -1627,7 +1574,6 @@ static void thunder_adv_enemy_tossed(Actor *self)
 {
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     Actor *hitObj = self;
-    ActorPart *part;
 
     if (self->part->tmpl->reaction & AVOIDS_HAMMER)
     {
@@ -1654,10 +1600,8 @@ static void thunder_adv_enemy_tossed(Actor *self)
 
     if (self->part->link != NULL)
     {
-        ActorPart *root;
-
         self->state = NULL;
-        root = self->part;
+        ActorPart *root = self->part;
         while (!(root->tmpl->status & IS_MAIN_PART))
             root = root->link;
 
@@ -1669,7 +1613,8 @@ static void thunder_adv_enemy_tossed(Actor *self)
 
     if (IN_PLAY(self))
     {
-        part = self->part;
+        ActorPart *part = self->part;
+
         path_set_end(self, part->homeX / ONE_PIXEL, part->homeY / ONE_PIXEL, part->homeZ / ONE_PIXEL, -1);
         self->set_peak(self->part->homeZ / ONE_PIXEL + 48);
         path_set_jump_speed(self, 0x600);
@@ -1761,12 +1706,9 @@ static void thunder_adv_blast_land(Actor *self)
 
 static void thunder_adv_blast_return(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
     if (luigi->sprite->animDone)
     {
         play_sound(SE_BRO_HURRY, -1);
@@ -1784,7 +1726,6 @@ static void thunder_adv_enemy_blasted(Actor *self)
 {
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     Actor *hitObj = self;
-    ActorPart *part;
 
     if (self->part->tmpl->reaction & AVOIDS_HAMMER)
     {
@@ -1819,10 +1760,8 @@ static void thunder_adv_enemy_blasted(Actor *self)
 
     if (self->part->link != NULL)
     {
-        ActorPart *walk;
-
         self->state = NULL;
-        walk = self->part;
+        ActorPart *walk = self->part;
         while (!(walk->tmpl->status & IS_MAIN_PART))
             walk = walk->link;
 
@@ -1834,7 +1773,8 @@ static void thunder_adv_enemy_blasted(Actor *self)
 
     if (IN_PLAY(self))
     {
-        part = self->part;
+        ActorPart *part = self->part;
+
         path_set_end(self, part->homeX / ONE_PIXEL, part->homeY / ONE_PIXEL, part->homeZ / ONE_PIXEL, -1);
         self->set_peak(self->part->homeZ / ONE_PIXEL + 64);
         path_set_jump_speed(self, 0x580);

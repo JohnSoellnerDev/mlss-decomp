@@ -55,11 +55,8 @@
 /* Makes the sprites of the battlers, the fixed actors and the pool of actors, all hidden. */
 void battle_create_sprites(void)
 {
-    ActorPart *parts;
-    Actor *objs;
     s32 i;
-
-    parts = gWorkBuf->parts;
+    ActorPart *parts = gWorkBuf->parts;
 
     for (i = 0; i < 8; i++)
     {
@@ -71,7 +68,7 @@ void battle_create_sprites(void)
         sprite_list_remove(sprite);
     }
 
-    objs = gWorkBuf->fixedObjs;
+    Actor *objs = gWorkBuf->fixedObjs;
 
     for (i = 0; i < 8; i++)
     {
@@ -96,19 +93,12 @@ void battle_create_sprites(void)
  * (unpacking, then copying), and sees whether anything is being unpacked. startLine is not used. */
 void battle_update_vram(u8 startLine)
 {
-    u32 dirty;
-    u16 *palDst;
-    u16 *palSrc;
-    DispEntry *upload;
-    s32 state;
-    s32 i;
-
     if (gWorld->fader->fade_state() != PALETTE_FADE_NONE)
     {
         /* the OBJ palettes */
-        dirty = (gSys.palMask >> 16) & gSys.objPalDirty & gWorld->usedPalettes;
-        palDst = OBJ_PALETTE(0);
-        palSrc = &gWorld->fader->palettes[16 * 16];
+        u32 dirty = (gSys.palMask >> 16) & gSys.objPalDirty & gWorld->usedPalettes;
+        u16 *palDst = OBJ_PALETTE(0);
+        u16 *palSrc = &gWorld->fader->palettes[16 * 16];
 
         while (dirty != 0)
         {
@@ -125,10 +115,10 @@ void battle_update_vram(u8 startLine)
 
     gWorld->usedPalettes = 0;
 
-    upload = gWorld->uploadTop;
+    DispEntry *upload = gWorld->uploadTop;
     if (upload != NULL)
     {
-        state = upload->job.state;
+        s32 state = upload->job.state;
 
         if (state != UNPACK_DONE)
         {
@@ -161,7 +151,7 @@ void battle_update_vram(u8 startLine)
 
     gWorld->unpackBusy = 0;
 
-    for (i = 0; i < 32; i++)
+    for (s32 i = 0; i < 32; i++)
     {
         if (gUnpackQueue[i] != NULL)
         {
@@ -183,18 +173,17 @@ bool is_unpacking(void)
 /* Loads the tiles of a sprite, unless they are there. */
 void load_sprite_tiles(u32 key)
 {
-    BlockListEntry *entry;
-    UnpackJob *block;
-
     if (key != 0)
     {
+        BlockListEntry *entry;
+
         for (entry = &gWorkBuf->blocks[47]; entry->id != 0; entry--)
         {
             if (entry->id == key)
                 return;
         }
 
-        block = sprite_load_tiles(0, key, -1, 0);
+        UnpackJob *block = sprite_load_tiles(0, key, -1, 0);
         if (block != NULL)
         {
             if ((u32)block < ROM_START)
@@ -220,20 +209,17 @@ void load_sprite_tile_map(u32 code)
 /* Loads the tile maps of a list: effects up to PRELOAD_GROUPS_END, then sprites up to 0. */
 void load_listed_tile_maps(u16 *list)
 {
-    s32 count;
-    const u16 *group;
-    u16 code;
-
     if (list == NULL)
         return;
 
-    code = *list++;
+    u16 code = *list++;
     if (code == 0)
         return;
 
     while (code != PRELOAD_GROUPS_END)
     {
-        group = fx_script_sprites(&count, code);
+        s32 count;
+        const u16 *group = fx_script_sprites(&count, code);
 
         while (count--)
         {
@@ -260,12 +246,10 @@ void load_listed_tile_maps(u16 *list)
  * being unpacked. */
 bool mark_loaded_tiles(void)
 {
-    BlockListEntry *freeEntry;
-
     if (gWorld->unpackBusy)
         return true;
 
-    freeEntry = &gWorkBuf->blocks[47];
+    BlockListEntry *freeEntry = &gWorkBuf->blocks[47];
     while (freeEntry->id != 0)
         freeEntry--;
 
@@ -277,22 +261,20 @@ bool mark_loaded_tiles(void)
  * were. */
 bool release_sprite_tiles(u32 code)
 {
-    BlockListEntry *entry;
     BlockListEntry *head = gWorld->loadedBlocks;
 
     if (head != NULL)
     {
-        for (entry = head; entry->id != 0; entry--)
+        for (BlockListEntry *entry = head; entry->id != 0; entry--)
         {
             if (entry->id == code)
             {
-                BlockListEntry *prev;
-
                 sprite_block_free(entry->block);
 
                 while (entry->id != 0)
                 {
-                    prev = entry - 1;
+                    BlockListEntry *prev = entry - 1;
+
                     entry->id = prev->id;
                     entry->block = prev->block;
                     entry = prev;
@@ -334,9 +316,7 @@ void release_added_tiles(void)
 void load_effect_tile_maps(u16 code)
 {
     s32 count;
-    const u16 *table;
-
-    table = fx_script_sprites(&count, code);
+    const u16 *table = fx_script_sprites(&count, code);
 
     count--;
     while (count != -1)
@@ -352,12 +332,12 @@ void load_effect_tile_maps(u16 code)
 void load_effect_sprites(u16 code)
 {
     s32 index;
-    u16 id;
     const u16 *table = fx_script_sprites(&index, code);
 
     for (index--; index != -1; index--)
     {
-        id = table[index];
+        u16 id = table[index];
+
         load_sprite_tiles(id);
     }
 }
@@ -367,10 +347,8 @@ void load_effect_sprites(u16 code)
  * negative size means all of it. */
 void queue_tile_upload(u32 mode, void *packed, void *dst, s32 size, void *unpackBuf, u32 srcOffset)
 {
-    DispEntry *entry;
-
     gWorld->uploadTop = gWorld->uploadTop != NULL ? gWorld->uploadTop + 1 : gWorkBuf->uploads;
-    entry = gWorld->uploadTop;
+    DispEntry *entry = gWorld->uploadTop;
     entry->mode = mode;
     entry->dst = dst;
     entry->srcOffset = srcOffset;

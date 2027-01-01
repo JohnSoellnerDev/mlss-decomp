@@ -44,6 +44,7 @@ static void pestnut_wander(Room *room, Enemy *enemy);
 static void pestnut_chase(Room *room, Enemy *enemy);
 static void pestnut_enter_chase(Room *room, Enemy *enemy);
 static void pestnut_start_dash(Room *room, Enemy *enemy, EnemySteps *steps);
+
 static void chuck_guy_start_wander(Room *room, Enemy *enemy, EnemySteps *steps);
 static void chuck_guy_wander(Room *room, Enemy *enemy, EnemySteps *steps);
 static void chuck_guy_notice_wait(Room *room, Enemy *enemy, EnemySteps *steps);
@@ -95,13 +96,11 @@ static void pestnut_start_leave(Room *room, Enemy *enemy, EnemySteps *steps)
         FieldObjWander *wander = &enemy->ai.params.wander;
         const HuntSensor *sensor = enemy->ai.tables[AI_SENSOR];
         Sprite *sprite;
-        u32 move;
-        u16 offset;
 
         enemy->state = OBJ_STATE_TURN_WALK;
-        move = rand_below(4, mt19937_next());
+        u32 move = rand_below(4, mt19937_next());
         sprite = enemy->sprite;
-        offset = move;
+        u16 offset = move;
         sprite->animSpeed = enemy->animSpeed = wander->animSpeed[offset];
 
         enemy->moveSpeed = wander->speed[offset];
@@ -228,15 +227,14 @@ static void pestnut_chase(Room *room, Enemy *enemy)
     FieldObjAi *ai = &enemy->ai;
     u8 broIndex;
     FieldObj *bro;
-    u16 dir;
 
     if (!room->find_able_bro(&broIndex))
         broIndex = room->leader;
 
     bro = *(room->entries + broIndex);
-    dir = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
-              ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
-              : -1;
+    u16 dir = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
+                  ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
+                  : -1;
     if (dir != enemy->dir)
         enemy->set_dir(dir);
 
@@ -447,8 +445,6 @@ static void chuck_guy_start_throw(Room *room, Enemy *enemy, EnemySteps *steps)
     const ChuckGuyParams *params = ai->tables[AI_PARAMS];
     FieldObj *body = enemy->body;
     FieldObj *bro;
-    s32 dx;
-    s32 dy;
 
     enemy->allowsActions = 0;
     body->place(enemy->posX, enemy->posY, (enemy->posZ + enemy->zOffset) + 24 * ONE_PIXEL, 1, 0);
@@ -460,8 +456,8 @@ static void chuck_guy_start_throw(Room *room, Enemy *enemy, EnemySteps *steps)
     }
 
     bro = room->target_bro();
-    dx = bro->posX - enemy->posX;
-    dy = bro->posY - enemy->posY;
+    s32 dx = bro->posX - enemy->posX;
+    s32 dy = bro->posY - enemy->posY;
     enemy->gravity = *(params->jumpGravity + ai->index);
 
     if (abs(dx) > abs(dy))
@@ -498,9 +494,7 @@ static void chuck_guy_throw(Room *room, Enemy *enemy, EnemySteps *steps)
     FieldObj *body = enemy->body;
     s32 targetZ;
     s32 dx;
-    s32 dy;
 
-    u16 speed;
     FieldObj *bro = room->target_bro();
     s32 mirrorX = bro->posX + (bro->posX - enemy->posX);
     s32 mirrorY = bro->posY + (bro->posY - enemy->posY);
@@ -510,9 +504,9 @@ static void chuck_guy_throw(Room *room, Enemy *enemy, EnemySteps *steps)
     else
         targetZ = room->front->posZ + 24 * ONE_PIXEL;
 
-    speed = *(params->chaseSpeed + ai->index);
+    u16 speed = *(params->chaseSpeed + ai->index);
     dx = mirrorX - enemy->posX;
-    dy = mirrorY - enemy->posY;
+    s32 dy = mirrorY - enemy->posY;
     enemy_start_move_xyz(body, mirrorX, mirrorY, targetZ, speed, relative);
 
     if (abs(dx) > abs(dy))
@@ -544,7 +538,6 @@ static void chuck_guy_fly_body(Room *room, Enemy *enemy, EnemySteps *steps)
     const ChuckGuyParams *params = ai->tables[AI_PARAMS];
     FieldObj *body = enemy->body;
     u8 hit;
-    u8 i;
 
     if (enemy->sprite->animDone)
         enemy->state = OBJ_STATE_STILL;
@@ -557,7 +550,7 @@ static void chuck_guy_fly_body(Room *room, Enemy *enemy, EnemySteps *steps)
 
     if (room->rockCount != 0)
     {
-        for (i = room->rockStart; i < room->rockStart + room->rockCount; i++)
+        for (u8 i = room->rockStart; i < room->rockStart + room->rockCount; i++)
         {
             FieldObj *other = *(room->entries + i);
 

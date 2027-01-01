@@ -62,6 +62,7 @@ static void oucher_glass_fist_start(Actor *obj);
 static void oucher_glass_fist_raise(Actor *obj);
 static void oucher_glass_drop_wait(Actor *obj);
 static void oucher_glass_fist_wait(Actor *obj);
+
 static void glass_drop_fall(Actor *obj);
 static s32 glass_drop_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
 static void glass_drop_burst(Actor *obj);
@@ -221,13 +222,10 @@ static void oucher_glass_fist_wait(Actor *obj)
 /* The path is a parabola in x. */
 static void glass_drop_fall(Actor *obj)
 {
-    s32 dxPx;
-    s32 drop;
-
     obj->sprite->rotation += 0x200;
     obj->pos.x -= 0xE6;
-    dxPx = (obj->pos.x - obj->targetX) / ONE_PIXEL;
-    drop = (dxPx * dxPx) * 17;
+    s32 dxPx = (obj->pos.x - obj->targetX) / ONE_PIXEL;
+    s32 drop = (dxPx * dxPx) * 17;
     obj->pos.z = obj->targetZ - drop;
 
     if (obj->pos.z < 8 * ONE_PIXEL)

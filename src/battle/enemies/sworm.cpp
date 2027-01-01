@@ -51,6 +51,7 @@ static void sworm_home_rise(Actor *obj);
 static void sworm_home_stand(Actor *obj);
 static void sworm_bite_surface(Actor *obj);
 static void sworm_bite_surfaced(Actor *obj);
+
 static void sworm_bite_rise(Actor *obj);
 static void sworm_bite_risen(Actor *obj);
 static void sworm_bite_stand(Actor *obj);
@@ -59,6 +60,7 @@ static void sworm_bite_reared_up(Actor *obj);
 static void sworm_bite_snap(Actor *obj);
 static void sworm_bite_snapped(Actor *obj);
 static void sworm_bite_end(Actor *obj);
+
 static s32 sworm_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
 static void sworm_ambush_surface(Actor *obj);
 static void sworm_ambush_surfaced(Actor *obj);

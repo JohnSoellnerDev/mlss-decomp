@@ -74,10 +74,12 @@ static void number_popup_rest_right(TaskNode *task);
 static TaskNode *number_popup_left(u32 value, s32 x, s32 y, s32 z, s32 kind);
 static void number_popup_fly_left(TaskNode *task);
 static void number_popup_rest_left(TaskNode *task);
+
 static void oam_nodes_copy_affine(OamNode *row, u32 count, u32 layer);
 static void number_popup_wait_right(TaskNode *task);
 static void number_popup_wait_left(TaskNode *task);
 static void heal_popup_wait(TaskNode *task);
+
 static void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred);
 static void raster_frame_nop(RasterNode *node);
 static void raster_irq_vcount(void);
@@ -93,7 +95,6 @@ static void hero_dropped_start(Actor *obj);
 void battle_update_sprites(void)
 {
     s32 i;
-    Actor *node;
 
     gWorld->pressOpen &= ~gWorld->pressDone;
     gWorld->pressDone = 0;
@@ -264,10 +265,9 @@ void battle_update_sprites(void)
         dst->sprite->animSpeed = src->sprite->animSpeed;
     }
 
-    for (node = gWorld->layers; node != NULL; node = node->next)
+    for (Actor *node = gWorld->layers; node != NULL; node = node->next)
     {
         Sprite *spr;
-        ActorPart *hero;
 
         node->baseX = node->pos.x;
         node->baseY = node->pos.y;
@@ -293,20 +293,16 @@ void battle_update_sprites(void)
             continue;
 
         gWorld->battleMap->place_actor_sprite(node);
-        hero = node->part;
+        ActorPart *hero = node->part;
         if (hero == NULL || &hero->body != node || hero->id < 0)
             continue;
 
         if (hero->status & STATUS_DOWN)
         {
-            const s16 *step;
-            s32 frame;
             Actor *child;
-            ActorPart *ring;
+            const s16 *step = gDownShakeSteps;
+            s32 frame = hero->shakeFrame++;
 
-            step = gDownShakeSteps;
-
-            frame = hero->shakeFrame++;
             while (step[2] < frame)
             {
                 step += 3;
@@ -334,7 +330,7 @@ void battle_update_sprites(void)
 
             if (hero->link != NULL)
             {
-                for (ring = hero->link; ring != hero; ring = ring->link)
+                for (ActorPart *ring = hero->link; ring != hero; ring = ring->link)
                 {
                     ring->body.sprite->x += step[0];
                     ring->body.sprite->y += step[1];
@@ -362,11 +358,6 @@ void battle_update_sprites(void)
 void hammer_sprites_set_colour(void)
 {
     u32 level;
-    s32 i;
-    Sprite *obj;
-    u32 bit;
-    u16 *pal;
-    ActorPart *hero;
 
     /* The hammers the bros have: 0 none, 1 normal, 2 super, 3 ultra. */
     if (!test_flag(gGameVars->roomFlags, NULL, FLAG_ULTRA_HAMMERS))
@@ -384,20 +375,21 @@ void hammer_sprites_set_colour(void)
     if (level == 0)
         return;
 
-    for (i = 0; i < 2; i++)
+    for (s32 i = 0; i < 2; i++)
     {
-        obj = gWorld->hammerSprites[i];
+        Sprite *obj = gWorld->hammerSprites[i];
+
         if (obj == NULL || obj->palReady != 0)
             continue;
 
         gWorld->hammerSprites[i] = NULL;
-        bit = 0;
+        u32 bit = 0;
         while (((obj->palMask >> bit) & 1) == 0)
             bit++;
 
-        pal = OBJ_PALETTE(bit);
+        u16 *pal = OBJ_PALETTE(bit);
 
-        hero = gWorld->slots[SLOT_MARIO];
+        ActorPart *hero = gWorld->slots[SLOT_MARIO];
         if (hero->body.sprite != obj)
         {
             hero = gWorld->slots[SLOT_LUIGI];
@@ -451,16 +443,11 @@ void hammer_sprites_set_colour(void)
  * task ends when its time is up; a negative time waits for the end of the animation. */
 void model_tasks_step(void)
 {
-    TaskNode *task;
-    Sprite *sprite;
-
-    for (task = gWorld->modelTasks; task != NULL; task = task->next)
+    for (TaskNode *task = gWorld->modelTasks; task != NULL; task = task->next)
     {
-        s16 timer;
+        Sprite *sprite = task->obj;
+        s16 timer = --task->timer;
 
-        sprite = task->obj;
-
-        timer = --task->timer;
         if (timer != 0)
         {
             if (timer >= 0 || !sprite->animDone)
@@ -491,12 +478,6 @@ void model_tasks_step(void)
 ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 flipX, s32 keep)
 {
     ActorPart *part;
-    BroStats *stats;
-    const PartTemplate *tmpl;
-    PartSetup *heroSetup;
-    PartSetup *setup;
-    s16 sum;
-    s32 i;
 
     part = gWorld->slots[slot];
     gWorld->savedPart.sprite = part->sprite;
@@ -521,6 +502,8 @@ ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 flipX, 
 
     if (id < 0)
     {
+        PartSetup *heroSetup;
+        BroStats *stats;
         Sprite *sprite;
 
         if (id == -2)
@@ -590,8 +573,8 @@ ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 flipX, 
     {
         part->body.next = gWorld->layers;
         gWorld->layers = &part->body;
-        tmpl = &gPartTemplates[id];
-        setup = tmpl->setup;
+        const PartTemplate *tmpl = &gPartTemplates[id];
+        PartSetup *setup = tmpl->setup;
 
         part->body.side = SIDE_ENEMY;
         part->body.drawDepth = setup->drawDepth;
@@ -604,8 +587,8 @@ ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 flipX, 
         part->speed = tmpl->speed;
         part->def = tmpl->def;
 
-        sum = 0;
-        for (i = part->level - 1; i >= 0; i--)
+        s16 sum = 0;
+        for (s32 i = part->level - 1; i >= 0; i--)
             sum += gLevelExpTable[0][i].inc[4] + gLevelExpTable[1][i].inc[4];
         part->stache = sum / 2;
 
@@ -709,14 +692,12 @@ void part_release(ActorPart *part)
 {
     if (part != NULL)
     {
-        Actor *child;
-
         if (part->body.side == SIDE_HERO)
             gWorld->heroesLeft--;
         else if (part->body.side == SIDE_ENEMY)
             gWorld->enemiesLeft--;
 
-        for (child = &part->body; child != NULL; child = child->child)
+        for (Actor *child = &part->body; child != NULL; child = child->child)
             contact_list_remove(child);
 
         gWorld->cur->set_enemies_left(gWorld->enemiesLeft);
@@ -732,7 +713,6 @@ void part_release(ActorPart *part)
 ActorPart *place_part_by_layout(s32 slot, s32 id, s32 countBeaten)
 {
     ActorPart *old = gWorld->slots[slot];
-    const BattlePlace *place;
 
     if (old == NULL)
         return NULL;
@@ -743,7 +723,7 @@ ActorPart *place_part_by_layout(s32 slot, s32 id, s32 countBeaten)
         gWorld->coinGain += old->tmpl->coins;
     }
 
-    place = &gBattleLayouts[gWorld->pickedBattle->layout][slot];
+    const BattlePlace *place = &gBattleLayouts[gWorld->pickedBattle->layout][slot];
     return place_part_in_slot(slot, id, place->x, place->y, place->z, place->flipX, 0);
 }
 
@@ -751,13 +731,8 @@ ActorPart *place_part_by_layout(s32 slot, s32 id, s32 countBeaten)
  * one already. */
 static void sprite_palette_anim_start(TaskNode *task)
 {
-    Sprite *sprite;
-    u32 anim;
-    s32 palIndex;
-    s32 i;
-    s32 freeSlot;
+    Sprite *sprite = task->obj;
 
-    sprite = task->obj;
     if (sprite->hidden)
     {
         task->fn = NULL;
@@ -775,12 +750,12 @@ static void sprite_palette_anim_start(TaskNode *task)
         return;
     }
 
-    anim = gWorld->fader->anim_find(sprite->spriteId | ((sprite->bank + 1) << 12));
-    palIndex = 0;
+    u32 anim = gWorld->fader->anim_find(sprite->spriteId | ((sprite->bank + 1) << 12));
+    s32 palIndex = 0;
     while (!(sprite->palMask & (1 << palIndex)))
         palIndex++;
 
-    for (i = 0; i <= 7; i++)
+    for (s32 i = 0; i <= 7; i++)
     {
         bool unused = !(gWorld->paletteAnims & (1 << i));
 
@@ -791,7 +766,7 @@ static void sprite_palette_anim_start(TaskNode *task)
         }
     }
 
-    freeSlot = 0;
+    s32 freeSlot = 0;
     while (gWorld->paletteAnims & (1 << freeSlot))
         freeSlot++;
 
@@ -803,13 +778,8 @@ static void sprite_palette_anim_start(TaskNode *task)
 /* The same with the animation in task->data, which takes the place of one that runs. */
 void sprite_palette_anim_replace(TaskNode *task)
 {
-    Sprite *sprite;
-    u32 key;
-    s32 palIndex;
-    s32 i;
-    s32 freeSlot;
+    Sprite *sprite = task->obj;
 
-    sprite = task->obj;
     if (sprite->hidden)
     {
         task->fn = NULL;
@@ -827,12 +797,12 @@ void sprite_palette_anim_replace(TaskNode *task)
         return;
     }
 
-    key = task->paletteAnim;
-    palIndex = 0;
+    u32 key = task->paletteAnim;
+    s32 palIndex = 0;
     while (!(sprite->palMask & (1 << palIndex)))
         palIndex++;
 
-    for (i = 0; i <= 7; i++)
+    for (s32 i = 0; i <= 7; i++)
     {
         bool unused = !(gWorld->paletteAnims & (1 << i));
 
@@ -845,7 +815,7 @@ void sprite_palette_anim_replace(TaskNode *task)
         }
     }
 
-    freeSlot = 0;
+    s32 freeSlot = 0;
     while (gWorld->paletteAnims & (1 << freeSlot))
         freeSlot++;
 
@@ -865,9 +835,7 @@ void sprite_palette_anim_stop(Sprite *sprite, s32 restore)
     {
         if ((mask & 1) == 1)
         {
-            s32 slot;
-
-            for (slot = 0; slot <= 7; slot++)
+            for (s32 slot = 0; slot <= 7; slot++)
             {
                 if (gWorld->fader->slots[slot].row == bitIndex && gWorld->fader->slots[slot].state != 0)
                 {
@@ -886,16 +854,13 @@ void sprite_palette_anim_stop(Sprite *sprite, s32 restore)
 void run_task_list(TaskNode **list)
 {
     /* Runs every task of a list in order. The nodes whose fn is NULL afterwards go back to the pool. */
-    TaskNode *prev;
-    TaskNode *node;
-    TaskNode *next;
+    TaskNode *prev = NULL;
+    TaskNode *node = *list;
 
-    prev = NULL;
-
-    node = *list;
     while (node != NULL)
     {
-        next = node->next;
+        TaskNode *next = node->next;
+
         if (node->fn != NULL)
             node->fn(node);
 
@@ -991,10 +956,6 @@ void sprite_show(Sprite *sprite)
     {
         u16 oldMask = sprite->palMask;
         u32 slotBits = sprite->palReady;
-        u16 code;
-        u16 found;
-        Sprite *other;
-        TaskNode *task;
         void (*taskFn)(TaskNode *);
 
         sprite_turn_on(sprite);
@@ -1006,7 +967,7 @@ void sprite_show(Sprite *sprite)
             gWorld->usedPalettes |= sprite->palMask;
         }
 
-        code = sprite->paletteId;
+        u16 code = sprite->paletteId;
         if ((code | ((sprite->bank + 1) << 12)) == SPRITE_MARIO ||
             (code | ((sprite->bank + 1) << 12)) == SPRITE_MARIO + 1)
         {
@@ -1017,11 +978,12 @@ void sprite_show(Sprite *sprite)
         }
         else
         {
-            found = gWorld->fader->anim_find(sprite->spriteId | ((sprite->bank + 1) << 12));
+            u16 found = gWorld->fader->anim_find(sprite->spriteId | ((sprite->bank + 1) << 12));
+
             if (found == NO_PALETTE_ANIM)
                 return;
 
-            for (other = gActiveObjList->first; other != NULL; other = other->next)
+            for (Sprite *other = gActiveObjList->first; other != NULL; other = other->next)
             {
                 if (!other->hidden && other != sprite && other->palMask == sprite->palMask &&
                     other->palReady != 0)
@@ -1031,7 +993,7 @@ void sprite_show(Sprite *sprite)
             }
 
             taskFn = sprite_palette_anim_start;
-            task = late_task_add(taskFn, sprite);
+            TaskNode *task = late_task_add(taskFn, sprite);
         }
     }
     else
@@ -1049,9 +1011,6 @@ void sprite_show(Sprite *sprite)
 /* Hides a sprite and gives its palettes back, with their animation, when no other sprite uses them. */
 static void sprite_release_palettes(Sprite *rec)
 {
-    u16 mask;
-    s32 firstSlot;
-    Sprite *other;
     s32 i;
 
     if (rec == NULL)
@@ -1059,11 +1018,11 @@ static void sprite_release_palettes(Sprite *rec)
     if (rec->hidden)
         return;
 
-    mask = rec->palMask;
+    u16 mask = rec->palMask;
     if (mask == 0)
         return;
 
-    firstSlot = 0;
+    s32 firstSlot = 0;
 
     while (!(mask & 1))
     {
@@ -1073,7 +1032,7 @@ static void sprite_release_palettes(Sprite *rec)
 
     if (rec->ownPalette)
     {
-        for (other = gActiveObjList->first; other != NULL; other = other->next)
+        for (Sprite *other = gActiveObjList->first; other != NULL; other = other->next)
         {
             if (!other->hidden && other != rec && (other->palMask & (1 << firstSlot)))
             {
@@ -1105,7 +1064,7 @@ static void sprite_release_palettes(Sprite *rec)
     {
         if (gWorld->fader->slots[i].row == firstSlot && gWorld->fader->slots[i].state != 0)
         {
-            for (other = gActiveObjList->first;; other = other->next)
+            for (Sprite *other = gActiveObjList->first;; other = other->next)
             {
                 if (other == NULL)
                 {
@@ -1150,10 +1109,8 @@ static void actor_motion_task(TaskNode *task)
 /* Lets a task move the actor until it has arrived and landed. */
 void actor_start_motion_task(Actor *obj)
 {
-    TaskNode *task;
-
     obj->taskMoves = 1;
-    task = task_list_add(&gWorld->lateTasks, actor_motion_task);
+    TaskNode *task = task_list_add(&gWorld->lateTasks, actor_motion_task);
     task->obj = obj;
 }
 
@@ -1167,14 +1124,13 @@ void part_leave_ring(ActorPart *head)
         if (first != NULL)
         {
             ActorPart *node = first;
-            ActorPart *next;
 
             for (;;)
             {
                 if (node->body.sprite == head->sprite)
                     node->body.sprite = node->sprite;
 
-                next = node->link;
+                ActorPart *next = node->link;
                 if (next == head)
                     break;
 
@@ -1195,7 +1151,6 @@ void part_rings_join(ActorPart *head_a, ActorPart *head_b)
 {
     ActorPart *next_a = head_a->link;
     ActorPart *link_b = head_b->link;
-    ActorPart *node;
 
     if (next_a == NULL || link_b == NULL)
     {
@@ -1208,7 +1163,7 @@ void part_rings_join(ActorPart *head_a, ActorPart *head_b)
         head_a->link = link_b;
     }
 
-    node = head_a;
+    ActorPart *node = head_a;
 
     for (;;)
     {
@@ -1231,9 +1186,8 @@ u32 count_targets_on_side(u32 side)
 {
     u32 count = 0;
     ActorPart **slots = gWorld->slots;
-    s32 i;
 
-    for (i = 0; i < 8; i++)
+    for (s32 i = 0; i < 8; i++)
     {
         ActorPart *part = slots[i];
 
@@ -1251,13 +1205,13 @@ s32 find_enemy_slot(s32 id)
     s32 i = 0;
     const BattleEnemy *enemies = world->pickedBattle->enemies;
     ActorPart **parts = world->slots;
-    ActorPart *part;
 
     for (; i < 6; i++)
     {
         if (enemies[i].gfx >= 0 && enemies[i].gfx <= 2)
         {
-            part = parts[i];
+            ActorPart *part = parts[i];
+
             if (part->body.sprite->hidden)
             {
                 if (id < 0)
@@ -1311,14 +1265,13 @@ void hidden_sprite_set_id(Sprite *obj, u32 spriteId)
  * one, and shows sprite spriteId, if that is not 0. flipX mirrors it. */
 Actor *actor_spawn(ActorPart *parent, u16 spriteId, s32 x, s32 y, s32 z, u32 flipX, u32 extra)
 {
-    Sprite *sprite;
     Actor *actor;
 
     actor = gWorkBuf->objPool;
     while (actor->side != SIDE_NONE)
         actor++;
 
-    sprite = actor->sprite;
+    Sprite *sprite = actor->sprite;
     gMemFill(0, actor, sizeof(Actor));
     actor->sprite = sprite;
     actor->part = parent;
@@ -1392,7 +1345,6 @@ Actor *actor_spawn_child(Actor *src, u16 spriteId, Actor *at)
 Actor *fixed_actor_init(s32 slot, u32 height)
 {
     Actor *actor;
-    Sprite *sprite;
 
     if (slot <= FIXED_ACTOR_FIRST - 1)
         return NULL;
@@ -1403,7 +1355,7 @@ Actor *fixed_actor_init(s32 slot, u32 height)
     if (actor->side == SIDE_OUT)
         return NULL;
 
-    sprite = actor->sprite;
+    Sprite *sprite = actor->sprite;
     gMemFill(0, actor, sizeof(Actor));
     actor->sprite = sprite;
     actor->next = gWorld->layers;
@@ -1435,9 +1387,6 @@ void sprite_hide(void *obj)
 /* Gives an actor back, with everything that is attached to it. onEnd is called first. */
 void actor_release(Actor *actor)
 {
-    SpriteNode *node;
-    Sprite *sprite;
-
     if (actor != NULL)
     {
         actor->hold = 0;
@@ -1477,7 +1426,7 @@ void actor_release(Actor *actor)
             }
         }
 
-        node = actor->pos.next;
+        SpriteNode *node = actor->pos.next;
         while (node != NULL)
             node = sprite_node_release(node);
 
@@ -1487,7 +1436,7 @@ void actor_release(Actor *actor)
             actor->node = NULL;
         }
 
-        sprite = actor->sprite;
+        Sprite *sprite = actor->sprite;
         sprite->animSpeed = 16;
         sprite->scaleX = 0x100;
         sprite->scaleY = 0x100;
@@ -1539,28 +1488,19 @@ void actor_release(Actor *actor)
 /* Draws the actors that show their sprite several times: once at each point of their draw node's chain. */
 void draw_nodes_step(void)
 {
-    DrawNode *prev;
-    DrawNode *node;
     DrawNode *next;
-    SpriteNode *child;
-    Sprite *sprite;
-    u32 oamLayer;
-    u32 oamCount;
-    u32 anyPlaced;
-    u16 oamAttr;
-    s32 x;
-    s32 y;
-    s32 z;
-    OamNode *oam;
+    DrawNode *prev = NULL;
+    u32 oamLayer = gWorld->affineNext;
 
-    prev = NULL;
-    oamLayer = gWorld->affineNext;
-
-    for (node = gWorld->nodeUsed; node != NULL; node = next)
+    for (DrawNode *node = gWorld->nodeUsed; node != NULL; node = next)
     {
+        OamNode *oam;
+        u32 anyPlaced;
+        u32 oamCount;
+
         next = node->next;
 
-        sprite = node->sprite;
+        Sprite *sprite = node->sprite;
         if (sprite != NULL)
         {
             prev = node;
@@ -1594,16 +1534,16 @@ void draw_nodes_step(void)
             oam_nodes_copy(oam, oamCount);
         }
 
-        for (child = node->chain; child != NULL; child = child->next)
+        for (SpriteNode *child = node->chain; child != NULL; child = child->next)
         {
             if (child->hidden)
                 continue;
 
-            x = child->x / ONE_PIXEL;
-            y = child->y / ONE_PIXEL;
-            z = child->z / ONE_PIXEL;
+            s32 x = child->x / ONE_PIXEL;
+            s32 y = child->y / ONE_PIXEL;
+            s32 z = child->z / ONE_PIXEL;
             gWorld->battleMap->world_to_screen(&x, &y, &z, 0);
-            oamAttr = child->mode << 10;
+            u16 oamAttr = child->mode << 10;
             oam_rows_draw(&oam, oamCount, x, y, z << 14, oamAttr, child->flip);
 
             if (!anyPlaced)
@@ -1624,13 +1564,12 @@ void draw_nodes_step(void)
  * their key without the priority. */
 void oam_rows_draw(OamNode **cursor, u32 count, s32 x, s32 y, u32 zBits, u16 attr0, u32 flipX)
 {
-    u16 *row;
     u16 coord;
 
     if (x < -64 || y < -64 || x > SCREEN_WIDTH + 64 || y > SCREEN_HEIGHT + 64)
         return;
 
-    row = gWorkBuf->oamRows[0];
+    u16 *row = gWorkBuf->oamRows[0];
 
     if (flipX == 0)
     {
@@ -1656,12 +1595,10 @@ void oam_rows_draw(OamNode **cursor, u32 count, s32 x, s32 y, u32 zBits, u16 att
         while (count-- != 0)
         {
             u16 *attrs = &(*cursor)->attr0;
-            OamNode *node;
-            u32 affine;
 
             coord = OAM_Y(*row++ + y);
-            affine = *row & OAM_AFFINE_ON;
-            node = *cursor;
+            u32 affine = *row & OAM_AFFINE_ON;
+            OamNode *node = *cursor;
 
             if (affine)
             {
@@ -1690,29 +1627,13 @@ void oam_rows_draw(OamNode **cursor, u32 count, s32 x, s32 y, u32 zBits, u16 att
 u16 *shadows_draw(u16 *oam)
 {
     u16 *out = oam;
-    u32 level;
-    Actor *obj;
-    DrawNode *kids;
-    SpriteNode *child;
-    u16 *frame;
-    s32 screenX;
-    s32 screenY;
-    s32 screenZ;
-    s32 entryX;
-    s32 entryY;
-    s32 entryZ;
-    s32 scale;
-    s32 quadCount;
-    s32 offX;
-    s32 offY;
-    OamAffineParams *affine;
 
     if (gWorld->phase == BATTLE_PHASE_SETUP)
         return out;
 
-    level = gWorld->affineNext;
+    u32 level = gWorld->affineNext;
 
-    for (obj = gWorld->layers; obj != NULL; obj = obj->next)
+    for (Actor *obj = gWorld->layers; obj != NULL; obj = obj->next)
     {
         if (obj->sprite == NULL)
             continue;
@@ -1721,23 +1642,20 @@ u16 *shadows_draw(u16 *oam)
         if (obj->noShadow)
             continue;
 
-        kids = obj->node;
+        DrawNode *kids = obj->node;
         if (kids != NULL)
         {
             if (kids->noShadow)
                 continue;
 
-            for (child = kids->chain; child != NULL; child = child->next)
+            for (SpriteNode *child = kids->chain; child != NULL; child = child->next)
             {
-                u16 *src;
-                s32 left;
-
                 if (child->z < 0)
                     continue;
 
-                screenX = child->x / ONE_PIXEL;
-                screenY = child->y / ONE_PIXEL;
-                screenZ = 0;
+                s32 screenX = child->x / ONE_PIXEL;
+                s32 screenY = child->y / ONE_PIXEL;
+                s32 screenZ = 0;
                 gWorld->battleMap->world_to_screen(&screenX, &screenY, &screenZ, 0);
 
                 if (screenX < -64 || screenY < -64 || screenX > SCREEN_WIDTH + 64 ||
@@ -1746,8 +1664,8 @@ u16 *shadows_draw(u16 *oam)
                     continue;
                 }
 
-                src = gWorld->shadows[obj->shadow];
-                left = *src++;
+                u16 *src = gWorld->shadows[obj->shadow];
+                s32 left = *src++;
                 for (left--; left != -1; left--)
                 {
                     u16 place = OAM_Y(src[0] + screenY);
@@ -1767,16 +1685,16 @@ u16 *shadows_draw(u16 *oam)
         if (obj->baseZ < 0)
             continue;
 
-        entryX = obj->baseX / ONE_PIXEL + obj->biasX;
-        entryY = obj->baseY / ONE_PIXEL;
-        entryZ = 0;
+        s32 entryX = obj->baseX / ONE_PIXEL + obj->biasX;
+        s32 entryY = obj->baseY / ONE_PIXEL;
+        s32 entryZ = 0;
         gWorld->battleMap->world_to_screen(&entryX, &entryY, &entryZ, 0);
 
         if (entryX < -64 || entryY < -64 || entryX > SCREEN_WIDTH + 64 || entryY > SCREEN_HEIGHT + 64)
             continue;
 
-        frame = gWorld->shadows[obj->shadow];
-        quadCount = *frame++;
+        u16 *frame = gWorld->shadows[obj->shadow];
+        s32 quadCount = *frame++;
 
         if (obj->baseZ == 0 || obj->flatShadow)
         {
@@ -1795,11 +1713,11 @@ u16 *shadows_draw(u16 *oam)
             continue;
         }
 
-        scale = obj->baseZ / 128 + 0x100;
+        s32 scale = obj->baseZ / 128 + 0x100;
         if (scale > 0x200)
             scale = 0x200;
 
-        affine = &gSys.affine[gSys.oamBank][level];
+        OamAffineParams *affine = &gSys.affine[gSys.oamBank][level];
         affine->pa = scale;
         affine->pb = 0;
         affine->pc = 0;
@@ -1816,8 +1734,9 @@ u16 *shadows_draw(u16 *oam)
         {
             for (quadCount--; quadCount != -1; quadCount--)
             {
-                offY = (s16)frame[0];
-                offX = (s16)frame[2];
+                s32 offY = (s16)frame[0];
+                s32 offX = (s16)frame[2];
+
                 if (offY != 0)
                     offY = DIV(offY << 8, scale);
                 if (offX != 0)
@@ -1918,14 +1837,12 @@ DrawNode *draw_node_take_for_actor(Actor *actor)
 /* The same for sprites without an affine slot. */
 void oam_nodes_copy(OamNode *row, u32 count)
 {
-    u16 *dst;
-    u16 attr;
-
-    dst = (u16 *)gWorkBuf->oamRows;
+    u16 *dst = (u16 *)gWorkBuf->oamRows;
 
     while (--count != -1)
     {
-        attr = row->attr0;
+        u16 attr = row->attr0;
+
         *dst++ = OAM_Y(attr) - 80;
         *dst++ = OAM_WITHOUT_Y(attr);
         attr = row->attr1;
@@ -1942,20 +1859,16 @@ void oam_nodes_copy(OamNode *row, u32 count)
  * of the screen, as sprites with affine slot `layer`. The nodes count as drawn then. */
 static void oam_nodes_copy_affine(OamNode *row, u32 count, u32 layer)
 {
-    u16 *out;
-    u32 layerBits;
-    u16 yAttr;
-    u16 xAttr;
-
-    out = (u16 *)gWorkBuf->oamRows;
-    layerBits = layer << 9;
+    u16 *out = (u16 *)gWorkBuf->oamRows;
+    u32 layerBits = layer << 9;
 
     while (--count != -1)
     {
-        yAttr = row->attr0;
+        u16 yAttr = row->attr0;
+
         *out++ = OAM_Y(yAttr) - 80;
         *out++ = OAM_WITHOUT_Y(yAttr) | OAM_AFFINE_ON;
-        xAttr = row->attr1;
+        u16 xAttr = row->attr1;
         *out++ = OAM_X(xAttr) - 120;
         *out++ = (xAttr & 0xC000) | layerBits;
         *out++ = row->attr2;
@@ -1970,13 +1883,12 @@ static void oam_nodes_copy_affine(OamNode *row, u32 count, u32 layer)
 TaskNode *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind, u8 *out)
 {
     TaskNode *task;
-    SpriteNode *node;
 
     if (side == 1)
         return number_popup_left(value, x, y, z, kind);
 
     task = task_list_add(&gWorld->drawTasks, number_popup_wait_right);
-    node = sprite_node_alloc_empty();
+    SpriteNode *node = sprite_node_alloc_empty();
 
     /* world point to screen */
     gWorld->battleMap->world_to_screen(&x, &y, &z, 0);
@@ -2021,7 +1933,6 @@ static void number_popup_rest_right(TaskNode *task)
 {
     /* Draws the number where it is until its time is over, then ends it. */
     SpriteNode *node = task->data;
-    u8 *out;
     s16 life;
 
     draw_number(task->number, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->count, 0);
@@ -2030,7 +1941,7 @@ static void number_popup_rest_right(TaskNode *task)
     if (life != 0)
         return;
 
-    out = (u8 *)node->z;
+    u8 *out = (u8 *)node->z;
     if (out != NULL)
         *out = 0;
 
@@ -2042,10 +1953,9 @@ static void number_popup_rest_right(TaskNode *task)
 static TaskNode *number_popup_left(u32 value, s32 x, s32 y, s32 z, s32 kind)
 {
     TaskNode *task;
-    SpriteNode *node;
 
     task = task_list_add(&gWorld->drawTasks, number_popup_wait_left);
-    node = sprite_node_alloc_empty();
+    SpriteNode *node = sprite_node_alloc_empty();
 
     /* world point to screen */
     gWorld->battleMap->world_to_screen(&x, &y, &z, 0);
@@ -2085,7 +1995,6 @@ static void number_popup_rest_left(TaskNode *task)
 {
     /* Draws the number where it is until its time is over, then ends it. */
     SpriteNode *node = task->data;
-    u8 *out;
     s16 life;
 
     draw_number(task->number, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->count, 0);
@@ -2094,7 +2003,7 @@ static void number_popup_rest_left(TaskNode *task)
     if (life != 0)
         return;
 
-    out = (u8 *)node->z;
+    u8 *out = (u8 *)node->z;
     if (out != NULL)
         *out = 0;
 
@@ -2106,14 +2015,13 @@ static void number_popup_rest_left(TaskNode *task)
  * off to the top while it shrinks. flag is not used. */
 TaskNode *heal_popup_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
 {
-    SpriteNode *node;
     TaskNode *task;
 
     MEM_COPY(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[13 + (gSys.gbPlayer != 0)]), OBJ_PALETTE(14),
              PALETTE_SIZE);
     gSys.objPalDirty |= 1 << 14;
     task = task_list_add(&gWorld->drawTasks, heal_popup_wait);
-    node = sprite_node_alloc_empty();
+    SpriteNode *node = sprite_node_alloc_empty();
     gWorld->battleMap->world_to_screen(&x, &y, &z, 0);
 
     if (digit <= 9)
@@ -2194,13 +2102,11 @@ static void heal_popup_wait(TaskNode *task)
 /* Draws a BCD number whose last digit ends at x. With centred set x is its middle. */
 void draw_number(u32 digits, s32 x, s32 y, u32 palette, u32 centred)
 {
-    u16 *oam;
-
     if (centred != 0)
         x = number_right_edge(digits, x);
 
     y &= 0xFF;
-    oam = gSys.oamCur;
+    u16 *oam = gSys.oamCur;
 
     do
     {
@@ -2221,11 +2127,6 @@ void draw_number(u32 digits, s32 x, s32 y, u32 palette, u32 centred)
  * set x is its middle. */
 static void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred)
 {
-    u16 *oam;
-    s32 affineSlot;
-    s32 invScale;
-    OamAffineParams *params;
-
     if (scale <= 0)
         return;
 
@@ -2235,10 +2136,10 @@ static void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred)
         return;
     }
 
-    oam = gSys.oamCur;
-    affineSlot = gWorld->affineNext--;
-    invScale = DIV(0x100 * 256, scale);
-    params = &gSys.affine[gSys.oamBank][affineSlot];
+    u16 *oam = gSys.oamCur;
+    s32 affineSlot = gWorld->affineNext--;
+    s32 invScale = DIV(0x100 * 256, scale);
+    OamAffineParams *params = &gSys.affine[gSys.oamBank][affineSlot];
     params->pa = invScale;
     params->pb = 0;
     params->pc = 0;
@@ -2270,8 +2171,6 @@ static void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred)
 RasterNode *raster_line_add(void *handler, s32 line, void *frameFn)
 {
     RasterNode *node;
-    RasterNode *cur;
-    RasterNode *prev;
 
     set_irq_callback(IRQ_SLOT_VCOUNT, raster_irq_vcount);
     REG_IME = 0;
@@ -2283,8 +2182,8 @@ RasterNode *raster_line_add(void *handler, s32 line, void *frameFn)
 
     node = (RasterNode *)gWorld->taskFree;
     gWorld->taskFree = gWorld->taskFree->next;
-    cur = gWorld->rasterList;
-    prev = NULL;
+    RasterNode *cur = gWorld->rasterList;
+    RasterNode *prev = NULL;
 
     while (1)
     {
@@ -2320,8 +2219,6 @@ static void raster_frame_nop(RasterNode *node) {}
  * the tile window's changes, and sets the VCOUNT interrupt up for the first raster line. */
 void battle_vblank(void)
 {
-    RasterNode *first;
-
     if (gWorld->frameHook != NULL)
         gWorld->frameHook();
 
@@ -2335,7 +2232,7 @@ void battle_vblank(void)
         list = (TaskNode **)&gWorld->rasterList;
         run_task_list(list);
 
-        first = gWorld->rasterList;
+        RasterNode *first = gWorld->rasterList;
         if (first != NULL)
         {
             REG_IME = 0;
@@ -2362,15 +2259,10 @@ void battle_vblank(void)
  * waits for the HBlank before that, so what the handlers of the next line do starts between two lines. */
 static void raster_irq_vcount(void)
 {
-    RasterNode *node;
-    RasterNode *next;
-    s32 line;
-    s32 nextLine;
-    u32 dispstat;
     s32 (*hblankFlag)(void);
+    RasterNode *node = gWorld->rasterCur;
+    s32 line = node->line;
 
-    node = gWorld->rasterCur;
-    line = node->line;
     hblankFlag = in_hblank;
 
     for (;;)
@@ -2378,15 +2270,15 @@ static void raster_irq_vcount(void)
         if (node->handler != NULL)
             node->handler(node);
 
-        next = node->next;
+        RasterNode *next = node->next;
         if (next == NULL)
             return;
 
-        nextLine = next->line;
+        s32 nextLine = next->line;
         if (line < nextLine)
         {
             gWorld->rasterCur = next;
-            dispstat = nextLine << DISPSTAT_VCOUNT_SHIFT;
+            u32 dispstat = nextLine << DISPSTAT_VCOUNT_SHIFT;
             while (hblankFlag() == 0)
                 ;
 
@@ -2460,23 +2352,13 @@ void actor_show_number(Actor *obj, s32 value, s32 kind, s32 x, s32 y, s32 z)
  * an enemy the hit effect and its hurt action, and the word for a lucky or critical hit. */
 void actor_show_hit(Actor *obj)
 {
-    u32 pose;
-    s32 popupValue;
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    s32 kind;
-    ActorPart *ring;
-    s8 action;
-    s32 shift;
-
-    pose = obj->hitEffect;
-    popupValue = obj->damage;
-    posX = obj->popupX;
-    posY = obj->popupY;
-    posZ = obj->popupZ;
-    kind = obj->popupKind;
-    ring = obj->part;
+    u32 pose = obj->hitEffect;
+    s32 popupValue = obj->damage;
+    s32 posX = obj->popupX;
+    s32 posY = obj->popupY;
+    s32 posZ = obj->popupZ;
+    s32 kind = obj->popupKind;
+    ActorPart *ring = obj->part;
 
     if (popupValue >= 0 && !obj->noPopup)
     {
@@ -2531,7 +2413,7 @@ void actor_show_hit(Actor *obj)
             }
 
             late_task_add(hero_hurt_step, obj);
-            shift = ring->id + 1;
+            s32 shift = ring->id + 1;
             sprite_set_action(obj, ONLY_ACTION, pose - shift, 0);
             obj->sprite->endMode = ANIM_HOLD_LAST;
             obj->hold = 1;
@@ -2543,12 +2425,12 @@ void actor_show_hit(Actor *obj)
 
             if (!obj->sprite->hidden)
             {
+                s8 action;
+
                 if (ring->tossed)
                 {
-                    TaskNode *task;
-
                     action = ring->setup->tossedAction;
-                    task = late_task_add(enemy_hurt_wait, obj);
+                    TaskNode *task = late_task_add(enemy_hurt_wait, obj);
                     task->timer = 12;
                 }
                 else
@@ -2844,18 +2726,14 @@ void contact_list_add(Actor *obj, ContactHandler handler)
 /* Takes an actor off the contact list. */
 void contact_list_remove(Actor *obj)
 {
-    Actor *prev;
-    Actor *cur;
-    Actor *next;
+    Actor *prev = NULL;
+    Actor *cur = gWorld->objs;
 
-    prev = NULL;
-
-    cur = gWorld->objs;
     if (cur != NULL)
     {
         do
         {
-            next = cur->activeNext;
+            Actor *next = cur->activeNext;
 
             if (cur == obj)
             {
@@ -2884,19 +2762,14 @@ void contact_list_remove(Actor *obj)
 static void contact_check_hero(Actor *obj, Actor *part)
 {
     Actor *owner;
-    ContactHandler handler;
-    u32 contact;
-    s32 face;
-    s32 result;
-    u32 heroBit;
 
     if (obj->state == hitbox_follow)
         owner = obj->child;
     else
         owner = obj;
 
-    contact = part->contact;
-    handler = owner->handlers[contact];
+    u32 contact = part->contact;
+    ContactHandler handler = owner->handlers[contact];
     if (part->hold)
         return;
     if (owner->skipHurt && part->hurt)
@@ -2916,7 +2789,7 @@ static void contact_check_hero(Actor *obj, Actor *part)
         }
     }
 
-    face = actors_touch(obj, part);
+    s32 face = actors_touch(obj, part);
     if (face == FACE_NONE)
         return;
     if (owner != obj)
@@ -2926,7 +2799,8 @@ static void contact_check_hero(Actor *obj, Actor *part)
     {
         if (contact != CONTACT_JUMP)
         {
-            result = handler(owner, part, face);
+            s32 result = handler(owner, part, face);
+
             if (result == CONTACT_IGNORED)
                 return;
 
@@ -2940,6 +2814,8 @@ static void contact_check_hero(Actor *obj, Actor *part)
         }
         else
         {
+            u32 heroBit;
+
             if (part == &gWorld->slots[SLOT_MARIO]->body)
                 heroBit = 1;
             else
@@ -2948,7 +2824,7 @@ static void contact_check_hero(Actor *obj, Actor *part)
             if (gWorld->heroDone & heroBit)
                 return;
 
-            result = handler(owner, part, face);
+            s32 result = handler(owner, part, face);
             if (result == CONTACT_IGNORED)
                 return;
 
@@ -2980,21 +2856,20 @@ static void contact_check_hero(Actor *obj, Actor *part)
  * the list. */
 static s32 contact_check_tool(Actor *obj, Actor *part)
 {
-    Actor *owner;
-    ContactHandler handler;
-    s32 face;
-
     if (part->contact != CONTACT_BODY)
     {
+        Actor *owner;
+
         if (obj->state == hitbox_follow)
             owner = obj->child;
         else
             owner = obj;
 
-        handler = owner->handlers[part->contact];
+        ContactHandler handler = owner->handlers[part->contact];
         if (handler != NULL)
         {
-            face = actors_touch(obj, part);
+            s32 face = actors_touch(obj, part);
+
             if (face != FACE_NONE)
             {
                 if (owner != obj)
@@ -3015,25 +2890,21 @@ static s32 contact_check_tool(Actor *obj, Actor *part)
 /* Checks every object of the contact list against both bros, or first against the tool a bro uses. */
 void contact_list_update(void)
 {
-    s32 i;
-    Actor *obj;
-    Actor *next;
-    ActorPart *slot;
-    Actor *link;
-
     gWorld->heroDone = 0;
 
-    obj = gWorld->objs;
+    Actor *obj = gWorld->objs;
     while (obj != NULL)
     {
-        next = obj->activeNext; /* contact_check_tool may unlink obj */
+        Actor *next = obj->activeNext; /* contact_check_tool may unlink obj */
 
-        for (i = 0; i < 2; i++)
+        for (s32 i = 0; i < 2; i++)
         {
-            slot = gWorld->heroes[i];
+            ActorPart *slot = gWorld->heroes[i];
+
             if (slot != NULL && slot->body.side == SIDE_HERO)
             {
-                link = slot->body.child;
+                Actor *link = slot->body.child;
+
                 if (link == NULL || link->side != SIDE_HERO)
                     contact_check_hero(obj, &slot->body);
                 else if (contact_check_tool(obj, link) == 0)
@@ -3049,11 +2920,10 @@ void contact_list_update(void)
  * affine slot; returns the next one. */
 s32 draw_actor_box(Actor *obj, s32 slot)
 {
-    u16 *oam;
     s32 x, y, z;
     s32 w, depthY, h;
+    u16 *oam = gSys.oamCur;
 
-    oam = gSys.oamCur;
     y = obj->boxMaxY;
     z = obj->boxMaxZ;
     w = obj->boxMaxX - obj->boxMinX;
@@ -3210,13 +3080,7 @@ void bros_undim_background(void)
  * enum ButtonWay. */
 void hero_show_button(Actor *body, s32 kind, s32 dx, s32 dy, s32 way)
 {
-    Sprite *button;
-    Sprite *glow;
-    s32 side;
-    s32 picture;
-    s32 direction;
-
-    glow = gWorld->buttonGlows[body->part->id + 2];
+    Sprite *glow = gWorld->buttonGlows[body->part->id + 2];
 
     if ((kind & BUTTON_IF_LEARNT) == BUTTON_IF_LEARNT)
     {
@@ -3232,7 +3096,7 @@ void hero_show_button(Actor *body, s32 kind, s32 dx, s32 dy, s32 way)
         }
     }
 
-    side = -1;
+    s32 side = -1;
 
     if (kind != BUTTON_ONLY_HINT)
     {
@@ -3271,7 +3135,7 @@ void hero_show_button(Actor *body, s32 kind, s32 dx, s32 dy, s32 way)
     if (!gWorld->showButtons)
         return;
 
-    button = gWorld->buttons[body->part->id + 2];
+    Sprite *button = gWorld->buttons[body->part->id + 2];
 
     if ((kind & BUTTON_IF_LEARNT) == BUTTON_IF_LEARNT)
     {
@@ -3291,8 +3155,7 @@ void hero_show_button(Actor *body, s32 kind, s32 dx, s32 dy, s32 way)
     if (kind == BUTTON_ONLY_HINT)
     {
         s32 angle = atan2_angle(dx, dy);
-
-        direction = ((angle / 16 + 5) / 2) & 7;
+        s32 direction = ((angle / 16 + 5) / 2) & 7;
 
         if (button == NULL)
         {
@@ -3322,7 +3185,7 @@ void hero_show_button(Actor *body, s32 kind, s32 dx, s32 dy, s32 way)
     }
     else
     {
-        picture = 0;
+        s32 picture = 0;
 
         switch (kind)
         {
@@ -3335,6 +3198,7 @@ void hero_show_button(Actor *body, s32 kind, s32 dx, s32 dy, s32 way)
         case A_BUTTON | B_BUTTON:
             picture = BUTTON_PICTURE_A_AND_B - way * 2;
             break;
+
         case 0:
             picture = BUTTON_PICTURE_NONE;
             break;
@@ -3359,6 +3223,7 @@ void hero_show_button(Actor *body, s32 kind, s32 dx, s32 dy, s32 way)
         case DPAD_UP | DPAD_LEFT:
             picture = BUTTON_PICTURE_UP_LEFT;
             break;
+
         case DPAD_DOWN | DPAD_RIGHT:
             picture = BUTTON_PICTURE_DOWN_RIGHT;
             break;
@@ -3408,9 +3273,8 @@ void hero_show_button(Actor *body, s32 kind, s32 dx, s32 dy, s32 way)
 /* Takes away what hero_show_button shows. */
 void hero_hide_button(Actor *obj)
 {
-    Sprite *part;
+    Sprite *part = gWorld->buttonGlows[obj->part->id + 2];
 
-    part = gWorld->buttonGlows[obj->part->id + 2];
     if (part != NULL)
     {
         hidden_sprite_release(part);
@@ -3430,11 +3294,8 @@ void hero_hide_button(Actor *obj)
  * form of a move the bro knows that form from now on. */
 void battle_word_show(u32 word, Actor *body, s32 x, s32 y)
 {
-    Sprite *part;
-    s32 z;
-    s32 halfWidth;
+    Sprite *part = gWorld->sprites[body->part->slot];
 
-    part = gWorld->sprites[body->part->slot];
     if (word == WORD_MISS && !part->hidden)
         return;
 
@@ -3447,10 +3308,10 @@ void battle_word_show(u32 word, Actor *body, s32 x, s32 y)
                           { 8343, 8343, 8343, 8343, 8344, 8345, 8343, 8346 },
                           { 8355, 8355, 8355, 8355, 8356, 8357, 8355, 8358 } };
 
-    z = body->pos.z / ONE_PIXEL - y + 64;
+    s32 z = body->pos.z / ONE_PIXEL - y + 64;
     x += body->pos.x / ONE_PIXEL;
     y = body->pos.y / ONE_PIXEL + 64;
-    halfWidth = halfWidths[word];
+    s32 halfWidth = halfWidths[word];
     gWorld->battleMap->world_to_screen(&x, &y, &z, 0);
 
     if (x < halfWidth)
@@ -3532,15 +3393,13 @@ void battle_word_show(u32 word, Actor *body, s32 x, s32 y)
  * its advanced form when it is time for it, else 0. */
 u16 bros_move_count_perfect(void)
 {
-    s32 count;
-
     if (!gWorld->perfect)
         return 0;
 
     u8 counterIds[8] = { 12, 15, 13, 14, 16, 17, 19, 18 };
     u8 thresholds[8] = { 20, 10, 32, 28, 8, 43, 21, 18 };
     u8 indices[8] = { 1, 1, 1, 1, 1, 1, 2, 1 };
-    count = 0;
+    s32 count = 0;
 
     if (gWorld->active->id == PART_ID_MARIO)
     {
@@ -3712,16 +3571,14 @@ u16 bros_move_count_perfect(void)
  * 0. */
 s32 enemy_take_damage(void *attacker, Actor *victim, u32 damage)
 {
-    ActorPart *owner;
-    Actor *body;
+    Actor *body = victim;
+    ActorPart *owner = victim->part;
 
-    body = victim;
-    owner = victim->part;
     if (owner == NULL)
         return 0;
-
     if (victim->sprite == NULL)
         body = &owner->body;
+
     hit_apply(attacker, body, damage, 0, body->pos.x / ONE_PIXEL + body->ofsX,
               body->pos.z / ONE_PIXEL + body->ofsZ, 0);
     body->hitEffect = HIT_EFFECT_DEFAULT;

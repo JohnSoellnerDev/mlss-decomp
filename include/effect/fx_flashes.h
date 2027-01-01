@@ -93,6 +93,7 @@ void spawn_fx_gold_twinkle_pair_spread(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_red_spark_pair_spread(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_green_spark_pair_spread(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_gold_flash_shrink(u32 x, u32 y, u32 z, u32 mirrored);
+
 void spawn_fx_white_twinkle_circle8_spread(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_blue_spark_circle8_spread_2(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_blue_flash_shrink_large(u32 x, u32 y, u32 z, u32 mirrored);

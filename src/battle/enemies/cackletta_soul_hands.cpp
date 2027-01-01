@@ -32,6 +32,7 @@ static s32 soul_ball_on_touch(Actor *obj, Actor *partner, s32 face);
 static void soul_hands_raise(Actor *obj);
 static void soul_hands_vanish(Actor *obj);
 static void soul_hands_end(Actor *obj);
+
 static void soul_hand_wait(Actor *obj);
 static void soul_hand_arrive(Actor *obj);
 static void soul_hand_change_bro(Actor *obj);
@@ -68,11 +69,10 @@ void soul_hand_bro_falls(Actor *bro)
 /* He is hurt now. When that has finished him, the hand goes home. */
 static void soul_hand_bro_lands(Actor *obj)
 {
-    Actor *hand;
-
     if (path_step(obj) == 0)
     {
-        hand = obj->target;
+        Actor *hand = obj->target;
+
         obj->state = soul_hand_bro_recovers;
         obj->sprite->animSpeed = 16;
         enemy_attack_hit(hand, obj, FACE_UNKNOWN);
@@ -156,7 +156,6 @@ static s32 soul_ball_on_touch(Actor *obj, Actor *partner, s32 face)
 static void soul_hands_start(Actor *obj, s32 hands)
 {
     Actor *bro;
-    ActorPart *heart;
 
     if (obj->work[WORK_SOUL_HAND_CHANGES_BRO] != 0)
         bro = &gWorld->heroes[obj->target->part->id + 2]->body;
@@ -166,7 +165,7 @@ static void soul_hands_start(Actor *obj, s32 hands)
     obj->target = bro;
     obj->state = soul_hand_wait;
 
-    heart = gWorld->slots[SLOT_HEART];
+    ActorPart *heart = gWorld->slots[SLOT_HEART];
     heart->enemyState = hands;
     heart->body.target = obj->target;
     heart->body.work[WORK_SOUL_HAND_CHANGES_BRO] = obj->work[WORK_SOUL_HAND_CHANGES_BRO];
@@ -212,14 +211,12 @@ u32 soul_ball_start(Actor *obj)
  * to do, they vanish. */
 void soul_hands_sync(Actor *obj)
 {
-    Actor *right;
-    Actor *left;
+    Actor *right = &gWorld->slots[SLOT_RIGHT_HAND]->body;
 
-    right = &gWorld->slots[SLOT_RIGHT_HAND]->body;
     if (right->part->enemyState != 0)
         return;
 
-    left = &gWorld->slots[SLOT_LEFT_HAND]->body;
+    Actor *left = &gWorld->slots[SLOT_LEFT_HAND]->body;
     if (left->part->enemyState != 0)
         return;
 
@@ -236,11 +233,9 @@ void soul_hands_sync(Actor *obj)
 
 static void soul_hands_vanish(Actor *obj)
 {
-    Actor *arm;
-
     sprite_set_action(obj, HEART_DISMISSES_HANDS, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
-    arm = &gWorld->slots[SLOT_RIGHT_HAND]->body;
+    Actor *arm = &gWorld->slots[SLOT_RIGHT_HAND]->body;
     while (arm->child != NULL)
         actor_release(arm->child);
 
@@ -268,11 +263,9 @@ static void soul_hand_wait(Actor *obj) {}
 
 void soul_hand_fly_to_bro(Actor *obj)
 {
-    ActorPart *bro;
-
     obj->state = soul_hand_arrive;
     obj = obj->child->child;
-    bro = obj->target->part;
+    ActorPart *bro = obj->target->part;
 
     contact_list_add_enemy(obj);
     obj->handlers[CONTACT_BODY] = soul_hand_on_touch;
@@ -292,13 +285,11 @@ static void soul_hand_arrive(Actor *obj)
 
 static void soul_hand_change_bro(Actor *obj)
 {
-    ActorPart *part;
-
     obj->state = soul_hand_arrive_at_other;
     obj = obj->child->child;
     obj->target = &gWorld->heroes[obj->target->part->id + 2]->body;
 
-    part = obj->target->part;
+    ActorPart *part = obj->target->part;
     path_set_end(obj, part->homeX / ONE_PIXEL + 28, part->homeY / ONE_PIXEL + 1, part->homeZ / ONE_PIXEL + 24,
                  0x100);
     path_set_speed(obj, 0x200);

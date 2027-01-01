@@ -188,12 +188,10 @@ u32 ScriptCommands::cmd_text_box(TextLayer *text, void *unused, s32 *args)
     u16 drawFlags = ((flags << 8) & 0x800) | (flags & 3);
     u16 height = gTextBoxHeights[size & 0xFF];
     u16 width = (size >> 8) & 0xFF;
-    s32 left;
-
     if (width == 0)
         width = (text->lang_text_size(args[5]) >> 16) & 0xFF;
 
-    left = 112 - (width + 2) * 4;
+    s32 left = 112 - (width + 2) * 4;
     if (left < 0)
         left = 10;
     else if (left > 232 - width * 8)
@@ -247,18 +245,15 @@ u32 ScriptCommands::cmd_screen_timer(void *unused1, s32 *args)
  * BP, add or take, the amount. The HP stay above 0. */
 u32 ScriptCommands::cmd_change_bro_stats(void *unused1, s32 *args)
 {
-    BroStats *hero;
-    u32 stat;
     u32 op;
-    s16 n;
     s16 value;
 
     if ((*args & 2) == 0)
     {
-        hero = &gParty->bros[*args];
+        BroStats *hero = &gParty->bros[*args];
 
         args++;
-        stat = *args++;
+        u32 stat = *args++;
         switch (stat)
         {
         case CHANGE_HP:
@@ -312,10 +307,10 @@ u32 ScriptCommands::cmd_change_bro_stats(void *unused1, s32 *args)
     }
     else
     {
-        hero = gParty->bros;
+        BroStats *hero = gParty->bros;
 
         args++;
-        stat = *args++;
+        u32 stat = *args++;
         switch (stat)
         {
         case CHANGE_HP:
@@ -323,7 +318,7 @@ u32 ScriptCommands::cmd_change_bro_stats(void *unused1, s32 *args)
             switch (op)
             {
             case CHANGE_ADD:
-                for (n = PARTY_HERO_COUNT; n > 0; n--, hero++)
+                for (s16 n = PARTY_HERO_COUNT; n > 0; n--, hero++)
                 {
                     value = hero->hp + *args;
                     if (value > hero->maxHp)
@@ -334,7 +329,7 @@ u32 ScriptCommands::cmd_change_bro_stats(void *unused1, s32 *args)
                 break;
 
             case CHANGE_TAKE:
-                for (n = PARTY_HERO_COUNT; n > 0; n--, hero++)
+                for (s16 n = PARTY_HERO_COUNT; n > 0; n--, hero++)
                 {
                     value = hero->hp - *args;
                     if (value <= 0)
@@ -352,7 +347,7 @@ u32 ScriptCommands::cmd_change_bro_stats(void *unused1, s32 *args)
             switch (op)
             {
             case CHANGE_ADD:
-                for (n = PARTY_HERO_COUNT; n > 0; n--, hero++)
+                for (s16 n = PARTY_HERO_COUNT; n > 0; n--, hero++)
                 {
                     value = hero->bp + *args;
                     if (value > hero->maxBp)
@@ -363,7 +358,7 @@ u32 ScriptCommands::cmd_change_bro_stats(void *unused1, s32 *args)
                 break;
 
             case CHANGE_TAKE:
-                for (n = PARTY_HERO_COUNT; n > 0; n--, hero++)
+                for (s16 n = PARTY_HERO_COUNT; n > 0; n--, hero++)
                 {
                     value = hero->bp - *args;
                     if (value < 0)
@@ -385,16 +380,12 @@ u32 ScriptCommands::cmd_change_bro_stats(void *unused1, s32 *args)
  * and Hand, three each, 9-17 are Luigi's. */
 u32 ScriptCommands::cmd_set_bros_attack(void *unused, s32 *args)
 {
-    BroStats *hero;
-    u16 clear;
-    s16 index;
-
     if ((*(args++)) == 0)
     {
-        hero = gParty->bros;
-        clear = *(args++);
+        BroStats *hero = gParty->bros;
+        u16 clear = *(args++);
+        s16 index = *args;
 
-        index = *args;
         if (index > 8)
         {
             hero++; /* Luigi */
@@ -435,16 +426,13 @@ u32 ScriptCommands::cmd_set_bros_attack(void *unused, s32 *args)
  * to take, args[4] how many. Variable args[0] gets whether it worked. */
 u32 ScriptCommands::cmd_change_goods(ScriptThread *thread, s32 *args, s32 *vars)
 {
-    s32 var;
-    s32 op;
     s32 sel;
     s16 value;
     u8 ok;
     u8 *field;
+    s32 var = *args++;
+    s32 op = *args++;
 
-    var = *args++;
-
-    op = *args++;
     switch (op)
     {
     case CHANGE_THING:
@@ -615,10 +603,10 @@ u32 ScriptCommands::cmd_set_var_goods(ScriptThread *thread, s32 *args, s32 *vars
         case GOODS_KEY_ITEM:
         {
             s32 item = *args;
-            s32 flagByte;
 
             /* bit (item % 8) of byte (item & 0x7F) / 8 */
-            flagByte = *(gParty->keyItems + (item & 0x7F) / 8);
+            s32 flagByte = *(gParty->keyItems + (item & 0x7F) / 8);
+
             value = (flagByte >> (item % 8)) & 1;
             break;
         }
@@ -639,14 +627,13 @@ u32 ScriptCommands::cmd_loop_next(ScriptThread *thread, s32 *args)
     u8 *depth = &thread->loopDepth;
     s32 *counter = thread->loopCounters + *depth - 1;
     u8 step = (args[0] & ~LOOP_END_MASK);
-    u8 again;
 
     if (step == LOOP_INC_BEFORE)
         (*counter)++;
     else if (step == LOOP_DEC_BEFORE)
         (*counter)--;
 
-    again = compare(args[1], args[2], *counter);
+    u8 again = compare(args[1], args[2], *counter);
     if (again != 0)
     {
         thread->pc = args[3];
@@ -743,9 +730,9 @@ u32 ScriptCommands::cmd_text_box_at(TextLayer *text, void *unused, s32 *args)
     u32 style = args[5];
     u8 width = size >> 8;
     u8 height = gTextBoxHeights[size & 0xFF];
-    u16 flags;
 
-    flags = ((style << 2) & 0x800) | (((style - 0x80) << 1) & 0x300) | ((style << 1) & 0xC0) | (style & 0x1F);
+    u16 flags =
+        ((style << 2) & 0x800) | (((style - 0x80) << 1) & 0x300) | ((style << 1) & 0xC0) | (style & 0x1F);
     text_box_open(text, args[0], args[1], args[2], width, height, args[4], flags, args[6], args[7]);
     return 1;
 }
@@ -1104,6 +1091,7 @@ u32 ScriptCommands::cmd_set_var(ScriptThread *thread, s32 *args, s32 *vars, u32 
     case BINOP_DIV:
         args[2] /= args[3];
         break;
+
     case BINOP_MOD:
         args[2] = args[2] % args[3];
         break;
@@ -1402,13 +1390,11 @@ void ScriptCommands::thread_count_wait(ScriptThread *thread)
  * cells if args[2] is set). */
 void ScriptCommands::direction_offset(s32 *args, s32 *outX, s32 *outY, s32 *outZ)
 {
-    u32 direction;
-
     *outZ = 0;
     *outY = 0;
     *outX = 0;
 
-    direction = *args++;
+    u32 direction = *args++;
     switch (direction)
     {
     case DIR8_UP:
@@ -1467,14 +1453,10 @@ void ScriptCommands::direction_offset(s32 *args, s32 *outX, s32 *outY, s32 *outZ
 /* The heading (0-7, clockwise from up) from one point to another. */
 u8 ScriptCommands::direction_octant(s32 from_x, s32 from_y, s32 to_x, s32 to_y)
 {
-    s32 neg_x;
-    s32 neg_y;
-    s32 angle;
-
     from_x = to_x - from_x;
     from_y = to_y - from_y;
-    neg_x = 0;
-    neg_y = 0;
+    s32 neg_x = 0;
+    s32 neg_y = 0;
 
     if (from_x < 0)
     {
@@ -1499,7 +1481,7 @@ u8 ScriptCommands::direction_octant(s32 from_x, s32 from_y, s32 to_x, s32 to_y)
     if (neg_y)
         from_y = -from_y;
 
-    angle = atan2_angle(from_x, from_y) + 80;
+    s32 angle = atan2_angle(from_x, from_y) + 80;
     return angle / 0x20 & 7;
 }
 

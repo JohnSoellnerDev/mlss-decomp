@@ -97,6 +97,7 @@ static void hermie_slam_raise(Actor *obj);
 static void hermie_slam_switch(Actor *obj);
 static void hermie_slam_follow_through(Actor *obj);
 static void hermie_slam_end(Actor *obj);
+
 static s32 hermie_claw_touch(Actor *obj, Actor *other, s32 face);
 static s32 hermie_claw_hit_by_jump(Actor *obj, Actor *other, s32 face);
 static void hermie_spit_start(Actor *obj);
@@ -136,10 +137,10 @@ static void hermie_slam_wait(Actor *obj)
 
 static void hermie_slam_strike(Actor *obj)
 {
-    u32 hitbox;
-
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
+        u32 hitbox;
+
         play_sound(SE_HERMIE_CLAW_STRIKES, -1);
         obj->work[TURN_TIME] = 0;
 
@@ -206,8 +207,6 @@ static void hermie_slam_start(Actor *obj)
 
 static void hermie_spit_shoot(Actor *obj)
 {
-    Actor *shot;
-
     if (obj->sprite->animDone)
     {
         ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
@@ -219,6 +218,8 @@ static void hermie_spit_shoot(Actor *obj)
         }
         else
         {
+            Actor *shot;
+
             sprite_set_action(obj, HERMIE_SPITS, SAME_SPRITE, 0);
             effect_spawn_at(EFFECT_HERMIE_SPITS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                             obj->baseZ / ONE_PIXEL, obj);
@@ -299,10 +300,8 @@ static void hermie_shot_aim(Actor *obj)
 /* On a line through the hero, bobbing up and down. dh is 1 once it has appeared. */
 static void hermie_shot_fly(Actor *obj)
 {
-    s32 offsetY;
-
     obj->pos.x -= obj->work[BOB_SPEED];
-    offsetY = ((obj->pos.x - obj->dx * ONE_PIXEL) * obj->targetY) / obj->targetX;
+    s32 offsetY = ((obj->pos.x - obj->dx * ONE_PIXEL) * obj->targetY) / obj->targetX;
     obj->pos.y = offsetY + obj->dy * ONE_PIXEL;
     obj->pos.z = obj->targetZ + ((gSineTable[obj->work[BOB_PHASE] & 0xFF] / 64) << 3);
     obj->work[BOB_PHASE] += mt19937_next() & 7;
@@ -362,10 +361,10 @@ static void hermie_slam_switch(Actor *obj)
 
 static void hermie_slam_follow_through(Actor *obj)
 {
-    u32 hitbox;
-
     if (obj->sprite->animDone)
     {
+        u32 hitbox;
+
         obj->sprite->animSpeed = 16;
 
         if (obj->work[TURN_SIDE] == CLAW_FAR)
@@ -407,7 +406,6 @@ static s32 hermie_claw_touch(Actor *obj, Actor *other, s32 face)
 static s32 hermie_claw_hit_by_jump(Actor *obj, Actor *other, s32 face)
 {
     ActorPart *part;
-    Actor *claw;
     u32 contact = jump_contact_check(obj, other, face);
 
     if (contact != CONTACT_PARRIED)
@@ -418,7 +416,7 @@ static s32 hermie_claw_hit_by_jump(Actor *obj, Actor *other, s32 face)
     else
         part = gWorld->slots[1];
 
-    claw = &part->body;
+    Actor *claw = &part->body;
     bro_attack_hit(other, claw, claw->pos.x / ONE_PIXEL, claw->pos.z / ONE_PIXEL,
                    (other->part->id == PART_ID_MARIO ? HIT_MARIO : HIT_LUIGI) | HIT_COUNTER);
     return CONTACT_PARRIED;

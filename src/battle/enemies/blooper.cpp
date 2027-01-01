@@ -58,12 +58,10 @@ static void blooper_stroke(Actor *obj)
 /* Up and a third of the way to the hero. */
 static void blooper_dive_stroke_1(Actor *obj)
 {
-    Actor *target;
-
     if (obj->sprite->animDone)
     {
         play_sound(SE_ENEMY_SWIM, -1);
-        target = obj->target;
+        Actor *target = obj->target;
         obj->targetX = target->part->homeX + (obj->work[PLACE_X] * ONE_PIXEL - target->part->homeX) * 2 / 3;
         obj->targetY = target->part->homeY + (obj->work[PLACE_Y] * ONE_PIXEL - target->part->homeY) * 2 / 3;
         obj->targetZ = (obj->work[PLACE_Z] + 48) * ONE_PIXEL;
@@ -75,13 +73,11 @@ static void blooper_dive_stroke_1(Actor *obj)
 /* Two thirds of the way. */
 static void blooper_dive_stroke_2(Actor *obj)
 {
-    Actor *target;
-
     if (obj->sprite->animDone)
     {
         sound_stop_song(SE_ENEMY_SWIM);
         play_sound(SE_ENEMY_SWIM, -1);
-        target = obj->target;
+        Actor *target = obj->target;
         obj->targetX = target->part->homeX + (obj->work[PLACE_X] * ONE_PIXEL - target->part->homeX) / 3;
         obj->targetY = target->part->homeY + (obj->work[PLACE_Y] * ONE_PIXEL - target->part->homeY) / 3;
         obj->targetZ = (obj->work[PLACE_Z] + 48) * ONE_PIXEL;
@@ -116,13 +112,11 @@ static void blooper_dive_sink_2(Actor *obj)
 /* Above the hero, higher when it has seen the hero jump. */
 static void blooper_dive_stroke_3(Actor *obj)
 {
-    Actor *target;
-
     if (obj->sprite->animDone)
     {
         sound_stop_song(SE_ENEMY_SWIM);
         play_sound(SE_ENEMY_SWIM, -1);
-        target = obj->target;
+        Actor *target = obj->target;
         obj->targetX = target->part->homeX;
         obj->targetY = target->part->homeY;
 

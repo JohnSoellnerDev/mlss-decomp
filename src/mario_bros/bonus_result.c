@@ -54,9 +54,6 @@ void mb_bonus_time_up(void)
 void mb_bonus_result_load(void)
 {
     s16 fade = gMb.bldy;
-    struct MbPlayer *player;
-    u16 *map;
-    u8 i;
 
     gMb.bldalpha--;
     fade--;
@@ -66,6 +63,9 @@ void mb_bonus_result_load(void)
 
     if (fade <= 0)
     {
+        u8 i;
+        struct MbPlayer *player;
+
         gMb.scroll[1].y = 0;
         gMb.scroll[1].x = 0;
         gMb.bldy = 0;
@@ -81,6 +81,8 @@ void mb_bonus_result_load(void)
 
         for (i = 0; i <= gMb.game->playerMax; i++)
         {
+            u16 *map;
+
             map = (u16 *)(VRAM + gBonusPipePlaces[gMb.game->playerMax][i]);
 
             if (i != gMb.game->localPlayer)
@@ -127,13 +129,14 @@ void mb_bonus_result_load(void)
 /* The own player, and the players that are out */
 void mb_bonus_draw_players(void)
 {
-    struct MbPlayer *player;
     u8 i;
 
     mb_players_draw_caps();
 
     for (i = 0; i <= gMb.game->playerMax; i++)
     {
+        struct MbPlayer *player;
+
         player = gMb.players[i];
         if (i == gMb.game->localPlayer || player->out)
             gMb.game->drawPlayer(player);
@@ -160,7 +163,6 @@ void mb_bonus_result_fade_in(void)
 void mb_bonus_result_begin(void)
 {
     u16 timer = gMb.game->timer;
-    u8 i;
 
     mb_bonus_draw_players();
     timer++;
@@ -168,6 +170,8 @@ void mb_bonus_result_begin(void)
 
     if (timer > 59)
     {
+        u8 i;
+
         for (i = 0; i < PLAYER_COUNT; i++)
             gMb.players[i]->frame = 0;
 
@@ -183,7 +187,6 @@ void mb_bonus_count_coins(void)
     u16 timer = gMb.game->timer;
     struct MbPlayer *player = gMb.players[id];
     u8 shown = player->frame;
-    u16 *map;
 
     mb_bonus_draw_players();
     timer++;
@@ -191,6 +194,8 @@ void mb_bonus_count_coins(void)
 
     if (timer >= COIN_FRAMES)
     {
+        u16 *map;
+
         gMb.game->timer = 0;
         map = (u16 *)(VRAM + gBonusPipePlaces[gMb.game->playerMax][id]);
 
@@ -260,7 +265,6 @@ void mb_bonus_verdict(void)
 {
     u16 letter = gMb.game->timer;
     u16 *map;
-    u8 i;
 
     mb_bonus_draw_players();
     letter++;
@@ -278,6 +282,8 @@ void mb_bonus_verdict(void)
     }
     else
     {
+        u8 i;
+
         map = (u16 *)(VRAM + gPerfectPlaces[gMb.game->playerMax]);
         map[letter] = gPerfectTiles[letter];
         if (letter <= 6)
@@ -349,7 +355,6 @@ void mb_bonus_leave(void)
 {
     u16 keys = gMb.pressedKeys;
     u16 timer = gMb.game->timer;
-    struct MbSprite sprite;
     u8 i;
 
     if (timer == 0)
@@ -378,6 +383,8 @@ void mb_bonus_leave(void)
 
     if (gMb.game->bonusCoins == 0)
     {
+        struct MbSprite sprite;
+
         sprite.hFlip = false;
         sprite.vFlip = false;
         sprite.priority = 0;

@@ -31,9 +31,7 @@ void BattleBackground::load_rect_anims()
 {
     u8 listIndex = gBattleBgs[selector].anims;
     const MapTileAnimDef *list = gBattleBgRectAnims[listIndex];
-    const MapTileAnimFrameDef *frames;
     u16 i;
-    u16 frame;
 
     for (i = 0; i < 4; i++)
     {
@@ -52,8 +50,8 @@ void BattleBackground::load_rect_anims()
             tileAnims[i].type = list[i].flags & 0x7F;
             tileAnims[i].frame = 0;
 
-            frames = list[i].frames;
-            frame = 0;
+            const MapTileAnimFrameDef *frames = list[i].frames;
+            u16 frame = 0;
             do
             {
                 tileAnims[i].durations[frame] = frames[frame].duration & 0x7F;
@@ -71,10 +69,8 @@ void BattleBackground::load_rect_anims()
 void BattleBackground::step_rect_anims()
 {
     u8 changed = 0;
-    u8 slot;
-    u8 frame;
 
-    for (slot = 0; slot < 4; slot++)
+    for (u8 slot = 0; slot < 4; slot++)
     {
         if (tileAnims[slot].active != 0 && --tileAnims[slot].timer == 0)
         {
@@ -82,7 +78,7 @@ void BattleBackground::step_rect_anims()
             if (tileAnims[slot].frame >= tileAnims[slot].frameCount)
                 tileAnims[slot].frame = 0;
 
-            frame = tileAnims[slot].frame;
+            u8 frame = tileAnims[slot].frame;
             tileAnims[slot].timer = tileAnims[slot].durations[frame];
             if (tileAnims[slot].rects0[frame] != NULL)
                 put_rect(0, tileAnims[slot].rects0[frame]);
@@ -106,14 +102,12 @@ void BattleBackground::put_rect(u16 layer, u16 *rect)
     u32 cols = rect[1] >> 8;
     u32 rows = rect[1] & 0xFF;
     u16 pos = 2;
-    u8 row;
-    u8 col;
 
-    for (row = 0; row < rows; row++)
+    for (u8 row = 0; row < rows; row++)
     {
         u16 rowStart = x + ((layer << 9) + (y + row) * 32);
 
-        for (col = 0; col < cols; col++)
+        for (u8 col = 0; col < cols; col++)
         {
             if (rect[pos] != 0)
             {
@@ -129,11 +123,9 @@ void BattleBackground::put_rect(u16 layer, u16 *rect)
 /* One frame of the tile animations, unless they are stopped. */
 void BattleBackground::step_tile_anims()
 {
-    u8 i;
-
     if (animLock == 0)
     {
-        for (i = 0; i < 16; i++)
+        for (u8 i = 0; i < 16; i++)
             switch (anim[i].state & 0xF0)
             {
             case 0:
@@ -214,10 +206,8 @@ void BattleBackground::upload_tiles(u16 tileSlot, u8 tileCount, u16 tileset)
 /* Starts the tile animations of the background. */
 void BattleBackground::load_tile_anims()
 {
-    u8 last;
     u8 slot;
     u8 tile;
-    const MapAnimEntry *anims;
 
     animLock = 0;
 
@@ -238,9 +228,11 @@ void BattleBackground::load_tile_anims()
         }
     }
 
-    anims = gMapTileAnims[gBattleBgs[selector].anims];
+    const MapAnimEntry *anims = gMapTileAnims[gBattleBgs[selector].anims];
     if (anims != NULL)
     {
+        u8 last;
+
         slot = 0;
         do
         {
@@ -252,13 +244,11 @@ void BattleBackground::load_tile_anims()
             }
             else
             {
-                const MapAnimFrame *frames;
-
                 anim[slot].state = anims[slot].mode + MAP_ANIM_NEXT_FRAME;
                 anim[slot].vramTile = anims[slot].vramTile;
                 anim[slot].tileCount = anims[slot].tileCount;
 
-                frames = anims[slot].frames;
+                const MapAnimFrame *frames = anims[slot].frames;
                 tile = 0;
                 do
                 {

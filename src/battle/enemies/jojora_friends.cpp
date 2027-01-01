@@ -108,11 +108,13 @@ static void sister_roll_fall(Actor *obj);
 static void sister_roll_run(Actor *obj);
 static void sister_roll_toss_hero(Actor *obj);
 static void sister_roll_hero_fly(Actor *obj);
+
 static void sister_add_half_0(Actor *obj);
 static void sister_add_half_1(Actor *obj);
 static void sister_hug_wait(Actor *obj);
 static void sister_hug_arrive(Actor *obj);
 static void sister_hug_wind_up(Actor *obj);
+
 static void hero_held_wait(Actor *obj);
 static void sister_hug_home(Actor *obj);
 static void sister_roll_walk_home(Actor *obj);
@@ -121,6 +123,7 @@ static void sister_roll_walk_off(Actor *obj);
 static void sister_roll_curl_up(Actor *obj);
 static s32 sister_roll_touch(Actor *obj, Actor *partner, s32 face);
 static s32 sister_roll_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
+
 static void jojora_freeze_arrive(Actor *obj);
 static void jojora_freeze_wind_up(Actor *obj);
 static void jojora_taunt_walk(Actor *obj);
@@ -211,9 +214,6 @@ static void sister_hug_reach(Actor *obj)
 /* While she holds the hero, one picture for both of them: by hero, sister and state of health. */
 static void sister_hug_grab(Actor *obj)
 {
-    Actor *target;
-    u32 poisoned;
-
     if (obj->work[SISTER_CAUGHT] == 0)
     {
         sprite_set_action(obj, SISTER_WALKS_HOME, SAME_SPRITE, 0);
@@ -233,9 +233,9 @@ static void sister_hug_grab(Actor *obj)
     if (obj->target->onEnd != NULL)
         obj->target->onEnd(obj->target);
 
-    target = obj->target;
+    Actor *target = obj->target;
     target->state = hero_held_wait;
-    poisoned = (target->part->status & STATUS_POISONED) != 0;
+    u32 poisoned = (target->part->status & STATUS_POISONED) != 0;
     sprite_hide(target->sprite);
 
     if (obj->work[SISTER_HERO] == PARTY_MARIO)
@@ -459,16 +459,12 @@ static void sister_roll_toss_hero(Actor *obj)
 
 static void sister_roll_hero_fly(Actor *obj)
 {
-    s32 fromApex;
-    s32 drop;
-    s32 apexH;
-
     obj->target->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
     obj->target->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
-    fromApex = obj->timer - obj->work[ARC_FRAMES] / 2;
-    drop = (fromApex * fromApex) * obj->work[ARC_CURVE];
-    apexH = obj->dh * ONE_PIXEL + 48 * ONE_PIXEL;
+    s32 fromApex = obj->timer - obj->work[ARC_FRAMES] / 2;
+    s32 drop = (fromApex * fromApex) * obj->work[ARC_CURVE];
+    s32 apexH = obj->dh * ONE_PIXEL + 48 * ONE_PIXEL;
     obj->target->pos.z = drop + apexH;
     obj->timer++;
 
@@ -525,15 +521,12 @@ static void sister_roll_hero_fly(Actor *obj)
 
 static void sister_roll_fly_back(Actor *obj)
 {
-    s32 h;
-    s32 peakH;
-
     obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
     obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
-    h = ((obj->timer - obj->work[ARC_FRAMES] / 2) * (obj->timer - obj->work[ARC_FRAMES] / 2)) *
-        obj->work[ARC_CURVE];
-    peakH = obj->dh * ONE_PIXEL + 40 * ONE_PIXEL;
+    s32 h = ((obj->timer - obj->work[ARC_FRAMES] / 2) * (obj->timer - obj->work[ARC_FRAMES] / 2)) *
+            obj->work[ARC_CURVE];
+    s32 peakH = obj->dh * ONE_PIXEL + 40 * ONE_PIXEL;
     h += peakH;
     obj->pos.z = h;
 
@@ -606,9 +599,8 @@ void sister_init_look_0(Actor *obj)
 /* A sister consists of two pictures, so that she can hold a hero between them. */
 static void sister_add_half_0(Actor *obj)
 {
-    Actor *child;
+    Actor *child = actor_spawn_child(obj, SPRITE_SISTER_0_HALF, NULL);
 
-    child = actor_spawn_child(obj, SPRITE_SISTER_0_HALF, NULL);
     child->noShadow = 1;
     child->attached = 1;
     child->drawDepth = obj->drawDepth + 1;
@@ -623,9 +615,8 @@ void sister_init_look_1(Actor *obj)
 
 static void sister_add_half_1(Actor *obj)
 {
-    Actor *child;
+    Actor *child = actor_spawn_child(obj, SPRITE_SISTER_1_HALF, NULL);
 
-    child = actor_spawn_child(obj, SPRITE_SISTER_1_HALF, NULL);
     child->noShadow = 1;
     child->attached = 1;
     child->drawDepth = obj->drawDepth + 1;
@@ -675,8 +666,6 @@ static void jojora_freeze_approach(Actor *obj)
 
 static void jojora_freeze_strike(Actor *obj)
 {
-    Actor *ice;
-
     if (obj->sprite->animDone)
     {
         if (--obj->timer > 0)
@@ -691,9 +680,9 @@ static void jojora_freeze_strike(Actor *obj)
         effect_spawn_at(EFFECT_JOJORA_FREEZES, obj->target->part->homeX / ONE_PIXEL,
                         obj->target->part->homeY / ONE_PIXEL, obj->target->part->homeZ / ONE_PIXEL, obj);
 
-        ice = actor_spawn(obj->part, SPRITE_JOJORA_ICE, obj->target->part->homeX / ONE_PIXEL,
-                          obj->target->part->homeY / ONE_PIXEL, obj->target->part->homeZ / ONE_PIXEL,
-                          obj->sprite->flipX, 1);
+        Actor *ice = actor_spawn(obj->part, SPRITE_JOJORA_ICE, obj->target->part->homeX / ONE_PIXEL,
+                                 obj->target->part->homeY / ONE_PIXEL, obj->target->part->homeZ / ONE_PIXEL,
+                                 obj->sprite->flipX, 1);
         obj->child = ice;
 
         ice->drawGroup = obj->drawGroup;

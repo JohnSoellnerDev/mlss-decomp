@@ -76,9 +76,6 @@ static u8 *copy_item_name(u8 *dst, u16 idx);
  * divided into. The boxes are drawn in a copy of that region in the RAM (tileBlock, bufferOffset). */
 TextLayer::TextLayer(u32 regionBase, u32 regionSize, u32 recordCount)
 {
-    void *block;
-    u32 aligned;
-
     gMemFill(0, gTextCursor, sizeof(TextCursor));
     gMemFill(0, gTextInsert, sizeof(TextInsert));
 
@@ -91,10 +88,10 @@ TextLayer::TextLayer(u32 regionBase, u32 regionSize, u32 recordCount)
     state = heap_alloc_block(1, sizeof(TextLayerState), "AMSI");
     gMemFill(0, state, sizeof(TextLayerState));
     heap = new (1, "AMCW", 0) TileHeap(regionBase, regionSize, recordCount);
-    block = heap_alloc_block(1, regionSize + 32, "AERW");
+    void *block = heap_alloc_block(1, regionSize + 32, "AERW");
     state->tileBlock = block;
 
-    aligned = ((u32)block + 31) & ~31;
+    u32 aligned = ((u32)block + 31) & ~31;
     state->bufferOffset = aligned - regionBase;
     state->frameTiles = gTextFrameTiles;
 }
@@ -102,14 +99,14 @@ TextLayer::TextLayer(u32 regionBase, u32 regionSize, u32 recordCount)
 /* Frees a text layer and stops the sounds of its open boxes. */
 TextLayer::~TextLayer()
 {
-    TextBox *box;
-    s32 i;
-
     delete heap;
     heap = NULL;
 
     if (this->state != NULL)
     {
+        s32 i;
+        TextBox *box;
+
         for (i = 0, box = this->state->boxes; i < TEXT_BOX_COUNT; i++, box++)
         {
             bool closed = !(this->state->openBoxes & (1 << i));
@@ -134,8 +131,6 @@ TextLayer::~TextLayer()
 void TextLayer::set_bg(u8 bg, u8 palette, u16 *tileMap, u8 fontGroup, u16 blankTile, s32 *number, u16 *itemId,
                        s32 *compare)
 {
-    const u8 *src;
-
     state->bgCnt = &REG_BUF_BG0CNT + bg;
     state->bgHofs = &REG_BUF_BG0HOFS + bg * 2;
     state->bgVofs = &REG_BUF_BG0VOFS + bg * 2;
@@ -156,7 +151,8 @@ void TextLayer::set_bg(u8 bg, u8 palette, u16 *tileMap, u8 fontGroup, u16 blankT
 
     if (palette < 16)
     {
-        src = gTextPalettes;
+        const u8 *src = gTextPalettes;
+
         if (gSys.gbPlayer)
             src += 32;
         CpuFastCopy(src, BG_PALETTE(palette), PALETTE_SIZE);
@@ -185,16 +181,12 @@ static void text_layer_send_box(TextLayerState *layer, u8 index, u8 *tiles, u8 w
 void text_box_open(TextLayer *layer, u8 index, s16 x, s16 y, u8 width, u8 height, u16 pointerX, u16 flags,
                    u8 sound, u32 texts)
 {
-    TextBox *box;
-    TextLayerState *obj;
-    u8 *text;
     u8 *tiles;
-    u32 size;
 
     if (width == 0)
         width = layer->lang_text_size(texts) >> 16;
 
-    text = ((u8 **)texts)[gSys.lang];
+    u8 *text = ((u8 **)texts)[gSys.lang];
 
     /* The size of a box with its frame. A shout's frame repeats in steps of 3 x 2 tiles. */
     if ((flags & 7) == TEXT_FRAME_SHOUT)
@@ -215,7 +207,7 @@ void text_box_open(TextLayer *layer, u8 index, s16 x, s16 y, u8 width, u8 height
         layer->copy_maps(16);
     }
 
-    box = &layer->state->boxes[index];
+    TextBox *box = &layer->state->boxes[index];
 
     /* A new box: nothing printed, no pointer */
     box->x = x;
@@ -239,7 +231,7 @@ void text_box_open(TextLayer *layer, u8 index, s16 x, s16 y, u8 width, u8 height
     box->ofsY = 0;
     box->ofsX = 0;
 
-    size = (width + 1) * (height + 1) * 32;
+    u32 size = (width + 1) * (height + 1) * 32;
     tiles = box->buffer = layer->heap->alloc(size) + layer->state->bufferOffset;
     gMemFill(0, tiles, size);
     layer->box_map_tiles(box, x, y, width + 1, height + 1);
@@ -276,7 +268,7 @@ void text_box_open(TextLayer *layer, u8 index, s16 x, s16 y, u8 width, u8 height
         break;
     }
 
-    obj = layer->state;
+    TextLayerState *obj = layer->state;
     text_layer_send_box(obj, index, tiles, width, height);
 }
 
@@ -284,10 +276,7 @@ void text_box_open(TextLayer *layer, u8 index, s16 x, s16 y, u8 width, u8 height
 void TextLayer::box_open_text(u8 index, s16 x, s16 y, u8 width, u8 height, u16 pointerX, u16 flags, u8 sound,
                               u8 *text)
 {
-    TextBox *box;
-    TextLayerState *obj;
     u8 *tiles;
-    u32 size;
 
     if (width == 0)
         width = box_text_size(text, 0) >> 16;
@@ -304,7 +293,7 @@ void TextLayer::box_open_text(u8 index, s16 x, s16 y, u8 width, u8 height, u16 p
 
     width += 4;
     height += 2;
-    box = &state->boxes[index];
+    TextBox *box = &state->boxes[index];
 
     /* A new box: nothing printed, no pointer */
     box->x = x;
@@ -328,7 +317,7 @@ void TextLayer::box_open_text(u8 index, s16 x, s16 y, u8 width, u8 height, u16 p
     box->ofsY = 0;
     box->ofsX = 0;
 
-    size = (width + 1) * (height + 1) * 32;
+    u32 size = (width + 1) * (height + 1) * 32;
     tiles = box->buffer = heap->alloc(size) + state->bufferOffset;
     gMemFill(0, tiles, size);
     box_map_tiles(box, x, y, width + 1, height + 1);
@@ -365,21 +354,19 @@ void TextLayer::box_open_text(u8 index, s16 x, s16 y, u8 width, u8 height, u16 p
         break;
     }
 
-    obj = state;
+    TextLayerState *obj = state;
     text_layer_send_box(obj, index, tiles, width, height);
 }
 
 /* Lets the text of an open box go on after a pause or, when it isn't at one yet, go through the next one. */
 void TextLayer::box_unpause(u16 k)
 {
-    TextLayerState *table;
-    TextBox *slot;
+    TextLayerState *table = state;
 
-    table = state;
     if (!(table->openBoxes & (1 << k)))
         return;
 
-    slot = &table->boxes[k];
+    TextBox *slot = &table->boxes[k];
     if (slot->paused)
         slot->paused = 0;
     else
@@ -835,31 +822,26 @@ u16 TextLayer::update()
 void TextLayer::close_boxes()
 {
     TextLayerState *state;
-    TextLayerState *curState;
     u16 i;
-    u8 closed;
-    u16 col;
-    u16 row;
-    u8 colEnd;
-    u8 rowEnd;
-    u16 y;
     TextBox *box;
 
     for (i = 0, box = this->state->boxes; i < TEXT_BOX_COUNT; i++, box++)
     {
-        closed = !(this->state->openBoxes & (1 << i));
+        u8 closed = !(this->state->openBoxes & (1 << i));
+
         state = this->state;
 
         if (closed == 0)
         {
-            col = box->x >> 3;
-            row = box->y >> 3;
-            colEnd = box->width + col + 1;
-            rowEnd = box->height + row + 1;
+            u16 col = box->x >> 3;
+            u16 row = box->y >> 3;
+            u8 colEnd = box->width + col + 1;
+            u8 rowEnd = box->height + row + 1;
+
             heap->release(box->buffer - state->bufferOffset);
             box->buffer = NULL;
 
-            for (y = row; y < rowEnd; y++)
+            for (u16 y = row; y < rowEnd; y++)
             {
                 u16 x = col;
 
@@ -875,7 +857,7 @@ void TextLayer::close_boxes()
     state->busyBoxes = 0;
     state->openBoxes = 0;
 
-    curState = this->state;
+    TextLayerState *curState = this->state;
     if (curState->scrolling)
     {
         REG_BUF_DISPCNT ^= DISPCNT_WIN0_ON;
@@ -890,27 +872,19 @@ void TextLayer::close_boxes()
 /* Closes a box, if it is open. */
 void TextLayer::box_close(u16 index)
 {
-    TextLayerState *curState;
-    TextBox *box;
-    u16 col;
-    u16 row;
-    u8 colEnd;
-    u8 rowEnd;
-    u16 y;
-
     bool closed = !(this->state->openBoxes & (1 << index));
 
     if (!closed)
     {
-        box = &this->state->boxes[index];
-        col = box->x >> 3;
-        row = box->y >> 3;
-        colEnd = box->width + col + 1;
-        rowEnd = box->height + row + 1;
+        TextBox *box = &this->state->boxes[index];
+        u16 col = box->x >> 3;
+        u16 row = box->y >> 3;
+        u8 colEnd = box->width + col + 1;
+        u8 rowEnd = box->height + row + 1;
         heap->release(box->buffer - this->state->bufferOffset);
         box->buffer = NULL;
 
-        for (y = row; y < rowEnd; y++)
+        for (u16 y = row; y < rowEnd; y++)
         {
             u16 x = col;
 
@@ -922,7 +896,7 @@ void TextLayer::box_close(u16 index)
         this->state->busyBoxes &= this->state->openBoxes;
         box->printer.text = NULL;
 
-        curState = this->state;
+        TextLayerState *curState = this->state;
         if (curState->openBoxes == 0 && curState->scrolling & 1)
         {
             REG_BUF_DISPCNT ^= DISPCNT_WIN0_ON;
@@ -938,13 +912,11 @@ void TextLayer::box_close(u16 index)
 /* Copies the parts of the tile map under the boxes in mask to VRAM. */
 void TextLayer::copy_maps(u8 mask)
 {
-    TextBox *box;
-    u16 *vram;
-    s16 i;
-
     if (mask != 0)
     {
-        vram = BG_MAP((*this->state->bgCnt & 0x1F00) >> 8);
+        s16 i;
+        TextBox *box;
+        u16 *vram = BG_MAP((*this->state->bgCnt & 0x1F00) >> 8);
 
         for (i = 0, box = this->state->boxes; i < TEXT_BOX_COUNT; i++, box++)
         {
@@ -971,9 +943,6 @@ void TextLayer::copy_maps(u8 mask)
  * 1/16 pixels. A window around the boxes hides what the layer repeats beside them. */
 void TextLayer::scroll_start(u8 mode, s16 x, s16 y, s16 speed)
 {
-    TextBox *box;
-    s16 i;
-
     if (mode & SCROLL_IN_MAP_TILES)
     {
         x <<= 4;
@@ -1003,6 +972,9 @@ void TextLayer::scroll_start(u8 mode, s16 x, s16 y, s16 speed)
 
     if (!state->scrolling)
     {
+        s16 i;
+        TextBox *box;
+
         state->boxX1 = state->boxY1 = state->posX = state->posY = 0;
         state->boxX0 = SCREEN_WIDTH;
         state->boxY0 = SCREEN_HEIGHT;
@@ -1038,17 +1010,12 @@ void TextLayer::scroll_start(u8 mode, s16 x, s16 y, s16 speed)
 /* Moves the boxes one step, with the window around them, which stays on the screen (240 x 160). */
 void TextLayer::scroll_step()
 {
-    s16 dx;
-    s16 dy;
-    s32 scrollX;
-    s32 scrollY;
-
     if (state->scrolling)
     {
         state->posX += state->velX;
         state->posY += state->velY;
-        dx = state->posX / 16 - state->scrollX;
-        dy = state->posY / 16 - state->scrollY;
+        s16 dx = state->posX / 16 - state->scrollX;
+        s16 dy = state->posY / 16 - state->scrollY;
 
         state->boxX0 += dx;
         state->boxY0 += dy;
@@ -1109,11 +1076,11 @@ void TextLayer::scroll_step()
                 state->boxY1 = 0;
         }
 
-        scrollX = state->posX / 16;
+        s32 scrollX = state->posX / 16;
         state->scrollX = scrollX;
         scrollX = -scrollX;
         REG_BUF_BG0HOFS = scrollX;
-        scrollY = state->posY / 16;
+        s32 scrollY = state->posY / 16;
         state->scrollY = scrollY;
 
         scrollY = -scrollY;
@@ -1127,20 +1094,15 @@ void TextLayer::scroll_step()
  * goes up and down, the sign for the end of a text, or a hand that points to a choice. */
 void TextLayer::cursor_draw(TextCursor *cursor)
 {
-    TextLayerState *state;
-    u16 *oam;
-    s16 x;
-    u16 y;
-    s16 screenY;
-
-    oam = gSys.oamCur;
-    state = this->state;
-    x = cursor->x + state->scrollX;
-    y = cursor->y + state->scrollY;
+    u16 *oam = gSys.oamCur;
+    TextLayerState *state = this->state;
+    s16 x = cursor->x + state->scrollX;
+    u16 y = cursor->y + state->scrollY;
 
     if (x >= -12 && x <= 252)
     {
-        screenY = y;
+        s16 screenY = y;
+
         if (screenY >= -12)
         {
             if (screenY <= 172)
@@ -1310,17 +1272,15 @@ void TextLayer::cursor_draw(TextCursor *cursor)
 /* Draws a box's pointer to the speaker, if it has one that is on the screen. */
 void TextLayer::box_draw_pointer(TextBox *box, u16 index)
 {
-    u16 *oam;
-    s16 x;
-    s16 y;
-
     if ((box->flags & TEXT_BOX_POINTER_SHOWN) != 0)
     {
-        x = box->x + box->ofsX + state->scrollX;
-        y = box->y + box->ofsY + state->scrollY;
+        s16 x = box->x + box->ofsX + state->scrollX;
+        s16 y = box->y + box->ofsY + state->scrollY;
+
         if (x >= -12 && x <= 252 && y >= -12 && y <= 172)
         {
-            oam = gSys.oamCur;
+            u16 *oam = gSys.oamCur;
+
             *oam++ = (box->tall << 15) | OAM_Y(y);
             *oam++ = OAM_SIZE(box->size16) | OAM_X(x) | (box->vflip << 13) | (box->hflip << 12);
             *oam = box->tile | OAM_PALETTE(15);
@@ -1372,13 +1332,10 @@ void TextLayer::box_draw_speech_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h)
 /* The jagged frame of a shout. w is a multiple of 3, h is even: that is how the edges repeat. */
 void TextLayer::box_draw_shout_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h)
 {
-    u8 *src;
-    u8 *buf;
-    u8 stride;
+    u8 *src = state->frameTiles;
+    u8 stride = w + 1;
+    u8 *buf = heap_alloc_block(1, 4 * TILE_SIZE_4BPP, "AMCG");
 
-    src = state->frameTiles;
-    stride = w + 1;
-    buf = heap_alloc_block(1, 4 * TILE_SIZE_4BPP, "AMCG");
     DmaCopy32(3, src + 25 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 26 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 14 * TILE_SIZE_4BPP, buf + 2 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
@@ -1469,20 +1426,16 @@ void TextLayer::box_draw_plaque_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h)
  * the box. */
 void TextLayer::box_set_pointer(TextBox *rec, u32 unused2, u32 unused3, u8 row, u16 x, u16 flags)
 {
-    s32 mode;
-    s32 style;
-    u32 hflip;
-
     if ((flags & TEXT_BOX_POINTER_SHOWN) != 0)
     {
-        mode = (flags & 0x700) >> 8;
+        s32 mode = (flags & 0x700) >> 8;
 
         if (mode <= TEXT_POINTER_BELOW)
         {
             if (mode >= TEXT_POINTER_ABOVE)
             {
                 rec->ofsX = x;
-                hflip = (flags & TEXT_BOX_POINTER_HFLIP) >> 7;
+                u32 hflip = (flags & TEXT_BOX_POINTER_HFLIP) >> 7;
                 rec->hflip = hflip;
 
                 if (mode == TEXT_POINTER_ABOVE)
@@ -1492,7 +1445,7 @@ void TextLayer::box_set_pointer(TextBox *rec, u32 unused2, u32 unused3, u8 row, 
 
                 rec->ofsY -= 8;
 
-                style = (flags & 0x78) >> 3;
+                s32 style = (flags & 0x78) >> 3;
                 switch (style)
                 {
                 case TEXT_POINTER_SPEECH:
@@ -1571,9 +1524,6 @@ void TextLayer::box_fill_blue(u8 *tiles, s16 x, s16 y, u8 cols, u8 rows)
  * line. */
 void TextLayer::box_new_page(TextBox *slot)
 {
-    TextBox *printed;
-    s32 yInTile;
-
     switch (slot->flags & 7)
     {
     case TEXT_FRAME_SPEECH:
@@ -1593,9 +1543,9 @@ void TextLayer::box_new_page(TextBox *slot)
     dma_copy_or_queue(slot->buffer, slot->buffer - state->bufferOffset,
                       (slot->width + 1) * ((slot->height + 1) << 2) << 3, 32, DMA_NEXT_VBLANK);
 
-    printed = slot;
+    TextBox *printed = slot;
     printed->printer.x = 0;
-    yInTile = printed->y % 8;
+    s32 yInTile = printed->y % 8;
     printed->printer.y = yInTile + 9 + (printed->height - 4 <= 5 ? gTextBoxTopGaps[printed->height - 4] : 3);
     printed->printer.inLine = 0;
 
@@ -1636,19 +1586,16 @@ void TextLayer::box_mark_dirty(TextBox *slot, s16 left, s16 top, s16 right, s16 
 /* Enters the tiles of a box into the tile map at (x, y), in pixels. The size is in tiles. */
 void TextLayer::box_map_tiles(TextBox *slot, u16 x, u16 y, u8 width, u8 height)
 {
-    u16 tile;
-    u16 row;
-    u16 col;
+    u16 tile = (state->palette << 12) | tile_number(slot->buffer - state->bufferOffset);
 
-    tile = (state->palette << 12) | tile_number(slot->buffer - state->bufferOffset);
     x >>= 3;
     y >>= 3;
     width += x;
 
     height += y;
-    for (row = y; row < height; row++)
+    for (u16 row = y; row < height; row++)
     {
-        for (col = x; col < width; col++)
+        for (u16 col = x; col < width; col++)
             state->tileMap[row * 32 + col] = tile++;
     }
 }
@@ -1692,16 +1639,16 @@ u32 TextLayer::tile_number(u8 *addr)
 Emotes::Emotes()
 {
     Emote *emote;
-    Sprite *sprite;
     u16 slotMask;
-    s16 i;
 
     emote = entries = heap_alloc_block(1, EMOTE_COUNT * sizeof(Emote), "ABPW");
     gMemFill(0, emote, EMOTE_COUNT * sizeof(Emote));
     obj_palettes_load(7, PALETTES_BUBBLES, 1, 0, 0, &slotMask, 15);
 
-    for (i = EMOTE_COUNT; i > 0; i--, emote++)
+    for (s16 i = EMOTE_COUNT; i > 0; i--, emote++)
     {
+        Sprite *sprite;
+
         emote->object = NO_EMOTE_OBJECT;
         emote->sprite = sprite = sprite_new(0, SPRITE_EMOTES, 1, -1, -1, -1, -1);
 
@@ -1722,19 +1669,17 @@ Emotes::~Emotes()
  * `lifetime` frames (0: until it is hidden). Returns its index, NO_EMOTE if all are in use. */
 u8 Emotes::show(u8 objIndex, u8 record, u8 follow, s16 x, s16 y, u8 lifetime)
 {
-    Emote *emote;
-    Sprite *sprite;
     s16 i;
 
     i = 0;
-    emote = entries;
+    Emote *emote = entries;
     for (; i < EMOTE_COUNT; i++, emote++)
     {
         if (emote->inUse == 0)
         {
-            sprite = emote->sprite;
-            sprite_set_anim(sprite, record, -1, NULL, 0);
+            Sprite *sprite = emote->sprite;
 
+            sprite_set_anim(sprite, record, -1, NULL, 0);
             emote->object = objIndex;
             emote->follow = follow;
             emote->baseX = x;
@@ -1759,36 +1704,24 @@ u8 Emotes::show(u8 objIndex, u8 record, u8 follow, s16 x, s16 y, u8 lifetime)
  * counts, otherwise it ends at the first wait for a key. */
 u32 text_measure_pages(TextPrinter printer, u32 mode)
 {
-    u32 *glyphs;
-    u8 glyphHeader;
-    u8 ch;
-    u8 code;
-    u8 command;
-    u32 glyphH;
-    u32 lineHeight;
     u32 maxRight;
-    u32 maxBottom;
     u32 width;
-    u32 height;
-    u8 lineStartX;
-    u8 lineStartY;
-    u8 *savedText;
 
     if (printer.text == NULL)
         return 0;
 
-    savedText = NULL;
-    maxBottom = 0;
+    u8 *savedText = NULL;
+    u32 maxBottom = 0;
     maxRight = 0;
-    height = 0;
+    u32 height = 0;
     width = 0;
-    lineHeight = (**printer.font & 0xF) << 2;
+    u32 lineHeight = (**printer.font & 0xF) << 2;
 
     printer.y = 32;
-    lineStartX = printer.x;
-    lineStartY = printer.y;
+    u8 lineStartX = printer.x;
+    u8 lineStartY = printer.y;
     printer.inLine = 1;
-    ch = *printer.text;
+    u8 ch = *printer.text;
 
     for (;;)
     {
@@ -1818,7 +1751,9 @@ u32 text_measure_pages(TextPrinter printer, u32 mode)
 
         if (ch == TEXT_COMMAND)
         {
-            command = printer.text[1];
+            u8 code;
+            u8 command = printer.text[1];
+
             if ((command & 0xE0) == 0)
                 code = command & 0x1F;
             else
@@ -1860,6 +1795,8 @@ u32 text_measure_pages(TextPrinter printer, u32 mode)
             }
             else
             {
+                u32 *glyphs;
+
                 if (0xFF - ch <= GLYPH_SET_LAST && printer.font[0xFF - ch] != NULL)
                 {
                     printer.text++;
@@ -1870,9 +1807,9 @@ u32 text_measure_pages(TextPrinter printer, u32 mode)
                     glyphs = printer.font[0];
                 }
 
-                glyphHeader = glyphs[0];
+                u8 glyphHeader = glyphs[0];
                 ch = *printer.text;
-                glyphH = (glyphHeader & 0xF) << 2;
+                u32 glyphH = (glyphHeader & 0xF) << 2;
 
                 if (printer.tall)
                     glyphH = ((glyphHeader & 0xF) << 2) * 2;
@@ -1902,14 +1839,11 @@ u32 text_measure_pages(TextPrinter printer, u32 mode)
  * back to the text; while it is printed TextLayer::update does that. */
 void text_insert_command(TextPrinter *printer, u32 measuring)
 {
-    u8 code;
-    u8 arg;
+    u8 code = printer->text[-1];
+    u8 arg = printer->text[0];
 
-    code = printer->text[-1];
-    arg = printer->text[0];
     if (measuring == 0)
         return;
-
     if (code > TEXT_CODE_RETURN)
         printer->text++;
 
@@ -1948,10 +1882,6 @@ static void *format_decimal(void *dst, u16 width, s32 value)
     s16 pad = width;
     u8 *p = dst;
     bool signLast = false;
-    bool started;
-    s16 i;
-    u16 digit;
-    u32 power;
 
     if (value < 0)
     {
@@ -1968,12 +1898,13 @@ static void *format_decimal(void *dst, u16 width, s32 value)
     }
 
     value %= 1000000;
-    started = false;
+    bool started = false;
 
-    for (i = pad ? 6 - pad : 0; i < sizeof(gDecPowers) / sizeof(gDecPowers[0]); i++)
+    for (s16 i = pad ? 6 - pad : 0; i < sizeof(gDecPowers) / sizeof(gDecPowers[0]); i++)
     {
-        digit = 0;
-        power = gDecPowers[i];
+        u16 digit = 0;
+        u32 power = gDecPowers[i];
+
         if (i == sizeof(gDecPowers) / sizeof(gDecPowers[0]) - 1)
             started = true;
 
@@ -2056,19 +1987,15 @@ void Emotes::place(u8 index)
  * cursor and the boxes' pointers, which go to the start of the sprite tiles. */
 void text_system_open(void)
 {
-    const u8 *gfxRecord;
-    const TileArchive *archive;
-    u8 *gfxBuf;
-
     load_text_routines();
     text_set_control_handler(text_insert_command);
     gTextCursor = heap_alloc_block(1, sizeof(TextCursor), "AMS1");
     gMemFill(0, gTextCursor, sizeof(TextCursor));
     text_insert_alloc();
 
-    archive = gTileArchives[7];
-    gfxRecord = archive->data + archive->offsets[3];
-    gfxBuf = heap_alloc_block(1, read_packed_length(gfxRecord), "AMOC");
+    const TileArchive *archive = gTileArchives[7];
+    const u8 *gfxRecord = archive->data + archive->offsets[3];
+    u8 *gfxBuf = heap_alloc_block(1, read_packed_length(gfxRecord), "AMOC");
     gRamDecompressRoutine(gfxRecord, gfxBuf);
     DmaCopy32(3, gfxBuf, OBJ_TILES(0), 20 * TILE_SIZE_4BPP);
     heap_free(gfxBuf);
@@ -2106,11 +2033,8 @@ void text_insert_free(void)
 /* Writes the name of an item in the current language to dst, ended by TEXT_CODE_RETURN. */
 static u8 *copy_item_name(u8 *dst, u16 idx)
 {
-    u8 *src;
-    u8 *out;
-
-    src = gItemTable[idx & 0xFF].names[gSys.lang][0];
-    out = dst;
+    u8 *src = gItemTable[idx & 0xFF].names[gSys.lang][0];
+    u8 *out = dst;
 
     while (*src != 0)
     {

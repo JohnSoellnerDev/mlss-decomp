@@ -112,10 +112,11 @@ void mb_freezie_land(struct MbActor *actor)
 bool mb_freezie_find_floor(s16 x, s16 y, struct MbActor *actor, u8 floor)
 {
     struct MbField *field = &gMb.scene->field;
-    u8 cell;
 
     if (!(field->frozenFloors & floor))
     {
+        u8 cell;
+
         cell = mb_cell_get(x, y + 16);
         if (cell < CELL_ICE || cell > CELL_ICE + 1)
         {
@@ -404,20 +405,11 @@ void mb_freezie_freeze_floor(struct MbActor *actor)
     u16 timer = actor->timer;
     u16 x = actor->x >> 8;
     u16 y = (actor->y >> 8) + 16;
-    u16 leftX;
-    u16 rightX;
-    u8 left;
-    u8 right;
+    u16 leftX, rightX;
+    u8 left, right;
     u8 index;
-    u8 floor;
-    u8 bit;
-    u8 frozen;
     u32 fieldMap = VRAM + FIELD_MAP_OFFSET;
-    u32 block;
-    u32 column;
-    u16 *map;
     struct MbActor *bump;
-    u8 *cells;
 
     if (timer & 1)
     {
@@ -432,6 +424,10 @@ void mb_freezie_freeze_floor(struct MbActor *actor)
     right = mb_cell_get(rightX, y);
     if (left != CELL_AIR && right != CELL_AIR)
     {
+        u16 *map;
+        u32 column;
+        u32 block;
+
         column = (leftX >> 3) & 0x1F;
         block = (((leftX >> 8) & 1) + ((y >> 7) & 2)) * 0x800;
         map = (u16 *)(block + (fieldMap + column * 2)) + ((y >> 3) & 0x1F) * 32;
@@ -504,6 +500,10 @@ void mb_freezie_freeze_floor(struct MbActor *actor)
     }
     else
     {
+        u8 *cells;
+        u8 frozen;
+        u8 bit;
+        u8 floor;
         struct MbField *field = &gMb.scene->field;
 
         if (actor->anger == 2)
@@ -643,14 +643,15 @@ void mb_freezie_draw(struct MbActor *actor)
 {
     s32 y = (actor->y >> 8) - gMb.scroll[1].y;
     const struct MbFreeziePart *part;
-    struct MbOam *oam;
-    s32 x;
 
     if (y < -32 || y > 160)
         return;
 
     for (part = gFreeziePartLists[actor->frame]; part->size != FREEZIE_PARTS_END; part++)
     {
+        s32 x;
+        struct MbOam *oam;
+
         if (actor->priority == 3)
             oam = &gMb.oam[gMb.oamTail--];
         else

@@ -19,6 +19,7 @@ u16 read_var(u16 id);
 void write_var(u16 id, u16 value);
 void script_reader_free(void);
 void script_reader_alloc(void);
+
 u32 var_count_down(u16 id);
 u16 var_count_up(u16 id);
 void set_script_var(s32 *vars, s32 *threadVars, s16 index, s32 value);

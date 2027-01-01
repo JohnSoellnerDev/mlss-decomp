@@ -43,13 +43,10 @@ static void shell_lie_wait(Actor *self);
 /* A bro has jumped on the shell (obj->target). */
 u32 shell_start_bouncing(Actor *self)
 {
-    Actor *target;
-    const Attack *attack;
-
     gWorld->showButtons = 1;
     self->work[3] = 0;
-    target = self->target;
-    attack = self->attack;
+    Actor *target = self->target;
+    const Attack *attack = self->attack;
 
     if (self->onEnd != NULL)
         self->onEnd(self);
@@ -91,7 +88,6 @@ static s32 shell_contact_hurt(Actor *body, Actor *partner, s32 face)
 static s32 shell_contact_jump(Actor *body, Actor *other, s32 face)
 {
     s32 result;
-    s32 speed;
 
     result = jump_contact_check(body, other, face);
     if (result != CONTACT_PARRIED)
@@ -109,7 +105,8 @@ static s32 shell_contact_jump(Actor *body, Actor *other, s32 face)
     else
     {
         /* the limit has no effect here */
-        speed = body->pos.vx + SHELL_SPEED_STEP;
+        s32 speed = body->pos.vx + SHELL_SPEED_STEP;
+
         if (speed > SHELL_SPEED_MAX)
             speed = SHELL_SPEED_MAX;
 
@@ -125,13 +122,12 @@ static s32 shell_contact_jump(Actor *body, Actor *other, s32 face)
 static void shell_kick_at_enemy(Actor *self)
 {
     Actor *partner = NULL;
-    Actor *candidate;
     s32 count = 0;
-    s32 slot;
 
-    for (slot = 0; slot < 6; slot++)
+    for (s32 slot = 0; slot < 6; slot++)
     {
-        candidate = &gWorld->slots[slot]->body;
+        Actor *candidate = &gWorld->slots[slot]->body;
+
         if (candidate->side == SIDE_ENEMY && candidate != self &&
             candidate->pos.z < self->boxMaxZ * ONE_PIXEL)
         {
@@ -163,15 +159,10 @@ static void shell_kick_at_enemy(Actor *self)
 /* From an enemy the shell comes back to the other bro, if that one still stands. */
 static void shell_fly_to_enemy(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-    s32 screenX;
-    u16 hitStatus;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
     path_coarse_step(self);
 
     if (--self->pos.vz < 0)
@@ -181,7 +172,7 @@ static void shell_fly_to_enemy(Actor *self)
         self->pos.vz = SHELL_DUST_FRAMES;
     }
 
-    screenX = self->sprite->x;
+    s32 screenX = self->sprite->x;
     if (screenX + self->boxMaxX <= 0 || screenX + self->boxMinX >= SCREEN_WIDTH)
     {
         self->state = NULL;
@@ -192,7 +183,7 @@ static void shell_fly_to_enemy(Actor *self)
     if (actors_touch(self, target) == 0)
         return;
 
-    hitStatus = self->hitStatus;
+    u16 hitStatus = self->hitStatus;
     enemy_take_damage(self, target, self->work[3] * 2 + 6);
     self->hitStatus = hitStatus;
     effect_spawn_at(EFFECT_SHELL_HITS_ENEMY, self->pos.x / ONE_PIXEL, self->pos.y / ONE_PIXEL,
@@ -229,8 +220,6 @@ static void shell_fly_to_enemy(Actor *self)
 
 static void shell_fly_to_bro(Actor *self)
 {
-    s32 screenX;
-
     path_coarse_step(self);
 
     if (--self->pos.vz < 0)
@@ -240,7 +229,7 @@ static void shell_fly_to_bro(Actor *self)
         self->pos.vz = SHELL_DUST_FRAMES;
     }
 
-    screenX = self->sprite->x;
+    s32 screenX = self->sprite->x;
     if (screenX + self->boxMaxX <= 0 || screenX + self->boxMinX >= SCREEN_WIDTH)
     {
         self->state = NULL;

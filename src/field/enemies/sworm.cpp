@@ -142,15 +142,12 @@ static void sworm_try_appear(Room *room, Enemy *enemy, EnemySteps *steps)
     s32 floor;
     s32 underside;
     s32 top;
-    s32 quarterX;
-    s32 quarterY;
-    s32 x;
-    s32 y;
+    s32 x, y;
 
     sworm_pick_spot(enemy, room->entry_or_bro(ROOM_ACTIVE_BRO));
     hitFlags = 0;
-    quarterX = (ai->vecX * ONE_PIXEL - enemy->posX) / 4;
-    quarterY = (ai->vecY * ONE_PIXEL - enemy->posY) / 4;
+    s32 quarterX = (ai->vecX * ONE_PIXEL - enemy->posX) / 4;
+    s32 quarterY = (ai->vecY * ONE_PIXEL - enemy->posY) / 4;
     ai->moveFrames = gSqrt(quarterX * quarterX + quarterY * quarterY) << 2;
     ai->waitTimer = ai->params.wander.wait[ai->index];
 

@@ -97,8 +97,6 @@ void party_init(void)
 u32 party_give(u8 kind, u8 id, u8 amount)
 {
     u32 result = 0;
-    u8 i;
-    u8 slot;
 
     switch (kind)
     {
@@ -142,9 +140,10 @@ u32 party_give(u8 kind, u8 id, u8 amount)
 
     case GOODS_PANTS:
         /* Gives gear: a new kind is listed after the others. */
-        for (i = 0; i < 46; i++)
+        for (u8 i = 0; i < 46; i++)
         {
-            slot = gParty->pantsOrder[i];
+            u8 slot = gParty->pantsOrder[i];
+
             if (slot == GEAR_NONE || slot == id)
             {
                 if (slot == GEAR_NONE)
@@ -166,9 +165,10 @@ u32 party_give(u8 kind, u8 id, u8 amount)
 
     case GOODS_BADGE:
         /* Gives gear: a new kind is listed after the others. */
-        for (i = 0; i < 44; i++)
+        for (u8 i = 0; i < 44; i++)
         {
-            slot = gParty->badgeOrder[i];
+            u8 slot = gParty->badgeOrder[i];
+
             if (slot == GEAR_NONE || slot == id)
             {
                 if (slot == GEAR_NONE)
@@ -190,9 +190,10 @@ u32 party_give(u8 kind, u8 id, u8 amount)
 
     case GOODS_ACCESSORY:
         /* Gives gear: a new kind is listed after the others. */
-        for (i = 0; i < 7; i++)
+        for (u8 i = 0; i < 7; i++)
         {
-            slot = gParty->accessoryOrder[i];
+            u8 slot = gParty->accessoryOrder[i];
+
             if (slot == GEAR_NONE || slot == id)
             {
                 if (slot == GEAR_NONE)
@@ -261,7 +262,6 @@ void party_update_stats(u8 bro)
 {
     u8 bonusKind[4];
     u16 bonusAmount[4];
-    s32 i;
 
     bonusKind[0] = gPantsTable[gParty->bros[bro].gear[WORN_PANTS]].stat1;
     bonusKind[1] = gPantsTable[gParty->bros[bro].gear[WORN_PANTS]].stat2;
@@ -298,7 +298,7 @@ void party_update_stats(u8 bro)
     gParty->bros[bro].stache = gParty->bros[bro].stacheBase;
     gParty->bros[bro].maxBp = gParty->bros[bro].maxBpBase;
 
-    for (i = 0; i < 4; i++)
+    for (s32 i = 0; i < 4; i++)
     {
         if (bonusKind[i] >= GEAR_STAT_MAX_HP && bonusKind[i] != GEAR_STAT_NONE)
         {

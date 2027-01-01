@@ -87,10 +87,10 @@ void mb_link_draw_game_kinds(void)
 void mb_link_clear_game_kinds(void)
 {
     u8 row;
-    u8 i;
 
     for (row = 0; row < 4; row++)
     {
+        u8 i;
         u16 *map = GAME_KIND_MAP + row * 32;
 
         for (i = 0; i < GAME_KIND_TILES; i++)
@@ -118,8 +118,6 @@ void mb_link_draw_badges(void)
     u8 dimmed = title->badgeDimmed;
     u8 timer = title->badgeTimer;
     u8 player;
-    u8 i;
-    struct MbOam *oam;
 
     timer++;
     if (timer >= gBadgeBlinkFrames[dimmed])
@@ -132,6 +130,9 @@ void mb_link_draw_badges(void)
 
     for (player = 0; player < gMbPlayerCount; player++)
     {
+        struct MbOam *oam;
+        u8 i;
+
         for (i = 0; i < BADGE_SPRITE_COUNT; i++)
         {
             oam = &gMb.oam[gMb.oamCount++];
@@ -204,7 +205,6 @@ void mb_link_draw_bros(void)
     struct MbTitle *title = &gMb.scene->title;
     u8 id = (REG_SIOCNT & SIO_ID) >> 4;
     u8 frameTimer;
-    u8 frame;
     u8 i;
     struct MbOam *oam;
 
@@ -213,6 +213,8 @@ void mb_link_draw_bros(void)
 
     if (!(frameTimer & 3))
     {
+        u8 frame;
+
         frame = title->bros[id].frame + 1;
         if (frame > 2)
             frame = 0;

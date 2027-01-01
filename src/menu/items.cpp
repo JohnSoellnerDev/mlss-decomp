@@ -34,9 +34,6 @@ u16 drop_roll(u16 index, u8 blockKind, u8 bro)
 {
     u8 drop;
     u8 amount;
-    u32 count;
-    u32 packed;
-    u8 roll;
 
     if (blockKind == BLOCK_HIDDEN || blockKind == BLOCK_PER_BRO)
     {
@@ -53,7 +50,8 @@ u16 drop_roll(u16 index, u8 blockKind, u8 bro)
     }
     else
     {
-        roll = rand_below(4, mt19937_next());
+        u8 roll = rand_below(4, mt19937_next());
+
         if (roll <= gDropRollTable[index].chance)
         {
             drop = gDropRollTable[index].item1;
@@ -66,7 +64,7 @@ u16 drop_roll(u16 index, u8 blockKind, u8 bro)
         }
     }
 
-    count = amount;
+    u32 count = amount;
     if (drop >= GOODS_COINS)
         amount = 0;
     if (drop != 0)
@@ -112,7 +110,7 @@ u16 drop_roll(u16 index, u8 blockKind, u8 bro)
         break;
     }
 
-    packed = (count << 5) | DROP_GIVEN;
+    u32 packed = (count << 5) | DROP_GIVEN;
     drop &= 0xF;
     return drop | packed;
 }
@@ -123,11 +121,10 @@ u8 item_list_fill(u8 *out, u8 mask, u8 bag)
 {
     u8 count = 0;
     u16 counts[3] = { 25, 52, 4 };
-    s32 i;
     u8 *lists[3] = { gParty->items, gParty->keyItems, gParty->beans };
     u8 *end = out + counts[bag];
 
-    for (i = 0; i < counts[bag]; i++)
+    for (s32 i = 0; i < counts[bag]; i++)
     {
         if ((bag == BAG_KEY_ITEMS ? (lists[bag][i >> 3] >> (i & 7)) & 1
                                   : (lists[bag][i] != 0 && lists[bag][i] != ITEM_NEVER_HAD)) &&

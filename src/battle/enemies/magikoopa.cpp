@@ -104,6 +104,7 @@ static void ring_sweep_approach(Actor *obj);
 static void ring_sweep_hold(Actor *obj);
 static void ring_sweep_wind_up(Actor *obj);
 static void ring_sweep_pass(Actor *obj);
+
 static void ring_sweep_hold_behind(Actor *obj);
 static void ring_sweep_wind_up_behind(Actor *obj);
 static void ring_sweep_return(Actor *obj);
@@ -114,6 +115,7 @@ static void ring_loop_pass(Actor *obj);
 static void ring_loop_turn(Actor *obj);
 static void ring_loop_return(Actor *obj);
 static void ring_place(Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 angle, s32 tilt);
+
 static void magikoopa_cast_start(Actor *obj);
 static void magikoopa_cast_raise_wand(Actor *obj);
 static void magikoopa_cast_charge(Actor *obj);
@@ -126,21 +128,15 @@ static void ring_half_follow(Actor *obj);
  * first. Its shadow follows it. What hits are two halves without a picture (ring_place_halves). */
 static void magikoopa_cast_release(Actor *obj)
 {
-    Actor *head;
-    Actor *shadow;
-    Actor *piece0;
-    Actor *piece1;
-    SpriteNode *tail;
-    s32 i;
-
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, MAGIKOOPA_LOWERS_WAND, SAME_SPRITE, 0);
         effect_spawn_at(EFFECT_MAGIKOOPA_CASTS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
 
-        head = actor_spawn(obj->part, SPRITE_RING_FLAME, obj->baseX / ONE_PIXEL - 16,
-                           obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 48, obj->sprite->flipX, 1);
+        Actor *head =
+            actor_spawn(obj->part, SPRITE_RING_FLAME, obj->baseX / ONE_PIXEL - 16, obj->baseY / ONE_PIXEL + 2,
+                        obj->baseZ / ONE_PIXEL + 48, obj->sprite->flipX, 1);
         sprite_set_action(head, RING_FLAME_FLARES_UP, SAME_SPRITE, 0);
 
         gRingAction = RING_FLAME_FLARES_UP;
@@ -206,20 +202,20 @@ static void magikoopa_cast_release(Actor *obj)
             break;
         }
 
-        tail = &head->pos;
+        SpriteNode *tail = &head->pos;
         head->node = draw_node_take();
         head->node->sprite = head->sprite;
         head->node->chain = &head->pos;
 
-        for (i = 0; i < 11; i++)
+        for (s32 i = 0; i < 11; i++)
         {
             tail->next = sprite_node_alloc(head->pos.x, head->pos.y, head->pos.z);
             tail = tail->next;
         }
 
         tail->next = NULL;
-        shadow = actor_spawn(head->part, SPRITE_SHADOW + 2, obj->baseX / ONE_PIXEL - 16,
-                             obj->baseY / ONE_PIXEL + 2, 0, obj->sprite->flipX, 1);
+        Actor *shadow = actor_spawn(head->part, SPRITE_SHADOW + 2, obj->baseX / ONE_PIXEL - 16,
+                                    obj->baseY / ONE_PIXEL + 2, 0, obj->sprite->flipX, 1);
         head->child = shadow;
 
         shadow->noShadow = 1;
@@ -227,8 +223,9 @@ static void magikoopa_cast_release(Actor *obj)
         shadow->drawDepth = 127;
         shadow->state = NULL;
 
-        piece0 = actor_spawn(shadow->part, SPRITE_RING_HALF, obj->baseX / ONE_PIXEL - 16,
-                             obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 48, obj->sprite->flipX, 1);
+        Actor *piece0 =
+            actor_spawn(shadow->part, SPRITE_RING_HALF, obj->baseX / ONE_PIXEL - 16,
+                        obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 48, obj->sprite->flipX, 1);
         shadow->child = piece0;
 
         piece0->noShadow = 1;
@@ -247,8 +244,9 @@ static void magikoopa_cast_release(Actor *obj)
         piece0->timer = 0;
         piece0->state = ring_half_follow;
 
-        piece1 = actor_spawn(piece0->part, SPRITE_RING_HALF, obj->baseX / ONE_PIXEL - 16,
-                             obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 48, obj->sprite->flipX, 1);
+        Actor *piece1 =
+            actor_spawn(piece0->part, SPRITE_RING_HALF, obj->baseX / ONE_PIXEL - 16,
+                        obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 48, obj->sprite->flipX, 1);
         piece0->child = piece1;
 
         piece1->noShadow = 1;
@@ -508,19 +506,13 @@ static void ring_sweep_return(Actor *obj)
 
 static void ring_loop_approach(Actor *obj)
 {
-    s32 startX;
-    s32 startY;
-    s32 doneX;
-    s32 spanX;
-    s32 spanY;
-
     obj->targetX -= 0x280;
-    startX = obj->dx * ONE_PIXEL;
-    doneX = startX - obj->targetX;
-    spanX = startX - obj->work[RING_LOOP_X];
+    s32 startX = obj->dx * ONE_PIXEL;
+    s32 doneX = startX - obj->targetX;
+    s32 spanX = startX - obj->work[RING_LOOP_X];
 
-    startY = obj->dy * ONE_PIXEL;
-    spanY = startY - obj->work[RING_LOOP_Y];
+    s32 startY = obj->dy * ONE_PIXEL;
+    s32 spanY = startY - obj->work[RING_LOOP_Y];
     obj->targetY = startY - ((spanY * doneX) / spanX);
     ring_place(obj, obj->targetX, obj->targetY, obj->targetZ, FIRE_RING_RADIUS, obj->timer,
                obj->work[RING_LOOP_TILT] / 256);
@@ -647,11 +639,6 @@ static void ring_place(Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 angle
     s32 screen[3];
     SpriteNode *node;
     s32 i;
-    s32 spread;
-    s32 ringY;
-    s32 nodeX;
-    s32 nodeY;
-    s32 nodeH;
 
     if (obj->sprite->animDone && gRingAction != gRingNextAction)
     {
@@ -661,8 +648,8 @@ static void ring_place(Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 angle
             obj->sprite->endMode = ANIM_HOLD_LAST;
     }
 
-    spread = gCosineTable[angle & 0xFF] / 64 * radius;
-    ringY = gCosineTable[tilt & 0xFF] / 64 * (spread / 256);
+    s32 spread = gCosineTable[angle & 0xFF] / 64 * radius;
+    s32 ringY = gCosineTable[tilt & 0xFF] / 64 * (spread / 256);
     obj->pos.x = gSineTable[tilt & 0xFF] / 64 * (spread / 256) + cx;
     obj->pos.y = ringY + cy;
     obj->pos.z = gSineTable[angle & 0xFF] / 64 * radius + ch;
@@ -682,9 +669,9 @@ static void ring_place(Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 angle
 
         spread = gCosineTable[nodeAngle & 0xFF] / 64 * radius;
         ringY = gCosineTable[tilt & 0xFF] / 64 * (spread / 256);
-        nodeX = gSineTable[tilt & 0xFF] / 64 * (spread / 256) + cx;
-        nodeY = ringY + cy;
-        nodeH = gSineTable[nodeAngle & 0xFF] / 64 * radius + ch;
+        s32 nodeX = gSineTable[tilt & 0xFF] / 64 * (spread / 256) + cx;
+        s32 nodeY = ringY + cy;
+        s32 nodeH = gSineTable[nodeAngle & 0xFF] / 64 * radius + ch;
 
         node->x = nodeX;
         node->y = nodeY;

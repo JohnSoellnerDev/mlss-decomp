@@ -80,10 +80,9 @@ void CartObj::move_by_speed(s32 extraY)
 void CartObj::update_speed()
 {
     s32 x = pos.x;
-    s32 y;
 
     speedX = x - prev.x;
-    y = pos.y;
+    s32 y = pos.y;
     speedY = y - prev.y;
     prev.x = x;
     prev.y = y;

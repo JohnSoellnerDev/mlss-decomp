@@ -149,12 +149,14 @@ static void turn_regen_load(TaskNode *owner);
 static void turn_regen_effect(TaskNode *owner);
 static void turn_regen_apply(TaskNode *owner);
 static void turn_regen_wait(TaskNode *owner);
+
 static void turn_poison_check(TaskNode *owner);
 static void turn_poison_wait(TaskNode *owner);
 static void turn_count_statuses(TaskNode *owner);
 static void turn_act(TaskNode *owner);
 static void turn_wait_status_end(TaskNode *owner);
 static void ko_react_start(TaskNode *owner);
+
 static void turn_wait_got_up(TaskNode *owner);
 static void ko_react_wait(TaskNode *owner);
 static void ko_pick_up_land(TaskNode *owner);
@@ -163,6 +165,7 @@ static void turn_start_enemy_script(TaskNode *owner);
 static void ko_put_down_start(TaskNode *owner);
 static void ko_put_down_jump(TaskNode *owner);
 static void ko_put_down_land(TaskNode *obj);
+
 static void turn_build_commands(TaskNode *obj);
 static void turn_bros_step_forward(TaskNode *owner);
 static void turn_bros_stand(TaskNode *owner);
@@ -172,8 +175,10 @@ static void turn_aim_solo_attack(void);
 static void turn_choose_solo_attack(TaskNode *owner);
 static void turn_choose_bros_attack(TaskNode *owner);
 static void turn_choose_item(TaskNode *owner);
+
 static void target_marks_show(TaskNode *owner);
 static void target_marks_hide(TaskNode *owner);
+
 static void turn_load_item(TaskNode *owner);
 static void turn_load_attack(TaskNode *owner);
 static void turn_choose_both_bros(TaskNode *owner);
@@ -182,6 +187,7 @@ static void turn_start_attack(TaskNode *owner);
 static void turn_drain_start(TaskNode *owner);
 static void turn_finish_action(TaskNode *owner);
 static void turn_check_sides(TaskNode *owner);
+
 static void battle_end_start(TaskNode *owner);
 static void battle_end_save_bros(TaskNode *owner);
 static void battle_end_won(TaskNode *owner);
@@ -190,6 +196,7 @@ static void battle_end_lost(TaskNode *owner);
 static void battle_end_fled(TaskNode *owner);
 static void battle_fled_start(TaskNode *owner);
 static void battle_fled_run(TaskNode *owner);
+
 static void result_screen_load(TaskNode *owner);
 static void result_screen_wait_load(TaskNode *owner);
 static void result_bros_walk_up(TaskNode *owner);
@@ -198,6 +205,7 @@ static void result_count_draw(ResultCount *count);
 static void result_count_draw_total(ResultCount *count);
 static void result_counts_start(TaskNode *owner);
 static void result_count_up(TaskNode *owner);
+
 static void level_up_find_bro(TaskNode *owner);
 static void level_up_load_gfx(TaskNode *owner);
 static void level_up_wait_load(TaskNode *owner);
@@ -205,12 +213,14 @@ static void level_up_bro_jumps(TaskNode *owner);
 static void level_number_draw_big(TaskNode *obj);
 static void level_number_shrink(TaskNode *obj);
 static void level_number_draw(TaskNode *owner);
+
 static void level_up_bro_lands(TaskNode *owner);
 static void level_up_raise_level(TaskNode *owner);
 static void level_up_slide_start(TaskNode *owner);
 static void level_up_slide_left(TaskNode *owner);
 static void level_up_show_stats(TaskNode *owner);
 static void level_up_count_stats(TaskNode *owner);
+
 static void bonus_cursor_slide_in(TaskNode *owner);
 static void bonus_cursor_ready(TaskNode *owner);
 static void bonus_choose_stat(TaskNode *owner);
@@ -222,6 +232,7 @@ static void bonus_burst_wait(TaskNode *owner);
 static void bonus_show_points(TaskNode *owner);
 static void bonus_add_points(TaskNode *owner);
 static void bonus_count_up(TaskNode *owner);
+
 static void level_up_wait_pose(TaskNode *owner);
 static void level_up_wait_key(TaskNode *owner);
 static void level_up_border_start(TaskNode *owner);
@@ -230,6 +241,7 @@ static void level_up_bro_returns(TaskNode *owner);
 static void level_up_new_number(TaskNode *owner);
 static void level_up_ring_start(TaskNode *owner);
 static void level_up_ring_grow(TaskNode *owner);
+
 static void battle_end_finish(TaskNode *owner);
 static void level_up_banner_anim(TaskNode *owner);
 static void level_up_darken(TaskNode *owner);
@@ -238,6 +250,7 @@ static void bonus_cursor_slide_out(TaskNode *owner);
 static void hint_window_set_mode(u8 mode);
 static bool battle_is_idle(void);
 static void reward_icons_draw(void);
+
 static void hint_scene_other_turns(TaskNode *owner);
 static void hint_scene_other_asks(TaskNode *owner);
 static void hint_scene_other_gets_it(TaskNode *owner);
@@ -246,6 +259,7 @@ static void game_over_text_falls(TaskNode *owner);
 static void game_over_wipe_start(TaskNode *owner);
 static void reward_add_drop(const PartTemplate *tmpl, s32 bonus, s32 sure);
 static void reward_add_mushrooms(void);
+
 static void hint_scene_start(TaskNode *owner);
 static void hint_scene_asked(TaskNode *owner);
 static void hint_scene_told(TaskNode *owner);
@@ -295,19 +309,14 @@ enum HintEmote
  * player owns are listed. */
 void battle_begin_rounds(TaskNode *task)
 {
-    s32 i;
-    ActorPart *part;
     ActorPart *hero;
-    u8 *slotList;
-    u8 *owned;
-    s32 listCount;
-    s32 slot;
 
     gbplayer_link_open();
 
-    for (i = 0; i < 8; i++)
+    for (s32 i = 0; i < 8; i++)
     {
-        part = gWorld->slots[i];
+        ActorPart *part = gWorld->slots[i];
+
         if (part->hp != 0)
         {
             part->body.baseX = part->body.pos.x = part->homeX;
@@ -338,11 +347,11 @@ void battle_begin_rounds(TaskNode *task)
     if (hero->gearEffect[WORN_PANTS] == GEAR_EFFECT_DEF_UP)
         status_change_def(hero, 0x180, 200);
 
-    listCount = 0;
-    slotList = gWorld->items;
-    owned = gParty->items;
+    s32 listCount = 0;
+    u8 *slotList = gWorld->items;
+    u8 *owned = gParty->items;
 
-    for (slot = 0; slot < 18; slot++)
+    for (s32 slot = 0; slot < 18; slot++)
     {
         if (owned[slot] != ITEM_NEVER_HAD && owned[slot] != 0)
         {
@@ -359,14 +368,12 @@ void battle_begin_rounds(TaskNode *task)
 /* Once the screen has faded in: nothing has been picked yet, and the first turn can start. */
 static void battle_begin_wait(TaskNode *task)
 {
-    s32 bro;
-
     if (!battle_fade_running())
     {
         gWorld->tileWindow->load_frames();
         hint_texts_set(0);
 
-        for (bro = 0; bro < 2; bro++)
+        for (s32 bro = 0; bro < 2; bro++)
         {
             gWorld->lastPick[LIST_SOLO][bro] = NOT_PICKED;
             gWorld->lastPick[LIST_BROS][bro] = NOT_PICKED;
@@ -386,13 +393,12 @@ static void battle_begin_wait(TaskNode *task)
  * left. */
 static void turn_end(TaskNode *owner)
 {
-    s32 i;
-    ActorPart *part;
     void (*next)(TaskNode *);
 
-    for (i = 0; i < 8; i++)
+    for (s32 i = 0; i < 8; i++)
     {
-        part = gWorld->slots[i];
+        ActorPart *part = gWorld->slots[i];
+
         if (part->body.onEnd != NULL)
             part->body.onEnd(&part->body);
 
@@ -426,19 +432,11 @@ static void turn_end(TaskNode *owner)
  * REGEN_BP). */
 static void turn_next_battler(TaskNode *task)
 {
-    ActorPart *target;
-    s32 bestScore;
-    s32 ties;
-    s32 luigiBlocked;
-    s32 i;
     ActorPart *cand;
-    s32 score;
-    ActorPart *bro;
-
-    target = NULL;
-    bestScore = 0;
-    ties = 0;
-    luigiBlocked = 0;
+    ActorPart *target = NULL;
+    s32 bestScore = 0;
+    s32 ties = 0;
+    s32 luigiBlocked = 0;
 
     if (gWorld->turnOrder != TURN_ORDER_BY_SPEED)
     {
@@ -453,8 +451,10 @@ static void turn_next_battler(TaskNode *task)
         }
     }
 
-    for (i = 0; i < 8; i++)
+    for (s32 i = 0; i < 8; i++)
     {
+        s32 score;
+
         cand = gWorld->slots[i];
         if (cand->body.side != SIDE_HERO && cand->body.side != SIDE_ENEMY)
             continue;
@@ -482,9 +482,7 @@ static void turn_next_battler(TaskNode *task)
 
     if (target == NULL)
     {
-        s32 j;
-
-        for (j = 0; j < 8; j++)
+        for (s32 j = 0; j < 8; j++)
         {
             cand = gWorld->slots[j];
             if (cand->body.side != SIDE_OUT)
@@ -497,7 +495,8 @@ static void turn_next_battler(TaskNode *task)
 
     if (luigiBlocked)
     {
-        bro = gWorld->heroes[1];
+        ActorPart *bro = gWorld->heroes[1];
+
         if (bro->body.side == SIDE_HERO)
         {
             switch (gWorld->turnOrder)
@@ -556,15 +555,13 @@ static void turn_next_battler(TaskNode *task)
 /* The turns of lying down count down first, and with the last one the battler gets up. */
 static void turn_start(TaskNode *owner)
 {
-    ActorPart *battler;
     void (*next)(TaskNode *);
     s32 kind;
+    ActorPart *battler = gWorld->active;
 
-    battler = gWorld->active;
     load_all_slot_effects();
     kind = owner->step;
     next = turn_poison_check;
-
     if (kind != 0)
         next = turn_regen_start;
 
@@ -624,11 +621,10 @@ static void turn_regen_load(TaskNode *owner)
 
 static void turn_regen_effect(TaskNode *owner)
 {
-    ActorPart *obj;
-
     if (is_unpacking() == 0)
     {
-        obj = gWorld->active;
+        ActorPart *obj = gWorld->active;
+
         effect_spawn_at(gItemEffects[(u16)owner->index], obj->body.pos.x / ONE_PIXEL,
                         obj->body.pos.y / ONE_PIXEL + 2, obj->body.pos.z / ONE_PIXEL - 2, &obj->body);
         owner->fn = turn_regen_apply;
@@ -639,17 +635,13 @@ static void turn_regen_effect(TaskNode *owner)
  * 1. */
 static void turn_regen_apply(TaskNode *owner)
 {
-    ActorPart *bro;
-    Actor *body;
-    s32 kind;
-
     if (gWorld->blockingTasks != 0)
         return;
 
-    bro = gWorld->active;
-    body = &bro->body;
+    ActorPart *bro = gWorld->active;
+    Actor *body = &bro->body;
 
-    kind = owner->step;
+    s32 kind = owner->step;
     switch (kind)
     {
     case REGEN_HP:
@@ -696,9 +688,8 @@ static void turn_regen_wait(TaskNode *owner)
 /* A bro who is carried is put down, then the poison hurts, except in its last turn. */
 static void turn_poison_check(TaskNode *owner)
 {
-    ActorPart *battler;
+    ActorPart *battler = gWorld->active;
 
-    battler = gWorld->active;
     if (battler->id < 0 && gWorld->carrying &&
         ((gWorld->heroes[0]->status | gWorld->heroes[1]->status) & STATUS_DOWN) == 0)
     {
@@ -744,9 +735,7 @@ static void turn_poison_wait(TaskNode *owner)
  * skipped. */
 static void turn_count_statuses(TaskNode *owner)
 {
-    ActorPart *battler;
-
-    battler = gWorld->active;
+    ActorPart *battler = gWorld->active;
 
     if (gWorld->koState != KO_DOWN || gWorld->carrying ||
         ((gWorld->heroes[0]->status | gWorld->heroes[1]->status) & STATUS_NO_TURN))
@@ -826,12 +815,8 @@ static void turn_count_statuses(TaskNode *owner)
 /* An enemy's turn is its battle script, a bro's starts with the choice of a command. */
 static void turn_act(TaskNode *owner)
 {
-    s32 i;
-    ActorPart *battler;
-    ActorPart *bro1;
-    ActorPart *bro2;
+    ActorPart *battler = gWorld->active;
 
-    battler = gWorld->active;
     if (is_unpacking() != 0)
         return;
 
@@ -839,8 +824,9 @@ static void turn_act(TaskNode *owner)
     {
         if (battler->turnScript != 0)
         {
-            bro1 = gWorld->heroes[0];
-            bro2 = gWorld->heroes[1];
+            ActorPart *bro1 = gWorld->heroes[0];
+            ActorPart *bro2 = gWorld->heroes[1];
+
             if (bro1 != NULL && bro1->body.side == SIDE_HERO)
                 bro1->body.attack = NULL;
             if (bro2 != NULL && bro2->body.side == SIDE_HERO)
@@ -854,7 +840,7 @@ static void turn_act(TaskNode *owner)
             owner->fn = turn_start_enemy_script;
 
             /* enemy_front_sprite has to look again */
-            for (i = 0; i < 8; i++)
+            for (s32 i = 0; i < 8; i++)
                 gWorld->slots[i]->turns.frontCached = 0;
 
             gWorld->marksHeld = 1;
@@ -931,8 +917,7 @@ static void ko_react_wait(TaskNode *owner)
 void ko_pick_up_start(TaskNode *owner)
 {
     Actor *body;
-    u32 dest_x;
-    u32 dest_y;
+    u32 dest_x, dest_y;
     u32 images;
 
     if (gWorld->heroJumps)
@@ -968,10 +953,9 @@ static void ko_pick_up_land(TaskNode *owner)
 {
     u32 figSide = gWorld->koHero;
     s32 movingIdx = 1;
-    Actor *moving;
 
     movingIdx ^= figSide;
-    moving = &gWorld->heroes[movingIdx]->body;
+    Actor *moving = &gWorld->heroes[movingIdx]->body;
     if (path_step(moving) == 0)
     {
         Actor *selected = &gWorld->heroes[gWorld->koHero]->body;
@@ -985,11 +969,9 @@ static void ko_pick_up_land(TaskNode *owner)
 /* Once the other bro is on his back, both are drawn by one bro's place, which becomes his home. */
 static void ko_pick_up_end(TaskNode *obj)
 {
-    Actor *carrier;
-    Actor *carried;
+    Actor *carrier = &gWorld->heroes[1 ^ gWorld->koHero]->body;
+    Actor *carried = &gWorld->heroes[gWorld->koHero]->body;
 
-    carrier = &gWorld->heroes[1 ^ gWorld->koHero]->body;
-    carried = &gWorld->heroes[gWorld->koHero]->body;
     if (carrier->sprite->frame != 0)
         carrier->drawDepth = carried->drawDepth + 1;
 
@@ -1022,16 +1004,13 @@ static void turn_start_enemy_script(TaskNode *owner)
 /* The carried bro is put down before a turn; gWorkBuf->savedState goes on after it. */
 static void ko_put_down_start(TaskNode *owner)
 {
-    Actor *carrier;
-    Actor *carried;
-    Sprite *carrierSprite;
+    Actor *carrier = &gWorld->heroes[1 ^ gWorld->koHero]->body;
+    Actor *carried = &gWorld->heroes[gWorld->koHero]->body;
 
-    carrier = &gWorld->heroes[1 ^ gWorld->koHero]->body;
-    carried = &gWorld->heroes[gWorld->koHero]->body;
     gWorld->carrying = 0;
     sprite_set_action(carrier, KO_PUT_DOWN, gWorld->koHero ? SPRITE_MARIO_KO : SPRITE_LUIGI_KO, 0);
     sprite_set_action(carried, KO_LET_DOWN, gWorld->koHero ? SPRITE_LUIGI_KO : SPRITE_MARIO_KO, 0);
-    carrierSprite = carrier->sprite;
+    Sprite *carrierSprite = carrier->sprite;
 
     carried->sprite->endMode = ANIM_HOLD_LAST;
     carrierSprite->endMode = ANIM_HOLD_LAST;
@@ -1041,13 +1020,12 @@ static void ko_put_down_start(TaskNode *owner)
 
 static void ko_put_down_jump(TaskNode *owner)
 {
-    Actor *carrier;
-    Actor *carried;
+    Actor *carrier = &gWorld->heroes[1 ^ gWorld->koHero]->body;
 
-    carrier = &gWorld->heroes[1 ^ gWorld->koHero]->body;
     if (carrier->sprite->animDone)
     {
-        carried = &gWorld->heroes[gWorld->koHero]->body;
+        Actor *carried = &gWorld->heroes[gWorld->koHero]->body;
+
         sprite_set_action(carrier, KO_JUMP_HOME, SAME_SPRITE, 0);
         sprite_set_action(carried, KO_LIE, SAME_SPRITE, 0);
         path_set_end(carrier, gWorld->koHero ? 54 : 40, gWorld->koHero ? 92 : 124, 0, 0x100);
@@ -1080,17 +1058,7 @@ static void ko_put_down_land(TaskNode *obj)
  * empty when he can't pay for any of them. */
 static void turn_build_commands(TaskNode *obj)
 {
-    ActorPart *cur;
-    ActorPart *other;
-    s32 hasMario;
-    s32 hasLuigi;
-    s32 side;
     s32 i;
-    BroStats *stats;
-    BrosAttack *rows;
-    s32 tooDear;
-    s32 listed;
-    s32 bit;
 
     if (obj->timer != 0)
     {
@@ -1098,15 +1066,16 @@ static void turn_build_commands(TaskNode *obj)
         return;
     }
 
-    cur = gWorld->active;
-    hasMario = 0;
-    hasLuigi = 0;
-    side = ~cur->id;
+    ActorPart *cur = gWorld->active;
+    s32 hasMario = 0;
+    s32 hasLuigi = 0;
+    s32 side = ~cur->id;
     cur->body.target = NULL;
 
     for (i = 0; i < 8; i++)
     {
-        other = gWorld->slots[i];
+        ActorPart *other = gWorld->slots[i];
+
         if (&other->body != NULL && IN_PLAY(&other->body))
         {
             part_cache_front_sprite(other);
@@ -1147,17 +1116,17 @@ static void turn_build_commands(TaskNode *obj)
     }
 
     gWorld->soloCount = i;
-    stats = &gParty->bros[side];
-    rows = gMarioBrosAttacks;
+    BroStats *stats = &gParty->bros[side];
+    BrosAttack *rows = gMarioBrosAttacks;
     if (side != 0)
         rows = gLuigiBrosAttacks;
 
-    tooDear = 0;
-    listed = 0;
+    s32 tooDear = 0;
+    s32 listed = 0;
 
     if (hasMario && hasLuigi)
     {
-        bit = 1;
+        s32 bit = 1;
 
         if (side == 0)
         {
@@ -1261,12 +1230,10 @@ static void turn_build_commands(TaskNode *obj)
 /* The bro whose turn it is steps forward, the other one back. */
 static void turn_bros_step_forward(TaskNode *owner)
 {
-    ActorPart *bro;
-    s32 i;
-
-    for (i = 0; i < 2; i++)
+    for (s32 i = 0; i < 2; i++)
     {
-        bro = gWorld->heroes[i];
+        ActorPart *bro = gWorld->heroes[i];
+
         if (bro == NULL)
             continue;
         if (bro->body.side != SIDE_HERO)
@@ -1312,17 +1279,15 @@ static void turn_bros_step_forward(TaskNode *owner)
 
 static void turn_bros_stand(TaskNode *owner)
 {
-    ActorPart *bro;
-    u32 i;
-
     if (gWorld->heroes[0] != NULL && gWorld->heroes[0]->body.taskMoves)
         return;
     if (gWorld->heroes[1] != NULL && gWorld->heroes[1]->body.taskMoves)
         return;
 
-    for (i = 0; i < 2; i++)
+    for (u32 i = 0; i < 2; i++)
     {
-        bro = gWorld->heroes[i];
+        ActorPart *bro = gWorld->heroes[i];
+
         if (bro != NULL && bro->body.side == SIDE_HERO)
         {
             if (bro == gWorld->active)
@@ -1344,14 +1309,10 @@ static void turn_bros_stand(TaskNode *owner)
 /* Puts the cursor of every list on what the bro picked last and shows the command blocks. */
 static void turn_show_commands(TaskNode *owner)
 {
-    s32 hero;
-    s32 k;
-    u32 pick;
-
     cursor_point_at_active(CURSOR_ON_ACTIVE);
-    hero = ~gWorld->active->id;
+    s32 hero = ~gWorld->active->id;
     gWorld->commandCursor = CURSOR_AWAY;
-    pick = gWorld->lastPick[LIST_SOLO][hero];
+    u32 pick = gWorld->lastPick[LIST_SOLO][hero];
     gWorld->soloCursor = CURSOR_AWAY;
 
     if (pick != NOT_PICKED)
@@ -1387,9 +1348,6 @@ static void turn_show_commands(TaskNode *owner)
 
     if (pick != NOT_PICKED)
     {
-        s32 sel;
-        s32 row;
-
         for (s32 i = 0; i < gWorld->itemCount; i++)
         {
             if (gWorld->items[i] >= pick)
@@ -1399,8 +1357,8 @@ static void turn_show_commands(TaskNode *owner)
             }
         }
 
-        sel = gWorld->itemCursor & CURSOR_ENTRY;
-        row = gWorld->savedRow[hero][LIST_ITEMS];
+        s32 sel = gWorld->itemCursor & CURSOR_ENTRY;
+        s32 row = gWorld->savedRow[hero][LIST_ITEMS];
         if (sel - row < 0)
             sel += gWorld->itemCount;
 
@@ -1419,7 +1377,7 @@ static void turn_show_commands(TaskNode *owner)
         gWorld->item = NOT_PICKED;
     }
 
-    for (k = 0; k < 3; k++)
+    for (s32 k = 0; k < 3; k++)
     {
         gWorld->listScroll[k] = gWorld->savedScroll[hero][k];
         gWorld->listRow[k] = gWorld->savedRow[hero][k];
@@ -1439,14 +1397,12 @@ static void turn_show_commands(TaskNode *owner)
 /* The player turns the ring of command blocks and hits one by jumping. */
 static void turn_choose_command(TaskNode *owner)
 {
-    u32 cursor;
-    u8 command;
     void (*next_state)(TaskNode *);
 
     bros_jump_by_buttons();
-    cursor = command_ring_move_cursor(gWorld->commandCursor, gWorld->commandCount);
+    u32 cursor = command_ring_move_cursor(gWorld->commandCursor, gWorld->commandCount);
     gWorld->command = gWorld->commands[cursor];
-    command = gWorld->command;
+    u8 command = gWorld->command;
 
     if (cursor != gWorld->commandCursor)
     {
@@ -1516,20 +1472,19 @@ static void turn_choose_command(TaskNode *owner)
 /* Goes on to the choice of a target, with the last one of the bro or else the enemy furthest left. */
 static void turn_aim_solo_attack(void)
 {
-    ActorPart *hero;
-    ActorPart *target;
-    const Attack *attack;
+    ActorPart *hero = gWorld->active;
 
-    hero = gWorld->active;
     if (target_pick_by_dpad(hero, SIDE_ENEMY))
     {
-        /* The target of the last turn if it is still there, else the enemy furthest left */
-        target = NULL;
-        ActorPart *enemy;
-        s32 i;
+        const Attack *attack;
 
-        for (i = 0; i < 8; i++)
+        /* The target of the last turn if it is still there, else the enemy furthest left */
+        ActorPart *target = NULL;
+
+        for (s32 i = 0; i < 8; i++)
         {
+            ActorPart *enemy;
+
             enemy = gWorld->slots[i];
             if (enemy->body.side != SIDE_ENEMY)
                 continue;
@@ -1585,17 +1540,13 @@ static void hero_face_player(Actor *hero)
 
 static void turn_choose_solo_attack(TaskNode *owner)
 {
-    ActorPart *active;
-    s32 cursor;
-    s32 last;
-
     if (!gWorld->blocksKeys && (gSys.keys[0].pressed & (R_BUTTON | L_BUTTON)))
         play_sound(SE_KEY_BLOCKED, -1);
 
-    active = gWorld->active;
+    ActorPart *active = gWorld->active;
     bros_jump_by_buttons();
 
-    cursor = command_ring_move_cursor(gWorld->commandCursor, gWorld->commandCount);
+    s32 cursor = command_ring_move_cursor(gWorld->commandCursor, gWorld->commandCount);
     if (cursor != (gWorld->commandCursor & CURSOR_ENTRY))
     {
         Actor *body = &active->body;
@@ -1616,7 +1567,7 @@ static void turn_choose_solo_attack(TaskNode *owner)
     else
     {
         cursor = gWorld->soloCursor & CURSOR_ENTRY;
-        last = gWorld->soloCount - 1;
+        s32 last = gWorld->soloCount - 1;
 
         /* Moves the cursor of a list with up and down; it goes round at both ends. */
         if (gSys.keys[1].fired & DPAD_UP)
@@ -1664,22 +1615,11 @@ static void turn_choose_solo_attack(TaskNode *owner)
 /* Up and down pick the attack, L and R its level (slow, normal, expert). */
 static void turn_choose_bros_attack(TaskNode *owner)
 {
-    ActorPart *active;
-    s32 cursor;
-    s32 last;
-    s32 sel;
-    s32 level;
-    s32 oldLevel;
-    BrosAttack *row;
-    BroStats *hero;
-    u8 kind;
-    u16 cursorAnim;
-    s32 need;
+    ActorPart *active = gWorld->active;
 
-    active = gWorld->active;
     bros_jump_by_buttons();
 
-    cursor = command_ring_move_cursor(gWorld->commandCursor, gWorld->commandCount);
+    s32 cursor = command_ring_move_cursor(gWorld->commandCursor, gWorld->commandCount);
     if (cursor != (gWorld->commandCursor & CURSOR_ENTRY))
     {
         Actor *body = &active->body;
@@ -1699,7 +1639,7 @@ static void turn_choose_bros_attack(TaskNode *owner)
     }
 
     cursor = gWorld->brosCursor & CURSOR_ENTRY;
-    last = gWorld->brosCount - 1;
+    s32 last = gWorld->brosCount - 1;
 
     if (gSys.keys[1].fired & DPAD_UP)
     {
@@ -1722,9 +1662,9 @@ static void turn_choose_bros_attack(TaskNode *owner)
         cursor = 0;
 
     gWorld->brosAttack = gWorld->brosAttacks[cursor];
-    sel = gWorld->brosAttack & PICKED_ROW;
-    level = (gWorld->brosLevels >> (sel * 2)) & 3;
-    oldLevel = level;
+    s32 sel = gWorld->brosAttack & PICKED_ROW;
+    s32 level = (gWorld->brosLevels >> (sel * 2)) & 3;
+    s32 oldLevel = level;
 
     if (gSys.keys[1].pressed & R_BUTTON)
     {
@@ -1742,16 +1682,16 @@ static void turn_choose_bros_attack(TaskNode *owner)
     if (level > 2)
         level = 0;
 
-    row = gWorld->brosAttackRows + sel;
+    BrosAttack *row = gWorld->brosAttackRows + sel;
     gWorld->active->body.attack = &row->attack;
 
     if (cursor != gWorld->brosCursor)
     {
         gWorld->brosCursor = cursor;
         gWorld->brosLevel = level;
-        hero = &gParty->bros[~active->id];
-        kind = sel > 2 ? (sel <= 5 ? SOLO_HAMMER : SOLO_HAND) : SOLO_JUMP;
-        cursorAnim = 0;
+        BroStats *hero = &gParty->bros[~active->id];
+        u8 kind = sel > 2 ? (sel <= 5 ? SOLO_HAMMER : SOLO_HAND) : SOLO_JUMP;
+        u16 cursorAnim = 0;
 
         switch (kind)
         {
@@ -1806,7 +1746,7 @@ static void turn_choose_bros_attack(TaskNode *owner)
     if (command_block_check_hit(gWorld->commandCursor & CURSOR_ENTRY) <= 0)
         return;
 
-    need = level <= 1 ? row->costEarly : row->cost;
+    s32 need = level <= 1 ? row->costEarly : row->cost;
     if (need <= active->bp)
     {
         u16 bits = active->status >> STATUS_SEALED_SHIFT;
@@ -1817,12 +1757,11 @@ static void turn_choose_bros_attack(TaskNode *owner)
             {
                 /* The target of the last turn if it is still there, else the enemy furthest left */
                 ActorPart *best = NULL;
-                ActorPart *enemy;
-                s32 i;
 
-                for (i = 0; i < 8; i++)
+                for (s32 i = 0; i < 8; i++)
                 {
-                    enemy = gWorld->slots[i];
+                    ActorPart *enemy = gWorld->slots[i];
+
                     if (enemy->body.side != SIDE_ENEMY)
                         continue;
                     if (enemy->untargetable)
@@ -1869,24 +1808,15 @@ static void turn_choose_bros_attack(TaskNode *owner)
  * is, unless only the other one needs it. */
 static void turn_choose_item(TaskNode *owner)
 {
-    s32 j;
-    ActorPart *active;
-    s32 cursor;
-    s32 lastIndex;
-    u32 item;
-    s32 blockHit;
-    s32 i;
-    s32 canUse;
     ActorPart *fig;
-    ActorPart *target;
 
     if (!gWorld->blocksKeys && (gSys.keys[0].pressed & (R_BUTTON | L_BUTTON)))
         play_sound(SE_KEY_BLOCKED, -1);
 
-    active = gWorld->active;
+    ActorPart *active = gWorld->active;
     bros_jump_by_buttons();
 
-    cursor = command_ring_move_cursor(gWorld->commandCursor, gWorld->commandCount);
+    s32 cursor = command_ring_move_cursor(gWorld->commandCursor, gWorld->commandCount);
     if (cursor != (gWorld->commandCursor & CURSOR_ENTRY))
     {
         Actor *body = &active->body;
@@ -1897,7 +1827,7 @@ static void turn_choose_item(TaskNode *owner)
         list_window_close();
         cursor_point_at_active(CURSOR_ON_ACTIVE);
 
-        for (j = 0; j < 2; j++)
+        for (s32 j = 0; j < 2; j++)
             hp_panel_set_mode(j, HP_PANEL_HP_AND_BP);
 
         gWorld->item = NOT_PICKED;
@@ -1908,7 +1838,7 @@ static void turn_choose_item(TaskNode *owner)
     }
 
     cursor = gWorld->itemCursor & CURSOR_ENTRY;
-    lastIndex = gWorld->itemCount - 1;
+    s32 lastIndex = gWorld->itemCount - 1;
 
     /* Moves the cursor of a list with up and down; it goes round at both ends. */
     if (gSys.keys[1].fired & DPAD_UP)
@@ -1933,7 +1863,7 @@ static void turn_choose_item(TaskNode *owner)
         cursor = 0;
 
     gWorld->item = gWorld->items[cursor];
-    item = gWorld->item;
+    u32 item = gWorld->item;
     gWorld->usedItem = &gItemTable[item];
 
     if (!is_unpacking())
@@ -1966,13 +1896,13 @@ static void turn_choose_item(TaskNode *owner)
         info_line_show(gItemTable[item].names[gSys.lang][1]);
     }
 
-    blockHit = command_block_check_hit(gWorld->commandCursor & CURSOR_ENTRY);
+    s32 blockHit = command_block_check_hit(gWorld->commandCursor & CURSOR_ENTRY);
     if (gParty->items[item] == 0 || blockHit <= 0)
         return;
 
-    canUse = 0;
+    s32 canUse = 0;
 
-    for (i = 0; i < 2; i++)
+    for (s32 i = 0; i < 2; i++)
     {
         fig = gWorld->heroes[i];
         if (fig == NULL)
@@ -2043,6 +1973,8 @@ static void turn_choose_item(TaskNode *owner)
 
     if (canUse)
     {
+        ActorPart *target;
+
         play_sound(SE_MENU_PICK, -1);
 
         switch (gWorld->usedItem->kind)
@@ -2192,7 +2124,6 @@ static void target_marks_place(void)
     ActorPart *active = gWorld->active;
     Actor *target = active->body.target;
     SpriteNode *m = gWorld->targetMarks->chain;
-    u8 mode;
 
     if (target != NULL)
     {
@@ -2211,15 +2142,13 @@ static void target_marks_place(void)
         }
     }
 
-    mode = gWorld->targetMode;
-
+    u8 mode = gWorld->targetMode;
     if (mode != SIDE_OUT)
     {
         u32 side = mode & TARGET_SIDE;
         ActorPart **figSlot = gWorld->slots;
-        s16 n;
 
-        for (n = 8; n != 0; n--)
+        for (s16 n = 8; n != 0; n--)
         {
             ActorPart *fig = *figSlot;
 
@@ -2248,12 +2177,10 @@ static void target_marks_place(void)
     }
     else
     {
-        ActorPart **figp;
-
         if (m == NULL)
             return;
 
-        figp = &gWorld->slots[SLOT_MARIO];
+        ActorPart **figp = &gWorld->slots[SLOT_MARIO];
         u32 side = (*figp)->body.side;
         if (side != SIDE_OUT || (*figp)->untargetable)
             figp = &gWorld->slots[SLOT_LUIGI];
@@ -2273,19 +2200,12 @@ static void target_marks_place(void)
  * other bro. */
 static void target_marks_show(TaskNode *owner)
 {
-    CommandRing *panel;
     SpriteNode *node;
-    ActorPart **figSlot;
-    ActorPart *fig;
-    ActorPart *cand;
-    Sprite *sprite;
-    u32 side;
-    s32 i;
 
     if (gWorld->cursor->motionLeft != 0)
         return;
 
-    figSlot = gWorld->slots;
+    ActorPart **figSlot = gWorld->slots;
     gWorld->targetMarks = draw_node_take();
     gWorld->targetMarks->sprite = sprite_create(SPRITE_BATTLE_ICONS, ICON_TARGET_MARK, 1, 1);
     sprite_show(gWorld->targetMarks->sprite);
@@ -2293,12 +2213,14 @@ static void target_marks_show(TaskNode *owner)
     if (gWorld->targetMode != SIDE_OUT)
     {
         /* a node for each targetable figure on that side */
-        side = gWorld->targetMode & TARGET_SIDE;
+        u32 side = gWorld->targetMode & TARGET_SIDE;
+
         gWorld->targetMarks->chain = NULL;
 
-        for (i = 0; i < 8; i++)
+        for (s32 i = 0; i < 8; i++)
         {
-            fig = *figSlot;
+            ActorPart *fig = *figSlot;
+
             if (fig->body.side == side && !fig->untargetable)
             {
                 node = sprite_node_alloc(MARK_NOWHERE, 0, 0);
@@ -2317,16 +2239,18 @@ static void target_marks_show(TaskNode *owner)
     }
 
     target_marks_place();
-    panel = gWorld->commandRing;
+    CommandRing *panel = gWorld->commandRing;
     panel->index = 0;
     panel->hopSpeed = 0;
 
     if (gWorld->targetMode & TARGET_BOTH)
     {
-        cand = other_active_hero(gWorld->active);
+        ActorPart *cand = other_active_hero(gWorld->active);
+
         if (cand != NULL)
         {
-            sprite = sprite_create(SPRITE_BATTLE_ICONS, gWorld->cursor->sprite->anim, 2, 1);
+            Sprite *sprite = sprite_create(SPRITE_BATTLE_ICONS, gWorld->cursor->sprite->anim, 2, 1);
+
             sprite_show(sprite);
             sprite->x = cand->body.baseX / ONE_PIXEL + 32;
             sprite->y = cand->body.baseY / ONE_PIXEL - 4;
@@ -2359,13 +2283,9 @@ static void hero_face_enemies(Actor *hero)
 void turn_choose_target(TaskNode *owner)
 {
     ActorPart *fig;
-    Actor *target;
-    Actor *actor;
-    s32 idx;
-    s32 i;
 
     fig = gWorld->active;
-    target = fig->body.target;
+    Actor *target = fig->body.target;
     target_pick_by_dpad(fig, gWorld->targetMode);
 
     if (target != fig->body.target)
@@ -2423,7 +2343,7 @@ void turn_choose_target(TaskNode *owner)
 
     if (gWorld->confirm && target != NULL)
     {
-        idx = ~gWorld->active->id;
+        s32 idx = ~gWorld->active->id;
 
         switch (gWorld->command)
         {
@@ -2555,7 +2475,7 @@ void turn_choose_target(TaskNode *owner)
         {
             gWorkBuf->savedState = turn_load_item;
             owner->fn = target_marks_hide;
-            for (i = 0; i < 8; i++)
+            for (s32 i = 0; i < 8; i++)
                 gWorld->slots[i]->turns.frontCached = 0;
 
             gWorld->marksHeld = 1;
@@ -2565,7 +2485,7 @@ void turn_choose_target(TaskNode *owner)
             play_sound(SE_MENU_CONFIRM, -1);
             gWorkBuf->savedState = turn_load_attack;
             owner->fn = target_marks_hide;
-            for (i = 0; i < 8; i++)
+            for (s32 i = 0; i < 8; i++)
                 gWorld->slots[i]->turns.frontCached = 0;
 
             gWorld->marksHeld = 1;
@@ -2581,13 +2501,13 @@ void turn_choose_target(TaskNode *owner)
     }
 
     bros_jump_by_buttons();
-    i = command_block_check_hit(0);
+    s32 i = command_block_check_hit(0);
     if (gWorld->noCancel)
         return;
     if (i >= 0 && !(gSys.keys[1].pressed & (R_BUTTON | L_BUTTON)))
         return;
 
-    actor = &fig->body;
+    Actor *actor = &fig->body;
 
     /* The bro stands in front of a list again, without a target. */
     hero_face_enemies(actor);
@@ -2711,16 +2631,10 @@ static void turn_load_attack(TaskNode *owner)
 static void turn_choose_both_bros(TaskNode *owner)
 {
     ActorPart *bro;
-    Actor *target;
-    Actor *broActor;
-    ActorPart *bro1;
     ActorPart *bro2;
-    s32 broIndex;
-    s32 blockResult;
-    s32 i;
 
     bro = gWorld->active;
-    target = bro->body.target;
+    Actor *target = bro->body.target;
     target_pick_by_dpad(bro, gWorld->targetMode);
 
     if (target != bro->body.target)
@@ -2769,12 +2683,13 @@ static void turn_choose_both_bros(TaskNode *owner)
         hero_face_enemies(bro2);
     }
 
-    broActor = &bro->body;
+    Actor *broActor = &bro->body;
 
     if (gWorld->confirm && target != NULL)
     {
         /* confirmed: remember the chosen command for this bro */
-        broIndex = ~gWorld->active->id;
+        s32 broIndex = ~gWorld->active->id;
+
         gWorld->lastPick[LIST_ITEMS][broIndex] = gWorld->item;
         gWorld->savedScroll[broIndex][LIST_ITEMS] = gWorld->listScroll[LIST_ITEMS];
         gWorld->savedRow[broIndex][LIST_ITEMS] = gWorld->listRow[LIST_ITEMS];
@@ -2785,7 +2700,7 @@ static void turn_choose_both_bros(TaskNode *owner)
             gWorld->nameSign = NULL;
         }
 
-        bro1 = gWorld->heroes[0];
+        ActorPart *bro1 = gWorld->heroes[0];
         bro2 = gWorld->heroes[1];
 
         /* only useful if a bro still standing is below max HP */
@@ -2798,7 +2713,7 @@ static void turn_choose_both_bros(TaskNode *owner)
         {
             gWorkBuf->savedState = turn_load_item;
             owner->fn = target_marks_hide;
-            for (i = 0; i < 8; i++)
+            for (s32 i = 0; i < 8; i++)
                 gWorld->slots[i]->turns.frontCached = 0;
 
             gWorld->marksHeld = 1;
@@ -2815,7 +2730,7 @@ static void turn_choose_both_bros(TaskNode *owner)
     {
         bros_jump_by_buttons();
 
-        blockResult = command_block_check_hit(0);
+        s32 blockResult = command_block_check_hit(0);
         if (!gWorld->noCancel && (blockResult < 0 || (gSys.keys[1].pressed & (R_BUTTON | L_BUTTON))))
         {
             /* back out to the command blocks */
@@ -2863,12 +2778,12 @@ void turn_resume_action(TaskNode *owner)
  * meanwhile. */
 static void turn_wait_enemy_script(TaskNode *owner)
 {
-    s32 i;
-
     if (battle_is_idle() && !gWorld->scriptBusy)
     {
         if (gWorld->command == COMMAND_ITEM)
         {
+            s32 i;
+
             for (i = 0; i < 2; i++)
                 hp_panel_set_mode(i, HP_PANEL_HP_AND_BP);
         }
@@ -2950,10 +2865,6 @@ static u32 battle_actors_step(void)
 static void turn_start_attack(TaskNode *owner)
 {
     Actor *actor;
-    ActorPart *part;
-    s32 bp;
-    u32 step;
-    u32 steps;
 
     if (is_unpacking() != 0)
         return;
@@ -2967,10 +2878,12 @@ static void turn_start_attack(TaskNode *owner)
 
     if (gWorld->command == COMMAND_BROS)
     {
-        steps = ((gWorld->brosAttack & PICKED_ROW) / BROS_ROWS_PER_SOLO) + ATTACK_KIND_JUMP;
+        u32 step;
+        u32 steps = ((gWorld->brosAttack & PICKED_ROW) / BROS_ROWS_PER_SOLO) + ATTACK_KIND_JUMP;
+
         gWorld->attackKinds = steps | (steps << 2);
-        part = actor->part;
-        bp = part->bp;
+        ActorPart *part = actor->part;
+        s32 bp = part->bp;
 
         if (gWorld->brosLevel <= 1)
             step = gWorld->brosAttackRows[gWorld->brosAttack].costEarly;
@@ -2994,10 +2907,8 @@ static void turn_start_attack(TaskNode *owner)
  * or with the hammer, whichever the attack asks for; the buttons of a bro who can't only buzz. */
 void turn_run_action(TaskNode *owner)
 {
-    ActorPart *hero;
-    u32 modes;
+    u32 modes = battle_actors_step();
 
-    modes = battle_actors_step();
     if (!(modes & (1 << SIDE_HERO)))
         gWorld->brosAttack = NOT_PICKED;
 
@@ -3006,7 +2917,7 @@ void turn_run_action(TaskNode *owner)
         if (!gWorld->blocksKeys && (gSys.keys[0].pressed & (R_BUTTON | L_BUTTON)))
             play_sound(SE_KEY_BLOCKED, -1);
 
-        hero = gWorld->slots[SLOT_MARIO];
+        ActorPart *hero = gWorld->slots[SLOT_MARIO];
         if (hero == NULL || hero->body.part == NULL || hero->body.side != SIDE_HERO)
         {
             if (!gWorld->blocksKeys && (gSys.keys[0].pressed & A_BUTTON))
@@ -3097,13 +3008,11 @@ void turn_run_action(TaskNode *owner)
 /* With the right badge a solo attack gives the bro a tenth of the damage back as HP (at least 1). */
 static void turn_drain_start(TaskNode *owner)
 {
-    ActorPart *curObj;
-
     owner->fn = turn_drain_start;
     if (!battle_is_idle())
         return;
 
-    curObj = gWorld->active;
+    ActorPart *curObj = gWorld->active;
     owner->x = 0;
 
     switch (curObj->gearEffect[WORN_BADGE])
@@ -3132,10 +3041,6 @@ static void turn_drain_start(TaskNode *owner)
  * form. */
 static void turn_finish_action(TaskNode *owner)
 {
-    ActorPart *mario;
-    ActorPart *luigi;
-    u32 pick;
-
     owner->fn = turn_finish_action;
     if (!battle_is_idle())
         return;
@@ -3149,9 +3054,9 @@ static void turn_finish_action(TaskNode *owner)
     }
     else if (gWorld->perfect)
     {
-        mario = gWorld->heroes[0];
-        luigi = gWorld->heroes[1];
-        pick = 0;
+        ActorPart *mario = gWorld->heroes[0];
+        ActorPart *luigi = gWorld->heroes[1];
+        u32 pick = 0;
 
         if (mario->body.side == SIDE_HERO && luigi->body.side == SIDE_HERO &&
             !(mario->status & STATUS_NO_TURN) && !(luigi->status & STATUS_NO_TURN))
@@ -3185,7 +3090,6 @@ static void turn_finish_action(TaskNode *owner)
 /* Waits for the enemy's script. Then the battle ends when a side has nobody left, else the turn. */
 static void turn_check_sides(TaskNode *owner)
 {
-    ActorPart *obj;
     s32 i;
 
     if (gWorld->cur->part_flags(gWorld->active->slot) != 0)
@@ -3201,7 +3105,8 @@ static void turn_check_sides(TaskNode *owner)
 
     for (i = 0; i < 8; i++)
     {
-        obj = gWorld->slots[i];
+        ActorPart *obj = gWorld->slots[i];
+
         if (obj->body.side != SIDE_OUT && obj->body.side != SIDE_NONE && !obj->hadTurn)
             break;
     }
@@ -3218,8 +3123,6 @@ static void turn_check_sides(TaskNode *owner)
 /* Before the bros celebrate, the one who is carried is put down. */
 static void battle_end_start(TaskNode *owner)
 {
-    s32 i;
-
     if (!battle_is_idle())
         return;
     if (gWorld->heroJumps)
@@ -3235,7 +3138,7 @@ static void battle_end_start(TaskNode *owner)
 
     if (gWorld->command == COMMAND_ITEM)
     {
-        for (i = 0; i < 2; i++)
+        for (s32 i = 0; i < 2; i++)
             hp_panel_set_mode(i, HP_PANEL_HP_AND_BP);
     }
 
@@ -3247,15 +3150,13 @@ static void battle_end_start(TaskNode *owner)
 /* Writes the bros' HP (at least 1) and BP back and goes on by how the battle ended. */
 static void battle_end_save_bros(TaskNode *owner)
 {
-    s32 broIndex;
     BroStats *hero;
     void (*next)(TaskNode *);
+    s32 broIndex = ~gWorld->heroes[0]->id;
 
-    broIndex = ~gWorld->heroes[0]->id;
     hero = &gParty->bros[broIndex];
     hero->hp = gWorld->slots[broIndex + SLOT_MARIO]->hp;
     hero->bp = gWorld->slots[broIndex + SLOT_MARIO]->bp;
-
     if (hero->hp == 0)
         hero->hp = 1;
 
@@ -3298,21 +3199,14 @@ static void battle_end_won(TaskNode *owner)
  * doubles the coins or the EXP (the latter only when nobody was hurt). */
 static void battle_end_count_rewards(TaskNode *owner)
 {
-    ActorPart *bro;
-    ActorPart *enemy;
-    const PartTemplate *tmpl;
     u32 marioTrousers = 0;
     u32 luigiTrousers = 0;
     u32 marioAccessory = 0;
     u32 luigiAccessory = 0;
-    s32 grabbers;
-    s32 bonus;
-    s32 sure;
     s32 count;
-    u8 mushrooms;
     s32 i;
+    ActorPart *bro = gWorld->heroes[1];
 
-    bro = gWorld->heroes[1];
     if (bro != NULL && bro->body.side == SIDE_HERO)
     {
         bro->status = 0;
@@ -3329,25 +3223,27 @@ static void battle_end_count_rewards(TaskNode *owner)
     }
 
     gWorld->iconCount = 0;
-    grabbers = 0;
+    s32 grabbers = 0;
     if (marioTrousers == GEAR_EFFECT_ITEM_GRAB)
         grabbers++;
     if (luigiTrousers == GEAR_EFFECT_ITEM_GRAB)
         grabbers++;
 
-    bonus = grabbers * 12;
-    sure = (marioAccessory == GEAR_EFFECT_RARE_ITEMS) | (luigiAccessory == GEAR_EFFECT_RARE_ITEMS);
+    s32 bonus = grabbers * 12;
+    s32 sure = (marioAccessory == GEAR_EFFECT_RARE_ITEMS) | (luigiAccessory == GEAR_EFFECT_RARE_ITEMS);
 
     for (i = 0; i < gWorld->beatenKinds; i++)
     {
-        tmpl = &gPartTemplates[gWorkBuf->beatenIds[i]];
+        const PartTemplate *tmpl = &gPartTemplates[gWorkBuf->beatenIds[i]];
+
         for (count = gWorkBuf->beatenCounts[i]; count > 0; count--)
             reward_add_drop(tmpl, bonus, sure);
     }
 
     for (i = 0; i < 6; i++)
     {
-        enemy = gWorld->slots[i];
+        ActorPart *enemy = gWorld->slots[i];
+
         if (enemy->tmpl != NULL)
         {
             gWorld->expGain += enemy->tmpl->exp;
@@ -3357,7 +3253,7 @@ static void battle_end_count_rewards(TaskNode *owner)
         }
     }
 
-    mushrooms = marioTrousers == GEAR_EFFECT_WIN_MUSHROOM;
+    u8 mushrooms = marioTrousers == GEAR_EFFECT_WIN_MUSHROOM;
     count = mushrooms;
     if (luigiTrousers == GEAR_EFFECT_WIN_MUSHROOM)
         count++;
@@ -3390,10 +3286,8 @@ static void battle_end_lost(TaskNode *owner)
 
 static void battle_end_fled(TaskNode *owner)
 {
-    s32 i;
-
     gWorld->params->result = BATTLE_FLED;
-    for (i = 0; i < 8; i++)
+    for (s32 i = 0; i < 8; i++)
         gWorld->slots[i]->turns.frontCached = 0;
 
     owner->fn = battle_fled_start;
@@ -3503,17 +3397,12 @@ static void bro_pose(ActorPart *bro, u32 action)
  * numbers count, and the list of the rewards is drawn. */
 static void result_bros_walk_up(TaskNode *owner)
 {
-    ActorPart *bro;
-    s32 walking;
-    s32 i;
-    s32 n;
-    s16 anim;
+    s32 walking = 0;
 
-    walking = 0;
-
-    for (i = 0; i < 2; i++)
+    for (s32 i = 0; i < 2; i++)
     {
-        bro = gWorld->heroes[i];
+        ActorPart *bro = gWorld->heroes[i];
+
         if (bro != NULL && bro->body.side == SIDE_HERO)
         {
             bro->body.pos.x -= 3 * ONE_PIXEL;
@@ -3537,7 +3426,8 @@ static void result_bros_walk_up(TaskNode *owner)
     }
     else
     {
-        anim = gWorld->heroes[0]->id;
+        s16 anim = gWorld->heroes[0]->id;
+
         if (anim == -1)
             gWorld->tileWindow->copy_rect(1, 7, 5, 7, 6, RESULT_LABELS, LABEL_DIM);
         else if (anim == -2)
@@ -3545,7 +3435,7 @@ static void result_bros_walk_up(TaskNode *owner)
     }
 
     /* the frame around the list of rewards, n tile rows high */
-    n = 3;
+    s32 n = 3;
     if (gWorld->iconCount != 0)
         n = (gWorld->iconCount * 11 + 1) / 8 + 2;
 
@@ -3557,7 +3447,7 @@ static void result_bros_walk_up(TaskNode *owner)
     gWorld->tileWindow->slot_set(2, 0, 15, 6, 15, 11);
     gWorld->tileWindow->slot_fill(2, 0x90);
 
-    bro = gWorld->heroes[0];
+    ActorPart *bro = gWorld->heroes[0];
     bro_pose(bro, WIN_SPIN);
     bro = gWorld->heroes[1];
     bro_pose(bro, WIN_SPIN);
@@ -3569,18 +3459,10 @@ static void result_bros_walk_up(TaskNode *owner)
  * until scanline 140 allows; owner->timer is the next row. */
 static void result_draw_rewards(TaskNode *owner)
 {
-    u8 *tiles;
-    s32 row;
-    s32 firstTile;
-    s32 rowCount;
-    s32 icon;
-    u8 *text;
-    u8 vcount;
-
-    tiles = gWorld->tileBank;
-    row = owner->timer;
-    firstTile = (row * 11 + 1) / 8;
-    rowCount = 1;
+    u8 *tiles = gWorld->tileBank;
+    s32 row = owner->timer;
+    s32 firstTile = (row * 11 + 1) / 8;
+    s32 rowCount = 1;
 
     if (gWorld->iconCount != 0)
         rowCount = gWorld->iconCount;
@@ -3593,7 +3475,9 @@ static void result_draw_rewards(TaskNode *owner)
 
     for (;;)
     {
-        icon = 0;
+        u8 vcount;
+        u8 *text;
+        s32 icon = 0;
 
         if (gWorld->iconCount != 0)
         {
@@ -3647,14 +3531,11 @@ static ResultCount *result_count_add(TaskNode *owner, u32 gain, u32 total, u32 l
                                      u32 totalY, s32 arrowX)
 {
     ResultCount *count;
-    ResultGain *info;
-    s32 gainBcd;
-    u32 totalBcd;
 
     count = task_list_add(&gWorld->drawTasks, result_count_draw);
-    info = (ResultGain *)sprite_node_alloc_empty();
-    gainBcd = to_bcd(gain);
-    totalBcd = to_bcd(total);
+    ResultGain *info = (ResultGain *)sprite_node_alloc_empty();
+    s32 gainBcd = to_bcd(gain);
+    u32 totalBcd = to_bcd(total);
 
     count->owner = owner;
     count->gain = info;
@@ -3693,34 +3574,16 @@ static ResultCount *result_count_add(TaskNode *owner, u32 gain, u32 total, u32 l
  * (result_count_draw_total). */
 static void result_count_draw(ResultCount *count)
 {
-    ResultGain *info;
-    TaskNode *owner;
-    s32 gain;
     s32 limit;
-    s32 start;
-    s32 frames;
-    s32 now;
-    s32 totalBcd;
-    s32 added;
-    u32 gainBcd;
-    u32 total;
-    s32 gainUntil;
-    s32 totalUntil;
-    u32 gainX;
-    u32 gainY;
-    u32 totalX;
-    u32 totalY;
-    u32 arrowX;
-    s32 y;
+    TaskNode *owner = count->owner;
+    ResultGain *info = count->gain;
+    s32 gain = info->gain;
 
-    owner = count->owner;
-    info = count->gain;
-    gain = info->gain;
-    gainBcd = info->gainBcd;
-    total = info->total;
-    totalBcd = info->totalBcd;
-    gainUntil = info->until & RESULT_UNTIL_MASK;
-    totalUntil = count->until & RESULT_UNTIL_MASK;
+    u32 gainBcd = info->gainBcd;
+    u32 total = info->total;
+    s32 totalBcd = info->totalBcd;
+    s32 gainUntil = info->until & RESULT_UNTIL_MASK;
+    s32 totalUntil = count->until & RESULT_UNTIL_MASK;
 
     if (count->limit > 0)
         limit = count->limit;
@@ -3729,20 +3592,21 @@ static void result_count_draw(ResultCount *count)
     else
         limit = LIMIT_6_DIGITS;
 
-    start = info->start;
-    frames = info->frames;
-    gainX = info->x;
-    gainY = info->y;
-    totalX = count->x;
-    totalY = count->y;
-    arrowX = count->arrowX;
+    s32 start = info->start;
+    s32 frames = info->frames;
+    u32 gainX = info->x;
+    u32 gainY = info->y;
+    u32 totalX = count->x;
+    u32 totalY = count->y;
+    u32 arrowX = count->arrowX;
 
-    now = owner->timer;
+    s32 now = owner->timer;
     if (now < start + frames)
     {
         if (start < now)
         {
-            added = DIV((now - start) * gain, frames);
+            s32 added = DIV((now - start) * gain, frames);
+
             gainBcd = to_bcd(gain - added);
             totalBcd = to_bcd(total + added);
             if (totalBcd > limit)
@@ -3764,8 +3628,8 @@ static void result_count_draw(ResultCount *count)
         if (now < gainUntil)
         {
             u16 *oam;
+            s32 y = OAM_Y(gainY + 6);
 
-            y = OAM_Y(gainY + 6);
             oam = gSys.oamCur;
             oam[0] = y;
             oam[1] = arrowX;
@@ -3775,8 +3639,8 @@ static void result_count_draw(ResultCount *count)
         else
         {
             u16 *oam;
+            s32 y = OAM_Y(gainY + 6);
 
-            y = OAM_Y(gainY + 6);
             oam = gSys.oamCur;
             oam[0] = y;
             oam[1] = arrowX;
@@ -3806,9 +3670,7 @@ static void result_count_draw_total(ResultCount *count)
 /* Starts the counts of the EXP of each bro who is up and of the coins. */
 static void result_counts_start(TaskNode *owner)
 {
-    s32 n;
-
-    n = 0;
+    s32 n = 0;
 
     if (gWorld->heroes[1] != NULL && gWorld->heroes[0]->body.side == SIDE_HERO &&
         gWorld->heroes[1]->body.side == SIDE_HERO)
@@ -3860,14 +3722,12 @@ static void result_counts_start(TaskNode *owner)
 /* The bro shows the victory pose of his last attack (World.attackKinds). */
 static void result_bro_pose(ActorPart *bro)
 {
-    u32 action;
-
     if (bro == NULL)
         return;
     if (bro->body.side != SIDE_HERO)
         return;
 
-    action = gWorld->attackKinds & 3;
+    u32 action = gWorld->attackKinds & 3;
     if (action == 0)
     {
         action = (gWorld->attackKinds >> 2) & 3;
@@ -3885,8 +3745,6 @@ static void result_bro_pose(ActorPart *bro)
 static void result_count_up(TaskNode *owner)
 {
     u16 *banner_tiles;
-    ActorPart *bro;
-    s32 i;
 
     if (gWorld->heroes[1] != NULL)
     {
@@ -3981,14 +3839,14 @@ static void result_count_up(TaskNode *owner)
         if (gParty->coins > MAX_COINS)
             gParty->coins = MAX_COINS;
 
-        for (i = 0; i < 2; i++)
+        for (s32 i = 0; i < 2; i++)
         {
-            bro = gWorld->heroes[i];
+            ActorPart *bro = gWorld->heroes[i];
+
             if (bro != NULL && bro->body.side == SIDE_HERO)
             {
-                BroStats *m;
+                BroStats *m = &gParty->bros[~bro->id];
 
-                m = &gParty->bros[~bro->id];
                 m->exp += gWorld->expGain;
                 if (m->exp > MAX_EXP)
                     m->exp = MAX_EXP;
@@ -4004,27 +3862,20 @@ static void result_count_up(TaskNode *owner)
  * there is none, the battle ends. */
 static void level_up_find_bro(TaskNode *owner)
 {
-    ActorPart *bro;
-    BroStats *stats;
-    s32 index;
-    s32 level;
-    const LevelExp *prevRec;
-    s32 i;
-    s32 j;
-
-    for (i = 0; i < 2; i++)
+    for (s32 i = 0; i < 2; i++)
     {
-        bro = gWorld->heroes[i];
+        ActorPart *bro = gWorld->heroes[i];
+
         if (bro == NULL)
             continue;
 
-        index = ~bro->id;
-        stats = &gParty->bros[index];
-        level = stats->level;
+        s32 index = ~bro->id;
+        BroStats *stats = &gParty->bros[index];
+        s32 level = stats->level;
         if (level >= MAX_LEVEL)
             continue;
 
-        prevRec = &gLevelExpTable[index][level] - 1;
+        const LevelExp *prevRec = &gLevelExpTable[index][level] - 1;
         if (stats->exp < prevRec->exp)
             continue;
 
@@ -4067,7 +3918,7 @@ static void level_up_find_bro(TaskNode *owner)
             gWorld->levelUpBorder = NULL;
         }
 
-        for (j = 0; j < 6; j++)
+        for (s32 j = 0; j < 6; j++)
         {
             if (gWorld->resultCounts[j] != NULL)
             {
@@ -4089,11 +3940,9 @@ static void level_up_find_bro(TaskNode *owner)
 /* Loads the graphics of the level up: the sprites, the sign of the language and the tiles of BG0. */
 static void level_up_load_gfx(TaskNode *owner)
 {
-    u32 sign;
-
     load_sprite_tiles(SPRITE_LEVEL_UP);
     load_sprite_tile_map(SPRITE_LEVEL_UP);
-    sign = level_up_sign();
+    u32 sign = level_up_sign();
     load_sprite_tiles(sign);
     load_sprite_tile_map(sign);
 
@@ -4114,7 +3963,6 @@ static void level_up_wait_load(TaskNode *owner)
     if (!is_unpacking())
     {
         TaskNode *entry = task_list_add(&gWorld->lateTasks, level_up_darken);
-
         s32 posX = owner->x;
 
         entry->x = posX;
@@ -4127,31 +3975,15 @@ static void level_up_wait_load(TaskNode *owner)
  * work buffer. */
 static void level_up_bro_jumps(TaskNode *owner)
 {
-    ActorPart *bro;
-    s32 index;
-    s32 dx;
-    s32 dy;
-    s32 dh;
-    s16 vx;
-    s16 vy;
+    s16 vx, vy;
     s16 vh;
-    BroStats *stats;
-    s32 levelCount;
-    s32 i;
-    s32 hpGain;
-    s32 bpGain;
-    s32 powGain;
-    s32 speedGain;
-    s32 stacheGain;
-    s32 defGain;
+    ActorPart *bro = owner->data;
+    s32 index = owner->x;
+    s32 dx = gWorld->battleMap->camera_x() * ONE_PIXEL - (bro->body.pos.x - 120 * ONE_PIXEL);
+    s32 dy = gWorld->battleMap->camera_y() * ONE_PIXEL - (bro->body.pos.y - 160 * ONE_PIXEL);
+    s32 dh = 56 * ONE_PIXEL - bro->body.pos.z;
 
-    bro = owner->data;
-    index = owner->x;
-    dx = gWorld->battleMap->camera_x() * ONE_PIXEL - (bro->body.pos.x - 120 * ONE_PIXEL);
-    dy = gWorld->battleMap->camera_y() * ONE_PIXEL - (bro->body.pos.y - 160 * ONE_PIXEL);
-    dh = 56 * ONE_PIXEL - bro->body.pos.z;
     bro->body.work[0] = jump_velocity(&vx, &vy, &vh, dx, dy, dh, dh + 30 * ONE_PIXEL, 0xA00, 0x100, NULL);
-
     bro->body.dx = vx;
     bro->body.dy = vy;
     bro->body.dh = vh;
@@ -4167,17 +3999,17 @@ static void level_up_bro_jumps(TaskNode *owner)
     bro_pose(bro, WIN_SPIN);
     owner->fn = level_up_bro_lands;
 
-    stats = &gParty->bros[index];
-    levelCount = stats->level + 1;
-    hpGain = 0;
-    powGain = 0;
-    defGain = 0;
+    BroStats *stats = &gParty->bros[index];
+    s32 levelCount = stats->level + 1;
+    s32 hpGain = 0;
+    s32 powGain = 0;
+    s32 defGain = 0;
 
-    speedGain = 0;
-    stacheGain = 0;
-    bpGain = 0;
+    s32 speedGain = 0;
+    s32 stacheGain = 0;
+    s32 bpGain = 0;
 
-    for (i = 0; i < levelCount; i++)
+    for (s32 i = 0; i < levelCount; i++)
     {
         hpGain += gLevelExpTable[index][i].inc[LEVEL_HP];
         bpGain += gLevelExpTable[index][i].inc[LEVEL_BP];
@@ -4213,18 +4045,14 @@ static void level_number_draw(TaskNode *owner)
  * sprites) in the middle; then it shrinks into place. */
 static void level_number_draw_big(TaskNode *obj)
 {
-    s32 affineIndex;
-    OamAffineParams *affine;
-    u16 *oam;
-
     if (obj->timer == 0)
     {
         level_number_draw(obj);
     }
     else if (--obj->timer != 0)
     {
-        affineIndex = gWorld->affineNext--;
-        affine = &gSys.affine[gSys.oamBank][affineIndex];
+        s32 affineIndex = gWorld->affineNext--;
+        OamAffineParams *affine = &gSys.affine[gSys.oamBank][affineIndex];
 
         /* 4x zoom */
         affine->pa = 64;
@@ -4233,7 +4061,7 @@ static void level_number_draw_big(TaskNode *obj)
         affine->pd = 64;
 
         /* two affine, double-size 32x32 objects sharing the affine slot */
-        oam = gSys.oamCur;
+        u16 *oam = gSys.oamCur;
         oam[4] = (68 - 32) | OAM_AFFINE_DOUBLE;
         oam[0] = (68 - 32) | OAM_AFFINE_DOUBLE;
 
@@ -4264,12 +4092,6 @@ static void level_number_draw_big(TaskNode *obj)
 /* The big number shrinks and moves to its place, where it replaces the old one. */
 static void level_number_shrink(TaskNode *obj)
 {
-    s32 affineIndex;
-    OamAffineParams *affine;
-    s32 x;
-    s32 y;
-    u16 *oam;
-
     obj->timer -= 19;
 
     if (obj->timer <= 0)
@@ -4284,13 +4106,14 @@ static void level_number_shrink(TaskNode *obj)
     }
     else
     {
-        affineIndex = gWorld->affineNext--;
-        affine = &gSys.affine[gSys.oamBank][affineIndex];
+        s32 affineIndex = gWorld->affineNext--;
+        OamAffineParams *affine = &gSys.affine[gSys.oamBank][affineIndex];
+
         affine->pa = 0x100 - obj->timer;
         affine->pb = 0;
         affine->pc = 0;
         affine->pd = 0x100 - obj->timer;
-        x = obj->x;
+        s32 x = obj->x;
 
         if (obj->index <= 8)
         {
@@ -4303,10 +4126,10 @@ static void level_number_shrink(TaskNode *obj)
                 x += 4;
         }
 
-        y = obj->y + DIV(((68 - obj->y) * obj->timer) << 8, ((256 - obj->timer) * 3) << 8);
+        s32 y = obj->y + DIV(((68 - obj->y) * obj->timer) << 8, ((256 - obj->timer) * 3) << 8);
 
         /* two affine, double-size 32x32 objects sharing the affine slot */
-        oam = gSys.oamCur;
+        u16 *oam = gSys.oamCur;
         oam[0] = oam[4] = OAM_Y(y - 32) | OAM_AFFINE_DOUBLE;
         oam[1] = oam[5] = OAM_X(x - 32) | OAM_MATRIX(affineIndex) | OAM_SIZE(2);
         oam[2] = OAM_PALETTE(11) | 0x390;
@@ -4319,10 +4142,8 @@ static void level_number_shrink(TaskNode *obj)
 /* The bro lands in the middle. The signs with his name and "level up" and the number of his level appear. */
 static void level_up_bro_lands(TaskNode *owner)
 {
-    ActorPart *bro;
-    Sprite *sign;
+    ActorPart *bro = owner->data;
 
-    bro = owner->data;
     bro->body.dh += bro->body.work[0];
     bro->body.pos.x += bro->body.dx;
     bro->body.pos.y += bro->body.dy;
@@ -4336,7 +4157,7 @@ static void level_up_bro_lands(TaskNode *owner)
         bro_pose(bro, WIN_LAND);
         bro->body.sprite->endMode = ANIM_HOLD_LAST;
 
-        sign = sprite_create(SPRITE_LEVEL_UP, bro->id != PART_ID_MARIO, 0, 1);
+        Sprite *sign = sprite_create(SPRITE_LEVEL_UP, bro->id != PART_ID_MARIO, 0, 1);
         gWorld->nameSign = sign;
         sprite_show(sign);
         sign->x = 120;
@@ -4370,15 +4191,15 @@ static void level_up_raise_level(TaskNode *owner)
         const LevelExp *levelRec = &gLevelExpTable[index][level];
         const LevelExp *prevRec = levelRec - 1;
         s32 newLevel = level;
+
         s32 hp = gWorkBuf->before.stats.stat.hp;
         s32 bp = gWorkBuf->before.stats.stat.bp;
         s32 pow = gWorkBuf->before.stats.stat.pow;
         s32 def = gWorkBuf->before.stats.stat.def;
         s32 speed = gWorkBuf->before.stats.stat.speed;
         s32 stache = gWorkBuf->before.stats.stat.stache;
-        u32 threshold = prevRec->exp;
-        TaskNode *task;
 
+        u32 threshold = prevRec->exp;
         if (threshold <= hero->exp && (newLevel == 1 || (levelRec - 2)->exp <= threshold))
         {
             prevRec = levelRec;
@@ -4414,7 +4235,7 @@ static void level_up_raise_level(TaskNode *owner)
         gWorkBuf->after.stat.speed = speed;
         gWorkBuf->after.stat.stache = stache;
 
-        task = late_task_add(level_up_banner_anim, gWorld->levelUpSign);
+        TaskNode *task = late_task_add(level_up_banner_anim, gWorld->levelUpSign);
         task->timer = 70;
 
         if (index != 0)
@@ -4440,10 +4261,8 @@ static void level_up_slide_start(TaskNode *owner)
     }
     else
     {
-        ActorPart *bro;
-
         owner->timer = 64;
-        bro = owner->data;
+        ActorPart *bro = owner->data;
         bro->body.pos.x -= 3 * ONE_PIXEL;
 
         gWorld->nameSign->x -= 3;
@@ -4459,13 +4278,6 @@ static void level_up_slide_start(TaskNode *owner)
 static void level_up_slide_left(TaskNode *owner)
 {
     ActorPart *bro = owner->data;
-    s32 overshoot;
-    s32 i;
-    s32 gain_x;
-    s32 stat_x;
-    s32 row_y;
-    s32 row_y2;
-    s32 width;
 
     bro->body.pos.x -= 3 * ONE_PIXEL;
     gWorld->nameSign->x -= 3;
@@ -4474,7 +4286,7 @@ static void level_up_slide_left(TaskNode *owner)
     REG_BUF_BG3HOFS += 3;
     owner->timer -= 3;
 
-    overshoot = owner->timer - 24;
+    s32 overshoot = owner->timer - 24;
     if (overshoot > 0)
         return;
 
@@ -4505,12 +4317,12 @@ static void level_up_slide_left(TaskNode *owner)
                                       TILEMAP_PALETTE(8));
     }
 
-    width = 168;
-    i = 0;
-    gain_x = 42;
-    stat_x = 40;
-    row_y = 93;
-    row_y2 = 32;
+    s32 width = 168;
+    s32 i = 0;
+    s32 gain_x = 42;
+    s32 stat_x = 40;
+    s32 row_y = 93;
+    s32 row_y2 = 32;
 
     for (; i < 6; i++)
     {
@@ -4544,30 +4356,24 @@ static void level_up_show_stats(TaskNode *owner)
 /* Draws the rope the bonus cursor hangs on: seven links between the top and the cursor. */
 static void bonus_cursor_draw_rope(TaskNode *owner)
 {
-    Sprite *sprite;
-    u16 *oam;
-    s32 x;
-    s32 y;
-    s32 rowLen;
-    s32 i;
-
     if (gWorld->cursor == NULL)
     {
         owner->fn = NULL;
         return;
     }
 
-    sprite = owner->obj;
-    x = OAM_X(sprite->x - 4);
-    rowLen = sprite->y - owner->y - 18;
+    Sprite *sprite = owner->obj;
+    s32 x = OAM_X(sprite->x - 4);
+    s32 rowLen = sprite->y - owner->y - 18;
     if (sprite->anim == LEVEL_UP_CURSOR_TURNS)
         rowLen = sprite->y - owner->y - 14;
 
-    oam = gSys.oamCur;
+    u16 *oam = gSys.oamCur;
 
-    for (i = 0; i < 7; i++)
+    for (s32 i = 0; i < 7; i++)
     {
-        y = owner->y + DIV(i * rowLen, 6);
+        s32 y = owner->y + DIV(i * rowLen, 6);
+
         oam[0] = OAM_Y(y) | OAM_TALL;
         oam[1] = x;
         oam[2] = OAM_PALETTE(11) | 0xA5;
@@ -4581,9 +4387,7 @@ static void bonus_cursor_draw_rope(TaskNode *owner)
  * another A ends it. Then the bros's stats are stored and the cursor for the bonus comes in. */
 static void level_up_count_stats(TaskNode *owner)
 {
-    s32 i;
-
-    for (i = 0; i < 6; i++)
+    for (s32 i = 0; i < 6; i++)
     {
         if (gWorld->resultCounts[i]->gain->until == owner->timer + 1)
             gWorld->tileWindow->copy_rect(
@@ -4624,12 +4428,6 @@ static void level_up_count_stats(TaskNode *owner)
     {
         s32 index = owner->x;
         BroStats *hero = &gParty->bros[index];
-        Actor *lakitu;
-        Actor *cursor;
-        Sprite *sprite;
-        s16 rowY;
-        TaskNode *task;
-        ActorPart *bro;
 
         hero->maxHpBase = gWorkBuf->after.stat.hp;
         hero->maxBpBase = gWorkBuf->after.stat.bp;
@@ -4638,8 +4436,8 @@ static void level_up_count_stats(TaskNode *owner)
         hero->speedBase = gWorkBuf->after.stat.speed;
         hero->stacheBase = gWorkBuf->after.stat.stache;
 
-        lakitu = actor_spawn(NULL, SPRITE_LEVEL_UP_LAKITU, gWorld->battleMap->camera_x() + 260,
-                             gWorld->battleMap->camera_y() + 160, 132, 1, 1);
+        Actor *lakitu = actor_spawn(NULL, SPRITE_LEVEL_UP_LAKITU, gWorld->battleMap->camera_x() + 260,
+                                    gWorld->battleMap->camera_y() + 160, 132, 1, 1);
         gWorld->lakitu = lakitu;
 
         lakitu->sprite->prio0 = 0;
@@ -4653,15 +4451,15 @@ static void level_up_count_stats(TaskNode *owner)
         cursor_place(lakitu->baseX / ONE_PIXEL, lakitu->baseY / ONE_PIXEL,
                      112 - gWorld->battleMap->camera_y(), LEVEL_UP_CURSOR_COMES, SPRITE_LEVEL_UP);
 
-        cursor = gWorld->cursor;
-        rowY = 28;
-        sprite = cursor->sprite;
-        task = task_list_add(&gWorld->drawTasks, bonus_cursor_draw_rope);
+        Actor *cursor = gWorld->cursor;
+        s16 rowY = 28;
+        Sprite *sprite = cursor->sprite;
+        TaskNode *task = task_list_add(&gWorld->drawTasks, bonus_cursor_draw_rope);
         task->y = rowY;
         task->obj = sprite;
 
         lakitu->side = SIDE_OUT;
-        bro = owner->data;
+        ActorPart *bro = owner->data;
         sound_stop_song(SE_COUNT);
         bro_pose(bro, WIN_WAIT);
 
@@ -4676,14 +4474,11 @@ static void bonus_cursor_slide_in(TaskNode *owner)
 {
     Actor *lakitu = gWorld->lakitu;
     Actor *cursor = gWorld->cursor;
-    s32 screenX;
-    s32 screenY;
-    s32 screenZ;
 
     cursor->pos.x = lakitu->pos.x -= ONE_PIXEL;
-    screenX = lakitu->pos.x / ONE_PIXEL;
-    screenY = 0;
-    screenZ = 0;
+    s32 screenX = lakitu->pos.x / ONE_PIXEL;
+    s32 screenY = 0;
+    s32 screenZ = 0;
     gWorld->battleMap->world_to_screen(&screenX, &screenY, &screenZ, 0);
 
     if (screenX <= 208)
@@ -4743,20 +4538,14 @@ static void bonus_choose_stat(TaskNode *owner)
 
     if (row != gWorld->commandCursor)
     {
-        s32 z;
-        s32 x;
-        s32 y;
-        s32 cameraY;
-        s32 rowY;
-
         /* the cursor slides to the new row, 16 pixels per row from y 48 */
         gWorld->commandCursor = row;
-        cameraY = gWorld->battleMap->camera_y();
-        rowY = row << 4;
+        s32 cameraY = gWorld->battleMap->camera_y();
+        s32 rowY = row << 4;
         rowY += 48;
-        z = 160 - (cameraY + rowY);
-        x = cursor->baseX / ONE_PIXEL;
-        y = cursor->baseY / ONE_PIXEL;
+        s32 z = 160 - (cameraY + rowY);
+        s32 x = cursor->baseX / ONE_PIXEL;
+        s32 y = cursor->baseY / ONE_PIXEL;
         cursor_place(x, y, z, LEVEL_UP_CURSOR_POINTS, SPRITE_BATTLE_ICONS);
     }
 
@@ -4978,14 +4767,9 @@ static void bonus_roulette_start(TaskNode *owner)
  * frames and roll in from above. The current one is in owner->index (decimal digits). */
 static u32 bonus_roulette_draw(TaskNode *owner, s32 framesPerDigit)
 {
-    u32 frame;
-    s32 digit;
     u32 prevBcd;
-    u32 angle;
-    u32 rowY;
-
-    frame = owner->timer & ROULETTE_FRAME_MASK;
-    digit = owner->timer >> ROULETTE_DIGIT_SHIFT;
+    u32 frame = owner->timer & ROULETTE_FRAME_MASK;
+    s32 digit = owner->timer >> ROULETTE_DIGIT_SHIFT;
 
     if (frame == 0)
     {
@@ -5004,10 +4788,10 @@ static u32 bonus_roulette_draw(TaskNode *owner, s32 framesPerDigit)
     else
         prevBcd = to_bcd(gWorkBuf->bonusDigits[BONUS_DIGIT_COUNT - 1]);
 
-    rowY = (gWorld->commandCursor * 2 + 5) * 8;
+    u32 rowY = (gWorld->commandCursor * 2 + 5) * 8;
 
     /* roll progress: 0..63 is a quarter turn of the sine table */
-    angle = DIV(frame << 6, framesPerDigit);
+    u32 angle = DIV(frame << 6, framesPerDigit);
     draw_big_number_rolling(owner->index, prevBcd, number_right_edge(owner->index, 184), rowY, angle);
     return frame | digit << ROULETTE_DIGIT_SHIFT;
 }
@@ -5015,10 +4799,8 @@ static u32 bonus_roulette_draw(TaskNode *owner, s32 framesPerDigit)
 /* The roulette runs, 3 frames per number, until A stops it. B goes back to choosing the stat. */
 static void bonus_roulette_run(TaskNode *owner)
 {
-    Actor *cursor;
-
     owner->timer = bonus_roulette_draw(owner, 3);
-    cursor = gWorld->cursor;
+    Actor *cursor = gWorld->cursor;
 
     if (gSys.keys[1].pressed & A_BUTTON)
     {
@@ -5059,13 +4841,13 @@ static void bonus_roulette_stop(TaskNode *owner)
     s32 rowY = (gWorld->commandCursor * 2 + 5) * 8;
     s32 value = owner->index;
     s32 rightEdge = number_right_edge(value, 184);
-    Sprite *sprite;
 
     draw_big_digits_mario(value, rightEdge, rowY, 0);
 
     if (++owner->timer > 9)
     {
-        sprite = sprite_create(SPRITE_LEVEL_UP, LEVEL_UP_BURST, 0, 1);
+        Sprite *sprite = sprite_create(SPRITE_LEVEL_UP, LEVEL_UP_BURST, 0, 1);
+
         sprite_show(sprite);
         sprite->x = 184;
         sprite->y = rowY + 10;
@@ -5084,11 +4866,10 @@ static void bonus_burst_wait(TaskNode *owner)
     s32 rowY = gWorld->commandCursor * 16 + 40;
     s32 number = owner->index;
     s32 rightX = number_right_edge(number, 184);
-    Sprite *sprite;
 
     draw_big_digits_mario(number, rightX, rowY, 0);
 
-    sprite = owner->obj;
+    Sprite *sprite = owner->obj;
     if (sprite->animDone)
     {
         hidden_sprite_release(sprite);
@@ -5127,15 +4908,13 @@ static void bonus_add_points(TaskNode *owner)
 
     if (++owner->timer > 9)
     {
-        ResultCount *entry;
-        BroStats *hero;
-
         owner->index = (owner->index & 0xF) + (owner->index >> 4) * 10;
         gWorld->resultCounts[statRow]->fn = NULL;
-        entry = result_count_add(owner, owner->index, gWorkBuf->after.list[statRow], LIMIT_3_DIGITS, 0, 0, 32,
-                                 12, (owner->index <= 9) ? 188 : 192, rowY, 168, statRow * 16 + 42, 168);
+        ResultCount *entry =
+            result_count_add(owner, owner->index, gWorkBuf->after.list[statRow], LIMIT_3_DIGITS, 0, 0, 32, 12,
+                             (owner->index <= 9) ? 188 : 192, rowY, 168, statRow * 16 + 42, 168);
         gWorld->resultCounts[statRow] = entry;
-        hero = &gParty->bros[owner->x];
+        BroStats *hero = &gParty->bros[owner->x];
 
         switch (gWorld->commandCursor)
         {
@@ -5190,8 +4969,6 @@ static void bonus_add_points(TaskNode *owner)
 /* The stat counts up by the bonus; then the bro shows his pose again. */
 static void bonus_count_up(TaskNode *owner)
 {
-    ActorPart *bro;
-
     if (owner->timer <= 43)
     {
         if (owner->timer == 32)
@@ -5202,7 +4979,7 @@ static void bonus_count_up(TaskNode *owner)
     else
     {
         sound_stop_song(SE_COUNT);
-        bro = owner->data;
+        ActorPart *bro = owner->data;
         bro_pose(bro, WIN_POSE_LEVEL);
         bro->body.sprite->endMode = ANIM_HOLD_LAST;
         owner->fn = level_up_wait_pose;
@@ -5222,18 +4999,13 @@ static void level_up_wait_pose(TaskNode *owner)
  * once, of the other one after this one has gone back. Without another one the battle ends. */
 static void level_up_wait_key(TaskNode *owner)
 {
-    BroStats *stats;
-    ActorPart *bro;
-    TaskNode *task;
-    s32 index;
-
     if (!(gSys.keys[1].pressed & A_BUTTON))
         return;
 
-    index = owner->x;
-    stats = &gParty->bros[index];
+    s32 index = owner->x;
+    BroStats *stats = &gParty->bros[index];
     party_update_stats(index);
-    bro = owner->data;
+    ActorPart *bro = owner->data;
     bro->level = stats->level;
     level_up_find_bro(owner);
 
@@ -5241,7 +5013,8 @@ static void level_up_wait_key(TaskNode *owner)
     {
         if (owner->data != bro)
         {
-            task = task_list_add(&gWorld->lateTasks, level_up_bro_returns);
+            TaskNode *task = task_list_add(&gWorld->lateTasks, level_up_bro_returns);
+
             task->data = bro;
             battle_fade_resume(1, -1);
             gWorld->fader->fadeFrames = 32;
@@ -5293,12 +5066,10 @@ static void level_up_border_anim(TaskNode *owner)
 /* The bro goes back to his place, 4 pixels a frame. */
 static void level_up_bro_returns(TaskNode *owner)
 {
-    ActorPart *obj;
-    s16 stepX;
-    s16 stepY;
+    s16 stepX, stepY;
     s16 stepH;
+    ActorPart *obj = owner->data;
 
-    obj = owner->data;
     if (set_velocity_3d(&stepX, &stepY, &stepH, obj->homeX - obj->body.pos.x, obj->homeY - obj->body.pos.y,
                         obj->homeZ - obj->body.pos.z, 0x400) > 0x480)
     {
@@ -5324,23 +5095,19 @@ static void level_up_bro_returns(TaskNode *owner)
  * appear. */
 static void level_up_new_number(TaskNode *owner)
 {
-    u32 digits;
-    u8 *vram;
-    s32 index;
-    BroStats *hero;
-
     if (owner->timer > 0)
     {
         owner->timer--;
     }
     else
     {
-        index = owner->x;
-        hero = &gParty->bros[index];
-        digits = to_bcd(hero->level);
+        s32 index = owner->x;
+        BroStats *hero = &gParty->bros[index];
+        u32 digits = to_bcd(hero->level);
+
         gWorld->levelNumber->number = digits;
         gWorld->levelNumber->timer = 30;
-        vram = (u8 *)OBJ_VRAM;
+        u8 *vram = (u8 *)OBJ_VRAM;
         gMemFill(0, vram + 912 * TILE_SIZE_4BPP, 32 * TILE_SIZE_4BPP);
 
         MEM_COPY(vram + ((digits & 0xF) * 2 + 73) * TILE_SIZE_4BPP, vram + 918 * TILE_SIZE_4BPP,
@@ -5364,18 +5131,10 @@ static void level_up_new_number(TaskNode *owner)
 /* Shows the big picture of the bro and lets a ring of twelve stars burst from the middle. */
 static void level_up_ring_start(TaskNode *owner)
 {
-    ActorPart *bro;
-    Actor *orbit;
-    SpriteNode *node;
-    s32 i;
-    u32 angle;
-    s32 x;
-    s32 y;
-
     if (gWorld->levelNumber->timer > 0)
         return;
 
-    bro = owner->data;
+    ActorPart *bro = owner->data;
     if (bro->id == PART_ID_MARIO)
     {
         gWorld->tileWindow->copy_rect(1, 8, 4, 14, 13,
@@ -5389,9 +5148,9 @@ static void level_up_ring_start(TaskNode *owner)
                                       TILEMAP_PALETTE(8));
     }
 
-    x = gWorld->battleMap->camera_x() + 120;
-    y = gWorld->battleMap->camera_y() + 160;
-    orbit = actor_spawn(NULL, SPRITE_LEVEL_UP, x, y, 80, 0, 1);
+    s32 x = gWorld->battleMap->camera_x() + 120;
+    s32 y = gWorld->battleMap->camera_y() + 160;
+    Actor *orbit = actor_spawn(NULL, SPRITE_LEVEL_UP, x, y, 80, 0, 1);
     sprite_set_action(orbit, LEVEL_UP_STAR, SAME_SPRITE, 0);
     orbit->sprite->prio0 = 0;
     orbit->sprite->prio1 = 0;
@@ -5405,12 +5164,13 @@ static void level_up_ring_start(TaskNode *owner)
     orbit->node->sprite = orbit->sprite;
     orbit->node->chain = &orbit->pos;
 
-    for (i = 1; i < 12; i++)
+    for (s32 i = 1; i < 12; i++)
     {
-        angle = DIV(i << 8, 12);
-        node = sprite_node_alloc(orbit->baseX + gCosineTable[angle & 0xFF] / 64 * orbit->work[CIRCLE_RADIUS],
-                                 orbit->baseY,
-                                 orbit->baseZ + gSineTable[angle & 0xFF] / 64 * orbit->work[CIRCLE_RADIUS]);
+        u32 angle = DIV(i << 8, 12);
+        SpriteNode *node = sprite_node_alloc(
+            orbit->baseX + gCosineTable[angle & 0xFF] / 64 * orbit->work[CIRCLE_RADIUS], orbit->baseY,
+            orbit->baseZ + gSineTable[angle & 0xFF] / 64 * orbit->work[CIRCLE_RADIUS]);
+
         node->next = orbit->pos.next;
         orbit->pos.next = node;
     }
@@ -5425,19 +5185,17 @@ static void level_up_ring_grow(TaskNode *owner)
 {
     Actor *chain;
     SpriteNode *node;
-    s32 *scale;
     s32 i;
-    u32 angle;
-    s32 centerX;
 
     chain = gWorld->ringObj;
     chain->work[CIRCLE_RADIUS] += 6;
 
     for (node = &chain->pos, i = 0; i < 12; i++)
     {
-        angle = DIV(i << 8, 12);
-        scale = &chain->work[CIRCLE_RADIUS];
-        centerX = gWorld->battleMap->camera_x() * ONE_PIXEL + SCREEN_WIDTH / 2 * ONE_PIXEL;
+        u32 angle = DIV(i << 8, 12);
+        s32 *scale = &chain->work[CIRCLE_RADIUS];
+        s32 centerX = gWorld->battleMap->camera_x() * ONE_PIXEL + SCREEN_WIDTH / 2 * ONE_PIXEL;
+
         node->x = centerX + gCosineTable[angle & 0xFF] / 64 * *scale;
         node->z = gSineTable[angle & 0xFF] / 64 * *scale + 80 * ONE_PIXEL;
         node = node->next;
@@ -5455,18 +5213,18 @@ static void level_up_ring_grow(TaskNode *owner)
 /* The battle bros take over the stats from the party data, which the level-up screen may have changed. */
 void battle_end_load_bros(TaskNode *owner)
 {
-    ActorPart *bro;
-
-    bro = gWorld->heroes[0];
+    ActorPart *bro = gWorld->heroes[0];
 
     /* The bro takes over his stats from the party data. */
     BroStats *stats = gParty->bros - bro->id - 1;
+
     bro->body.side = SIDE_HERO;
     bro->level = stats->level;
     bro->hp = stats->hp != 0 ? stats->hp : 1;
     bro->maxHp = stats->maxHp;
     bro->speed = stats->speed;
     bro->pow = stats->pow;
+
     bro->def = stats->def;
     bro->stache = stats->stache;
     bro->bp = stats->bp;
@@ -5505,9 +5263,6 @@ void battle_end_load_bros(TaskNode *owner)
  * then HP and BP are written back and the battle ends. */
 static void battle_end_finish(TaskNode *owner)
 {
-    s32 index;
-    BroStats *stats;
-
     if (owner->timer != 0)
     {
         owner->timer--;
@@ -5523,8 +5278,8 @@ static void battle_end_finish(TaskNode *owner)
         if (!gWorld->menuOpen)
         {
             music_stop(1);
-            index = ~gWorld->heroes[0]->id;
-            stats = &gParty->bros[index];
+            s32 index = ~gWorld->heroes[0]->id;
+            BroStats *stats = &gParty->bros[index];
             stats->hp = gWorld->slots[index + SLOT_MARIO]->hp;
             stats->bp = gWorld->slots[index + SLOT_MARIO]->bp;
 
@@ -5573,10 +5328,9 @@ static void level_up_darken(TaskNode *owner)
     if (gWorld->fader->fade_state() != PALETTE_FADES_IN)
     {
         ActorPart *target = owner->data;
-        ActorPart *cand;
 
         hp_panels_close();
-        cand = other_active_hero(target);
+        ActorPart *cand = other_active_hero(target);
         if (cand != NULL)
             battle_fade_start(PALETTE_FADE_OUT, RGB_BLACK, 32, 0, cand->body.sprite->palMask);
 
@@ -5606,14 +5360,11 @@ static void bonus_cursor_slide_out(TaskNode *owner)
 {
     Actor *lakitu = gWorld->lakitu;
     Actor *cursor = gWorld->cursor;
-    s32 screenX;
-    s32 screenY;
-    s32 screenZ;
 
     cursor->pos.x = lakitu->pos.x += 3 * ONE_PIXEL;
-    screenX = lakitu->pos.x / ONE_PIXEL;
-    screenY = 0;
-    screenZ = 0;
+    s32 screenX = lakitu->pos.x / ONE_PIXEL;
+    s32 screenY = 0;
+    s32 screenZ = 0;
     gWorld->battleMap->world_to_screen(&screenX, &screenY, &screenZ, 0);
 
     if (screenX > 259)
@@ -5678,8 +5429,6 @@ u8 *hint_text_next(void)
  * falls or is held. A popup that is still busy costs one more frame. */
 static bool battle_is_idle(void)
 {
-    s32 i;
-
     if (gWorld->blockingTasks != NULL)
         return false;
     if (gWorld->modelTasks != NULL)
@@ -5691,7 +5440,7 @@ static bool battle_is_idle(void)
         return false;
     }
 
-    for (i = 0; i < 8; i++)
+    for (s32 i = 0; i < 8; i++)
     {
         if (gWorld->slots[i]->goingDown)
             return false;
@@ -5747,16 +5496,13 @@ static void reward_add(s32 icon, s32 amount)
 /* Draws the icons of the rewards. */
 static void reward_icons_draw(void)
 {
-    u16 *dst;
-    s32 i;
-    s32 count;
-    u32 icon;
+    u16 *dst = gSys.oamCur;
+    s32 count = gWorld->iconCount;
 
-    dst = gSys.oamCur;
-
-    count = gWorld->iconCount;
-    for (i = 0; i < count; i++)
+    for (s32 i = 0; i < count; i++)
     {
+        u32 icon;
+
         switch (gWorkBuf->rewards[i] >> 7)
         {
         case GOODS_BADGE:
@@ -5792,10 +5538,9 @@ static void hint_scene_notice(TaskNode *owner)
     else if (!is_unpacking())
     {
         Actor *hero = &gWorld->slots[gWorld->soloCount + SLOT_MARIO]->body;
-        Sprite *emote;
 
         sprite_set_action(hero, HINT_THINK, gWorld->soloCount ? SPRITE_LUIGI_HINT : SPRITE_MARIO_HINT, 0);
-        emote = sprite_create(SPRITE_EMOTE, EMOTE_IDEA, 2, 0);
+        Sprite *emote = sprite_create(SPRITE_EMOTE, EMOTE_IDEA, 2, 0);
         owner->obj = emote;
 
         sprite_show(emote);
@@ -5933,10 +5678,8 @@ static void hint_scene_other_gets_it(TaskNode *owner)
     }
     else
     {
-        Actor *hero;
-
         hidden_sprite_release(owner->obj);
-        hero = &gWorld->slots[gWorld->brosCount + SLOT_MARIO]->body;
+        Actor *hero = &gWorld->slots[gWorld->brosCount + SLOT_MARIO]->body;
         sprite_set_action(hero, HINT_CHEER, gWorld->brosCount ? SPRITE_LUIGI_HINT : SPRITE_MARIO_HINT, 0);
         hero->sprite->endMode = ANIM_HOLD_LAST;
         owner->fn = hint_scene_cheer;
@@ -5947,9 +5690,8 @@ static void hint_scene_other_gets_it(TaskNode *owner)
 /* Both are happy. */
 static void hint_scene_cheer(TaskNode *owner)
 {
-    Actor *body;
+    Actor *body = &gWorld->slots[gWorld->brosCount + SLOT_MARIO]->body;
 
-    body = &gWorld->slots[gWorld->brosCount + SLOT_MARIO]->body;
     if (body->sprite->animDone)
     {
         sprite_set_action(body, gWorld->brosCount ? LOOK_BACK_RIGHT : LOOK_FRONT,
@@ -5984,23 +5726,18 @@ static void hint_scene_end(TaskNode *owner)
  * of the fallen heroes, whose panels go. */
 static void game_over_show_text(TaskNode *owner)
 {
-    s32 i;
-    Sprite *menu;
-    u32 heroMask;
-    u32 menuMask;
-    s32 objMask;
-    u16 bgMask;
-
     if (owner->timer != 0)
     {
         owner->timer--;
     }
     else if (!is_unpacking())
     {
-        for (i = 0; i < 8; i++)
+        s32 objMask;
+
+        for (s32 i = 0; i < 8; i++)
             gWorld->fader->anim_stop(i, 0);
 
-        menu = sprite_create(SPRITE_GAME_OVER, gSys.lang, 0, 1);
+        Sprite *menu = sprite_create(SPRITE_GAME_OVER, gSys.lang, 0, 1);
         gWorld->nameSign = menu;
         sprite_show(menu);
         menu->x = 120;
@@ -6008,9 +5745,9 @@ static void game_over_show_text(TaskNode *owner)
         menu->depth = 0;
         menu->hold = 1;
 
-        bgMask = ALL_PALETTES;
-        heroMask = gWorld->heroes[0]->body.sprite->palMask;
-        menuMask = menu->palMask;
+        u16 bgMask = ALL_PALETTES;
+        u32 heroMask = gWorld->heroes[0]->body.sprite->palMask;
+        u32 menuMask = menu->palMask;
 
         if (gWorld->heroes[1] != NULL)
             objMask = ~(gWorld->heroes[1]->body.sprite->palMask | heroMask | menuMask);
@@ -6062,9 +5799,8 @@ static void game_over_wipe_start(TaskNode *owner)
     else
     {
         World *world = gWorld;
-        Actor *pose;
+        Actor *pose = &world->heroes[world->heroes[1] != NULL && world->koHero]->body;
 
-        pose = &world->heroes[world->heroes[1] != NULL && world->koHero]->body;
         gWorkBuf->before.wipeCircle.x = pose->baseX / ONE_PIXEL;
         gWorkBuf->before.wipeCircle.y = (pose->baseY - pose->baseZ) / ONE_PIXEL - 8;
         gWorkBuf->before.wipeCircle.radius = 240;
@@ -6133,9 +5869,8 @@ static void reward_add_drop(const PartTemplate *tmpl, s32 bonus, s32 sure)
 static void reward_add_mushrooms(void)
 {
     s32 roll = rand_below(100, mt19937_next());
-    s32 tier;
+    s32 tier = roll >= 0;
 
-    tier = roll >= 0;
     if (roll > 91)
         tier++;
     if (roll > 97)
@@ -6148,11 +5883,9 @@ static void reward_add_mushrooms(void)
  * tells the other (brosCount) about it. */
 static void hint_scene_start(TaskNode *owner)
 {
-    s32 standingCode;
-
     load_sprite_tiles(SPRITE_MARIO_HINT);
     load_sprite_tiles(SPRITE_LUIGI_HINT);
-    standingCode = gWorld->brosCount ? SPRITE_LUIGI_LOOK : SPRITE_MARIO_LOOK;
+    s32 standingCode = gWorld->brosCount ? SPRITE_LUIGI_LOOK : SPRITE_MARIO_LOOK;
     load_sprite_tiles(standingCode);
     load_sprite_tile_map(SPRITE_MARIO_HINT);
     load_sprite_tile_map(SPRITE_LUIGI_HINT);
@@ -6226,14 +5959,13 @@ static void hint_scene_cheer_end(TaskNode *owner)
 void game_over_start(void)
 {
     World *world = gWorld;
-    TaskNode *text;
 
     world->gameOver = 1;
     world->menuOpen = 1;
     load_sprite_tiles(SPRITE_GAME_OVER);
     load_sprite_tile_map(SPRITE_GAME_OVER);
     gMemFill(TWICE(TILEMAP_PALETTE(8)), BG_MAP(31), SCREEN_MAP_SIZE);
-    text = late_task_add(game_over_show_text, NULL);
+    TaskNode *text = late_task_add(game_over_show_text, NULL);
     text->timer = 0;
 }
 
@@ -6308,13 +6040,11 @@ static void game_over_end(TaskNode *owner)
  * later. */
 static void game_over_wipe_done(void *shape)
 {
-    TaskNode *end;
-
     gWorld->fader->savedFrames = 0;
     gMemFill(0, BG_PALETTE(0), BG_PLTT_SIZE);
     gMemFill(0, OBJ_PALETTE(0), BG_PLTT_SIZE);
     gSys.objPalDirty = ALL_PALETTES;
     gSys.bgPalDirty = ALL_PALETTES;
-    end = late_task_add(game_over_end, NULL);
+    TaskNode *end = late_task_add(game_over_end, NULL);
     end->timer = 32;
 }

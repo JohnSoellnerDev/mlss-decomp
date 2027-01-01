@@ -53,29 +53,19 @@ static void sprite_restart(Sprite *sprite, s32 action, s32 frame, s32 flip, s32 
  * with their attached children. */
 void sprite_set_action(Actor *obj, s32 action, s32 spriteId, s32 frame)
 {
-    Sprite *sprite;
     ActorPart *node;
-    ActorPart *scan;
     Actor *child;
-    s32 animSpeed;
-    s32 shownId;
-    s32 restAction;
-    s32 hold;
-    s32 flip;
     s32 ownId;
-    s32 trippedId;
-    s32 downId;
-    ActorPart *ring;
 
     if (obj->hold && obj->part->id < 0)
         return;
 
-    sprite = obj->sprite;
-    animSpeed = sprite->animSpeed;
-    shownId = sprite->spriteId | ((sprite->bank + 1) << 12);
-    restAction = obj->restAction;
-    hold = 0;
-    flip = sprite->flipX;
+    Sprite *sprite = obj->sprite;
+    s32 animSpeed = sprite->animSpeed;
+    s32 shownId = sprite->spriteId | ((sprite->bank + 1) << 12);
+    s32 restAction = obj->restAction;
+    s32 hold = 0;
+    s32 flip = sprite->flipX;
 
     if (obj->part == NULL || obj != &obj->part->body)
     {
@@ -86,7 +76,8 @@ void sprite_set_action(Actor *obj, s32 action, s32 spriteId, s32 frame)
         ownId = obj->part->setup->spriteId;
         if (ownId == 0)
         {
-            scan = obj->part->link;
+            ActorPart *scan = obj->part->link;
+
             while (!(scan->tmpl->status & IS_MAIN_PART))
                 scan = scan->link;
             ownId = scan->setup->spriteId;
@@ -104,7 +95,8 @@ void sprite_set_action(Actor *obj, s32 action, s32 spriteId, s32 frame)
     {
         if (obj->side == SIDE_HERO)
         {
-            s16 id;
+            s32 downId;
+            s32 trippedId;
 
             /* both are set again before they are used */
             if (obj->part != NULL)
@@ -118,7 +110,7 @@ void sprite_set_action(Actor *obj, s32 action, s32 spriteId, s32 frame)
                 child = NULL;
             }
 
-            id = obj->part->id;
+            s16 id = obj->part->id;
             if (id == PART_ID_MARIO)
             {
                 trippedId = SPRITE_MARIO_TRIPPED;
@@ -352,7 +344,7 @@ void sprite_set_action(Actor *obj, s32 action, s32 spriteId, s32 frame)
     if (spriteId != shownId)
         hidden_sprite_set_id(sprite, spriteId);
 
-    ring = obj->part;
+    ActorPart *ring = obj->part;
     if (ring != NULL && (&ring->body == obj || obj->attached))
     {
         sprite_restart(ring->body.sprite, action, frame, flip, animSpeed, hold);
@@ -407,33 +399,19 @@ static void sprite_set_pose(Sprite *sprite, s32 scaleX, s32 scaleY, s32 stretchX
 /* Gives the actor's scale, rotation, flip and speed to all parts of its ring and their attached children. */
 void sprite_copy_pose_to_ring(Actor *obj)
 {
-    Sprite *part;
-    ActorPart *ring;
-    ActorPart *node;
-    Actor *child;
-    s32 scaleX;
-    s32 scaleY;
-    s32 stretchX;
-    s32 stretchY;
-    s32 rotation;
-    s32 flip;
-    s32 endMode;
-    s32 hold;
-    s32 animSpeed;
+    Sprite *part = obj->sprite;
+    s32 scaleX = part->scaleX;
+    s32 scaleY = part->scaleY;
+    s32 stretchX = part->stretchX;
+    s32 stretchY = part->stretchY;
 
-    part = obj->sprite;
-    scaleX = part->scaleX;
-    scaleY = part->scaleY;
-    stretchX = part->stretchX;
-    stretchY = part->stretchY;
+    s32 rotation = part->rotation;
+    s32 flip = part->flipX;
+    s32 endMode = part->endMode;
+    s32 hold = part->hold;
+    s32 animSpeed = part->animSpeed;
 
-    rotation = part->rotation;
-    flip = part->flipX;
-    endMode = part->endMode;
-    hold = part->hold;
-    animSpeed = part->animSpeed;
-
-    ring = obj->part;
+    ActorPart *ring = obj->part;
     if (ring == NULL)
         return;
 
@@ -446,7 +424,7 @@ void sprite_copy_pose_to_ring(Actor *obj)
                         animSpeed);
     }
 
-    for (child = ring->body.child; child != NULL; child = child->child)
+    for (Actor *child = ring->body.child; child != NULL; child = child->child)
     {
         if (child->attached)
         {
@@ -455,7 +433,7 @@ void sprite_copy_pose_to_ring(Actor *obj)
         }
     }
 
-    node = ring->link;
+    ActorPart *node = ring->link;
     if (node == NULL)
         return;
 
@@ -464,7 +442,7 @@ void sprite_copy_pose_to_ring(Actor *obj)
         sprite_set_pose(node->body.sprite, scaleX, scaleY, stretchX, stretchY, rotation, flip, endMode, hold,
                         animSpeed);
 
-        for (child = node->body.child; child != NULL; child = child->child)
+        for (Actor *child = node->body.child; child != NULL; child = child->child)
         {
             if (child->attached)
             {
@@ -499,15 +477,12 @@ Sprite *sprite_create(u16 id, u32 variant, u32 attr, u32 mode)
 /* Takes a sprite off the active list. */
 void sprite_list_remove(Sprite *node)
 {
-    Sprite *next;
-    Sprite *prev;
-
     if (node == NULL)
         return;
 
     node->hidden = 1;
-    next = node->next;
-    prev = node->prev;
+    Sprite *next = node->next;
+    Sprite *prev = node->prev;
     if (next == prev && node != gActiveObjList->first)
         return;
 
@@ -530,8 +505,6 @@ void sprite_list_remove(Sprite *node)
 /* Puts a sprite at the front of the active list. */
 void sprite_list_push(Sprite *node)
 {
-    Sprite *head;
-
     if (node == NULL)
         return;
     if (node->next != node->prev)
@@ -539,7 +512,7 @@ void sprite_list_push(Sprite *node)
     if (node == gActiveObjList->first)
         return;
 
-    head = gActiveObjList->first;
+    Sprite *head = gActiveObjList->first;
     if (head != NULL)
         head->prev = node;
     else
@@ -553,8 +526,6 @@ void sprite_list_push(Sprite *node)
 /* Puts a sprite at the end of the active list. */
 void sprite_list_append(Sprite *node)
 {
-    Sprite *tail;
-
     if (node == NULL)
         return;
     if (node->next != node->prev)
@@ -562,7 +533,7 @@ void sprite_list_append(Sprite *node)
     if (node == gActiveObjList->first)
         return;
 
-    tail = gActiveObjList->last;
+    Sprite *tail = gActiveObjList->last;
     if (tail != NULL)
         tail->next = node;
     else
@@ -577,8 +548,6 @@ void sprite_list_append(Sprite *node)
  * it is on the list already. */
 void sprite_list_insert_before(Sprite *node, Sprite *other)
 {
-    Sprite *prev;
-
     if (node == NULL)
         return;
     if (node->next != node->prev)
@@ -586,7 +555,7 @@ void sprite_list_insert_before(Sprite *node, Sprite *other)
     if (node == gActiveObjList->first)
         return;
 
-    prev = other->prev;
+    Sprite *prev = other->prev;
     if (prev != NULL)
         prev->next = node;
     else
@@ -634,11 +603,9 @@ u32 sprite_count_parts(Sprite *sprite)
 /* Puts an OBJ at a place on the screen, or marks it as not visible (attr3 = 1) when it lies outside. */
 void oam_node_set_position(OamNode *node, s32 x, s32 y)
 {
-    s32 w;
-    s32 h;
+    s32 w = gObjWidths[(node->attr1 >> 14) + (node->attr0 >> 14) * 4];
+    s32 h = gObjHeights[(node->attr1 >> 14) + (node->attr0 >> 14) * 4];
 
-    w = gObjWidths[(node->attr1 >> 14) + (node->attr0 >> 14) * 4];
-    h = gObjHeights[(node->attr1 >> 14) + (node->attr0 >> 14) * 4];
     if (x < -w || x >= SCREEN_WIDTH || y < -h || y >= SCREEN_HEIGHT)
     {
         node->attr3 = 1;
@@ -670,18 +637,16 @@ void oam_node_place_at(OamNode *node, s32 x, s32 y, s32 h)
  * the next character from the second font; 0xFF is skipped. */
 void draw_text(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
 {
-    u32 **fonts;
-    s32 glyph;
-    s32 fontIdx;
-    s32 nextX;
+    u32 **fonts = get_font(3);
 
-    fonts = get_font(3);
     y = ((fonts[0][0] & 0xF) << 2) + y;
     y++;
     palette &= 0xF;
 
     while (*text != 0)
     {
+        s32 glyph;
+
         if (x + 8 > maxTiles * 8)
             return;
 
@@ -690,7 +655,7 @@ void draw_text(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
             glyph = *text++;
         } while (glyph == TEXT_COMMAND);
 
-        fontIdx = 0xFF - glyph;
+        s32 fontIdx = 0xFF - glyph;
         if (fontIdx > 1)
         {
             fontIdx = 0;
@@ -704,7 +669,7 @@ void draw_text(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
         }
 
         text_draw_glyph((u32 *)base, maxTiles, x, y, fonts[fontIdx], glyph, palette, 0);
-        nextX = x + 1;
+        s32 nextX = x + 1;
         x = nextX + ((fonts[fontIdx][glyph / 8 + 1] >> ((glyph & 7) * 4)) & 0xF);
     }
 }
@@ -713,20 +678,15 @@ void draw_text(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
  * font NULL takes the usual one. */
 void draw_text_number(u8 *base, u8 maxTiles, u16 x, u16 y, s32 value, u8 palette, s32 align, u32 *font)
 {
-    s32 count;
-    s32 place;
-    s32 digit;
-    s32 glyph;
-
     if (font == NULL)
         font = *get_font(3);
 
     y = ((font[0] & 0xF) << 2) + y;
     y++;
     palette &= 0xF;
-    count = 1;
+    s32 count = 1;
 
-    place = 10;
+    s32 place = 10;
     while (place - 1 < value)
     {
         count++;
@@ -752,8 +712,8 @@ void draw_text_number(u8 *base, u8 maxTiles, u16 x, u16 y, s32 value, u8 palette
             return;
 
         value *= 10;
-        digit = DIV(value, place);
-        glyph = digit + '0';
+        s32 digit = DIV(value, place);
+        s32 glyph = digit + '0';
         text_draw_glyph((u32 *)base, maxTiles,
                         x + ((6 - ((font[glyph / 8 + 1] >> ((glyph & 7) * 4)) & 0xF)) >> 1), y, font, glyph,
                         palette, 0);
@@ -769,7 +729,6 @@ s32 draw_decimal_digits(s32 value, void (*put_digit)(s32, s32, u32), u32 arg)
     s32 count = 1;
     s32 place = 10;
     s32 digits;
-    s32 digit;
 
     while (place - 1 < value)
     {
@@ -782,7 +741,7 @@ s32 draw_decimal_digits(s32 value, void (*put_digit)(s32, s32, u32), u32 arg)
     while (count != 0)
     {
         value *= 10;
-        digit = DIV(value, place);
+        s32 digit = DIV(value, place);
         value -= digit * place;
         count--;
         put_digit(count, digit, arg);
@@ -796,27 +755,21 @@ s32 draw_decimal_digits(s32 value, void (*put_digit)(s32, s32, u32), u32 arg)
  * the last. Only the sprites of the bros and the enemies have boxes. */
 s32 actor_load_touch_box(Actor *obj, s32 index)
 {
-    Sprite *sprite;
-    const s8 *row;
-    s32 sx;
-    s32 sy;
-    s32 anim;
-    s16 id;
-
     if (obj->noContact)
         return -1;
     if (obj->part == NULL)
         return -1;
 
-    sprite = obj->sprite;
+    Sprite *sprite = obj->sprite;
     if (sprite == NULL)
         return -1;
 
     if (sprite->bank == 1)
     {
+        s32 anim;
         s32 offset;
+        s16 id = obj->part->id;
 
-        id = obj->part->id;
         if (id == PART_ID_MARIO)
             anim = 0;
         if (id == PART_ID_LUIGI)
@@ -826,7 +779,7 @@ s32 actor_load_touch_box(Actor *obj, s32 index)
         if (offset < 0)
             return -1;
 
-        row = gBroBoxes + offset + index * 9;
+        const s8 *row = gBroBoxes + offset + index * 9;
 
         if (index == 0)
         {
@@ -837,8 +790,8 @@ s32 actor_load_touch_box(Actor *obj, s32 index)
             }
         }
 
-        sx = sprite->scaleX;
-        sy = sprite->scaleY;
+        s32 sx = sprite->scaleX;
+        s32 sy = sprite->scaleY;
 
         obj->boxMinX = (row[1] * sx) / 256;
         obj->boxMaxX = (row[2] * sx) / 256;
@@ -858,7 +811,7 @@ s32 actor_load_touch_box(Actor *obj, s32 index)
         if (offset < 0)
             return -1;
 
-        row = gEnemyBoxes + offset + index * 9;
+        const s8 *row = gEnemyBoxes + offset + index * 9;
 
         if (index == 0)
         {
@@ -869,8 +822,8 @@ s32 actor_load_touch_box(Actor *obj, s32 index)
             }
         }
 
-        sx = sprite->scaleX;
-        sy = sprite->scaleY;
+        s32 sx = sprite->scaleX;
+        s32 sy = sprite->scaleY;
 
         obj->boxMinX = (row[1] * sx) / 256;
         obj->boxMaxX = (row[2] * sx) / 256;
@@ -890,14 +843,11 @@ s32 actor_load_touch_box(Actor *obj, s32 index)
  * moves to a free palette below. */
 void menu_palette_give_back(void)
 {
-    s32 i;
-    Sprite *obj;
-
     if (gWorld->refreshPalette)
     {
         gWorld->refreshPalette = 0;
 
-        i = 13;
+        s32 i = 13;
         while (gActiveObjList->palSlots[i] != OBJ_SLOT_FREE)
         {
             i -= 1;
@@ -911,7 +861,7 @@ void menu_palette_give_back(void)
             MEM_COPY(OBJ_PALETTE(13), OBJ_PALETTE(i), PALETTE_SIZE);
             gSys.objPalDirty |= 1 << i;
 
-            for (obj = gActiveObjList->first; obj != NULL; obj = obj->next)
+            for (Sprite *obj = gActiveObjList->first; obj != NULL; obj = obj->next)
             {
                 if (!obj->hidden && (obj->palMask & (1 << 13)))
                     obj->palMask = (obj->palMask & ~(1 << 13)) | (1 << i);
@@ -939,7 +889,6 @@ s32 to_bcd(s32 value)
     s32 digits = 1;
     s32 place = 10;
     s32 bcd;
-    s32 digit;
 
     while (place - 1 < value)
     {
@@ -952,7 +901,7 @@ s32 to_bcd(s32 value)
     while (--digits != -1)
     {
         value *= 10;
-        digit = DIV(value, place);
+        s32 digit = DIV(value, place);
         value -= digit * place;
         bcd = (bcd << 4) | digit;
     }
@@ -964,16 +913,15 @@ s32 to_bcd(s32 value)
  * next character from another font; 0xFF and the byte after it are skipped. */
 s32 measure_text(u32 index, u8 *text, s32 spacing)
 {
-    u32 *font;
     s32 total;
-    s32 c;
 
     total = 0;
-    font = *get_font(index);
+    u32 *font = *get_font(index);
 
     for (;;)
     {
-        c = *text++;
+        s32 c = *text++;
+
         if (c == TEXT_COMMAND)
         {
             text++;
@@ -1026,23 +974,17 @@ s32 part_reaction_to(ActorPart *part, s32 kind)
  * source, destination. A negative source clears the destination instead. */
 void sprite_move_tiles(Sprite *sprite, u32 row)
 {
-    u8 *tiles;
-    const s16 *entry;
-    s32 size;
-    s32 srcOfs;
-    s32 dstOfs;
-
     if (sprite == NULL)
         return;
 
-    tiles = sprite->tiles;
+    u8 *tiles = sprite->tiles;
     if (tiles == NULL)
         return;
 
-    entry = &gLightShapePoints[row];
-    size = entry[0] * 32;
-    srcOfs = entry[1] * 32;
-    dstOfs = entry[2] * 32;
+    const s16 *entry = &gLightShapePoints[row];
+    s32 size = entry[0] * 32;
+    s32 srcOfs = entry[1] * 32;
+    s32 dstOfs = entry[2] * 32;
 
     if (srcOfs < 0)
     {

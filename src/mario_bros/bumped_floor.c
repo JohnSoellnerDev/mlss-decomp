@@ -260,9 +260,6 @@ void mb_bumped_floor_update(struct MbActor *actor)
 
     if (frameTimer > 3)
     {
-        u8 i;
-        u8 player;
-
         actor->frameTimer = 0;
         frame++;
         actor->frame = frame;
@@ -308,6 +305,9 @@ void mb_bumped_floor_update(struct MbActor *actor)
 
         if (frame <= 5)
         {
+            u8 player;
+            u8 i;
+
             for (i = 0, player = actor->timer; i < ACTOR_COUNT; i++)
             {
                 struct MbActor *other;
@@ -327,10 +327,11 @@ void mb_bumped_floor_update(struct MbActor *actor)
                     if (kind == ACTOR_COIN)
                     {
                         struct MbPlayer *winner = gMb.players[player];
-                        struct MbCoinWork *coin;
 
                         if (winner->size != SIZE_OUT)
                         {
+                            struct MbCoinWork *coin;
+
                             winner->coins++;
                             mb_player_show_coins(winner);
 

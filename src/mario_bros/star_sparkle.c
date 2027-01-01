@@ -11,12 +11,13 @@ void mb_star_sparkle_spawn(struct MbPlayer *player)
 {
     u16 timer = player->starTimer;
     u16 rates[SPARKLE_RATES];
-    u8 height;
 
     memcpy(rates, gStarSparkleRates, sizeof(rates));
 
     if (timer > 7 && (gMb.frameCounter & rates[timer >> 10]) == 0)
     {
+        u8 height;
+
         if (player->size <= SIZE_SMALL)
             height = 15;
         else

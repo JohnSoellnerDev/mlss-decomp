@@ -47,8 +47,6 @@ static void battle_setup_frame(void);
  * battle, or from the room. */
 BattleTask::BattleTask(u32 prio, const char *tag, BattleParams *params) : Task(prio, tag)
 {
-    s8 background;
-
     gWorkBuf = (BattleWork *)params;
     mt19937_seed(gSys.mt, gSys.updateCount);
 
@@ -66,7 +64,8 @@ BattleTask::BattleTask(u32 prio, const char *tag, BattleParams *params) : Task(p
 
         if (params->background <= 0)
         {
-            background = gRoomBattleBackgrounds[((Room *)parent)->room];
+            s8 background = gRoomBattleBackgrounds[((Room *)parent)->room];
+
             params->background = background;
         }
     }
@@ -75,8 +74,6 @@ BattleTask::BattleTask(u32 prio, const char *tag, BattleParams *params) : Task(p
 /* Destructor of the task of a battle; the room goes on. */
 BattleTask::~BattleTask()
 {
-    Actor *obj;
-
     gSys.keys[1].delay = 10;
     gSys.keys[1].interval = 2;
 
@@ -84,7 +81,7 @@ BattleTask::~BattleTask()
     {
         hint_window_close();
         set_irq_callback(IRQ_SLOT_VBLANK, gWorld->frameHook);
-        for (obj = gWorld->layers; obj != NULL; obj = obj->next)
+        for (Actor *obj = gWorld->layers; obj != NULL; obj = obj->next)
             actor_release(obj);
 
         delete gWorld->cur;
@@ -120,9 +117,6 @@ BattleTask::~BattleTask()
 /* First frame: allocates everything. The parameters stay in the old gWorkBuf. */
 static void battle_init(void)
 {
-    s32 i;
-    BattleParams *params;
-
     gWorld = heap_alloc_block(0, sizeof(World), "yBtl");
     gMemFill(0, gWorld, sizeof(World));
     gWorld->params = (BattleParams *)gWorkBuf;
@@ -132,13 +126,13 @@ static void battle_init(void)
     gWorld->params->menu = NO_MENU;
     gWorld->tileBank = (u8 *)(((u32)gWorkBuf->scratch + 31) & ~31);
 
-    for (i = 0; i < 8; i++)
+    for (s32 i = 0; i < 8; i++)
         gWorld->slots[i] = &gWorkBuf->parts[i];
 
     gWorld->stateTask.fn = battle_setup_start;
 
     gBattleFrameFunc = battle_setup_frame;
-    params = gWorld->params;
+    BattleParams *params = gWorld->params;
     gWorld->battle = params->battle;
     gWorld->party = params->party;
     gWorld->background = params->background;
@@ -153,9 +147,7 @@ static void battle_init(void)
 /* One frame of the battle. It is over when its state function is NULL. */
 static void battle_frame(void)
 {
-    s32 i;
     u8 vcount;
-    OamNode *node;
 
     vcount_store(&vcount);
     poll_keys();
@@ -200,7 +192,8 @@ static void battle_frame(void)
     if (gActiveObjList->oamUsed != 0)
     {
         /* all but the last node, which only ends the list */
-        node = gActiveObjList->oamCur->prev;
+        OamNode *node = gActiveObjList->oamCur->prev;
+
         node->next = NULL;
         gSys.oamCur = gWriteOamNodes(gObjLists.oamNodes, gSys.oamCur);
         node->next = gActiveObjList->oamCur;
@@ -212,11 +205,9 @@ static void battle_frame(void)
 
     if (gWorld->paused == 0)
     {
-        ActorPart **parts;
-        u32 confirm;
-
         /* the buttons of the bro whose turn it is */
-        confirm = gSys.keys[1].pressed & A_BUTTON;
+        u32 confirm = gSys.keys[1].pressed & A_BUTTON;
+
         gWorld->confirm = confirm;
         gWorld->cancel = (gSys.keys[1].pressed >> 1) & 1; /* B */
 
@@ -229,9 +220,9 @@ static void battle_frame(void)
         }
 
         /* stretched anew every frame */
-        parts = gWorld->slots;
+        ActorPart **parts = gWorld->slots;
 
-        for (i = 0; i < 8; i++)
+        for (s32 i = 0; i < 8; i++)
         {
             if (parts[i] != NULL && parts[i]->body.sprite != NULL)
                 parts[i]->body.sprite->stretchY = 0x100;

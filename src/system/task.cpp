@@ -43,13 +43,9 @@ void Task::resume()
    becomes its parent. */
 Task::Task(u8 prio, const char *tag)
 {
-    Task *node;
-    u32 position;
-    s32 j;
+    u32 position = 0;
+    Task *node = gSys.listHead;
 
-    position = 0;
-
-    node = gSys.listHead;
     if (node == NULL)
     {
         /* the list is empty */
@@ -105,7 +101,7 @@ Task::Task(u8 prio, const char *tag)
     periodCount = 0;
     runCount = 0;
 
-    for (j = 0; j < 4; j++)
+    for (s32 j = 0; j < 4; j++)
         this->tag[j] = tag[j];
 
     gSys.taskCount++;
@@ -115,18 +111,15 @@ Task::Task(u8 prio, const char *tag)
    -period frames. */
 void run_tasks(void)
 {
-    Task *task;
-    bool done;
-    s32 period;
-    Task *node;
-
     if (gSys.listHead != NULL)
     {
+        bool done;
+
         do
         {
             done = true;
 
-            for (task = gSys.listHead; task != NULL; task = gSys.iter)
+            for (Task *task = gSys.listHead; task != NULL; task = gSys.iter)
             {
                 gSys.iter = task->next;
                 gSys.current = task;
@@ -135,7 +128,8 @@ void run_tasks(void)
                 {
                     if (!task->ranThisFrame)
                     {
-                        period = task->period;
+                        s32 period = task->period;
+
                         if (period & TASK_PERIOD_SIGN)
                         {
                             if (++task->periodCount >= -period)
@@ -170,7 +164,7 @@ void run_tasks(void)
         } while (!done);
     }
 
-    for (node = gSys.listHead; node != NULL; node = node->next)
+    for (Task *node = gSys.listHead; node != NULL; node = node->next)
     {
         node->ranThisFrame = 0;
         if (!(node->period & TASK_PERIOD_SIGN))
@@ -194,9 +188,7 @@ void tasks_pause_all(void)
 
 void tasks_resume_all(void)
 {
-    Task *task;
-
-    for (task = gSys.listHead; task != NULL; task = task->next)
+    for (Task *task = gSys.listHead; task != NULL; task = task->next)
     {
         task->resume();
     }
@@ -204,9 +196,7 @@ void tasks_resume_all(void)
 
 bool task_is_linked(Task *task)
 {
-    Task *node;
-
-    for (node = gSys.listHead; node != NULL; node = node->next)
+    for (Task *node = gSys.listHead; node != NULL; node = node->next)
     {
         if (node == task)
             return true;

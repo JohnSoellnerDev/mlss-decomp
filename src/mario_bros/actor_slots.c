@@ -275,7 +275,6 @@ void mb_add_score(u8 player, u8 points)
     {
         u32 score = gMb.game->scores[player];
         u32 value = gScorePointsTable[points];
-        s32 toLife;
         u8 lives;
 
         score += value;
@@ -288,6 +287,8 @@ void mb_add_score(u8 player, u8 points)
 
         if (gMb.game->scoreToLife[player] <= EXTRA_LIFE_SCORE)
         {
+            s32 toLife;
+
             toLife = gMb.game->scoreToLife[player];
             if (toLife >= 0)
             {

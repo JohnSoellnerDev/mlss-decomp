@@ -34,12 +34,14 @@ static void item_throw_food_fly(Actor *self);
 static void item_food_arrive(Actor *self);
 static void item_take_effect(Actor *self);
 static void item_end(Actor *self);
+
 static void revive_jump_to_bro(Actor *self);
 static void revive_land(Actor *self);
 static void revive_show_mushroom(Actor *self);
 static void revive_give_mushroom(Actor *self);
 static void revive_jump_home(Actor *self);
 static void revive_jump_home_wait(Actor *self);
+
 static void revive_mushroom_eaten(Actor *self);
 static void revive_stand_up(Actor *self);
 static void revive_bro_jump(Actor *self);
@@ -48,6 +50,7 @@ static void revive_cheer(Actor *self);
 static void revive_cheer_mario(Actor *self);
 static void revive_cheer_luigi(Actor *self);
 static void revive_cheer_end(Actor *self);
+
 static void item_open_drink(Actor *self);
 static void item_pour_drink(Actor *self);
 static void item_throw_drink(Actor *self);
@@ -56,14 +59,11 @@ static void item_drink_arrive(Actor *self);
 u32 item_use_start(Actor *self)
 {
     BroStats *stats = gParty->bros - (self->part->id + 1);
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
 
     self->part->damageScale = stats->jumpScale;
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
     luigi->target = target;
 
     mario->target = target;
@@ -114,13 +114,13 @@ static void item_use_get_ready(Actor *self)
 static void item_use_choose(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    const ItemEntry *item;
 
     path_advance_flagged(self);
 
     if (self->arrived)
     {
-        item = gWorld->usedItem;
+        const ItemEntry *item = gWorld->usedItem;
+
         if (item->kind == ITEM_KIND_REVIVE)
         {
             revive_jump_to_bro(self);
@@ -166,16 +166,15 @@ static void item_throw_food(Actor *self)
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     Actor *target = self->target;
-    Actor *food;
-    s32 served;
 
     if (self->sprite->animDone)
     {
         /* A helping for the target, and one for the other bro, too, if the item is for both. The one who is
          * served first comes last in the chain. */
-        for (served = 0; served < 2; served++)
+        for (s32 served = 0; served < 2; served++)
         {
-            food = actor_spawn_child(self, SPRITE_ITEM + gWorld->usedItem->icon, NULL);
+            Actor *food = actor_spawn_child(self, SPRITE_ITEM + gWorld->usedItem->icon, NULL);
+
             food->shadow = 1;
             food->pos.x += 0x1000;
             food->baseX = food->pos.x;
@@ -254,19 +253,15 @@ static void item_throw_food(Actor *self)
 
 static void item_throw_food_fly(Actor *self)
 {
-    Actor *food;
-    Actor *eater;
-    s32 order;
-
     path_advance_flagged(self);
 
     if (self->arrived)
     {
-        order = 0;
+        s32 order = 0;
 
-        for (food = self->child; food != NULL; food = food->child)
+        for (Actor *food = self->child; food != NULL; food = food->child)
         {
-            eater = food->target;
+            Actor *eater = food->target;
 
             /* Food in the air goes on to its eater (Actor.target). */
             if (self == eater)
@@ -295,11 +290,9 @@ static void item_throw_food_fly(Actor *self)
 
 static void item_food_arrive(Actor *self)
 {
-    Actor *mario;
-    Actor *target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *target = self->target;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    target = self->target;
     path_step(self);
 
     if (self->arrived)
@@ -337,12 +330,12 @@ static void item_take_effect(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *target = self->target;
-    Actor *user;
-    s32 points;
 
     if (target->sprite->animDone)
     {
-        user = &self->part->body;
+        s32 points;
+        Actor *user = &self->part->body;
+
         HERO_PLAY(user, REST_ACTION, OWN_SPRITE, ANIM_LOOP);
 
         if ((target->part->status & STATUS_NO_TURN) == 0)
@@ -625,14 +618,7 @@ static void revive_mushroom_eaten(Actor *self)
 /* The bro takes its slot in the battle again. */
 static void revive_stand_up(Actor *self)
 {
-    Actor *mario;
-    ActorPart *part;
-    s32 hadTurn;
-    s32 homeX;
-    s32 homeY;
-    s32 homeZ;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     if (self->timer > 0)
     {
@@ -640,7 +626,7 @@ static void revive_stand_up(Actor *self)
         return;
     }
 
-    part = self->part;
+    ActorPart *part = self->part;
 
     if (gWorld->usedItem->amount == ITEM_AMOUNT_FULL)
     {
@@ -653,10 +639,10 @@ static void revive_stand_up(Actor *self)
     }
 
     /* place_part_in_slot resets these */
-    hadTurn = part->hadTurn;
-    homeX = part->homeX;
-    homeY = part->homeY;
-    homeZ = part->homeZ;
+    s32 hadTurn = part->hadTurn;
+    s32 homeX = part->homeX;
+    s32 homeY = part->homeY;
+    s32 homeZ = part->homeZ;
 
     place_part_in_slot(part->slot, part->id, self->baseX / ONE_PIXEL, self->baseY / ONE_PIXEL,
                        self->baseZ / ONE_PIXEL, 0, 1);
@@ -756,7 +742,6 @@ static void revive_cheer_end(Actor *self)
 static void item_open_drink(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    Actor *marker;
 
     if (self->side == SIDE_HERO)
     {
@@ -768,7 +753,7 @@ static void item_open_drink(Actor *self)
         self->sprite->endMode = ANIM_HOLD_LAST;
     }
 
-    marker = actor_spawn_child(self, 0, NULL);
+    Actor *marker = actor_spawn_child(self, 0, NULL);
     sprite_set_action(marker, DRINK_DRIP, SPRITE_DRINK, 0);
     marker->shadow = 1;
     self->state = item_pour_drink;
@@ -779,17 +764,15 @@ static void item_pour_drink(Actor *self)
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     Actor *target = self->target;
-    Actor *food;
-    Actor *tail;
-    s32 served;
 
     if (self->sprite->animDone)
     {
         /* A helping for the target, and one for the other bro, too, if the item is for both. The one who is
          * served first comes last in the chain. */
-        for (served = 0; served < 2; served++)
+        for (s32 served = 0; served < 2; served++)
         {
-            food = actor_spawn_child(self, 0, NULL);
+            Actor *food = actor_spawn_child(self, 0, NULL);
+
             food->shadow = 1;
             food->pos.x += 0x1000;
             food->baseX = food->pos.x;
@@ -806,7 +789,7 @@ static void item_pour_drink(Actor *self)
                 break;
         }
 
-        tail = self->child;
+        Actor *tail = self->child;
         while (tail->child != NULL)
             tail = tail->child;
 
@@ -848,8 +831,6 @@ static void item_pour_drink(Actor *self)
 
 static void item_throw_drink(Actor *self)
 {
-    Actor *food;
-
     path_advance_flagged(self);
 
     if (self->arrived)
@@ -861,7 +842,7 @@ static void item_throw_drink(Actor *self)
         actor_release(last);
         play_sound(SE_TAKE_HOLD, -1);
 
-        for (food = self->child; food != NULL; food = food->child)
+        for (Actor *food = self->child; food != NULL; food = food->child)
         {
             Actor *eater = food->target;
 
@@ -906,11 +887,9 @@ static void item_drink_arrive(Actor *self)
 
     if (self->arrived)
     {
-        Actor *dataBody;
-
         play_sound(SE_ITEM_CAUGHT, -1);
         sprite_hide(self->sprite);
-        dataBody = &self->part->body;
+        Actor *dataBody = &self->part->body;
         HERO_PLAY(dataBody, REST_ACTION, OWN_SPRITE, ANIM_LOOP);
 
         if ((target->part->status & STATUS_NO_TURN) == 0 && target->side == SIDE_HERO)

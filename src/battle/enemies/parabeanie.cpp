@@ -32,6 +32,7 @@ static void parabeanie_swoop_approach(Actor *obj);
 static void parabeanie_swoop_aim(Actor *obj);
 static void parabeanie_swoop_go_home(Actor *obj);
 static void parabeanie_swoop_end(Actor *obj);
+
 static void parabeanie_dash_start(Actor *obj);
 static void parabeanie_dash_approach(Actor *obj);
 static void parabeanie_dash_descend(Actor *obj);

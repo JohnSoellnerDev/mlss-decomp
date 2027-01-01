@@ -31,6 +31,7 @@ static void beanie_enter_chase(Room *room, Enemy *enemy);
 static void beanie_dash(Room *room, Enemy *enemy);
 static void beanie_rest(Room *room, Enemy *enemy);
 static void beanie_zone_enter_wander(Room *room, Enemy *enemy);
+
 static void dry_bones_ready_skull(Room *room, Enemy *enemy, EnemySteps *steps);
 static void dry_bones_throw(Room *room, Enemy *enemy);
 static void dry_bones_throw_skull(Room *room, Enemy *enemy, EnemySteps *steps);
@@ -43,12 +44,12 @@ static void dry_bones_zone_enter_wander(Room *room, Enemy *enemy);
 /* Wanders and looks for the active bro every lookInterval frames; one in sight is chased. */
 static void beanie_wander(Room *room, Enemy *enemy)
 {
-    u8 broIndex;
-
     enemy->ai.steps.now(room, enemy, &enemy->ai.steps);
 
     if (enemy->ai.timer == 0)
     {
+        u8 broIndex;
+
         if (room->find_able_bro(&broIndex))
         {
             s16 box[BOX_SIZE];
@@ -80,17 +81,15 @@ static void beanie_wander(Room *room, Enemy *enemy)
 static void beanie_chase(Room *room, Enemy *enemy)
 {
     FieldObjAi *ai = &enemy->ai;
-    FieldObj *bro;
     u8 broIndex;
-    u16 dir;
 
     if (!room->find_able_bro(&broIndex))
         broIndex = room->leader;
 
-    bro = *(room->entries + broIndex);
-    dir = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
-              ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
-              : -1;
+    FieldObj *bro = *(room->entries + broIndex);
+    u16 dir = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
+                  ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
+                  : -1;
     if (dir != enemy->dir)
         enemy->set_dir(dir);
 
@@ -133,12 +132,12 @@ static void beanie_chase(Room *room, Enemy *enemy)
 /* As beanie_wander, for a Beanie that only goes for a bro in its zone. */
 static void beanie_zone_wander(Room *room, Enemy *enemy)
 {
-    u8 broIndex;
-
     enemy->ai.steps.now(room, enemy, &enemy->ai.steps);
 
     if (enemy->ai.timer == 0)
     {
+        u8 broIndex;
+
         if (room->find_able_bro(&broIndex))
         {
             s16 box[BOX_SIZE];
@@ -180,19 +179,15 @@ static void beanie_zone_wander(Room *room, Enemy *enemy)
 static void beanie_zone_chase(Room *room, Enemy *enemy)
 {
     u8 broIndex;
-
-    FieldObj *bro;
-    u16 heading;
-
     FieldObjAi *ai = &enemy->ai;
 
     if (!room->find_able_bro(&broIndex))
         broIndex = room->leader;
 
-    bro = *(room->entries + broIndex);
-    heading = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
-                  ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
-                  : -1;
+    FieldObj *bro = *(room->entries + broIndex);
+    u16 heading = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
+                      ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
+                      : -1;
     if (heading != enemy->dir)
         enemy->set_dir(heading);
 
@@ -331,12 +326,13 @@ static void beanie_zone_enter_wander(Room *room, Enemy *enemy)
 static void dry_bones_wander(Room *room, Enemy *enemy)
 {
     EnemySteps *steps = &enemy->ai.steps;
-    u8 broIndex;
 
     steps->now(room, enemy, steps);
 
     if (enemy->ai.timer == 0)
     {
+        u8 broIndex;
+
         if (room->find_able_bro(&broIndex))
         {
             s16 box[BOX_SIZE];
@@ -374,9 +370,6 @@ static void dry_bones_ready_skull(Room *room, Enemy *enemy, EnemySteps *steps)
     FieldObj *skull = enemy->body;
     FieldObjAi *skullAi = &skull->ai;
     FieldObjWander *throws = &skullAi->params.wander;
-    s32 spawnX;
-    s32 spawnY;
-    s32 spawnZ;
     u16 throwIndex = rand_below(4, mt19937_next());
 
     enemy->allowsActions = 0;
@@ -392,9 +385,9 @@ static void dry_bones_ready_skull(Room *room, Enemy *enemy, EnemySteps *steps)
     skull->airborne = 0;
     skull->followsFloor = 0;
 
-    spawnX = enemy->posX;
-    spawnY = enemy->posY;
-    spawnZ = enemy->posZ + enemy->zOffset + 6 * ONE_PIXEL;
+    s32 spawnX = enemy->posX;
+    s32 spawnY = enemy->posY;
+    s32 spawnZ = enemy->posZ + enemy->zOffset + 6 * ONE_PIXEL;
 
     switch (enemy->dir)
     {
@@ -461,14 +454,11 @@ static void dry_bones_throw_skull(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     FieldObj *skull = enemy->body;
     FieldObj *bro = room->entry_or_bro(ROOM_ACTIVE_BRO);
-    s32 dist;
-    s32 x;
-    s32 y;
+    s32 dist = gSqrt((bro->posX - skull->posX) / 4 * (bro->posX - skull->posX) / 4 +
+                     (bro->posY - skull->posY) / 4 * (bro->posY - skull->posY) / 4);
 
-    dist = gSqrt((bro->posX - skull->posX) / 4 * (bro->posX - skull->posX) / 4 +
-                 (bro->posY - skull->posY) / 4 * (bro->posY - skull->posY) / 4);
-    y = skull->ai.params.wander.length[rand_below(2, mt19937_next())];
-    x = ((bro->posX - skull->posX) << 6) / dist * y + skull->posX;
+    s32 y = skull->ai.params.wander.length[rand_below(2, mt19937_next())];
+    s32 x = ((bro->posX - skull->posX) << 6) / dist * y + skull->posX;
     y = ((bro->posY - skull->posY) << 6) / dist * y + skull->posY;
     enemy_start_boomerang(skull, MOVE_ABSOLUTE, x, y);
     enemy_boomerang_step(skull);
@@ -484,12 +474,11 @@ static void dry_bones_throw_skull(Room *room, Enemy *enemy, EnemySteps *steps)
 static void dry_bones_fly_skull(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     FieldObj *skull = enemy->body;
-    s16 speed;
 
     if ((skull->tileSides & OBJ_SIDES_X) || (skull->tileSides & OBJ_SIDES_Y))
     {
         skull->moveStepX += skull->gravity;
-        speed = skull->moveStepX;
+        s16 speed = skull->moveStepX;
         skull->moveStepX = -speed;
         skull->stoppedByTiles = 0;
     }
@@ -509,12 +498,13 @@ static void dry_bones_fly_skull(Room *room, Enemy *enemy, EnemySteps *steps)
 static void dry_bones_zone_wander(Room *room, Enemy *enemy)
 {
     EnemySteps *steps = &enemy->ai.steps;
-    u8 broIndex;
 
     steps->now(room, enemy, steps);
 
     if (enemy->ai.timer == 0)
     {
+        u8 broIndex;
+
         if (room->find_able_bro(&broIndex))
         {
             s16 box[BOX_SIZE];

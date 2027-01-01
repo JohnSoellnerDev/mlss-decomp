@@ -69,23 +69,16 @@ void bros_attack_disable(s16 index, s16 kind, s16 attack)
 u32 script_fetch_command(ScriptThread *thread, s32 *out, GameVars *unused, s32 *vars, u32 *localFlags,
                          u32 *threadFlags)
 {
-    ScriptThread *stream;
-    s16 bits;
-    u8 count;
-    u32 mask;
-    u8 *widths;
-    u8 *signs;
-    s16 i;
-    s32 v;
-
-    stream = thread;
-    bits = 8;
+    ScriptThread *stream = thread;
+    s16 bits = 8;
 
     if (stream->pc != 0)
     {
+        u32 mask;
+
         stream->cmdStart = stream->pc;
         stream->command = *(u8 *)stream->pc++;
-        count = gGameVars->cmdArgCount[stream->command];
+        u8 count = gGameVars->cmdArgCount[stream->command];
         if (count != 0)
             mask = gScriptReadBits(&stream->pc, &bits, count);
         if (gGameVars->cmdHasExtraArg[stream->command] != 0)
@@ -94,14 +87,15 @@ u32 script_fetch_command(ScriptThread *thread, s32 *out, GameVars *unused, s32 *
         if (count != 0)
         {
             u16 first = gGameVars->cmdFirstArg[stream->command];
+            u8 *widths = gGameVars->cmdArgWidth + first;
+            u8 *signs = gGameVars->cmdArgSigned + first;
 
-            widths = gGameVars->cmdArgWidth + first;
-            signs = gGameVars->cmdArgSigned + first;
-
-            for (i = 0; i < count; i++)
+            for (s16 i = 0; i < count; i++)
             {
                 if ((*widths & 0x80) == 0)
                 {
+                    s32 v;
+
                     v = *out = gScriptReadBits(&stream->pc, &bits, *widths);
 
                     if ((1 << i) & mask)
@@ -138,17 +132,16 @@ u32 script_fetch_command(ScriptThread *thread, s32 *out, GameVars *unused, s32 *
  * of the room if threadFlags is NULL. */
 u8 test_flag(u32 *localFlags, u32 *threadFlags, u16 flag)
 {
-    u32 bit;
-
     if (flag <= FLAG_LAST)
     {
-        bit = flag & 0x1F;
+        u32 bit = flag & 0x1F;
+
         flag = (gGameVars->flags[flag >> 5] >> bit) & 1;
     }
     else if (flag <= ROOM_FLAG_LAST)
     {
         flag -= ROOM_FLAG_FIRST;
-        bit = flag & 0x1F;
+        u32 bit = flag & 0x1F;
         flag = (localFlags[flag >> 5] >> bit) & 1;
     }
     else if (flag <= THREAD_FLAG_LAST)
@@ -156,13 +149,13 @@ u8 test_flag(u32 *localFlags, u32 *threadFlags, u16 flag)
         if (threadFlags != NULL)
         {
             flag -= THREAD_FLAG_FIRST;
-            bit = flag & 0x1F;
+            u32 bit = flag & 0x1F;
             flag = (threadFlags[flag >> 5] >> bit) & 1;
         }
         else
         {
             flag -= ROOM_FLAG_FIRST;
-            bit = flag & 0x1F;
+            u32 bit = flag & 0x1F;
             flag = (localFlags[flag >> 5] >> bit) & 1;
         }
     }
@@ -178,7 +171,6 @@ u8 test_flag(u32 *localFlags, u32 *threadFlags, u16 flag)
 void set_flag(u32 *localFlags, u32 *threadFlags, u16 flag, u8 value)
 {
     u32 *word;
-    u8 bit;
 
     if (flag <= FLAG_LAST)
     {
@@ -206,7 +198,7 @@ void set_flag(u32 *localFlags, u32 *threadFlags, u16 flag, u8 value)
         }
     }
 
-    bit = flag & 0x1F;
+    u8 bit = flag & 0x1F;
     *word = (*word & ~(1 << bit)) | ((value & 1) << bit);
 }
 
@@ -272,13 +264,12 @@ void game_vars_free(void)
 
 static s32 get_var(s32 *vars, s32 *threadVars, u32 *localFlags, u32 *threadFlags, s16 id)
 {
-    s16 offset;
     s32 value;
 
     if (id <= VAR_GAME_LAST)
         return get_script_var(vars, threadVars, id);
 
-    offset = id - (VAR_GAME_LAST + 1);
+    s16 offset = id - (VAR_GAME_LAST + 1);
     if (offset <= THREAD_FLAG_LAST)
         return test_flag(localFlags, threadFlags, offset);
 
@@ -293,15 +284,13 @@ static s32 get_var(s32 *vars, s32 *threadVars, u32 *localFlags, u32 *threadFlags
 /* Sets a variable of a script command: a script variable, a flag or a game variable. */
 void set_var(s32 *vars, s32 *threadVars, u32 *localFlags, u32 *threadFlags, s16 id, s32 value)
 {
-    s16 flagId;
-
     if (id <= VAR_GAME_LAST)
     {
         set_script_var(vars, threadVars, id, value);
         return;
     }
 
-    flagId = id - (VAR_GAME_LAST + 1);
+    s16 flagId = id - (VAR_GAME_LAST + 1);
     if (flagId <= THREAD_FLAG_LAST)
     {
         set_flag(localFlags, threadFlags, flagId, value);

@@ -73,6 +73,7 @@ static void mecha_chomp_launch_open(Actor *obj);
 static void mecha_chomp_launch_wait(Actor *obj);
 static void mecha_chomp_launch_go_home(Actor *obj);
 static void mecha_chomp_launch_end(Actor *obj);
+
 static void chomp_head_arrive(Actor *obj);
 static void chomp_head_return(Actor *obj);
 static void chomp_chain_set_end(Actor *obj, s32 x, s32 y, s32 h);
@@ -107,9 +108,6 @@ static void mecha_chomp_launch_approach(Actor *obj)
 static void mecha_chomp_launch_shoot(Actor *obj)
 {
     Actor *head;
-    Actor *chain;
-    SpriteNode *chainLink;
-    s32 i;
 
     if (!obj->sprite->animDone)
         return;
@@ -147,8 +145,9 @@ static void mecha_chomp_launch_shoot(Actor *obj)
     head->drawGroup = obj->drawGroup;
     head->state = chomp_head_fly;
 
-    chain = actor_spawn(obj->part, SPRITE_CHOMP_CHAIN_LINK, obj->baseX / ONE_PIXEL - 9,
-                        obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 16, obj->sprite->flipX, 1);
+    Actor *chain =
+        actor_spawn(obj->part, SPRITE_CHOMP_CHAIN_LINK, obj->baseX / ONE_PIXEL - 9,
+                    obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 16, obj->sprite->flipX, 1);
     head->child = chain;
 
     chain->shadow = 0;
@@ -161,12 +160,12 @@ static void mecha_chomp_launch_shoot(Actor *obj)
     chain->drawGroup = obj->drawGroup;
     chain->state = chomp_chain_follow;
 
-    chainLink = &chain->pos;
+    SpriteNode *chainLink = &chain->pos;
     chain->node = draw_node_take();
     chain->node->sprite = chain->sprite;
     chain->node->chain = chainLink;
 
-    for (i = 0; i < 5; i++)
+    for (s32 i = 0; i < 5; i++)
     {
         chainLink->next = sprite_node_alloc(chain->pos.x, chain->pos.y, chain->pos.z);
         chainLink = chainLink->next;
@@ -245,23 +244,17 @@ static void chomp_chain_follow(Actor *obj)
     s32 screenX = endX / ONE_PIXEL;
     s32 screenY = endY / ONE_PIXEL;
     s32 screenZ = endZ / ONE_PIXEL;
-    s32 startX;
-    s32 startY;
-    s32 startZ;
-    s32 spanX;
-    s32 spanY;
-    s32 spanZ;
     SpriteNode *node;
     s32 i;
 
     world_to_screen(&screenX, &screenY, &screenZ, 0);
-    startX = obj->dx * ONE_PIXEL;
-    startY = obj->dy * ONE_PIXEL;
-    startZ = obj->dh * ONE_PIXEL;
+    s32 startX = obj->dx * ONE_PIXEL;
+    s32 startY = obj->dy * ONE_PIXEL;
+    s32 startZ = obj->dh * ONE_PIXEL;
 
-    spanX = endX - startX;
-    spanY = endY - startY;
-    spanZ = endZ - startZ;
+    s32 spanX = endX - startX;
+    s32 spanY = endY - startY;
+    s32 spanZ = endZ - startZ;
 
     for (node = &obj->pos, i = 1; node != NULL; node = node->next, i++)
     {

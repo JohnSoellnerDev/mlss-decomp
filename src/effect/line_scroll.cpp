@@ -23,15 +23,10 @@ extern u32 gLineScrollBank;
 /* The lines from `lines` down wave like water and are a bit darker. */
 void line_scroll_fill_wave(s32 phase, s32 lines, s32 start, s32 amp, s32 freq)
 {
-    u16 *dst;
-    u16 *src;
     s32 i;
-    s32 j;
     s32 depth;
-    s32 end;
-    s32 shift;
+    u16 *dst = (u16 *)(gLineScrollBuf + (gLineScrollBgCount * SCREEN_HEIGHT) * 4 * gLineScrollBank);
 
-    dst = (u16 *)(gLineScrollBuf + (gLineScrollBgCount * SCREEN_HEIGHT) * 4 * gLineScrollBank);
     if (lines > SCREEN_HEIGHT)
         lines = SCREEN_HEIGHT;
 
@@ -49,15 +44,17 @@ void line_scroll_fill_wave(s32 phase, s32 lines, s32 start, s32 amp, s32 freq)
 
     for (depth = 0, i = lines; i < SCREEN_HEIGHT; i++)
     {
-        shift = DIV(freq << 8, depth + start);
+        s32 shift = DIV(freq << 8, depth + start);
+
         shift = depth * 2 +
                 amp * (depth + start) * (gSineTable[(shift + phase) & 0xFF] / 64 + 0x100) / (256 * 256);
         depth++;
 
-        end = gLineScrollFirstBg + gLineScrollBgCount;
-        for (j = gLineScrollFirstBg; j < end; j++)
+        s32 end = gLineScrollFirstBg + gLineScrollBgCount;
+        for (s32 j = gLineScrollFirstBg; j < end; j++)
         {
-            src = BG_SCROLL_BUF(j);
+            u16 *src = BG_SCROLL_BUF(j);
+
             *dst++ = *src++;
             *dst++ = *src - shift;
         }
@@ -74,14 +71,10 @@ void line_scroll_fill_wave(s32 phase, s32 lines, s32 start, s32 amp, s32 freq)
 
 static void line_scroll_vblank(void)
 {
-    u8 *src;
-    u32 dst;
-    s32 size;
-
     DmaStop(0);
-    src = gLineScrollBuf + (gLineScrollBgCount * SCREEN_HEIGHT) * 4 * gLineScrollBank;
-    size = gLineScrollBgCount * 4;
-    dst = gLineScrollFirstBg * 4 + REG_ADDR_BG0HOFS;
+    u8 *src = gLineScrollBuf + (gLineScrollBgCount * SCREEN_HEIGHT) * 4 * gLineScrollBank;
+    s32 size = gLineScrollBgCount * 4;
+    u32 dst = gLineScrollFirstBg * 4 + REG_ADDR_BG0HOFS;
     DmaSet(0, src, dst, DMA_EACH_HBLANK(DMA_32BIT | DMA_DEST_RELOAD, size / 4));
     gLineScrollBank ^= 1;
 }

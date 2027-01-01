@@ -506,8 +506,7 @@ void mb_sidestepper_turn(struct MbActor *actor)
 {
     u16 timer = actor->timer;
     u8 frame = actor->frame;
-    s32 x;
-    s32 y;
+    s32 x, y;
     u8 cell;
 
     timer--;

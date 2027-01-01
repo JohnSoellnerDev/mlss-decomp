@@ -84,10 +84,12 @@ static void mom_fireball_fall(Actor *obj);
 static void mom_fireball_gone(Actor *obj);
 static void mom_fireball_return(Actor *obj);
 static void mom_fireball_enemies_wait(Actor *obj);
+
 static void mom_piranha_lash_walk(Actor *obj);
 static void mom_piranha_lash_ready(Actor *obj);
 static s32 mom_fireball_touch(Actor *obj, Actor *partner, s32 face);
 static s32 mom_fireball_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
+
 static void mom_piranha_lash_wind_up(Actor *obj);
 static void mom_piranha_lash_first(Actor *obj);
 static void mom_piranha_lash_swing_back(Actor *obj);
@@ -100,8 +102,6 @@ static s32 mom_piranha_lash_touch(Actor *obj, Actor *partner, s32 face);
 /* Up above the hero, then straight down. */
 static void mom_piranha_fireball_spit(Actor *obj)
 {
-    Actor *child;
-
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, MOM_PIRANHA_SPITS, SAME_SPRITE, 0);
@@ -109,8 +109,9 @@ static void mom_piranha_fireball_spit(Actor *obj)
         effect_spawn_at(EFFECT_MOM_PIRANHA_SPITS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
 
-        child = actor_spawn(obj->part, FX_SPRITE_PINK_ORB, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
-                            obj->baseZ / ONE_PIXEL + 32, obj->sprite->flipX, 1);
+        Actor *child =
+            actor_spawn(obj->part, FX_SPRITE_PINK_ORB, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
+                        obj->baseZ / ONE_PIXEL + 32, obj->sprite->flipX, 1);
         obj->child = child;
 
         child->shadow = 6;
@@ -259,15 +260,9 @@ static void mom_fireball_fly_back(Actor *obj)
 /* Hit with the hammer it goes back to Mom Piranha and hurts every enemy. */
 static void mom_fireball_return(Actor *obj)
 {
-    Actor *body;
-    u32 hit;
-    s32 i;
-
-    s32 fromMiddle;
-
     obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
     obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
-    fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
+    s32 fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
     obj->pos.z = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + 56 * ONE_PIXEL + obj->dh * ONE_PIXEL;
     obj->timer++;
 
@@ -275,10 +270,10 @@ static void mom_fireball_return(Actor *obj)
     {
         effect_spawn_at(EFFECT_MOM_FIREBALL_BURSTS, obj->part->homeX / ONE_PIXEL,
                         obj->part->homeY / ONE_PIXEL, obj->part->homeZ / ONE_PIXEL, obj);
-        body = &obj->part->body;
-        hit = (obj->target->part->id == PART_ID_MARIO ? HIT_MARIO : HIT_LUIGI) | HIT_HAMMER | HIT_COUNTER;
+        Actor *body = &obj->part->body;
+        u32 hit = (obj->target->part->id == PART_ID_MARIO ? HIT_MARIO : HIT_LUIGI) | HIT_HAMMER | HIT_COUNTER;
 
-        for (i = 0; i < SLOT_MARIO; i++)
+        for (s32 i = 0; i < SLOT_MARIO; i++)
         {
             Actor *enemy = &gWorld->slots[i]->body;
 
@@ -299,11 +294,9 @@ static void mom_fireball_return(Actor *obj)
 
 static void mom_fireball_enemies_wait(Actor *obj)
 {
-    s32 i;
-
     if (--obj->targetX <= 0)
     {
-        for (i = 0; i < SLOT_MARIO; i++)
+        for (s32 i = 0; i < SLOT_MARIO; i++)
         {
             Actor *enemy = &gWorld->slots[i]->body;
 
@@ -347,8 +340,6 @@ static void mom_piranha_lash_walk(Actor *obj)
 /* The child is the vine while it lashes; it has the same actions, and no picture in the others. */
 static void mom_piranha_lash_ready(Actor *obj)
 {
-    Actor *child;
-
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
         if (obj->work[TURN_SIDE] == LASH_FROM_ABOVE)
@@ -356,8 +347,8 @@ static void mom_piranha_lash_ready(Actor *obj)
         else
             sprite_set_action(obj, MOM_PIRANHA_LOWERS_VINE, SAME_SPRITE, 0);
 
-        child = actor_spawn(obj->part, SPRITE_MOM_PIRANHA_VINE, obj->baseX / ONE_PIXEL,
-                            obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
+        Actor *child = actor_spawn(obj->part, SPRITE_MOM_PIRANHA_VINE, obj->baseX / ONE_PIXEL,
+                                   obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
         obj->child = child;
 
         child->noShadow = 1;
@@ -375,14 +366,11 @@ static void mom_piranha_lash_ready(Actor *obj)
 /* Bursts and hurts both heroes. */
 static s32 mom_fireball_touch(Actor *obj, Actor *partner, s32 face)
 {
-    Actor *mario;
-    Actor *luigi;
-
     effect_spawn_at(EFFECT_MOM_FIREBALL_BURSTS, obj->target->part->homeX / ONE_PIXEL,
                     obj->target->part->homeY / ONE_PIXEL, obj->target->part->homeZ / ONE_PIXEL, obj);
     play_sound(SE_BLAST, -1);
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (mario->side == SIDE_HERO)
         enemy_attack_hit(obj, mario, FACE_UNKNOWN);

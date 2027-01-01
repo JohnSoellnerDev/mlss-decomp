@@ -24,9 +24,6 @@ static u32 text_set_font(TextPrinter *printer, u32 font);
  * the fast RAM), and the end of the copy is returned; without one they run in the ROM. */
 u8 *text_printer_init(u8 *ramBuf, u32 **const *fonts)
 {
-    u8 *romBase;
-    u32 size;
-
     gTextFonts = fonts;
     gTextControlHandler = NULL;
 
@@ -49,8 +46,8 @@ u8 *text_printer_init(u8 *ramBuf, u32 **const *fonts)
         return NULL;
     }
 
-    romBase = glyph_routines;
-    size = glyph_routines_end - romBase;
+    u8 *romBase = glyph_routines;
+    u32 size = glyph_routines_end - romBase;
     CpuCopy16(romBase, ramBuf, size);
 
     gTextRoutines[0] = ramBuf;
@@ -135,10 +132,8 @@ u16 text_print_char(TextPrinter *printer)
 
     if (!printer->inLine)
     {
-        u32 measure;
-
         printer->inLine = 1;
-        measure = text_measure_line(*printer);
+        u32 measure = text_measure_line(*printer);
         printer->y += measure + printer->lineGap;
         printer_start_line(printer, measure);
     }
@@ -162,7 +157,6 @@ u16 text_print_char(TextPrinter *printer)
         u8 glyph;
         u8 width;
         u8 advance;
-        u8 x;
 
         if (0xFF - c <= GLYPH_SET_LAST && (set = printer->font[0xFF - c]) != NULL)
         {
@@ -182,7 +176,7 @@ u16 text_print_char(TextPrinter *printer)
         advance = (glyphs[(glyph >> 3) + 1] >> ((glyph & 7) << 2)) & 0xF;
         advance++;
 
-        x = printer->x;
+        u8 x = printer->x;
         if (!printer->proportional)
             x += (width - advance) / 2;
 
@@ -232,9 +226,7 @@ void text_run_command(TextPrinter *printer, u32 measuring)
         {
             if (!measuring)
             {
-                u32 measure;
-
-                measure = text_measure_line(*printer);
+                u32 measure = text_measure_line(*printer);
 
                 if (printer->align != arg - 4)
                 {
@@ -278,24 +270,18 @@ void text_run_command(TextPrinter *printer, u32 measuring)
  * original one keeps its place. */
 static u32 text_measure_line(TextPrinter printer)
 {
-    u32 *glyphs;
-    u8 glyphHeader;
-    u8 ch;
-    u32 glyphH;
-    u32 lineHeight;
-    u32 maxRight;
-
     if (printer.text == NULL)
         return 0;
 
     printer.x = 0;
-    maxRight = 0;
-    lineHeight = (**printer.font & 0xF) << 2;
+    u32 maxRight = 0;
+    u32 lineHeight = (**printer.font & 0xF) << 2;
     printer.inLine = 1;
 
     for (;;)
     {
-        ch = *printer.text;
+        u8 ch = *printer.text;
+
         if (ch == 0 || !printer.inLine)
             return (lineHeight & 0xFFFF) | (maxRight << 16);
 
@@ -312,6 +298,8 @@ static u32 text_measure_line(TextPrinter printer)
         }
         else
         {
+            u32 *glyphs;
+
             if (0xFF - ch <= GLYPH_SET_LAST && printer.font[0xFF - ch] != NULL)
             {
                 printer.text++;
@@ -322,9 +310,9 @@ static u32 text_measure_line(TextPrinter printer)
                 glyphs = printer.font[0];
             }
 
-            glyphHeader = glyphs[0];
+            u8 glyphHeader = glyphs[0];
             ch = *printer.text;
-            glyphH = (glyphHeader & 0xF) << 2;
+            u32 glyphH = (glyphHeader & 0xF) << 2;
 
             if (printer.tall)
                 glyphH = ((glyphHeader & 0xF) << 2) * 2;
@@ -357,21 +345,13 @@ static u32 text_measure_line(TextPrinter printer)
  * (0x20 is added to y meanwhile, so that it does not get negative.) */
 u32 text_measure_block(TextPrinter printer)
 {
-    u32 *glyphs;
-    u8 hdr;
-    u8 ch;
-    u32 glyphH;
-    u32 lineHeight;
-    u32 bottom;
-    u32 right;
-
     if (printer.text == NULL)
         return 0;
 
     printer.y += 32;
-    right = 0;
-    bottom = 0;
-    lineHeight = (**printer.font & 0xF) << 2;
+    u32 right = 0;
+    u32 bottom = 0;
+    u32 lineHeight = (**printer.font & 0xF) << 2;
 
     if (printer.inLine)
     {
@@ -384,7 +364,8 @@ u32 text_measure_block(TextPrinter printer)
 
     for (;;)
     {
-        ch = *printer.text;
+        u8 ch = *printer.text;
+
         if (right < printer.x)
             right = printer.x;
 
@@ -419,6 +400,8 @@ u32 text_measure_block(TextPrinter printer)
         }
         else
         {
+            u32 *glyphs;
+
             if (0xFF - ch <= GLYPH_SET_LAST && printer.font[0xFF - ch] != NULL)
             {
                 printer.text++;
@@ -429,9 +412,9 @@ u32 text_measure_block(TextPrinter printer)
                 glyphs = printer.font[0];
             }
 
-            hdr = glyphs[0];
+            u8 hdr = glyphs[0];
             ch = *printer.text;
-            glyphH = (hdr & 0xF) << 2;
+            u32 glyphH = (hdr & 0xF) << 2;
 
             if (printer.tall)
                 glyphH = ((hdr & 0xF) << 2) * 2;

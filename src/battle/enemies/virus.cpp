@@ -76,6 +76,7 @@ static void virus_infect_step(Actor *obj);
 static void virus_infect_enter(Actor *obj);
 static void virus_infect_start(Actor *obj);
 static void virus_infect_step_back(Actor *obj);
+
 static void virus_host_wait(Actor *obj);
 static void virus_infect_leave(Actor *obj);
 static void virus_effect_wait(Actor *obj);
@@ -132,11 +133,6 @@ static void virus_infect_step(Actor *obj)
     {
         if (--obj->timer < 0)
         {
-            s32 toTargetX;
-            s32 toTargetY;
-            s32 frames;
-            s32 curve;
-
             sprite_set_action(obj, VIRUS_LEAPS, SAME_SPRITE, 0);
             obj->targetZ = obj->work[AIM_HERO];
             obj->targetX = obj->target->part->homeX;
@@ -145,10 +141,10 @@ static void virus_infect_step(Actor *obj)
             obj->dy = obj->baseY / ONE_PIXEL;
             obj->dh = obj->baseZ / ONE_PIXEL;
 
-            toTargetX = obj->targetX - obj->dx * ONE_PIXEL;
-            toTargetY = obj->targetY - obj->dy * ONE_PIXEL;
-            frames = gSqrt(toTargetX * toTargetX + toTargetY * toTargetY) / 256;
-            curve = 48 * ONE_PIXEL / ((frames / 2) * (frames / 2));
+            s32 toTargetX = obj->targetX - obj->dx * ONE_PIXEL;
+            s32 toTargetY = obj->targetY - obj->dy * ONE_PIXEL;
+            s32 frames = gSqrt(toTargetX * toTargetX + toTargetY * toTargetY) / 256;
+            s32 curve = 48 * ONE_PIXEL / ((frames / 2) * (frames / 2));
             if (curve == 1)
                 curve = 2;
 
@@ -177,26 +173,22 @@ static void virus_infect_step(Actor *obj)
 /* Takes the hero's place for 30 frames: one picture for every virus, hero and state of health. */
 static void virus_infect_enter(Actor *obj)
 {
-    Actor *child;
-    ActorPart *targetPart;
-    s32 poisoned;
-
-    s32 fromMiddle;
-
     obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
     obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
-    fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
+    s32 fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
     obj->pos.z = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + 48 * ONE_PIXEL + obj->dh * ONE_PIXEL;
     obj->timer++;
 
     if (obj->timer >= obj->work[ARC_FRAMES] / 2 && obj->pos.z <= 16 * ONE_PIXEL)
     {
+        Actor *child;
+
         if (obj->target->onEnd != NULL)
             obj->target->onEnd(obj->target);
 
         obj->target->state = virus_host_wait;
-        targetPart = obj->target->part;
-        poisoned = (targetPart->status & STATUS_POISONED) != 0;
+        ActorPart *targetPart = obj->target->part;
+        s32 poisoned = (targetPart->status & STATUS_POISONED) != 0;
 
         switch (obj->targetX)
         {
@@ -370,11 +362,9 @@ static void virus_infect_enter(Actor *obj)
 /* The same arc backwards. */
 static void virus_infect_fly_back(Actor *obj)
 {
-    s32 fromMiddle;
-
     obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
     obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
-    fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
+    s32 fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
     obj->pos.z = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + 48 * ONE_PIXEL + obj->dh * ONE_PIXEL;
 
     if (--obj->timer < 0)

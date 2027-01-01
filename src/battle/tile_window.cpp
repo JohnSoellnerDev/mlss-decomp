@@ -20,7 +20,6 @@ extern u32 gTileWindowSavedDispcnt;
 /* Constructor of a tile window: an empty tile map in RAM, and no slot in use. */
 TileWindow::TileWindow()
 {
-    s32 i;
     SpanNode *spans;
 
     tilemap = heap_alloc_block(1, TILE_WINDOW_MAP_SIZE, "yScr");
@@ -29,13 +28,13 @@ TileWindow::TileWindow()
     dirtySpans = NULL;
     spans = freeSpans = spanPool;
 
-    for (i = TILE_WINDOW_SPAN_COUNT - 2; i >= 0; i--)
+    for (s32 i = TILE_WINDOW_SPAN_COUNT - 2; i >= 0; i--)
         spanPool[i].next = &spanPool[i + 1];
 
     spans[TILE_WINDOW_SPAN_COUNT - 1].next = NULL;
     usedNodes = NULL;
     freeNodes = nodePool;
-    for (i = TILE_WINDOW_NODE_COUNT - 2; i >= 0; i--)
+    for (s32 i = TILE_WINDOW_NODE_COUNT - 2; i >= 0; i--)
         nodePool[i].next = &nodePool[i + 1];
 
     nodePool[TILE_WINDOW_NODE_COUNT - 1].next = NULL;
@@ -91,12 +90,10 @@ void TileWindow::show()
 /* Frees the tiles TileWindow::slot_release has put aside. */
 void TileWindow::free_blocks()
 {
-    TileSlot *slot;
-    s32 i;
-
-    for (i = 0; i < TILE_WINDOW_SLOT_COUNT; i++)
+    for (s32 i = 0; i < TILE_WINDOW_SLOT_COUNT; i++)
     {
-        slot = &slots[i];
+        TileSlot *slot = &slots[i];
+
         slot->allocated = 0;
 
         if (slot->spare != NULL)
@@ -111,10 +108,11 @@ void TileWindow::free_blocks()
 void TileWindow::flush()
 {
     SpanNode *span;
-    u16 *map;
 
     while ((span = dirtySpans) != NULL)
     {
+        u16 *map;
+
         if (span->start < TILE_WINDOW_MAP_CELLS)
             map = BG_MAP(30);
         else
@@ -153,9 +151,6 @@ void TileWindow::slot_set(u8 idx, u32 tilemap, u32 column, u32 row, u32 width, u
 void TileWindow::slot_release(u8 idx)
 {
     TileSlot *slot = &slots[idx];
-    u16 *row;
-    s32 rows;
-    s32 col;
 
     if (slot->width != 0)
     {
@@ -172,12 +167,13 @@ void TileWindow::slot_release(u8 idx)
         }
 
         slot->block = NULL;
-        rows = slot->height;
-        row = tilemap + slot->pos;
+        s32 rows = slot->height;
+        u16 *row = tilemap + slot->pos;
 
         while (--rows >= 0)
         {
-            col = slot->width;
+            s32 col = slot->width;
+
             while (--col >= 0)
                 row[col] = 0;
 
@@ -194,7 +190,6 @@ void TileWindow::mark_changed(s32 start, s32 len)
     s32 end = start + len;
     SpanNode *prev = NULL;
     SpanNode *node;
-    SpanNode *span;
 
     for (node = dirtySpans; node != NULL; node = node->next)
     {
@@ -219,7 +214,7 @@ void TileWindow::mark_changed(s32 start, s32 len)
         return;
     }
 
-    span = freeSpans;
+    SpanNode *span = freeSpans;
     freeSpans = span->next;
 
     if (prev != NULL)
@@ -237,43 +232,33 @@ void TileWindow::mark_changed(s32 start, s32 len)
 void TileWindow::slot_alloc(u8 idx, u8 palette)
 {
     TileSlot *slot = &slots[idx];
-    TileHeap *list;
-    u32 sel;
-    u32 size;
-    u32 bytes;
-    u16 tile;
-    u32 attr;
-    u32 width;
-    s32 rows;
-    u32 left;
-    u16 *p;
-    u16 *cell;
 
     if (!slot->allocated)
     {
         slot->allocated = 1;
-        sel = slot->map;
-        size = slot->tiles;
+        u32 sel = slot->map;
+        u32 size = slot->tiles;
         if (slot->spare == NULL)
             slot->spare = slot->block;
 
-        list = tileHeaps[sel];
-        bytes = size << 5;
+        TileHeap *list = tileHeaps[sel];
+        u32 bytes = size << 5;
         slot->block = list->alloc(bytes);
-        tile = ((u32)slot->block - (VRAM + BG_CHAR_SIZE)) / 32;
+        u16 tile = ((u32)slot->block - (VRAM + BG_CHAR_SIZE)) / 32;
         gMemFill(0, slot->block, bytes);
-        width = slot->width;
+        u32 width = slot->width;
 
-        rows = slot->height;
-        cell = tilemap + slot->pos;
-        attr = ((palette & 0xF) << 12) | tile;
+        s32 rows = slot->height;
+        u16 *cell = tilemap + slot->pos;
+        u32 attr = ((palette & 0xF) << 12) | tile;
 
         while (--rows >= 0)
         {
             if (width != 0)
             {
-                p = cell;
-                left = width;
+                u16 *p = cell;
+                u32 left = width;
+
                 do
                 {
                     *p++ = attr++;
@@ -291,18 +276,12 @@ void TileWindow::slot_alloc(u8 idx, u8 palette)
  * 1. */
 void TileWindow::slot_draw_frame(u8 slot, u8 rect_index, u32 kind)
 {
-    TileSlot *rect;
-    s32 x;
-    s32 y;
-    s32 w;
-    s32 h;
-    u16 first_cell;
-    u16 *cell;
+    s32 x, y;
+    s32 w, h;
     s32 mid_rows;
     s32 col;
     u32 palette;
-
-    rect = &slots[rect_index];
+    TileSlot *rect = &slots[rect_index];
 
     switch (kind)
     {
@@ -340,8 +319,8 @@ void TileWindow::slot_draw_frame(u8 slot, u8 rect_index, u32 kind)
     }
 
     slot_set(slot, 1, x, y, w, h);
-    first_cell = y * 32 + 20 * TILE_WINDOW_MAP_WIDTH + x;
-    cell = tilemap + first_cell;
+    u16 first_cell = y * 32 + 20 * TILE_WINDOW_MAP_WIDTH + x;
+    u16 *cell = tilemap + first_cell;
     mark_changed(first_cell, (h - 1) * 32 + w);
 
     switch (kind)
@@ -477,11 +456,10 @@ void TileWindow::slot_draw_frame(u8 slot, u8 rect_index, u32 kind)
 /* Draws a text into a slot at pixel (x, y). The high nibble of color is the palette of the slot. */
 void TileWindow::slot_draw_text(u8 slotIdx, u32 x, u32 y, u8 *text, u8 color)
 {
-    TileSlot *slot;
-
     if (text != NULL)
     {
-        slot = &slots[slotIdx];
+        TileSlot *slot = &slots[slotIdx];
+
         slot_alloc(slotIdx, color >> 4);
         draw_text(slot->block, slot->width, x, y, text, color);
     }
@@ -501,12 +479,10 @@ void TileWindow::slot_draw_number(u8 idx, u32 x, u32 y, u32 value, u8 palette, u
 void TileWindow::slot_fill(u8 idx, u32 colors)
 {
     TileSlot *slot = &slots[idx];
-    u32 nibble;
-    u32 pattern;
 
     slot_alloc(idx, colors >> 4);
-    nibble = colors & 0xF;
-    pattern = nibble * 17;
+    u32 nibble = colors & 0xF;
+    u32 pattern = nibble * 17;
     pattern += pattern << 8;
     pattern += pattern << 16;
     gMemFill(pattern, slot->block, slot->tiles << 5);
@@ -534,11 +510,7 @@ void TileWindow::slot_queue_tiles(u8 idx, void *tiles, u32 firstTile, u32 tileCo
  * become `value`. */
 void TileWindow::fill_rows(u32 map, u16 *src, u32 rows, u32 value)
 {
-    u16 *dst;
-    s32 cells;
-    s32 i;
-
-    dst = tilemap + map * TILE_WINDOW_MAP_CELLS;
+    u16 *dst = tilemap + map * TILE_WINDOW_MAP_CELLS;
 
     if (src != NULL)
     {
@@ -553,8 +525,9 @@ void TileWindow::fill_rows(u32 map, u16 *src, u32 rows, u32 value)
 
     if (value != 0 && src != NULL)
     {
-        cells = rows * TILE_WINDOW_MAP_WIDTH;
-        for (i = 0; i < cells; i++)
+        s32 cells = rows * TILE_WINDOW_MAP_WIDTH;
+
+        for (s32 i = 0; i < cells; i++)
             dst[i] += value;
     }
 }
@@ -567,13 +540,13 @@ void TileWindow::copy_rect(u32 map, u32 x, u32 y, s32 w, s32 h, u16 *src, u32 ad
     {
         u16 start = map * TILE_WINDOW_MAP_CELLS + y * TILE_WINDOW_MAP_WIDTH + x;
         u16 *row = tilemap + start;
-        s32 i;
 
         mark_changed(start, (h - 1) * 32 + w);
 
         while (--h >= 0)
         {
-            i = w;
+            s32 i = w;
+
             while (--i >= 0)
                 row[i] = src[i] + add;
 
@@ -588,13 +561,13 @@ void TileWindow::clear_rect(u32 map, u32 x, u32 y, s32 width, s32 height)
 {
     u16 start = map * TILE_WINDOW_MAP_CELLS + y * TILE_WINDOW_MAP_WIDTH + x;
     u16 *dst = tilemap + start;
-    s32 j;
 
     mark_changed(start, (height - 1) * 32 + width);
 
     while (--height >= 0)
     {
-        j = width;
+        s32 j = width;
+
         while (--j >= 0)
             dst[j] = 0;
 

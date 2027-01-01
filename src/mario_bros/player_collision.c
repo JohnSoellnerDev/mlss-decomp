@@ -929,7 +929,6 @@ u8 mb_player_show_coins(struct MbPlayer *player)
 {
     u8 coins = player->coins;
     u16 *map = gMeterTilemaps[player->id];
-    u8 i;
 
     if (coins > METER_COINS)
     {
@@ -939,6 +938,8 @@ u8 mb_player_show_coins(struct MbPlayer *player)
 
     if (gMbGameKind != GAME_CLASSIC)
     {
+        u8 i;
+
         for (i = 1; i <= METER_COINS; i++)
         {
             if (i <= coins)

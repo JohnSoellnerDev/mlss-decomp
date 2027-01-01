@@ -229,9 +229,8 @@ void TileCanvas::draw_line(const Vec2 *line, u16 color)
 void TileCanvas::ramp_palette(u16 red, u16 green, u16 blue)
 {
     u16 colors[16];
-    s32 i;
 
-    for (i = 0; i < 16; i++)
+    for (s32 i = 0; i < 16; i++)
     {
         colors[i] =
             lerp_step(0, red, 16, i) | (lerp_step(0, green, 16, i) << 5) | (lerp_step(0, blue, 16, i) << 10);
@@ -576,16 +575,11 @@ void DialogWindow::open(u8 *text, s32 x, s32 y)
  * pointing at them. */
 void DialogWindow::say(u8 *text, s32 x, s32 y, u32 flags)
 {
-    s32 widthPx;
-    s32 heightPx;
     s32 boxX;
-    s32 boxY;
-
     s32 width = text_width(text);
-
-    widthPx = width << 3;
+    s32 widthPx = width << 3;
     s32 height = text_height(text);
-    heightPx = height << 3;
+    s32 heightPx = height << 3;
 
     switch (flags & 0xF)
     {
@@ -600,7 +594,7 @@ void DialogWindow::say(u8 *text, s32 x, s32 y, u32 flags)
         break;
     }
 
-    boxY = (y - heightPx) - TAIL_HEIGHT;
+    s32 boxY = (y - heightPx) - TAIL_HEIGHT;
     if (boxY < WIN_MARGIN)
     {
         if (boxY) /* makes no difference */
@@ -675,10 +669,11 @@ u32 DialogWindow::step()
 {
     KeyRecord *input = &gSys.keys[0];
     s32 c; /* the character or text code, then a code's byte argument */
-    u32 code;
 
     while (1)
     {
+        u32 code;
+
         switch (state)
         {
         case DIALOG_PRINTING:
@@ -781,13 +776,10 @@ u32 DialogWindow::step()
 
             case DLG_PLACE:
             {
-                s32 y;
-                s32 height;
-
                 c = *printer.text;
                 printer.text++;
-                height = text_measure_pages(printer, 0) & 0xFFFF;
-                y = 0;
+                s32 height = text_measure_pages(printer, 0) & 0xFFFF;
+                s32 y = 0;
 
                 switch (c)
                 {
@@ -963,9 +955,6 @@ s32 DialogWindow::update()
 /* Starts sliding the window to (x, y), kept inside the screen; hides the cursor and the tail. */
 void DialogWindow::slide_to(s32 x, s32 y, s32 frames)
 {
-    s32 width;
-    s32 height;
-
     slideTime = 0;
     slideLength = frames;
     if (x < WIN_MARGIN)
@@ -973,11 +962,11 @@ void DialogWindow::slide_to(s32 x, s32 y, s32 frames)
     if (y < WIN_MARGIN)
         y = WIN_MARGIN;
 
-    width = frame.width << 3;
+    s32 width = frame.width << 3;
     if (x + width > WIN_MAX_RIGHT)
         x = WIN_MAX_RIGHT - width;
 
-    height = frame.height << 3;
+    s32 height = frame.height << 3;
     if (y + height > WIN_MAX_BOTTOM)
         y = WIN_MAX_BOTTOM - height;
 

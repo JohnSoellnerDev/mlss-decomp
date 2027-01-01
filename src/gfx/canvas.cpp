@@ -33,14 +33,12 @@ static void plot_4bpp(Canvas *canvas, s16 x, s16 y, s16 color)
  * work on it to RAM. */
 Canvas::Canvas(u16 tilesVram, u16 mapVram, u8 palette)
 {
-    void *buf;
-
     bitmap = new (1, "BMPB", 1) u8[2 * CANVAS_TILES_SIZE];
     tiles = bitmap + CANVAS_TILES_SIZE;
     spans = new (0, "PBUF", 1) s16[SCREEN_HEIGHT * 2];
 
     u32 size = canvas_make_tiles_arm_end - canvas_make_tiles_arm;
-    buf = new (0, "B2TF", 0) u8[size];
+    void *buf = new (0, "B2TF", 0) u8[size];
     makeTiles = buf;
     CpuCopy32(canvas_make_tiles_arm, buf, size);
 
@@ -59,11 +57,8 @@ Canvas::Canvas(u16 tilesVram, u16 mapVram, u8 palette)
  * canvas is not used. */
 bool Canvas::clip_line(s16 *x0, s16 *y0, s16 *x1, s16 *y1)
 {
-    u8 out0;
-    u8 out1;
-
-    out0 = 0;
-    out1 = 0;
+    u8 out0 = 0;
+    u8 out1 = 0;
 
     if (*x0 < 0)
         out0 = OUT_LEFT;
@@ -133,7 +128,6 @@ void Canvas::draw_line_double_step(s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
     if (dx >= dy)
     {
         s32 i;
-
         s16 err = -dx;
 
         if (dx >= dy * 2)
@@ -243,7 +237,6 @@ void Canvas::draw_line_double_step(s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
     else
     {
         s32 i;
-
         s16 err = -dy;
 
         if (dy >= dx * 2)
@@ -565,25 +558,21 @@ void Canvas::fill_spans(u8 color)
 {
     s16 *span = spans;
     u8 *line = bitmap;
-    s32 row;
 
-    for (row = 0; row < SCREEN_HEIGHT; row++, span += 2, line += 128)
+    for (s32 row = 0; row < SCREEN_HEIGHT; row++, span += 2, line += 128)
     {
         s16 x0 = span[0];
         s16 x1 = span[1];
 
         if (x0 <= x1)
         {
-            u8 *dst;
-            s16 pixels;
-
             if (x0 < 0)
                 x0 = 0;
             if (x1 > SCREEN_WIDTH - 1)
                 x1 = SCREEN_WIDTH - 1;
 
-            dst = line + x0 / 2;
-            pixels = x1 - x0 + 1;
+            u8 *dst = line + x0 / 2;
+            s16 pixels = x1 - x0 + 1;
 
             if (x0 & 1)
             {
@@ -595,9 +584,8 @@ void Canvas::fill_spans(u8 color)
             if (pixels > 1)
             {
                 u8 fill = color | (color << 4);
-                s32 pairs;
 
-                for (pairs = pixels / 2; pairs != 0; pairs--)
+                for (s32 pairs = pixels / 2; pairs != 0; pairs--)
                     *dst++ = fill;
             }
 
@@ -658,9 +646,8 @@ Canvas::~Canvas()
 void Canvas::upload_map()
 {
     u16 *dst = (u16 *)tiles;
-    s32 i;
 
-    for (i = 0; i < 32 * 20; i++)
+    for (s32 i = 0; i < 32 * 20; i++)
     {
         *dst = (((tilesVram & 0x7FFF) >> 5) + i) | TILEMAP_PALETTE(15);
         dst++;

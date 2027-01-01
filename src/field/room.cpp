@@ -122,10 +122,8 @@ extern const u16 gSharedTileMapSprites[SHARED_SPRITES];
 /* Makes the room object for room `id`, or with -1 for the one in the save slot. */
 Room::Room(u8 prio, const char *tag, u32 id, bool runsEnterScript, bool unusedArg) : Task(prio, tag)
 {
-    u32 fromSave;
-    u8 runs;
+    u32 fromSave = 0;
 
-    fromSave = 0;
     if (id == -1)
         fromSave = 1;
 
@@ -194,7 +192,7 @@ Room::Room(u8 prio, const char *tag, u32 id, bool runsEnterScript, bool unusedAr
     shakeX = 0;
     shakeY = 0;
     noContacts = 0;
-    runs = runsEnterScript;
+    u8 runs = runsEnterScript;
     suspended = runs ^ 1;
 
     scrollX = 0;
@@ -986,8 +984,6 @@ void Room::run()
 void Room::update()
 {
     FieldObj **parts; /* walks obj->entries or a slice of it */
-    FieldObj *support;
-    s32 prio;
     WaterShot **shot;
     RoomZone *zone;
     s32 i;
@@ -1507,6 +1503,9 @@ void Room::update()
 
     if (!inTransition || gfxState < 0)
     {
+        s32 prio;
+        FieldObj *support;
+
         if (together && front->posY == back->posY)
         {
             if (drawnInFront == 1)
@@ -1591,9 +1590,7 @@ void Room::update()
 
 static void run_vblank_handlers(void)
 {
-    s32 i;
-
-    for (i = 0; i < 2; i++)
+    for (s32 i = 0; i < 2; i++)
     {
         if (gVBlankHandlers[i] != NULL)
             gVBlankHandlers[i]();
@@ -1783,8 +1780,6 @@ void Room::step_contacts()
 void Room::step_entries()
 {
     s32 first;
-    u32 remaining;
-    FieldObj **slot;
 
     if (charStart != 0)
         first = charStart;
@@ -1803,9 +1798,9 @@ void Room::step_entries()
 
     if (first > 0)
     {
-        slot = &entries[first];
+        FieldObj **slot = &entries[first];
+        u32 remaining = entryCount - first;
 
-        remaining = entryCount - first;
         while (remaining != 0)
         {
             (*slot)->check_move_end();
@@ -1821,35 +1816,25 @@ void Room::step_entries()
 /* Which bros' boxes overlap that of object `idx`: bit 0 for Mario, bit 1 for Luigi. */
 u32 Room::bros_touching(u32 idx)
 {
-    FieldObj *subject;
-    FieldObj *other;
     u8 mask;
-    s32 k;
-    s32 leftS;
-    s32 yS;
-    s32 depthS;
-    s32 leftO;
-    s32 yO;
-    s32 depthO;
-    s32 lo;
-    s32 hi;
-    u32 fullO;
+    FieldObj *subject = entries[idx];
 
-    subject = entries[idx];
     mask = 0;
-    leftS = subject->posX - (subject->boxWidth >> 1);
-    yS = subject->posY + subject->boxOfsY;
-    depthS = subject->posZ;
+    s32 leftS = subject->posX - (subject->boxWidth >> 1);
+    s32 yS = subject->posY + subject->boxOfsY;
+    s32 depthS = subject->posZ;
 
     if (subject->zOffset > 0 || (subject->zOffset < 0 && subject->prev.zOffset < 0))
         depthS += subject->zOffset;
 
-    for (k = 0; k < 2; k++)
+    for (s32 k = 0; k < 2; k++)
     {
-        other = entries[k];
+        s32 hi;
+        s32 lo;
+        FieldObj *other = entries[k];
+        u32 fullO = other->boxWidth;
+        s32 leftO = other->posX - (fullO >> 1);
 
-        fullO = other->boxWidth;
-        leftO = other->posX - (fullO >> 1);
         if (leftO < leftS)
         {
             hi = leftO + fullO;
@@ -1864,7 +1849,7 @@ u32 Room::bros_touching(u32 idx)
         if (hi - lo <= 0)
             continue;
 
-        yO = other->posY + other->boxOfsY;
+        s32 yO = other->posY + other->boxOfsY;
         if (yO > yS)
             hi = yS - (yO - other->boxDepth);
         else
@@ -1873,7 +1858,7 @@ u32 Room::bros_touching(u32 idx)
         if (hi <= 0)
             continue;
 
-        depthO = other->posZ;
+        s32 depthO = other->posZ;
         yO = other->zOffset;
         if (yO > 0 || (yO < 0 && other->prev.zOffset < 0))
             depthO += yO;
@@ -2034,8 +2019,6 @@ bool Room::step_konami_code()
 void Room::write_save()
 {
     SaveRoom *saved = &gSaveFile->slots[gSaveSlotCtl.bits.slot].data.room;
-    SaveBro *lead;
-    SaveBro *partner;
 
     saved->cameraFollows = cameraFollows;
     saved->maySwitch = maySwitch;
@@ -2051,14 +2034,14 @@ void Room::write_save()
     saved->joinsOnLeave = joinsOnLeave;
     saved->keyMask = gKeySoundMask;
 
-    lead = &saved->bros[leader];
+    SaveBro *lead = &saved->bros[leader];
     lead->room = room;
     lead->dir = front->dir;
     lead->x = front->posX / ONE_PIXEL;
     lead->y = front->posY / ONE_PIXEL;
     lead->z = front->posZ / ONE_PIXEL;
     lead->zOffset = front->zOffset / ONE_PIXEL;
-    partner = &saved->bros[leader ^ 1];
+    SaveBro *partner = &saved->bros[leader ^ 1];
 
     if (leftBro == NO_BRO_LEFT)
     {
@@ -2084,22 +2067,14 @@ void Room::write_save()
  * only the hidden ones. */
 u32 Room::find_bean_spot(FieldObj *entry)
 {
-    BeanSpot *spot;
     s32 i;
-    s16 x;
-    s16 y;
-    s16 tileZ;
-    s32 left;
-    s32 right;
-    s32 top;
-    s32 bottom;
 
     if (beanSpotCount != 0)
     {
-        spot = beanSpots;
-        x = entry->posX / ONE_PIXEL;
-        y = entry->posY / ONE_PIXEL;
-        tileZ = entry->posZ / (8 * ONE_PIXEL);
+        BeanSpot *spot = beanSpots;
+        s16 x = entry->posX / ONE_PIXEL;
+        s16 y = entry->posY / ONE_PIXEL;
+        s16 tileZ = entry->posZ / (8 * ONE_PIXEL);
 
         for (i = 0; i < beanSpotCount; spot++, i++)
         {
@@ -2113,10 +2088,10 @@ u32 Room::find_bean_spot(FieldObj *entry)
             if (entry->index != 1 && !spot->hidden)
                 continue;
 
-            left = spot->tileX * 16;
-            right = left + 15;
-            top = spot->tileY * 16;
-            bottom = top + 15;
+            s32 left = spot->tileX * 16;
+            s32 right = left + 15;
+            s32 top = spot->tileY * 16;
+            s32 bottom = top + 15;
 
             left += 4;
             right -= 4;
@@ -2140,18 +2115,13 @@ u32 Room::find_bean_spot(FieldObj *entry)
  * popups are in use, the one that is furthest on is replaced. */
 void Room::show_popup(s32 x, s32 y, s32 z, s32 h, s32 drop, bool unused, bool sound)
 {
-    RoomPopup *slot;
-    s32 i;
-    s32 furthest;
-    s32 picture;
-
     if (drop == DROP_NOTHING)
         return;
 
-    slot = NULL;
-    picture = drop - 1;
+    RoomPopup *slot = NULL;
+    s32 picture = drop - 1;
 
-    for (i = 0; i < ROOM_POPUPS; i++)
+    for (s32 i = 0; i < ROOM_POPUPS; i++)
     {
         if (gfx->popups[i].sprite->hidden)
         {
@@ -2162,9 +2132,9 @@ void Room::show_popup(s32 x, s32 y, s32 z, s32 h, s32 drop, bool unused, bool so
 
     if (slot == NULL)
     {
-        furthest = -1;
+        s32 furthest = -1;
 
-        for (i = 0; i < ROOM_POPUPS; i++)
+        for (s32 i = 0; i < ROOM_POPUPS; i++)
         {
             if (gfx->popups[i].sprite->frame > furthest)
             {
@@ -2198,8 +2168,6 @@ static const char *sItemMessageStart = "\xFF\x0B\x01\xFF\x35\xFF\x41\xFF\x25";
 void Room::build_item_message(u32 unused, s32 kind, u32 id, u32 flag)
 {
     u8 *name = NULL;
-    u8 *dst;
-    const char *prefix;
 
     if (kind >= DROP_MUSHROOM && kind <= DROP_GREEN_PEPPER)
     {
@@ -2217,8 +2185,8 @@ void Room::build_item_message(u32 unused, s32 kind, u32 id, u32 flag)
     if (name != NULL)
     {
         script->clear_text_box();
-        dst = gfx->message;
-        prefix = sItemMessageStart;
+        u8 *dst = gfx->message;
+        const char *prefix = sItemMessageStart;
         while (*prefix != 0)
             *dst++ = *prefix++;
 
@@ -2245,10 +2213,9 @@ void Room::load_palettes(u16 id)
 {
     u16 slotMask;
     u16 *palId;
-    s32 i;
 
     palId = paletteList = room_objs_palettes(id, &paletteCount);
-    for (i = 0; i < paletteCount; i++, palId++)
+    for (s32 i = 0; i < paletteCount; i++, palId++)
         obj_palettes_load(0, *palId, 0, 0, 0, &slotMask, -1);
 
     if (pairMove == PAIR_MOVE_BARREL)
@@ -2264,10 +2231,7 @@ void Room::load_palettes(u16 id)
 /* Creates the sprites of the popups and of all objects, the leading bro first. */
 void Room::create_sprites(u16 def)
 {
-    s32 i;
-    FieldObj *e;
-
-    for (i = 0; i < ROOM_POPUPS; i++)
+    for (s32 i = 0; i < ROOM_POPUPS; i++)
     {
         gfx->popups[i].sprite = sprite_new(0, SPRITE_POPUPS, 1, -1, -1, -1, -1);
         sprite_set_anim(gfx->popups[i].sprite, 0, -1, NULL, 0);
@@ -2275,18 +2239,18 @@ void Room::create_sprites(u16 def)
 
     entries[leader]->create_sprite(spriteList, paletteList, fader);
 
-    e = entries[leader ^ 1];
+    FieldObj *e = entries[leader ^ 1];
     if (e != NULL)
     {
         e->create_sprite(spriteList, paletteList, fader);
     }
 
-    for (i = 2; i < entryCount; i++)
+    for (s32 i = 2; i < entryCount; i++)
     {
         entries[i]->create_sprite(spriteList, paletteList, fader);
     }
 
-    for (i = 0; i < ROOM_SHOTS; i++)
+    for (s32 i = 0; i < ROOM_SHOTS; i++)
         shots[i]->create_sprite();
 }
 
@@ -2295,12 +2259,6 @@ void Room::create_sprites(u16 def)
  * broken before is not there any more. */
 void Room::build_entries(u32 def)
 {
-    s32 index;
-    s32 slot;
-    u8 kind;
-    u32 firstWalker;
-    FieldObj *entry;
-
     room_objs_count(def, &entryCount);
     charStart = 0;
     charCount = 0;
@@ -2318,9 +2276,11 @@ void Room::build_entries(u32 def)
     boardStart = 0;
     boardCount = 0;
 
-    for (index = 0; index < entryCount; index++)
+    for (s32 index = 0; index < entryCount; index++)
     {
-        kind = room_objs_type(def, index);
+        FieldObj *entry;
+        u8 kind = room_objs_type(def, index);
+
         switch (kind)
         {
         case FIELD_OBJ_BRO:
@@ -2439,7 +2399,7 @@ void Room::build_entries(u32 def)
 
     bros[leader]->leads = 1;
 
-    firstWalker = charStart;
+    u32 firstWalker = charStart;
     if (firstWalker == 0)
     {
         firstWalker = boardStart;
@@ -2449,7 +2409,7 @@ void Room::build_entries(u32 def)
 
     walkerStart = firstWalker;
     walkerCount = charCount + boardCount + enemyCount;
-    for (slot = 0; slot < ROOM_SHOTS; slot++)
+    for (s32 slot = 0; slot < ROOM_SHOTS; slot++)
         shots[slot] = new (1, "FPSB", 1) WaterShot(slot);
 }
 
@@ -2458,24 +2418,19 @@ void Room::build_entries(u32 def)
  * the way back to it. */
 void Room::build_blocks()
 {
-    u8 *header;
-    BlockDef *def;
-    u16 blockId;
-    s32 count;
-    s32 i;
-    u8 type;
-    Block *item;
-    u32 tag;
+    u8 *header = blockTable;
+    u16 blockId = (header[2] << 8) | header[1];
+    s32 count = header[0];
+    BlockDef *def = (BlockDef *)(header - ((header[4] << 8) | header[3]));
 
-    header = blockTable;
-    blockId = (header[2] << 8) | header[1];
-    count = header[0];
-    def = (BlockDef *)(header - ((header[4] << 8) | header[3]));
     beanSpotCount = 0;
 
-    for (i = 0; i < count; i++, blockId++, def++)
+    for (s32 i = 0; i < count; i++, blockId++, def++)
     {
-        type = def->kind;
+        u32 tag;
+        Block *item;
+        u8 type = def->kind;
+
         switch (type & ~BLOCK_HIDDEN)
         {
         case 0:
@@ -2627,10 +2582,6 @@ void Room::start_fade(u32 mode, u32 frames, u16 colour, u16 bgMask, u16 objMask)
  * farthest corner of the screen. */
 void Room::start_circle_wipe(u32 mode, u32 duration, s16 x, s16 y)
 {
-    s16 pos;
-    s16 distX;
-    s16 distY;
-
     script->clear_text_box();
     messageDelay = 0;
     gMemFill(ALL_PIXELS(9), BG_TILES(3, 0), TILE_SIZE_4BPP);
@@ -2665,10 +2616,10 @@ void Room::start_circle_wipe(u32 mode, u32 duration, s16 x, s16 y)
         circleWipe.y = y;
         circleWipe.mode = mode;
 
-        pos = x;
-        distX = pos < SCREEN_WIDTH / 2 ? SCREEN_WIDTH - pos : pos;
+        s16 pos = x;
+        s16 distX = pos < SCREEN_WIDTH / 2 ? SCREEN_WIDTH - pos : pos;
         pos = y;
-        distY = pos < SCREEN_HEIGHT / 2 ? SCREEN_HEIGHT - pos : pos;
+        s16 distY = pos < SCREEN_HEIGHT / 2 ? SCREEN_HEIGHT - pos : pos;
         circleWipe.radius = gSqrt(distX * distX + distY * distY);
 
         wipe = new (0, "WIPE", 0) WipeTask(1, "WIPE", mode - FADE_CIRCLE_OPEN + WIPE_CIRCLE_OPEN, duration,
@@ -2710,8 +2661,6 @@ bool Room::fade_running()
  * room loads the rest again when it comes back. */
 void Room::tear_down()
 {
-    s32 i;
-
     bros_stop_hand_sounds();
     step_contacts();
     step_entries();
@@ -2763,7 +2712,7 @@ void Room::tear_down()
     sideScript->pause();
     pause();
 
-    for (i = 0; i < entryCount; i++)
+    for (s32 i = 0; i < entryCount; i++)
     {
         entries[i]->save_sprite();
     }
@@ -2924,9 +2873,8 @@ void Room::show_popup_above(FieldObj *entry, u32 count, bool unused, s32 offset,
 void Room::hide_popups()
 {
     RoomPopup *popup = gfx->popups;
-    s32 i;
 
-    for (i = 0; i < ROOM_POPUPS; i++, popup++)
+    for (s32 i = 0; i < ROOM_POPUPS; i++, popup++)
     {
         if (!popup->sprite->hidden)
             sprite_delist(popup->sprite);
@@ -3000,9 +2948,6 @@ void Room::set_battle(u32 battle, u8 index, u8 body, u32 start, u32 background, 
 /* Starts the battle of Room::set_battle. The bros get back the look they had before the transition. */
 void Room::start_battle()
 {
-    Bro *part;
-    s32 i;
-
     gbplayer_link_close();
     battle.opening = battleStart;
 
@@ -3017,8 +2962,10 @@ void Room::start_battle()
     battle.nextBattle = NO_BATTLE;
     music_stop(0);
 
-    for (i = 0; i < 2; i++)
+    for (s32 i = 0; i < 2; i++)
     {
+        Bro *part;
+
         if (i == 0)
             part = front;
         else
@@ -3069,9 +3016,7 @@ void Room::start_battle()
  * line as they left on. Actions that cannot go on there are ended first. */
 void Room::take_exit()
 {
-    s32 posX;
-    s32 posY;
-    u32 i;
+    s32 posX, posY;
 
     if (!this->exit->fixedPlace)
     {
@@ -3099,7 +3044,7 @@ void Room::take_exit()
         posY = (this->exit->cellY << 12) + 15 * ONE_PIXEL + this->exit->pixelY * ONE_PIXEL;
     }
 
-    for (i = 0; i < ACTIONS_ENDED_BY_EXIT; i++)
+    for (u32 i = 0; i < ACTIONS_ENDED_BY_EXIT; i++)
     {
         if (back->action == gActionsEndedByExit[i])
         {
@@ -3119,9 +3064,8 @@ void Room::take_exit()
 void Room::place_popups()
 {
     RoomPopup *popup = gfx->popups;
-    s32 i;
 
-    for (i = 0; i < ROOM_POPUPS; i++, popup++)
+    for (s32 i = 0; i < ROOM_POPUPS; i++, popup++)
     {
         if (!popup->sprite->hidden)
         {
@@ -3134,10 +3078,8 @@ void Room::place_popups()
 /* Unpacks the tiles of the sprites that every room uses, at once. */
 void Room::load_shared_tiles()
 {
-    s32 i;
-
     gUnpackTask = NULL;
-    for (i = 0; i < SHARED_SPRITES; i++)
+    for (s32 i = 0; i < SHARED_SPRITES; i++)
         gfx->tiles[i] = sprite_load_tiles(0, gSharedTileSprites[i], -1, 1);
 
     gUnpackTask = unpack_queue_run;
@@ -3160,13 +3102,10 @@ void Room::copy_shared_tiles()
 /* Loads the list of the room's sprites and unpacks their tiles at once. */
 void Room::load_tiles(u16 bank)
 {
-    u16 *idPtr;
-    s32 i;
-
     spriteList = room_objs_sprites(bank, &spriteCount);
     gUnpackTask = NULL;
-    idPtr = spriteList;
-    for (i = 0; i < spriteCount; i++, idPtr++)
+    u16 *idPtr = spriteList;
+    for (s32 i = 0; i < spriteCount; i++, idPtr++)
         gfx->roomTiles[i] = sprite_load_tiles(0, *idPtr, -1, 1);
 
     gUnpackTask = unpack_queue_run;
@@ -3175,11 +3114,9 @@ void Room::load_tiles(u16 bank)
 /* Unpacks the frames of the room's own sprites. */
 void Room::load_tile_maps()
 {
-    u16 *p;
-    s32 i;
+    u16 *p = spriteList;
 
-    p = spriteList;
-    for (i = 0; i < spriteCount; i++, p++)
+    for (s32 i = 0; i < spriteCount; i++, p++)
         gfx->roomTileMaps[i] = sprite_load_tile_map(0, *p, -1, 1);
 }
 
@@ -3187,13 +3124,11 @@ void Room::load_tile_maps()
  * in rooms where they come first. */
 void Room::revive_enemies()
 {
-    Enemy **child;
-    s32 i;
-
     if (enemyStart != 0)
     {
-        child = &enemies[2];
-        for (i = 0; i < enemyCount; i++)
+        Enemy **child = &enemies[2];
+
+        for (s32 i = 0; i < enemyCount; i++)
             (*child++)->revive();
     }
 }
@@ -3201,17 +3136,14 @@ void Room::revive_enemies()
 /* Destroys all objects of the room and the water shots. */
 void Room::destroy_entries()
 {
-    s32 i;
-    s32 j;
-
-    for (i = 0; i < entryCount; i++)
+    for (s32 i = 0; i < entryCount; i++)
     {
         FieldObj *e = entries[i];
 
         delete e;
     }
 
-    for (j = 0; j < ROOM_SHOTS; j++)
+    for (s32 j = 0; j < ROOM_SHOTS; j++)
         delete shots[j];
 }
 
@@ -3343,8 +3275,6 @@ void Room::fade_palettes(u32 closes, u32 frames, u16 colour, u16 bgMask, u16 obj
  * game starts again from the save, or from the choice of a file if there is none. */
 void Room::start_game_over()
 {
-    u8 gameOverKind;
-
     gbplayer_link_close();
 
     if (gameOver)
@@ -3361,7 +3291,7 @@ void Room::start_game_over()
         gameOver = 0;
     }
 
-    gameOverKind = read_var(VAR_GAME_OVER);
+    u8 gameOverKind = read_var(VAR_GAME_OVER);
     if (gameOverKind != 0)
     {
         pause();
@@ -3409,10 +3339,9 @@ void Room::place_bros()
         s32 middleZ;
         s32 upperZ;
         s32 height;
-        MapTile *tile;
 
         front->map = map;
-        tile = map->map_tile_heights(front->posX, front->posY, &lowerZ, &middleZ, &upperZ, true, true);
+        MapTile *tile = map->map_tile_heights(front->posX, front->posY, &lowerZ, &middleZ, &upperZ, true, true);
 
         if (enterZ == ENTER_ON_UPPER_FLOOR)
         {
@@ -3477,20 +3406,13 @@ void Room::place_bros()
  * `snap`: the whole map is drawn again, which is also done for more than 32 pixels. */
 void Room::camera_jump_to_entry(s32 idx, u32 snap)
 {
-    FieldObj *target;
-    s16 prevX;
-    s16 prevY;
-    s16 relX;
-    s16 relY;
-    s32 floorZ;
-
     if (idx >= 0)
     {
-        prevX = scrollX;
-        prevY = scrollY;
-        target = entries[idx];
-        relX = target->posX / ONE_PIXEL - scrollX;
-        relY = (target->posY - target->posZ - target->zOffset) / ONE_PIXEL - scrollY;
+        s16 prevX = scrollX;
+        s16 prevY = scrollY;
+        FieldObj *target = entries[idx];
+        s16 relX = target->posX / ONE_PIXEL - scrollX;
+        s16 relY = (target->posY - target->posZ - target->zOffset) / ONE_PIXEL - scrollY;
 
         if (relX < followLeft || relX > followRight)
             scrollX = relX + scrollX - SCREEN_WIDTH / 2;
@@ -3515,7 +3437,7 @@ void Room::camera_jump_to_entry(s32 idx, u32 snap)
         }
 
         focusX = relX;
-        floorZ = target->jumpFrame >= 0 ? target->jumpStartZ : target->posZ;
+        s32 floorZ = target->jumpFrame >= 0 ? target->jumpStartZ : target->posZ;
         if (target->zOffset < 0)
             floorZ += target->zOffset;
 
@@ -3531,30 +3453,18 @@ void Room::camera_jump_to_entry(s32 idx, u32 snap)
  * so on), and keeps the camera on the map. A jump moves it up only near the upper edge. */
 void Room::camera_update(s32 focusIndex)
 {
-    FieldObj *focus;
-    s16 prevFocusX;
-    s32 prevFocusY;
-    s16 relX;
-    s16 relRight;
-    u8 deadLeft;
-    u8 deadRight;
-    s32 floorZ;
-    s32 prevFloorZ;
-    s32 prevFloorY;
-    s16 relY;
-    s16 deadTop;
-    s16 deadBottom;
-    s32 scrolledUp;
-
     if (focusIndex >= 0)
     {
-        focus = entries[focusIndex];
-        prevFocusX = focusX;
+        s16 deadBottom;
+        s16 deadTop;
+        FieldObj *focus = entries[focusIndex];
+        s16 prevFocusX = focusX;
+
         focusX = focus->posX / ONE_PIXEL;
-        relX = focusX - scrollX - focus->spriteWidth / 2;
-        relRight = relX + focus->spriteWidth;
-        deadLeft = !cameraCentered ? followLeft : SCREEN_WIDTH / 2;
-        deadRight = !cameraCentered ? followRight : SCREEN_WIDTH / 2;
+        s16 relX = focusX - scrollX - focus->spriteWidth / 2;
+        s16 relRight = relX + focus->spriteWidth;
+        u8 deadLeft = !cameraCentered ? followLeft : SCREEN_WIDTH / 2;
+        u8 deadRight = !cameraCentered ? followRight : SCREEN_WIDTH / 2;
 
         if (relX < deadLeft)
         {
@@ -3567,13 +3477,13 @@ void Room::camera_update(s32 focusIndex)
                 scrollX += focusX - prevFocusX;
         }
 
-        prevFocusY = focusY;
-        floorZ = focus->jumpFrame >= 0 ? focus->jumpStartZ : focus->posZ + focus->zOffset;
-        prevFloorZ = focus->jumpFrame >= 0 ? focus->jumpStartZ : focus->prev.posZ + focus->prev.zOffset;
-        prevFloorY = (focus->prev.posY - prevFloorZ) / ONE_PIXEL;
+        s32 prevFocusY = focusY;
+        s32 floorZ = focus->jumpFrame >= 0 ? focus->jumpStartZ : focus->posZ + focus->zOffset;
+        s32 prevFloorZ = focus->jumpFrame >= 0 ? focus->jumpStartZ : focus->prev.posZ + focus->prev.zOffset;
+        s32 prevFloorY = (focus->prev.posY - prevFloorZ) / ONE_PIXEL;
         focusFloorY = (focus->posY - floorZ) / ONE_PIXEL;
         focusY = focusFloorY - (focus->posZ + focus->zOffset - floorZ) / ONE_PIXEL;
-        relY = focusY - scrollY;
+        s16 relY = focusY - scrollY;
 
         if (focus->jumpFrame >= 0)
         {
@@ -3587,7 +3497,7 @@ void Room::camera_update(s32 focusIndex)
             deadBottom = !cameraCentered ? followBottom : 100;
         }
 
-        scrolledUp = false;
+        s32 scrolledUp = false;
 
         if (relY < deadTop && focusY < prevFocusY)
         {
@@ -3745,14 +3655,12 @@ void Room::start_scroll(u32 mode, u32 relative, s32 targetX, s32 targetY, s16 sp
 /* Moves the camera one step to where Room::start_scroll sent it. */
 void Room::step_scroll()
 {
-    u32 arrived;
-
     if (scrollMode)
     {
         scrollTime++;
         scrollX = scrollFromX + (scrollToX - scrollFromX) * scrollTime / scrollDuration;
         scrollY = scrollFromY + (scrollToY - scrollFromY) * scrollTime / scrollDuration;
-        arrived = 0;
+        u32 arrived = 0;
 
         if ((scrollToX >= scrollFromX && scrollToX <= scrollX) ||
             (scrollToX <= scrollFromX && scrollToX >= scrollX))
@@ -3833,14 +3741,11 @@ void Room::resume_fade(s32 reverse)
 void Room::keep_palettes(u32 maskHi, u16 maskLo)
 {
     u32 mask = maskLo;
-    u16 *shadow;
-    u16 *palette;
-    u32 bit;
 
     mask |= maskHi << 16;
-    shadow = BG_PALETTE(0);
-    palette = palettes;
-    bit = 1;
+    u16 *shadow = BG_PALETTE(0);
+    u16 *palette = palettes;
+    u32 bit = 1;
 
     while (mask != 0)
     {

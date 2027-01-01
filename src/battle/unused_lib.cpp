@@ -58,12 +58,10 @@ void unused_motion_start(Actor *m)
 
     if (motionIndex == 0)
     {
-        s32 dist;
-
         tx = (tx - m->pos.x) / 4;
         ty = (ty - m->pos.y) / 4;
         th = (th - m->pos.z) / 4;
-        dist = gSqrt(tx * tx + ty * ty + th * th);
+        s32 dist = gSqrt(tx * tx + ty * ty + th * th);
         motionIndex = DIV(dist << 6, m->motionSpeed / 16);
     }
 

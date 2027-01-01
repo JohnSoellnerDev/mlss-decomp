@@ -51,6 +51,7 @@ static void oho_jee_round_side_2(Actor *obj);
 static void oho_jee_round_side_3(Actor *obj);
 static void oho_jee_round_side_4(Actor *obj);
 static void oho_jee_round_hop_up(Actor *obj);
+
 static void oho_jee_circle_arrive(Actor *obj);
 static void oho_jee_circle_end(Actor *obj);
 static void oho_jee_round_end(Actor *obj);
@@ -61,8 +62,6 @@ static s32 oho_jee_round_touch(Actor *obj, Actor *bro, s32 face);
 
 static void oho_jee_circle_hop_down(Actor *obj)
 {
-    Actor *mario;
-
     obj->pos.z += obj->targetX;
     obj->targetX -= obj->targetZ;
 
@@ -71,7 +70,7 @@ static void oho_jee_circle_hop_down(Actor *obj)
         obj->pos.z = 0;
         sprite_set_action(obj, OHO_JEE_WALKS, SAME_SPRITE, 0);
 
-        mario = &gWorld->slots[SLOT_MARIO]->body;
+        Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
         if (gWorld->slots[SLOT_LUIGI]->body.part->id >= 0 || mario->part->id >= 0)
         {
             obj->dx = 1;
@@ -129,8 +128,6 @@ static void oho_jee_circle_set_off(Actor *obj)
 
 static void oho_jee_circle_run(Actor *obj)
 {
-    s32 limit;
-
     if (--obj->timer <= 0)
     {
         if (obj->targetZ > 0x80)
@@ -151,7 +148,7 @@ static void oho_jee_circle_run(Actor *obj)
     obj->pos.y = gSineTable[obj->targetZ & 0xFF] / 64 * obj->targetY + 108 * ONE_PIXEL;
     obj->targetZ += obj->work[SWAY_SPEED];
 
-    limit = obj->work[SWAY_COUNT] * ONE_PIXEL;
+    s32 limit = obj->work[SWAY_COUNT] * ONE_PIXEL;
     if (obj->targetZ > limit || obj->targetZ < -limit)
     {
         if (obj->dx != 0)
@@ -192,8 +189,6 @@ static void oho_jee_circle_hop_up(Actor *obj)
 
 static void oho_jee_round_hop_down(Actor *obj)
 {
-    Actor *mario;
-
     obj->pos.z += obj->targetX;
     obj->targetX -= obj->targetZ;
 
@@ -202,7 +197,7 @@ static void oho_jee_round_hop_down(Actor *obj)
         obj->pos.z = 0;
         sprite_set_action(obj, OHO_JEE_WALKS, SAME_SPRITE, 0);
 
-        mario = &gWorld->slots[SLOT_MARIO]->body;
+        Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
         if (gWorld->slots[SLOT_LUIGI]->body.part->id >= 0 || mario->part->id >= 0)
         {
             obj->dx = 1;

@@ -148,7 +148,6 @@ void FieldMap::upload_tiles(u16 vramTile, u8 tileCount, u16 frameIndex)
 /* Starts the tile animations of the map. */
 void FieldMap::load_tile_anims()
 {
-    u8 last;
     u8 i;
     u8 j;
     u8 listIndex;
@@ -175,6 +174,8 @@ void FieldMap::load_tile_anims()
     entries = gMapTileAnims[listIndex];
     if (entries != NULL)
     {
+        u8 last;
+
         i = 0;
         do
         {
@@ -186,13 +187,11 @@ void FieldMap::load_tile_anims()
             }
             else
             {
-                const MapAnimFrame *frames;
-
                 anim[i].state = entries[i].mode + MAP_ANIM_NEXT_FRAME;
                 anim[i].vramTile = entries[i].vramTile;
                 anim[i].tileCount = entries[i].tileCount;
 
-                frames = entries[i].frames;
+                const MapAnimFrame *frames = entries[i].frames;
                 j = 0;
                 do
                 {
@@ -215,7 +214,6 @@ void FieldMap::load_tile_anims()
 void FieldMap::start_tile_anim(u16 animId)
 {
     u8 slot = 0;
-    u8 count;
 
     while (anim[slot].state != 0 && slot < 16)
         slot++;
@@ -231,6 +229,7 @@ void FieldMap::start_tile_anim(u16 animId)
 
             if (flags & MAP_ANIM_ENTRY_ON_DEMAND)
             {
+                u8 count;
                 const MapAnimFrame *frames;
 
                 anim[slot].state = list[animId].mode + MAP_ANIM_NEXT_FRAME;
@@ -537,35 +536,25 @@ void FieldMap::stop_palette_anim(u8 slot, u8 restore)
  * subtracted from a line and not from a length. Never used. */
 GradientTask::GradientTask(u8 prio, const char *tag, u16 mapId) : Task(prio, tag)
 {
-    u16 lineIndex;
-    const u32 *palettes;
-    const u32 *offsets;
-    const u16 *palette;
-    s16 topRed;
     s16 topGreen;
-    s16 topBlue;
-    s16 start;
-    s16 upperLines;
-    s16 middleRed;
-    s16 middleGreen;
-    s16 middleBlue;
-    s16 bottomRed;
-    s16 bottomGreen;
-    s16 bottomBlue;
-    s16 lowerLines;
-    u16 i;
-    u16 line;
-    s16 red;
-    s16 green;
-    s16 blue;
 
     active = 0;
-    lineIndex = mapId * 3;
+    u16 lineIndex = mapId * 3;
     gGradientColors = new (1, "GRDS", 0) u16[2 * GRADIENT_LINES_SIZE / sizeof(u16)];
     gGradientLines = new (0, "GRDT", 0) u16[2 * GRADIENT_LINES_SIZE / sizeof(u16)];
 
     if (gMapGradientLineTable[lineIndex] != NO_GRADIENT)
     {
+        s16 topBlue;
+        s16 start;
+        s16 upperLines;
+        s16 blue;
+        s16 green;
+        s16 red;
+        u16 i;
+        const u32 *offsets;
+        const u32 *palettes;
+
         if (gSys.gbPlayer == 1)
         {
             palettes = gMapPalettesGbp;
@@ -577,22 +566,22 @@ GradientTask::GradientTask(u8 prio, const char *tag, u16 mapId) : Task(prio, tag
             offsets = gMapPalettes;
         }
 
-        palette = (const u16 *)palettes +
+        const u16 *palette = (const u16 *)palettes +
                   (offsets[*(gMapPaletteNumbers + gAreaEntryTable[mapId & 0x7FFF].palette)] >> 1);
-        topRed = palette[0] & RGB_RED;
+        s16 topRed = palette[0] & RGB_RED;
         topGreen = palette[0] & RGB_GREEN;
         topBlue = palette[0] & RGB_BLUE;
-        middleRed = palette[1] & RGB_RED;
+        s16 middleRed = palette[1] & RGB_RED;
 
-        middleGreen = palette[1] & RGB_GREEN;
-        middleBlue = palette[1] & RGB_BLUE;
-        bottomRed = palette[2] & RGB_RED;
-        bottomGreen = palette[2] & RGB_GREEN;
-        bottomBlue = palette[2] & RGB_BLUE;
+        s16 middleGreen = palette[1] & RGB_GREEN;
+        s16 middleBlue = palette[1] & RGB_BLUE;
+        s16 bottomRed = palette[2] & RGB_RED;
+        s16 bottomGreen = palette[2] & RGB_GREEN;
+        s16 bottomBlue = palette[2] & RGB_BLUE;
 
         start = gMapGradientLineTable[lineIndex];
         upperLines = gMapGradientLineTable[lineIndex + 1] - start;
-        lowerLines = gMapGradientLineTable[lineIndex + 2] - upperLines;
+        s16 lowerLines = gMapGradientLineTable[lineIndex + 2] - upperLines;
         for (i = 0; i < start; i++)
             gGradientColors[i] = palette[0];
 
@@ -614,7 +603,7 @@ GradientTask::GradientTask(u8 prio, const char *tag, u16 mapId) : Task(prio, tag
 
         if (upperLines + i < SCREEN_HEIGHT)
         {
-            for (line = i + upperLines; line < SCREEN_HEIGHT; line++)
+            for (u16 line = i + upperLines; line < SCREEN_HEIGHT; line++)
                 gGradientColors[line] = red | green | blue;
         }
 
@@ -769,7 +758,6 @@ void FieldMap::step_waves()
 {
     u32 still = screenX[waveLayer] + (screenY[waveLayer] << 16);
     u32 *lines = (u32 *)gWaveLines;
-    u32 phase;
     u32 phaseY;
     u16 i;
     u8 line;
@@ -777,7 +765,7 @@ void FieldMap::step_waves()
     for (line = 0; line < SCREEN_HEIGHT; line++)
         lines[line] = still;
 
-    phase = wavePhase >> 2;
+    u32 phase = wavePhase >> 2;
     phaseY = wavePhaseY >> 2;
 
     if (waveMode == WAVE_HORIZONTAL)

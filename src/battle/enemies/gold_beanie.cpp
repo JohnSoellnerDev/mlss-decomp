@@ -27,8 +27,6 @@ static void gold_beanie_flee_taunt(Actor *obj);
 
 static void gold_beanie_flee_run(Actor *obj)
 {
-    s32 dist;
-
     battle_allow_dodge(0);
     sprite_set_action(obj, BEANIE_WALKS, SAME_SPRITE, 0);
     obj->sprite->flipX ^= 1;
@@ -45,7 +43,7 @@ static void gold_beanie_flee_run(Actor *obj)
         s32 screenH = obj->part->homeZ / ONE_PIXEL;
 
         world_to_screen(&screenX, &screenY, &screenH, 0);
-        dist = FLEE_SCREEN_X - screenX;
+        s32 dist = FLEE_SCREEN_X - screenX;
         obj->targetX = obj->part->homeX + dist * ONE_PIXEL;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
@@ -78,8 +76,6 @@ static void gold_beanie_flee_part_way(Actor *obj)
 
 static void gold_beanie_flee_on(Actor *obj)
 {
-    s32 dist;
-
     if (--obj->timer < 0)
     {
         s32 screenX = obj->part->homeX / ONE_PIXEL;
@@ -87,7 +83,7 @@ static void gold_beanie_flee_on(Actor *obj)
         s32 screenH = obj->part->homeZ / ONE_PIXEL;
 
         world_to_screen(&screenX, &screenY, &screenH, 0);
-        dist = FLEE_SCREEN_X - screenX;
+        s32 dist = FLEE_SCREEN_X - screenX;
         obj->targetX = obj->part->homeX + dist * ONE_PIXEL;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;

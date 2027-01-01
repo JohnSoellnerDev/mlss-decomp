@@ -32,34 +32,22 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit);
  * the hit (the HIT_ bits). Returns an enum AttackResult. */
 s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hit)
 {
-    ActorPart *attacker;
-    ActorPart *victim;
-    s32 scale;
-    s32 row;
-    s32 popupKind;
-    u32 roll;
-    const PartTemplate *tmpl;
-    s32 code;
-    s32 power;
     s32 kind;
-    s32 luckPct;
     s32 x;
     s32 z;
-    s32 factor;
+    ActorPart *attacker = actor->part;
+    ActorPart *victim = target->part;
 
-    attacker = actor->part;
-    victim = target->part;
     gWorld->fixedDamage = 0;
-
     if (victim->body.side != SIDE_HERO && victim->body.side != SIDE_ENEMY)
         return ATTACK_BEATS;
     if (target->sprite == 0)
         target = &target->part->body;
 
     gWorld->landedOn = (hit & HIT_LANDS_ON) != 0;
-    power = -1;
-    scale = 0x100;
-    row = 0;
+    s32 power = -1;
+    s32 scale = 0x100;
+    s32 row = 0;
 
     if (target->side == SIDE_ENEMY)
     {
@@ -76,7 +64,7 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
         else
             kind = 0;
 
-        code = part_reaction_to(victim, kind);
+        s32 code = part_reaction_to(victim, kind);
         if (code == REACTION_AVOID)
         {
             if ((hit & HIT_WEAPON) == HIT_JUMP)
@@ -144,11 +132,13 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
         }
     }
 
-    tmpl = victim->tmpl;
-    popupKind = POPUP_NORMAL;
+    const PartTemplate *tmpl = victim->tmpl;
+    s32 popupKind = POPUP_NORMAL;
 
     if (power <= 0)
     {
+        u32 roll;
+
         if ((hit & HIT_KIND) == HIT_COUNTER)
         {
             row = 0;
@@ -222,6 +212,8 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
         }
         else if ((hit & HIT_KIND) == HIT_SOLO && row == 0)
         {
+            s32 luckPct;
+
             roll = rand_below(100, mt19937_next());
             s32 stache = attacker->stache;
             s32 own;
@@ -290,7 +282,7 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
             }
         }
 
-        factor = bro_attack_damage(actor, target, hit);
+        s32 factor = bro_attack_damage(actor, target, hit);
         power = (factor * scale) / 256;
 
         switch (popupKind)
@@ -343,31 +335,23 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
  * (Actor.handlers). */
 s32 enemy_attack_hit(Actor *enemy, Actor *target, s32 face)
 {
-    s32 amount;
-    s32 reduced;
-    s32 pose;
-    s32 power;
-    s32 powerScale;
-    s32 resist;
-    s32 resistScale;
-
     if (target->part->body.side != SIDE_HERO && target->part->body.side != SIDE_ENEMY)
         return 1;
 
-    power = ((const EnemyAttack *)enemy->attack)->power;
-    powerScale = enemy->part->powScale;
-    resist = target->part->def;
-    resistScale = target->part->defScale;
-    amount = power * 0x66;
+    s32 power = ((const EnemyAttack *)enemy->attack)->power;
+    s32 powerScale = enemy->part->powScale;
+    s32 resist = target->part->def;
+    s32 resistScale = target->part->defScale;
+    s32 amount = power * 0x66;
     amount = (amount * powerScale) / 256;
 
-    reduced = resist * 0x33;
+    s32 reduced = resist * 0x33;
     amount -= (reduced * resistScale) / 256;
     amount /= 256;
     if (amount <= 0)
         amount = 1;
 
-    pose = HURT_BACKWARDS;
+    s32 pose = HURT_BACKWARDS;
 
     if (face == FACE_LEFT)
     {
@@ -463,8 +447,6 @@ u32 poison_hurt(Actor *actor)
  * show. `row` is the row of Attack.codes, or for a bro the enum HurtPose. */
 void hit_apply(Actor *attacker, Actor *target, s32 amount, s32 row, s32 popupX, s32 popupZ, s32 popupKind)
 {
-    const u16 *codes;
-
     if (target->part == NULL)
     {
         gWorld->fixedDamage = 0;
@@ -563,7 +545,8 @@ void hit_apply(Actor *attacker, Actor *target, s32 amount, s32 row, s32 popupX, 
 
     if (attacker->attack != NULL)
     {
-        codes = attacker->attack->codes;
+        const u16 *codes = attacker->attack->codes;
+
         if (codes[0] != HIT_EFFECT_DEFAULT)
             target->hitEffect = codes[row];
         else
@@ -582,15 +565,11 @@ static void hit_apply_to_bro(Actor *attacker, Actor *target, s32 damage, s32 pos
                              s32 popupKind)
 {
     ActorPart *part = target->part;
-    ActorPart *attackerPart;
-    s32 kind;
-    const Attack *attack;
-    u16 before;
 
     if (part == NULL)
         return;
 
-    kind = part->id;
+    s32 kind = part->id;
     if (kind == PART_ID_LUIGI)
         attacker->hitLuigi = 1;
     if (kind == PART_ID_MARIO)
@@ -598,7 +577,7 @@ static void hit_apply_to_bro(Actor *attacker, Actor *target, s32 damage, s32 pos
 
     target->hurt = 1;
 
-    attackerPart = attacker->part;
+    ActorPart *attackerPart = attacker->part;
     if (attackerPart->onceScale != 0)
     {
         damage = damage * attackerPart->onceScale / 256;
@@ -619,7 +598,7 @@ static void hit_apply_to_bro(Actor *attacker, Actor *target, s32 damage, s32 pos
         part->hp -= damage;
     }
 
-    attack = attacker->attack;
+    const Attack *attack = attacker->attack;
     target->hitEffect = attack != NULL ? gHeroPoseSprites[gWorld->carrying][attack->codes[0]][pose] : 0;
 
     if (attack != NULL && attack->codes[0] != 0)
@@ -638,7 +617,7 @@ static void hit_apply_to_bro(Actor *attacker, Actor *target, s32 damage, s32 pos
         play_sound(SE_HERO_HURT, -1);
     }
 
-    before = part->status;
+    u16 before = part->status;
 
     if (part->hp != 0 && attacker->hitStatus != 0 &&
         status_inflict(part, attacker->hitStatus, attacker->statusArg, attacker->statusExtra))
@@ -681,14 +660,11 @@ static void hit_apply_to_bro(Actor *attacker, Actor *target, s32 damage, s32 pos
  * least 2 before both. */
 static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
 {
-    s32 type;
-    ActorPart *part;
-
     if (obj->side != SIDE_HERO)
         return 0;
 
-    type = hit & HIT_KIND;
-    part = obj->part;
+    s32 type = hit & HIT_KIND;
+    ActorPart *part = obj->part;
 
     if (type == HIT_BROS)
     {

@@ -21,8 +21,7 @@ struct LightCtx
     s8 max; /* shade for a face turned toward it */
 
     s32 x; /* light position */
-    s32 y;
-    s32 z;
+    s32 y, z;
 
     const u16 *src[16];
     s8 shade[16];
@@ -71,12 +70,8 @@ struct SpinMesh
     SpinMesh *next;
     SpinMesh *parent; /* the mesh it moves and turns with */
 
-    s32 x;
-    s32 y;
-    s32 z;
-    s32 angleX;
-    s32 angleY;
-    s32 angleZ;
+    s32 x, y, z;
+    s32 angleX, angleY, angleZ;
     MeshVertex verts[0];
 };
 
@@ -109,17 +104,14 @@ static s32 light_obj_palette_for_shade(const u16 *pal, s32 shade);
 static void chain_pull(ChainLink *prev, ChainLink *cur)
 {
     s32 dx;
-    s32 dy;
     s32 dz;
-    s32 dist;
-    s32 restLen;
 
     dx = prev->x - cur->x;
-    dy = prev->y - cur->y;
+    s32 dy = prev->y - cur->y;
     dz = prev->z - cur->z;
 
-    dist = dx * dx + dy * dy + dz * dz;
-    restLen = cur->len;
+    s32 dist = dx * dx + dy * dy + dz * dz;
+    s32 restLen = cur->len;
     if (restLen * restLen < dist)
     {
         dist = gSqrt(dist);
@@ -141,9 +133,6 @@ static void chain_pull(ChainLink *prev, ChainLink *cur)
 void chain_links_step(ChainLink *links, s32 count)
 {
     s32 i;
-    ChainLink *cur;
-    ChainLink *prev;
-    ChainLink *next;
 
     if (links == NULL)
         return;
@@ -168,17 +157,20 @@ void chain_links_step(ChainLink *links, s32 count)
 
     for (i = 0; i < count; i++)
     {
-        cur = &links[i];
+        ChainLink *cur = &links[i];
 
         if (i > 0)
         {
+            ChainLink *prev;
+
             prev = &links[i - 1];
             chain_pull(prev, cur);
         }
 
         if (i < count - 1)
         {
-            next = &links[i + 1];
+            ChainLink *next = &links[i + 1];
+
             chain_pull(next, cur);
         }
     }
@@ -189,16 +181,13 @@ SpinMesh *spin_mesh_build(SpinMesh *list, SpinMesh *parent, MeshTri *tris, s32 c
 {
     const Vec3 *verts[32];
     s32 vertCount;
-    s32 i;
     s32 j;
     u32 size;
     SpinMesh *mesh;
-    MeshVertex *vtx;
-    MeshFace *faces;
 
     vertCount = 0;
 
-    for (i = 0; i < count; i++)
+    for (s32 i = 0; i < count; i++)
     {
         vertCount = mesh_add_vertex(verts, tris[i].v[0], vertCount);
         vertCount = mesh_add_vertex(verts, tris[i].v[1], vertCount);
@@ -228,11 +217,11 @@ SpinMesh *spin_mesh_build(SpinMesh *list, SpinMesh *parent, MeshTri *tris, s32 c
         mesh->next = NULL;
     }
 
-    vtx = mesh->verts;
+    MeshVertex *vtx = mesh->verts;
     for (j = 0; j < vertCount; j++)
         vtx[j].src = verts[j];
 
-    faces = (MeshFace *)&vtx[vertCount];
+    MeshFace *faces = (MeshFace *)&vtx[vertCount];
     u8 halfWidths[4] = { 7, 15, 31, 63 };
 
     for (j = 0; j < count; j++)
@@ -255,18 +244,13 @@ SpinMesh *spin_mesh_build(SpinMesh *list, SpinMesh *parent, MeshTri *tris, s32 c
  * an affine sprite with matrix n and up. Meshes that are too near or too far are left out. */
 OamNode *spin_mesh_emit_oam(SpinMesh *mesh, OamNode *oam, s32 n)
 {
-    Vec3 pos;
-    SpinMesh *ancestor;
-    s32 i;
-    MeshFace *face;
-    s32 count;
-
     if (gLightShadeCtx == NULL)
         return oam;
 
     for (; mesh != NULL; mesh = mesh->next)
     {
-        MeshVertex *verts;
+        SpinMesh *ancestor;
+        Vec3 pos;
 
         pos.x = mesh->x;
         pos.y = mesh->y;
@@ -320,9 +304,9 @@ OamNode *spin_mesh_emit_oam(SpinMesh *mesh, OamNode *oam, s32 n)
         if (pos.z > 4096 * ONE_PIXEL)
             continue;
 
-        verts = mesh->verts;
+        MeshVertex *verts = mesh->verts;
 
-        i = mesh->vertexCount;
+        s32 i = mesh->vertexCount;
         while (i-- > 0)
         {
             MeshVertex *v = &verts[i];
@@ -369,50 +353,32 @@ OamNode *spin_mesh_emit_oam(SpinMesh *mesh, OamNode *oam, s32 n)
             }
         }
 
-        count = mesh->faceCount;
+        s32 count = mesh->faceCount;
         i = count;
-        face = (MeshFace *)&verts[mesh->vertexCount] + count;
+        MeshFace *face = (MeshFace *)&verts[mesh->vertexCount] + count;
 
         while (i-- > 0)
         {
             Vec3 *a;
-            Vec3 *b;
-            Vec3 *c;
-            s32 x;
-            s32 y;
-            s32 bx;
-            s32 by;
-            s32 cx;
-            s32 cy;
-            s32 abX;
-            s32 abY;
-            s32 acX;
-            s32 acY;
-            s32 area;
-            s32 sizeInDepth;
-            s32 pa;
-            s32 pb;
-            s32 pc;
-            s32 pd;
             s32 pal;
 
             face--;
             a = face->v[0];
-            b = face->v[1];
-            c = face->v[2];
+            Vec3 *b = face->v[1];
+            Vec3 *c = face->v[2];
 
-            x = a->x;
-            y = a->y;
-            bx = b->x;
-            by = b->y;
-            cx = c->x;
-            cy = c->y;
+            s32 x = a->x;
+            s32 y = a->y;
+            s32 bx = b->x;
+            s32 by = b->y;
+            s32 cx = c->x;
+            s32 cy = c->y;
 
-            abX = (bx - x) / 2;
-            abY = (by - y) / 2;
-            acX = (cx - x) / 2;
-            acY = (cy - y) / 2;
-            area = (acY * abX - abY * acX) / 256 * 32;
+            s32 abX = (bx - x) / 2;
+            s32 abY = (by - y) / 2;
+            s32 acX = (cx - x) / 2;
+            s32 acY = (cy - y) / 2;
+            s32 area = (acY * abX - abY * acX) / 256 * 32;
             if (area <= 0)
                 continue; /* seen from behind */
 
@@ -424,26 +390,26 @@ OamNode *spin_mesh_emit_oam(SpinMesh *mesh, OamNode *oam, s32 n)
             if (x < -32 || y < -32 || x > SCREEN_WIDTH + 32 || y > SCREEN_HEIGHT + 32)
                 continue;
 
-            sizeInDepth = face->half * pos.z / 16;
-            pa = DIV(sizeInDepth * acY, area);
+            s32 sizeInDepth = face->half * pos.z / 16;
+            s32 pa = DIV(sizeInDepth * acY, area);
             if (pa > S16_MAX)
                 continue;
             if (pa < -S16_MAX)
                 continue;
 
-            pb = DIV(sizeInDepth * -acX, area);
+            s32 pb = DIV(sizeInDepth * -acX, area);
             if (pb > S16_MAX)
                 continue;
             if (pb < -S16_MAX)
                 continue;
 
-            pc = DIV(sizeInDepth * -abY, area);
+            s32 pc = DIV(sizeInDepth * -abY, area);
             if (pc > S16_MAX)
                 continue;
             if (pc < -S16_MAX)
                 continue;
 
-            pd = DIV(abX * sizeInDepth, area);
+            s32 pd = DIV(abX * sizeInDepth, area);
             if (pd > S16_MAX)
                 continue;
             if (pd < -S16_MAX)
@@ -530,10 +496,6 @@ static s32 light_obj_palette_for_shade(const u16 *pal, s32 shade)
     s32 slot = -1;
     s32 i;
     u16 *dst;
-    u32 factor;
-    u32 addRB;
-    u32 addG;
-    s32 n;
 
     i = gLightShadeCtx->end;
     while (i-- != gLightShadeCtx->start)
@@ -558,6 +520,10 @@ static s32 light_obj_palette_for_shade(const u16 *pal, s32 shade)
     }
     else
     {
+        u32 addG;
+        u32 addRB;
+        u32 factor;
+
         /* Mixes the colour with black or white: the shade goes from -32 (black) to 32 (white). */
         if (shade < 0)
         {
@@ -572,7 +538,7 @@ static s32 light_obj_palette_for_shade(const u16 *pal, s32 shade)
             addG = shade << 10;
         }
 
-        for (n = 0; n < 16; n++)
+        for (s32 n = 0; n < 16; n++)
         {
             u32 color = pal[n];
             u32 redBlue = color & RGB_RED_AND_BLUE;
@@ -610,9 +576,8 @@ SpinMesh *spin_mesh_remove(SpinMesh *head, SpinMesh *key)
 
     if (key == NULL)
     {
-        SpinMesh *all;
+        SpinMesh *all = head;
 
-        all = head;
         while (all != NULL)
         {
             next = all->next;

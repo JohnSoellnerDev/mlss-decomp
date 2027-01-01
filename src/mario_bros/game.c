@@ -72,12 +72,13 @@ void mb_classic_step(void)
 void mb_field_anim_step(void)
 {
     u8 style = gMb.game->fieldStyle;
-    u8 step;
-    u8 timer;
-    u8 picture;
 
     if (style != FIELD_STYLE_PIPES)
     {
+        u8 picture;
+        u8 timer;
+        u8 step;
+
         step = gMb.game->fieldAnimStep;
 
         timer = gMb.game->fieldAnimTimer;
@@ -243,10 +244,10 @@ void mb_floors_hide(void)
  * two seconds. */
 void mb_floors_blink_step(void)
 {
-    u8 timer;
-
     if (gMb.game->sceneNumber == 15 || gMb.game->sceneNumber == 22)
     {
+        u8 timer;
+
         timer = gMb.game->floorTimer;
         timer++;
         if ((s8)timer < 0)

@@ -246,10 +246,11 @@ void mb_battle_next_round(void)
 {
     struct MbBattleResult *result = gMb.game->result;
     u8 wins = 0;
-    u8 i;
 
     if (gMb.game->winners != 0)
     {
+        u8 i;
+
         mb_draw_stage_title(25, 88, result->titleY);
 
         for (i = 0; i <= gMb.game->playerMax; i++)

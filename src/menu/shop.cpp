@@ -174,10 +174,8 @@ void ShopMenu::run()
     {
     case SHOP_BUILD_LISTS:
     {
-        s32 stop;
         s32 last;
         s32 k;
-        s32 j;
 
         gSys.palMask = 0;
         redraw = 0;
@@ -222,7 +220,9 @@ void ShopMenu::run()
         }
         else
         {
-            stop = -1;
+            s32 j;
+            s32 stop = -1;
+
             last = stop;
             const s16 *goods[4] = { gShopGoods0, gShopGoods1, gShopGoods2, gShopGoods3 };
 
@@ -416,10 +416,9 @@ void ShopMenu::run()
 
     case SHOP_LOAD_MAPS:
     {
-        s32 i;
         u8 ids[9] = { 52, 53, 54, 55, 56, 57, 58, 59, 60 };
 
-        for (i = 0; i < 9; i++)
+        for (s32 i = 0; i < 9; i++)
         {
             packed = menu_gfx_get(ids[i], NULL);
             maps[i] = vramEnd;
@@ -574,7 +573,6 @@ void ShopMenu::run()
                 u8 counts[2] = { 46, 44 };
                 u8 *owned[2];
                 u8 *slots[2];
-                u8 *carried;
                 s32 k;
 
                 owned[0] = gParty->pantsCount;
@@ -600,7 +598,7 @@ void ShopMenu::run()
                 redrawStep = 1;
                 handState = HAND_ARRIVES;
 
-                carried = owned[gearList & 0x7F] + (entries[pick & 0x7F] & 0x7F);
+                u8 *carried = owned[gearList & 0x7F] + (entries[pick & 0x7F] & 0x7F);
                 if (*carried == ITEM_NEVER_HAD)
                 {
                     *carried = 1;
@@ -689,10 +687,8 @@ u8 ShopMenu::sell_input()
     {
         if (keySettings->pressed & A_BUTTON)
         {
-            u16 *lists[3];
             s32 total;
             s32 list;
-            s32 i;
 
             total = count;
             list = 0;
@@ -741,11 +737,13 @@ u8 ShopMenu::sell_input()
 
             if (list != 0)
             {
+                u16 *lists[3];
+
                 lists[0] = &itemCount;
                 lists[1] = &pantsCount;
                 lists[2] = &badgeCount;
 
-                for (i = pick & 0x7F; i < count - 1; i++)
+                for (s32 i = pick & 0x7F; i < count - 1; i++)
                 {
                     entries[i] = entries[i + 1];
                     basePrices[i] = basePrices[i + 1];
@@ -976,7 +974,6 @@ u8 ShopMenu::buy_input()
     {
         u16 price = prices[pick];
         u16 most = DIV(gParty->coins, price);
-        u8 owned;
 
         if (gParty->items[entries[pick & 0x7F] & 0x7F] != MAX_ITEMS && price <= gParty->coins)
         {
@@ -986,6 +983,8 @@ u8 ShopMenu::buy_input()
 
             if (gParty->items[entries[pick & 0x7F] & 0x7F] != ITEM_NEVER_HAD)
             {
+                u8 owned;
+
                 owned = gParty->items[entries[pick & 0x7F] & 0x7F];
                 if (owned + most > MAX_ITEMS)
                     most = MAX_ITEMS - owned;
@@ -1515,16 +1514,13 @@ void ShopMenu::make_sprites()
  * what the bros already have, the amount and the stats of a bro. Returns the next free OAM entry. */
 u16 *ShopMenu::draw(u16 *oam)
 {
-    u8 *carried[2];
-    u16 tile;
     u16 rowTile;
     s32 listRow;
-    u16 tailTile;
-    u32 carriedCount;
-    s32 i;
 
     if (handState == HAND_FLIES)
     {
+        u16 tile;
+
         if (buying != 0)
         {
             if (shop & 1)
@@ -1656,7 +1652,7 @@ u16 *ShopMenu::draw(u16 *oam)
 
     if ((buying == 0 || ((shop & 1) == 0) || (gearList & GEAR_LIST_OPEN)) && this->count > 6)
     {
-        for (i = 0; i < 2; i++)
+        for (s32 i = 0; i < 2; i++)
         {
             oam = draw_sprite(oam, 80, i * 72 + ((gearList & GEAR_LIST_OPEN) ? 0 : 16), 0, OAM_SHAPE_SQUARE,
                               0, TILE_LIST_ARROW, 0, 2, 0, i);
@@ -1809,7 +1805,7 @@ u16 *ShopMenu::draw(u16 *oam)
                 /* Both bros wear it: two markers; one bro: one marker. */
                 if (wornBy == 3)
                 {
-                    for (i = 0; i < 2; i++)
+                    for (s32 i = 0; i < 2; i++)
                         oam = draw_sprite(oam, 14 + i * 6, listRow * 11 + 8, 0, OAM_SHAPE_SQUARE, 0,
                                           TILE_WORN_BY_MARIO + i, 2, 2, 0, 0);
                 }
@@ -1866,10 +1862,10 @@ u16 *ShopMenu::draw(u16 *oam)
     {
         if (shop & 1)
         {
-            u8 *count;
-
             if (gearList & GEAR_LIST_OPEN)
             {
+                u8 *carried[2];
+
                 carried[0] = gParty->pantsCount;
                 carried[1] = gParty->badgeCount;
 
@@ -1880,7 +1876,7 @@ u16 *ShopMenu::draw(u16 *oam)
                                       TILE_PANTS + gPantsTable[entries[pick & 0x7F] & 0x7F].wearers, 2, 2, 0,
                                       0);
 
-                count = &carried[gearList & 0x7F][entries[pick & 0x7F] & 0x7F];
+                u8 *count = &carried[gearList & 0x7F][entries[pick & 0x7F] & 0x7F];
                 if (*count == ITEM_NEVER_HAD)
                 {
                     oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1, 0, oam, 192, 48, 2, -1, -1);
@@ -1911,6 +1907,8 @@ u16 *ShopMenu::draw(u16 *oam)
     }
     else
     {
+        u16 tailTile;
+        u32 carriedCount;
         u8 item = entries[pick & 0x7F] & 0x7F;
 
         if ((pick & 0x7F) < itemCount)
@@ -1942,9 +1940,7 @@ u16 *ShopMenu::draw(u16 *oam)
 
             if (amountMax > 1)
             {
-                s32 n;
-
-                for (n = 0; n < 2; n++)
+                for (s32 n = 0; n < 2; n++)
                 {
                     oam = draw_sprite(oam, 164, 100 + n * 19, 0, OAM_SHAPE_SQUARE, 0, TILE_LIST_ARROW, 0, 2,
                                       0, n);
@@ -2386,11 +2382,8 @@ void ShopMenu::texts_step()
 u16 ShopMenu::get_price(u16 price, u8 rateClass, u8 wearers, u8 selling)
 {
     u16 stache;
-    u32 value;
     u32 steps;
     s32 tier;
-    s32 prevLimit;
-    BroStats *hero;
 
     if (wearers == WEARERS_BOTH)
     {
@@ -2398,7 +2391,8 @@ u16 ShopMenu::get_price(u16 price, u8 rateClass, u8 wearers, u8 selling)
     }
     else
     {
-        hero = gParty->bros;
+        BroStats *hero = gParty->bros;
+
         hero += wearers >> 1;
         stache = hero->stache;
     }
@@ -2425,10 +2419,12 @@ u16 ShopMenu::get_price(u16 price, u8 rateClass, u8 wearers, u8 selling)
     }
 
     stache -= gPriceRateStache[rateClass];
-    value = gPriceRateStart[rateClass] * ONE_PIXEL;
+    u32 value = gPriceRateStart[rateClass] * ONE_PIXEL;
 
     for (tier = 0; tier < 5; tier++)
     {
+        s32 prevLimit;
+
         if (tier != 0)
             prevLimit = gPriceRateLimits[rateClass][tier - 1];
         else

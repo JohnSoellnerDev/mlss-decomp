@@ -38,6 +38,7 @@ static void fire_bros_light(Actor *self);
 static void fire_bros_get_ready(Actor *self);
 static void fire_bros_load(Actor *self);
 static void fire_bros_unloaded_hop(Actor *self);
+
 static void fire_bros_unloaded_catch(Actor *self);
 static void fire_bros_unloaded_burn(Actor *self);
 static void fire_bros_unloaded_run(Actor *self);
@@ -46,6 +47,7 @@ static void fire_bros_unloaded_stop(Actor *self);
 static void fire_bros_unloaded_return(Actor *self);
 static void fire_bros_throw(Actor *self);
 static void fire_bros_strike(Actor *self);
+
 static void fire_bros_missed_burn(Actor *self);
 static void fire_bros_missed_run(Actor *self);
 static void fire_bros_missed_hit(Actor *self);
@@ -54,6 +56,7 @@ static void fire_bros_missed_return(Actor *self);
 static void fire_bros_ball_swing(Actor *self);
 static void fire_bros_ball_launch(Actor *self);
 static void fire_bros_ball_fly(Actor *self);
+
 static void fire_adv_ball_reach_mario(Actor *self);
 static void fire_adv_ball_join(Actor *self);
 static void fire_adv_ball_rest(Actor *self);
@@ -62,6 +65,7 @@ static void fire_adv_ball_rest_wait(Actor *self);
 static void fire_adv_start(Actor *self);
 static void fire_adv_land(Actor *self);
 static void fire_adv_throw(Actor *self);
+
 static void fire_adv_strike(Actor *self);
 static void fire_adv_missed_burn(Actor *self);
 static void fire_adv_missed_fall(Actor *self);
@@ -72,6 +76,7 @@ static void fire_adv_missed_ball_end(Actor *self);
 static void fire_adv_ball_swing(Actor *self);
 static void fire_adv_ball_launch(Actor *self);
 static void fire_adv_ball_fly(Actor *self);
+
 static void fire_bros_ball_end(Actor *self);
 static void fire_adv_jump_on_luigi(Actor *self);
 static void fire_adv_jump_to_ball(Actor *self);
@@ -80,6 +85,7 @@ static void fire_adv_weak_hang(Actor *self);
 static void fire_adv_weak_fall(Actor *self);
 static void fire_adv_weak_return(Actor *self);
 static void fire_adv_weak_ball_drop(Actor *self);
+
 static void fire_adv_weak_ball_bounce(Actor *self);
 static void fire_adv_weak_ball_hit(Actor *self);
 static void fire_adv_good_strike(Actor *self);
@@ -93,14 +99,11 @@ static void fire_adv_good_ball_hit(Actor *self);
 u32 fire_bros_start(Actor *self)
 {
     BroStats *stats = gParty->bros - (self->part->id + 1);
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
 
     self->part->damageScale = stats->jumpScale;
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
     luigi->target = target;
 
     mario->target = target;
@@ -122,17 +125,13 @@ u32 fire_bros_start(Actor *self)
 
 static void fire_bros_line_up(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-
     gWorld->brosMove = BROS_FIRE;
     gWorld->advance =
         (gParty->bros[PARTY_MARIO].hintHand & 1) + (gParty->bros[PARTY_MARIO].advancedHand & 1) * 2;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
     play_sound(SE_BRO_HURRY, -1);
 
     if (IN_PLAY(luigi))
@@ -183,7 +182,6 @@ static void fire_bros_wait_luigi(Actor *self)
 static void fire_bros_light(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    Actor *child;
 
     path_advance_flagged(mario);
 
@@ -192,7 +190,7 @@ static void fire_bros_light(Actor *self)
         play_sound(SE_SWING, -1);
         HERO_PLAY(mario, MARIO_FIRE_RAISE_HAND, SPRITE_MARIO_FIRE, ANIM_HOLD_LAST);
 
-        child = actor_spawn_child(mario, SPRITE_FLAME, NULL);
+        Actor *child = actor_spawn_child(mario, SPRITE_FLAME, NULL);
         child->noShadow = 1;
         child->ownDepth = 1;
         child->sprite->depth = mario->sprite->depth + 3;
@@ -224,18 +222,11 @@ static void fire_bros_get_ready(Actor *self)
 /* Each press of A counts, but the balls it loads get ever more expensive. */
 static void fire_bros_load(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-    s32 pressStart;
-    s32 pressEnd;
-    s32 result;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
-    pressStart = 0;
-    pressEnd = PATH_END;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    s32 pressStart = 0;
+    s32 pressEnd = PATH_END;
     path_advance_flagged(mario);
 
     if (mario->progress < pressEnd)
@@ -292,7 +283,7 @@ static void fire_bros_load(Actor *self)
         }
     }
 
-    result = mario->timing >> 12;
+    s32 result = mario->timing >> 12;
     if (result != TIMING_PENDING && mario->step_in_window(pressStart, pressEnd) && result == TIMING_HIT)
     {
         s32 n = mario->work[PRESS_HITS]++;
@@ -496,12 +487,11 @@ static void fire_bros_throw(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    Actor *child;
 
     self->target->part->staysUp = 1;
     mario->work[PRESS_SHOTS]--;
 
-    child = actor_spawn_child(mario, 0, NULL);
+    Actor *child = actor_spawn_child(mario, 0, NULL);
     child->drawDepth = mario->drawDepth + 1;
     child->pos.x += 14 * ONE_PIXEL;
     child->pos.z += 16 * ONE_PIXEL;
@@ -521,26 +511,16 @@ static void fire_bros_throw(Actor *self)
 
 static void fire_bros_strike(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-    s32 pressEnd;
-    s32 perFrame;
-    s32 slowStart;
-    s32 goOnFrom;
-    s32 pressStart;
-    s32 result;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
-    pressEnd = PATH_END;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    s32 pressEnd = PATH_END;
 
     path_step(mario->child);
-    perFrame = mario->child->motionStart;
-    slowStart = pressEnd + perFrame * -24;
-    goOnFrom = pressEnd - (perFrame * 12 - perFrame) * 2;
-    pressStart = goOnFrom;
+    s32 perFrame = mario->child->motionStart;
+    s32 slowStart = pressEnd + perFrame * -24;
+    s32 goOnFrom = pressEnd - (perFrame * 12 - perFrame) * 2;
+    s32 pressStart = goOnFrom;
     pressEnd += perFrame * -9;
     if (mario->child->progress < pressEnd)
         mario->child->arrived = 0;
@@ -600,7 +580,7 @@ static void fire_bros_strike(Actor *self)
         }
     }
 
-    result = mario->child->timing >> 12;
+    s32 result = mario->child->timing >> 12;
     if (result != TIMING_PENDING && mario->child->step_in_window(goOnFrom, pressEnd) && result == TIMING_HIT)
     {
         if (luigi->work[PRESS_STAGE] <= 1)
@@ -785,18 +765,10 @@ static void fire_bros_ball_fly(Actor *self)
 {
     s32 pressStart;
     s32 goOnFrom;
-    s32 pressEnd;
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-    s32 perFrame;
-    s32 slowStart;
-    s32 result;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
-    pressEnd = PATH_END;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    s32 pressEnd = PATH_END;
 
     path_step(self);
     mario->timer = self->timer;
@@ -805,8 +777,9 @@ static void fire_bros_ball_fly(Actor *self)
 
     if (gWorld->advance != ADVANCE_NONE)
     {
-        perFrame = mario->motionStart;
-        slowStart = perFrame * 2;
+        s32 perFrame = mario->motionStart;
+        s32 slowStart = perFrame * 2;
+
         pressStart = perFrame * 4;
         goOnFrom = pressStart;
         pressEnd = perFrame * 9;
@@ -875,7 +848,7 @@ static void fire_bros_ball_fly(Actor *self)
             }
         }
 
-        result = mario->timing >> 12;
+        s32 result = mario->timing >> 12;
         if (result != TIMING_PENDING && mario->step_in_window(goOnFrom, pressEnd) && result == TIMING_HIT)
         {
             if (IN_PLAY(self))
@@ -931,11 +904,9 @@ static void fire_bros_ball_fly(Actor *self)
 
 static void fire_adv_ball_reach_mario(Actor *self)
 {
-    Actor *mario;
-    s32 ax;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    s32 ax = mario->pos.x;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    ax = mario->pos.x;
     if (self->pos.x < ax - 8 * ONE_PIXEL ||
         (mario->pos.z + mario->ofsZ * ONE_PIXEL < self->pos.z && ax + 8 * ONE_PIXEL < self->pos.x))
     {
@@ -1026,10 +997,8 @@ static void fire_adv_ball_rest_wait(Actor *self)
 
 static void fire_adv_start(Actor *self)
 {
-    Actor *mario;
-
     gWorld->advance = ADVANCE_RUNNING;
-    mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     HERO_JUMP_TO(mario, mario->aim_x(), mario->aim_y(), 0, 20, 0x800);
 
     HERO_ACT(mario, HERO_JUMP);
@@ -1058,8 +1027,6 @@ static void fire_adv_throw(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    Actor *spawned;
-    Actor *newest;
 
     if (mario->work[PRESS_SHOTS] <= 0)
     {
@@ -1071,7 +1038,7 @@ static void fire_adv_throw(Actor *self)
         play_sound(SE_FIRE_BALL, -1);
         mario->work[PRESS_SHOTS]--;
 
-        spawned = actor_spawn_child(mario, SPRITE_FLAME, NULL);
+        Actor *spawned = actor_spawn_child(mario, SPRITE_FLAME, NULL);
         spawned->pos.x += 14 * ONE_PIXEL;
         spawned->pos.z += 16 * ONE_PIXEL;
         spawned->noShadow = 0;
@@ -1083,7 +1050,7 @@ static void fire_adv_throw(Actor *self)
         self->sprite->flipX = 0;
         HERO_PLAY(luigi, HAMMER_POSE_RAISE, SPRITE_LUIGI_DODGE_HAMMER, ANIM_HOLD_LAST);
 
-        newest = mario->child;
+        Actor *newest = mario->child;
         if (IN_PLAY(newest))
         {
             path_set_end(newest, luigi->aim_x() + 6, luigi->aim_y(), 12, -1);
@@ -1099,26 +1066,16 @@ static void fire_adv_throw(Actor *self)
 
 static void fire_adv_strike(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-    s32 pressEnd;
-    s32 perFrame;
-    s32 slowStart;
-    s32 goOnFrom;
-    s32 pressStart;
-    s32 result;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
-    pressEnd = PATH_END;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    s32 pressEnd = PATH_END;
 
     path_step(mario->child);
-    perFrame = mario->child->motionStart;
-    slowStart = pressEnd + perFrame * -24;
-    goOnFrom = pressEnd - (perFrame * 12 - perFrame) * 2;
-    pressStart = goOnFrom;
+    s32 perFrame = mario->child->motionStart;
+    s32 slowStart = pressEnd + perFrame * -24;
+    s32 goOnFrom = pressEnd - (perFrame * 12 - perFrame) * 2;
+    s32 pressStart = goOnFrom;
     pressEnd += perFrame * -9;
     if (mario->child->progress < pressEnd)
         mario->child->arrived = 0;
@@ -1181,7 +1138,7 @@ static void fire_adv_strike(Actor *self)
         }
     }
 
-    result = mario->child->timing >> 12;
+    s32 result = mario->child->timing >> 12;
     if (result != TIMING_PENDING && mario->child->step_in_window(goOnFrom, pressEnd) && result == TIMING_HIT)
     {
         if (luigi->work[PRESS_STAGE] <= 1)
@@ -1256,11 +1213,9 @@ static void fire_adv_missed_fall(Actor *self)
 
 static void fire_adv_missed_return(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
     if (!mario->sprite->animDone)
         return;
     if (mario->child != NULL)
@@ -1364,30 +1319,20 @@ static void fire_adv_ball_launch(Actor *self)
 
 static void fire_adv_ball_fly(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-    s32 pressStart;
-    s32 goOnFrom;
-    s32 pressEnd;
-    s32 perFrame;
-    s32 slowStart;
-    s32 result;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     path_step(self);
     mario->timer = self->timer;
     mario->motionStart = self->motionStart;
     mario->progress = self->progress;
 
-    perFrame = mario->motionStart;
-    slowStart = perFrame * 2;
-    pressStart = perFrame * 4;
-    goOnFrom = pressStart;
-    pressEnd = perFrame * 9;
+    s32 perFrame = mario->motionStart;
+    s32 slowStart = perFrame * 2;
+    s32 pressStart = perFrame * 4;
+    s32 goOnFrom = pressStart;
+    s32 pressEnd = perFrame * 9;
     if (mario->progress < pressEnd)
         mario->arrived = 0;
 
@@ -1452,7 +1397,7 @@ static void fire_adv_ball_fly(Actor *self)
         }
     }
 
-    result = mario->timing >> 12;
+    s32 result = mario->timing >> 12;
     if (result != TIMING_PENDING && mario->step_in_window(goOnFrom, pressEnd) && result == TIMING_HIT)
     {
         if (IN_PLAY(self))
@@ -1516,16 +1461,12 @@ static void fire_adv_jump_on_luigi(Actor *self)
 
 static void fire_adv_jump_to_ball(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    s32 squashHeight;
-    s32 zA;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
     path_step(mario);
-    squashHeight = luigi->ofsZ - 4;
-    zA = mario->pos.z;
+    s32 squashHeight = luigi->ofsZ - 4;
+    s32 zA = mario->pos.z;
     if (zA < mario->baseZ && zA < luigi->pos.z + squashHeight * ONE_PIXEL)
         luigi->sprite->scaleY = DIV(zA, squashHeight);
 
@@ -1544,18 +1485,10 @@ static void fire_adv_jump_to_ball(Actor *self)
 
 static void fire_adv_final_swing(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-    Actor *child;
-    s32 pressStart;
-    s32 perFrame;
-    s32 slowStart;
-    s32 pressEnd;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
     path_step(mario);
 
     if (luigi->sprite->scaleY < 0x100)
@@ -1565,10 +1498,10 @@ static void fire_adv_final_swing(Actor *self)
             luigi->sprite->scaleY = 0x100;
     }
 
-    perFrame = mario->motionStart;
-    slowStart = -(perFrame << 2) + PATH_END;
-    pressStart = PATH_END;
-    pressEnd = pressStart + perFrame * 8;
+    s32 perFrame = mario->motionStart;
+    s32 slowStart = -(perFrame << 2) + PATH_END;
+    s32 pressStart = PATH_END;
+    s32 pressEnd = pressStart + perFrame * 8;
     if (mario->progress < pressEnd)
         mario->arrived = 0;
 
@@ -1652,7 +1585,7 @@ static void fire_adv_final_swing(Actor *self)
         return;
 
     play_sound(SE_WIND_UP, -1);
-    child = mario->child;
+    Actor *child = mario->child;
     if (IN_PLAY(child))
         child->state = fire_adv_weak_ball_drop;
 
@@ -1662,9 +1595,8 @@ static void fire_adv_final_swing(Actor *self)
 
 static void fire_adv_weak_hang(Actor *self)
 {
-    Actor *mario;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
     if (mario->sprite->animDone)
     {
         if (IN_PLAY(mario))
@@ -1680,9 +1612,8 @@ static void fire_adv_weak_hang(Actor *self)
 
 static void fire_adv_weak_fall(Actor *self)
 {
-    Actor *mario;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
     path_accel_step(mario);
 
     if (mario->arrived)
@@ -1697,11 +1628,8 @@ static void fire_adv_weak_fall(Actor *self)
 
 static void fire_adv_weak_return(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (mario->sprite->animDone)
     {
@@ -1719,14 +1647,12 @@ static void fire_adv_weak_return(Actor *self)
 /* The ball bounces on the ground halfway to the target. */
 static void fire_adv_weak_ball_drop(Actor *self)
 {
-    s32 midX;
-    Actor *target;
-
-    target = self->target;
+    Actor *target = self->target;
 
     if (IN_PLAY(self))
     {
-        midX = ((target->baseX + self->baseX) / ONE_PIXEL + target->ofsX) / 2;
+        s32 midX = ((target->baseX + self->baseX) / ONE_PIXEL + target->ofsX) / 2;
+
         path_set_end(self, midX, ((target->baseY + self->baseY) / ONE_PIXEL + target->ofsY) / 2, 0, -1);
         self->set_peak(self->baseZ / ONE_PIXEL + 2);
         path_set_jump_speed(self, 0x300);
@@ -1747,11 +1673,9 @@ static void fire_adv_weak_ball_bounce(Actor *self)
 
         if (IN_PLAY(self))
         {
-            s32 clearance;
-
             path_set_end(self, ((target->baseX + self->baseX) / ONE_PIXEL + target->ofsX) / 2,
                          ((target->baseY + self->baseY) / ONE_PIXEL + target->ofsY) / 2, 0, -1);
-            clearance = (80 - (target->pos.z / ONE_PIXEL + target->ofsZ)) / 2;
+            s32 clearance = (80 - (target->pos.z / ONE_PIXEL + target->ofsZ)) / 2;
             self->jump_over(target, clearance);
             path_set_jump_speed(self, 0x500);
         }
@@ -1762,9 +1686,8 @@ static void fire_adv_weak_ball_bounce(Actor *self)
 
 static void fire_adv_weak_ball_hit(Actor *self)
 {
-    Actor *target;
+    Actor *target = self->target;
 
-    target = self->target;
     path_step(self);
 
     if (self->arrived)
@@ -1803,12 +1726,10 @@ static void fire_adv_weak_ball_hit(Actor *self)
 
 static void fire_adv_good_strike(Actor *self)
 {
-    Actor *mario;
-    Actor *childBody;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
     play_sound(SE_ENEMY_SHOOT, -1);
-    childBody = mario->child;
+    Actor *childBody = mario->child;
     if (IN_PLAY(childBody))
         childBody->state = fire_adv_good_ball_launch;
 
@@ -1818,9 +1739,8 @@ static void fire_adv_good_strike(Actor *self)
 
 static void fire_adv_good_hang(Actor *self)
 {
-    Actor *mario;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
     if (mario->sprite->animDone)
     {
         if (IN_PLAY(mario))
@@ -1836,9 +1756,8 @@ static void fire_adv_good_hang(Actor *self)
 
 static void fire_adv_good_fall(Actor *self)
 {
-    Actor *mario;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
     path_accel_step(mario);
 
     if (mario->arrived)
@@ -1853,11 +1772,8 @@ static void fire_adv_good_fall(Actor *self)
 
 static void fire_adv_good_return(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (mario->sprite->animDone)
     {
@@ -1920,9 +1836,8 @@ static void fire_adv_good_ball_launch(Actor *self)
 
 static void fire_adv_good_ball_hit(Actor *self)
 {
-    Actor *target;
+    Actor *target = self->target;
 
-    target = self->target;
     path_accel_step(self);
 
     if (self->arrived)

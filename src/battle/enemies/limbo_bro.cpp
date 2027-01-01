@@ -69,6 +69,7 @@ static void limbo_bro_light_fall(Actor *obj);
 static void limbo_bro_light_lie(Actor *obj);
 static void limbo_bro_light_get_up(Actor *obj);
 static void limbo_bro_light_arrive(Actor *obj);
+
 static void limbo_bro_light_reach_up(Actor *obj);
 static void limbo_bro_light_pull(Actor *obj);
 static void limbo_bro_ram_prepare(Actor *obj);
@@ -77,6 +78,7 @@ static void limbo_bro_ram_bend(Actor *obj);
 static void limbo_bro_light_ignite(Actor *obj);
 static void limbo_bro_light_end(Actor *obj);
 static void limbo_bro_ram_fall(Actor *obj);
+
 static void limbo_bro_ram_lie(Actor *obj);
 static void limbo_bro_ram_get_up(Actor *obj);
 static void limbo_bro_ram_arrive(Actor *obj);
@@ -139,22 +141,17 @@ static void limbo_bro_light_appear(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
-        Actor *target;
-        Actor *child;
-        s32 partKind;
-        u32 fireSprite;
-
         sprite_set_action(obj, LIMBO_BRO_LOWERS_TORCH, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-        target = obj->target;
-        partKind = obj->part->id;
-        fireSprite = FX_SPRITE_PURPLE_FIREBALL;
+        Actor *target = obj->target;
+        s32 partKind = obj->part->id;
+        u32 fireSprite = FX_SPRITE_PURPLE_FIREBALL;
 
         if (partKind == ENEMY_LIMBO_BRO)
             fireSprite -= FX_SPRITE_PURPLE_FIREBALL - FX_SPRITE_FIREBALL_2;
 
-        child = actor_spawn(obj->part, fireSprite, target->pos.x / ONE_PIXEL, target->pos.y / ONE_PIXEL, 0,
-                            obj->sprite->flipX, 1);
+        Actor *child = actor_spawn(obj->part, fireSprite, target->pos.x / ONE_PIXEL,
+                                   target->pos.y / ONE_PIXEL, 0, obj->sprite->flipX, 1);
         obj->child = child;
 
         sprite_set_action(child, LIMBO_FIRE_COMES_UP, SAME_SPRITE, 0);
@@ -176,12 +173,9 @@ static void limbo_bro_light_burn(Actor *obj)
     if (!path_advance(obj))
     {
         Actor *child = obj->child;
-        ActorPart *part;
-        u32 effectId;
-        s32 kind;
+        s32 kind = obj->part->id;
+        u32 effectId = EFFECT_LIMBO_PURPLE_FIRE_OUT;
 
-        kind = obj->part->id;
-        effectId = EFFECT_LIMBO_PURPLE_FIRE_OUT;
         if (kind == ENEMY_LIMBO_BRO)
             effectId -= EFFECT_LIMBO_PURPLE_FIRE_OUT - EFFECT_LIMBO_FIRE_OUT;
 
@@ -190,7 +184,7 @@ static void limbo_bro_light_burn(Actor *obj)
         actor_release(child);
         sound_stop_song(SE_WHIRR);
 
-        part = obj->part;
+        ActorPart *part = obj->part;
         path_set_end(obj, part->homeX / ONE_PIXEL, part->homeY / ONE_PIXEL, part->homeZ / ONE_PIXEL, 0x100);
         path_set_speed(obj, 0x300);
         play_sound(SE_ENEMY_WALK, -1);
@@ -303,11 +297,9 @@ static void limbo_bro_ram_come_back(Actor *obj)
 {
     if (!path_step(obj))
     {
-        ActorPart *part;
-
         contact_list_remove(obj);
         sound_stop_song(SE_ENEMY_FIRE);
-        part = obj->part;
+        ActorPart *part = obj->part;
 
         obj->baseX = obj->pos.x = 256 * ONE_PIXEL;
         obj->baseY = obj->pos.y = part->homeY;

@@ -38,6 +38,7 @@ static void spiny_roll_approach(Actor *obj);
 static void spiny_roll_stop(Actor *obj);
 static void spiny_roll_curl_up(Actor *obj);
 static void spiny_roll_bounce_back(Actor *obj);
+
 static void spiny_roll_go_home(Actor *obj);
 static void spiny_roll_end(Actor *obj);
 static void spiny_charge_start(Actor *obj);
@@ -51,24 +52,19 @@ static void spiny_charge_end(Actor *obj);
  * that the distance is a little more than that to the hero. */
 static void spiny_roll_run(Actor *obj)
 {
-    ActorPart *ownerData;
-    s32 quarterX;
-    s32 quarterY;
-    s32 quarterH;
-    s32 quarterDist;
-    s32 span;
-
     if (--obj->timer < 0)
     {
+        s32 span;
+
         obj->targetX = obj->baseX;
         obj->targetY = obj->baseY;
         obj->targetZ = obj->baseZ;
 
-        ownerData = obj->target->part;
-        quarterX = (ownerData->homeX - obj->baseX) / 4;
-        quarterY = (ownerData->homeY - obj->baseY) / 4;
-        quarterH = (ownerData->homeZ - obj->baseZ) / 4;
-        quarterDist = gSqrt(quarterX * quarterX + quarterY * quarterY + quarterH * quarterH);
+        ActorPart *ownerData = obj->target->part;
+        s32 quarterX = (ownerData->homeX - obj->baseX) / 4;
+        s32 quarterY = (ownerData->homeY - obj->baseY) / 4;
+        s32 quarterH = (ownerData->homeZ - obj->baseZ) / 4;
+        s32 quarterDist = gSqrt(quarterX * quarterX + quarterY * quarterY + quarterH * quarterH);
         span = quarterDist * 8 + (obj->dx = 0x200);
 
         obj->dy = DIV((span >> 1) - 4 * 256 * 256, span);
@@ -80,8 +76,7 @@ static void spiny_roll_run(Actor *obj)
 
 static void spiny_roll_running(Actor *obj)
 {
-    s16 x;
-    s16 y;
+    s16 x, y;
     s16 h;
 
     obj->dx += obj->dy;

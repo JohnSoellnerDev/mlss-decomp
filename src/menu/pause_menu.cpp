@@ -98,8 +98,6 @@ PauseMenuView::PauseMenuView(u8 prio, const char *tag) : Task(prio, tag) {}
 /* Opens the pause menu. It changes the repeat of the keys until it is closed. */
 PauseMenu::PauseMenu(u32 prio, const char *tag, u32 mode, s32 b, u32 flag) : Task(prio, tag)
 {
-    Task *child;
-
     this->mode = mode;
     keys = &gSys.keys[1];
     savedKeyMask = gSys.keyMask;
@@ -112,7 +110,7 @@ PauseMenu::PauseMenu(u32 prio, const char *tag, u32 mode, s32 b, u32 flag) : Tas
 
     REG_BUF_DISPCNT = 0;
     REG_BUF_BLDCNT = 0;
-    child = new (0, "TMDR", 1) PauseMenuView(8, "TMDR");
+    Task *child = new (0, "TMDR", 1) PauseMenuView(8, "TMDR");
     this->child = child;
 
     fader = new (0, "FADE", 1) PaletteFader(8, "FADE", 8);
@@ -122,15 +120,12 @@ PauseMenu::PauseMenu(u32 prio, const char *tag, u32 mode, s32 b, u32 flag) : Tas
 
 PauseMenu::~PauseMenu()
 {
-    s32 j;
-    s32 i;
-
     REG_BUF_DISPCNT = 0;
     REG_BUF_WININ = 0;
     REG_BUF_WINOUT = 0;
     REG_BUF_BLDCNT = 0;
 
-    for (i = 10; i >= 0; i--)
+    for (s32 i = 10; i >= 0; i--)
     {
         delete[] pageMaps[i];
     }
@@ -141,7 +136,7 @@ PauseMenu::~PauseMenu()
     delete script;
     sprites_free();
 
-    for (j = 1; j >= 0; j--)
+    for (s32 j = 1; j >= 0; j--)
     {
         delete[] labelGfx[j];
     }
@@ -175,19 +170,17 @@ void PauseMenu::run()
         for (i = 0; i < SCREEN_HEIGHT; i++)
         {
             u16 dy = i;
-            s32 halfWidth;
-            u16 win;
 
             if (dy <= 46)
                 dy = 46 - dy;
             else
                 dy -= 46;
 
-            halfWidth = 0;
+            s32 halfWidth = 0;
             if (dy < 30)
                 halfWidth = gSqrt(841 - dy * dy);
 
-            win = 0;
+            u16 win = 0;
             if (halfWidth < 40)
                 win = ((40 - halfWidth) << 8) | (40 + halfWidth);
             gCircleWindowNext[i] = win;
@@ -270,10 +263,6 @@ void PauseMenu::run()
         if (test_flag(gGameVars->roomFlags, NULL, FLAG_MAP) && mode == PAUSE_MODE_PLAYER)
         {
             u32 **fonts = get_font(1);
-            u8 *text;
-            s32 n;
-            s32 c;
-            s32 font;
 
             area[room->leader] = gAreaEntryTable[room->room].layout;
 
@@ -288,8 +277,10 @@ void PauseMenu::run()
             }
             else
             {
-                for (n = 0; n < 2; n++)
+                for (s32 n = 0; n < 2; n++)
                 {
+                    u8 *text;
+
                     labelWidth[n] = 0;
 
                     if (n != 0)
@@ -323,12 +314,14 @@ void PauseMenu::run()
 
                     while (*text != 0)
                     {
+                        s32 c;
+
                         do
                         {
                             c = *text++;
                         } while (c == TEXT_COMMAND);
 
-                        font = 0xFF - c;
+                        s32 font = 0xFF - c;
                         if (font == GLYPH_SET_NONE)
                             break;
 
@@ -353,13 +346,11 @@ void PauseMenu::run()
                     }
                     else
                     {
-                        u8 *dst;
-
                         labelWidth[n] = ((labelWidth[n] + 7) & ~7) + 8;
 
                         /* the tiles start at the next 0x20 boundary of the block */
                         labelGfx[n] = new (1, "MMPP", 1) u8[labelWidth[n] * 8 + 32];
-                        dst = (u8 *)(((u32)labelGfx[n] + 31) & ~31);
+                        u8 *dst = (u8 *)(((u32)labelGfx[n] + 31) & ~31);
 
                         if (n != 0)
                         {
@@ -521,10 +512,8 @@ void PauseMenu::run()
     case PAUSE_LOAD_MAPS:
     {
         s32 i;
-        s32 k;
         u8 ids[16] = { 21, 22, 23, 24, 25, 26, 33, 34, 35, 36, 27, 28, 29, 30, 31, 32 };
-
-        k = 0;
+        s32 k = 0;
 
         for (i = 0; i <= 2; i++)
         {
@@ -760,7 +749,6 @@ u8 PauseMenu::input()
             if (!spline->step(&iconX, &iconY))
             {
                 u8 *rows[3];
-                u32 row;
 
                 rows[0] = pants;
                 rows[1] = badges;
@@ -770,7 +758,7 @@ u8 PauseMenu::input()
                 sprite_turn_on(badge);
                 badge->endMode = ANIM_VANISH;
 
-                row = gearList & 0x7F;
+                u32 row = gearList & 0x7F;
                 gear_equip(row, rows[row][gearCursor], gearBro, 0);
                 gearSwap = 2;
                 redraw = PAUSE_REDRAW_TEXTS;
@@ -1066,7 +1054,6 @@ u8 PauseMenu::items_input()
 {
     Room *room = (Room *)parent;
     u32 cursorX[2] = { 172, 62 }; /* on Mario and on Luigi */
-    bool applied;
 
     if (reelMode == STAT_REEL_ROLLS)
     {
@@ -1175,8 +1162,7 @@ u8 PauseMenu::items_input()
                     gParty->bros[target].stacheBase, gParty->bros[target].maxBpBase,
                     gParty->bros[target].powBase,    gParty->bros[target].defBase,
                 };
-
-                applied = false;
+                bool applied = false;
 
                 if (gItemTable[items[itemPick[itemList] & 0x7F]].kind == ITEM_KIND_RAISE_CHOSEN)
                 {
@@ -1610,12 +1596,8 @@ u8 PauseMenu::items_input()
  * bro. */
 u8 PauseMenu::gear_input()
 {
-    Room *room;
-    u8 *tables[3];
-    u8 mode;
-
-    room = (Room *)parent;
-    mode = gearState;
+    Room *room = (Room *)parent;
+    u8 mode = gearState;
 
     if (mode != 0)
     {
@@ -1679,6 +1661,7 @@ u8 PauseMenu::gear_input()
         {
             if (keys->pressed & A_BUTTON)
             {
+                u8 *tables[3];
                 u8 cat;
 
                 tables[0] = pants;
@@ -1725,14 +1708,13 @@ u8 PauseMenu::gear_input()
             else if (keys->fired & DPAD_UP)
             {
                 u8 row = gearCursor;
-                u8 count;
 
                 if (row == gearCount[gearList & 0x7F] - 1)
                     gearCursor = 0;
                 else
                     gearCursor = row + 1;
 
-                count = gearCount[gearList & 0x7F];
+                u8 count = gearCount[gearList & 0x7F];
                 if (count <= 6 && gearCursor == 0)
                     gearRow = count - 1;
                 else if (gearRow != 0)
@@ -1904,9 +1886,7 @@ u8 PauseMenu::gear_input()
 /* The status page: B closes it, L and R turn to the other bro. */
 u32 PauseMenu::status_input()
 {
-    Room *room;
-
-    room = (Room *)parent;
+    Room *room = (Room *)parent;
 
     if (statusState != 0)
     {
@@ -2022,22 +2002,18 @@ u32 PauseMenu::status_input()
 /* The map page: B closes it, A shows and hides the names of the places. */
 s32 PauseMenu::map_input()
 {
-    s32 j;
-    Sprite **eggs;
-    s32 i;
-
     if (keys->pressed & B_BUTTON)
     {
-        eggs = neonEggs;
+        Sprite **eggs = neonEggs;
 
         /* Through marks, mark, starPieces and the first two of neonEggs, which lie one after the other. */
-        for (i = 0; i < 9; i++)
+        for (s32 i = 0; i < 9; i++)
         {
             if (marks[i] != NULL)
                 sprite_turn_off(marks[i]);
         }
 
-        for (j = 0; j < 5; j++)
+        for (s32 j = 0; j < 5; j++)
         {
             if (eggs[j + 2] != NULL)
                 sprite_turn_off(eggs[j + 2]);
@@ -2104,11 +2080,8 @@ s32 PauseMenu::map_input()
  * stands on the map: the bros, the goal, the missing pieces of the Beanstar and neon eggs. */
 void PauseMenu::create_sprites()
 {
-    Room *room;
-    s32 i;
-    s32 k;
+    Room *room = (Room *)parent;
 
-    room = (Room *)parent;
     obj_palettes_load(5, PALETTES_PAUSE_MENU, 0, 0, 0, &slotMask, -1);
     cursor = sprite_new(5, SPRITE_PAUSE_MENU, 1, -1, -1, -1, -1);
     sprite_set_anim(cursor, 0, -1, NULL, 0);
@@ -2188,7 +2161,7 @@ void PauseMenu::create_sprites()
     {
         obj_palettes_load(7, PALETTES_MAP_BROS, 0, 0, 0, &slotMask, -1);
 
-        for (i = 0; i < 2; i++)
+        for (s32 i = 0; i < 2; i++)
         {
             marks[i] = sprite_new(7, SPRITE_MAP_BRO, 1, -1, -1, -1, -1);
 
@@ -2374,7 +2347,7 @@ void PauseMenu::create_sprites()
         item->unpackNow = 0;
     }
 
-    for (k = 0; k < 2; k++)
+    for (s32 k = 0; k < 2; k++)
     {
         if (gPartySpriteRecs[k].spriteId == 0 || (!room->together && !room->switching && room->leader != k))
         {
@@ -2446,20 +2419,12 @@ u16 *PauseMenu::overview_draw(u16 *oam)
 {
     u16 tiles[2] = { gPartySpriteRecs[0].otherFace ? 624 : 272, gPartySpriteRecs[1].otherFace ? 624 : 272 };
     u8 pals[2] = { gPartySpriteRecs[0].otherFace ? 7 : 6, gPartySpriteRecs[1].otherFace ? 7 : 6 };
-    u32 frames;
-    s32 time;
-    s32 value;
-    s32 i;
-    u32 digitX;
-    s32 row;
-    s32 item;
-    s32 nextItem;
 
     if (waveFlag != 0)
         oam = draw_bro_levels(oam);
     oam = draw_number_sprites(NUMBER_RIGHT, gParty->coins, oam, 108, 8, 4, -1, 7);
 
-    frames = gSys.playTime;
+    u32 frames = gSys.playTime;
     if (frames > MAX_PLAY_TIME)
     {
         oam = draw_number_sprites(NUMBER_FONT_2, 99, oam, 158, 8, 2, -1, 6);
@@ -2467,14 +2432,14 @@ u16 *PauseMenu::overview_draw(u16 *oam)
     }
     else
     {
-        time = DIV(frames, 60);
+        s32 time = DIV(frames, 60);
 
-        for (i = 0; i <= 1; i++)
+        for (s32 i = 0; i <= 1; i++)
         {
-            digitX = 172;
+            u32 digitX = 172;
 
             time /= 60;
-            value = MOD(time, i != 0 ? 99 : 60); /* BUG: 99 hours are shown as 0 (100 was meant) */
+            s32 value = MOD(time, i != 0 ? 99 : 60); /* BUG: 99 hours are shown as 0 (100 was meant) */
             if (DIV(value, 10) == 0)
             {
                 oam = draw_number_sprites(NUMBER_FONT_2, 0, oam, 172 - i * 14, 8, 1, -1, -1);
@@ -2494,9 +2459,11 @@ u16 *PauseMenu::overview_draw(u16 *oam)
     oam = draw_sprite(oam, 114, 103, 0, OAM_SHAPE_SQUARE, 2, 404, 2, 4, 0, 0);
     oam = draw_sprite(oam, 114, 135, 0, OAM_SHAPE_WIDE, 1, 420, 2, 4, 0, 0);
 
-    row = 0;
-    for (item = 0; item < rowCount; item++, row++)
+    s32 row = 0;
+    for (s32 item = 0; item < rowCount; item++, row++)
     {
+        s32 nextItem;
+
         if (item == 0 && !test_flag(gGameVars->roomFlags, NULL, FLAG_MAP))
             row++;
 
@@ -2542,15 +2509,12 @@ u16 *PauseMenu::items_draw(u16 *oam)
     s32 idx;
     s32 i;
     s32 bro;
-
     u8 palettes[2] = { gPartySpriteRecs[0].otherFace != 0 ? 7 : 6,
                        gPartySpriteRecs[1].otherFace != 0 ? 7 : 6 };
 
     if (itemCount[itemList] > 6)
     {
-        s32 n;
-
-        for (n = 0; n < 2; n++)
+        for (s32 n = 0; n < 2; n++)
             oam = draw_sprite(oam, 124, n * 73, 0, OAM_SHAPE_SQUARE, 0, TILE_LIST_ARROW, 0, 2, 0, n);
     }
 
@@ -2665,9 +2629,7 @@ u16 *PauseMenu::items_draw(u16 *oam)
 /* Draws the names of the numbers on the items page: HP and BP, or for an item that raises a stat its name. */
 u16 *PauseMenu::items_draw_labels(u16 *oam)
 {
-    s32 i;
-
-    for (i = 0; i < 2; i++)
+    for (s32 i = 0; i < 2; i++)
     {
         u16 tiles[6] = {
             160, 192, 200, 168, 176, 184
@@ -2705,8 +2667,7 @@ u16 *PauseMenu::gear_draw(u16 *oam)
     u8 worn[3] = { gParty->bros[gearBro].gear[WORN_PANTS], gParty->bros[gearBro].gear[WORN_BADGE],
                    gParty->bros[gearBro].gear[WORN_ACCESSORY] };
     u8 *lists[3] = { pants, badges, accessories };
-    u8 stat1;
-    u8 stat2;
+    u8 stat1, stat2;
     s32 row;
     u16 rowTile;
     u16 iconTile;
@@ -3006,24 +2967,21 @@ u16 *PauseMenu::status_draw(u16 *oam)
 /* Draws the names of the two areas on the map. Their letters were unpacked to the end of the sprite tiles. */
 u16 *PauseMenu::map_draw_labels(u16 *oam)
 {
-    s32 block;
-    s32 row;
-    s32 col;
-    u16 base;
-
     if (mapNames != 0 && mapNames != NO_MAP)
     {
-        for (block = 0; block < 2; block++)
+        for (s32 block = 0; block < 2; block++)
         {
+            u16 base;
+
             if (labelWidth[block] == 0 && labelGfx[block] == NULL)
                 continue;
 
             base = block != 0 ? 1024 - (labelWidth[0] >> 3) * 2 - (labelWidth[1] >> 3) * 2
                               : 1024 - (labelWidth[0] >> 3) * 2;
 
-            for (row = 0; row < 2; row++)
+            for (s32 row = 0; row < 2; row++)
             {
-                for (col = 0; col < labelWidth[block] >> 3; col++)
+                for (s32 col = 0; col < labelWidth[block] >> 3; col++)
                 {
                     oam = draw_sprite(oam, col * 8 + labelX[block], labelY[block] + row * 8, 0,
                                       OAM_SHAPE_SQUARE, 0, (base + row * (labelWidth[block] >> 3) + col), 0,
@@ -3197,9 +3155,7 @@ static void pause_circle_window_vblank(void)
 /* Draws the levels of the bros on the overview. */
 u16 *PauseMenu::draw_bro_levels(u16 *oam)
 {
-    s32 i;
-
-    for (i = 0; i < 2; i++)
+    for (s32 i = 0; i < 2; i++)
         oam = draw_number_sprites(NUMBER_CENTERED, gParty->bros[i].level, oam, 168 - i * 96, 56, 2, -1, -1);
     return oam;
 }
@@ -3209,11 +3165,10 @@ u16 *PauseMenu::draw_bro_levels(u16 *oam)
 void PauseMenu::window_v_follow(s16 value, u8 index)
 {
     s32 absValue = value;
-    u16 magnitude;
 
     if (value < 0)
         absValue = -value;
-    magnitude = absValue;
+    u16 magnitude = absValue;
 
     if (value <= 0)
         (&REG_BUF_WIN0V)[index] = magnitude;
@@ -3507,14 +3462,13 @@ void PauseMenu::texts_redraw()
         if (redraw == PAUSE_REDRAW_TEXTS)
         {
             s32 idx = (itemPick[itemList] & 0x7F) - itemRow[itemList];
-            u8 y;
             s32 row;
             u8 *lang;
 
             if (idx < 0)
                 idx = itemCount[itemList] + (itemPick[itemList] & 0x7F) - itemRow[itemList];
 
-            y = 6;
+            u8 y = 6;
 
             if (redrawStep == 1)
             {
@@ -3757,7 +3711,6 @@ void PauseMenu::texts_redraw()
                     s32 idx;
                     s32 row;
                     u8 *lang;
-                    u8 id;
 
                     if (gearCursor + gearRow < gearCount[gearList & 0x7F])
                         idx = gearCursor + gearRow;
@@ -3770,6 +3723,7 @@ void PauseMenu::texts_redraw()
                     for (row = 0, lang = &gSys.lang;
                          row < (gearCount[gearList & 0x7F] > 5 ? 6 : gearCount[gearList & 0x7F]); row++)
                     {
+                        u8 id;
                         s32 pal = TEXT_NORMAL;
 
                         if ((gearList & 0x7F) == GEAR_PANTS)
@@ -4036,12 +3990,9 @@ void PauseMenu::texts_redraw()
 u32 PauseMenu::title_wave_step()
 {
     u8 wave[20] = { 104, 100, 96, 92, 92, 92, 90, 84, 80, 70, 60, 52, 36, 16 };
-    s32 scroll_y;
+    s32 scroll_y = 224;
+    u16 win0v = (wave[pageTitle->frame] << 8) | 0xA0;
 
-    u16 win0v;
-
-    scroll_y = 224;
-    win0v = (wave[pageTitle->frame] << 8) | 0xA0;
     REG_BUF_WIN0V = win0v;
 
     if (pageTitle->frame % 5 == 0)
@@ -4071,12 +4022,6 @@ u32 PauseMenu::title_wave_step()
  * `speed` frames. */
 void PauseMenu::tween_move_to(u8 index, u32 mode, u32 relative, s32 x, s32 y, s16 speed)
 {
-    s32 dx;
-    s32 dy;
-    s32 dxPixels;
-    s32 dyPixels;
-    s32 angle;
-
     x <<= 8;
     y <<= 8;
 
@@ -4091,10 +4036,10 @@ void PauseMenu::tween_move_to(u8 index, u32 mode, u32 relative, s32 x, s32 y, s1
     tweens[index].endX = x;
     tweens[index].endY = y;
 
-    dx = tweens[index].endX - tweens[index].startX;
-    dy = tweens[index].startY - tweens[index].endY;
-    dxPixels = dx / ONE_PIXEL;
-    dyPixels = dy / ONE_PIXEL;
+    s32 dx = tweens[index].endX - tweens[index].startX;
+    s32 dy = tweens[index].startY - tweens[index].endY;
+    s32 dxPixels = dx / ONE_PIXEL;
+    s32 dyPixels = dy / ONE_PIXEL;
 
     if (dx < -16 * ONE_PIXEL || dx > 16 * ONE_PIXEL || dy < -16 * ONE_PIXEL || dy > 16 * ONE_PIXEL)
     {
@@ -4102,14 +4047,13 @@ void PauseMenu::tween_move_to(u8 index, u32 mode, u32 relative, s32 x, s32 y, s1
         dy = dyPixels;
     }
 
-    angle = arc_tan2(dy, dx);
+    s32 angle = arc_tan2(dy, dx);
     tweens[index].angle = angle / 256 + ((angle / (256 / 2)) & 1);
 
     if (mode == TWEEN_AT_SPEED)
     {
         s16 moveSpeed;
         s32 vel;
-        s32 part;
 
         if (speed == 0)
             moveSpeed = tweens[index].speed;
@@ -4117,7 +4061,7 @@ void PauseMenu::tween_move_to(u8 index, u32 mode, u32 relative, s32 x, s32 y, s1
             moveSpeed = speed;
 
         vel = moveSpeed;
-        part = gSineTable[tweens[index].angle] * vel / SINE_ONE +
+        s32 part = gSineTable[tweens[index].angle] * vel / SINE_ONE +
                ((gSineTable[tweens[index].angle] * vel / (SINE_ONE / 2)) & 1);
         tweens[index].velX = part;
 
@@ -4146,8 +4090,6 @@ void PauseMenu::tween_move_to(u8 index, u32 mode, u32 relative, s32 x, s32 y, s1
  * when it does not move. */
 u8 PauseMenu::tween_step(u8 index)
 {
-    u8 done;
-
     if (tweens[index].shown && tweens[index].mode != TWEEN_IDLE)
     {
         tweens[index].frame++;
@@ -4178,7 +4120,7 @@ u8 PauseMenu::tween_step(u8 index)
             tweens[index].y += tweens[index].velY;
             tweens[index].sprite->x = tweens[index].x / ONE_PIXEL;
             tweens[index].sprite->y = tweens[index].y / ONE_PIXEL;
-            done = 0;
+            u8 done = 0;
 
             if ((tweens[index].endX >= tweens[index].startX &&
                  tweens[index].endX - ONE_PIXEL <= tweens[index].x) ||
@@ -4217,9 +4159,7 @@ u8 PauseMenu::tween_step(u8 index)
 /* Unused. Keeps the state of all the sprites that have a height. */
 void PauseMenu::tween_save_sprite_state()
 {
-    s32 i;
-
-    for (i = 0; i < PAUSE_TWEENS; i++)
+    for (s32 i = 0; i < PAUSE_TWEENS; i++)
     {
         if (tweens[i].height != 0)
         {
@@ -4248,19 +4188,12 @@ void PauseMenu::tween_save_sprite_state()
 /* Draws the pause menu: what slides in or out, the sprites, then the numbers and icons of the page. */
 void PauseMenuView::run()
 {
-    s32 num;
-    PauseMenu *menu;
     u16 langTiles[5] = { 33011, 33078, 33079, 33080, 33081 };
-    u16 *oam;
-    s32 i;
-    s32 j;
-    s32 k;
+    PauseMenu *menu = (PauseMenu *)parent;
+    u16 *oam = gSys.oamCur;
 
-    menu = (PauseMenu *)parent;
-    oam = gSys.oamCur;
     if (menu->state <= PAUSE_MAKE_SPRITES)
         return;
-
     if (menu->transActive != 0)
         menu->transition_step();
     if (menu->redraw != 0)
@@ -4272,7 +4205,7 @@ void PauseMenuView::run()
         {
             if (!menu->cursor->hidden)
                 sprite_turn_off(menu->cursor);
-            for (num = 0; num < 2; num++)
+            for (s32 num = 0; num < 2; num++)
                 sprite_turn_off(menu->bros[num]);
 
             menu->title->y -= menu->slideStep;
@@ -4282,7 +4215,7 @@ void PauseMenuView::run()
         else if (menu->layers->state == SLIDE_TO_OVERVIEW)
         {
             sprite_turn_off(menu->cursor);
-            for (num = 0; num < 2; num++)
+            for (s32 num = 0; num < 2; num++)
                 sprite_turn_off(menu->bros[num]);
 
             menu->title->y += menu->slideStep;
@@ -4305,7 +4238,7 @@ void PauseMenuView::run()
                 menu->bros[PARTY_MARIO]->y = 124;
                 menu->bros[PARTY_LUIGI]->y = 124;
 
-                for (num = 0; num < 2; num++)
+                for (s32 num = 0; num < 2; num++)
                     sprite_turn_on(menu->bros[num]);
 
                 break;
@@ -4327,7 +4260,7 @@ void PauseMenuView::run()
                 break;
 
             case PAUSE_PAGE_MAP:
-                for (i = 0; i < 2; i++)
+                for (s32 i = 0; i < 2; i++)
                 {
                     if (menu->marks[i] != NULL)
                         sprite_turn_on(menu->marks[i]);
@@ -4336,13 +4269,13 @@ void PauseMenuView::run()
                 if (menu->mark != NULL)
                     sprite_turn_on(menu->mark);
 
-                for (j = 0; j < 4; j++)
+                for (s32 j = 0; j < 4; j++)
                 {
                     if (menu->starPieces[j] != NULL)
                         sprite_turn_on(menu->starPieces[j]);
                 }
 
-                for (k = 0; k < 7; k++)
+                for (s32 k = 0; k < 7; k++)
                 {
                     if (menu->neonEggs[k] != NULL)
                         sprite_turn_on(menu->neonEggs[k]);
@@ -4377,7 +4310,7 @@ void PauseMenuView::run()
                 menu->bros[PARTY_MARIO]->y = 80;
                 menu->bros[PARTY_LUIGI]->y = 80;
 
-                for (num = 0; num < 2; num++)
+                for (s32 num = 0; num < 2; num++)
                     sprite_turn_on(menu->bros[num]);
 
                 menu->title->hold = 0;
@@ -4394,7 +4327,7 @@ void PauseMenuView::run()
 
         if (menu->mode != PAUSE_MODE_PLAYER)
         {
-            for (j = 0; j < 12; j++)
+            for (s32 j = 0; j < 12; j++)
             {
                 if (menu->tweens[j].sprite != NULL)
                 {
@@ -4528,17 +4461,14 @@ u32 PauseMenu::vram_addr_to_tile_num(u32 addr)
  * otherwise with the tiles from start on. */
 void PauseMenu::tilemap_fill_block(u16 *map, s32 x, s32 y, s32 w, s32 h, u16 start, u8 mode)
 {
-    u16 i;
-    u16 j;
-
     x >>= 3;
     y >>= 3;
     w += x;
 
     h += y;
-    for (i = y; i < h; i++)
+    for (u16 i = y; i < h; i++)
     {
-        for (j = x; j < w; j++)
+        for (u16 j = x; j < w; j++)
         {
             if (mode == 0)
                 *(map + i * 32 + j) = mode;

@@ -14,15 +14,11 @@
 /* Loads the text printer: its code and tables go to IWRAM. */
 void load_text_routines(void)
 {
-    u32 driverOff;
-    u32 textOff;
-    u32 size;
-    u8 **block;
+    u8 **block = &gTileDrawRoutines;
+    u32 driverOff = tile_draw_routines_end - tile_draw;
+    u32 textOff = driverOff + (glyph_routines_end - glyph_routines);
+    u32 size = textOff + (tile_shape_routines_end - tile_rect_fill);
 
-    block = &gTileDrawRoutines;
-    driverOff = tile_draw_routines_end - tile_draw;
-    textOff = driverOff + (glyph_routines_end - glyph_routines);
-    size = textOff + (tile_shape_routines_end - tile_rect_fill);
     *block = heap_alloc_block(0, size, "AMSF");
     CpuCopy32(tile_draw, *block, driverOff);
     text_printer_init(*block + driverOff, gFonts);

@@ -25,14 +25,12 @@ PaletteTestView::PaletteTestView(u8 prio, const char *tag) : Task(prio, tag)
 /* Opens the palette test, a screen of the developers: the palettes, a cursor and a palette fader. */
 PaletteTest::PaletteTest(u8 prio, const char *tag) : Task(prio, tag)
 {
-    PaletteTestView *child;
-
     loaded = 0;
     cursor = 0;
     unused24 = 0;
     unused22 = 0;
 
-    child = new (0, "TPAD", 0) PaletteTestView(8, "TPATD");
+    PaletteTestView *child = new (0, "TPAD", 0) PaletteTestView(8, "TPATD");
     child->drawn = 0;
     toggle = child;
     fader = new (0, "FADE", 0) PaletteFader(8, "FADE", 16);
@@ -110,9 +108,8 @@ void PaletteTestView::toggle()
 /* Draws the sprites of the frame. */
 void PaletteTestView::run()
 {
-    u16 *oam;
+    u16 *oam = gSys.oamCur;
 
-    oam = gSys.oamCur;
     sprites_step_anims();
     sprites_draw();
     gSortOamNodes(gObjLists.oamNodes, gObjLists.oamNodes + (OAM_NODE_COUNT - 1));

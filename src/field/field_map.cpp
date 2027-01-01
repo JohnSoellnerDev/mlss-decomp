@@ -56,8 +56,6 @@ static void set_layer_priorities(void)
 FieldMap::FieldMap(u8 prio, const char *tag, u16 selector, s16 x, s16 y, PaletteFader *fader)
     : Task(prio, tag)
 {
-    s16 i;
-
     this->fader = fader;
     phase = MAP_PHASE_START;
     this->selector = selector;
@@ -192,7 +190,7 @@ FieldMap::FieldMap(u8 prio, const char *tag, u16 selector, s16 x, s16 y, Palette
     else if ((gAreaLayerCfg.layerMode & AREA_BG2_DIR) == AREA_BG2_DIR_Y)
         scaleX[MAP_BG2] = 4;
 
-    for (i = MAP_MAIN; i >= MAP_BG1; i--)
+    for (s16 i = MAP_MAIN; i >= MAP_BG1; i--)
     {
         if (i != MAP_MAIN && !(layerFlags[i] & MAP_LAYER_DRIFTS))
         {
@@ -301,7 +299,6 @@ void FieldMap::run()
     const void *tiles = gMapTilesets;
     const u32 *offsets = gMapTilesets;
     u8 tileset = gAreaLayerCfg.tileset;
-
     u32 state;
 
     changed = 0;

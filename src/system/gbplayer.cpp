@@ -112,9 +112,8 @@ enum
 static u32 packet_with_checksum(u32 word)
 {
     u32 acc = (word & 0xF0000000) >> 28;
-    u8 i;
 
-    for (i = 6; i != 0; i--)
+    for (u8 i = 6; i != 0; i--)
         acc ^= (word >> (i << 2)) & 0xF;
     return (acc & 0xF) | word;
 }
@@ -129,8 +128,6 @@ static void rumble_reset(void);
 
 GbPlayerLogoTask::GbPlayerLogoTask(u8 prio, const char *tag, void (*onDone)(void)) : Task(prio, tag)
 {
-    u32 flags;
-
     gSys.resetCombo = 0;
     timer = 16;
     this->onDone = onDone;
@@ -143,7 +140,7 @@ GbPlayerLogoTask::GbPlayerLogoTask(u8 prio, const char *tag, void (*onDone)(void
 
     dma_copy_or_queue(gGbPlayerLogoTiles, BG_TILES(2, 0), BG_CHAR_SIZE, 32, DMA_NEXT_VBLANK);
     dma_copy_or_queue(gGbPlayerLogoTilemap, BG_MAP(0), SCREEN_MAP_SIZE, 32, DMA_NEXT_VBLANK);
-    flags = gSys.palMask;
+    u32 flags = gSys.palMask;
     gSys.palMask = flags | ALL_PALETTES;
     gSys.bgPalDirty = ALL_PALETTES | gSys.bgPalDirty;
     frame_update();
@@ -446,9 +443,8 @@ static bool gbplayer_checksum_wrong(void)
     u32 payload = word >> 4;
     u32 check = word & 0xF;
     u32 sum = (payload & 0xF000000) >> 24;
-    u8 i;
 
-    for (i = 6; i != 0; i--)
+    for (u8 i = 6; i != 0; i--)
         sum ^= (payload >> ((i - 1) * 4)) & 0xF;
     return sum != check;
 }

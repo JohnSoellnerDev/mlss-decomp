@@ -69,14 +69,7 @@ static s32 burr_touch(Actor *obj, Actor *other, s32 face);
 /* Aims 40 pixels in front of a hero who is still up. */
 static void fuzzbush_throw_release(Actor *obj)
 {
-    Actor *child;
-    Actor *mario;
-    ActorPart *luigiPart;
-    s32 dx;
-    s32 dy;
-    s32 duration;
-    s32 half;
-    s32 curve;
+    s32 dx, dy;
 
     if (!obj->sprite->animDone)
         return;
@@ -85,7 +78,7 @@ static void fuzzbush_throw_release(Actor *obj)
     effect_spawn_at(EFFECT_FUZZBUSH_THROWS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                     obj->baseZ / ONE_PIXEL, obj);
 
-    child = actor_spawn(obj->part, SPRITE_BURR, obj->pos.x / ONE_PIXEL - 6, obj->pos.y / ONE_PIXEL,
+    Actor *child = actor_spawn(obj->part, SPRITE_BURR, obj->pos.x / ONE_PIXEL - 6, obj->pos.y / ONE_PIXEL,
                         obj->pos.z / ONE_PIXEL + 12, obj->sprite->flipX, 1);
     Actor *last = obj->child; /* never used */
     if (last == NULL)
@@ -107,8 +100,8 @@ static void fuzzbush_throw_release(Actor *obj)
     child->dy = child->baseY / ONE_PIXEL;
     child->dh = child->baseZ / ONE_PIXEL;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigiPart = gWorld->slots[SLOT_LUIGI]->body.part;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    ActorPart *luigiPart = gWorld->slots[SLOT_LUIGI]->body.part;
     if (luigiPart->id >= 0 || mario->part->id >= 0)
     {
         ActorPart *part = mario->part;
@@ -130,9 +123,9 @@ static void fuzzbush_throw_release(Actor *obj)
         dy = gHeroHomeY[obj->work[VOLLEY_NEXT] & 1] - child->dy * ONE_PIXEL;
     }
 
-    duration = gSqrt(dx * dx + dy * dy) / 460;
-    half = duration / 2;
-    curve = 8 * ONE_PIXEL / (half * half);
+    s32 duration = gSqrt(dx * dx + dy * dy) / 460;
+    s32 half = duration / 2;
+    s32 curve = 8 * ONE_PIXEL / (half * half);
     if (curve == 1)
         curve = 2;
 
@@ -152,15 +145,9 @@ static void fuzzbush_throw_release(Actor *obj)
  * pixels */
 static void burr_fly(Actor *obj)
 {
-    s32 frames;
-    s32 halfFrames;
-    s32 curve;
-
-    s32 fromMiddle;
-
     obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
     obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
-    fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
+    s32 fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
     obj->pos.z =
         fromMiddle * fromMiddle * obj->work[ARC_CURVE] + obj->targetZ * ONE_PIXEL + obj->dh * ONE_PIXEL;
     obj->timer++;
@@ -181,9 +168,9 @@ static void burr_fly(Actor *obj)
             obj->dh = 0;
             obj->targetZ = 2;
 
-            frames = gSqrt(8 * ONE_PIXEL * (8 * ONE_PIXEL)) / 665;
-            halfFrames = frames / 2;
-            curve = obj->targetZ * ONE_PIXEL / (halfFrames * halfFrames);
+            s32 frames = gSqrt(8 * ONE_PIXEL * (8 * ONE_PIXEL)) / 665;
+            s32 halfFrames = frames / 2;
+            s32 curve = obj->targetZ * ONE_PIXEL / (halfFrames * halfFrames);
             if (curve == 1)
                 curve = 2;
 

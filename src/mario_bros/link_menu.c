@@ -114,7 +114,6 @@ void mb_link_choose_battle_options(void)
     u16 palette;
     u16 *map;
     u16 i;
-    u16 j;
 
     if ((gMb.pressedKeys & (DPAD_UP | DPAD_DOWN)) || (gMb.pressedKeys & A_BUTTON))
     {
@@ -279,6 +278,8 @@ void mb_link_choose_battle_options(void)
 
     for (i = 0; i < gMbPlayerCount; i++)
     {
+        u16 j;
+
         map = (u16 *)(((REG_BG0CNT & BGCNT_SCREENBASE(31)) << 3) + gHandicapMapOffsets[i] + VRAM);
 
         if (i == title->handicapPlayer)
@@ -390,9 +391,6 @@ void mb_link_menu_init(void)
  * title */
 void mb_link_check_cable(void)
 {
-    u8 found;
-    u8 i;
-
     mb_link_blink_message(LINK_MESSAGE_CHECKING, MESSAGE_Y);
     mb_title_draw_letters();
 
@@ -411,6 +409,9 @@ void mb_link_check_cable(void)
         }
         else
         {
+            u8 i;
+            u8 found;
+
             REG_SIOCNT |= SIO_IRQ_ENABLE;
             gMb.ie |= IRQ_SERIAL;
             REG_IE |= IRQ_SERIAL;
@@ -492,9 +493,6 @@ void mb_link_parent_begin(void)
  * have answered the multiboot protocol. */
 void mb_link_find_players(void)
 {
-    u8 count;
-    u8 i;
-
     mb_link_blink_message(LINK_MESSAGE_CHECKING, MESSAGE_Y);
     mb_title_draw_letters();
 
@@ -516,6 +514,9 @@ void mb_link_find_players(void)
     {
         if ((gMbMultiBoot.clientBit & BOOT_CHILDREN) && gMbMultiBoot.probeCount == 0)
         {
+            u8 i;
+            u8 count;
+
             mb_link_copy_boot_program();
             gMb.bldcnt = 0;
             gMb.bldy = 16;
@@ -598,9 +599,6 @@ void mb_link_boot_options(void)
 {
     struct MbTitle *title = &gMb.scene->title;
     u16 result = multi_boot_main(&gMbMultiBoot);
-    u16 options;
-    u16 *map;
-    u8 i;
 
     if (!(gMbMultiBoot.clientBit & BOOT_CHILDREN) || gMbMultiBoot.probeCount != 0 || result != 0)
     {
@@ -634,6 +632,10 @@ void mb_link_boot_options(void)
         }
         else if (--gMb.waitTimer == 0)
         {
+            u8 i;
+            u16 *map;
+            u16 options;
+
             options = 0;
 
             for (i = 0; i < LINK_PLAYERS_MAX; i++)
@@ -727,14 +729,14 @@ u8 mb_link_parent_lost(void)
 /* After a second the players are counted again. If nobody left, the parent asks for the game codes. */
 void mb_link_parent_handshake(void)
 {
-    u8 i;
-
     mb_link_blink_message(LINK_MESSAGE_CHECKING, MESSAGE_Y);
     mb_title_draw_letters();
     gMb.waitTimer--;
 
     if (gMb.waitTimer == 0)
     {
+        u8 i;
+
         for (i = LINK_PLAYERS_MAX - 1; i != 0; i--)
         {
             if (gMbPartnerWords[i] != LINK_WORD_FREE)
@@ -908,7 +910,6 @@ void mb_link_choose_options(void)
 {
     struct MbTitle *title = &gMb.scene->title;
     u16 *map;
-    u16 zero;
     u16 i;
 
     mb_title_draw_letters();
@@ -983,6 +984,8 @@ void mb_link_choose_options(void)
 
         if (gMbGameKind != GAME_CLASSIC)
         {
+            u16 zero;
+
             map = (u16 *)(((REG_BG0CNT & BGCNT_SCREENBASE(31)) << 3) + 11 * 64 + VRAM);
             zero = 0;
             cpu_set(&zero, map, CPU_SET_SRC_FIXED | OPTIONS_MAP_SIZE / 2);

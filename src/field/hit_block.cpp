@@ -52,13 +52,11 @@ Block::Block(u32 def, u32 index) : FieldObj(def, index)
 /* Constructor of block blockId of the map, from its 8-byte entry. It is empty if it has been hit before. */
 Block::Block(BlockDef *def, u16 blockId, u32 unused, u32 index) : FieldObj(unused, index)
 {
-    s32 offset;
-    u32 look;
-
     /* the cell (its height in 8 pixels) and an offset in pixels from it: 5 bits with a sign for each
      * axis, one after the other from the highest bit of cellZ on */
-    offset = (def->cellZ >> 7) | ((def->offsets[0] << 1) & 0x1E);
+    s32 offset = (def->cellZ >> 7) | ((def->offsets[0] << 1) & 0x1E);
     s32 x = (def->cellX * 16 + ((def->offsets[0] & 8) ? offset | -0x20 : offset)) * ONE_PIXEL;
+
     offset = (def->offsets[0] >> 4) | ((def->offsets[1] << 4) & 0x10);
     s32 y = (def->cellY * 16 + ((def->offsets[1] & 1) ? offset | -0x20 : offset)) * ONE_PIXEL;
     offset = def->offsets[1] >> 1;
@@ -99,7 +97,8 @@ Block::Block(BlockDef *def, u16 blockId, u32 unused, u32 index) : FieldObj(unuse
     if (!test_flag(gGameVars->roomFlags, NULL, blockId + 0x1360))
     {
         /* not hit yet */
-        look = def->kind == BLOCK_PER_BRO ? 2 : def->kind == BLOCK_SECOND_LOOK;
+        u32 look = def->kind == BLOCK_PER_BRO ? 2 : def->kind == BLOCK_SECOND_LOOK;
+
         this->look = look;
         hittable = 1;
     }
@@ -127,8 +126,6 @@ Block::Block(BlockDef *def, u16 blockId, u32 unused, u32 index) : FieldObj(unuse
  * pendingSprite. The others show an animation of the common block sprite. */
 void Block::create_sprite(const u16 *spriteIds, const u16 *animIds, PaletteFader *codes)
 {
-    Sprite *usedUp;
-    Sprite *sprite;
     u32 spriteId;
     u32 anim;
 
@@ -150,7 +147,7 @@ void Block::create_sprite(const u16 *spriteIds, const u16 *animIds, PaletteFader
         pendingSprite->prio2 = this->sprite->prio2;
         pendingSprite->prio3 = this->sprite->prio3;
 
-        usedUp = pendingSprite;
+        Sprite *usedUp = pendingSprite;
         pendingSprite = this->sprite;
         this->sprite = usedUp;
         return;
@@ -167,7 +164,7 @@ void Block::create_sprite(const u16 *spriteIds, const u16 *animIds, PaletteFader
         anim = ANIM_USED_UP;
     }
 
-    sprite = sprite_new(2, spriteId, 0, -1, -1, -1, -1);
+    Sprite *sprite = sprite_new(2, spriteId, 0, -1, -1, -1, -1);
     dirMode = 0;
     allDirsDrawn = 0;
     sprite_set_anim(sprite, anim, -1, NULL, 0);
@@ -227,13 +224,10 @@ void Block::save_sprite()
 bool Block::roll_drop(u32 broIndex)
 {
     BlockDef *def = mapDef;
-    u16 drop;
-    u32 count;
-    u32 kind;
+    u16 drop = drop_roll((def->drops[1] << 8) | def->drops[0], def->kind, broIndex);
+    u32 count = (drop >> 5) & 0x7F;
+    u32 kind = drop & 0xF;
 
-    drop = drop_roll((def->drops[1] << 8) | def->drops[0], def->kind, broIndex);
-    count = (drop >> 5) & 0x7F;
-    kind = drop & 0xF;
     this->drop = kind;
 
     if (drop & DROP_GIVEN)
@@ -277,8 +271,6 @@ bool Block::roll_drop(u32 broIndex)
 /* Lets a used up block be hit again. */
 void Block::refill()
 {
-    Sprite *shown;
-
     if (hittable)
         return;
 
@@ -297,7 +289,7 @@ void Block::refill()
         pendingSprite->prio2 = sprite->prio2;
         pendingSprite->prio3 = sprite->prio3;
 
-        shown = pendingSprite;
+        Sprite *shown = pendingSprite;
         pendingSprite = sprite;
         sprite = shown;
         if (visible)
@@ -322,8 +314,6 @@ void Block::refill()
 /* The block is empty. */
 void Block::use_up()
 {
-    Sprite *shown;
-
     if (!hittable)
         return;
 
@@ -342,7 +332,7 @@ void Block::use_up()
         pendingSprite->prio2 = sprite->prio2;
         pendingSprite->prio3 = sprite->prio3;
 
-        shown = pendingSprite;
+        Sprite *shown = pendingSprite;
         pendingSprite = sprite;
         sprite = shown;
     }

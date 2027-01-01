@@ -456,7 +456,6 @@ void mb_actor_spin(struct MbActor *actor)
 /* Draws it turned: the matrices 16 to 23 are the eighths of a turn. */
 void mb_actor_draw_spinning(struct MbActor *actor)
 {
-    struct MbSprite sprite;
     s32 y = (actor->y >> 8) - gMb.scroll[1].y - 8;
 
     if (y < -32)
@@ -465,6 +464,8 @@ void mb_actor_draw_spinning(struct MbActor *actor)
         return;
 
     {
+        struct MbSprite sprite;
+
         sprite.x = mb_screen_x(actor->x - (8 << 8));
         sprite.y = y;
         sprite.palette = actor->palette;

@@ -120,12 +120,6 @@ extern const u8 gBattleStarFaces[][STAR_FACE_BYTES]; /* 0: triangle, else quad; 
  * they are doing, and the one who touched the enemy starts the move that opens the battle. */
 void Room::start_battle_transition(u32 unused, u8 toBattle)
 {
-    s32 enemyX;
-    s32 enemyY;
-    s32 broZ;
-    s32 scrollX;
-    s32 scrollY;
-
     inTransition = 1;
     transitionTimer = 0;
     gfxState = TRANSITION_HIT;
@@ -145,8 +139,8 @@ void Room::start_battle_transition(u32 unused, u8 toBattle)
 
             if (battleBody)
                 enemy = (Enemy *)enemy->body;
-            enemyX = enemy->sprite->x;
-            enemyY = enemy->sprite->y;
+            s32 enemyX = enemy->sprite->x;
+            s32 enemyY = enemy->sprite->y;
 
             switch (battleStart)
             {
@@ -188,13 +182,15 @@ void Room::start_battle_transition(u32 unused, u8 toBattle)
         /* the camera moves to the bro behind, and to the floor below him */
         if (battleScrolling)
         {
+            s32 broZ;
+
             if (back->linkIndex != -1)
                 broZ = entries[back->linkIndex]->posZ + entries[back->linkIndex]->zOffset;
             else
                 broZ = back->posZ;
 
-            scrollX = back->posX / ONE_PIXEL - 120;
-            scrollY = (back->posY - broZ) / ONE_PIXEL;
+            s32 scrollX = back->posX / ONE_PIXEL - 120;
+            s32 scrollY = (back->posY - broZ) / ONE_PIXEL;
             start_scroll(1, 0, scrollX, scrollY - (back->jumpFrame != -1 ? followBottom : jumpFollowBottom),
                          12 * ONE_PIXEL);
         }
@@ -210,10 +206,6 @@ void Room::start_battle_transition(u32 unused, u8 toBattle)
 /* Waits for the move that opens the battle to hit the enemy, then for the picture to break up. */
 void Room::step_battle_transition()
 {
-    Bro *bro;
-    s32 enemyX;
-    s32 enemyY;
-
     if (inTransition == 0)
         return;
 
@@ -223,7 +215,7 @@ void Room::step_battle_transition()
         battleScrolling = is_scrolling();
     }
 
-    bro = bros[battleBro];
+    Bro *bro = bros[battleBro];
 
     if (gfxState == TRANSITION_HIT)
     {
@@ -231,8 +223,8 @@ void Room::step_battle_transition()
 
         if (battleBody)
             enemy = (Enemy *)enemy->body;
-        enemyX = enemy->sprite->x;
-        enemyY = enemy->sprite->y;
+        s32 enemyX = enemy->sprite->x;
+        s32 enemyY = enemy->sprite->y;
 
         switch (battleStart)
         {
@@ -423,8 +415,6 @@ void Room::bros_step_battle_start()
 /* The same for one bro on his own. */
 void Room::bro_step_battle_start(Bro *bro)
 {
-    u32 i;
-    const GlowStep *step;
     u8 code;
     u8 last;
     u8 anim;
@@ -444,9 +434,9 @@ void Room::bro_step_battle_start(Bro *bro)
         if (bro->counter < HAND_CHARGE_FRAMES)
         {
             bro->counter++;
-            step = gBattleHandChargeSteps;
 
-            for (i = 0; i < 4; i++, step++)
+            const GlowStep *step = gBattleHandChargeSteps;
+            for (u32 i = 0; i < 4; i++, step++)
             {
                 if (step->frame == bro->counter)
                     sprite_set_anim(bro->attached, step->anim, 0, NULL, 0);
@@ -777,9 +767,7 @@ void Room::bro_dig_out_for_battle(Bro *bro)
 /* Mini Mario begins to grow. */
 void Room::bro_regrow_for_battle(Bro *bro)
 {
-    s32 i;
-
-    for (i = 0; i < 5; i++)
+    for (s32 i = 0; i < 5; i++)
     {
         if (gMiniMarioSprites[i] == bro->spriteKind)
         {
@@ -865,14 +853,12 @@ void Room::bro_spit_out_for_battle(Bro *bro)
 /* Any other technique: the bro just looks normal again and blinks. */
 void Room::bro_drop_technique(Bro *bro)
 {
-    s32 i;
     s32 normalSprite;
-    Sprite *sprite;
 
     bro->action = BRO_BLINK;
     if (bro->joined)
         bro->partner->action = BRO_BLINK;
-    for (i = 0; i < ROOM_SHOTS; i++)
+    for (s32 i = 0; i < ROOM_SHOTS; i++)
         shots[i]->end();
 
     if (bro->index == 0)
@@ -881,7 +867,7 @@ void Room::bro_drop_technique(Bro *bro)
         normalSprite = BRO_SPRITE_LUIGI;
 
     bro->set_sprite(normalSprite);
-    sprite = bro->sprite;
+    Sprite *sprite = bro->sprite;
     sprite->scaleY = 0x100;
     sprite->scaleX = 0x100;
 
@@ -894,20 +880,6 @@ void Room::bro_drop_technique(Bro *bro)
  * drawn by hand into a bitmap, until it fills the screen. */
 void Room::step_battle_star()
 {
-    s32 oamIndex;
-    u32 vertexNum;
-    u32 faceNum;
-    u32 pos;
-    u32 drawn;
-    s16 *vertex;
-    s32 first;
-    s32 second;
-    u8 *order;
-    s16 *depth;
-    const u8 *face;
-    u8 faceNumDrawn;
-    u8 swapped;
-
     switch (gfxState)
     {
     case TRANSITION_STAR:
@@ -936,7 +908,7 @@ void Room::step_battle_star()
         delete oamTask;
         oamTask = NULL;
 
-        for (oamIndex = 0; oamIndex < 128; oamIndex++)
+        for (s32 oamIndex = 0; oamIndex < 128; oamIndex++)
         {
             if (gSys.oam[0][oamIndex].attr2.bits.priority == 0)
                 gSys.oam[0][oamIndex].attr2.bits.priority = 1;
@@ -995,14 +967,19 @@ void Room::step_battle_star()
         }
         else
         {
+            u8 swapped;
+
             gBattleStarGfx->fill(0);
             CpuCopy16(gBattleStarVertices, gBattleStarVerts, STAR_VERTICES * 3 * sizeof(s16));
 
             /* turned about x, y and z, then seen in perspective */
-            vertex = gBattleStarVerts;
+            s16 *vertex = gBattleStarVerts;
 
-            for (vertexNum = 0; vertexNum < STAR_VERTICES; vertexNum++)
+            for (u32 vertexNum = 0; vertexNum < STAR_VERTICES; vertexNum++)
             {
+                s32 second;
+                s32 first;
+
                 vertex[1] = (gCosineTable[gBattleStarAngleX] * (first = vertex[1]) +
                              gSineTable[gBattleStarAngleX] * (second = vertex[2])) /
                             SINE_ONE;
@@ -1033,11 +1010,11 @@ void Room::step_battle_star()
             }
 
             /* the faces are drawn from the back to the front, by the mean depth of their corners */
-            order = gBattleStarFaceOrder;
-            depth = gBattleStarFaceDepth;
-            face = gBattleStarFaces[0];
+            u8 *order = gBattleStarFaceOrder;
+            s16 *depth = gBattleStarFaceDepth;
+            const u8 *face = gBattleStarFaces[0];
 
-            for (faceNum = 0; faceNum < STAR_FACES; faceNum++)
+            for (u32 faceNum = 0; faceNum < STAR_FACES; faceNum++)
             {
                 *order++ = faceNum;
 
@@ -1068,7 +1045,7 @@ void Room::step_battle_star()
                 swapped = false;
                 order = gBattleStarFaceOrder;
 
-                for (pos = 0; pos < STAR_FACES - 1; pos++)
+                for (u32 pos = 0; pos < STAR_FACES - 1; pos++)
                 {
                     if (gBattleStarFaceDepth[order[0]] > gBattleStarFaceDepth[order[1]])
                     {
@@ -1085,9 +1062,10 @@ void Room::step_battle_star()
 
             order = gBattleStarFaceOrder;
 
-            for (drawn = 0; drawn < STAR_FACES; drawn++)
+            for (u32 drawn = 0; drawn < STAR_FACES; drawn++)
             {
-                faceNumDrawn = *order++;
+                u8 faceNumDrawn = *order++;
+
                 face = gBattleStarFaces[faceNumDrawn];
 
                 /* both kinds of faces are left out where they show their back */

@@ -175,6 +175,7 @@ static void bowletta_countdown_conjure(Actor *obj);
 static void spit_ball_fly(Actor *obj);
 static s32 meteor_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
 static void meteor_fly_back(Actor *obj);
+
 static void bowletta_meteors_last(Actor *obj);
 static void flaret_fireball_hop(Actor *obj);
 static void bowletta_countdown_laugh(Actor *obj);
@@ -183,6 +184,7 @@ static void bowletta_countdown_inhale(Actor *obj);
 static void bowletta_countdown_blow_start(Actor *obj);
 static void bowletta_countdown_blow_stop(Actor *obj);
 static void bowletta_countdown_end(Actor *obj);
+
 static void count_clock_tick(Actor *obj);
 static s32 count_block_touch(Actor *obj, Actor *other, s32 face);
 static void count_block_bounce(Actor *obj);
@@ -191,6 +193,7 @@ static void bowletta_spit_start(Actor *obj);
 static void bowletta_meteors_call(Actor *obj);
 static void bowletta_meteors_start(Actor *obj);
 static void flaret_fireball_start(Actor *obj);
+
 static void bowletta_spit_end(Actor *obj);
 static void meteor_land(Actor *obj);
 static s32 meteor_touch(Actor *obj, Actor *partner, s32 face);
@@ -200,15 +203,13 @@ static void flaret_fireball_end(Actor *obj);
 
 static void bowletta_countdown_add_blocks(Actor *obj)
 {
-    Actor *children[2];
-    s32 i;
-
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, BOWLETTA_GRINS, SAME_SPRITE, 0);
 
-        for (i = 0; i < 2; i++)
+        for (s32 i = 0; i < 2; i++)
         {
+            Actor *children[2];
             ActorPart *bro = gWorld->slots[i + SLOT_MARIO];
 
             children[i] = actor_spawn(obj->part, SPRITE_COUNT_BLOCK, bro->body.part->homeX / ONE_PIXEL,
@@ -241,15 +242,12 @@ static void bowletta_countdown_add_blocks(Actor *obj)
 
 static void bowletta_countdown_add_clock(Actor *obj)
 {
-    ActorPart *part;
-    Actor *digit;
-
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, BOWLETTA_LAUGHS, SAME_SPRITE, 0);
-        part = obj->part;
-        digit = actor_spawn(part, SPRITE_NUMBER, part->homeX / ONE_PIXEL, part->homeY / ONE_PIXEL,
-                            part->homeZ / ONE_PIXEL + 64, 0, 1);
+        ActorPart *part = obj->part;
+        Actor *digit = actor_spawn(part, SPRITE_NUMBER, part->homeX / ONE_PIXEL, part->homeY / ONE_PIXEL,
+                                   part->homeZ / ONE_PIXEL + 64, 0, 1);
         sprite_set_action(digit, obj->work[COUNTDOWN_SECONDS], SAME_SPRITE, 0);
         digit->child = obj->child;
 
@@ -273,17 +271,15 @@ static void bowletta_countdown_add_clock(Actor *obj)
 
 static void bowletta_countdown_blow(Actor *obj)
 {
-    Actor *child;
-
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, BOWLETTA_BLOWS, SAME_SPRITE, 0);
         effect_spawn_at(EFFECT_BOWLETTA_BLOWS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 5,
                         obj->baseZ / ONE_PIXEL, obj);
 
-        child = actor_spawn(obj->part, SPRITE_BOWLETTA_FIRE, obj->part->homeX / ONE_PIXEL - 72,
-                            obj->part->homeY / ONE_PIXEL + 2, obj->part->homeZ / ONE_PIXEL,
-                            obj->sprite->flipX, 1);
+        Actor *child = actor_spawn(obj->part, SPRITE_BOWLETTA_FIRE, obj->part->homeX / ONE_PIXEL - 72,
+                                   obj->part->homeY / ONE_PIXEL + 2, obj->part->homeZ / ONE_PIXEL,
+                                   obj->sprite->flipX, 1);
         child->child = obj->child;
 
         obj->child = child;
@@ -340,19 +336,15 @@ static void bowletta_countdown_conjure(Actor *obj)
 
 static void bowletta_spit_release(Actor *obj)
 {
-    Actor *child;
-    s32 aimDx;
-    s32 aimDy;
-
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, BOWLETTA_SPITS, SAME_SPRITE, 0);
         effect_spawn_at(EFFECT_BOWLETTA_SPITS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
 
-        child = actor_spawn(obj->part, SPRITE_FLARET, obj->part->homeX / ONE_PIXEL - 16,
-                            obj->part->homeY / ONE_PIXEL + 8, obj->part->homeZ / ONE_PIXEL + 16,
-                            obj->sprite->flipX, 1);
+        Actor *child = actor_spawn(obj->part, SPRITE_FLARET, obj->part->homeX / ONE_PIXEL - 16,
+                                   obj->part->homeY / ONE_PIXEL + 8, obj->part->homeZ / ONE_PIXEL + 16,
+                                   obj->sprite->flipX, 1);
         sprite_set_action(child, FLARET_BURNS, SAME_SPRITE, 0);
         child->child = obj->child;
 
@@ -386,9 +378,9 @@ static void bowletta_spit_release(Actor *obj)
         child->work[SPIT_BALL_SPOT] = obj->work[SPIT_BALL_SPOT];
         child->work[SPIT_BALL_ROTATION] = 0;
 
-        aimDx = gSpitSpotX[obj->work[SPIT_BALL_SPOT]] + 16;
+        s32 aimDx = gSpitSpotX[obj->work[SPIT_BALL_SPOT]] + 16;
         aimDx -= obj->part->homeX / ONE_PIXEL;
-        aimDy = -8 - obj->part->homeZ / ONE_PIXEL;
+        s32 aimDy = -8 - obj->part->homeZ / ONE_PIXEL;
         child->work[SPIT_BALL_ROTATION] = (arc_tan2(aimDx, aimDy) >> 8) - 0x4000;
         play_sound(SE_ENEMY_FIRE, -1);
         obj->state = bowletta_spit_end;
@@ -622,19 +614,11 @@ s32 bowletta_meteors(Actor *obj)
 /* One long hop to the hero, or two thirds of the way and then another one. */
 static void flaret_fireball_throw(Actor *obj)
 {
-    s32 startX;
-    s32 startY;
-    s32 aimX;
-    s32 aimY;
-    s32 dx;
-    s32 dy;
-    s32 dist;
-    s32 duration;
-    s32 half;
-    s32 curve;
-
     if (obj->sprite->animDone)
     {
+        s32 dist;
+        s32 dy;
+        s32 dx;
         Actor *child =
             actor_spawn(obj->part, SPRITE_FLARET_FIREBALL, obj->part->homeX / ONE_PIXEL,
                         obj->part->homeY / ONE_PIXEL, obj->part->homeZ / ONE_PIXEL, obj->sprite->flipX, 1);
@@ -650,10 +634,10 @@ static void flaret_fireball_throw(Actor *obj)
         child->target = obj->target;
         contact_list_add_enemy(child);
 
-        startX = child->pos.x;
-        startY = child->pos.y;
-        aimX = obj->target->part->homeX;
-        aimY = obj->target->part->homeY;
+        s32 startX = child->pos.x;
+        s32 startY = child->pos.y;
+        s32 aimX = obj->target->part->homeX;
+        s32 aimY = obj->target->part->homeY;
         child->targetX = dx = aimX - startX;
         child->targetY = dy = aimY - startY;
 
@@ -682,9 +666,9 @@ static void flaret_fireball_throw(Actor *obj)
         child->dy = startY / ONE_PIXEL;
         child->dh = 0;
 
-        duration = dist / 435;
-        half = duration / 2;
-        curve = (child->targetZ << 8) / (half * half);
+        s32 duration = dist / 435;
+        s32 half = duration / 2;
+        s32 curve = (child->targetZ << 8) / (half * half);
         if (curve == 1)
             curve = 2;
 

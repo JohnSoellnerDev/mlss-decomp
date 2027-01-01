@@ -12,17 +12,11 @@
  * default. Returns whether all is well. */
 bool save_mario_bros_record(void)
 {
-    ScoreRecord *record;
-    ScoreRecord *fresh;
-    u32 score;
-    u8 phase;
-    u32 changed;
     bool result;
-
-    record = save_record_get();
-    score = record->score;
-    phase = record->phase.bytes.reached;
-    changed = 0;
+    ScoreRecord *record = save_record_get();
+    u32 score = record->score;
+    u8 phase = record->phase.bytes.reached;
+    u32 changed = 0;
 
     if (gResetInfo.score > score)
     {
@@ -41,7 +35,8 @@ bool save_mario_bros_record(void)
         result = save_record_write(record, 0);
         if (result == 0)
         {
-            fresh = save_record_get();
+            ScoreRecord *fresh = save_record_get();
+
             fresh->score = DEFAULT_RECORD_SCORE;
             fresh->phase.bytes.reached = DEFAULT_RECORD_PHASE;
             gResetInfo.score = DEFAULT_RECORD_SCORE;

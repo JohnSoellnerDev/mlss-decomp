@@ -24,19 +24,13 @@ struct ViewModel
     u8 palette;
     u8 affine;
 
-    s32 angleX;
-    s32 angleY;
-    s32 angleZ;
+    s32 angleX, angleY, angleZ;
     s32 scale;
     s32 scaleZ;
 
-    s32 x;
-    s32 y;
-    s32 z;
+    s32 x, y, z;
 
-    s32 lightX;
-    s32 lightY;
-    s32 lightZ;
+    s32 lightX, lightY, lightZ;
     s8 shadeLit;  /* shade of a face turned toward the light */
     s8 shadeDark; /* and of one turned away */
 };
@@ -65,12 +59,11 @@ ViewModel *view_model_build(ViewModel *model, ModelFace *tris, s32 count, u32 ti
 {
     const Vec3 *verts[32];
     s32 n;
-    s32 i;
     s32 j;
 
     n = 0;
 
-    for (i = 0; i < count; i++)
+    for (s32 i = 0; i < count; i++)
     {
         model_add_vertex(verts, tris[i].v[0], &n);
         model_add_vertex(verts, tris[i].v[1], &n);
@@ -120,41 +113,14 @@ void view_model_draw(ViewModel *model, u32 *colourCount)
 {
     OamNode *oam;
     s32 i;
-    ModelVertex *vertex;
     u32 colours;
     s32 matrix;
     s32 attr2;
     ModelFace *face;
     const Vec3 *a;
-    const Vec3 *b;
-    const Vec3 *c;
-    s32 bx;
-    s32 by;
-    s32 cx;
-    s32 cy;
-    s32 abX;
-    s32 abY;
-    s32 acX;
-    s32 acY;
-    s32 area;
     s32 pa;
     s32 pb;
-    s32 pc;
-    s32 pd;
-    s32 abZ;
-    s32 acZ;
-    s32 normalX;
-    s32 normalY;
-    s32 normalZ;
-    s32 lightX;
-    s32 lightY;
-    s32 lightZ;
     s32 lengths; /* the product of both, squared */
-    s32 dot;
-    s32 shade;
-    u32 color;
-    s32 factor;
-    u32 addRB;
     u32 addG;
     s32 pos[3];
 
@@ -162,7 +128,8 @@ void view_model_draw(ViewModel *model, u32 *colourCount)
 
     for (i = 0; i < model->vertexCount; i++)
     {
-        vertex = &model->vertices[i];
+        ModelVertex *vertex = &model->vertices[i];
+
         vertex->pos.x = vertex->src->x;
         vertex->pos.y = vertex->src->y;
         vertex->pos.z = vertex->src->z;
@@ -217,22 +184,22 @@ void view_model_draw(ViewModel *model, u32 *colourCount)
     {
         face = &model->faces[i];
         a = face->v[0];
-        b = face->v[1];
-        c = face->v[2];
+        const Vec3 *b = face->v[1];
+        const Vec3 *c = face->v[2];
         pos[0] = a->x;
 
         pos[1] = -a->z;
         pos[2] = a->y;
-        bx = b->x;
-        by = -b->z;
-        cx = c->x;
-        cy = -c->z;
+        s32 bx = b->x;
+        s32 by = -b->z;
+        s32 cx = c->x;
+        s32 cy = -c->z;
 
-        abX = bx - pos[0];
-        abY = by - pos[1];
-        acX = cx - pos[0];
-        acY = cy - pos[1];
-        area = (acY * abX - abY * acX) / 256;
+        s32 abX = bx - pos[0];
+        s32 abY = by - pos[1];
+        s32 acX = cx - pos[0];
+        s32 acY = cy - pos[1];
+        s32 area = (acY * abX - abY * acX) / 256;
         if (area <= 0)
             continue; /* seen from behind */
 
@@ -259,13 +226,13 @@ void view_model_draw(ViewModel *model, u32 *colourCount)
         if (pb < -S16_MAX)
             continue;
 
-        pc = DIV((-abY) << 13, area);
+        s32 pc = DIV((-abY) << 13, area);
         if (pc > S16_MAX)
             continue;
         if (pc < -S16_MAX)
             continue;
 
-        pd = DIV(abX << 13, area);
+        s32 pd = DIV(abX << 13, area);
         if (pd > S16_MAX)
             continue;
         if (pd < -S16_MAX)
@@ -282,25 +249,28 @@ void view_model_draw(ViewModel *model, u32 *colourCount)
         acX = c->x - a->x;
         abY = b->y - a->y;
         acY = c->y - a->y;
-        abZ = b->z + a->z;
-        acZ = c->z + a->z;
+        s32 abZ = b->z + a->z;
+        s32 acZ = c->z + a->z;
 
-        normalX = (abY * acZ - acY * abZ) / (128 * 256);
-        normalY = (abZ * acX - acZ * abX) / (128 * 256);
-        normalZ = (abX * acY - acX * abY) / (128 * 256);
-        lightX = (120 * ONE_PIXEL - model->lightX) / 128;
-        lightY = (80 * ONE_PIXEL - model->lightY) / 128;
-        lightZ = (-model->lightZ) / 128;
+        s32 normalX = (abY * acZ - acY * abZ) / (128 * 256);
+        s32 normalY = (abZ * acX - acZ * abX) / (128 * 256);
+        s32 normalZ = (abX * acY - acX * abY) / (128 * 256);
+        s32 lightX = (120 * ONE_PIXEL - model->lightX) / 128;
+        s32 lightY = (80 * ONE_PIXEL - model->lightY) / 128;
+        s32 lightZ = (-model->lightZ) / 128;
 
         lengths = (normalX * normalX + normalY * normalY + normalZ * normalZ) / 256;
         lengths *= (lightX * lightX + lightY * lightY + lightZ * lightZ) / 256;
-        dot = normalX * lightX + normalY * lightY + normalZ * lightZ;
-        shade = DIV(dot, gSqrt(lengths));
+        s32 dot = normalX * lightX + normalY * lightY + normalZ * lightZ;
+        s32 shade = DIV(dot, gSqrt(lengths));
         shade = (shade + 256) * (model->shadeLit - model->shadeDark) / 512 + model->shadeDark;
-        color = face->tile;
+        u32 color = face->tile;
 
         if (shade != 0)
         {
+            u32 addRB;
+            s32 factor;
+
             /* Mixes the colour with black or white: the shade goes from -32 (black) to 32 (white). */
             if (shade < 0)
             {

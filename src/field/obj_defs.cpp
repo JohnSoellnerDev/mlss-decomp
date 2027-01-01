@@ -31,23 +31,16 @@ extern u8 *const gRoomBlockTables[];
 FieldObj *obj_load_def(u16 objList, u8 index, FieldObj *obj)
 {
     u8 *header = *(gRoomObjLists + objList);
-    const ObjDef *def;
-    s32 offsetX;
-    s32 offsetY;
-    s32 offsetZ;
-    u32 enabled;
-    u32 number;
-
-    def = (const ObjDef *)(header - ((header[7] << 8) | header[6])) + index;
-    offsetX = def->offsetX & 0x1F;
+    const ObjDef *def = (const ObjDef *)(header - ((header[7] << 8) | header[6])) + index;
+    s32 offsetX = def->offsetX & 0x1F;
     s32 x = (def->cellX * 16 + ((def->offsetX & 0x10) ? offsetX | -0x20 : offsetX)) * ONE_PIXEL;
-    offsetY = def->offsetY & 0x1F;
+    s32 offsetY = def->offsetY & 0x1F;
     s32 y = (def->cellY * 16 + ((def->offsetY & 0x10) ? offsetY | -0x20 : offsetY)) * ONE_PIXEL;
-    offsetZ = ((def->offsetY >> 2) & 0x18) | (def->offsetX >> 5);
+    s32 offsetZ = ((def->offsetY >> 2) & 0x18) | (def->offsetX >> 5);
     s32 z = ((def->cellZ & 0x7F) * 8 + ((def->offsetY & 0x40) ? offsetZ | -0x20 : offsetZ)) * ONE_PIXEL;
     obj->place(x, y, z, 1, 0);
 
-    enabled = def->flags[0] & 1;
+    u32 enabled = def->flags[0] & 1;
     obj->active = enabled;
     obj->visible = enabled;
     obj->trigger = (def->flags[0] >> 1) & 7;
@@ -69,7 +62,7 @@ FieldObj *obj_load_def(u16 objList, u8 index, FieldObj *obj)
     obj->ownPaletteAnim = (def->flags[1] >> 7) & 1;
     obj->standable = (def->flags[2] >> 6) & 1;
 
-    number = def->spriteKind & 0x7F;
+    u32 number = def->spriteKind & 0x7F;
     obj->spriteKindIndex = (number == NO_DEF_SPRITE_KIND) ? NO_SPRITE_KIND : number;
 
     number = def->spriteExtra & 0x3F;
@@ -97,12 +90,10 @@ FieldObj *obj_load_def(u16 objList, u8 index, FieldObj *obj)
  * comes from the enemy. */
 void enemy_body_load_def(u8 index, FieldObj *source, FieldObj *obj)
 {
-    const EnemyBodyDef *def;
+    const EnemyBodyDef *def = &gEnemyBodyDefs[index];
 
-    def = &gEnemyBodyDefs[index];
     obj->active = 0;
     obj->visible = 0;
-
     obj->tileBoxWidth = def->tileBoxWidth * ONE_PIXEL;
     obj->tileBoxHeight = def->tileBoxHeight * ONE_PIXEL;
     obj->tileBoxDepth = def->tileBoxDepth * ONE_PIXEL;
@@ -203,11 +194,9 @@ bool enemy_find_body_def(u16 objList, u8 *index, FieldObj *obj)
     u8 *header = *(gRoomObjLists + objList);
     u16 *sprites = (u16 *)(header - ((header[3] << 8) | header[2]));
     const EnemyBodyDef *def = gEnemyBodyDefs;
-    u16 sprite;
-    u16 bodySprite;
 
-    sprite = sprites[obj->spriteKindIndex];
-    bodySprite = def->sprite[1] << 8 | def->sprite[0];
+    u16 sprite = sprites[obj->spriteKindIndex];
+    u16 bodySprite = def->sprite[1] << 8 | def->sprite[0];
     for (*index = 0; bodySprite != 0; (*index)++)
     {
         if (bodySprite == sprite)

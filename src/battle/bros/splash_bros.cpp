@@ -26,6 +26,7 @@ static void splash_bros_mario_arrive(Actor *self);
 static void splash_bros_wait_luigi(Actor *self);
 static void splash_bros_wind_up(Actor *self);
 static void splash_bros_leap(Actor *self);
+
 static void splash_bros_land_on_luigi(Actor *self);
 static void splash_bros_spring(Actor *self);
 static void splash_bros_low_drop(Actor *self);
@@ -34,6 +35,7 @@ static void splash_bros_soar(Actor *self);
 static void splash_bros_reach_top(Actor *self);
 static void splash_bros_glide(Actor *self);
 static void splash_bros_over_target(Actor *self);
+
 static void splash_bros_solo_dive_start(Actor *self);
 static void splash_bros_solo_dive(Actor *self);
 static void splash_bros_solo_return(Actor *self);
@@ -42,12 +44,14 @@ static void splash_bros_luigi_stop(Actor *self);
 static void splash_bros_luigi_join(Actor *self);
 static void splash_bros_idle(Actor *self);
 static void splash_bros_luigi_wind_up(Actor *self);
+
 static void splash_bros_pair_dive_start(Actor *self);
 static void splash_bros_pair_dive(Actor *self);
 static void splash_bros_pair_return(Actor *self);
 static void splash_bros_luigi_leap(Actor *self);
 static void splash_bros_luigi_catch(Actor *self);
 static void splash_bros_pair_hang(Actor *self);
+
 static void splash_adv_turn_back(Actor *self);
 static void splash_adv_drop_start(Actor *self);
 static void splash_adv_land_on_luigi(Actor *self);
@@ -55,6 +59,7 @@ static void splash_adv_low_hit(Actor *self);
 static void splash_adv_low_bounce(Actor *self);
 static void splash_adv_low_land(Actor *self);
 static void splash_adv_low_return(Actor *self);
+
 static void splash_adv_launch(Actor *self);
 static void splash_adv_rise(Actor *self);
 static void splash_adv_dive_start(Actor *self);
@@ -66,14 +71,11 @@ static void splash_adv_return(Actor *self);
 s32 splash_bros_start(Actor *self)
 {
     BroStats *stats = gParty->bros - (self->part->id + 1);
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
 
     self->part->damageScale = stats->jumpScale;
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
     luigi->target = target;
 
     mario->target = target;
@@ -95,15 +97,12 @@ s32 splash_bros_start(Actor *self)
 
 static void splash_bros_line_up(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-
     gWorld->brosMove = BROS_SPLASH;
     gWorld->advance =
         (gParty->bros[PARTY_MARIO].hintJump & 1) + (gParty->bros[PARTY_MARIO].advancedJump & 1) * 2;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     play_sound(SE_BRO_HURRY, -1);
 
     HERO_GO_TO(luigi, luigi->part->homeX / ONE_PIXEL + 20, luigi->part->homeY / ONE_PIXEL - 16,
@@ -159,11 +158,8 @@ static void splash_bros_wind_up(Actor *self)
 
 static void splash_bros_leap(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (mario->sprite->animDone)
     {
@@ -179,27 +175,18 @@ static void splash_bros_leap(Actor *self)
 /* Mario falls on Luigi's head and squeezes him; A on time takes him high up. */
 static void splash_bros_land_on_luigi(Actor *self)
 {
-    Actor *luigi;
-    Actor *target;
     s32 slowStart;
-    s32 pressStart;
-    s32 pathEnd;
-    s32 perFrame;
-    s32 pressEnd;
-    s32 ofs;
-
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
-    pressStart = PATH_END;
-    pathEnd = PATH_END;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    s32 pressStart = PATH_END;
+    s32 pathEnd = PATH_END;
 
     path_step(mario);
-    perFrame = mario->motionStart;
+    s32 perFrame = mario->motionStart;
     slowStart = pressStart + perFrame * -8;
     pressStart += perFrame * -4;
-    pressEnd = pathEnd + perFrame * 6;
+    s32 pressEnd = pathEnd + perFrame * 6;
     if (mario->progress < pressEnd)
         mario->arrived = 0;
 
@@ -286,7 +273,7 @@ static void splash_bros_land_on_luigi(Actor *self)
         mario->sprite->hold = 1;
     }
 
-    ofs = luigi->ofsZ - 9;
+    s32 ofs = luigi->ofsZ - 9;
     if (mario->pos.z < mario->baseZ && mario->pos.z < luigi->pos.z + ofs * ONE_PIXEL)
         luigi->sprite->scaleY = DIV(mario->pos.z, ofs);
     if (mario->arrived)
@@ -337,25 +324,16 @@ static void splash_bros_spring(Actor *self)
 
 static void splash_bros_low_drop(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-    s32 pressEnd;
-    s32 pathEnd;
-    s32 perFrame;
-    s32 slowStart;
-    s32 pressStart;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
-    pressEnd = PATH_END;
-    pathEnd = PATH_END;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    s32 pressEnd = PATH_END;
+    s32 pathEnd = PATH_END;
 
     path_step(mario);
-    perFrame = mario->motionStart;
-    slowStart = pressEnd + perFrame * -10;
-    pressStart = pressEnd + perFrame * -7;
+    s32 perFrame = mario->motionStart;
+    s32 slowStart = pressEnd + perFrame * -10;
+    s32 pressStart = pressEnd + perFrame * -7;
     pressEnd += perFrame * 5;
     if (mario->progress < pressEnd)
         mario->arrived = 0;
@@ -425,7 +403,6 @@ static void splash_bros_low_drop(Actor *self)
     if (result != TIMING_PENDING && mario->step_in_window(pathEnd, pressEnd))
     {
         s32 hit;
-        s32 contact;
 
         if (result > TIMING_MISSED)
         {
@@ -444,7 +421,7 @@ static void splash_bros_low_drop(Actor *self)
             mario->statusExtra = 0x100;
         }
 
-        contact = bro_attack_hit(mario, target, 0, 0, hit);
+        s32 contact = bro_attack_hit(mario, target, 0, 0, hit);
         mario->pos.count++;
 
         if (!(hit & HIT_PIERCES) && contact == 1)
@@ -524,7 +501,6 @@ static void splash_bros_glide(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *target = self->target;
-    s32 z;
 
     path_advance_flagged(mario);
 
@@ -532,7 +508,8 @@ static void splash_bros_glide(Actor *self)
     {
         if (IN_PLAY(mario))
         {
-            z = mario->pos.z / ONE_PIXEL;
+            s32 z = mario->pos.z / ONE_PIXEL;
+
             path_set_end(mario, target->aim_x(), target->aim_y(), z, -1);
             mario->set_peak(40);
             path_set_jump_speed(mario, 0x533);
@@ -547,26 +524,17 @@ static void splash_bros_glide(Actor *self)
  * back to Luigi, without a press he drops alone. */
 static void splash_bros_over_target(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-    s32 pressEnd;
-    s32 perFrame;
-    s32 slowStart;
-    s32 pressStart;
-    s32 goOnFrom;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     path_step(mario);
-    pressEnd = DIV(mario->ground << 14, mario->dhStep);
-    perFrame = mario->motionStart;
-    slowStart = pressEnd + perFrame * -13;
+    s32 pressEnd = DIV(mario->ground << 14, mario->dhStep);
+    s32 perFrame = mario->motionStart;
+    s32 slowStart = pressEnd + perFrame * -13;
 
-    pressStart = pressEnd + perFrame * -10;
-    goOnFrom = pressStart;
+    s32 pressStart = pressEnd + perFrame * -10;
+    s32 goOnFrom = pressStart;
     pressEnd += perFrame * 8;
     if (mario->progress < pressEnd)
         mario->arrived = 0;
@@ -719,25 +687,16 @@ static void splash_bros_solo_dive_start(Actor *self)
 
 static void splash_bros_solo_dive(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-    s32 pressEnd;
-    s32 pathEnd;
-    s32 perFrame;
-    s32 slowStart;
-    s32 pressStart;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
-    pressEnd = PATH_END;
-    pathEnd = PATH_END;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    s32 pressEnd = PATH_END;
+    s32 pathEnd = PATH_END;
 
     path_accel_step(mario);
-    perFrame = mario->motionStart;
-    slowStart = pressEnd + perFrame * -10;
-    pressStart = pressEnd + perFrame * -7;
+    s32 perFrame = mario->motionStart;
+    s32 slowStart = pressEnd + perFrame * -10;
+    s32 pressStart = pressEnd + perFrame * -7;
     pressEnd += perFrame * 5;
     if (mario->progress < pressEnd)
         mario->arrived = 0;
@@ -807,7 +766,6 @@ static void splash_bros_solo_dive(Actor *self)
     if (result != TIMING_PENDING && mario->step_in_window(pathEnd, pressEnd))
     {
         s32 hit;
-        s32 contact;
 
         if (result > TIMING_MISSED)
         {
@@ -826,7 +784,7 @@ static void splash_bros_solo_dive(Actor *self)
             mario->statusExtra = 0x100;
         }
 
-        contact = bro_attack_hit(mario, target, 0, 0, hit);
+        s32 contact = bro_attack_hit(mario, target, 0, 0, hit);
         mario->pos.count++;
 
         if (!(hit & HIT_PIERCES) && contact == 1)
@@ -970,28 +928,19 @@ static void splash_bros_pair_dive_start(Actor *self)
 
 static void splash_bros_pair_dive(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-    s32 pressEnd;
-    s32 pathEnd;
-    s32 perFrame;
-    s32 pressStart;
-    s32 slowStart;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
-    pathEnd = PATH_END;
-    pressStart = PATH_END;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    s32 pathEnd = PATH_END;
+    s32 pressStart = PATH_END;
 
     path_accel_step(mario);
     gWorld->bothReturn = 1;
 
-    perFrame = mario->motionStart;
-    slowStart = pressStart + perFrame * -7;
+    s32 perFrame = mario->motionStart;
+    s32 slowStart = pressStart + perFrame * -7;
     pressStart += perFrame * -5;
-    pressEnd = pathEnd + perFrame * 7;
+    s32 pressEnd = pathEnd + perFrame * 7;
     if (mario->progress < pressEnd)
         mario->arrived = 0;
 
@@ -1060,7 +1009,6 @@ static void splash_bros_pair_dive(Actor *self)
     if (result != TIMING_PENDING && mario->step_in_window(pathEnd, pressEnd))
     {
         s32 hit;
-        s32 contact;
 
         if (result > TIMING_MISSED)
         {
@@ -1079,7 +1027,7 @@ static void splash_bros_pair_dive(Actor *self)
             mario->statusExtra = 0x100;
         }
 
-        contact = bro_attack_hit(mario, target, 0, 0, hit);
+        s32 contact = bro_attack_hit(mario, target, 0, 0, hit);
         mario->pos.count++;
 
         if (!(hit & HIT_PIERCES) && contact == 1)
@@ -1154,7 +1102,6 @@ static void splash_bros_luigi_catch(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    Sprite *spriteA;
 
     path_step(luigi);
 
@@ -1165,7 +1112,7 @@ static void splash_bros_luigi_catch(Actor *self)
         play_sound(SE_SPIN_UP, -1);
         luigi->path_start(20);
 
-        spriteA = mario->sprite;
+        Sprite *spriteA = mario->sprite;
         sprite_set_action(luigi, LUIGI_SPLASH_SPIN_UP, SPRITE_LUIGI_SPLASH, spriteA->frame);
         sprite_set_action(mario, spriteA->anim, spriteA->spriteId | ((spriteA->bank + 1) << 12),
                           spriteA->frame);
@@ -1192,14 +1139,10 @@ static void splash_bros_pair_hang(Actor *self)
 /* Mario flies on until he is over Luigi, or back the way he came when Luigi is behind him. */
 static void splash_adv_turn_back(Actor *self)
 {
-    Actor *mario;
-
-    Actor *luigi;
-
     gWorld->advance = ADVANCE_RUNNING;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     if (luigi->baseX < mario->baseX)
     {
         mario->progress -= (mario->motionStart * mario->motionSpeed) / 128;
@@ -1237,22 +1180,13 @@ static void splash_adv_drop_start(Actor *self)
 /* Luigi has to throw Mario back up with B. */
 static void splash_adv_land_on_luigi(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-    s32 zLimit;
-    s32 perFrame;
-    s32 slowStart;
-    s32 goOnFrom;
-    s32 pressStart;
-    s32 pressEnd;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
     path_step(mario);
 
-    zLimit = luigi->ofsZ - 12;
+    s32 zLimit = luigi->ofsZ - 12;
     if (mario->pos.z / ONE_PIXEL < zLimit)
     {
         if (luigi->sprite->scaleY == 0x100)
@@ -1261,11 +1195,11 @@ static void splash_adv_land_on_luigi(Actor *self)
         luigi->sprite->scaleY = DIV(mario->pos.z, zLimit);
     }
 
-    perFrame = mario->motionStart;
-    slowStart = -(perFrame << 3) + PATH_END;
-    goOnFrom = PATH_END + perFrame * -6;
-    pressStart = goOnFrom;
-    pressEnd = perFrame * 4 + PATH_END;
+    s32 perFrame = mario->motionStart;
+    s32 slowStart = -(perFrame << 3) + PATH_END;
+    s32 goOnFrom = PATH_END + perFrame * -6;
+    s32 pressStart = goOnFrom;
+    s32 pressEnd = perFrame * 4 + PATH_END;
     if (mario->progress < pressEnd)
         mario->arrived = 0;
 
@@ -1361,7 +1295,6 @@ static void splash_adv_low_hit(Actor *self)
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     Actor *target = self->target;
-    s32 result;
 
     path_step(mario);
 
@@ -1380,9 +1313,9 @@ static void splash_adv_low_hit(Actor *self)
         mario->statusArg = 0;
         mario->statusExtra = 0x100;
 
-        result = bro_attack_hit(mario, target, 0, 0,
-                                HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | (6 << 8) | HIT_AS_JUMP |
-                                    HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
+        s32 result = bro_attack_hit(mario, target, 0, 0,
+                                    HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | (6 << 8) | HIT_AS_JUMP |
+                                        HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
         mario->pos.count++;
 
         if (result == ATTACK_ON_SPIKES)
@@ -1517,25 +1450,16 @@ static void splash_adv_dive_start(Actor *self)
 
 static void splash_adv_dive(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-    s32 pressEnd;
-    s32 pathEnd;
-    s32 perFrame;
-    s32 slowStart;
-    s32 pressStart;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
-    pressEnd = PATH_END;
-    pathEnd = PATH_END;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    s32 pressEnd = PATH_END;
+    s32 pathEnd = PATH_END;
 
     path_accel_step(mario);
-    perFrame = mario->motionStart;
-    slowStart = pressEnd + perFrame * -6;
-    pressStart = pressEnd + perFrame * -4;
+    s32 perFrame = mario->motionStart;
+    s32 slowStart = pressEnd + perFrame * -6;
+    s32 pressStart = pressEnd + perFrame * -4;
     pressEnd += perFrame * 2;
     if (mario->progress < pressEnd)
         mario->arrived = 0;
@@ -1605,7 +1529,6 @@ static void splash_adv_dive(Actor *self)
     if (result != TIMING_PENDING && mario->step_in_window(pathEnd, pressEnd))
     {
         s32 hit;
-        s32 contact;
 
         if (result > TIMING_MISSED)
         {
@@ -1624,7 +1547,7 @@ static void splash_adv_dive(Actor *self)
             mario->statusExtra = 0x100;
         }
 
-        contact = bro_attack_hit(mario, target, 0, 0, hit);
+        s32 contact = bro_attack_hit(mario, target, 0, 0, hit);
         mario->pos.count++;
 
         if (!(hit & HIT_PIERCES) && contact == 1)
@@ -1676,9 +1599,8 @@ static void splash_adv_bounce_off(Actor *self)
 
 static void splash_adv_tumble(Actor *self)
 {
-    Actor *mario;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
     path_step(mario);
 
     if (mario->step_reached(PATH_END / 3) && IN_PLAY(mario))

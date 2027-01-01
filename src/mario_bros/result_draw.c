@@ -147,10 +147,10 @@ void mb_result_init(void)
 void mb_result_draw_coins(void)
 {
     u8 player;
-    u8 i;
 
     for (player = 0; player <= gMb.game->playerMax; player++)
     {
+        u8 i;
         u16 *map = gMeterTilemaps[player];
         struct MbPlayer *p = gMb.players[player];
 
@@ -165,18 +165,20 @@ void mb_result_flash_coins(void)
     struct MbBattleResult *result = gMb.game->result;
     u8 frame = result->flashFrame;
     u16 timer = result->flashTimer;
-    u8 winner;
-    u8 i;
-    u16 *map;
 
     if (gMb.game->winners != 0)
     {
+        u8 winner;
+
         winner = 0;
         while (gMb.game->winners != gFigureMaskTable[winner])
             winner++;
 
         if (gMb.players[winner]->coins >= METER_COINS)
         {
+            u16 *map;
+            u8 i;
+
             map = gMeterTilemaps[winner];
 
             timer++;
@@ -383,7 +385,6 @@ void mb_draw_box(u16 *map, u8 columns, u8 rows, u8 palette)
 {
     u16 *line = map;
     u8 i;
-    u8 j;
 
     *map++ = 0xA4 | TILEMAP_PALETTE(palette);
     for (i = 0; i < columns; i++)
@@ -396,6 +397,8 @@ void mb_draw_box(u16 *map, u8 columns, u8 rows, u8 palette)
 
     for (i = 0; i < rows; i++)
     {
+        u8 j;
+
         *map++ = 0x7F | TILEMAP_PALETTE(palette);
         for (j = 0; j < columns; j++)
             *map++ = 0x13F | TILEMAP_PALETTE(palette);
@@ -724,7 +727,6 @@ void mb_result_draw_table(s32 x, u8 view)
     u8 timer;
     u8 face;
     u8 i;
-    u8 j;
 
     for (i = 0; i <= gMb.game->playerMax; i++)
         mb_draw_face_number(x + gResultPlayerX[gMb.game->playerMax][i] + 12, y, i);
@@ -820,6 +822,8 @@ void mb_result_draw_table(s32 x, u8 view)
 
     if (view == RESULT_VIEW_REACT)
     {
+        u8 j;
+
         sprite.priority = 0;
         sprite.objMode = 0;
         sprite.shape = OAM_SHAPE_SQUARE;
@@ -1020,7 +1024,6 @@ void mb_result_nop(void) {}
 /* The players and the actors of a round while its title or its end is shown */
 void mb_draw_field(void)
 {
-    struct MbPlayer *player;
     u8 i;
 
     mb_effects_update();
@@ -1028,6 +1031,8 @@ void mb_draw_field(void)
 
     for (i = 0; i < PLAYER_COUNT; i++)
     {
+        struct MbPlayer *player;
+
         player = gMb.players[i];
         if (player->state != PLAYER_NONE)
         {

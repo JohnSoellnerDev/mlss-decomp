@@ -66,6 +66,7 @@ static void ice_snifit_throw_up(Room *room, Enemy *enemy, EnemySteps *steps);
 static void ice_snifit_shot_rise(Room *room, Enemy *enemy, EnemySteps *steps);
 static void ice_snifit_shot_aim(Room *room, Enemy *enemy, EnemySteps *steps);
 static void ice_snifit_shot_drop(Room *room, Enemy *enemy, EnemySteps *steps);
+
 static void glurp_lurk(Room *room, Enemy *enemy, EnemySteps *steps);
 static void glurp_grow(Room *room, Enemy *enemy, EnemySteps *steps);
 static void glurp_start_crawl(Room *room, Enemy *enemy, EnemySteps *steps);
@@ -73,6 +74,7 @@ static void glurp_crawl(Room *room, Enemy *enemy, EnemySteps *steps);
 static void glurp_start_bite(Room *room, Enemy *enemy, EnemySteps *steps);
 static void glurp_bite(Room *room, Enemy *enemy, EnemySteps *steps);
 static void glurp_load_params(FieldObj *enemy);
+
 static void glurp_face_movement(Room *room, Enemy *enemy);
 static void glurp_play_crawl(FieldObj *enemy, u8 mode);
 static void glurp_go_home(Room *room, Enemy *enemy, EnemySteps *steps);
@@ -166,8 +168,7 @@ static void ice_snifit_start_chase(Room *room, Enemy *enemy, EnemySteps *steps)
     FieldObjWander *wander = &ai->params.wander;
     u8 broIndex = !room->find_able_bro(&broIndex) ? room->playerSteers : broIndex;
     FieldObj *bro = *(room->entries + broIndex);
-    s32 aimX;
-    s32 aimY;
+    s32 aimX, aimY;
 
     if (ai->bit2 || ai->bit3)
     {
@@ -282,9 +283,7 @@ static void ice_snifit_face_bro(Room *room, Enemy *enemy, EnemySteps *steps)
     FieldObjAi *ai = &enemy->ai;
     u8 broIndex = !room->find_able_bro(&broIndex) ? room->playerSteers : broIndex;
     FieldObj *bro = *(room->entries + broIndex);
-    s32 dx;
-    s32 dy;
-
+    s32 dx, dy;
     s32 dir;
     u32 side;
 
@@ -325,8 +324,7 @@ static void ice_snifit_aim(Room *room, Enemy *enemy, EnemySteps *steps)
     FieldObjAi *ai = &enemy->ai;
     u8 broIndex = !room->find_able_bro(&broIndex) ? room->playerSteers : broIndex;
     FieldObj *bro = *(room->entries + broIndex);
-    s32 absDx;
-    s32 absDy;
+    s32 absDx, absDy;
     s32 dir;
 
     if (ai->timer != ICE_SNIFIT_THROWS)
@@ -408,9 +406,7 @@ static void ice_snifit_throw_ahead(Room *room, Enemy *enemy, EnemySteps *steps)
     FieldObj *shot;
     u8 side;
     u16 speed;
-    s32 x;
-    s32 y;
-    s32 z;
+    s32 x, y, z;
     s16 unusedBox[BOX_SIZE];
 
     shot = enemy->body;
@@ -512,9 +508,7 @@ static void ice_snifit_throw_up(Room *room, Enemy *enemy, EnemySteps *steps)
     FieldObjAi *ai = &enemy->ai;
     FieldObj *shot = enemy->body;
     s32 offsetX;
-    s32 x;
-    s32 y;
-    s32 z;
+    s32 x, y, z;
 
     enemy->allowsActions = 0;
     shot->set_active(1);

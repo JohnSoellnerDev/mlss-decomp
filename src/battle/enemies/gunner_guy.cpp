@@ -75,19 +75,18 @@ static void gunner_guy_go_home(Actor *obj);
 static void gunner_guy_end(Actor *obj);
 static void gunner_helper_leave(Actor *obj);
 static void gunner_helper_arrive(Actor *obj);
+
 static void cannon_bullet_fly(Actor *obj);
 static void cannon_ball_fly(Actor *obj);
 
 static void gunner_guy_call_helper(Actor *obj)
 {
-    Actor *helper;
-
     if (is_unpacking() == 0)
     {
-        helper = actor_spawn(obj->part, SPRITE_GUNNER_GUY_HELPER, 256, obj->baseY / ONE_PIXEL + 2,
-                             obj->baseZ / ONE_PIXEL + 2, obj->sprite->flipX, 1);
-        obj->child = helper;
+        Actor *helper = actor_spawn(obj->part, SPRITE_GUNNER_GUY_HELPER, 256, obj->baseY / ONE_PIXEL + 2,
+                                    obj->baseZ / ONE_PIXEL + 2, obj->sprite->flipX, 1);
 
+        obj->child = helper;
         helper->noShadow = 1;
         helper->hitOnce = obj->hitOnce;
         helper->skipHurt = obj->skipHurt;
@@ -182,10 +181,10 @@ static void gunner_guy_mount(Actor *obj)
 
 static void gunner_guy_fire(Actor *obj)
 {
-    Actor *shot;
-
     if (obj->sprite->animDone)
     {
+        Actor *shot;
+
         if (obj->work[CHARGE_VARIANT] == SHOT_BULLET)
         {
             sprite_set_action(obj, GUNNER_GUY_FIRES_BULLET, SAME_SPRITE, 0);

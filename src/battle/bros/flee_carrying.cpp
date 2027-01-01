@@ -37,14 +37,11 @@ static void flee_carrying_other_wait(Actor *self);
 u32 flee_carrying_start(Actor *self)
 {
     BroStats *stats = gParty->bros - (self->part->id + 1);
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
 
     self->part->damageScale = stats->jumpScale;
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
     luigi->target = target;
 
     mario->target = target;
@@ -74,9 +71,8 @@ static void flee_carrying_init(Actor *self)
     s32 levels = 0;
     s32 staches = 0;
     s32 speeds = 0;
-    s32 i;
 
-    for (i = 0; i < 6; i++)
+    for (s32 i = 0; i < 6; i++)
     {
         ActorPart *enemy = gWorld->slots[i];
 
@@ -162,16 +158,16 @@ static void flee_carrying_hop_land(Actor *self)
 static void flee_carrying_first_run(Actor *self)
 {
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    Actor *child;
 
     if (self->sprite->animDone)
     {
-        child = actor_spawn(luigi->part, SPRITE_COIN, 0, -64, -1, 0, 1);
+        Actor *child = actor_spawn(luigi->part, SPRITE_COIN, 0, -64, -1, 0, 1);
+
         sprite_set_action(child, ONLY_ACTION, SAME_SPRITE, 0);
         child->shadow = 0;
-
         self->child = child;
         draw_node_take_for_actor(child);
+
         if (IN_PLAY(child))
             child->state = flee_coins_fall;
 
@@ -183,8 +179,6 @@ static void flee_carrying_run(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    s32 speed;
-    s32 stopX;
 
     gWorld->showButtons = 1;
 
@@ -216,12 +210,12 @@ static void flee_carrying_run(Actor *self)
     self->work[FLEE_X] -= 25;
 
     /* slide left, but not past the limit */
-    speed = ((self->part->speed / ((self->pos.vz * 0x99) / 256)) + 1.2) * 256.0;
+    s32 speed = ((self->part->speed / ((self->pos.vz * 0x99) / 256)) + 1.2) * 256.0;
     self->pos.x -= speed;
     if (self->pos.x < self->work[FLEE_X])
         self->pos.x = self->work[FLEE_X];
 
-    stopX = gWorld->battleMap->camera_x() * ONE_PIXEL + 12 * ONE_PIXEL;
+    s32 stopX = gWorld->battleMap->camera_x() * ONE_PIXEL + 12 * ONE_PIXEL;
     if (stopX >= self->pos.x)
     {
         self->pos.x = stopX;

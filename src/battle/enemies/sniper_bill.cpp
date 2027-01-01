@@ -64,6 +64,7 @@ static void sniper_bill_fire_shoot(Actor *obj);
 static void sniper_bill_fire_fly(Actor *obj);
 static void sniper_shot_fly_fast(Actor *obj);
 static void sniper_shot_fly_slow(Actor *obj);
+
 static void sniper_bill_fire_start(Actor *obj);
 static void sniper_bill_fire_lean(Actor *obj);
 static void sniper_bill_fire_return(Actor *obj);
@@ -95,16 +96,15 @@ static void sniper_bill_fire_aim(Actor *obj)
 /* The shot flies along the line from the muzzle to the hero. */
 static void sniper_bill_fire_shoot(Actor *obj)
 {
-    Actor *shot;
-
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, SNIPER_BILL_SHOOTS, SAME_SPRITE, 0);
         effect_spawn_at(EFFECT_SNIPER_BILL_SHOOTS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
 
-        shot = actor_spawn(obj->part, SPRITE_SNIPER_SHOT, obj->baseX / ONE_PIXEL - 32,
-                           obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 16, obj->sprite->flipX, 1);
+        Actor *shot =
+            actor_spawn(obj->part, SPRITE_SNIPER_SHOT, obj->baseX / ONE_PIXEL - 32,
+                        obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 16, obj->sprite->flipX, 1);
         obj->child = shot;
 
         shot->shadow = 2;
@@ -146,8 +146,6 @@ static void sniper_bill_fire_shoot(Actor *obj)
 /* Now the Bill itself takes off; the gun it leaves behind is an actor of its own. dh: it is out of the gun */
 static void sniper_bill_fire_launch(Actor *obj)
 {
-    Actor *gun;
-
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, SNIPER_BILL_FLIES, SAME_SPRITE, 0);
@@ -157,8 +155,8 @@ static void sniper_bill_fire_launch(Actor *obj)
         obj->handlers[CONTACT_HAMMER] = sniper_bill_hit_by_jump;
         obj->skipHurt = 1;
 
-        gun = actor_spawn(obj->part, SPRITE_SNIPER_BILL_GUN, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
-                          obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
+        Actor *gun = actor_spawn(obj->part, SPRITE_SNIPER_BILL_GUN, obj->baseX / ONE_PIXEL,
+                                 obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
         gun->noShadow = 1;
         gun->hitOnce = obj->hitOnce;
         gun->skipHurt = obj->skipHurt;
@@ -397,17 +395,13 @@ static s32 sniper_shot_hit_by_jump(Actor *obj, Actor *other, s32 face)
 static void sniper_shot_fall(Actor *obj)
 {
     /* A shot drops off the screen; dh is how far it has fallen in this frame, dx its speed to the left. */
-    s32 screenX;
-    s32 screenY;
-    s32 screenZ;
-
     obj->pos.x = obj->baseX - obj->dx;
     obj->pos.z = obj->baseZ - obj->dh;
     obj->dh += 32;
 
-    screenX = obj->pos.x / ONE_PIXEL;
-    screenY = obj->pos.y / ONE_PIXEL;
-    screenZ = obj->pos.z / ONE_PIXEL;
+    s32 screenX = obj->pos.x / ONE_PIXEL;
+    s32 screenY = obj->pos.y / ONE_PIXEL;
+    s32 screenZ = obj->pos.z / ONE_PIXEL;
     world_to_screen(&screenX, &screenY, &screenZ, 0);
 
     if (screenY > 272)

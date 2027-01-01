@@ -36,9 +36,7 @@ void mb_pause_menu(u16 keys)
 {
     u8 pause = gMb.pause;
     struct MbSprite sprite;
-    u16 wins;
     u8 i;
-    u8 j;
 
     if ((pause == PAUSE_CONTINUE && (keys & (DPAD_DOWN | SELECT_BUTTON))) ||
         (pause == PAUSE_QUIT && (keys & (DPAD_UP | SELECT_BUTTON))))
@@ -107,6 +105,8 @@ void mb_pause_menu(u16 keys)
 
         for (i = 0; i <= gMb.game->playerMax; i++)
         {
+            u16 wins;
+
             sprite.x = gPauseWinsPlaces[i][0];
             sprite.y = gPauseWinsPlaces[i][1];
             sprite.shape = OAM_SHAPE_TALL;
@@ -132,6 +132,8 @@ void mb_pause_menu(u16 keys)
 
     for (i = 0; i < 3; i++, sprite.y += 16)
     {
+        u8 j;
+
         for (j = 0, sprite.x = 64; j < PAUSE_BOX_COLUMNS; j++, sprite.x += 16)
         {
             sprite.tile = gPauseBoxTiles[i * PAUSE_BOX_COLUMNS + j];

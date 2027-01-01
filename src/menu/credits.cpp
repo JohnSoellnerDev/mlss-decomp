@@ -102,6 +102,7 @@ extern const u8 gCreditsBank1Gfx[];
 extern const u8 gCreditsBank2Gfx[];
 extern u8 *gCreditsEndMaps[];
 extern u16 gCreditsEndMapSizes[];
+
 extern u16 gCreditsTitleSprites[];
 extern u16 gCreditsTileSprites[];
 extern u16 gCreditsPaletteSprites[];
@@ -110,6 +111,7 @@ extern u16 gCreditsTextScroll;
 extern const u16 gCreditsScript[];
 extern const s16 gCreditsSpriteStarts[]; /* x and y of each */
 extern u16 gCreditsTextStopped;
+
 extern const u8 gCreditsCueSizes[];
 extern const s16 gCreditsFlight1[][2];
 extern const s16 gCreditsFlight2[][2];
@@ -134,16 +136,9 @@ CreditsDrawTask::CreditsDrawTask(u8 prio, const char *tag) : Task(prio, tag) {}
 /* Starts the credits: loads their graphics, makes all the sprites and loads the first picture. */
 Credits::Credits(u8 prio, const char *tag) : Task(prio, tag)
 {
-    u16 *tilemap;
-    u16 *p;
-    u16 tile;
     s32 row;
-    s32 col;
     u32 t;
     u32 g;
-    u32 k;
-    u32 i;
-    u16 loadedRows;
 
     REG_BUF_DISPCNT = 0;
     BG_PALETTE(0)[0] = 0;
@@ -161,12 +156,14 @@ Credits::Credits(u8 prio, const char *tag) : Task(prio, tag)
     printer = new (0, "BBWI", 1) TextPrinter;
     textBuf = new (0, "BWCW", 1) u8[4 * CREDITS_TEXT_ROW + 31];
     textTiles = (u8 *)(((u32)textBuf + 31) & ~31);
-    tilemap = new (1, "BWSW", 1) u16[BG_MAP_SIZE / sizeof(u16)];
-    p = tilemap;
-    tile = TILEMAP_PALETTE(15);
+    u16 *tilemap = new (1, "BWSW", 1) u16[BG_MAP_SIZE / sizeof(u16)];
+    u16 *p = tilemap;
+    u16 tile = TILEMAP_PALETTE(15);
 
     for (row = 32; row != 0; row--)
     {
+        s32 col;
+
         for (col = 30; col != 0; col--)
             *p++ = tile++;
 
@@ -205,11 +202,11 @@ Credits::Credits(u8 prio, const char *tag) : Task(prio, tag)
     for (g = 1; g < 19; g++)
         sprite_load_tiles(9, gCreditsTileSprites[g], -1, 1);
 
-    loadedRows = 0;
-    for (k = 0; k < 2; k++)
+    u16 loadedRows = 0;
+    for (u32 k = 0; k < 2; k++)
         obj_palettes_load(9, gCreditsPaletteSprites[k], 0, 0, 0, &loadedRows, -1);
 
-    for (i = 0; i < CREDITS_SPRITES; i++)
+    for (u32 i = 0; i < CREDITS_SPRITES; i++)
     {
         if (i == 0)
         {
@@ -276,17 +273,12 @@ Credits::Credits(u8 prio, const char *tag) : Task(prio, tag)
  * the movement of every sprite. */
 void Credits::run()
 {
-    s32 i;
-    s32 j;
     s32 k;
-    u32 rowDone;
 
     if (blend != CREDITS_NO_BLEND)
     {
-        u32 frac;
-
         blendLeft--;
-        frac = (u8)DIV(blendLeft << 4, blendFrames);
+        u32 frac = (u8)DIV(blendLeft << 4, blendFrames);
 
         switch (blend)
         {
@@ -355,7 +347,7 @@ void Credits::run()
     }
 
     /* the two palette fades: each step mixes the start colours towards the target colours */
-    for (j = 0; j < 2; j++)
+    for (s32 j = 0; j < 2; j++)
     {
         if (fadeLeft[j] != 0)
         {
@@ -364,14 +356,13 @@ void Credits::run()
             u16 *cur;
             u32 steps;
             s32 k;
-            u32 len;
 
             fadeLeft[j]--;
             slot = fadeRow[j];
             src = fadeTo[j];
             cur = fadeFrom[j];
             steps = fadeLeft[j];
-            len = fadeFrames[j];
+            u32 len = fadeFrames[j];
 
             for (k = 0; k < 16; k++, src++, cur++)
             {
@@ -755,8 +746,6 @@ void Credits::run()
                         {
                             u16 a = cue[CUE_A];
                             s32 bit;
-                            u8 bank;
-                            u32 n;
 
                             for (bit = 0; bit < 16; bit++)
                             {
@@ -767,8 +756,8 @@ void Credits::run()
                                 }
                             }
 
-                            bank = (cue[CUE_B] >> 12) - 1;
-                            n = cue[CUE_B] & 0xFFF;
+                            u8 bank = (cue[CUE_B] >> 12) - 1;
+                            u32 n = cue[CUE_B] & 0xFFF;
                             fadeTo[k] = (gSys.gbPlayer == 1 && gSpritePalettes[bank] != NULL)
                                             ? gSpritePalettesBright[bank][n]
                                             : gSpritePalettes[bank][n];
@@ -782,7 +771,7 @@ void Credits::run()
                     break;
 
                 case CREDITS_FADE_ROW:
-                    for (j = 0; j < 2; j++)
+                    for (s32 j = 0; j < 2; j++)
                     {
                         if (fadeLeft[j] == 0)
                         {
@@ -881,7 +870,7 @@ void Credits::run()
     sprites_step_anims();
 
     /* the names have moved up by a row of tiles */
-    rowDone = (gCreditsTextScroll & 0x7FF) == 0;
+    u32 rowDone = (gCreditsTextScroll & 0x7FF) == 0;
     if (rowDone)
     {
         MEM_COPY(textTiles + CREDITS_TEXT_ROW, textTiles, CREDITS_TEXT_ROW);
@@ -987,16 +976,13 @@ void Credits::run()
         }
     }
 
-    for (i = 0; i < CREDITS_SPRITES; i++)
+    for (s32 i = 0; i < CREDITS_SPRITES; i++)
     {
-        s32 dx;
-        s32 dy;
-
         if (sprites[i]->hidden)
             continue;
 
-        dx = 0;
-        dy = 0;
+        s32 dx = 0;
+        s32 dy = 0;
 
         switch (i)
         {
@@ -1493,14 +1479,13 @@ void Credits::run()
 void CreditsDrawTask::run()
 {
     Credits *credits = (Credits *)parent;
-    u16 *oamPos;
     ObjListHead *list;
     CreditsSpark *spark;
     OamNode *sprite;
     s32 i;
 
     sprites_draw();
-    oamPos = gSys.oamCur;
+    u16 *oamPos = gSys.oamCur;
     spark = credits->sparks;
     list = &gObjLists;
     sprite = list->oamCur;
@@ -1529,13 +1514,7 @@ void CreditsDrawTask::run()
  * BG2 their offsets on each scanline. */
 static void credits_vblank_irq(void)
 {
-    u8 scanline;
-    s32 band;
     u16 *row;
-    u16 bg1Hofs;
-    u16 bg2Hofs;
-    u16 bandScroll;
-    s16 bandEnd;
 
     /* the names move up by half a pixel a frame */
     if (gCreditsTextStopped == 0)
@@ -1562,16 +1541,16 @@ static void credits_vblank_irq(void)
         }
     }
 
-    scanline = 0;
+    u8 scanline = 0;
     row = gCreditsBands->lines[0];
 
-    for (band = 0; band < 4; band++)
+    for (s32 band = 0; band < 4; band++)
     {
-        bandScroll = gCreditsBands->scroll[band] / 256;
-        bg1Hofs = !gCreditsBands->onBg1 ? REG_BUF_BG1HOFS : bandScroll;
-        bg2Hofs = !gCreditsBands->onBg2 ? REG_BUF_BG2HOFS : bandScroll;
+        u16 bandScroll = gCreditsBands->scroll[band] / 256;
+        u16 bg1Hofs = !gCreditsBands->onBg1 ? REG_BUF_BG1HOFS : bandScroll;
+        u16 bg2Hofs = !gCreditsBands->onBg2 ? REG_BUF_BG2HOFS : bandScroll;
+        s16 bandEnd = gCreditsBandEnds[band] - gCreditsBands->top;
 
-        bandEnd = gCreditsBandEnds[band] - gCreditsBands->top;
         for (; scanline <= bandEnd; scanline++, row += 4)
         {
             row[0] = bg1Hofs;

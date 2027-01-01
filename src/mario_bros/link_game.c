@@ -178,7 +178,6 @@ void mb_link_classic_loop(void)
         u16 heldKeys;
         u16 keys;
         u16 held;
-        u8 all;
         u8 i;
         u16 ie;
         struct MbLinkPacket *packet;
@@ -337,6 +336,8 @@ void mb_link_classic_loop(void)
         }
         else
         {
+            u8 all;
+
             if (gMbLink.type == SIO_MULTI_SD)
             {
                 /* The parent waits for the packets of the others and starts the next transfer with the
@@ -550,11 +551,7 @@ void mb_link_battle_loop(void)
         u16 heldKeys;
         u16 keys;
         u16 held;
-        u32 tries;
-        u8 all;
         u8 i;
-        u16 ie;
-        struct MbLinkPacket *packet;
 
         mb_update_keys();
 
@@ -706,6 +703,11 @@ void mb_link_battle_loop(void)
         }
         else
         {
+            struct MbLinkPacket *packet;
+            u16 ie;
+            u8 all;
+            u32 tries;
+
             if (gMbLink.type == SIO_MULTI_SD)
             {
                 /* The parent waits for the packets of the others and starts the next transfer with the

@@ -66,11 +66,8 @@ void mb_number_to_tiles(u32 number, u16 *tiles)
 
 void mb_redraw_panel(void)
 {
-    u16 digits[6];
     u16 *tile;
     u8 i;
-    u8 j;
-    u8 shown;
     u16 place;
 
     if (gMbGameKind == GAME_BATTLE)
@@ -82,6 +79,10 @@ void mb_redraw_panel(void)
 
     for (i = 0; i <= gMb.game->playerMax; i++)
     {
+        u8 shown;
+        u8 j;
+        u16 digits[6];
+
         tile = BG_MAP(16) + gPanelPlaces[i];
         mb_number_to_tiles(gMb.game->scores[i], digits);
         shown = false;

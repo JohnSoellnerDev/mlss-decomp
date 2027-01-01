@@ -81,7 +81,6 @@ void mb_link_send_data_set(u16 *data)
 u32 mb_link_recv_data_check(u16 *data)
 {
     s32 i;
-    s32 j;
 
     gMbLink.received = 0;
 
@@ -92,6 +91,8 @@ u32 mb_link_recv_data_check(u16 *data)
 
         if ((u8)(gMbLink.recvFrameCounter[i][0] - gMbLink.recvFrameCounter[i][1]) == 1)
         {
+            s32 j;
+
             for (j = 0; j < LINK_WORD_COUNT; j++)
                 data[i + j] = gMbLink.checkRecv[i]->data[j];
 
@@ -188,12 +189,13 @@ void mb_link_handshake_init(void)
 u8 mb_link_words_valid(void)
 {
     struct SioMultiCnt sio = *REG_SIO_MULTI;
-    u8 i;
 
     if (sio.sd)
     {
         if (sio.si)
         {
+            u8 i;
+
             if (sio.error)
                 return false;
 

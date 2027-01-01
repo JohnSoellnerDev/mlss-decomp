@@ -45,11 +45,9 @@ DebugMenuView::DebugMenuView(u8 prio, const char *tag) : Task(prio, tag) {}
 
 DebugMenu::DebugMenu(u8 prio, const char *tag) : Task(prio, tag)
 {
-    Task *view;
-
     cursor = 0;
     state = 0;
-    view = new (0, "SDRW", 0) DebugMenuView(8, "SDRW");
+    Task *view = new (0, "SDRW", 0) DebugMenuView(8, "SDRW");
     this->view = view;
 
     fader = new (0, "FADE", 0) PaletteFader(8, "FADE", 1);

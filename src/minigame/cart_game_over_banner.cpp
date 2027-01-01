@@ -15,8 +15,6 @@
 /* The banner of a lost game in the other levels */
 GameOverBanner::GameOverBanner()
 {
-    s32 i;
-
     startX = SCREEN_WIDTH / 2 * ONE_PIXEL;
     floorY = BANNER_Y * ONE_PIXEL;
     unused = 0;
@@ -24,7 +22,7 @@ GameOverBanner::GameOverBanner()
     timer = 300;
     state = DROP_BANNER_FALL;
 
-    for (i = 0; i < DROP_BANNER_PARTS; i++)
+    for (s32 i = 0; i < DROP_BANNER_PARTS; i++)
     {
         parts[i].sprite = sprite_new(4, SPRITE_CART_BANNERS, 1, -1, -1, -1, -1);
 
@@ -64,14 +62,12 @@ GameOverBanner::GameOverBanner()
 
 s32 GameOverBanner::step()
 {
-    s32 i;
-
     /* It falls and bounces with 2/3 of its speed until a bounce is slower than a pixel a frame, then it
      * rests. Returns 1 when that is over. */
     switch (state)
     {
     case DROP_BANNER_FALL:
-        for (i = 0; i < DROP_BANNER_PARTS; i++)
+        for (s32 i = 0; i < DROP_BANNER_PARTS; i++)
         {
             parts[i].speedY += 20;
             parts[i].y += parts[i].speedY;

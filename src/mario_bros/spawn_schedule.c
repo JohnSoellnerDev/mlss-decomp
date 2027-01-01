@@ -202,10 +202,11 @@ void mb_spawn_icicles(void)
 {
     u8 count = gMb.level;
     u8 scene = gMb.game->sceneNumber;
-    u8 i;
 
     if (gSceneRedFireballs[scene] != 0 && gMbGameKind == GAME_CLASSIC && count > 15)
     {
+        u8 i;
+
         count /= 10;
         if (count > 4)
             count = 4;

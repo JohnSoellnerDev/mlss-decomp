@@ -22,9 +22,6 @@
 RingTestObj::RingTestObj(const RingTestObjInit *init, s32 gravity)
 {
     u16 slotMask;
-    s32 id;
-    s32 bank;
-    u16 index;
 
     this->gravity = gravity;
     this->init = *init;
@@ -36,9 +33,9 @@ RingTestObj::RingTestObj(const RingTestObjInit *init, s32 gravity)
     speedY = 0;
 
     sprite_load_tiles(0, this->init.spriteId, -1, 1);
-    id = this->init.spriteId;
-    bank = (id >> 12) & 0xF;
-    index = id & 0xFFF;
+    s32 id = this->init.spriteId;
+    s32 bank = (id >> 12) & 0xF;
+    u16 index = id & 0xFFF;
     obj_palettes_load(0, bank << 12 | index, 0, 0, 0, &slotMask, -1);
 }
 
@@ -115,10 +112,8 @@ s32 RingTestGroundObj::update(Vec2 *camera) {}
 /* It stops on the ground. */
 void RingTestGroundObj::moveBySpeed()
 {
-    s32 groundY;
-
     RingTestObj::moveBySpeed();
-    groundY = ground->ground_y(pos.x) * ONE_PIXEL;
+    s32 groundY = ground->ground_y(pos.x) * ONE_PIXEL;
     if (pos.y > groundY)
         pos.y = groundY;
 }
@@ -180,9 +175,8 @@ RingTest::~RingTest()
 /* Draws the sprites. */
 void RingTestDrawTask::run()
 {
-    u16 *oam;
+    u16 *oam = gSys.oamCur;
 
-    oam = gSys.oamCur;
     sprites_step_anims();
     sprites_draw();
     gSortOamNodes(gObjLists.oamNodes, gObjLists.oamNodes + (OAM_NODE_COUNT - 1));

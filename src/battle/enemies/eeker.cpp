@@ -72,6 +72,7 @@ static void eeker_lob_charge_on(Actor *obj);
 static void eeker_lob_step_back(Actor *obj);
 static void eeker_lob_start(Actor *obj);
 static void eeker_drop_fly(Actor *obj);
+
 static void eeker_lob_arrive(Actor *obj);
 static void eeker_lob_ready(Actor *obj);
 static void eeker_lob_aim(Actor *obj);
@@ -80,6 +81,7 @@ static void eeker_lob_next(Actor *obj);
 static void eeker_lob_wait_next(Actor *obj);
 static void eeker_lob_done(Actor *obj);
 static void eeker_lob_wait_drops(Actor *obj);
+
 static void eeker_lunge_start(Actor *obj);
 static s32 eeker_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
 static s32 eeker_drop_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
@@ -111,10 +113,9 @@ static void eeker_lob_approach(Actor *obj)
 /* The flames around it. */
 static void eeker_add_flames(Actor *obj)
 {
-    Actor *child;
+    Actor *child = actor_spawn(obj->part, SPRITE_EEKER_FLAMES, obj->baseX / ONE_PIXEL,
+                               obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
 
-    child = actor_spawn(obj->part, SPRITE_EEKER_FLAMES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
-                        obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
     obj->child = child;
     child->noShadow = 1;
     child->attached = 1;
@@ -207,17 +208,12 @@ static void eeker_lob_start(Actor *obj)
 
 static void eeker_spawn_drop(Actor *obj)
 {
-    Actor *child;
-    Actor *walk;
-    s32 offsetX;
-    s32 frames;
-    s32 curve;
-
-    child = actor_spawn(obj->part, SPRITE_EEKER_DROP, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
-                        obj->baseZ / ONE_PIXEL + 32, obj->sprite->flipX, 1);
+    Actor *child =
+        actor_spawn(obj->part, SPRITE_EEKER_DROP, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
+                    obj->baseZ / ONE_PIXEL + 32, obj->sprite->flipX, 1);
 
     /* walks to the end of the child list (the result is unused) */
-    for (walk = obj->child; walk != NULL; walk = walk->child)
+    for (Actor *walk = obj->child; walk != NULL; walk = walk->child)
     {
     }
 
@@ -235,9 +231,9 @@ static void eeker_spawn_drop(Actor *obj)
     child->dx = child->baseX / ONE_PIXEL;
     child->dh = child->baseZ / ONE_PIXEL;
 
-    offsetX = child->dx * ONE_PIXEL - child->targetX;
-    frames = offsetX / 0x200;
-    curve = 48 * ONE_PIXEL / ((frames / 2) * (frames / 2));
+    s32 offsetX = child->dx * ONE_PIXEL - child->targetX;
+    s32 frames = offsetX / 0x200;
+    s32 curve = 48 * ONE_PIXEL / ((frames / 2) * (frames / 2));
     if (curve == 1)
         curve = 2;
 
@@ -296,10 +292,8 @@ static void eeker_hit_wait(Actor *obj)
 
 static void eeker_drop_fly(Actor *obj)
 {
-    s32 fromPeak;
-
     obj->pos.x = obj->work[ARC_DX] * obj->timer / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
-    fromPeak = obj->timer - obj->work[ARC_FRAMES] / 2;
+    s32 fromPeak = obj->timer - obj->work[ARC_FRAMES] / 2;
     obj->pos.z = (fromPeak * fromPeak) * obj->work[ARC_CURVE] + 48 * ONE_PIXEL + obj->dh * ONE_PIXEL;
     obj->timer++;
 
@@ -419,9 +413,8 @@ static void eeker_lob_done(Actor *obj)
 static void eeker_lob_wait_drops(Actor *obj)
 {
     u8 childCount = 0;
-    Actor *child;
 
-    for (child = obj->child; child != NULL; child = child->child)
+    for (Actor *child = obj->child; child != NULL; child = child->child)
         childCount++;
 
     if (childCount == 0)

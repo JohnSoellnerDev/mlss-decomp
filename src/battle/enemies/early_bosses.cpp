@@ -146,12 +146,14 @@ static void bowser_fire_open_mouth(Actor *obj);
 static void bowser_fire_grow(Actor *obj);
 static void bowser_fire_burn(Actor *obj);
 static void bowser_fire_end(Actor *obj);
+
 static void fawful_shot_land(Actor *obj);
 static void fawful_shot_burst(Actor *obj);
 static void fawful_shoot_mario_turn(Actor *obj);
 static void fawful_shoot_mario_charge(Actor *obj);
 static void fawful_shoot_mario_lean(Actor *obj);
 static void fawful_shoot_mario_end(Actor *obj);
+
 static void fawful_shoot_luigi_turn(Actor *obj);
 static void fawful_shoot_luigi_charge(Actor *obj);
 static void fawful_shoot_luigi_lean(Actor *obj);
@@ -160,6 +162,7 @@ static void fawful_ram_approach(Actor *obj);
 static void fawful_ram_charge(Actor *obj);
 static void fawful_ram_run(Actor *obj);
 static void fawful_ram_stop(Actor *obj);
+
 static void dragohoho_shot_land(Actor *shot);
 static void dragohoho_spit_mario_turn(Actor *obj);
 static void dragohoho_spit_mario_inhale(Actor *obj);
@@ -169,6 +172,7 @@ static void dragohoho_spit_luigi_turn(Actor *obj);
 static void dragohoho_spit_luigi_inhale(Actor *obj);
 static void dragohoho_spit_luigi_lean(Actor *obj);
 static void dragohoho_spit_luigi_end(Actor *obj);
+
 static void dragohoho_stone_mario_turn(Actor *obj);
 static void dragohoho_stone_mario_inhale(Actor *obj);
 static void dragohoho_stone_mario_lean(Actor *obj);
@@ -177,6 +181,7 @@ static void dragohoho_stone_luigi_turn(Actor *obj);
 static void dragohoho_stone_luigi_inhale(Actor *obj);
 static void dragohoho_stone_luigi_lean(Actor *obj);
 static void dragohoho_stone_luigi_end(Actor *obj);
+
 static void pillar_beam_reach(Actor *obj);
 static void pillar_beam_fade(Actor *obj);
 static void pillar_beam_charge(Actor *obj);
@@ -185,15 +190,18 @@ static void pillar_beam_burn(Actor *obj);
 static void sweep_beam_reach(Actor *obj);
 static void sweep_beam_fade(Actor *obj);
 static void sweep_beam_wait(Actor *obj);
+
 static void spike_ball_start(Actor *obj);
 static void spike_ball_first_hop(Actor *obj);
 static void spike_ball_second_hop(Actor *obj);
+
 static void hoohooros_beam_charge(Actor *obj);
 static void hoohooros_beam_close_eyes(Actor *obj);
 static void hoohooros_beam_end(Actor *obj);
 static void sweep_beam_sweep(Actor *obj);
 static void sweep_beam_past(Actor *obj);
 static void sweep_beam_move_on(Actor *obj);
+
 static void tolstar_throw_turn(Actor *obj);
 static void tolstar_throw_lean(Actor *obj);
 static void tolstar_throw_end(Actor *obj);
@@ -575,23 +583,17 @@ static void fawful_ram_stop(Actor *obj)
 
 static void dragohoho_spit_mario_fire(Actor *obj)
 {
-    Actor *shot;
-    Actor *target;
-    s32 x;
-    s32 y;
-    s32 z;
-
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, DRAGOHOHO_SPITS_AT_MARIO, SAME_SPRITE, 0);
         obj->state = dragohoho_spit_mario_end;
         play_sound(SE_ENEMY_SHOOT, -1);
 
-        x = obj->pos.x / ONE_PIXEL;
-        y = obj->pos.y / ONE_PIXEL;
-        z = obj->pos.z / ONE_PIXEL;
-        target = obj->target;
-        shot = actor_spawn(obj->part, SPRITE_DRAGOHOHO_SHOT, x - 12, y, z + 50, 1, 1);
+        s32 x = obj->pos.x / ONE_PIXEL;
+        s32 y = obj->pos.y / ONE_PIXEL;
+        s32 z = obj->pos.z / ONE_PIXEL;
+        Actor *target = obj->target;
+        Actor *shot = actor_spawn(obj->part, SPRITE_DRAGOHOHO_SHOT, x - 12, y, z + 50, 1, 1);
         effect_spawn_at(EFFECT_DRAGOHOHO_SPITS, x, y, z, obj);
         shot_attach(obj, shot);
 
@@ -623,23 +625,17 @@ static void dragohoho_shot_land(Actor *shot)
 
 static void dragohoho_spit_luigi_fire(Actor *obj)
 {
-    Actor *shot;
-    Actor *target;
-    s32 x;
-    s32 y;
-    s32 z;
-
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, DRAGOHOHO_SPITS_AT_LUIGI, SAME_SPRITE, 0);
         obj->state = dragohoho_spit_luigi_end;
         play_sound(SE_ENEMY_SHOOT, -1);
 
-        x = obj->pos.x / ONE_PIXEL;
-        y = obj->pos.y / ONE_PIXEL;
-        z = obj->pos.z / ONE_PIXEL;
-        target = obj->target;
-        shot = actor_spawn(obj->part, SPRITE_DRAGOHOHO_SHOT, x - 10, y, z + 40, 1, 1);
+        s32 x = obj->pos.x / ONE_PIXEL;
+        s32 y = obj->pos.y / ONE_PIXEL;
+        s32 z = obj->pos.z / ONE_PIXEL;
+        Actor *target = obj->target;
+        Actor *shot = actor_spawn(obj->part, SPRITE_DRAGOHOHO_SHOT, x - 10, y, z + 40, 1, 1);
         effect_spawn_at(EFFECT_DRAGOHOHO_SPITS, x, y, z, obj);
         shot_attach(obj, shot);
 
@@ -732,23 +728,17 @@ static void dragohoho_spit_luigi_end(Actor *obj)
 
 static void dragohoho_stone_mario_fire(Actor *obj)
 {
-    Actor *shot;
-    Actor *target;
-    s32 x;
-    s32 y;
-    s32 z;
-
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, DRAGOHOHO_SPITS_AT_MARIO, SAME_SPRITE, 0);
         obj->state = dragohoho_stone_mario_end;
         play_sound(SE_ENEMY_SHOOT, -1);
 
-        x = obj->pos.x / ONE_PIXEL;
-        y = obj->pos.y / ONE_PIXEL;
-        z = obj->pos.z / ONE_PIXEL;
-        target = obj->target;
-        shot = actor_spawn(obj->part, SPRITE_DRAGOHOHO_SHOT, x - 12, y, z + 50, 1, 1);
+        s32 x = obj->pos.x / ONE_PIXEL;
+        s32 y = obj->pos.y / ONE_PIXEL;
+        s32 z = obj->pos.z / ONE_PIXEL;
+        Actor *target = obj->target;
+        Actor *shot = actor_spawn(obj->part, SPRITE_DRAGOHOHO_SHOT, x - 12, y, z + 50, 1, 1);
         effect_spawn_at(EFFECT_DRAGOHOHO_SPITS_STONE, x, y, z, obj);
         shot_attach(obj, shot);
 
@@ -800,23 +790,17 @@ static void dragohoho_stone_mario_end(Actor *obj)
 
 static void dragohoho_stone_luigi_fire(Actor *obj)
 {
-    Actor *shot;
-    Actor *target;
-    s32 x;
-    s32 y;
-    s32 z;
-
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, DRAGOHOHO_SPITS_AT_LUIGI, SAME_SPRITE, 0);
         obj->state = dragohoho_stone_luigi_end;
         play_sound(SE_ENEMY_SHOOT, -1);
 
-        x = obj->pos.x / ONE_PIXEL;
-        y = obj->pos.y / ONE_PIXEL;
-        z = obj->pos.z / ONE_PIXEL;
-        target = obj->target;
-        shot = actor_spawn(obj->part, SPRITE_DRAGOHOHO_SHOT, x - 10, y, z + 22, 1, 1);
+        s32 x = obj->pos.x / ONE_PIXEL;
+        s32 y = obj->pos.y / ONE_PIXEL;
+        s32 z = obj->pos.z / ONE_PIXEL;
+        Actor *target = obj->target;
+        Actor *shot = actor_spawn(obj->part, SPRITE_DRAGOHOHO_SHOT, x - 10, y, z + 22, 1, 1);
         effect_spawn_at(EFFECT_DRAGOHOHO_SPITS_STONE, x, y, z, obj);
         shot_attach(obj, shot);
 
@@ -876,28 +860,15 @@ static s32 beam_stretch(Actor *obj)
     /* Lays the nodes between the start and the front of the beam and turns the sprite that way. length
      * becomes the whole length while the beam still grows; once it has arrived (child is the hit actor) it is
      * not set. */
-    Actor *tmpl;
     SpriteNode *node;
-    s32 fromX;
-    s32 fromY;
-    s32 fromH;
-    s32 toX;
-    s32 toY;
+    s32 toX, toY;
     s32 toH;
-    s32 dx;
-    s32 dy;
-    s32 len;
-    s32 cosScaled;
-    s32 sinScaled;
-    s32 startX;
-    s32 startY;
-    s32 startH;
     s32 odd;
 
-    tmpl = &obj->part->body;
-    fromX = obj->targetX / ONE_PIXEL;
-    fromY = obj->targetY / ONE_PIXEL;
-    fromH = obj->targetZ / ONE_PIXEL;
+    Actor *tmpl = &obj->part->body;
+    s32 fromX = obj->targetX / ONE_PIXEL;
+    s32 fromY = obj->targetY / ONE_PIXEL;
+    s32 fromH = obj->targetZ / ONE_PIXEL;
 
     if (obj->child != NULL)
     {
@@ -914,11 +885,11 @@ static s32 beam_stretch(Actor *obj)
 
     world_to_screen(&fromX, &fromY, &fromH, 0);
     world_to_screen(&toX, &toY, &toH, 0);
-    dx = fromX - toX;
-    dy = fromY - toY;
-    len = gSqrt(dx * dx + dy * dy);
-    cosScaled = DIV(dx << 8, len);
-    sinScaled = DIV(dy << 8, len);
+    s32 dx = fromX - toX;
+    s32 dy = fromY - toY;
+    s32 len = gSqrt(dx * dx + dy * dy);
+    s32 cosScaled = DIV(dx << 8, len);
+    s32 sinScaled = DIV(dy << 8, len);
 
     tmpl->dx = cosScaled;
     tmpl->dy = sinScaled;
@@ -929,9 +900,9 @@ static s32 beam_stretch(Actor *obj)
     affine->pc = -sinScaled;
     affine->pd = cosScaled;
 
-    startX = obj->targetX;
-    startY = obj->targetY;
-    startH = obj->targetZ;
+    s32 startX = obj->targetX;
+    s32 startY = obj->targetY;
+    s32 startH = obj->targetZ;
 
     if (obj->child != NULL)
     {
@@ -957,12 +928,10 @@ static s32 beam_stretch(Actor *obj)
         s32 stepX = (endX - startX) / 8;
         s32 stepY = (endY - startY) / 8;
         s32 stepH = (endH - startH) / 8;
-        s32 dist;
-        s32 speed;
 
-        dist = gSqrt(stepX * stepX + stepY * stepY + stepH * stepH);
+        s32 dist = gSqrt(stepX * stepX + stepY * stepY + stepH * stepH);
         length = dist << 3;
-        speed = obj->dx;
+        s32 speed = obj->dx;
         stepX *= speed;
         stepY *= speed;
         stepH *= speed;
@@ -1000,15 +969,12 @@ static void beam_init(Actor *obj, Actor *beam)
 
 static void pillar_beam_shoot(Actor *obj)
 {
-    ActorPart *targetPart;
-
     if (obj->timer-- <= 0)
     {
         /* Creates the beam of a Hoohooros or a Pillar at its eyes. */
-        Actor *beam;
+        Actor *beam = actor_spawn(obj->part, SPRITE_BEAM, obj->pos.x / ONE_PIXEL - 10, obj->pos.y / ONE_PIXEL,
+                                  obj->pos.z / ONE_PIXEL + 24, obj->sprite->flipX, 1);
 
-        beam = actor_spawn(obj->part, SPRITE_BEAM, obj->pos.x / ONE_PIXEL - 10, obj->pos.y / ONE_PIXEL,
-                           obj->pos.z / ONE_PIXEL + 24, obj->sprite->flipX, 1);
         beam_init(obj, beam);
         draw_node_take_for_actor(beam);
         beam->node->layer = gWorld->affineNext--;
@@ -1026,7 +992,7 @@ static void pillar_beam_shoot(Actor *obj)
         link->next = NULL;
         beam->state = pillar_beam_reach;
 
-        targetPart = obj->target->part;
+        ActorPart *targetPart = obj->target->part;
         obj->targetX = targetPart->homeX;
         obj->targetY = targetPart->homeY;
         obj->targetZ = targetPart->homeZ;
@@ -1041,11 +1007,9 @@ static void pillar_beam_shoot(Actor *obj)
 
 static void pillar_beam_reach(Actor *obj)
 {
-    s32 length;
-
     obj->dx += obj->work[BEAM_SHOT_SPEED] << 7;
 
-    length = beam_stretch(obj);
+    s32 length = beam_stretch(obj);
     if ((obj->dx << 1) >= length)
     {
         /* The beam has arrived: what burns the hero stands at its front for a while. */
@@ -1084,7 +1048,6 @@ static void pillar_beam_fade(Actor *obj)
     {
         s32 cosScaled = DIV(obj->part->body.dx * 18, obj->timer);
         s32 sinScaled = DIV(obj->part->body.dy * 18, obj->timer);
-
         OamAffineParams *affine = &gSys.affine[gSys.oamBank][obj->node->layer];
 
         affine->pa = cosScaled;
@@ -1145,30 +1108,23 @@ static void pillar_beam_burn(Actor *obj)
  * one. */
 static void hoohooros_beam_shoot(Actor *obj)
 {
-    Actor *beam;
-    SpriteNode *link;
-    ActorPart *mario;
-    ActorPart *luigi;
-    ActorPart *targetPart;
-    s16 offsetX;
-    s16 offsetY;
-    s16 offsetH;
-    s32 i;
-
     if (obj->timer-- <= 0)
     {
-        beam = actor_spawn(obj->part, SPRITE_BEAM, obj->pos.x / ONE_PIXEL - 10, obj->pos.y / ONE_PIXEL,
-                           obj->pos.z / ONE_PIXEL + 24, obj->sprite->flipX, 1);
-        beam_init(obj, beam);
+        s16 offsetH;
+        s16 offsetY;
+        s16 offsetX;
+        Actor *beam = actor_spawn(obj->part, SPRITE_BEAM, obj->pos.x / ONE_PIXEL - 10, obj->pos.y / ONE_PIXEL,
+                                  obj->pos.z / ONE_PIXEL + 24, obj->sprite->flipX, 1);
 
-        link = &beam->pos;
+        beam_init(obj, beam);
+        SpriteNode *link = &beam->pos;
         beam->node = draw_node_take();
         beam->node->sprite = beam->sprite;
         beam->node->chain = link;
         beam->node->layer = gWorld->affineNext--;
         link = &beam->pos;
 
-        for (i = 0; i < 11; i++)
+        for (s32 i = 0; i < 11; i++)
         {
             link->next = sprite_node_alloc(beam->pos.x, beam->pos.y, beam->pos.z);
             link = link->next;
@@ -1176,11 +1132,11 @@ static void hoohooros_beam_shoot(Actor *obj)
 
         link->next = NULL;
         beam->state = sweep_beam_reach;
-        mario = obj->target->part;
+        ActorPart *mario = obj->target->part;
         if (mario->id == PART_ID_LUIGI)
             mario--;
 
-        luigi = mario + 1;
+        ActorPart *luigi = mario + 1;
 
         /* (14, -32) is the way from Luigi's place to Mario's */
         s32 dx = 14, dy = -32;
@@ -1193,7 +1149,7 @@ static void hoohooros_beam_shoot(Actor *obj)
             offsetH = -offsetH;
         }
 
-        targetPart = obj->target->part;
+        ActorPart *targetPart = obj->target->part;
         obj->targetX = targetPart->homeX + offsetX;
         obj->targetY = targetPart->homeY + offsetY;
         obj->targetZ = targetPart->homeZ + offsetH;
@@ -1208,20 +1164,15 @@ static void hoohooros_beam_shoot(Actor *obj)
 
 static void sweep_beam_reach(Actor *obj)
 {
-    ActorPart *part;
-    Actor *body;
-    Actor *light;
-    s32 pathLength;
-
     obj->dx += 0x300;
-    pathLength = beam_stretch(obj);
+    s32 pathLength = beam_stretch(obj);
     if ((obj->dx << 1) < pathLength)
         return;
 
-    part = obj->part;
-    body = &part->body;
-    light = actor_spawn(part, SPRITE_BEAM, body->targetX / ONE_PIXEL, body->targetY / ONE_PIXEL,
-                        body->targetZ / ONE_PIXEL, 0, 1);
+    ActorPart *part = obj->part;
+    Actor *body = &part->body;
+    Actor *light = actor_spawn(part, SPRITE_BEAM, body->targetX / ONE_PIXEL, body->targetY / ONE_PIXEL,
+                               body->targetZ / ONE_PIXEL, 0, 1);
     sprite_set_action(light, BEAM_HITS_GROUND, SAME_SPRITE, 0);
     light->sprite->endMode = ANIM_LOOP;
 
@@ -1242,16 +1193,13 @@ static void sweep_beam_reach(Actor *obj)
 
 static void sweep_beam_fade(Actor *obj)
 {
-    s32 cosScaled;
-    s32 sinScaled;
-
     beam_stretch(obj);
 
     if (obj->timer != 0)
     {
         obj->timer--;
-        cosScaled = DIV(obj->part->body.dx << 4, obj->timer);
-        sinScaled = DIV(obj->part->body.dy << 4, obj->timer);
+        s32 cosScaled = DIV(obj->part->body.dx << 4, obj->timer);
+        s32 sinScaled = DIV(obj->part->body.dy << 4, obj->timer);
 
         OamAffineParams *affine = &gSys.affine[gSys.oamBank][obj->node->layer];
         affine->pa = cosScaled;
@@ -1366,11 +1314,6 @@ static s32 ball_offset_y(Actor *obj)
 
 static void tolstar_throw_release(Actor *obj)
 {
-    s32 x;
-    s32 y;
-    Actor *ball;
-    Actor *target;
-
     if (obj->sprite->animDone)
     {
         switch (obj->ground)
@@ -1391,11 +1334,11 @@ static void tolstar_throw_release(Actor *obj)
 
         obj->state = tolstar_throw_end;
         play_sound(SE_ENEMY_ROLL, -1);
-        target = obj->target;
+        Actor *target = obj->target;
 
-        x = obj->pos.x / ONE_PIXEL - ball_offset_x(obj);
-        y = obj->pos.y / ONE_PIXEL + ball_offset_y(obj);
-        ball = actor_spawn(obj->part, SPRITE_TOLSTAR_BALL, x, y, obj->pos.z / ONE_PIXEL, 1, 1);
+        s32 x = obj->pos.x / ONE_PIXEL - ball_offset_x(obj);
+        s32 y = obj->pos.y / ONE_PIXEL + ball_offset_y(obj);
+        Actor *ball = actor_spawn(obj->part, SPRITE_TOLSTAR_BALL, x, y, obj->pos.z / ONE_PIXEL, 1, 1);
         shot_attach(obj, ball);
 
         ball->attack = obj->attack;
@@ -1475,18 +1418,16 @@ static void spike_ball_start(Actor *obj)
     s32 dx = (target->part->homeX - obj->baseX) / 4;
     s32 dy = (target->part->homeY - obj->baseY) / 4;
     s32 dist = gSqrt(dx * dx + dy * dy);
-    s32 riseH;
-    s32 speed;
 
     obj->targetX = obj->baseX + DIV(dx * (dist + throw_overshoot(obj) * 64), dist) * 2;
     obj->targetY = obj->baseY + DIV(dy * (dist + throw_overshoot(obj) * 64), dist) * 2;
     obj->targetZ = target->part->homeZ;
 
-    riseH = throw_apex(obj) * ONE_PIXEL - obj->baseZ;
+    s32 riseH = throw_apex(obj) * ONE_PIXEL - obj->baseZ;
     if (riseH <= 0)
         riseH = 1;
 
-    speed = throw_speed(obj) * throw_speed_scale(obj) / 256;
+    s32 speed = throw_speed(obj) * throw_speed_scale(obj) / 256;
     obj->dhStep =
         jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
                       obj->targetZ - obj->baseZ, riseH, speed, 0x100, NULL);
@@ -1496,11 +1437,6 @@ static void spike_ball_start(Actor *obj)
 
 static void spike_ball_first_hop(Actor *obj)
 {
-    Actor *target;
-    s32 dx;
-    s32 dy;
-    s32 dist;
-
     obj->dh += obj->dhStep;
     obj->pos.x += obj->dx;
     obj->pos.y += obj->dy;
@@ -1512,10 +1448,10 @@ static void spike_ball_first_hop(Actor *obj)
         obj->pos.y = obj->targetY;
         obj->pos.z = obj->targetZ;
 
-        target = obj->target;
-        dx = (target->part->homeX - obj->baseX) / 4;
-        dy = (target->part->homeY - obj->baseY) / 4;
-        dist = gSqrt(dx * dx + dy * dy);
+        Actor *target = obj->target;
+        s32 dx = (target->part->homeX - obj->baseX) / 4;
+        s32 dy = (target->part->homeY - obj->baseY) / 4;
+        s32 dist = gSqrt(dx * dx + dy * dy);
         obj->targetX = obj->baseX + DIV(dx * (dist + throw_overshoot(obj) * 64), dist) * 4;
         obj->targetY = obj->baseY + DIV(dy * (dist + throw_overshoot(obj) * 64), dist) * 4;
         obj->targetZ = target->part->homeZ;

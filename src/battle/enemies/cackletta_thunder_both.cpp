@@ -35,7 +35,6 @@ void cackletta_thunder_both_strike(Actor *obj)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    Actor *strike;
 
     path_advance_flagged(obj);
 
@@ -47,7 +46,7 @@ void cackletta_thunder_both_strike(Actor *obj)
         if (mario->side == SIDE_HERO)
         {
             obj->target = mario;
-            strike = actor_spawn_child(obj, SPRITE_THUNDER, mario);
+            Actor *strike = actor_spawn_child(obj, SPRITE_THUNDER, mario);
             strike->state = thunder_both_start;
             strike->state(strike);
         }
@@ -55,7 +54,7 @@ void cackletta_thunder_both_strike(Actor *obj)
         if (luigi->side == SIDE_HERO)
         {
             obj->target = luigi;
-            strike = actor_spawn_child(obj, SPRITE_THUNDER, luigi);
+            Actor *strike = actor_spawn_child(obj, SPRITE_THUNDER, luigi);
             strike->state = thunder_both_start;
             strike->state(strike);
         }

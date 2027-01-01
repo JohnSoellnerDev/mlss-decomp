@@ -70,6 +70,7 @@ static s32 hop_step_len(s32 height, s32 speed, s32 gravity)
 
 static void blooper_rise_and_sink(Room *room, Enemy *enemy, EnemySteps *steps);
 static void blooper_start_chase(Room *room, Enemy *enemy, EnemySteps *steps);
+
 static void drifter_check_reach(Room *room, Enemy *enemy, EnemySteps *steps);
 static void drifter_wander_unused(Room *room, Enemy *enemy, EnemySteps *steps);
 static void drifter_drop_low_unused(Room *room, Enemy *enemy, EnemySteps *steps);
@@ -79,6 +80,7 @@ static void drifter_start_chase_unused(Room *room, Enemy *enemy, EnemySteps *ste
 static void drifter_chase_unused(Room *room, Enemy *enemy, EnemySteps *steps);
 static void drifter_start_drop_unused(Room *room, Enemy *enemy, EnemySteps *steps);
 static void drifter_drop_unused(Room *room, Enemy *enemy, EnemySteps *steps);
+
 static void drifter_start_wander(Room *room, Enemy *enemy, EnemySteps *steps);
 static void drifter_wander(Room *room, Enemy *enemy, EnemySteps *steps);
 static void drifter_sink(Room *room, Enemy *enemy, EnemySteps *steps);
@@ -88,6 +90,7 @@ static void drifter_sink_on(Room *room, Enemy *enemy, EnemySteps *steps);
 static void drifter_chase(Room *room, Enemy *enemy, EnemySteps *steps);
 static void drifter_start_drop(Room *room, Enemy *enemy, EnemySteps *steps);
 static void drifter_drop(Room *room, Enemy *enemy, EnemySteps *steps);
+
 static void hidden_blooper_first_dive(Room *room, Enemy *enemy, EnemySteps *steps);
 static void hidden_blooper_first_drop(Room *room, Enemy *enemy, EnemySteps *steps);
 static void hidden_blooper_start_home(Room *room, Enemy *enemy, EnemySteps *steps);
@@ -100,6 +103,7 @@ static void hidden_blooper_drop(Room *room, Enemy *enemy, EnemySteps *steps);
 static void hidden_blooper_drop_on_way_home(Room *room, Enemy *enemy, EnemySteps *steps);
 static void hidden_blooper_start_leave(Room *room, Enemy *enemy, EnemySteps *steps);
 static void hidden_blooper_hide(Room *room, Enemy *enemy, EnemySteps *steps);
+
 static void buried_fish_play_state(Room *room, FieldObj *enemy, u8 state);
 static void buried_fish_go_home(Room *room, Enemy *enemy, EnemySteps *steps);
 static void buried_fish_leap_upright(Room *room, Enemy *enemy, EnemySteps *steps);
@@ -182,27 +186,21 @@ static void blooper_start_chase(Room *room, Enemy *enemy, EnemySteps *steps)
     const DiveSensor *sensor = ai->tables[AI_SENSOR];
     u32 speed;
     u32 hopLength;
-    u16 rise;
-    FieldObj *bro;
-    s32 dx;
-    s32 dy;
-    s32 distance;
-    s32 z;
 
     ai->index = rand_below(4, mt19937_next());
     speed = *(params->hopSpeed + ai->index);
     hopLength = *(params->hopLength + ai->index);
-    rise = sensor->flyHeight;
+    u16 rise = sensor->flyHeight;
 
-    bro = room->target_bro();
-    dx = bro->posX - enemy->posX;
-    dy = bro->posY - enemy->posY;
+    FieldObj *bro = room->target_bro();
+    s32 dx = bro->posX - enemy->posX;
+    s32 dy = bro->posY - enemy->posY;
     dx = DIV(dx, 16);
     dy = DIV(dy, 16);
-    distance = gSqrt(dx * dx + dy * dy) * 16;
+    s32 distance = gSqrt(dx * dx + dy * dy) * 16;
     dx = DIV(dx, distance) * hopLength;
     dy = DIV(dy, distance) * hopLength;
-    z = bro->posZ + rise * ONE_PIXEL - (enemy->posZ + enemy->zOffset);
+    s32 z = bro->posZ + rise * ONE_PIXEL - (enemy->posZ + enemy->zOffset);
 
     bro = room->target_bro();
     enemy_start_move_xyz(enemy, dx, dy, z, speed, MOVE_RELATIVE);
@@ -661,7 +659,6 @@ static bool drifter_bro_in_reach(Room *room, Enemy *enemy)
     u8 slot;
     FieldObj *member;
     s16 x;
-    s16 y;
 
     sensor = enemy->ai.tables[AI_SENSOR];
     if (!enemy->ai.broInReach)
@@ -673,7 +670,7 @@ static bool drifter_bro_in_reach(Room *room, Enemy *enemy)
 
     member = *(room->entries + slot);
     x = enemy->posX / ONE_PIXEL;
-    y = enemy->posY / ONE_PIXEL;
+    s16 y = enemy->posY / ONE_PIXEL;
     box[BOX_LEFT] = x - sensor->reach.left * 16;
     box[BOX_TOP] = y - sensor->reach.top * 16;
     box[BOX_RIGHT] = x + sensor->reach.right * 16;
@@ -798,25 +795,22 @@ static void hidden_blooper_first_dive(Room *room, Enemy *enemy, EnemySteps *step
     FieldObjAi *ai = &enemy->ai;
     const DiveParams *params = ai->tables[AI_PARAMS];
     const DiveSensor *sensor = ai->tables[AI_SENSOR];
-    s32 dx;
-    s32 dy;
-    s32 distance;
-    s32 dz;
-    u8 length;
+    s32 dx, dy;
 
     if (ai->bit4)
     {
         if (enemy->sprite->animDone)
         {
+            s32 distance;
             FieldObj *bro = room->target_bro();
 
             enemy->place(ai->homeX, ai->homeY, ai->homeZ + ai->homeZOffset, 1, 0);
             dx = bro->posX - enemy->posX;
             dy = bro->posY - enemy->posY;
             distance = DIV(gSqrt(dx * dx + dy * dy), ONE_PIXEL);
-            dz = bro->posZ + sensor->flyHeight * ONE_PIXEL - (enemy->posZ + enemy->zOffset);
+            s32 dz = bro->posZ + sensor->flyHeight * ONE_PIXEL - (enemy->posZ + enemy->zOffset);
 
-            length = *(params->diveLength + ai->index);
+            u8 length = *(params->diveLength + ai->index);
             dx = length * DIV(dx, distance);
             dy = length * DIV(dy, distance);
             enemy_start_move_xyz(enemy, dx, dy, dz, *(params->diveSpeed + ai->index), MOVE_RELATIVE);
@@ -892,7 +886,6 @@ static void hidden_blooper_start_chase(Room *room, Enemy *enemy, EnemySteps *ste
 static void hidden_blooper_start_drop(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     s16 box[BOX_SIZE];
-
     FieldObjAi *ai = &enemy->ai;
     const DiveParams *params = ai->tables[AI_PARAMS];
     const DiveSensor *sensor = ai->tables[AI_SENSOR];
@@ -951,18 +944,14 @@ static void hidden_blooper_start_home(Room *room, Enemy *enemy, EnemySteps *step
 static void hidden_blooper_go_home(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     s16 homeBox[BOX_SIZE];
-    s16 homeX;
-    s16 homeY;
+    s16 homeX, homeY;
     u8 moving;
-    s16 x;
-    s16 y;
-    u16 halfWidth;
 
     homeX = enemy->ai.homeX / ONE_PIXEL;
     homeY = enemy->ai.homeY / ONE_PIXEL;
-    x = DIV(enemy->posX, ONE_PIXEL);
-    y = DIV(enemy->posY, ONE_PIXEL);
-    halfWidth = DIV(enemy->tileBoxWidth, 2 * ONE_PIXEL);
+    s16 x = DIV(enemy->posX, ONE_PIXEL);
+    s16 y = DIV(enemy->posY, ONE_PIXEL);
+    u16 halfWidth = DIV(enemy->tileBoxWidth, 2 * ONE_PIXEL);
 
     if (enemy->sprite->frame == 2)
         enemy->state = OBJ_STATE_TURN_STILL;
@@ -1422,9 +1411,7 @@ static void buried_fish_set_handler(Room *room, FieldObj *enemy, u8 state)
 {
     FieldObjWander *wander = &enemy->ai.params.wander;
     u16 speed;
-
     u32 roll;
-
     FieldObj *bro;
 
     if (state == BURIED_FISH_WANDER)
@@ -1574,7 +1561,6 @@ static void buried_fish_play_state(Room *room, FieldObj *enemy, u8 state)
     else if (state == BURIED_FISH_5)
 
     { /* no picture of its own */
-
     }
     else if (state == BURIED_FISH_FALL)
     {

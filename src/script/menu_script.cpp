@@ -62,22 +62,18 @@ void MenuScript::run()
 {
     MenuScriptState *state = this->state;
     u8 *cur = &state->curThread;
-    ScriptThread *thread;
-    ScriptThread *end;
-    Emote *emote;
-    s16 i;
 
     state->spriteAdded = 0;
     update_waits();
     *cur = 0;
-    thread = state->threads;
+    ScriptThread *thread = state->threads;
     if ((thread->flags & (SCRIPT_PAUSED | SCRIPT_WAIT_TIMER)) == 0)
         run_thread(thread);
 
     ++*cur;
 
     thread++;
-    for (end = thread + 12; thread != end; thread++, ++*cur)
+    for (ScriptThread *end = thread + 12; thread != end; thread++, ++*cur)
     {
         if ((thread->flags & (SCRIPT_WAIT_MOVE | SCRIPT_PAUSED | SCRIPT_WAIT_TIMER | SCRIPT_WAIT_ANIM)) == 0)
         {
@@ -91,6 +87,9 @@ void MenuScript::run()
 
     if (this->state->usesTweens)
     {
+        s16 i;
+        Emote *emote;
+
         for (i = 0, emote = emotes->entries; i < 4; i++, emote++)
         {
             if (emotes->countdown(i))
@@ -117,8 +116,7 @@ void MenuScript::speech_box_at(s32 x, s32 y, u32 text)
     u16 flags = 9; /* frame style 1, tail style 1 */
     u32 number = ((Room *)parent)->leader;
     FieldObj *leader = *(((Room *)parent)->entries + number);
-    s32 leadX;
-    s32 leadY;
+    s32 leadX, leadY;
     s32 cols;
     s32 tailOfs;
 
@@ -298,11 +296,10 @@ TileHeap *MenuScript::init_text(u8 layer, u8 pal, u32 vramAddr, u32 textSize, u1
                                 u32 timerTile, u8 timerPalette, u8 keepTweens)
 {
     MenuScriptState *state = this->state;
-    TextLayer *text;
 
     gScreenTimer->tile = timerTile;
     gScreenTimer->palette = timerPalette;
-    text = new (0, "AMMW", 0) TextLayer(vramAddr, textSize, 10);
+    TextLayer *text = new (0, "AMMW", 0) TextLayer(vramAddr, textSize, 10);
     this->text = text;
 
     text->set_bg(layer, pal, gfx, 2, bgArg, &state->vars[VAR_TEXT_NUMBER - 16], NULL, NULL);
@@ -485,13 +482,13 @@ void MenuScript::free_sprites()
 /* Runs commands of a thread until one waits. Returns false when it has no script. */
 bool MenuScript::run_thread(ScriptThread *thread)
 {
-    s32 args[13];
-
     if (!(thread->flags & 1))
         return false;
 
     while (!next_command(thread))
     {
+        s32 args[13];
+
         script_fetch_command(thread, args, gGameVars, state->vars, &state->localFlags, NULL);
         if (run_command(thread, args) == 0)
             break;
@@ -544,8 +541,6 @@ void MenuScript::menu_slot_restore_sprite(u8 idx)
  * script starts; without one the thread stops. */
 bool MenuScript::next_command(ScriptThread *thread)
 {
-    MenuScriptState *state;
-
     if (thread->pc != thread->end)
         return false;
 
@@ -576,7 +571,7 @@ bool MenuScript::next_command(ScriptThread *thread)
         thread->flags = 0;
     }
 
-    state = this->state;
+    MenuScriptState *state = this->state;
     if (state->curThread == 0 && state->mode != MENU_SCRIPT_RETURNED)
         state->mode = MENU_SCRIPT_OVER;
 
@@ -604,6 +599,7 @@ s8 MenuScript::run_command(ScriptThread *thread, s32 *args)
         return cmd_menu_wait_slot_script(thread, args, state->curThread);
     case CMD_STOP_SCRIPT:
         return cmd_menu_stop_slot_script(thread, args);
+
     case CMD_START_THREAD:
         return cmd_start_side_script(thread, args);
     case CMD_MOVE_IN_DIRECTION:
@@ -618,6 +614,7 @@ s8 MenuScript::run_command(ScriptThread *thread, s32 *args)
         return cmd_menu_slot_show_anim(thread, args);
     case CMD_OTHER_SHOW_FRAME:
         return cmd_menu_slot_show_frame(thread, args);
+
     case CMD_TEXT_BOX_AT:
         return cmd_text_box_at(text, thread, args);
     case CMD_SPEECH_BOX:
@@ -632,6 +629,7 @@ s8 MenuScript::run_command(ScriptThread *thread, s32 *args)
         return cmd_text_pause(text, thread, args);
     case CMD_SET_CANCEL_CHOICE:
         return cmd_set_cancel_choice(text, args);
+
     case CMD_MUSIC:
         return cmd_music(thread, args);
     case CMD_MUSIC_WITH_VOLUME:
@@ -646,6 +644,7 @@ s8 MenuScript::run_command(ScriptThread *thread, s32 *args)
         return cmd_branch_if_choice(thread, args);
     case CMD_SET_VAR_CHOICE:
         return cmd_set_var_choice(thread, args, state->vars);
+
     case CMD_HIDE_EMOTE:
         return cmd_hide_emote(emotes, thread, args);
     case CMD_SHOW_EMOTE:
@@ -662,6 +661,7 @@ s8 MenuScript::run_command(ScriptThread *thread, s32 *args)
         return cmd_screen_timer(thread, args);
     case CMD_SET_VAR_TIMER:
         return cmd_set_var_timer(thread, args, state->vars);
+
     case CMD_FADE:
         return cmd_fade(thread, args);
     case CMD_WAIT_FADE:
@@ -678,6 +678,7 @@ s8 MenuScript::run_command(ScriptThread *thread, s32 *args)
         return cmd_set_var_goods(thread, args, state->vars);
     case CMD_SET_VAR:
         return cmd_set_var(thread, args, state->vars, &state->localFlags, NULL);
+
     case CMD_PRESS_KEYS:
         return cmd_press_keys(thread, args);
     case CMD_SET_VAR_KEYS:
@@ -694,6 +695,7 @@ s8 MenuScript::run_command(ScriptThread *thread, s32 *args)
         return cmd_set_key_sounds(thread, args);
     case CMD_BRANCH_IF:
         return cmd_branch_if(thread, args);
+
     case CMD_SET_VAR_RANDOM:
         return cmd_set_var_random(thread, args, state->vars);
     case CMD_BRANCH_RANDOM:
@@ -702,6 +704,7 @@ s8 MenuScript::run_command(ScriptThread *thread, s32 *args)
         return cmd_loop_start(thread, args);
     case CMD_SWITCH:
         return cmd_switch(thread, args);
+
     case CMD_LOOP_LEAVE:
         return cmd_loop_leave(thread);
     case CMD_LOOP_NEXT:
@@ -718,6 +721,7 @@ s8 MenuScript::run_command(ScriptThread *thread, s32 *args)
         return cmd_own_set_shown(thread, args);
     case MENU_CMD_OWN_SET_VALUE:
         return cmd_menu_own_set_value(thread, args);
+
     case MENU_CMD_SLOT_SET_SHOWN:
         return cmd_slot_set_shown(thread, args);
     case MENU_CMD_SLOT_SET_VALUE:
@@ -738,6 +742,7 @@ s8 MenuScript::run_command(ScriptThread *thread, s32 *args)
         return cmd_menu_block_keys(thread, args);
     case MENU_CMD_LOAD_SPRITE:
         return cmd_load_sprite(thread, args);
+
     case MENU_CMD_WAIT_UNPACKING:
         return cmd_menu_wait_unpacking(thread);
     case MENU_CMD_RETURN:
@@ -920,14 +925,12 @@ u32 MenuScript::cmd_menu_slot_set_value(void *unused, s32 *args)
  * while the script waits (0: the script goes on). */
 u32 MenuScript::cmd_menu_slot_play_sprite_anim(ScriptThread *thread, s32 *args)
 {
-    Sprite *sprite;
-
     menu_slot_save_sprite(args[0]);
     MENU->tween_set_sprite(args[0], args[1]);
     MENU->tween_set_anim(args[0], args[2], 0);
 
     menu_slot_restore_sprite(args[0]);
-    sprite = MENU->tweens[args[0]].sprite;
+    Sprite *sprite = MENU->tweens[args[0]].sprite;
     sprite->hold = 0;
 
     Sprite *spr = sprite;
@@ -973,8 +976,7 @@ u32 MenuScript::cmd_menu_own_set_position(void *unused, s32 *args)
 {
     u8 index = state->curThread - 1;
     s32 flags = args[0];
-    s32 baseX;
-    s32 baseY;
+    s32 baseX, baseY;
 
     if (flags & 2)
     {
@@ -1010,20 +1012,13 @@ u32 MenuScript::cmd_menu_own_set_position(void *unused, s32 *args)
 u32 MenuScript::cmd_speech_box(TextLayer *unused1, void *unused2, s32 *args)
 {
     PauseMenu *menu = (PauseMenu *)parent;
-    s32 x;
-    s32 y;
-    s32 height;
-    s16 tailX;
-    u8 rows;
-    u16 flags;
+    s32 x = menu->tweens[args[1]].x / ONE_PIXEL;
+    s32 y = menu->tweens[args[1]].y / ONE_PIXEL;
+    s32 height = menu->tweens[args[1]].height;
+    s16 tailX = x;
+    u8 rows = gTextBoxHeights[args[2] & 0xFF];
 
-    x = menu->tweens[args[1]].x / ONE_PIXEL;
-    y = menu->tweens[args[1]].y / ONE_PIXEL;
-    height = menu->tweens[args[1]].height;
-    tailX = x;
-    rows = gTextBoxHeights[args[2] & 0xFF];
-
-    flags = (args[3] & 0x1F) | ((args[3] << 1) & 0x3C0) | ((args[3] << 2) & 0x800);
+    u16 flags = (args[3] & 0x1F) | ((args[3] << 1) & 0x3C0) | ((args[3] << 2) & 0x800);
     if ((flags & 3) == 2)
     {
         if (rows <= 3)
@@ -1148,10 +1143,11 @@ u32 MenuScript::cmd_speech_box(TextLayer *unused1, void *unused2, s32 *args)
     else
     {
         s32 right = cols << 3;
-        s32 maxX;
 
         if (x + right + 32 > 240)
         {
+            s32 maxX;
+
             right = 208 - right;
 
             if ((flags & 3) == 2)
@@ -1173,7 +1169,6 @@ u32 MenuScript::cmd_speech_box(TextLayer *unused1, void *unused2, s32 *args)
  * args[2] set, that far from sprite args[0]. */
 u32 MenuScript::cmd_own_show_emote(void *unused, s32 *args)
 {
-    u8 slot;
     u8 index = state->curThread - 1;
     s32 y = 0;
     s32 x = 0;
@@ -1189,7 +1184,7 @@ u32 MenuScript::cmd_own_show_emote(void *unused, s32 *args)
     if (args[5] == EMOTE_USUAL_TIME)
         args[5] = gEmoteDurations[args[1]];
 
-    slot = emotes->show(args[0], args[1], args[2], args[3], args[4], args[5]);
+    u8 slot = emotes->show(args[0], args[1], args[2], args[3], args[4], args[5]);
 
     /* always: without a free slot it is NO_EMOTE */
     if (slot != 0x3F)
@@ -1227,7 +1222,6 @@ u32 MenuScript::cmd_menu_wait_slot_script(ScriptThread *thread, s32 *args, u8 ca
 {
     ScriptThread *slot = &state->threads[1];
     u32 count = 12;
-    s16 i;
 
     if (args[0] == 0)
     {
@@ -1235,7 +1229,7 @@ u32 MenuScript::cmd_menu_wait_slot_script(ScriptThread *thread, s32 *args, u8 ca
         count = 1;
     }
 
-    for (i = count; i > 0; i--, slot++)
+    for (s16 i = count; i > 0; i--, slot++)
     {
         if ((slot->flags & SCRIPT_RUNNING) && slot->caller == caller)
         {
@@ -1276,14 +1270,13 @@ u32 MenuScript::cmd_start_side_script(void *unused, s32 *args)
 u32 MenuScript::cmd_menu_own_play_sprite_anim(ScriptThread *thread, s32 *args)
 {
     u8 slot = state->curThread - 1;
-    Sprite *spr;
 
     menu_slot_save_sprite(slot);
     MENU->tween_set_sprite(slot, args[0]);
     MENU->tween_set_anim(slot, args[1], 0);
 
     menu_slot_restore_sprite(slot);
-    spr = MENU->tweens[slot].sprite;
+    Sprite *spr = MENU->tweens[slot].sprite;
     spr->hold = 0;
 
     u32 flag = args[2];
@@ -1310,10 +1303,9 @@ u32 MenuScript::cmd_menu_own_show_sprite_anim(void *unused, s32 *args)
 u32 MenuScript::cmd_menu_own_play_anim(ScriptThread *thread, s32 *args)
 {
     u8 slot = state->curThread - 1;
-    Sprite *spr;
 
     MENU->tween_set_anim(slot, args[0], 0);
-    spr = MENU->tweens[slot].sprite;
+    Sprite *spr = MENU->tweens[slot].sprite;
     spr->hold = 0;
     u32 flag = args[1];
     spr->flipX = flag;
@@ -1351,10 +1343,8 @@ u32 MenuScript::cmd_menu_slot_show_sprite_anim(void *unused, s32 *args)
 /* Sprite args[0] plays animation args[1], args[3] times while the script waits. */
 u32 MenuScript::cmd_menu_slot_play_anim(ScriptThread *thread, s32 *args)
 {
-    Sprite *spr;
-
     MENU->tween_set_anim(args[0], args[1], 0);
-    spr = MENU->tweens[args[0]].sprite;
+    Sprite *spr = MENU->tweens[args[0]].sprite;
     u32 flag = args[2];
     spr->flipX = flag;
     spr->hold = 0;
@@ -1432,9 +1422,7 @@ u32 MenuScript::cmd_show_cursor(void *unused, s32 *args)
  * time. */
 u32 MenuScript::cmd_menu_own_move_in_direction(ScriptThread *thread, s32 *args)
 {
-    s32 x;
-    s32 y;
-    s32 z;
+    s32 x, y, z;
     u8 index = state->curThread - 1;
 
     direction_offset(args, &x, &y, &z);

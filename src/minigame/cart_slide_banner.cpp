@@ -45,9 +45,7 @@ s32 SlideBanner::step()
 
 void SlideBanner::start()
 {
-    s32 i;
-
-    for (i = 0; i < 2; i++)
+    for (s32 i = 0; i < 2; i++)
     {
         sprites[i] = sprite_new(4, SPRITE_CART_BANNERS, 1, -1, -1, -1, -1);
 
@@ -98,9 +96,7 @@ void SlideBanner::start()
 
 SlideBanner::SlideBanner()
 {
-    s32 i;
-
-    for (i = 0; i < 2; i++)
+    for (s32 i = 0; i < 2; i++)
     {
         sprites[i] = NULL;
         x[i] = 0;
@@ -114,9 +110,7 @@ SlideBanner::SlideBanner()
 
 SlideBanner::~SlideBanner()
 {
-    s32 i;
-
-    for (i = 0; i < 2; i++)
+    for (s32 i = 0; i < 2; i++)
     {
         if (sprites[i] != NULL)
             sprite_delete(sprites[i]);

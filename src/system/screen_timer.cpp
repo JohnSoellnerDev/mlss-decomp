@@ -18,12 +18,6 @@ void ScreenTimer::run()
 {
     u8 digits[8];
     u8 n;
-    u8 tileOfs;
-    u16 *oam;
-    u16 x;
-    u16 y;
-    u16 dy;
-    s32 i;
 
     if (!stopped)
     {
@@ -84,7 +78,7 @@ void ScreenTimer::run()
         return;
 
     digits[2] = digits[5] = 32;
-    tileOfs = 0;
+    u8 tileOfs = 0;
     for (n = minutes; n > 9; n -= 10)
         tileOfs += 2;
 
@@ -116,13 +110,14 @@ void ScreenTimer::run()
     for (; n != 0; n--)
         tileOfs += 2;
     digits[7] = tileOfs;
-    oam = gSys.oamCur;
+    u16 *oam = gSys.oamCur;
 
-    x = this->x;
-    for (i = 0; i < 8; i++, x += 8)
+    u16 x = this->x;
+    for (s32 i = 0; i < 8; i++, x += 8)
     {
-        dy = (i == 2 || i == 5) ? -1 : 0;
-        y = this->y;
+        u16 dy = (i == 2 || i == 5) ? -1 : 0;
+        u16 y = this->y;
+
         oam[0] = OAM_Y(y + dy) | OAM_TALL;
         oam[1] = OAM_X(x);
         oam[2] = OAM_PALETTE(palette) | ((tile >> 5) + digits[i]);

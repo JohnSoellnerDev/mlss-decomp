@@ -72,9 +72,6 @@ void mb_link_start_init(void)
 /* The parent sends LINK_WORD_BEGIN when all are ready; from then on the keys are exchanged. */
 void mb_link_start_wait(void)
 {
-    u8 i;
-    u8 all;
-
     if (gMbPartnerWords[0] == LINK_WORD_BEGIN)
     {
         gMb.game->timer = 2;
@@ -84,6 +81,9 @@ void mb_link_start_wait(void)
     }
     else if (gMbLink.type == SIO_MULTI_SD)
     {
+        u8 all;
+        u8 i;
+
         all = true;
 
         for (i = 0; i < gMbPlayerCount; i++)

@@ -39,11 +39,10 @@ void mb_player_choose_pose(struct MbPlayer *player)
     u8 state = player->state;
     u8 holds = player->holds;
     u8 helpless = player->helpless;
+
     u8 hidden = player->hidden;
     u16 safeTimer = player->safeTimer;
     u8 comboTimer = player->comboTimer;
-    u8 duration;
-
     if (comboTimer != 0)
         comboTimer--;
 
@@ -192,6 +191,8 @@ void mb_player_choose_pose(struct MbPlayer *player)
 
     if (player->vx != 0 || player->pushes || (gMb.heldKeys & (DPAD_LEFT | DPAD_RIGHT)))
     {
+        u8 duration;
+
         if (holds && !helpless)
         {
             player->pose = gCarryPoses[frame];
@@ -321,10 +322,10 @@ void mb_draw_sign_out(struct MbSprite *sprite)
 /* PLAYER_SIGN_FALL: "P1 OUT" */
 void mb_player_draw_falling_sign(struct MbPlayer *player)
 {
-    struct MbSprite sprite;
-
     if (player->state == PLAYER_SIGN_FALL)
     {
+        struct MbSprite sprite;
+
         mb_draw_sign_player(&sprite, player);
         sprite.x += 24;
         mb_draw_sign_out(&sprite);
@@ -334,10 +335,10 @@ void mb_player_draw_falling_sign(struct MbPlayer *player)
 /* The sign stays on the console of a player who is out until somebody has won. */
 void mb_player_draw_own_sign(struct MbPlayer *player)
 {
-    struct MbSprite sprite;
-
     if (gMb.game->localPlayer == player->id && player->out == 1 && gMb.game->winners == 0)
     {
+        struct MbSprite sprite;
+
         mb_draw_sign_player(&sprite, player);
         sprite.x += 24;
         mb_draw_sign_out(&sprite);
@@ -616,11 +617,11 @@ void mb_players_step(void)
 
         for (i = 0; i < PLAYER_COUNT; i++)
         {
-            u8 timer;
-
             player = gMb.players[i];
             if (player->state != PLAYER_NONE)
             {
+                u8 timer;
+
                 gMb.pressedKeys = gMb.playerKeys[i][KEYS_PRESSED];
                 gMb.heldKeys = gMb.playerKeys[i][KEYS_HELD];
 

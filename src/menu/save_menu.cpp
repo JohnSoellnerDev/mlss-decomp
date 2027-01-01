@@ -113,9 +113,6 @@ SaveMenuDrawTask::SaveMenuDrawTask(u8 prio, const char *tag) : Task(prio, tag) {
 /* Opens the save menu. All keys work while it is open and repeat faster. */
 SaveMenu::SaveMenu(u32 prio, const char *tag, s32 b) : Task(prio, tag)
 {
-    SaveMenuDrawTask *child;
-    void *menu;
-
     keys = &gSys.keys[1];
     savedKeyMask = gSys.keyMask;
     gSys.keyMask = KEYS_ALL;
@@ -131,9 +128,9 @@ SaveMenu::SaveMenu(u32 prio, const char *tag, s32 b) : Task(prio, tag)
     gSys.oamSwap = 1;
     gSys.cpuCopy = 1;
 
-    child = new (0, "TSDR", 1) SaveMenuDrawTask(8, "TSDR");
+    SaveMenuDrawTask *child = new (0, "TSDR", 1) SaveMenuDrawTask(8, "TSDR");
     drawTask = child;
-    menu = new (0, "FADE", 1) PaletteFader(8, "FADE", 8);
+    void *menu = new (0, "FADE", 1) PaletteFader(8, "FADE", 8);
     fader = menu;
     drawTask->parent = this;
 }
@@ -183,15 +180,9 @@ void SaveMenu::run()
     {
     case SAVE_MENU_INIT:
     {
-        SaveMenuTexts *texts;
-        SaveMenuTexts *slotTexts;
-        u32 **fonts;
-        u8 *text;
-        s32 code;
-        s32 font;
         s32 i;
+        SaveMenuTexts *texts = gSaveMenuTexts[gSys.lang];
 
-        texts = gSaveMenuTexts[gSys.lang];
         saveFile = gSaveFile;
         marioAlone = 0;
         newNameWidth = 0;
@@ -205,11 +196,13 @@ void SaveMenu::run()
         }
         else
         {
-            fonts = get_font(3);
+            u8 *text;
+            u32 **fonts = get_font(3);
 
             if (saveFile->slots[gSaveSlotCtl.bits.slot].index == SAVE_SLOT_BROKEN)
             {
-                slotTexts = gSaveMenuTexts[gSys.lang];
+                SaveMenuTexts *slotTexts = gSaveMenuTexts[gSys.lang];
+
                 slotFlags = SLOT_EMPTY;
                 gMemFill(0, &slot, sizeof(slot));
                 slot.area = NO_AREA;
@@ -231,12 +224,14 @@ void SaveMenu::run()
             {
                 while (*text != 0)
                 {
+                    s32 code;
+
                     do
                     {
                         code = *text++;
                     } while (code == TEXT_COMMAND);
 
-                    font = 0xFF - code;
+                    s32 font = 0xFF - code;
                     if (font > 1)
                     {
                         font = 0;
@@ -627,12 +622,10 @@ void SaveMenu::run()
 
     case SAVE_MENU_CLOSE:
     {
-        u8 row;
-
         if (is_fading())
             break;
 
-        row = this->row & SAVE_MENU_ROW;
+        u8 row = this->row & SAVE_MENU_ROW;
         BG_PALETTE(0)[0] = 0;
         gSys.bgPalDirty = 1;
         gSys.keyMask = savedKeyMask;
@@ -660,13 +653,6 @@ void SaveMenu::run()
 u8 SaveMenu::input()
 {
     Room *room = (Room *)parent;
-    u32 **fonts;
-    u8 *name;
-    u8 *oldName;
-    s32 code;
-    s32 font;
-    s16 newChar;
-    u8 oldChar;
 
     if (row & SAVE_MENU_CONFIRM)
     {
@@ -684,7 +670,8 @@ u8 SaveMenu::input()
             }
             else
             {
-                fonts = get_font(3);
+                u32 **fonts = get_font(3);
+
                 if ((saveFile->slotsUsed >> gSaveSlotCtl.bits.slot) & 1)
                     nextBlock = gSaveSlotCtl.bits.slot * SAVE_SLOT_BLOCKS + 2;
 
@@ -698,12 +685,14 @@ u8 SaveMenu::input()
                     marioAlone |= NEW_SAVE_IN_113;
 
                 leader = saveFile->slots[gSaveSlotCtl.bits.slot].data.room.leader;
-                name = room_area_name(saveFile->slots[gSaveSlotCtl.bits.slot].data.room.bros[leader].room);
+                u8 *name = room_area_name(saveFile->slots[gSaveSlotCtl.bits.slot].data.room.bros[leader].room);
                 newNameStart = 0;
                 newNameWidth = 0;
 
                 if (name != NULL)
                 {
+                    s32 code;
+
                     while (*name != 0)
                     {
                         do
@@ -711,7 +700,7 @@ u8 SaveMenu::input()
                             code = *name++;
                         } while (code == TEXT_COMMAND);
 
-                        font = 0xFF - code;
+                        s32 font = 0xFF - code;
                         if (font == GLYPH_SET_NONE)
                             break;
 
@@ -748,7 +737,7 @@ u8 SaveMenu::input()
                             code = *name++;
                         } while (code == TEXT_COMMAND);
 
-                        font = 0xFF - code;
+                        s32 font = 0xFF - code;
                         if (font == GLYPH_SET_NONE)
                             break;
 
@@ -781,7 +770,7 @@ u8 SaveMenu::input()
 
                 if ((slotFlags & SLOT_EMPTY) == 0)
                 {
-                    oldName = room_area_name(slot.area);
+                    u8 *oldName = room_area_name(slot.area);
 
                     leader = saveFile->slots[gSaveSlotCtl.bits.slot].data.room.leader;
                     name =
@@ -796,6 +785,9 @@ u8 SaveMenu::input()
                         {
                             while (*name != 0 || *oldName != 0)
                             {
+                                u8 oldChar;
+                                s16 newChar;
+
                                 do
                                 {
                                     newChar = *(name++);
@@ -963,7 +955,6 @@ void SaveMenu::make_sprites()
     Room *room = (Room *)parent;
     s32 coverX[5] = { 200, 120, 232, 96 };
     s32 coverY[5] = { 128, 24, 136, 24 };
-    s32 i;
 
     obj_palettes_load(5, PALETTES_SAVE_MENU, 0, 0, 0, &slotMask, -1);
     cursor = sprite_new(5, SPRITE_SAVE_MENU, 0, -1, -1, -1, -1);
@@ -1029,7 +1020,7 @@ void SaveMenu::make_sprites()
     writerDone->unpackNow = 0;
     writerDone->hold = 1;
 
-    for (i = 0; i < 4; i++)
+    for (s32 i = 0; i < 4; i++)
     {
         cover[i] = sprite_new(5, SPRITE_SAVE_MENU, 0, -1, -1, -1, -1);
         sprite_set_anim(cover[i], SAVE_ANIM_COVER + i, -1, NULL, 0);
@@ -1168,14 +1159,12 @@ void SaveMenu::make_sprites()
  * old one. */
 u16 *SaveMenu::draw_info(u16 *oam)
 {
-    u8 hours;
-    u8 minutes;
-
     if (showNew != 0)
     {
-        u32 t;
+        u8 minutes;
+        u8 hours;
+        u32 t = DIV(saveFile->slots[gSaveSlotCtl.bits.slot].data.playTime, 60 * 60 * 60);
 
-        t = DIV(saveFile->slots[gSaveSlotCtl.bits.slot].data.playTime, 60 * 60 * 60);
         if (t > 99)
         {
             minutes = 59;
@@ -1626,19 +1615,18 @@ void SaveMenu::step_name()
 /* Draws the levels of the bros (not called; SaveMenuDrawTask::run has the same lines). */
 u16 *SaveMenu::draw_levels(u16 *oam)
 {
-    u8 first;
-    u8 second;
-
     if (showNew != 0)
     {
-        first = gParty->bros[PARTY_MARIO].level;
-        second = gParty->bros[PARTY_LUIGI].level;
+        u8 first = gParty->bros[PARTY_MARIO].level;
+        u8 second = gParty->bros[PARTY_LUIGI].level;
+
         oam = draw_file_levels(oam, first, second, NEW_SAVE_IN_113 & marioAlone);
     }
     else
     {
-        first = slot.level[0];
-        second = slot.level[1];
+        u8 first = slot.level[0];
+        u8 second = slot.level[1];
+
         oam = draw_file_levels(oam, first, second, OLD_SAVE_IN_113 & marioAlone);
     }
 

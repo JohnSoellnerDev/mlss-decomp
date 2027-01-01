@@ -52,6 +52,7 @@ static void hatched_sharpea_back_off(Actor *obj);
 static void plain_egg_first_hop(Actor *obj);
 static void plain_egg_second_hop(Actor *obj);
 static void plain_egg_third_hop(Actor *obj);
+
 static s32 lakipea_egg_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
 static void lakipea_egg_fall(Actor *obj);
 static void lakipea_throw_hatching(Actor *obj);
@@ -59,6 +60,7 @@ static void lakipea_throw_hatching_look(Actor *obj);
 static void lakipea_throw_hatching_raise(Actor *obj);
 static void lakipea_throw_hatching_swing(Actor *obj);
 static void lakipea_throw_hatching_end(Actor *obj);
+
 static void hatched_sharpea_uncurl(Actor *obj);
 static void hatched_sharpea_hop(Actor *obj);
 static void lakipea_throw_plain(Actor *obj);
@@ -87,14 +89,13 @@ static void egg_throw(Actor *egg, Actor *obj)
 
 static void lakipea_throw_hatching_release(Actor *obj)
 {
-    Actor *child;
-
     if (obj->sprite->animDone)
     {
-        child = actor_spawn(obj->part, SPRITE_SHARPEA_EGG, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
-                            obj->baseZ / ONE_PIXEL + 12, obj->sprite->flipX, 1);
-        obj->child = child;
+        Actor *child =
+            actor_spawn(obj->part, SPRITE_SHARPEA_EGG, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL + 12, obj->sprite->flipX, 1);
 
+        obj->child = child;
         child->shadow = 1;
         child->hitOnce = obj->hitOnce;
         child->skipHurt = obj->skipHurt;
@@ -125,17 +126,13 @@ static void hatching_egg_first_hop(Actor *obj)
     if (obj->pos.z <= obj->ground)
     {
         /* An egg lands and hops on, half of the way to the hero. */
-        ActorPart *ownerPart;
-        s32 halfX;
-        s32 halfY;
-
         obj->pos.z = obj->ground;
         play_sound(SE_LANDING, -1);
-        ownerPart = obj->target->part;
+        ActorPart *ownerPart = obj->target->part;
         obj->ground = ownerPart->homeZ;
 
-        halfX = (ownerPart->homeX - obj->baseX) / 2;
-        halfY = (ownerPart->homeY - obj->baseY) / 2;
+        s32 halfX = (ownerPart->homeX - obj->baseX) / 2;
+        s32 halfY = (ownerPart->homeY - obj->baseY) / 2;
         obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, halfX, halfY, obj->ground - obj->baseZ,
                                     20 * ONE_PIXEL, 0x4CC, 0xFD, NULL);
         obj->state = hatching_egg_second_hop;
@@ -144,8 +141,6 @@ static void hatching_egg_first_hop(Actor *obj)
 
 static void hatching_egg_second_hop(Actor *obj)
 {
-    ActorPart *spawned;
-
     obj->dh += obj->dhStep;
     obj->pos.x = obj->baseX + obj->dx;
     obj->pos.y = obj->baseY + obj->dy;
@@ -154,7 +149,7 @@ static void hatching_egg_second_hop(Actor *obj)
     if (obj->pos.z <= obj->ground)
     {
         obj->pos.z = obj->ground;
-        spawned = place_part_by_layout(obj->work[EGG_SLOT], ENEMY_SHARPEA, 1);
+        ActorPart *spawned = place_part_by_layout(obj->work[EGG_SLOT], ENEMY_SHARPEA, 1);
         enemy_start_attack(&spawned->body, obj->target, 0);
         spawned->hadTurn = 1;
         sprite_set_action(&spawned->body, SHARPEA_STANDS, OWN_SPRITE, 0);
@@ -222,14 +217,13 @@ static void hatched_sharpea_back_off(Actor *obj)
 
 static void lakipea_throw_plain_release(Actor *obj)
 {
-    Actor *child;
-
     if (obj->sprite->animDone)
     {
-        child = actor_spawn(obj->part, SPRITE_SHARPEA_EGG, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
-                            obj->baseZ / ONE_PIXEL + 12, obj->sprite->flipX, 1);
-        obj->child = child;
+        Actor *child =
+            actor_spawn(obj->part, SPRITE_SHARPEA_EGG, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL + 12, obj->sprite->flipX, 1);
 
+        obj->child = child;
         child->shadow = 1;
         child->hitOnce = obj->hitOnce;
         child->skipHurt = obj->skipHurt;
@@ -260,17 +254,13 @@ static void plain_egg_first_hop(Actor *obj)
     if (obj->pos.z <= obj->ground)
     {
         /* An egg lands and hops on, half of the way to the hero. */
-        ActorPart *ownerPart;
-        s32 halfX;
-        s32 halfY;
-
         obj->pos.z = obj->ground;
         play_sound(SE_LANDING, -1);
-        ownerPart = obj->target->part;
+        ActorPart *ownerPart = obj->target->part;
         obj->ground = ownerPart->homeZ;
 
-        halfX = (ownerPart->homeX - obj->baseX) / 2;
-        halfY = (ownerPart->homeY - obj->baseY) / 2;
+        s32 halfX = (ownerPart->homeX - obj->baseX) / 2;
+        s32 halfY = (ownerPart->homeY - obj->baseY) / 2;
         obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, halfX, halfY, obj->ground - obj->baseZ,
                                     40 * ONE_PIXEL, 0x4CC, 0xFD, NULL);
         obj->part->body.work[EGG_DONE] = 1;
@@ -280,9 +270,6 @@ static void plain_egg_first_hop(Actor *obj)
 
 static void plain_egg_second_hop(Actor *obj)
 {
-    ActorPart *target;
-    s32 targetH;
-
     obj->dh += obj->dhStep;
     obj->pos.x = obj->baseX + obj->dx;
     obj->pos.y = obj->baseY + obj->dy;
@@ -290,8 +277,10 @@ static void plain_egg_second_hop(Actor *obj)
 
     if (obj->pos.z <= obj->ground)
     {
+        s32 targetH;
+
         obj->pos.z = obj->ground;
-        target = obj->target->part;
+        ActorPart *target = obj->target->part;
         obj->ground = targetH = target->homeZ;
         obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, target->homeX - obj->baseX,
                                     target->homeY - obj->baseY, targetH - obj->baseZ, 20 * ONE_PIXEL, 0x4CC,
@@ -362,17 +351,13 @@ static s32 lakipea_egg_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 static void lakipea_egg_fall(Actor *obj)
 {
     /* A shot that a hammer knocked back falls until it is off the screen. */
-    s32 x;
-    s32 y;
-    s32 z;
-
     obj->pos.x = obj->baseX + obj->dx;
     obj->pos.z = obj->baseZ + obj->dh;
     obj->dh -= 0x5E;
 
-    x = obj->pos.x / ONE_PIXEL;
-    y = obj->pos.y / ONE_PIXEL;
-    z = obj->pos.z / ONE_PIXEL;
+    s32 x = obj->pos.x / ONE_PIXEL;
+    s32 y = obj->pos.y / ONE_PIXEL;
+    s32 z = obj->pos.z / ONE_PIXEL;
     world_to_screen(&x, &y, &z, 0);
 
     if (x < -16 || y > 272)
@@ -435,10 +420,10 @@ static void hatched_sharpea_uncurl(Actor *obj)
 
 static void hatched_sharpea_hop(Actor *obj)
 {
-    s32 targetH;
-
     if (obj->sprite->animDone)
     {
+        s32 targetH;
+
         obj->ground = targetH = obj->part->homeZ;
         obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, targetH - obj->baseZ, 20 * ONE_PIXEL,
                                     0x4CC, 260, NULL);

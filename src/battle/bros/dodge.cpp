@@ -29,6 +29,7 @@ static void dodge_jump_mario_fall(Actor *self);
 static void dodge_jump_mario_land(Actor *self);
 static void dodge_jump_float(Actor *self);
 static s32 dodge_jump_luigi_start(Actor *self);
+
 static void dodge_jump_luigi_take_off(Actor *self);
 static void dodge_jump_luigi_rise(Actor *self);
 static void dodge_jump_luigi_fall(Actor *self);
@@ -37,6 +38,7 @@ static void dodge_hammer_mario_start(Actor *self);
 static void dodge_hammer_mario_raise(Actor *self);
 static void dodge_hammer_mario_lower(Actor *self);
 static void dodge_hammer_mario_hold(Actor *self);
+
 static void dodge_hammer_mario_swing(Actor *self);
 static void dodge_hammer_mario_swing_end(Actor *self);
 static void dodge_hammer_luigi_start(Actor *self);
@@ -45,6 +47,7 @@ static void dodge_hammer_luigi_lower(Actor *self);
 static void dodge_hammer_luigi_hold(Actor *self);
 static void dodge_hammer_luigi_swing(Actor *self);
 static void dodge_hammer_luigi_swing_end(Actor *self);
+
 static void float_jump_mario_fall(Actor *self);
 static void float_jump_mario_land(Actor *self);
 static void float_jump_luigi_fall(Actor *self);
@@ -100,10 +103,8 @@ s32 hero_dodge_by_jump(Actor *self)
 
 static s32 dodge_jump_mario_start(Actor *self)
 {
-    BroStats *stats;
-
     self->attack = gMarioSoloAttacks;
-    stats = &gParty->bros[PARTY_MARIO];
+    BroStats *stats = &gParty->bros[PARTY_MARIO];
     self->hitOnce = 0;
     self->skipHurt = 0;
     self->part->damageScale = stats->jumpScale;
@@ -210,10 +211,8 @@ static void dodge_jump_float(Actor *self)
 
 static s32 dodge_jump_luigi_start(Actor *self)
 {
-    BroStats *stats;
-
     self->attack = gLuigiSoloAttacks;
-    stats = &gParty->bros[PARTY_LUIGI];
+    BroStats *stats = &gParty->bros[PARTY_LUIGI];
     self->hitOnce = 0;
     self->skipHurt = 0;
     self->part->damageScale = stats->jumpScale;
@@ -351,12 +350,10 @@ static void dodge_hammer_finish(Actor *self)
 /* The child is the head of the hammer: it only hits something during the swing. */
 static void dodge_hammer_mario_start(Actor *self)
 {
-    Actor *hammer;
+    Actor *hammer = actor_spawn(self->part, 0, self->baseX / ONE_PIXEL, self->baseY / ONE_PIXEL,
+                                self->baseZ / ONE_PIXEL, 0, 1);
 
-    hammer = actor_spawn(self->part, 0, self->baseX / ONE_PIXEL, self->baseY / ONE_PIXEL,
-                         self->baseZ / ONE_PIXEL, 0, 1);
     self->child = hammer;
-
     hammer->side = SIDE_OUT;
     hammer->boxMinX = -10;
     hammer->boxMaxX = 8;
@@ -579,12 +576,10 @@ static void dodge_hammer_mario_swing_end(Actor *self)
 
 static void dodge_hammer_luigi_start(Actor *self)
 {
-    Actor *hammer;
+    Actor *hammer = actor_spawn(self->part, 0, self->baseX / ONE_PIXEL, self->baseY / ONE_PIXEL,
+                                self->baseZ / ONE_PIXEL, 0, 1);
 
-    hammer = actor_spawn(self->part, 0, self->baseX / ONE_PIXEL, self->baseY / ONE_PIXEL,
-                         self->baseZ / ONE_PIXEL, 0, 1);
     self->child = hammer;
-
     hammer->side = SIDE_OUT;
     hammer->boxMinX = -10;
     hammer->boxMaxX = 8;

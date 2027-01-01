@@ -79,14 +79,14 @@ static void super_fly_hop_next(Actor *obj)
 {
     if (--obj->timer < 0)
     {
-        s32 groundH;
-
         if (--obj->work[HOPS_LEFT] >= 0)
         {
             obj->state = super_fly_hop_in_place;
         }
         else
         {
+            s32 groundH;
+
             contact_list_add_enemy(obj);
             obj->targetX = obj->target->part->homeX;
             obj->targetY = obj->target->part->homeY;

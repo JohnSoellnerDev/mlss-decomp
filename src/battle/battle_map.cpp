@@ -23,27 +23,22 @@ void BattleMap::scroll()
  * the actor sets it itself. */
 void BattleMap::place_actor_sprite(Actor *obj)
 {
-    Sprite *entry;
-    s32 px;
-    s32 py;
-    s32 pz;
-    s32 screenY;
-    s32 order;
+    Sprite *entry = obj->sprite;
 
-    entry = obj->sprite;
     if (entry == NULL)
         return;
 
-    px = obj->baseX / ONE_PIXEL;
-    py = obj->baseY / ONE_PIXEL;
-    pz = obj->baseZ / ONE_PIXEL;
-    screenY = py - pz;
+    s32 px = obj->baseX / ONE_PIXEL;
+    s32 py = obj->baseY / ONE_PIXEL;
+    s32 pz = obj->baseZ / ONE_PIXEL;
+    s32 screenY = py - pz;
     entry->x = px - cameraX;
     entry->y = screenY - cameraY;
 
     if (!obj->ownDepth)
     {
-        order = obj->drawGroup + (SPRITE_DEPTH_BASE - py) + obj->drawDepth;
+        s32 order = obj->drawGroup + (SPRITE_DEPTH_BASE - py) + obj->drawDepth;
+
         if (order < 0)
             entry->depth = 0;
         else

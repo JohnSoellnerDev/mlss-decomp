@@ -33,10 +33,8 @@ s32 shell_heavy_start(Actor *self)
 
 static u32 shell_heavy_mario_start(Actor *self)
 {
-    BroStats *stats;
-
     self->attack = gMarioSoloAttacks;
-    stats = &gParty->bros[PARTY_MARIO];
+    BroStats *stats = &gParty->bros[PARTY_MARIO];
     self->hitOnce = 0;
     self->skipHurt = 0;
     self->part->damageScale = stats->jumpScale;
@@ -98,10 +96,8 @@ static void shell_heavy_mario_land(Actor *self)
 
 static u32 shell_heavy_luigi_start(Actor *self)
 {
-    BroStats *stats;
-
     self->attack = gLuigiSoloAttacks;
-    stats = &gParty->bros[PARTY_LUIGI];
+    BroStats *stats = &gParty->bros[PARTY_LUIGI];
     self->hitOnce = 0;
     self->skipHurt = 0;
     self->part->damageScale = stats->jumpScale;

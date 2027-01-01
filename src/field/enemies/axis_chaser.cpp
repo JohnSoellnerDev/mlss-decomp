@@ -77,14 +77,11 @@ static void axis_chaser_start_step(Room *room, Enemy *enemy, EnemySteps *steps)
         s32 step[2];
         FieldObjAi *ai = &enemy->ai;
         FieldObj *bro = *(room->entries + broIndex);
-        s32 pixelX;
-        s32 pixelY;
-        s32 aside;
 
         axis_chaser_pick_step(enemy, bro, 0, step);
         vec2_from_fx8(step, step);
-        pixelX = DIV(enemy->posX, ONE_PIXEL);
-        pixelY = DIV(enemy->posY, ONE_PIXEL);
+        s32 pixelX = DIV(enemy->posX, ONE_PIXEL);
+        s32 pixelY = DIV(enemy->posY, ONE_PIXEL);
         box[BOX_LEFT] = (step[0] > 0 ? 0 : step[0]) + pixelX - 16;
 
         box[BOX_TOP] = (step[1] > 0 ? 0 : step[1]) + pixelY - 16;
@@ -101,7 +98,8 @@ static void axis_chaser_start_step(Room *room, Enemy *enemy, EnemySteps *steps)
             }
             else if (step[0] != 0)
             {
-                aside = step[0] * ONE_PIXEL;
+                s32 aside = step[0] * ONE_PIXEL;
+
                 if (!(rand_below(2, mt19937_next()) & 1))
                     aside = -aside;
                 step[1] = aside;
@@ -109,7 +107,8 @@ static void axis_chaser_start_step(Room *room, Enemy *enemy, EnemySteps *steps)
             }
             else
             {
-                aside = step[1];
+                s32 aside = step[1];
+
                 aside <<= 8;
                 if (!(rand_below(2, mt19937_next()) & 1))
                     aside = -aside;
@@ -134,16 +133,14 @@ static void axis_chaser_pick_step(FieldObj *enemy, FieldObj *target, u8 snap, s3
 {
     s32 dx = target->posX - enemy->posX;
     s32 dy = target->posY - enemy->posY;
-    s32 ay;
-    s32 sign;
 
     if (dx != 0)
     {
         if (dy != 0)
         {
             s32 ax = abs(dx);
+            s32 ay = abs(dy);
 
-            ay = abs(dy);
             if (ax > ay)
             {
                 dx = dx > 0 ? 1 : -1;
@@ -162,13 +159,15 @@ static void axis_chaser_pick_step(FieldObj *enemy, FieldObj *target, u8 snap, s3
 
                 if (roll & 1)
                 {
-                    sign = dx > 0 ? 1 : -1;
+                    s32 sign = dx > 0 ? 1 : -1;
+
                     step[0] = (sign << 8) * enemy->ai.params.wander.length[roll];
                     step[1] = 0;
                 }
                 else
                 {
-                    sign = dy > 0 ? 1 : -1;
+                    s32 sign = dy > 0 ? 1 : -1;
+
                     step[0] = 0;
                     step[1] = (sign << 8) * enemy->ai.params.wander.length[roll];
                 }

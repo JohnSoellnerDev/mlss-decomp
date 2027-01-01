@@ -18,6 +18,7 @@ void lfo_pitch_reset(struct SndTrack *track);
 void lfo_pitch_step(struct SndTrack *track, struct TrackClass *cls);
 s32 lfo_pitch_value(struct SndTrack *track);
 void voice_set_pitch(struct SndTrack *track);
+
 void track_note_on(struct SndTrack *track);
 void voice_set_volume(struct SndTrack *track);
 void voice_release(struct SndTrack *track);

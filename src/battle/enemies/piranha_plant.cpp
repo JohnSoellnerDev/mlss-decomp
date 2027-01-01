@@ -107,10 +107,10 @@ static void piranha_plant_spit_inhale(Actor *obj)
 
 static void piranha_plant_spit_shoot(Actor *obj)
 {
-    Actor *shot;
-
     if (obj->sprite->animDone)
     {
+        Actor *shot;
+
         play_sound(0, -1);
         effect_spawn_at(EFFECT_PIRANHA_PLANT_SPITS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
                         obj->baseZ / ONE_PIXEL, obj);
@@ -187,21 +187,16 @@ static void piranha_plant_spit_shoot(Actor *obj)
 /* Spits a seed at (place.x, place.y); a farther throw is higher. */
 static void piranha_plant_sow_spit(Actor *obj)
 {
-    Actor *seed;
-    s32 dx;
-    s32 dy;
-    s32 dist;
-    s32 duration;
-    s32 curve;
-    s32 half;
-
     if (obj->sprite->animDone)
     {
+        s32 curve;
+        s32 duration;
+
         sprite_set_action(obj, PIRANHA_PLANT_SPITS_SEED, SAME_SPRITE, 0);
         effect_spawn_at(EFFECT_PIRANHA_PLANT_SPITS_SEED, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
                         obj->baseZ / ONE_PIXEL, obj);
 
-        seed = actor_spawn(obj->part, SPRITE_PIRANHA_SEED, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
+        Actor *seed = actor_spawn(obj->part, SPRITE_PIRANHA_SEED, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
                            obj->baseZ / ONE_PIXEL + 24, obj->sprite->flipX, 1);
         obj->child = seed;
 
@@ -225,22 +220,22 @@ static void piranha_plant_sow_spit(Actor *obj)
         seed->dy = seed->baseY / ONE_PIXEL;
         seed->dh = seed->baseZ / ONE_PIXEL;
 
-        dx = seed->targetX - seed->baseX;
-        dy = seed->targetY - seed->baseY;
-        dist = gSqrt(dx * dx + dy * dy);
+        s32 dx = seed->targetX - seed->baseX;
+        s32 dy = seed->targetY - seed->baseY;
+        s32 dist = gSqrt(dx * dx + dy * dy);
 
         /* height = targetZ - curve * (frames from the top)^2 */
         if (dist < 48 * ONE_PIXEL)
         {
             duration = dist / 128;
-            half = duration / 2 - 5;
+            s32 half = duration / 2 - 5;
             curve = 30 * ONE_PIXEL / (half * half);
             seed->targetZ = 30;
         }
         else
         {
             duration = dist / 256;
-            half = duration / 2 - 5;
+            s32 half = duration / 2 - 5;
             curve = 80 * ONE_PIXEL / (half * half);
             seed->targetZ = 80;
         }
@@ -263,15 +258,13 @@ static void piranha_plant_sow_spit(Actor *obj)
 /* The seed has landed: a sprout grows there. */
 static void piranha_plant_sow_grow(Actor *obj)
 {
-    Actor *sprout;
-
     if (obj->child == NULL)
     {
         play_sound(SE_TAKE_HOLD, -1);
         effect_spawn_at(EFFECT_PIRANHA_SEED_LANDS, obj->work[PLACE_X], obj->work[PLACE_Y] + 2,
                         obj->baseZ / ONE_PIXEL, obj);
 
-        sprout = actor_spawn(obj->part, SPRITE_PIRANHA_PLANT, obj->work[PLACE_X], obj->work[PLACE_Y],
+        Actor *sprout = actor_spawn(obj->part, SPRITE_PIRANHA_PLANT, obj->work[PLACE_X], obj->work[PLACE_Y],
                              obj->baseZ, obj->sprite->flipX, 1);
         sprite_set_action(sprout, PIRANHA_PLANT_SPROUT, SAME_SPRITE, 0);
         obj->child = sprout;
@@ -290,16 +283,13 @@ static void piranha_plant_sow_grow(Actor *obj)
 
 static void piranha_seed_fly(Actor *obj)
 {
-    s32 fromPeak;
-    s32 drop;
-
     obj->sprite->rotation += 0x800;
     obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
     obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
-    fromPeak = obj->timer + 6;
+    s32 fromPeak = obj->timer + 6;
     fromPeak -= obj->work[ARC_FRAMES] / 2;
-    drop = fromPeak * fromPeak;
+    s32 drop = fromPeak * fromPeak;
     drop = obj->work[ARC_CURVE] * drop;
     obj->pos.z = drop + obj->targetZ * ONE_PIXEL + obj->dh * ONE_PIXEL;
     obj->timer++;
@@ -443,10 +433,8 @@ static void piranha_plant_spit_end(Actor *obj)
 /* On the straight line from (dx, dy) over the target until it is off the screen. */
 static void piranha_ball_fly(Actor *obj)
 {
-    s32 newX;
-
     obj->sprite->rotation += 0x1600;
-    newX = obj->pos.x - 0x280;
+    s32 newX = obj->pos.x - 0x280;
     obj->pos.x = newX;
     obj->pos.y = ((newX - obj->dx * ONE_PIXEL) * obj->targetY) / obj->targetX + obj->dy * ONE_PIXEL;
 

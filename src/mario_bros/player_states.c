@@ -23,10 +23,11 @@
 void mb_player_hurt(struct MbPlayer *player, struct MbActor *actor, u16 kind)
 {
     u8 color = player->id * 16;
-    u8 i;
 
     if (!player->safe && (kind != ACTOR_ICICLE || !actor->isThing))
     {
+        u8 i;
+
         if (kind != ACTOR_BUMPED_FLOOR && !actor->isThing)
         {
             mb_enemy_catch_player(player, actor);
@@ -583,8 +584,7 @@ void mb_player_state_carried(struct MbPlayer *player)
     u8 presses = player->squashTimer;
     u16 cameraY;
     u8 index;
-    s16 x;
-    s16 y;
+    s16 x, y;
     u8 cell;
 
     if (carrierState == PLAYER_LIFT_PLAYER)
@@ -840,12 +840,13 @@ void mb_player_come_back(struct MbPlayer *player)
 void mb_player_state_lost(struct MbPlayer *player)
 {
     u8 timer = player->stateTimer - 1;
-    u8 i;
 
     player->stateTimer = timer;
 
     if (timer & 0x80)
     {
+        u8 i;
+
         if (gMbGameKind == GAME_CLASSIC)
         {
             u8 lives = gMb.game->lives[player->id];
@@ -1237,10 +1238,10 @@ void mb_player_move_camera(struct MbPlayer *player)
 /* PLAYER_WINNER: the round of the battle ends. */
 void mb_player_state_winner(struct MbPlayer *player)
 {
-    u8 i;
-
     if (player->size != SIZE_OUT && gMb.game->winners == gFigureMaskTable[player->id])
     {
+        u8 i;
+
         player->helpless = false;
 
         for (i = 0; i <= gMb.game->playerMax; i++)
@@ -1541,7 +1542,6 @@ void mb_player_state_watch(struct MbPlayer *player)
     u8 state = 0;
     struct MbPlayer *other = NULL;
     u8 left;
-    u8 i;
 
     player->out = 1;
 
@@ -1561,6 +1561,8 @@ void mb_player_state_watch(struct MbPlayer *player)
 
     if (left == 1)
     {
+        u8 i;
+
         for (i = 0; i <= gMb.game->playerMax; i++)
         {
             other = gMb.players[i];

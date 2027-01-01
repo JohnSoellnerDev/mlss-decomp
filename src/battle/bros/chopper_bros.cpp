@@ -48,6 +48,7 @@ static void chopper_bros_get_ready(Actor *self);
 static void chopper_bros_raise_hammer(Actor *self);
 static void chopper_bros_hammer_luigi(Actor *self);
 static void chopper_bros_missed_start(Actor *self);
+
 static void chopper_bros_missed_dash(Actor *self);
 static void chopper_bros_missed_hit(Actor *self);
 static void chopper_bros_missed_recoil(Actor *self);
@@ -56,6 +57,7 @@ static void chopper_bros_missed_return(Actor *self);
 static void chopper_bros_bury_luigi(Actor *self);
 static void chopper_bros_wait_buried(Actor *self);
 static void chopper_bros_jump(Actor *self);
+
 static void chopper_bros_fly(Actor *self);
 static void chopper_bros_weak_swing(Actor *self);
 static void chopper_bros_weak_hit(Actor *self);
@@ -64,6 +66,7 @@ static void chopper_bros_weak_return(Actor *self);
 static void chopper_bros_luigi_dig_out(Actor *self);
 static void chopper_bros_luigi_hop(Actor *self);
 static void chopper_bros_luigi_return(Actor *self);
+
 static void chopper_bros_lift_off(Actor *self);
 static void chopper_bros_rise(Actor *self);
 static void chopper_bros_short_fall(Actor *self);
@@ -72,6 +75,7 @@ static void chopper_bros_short_return(Actor *self);
 static void chopper_bros_luigi_pop_out(Actor *self);
 static void chopper_bros_luigi_hop_off(Actor *self);
 static void chopper_bros_luigi_land(Actor *self);
+
 static void chopper_adv_start(Actor *self);
 static void chopper_adv_send_luigi(Actor *self);
 static void chopper_adv_burrow(Actor *self);
@@ -79,6 +83,7 @@ static void chopper_adv_weak_hit(Actor *self);
 static void chopper_adv_weak_recoil(Actor *self);
 static void chopper_adv_weak_land(Actor *self);
 static void chopper_adv_weak_return(Actor *self);
+
 static void chopper_adv_luigi_look_out(Actor *self);
 static void chopper_adv_luigi_leave(Actor *self);
 static void chopper_adv_luigi_come_home(Actor *self);
@@ -87,6 +92,7 @@ static void chopper_bros_whirl_down(Actor *self);
 static void chopper_bros_whirl(Actor *self);
 static void chopper_bros_whirl_land(Actor *self);
 static void chopper_bros_whirl_return(Actor *self);
+
 static void chopper_adv_pop_up(Actor *self);
 static void chopper_adv_push(Actor *self);
 static void chopper_adv_luigi_jump(Actor *self);
@@ -94,6 +100,7 @@ static void chopper_adv_hammer_luigi(Actor *self);
 static void chopper_adv_stop(Actor *self);
 static void chopper_adv_stop_land(Actor *self);
 static void chopper_adv_stop_return(Actor *self);
+
 static void chopper_adv_target_launch(Actor *self);
 static void chopper_adv_target_fly(Actor *self);
 static void chopper_adv_target_land(Actor *self);
@@ -102,6 +109,7 @@ static void chopper_adv_luigi_walk_off(Actor *self);
 static void chopper_adv_bury_luigi(Actor *self);
 static void chopper_adv_sink(Actor *self);
 static void chopper_adv_pick_delay(Actor *self);
+
 static void chopper_adv_wait_fall(Actor *self);
 static void chopper_adv_wait_press(Actor *self);
 static void chopper_adv_slip(Actor *self);
@@ -109,6 +117,7 @@ static void chopper_adv_slip_catch(Actor *self);
 static void chopper_adv_slip_carry(Actor *self);
 static void chopper_adv_slip_jump_off(Actor *self);
 static void chopper_adv_slip_dig_out(Actor *self);
+
 static void chopper_adv_pop_up_again(Actor *self);
 static void chopper_adv_push_again(Actor *self);
 static void chopper_adv_luigi_jump_again(Actor *self);
@@ -122,12 +131,11 @@ s32 chopper_bros_start(Actor *self)
     BroStats *stats = gParty->bros - (self->part->id + 1);
     Actor *mario;
     Actor *luigi;
-    Actor *target;
 
     self->part->damageScale = stats->jumpScale;
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
+    Actor *target = self->target;
     luigi->target = target;
 
     mario->target = target;
@@ -225,17 +233,14 @@ static void chopper_bros_raise_hammer(Actor *self)
 
 static void chopper_bros_hammer_luigi(Actor *self)
 {
-    Actor *mario;
     Actor *luigi;
     Actor *target;
-    s32 pressStart;
-    s32 pressEnd;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
-    pressStart = 0;
-    pressEnd = PATH_END;
+    s32 pressStart = 0;
+    s32 pressEnd = PATH_END;
     path_advance_flagged(mario);
 
     if (mario->progress < pressEnd)
@@ -469,28 +474,21 @@ static void chopper_bros_jump(Actor *self)
 
 static void chopper_bros_fly(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
     s32 pressEnd;
     s32 pathEnd;
-    s32 perFrame;
-    s32 slowStart;
-    s32 pressStart;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
     pressEnd = PATH_END;
     pathEnd = PATH_END;
-
     path_step(mario);
     luigi->pos.x = mario->pos.x;
     luigi->pos.y = mario->pos.y;
 
-    perFrame = mario->motionStart;
-    slowStart = pressEnd + perFrame * -20;
-    pressStart = pressEnd + perFrame * -14;
+    s32 perFrame = mario->motionStart;
+    s32 slowStart = pressEnd + perFrame * -20;
+    s32 pressStart = pressEnd + perFrame * -14;
     pressEnd += perFrame * 8;
     if (mario->progress < pressEnd)
         mario->arrived = 0;
@@ -763,30 +761,22 @@ static void chopper_bros_lift_off(Actor *self)
 /* A at the top keeps Mario in the air for the whirl. */
 static void chopper_bros_rise(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
     s32 slowStart;
     s32 pressStart;
-    s32 goOnFrom;
-    u16 pressEnd;
-    u16 landing;
-    s16 perFrame;
-    s32 result;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
     slowStart = PATH_END;
     pressStart = PATH_END;
 
     path_step(mario);
-    perFrame = mario->motionStart;
+    s16 perFrame = mario->motionStart;
     slowStart += perFrame * -18;
     pressStart += perFrame * -12;
-    goOnFrom = pressStart;
-    pressEnd = PATH_END;
-    landing = PATH_END;
+    s32 goOnFrom = pressStart;
+    u16 pressEnd = PATH_END;
+    u16 landing = PATH_END;
 
     if (mario->progress < pressEnd)
         mario->arrived = 0;
@@ -843,7 +833,7 @@ static void chopper_bros_rise(Actor *self)
         }
     }
 
-    result = mario->timing >> 12;
+    s32 result = mario->timing >> 12;
     if (result != TIMING_PENDING && mario->step_in_window(goOnFrom, landing) && result == TIMING_HIT)
     {
         if (IN_PLAY(mario))
@@ -994,11 +984,10 @@ static void chopper_adv_send_luigi(Actor *self)
 {
     Actor *mario;
     Actor *luigi;
-    Actor *target;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
+    Actor *target = self->target;
     path_step(mario);
 
     if (mario->arrived)
@@ -1014,23 +1003,19 @@ static void chopper_adv_send_luigi(Actor *self)
  * once. */
 static void chopper_adv_burrow(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
     Actor *target;
     s32 pressEnd;
-    s32 perFrame;
-    s32 slowStart;
     s32 pressStart;
     s32 goOnFrom;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
     pressEnd = PATH_END;
     path_step(luigi);
 
-    perFrame = luigi->motionStart;
-    slowStart = pressEnd + perFrame * -30;
+    s32 perFrame = luigi->motionStart;
+    s32 slowStart = pressEnd + perFrame * -30;
     goOnFrom = pressStart = pressEnd + perFrame * -26;
     pressEnd += perFrame * -14;
     if (luigi->progress < pressEnd)
@@ -1281,16 +1266,15 @@ static void chopper_bros_whirl_down(Actor *self)
  * 50 frames at full speed: the limit for a pause (dash.until) is ten times as long and never reached. */
 static void chopper_bros_whirl(Actor *self)
 {
-    Actor *mario;
     Actor *luigi;
     Actor *target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
-
     path_step(mario);
     hero_show_button(mario, A_BUTTON, 24, 4, BUTTON_TAP);
+
     if (gSys.keys[1].pressed & A_BUTTON)
         mario->work[DASH_PRESSES]++;
 
@@ -1306,11 +1290,9 @@ static void chopper_bros_whirl(Actor *self)
 
         if (target->part->hp > 0 || target->part->staysUp)
         {
-            s32 x;
-            s32 y;
+            s32 x = target->aim_x();
+            s32 y = target->aim_y();
 
-            x = target->aim_x();
-            y = target->aim_y();
             effect_spawn_at(EFFECT_WHIRL_HIT, x, y, 16, target);
         }
 
@@ -1457,17 +1439,14 @@ static void chopper_adv_luigi_jump(Actor *self)
 
 static void chopper_adv_hammer_luigi(Actor *self)
 {
-    Actor *mario;
     Actor *luigi;
     Actor *target;
-    s32 pressEnd;
-    s32 pressStart;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
-    pressEnd = PATH_END;
-    pressStart = 0;
+    s32 pressEnd = PATH_END;
+    s32 pressStart = 0;
     path_advance_flagged(mario);
 
     if (mario->progress < pressEnd)
@@ -1602,8 +1581,6 @@ static void chopper_adv_target_launch(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    Actor *owner;
-    ActorPart *part;
     void (*next)(Actor *);
 
     if (self->part->tmpl->reaction & AVOIDS_HAMMER)
@@ -1612,6 +1589,8 @@ static void chopper_adv_target_launch(Actor *self)
     }
     else
     {
+        Actor *owner;
+
         battle_word_show(WORD_GREAT, luigi, 46, 8);
         owner = self;
         play_sound(SE_LAUNCH, -1);
@@ -1633,6 +1612,8 @@ static void chopper_adv_target_launch(Actor *self)
 
         if (self->part->link != NULL)
         {
+            ActorPart *part;
+
             /* a part of a bigger enemy: the main part flies */
             self->state = NULL;
             part = self->part;
@@ -1808,17 +1789,14 @@ static void chopper_adv_wait_fall(Actor *self)
 
 static void chopper_adv_wait_press(Actor *self)
 {
-    Actor *mario;
     Actor *luigi;
     Actor *target;
-    s32 pressEnd;
-    s32 pressStart;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
-    pressEnd = PATH_END;
-    pressStart = 0;
+    s32 pressEnd = PATH_END;
+    s32 pressStart = 0;
     path_advance_flagged(mario);
 
     if (mario->progress < pressEnd)
@@ -1942,7 +1920,6 @@ static void chopper_adv_slip_carry(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    ActorPart *data;
 
     path_step(mario);
 
@@ -1954,6 +1931,8 @@ static void chopper_adv_slip_carry(Actor *self)
 
         if (IN_PLAY(mario))
         {
+            ActorPart *data;
+
             data = mario->part;
             path_set_end(mario, data->homeX / ONE_PIXEL + 16, data->homeY / ONE_PIXEL + 24,
                          data->homeZ / ONE_PIXEL + 8, -1);
@@ -2144,24 +2123,18 @@ static void chopper_adv_luigi_jump_again(Actor *self)
 
 static void chopper_adv_hammer_again(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
     s32 pressStart;
     s32 goOnFrom;
-    s32 pressEnd;
-    s32 perFrame;
-    s32 slowStart;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
     pressStart = PATH_END;
-    pressEnd = PATH_END;
+    s32 pressEnd = PATH_END;
 
     path_advance_flagged(mario);
-    perFrame = mario->motionStart;
-    slowStart = pressStart + perFrame * -12;
+    s32 perFrame = mario->motionStart;
+    s32 slowStart = pressStart + perFrame * -12;
     pressStart += perFrame * mario->dy;
     goOnFrom = pressStart;
     pressEnd += perFrame * mario->dh;

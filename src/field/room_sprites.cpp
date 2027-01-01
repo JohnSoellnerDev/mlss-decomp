@@ -425,24 +425,15 @@ void RoomTriggerTask::run()
 void RoomSpriteTask::run()
 {
     Room *room = (Room *)parent;
-    u16 *oam;
-    u32 nodesBefore;
-    FieldObj *target;
-    OamNode *node;
-    Bro *front;
-    Bro *back;
-    u32 rowStart;
-    Bro *hammerBro;
     s32 i;
 
     room->script->update_sprites();
-    oam = gSys.oamCur;
+    u16 *oam = gSys.oamCur;
 
     if (room->iconsY > ICONS_HIDDEN_Y)
     {
         u32 index = room->leader;
         s32 icons;
-        u32 small;
 
         if ((room->leftBro == NO_BRO_LEFT && (gSys.keyMask & START_BUTTON) != 0) ||
             (room->together || room->changingPlaces))
@@ -456,7 +447,8 @@ void RoomSpriteTask::run()
 
         for (i = 0; i < icons; i++)
         {
-            small = 0;
+            u32 small = 0;
+
             if (i == 1 && room->shrinksOtherButton && !room->together && !room->changingPlaces)
                 small = 1;
             oam = room_draw_button(this, oam, index, small);
@@ -472,9 +464,9 @@ void RoomSpriteTask::run()
     }
 
     sprites_draw();
-    hammerBro = NULL;
-    front = room->front;
-    back = room->back;
+    Bro *hammerBro = NULL;
+    Bro *front = room->front;
+    Bro *back = room->back;
 
     if (front->spriteKind == BRO_SPRITE_MARIO_HAMMER || front->spriteKind == BRO_SPRITE_MINI_MARIO_HAMMER ||
         front->spriteKind == BRO_SPRITE_LUIGI_HAMMER)
@@ -494,6 +486,9 @@ void RoomSpriteTask::run()
         {
             if (hammerBro->dir <= DIR8_LEFT && (hammerBro->sprite->anim > 4 || hammerBro->sprite->frame > 4))
             {
+                u32 rowStart;
+                FieldObj *target;
+
                 if (hammerBro->action >= BRO_HAMMER_HIT_HIGH && hammerBro->action <= BRO_HAMMER_HIT_LOW)
                     target = room->entries[hammerBro->contactIndex];
                 else
@@ -516,8 +511,8 @@ void RoomSpriteTask::run()
                 }
 
                 /* the part of his sprite that is the hammer's head */
-                node = hammerBro->sprite->oamNodes;
-                for (nodesBefore = gHammerHeadNodes[rowStart + hammerBro->dir]; nodesBefore != 0;
+                OamNode *node = hammerBro->sprite->oamNodes;
+                for (u32 nodesBefore = gHammerHeadNodes[rowStart + hammerBro->dir]; nodesBefore != 0;
                      nodesBefore--)
                     node = node->next;
                 node->key = target->sprite->oamNodes->key - 1;
@@ -548,12 +543,7 @@ static u16 *room_draw_button(Task *task, u16 *oam, s32 broIndex, u32 small)
     Room *room = (Room *)task->parent;
     Bro *bro = room->bros[broIndex];
     s32 second = !bro->leads;
-    u32 x;
-    u32 y;
-    u32 actionX;
-    u32 actionY;
-    u32 affine;
-    u32 tile;
+    u32 x, y;
     u32 tileAttr;
 
     if (room->iconSwap == 0)
@@ -575,12 +565,12 @@ static u16 *room_draw_button(Task *task, u16 *oam, s32 broIndex, u32 small)
         oam += 4;
     }
 
-    actionX = gButtonPictureOffsets[bro->button->action * 2] + x;
-    actionY = gButtonPictureOffsets[bro->button->action * 2 + 1] + y;
-    affine = small ? OAM_AFFINE_ON : 0;
+    u32 actionX = gButtonPictureOffsets[bro->button->action * 2] + x;
+    u32 actionY = gButtonPictureOffsets[bro->button->action * 2 + 1] + y;
+    u32 affine = small ? OAM_AFFINE_ON : 0;
     oam[0] = affine | gButtonPictureAttrs[bro->button->action * 2] | OAM_Y(actionY);
     oam[1] = gButtonPictureAttrs[bro->button->action * 2 + 1] | OAM_X(actionX);
-    tile = broIndex * 32 + 110;
+    u32 tile = broIndex * 32 + 110;
 
     if (bro->button->action == BUTTON_LOOK && (gSys.updateCount & 8))
         tileAttr = (tile + 16) | BUTTON_PALETTE; /* it blinks */
@@ -743,11 +733,11 @@ void sprite_dir_anim(u32 bank, u32 index, s32 frame, u8 *outRecord, u8 *outFlip)
     const SpriteEntry *entry = &gSpriteTables[bank][index];
     u32 dirMode = entry->dirMode;
     u32 allDirsDrawn = entry->allDirsDrawn;
-    s32 groupStart;
-    u8 attr;
 
     if (dirMode != 0)
     {
+        s32 groupStart;
+
         if (allDirsDrawn == 0)
         {
             if (dirMode == 1)
@@ -774,7 +764,7 @@ void sprite_dir_anim(u32 bank, u32 index, s32 frame, u8 *outRecord, u8 *outFlip)
             frame -= groupStart;
         }
 
-        attr = gFrameAttrTable[dirMode * 16 + allDirsDrawn * 8 + frame];
+        u8 attr = gFrameAttrTable[dirMode * 16 + allDirsDrawn * 8 + frame];
         *outRecord = groupStart + (attr & 0x7F);
         *outFlip = attr >> 7;
     }

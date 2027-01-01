@@ -155,6 +155,7 @@ static void trunkle_shot_2_approach(Actor *obj);
 static void trunkle_shot_2_pass(Actor *obj);
 static void inhaled_item_hop(Actor *obj);
 static s32 inhaled_item_touch(Actor *obj, Actor *owner, s32 face);
+
 static void trunkle_punch_run(Actor *obj);
 static void trunkle_punch_run_home(Actor *obj);
 static void trunkle_roll_run(Actor *obj);
@@ -162,6 +163,7 @@ static void trunkle_roll_turn(Actor *obj);
 static void trunkle_roll_back(Actor *obj);
 static void trunkle_shoot(Actor *obj);
 static void trunkle_shoot_aim(Actor *obj);
+
 static void trunkle_inhale_start(Actor *obj);
 static void trunkle_inhale_open(Actor *obj);
 static void trunkle_inhale_scroll_in(Actor *obj);
@@ -171,6 +173,7 @@ static void trunkle_shoot_end(Actor *obj);
 static s32 trunkle_shot_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
 static void trunkle_shot_1_cross(Actor *obj);
 static void trunkle_shot_2_cross(Actor *obj);
+
 static void inhaled_item_vanish(Actor *obj);
 static void trunkle_inhale_swallow(Actor *obj);
 static void trunkle_inhale_scroll_out(Actor *obj);
@@ -179,6 +182,7 @@ static void trunkle_punch_turn(Actor *obj);
 static void trunkle_punch_end(Actor *obj);
 static s32 trunkle_punch_touch(Actor *obj, Actor *partner, s32 face);
 static s32 trunkle_punch_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
+
 static void trunkle_roll_end(Actor *obj);
 static s32 trunkle_roll_touch(Actor *obj, Actor *partner, s32 face);
 static s32 trunkle_roll_hit_by_jump(Actor *obj, Actor *partner, s32 face);
@@ -227,12 +231,10 @@ static void trunkle_shoot_charge(Actor *obj)
 /* A chance of 40 % for shots that change the row in front of the heroes; the others fly straight on. */
 static void trunkle_shoot_fire(Actor *obj)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *child;
-
     if (obj->sprite->animDone)
     {
+        Actor *child;
+
         switch (obj->dx)
         {
         case TRUNKLE_AT_MARIO:
@@ -253,8 +255,8 @@ static void trunkle_shoot_fire(Actor *obj)
         else
             obj->dy = 0;
 
-        mario = &gWorld->slots[SLOT_MARIO]->body;
-        luigi = &gWorld->slots[SLOT_LUIGI]->body;
+        Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+        Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
         if (obj->dx == TRUNKLE_AT_MARIO || obj->dx == TRUNKLE_AT_BOTH)
         {
@@ -494,25 +496,17 @@ static void trunkle_inhale_add_item(Actor *obj)
     u8 roll = mt19937_next() % 100;
     s32 kind = INHALED_MUSHROOM;
     Actor *child;
-    u8 row;
-    s32 rowX;
-    s32 rowY;
-    s32 mouthX;
-    s32 mouthY;
-    s32 lineX;
-    s32 lineY;
-    s32 startY;
-    s32 startX;
+    s32 rowX, rowY;
 
     if (roll < 10)
         kind = INHALED_POISON_MUSHROOM;
     else if (roll < 70)
         kind = INHALED_SHARPEA;
 
-    mouthX = obj->part->homeX - 48 * ONE_PIXEL;
-    mouthY = obj->part->homeY + ONE_PIXEL;
-    row = mt19937_next() & 3;
-    startX = -64 * ONE_PIXEL;
+    s32 mouthX = obj->part->homeX - 48 * ONE_PIXEL;
+    s32 mouthY = obj->part->homeY + ONE_PIXEL;
+    u8 row = mt19937_next() & 3;
+    s32 startX = -64 * ONE_PIXEL;
 
     switch (row)
     {
@@ -534,9 +528,9 @@ static void trunkle_inhale_add_item(Actor *obj)
         break;
     }
 
-    lineX = mouthX - rowX;
-    lineY = mouthY - rowY;
-    startY = mouthY + ((mouthX - startX) * lineY) / lineX;
+    s32 lineX = mouthX - rowX;
+    s32 lineY = mouthY - rowY;
+    s32 startY = mouthY + ((mouthX - startX) * lineY) / lineX;
 
     switch (kind)
     {
@@ -788,9 +782,6 @@ static void trunkle_punch_run_home(Actor *obj)
 /* The heroes in turn, as long as they are up. */
 static void trunkle_punch_next(Actor *obj)
 {
-    Actor *target;
-    s32 down;
-
     if (--obj->timer <= 0)
     {
         if (--obj->work[BLOWS_LEFT] <= 0)
@@ -799,6 +790,9 @@ static void trunkle_punch_next(Actor *obj)
         }
         else
         {
+            s32 down;
+            Actor *target;
+
             do
             {
                 obj->work[BLOWS_HERO] = (obj->work[BLOWS_HERO] + 1) & 1;
@@ -1113,8 +1107,6 @@ static void trunkle_shot_2_cross(Actor *obj)
 
 static void inhaled_item_vanish(Actor *obj)
 {
-    Sprite *pose;
-
     if (obj->work[SPIN_KIND] == INHALED_SHARPEA)
     {
         obj->work[SPIN_ROTATION] -= 0x600;
@@ -1124,7 +1116,7 @@ static void inhaled_item_vanish(Actor *obj)
     if (obj->work[SPIN_SCALE] > 0)
     {
         obj->work[SPIN_SCALE] -= 8;
-        pose = obj->sprite;
+        Sprite *pose = obj->sprite;
         pose->scaleX = pose->scaleY = obj->work[SPIN_SCALE];
     }
 

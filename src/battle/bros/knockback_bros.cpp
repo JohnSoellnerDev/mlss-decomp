@@ -43,6 +43,7 @@ static void knockback_bros_raise_hammer(Actor *self);
 static void knockback_bros_hammer_mario(Actor *self);
 static void knockback_bros_missed_start(Actor *self);
 static void knockback_bros_missed_swing(Actor *self);
+
 static void knockback_bros_missed_push(Actor *self);
 static void knockback_bros_missed_hit(Actor *self);
 static void knockback_bros_missed_recoil(Actor *self);
@@ -51,6 +52,7 @@ static void knockback_bros_missed_land(Actor *self);
 static void knockback_bros_missed_return(Actor *self);
 static void knockback_bros_strike(Actor *self);
 static void knockback_bros_strike_wait(Actor *self);
+
 static void knockback_bros_flatten(Actor *self);
 static void knockback_bros_draw_back(Actor *self);
 static void knockback_bros_swing(Actor *self);
@@ -59,6 +61,7 @@ static void knockback_bros_weak_fly(Actor *self);
 static void knockback_bros_weak_hit(Actor *self);
 static void knockback_bros_weak_land(Actor *self);
 static void knockback_bros_weak_return(Actor *self);
+
 static void knockback_adv_start(Actor *self);
 static void knockback_adv_draw_back(Actor *self);
 static void knockback_adv_swing(Actor *self);
@@ -66,6 +69,7 @@ static void knockback_adv_bat(Actor *self);
 static void knockback_adv_weak_hit(Actor *self);
 static void knockback_adv_weak_land(Actor *self);
 static void knockback_adv_weak_return(Actor *self);
+
 static void knockback_bros_shoot(Actor *self);
 static void knockback_bros_fly(Actor *self);
 static void knockback_bros_fly_on(Actor *self);
@@ -74,6 +78,7 @@ static void knockback_bros_return(Actor *self);
 static void knockback_adv_shoot(Actor *self);
 static void knockback_adv_fly(Actor *self);
 static void knockback_adv_fly_on(Actor *self);
+
 static void knockback_adv_short_recoil(Actor *self);
 static void knockback_adv_short_land(Actor *self);
 static void knockback_adv_short_return(Actor *self);
@@ -81,6 +86,7 @@ static void knockback_adv_kick(Actor *self);
 static void knockback_adv_rebound(Actor *self);
 static void knockback_adv_bat_back(Actor *self);
 static void knockback_adv_drop_return(Actor *self);
+
 static void knockback_adv_shoot_again(Actor *self);
 static void knockback_adv_shoot_wait(Actor *self);
 static void knockback_adv_fly_again(Actor *self);
@@ -94,14 +100,11 @@ static void knockback_adv_finish_return(Actor *self);
 u32 knockback_bros_start(Actor *self)
 {
     BroStats *stats = gParty->bros - (self->part->id + 1);
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
 
     self->part->damageScale = stats->jumpScale;
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
     luigi->target = target;
 
     mario->target = target;
@@ -123,14 +126,11 @@ u32 knockback_bros_start(Actor *self)
 
 static void knockback_bros_line_up(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-
     gWorld->brosMove = BROS_KNOCKBACK;
     gWorld->advance =
         (gParty->bros[PARTY_LUIGI].hintHammer & 1) + (gParty->bros[PARTY_LUIGI].advancedHammer & 1) * 2;
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     play_sound(SE_WIND_UP, -1);
 
     HERO_GO_TO(mario, mario->part->homeX / ONE_PIXEL + 8, mario->part->homeY / ONE_PIXEL + 16,
@@ -160,11 +160,8 @@ static void knockback_bros_luigi_arrive(Actor *self)
 
 static void knockback_bros_wait_mario(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (mario->state == 0)
     {
@@ -175,11 +172,9 @@ static void knockback_bros_wait_mario(Actor *self)
 
 static void knockback_bros_get_ready(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
     path_advance_flagged(luigi);
 
     if (luigi->arrived)
@@ -193,9 +188,8 @@ static void knockback_bros_get_ready(Actor *self)
 
 static void knockback_bros_raise_hammer(Actor *self)
 {
-    Actor *luigi;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
     if (luigi->sprite->animDone)
     {
         HERO_PLAY(luigi, LUIGI_KNOCKBACK_HOLD, SPRITE_LUIGI_KNOCKBACK, ANIM_LOOP);
@@ -207,17 +201,11 @@ static void knockback_bros_raise_hammer(Actor *self)
 
 static void knockback_bros_hammer_mario(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-    s32 pressEnd;
-    s32 pressStart;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
-    pressEnd = PATH_END;
-    pressStart = 0;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    s32 pressEnd = PATH_END;
+    s32 pressStart = 0;
     path_advance_flagged(luigi);
 
     if (luigi->progress < pressEnd)
@@ -304,11 +292,9 @@ static void knockback_bros_hammer_mario(Actor *self)
 /* Luigi knocks Mario over, then sideways into the target. */
 static void knockback_bros_missed_start(Actor *self)
 {
-    Actor *luigi;
-    Actor *mario;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
     path_advance_flagged(luigi);
 
     if (luigi->arrived)
@@ -323,9 +309,8 @@ static void knockback_bros_missed_start(Actor *self)
 
 static void knockback_bros_missed_swing(Actor *self)
 {
-    Actor *luigi;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
     if (luigi->sprite->animDone)
     {
         play_sound(SE_SWING, -1);
@@ -337,13 +322,10 @@ static void knockback_bros_missed_swing(Actor *self)
 
 static void knockback_bros_missed_push(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
     path_advance_flagged(luigi);
 
     if (luigi->arrived)
@@ -360,11 +342,9 @@ static void knockback_bros_missed_push(Actor *self)
 
 static void knockback_bros_missed_hit(Actor *self)
 {
-    Actor *mario;
-    Actor *target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *target = self->target;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    target = self->target;
     path_step(mario);
 
     if (mario->arrived)
@@ -389,9 +369,8 @@ static void knockback_bros_missed_hit(Actor *self)
 
 static void knockback_bros_missed_recoil(Actor *self)
 {
-    Actor *mario;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
     if (mario->sprite->animDone)
     {
         if (mario->baseZ == 0)
@@ -410,9 +389,8 @@ static void knockback_bros_missed_recoil(Actor *self)
 
 static void knockback_bros_missed_fall(Actor *self)
 {
-    Actor *mario;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
     path_step(mario);
 
     if (mario->step_reached_at(parabola_top(mario->dhStep, mario->ground)) && IN_PLAY(mario))
@@ -447,11 +425,8 @@ static void knockback_bros_missed_land(Actor *self)
 
 static void knockback_bros_missed_return(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (mario->sprite->animDone)
     {
@@ -467,9 +442,8 @@ static void knockback_bros_missed_return(Actor *self)
 
 static void knockback_bros_strike(Actor *self)
 {
-    Actor *luigi;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
     HERO_PLAY(luigi, LUIGI_KNOCKBACK_POUND, SPRITE_LUIGI_KNOCKBACK, ANIM_HOLD_LAST);
     luigi->path_start(2);
     self->state = knockback_bros_strike_wait;
@@ -477,11 +451,9 @@ static void knockback_bros_strike(Actor *self)
 
 static void knockback_bros_strike_wait(Actor *self)
 {
-    Actor *luigi;
-    Actor *mario;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
     path_advance_flagged(luigi);
 
     if (luigi->arrived)
@@ -496,19 +468,12 @@ static void knockback_bros_strike_wait(Actor *self)
 /* Mario shrinks flat; meanwhile A starts the advanced form. */
 static void knockback_bros_flatten(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-    s32 end;
-    s32 pressStart;
-    s32 full;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
-    end = PATH_END;
-    pressStart = 0;
-    full = PATH_END;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    s32 end = PATH_END;
+    s32 pressStart = 0;
+    s32 full = PATH_END;
     path_advance_flagged(mario);
     mario->sprite->scaleY = 0x110 - mario->progress / 64;
 
@@ -631,25 +596,16 @@ static void knockback_bros_swing(Actor *self)
 
 static void knockback_bros_bat(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-    s32 pressEnd;
-    s32 pathEnd;
-    s32 perFrame;
-    s32 slowStart;
-    s32 pressStart;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
-    pressEnd = PATH_END;
-    pathEnd = PATH_END;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    s32 pressEnd = PATH_END;
+    s32 pathEnd = PATH_END;
 
     path_advance_flagged(mario);
-    perFrame = mario->motionStart;
-    slowStart = pressEnd + perFrame * -10;
-    pressStart = pressEnd + perFrame * -8;
+    s32 perFrame = mario->motionStart;
+    s32 slowStart = pressEnd + perFrame * -10;
+    s32 pressStart = pressEnd + perFrame * -8;
     pressEnd += perFrame * 2;
     if (mario->progress < pressEnd)
         mario->arrived = 0;
@@ -818,12 +774,9 @@ static void knockback_bros_weak_return(Actor *self)
 
 static void knockback_adv_start(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-
     gWorld->advance = ADVANCE_RUNNING;
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     mario->sprite->scaleY = 0x100;
     HERO_PLAY(mario, MARIO_KNOCKBACK_BOUNCE, SPRITE_MARIO_KNOCKBACK, ANIM_HOLD_LAST);
@@ -859,25 +812,16 @@ static void knockback_adv_swing(Actor *self)
 
 static void knockback_adv_bat(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-    s32 pressEnd;
-    s32 pathEnd;
-    s32 perFrame;
-    s32 slowStart;
-    s32 pressStart;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
-    pressEnd = PATH_END;
-    pathEnd = PATH_END;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    s32 pressEnd = PATH_END;
+    s32 pathEnd = PATH_END;
 
     path_advance_flagged(mario);
-    perFrame = mario->motionStart;
-    slowStart = pressEnd + perFrame * -10;
-    pressStart = pressEnd + perFrame * -8;
+    s32 perFrame = mario->motionStart;
+    s32 slowStart = pressEnd + perFrame * -10;
+    s32 pressStart = pressEnd + perFrame * -8;
     pressEnd += perFrame * 2;
     if (mario->progress < pressEnd)
         mario->arrived = 0;
@@ -1046,25 +990,16 @@ static void knockback_bros_shoot(Actor *self)
 /* The press can already come while Mario still unrolls ... */
 static void knockback_bros_fly(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-    s32 pressEnd;
-    s32 pathEnd;
-    s32 perFrame;
-    s32 slowStart;
-    s32 pressStart;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
-    pressEnd = PATH_END;
-    pathEnd = PATH_END;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    s32 pressEnd = PATH_END;
+    s32 pathEnd = PATH_END;
 
     path_step(mario);
-    perFrame = mario->motionStart;
-    slowStart = pressEnd + perFrame * -10;
-    pressStart = pressEnd + perFrame * -6;
+    s32 perFrame = mario->motionStart;
+    s32 slowStart = pressEnd + perFrame * -10;
+    s32 pressStart = pressEnd + perFrame * -6;
     pressEnd += perFrame * 4;
     if (mario->progress < pressEnd)
         mario->arrived = 0;
@@ -1134,7 +1069,6 @@ static void knockback_bros_fly(Actor *self)
     if (result != TIMING_PENDING && mario->step_in_window(pathEnd, pressEnd))
     {
         s32 hit;
-        s32 contact;
 
         if (result > TIMING_MISSED)
         {
@@ -1151,7 +1085,7 @@ static void knockback_bros_fly(Actor *self)
             mario->statusExtra = 0x100;
         }
 
-        contact = bro_attack_hit(mario, target, 0, 0, hit);
+        s32 contact = bro_attack_hit(mario, target, 0, 0, hit);
         mario->pos.count++;
 
         if (!(hit & HIT_PIERCES) && contact == 1)
@@ -1182,25 +1116,16 @@ static void knockback_bros_fly(Actor *self)
 /* ... or in the rest of the flight. */
 static void knockback_bros_fly_on(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-    s32 pressEnd;
-    s32 pathEnd;
-    s32 perFrame;
-    s32 slowStart;
-    s32 pressStart;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
-    pressEnd = PATH_END;
-    pathEnd = PATH_END;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    s32 pressEnd = PATH_END;
+    s32 pathEnd = PATH_END;
 
     path_step(mario);
-    perFrame = mario->motionStart;
-    slowStart = pressEnd + perFrame * -10;
-    pressStart = pressEnd + perFrame * -6;
+    s32 perFrame = mario->motionStart;
+    s32 slowStart = pressEnd + perFrame * -10;
+    s32 pressStart = pressEnd + perFrame * -6;
     pressEnd += perFrame * 4;
     if (mario->progress < pressEnd)
         mario->arrived = 0;
@@ -1270,7 +1195,6 @@ static void knockback_bros_fly_on(Actor *self)
     if (result != TIMING_PENDING && mario->step_in_window(pathEnd, pressEnd))
     {
         s32 hit;
-        s32 contact;
 
         if (result > TIMING_MISSED)
         {
@@ -1287,7 +1211,7 @@ static void knockback_bros_fly_on(Actor *self)
             mario->statusExtra = 0x100;
         }
 
-        contact = bro_attack_hit(mario, target, 0, 0, hit);
+        s32 contact = bro_attack_hit(mario, target, 0, 0, hit);
         mario->pos.count++;
 
         if (!(hit & HIT_PIERCES) && contact == 1)
@@ -1393,25 +1317,16 @@ static void knockback_adv_shoot(Actor *self)
 
 static void knockback_adv_fly(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-    s32 pressEnd;
-    s32 pathEnd;
-    s32 perFrame;
-    s32 slowStart;
-    s32 pressStart;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
-    pressEnd = PATH_END;
-    pathEnd = PATH_END;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    s32 pressEnd = PATH_END;
+    s32 pathEnd = PATH_END;
 
     path_step(mario);
-    perFrame = mario->motionStart;
-    slowStart = pressEnd + perFrame * -10;
-    pressStart = mario->dy * perFrame + pressEnd;
+    s32 perFrame = mario->motionStart;
+    s32 slowStart = pressEnd + perFrame * -10;
+    s32 pressStart = mario->dy * perFrame + pressEnd;
     pressEnd += mario->dh * perFrame;
     if (mario->progress < pressEnd)
         mario->arrived = 0;
@@ -1496,26 +1411,17 @@ static void knockback_adv_fly(Actor *self)
 
 static void knockback_adv_fly_on(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-    s32 pressEnd;
-    s32 pathEnd;
-    s32 perFrame;
-    s32 slowStart;
-    s32 pressStart;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
-    pressEnd = PATH_END;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    s32 pressEnd = PATH_END;
 
     path_step(mario);
-    perFrame = mario->motionStart;
-    slowStart = pressEnd + perFrame * -10;
-    pressStart = mario->dy * perFrame + pressEnd;
+    s32 perFrame = mario->motionStart;
+    s32 slowStart = pressEnd + perFrame * -10;
+    s32 pressStart = mario->dy * perFrame + pressEnd;
     pressEnd += mario->dh * perFrame;
-    pathEnd = PATH_END;
+    s32 pathEnd = PATH_END;
 
     if (mario->progress < pressEnd)
         mario->arrived = 0;
@@ -1709,11 +1615,11 @@ static void knockback_adv_kick(Actor *self)
 static void knockback_adv_rebound(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    s32 limit;
 
     if (mario->sprite->animDone)
     {
-        limit = gKnockbackMaxRounds[gWorld->brosLevel];
+        s32 limit = gKnockbackMaxRounds[gWorld->brosLevel];
+
         if (limit != 0 && limit <= (mario->timing & 0xFFF))
         {
             if (IN_PLAY(self))
@@ -1732,28 +1638,19 @@ static void knockback_adv_rebound(Actor *self)
 
 static void knockback_adv_bat_back(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-    s32 pressEnd;
-    s32 pathEnd;
-    s32 perFrame;
-    s32 slowStart;
     s32 pressStart;
-    s32 oldMode;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
-    pressEnd = PATH_END;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    s32 pressEnd = PATH_END;
 
     path_step(mario);
-    oldMode = (mario->timing >> 12) & 0xF;
-    perFrame = mario->motionStart;
-    slowStart = pressEnd + perFrame * -20;
+    s32 oldMode = (mario->timing >> 12) & 0xF;
+    s32 perFrame = mario->motionStart;
+    s32 slowStart = pressEnd + perFrame * -20;
     pressStart = mario->dy * perFrame + pressEnd;
     pressEnd += mario->dh * perFrame;
-    pathEnd = PATH_END;
+    s32 pathEnd = PATH_END;
 
     if (mario->progress < pressEnd)
         mario->arrived = 0;
@@ -1873,7 +1770,6 @@ static void knockback_adv_shoot_again(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-
     s32 round = mario->timing & 0xFFF;
 
     if (round < 4)
@@ -1924,25 +1820,16 @@ static void knockback_adv_shoot_wait(Actor *self)
 
 static void knockback_adv_fly_again(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-    s32 pressEnd;
-    s32 pathEnd;
-    s32 perFrame;
-    s32 slowStart;
-    s32 pressStart;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
-    pressEnd = PATH_END;
-    pathEnd = PATH_END;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    s32 pressEnd = PATH_END;
+    s32 pathEnd = PATH_END;
 
     path_step(mario);
-    perFrame = mario->motionStart;
-    slowStart = pressEnd + perFrame * -12;
-    pressStart = mario->dy * perFrame + pressEnd;
+    s32 perFrame = mario->motionStart;
+    s32 slowStart = pressEnd + perFrame * -12;
+    s32 pressStart = mario->dy * perFrame + pressEnd;
     pressEnd += mario->dh * perFrame;
     if (mario->progress < pressEnd)
         mario->arrived = 0;
@@ -2027,25 +1914,16 @@ static void knockback_adv_fly_again(Actor *self)
 
 static void knockback_adv_fly_on_again(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-    s32 pressEnd;
-    s32 pathEnd;
-    s32 perFrame;
-    s32 slowStart;
-    s32 pressStart;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
-    pressEnd = PATH_END;
-    pathEnd = PATH_END;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    s32 pressEnd = PATH_END;
+    s32 pathEnd = PATH_END;
 
     path_step(mario);
-    perFrame = mario->motionStart;
-    slowStart = pressEnd + perFrame * -12;
-    pressStart = mario->dy * perFrame + pressEnd;
+    s32 perFrame = mario->motionStart;
+    s32 slowStart = pressEnd + perFrame * -12;
+    s32 pressStart = mario->dy * perFrame + pressEnd;
     pressEnd += mario->dh * perFrame;
     if (mario->progress < pressEnd)
         mario->arrived = 0;

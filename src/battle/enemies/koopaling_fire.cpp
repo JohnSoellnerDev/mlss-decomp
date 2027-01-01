@@ -146,11 +146,9 @@ static void koopaling_fireball_shoot(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
-        Actor *shot;
-
         effect_spawn_at(EFFECT_KOOPALING_SPITS_FIRE, obj->pos.x / ONE_PIXEL + obj->targetX,
                         obj->pos.y / ONE_PIXEL + obj->targetY, obj->pos.z / ONE_PIXEL + obj->targetZ, obj);
-        shot = actor_spawn_child(obj, SPRITE_KOOPALING_FIRE, NULL);
+        Actor *shot = actor_spawn_child(obj, SPRITE_KOOPALING_FIRE, NULL);
         shot->pos.x += obj->targetX * ONE_PIXEL;
         shot->pos.y += obj->targetY * ONE_PIXEL;
         shot->pos.z += obj->targetZ * ONE_PIXEL;
@@ -260,10 +258,8 @@ static void koopaling_fire_turn_back(Actor *obj)
 
     if (obj->part->hp != 0)
     {
-        u16 height;
-
         path_set_end(obj, koopaling->baseX / ONE_PIXEL, koopaling->baseY / ONE_PIXEL, 16, -1);
-        height = 16;
+        u16 height = 16;
         obj->set_peak(height);
         path_set_jump_speed(obj, 0x600);
     }

@@ -49,7 +49,6 @@ extern const u8 gMenuGfx[];
 void save_slot_get_info(SaveSlotInfo *info, u8 slotIndex)
 {
     SaveFile *save = gSaveFile;
-    u32 t;
 
     info->level[0] = save->slots[slotIndex].data.party.bros[PARTY_MARIO].level;
     info->level[1] = save->slots[slotIndex].data.party.bros[PARTY_LUIGI].level;
@@ -57,7 +56,7 @@ void save_slot_get_info(SaveSlotInfo *info, u8 slotIndex)
     info->sprites[1] = save->slots[slotIndex].data.party.sprites[1];
     info->coins = save->slots[slotIndex].data.party.coins;
 
-    t = DIV(save->slots[slotIndex].data.playTime, 60 * 60 * 60);
+    u32 t = DIV(save->slots[slotIndex].data.playTime, 60 * 60 * 60);
     if (t > 99)
     {
         info->minutes = 59;
@@ -81,18 +80,16 @@ void save_slot_get_info(SaveSlotInfo *info, u8 slotIndex)
  * TEXT_COMMAND is skipped, 0xFE takes the next character from font 1, if there is one. */
 void draw_text_line(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
 {
-    u32 **fonts;
-    s32 ch;
-    s32 fontIdx;
-    s32 nextX;
+    u32 **fonts = get_font(1);
 
-    fonts = get_font(1);
     y += (fonts[0][0] & 0xF) << 2;
     y++;
     palette &= 0xF;
 
     while (*text != 0)
     {
+        s32 ch;
+
         if (x + 8 > maxTiles * 8)
             break;
 
@@ -101,7 +98,7 @@ void draw_text_line(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
             ch = *text++;
         } while (ch == TEXT_COMMAND);
 
-        fontIdx = 0xFF - ch;
+        s32 fontIdx = 0xFF - ch;
         if (fontIdx == GLYPH_SET_NONE)
             break;
 
@@ -118,7 +115,7 @@ void draw_text_line(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
         }
 
         text_draw_glyph((u32 *)base, maxTiles, x, y, fonts[fontIdx], ch, palette, 0);
-        nextX = x + 1;
+        s32 nextX = x + 1;
         x = nextX + ((fonts[fontIdx][ch / 8 + 1] >> ((ch & 7) << 2)) & 0xF);
     }
 }
@@ -174,17 +171,14 @@ u32 vram_tile_index(u8 *addr)
  * position is in pixels, the size in tiles. */
 void fill_tile_rect(u16 *map, s32 x, s32 y, s32 width, s32 height, u16 firstTile, u8 flag)
 {
-    u16 tileY;
-    u16 tileX;
-
     x >>= 3;
     y >>= 3;
     width += x;
 
     height += y;
-    for (tileY = y; tileY < height; tileY++)
+    for (u16 tileY = y; tileY < height; tileY++)
     {
-        for (tileX = x; tileX < width; tileX++)
+        for (u16 tileX = x; tileX < width; tileX++)
         {
             if (flag == 0)
                 (map + tileY * 32)[tileX] = flag;

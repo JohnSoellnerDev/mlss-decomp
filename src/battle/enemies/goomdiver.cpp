@@ -68,6 +68,7 @@ static void goomdiver_hop_fly(Actor *obj);
 static void goomdiver_swim_start(Actor *obj);
 static void goomdiver_swim_splash(Actor *obj);
 static void goomdiver_swim_ready(Actor *obj);
+
 static void goomdiver_hop_land(Actor *obj);
 static void goomdiver_swim_follow_path(Actor *obj);
 static void goomdiver_swim_aim(Actor *obj);
@@ -82,16 +83,10 @@ static void goomdiver_hop_start(Actor *obj)
 {
     if (is_unpacking() == 0)
     {
-        s32 distX;
-        s32 distY;
-        s32 frames;
-        s32 curve;
-        Actor *target;
-
         contact_list_add_enemy(obj);
         play_sound(SE_GOOMDIVER_HOP, -1);
 
-        target = obj->target;
+        Actor *target = obj->target;
         obj->targetX = target->part->homeX;
         obj->targetY = target->part->homeY;
         obj->targetZ = obj->part->homeZ;
@@ -99,10 +94,10 @@ static void goomdiver_hop_start(Actor *obj)
         obj->dy = obj->baseY / ONE_PIXEL;
         obj->dh = obj->baseZ / ONE_PIXEL;
 
-        distX = obj->targetX - obj->baseX;
-        distY = obj->targetY - obj->baseY;
-        frames = gSqrt(distX * distX + distY * distY) / 0x200;
-        curve = 16 * ONE_PIXEL / ((frames / 2) * (frames / 2));
+        s32 distX = obj->targetX - obj->baseX;
+        s32 distY = obj->targetY - obj->baseY;
+        s32 frames = gSqrt(distX * distX + distY * distY) / 0x200;
+        s32 curve = 16 * ONE_PIXEL / ((frames / 2) * (frames / 2));
         if (curve == 1)
             curve = 2;
 
@@ -121,11 +116,9 @@ static void goomdiver_hop_start(Actor *obj)
 
 static void goomdiver_hop_fly(Actor *obj)
 {
-    s32 fromMiddle;
-
     obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
     obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
-    fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
+    s32 fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
     obj->pos.z = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + 16 * ONE_PIXEL + obj->dh * ONE_PIXEL;
     obj->timer++;
 
@@ -329,13 +322,12 @@ static void goomdiver_swim_end(Actor *obj)
 static s32 goomdiver_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     u32 contact = hammer_contact_check(obj, partner, face);
-    Actor *target;
 
     if (contact != CONTACT_PARRIED)
         return contact;
 
     delete gActorSplinePath;
-    target = obj->target;
+    Actor *target = obj->target;
     bro_attack_hit(target, obj, obj->pos.x / ONE_PIXEL, obj->pos.z / ONE_PIXEL,
                    (target->part->id == PART_ID_MARIO ? HIT_MARIO : HIT_LUIGI) | HIT_HAMMER | HIT_COUNTER);
 

@@ -19,29 +19,21 @@ extern const u8 gMovingSpriteGlyph[];
 MovingSprite::MovingSprite(u8 prio, const char *tag, u16 y, u16 tileOffset, u8 colour, u8 priority)
     : Task(prio, tag)
 {
-    u8 *tile;
-    u8 *out;
-    const u8 *bitRow;
-    u32 color;
-    u8 bit;
-    u32 row;
-    s32 pair;
-
     this->y = y;
     this->tile = tileOffset / TILE_SIZE_4BPP;
     palette = colour >> 4;
     this->priority = priority;
 
-    color = colour & 0xF;
-    tile = new (0, "CGDW", 0) u8[TILE_SIZE_4BPP];
-    out = tile;
+    u32 color = colour & 0xF;
+    u8 *tile = new (0, "CGDW", 0) u8[TILE_SIZE_4BPP];
+    u8 *out = tile;
 
-    bitRow = gMovingSpriteGlyph;
-    for (row = 0; row < 8; row++, bitRow++)
+    const u8 *bitRow = gMovingSpriteGlyph;
+    for (u32 row = 0; row < 8; row++, bitRow++)
     {
-        bit = 0x80;
+        u8 bit = 0x80;
 
-        for (pair = 0; pair < 4; pair++, out++)
+        for (s32 pair = 0; pair < 4; pair++, out++)
         {
             if (*bitRow & bit)
                 *out = color;
@@ -66,36 +58,31 @@ MovingSprite::~MovingSprite() {}
    for those beyond the ends) is weighted with the cubic B-spline of its distance. Returns 0 at the end. */
 bool SplinePath::step(s32 *outX, s32 *outY)
 {
-    s32 sumX;
-    s32 sumY;
-    s32 i;
-    s32 point;
-    s32 dist;
-    s32 weight;
-    s32 near;
-    s32 far;
-
     if (points != NULL)
     {
-        sumX = 0;
-        sumY = 0;
+        s32 sumX = 0;
+        s32 sumY = 0;
 
-        for (i = -2; i <= count + 1; i++)
+        for (s32 i = -2; i <= count + 1; i++)
         {
-            point = i < 0 ? 0 : i;
+            s32 weight;
+            s32 point = i < 0 ? 0 : i;
+
             if (i > count - 1)
                 point = count - 1;
 
-            dist = pos - (i << 16);
+            s32 dist = pos - (i << 16);
             dist = abs(dist);
             if (dist < 1 << 16)
             {
-                near = dist >> 8;
+                s32 near = dist >> 8;
+
                 weight = ((3 * near * near * near >> 8) - 6 * near * near + 4 * 256 * 256) / 6;
             }
             else if (dist < 2 << 16)
             {
-                far = (dist - (2 << 16)) >> 8;
+                s32 far = (dist - (2 << 16)) >> 8;
+
                 weight = (-far * far * far) / 6 >> 8;
             }
             else
@@ -129,9 +116,8 @@ bool SplinePath::step(s32 *outX, s32 *outY)
 /* Quaternions are x, y, z, w in 8.8 fixed point. A zero one stays as it is. */
 void quat_normalize(s32 *quat)
 {
-    s32 len;
+    s32 len = gSqrt(quat[0] * quat[0] + quat[1] * quat[1] + quat[2] * quat[2] + quat[3] * quat[3]);
 
-    len = gSqrt(quat[0] * quat[0] + quat[1] * quat[1] + quat[2] * quat[2] + quat[3] * quat[3]);
     if (len == 0)
         return;
 
@@ -145,30 +131,18 @@ void quat_normalize(s32 *quat)
  * half the angle. mid is q^-1 * arm. */
 void swing_rotate(Swing *swing, u8 angle, s32 *outX, s32 *outY, s32 *outZ)
 {
-    s32 cosine;
-    s32 ax;
-    s32 ay;
-    s32 az;
-    s32 x;
-    s32 y;
-    s32 z;
-    s32 midW;
-    s32 midX;
-    s32 midY;
-    s32 midZ;
+    s32 ax = (swing->axis[0] * (gSineTable[(angle >> 1) & 0xFF] / 64)) / 256;
+    s32 ay = (swing->axis[1] * (gSineTable[(angle >> 1) & 0xFF] / 64)) / 256;
+    s32 az = (swing->axis[2] * (gSineTable[(angle >> 1) & 0xFF] / 64)) / 256;
+    s32 cosine = gCosineTable[(angle >> 1) & 0xFF] / 64;
 
-    ax = (swing->axis[0] * (gSineTable[(angle >> 1) & 0xFF] / 64)) / 256;
-    ay = (swing->axis[1] * (gSineTable[(angle >> 1) & 0xFF] / 64)) / 256;
-    az = (swing->axis[2] * (gSineTable[(angle >> 1) & 0xFF] / 64)) / 256;
-    cosine = gCosineTable[(angle >> 1) & 0xFF] / 64;
-
-    x = -ax;
-    y = -ay;
-    z = -az;
-    midX = cosine * swing->arm[0] + y * swing->arm[2] - z * swing->arm[1];
-    midY = cosine * swing->arm[1] - x * swing->arm[2] + z * swing->arm[0];
-    midZ = cosine * swing->arm[2] + x * swing->arm[1] - y * swing->arm[0];
-    midW = -x * swing->arm[0] - y * swing->arm[1] - z * swing->arm[2];
+    s32 x = -ax;
+    s32 y = -ay;
+    s32 z = -az;
+    s32 midX = cosine * swing->arm[0] + y * swing->arm[2] - z * swing->arm[1];
+    s32 midY = cosine * swing->arm[1] - x * swing->arm[2] + z * swing->arm[0];
+    s32 midZ = cosine * swing->arm[2] + x * swing->arm[1] - y * swing->arm[0];
+    s32 midW = -x * swing->arm[0] - y * swing->arm[1] - z * swing->arm[2];
 
     x = (midW * ax + midX * cosine + midY * az - midZ * ay) / 256;
     y = (midW * ay - midX * az + midY * cosine + midZ * ax) / 256;
@@ -233,10 +207,8 @@ void FadeTask::set_blend(s32 mode, s32 elapsed, s32 total)
 
 void MovingSprite::run()
 {
-    u16 *oam;
-
     x++;
-    oam = gSys.oamCur;
+    u16 *oam = gSys.oamCur;
     *oam++ = y;
     *oam++ = x;
     *oam = (palette << 12) | (priority << 10) | tile;
@@ -323,9 +295,8 @@ void swing_init(Swing *swing, s32 dx, s32 dy, s32 dz, s32 axisX, s32 axisY, s32 
 
 void vec3_normalize(s32 *vec)
 {
-    s32 len;
+    s32 len = gSqrt(vec[0] * vec[0] + vec[1] * vec[1] + vec[2] * vec[2]);
 
-    len = gSqrt(vec[0] * vec[0] + vec[1] * vec[1] + vec[2] * vec[2]);
     if (len == 0)
         return;
 

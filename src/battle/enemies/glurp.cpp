@@ -71,6 +71,7 @@ static void glurp_strike_arrive(Actor *obj);
 static void glurp_strike_wind_up(Actor *obj);
 static void glurp_strike_raise(Actor *obj);
 static void glurp_strike_hit(Actor *obj);
+
 static void glurp_attack_recover(Actor *obj);
 static void glurp_attack_go_home(Actor *obj);
 static void glurp_attack_back_home(Actor *obj);
@@ -79,6 +80,7 @@ static void glurp_spit_arrive(Actor *obj);
 static void glurp_spit_wind_up(Actor *obj);
 static void glurp_spit_inhale(Actor *obj);
 static void glurp_spit_open_mouth(Actor *obj);
+
 static void glurp_cover_arrive(Actor *obj);
 static void glurp_cover_wind_up(Actor *obj);
 static void glurp_cover_hit(Actor *obj);
@@ -92,8 +94,6 @@ static void glurp_attack_approach(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
-        s32 attack;
-
         switch (obj->work[PICK_VARIANT])
         {
         case GLURP_ATTACK_STRIKE:
@@ -121,7 +121,7 @@ static void glurp_attack_approach(Actor *obj)
         start_motion(obj);
         sprite_set_action(obj, GLURP_SLIDES, SAME_SPRITE, 0);
 
-        attack = obj->work[PICK_VARIANT];
+        s32 attack = obj->work[PICK_VARIANT];
         if (attack == GLURP_ATTACK_STRIKE)
         {
             play_sound(SE_GLURP_SLIDE, -1);
@@ -142,13 +142,11 @@ static void glurp_attack_approach(Actor *obj)
 
 static void glurp_spit_shoot(Actor *obj)
 {
-    Actor *shot;
-
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, GLURP_SPITS, SAME_SPRITE, 0);
-        shot = actor_spawn(obj->part, SPRITE_SPITTLE, obj->baseX / ONE_PIXEL - 16, obj->baseY / ONE_PIXEL,
-                           obj->baseZ / ONE_PIXEL + 8, obj->sprite->flipX, 1);
+        Actor *shot = actor_spawn(obj->part, SPRITE_SPITTLE, obj->baseX / ONE_PIXEL - 16,
+                                  obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL + 8, obj->sprite->flipX, 1);
         obj->child = shot;
 
         shot->noShadow = 1;

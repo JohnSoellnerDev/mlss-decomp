@@ -295,10 +295,8 @@ static u32 cart_obj_overlap(CartObj *a, CartObj *b)
     s32 aHalfH = a->height >> 1;
     s32 bHalfW = b->width >> 1;
     s32 bHalfH = b->height >> 1;
-    s16 dx;
-    s16 dy;
+    s16 dx, dy;
     s16 aTop;
-    s16 bTop;
 
     if (a->pos.x > b->pos.x)
         dx = (a->pos.x - b->pos.x) >> 8;
@@ -308,7 +306,7 @@ static u32 cart_obj_overlap(CartObj *a, CartObj *b)
         dx = 0;
 
     aTop = (a->pos.y >> 8) - aHalfH;
-    bTop = (b->pos.y >> 8) - bHalfH;
+    s16 bTop = (b->pos.y >> 8) - bHalfH;
     if (aTop > bTop)
         dy = aTop - bTop;
     else if (aTop < bTop)
@@ -331,17 +329,12 @@ CartDrawTask::CartDrawTask(u8 prio, const char *tag) : Task(prio, tag) {}
  * the level up. */
 CartGame::CartGame(u8 prio, const char *tag) : Task(prio, tag)
 {
-    s32 mode;
-    s32 pal;
     s32 i;
-    u8 *unpacked;
-    const u8 *packedGfx;
-    u16 *src;
 
     REG_BUF_DISPCNT = 0;
     flags = 0;
-    mode = gCartMode.level;
 
+    s32 mode = gCartMode.level;
     if (mode >= CART_LEVEL_ENDLESS)
     {
         level = 1;
@@ -386,8 +379,8 @@ CartGame::CartGame(u8 prio, const char *tag) : Task(prio, tag)
     REG_BUF_BG2CNT = BGCNT_PRIORITY(1) | BGCNT_SCREENBASE(24) | BGCNT_TXT512x256;
     REG_BUF_BG3CNT = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(29);
 
-    packedGfx = gCartTiles;
-    unpacked = new (1, "WORK", 0) u8[read_packed_length(packedGfx)];
+    const u8 *packedGfx = gCartTiles;
+    u8 *unpacked = new (1, "WORK", 0) u8[read_packed_length(packedGfx)];
     gRamDecompressRoutine(packedGfx, unpacked);
     CpuFastCopy(unpacked, BG_TILES(0, 0), 2 * BG_CHAR_SIZE);
     delete[] unpacked;
@@ -399,7 +392,7 @@ CartGame::CartGame(u8 prio, const char *tag) : Task(prio, tag)
 
     BG_PALETTE(0)[0] = RGB(16, 12, 0);
 
-    for (pal = 0; pal < 16; pal++)
+    for (s32 pal = 0; pal < 16; pal++)
     {
         if (pal == 0 || pal == 2)
         {
@@ -452,7 +445,7 @@ CartGame::CartGame(u8 prio, const char *tag) : Task(prio, tag)
 
     CpuFastCopy(gCartDarknessMap, BG_MAP(24), 2 * BG_MAP_SIZE);
     gSys.bgPalDirty |= BG_PALETTES_BUT_TEXT;
-    src = BG_PALETTE(0);
+    u16 *src = BG_PALETTE(0);
 
     for (i = 0; i < 64; i++)
     {
@@ -504,33 +497,26 @@ CartGame::~CartGame()
 /* Loads the level: the colours of the sky, the maps, the title, banner and counter, and all its objects. */
 void CartGame::load_level()
 {
-    s32 i;
-    s32 j;
-    s32 red;
-    s32 green;
-    s32 redStep;
-    s32 greenStep;
     s32 objIndex;
-    const CartSpawn *spawn;
 
     if (level == 0)
         flags &= CART_FLAG_BG0;
     else
         flags |= CART_FLAG_BG0;
 
-    red = 0x1F00;
-    green = 0x1800;
-    redStep = 34;
-    greenStep = 26;
+    s32 red = 0x1F00;
+    s32 green = 0x1800;
+    s32 redStep = 34;
+    s32 greenStep = 26;
 
-    for (i = 0; i < CART_LINES; i++)
+    for (s32 i = 0; i < CART_LINES; i++)
     {
         gCartLines->color[i] = (red >> 8) | ((green >> 8) << 5);
         red -= redStep;
         green -= greenStep;
     }
 
-    for (j = 0; j < CART_LINES; j++)
+    for (s32 j = 0; j < CART_LINES; j++)
         gCartLines->win0h[j] = 0;
 
     bg1OffsetX = 0;
@@ -571,7 +557,7 @@ void CartGame::load_level()
     if (gCartMode.bg2On)
         flags |= CART_FLAG_BLEND;
 
-    spawn = gCartLevels[level].spawns;
+    const CartSpawn *spawn = gCartLevels[level].spawns;
     for (objIndex = 0; objIndex < CART_OBJS && (spawn->x != 0 || spawn->y != 0); objIndex++)
     {
         objects[objIndex] = create_obj(spawn);
@@ -631,14 +617,10 @@ void CartGame::free_level()
  * and what touches a brother hurts him or is collected. Returns an enum CartResult. */
 s32 CartGame::update_objects()
 {
-    s32 result;
-    Vec2 cam;
-    s32 i;
-    s32 j;
+    s32 result = CART_PLAYING;
 
-    result = CART_PLAYING;
     update_sound();
-    cam = scroll.pos;
+    Vec2 cam = scroll.pos;
 
     if (!(flags & CART_FLAG_STOPPED))
     {
@@ -667,7 +649,7 @@ s32 CartGame::update_objects()
 
     luigi->keep_above_ground(&luigiGround);
 
-    for (i = 2; i < CART_OBJS; i++)
+    for (s32 i = 2; i < CART_OBJS; i++)
     {
         CartObj *obj = objects[i];
         bool inView;
@@ -894,7 +876,7 @@ s32 CartGame::update_objects()
         }
     }
 
-    for (j = 0; j < CART_OBJS; j++)
+    for (s32 j = 0; j < CART_OBJS; j++)
     {
         CartObj *o = objects[j];
 
@@ -1028,9 +1010,7 @@ CartObj *CartGame::spawn(const CartSpawn *spawn)
 /* The first object of a kind (enum CartObjKind), NULL: none */
 CartObj *CartGame::find_obj(s32 kind)
 {
-    s32 i;
-
-    for (i = 0; i < CART_OBJS; i++)
+    for (s32 i = 0; i < CART_OBJS; i++)
     {
         if (objects[i] != NULL && objects[i]->kind == kind)
             return objects[i];
@@ -1041,9 +1021,7 @@ CartObj *CartGame::find_obj(s32 kind)
 
 CartObj *CartGame::find_variant(s32 kind, s32 variant)
 {
-    s32 i;
-
-    for (i = 0; i < CART_OBJS; i++)
+    for (s32 i = 0; i < CART_OBJS; i++)
     {
         if (objects[i] != NULL && objects[i]->kind == kind && objects[i]->variant == variant)
         {
@@ -1209,15 +1187,10 @@ void CartGame::set_stopped(u32 stopped)
 void CartDrawTask::run()
 {
     CartGame *game = (CartGame *)parent;
-    u16 *oam;
-    s32 waterLine;
-    s32 scrollX;
-    u16 phase;
-    s32 row;
 
     sprites_step_anims();
     sprites_draw();
-    oam = gSys.oamCur;
+    u16 *oam = gSys.oamCur;
     gSortOamNodes(gObjLists.oamNodes, gObjLists.oamNodes + (OAM_NODE_COUNT - 1));
     oam = gWriteOamNodes(gObjLists.oamNodes, oam);
     gSys.oamCur = oam;
@@ -1242,19 +1215,19 @@ void CartDrawTask::run()
     REG_BUF_BG3HOFS = (game->bg3OffsetX + game->scroll.pos.x) >> 8;
     REG_BUF_BG3VOFS = (game->bg3OffsetY + game->scroll.pos.y) >> 8;
 
-    waterLine = game->waterLine;
-    scrollX = game->scroll.pos.x >> 8;
+    s32 waterLine = game->waterLine;
+    s32 scrollX = game->scroll.pos.x >> 8;
 
     if (waterLine != 0)
     {
         gCartLines->wavePhase += 4;
-        phase = gCartLines->wavePhase;
+        u16 phase = gCartLines->wavePhase;
         gCartLines->surfaceY = (gSineTable[(phase >> 1) & 0xFF] / 64 * 2 + waterLine * ONE_PIXEL) >> 8;
 
         /* BUG: surfaceY is no address, meant was probably waveScroll */
         gMemFill(0, (void *)gCartLines->surfaceY, sizeof(gCartLines->waveScroll));
 
-        for (row = gCartLines->surfaceY; row < SCREEN_HEIGHT; row++)
+        for (s32 row = gCartLines->surfaceY; row < SCREEN_HEIGHT; row++)
         {
             gCartLines->waveScroll[row] = scrollX + ((gCosineTable[phase & 0xFF] / 64) >> 7);
             phase += 4;
@@ -1342,9 +1315,6 @@ void CartHero::clamp_y(s32 limit)
  * and blinks while hurt. */
 u32 CartHero::move(TileRing *ground, s16 gravity, Vec2 *scroll)
 {
-    s32 angle;
-    s32 timer;
-
     switch (state)
     {
     case HERO_STATE_NONE:
@@ -1384,6 +1354,8 @@ u32 CartHero::move(TileRing *ground, s16 gravity, Vec2 *scroll)
         }
         else
         {
+            s32 angle;
+
             pos.y = this->floorY;
             speedY = 0;
 
@@ -1400,13 +1372,11 @@ u32 CartHero::move(TileRing *ground, s16 gravity, Vec2 *scroll)
     case HERO_STATE_AIR:
         if (pos.y >= this->floorY)
         {
-            s32 slope;
-
             heroFlags &= ~HERO_FLAG_JUMP_HELD;
             if (kind == CART_OBJ_MARIO)
                 gCartGame->light->start_wobble(speedY);
 
-            slope = ground->ground_angle(pos.x - 8 * ONE_PIXEL, pos.x + 8 * ONE_PIXEL);
+            s32 slope = ground->ground_angle(pos.x - 8 * ONE_PIXEL, pos.x + 8 * ONE_PIXEL);
             if (slope <= 48 || slope >= 208)
             {
                 state = HERO_STATE_GROUND;
@@ -1439,11 +1409,9 @@ u32 CartHero::move(TileRing *ground, s16 gravity, Vec2 *scroll)
 
     case HERO_STATE_PAST_SIGN:
     {
-        s32 floorY;
-
         get_sprite()->rotation = 0;
         speedX = 0;
-        floorY = this->floorY;
+        s32 floorY = this->floorY;
         clamp_y(floorY);
         break;
     }
@@ -1466,7 +1434,7 @@ u32 CartHero::move(TileRing *ground, s16 gravity, Vec2 *scroll)
             }
         }
 
-        timer = --hurtTimer;
+        s32 timer = --hurtTimer;
         if (timer < 0)
         {
             heroFlags &= ~HERO_FLAG_HURT;
@@ -1958,8 +1926,6 @@ u32 CartGroundBat::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
  * then it flies away. Returns 1 when it is gone. */
 u32 CartHomingBat::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
 {
-    s32 angle;
-
     switch (msg)
     {
     case CART_MSG_ENTER:
@@ -2013,20 +1979,17 @@ u32 CartHomingBat::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
 
         case HOMING_BAT_CHASE:
         {
-            s32 dx;
-            s32 bobY;
-
             pos.x += speedX;
             pos.y += speedY;
             phase += 2;
-            bobY = pos.y + ((gCosineTable[phase & 0xFF] / 64) >> 1);
+            s32 bobY = pos.y + ((gCosineTable[phase & 0xFF] / 64) >> 1);
             pos.y = bobY;
 
             /* turn towards a point 32 px below Mario, both angles wrapped to -127..127 */
-            dx = gCartGame->mario->pos.x - pos.x;
+            s32 dx = gCartGame->mario->pos.x - pos.x;
 
             bobY += 32 * ONE_PIXEL;
-            angle = atan2_angle(dx, gCartGame->mario->pos.y - bobY);
+            s32 angle = atan2_angle(dx, gCartGame->mario->pos.y - bobY);
             if (angle >= 128)
                 angle -= 256;
             else if (angle < -127)
@@ -2432,9 +2395,6 @@ u32 CartBoo::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
     case BOO_CHASE:
     {
         s32 heightOffset = 32 * ONE_PIXEL;
-        s32 dx;
-        s32 dy;
-        s32 dist;
 
         if (gCartGame->light->hits(&pos, &gCartGame->mario->pos))
         {
@@ -2453,9 +2413,9 @@ u32 CartBoo::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
             sprite->scaleX = 0x100;
             sprite->scaleY = 0x100;
 
-            dx = gCartGame->mario->pos.x - pos.x;
-            dy = gCartGame->mario->pos.y - (pos.y + heightOffset);
-            dist = gSqrt(dx * dx + dy * dy);
+            s32 dx = gCartGame->mario->pos.x - pos.x;
+            s32 dy = gCartGame->mario->pos.y - (pos.y + heightOffset);
+            s32 dist = gSqrt(dx * dx + dy * dy);
             dy = (dy << 7) / dist;
             dx = (dx << 7) / dist;
             speedX = dx;
@@ -2829,10 +2789,8 @@ void CartGuide::animate()
  * Mario has stopped. */
 void CartGuide::follow_mario()
 {
-    CartHero *mario;
     s16 speedNow;
-
-    mario = gCartGame->mario;
+    CartHero *mario = gCartGame->mario;
 
     switch (phase)
     {
@@ -2870,8 +2828,6 @@ void CartGuide::follow_mario()
 /* Makes the counter, at 0, in the upper right corner of the screen. */
 CartCounter::CartCounter()
 {
-    s32 i;
-
     value = 0;
     digits[2] = NULL;
     digits[1] = NULL;
@@ -2886,7 +2842,7 @@ CartCounter::CartCounter()
     firstRecord = 0;
     blinkTimer = 0;
 
-    for (i = 0; i < 3; i++)
+    for (s32 i = 0; i < 3; i++)
     {
         digits[i] = sprite_new(4, SPRITE_CART_DIGITS, 0, -1, -1, -1, -1);
         sprite_set_anim(digits[i], COUNTER_DIGITS_BLINK, -1, NULL, 0);
@@ -2901,8 +2857,6 @@ CartCounter::CartCounter()
 /* One frame of the counter: shakes it, or switches its colour every six frames. */
 void CartCounter::update()
 {
-    s32 i;
-
     switch (effect)
     {
     case COUNTER_EFFECT_NONE:
@@ -2917,7 +2871,7 @@ void CartCounter::update()
         else
         {
             shake = 4 - shake;
-            for (i = 0; i < 3; i++)
+            for (s32 i = 0; i < 3; i++)
                 digits[i]->x += shake - 2;
         }
 
@@ -3454,9 +3408,7 @@ u32 CartGuide::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
 
 CartCounter::~CartCounter()
 {
-    s32 i;
-
-    for (i = 0; i < 3; i++)
+    for (s32 i = 0; i < 3; i++)
     {
         if (digits[i] != NULL)
             sprite_delete(digits[i]);
@@ -3908,16 +3860,14 @@ s32 CartTutorialStep::run(CartGame *game)
     case TUTORIAL_LIGHT_LUIGI:
     {
         Vec2 pos;
-        s32 dx;
-        s32 dy;
 
         game->window->slide_step();
         pos = game->mario->pos;
         pos.x += game->light->get_offset()->x;
         pos.y += game->light->get_offset()->y;
 
-        dx = game->luigi->pos.x - pos.x;
-        dy = game->luigi->pos.y - pos.y;
+        s32 dx = game->luigi->pos.x - pos.x;
+        s32 dy = game->luigi->pos.y - pos.y;
         if (gSqrt(dx * dx + dy * dy) >= 16 * ONE_PIXEL)
             break;
 

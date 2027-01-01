@@ -143,7 +143,6 @@ FileSelect::~FileSelect()
  * of the EEPROM per frame) and leaves to the title screen, to the saved game or to a new one. */
 void FileSelect::run()
 {
-    s32 i;
     u8 result;
 
     switch (state)
@@ -350,7 +349,7 @@ void FileSelect::run()
             {
                 if (action == SAVE_ACTION_ERASE)
                 {
-                    for (i = 0; i < 2; i++)
+                    for (s32 i = 0; i < 2; i++)
                         sprite_delete(heroSprites[slot * 2 + i]);
                 }
 
@@ -387,7 +386,7 @@ void FileSelect::run()
 
             if (action == SAVE_ACTION_ERASE)
             {
-                for (i = 0; i < 2; i++)
+                for (s32 i = 0; i < 2; i++)
                     sprite_delete(heroSprites[slot * 2 + i]);
 
                 gSaveSlotCtl.bits.slot = 0;
@@ -414,7 +413,7 @@ void FileSelect::run()
             {
                 CpuCopy32(&infos[slot], &infos[freeSlots[choice - 1]], sizeof(infos[0]));
 
-                for (i = 0; i < 2; i++)
+                for (s32 i = 0; i < 2; i++)
                 {
                     if (infos[freeSlots[choice - 1]].sprites[i].spriteId != 0 &&
                         (infos[freeSlots[choice - 1]].bros == 2 || infos[freeSlots[choice - 1]].bros == i))
@@ -595,11 +594,6 @@ void FileSelect::run()
  * 2 when the screen is to be left (action says how). */
 u8 FileSelect::input()
 {
-    s8 *sel;
-    s32 rowVal;
-    s32 i;
-    s32 selecting;
-
     if (noFreeSlotTimer != 0)
     {
         if (++noFreeSlotTimer > 180)
@@ -709,7 +703,8 @@ u8 FileSelect::input()
             }
             else
             {
-                rowVal = row;
+                s32 rowVal = row;
+
                 switch (rowVal - 1)
                 {
                 case SAVE_ROW_PLAY - 1:
@@ -793,8 +788,8 @@ u8 FileSelect::input()
     }
     else
     {
-        selecting = choice & (SAVE_ASK_ERASE | SAVE_ASK_ERASE_AGAIN);
-        sel = &choice;
+        s32 selecting = choice & (SAVE_ASK_ERASE | SAVE_ASK_ERASE_AGAIN);
+        s8 *sel = &choice;
 
         if (selecting != 0)
         {
@@ -874,7 +869,7 @@ u8 FileSelect::input()
 
                 if (((slotsUsed >> slot) & 1) != 0)
                 {
-                    for (i = 0; i < 2; i++)
+                    for (s32 i = 0; i < 2; i++)
                     {
                         heroSprites[slot * 2]->y = HERO_SPRITE_Y;
                         heroSprites[slot * 2 + 1]->y = HERO_SPRITE_Y;
@@ -954,7 +949,6 @@ void FileSelect::make_sprites()
 {
     s32 coverX[4] = { 112, 232, 88, 224 };
     s32 coverY[4] = { 104, 136, 104, 80 };
-    s32 k;
 
     if (step == 0)
     {
@@ -999,11 +993,9 @@ void FileSelect::make_sprites()
     }
     else
     {
-        s32 i;
-
-        for (i = 0; i < 3; i++)
+        for (s32 i = 0; i < 3; i++)
         {
-            for (k = 0; k < 2; k++)
+            for (s32 k = 0; k < 2; k++)
             {
                 if (infos[i].sprites[k].spriteId != 0 && (infos[i].bros == 2 || infos[i].bros == k))
                 {
@@ -1067,21 +1059,15 @@ void FileSelect::make_sprites()
  * one is higher. */
 u16 *FileSelect::draw_tabs(u16 *oam)
 {
-    u32 rowY;
-    unsigned tile;
-    s32 i;
-    s32 shape;
-    s32 y;
-
     oam = draw_coins_and_time(oam, infos[slot].hours, infos[slot].minutes, infos[slot].coins);
     oam = draw_file_portraits(oam, infos[slot].sprites[0].otherFace, infos[slot].sprites[1].otherFace);
 
-    for (i = 0; i < 3; i++)
+    for (s32 i = 0; i < 3; i++)
     {
-        y = 8;
-        rowY = 13;
-        tile = 82;
-        shape = OAM_SHAPE_WIDE;
+        s32 y = 8;
+        u32 rowY = 13;
+        unsigned tile = 82;
+        s32 shape = OAM_SHAPE_WIDE;
 
         if (slot == i)
         {
@@ -1109,20 +1095,19 @@ u16 *FileSelect::draw_tabs(u16 *oam)
 void FileSelect::draw_texts()
 {
     u32 mode = redraw;
-    FileSelectTexts *texts;
-    u8 idx;
 
     if (mode == SAVE_REDRAW_TEXT)
     {
-        texts = gFileSelectTexts[gSys.lang];
+        FileSelectTexts *texts = gFileSelectTexts[gSys.lang];
+
         gMemFill(0, boxTiles, TEXT_BOX_SIZE);
 
         if (action >= SAVE_ACTION_COPY)
         {
-            idx = ((action & mode) << 2) + SAVE_TEXT_COPYING; /* or SAVE_TEXT_ERASING */
+            u8 idx = ((action & mode) << 2) + SAVE_TEXT_COPYING; /* or SAVE_TEXT_ERASING */
+
             text_printer_setup(&boxPrinter, boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 5, 4);
             text_set_string(&boxPrinter, 0, 4, texts->text[idx]);
-
             u32 i;
             for (i = 0; texts->text[idx][i] != 0 || texts->text[idx][i - 1] == TEXT_COMMAND; i++)
                 text_print_char(&boxPrinter);
@@ -1197,9 +1182,7 @@ void FileSelect::draw_texts()
             }
             else
             {
-                s32 row;
-
-                for (row = 0; row <= 3; row++)
+                for (s32 row = 0; row <= 3; row++)
                 {
                     if (((slotsUsed >> slot) & 1) != 0 || row == 0 || row == 3)
                     {
@@ -1274,12 +1257,10 @@ void FileSelect::draw_texts()
 /* Collects what the slots show and which of them are free. */
 void FileSelect::load_infos()
 {
-    s32 k;
-
     freeCount = 0;
     area113Slots = 0;
 
-    for (k = 0; k <= 2; k++)
+    for (s32 k = 0; k <= 2; k++)
     {
         s32 visible = (slotsUsed >> k) & 1;
 

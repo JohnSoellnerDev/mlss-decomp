@@ -376,10 +376,6 @@ void LogosDrawTask::run()
 TitleScreen::TitleScreen(u32 prio, const char *tag, u32 mode) : Task(prio, tag)
 {
     void *block;
-    u16 *first;
-    u16 *tbl;
-    u32 code;
-    u32 i;
     u8 *palette;
 
     BG_PALETTE(0)[0] = RGB_WHITE;
@@ -409,7 +405,7 @@ TitleScreen::TitleScreen(u32 prio, const char *tag, u32 mode) : Task(prio, tag)
     canSkip = 1;
     parts[TITLE_PART_HERO] = TITLE_HERO_FALLS;
 
-    for (i = 1; i < TITLE_PARTS; i++)
+    for (u32 i = 1; i < TITLE_PARTS; i++)
         parts[i] = TITLE_PART_RESTS;
 
     gUnpackTask = NULL;
@@ -425,13 +421,13 @@ TitleScreen::TitleScreen(u32 prio, const char *tag, u32 mode) : Task(prio, tag)
     delete block;
 
     sprites_init(0, 0, 0, 0);
-    first = gTitlePromptSprites;
-    code = first[gSys.lang];
-    tbl = gTitleSprites;
+    u16 *first = gTitlePromptSprites;
+    u32 code = first[gSys.lang];
+    u16 *tbl = gTitleSprites;
     sprites[TITLE_PROMPT] = sprite_new(0, code, tbl[1], -1, -1, -1, -1);
     sprite_set_anim(sprites[TITLE_PROMPT], 0, -1, NULL, 0);
 
-    for (i = TITLE_CURSOR; i <= TITLE_ZOOM1; i++)
+    for (u32 i = TITLE_CURSOR; i <= TITLE_ZOOM1; i++)
     {
         *(sprites + i) = sprite_new(0, tbl[i * 2], tbl[i * 2 + 1], -1, -1, -1, -1);
         sprite_set_anim(*(sprites + i), 0, -1, NULL, 0);
@@ -624,18 +620,15 @@ void TitleScreen::show_menu(u32 entry)
 static void title_irq_vblank(void)
 {
     TitleScroll *scroll = gTitleScroll;
-    u16 *line;
-    s32 group;
-    u8 lineNo;
 
     scroll->groupPos[0] -= 64;
     scroll->groupPos[1] -= 128;
     scroll->groupPos[2] -= 64;
     scroll->groupPos[3] -= 32;
-    lineNo = 0;
-    line = scroll->lineHofs;
+    u8 lineNo = 0;
+    u16 *line = scroll->lineHofs;
 
-    for (group = 0; group < 5; group++)
+    for (s32 group = 0; group < 5; group++)
     {
         u16 hofs = gTitleScroll->groupPos[group] / 256;
         u32 lastLine = gTitleScrollGroupEnds[group];
@@ -1287,24 +1280,17 @@ void TitleScreen::run()
 void TitleRecord::run()
 {
     TitleScreen *title = (TitleScreen *)parent;
-    u16 *oam;
-    ObjListHead *lists;
-    OamNode *node;
-    s32 i;
-    s32 j;
-    s16 top;
-    s16 bottom;
 
     sprites_draw();
-    oam = gSys.oamCur;
-    lists = &gObjLists;
+    u16 *oam = gSys.oamCur;
+    ObjListHead *lists = &gObjLists;
 
     if (title->sprites[TITLE_ICON]->anim >= 3 && title->sprites[TITLE_ICON]->anim <= 5)
     {
-        node = lists->oamCur;
-        top = gTitleScoreY[title->sprites[TITLE_ICON]->cell - 10];
+        OamNode *node = lists->oamCur;
+        s16 top = gTitleScoreY[title->sprites[TITLE_ICON]->cell - 10];
 
-        for (i = 0; i < 6; i++)
+        for (s32 i = 0; i < 6; i++)
         {
             node->attr0 = top - 34;
             node->attr1 = 43 + i * 7;
@@ -1314,9 +1300,9 @@ void TitleRecord::run()
             node = node->next;
         }
 
-        bottom = gTitlePhaseY[title->sprites[TITLE_ICON]->cell - 10];
+        s16 bottom = gTitlePhaseY[title->sprites[TITLE_ICON]->cell - 10];
 
-        for (j = 0; j < 2; j++)
+        for (s32 j = 0; j < 2; j++)
         {
             node->attr0 = bottom - 21;
             node->attr1 = 64 + j * 7;
@@ -1337,15 +1323,13 @@ void TitleRecord::run()
 /* Makes record the task that draws the title's sprites and the record of Mario Bros. */
 TitleRecord::TitleRecord(u8 prio, const char *tag, u32 score, u8 phase) : Task(prio, tag)
 {
-    s32 i;
-
-    for (i = 5; i >= 0; i--)
+    for (s32 i = 5; i >= 0; i--)
     {
         this->score[i] = score % 10;
         score /= 10;
     }
 
-    for (i = 0; i < 2; i++)
+    for (s32 i = 0; i < 2; i++)
     {
         this->phase[1 - i] = phase % 10;
         phase /= 10;

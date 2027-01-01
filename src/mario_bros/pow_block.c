@@ -365,8 +365,7 @@ void mb_pow_state_carried(struct MbActor *actor)
 void mb_pow_state_thrown(struct MbActor *actor)
 {
     s32 vy = actor->vy;
-    s16 x;
-    s16 y;
+    s16 x, y;
 
     if (!gMb.game->frozen)
     {

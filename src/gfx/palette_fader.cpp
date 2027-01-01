@@ -72,11 +72,9 @@ PaletteFader::~PaletteFader()
 {
     /* Frees the palettes of the slots and the buffers of the table, and removes the task (flags: see
      * ~Task()). */
-    PaletteSlot *entry;
-    s32 i;
+    PaletteSlot *entry = slots;
 
-    entry = slots;
-    for (i = 0; i < slotCount; i++, entry++)
+    for (s32 i = 0; i < slotCount; i++, entry++)
     {
         if (entry->state != FADER_SLOT_FREE)
         {
@@ -471,18 +469,16 @@ static void mark_palette_dirty(PaletteSlot *slot)
 /* One frame: moves the palettes in the slots on by their modes (enum PaletteSlotMode), then the fade. */
 void PaletteFader::run()
 {
-    PaletteSlot *slot;
-    s32 i;
-    bool release;
-    u16 colors[2];
+    bool release = false;
+    PaletteSlot *slot = slots;
 
-    release = false;
-    slot = slots;
     if (fadeFrames == 0 && takenRows == 0)
         return;
 
-    for (i = 0; i < slotCount; i++, slot++)
+    for (s32 i = 0; i < slotCount; i++, slot++)
     {
+        u16 colors[2];
+
         if (slot->direction == 0)
             continue;
         if (slot->state != FADER_SLOT_RUNNING)
@@ -494,8 +490,6 @@ void PaletteFader::run()
         {
         case PAL_SLOT_CYCLE:
         {
-            s32 rem;
-
             if (slot->extraTimer == SLOT_TIMER_OFF)
             {
                 slot->extraTimer = slot->first + 1;
@@ -512,7 +506,7 @@ void PaletteFader::run()
                 colors[0] = slot->frames;
             }
 
-            rem = MOD(slot->timer, colors[0]);
+            s32 rem = MOD(slot->timer, colors[0]);
             if (rem != 0)
                 break;
 
@@ -966,12 +960,9 @@ void PaletteFader::run()
 /* Blends the rows whose bits are set, or fills them with the colour. */
 void PaletteFader::blend_rows(u16 *src, u16 *dst, u16 level, u16 rows, u16 colour, u8 fill)
 {
-    u16 runStart;
-    bool inRun;
     s32 row;
-
-    runStart = 0;
-    inRun = false;
+    u16 runStart = 0;
+    bool inRun = false;
 
     for (row = 0; row < 16; row++)
     {

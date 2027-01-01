@@ -72,6 +72,7 @@ static void beanie_bean_start(Actor *bean);
 static void beanie_bean_bounce(Actor *bean);
 static void beanie_bean_hatch(Actor *bean);
 static s32 beanie_bean_on_jump(Actor *bean, Actor *bro, s32 face);
+
 static void queen_bean_throw_aim(Actor *obj);
 static void queen_bean_throw_wind_up(Actor *obj);
 static void queen_bean_punch_wind_up(Actor *obj);
@@ -201,12 +202,10 @@ u32 queen_bean_punch_start_near(Actor *obj)
 
 static void queen_bean_throw_bean(Actor *obj)
 {
-    Actor *bean;
-
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, QUEEN_BEAN_SPITS_BEAN, SAME_SPRITE, 0);
-        bean = actor_spawn_child(obj, SPRITE_BEANIE_BEAN, NULL);
+        Actor *bean = actor_spawn_child(obj, SPRITE_BEANIE_BEAN, NULL);
 
         /* Moves an object from where it appeared, in pixels. */
         bean->pos.x = bean->baseX -= 12 * ONE_PIXEL;
@@ -289,13 +288,10 @@ static void beanie_bean_fly_back(Actor *bean)
 
 static void beanie_bean_hatch(Actor *bean)
 {
-    ActorPart *beanie;
-    Actor *body;
+    ActorPart *beanie = gWorld->slots[bean->work[BEAN_SLOT]];
+    Actor *body = &beanie->body;
 
-    beanie = gWorld->slots[bean->work[BEAN_SLOT]];
-    body = &beanie->body;
     beanie->sprite->flipX = beanie->flip;
-
     body->pos.x = beanie->homeX;
     body->pos.y = beanie->homeY;
     body->pos.z = beanie->homeZ;
@@ -311,10 +307,6 @@ static void beanie_bean_hatch(Actor *bean)
 
 static s32 beanie_bean_on_jump(Actor *bean, Actor *bro, s32 face)
 {
-    ActorPart *part;
-    const BattleEntry *battle;
-    const BattlePlace *place;
-    s32 slot;
     s32 hit = jump_contact_check(bean, bro, face);
 
     if (hit != CONTACT_PARRIED)
@@ -323,11 +315,13 @@ static s32 beanie_bean_on_jump(Actor *bean, Actor *bro, s32 face)
     bean->pos.z = 8 * ONE_PIXEL;
     bean->arcHeight = 0;
 
-    slot = bean->work[BEAN_SLOT];
+    s32 slot = bean->work[BEAN_SLOT];
     if (slot > 2)
     {
-        battle = gWorld->pickedBattle;
-        place = &gBattleLayouts[battle->layout][slot];
+        ActorPart *part;
+        const BattleEntry *battle = gWorld->pickedBattle;
+        const BattlePlace *place = &gBattleLayouts[battle->layout][slot];
+
         part =
             place_part_in_slot(slot, battle->enemies[slot].id, place->x, place->y, place->z, place->flipX, 0);
         part->body.side = SIDE_OUT;

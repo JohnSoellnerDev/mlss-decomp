@@ -52,6 +52,7 @@ static void bean_ball_fly(Actor *shot);
 static void bean_boomerang_fly(Actor *shot);
 static void bean_boomerang_bounce(Actor *shot);
 static void bean_boomerang_return(Actor *shot);
+
 static void piranha_bean_boomerang_start(Actor *obj);
 static void piranha_bean_boomerang_gape(Actor *obj);
 static void piranha_bean_boomerang_gaping(Actor *obj);
@@ -62,8 +63,6 @@ static void bean_ball_bounce(Actor *obj);
 
 static void piranha_bean_spit_release(Actor *obj)
 {
-    Actor *shot;
-
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, PIRANHA_BEAN_SPITS_FIRE, SAME_SPRITE, 0);
@@ -71,8 +70,9 @@ static void piranha_bean_spit_release(Actor *obj)
         effect_spawn_at(EFFECT_PIRANHA_BEAN_SPITS_FIRE, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
                         obj->baseZ / ONE_PIXEL, obj);
 
-        shot = actor_spawn(obj->part, SPRITE_PIRANHA_BEAN_FIRE, obj->baseX / ONE_PIXEL - 17,
-                           obj->baseY / ONE_PIXEL + 5, obj->baseZ / ONE_PIXEL + 23, obj->sprite->flipX, 1);
+        Actor *shot =
+            actor_spawn(obj->part, SPRITE_PIRANHA_BEAN_FIRE, obj->baseX / ONE_PIXEL - 17,
+                        obj->baseY / ONE_PIXEL + 5, obj->baseZ / ONE_PIXEL + 23, obj->sprite->flipX, 1);
         obj->child = shot;
 
         shot->shadow = 1;
@@ -140,8 +140,6 @@ static void piranha_bean_spit_aiming(Actor *obj)
 
 static void piranha_bean_boomerang_release(Actor *obj)
 {
-    Actor *shot;
-
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, PIRANHA_BEAN_SPITS_BEANISH, SAME_SPRITE, 0);
@@ -149,8 +147,9 @@ static void piranha_bean_boomerang_release(Actor *obj)
         effect_spawn_at(EFFECT_PIRANHA_BEAN_SPITS_BEANISH, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
                         obj->baseZ / ONE_PIXEL, obj);
 
-        shot = actor_spawn(obj->part, SPRITE_PIRANHA_BEAN_BEANISH, obj->baseX / ONE_PIXEL - 24,
-                           obj->baseY / ONE_PIXEL + 5, obj->baseZ / ONE_PIXEL + 29, obj->sprite->flipX, 1);
+        Actor *shot =
+            actor_spawn(obj->part, SPRITE_PIRANHA_BEAN_BEANISH, obj->baseX / ONE_PIXEL - 24,
+                        obj->baseY / ONE_PIXEL + 5, obj->baseZ / ONE_PIXEL + 29, obj->sprite->flipX, 1);
         obj->child = shot;
 
         shot->shadow = 1;

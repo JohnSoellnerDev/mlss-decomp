@@ -96,6 +96,7 @@ static void laser_block_start(Actor *obj);
 static void laser_block_come_down(Actor *obj);
 static void laser_block_hover(Actor *obj);
 static s32 laser_block_touch(Actor *obj, Actor *hitter, s32 face);
+
 static void sweep_laser_grow(Actor *obj);
 static void sweep_laser_stretch(Actor *obj);
 static void fawful_laser_watch(Actor *obj);
@@ -106,11 +107,9 @@ static void sweep_laser_fade(Actor *obj);
 
 static void fawful_laser_add_blocks(Actor *obj)
 {
-    s32 i;
-
     obj->part->body.work[LASER_SWEEP_BLOCKS] = 0;
 
-    for (i = SLOT_MARIO; i <= SLOT_LUIGI; i++)
+    for (s32 i = SLOT_MARIO; i <= SLOT_LUIGI; i++)
     {
         Actor *hero = &gWorld->slots[i]->body;
 
@@ -198,16 +197,12 @@ static void fawful_laser_count_down(Actor *obj)
  * with. */
 static void fawful_laser_shoot(Actor *obj)
 {
-    Actor *child;
-    SpriteNode *prev;
-    s32 i;
-
     if (obj->sprite->animDone)
     {
         effect_spawn_at(EFFECT_LASER_SHOT, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
 
-        child = obj->child;
+        Actor *child = obj->child;
         child->pos.x = obj->pos.x;
         child->pos.y = obj->pos.y;
         child->pos.z = obj->pos.z;
@@ -221,12 +216,12 @@ static void fawful_laser_shoot(Actor *obj)
         sprite_set_action(child, LASER_GROWS, SAME_SPRITE, 0);
         child->sprite->endMode = ANIM_HOLD_LAST;
 
-        prev = &child->pos;
+        SpriteNode *prev = &child->pos;
         child->node = draw_node_take();
         child->node->sprite = child->sprite;
         child->node->chain = &child->pos;
 
-        for (i = 0; i < 12; i++)
+        for (s32 i = 0; i < 12; i++)
         {
             prev->next = sprite_node_alloc(child->pos.x, child->pos.y, child->pos.z);
             prev = prev->next;
@@ -284,8 +279,6 @@ static void laser_block_come_down(Actor *obj)
 
 static void laser_block_hover(Actor *obj)
 {
-    Actor *hero;
-
     if (obj->baseZ > (obj->targetZ >> 16) * ONE_PIXEL || obj->dh > 0)
     {
         if (obj->work[LASER_BLOCK_RISE] != 0)
@@ -305,7 +298,7 @@ static void laser_block_hover(Actor *obj)
         }
     }
 
-    hero = obj->target;
+    Actor *hero = obj->target;
     if (hero->side == SIDE_HERO && hero->sprite->anim == HERO_LAND)
     {
         sprite_set_action(hero, HERO_STAND, SAME_SPRITE, 0);
@@ -350,8 +343,6 @@ static s32 laser_block_touch(Actor *obj, Actor *hitter, s32 face)
 
 static void sweep_laser_grow(Actor *obj)
 {
-    Actor *child;
-
     obj->dh = 0;
     obj->work[SWEEP_LASER_ANGLE] = gLaserBeamAngles * 0x100;
     sweep_laser_stretch(obj);
@@ -360,7 +351,7 @@ static void sweep_laser_grow(Actor *obj)
     {
         sprite_set_action(obj, LASER_SHINES, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_LOOP;
-        child = obj->child;
+        Actor *child = obj->child;
         sprite_set_action(child, LASER_SHINES, SAME_SPRITE, 0);
         child->sprite->endMode = ANIM_LOOP;
 
@@ -379,11 +370,6 @@ static void sweep_laser_sweep(Actor *obj)
     s32 next = obj->dh + 1;
     s32 goal = angles[next] * 0x100;
     s32 angle = obj->work[SWEEP_LASER_ANGLE] + step;
-    s32 i;
-    Actor *child;
-    s32 toX;
-    s32 toY;
-    s32 toZ;
     s32 distance; /* of the hero from the line, in 1/8 pixels */
 
     if ((goal - angle) * step <= 0)
@@ -395,7 +381,7 @@ static void sweep_laser_sweep(Actor *obj)
     obj->work[SWEEP_LASER_ANGLE] = angle;
     sweep_laser_stretch(obj);
 
-    for (i = SLOT_MARIO; i <= SLOT_LUIGI; i++)
+    for (s32 i = SLOT_MARIO; i <= SLOT_LUIGI; i++)
     {
         Actor *hero = &gWorld->slots[i]->body;
 
@@ -408,9 +394,9 @@ static void sweep_laser_sweep(Actor *obj)
                 s32 fromZ = obj->baseZ;
 
                 gWorld->battleMap->world_to_screen(&fromX, &fromY, &fromZ, 0);
-                toX = hero->baseX;
-                toY = hero->baseY - 20 * ONE_PIXEL;
-                toZ = 0;
+                s32 toX = hero->baseX;
+                s32 toY = hero->baseY - 20 * ONE_PIXEL;
+                s32 toZ = 0;
                 gWorld->battleMap->world_to_screen(&toX, &toY, &toZ, 0);
 
                 distance = ((toX - fromX) * (gSineTable[(angle / 256) & 0xFF] / 64) +
@@ -440,7 +426,7 @@ static void sweep_laser_sweep(Actor *obj)
             sprite_set_action(obj, LASER_FADES, SAME_SPRITE, 0);
             obj->sprite->endMode = ANIM_HOLD_LAST;
 
-            child = obj->child;
+            Actor *child = obj->child;
             sprite_set_action(child, LASER_FADES, SAME_SPRITE, 0);
             child->sprite->endMode = ANIM_HOLD_LAST;
             obj->state = sweep_laser_fade;
@@ -453,22 +439,16 @@ static void sweep_laser_stretch(Actor *obj)
     s32 angle = obj->work[SWEEP_LASER_ANGLE];
     Actor *child = obj->child;
     SpriteNode *node;
-    s32 baseX;
-    s32 baseY;
-    s32 baseZ;
-    s32 dx;
-    s32 dy;
-    s32 dz;
     s32 step;
 
     child->sprite->rotation = angle;
-    baseX = obj->baseX;
-    baseY = obj->baseY;
-    baseZ = obj->baseZ;
+    s32 baseX = obj->baseX;
+    s32 baseY = obj->baseY;
+    s32 baseZ = obj->baseZ;
 
-    dx = -(gCosineTable[(angle / 256) & 0xFF] / 64) * 320;
-    dy = gSineTable[(angle / 256) & 0xFF] / 64 * 320;
-    dz = 0;
+    s32 dx = -(gCosineTable[(angle / 256) & 0xFF] / 64) * 320;
+    s32 dy = gSineTable[(angle / 256) & 0xFF] / 64 * 320;
+    s32 dz = 0;
 
     for (node = &child->pos, step = 1; node != NULL; node = node->next, step += 2)
     {

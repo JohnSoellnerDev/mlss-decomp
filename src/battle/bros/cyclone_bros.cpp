@@ -30,6 +30,7 @@ static void cyclone_bros_wait_mario(Actor *self);
 static void cyclone_bros_get_ready(Actor *self);
 static void cyclone_bros_raise_hammer(Actor *self);
 static void cyclone_bros_hammer_mario(Actor *self);
+
 static void cyclone_bros_missed_start(Actor *self);
 static void cyclone_bros_missed_swing(Actor *self);
 static void cyclone_bros_missed_push(Actor *self);
@@ -38,6 +39,7 @@ static void cyclone_bros_missed_recoil(Actor *self);
 static void cyclone_bros_missed_fall(Actor *self);
 static void cyclone_bros_missed_land(Actor *self);
 static void cyclone_bros_missed_return(Actor *self);
+
 static void cyclone_bros_strike(Actor *self);
 static void cyclone_bros_strike_wait(Actor *self);
 static void cyclone_bros_flatten(Actor *self);
@@ -46,6 +48,7 @@ static void cyclone_bros_unroll(Actor *self);
 static void cyclone_bros_spin(Actor *self);
 static void cyclone_bros_pick_next(Actor *self);
 static void cyclone_bros_slow_down(Actor *self);
+
 static void cyclone_bros_dizzy(Actor *self);
 static void cyclone_bros_luigi_fall(Actor *self);
 static void cyclone_bros_luigi_return(Actor *self);
@@ -54,6 +57,7 @@ static void cyclone_bros_mario_land(Actor *self);
 static void cyclone_bros_mario_return(Actor *self);
 static void cyclone_bros_pick_target(Actor *self);
 static u32 cyclone_bros_target_keys(Actor *self);
+
 static void cyclone_adv_start(Actor *self);
 static void cyclone_adv_get_ready(Actor *self);
 static void cyclone_adv_swing(Actor *self);
@@ -67,14 +71,11 @@ static void cyclone_adv_good_return(Actor *self);
 u32 cyclone_bros_start(Actor *self)
 {
     BroStats *stats = gParty->bros - (self->part->id + 1);
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
 
     self->part->damageScale = stats->jumpScale;
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
     luigi->target = target;
 
     mario->target = target;
@@ -96,15 +97,12 @@ u32 cyclone_bros_start(Actor *self)
 
 static void cyclone_bros_line_up(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-
     gWorld->brosMove = BROS_CYCLONE;
     gWorld->advance = ((gParty->bros[PARTY_LUIGI].hintHammer >> 1) & 1) +
                       ((gParty->bros[PARTY_LUIGI].advancedHammer >> 1) & 1) * 2;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     luigi->drawDepth = mario->drawDepth - 16;
     play_sound(SE_BRO_HURRY, -1);
 
@@ -177,17 +175,11 @@ static void cyclone_bros_raise_hammer(Actor *self)
 
 static void cyclone_bros_hammer_mario(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-    s32 pressEnd;
-    s32 pressStart;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
-    pressEnd = PATH_END;
-    pressStart = 0;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    s32 pressEnd = PATH_END;
+    s32 pressStart = 0;
     path_advance_flagged(luigi);
 
     if (luigi->progress < pressEnd)
@@ -371,9 +363,8 @@ static void cyclone_bros_missed_recoil(Actor *self)
 
 static void cyclone_bros_missed_fall(Actor *self)
 {
-    Actor *mario;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
     path_step(mario);
 
     if (mario->step_reached_at(parabola_top(mario->dhStep, mario->ground)) && IN_PLAY(mario))
@@ -482,21 +473,11 @@ static void cyclone_bros_flatten(Actor *self)
  * and end at 3, 6 or 9 by the level of the attack. */
 static void cyclone_bros_wind_up(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-    s32 pressStart;
-    s32 pressEnd;
-    s32 result;
-    s32 limit;
-    s32 firstMark;
-    s32 secondMark;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
-    pressStart = 0;
-    pressEnd = PATH_END;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    s32 pressStart = 0;
+    s32 pressEnd = PATH_END;
     path_step(luigi);
 
     if (luigi->pos.z < luigi->baseZ && luigi->pos.z / ONE_PIXEL < 16)
@@ -555,9 +536,13 @@ static void cyclone_bros_wind_up(Actor *self)
         }
     }
 
-    result = luigi->timing >> 12;
+    s32 result = luigi->timing >> 12;
     if (result != TIMING_PENDING && luigi->step_in_window(pressStart, pressEnd) && result == TIMING_HIT)
     {
+        s32 secondMark;
+        s32 firstMark;
+        s32 limit;
+
         mario->work[PRESS_HITS]++;
         luigi->timing &= 0xFFF;
 
@@ -660,10 +645,8 @@ static void cyclone_bros_spin(Actor *self)
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     Actor *target = self->target;
-    Actor *other;
     s32 first;
     s32 last;
-    s32 i;
 
     path_accel_step(mario);
     luigi->pos.x = mario->pos.x;
@@ -712,11 +695,12 @@ static void cyclone_bros_spin(Actor *self)
     }
 
     play_sound(SE_BUMP, -1);
-    i = 0;
+    s32 i = 0;
 
     while (1)
     {
-        other = &gWorld->slots[i]->body;
+        Actor *other = &gWorld->slots[i]->body;
+
         if (other != target && other->side == SIDE_ENEMY && !other->part->untargetable)
             break;
 
@@ -855,17 +839,11 @@ static void cyclone_bros_slow_down(Actor *self)
 /* Both are dizzy; in the advanced form B starts the last blow. */
 static void cyclone_bros_dizzy(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-    s32 pressStart;
-    s32 pressEnd;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
-    pressStart = 0;
-    pressEnd = PATH_END;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    s32 pressStart = 0;
+    s32 pressEnd = PATH_END;
     path_advance_flagged(luigi);
 
     if (gWorld->advance != ADVANCE_NONE)
@@ -964,9 +942,8 @@ static void cyclone_bros_dizzy(Actor *self)
 
 static void cyclone_bros_luigi_fall(Actor *self)
 {
-    Actor *luigi;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
     path_step(luigi);
 
     if (luigi->step_reached_at(parabola_top(luigi->dhStep, luigi->ground)) && IN_PLAY(luigi))
@@ -1049,19 +1026,12 @@ static void cyclone_bros_mario_return(Actor *self)
 static void cyclone_bros_pick_target(Actor *self)
 {
     Actor *target = self->target;
-    s32 along;
-    s32 across;
-    s32 fromX;
-    s32 fromY;
-    s32 bestScore;
-    s32 slot;
 
     if (target == NULL || target->side != SIDE_ENEMY)
     {
         u32 seen = 0;
-        s32 k;
 
-        for (k = 0; k < 6; k++)
+        for (s32 k = 0; k < 6; k++)
         {
             Actor *cand = &gWorld->slots[k]->body;
 
@@ -1078,12 +1048,14 @@ static void cyclone_bros_pick_target(Actor *self)
         if ((gSys.keys[1].held & (DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN)) == 0)
             return;
 
-        fromX = target->baseX / ONE_PIXEL + target->part->setup->ofsX;
-        fromY = target->baseY / ONE_PIXEL + target->part->setup->ofsY;
-        bestScore = S32_MAX;
+        s32 fromX = target->baseX / ONE_PIXEL + target->part->setup->ofsX;
+        s32 fromY = target->baseY / ONE_PIXEL + target->part->setup->ofsY;
+        s32 bestScore = S32_MAX;
 
-        for (slot = 0; slot <= 5; slot++)
+        for (s32 slot = 0; slot <= 5; slot++)
         {
+            s32 across;
+            s32 along;
             ActorPart *obj = gWorld->slots[slot];
             s32 dpad = gSys.keys[1].held & (DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN);
 
@@ -1135,9 +1107,7 @@ static u32 cyclone_bros_target_keys(Actor *self)
     Actor *best = self->target;
     s32 fromX = best->baseX / ONE_PIXEL + best->part->setup->ofsX;
     s32 fromY = best->baseY / ONE_PIXEL + best->part->setup->ofsY;
-    s32 bestScore;
-
-    bestScore = S32_MAX;
+    s32 bestScore = S32_MAX;
     best = self->target;
 
     for (s32 i = 0; i < 6; i++)
@@ -1261,12 +1231,9 @@ static u32 cyclone_bros_target_keys(Actor *self)
 
 static void cyclone_adv_start(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-
     gWorld->advance = ADVANCE_RUNNING;
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     mario->drawDepth = luigi->drawDepth - 8;
     HERO_PLAY(mario, CYCLONE_LIFT, SPRITE_MARIO_CYCLONE, ANIM_LOOP);
     HERO_PLAY(luigi, CYCLONE_LIFT, SPRITE_LUIGI_CYCLONE, ANIM_LOOP);
@@ -1291,17 +1258,11 @@ static void cyclone_adv_get_ready(Actor *self)
 
 static void cyclone_adv_swing(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-    s32 pressStart;
-    s32 pressEnd;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
-    pressStart = 0;
-    pressEnd = PATH_END;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
+    s32 pressStart = 0;
+    s32 pressEnd = PATH_END;
     path_advance_flagged(luigi);
 
     if (luigi->progress < pressEnd)
@@ -1418,11 +1379,9 @@ static void cyclone_adv_weak_hit(Actor *self)
 
 static void cyclone_adv_weak_return(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
     path_advance_flagged(luigi);
 
     if (luigi->arrived)
@@ -1453,7 +1412,6 @@ static void cyclone_adv_good_hit(Actor *self)
 {
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     Actor *target = self->target;
-    u32 effectId;
 
     path_advance_flagged(luigi);
 
@@ -1474,8 +1432,8 @@ static void cyclone_adv_good_hit(Actor *self)
             s32 x = target->aim_x();
             s32 y = target->aim_y();
             u32 kind = target->part->tmpl->status >> 4;
+            u32 effectId = EFFECT_GREAT_HIT_LAST;
 
-            effectId = EFFECT_GREAT_HIT_LAST;
             if (kind == 0)
                 effectId -= EFFECT_GREAT_HIT_LAST - EFFECT_GREAT_HIT_3;
             effect_spawn_at(effectId, x, y, 0, target);
@@ -1488,11 +1446,9 @@ static void cyclone_adv_good_hit(Actor *self)
 
 static void cyclone_adv_good_return(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
     path_advance_flagged(luigi);
 
     if (luigi->arrived)

@@ -65,6 +65,7 @@ static void yo_bro_yoyo_catch(Actor *obj);
 static void yo_bro_yoyo_end(Actor *obj);
 static void yo_bro_yoyo_feint(Actor *obj);
 static void yo_bro_yoyo_feint_end(Actor *obj);
+
 static void yoyo_start(Actor *obj);
 static void yoyo_fly(Actor *obj);
 static void yoyo_turn(Actor *obj);
@@ -75,11 +76,6 @@ static void yoyo_string_update(Actor *obj);
 /* The yo-yo, and the string between it and his hand, which is drawn at several places. */
 static void yo_bro_yoyo_throw(Actor *obj)
 {
-    Actor *yoyo;
-    Actor *string;
-    SpriteNode *tail;
-    s32 i;
-
     if (obj->sprite->animDone)
     {
         sprite_set_action(
@@ -87,7 +83,7 @@ static void yo_bro_yoyo_throw(Actor *obj)
             SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
 
-        yoyo = actor_spawn_child(
+        Actor *yoyo = actor_spawn_child(
             obj, -obj->target->part->id != -PART_ID_MARIO ? SPRITE_GREEN_YOYO : SPRITE_RED_YOYO, NULL);
         yoyo->pos.x = yoyo->baseX = obj->baseX - 27 * ONE_PIXEL;
         yoyo->pos.y = yoyo->baseY = obj->baseY + 2 * ONE_PIXEL;
@@ -96,20 +92,21 @@ static void yo_bro_yoyo_throw(Actor *obj)
         yoyo->state = yoyo_start;
         yoyo->shadow = 1;
 
-        string = actor_spawn(obj->part, SPRITE_YOYO_STRING, obj->baseX / ONE_PIXEL - 14,
-                             obj->baseY / ONE_PIXEL - 1, obj->baseZ / ONE_PIXEL + 16, obj->sprite->flipX, 1);
+        Actor *string =
+            actor_spawn(obj->part, SPRITE_YOYO_STRING, obj->baseX / ONE_PIXEL - 14,
+                        obj->baseY / ONE_PIXEL - 1, obj->baseZ / ONE_PIXEL + 16, obj->sprite->flipX, 1);
         yoyo->child = string;
         sprite_set_action(string, ONLY_ACTION, SAME_SPRITE, 0);
         string->state = yoyo_string_update;
         string->shadow = 0;
 
         /* the string itself counts as the node before the first */
-        tail = &string->pos;
+        SpriteNode *tail = &string->pos;
         string->node = draw_node_take();
         string->node->sprite = string->sprite;
         string->node->chain = &string->pos;
 
-        for (i = 0; i < YOYO_STRING_NODES; i++)
+        for (s32 i = 0; i < YOYO_STRING_NODES; i++)
         {
             tail = tail->next = sprite_node_alloc(string->pos.x, string->pos.y, string->pos.z);
         }
@@ -222,11 +219,10 @@ static void yoyo_fly(Actor *obj)
 /* At the bro it stays for a moment before it goes back. */
 static void yoyo_turn(Actor *obj)
 {
-    Actor *src;
-
     if (!path_advance(obj))
     {
-        src = &obj->part->body;
+        Actor *src = &obj->part->body;
+
         path_set_end(obj, src->baseX / ONE_PIXEL - 27, src->baseY / ONE_PIXEL + 2,
                      src->baseZ / ONE_PIXEL + 15, 0x100);
         path_set_speed(obj, 0x600);
@@ -254,30 +250,19 @@ static s32 yoyo_on_jump(Actor *obj, Actor *partner, s32 face)
 /* Spreads the pieces of the string evenly between the hand and the yo-yo. */
 static void yoyo_string_update(Actor *obj)
 {
-    ActorPart *part;
-    SpriteNode *anchor;
-    s32 baseX;
-    s32 baseY;
-    s32 baseZ;
-    s32 targetY;
-    s32 stepX;
-    s32 stepY;
-    s32 stepZ;
-    SpriteNode *node;
     s32 i;
+    ActorPart *part = obj->part;
+    SpriteNode *node = &part->body.pos;
+    SpriteNode *anchor = &part->body.child->pos;
+    s32 baseX = node->x - 14 * ONE_PIXEL;
+    s32 targetY = node->y;
+    s32 baseY = targetY - ONE_PIXEL;
+    s32 baseZ = node->z + 16 * ONE_PIXEL;
+    s32 stepX = anchor->x - baseX;
 
-    part = obj->part;
-    node = &part->body.pos;
-    anchor = &part->body.child->pos;
-    baseX = node->x - 14 * ONE_PIXEL;
-    targetY = node->y;
-    baseY = targetY - ONE_PIXEL;
-    baseZ = node->z + 16 * ONE_PIXEL;
-
-    stepX = anchor->x - baseX;
     targetY += ONE_PIXEL;
-    stepY = anchor->y - targetY;
-    stepZ = anchor->z - baseZ;
+    s32 stepY = anchor->y - targetY;
+    s32 stepZ = anchor->z - baseZ;
 
     for (node = &obj->pos, i = 1; node != NULL; node = node->next, i++)
     {

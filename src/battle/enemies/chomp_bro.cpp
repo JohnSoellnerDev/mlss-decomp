@@ -82,8 +82,6 @@ static void chomp_bro_throw_whirl(Actor *obj)
 
 static void chomp_bro_throw_release(Actor *obj)
 {
-    Actor *shot;
-
     if (obj->sprite->animDone)
     {
         if (obj->work[AIM_HERO] == PARTY_MARIO)
@@ -91,7 +89,7 @@ static void chomp_bro_throw_release(Actor *obj)
         else
             sprite_set_action(obj, CHOMP_BRO_LOOKS_AFTER_LUIGI, SAME_SPRITE, 0);
 
-        shot = actor_spawn(obj->part, SPRITE_THROWN_CHOMP, obj->baseX / ONE_PIXEL - 32,
+        Actor *shot = actor_spawn(obj->part, SPRITE_THROWN_CHOMP, obj->baseX / ONE_PIXEL - 32,
                            obj->baseY / ONE_PIXEL + 5, obj->baseZ / ONE_PIXEL + 20, obj->sprite->flipX, 1);
         obj->child = shot;
 
@@ -289,17 +287,13 @@ static s32 thrown_chomp_hit(Actor *obj, Actor *partner, s32 face)
 static void thrown_chomp_deflected(Actor *obj)
 {
     /* A shot drops off the screen; dh is how far it has fallen in this frame, dx its speed to the left. */
-    s32 screenX;
-    s32 screenY;
-    s32 screenZ;
-
     obj->pos.x = obj->baseX - obj->dx;
     obj->pos.z = obj->baseZ - obj->dh;
     obj->dh += 32;
 
-    screenX = obj->pos.x / ONE_PIXEL;
-    screenY = obj->pos.y / ONE_PIXEL;
-    screenZ = obj->pos.z / ONE_PIXEL;
+    s32 screenX = obj->pos.x / ONE_PIXEL;
+    s32 screenY = obj->pos.y / ONE_PIXEL;
+    s32 screenZ = obj->pos.z / ONE_PIXEL;
     world_to_screen(&screenX, &screenY, &screenZ, 0);
 
     if (screenY > 272)

@@ -397,15 +397,9 @@ void T3dNode::walk()
 void T3dNode::load(s32 vertexCount, const u32 *vertices, s32 faceCount, const u16 *const *faces)
 {
     s32 i;
-    s32 abX;
-    s32 abY;
-    s32 abZ;
-    s32 bcX;
-    s32 bcY;
-    s32 bcZ;
-    s32 normalX;
-    s32 normalY;
-    s32 normalZ;
+    s32 abX, abY, abZ;
+    s32 bcX, bcY, bcZ;
+    s32 normalX, normalY, normalZ;
     s32 length;
     s32 count;
 

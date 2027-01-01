@@ -50,9 +50,6 @@ extern const u32 gBattleBgLayouts[];
 BattleBackground::BattleBackground(u8 prio, const char *tag, u16 selector, s16 x, s16 y, PaletteFader *fader)
     : Task(prio, tag)
 {
-    u8 backPriority;
-    u8 groundPriority;
-
     this->fader = fader;
     bgBuf = new (1, "BBMW", 0) u16[BATTLE_BG_MAP_SIZE / sizeof(u16)];
     tilemap = new (1, "BBMD", 0) u16[BATTLE_BG_TILEMAP_SIZE / sizeof(u16)];
@@ -108,8 +105,8 @@ BattleBackground::BattleBackground(u8 prio, const char *tag, u16 selector, s16 x
     driftPhase = 0;
     backX = ((groundX * scaleX) >> 2) + baseX;
     backY = ((groundY * scaleY) >> 2) + baseY;
-    backPriority = gBattleBgs[this->selector].priorities >> 4;
-    groundPriority = gBattleBgs[this->selector].priorities & 0xF;
+    u8 backPriority = gBattleBgs[this->selector].priorities >> 4;
+    u8 groundPriority = gBattleBgs[this->selector].priorities & 0xF;
     REG_BUF_BG0CNT = gBattleBgPriorities[backPriority] | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(26));
     REG_BUF_BG1CNT = gBattleBgPriorities[groundPriority] | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(28));
 }
@@ -280,17 +277,14 @@ void BattleBackground::load_layouts()
 void BattleBackground::draw_layers()
 {
     u8 layoutSet = gBattleBgs[selector].layouts;
-    u16 layer;
-    u16 row;
-    u16 col;
 
-    for (layer = 0; layer < 2; layer++)
+    for (u16 layer = 0; layer < 2; layer++)
     {
         if (gBattleBgLayoutSets[layoutSet][layer] != NO_LAYOUT)
         {
-            for (row = 0; row < 16; row++)
+            for (u16 row = 0; row < 16; row++)
             {
-                for (col = 0; col < 32; col++)
+                for (u16 col = 0; col < 32; col++)
                 {
                     draw_metatile(layer, col, row, tilemap[row * 32 + (layer << 9) + col]);
                 }
@@ -303,8 +297,7 @@ void BattleBackground::draw_layers()
 void BattleBackground::draw_metatile(u16 layer, s16 col, s16 row, u16 tile)
 {
     u16(*metatiles)[4];
-    u16 top;
-    u16 bottom;
+    u16 top, bottom;
     tile = TILEMAP_TILE(tile);
     metatiles = this->metatiles;
 
@@ -345,8 +338,7 @@ void BattleBackground::load_metatiles()
     const void *sets = gBattleBgMetatileSets;
     u8 pair = gBattleBgs[selector].metatiles;
     const u16 *src = sets + gBattleBgMetatileSets[gBattleBgMetatilePairs[pair][0]];
-    u16 i;
 
-    for (i = 0; i < METATILE_SET_SIZE / 2; i++)
+    for (u16 i = 0; i < METATILE_SET_SIZE / 2; i++)
         metatiles[0][i] = src[i];
 }

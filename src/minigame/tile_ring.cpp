@@ -29,9 +29,6 @@
 void TileRing::init_packed(const void *packedMap, s16 mapW, s16 mapH, s32 x, s32 y, s32 vramDest,
                            Surface *surfaces)
 {
-    s32 row;
-    s32 col;
-
     srcMap = packedMap;
     mapBuf = new (1, "DCBF", 0) u16[mapH * mapW];
     this->surfaces = new (1, "DCBF", 0) Surface[mapW];
@@ -52,9 +49,9 @@ void TileRing::init_packed(const void *packedMap, s16 mapW, s16 mapH, s32 x, s32
     scan_surfaces();
     RingCursor cursor = this->cursor;
 
-    for (row = 0; row < 32; row++)
+    for (s32 row = 0; row < 32; row++)
     {
-        for (col = 0; col < 32; col++)
+        for (s32 col = 0; col < 32; col++)
         {
             ring[cursor.row * 32 + cursor.col] = srcMap[(tileRow + row) * this->mapW + (col + tileCol)];
             cursor.col++;
@@ -67,9 +64,6 @@ void TileRing::init_packed(const void *packedMap, s16 mapW, s16 mapH, s32 x, s32
 /* Sets up a tile ring for a map that is unpacked already, with the caller's table of its columns' ground. */
 void TileRing::init(u16 *srcMap, u16 mapW, u16 mapH, s32 x, s32 y, s32 vramDest, Surface *surfaces)
 {
-    s32 row;
-    s32 col;
-
     this->srcMap = srcMap;
     this->vramDest = vramDest;
     this->surfaces = surfaces;
@@ -85,9 +79,9 @@ void TileRing::init(u16 *srcMap, u16 mapW, u16 mapH, s32 x, s32 y, s32 vramDest,
     this->cursor.row = tileRow;
     RingCursor cursor = this->cursor;
 
-    for (row = 0; row < 32; row++)
+    for (s32 row = 0; row < 32; row++)
     {
-        for (col = 0; col < 32; col++)
+        for (s32 col = 0; col < 32; col++)
         {
             ring[cursor.row * 32 + cursor.col] = this->srcMap[(tileRow + row) * this->mapW + (col + tileCol)];
             cursor.col++;
@@ -109,7 +103,6 @@ void TileRing::scroll(u32 x, u32 y)
         {
             s16 srcCol = (tileCol + 32) % mapW;
             s16 srcRow = tileRow % mapH;
-
             RingCursor cursor = this->cursor;
 
             cursor.col += 32;
@@ -132,7 +125,6 @@ void TileRing::scroll(u32 x, u32 y)
         {
             s16 srcCol = (tileCol - 1) % mapW;
             s16 srcRow = tileRow % mapH;
-
             RingCursor cursor = this->cursor;
 
             cursor.col--;
@@ -155,7 +147,6 @@ void TileRing::scroll(u32 x, u32 y)
         {
             s16 srcCol = tileCol % mapW;
             s16 srcRow = (tileRow + 32) % mapH;
-
             RingCursor cursor = this->cursor;
 
             cursor.row += 32;
@@ -177,7 +168,6 @@ void TileRing::scroll(u32 x, u32 y)
         {
             s16 srcCol = tileCol % mapW;
             s16 srcRow = (tileRow - 1) % mapH;
-
             RingCursor cursor = this->cursor;
 
             cursor.row--;
@@ -252,9 +242,8 @@ Surface TileRing::tile_surface(u16 tile, s32 row)
 Surface TileRing::scan_column(u32 col)
 {
     Surface result;
-    s32 row;
 
-    for (row = 0; row < TILEMAP_ROWS; row++)
+    for (s32 row = 0; row < TILEMAP_ROWS; row++)
     {
         u16 tile = srcMap[mapW * row + col];
 
@@ -358,11 +347,10 @@ Surface TileRing::column_surface(u32 x)
 /* The first ground tile from (x, y) on down. */
 Surface TileRing::surface_below(u32 x, u32 y)
 {
-    s32 row;
     Surface result;
     s16 col = (x >> 3) % mapW;
 
-    for (row = y >> 3; row < TILEMAP_ROWS; row++)
+    for (s32 row = y >> 3; row < TILEMAP_ROWS; row++)
     {
         u16 tile = srcMap[mapW * row + (x >> 3)];
 
@@ -378,11 +366,10 @@ Surface TileRing::surface_below(u32 x, u32 y)
  * flipped. */
 Surface TileRing::surface_above(u32 x, u32 y)
 {
-    s32 row;
     Surface result;
     s16 col = (x >> 3) % mapW;
 
-    for (row = y >> 3; row > 0; row--)
+    for (s32 row = y >> 3; row > 0; row--)
     {
         u16 tile = srcMap[mapW * row + (x >> 3)];
 
@@ -397,9 +384,7 @@ Surface TileRing::surface_above(u32 x, u32 y)
 /* Looks up the ground of every map column. */
 void TileRing::scan_surfaces()
 {
-    s32 col;
-
-    for (col = 0; col < mapW; col++)
+    for (s32 col = 0; col < mapW; col++)
         surfaces[col] = scan_column(col);
 }
 
@@ -436,9 +421,7 @@ s16 TileRing::ground_y(s32 pos)
 s16 TileRing::ground_y_below(s32 xpos, s32 ypos)
 {
     s32 x = xpos >> 8;
-    Surface surface;
-
-    surface = surface_below(x, (ypos >> 8) - 24);
+    Surface surface = surface_below(x, (ypos >> 8) - 24);
 
     /* Returns the y in pixels of the surface's top at x within its tile */
     switch (surface.kind)
@@ -475,11 +458,9 @@ s32 TileRing::ground_angle(s32 x, s32 y)
  * positive when it goes down to the right. */
 s32 TileRing::slope_step(s32 pos)
 {
-    Surface entry;
-    s32 kind;
+    Surface entry = column_surface(pos >> 8);
+    s32 kind = entry.kind;
 
-    entry = column_surface(pos >> 8);
-    kind = entry.kind;
     switch (kind)
     {
     case SURFACE_SOLID:

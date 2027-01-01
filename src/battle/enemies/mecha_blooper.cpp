@@ -59,9 +59,8 @@ static void mecha_blooper_rebuild_end(Actor *obj);
 
 static void mecha_blooper_add_parts(Actor *obj)
 {
-    Actor *part;
+    Actor *part = actor_spawn_child(obj, SPRITE_MECHA_BLOOPER_BULLETS, NULL);
 
-    part = actor_spawn_child(obj, SPRITE_MECHA_BLOOPER_BULLETS, NULL);
     part->noShadow = 1;
     part->attached = 1;
     part->drawDepth = obj->drawDepth - 1;
@@ -111,9 +110,6 @@ u32 bullet_bill_launch(Actor *obj)
 /* Takes the last part that is still in place. */
 static void mecha_blooper_launch_part(Actor *obj)
 {
-    Actor *bullet;
-    s32 i;
-
     if (obj->sprite->animDone)
     {
         if (obj->child == NULL)
@@ -125,9 +121,9 @@ static void mecha_blooper_launch_part(Actor *obj)
             sprite_set_action(obj, MECHA_BLOOPER_LAUNCHES, OWN_SPRITE, 0);
             obj->sprite->endMode = ANIM_HOLD_LAST;
             sprite_copy_pose_to_ring(obj);
-            i = 0;
+            s32 i = 0;
 
-            for (bullet = obj->child; true; bullet = bullet->child)
+            for (Actor *bullet = obj->child; true; bullet = bullet->child)
             {
                 if (bullet->child == NULL || bullet->child->state != NULL)
                 {
@@ -199,8 +195,6 @@ static void bullet_bill_get_ready(Actor *obj)
 /* The last one ends the attack. */
 static void bullet_bill_launched(Actor *obj)
 {
-    Actor *member;
-
     path_accel_step(obj);
 
     if (obj->work[BULLET_SMOKE_TIMER]++ > 5)
@@ -212,7 +206,7 @@ static void bullet_bill_launched(Actor *obj)
 
     if (obj->arrived)
     {
-        for (member = obj->part->body.child;; member = member->child)
+        for (Actor *member = obj->part->body.child;; member = member->child)
         {
             if (member == NULL)
             {

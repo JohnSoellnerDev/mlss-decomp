@@ -42,6 +42,7 @@ extern const s16 gBannerLevelNameScript[];
 extern const s16 gBannerLevelNumberScript[];
 extern const s16 gMiniObjEndScript[];
 extern const s16 gMissMarkTakeScript[];
+
 extern const void *gNumberLabelFlashScripts[];
 extern const s16 gBannerClearScript[];
 extern const s16 gNumberLabelHideScript[];
@@ -102,9 +103,6 @@ u32 rand_between(u32 lo, u32 hi)
 /* The same, slow at both ends (3t^2 - 2t^3) */
 u32 smoothstep_lerp(s32 start, s32 end, s32 steps, s32 step)
 {
-    s32 first;
-    s32 second;
-
     if (steps <= 0)
         steps = 1;
     if (step < 0)
@@ -112,8 +110,8 @@ u32 smoothstep_lerp(s32 start, s32 end, s32 steps, s32 step)
     if (step > steps)
         step = steps;
 
-    first = DIV(DIV((-3 * start + 3 * end) * step, steps) * step, steps);
-    second = DIV(DIV(DIV((2 * start - 2 * end) * step, steps) * step, steps) * step, steps);
+    s32 first = DIV(DIV((-3 * start + 3 * end) * step, steps) * step, steps);
+    s32 second = DIV(DIV(DIV((2 * start - 2 * end) * step, steps) * step, steps) * step, steps);
     return second + first + start;
 }
 
@@ -173,9 +171,7 @@ MiniObjListBase::~MiniObjListBase()
 
 void MiniObjListBase::append(MiniObj *obj)
 {
-    MiniObj *cur;
-
-    for (cur = head; cur != NULL; cur = cur->next)
+    for (MiniObj *cur = head; cur != NULL; cur = cur->next)
     {
         if (cur == obj)
             return;
@@ -473,17 +469,17 @@ void MiniObj::update_frame()
 /* Runs the script until the object has to wait. Returns 1 once the script is over. */
 bool MiniObj::run_script()
 {
-    s16 cmd;
-    s32 closedGates;
-    s32 angle;
-    s32 sin;
-    s32 cos;
-
     if (script == NULL)
         return true;
 
     for (;;)
     {
+        s32 cos;
+        s32 sin;
+        s32 angle;
+        s32 closedGates;
+        s16 cmd;
+
         switch (state)
         {
         case MINI_OBJ_NEXT_COMMAND:
@@ -874,15 +870,12 @@ MiniObjList::~MiniObjList() {}
 
 void MiniObjList::place_sprites(u32 camX, u32 camY)
 {
-    MiniObj *node;
-
-    for (node = head; node != NULL; node = node->next)
+    for (MiniObj *node = head; node != NULL; node = node->next)
         node->place_sprites(camX, camY);
 }
 
 Banner::Banner()
 {
-    s32 i;
     u16 slot;
 
     active = false;
@@ -890,7 +883,7 @@ Banner::Banner()
     sprite_load_tile_map(4, SPRITE_CART_BANNERS, -1, 1);
     obj_palettes_load(4, SPRITE_CART_BANNERS, 0, 0, 0, &slot, -1);
 
-    for (i = 0; i < BANNER_PARTS; i++)
+    for (s32 i = 0; i < BANNER_PARTS; i++)
     {
         MiniObj *obj;
 
@@ -902,9 +895,7 @@ Banner::Banner()
 
 Banner::~Banner()
 {
-    s32 i;
-
-    for (i = 0; i < 3; i++)
+    for (s32 i = 0; i < 3; i++)
     {
         delete parts[i];
     }
@@ -929,7 +920,6 @@ void Banner::show_level(u32 level)
 void Banner::update()
 {
     s32 finishedCount;
-    s32 i;
 
     switch (active)
     {
@@ -939,7 +929,7 @@ void Banner::update()
     case 1:
         finishedCount = 0;
 
-        for (i = 0; i < 3; i++)
+        for (s32 i = 0; i < 3; i++)
         {
             u32 state;
             bool done;
@@ -1008,12 +998,9 @@ MissMarks::MissMarks()
 
 MissMarks::~MissMarks()
 {
-    s32 row;
-    s32 col;
-
-    for (row = 0; row < 2; row++)
+    for (s32 row = 0; row < 2; row++)
     {
-        for (col = 0; col < 3; col++)
+        for (s32 col = 0; col < 3; col++)
         {
             delete marks[row][col];
         }
@@ -1022,12 +1009,9 @@ MissMarks::~MissMarks()
 
 void MissMarks::show()
 {
-    s32 row;
-    s32 col;
-
-    for (row = 0; row < 2; row++)
+    for (s32 row = 0; row < 2; row++)
     {
-        for (col = 0; col < 3; col++)
+        for (s32 col = 0; col < 3; col++)
         {
             marks[row][col]->start_script(gMissMarkPlaceScripts[row][col]);
             marks[row][col]->run_script();
@@ -1038,12 +1022,9 @@ void MissMarks::show()
 
 void MissMarks::update()
 {
-    s32 row;
-    s32 col;
-
-    for (row = 0; row < 2; row++)
+    for (s32 row = 0; row < 2; row++)
     {
-        for (col = 0; col < 3; col++)
+        for (s32 col = 0; col < 3; col++)
         {
             marks[row][col]->run_script();
             marks[row][col]->place_sprites(0, 0);
@@ -1059,12 +1040,9 @@ void MissMarks::take(u32 group, u32 slot)
 
 void MissMarks::hide()
 {
-    s32 group;
-    s32 slot;
-
-    for (group = 0; group < 2; group++)
+    for (s32 group = 0; group < 2; group++)
     {
-        for (slot = 0; slot < 3; slot++)
+        for (s32 slot = 0; slot < 3; slot++)
             marks[group][slot]->start_script(gMissMarkTakeScript);
     }
 }
@@ -1093,16 +1071,16 @@ bool MissMarks::are_done()
 
 NumberLabel::NumberLabel()
 {
-    s32 i;
     u16 found;
-    MiniObj *child;
 
     sprite_load_tiles(4, SPRITE_NUMBER_LABEL, -1, 1);
     sprite_load_tile_map(4, SPRITE_NUMBER_LABEL, -1, 1);
     obj_palettes_load(4, SPRITE_CART_WATER, 0, 0, 0, &found, -1); /* the label has the same palettes */
 
-    for (i = 0; i < 4; i++)
+    for (s32 i = 0; i < 4; i++)
     {
+        MiniObj *child;
+
         child = parts[i] = new (0, "K_SC", 0) MiniObj(0);
         child->create_sprite(4, SPRITE_NUMBER_LABEL, 0, 0, 1);
         parts[i]->start_script(gNumberLabelPlaceScripts[i]);
@@ -1114,9 +1092,7 @@ NumberLabel::NumberLabel()
 
 NumberLabel::~NumberLabel()
 {
-    s32 i;
-
-    for (i = 0; i < 4; i++)
+    for (s32 i = 0; i < 4; i++)
     {
         delete parts[i];
     }
@@ -1125,9 +1101,7 @@ NumberLabel::~NumberLabel()
 /* The parts start one after the other. The word for the record needs more room than the one for the score. */
 void NumberLabel::show(u8 isRecord)
 {
-    s32 i;
-
-    for (i = 0; i < 4; i++)
+    for (s32 i = 0; i < 4; i++)
     {
         parts[i]->start_script(gNumberLabelPlaceScripts[i]);
         parts[i]->run_script();
@@ -1149,9 +1123,7 @@ void NumberLabel::show(u8 isRecord)
 
 void NumberLabel::update()
 {
-    s32 i;
-
-    for (i = 0; i < 4; i++)
+    for (s32 i = 0; i < 4; i++)
     {
         parts[i]->run_script();
         parts[i]->place_sprites(0, 0);
@@ -1160,9 +1132,7 @@ void NumberLabel::update()
 
 void NumberLabel::hide()
 {
-    s32 i;
-
-    for (i = 0; i < 4; i++)
+    for (s32 i = 0; i < 4; i++)
     {
         parts[i]->wait(i * 8);
         parts[i]->set_script(gNumberLabelHideScript);
@@ -1187,9 +1157,7 @@ void NumberLabel::flash_text()
 
 bool NumberLabel::is_done()
 {
-    s32 i;
-
-    for (i = 0; i < 3; i++)
+    for (s32 i = 0; i < 3; i++)
     {
         u32 state;
         bool done;
@@ -1342,15 +1310,12 @@ void Scroller::scroll_to(u32 x, u32 y, u32 frames, u32 linear)
 /* One pixel a frame. */
 void Scroller::glide_to(s32 x, s32 y)
 {
-    s32 dx;
-    s32 dy;
-
     startX = this->x;
     startY = this->y;
     targetX = x;
     targetY = y;
-    dx = (this->x - x) >> 8;
-    dy = (this->y - y) >> 8;
+    s32 dx = (this->x - x) >> 8;
+    s32 dy = (this->y - y) >> 8;
     length = gSqrt(dx * dx + dy * dy);
     if (length < 0)
         length = 1;

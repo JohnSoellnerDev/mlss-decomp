@@ -137,6 +137,7 @@ static void koopaling_whirl_circle(Actor *obj);
 static void koopaling_whirl_carry_bros(Actor *obj);
 static void koopaling_whirl_move(Actor *obj);
 static void koopaling_whirl_hide(Actor *obj);
+
 static void larry_tennis_serve(Actor *obj);
 static void larry_tennis_hit_back(Actor *obj);
 static void tennis_ball_start(Actor *ball);
@@ -144,6 +145,7 @@ static s32 tennis_ball_on_hammer(Actor *ball, Actor *bro, s32 face);
 static void wendy_ring_spawn(Actor *obj, Actor *bro, s16 dx, s16 dy, s16 dz, u16 shadow,
                              void (*state)(Actor *));
 static bool wendy_ring_step_curve(Actor *obj);
+
 static void koopaling_whirl_go_home(Actor *obj);
 static void koopaling_whirl_come_out(Actor *obj);
 static void koopaling_whirl_end(Actor *obj);
@@ -155,6 +157,7 @@ static void koopaling_whirl_set_bros_state(void (*state)(Actor *obj));
 static void koopaling_whirl_bro_is_hurt(Actor *obj);
 static void koopaling_whirl_bro_is_carried(Actor *bro);
 static void koopaling_whirl_bro_waits(Actor *obj);
+
 static void larry_tennis_approach(Actor *obj);
 static void larry_tennis_arrive(Actor *obj);
 static void larry_tennis_start_fire(Actor *obj);
@@ -163,6 +166,7 @@ static void larry_tennis_get_ready(Actor *obj);
 static void larry_tennis_miss(Actor *obj);
 static void larry_tennis_go_home(Actor *obj);
 static void larry_tennis_end(Actor *obj);
+
 static void wendy_rings_approach(Actor *obj);
 static void wendy_rings_wind_up(Actor *obj);
 static void tennis_ball_fly(Actor *obj);
@@ -170,6 +174,7 @@ static void wendy_rings_give_signal(Actor *obj);
 static void wendy_rings_signal_end(Actor *obj);
 static void wendy_rings_go_home(Actor *obj);
 static void wendy_rings_end(Actor *obj);
+
 static void wendy_ring_start_behind(Actor *obj);
 static void wendy_ring_start_front(Actor *obj);
 static void wendy_ring_wait_for_others(Actor *obj);
@@ -320,11 +325,9 @@ static void koopaling_whirl_carry_bros(Actor *obj)
 /* The middle of the ellipse goes to and fro between the bros as well. */
 static void koopaling_whirl_move(Actor *obj)
 {
-    s32 angle;
-    s32 centerX;
+    s32 angle = (obj->ground / 256) & 0xFF;
+    s32 centerX = (angle - 64) & 0xFF;
 
-    angle = (obj->ground / 256) & 0xFF;
-    centerX = (angle - 64) & 0xFF;
     if (centerX < 128)
         centerX = (obj->dx * (centerX & 0xFF)) / 128 + WHIRL_LEFT;
     else
@@ -377,15 +380,13 @@ static void larry_tennis_gather_fire(Actor *obj)
 
 static void larry_tennis_serve(Actor *obj)
 {
-    Actor *ball;
-
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, KOOPALING_SPITS_FIRE, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
         effect_spawn_at(EFFECT_LARRY_SERVES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
-        ball = actor_spawn_child(obj, SPRITE_KOOPALING_FIRE, NULL);
+        Actor *ball = actor_spawn_child(obj, SPRITE_KOOPALING_FIRE, NULL);
 
         /* Moves an object from where it appeared, in pixels. */
         ball->pos.x = ball->baseX -= 4 * ONE_PIXEL;
@@ -438,12 +439,10 @@ static void larry_tennis_wait_for_ball(Actor *obj)
 
 static void larry_tennis_hit_back(Actor *obj)
 {
-    Actor *ball;
-
     sprite_set_action(obj, LARRY_STRIKES, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
 
-    ball = obj->child;
+    Actor *ball = obj->child;
     if (ball == NULL)
     {
         ball = actor_spawn_child(obj, SPRITE_KOOPALING_FIRE, NULL);
@@ -510,15 +509,12 @@ static s32 tennis_ball_on_hammer(Actor *ball, Actor *bro, s32 face)
 /* When there are two rings, one flies in front of the bros and one behind them. */
 static void wendy_rings_throw(Actor *obj)
 {
-    ActorPart *mario;
-    ActorPart *luigi;
-
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, WENDY_THROWS_RINGS, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-        mario = gWorld->heroes[PARTY_MARIO];
-        luigi = gWorld->heroes[PARTY_LUIGI];
+        ActorPart *mario = gWorld->heroes[PARTY_MARIO];
+        ActorPart *luigi = gWorld->heroes[PARTY_LUIGI];
 
         if (mario->body.side == SIDE_HERO)
         {
@@ -545,7 +541,6 @@ static void wendy_rings_throw(Actor *obj)
 
 static void wendy_ring_fly(Actor *obj)
 {
-    s32 broDepth;
     s32 depth;
 
     if (obj->sprite->endMode == ANIM_HOLD_LAST && obj->sprite->animDone)
@@ -555,7 +550,7 @@ static void wendy_ring_fly(Actor *obj)
         obj->handlers[CONTACT_JUMP] = enemy_attack_hit;
     }
 
-    broDepth = obj->target->drawDepth;
+    s32 broDepth = obj->target->drawDepth;
 
     if (obj->work[WENDY_RING_IN_FRONT] != 0)
         depth = broDepth - 2;
@@ -599,19 +594,16 @@ static void wendy_ring_wait_for_wendy(Actor *obj)
 static void wendy_ring_spawn(Actor *obj, Actor *bro, s16 dx, s16 dy, s16 dz, u16 shadow,
                              void (*state)(Actor *))
 {
-    Actor *front;
-    Actor *back;
-    Sprite *backSprite;
+    Actor *front = actor_spawn_child(obj, SPRITE_WENDY_RING_FRONT, NULL);
+    Actor *back = actor_spawn_child(obj, SPRITE_WENDY_RING_BACK, NULL);
 
-    front = actor_spawn_child(obj, SPRITE_WENDY_RING_FRONT, NULL);
-    back = actor_spawn_child(obj, SPRITE_WENDY_RING_BACK, NULL);
     back->pos.x = front->pos.x = back->baseX = front->baseX += dx * ONE_PIXEL;
     back->pos.y = front->pos.y = back->baseY = front->baseY += dy * ONE_PIXEL;
     back->pos.z = front->pos.z = back->baseZ = front->baseZ += dz * ONE_PIXEL;
 
     front->target = bro;
     back->target = bro;
-    backSprite = back->sprite;
+    Sprite *backSprite = back->sprite;
     front->sprite->endMode = ANIM_HOLD_LAST;
     backSprite->endMode = ANIM_HOLD_LAST;
 
@@ -637,27 +629,21 @@ static void wendy_ring_set_curve(Actor *obj, u32 speed, s32 peak)
 {
     s32 toPeak;
     s32 fromPeak;
-    s32 x;
-    s32 y;
-    s32 spanX;
-    s32 spanZ;
-    s32 spanY;
-    s32 len;
+    s32 x = (s16)obj->targetY * ONE_PIXEL;
+    s32 y = (s16)(obj->targetY >> 16) * ONE_PIXEL;
 
-    x = (s16)obj->targetY * ONE_PIXEL;
-    y = (s16)(obj->targetY >> 16) * ONE_PIXEL;
     peak = obj->arcHeight = arc_through_peak(&toPeak, &fromPeak, x, y, peak * ONE_PIXEL);
 
     /* The way along an axis from one end of the path to the other */
     s32 toX = obj->targetX >> 16;
     s16 fromX = obj->targetX;
-    spanX = toX - fromX;
+    s32 spanX = toX - fromX;
     s32 toZ = obj->targetZ >> 16;
     s16 fromZ = obj->targetZ;
-    spanZ = toZ - fromZ;
+    s32 spanZ = toZ - fromZ;
 
-    spanY = DIV(((toPeak * (peak - (s16)obj->targetY)) / 64) * toPeak, fromPeak * (fromPeak / 64));
-    len = gSqrt(spanX * spanX + spanY * spanY + spanZ * spanZ);
+    s32 spanY = DIV(((toPeak * (peak - (s16)obj->targetY)) / 64) * toPeak, fromPeak * (fromPeak / 64));
+    s32 len = gSqrt(spanX * spanX + spanY * spanY + spanZ * spanZ);
     obj->motionStart = len != 0 ? DIV(speed * 64 + len / 2, len) : PATH_END;
     obj->arrived = 0;
     obj->dhStep = toPeak;
@@ -1058,11 +1044,9 @@ static void wendy_ring_close(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
-        Actor *bro;
-
         sprite_set_action(obj, WENDY_RING_IS_SHUT, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-        bro = obj->target;
+        Actor *bro = obj->target;
         bro->hurt = bro->part->hp == 0;
         obj->state = wendy_ring_hurt;
     }

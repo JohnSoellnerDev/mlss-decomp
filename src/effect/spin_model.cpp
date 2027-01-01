@@ -24,15 +24,11 @@ struct SpinModel
     u8 fillerA[2];
     ModelFace *faces;
 
-    s32 angleX;
-    s32 angleY;
-    s32 angleZ;
+    s32 angleX, angleY, angleZ;
     s32 scale;
     s32 scaleZ;
 
-    s32 x;
-    s32 y;
-    s32 z;
+    s32 x, y, z;
 };
 
 /* Adds v to the list of distinct vertices (*count of them so far) unless it is in it already. */
@@ -59,12 +55,11 @@ SpinModel *spin_model_build(SpinModel *model, ModelFace *tris, s32 count, u32 pa
 {
     const Vec3 *vertList[32];
     s32 vertCount;
-    s32 i;
     s32 j;
 
     vertCount = 0;
 
-    for (i = 0; i < count; i++)
+    for (s32 i = 0; i < count; i++)
     {
         model_add_vertex(vertList, tris[i].v[0], &vertCount);
         model_add_vertex(vertList, tris[i].v[1], &vertCount);
@@ -106,34 +101,16 @@ void spin_model_draw(SpinModel *model, u32 *matrixCount)
 {
     OamNode *oam;
     s32 i;
-    u32 count;
-    s32 matrix;
-    s32 attr2;
-    ModelFace *face;
-    s32 abX;
-    s32 abY;
-    s32 acX;
-    s32 acY;
-    s32 area;
-    ModelVertex *vertex;
     const Vec3 *a;
-    const Vec3 *b;
-    const Vec3 *c;
-    s32 bx;
-    s32 by;
-    s32 cx;
-    s32 cy;
     s32 pa;
     s32 pb;
-    s32 pc;
-    s32 pd;
-    s32 pos[3];
 
     oam = gActiveObjList->oamCur;
 
     for (i = 0; i < model->vertexCount; i++)
     {
-        vertex = &model->vertices[i];
+        ModelVertex *vertex = &model->vertices[i];
+
         vertex->pos.x = vertex->src->x;
         vertex->pos.y = vertex->src->y;
         vertex->pos.z = vertex->src->z;
@@ -178,31 +155,33 @@ void spin_model_draw(SpinModel *model, u32 *matrixCount)
         vertex->pos.z = vertex->pos.z * model->scaleZ / 256;
     }
 
-    count = *matrixCount;
-    matrix = count + model->affine;
-    attr2 = OAM_PALETTE(model->palette) + OAM_PRIORITY(2);
+    u32 count = *matrixCount;
+    s32 matrix = count + model->affine;
+    s32 attr2 = OAM_PALETTE(model->palette) + OAM_PRIORITY(2);
 
     for (i = 0; i < model->faceCount; i++)
     {
-        face = &model->faces[i];
+        s32 pos[3];
+        ModelFace *face = &model->faces[i];
+
         a = face->v[0];
-        b = face->v[1];
-        c = face->v[2];
+        const Vec3 *b = face->v[1];
+        const Vec3 *c = face->v[2];
         pos[0] = a->x;
 
         pos[1] = -a->y;
         pos[2] = a->z;
-        bx = b->x;
-        by = -b->y;
-        cx = c->x;
-        cy = -c->y;
+        s32 bx = b->x;
+        s32 by = -b->y;
+        s32 cx = c->x;
+        s32 cy = -c->y;
 
         /* a little smaller than they are */
-        abX = (bx - pos[0]) * 248 / 256;
-        abY = (by - pos[1]) * 248 / 256;
-        acX = (cx - pos[0]) * 248 / 256;
-        acY = (cy - pos[1]) * 248 / 256;
-        area = (acY * abX - abY * acX) / 256;
+        s32 abX = (bx - pos[0]) * 248 / 256;
+        s32 abY = (by - pos[1]) * 248 / 256;
+        s32 acX = (cx - pos[0]) * 248 / 256;
+        s32 acY = (cy - pos[1]) * 248 / 256;
+        s32 area = (acY * abX - abY * acX) / 256;
         if (area <= 0)
             continue; /* seen from behind */
 
@@ -229,13 +208,13 @@ void spin_model_draw(SpinModel *model, u32 *matrixCount)
         if (pb < -S16_MAX)
             continue;
 
-        pc = DIV((-abY) << 12, area);
+        s32 pc = DIV((-abY) << 12, area);
         if (pc > S16_MAX)
             continue;
         if (pc < -S16_MAX)
             continue;
 
-        pd = DIV(abX << 12, area);
+        s32 pd = DIV(abX << 12, area);
         if (pd > S16_MAX)
             continue;
         if (pd < -S16_MAX)

@@ -27,9 +27,8 @@ bool submit_unpack_job(UnpackJob *job)
         if (job->state <= UNPACK_PENDING)
         {
             s32 slot = gUnpackQueueHead;
-            s32 tries;
 
-            for (tries = 0; tries < UNPACK_QUEUE_SIZE; tries++)
+            for (s32 tries = 0; tries < UNPACK_QUEUE_SIZE; tries++)
             {
                 if (gUnpackQueue[slot] != NULL && gUnpackQueue[slot]->dst == job->dst)
                     break; /* already waiting */
@@ -75,15 +74,13 @@ u32 read_packed_length(const u8 *src)
 {
     u32 value = src[0];
     u32 extra = value >> 6;
-    s32 shift;
-    u32 count;
 
     value &= 0x3F;
 
     if (extra != 0)
     {
-        shift = 6;
-        count = extra;
+        s32 shift = 6;
+        u32 count = extra;
 
         do
         {

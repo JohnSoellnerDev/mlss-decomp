@@ -89,7 +89,6 @@ void mb_bowser_land(struct MbActor *actor)
 {
     s32 x = actor->x;
     s32 y = actor->y;
-    s32 vy;
     u8 cell;
 
     y += 31 << 8;
@@ -126,6 +125,8 @@ void mb_bowser_land(struct MbActor *actor)
 
     if (actor->state == BOWSER_THROWN)
     {
+        s32 vy;
+
         vy = actor->vy >> 1;
         if (vy < BOWSER_GRAVITY)
         {

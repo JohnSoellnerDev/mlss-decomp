@@ -74,7 +74,6 @@ void MenuMap::run()
     const void *tiles = gMapTilesets;
     const u32 *offsets = gMapTilesets;
     u8 tileset = gAreaLayerCfg.tileset;
-
     u32 state;
 
     switch (phase)
@@ -178,9 +177,6 @@ void MenuMap::load_palettes()
 {
     const void *set;
     const u32 *offsets;
-    const u8 *palettes;
-    u16 pal;
-    u16 color;
 
     if (gSys.gbPlayer == 1)
     {
@@ -193,13 +189,13 @@ void MenuMap::load_palettes()
         offsets = gMapPalettes;
     }
 
-    palettes = set + offsets[gMapPaletteNumbers[gAreaLayerCfg.palette]];
+    const u8 *palettes = set + offsets[gMapPaletteNumbers[gAreaLayerCfg.palette]];
 
-    for (pal = 0; pal < 15; pal++)
+    for (u16 pal = 0; pal < 15; pal++)
     {
         u8 used = 0;
 
-        for (color = 1; color < 16; color++)
+        for (u16 color = 1; color < 16; color++)
         {
             if (palettes[pal * 32 + color * 2] || palettes[pal * 32 + color * 2 + 1])
                 used++;
@@ -231,8 +227,7 @@ void MenuMap::load_layouts()
              * number of 15x10 screens across and down and then the metatile numbers, four at a time: a byte
              * with their high bits and the four low bytes. */
             s32 width = layout[0] * 15;
-            u8 cols;
-            u8 rows;
+            u8 cols, rows;
             u16 src;
             u16 dst;
             u16 col;
@@ -274,17 +269,13 @@ void MenuMap::load_layouts()
 /* Draws the layers, 32 x 16 metatiles each. */
 void MenuMap::draw_layers()
 {
-    u16 layer;
-    s16 y;
-    s16 x;
-
-    for (layer = 0; layer <= MAP_MAIN; layer++)
+    for (u16 layer = 0; layer <= MAP_MAIN; layer++)
     {
         if (gMapLayoutSets[selector].layers[MAP_MAIN - layer] != NO_LAYOUT)
         {
-            for (y = 0; y < 16; y++)
+            for (s16 y = 0; y < 16; y++)
             {
-                for (x = 0; x < 32; x++)
+                for (s16 x = 0; x < 32; x++)
                 {
                     u32 i = ((y * 48) + (layer << 11)) + x;
 
@@ -303,8 +294,7 @@ void MenuMap::draw_layers()
 void MenuMap::draw_metatile(u16 layer, s16 col, s16 row, u16 tile)
 {
     u16(*metatiles)[4] = this->metatiles;
-    u16 top;
-    u16 bottom;
+    u16 top, bottom;
 
     /* Where a metatile lies in the BG buffer: its upper and its lower two tiles */
     if ((col & 0x10) == 0)
@@ -333,9 +323,7 @@ void MenuMap::draw_metatile(u16 layer, s16 col, s16 row, u16 tile)
 /* One frame of the tile animations. */
 void MenuMap::step_tile_anims()
 {
-    u8 i;
-
-    for (i = 0; i < 32; i++)
+    for (u8 i = 0; i < 32; i++)
         switch (anim[i].state & 0xF0)
         {
         case 0:
@@ -404,10 +392,7 @@ void MenuMap::step_tile_anims()
 /* Stops all tile animations. */
 void MenuMap::clear_tile_anims()
 {
-    u8 i;
-    u8 j;
-
-    for (i = 0; i < 32; i++)
+    for (u8 i = 0; i < 32; i++)
     {
         anim[i].state = 0;
         anim[i].vramTile = 0;
@@ -417,7 +402,7 @@ void MenuMap::clear_tile_anims()
         anim[i].frame = 0;
         anim[i].turns = 0;
 
-        for (j = 0; j < 16; j++)
+        for (u8 j = 0; j < 16; j++)
         {
             anim[i].tilesets[j] = 0;
             anim[i].durations[j] = 0;
@@ -429,11 +414,9 @@ void MenuMap::clear_tile_anims()
 void MenuMap::load_tile_anims()
 {
     s32 first = (emptyLayer & 1) ? 16 : 0;
-    u32 last;
     s32 slot;
     s32 i;
     s32 j;
-    const MapAnimEntry *list;
 
     for (i = 0, slot = first; i < 16; i++, slot++)
     {
@@ -452,9 +435,11 @@ void MenuMap::load_tile_anims()
         }
     }
 
-    list = gMapTileAnims[gAreaLayerCfg.tileAnims];
+    const MapAnimEntry *list = gMapTileAnims[gAreaLayerCfg.tileAnims];
     if (list != NULL)
     {
+        u32 last;
+
         i = 0;
         do
         {
@@ -466,13 +451,11 @@ void MenuMap::load_tile_anims()
             }
             else
             {
-                const MapAnimFrame *frames;
-
                 anim[first].state = list[i].mode + MAP_ANIM_NEXT_FRAME;
                 anim[first].vramTile = list[i].vramTile;
                 anim[first].tileCount = list[i].tileCount;
 
-                frames = list[i].frames;
+                const MapAnimFrame *frames = list[i].frames;
                 j = 0;
                 do
                 {
@@ -494,7 +477,6 @@ void MenuMap::load_tile_anims()
 void MenuMap::start_tile_anim(u16 entryId)
 {
     u8 slot = 0;
-    u8 count;
 
     while (anim[slot].state != 0 && slot < 16)
         slot++;
@@ -510,14 +492,12 @@ void MenuMap::start_tile_anim(u16 entryId)
 
             if (flags & MAP_ANIM_ENTRY_ON_DEMAND)
             {
-                const MapAnimFrame *frames;
-
                 anim[slot].state = list[entryId].mode + MAP_ANIM_NEXT_FRAME;
                 anim[slot].vramTile = list[entryId].vramTile;
                 anim[slot].tileCount = list[entryId].tileCount;
 
-                frames = list[entryId].frames;
-                count = 0;
+                const MapAnimFrame *frames = list[entryId].frames;
+                u8 count = 0;
                 do
                 {
                     anim[slot].tilesets[count] = frames[count].tileset;

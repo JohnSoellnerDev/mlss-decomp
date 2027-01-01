@@ -32,9 +32,8 @@ static void palette_brighten(u16 *to, const u16 *from)
     u32 max = TWICE(RGB(15, 15, 15));
     u32 *dst = (u32 *)to;
     const u32 *src = (const u32 *)from;
-    s32 i;
 
-    for (i = 0; i < 8; i++)
+    for (s32 i = 0; i < 8; i++)
     {
         u32 colors = *src;
         /* the bit above each channel */
@@ -52,28 +51,16 @@ static void palette_brighten(u16 *to, const u16 *from)
  * y, z). They are copied to OBJ VRAM at slot, their palette to a free OBJ palette. */
 void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
 {
-    u16 bgcnt;
-    s32 col;
-    s32 row;
-    u32 idx;
-    u8 *objTiles;
-    u8 *chars;
-    u16 *map;
-    u16 tile0;
-    u16 tile1;
-    u32 pal;
     s32 i;
     OamNode *oam;
-    s32 scrollX;
-    s32 scrollY;
 
     gWorld->battleMap->world_to_screen(&x, &y, &z, 0);
-    bgcnt = BG_CNT_BUF(layer);
-    scrollX = BG_SCROLL_BUF(layer)[0] + 4;
-    col = (x + scrollX) / 8;
-    scrollY = BG_SCROLL_BUF(layer)[1] + 4;
-    row = (y + scrollY) / 8;
-    idx = col & 31;
+    u16 bgcnt = BG_CNT_BUF(layer);
+    s32 scrollX = BG_SCROLL_BUF(layer)[0] + 4;
+    s32 col = (x + scrollX) / 8;
+    s32 scrollY = BG_SCROLL_BUF(layer)[1] + 4;
+    s32 row = (y + scrollY) / 8;
+    u32 idx = col & 31;
 
     if (bgcnt & BGCNT_TXT512x256)
     {
@@ -83,16 +70,16 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
     }
 
     idx += (row & ((bgcnt & BGCNT_TXT256x512) ? 63 : 31)) * 32;
-    map = BG_MAP((bgcnt >> 8) & 0x1F);
-    tile0 = map[idx];
-    tile1 = map[idx + 1];
-    chars = BG_TILES((bgcnt >> 2) & 3, 0);
+    u16 *map = BG_MAP((bgcnt >> 8) & 0x1F);
+    u16 tile0 = map[idx];
+    u16 tile1 = map[idx + 1];
+    u8 *chars = BG_TILES((bgcnt >> 2) & 3, 0);
 
-    objTiles = OBJ_TILES(0);
+    u8 *objTiles = OBJ_TILES(0);
     MEM_COPY(chars + TILEMAP_TILE(tile0) * TILE_SIZE_4BPP, objTiles + slot * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     MEM_COPY(chars + TILEMAP_TILE(tile1) * TILE_SIZE_4BPP, objTiles + (slot + 1) * TILE_SIZE_4BPP,
              TILE_SIZE_4BPP);
-    pal = tile0 >> 12;
+    u32 pal = tile0 >> 12;
 
     for (i = 0; i < 16; i++)
     {
@@ -124,19 +111,15 @@ found:
 /* The same for all tile shape routines. */
 u8 *tile_shape_routines_load(u8 *buf)
 {
-    u8 *dst;
-    u8 *src;
-    u32 size;
-
     if (buf == NULL)
     {
         gTileShapeRoutines = tile_shape_routines;
         return NULL;
     }
 
-    dst = (u8 *)(((u32)buf + 3) & -4);
-    src = tile_shape_routines;
-    size = tile_shape_routines_end - src;
+    u8 *dst = (u8 *)(((u32)buf + 3) & -4);
+    u8 *src = tile_shape_routines;
+    u32 size = tile_shape_routines_end - src;
     CpuCopy16(src, dst, size);
     gTileShapeRoutines = dst;
     gTileRectFill = dst + (tile_rect_fill - tile_shape_routines);
@@ -147,19 +130,15 @@ u8 *tile_shape_routines_load(u8 *buf)
  * Without buf the one in ROM is used. */
 u8 *tile_rect_fill_load(u8 *buf)
 {
-    u32 size;
-    u8 *dst;
-    u8 *src;
-
     if (buf == NULL)
     {
         gTileRectFill = tile_rect_fill;
         return NULL;
     }
 
-    dst = (u8 *)(((u32)buf + 3) & -4);
-    src = tile_rect_fill;
-    size = tile_shape_routines_end - src;
+    u8 *dst = (u8 *)(((u32)buf + 3) & -4);
+    u8 *src = tile_rect_fill;
+    u32 size = tile_shape_routines_end - src;
     CpuCopy16(src, dst, size);
     gTileRectFill = dst;
     return dst + size;
@@ -171,7 +150,6 @@ u8 *tile_rect_fill_load(u8 *buf)
 void tile_draw_rle_rows(u32 *dst, s32 pitch, s32 h, u32 x0, s32 row, const u32 *pixels, u8 *data)
 {
     s32 drawn; /* the pixels taken from `pixels` so far */
-    s32 x;
     s32 len;
     u32 *line;
     s32 end;
@@ -209,7 +187,7 @@ next_row:
 
 draw_row:
     line = dst + (row & 7) + pitch * (row & ~7);
-    x = x0;
+    s32 x = x0;
 
 draw_run:
     len = *data++;
@@ -234,22 +212,18 @@ draw_run:
 s32 jump_solve_speed(s32 *outVx, s32 *outVy, s32 startX, s32 startY, s32 endX, s32 endY, s32 topY,
                      s32 gravity)
 {
-    s32 v0;
-    s32 v1;
-    s32 dy;
-
     if (gravity <= 0)
         return 0;
 
-    v0 = startY - topY;
-    v1 = endY - topY;
+    s32 v0 = startY - topY;
+    s32 v1 = endY - topY;
     if (v0 <= 0 || v1 <= 0)
         return 0;
 
     v0 = gSqrt((v0 << 1) * gravity);
     *outVy = -v0;
 
-    dy = startY - endY;
+    s32 dy = startY - endY;
     if (dy != 0)
     {
         v1 = gSqrt((v1 << 1) * gravity);
@@ -266,11 +240,9 @@ s32 jump_solve_speed(s32 *outVx, s32 *outVy, s32 startX, s32 startY, s32 endX, s
 /* Sets every colour to the one the battle fades in from. */
 void battle_fill_palettes(void)
 {
-    BattleParams *obj;
-    u32 fillValue;
+    BattleParams *obj = gWorld->params;
+    u32 fillValue = 0;
 
-    obj = gWorld->params;
-    fillValue = 0;
     if (obj != NULL)
         fillValue = obj->fadeColour;
 
@@ -304,11 +276,9 @@ void battle_clear_bg_vram(void)
 /* Fades in from the colour of the battle's parameters. */
 void battle_fade_in(void)
 {
-    BattleParams *obj;
-    u32 n;
+    BattleParams *obj = gWorld->params;
+    u32 n = 0;
 
-    obj = gWorld->params;
-    n = 0;
     if (obj != NULL)
         n = obj->fadeColour;
     gWorld->fader->fade_start(PALETTE_FADE_IN, n, 16, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
@@ -326,9 +296,7 @@ bool battle_fade_running(void)
 /* Marks in gObjPaletteOwners which OBJ palettes place_layer_tile may take (-1) and which not (-2). */
 void layer_tile_find_free_palettes(void)
 {
-    s32 palette;
-
-    for (palette = 0; palette < 16; palette++)
+    for (s32 palette = 0; palette < 16; palette++)
     {
         gObjPaletteOwners[palette] = gActiveObjList->palSlots[palette] == OBJ_SLOT_FREE ||
                                              gActiveObjList->palSlots[palette] == PAL_SLOT_LENT

@@ -78,6 +78,7 @@ static void goomdiver_dive(Room *room, Enemy *enemy, EnemySteps *steps);
 static void goomdiver_start_return(Room *room, Enemy *enemy, EnemySteps *steps);
 static void goomdiver_return(Room *room, Enemy *enemy, EnemySteps *steps);
 static void goomdiver_reset_body(FieldObj *body);
+
 static void cheep_cheep_wander(Room *room, Enemy *enemy, EnemySteps *steps);
 static void cheep_cheep_start_chase(Room *room, Enemy *enemy, EnemySteps *steps);
 static void cheep_cheep_chase(Room *room, Enemy *enemy, EnemySteps *steps);
@@ -85,6 +86,7 @@ static void cheep_cheep_start_hop(Room *room, Enemy *enemy, EnemySteps *steps);
 static void cheep_cheep_hop(Room *room, Enemy *enemy, EnemySteps *steps);
 static void cheep_cheep_return(Room *room, Enemy *enemy, EnemySteps *steps);
 static bool cheep_cheep_sees_bro(Room *room, Enemy *enemy);
+
 static void starkiss_wander(Room *room, Enemy *enemy, EnemySteps *steps);
 static void starkiss_notice(Room *room, Enemy *enemy, EnemySteps *steps);
 static void starkiss_pose(Room *room, Enemy *enemy, EnemySteps *steps);
@@ -217,8 +219,6 @@ static void goomdiver_start_dive(Room *room, Enemy *enemy, EnemySteps *steps)
     GoomdiverTables tables;
     FieldObj *bro;
     u8 broIndex;
-    s32 dy;
-    u8 blocked;
 
     broIndex = !room->find_able_bro(&broIndex) ? room->playerSteers : broIndex;
     bro = *(room->entries + broIndex);
@@ -226,7 +226,7 @@ static void goomdiver_start_dive(Room *room, Enemy *enemy, EnemySteps *steps)
     enemy->posY = enemy->body->posY;
     enemy->posZ = enemy->body->posZ;
 
-    dy = enemy->body->ai.homeY - bro->posY;
+    s32 dy = enemy->body->ai.homeY - bro->posY;
     if (dy >= 0)
     {
         dy += 10 * ONE_CELL;
@@ -242,7 +242,8 @@ static void goomdiver_start_dive(Room *room, Enemy *enemy, EnemySteps *steps)
     enemy->moveStepZ = *(tables.params->dive + DIVE_SPEED_DOWN);
     ai->waitTimer = *(tables.params->dive + DIVE_SPEED_UP);
 
-    blocked = enemy_cell_blocks(room, enemy->posX, enemy->posY, enemy->posZ, enemy->tileBoxHeight, 1, NULL);
+    u8 blocked =
+        enemy_cell_blocks(room, enemy->posX, enemy->posY, enemy->posZ, enemy->tileBoxHeight, 1, NULL);
     if (blocked != 0)
     {
         steps->now = goomdiver_start_return;
@@ -351,10 +352,11 @@ static void cheep_cheep_wander(Room *room, Enemy *enemy, EnemySteps *steps)
     const CheepCheepParams *params = ai->tables[AI_PARAMS];
     FieldObjWander *wander = &ai->params.wander;
     s16 box[BOX_SIZE];
-    u8 broIndex;
 
     if (ai->timer == 0)
     {
+        u8 broIndex;
+
         if (room->find_able_bro(&broIndex))
         {
             FieldObj *bro = *(room->entries + broIndex);
@@ -407,7 +409,6 @@ static void cheep_cheep_chase(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     FieldObjAi *ai = &enemy->ai;
     FieldObj *bro;
-
     s16 box[BOX_SIZE];
 
     bro = room->target_bro();
@@ -453,7 +454,6 @@ static void cheep_cheep_start_return(Room *room, Enemy *enemy, EnemySteps *steps
 {
     FieldObjAi *ai = &enemy->ai;
     const CheepCheepParams *params = ai->tables[AI_PARAMS];
-
     u16 speed;
 
     enemy->heading = ((ai->homeX - enemy->posX) | (ai->homeY - enemy->posY)) != 0
@@ -554,7 +554,6 @@ static void starkiss_wander(Room *room, Enemy *enemy, EnemySteps *steps)
     FieldObjAi *ai = &enemy->ai;
     const StarkissParams *params = ai->tables[AI_PARAMS];
     FieldObjWander *wander = &ai->params.wander;
-
     u32 roll;
 
     if (ai->timer == 0)
@@ -616,7 +615,6 @@ static void starkiss_notice(Room *room, Enemy *enemy, EnemySteps *steps)
 static void starkiss_pose(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     const StarkissParams *params = enemy->ai.tables[AI_PARAMS];
-
     s32 down;
 
     if (enemy->ai.ready != 0)
@@ -728,10 +726,6 @@ static void starkiss_swing_heart(Room *room, Enemy *enemy, EnemySteps *steps)
     FieldObj *body = enemy->body;
     FieldObj *bro;
     u8 broIndex;
-    u16 speed;
-    s32 targetZ;
-    s32 rateX;
-    s32 rateY;
 
     /* no active brother: wait, then settle */
     if (!room->find_able_bro(&broIndex))
@@ -754,6 +748,9 @@ static void starkiss_swing_heart(Room *room, Enemy *enemy, EnemySteps *steps)
     }
     else
     {
+        s32 targetZ;
+        u16 speed;
+
         /* target height and speed depend on whether a brother is in state 4 */
         if (room->front->action != BRO_SWIM && room->back->action != BRO_SWIM)
         {
@@ -767,12 +764,12 @@ static void starkiss_swing_heart(Room *room, Enemy *enemy, EnemySteps *steps)
         }
 
         /* the radius rates follow the speed and keep their sign */
-        rateX = speed;
+        s32 rateX = speed;
         if (body->scaleXStep < 0)
             rateX = -rateX;
 
         body->scaleXStep = rateX;
-        rateY = speed + 128;
+        s32 rateY = speed + 128;
         if (body->scaleYStep < 0)
             rateY = -rateY;
         body->scaleYStep = rateY;

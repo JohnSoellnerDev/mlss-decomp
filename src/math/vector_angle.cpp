@@ -14,12 +14,9 @@
  * part. */
 u16 vector_angle(s32 x, s32 y)
 {
-    s32 absX;
-    s32 absY;
-    s32 negX;
-    s32 negY;
+    s32 negX, negY;
+    s32 absX = x;
 
-    absX = x;
     if (absX < 0)
     {
         negX = 1;
@@ -30,7 +27,7 @@ u16 vector_angle(s32 x, s32 y)
         negX = 0;
     }
 
-    absY = y;
+    s32 absY = y;
     if (absY < 0)
     {
         negY = 1;

@@ -67,6 +67,7 @@ static void wiggler_stamp_rear_up(Actor *self);
 static void wiggler_stamp_wave_feet(Actor *self);
 static void wiggler_stamp_wave_feet_2(Actor *self);
 static void wiggler_stamp_wave_feet_3(Actor *self);
+
 static void wiggler_stamp_drop(Actor *self);
 static void wiggler_stamp_end(Actor *self);
 static void wiggler_run_come(Actor *self);
@@ -81,17 +82,13 @@ static void wiggler_run_slow_come(Actor *self)
     /* One of the steps of 1/8 pixel towards the bro (both runs take them alike); it stops WIGGLER_DISTANCE
      * right of it. */
     s16 offset[2]; /* in quarters */
-    s16 *offsetY;
-    Actor *target;
-    s32 fromX;
-    s32 distance;
 
     self->timer += 1;
-    offsetY = &offset[1];
-    target = self->target;
-    fromX = self->targetX - WIGGLER_DISTANCE;
-    distance = set_velocity_2d(&offset[0], offsetY, target->baseX - fromX, target->baseY - self->targetY,
-                               self->timer << 7);
+    s16 *offsetY = &offset[1];
+    Actor *target = self->target;
+    s32 fromX = self->targetX - WIGGLER_DISTANCE;
+    s32 distance = set_velocity_2d(&offset[0], offsetY, target->baseX - fromX, target->baseY - self->targetY,
+                                   self->timer << 7);
 
     self->pos.x = self->targetX + (offset[0] << 2);
     self->pos.y = self->targetY + (*offsetY << 2);
@@ -112,18 +109,16 @@ static void wiggler_run_slow_come(Actor *self)
 static void wiggler_run_slow_wait(Actor *self)
 {
     /* After a moment all parts of the body run, and all of them can hit a bro and be jumped on. */
-    ActorPart *entry;
-    Actor *part;
-
     if (++self->timer >= 32)
     {
         sprite_set_action(self, WIGGLER_RUNS, SAME_SPRITE, 0);
         play_sound(SE_ENEMY_ROLL, -1);
-        entry = self->part->link;
+        ActorPart *entry = self->part->link;
 
         while (1)
         {
-            part = &entry->body;
+            Actor *part = &entry->body;
+
             actor_load_touch_box(part, 0);
             part->target = self->target;
             part->hitMario = 0;
@@ -154,10 +149,6 @@ static void wiggler_run_slow_wait(Actor *self)
 static void wiggler_run_slow_over(Actor *self)
 {
     /* Off to the left, then in again from the right to its place */
-    ActorPart *node;
-    Actor *part;
-    s32 stopX;
-
     self->pos.x -= 0x2CC;
     self->timer += 1;
 
@@ -172,11 +163,12 @@ static void wiggler_run_slow_over(Actor *self)
     {
         self->pos.x = gWorld->battleMap->camera_x() * ONE_PIXEL + 288 * ONE_PIXEL;
         self->pos.y = self->part->homeY;
-        node = self->part->link;
+        ActorPart *node = self->part->link;
 
         for (;;)
         {
-            part = &node->body;
+            Actor *part = &node->body;
+
             contact_list_remove(part);
             part->noContact = 0;
             part->target = 0;
@@ -191,7 +183,8 @@ static void wiggler_run_slow_over(Actor *self)
 
     if (self->baseX >= self->part->homeX)
     {
-        stopX = self->part->homeX;
+        s32 stopX = self->part->homeX;
+
         if (stopX >= self->pos.x)
         {
             self->pos.x = stopX;
@@ -336,11 +329,10 @@ static void wiggler_stamp_end(Actor *self)
  * in gSys.objPalDirty. */
 void load_obj_palette_picture(s32 entry, s32 picture)
 {
-    s32 paletteMask;
-    s32 palette;
+    s32 paletteMask =
+        gWorld->slots[entry]->body.sprite->palMask; /* bit n set: OBJ palette n is the sprite's */
+    s32 palette = 0;
 
-    paletteMask = gWorld->slots[entry]->body.sprite->palMask; /* bit n set: OBJ palette n is the sprite's */
-    palette = 0;
     while (((paletteMask >> palette) & 1) == 0)
         palette++;
 
@@ -355,17 +347,13 @@ static void wiggler_run_come(Actor *self)
     /* One of the steps of 1/8 pixel towards the bro (both runs take them alike); it stops WIGGLER_DISTANCE
      * right of it. */
     s16 offset[2]; /* in quarters */
-    s16 *offsetY;
-    Actor *target;
-    s32 fromX;
-    s32 distance;
 
     self->timer += 1;
-    offsetY = &offset[1];
-    target = self->target;
-    fromX = self->targetX - WIGGLER_DISTANCE;
-    distance = set_velocity_2d(&offset[0], offsetY, target->baseX - fromX, target->baseY - self->targetY,
-                               self->timer << 7);
+    s16 *offsetY = &offset[1];
+    Actor *target = self->target;
+    s32 fromX = self->targetX - WIGGLER_DISTANCE;
+    s32 distance = set_velocity_2d(&offset[0], offsetY, target->baseX - fromX, target->baseY - self->targetY,
+                                   self->timer << 7);
 
     self->pos.x = self->targetX + (offset[0] << 2);
     self->pos.y = self->targetY + (*offsetY << 2);
@@ -386,18 +374,16 @@ static void wiggler_run_come(Actor *self)
 static void wiggler_run_wait(Actor *self)
 {
     /* After a moment all parts of the body run, and all of them can hit a bro and be jumped on. */
-    ActorPart *entry;
-    Actor *part;
-
     if (++self->timer >= 16)
     {
         sprite_set_action(self, WIGGLER_RUNS, SAME_SPRITE, 0);
         play_sound(SE_ENEMY_ROLL, -1);
-        entry = self->part->link;
+        ActorPart *entry = self->part->link;
 
         while (1)
         {
-            part = &entry->body;
+            Actor *part = &entry->body;
+
             actor_load_touch_box(part, 0);
             part->target = self->target;
             part->hitMario = 0;
@@ -428,10 +414,6 @@ static void wiggler_run_wait(Actor *self)
 static void wiggler_run_over(Actor *self)
 {
     /* Off to the left, then in again from the right to its place */
-    ActorPart *node;
-    Actor *part;
-    s32 stopX;
-
     self->pos.x -= 0x2CC;
     self->timer += 1;
 
@@ -446,11 +428,12 @@ static void wiggler_run_over(Actor *self)
     {
         self->pos.x = gWorld->battleMap->camera_x() * ONE_PIXEL + 288 * ONE_PIXEL;
         self->pos.y = self->part->homeY;
-        node = self->part->link;
+        ActorPart *node = self->part->link;
 
         for (;;)
         {
-            part = &node->body;
+            Actor *part = &node->body;
+
             contact_list_remove(part);
             part->noContact = 0;
             part->target = 0;
@@ -465,7 +448,8 @@ static void wiggler_run_over(Actor *self)
 
     if (self->baseX >= self->part->homeX)
     {
-        stopX = self->part->homeX;
+        s32 stopX = self->part->homeX;
+
         if (stopX >= self->pos.x)
         {
             self->pos.x = stopX;
@@ -479,17 +463,14 @@ static void wiggler_run_over(Actor *self)
 static void wiggler_wave_draw_task(LayerTileTask *task)
 {
     Actor *owner = task->owner;
-    SpriteNode *node;
-    u32 tile;
-    s32 i;
 
     if (owner->child != NULL)
     {
         layer_tile_find_free_palettes();
-        tile = 512;
+        u32 tile = 512;
 
         /* the trail itself is the first point */
-        for (node = &owner->child->pos; node != NULL; node = node->next)
+        for (SpriteNode *node = &owner->child->pos; node != NULL; node = node->next)
         {
             place_layer_tile(node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->z / ONE_PIXEL, 0, tile);
             tile += 2;
@@ -502,7 +483,7 @@ static void wiggler_wave_draw_task(LayerTileTask *task)
         gActiveObjList->palSlots[15] = gActiveObjList->palSlots[14];
         gActiveObjList->palSlots[14] = gActiveObjList->palSlots[13];
 
-        for (i = 0; i < 15; i++)
+        for (s32 i = 0; i < 15; i++)
         {
             if (gActiveObjList->palSlots[i] == PAL_SLOT_LENT)
                 gActiveObjList->palSlots[i] = OBJ_SLOT_FREE;
@@ -514,18 +495,14 @@ static void wiggler_wave_draw_task(LayerTileTask *task)
 
 static void wiggler_stamp_wave(Actor *self)
 {
-    Actor *trail;
-    SpriteNode *node;
-    s32 i;
-
     if (self->sprite->animDone)
     {
         sprite_set_action(self, WIGGLER_LANDS, SAME_SPRITE, 0);
         effect_spawn_at(EFFECT_WIGGLER_LANDS, self->baseX / ONE_PIXEL, self->baseY / ONE_PIXEL,
                         self->baseZ / ONE_PIXEL, self);
 
-        trail = actor_spawn(self->part, 0, self->baseX / ONE_PIXEL - 20, self->baseY / ONE_PIXEL - 8,
-                            self->baseZ / ONE_PIXEL, 1, 1);
+        Actor *trail = actor_spawn(self->part, 0, self->baseX / ONE_PIXEL - 20, self->baseY / ONE_PIXEL - 8,
+                                   self->baseZ / ONE_PIXEL, 1, 1);
         self->child = trail;
 
         trail->work[CIRCLE_RADIUS] = 0;
@@ -535,9 +512,10 @@ static void wiggler_stamp_wave(Actor *self)
         trail->targetY = trail->pos.y;
         trail->dx = 0;
 
-        for (i = 0; i < 19; i++)
+        for (s32 i = 0; i < 19; i++)
         {
-            node = sprite_node_alloc(trail->baseX, trail->baseY, trail->baseZ);
+            SpriteNode *node = sprite_node_alloc(trail->baseX, trail->baseY, trail->baseZ);
+
             node->next = trail->pos.next;
             trail->pos.next = node;
         }
@@ -550,27 +528,17 @@ static void wiggler_stamp_wave(Actor *self)
 
 static void wiggler_wave_spread(Actor *self)
 {
-    SpriteNode *node;
-    SpriteNode *prev;
-    Actor *bro;
-    ActorPart *other;
-    s32 radius;
-    s32 i;
-    s32 angle;
-    s32 dx;
-    s32 dy;
-    s32 distance;
-
     self->dx += 20;
     self->work[CIRCLE_RADIUS] += self->dx;
-    radius = self->work[CIRCLE_RADIUS] / ONE_PIXEL;
-    node = &self->pos;
-    prev = node;
-    i = 0;
+    s32 radius = self->work[CIRCLE_RADIUS] / ONE_PIXEL;
+    SpriteNode *node = &self->pos;
+    SpriteNode *prev = node;
+    s32 i = 0;
 
     while (node != NULL)
     {
-        angle = DIV(i * 96, 20) + 80;
+        s32 angle = DIV(i * 96, 20) + 80;
+
         node->x = self->targetX + radius * (gCosineTable[angle & 0xFF] / 64);
         node->y = self->targetY + (radius * (gSineTable[angle & 0xFF] / 64)) / 2;
 
@@ -588,18 +556,18 @@ static void wiggler_wave_spread(Actor *self)
         node = node->next;
     }
 
-    bro = self->target;
-    dx = (bro->baseX - self->targetX) / ONE_PIXEL;
+    Actor *bro = self->target;
+    s32 dx = (bro->baseX - self->targetX) / ONE_PIXEL;
 
-    dy = (bro->baseY - self->targetY) / ONE_PIXEL;
-    distance = gSqrt(dx * dx + dy * (dy << 2));
+    s32 dy = (bro->baseY - self->targetY) / ONE_PIXEL;
+    s32 distance = gSqrt(dx * dx + dy * (dy << 2));
     if (distance - 8 < radius && radius < distance - 8 + 0x10 && bro->baseZ >= 0 &&
         bro->baseZ < 8 * ONE_PIXEL && !bro->hurt)
     {
         enemy_attack_hit(self, bro, FACE_UNKNOWN);
     }
 
-    other = other_active_hero(bro->part);
+    ActorPart *other = other_active_hero(bro->part);
     if (other != NULL)
     {
         bro = &other->body;

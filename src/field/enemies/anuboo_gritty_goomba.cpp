@@ -43,6 +43,7 @@ static void gritty_goomba_start_leap(Room *room, Enemy *enemy, EnemySteps *steps
 static void gritty_goomba_leap(Room *room, Enemy *enemy, EnemySteps *steps);
 static void gritty_goomba_start_return(Room *room, Enemy *enemy, EnemySteps *steps);
 static void gritty_goomba_return(Room *room, Enemy *enemy, EnemySteps *steps);
+
 static void anuboo_look(Room *room, Enemy *enemy, EnemySteps *steps);
 static void anuboo_start_vanish(Room *room, Enemy *enemy, EnemySteps *steps);
 static void anuboo_vanish(Room *room, Enemy *enemy, EnemySteps *steps);
@@ -62,12 +63,11 @@ static void gritty_goomba_wander(Room *room, Enemy *enemy, EnemySteps *steps)
     FieldObjWander *wander = &ai->params.wander;
     const GuardSensor *sensor = ai->tables[AI_SENSOR];
 
-    s16 box[BOX_SIZE];
-    FieldObj *bro;
-
     if (sensor->hasZone != 0)
     {
-        bro = room->target_bro();
+        s16 box[BOX_SIZE];
+        FieldObj *bro = room->target_bro();
+
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, GUARD_ZONE);
 
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
@@ -95,13 +95,12 @@ static void gritty_goomba_hop(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     FieldObjAi *ai = &enemy->ai;
     const GrittyGoombaParams *params = ai->tables[AI_PARAMS];
-    u8 facing;
-    u8 height;
 
     if (ai->bit4)
     {
         if (ai->timer != 0)
         {
+            u8 facing;
             u32 index = room->find_able_bro(&facing) ? facing : room->playerSteers;
             FieldObj *bro = *(room->entries + index);
 
@@ -113,7 +112,7 @@ static void gritty_goomba_hop(Room *room, Enemy *enemy, EnemySteps *steps)
             if (DIV(enemy->dir, 2) != facing)
                 enemy->set_dir_anim(facing, 0);
 
-            height = *(params->hopHeight + rand_below(4, mt19937_next()));
+            u8 height = *(params->hopHeight + rand_below(4, mt19937_next()));
             enemy_start_leap_z(enemy, height * ONE_PIXEL, *(params->hopSpeed + rand_below(4, mt19937_next())),
                                0, 0);
             ai->timer--;
@@ -344,24 +343,21 @@ static void anuboo_appear(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     const AnubooParams *params = enemy->ai.tables[AI_PARAMS];
     u8 broIndex;
-    s32 floor;
-    s32 underside;
-    s32 top;
-    u32 index;
-    FieldObj *bro;
     FieldObj *target = NULL;
-    s32 attempt;
 
     enemy->activeOffscreen = 1;
     enemy->state = OBJ_STATE_STILL;
     enemy->set_visible(1);
     enemy->moveTime = *(params->shakeTime + enemy->ai.index);
     enemy->moveStepZ = 0x200;
-    index = room->find_able_bro(&broIndex) ? broIndex : room->playerSteers;
-    bro = *(room->entries + index);
+    u32 index = room->find_able_bro(&broIndex) ? broIndex : room->playerSteers;
+    FieldObj *bro = *(room->entries + index);
 
-    for (attempt = 0; attempt < 4; attempt++)
+    for (s32 attempt = 0; attempt < 4; attempt++)
     {
+        s32 top;
+        s32 underside;
+        s32 floor;
         s32 facing = DIV(bro->dir, 2);
 
         target = bro;
@@ -524,7 +520,6 @@ static void anuboo_throw(Room *room, Enemy *enemy, EnemySteps *steps)
     FieldObjAi *ai = &enemy->ai;
     FieldObj *body = enemy->body;
     const AnubooParams *params = ai->tables[AI_PARAMS];
-    u16 speed;
     FieldObj *bro = room->target_bro();
     u8 facing = DIV(enemy->dir, 2);
 
@@ -590,7 +585,7 @@ static void anuboo_throw(Room *room, Enemy *enemy, EnemySteps *steps)
 
     enemy->set_dir_anim(facing + ANUBOO_ANIM_SHOOT, 0);
     body->state = OBJ_STATE_PLAY;
-    speed = *(params->throwSpeed + ai->index);
+    u16 speed = *(params->throwSpeed + ai->index);
     enemy_start_move(body, bro->posX, bro->posY, speed, MOVE_ABSOLUTE);
 
     if (facing == DIR4_UP)

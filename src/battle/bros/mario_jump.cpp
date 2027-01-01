@@ -32,6 +32,7 @@ static void mario_jump_weak_pause(Actor *self);
 static void mario_jump_weak_bounce(Actor *self);
 static void mario_jump_weak_land(Actor *self);
 static void mario_jump_weak_return(Actor *self);
+
 static void mario_jump_good_hit(Actor *self);
 static void mario_jump_good_pause(Actor *self);
 static void mario_jump_good_bounce(Actor *self);
@@ -44,14 +45,11 @@ static void mario_jump_target_return(Actor *self);
 u32 mario_jump_start(Actor *self)
 {
     BroStats *stats = gParty->bros - (self->part->id + 1);
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
 
     self->part->damageScale = stats->jumpScale;
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
     luigi->target = target;
 
     mario->target = target;
@@ -73,9 +71,7 @@ u32 mario_jump_start(Actor *self)
 
 static void mario_jump_step_forward(Actor *self)
 {
-    Actor *mario;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     if (self->part->status & STATUS_HEAVY)
     {
@@ -99,9 +95,8 @@ static void mario_jump_step_forward(Actor *self)
 
 static void mario_jump_arrive(Actor *self)
 {
-    Actor *mario;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
     path_step(mario);
 
     if (mario->arrived)
@@ -113,9 +108,8 @@ static void mario_jump_arrive(Actor *self)
 
 static void mario_jump_wind_up(Actor *self)
 {
-    Actor *mario;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
     path_advance_flagged(mario);
 
     if (mario->arrived)
@@ -127,11 +121,8 @@ static void mario_jump_wind_up(Actor *self)
 
 static void mario_jump_leap(Actor *self)
 {
-    Actor *mario;
-    Actor *target;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *target = self->target;
 
     if (mario->sprite->animDone)
     {
@@ -154,26 +145,15 @@ static void mario_jump_leap(Actor *self)
  * Mario's weight. */
 static void mario_jump_fly(Actor *self)
 {
-    Actor *mario;
-    Actor *target;
-    s32 pressStart;
-    s32 pathEnd;
-    s32 pressEnd;
-    s32 perFrame;
-    s32 result;
-    s32 x;
-    s32 dx;
-    s32 dy;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    target = self->target;
-    pressStart = PATH_END;
-    pathEnd = PATH_END;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *target = self->target;
+    s32 pressStart = PATH_END;
+    s32 pathEnd = PATH_END;
 
     path_step(mario);
-    perFrame = mario->motionStart;
+    s32 perFrame = mario->motionStart;
     pressStart += perFrame * -8;
-    pressEnd = perFrame * 4 + pathEnd;
+    s32 pressEnd = perFrame * 4 + pathEnd;
     if (mario->progress < pressEnd)
         mario->arrived = 0;
 
@@ -217,7 +197,7 @@ static void mario_jump_fly(Actor *self)
         return;
     }
 
-    x = pressStart;
+    s32 x = pressStart;
     if (x < 0)
         x = 0;
     if (x > S16_MAX)
@@ -225,9 +205,9 @@ static void mario_jump_fly(Actor *self)
     if (mario->step_reached_at(x))
         battle_raise_events(BATTLE_EVENT_CUE);
 
-    dx = mario->dhStep;
+    s32 dx = mario->dhStep;
 
-    dy = mario->ground;
+    s32 dy = mario->ground;
     x = DIV(dy << 14, dx);
     if (mario->step_reached_at(x) && IN_PLAY(mario))
     {
@@ -258,9 +238,9 @@ static void mario_jump_fly(Actor *self)
     mario->statusArg = 0;
     mario->statusExtra = 0x100;
 
-    result = bro_attack_hit(mario, target, 0, 0,
-                            HIT_MARIO | HIT_JUMP | HIT_SOLO | (0 << 8) | HIT_AS_JUMP | HIT_REACHES |
-                                HIT_LANDS_ON | HIT_POPUP_ON_BODY);
+    s32 result = bro_attack_hit(mario, target, 0, 0,
+                                HIT_MARIO | HIT_JUMP | HIT_SOLO | (0 << 8) | HIT_AS_JUMP | HIT_REACHES |
+                                    HIT_LANDS_ON | HIT_POPUP_ON_BODY);
     mario->pos.count++;
 
     if (result == ATTACK_ON_SPIKES)
@@ -271,9 +251,8 @@ static void mario_jump_fly(Actor *self)
 
 static void mario_jump_weak_pause(Actor *self)
 {
-    Actor *mario;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
     if (mario->sprite->animDone)
     {
         mario->path_start(0);
@@ -283,9 +262,8 @@ static void mario_jump_weak_pause(Actor *self)
 
 static void mario_jump_weak_bounce(Actor *self)
 {
-    Actor *mario;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
     path_advance_flagged(mario);
 
     if (mario->arrived)
@@ -298,9 +276,8 @@ static void mario_jump_weak_bounce(Actor *self)
 
 static void mario_jump_weak_land(Actor *self)
 {
-    Actor *mario;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
     path_step(mario);
 
     if (mario->step_reached_at(parabola_top(mario->dhStep, mario->ground)))
@@ -320,11 +297,8 @@ static void mario_jump_weak_land(Actor *self)
 
 static void mario_jump_weak_return(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (mario->sprite->animDone)
     {
@@ -340,13 +314,9 @@ static void mario_jump_weak_return(Actor *self)
 
 static void mario_jump_good_hit(Actor *self)
 {
-    Actor *mario;
-    Actor *target;
-    s32 result;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *target = self->target;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-
-    target = self->target;
     if (target->state == NULL && target->baseZ > 8 * ONE_PIXEL)
     {
         target->target = self;
@@ -358,9 +328,9 @@ static void mario_jump_good_hit(Actor *self)
     mario->statusArg = 0;
     mario->statusExtra = 0x100;
 
-    result = bro_attack_hit(mario, target, 0, 0,
-                            HIT_MARIO | HIT_JUMP | HIT_SOLO | (1 << 8) | HIT_AS_JUMP | HIT_REACHES |
-                                HIT_LANDS_ON | HIT_POPUP_ON_BODY);
+    s32 result = bro_attack_hit(mario, target, 0, 0,
+                                HIT_MARIO | HIT_JUMP | HIT_SOLO | (1 << 8) | HIT_AS_JUMP | HIT_REACHES |
+                                    HIT_LANDS_ON | HIT_POPUP_ON_BODY);
     mario->pos.count++;
 
     if (result == ATTACK_ON_SPIKES)
@@ -371,9 +341,8 @@ static void mario_jump_good_hit(Actor *self)
 
 static void mario_jump_good_pause(Actor *self)
 {
-    Actor *mario;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
     if (mario->sprite->animDone)
     {
         mario->path_start(6);
@@ -384,9 +353,8 @@ static void mario_jump_good_pause(Actor *self)
 /* Mario jumps all the way back to his place. */
 static void mario_jump_good_bounce(Actor *self)
 {
-    Actor *mario;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
     path_advance_flagged(mario);
 
     if (mario->arrived)
@@ -401,11 +369,9 @@ static void mario_jump_good_bounce(Actor *self)
 /* Luigi goes home as soon as Mario starts to fall. */
 static void mario_jump_good_land(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
     path_step(mario);
 
     if (mario->step_reached_at(parabola_top(mario->dhStep, mario->ground)))
@@ -427,13 +393,9 @@ static void mario_jump_good_land(Actor *self)
 
 static void mario_jump_good_end(Actor *self)
 {
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
-
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
 
     if (mario->sprite->animDone)
     {
@@ -453,9 +415,8 @@ static void mario_jump_target_hit(Actor *self)
  * place. */
 static void mario_jump_target_sink(Actor *self)
 {
-    Actor *target;
+    Actor *target = self->target;
 
-    target = self->target;
     self->dh += 0x26;
 
     if (self->dh < 0)

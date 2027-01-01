@@ -47,6 +47,7 @@ static void troopea_charge_missed(Actor *obj);
 static void troopea_charge_end(Actor *obj);
 static s32 troopea_touch(Actor *obj, Actor *partner, s32 face);
 static s32 troopea_hit_by_jump(Actor *obj, Actor *partner, s32 face);
+
 static void paratroopea_dive_start(Actor *obj);
 static void paratroopea_dive_rise(Actor *obj);
 static void paratroopea_dive_hover(Actor *obj);
@@ -111,11 +112,6 @@ static void troopea_charge_start(Actor *obj)
 
 static void paratroopea_dive_down(Actor *obj)
 {
-    s32 spanX;
-    s32 spanY;
-    s32 duration;
-    s32 curve;
-
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, PARATROOPEA_DIVES, SAME_SPRITE, 0);
@@ -126,10 +122,10 @@ static void paratroopea_dive_down(Actor *obj)
         obj->dy = obj->baseY / ONE_PIXEL;
         obj->dh = obj->baseZ / ONE_PIXEL;
 
-        spanX = obj->targetX - obj->dx * ONE_PIXEL;
-        spanY = obj->targetY - obj->dy * ONE_PIXEL;
-        duration = gSqrt(spanX * spanX + spanY * spanY) / obj->work[FALL_SPEED];
-        curve = obj->baseZ / (duration * duration);
+        s32 spanX = obj->targetX - obj->dx * ONE_PIXEL;
+        s32 spanY = obj->targetY - obj->dy * ONE_PIXEL;
+        s32 duration = gSqrt(spanX * spanX + spanY * spanY) / obj->work[FALL_SPEED];
+        s32 curve = obj->baseZ / (duration * duration);
         if (curve == 1)
             curve = 2;
 

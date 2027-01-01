@@ -28,6 +28,7 @@ static void mario_hand_charge(Actor *self);
 static void mario_hand_charged(Actor *self);
 static void mario_hand_weak_throw(Actor *self);
 static void mario_hand_weak_hit(Actor *self);
+
 static void mario_hand_weak_rest(Actor *self);
 static void mario_hand_weak_end(Actor *self);
 static void mario_hand_weak_return(Actor *self);
@@ -40,14 +41,11 @@ static void mario_hand_good_return(Actor *self);
 s32 mario_hand_start(Actor *self)
 {
     BroStats *stats = gParty->bros - (self->part->id + 1);
-    Actor *mario;
-    Actor *luigi;
-    Actor *target;
 
     self->part->damageScale = stats->jumpScale;
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    target = self->target;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    Actor *target = self->target;
     luigi->target = target;
 
     mario->target = target;
@@ -112,18 +110,12 @@ static void mario_hand_raise(Actor *self)
 /* The first 70 frames: a press is too early and hits weakly. */
 static void mario_hand_charge(Actor *self)
 {
-    Actor *mario;
-    Sprite *node;
-    s32 pressEnd;
-    s32 pressStart;
-    Sprite *spr;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    s32 pressEnd = PATH_END;
+    s32 pressStart = 0;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    pressEnd = PATH_END;
-    pressStart = 0;
     path_advance_flagged(mario);
-
-    node = mario->handLight;
+    Sprite *node = mario->handLight;
     sprite_show(node);
     node->x = mario->sprite->x + 20;
     node->y = mario->sprite->y - 14;
@@ -175,7 +167,7 @@ static void mario_hand_charge(Actor *self)
         return;
 
     play_sound(SE_HAND_FULL, -1);
-    spr = mario->handLight;
+    Sprite *spr = mario->handLight;
     sprite_set_anim(spr, HAND_LIGHT_FULL, -1, NULL, 0);
     spr->endMode = ANIM_LOOP;
 
@@ -187,17 +179,12 @@ static void mario_hand_charge(Actor *self)
 /* The flame has its full size: 120 frames to press A in. */
 static void mario_hand_charged(Actor *self)
 {
-    Actor *mario;
-    Sprite *node;
-    s32 pressEnd;
-    s32 pressStart;
+    Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    s32 pressEnd = PATH_END;
+    s32 pressStart = 0;
 
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    pressEnd = PATH_END;
-    pressStart = 0;
     path_advance_flagged(mario);
-
-    node = mario->handLight;
+    Sprite *node = mario->handLight;
     sprite_show(node);
     node->x = mario->sprite->x + 20;
     node->y = mario->sprite->y - 14;
@@ -264,9 +251,8 @@ static void mario_hand_weak_throw(Actor *self)
 static void mario_hand_weak_hit(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    Actor *target;
+    Actor *target = self->target;
 
-    target = self->target;
     path_advance_flagged(mario);
 
     if (mario->arrived)
@@ -340,9 +326,8 @@ static void mario_hand_good_throw(Actor *self)
 static void mario_hand_good_hit(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    Actor *target;
+    Actor *target = self->target;
 
-    target = self->target;
     path_advance_flagged(mario);
 
     if (mario->arrived)
