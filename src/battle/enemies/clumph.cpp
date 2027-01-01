@@ -63,16 +63,15 @@ static void clumph_spikes_init(Actor *spikes, Actor *obj)
 {
     spikes->child = obj->child;
     obj->child = spikes;
+
     spikes->noShadow = 1;
     spikes->work[CIRCLE_RADIUS] = 0;
-
     spikes->node = draw_node_take();
     spikes->node->sprite = spikes->sprite;
     spikes->node->chain = &spikes->pos;
 
     spikes->attack = obj->attack;
     spikes->target = obj->target;
-
     spikes->targetX = spikes->pos.x;
     spikes->targetY = spikes->pos.y;
 }
@@ -89,6 +88,7 @@ static void clumph_quake_hit(Actor *obj)
         sprite_set_action(obj, CLUMPH_STANDS_UP, SAME_SPRITE, 0);
         effect_spawn_at(EFFECT_CLUMPH_STRIKES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
+
         child = actor_spawn(obj->part, SPRITE_CLUMPH_YELLOW_SPIKES, obj->baseX / ONE_PIXEL - 21,
                             obj->baseY / ONE_PIXEL + 1, obj->baseZ / ONE_PIXEL, 1, 1);
         clumph_spikes_init(child, obj);
@@ -98,6 +98,7 @@ static void clumph_quake_hit(Actor *obj)
         {
             SpriteNode *node = sprite_node_alloc(child->baseX, child->baseY, child->baseZ);
             SpriteNode *head = child->pos.next;
+
             node->next = head;
             child->pos.next = node;
         }
@@ -127,10 +128,10 @@ static void quake_dust_spread(Actor *obj)
     obj->dx += 35;
     obj->work[CIRCLE_RADIUS] += obj->dx;
     radius = obj->work[CIRCLE_RADIUS] / ONE_PIXEL;
-
     node = &obj->pos;
     prev = node;
     visible = 0;
+
     for (i = 0; node != NULL; i++, prev = node, node = node->next)
     {
         s32 angle = DIV(i * 96, 6) + 80;
@@ -155,6 +156,7 @@ static void quake_dust_spread(Actor *obj)
             prev->next = NULL;
             while (node != NULL)
                 node = sprite_node_release(node);
+
             break;
         }
     }
@@ -163,6 +165,7 @@ static void quake_dust_spread(Actor *obj)
 
     /* Hurts a hero the ring just passes: within 8 pixels of its radius and less than 8 pixels up. */
     dx = (hero->baseX - obj->targetX) / ONE_PIXEL;
+
     dy = (hero->baseY - obj->targetY) / ONE_PIXEL;
     dist = gSqrt(dx * dx + (dy * 2) * (dy * 2));
     if (dist - 8 < radius && radius < dist + 8 && hero->baseZ < 8 * ONE_PIXEL &&
@@ -175,8 +178,8 @@ static void quake_dust_spread(Actor *obj)
     if (other != NULL)
     {
         hero = &other->body;
-
         dx = (hero->baseX - obj->targetX) / ONE_PIXEL;
+
         dy = (hero->baseY - obj->targetY) / ONE_PIXEL;
         dist = gSqrt(dx * dx + (dy * 2) * (dy * 2));
         if (dist - 8 < radius && radius < dist + 8 && hero->baseZ < 8 * ONE_PIXEL &&
@@ -202,6 +205,7 @@ static void clumph_slow_quake_hit(Actor *obj)
         sprite_set_action(obj, CLUMPH_STANDS_UP, SAME_SPRITE, 0);
         effect_spawn_at(EFFECT_CLUMPH_STRIKES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
+
         child = actor_spawn(obj->part, SPRITE_PINK_SPIKES, obj->baseX / ONE_PIXEL - 21,
                             obj->baseY / ONE_PIXEL + 1, obj->baseZ / ONE_PIXEL, 1, 1);
         clumph_spikes_init(child, obj);
@@ -210,6 +214,7 @@ static void clumph_slow_quake_hit(Actor *obj)
         for (i = 0; i < 3; i++)
         {
             SpriteNode *node;
+
             node = sprite_node_alloc(child->baseX, child->baseY, child->baseZ);
             node->next = child->pos.next;
             child->pos.next = node;
@@ -239,10 +244,10 @@ static void slow_quake_dust_spread(Actor *obj)
     obj->dx += 5;
     obj->work[CIRCLE_RADIUS] += obj->dx;
     radius = obj->work[CIRCLE_RADIUS] / ONE_PIXEL;
-
     node = &obj->pos;
     prev = node;
     visible = 0;
+
     for (i = 0; node != NULL; i++, prev = node, node = node->next)
     {
         s32 angle = DIV(i * 96, 4) + 80;
@@ -267,6 +272,7 @@ static void slow_quake_dust_spread(Actor *obj)
             prev->next = NULL;
             while (node != NULL)
                 node = sprite_node_release(node);
+
             break;
         }
     }
@@ -275,6 +281,7 @@ static void slow_quake_dust_spread(Actor *obj)
 
     /* Hurts a hero the ring just passes: within 8 pixels of its radius and less than 8 pixels up. */
     dx = (hero->baseX - obj->targetX) / ONE_PIXEL;
+
     dy = (hero->baseY - obj->targetY) / ONE_PIXEL;
     dist = gSqrt(dx * dx + (dy * 2) * (dy * 2));
     if (dist - 8 < radius && radius < dist + 8 && hero->baseZ < 8 * ONE_PIXEL &&
@@ -287,8 +294,8 @@ static void slow_quake_dust_spread(Actor *obj)
     if (other != NULL)
     {
         hero = &other->body;
-
         dx = (hero->baseX - obj->targetX) / ONE_PIXEL;
+
         dy = (hero->baseY - obj->targetY) / ONE_PIXEL;
         dist = gSqrt(dx * dx + (dy * 2) * (dy * 2));
         if (dist - 8 < radius && radius < dist + 8 && hero->baseZ < 8 * ONE_PIXEL &&
@@ -315,7 +322,6 @@ static void clumph_add_club(Actor *obj)
     child->attached = 1;
     child->drawDepth = -1;
     sprite_set_action(obj, CLUMPH_STANDS, SAME_SPRITE, 0);
-
     obj->state = NULL;
 }
 
@@ -343,7 +349,6 @@ static void clumph_quake_raise(Actor *obj)
         obj->sprite->endMode = ANIM_LOOP;
         obj->child->sprite->endMode = ANIM_LOOP;
         obj->timer = 0;
-
         obj->state = clumph_quake_wait;
     }
 }
@@ -392,7 +397,6 @@ static void clumph_slow_quake_raise(Actor *obj)
         obj->sprite->endMode = ANIM_LOOP;
         obj->child->sprite->endMode = ANIM_LOOP;
         obj->timer = 50;
-
         obj->state = clumph_slow_quake_wait;
     }
 }

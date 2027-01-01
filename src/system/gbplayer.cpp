@@ -116,7 +116,6 @@ static u32 packet_with_checksum(u32 word)
 
     for (i = 6; i != 0; i--)
         acc ^= (word >> (i << 2)) & 0xF;
-
     return (acc & 0xF) | word;
 }
 
@@ -133,15 +132,15 @@ GbPlayerLogoTask::GbPlayerLogoTask(u8 prio, const char *tag, void (*onDone)(void
     u32 flags;
 
     gSys.resetCombo = 0;
-
     timer = 16;
     this->onDone = onDone;
+
     keys = 0;
     prevKeys = 0;
     dpadPressTime = 0;
     prevDpadPressTime = 0;
-
     CpuFastCopy(gGbPlayerLogoPalette, BG_PALETTE(0), BG_PLTT_SIZE);
+
     dma_copy_or_queue(gGbPlayerLogoTiles, BG_TILES(2, 0), BG_CHAR_SIZE, 32, DMA_NEXT_VBLANK);
     dma_copy_or_queue(gGbPlayerLogoTilemap, BG_MAP(0), SCREEN_MAP_SIZE, 32, DMA_NEXT_VBLANK);
     flags = gSys.palMask;
@@ -169,7 +168,6 @@ void GbPlayerLogoTask::run()
     switch (state)
     {
     case GBP_LOGO_FADE_IN:
-
         timer--;
         REG_BUF_BLDY = timer;
 
@@ -178,6 +176,7 @@ void GbPlayerLogoTask::run()
             timer = 50;
             state++;
         }
+
         break;
 
     case GBP_LOGO_HOLD:
@@ -187,21 +186,22 @@ void GbPlayerLogoTask::run()
             timer = 16;
             state++;
         }
+
         break;
 
     case GBP_LOGO_FADE_OUT:
-
         timer--;
         REG_BUF_BLDY = 16 - timer;
 
         if (timer == 0)
         {
             delete this;
-
             if (onDone != NULL)
                 onDone();
+
             return;
         }
+
         break;
     }
 
@@ -248,7 +248,6 @@ void gbplayer_link_open(void)
         REG_IME = 0;
         REG_SIOCNT |= SIO_START;
         REG_IME = 1;
-
         REG_TM3CNT_L = TIMER_RELOAD;
         REG_TM3CNT_H = TIMER_ENABLE | TIMER_IRQ_ENABLE | TIMER_64CLK;
     }
@@ -286,7 +285,6 @@ static void gbplayer_serial_irq(void)
     {
     case GBPLAYER_HANDSHAKE:
         other = REG_SIODATA32;
-
         mine = (other << (gGbPlayerHandshake.side * 16)) >> 16;
         other = (other << ((1 - gGbPlayerHandshake.side) * 16)) >> 16;
 
@@ -349,9 +347,9 @@ static void gbplayer_serial_irq(void)
         /* Sends the packet of the phase, the last one if the link is to be closed. */
         if (!gGbPlayerLink.on)
             gGbPlayerLink.phase = GBPLAYER_STOPPING;
+
         gGbPlayerLink.tx = gbplayer_make_packet(gGbPlayerLink.phase);
         REG_SIODATA32 = gGbPlayerLink.tx;
-
         break;
 
     case GBPLAYER_PACKET_2:
@@ -370,9 +368,9 @@ static void gbplayer_serial_irq(void)
         /* Sends the packet of the phase, the last one if the link is to be closed. */
         if (!gGbPlayerLink.on)
             gGbPlayerLink.phase = GBPLAYER_STOPPING;
+
         gGbPlayerLink.tx = gbplayer_make_packet(gGbPlayerLink.phase);
         REG_SIODATA32 = gGbPlayerLink.tx;
-
         break;
 
     case GBPLAYER_PACKET_3:
@@ -387,9 +385,9 @@ static void gbplayer_serial_irq(void)
         /* Sends the packet of the phase, the last one if the link is to be closed. */
         if (!gGbPlayerLink.on)
             gGbPlayerLink.phase = GBPLAYER_STOPPING;
+
         gGbPlayerLink.tx = gbplayer_make_packet(gGbPlayerLink.phase);
         REG_SIODATA32 = gGbPlayerLink.tx;
-
         break;
 
     case GBPLAYER_STOPPING:
@@ -419,16 +417,19 @@ static u32 gbplayer_check_packet(u8 phase)
         gGbPlayerLink.rxData = ((gGbPlayerLink.rx & 0xFFFFFFF) >> 4) & 1;
         if (rxType != 1)
             return 1;
+
         break;
 
     case GBPLAYER_PACKET_2:
         if (rxType != 2 || gGbPlayerLink.rxData != ((gGbPlayerLink.rx & 0xFFFFFFF) >> 4))
             return 1;
+
         break;
 
     case GBPLAYER_PACKET_3:
         if (rxType != 3)
             return 1;
+
         break;
 
     default:
@@ -449,7 +450,6 @@ static bool gbplayer_checksum_wrong(void)
 
     for (i = 6; i != 0; i--)
         sum ^= (payload >> ((i - 1) * 4)) & 0xF;
-
     return sum != check;
 }
 
@@ -480,6 +480,7 @@ static u32 gbplayer_make_packet(u8 phase)
 
         if (gGbPlayerLink.rumble == RUMBLE_ON)
             packet = packet_with_checksum(((gbplayer_rumble_bits(RUMBLE_ON) & 0xFFFFFF) << 4) | 0x40000000);
+
         break;
 
     case GBPLAYER_STOPPING:
@@ -555,6 +556,7 @@ void rumble_start(u16 delay, u16 frames, u32 brake)
         {
             if (gSys.rumble != 0)
                 gGbPlayerLink.rumble = RUMBLE_ON;
+
             gRumbleTimer.state.phase = RUMBLE_PHASE_RUNS;
             gRumbleTimer.count = value;
         }
@@ -588,9 +590,11 @@ void rumble_tick(void)
             {
                 if (gSys.rumble)
                     gGbPlayerLink.rumble = RUMBLE_ON;
+
                 timer->state.phase = RUMBLE_PHASE_RUNS;
                 timer->count = timer->length;
             }
+
             break;
 
         case RUMBLE_PHASE_RUNS:
@@ -607,6 +611,7 @@ void rumble_tick(void)
                     timer->state = state;
                 }
             }
+
             break;
         }
     }

@@ -34,6 +34,7 @@ void line_scroll_fill_wave(s32 phase, s32 lines, s32 start, s32 amp, s32 freq)
     dst = (u16 *)(gLineScrollBuf + (gLineScrollBgCount * SCREEN_HEIGHT) * 4 * gLineScrollBank);
     if (lines > SCREEN_HEIGHT)
         lines = SCREEN_HEIGHT;
+
     for (i = 0; i < lines; i++)
     {
         s32 last = gLineScrollFirstBg + gLineScrollBgCount;

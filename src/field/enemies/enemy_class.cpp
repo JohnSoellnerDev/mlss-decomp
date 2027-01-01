@@ -84,6 +84,7 @@ void Enemy::step_toss()
             {
                 heading += (1 << 5) / 2;
             }
+
             break;
 
         case TOSS_PAUSE:
@@ -92,6 +93,7 @@ void Enemy::step_toss()
                 spinTimer = 60;
                 spinStep = TOSS_SHAKE;
             }
+
             break;
 
         case TOSS_SHAKE:
@@ -118,14 +120,17 @@ void Enemy::step_toss()
                 case 2:
                     spriteOfsX = 0;
                     break;
+
                 case 1:
                     spriteOfsX = -1;
                     break;
+
                 case 3:
                     spriteOfsX = 1;
                     break;
                 }
             }
+
             break;
         }
     }
@@ -137,8 +142,8 @@ void Enemy::start_defeat()
     active = 0;
     afterBattle = ENEMY_DEFEATED;
     sprite->hold = 1;
-
     start_blink(BLINK_FASTER);
+
     if (body != NULL && body->visible)
     {
         body->active = 0;
@@ -167,6 +172,7 @@ void Enemy::start_recovery()
     }
 
     start_blink(BLINK_SLOWER);
+
     if (body != NULL && body->visible)
     {
         body->active = 0;
@@ -186,6 +192,7 @@ void Enemy::end_blink()
             if (body != NULL && body->visible)
             {
                 body->active = 1;
+
                 if (body->statePending)
                 {
                     body->state = body->pendingState;
@@ -216,6 +223,7 @@ Enemy::~Enemy()
 void Enemy::revive()
 {
     set_flag(gGameVars->roomFlags, NULL, defWord1.bits.flagId + 0x960, false);
+
     if (startsWithBody)
     {
         body->active = 1;
@@ -254,6 +262,7 @@ void Enemy::store_previous()
 void Enemy::show_sprite()
 {
     FieldObj::show_sprite();
+
     if (body != NULL && body->active)
     {
         body->show_sprite();

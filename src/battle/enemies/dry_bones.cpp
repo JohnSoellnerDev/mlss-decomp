@@ -75,12 +75,10 @@ static void dry_bones_toss_head_approach(Actor *obj)
     }
 
     obj->targetZ = hero->part->homeZ;
-
     obj->arrived = 1;
     obj->motionSpeed = 0x600;
     obj->motionStart = 0;
     start_motion(obj);
-
     sprite_set_action(obj, DRY_BONES_WALKS, SAME_SPRITE, 0);
     obj->state = dry_bones_toss_head_aim;
 }
@@ -99,6 +97,7 @@ static void dry_bones_toss_head_release(Actor *obj)
         child = actor_spawn(obj->part, headSprite, obj->baseX / ONE_PIXEL - 10, obj->baseY / ONE_PIXEL,
                             obj->baseZ / ONE_PIXEL + 13, spr->flipX, 1);
         obj->child = child;
+
         child->shadow = 1;
         child->hitOnce = obj->hitOnce;
         child->skipHurt = obj->skipHurt;
@@ -115,7 +114,6 @@ static void dry_bones_toss_head_release(Actor *obj)
         child->work[1] = obj->work[1];
         child->work[2] = obj->work[2];
         child->work[3] = obj->work[3];
-
         child->target = obj->target;
 
         /* The head is thrown so that it stops at its target and comes back. */
@@ -128,7 +126,6 @@ static void dry_bones_toss_head_release(Actor *obj)
         child->dx = obj->work[TOSS_SPEED];
         s32 divisor = child->dx + distance * 8;
         child->dy = DIV(-child->dx * child->dx + divisor / 2, divisor);
-
         play_sound(SE_THROW_RELEASE, -1);
 
         sprite_set_action(obj, DRY_BONES_HEADLESS, SAME_SPRITE, 0);
@@ -214,7 +211,6 @@ static void thrown_head_wait(Actor *obj)
         obj->targetX = part->body.baseX - 10 * ONE_PIXEL;
         obj->targetY = part->body.baseY;
         obj->targetZ = part->body.baseZ + 13 * ONE_PIXEL;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x400;
         obj->motionStart = 0;
@@ -242,7 +238,6 @@ static void dry_bones_toss_head_aim(Actor *obj)
         obj->timer = obj->work[TOSS_DELAY];
         actor_play_timed(obj, DRY_BONES_AIMS_AT_MARIO + PART_ID_MARIO - target->part->id, 0);
         obj->savedState = dry_bones_toss_head_swing;
-
         play_sound(SE_LIFT_OFF, -1);
     }
 }
@@ -255,6 +250,7 @@ static void dry_bones_toss_head_swing(Actor *obj)
         sprite_set_action(obj, DRY_BONES_THROWS_AT_MARIO, SAME_SPRITE, 0);
     if (target->part->id == PART_ID_LUIGI)
         sprite_set_action(obj, DRY_BONES_THROWS_AT_LUIGI, SAME_SPRITE, 0);
+
     obj->state = dry_bones_toss_head_release;
 }
 

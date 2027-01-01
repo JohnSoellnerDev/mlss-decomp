@@ -24,7 +24,6 @@ u8 cond_obj_in_area_bro_in_view(Room *room, ScriptWatch *watch)
         return 0;
 
     box = &watch->boxes[1];
-
     u8 active;
 
     if (box->entry < 0)
@@ -61,7 +60,6 @@ u8 cond_obj_in_area_bro_in_view_z(Room *room, ScriptWatch *watch)
         return 0;
 
     box = &watch->boxes[1];
-
     u8 active;
 
     if (box->entry < 0)
@@ -102,6 +100,7 @@ bool cond_obj_touched(Room *room, ScriptWatch *watch)
 
     if (obj->touchedIndex == index)
         return true;
+
     return false;
 }
 
@@ -220,7 +219,6 @@ u8 cond_bro_in_area(Room *room, ScriptWatch *watch)
     }
 
     obj = *(room->entries + index);
-
     return obj_is_in_area(box->box, obj, ANY_HEIGHT, 0);
 }
 
@@ -253,7 +251,6 @@ u8 cond_bro_in_area_z(Room *room, ScriptWatch *watch)
     }
 
     bro = *(room->entries + index);
-
     return obj_is_in_area(box->box, bro, box->box[BOX_ABOVE], box->box[BOX_BELOW]);
 }
 
@@ -293,48 +290,55 @@ bool cond_bro_faces_obj(Room *room, ScriptWatch *watch)
     bro = *(room->entries + index);
 
     angle = vector_angle(obj->posX - bro->posX, obj->posY - bro->posY);
-
     octant = angle >> 13;
     switch (octant)
     {
     case DIR8_UP:
         if (bro->dir < DIR8_RIGHT || bro->dir > DIR8_LEFT)
             return true;
+
         break;
 
     case DIR8_UP_RIGHT:
         if (bro->dir <= DIR8_RIGHT)
             return true;
+
         break;
 
     case DIR8_RIGHT:
         if (bro->dir != DIR8_UP && bro->dir <= DIR8_DOWN_RIGHT)
             return true;
+
         break;
 
     case DIR8_DOWN_RIGHT:
         if (bro->dir >= DIR8_RIGHT && bro->dir <= DIR8_DOWN)
             return true;
+
         break;
 
     case DIR8_DOWN:
         if (bro->dir >= DIR8_DOWN_RIGHT && bro->dir <= DIR8_DOWN_LEFT)
             return true;
+
         break;
 
     case DIR8_DOWN_LEFT:
         if (bro->dir >= DIR8_DOWN && bro->dir <= DIR8_LEFT)
             return true;
+
         break;
 
     case DIR8_LEFT:
         if (bro->dir >= DIR8_DOWN_LEFT)
             return true;
+
         break;
 
     case DIR8_UP_LEFT:
         if (bro->dir >= DIR8_LEFT || bro->dir == DIR8_UP)
             return true;
+
         break;
     }
 
@@ -371,7 +375,6 @@ u8 cond_bro_near(Room *room, ScriptWatch *watch)
     }
 
     bro = *(room->entries + index);
-
     return obj_reaches(box->box, obj, bro, ANY_HEIGHT, ANY_HEIGHT);
 }
 
@@ -455,9 +458,11 @@ bool Room::find_able_bro(u8 *chosen)
 
         if (leader == LEADER_MARIO)
             other++;
+
         bro = *other;
         if (!(bro->active & bro->meetsEnemies))
             return false;
+
         *chosen = leader == LEADER_MARIO;
     }
     else
@@ -479,14 +484,17 @@ bool obj_is_in_area(s16 *area, FieldObj *obj, s16 above, s16 below)
         return false;
     if (x > area[BOX_RIGHT])
         return false;
+
     if (y < area[BOX_TOP])
         return false;
     if (y > area[BOX_BOTTOM])
         return false;
+
     if (z < below)
         return false;
     if (z > above)
         return false;
+
     return true;
 }
 
@@ -520,7 +528,6 @@ u8 cond_bro_near_z(Room *room, ScriptWatch *watch)
     }
 
     bro = *(room->entries + index);
-
     return obj_reaches(box->box, obj, bro, box->box[BOX_ABOVE], box->box[BOX_BELOW]);
 }
 
@@ -554,7 +561,6 @@ u8 cond_bro_in_view(Room *room, ScriptWatch *watch)
     }
 
     bro = *(room->entries + index);
-
     return obj_sees(box->box, obj, bro, ANY_HEIGHT, ANY_HEIGHT);
 }
 
@@ -588,7 +594,6 @@ u8 cond_bro_in_view_z(Room *room, ScriptWatch *watch)
     }
 
     bro = *(room->entries + index);
-
     return obj_sees(box->box, obj, bro, box->box[BOX_ABOVE], box->box[BOX_BELOW]);
 }
 
@@ -597,6 +602,7 @@ bool cond_obj_not_stuck(Room *room, ScriptWatch *watch)
 {
     if (watch->obj->ai.bit2 & watch->obj->ai.bit3)
         return false;
+
     return true;
 }
 
@@ -604,5 +610,6 @@ bool cond_obj_ready(Room *room, ScriptWatch *watch)
 {
     if (watch->obj->ai.ready)
         return true;
+
     return false;
 }

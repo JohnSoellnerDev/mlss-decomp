@@ -65,19 +65,21 @@ u32 item_use_start(Actor *self)
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
     luigi->target = target;
+
     mario->target = target;
     mario->attack = luigi->attack = self->attack;
     target->savedState = NULL;
     luigi->savedState = NULL;
     mario->savedState = NULL;
+
     target->motionSpeed = 0x100;
     luigi->motionSpeed = 0x100;
     mario->motionSpeed = 0x100;
     self->state = item_use_bros_go_home;
+
     luigi->pos.count = 0;
     mario->pos.count = 0;
     heroes_draw_in_front(target);
-
     return 1;
 }
 
@@ -89,18 +91,14 @@ static void item_use_bros_go_home(Actor *self)
     if (mario->side == SIDE_HERO)
     {
         HERO_GO_HOME(mario, 0x200);
-
         HERO_WALK(mario);
-
         mario->walk_to_end();
     }
 
     if (luigi->side == SIDE_HERO)
     {
         HERO_GO_HOME(luigi, 0x200);
-
         HERO_WALK(luigi);
-
         luigi->walk_to_end();
     }
 
@@ -110,7 +108,6 @@ static void item_use_bros_go_home(Actor *self)
 static void item_use_get_ready(Actor *self)
 {
     self->path_start(8);
-
     self->state = item_use_choose;
 }
 
@@ -120,6 +117,7 @@ static void item_use_choose(Actor *self)
     const ItemEntry *item;
 
     path_advance_flagged(self);
+
     if (self->arrived)
     {
         item = gWorld->usedItem;
@@ -200,6 +198,7 @@ static void item_throw_food(Actor *self)
         case 14:
             play_sound(SE_ITEM_THROWN, -1);
             break;
+
         default:
             play_sound(SE_ITEM_THROWN, -1);
             break;
@@ -218,7 +217,6 @@ static void item_throw_food(Actor *self)
             }
 
             target = (self == mario) ? luigi : mario;
-
             item_open_mouth(target, mario);
         }
         else if (self == target)
@@ -250,7 +248,6 @@ static void item_throw_food(Actor *self)
 
         target = self;
         target->path_start(8);
-
         self->state = item_throw_food_fly;
     }
 }
@@ -262,9 +259,11 @@ static void item_throw_food_fly(Actor *self)
     s32 order;
 
     path_advance_flagged(self);
+
     if (self->arrived)
     {
         order = 0;
+
         for (food = self->child; food != NULL; food = food->child)
         {
             eater = food->target;
@@ -301,8 +300,8 @@ static void item_food_arrive(Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     target = self->target;
-
     path_step(self);
+
     if (self->arrived)
     {
         switch (gWorld->usedItem->icon)
@@ -311,6 +310,7 @@ static void item_food_arrive(Actor *self)
         case 14:
             play_sound(SE_ITEM_CAUGHT, -1);
             break;
+
         default:
             play_sound(SE_ITEM_CAUGHT, -1);
             break;
@@ -352,9 +352,9 @@ static void item_take_effect(Actor *self)
             case ITEM_KIND_HEAL_HP:
             case ITEM_KIND_HEAL_BP:
             case ITEM_KIND_HEAL_HP_BP:
-
                 if (target->part->id == PART_ID_MARIO)
                     play_sound(SE_MARIO_THANKS, -1);
+
                 if (target->part->id == PART_ID_LUIGI)
                 {
                     play_sound(SE_LUIGI_THANKS, -1);
@@ -373,9 +373,9 @@ static void item_take_effect(Actor *self)
                 break;
 
             case ITEM_KIND_CURE:
-
                 if (target->part->id == PART_ID_MARIO)
                     play_sound(SE_MARIO_THANKS, -1);
+
                 if (target->part->id == PART_ID_LUIGI)
                 {
                     play_sound(SE_LUIGI_THANKS, -1);
@@ -476,7 +476,6 @@ static void item_end(Actor *self)
     if (target->sprite->animDone)
     {
         HERO_PLAY(target, REST_ACTION, OWN_SPRITE, ANIM_LOOP);
-
         actor_release(self);
     }
 }
@@ -496,7 +495,6 @@ static void revive_jump_to_bro(Actor *self)
     path_set_end(self, target == mario ? 54 : 40, target == mario ? 92 : 124, 0, 0x100);
     path_set_jump(self, 4 * ONE_PIXEL, 40);
     play_sound(SE_BRO_JUMP, -1);
-
     self->state = revive_land;
 }
 
@@ -520,7 +518,6 @@ static void revive_land(Actor *self)
         self->pos.z = target->pos.z;
         self->timer = 24;
         play_sound(SE_TAKE_HOLD, -1);
-
         self->state = revive_show_mushroom;
     }
 }
@@ -561,9 +558,7 @@ static void revive_give_mushroom(Actor *self)
         sprite_set_action(self->target, REVIVE_OPEN_MOUTH,
                           self == mario ? SPRITE_LUIGI_REVIVE : SPRITE_MARIO_REVIVE, 0);
         self->target->sprite->endMode = ANIM_HOLD_LAST;
-
         sprite_set_action(self->child, MUSHROOM_DROP, SPRITE_MUSHROOM, 0);
-
         self->child->state = revive_mushroom_eaten;
         self->state = revive_jump_home;
     }
@@ -593,7 +588,6 @@ static void revive_jump_home(Actor *self)
         self->baseY = self->pos.y;
         path_set_end(self, self == mario ? 54 : 40, self == mario ? 92 : 124, 0, 0x100);
         path_set_jump(self, 4 * ONE_PIXEL, 40);
-
         self->state = revive_jump_home_wait;
     }
 }
@@ -617,13 +611,13 @@ static void revive_mushroom_eaten(Actor *self)
         effect_spawn_at(gItemEffects[gWorld->lastPick[LIST_ITEMS][~gWorld->active->id]],
                         target->pos.x / ONE_PIXEL, target->pos.y / ONE_PIXEL + 2,
                         target->pos.z / ONE_PIXEL - 2, target);
+
         sprite_set_action(target, REVIVE_SWALLOW, target == mario ? SPRITE_MARIO_REVIVE : SPRITE_LUIGI_REVIVE,
                           0);
         target->sprite->endMode = ANIM_HOLD_LAST;
 
         actor_release(self);
         target->timer = 24;
-
         target->state = revive_stand_up;
     }
 }
@@ -663,9 +657,9 @@ static void revive_stand_up(Actor *self)
     homeX = part->homeX;
     homeY = part->homeY;
     homeZ = part->homeZ;
+
     place_part_in_slot(part->slot, part->id, self->baseX / ONE_PIXEL, self->baseY / ONE_PIXEL,
                        self->baseZ / ONE_PIXEL, 0, 1);
-
     part->homeX = homeX;
     part->homeY = homeY;
     part->homeZ = homeZ;
@@ -675,21 +669,19 @@ static void revive_stand_up(Actor *self)
     play_sound(SE_BRO_JUMP, -1);
     sprite_set_action(self, HERO_JUMP, OWN_SPRITE, 0);
     self->sprite->endMode = ANIM_HOLD_LAST;
-
     path_set_end(self, self == mario ? 54 : 40, self == mario ? 92 : 124, 0, 0x100);
     path_set_jump(self, 3 * ONE_PIXEL, 32);
-
     self->state = revive_bro_jump;
 }
 
 static void revive_bro_jump(Actor *self)
 {
     path_step(self);
+
     if (self->baseZ >= self->pos.z)
     {
         sprite_set_action(self, HERO_FALL, OWN_SPRITE, 0);
         self->sprite->endMode = ANIM_HOLD_LAST;
-
         self->state = revive_bro_land;
     }
 }
@@ -702,7 +694,6 @@ static void revive_bro_land(Actor *self)
     {
         sprite_set_action(self, HERO_STAND, self == mario ? SPRITE_MARIO_WIN : SPRITE_LUIGI_WIN, 0);
         self->sprite->endMode = ANIM_LOOP;
-
         self->timer = 60;
         self->state = revive_cheer;
     }
@@ -735,7 +726,6 @@ static void revive_cheer_mario(Actor *self)
         play_sound(SE_MARIO_HERE, -1);
         sprite_set_action(mario, KO_WINK, SPRITE_MARIO_KO, 0);
         mario->sprite->endMode = ANIM_HOLD_LAST;
-
         self->state = revive_cheer_luigi;
     }
 }
@@ -747,7 +737,6 @@ static void revive_cheer_luigi(Actor *self)
     play_sound(SE_LUIGI_REVIVED, -1);
     sprite_set_action(luigi, KO_WINK, SPRITE_LUIGI_KO, 0);
     luigi->sprite->endMode = ANIM_HOLD_LAST;
-
     self->state = revive_cheer_end;
 }
 
@@ -782,7 +771,6 @@ static void item_open_drink(Actor *self)
     marker = actor_spawn_child(self, 0, NULL);
     sprite_set_action(marker, DRINK_DRIP, SPRITE_DRINK, 0);
     marker->shadow = 1;
-
     self->state = item_pour_drink;
 }
 
@@ -850,7 +838,6 @@ static void item_pour_drink(Actor *self)
             }
 
             item_open_mouth(target, mario);
-
             sprite_set_action(tail, DRINK_POUR_OVER, SAME_SPRITE, 0);
             self->path_start(8);
         }
@@ -864,13 +851,13 @@ static void item_throw_drink(Actor *self)
     Actor *food;
 
     path_advance_flagged(self);
+
     if (self->arrived)
     {
         Actor *last = self->child;
 
         while (last->child != NULL)
             last = last->child;
-
         actor_release(last);
         play_sound(SE_TAKE_HOLD, -1);
 
@@ -910,6 +897,7 @@ static void item_drink_arrive(Actor *self)
     Actor *target = self->target;
 
     path_step(self);
+
     if (self->step_reached_at(parabola_top(self->dhStep, self->ground)) && IN_PLAY(self))
     {
         sprite_set_action(self, ITEM_PICTURE_DROP_FALLS, SAME_SPRITE, 0);

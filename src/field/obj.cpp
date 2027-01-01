@@ -89,6 +89,7 @@ FieldObj::FieldObj(s32 def, u32 index)
     active = 1;
     type = FIELD_OBJ_CHAR;
     visible = 1;
+
     climbsInAir = 0;
     passesHardFloor = 1;
     passesLedges = 1;
@@ -100,6 +101,7 @@ FieldObj::FieldObj(s32 def, u32 index)
     state = OBJ_STATE_TURN_WALK;
     depthLayer = DEPTH_LAYER_USUAL;
     hasTileMap = 1;
+
     dirMode = 0;
     cellX = -1;
     cellY = -1;
@@ -112,7 +114,6 @@ FieldObj::FieldObj(s32 def, u32 index)
     savedGravity = -1;
 
     set_speeds(2 * ONE_PIXEL, 2 * ONE_PIXEL, DEFAULT_JUMP_SPEED, DEFAULT_GRAVITY);
-
     if (def != -1)
         obj_load_def(def, index, this);
 }
@@ -126,6 +127,7 @@ void FieldObj::store_previous()
     {
         CpuCopy32(this, &prev, sizeof(FieldObjPose));
         moved = prev.posX != posX;
+
         if (prev.posY != posY)
             moved |= OBJ_MOVED_Y;
         if (prev.posZ != posZ)
@@ -165,6 +167,7 @@ void FieldObj::jump_to_height(s32 height, s32 gravity, s32 airSpeed)
         /* Add up the speeds of a fall from rest until it covers the height, then take off the
            part of the last frame that overshoots it. */
         height *= ONE_PIXEL;
+
         speed = 0;
         fallen = 0;
         do
@@ -240,9 +243,9 @@ void FieldObj::step_jump()
         else if (posZ + zOffset <= jumpStartZ)
         {
             reset_jump();
-
             if (posZ + zOffset < 0)
                 zOffset = -posZ;
+
             return;
         }
 
@@ -313,8 +316,8 @@ void FieldObj::create_sprite(const u16 *kinds, const u16 *extras, PaletteFader *
     if (spriteKind == BRO_SPRITE_MARIO || spriteKind == BRO_SPRITE_LUIGI ||
         spriteKind == BRO_SPRITE_MINI_MARIO)
         isBro = true;
-    defaultSprite = isBro;
 
+    defaultSprite = isBro;
     paletteAnimStarted = 0;
     entry = &gSpriteTables[sprite->bank][sprite->spriteId];
     dirMode = entry->dirMode;
@@ -346,6 +349,7 @@ void FieldObj::create_sprite(const u16 *kinds, const u16 *extras, PaletteFader *
     sprite_set_anim(sprite, anim, -1, NULL, 0);
     if (frame != -1)
         sprite_set_anim(sprite, anim, frame, NULL, 0);
+
     if (sprite->tileJob != NULL)
     {
         s32 width = read_packed_length(sprite->tileJob->src) >> 5;
@@ -360,7 +364,6 @@ void FieldObj::create_sprite(const u16 *kinds, const u16 *extras, PaletteFader *
     {
         sprite->prio0 = spriteSave.prio0;
         sprite->prio1 = spriteSave.prio1;
-
         sprite->endMode = spriteSave.mode;
         sprite->animDone = spriteSave.animDone;
         sprite->hold = spriteSave.hold;
@@ -398,11 +401,11 @@ void FieldObj::load_sprite()
 {
     /* Mario, Luigi or mini Mario as they stand, walk and jump */
     bool isBro = false;
+
     if (spriteKind == BRO_SPRITE_MARIO || spriteKind == BRO_SPRITE_LUIGI ||
         spriteKind == BRO_SPRITE_MINI_MARIO)
         isBro = true;
     defaultSprite = isBro;
-
     sprite_change(sprite, 0, spriteKind, hasTileMap != 0, -1, -1, -1, spriteExtra);
 }
 
@@ -420,7 +423,6 @@ void FieldObj::restart_anim(u8 mode, s32 anim, s32 flip)
     }
 
     entry = &gSpriteTables[sprite->bank][sprite->spriteId];
-
     dirMode = entry->dirMode;
     allDirsDrawn = entry->allDirsDrawn;
     attr = gFrameAttrTable[dirMode * 16 + allDirsDrawn * 8 + dir];
@@ -431,6 +433,7 @@ void FieldObj::restart_anim(u8 mode, s32 anim, s32 flip)
         flip = attr >> 7;
 
     sprite_set_anim(sprite, anim, mode == 1 ? -1 : 0, NULL, 0);
+
     if (mode == 1 && sprite->tileJob != NULL)
     {
         s32 width = read_packed_length(sprite->tileJob->src) / 32;
@@ -471,6 +474,7 @@ void FieldObj::save_sprite()
     spriteSave.mode = sprite->endMode;
     spriteSave.animDone = sprite->animDone;
     spriteSave.hold = sprite->hold;
+
     spriteSave.anim = sprite->anim;
     spriteSave.frame = sprite->frame;
     spriteSave.frameTime = sprite->frameTime;
@@ -513,12 +517,12 @@ void FieldObj::refresh_motion(u32 force)
                 reload = 1;
             if (state == OBJ_STATE_STILL)
                 still = 1;
+
             break;
 
         case OBJ_STATE_WALK:
         case OBJ_STATE_TURN_WALK:
         case OBJ_STATE_TURN_STILL:
-
             if (action != prev.action)
                 reload = 1;
             else if (dir != prev.dir)
@@ -528,6 +532,7 @@ void FieldObj::refresh_motion(u32 force)
                 still = 1;
             else if (state == OBJ_STATE_TURN_STILL)
                 still = 1;
+
             break;
         }
 
@@ -585,6 +590,7 @@ void FieldObj::place_sprite(s16 camX, s16 camY, FieldObj **objs)
     screenY = (posY - posZ) / ONE_PIXEL - camY - gMovementModeYOffsetTable[shadowKind];
     spriteX = screenX + spriteOfsX;
     spriteY = screenY - zOffset / ONE_PIXEL + gMovementModeYOffsetTable[shadowKind] + 1 + spriteOfsY;
+
     sprite->x = spriteX;
     sprite->y = spriteY;
     sprite->depth = (depthLayer << 12) | (0x800 - posY / ONE_PIXEL);
@@ -605,6 +611,7 @@ void FieldObj::place_sprite(s16 camX, s16 camY, FieldObj **objs)
 
     if (type == FIELD_OBJ_BLOCK && ((Block *)this)->fromMap)
         return;
+
     if (alwaysOnScreen || (spriteX >= -16 - spriteWidth && spriteX <= spriteWidth + SCREEN_WIDTH + 16 &&
                            spriteY <= spriteHeight + SCREEN_HEIGHT + 48 &&
                            (screenY <= spriteY || screenY >= -16 - spriteHeight)))
@@ -631,6 +638,7 @@ void FieldObj::place_sprite(s16 camX, s16 camY, FieldObj **objs)
     {
         if (paletteSlot != NO_PALETTE_SLOT)
             paletteFader->anim_pause(paletteSlot);
+
         shadow = 0;
         sprite_delist(sprite);
     }
@@ -656,6 +664,7 @@ void FieldObj::update_priority()
         return;
     if (disabled)
         return;
+
     if (!updateLevels && posX == prev.posX && posY == prev.posY && posZ == prev.posZ &&
         zOffset == prev.zOffset)
     {
@@ -671,6 +680,7 @@ void FieldObj::update_priority()
         s32 frontY = posY / ONE_PIXEL;
 
         last = (centreX + ((width >> 1) - 1)) / 16;
+
         lastY = (frontY - depth) / 16;
         for (y = frontY / 16; y >= lastY; y--)
         {
@@ -725,9 +735,9 @@ void FieldObj::update_priority()
         }
 
         shadowPriority = upper;
-
         y = posY / ONE_CELL;
         last = (posY - zOffset) / ONE_CELL - 1;
+
         for (;;)
         {
             y--;
@@ -737,6 +747,7 @@ void FieldObj::update_priority()
                 lower = tilePrio;
             if (y <= last)
                 break;
+
             if (upper > tilePrio)
                 upper = tilePrio;
         }
@@ -746,6 +757,7 @@ void FieldObj::update_priority()
     sprite->prio1 = upper > 0 ? upper : 2;
     if (shadowPriority < sprite->prio1)
         shadowPriority = sprite->prio1;
+
     updateLevels = 0;
 }
 
@@ -780,6 +792,7 @@ OamNode *FieldObj::emit_shadow(OamNode *node, FieldObj **list)
 
             if (shadowKind == SHADOW_LARGE)
                 shadow += SHADOW_PIC_LARGE - SHADOW_PIC_SMALL;
+
             break;
 
         case SHADOW_SMALL_FIXED:
@@ -816,6 +829,7 @@ OamNode *FieldObj::emit_shadow(OamNode *node, FieldObj **list)
                     prio = below->prio0;
                 if (prio > below->prio1)
                     prio = below->prio1;
+
                 node->key = below->oamNodes->key - 1;
             }
             else
@@ -851,7 +865,6 @@ void FieldObj::load_boxes()
         tileBoxWidth = ((((row[2] >> 2) << 1) & 0x3F) + 2) * ONE_PIXEL;
         tileBoxHeight = ((((row[2] << 4) | (row[3] >> 4)) & 0x3F) + 1) * ONE_PIXEL;
         tileBoxDepth = ((((row[3] << 2) | (row[4] >> 6)) & 0x3F) + 1) * ONE_PIXEL;
-
         boxOfsY = (row[4] & 0x3F) * ONE_PIXEL;
         spriteWidth = (((row[5] >> 3) << 1) & 0x3F) + 2;
         spriteHeight = (((row[5] << 3) | (row[6] >> 5)) & 0x3F) + 1;
@@ -955,7 +968,6 @@ void FieldObj::ride_platform(FieldObj **list)
     posY += platform->posY - platform->prev.posY;
     posZ = platform->posZ;
     zOffset = platform->zOffset + platform->boxHeight;
-
     objWidth = boxWidth;
     platformWidth = platform->boxWidth;
 
@@ -1010,7 +1022,6 @@ void FieldObj::resolve_contacts(FieldObj **list, s32 count, u8 buried)
     objLeft = posX - (boxWidth >> 1);
     objPosY = posY;
     objBottom = posZ;
-
     if (zOffset > 0 || (zOffset < 0 && prev.zOffset < 0))
         objBottom += zOffset;
 
@@ -1068,8 +1079,8 @@ void FieldObj::resolve_contacts(FieldObj **list, s32 count, u8 buried)
             otherFront = other->posY + otherOfsY;
             objOfsY = boxOfsY;
             objDepth = boxDepth;
-            objFront = objPosY + objOfsY;
 
+            objFront = objPosY + objOfsY;
             if (otherFront > objFront)
                 overlapY = objFront - (otherFront - otherDepth);
             else
@@ -1079,12 +1090,11 @@ void FieldObj::resolve_contacts(FieldObj **list, s32 count, u8 buried)
                 break;
 
             s32 bottom = objBottom;
-
             s32 z = other->posZ;
             if (other->zOffset > 0 || (other->zOffset < 0 && other->prev.zOffset < 0))
                 z += other->zOffset;
-            otherBottom = z;
 
+            otherBottom = z;
             if (otherBottom <= bottom)
                 overlapZ = otherBottom + other->boxHeight - bottom;
             else
@@ -1273,6 +1283,7 @@ void FieldObj::resolve_contacts(FieldObj **list, s32 count, u8 buried)
                 other->objContact |= otherContact;
                 if (touchedIndex == -1)
                     touchedIndex = other->index;
+
                 other->touchedObj = 1;
             }
         }
@@ -1348,10 +1359,11 @@ u8 FieldObj::stop_at_tiles()
 
                 if (!floats)
                     bottom += zOffset;
+
                 top = bottom + height;
                 hitTile = NULL;
-
                 s32 dir2 = dir >> 13;
+
                 if (dir & 0x3FFF)
                     dir2 |= 1;
                 dir = dir2;
@@ -1359,6 +1371,7 @@ u8 FieldObj::stop_at_tiles()
                 for (pass = 0; pass < 2; pass++)
                 {
                     steps = gDirStepLists[dir];
+
                     for (;;)
                     {
                         stopX = posX;
@@ -1384,6 +1397,7 @@ u8 FieldObj::stop_at_tiles()
 
                             i = prevLeft / ONE_CELL;
                             row = prevBack / ONE_CELL - pass;
+
                             last = (prevRight - 1) / ONE_CELL;
                             for (; i <= last; i++)
                             {
@@ -1432,7 +1446,6 @@ u8 FieldObj::stop_at_tiles()
                                             stopped |= STOPPED_Y;
                                             hitTile = tile;
                                             tileSides |= OBJ_SIDE_UP;
-
                                             break;
                                         }
                                     }
@@ -1569,7 +1582,6 @@ u8 FieldObj::stop_at_tiles()
                                             stopped |= STOPPED_Y;
                                             hitTile = tile;
                                             tileSides |= OBJ_SIDE_UP;
-
                                             break;
                                         }
                                     }
@@ -1643,6 +1655,7 @@ u8 FieldObj::stop_at_tiles()
                                     }
                                 }
                             }
+
                             break;
                         }
 
@@ -1659,6 +1672,7 @@ u8 FieldObj::stop_at_tiles()
 
                             i = prevLeft / ONE_CELL;
                             row = (prevFront - 1) / ONE_CELL + pass;
+
                             last = (prevRight - 1) / ONE_CELL;
                             for (; i <= last; i++)
                             {
@@ -1707,7 +1721,6 @@ u8 FieldObj::stop_at_tiles()
                                             stopped |= STOPPED_Y;
                                             hitTile = tile;
                                             tileSides |= OBJ_SIDE_DOWN;
-
                                             break;
                                         }
                                     }
@@ -1841,7 +1854,6 @@ u8 FieldObj::stop_at_tiles()
                                             stopped |= STOPPED_Y;
                                             hitTile = tile;
                                             tileSides |= OBJ_SIDE_DOWN;
-
                                             break;
                                         }
                                     }
@@ -1912,6 +1924,7 @@ u8 FieldObj::stop_at_tiles()
                                     }
                                 }
                             }
+
                             break;
                         }
 
@@ -1975,7 +1988,6 @@ u8 FieldObj::stop_at_tiles()
                                             stopped |= STOPPED_X;
                                             hitTile = tile;
                                             tileSides |= OBJ_SIDE_LEFT;
-
                                             break;
                                         }
                                     }
@@ -2112,7 +2124,6 @@ u8 FieldObj::stop_at_tiles()
                                             stopped |= STOPPED_X;
                                             hitTile = tile;
                                             tileSides |= OBJ_SIDE_LEFT;
-
                                             break;
                                         }
                                     }
@@ -2185,6 +2196,7 @@ u8 FieldObj::stop_at_tiles()
                                     }
                                 }
                             }
+
                             break;
                         }
 
@@ -2248,7 +2260,6 @@ u8 FieldObj::stop_at_tiles()
                                             stopped |= STOPPED_X;
                                             hitTile = tile;
                                             tileSides |= OBJ_SIDE_RIGHT;
-
                                             break;
                                         }
                                     }
@@ -2384,7 +2395,6 @@ u8 FieldObj::stop_at_tiles()
                                             stopped |= STOPPED_X;
                                             hitTile = tile;
                                             tileSides |= OBJ_SIDE_RIGHT;
-
                                             break;
                                         }
                                     }
@@ -2456,6 +2466,7 @@ u8 FieldObj::stop_at_tiles()
                                     }
                                 }
                             }
+
                             break;
                         }
 
@@ -2518,6 +2529,7 @@ u8 FieldObj::stop_at_tiles()
                                     }
                                 }
                             }
+
                             break;
                         }
 
@@ -2580,6 +2592,7 @@ u8 FieldObj::stop_at_tiles()
                                     }
                                 }
                             }
+
                             break;
                         }
 
@@ -2642,6 +2655,7 @@ u8 FieldObj::stop_at_tiles()
                                     }
                                 }
                             }
+
                             break;
                         }
 
@@ -2704,6 +2718,7 @@ u8 FieldObj::stop_at_tiles()
                                     }
                                 }
                             }
+
                             break;
                         }
                         }
@@ -2791,6 +2806,7 @@ void FieldObj::settle_on_tiles(u8 cellStep)
     {
         if (!active || disabled)
             return;
+
         if (airborne && !climbsInAir)
         {
             bool withSlopes = false;
@@ -2802,11 +2818,10 @@ void FieldObj::settle_on_tiles(u8 cellStep)
             {
                 this->tile = map->map_tile_heights(posX, posY, &floor, &blockBottom, &blockTop, withSlopes,
                                                    stoppedByTiles);
-
                 s32 overBlock = false;
-
                 if (blockTop != NO_HEIGHT && posZ + zOffset >= blockTop)
                     overBlock = true;
+
                 onUpperFloor = overBlock;
                 cellX = posX;
                 cellY = posY;
@@ -2886,7 +2901,6 @@ void FieldObj::settle_on_tiles(u8 cellStep)
         }
 
         /* the left edge */
-
         probeX = floorX - (floorBoxWidth >> 1);
         probeY = floorY;
         tile = map->map_tile_heights(probeX, probeY, &floor, &blockBottom, &blockTop,
@@ -2901,6 +2915,7 @@ void FieldObj::settle_on_tiles(u8 cellStep)
             floorY = probeY;
             floorTile = tile;
             floorProbe = AT_LEFT;
+
             if (tile->floorSlope >= TILE_RISES_RIGHT)
                 floorLimit = bestFloor + ONE_CELL;
         }
@@ -2917,13 +2932,13 @@ void FieldObj::settle_on_tiles(u8 cellStep)
                 topY = probeY;
                 topTile = tile;
                 topProbe = AT_LEFT;
+
                 if (tile->blockShape - TILE_RISES_RIGHT <= 2)
                     topLimit = bestTop + ONE_CELL;
             }
         }
 
         /* the right edge */
-
         probeX = posX + ((floorBoxWidth >> 1) - ONE_PIXEL);
         probeY = posY;
         tile = map->map_tile_heights(probeX, probeY, &floor, &blockBottom, &blockTop,
@@ -2938,6 +2953,7 @@ void FieldObj::settle_on_tiles(u8 cellStep)
             floorY = probeY;
             floorTile = tile;
             floorProbe = AT_RIGHT;
+
             if (tile->floorSlope >= TILE_RISES_RIGHT)
                 floorLimit = bestFloor + ONE_CELL;
         }
@@ -2954,6 +2970,7 @@ void FieldObj::settle_on_tiles(u8 cellStep)
                 topY = probeY;
                 topTile = tile;
                 topProbe = AT_RIGHT;
+
                 if (tile->blockShape - TILE_RISES_RIGHT <= 2)
                     topLimit = bestTop + ONE_CELL;
             }
@@ -3028,7 +3045,6 @@ void FieldObj::settle_on_tiles(u8 cellStep)
         /* the back right corner; of two corners on the same layers the left one goes first, except on a
          * slope to the left */
         rightLayers = 0;
-
         probeX = posX + ((floorBoxWidth >> 1) - ONE_PIXEL);
         probeY = posY - (floorBoxDepth - ONE_PIXEL);
         tile = map->map_tile_heights(probeX, probeY, &floor, &blockBottom, &blockTop,
@@ -3158,6 +3174,7 @@ void FieldObj::settle_on_tiles(u8 cellStep)
                                               &blockTop, topProbe, stoppedByTiles);
                         bestTop = blockTop;
                     }
+
                     break;
 
                 case AT_RIGHT:
@@ -3172,6 +3189,7 @@ void FieldObj::settle_on_tiles(u8 cellStep)
                                               &blockBottom, &blockTop, true, stoppedByTiles);
                         bestTop = blockTop;
                     }
+
                     break;
 
                 case AT_BACK_LEFT:
@@ -3266,9 +3284,9 @@ void FieldObj::settle_on_tiles(u8 cellStep)
             {
                 aboveFloor = 0;
             }
+
             zOffset = aboveFloor;
             posZ = bestTop;
-
             onUpperFloor = 1;
             obj_set_tile(this, topX, topY, topTile);
         }
@@ -3294,6 +3312,7 @@ void FieldObj::settle_on_tiles(u8 cellStep)
                                               &blockTop, floorProbe, stoppedByTiles);
                         bestFloor = floor;
                     }
+
                     break;
 
                 case AT_RIGHT:
@@ -3308,6 +3327,7 @@ void FieldObj::settle_on_tiles(u8 cellStep)
                                               &blockBottom, &blockTop, true, stoppedByTiles);
                         bestFloor = floor;
                     }
+
                     break;
 
                 case AT_BACK_LEFT:
@@ -3380,8 +3400,10 @@ void FieldObj::settle_on_tiles(u8 cellStep)
             {
                 aboveFloor = 0;
             }
+
             zOffset = aboveFloor;
             posZ = bestFloor;
+
             if (bestFloor + aboveFloor < 0)
             {
                 zOffset = 0;
@@ -3395,6 +3417,7 @@ void FieldObj::settle_on_tiles(u8 cellStep)
         /* What the object touches; a jump that goes on counts its height from the new floor. */
         if (jumpFrame >= 0)
             jumpStartOffset += prev.posZ - posZ;
+
         if (hitCeiling)
             tileContact = TILE_ABOVE;
         else if (zOffset == 0)
@@ -3514,6 +3537,7 @@ void FieldObj::set_speeds(u16 speed, u32 airSpeed, u32 jumpSpeed, u32 gravity)
     this->airSpeed = airSpeed;
     defaultJumpSpeed = jumpSpeed;
     defaultGravity = gravity;
+
     this->jumpSpeed = 0;
     jumpFrame = -1;
     jumpStartZ = -1;
@@ -3534,6 +3558,7 @@ u32 FieldObj::move_angle()
 {
     if (posY == prev.posY && posX == prev.posX)
         return -1;
+
     return arc_tan2(prev.posY - posY, posX - prev.posX);
 }
 
@@ -3702,7 +3727,6 @@ bool FieldObj::tween_rotation(u32 mode, u16 angle, s32 turn, u16 stepOrFrames)
     rotationOffset = 0;
     rotationCount = 0;
     rotationMode = mode;
-
     return true;
 }
 
@@ -3778,11 +3802,8 @@ void FieldObj::set_anim_speed(s8 speed)
 void FieldObj::set_dir(u8 dir)
 {
     this->dir = dir;
-
     heading = dir << 5;
-
     prev.dir = this->dir;
-
     prev.heading = heading;
     sync_facing(0);
 }
@@ -4004,6 +4025,7 @@ bool FieldObj::start_straight_move(s32 kind, s32 relative, s32 x, s32 y, s32 z, 
             groundX = product / SINE_ONE + ((product / (SINE_ONE / 2)) & 1);
             moveStepX = gCosineTable[pitch] * groundX / SINE_ONE +
                         ((gCosineTable[pitch] * groundX / (SINE_ONE / 2)) & 1);
+
             product = gCosineTable[heading] * wideSpeed;
             groundY = product / SINE_ONE + ((product / (SINE_ONE / 2)) & 1);
             moveStepY = -(gCosineTable[pitch] * groundY / SINE_ONE +
@@ -4102,10 +4124,10 @@ bool FieldObj::start_swing_move(u32 kind, u32 relative, s32 pivotX, s32 pivotY, 
     moveTime = 0;
     moveMode = kind;
     this->pivotEntry = pivotEntry;
+
     swing_init(&ai.swing, moveStartX - pivotX, moveStartY - pivotY,
                (!followsFloor && jumpFrame == -1) ? moveStartZ - pivotZ : 0, axisX, axisY, axisZ, scaleX,
                scaleY, scaleZ);
-
     return true;
 }
 
@@ -4136,6 +4158,7 @@ void FieldObj::step_move(FieldObj **entries)
                 {
                     zOffset += moveStepZ;
                 }
+
                 break;
 
             case MOVE_BY_FRAMES:
@@ -4146,6 +4169,7 @@ void FieldObj::step_move(FieldObj **entries)
                 {
                     zOffset = moveStartZ + DIV((moveDestZ - moveStartZ) * moveTime, moveDuration) - prev.posZ;
                 }
+
                 break;
 
             case SWING_BY_SPEED:
@@ -4168,6 +4192,7 @@ void FieldObj::step_move(FieldObj **entries)
                 }
 
                 swing_rotate(&ai.swing, arcPos / HEADING_UNIT, &armX, &armY, &armZ);
+
                 if (pivotEntry >= 0)
                 {
                     pivotX = entries[pivotEntry]->posX;
@@ -4197,6 +4222,7 @@ void FieldObj::step_move(FieldObj **entries)
 
                 if (angle != -1)
                     heading = angle / HEADING_UNIT;
+
                 break;
             }
 
@@ -4268,9 +4294,7 @@ void FieldObj::check_move_end()
             }
 
             speedX = abs(moveStepX);
-
             speedY = abs(moveStepY);
-
             speedZ = abs(moveStepZ);
 
             /* the axis that moves fastest */
@@ -4285,8 +4309,10 @@ void FieldObj::check_move_end()
                 posY = moveDestY;
                 if (!followsFloor && jumpFrame == -1)
                     zOffset = moveDestZ - posZ;
+
                 end_move();
             }
+
             break;
 
         case SWING_BY_SPEED:
@@ -4301,12 +4327,14 @@ void FieldObj::check_move_end()
                 if (arcPos <= arcAngle)
                     end_move();
             }
+
             break;
 
         case MOVE_BY_FRAMES:
         case SWING_BY_FRAMES:
             if (moveTime >= moveDuration)
                 end_move();
+
             break;
         }
 
@@ -4401,7 +4429,6 @@ bool FieldObj::tween_scale_x(u32 mode, u32 relative, s16 value, u16 speed)
 
     scaleXCount = 0;
     scaleXMode = mode;
-
     return true;
 }
 
@@ -4434,7 +4461,6 @@ bool FieldObj::tween_scale_y(u32 mode, u32 relative, s16 value, u16 speed)
 
     scaleYCount = 0;
     scaleYMode = mode;
-
     return true;
 }
 
@@ -4474,7 +4500,6 @@ bool FieldObj::tween_stretch_x(u32 mode, u32 relative, u16 value, u16 speed)
 
     stretchXCount = 0;
     stretchXMode = mode;
-
     return true;
 }
 
@@ -4513,7 +4538,6 @@ bool FieldObj::tween_stretch_y(u32 mode, u32 relative, u16 value, u16 speed)
 
     stretchYCount = 0;
     stretchYMode = mode;
-
     return true;
 }
 
@@ -4529,6 +4553,7 @@ void FieldObj::step_tweens()
         {
             scaleXCount++;
             sprite->scaleX += scaleXStep;
+
             if (scaleXStep > 0)
             {
                 if (sprite->scaleX > scaleXTarget)
@@ -4549,6 +4574,7 @@ void FieldObj::step_tweens()
         {
             scaleYCount++;
             sprite->scaleY += scaleYStep;
+
             if (scaleYStep > 0)
             {
                 if (sprite->scaleY > scaleYTarget)
@@ -4569,6 +4595,7 @@ void FieldObj::step_tweens()
         {
             stretchXCount++;
             sprite->stretchX += stretchXStep;
+
             if (stretchXStep > 0)
             {
                 if (sprite->stretchX > stretchXTarget)
@@ -4590,6 +4617,7 @@ void FieldObj::step_tweens()
         {
             stretchYCount++;
             sprite->stretchY += stretchYStep;
+
             if (stretchYStep > 0)
             {
                 if (sprite->stretchY > stretchYTarget)
@@ -4744,6 +4772,7 @@ void FieldObj::set_state(u8 state)
 {
     prevState = this->state;
     this->state = state;
+
     if (this->state >= OBJ_STATE_TURN_WALK)
     {
         heading = dir << 5;
@@ -4763,6 +4792,7 @@ void FieldObj::undo_override_0()
         state = prevState;
         if (state >= OBJ_STATE_TURN_WALK)
             heading = dir << 5;
+
         stateChanged = 0;
     }
 
@@ -4786,6 +4816,7 @@ void FieldObj::undo_override_1()
         state = prevState;
         if (state >= OBJ_STATE_TURN_WALK)
             heading = dir << 5;
+
         stateChanged = 0;
     }
 
@@ -4827,6 +4858,7 @@ void FieldObj::set_visible(u32 visible)
         return;
 
     this->visible = visible;
+
     if (visible)
     {
         u32 mode = sprite->endMode;

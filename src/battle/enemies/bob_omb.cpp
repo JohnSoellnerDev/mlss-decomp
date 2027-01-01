@@ -72,6 +72,7 @@ static void bob_omb_hop_down(Actor *obj)
     {
         obj->pos.z = 0;
         sprite_set_action(obj, BOB_OMB_WALKS, SAME_SPRITE, 0);
+
         if (obj->dx == BOB_OMB)
         {
             obj->targetX = obj->target->part->homeX + obj->work[DROP_DISTANCE] * ONE_PIXEL;
@@ -105,6 +106,7 @@ static void bob_omb_set_off(Actor *obj)
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
         sprite_set_action(obj, BOB_OMB_RUNS, SAME_SPRITE, 0);
+
         if (obj->dx == BOB_OMB)
         {
             obj->targetX = obj->target->part->homeX;
@@ -128,6 +130,7 @@ static void bob_omb_set_off(Actor *obj)
 
         if (obj->dx == BOB_OMB)
             obj->handlers[CONTACT_HAMMER] = bob_omb_hit_by_hammer;
+
         obj->state = bob_omb_run;
 
         if (obj->dx == BOB_OMB)
@@ -257,6 +260,7 @@ static void bob_omb_arrive(Actor *obj)
             sound_stop_song(SE_ENEMY_RUN);
 
         sprite_set_action(obj, BOB_OMB_WAITS, SAME_SPRITE, 0);
+
         if (obj->dx == BOB_OMB)
             obj->timer = 4;
         else

@@ -88,6 +88,7 @@ void mb_title_cycle_palette(void)
         frame++;
         if (frame > 5)
             frame = 0;
+
         title->paletteFrame = frame;
         CpuCopy16(&gTitleBgPalette[gTitlePaletteOffsets[frame]], &gMb.bgPalette[0x10], 0x20);
         gMb.palRequest |= PAL_REQUEST_BG;
@@ -209,7 +210,6 @@ void mb_title_move_bro(u8 bro)
         value = title->bros[bro].facesRight ^ 1;
         title->bros[bro].facesRight = value;
         vx = -0x100;
-
         if (value)
             vx = 0x100;
     }
@@ -294,12 +294,13 @@ void mb_title_init(void)
     gMb.oamCount = 0;
     gMb.oamTail = 111;
     gMb.dispcnt = DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_OBJ_ON;
+
     gMbGameKind = GAME_CLASSIC;
     mb_game_init();
-
     REG_BG0CNT = gMb.bg0cnt = BGCNT_SCREENBASE(12);
     REG_BG1CNT = gMb.bg1cnt = BGCNT_PRIORITY(1) | BGCNT_SCREENBASE(8) | BGCNT_TXT256x512;
     REG_BG2CNT = gMb.bg2cnt = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(10);
+
     lz77_uncomp_vram(gTitleBgTiles, BG_TILES(0, 0));
     lz77_uncomp_vram(gTitleObjTiles, OBJ_TILES(0));
     lz77_uncomp_vram(gTitleFrameMap, BG_MAP(8));
@@ -311,14 +312,15 @@ void mb_title_init(void)
     CpuCopy16(gTitleObjPalette, gMb.objPalette, sizeof(gMb.objPalette));
     CpuFill16(0, &gMb.bgPalette[0x20], sizeof(gMb.bgPalette) - 0x40);
     gMb.palRequest = PAL_REQUEST_BG | PAL_REQUEST_OBJ;
-
     gMb.scene = mb_heap_alloc(&gMb.heap, sizeof(struct MbTitle));
+
     title = &gMb.scene->title;
     title->timer = 0;
     title->paletteFrame = 0;
     mb_title_init_letters();
     mb_title_init_bros();
     mb_reset_scroll();
+
     gMb.scroll[2].x = 0;
     gMb.scroll[1].x = 0;
     gMb.scroll[1].y = LOGO_START_SCROLL;
@@ -330,6 +332,7 @@ void mb_title_init(void)
     gMb.pause = PAUSE_OFF;
     gMb.game->playerMax = 0;
     gMb.waitTimer = 0;
+
     gMb.game->classicChosen = false;
     gMb.bldcnt = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
     gMb.bldy = 0;
@@ -476,6 +479,7 @@ void mb_title_bros(void)
     mb_title_draw_letters();
     if (timer > 252)
         mb_title_cycle_palette();
+
     if (timer > 420)
     {
         gMb.phase++;
@@ -596,7 +600,6 @@ void mb_title_menu(void)
                 m4a_song_stop(SONG_TITLE);
                 m4a_song_start(SONG_CONFIRM);
                 gMb.mainPhase = MAIN_PHASE_LINK;
-
                 gMb.phase = 0;
                 gMb.stage = STAGE_TITLE;
             }
@@ -632,9 +635,9 @@ void mb_title_press_start(void)
         gMb.game->sceneNumber = 0;
         mb_reset_players();
         gMb.bldcnt = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
+
         gMbPlayerCount = 1;
         gMb.game->localPlayer = 0;
-
         gMb.phase = TITLE_PHASE_LEAVE;
         m4a_song_start(SONG_START);
     }

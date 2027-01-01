@@ -98,13 +98,12 @@ static void sand_fish_approach(Actor *obj)
         obj->targetX = target->part->homeX + 32 * ONE_PIXEL;
         obj->targetY = target->part->homeY + ONE_PIXEL;
         obj->targetZ = obj->baseZ;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x100;
         obj->motionStart = 0;
         start_motion(obj);
-
         sprite_set_action(obj, SAND_FISH_SWIMS_TO_HERO, SAME_SPRITE, 0);
+
         if (obj->work[PICK_VARIANT] == SAND_FISH_CHEEP)
             play_sound(SE_GROUND_WAVE, -1);
         else
@@ -129,12 +128,11 @@ static void sand_fish_emerge(Actor *obj)
         {
             effect_spawn_at(EFFECT_SAND_SPRAY, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
                             obj->baseZ / ONE_PIXEL, obj);
-
             child = actor_spawn(obj->part, SPRITE_SAND_CHEEP_LEAPS, obj->baseX / ONE_PIXEL,
                                 obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
             obj->child = child;
-            child->shadow = 1;
 
+            child->shadow = 1;
             child->hitOnce = obj->hitOnce;
             child->skipHurt = obj->skipHurt;
             child->onEnd = actor_end_attack;
@@ -142,7 +140,6 @@ static void sand_fish_emerge(Actor *obj)
             child->target = obj->target;
 
             contact_list_add_enemy(child);
-
             child->handlers[CONTACT_HAMMER] = sand_cheep_hit_by_hammer;
             child->drawGroup = obj->drawGroup;
             child->pos.z = obj->pos.z + 8 * ONE_PIXEL;
@@ -152,7 +149,6 @@ static void sand_fish_emerge(Actor *obj)
             child->targetX = child->baseX - 64 * ONE_PIXEL;
             child->targetY = child->baseY;
             child->targetZ = child->baseZ;
-
             child->dx = child->baseX / ONE_PIXEL;
             child->dy = child->baseY / ONE_PIXEL;
             child->dh = child->baseZ / ONE_PIXEL;
@@ -163,14 +159,13 @@ static void sand_fish_emerge(Actor *obj)
 
             /* height = 48 * ONE_PIXEL - curve * (t - frames / 2)^2 (sand_cheep_leap_fly) */
             curve = 48 * ONE_PIXEL / ((frames / 2) * (frames / 2));
-
             if (curve == 1)
                 curve = 2;
+
             child->work[ARC_CURVE] = -curve;
             child->work[ARC_FRAMES] = frames;
             child->work[ARC_DX] = deltaX;
             child->work[ARC_DY] = deltaY;
-
             child->timer = 0;
             child->state = sand_cheep_leap_fly;
 
@@ -184,7 +179,6 @@ static void sand_fish_emerge(Actor *obj)
             obj->baseX = 256 * ONE_PIXEL;
             obj->pos.y = 256 * ONE_PIXEL;
             obj->baseY = 256 * ONE_PIXEL;
-
             obj->state = sand_cheep_leap_land;
             play_sound(SE_ENEMY_SPIT, -1);
         }
@@ -202,15 +196,12 @@ static void sand_fish_emerge(Actor *obj)
 static void sand_cheep_leap_fly(Actor *obj)
 {
     obj->sprite->rotation += obj->targetZ;
-
     s32 fromMiddle;
-
     obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
     obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
     fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
     obj->pos.z = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + 48 * ONE_PIXEL + obj->dh * ONE_PIXEL;
-
     obj->timer++;
 
     if (obj->timer > obj->work[ARC_FRAMES])
@@ -262,7 +253,6 @@ static void sand_cheep_leap_land(Actor *obj)
         effect_spawn_at(EFFECT_SAND_SPRAY, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
                         obj->baseZ / ONE_PIXEL, obj);
         sprite_set_action(obj, SAND_CHEEP_COMES_UP, SAME_SPRITE, 0);
-
         obj->state = sand_cheep_leap_sink;
     }
 }
@@ -279,6 +269,7 @@ static void sand_cheep_leap_sink(Actor *obj)
 static void sand_cheep_leap_swim_off(Actor *obj)
 {
     obj->pos.x -= 2 * ONE_PIXEL;
+
     if (obj->pos.x / ONE_PIXEL < -32)
     {
         obj->pos.x = 256 * ONE_PIXEL;
@@ -304,7 +295,6 @@ static void sharkbone_bite_snap(Actor *obj)
         actor_spawn_hitbox(obj, HITBOX_SHARKBONE_SNAPS);
         obj->handlers[CONTACT_JUMP] = sharkbone_hit_by_jump;
         play_sound(SE_ENEMY_STRIKE, -1);
-
         obj->state = sharkbone_bite_hold;
     }
 }
@@ -317,7 +307,6 @@ static void sharkbone_bite_hold(Actor *obj)
         actor_spawn_hitbox(obj, HITBOX_SHARKBONE_JAWS);
         obj->handlers[CONTACT_JUMP] = sharkbone_hit_by_jump;
         obj->timer = 3;
-
         obj->state = sharkbone_bite_close;
     }
 }
@@ -359,7 +348,6 @@ static void sharkbone_hit_wait(Actor *obj)
     {
         sprite_set_action(obj, SAND_FISH_IS_HURT, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->state = sharkbone_bite_end;
     }
 }
@@ -376,7 +364,6 @@ static s32 sand_cheep_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
     sprite_set_action(obj, SAND_CHEEP_LEAP_IS_HIT, SAME_SPRITE, 0);
     obj->targetX = 30; /* frames */
     obj->state = sand_cheep_hit_wait;
-
     return CONTACT_PARRIED;
 }
 

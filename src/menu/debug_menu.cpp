@@ -49,7 +49,6 @@ DebugMenu::DebugMenu(u8 prio, const char *tag) : Task(prio, tag)
 
     cursor = 0;
     state = 0;
-
     view = new (0, "SDRW", 0) DebugMenuView(8, "SDRW");
     this->view = view;
 
@@ -85,19 +84,16 @@ void DebugMenu::run()
                 break;
 
             case DEBUG_MENU_PALETTES:
-
                 delete this;
-
                 new (0, "TPAT", 0) PaletteTest(8, "TPAT");
                 break;
 
             case DEBUG_MENU_SAVE:
-
                 delete this;
-
                 new (0, "LOAD", 0) FileSelect(8, "LOAD", FADE_WHITE);
                 break;
             }
+
             break;
         }
 
@@ -106,7 +102,6 @@ void DebugMenu::run()
         if (select)
         {
             delete this;
-
             break;
         }
 
@@ -121,17 +116,17 @@ void DebugMenu::run()
             if (++cursor > DEBUG_MENU_ENTRIES - 1)
                 cursor = 0;
         }
+
         break;
 
     case DEBUG_MENU_FADE_OUT:
         if (fader->fade_state() == PALETTE_FADE_NONE)
             state = DEBUG_MENU_LEAVE;
+
         break;
 
     case DEBUG_MENU_LEAVE:
-
         delete this;
-
         menu_open(-1, 0);
         break;
     }

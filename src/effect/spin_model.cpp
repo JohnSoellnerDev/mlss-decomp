@@ -63,6 +63,7 @@ SpinModel *spin_model_build(SpinModel *model, ModelFace *tris, s32 count, u32 pa
     s32 j;
 
     vertCount = 0;
+
     for (i = 0; i < count; i++)
     {
         model_add_vertex(vertList, tris[i].v[0], &vertCount);
@@ -82,7 +83,6 @@ SpinModel *spin_model_build(SpinModel *model, ModelFace *tris, s32 count, u32 pa
     model->angleZ = 0;
     model->scale = 0x100;
     model->scaleZ = 0x100;
-
     model->x = 120 * ONE_PIXEL;
     model->y = 80 * ONE_PIXEL;
     model->z = 0;
@@ -137,33 +137,38 @@ void spin_model_draw(SpinModel *model, u32 *matrixCount)
         vertex->pos.x = vertex->src->x;
         vertex->pos.y = vertex->src->y;
         vertex->pos.z = vertex->src->z;
-
         s32 *pa = &vertex->pos.z;
         s32 *pb = &vertex->pos.x;
+
         u8 a = model->angleY / 256;
         if (a != 0)
         {
             s32 a0 = *pa;
+
             *pa = (a0 * (gCosineTable[a & 0xFF] / 64) - gSineTable[a & 0xFF] / 64 * *pb) / 256;
             *pb = (*pb * (gCosineTable[a & 0xFF] / 64) + gSineTable[a & 0xFF] / 64 * a0) / 256;
         }
 
         pa = &vertex->pos.y;
         pb = &vertex->pos.z;
+
         a = model->angleX / 256;
         if (a != 0)
         {
             s32 a0 = *pa;
+
             *pa = (a0 * (gCosineTable[a & 0xFF] / 64) - gSineTable[a & 0xFF] / 64 * *pb) / 256;
             *pb = (*pb * (gCosineTable[a & 0xFF] / 64) + gSineTable[a & 0xFF] / 64 * a0) / 256;
         }
 
         pa = &vertex->pos.x;
         pb = &vertex->pos.y;
+
         a = model->angleZ / 256;
         if (a != 0)
         {
             s32 a0 = *pa;
+
             *pa = (a0 * (gCosineTable[a & 0xFF] / 64) - gSineTable[a & 0xFF] / 64 * *pb) / 256;
             *pb = (*pb * (gCosineTable[a & 0xFF] / 64) + gSineTable[a & 0xFF] / 64 * a0) / 256;
         }
@@ -184,6 +189,7 @@ void spin_model_draw(SpinModel *model, u32 *matrixCount)
         b = face->v[1];
         c = face->v[2];
         pos[0] = a->x;
+
         pos[1] = -a->y;
         pos[2] = a->z;
         bx = b->x;
@@ -207,6 +213,7 @@ void spin_model_draw(SpinModel *model, u32 *matrixCount)
         pos[1] += (model->y + 0x80) / ONE_PIXEL;
         pos[2] = (model->z + 0x80) / ONE_PIXEL;
         world_to_screen(&pos[0], &pos[1], &pos[2], 0);
+
         if (pos[0] < -16 || pos[1] < -16 || pos[0] > SCREEN_WIDTH + 16 || pos[1] > SCREEN_HEIGHT + 16)
             continue;
 
@@ -235,7 +242,6 @@ void spin_model_draw(SpinModel *model, u32 *matrixCount)
             continue;
 
         OamAffineParams *affine = &gSys.affine[gSys.oamBank][matrix];
-
         affine->pa = pa;
         affine->pb = pb;
         affine->pc = pc;

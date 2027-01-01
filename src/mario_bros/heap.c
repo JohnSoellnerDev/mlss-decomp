@@ -39,6 +39,7 @@ void *mb_heap_alloc(struct MbHeap *heap, u32 size)
     block = heap->blocks;
     if (heap->firstFree)
         block = heap->firstFree;
+
     while (*block != HEAP_END)
     {
         length = (*block & ~HEAP_BLOCK_USED) + 2;
@@ -77,6 +78,7 @@ void *mb_heap_alloc(struct MbHeap *heap, u32 size)
                 if (aligned && ((u32)(block + 1) & 3))
                 {
                     rest = block + 1;
+
                     restLength = length - 2;
                     if (needed <= restLength)
                     {

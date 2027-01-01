@@ -39,10 +39,10 @@ u16 mb_egg_spawn(struct MbPlayer *player, u8 content)
 
     if (!actor->work.egg)
         actor->work.egg = mb_heap_alloc(&gMb.heap, sizeof(struct MbEggWork));
+
     work = actor->work.egg;
     work->fade = 0;
     work->player = player;
-
     return index;
 }
 
@@ -181,6 +181,7 @@ void mb_egg_thrown(struct MbActor *actor)
             actor->vx = 0;
             actor->tile = 0x2A2;
             actor->state = EGG_BROKEN;
+
             m4a_song_start(SONG_KNOCK);
             mb_actor_draw_wide(actor);
             actor->priority = 2;
@@ -220,6 +221,7 @@ void mb_egg_broken(struct MbActor *actor)
 
         actor->vx = speed;
         work->fade = fade;
+
         if (!(fade & 0x100))
         {
             if (hidden)

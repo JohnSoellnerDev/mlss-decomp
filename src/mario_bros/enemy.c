@@ -30,6 +30,7 @@ void mb_enemy_set_spawn_pos(struct MbActor *actor)
     u16 kind = actor->kind;
 
     actor->y = 300 << 8;
+
     if (kind == ACTOR_COIN || kind == ACTOR_FREEZIE)
         actor->x = gPipeStartXWide[actor->goesRight];
     else
@@ -78,7 +79,6 @@ s32 mb_wrap_x(s32 x, s32 vx)
         x += FIELD_WIDTH << 8;
     if (x >= (FIELD_WIDTH - FIELD_MARGIN) << 8)
         x -= FIELD_WIDTH << 8;
-
     return x;
 }
 
@@ -155,6 +155,7 @@ u8 mb_enemy_find_overlap(struct MbActor *actor)
 
                 if (distance < 0)
                     distance = -distance;
+
                 if (distance <= reachY)
                 {
                     s32 reachX = w + other->boxW;
@@ -196,6 +197,7 @@ u8 mb_enemy_find_overlap(struct MbActor *actor)
                     distance = otherX - x;
                     if (!goesRight)
                         distance = x - otherX;
+
                     if (distance > 0)
                     {
                         if (distance >> 8 <= reachX)
@@ -310,6 +312,7 @@ void mb_enemy_kick(u8 index, u8 toRight)
 
     if (kind > ACTOR_FREEZIE)
         return;
+
     if (kind > ACTOR_SPINY)
     {
         actor->onPow(actor);
@@ -341,6 +344,7 @@ void mb_enemy_kick(u8 index, u8 toRight)
         return;
 
     gMb.game->targetsLeft--;
+
     if (gMb.game->targetsLeft == 1)
     {
         for (i = 0; i < ACTOR_COUNT; i++)
@@ -375,6 +379,7 @@ void mb_enemy_kick(u8 index, u8 toRight)
         gMb.game->timer = 0;
         if (i >= gMb.game->playerMax + 1)
             gMb.phase = CLASSIC_CLEARED;
+
         m4a_song_start(SONG_CLEARED);
     }
 }
@@ -488,6 +493,7 @@ bool mb_enemy_at_lower_pipe(struct MbActor *actor)
 
         if (goesRight)
             x += 16;
+
         cell = gMb.game->tileKindAt(x, y);
         if ((cell == CELL_RIGHT_PIPE + 2 || cell == CELL_RIGHT_PIPE + 3 || cell == CELL_RIGHT_PIPE + 13 ||
              cell == CELL_RIGHT_PIPE + 33 || cell == CELL_RIGHT_PIPE + 34 || cell == CELL_RIGHT_PIPE + 35 ||
@@ -496,6 +502,7 @@ bool mb_enemy_at_lower_pipe(struct MbActor *actor)
              cell == CELL_RIGHT_PIPE + 107) &&
             goesRight)
             return true;
+
         if ((cell == CELL_LEFT_PIPE + 2 || cell == CELL_LEFT_PIPE + 3 || cell == CELL_LEFT_PIPE + 13 ||
              cell == CELL_LEFT_PIPE + 33 || cell == CELL_LEFT_PIPE + 34 || cell == CELL_LEFT_PIPE + 35 ||
              cell == CELL_LEFT_PIPE + 74 || cell == CELL_LEFT_PIPE + 75 || cell == CELL_LEFT_PIPE + 85 ||
@@ -528,5 +535,6 @@ bool mb_enemy_enter_pipe(struct MbActor *actor)
 
     if (x < 12 << 8 || x > 244 << 8)
         return true;
+
     return false;
 }

@@ -90,6 +90,7 @@ static void axis_chaser_start_step(Room *room, Enemy *enemy, EnemySteps *steps)
         box[BOX_TOP] = (step[1] > 0 ? 0 : step[1]) + pixelY - 16;
         box[BOX_RIGHT] = (step[0] < 0 ? 0 : step[0]) + pixelX + 16;
         box[BOX_BOTTOM] = (step[1] < 0 ? 0 : step[1]) + pixelY + 16;
+
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
             u8 roll = rand_below(100, mt19937_next());
@@ -112,6 +113,7 @@ static void axis_chaser_start_step(Room *room, Enemy *enemy, EnemySteps *steps)
                 aside <<= 8;
                 if (!(rand_below(2, mt19937_next()) & 1))
                     aside = -aside;
+
                 step[0] = aside;
                 step[1] = 0;
             }
@@ -208,7 +210,6 @@ void enemy_mode_plain_wander(Room *room, Enemy *enemy)
     enemy->ai.state = enemy_run_2;
     enemy->ai.steps.now = enemy_start_wander_move;
     enemy->ai.steps.next = enemy_start_wander_move;
-
     enemy->state = OBJ_STATE_TURN_WALK;
 }
 
@@ -225,7 +226,6 @@ void enemy_mode_axis_chaser(Room *room, Enemy *enemy)
     enemy->ai.state = enemy_run_1;
     enemy->ai.steps.now = enemy_start_wander_move;
     enemy->ai.steps.next = axis_chaser_look;
-
     enemy->state = OBJ_STATE_TURN_WALK;
 }
 

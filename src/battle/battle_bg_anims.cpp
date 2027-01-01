@@ -50,8 +50,8 @@ void BattleBackground::load_rect_anims()
         {
             tileAnims[i].active = 0x80;
             tileAnims[i].type = list[i].flags & 0x7F;
-
             tileAnims[i].frame = 0;
+
             frames = list[i].frames;
             frame = 0;
             do
@@ -81,13 +81,14 @@ void BattleBackground::step_rect_anims()
             tileAnims[slot].frame++;
             if (tileAnims[slot].frame >= tileAnims[slot].frameCount)
                 tileAnims[slot].frame = 0;
+
             frame = tileAnims[slot].frame;
             tileAnims[slot].timer = tileAnims[slot].durations[frame];
-
             if (tileAnims[slot].rects0[frame] != NULL)
                 put_rect(0, tileAnims[slot].rects0[frame]);
             if (tileAnims[slot].rects1[frame] != NULL)
                 put_rect(1, tileAnims[slot].rects1[frame]);
+
             changed++;
         }
     }
@@ -141,16 +142,19 @@ void BattleBackground::step_tile_anims()
             case MAP_ANIM_WAITING:
                 if (--anim[i].timer == 0)
                     anim[i].state = (anim[i].state & 0xF) + MAP_ANIM_NEXT_FRAME;
+
                 break;
 
             case MAP_ANIM_NEXT_FRAME:
                 anim[i].state &= 0xF;
                 anim[i].state += MAP_ANIM_WAITING;
+
                 switch (anim[i].state & 0xF)
                 {
                 case MAP_ANIM_MODE_LOOP:
                     if (++anim[i].frame >= anim[i].frameCount)
                         anim[i].frame = 0;
+
                     anim[i].timer = anim[i].durations[anim[i].frame];
                     upload_tiles(anim[i].vramTile, anim[i].tileCount, anim[i].tilesets[anim[i].frame]);
                     break;
@@ -187,8 +191,10 @@ void BattleBackground::step_tile_anims()
                         anim[i].timer = anim[i].durations[anim[i].frame];
                         upload_tiles(anim[i].vramTile, anim[i].tileCount, anim[i].tilesets[anim[i].frame]);
                     }
+
                     break;
                 }
+
                 break;
             }
     }
@@ -200,6 +206,7 @@ void BattleBackground::upload_tiles(u16 tileSlot, u8 tileCount, u16 tileset)
     const void *archive = gMapAnimTiles;
     const u8 *bytes = archive;
     const u32 *offsets = archive;
+
     dma_copy_or_queue(bytes + offsets[tileset], BG_VRAM + tileSlot * TILE_SIZE_4BPP,
                       tileCount * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
 }

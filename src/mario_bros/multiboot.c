@@ -14,6 +14,7 @@ void multi_boot_init(struct MultiBootParam *mp)
     mp->checkWait = MULTIBOOT_CONNECTION_CHECK_WAIT;
     mp->sendFlag = 0;
     mp->handshakeTimeout = 0;
+
     REG_RCNT = 0;
     REG_SIOCNT = SIO_MULTI_MODE | SIO_IRQ_ENABLE | SIO_115200_BPS;
     REG_SIOMLT_SEND = 0;
@@ -29,6 +30,7 @@ s32 multi_boot_main(struct MultiBootParam *mp)
 
     if (multi_boot_check_complete(mp))
         return 0;
+
     if (mp->checkWait > MULTIBOOT_CONNECTION_CHECK_WAIT)
     {
         mp->checkWait--;
@@ -39,6 +41,7 @@ output_burst:
     if (mp->sendFlag)
     {
         mp->sendFlag = 0;
+
         i = REG_SIOCNT & 0xFC;
         if (i != SIO_MULTI_SD)
         {
@@ -46,17 +49,20 @@ output_burst:
             return i ^ SIO_MULTI_SD;
         }
     }
+
     if (mp->probeCount >= MULTIBOOT_PROBE_HAND_SHAKE)
     {
         i = multi_boot_hand_shake(mp);
         if (i)
             return i;
+
         if (mp->serverType == MULTIBOOT_SERVER_TYPE_QUICK && mp->probeCount > 0xE1 &&
             !multi_boot_check_complete(mp))
         {
             multi_boot_wait_send_done();
             goto output_burst;
         }
+
         if (!multi_boot_check_complete(mp))
         {
             if (mp->handshakeTimeout == 0)
@@ -64,8 +70,10 @@ output_burst:
                 multi_boot_init(mp);
                 return MULTIBOOT_ERROR_HANDSHAKE_FAILURE;
             }
+
             mp->handshakeTimeout--;
         }
+
         return 0;
     }
 
@@ -78,11 +86,14 @@ output_burst:
             if (REG_SIOMULTI(i) != 0xFFFF)
                 break;
         }
+
         k &= 0xE;
         mp->responseBit = k;
+
         for (i = MULTIBOOT_NCHILD; i != 0; i--)
         {
             j = REG_SIOMULTI(i);
+
             if (mp->clientBit & (1 << i))
             {
                 if (j != ((MULTIBOOT_CLIENT_INFO << 8) | (1 << i)))
@@ -92,9 +103,11 @@ output_burst:
                 }
             }
         }
+
         mp->clientBit &= k;
         if (k == 0)
             mp->checkWait = MULTIBOOT_CONNECTION_CHECK_WAIT;
+
         if (mp->checkWait == 0)
         {
             if (mp->responseBit != mp->clientBit)
@@ -114,6 +127,7 @@ output_burst:
     case_1:
     case 1:
         mp->probeTargetBit = 0;
+
         for (i = MULTIBOOT_NCHILD; i != 0; i--)
         {
             j = REG_SIOMULTI(i);
@@ -125,8 +139,10 @@ output_burst:
                     mp->probeTargetBit |= j;
             }
         }
+
         if (mp->responseBit != mp->probeTargetBit)
             goto output_master_info;
+
         mp->probeCount = 2;
         return multi_boot_send(mp, (MULTIBOOT_MASTER_START_PROBE << 8) | mp->probeTargetBit);
 
@@ -140,14 +156,17 @@ output_burst:
                     mp->probeTargetBit ^= 1 << i;
             }
         }
+
         break;
 
     case MULTIBOOT_PROBE_START_MASTER:
         k = 1;
+
         for (i = MULTIBOOT_NCHILD; i != 0; i--)
         {
             j = REG_SIOMULTI(i);
             mp->clientData[i - 1] = j;
+
             if (mp->probeTargetBit & (1 << i))
             {
                 if ((j >> 8) != MULTIBOOT_CLIENT_INFO && (j >> 8) != MULTIBOOT_CLIENT_DLREADY)
@@ -155,16 +174,20 @@ output_burst:
                     multi_boot_init(mp);
                     return MULTIBOOT_ERROR_NO_DLREADY;
                 }
+
                 if (j == gMultiBootRequiredData[i - 1])
                     k = 0;
             }
         }
+
         if (k == 0)
             return multi_boot_send(mp, (MULTIBOOT_MASTER_REQUEST_DLREADY << 8) | mp->paletteData);
+
         mp->probeCount = MULTIBOOT_PROBE_DLREADY;
         k = 0x11;
         for (i = MULTIBOOT_NCHILD; i != 0; i--)
             k += mp->clientData[i - 1];
+
         mp->handshakeData = k;
         return multi_boot_send(mp, (MULTIBOOT_MASTER_START_DL << 8) | (k & 0xFF));
 
@@ -172,6 +195,7 @@ output_burst:
         for (i = MULTIBOOT_NCHILD; i != 0; i--)
         {
             j = REG_SIOMULTI(i);
+
             if (mp->probeTargetBit & (1 << i))
             {
                 if ((j >> 8) != MULTIBOOT_CLIENT_DLREADY)
@@ -181,6 +205,7 @@ output_burst:
                 }
             }
         }
+
         i = multi_boot(mp);
         if (i == 0)
         {
@@ -188,6 +213,7 @@ output_burst:
             mp->handshakeTimeout = MULTIBOOT_HANDSHAKE_TIMEOUT;
             return 0;
         }
+
         multi_boot_init(mp);
         mp->checkWait = MULTIBOOT_CONNECTION_CHECK_WAIT * 2;
         return MULTIBOOT_ERROR_BOOT_FAILURE;
@@ -202,12 +228,14 @@ output_burst:
                     mp->probeTargetBit ^= 1 << i;
             }
         }
+
         if (mp->probeCount == 0xC4)
         {
             mp->clientBit = mp->probeTargetBit & 0xE;
             mp->probeCount = 0;
             goto output_master_info;
         }
+
         break;
     }
 
@@ -216,17 +244,21 @@ output_burst:
         multi_boot_init(mp);
         return MULTIBOOT_ERROR_NO_PROBE_TARGET;
     }
+
     mp->probeCount += 2;
     if (mp->probeCount == 0xC4)
         goto output_master_info;
+
     i = multi_boot_send(mp, (mp->master[mp->probeCount - 4 + 1] << 8) | mp->master[mp->probeCount - 4]);
     if (i)
         return i;
+
     if (mp->serverType == MULTIBOOT_SERVER_TYPE_QUICK)
     {
         multi_boot_wait_send_done();
         goto output_burst;
     }
+
     return 0;
 }
 
@@ -239,6 +271,7 @@ s32 multi_boot_send(struct MultiBootParam *mp, u16 data)
         multi_boot_init(mp);
         return i ^ SIO_MULTI_SD;
     }
+
     REG_SIOMLT_SEND = data;
     REG_SIOCNT = SIO_MULTI_MODE | SIO_IRQ_ENABLE | SIO_START | SIO_115200_BPS;
     mp->sendFlag = 1;
@@ -253,6 +286,7 @@ void multi_boot_start_probe(struct MultiBootParam *mp)
         multi_boot_init(mp);
         return;
     }
+
     mp->checkWait = 0;
     mp->clientBit = 0;
     mp->probeCount = 1;
@@ -270,14 +304,18 @@ void multi_boot_start_master(struct MultiBootParam *mp, const u8 *src, s32 lengt
         multi_boot_init(mp);
         return;
     }
+
     mp->bootSrc = src;
+
     length = (length + 15) & ~15;
     if (length < MULTIBOOT_SEND_SIZE_MIN || length > MULTIBOOT_SEND_SIZE_MAX)
     {
         multi_boot_init(mp);
         return;
     }
+
     mp->bootEnd = src + length;
+
     switch (paletteSpeed)
     {
     case -4:
@@ -286,9 +324,11 @@ void multi_boot_start_master(struct MultiBootParam *mp, const u8 *src, s32 lengt
     case -1:
         i = (paletteColor << 3) | (3 - paletteSpeed);
         break;
+
     case 0:
         i = 0x38 | paletteColor;
         break;
+
     case 1:
     case 2:
     case 3:
@@ -296,6 +336,7 @@ void multi_boot_start_master(struct MultiBootParam *mp, const u8 *src, s32 lengt
         i = (paletteColor << 3) | (paletteSpeed - 1);
         break;
     }
+
     mp->paletteData = ((i & 0x3F) << 1) | 0x81;
     mp->probeCount = MULTIBOOT_PROBE_START_MASTER;
 }
@@ -304,6 +345,7 @@ s32 multi_boot_check_complete(struct MultiBootParam *mp)
 {
     if (mp->probeCount == MULTIBOOT_PROBE_COMPLETE)
         return 1;
+
     return 0;
 }
 
@@ -329,14 +371,18 @@ s32 multi_boot_hand_shake(struct MultiBootParam *mp)
             if ((mp->clientBit & (1 << i)) && j != mp->handShakeExpected)
                 goto case_0xe0;
         }
+
         mp->probeCount++;
         mp->handShakeExpected = (u16)mp->handShakeSend;
+
         if (mp->handShakeSend == 0)
         {
             mp->handShakeExpected = mp->master[0xAC] | (mp->master[0xAD] << 8);
             mp->handShakeSend = mp->handShakeExpected << 5;
         }
+
         mp->handShakeSend >>= 5;
+
     output_common:
         return multi_boot_send(mp, mp->handShakeSend);
 
@@ -351,9 +397,11 @@ s32 multi_boot_hand_shake(struct MultiBootParam *mp)
                 return MULTIBOOT_ERROR_HANDSHAKE_FAILURE;
             }
         }
+
         mp->probeCount++;
         if (mp->probeCount == MULTIBOOT_PROBE_COMPLETE)
             return 0;
+
         mp->handShakeSend = mp->master[0xAE] | (mp->master[0xAF] << 8);
         mp->handShakeExpected = mp->handShakeSend;
         goto output_common;

@@ -53,7 +53,6 @@ static void gritty_goomba_charge_run(Actor *obj)
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = gritty_goomba_touch;
         obj->handlers[CONTACT_HAMMER] = gritty_goomba_hit_by_hammer;
-
         obj->targetX = obj->target->part->homeX;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
@@ -62,8 +61,8 @@ static void gritty_goomba_charge_run(Actor *obj)
         obj->motionSpeed = 0x199;
         obj->motionStart = 0;
         start_motion(obj);
-
         sprite_set_action(obj, GRITTY_GOOMBA_CHARGES, SAME_SPRITE, 0);
+
         effect_spawn_at(EFFECT_CHARGE_DUST, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
         obj->timer = 0;
@@ -129,7 +128,6 @@ static void gritty_goomba_charge_approach(Actor *obj)
         obj->targetX = 104 * ONE_PIXEL;
         obj->targetY = obj->work[PLACE_Y] * ONE_PIXEL;
         obj->targetZ = obj->baseZ;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
@@ -184,7 +182,6 @@ static s32 gritty_goomba_touch(Actor *obj, Actor *partner, s32 face)
     sound_stop_song(SE_ENEMY_RUN);
     enemy_attack_hit(obj, partner, FACE_UNKNOWN);
     obj->state = enemy_go_home_when_there;
-
     return 0;
 }
 
@@ -199,6 +196,5 @@ static s32 gritty_goomba_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
     bro_attack_hit(partner, obj, obj->pos.x / ONE_PIXEL, obj->pos.z / ONE_PIXEL,
                    (partner->part->id == PART_ID_MARIO ? HIT_MARIO : HIT_LUIGI) | HIT_HAMMER | HIT_COUNTER);
     obj->state = enemy_go_home_when_there;
-
     return CONTACT_PARRIED;
 }

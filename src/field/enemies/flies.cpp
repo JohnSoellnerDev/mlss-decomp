@@ -29,6 +29,7 @@ static void fly_hop(Room *room, Enemy *enemy, EnemySteps *steps)
     else
     {
         bool over = false;
+
         if (enemy->jumpFrame + 1 == 0)
             over = true;
         done = over;
@@ -39,6 +40,7 @@ static void fly_hop(Room *room, Enemy *enemy, EnemySteps *steps)
     else
     {
         bool over = false;
+
         if (enemy->jumpFrame + 1 == 0)
             over = true;
         done = over;
@@ -83,6 +85,7 @@ static void super_fly_wander(Room *room, Enemy *enemy)
             box[BOX_RIGHT] = wander->areaRight;
             box[BOX_BOTTOM] = wander->areaBottom;
             box[BOX_TOP] = wander->areaTop;
+
             if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
                 enemy->ai.state = super_fly_enter_chase;
         }
@@ -119,7 +122,6 @@ void fighter_fly_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;
     enemy->ai.params.wander.edgeMargin = 1;
-
     enemy->moveStopsAtObjs = 1;
     fighter_fly_enter_wander(room, enemy);
 }
@@ -145,6 +147,7 @@ static void fly_start_hop(Room *room, Enemy *enemy, EnemySteps *steps)
     enemy_jump_step(enemy);
     enemy->ai.ready = 0;
     enemy->ai.busy = 1;
+
     steps->now = fly_hop;
 }
 
@@ -152,7 +155,6 @@ static void fly_start_hop(Room *room, Enemy *enemy, EnemySteps *steps)
 void super_fly_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;
-
     enemy->moveStopsAtObjs = 1;
     super_fly_enter_wander(room, enemy);
 }
@@ -181,6 +183,7 @@ static void super_fly_start_chase_hop(Room *room, Enemy *enemy, EnemySteps *step
 {
     enemy->state = OBJ_STATE_TURN_PLAY;
     enemy_pick_move_around(enemy, room->entry_or_bro(ROOM_ACTIVE_BRO));
+
     enemy_start_walk(enemy, MOVE_RELATIVE, enemy->ai.vecX * ONE_PIXEL, enemy->ai.vecY * ONE_PIXEL);
     enemy_try_start_jump(enemy);
     enemy_walk_step(enemy);

@@ -39,10 +39,10 @@ static void hero_jump_landed(Actor *obj);
 static void hero_jump_wait_landing(Actor *obj)
 {
     path_step(obj);
+
     if (obj->arrived)
     {
         HERO_ACT(obj, HERO_LAND);
-
         obj->state = hero_jump_landed;
     }
 }
@@ -56,6 +56,7 @@ bool path_step(Actor *obj)
 
     obj->timer = obj->progress;
     obj->progress = progress;
+
     if (progress < PATH_END && obj->motionStart != 0)
     {
         obj->pos.x = ((obj->targetX >> 16) * progress + (s16)obj->targetX * (PATH_END - progress)) / 64;
@@ -78,7 +79,6 @@ bool path_step(Actor *obj)
     obj->pos.y = (obj->targetY >> 16) * ONE_PIXEL;
     obj->pos.z = (obj->targetZ >> 16) * ONE_PIXEL;
     obj->arrived = 1;
-
     return false;
 }
 
@@ -89,6 +89,7 @@ bool path_jump_step(Actor *obj)
 
     obj->timer = obj->progress;
     obj->progress = progress;
+
     if (progress < PATH_END)
     {
         obj->pos.x = ((obj->targetX >> 16) * progress + (s16)obj->targetX * (PATH_END - progress)) / 64;
@@ -99,8 +100,8 @@ bool path_jump_step(Actor *obj)
 
     obj->pos.x = (obj->targetX >> 16) * ONE_PIXEL;
     obj->pos.y = (obj->targetY >> 16) * ONE_PIXEL;
-
     obj->pos.z = parabola_height(progress, obj->dhStep, obj->ground, obj->arcHeight * ONE_PIXEL);
+
     if (obj->pos.z < 0)
     {
         /* landed */
@@ -142,7 +143,6 @@ bool path_accel_step(Actor *obj)
     obj->pos.y = (obj->targetY >> 16) * ONE_PIXEL;
     obj->pos.z = (obj->targetZ >> 16) * ONE_PIXEL;
     obj->arrived = 1;
-
     return false;
 }
 
@@ -153,15 +153,13 @@ bool path_coarse_step(Actor *obj)
 
     obj->timer = obj->progress;
     obj->progress = progress;
-
     obj->pos.x = ((obj->targetX >> 16) * progress + (s16)obj->targetX * (PATH_END / 8 - progress)) / 8;
-
     obj->pos.y = ((obj->targetY >> 16) * progress + (s16)obj->targetY * (PATH_END / 8 - progress)) / 8;
-
     obj->pos.z = ((obj->targetZ >> 16) * progress + (s16)obj->targetZ * (PATH_END / 8 - progress)) / 8;
 
     if (progress < PATH_END / 8)
         return true;
+
     return false;
 }
 
@@ -201,7 +199,6 @@ void path_set_jump_speed(Actor *obj, u32 speed)
     s32 peak = obj->arcHeight;
 
     peak = obj->arcHeight = arc_through_peak(&outA, &outB, lo, hi, peak * ONE_PIXEL);
-
     s32 toX = obj->targetX >> 16;
     s16 fromX = obj->targetX;
     dx = toX - fromX;
@@ -212,7 +209,6 @@ void path_set_jump_speed(Actor *obj, u32 speed)
 
     sum = DIV(((outA * (peak - (s16)obj->targetZ)) / 64) * outA, outB * (outB / 64));
     root = gSqrt(dx * dx + dy * dy + sum * sum);
-
     obj->motionStart = root != 0 ? DIV(speed * 64 + root / 2, root) : PATH_END;
     obj->arrived = 0;
     obj->dhStep = outA;
@@ -271,7 +267,6 @@ static void hero_finish_walk_wait(Actor *obj)
     if (obj->arrived)
     {
         HERO_STAND_STILL(obj);
-
         obj->state = obj->savedState;
         obj->savedState = NULL;
     }
@@ -287,6 +282,7 @@ void actor_finish_path(Actor *obj)
 static void actor_finish_path_wait(Actor *obj)
 {
     path_step(obj);
+
     if (obj->arrived)
     {
         obj->state = obj->savedState;
@@ -298,7 +294,6 @@ static void actor_finish_path_wait(Actor *obj)
 void hero_crouch_and_jump(Actor *obj)
 {
     HERO_ACT(obj, HERO_WIND_UP);
-
     obj->savedState = obj->state;
     obj->state = hero_crouch_release;
 }
@@ -308,7 +303,6 @@ static void hero_crouch_release(Actor *obj)
     if (obj->sprite->animDone)
     {
         HERO_ACT(obj, HERO_FALL);
-
         obj->state = hero_jump_wait_landing;
     }
 }
@@ -317,7 +311,6 @@ static void hero_crouch_release(Actor *obj)
 void hero_jump(Actor *obj)
 {
     HERO_ACT(obj, HERO_JUMP);
-
     obj->state = hero_jump_wait_landing;
 }
 
@@ -327,7 +320,6 @@ static void hero_jump_landed(Actor *obj)
     if (obj->arrived)
     {
         HERO_STAND_STILL(obj);
-
         obj->state = obj->savedState;
         obj->savedState = NULL;
     }
@@ -373,6 +365,7 @@ bool path_advance(Actor *obj)
     obj->progress += obj->motionStart * obj->motionSpeed / 256;
     if (obj->progress < PATH_END)
         return true;
+
     return false;
 }
 

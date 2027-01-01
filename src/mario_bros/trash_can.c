@@ -63,7 +63,6 @@ void mb_trash_can_init(struct MbActor *actor)
     actor->boxW = 8;
     actor->boxH = 15;
     actor->onPow = mb_trash_can_bounce;
-
     actor->state++;
 }
 
@@ -97,6 +96,7 @@ void mb_trash_can_fall(struct MbActor *actor)
             {
                 tileKindAt = gMb.game->tileKindAt;
                 floor = cell;
+
                 do
                 {
                     actor->y -= 16;
@@ -106,6 +106,7 @@ void mb_trash_can_fall(struct MbActor *actor)
 
                 if (actor->inAir)
                     m4a_song_start(SONG_CAN);
+
                 actor->inAir = false;
                 actor->vy = 0;
             }
@@ -125,6 +126,7 @@ void mb_trash_can_wait(struct MbActor *actor)
 
     mb_trash_can_fall(actor);
     picture = CAN_CLOSED;
+
     for (i = 0; i <= gMb.game->playerMax; i++)
     {
         struct MbPlayer *player = gMb.players[i];
@@ -132,11 +134,13 @@ void mb_trash_can_wait(struct MbActor *actor)
 
         if (distance < 0)
             distance = -distance;
+
         if (distance <= 0x4000)
         {
             distance = player->y + (player->boxY << 8) - y;
             if (distance < 0)
                 distance = -distance;
+
             if (distance <= 0x4000 && player->helpless)
             {
                 picture = CAN_OPEN;
@@ -171,6 +175,7 @@ void mb_trash_can_wait(struct MbActor *actor)
 
     if (actor->tile != picture)
         m4a_song_start(SONG_CAN);
+
     actor->tile = picture;
 }
 
@@ -190,14 +195,17 @@ void mb_trash_can_catch(struct MbActor *actor)
 
     y += vy;
     player->y = y;
+
     if (canY <= y)
     {
         player->vy = 0;
         player->y = canY;
         player->hidden = true;
+
         actor->goesRight = player->goesRight;
         actor->timer = 0;
         actor->state++;
+
         player->state = PLAYER_FINISHED;
         m4a_song_start(SONG_CAN);
         work->hasItem = true;
@@ -349,6 +357,7 @@ void mb_can_give_item(struct MbActor *actor, struct MbPlayer *player)
         luck = gMb.frameCounter / 26;
         if (luck > 9)
             luck = 0;
+
         item = gTrashCanItems[size][rank][luck];
         if (item < CAN_COIN_EGG || item > CAN_FISH_BONE)
             item = CAN_FISH_BONE;
@@ -368,10 +377,10 @@ void mb_trash_can_occupied(struct MbActor *actor)
     u8 goesRight = actor->goesRight;
     u8 charged = player->charged;
     u8 wobble = work->wobble;
+
     u16 timer = actor->timer;
     u16 pressed = gMb.pressedKeys;
     u16 held = gMb.heldKeys;
-
     mb_trash_can_fall(actor);
 
     if (wobble == WOBBLE_NONE && (pressed & (DPAD_LEFT | DPAD_RIGHT)))
@@ -379,14 +388,15 @@ void mb_trash_can_occupied(struct MbActor *actor)
         goesRight ^= 1;
         actor->frame = 0;
         wobble = WOBBLE_LEFT;
-
         if (pressed & DPAD_RIGHT)
             wobble = WOBBLE_RIGHT;
+
         m4a_song_start(SONG_CAN);
     }
 
     timer++;
     actor->timer = timer;
+
     if (timer < CAN_MIN_FRAMES)
     {
         if (wobble == WOBBLE_NONE && (pressed & A_BUTTON))
@@ -394,9 +404,9 @@ void mb_trash_can_occupied(struct MbActor *actor)
             goesRight ^= 1;
             actor->frame = 0;
             wobble = WOBBLE_LEFT;
-
             if (goesRight)
                 wobble = WOBBLE_RIGHT;
+
             m4a_song_start(SONG_CAN);
         }
 
@@ -457,6 +467,7 @@ void mb_trash_can_occupied(struct MbActor *actor)
             vx = other->vx;
             if (vx == 0)
                 vx = other->facesRight ? 0x47 : -0x47;
+
             other->vx = vx;
         }
 
@@ -536,6 +547,7 @@ void mb_trash_can_animate(struct MbActor *actor)
         {
             if (state == CAN_OCCUPIED)
                 actor->tile = CAN_WITH_HEAD;
+
             return;
         }
 
@@ -549,6 +561,7 @@ void mb_trash_can_animate(struct MbActor *actor)
         if (wobble != WOBBLE_NONE)
         {
             actor->tile = gTrashCanWobbles[wobble - 1][frame];
+
             frameTimer++;
             if (frameTimer > 1)
             {

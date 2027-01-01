@@ -96,8 +96,8 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
     hasSave = save_slot_in_use();
     save = hasSave ? &gSaveFile->slots[gSaveSlotCtl.bits.slot].data : NULL;
     this->style = style;
-    firstChoice = !hasSave;
 
+    firstChoice = !hasSave;
     lastChoice = 1;
     while (!choice[lastChoice - 1].exit.last)
         lastChoice++;
@@ -105,7 +105,6 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
     cursor = firstChoice;
     timer = FADE_FRAMES;
     showsParty = hasSave ^ 1;
-
     drawTask = new (0, "GODR", 0) GameOverDrawTask(8, "GODR");
     drawTask->parent = this;
 
@@ -113,6 +112,7 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
     slots = 0;
     src = menu_gfx_get(MENU_GFX_SAVE_BG, NULL);
     gRamDecompressRoutine(src, unpacked);
+
     CpuFastCopy(unpacked, BG_TILES(1, 0), read_packed_length(src));
     src = menu_gfx_get(MENU_GFX_GAME_OVER_MAP, NULL);
     gRamDecompressRoutine(src, unpacked);
@@ -131,10 +131,10 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
     gUnpackTask = NULL;
 
     delete[] unpacked;
-
     sprites_init(512 * TILE_SIZE_4BPP, 0, 0, 0);
     obj_palettes_load(5, PALETTES_SAVE_MENU, 0, 0, 0, &slots, -1);
     obj_palettes_load(5, PALETTES_MENU_BROS, 0, 0, 0, &slots, -1);
+
     cursorSprite = sprite_new(5, SPRITE_SAVE_MENU, 1, -1, -1, -1, -1);
     sprite_set_anim(cursorSprite, 0, -1, NULL, 0);
     sprite_turn_on(cursorSprite);
@@ -181,9 +181,7 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
         broSprites[i]->y = 104;
 
         broSprites[i]->hold = 1;
-
         broSprites[i]->prio0 = broSprites[i]->prio1 = broSprites[i]->prio2 = broSprites[i]->prio3 = 3;
-
         otherFaces[i] = party->sprites[i & 1].otherFace;
     }
 
@@ -205,8 +203,8 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
     printer = new (0, "BBWI", 1) TextPrinter;
     canvasBuf = new (1, "BBWW", 1) u8[256 * TILE_SIZE_4BPP + 31];
     canvas = (void *)(((u32)canvasBuf + 31) & ~31);
-
     text_printer_setup(printer, canvas, 16, 32, 0, 0, 1, 2, 5, 0);
+
     if (hasSave)
     {
         text_set_string(printer, 0, 43, gTextLastSave[gSys.lang] + 2);
@@ -223,6 +221,7 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
 
     textId = 69;
     choice = gGameOverChoices[style];
+
     while (1)
     {
         text_set_string(printer, 0, textId, choice->text[gSys.lang] + 2);
@@ -235,6 +234,7 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
                 printer->text += 3;
             }
         } while (text_print_char(printer) != 0);
+
         if (choice->exit.last)
             break;
 
@@ -245,6 +245,7 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
     CpuFastCopy(canvas, BG_TILES(0, 0), 256 * TILE_SIZE_4BPP);
     gMemFill(0, canvas, 192 * TILE_SIZE_4BPP);
     text_printer_setup(printer, canvas, 32, 32, 0, 0, 1, 2, 11, 3);
+
     if (hasSave)
     {
         SaveRoom *room = &save->room;
@@ -311,11 +312,11 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
     }
 
     CpuFastCopy(canvasBuf + cursor * 128, PLACE_NAME_MAP, 2 * 32 * 2);
-
     gUnpackTask = unpack_queue_run;
     CpuFastCopy(gSys.gbPlayer == 0 ? gGameOverObjPalette : gGameOverObjPaletteGbPlayer, OBJ_PALETTE(12),
                 PALETTE_SIZE);
     gSys.objPalDirty = ALL_PALETTES;
+
     BG_PALETTE(0)[0] = 0;
     gSys.bgPalDirty |= 1;
 
@@ -337,6 +338,7 @@ GameOver::~GameOver()
         delete[] canvasBuf;
     if (textDriver != 0)
         delete[] textDriver;
+
     delete printer;
     sprites_free();
 }
@@ -356,11 +358,13 @@ void GameOver::run()
 
         this->timer = timer;
         gBgRequestPtr->evy = timer;
+
         if (gBgRequestPtr->evy == 0)
         {
             this->timer = 60;
             state++;
         }
+
         break;
     }
 
@@ -381,12 +385,14 @@ void GameOver::run()
             {
                 if (--cursor < firstChoice)
                     cursor = lastChoice;
+
                 play_sound(SE_MENU_MOVE, -1);
             }
             else if (gSys.keys[0].fired & DPAD_DOWN)
             {
                 if (++cursor > lastChoice)
                     cursor = firstChoice;
+
                 play_sound(SE_MENU_MOVE, -1);
             }
 
@@ -407,6 +413,7 @@ void GameOver::run()
 
             cursorSprite->y = cursor * 26 + 49;
         }
+
         break;
 
     case GAME_OVER_LOAD_SAVE:
@@ -414,18 +421,19 @@ void GameOver::run()
         s32 timer = this->timer - 1;
 
         this->timer = timer;
+
         if (this->timer == 0)
         {
             music_stop(1);
             delete this;
-
             delete (Room *)parent;
-
             party_free();
             gBgRequestPtr->effect = 0;
+
             gSaveSlotCtl.bits.fromSave = 1;
             gMemFill(0, gGameVars, sizeof(GameVars));
             save_slot_load_vars();
+
             party_load();
             start_play_time(gSaveFile->slots[gSaveSlotCtl.bits.slot].data.playTime);
             field_start(1);
@@ -441,6 +449,7 @@ void GameOver::run()
         s32 timer = this->timer - 1;
 
         this->timer = timer;
+
         if (this->timer == 0)
         {
             GameOverChoice *rec = &gGameOverChoices[style][cursor - 1];
@@ -464,6 +473,7 @@ void GameOver::run()
             owner->take_exit();
             owner->afterGameOver = 1;
             gSys.tickOn = 1;
+
             gParty->bros[PARTY_MARIO].hp = gParty->bros[PARTY_MARIO].maxHp;
             gParty->bros[PARTY_MARIO].bp = gParty->bros[PARTY_MARIO].maxBp;
             gParty->bros[PARTY_LUIGI].hp = gParty->bros[PARTY_LUIGI].maxHp;
@@ -527,9 +537,9 @@ void GameOverDrawTask::run()
     seconds = DIV(playTime, 60 * 60);
     oam = draw_coins_and_time(oam, DIV(seconds, 60), MOD(seconds, 60), party->coins);
     sprites_draw();
+
     gSortOamNodes(gObjLists.oamNodes, gObjLists.oamNodes + (OAM_NODE_COUNT - 1));
     oam = gWriteOamNodes(gObjLists.oamNodes, oam);
-
     oam = draw_file_portraits(oam, otherFaces[0], otherFaces[1]);
     gSys.oamCur = oam;
 }

@@ -60,7 +60,6 @@ void soul_hands_appear(Actor *obj)
         arm->work[WORK_SOUL_HAND_CHANGES_BRO] = obj->work[WORK_SOUL_HAND_CHANGES_BRO];
         arm->work[WORK_SOUL_HAND_STRIKES] = obj->work[WORK_SOUL_HAND_STRIKES];
         arm->work[WORK_SOUL_HAND_UNUSED] = obj->work[WORK_SOUL_HAND_UNUSED];
-
         if (arm->side == SIDE_ENEMY)
             soul_hand_spawn_right(arm, obj->part->enemyState & SOUL_HAND_RIGHT);
 
@@ -77,6 +76,7 @@ void soul_hands_appear(Actor *obj)
             arm->target = &gWorld->heroes[bro->part->id + 2]->body;
         if (arm->side == SIDE_ENEMY)
             soul_hand_spawn_left(arm, (obj->part->enemyState >> 1) & 1); /* SOUL_HAND_LEFT */
+
         obj->state = soul_hands_sync;
     }
 }
@@ -94,7 +94,6 @@ void soul_hand_strike(Actor *obj)
     else
     {
         obj->state = soul_hand_strike_over;
-
         obj = obj->child->child; /* the hand */
         obj->drawDepth = obj->target->drawDepth - 1;
         sprite_set_action(obj, SOUL_HAND_STRIKES, SAME_SPRITE, 0);
@@ -143,6 +142,7 @@ s32 soul_hand_on_hammer(Actor *obj, Actor *partner, s32 face)
     bro_attack_hit(partner, obj, 0, 0,
                    partner->part->id == PART_ID_MARIO ? HIT_MARIO | HIT_COUNTER_HAMMER
                                                       : HIT_LUIGI | HIT_COUNTER_HAMMER);
+
     obj->hitEffect = EFFECT_SOUL_HAND_HIT;
     obj->work[WORK_SOUL_HAND_BUSY] = 1;
     obj->state = NULL;
@@ -153,7 +153,6 @@ s32 soul_hand_on_hammer(Actor *obj, Actor *partner, s32 face)
     obj->part->enemyState = 1;
     sound_stop_song(SE_APPARITION);
     sound_stop_song(SE_CHARGE_UP);
-
     return CONTACT_PARRIED;
 }
 
@@ -171,13 +170,14 @@ static void soul_arm_update(Actor *obj)
     hand = obj->child;
     handPos = &hand->pos;
     hand->drawDepth = obj->drawDepth - 12;
+
     originX = node->x;
     originY = node->y;
     originZ = node->z;
-
     deltaX = handPos->x + node->vx * ONE_PIXEL - originX;
     deltaY = handPos->y + node->vy * ONE_PIXEL - originY;
     deltaZ = handPos->z + node->vz * ONE_PIXEL - originZ;
+
     for (node = node->next, step = 1; node != NULL; node = node->next, step++)
     {
         node->x = (deltaX * step) / SOUL_ARM_NODES + originX;
@@ -196,10 +196,12 @@ static void soul_arm_init(Actor *arm, Actor *obj, u16 attacks)
     arm->state = soul_arm_update;
     arm->child = obj->child;
     obj->child = arm;
+
     tail = &arm->pos;
     tail->vx = 8;
     tail->vy = -2;
     tail->vz = 0;
+
     arm->node = draw_node_take();
     arm->node->sprite = arm->sprite;
     arm->node->chain = tail;
@@ -230,12 +232,14 @@ static void soul_hand_spawn_right(Actor *obj, u16 attacks)
     hand->pos.vx = obj->baseX / ONE_PIXEL - 28;
     hand->pos.vy = obj->baseY / ONE_PIXEL - 8;
     hand->pos.vz = obj->baseZ / ONE_PIXEL + 32;
+
     hand->pos.x = hand->baseX = obj->baseX - 20 * ONE_PIXEL;
     hand->pos.y = hand->baseY = obj->baseY - 8 * ONE_PIXEL;
     hand->pos.z = hand->baseZ = obj->baseZ + 32 * ONE_PIXEL;
     hand->drawDepth = obj->drawDepth - 1;
     hand->state = NULL;
     hand->shadow = 3;
+
     arm = actor_spawn(obj->part, SPRITE_SOUL_ARM_PART, obj->baseX / ONE_PIXEL - 8, obj->baseY / ONE_PIXEL - 4,
                       obj->baseZ / ONE_PIXEL + 40, obj->sprite->flipX, 1);
     sprite_set_action(arm, 1, SAME_SPRITE, 0);
@@ -254,12 +258,14 @@ static void soul_hand_spawn_left(Actor *obj, u16 attacks)
     hand->pos.vx = obj->baseX / ONE_PIXEL + 32;
     hand->pos.vy = obj->baseY / ONE_PIXEL + 8;
     hand->pos.vz = obj->baseZ / ONE_PIXEL + 32;
+
     hand->pos.x = hand->baseX = obj->baseX + 24 * ONE_PIXEL;
     hand->pos.y = hand->baseY = obj->baseY + 8 * ONE_PIXEL;
     hand->pos.z = hand->baseZ = obj->baseZ + 32 * ONE_PIXEL;
     hand->drawDepth = obj->drawDepth - 1;
     hand->state = NULL;
     hand->shadow = 3;
+
     arm = actor_spawn(obj->part, SPRITE_SOUL_ARM_PART, obj->baseX / ONE_PIXEL + 8, obj->baseY / ONE_PIXEL + 4,
                       obj->baseZ / ONE_PIXEL + 40, obj->sprite->flipX, 1);
     sprite_set_action(arm, 1, SAME_SPRITE, 0);
@@ -271,7 +277,6 @@ void soul_ball_charge(Actor *obj)
 {
     sprite_set_action(obj, HEART_CHARGES_BALL, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
-
     obj->dx = 0;
     obj->part->enemyState = obj->target->part->homeY > BALL_CIRCLE_Y * ONE_PIXEL;
     effect_spawn_at(EFFECT_SOUL_BALL_CHARGES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
@@ -296,6 +301,7 @@ static void soul_ball_spit(Actor *obj)
         ball->state = soul_ball_appear;
         effect_spawn_at(EFFECT_SOUL_BALL_APPEARS, ball->baseX / ONE_PIXEL, ball->baseY / ONE_PIXEL,
                         ball->baseZ / ONE_PIXEL, ball);
+
         obj->state = soul_ball_end;
         sound_stop_song(SE_APPARITION);
         play_sound(SE_CAST, -1);
@@ -337,7 +343,6 @@ static void soul_ball_circle(Actor *obj)
     s32 angle = ((obj->ground + FULL_SPIN / 2) / 256) & 0xFF;
     obj->pos.x = gCosineTable[angle & 0xFF] / 64 * 24 + BALL_CIRCLE_X * ONE_PIXEL;
     obj->pos.y = gSineTable[angle & 0xFF] / 64 * 16 + BALL_CIRCLE_Y * ONE_PIXEL;
-
     obj->ground += obj->part->enemyState != 0 ? gSoulBallTurns[obj->dx] : -gSoulBallTurns[obj->dx];
 
     if (obj->ground < FULL_SPIN / 4 || obj->ground > FULL_SPIN * 3 / 4)
@@ -391,6 +396,7 @@ s32 soul_ball_on_hammer(Actor *obj, Actor *bro, s32 face)
     obj->part->enemyState ^= 1;
     obj->state = soul_ball_fly_back;
     obj->dx++;
+
     if (obj->dx >= obj->work[SOUL_BALL_LAST_HIT])
     {
         sprite_set_action(obj, SOUL_BALL_BURSTS, SAME_SPRITE, 0);

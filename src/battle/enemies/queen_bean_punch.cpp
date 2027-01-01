@@ -120,7 +120,6 @@ static void queen_bean_punch_walk(Actor *obj)
     {
         sprite_set_action(obj, QUEEN_BEAN_RAISES_FIST + obj->part->enemyState, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->state = queen_bean_punch_wind_up;
     }
 }
@@ -130,11 +129,11 @@ static void queen_bean_punch_strike(Actor *obj)
     if (obj->sprite->animDone)
     {
         obj->timer--;
+
         if (obj->timer == 0)
         {
             sprite_set_action(obj, QUEEN_BEAN_SWINGS_FIST + obj->part->enemyState, SAME_SPRITE, 0);
             obj->sprite->endMode = ANIM_HOLD_LAST;
-
             obj->sprite->animSpeed = 6;
             actor_spawn_hitbox(obj, obj->part->enemyState != QUEEN_BEAN_FAR_ARM ? HITBOX_QUEEN_BEAN_NEAR_FIST
                                                                                 : HITBOX_QUEEN_BEAN_FAR_FIST);
@@ -153,7 +152,6 @@ static void queen_bean_punch_land(Actor *obj)
     {
         sprite_set_action(obj, QUEEN_BEAN_FIST_LANDS + obj->part->enemyState, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->sprite->animSpeed = 16;
         effect_spawn_at(obj->part->enemyState != QUEEN_BEAN_FAR_ARM ? EFFECT_QUEEN_BEAN_PUNCH_LANDS_NEAR
                                                                     : EFFECT_QUEEN_BEAN_PUNCH_LANDS_FAR,
@@ -173,7 +171,6 @@ static void queen_bean_punch_go_home(Actor *obj)
             path_set_end(obj, obj->part->homeX / ONE_PIXEL, obj->part->homeY / ONE_PIXEL,
                          obj->part->homeZ / ONE_PIXEL, 0x100);
             path_set_speed(obj, 0x200);
-
             sprite_set_action(obj, QUEEN_BEAN_WALKS, SAME_SPRITE, 0);
             obj->work[PUNCH_DUST_TIMER] = 0;
             obj->state = queen_bean_punch_end;
@@ -209,14 +206,12 @@ static void queen_bean_throw_bean(Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, QUEEN_BEAN_SPITS_BEAN, SAME_SPRITE, 0);
-
         bean = actor_spawn_child(obj, SPRITE_BEANIE_BEAN, NULL);
 
         /* Moves an object from where it appeared, in pixels. */
         bean->pos.x = bean->baseX -= 12 * ONE_PIXEL;
         bean->pos.y = bean->baseY += 2 * ONE_PIXEL;
         bean->pos.z = bean->baseZ += 48 * ONE_PIXEL;
-
         bean->motionSpeed = 0x100;
         bean->state = beanie_bean_start;
         bean->shadow = 2;
@@ -247,15 +242,12 @@ static void beanie_bean_start(Actor *bean)
     s32 fall = bean->baseZ / (frames * frames);
 
     bean->work[BEAN_FALL] = fall > 1 ? fall : fall < -1 ? -fall : 2;
-
     bean->dx = dx / ONE_PIXEL;
     bean->dy = dy / ONE_PIXEL;
     bean->dh = frames;
     bean->timer = 0;
-
     bean->arcHeight = 0x400;
     bean->drawDepth = bro->body.drawDepth - 10;
-
     bean->state = beanie_bean_bounce;
 }
 
@@ -285,8 +277,8 @@ static void beanie_bean_fly_back(Actor *bean)
     bean->pos.x = bean->dx * bean->timer * ONE_PIXEL / bean->dh + bean->pos.vx * ONE_PIXEL;
     bean->pos.y = bean->dy * bean->timer * ONE_PIXEL / bean->dh + bean->pos.vy * ONE_PIXEL;
     bean->sprite->rotation -= 2892;
-
     bean->timer++;
+
     if (bean->dh <= bean->timer)
     {
         bean->pos.x = bean->targetX;
@@ -303,10 +295,10 @@ static void beanie_bean_hatch(Actor *bean)
     beanie = gWorld->slots[bean->work[BEAN_SLOT]];
     body = &beanie->body;
     beanie->sprite->flipX = beanie->flip;
+
     body->pos.x = beanie->homeX;
     body->pos.y = beanie->homeY;
     body->pos.z = beanie->homeZ;
-
     sprite_set_action(body, REST_ACTION, OWN_SPRITE, 0);
     sprite_show(body->sprite);
     effect_spawn_at(EFFECT_BEANIE_HATCHES, bean->baseX / ONE_PIXEL, bean->baseY / ONE_PIXEL,
@@ -357,9 +349,7 @@ static s32 beanie_bean_on_jump(Actor *bean, Actor *bro, s32 face)
         bean->dy = dy / ONE_PIXEL;
         bean->dh = frames;
         bean->timer = 0;
-
         bean->part->enemyState = 1;
-
         bean->state = beanie_bean_fly_back;
     }
 
@@ -396,7 +386,6 @@ static void queen_bean_throw_wind_up(Actor *obj)
         {
             sprite_set_action(obj, QUEEN_BEAN_DRAWS_BREATH, SAME_SPRITE, 0);
             obj->sprite->endMode = ANIM_HOLD_LAST;
-
             obj->state = queen_bean_throw_bean;
         }
     }

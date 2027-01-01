@@ -70,19 +70,19 @@ void chuckolator_wave_walk_home(Actor *obj)
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, CHUCKOLATOR_STANDS, SAME_SPRITE, 0);
+
         if (obj->work[VELOCITY_Y] != 0)
         {
             child = actor_spawn(obj->part, SPRITE_CHUCKOLATOR_WAVE, 1, obj->baseY / ONE_PIXEL + 2,
                                 obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
             obj->child = child;
-            child->shadow = 4;
 
+            child->shadow = 4;
             child->hitOnce = obj->hitOnce;
             child->skipHurt = obj->skipHurt;
             child->onEnd = actor_end_attack;
             child->attack = obj->attack;
             child->target = obj->target;
-
             child->targetX = obj->baseX;
             child->drawGroup = obj->drawGroup;
 
@@ -101,6 +101,7 @@ u32 chuckolator_wave(Actor *obj)
 {
     if (obj->work[VELOCITY_X] == 0)
         obj->work[VELOCITY_X] = 0x180;
+
     obj->state = chuckolator_wave_start;
     return 1;
 }
@@ -165,7 +166,6 @@ static void chuckolator_shoot_fire(Actor *obj)
         child->targetX = obj->target->part->homeX;
         child->targetY = obj->target->part->homeY;
         child->targetZ = obj->baseZ;
-
         child->arrived = 1;
         child->motionSpeed = 0x300;
         child->motionStart = 0;
@@ -174,6 +174,7 @@ static void chuckolator_shoot_fire(Actor *obj)
         child->state = chuckolator_shot_pass;
         pastY = obj->target->part->homeY - child->baseY;
         pastX = obj->target->part->homeX - child->baseX;
+
         child->dh = child->baseZ / ONE_PIXEL;
         child->dy = (obj->target->part->homeY + pastY) / ONE_PIXEL;
         child->dx = (obj->target->part->homeX + pastX) / ONE_PIXEL;
@@ -204,11 +205,9 @@ static void chuckolator_charge_approach(Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, CHUCKOLATOR_BARE_WALKS, SAME_SPRITE, 0);
-
         obj->targetX = obj->target->part->homeX + 64 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x100;
         obj->motionStart = 0;
@@ -216,7 +215,6 @@ static void chuckolator_charge_approach(Actor *obj)
 
         obj->timer = 10;
         play_sound(SE_ENEMY_CHARGE, -1);
-
         obj->state = chuckolator_charge_walk;
     }
 }
@@ -243,11 +241,9 @@ static void chuckolator_charge_strike(Actor *obj)
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, CHUCKOLATOR_BARE_RAMS, SAME_SPRITE, 0);
-
         obj->targetX = obj->target->part->homeX + 16 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
@@ -283,7 +279,6 @@ static void chuckolator_charge_go_home(Actor *obj)
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, CHUCKOLATOR_BARE_WALKS_HOME, SAME_SPRITE, 0);
-
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->baseZ;
@@ -292,7 +287,6 @@ static void chuckolator_charge_go_home(Actor *obj)
         obj->motionSpeed = 0x400;
         obj->motionStart = 0;
         start_motion(obj);
-
         obj->timer = 10;
         obj->state = chuckolator_charge_walk_home;
     }
@@ -377,6 +371,7 @@ static void chuckolator_shoot_aim(Actor *obj)
 void chuckolator_wave_roll(Actor *obj)
 {
     obj->pos.x -= obj->work[VELOCITY_X];
+
     if (obj->pos.x / ONE_PIXEL <= -64)
     {
         sound_stop_song(SE_GROUND_WAVE);
@@ -409,7 +404,6 @@ s32 chuckolator_wave_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
                     obj->baseZ / ONE_PIXEL, obj);
     actor_release(obj);
     sound_stop_song(SE_GROUND_WAVE);
-
     return CONTACT_PARRIED;
 }
 
@@ -427,11 +421,9 @@ static void chuckolator_shot_pass(Actor *obj)
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, CHUCKOLATOR_SHOT_SHOWS_FACE, SAME_SPRITE, 0);
-
         obj->targetX = obj->dx * ONE_PIXEL;
         obj->targetY = obj->dy * ONE_PIXEL;
         obj->targetZ = obj->dh * ONE_PIXEL;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x300;
         obj->motionStart = 0;
@@ -491,18 +483,15 @@ static s32 chuckolator_charge_touch(Actor *obj, Actor *partner, s32 face)
 {
     enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
     sprite_set_action(obj, CHUCKOLATOR_BARE_WALKS_HOME, SAME_SPRITE, 0);
-
     obj->targetX = obj->part->homeX;
     obj->targetY = obj->part->homeY;
     obj->targetZ = obj->baseZ;
-
     obj->arrived = 1;
+
     obj->motionSpeed = 0x400;
     obj->motionStart = 0;
     start_motion(obj);
-
     obj->timer = 10;
-
     obj->state = chuckolator_charge_walk_home;
     return 0;
 }
@@ -518,6 +507,5 @@ static s32 chuckolator_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
     obj->timer = 20;
     obj->motionLeft = 0;
     obj->state = chuckolator_charge_go_home;
-
     return CONTACT_PARRIED;
 }

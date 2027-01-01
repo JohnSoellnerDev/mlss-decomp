@@ -192,6 +192,7 @@ u32 ScriptCommands::cmd_text_box(TextLayer *text, void *unused, s32 *args)
 
     if (width == 0)
         width = (text->lang_text_size(args[5]) >> 16) & 0xFF;
+
     left = 112 - (width + 2) * 4;
     if (left < 0)
         left = 10;
@@ -217,6 +218,7 @@ u32 ScriptCommands::cmd_screen_timer(void *unused1, s32 *args)
         gScreenTimer->shown = 0;
         if (!(gScreenTimer->shown | gScreenTimer->stopped))
             gScreenTimer->pause();
+
         break;
 
     case SCREEN_TIMER_SHOW:
@@ -234,6 +236,7 @@ u32 ScriptCommands::cmd_screen_timer(void *unused1, s32 *args)
         gScreenTimer->stopped = 1;
         if (!(gScreenTimer->shown | gScreenTimer->stopped))
             gScreenTimer->pause();
+
         break;
     }
 
@@ -253,13 +256,14 @@ u32 ScriptCommands::cmd_change_bro_stats(void *unused1, s32 *args)
     if ((*args & 2) == 0)
     {
         hero = &gParty->bros[*args];
-        args++;
 
+        args++;
         stat = *args++;
         switch (stat)
         {
         case CHANGE_HP:
             value = hero->hp;
+
             op = *args++;
             switch (op)
             {
@@ -267,12 +271,14 @@ u32 ScriptCommands::cmd_change_bro_stats(void *unused1, s32 *args)
                 value += *args;
                 if (value > hero->maxHp)
                     value = hero->maxHp;
+
                 break;
 
             case CHANGE_TAKE:
                 value -= *args;
                 if (value <= 0)
                     value = 1;
+
                 break;
             }
 
@@ -281,6 +287,7 @@ u32 ScriptCommands::cmd_change_bro_stats(void *unused1, s32 *args)
 
         case CHANGE_BP:
             value = hero->bp;
+
             op = *args++;
             switch (op)
             {
@@ -288,12 +295,14 @@ u32 ScriptCommands::cmd_change_bro_stats(void *unused1, s32 *args)
                 value += *args;
                 if (value > hero->maxBp)
                     value = hero->maxBp;
+
                 break;
 
             case CHANGE_TAKE:
                 value -= *args;
                 if (value < 0)
                     value = 0;
+
                 break;
             }
 
@@ -304,8 +313,8 @@ u32 ScriptCommands::cmd_change_bro_stats(void *unused1, s32 *args)
     else
     {
         hero = gParty->bros;
-        args++;
 
+        args++;
         stat = *args++;
         switch (stat)
         {
@@ -321,6 +330,7 @@ u32 ScriptCommands::cmd_change_bro_stats(void *unused1, s32 *args)
                         value = hero->maxHp;
                     hero->hp = value;
                 }
+
                 break;
 
             case CHANGE_TAKE:
@@ -331,8 +341,10 @@ u32 ScriptCommands::cmd_change_bro_stats(void *unused1, s32 *args)
                         value = 1;
                     hero->hp = value;
                 }
+
                 break;
             }
+
             break;
 
         case CHANGE_BP:
@@ -347,6 +359,7 @@ u32 ScriptCommands::cmd_change_bro_stats(void *unused1, s32 *args)
                         value = hero->maxBp;
                     hero->bp = value;
                 }
+
                 break;
 
             case CHANGE_TAKE:
@@ -357,8 +370,10 @@ u32 ScriptCommands::cmd_change_bro_stats(void *unused1, s32 *args)
                         value = 0;
                     hero->bp = value;
                 }
+
                 break;
             }
+
             break;
         }
     }
@@ -396,6 +411,7 @@ u32 ScriptCommands::cmd_set_bros_attack(void *unused, s32 *args)
         else if (index <= 5)
         {
             index -= 3;
+
             if (clear)
                 hero->brosHammer &= ~(1 << index);
             else
@@ -404,6 +420,7 @@ u32 ScriptCommands::cmd_set_bros_attack(void *unused, s32 *args)
         else
         {
             index -= 6;
+
             if (clear)
                 hero->brosHand &= ~(1 << index);
             else
@@ -426,6 +443,7 @@ u32 ScriptCommands::cmd_change_goods(ScriptThread *thread, s32 *args, s32 *vars)
     u8 *field;
 
     var = *args++;
+
     op = *args++;
     switch (op)
     {
@@ -436,23 +454,18 @@ u32 ScriptCommands::cmd_change_goods(ScriptThread *thread, s32 *args, s32 *vars)
         case GOODS_BADGE:
             field = &gParty->badgeCount[sel & 0x7F];
             break;
-
         case GOODS_PANTS:
             field = &gParty->pantsCount[sel & 0x7F];
             break;
-
         case GOODS_ITEM:
             field = &gParty->items[sel & 0x7F];
             break;
-
         case GOODS_BEAN:
             field = &gParty->beans[sel & 0x7F];
             break;
-
         case GOODS_ACCESSORY:
             field = &gParty->accessoryCount[sel & 0x7F];
             break;
-
         case GOODS_KEY_ITEM:
             args--;
             goto key_item;
@@ -480,8 +493,10 @@ u32 ScriptCommands::cmd_change_goods(ScriptThread *thread, s32 *args, s32 *vars)
                 *field = value;
                 ok = 1;
             }
+
             break;
         }
+
         break;
 
     case CHANGE_COINS:
@@ -499,6 +514,7 @@ u32 ScriptCommands::cmd_change_goods(ScriptThread *thread, s32 *args, s32 *vars)
             {
                 ok = 1;
             }
+
             break;
 
         case 1:
@@ -512,6 +528,7 @@ u32 ScriptCommands::cmd_change_goods(ScriptThread *thread, s32 *args, s32 *vars)
             {
                 ok = 1;
             }
+
             break;
         }
 
@@ -535,6 +552,7 @@ u32 ScriptCommands::cmd_change_goods(ScriptThread *thread, s32 *args, s32 *vars)
             {
                 ok = 0;
             }
+
             break;
 
         case 1:
@@ -547,13 +565,16 @@ u32 ScriptCommands::cmd_change_goods(ScriptThread *thread, s32 *args, s32 *vars)
             {
                 ok = 0;
             }
+
             break;
         }
+
         break;
     }
 
     if (var >= 0)
         set_var(vars, thread->vars, NULL, NULL, var, ok);
+
     return 1;
 }
 
@@ -656,7 +677,6 @@ u32 ScriptCommands::cmd_end(ScriptThread *thread)
 {
     thread->end = thread->pc;
     thread->returnPc = 0;
-
     return 1;
 }
 
@@ -682,6 +702,7 @@ u32 ScriptCommands::cmd_branch_or_call(ScriptThread *thread, s32 *record)
 {
     if (record[0] == 1)
         thread->returnPc = thread->pc;
+
     thread->pc = record[1];
     return 1;
 }
@@ -692,6 +713,7 @@ u32 ScriptCommands::cmd_wait(ScriptThread *thread, s32 *count)
     u32 result;
 
     thread->waitTimer = *count;
+
     if (thread->waitTimer != 0)
     {
         thread->flags |= SCRIPT_WAIT_TIMER;
@@ -775,6 +797,7 @@ u32 ScriptCommands::cmd_text_pause(TextLayer *text, ScriptThread *thread, s32 *a
             thread->pc = thread->cmdStart;
             return 0;
         }
+
         break;
     }
 
@@ -828,8 +851,10 @@ u32 ScriptCommands::cmd_music(ScriptThread *thread, s32 *args)
                 thread->pc = thread->cmdStart;
                 return 0;
             }
+
             break;
         }
+
         break;
     }
     }
@@ -848,12 +873,14 @@ u32 ScriptCommands::cmd_music_with_volume(void *unused, s32 *args)
     case MUSIC_VOLUME_PLAY:
         if (args[2] == 2)
             args[2] = -1;
+
         music_play(args[0], args[1], args[2]);
         break;
 
     case MUSIC_VOLUME_RESUME:
         if (args[2] == 2)
             args[2] = -1;
+
         music_resume(args[0], args[2], args[1]);
         break;
 
@@ -885,6 +912,7 @@ u32 ScriptCommands::cmd_sound(ScriptThread *thread, s32 *args)
             sound_stop_song(*args);
         else
             sound_stop_all();
+
         break;
 
     case SOUND_WAIT:
@@ -893,6 +921,7 @@ u32 ScriptCommands::cmd_sound(ScriptThread *thread, s32 *args)
             thread->pc = thread->cmdStart;
             return 0;
         }
+
         break;
     }
 
@@ -905,6 +934,7 @@ u32 ScriptCommands::cmd_set_sound_volume(void *unused, s32 *rec)
 
     if (flag == 0)
         sound_set_volume(rec[1], rec[0]);
+
     return 1;
 }
 
@@ -913,6 +943,7 @@ u32 ScriptCommands::cmd_branch_if_text_open(TextLayer *text, ScriptThread *threa
 {
     if (((text->state->openBoxes >> *args++) & 1) != 0)
         thread->pc = *args;
+
     return 1;
 }
 
@@ -920,6 +951,7 @@ u32 ScriptCommands::cmd_branch_if_choice(ScriptThread *thread, s32 *args)
 {
     if (gTextCursor->choice == args[0])
         thread->pc = args[1];
+
     return 1;
 }
 
@@ -1075,7 +1107,6 @@ u32 ScriptCommands::cmd_set_var(ScriptThread *thread, s32 *args, s32 *vars, u32 
     case BINOP_MOD:
         args[2] = args[2] % args[3];
         break;
-
     case BINOP_SHL:
         args[2] <<= args[3];
         break;
@@ -1091,7 +1122,6 @@ u32 ScriptCommands::cmd_set_var(ScriptThread *thread, s32 *args, s32 *vars, u32 
     case BINOP_XOR:
         args[2] ^= args[3];
         break;
-
     case BINOP_LOGICAL_NOT:
         args[2] = args[2] == 0;
         break;
@@ -1109,6 +1139,7 @@ u32 ScriptCommands::cmd_branch_if(ScriptThread *thread, s32 *args)
 {
     if (compare(args[0], args[1], args[2]) == args[3])
         thread->pc = args[4];
+
     return 1;
 }
 
@@ -1177,16 +1208,19 @@ static void branch_if_keys(s32 *args, u32 held, ScriptThread *thread)
 {
     u32 mask = args[2];
     u32 want = mask;
+
     switch (args[1] + CMP_LOGICAL_NOT)
     {
     case CMP_LOGICAL_NOT:
         mask = 0;
         break;
+
     case CMP_BITWISE_NOT:
         mask = ~mask;
         want = mask;
         break;
     }
+
     if (args[0] & 1)
     {
         if ((want & held) != mask)
@@ -1204,9 +1238,7 @@ u32 ScriptCommands::cmd_branch_if_keys(ScriptThread *thread, s32 *args)
 
     if (args[0] >> 1 == 0)
         held = gSys.keys[0].pressed;
-
     branch_if_keys(args, held, thread);
-
     return 1;
 }
 
@@ -1215,8 +1247,8 @@ u32 ScriptCommands::cmd_branch_if_keys(ScriptThread *thread, s32 *args)
 u32 ScriptCommands::cmd_branch_if_keys_fired(ScriptThread *thread, s32 *args)
 {
     u32 held = gSys.keys[0].fired;
-    branch_if_keys(args, held, thread);
 
+    branch_if_keys(args, held, thread);
     return 1;
 }
 
@@ -1244,6 +1276,7 @@ u32 ScriptCommands::cmd_branch_random(ScriptThread *thread, s32 *table)
 
     if (target != 0)
         thread->pc = target;
+
     return 1;
 }
 
@@ -1276,6 +1309,7 @@ u32 ScriptCommands::cmd_case(ScriptThread *thread, s32 *args)
 {
     if (compare(args[0], args[1], thread->switchValue))
         thread->pc = args[2];
+
     return 1;
 }
 
@@ -1310,6 +1344,7 @@ u32 ScriptCommands::cmd_rumble(void *unused, s32 *rec)
 
     if (flag == 0)
         rumble_start(rec[0], rec[1], rec[2]);
+
     return 1;
 }
 
@@ -1341,14 +1376,12 @@ u8 ScriptCommands::compare(u8 op, s32 a, s32 b)
         return a <= b;
     case CMP_GE:
         return a >= b;
-
     case CMP_OR:
         return (a | b) != 0;
     case CMP_AND:
         return (a & b) != 0;
     case CMP_XOR:
         return (a ^ b) != 0;
-
     case CMP_LOGICAL_NOT:
         return a == 0;
     case CMP_BITWISE_NOT:
@@ -1465,6 +1498,7 @@ u8 ScriptCommands::direction_octant(s32 from_x, s32 from_y, s32 to_x, s32 to_y)
         from_x = -from_x;
     if (neg_y)
         from_y = -from_y;
+
     angle = atan2_angle(from_x, from_y) + 80;
     return angle / 0x20 & 7;
 }

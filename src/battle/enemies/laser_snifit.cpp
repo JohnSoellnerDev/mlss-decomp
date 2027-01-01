@@ -63,21 +63,17 @@ static void laser_beam_fly(Actor *obj);
 static void beam_init(Actor *beam, Actor *obj)
 {
     beam->state = laser_beam_grow;
-
     beam->onEnd = actor_end_attack;
     beam->attack = obj->attack;
     beam->target = obj->target;
-
     contact_list_add_enemy(beam);
 
     beam->dx = 0x100;
     beam->timer = 0;
-
     beam->work[0] = obj->work[0];
     beam->work[1] = obj->work[1];
     beam->work[2] = obj->work[2];
     beam->work[3] = obj->work[3];
-
     beam->drawGroup = obj->drawGroup;
     beam->sprite->scaleX = 0x10;
 }
@@ -99,23 +95,22 @@ static void laser_snifit_beam_shoot(Actor *obj)
         front = actor_spawn(obj->part, SPRITE_LASER_FRONT, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 1,
                             obj->baseZ / ONE_PIXEL + obj->work[LASER_HEIGHT], obj->sprite->flipX, 1);
         obj->child = front;
+
         front->shadow = 2;
         front->hitOnce = obj->hitOnce;
         front->skipHurt = obj->skipHurt;
-
         beam_init(front, obj);
         front->sprite->scaleY = 0x10;
 
         back = actor_spawn(obj->part, SPRITE_LASER_BACK, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL - 1,
                            obj->baseZ / ONE_PIXEL + obj->work[LASER_HEIGHT], obj->sprite->flipX, 1);
         front->child = back;
+
         back->shadow = 2;
         back->hitOnce = obj->hitOnce;
         back->skipHurt = obj->skipHurt;
-
         beam_init(back, obj);
         back->sprite->scaleY = 0x10;
-
         play_sound(SE_LASER_SNIFIT_SHOOTS, -1);
     }
 }
@@ -130,8 +125,8 @@ static void laser_beam_grow(Actor *obj)
     {
         obj->sprite->scaleX += 0xC;
         obj->sprite->scaleY += 0xC;
-
         obj->pos.x = obj->baseX - 128;
+
         screenX = obj->pos.x / ONE_PIXEL;
         screenY = obj->pos.y / ONE_PIXEL;
         screenH = obj->pos.z / ONE_PIXEL;
@@ -165,7 +160,6 @@ static void laser_snifit_beam_approach(Actor *obj)
     obj->targetX = target->part->homeX + obj->work[LASER_X] * ONE_PIXEL;
     obj->targetY = target->part->homeY;
     obj->targetZ = target->part->homeZ;
-
     obj->arrived = 1;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
@@ -237,6 +231,7 @@ static void laser_beam_fly(Actor *obj)
     screenY = obj->pos.y / ONE_PIXEL;
     screenH = obj->pos.z / ONE_PIXEL;
     world_to_screen(&screenX, &screenY, &screenH, 0);
+
     if (screenX < -16)
         actor_release(obj);
 }

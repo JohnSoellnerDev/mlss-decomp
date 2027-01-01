@@ -62,6 +62,7 @@ s32 hero_dodge_by_jump(Actor *self)
                 return carry_shell_heavy_start(self);
             if ((self->part->status & STATUS_LIGHT) != 0)
                 return carry_shell_light_start(self);
+
             return carry_shell_jump_start(self);
         }
 
@@ -69,6 +70,7 @@ s32 hero_dodge_by_jump(Actor *self)
             return carry_heavy_jump_start(self);
         if ((self->part->status & STATUS_LIGHT) != 0)
             return carry_light_jump_start(self);
+
         return carry_jump_start(self);
     }
 
@@ -78,6 +80,7 @@ s32 hero_dodge_by_jump(Actor *self)
             return shell_heavy_start(self);
         if ((self->part->status & STATUS_LIGHT) != 0)
             return shell_light_start(self);
+
         return shell_jump_start(self);
     }
 
@@ -90,8 +93,8 @@ s32 hero_dodge_by_jump(Actor *self)
         dodge_jump_mario_start(self);
     else if (self->part->id == PART_ID_LUIGI)
         dodge_jump_luigi_start(self);
-    self->onEnd = actor_end_attack;
 
+    self->onEnd = actor_end_attack;
     return 1;
 }
 
@@ -107,7 +110,6 @@ static s32 dodge_jump_mario_start(Actor *self)
 
     self->state = dodge_jump_mario_take_off;
     self->start_jump(40 * ONE_PIXEL, 88);
-
     return 1;
 }
 
@@ -117,7 +119,6 @@ static void dodge_jump_mario_take_off(Actor *self)
     self->dhStep = -88;
     sprite_set_action(self, HERO_JUMP, SPRITE_MARIO, 0);
     self->sprite->endMode = ANIM_HOLD_LAST;
-
     self->state = dodge_jump_mario_rise;
 }
 
@@ -129,11 +130,11 @@ static void dodge_jump_mario_rise(Actor *self)
     if (self->dh <= 0)
     {
         self->state = dodge_jump_mario_fall;
+
         if (!dodge_jump_try_float(self))
         {
             sprite_set_action(self, HERO_FALL, SPRITE_MARIO, 0);
             self->sprite->endMode = ANIM_HOLD_LAST;
-
             self->contact = CONTACT_JUMP;
         }
     }
@@ -143,13 +144,13 @@ static void dodge_jump_mario_fall(Actor *self)
 {
     self->dh += self->dhStep;
     self->pos.z = self->baseZ + self->dh;
+
     if (self->pos.z <= self->part->homeZ)
     {
         self->contact = CONTACT_BODY;
         self->pos.z = self->part->homeZ;
         sprite_set_action(self, HERO_LAND, SPRITE_MARIO, 0);
         self->sprite->endMode = ANIM_HOLD_LAST;
-
         self->state = dodge_jump_mario_land;
     }
 }
@@ -174,19 +175,20 @@ bool dodge_jump_try_float(Actor *self)
     {
         if (!(gSys.keys[1].held & A_BUTTON))
             return false;
+
         sprite_set_action(self, HERO_FLUTTER, OWN_SPRITE, 0);
     }
     else
     {
         if ((gSys.keys[1].held & B_BUTTON) == 0)
             return false;
+
         sprite_set_action(self, HERO_FLUTTER, OWN_SPRITE, 0);
     }
 
     self->timer = 12;
     gWorld->savedState[~self->part->id] = self->state;
     self->state = dodge_jump_float;
-
     return true;
 }
 
@@ -201,7 +203,6 @@ static void dodge_jump_float(Actor *self)
 
     sprite_set_action(self, HERO_FALL, OWN_SPRITE, 0);
     self->sprite->endMode = ANIM_HOLD_LAST;
-
     self->contact = CONTACT_JUMP;
     self->state = gWorld->savedState[~self->part->id];
     gWorld->savedState[~self->part->id] = NULL;
@@ -228,7 +229,6 @@ static void dodge_jump_luigi_take_off(Actor *self)
     self->dhStep = -72;
     sprite_set_action(self, HERO_JUMP, SPRITE_LUIGI, 0);
     self->sprite->endMode = ANIM_HOLD_LAST;
-
     self->state = dodge_jump_luigi_rise;
 }
 
@@ -240,11 +240,11 @@ static void dodge_jump_luigi_rise(Actor *self)
     if (self->dh <= 0)
     {
         self->state = dodge_jump_luigi_fall;
+
         if (!dodge_jump_try_float(self))
         {
             sprite_set_action(self, HERO_FALL, SPRITE_LUIGI, 0);
             self->sprite->endMode = ANIM_HOLD_LAST;
-
             self->contact = CONTACT_JUMP;
         }
     }
@@ -254,13 +254,13 @@ static void dodge_jump_luigi_fall(Actor *self)
 {
     self->dh += self->dhStep;
     self->pos.z = self->baseZ + self->dh;
+
     if (self->pos.z <= self->part->homeZ)
     {
         self->contact = CONTACT_BODY;
         self->pos.z = self->part->homeZ;
         sprite_set_action(self, HERO_LAND, SPRITE_LUIGI, 0);
         self->sprite->endMode = ANIM_HOLD_LAST;
-
         self->state = dodge_jump_luigi_land;
     }
 }
@@ -291,7 +291,6 @@ void dodge_hammer_end(Actor *self)
         self->sprite->hold = 0;
         self->sprite->animSpeed = 16;
         sprite_set_action(self, HERO_STAND, OWN_SPRITE, 0);
-
         self->state = NULL;
     }
 }
@@ -313,6 +312,7 @@ s32 hero_dodge_by_hammer(Actor *self)
             return carry_heavy_hammer_start(self);
         if ((self->part->status & STATUS_LIGHT) != 0)
             return carry_light_hammer_start(self);
+
         return carry_hammer_start(self);
     }
 
@@ -326,7 +326,6 @@ s32 hero_dodge_by_hammer(Actor *self)
     self->part->damageScale = gParty->bros[~self->part->id].hammerScale;
     self->state = dodge_hammer_take;
     self->onEnd = dodge_hammer_end;
-
     return 1;
 }
 
@@ -338,7 +337,6 @@ static u32 dodge_hammer_interrupted(Actor *self)
         return false;
 
     dodge_hammer_end(self);
-
     return true;
 }
 
@@ -358,6 +356,7 @@ static void dodge_hammer_mario_start(Actor *self)
     hammer = actor_spawn(self->part, 0, self->baseX / ONE_PIXEL, self->baseY / ONE_PIXEL,
                          self->baseZ / ONE_PIXEL, 0, 1);
     self->child = hammer;
+
     hammer->side = SIDE_OUT;
     hammer->boxMinX = -10;
     hammer->boxMaxX = 8;
@@ -365,6 +364,7 @@ static void dodge_hammer_mario_start(Actor *self)
     hammer->boxMaxZ = 10;
     hammer->boxMinY = -12;
     hammer->boxMaxY = 4;
+
     hammer->contact = CONTACT_HAMMER;
     hammer->targetX = self->baseX;
     hammer->targetZ = hammer->baseZ;
@@ -372,6 +372,7 @@ static void dodge_hammer_mario_start(Actor *self)
     hammer->noContact = 1;
     hammer->onEnd = actor_end_attack;
     hammer->noShadow = 1;
+
     self->timer = 0;
     play_sound(SE_SOFT_LANDING, -1);
     dodge_hammer_mario_raise(self);
@@ -391,7 +392,6 @@ static void dodge_hammer_mario_raise(Actor *self)
         sprite_set_action(self, HAMMER_POSE_RAISE, SPRITE_MARIO_DODGE_HAMMER, 2);
     if (self->timer == 6)
         sprite_set_action(self, HAMMER_POSE_RAISE, SPRITE_MARIO_DODGE_HAMMER, 3);
-
     if (self->timer == 7)
         battle_raise_events(BATTLE_EVENT_CUE);
 
@@ -408,7 +408,6 @@ static void dodge_hammer_mario_raise(Actor *self)
     {
         sprite_set_action(self, HAMMER_POSE_UP, 0, 0);
         self->sprite->endMode = ANIM_LOOP;
-
         self->timer = 0;
         self->state = dodge_hammer_mario_hold;
     }
@@ -466,20 +465,18 @@ static void dodge_hammer_mario_hold(Actor *self)
 {
     if (dodge_hammer_interrupted(self) != 0)
         return;
+
     if ((gSys.keys[1].held & self->work[WORK_SWING_BUTTON]) == 0)
     {
         self->work[WORK_SWING_WAIT] = 1;
-
         Actor *hammer;
-
         hammer = self->child;
         hammer->work[WORK_SWING_ANGLE] = 180 << 8;
         hammer->work[WORK_SWING_SPIN] = MARIO_SWING_SPEED;
+
         sprite_set_action(self, HAMMER_POSE_SWING, SAME_SPRITE, 0);
         self->sprite->hold = 1;
-
         self->state = dodge_hammer_mario_swing;
-
         self->timer = 0;
         return;
     }
@@ -501,7 +498,6 @@ static void dodge_hammer_mario_hold(Actor *self)
         {
             sprite_set_action(self, HAMMER_POSE_DROP, SAME_SPRITE, 0);
             self->sprite->endMode = ANIM_HOLD_LAST;
-
             self->sprite->hold = 0;
             self->state = dodge_hammer_finish;
             battle_raise_events(BATTLE_EVENT_CUE);
@@ -512,6 +508,7 @@ static void dodge_hammer_mario_hold(Actor *self)
 
     if (self->timer >= 25)
         self->sprite->hold = 0;
+
     self->timer++;
 }
 
@@ -528,6 +525,7 @@ static void dodge_hammer_mario_swing(Actor *self)
     hammer = self->child;
     hammer->side = SIDE_HERO;
     hammer->work[WORK_SWING_ANGLE] += hammer->work[WORK_SWING_SPIN];
+
     turn = DIV(hammer->work[WORK_SWING_ANGLE], 360);
     hammer->pos.x = self->baseX + gCosineTable[turn & 0xFF] / 64 * 22;
     centerZ = self->baseZ + 22 * ONE_PIXEL;
@@ -542,21 +540,19 @@ static void dodge_hammer_mario_swing(Actor *self)
         sprite_set_action(self, HAMMER_POSE_SWING, SPRITE_MARIO_DODGE_HAMMER, 1);
     if (self->timer == 3)
         sprite_set_action(self, HAMMER_POSE_SWING, SPRITE_MARIO_DODGE_HAMMER, 2);
-
     if (self->timer == 4)
         sprite_set_action(self, HAMMER_POSE_SWING, SPRITE_MARIO_DODGE_HAMMER, 3);
     if (self->timer == 5)
         sprite_set_action(self, HAMMER_POSE_SWING, SPRITE_MARIO_DODGE_HAMMER, 4);
     if (self->timer == 6)
         sprite_set_action(self, HAMMER_POSE_SWING, SPRITE_MARIO_DODGE_HAMMER, 5);
+
     if (self->timer == 7)
     {
         hammer->side = SIDE_OUT;
         sprite_set_action(self, HAMMER_POSE_REST, SAME_SPRITE, 0);
         self->sprite->endMode = ANIM_LOOP;
-
         self->sprite->hold = 0;
-
         self->timer = 0;
         self->state = dodge_hammer_mario_swing_end;
 
@@ -574,6 +570,7 @@ static void dodge_hammer_mario_swing_end(Actor *self)
 {
     if (self->part != NULL)
         self->part->locked = 0;
+
     if (dodge_hammer_interrupted(self) == 0 && self->timer++ > 23)
     {
         dodge_hammer_end(self);
@@ -587,6 +584,7 @@ static void dodge_hammer_luigi_start(Actor *self)
     hammer = actor_spawn(self->part, 0, self->baseX / ONE_PIXEL, self->baseY / ONE_PIXEL,
                          self->baseZ / ONE_PIXEL, 0, 1);
     self->child = hammer;
+
     hammer->side = SIDE_OUT;
     hammer->boxMinX = -10;
     hammer->boxMaxX = 8;
@@ -594,6 +592,7 @@ static void dodge_hammer_luigi_start(Actor *self)
     hammer->boxMaxZ = 10;
     hammer->boxMinY = -12;
     hammer->boxMaxY = 4;
+
     hammer->contact = CONTACT_HAMMER;
     hammer->targetX = self->baseX;
     hammer->targetZ = hammer->baseZ;
@@ -601,6 +600,7 @@ static void dodge_hammer_luigi_start(Actor *self)
     hammer->noContact = 1;
     hammer->onEnd = actor_end_attack;
     hammer->noShadow = 1;
+
     self->timer = 0;
     play_sound(SE_SOFT_LANDING, -1);
     dodge_hammer_luigi_raise(self);
@@ -620,7 +620,6 @@ static void dodge_hammer_luigi_raise(Actor *self)
         sprite_set_action(self, HAMMER_POSE_RAISE, SPRITE_LUIGI_DODGE_HAMMER, 2);
     if (self->timer == 9)
         sprite_set_action(self, HAMMER_POSE_RAISE, SPRITE_LUIGI_DODGE_HAMMER, 3);
-
     if (self->timer == 11)
         battle_raise_events(BATTLE_EVENT_CUE);
 
@@ -637,7 +636,6 @@ static void dodge_hammer_luigi_raise(Actor *self)
     {
         sprite_set_action(self, HAMMER_POSE_UP, 0, 0);
         self->sprite->endMode = ANIM_LOOP;
-
         self->timer = 0;
         self->state = dodge_hammer_luigi_hold;
     }
@@ -682,20 +680,18 @@ static void dodge_hammer_luigi_hold(Actor *self)
 {
     if (dodge_hammer_interrupted(self) != 0)
         return;
+
     if ((gSys.keys[1].held & self->work[WORK_SWING_BUTTON]) == 0)
     {
         self->work[WORK_SWING_WAIT] = 1;
-
         Actor *hammer;
-
         hammer = self->child;
         hammer->work[WORK_SWING_ANGLE] = 180 << 8;
         hammer->work[WORK_SWING_SPIN] = LUIGI_SWING_SPEED;
+
         sprite_set_action(self, HAMMER_POSE_SWING, SAME_SPRITE, 0);
         self->sprite->hold = 1;
-
         self->state = dodge_hammer_luigi_swing;
-
         self->timer = 0;
         return;
     }
@@ -717,7 +713,6 @@ static void dodge_hammer_luigi_hold(Actor *self)
         {
             sprite_set_action(self, HAMMER_POSE_DROP, SAME_SPRITE, 0);
             self->sprite->endMode = ANIM_HOLD_LAST;
-
             self->sprite->hold = 0;
             self->state = dodge_hammer_finish;
             battle_raise_events(BATTLE_EVENT_CUE);
@@ -728,6 +723,7 @@ static void dodge_hammer_luigi_hold(Actor *self)
 
     if (self->timer >= 30)
         self->sprite->hold = 0;
+
     self->timer++;
 }
 
@@ -743,6 +739,7 @@ static void dodge_hammer_luigi_swing(Actor *self)
     hammer = self->child;
     hammer->side = SIDE_HERO;
     hammer->work[WORK_SWING_ANGLE] += hammer->work[WORK_SWING_SPIN];
+
     turn = DIV(hammer->work[WORK_SWING_ANGLE], 360);
     hammer->pos.x = self->baseX + gCosineTable[turn & 0xFF] / 64 * 24;
     centerZ = self->baseZ + 26 * ONE_PIXEL;
@@ -757,21 +754,19 @@ static void dodge_hammer_luigi_swing(Actor *self)
         sprite_set_action(self, HAMMER_POSE_SWING, SPRITE_LUIGI_DODGE_HAMMER, 1);
     if (self->timer == 5)
         sprite_set_action(self, HAMMER_POSE_SWING, SPRITE_LUIGI_DODGE_HAMMER, 2);
-
     if (self->timer == 6)
         sprite_set_action(self, HAMMER_POSE_SWING, SPRITE_LUIGI_DODGE_HAMMER, 3);
     if (self->timer == 7)
         sprite_set_action(self, HAMMER_POSE_SWING, SPRITE_LUIGI_DODGE_HAMMER, 4);
     if (self->timer == 8)
         sprite_set_action(self, HAMMER_POSE_SWING, SPRITE_LUIGI_DODGE_HAMMER, 5);
+
     if (self->timer == 9)
     {
         hammer->side = SIDE_OUT;
         sprite_set_action(self, HAMMER_POSE_REST, SAME_SPRITE, 0);
         self->sprite->endMode = ANIM_LOOP;
-
         self->sprite->hold = 0;
-
         self->timer = 0;
         self->state = dodge_hammer_luigi_swing_end;
 
@@ -789,6 +784,7 @@ static void dodge_hammer_luigi_swing_end(Actor *self)
 {
     if (self->part != NULL)
         self->part->locked = 0;
+
     if (dodge_hammer_interrupted(self) == 0 && self->timer++ > 27)
     {
         dodge_hammer_end(self);
@@ -811,7 +807,6 @@ void float_jump_mario_rise(Actor *self)
 
     sprite_set_action(self, HERO_FALL, SPRITE_MARIO, 0);
     self->sprite->endMode = ANIM_HOLD_LAST;
-
     self->contact = CONTACT_JUMP;
     self->state = float_jump_mario_fall;
 }
@@ -833,7 +828,6 @@ static void float_jump_mario_fall(Actor *self)
     self->pos.z = self->part->homeZ;
     sprite_set_action(self, HERO_LAND, SPRITE_MARIO, 0);
     self->sprite->endMode = ANIM_HOLD_LAST;
-
     self->state = float_jump_mario_land;
 }
 
@@ -861,7 +855,6 @@ void float_jump_luigi_rise(Actor *self)
 
     sprite_set_action(self, HERO_FALL, SPRITE_LUIGI, 0);
     self->sprite->endMode = ANIM_HOLD_LAST;
-
     self->contact = CONTACT_JUMP;
     self->state = float_jump_luigi_fall;
 }
@@ -883,7 +876,6 @@ static void float_jump_luigi_fall(Actor *self)
     self->pos.z = self->part->homeZ;
     sprite_set_action(self, HERO_LAND, SPRITE_LUIGI, 0);
     self->sprite->endMode = ANIM_HOLD_LAST;
-
     self->state = float_jump_luigi_land;
 }
 

@@ -55,6 +55,7 @@ void mb_spiny_bump(struct MbActor *actor, u8 cell)
         {
             if (actor->vx > 0)
                 actor->vx = -actor->vx;
+
             actor->hFlip = true;
             actor->goesRight = true;
         }
@@ -62,6 +63,7 @@ void mb_spiny_bump(struct MbActor *actor, u8 cell)
         {
             if (actor->vx < 0)
                 actor->vx = -actor->vx;
+
             actor->hFlip = false;
             actor->goesRight = false;
         }
@@ -85,6 +87,7 @@ void mb_spiny_bump(struct MbActor *actor, u8 cell)
         {
             if (actor->vx > 0)
                 actor->vx = -actor->vx;
+
             actor->hFlip = false;
             actor->goesRight = false;
         }
@@ -92,6 +95,7 @@ void mb_spiny_bump(struct MbActor *actor, u8 cell)
         {
             if (actor->vx < 0)
                 actor->vx = -actor->vx;
+
             actor->hFlip = true;
             actor->goesRight = true;
         }
@@ -180,8 +184,8 @@ void mb_spiny_land(struct MbActor *actor)
     u8 cell;
 
     y += (actor->boxY + 6) << 8;
-    x = (x >> 8) + 8;
 
+    x = (x >> 8) + 8;
     cell = gMb.game->tileKindAt(x, y >> 8);
     if ((cell >= CELL_BACKGROUND && cell <= CELL_BACKGROUND_LAST) || cell == CELL_AIR)
     {
@@ -271,7 +275,6 @@ void mb_spiny_setup(struct MbActor *actor)
     actor->onBump = mb_spiny_on_bump;
     actor->onPow = mb_spiny_on_pow;
     actor->onLastOne = mb_spiny_on_last_one;
-
     actor->state = SPINY_WAIT_PIPE;
 }
 
@@ -304,6 +307,7 @@ void mb_spiny_walk(struct MbActor *actor)
         if (actor->edgeTimer != 0)
         {
             actor->edgeTimer--;
+
             if (actor->edgeTimer == 0)
             {
                 actor->untouchable = false;
@@ -338,11 +342,11 @@ void mb_spiny_walk(struct MbActor *actor)
         actor->tile = 0x13C;
         actor->frame = 0;
         actor->frameTimer = 0;
-
         actor->state = SPINY_TURN;
     }
 
     mb_spiny_land(actor);
+
     if (mb_enemy_at_lower_pipe(actor))
     {
         actor->vy = -0x1B0;
@@ -363,7 +367,6 @@ void mb_spiny_enter_pipe(struct MbActor *actor)
         mb_enemy_set_spawn_pos(actor);
         mb_spiny_set_speed(actor);
         actor->vy = 0;
-
         actor->state = SPINY_WAIT_PIPE;
     }
 }
@@ -387,8 +390,8 @@ void mb_spiny_knocked_over(struct MbActor *actor)
     actor->y = y;
     actor->vx = vx;
     actor->vy = vy;
-
     mb_spiny_land(actor);
+
     if (!actor->inAir)
     {
         actor->vy = 0;
@@ -411,6 +414,7 @@ void mb_spiny_on_back(struct MbActor *actor)
 
     timer--;
     actor->timer = timer;
+
     if (timer == 0)
     {
         if (actor->anger < SPINY_ANGER_MAX - 1)
@@ -446,13 +450,14 @@ void mb_spiny_hop(struct MbActor *actor)
     vy += ENEMY_GRAVITY;
     x = mb_wrap_x(x, vx);
     y += vy;
+
     actor->x = x;
     actor->y = y;
     actor->vx = vx;
     actor->vy = vy;
     actor->shakeX = 0;
-
     mb_spiny_land(actor);
+
     if (!actor->inAir)
     {
         mb_spiny_set_speed(actor);
@@ -470,6 +475,7 @@ void mb_spiny_turn(struct MbActor *actor)
 
     timer--;
     actor->timer = timer;
+
     if (timer == 0)
     {
         actor->tile = 0x136;
@@ -511,6 +517,7 @@ void mb_spiny_taunt(struct MbActor *actor)
 
     timer--;
     actor->timer = timer;
+
     if (timer == 0)
     {
         actor->goesRight = actor->hFlip ^= 1;
@@ -518,7 +525,6 @@ void mb_spiny_taunt(struct MbActor *actor)
         actor->tile = 0x136;
         actor->frame = 0;
         actor->frameTimer = 0;
-
         actor->state = SPINY_WALK;
     }
 }
@@ -535,6 +541,7 @@ void mb_spiny_animate_walk(struct MbActor *actor)
         frameTimer++;
         if (actor->state == SPINY_LEAVE_PIPE)
             anger = 0;
+
         if (frameTimer >= gSpinyWalkFrames[anger])
         {
             frameTimer = 0;
@@ -564,6 +571,7 @@ void mb_spiny_animate_on_back(struct MbActor *actor)
         frames = gSpinyKickFrames[frame];
         if (gMb.level >= LEVEL_SHORT_REST)
             frames >>= 1;
+
         if (frameTimer >= frames)
         {
             frameTimer = 0;
@@ -632,6 +640,7 @@ void mb_spiny_update(struct MbActor *actor)
 
             if (actor->vFlip)
                 actor->y = y + (4 << 8);
+
             mb_actor_draw(actor);
             actor->y = y;
         }

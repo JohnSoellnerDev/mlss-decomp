@@ -40,7 +40,6 @@ void shell_float_mario_rise(Actor *self)
 
     sprite_set_action(self, HERO_FALL, SPRITE_MARIO, 0);
     self->sprite->endMode = ANIM_HOLD_LAST;
-
     self->contact = CONTACT_JUMP;
     self->state = shell_float_mario_fall;
 }
@@ -79,7 +78,6 @@ void shell_float_luigi_rise(Actor *self)
 
     sprite_set_action(self, HERO_FALL, SPRITE_LUIGI, 0);
     self->sprite->endMode = ANIM_HOLD_LAST;
-
     self->contact = CONTACT_JUMP;
     self->state = shell_float_luigi_fall;
 }
@@ -109,8 +107,8 @@ s32 shell_jump_start(Actor *self)
         shell_jump_mario_start(self);
     else if (self->part->id == PART_ID_LUIGI)
         shell_jump_luigi_start(self);
-    self->onEnd = actor_end_attack;
 
+    self->onEnd = actor_end_attack;
     return 1;
 }
 
@@ -135,7 +133,6 @@ static void shell_jump_mario_take_off(Actor *self)
     self->dhStep = -88;
     sprite_set_action(self, HERO_JUMP, SPRITE_MARIO, 0);
     self->sprite->endMode = ANIM_HOLD_LAST;
-
     self->state = shell_jump_mario_rise;
 }
 
@@ -147,11 +144,11 @@ static void shell_jump_mario_rise(Actor *self)
     if (self->dh <= 0)
     {
         self->state = shell_jump_mario_fall;
+
         if (!dodge_jump_try_float(self))
         {
             sprite_set_action(self, HERO_FALL, SPRITE_MARIO, 0);
             self->sprite->endMode = ANIM_HOLD_LAST;
-
             self->contact = CONTACT_JUMP;
         }
     }
@@ -161,6 +158,7 @@ static void shell_jump_mario_fall(Actor *self)
 {
     self->dh += self->dhStep;
     self->pos.z = self->baseZ + self->dh;
+
     if (self->pos.z <= self->part->homeZ)
     {
         self->contact = CONTACT_BODY;
@@ -200,7 +198,6 @@ static void shell_jump_luigi_take_off(Actor *self)
     self->dhStep = -72;
     sprite_set_action(self, HERO_JUMP, SPRITE_LUIGI, 0);
     self->sprite->endMode = ANIM_HOLD_LAST;
-
     self->state = shell_jump_luigi_rise;
 }
 
@@ -212,11 +209,11 @@ static void shell_jump_luigi_rise(Actor *self)
     if (self->dh <= 0)
     {
         self->state = shell_jump_luigi_fall;
+
         if (!dodge_jump_try_float(self))
         {
             sprite_set_action(self, HERO_FALL, SPRITE_LUIGI, 0);
             self->sprite->endMode = ANIM_HOLD_LAST;
-
             self->contact = CONTACT_JUMP;
         }
     }
@@ -226,6 +223,7 @@ static void shell_jump_luigi_fall(Actor *self)
 {
     self->dh += self->dhStep;
     self->pos.z = self->baseZ + self->dh;
+
     if (self->pos.z <= self->part->homeZ)
     {
         self->contact = CONTACT_BODY;

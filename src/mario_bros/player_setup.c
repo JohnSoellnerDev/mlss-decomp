@@ -34,6 +34,7 @@ void mb_players_init(void)
     {
         if (!gMb.players[i])
             gMb.players[i] = mb_heap_alloc(&gMb.heap, sizeof(struct MbPlayer));
+
         memcpy(gMb.players[i], &gPlayerInit, sizeof(struct MbPlayer));
     }
 
@@ -99,6 +100,7 @@ void mb_player_set_posture(struct MbPlayer *player, u8 posture)
             y = 22;
             h = 9;
         }
+
         break;
 
     case POSTURE_SQUASHED:
@@ -250,6 +252,7 @@ u8 mb_player_find_actor(struct MbPlayer *player)
                 dx = actorX - x;
                 if (dx < 0)
                     dx = ~dx + 1;
+
                 if (reachX >= dx)
                 {
                     dy = actorY - y;
@@ -262,6 +265,7 @@ u8 mb_player_find_actor(struct MbPlayer *player)
                 dx = actorX - wrapX;
                 if (dx < 0)
                     dx = ~dx + 1;
+
                 if (reachX >= dx)
                 {
                     dy = actorY - y;
@@ -278,10 +282,10 @@ u8 mb_player_find_actor(struct MbPlayer *player)
                 reachX = w + actor->boxW;
                 boxH = actor->boxH;
                 actorX = (actor->x >> 8) + actor->boxX;
-
                 dx = actorX - x;
                 if (dx < 0)
                     dx = ~dx + 1;
+
                 if (reachX >= dx)
                 {
                     s32 top = actor->y >> 8;
@@ -332,6 +336,7 @@ u8 mb_player_find_actor(struct MbPlayer *player)
                             actor->state = CAN_CATCH;
                             work->inside = player;
                         }
+
                         break;
                     }
                 }
@@ -377,6 +382,7 @@ void mb_player_hit(struct MbPlayer *player)
 
         player->charged = false;
         mb_player_flash_step(player);
+
         if (player->holds == HOLDS_ACTOR)
         {
             struct MbActor *actor = player->held.actor;
@@ -386,6 +392,7 @@ void mb_player_hit(struct MbPlayer *player)
                 vx = 0x100;
             if (player->facesRight)
                 vx = -vx;
+
             actor->vx = vx;
             actor->state++;
         }
@@ -396,6 +403,7 @@ void mb_player_hit(struct MbPlayer *player)
             if (other->state <= PLAYER_CARRIED)
             {
                 other->holds = HOLDS_NOTHING;
+
                 if (!other->helpless)
                 {
                     other->priority = 1;

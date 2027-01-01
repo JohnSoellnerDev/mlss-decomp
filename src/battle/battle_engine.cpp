@@ -171,8 +171,8 @@ void battle_update_sprites(void)
 
             src = &leadHero->body;
             followHero = gWorld->slots[SLOT_LUIGI];
-            dst = &followHero->body;
 
+            dst = &followHero->body;
             spr = dst->sprite;
             if ((spr->spriteId | ((spr->bank + 1) << 12)) == SPRITE_LUIGI_ON_BACK_DOWN)
             {
@@ -212,8 +212,8 @@ void battle_update_sprites(void)
 
             followHero = gWorld->slots[SLOT_LUIGI];
             src = &followHero->body;
-            dst = &leadHero->body;
 
+            dst = &leadHero->body;
             spr = dst->sprite;
             if ((spr->spriteId | ((spr->bank + 1) << 12)) == SPRITE_MARIO_ON_BACK_DOWN)
             {
@@ -252,14 +252,13 @@ void battle_update_sprites(void)
         dst->pos.y = src->pos.y;
         dst->pos.z = src->pos.z;
         dst->sprite->scaleX = src->sprite->scaleX;
-
         dst->sprite->scaleY = src->sprite->scaleY;
         dst->sprite->stretchX = src->sprite->stretchX;
         dst->sprite->stretchY = src->sprite->stretchY;
+
         dst->sprite->rotation = src->sprite->rotation;
         dst->sprite->flipX = src->sprite->flipX;
         dst->sprite->flipY = src->sprite->flipY;
-
         dst->sprite->endMode = src->sprite->endMode;
         dst->sprite->hold = src->sprite->hold;
         dst->sprite->animSpeed = src->sprite->animSpeed;
@@ -306,10 +305,12 @@ void battle_update_sprites(void)
             ActorPart *ring;
 
             step = gDownShakeSteps;
+
             frame = hero->shakeFrame++;
             while (step[2] < frame)
             {
                 step += 3;
+
                 if (step[2] == -1)
                 {
                     step = gDownShakeSteps;
@@ -458,8 +459,8 @@ void model_tasks_step(void)
         s16 timer;
 
         sprite = task->obj;
-        timer = --task->timer;
 
+        timer = --task->timer;
         if (timer != 0)
         {
             if (timer >= 0 || !sprite->animDone)
@@ -472,6 +473,7 @@ void model_tasks_step(void)
                     sprite_show(sprite);
                     task->fn(task);
                 }
+
                 continue;
             }
         }
@@ -479,6 +481,7 @@ void model_tasks_step(void)
         hidden_sprite_release(sprite);
         if (task->data != NULL)
             heap_free(task->data);
+
         task->fn = NULL;
     }
 }
@@ -539,10 +542,10 @@ ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 flipX, 
             part->body.next = gWorld->layers;
             gWorld->layers = &part->body;
             part->body.side = SIDE_HERO;
+
             hidden_sprite_set_id(sprite, heroSetup->spriteId);
             sprite_set_anim(sprite, 0, -1, NULL, 0);
             sprite_set_anim(sprite, 0, rand_below(sprite->frameCount, mt19937_next()), NULL, 0);
-
             sprite->prio0 = 2;
             sprite->prio1 = 2;
             sprite->prio2 = 2;
@@ -550,7 +553,6 @@ ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 flipX, 
         else
         {
             part->body.side = SIDE_OUT;
-
             sprite->prio0 = 0;
             sprite->prio1 = 0;
             sprite->prio2 = 0;
@@ -558,7 +560,6 @@ ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 flipX, 
         }
 
         sprite->flipX = part->flip;
-
         sprite->scaleY = 0x100;
         sprite->scaleX = 0x100;
 
@@ -569,6 +570,7 @@ ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 flipX, 
         part->pow = stats->pow;
         part->def = stats->def;
         part->stache = stats->stache;
+
         part->bp = stats->bp;
         part->maxBp = stats->maxBp;
         part->body.shadow = 1;
@@ -580,6 +582,7 @@ ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 flipX, 
         part->gearEffect[WORN_PANTS] = stats->gearStat[WORN_PANTS_EFFECT] + 1;
         part->gearEffect[WORN_ACCESSORY] = stats->gearStat[WORN_ACCESSORY_EFFECT] + 1;
         hero_add_mushroom_luck(part);
+
         if (part->gearEffect[WORN_ACCESSORY] == GEAR_EFFECT_DOUBLE_DAMAGE)
             gWorld->doubleDamage = 1;
     }
@@ -587,9 +590,9 @@ ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 flipX, 
     {
         part->body.next = gWorld->layers;
         gWorld->layers = &part->body;
-
         tmpl = &gPartTemplates[id];
         setup = tmpl->setup;
+
         part->body.side = SIDE_ENEMY;
         part->body.drawDepth = setup->drawDepth;
         part->level = tmpl->level;
@@ -604,7 +607,6 @@ ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 flipX, 
         sum = 0;
         for (i = part->level - 1; i >= 0; i--)
             sum += gLevelExpTable[0][i].inc[4] + gLevelExpTable[1][i].inc[4];
-
         part->stache = sum / 2;
 
         if (setup->shadow != 0)
@@ -630,9 +632,7 @@ ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 flipX, 
             sprite->prio0 = 2;
             sprite->prio1 = 2;
             sprite->prio2 = 2;
-
             sprite->flipX = part->flip;
-
             sprite->scaleY = 0x100;
             sprite->scaleX = 0x100;
             part->body.sprite = sprite;
@@ -696,6 +696,7 @@ ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 flipX, 
                 part->turns.weight = 0;
                 break;
             }
+
             break;
         }
     }
@@ -721,7 +722,6 @@ void part_release(ActorPart *part)
         gWorld->cur->set_enemies_left(gWorld->enemiesLeft);
         part->body.side = SIDE_OUT;
         part->body.hold = 0;
-
         if (part->gearEffect[WORN_ACCESSORY] == GEAR_EFFECT_DOUBLE_DAMAGE)
             gWorld->doubleDamage = 0;
     }
@@ -889,14 +889,16 @@ void run_task_list(TaskNode **list)
     TaskNode *prev;
     TaskNode *node;
     TaskNode *next;
+
     prev = NULL;
+
     node = *list;
     while (node != NULL)
     {
         next = node->next;
-
         if (node->fn != NULL)
             node->fn(node);
+
         if (node->fn != NULL)
         {
             prev = node;
@@ -938,11 +940,11 @@ void *task_list_add(TaskNode **list, void *fn)
 
     node = gWorld->taskFree;
     gWorld->taskFree = node->next;
+
     node->next = *list;
     node->fn = fn;
     node->timer = 0;
     *list = node;
-
     return node;
 }
 
@@ -984,6 +986,7 @@ void sprite_show(Sprite *sprite)
         return;
 
     sprite_list_push(sprite);
+
     if (sprite->paletteId != 0 || sprite->paletteBank != 6)
     {
         u16 oldMask = sprite->palMask;
@@ -1028,7 +1031,6 @@ void sprite_show(Sprite *sprite)
             }
 
             taskFn = sprite_palette_anim_start;
-
             task = late_task_add(taskFn, sprite);
         }
     }
@@ -1062,6 +1064,7 @@ static void sprite_release_palettes(Sprite *rec)
         return;
 
     firstSlot = 0;
+
     while (!(mask & 1))
     {
         mask >>= 1;
@@ -1113,6 +1116,7 @@ static void sprite_release_palettes(Sprite *rec)
                 if (!other->hidden && other != rec && (other->palMask & (1 << firstSlot)))
                     break;
             }
+
             break;
         }
     }
@@ -1173,6 +1177,7 @@ void part_leave_ring(ActorPart *head)
                 next = node->link;
                 if (next == head)
                     break;
+
                 node = next;
             }
 
@@ -1204,6 +1209,7 @@ void part_rings_join(ActorPart *head_a, ActorPart *head_b)
     }
 
     node = head_a;
+
     for (;;)
     {
         if (node->setup->spriteId != 0)
@@ -1324,7 +1330,6 @@ Actor *actor_spawn(ActorPart *parent, u16 spriteId, s32 x, s32 y, s32 z, u32 fli
         hidden_sprite_set_id(sprite, spriteId);
         sprite_set_anim(sprite, 0, -1, NULL, 0);
         sprite_show(sprite);
-
         sprite->prio0 = 2;
         sprite->prio1 = 2;
         sprite->prio2 = 2;
@@ -1365,10 +1370,10 @@ Actor *actor_spawn_child(Actor *src, u16 spriteId, Actor *at)
                         at->baseZ / ONE_PIXEL, src->sprite->flipX, 1);
     child->child = src->child;
     src->child = child;
+
     child->side = src->side;
     child->hitOnce = src->hitOnce;
     child->skipHurt = src->skipHurt;
-
     child->attack = src->attack;
     child->target = src->target;
     child->state = NULL;
@@ -1379,7 +1384,6 @@ Actor *actor_spawn_child(Actor *src, u16 spriteId, Actor *at)
     child->work[1] = src->work[1];
     child->work[2] = src->work[2];
     child->work[3] = src->work[3];
-
     return child;
 }
 
@@ -1403,11 +1407,12 @@ Actor *fixed_actor_init(s32 slot, u32 height)
     gMemFill(0, actor, sizeof(Actor));
     actor->sprite = sprite;
     actor->next = gWorld->layers;
+
     gWorld->layers = actor;
     actor->side = SIDE_OUT;
     actor->baseSpeed = 0x100;
-    sprite->animSpeed = 16;
 
+    sprite->animSpeed = 16;
     sprite->prio0 = 2;
     sprite->prio1 = 2;
     sprite->prio2 = 2;
@@ -1415,6 +1420,7 @@ Actor *fixed_actor_init(s32 slot, u32 height)
 
     if (height != ACTOR_HEIGHT_NONE)
         actor->ofsZ = height;
+
     return actor;
 }
 
@@ -1438,6 +1444,7 @@ void actor_release(Actor *actor)
         contact_list_remove(actor);
         if (actor->onEnd != NULL && actor->onEnd != actor_release)
             actor->onEnd(actor);
+
         if (actor->part != NULL)
         {
             if (actor == &actor->part->body)
@@ -1450,6 +1457,7 @@ void actor_release(Actor *actor)
 
                     if (child->attached)
                         actor_release(child);
+
                     child = next;
                 }
             }
@@ -1470,7 +1478,6 @@ void actor_release(Actor *actor)
         }
 
         node = actor->pos.next;
-
         while (node != NULL)
             node = sprite_node_release(node);
 
@@ -1481,13 +1488,12 @@ void actor_release(Actor *actor)
         }
 
         sprite = actor->sprite;
-
         sprite->animSpeed = 16;
-
         sprite->scaleX = 0x100;
         sprite->scaleY = 0x100;
         sprite->stretchX = 0x100;
         sprite->stretchY = 0x100;
+
         sprite->rotation = 0;
         sprite->objMode = 0;
         sprite->mosaic = 0;
@@ -1495,12 +1501,11 @@ void actor_release(Actor *actor)
         sprite->flipX = 0;
         sprite->flipY = 0;
         sprite->hold = 0;
+
         sprite->callAlways = 0;
         sprite->callback = 0;
         sprite->callbackArg = 0;
-
         sprite_hide(sprite);
-
         Actor *prev = NULL;
         Actor *cur = gWorld->layers;
 
@@ -1508,6 +1513,7 @@ void actor_release(Actor *actor)
         {
             if (cur == NULL)
                 break;
+
             if (cur != actor)
             {
                 prev = cur;
@@ -1519,11 +1525,13 @@ void actor_release(Actor *actor)
                 prev->next = actor->next;
             else
                 gWorld->layers = actor->next;
+
             break;
         }
 
         if ((u32)actor - (u32)gWorkBuf->objPool < sizeof(gWorkBuf->objPool))
             actor->side = 0;
+
         actor->onHit = NULL;
     }
 }
@@ -1547,9 +1555,11 @@ void draw_nodes_step(void)
 
     prev = NULL;
     oamLayer = gWorld->affineNext;
+
     for (node = gWorld->nodeUsed; node != NULL; node = next)
     {
         next = node->next;
+
         sprite = node->sprite;
         if (sprite != NULL)
         {
@@ -1634,6 +1644,7 @@ void oam_rows_draw(OamNode **cursor, u32 count, s32 x, s32 y, u32 zBits, u16 att
             coord = OAM_X(*row++ + x);
             attrs[1] = coord | *row++;
             attrs[2] = *row;
+
             coord = *row++ & OAM_PRIORITY(3);
             node->key = (coord << 20) | zBits;
             node->attr3 = 0;
@@ -1700,6 +1711,7 @@ u16 *shadows_draw(u16 *oam)
         return out;
 
     level = gWorld->affineNext;
+
     for (obj = gWorld->layers; obj != NULL; obj = obj->next)
     {
         if (obj->sprite == NULL)
@@ -1726,8 +1738,8 @@ u16 *shadows_draw(u16 *oam)
                 screenX = child->x / ONE_PIXEL;
                 screenY = child->y / ONE_PIXEL;
                 screenZ = 0;
-
                 gWorld->battleMap->world_to_screen(&screenX, &screenY, &screenZ, 0);
+
                 if (screenX < -64 || screenY < -64 || screenX > SCREEN_WIDTH + 64 ||
                     screenY > SCREEN_HEIGHT + 64)
                 {
@@ -1748,6 +1760,7 @@ u16 *shadows_draw(u16 *oam)
                     src += 5;
                 }
             }
+
             continue;
         }
 
@@ -1758,6 +1771,7 @@ u16 *shadows_draw(u16 *oam)
         entryY = obj->baseY / ONE_PIXEL;
         entryZ = 0;
         gWorld->battleMap->world_to_screen(&entryX, &entryY, &entryZ, 0);
+
         if (entryX < -64 || entryY < -64 || entryX > SCREEN_WIDTH + 64 || entryY > SCREEN_HEIGHT + 64)
             continue;
 
@@ -1777,6 +1791,7 @@ u16 *shadows_draw(u16 *oam)
                 out += 4;
                 frame += 5;
             }
+
             continue;
         }
 
@@ -1853,7 +1868,6 @@ SpriteNode *sprite_node_alloc(s32 x, s32 y, s32 z)
     node->x = x;
     node->y = y;
     node->z = z;
-
     return node;
 }
 
@@ -1868,7 +1882,6 @@ SpriteNode *sprite_node_release(SpriteNode *node)
     rest = node->next;
     node->next = gWorld->nodePool;
     gWorld->nodePool = node;
-
     return rest;
 }
 
@@ -1887,7 +1900,6 @@ DrawNode *draw_node_take(void)
     node->next = gWorld->nodeUsed;
     gWorld->nodeUsed = node;
     node->layer = 0;
-
     return node;
 }
 
@@ -1900,7 +1912,6 @@ DrawNode *draw_node_take_for_actor(Actor *actor)
     actor->node = node;
     node->sprite = actor->sprite;
     node->chain = &actor->pos;
-
     return node;
 }
 
@@ -1911,6 +1922,7 @@ void oam_nodes_copy(OamNode *row, u32 count)
     u16 attr;
 
     dst = (u16 *)gWorkBuf->oamRows;
+
     while (--count != -1)
     {
         attr = row->attr0;
@@ -1920,6 +1932,7 @@ void oam_nodes_copy(OamNode *row, u32 count)
         *dst++ = OAM_X(attr) - 120;
         *dst++ = OAM_WITHOUT_X(attr);
         *dst++ = row->attr2;
+
         row->attr3 = 1;
         row = row->next;
     }
@@ -1936,6 +1949,7 @@ static void oam_nodes_copy_affine(OamNode *row, u32 count, u32 layer)
 
     out = (u16 *)gWorkBuf->oamRows;
     layerBits = layer << 9;
+
     while (--count != -1)
     {
         yAttr = row->attr0;
@@ -1945,6 +1959,7 @@ static void oam_nodes_copy_affine(OamNode *row, u32 count, u32 layer)
         *out++ = OAM_X(xAttr) - 120;
         *out++ = (xAttr & 0xC000) | layerBits;
         *out++ = row->attr2;
+
         row->attr3 = 1;
         row = row->next;
     }
@@ -1967,6 +1982,7 @@ TaskNode *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind, u8 *o
     gWorld->battleMap->world_to_screen(&x, &y, &z, 0);
     if (out != NULL)
         *out = 1;
+
     node->z = (s32)out;
     node->x = (x + 8) * ONE_PIXEL;
     node->vx = 0x100;
@@ -1978,7 +1994,6 @@ TaskNode *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind, u8 *o
     task->fn = number_popup_fly_right;
     task->number = to_bcd(value);
     task->data = node;
-
     return task;
 }
 
@@ -2008,6 +2023,7 @@ static void number_popup_rest_right(TaskNode *task)
     SpriteNode *node = task->data;
     u8 *out;
     s16 life;
+
     draw_number(task->number, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->count, 0);
     gWorld->popupBusy = 1;
     life = node->life -= 1;
@@ -2043,7 +2059,6 @@ static TaskNode *number_popup_left(u32 value, s32 x, s32 y, s32 z, s32 kind)
     task->fn = number_popup_fly_left;
     task->number = to_bcd(value);
     task->data = node;
-
     return task;
 }
 
@@ -2072,6 +2087,7 @@ static void number_popup_rest_left(TaskNode *task)
     SpriteNode *node = task->data;
     u8 *out;
     s16 life;
+
     draw_number(task->number, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->count, 0);
     gWorld->popupBusy = 1;
     life = node->life -= 1;
@@ -2109,9 +2125,9 @@ TaskNode *heal_popup_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
     node->y = y * ONE_PIXEL;
     node->vy = -0x100;
     node->life = 10;
+
     task->number = to_bcd(digit);
     task->data = node;
-
     return task;
 }
 
@@ -2185,6 +2201,7 @@ void draw_number(u32 digits, s32 x, s32 y, u32 palette, u32 centred)
 
     y &= 0xFF;
     oam = gSys.oamCur;
+
     do
     {
         s32 tile = (digits & 0xF) * 2 + 73;
@@ -2211,6 +2228,7 @@ static void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred)
 
     if (scale <= 0)
         return;
+
     if (scale >= 0x100)
     {
         draw_number(digits, x, y, 14, 0);
@@ -2228,9 +2246,9 @@ static void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred)
 
     y = OAM_Y(y - 8);
     x -= 4;
-
     if (centred != 0)
         x = number_right_edge(digits, x);
+
     do
     {
         s32 tile = (digits & 0xF) * 2 + 73;
@@ -2265,18 +2283,20 @@ RasterNode *raster_line_add(void *handler, s32 line, void *frameFn)
 
     node = (RasterNode *)gWorld->taskFree;
     gWorld->taskFree = gWorld->taskFree->next;
-
     cur = gWorld->rasterList;
     prev = NULL;
+
     while (1)
     {
         if (cur == NULL || line < cur->line)
         {
             node->next = cur;
+
             if (prev == NULL)
                 gWorld->rasterList = node;
             else
                 prev->next = node;
+
             break;
         }
 
@@ -2307,7 +2327,6 @@ void battle_vblank(void)
 
     TaskNode **list = &gWorld->frameTasks;
     run_task_list(list);
-
     if (gWorld->tileWindow != NULL)
         gWorld->tileWindow->flush();
 
@@ -2353,6 +2372,7 @@ static void raster_irq_vcount(void)
     node = gWorld->rasterCur;
     line = node->line;
     hblankFlag = in_hblank;
+
     for (;;)
     {
         if (node->handler != NULL)
@@ -2367,7 +2387,6 @@ static void raster_irq_vcount(void)
         {
             gWorld->rasterCur = next;
             dispstat = nextLine << DISPSTAT_VCOUNT_SHIFT;
-
             while (hblankFlag() == 0)
                 ;
 
@@ -2411,6 +2430,7 @@ void actor_show_number(Actor *obj, s32 value, s32 kind, s32 x, s32 y, s32 z)
             number_popup(value, x, y, z, 1, POPUP_PAL_NUMBER, &obj->popupShown);
         else
             number_popup(value, x, y, z, 0, POPUP_PAL_NUMBER, &obj->popupShown);
+
         break;
 
     case 4:
@@ -2431,6 +2451,7 @@ void actor_show_number(Actor *obj, s32 value, s32 kind, s32 x, s32 y, s32 z)
             heal_popup_spawn(value, x, y, z, 1);
         else
             heal_popup_spawn(value, x, y, z, 0);
+
         break;
     }
 }
@@ -2468,6 +2489,7 @@ void actor_show_hit(Actor *obj)
                 number_popup(popupValue, posX, posY, posZ, 1, POPUP_PAL_NUMBER, &obj->popupShown);
             else
                 number_popup(popupValue, posX, posY, posZ, 0, POPUP_PAL_NUMBER, &obj->popupShown);
+
             break;
 
         case 4:
@@ -2488,6 +2510,7 @@ void actor_show_hit(Actor *obj)
                 heal_popup_spawn(popupValue, posX, posY, posZ, 1);
             else
                 heal_popup_spawn(popupValue, posX, posY, posZ, 0);
+
             break;
         }
     }
@@ -2500,6 +2523,7 @@ void actor_show_hit(Actor *obj)
             if (gWorld->carrying && ring->hp == 0)
             {
                 gWorld->carrying = 0;
+
                 if (ring->id == PART_ID_MARIO)
                     gWorld->slots[SLOT_LUIGI]->body.state = hero_dropped_start;
                 else
@@ -2510,7 +2534,6 @@ void actor_show_hit(Actor *obj)
             shift = ring->id + 1;
             sprite_set_action(obj, ONLY_ACTION, pose - shift, 0);
             obj->sprite->endMode = ANIM_HOLD_LAST;
-
             obj->hold = 1;
         }
         else
@@ -2535,6 +2558,7 @@ void actor_show_hit(Actor *obj)
 
                 if (action != REST_ACTION)
                     sprite_set_action(obj, action, SAME_SPRITE, 0);
+
                 ring->tossed = 0;
                 obj->hold = 1;
             }
@@ -2580,6 +2604,7 @@ void hero_hurt_start(Actor *obj, s32 status)
             sprite_set_action(obj, DOWN_SPIN, SPRITE_LUIGI_DOWN, 0);
             play_sound(SE_LUIGI_DOWN, -1);
         }
+
         break;
 
     case STATUS_TRIPPED:
@@ -2593,6 +2618,7 @@ void hero_hurt_start(Actor *obj, s32 status)
             sprite_set_action(obj, TRIPPED_SLIP, SPRITE_LUIGI_TRIPPED, 0);
             play_sound(SE_LUIGI_TRIPPED, -1);
         }
+
         break;
 
     case STATUS_POISON_SHORT:
@@ -2606,6 +2632,7 @@ void hero_hurt_start(Actor *obj, s32 status)
             sprite_set_action(obj, ONLY_ACTION, SPRITE_LUIGI_POISONED_SHORT, 0);
             play_sound(SE_BURNT, -1);
         }
+
         break;
 
     case STATUS_POISON:
@@ -2619,6 +2646,7 @@ void hero_hurt_start(Actor *obj, s32 status)
             sprite_set_action(obj, ONLY_ACTION, SPRITE_LUIGI_POISONED, 0);
             play_sound(SE_BURNT, -1);
         }
+
         break;
 
     default:
@@ -2634,6 +2662,7 @@ void hero_hurt_start(Actor *obj, s32 status)
     if (gWorld->carrying && ring->hp == 0)
     {
         gWorld->carrying = 0;
+
         if (ring->id == PART_ID_MARIO)
             gWorld->slots[SLOT_LUIGI]->body.state = hero_dropped_start;
         else
@@ -2778,7 +2807,6 @@ static void hero_dropped_start(Actor *obj)
 {
     sprite_set_action(obj, KO_DROP, obj->part->id == PART_ID_MARIO ? SPRITE_MARIO_KO : SPRITE_LUIGI_KO, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
-
     path_set_end(obj, obj->baseX / ONE_PIXEL - 24, obj->baseY / ONE_PIXEL + 6, 0, 0x100);
     path_set_jump(obj, 4 * ONE_PIXEL, 16);
     obj->state = hero_dropped_fall;
@@ -2821,6 +2849,7 @@ void contact_list_remove(Actor *obj)
     Actor *next;
 
     prev = NULL;
+
     cur = gWorld->objs;
     if (cur != NULL)
     {
@@ -2890,7 +2919,6 @@ static void contact_check_hero(Actor *obj, Actor *part)
     face = actors_touch(obj, part);
     if (face == FACE_NONE)
         return;
-
     if (owner != obj)
         owner->onHit = NULL;
 
@@ -2927,7 +2955,6 @@ static void contact_check_hero(Actor *obj, Actor *part)
             if (result == CONTACT_PARRIED)
             {
                 contact_list_remove(obj);
-
                 gWorld->heroDone |= heroBit;
             }
 
@@ -2935,9 +2962,9 @@ static void contact_check_hero(Actor *obj, Actor *part)
             {
                 if (face != FACE_TOP)
                     return;
-
                 if (part->dhStep > -48)
                     part->dhStep = -48;
+
                 part->dh = -part->dhStep * 10;
                 sprite_set_action(part, HERO_STOMP, OWN_SPRITE, 0);
                 return;
@@ -2976,7 +3003,6 @@ static s32 contact_check_tool(Actor *obj, Actor *part)
                 if (handler(owner, part, face) == CONTACT_PARRIED)
                 {
                     contact_list_remove(obj);
-
                     return 1;
                 }
             }
@@ -2996,6 +3022,7 @@ void contact_list_update(void)
     Actor *link;
 
     gWorld->heroDone = 0;
+
     obj = gWorld->objs;
     while (obj != NULL)
     {
@@ -3051,11 +3078,13 @@ s32 draw_actor_box(Actor *obj, s32 slot)
         affine->pb = 0;
         affine->pc = 0;
         affine->pd = DIV(32 * ONE_PIXEL, h);
+
         x = OAM_X(x - (8 - w) / 2);
         y = OAM_Y(y - (32 - h) / 2);
         oam[0] = y | (OAM_TALL | OAM_BLEND | OAM_AFFINE_ON);
         oam[1] = OAM_MATRIX(slot) | x | OAM_SIZE(1);
         oam[2] = OAM_PALETTE(11) | OAM_PRIORITY(2) | BOX_TILE;
+
         y = OAM_Y(y - depthY);
         oam[4] = y | (OAM_TALL | OAM_BLEND | OAM_AFFINE_ON);
         oam[5] = OAM_MATRIX(slot) | x | OAM_SIZE(1);
@@ -3070,11 +3099,13 @@ s32 draw_actor_box(Actor *obj, s32 slot)
         affine->pb = 0;
         affine->pc = 0;
         affine->pd = DIV(32 * ONE_PIXEL, h);
+
         x = OAM_X(x - (16 - w) / 2);
         y = OAM_Y(y - (64 - h) / 2);
         oam[0] = y | (OAM_TALL | OAM_BLEND | OAM_AFFINE_DOUBLE);
         oam[1] = OAM_MATRIX(slot) | x | OAM_SIZE(1);
         oam[2] = OAM_PALETTE(11) | OAM_PRIORITY(2) | BOX_TILE;
+
         y = OAM_Y(y - depthY);
         oam[4] = y | (OAM_TALL | OAM_BLEND | OAM_AFFINE_DOUBLE);
         oam[5] = OAM_MATRIX(slot) | x | OAM_SIZE(1);
@@ -3089,11 +3120,13 @@ s32 draw_actor_box(Actor *obj, s32 slot)
         affine->pb = 0;
         affine->pc = 0;
         affine->pd = DIV(32 * ONE_PIXEL, h);
+
         x = OAM_X(x - (32 - w) / 2);
         y = OAM_Y(y - (64 - h) / 2);
         oam[0] = y | (OAM_TALL | OAM_BLEND | OAM_AFFINE_DOUBLE);
         oam[1] = OAM_MATRIX(slot) | x | OAM_SIZE(2);
         oam[2] = OAM_PALETTE(11) | OAM_PRIORITY(2) | BOX_TILE;
+
         y = OAM_Y(y - depthY);
         oam[4] = y | (OAM_TALL | OAM_BLEND | OAM_AFFINE_DOUBLE);
         oam[5] = OAM_MATRIX(slot) | x | OAM_SIZE(2);
@@ -3108,11 +3141,13 @@ s32 draw_actor_box(Actor *obj, s32 slot)
         affine->pb = 0;
         affine->pc = 0;
         affine->pd = DIV(32 * ONE_PIXEL, h);
+
         x = OAM_X(x - (64 - w) / 2);
         y = OAM_Y(y - (64 - h) / 2);
         oam[0] = y | (OAM_BLEND | OAM_AFFINE_DOUBLE);
         oam[1] = OAM_MATRIX(slot) | x | OAM_SIZE(2);
         oam[2] = OAM_PALETTE(11) | OAM_PRIORITY(2) | BOX_TILE;
+
         y = OAM_Y(y - depthY);
         oam[4] = y | (OAM_BLEND | OAM_AFFINE_DOUBLE);
         oam[5] = OAM_MATRIX(slot) | x | OAM_SIZE(2);
@@ -3145,6 +3180,7 @@ void bros_dim_background(s32 depth, u32 frames)
         {
             if (gWorld->fader->fade_state() != PALETTE_FADE_NONE)
                 return;
+
             gWorld->fader->fade_start(PALETTE_FADE_OUT, RGB_BLACK, DIV(frames * 256 + (depth / 2), depth),
                                       255, 0, NULL, NULL);
         }
@@ -3211,7 +3247,6 @@ void hero_show_button(Actor *body, s32 kind, s32 dx, s32 dy, s32 way)
             {
                 glow = sprite_create(SPRITE_BUTTON_GLOW, side, 0, 1);
                 sprite_show(glow);
-
                 glow->prio0 = body->sprite->prio0;
                 glow->prio1 = body->sprite->prio1;
                 glow->prio2 = body->sprite->prio2;
@@ -3248,6 +3283,7 @@ void hero_show_button(Actor *body, s32 kind, s32 dx, s32 dy, s32 way)
         {
             if (gWorld->advance != ADVANCE_HINT)
                 return;
+
             kind = BUTTON_ONLY_HINT;
         }
     }
@@ -3270,11 +3306,11 @@ void hero_show_button(Actor *body, s32 kind, s32 dx, s32 dy, s32 way)
             button->ownsTiles = 0;
             button->ownsTileMap = 0;
             sprite_change(button, 0, SPRITE_BUTTON_HINT, 1, kind, kind, kind, kind);
+
             button->ownsTiles = 1;
             button->ownsTileMap = 1;
             sprite_set_anim(button, 0, kind, NULL, 0);
             sprite_list_remove(button);
-
             sprite_set_anim(button, direction, kind, NULL, 0);
             sprite_show(button);
         }
@@ -3414,9 +3450,9 @@ void battle_word_show(u32 word, Actor *body, s32 x, s32 y)
     z = body->pos.z / ONE_PIXEL - y + 64;
     x += body->pos.x / ONE_PIXEL;
     y = body->pos.y / ONE_PIXEL + 64;
-
     halfWidth = halfWidths[word];
     gWorld->battleMap->world_to_screen(&x, &y, &z, 0);
+
     if (x < halfWidth)
         x = halfWidth;
     else if (240 - halfWidth < x)
@@ -3438,8 +3474,8 @@ void battle_word_show(u32 word, Actor *body, s32 x, s32 y)
     part->y = y;
     part->depth = z;
     part->endMode = ANIM_HOLD_LAST;
-
     play_sound(sounds[word], -1);
+
     if (word == WORD_GREAT)
     {
         gWorld->perfect = 1;
@@ -3452,30 +3488,37 @@ void battle_word_show(u32 word, Actor *body, s32 x, s32 y)
                 gParty->bros[0].advancedJump |= 1;
                 gParty->bros[0].hintJump &= ~1;
                 break;
+
             case BROS_SWING:
                 gParty->bros[0].advancedJump |= 2;
                 gParty->bros[0].hintJump &= ~2;
                 break;
+
             case BROS_CHOPPER:
                 gParty->bros[0].advancedHammer |= 1;
                 gParty->bros[0].hintHammer &= ~1;
                 break;
+
             case BROS_FIRE:
                 gParty->bros[0].advancedHand |= 1;
                 gParty->bros[0].hintHand &= ~1;
                 break;
+
             case BROS_BOUNCE:
                 gParty->bros[1].advancedJump |= 1;
                 gParty->bros[1].hintJump &= ~1;
                 break;
+
             case BROS_KNOCKBACK:
                 gParty->bros[1].advancedHammer |= 1;
                 gParty->bros[1].hintHammer &= ~1;
                 break;
+
             case BROS_CYCLONE:
                 gParty->bros[1].advancedHammer |= 2;
                 gParty->bros[1].hintHammer &= ~2;
                 break;
+
             case BROS_THUNDER:
                 gParty->bros[1].advancedHand |= 1;
                 gParty->bros[1].hintHand &= ~1;
@@ -3550,6 +3593,7 @@ u16 bros_move_count_perfect(void)
                 break;
             if (gParty->bros[PARTY_MARIO].advancedJump & 1)
                 break;
+
             if (thresholds[BROS_SPLASH] > count)
                 break;
 
@@ -3563,6 +3607,7 @@ u16 bros_move_count_perfect(void)
                 break;
             if (gParty->bros[PARTY_MARIO].advancedJump & 2)
                 break;
+
             if (thresholds[BROS_SWING] > count)
                 break;
 
@@ -3576,6 +3621,7 @@ u16 bros_move_count_perfect(void)
                 break;
             if (gParty->bros[PARTY_MARIO].advancedHammer & 1)
                 break;
+
             if (thresholds[BROS_CHOPPER] > count)
                 break;
 
@@ -3589,6 +3635,7 @@ u16 bros_move_count_perfect(void)
                 break;
             if (gParty->bros[PARTY_MARIO].advancedHand & 1)
                 break;
+
             if (thresholds[BROS_FIRE] > count)
                 break;
 
@@ -3607,6 +3654,7 @@ u16 bros_move_count_perfect(void)
                 break;
             if (gParty->bros[PARTY_LUIGI].advancedJump & 1)
                 break;
+
             if (thresholds[BROS_BOUNCE] > count)
                 break;
 
@@ -3620,6 +3668,7 @@ u16 bros_move_count_perfect(void)
                 break;
             if (gParty->bros[PARTY_LUIGI].advancedHammer & 1)
                 break;
+
             if (thresholds[BROS_KNOCKBACK] > count)
                 break;
 
@@ -3633,6 +3682,7 @@ u16 bros_move_count_perfect(void)
                 break;
             if (gParty->bros[PARTY_LUIGI].advancedHammer & 2)
                 break;
+
             if (thresholds[BROS_CYCLONE] > count)
                 break;
 
@@ -3646,6 +3696,7 @@ u16 bros_move_count_perfect(void)
                 break;
             if (gParty->bros[PARTY_LUIGI].advancedHand & 1)
                 break;
+
             if (thresholds[BROS_THUNDER] > count)
                 break;
 
@@ -3653,6 +3704,7 @@ u16 bros_move_count_perfect(void)
             return indices[BROS_THUNDER];
         }
     }
+
     return 0;
 }
 

@@ -55,7 +55,6 @@ void ShadowSprite::clear()
     y = 0;
     z = 0;
     height = 0;
-
     running = 0;
     standing = 0;
 }
@@ -64,7 +63,6 @@ void ShadowSprite::create_sprite(u32 bank, u32 index, u32 with_size, u32 anim, u
 {
     release_sprite();
     mode = anim;
-
     sprite = sprite_new(bank, index, with_size, -1, -1, -1, -1);
     sprite_set_anim(sprite, anim, -1, NULL, 0);
     sprite_turn_on(sprite);
@@ -190,7 +188,6 @@ u32 ShadowSprite::update()
     update_frame();
     update_shadow();
     place(0, 0);
-
     return 0;
 }
 
@@ -239,6 +236,7 @@ void ShadowSprite::update_shadow()
             {
                 if (shadow->anim != gShadowSizes[zone][1])
                     sprite_set_anim(shadow, gShadowSizes[zone][1], -1, NULL, 0);
+
                 sprite_turn_on(shadow);
                 break;
             }
@@ -273,6 +271,7 @@ bool ShadowSprite::is_idle()
         return true;
     if (running == 0)
         return true;
+
     return false;
 }
 
@@ -338,6 +337,7 @@ void ShadowSpriteList::remove(ShadowSprite *node)
             tail = NULL;
             head = NULL;
         }
+
         count--;
     }
 }

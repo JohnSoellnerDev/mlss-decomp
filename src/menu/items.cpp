@@ -78,28 +78,36 @@ u16 drop_roll(u16 index, u8 blockKind, u8 bro)
     case 0:
         drop = DROP_NOTHING;
         break;
+
     case GOODS_PANTS:
         drop = DROP_MUSHROOM;
         break;
+
     case GOODS_ITEM:
         drop = gItemTable[amount].shopIcon;
         break;
+
     case GOODS_KEY_ITEM:
         drop = DROP_NUTS;
         break;
+
     case GOODS_BEAN:
         drop = DROP_BEAN + amount;
         break;
+
     case GOODS_COINS:
         drop = DROP_COIN;
         break;
+
     case GOODS_5_COINS:
         drop = DROP_COINS;
         break;
+
     case GOODS_BADGE:
     case GOODS_10_COINS:
         drop = DROP_MANY_COINS;
         break;
+
     default:
         break;
     }
@@ -146,6 +154,7 @@ static u32 bro_needing_hp(void)
         if (gParty->bros[PARTY_LUIGI].hp == 0 ||
             gParty->bros[PARTY_LUIGI].hp == gParty->bros[PARTY_LUIGI].maxHp)
             return ITEM_TARGET_NONE;
+
         return PARTY_LUIGI;
     }
 
@@ -181,10 +190,12 @@ static u32 bro_needing_bp(void)
     s32 luigiPercent = gParty->bros[PARTY_LUIGI].bp * 100;
     luigiPercent = DIV(luigiPercent, gParty->bros[PARTY_LUIGI].maxBp);
     u32 result;
+
     if (marioPercent == 0 && luigiPercent == 0)
         result = gParty->bros[PARTY_MARIO].maxBp > gParty->bros[PARTY_LUIGI].maxBp;
     else
         result = marioPercent > luigiPercent;
+
     return result;
 }
 
@@ -225,6 +236,7 @@ u32 item_find_target(u8 id)
         {
             result = bro_needing_hp();
         }
+
         break;
 
     case ITEM_KIND_HEAL_BP:
@@ -242,6 +254,7 @@ u32 item_find_target(u8 id)
             result = bp;
         else
             result = PARTY_MARIO;
+
         break;
 
     case ITEM_KIND_CURE:
@@ -249,6 +262,7 @@ u32 item_find_target(u8 id)
         {
             if (gParty->bros[PARTY_LUIGI].hp == 0)
                 return ITEM_TARGET_NONE;
+
             result = PARTY_LUIGI;
         }
         else if (gParty->bros[PARTY_LUIGI].hp == 0)
@@ -259,6 +273,7 @@ u32 item_find_target(u8 id)
         {
             result = ITEM_TARGET_EITHER;
         }
+
         break;
 
     case ITEM_KIND_REVIVE:
@@ -276,10 +291,10 @@ u32 item_find_target(u8 id)
 
         if (i == 2)
             result = ITEM_TARGET_NONE;
+
         break;
 
     case ITEM_KIND_RAISE_MAX_HP:
-
         if (gParty->bros[PARTY_MARIO].hp == 0 || gParty->bros[PARTY_MARIO].maxHpBase == STAT_MAX)
         {
             if (gParty->bros[PARTY_LUIGI].hp == 0 || gParty->bros[PARTY_LUIGI].maxHpBase == STAT_MAX)
@@ -299,7 +314,6 @@ u32 item_find_target(u8 id)
         break;
 
     case ITEM_KIND_RAISE_SPEED:
-
         if (gParty->bros[PARTY_MARIO].hp == 0 || gParty->bros[PARTY_MARIO].speedBase == STAT_MAX)
         {
             if (gParty->bros[PARTY_LUIGI].hp == 0 || gParty->bros[PARTY_LUIGI].speedBase == STAT_MAX)
@@ -319,7 +333,6 @@ u32 item_find_target(u8 id)
         break;
 
     case ITEM_KIND_RAISE_STACHE:
-
         if (gParty->bros[PARTY_MARIO].hp == 0 || gParty->bros[PARTY_MARIO].stacheBase == STAT_MAX)
         {
             if (gParty->bros[PARTY_LUIGI].hp == 0 || gParty->bros[PARTY_LUIGI].stacheBase == STAT_MAX)
@@ -339,7 +352,6 @@ u32 item_find_target(u8 id)
         break;
 
     case ITEM_KIND_RAISE_MAX_BP:
-
         if (gParty->bros[PARTY_MARIO].hp == 0 || gParty->bros[PARTY_MARIO].maxBpBase == STAT_MAX)
         {
             if (gParty->bros[PARTY_LUIGI].hp == 0 || gParty->bros[PARTY_LUIGI].maxBpBase == STAT_MAX)
@@ -359,7 +371,6 @@ u32 item_find_target(u8 id)
         break;
 
     case ITEM_KIND_RAISE_POW:
-
         if (gParty->bros[PARTY_MARIO].hp == 0 || gParty->bros[PARTY_MARIO].powBase == STAT_MAX)
         {
             if (gParty->bros[PARTY_LUIGI].hp == 0 || gParty->bros[PARTY_LUIGI].powBase == STAT_MAX)
@@ -379,7 +390,6 @@ u32 item_find_target(u8 id)
         break;
 
     case ITEM_KIND_RAISE_DEF:
-
         if (gParty->bros[PARTY_MARIO].hp == 0 || gParty->bros[PARTY_MARIO].defBase == STAT_MAX)
         {
             if (gParty->bros[PARTY_LUIGI].hp == 0 || gParty->bros[PARTY_LUIGI].defBase == STAT_MAX)
@@ -422,6 +432,7 @@ u32 item_find_target(u8 id)
         result = which;
         if (which == 2 && stat == 6)
             result = ITEM_TARGET_NONE;
+
         break;
     }
     }
@@ -440,12 +451,14 @@ static s32 raise_points(u16 *points, s32 max, s32 amount)
         value = max >> 2;
         if (max & 3)
             value++;
+
         break;
 
     case ITEM_AMOUNT_HALF:
         value = max >> 1;
         if (max & 1)
             value++;
+
         break;
 
     default:
@@ -500,7 +513,6 @@ bool item_apply(u8 id, u8 target, u8 stat)
 
             if (gParty->bros[PARTY_LUIGI].hp == 0)
                 break;
-
             if (gParty->bros[PARTY_LUIGI].hp == 1)
                 kind = 0;
             if (gParty->bros[PARTY_LUIGI].maxHp <= gParty->bros[PARTY_LUIGI].hp)
@@ -508,7 +520,6 @@ bool item_apply(u8 id, u8 target, u8 stat)
 
             gParty->bros[PARTY_LUIGI].hp =
                 raise_points(&gParty->bros[PARTY_LUIGI].hp, gParty->bros[PARTY_LUIGI].maxHp, item->amount);
-
             break;
         }
 
@@ -516,17 +527,17 @@ bool item_apply(u8 id, u8 target, u8 stat)
             return false;
         if (gParty->bros[target].maxHp <= gParty->bros[target].hp)
             return false;
+
         gParty->bros[target].hp =
             raise_points(&gParty->bros[target].hp, gParty->bros[target].maxHp, item->amount);
-
         break;
 
     case ITEM_KIND_HEAL_BP:
         if (gParty->bros[target].maxBp <= gParty->bros[target].bp)
             return false;
+
         gParty->bros[target].bp =
             raise_points(&gParty->bros[target].bp, gParty->bros[target].maxBp, item->amount);
-
         break;
 
     case ITEM_KIND_HEAL_HP_BP:
@@ -553,42 +564,51 @@ bool item_apply(u8 id, u8 target, u8 stat)
     case ITEM_KIND_REVIVE:
         if (gParty->bros[target].hp != 0)
             return false;
+
         gParty->bros[target].hp =
             raise_points(&gParty->bros[target].hp, gParty->bros[target].maxHp, item->amount);
-
         break;
 
     case ITEM_KIND_RAISE_MAX_HP:
         if (gParty->bros[target].maxHpBase >= STAT_MAX)
             return false;
+
         gParty->bros[target].maxHpBase += item->amount;
         if (gParty->bros[target].maxHpBase >= STAT_MAX)
             gParty->bros[target].maxHpBase = STAT_MAX;
+
         gParty->bros[target].maxHp += item->amount;
         if (gParty->bros[target].maxHp >= STAT_MAX)
             gParty->bros[target].maxHp = STAT_MAX;
+
         break;
 
     case ITEM_KIND_RAISE_SPEED:
         if (gParty->bros[target].speedBase >= STAT_MAX)
             return false;
+
         gParty->bros[target].speedBase += item->amount;
         if (gParty->bros[target].speedBase >= STAT_MAX)
             gParty->bros[target].speedBase = STAT_MAX;
+
         gParty->bros[target].speed += item->amount;
         if (gParty->bros[target].speed >= STAT_MAX)
             gParty->bros[target].speed = STAT_MAX;
+
         break;
 
     case ITEM_KIND_RAISE_STACHE:
         if (gParty->bros[target].stacheBase >= STAT_MAX)
             return false;
+
         gParty->bros[target].stacheBase += item->amount;
         if (gParty->bros[target].stacheBase >= STAT_MAX)
             gParty->bros[target].stacheBase = STAT_MAX;
+
         gParty->bros[target].stache += item->amount;
         if (gParty->bros[target].stache >= STAT_MAX)
             gParty->bros[target].stache = STAT_MAX;
+
         break;
 
     case ITEM_KIND_RAISE_MAX_BP:
@@ -598,31 +618,39 @@ bool item_apply(u8 id, u8 target, u8 stat)
         gParty->bros[target].maxBpBase += item->amount;
         if (gParty->bros[target].maxBpBase >= STAT_MAX)
             gParty->bros[target].maxBpBase = STAT_MAX;
+
         gParty->bros[target].maxBp += item->amount;
         if (gParty->bros[target].maxBpBase >= STAT_MAX)
             gParty->bros[target].maxBpBase = STAT_MAX;
+
         break;
 
     case ITEM_KIND_RAISE_POW:
         if (gParty->bros[target].powBase >= STAT_MAX)
             return false;
+
         gParty->bros[target].powBase += item->amount;
         if (gParty->bros[target].powBase >= STAT_MAX)
             gParty->bros[target].powBase = STAT_MAX;
+
         gParty->bros[target].pow += item->amount;
         if (gParty->bros[target].pow >= STAT_MAX)
             gParty->bros[target].pow = STAT_MAX;
+
         break;
 
     case ITEM_KIND_RAISE_DEF:
         if (gParty->bros[target].defBase >= STAT_MAX)
             return false;
+
         gParty->bros[target].defBase += item->amount;
         if (gParty->bros[target].defBase >= STAT_MAX)
             gParty->bros[target].defBase = STAT_MAX;
+
         gParty->bros[target].def += item->amount;
         if (gParty->bros[target].def >= STAT_MAX)
             gParty->bros[target].def = STAT_MAX;
+
         break;
     }
 
@@ -751,6 +779,7 @@ u8 gear_first_bonus_stat(u8 kind, u8 bro)
             statKind = GEAR_STAT_NONE;
         else
             statKind = gPantsTable[gParty->bros[bro].gear[WORN_PANTS]].stat1;
+
         break;
 
     case GEAR_BADGES:
@@ -758,6 +787,7 @@ u8 gear_first_bonus_stat(u8 kind, u8 bro)
             statKind = GEAR_STAT_NONE;
         else
             statKind = gBadgeTable[gParty->bros[bro].gear[WORN_BADGE]].stat1;
+
         break;
 
     case GEAR_ACCESSORIES:
@@ -780,6 +810,7 @@ u8 gear_second_bonus_stat(u8 kind, u8 bro)
             statKind = GEAR_STAT_NONE;
         else
             statKind = gPantsTable[gParty->bros[bro].gear[WORN_PANTS]].stat2;
+
         break;
 
     case GEAR_BADGES:
@@ -787,6 +818,7 @@ u8 gear_second_bonus_stat(u8 kind, u8 bro)
             statKind = GEAR_STAT_NONE;
         else
             statKind = gBadgeTable[gParty->bros[bro].gear[WORN_BADGE]].stat2;
+
         break;
 
     case GEAR_ACCESSORIES:
@@ -794,6 +826,7 @@ u8 gear_second_bonus_stat(u8 kind, u8 bro)
             statKind = GEAR_STAT_NONE;
         else
             statKind = gAccessoryTable[gParty->bros[bro].gear[WORN_ACCESSORY]].stat;
+
         break;
     }
 
@@ -809,12 +842,14 @@ s32 points_restored(s32 points, s32 maxPoints, s32 amount)
         points = maxPoints >> 2;
         if (maxPoints & 3)
             points++;
+
         break;
 
     case ITEM_AMOUNT_HALF:
         points = maxPoints >> 1;
         if (maxPoints & 1)
             points++;
+
         break;
 
     case ITEM_AMOUNT_FULL:
@@ -825,6 +860,7 @@ s32 points_restored(s32 points, s32 maxPoints, s32 amount)
         points += amount;
         if (maxPoints < points)
             points = maxPoints;
+
         break;
     }
 

@@ -59,12 +59,10 @@ static void pestnut_roll_approach(Actor *obj)
         obj->targetX = obj->target->part->homeX + 44 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x400;
         obj->motionStart = 0;
         start_motion(obj);
-
         sprite_set_action(obj, PESTNUT_ROLLS, SAME_SPRITE, 0);
         obj->state = pestnut_roll_aim;
     }
@@ -75,11 +73,9 @@ static void pestnut_roll_run(Actor *obj)
     if (--obj->timer < 0)
     {
         contact_list_add_enemy(obj);
-
         obj->targetX = obj->target->part->homeX;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
-
         obj->arrived = 1;
         obj->motionSpeed = obj->work[PESTNUT_ROLL_SPEED] * ONE_PIXEL;
         obj->motionStart = 0;
@@ -87,7 +83,6 @@ static void pestnut_roll_run(Actor *obj)
 
         sprite_set_action(obj, PESTNUT_ROLLS_AT_BRO, SAME_SPRITE, 0);
         obj->timer = 8;
-
         obj->state = pestnut_roll_go_home;
     }
 }
@@ -97,11 +92,9 @@ static void pestnut_roll_go_home(Actor *obj)
     if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
         contact_list_remove(obj);
-
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x600;
         obj->motionStart = 0;
@@ -117,7 +110,6 @@ static void pestnut_sneak_hopping(Actor *obj)
     obj->dx = obj->dx * 0xFD / 256;
     obj->dy = obj->dy * 0xFD / 256;
     obj->dh += obj->dhStep;
-
     obj->pos.x = obj->baseX + obj->dx;
     obj->pos.y = obj->baseY + obj->dy;
     obj->pos.z = obj->baseZ + obj->dh;
@@ -126,12 +118,10 @@ static void pestnut_sneak_hopping(Actor *obj)
     {
         obj->pos.z = obj->ground;
         sprite_set_action(obj, PESTNUT_ROLLS, SAME_SPRITE, 0);
-
         obj->sprite->flipX ^= 1;
 
         play_sound(SE_ENEMY_ROLL, -1);
         obj->timer = 32;
-
         obj->state = pestnut_sneak_leave;
     }
 }
@@ -144,14 +134,11 @@ static void pestnut_sneak_leave(Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
         obj->targetX = 272 * ONE_PIXEL;
-
         obj->arrived = 1;
         obj->motionSpeed = obj->work[PESTNUT_SNEAK_SPEED] * ONE_PIXEL;
         obj->motionStart = 0;
         start_motion(obj);
-
         obj->timer = 20;
-
         obj->state = pestnut_sneak_run;
     }
 }
@@ -174,17 +161,15 @@ static void pestnut_sneak_run(Actor *obj)
             obj->pos.y = obj->baseY;
             obj->baseZ = part->homeZ;
             obj->pos.z = obj->baseZ;
+
             obj->targetX = part->homeX + 4 * ONE_PIXEL;
             obj->targetY = part->homeY;
             obj->targetZ = part->homeZ;
-
             obj->arrived = 1;
             obj->motionSpeed = obj->work[PESTNUT_SNEAK_SPEED] * ONE_PIXEL;
             obj->motionStart = 0;
             start_motion(obj);
-
             sprite_set_action(obj, PESTNUT_ROLLS_AT_BRO, SAME_SPRITE, 0);
-
             obj->state = pestnut_sneak_go_home;
         }
     }
@@ -294,14 +279,12 @@ static void pestnut_sneak_go_home(Actor *obj)
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x400;
         obj->motionStart = 0;
         start_motion(obj);
 
         sprite_set_action(obj, PESTNUT_ROLLS, SAME_SPRITE, 0);
-
         obj->state = pestnut_sneak_end;
     }
 }
@@ -311,9 +294,7 @@ static void pestnut_sneak_end(Actor *obj)
     if (obj->motionLeft == 0)
     {
         sound_stop_song(SE_ENEMY_ROLL);
-
         obj->sprite->flipX ^= 1;
-
         actor_end_attack(obj);
     }
 }

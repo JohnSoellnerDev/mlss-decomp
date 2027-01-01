@@ -97,11 +97,13 @@ u32 script_fetch_command(ScriptThread *thread, s32 *out, GameVars *unused, s32 *
 
             widths = gGameVars->cmdArgWidth + first;
             signs = gGameVars->cmdArgSigned + first;
+
             for (i = 0; i < count; i++)
             {
                 if ((*widths & 0x80) == 0)
                 {
                     v = *out = gScriptReadBits(&stream->pc, &bits, *widths);
+
                     if ((1 << i) & mask)
                         *out = get_var(vars, thread->vars, localFlags, threadFlags, v);
                     else if (*signs == 1 && (v & (1 << (*widths - 1))))
@@ -346,6 +348,7 @@ u16 var_count_up(u16 id)
         value = gGameVars->vars16[id];
         if (value < U16_MAX)
             value++;
+
         gGameVars->vars16[id] = value;
         return value;
     }
@@ -364,6 +367,7 @@ u32 var_count_down(u16 id)
         value = gGameVars->vars16[id];
         if (value != 0)
             value--;
+
         gGameVars->vars16[id] = value;
         return value;
     }

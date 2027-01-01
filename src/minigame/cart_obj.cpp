@@ -29,6 +29,7 @@ CartObj::CartObj(const CartSpawn *spawn)
     width = spawn->width;
     height = spawn->height;
     spriteId = spawn->spriteId;
+
     anim = spawn->anim;
     depth = spawn->depth;
     priority = spawn->priority;
@@ -46,12 +47,10 @@ void CartObj::create_sprite(u32 unused)
 
     sprite = sprite_new(spriteBank, spriteId, 0, -1, -1, -1, -1);
     sprite->depth = depth;
-
     sprite->prio0 = priority;
     sprite->prio1 = priority;
     sprite->prio2 = priority;
     sprite->prio3 = priority;
-
     sprite->x = pos.x >> 8;
     sprite->y = pos.y >> 8;
     sprite_set_anim(sprite, anim, -1, NULL, 0);

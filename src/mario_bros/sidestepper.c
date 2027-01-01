@@ -79,6 +79,7 @@ void mb_sidestepper_bump(struct MbActor *actor, u8 cell)
             {
                 if (actor->vx > 0)
                     actor->vx = -actor->vx;
+
                 actor->hFlip = true;
                 actor->goesRight = true;
             }
@@ -86,6 +87,7 @@ void mb_sidestepper_bump(struct MbActor *actor, u8 cell)
             {
                 if (actor->vx < 0)
                     actor->vx = -actor->vx;
+
                 actor->hFlip = false;
                 actor->goesRight = false;
             }
@@ -111,6 +113,7 @@ void mb_sidestepper_bump(struct MbActor *actor, u8 cell)
         {
             if (actor->vx > 0)
                 actor->vx = -actor->vx;
+
             actor->hFlip = false;
             actor->goesRight = false;
         }
@@ -118,6 +121,7 @@ void mb_sidestepper_bump(struct MbActor *actor, u8 cell)
         {
             if (actor->vx < 0)
                 actor->vx = -actor->vx;
+
             actor->hFlip = true;
             actor->goesRight = true;
         }
@@ -211,8 +215,8 @@ void mb_sidestepper_land(struct MbActor *actor)
     u8 cell;
 
     y += 15 << 8;
-    x = (x >> 8) + 8;
 
+    x = (x >> 8) + 8;
     cell = gMb.game->tileKindAt(x, y >> 8);
     if ((cell >= CELL_BACKGROUND && cell <= CELL_BACKGROUND_LAST) || cell == CELL_AIR)
     {
@@ -298,14 +302,13 @@ void mb_sidestepper_setup(struct MbActor *actor)
     actor->onBack = false;
     actor->tile = 0x170;
     mb_sidestepper_set_palette(actor);
-    actor->priority = 3;
 
+    actor->priority = 3;
     actor->tauntState = SIDESTEPPER_TAUNT;
     actor->kickedState = SIDESTEPPER_KICKED;
     actor->onBump = mb_sidestepper_on_bump;
     actor->onPow = mb_sidestepper_on_pow;
     actor->onLastOne = mb_sidestepper_on_last_one;
-
     actor->state = SIDESTEPPER_WAIT_PIPE;
 }
 
@@ -338,6 +341,7 @@ void mb_sidestepper_walk(struct MbActor *actor)
         if (actor->edgeTimer != 0)
         {
             actor->edgeTimer--;
+
             if (actor->edgeTimer == 0)
             {
                 actor->untouchable = false;
@@ -372,11 +376,11 @@ void mb_sidestepper_walk(struct MbActor *actor)
         actor->tile = 0x176;
         actor->frame = 0;
         actor->frameTimer = 0;
-
         actor->state = SIDESTEPPER_TURN;
     }
 
     mb_sidestepper_land(actor);
+
     if (mb_enemy_at_lower_pipe(actor))
     {
         actor->vy = -0x1B0;
@@ -397,7 +401,6 @@ void mb_sidestepper_enter_pipe(struct MbActor *actor)
         mb_enemy_set_spawn_pos(actor);
         mb_sidestepper_set_speed(actor);
         actor->vy = 0;
-
         actor->state = SIDESTEPPER_WAIT_PIPE;
     }
 }
@@ -421,8 +424,8 @@ void mb_sidestepper_knocked_over(struct MbActor *actor)
     actor->y = y;
     actor->vx = vx;
     actor->vy = vy;
-
     mb_sidestepper_land(actor);
+
     if (!actor->inAir)
     {
         actor->vy = 0;
@@ -445,6 +448,7 @@ void mb_sidestepper_on_back(struct MbActor *actor)
 
     timer--;
     actor->timer = timer;
+
     if (timer == 0)
     {
         if (actor->anger < SIDESTEPPER_ANGER_MAX)
@@ -488,8 +492,8 @@ void mb_sidestepper_hop(struct MbActor *actor)
     actor->y = y;
     actor->vx = vx;
     actor->vy = vy;
-
     mb_sidestepper_land(actor);
+
     if (!actor->inAir)
     {
         mb_sidestepper_set_speed(actor);
@@ -508,6 +512,7 @@ void mb_sidestepper_turn(struct MbActor *actor)
 
     timer--;
     actor->timer = timer;
+
     if (!(timer & 7))
     {
         frame++;
@@ -558,9 +563,9 @@ void mb_sidestepper_taunt(struct MbActor *actor)
     memcpy(laughTiles, gSidestepperLaughTiles, sizeof(laughTiles));
     memcpy(standTiles, gSidestepperStandTiles2, sizeof(standTiles));
     actor->tile = laughTiles[actor->work.sidestepper->angry];
-
     timer--;
     actor->timer = timer;
+
     if (timer == 0)
     {
         actor->goesRight = actor->hFlip ^= 1;
@@ -568,7 +573,6 @@ void mb_sidestepper_taunt(struct MbActor *actor)
         actor->tile = standTiles[actor->work.sidestepper->angry];
         actor->frame = 0;
         actor->frameTimer = 0;
-
         actor->state = SIDESTEPPER_WALK;
     }
 }
@@ -587,12 +591,14 @@ void mb_sidestepper_animate_walk(struct MbActor *actor)
     frameTimer++;
     if (actor->state == SIDESTEPPER_LEAVE_PIPE)
         anger = 0;
+
     if (frameTimer >= gSidestepperWalkFrames[anger])
     {
         frameTimer = 0;
         frame++;
         if (frame > 2)
             frame = 0;
+
         actor->tile = gSidestepperWalkTiles[actor->work.sidestepper->angry][frame];
         actor->frame = frame;
     }
@@ -613,6 +619,7 @@ void mb_sidestepper_animate_on_back(struct MbActor *actor)
     frames = gSidestepperKickFrames[frame];
     if (gMb.level >= LEVEL_SHORT_REST)
         frames >>= 1;
+
     if (frameTimer >= frames)
     {
         frameTimer = 0;

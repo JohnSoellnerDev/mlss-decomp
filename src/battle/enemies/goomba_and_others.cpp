@@ -81,7 +81,6 @@ static s32 came_closer(const Actor *obj, const ActorPart *goal)
     s32 baseDX = (obj->baseX - goal->homeX) / 16;
     s32 baseDY = (obj->baseY - goal->homeY) / 16;
     s32 baseDH = (obj->baseZ - goal->homeZ) / 16;
-
     return posDX * posDX + posDY * posDY + posDH * posDH <
            baseDX * baseDX + baseDY * baseDY + baseDH * baseDH;
 }
@@ -95,7 +94,6 @@ static bool part_came_closer(const ActorPart *part, const ActorPart *goal)
     s32 baseDX = (part->body.baseX - goal->homeX) / 16;
     s32 baseDY = (part->body.baseY - goal->homeY) / 16;
     s32 baseDH = (part->body.baseZ - goal->homeZ) / 16;
-
     return posDX * posDX + posDY * posDY + posDH * posDH <
            baseDX * baseDX + baseDY * baseDY + baseDH * baseDH;
 }
@@ -233,7 +231,6 @@ static void attack_ram_start(Actor *obj)
                     target->pos.z - obj->baseZ, 0x300);
     sprite_set_action(obj, ENEMY_WALKS, SAME_SPRITE, 0);
     contact_list_add_enemy(obj);
-
     obj->state = attack_ram_fly;
 }
 
@@ -244,7 +241,6 @@ static void goomba_charge_run(Actor *obj)
     obj->targetX = target->part->homeX;
     obj->targetY = target->part->homeY;
     obj->targetZ = obj->baseZ;
-
     obj->arrived = 1;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
@@ -257,7 +253,6 @@ static void goomba_charge_run(Actor *obj)
 
     sound_stop_song(SE_ENEMY_RUN);
     play_sound(SE_ENEMY_STRIKE, -1);
-
     obj->state = goomba_charge_back_off;
 }
 
@@ -267,11 +262,9 @@ static void goomba_charge_back_off(Actor *obj)
     if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
         contact_list_remove(obj);
-
         obj->targetX = obj->baseX + 48 * ONE_PIXEL;
         obj->targetY = obj->baseY;
         obj->targetZ = obj->baseZ;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x400;
         obj->motionStart = 0;
@@ -279,7 +272,6 @@ static void goomba_charge_back_off(Actor *obj)
 
         sprite_set_action(obj, GOOMBA_WALKS, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_LOOP;
-
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -298,7 +290,6 @@ static void goomba_charge_approach(Actor *obj)
     obj->targetX = target->part->homeX + 48 * ONE_PIXEL;
     obj->targetY = target->part->homeY;
     obj->targetZ = target->part->homeZ;
-
     obj->arrived = 1;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
@@ -327,16 +318,15 @@ static void bill_blaster_fire_shoot(Actor *obj)
     child = actor_spawn(obj->part, SPRITE_BULLET_BILL, obj->baseX / ONE_PIXEL - 32, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL + 14, obj->sprite->flipX, 1);
     obj->child = child;
+
     child->shadow = 1;
     child->hitOnce = obj->hitOnce;
     child->skipHurt = obj->skipHurt;
 
     child->state = bullet_bill_start;
-
     child->onEnd = actor_end_attack;
     child->attack = obj->attack;
     child->target = obj->target;
-
     contact_list_add_enemy(child);
 
     child->handlers[CONTACT_JUMP] = bullet_bill_hit_by_jump;
@@ -348,14 +338,12 @@ static void bill_blaster_fire_shoot(Actor *obj)
     child->work[1] = obj->work[1];
     child->work[2] = obj->work[2];
     child->work[3] = obj->work[3];
-
     child->drawGroup = -1;
 
     effect_spawn_at(EFFECT_BILL_BLASTER_FIRES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                     obj->baseZ / ONE_PIXEL, obj);
     sprite_set_action(obj, BILL_BLASTER_FIRES, SAME_SPRITE, 0);
     obj->attack = NULL;
-
     obj->state = bill_blaster_fire_end;
 }
 
@@ -365,7 +353,6 @@ s32 bill_blaster_fire(Actor *obj)
     obj->timer = 16;
     actor_play_timed(obj, BILL_BLASTER_SWELLS, 0);
     obj->savedState = bill_blaster_fire_shoot;
-
     return 1;
 }
 
@@ -392,6 +379,7 @@ static void bullet_bill_fly(Actor *obj)
     screen[1] = obj->pos.y / ONE_PIXEL;
     screen[2] = obj->pos.z / ONE_PIXEL;
     world_to_screen(&screen[0], &screen[1], &screen[2], 0);
+
     if (screen[0] < -16)
         actor_release(obj);
 }
@@ -454,11 +442,9 @@ static void beanie_rush_run(Actor *obj)
     Actor *target = obj->target;
 
     obj->state = beanie_rush_back_off;
-
     obj->targetX = target->part->homeX;
     obj->targetY = target->part->homeY;
     obj->targetZ = obj->baseZ;
-
     obj->arrived = 1;
     obj->motionSpeed = obj->work[ARG_SPEED] * ONE_PIXEL;
     obj->motionStart = 0;
@@ -467,7 +453,6 @@ static void beanie_rush_run(Actor *obj)
     obj->timer = 16;
     sprite_set_action(obj, BEANIE_RUNS, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_LOOP;
-
     obj->state = beanie_rush_back_off;
 }
 
@@ -477,11 +462,9 @@ static void beanie_rush_back_off(Actor *obj)
     {
         sound_stop_song(SE_ENEMY_RUN);
         contact_list_remove(obj);
-
         obj->targetX = obj->baseX + 40 * ONE_PIXEL;
         obj->targetY = obj->baseY;
         obj->targetZ = obj->baseZ;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x400;
         obj->motionStart = 0;
@@ -489,7 +472,6 @@ static void beanie_rush_back_off(Actor *obj)
 
         sprite_set_action(obj, BEANIE_WALKS, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_LOOP;
-
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -508,7 +490,6 @@ static void beanie_rush_approach(Actor *obj)
     obj->targetX = target->part->homeX + 40 * ONE_PIXEL;
     obj->targetY = target->part->homeY;
     obj->targetZ = target->part->homeZ;
-
     obj->arrived = 1;
     obj->motionSpeed = 0x400;
     obj->motionStart = 0;
@@ -538,7 +519,6 @@ static void beanie_feint_hop_back(Actor *obj)
         sprite_set_action(obj, BEANIE_SOMERSAULTS, SAME_SPRITE, 0);
         sound_stop_song(SE_ENEMY_RUN);
         play_sound(SE_ENEMY_HOP, -1);
-
         obj->state = beanie_feint_run;
     }
 }
@@ -569,7 +549,6 @@ static void beanie_feint_run(Actor *obj)
         start_motion(obj);
         sprite_set_action(obj, BEANIE_RUNS, SAME_SPRITE, 0);
         play_sound(SE_ENEMY_RUN, -1);
-
         obj->state = beanie_feint_back_off;
     }
 }
@@ -584,7 +563,6 @@ static void beanie_feint_back_off(Actor *obj)
         obj->targetX = obj->baseX + 56 * ONE_PIXEL;
         obj->targetY = obj->baseY;
         obj->targetZ = obj->baseZ;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x400;
         obj->motionStart = 0;
@@ -592,7 +570,6 @@ static void beanie_feint_back_off(Actor *obj)
 
         sprite_set_action(obj, BEANIE_WALKS, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_LOOP;
-
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -611,7 +588,6 @@ static void beanie_feint_approach(Actor *obj)
     obj->targetX = target->part->homeX + 56 * ONE_PIXEL;
     obj->targetY = target->part->homeY;
     obj->targetZ = target->part->homeZ;
-
     obj->arrived = 1;
     obj->motionSpeed = 0x400;
     obj->motionStart = 0;
@@ -648,7 +624,6 @@ static void beanie_rush_wind_up(Actor *obj)
         obj->handlers[CONTACT_BODY] = beanie_touch;
         obj->handlers[CONTACT_JUMP] = beanie_hit_by_jump;
         obj->handlers[CONTACT_HAMMER] = beanie_hit_by_hammer;
-
         obj->timer = obj->work[ARG_DELAY];
         actor_play_timed(obj, BEANIE_RUNS_ON_THE_SPOT, 0);
         obj->savedState = beanie_rush_run;
@@ -663,7 +638,6 @@ static void beanie_feint_wind_up(Actor *obj)
         obj->handlers[CONTACT_BODY] = beanie_touch;
         obj->handlers[CONTACT_JUMP] = beanie_hit_by_jump;
         obj->handlers[CONTACT_HAMMER] = beanie_hit_by_hammer;
-
         obj->timer = obj->work[ARG_DELAY];
         actor_play_timed(obj, BEANIE_RUNS_ON_THE_SPOT, 0);
         obj->savedState = beanie_feint_first_run;
@@ -675,11 +649,9 @@ static void beanie_feint_first_run(Actor *obj)
     Actor *target = obj->target;
 
     obj->state = beanie_feint_hop_back;
-
     obj->targetX = target->part->homeX + 52 * ONE_PIXEL;
     obj->targetY = target->part->homeY;
     obj->targetZ = obj->baseZ;
-
     obj->arrived = 1;
     obj->motionSpeed = obj->work[ARG_SPEED] * ONE_PIXEL;
     obj->motionStart = 0;
@@ -687,7 +659,6 @@ static void beanie_feint_first_run(Actor *obj)
 
     sprite_set_action(obj, BEANIE_RUNS, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_LOOP;
-
     obj->state = beanie_feint_hop_back;
 }
 
@@ -730,12 +701,10 @@ static void dry_bones_throw_approach(Actor *obj)
     }
 
     obj->targetZ = hero->part->homeZ;
-
     obj->arrived = 1;
     obj->motionSpeed = 0x600;
     obj->motionStart = 0;
     start_motion(obj);
-
     sprite_set_action(obj, DRY_BONES_WALKS, SAME_SPRITE, 0);
     obj->state = dry_bones_throw_wind_up;
 }
@@ -759,6 +728,7 @@ static void dry_bones_throw_release(Actor *obj)
         child = actor_spawn(obj->part, spriteId, obj->baseX / ONE_PIXEL - 10, obj->baseY / ONE_PIXEL,
                             obj->baseZ / ONE_PIXEL + 13, obj->sprite->flipX, 1);
         obj->child = child;
+
         child->shadow = 1;
         child->hitOnce = obj->hitOnce;
         child->skipHurt = obj->skipHurt;
@@ -775,7 +745,6 @@ static void dry_bones_throw_release(Actor *obj)
         child->work[1] = obj->work[1];
         child->work[2] = obj->work[2];
         child->work[3] = obj->work[3];
-
         child->target = obj->target;
 
         /* The head is thrown so that it stops at its target and comes back. */
@@ -875,7 +844,6 @@ static void dry_bones_head_fly_back(Actor *obj)
         obj->targetX = part->body.baseX - 10 * ONE_PIXEL;
         obj->targetY = part->body.baseY;
         obj->targetZ = part->body.baseZ + 13 * ONE_PIXEL;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x400;
         obj->motionStart = 0;
@@ -904,7 +872,6 @@ static void dry_bones_throw_wind_up(Actor *obj)
         obj->timer = obj->work[ARG_SPEED];
         actor_play_timed(obj, DRY_BONES_AIMS_AT_MARIO + PART_ID_MARIO - target->part->id, 0);
         obj->savedState = dry_bones_throw_swing;
-
         play_sound(SE_LIFT_OFF, -1);
     }
 }
@@ -917,6 +884,7 @@ static void dry_bones_throw_swing(Actor *obj)
         sprite_set_action(obj, DRY_BONES_THROWS_AT_MARIO, SAME_SPRITE, 0);
     if (target->part->id == PART_ID_LUIGI)
         sprite_set_action(obj, DRY_BONES_THROWS_AT_LUIGI, SAME_SPRITE, 0);
+
     obj->state = dry_bones_throw_release;
 }
 
@@ -970,7 +938,6 @@ static void rex_charge_run(Actor *obj)
     obj->targetX = target->part->homeX;
     obj->targetY = target->part->homeY;
     obj->targetZ = obj->baseZ;
-
     obj->arrived = 1;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
@@ -983,7 +950,6 @@ static void rex_charge_run(Actor *obj)
     obj->handlers[CONTACT_HAMMER] = rex_hit_by_hammer;
     sprite_set_action(obj, REX_CHARGES, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_LOOP;
-
     obj->state = rex_charge_back_off;
 }
 
@@ -993,11 +959,9 @@ static void rex_charge_back_off(Actor *obj)
     {
         sound_stop_song(SE_ENEMY_CHARGE);
         contact_list_remove(obj);
-
         obj->targetX = obj->baseX + 52 * ONE_PIXEL;
         obj->targetY = obj->baseY;
         obj->targetZ = obj->baseZ;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x400;
         obj->motionStart = 0;
@@ -1005,7 +969,6 @@ static void rex_charge_back_off(Actor *obj)
 
         sprite_set_action(obj, REX_WALKS, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_LOOP;
-
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -1024,7 +987,6 @@ static void rex_charge_approach(Actor *obj)
     obj->targetX = target->part->homeX + 52 * ONE_PIXEL;
     obj->targetY = target->part->homeY;
     obj->targetZ = target->part->homeZ;
-
     obj->arrived = 1;
     obj->motionSpeed = 0x600;
     obj->motionStart = 0;
@@ -1066,7 +1028,6 @@ static s32 rex_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 static void fighter_fly_hop_approach_fly(Actor *obj)
 {
     obj->dh += obj->dhStep;
-
     obj->pos.x += obj->dx;
     obj->pos.y += obj->dy;
     obj->pos.z += obj->dh;
@@ -1080,7 +1041,6 @@ static void fighter_fly_hop_approach_fly(Actor *obj)
         sprite_set_action(obj, FIGHTER_FLY_WAITS, SAME_SPRITE, 0);
         obj->timer = 32;
         obj->ground = 0;
-
         obj->state = fighter_fly_hop_halfway;
     }
 }
@@ -1092,6 +1052,7 @@ static void fighter_fly_hop_halfway(Actor *obj)
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, FIGHTER_FLY_HOPS, SAME_SPRITE, 0);
+
         if (obj->ground < 0)
         {
             /* small hop in place, 4 px high */
@@ -1113,8 +1074,8 @@ static void fighter_fly_hop_halfway(Actor *obj)
             obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
                                         obj->targetY - obj->baseY, obj->targetZ - obj->baseZ, 4 * ONE_PIXEL,
                                         0x200, 0x100, NULL);
-            play_sound(SE_ENEMY_FLAP, -1);
 
+            play_sound(SE_ENEMY_FLAP, -1);
             obj->state = fighter_fly_hop_halfway_fly;
         }
     }
@@ -1123,7 +1084,6 @@ static void fighter_fly_hop_halfway(Actor *obj)
 static void fighter_fly_hop_halfway_fly(Actor *obj)
 {
     obj->dh += obj->dhStep;
-
     obj->pos.x += obj->dx;
     obj->pos.y += obj->dy;
     obj->pos.z += obj->dh;
@@ -1154,8 +1114,8 @@ static void fighter_fly_hop_at_hero(Actor *obj)
         obj->dhStep =
             jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
                           obj->targetZ - obj->baseZ, 4 * ONE_PIXEL, 0x200, 0x100, NULL);
-        play_sound(SE_ENEMY_FLAP, -1);
 
+        play_sound(SE_ENEMY_FLAP, -1);
         obj->state = fighter_fly_hop_at_hero_fly;
     }
 }
@@ -1163,7 +1123,6 @@ static void fighter_fly_hop_at_hero(Actor *obj)
 static void fighter_fly_hop_at_hero_fly(Actor *obj)
 {
     obj->dh += obj->dhStep;
-
     obj->pos.x += obj->dx;
     obj->pos.y += obj->dy;
     obj->pos.z += obj->dh;
@@ -1205,13 +1164,13 @@ static void fighter_fly_hop_in_place(Actor *obj)
 {
     obj->dh += obj->dhStep;
     obj->pos.z += obj->dh;
+
     if (obj->targetZ >= obj->pos.z)
     {
         sprite_set_action(obj, FIGHTER_FLY_WAITS, SAME_SPRITE, 0);
         obj->pos.z = obj->targetZ;
         obj->ground++;
         obj->timer = 8;
-
         obj->state = fighter_fly_hop_halfway;
     }
 }
@@ -1222,7 +1181,6 @@ static void fighter_fly_hop_end(Actor *obj)
     {
         sprite_set_action(obj, FIGHTER_FLY_FLIES_HOME, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_LOOP;
-
         obj->state = enemy_go_home_when_there;
     }
 }

@@ -27,6 +27,7 @@ GameOverBanner::GameOverBanner()
     for (i = 0; i < DROP_BANNER_PARTS; i++)
     {
         parts[i].sprite = sprite_new(4, SPRITE_CART_BANNERS, 1, -1, -1, -1, -1);
+
         switch (gSys.lang)
         {
         case LANG_ENGLISH:
@@ -74,9 +75,11 @@ s32 GameOverBanner::step()
         {
             parts[i].speedY += 20;
             parts[i].y += parts[i].speedY;
+
             if (parts[i].y >= BANNER_Y * ONE_PIXEL)
             {
                 parts[i].speedY = -parts[i].speedY * 2 / 3;
+
                 if (parts[i].speedY >> 8 == 0)
                 {
                     timer = BANNER_HOLD_FRAMES;
@@ -88,11 +91,13 @@ s32 GameOverBanner::step()
             parts[i].sprite->x = (parts[i].x + parts[i].ofsX) >> 8;
             parts[i].sprite->y = (parts[i].y + parts[i].ofsY) >> 8;
         }
+
         break;
 
     case DROP_BANNER_REST:
         if (--timer <= 0)
             return 1;
+
         break;
     }
 

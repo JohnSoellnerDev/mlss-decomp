@@ -35,7 +35,6 @@ PaletteTest::PaletteTest(u8 prio, const char *tag) : Task(prio, tag)
     child = new (0, "TPAD", 0) PaletteTestView(8, "TPATD");
     child->drawn = 0;
     toggle = child;
-
     fader = new (0, "FADE", 0) PaletteFader(8, "FADE", 16);
     toggle->parent = this;
 
@@ -118,6 +117,5 @@ void PaletteTestView::run()
     sprites_draw();
     gSortOamNodes(gObjLists.oamNodes, gObjLists.oamNodes + (OAM_NODE_COUNT - 1));
     oam = gWriteOamNodes(gObjLists.oamNodes, oam);
-
     gSys.oamCur = oam;
 }

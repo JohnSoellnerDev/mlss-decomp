@@ -129,9 +129,9 @@ void *heap_alloc_block(u32 pool, u32 size, const char *tag)
 
                     for (k = 0; k < 4; k++)
                         rest->tag[k] = "FREE"[k];
-
                     if (next != NULL)
                         next->prev = rest;
+
                     block->size = needed;
                     block->next = rest;
                 }

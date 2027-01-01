@@ -112,9 +112,11 @@ void mb_heart_update(struct MbActor *actor)
 
     if (!gMb.game->frozen)
         timer++;
+
     if (timer < HEART_FRAMES)
     {
         actor->timer = timer;
+
         if (timer > HEART_BLINK_FRAMES)
         {
             struct MbHeartWork *work = actor->work.heart;
@@ -131,6 +133,7 @@ void mb_heart_update(struct MbActor *actor)
 
             work->speed = speed;
             work->phase = phase;
+
             if (!(phase & 0x100))
             {
                 if (!wasOdd)

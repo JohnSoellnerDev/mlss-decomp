@@ -88,7 +88,6 @@ void agb_main(void)
 
     REG_SOUNDCNT_L = 0;
     REG_SOUNDCNT_H &= ~0x3300; /* both FIFOs off on both sides */
-
     register_ram_reset(RESET_ALL_BUT_RAM);
     REG_WAITCNT = WAITCNT_ROM_FAST;
     CpuFill32(0, IWRAM_START, gUnpackStackTop - (IWRAM_START + UNPACK_STACK_SIZE));
@@ -137,12 +136,12 @@ void agb_main(void)
     math_routines_init(gSys.mathRoutines);
     if (gSys.memRoutines == NULL)
         gSys.memRoutines = new (0, "CLEA", 0) u8[mem_routines_end - mem_routines];
-    mem_routines_init(gSys.memRoutines);
 
+    mem_routines_init(gSys.memRoutines);
     if (gSys.mt == NULL)
         gSys.mt = (Mt19937 *)new (1, "RAND", 0) u8[sizeof(Mt19937)];
-    mt19937_seed(gSys.mt, 0x49895963);
 
+    mt19937_seed(gSys.mt, 0x49895963);
     valid = save_init();
     gSys.saveValid = valid;
     gResetInfo.recordSaved = 0;
@@ -260,7 +259,6 @@ void frame_update(void)
     gSys.vblankCount = 0;
     multi_link_frame();
     gSys.updateCount++;
-
     if (gSys.playTime < U32_MAX)
         gSys.playTime += gSys.tickOn;
 
@@ -314,6 +312,7 @@ static void vblank_irq_callback(void)
     gSys.irqCallback();
     sound_update();
     gSys.vblankCount++;
+
     gSys.frameCount++;
     REG_IME = 0;
     INTR_CHECK |= IRQ_VBLANK;
@@ -337,6 +336,7 @@ static void flush_palette_blocks(void)
     {
         src = BG_PALETTE(0);
         dst = (u16 *)PLTT;
+
         while (dirty != 0)
         {
             if ((dirty & 1) != 0)
@@ -353,6 +353,7 @@ static void flush_palette_blocks(void)
     {
         src = BG_PALETTE(0);
         dst = (u16 *)PLTT;
+
         while (dirty != 0)
         {
             if ((dirty & 1) != 0)
@@ -400,6 +401,7 @@ u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 bits, u32 when)
         u32 is32;
 
         REG_IME = 0;
+
         entry = gSys.dmaQueue;
         for (i = DMA_QUEUE_ENTRIES; i != 0; i--, entry++)
         {
@@ -417,6 +419,7 @@ u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 bits, u32 when)
             entry->dst = dst;
             entry->len = len;
             entry->isFill = 0;
+
             is32 = bits == 32;
             entry->is32 = is32;
             entry->keep = when;
@@ -462,6 +465,7 @@ u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 bits, u32 when)
         u32 is32;
 
         REG_IME = 0;
+
         entry = gSys.dmaQueue;
         for (i = DMA_QUEUE_ENTRIES; i != 0; i--, entry++)
         {
@@ -479,6 +483,7 @@ u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 bits, u32 when)
             entry->dst = dst;
             entry->len = len;
             entry->isFill = 1;
+
             is32 = bits == 32;
             entry->is32 = is32;
             entry->keep = when;
@@ -609,6 +614,7 @@ static void dma_queue_drain(void)
     }
 
     count = 0;
+
     p = gSys.dmaQueue;
     while (p->dst != NULL)
     {
@@ -635,7 +641,6 @@ void copy_shadow_to_io(void)
     *(u16 *)dst = *(u16 *)src;
     src++;
     dst++;
-
     *dst++ = *src++; /* BG0CNT, BG1CNT */
     *dst++ = *src++; /* BG2CNT, BG3CNT */
     *dst++ = *src++; /* BG0HOFS, BG0VOFS */
@@ -679,10 +684,10 @@ void poll_keys(void)
 
     keys = gSys.keys[0].held & gSys.keyMask;
     dpad[PAD_UP] = (keys >> 6) & 1;
-
     dpad[PAD_RIGHT] = (keys >> 4) & 1;
     dpad[PAD_DOWN] = (keys >> 7) & 1;
     dpad[PAD_LEFT] = (keys >> 5) & 1;
+
     for (turn = 0; turn < gSys.dpadTurns; turn++)
     {
         up = dpad[PAD_UP];
@@ -730,9 +735,9 @@ static void update_key_state(u32 keys, u32 slot)
     now = (keys << 22) >> 22; /* the 10 key bits */
     rec->pressed = now & ~rec->held;
     rec->released = rec->held & ~now;
-
     fired = 0;
     held = rec->held;
+
     for (i = 0; i < 8; i++)
     {
         down = gKeyRepeatMaskPairs[i] & now;
@@ -827,10 +832,10 @@ static void sleep_until_key(void)
     sound_bias_off();
     SystemCall(3); /* Stop */
     sound_bias_on();
+
     REG_IME = 0;
     REG_IE = ie;
     REG_IME = 1;
-
     REG_BUF_DISPCNT = dispcnt;
     vblank_intr_wait();
 }

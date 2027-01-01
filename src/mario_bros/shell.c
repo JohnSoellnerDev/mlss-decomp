@@ -28,7 +28,6 @@ void mb_shell_init(struct MbActor *actor)
     actor->boxY = 9;
     actor->boxW = 6;
     actor->boxH = 6;
-
     actor->isThing = true;
     actor->priority = 3;
     actor->tauntState = SHELL_SLIDE;
@@ -64,10 +63,10 @@ u16 mb_shell_spawn_carried(struct MbPlayer *player)
     actor = gMb.actors[index];
     mb_shell_init(actor);
     actor->state = SHELL_CARRIED;
+
     work = actor->work.shell;
     work->fromCan = true;
     work->player = player;
-
     return index;
 }
 
@@ -77,7 +76,6 @@ void mb_shell_on_bump(struct MbActor *actor)
     actor->vy = -0x200;
     actor->inAir = true;
     actor->untouchable = true;
-
     if (actor->edgeTimer != 0)
         actor->edgeTimer = 0;
 }
@@ -89,7 +87,6 @@ void mb_shell_setup(struct MbActor *actor)
     actor->hFlip = actor->goesRight;
     actor->vx = gShellBumpSpeed[actor->goesRight];
     mb_enemy_set_spawn_pos(actor);
-
     actor->state++;
 }
 
@@ -159,6 +156,7 @@ void mb_shell_slide(struct MbActor *actor)
         if (actor->edgeTimer != 0)
         {
             actor->edgeTimer--;
+
             if (actor->edgeTimer == 0)
             {
                 actor->untouchable = false;
@@ -223,6 +221,7 @@ void mb_shell_slide(struct MbActor *actor)
                 mb_enemy_kick(index, actor->goesRight);
                 actor->vx = -actor->vx;
                 vx = -vx;
+
                 actor->goesRight ^= 1;
                 mb_enemy_kick(actor->index, actor->goesRight);
                 hit = true;
@@ -264,8 +263,8 @@ void mb_shell_slide(struct MbActor *actor)
     }
 
     cellX = (actor->x >> 8) + actor->boxX;
-    bottom = actor->y + ((actor->boxY + actor->boxH) << 8);
 
+    bottom = actor->y + ((actor->boxY + actor->boxH) << 8);
     cell = gMb.game->tileKindAt(cellX, bottom >> 8);
     if (cell != CELL_AIR)
     {
@@ -343,7 +342,6 @@ void mb_shell_enter_pipe(struct MbActor *actor)
             actor->vx = gShellBumpSpeed[actor->goesRight];
             mb_enemy_set_spawn_pos(actor);
             actor->timer = 300;
-
             actor->state = SHELL_WAIT_PIPE;
         }
     }
@@ -364,6 +362,7 @@ void mb_shell_animate(struct MbActor *actor)
             frame++;
             if (frame >= SHELL_FRAMES)
                 frame = 0;
+
             actor->frame = frame;
             actor->tile = gShellTiles[frame];
             actor->hFlip = gShellFlips[frame];

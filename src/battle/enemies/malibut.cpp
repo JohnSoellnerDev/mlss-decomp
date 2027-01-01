@@ -92,51 +92,45 @@ static void malibut_bubble_blow(Actor *obj)
     {
         sprite_set_action(obj, MALIBUT_FLICKS_BUBBLE, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         effect_spawn_at(EFFECT_MALIBUT_BLOWS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
+
         if (obj->work[BUBBLE_BIG] == 0)
         {
             play_sound(SE_MALIBUT_SMALL_BUBBLE, -1);
-
             shot =
                 actor_spawn(obj->part, SPRITE_MALIBUT_BUBBLE, obj->baseX / ONE_PIXEL - 16,
                             obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 10, obj->sprite->flipX, 1);
             shot->sprite->scaleX = 0x80;
             shot->sprite->scaleY = 0x80;
             obj->child = shot;
-            shot->shadow = 1;
 
+            shot->shadow = 1;
             shot->hitOnce = obj->hitOnce;
             shot->skipHurt = obj->skipHurt;
             shot->onEnd = actor_end_attack;
             shot->attack = obj->attack;
             shot->target = obj->target;
-
             contact_list_add_enemy(shot);
-
             shot->handlers[CONTACT_JUMP] = malibut_bubble_hit_by_jump;
         }
         else
         {
             play_sound(SE_LAUNCH, -1);
-
             shot =
                 actor_spawn(obj->part, SPRITE_MALIBUT_BUBBLE, obj->baseX / ONE_PIXEL - 16,
                             obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 16, obj->sprite->flipX, 1);
             shot->sprite->scaleX = 0x100;
             shot->sprite->scaleY = 0x100;
             obj->child = shot;
-            shot->shadow = 1;
 
+            shot->shadow = 1;
             shot->hitOnce = obj->hitOnce;
             shot->skipHurt = obj->skipHurt;
             shot->onEnd = actor_end_attack;
             shot->attack = obj->attack;
             shot->target = obj->target;
-
             contact_list_add_enemy(shot);
-
             shot->handlers[CONTACT_HAMMER] = malibut_bubble_hit_by_hammer;
         }
 
@@ -146,10 +140,10 @@ static void malibut_bubble_blow(Actor *obj)
         shot->dx = 1; /* still grows */
         shot->targetX = obj->target->part->homeX - shot->baseX;
         shot->targetY = obj->target->part->homeY - shot->baseY;
+
         shot->work[BUBBLE_BIG] = obj->work[BUBBLE_BIG];
         shot->work[BUBBLE_X] = shot->baseX;
         shot->work[BUBBLE_Y] = shot->baseY;
-
         shot->state = malibut_bubble_fly;
         obj->state = malibut_bubble_recover;
     }
@@ -201,23 +195,20 @@ static void malibut_toss_throw(Actor *obj)
         shot = actor_spawn(obj->part, SPRITE_MALIBUT_PILLOW, obj->baseX / ONE_PIXEL - 9,
                            obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL + 15, obj->sprite->flipX, 1);
         obj->child = shot;
-        shot->shadow = 1;
 
+        shot->shadow = 1;
         shot->hitOnce = obj->hitOnce;
         shot->skipHurt = obj->skipHurt;
         shot->onEnd = actor_end_attack;
         shot->attack = obj->attack;
         shot->target = obj->target;
-
         contact_list_add_enemy(shot);
 
         shot->handlers[CONTACT_HAMMER] = malibut_pillow_hit_by_hammer;
         shot->drawGroup = obj->drawGroup;
-
         shot->targetX = obj->target->part->homeX + 8 * ONE_PIXEL;
         shot->targetY = obj->target->part->homeY;
         shot->targetZ = shot->baseZ;
-
         shot->dx = shot->baseX / ONE_PIXEL;
         shot->dy = shot->baseY / ONE_PIXEL;
         shot->dh = shot->baseZ / ONE_PIXEL;
@@ -226,14 +217,13 @@ static void malibut_toss_throw(Actor *obj)
         s32 distY = shot->targetY - shot->dy * ONE_PIXEL;
         s32 frames = gSqrt(distX * distX + distY * distY) / 0x100;
         s32 curve = 64 * ONE_PIXEL / ((frames / 2) * (frames / 2));
-
         if (curve == 1)
             curve = 2;
+
         shot->work[ARC_CURVE] = -curve;
         shot->work[ARC_FRAMES] = frames;
         shot->work[ARC_DX] = distX;
         shot->work[ARC_DY] = distY;
-
         shot->timer = 0;
         shot->state = malibut_pillow_fly;
         play_sound(SE_ITEM_THROWN, -1);
@@ -245,17 +235,13 @@ static void malibut_toss_throw(Actor *obj)
 static void malibut_pillow_fly(Actor *shot)
 {
     shot->sprite->rotation += 0x400;
-
     s32 fromMiddle;
-
     shot->pos.x = (shot->work[ARC_DX] * shot->timer) / shot->work[ARC_FRAMES] + shot->dx * ONE_PIXEL;
     shot->pos.y = (shot->work[ARC_DY] * shot->timer) / shot->work[ARC_FRAMES] + shot->dy * ONE_PIXEL;
 
     fromMiddle = shot->timer - shot->work[ARC_FRAMES] / 2;
     shot->pos.z = fromMiddle * fromMiddle * shot->work[ARC_CURVE] + 64 * ONE_PIXEL + shot->dh * ONE_PIXEL;
-
     shot->timer++;
-
     if (shot->pos.z <= 0)
         actor_release(shot);
 }
@@ -376,7 +362,6 @@ static void malibut_gesture_start(Actor *obj)
     {
         sprite_set_action(obj, MALIBUT_WAKES_UP, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         effect_spawn_at(EFFECT_MALIBUT_WAKES_UP, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
         obj->timer = 0;
@@ -388,6 +373,7 @@ static void malibut_gesture_wait(Actor *obj)
 {
     if (++obj->timer == 15)
         play_sound(SE_MALIBUT_WAKES_UP, -1);
+
     malibut_breathe_in_end(obj);
 }
 

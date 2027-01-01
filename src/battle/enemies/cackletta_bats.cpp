@@ -54,6 +54,7 @@ static void cackletta_bats_prepare(Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_hide(obj->sprite);
+
         if (obj->part->hp != 0)
         {
             obj->motionStart = DIV(PATH_END, 32);
@@ -69,10 +70,10 @@ static void cackletta_bats_prepare(Actor *obj)
 
         if (phase < half)
             phaseB = phase + half;
+
         phase = phaseB;
         obj->pos.vy = ((rand_below(1, mt19937_next()) + 3) << 8) | (period - phase);
         obj->pos.vz = rand_below(15, mt19937_next()) + 35;
-
         obj->state = cackletta_bats_send;
     }
 }
@@ -85,6 +86,7 @@ static void cackletta_bats_send(Actor *obj)
     s32 delay;
 
     path_advance_flagged(obj);
+
     if (obj->arrived)
     {
         if (obj->pos.vx & 0xFF)
@@ -94,9 +96,9 @@ static void cackletta_bats_send(Actor *obj)
         else if (obj->pos.vx & 0xFF00)
         {
             obj->pos.vx -= 0x100;
-
             delay = rand_below(20, mt19937_next()) + 70;
             obj->pos.vx = delay + obj->pos.vx;
+
             delay = rand_below(15, mt19937_next()) + 35;
             obj->pos.vz = delay + obj->pos.vz;
             obj->target = mario;
@@ -114,6 +116,7 @@ static void cackletta_bats_send(Actor *obj)
             obj->pos.vy -= 0x100;
             delay = rand_below(20, mt19937_next()) + 70;
             obj->pos.vy = delay + obj->pos.vy;
+
             delay = rand_below(15, mt19937_next()) + 35;
             obj->pos.vz = delay + obj->pos.vz;
             obj->target = luigi;
@@ -157,7 +160,6 @@ static void bat_mario_start(Actor *obj)
 
     play_sound(SE_WIND_UP, -1);
     play_sound(SE_ENEMY_FLAP, -1);
-
     obj->state = bat_mario_hover;
 }
 
@@ -166,8 +168,8 @@ static void bat_mario_dive(Actor *obj)
     /* Down at the hero it is meant for; without one it only passes. */
     Actor *const mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *partner = obj->target;
-
     path_step(obj);
+
     if (obj->arrived)
     {
         if (partner != NULL)
@@ -198,7 +200,6 @@ static void bat_luigi_start(Actor *obj)
 
     play_sound(SE_WIND_UP, -1);
     play_sound(SE_ENEMY_FLAP, -1);
-
     obj->state = bat_luigi_hover;
 }
 
@@ -207,8 +208,8 @@ static void bat_luigi_dive(Actor *obj)
     /* Down at the hero it is meant for; without one it only passes. */
     Actor *const luigi = &gWorld->slots[SLOT_LUIGI]->body;
     Actor *partner = obj->target;
-
     path_step(obj);
+
     if (obj->arrived)
     {
         if (partner != NULL)
@@ -239,7 +240,6 @@ static void bat_middle_start(Actor *obj)
 
     play_sound(SE_WIND_UP, -1);
     play_sound(SE_ENEMY_FLAP, -1);
-
     obj->state = bat_middle_hover;
 }
 
@@ -248,7 +248,6 @@ u32 cackletta_bats(Actor *obj)
     obj->savedState = NULL;
     obj->state = cackletta_bats_start;
     obj->motionSpeed = 0x100;
-
     return 1;
 }
 
@@ -256,7 +255,6 @@ static void cackletta_bats_start(Actor *obj)
 {
     sprite_set_action(obj, CACKLETTA_WRAPS_UP, SPRITE_CACKLETTA_FRONT, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
-
     obj->state = cackletta_bats_dissolve;
 }
 
@@ -266,7 +264,6 @@ static void cackletta_bats_dissolve(Actor *obj)
     {
         sprite_set_action(obj, CACKLETTA_DISSOLVES, SPRITE_CACKLETTA_FRONT, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         play_sound(SE_APPARITION, -1);
         effect_spawn_at(EFFECT_BATS_SWIRL_UP, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL,
                         obj->pos.z / ONE_PIXEL, obj);
@@ -289,6 +286,7 @@ static void bat_mario_hover(Actor *obj)
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     path_step(obj);
+
     if (obj->arrived)
     {
         if (obj->part->hp != 0)
@@ -306,6 +304,7 @@ static void bat_mario_near(Actor *obj)
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     path_step(obj);
+
     if (obj->arrived)
     {
         if (obj->part->hp != 0)
@@ -330,6 +329,7 @@ static void bat_luigi_hover(Actor *obj)
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(obj);
+
     if (obj->arrived)
     {
         if (obj->part->hp != 0)
@@ -347,6 +347,7 @@ static void bat_luigi_near(Actor *obj)
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(obj);
+
     if (obj->arrived)
     {
         if (obj->part->hp != 0)
@@ -372,6 +373,7 @@ static void bat_middle_hover(Actor *obj)
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(obj);
+
     if (obj->arrived)
     {
         if (obj->part->hp != 0)
@@ -390,6 +392,7 @@ static void bat_middle_near(Actor *obj)
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(obj);
+
     if (obj->arrived)
     {
         if (obj->part->hp != 0)
@@ -408,6 +411,7 @@ static void bat_middle_dive(Actor *obj)
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(obj);
+
     if (obj->arrived)
     {
         if (obj->part->hp != 0)

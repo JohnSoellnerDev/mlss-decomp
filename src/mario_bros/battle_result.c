@@ -63,15 +63,16 @@ void mb_battle_end(void)
 
     mb_draw_field();
     mb_result_flash_coins();
-
     timer++;
     gMb.game->timer = timer;
+
     if (timer >= 60)
     {
         gMb.game->timer = 0;
         gMb.game->result->iconScale = 0x200;
         if (gMb.game->winners)
             m4a_song_start(SONG_ROUND_WON);
+
         gMb.phase++;
     }
 }
@@ -94,6 +95,7 @@ void mb_battle_winner_name(void)
 
     timer++;
     gMb.game->timer = timer;
+
     if (timer >= 140)
     {
         mb_result_draw_coins();
@@ -101,9 +103,9 @@ void mb_battle_winner_name(void)
         result->slideY = -0x100;
         result->titleX = 88;
         result->titleY = result->slideY + 8;
+
         gMb.scroll[2].y = 0x100;
         gMb.phase++;
-
         m4a_song_stop(gMb.game->song);
         m4a_song_start(SONG_RESULT);
     }
@@ -123,6 +125,7 @@ void mb_battle_result_slide_in(void)
     if (slideY > 0)
         slideY = 0;
     result->slideY = slideY;
+
     if (slideY >= -32)
     {
         gMb.bldcnt =
@@ -156,9 +159,9 @@ void mb_battle_result_hold(void)
     mb_draw_stage_title(25, 88, result->titleY);
     mb_draw_field();
     result->unused10 = 224;
-
     timer++;
     gMb.game->timer = timer;
+
     if (timer >= 60)
     {
         result->unused10 = 0;
@@ -217,9 +220,9 @@ void mb_battle_frames_draw(void)
     mb_draw_stage_title(25, 88, result->titleY);
     mb_draw_field();
     result->unused24 = 13;
+
     gMb.game->timer = 0;
     mb_result_draw_boxes();
-
     gMb.phase++;
 }
 
@@ -230,9 +233,9 @@ void mb_battle_frames_ready(void)
     mb_draw_stage_title(25, 88, result->titleY);
     mb_draw_field();
     gMb.game->timer = 0;
+
     result->championTimer = 0;
     result->blinkTimer = 0;
-
     gMb.phase++;
 }
 
@@ -260,7 +263,6 @@ void mb_battle_players_slide_in(void)
         result->frames[1] = 0;
         result->frames[2] = 0;
         result->frames[3] = 0;
-
         gMb.phase++;
     }
 }
@@ -346,16 +348,17 @@ void mb_battle_players_slide_out(void)
                 part = gMb.bgPalette[0x60 + i] & 0x1F;
                 if (part)
                     part--;
-                darker = part;
 
+                darker = part;
                 part = gMb.bgPalette[0x60 + i] >> 5 & 0x1F;
                 if (part)
                     part--;
-                darker |= part << 5;
 
+                darker |= part << 5;
                 part = gMb.bgPalette[0x60 + i] >> 10 & 0x1F;
                 if (part)
                     part--;
+
                 gMb.bgPalette[0x60 + i] = darker | part << 10;
             }
 
@@ -369,8 +372,8 @@ void mb_battle_players_slide_out(void)
     {
         gMb.game->timer = 0;
         gMb.phase++;
-
         gMb.dispcnt &= ~DISPCNT_BG0_ON;
+
         REG_DISPCNT = gMb.dispcnt;
         CpuFastFill(0, BG_TILES(0, 7), TILE_SIZE_4BPP);
         mb_fill_map(0xE007, BG_MAP(22));
@@ -451,6 +454,7 @@ void mb_battle_total_count(void)
     {
         if (gMb.game->winners)
             m4a_song_start(SONG_CONFIRM);
+
         gMb.game->timer = 0;
         gMb.phase++;
     }
@@ -477,6 +481,7 @@ void mb_battle_champion_check(void)
 
         gMb.game->timer = 0;
         most = 0;
+
         for (i = 0; i <= gMb.game->playerMax; i++)
         {
             if (most < gMb.game->wins[i])
@@ -500,9 +505,9 @@ void mb_battle_press_start(void)
     mb_draw_total_title(100, 8);
     mb_result_draw_table(0, RESULT_VIEW_LOCAL_BLINK);
     mb_battle_anim_wall();
-
     if (gMb.frameCounter & 0x10)
         mb_result_draw_press_start(76);
+
     keys = 0;
     for (i = 0; i <= gMb.game->playerMax; i++)
         keys |= gMb.playerKeys[i][KEYS_PRESSED];
@@ -515,7 +520,6 @@ void mb_battle_press_start(void)
         mb_heap_free(&gMb.heap, result);
         gMb.game->result = NULL;
         gMb.bldcnt = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
-
         gMb.phase = BATTLE_NEXT_ROUND;
     }
 }
@@ -548,7 +552,6 @@ void mb_battle_try_again(void)
     mb_draw_total_title(100, 8);
     mb_result_draw_table(0, RESULT_VIEW_CHAMPION);
     mb_battle_anim_wall();
-
     if (gMb.frameCounter & 8)
         mb_result_draw_try_again(84);
 
@@ -571,7 +574,6 @@ void mb_battle_try_again(void)
         mb_heap_free(&gMb.heap, result);
         gMb.game->result = NULL;
         gMb.bldcnt = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
-
         gMb.phase = BATTLE_NEXT_ROUND;
     }
 }

@@ -29,6 +29,7 @@ u16 mb_fish_bone_spawn(struct MbPlayer *player)
 
     if (!actor->work.fishBone)
         actor->work.fishBone = mb_heap_alloc(&gMb.heap, sizeof(struct MbFishBoneWork));
+
     actor->work.fishBone->player = player;
     actor->timer = player->id;
 

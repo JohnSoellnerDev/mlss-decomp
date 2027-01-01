@@ -15,7 +15,6 @@ void mb_link_start_sound(void)
     REG_DISPSTAT = DISPSTAT_VBLANK_IRQ;
     REG_IME = 1;
     gMb.soundPending = true;
-
     gMb.phase++;
 }
 
@@ -86,6 +85,7 @@ void mb_link_start_wait(void)
     else if (gMbLink.type == SIO_MULTI_SD)
     {
         all = true;
+
         for (i = 0; i < gMbPlayerCount; i++)
         {
             if (gMbPartnerWords[i] != LINK_WORD_READY)
@@ -103,6 +103,7 @@ void mb_link_start_wait(void)
 void mb_link_start_game(void)
 {
     gMb.game->timer--;
+
     if (gMb.game->timer == 0)
     {
         gMb.game->localPlayer = (REG_SIOCNT & SIO_ID) >> 4;

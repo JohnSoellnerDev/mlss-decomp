@@ -105,7 +105,6 @@ u16 *draw_number_sprites(u8 flags, u32 value, u16 *oam, u16 x, u16 y, u16 width,
 
         for (j = 0; j < count - i - 1; j++)
             place *= 10;
-
         tile = fontTiles[flags & NUMBER_FONT_MASK] + DIV(value, place) * 2 + 32;
         value -= DIV(value, place) * place;
 
@@ -164,7 +163,6 @@ u8 draw_number_attrs(u8 flags, s32 value, OamAttrs *oam, u16 x, u16 y, u16 width
         }
 
         oam->size = 0;
-
         for (j = 0; j < digits - i - 1; j++)
             placeValue *= 10;
 
@@ -244,6 +242,7 @@ u16 *draw_file_levels(u16 *oam, u8 first, u8 second, u8 onlyFirst)
 
     values[0] = first;
     values[1] = second;
+
     for (i = 0; i < 2; i++)
     {
         if (i != 0 && onlyFirst)
@@ -301,6 +300,7 @@ u16 *draw_pants_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
 
     if (value > STAT_MAX)
         value = STAT_MAX;
+
     if (value != 0)
     {
         oam = draw_number_sprites(NUMBER_CENTERED, value, oam, 72, 100, 3, -1, -1);
@@ -322,6 +322,7 @@ u16 *draw_pants_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
 
     if (value > STAT_MAX)
         value = STAT_MAX;
+
     if (value != 0)
     {
         oam = draw_number_sprites(NUMBER_CENTERED, value, oam, 176, 100, 3, -1, -1);
@@ -356,6 +357,7 @@ u16 *draw_badge_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
 
     if (value > STAT_MAX)
         value = STAT_MAX;
+
     if (value != 0)
     {
         oam = draw_number_sprites(NUMBER_CENTERED, value, oam, 72, 100, 3, -1, -1);
@@ -377,6 +379,7 @@ u16 *draw_badge_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
 
     if (value > STAT_MAX)
         value = STAT_MAX;
+
     if (value != 0)
     {
         oam = draw_number_sprites(NUMBER_CENTERED, value, oam, 176, 100, 3, -1, -1);

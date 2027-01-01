@@ -33,6 +33,7 @@ void mb_main_step(void)
     if (gMb.pause)
     {
         mb_pause_menu(keys);
+
         if (keys == A_BUTTON || keys == START_BUTTON)
         {
             if (gMb.pause == PAUSE_QUIT)
@@ -124,6 +125,7 @@ void mb_sleep_control(void)
     {
         if (gMb.heldKeys & KEYS_ALL)
             return;
+
         gMb.sleepState = SLEEP_NOW;
     }
 
@@ -157,6 +159,7 @@ void mb_agb_main(void)
 {
     DmaFill32(3, 0, IWRAM_START, 0x7C00);
     mb_heap_init(&gMb.heap, 0x3800);
+
     CpuCopy16(mb_irq_handler, gMb.irqHandlerCode, sizeof(gMb.irqHandlerCode));
     CpuCopy16(gIrqHandlers, gIrqHandlerTable, sizeof(gIrqHandlerTable));
     INTR_VECTOR = gMb.irqHandlerCode;
@@ -168,11 +171,12 @@ void mb_agb_main(void)
     REG_DISPSTAT = DISPSTAT_VBLANK_IRQ;
     REG_IE = gMb.ie;
     REG_BLDCNT = gMb.bldcnt;
+
     gMb.mainPhase = MAIN_PHASE_SETUP;
     gMb.resetLocked = true;
     gMb.sleepLocked = true;
-    REG_RCNT = 0;
 
+    REG_RCNT = 0;
     REG_SIOCNT = SIO_MULTI_MODE;
     REG_SIOCNT |= SIO_IRQ_ENABLE | SIO_115200_BPS;
     REG_SIOMLT_SEND = 0xFEFE;
@@ -220,14 +224,17 @@ void mb_io_flush_main(void)
 
     gMb.frameCounter++;
     CpuFastCopy(gMb.oam, (void *)OAM, sizeof(gMb.oam));
+
     if (gMb.palRequest)
     {
         if (gMb.palRequest & PAL_REQUEST_BG)
             DmaCopy16(3, gMb.bgPalette, BG_PLTT, sizeof(gMb.bgPalette));
         if (gMb.palRequest & PAL_REQUEST_OBJ)
             DmaCopy16(3, gMb.objPalette, OBJ_PLTT, sizeof(gMb.objPalette));
+
         gMb.palRequest = 0;
     }
+
     REG_IE = gMb.ie;
     REG_DISPSTAT = gMb.dispstat;
     REG_DISPCNT = gMb.dispcnt;
@@ -235,12 +242,14 @@ void mb_io_flush_main(void)
     REG_BG1CNT = gMb.bg1cnt;
     REG_BG2CNT = gMb.bg2cnt;
     REG_BG3CNT = gMb.bg3cnt;
+
     REG_BLDCNT = gMb.bldcnt;
     REG_BLDALPHA = gMb.bldalpha;
     REG_BLDY = gMb.bldy;
     REG_WIN0H = gMb.win0h;
     REG_WIN0V = gMb.win0v;
     REG_WIN1H = gMb.win1h;
+
     REG_WIN1V = gMb.win1v;
     REG_WININ_WIN0 = gMb.winin0;
     REG_WININ_WIN1 = gMb.winin1;
@@ -248,6 +257,7 @@ void mb_io_flush_main(void)
     REG_MOSAIC = gMb.mosaic;
     REG_BG0HOFS = gMb.scroll[1].x;
     REG_BG0VOFS = gMb.scroll[1].y;
+
     REG_BG1HOFS = gMb.scroll[1].x;
     REG_BG1VOFS = gMb.scroll[1].y;
     REG_BG2HOFS = gMb.scroll[2].x;
@@ -264,32 +274,38 @@ void mb_io_flush_alt(void)
 
     gMb.frameCounter++;
     DmaCopy32(3, gMb.oam, OAM, sizeof(gMb.oam));
+
     if (gMb.palRequest)
     {
         if (gMb.palRequest & PAL_REQUEST_BG)
             DmaCopy16(3, gMb.bgPalette, BG_PLTT, sizeof(gMb.bgPalette));
         if (gMb.palRequest & PAL_REQUEST_OBJ)
             DmaCopy16(3, gMb.objPalette, OBJ_PLTT, sizeof(gMb.objPalette));
+
         gMb.palRequest = 0;
     }
+
     REG_BG0HOFS = gMb.scroll[0].x;
     REG_BG0VOFS = gMb.scroll[0].y;
     REG_BG1HOFS = gMb.scroll[1].x;
     REG_BG1VOFS = gMb.scroll[1].y;
     REG_BG2HOFS = gMb.scroll[2].x;
     REG_BG2VOFS = gMb.scroll[2].y;
+
     REG_BG3HOFS = gMb.scroll[3].x;
     REG_BG3VOFS = gMb.scroll[3].y;
     REG_IE = gMb.ie;
     REG_DISPSTAT = gMb.dispstat;
     REG_DISPCNT = gMb.dispcnt;
     REG_BG0CNT = gMb.bg0cnt;
+
     REG_BG1CNT = gMb.bg1cnt;
     REG_BG2CNT = gMb.bg2cnt;
     REG_BG3CNT = gMb.bg3cnt;
     REG_BLDCNT = gMb.bldcnt;
     REG_BLDALPHA = gMb.bldalpha;
     REG_BLDY = gMb.bldy;
+
     REG_WIN0H = gMb.win0h;
     REG_WIN0V = gMb.win0v;
     REG_WIN1H = gMb.win1h;
@@ -303,6 +319,7 @@ void mb_vblank_handler(void)
 {
     if (!gMb.vsyncOff)
         m4a_sound_vsync();
+
     if (gMb.soundPending)
     {
         m4a_sound_vsync_off();
@@ -377,9 +394,9 @@ void mb_setup_screen(void)
     CpuFill16(0x7FFF, gMb.bgPalette, sizeof(gMb.bgPalette));
     CpuFill16(0x7FFF, gMb.objPalette, sizeof(gMb.objPalette));
     gMb.palRequest = PAL_REQUEST_BG | PAL_REQUEST_OBJ;
-
     gMb.dispcnt = 0;
     gMb.frameCounter = 0;
+
     gMb.dispatchStep++;
     gMb.bldcnt = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
     gMb.bldy = 0;
@@ -419,8 +436,8 @@ u8 mb_shift_bit_row(void)
 
     old = bits[0] & 2;
     bit = old ^ (bits[1] & 2);
-
     carry = bit ? 0x80 : 0;
+
     for (i = 0; i < 19; i++)
     {
         old = bits[i];

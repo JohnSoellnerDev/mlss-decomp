@@ -49,19 +49,21 @@ s32 mario_hand_start(Actor *self)
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
     luigi->target = target;
+
     mario->target = target;
     mario->attack = luigi->attack = self->attack;
     target->savedState = NULL;
     luigi->savedState = NULL;
     mario->savedState = NULL;
+
     target->motionSpeed = 0x100;
     luigi->motionSpeed = 0x100;
     mario->motionSpeed = 0x100;
     self->state = mario_hand_walk;
+
     luigi->pos.count = 0;
     mario->pos.count = 0;
     heroes_draw_in_front(target);
-
     return 1;
 }
 
@@ -85,11 +87,8 @@ static void mario_hand_walk(Actor *self)
     }
 
     play_sound(SE_BRO_RUN, -1);
-
     HERO_GO_TO(mario, target->aim_x() - 32, target->aim_y(), 0, 0x300);
-
     HERO_WALK(mario);
-
     self->state = mario_hand_raise;
 }
 
@@ -98,16 +97,14 @@ static void mario_hand_raise(Actor *self)
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     path_step(mario);
+
     if (mario->arrived)
     {
         play_sound(SE_HAND_CHARGE, -1);
         HERO_PLAY(mario, HAND_RAISE, SPRITE_MARIO_HAND, ANIM_HOLD_LAST);
-
         mario->handLight = sprite_create(SPRITE_FLAME, HAND_LIGHT_GROW, 2, 1);
         mario->path_start(70);
-
         mario->timing &= 0xFFF;
-
         self->state = mario_hand_charge;
     }
 }
@@ -125,6 +122,7 @@ static void mario_hand_charge(Actor *self)
     pressEnd = PATH_END;
     pressStart = 0;
     path_advance_flagged(mario);
+
     node = mario->handLight;
     sprite_show(node);
     node->x = mario->sprite->x + 20;
@@ -147,7 +145,6 @@ static void mario_hand_charge(Actor *self)
             if (mario->step_reached(pressEnd))
             {
                 gWorld->pressDone |= A_BUTTON;
-
                 mario->timing &= 0xFFF;
                 mario->timing |= TIMING_MISSED << 12;
             }
@@ -166,13 +163,11 @@ static void mario_hand_charge(Actor *self)
     }
 
     s32 result = mario->timing >> 12;
-
     if (result != TIMING_PENDING && mario->step_in_window(pressStart, pressEnd) && result > TIMING_MISSED)
     {
         mario->timing &= 0xFFF;
         self->state = mario_hand_weak_throw;
         self->state(self);
-
         return;
     }
 
@@ -183,10 +178,9 @@ static void mario_hand_charge(Actor *self)
     spr = mario->handLight;
     sprite_set_anim(spr, HAND_LIGHT_FULL, -1, NULL, 0);
     spr->endMode = ANIM_LOOP;
+
     mario->path_start(120);
-
     mario->timing &= 0xFFF;
-
     self->state = mario_hand_charged;
 }
 
@@ -202,6 +196,7 @@ static void mario_hand_charged(Actor *self)
     pressEnd = PATH_END;
     pressStart = 0;
     path_advance_flagged(mario);
+
     node = mario->handLight;
     sprite_show(node);
     node->x = mario->sprite->x + 20;
@@ -224,7 +219,6 @@ static void mario_hand_charged(Actor *self)
             if (mario->step_reached(pressEnd))
             {
                 gWorld->pressDone |= A_BUTTON;
-
                 mario->timing &= 0xFFF;
                 mario->timing |= TIMING_MISSED << 12;
             }
@@ -243,13 +237,11 @@ static void mario_hand_charged(Actor *self)
     }
 
     s32 result = mario->timing >> 12;
-
     if (result != TIMING_PENDING && mario->step_in_window(pressStart, pressEnd) && result > TIMING_MISSED)
     {
         mario->timing &= 0xFFF;
         self->state = mario_hand_good_throw;
         self->state(self);
-
         return;
     }
 
@@ -265,9 +257,7 @@ static void mario_hand_weak_throw(Actor *self)
     hidden_sprite_release(mario->handLight);
     mario->handLight = NULL;
     HERO_PLAY(mario, HAND_FAIL, SPRITE_MARIO_HAND, ANIM_HOLD_LAST);
-
     mario->path_start(2);
-
     self->state = mario_hand_weak_hit;
 }
 
@@ -278,16 +268,15 @@ static void mario_hand_weak_hit(Actor *self)
 
     target = self->target;
     path_advance_flagged(mario);
+
     if (mario->arrived)
     {
         mario->statusArg = 0;
         mario->statusExtra = 0x100;
-
         bro_attack_hit(mario, target, 0, 0,
                        HIT_MARIO | HIT_HAND | HIT_SOLO | (0 << 8) | HIT_FIRE | HIT_PIERCES |
                            HIT_POPUP_ON_GROUND);
         mario->pos.count++;
-
         self->state = mario_hand_weak_rest;
     }
 }
@@ -299,7 +288,6 @@ static void mario_hand_weak_rest(Actor *self)
     if (mario->sprite->animDone)
     {
         mario->path_start(15);
-
         self->state = mario_hand_weak_end;
     }
 }
@@ -309,12 +297,11 @@ static void mario_hand_weak_end(Actor *self)
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     path_advance_flagged(mario);
+
     if (mario->arrived)
     {
         HERO_STAND_STILL(mario);
-
         mario->path_start(2);
-
         self->state = mario_hand_weak_return;
     }
 }
@@ -325,18 +312,15 @@ static void mario_hand_weak_return(Actor *self)
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(mario);
+
     if (mario->arrived)
     {
         HERO_GO_HOME(mario, 0x400);
-
         HERO_WALK(mario);
-
         mario->walk_to_end();
 
         HERO_GO_HOME(luigi, 0x400);
-
         HERO_WALK(luigi);
-
         luigi->walk_to_end();
     }
 }
@@ -349,9 +333,7 @@ static void mario_hand_good_throw(Actor *self)
     hidden_sprite_release(mario->handLight);
     mario->handLight = NULL;
     HERO_PLAY(mario, HAND_THROW, SPRITE_MARIO_HAND, ANIM_HOLD_LAST);
-
     mario->path_start(2);
-
     self->state = mario_hand_good_hit;
 }
 
@@ -362,16 +344,15 @@ static void mario_hand_good_hit(Actor *self)
 
     target = self->target;
     path_advance_flagged(mario);
+
     if (mario->arrived)
     {
         mario->statusArg = 0;
         mario->statusExtra = 0x100;
-
         bro_attack_hit(mario, target, 0, 0,
                        HIT_MARIO | HIT_HAND | HIT_SOLO | (1 << 8) | HIT_FIRE | HIT_PIERCES |
                            HIT_POPUP_ON_GROUND);
         mario->pos.count++;
-
         self->state = mario_hand_good_rest;
     }
 }
@@ -383,7 +364,6 @@ static void mario_hand_good_rest(Actor *self)
     if (mario->sprite->animDone)
     {
         mario->path_start(18);
-
         self->state = mario_hand_good_end;
     }
 }
@@ -393,12 +373,11 @@ static void mario_hand_good_end(Actor *self)
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     path_advance_flagged(mario);
+
     if (mario->arrived)
     {
         HERO_STAND_STILL(mario);
-
         mario->path_start(2);
-
         self->state = mario_hand_good_return;
     }
 }
@@ -409,18 +388,15 @@ static void mario_hand_good_return(Actor *self)
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(mario);
+
     if (mario->arrived)
     {
         HERO_GO_HOME(mario, 0x400);
-
         HERO_WALK(mario);
-
         mario->walk_to_end();
 
         HERO_GO_HOME(luigi, 0x400);
-
         HERO_WALK(luigi);
-
         luigi->walk_to_end();
     }
 }

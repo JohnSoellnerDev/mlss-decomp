@@ -33,6 +33,7 @@ bool submit_unpack_job(UnpackJob *job)
             {
                 if (gUnpackQueue[slot] != NULL && gUnpackQueue[slot]->dst == job->dst)
                     break; /* already waiting */
+
                 if (gUnpackQueue[slot] == NULL)
                 {
                     gUnpackQueue[slot] = job;
@@ -83,6 +84,7 @@ u32 read_packed_length(const u8 *src)
     {
         shift = 6;
         count = extra;
+
         do
         {
             extra = *(++src);

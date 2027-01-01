@@ -74,7 +74,6 @@ static void spiny_roll_run(Actor *obj)
         obj->dy = DIV((span >> 1) - 4 * 256 * 256, span);
         obj->onHit = spiny_roll_bounce_back;
         sprite_set_action(obj, SPINY_ROLLS, SAME_SPRITE, 0);
-
         obj->state = spiny_roll_running;
     }
 }
@@ -97,7 +96,6 @@ static void spiny_roll_running(Actor *obj)
     {
         sprite_set_action(obj, SPINY_UNCURLS, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->state = spiny_roll_go_home;
     }
 }
@@ -108,7 +106,6 @@ static void spiny_charge_run(Actor *obj)
     {
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = spiny_charge_touch;
-
         obj->targetX = obj->target->part->homeX;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
@@ -121,7 +118,6 @@ static void spiny_charge_run(Actor *obj)
         sprite_set_action(obj, SPINY_CHARGES, SAME_SPRITE, 0);
         play_sound(SE_ENEMY_RUN, -1);
         obj->timer = 2;
-
         obj->state = spiny_charge_back_off;
     }
 }
@@ -136,14 +132,11 @@ static void spiny_charge_back_off(Actor *obj)
         obj->targetX = obj->target->part->homeX + 52 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x600;
         obj->motionStart = 0;
         start_motion(obj);
-
         sprite_set_action(obj, SPINY_WALKS, SAME_SPRITE, 0);
-
         obj->state = spiny_charge_end;
     }
 }
@@ -175,7 +168,6 @@ static void spiny_roll_approach(Actor *obj)
     obj->targetX = obj->target->part->homeX + 32 * ONE_PIXEL;
     obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->target->part->homeZ;
-
     obj->arrived = 1;
     obj->motionSpeed = 0x400;
     obj->motionStart = 0;
@@ -192,7 +184,6 @@ static void spiny_roll_stop(Actor *obj)
     {
         sprite_set_action(obj, SPINY_CURLS_UP, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         contact_list_add_enemy(obj);
         obj->state = spiny_roll_curl_up;
     }
@@ -226,11 +217,9 @@ static void spiny_roll_go_home(Actor *obj)
     if (obj->sprite->animDone)
     {
         contact_list_remove(obj);
-
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x600;
         obj->motionStart = 0;
@@ -258,12 +247,10 @@ static void spiny_charge_approach(Actor *obj)
     obj->targetX = obj->target->part->homeX + 52 * ONE_PIXEL;
     obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->target->part->homeZ;
-
     obj->arrived = 1;
     obj->motionSpeed = 0x400;
     obj->motionStart = 0;
     start_motion(obj);
-
     obj->state = spiny_charge_aim;
 }
 

@@ -46,19 +46,21 @@ u32 flee_carrying_start(Actor *self)
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
     luigi->target = target;
+
     mario->target = target;
     mario->attack = luigi->attack = self->attack;
     target->savedState = NULL;
     luigi->savedState = NULL;
     mario->savedState = NULL;
+
     target->motionSpeed = 0x100;
     luigi->motionSpeed = 0x100;
     mario->motionSpeed = 0x100;
     self->state = flee_carrying_init;
+
     luigi->pos.count = 0;
     mario->pos.count = 0;
     heroes_draw_in_front(target);
-
     return 1;
 }
 
@@ -98,6 +100,7 @@ static void flee_carrying_init(Actor *self)
 
     if (self == mario && luigi->side == SIDE_HERO)
         luigi->state = flee_carrying_other_wait_start;
+
     if (self == luigi && mario->side == SIDE_HERO)
     {
         mario->state = flee_carrying_other_wait_start;
@@ -113,6 +116,7 @@ static void flee_carrying_hop_back(Actor *self)
 
     if (self == mario)
         sprite_set_action(self, FLEE_RUN, SPRITE_MARIO_FLEE, 0);
+
     if (self == luigi)
     {
         sprite_set_action(self, FLEE_RUN, SPRITE_LUIGI_FLEE, 0);
@@ -122,13 +126,11 @@ static void flee_carrying_hop_back(Actor *self)
 
     /* The hop away from the enemies; the bro whose turn it is starts from its usual place. */
     Actor *active = &gWorld->active->body;
-
     if (self == active)
     {
         if (IN_PLAY(active))
         {
             path_set_end(self, active->aim_x() + 10, active->aim_y(), 0, -1);
-
             active->set_peak(self->baseZ / ONE_PIXEL + 14);
             path_set_jump_speed(active, 0x200);
         }
@@ -145,12 +147,14 @@ static void flee_carrying_hop_land(Actor *self)
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(self);
+
     if (self->arrived)
     {
         if (self == mario)
             sprite_set_action(self, FLEE_LOOK_BACK, SAME_SPRITE, 0);
         if (self == luigi)
             sprite_set_action(self, FLEE_LOOK_BACK, SAME_SPRITE, 0);
+
         self->state = flee_carrying_first_run;
     }
 }
@@ -165,10 +169,12 @@ static void flee_carrying_first_run(Actor *self)
         child = actor_spawn(luigi->part, SPRITE_COIN, 0, -64, -1, 0, 1);
         sprite_set_action(child, ONLY_ACTION, SAME_SPRITE, 0);
         child->shadow = 0;
+
         self->child = child;
         draw_node_take_for_actor(child);
         if (IN_PLAY(child))
             child->state = flee_coins_fall;
+
         flee_carrying_run_again(self);
     }
 }
@@ -220,6 +226,7 @@ static void flee_carrying_run(Actor *self)
     {
         self->pos.x = stopX;
         hero_hide_button(self);
+
         if (IN_PLAY(self))
         {
             s32 offsetY = self->sprite->y;
@@ -238,6 +245,7 @@ static void flee_carrying_leave(Actor *self)
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(self);
+
     if (self->arrived)
     {
         if (self == mario && luigi->state != NULL)
@@ -279,6 +287,7 @@ static void flee_carrying_run_again(Actor *self)
 
     if (self == mario)
         sprite_set_action(self, FLEE_RUN, SPRITE_MARIO_FLEE, 0);
+
     if (self == luigi)
     {
         sprite_set_action(self, FLEE_RUN, SPRITE_LUIGI_FLEE, 0);
@@ -288,13 +297,13 @@ static void flee_carrying_run_again(Actor *self)
     self->work[FLEE_X] = self->baseX;
     self->work[FLEE_FRAMES] = 0;
     self->motionStart = 0;
-
     self->state = flee_carrying_run;
 }
 
 static void flee_carrying_stumble(Actor *self)
 {
     hero_hide_button(self);
+
     if (self == &gWorld->slots[SLOT_MARIO]->body)
         sprite_set_action(self, FLEE_STUMBLE, SAME_SPRITE, 0);
     else
@@ -322,6 +331,7 @@ static void flee_carrying_stumble_wait(Actor *self)
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(self);
+
     if (self->work[FLEE_STUMBLES] != 0)
     {
         if (--self->work[FLEE_FRAMES] <= 0)
@@ -336,6 +346,7 @@ static void flee_carrying_stumble_wait(Actor *self)
     {
         if (self == mario && luigi->state == flee_carrying_run)
             luigi->state = flee_carrying_stumble;
+
         if (self == luigi && mario->state == flee_carrying_run)
         {
             mario->state = flee_carrying_stumble;
@@ -365,10 +376,12 @@ static void flee_carrying_other_wait(Actor *self)
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(self);
+
     if (self->arrived)
     {
         if (self == mario && luigi->state == flee_carrying_run)
             luigi->state = flee_carrying_stumble;
+
         if (self == luigi && mario->state == flee_carrying_run)
         {
             mario->state = flee_carrying_stumble;

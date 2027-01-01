@@ -75,7 +75,6 @@ static void sworm_ambush_tunnel(Actor *obj)
         obj->targetX = obj->target->part->homeX;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x100;
         obj->motionStart = 0;
@@ -92,6 +91,7 @@ u32 sworm_random(Actor *obj)
     obj->state = sworm_bite_dig;
     if (rand_below(2, mt19937_next()) != 0)
         obj->state = sworm_ambush_dig;
+
     return 1;
 }
 
@@ -116,6 +116,7 @@ static s32 sworm_hit_by_jump(Actor *obj, Actor *partner, s32 face)
 
     if (contact == CONTACT_PARRIED)
         sworm_retreat(link);
+
     return contact;
 }
 
@@ -129,10 +130,10 @@ static void sworm_ambush_burst_out(Actor *obj)
         sprite_set_action(obj, SWORM_BURSTS_OUT, SAME_SPRITE, 0);
         actor_spawn_hitbox(obj, HITBOX_SWORM_BURSTS_OUT);
         play_sound(SE_SWING, -1);
+
         obj->handlers[CONTACT_JUMP] = sworm_hit_by_jump;
         obj->onHit = NULL;
         obj->timer = 0;
-
         obj->state = sworm_ambush_hang;
     }
 }
@@ -153,7 +154,6 @@ static void sworm_dig_home(Actor *obj)
         play_sound(SE_ENEMY_DIG, -1);
         sprite_set_action(obj, SWORM_DIGS_IN, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->state = sworm_home_go_under;
     }
 }
@@ -163,7 +163,6 @@ static void sworm_home_go_under(Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_hide(obj->sprite);
-
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
@@ -172,7 +171,6 @@ static void sworm_home_go_under(Actor *obj)
         obj->motionSpeed = 0x400;
         obj->motionStart = 0;
         start_motion(obj);
-
         obj->state = sworm_home_surface;
     }
 }
@@ -184,7 +182,6 @@ static void sworm_home_surface(Actor *obj)
         play_sound(SE_SWING, -1);
         sprite_set_action(obj, SWORM_MOUND_COMES_UP, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->state = sworm_home_rise;
     }
 }
@@ -195,7 +192,6 @@ static void sworm_home_rise(Actor *obj)
     {
         sprite_set_action(obj, SWORM_COMES_OUT, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->state = sworm_home_stand;
     }
 }
@@ -214,7 +210,6 @@ static void sworm_bite_go_under(Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_hide(obj->sprite);
-
         obj->targetX = obj->target->part->homeX + 32 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
@@ -223,7 +218,6 @@ static void sworm_bite_go_under(Actor *obj)
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
-
         obj->state = sworm_bite_surface;
     }
 }
@@ -234,7 +228,6 @@ static void sworm_bite_surface(Actor *obj)
     {
         sprite_set_action(obj, SWORM_MOUND_COMES_UP, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->timer = 32;
         obj->state = sworm_bite_surfaced;
     }
@@ -284,7 +277,6 @@ static void sworm_bite_rear_up(Actor *obj)
     {
         sprite_set_action(obj, SWORM_STRETCHES, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->timer = 0;
         obj->state = sworm_bite_reared_up;
     }
@@ -306,7 +298,6 @@ static void sworm_bite_snap(Actor *obj)
         actor_spawn_hitbox(obj, HITBOX_SWORM_BITES);
         obj->handlers[CONTACT_HAMMER] = sworm_hit_by_hammer;
         obj->onHit = NULL;
-
         obj->state = sworm_bite_snapped;
     }
 }
@@ -338,6 +329,7 @@ static s32 sworm_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 
     if (result == 0)
         sworm_retreat(link);
+
     return result;
 }
 
@@ -346,7 +338,6 @@ static void sworm_ambush_go_under(Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_hide(obj->sprite);
-
         obj->targetX = obj->target->part->homeX + 32 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
@@ -355,7 +346,6 @@ static void sworm_ambush_go_under(Actor *obj)
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
-
         obj->state = sworm_ambush_surface;
     }
 }
@@ -366,7 +356,6 @@ static void sworm_ambush_surface(Actor *obj)
     {
         sprite_set_action(obj, SWORM_MOUND_COMES_UP, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->timer = 8;
         obj->state = sworm_ambush_surfaced;
     }

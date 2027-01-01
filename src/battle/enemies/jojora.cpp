@@ -107,6 +107,7 @@ static void jojora_breath_end(Actor *obj)
         if (hero->side == SIDE_HERO)
         {
             hero->hold = 0;
+
             if (hero->child != NULL)
             {
                 if (hero->child->sprite->scaleY == 0x100)
@@ -162,12 +163,12 @@ static void ice_block_grow(Actor *obj)
 
     effect_spawn_at(EFFECT_ICE_CHIPPED, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                     obj->baseZ / ONE_PIXEL, obj);
+
     path_set_end(obj, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL, obj->pos.z / ONE_PIXEL, fullScale);
     obj->part->body.hold = 0;
     sprite_set_action(&obj->part->body, HERO_JUMP, SAME_SPRITE, 0);
     obj->part->body.hold = 1;
     obj->part->body.pos.z = obj->pos.z += 2 * ONE_PIXEL;
-
     obj->state = ice_block_land;
 }
 
@@ -194,7 +195,6 @@ static void jojora_breath_inhale(Actor *obj)
         effect_spawn_at(EFFECT_JOJORA_INHALES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
         obj->timer = 150;
-
         obj->state = jojora_breath_blow;
     }
 }

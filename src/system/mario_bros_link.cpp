@@ -14,9 +14,9 @@ void sio_start_multi(void)
     REG_RCNT = 0;
     REG_SIOCNT = SIO_MULTI_MODE;
     REG_SIOCNT |= SIO_IRQ_ENABLE | SIO_115200_BPS;
+
     REG_SIOMLT_SEND = SIO_IDLE;
     REG_IME = 1;
-
     REG_IME = 0;
     REG_IE |= IRQ_SERIAL;
     REG_IF |= IRQ_SERIAL;

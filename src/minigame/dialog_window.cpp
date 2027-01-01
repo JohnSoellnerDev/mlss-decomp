@@ -83,6 +83,7 @@ TileCanvas::TileCanvas(u16 layer, u16 charBlock, u16 screenBlock, u16 palette, s
     spans = NULL;
     charBase = NULL;
     mapBase = NULL;
+
     this->palette = NULL;
     codeBlock = NULL;
     this->code = NULL;
@@ -291,9 +292,9 @@ DialogWindow::DialogWindow(u16 layer, u16 charBlock, u16 screenBlock, u16 palett
     text_insert_alloc();
     tilesBlock = NULL;
     frame.tiles = NULL;
-
     frame.frameTiles = heap_alloc_block(1, 9 * TILE_SIZE_4BPP, "KKMR");
     build_frame_tiles(gWindowTileGraphics);
+
     frame.y = 0;
     frame.x = 0;
     frame.height = 2;
@@ -320,11 +321,12 @@ DialogWindow::DialogWindow(u16 layer, u16 charBlock, u16 screenBlock, u16 palett
     palette = palette <= 0 ? 0 : palette > 15 ? 15 : palette;
     charBase = BG_TILES(charBlock, 0);
     mapBase = BG_MAP(screenBlock);
+
     this->palette = BG_PALETTE(palette);
     src = gTextPalettes;
-
     if (gSys.gbPlayer)
         src += 32; /* the brighter one */
+
     CpuFastCopy(src, this->palette, PALETTE_SIZE);
     tilesBlock = heap_alloc_block(1, DIALOG_TILES_SIZE + 31, "KKMG");
     if (tilesBlock == NULL)
@@ -414,8 +416,8 @@ void DialogWindow::build_frame_tiles(u32 (*gfx)[8])
     CpuFill32(0, frame.frameTiles, 9 * TILE_SIZE_4BPP);
     CpuFastCopy(gfx[1], frame.frameTiles, TILE_SIZE_4BPP);
     CpuFastCopy(gfx[2], frame.frameTiles[4], TILE_SIZE_4BPP);
-
     dst = frame.frameTiles;
+
     for (i = 0; i < 8; i++)
     {
         frame.frameTiles[1][i] = gfx[1][7 - i];
@@ -484,6 +486,7 @@ DialogWindow::~DialogWindow()
         heap_free(codeBlock);
     if (printerBlock != NULL)
         heap_free(printerBlock);
+
     if (tilesBlock != NULL)
         heap_free(tilesBlock);
     if (frame.frameTiles != NULL)
@@ -496,6 +499,7 @@ DialogWindow::~DialogWindow()
 s32 DialogWindow::text_width(u8 *text)
 {
     s32 width = text[0] + 4;
+
     if (width > 3)
     {
         if (width > 30)
@@ -545,7 +549,6 @@ void DialogWindow::open(u8 *text, s32 x, s32 y)
 
     frame.width = text_width(text);
     frame.height = text_height(text);
-
     if (frame.x + frame.width * 8 > WIN_MAX_RIGHT)
         frame.x = WIN_MAX_RIGHT - frame.width * 8;
     if (frame.y + frame.height * 8 > WIN_MAX_BOTTOM)
@@ -579,6 +582,7 @@ void DialogWindow::say(u8 *text, s32 x, s32 y, u32 flags)
     s32 boxY;
 
     s32 width = text_width(text);
+
     widthPx = width << 3;
     s32 height = text_height(text);
     heightPx = height << 3;
@@ -588,11 +592,9 @@ void DialogWindow::say(u8 *text, s32 x, s32 y, u32 flags)
     case DIALOG_AT_LEFT:
         boxX = WIN_MARGIN;
         break;
-
     case DIALOG_AT_RIGHT:
         boxX = WIN_MAX_RIGHT;
         break;
-
     default:
         boxX = x - (widthPx / 2);
         break;
@@ -611,6 +613,7 @@ void DialogWindow::say(u8 *text, s32 x, s32 y, u32 flags)
         boxX = WIN_MARGIN;
     if (boxY < WIN_MARGIN)
         boxY = WIN_MARGIN;
+
     if (boxX + widthPx > WIN_MAX_RIGHT)
         boxX = WIN_MAX_RIGHT - widthPx;
     if (boxY + heightPx > WIN_MAX_BOTTOM)
@@ -648,6 +651,7 @@ void DialogWindow::say(u8 *text, s32 x, s32 y, u32 flags)
         tail->flipX = 1;
 
     sprite_turn_on(tail);
+
     if (frame.y + ((frame.height / 2) * 8) >= y)
     {
         tail->y = frame.y + 4;
@@ -705,7 +709,6 @@ u32 DialogWindow::step()
             case DLG_CHAR:
                 if (state == DIALOG_FAST)
                     continue;
-
                 if (input->pressed & A_BUTTON)
                     state = DIALOG_FAST;
 
@@ -721,9 +724,9 @@ u32 DialogWindow::step()
             case DLG_PAGE:
                 sprite_turn_off(cursor);
                 ((void (*)(DialogFrame *))(this->code + (dialog_frame_draw - dialog_frame_routine)))(&frame);
-
                 printer.x = 12;
                 printer.y = 20;
+
                 wait = 0;
                 returnText = NULL;
                 choiceCount = 0;
@@ -759,7 +762,6 @@ u32 DialogWindow::step()
                 continue;
 
             case DLG_END:
-
                 if (soundOn != 0)
                 {
                     sound_stop_song(soundId);
@@ -792,12 +794,15 @@ u32 DialogWindow::step()
                 case TEXT_PLACE_TOP:
                     y = 9;
                     break;
+
                 case TEXT_PLACE_MIDDLE:
                     y = ((s16)((frame.height - 1) * 8) - height + 10) >> 1;
                     break;
+
                 case TEXT_PLACE_BOTTOM:
                 {
                     s16 rows = frame.height - 1;
+
                     y = rows * 8 - height - 4;
                     break;
                 }
@@ -821,7 +826,6 @@ u32 DialogWindow::step()
 
             case DLG_BRANCH:
                 c = *printer.text;
-
                 printer.text++;
                 returnText = printer.text;
 
@@ -829,6 +833,7 @@ u32 DialogWindow::step()
                     printer.text = gDialogJumpTargetFlagNonzero;
                 else
                     printer.text = gDialogJumpTargetFlagZero;
+
                 continue;
 
             case DLG_STOP:
@@ -855,6 +860,7 @@ u32 DialogWindow::step()
                 /* in the bottom right corner */
                 cursor->x = frame.x + (frame.width << 3) - 8;
                 cursor->y = frame.y + frame.height * 8 - 8;
+
                 state = DIALOG_WAIT_KEY;
                 printer.text++;
                 return DIALOG_BUSY;
@@ -864,6 +870,7 @@ u32 DialogWindow::step()
                 state = DIALOG_DONE;
                 return DIALOG_BUSY;
             }
+
             break;
 
         case DIALOG_WAIT_KEY:
@@ -881,12 +888,14 @@ u32 DialogWindow::step()
             {
                 if (--choice < 0)
                     choice = choiceCount - 1;
+
                 play_sound(SE_DIALOG_CURSOR, -1);
             }
             else if (input->pressed & DLG_KEYS_NEXT)
             {
                 if (++choice >= choiceCount)
                     choice = 0;
+
                 play_sound(SE_DIALOG_CURSOR, -1);
             }
 
@@ -987,6 +996,5 @@ bool DialogWindow::slide_step()
     *hofs = -smoothstep_lerp(frame.x, slideX, slideLength, slideTime);
     *vofs = -smoothstep_lerp(frame.y, slideY, slideLength, slideTime);
     slideTime += 1;
-
     return false;
 }

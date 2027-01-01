@@ -30,6 +30,7 @@ void mb_floor_bump(u8 cell, struct MbPlayer *player)
             u16 index;
 
             player->bumped = true;
+
             index = mb_actor_spawn(ACTOR_BUMPED_FLOOR, player->x & ~0x7FF,
                                    (player->y + (boxY << 8) - (boxH << 8)) & ~0x7FF);
             if (index != NO_ACTOR)
@@ -101,6 +102,7 @@ void mb_bumped_floor_draw_column(u16 mapOffset, u16 frame, u16 column, u8 cell)
         cell == CELL_BUMP_MIDDLE + 1 || cell == CELL_BUMP_RIGHT + 1)
     {
         map[0] = gBumpedFloorTiles[1][frame][column];
+
         if (frame <= 4)
             map[32] = gBumpedFloorTiles[1][frame][column + 3];
         else
@@ -129,6 +131,7 @@ u8 mb_actor_misses_box(struct MbActor *actor, s32 x, s32 y, s32 halfWidth, s32 h
         y = ~y + 1;
     if (halfHeight + actor->boxH < y)
         return BOX_MISSED;
+
     return 0;
 }
 
@@ -198,6 +201,7 @@ void mb_bumped_floor_update(struct MbActor *actor)
     column = ((x >> 3) * 2) & 0x3E;
     if (x > 255)
         column |= FIELD_MAP_BLOCK_RIGHT;
+
     row = ((y & 0xF8) << 3) - 0x40;
     if (y > 255)
         row += FIELD_MAP_BLOCK_DOWN;
@@ -253,6 +257,7 @@ void mb_bumped_floor_update(struct MbActor *actor)
 
     frameTimer++;
     actor->frameTimer = frameTimer;
+
     if (frameTimer > 3)
     {
         u8 i;
@@ -261,6 +266,7 @@ void mb_bumped_floor_update(struct MbActor *actor)
         actor->frameTimer = 0;
         frame++;
         actor->frame = frame;
+
         if (frame > 4)
         {
             if (!(actor->state & BUMP_NO_LEFT))
@@ -316,6 +322,7 @@ void mb_bumped_floor_update(struct MbActor *actor)
                     u16 kind;
 
                     m4a_song_start(SONG_BUMP);
+
                     kind = other->kind;
                     if (kind == ACTOR_COIN)
                     {
@@ -350,6 +357,7 @@ void mb_bumped_floor_update(struct MbActor *actor)
                             other->work.fireball->player = player;
                         if (kind == ACTOR_FREEZIE)
                             other->work.freezie->player = player;
+
                         other->onBump(other);
                     }
                 }

@@ -27,6 +27,7 @@ void mb_pipe_draw_upper(struct MbActor *pipe)
     if (right)
     {
         map = (u16 *)UPPER_PIPE_RIGHT;
+
         for (row = 0; row < PIPE_ROWS; row++)
         {
             for (column = 0; column < PIPE_COLUMNS; column++)
@@ -39,6 +40,7 @@ void mb_pipe_draw_upper(struct MbActor *pipe)
     else
     {
         map = (u16 *)UPPER_PIPE_LEFT;
+
         for (row = 0; row < PIPE_ROWS; row++)
         {
             for (column = 0; column < PIPE_COLUMNS; column++)
@@ -59,6 +61,7 @@ void mb_pipe_draw_lower(struct MbActor *pipe)
     if (right)
     {
         map = (u16 *)LOWER_PIPE_RIGHT;
+
         for (row = 0; row < PIPE_ROWS; row++)
         {
             for (column = 0; column < PIPE_COLUMNS; column++)
@@ -71,6 +74,7 @@ void mb_pipe_draw_lower(struct MbActor *pipe)
     else
     {
         map = (u16 *)LOWER_PIPE_LEFT;
+
         for (row = 0; row < PIPE_ROWS; row++)
         {
             for (column = 0; column < PIPE_COLUMNS; column++)

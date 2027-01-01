@@ -121,12 +121,13 @@ void mb_pow_hit(struct MbPlayer *player, s16 x, s16 y, u8 cell)
 
         actor->work.pow->player = player;
         actor->timer = player->id;
-
         x = actor->x >> 8;
         y = actor->y >> 8;
         column = ((x >> 3) * 2) & 0x3E;
+
         if (x > 255)
             column |= FIELD_MAP_BLOCK_RIGHT;
+
         row = (y & 0xF8) << 3;
         if (y > 255)
             row |= FIELD_MAP_BLOCK_DOWN;
@@ -151,6 +152,7 @@ void mb_pow_hit(struct MbPlayer *player, s16 x, s16 y, u8 cell)
         /* BUG: `+=` as in mb_next_map_column is missing, so it stays in the same block */
         if (!(column & 0x3E))
             column &= FIELD_MAP_BLOCK_RIGHT;
+
         address = VRAM + FIELD_MAP_OFFSET + column;
         map = (u16 *)(row + address);
         *map = gCellTiles[cells[2]];
@@ -206,7 +208,6 @@ u16 mb_pow_lift(struct MbPlayer *player, s16 x, s16 y, u8 cell)
     actor = gMb.actors[index];
     actor->vy = -0x180;
     actor->boxX = 8;
-
     actor->boxY = boxY;
     actor->boxW = 6;
     actor->boxH = boxH;
@@ -215,7 +216,6 @@ u16 mb_pow_lift(struct MbPlayer *player, s16 x, s16 y, u8 cell)
 
     actor->state = POW_CARRIED;
     actor->priority = 0;
-
     if (actor->work.any == NULL)
         actor->work.any = mb_heap_alloc(&gMb.heap, sizeof(struct MbPowWork));
 
@@ -233,6 +233,7 @@ s32 mb_pow_shake(struct MbActor *actor)
 
     if (y & 0x8000)
         y = 0;
+
     gMb.scroll[1].y = gMb.scroll[2].y = player->cameraY = y;
     vy += 0x60;
     actor->vy = vy;
@@ -281,8 +282,8 @@ void mb_pow_state_hit(struct MbActor *actor)
 
             gMb.game->powShake = SHAKE_FIELD;
             m4a_song_start(SONG_POW);
-
             id = actor->timer;
+
             for (i = 0; i < ACTOR_COUNT; i++)
             {
                 u16 kind = gMb.actorKinds[i];
@@ -356,6 +357,7 @@ void mb_pow_state_carried(struct MbActor *actor)
 
     if (player->hidden && player->state == PLAYER_FINISHED)
         return;
+
     mb_pow_draw(actor);
 }
 

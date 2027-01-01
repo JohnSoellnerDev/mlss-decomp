@@ -86,10 +86,12 @@ static void cackletta_thunder_lower(Actor *obj)
 static void cackletta_thunder_flash(Actor *obj)
 {
     path_advance_flagged(obj);
+
     if (obj->arrived)
     {
         effect_spawn_at(EFFECT_THUNDER_FLASH, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL,
                         obj->pos.z / ONE_PIXEL, obj);
+
         if (obj->part->hp != 0)
         {
             obj->motionStart = DIV(PATH_END, 40);
@@ -111,6 +113,7 @@ static void cackletta_thunder_other_hero(Actor *obj)
     path_advance_flagged(obj);
     if (obj->sprite->anim != CACKLETTA_STANDS && obj->sprite->animDone)
         sprite_set_action(obj, CACKLETTA_STANDS, SAME_SPRITE, 0);
+
     if (obj->arrived)
     {
         if (target == mario && luigi->side == SIDE_HERO)
@@ -170,11 +173,11 @@ static void thunder_first_burn(Actor *obj)
 
     if (hero->baseZ == 0 && (hero->side == SIDE_HERO && hero->hold == 0))
         enemy_attack_hit(obj, hero, FACE_UNKNOWN);
+
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, THUNDER_FADES, SPRITE_THUNDER, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->state = thunder_first_vanish;
     }
 }
@@ -185,11 +188,11 @@ static void thunder_second_burn(Actor *obj)
 
     if (hero->baseZ == 0 && (hero->side == SIDE_HERO && hero->hold == 0))
         enemy_attack_hit(obj, hero, FACE_UNKNOWN);
+
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, THUNDER_FADES, SPRITE_THUNDER, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->state = thunder_second_vanish;
     }
 }
@@ -202,7 +205,6 @@ static void thunder_first_strike(Actor *obj)
     {
         sprite_set_action(obj, THUNDER_STRIKES, SPRITE_THUNDER, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         effect_spawn_at(EFFECT_THUNDER_STRIKES, hero->pos.x / ONE_PIXEL, hero->pos.y / ONE_PIXEL, 0, hero);
         obj->state = thunder_first_burn;
     }
@@ -216,7 +218,6 @@ static void thunder_second_strike(Actor *obj)
     {
         sprite_set_action(obj, THUNDER_STRIKES, SPRITE_THUNDER, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         effect_spawn_at(EFFECT_THUNDER_STRIKES, hero->pos.x / ONE_PIXEL, hero->pos.y / ONE_PIXEL, 0, hero);
         obj->state = thunder_second_burn;
     }
@@ -228,20 +229,18 @@ static void thunder_first_appear(Actor *obj)
     obj->pos.z = 38 * ONE_PIXEL;
     sprite_set_action(obj, THUNDER_COMES_DOWN, SPRITE_THUNDER, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
-
     play_sound(SE_THUNDER_HOLE, -1);
-
     obj->state = thunder_first_strike;
 }
 
 static void thunder_second_appear(Actor *obj)
 {
     path_advance_flagged(obj);
+
     if (obj->arrived)
     {
         sprite_set_action(obj, THUNDER_COMES_DOWN, SPRITE_THUNDER, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         play_sound(SE_THUNDER_HOLE, -1);
         obj->state = thunder_second_strike;
     }
@@ -253,7 +252,6 @@ u32 cackletta_thunder(Actor *obj)
     obj->savedState = NULL;
     obj->state = cackletta_thunder_start;
     obj->motionSpeed = 0x100;
-
     return 1;
 }
 
@@ -270,14 +268,12 @@ static void cackletta_thunder_point(Actor *obj)
         {
             sprite_set_action(obj, CACKLETTA_POINTS_AT_MARIO, SPRITE_CACKLETTA_FRONT, 0);
             obj->sprite->endMode = ANIM_HOLD_LAST;
-
             obj->state = cackletta_thunder_lower;
         }
         else
         {
             sprite_set_action(obj, CACKLETTA_POINTS_AT_LUIGI, SPRITE_CACKLETTA_FRONT, 0);
             obj->sprite->endMode = ANIM_HOLD_LAST;
-
             obj->state = cackletta_thunder_lower;
         }
     }
@@ -288,6 +284,7 @@ static void cackletta_thunder_strike(Actor *obj)
     Actor *hero = obj->target;
 
     path_advance_flagged(obj);
+
     if (obj->arrived)
     {
         Actor *child = actor_spawn_child(obj, SPRITE_THUNDER, hero);
@@ -312,6 +309,7 @@ static void cackletta_thunder_end(Actor *obj)
     {
         if (!obj->sprite->animDone)
             return;
+
         sprite_set_action(obj, CACKLETTA_STANDS, SAME_SPRITE, 0);
     }
 

@@ -53,10 +53,10 @@ void hoverer_look(Room *room, Enemy *enemy, EnemySteps *steps)
 
         CpuFill16(0, box, sizeof(box));
         box[BOX_LEFT] = enemy->posX - 2 * ONE_CELL;
-
         box[BOX_TOP] = enemy->posY - 2 * ONE_CELL;
         box[BOX_RIGHT] = enemy->posX + 2 * ONE_CELL;
         box[BOX_BOTTOM] = enemy->posY + 2 * ONE_CELL;
+
         if (!obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
             steps->now = enemy_start_wander_move;
@@ -64,7 +64,6 @@ void hoverer_look(Room *room, Enemy *enemy, EnemySteps *steps)
         else
         {
             steps->now = hoverer_wait;
-
             enemy->animSpeed = 127;
             enemy->ai.timer = 120;
             enemy->ai.ready = 0;
@@ -84,6 +83,7 @@ static void hoverer_enter_wander(Room *room, Enemy *enemy)
     enemy_load_packed_wander(enemy, 0);
     enemy_load_bob(enemy, 11);
     enemy_load_area_tiles(enemy, 0);
+
     enemy->ai.state = enemy_run_bobbing;
     enemy->ai.steps.now = enemy_start_wander_move;
     enemy->ai.steps.next = enemy_start_wander_move;
@@ -149,7 +149,6 @@ static void sworm_try_appear(Room *room, Enemy *enemy, EnemySteps *steps)
 
     sworm_pick_spot(enemy, room->entry_or_bro(ROOM_ACTIVE_BRO));
     hitFlags = 0;
-
     quarterX = (ai->vecX * ONE_PIXEL - enemy->posX) / 4;
     quarterY = (ai->vecY * ONE_PIXEL - enemy->posY) / 4;
     ai->moveFrames = gSqrt(quarterX * quarterX + quarterY * quarterY) << 2;
@@ -159,7 +158,6 @@ static void sworm_try_appear(Room *room, Enemy *enemy, EnemySteps *steps)
     enemy->posY = y = ai->vecY * ONE_PIXEL;
     enemy->posZ = -1;
     enemy->zOffset = 0;
-
     room->map->map_tile_heights(x, y, &floor, &underside, &top, false, true);
     enemy->posZ = floor;
 
@@ -169,11 +167,11 @@ static void sworm_try_appear(Room *room, Enemy *enemy, EnemySteps *steps)
             !enemy_on_buried_luigi(room, enemy, enemy->posX, enemy->posY, enemy->posZ + enemy->zOffset))
         {
             enemy->set_dir_anim(SWORM_ANIM_SAND, 0);
-
             enemy->state = OBJ_STATE_PLAY;
             enemy->sprite->endMode = ANIM_HOLD_LAST;
             enemy->set_visible(1);
             enemy->FieldObj::settle_on_tiles(1);
+
             enemy->updateLevels = 1;
             enemy->activeOffscreen = 1;
             steps->now = sworm_rise;
@@ -208,7 +206,6 @@ static void sworm_rise(Room *room, Enemy *enemy, EnemySteps *steps)
                 ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
                 : -1;
         enemy->set_dir_anim(enemy->dir / 2, 0);
-
         enemy->solidToBros = 1;
         enemy->stoppedByBros = 1;
         enemy->touchable = 1;
@@ -270,8 +267,8 @@ static void sworm_sink(Room *room, Enemy *enemy, EnemySteps *steps)
     {
         enemy->sprite->endMode = ANIM_HOLD_LAST;
         enemy->activeOffscreen = 0;
-
         enemy->set_visible(0);
+
         if (enemy->ai.waitTimer != 0)
         {
             steps->now = enemy_wait;

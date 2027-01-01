@@ -158,6 +158,7 @@ static void old_cart_irq_vblank(void)
                                     gOldCartGame->waterLine * ONE_PIXEL) >>
                                    8;
         phase = gOldCartGame->wavePhase;
+
         for (line = gOldCartLines->waterLine; line < SCREEN_HEIGHT; line++)
         {
             gOldCartGame->waveOffsets[line] = (gCosineTable[phase & 0xFF] / 64) >> 8;
@@ -264,6 +265,7 @@ static u32 old_cart_obj_overlap(CartObj *a, CartObj *b)
         return 0;
     if (dy > aHalfH + bHalfH)
         return 0;
+
     return 1;
 }
 
@@ -285,6 +287,7 @@ OldCartGame::OldCartGame(u8 prio, const char *tag) : Task(prio, tag)
     jumpSpeed = 650;
     unused2 = 0;
     unused3 = 0;
+
     light = NULL;
     unused4 = 0;
     mario = NULL;
@@ -312,11 +315,12 @@ OldCartGame::OldCartGame(u8 prio, const char *tag) : Task(prio, tag)
     src = gCartTiles;
     buf = new (1, "WORK", 0) u8[read_packed_length(src)];
     gRamDecompressRoutine(src, buf);
+
     CpuFastCopy(buf, BG_TILES(0, 0), 2 * BG_CHAR_SIZE);
     delete[] buf;
-
     CpuFastCopy(gCartPalette, BG_PALETTE(0), BG_PLTT_SIZE);
     BG_PALETTE(0)[0] = 0;
+
     for (i = 0; i < 128; i++)
     {
         /* Twice as bright */
@@ -324,11 +328,14 @@ OldCartGame::OldCartGame(u8 prio, const char *tag) : Task(prio, tag)
         u32 b = BLUE(v) << 1;
         u32 g;
         u32 r;
+
         if (b > 31)
             b = 31;
+
         g = GREEN(v) << 1;
         if (g > 31)
             g = 31;
+
         r = RED(v) << 1;
         if (r > 31)
             r = 31;
@@ -344,6 +351,7 @@ OldCartGame::OldCartGame(u8 prio, const char *tag) : Task(prio, tag)
         u16 b = (*c & 0xFC00) << 1;
         u16 g = (*c & 0x3E0) >> 1;
         u16 r = (*c & 0x1F) >> 1;
+
         waterPalette[j] = (b & 0xFC00) | (g & 0x3E0) | (r & 0x1F);
     }
 
@@ -365,9 +373,7 @@ OldCartGame::~OldCartGame()
 {
     music_stop(0);
     set_irq_callback(IRQ_SLOT_VBLANK, NULL);
-
     hblank_irq_off();
-
     set_irq_callback(IRQ_SLOT_HBLANK, NULL);
     free_level();
 
@@ -393,6 +399,7 @@ void OldCartGame::load_level()
     bg3OffsetX = 0;
     bg3OffsetY = 0;
     gravity = startGravity;
+
     scroll.pos.x = 0;
     scroll.pos.y = 0;
     unused = 0;
@@ -420,7 +427,6 @@ void OldCartGame::load_level()
     title = new (1, "STOB", 0) OldCartTitle();
     endBanner = new (1, "GOAL", 0) OldCartEndBanner();
     window = NULL;
-
     if (level >= 4)
         gCartMode.bg2On = 0;
 }
@@ -473,8 +479,8 @@ s32 OldCartGame::update_objects()
 
     result = CART_PLAYING;
     oldScroll = scroll.pos;
-    dx = mario->pos.x - luigi->pos.x;
 
+    dx = mario->pos.x - luigi->pos.x;
     if (dx > 0)
     {
         if ((dx >> 8) > 0)
@@ -487,11 +493,9 @@ s32 OldCartGame::update_objects()
     }
 
     center_camera();
-
     OldCartHero **hero = &mario;
     u32 flags;
     u32 lightMoves;
-
     (*hero)->update(&marioGround, gravity, &scroll.pos, CART_MSG_FRAME);
     flags = this->flags;
 
@@ -522,7 +526,6 @@ s32 OldCartGame::update_objects()
     }
 
     mario->keep_above_ground(&marioGround);
-
     luigi->update(&luigiGround, gravity, &scroll.pos, CART_MSG_FRAME);
     luigi->keep_above_ground(&luigiGround);
 
@@ -545,14 +548,12 @@ s32 OldCartGame::update_objects()
             if (!obj->is_near())
             {
                 obj->set_near();
-
                 obj->update(NULL, 0, &scroll.pos, CART_MSG_ENTER);
             }
         }
         else if (obj->is_near())
         {
             obj->clear_near();
-
             obj->update(NULL, 0, &scroll.pos, CART_MSG_LEAVE);
         }
 
@@ -561,6 +562,7 @@ s32 OldCartGame::update_objects()
         case CART_OBJ_BOO:
             if (obj->is_near())
                 obj->update(&marioGround, gravity, &scroll.pos, CART_MSG_FRAME);
+
             break;
 
         case CART_OBJ_POLE:
@@ -579,8 +581,10 @@ s32 OldCartGame::update_objects()
 
                 if (old_cart_obj_overlap(obj, *hero))
                     (*hero)->update(&marioGround, gravity, &scroll.pos, CART_MSG_HURT);
+
                 obj->update(&marioGround, gravity, &scroll.pos, CART_MSG_FRAME);
             }
+
             break;
 
         case CART_OBJ_LUIGI_DROPPER:
@@ -590,8 +594,10 @@ s32 OldCartGame::update_objects()
 
                 if (old_cart_obj_overlap(obj, *hero))
                     (*hero)->update(&luigiGround, gravity, &scroll.pos, CART_MSG_HURT);
+
                 obj->update(&luigiGround, gravity, &scroll.pos, CART_MSG_FRAME);
             }
+
             break;
 
         case CART_OBJ_GROUND_BAT:
@@ -599,6 +605,7 @@ s32 OldCartGame::update_objects()
             {
                 if (old_cart_obj_overlap(objects[i], mario))
                     mario->update(&marioGround, gravity, &scroll.pos, CART_MSG_HURT);
+
                 if (obj->update(&marioGround, gravity, &scroll.pos, CART_MSG_FRAME))
                 {
                     CartObj *obj = objects[i];
@@ -607,6 +614,7 @@ s32 OldCartGame::update_objects()
                     objects[i] = NULL;
                 }
             }
+
             break;
 
         case CART_OBJ_HOMING_BAT:
@@ -614,6 +622,7 @@ s32 OldCartGame::update_objects()
                 obj->update(&marioGround, gravity, &scroll.pos, CART_MSG_LIT);
             if (old_cart_obj_overlap(objects[i], mario))
                 mario->update(&marioGround, gravity, &scroll.pos, CART_MSG_HURT);
+
             obj->update(&marioGround, gravity, &scroll.pos, CART_MSG_FRAME);
             break;
 
@@ -639,6 +648,7 @@ s32 OldCartGame::update_objects()
                     objects[i] = NULL;
                 }
             }
+
             break;
 
         case CART_OBJ_DIAMOND_GOAL:
@@ -648,11 +658,11 @@ s32 OldCartGame::update_objects()
 
                 delete obj;
                 objects[i] = NULL;
-
                 mario->state = HERO_STATE_GONE;
                 luigi->state = HERO_STATE_GONE;
                 result = CART_CLEARED;
             }
+
             break;
 
         case CART_OBJ_MARIO_SIGN:
@@ -661,11 +671,13 @@ s32 OldCartGame::update_objects()
                 result = CART_NEXT_LEVEL;
                 gOldCartGame->counter->stop_effect();
             }
+
             break;
 
         case CART_OBJ_LUIGI_SIGN:
             if (obj->is_near())
                 obj->update(&luigiGround, gravity, &scroll.pos, CART_MSG_FRAME);
+
             break;
 
         case CART_OBJ_CHEEP:
@@ -675,8 +687,10 @@ s32 OldCartGame::update_objects()
 
                 if (old_cart_obj_overlap(obj, *hero))
                     (*hero)->update(&marioGround, gravity, &scroll.pos, CART_MSG_HURT);
+
                 obj->update(&marioGround, gravity, &scroll.pos, CART_MSG_FRAME);
             }
+
             break;
 
         case CART_OBJ_LAMP:
@@ -688,9 +702,7 @@ s32 OldCartGame::update_objects()
             {
                 play_sound(SOUND_OLD_CART_BATTERY, -1);
                 light->grow_to(0x100 * 256);
-
                 CartObj *obj = objects[i];
-
                 delete obj;
                 objects[i] = NULL;
             }
@@ -698,6 +710,7 @@ s32 OldCartGame::update_objects()
             {
                 obj->update(&marioGround, gravity, &scroll.pos, CART_MSG_FRAME);
             }
+
             break;
 
         case CART_OBJ_FLAME:
@@ -719,6 +732,7 @@ s32 OldCartGame::update_objects()
         return CART_NEXT_LEVEL;
     if (result == CART_CLEARED)
         return CART_CLEARED;
+
     return CART_PLAYING;
 }
 
@@ -894,7 +908,6 @@ void OldCartDrawTask::run()
     oamCur = gSys.oamCur;
     gSortOamNodes(gObjLists.oamNodes, gObjLists.oamNodes + (OAM_NODE_COUNT - 1));
     oamCur = gWriteOamNodes(gObjLists.oamNodes, oamCur);
-
     gSys.oamCur = oamCur;
 
     game->marioGround.scroll((game->bg1OffsetX + game->scroll.pos.x) >> 8,
@@ -939,6 +952,7 @@ u32 OldCartHero::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
             else
                 set_anim(CART_ANIM_LUIGI_HURT);
         }
+
         break;
 
     case CART_MSG_PAST_SIGN:
@@ -948,6 +962,7 @@ u32 OldCartHero::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
     case CART_MSG_LEVEL_END:
         if (kind == CART_OBJ_MARIO)
             play_sound(gSlotTable[rand_below(36, mt19937_next())], -1);
+
         speedY = -1000;
         state = HERO_STATE_GROUND;
         break;
@@ -1032,6 +1047,7 @@ u32 OldCartHero::move(TileRing *ground, s16 gravity, Vec2 *scroll)
 
             get_sprite()->rotation = angle << 8;
         }
+
         break;
 
     case HERO_STATE_AIR:
@@ -1054,6 +1070,7 @@ u32 OldCartHero::move(TileRing *ground, s16 gravity, Vec2 *scroll)
                 state = HERO_STATE_SLOPE;
             }
         }
+
         break;
 
     case HERO_STATE_SLOPE:
@@ -1079,7 +1096,6 @@ u32 OldCartHero::move(TileRing *ground, s16 gravity, Vec2 *scroll)
 
         get_sprite()->rotation = 0;
         speedX = 0;
-
         floorY = this->floorY;
         clamp_y(floorY);
         break;
@@ -1087,6 +1103,7 @@ u32 OldCartHero::move(TileRing *ground, s16 gravity, Vec2 *scroll)
     }
 
     move_by_speed(ground, gravity);
+
     if (get_sprite() != NULL && (heroFlags & HERO_FLAG_HURT))
     {
         if (child != NULL)
@@ -1111,6 +1128,7 @@ u32 OldCartHero::move(TileRing *ground, s16 gravity, Vec2 *scroll)
         else if (timer < 130)
         {
             set_anim(savedAnim);
+
             if (hurtTimer & 8)
                 get_sprite()->hidden = 0;
             else
@@ -1178,7 +1196,6 @@ OldCartMarioDropper::OldCartMarioDropper(const CartSpawn *spawn, u16 kind) : Car
     sprite_turn_on(shadow);
     shadow->hidden = 1; /* hidden until armed */
     shadow->depth = depth;
-
     shadow->prio0 = priority - 1;
     shadow->prio1 = priority - 1;
     shadow->prio2 = priority - 1;
@@ -1250,14 +1267,12 @@ u32 OldCartMarioDropper::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 
                 break;
 
             set_anim(CART_ANIM_DROPPER_FALL);
-
             cart_obj_fall(this, gravity);
 
             if (pos.y > groundY)
             {
                 shadow->hidden = 1;
                 play_sound(SOUND_OLD_CART_LANDING, -1);
-
                 get_sprite()->prio0 = priority - 1;
                 get_sprite()->prio1 = priority - 1;
                 get_sprite()->prio2 = priority - 1;
@@ -1265,9 +1280,9 @@ u32 OldCartMarioDropper::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 
                 dust->hidden = 0;
                 gOldCartGame->light->start_wobble(speedY);
                 timer = 20;
-
                 state = DROP_STATE_LANDED;
             }
+
             break;
 
         case DROP_STATE_LANDED:
@@ -1278,6 +1293,7 @@ u32 OldCartMarioDropper::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 
             state = DROP_STATE_DONE;
             break;
         }
+
         break;
     }
 
@@ -1302,6 +1318,7 @@ OldCartMarioDropper::~OldCartMarioDropper()
 void OldCartMarioDropper::place_sprite(Vec2 *scroll)
 {
     CartObj::place_sprite(scroll);
+
     if (dust != NULL)
     {
         dust->x = get_sprite()->x;
@@ -1378,6 +1395,7 @@ u32 OldCartLuigiDropper::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 
             {
                 shadow->hidden = 0;
             }
+
             break;
 
         case DROP_STATE_SHAKING:
@@ -1385,7 +1403,6 @@ u32 OldCartLuigiDropper::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 
                 break;
 
             set_anim(CART_ANIM_DROPPER_FALL);
-
             cart_obj_fall(this, gravity);
 
             if (pos.y > groundY)
@@ -1394,9 +1411,9 @@ u32 OldCartLuigiDropper::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 
                 play_sound(SOUND_OLD_CART_LANDING, -1);
                 dust->hidden = 0;
                 timer = 20;
-
                 state = DROP_STATE_LANDED;
             }
+
             break;
 
         case DROP_STATE_LANDED:
@@ -1407,6 +1424,7 @@ u32 OldCartLuigiDropper::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 
             state = DROP_STATE_DONE;
             break;
         }
+
         break;
     }
 
@@ -1470,7 +1488,6 @@ u32 OldCartGroundBat::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg
         {
             phase += 4;
             pos.y += (gCosineTable[phase & 0xFF] / 64) >> 1;
-
             cart_obj_fall(this, gravity);
 
             if (!is_near())
@@ -1490,6 +1507,7 @@ u32 OldCartGroundBat::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg
                 if (get_sprite() != NULL)
                 {
                     set_anim(OLD_ANIM_BAT_FLY);
+
                     if (pos.x > gOldCartGame->mario->pos.x)
                         get_sprite()->flipX = 0;
                     else
@@ -1497,7 +1515,6 @@ u32 OldCartGroundBat::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg
                 }
 
                 get_sprite()->rotation = 0;
-
                 cart_obj_fall(this, gravity);
 
                 if (pos.y >= ground->ground_y(pos.x) * ONE_PIXEL - 16 * ONE_PIXEL)
@@ -1525,7 +1542,6 @@ u32 OldCartGroundBat::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg
             {
                 phase += 6;
                 pos.y += (gCosineTable[phase & 0xFF] / 64) >> 1;
-
                 cart_obj_fall(this, gravity);
 
                 if (!is_near())
@@ -1540,6 +1556,7 @@ u32 OldCartGroundBat::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg
             pos.y = -100;
             return 1;
         }
+
         break;
     }
 
@@ -1621,6 +1638,7 @@ u32 OldCartHomingBat::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg
                 phase += 4;
                 get_sprite()->rotation = (gCosineTable[phase & 0xFF] / 512) << 8;
             }
+
             break;
 
         case HOMING_BAT_CHASE:
@@ -1636,8 +1654,8 @@ u32 OldCartHomingBat::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg
 
             /* turn towards a point 32 px below Mario, both angles wrapped to -127..127 */
             dx = gOldCartGame->mario->pos.x - pos.x;
-            bobY += 32 * ONE_PIXEL;
 
+            bobY += 32 * ONE_PIXEL;
             angle = atan2_angle(dx, gOldCartGame->mario->pos.y - bobY);
             if (angle >= 128)
                 angle -= 256;
@@ -1663,6 +1681,7 @@ u32 OldCartHomingBat::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg
                 get_sprite()->flipX = 0;
             else
                 get_sprite()->flipX = 1;
+
             break;
         }
 
@@ -1681,6 +1700,7 @@ u32 OldCartHomingBat::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg
             pos.y += (gCosineTable[phase & 0xFF] / 64) >> 1;
             break;
         }
+
         break;
     }
 
@@ -1714,7 +1734,6 @@ u32 OldCartDiamond::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
         speedX = (gOldCartGame->mario->pos.x + gOldCartGame->mario->speedX * 90 - pos.x) / 90;
         speedY = PICKUP_JUMP_SPEED;
         state = PICKUP_LANDING;
-
         return CART_OBJ_KEEP;
     }
 
@@ -1741,9 +1760,9 @@ u32 OldCartDiamond::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
             {
                 play_sound(SOUND_OLD_CART_DIAMOND, -1);
                 gOldCartGame->counter->add(1);
-
                 speedY = PICKUP_JUMP_SPEED;
                 speedX = gOldCartGame->mario->speedX;
+
                 pos.x = gOldCartGame->mario->pos.x;
                 get_sprite()->depth = 19;
                 set_anim(CART_ANIM_DIAMOND_TAKEN);
@@ -1756,9 +1775,9 @@ u32 OldCartDiamond::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
             {
                 play_sound(SOUND_OLD_CART_DIAMOND, -1);
                 gOldCartGame->counter->add(1);
-
                 speedY = PICKUP_JUMP_SPEED;
                 speedX = gOldCartGame->luigi->speedX;
+
                 pos.x = gOldCartGame->luigi->pos.x;
                 get_sprite()->depth = 29;
                 set_anim(CART_ANIM_DIAMOND_TAKEN);
@@ -1770,9 +1789,9 @@ u32 OldCartDiamond::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
 
     case PICKUP_LEAVING:
         cart_obj_fall(this, gravity);
-
         if (pos.y > 256 * ONE_PIXEL)
             return CART_OBJ_DONE;
+
         return CART_OBJ_KEEP;
 
     case PICKUP_LANDING:
@@ -1818,7 +1837,6 @@ u32 OldCartLateDiamond::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 m
         speedX = (gOldCartGame->mario->pos.x + gOldCartGame->mario->speedX * 90 - pos.x) / 90;
         speedY = PICKUP_JUMP_SPEED;
         state = PICKUP_LANDING;
-
         return CART_OBJ_KEEP;
     }
 
@@ -1845,9 +1863,9 @@ u32 OldCartLateDiamond::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 m
             {
                 play_sound(SOUND_OLD_CART_DIAMOND, -1);
                 gOldCartGame->counter->add(1);
-
                 speedY = PICKUP_JUMP_SPEED;
                 speedX = gOldCartGame->mario->speedX;
+
                 pos.x = gOldCartGame->mario->pos.x;
                 get_sprite()->depth = 19;
                 set_anim(CART_ANIM_DIAMOND_TAKEN);
@@ -1860,9 +1878,9 @@ u32 OldCartLateDiamond::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 m
             {
                 play_sound(SOUND_OLD_CART_DIAMOND, -1);
                 gOldCartGame->counter->add(1);
-
                 speedY = PICKUP_JUMP_SPEED;
                 speedX = gOldCartGame->luigi->speedX;
+
                 pos.x = gOldCartGame->luigi->pos.x;
                 get_sprite()->depth = 29;
                 set_anim(CART_ANIM_DIAMOND_TAKEN);
@@ -1874,9 +1892,9 @@ u32 OldCartLateDiamond::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 m
 
     case PICKUP_LEAVING:
         cart_obj_fall(this, gravity);
-
         if (pos.y > 256 * ONE_PIXEL)
             return CART_OBJ_DONE;
+
         return CART_OBJ_KEEP;
 
     case PICKUP_LANDING:
@@ -1908,7 +1926,6 @@ OldCartBoo::OldCartBoo(const CartSpawn *spawn, u16 param) : CartObj(spawn)
     puff = sprite_new(4, SPRITE_CART_OBJS, 0, -1, -1, -1, -1);
     sprite_set_anim(puff, CART_ANIM_PUFF, -1, NULL, 0);
     puff->depth = depth;
-
     puff->prio0 = priority;
     puff->prio1 = priority;
     puff->prio2 = priority;
@@ -2004,6 +2021,7 @@ u32 OldCartBoo::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
 
         if (old_cart_obj_overlap(this, gOldCartGame->mario))
             gOldCartGame->mario->update(ground, gravity, scroll, CART_MSG_HURT);
+
         if (sprite->scaleX >= 0x100)
         {
             /* full size: move half a pixel a frame towards Mario */
@@ -2015,13 +2033,12 @@ u32 OldCartBoo::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
             dist = gSqrt(dx * dx + dy * dy);
             dy = (dy << 7) / dist;
             dx = (dx << 7) / dist;
-
             speedX = dx;
             speedY = dy;
+
             pos.x += speedX;
             pos.y += speedY;
             pos.y += gSineTable[phase & 0xFF] / 64 * 2;
-
             phase += 2;
         }
         else
@@ -2049,7 +2066,6 @@ OldCartMarioSign::OldCartMarioSign(const CartSpawn *spawn, u16 param) : CartObj(
     value = param;
     create_sprite(0);
     caption = sprite_new(4, SPRITE_CART_OBJS, 0, -1, -1, -1, -1);
-
     if (gOldCartGame->level <= 3)
         sprite_set_anim(caption, 48 + gOldCartGame->level, -1, NULL, 0);
 
@@ -2063,11 +2079,11 @@ OldCartMarioSign::OldCartMarioSign(const CartSpawn *spawn, u16 param) : CartObj(
     caption->depth = 19;
 
     Sprite *sprite;
-
     sprite = get_sprite();
     caption->prio0 = sprite->prio0;
     sprite = get_sprite();
     caption->prio1 = sprite->prio1;
+
     sprite = get_sprite();
     caption->prio2 = sprite->prio2;
     sprite = get_sprite();
@@ -2110,6 +2126,7 @@ u32 OldCartMarioSign::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg
                 gOldCartGame->counter->get() >= gOldCartLevels[gOldCartGame->level].diamondGoal)
             {
                 gOldCartGame->mario->speedX = 0;
+
                 bro = gOldCartGame->mario;
                 if (bro->pos.y >= gOldCartGame->marioGround.ground_y(bro->pos.x) * ONE_PIXEL)
                 {
@@ -2122,6 +2139,7 @@ u32 OldCartMarioSign::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg
                 gOldCartGame->counter->get() >= gOldCartLevels[gOldCartGame->level].diamondGoal)
             {
                 gOldCartGame->luigi->speedX = 0;
+
                 bro = gOldCartGame->luigi;
                 if (bro->pos.y >= gOldCartGame->luigiGround.ground_y(bro->pos.x) * ONE_PIXEL)
                 {
@@ -2132,6 +2150,7 @@ u32 OldCartMarioSign::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg
 
             if (value > 1)
                 state = SIGN_WAIT_BROS;
+
             pos.y = ground->ground_y(pos.x) * ONE_PIXEL;
             break;
 
@@ -2141,6 +2160,7 @@ u32 OldCartMarioSign::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg
             {
                 return CART_OBJ_DONE;
             }
+
             break;
 
         case SIGN_LEVEL_END:
@@ -2148,6 +2168,7 @@ u32 OldCartMarioSign::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg
             get_sprite()->endMode = ANIM_HOLD_LAST;
             break;
         }
+
         break;
     }
 
@@ -2191,9 +2212,9 @@ u32 OldCartCheep::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
                 accelY = 0;
                 speedY = OLD_CHEEP_JUMP_SPEED;
                 speedX = 0;
-
                 state = CHEEP_LEAP;
             }
+
             break;
 
         case CHEEP_LEAP:
@@ -2211,8 +2232,10 @@ u32 OldCartCheep::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
                 get_sprite()->flipX = 1;
             else
                 get_sprite()->flipX = 0;
+
             break;
         }
+
         break;
     }
 
@@ -2249,6 +2272,7 @@ u32 OldCartBattery::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
                 speedY = BATTERY_JUMP_SPEED;
             }
         }
+
         break;
     }
 
@@ -2260,7 +2284,6 @@ OldCartCounter::OldCartCounter()
     s32 i;
 
     value = 0;
-
     for (i = 3; i > 0; i--)
         digits[i - 1] = NULL;
 
@@ -2320,10 +2343,10 @@ void OldCartCounter::update()
             marker->x = SPRITE_OFFSCREEN;
             marker->y = SPRITE_OFFSCREEN;
             shake = 4 - shake;
-
             for (i = 0; i < 3; i++)
                 digits[i]->x += shake - 2;
         }
+
         break;
 
     case SCORE_EFFECT_SWING:
@@ -2341,6 +2364,7 @@ void OldCartCounter::update()
             marker->x = i >> 8;
             marker->y = markerY >> 8;
         }
+
         break;
     }
 }
@@ -2355,9 +2379,9 @@ OldCartPopBanner::OldCartPopBanner()
         sprite_set_anim(parts[i], i, -1, NULL, 0);
         parts[i]->x = 88 + i * 16;
         parts[i]->y = BANNER_Y;
+
         shown[i] = 0;
         delay[i] = i * BANNER_PART_DELAY;
-
         phase[i] = 0;
     }
 
@@ -2386,7 +2410,6 @@ s32 OldCartPopBanner::update()
             phase[i] += 4;
             width = gCosineTable[phase[i] & 0xFF] / 64;
             width = width != 0 ? width : 10;
-
             parts[i]->scaleX = width;
 
             if (phase[i] > 256)
@@ -2416,9 +2439,9 @@ OldCartTitle::OldCartTitle()
         sprite_set_anim(parts[i], i, -1, NULL, 0);
         parts[i]->x = (x >> 8) + i * 16;
         parts[i]->y = y >> 8;
+
         shown[i] = 0;
         delay[i] = i * BANNER_PART_DELAY;
-
         phase[i] = 0;
     }
 
@@ -2436,7 +2459,6 @@ s32 OldCartTitle::update()
     case TITLE_SLIDE_IN:
         speed -= accel;
         x += speed;
-
         for (i = 0; i < 5; i++)
             parts[i]->x = (x >> 8) + i * 16;
 
@@ -2461,7 +2483,6 @@ s32 OldCartTitle::update()
     case TITLE_SLIDE_OUT:
         speed += accel;
         x += speed;
-
         for (i = 0; i < 5; i++)
             parts[i]->x = (x >> 8) + i * 16;
 
@@ -2496,7 +2517,6 @@ OldCartEndBanner::OldCartEndBanner()
         sprite_set_anim(parts[i], OLD_ANIM_LEVEL_CLEAR + i, -1, NULL, 0);
         shown[i] = 0;
         delay[i] = i * BANNER_PART_DELAY;
-
         phase[i] = 0;
     }
 
@@ -2524,7 +2544,6 @@ s32 OldCartEndBanner::update()
             phase[i] += 4;
             width = gCosineTable[phase[i] & 0xFF] / 64;
             width = width != 0 ? width : 10;
-
             parts[i]->scaleX = width;
 
             if (phase[i] > 256)
@@ -2549,9 +2568,9 @@ OldCartFinalBanner::OldCartFinalBanner()
         parts[i]->y = BANNER_Y;
         sprite_set_anim(parts[i], OLD_ANIM_CLEARED + i, -1, NULL, 0);
         sprite_turn_on(parts[i]);
+
         shown[i] = 0;
         delay[i] = i * BANNER_PART_DELAY;
-
         phase[i] = 0;
     }
 
@@ -2572,6 +2591,7 @@ s32 OldCartFinalBanner::update()
             timer = 200;
             state++;
         }
+
         break;
 
     case SPIN_TURN:
@@ -2584,7 +2604,6 @@ s32 OldCartFinalBanner::update()
                 phase[i] += 4;
                 width = gCosineTable[phase[i] & 0xFF] / 64;
                 width = width != 0 ? width : 10;
-
                 parts[i]->scaleX = width;
 
                 if (phase[i] > 256)
@@ -2597,6 +2616,7 @@ s32 OldCartFinalBanner::update()
 
         if (--timer <= 0)
             return 1;
+
         break;
     }
 
@@ -2611,9 +2631,7 @@ s32 OldCartSetupStep::run(OldCartGame *game)
 
     game->load_level();
     gSys.palMask = -1;
-
     game->mario->put_on_ground(&game->marioGround);
-
     game->luigi->put_on_ground(&game->luigiGround);
 
     ref.x = SCREEN_WIDTH / 2 * ONE_PIXEL;
@@ -2625,16 +2643,12 @@ s32 OldCartSetupStep::run(OldCartGame *game)
     game->light->turn_on();
 
     music_play(0, SONG_OLD_CART, -1);
-
     hblank_irq_off();
-
     set_irq_callback(IRQ_SLOT_VBLANK, old_cart_irq_vblank);
     set_irq_callback(IRQ_SLOT_HBLANK, old_cart_irq_hblank);
 
     hblank_irq_on();
-
     delete this;
-
     game->set_step(new (1, "PHAZ", 0) OldCartReadyStep);
     return 1;
 }
@@ -2649,6 +2663,7 @@ void OldCartLuigiDropper::create_sprite()
 void OldCartLuigiDropper::place_sprite(Vec2 *scroll)
 {
     CartObj::place_sprite(scroll);
+
     if (shadow != NULL)
     {
         shadow->x = (-scroll->x + pos.x) >> 8;
@@ -2697,7 +2712,6 @@ void OldCartGroundBat::knock_away(s32 gravity)
     accelY = -gravity;
     phase = 0;
     get_sprite()->rotation = 0;
-
     state = OLD_GROUND_BAT_FALL;
 }
 
@@ -2717,8 +2731,8 @@ OldCartDiamond::OldCartDiamond(const CartSpawn *spawn, u16 kind) : CartObj(spawn
 {
     param = kind;
     state = 0;
-
     create_sprite(0);
+
     if (variant == 0)
     {
         sprite->scaleX = 0x120;
@@ -2777,6 +2791,7 @@ OldCartPole::~OldCartPole() {}
 void OldCartPole::create_sprite()
 {
     CartObj::create_sprite(0);
+
     if (variant == 1)
     {
         get_sprite()->scaleX = 0x100 * 5 / 4;
@@ -2794,6 +2809,7 @@ u32 OldCartPole::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
     pos.x -= drift;
     if (pos.x - scroll->x < -32 * ONE_PIXEL)
         pos.x += ((mt19937_next() & 0x1FF) + 512) * ONE_PIXEL;
+
     return 0;
 }
 
@@ -2818,6 +2834,7 @@ u32 OldCartDiamondGoal::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 m
 
     case GOAL_WATCH_BROS:
         count = 0;
+
         hero = gOldCartGame->mario;
         if (pos.x - hero->pos.x < 0)
         {
@@ -2834,6 +2851,7 @@ u32 OldCartDiamondGoal::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 m
 
         if (count > 1)
             state = GOAL_PASSED;
+
         return 0;
 
     case GOAL_PASSED:
@@ -2855,6 +2873,7 @@ OldCartMarioSign::~OldCartMarioSign()
 void OldCartMarioSign::place_sprite(Vec2 *scroll)
 {
     CartObj::place_sprite(scroll);
+
     if (caption != NULL)
     {
         caption->x = (-scroll->x + pos.x) >> 8;
@@ -2975,9 +2994,9 @@ u32 OldCartFlame::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
 
     default:
         cart_obj_fall(this, gravity);
-
         if (pos.y > ground->ground_y(pos.x) * ONE_PIXEL)
             pos.y = ground->ground_y(pos.x) * ONE_PIXEL;
+
         break;
     }
 
@@ -3086,12 +3105,13 @@ s32 OldCartReadyStep::run(OldCartGame *game)
         REG_BUF_DISPCNT &= ~DISPCNT_BG2_ON;
         unused = 0;
         state++;
+
         /* fall through */
 
     case READY_SHOW_TITLE:
         game->title->show();
-
         state++;
+
         /* fall through */
 
     case READY_TITLE_WAIT:
@@ -3103,7 +3123,6 @@ s32 OldCartReadyStep::run(OldCartGame *game)
 
         /* Luigi runs a little slower than Mario. */
         game->luigi->start_run();
-
         if (gCartMode.bg2On)
             REG_BUF_DISPCNT |= DISPCNT_BG2_ON;
 
@@ -3116,8 +3135,8 @@ s32 OldCartReadyStep::run(OldCartGame *game)
         radius = 126 * ONE_PIXEL;
         shrink = (76 << 8) / LIGHT_FRAMES;
         timer = LIGHT_FRAMES;
-
         state++;
+
         /* fall through */
 
     case READY_LIGHT:
@@ -3136,7 +3155,6 @@ s32 OldCartReadyStep::run(OldCartGame *game)
                 radius = 50 * ONE_PIXEL;
 
             s32 lightX = game->light->offset.x >> 8;
-
             if (lightX > 10)
                 game->mario->set_anim(CART_ANIM_AIM_FAR_RIGHT);
             else if (lightX > 4)
@@ -3150,15 +3168,16 @@ s32 OldCartReadyStep::run(OldCartGame *game)
         }
 
         state++;
+
         /* fall through */
 
     case READY_GO:
         if (game->title->update() == BANNER_GONE)
         {
             delete this;
-
             game->set_step(new (1, "PHAZ", 0) OldCartPlayStep);
         }
+
         break;
     }
 
@@ -3181,7 +3200,6 @@ s32 OldCartPlayStep::run(OldCartGame *game)
         else if (result == CART_CLEARED)
         {
             delete this;
-
             game->set_step(new (1, "PHAZ", 0) OldCartEndStep);
         }
     }
@@ -3258,15 +3276,13 @@ s32 OldCartNextStep::run(OldCartGame *game)
         break;
 
     case NEXT_CHEER:
-
         game->mario->move_by_speed(&game->marioGround, game->gravity);
         game->luigi->move_by_speed(&game->luigiGround, game->gravity);
         game->mario->keep_above_ground(&game->marioGround);
-
         game->luigi->keep_above_ground(&game->luigiGround);
-
         game->mario->place_sprite(&game->scroll.pos);
         game->luigi->place_sprite(&game->scroll.pos);
+
         marioSign->update(&game->marioGround, game->gravity, &game->scroll.pos, CART_MSG_FRAME);
         luigiSign->update(&game->marioGround, game->gravity, &game->scroll.pos, CART_MSG_FRAME);
         if (--timer > 0)
@@ -3276,13 +3292,10 @@ s32 OldCartNextStep::run(OldCartGame *game)
         REG_BUF_BLDY = BLDY_BLACK;
         bars = 0;
         gOldCartLines->barLines = 0;
-
         hblank_irq_off();
 
         set_irq_callback(IRQ_SLOT_HBLANK, old_cart_irq_hblank_bars);
-
         hblank_irq_on();
-
         state++;
         break;
 
@@ -3304,7 +3317,6 @@ s32 OldCartNextStep::run(OldCartGame *game)
 
         delete this;
         game->set_step(new (1, "PHAZ", 0) OldCartSetupStep);
-
         break;
     }
 
@@ -3333,11 +3345,10 @@ s32 OldCartEndStep::run(OldCartGame *game)
         game->mario->move_by_speed(&game->marioGround, game->gravity);
         game->luigi->move_by_speed(&game->luigiGround, game->gravity);
         game->mario->keep_above_ground(&game->marioGround);
-
         game->luigi->keep_above_ground(&game->luigiGround);
-
         game->mario->place_sprite(&game->scroll.pos);
         game->luigi->place_sprite(&game->scroll.pos);
+
         marioX = game->mario->pos.x - game->scroll.pos.x;
         luigiX = game->luigi->pos.x - game->scroll.pos.x;
         if (marioX < (SCREEN_WIDTH + 20) * ONE_PIXEL || luigiX < (SCREEN_WIDTH + 20) * ONE_PIXEL)
@@ -3347,13 +3358,10 @@ s32 OldCartEndStep::run(OldCartGame *game)
         REG_BUF_BLDY = BLDY_BLACK;
         fade = 0;
         gOldCartLines->barLines = 0;
-
         hblank_irq_off();
 
         set_irq_callback(IRQ_SLOT_HBLANK, old_cart_irq_hblank_bars);
-
         hblank_irq_on();
-
         state++;
         break;
 
@@ -3365,6 +3373,7 @@ s32 OldCartEndStep::run(OldCartGame *game)
 
         timer = 60;
         state++;
+
         /* fall through */
 
     case END_BLACK:
@@ -3396,13 +3405,10 @@ s32 OldCartEndStep::run(OldCartGame *game)
         REG_BUF_BLDY = BLDY_BLACK;
         fade = 0;
         gOldCartLines->barLines = 0;
-
         hblank_irq_off();
 
         set_irq_callback(IRQ_SLOT_HBLANK, old_cart_irq_hblank_bars);
-
         hblank_irq_on();
-
         state++;
         break;
 
@@ -3416,6 +3422,7 @@ s32 OldCartEndStep::run(OldCartGame *game)
             timer = 60;
             state = END_BLACK;
         }
+
         break;
     }
 

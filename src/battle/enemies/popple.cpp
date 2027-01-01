@@ -90,6 +90,7 @@ static inline void aim_off_bros(Actor *obj, s32 dx, s32 dy, s32 dz)
         mario = obj->target->part - 1;
         luigi = obj->target->part;
     }
+
     if (mario->id != 0)
     {
         if (luigi->id != 0)
@@ -119,14 +120,13 @@ static inline void aim_off_bros(Actor *obj, s32 dx, s32 dy, s32 dz)
 static void popple_steal_walk_up(Actor *obj)
 {
     aim_off_bros(obj, 64 * ONE_PIXEL, 0, 0);
-
     obj->arrived = 1;
     obj->motionSpeed = obj->work[ARG_SPEED] * ONE_PIXEL;
     obj->motionStart = 0;
     start_motion(obj);
+
     play_sound(SE_ENEMY_SCURRY, -1);
     sprite_set_action(obj, POPPLE_WALKS, SAME_SPRITE, 0);
-
     obj->state = popple_steal_wind_up;
 }
 
@@ -149,7 +149,6 @@ static void popple_steal_dash(Actor *obj)
 
         sprite_set_action(obj, POPPLE_DASHES, SAME_SPRITE, 0);
         play_sound(SE_ENEMY_SCURRY, -1);
-
         obj->state = popple_steal_dash_end;
     }
 }
@@ -163,18 +162,14 @@ static void popple_steal_step_back(Actor *obj)
     {
         sound_stop_song(SE_POPPLE_SEARCHES);
         obj->target->state = NULL;
-
         aim_off_bros(obj, 64 * ONE_PIXEL, 0, 0);
-
         obj->arrived = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
 
         sprite_set_action(obj, POPPLE_WALKS, SAME_SPRITE, 0);
-
         obj->sprite->flipX ^= 1;
-
         obj->state = popple_steal_show_loot;
 
         held = obj->part->enemyState;
@@ -208,11 +203,11 @@ static void popple_steal_show_loot(Actor *obj)
     {
         sprite_set_action(obj, POPPLE_SHOWS_LOOT, SAME_SPRITE, 0);
         play_sound(SE_COMES_DOWN, -1);
-
         itemSprite =
             actor_spawn(obj->part, obj->work[ARG_SPAWN_ID], obj->baseX / ONE_PIXEL + 2,
                         obj->baseY / ONE_PIXEL + 1, obj->baseZ / ONE_PIXEL + 39, obj->sprite->flipX, 1);
         obj->child = itemSprite;
+
         itemSprite->noShadow = 1;
         itemSprite->target = obj->target;
         itemSprite->drawGroup = -1;
@@ -242,7 +237,6 @@ static void popple_steal_walk_home(Actor *obj)
         obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, POPPLE_WALKS, SAME_SPRITE, 0);
-
         obj->state = popple_steal_end;
     }
 }
@@ -291,6 +285,7 @@ static s32 popple_steal_touch(Actor *obj, Actor *hit, s32 face)
 
     if (obj->target->onEnd != NULL)
         obj->target->onEnd(obj->target);
+
     hit->state = hero_robbed_sink;
     return 1;
 }
@@ -356,7 +351,6 @@ static void popple_use_item_take(Actor *obj)
         gWorld->usedItem = &gItemTable[held];
         load_item_sprites(held);
         obj->motionSpeed = 0x100;
-
         obj->state = popple_use_item_wind_up;
     }
 }
@@ -365,7 +359,6 @@ static void popple_use_item_wind_up(Actor *obj)
 {
     sprite_set_action(obj, POPPLE_REACHES_BACK, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
-
     obj->state = popple_use_item_swing;
 }
 
@@ -375,7 +368,6 @@ static void popple_use_item_swing(Actor *obj)
     {
         sprite_set_action(obj, POPPLE_SWINGS_ARM, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         play_sound(SE_ITEM_THROWN, -1);
         obj->state = popple_use_item_toss;
     }
@@ -389,7 +381,6 @@ static void popple_use_item_toss(Actor *obj)
         obj->attack = NULL;
         sprite_set_action(obj, POPPLE_HAS_THROWN, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->state = popple_use_item_end;
     }
 }
@@ -422,7 +413,6 @@ static void actor_toss_used_item(Actor *obj)
     if (IN_PLAY(itemObj))
     {
         path_set_end(itemObj, receiver->aim_x(), receiver->aim_y(), receiver->aim_z(), -1);
-
         itemObj->jump_over(receiver, 40);
         path_set_jump_speed(itemObj, 0x480);
     }
@@ -438,6 +428,7 @@ static void used_item_fly(Actor *item)
     s32 points;
 
     path_step(item);
+
     if (item->arrived)
     {
         effect_spawn_at(gItemEffects[gWorld->item], target->pos.x / ONE_PIXEL, target->pos.y / ONE_PIXEL + 2,
@@ -519,6 +510,7 @@ static void popple_throw_item_release(Actor *obj)
                 actor_spawn(data, obj->work[ARG_SPAWN_ID], obj->baseX / ONE_PIXEL - 20,
                             obj->baseY / ONE_PIXEL - 1, obj->baseZ / ONE_PIXEL + 20, obj->sprite->flipX, 1);
             obj->child = item;
+
             item->shadow = 0;
             item->hitOnce = obj->hitOnce;
             item->skipHurt = obj->skipHurt;
@@ -534,7 +526,6 @@ static void popple_throw_item_release(Actor *obj)
             item->work[ARG_SPEED] = obj->work[ARG_SPEED];
             item->work[ARG_X] = obj->work[ARG_X];
             item->work[ARG_SPAWN_ID] = obj->work[ARG_SPAWN_ID];
-
             item->drawGroup = -1;
             sprite_set_action(item, ONLY_ACTION, SAME_SPRITE, 0);
         }
@@ -542,7 +533,6 @@ static void popple_throw_item_release(Actor *obj)
         obj->attack = NULL;
         sprite_set_action(obj, POPPLE_HAS_THROWN, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->state = popple_throw_item_end;
     }
 }
@@ -570,7 +560,6 @@ static void popple_throw_item_take(Actor *obj)
         obj->work[ARG_SPAWN_ID] =
             (gItemTable[obj->part->enemyState & STOLEN_ITEM_MASK].icon & 7) + SPRITE_ITEM;
         load_sprite_tiles(obj->work[ARG_SPAWN_ID]);
-
         obj->state = popple_throw_item_wind_up;
     }
 }
@@ -581,7 +570,6 @@ static void popple_throw_item_wind_up(Actor *obj)
     {
         sprite_set_action(obj, POPPLE_REACHES_BACK, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->state = popple_throw_item_swing;
     }
 }
@@ -592,7 +580,6 @@ static void popple_throw_item_swing(Actor *obj)
     {
         sprite_set_action(obj, POPPLE_SWINGS_ARM, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->state = popple_throw_item_release;
     }
 }
@@ -640,9 +627,7 @@ static void popple_steal_end(Actor *obj)
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, POPPLE_STANDS, SAME_SPRITE, 0);
-
         obj->sprite->flipX ^= 1;
-
         actor_end_attack(obj);
     }
 }
@@ -678,13 +663,12 @@ static void thrown_item_start(Actor *obj)
 static void thrown_item_fly(Actor *obj)
 {
     obj->dx = (obj->dx * 253) / 256;
-
     obj->dy = (obj->dy * 253) / 256;
-
     obj->dh += obj->dhStep;
     obj->pos.x = obj->baseX + obj->dx;
     obj->pos.y = obj->baseY + obj->dy;
     obj->pos.z = obj->baseZ + obj->dh;
+
     if (obj->dh <= 0 && obj->pos.z <= obj->ground)
     {
         obj->pos.z = obj->ground;
@@ -721,14 +705,13 @@ static void popple_rush_wait(Actor *obj)
 static void popple_rush_walk_up(Actor *obj)
 {
     aim_off_bros(obj, 64 * ONE_PIXEL, 0, 0);
-
     obj->arrived = 1;
     obj->motionSpeed = obj->work[ARG_SPEED] * ONE_PIXEL;
     obj->motionStart = 0;
     start_motion(obj);
+
     play_sound(SE_ENEMY_SCURRY, -1);
     sprite_set_action(obj, POPPLE_RUSH_WALKS, SAME_SPRITE, 0);
-
     obj->state = popple_rush_wind_up;
 }
 
@@ -766,7 +749,6 @@ static void popple_rush_dash(Actor *obj)
 
         sprite_set_action(obj, POPPLE_RUSHES, SAME_SPRITE, 0);
         obj->timer = 48;
-
         obj->state = popple_rush_step_back;
     }
 }
@@ -780,16 +762,13 @@ static void popple_rush_step_back(Actor *obj)
         {
             sound_stop_song(SE_ENEMY_ROLL);
             contact_list_remove(obj);
-
             aim_off_bros(obj, 64 * ONE_PIXEL, 0, 0);
 
             obj->arrived = 1;
             obj->motionSpeed = 0x200;
             obj->motionStart = 0;
             start_motion(obj);
-
             sprite_set_action(obj, POPPLE_RUSH_WALKS, SAME_SPRITE, 0);
-
             obj->state = popple_rush_end;
         }
     }

@@ -60,32 +60,27 @@ static void line_window_vblank(void)
     switch (gWindowLineDmaChannel)
     {
     case 0:
-
         DmaStop(0);
         DmaSet(0, gWindowLineTable[gWindowLineBank], REG_ADDR_WIN0H,
                DMA_EACH_HBLANK(DMA_32BIT | DMA_DEST_RELOAD, 1));
-
         break;
-    case 1:
 
+    case 1:
         DmaStop(1);
         DmaSet(1, gWindowLineTable[gWindowLineBank], REG_ADDR_WIN0H,
                DMA_EACH_HBLANK(DMA_32BIT | DMA_DEST_RELOAD, 1));
-
         break;
-    case 2:
 
+    case 2:
         DmaStop(2);
         DmaSet(2, gWindowLineTable[gWindowLineBank], REG_ADDR_WIN0H,
                DMA_EACH_HBLANK(DMA_32BIT | DMA_DEST_RELOAD, 1));
-
         break;
-    case 3:
 
+    case 3:
         DmaStop(3);
         DmaSet(3, gWindowLineTable[gWindowLineBank], REG_ADDR_WIN0H,
                DMA_EACH_HBLANK(DMA_32BIT | DMA_DEST_RELOAD, 1));
-
         break;
     }
 
@@ -113,8 +108,8 @@ void line_window_draw_polygon(Vec2 *points, s32 count)
 
     line = (u8 *)gWindowLineTable[gWindowLineBank];
     gMemFill(-1, line, SCREEN_HEIGHT * 4);
-
     to = points + count - 1;
+
     while (--count != -1)
     {
         from = to;
@@ -169,6 +164,7 @@ void line_window_draw_polygon(Vec2 *points, s32 count)
 
             if (y1 > SCREEN_HEIGHT)
                 y1 = SCREEN_HEIGHT;
+
             y1 -= y0;
             while (--y1 != 0)
             {
@@ -220,7 +216,6 @@ bool line_window_start(s32 dmaChannel, u32 layers)
     else
     {
         REG_BUF_DISPCNT |= DISPCNT_WIN0_ON | DISPCNT_WIN1_ON;
-
         REG_BUF_WININ = (layers << 8) | layers;
         REG_BUF_WINOUT = layers ^ 0x3F;
         REG_BUF_WIN0V = WIN_RANGE(0, SCREEN_HEIGHT);
@@ -235,6 +230,7 @@ bool line_window_start(s32 dmaChannel, u32 layers)
             dmaChannel = 3;
         if (dmaChannel < 0)
             dmaChannel = 0;
+
         gWindowLineDmaChannel = dmaChannel;
         started = true;
     }
@@ -257,10 +253,10 @@ void line_window_draw_ellipse(s32 cx, s32 cy, s32 radiusX, s32 radiusY)
 
     line = (u8 *)gWindowLineTable[gWindowLineBank];
     gMemFill(-1, line, SCREEN_HEIGHT * 4);
-
     midY = cy;
     radSq = radiusY * radiusY;
     rcp = DIV(1 << 30, radSq);
+
     for (cy = 0; cy < SCREEN_HEIGHT; line += 4, cy++)
     {
         dy = cy - midY;
@@ -283,6 +279,7 @@ void line_window_draw_ellipse(s32 cx, s32 cy, s32 radiusX, s32 radiusY)
             line[0] = 0; /* BUG: without an else, right is stored below all the same */
         if (right >= SCREEN_WIDTH)
             continue;
+
         line[0] = right;
     }
 }

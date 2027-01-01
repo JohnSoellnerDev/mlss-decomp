@@ -36,6 +36,7 @@ void mb_link_to_title(void)
     gMb.ie &= ~IRQ_SERIAL;
     REG_IE &= ~IRQ_SERIAL;
     register_ram_reset(RESET_SIO_REGS);
+
     gMb.mainPhase = MAIN_PHASE_SETUP;
     gMb.dispatchStep = 0;
     gMb.phase = 0;
@@ -173,6 +174,7 @@ void mb_link_choose_battle_options(void)
                     title->level = 0;
                 else
                     title->level++;
+
                 break;
 
             case LINK_ROW_FIREBALLS:
@@ -184,6 +186,7 @@ void mb_link_choose_battle_options(void)
                     title->handicaps[title->handicapPlayer] = 0;
                 else
                     title->handicaps[title->handicapPlayer]++;
+
                 break;
             }
         }
@@ -196,6 +199,7 @@ void mb_link_choose_battle_options(void)
                     title->level = 2;
                 else
                     title->level--;
+
                 break;
 
             case LINK_ROW_FIREBALLS:
@@ -207,6 +211,7 @@ void mb_link_choose_battle_options(void)
                     title->handicaps[title->handicapPlayer] = HANDICAP_MAX;
                 else
                     title->handicaps[title->handicapPlayer]--;
+
                 break;
             }
         }
@@ -219,6 +224,7 @@ void mb_link_choose_battle_options(void)
         palette = TILEMAP_PALETTE(15);
 
     map = (u16 *)(((REG_BG0CNT & BGCNT_SCREENBASE(31)) << 3) + 11 * 64 + VRAM);
+
     for (i = 0; i < 8; i++)
     {
         map[0] = palette | gLevelTitleTiles[i];
@@ -233,7 +239,6 @@ void mb_link_choose_battle_options(void)
         *map++ = gLevelNameTiles[title->level * 6 + i];
 
     map[1] = palette + 0x38;
-
     map = (u16 *)(((REG_BG0CNT & BGCNT_SCREENBASE(31)) << 3) + VRAM); /* not used */
 
     if (title->optionRow == LINK_ROW_FIREBALLS)
@@ -242,6 +247,7 @@ void mb_link_choose_battle_options(void)
         palette = TILEMAP_PALETTE(15);
 
     map = (u16 *)(((REG_BG0CNT & BGCNT_SCREENBASE(31)) << 3) + 13 * 64 + VRAM);
+
     for (i = 0; i < 10; i++)
     {
         map[0] = palette | gFireballTitleTiles[i];
@@ -263,6 +269,7 @@ void mb_link_choose_battle_options(void)
         palette = TILEMAP_PALETTE(15);
 
     map = (u16 *)(((REG_BG0CNT & BGCNT_SCREENBASE(31)) << 3) + 15 * 64 + VRAM);
+
     for (i = 0; i < 10; i++)
     {
         map[0] = palette | gHandicapTitleTiles[i];
@@ -323,9 +330,9 @@ void mb_link_menu_init(void)
     REG_IE |= IRQ_SERIAL;
     REG_IME = 1;
     lz77_uncomp_vram(gTitleObjTiles, OBJ_TILES(0));
+
     CpuCopy16(gTitleObjPalette, gMb.objPalette, sizeof(gMb.objPalette));
     gMb.palRequest |= PAL_REQUEST_OBJ;
-
     if (gMb.scene != NULL)
         mb_heap_free(&gMb.heap, gMb.scene);
 
@@ -407,8 +414,8 @@ void mb_link_check_cable(void)
             REG_SIOCNT |= SIO_IRQ_ENABLE;
             gMb.ie |= IRQ_SERIAL;
             REG_IE |= IRQ_SERIAL;
-
             found = false;
+
             for (i = 0; i < LINK_PLAYERS_MAX; i++)
             {
                 if (gMbPartnerWords[i] != 0)
@@ -514,8 +521,8 @@ void mb_link_find_players(void)
             gMb.bldy = 16;
             gMb.phase = LINK_PHASE_BOOT_PRESS_START;
             m4a_song_start(SONG_CONFIRM);
-
             count = 0;
+
             for (i = 1; i < LINK_PLAYERS_MAX; i++)
             {
                 if ((gMbMultiBoot.clientBit >> i) & 1)
@@ -526,6 +533,7 @@ void mb_link_find_players(void)
             gMbPlayerCount = count + 1;
             gMb.resetLocked = true;
             gMb.sleepLocked = true;
+
             REG_SIOCNT &= ~SIO_IRQ_ENABLE;
             gMb.ie &= ~IRQ_SERIAL;
             REG_IE &= ~IRQ_SERIAL;
@@ -566,6 +574,7 @@ void mb_link_boot_press_start(void)
         REG_BG0VOFS = gMb.scroll[0].y = 0;
         gMb.scroll[1].x = 0;
         gMb.scroll[2].x = 0;
+
         lz77_uncomp_vram(gTitleFrameMap, BG_MAP(12));
         lz77_uncomp_vram(gTitleCopyrightMap, BG_MAP(29));
         lz77_uncomp_vram(gTitleWallMap, BG_MAP(31));
@@ -616,6 +625,7 @@ void mb_link_boot_options(void)
         if (gMb.waitTimer == 0)
         {
             mb_link_choose_battle_options();
+
             if (gMb.pressedKeys & START_BUTTON)
             {
                 gMb.waitTimer = 60;
@@ -625,6 +635,7 @@ void mb_link_boot_options(void)
         else if (--gMb.waitTimer == 0)
         {
             options = 0;
+
             for (i = 0; i < LINK_PLAYERS_MAX; i++)
             {
                 options <<= 3;
@@ -656,6 +667,7 @@ void mb_link_boot_send(void)
     multi_boot_start_master(&gMbMultiBoot, (const u8 *)EWRAM_START + MULTIBOOT_HEADER_SIZE,
                             gMbBootProgramSize - MULTIBOOT_HEADER_SIZE, 4, 1);
     multi_boot_main(&gMbMultiBoot);
+
     gMb.soundStopped = true;
     gMb.phase++;
     gMb.resetLocked = true;
@@ -719,8 +731,8 @@ void mb_link_parent_handshake(void)
 
     mb_link_blink_message(LINK_MESSAGE_CHECKING, MESSAGE_Y);
     mb_title_draw_letters();
-
     gMb.waitTimer--;
+
     if (gMb.waitTimer == 0)
     {
         for (i = LINK_PLAYERS_MAX - 1; i != 0; i--)
@@ -821,6 +833,7 @@ void mb_link_press_start(void)
         lz77_uncomp_vram(gTitleFrameMap, BG_MAP(28));
         lz77_uncomp_vram(gTitleCopyrightMap, BG_MAP(29));
         lz77_uncomp_vram(gTitleWallMap, BG_MAP(31));
+
         gMb.dispcnt = DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_OBJ_ON;
         mb_link_draw_game_kinds();
         CpuCopy16(gTitleBgPalette, (void *)BG_PLTT, sizeof(gTitleBgPalette));
@@ -939,6 +952,7 @@ void mb_link_choose_options(void)
             CpuFill16(0, map, OPTIONS_MAP_SIZE);
             mb_link_draw_game_kinds();
             gMb.dispcnt |= DISPCNT_BG1_ON | DISPCNT_BG2_ON;
+
             title->timer = 0;
             gMb.phase = LINK_PHASE_GAME_KIND;
             m4a_song_start(SONG_START);
@@ -991,8 +1005,8 @@ void mb_link_send_options(void)
 
     mb_title_draw_letters();
     mb_sprite_add_list(gTitleSigns[gMbGameKind], SIGN_X, SIGN_Y);
-
     options = 0;
+
     for (i = 0; i < LINK_PLAYERS_MAX; i++)
     {
         options <<= 3;
@@ -1005,7 +1019,6 @@ void mb_link_send_options(void)
     BOOT_OPTIONS = options;
     REG_SIOMLT_SEND = (options);
     REG_SIOCNT |= SIO_START;
-
     gMb.phase++;
 }
 
@@ -1024,6 +1037,7 @@ void mb_link_wait_for_start(void)
         return;
 
     keys = 0;
+
     for (i = 1; i < gMbPlayerCount; i++)
     {
         u16 word = gMbPartnerWords[i];
@@ -1056,8 +1070,8 @@ void mb_link_parent_leave_menu(void)
     mb_link_draw_bros();
     mb_title_draw_letters();
     mb_sprite_add_list(gTitleSigns[gMbGameKind], SIGN_X, SIGN_Y);
-
     gMb.waitTimer--;
+
     if (gMb.waitTimer == 0)
     {
         BOOT_OBJ_TILES_1 = gBattleObjTiles1;
@@ -1099,6 +1113,7 @@ void mb_link_child_wait(void)
 
     if (gMbLinkState == LINK_STATE_PLAYER_COUNT && REG_SIO_MULTI->id > gMbPartnerWords[0])
         mb_link_fail();
+
     if (gMbLinkState == LINK_STATE_JOINED)
     {
         gMb.bldcnt = 0;
@@ -1129,6 +1144,7 @@ void mb_link_child_joined(void)
         REG_BG1HOFS = gMb.scroll[1].x = 0;
         REG_BG1VOFS = gMb.scroll[1].y = 0;
         REG_BG2HOFS = gMb.scroll[2].x = 0;
+
         REG_BG2VOFS = gMb.scroll[2].y = 0;
         REG_BG3HOFS = gMb.scroll[3].x = 0;
         REG_BG3VOFS = gMb.scroll[3].y = 0;
@@ -1162,8 +1178,8 @@ void mb_link_child_leave_menu(void)
     mb_link_draw_bros();
     mb_title_draw_letters();
     mb_sprite_add_list(gTitleSigns[gMbGameKind], SIGN_X, SIGN_Y);
-
     gMb.waitTimer--;
+
     if (gMb.waitTimer == 0)
     {
         BOOT_OBJ_TILES_1 = gBattleObjTiles1;
@@ -1217,6 +1233,7 @@ void mb_link_error(void)
 void mb_link_leave(void)
 {
     mb_title_draw_letters();
+
     if (++gMb.bldy >= 20)
     {
         gMb.bldy = 16;

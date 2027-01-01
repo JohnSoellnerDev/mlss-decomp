@@ -19,7 +19,6 @@ void mb_koopa_stop(struct MbActor *actor)
     actor->tile = actor->hFlip + 9;
     actor->frame = 0;
     actor->frameTimer = 0;
-
     actor->state = KOOPA_TURN;
 }
 
@@ -49,17 +48,17 @@ void mb_koopa_to_shell(struct MbActor *actor)
 
     mb_reset_actor(actor);
     gMb.actorKinds[actor->index] = ACTOR_SHELL;
+
     actor->kind = ACTOR_SHELL;
     mb_shell_init(actor);
-
     actor->x = x;
     actor->y = y;
     actor->hFlip = actor->goesRight;
+
     actor->state = SHELL_SLIDE;
     actor->inAir = true;
     actor->untouchable = true;
     actor->priority = 2;
-
     m4a_song_start(SONG_BUMP);
 }
 
@@ -122,6 +121,7 @@ void mb_koopa_on_last_one(struct MbActor *actor)
     if (actor->anger < KOOPA_ANGER_MAX)
     {
         actor->anger = KOOPA_ANGER_MAX;
+
         if (!actor->onBack)
         {
             mb_koopa_set_palette(actor);
@@ -187,14 +187,13 @@ void mb_koopa_setup(struct MbActor *actor)
     actor->onBack = false;
     actor->tile = 0x142;
     mb_koopa_set_palette(actor);
-    actor->priority = 3;
 
+    actor->priority = 3;
     actor->tauntState = KOOPA_TAUNT;
     actor->kickedState = KOOPA_WALK;
     actor->onBump = mb_koopa_on_bump;
     actor->onPow = mb_koopa_on_pow;
     actor->onLastOne = mb_koopa_on_last_one;
-
     actor->state++;
 }
 
@@ -230,6 +229,7 @@ void mb_koopa_walk(struct MbActor *actor)
         else
         {
             actor->edgeTimer--;
+
             if (actor->edgeTimer == 0)
             {
                 actor->untouchable = false;
@@ -258,11 +258,11 @@ void mb_koopa_walk(struct MbActor *actor)
         actor->tile = 0x148;
         actor->frame = 0;
         actor->frameTimer = 0;
-
         actor->state = KOOPA_TURN;
     }
 
     mb_koopa_land(actor);
+
     if (mb_enemy_at_lower_pipe(actor))
     {
         actor->vy = -0x170;
@@ -282,11 +282,11 @@ void mb_koopa_enter_pipe(struct MbActor *actor)
         actor->goesRight = actor->hFlip;
         mb_enemy_set_spawn_pos(actor);
         mb_koopa_set_speed(actor);
+
         actor->vy = 0;
         actor->boxY = 15;
         actor->boxH = 8;
         actor->isThing = false;
-
         actor->state = KOOPA_WAIT_PIPE;
     }
 }
@@ -298,6 +298,7 @@ void mb_koopa_turn(struct MbActor *actor)
 
     timer--;
     actor->timer = timer;
+
     if (timer == 6)
         actor->tile = 0x148;
     else if (timer == 3)
@@ -318,6 +319,7 @@ void mb_koopa_taunt(struct MbActor *actor)
     actor->tile = 0x14A;
     timer--;
     actor->timer = timer;
+
     if (timer == 0)
     {
         actor->goesRight = actor->hFlip ^= 1;
@@ -325,7 +327,6 @@ void mb_koopa_taunt(struct MbActor *actor)
         actor->tile = 0x142;
         actor->frame = 0;
         actor->frameTimer = 0;
-
         actor->state = KOOPA_WALK;
     }
 }
@@ -346,6 +347,7 @@ void mb_koopa_animate_walk(struct MbActor *actor)
             frame++;
             if (frame > 2)
                 frame = 0;
+
             actor->tile = gKoopaWalkTiles[frame];
             actor->frame = frame;
         }

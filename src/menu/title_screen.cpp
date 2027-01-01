@@ -120,6 +120,7 @@ Logos::Logos(u32 prio, const char *tag) : Task(prio, tag)
     drawTask->parent = this;
     gUnpackTask = NULL;
     sprites_init(0, 0, 0, 128);
+
     ((struct {
         u8 lo2  : 2;
         u8 b2   : 1;
@@ -132,10 +133,12 @@ Logos::Logos(u32 prio, const char *tag) : Task(prio, tag)
     mario->x = 80;
     mario->y = -35;
     mario->flipX = 1;
+
     luigi = sprite_new(2, BRO_SPRITE_LUIGI, 1, -1, -1, -1, -1);
     sprite_set_anim(luigi, 12, -1, NULL, 0);
     luigi->x = 160;
     luigi->y = -35;
+
     developer = sprite_new(7, SPRITE_DEVELOPER_LOGO, 1, -1, -1, -1, -1);
     sprite_set_anim(developer, 0, -1, NULL, 0);
     developer->x = 120;
@@ -153,6 +156,7 @@ Logos::Logos(u32 prio, const char *tag) : Task(prio, tag)
     CpuFastCopy(block, BG_TILES(2, 0), read_packed_length(gNintendoLogo));
     CpuFastCopy(gNintendoLogoMap, BG_MAP(28), SCREEN_MAP_SIZE);
     CpuFastFill(0, BG_MAP(28) + SCREEN_MAP_SIZE, BG_MAP_SIZE - SCREEN_MAP_SIZE);
+
     gRamDecompressRoutine(gDeveloperLogoTiles, block);
     CpuFastCopy(block, BG_TILES(3, 0), read_packed_length(gDeveloperLogoTiles));
     CpuFastCopy(gDeveloperLogoMap, BG_MAP(29), SCREEN_MAP_SIZE);
@@ -211,9 +215,9 @@ void Logos::run()
             logoY = 0;
             speedY = -0x52C;
             play_sound(SE_LOGO_LANDS, -1);
-
             state = LOGO_SHAKE;
         }
+
         break;
 
     case LOGO_SHAKE:
@@ -228,11 +232,13 @@ void Logos::run()
             REG_BUF_BG0VOFS = 0;
             state = LOGO_HOLD;
         }
+
         break;
 
     case LOGO_HOLD:
         if (timer == 80)
             play_sound(SE_LOGO, -1);
+
         if (--timer == 0)
         {
             timer = FADE_FRAMES;
@@ -240,10 +246,10 @@ void Logos::run()
             REG_BUF_BLDY = 0;
             state = LOGO_FADE_OUT;
         }
+
         break;
 
     case LOGO_FADE_OUT:
-
         timer--;
         REG_BUF_BLDY = FADE_FRAMES - timer;
 
@@ -253,17 +259,17 @@ void Logos::run()
             sprite_turn_off(luigi);
             CpuFastCopy(gDeveloperLogoPalette, BG_PALETTE(0), PALETTE_SIZE);
             gSys.bgPalDirty = ALL_PALETTES;
+
             REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(3) | BGCNT_SCREENBASE(29);
             sprite_turn_on(developer);
             developer->hold = 1;
             timer = FADE_FRAMES;
-
             state = DEVELOPER_FADE_IN;
         }
+
         break;
 
     case DEVELOPER_FADE_IN:
-
         timer--;
         REG_BUF_BLDY = timer;
 
@@ -281,6 +287,7 @@ void Logos::run()
             developer->endMode = ANIM_HOLD_LAST;
             state = DEVELOPER_HOLD;
         }
+
         break;
 
     case DEVELOPER_HOLD:
@@ -292,7 +299,6 @@ void Logos::run()
         break;
 
     case DEVELOPER_FADE_OUT:
-
         timer--;
         REG_BUF_BLDY = FADE_FRAMES - timer;
 
@@ -312,6 +318,7 @@ void Logos::run()
 
             return;
         }
+
         break;
     }
 
@@ -333,9 +340,7 @@ void Logos::run()
                 sprite_change(mario, 2, BRO_SPRITE_MARIO_POSE, 1, -1, -1, -1, -1);
                 sprite_set_anim(mario, 0, -1, NULL, 0);
                 sprite_turn_on(mario);
-
                 mario->flipX ^= 1;
-
                 mario->endMode = ANIM_HOLD_LAST;
 
                 sprite_change(luigi, 2, BRO_SPRITE_LUIGI_POSE, 1, -1, -1, -1, -1);
@@ -364,7 +369,6 @@ void LogosDrawTask::run()
     sprites_draw();
     gSortOamNodes(gObjLists.oamNodes, gObjLists.oamNodes + (OAM_NODE_COUNT - 1));
     oam = gWriteOamNodes(gObjLists.oamNodes, oam);
-
     gSys.oamCur = oam;
 }
 
@@ -413,6 +417,7 @@ TitleScreen::TitleScreen(u32 prio, const char *tag, u32 mode) : Task(prio, tag)
     gRamDecompressRoutine(gTitleSkyCopyright, block);
     CpuFastCopy(block, BG_TILES(0, 0), read_packed_length(gTitleSkyCopyright));
     gRamDecompressRoutine(gTitleLogoTiles, block);
+
     CpuFastCopy(block, BG_TILES(1, 0), read_packed_length(gTitleLogoTiles));
     CpuFastCopy(gTitleCopyrightMap, BG_MAP(24), SCREEN_MAP_SIZE);
     CpuFastCopy(gTitleSkyMap, BG_MAP(26), 2 * BG_MAP_SIZE);
@@ -423,7 +428,6 @@ TitleScreen::TitleScreen(u32 prio, const char *tag, u32 mode) : Task(prio, tag)
     first = gTitlePromptSprites;
     code = first[gSys.lang];
     tbl = gTitleSprites;
-
     sprites[TITLE_PROMPT] = sprite_new(0, code, tbl[1], -1, -1, -1, -1);
     sprite_set_anim(sprites[TITLE_PROMPT], 0, -1, NULL, 0);
 
@@ -494,7 +498,6 @@ TitleScreen::TitleScreen(u32 prio, const char *tag, u32 mode) : Task(prio, tag)
 void TitleScreen::end_intro()
 {
     sprite_turn_off(sprites[TITLE_ZOOM2]);
-
     sprite_set_anim(sprites[TITLE_ZOOM1], 0, 0, NULL, 0);
     sprites[TITLE_ZOOM1]->x = TITLE_X;
     sprites[TITLE_ZOOM1]->y = TITLE_Y;
@@ -513,6 +516,7 @@ void TitleScreen::end_intro()
     sprites[TITLE_HERO]->depth = 2;
     sprites[TITLE_HERO]->hold = 1;
     sprite_turn_on(sprites[TITLE_HERO]);
+
     heroX = SCREEN_WIDTH / 2 * ONE_PIXEL;
     heroY = HERO_FLOOR_Y * ONE_PIXEL;
     canSkip = 0;
@@ -530,6 +534,7 @@ void TitleScreen::end_intro()
     REG_BUF_BG0HOFS = 0;
     REG_BUF_BG0VOFS = 0;
     REG_BUF_DISPCNT |= DISPCNT_BG0_ON;
+
     zooms[0].y = 0;
     zooms[0].scaleX = 0x100;
     zooms[0].scaleY = 0x100;
@@ -541,6 +546,7 @@ void TitleScreen::show_menu(u32 entry)
 {
     sprite_turn_off(sprites[TITLE_ZOOM2]);
     sprite_turn_off(sprites[TITLE_PROMPT]);
+
     for (s32 i = 0; i < 3; i++)
     {
         sprite_set_anim(sprites[TITLE_ENTRIES + i], gTitleEntryAnims[gSys.lang * 3 + i], 0, NULL, 0);
@@ -553,10 +559,10 @@ void TitleScreen::show_menu(u32 entry)
     sprites[TITLE_CURSOR]->x = 112;
     sprites[TITLE_CURSOR]->y = 92 + cursor * 20;
     sprite_turn_on(sprites[TITLE_CURSOR]);
-
     sprite_set_anim(sprites[TITLE_ZOOM1], 0, 0, NULL, 0);
     sprites[TITLE_ZOOM1]->x = TITLE_X;
     sprites[TITLE_ZOOM1]->y = TITLE_Y;
+
     sprites[TITLE_ZOOM1]->scaleX = 0x100;
     sprites[TITLE_ZOOM1]->scaleY = 0x100;
     sprites[TITLE_ZOOM1]->prio0 = 0;
@@ -589,6 +595,7 @@ void TitleScreen::show_menu(u32 entry)
     gBgRequestPtr->in0Bg1 = 1;
     gBgRequestPtr->in0Bg2 = 1;
     gBgRequestPtr->in0Bg3 = 1;
+
     gBgRequestPtr->in0Obj = 0;
     gBgRequestPtr->in0Eff = 1;
     gBgRequestPtr->outBg0 = 1;
@@ -625,9 +632,9 @@ static void title_irq_vblank(void)
     scroll->groupPos[1] -= 128;
     scroll->groupPos[2] -= 64;
     scroll->groupPos[3] -= 32;
-
     lineNo = 0;
     line = scroll->lineHofs;
+
     for (group = 0; group < 5; group++)
     {
         u16 hofs = gTitleScroll->groupPos[group] / 256;
@@ -654,6 +661,7 @@ TitleScreen::~TitleScreen()
     delete gTitleScroll;
     sprites_free();
     BG_PALETTE(0)[0] = RGB_WHITE;
+
     gSys.bgPalDirty |= 1;
     REG_BUF_DISPCNT = 0;
     gSys.keys[0].interval = 2;
@@ -669,7 +677,6 @@ void TitleScreen::run()
     switch (state)
     {
     case TITLE_FADE_IN:
-
         timer--;
         REG_BUF_BLDY = timer;
 
@@ -679,6 +686,7 @@ void TitleScreen::run()
             if (state == TITLE_WAIT)
                 timer = 60;
         }
+
         break;
 
     case TITLE_INTRO:
@@ -706,6 +714,7 @@ void TitleScreen::run()
                         sprites[TITLE_HERO]->endMode = ANIM_HOLD_LAST;
                         parts[TITLE_PART_HERO] = TITLE_HERO_LANDS;
                     }
+
                     break;
 
                 case TITLE_HERO_LANDS:
@@ -715,6 +724,7 @@ void TitleScreen::run()
                         sprites[TITLE_HERO]->endMode = ANIM_HOLD_LAST;
                         parts[TITLE_PART_HERO] = TITLE_HERO_LANDS_2;
                     }
+
                     break;
 
                 case TITLE_HERO_LANDS_2:
@@ -724,13 +734,13 @@ void TitleScreen::run()
                         sprites[TITLE_HERO]->endMode = ANIM_HOLD_LAST;
                         parts[TITLE_PART_HERO] = TITLE_HERO_LANDS_3;
                     }
+
                     break;
 
                 case TITLE_HERO_LANDS_3:
                     if (sprites[TITLE_HERO]->animDone)
                     {
                         sprite_set_anim(sprites[TITLE_HERO], TITLE_ANIM_HERO_HOLD, 0, NULL, 0);
-
                         REG_BUF_DISPCNT |= DISPCNT_BG2_ON;
                         zooms[0].t = 0xA00;
                         zooms[0].y = 145 * ONE_PIXEL;
@@ -744,10 +754,12 @@ void TitleScreen::run()
                         affSrc.sx = 0x100;
                         affSrc.sy = 0x100;
                         affSrc.alpha = 0;
+
                         parts[TITLE_PART_HERO] = TITLE_HERO_THROWS;
                         parts[TITLE_PART_LOGO] = 0;
                         frame = 0;
                     }
+
                     break;
 
                 case TITLE_HERO_THROWS:
@@ -766,6 +778,7 @@ void TitleScreen::run()
                             sprites[TITLE_ZOOM1]->y = 146;
                             sprites[TITLE_ZOOM1]->scaleX = ZOOM_SMALL;
                             sprites[TITLE_ZOOM1]->scaleY = ZOOM_SMALL;
+
                             sprites[TITLE_ZOOM1]->prio0 = 1;
                             sprites[TITLE_ZOOM1]->prio1 = 1;
                             sprites[TITLE_ZOOM1]->depth = 0;
@@ -784,6 +797,7 @@ void TitleScreen::run()
                             sprites[TITLE_ZOOM2]->y = 143;
                             sprites[TITLE_ZOOM2]->scaleX = ZOOM_SMALL;
                             sprites[TITLE_ZOOM2]->scaleY = ZOOM_SMALL;
+
                             sprites[TITLE_ZOOM2]->prio0 = 1;
                             sprites[TITLE_ZOOM2]->prio1 = 1;
                             sprites[TITLE_ZOOM2]->depth = 0;
@@ -794,6 +808,7 @@ void TitleScreen::run()
 
                         frame++;
                     }
+
                     break;
 
                 case TITLE_HERO_ENDS:
@@ -802,8 +817,8 @@ void TitleScreen::run()
                         sprite_set_anim(sprites[TITLE_HERO], TITLE_ANIM_HERO_STAND, 0, NULL, 0);
                         sprites[TITLE_HERO]->hold = 1;
                         sprite_turn_off(sprites[TITLE_ZOOM2]);
-                        parts[TITLE_PART_HERO] = TITLE_PART_RESTS;
 
+                        parts[TITLE_PART_HERO] = TITLE_PART_RESTS;
                         REG_BUF_BG0CNT = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(24);
                         REG_BUF_BG0HOFS = 0;
                         REG_BUF_BG0VOFS = 0;
@@ -815,6 +830,7 @@ void TitleScreen::run()
                             state = TITLE_WAIT;
                         }
                     }
+
                     break;
                 }
 
@@ -826,11 +842,11 @@ void TitleScreen::run()
                 switch (parts[TITLE_PART_LOGO])
                 {
                 case 0:
-
                     zooms[0].t -= 98;
                     zooms[0].y -= zooms[0].t;
                     zooms[0].scaleX += 5;
                     zooms[0].scaleY = zooms[0].scaleX;
+
                     if (zooms[0].scaleX >= 0x100)
                     {
                         REG_BUF_BG2CNT = BGCNT_PRIORITY(1) | BGCNT_CHARBASE(1) | BGCNT_256COLOR |
@@ -839,15 +855,15 @@ void TitleScreen::run()
                         parts[TITLE_PART_LOGO] = 1;
                         zooms[0].t = 0;
                     }
+
                     break;
 
                 case 1:
-
                     zooms[0].scaleX = gTitleLogoWobble[zooms[0].t * 2];
                     zooms[0].scaleY = gTitleLogoWobble[zooms[0].t * 2 + 1];
                     if (++zooms[0].t == sizeof(gTitleLogoWobble) / (2 * sizeof(gTitleLogoWobble[0])))
-
                         parts[TITLE_PART_LOGO] = TITLE_PART_RESTS;
+
                     break;
                 }
 
@@ -868,26 +884,26 @@ void TitleScreen::run()
                 switch (parts[TITLE_PART_ZOOM1])
                 {
                 case 0:
-
                     zooms[1].t -= 98;
                     zooms[1].y -= zooms[1].t;
                     zooms[1].scaleX += 5;
                     zooms[1].scaleY = zooms[1].scaleX;
+
                     if (zooms[1].scaleX >= 0x100)
                     {
                         zooms[1].scaleX = 0x100;
                         parts[TITLE_PART_ZOOM1] = 1;
                         zooms[1].t = 0;
                     }
+
                     break;
 
                 case 1:
-
                     zooms[1].scaleX = gTitleZoom1Wobble[zooms[1].t * 2];
                     zooms[1].scaleY = gTitleZoom1Wobble[zooms[1].t * 2 + 1];
                     if (++zooms[1].t == sizeof(gTitleZoom1Wobble) / (2 * sizeof(gTitleZoom1Wobble[0])))
-
                         parts[TITLE_PART_ZOOM1] = TITLE_PART_RESTS;
+
                     break;
                 }
 
@@ -901,6 +917,7 @@ void TitleScreen::run()
                 {
                 case 0:
                     zooms[2].t -= 98;
+
                     if (zooms[2].t < 0)
                     {
                         Sprite *sprite = sprites[TITLE_ZOOM2];
@@ -919,20 +936,21 @@ void TitleScreen::run()
                         parts[TITLE_PART_ZOOM2] = 1;
                         zooms[2].t = 0;
                     }
+
                     break;
 
                 case 1:
-
                     zooms[2].scaleX = gTitleZoom2Wobble[zooms[2].t * 2];
                     zooms[2].scaleY = gTitleZoom2Wobble[zooms[2].t * 2 + 1];
-                    if (++zooms[2].t == sizeof(gTitleZoom2Wobble) / (2 * sizeof(gTitleZoom2Wobble[0])))
 
+                    if (++zooms[2].t == sizeof(gTitleZoom2Wobble) / (2 * sizeof(gTitleZoom2Wobble[0])))
                     {
                         sprite_set_anim(sprites[TITLE_HERO], TITLE_ANIM_HERO_BACK, 0, NULL, 0);
                         parts[TITLE_PART_HERO] = TITLE_HERO_ENDS;
                         canSkip = 0;
                         parts[TITLE_PART_ZOOM2] = TITLE_PART_RESTS;
                     }
+
                     break;
                 }
 
@@ -966,6 +984,7 @@ void TitleScreen::run()
                                    DISPCNT_BG2_ON | DISPCNT_OBJ_ON;
             }
         }
+
         break;
     }
 
@@ -973,7 +992,6 @@ void TitleScreen::run()
         if (--timer == 0)
         {
             promptY = 120 * ONE_PIXEL;
-
             sprite_set_anim(sprites[TITLE_PROMPT], 0, 0, NULL, 0);
             sprites[TITLE_PROMPT]->x = SCREEN_WIDTH / 2;
             sprites[TITLE_PROMPT]->y = 120;
@@ -984,6 +1002,7 @@ void TitleScreen::run()
 
             state = TITLE_PRESS_START;
         }
+
         break;
 
     case TITLE_PRESS_START:
@@ -994,9 +1013,9 @@ void TitleScreen::run()
             heroSpeedX = 0;
             parts[TITLE_PART_HERO] = TITLE_HERO_LEAVES;
             play_sound(SE_MENU_CONFIRM, -1);
-
             state = TITLE_OPEN_MENU;
         }
+
         break;
 
     case TITLE_OPEN_MENU:
@@ -1019,11 +1038,11 @@ void TitleScreen::run()
                     if (heroX <= 32 * ONE_PIXEL)
                     {
                         heroX = HERO_MENU_X * ONE_PIXEL;
-
                         sprite_set_anim(sprites[TITLE_HERO], TITLE_ANIM_HERO_THROW_CURSOR, 0, NULL, 0);
                         frame = 0;
                         parts[TITLE_PART_HERO] = TITLE_HERO_THROWS_CURSOR;
                     }
+
                     break;
 
                 case TITLE_HERO_THROWS_CURSOR:
@@ -1038,12 +1057,11 @@ void TitleScreen::run()
                         if (frame == 15)
                         {
                             cursorX = HERO_MENU_X * ONE_PIXEL;
-
                             cursorY = 130 * ONE_PIXEL;
                             cursorSpeedX = 0x180;
                             cursorSpeedY = 0x600;
-                            sprite_set_anim(sprites[TITLE_CURSOR], TITLE_ANIM_CURSOR_THROWN, 0, NULL, 0);
 
+                            sprite_set_anim(sprites[TITLE_CURSOR], TITLE_ANIM_CURSOR_THROWN, 0, NULL, 0);
                             sprites[TITLE_CURSOR]->x = HERO_MENU_X;
                             sprites[TITLE_CURSOR]->y = 130;
                             sprites[TITLE_CURSOR]->prio0 = 0;
@@ -1055,6 +1073,7 @@ void TitleScreen::run()
 
                         frame++;
                     }
+
                     break;
                 }
 
@@ -1091,6 +1110,7 @@ void TitleScreen::run()
                         row = 2;
                         parts[TITLE_PART_CURSOR] = TITLE_CURSOR_CLIMBS;
                     }
+
                     break;
 
                 case TITLE_CURSOR_CLIMBS:
@@ -1100,8 +1120,8 @@ void TitleScreen::run()
                                         0, NULL, 0);
                         sprites[TITLE_ENTRIES + row]->x = ENTRY_X;
                         sprites[TITLE_ENTRIES + row]->y = 100 + row * 20;
-
                         sprite_turn_on(sprites[TITLE_ENTRIES + row]);
+
                         if (row == 0)
                         {
                             sprite_set_anim(sprites[TITLE_CURSOR], TITLE_ANIM_CURSOR_ARRIVES, 0, NULL, 0);
@@ -1115,13 +1135,13 @@ void TitleScreen::run()
 
                     if (parts[TITLE_PART_CURSOR] == TITLE_CURSOR_CLIMBS)
                         cursorY -= 0x600;
+
                     break;
 
                 case 2:
                     if (sprites[TITLE_CURSOR]->animDone)
                     {
                         sprite_set_anim(sprites[TITLE_CURSOR], TITLE_ANIM_CURSOR_RESTS, 0, NULL, 0);
-
                         sprite_set_anim(sprites[TITLE_ICON], 0, 0, NULL, 0);
                         sprites[TITLE_ICON]->x = HERO_MENU_X;
                         sprites[TITLE_ICON]->y = HERO_FLOOR_Y;
@@ -1139,6 +1159,7 @@ void TitleScreen::run()
                         gBgRequestPtr->in0Bg1 = 1;
                         gBgRequestPtr->in0Bg2 = 1;
                         gBgRequestPtr->in0Bg3 = 1;
+
                         gBgRequestPtr->in0Obj = 0;
                         gBgRequestPtr->in0Eff = 1;
                         gBgRequestPtr->outBg0 = 1;
@@ -1149,9 +1170,9 @@ void TitleScreen::run()
                         gBgRequestPtr->outEff = 1;
 
                         sio_start_multi();
-
                         state = TITLE_MENU;
                     }
+
                     break;
                 }
 
@@ -1160,6 +1181,7 @@ void TitleScreen::run()
                 break;
             }
         }
+
         break;
     }
 
@@ -1171,7 +1193,6 @@ void TitleScreen::run()
             timer = FADE_FRAMES;
             play_sound(SE_MENU_CONFIRM, -1);
             music_set_volume(0, 0, 16);
-
             state = TITLE_LEAVE;
         }
         else
@@ -1182,12 +1203,14 @@ void TitleScreen::run()
             {
                 if (--cursor < 0)
                     cursor = TITLE_MENU_OPTIONS;
+
                 play_sound(SE_MENU_MOVE, -1);
             }
             else if (gSys.keys[0].fired & DPAD_DOWN)
             {
                 if (++cursor > TITLE_MENU_OPTIONS)
                     cursor = TITLE_MENU_PLAY;
+
                 play_sound(SE_MENU_MOVE, -1);
             }
 
@@ -1202,10 +1225,10 @@ void TitleScreen::run()
                 sprites[TITLE_CURSOR]->y = 92 + cursor * 20;
             }
         }
+
         break;
 
     case TITLE_LEAVE:
-
         timer--;
         REG_BUF_BLDY = FADE_FRAMES - timer;
         if (timer != 0)
@@ -1246,6 +1269,7 @@ void TitleScreen::run()
             sprite_set_anim(sprites[TITLE_ICON], cursor * 3 + TITLE_ICON_STAYS, 0, NULL, 0);
             iconAnim = TITLE_ICON_STAYS;
         }
+
         break;
 
     case TITLE_ICON_GOES:
@@ -1254,6 +1278,7 @@ void TitleScreen::run()
             sprite_set_anim(sprites[TITLE_ICON], cursor * 3 + TITLE_ICON_COMES, 0, NULL, 0);
             iconAnim = TITLE_ICON_COMES;
         }
+
         break;
     }
 }
@@ -1278,6 +1303,7 @@ void TitleRecord::run()
     {
         node = lists->oamCur;
         top = gTitleScoreY[title->sprites[TITLE_ICON]->cell - 10];
+
         for (i = 0; i < 6; i++)
         {
             node->attr0 = top - 34;
@@ -1289,6 +1315,7 @@ void TitleRecord::run()
         }
 
         bottom = gTitlePhaseY[title->sprites[TITLE_ICON]->cell - 10];
+
         for (j = 0; j < 2; j++)
         {
             node->attr0 = bottom - 21;
@@ -1304,7 +1331,6 @@ void TitleRecord::run()
 
     gSortOamNodes(gObjLists.oamNodes, gObjLists.oamNodes + (OAM_NODE_COUNT - 1));
     oam = gWriteOamNodes(gObjLists.oamNodes, oam);
-
     gSys.oamCur = oam;
 }
 

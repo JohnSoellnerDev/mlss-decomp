@@ -229,6 +229,7 @@ s32 lfo_vol_value(struct SndTrack *track)
     {
         if (track->status & TRACK_VOL_LFO_DOWN)
             return -track->volDepth;
+
         return track->volDepth;
     }
 
@@ -272,6 +273,7 @@ s32 lfo_pitch_value(struct SndTrack *track)
     {
         if (track->status & TRACK_PITCH_LFO_DOWN)
             return -track->pitchDepth;
+
         return track->pitchDepth;
     }
 
@@ -289,6 +291,7 @@ void voice_set_pitch(struct SndTrack *track)
 
     pitch += track->bend * (track->bendRange << 1);
     pitch += track->fine;
+
     if (track->status & TRACK_PITCH_LFO)
         pitch += lfo_pitch_value(track);
     {
@@ -305,17 +308,16 @@ void track_note_on(struct SndTrack *track)
     struct ToneEntry *tone;
 
     voice->flags = 0;
+
     tone = find_tone(track->program, track->key);
     if (tone != NULL)
     {
         voice_set_pitch(track);
-
         voice->sample = tone->sample;
         voice->attack = tone->attack;
         voice->decay = tone->decay;
         voice->sustain = tone->sustain;
         voice->release = tone->release;
-
         voice->pos = 0;
         voice->flags = VOICE_ACTIVE;
     }
@@ -432,6 +434,7 @@ u32 key_to_noise_freq(s32 key)
         return 0xD7;
     if (key > 0x50)
         return 0;
+
     return gKeyNoiseFreqs[key - 21];
 }
 
@@ -447,6 +450,7 @@ void psg_wave_load(u32 waveIndex)
     *dst++ = *src++;
     *dst++ = *src++;
     *dst++ = *src++;
+
     *dst++ = *src++;
     *dst++ = *src++;
     *dst++ = *src++;
@@ -464,6 +468,7 @@ void cgb_set_freq(struct SndTrack *track)
     pitch += track->fine;
     if (track->status & TRACK_PITCH_LFO)
         pitch += lfo_pitch_value(track);
+
     freq = pitch_to_psg_freq(pitch);
     SOUND_INFO->cgb[track->voice & 3].freq = freq;
 }
@@ -498,7 +503,6 @@ void cgb_note_on(struct SndTrack *track)
         channel->sustain = tone->sustain;
         channel->release = tone->release;
         channel->duty = tone->sample;
-
         channel->phase = CGB_ATTACK;
     }
 }
@@ -629,6 +633,7 @@ void cgb_sequencer(u32 idx)
         *freqRegs.reg[idx] = SOUND_INFO->cgb[0].freq | CGB_RESTART;
         if (lenRegs.reg[idx] != NULL)
             *lenRegs.reg[idx] = channel->duty << 6;
+
         break;
 
     case CGB_DECAY:
@@ -645,6 +650,7 @@ void cgb_sequencer(u32 idx)
         *freqRegs.reg[idx] = SOUND_INFO->cgb[idx].freq | CGB_RESTART;
         if (lenRegs.reg[idx] != NULL)
             *lenRegs.reg[idx] = channel->duty << 6;
+
         channel->phase++;
         break;
 
@@ -695,6 +701,7 @@ void cgb_sequencer(u32 idx)
             *envRegs.reg[idx] = channel->env = 0;
             channel->phase = CGB_OFF;
         }
+
         break;
     }
 }
@@ -775,7 +782,6 @@ void track_init(struct SndTrack *track, u8 *data)
     track->status = TRACK_NOTE_ON | TRACK_KEYED_OFF | TRACK_ACTIVE;
     track->data = data;
     track->pos = 0;
-
     track->tempo = 120;
     track->tempoSum = 0;
     track->program = 0;
@@ -793,9 +799,9 @@ void track_key_off(u32 idx, struct SndTrack *track)
 {
     if (track->status & TRACK_KEYED_OFF)
         return;
-
     if (track->status & TRACK_NOTE_ON)
         gTrackClasses[track->voice]->noteOff(track);
+
     track->status |= TRACK_KEYED_OFF;
 }
 
@@ -833,11 +839,12 @@ void player_start(u32 player, u32 songId)
     player_set_tick_length(player, 0x4B);
     SOUND_INFO->playerFlags[player] |= PLAYER_ACTIVE;
     SOUND_INFO->playerFlags[player] &= ~2;
-    song = gMusicTable[songId];
 
+    song = gMusicTable[songId];
     base = (u8 *)song;
     track = SOUND_INFO->players[player].tracks;
     trackMask = *song++;
+
     for (i = 0; i < TRACK_COUNT; i++)
     {
         if (trackMask & 1)
@@ -954,7 +961,6 @@ void process_cmd_queue(void)
         case SOUND_CMD_PLAYER_VOLUME:
             player_set_volume((cmd >> 8) & 0xF, cmd & 0xFF);
             break;
-
         case SOUND_CMD_SONG_PLAY:
             song_play(cmd & 0xFFF);
             break;
@@ -1029,6 +1035,7 @@ void track_step(struct SndTrack *track, struct TrackClass *cls, s32 tickLength)
 
     sum = track->tempoSum + track->tempo;
     ticks = 0;
+
     while (sum > tickLength)
     {
         ticks++;
@@ -1089,16 +1096,19 @@ next_command:
         if (command == 0)
         {
             track->status |= TRACK_HELD;
+
             if (arg & 0x80)
             {
                 track->wait = track->data[track->pos++];
                 goto next_tick;
             }
+
             break;
         }
 
         if (arg & 0x80)
             track->status |= TRACK_TIED;
+
         track->wait = command;
         goto next_tick;
 
@@ -1167,7 +1177,6 @@ next_command:
         goto next_tick;
 
     case TRACK_CMD_JUMP:
-
         track->pos += track->data[track->pos++] | (track->data[track->pos++] << 8);
         break;
 
@@ -1188,6 +1197,7 @@ next_command:
             track->pos += offset;
         else
             track->loops[command] = 0;
+
         break;
     }
 
@@ -1209,6 +1219,7 @@ next_command:
             track->pos += offset;
             track->loops[command] = 0;
         }
+
         break;
     }
 
@@ -1218,9 +1229,11 @@ next_command:
     case TRACK_CMD_END:
         if (track->status & TRACK_NOTE_ON)
             cls->noteOff(track);
+
         track->status = 0;
         return;
     }
+
     goto next_command;
 }
 
@@ -1234,6 +1247,7 @@ void players_update(void)
     struct TrackClass *cls;
 
     used = 0;
+
     for (player = 0; player < PLAYER_COUNT; player++)
     {
         if (SOUND_INFO->playerFlags[player] & PLAYER_ACTIVE)
@@ -1371,6 +1385,7 @@ u32 sound_tracks_of_song(u32 song)
             {
                 if (si->trackSong[track] != song)
                     break;
+
                 mask |= 1 << track;
             }
         } while (++track < 12);

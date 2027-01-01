@@ -104,10 +104,10 @@ ShopMenu::ShopMenu(u32 prio, const char *tag, u32 buying, u32 shop, s32 neg) : T
 
     REG_BUF_DISPCNT = 0;
     REG_BUF_BLDCNT = 0;
-
     keySettings = &gSys.keys[1];
     savedKeyMask = gSys.keyMask;
     gSys.keyMask = KEYS_ALL;
+
     savedKeyDelay = keySettings->delay;
     savedKeyInterval = keySettings->interval;
     keySettings->delay = 10;
@@ -117,7 +117,6 @@ ShopMenu::ShopMenu(u32 prio, const char *tag, u32 buying, u32 shop, s32 neg) : T
 
     subTask = new (0, "SHDR", 1) ShopDrawTask(8, "SHDR");
     drawTask = subTask;
-
     fader = new (0, "FADE", 1) PaletteFader(8, "FADE", 8);
     spline = new (0, "BSPL", 1) SplinePath();
     drawTask->parent = this;
@@ -137,11 +136,11 @@ ShopMenu::~ShopMenu()
 
     delete script;
     delete[] textMap;
+
     if (buying == 0)
     {
         delete[] prices;
         delete[] basePrices;
-
         last = entries;
         delete[] last;
     }
@@ -150,7 +149,6 @@ ShopMenu::~ShopMenu()
         delete[] pantsPrices;
         delete[] badgePrices;
         delete[] pants;
-
         last = badges;
         delete[] last;
     }
@@ -167,7 +165,6 @@ ShopMenu::~ShopMenu()
 
     fader = NULL;
     delete drawTask;
-
     drawTask = NULL;
 }
 
@@ -220,7 +217,6 @@ void ShopMenu::run()
             entries = new (1, "SLSI", 1) u8[SELL_LIST_SIZE];
             basePrices = new (1, "SLSP", 1) u16[SELL_LIST_SIZE];
             prices = new (1, "SLSC", 1) u16[SELL_LIST_SIZE];
-
             sell_list_fill();
             sell_rate_update();
         }
@@ -238,6 +234,7 @@ void ShopMenu::run()
                         stop = -100;
                     else
                         stop = -(k + 1);
+
                     break;
                 }
             }
@@ -287,8 +284,10 @@ void ShopMenu::run()
                             badgePrices[badgeSlot] =
                                 get_price(gBadgeTable[badges[badgeSlot]].price,
                                           gBadgeTable[badges[badgeSlot]].rateClass, WEARERS_BOTH, 0);
+
                             if (isNew)
                                 badges[badgeSlot] |= SHOP_ENTRY_NEW;
+
                             badgeSlot++;
                         }
                         else
@@ -297,8 +296,10 @@ void ShopMenu::run()
                             pantsPrices[pantsSlot] = get_price(gPantsTable[pants[pantsSlot]].price,
                                                                gPantsTable[pants[pantsSlot]].rateClass,
                                                                gPantsTable[pants[pantsSlot]].wearers, 0);
+
                             if (isNew)
                                 pants[pantsSlot] |= SHOP_ENTRY_NEW;
+
                             pantsSlot++;
                         }
                     }
@@ -328,6 +329,7 @@ void ShopMenu::run()
                                               WEARERS_BOTH, 0);
                         if (isNew)
                             entries[n] |= SHOP_ENTRY_NEW;
+
                         n++;
                     }
                     else
@@ -353,6 +355,7 @@ void ShopMenu::run()
     case SHOP_LOAD_SPRITES:
         gUnpackTask = NULL;
         gSys.palMask = 0;
+
         packed = menu_gfx_get(MENU_GFX_SPRITES, NULL);
         gfxSize = read_packed_length(packed);
         unpacked = heap_alloc_block(1, gfxSize, "WORK");
@@ -442,6 +445,7 @@ void ShopMenu::run()
 
         CpuCopy32(packed, BG_PALETTE(0), len);
         gSys.bgPalDirty = ALL_PALETTES;
+
         REG_BUF_BG0VOFS = REG_BUF_BG1HOFS = 0;
         REG_BUF_BG1VOFS = REG_BUF_BG2HOFS = 0;
         REG_BUF_BG2VOFS = REG_BUF_BG3HOFS = 0;
@@ -496,6 +500,7 @@ void ShopMenu::run()
             state = SHOP_BUY_GEAR;
         else
             state = SHOP_BUY_ITEMS;
+
         break;
 
     case SHOP_SELL:
@@ -506,6 +511,7 @@ void ShopMenu::run()
             break;
         if (result == SHOP_LEAVE)
             state = SHOP_FADE_OUT;
+
         break;
     }
 
@@ -529,7 +535,6 @@ void ShopMenu::run()
                     gParty->items[entries[pick & 0x7F] & 0x7F] += amount;
 
                 gParty->coins -= price * amount;
-
                 pick &= ~SHOP_CHOSEN;
                 amount = 1;
                 play_sound(SE_ITEM_USED, -1);
@@ -554,6 +559,7 @@ void ShopMenu::run()
             break;
         if (result == SHOP_LEAVE)
             state = SHOP_FADE_OUT;
+
         break;
     }
 
@@ -575,9 +581,9 @@ void ShopMenu::run()
                 owned[1] = gParty->badgeCount;
                 slots[0] = gParty->pantsOrder;
                 slots[1] = gParty->badgeOrder;
-
                 sprite_set_anim(hand, 6, -1, NULL, 0);
                 sprite_turn_on(hand);
+
                 if (bro != NO_SHOP_BRO)
                 {
                     hand->x = 20;
@@ -592,7 +598,6 @@ void ShopMenu::run()
                 hand->endMode = ANIM_VANISH;
                 redraw = SHOP_TEXTS_DRAW;
                 redrawStep = 1;
-
                 handState = HAND_ARRIVES;
 
                 carried = owned[gearList & 0x7F] + (entries[pick & 0x7F] & 0x7F);
@@ -637,7 +642,6 @@ void ShopMenu::run()
                 sprite_turn_on(cursor);
                 cursor->x = 36;
                 cursor->y = row * 11 + GEAR_LIST_Y;
-
                 redraw = SHOP_TEXTS_DRAW;
                 redrawStep = 1;
             }
@@ -651,6 +655,7 @@ void ShopMenu::run()
             break;
         if (result == SHOP_LEAVE)
             state = SHOP_FADE_OUT;
+
         break;
     }
 
@@ -660,7 +665,6 @@ void ShopMenu::run()
         break;
 
     case SHOP_CLOSE:
-
         if (!is_fading())
         {
             BG_PALETTE(0)[0] = 0;
@@ -672,6 +676,7 @@ void ShopMenu::run()
             delete this;
             parent->resume(); /* BUG: read after the menu was freed */
         }
+
         break;
     }
 }
@@ -701,6 +706,7 @@ u8 ShopMenu::sell_input()
             else if (itemCount <= (pick & 0x7F) && (pick & 0x7F) < itemCount + pantsCount && pantsCount != 0)
             {
                 gParty->pantsCount[entries[pick & 0x7F]] -= amount;
+
                 if (gParty->pantsCount[entries[pick & 0x7F]] == 0 ||
                     (gParty->pantsCount[entries[pick & 0x7F]] == 2 &&
                      gParty->bros[PARTY_MARIO].gear[WORN_PANTS] == entries[pick & 0x7F] &&
@@ -714,6 +720,7 @@ u8 ShopMenu::sell_input()
             else if (itemCount + pantsCount <= (pick & 0x7F) && (pick & 0x7F) < count && badgeCount != 0)
             {
                 gParty->badgeCount[entries[pick & 0x7F]] -= amount;
+
                 if (gParty->badgeCount[entries[pick & 0x7F]] == 0 ||
                     (gParty->badgeCount[entries[pick & 0x7F]] == 2 &&
                      gParty->bros[PARTY_MARIO].gear[WORN_BADGE] == entries[pick & 0x7F] &&
@@ -777,7 +784,6 @@ u8 ShopMenu::sell_input()
             amount = 1;
             cursor->x = 36;
             cursor->y = row * 11 + SHOP_LIST_Y;
-
             redraw = SHOP_TEXTS_DRAW;
             redrawStep = 1;
         }
@@ -792,9 +798,7 @@ u8 ShopMenu::sell_input()
 
             redraw = SHOP_TEXTS_DRAW;
             redrawStep = 1;
-
             play_sound(SE_MENU_BACK, -1);
-
             return 0;
         }
 
@@ -815,7 +819,6 @@ u8 ShopMenu::sell_input()
         }
 
         play_sound(SE_MENU_MOVE, -1);
-
         return 0;
     }
 
@@ -841,6 +844,7 @@ u8 ShopMenu::sell_input()
                 amountMax--;
             if (gParty->bros[PARTY_LUIGI].gear[WORN_PANTS] == entries[pick])
                 amountMax--;
+
             price = prices[pick];
         }
         else if (itemCount + pantsCount <= pick && pick < count && badgeCount != 0)
@@ -850,16 +854,17 @@ u8 ShopMenu::sell_input()
                 amountMax--;
             if (gParty->bros[PARTY_LUIGI].gear[WORN_BADGE] == entries[pick])
                 amountMax--;
+
             price = prices[pick];
         }
 
         pick |= SHOP_CHOSEN;
         cursor->x = 164;
         cursor->y = 114;
+
         greeting = 0;
         redraw = SHOP_TEXTS_DRAW;
         redrawStep = 1;
-
         play_sound(SE_MENU_CONFIRM, -1);
         return 0;
     }
@@ -900,7 +905,6 @@ u8 ShopMenu::sell_input()
     sell_rate_update();
     redraw = SHOP_TEXTS_DRAW;
     redrawStep = 1;
-
     return 0;
 }
 
@@ -924,7 +928,6 @@ u8 ShopMenu::buy_input()
             spline->start(handPath, 3, 0xA00);
             handX = 28 * ONE_PIXEL;
             handY = (row * 11 + (SHOP_LIST_Y - 4)) * ONE_PIXEL;
-
             play_sound(SE_MENU_CONFIRM, -1);
             sprite_turn_off(cursor);
         }
@@ -939,9 +942,7 @@ u8 ShopMenu::buy_input()
 
             redraw = SHOP_TEXTS_DRAW;
             redrawStep = 1;
-
             play_sound(SE_MENU_BACK, -1);
-
             return 0;
         }
 
@@ -962,7 +963,6 @@ u8 ShopMenu::buy_input()
         }
 
         play_sound(SE_MENU_MOVE, -1);
-
         return 0;
     }
 
@@ -996,11 +996,10 @@ u8 ShopMenu::buy_input()
             pick |= SHOP_CHOSEN;
             cursor->x = 164;
             cursor->y = 114;
-            greeting = 0;
 
+            greeting = 0;
             redraw = SHOP_TEXTS_DRAW;
             redrawStep = 1;
-
             play_sound(SE_MENU_CONFIRM, -1);
             return 0;
         }
@@ -1029,7 +1028,6 @@ u8 ShopMenu::buy_input()
         rate = get_price(0, gItemTable[entries[pick & 0x7F] & 0x7F].rateClass, WEARERS_BOTH, 0);
         redraw = SHOP_TEXTS_DRAW;
         redrawStep = 1;
-
         play_sound(SE_MENU_MOVE, -1);
     }
     else if (keySettings->fired & DPAD_DOWN)
@@ -1048,7 +1046,6 @@ u8 ShopMenu::buy_input()
         rate = get_price(0, gItemTable[entries[pick & 0x7F] & 0x7F].rateClass, WEARERS_BOTH, 0);
         redraw = SHOP_TEXTS_DRAW;
         redrawStep = 1;
-
         play_sound(SE_MENU_MOVE, -1);
     }
 
@@ -1099,6 +1096,7 @@ u8 ShopMenu::gear_input()
                 else
                 {
                     u8 bro = broPick & 0x7F;
+
                     if (bro != (gPantsTable[entries[pick & 0x7F] & 0x7F].wearers + 1) >> 1)
                     {
                         if (gPantsTable[entries[pick & 0x7F] & 0x7F].wearers == 3)
@@ -1137,13 +1135,11 @@ u8 ShopMenu::gear_input()
                 spline->start(handPath, 3, 0xA00);
                 handX = 28 * ONE_PIXEL;
                 handY = (row * 11 + (GEAR_LIST_Y - 4)) * ONE_PIXEL;
-
                 sprite_turn_off(cursor);
             }
             else if (keySettings->pressed & B_BUTTON)
             {
                 this->bro = NO_SHOP_BRO;
-
                 handState = HAND_FLIES;
                 handPath[0][0] = 28;
                 handPath[0][1] = row * 11 + (GEAR_LIST_Y - 4);
@@ -1156,7 +1152,6 @@ u8 ShopMenu::gear_input()
                 spline->start(handPath, 3, 0xA00);
                 handX = 28 * ONE_PIXEL;
                 handY = (row * 11 + (GEAR_LIST_Y - 4)) * ONE_PIXEL;
-
                 sprite_turn_off(cursor);
                 play_sound(SE_MENU_BACK, -1);
             }
@@ -1219,7 +1214,6 @@ u8 ShopMenu::gear_input()
 
                 redraw = SHOP_TEXTS_DRAW;
                 redrawStep = 1;
-
                 play_sound(SE_MENU_BACK, -1);
             }
             else if (input->pressed & A_BUTTON)
@@ -1233,7 +1227,6 @@ u8 ShopMenu::gear_input()
 
                     redraw = SHOP_TEXTS_DRAW;
                     redrawStep = 1;
-
                     play_sound(SE_MENU_BACK, -1);
                 }
                 else
@@ -1242,7 +1235,6 @@ u8 ShopMenu::gear_input()
                         ((gPantsTable[entries[pick & 0x7F] & 0x7F].wearers >> room->leader) & 1) == 0)
                     {
                         this->bro = NO_SHOP_BRO;
-
                         handState = HAND_FLIES;
                         handPath[0][0] = 28;
                         handPath[0][1] = row * 11 + (GEAR_LIST_Y - 4);
@@ -1255,7 +1247,6 @@ u8 ShopMenu::gear_input()
                         spline->start(handPath, 3, 0xA00);
                         handX = 28 * ONE_PIXEL;
                         handY = (row * 11 + (GEAR_LIST_Y - 4)) * ONE_PIXEL;
-
                         sprite_turn_off(cursor);
                     }
                     else
@@ -1299,11 +1290,11 @@ u8 ShopMenu::gear_input()
                 gearList &= ~GEAR_LIST_OPEN;
                 cursor->x = 36;
                 cursor->y = gearList * 24 + 43;
+
                 REG_BUF_BG2CNT = (maps[SHOP_MAP_GEAR] >> 11) << 8 | 2;
                 REG_BUF_BG1CNT = (maps[SHOP_MAP_STATS + statsBro] >> 11) << 8 | 2;
                 redraw = SHOP_TEXTS_DRAW;
                 redrawStep = 1;
-
                 greeting = 1;
                 play_sound(SE_MENU_BACK, -1);
             }
@@ -1321,7 +1312,6 @@ u8 ShopMenu::gear_input()
                     REG_BUF_BG1CNT = (maps[SHOP_MAP_STATS + statsBro] >> 11) << 8 | 2;
                     redraw = SHOP_TEXTS_DRAW;
                     redrawStep = 1;
-
                     play_sound(SE_MENU_CONFIRM, -1);
                 }
                 else
@@ -1360,7 +1350,6 @@ u8 ShopMenu::gear_input()
                     }
 
                     rate = get_price(0, rateClass, this->wearers, 0);
-
                     redraw = SHOP_TEXTS_DRAW;
                     redrawStep = 1;
                 }
@@ -1391,7 +1380,6 @@ u8 ShopMenu::gear_input()
                     }
 
                     rate = get_price(0, rateClass, this->wearers, 0);
-
                     redraw = SHOP_TEXTS_DRAW;
                     redrawStep = 1;
                 }
@@ -1416,9 +1404,9 @@ u8 ShopMenu::gear_input()
             pick = 0;
             row = 0;
             gearList |= GEAR_LIST_OPEN;
+
             cursor->x = 36;
             cursor->y = row * 11 + GEAR_LIST_Y;
-
             REG_BUF_BG2CNT = (maps[SHOP_MAP_GEAR_LIST] >> 11) << 8 | 2;
             REG_BUF_BG1CNT = (maps[SHOP_MAP_LIST_STATS + statsBro] >> 11) << 8 | 2;
 
@@ -1434,11 +1422,9 @@ u8 ShopMenu::gear_input()
             }
 
             rate = get_price(0, rateClass, this->wearers, 0);
-
             greeting = 0;
             redraw = SHOP_TEXTS_DRAW;
             redrawStep = 1;
-
             play_sound(SE_MENU_CONFIRM, -1);
         }
         else if (input->fired & DPAD_UP)
@@ -1484,6 +1470,7 @@ void ShopMenu::make_sprites()
     cursor = sprite_new(5, SPRITE_PAUSE_MENU, 1, -1, -1, -1, -1);
     sprite_set_anim(cursor, 0, -1, NULL, 0);
     sprite_turn_on(cursor);
+
     if (buying == 0 || ((shop & 1) == 0))
     {
         cursor->x = 36;
@@ -1499,9 +1486,7 @@ void ShopMenu::make_sprites()
     cursor->prio1 = 0;
     cursor->prio2 = 0;
     cursor->prio3 = 0;
-
     cursor->depth = MENU_SPRITE_DEPTH;
-
     cursor->affineSlot = 0;
     cursor->callAlways = 0;
     cursor->unpackNow = 0;
@@ -1516,11 +1501,9 @@ void ShopMenu::make_sprites()
     hand->prio1 = 0;
     hand->prio2 = 0;
     hand->prio3 = 0;
-
     hand->affineSlot = 0;
     hand->callAlways = 0;
     hand->unpackNow = 0;
-
     hand->endMode = ANIM_VANISH;
 
     sprites_step_anims();
@@ -1870,6 +1853,7 @@ u16 *ShopMenu::draw(u16 *oam)
 
             if (entries[idx] & SHOP_ENTRY_NEW)
                 oam = draw_sprite(oam, 12, y, 0, OAM_SHAPE_WIDE, 0, TILE_NEW, 2, 2, 0, 0);
+
             idx++;
             if (idx >= this->count)
                 idx = 0;
@@ -2034,6 +2018,7 @@ void ShopMenu::texts_step()
         if (redrawStep != 1)
         {
             gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
+
             if (buying == 0)
             {
                 if ((pick & 0x7F) < itemCount)
@@ -2082,6 +2067,7 @@ void ShopMenu::texts_step()
         if (redrawStep != 2)
         {
             gMemFill(0, list, 18 * 11 * TILE_SIZE_4BPP);
+
             if (buying == 0)
             {
                 s32 pos;
@@ -2090,6 +2076,7 @@ void ShopMenu::texts_step()
                 pos = (pick & 0x7F) - this->row;
                 if (pos < 0)
                     pos = count + (pick & 0x7F) - this->row;
+
                 for (i = 0; i < (count < SHOP_ROWS ? count : SHOP_ROWS); i++)
                 {
                     u32 id = entries[pos] & 0x7F;
@@ -2122,6 +2109,7 @@ void ShopMenu::texts_step()
                     pos = (pick & 0x7F) - this->row;
                     if (pos < 0)
                         pos = count + (pick & 0x7F) - this->row;
+
                     for (i = 0; i < (count < SHOP_ROWS ? count : SHOP_ROWS); i++)
                     {
                         u32 id = entries[pos] & 0x7F;
@@ -2185,6 +2173,7 @@ void ShopMenu::texts_step()
                 pos = (pick & 0x7F) - this->row;
                 if (pos < 0)
                     pos = count + (pick & 0x7F) - this->row;
+
                 for (i = 0; i < (count < SHOP_ROWS ? count : SHOP_ROWS); i++)
                 {
                     u32 id = entries[pos] & 0x7F;
@@ -2210,6 +2199,7 @@ void ShopMenu::texts_step()
         if (redrawStep != 1)
         {
             gMemFill(0, question, 26 * 4 * TILE_SIZE_4BPP);
+
             switch (greeting)
             {
             case 1:
@@ -2234,6 +2224,7 @@ void ShopMenu::texts_step()
                         draw_text(question, 26, 8, 2,
                                   texts[shop]->texts[(gearList * 2 + SHOP_TEXT_WEAR_NOW) & 0x7F],
                                   TEXT_ON_BOX);
+
                         if ((gearList & 0x7F) != GEAR_PANTS)
                         {
                             if (!room->together && !room->switching)
@@ -2281,7 +2272,6 @@ void ShopMenu::texts_step()
                     else if (pick & SHOP_CHOSEN)
                     {
                         draw_text(question, 26, 8, 2, texts[shop]->texts[SHOP_TEXT_BUY], TEXT_ON_BOX);
-
                         draw_text(question, 26, 3, 18, texts[shop]->texts[SHOP_TEXT_YES], TEXT_ON_BOX);
                         draw_text(question, 26, 66, 18, texts[shop]->texts[SHOP_TEXT_NO], TEXT_ON_BOX);
                     }
@@ -2336,6 +2326,7 @@ void ShopMenu::texts_step()
                 {
                     draw_text(question, 26, 8, 2, texts[shop]->texts[SHOP_TEXT_HOW_MANY], TEXT_ON_BOX);
                 }
+
                 break;
             }
 
@@ -2347,13 +2338,11 @@ void ShopMenu::texts_step()
     {
         gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
         textHeap->release(description - script->text->state->bufferOffset);
-
         gMemFill(0, list, 18 * 11 * TILE_SIZE_4BPP);
         textHeap->release(list - script->text->state->bufferOffset);
 
         gMemFill(0, question, 26 * 4 * TILE_SIZE_4BPP);
         textHeap->release(question - script->text->state->bufferOffset);
-
         gMemFill(0, textMap, BG_MAP_SIZE);
     }
     else if (redraw == SHOP_TEXTS_ALLOC)
@@ -2431,11 +2420,13 @@ u16 ShopMenu::get_price(u16 price, u8 rateClass, u8 wearers, u8 selling)
 
         if (price)
             return price - DIV(gPriceRateStart[rateClass] * price, 100);
+
         return gPriceRateStart[rateClass];
     }
 
     stache -= gPriceRateStache[rateClass];
     value = gPriceRateStart[rateClass] * ONE_PIXEL;
+
     for (tier = 0; tier < 5; tier++)
     {
         if (tier != 0)
@@ -2446,11 +2437,13 @@ u16 ShopMenu::get_price(u16 price, u8 rateClass, u8 wearers, u8 selling)
         steps = DIV(gPriceRateLimits[rateClass][tier] - prevLimit, gPriceRateSteps[rateClass][tier]);
         if (MOD(gPriceRateLimits[rateClass][tier], gPriceRateSteps[rateClass][tier]) != 0)
             steps++;
+
         if (steps >= stache)
         {
             value += gPriceRateSteps[rateClass][tier] * stache;
             if (value > PRICE_RATE_MAX)
                 value = PRICE_RATE_MAX;
+
             break;
         }
 
@@ -2481,6 +2474,7 @@ u16 ShopMenu::get_price(u16 price, u8 rateClass, u8 wearers, u8 selling)
 
     if (price)
         return price - DIV(value * price, 100 << 8);
+
     return value >> 8;
 }
 
@@ -2517,11 +2511,10 @@ void ShopMenu::sell_list_fill()
 
     itemCount = item_list_fill(entries, ITEM_ANYWHERE, BAG_ITEMS);
     this->pants = entries + itemCount;
-
     pantsCount = gear_list_fill(GEAR_PANTS, this->pants, 1);
     this->badges = this->pants + pantsCount;
-    badgeCount = gear_list_fill(GEAR_BADGES, this->badges, 1);
 
+    badgeCount = gear_list_fill(GEAR_BADGES, this->badges, 1);
     count = badgeCount + (itemCount + pantsCount);
     for (entry = 0; entry < count; entry++)
     {
@@ -2565,6 +2558,7 @@ bool ShopMenu::is_fading()
 {
     if (!fader->fade_state())
         return false;
+
     return true;
 }
 
@@ -2584,7 +2578,6 @@ void ShopDrawTask::run()
         sprites_draw();
         gSortOamNodes(gObjLists.oamNodes, gObjLists.oamNodes + (OAM_NODE_COUNT - 1));
         oam = gWriteOamNodes(gObjLists.oamNodes, oam);
-
         oam = menu->draw(oam);
         gSys.oamCur = oam;
     }

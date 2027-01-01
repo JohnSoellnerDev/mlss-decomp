@@ -159,7 +159,6 @@ static void hermie_slam_strike(Actor *obj)
         obj->handlers[CONTACT_BODY] = hermie_claw_touch;
         obj->handlers[CONTACT_JUMP] = hermie_claw_hit_by_jump;
         obj->sprite->animSpeed = obj->work[TURN_SPEED];
-
         obj->state = hermie_slam_follow_through;
     }
 }
@@ -177,7 +176,6 @@ u32 hermie_slam(Actor *obj)
 
     obj->work[TURN_SIDE] = CLAW_FAR;
     obj->state = hermie_slam_start;
-
     return 1;
 }
 
@@ -193,7 +191,6 @@ u32 hermie_slam_other_claw(Actor *obj)
 
     obj->work[TURN_SIDE] = CLAW_NEAR;
     obj->state = hermie_slam_start;
-
     return 1;
 }
 
@@ -230,6 +227,7 @@ static void hermie_spit_shoot(Actor *obj)
                 actor_spawn(obj->part, SPRITE_HERMIE_SHOT, obj->baseX / ONE_PIXEL - 26,
                             obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 11, obj->sprite->flipX, 1);
             obj->child = shot;
+
             shot->shadow = 2;
             shot->hitOnce = obj->hitOnce;
             shot->skipHurt = 0;
@@ -247,7 +245,6 @@ static void hermie_spit_shoot(Actor *obj)
             sprite_set_action(shot, HERMIE_SHOT_APPEARS, SAME_SPRITE, 0);
             shot->dh = 0;
             play_sound(SE_HEAVY_BLOW, -1);
-
             obj->state = hermie_spit_next;
         }
     }
@@ -359,7 +356,6 @@ static void hermie_slam_switch(Actor *obj)
         obj->work[TURN_SIDE] = (obj->work[TURN_SIDE] + 1) & 1;
         obj->work[TURN_TIME] = 0;
         obj->work[TURN_ACTION] = 0;
-
         hermie_slam_start(obj);
     }
 }
@@ -450,6 +446,7 @@ static void hermie_spit_next(Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, HERMIE_STANDS, SAME_SPRITE, 0);
+
         if (--obj->work[SPIT_SHOTS] <= 0)
         {
             obj->state = NULL;
@@ -477,7 +474,6 @@ static s32 hermie_shot_touch(Actor *obj, Actor *other, s32 face)
                     obj->baseZ / ONE_PIXEL, obj);
     enemy_attack_hit(obj, other, FACE_UNKNOWN);
     actor_release(obj);
-
     return 0;
 }
 
@@ -485,8 +481,10 @@ static s32 hermie_shot_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     /* A hammer breaks the shot. Returns what hammer_contact_check does. */
     u32 contact = hammer_contact_check(obj, partner, face);
+
     if (contact != CONTACT_PARRIED)
         return contact;
+
     effect_spawn_at(EFFECT_HERMIE_SHOT_SMASHED, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                     obj->baseZ / ONE_PIXEL, obj);
     actor_release(obj);

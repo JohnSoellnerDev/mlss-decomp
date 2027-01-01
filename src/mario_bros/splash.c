@@ -30,6 +30,7 @@ void mb_splash_spray(struct MbEffect *effect)
         if (frame >= frames[picture])
         {
             frame = 0;
+
             picture++;
             if (picture >= SPLASH_PICTURES)
             {

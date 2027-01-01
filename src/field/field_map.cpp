@@ -24,6 +24,7 @@ static void set_layer_priorities(void)
     u16 bg1Priority = 0;
     u16 bg2Priority = 0;
     u16 bg3Priority = 0;
+
     switch (layerOrder)
     {
     case AREA_ORDER_BG1_BG2_BG3:
@@ -31,17 +32,20 @@ static void set_layer_priorities(void)
         bg2Priority = 2;
         bg3Priority = 3;
         break;
+
     case AREA_ORDER_BG1_BG3_BG2:
         bg1Priority = 1;
         bg2Priority = 3;
         bg3Priority = 2;
         break;
+
     case AREA_ORDER_BG3_BG1_BG2:
         bg1Priority = 2;
         bg2Priority = 3;
         bg3Priority = 1;
         break;
     }
+
     REG_BUF_BG1CNT = bg1Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(0) | BGCNT_CHARBASE(1));
     REG_BUF_BG2CNT = bg2Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(2) | BGCNT_CHARBASE(1));
     REG_BUF_BG3CNT = bg3Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(4) | BGCNT_CHARBASE(1));
@@ -66,16 +70,12 @@ FieldMap::FieldMap(u8 prio, const char *tag, u16 selector, s16 x, s16 y, Palette
     grid = new (1, "MIDS", 0) u8[MAP_GRID_SIZE];
     gridTiles = new (1, "MIDT", 0) MapTile[MAP_GRID_TILES_SIZE / sizeof(MapTile)];
     tileBuf = new (1, "CMPW", 0) u8[MAP_TILE_PART_SIZE];
+
     CpuFastFill(0, bgBuf, MAP_BG_SIZE);
-
     CpuFastFill(0, tilemap, MAP_TILEMAP_SIZE);
-
     CpuFastFill(0, metatiles, MAP_METATILES_SIZE);
-
     CpuFastFill(0, grid, MAP_GRID_SIZE);
-
     CpuFastFill(0, gridTiles, MAP_GRID_TILES_SIZE);
-
     CpuFastFill(0, tileBuf, MAP_TILE_PART_SIZE);
 
     load_area(this->selector & 0x7FFF);
@@ -92,6 +92,7 @@ FieldMap::FieldMap(u8 prio, const char *tag, u16 selector, s16 x, s16 y, Palette
         baseY[MAP_BG2] = -(gAreaLayerCfg.layerOffset & AREA_BG2_Y) * 320;
     else
         baseY[MAP_BG2] = (gAreaLayerCfg.layerOffset & AREA_BG2_Y) * 320;
+
     layerFlags[MAP_BG2] = 0;
 
     if ((gAreaLayerCfg.layerMode & AREA_BG2_MODE) == AREA_BG2_DRIFTS)
@@ -112,6 +113,7 @@ FieldMap::FieldMap(u8 prio, const char *tag, u16 selector, s16 x, s16 y, Palette
         baseY[MAP_BG1] = -((gAreaLayerCfg.layerOffset & AREA_BG1_Y) >> 8) * 320;
     else
         baseY[MAP_BG1] = ((gAreaLayerCfg.layerOffset & AREA_BG1_Y) >> 8) * 320;
+
     layerFlags[MAP_BG1] = 0;
 
     if ((gAreaLayerCfg.layerMode & AREA_BG1_MODE) == AREA_BG1_DRIFTS)
@@ -129,32 +131,27 @@ FieldMap::FieldMap(u8 prio, const char *tag, u16 selector, s16 x, s16 y, Palette
     switch (gAreaLayerCfg.layerMode & AREA_BG1_SPEED)
     {
     case AREA_BG1_SPEED_FULL:
-
         scaleX[MAP_BG1] = 4;
         scaleY[MAP_BG1] = 4;
         driftRate[MAP_BG1] = 4;
-
         break;
-    case AREA_BG1_SPEED_QUARTER:
 
+    case AREA_BG1_SPEED_QUARTER:
         scaleX[MAP_BG1] = 1;
         scaleY[MAP_BG1] = 1;
         driftRate[MAP_BG1] = 1;
-
         break;
-    case AREA_BG1_SPEED_HALF:
 
+    case AREA_BG1_SPEED_HALF:
         scaleX[MAP_BG1] = 2;
         scaleY[MAP_BG1] = 2;
         driftRate[MAP_BG1] = 2;
-
         break;
-    case AREA_BG1_SPEED_DOUBLE:
 
+    case AREA_BG1_SPEED_DOUBLE:
         scaleX[MAP_BG1] = 8;
         scaleY[MAP_BG1] = 8;
         driftRate[MAP_BG1] = 8;
-
         break;
     }
 
@@ -166,32 +163,27 @@ FieldMap::FieldMap(u8 prio, const char *tag, u16 selector, s16 x, s16 y, Palette
     switch (gAreaLayerCfg.layerMode & AREA_BG2_SPEED)
     {
     case AREA_BG2_SPEED_FULL:
-
         scaleX[MAP_BG2] = 4;
         scaleY[MAP_BG2] = 4;
         driftRate[MAP_BG2] = 4;
-
         break;
-    case AREA_BG2_SPEED_QUARTER:
 
+    case AREA_BG2_SPEED_QUARTER:
         scaleX[MAP_BG2] = 1;
         scaleY[MAP_BG2] = 1;
         driftRate[MAP_BG2] = 1;
-
         break;
-    case AREA_BG2_SPEED_HALF:
 
+    case AREA_BG2_SPEED_HALF:
         scaleX[MAP_BG2] = 2;
         scaleY[MAP_BG2] = 2;
         driftRate[MAP_BG2] = 2;
-
         break;
-    case AREA_BG2_SPEED_DOUBLE:
 
+    case AREA_BG2_SPEED_DOUBLE:
         scaleX[MAP_BG2] = 8;
         scaleY[MAP_BG2] = 8;
         driftRate[MAP_BG2] = 8;
-
         break;
     }
 
@@ -235,7 +227,6 @@ FieldMap::FieldMap(u8 prio, const char *tag, u16 selector, s16 x, s16 y, Palette
     /* Sets up BG1-BG3 for the map's layers, with the priorities the area asks for: 512x256 text BGs with
      * their tilemaps in the first 0x3000 bytes of VRAM and their tiles behind those. */
     set_layer_priorities();
-
     loaded = 0;
 }
 
@@ -248,6 +239,7 @@ FieldMap::~FieldMap()
     dma_cancel_request(BG_VRAM);
     delete[] tileBuf;
     delete[] gridTiles;
+
     delete[] grid;
     delete[] metatiles;
     delete[] tilemap;
@@ -319,7 +311,6 @@ void FieldMap::run()
     case MAP_PHASE_START:
         /* The copy of the tile maps to VRAM is due. */
         *bgDirty = true;
-
         load_palettes();
         state = UNPACK_DONE;
         gTileUnpackJob.state = state;
@@ -366,13 +357,13 @@ void FieldMap::run()
             gTileUnpackJob.dst = tileBuf;
             gTileUnpackJob.onDone = NULL;
             submit_unpack_job(&gTileUnpackJob);
-
             phase++;
         }
         else
         {
             phase = MAP_PHASE_LAYERS;
         }
+
         break;
 
     case MAP_PHASE_TILES_3:
@@ -392,9 +383,9 @@ void FieldMap::run()
         load_grid_tiles();
         load_grid();
         start_palette_anims();
+
         repeat_changes();
         lineScrollOn = 0;
-
         phase++;
         break;
 
@@ -404,8 +395,10 @@ void FieldMap::run()
         step_tile_anims();
         step_blend_anim();
         write_scroll();
+
         if (lineScrollOn != 0)
             step_waves();
+
         break;
     }
 

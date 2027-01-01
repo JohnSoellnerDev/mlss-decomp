@@ -18,17 +18,14 @@
 MenuMap::MenuMap(u8 prio, const char *tag, u16 selector, u16 x, u16 y, void *menu) : Task(prio, tag)
 {
     this->menu = menu;
-
     bgBuf = new (1, "MAPW", 0) u16[MAP_BG_SIZE / sizeof(u16)];
     tilemap = new (1, "MPDW", 0) u16[MAP_TILEMAP_SIZE / sizeof(u16)];
     metatiles = new (1, "MPCL", 0) u16[MAP_METATILES_SIZE / sizeof(u16[4])][4];
     tileBuf = new (1, "CMPW", 0) u8[MAP_TILE_PART_SIZE];
+
     CpuFastFill(0, bgBuf, MAP_BG_SIZE);
-
     CpuFastFill(0, tilemap, MAP_TILEMAP_SIZE);
-
     CpuFastFill(0, metatiles, MAP_METATILES_SIZE);
-
     CpuFastFill(0, tileBuf, MAP_TILE_PART_SIZE);
 
     phase = MAP_PHASE_START;
@@ -44,6 +41,7 @@ MenuMap::MenuMap(u8 prio, const char *tag, u16 selector, u16 x, u16 y, void *men
     u16 bg1Priority = 0;
     u16 bg2Priority = 0;
     u16 bg3Priority = 0;
+
     switch (layerOrder)
     {
     case AREA_ORDER_BG1_BG2_BG3:
@@ -64,6 +62,7 @@ MenuMap::MenuMap(u8 prio, const char *tag, u16 selector, u16 x, u16 y, void *men
         bg3Priority = 1;
         break;
     }
+
     REG_BUF_BG1CNT = bg1Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(0) | BGCNT_CHARBASE(1));
     REG_BUF_BG2CNT = bg2Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(2) | BGCNT_CHARBASE(1));
     REG_BUF_BG3CNT = bg3Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(4) | BGCNT_CHARBASE(1));
@@ -83,7 +82,6 @@ void MenuMap::run()
     case MAP_PHASE_START:
         /* The copy of the tile maps to VRAM is due. */
         *bgDirty = true;
-
         load_palettes();
         state = UNPACK_DONE;
         gTileUnpackJob.state = state;
@@ -105,7 +103,6 @@ void MenuMap::run()
             break;
 
         const u8 *parts = gMapTilesetParts;
-
         if (parts[tileset * 4] != NO_TILE_PART)
             CpuFastCopy(tileBuf, BG_VRAM + 0x4000 + 0 * MAP_TILE_PART_SIZE, MAP_TILE_PART_SIZE);
 
@@ -129,7 +126,6 @@ void MenuMap::run()
             break;
 
         const u8 *parts = gMapTilesetParts;
-
         if (parts[tileset * 4 + 1] != NO_TILE_PART)
             CpuFastCopy(tileBuf, BG_VRAM + 0x4000 + 1 * MAP_TILE_PART_SIZE, MAP_TILE_PART_SIZE);
 
@@ -141,13 +137,13 @@ void MenuMap::run()
             gTileUnpackJob.dst = tileBuf;
             gTileUnpackJob.onDone = NULL;
             submit_unpack_job(&gTileUnpackJob);
-
             phase++;
         }
         else
         {
             phase = MAP_PHASE_LAYERS;
         }
+
         break;
     }
 
@@ -157,9 +153,9 @@ void MenuMap::run()
             break;
 
         const u8 *parts = gMapTilesetParts;
-
         if (parts[tileset * 4 + 2] != NO_TILE_PART)
             CpuFastCopy(tileBuf, BG_VRAM + 0x4000 + 2 * MAP_TILE_PART_SIZE, MAP_TILE_PART_SIZE);
+
         phase++;
         break;
     }
@@ -252,9 +248,9 @@ void MenuMap::load_layouts()
             gridRows = mapRows[layer] = layout[1] * 10;
             pixelW[layer] = layout[0] * 15 * 16;
             pixelH[layer] = layout[1] * 10 * 16;
-
             src = 2;
             dst = 0;
+
             for (row = 0; row < rows; row++)
             {
                 for (col = 0; col < cols; col += 4)
@@ -348,16 +344,19 @@ void MenuMap::step_tile_anims()
         case MAP_ANIM_WAITING:
             if (--anim[i].timer == 0)
                 anim[i].state = (anim[i].state & 0xF) + MAP_ANIM_NEXT_FRAME;
+
             break;
 
         case MAP_ANIM_NEXT_FRAME:
             anim[i].state &= 0xF;
             anim[i].state += MAP_ANIM_WAITING;
+
             switch (anim[i].state & 0xF)
             {
             case MAP_ANIM_MODE_LOOP:
                 if (++anim[i].frame >= anim[i].frameCount)
                     anim[i].frame = 0;
+
                 anim[i].timer = anim[i].durations[anim[i].frame];
                 upload_tiles(anim[i].vramTile, anim[i].tileCount, anim[i].tilesets[anim[i].frame]);
                 break;
@@ -394,8 +393,10 @@ void MenuMap::step_tile_anims()
                     anim[i].timer = anim[i].durations[anim[i].frame];
                     upload_tiles(anim[i].vramTile, anim[i].tileCount, anim[i].tilesets[anim[i].frame]);
                 }
+
                 break;
             }
+
             break;
         }
 }
@@ -587,6 +588,7 @@ void MenuMap::upload_tiles(u16 tileSlot, u8 tileCount, u16 tileset)
     const void *archive = gMapAnimTiles;
     const u8 *bytes = archive;
     const u32 *offsets = archive;
+
     dma_copy_or_queue(bytes + offsets[tileset], BG_VRAM + 0x4000 + tileSlot * TILE_SIZE_4BPP,
                       tileCount * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
 }

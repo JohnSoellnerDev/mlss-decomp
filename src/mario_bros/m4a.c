@@ -58,7 +58,6 @@ u32 midi_key_to_freq(struct WaveData *wave, u8 key, u8 fineAdjust)
     freq = gFreqTable[freq & 0xF] >> (freq >> 4);
     nextFreq = gScaleTable[key + 1];
     nextFreq = gFreqTable[nextFreq & 0xF] >> (nextFreq >> 4);
-
     return umul_high(wave->freq, freq + umul_high(nextFreq - freq, fraction));
 }
 
@@ -91,7 +90,6 @@ void m4a_sound_init(void)
     s32 i;
 
     cpu_set((void *)((s32)sound_main_ram & ~1), gSoundMainRam, CPU_SET_32BIT | (0x400 / 4));
-
     sound_init(&gSoundInfo);
     mplay_extender(gCgbChannels);
     m4a_sound_mode(SOUND_MODE_BIAS_9_BITS | SOUND_MODE_FREQ_10512 | (15 << SOUND_MODE_VOLUME_SHIFT) |
@@ -245,6 +243,7 @@ void m4a_mplay_immediate_init(struct MusicPlayer *player)
                 track->tone.type = 1;
             }
         }
+
         left--;
         track++;
     }
@@ -271,13 +270,14 @@ void mplay_extender(struct CgbChannel *cgbChannels)
     ident = info->ident;
     if (ident != SOUND_IDENT)
         return;
-    info->ident++;
 
+    info->ident++;
     gMPlayJumpTable[MPLAY_PLY_MEMACC] = ply_memacc;
     gMPlayJumpTable[MPLAY_PLY_LFOS] = ply_lfos;
     gMPlayJumpTable[MPLAY_PLY_MOD] = ply_mod;
     gMPlayJumpTable[MPLAY_PLY_XCMD] = ply_xcmd;
     gMPlayJumpTable[MPLAY_PLY_ENDTIE] = ply_endtie;
+
     gMPlayJumpTable[MPLAY_SAMPLE_FREQ_SET] = sample_freq_set;
     gMPlayJumpTable[MPLAY_TRACK_STOP] = track_stop;
     gMPlayJumpTable[MPLAY_FADE_OUT_BODY] = fade_out_body;
@@ -294,11 +294,11 @@ void mplay_extender(struct CgbChannel *cgbChannels)
     cgbChannels[0].panMask = 0x11;
     cgbChannels[1].type = 2;
     cgbChannels[1].panMask = 0x22;
+
     cgbChannels[2].type = 3;
     cgbChannels[2].panMask = 0x44;
     cgbChannels[3].type = 4;
     cgbChannels[3].panMask = 0x88;
-
     info->ident = ident;
 }
 
@@ -324,14 +324,13 @@ void call_clear_64_bytes(void *p)
 void sound_init(struct SoundInfo *info)
 {
     info->ident = 0;
-
     if (REG_DMA1CNT & (DMA_REPEAT << 16))
         REG_DMA1CNT = ((DMA_ENABLE | DMA_32BIT | DMA_DEST_FIXED) << 16) | 4;
     if (REG_DMA2CNT & (DMA_REPEAT << 16))
         REG_DMA2CNT = ((DMA_ENABLE | DMA_32BIT | DMA_DEST_FIXED) << 16) | 4;
+
     REG_DMA1CNT_H = DMA_32BIT;
     REG_DMA2CNT_H = DMA_32BIT;
-
     REG_SOUNDCNT_X = SOUND_MASTER_ENABLE | SOUND_CGB_ALL;
     REG_SOUNDCNT_H = SOUND_FIFO_B_RESET | SOUND_FIFO_B_LEFT | SOUND_FIFO_A_RESET | SOUND_FIFO_A_RIGHT |
                      SOUND_FIFO_FULL_VOLUME | SOUND_CGB_FULL_VOLUME;
@@ -341,7 +340,6 @@ void sound_init(struct SoundInfo *info)
     REG_DMA1DAD = REG_ADDR_FIFO_A;
     REG_DMA2SAD = (u32)info->pcmBuffer[1];
     REG_DMA2DAD = REG_ADDR_FIFO_B;
-
     SOUND_INFO = info;
     CpuFill32(0, info, sizeof(struct SoundInfo));
 
@@ -355,7 +353,6 @@ void sound_init(struct SoundInfo *info)
 
     copy_jump_table(gMPlayJumpTable);
     info->jumpTable = gMPlayJumpTable;
-
     sample_freq_set(SOUND_MODE_FREQ_13379);
     info->ident = SOUND_IDENT;
 }
@@ -380,6 +377,7 @@ void sample_freq_set(u32 freq)
         ;
     while (REG_VCOUNT_L != 159)
         ;
+
     REG_TM0CNT_H = TIMER_ENABLE;
 }
 
@@ -390,8 +388,8 @@ void m4a_sound_mode(u32 mode)
 
     if (info->ident != SOUND_IDENT)
         return;
-    info->ident++;
 
+    info->ident++;
     part = mode & (SOUND_MODE_REVERB_SET | SOUND_MODE_REVERB);
     if (part)
         info->reverb = part & SOUND_MODE_REVERB;
@@ -404,6 +402,7 @@ void m4a_sound_mode(u32 mode)
         info->channelCount = part >> SOUND_MODE_CHANNELS_SHIFT;
         part = MIXER_CHANNELS;
         channel = &info->channels[0];
+
         while (part != 0)
         {
             channel->status = 0;
@@ -441,10 +440,11 @@ void sound_clear(void)
 
     if (info->ident != SOUND_IDENT)
         return;
-    info->ident++;
 
+    info->ident++;
     i = MIXER_CHANNELS;
     channel = &info->channels[0];
+
     while (i > 0)
     {
         channel->status = 0;
@@ -480,6 +480,7 @@ void m4a_sound_vsync_off(void)
             REG_DMA1CNT = ((DMA_ENABLE | DMA_32BIT | DMA_DEST_FIXED) << 16) | 4;
         if (REG_DMA2CNT & (DMA_REPEAT << 16))
             REG_DMA2CNT = ((DMA_ENABLE | DMA_32BIT | DMA_DEST_FIXED) << 16) | 4;
+
         REG_DMA1CNT_H = DMA_32BIT;
         REG_DMA2CNT_H = DMA_32BIT;
         CpuFill32(0, info->pcmBuffer, sizeof(info->pcmBuffer));
@@ -496,7 +497,6 @@ void m4a_sound_vsync_on(void)
 
     REG_DMA1CNT_H = DMA_ENABLE | DMA_START_SPECIAL | DMA_32BIT | DMA_REPEAT;
     REG_DMA2CNT_H = DMA_ENABLE | DMA_START_SPECIAL | DMA_32BIT | DMA_REPEAT;
-
     info->dmaCounter = 0;
     info->ident = ident - SOUND_IDENT_OFF;
 }
@@ -514,8 +514,8 @@ void mplay_open(struct MusicPlayer *player, struct MusicTrack *tracks, u8 trackC
     info = SOUND_INFO;
     if (info->ident != SOUND_IDENT)
         return;
-    info->ident++;
 
+    info->ident++;
     call_clear_64_bytes(player);
     player->tracks = tracks;
     player->trackCount = trackCount;
@@ -534,9 +534,9 @@ void mplay_open(struct MusicPlayer *player, struct MusicTrack *tracks, u8 trackC
         player->nextPlayer = info->firstPlayer;
         info->mplayMain = NULL;
     }
+
     info->firstPlayer = player;
     info->mplayMain = mplay_main;
-
     info->ident = SOUND_IDENT;
     player->ident = SOUND_IDENT;
 }
@@ -561,6 +561,7 @@ void mplay_start(struct MusicPlayer *player, struct SongHeader *song)
         player->song = song;
         player->tones = song->tones;
         player->priority = song->priority;
+
         player->clock = 0;
         player->tempoSong = 150;
         player->tempo = 150;
@@ -570,6 +571,7 @@ void mplay_start(struct MusicPlayer *player, struct SongHeader *song)
 
         i = 0;
         track = player->tracks;
+
         while (i < song->trackCount && i < player->trackCount)
         {
             track_stop(player, track);
@@ -579,6 +581,7 @@ void mplay_start(struct MusicPlayer *player, struct SongHeader *song)
             i++;
             track++;
         }
+
         while (i < player->trackCount)
         {
             track_stop(player, track);
@@ -601,11 +604,12 @@ void m4a_mplay_stop(struct MusicPlayer *player)
 
     if (player->ident != SOUND_IDENT)
         return;
+
     player->ident++;
     player->status |= PLAYER_PAUSED;
-
     left = player->trackCount;
     track = player->tracks;
+
     while (left > 0)
     {
         track_stop(player, track);
@@ -627,6 +631,7 @@ void fade_out_body(struct MusicPlayer *player)
         return;
     if (--player->fadeCounter != 0)
         return;
+
     player->fadeCounter = interval;
 
     if (player->fadeVolume & FADE_IN)
@@ -641,11 +646,13 @@ void fade_out_body(struct MusicPlayer *player)
     {
         left = player->trackCount;
         track = player->tracks;
+
         while (left > 0)
         {
             track_stop(player, track);
             if (!(player->fadeVolume & FADE_TEMPORARY))
                 track->flags = 0;
+
             left--;
             track++;
         }
@@ -654,12 +661,14 @@ void fade_out_body(struct MusicPlayer *player)
             player->status |= PLAYER_PAUSED;
         else
             player->status = PLAYER_PAUSED;
+
         player->fadeInterval = 0;
         return;
     }
 
     left = player->trackCount;
     track = player->tracks;
+
     while (left > 0)
     {
         if (track->flags & TRACK_ON)
@@ -667,6 +676,7 @@ void fade_out_body(struct MusicPlayer *player)
             track->volumeX = player->fadeVolume >> 2;
             track->flags |= TRACK_VOLUME_CHANGED;
         }
+
         left--;
         track++;
     }
@@ -686,6 +696,7 @@ void track_volume_pitch_set(struct MusicPlayer *player, struct MusicTrack *track
         pan = 2 * track->pan + track->panX;
         if (track->modType == MOD_PAN)
             pan += track->modValue;
+
         if (pan < -128)
             pan = -128;
         else if (pan > 127)
@@ -703,7 +714,6 @@ void track_volume_pitch_set(struct MusicPlayer *player, struct MusicTrack *track
 
         if (track->modType == MOD_VIBRATO)
             pitch += 16 * track->modValue;
-
         track->midiKey = pitch >> 8;
         track->pitch = pitch;
     }
@@ -728,6 +738,7 @@ u32 midi_key_to_cgb_freq(u8 channel, u8 key, u8 fineAdjust)
             if (key > 59)
                 key = 59;
         }
+
         return gNoiseTable[key];
     }
 
@@ -750,7 +761,6 @@ u32 midi_key_to_cgb_freq(u8 channel, u8 key, u8 fineAdjust)
     freq = gCgbFreqTable[freq & 0xF] >> (freq >> 4);
     nextFreq = gCgbScaleTable[key + 1];
     nextFreq = gCgbFreqTable[nextFreq & 0xF] >> (nextFreq >> 4);
-
     return freq + ((fineAdjust * (nextFreq - freq)) >> 8) + 2048;
 }
 
@@ -762,13 +772,16 @@ void cgb_osc_off(u8 channel)
         REG_NR12 = CGB_ENVELOPE_UP;
         REG_NR14 = CGB_START;
         break;
+
     case 2:
         REG_NR22 = CGB_ENVELOPE_UP;
         REG_NR24 = CGB_START;
         break;
+
     case 3:
         REG_NR30 = 0;
         break;
+
     default:
         REG_NR42 = CGB_ENVELOPE_UP;
         REG_NR44 = CGB_START;
@@ -801,6 +814,7 @@ static inline int cgb_pan(struct CgbChannel *channel)
             return TRUE;
         }
     }
+
     return FALSE;
 }
 
@@ -831,6 +845,7 @@ void cgb_sound(void)
 {
     s32 number;
     struct CgbChannel *channel;
+
     s32 stepsLeft; // 0: a second step follows
     struct SoundInfo *info = SOUND_INFO;
     vu8 *nrx0, *nrx1, *nrx2, *nrx3, *nrx4;
@@ -855,6 +870,7 @@ void cgb_sound(void)
             nrx3 = &REG_NR13;
             nrx4 = &REG_NR14;
             break;
+
         case 2:
             nrx0 = &REG_NR10 + 1; /* not there */
             nrx1 = &REG_NR21;
@@ -862,6 +878,7 @@ void cgb_sound(void)
             nrx3 = &REG_NR23;
             nrx4 = &REG_NR24;
             break;
+
         case 3:
             nrx0 = &REG_NR30;
             nrx1 = &REG_NR31;
@@ -869,6 +886,7 @@ void cgb_sound(void)
             nrx3 = &REG_NR33;
             nrx4 = &REG_NR34;
             break;
+
         default:
             nrx0 = &REG_NR30 + 1; /* not there */
             nrx1 = &REG_NR41;
@@ -888,14 +906,18 @@ void cgb_sound(void)
                 channel->status = CHANNEL_ENVELOPE_ATTACK;
                 channel->changed = CGB_PITCH_CHANGED | CGB_VOLUME_CHANGED;
                 cgb_mod_volume(channel);
+
                 switch (number)
                 {
                 case 1:
                     *nrx0 = channel->sweep;
+
                     /* fall through */
+
                 case 2:
                     *nrx1 = ((u32)channel->wave << 6) + channel->length;
                     goto set_attack;
+
                 case 3:
                     if (channel->wave != channel->curWave)
                     {
@@ -906,29 +928,39 @@ void cgb_sound(void)
                         REG_WAVE_RAM3 = channel->wave[3];
                         channel->curWave = channel->wave;
                     }
+
                     *nrx0 = 0;
                     *nrx1 = channel->length;
+
                     if (channel->length)
                         channel->control = 0xC0;
                     else
                         channel->control = 0x80;
+
                     break;
+
                 default:
                     *nrx1 = channel->length;
                     *nrx3 = (u32)channel->wave << 3;
+
                 set_attack:
                     envelope = channel->attack + CGB_ENVELOPE_UP;
+
                     if (channel->length)
                         channel->control = 0x40;
                     else
                         channel->control = 0;
+
                     break;
                 }
+
                 if (!(channel->envelopeCounter = channel->attack))
                     goto start_decay;
+
                 channel->envelopeVolume = 0;
                 goto step_done;
             }
+
             goto turn_off;
         }
         else if (channel->status & CHANNEL_ECHO)
@@ -940,6 +972,7 @@ void cgb_sound(void)
                 channel->status = 0;
                 goto channel_done;
             }
+
             goto envelope_done;
         }
         else if ((channel->status & CHANNEL_STOP) && (channel->status & CHANNEL_ENVELOPE))
@@ -947,9 +980,11 @@ void cgb_sound(void)
             channel->status &= ~CHANNEL_ENVELOPE;
             if (!(channel->envelopeCounter = channel->release))
                 goto start_echo;
+
             channel->changed |= CGB_VOLUME_CHANGED;
             if (number != 3)
                 envelope = channel->release;
+
             goto step_done;
         }
         else
@@ -961,6 +996,7 @@ void cgb_sound(void)
                     channel->changed |= CGB_VOLUME_CHANGED;
 
                 cgb_mod_volume(channel);
+
                 if ((channel->status & CHANNEL_ENVELOPE) == CHANNEL_ENVELOPE_RELEASE)
                 {
                     if ((s8)--channel->envelopeVolume <= 0)
@@ -969,12 +1005,15 @@ void cgb_sound(void)
                         channel->envelopeVolume = ((channel->envelopeGoal * channel->echoVolume) + 0xFF) >> 8;
                         if (!channel->envelopeVolume)
                             goto turn_off;
+
                         channel->status |= CHANNEL_ECHO;
                         channel->changed |= CGB_VOLUME_CHANGED;
                         if (number != 3)
                             envelope = CGB_ENVELOPE_UP;
+
                         goto envelope_done;
                     }
+
                     channel->envelopeCounter = channel->release;
                 }
                 else if ((channel->status & CHANNEL_ENVELOPE) == CHANNEL_ENVELOPE_SUSTAIN)
@@ -993,12 +1032,15 @@ void cgb_sound(void)
                             channel->status &= ~CHANNEL_ENVELOPE;
                             goto start_echo;
                         }
+
                         channel->status--;
                         channel->changed |= CGB_VOLUME_CHANGED;
                         if (number != 3)
                             envelope = CGB_ENVELOPE_UP;
+
                         goto hold_sustain;
                     }
+
                     channel->envelopeCounter = channel->decay;
                 }
                 else
@@ -1009,6 +1051,7 @@ void cgb_sound(void)
                         channel->status--;
                         if (!(channel->envelopeCounter = channel->decay))
                             goto start_sustain;
+
                         channel->changed |= CGB_VOLUME_CHANGED;
                         channel->envelopeVolume = channel->envelopeGoal;
                         if (number != 3)
@@ -1024,6 +1067,7 @@ void cgb_sound(void)
 
     step_done:
         channel->envelopeCounter--;
+
         if (stepsLeft == 0)
         {
             stepsLeft--;
@@ -1048,15 +1092,18 @@ void cgb_sound(void)
                 *nrx3 = channel->frequency.value;
             else
                 *nrx3 = (*nrx3 & 0x08) | channel->frequency.value;
+
             *nrx4 = channel->control = (channel->control & 0xC0) + channel->frequency.bytes[1];
         }
 
         if (channel->changed & CGB_VOLUME_CHANGED)
         {
             REG_NR51 = (REG_NR51 & ~channel->panMask) | channel->pan;
+
             if (number == 3)
             {
                 *nrx2 = gCgb3Vol[channel->envelopeVolume];
+
                 if (channel->control & 0x80)
                 {
                     *nrx0 = 0x80;
@@ -1100,10 +1147,12 @@ void m4a_mplay_volume_control(struct MusicPlayer *player, u16 tracks, u16 volume
 
     if (player->ident != SOUND_IDENT)
         return;
+
     player->ident++;
     left = player->trackCount;
     track = player->tracks;
     bit = 1;
+
     while (left > 0)
     {
         if (tracks & bit)
@@ -1114,10 +1163,12 @@ void m4a_mplay_volume_control(struct MusicPlayer *player, u16 tracks, u16 volume
                 track->flags |= TRACK_VOLUME_CHANGED;
             }
         }
+
         left--;
         track++;
         bit <<= 1;
     }
+
     player->ident = SOUND_IDENT;
 }
 
@@ -1130,10 +1181,12 @@ void m4a_mplay_pitch_control(struct MusicPlayer *player, u16 tracks, s16 pitch)
 
     if (player->ident != SOUND_IDENT)
         return;
+
     player->ident++;
     left = player->trackCount;
     track = player->tracks;
     bit = 1;
+
     while (left > 0)
     {
         if (tracks & bit)
@@ -1145,10 +1198,12 @@ void m4a_mplay_pitch_control(struct MusicPlayer *player, u16 tracks, s16 pitch)
                 track->flags |= TRACK_PITCH_CHANGED;
             }
         }
+
         left--;
         track++;
         bit <<= 1;
     }
+
     player->ident = SOUND_IDENT;
 }
 
@@ -1160,10 +1215,12 @@ void m4a_mplay_panpot_control(struct MusicPlayer *player, u16 tracks, s8 pan)
 
     if (player->ident != SOUND_IDENT)
         return;
+
     player->ident++;
     left = player->trackCount;
     track = player->tracks;
     bit = 1;
+
     while (left > 0)
     {
         if (tracks & bit)
@@ -1174,10 +1231,12 @@ void m4a_mplay_panpot_control(struct MusicPlayer *player, u16 tracks, s8 pan)
                 track->flags |= TRACK_VOLUME_CHANGED;
             }
         }
+
         left--;
         track++;
         bit <<= 1;
     }
+
     player->ident = SOUND_IDENT;
 }
 
@@ -1185,6 +1244,7 @@ void clear_mod_m(struct MusicTrack *track)
 {
     track->lfoPhase = 0;
     track->modValue = 0;
+
     if (track->modType == MOD_VIBRATO)
         track->flags |= TRACK_PITCH_CHANGED;
     else
@@ -1199,10 +1259,12 @@ void m4a_mplay_mod_depth_set(struct MusicPlayer *player, u16 tracks, u8 depth)
 
     if (player->ident != SOUND_IDENT)
         return;
+
     player->ident++;
     left = player->trackCount;
     track = player->tracks;
     bit = 1;
+
     while (left > 0)
     {
         if (tracks & bit)
@@ -1214,10 +1276,12 @@ void m4a_mplay_mod_depth_set(struct MusicPlayer *player, u16 tracks, u8 depth)
                     clear_mod_m(track);
             }
         }
+
         left--;
         track++;
         bit <<= 1;
     }
+
     player->ident = SOUND_IDENT;
 }
 
@@ -1229,10 +1293,12 @@ void m4a_mplay_lfo_speed_set(struct MusicPlayer *player, u16 tracks, u8 speed)
 
     if (player->ident != SOUND_IDENT)
         return;
+
     player->ident++;
     left = player->trackCount;
     track = player->tracks;
     bit = 1;
+
     while (left > 0)
     {
         if (tracks & bit)
@@ -1244,10 +1310,12 @@ void m4a_mplay_lfo_speed_set(struct MusicPlayer *player, u16 tracks, u8 speed)
                     clear_mod_m(track);
             }
         }
+
         left--;
         track++;
         bit <<= 1;
     }
+
     player->ident = SOUND_IDENT;
 }
 
@@ -1271,81 +1339,99 @@ void ply_memacc(struct MusicPlayer *player, struct MusicTrack *track)
     case MEMACC_SET:
         *byte = value;
         return;
+
     case MEMACC_ADD:
         *byte += value;
         return;
+
     case MEMACC_SUB:
         *byte -= value;
         return;
+
     case MEMACC_SET_BYTE:
         *byte = player->memAccArea[value];
         return;
+
     case MEMACC_ADD_BYTE:
         *byte += player->memAccArea[value];
         return;
+
     case MEMACC_SUB_BYTE:
         *byte -= player->memAccArea[value];
         return;
+
     case MEMACC_EQUAL:
         if (*byte == value)
             goto jump;
         else
             goto no_jump;
+
     case MEMACC_NOT_EQUAL:
         if (*byte != value)
             goto jump;
         else
             goto no_jump;
+
     case MEMACC_GREATER:
         if (*byte > value)
             goto jump;
         else
             goto no_jump;
+
     case MEMACC_GREATER_EQUAL:
         if (*byte >= value)
             goto jump;
         else
             goto no_jump;
+
     case MEMACC_LESS_EQUAL:
         if (*byte <= value)
             goto jump;
         else
             goto no_jump;
+
     case MEMACC_LESS:
         if (*byte < value)
             goto jump;
         else
             goto no_jump;
+
     case MEMACC_EQUAL_BYTE:
         if (*byte == player->memAccArea[value])
             goto jump;
         else
             goto no_jump;
+
     case MEMACC_NOT_EQUAL_BYTE:
         if (*byte != player->memAccArea[value])
             goto jump;
         else
             goto no_jump;
+
     case MEMACC_GREATER_BYTE:
         if (*byte > player->memAccArea[value])
             goto jump;
         else
             goto no_jump;
+
     case MEMACC_GREATER_EQUAL_BYTE:
         if (*byte >= player->memAccArea[value])
             goto jump;
         else
             goto no_jump;
+
     case MEMACC_LESS_EQUAL_BYTE:
         if (*byte <= player->memAccArea[value])
             goto jump;
         else
             goto no_jump;
+
     case MEMACC_LESS_BYTE:
         if (*byte < player->memAccArea[value])
             goto jump;
         else
             goto no_jump;
+
     default:
         return;
     }
@@ -1353,7 +1439,6 @@ void ply_memacc(struct MusicPlayer *player, struct MusicTrack *track)
 jump:
     (*(PlyFunc *)&gMPlayJumpTable[MPLAY_PLY_GOTO])(player, track);
     return;
-
 no_jump:
     track->command += 4;
 }
@@ -1386,7 +1471,6 @@ void ply_xwave(struct MusicPlayer *player, struct MusicTrack *track)
     wave.byte[1] = track->command[1];
     wave.byte[2] = track->command[2];
     wave.byte[3] = track->command[3];
-
     track->tone.wave = wave.data;
     track->command += 4;
 }

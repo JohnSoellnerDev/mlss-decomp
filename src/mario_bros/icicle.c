@@ -42,9 +42,11 @@ void mb_icicle_start(struct MbActor *actor)
         place = gIciclePlaces[count];
         actor->x = gIcicleX[place] << 8;
         actor->y = gIcicleY[place] << 8;
+
         count++;
         count %= 32;
         field->icicleCount = count;
+
         actor->boxX = 8;
         actor->boxY = 6;
         actor->boxW = 4;
@@ -61,7 +63,6 @@ void mb_icicle_start(struct MbActor *actor)
         actor->onBump = mb_actor_no_step;
         actor->onPow = mb_actor_no_step;
         actor->onLastOne = mb_actor_no_step;
-
         actor->state = ICICLE_GROW;
     }
 }
@@ -85,6 +86,7 @@ void mb_icicle_grow(struct MbActor *actor)
         picture++;
         if (picture > ICICLE_FALLS_1)
             actor->state = ICICLE_FALL;
+
         actor->frame = picture;
     }
 
@@ -135,6 +137,7 @@ void mb_icicle_fall(struct MbActor *actor)
 
         if (index != NO_EFFECT)
             gMb.effects[index]->noCoin = true;
+
         mb_icicle_rest(actor);
         m4a_song_start(SONG_SPLASH);
     }
@@ -162,6 +165,7 @@ void mb_icicle_crumble(struct MbActor *actor)
     if (timer > 5)
     {
         timer = 0;
+
         picture++;
         if (picture > ICICLE_SPLINTERS)
         {
@@ -217,7 +221,6 @@ void mb_icicle_draw(struct MbActor *actor)
             oam->vFlip = false;
             oam->hFlip = list->hFlip;
             oam->matrixNum = 0;
-
             oam->tile = list->tile;
             oam->palette = actor->palette;
             oam->priority = actor->priority;

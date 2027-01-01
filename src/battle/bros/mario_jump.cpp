@@ -53,19 +53,21 @@ u32 mario_jump_start(Actor *self)
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
     luigi->target = target;
+
     mario->target = target;
     mario->attack = luigi->attack = self->attack;
     target->savedState = NULL;
     luigi->savedState = NULL;
     mario->savedState = NULL;
+
     target->motionSpeed = 0x100;
     luigi->motionSpeed = 0x100;
     mario->motionSpeed = 0x100;
     self->state = mario_jump_step_forward;
+
     luigi->pos.count = 0;
     mario->pos.count = 0;
     heroes_draw_in_front(target);
-
     return 1;
 }
 
@@ -91,9 +93,7 @@ static void mario_jump_step_forward(Actor *self)
                     mario->pos.z / ONE_PIXEL, mario);
     HERO_GO_TO(mario, mario->part->homeX / ONE_PIXEL + 24, mario->part->homeY / ONE_PIXEL,
                mario->part->homeZ / ONE_PIXEL, 0x300);
-
     HERO_WALK(mario);
-
     self->state = mario_jump_arrive;
 }
 
@@ -103,10 +103,10 @@ static void mario_jump_arrive(Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     path_step(mario);
+
     if (mario->arrived)
     {
         mario->path_start(2);
-
         self->state = mario_jump_wind_up;
     }
 }
@@ -117,10 +117,10 @@ static void mario_jump_wind_up(Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     path_advance_flagged(mario);
+
     if (mario->arrived)
     {
         HERO_ACT(mario, HERO_WIND_UP);
-
         self->state = mario_jump_leap;
     }
 }
@@ -140,13 +140,11 @@ static void mario_jump_leap(Actor *self)
         if (IN_PLAY(mario))
         {
             path_set_end(mario, target->aim_x(), target->aim_y(), target->aim_z(), -1);
-
             mario->jump_over(target, 38);
             path_set_jump_speed(mario, 0x680);
         }
 
         HERO_ACT(mario, HERO_JUMP);
-
         mario->timing &= 0xFFF;
         self->state = mario_jump_fly;
     }
@@ -192,7 +190,6 @@ static void mario_jump_fly(Actor *self)
             if (mario->step_reached(pressEnd))
             {
                 gWorld->pressDone |= A_BUTTON;
-
                 mario->timing &= 0xFFF;
                 mario->timing |= TIMING_MISSED << 12;
             }
@@ -211,19 +208,16 @@ static void mario_jump_fly(Actor *self)
     }
 
     s32 timing = mario->timing >> 12;
-
     if (timing != TIMING_PENDING && mario->step_in_window(pathEnd, pressEnd) && timing > TIMING_MISSED)
 
     {
         mario->timing &= 0xFFF;
         self->state = mario_jump_good_hit;
         self->state(self);
-
         return;
     }
 
     x = pressStart;
-
     if (x < 0)
         x = 0;
     if (x > S16_MAX)
@@ -232,8 +226,8 @@ static void mario_jump_fly(Actor *self)
         battle_raise_events(BATTLE_EVENT_CUE);
 
     dx = mario->dhStep;
-    dy = mario->ground;
 
+    dy = mario->ground;
     x = DIV(dy << 14, dx);
     if (mario->step_reached_at(x) && IN_PLAY(mario))
     {
@@ -283,7 +277,6 @@ static void mario_jump_weak_pause(Actor *self)
     if (mario->sprite->animDone)
     {
         mario->path_start(0);
-
         self->state = mario_jump_weak_bounce;
     }
 }
@@ -294,10 +287,10 @@ static void mario_jump_weak_bounce(Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     path_advance_flagged(mario);
+
     if (mario->arrived)
     {
         HERO_JUMP_TO(mario, mario->aim_x() - 46, mario->aim_y(), 0, mario->baseZ / ONE_PIXEL + 16, 0x633);
-
         mario->timing &= 0xFFF;
         self->state = mario_jump_weak_land;
     }
@@ -309,6 +302,7 @@ static void mario_jump_weak_land(Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     path_step(mario);
+
     if (mario->step_reached_at(parabola_top(mario->dhStep, mario->ground)))
     {
         HERO_ACT(mario, HERO_FALL);
@@ -318,7 +312,6 @@ static void mario_jump_weak_land(Actor *self)
     {
         play_sound(SE_FALL_FLAT, -1);
         HERO_PLAY(mario, ONLY_ACTION, SPRITE_MARIO_HURT_BACKWARDS, ANIM_HOLD_LAST);
-
         effect_spawn_at(EFFECT_FALL_FLAT, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
                         mario->pos.z / ONE_PIXEL, mario);
         self->state = mario_jump_weak_return;
@@ -336,15 +329,11 @@ static void mario_jump_weak_return(Actor *self)
     if (mario->sprite->animDone)
     {
         HERO_GO_HOME(mario, 0x3CC);
-
         HERO_WALK(mario);
-
         mario->walk_to_end();
 
         HERO_GO_HOME(luigi, 0x3CC);
-
         HERO_WALK(luigi);
-
         luigi->walk_to_end();
     }
 }
@@ -356,6 +345,7 @@ static void mario_jump_good_hit(Actor *self)
     s32 result;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
+
     target = self->target;
     if (target->state == NULL && target->baseZ > 8 * ONE_PIXEL)
     {
@@ -387,7 +377,6 @@ static void mario_jump_good_pause(Actor *self)
     if (mario->sprite->animDone)
     {
         mario->path_start(6);
-
         self->state = mario_jump_good_bounce;
     }
 }
@@ -399,11 +388,11 @@ static void mario_jump_good_bounce(Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     path_advance_flagged(mario);
+
     if (mario->arrived)
     {
         HERO_JUMP_TO(mario, mario->part->homeX / ONE_PIXEL, mario->part->homeY / ONE_PIXEL,
                      mario->part->homeZ / ONE_PIXEL, mario->baseZ / ONE_PIXEL + 22, 0x833);
-
         mario->timing &= 0xFFF;
         self->state = mario_jump_good_land;
     }
@@ -417,23 +406,19 @@ static void mario_jump_good_land(Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-
     path_step(mario);
+
     if (mario->step_reached_at(parabola_top(mario->dhStep, mario->ground)))
     {
         HERO_ACT(mario, HERO_FALL);
-
         HERO_GO_HOME(luigi, 0x400);
-
         HERO_WALK(luigi);
-
         luigi->walk_to_end();
     }
 
     if (mario->arrived)
     {
         HERO_ACT(mario, HERO_LAND);
-
         effect_spawn_at(EFFECT_LANDING, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
                         mario->pos.z / ONE_PIXEL, mario);
         self->state = mario_jump_good_end;
@@ -449,10 +434,10 @@ static void mario_jump_good_end(Actor *self)
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
+
     if (mario->sprite->animDone)
     {
         HERO_STAND_STILL(mario);
-
         self->state = NULL;
         self->drawGroup = 0;
     }
@@ -472,22 +457,24 @@ static void mario_jump_target_sink(Actor *self)
 
     target = self->target;
     self->dh += 0x26;
+
     if (self->dh < 0)
     {
         self->pos.z += self->dh;
         if (target->baseZ == target->pos.z)
             target->pos.z = target->baseZ + self->dh;
+
         return;
     }
 
     HERO_GO_HOME(self, 0x100);
-
     self->state = mario_jump_target_return;
 }
 
 static void mario_jump_target_return(Actor *self)
 {
     path_step(self);
+
     if (self->arrived)
     {
         self->state = NULL;

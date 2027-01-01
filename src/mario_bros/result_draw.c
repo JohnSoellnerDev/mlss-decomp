@@ -48,6 +48,7 @@ void mb_draw_stage_title(u16 age, s32 x, s32 y)
 
     if (gMbGameKind == GAME_BATTLE)
         word = 1;
+
     for (i = 0; i < 5; i++)
     {
         sprite.x = x;
@@ -76,6 +77,7 @@ void mb_draw_stage_title(u16 age, s32 x, s32 y)
         sprite.x = x;
         if (age > 24)
             sprite.tile = RESULT_TILE_DIGIT + title->tens;
+
         gMb.game->drawSprite(&sprite);
     }
 
@@ -83,6 +85,7 @@ void mb_draw_stage_title(u16 age, s32 x, s32 y)
     sprite.x = x;
     if (age > 24)
         sprite.tile = RESULT_TILE_DIGIT + title->ones;
+
     gMb.game->drawSprite(&sprite);
 }
 
@@ -122,8 +125,8 @@ void mb_result_init(void)
 
     if (gMb.game->result == NULL)
         gMb.game->result = mb_heap_alloc(&gMb.heap, sizeof(struct MbBattleResult));
-    result = gMb.game->result;
 
+    result = gMb.game->result;
     winner = 0;
     while (gMb.game->winners != gFigureMaskTable[winner])
         winner++;
@@ -131,8 +134,8 @@ void mb_result_init(void)
     result->winner = winner;
     result->flashTimer = 0;
     result->flashFrame = 0;
-
     n = 0x800;
+
     for (i = 0; i < 7; i++)
     {
         result->unused16[i] = n;
@@ -175,6 +178,7 @@ void mb_result_flash_coins(void)
         if (gMb.players[winner]->coins >= METER_COINS)
         {
             map = gMeterTilemaps[winner];
+
             timer++;
             if (timer > 4)
             {
@@ -186,7 +190,6 @@ void mb_result_flash_coins(void)
 
             result->flashTimer = timer;
             result->flashFrame = frame;
-
             for (i = 0; i < METER_COINS; i++)
                 *map++ = gCoinFlashTiles[frame][i];
         }
@@ -206,6 +209,7 @@ void mb_result_draw_winner(s32 x, s32 y)
     sprite.palette = winner;
     sprite.priority = 0;
     sprite.objMode = 0;
+
     sprite.shape = OAM_SHAPE_SQUARE;
     sprite.size = 1;
     sprite.x = x;
@@ -220,6 +224,7 @@ void mb_result_draw_winner(s32 x, s32 y)
     sprite.palette = winner;
     sprite.shape = OAM_SHAPE_SQUARE;
     sprite.size = 1;
+
     x = numberX + 20;
     sprite.x = x;
     sprite.tile = 0x164;
@@ -233,6 +238,7 @@ void mb_result_draw_winner(s32 x, s32 y)
     sprite.size = 0;
     sprite.tile = 0x223;
     gMb.game->drawSprite(&sprite);
+
     sprite.x += 8;
     sprite.tile = 0x1AA;
     gMb.game->drawSprite(&sprite);
@@ -274,6 +280,7 @@ void mb_draw_face(s32 x, s32 y, u8 face, s32 palette, u8 affineMode)
         sprite.tile = RESULT_TILE_TEAR_3;
         sprite.size = 0;
         mb_sprite_add_affine(&sprite, affineMode, 0);
+
         sprite.x = x + 18;
         sprite.y = y + 31;
         sprite.tile = RESULT_TILE_TEAR_2;
@@ -304,20 +311,25 @@ void mb_result_scroll_home(void)
         if (y1 < 0)
             y1 = 0;
     }
+
     gMb.scroll[1].y = y1;
+
     if (y2 != 0)
     {
         y2 -= 2;
         if (y2 < 0)
             y2 = 0;
     }
+
     gMb.scroll[2].y = y2;
+
     if (y3 != 0)
     {
         y3 -= 4;
         if (y3 < 0)
             y3 = 0;
     }
+
     gMb.scroll[3].y = y3;
 }
 
@@ -334,6 +346,7 @@ void mb_draw_framed_number(s32 x, s32 y)
     sprite.tile = RESULT_TILE_CORNER_TOP;
     sprite.priority = 0;
     sprite.objMode = 0;
+
     sprite.shape = OAM_SHAPE_SQUARE;
     sprite.size = 0;
     gMb.game->drawSprite(&sprite);
@@ -346,6 +359,7 @@ void mb_draw_framed_number(s32 x, s32 y)
     sprite.hFlip = true;
     sprite.tile = RESULT_TILE_CORNER_TOP;
     gMb.game->drawSprite(&sprite);
+
     sprite.y = y + 8;
     sprite.tile = RESULT_TILE_CORNER_BOTTOM;
     gMb.game->drawSprite(&sprite);
@@ -379,6 +393,7 @@ void mb_draw_box(u16 *map, u8 columns, u8 rows, u8 palette)
     map = line + 32;
     line = map;
     *map = 0xA4 | TILEMAP_PALETTE(palette);
+
     for (i = 0; i < rows; i++)
     {
         *map++ = 0x7F | TILEMAP_PALETTE(palette);
@@ -456,6 +471,7 @@ void mb_result_draw_press_start(s32 x)
     }
 
     x += 8;
+
     for (; i < 10; i++)
     {
         sprite.x = x;
@@ -543,6 +559,7 @@ void mb_draw_burst(s32 x, s32 y)
     sprite.shape = OAM_SHAPE_TALL;
     sprite.hFlip = false;
     sprite.vFlip = false;
+
     sprite.x = x;
     sprite.y = y;
     sprite.tile = RESULT_TILE_BURST_LEFT_TOP;
@@ -557,6 +574,7 @@ void mb_draw_burst(s32 x, s32 y)
     sprite.y = y;
     sprite.tile = RESULT_TILE_BURST_LEFT_BOTTOM;
     gMb.game->drawSprite(&sprite);
+
     sprite.y = y + 16;
     sprite.tile = RESULT_TILE_BURST_LEFT_TOP;
     gMb.game->drawSprite(&sprite);
@@ -597,6 +615,7 @@ void mb_draw_burst(s32 x, s32 y)
     sprite.x = x + 8;
     sprite.y = y + 8;
     sprite.tile = RESULT_TILE_BURST_INSIDE;
+
     gMb.game->drawSprite(&sprite);
     sprite.x = x + 16;
     sprite.y = y + 8;
@@ -608,6 +627,7 @@ void mb_draw_burst(s32 x, s32 y)
     sprite.x = x + 8;
     sprite.y = y + 16;
     gMb.game->drawSprite(&sprite);
+
     sprite.x = x + 16;
     sprite.y = y + 16;
     gMb.game->drawSprite(&sprite);
@@ -627,6 +647,7 @@ void mb_draw_face_number(s32 x, s32 y, u8 player)
     sprite.objMode = 0;
     sprite.x = x;
     sprite.y = y;
+
     sprite.shape = OAM_SHAPE_TALL;
     sprite.size = 0;
     sprite.palette = 11;
@@ -683,6 +704,7 @@ void mb_draw_wins(s32 x, s32 y, u8 view, u8 player)
         sprite.x += 8;
         sprite.tile = RESULT_TILE_SLASH;
         gMb.game->drawSprite(&sprite);
+
         sprite.x += 8;
         sprite.tile = RESULT_TILE_DIGIT + BATTLE_WINS_MAX;
         gMb.game->drawSprite(&sprite);
@@ -734,6 +756,7 @@ void mb_result_draw_table(s32 x, u8 view)
             u8 palette;
 
             timer = result->frameTimers[i];
+
             frame = result->frames[i];
             timer++;
             if (timer >= (faces[i] != FACE_SMILE ? gLoserFaceDurations : gWinnerFaceDurations)[frame])
@@ -776,7 +799,6 @@ void mb_result_draw_table(s32 x, u8 view)
             if (view == RESULT_VIEW_CHAMPION && faces[i] == FACE_HIDDEN)
                 palette = 15;
             mb_draw_face(x + gResultPlayerX[gMb.game->playerMax][i] + 4, y + 36, face, palette, 0);
-
             result->frameTimers[i] = timer;
             result->frames[i] = frame;
         }
@@ -835,7 +857,6 @@ void mb_result_draw_table(s32 x, u8 view)
                 sprite.tile = gYouLoseTiles[j];
                 gMb.game->drawSprite(&sprite);
                 sprite.x += 16;
-
                 if (j == 1)
                     sprite.x += 6;
             }
@@ -849,7 +870,6 @@ void mb_result_draw_table(s32 x, u8 view)
                 sprite.tile = gYouWinTiles[j];
                 gMb.game->drawSprite(&sprite);
                 sprite.x += 16;
-
                 if (j == 1)
                     sprite.x += 6;
             }
@@ -865,6 +885,7 @@ void mb_result_draw_table(s32 x, u8 view)
         if (!(gMb.game->winners >> gMb.game->localPlayer & 1))
         {
             sprite.x = x + gResultPlayerX[gMb.game->playerMax][gMb.game->localPlayer] - 21;
+
             if (sprite.x < 0)
                 sprite.x = 0;
             else if (sprite.x > 156)
@@ -881,6 +902,7 @@ void mb_result_draw_table(s32 x, u8 view)
             sprite.x += 12;
             sprite.tile = gILostTiles[1];
             gMb.game->drawSprite(&sprite);
+
             sprite.x += 16;
             sprite.tile = gILostTiles[2];
             gMb.game->drawSprite(&sprite);
@@ -893,6 +915,7 @@ void mb_result_draw_table(s32 x, u8 view)
             sprite.size = 0;
             sprite.tile = gILostTiles[4];
             gMb.game->drawSprite(&sprite);
+
             sprite.x += 8;
             sprite.tile = gILostTiles[5];
             gMb.game->drawSprite(&sprite);
@@ -913,8 +936,8 @@ void mb_result_draw_table(s32 x, u8 view)
 
             result->championTimer = step;
             sprite.palette = gIWonPalettes[step];
-
             sprite.x = x + gResultPlayerX[gMb.game->playerMax][gMb.game->localPlayer] - 14;
+
             if (sprite.x < 0)
                 sprite.x = 0;
             else if (sprite.x > 174)
@@ -926,21 +949,24 @@ void mb_result_draw_table(s32 x, u8 view)
             gMb.game->drawSprite(&sprite);
             sprite.x += 14;
             sprite.tile = gIWonTiles[1];
+
             gMb.game->drawSprite(&sprite);
             sprite.x += 8;
             sprite.tile = gIWonTiles[2];
             gMb.game->drawSprite(&sprite);
-            sprite.x += 7;
 
+            sprite.x += 7;
             sprite.shape = OAM_SHAPE_SQUARE;
             sprite.size = 1;
             sprite.tile = gIWonTiles[3];
             gMb.game->drawSprite(&sprite);
+
             sprite.x += 16;
             sprite.shape = OAM_SHAPE_TALL;
             sprite.size = 0;
             sprite.tile = gIWonTiles[4];
             gMb.game->drawSprite(&sprite);
+
             sprite.x += 13;
             sprite.tile = gIWonTiles[5];
             gMb.game->drawSprite(&sprite);
@@ -953,6 +979,7 @@ void mb_result_draw_table(s32 x, u8 view)
         timer++;
         if (timer > 20)
             timer = 0;
+
         for (i = 0; i <= gMb.game->playerMax; i++)
         {
             if ((gMb.game->winners >> i & 1) && timer < 10)
@@ -970,6 +997,7 @@ void mb_result_draw_table(s32 x, u8 view)
         sprite.size = 0;
         sprite.palette = 6;
         sprite.tile = RESULT_TILE_CORNER_TOP;
+
         gMb.game->drawSprite(&sprite);
         sprite.y = y + 8;
         sprite.tile = RESULT_TILE_CORNER_BOTTOM;
@@ -980,6 +1008,7 @@ void mb_result_draw_table(s32 x, u8 view)
         sprite.hFlip = true;
         sprite.tile = RESULT_TILE_CORNER_TOP;
         gMb.game->drawSprite(&sprite);
+
         sprite.y = y + 8;
         sprite.tile = RESULT_TILE_CORNER_BOTTOM;
         gMb.game->drawSprite(&sprite);

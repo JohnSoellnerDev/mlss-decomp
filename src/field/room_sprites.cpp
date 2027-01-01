@@ -94,6 +94,7 @@ void RoomTriggerTask::run()
             {
             case FADE_OUT:
                 gSys.palMask &= ~((room->fadedObjPalettes << 16) | room->fadedBgPalettes);
+
             /* fallthrough */
             case FADE_IN:
                 room->fadedObjPalettes = 0;
@@ -160,9 +161,9 @@ void RoomTriggerTask::run()
                 zone = bro->find_zone(room->zoneTable);
                 if (room->flying)
                     bro->zOffset = zOffset;
-
                 if (zone == NULL)
                     zone = room->shots[0]->find_zone(room->zoneTable);
+
                 if (zone != NULL)
                 {
                     u32 type = zone->trigger & 3;
@@ -214,6 +215,7 @@ void RoomTriggerTask::run()
             BroButtonState *button = bro->button;
 
             i = 0;
+
             while (1)
             {
                 if (bro->contactIndex != -1)
@@ -225,6 +227,7 @@ void RoomTriggerTask::run()
                     case FIELD_OBJ_BRO:
                         if (room->joinsOnTouch)
                             break;
+
                         /* fallthrough */
 
                     case FIELD_OBJ_CHAR:
@@ -242,6 +245,7 @@ void RoomTriggerTask::run()
                             room->start_obj_script(bro, touched);
                             i = 2;
                         }
+
                         break;
 
                     case FIELD_OBJ_BOARD:
@@ -259,6 +263,7 @@ void RoomTriggerTask::run()
                             room->start_obj_script(bro, touched);
                             i = 2;
                         }
+
                         break;
 
                     case FIELD_OBJ_BLOCK:
@@ -269,9 +274,9 @@ void RoomTriggerTask::run()
                             break;
                         if (!bro->meetsBlocks)
                             break;
-
                         if (bro->objContact & OBJ_ABOVE)
                             block->start_bump();
+
                         if (block->fromMap)
                         {
                             if (block->hitsLeft <= 0)
@@ -297,6 +302,7 @@ void RoomTriggerTask::run()
                         {
                             room->start_obj_script(bro, touched);
                         }
+
                         break;
                     }
 
@@ -351,11 +357,12 @@ void RoomTriggerTask::run()
                         notLeader = 0;
                         if (!room->together)
                             notLeader = (u32) - (bro->index ^ room->leader) >> 31; /* not the leader */
+
                         room->meet_enemy(start, bro, (Enemy *)touched, notLeader);
                         room->front->speedX = room->front->speedY = 0;
-
                         if (room->back != NULL)
                             room->back->speedX = room->back->speedY = 0;
+
                         bro->contactIndex = -1;
                         return;
 
@@ -401,6 +408,7 @@ void RoomTriggerTask::run()
 
     /* (meant are prevScrollX and prevScrollY) */
     room->prevScrollX = room->prevScrollX = room->scrollX;
+
     entries = room->entries;
     remaining = room->entryCount;
     for (; remaining != 0; remaining--, entries++)
@@ -512,7 +520,6 @@ void RoomSpriteTask::run()
                 for (nodesBefore = gHammerHeadNodes[rowStart + hammerBro->dir]; nodesBefore != 0;
                      nodesBefore--)
                     node = node->next;
-
                 node->key = target->sprite->oamNodes->key - 1;
             }
         }
@@ -520,6 +527,7 @@ void RoomSpriteTask::run()
 
     ObjListHead *head = &gObjLists;
     OamNode *list = head->oamCur;
+
     FieldObj **entry = room->entries;
     for (s32 i = 0; i < room->entryCount; i++, entry++)
     {
@@ -528,10 +536,8 @@ void RoomSpriteTask::run()
     }
 
     head->oamCur = list;
-
     gSortOamNodes(gObjLists.oamNodes, gObjLists.oamNodes + (OAM_NODE_COUNT - 1));
     oam = gWriteOamNodes(gObjLists.oamNodes, oam);
-
     gSys.oamCur = oam;
 }
 
@@ -582,7 +588,6 @@ static u16 *room_draw_button(Task *task, u16 *oam, s32 broIndex, u32 small)
         tileAttr = tile | BUTTON_PALETTE;
 
     oam[2] = tileAttr;
-
     oam += 4;
     oam[0] = OAM_Y(y - (small * 2 - 16)) | affine;
     oam[1] = OAM_X(x + small * 2) | OAM_SIZE(1);
@@ -628,34 +633,49 @@ MapTile *FieldMap::map_tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, 
         case BLOCK_BACK_HALF:
             if (cellY >= ONE_CELL / 2)
                 outside = true;
+
             break;
+
         case BLOCK_FRONT_HALF:
             if (cellY < ONE_CELL / 2)
                 outside = true;
+
             break;
+
         case BLOCK_RIGHT_HALF:
             if (cellX < ONE_CELL / 2)
                 outside = true;
+
             break;
+
         case BLOCK_LEFT_HALF:
             if (cellX >= ONE_CELL / 2)
                 outside = true;
+
             break;
+
         case BLOCK_BACK_RIGHT:
             if (cellX < cellY)
                 outside = true;
+
             break;
+
         case BLOCK_FRONT_RIGHT:
             if (cellX < 15 * ONE_PIXEL - cellY)
                 outside = true;
+
             break;
+
         case BLOCK_BACK_LEFT:
             if (cellX > 15 * ONE_PIXEL - cellY)
                 outside = true;
+
             break;
+
         case BLOCK_FRONT_LEFT:
             if (cellX > cellY)
                 outside = true;
+
             break;
         }
 

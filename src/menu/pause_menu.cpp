@@ -101,10 +101,10 @@ PauseMenu::PauseMenu(u32 prio, const char *tag, u32 mode, s32 b, u32 flag) : Tas
     Task *child;
 
     this->mode = mode;
-
     keys = &gSys.keys[1];
     savedKeyMask = gSys.keyMask;
     gSys.keyMask = KEYS_ALL;
+
     savedKeyDelay = keys->delay;
     savedKeyInterval = keys->interval;
     keys->delay = 10;
@@ -137,8 +137,8 @@ PauseMenu::~PauseMenu()
 
     if (test_flag(gGameVars->roomFlags, NULL, FLAG_MAP) && mode == PAUSE_MODE_PLAYER)
         delete mapPicture;
-    delete script;
 
+    delete script;
     sprites_free();
 
     for (j = 1; j >= 0; j--)
@@ -170,7 +170,6 @@ void PauseMenu::run()
         textMap = new (1, "MMSB", 1) u16[BG_MAP_SIZE / sizeof(u16)];
         lineTable = new (1, "MRST", 1) u8[SCREEN_HEIGHT * sizeof(u16)];
         gCircleWindowLines = gCircleWindowNext = lineTable;
-
         s32 i;
 
         for (i = 0; i < SCREEN_HEIGHT; i++)
@@ -341,6 +340,7 @@ void PauseMenu::run()
                         {
                             if (fonts[font] == NULL)
                                 continue;
+
                             c = *text++;
                         }
 
@@ -356,6 +356,7 @@ void PauseMenu::run()
                         u8 *dst;
 
                         labelWidth[n] = ((labelWidth[n] + 7) & ~7) + 8;
+
                         /* the tiles start at the next 0x20 boundary of the block */
                         labelGfx[n] = new (1, "MMPP", 1) u8[labelWidth[n] * 8 + 32];
                         dst = (u8 *)(((u32)labelGfx[n] + 31) & ~31);
@@ -363,6 +364,7 @@ void PauseMenu::run()
                         if (n != 0)
                         {
                             u16 layout = read_var(VAR_MAP_GOAL);
+
                             text = area_name(gMapPlaces[layout].text);
                         }
 
@@ -393,6 +395,7 @@ void PauseMenu::run()
                     labelY[1] = gMapPlaces[read_var(VAR_MAP_GOAL)].y + 4;
                     if (labelY[1] + 12 >= SCREEN_HEIGHT)
                         labelY[1] = gMapPlaces[read_var(VAR_MAP_GOAL)].y - 4;
+
                     if (labelY[1] - labelY[0] > -12 && labelY[1] - labelY[0] < 12)
                     {
                         if (labelY[0] < SCREEN_HEIGHT / 2)
@@ -424,10 +427,8 @@ void PauseMenu::run()
             marks[i] = NULL;
 
         mark = NULL;
-
         for (s32 i = 0; i < 4; i++)
             starPieces[i] = NULL;
-
         for (s32 i = 0; i < 7; i++)
             neonEggs[i] = NULL;
 
@@ -443,6 +444,7 @@ void PauseMenu::run()
     case PAUSE_UNPACK_SPRITES:
         gUnpackTask = NULL;
         gSys.palMask = 0;
+
         packed = menu_gfx_get(MENU_GFX_SPRITES, NULL);
         gfxSize = read_packed_length(packed);
         work = heap_alloc_block(1, gfxSize, "WORK");
@@ -479,12 +481,13 @@ void PauseMenu::run()
         textHeap = this->script->init_text(0, 15, VRAM + 2 * BG_CHAR_SIZE, 600 * TILE_SIZE_4BPP, textMap, 0,
                                            896 * TILE_SIZE_4BPP, 15, 0);
         redraw = PAUSE_REDRAW_ALLOC;
-
         texts_redraw();
+
         if (!test_flag(gGameVars->roomFlags, NULL, FLAG_MAP) || mode != PAUSE_MODE_PLAYER)
             state = PAUSE_UNPACK_TILES;
         else
             state = PAUSE_LOAD_MAP_PICTURE;
+
         break;
     }
 
@@ -581,7 +584,6 @@ void PauseMenu::run()
         REG_BUF_WIN0V = WIN_RANGE(144, SCREEN_HEIGHT);
         REG_BUF_WININ = WIN_ALL_LAYERS;
         REG_BUF_WINOUT = WIN_OTHER(WIN_BG_ALL | WIN_OBJ);
-
         REG_BUF_BLDCNT = BLDCNT_TGT1_BG0 | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_BG1 | BLDCNT_TGT2_BG2 |
                          BLDCNT_TGT2_BG3 | BLDCNT_TGT2_OBJ;
         REG_BUF_BLDALPHA = (blendHi << 8) | blendLo;
@@ -611,6 +613,7 @@ void PauseMenu::run()
             this->script->start(gPauseMenuScripts[mode].before);
             state = PAUSE_RUN_SCRIPT;
         }
+
         break;
 
     case PAUSE_SHOW_TITLE:
@@ -633,20 +636,22 @@ void PauseMenu::run()
             REG_BUF_WININ = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ;
             REG_BUF_WINOUT = WIN_BG_ALL | WIN_OBJ;
             transition_step();
-
             state = PAUSE_OPEN;
         }
+
         break;
 
     case PAUSE_FADE_IN:
         if (busy != PAGE_FADE_RUNS)
             fade_in();
+
         state = PAUSE_WAIT_FADE_IN;
         break;
 
     case PAUSE_WAIT_FADE_IN:
         if (!fade_busy())
             state = PAUSE_OPEN;
+
         break;
 
     case PAUSE_OPEN:
@@ -658,6 +663,7 @@ void PauseMenu::run()
             state = PAUSE_FADE_OUT;
             break;
         }
+
         break;
 
     case PAUSE_RUN_SCRIPT:
@@ -666,6 +672,7 @@ void PauseMenu::run()
             state = PAUSE_SHOW_TITLE;
             this->script->start(gPauseMenuScripts[mode].script);
         }
+
         break;
 
     case PAUSE_FADE_OUT:
@@ -691,6 +698,7 @@ void PauseMenu::run()
             delete this;
             room->resume();
         }
+
         break;
     }
 }
@@ -739,6 +747,7 @@ u8 PauseMenu::input()
     case PAUSE_PAGE_OVERVIEW:
         if (overview_input() == PAUSE_LEAVE)
             return PAUSE_LEAVE;
+
         break;
 
     case PAUSE_PAGE_ITEMS:
@@ -766,7 +775,6 @@ u8 PauseMenu::input()
                 gearSwap = 2;
                 redraw = PAUSE_REDRAW_TEXTS;
                 redrawStep = 1;
-
                 play_sound(SE_ITEM_USED, -1);
             }
         }
@@ -779,6 +787,7 @@ u8 PauseMenu::input()
         {
             gear_input();
         }
+
         break;
 
     case PAUSE_PAGE_STATUS:
@@ -836,7 +845,6 @@ u8 PauseMenu::overview_input()
         {
             fader->fade_start(PALETTE_FADE_OUT, RGB_BLACK, 8, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
             busy = PAGE_FADE_RUNS;
-
             page = PAUSE_SLIDE_ITEMS;
             MEM_COPY(pageMaps[0], BG_VRAM + 0 * BG_MAP_SIZE + vramEnd, BG_MAP_SIZE);
             MEM_COPY(pageMaps[1], BG_VRAM + 1 * BG_MAP_SIZE + vramEnd, BG_MAP_SIZE);
@@ -846,8 +854,8 @@ u8 PauseMenu::overview_input()
                 DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON | DISPCNT_BG3_ON | (DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
             REG_BUF_WININ = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ;
             transActive = 1;
-            layers->state = SLIDE_TO_PAGE;
 
+            layers->state = SLIDE_TO_PAGE;
             layers[1].mapBase = vramEnd;
             layers[1].state = LAYER_LEAVES;
             layers[1].target = -136;
@@ -865,11 +873,11 @@ u8 PauseMenu::overview_input()
             layers[2].on = 0;
 
             redraw = PAUSE_REDRAW_ALLOC;
-
             slideSpeed = 1;
             slidePhase = 0;
             sprite_set_anim(title, row + 1, 0, NULL, 0);
             title->hold = 1;
+
             play_sound(SE_MENU_CONFIRM, -1);
             slideMax = title->y;
             slideStep = (title->y + 16) / 16;
@@ -879,7 +887,6 @@ u8 PauseMenu::overview_input()
         {
             fader->fade_start(PALETTE_FADE_OUT, RGB_BLACK, 8, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
             busy = PAGE_FADE_RUNS;
-
             page = PAUSE_SLIDE_GEAR;
             MEM_COPY(pageMaps[7], BG_VRAM + 0 * BG_MAP_SIZE + vramEnd, BG_MAP_SIZE);
             MEM_COPY(pageMaps[8], BG_VRAM + 1 * BG_MAP_SIZE + vramEnd, BG_MAP_SIZE);
@@ -894,8 +901,8 @@ u8 PauseMenu::overview_input()
                 DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON | DISPCNT_BG3_ON | (DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
             REG_BUF_WININ = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ;
             transActive = 1;
-            layers->state = SLIDE_TO_PAGE;
 
+            layers->state = SLIDE_TO_PAGE;
             layers[1].mapBase = bgBase[gearBro + 3];
             layers[1].state = LAYER_LEAVES;
             layers[1].target = -136;
@@ -913,11 +920,11 @@ u8 PauseMenu::overview_input()
             layers[2].on = 0;
 
             redraw = PAUSE_REDRAW_ALLOC;
-
             slideSpeed = 1;
             slidePhase = 0;
             sprite_set_anim(title, row + 1, 0, NULL, 0);
             title->hold = 1;
+
             play_sound(SE_MENU_CONFIRM, -1);
             slideMax = title->y;
             slideStep = (title->y + 16) / 16;
@@ -927,7 +934,6 @@ u8 PauseMenu::overview_input()
         {
             fader->fade_start(PALETTE_FADE_OUT, RGB_BLACK, 8, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
             busy = PAGE_FADE_RUNS;
-
             page = PAUSE_SLIDE_STATUS;
             MEM_COPY(pageMaps[3], BG_VRAM + 0 * BG_MAP_SIZE + vramEnd, BG_MAP_SIZE);
             MEM_COPY(pageMaps[4], BG_VRAM + 1 * BG_MAP_SIZE + vramEnd, BG_MAP_SIZE);
@@ -942,8 +948,8 @@ u8 PauseMenu::overview_input()
                 DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON | DISPCNT_BG3_ON | (DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
             REG_BUF_WININ = WIN_BG0 | WIN_BG3 | WIN_OBJ;
             transActive = 1;
-            layers->state = SLIDE_TO_PAGE;
 
+            layers->state = SLIDE_TO_PAGE;
             layers[1].mapBase = bgBase[statusBro * 2 + 4];
             layers[1].state = LAYER_LEAVES;
             layers[1].target = -120;
@@ -961,11 +967,11 @@ u8 PauseMenu::overview_input()
             layers[2].on = 0;
 
             redraw = PAUSE_REDRAW_ALLOC;
-
             slideSpeed = 1;
             slidePhase = 0;
             sprite_set_anim(title, row + 1, 0, NULL, 0);
             title->hold = 1;
+
             play_sound(SE_MENU_CONFIRM, -1);
             slideMax = title->y;
             slideStep = (title->y + 16) / 16;
@@ -975,11 +981,10 @@ u8 PauseMenu::overview_input()
         {
             fader->fade_start(PALETTE_FADE_OUT, RGB_BLACK, 8, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
             busy = PAGE_FADE_RUNS;
-
             page = PAUSE_SLIDE_MAP;
-
             dma_copy_or_queue(mapPicture->tileBuf, BG_TILES(2, 0), 768 * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
             dma_copy_or_queue(mapPicture->bgBuf, BG_MAP(28), 3 * BG_MAP_SIZE, 32, DMA_NEXT_VBLANK);
+
             if (labelGfx[0] != NULL)
             {
                 cpu_fast_set((void *)(((u32)labelGfx[0] + 31) & ~31), (void *)(VRAM_END - labelWidth[0] * 8),
@@ -995,8 +1000,8 @@ u8 PauseMenu::overview_input()
             dispcnt =
                 DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON | DISPCNT_BG3_ON | (DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
             transActive = 1;
-            layers->state = SLIDE_TO_PAGE;
 
+            layers->state = SLIDE_TO_PAGE;
             layers[1].mapBase = VRAM_OFFSET(BG_MAP(30)) + 24 * 64;
             layers[1].state = LAYER_LEAVES;
             layers[1].target = -120;
@@ -1025,11 +1030,11 @@ u8 PauseMenu::overview_input()
             }
 
             REG_BUF_WININ = WIN_BG3 | WIN_OBJ;
-
             slideSpeed = 1;
             slidePhase = 0;
             sprite_set_anim(title, row + 1, 0, NULL, 0);
             title->hold = 1;
+
             play_sound(SE_MENU_CONFIRM, -1);
             slideMax = title->y;
             slideStep = (title->y + 16) / 16;
@@ -1084,7 +1089,6 @@ u8 PauseMenu::items_input()
 
             item_apply(items[itemPick[itemList] & 0x7F], target, reelStat);
             target = 0;
-
             itemCount[itemList] = item_list_fill(items, ITEM_ANYWHERE, BAG_ITEMS);
 
             /* After an item was used the list has been filled again: puts the cursor on an item that is still
@@ -1102,9 +1106,11 @@ u8 PauseMenu::items_input()
             else
             {
                 itemPick[itemList] &= ~ITEM_CHOSEN;
+
                 if (itemCount[itemList] - 1 < itemPick[itemList])
                 {
                     itemPick[itemList] = itemCount[itemList] - 1;
+
                     if (itemCount[itemList] - 1 <= 5 && itemPick[itemList] < itemRow[itemList])
                     {
                         itemRow[itemList] = itemPick[itemList];
@@ -1113,16 +1119,15 @@ u8 PauseMenu::items_input()
             }
 
             sprite_set_anim(cursor, 0, 0, NULL, 0);
-
             if (itemCount[itemList] != 0)
                 sprite_turn_on(cursor);
+
             cursor->x = 78;
             cursor->y = itemRow[itemList] * 11 + 12;
 
             play_sound(SE_ITEM_USED, -1);
             redraw = PAUSE_REDRAW_TEXTS;
             redrawStep = 1;
-
             reelMode = STAT_REEL_STOPPED;
             reelTimer = 0;
         }
@@ -1260,9 +1265,11 @@ u8 PauseMenu::items_input()
                         else
                         {
                             itemPick[itemList] &= ~ITEM_CHOSEN;
+
                             if (itemCount[itemList] - 1 < itemPick[itemList])
                             {
                                 itemPick[itemList] = itemCount[itemList] - 1;
+
                                 if (itemCount[itemList] - 1 <= 5 && itemPick[itemList] < itemRow[itemList])
                                 {
                                     itemRow[itemList] = itemPick[itemList];
@@ -1271,6 +1278,7 @@ u8 PauseMenu::items_input()
                         }
 
                         sprite_set_anim(cursor, 0, 0, NULL, 0);
+
                         /* Puts the cursor on the row of the item under it. */
                         cursor->x = 78;
                         cursor->y = itemRow[itemList] * 11 + 12;
@@ -1351,7 +1359,6 @@ u8 PauseMenu::items_input()
 
             redraw = PAUSE_REDRAW_TEXTS;
             redrawStep = 1;
-
             reelMode = STAT_REEL_ROLLS;
         }
         else
@@ -1410,7 +1417,6 @@ u8 PauseMenu::items_input()
 
                 redraw = PAUSE_REDRAW_TEXTS;
                 redrawStep = 1;
-
                 reelMode = STAT_REEL_ROLLS;
             }
             else
@@ -1475,7 +1481,6 @@ u8 PauseMenu::items_input()
                         fader->fade_start(PALETTE_FADE_OUT, RGB_BLACK, 8, ALL_PALETTES, ALL_PALETTES, NULL,
                                           NULL);
                         busy = PAGE_FADE_RUNS;
-
                         if (itemList == BAG_KEY_ITEMS)
                             sprite_turn_off(item);
 
@@ -1484,8 +1489,8 @@ u8 PauseMenu::items_input()
                                   (DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
                         transActive = 1;
                         play_sound(SE_MENU_BACK, -1);
-                        layers->state = SLIDE_TO_OVERVIEW;
 
+                        layers->state = SLIDE_TO_OVERVIEW;
                         layers[1].mapBase = bgBase[1];
                         layers[1].state = LAYER_LEAVES;
                         layers[1].end = -128;
@@ -1513,13 +1518,13 @@ u8 PauseMenu::items_input()
                     {
                         if (itemList == BAG_KEY_ITEMS)
                             sprite_turn_off(item);
+
                         if (itemList == BAG_ITEMS)
                             itemList = BAG_BEANS;
                         else
                             itemList--;
 
                         /* Another list is shown. */
-
                         if (itemCount[itemList] == 0)
                             sprite_turn_off(cursor);
                         else
@@ -1549,20 +1554,19 @@ u8 PauseMenu::items_input()
 
                         redraw = PAUSE_REDRAW_TEXTS;
                         redrawStep = 1;
-
                         reelMode = STAT_REEL_ROLLS;
                     }
                     else if (keys->pressed & R_BUTTON)
                     {
                         if (itemList == BAG_KEY_ITEMS)
                             sprite_turn_off(item);
+
                         if (itemList == BAG_BEANS)
                             itemList = 0;
                         else
                             itemList++;
 
                         /* Another list is shown. */
-
                         if (itemCount[itemList] == 0)
                             sprite_turn_off(cursor);
                         else
@@ -1592,7 +1596,6 @@ u8 PauseMenu::items_input()
 
                         redraw = PAUSE_REDRAW_TEXTS;
                         redrawStep = 1;
-
                         reelMode = STAT_REEL_ROLLS;
                     }
                 }
@@ -1613,16 +1616,17 @@ u8 PauseMenu::gear_input()
 
     room = (Room *)parent;
     mode = gearState;
+
     if (mode != 0)
     {
         if (mode == PAUSE_BRO_LEAVES)
         {
             fader->fade_start(PALETTE_FADE_OUT, RGB_BLACK, 8, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
             busy = PAGE_FADE_RUNS;
-
             page = PAUSE_SLIDE_GEAR;
             dispcnt = DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON | DISPCNT_BG3_ON |
                       (DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
+
             REG_BUF_WIN0H = WIN_RANGE(0, 240);
             REG_BUF_WININ = WIN_BG0 | WIN_BG3 | WIN_OBJ;
             REG_BUF_WINOUT = WIN_BG_ALL | WIN_OBJ;
@@ -1630,7 +1634,6 @@ u8 PauseMenu::gear_input()
             play_sound(SE_MENU_BACK, -1);
 
             layers->state = SLIDE_TO_OVERVIEW;
-
             layers[1].mapBase = bgBase[1];
             layers[1].state = LAYER_LEAVES;
             layers[1].end = -136;
@@ -1648,7 +1651,6 @@ u8 PauseMenu::gear_input()
             layers[2].on = 1;
 
             redraw = PAUSE_REDRAW_FREE;
-
             set_irq_callback(IRQ_SLOT_VBLANK, NULL);
             DmaStop(0);
             slideSpeed = 1;
@@ -1690,7 +1692,6 @@ u8 PauseMenu::gear_input()
                 else if (cat = gearList & 0x7F, gear_equip(cat, tables[cat][gearCursor], gearBro, 1))
                 {
                     gearSwap = 1;
-
                     iconPath[0][0] = 100;
                     iconPath[0][1] = gearRow * 11 + 24;
                     iconPath[2][0] = 100;
@@ -1716,9 +1717,9 @@ u8 PauseMenu::gear_input()
                     44 - (test_flag(gGameVars->roomFlags, NULL, FLAG_BADGES) << 4) -
                     (test_flag(gGameVars->roomFlags, NULL, FLAG_ACCESSORIES) << 3) +
                     gearList * (0x20 - (test_flag(gGameVars->roomFlags, NULL, FLAG_ACCESSORIES) << 3));
+
                 redraw = PAUSE_REDRAW_TEXTS;
                 redrawStep = 1;
-
                 play_sound(SE_MENU_BACK, -1);
             }
             else if (keys->fired & DPAD_UP)
@@ -1774,7 +1775,6 @@ u8 PauseMenu::gear_input()
             REG_BUF_BG1CNT = (bgBase[5] >> 11) << 8 | 2;
             redraw = PAUSE_REDRAW_TEXTS;
             redrawStep = 1;
-
             play_sound(SE_MENU_MOVE, -1);
         }
         else if (keys->pressed & B_BUTTON)
@@ -1914,10 +1914,10 @@ u32 PauseMenu::status_input()
         {
             fader->fade_start(PALETTE_FADE_OUT, RGB_BLACK, 8, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
             busy = PAGE_FADE_RUNS;
-
             page = PAUSE_SLIDE_STATUS;
             dispcnt = DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON | DISPCNT_BG3_ON |
                       (DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
+
             REG_BUF_WIN0H = WIN_RANGE(0, 240);
             REG_BUF_WININ = WIN_BG0 | WIN_BG3 | WIN_OBJ;
             REG_BUF_WINOUT = WIN_BG_ALL | WIN_OBJ;
@@ -1925,7 +1925,6 @@ u32 PauseMenu::status_input()
             play_sound(SE_MENU_BACK, -1);
 
             layers->state = SLIDE_TO_OVERVIEW;
-
             layers[1].mapBase = bgBase[1];
             layers[1].state = LAYER_LEAVES;
             layers[1].end = -120;
@@ -1943,7 +1942,6 @@ u32 PauseMenu::status_input()
             layers[2].on = 1;
 
             redraw = PAUSE_REDRAW_FREE;
-
             set_irq_callback(IRQ_SLOT_VBLANK, NULL);
             DmaStop(0);
             slideSpeed = 1;
@@ -2047,7 +2045,6 @@ s32 PauseMenu::map_input()
 
         fader->fade_start(PALETTE_FADE_OUT, RGB_BLACK, 8, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
         busy = PAGE_FADE_RUNS;
-
         page = PAUSE_SLIDE_MAP;
 
         if (test_flag(gGameVars->roomFlags, NULL, FLAG_MAP_BG0))
@@ -2114,16 +2111,15 @@ void PauseMenu::create_sprites()
     room = (Room *)parent;
     obj_palettes_load(5, PALETTES_PAUSE_MENU, 0, 0, 0, &slotMask, -1);
     cursor = sprite_new(5, SPRITE_PAUSE_MENU, 1, -1, -1, -1, -1);
-
     sprite_set_anim(cursor, 0, -1, NULL, 0);
     sprite_turn_on(cursor);
+
     if (mode != PAUSE_MODE_PLAYER)
     {
         if (page == PAUSE_PAGE_OVERVIEW)
         {
             cursor->x = 24;
             cursor->y = row * 24 - (rowCount * 8 - 70);
-
             cursor->prio0 = 1;
             cursor->prio1 = 1;
             cursor->prio2 = 1;
@@ -2134,7 +2130,6 @@ void PauseMenu::create_sprites()
     {
         cursor->x = 24;
         cursor->y = row * 24 - (rowCount * 8 - 70);
-
         cursor->prio0 = 1;
         cursor->prio1 = 1;
         cursor->prio2 = 1;
@@ -2142,11 +2137,9 @@ void PauseMenu::create_sprites()
     }
 
     cursor->depth = MENU_SPRITE_DEPTH;
-
     cursor->affineSlot = 0;
     cursor->callAlways = 0;
     cursor->unpackNow = 0;
-
     title = sprite_new(5, SPRITE_PAUSE_MENU, 1, -1, -1, -1, -1);
 
     if (mode != PAUSE_MODE_PLAYER && page != PAUSE_PAGE_OVERVIEW)
@@ -2168,19 +2161,16 @@ void PauseMenu::create_sprites()
     }
 
     title->depth = MENU_SPRITE_DEPTH;
-
     title->prio0 = 1;
     title->prio1 = 1;
     title->prio2 = 1;
     title->prio3 = 1;
-
     title->affineSlot = 0;
     title->callAlways = 0;
     title->unpackNow = 0;
 
     badge = sprite_new(5, SPRITE_PAUSE_MENU, 1, -1, -1, -1, -1);
     sprite_set_anim(badge, 6, -1, NULL, 0);
-
     badge->x = 108;
     badge->y = 16;
     badge->depth = MENU_SPRITE_DEPTH;
@@ -2189,11 +2179,9 @@ void PauseMenu::create_sprites()
     badge->prio1 = 0;
     badge->prio2 = 0;
     badge->prio3 = 0;
-
     badge->affineSlot = 0;
     badge->callAlways = 0;
     badge->unpackNow = 0;
-
     badge->endMode = ANIM_VANISH;
 
     if (test_flag(gGameVars->roomFlags, NULL, FLAG_MAP) && mode == PAUSE_MODE_PLAYER && mapNames != NO_MAP)
@@ -2251,7 +2239,6 @@ void PauseMenu::create_sprites()
             marks[i]->prio1 = 0;
             marks[i]->prio2 = 0;
             marks[i]->prio3 = 0;
-
             marks[i]->affineSlot = 0;
             marks[i]->callAlways = 0;
             marks[i]->unpackNow = 0;
@@ -2272,6 +2259,7 @@ void PauseMenu::create_sprites()
                 {
                     starPieces[j] = sprite_new(7, SPRITE_MAP_STAR_PIECE, 1, -1, -1, -1, -1);
                     sprite_set_anim(starPieces[j], j, -1, NULL, 0);
+
                     if (j == 0 && (read_var(VAR_STAR_PIECES) & FIRST_PIECE_MOVED))
                     {
                         starPieces[j]->x = gMapPlaces[slot + (PLACE_FIRST_PIECE_MOVED - PLACE_STAR_PIECES)].x;
@@ -2287,9 +2275,7 @@ void PauseMenu::create_sprites()
                     starPieces[j]->prio1 = 1;
                     starPieces[j]->prio2 = 1;
                     starPieces[j]->prio3 = 1;
-
                     starPieces[j]->depth = MENU_SPRITE_DEPTH;
-
                     starPieces[j]->affineSlot = 0;
                     starPieces[j]->callAlways = 0;
                     starPieces[j]->unpackNow = 0;
@@ -2302,14 +2288,12 @@ void PauseMenu::create_sprites()
             sprite_set_anim(this->mark, 0, -1, NULL, 0);
             this->mark->x = gMapPlaces[read_var(VAR_MAP_GOAL)].x;
             this->mark->y = gMapPlaces[read_var(VAR_MAP_GOAL)].y;
-
             this->mark->prio0 = 1;
             this->mark->prio1 = 1;
             this->mark->prio2 = 1;
             this->mark->prio3 = 1;
 
             this->mark->depth = MENU_SPRITE_DEPTH;
-
             this->mark->affineSlot = 0;
             this->mark->callAlways = 0;
             this->mark->unpackNow = 0;
@@ -2337,9 +2321,7 @@ void PauseMenu::create_sprites()
                     neonEggs[j]->prio1 = 1;
                     neonEggs[j]->prio2 = 1;
                     neonEggs[j]->prio3 = 1;
-
                     neonEggs[j]->depth = MENU_SPRITE_DEPTH;
-
                     neonEggs[j]->affineSlot = 0;
                     neonEggs[j]->callAlways = 0;
                     neonEggs[j]->unpackNow = 0;
@@ -2363,7 +2345,6 @@ void PauseMenu::create_sprites()
     }
 
     sprite_set_anim(bro, 1, -1, NULL, 0);
-
     bro->x = 40;
     bro->y = 46;
     bro->depth = MENU_SPRITE_DEPTH;
@@ -2372,7 +2353,6 @@ void PauseMenu::create_sprites()
     bro->prio1 = 1;
     bro->prio2 = 1;
     bro->prio3 = 1;
-
     bro->affineSlot = 0;
     bro->callAlways = 0;
     bro->unpackNow = 0;
@@ -2381,7 +2361,6 @@ void PauseMenu::create_sprites()
     {
         item = sprite_new(7, gKeyItemTable[keyItems[itemPick[itemList]]].sprite, 1, -1, -1, -1, -1);
         sprite_set_anim(item, gKeyItemTable[keyItems[itemPick[itemList]]].anim, -1, NULL, 0);
-
         item->x = 200;
         item->y = 52;
         item->depth = MENU_SPRITE_DEPTH;
@@ -2390,7 +2369,6 @@ void PauseMenu::create_sprites()
         item->prio1 = 1;
         item->prio2 = 1;
         item->prio3 = 1;
-
         item->affineSlot = 0;
         item->callAlways = 0;
         item->unpackNow = 0;
@@ -2404,7 +2382,6 @@ void PauseMenu::create_sprites()
             bros[k] = sprite_new(5, SPRITE_MISSING_BRO, 1, -1, -1, -1, -1);
             sprite_set_anim(bros[k], k, -1, NULL, 0);
             sprite_turn_on(bros[k]);
-
             bros[k]->x = 204 - k * 96;
             bros[k]->y = 80;
             bros[k]->depth = MENU_SPRITE_DEPTH;
@@ -2413,7 +2390,6 @@ void PauseMenu::create_sprites()
             bros[k]->prio1 = 3;
             bros[k]->prio2 = 3;
             bros[k]->prio3 = 3;
-
             bros[k]->affineSlot = 0;
             bros[k]->callAlways = 0;
             bros[k]->unpackNow = 0;
@@ -2430,7 +2406,6 @@ void PauseMenu::create_sprites()
             bros[k]->x = 204 - k * 96;
             bros[k]->y = 80;
             bros[k]->depth = MENU_SPRITE_DEPTH;
-
             bros[k]->prio0 = 3;
             bros[k]->prio1 = 3;
             bros[k]->prio2 = 3;
@@ -2439,9 +2414,7 @@ void PauseMenu::create_sprites()
             bros[k]->affineSlot = 0;
             bros[k]->callAlways = 0;
             bros[k]->unpackNow = 0;
-
             bros[k]->hold = 1;
-
             bros[k]->endMode = ANIM_HOLD_LAST;
         }
     }
@@ -2449,11 +2422,9 @@ void PauseMenu::create_sprites()
     pageTitle = sprite_new(5, SPRITE_PAUSE_PAGE_TITLE, 1, -1, -1, -1, -1);
     sprite_set_anim(pageTitle, 0, -1, NULL, 0);
     sprite_turn_on(pageTitle);
-
     pageTitle->x = 120;
     pageTitle->y = 32;
     pageTitle->depth = MENU_SPRITE_DEPTH;
-
     pageTitle->prio0 = 0;
     pageTitle->prio1 = 0;
     pageTitle->prio2 = 0;
@@ -2462,9 +2433,9 @@ void PauseMenu::create_sprites()
     pageTitle->affineSlot = 0;
     pageTitle->callAlways = 0;
     pageTitle->unpackNow = 0;
-
     pageTitle->endMode = ANIM_HOLD_LAST;
     pageTitle->hold = 1;
+
     sprites_step_anims();
     sprites_draw();
     gSortOamNodes(gObjLists.oamNodes, gObjLists.oamNodes + (OAM_NODE_COUNT - 1));
@@ -2497,11 +2468,12 @@ u16 *PauseMenu::overview_draw(u16 *oam)
     else
     {
         time = DIV(frames, 60);
+
         for (i = 0; i <= 1; i++)
         {
             digitX = 172;
-            time /= 60;
 
+            time /= 60;
             value = MOD(time, i != 0 ? 99 : 60); /* BUG: 99 hours are shown as 0 (100 was meant) */
             if (DIV(value, 10) == 0)
             {
@@ -2519,14 +2491,15 @@ u16 *PauseMenu::overview_draw(u16 *oam)
     oam = draw_sprite(oam, 32, 0, 0, OAM_SHAPE_WIDE, 3, 352, 2, 4, 0, 0);
     oam = draw_sprite(oam, 192, 0, 0, OAM_SHAPE_SQUARE, 2, 388, 2, 4, 0, 0);
     oam = draw_sprite(oam, 176, 16, 0, OAM_SHAPE_SQUARE, 1, 384, 2, 4, 0, 0);
-
     oam = draw_sprite(oam, 114, 103, 0, OAM_SHAPE_SQUARE, 2, 404, 2, 4, 0, 0);
     oam = draw_sprite(oam, 114, 135, 0, OAM_SHAPE_WIDE, 1, 420, 2, 4, 0, 0);
+
     row = 0;
     for (item = 0; item < rowCount; item++, row++)
     {
         if (item == 0 && !test_flag(gGameVars->roomFlags, NULL, FLAG_MAP))
             row++;
+
         if (this->row != rowCount - (nextItem = item + 1))
         {
             oam = draw_sprite(oam, 8, rowCount * 16 + 32 - item * 24, 0, OAM_SHAPE_SQUARE, 2,
@@ -2549,11 +2522,9 @@ u16 *PauseMenu::overview_draw(u16 *oam)
         oam = draw_number_sprites(NUMBER_CENTERED, gParty->bros[bro].maxBp, oam, 192 - bro * 96, 108, 3, -1,
                                   -1);
         oam = draw_sprite(oam, 185 - bro * 96, 112, 0, OAM_SHAPE_SQUARE, 0, TILE_SLASH, 1, 0, 0, 0);
-
         oam =
             draw_sprite(oam, 188 - bro * 96, 44, 0, OAM_SHAPE_SQUARE, 2, tiles[bro] + 32, 3, pals[bro], 0, 0);
         oam = draw_sprite(oam, 188 - bro * 96, 76, 0, OAM_SHAPE_WIDE, 1, tiles[bro] + 48, 3, pals[bro], 0, 0);
-
         oam = draw_sprite(oam, 128 - bro * 96, 80, 0, OAM_SHAPE_WIDE, 2, TILE_HP, 2, 2, 0, 0);
         oam = draw_sprite(oam, 128 - bro * 96, 104, 0, OAM_SHAPE_WIDE, 2, TILE_BP, 2, 2, 0, 0);
     }
@@ -2588,6 +2559,7 @@ u16 *PauseMenu::items_draw(u16 *oam)
         idx = (itemPick[itemList] & 0x7F) - itemRow[itemList];
         if (idx < 0)
             idx = itemCount[itemList] + (itemPick[itemList] & 0x7F) - itemRow[itemList];
+
         for (slot = 0; slot < (itemCount[itemList] > 5 ? 6 : itemCount[itemList]); slot++)
         {
             u32 tile;
@@ -2610,12 +2582,14 @@ u16 *PauseMenu::items_draw(u16 *oam)
     }
 
     oam = draw_sprite(oam, 32, 4, 0, OAM_SHAPE_SQUARE, 2, itemList * 16 + 544, 1, 2, 0, 0);
+
     for (i = 0; i < 2; i++)
     {
         u8 mark = itemList + i + 1;
 
         if (mark > 2)
             mark -= 3;
+
         oam = draw_sprite(oam, 32 - i * 24, 48, 0, OAM_SHAPE_SQUARE, 1, mark * 4 + 592, 1, 2, 0, 0);
         oam = draw_sprite(oam, 32 - i * 24, 64, 0, OAM_SHAPE_SQUARE, 1, 338 - i * 4, 1, 0, 0, 0);
         oam = draw_sprite(oam, 24 - i * 24, 40, 0, OAM_SHAPE_SQUARE, 2, 112, 1, 0, 0, 0);
@@ -2672,7 +2646,6 @@ u16 *PauseMenu::items_draw(u16 *oam)
             oam = draw_number_sprites(NUMBER_FONT_1, gParty->bros[bro].maxHp, oam, 200 - bro * 112, 100, 3,
                                       -1, -1);
             oam = draw_sprite(oam, 194 - bro * 112, 108, 0, OAM_SHAPE_SQUARE, 0, TILE_SLASH, 1, 0, 0, 0);
-
             oam =
                 draw_number_sprites(NUMBER_RIGHT, gParty->bros[bro].bp, oam, 168 - bro * 112, 116, 3, -1, -1);
             oam = draw_number_sprites(NUMBER_FONT_1, gParty->bros[bro].maxBp, oam, 200 - bro * 112, 116, 3,
@@ -2766,6 +2739,7 @@ u16 *PauseMenu::gear_draw(u16 *oam)
             stat1 = gPantsTable[gParty->bros[gearBro].gear[WORN_PANTS]].stat1;
             stat2 = gPantsTable[gParty->bros[gearBro].gear[WORN_PANTS]].stat2;
         }
+
         break;
 
     case GEAR_BADGES:
@@ -2779,14 +2753,17 @@ u16 *PauseMenu::gear_draw(u16 *oam)
             stat1 = gBadgeTable[gParty->bros[gearBro].gear[WORN_BADGE]].stat1;
             stat2 = gBadgeTable[gParty->bros[gearBro].gear[WORN_BADGE]].stat2;
         }
+
         break;
 
     case GEAR_ACCESSORIES:
         stat1 = GEAR_STAT_NONE;
+
         if (gParty->bros[gearBro].gear[WORN_ACCESSORY] == GEAR_NONE)
             stat2 = GEAR_STAT_NONE;
         else
             stat2 = gAccessoryTable[gParty->bros[gearBro].gear[WORN_ACCESSORY]].stat;
+
         break;
     }
 
@@ -2976,7 +2953,6 @@ u16 *PauseMenu::status_draw(u16 *oam)
     oam = draw_number_sprites(NUMBER_CENTERED, gParty->bros[statusBro].maxHp, oam, 136, 44, 3, -1, -1);
     oam = draw_sprite(oam, 128, 50, 0, OAM_SHAPE_SQUARE, 0, TILE_SLASH, 1, 0, 0, 0);
     oam = draw_sprite(oam, 72, 40, 0, OAM_SHAPE_WIDE, 2, TILE_HP, 2, 2, 0, 0);
-
     oam = draw_number_sprites(NUMBER_CENTERED, gParty->bros[statusBro].bp, oam, 104, 64, 3, -1, -1);
     oam = draw_number_sprites(NUMBER_CENTERED, gParty->bros[statusBro].maxBp, oam, 136, 68, 3, -1, -1);
     oam = draw_sprite(oam, 128, 74, 0, OAM_SHAPE_SQUARE, 0, TILE_SLASH, 1, 0, 0, 0);
@@ -3044,6 +3020,7 @@ u16 *PauseMenu::map_draw_labels(u16 *oam)
 
             base = block != 0 ? 1024 - (labelWidth[0] >> 3) * 2 - (labelWidth[1] >> 3) * 2
                               : 1024 - (labelWidth[0] >> 3) * 2;
+
             for (row = 0; row < 2; row++)
             {
                 for (col = 0; col < labelWidth[block] >> 3; col++)
@@ -3095,6 +3072,7 @@ u32 PauseMenu::slider_step()
             layers->state = SLIDE_PAGE;
             result = SLIDE_AT_PAGE;
         }
+
         break;
 
     case SLIDE_TO_OVERVIEW:
@@ -3120,6 +3098,7 @@ u32 PauseMenu::slider_step()
             layers->state = SLIDE_OVERVIEW;
             result = SLIDE_AT_OVERVIEW;
         }
+
         break;
     }
 
@@ -3143,6 +3122,7 @@ u32 PauseMenu::layer_step(BgLayer *layer, u8 bg)
                  (layer->target > 0 && layer->pos < layer->target))
         {
             layer->pos += layer->step;
+
             if ((layer->target < 0 && layer->pos < layer->target) ||
                 (layer->target > 0 && layer->pos > layer->target))
             {
@@ -3153,6 +3133,7 @@ u32 PauseMenu::layer_step(BgLayer *layer, u8 bg)
         {
             layer->state = LAYER_CHANGES;
         }
+
         break;
 
     case LAYER_CHANGES:
@@ -3200,6 +3181,7 @@ u32 PauseMenu::layer_step(BgLayer *layer, u8 bg)
             layer->state = LAYER_RESTS;
             result = 1;
         }
+
         break;
     }
 
@@ -3219,7 +3201,6 @@ u16 *PauseMenu::draw_bro_levels(u16 *oam)
 
     for (i = 0; i < 2; i++)
         oam = draw_number_sprites(NUMBER_CENTERED, gParty->bros[i].level, oam, 168 - i * 96, 56, 2, -1, -1);
-
     return oam;
 }
 
@@ -3249,6 +3230,7 @@ static void circle_window_open(PauseMenu *menu)
     REG_BUF_WIN1V = WIN_RANGE(0, 0x59);
     REG_BUF_WININ = WIN_BG0 | WIN_BG3 | WIN_OBJ | WIN_OTHER(WIN_BG_ALL);
     REG_BUF_WINOUT = WIN_BG_ALL | WIN_OBJ | WIN_OTHER(WIN_BG_ALL | WIN_OBJ);
+
     menu->dispcnt = DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON | DISPCNT_BG3_ON |
                     (DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_WIN0_ON | DISPCNT_WIN1_ON);
 
@@ -3280,13 +3262,13 @@ void PauseMenu::transition_step()
     switch (page)
     {
     case PAUSE_PAGE_OVERVIEW:
-
         layers[2].x = 0;
         layers[2].pos = 0;
         layers[1].x = 0;
         layers[1].pos = 0;
         layers[0].x = 0;
         layers[0].pos = SLIDER_REST;
+
         REG_BUF_BG3CNT = (bgBase[0] >> 11) << 8 | 3;
         REG_BUF_BG2CNT = (bgBase[1] >> 11) << 8 | 2;
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(26);
@@ -3295,7 +3277,6 @@ void PauseMenu::transition_step()
         break;
 
     case PAUSE_SLIDE_ITEMS:
-
         transTicks++;
         slide = slider_step();
         layer_step(&layers[1], 2);
@@ -3316,10 +3297,10 @@ void PauseMenu::transition_step()
                 DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON | DISPCNT_BG3_ON | (DISPCNT_BG0_ON | DISPCNT_BG2_ON);
             break;
         }
+
         break;
 
     case PAUSE_PAGE_ITEMS:
-
         layers_reset(this);
         REG_BUF_BG2CNT = (layers[1].mapBase >> 11) << 8 | 2;
         REG_BUF_BG1CNT = (layers[2].mapBase >> 11) << 8 | 2;
@@ -3329,7 +3310,6 @@ void PauseMenu::transition_step()
         break;
 
     case PAUSE_SLIDE_GEAR:
-
         transTicks++;
         slide = slider_step();
         layer_step(&layers[1], 2);
@@ -3340,7 +3320,6 @@ void PauseMenu::transition_step()
         {
         case SLIDE_AT_PAGE:
             page = PAUSE_PAGE_GEAR;
-
             circle_window_open(this);
             break;
 
@@ -3350,10 +3329,10 @@ void PauseMenu::transition_step()
                 DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON | DISPCNT_BG3_ON | (DISPCNT_BG0_ON | DISPCNT_BG2_ON);
             break;
         }
+
         break;
 
     case PAUSE_SLIDE_STATUS:
-
         transTicks++;
         slide = slider_step();
         layer_step(&layers[1], 2);
@@ -3364,7 +3343,6 @@ void PauseMenu::transition_step()
         {
         case SLIDE_AT_PAGE:
             page = PAUSE_PAGE_STATUS;
-
             circle_window_open(this);
             break;
 
@@ -3374,11 +3352,11 @@ void PauseMenu::transition_step()
                 DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON | DISPCNT_BG3_ON | (DISPCNT_BG0_ON | DISPCNT_BG2_ON);
             break;
         }
+
         break;
 
     case PAUSE_PAGE_GEAR:
     case PAUSE_PAGE_STATUS:
-
         layers_reset(this);
         REG_BUF_BG2CNT = (layers[1].mapBase >> 11) << 8 | 2;
         REG_BUF_BG1CNT = (layers[2].mapBase >> 11) << 8 | 2;
@@ -3388,11 +3366,11 @@ void PauseMenu::transition_step()
         break;
 
     case PAUSE_SLIDE_MAP:
-
         transTicks++;
         slide = slider_step();
         layer_step(&layers[1], 2);
         layer_step(&layers[2], 1);
+
         if (test_flag(gGameVars->roomFlags, NULL, FLAG_MAP_BG0))
             layer_step(&layers[3], 0);
 
@@ -3402,12 +3380,14 @@ void PauseMenu::transition_step()
         {
         case SLIDE_AT_PAGE:
             page = PAUSE_PAGE_MAP;
+
             if (test_flag(gGameVars->roomFlags, NULL, FLAG_MAP_BG0))
                 dispcnt = DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON | DISPCNT_BG3_ON |
                           (DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON);
             else
                 dispcnt =
                     DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON | DISPCNT_BG3_ON | (DISPCNT_BG1_ON | DISPCNT_BG2_ON);
+
             break;
 
         case SLIDE_AT_OVERVIEW:
@@ -3418,10 +3398,10 @@ void PauseMenu::transition_step()
                 DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON | DISPCNT_BG3_ON | (DISPCNT_BG0_ON | DISPCNT_BG2_ON);
             break;
         }
+
         break;
 
     case PAUSE_PAGE_MAP:
-
         layers_reset(this);
         REG_BUF_BG2CNT = (layers[1].mapBase >> 11) << 8 | (BGCNT_PRIORITY(2) | BGCNT_CHARBASE(2));
         REG_BUF_BG1CNT = (((layers[2].mapBase >> 11) & 0x1F) << 8) | BGCNT_PRIORITY(2) | BGCNT_CHARBASE(2);
@@ -3472,6 +3452,7 @@ void PauseMenu::texts_redraw()
             PauseMenuTexts *texts = gPauseMenuTexts[gSys.lang];
 
             gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
+
             if (!test_flag(gGameVars->roomFlags, NULL, FLAG_MAP) && this->row == rowCount)
                 draw_text(description, 27, 0, 6, texts->text[this->row + 1], TEXT_NORMAL);
             else
@@ -3484,7 +3465,6 @@ void PauseMenu::texts_redraw()
         {
             gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
             textHeap->release(description - script->text->state->bufferOffset);
-
             gMemFill(0, textMap, BG_MAP_SIZE);
         }
         else if (redraw == PAUSE_REDRAW_ALLOC)
@@ -3506,7 +3486,6 @@ void PauseMenu::texts_redraw()
         {
             gMemFill(0, list, 18 * 9 * TILE_SIZE_4BPP);
             textHeap->release(list - script->text->state->bufferOffset);
-
             fill_tile_rect(textMap, 0x30, 8, 0x12, 9, 0, 0);
         }
         else if (redraw == PAUSE_REDRAW_ALLOC)
@@ -3540,6 +3519,7 @@ void PauseMenu::texts_redraw()
             if (redrawStep == 1)
             {
                 gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
+
                 if (itemList == BAG_ITEMS && itemCount[BAG_ITEMS] != 0)
                 {
                     draw_text(description, 27, 0, 6,
@@ -3636,10 +3616,8 @@ void PauseMenu::texts_redraw()
         {
             gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
             textHeap->release(description - script->text->state->bufferOffset);
-
             gMemFill(0, list, 18 * 9 * TILE_SIZE_4BPP);
             textHeap->release(list - script->text->state->bufferOffset);
-
             gMemFill(0, textMap, BG_MAP_SIZE);
         }
         else if (redraw == PAUSE_REDRAW_ALLOC)
@@ -3679,11 +3657,9 @@ void PauseMenu::texts_redraw()
         {
             gMemFill(0, list, 17 * 12 * TILE_SIZE_4BPP);
             textHeap->release(list - script->text->state->bufferOffset);
-
             fill_tile_rect(textMap, 0x58, 0, 0x11, 0xC, 0, 0);
             gMemFill(0, this->effects, 26 * 2 * TILE_SIZE_4BPP);
             textHeap->release(this->effects - script->text->state->bufferOffset);
-
             fill_tile_rect(textMap, 0x10, 0x78, 0x1A, 2, 0, 0);
         }
         else if (redraw == PAUSE_REDRAW_ALLOC)
@@ -3740,6 +3716,7 @@ void PauseMenu::texts_redraw()
             if (redrawStep == 2)
             {
                 gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
+
                 if (gearList & GEAR_LIST_OPEN)
                 {
                     if ((gearList & 0x7F) == GEAR_PANTS)
@@ -3774,6 +3751,7 @@ void PauseMenu::texts_redraw()
             if (redrawStep == 1)
             {
                 gMemFill(0, list, 17 * 12 * TILE_SIZE_4BPP);
+
                 if (gearList & GEAR_LIST_OPEN)
                 {
                     s32 idx;
@@ -3867,6 +3845,7 @@ void PauseMenu::texts_redraw()
             if (redrawStep == 2)
             {
                 gMemFill(0, this->effects, 26 * 2 * TILE_SIZE_4BPP);
+
                 if (gearList & GEAR_LIST_OPEN)
                 {
                     u8 effect = GEAR_STAT_NONE;
@@ -3915,13 +3894,11 @@ void PauseMenu::texts_redraw()
         {
             gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
             textHeap->release(description - script->text->state->bufferOffset);
-
             gMemFill(0, list, 17 * 12 * TILE_SIZE_4BPP);
             textHeap->release(list - script->text->state->bufferOffset);
 
             gMemFill(0, this->effects, 26 * 2 * TILE_SIZE_4BPP);
             textHeap->release(this->effects - script->text->state->bufferOffset);
-
             gMemFill(0, textMap, BG_MAP_SIZE);
         }
         else if (redraw == PAUSE_REDRAW_ALLOC)
@@ -3967,7 +3944,6 @@ void PauseMenu::texts_redraw()
         {
             gMemFill(0, list, 15 * 6 * TILE_SIZE_4BPP);
             textHeap->release(list - script->text->state->bufferOffset);
-
             fill_tile_rect(textMap, 8, 0x58, 0xF, 6, 0, 0);
         }
         else if (redraw == PAUSE_REDRAW_ALLOC)
@@ -3991,6 +3967,7 @@ void PauseMenu::texts_redraw()
             dma_copy_or_queue(description, description - script->text->state->bufferOffset,
                               27 * 3 * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
             gMemFill(0, list, 15 * 6 * TILE_SIZE_4BPP);
+
             if (gParty->bros[statusBro].gear[WORN_PANTS] != GEAR_NONE)
             {
                 draw_text(list, 15, 16,
@@ -4025,10 +4002,8 @@ void PauseMenu::texts_redraw()
         {
             gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
             textHeap->release(description - script->text->state->bufferOffset);
-
             gMemFill(0, list, 15 * 6 * TILE_SIZE_4BPP);
             textHeap->release(list - script->text->state->bufferOffset);
-
             gMemFill(0, textMap, BG_MAP_SIZE);
         }
         else if (redraw == PAUSE_REDRAW_ALLOC)
@@ -4115,6 +4090,7 @@ void PauseMenu::tween_move_to(u8 index, u32 mode, u32 relative, s32 x, s32 y, s1
     tweens[index].startY = tweens[index].y;
     tweens[index].endX = x;
     tweens[index].endY = y;
+
     dx = tweens[index].endX - tweens[index].startX;
     dy = tweens[index].startY - tweens[index].endY;
     dxPixels = dx / ONE_PIXEL;
@@ -4144,6 +4120,7 @@ void PauseMenu::tween_move_to(u8 index, u32 mode, u32 relative, s32 x, s32 y, s1
         part = gSineTable[tweens[index].angle] * vel / SINE_ONE +
                ((gSineTable[tweens[index].angle] * vel / (SINE_ONE / 2)) & 1);
         tweens[index].velX = part;
+
         part = -(gCosineTable[tweens[index].angle] * vel / SINE_ONE +
                  ((gCosineTable[tweens[index].angle] * vel / (SINE_ONE / 2)) & 1));
         tweens[index].velY = part;
@@ -4183,7 +4160,6 @@ u8 PauseMenu::tween_step(u8 index)
             tweens[index].y =
                 tweens[index].startY + DIV((tweens[index].endY - tweens[index].startY) * tweens[index].frame,
                                            tweens[index].duration);
-
             tweens[index].sprite->x = tweens[index].x / ONE_PIXEL;
             tweens[index].sprite->y = tweens[index].y / ONE_PIXEL;
 
@@ -4200,7 +4176,6 @@ u8 PauseMenu::tween_step(u8 index)
         {
             tweens[index].x += tweens[index].velX;
             tweens[index].y += tweens[index].velY;
-
             tweens[index].sprite->x = tweens[index].x / ONE_PIXEL;
             tweens[index].sprite->y = tweens[index].y / ONE_PIXEL;
             done = 0;
@@ -4283,7 +4258,6 @@ void PauseMenuView::run()
 
     menu = (PauseMenu *)parent;
     oam = gSys.oamCur;
-
     if (menu->state <= PAUSE_MAKE_SPRITES)
         return;
 
@@ -4298,7 +4272,6 @@ void PauseMenuView::run()
         {
             if (!menu->cursor->hidden)
                 sprite_turn_off(menu->cursor);
-
             for (num = 0; num < 2; num++)
                 sprite_turn_off(menu->bros[num]);
 
@@ -4309,7 +4282,6 @@ void PauseMenuView::run()
         else if (menu->layers->state == SLIDE_TO_OVERVIEW)
         {
             sprite_turn_off(menu->cursor);
-
             for (num = 0; num < 2; num++)
                 sprite_turn_off(menu->bros[num]);
 
@@ -4335,6 +4307,7 @@ void PauseMenuView::run()
 
                 for (num = 0; num < 2; num++)
                     sprite_turn_on(menu->bros[num]);
+
                 break;
 
             case PAUSE_PAGE_GEAR:
@@ -4383,6 +4356,7 @@ void PauseMenuView::run()
                     menu->cursor->x = 218;
                     menu->cursor->y = 10;
                 }
+
                 break;
 
             case PAUSE_PAGE_OVERVIEW:
@@ -4504,6 +4478,7 @@ bool unpack_queue_empty(void)
 {
     if (gUnpackQueueCount == 0)
         return true;
+
     return false;
 }
 
@@ -4559,8 +4534,8 @@ void PauseMenu::tilemap_fill_block(u16 *map, s32 x, s32 y, s32 w, s32 h, u16 sta
     x >>= 3;
     y >>= 3;
     w += x;
-    h += y;
 
+    h += y;
     for (i = y; i < h; i++)
     {
         for (j = x; j < w; j++)

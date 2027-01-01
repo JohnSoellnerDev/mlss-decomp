@@ -45,7 +45,6 @@ bool save_mario_bros_record(void)
             fresh->score = DEFAULT_RECORD_SCORE;
             fresh->phase.bytes.reached = DEFAULT_RECORD_PHASE;
             gResetInfo.score = DEFAULT_RECORD_SCORE;
-
             gResetInfo.phase = fresh->phase.bytes.reached;
         }
 

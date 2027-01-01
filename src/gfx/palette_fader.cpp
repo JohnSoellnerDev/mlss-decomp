@@ -74,6 +74,7 @@ PaletteFader::~PaletteFader()
      * ~Task()). */
     PaletteSlot *entry;
     s32 i;
+
     entry = slots;
     for (i = 0; i < slotCount; i++, entry++)
     {
@@ -83,12 +84,14 @@ PaletteFader::~PaletteFader()
             {
                 if (entry->altColours2 != NULL)
                     delete entry->altColours2;
+
                 delete entry->altColours;
             }
 
             delete entry->colours;
         }
     }
+
     delete[] slots;
     delete[] routines;
     delete[] palettes;
@@ -99,10 +102,12 @@ PaletteFader::~PaletteFader()
 u8 PaletteFader::anim_start(u8 useSlot, u16 anim, u8 attr, u16 unused4, u16 unused5)
 {
     PaletteSlot *walk = slots;
+
     const PaletteAnim *const *tables[11] = { gPaletteAnims0, gPaletteAnims1, gPaletteAnims2, gPaletteAnims3,
                                              gPaletteAnims4, gPaletteAnims5, gPaletteAnims6, gPaletteAnims7,
                                              gPaletteAnims8, gPaletteAnims9, gPaletteAnimsA };
     u8 slot;
+
     s32 i;
     u32 tbl;
     u32 idx;
@@ -161,12 +166,12 @@ u8 PaletteFader::anim_start(u8 useSlot, u16 anim, u8 attr, u16 unused4, u16 unus
     slots[slot].direction = 1;
     slots[slot].step = 0;
     slots[slot].extraStep = 0;
-
     slots[slot].colours = new (0, "TPWS", 0) u16[PALETTE_SIZE / sizeof(u16)];
 
     colourIndex = slots[slot].isObj * 256 + slots[slot].row * 16;
     CpuCopy32(BG_PALETTE(0) + colourIndex, palettes + colourIndex, PALETTE_SIZE);
     CpuCopy32(BG_PALETTE(0) + colourIndex, slots[slot].colours, PALETTE_SIZE);
+
     if (slots[slot].mode & PAL_SLOT_HAS_ALTERNATES)
     {
         slots[slot].altColours = new (0, "TPW1", 0) u16[PALETTE_SIZE / sizeof(u16)];
@@ -204,10 +209,10 @@ u8 PaletteFader::anim_start(u8 useSlot, u16 anim, u8 attr, u16 unused4, u16 unus
         {
             colourIndex = slots[slot].isObj * 256 + slots[slot].last * 16;
             CpuCopy32(BG_PALETTE(0) + colourIndex, slots[slot].altColours, PALETTE_SIZE);
+
             if (slots[slot].first != 0xF && slots[slot].first != slots[slot].row)
             {
                 slots[slot].altColours2 = new (0, "TPW2", 0) u16[PALETTE_SIZE / sizeof(u16)];
-
                 colourIndex = slots[slot].isObj * 256 + slots[slot].first * 16;
                 CpuCopy32(BG_PALETTE(0) + colourIndex, slots[slot].altColours2, PALETTE_SIZE);
             }
@@ -221,6 +226,7 @@ u8 PaletteFader::anim_start(u8 useSlot, u16 anim, u8 attr, u16 unused4, u16 unus
     takenRows |= (1 << slots[slot].row) << (slots[slot].isObj << 4);
     if (slots[slot].mode == PAL_SLOT_CYCLE && slots[slot].extraFrames != 0)
         slots[slot].extraTimer = SLOT_TIMER_OFF;
+
     return slot;
 }
 
@@ -239,6 +245,7 @@ bool PaletteFader::anim_stop(u8 slotIndex, u8 restorePalette)
     if (restorePalette != 0)
     {
         CpuCopy32(slots[slotIndex].colours, BG_PALETTE(0) + colourIndex, PALETTE_SIZE);
+
         if (slots[slotIndex].isObj)
             gSys.objPalDirty |= 1 << slots[slotIndex].row;
         else
@@ -252,7 +259,6 @@ bool PaletteFader::anim_stop(u8 slotIndex, u8 restorePalette)
     }
 
     delete[] slots[slotIndex].colours;
-
     slots[slotIndex].state = FADER_SLOT_FREE;
     slots[slotIndex].isObj = 0;
     slots[slotIndex].mode = 0;
@@ -270,7 +276,6 @@ bool PaletteFader::anim_stop(u8 slotIndex, u8 restorePalette)
     slots[slotIndex].direction = 0;
     slots[slotIndex].step = 0;
     slots[slotIndex].extraStep = 0;
-
     return true;
 }
 
@@ -321,6 +326,7 @@ void PaletteFader::fade_start(u8 mode, u16 colour, u16 frames, u16 bgMask, u16 o
     this->extraSrc = extraSrc;
     this->extraDst = extraDst;
     CpuCopy32(BG_PALETTE(0), palettes, PLTT_SIZE);
+
     if ((fadeFlags & PALETTE_FADE_OUT) != 0)
         return;
 
@@ -340,6 +346,7 @@ u8 PaletteFader::fade_state()
         return PALETTE_FADE_NONE;
     if (fadeFlags & PALETTE_FADE_OUT)
         return PALETTE_FADES_OUT;
+
     return PALETTE_FADES_IN;
 }
 
@@ -516,9 +523,7 @@ void PaletteFader::run()
 
             slot->timer = rem;
             CpuCopy32(palettes + colourIndex, BG_PALETTE(0) + colourIndex, PALETTE_SIZE);
-
             mark_palette_dirty(slot);
-
             break;
         }
 
@@ -552,9 +557,7 @@ void PaletteFader::run()
             slot->extraTimer += slot->direction;
             slot->timer = 0;
             CpuCopy32(palettes + colourIndex, BG_PALETTE(0) + colourIndex, PALETTE_SIZE);
-
             mark_palette_dirty(slot);
-
             break;
 
         case PAL_SLOT_SWAP:
@@ -580,6 +583,7 @@ void PaletteFader::run()
                         CpuCopy32(slot->colours, palettes + colourIndex, PALETTE_SIZE);
                     else
                         CpuCopy32(slot->altColours2, palettes + colourIndex, PALETTE_SIZE);
+
                     break;
 
                 case 0:
@@ -598,7 +602,6 @@ void PaletteFader::run()
                 }
 
                 CpuCopy32(palettes + colourIndex, BG_PALETTE(0) + colourIndex, PALETTE_SIZE);
-
                 mark_palette_dirty(slot);
 
                 if (DIV(slot->timer, slot->frames) == 1)
@@ -644,6 +647,7 @@ void PaletteFader::run()
                     (palettes + colourIndex)[slot->extraA] = slot->altColours[slot->extraA];
                 if (slot->extraB != 0)
                     (palettes + colourIndex)[slot->extraB] = slot->altColours[slot->extraB];
+
                 break;
 
             case 2:
@@ -661,6 +665,7 @@ void PaletteFader::run()
                     if (slot->extraB != 0)
                         (palettes + colourIndex)[slot->extraB] = slot->altColours2[slot->extraB];
                 }
+
                 break;
 
             case 0:
@@ -669,6 +674,7 @@ void PaletteFader::run()
                     (palettes + colourIndex)[slot->extraA] = slot->colours[slot->extraA];
                 if (slot->extraA != 0) /* sic, not b */
                     (palettes + colourIndex)[slot->extraB] = slot->colours[slot->extraB];
+
                 slot->extraTimer = 0;
                 break;
             }
@@ -704,6 +710,7 @@ void PaletteFader::run()
                         release = true;
                 }
             }
+
             break;
 
         case PAL_SLOT_BLEND:
@@ -724,14 +731,17 @@ void PaletteFader::run()
                     blendRows(palettes + colourIndex, slot->colours, slot->altColours, 16,
                               DIV(slot->timer << 5, slot->frames));
                     break;
+
                 case 1:
                     blendRows(palettes + colourIndex, slot->altColours, slot->altColours2, 16,
                               DIV(slot->timer << 5, slot->frames));
                     break;
+
                 case 2:
                     blendRows(palettes + colourIndex, slot->altColours2, slot->colours, 16,
                               DIV(slot->timer << 5, slot->frames));
                     break;
+
                 case 3:
                     blendRows(palettes + colourIndex, slot->altColours, slot->colours, 16,
                               DIV(slot->timer << 5, slot->frames));
@@ -747,7 +757,6 @@ void PaletteFader::run()
                 }
 
                 CpuCopy32(palettes + colourIndex, BG_PALETTE(0) + colourIndex, PALETTE_SIZE);
-
                 mark_palette_dirty(slot);
 
                 if (slot->frames <= slot->timer)
@@ -796,6 +805,7 @@ void PaletteFader::run()
                                   slot->altColours + slot->extraB, 1,
                                   DIV(slot->extraTimer << 5, slot->extraFrames));
                     }
+
                     break;
 
                 case 1:
@@ -812,6 +822,7 @@ void PaletteFader::run()
                                   slot->altColours2 + slot->extraB, 1,
                                   DIV(slot->extraTimer << 5, slot->extraFrames));
                     }
+
                     break;
 
                 case 2:
@@ -828,6 +839,7 @@ void PaletteFader::run()
                                   slot->colours + slot->extraB, 1,
                                   DIV(slot->extraTimer << 5, slot->extraFrames));
                     }
+
                     break;
 
                 case 3:
@@ -844,6 +856,7 @@ void PaletteFader::run()
                                   slot->colours + slot->extraB, 1,
                                   DIV(slot->extraTimer << 5, slot->extraFrames));
                     }
+
                     break;
                 }
 
@@ -879,6 +892,7 @@ void PaletteFader::run()
                     slot->extraStep = 0;
                 }
             }
+
             break;
         }
 
@@ -903,7 +917,6 @@ void PaletteFader::run()
         blend_rows(palettes, BG_PALETTE(0), DIV(fadeLevel << 5, fadeFrames), fadeBgMask, fadeColour, 0);
         blend_rows(palettes + 16 * 16, OBJ_PALETTE(0), DIV(fadeLevel << 5, fadeFrames), fadeObjMask,
                    fadeColour, 0);
-
         gSys.bgPalDirty |= fadeBgMask;
         gSys.objPalDirty |= fadeObjMask;
     }
@@ -959,6 +972,7 @@ void PaletteFader::blend_rows(u16 *src, u16 *dst, u16 level, u16 rows, u16 colou
 
     runStart = 0;
     inRun = false;
+
     for (row = 0; row < 16; row++)
     {
         if (((rows >> row) & 1) == 0 && runStart != row && inRun == true)

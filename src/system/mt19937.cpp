@@ -23,7 +23,6 @@ u32 mt19937_next(void)
 
         gRandomState->left = MT_N;
         gRandomState->next = gRandomState->state;
-
         for (count = MT_N - MT_M + 1; --count; word++)
             *word = word[MT_M] ^ ((((word[0] & MT_UPPER_MASK) | (word[1] & MT_LOWER_MASK)) >> 1) ^
                                   ((word[1] & 1) ? MT_MATRIX_A : 0));

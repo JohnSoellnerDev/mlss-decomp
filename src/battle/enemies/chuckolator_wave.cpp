@@ -27,7 +27,6 @@ void chuckolator_wave_walk(Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, CHUCKOLATOR_WALKS, SAME_SPRITE, 0);
-
         obj->targetX = obj->target->part->homeX + 80 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
@@ -36,7 +35,6 @@ void chuckolator_wave_walk(Actor *obj)
         obj->motionSpeed = 0x100;
         obj->motionStart = 0;
         start_motion(obj);
-
         obj->timer = 10;
         obj->state = chuckolator_wave_walk_on;
     }
@@ -48,6 +46,7 @@ void chuckolator_wave_release(Actor *obj)
 
     if ((++obj->timer) == 30)
         play_sound(SE_CHUCKOLATOR_RAISES_SWORD, -1);
+
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, CHUCKOLATOR_STRIKES, SAME_SPRITE, 0);
@@ -57,6 +56,7 @@ void chuckolator_wave_release(Actor *obj)
         child = actor_spawn(obj->part, SPRITE_CHUCKOLATOR_WAVE, obj->baseX / ONE_PIXEL - 17,
                             obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
         obj->child = child;
+
         child->shadow = 4;
         child->work[VELOCITY_X] = obj->work[VELOCITY_X];
         child->hitOnce = obj->hitOnce;
@@ -65,7 +65,6 @@ void chuckolator_wave_release(Actor *obj)
         child->onEnd = actor_end_attack;
         child->attack = obj->attack;
         child->target = obj->target;
-
         contact_list_add_enemy(child);
 
         child->handlers[CONTACT_BODY] = chuckolator_wave_touch;
@@ -73,7 +72,6 @@ void chuckolator_wave_release(Actor *obj)
         child->drawGroup = obj->drawGroup;
         child->state = chuckolator_wave_roll;
         play_sound(SE_GROUND_WAVE, -1);
-
         obj->state = chuckolator_wave_end;
     }
 }

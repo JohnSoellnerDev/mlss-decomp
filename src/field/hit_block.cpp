@@ -44,7 +44,6 @@ Block::Block(u32 def, u32 index) : FieldObj(def, index)
     bumpStep = -1;
     hitsLeft = 1;
     hitTimer = -1;
-
     blockId = -1;
     mapDef = NULL;
     pendingSprite = NULL;
@@ -91,6 +90,7 @@ Block::Block(BlockDef *def, u16 blockId, u32 unused, u32 index) : FieldObj(unuse
     hasTileMap = 0;
     defaultRecord = 0;
     defWord0 = 0;
+
     defWord1.word = 0;
     active = 1;
     interacts = 0;
@@ -209,13 +209,13 @@ void Block::save_sprite()
         spriteSave.animDone = pendingSprite->animDone;
         spriteSave.hold = pendingSprite->hold;
         spriteSave.anim = pendingSprite->anim;
+
         spriteSave.frame = pendingSprite->frame;
         spriteSave.frameTime = pendingSprite->frameTime;
         spriteSave.animTime = pendingSprite->animTime;
         spriteSave.scaleX = pendingSprite->scaleX;
         spriteSave.scaleY = pendingSprite->scaleY;
         spriteSave.valid = 1;
-
         return;
     }
 
@@ -234,8 +234,8 @@ bool Block::roll_drop(u32 broIndex)
     drop = drop_roll((def->drops[1] << 8) | def->drops[0], def->kind, broIndex);
     count = (drop >> 5) & 0x7F;
     kind = drop & 0xF;
-
     this->drop = kind;
+
     if (drop & DROP_GIVEN)
     {
         if (this->drop != DROP_NOTHING && this->drop <= DROP_COINS)
@@ -300,9 +300,9 @@ void Block::refill()
         shown = pendingSprite;
         pendingSprite = sprite;
         sprite = shown;
-
         if (visible)
             return;
+
         sprite_delist(shown);
     }
     else

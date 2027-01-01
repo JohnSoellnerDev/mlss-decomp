@@ -111,6 +111,7 @@ static s32 area_hits_obj(FieldObj *other, s32 left, s32 right, s32 back, s32 fro
     objFront = other->posY + other->boxOfsY;
     if (back <= objFront - other->boxDepth || front >= objFront)
         return 0;
+
     return 1;
 }
 
@@ -163,6 +164,7 @@ Bro::Bro(s32 def, u32 index) : FieldObj(def, index)
     meetsEnemies = 0;
     meetsUnused1 = 0;
     meetsUnused2 = 0;
+
     alwaysOnScreen = 1;
     usesFinalPriority = 1;
     canTurn = 1;
@@ -182,11 +184,13 @@ void Bro::update_doing(u32 move)
         case PAIR_MOVE_NONE:
             if (doing == DOING_JUMP && !rising)
                 doing = DOING_NOTHING;
+
             break;
 
         case PAIR_MOVE_WATER:
             if (index == 0)
                 doing = DOING_FULL_OF_WATER;
+
             break;
 
         case PAIR_MOVE_MINI:
@@ -197,16 +201,19 @@ void Bro::update_doing(u32 move)
                 else
                     doing = DOING_MINI;
             }
+
             break;
 
         case PAIR_MOVE_UNDERGROUND:
             if (index == 1)
                 doing = DOING_BURIED;
+
             break;
 
         case PAIR_MOVE_BARREL:
             if (index == 1)
                 doing = DOING_BARREL;
+
             break;
 
         case PAIR_MOVE_DASH:
@@ -249,18 +256,15 @@ void Bro::store_previous()
 {
     FieldObj::store_previous();
     prevContactIndex = contactIndex;
-
     prevContactByShot = contactByShot;
 
     prevContactChild = contactChild;
     prevBlockIndex = blockIndex;
     prevContactTrigger = contactTrigger;
     prevContactTool = contactTool;
-
     prevSides = sides;
 
     prevContact = contact;
-
     prevDoing = doing;
     prevLinkIndex = linkIndex;
     prevSpeedX = speedX;
@@ -281,7 +285,6 @@ void Bro::place_sprite(s16 camX, s16 camY, FieldObj **objs)
         {
             screenX = posX / ONE_PIXEL - camX;
             screenY = (posY - posZ) / ONE_PIXEL - camY - 3;
-
             sprite->x = screenX + spriteOfsX;
             sprite->y = screenY - zOffset / ONE_PIXEL + 4 + spriteOfsY;
             sprite->depth = DEPTH_LAST;
@@ -306,12 +309,12 @@ void Bro::place_sprite(s16 camX, s16 camY, FieldObj **objs)
 void Bro::create_sprite(const u16 *ids, const u16 *extras, PaletteFader *table)
 {
     FieldObj::create_sprite(ids, extras, table);
+
     if (attachedSave.valid)
     {
         attached = sprite_new(0, attachedKind, 1, -1, -1, -1, -1);
         sprite_set_anim(attached, attachedSave.anim, -1, NULL, 0);
         sprite_set_anim(attached, attachedSave.anim, attachedSave.frame, NULL, 0);
-
         sprite_enlist(attached);
         attached->flipX = attachedSave.flipX;
         attached->prio0 = attachedSave.prio0;
@@ -336,6 +339,7 @@ void Bro::create_sprite(const u16 *ids, const u16 *extras, PaletteFader *table)
 void Bro::save_sprite()
 {
     FieldObj::save_sprite();
+
     if (!attached->hidden)
     {
         attachedSave.flipX = attached->flipX;
@@ -344,6 +348,7 @@ void Bro::save_sprite()
         attachedSave.mode = attached->endMode;
         attachedSave.animDone = attached->animDone;
         attachedSave.hold = attached->hold;
+
         attachedSave.anim = attached->anim;
         attachedSave.frame = attached->frame;
         attachedSave.frameTime = attached->frameTime;
@@ -467,6 +472,7 @@ void Bro::sync_facing(u8 force)
                     else if (speedZ < 0)
                         frameIndex += 10;
                 }
+
                 break;
 
             case BRO_DASH_CRASH_PAUSE:
@@ -583,6 +589,7 @@ void Bro::sync_facing(u8 force)
                     else if (speedZ < 0)
                         frameIndex += 10;
                 }
+
                 break;
 
             case BRO_HIGH_JUMP_SPRING:
@@ -676,7 +683,6 @@ void Bro::update_action(bool underwater)
         if (underwater && !moveMode && !jumpRuns)
         {
             action = BRO_SWIM;
-
             u32 spriteId;
 
             if (index == 0)
@@ -685,7 +691,6 @@ void Bro::update_action(bool underwater)
                 spriteId = BRO_SPRITE_LUIGI_SWIM;
 
             set_sprite(spriteId);
-
             if (state != OBJ_STATE_TURN_PLAY)
                 state = OBJ_STATE_TURN_STILL;
         }
@@ -715,6 +720,7 @@ void Bro::update_action(bool underwater)
         return;
     if (moveMode || jumpRuns)
         return;
+
     if (prev.action != BRO_SWIM)
         return;
     if (action == BRO_SWIM)
@@ -728,7 +734,6 @@ void Bro::update_action(bool underwater)
         spriteId = BRO_SPRITE_LUIGI;
 
     set_sprite(spriteId);
-
     state = OBJ_STATE_TURN_WALK;
 }
 
@@ -766,7 +771,6 @@ void Bro::end_exhausted()
         (index == 1 && spriteKind == BRO_SPRITE_LUIGI_EXHAUSTED))
     {
         state = OBJ_STATE_TURN_WALK;
-
         u32 spriteId;
 
         if (index == 0)
@@ -784,7 +788,6 @@ void Bro::end_exhausted()
 void Bro::swing_hammer(bool underwater)
 {
     state = OBJ_STATE_TURN_PLAY;
-
     u32 spriteId;
 
     if (index == 0)
@@ -793,7 +796,6 @@ void Bro::swing_hammer(bool underwater)
         spriteId = BRO_SPRITE_LUIGI_HAMMER;
 
     set_sprite(spriteId);
-
     sprite->endMode = ANIM_HOLD_LAST;
 
     if (!underwater)
@@ -811,7 +813,6 @@ void Bro::swing_hammer(bool underwater)
 void Bro::charge_hand()
 {
     state = OBJ_STATE_TURN_PLAY;
-
     u32 spriteId;
 
     if (index == 0)
@@ -820,7 +821,6 @@ void Bro::charge_hand()
         spriteId = BRO_SPRITE_LUIGI_HAND;
 
     set_sprite(spriteId);
-
     attach_glow(button->actionSet == ACTIONS_MINI ? GLOW_IN_FRONT_MINI : GLOW_IN_FRONT);
     play_sound(index == 0 ? SOUND_FIRE_CHARGE : SOUND_THUNDER_CHARGE, -1);
     action = BRO_HAND_CHARGE;
@@ -833,7 +833,6 @@ void Bro::end_hand()
 {
     state = OBJ_STATE_TURN_WALK;
     sprite_delist(attached);
-
     u32 spriteId;
 
     if (index == 0)
@@ -842,7 +841,6 @@ void Bro::end_hand()
         spriteId = BRO_SPRITE_LUIGI;
 
     set_sprite(spriteId);
-
     sound_stop_song(index == 0 ? SOUND_FIRE_CHARGE : SOUND_THUNDER_CHARGE);
     sound_stop_song(index == 0 ? SOUND_FIRE_READY : SOUND_THUNDER_READY);
     action = ACTION_STAND;
@@ -867,11 +865,9 @@ void Bro::attach_glow(u32 place)
     attached->flipX = 0;
     attached->prio0 = sprite->prio0;
     attached->prio1 = sprite->prio1;
-
     attached->x = attachedX + sprite->x;
     attached->y = attachedY + sprite->y;
     attached->depth = attachedDepth + sprite->depth;
-
     attached->endMode = ANIM_LOOP;
 }
 
@@ -891,11 +887,9 @@ void Bro::attach_barrel_debris()
     attached->flipX = 0;
     attached->prio0 = sprite->prio0;
     attached->prio1 = sprite->prio1;
-
     attached->x = sprite->x;
     attached->y = sprite->y;
     attached->depth = sprite->depth;
-
     attached->endMode = ANIM_VANISH;
 }
 
@@ -915,11 +909,9 @@ void Bro::attach_bean_sign()
     attached->flipX = 0;
     attached->prio0 = sprite->prio0;
     attached->prio1 = sprite->prio1;
-
     attached->x = attachedX + sprite->x;
     attached->y = attachedY + sprite->y;
     attached->depth = attachedDepth + sprite->depth;
-
     attached->endMode = ANIM_LOOP;
 }
 
@@ -939,11 +931,9 @@ void Bro::attach_sign_unused()
     attached->flipX = 0;
     attached->prio0 = sprite->prio0;
     attached->prio1 = sprite->prio1;
-
     attached->x = attachedX + sprite->x;
     attached->y = attachedY + sprite->y;
     attached->depth = attachedDepth + sprite->depth;
-
     attached->endMode = ANIM_LOOP;
 }
 
@@ -963,11 +953,9 @@ void Bro::attach_hit_star()
     attached->flipX = 0;
     attached->prio0 = sprite->prio0;
     attached->prio1 = sprite->prio1;
-
     attached->x = sprite->x;
     attached->y = sprite->y;
     attached->depth = sprite->depth;
-
     attached->endMode = ANIM_VANISH;
 }
 
@@ -978,7 +966,6 @@ void Bro::show_battle_hit(u32 what, u32 anim)
     switch (what)
     {
     case BATTLE_HIT_STAR:
-
         attachedKind = BRO_SPRITE_HIT_STAR;
         sprite_change(attached, 2, BRO_SPRITE_HIT_STAR, 1, -1, -1, -1, -1);
         sprite_set_anim(attached, anim, -1, NULL, 0);
@@ -995,7 +982,6 @@ void Bro::show_battle_hit(u32 what, u32 anim)
         FieldObj::save_sprite();
         savedSpriteKind = spriteKind;
         savedDir = dir;
-
         u32 spriteId;
 
         if (index == 0)
@@ -1004,7 +990,6 @@ void Bro::show_battle_hit(u32 what, u32 anim)
             spriteId = BRO_SPRITE_LUIGI_HURT;
 
         set_sprite(spriteId);
-
         break;
     }
 }
@@ -1291,6 +1276,7 @@ s32 FieldObj::link_on_floor()
 {
     if (tile->floorSlope == TILE_SECRET || tile->blockShape == TILE_SECRET)
         return tile->layers;
+
     return -1;
 }
 
@@ -1319,8 +1305,8 @@ RoomZone *Bro::find_zone(RoomZoneTable *table)
         z = (posZ + zOffset) / ONE_PIXEL;
         width = tileBoxWidth >> 8;
         depth = tileBoxDepth >> 8;
-        zoneCount = table->count;
 
+        zoneCount = table->count;
         zone = (RoomZone *)((u8 *)table - ((table->offset[1] << 8) | table->offset[0]));
         for (i = 0; i < zoneCount; i++, zone++)
         {
@@ -1329,7 +1315,6 @@ RoomZone *Bro::find_zone(RoomZoneTable *table)
             s32 lastX = right - 1;
             s32 firstY = zone->cellY * 16;
             s32 bottom = firstY + zone->depth * 16;
-
             lastY = bottom - 1;
             zoneBottom = (zone->z & ZONE_SIZE_MASK) * 8;
             height = zone->height & ZONE_SIZE_MASK;
@@ -1357,6 +1342,7 @@ RoomZone *Bro::find_zone(RoomZoneTable *table)
                 continue;
             if (zoneHeight == 0 && zOffset > 0)
                 continue;
+
             return zone;
         }
     }
@@ -1389,7 +1375,6 @@ RoomExit *Bro::find_exit(RoomExit *exit, s32 *offsetX, s32 *offsetY, bool ground
     width = zoneWidth;
     left = posX - (width >> 1) * ONE_PIXEL;
     right = left + (width - 1) * ONE_PIXEL;
-
     if (left < 0 || back < 0)
         return NULL;
 
@@ -1399,7 +1384,6 @@ RoomExit *Bro::find_exit(RoomExit *exit, s32 *offsetX, s32 *offsetY, bool ground
 
     /* which corners are on the height he is at */
     cellZ = posZ / ONE_CELL;
-
     map->map_tile_heights(left, back, &floor, &blockBottom, &blockTop, false, stoppedByTiles);
     if (cellZ == floor / ONE_CELL || (blockTop != NO_HEIGHT && cellZ == blockTop / ONE_CELL))
         corners |= CORNER_BACK_LEFT;
@@ -1470,6 +1454,7 @@ RoomExit *Bro::find_exit(RoomExit *exit, s32 *offsetX, s32 *offsetY, bool ground
 
     if (useDir)
         dirs = &gTableDirClass[dir];
+
     for (;;)
     {
         if (left >= exit->left && right <= exit->right && back >= exit->top && front <= exit->bottom &&
@@ -1502,6 +1487,7 @@ RoomExit *Bro::find_exit(RoomExit *exit, s32 *offsetX, s32 *offsetY, bool ground
             exit++;
             continue;
         }
+
         break;
     }
 
@@ -1535,6 +1521,7 @@ void Bro::clear_contacts()
     meetsBoards = kinds % 2;
     kinds >>= 1;
     meetsBlocks = kinds % 2;
+
     kinds >>= 1;
     meetsEnemies = kinds % 2;
     kinds >>= 1;
@@ -1554,14 +1541,12 @@ void Bro::resolve_contacts(FieldObj **list, s32 count, u8 buried)
 
     if (!active || disabled)
         return;
-
     if (!(stoppedByBros | stoppedByObjs))
         return;
 
     boxLeft = posX - (boxWidth >> 1);
     posY = this->posY;
     bottom = posZ;
-
     if (zOffset > 0 || (zOffset < 0 && prev.zOffset < 0))
         bottom += zOffset;
 
@@ -1607,8 +1592,8 @@ void Bro::resolve_contacts(FieldObj **list, s32 count, u8 buried)
                         otherWidth = other->boxWidth;
                         otherLeft = other->posX - (other->boxWidth >> 1);
                         broWidth = boxWidth;
-                        broLeft = boxLeft;
 
+                        broLeft = boxLeft;
                         if (otherLeft < broLeft)
                             overlapX = otherLeft + otherWidth - broLeft;
                         else
@@ -1622,8 +1607,8 @@ void Bro::resolve_contacts(FieldObj **list, s32 count, u8 buried)
                         otherFront = other->posY + otherOfsY;
                         broOfsY = boxOfsY;
                         broDepth = boxDepth;
-                        broFront = posY + broOfsY;
 
+                        broFront = posY + broOfsY;
                         if (otherFront > broFront)
                             overlapY = broFront - (otherFront - otherDepth);
                         else
@@ -1633,12 +1618,11 @@ void Bro::resolve_contacts(FieldObj **list, s32 count, u8 buried)
                             continue;
 
                         broBottom = bottom;
-
                         s32 z = other->posZ;
                         if (other->zOffset > 0 || (other->zOffset < 0 && other->prev.zOffset < 0))
                             z += other->zOffset;
-                        otherBottom = z;
 
+                        otherBottom = z;
                         if (otherBottom <= broBottom)
                         {
                             overlapZ = otherBottom + other->boxHeight - broBottom;
@@ -1758,6 +1742,7 @@ void Bro::resolve_contacts(FieldObj **list, s32 count, u8 buried)
                                  * right it is the wrong one) */
                                 prevX = prev.posX;
                                 otherPrevX = other->prev.posX;
+
                                 prevY = prev.posY;
                                 otherPrevY = other->prev.posY;
                                 if (prevX == otherPrevX && prevY == otherPrevY)
@@ -1939,11 +1924,13 @@ void Bro::resolve_contacts(FieldObj **list, s32 count, u8 buried)
                                 other->objContact |= otherContact;
                                 if (touchedIndex == -1)
                                     touchedIndex = other->index;
+
                                 other->touchedBro = 1;
                             }
                         }
                     }
                 }
+
                 /* then the body of the enemy */
             } while ((other->type == FIELD_OBJ_ENEMY && (enemy = (Enemy *)other)->body != NULL &&
                       enemy->body->active)
@@ -1979,7 +1966,6 @@ u8 Bro::touches_obj(FieldObj *other)
 
         otherLeft = other->posX - (otherWidth >> 1);
         left = boxX;
-
         if (otherLeft < left)
             overlapX = otherLeft + otherWidth - left;
         else
@@ -1989,7 +1975,6 @@ u8 Bro::touches_obj(FieldObj *other)
         {
             otherFront = other->posY + other->boxOfsY;
             front = boxY;
-
             if (otherFront > front)
                 overlapY = front - (otherFront - otherDepth);
             else
@@ -2028,6 +2013,7 @@ u8 Bro::touches_obj(FieldObj *other)
                     }
 
                     otherPrevX = other->prev.posX;
+
                     prevMiddle = prev.posY + boxOfsY - depth / 2;
                     otherPrevMiddle = other->prev.posY + other->boxOfsY - (otherDepth >> 1);
                     if (prev.posX == otherPrevX && prevMiddle == otherPrevMiddle)
@@ -2102,7 +2088,6 @@ bool Bro::overlaps_obj(FieldObj *other)
 
     otherLeft = other->posX - (otherWidth >> 1);
     left = boxX;
-
     if (otherLeft < left)
         overlapX = otherLeft + otherWidth - left;
     else
@@ -2113,7 +2098,6 @@ bool Bro::overlaps_obj(FieldObj *other)
 
     otherFront = other->posY + other->boxOfsY;
     front = boxY;
-
     if (otherFront > front)
         overlapY = front - (otherFront - otherDepth);
     else
@@ -2135,6 +2119,7 @@ bool Bro::overlaps_obj(FieldObj *other)
 
     if (overlapZ <= 0)
         return false;
+
     return true;
 }
 
@@ -2203,11 +2188,10 @@ void Bro::land_on_tiles(bool cellStep, bool force)
             {
                 this->tile =
                     map->map_tile_heights(posX, posY, &floor, &blockBottom, &blockTop, false, stoppedByTiles);
-
                 s32 overBlock = false;
-
                 if (blockTop != NO_HEIGHT && posZ + zOffset >= blockTop)
                     overBlock = true;
+
                 onUpperFloor = overBlock;
                 cellX = posX;
                 cellY = posY;
@@ -2240,6 +2224,7 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                 bestTop = 0;
                 floorProbe = AT_MIDDLE;
                 topProbe = AT_MIDDLE;
+
                 prevBottom = prev.posZ + prev.zOffset;
                 prevTop = prevBottom + tileBoxHeight;
                 bottom = posZ + zOffset;
@@ -2286,7 +2271,6 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                 }
 
                 /* the left edge */
-
                 probeX = floorX - (floorBoxWidth >> 1);
                 probeY = floorY;
                 tile = map->map_tile_heights(probeX, probeY, &floor, &blockBottom, &blockTop, true,
@@ -2301,6 +2285,7 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                     floorY = probeY;
                     floorTile = tile;
                     floorProbe = AT_LEFT;
+
                     if (tile->floorSlope >= TILE_RISES_RIGHT)
                         floorLimit = bestFloor + ONE_CELL;
                 }
@@ -2317,6 +2302,7 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                         topY = probeY;
                         topTile = tile;
                         topProbe = AT_LEFT;
+
                         if (topTile->blockShape - TILE_RISES_RIGHT <= 2)
                             topLimit = bestTop + ONE_CELL;
                     }
@@ -2328,7 +2314,6 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                 }
 
                 /* the right edge */
-
                 probeX = posX + ((floorBoxWidth >> 1) - ONE_PIXEL);
                 probeY = posY;
                 tile = map->map_tile_heights(probeX, probeY, &floor, &blockBottom, &blockTop, true,
@@ -2343,6 +2328,7 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                     floorY = probeY;
                     floorTile = tile;
                     floorProbe = AT_RIGHT;
+
                     if (tile->floorSlope >= TILE_RISES_RIGHT)
                         floorLimit = bestFloor + ONE_CELL;
                 }
@@ -2359,6 +2345,7 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                         topY = probeY;
                         topTile = tile;
                         topProbe = AT_RIGHT;
+
                         if (topTile->blockShape - TILE_RISES_RIGHT <= 2)
                             topLimit = bestTop + ONE_CELL;
                     }
@@ -2445,7 +2432,6 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                 /* of two corners on the same layers the left one goes first, except on a slope to the
                  * left */
                 rightLayers = 0;
-
                 probeX = posX + ((floorBoxWidth >> 1) - ONE_PIXEL);
                 probeY = posY - (floorBoxDepth - ONE_PIXEL);
                 tile = map->map_tile_heights(probeX, probeY, &floor, &blockBottom, &blockTop, true,
@@ -2606,6 +2592,7 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                                                       &blockTop, topProbe, stoppedByTiles);
                                 bestTop = blockTop;
                             }
+
                             break;
 
                         case AT_RIGHT:
@@ -2621,6 +2608,7 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                                                       &blockBottom, &blockTop, true, stoppedByTiles);
                                 bestTop = blockTop;
                             }
+
                             break;
 
                         case AT_BACK_LEFT:
@@ -2691,6 +2679,7 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                                 tile = map->map_tile_heights(posX + ((floorBoxWidth >> 1) - ONE_PIXEL), posY,
                                                              &floor, &blockBottom, &blockTop, true,
                                                              stoppedByTiles);
+
                                 if (topTile->layers & tile->layers)
                                 {
                                     if (floor >= bestTop - ONE_CELL && floor < bestTop + ONE_CELL)
@@ -2727,9 +2716,9 @@ void Bro::land_on_tiles(bool cellStep, bool force)
 
                     if (aboveFloor > 0 && zOffset == 0 && -speedZ >= aboveFloor && followsFloor)
                         aboveFloor = 0;
+
                     zOffset = aboveFloor;
                     posZ = bestTop;
-
                     onUpperFloor = 1;
                     bro_set_tile(this, topX, topY, topTile);
                 }
@@ -2756,6 +2745,7 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                                                       &blockTop, floorProbe, stoppedByTiles);
                                 bestFloor = floor;
                             }
+
                             break;
 
                         case AT_RIGHT:
@@ -2771,6 +2761,7 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                                                       &blockBottom, &blockTop, true, stoppedByTiles);
                                 bestFloor = floor;
                             }
+
                             break;
 
                         case AT_BACK_LEFT:
@@ -2856,6 +2847,7 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                         aboveFloor = 0;
                     zOffset = aboveFloor;
                     posZ = bestFloor;
+
                     if (bestFloor + aboveFloor < 0)
                     {
                         zOffset = 0;
@@ -2869,6 +2861,7 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                 /* What the object touches; a jump that goes on counts its height from the new floor. */
                 if (jumpFrame >= 0)
                     jumpStartOffset += prev.posZ - posZ;
+
                 if (hitCeiling)
                     tileContact = TILE_ABOVE;
                 else if (zOffset == 0)
@@ -2936,9 +2929,9 @@ void Bro::land_on_tiles(bool cellStep, bool force)
             slantedBlock = 0;
             onSlopes = 0;
             corners = 0;
+
             backLeft =
                 map->map_tile_heights(left, back, &floor, &blockBottom, &blockTop, true, stoppedByTiles);
-
             if (slopeDir == 0 && !(backLeft->layers & layers))
             {
                 if (backLeft->floorSlope >= TILE_RISES_RIGHT)
@@ -2991,7 +2984,6 @@ void Bro::land_on_tiles(bool cellStep, bool force)
             {
                 backRight =
                     map->map_tile_heights(right, back, &floor, &blockBottom, &blockTop, true, stoppedByTiles);
-
                 if (slopeDir == 0 && !(backRight->layers & layers))
                 {
                     if (backRight->floorSlope >= TILE_RISES_RIGHT)
@@ -3044,7 +3036,6 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                 {
                     frontLeft = map->map_tile_heights(left, front, &floor, &blockBottom, &blockTop, true,
                                                       stoppedByTiles);
-
                     if (slopeDir == 0 && !(frontLeft->layers & layers))
                     {
                         if (frontLeft->floorSlope >= TILE_RISES_RIGHT)
@@ -3097,7 +3088,6 @@ void Bro::land_on_tiles(bool cellStep, bool force)
                     {
                         frontRight = map->map_tile_heights(right, front, &floor, &blockBottom, &blockTop,
                                                            true, stoppedByTiles);
-
                         if (slopeDir == 0 && !(frontRight->layers & layers))
                         {
                             if (frontRight->floorSlope >= TILE_RISES_RIGHT)
@@ -3285,6 +3275,7 @@ bool Bro::in_mini_passage()
         return false;
     if (!mini)
         return false;
+
     if (map->tile_at(prev.posX / ONE_CELL, prev.posY / ONE_CELL)->kind == TILE_KIND_MINI_PASSAGE)
     {
         return true;
@@ -3316,8 +3307,8 @@ bool Bro::hits_tile()
     if (bottom < 0)
         bottom = 0;
     top = tileBoxHeight + bottom;
-
     map->map_tile_heights(left, back, &floor, &blockBottom, &blockTop, true, true);
+
     if (bottom < floor)
         return 1;
     if (bottom < blockTop && top >= blockBottom)
@@ -3368,6 +3359,7 @@ s32 Bro::slip_around_corner()
     {
         /* only one side may be blocked */
         sideCount = 0;
+
         for (side = 1, i = 4; i != 0; side <<= 1, i--)
         {
             if ((tileSides & side) && ++sideCount == 2)
@@ -3439,12 +3431,10 @@ s32 Bro::slip_around_corner()
 
         u32 width = tileBoxWidth;
         s32 x = this->posX - (width >> 1);
-
         posX = this->posX;
         rightX = (x + width + (ONE_PIXEL - 1)) & -ONE_PIXEL;
 
         map->map_tile_heights(x, aheadY, &floor, &blockBottom, &blockTop, true, stoppedByTiles);
-
         if (bottom < floor || (blockBottom >= 0 && top > blockBottom && bottom < blockTop) ||
             (airborne && bottom > floor && bottom != blockTop))
             stopped = FIRST_PLACE;
@@ -3591,6 +3581,7 @@ bool Bro::tool_hits_obj(u32 tool, FieldObj **list, u32 count)
                         {
                             u8 stopped = stoppedByObjs;
                             u8 touchable = other->touchable;
+
                             if ((stopped & touchable) && sides == 0)
                             {
                                 contactIndex = other->index;
@@ -3688,6 +3679,7 @@ bool Bro::tool_hits_tile(u32 tool)
 
     reachTop += posZ;
     reachBottom += posZ;
+
     for (i = 0; i <= 8; i++)
     {
         s32 x = posX + offsets[gShotProbePoints[i * 2]];
@@ -3734,8 +3726,8 @@ void Bro::scan_objs_above(FieldObj **list, s32 count)
                 u16 otherDepth = other->boxDepth;
                 u16 width = boxWidth;
                 u16 depth = boxDepth;
-                s32 overlapLeft = otherWidth;
 
+                s32 overlapLeft = otherWidth;
                 overlapLeft = other->posX - (overlapLeft >> 1);
                 if (overlapLeft < left)
                 {
@@ -3770,6 +3762,7 @@ void Bro::scan_objs_above(FieldObj **list, s32 count)
                                 contactIndex = other->index;
                                 contactChild = part;
                             }
+
                             break;
                         }
                     }
@@ -3816,8 +3809,8 @@ void WaterShot::create_sprite()
     anim = attr & 0x7F;
     flipped = attr >> 7;
     sprite_set_anim(sprite, anim, -1, NULL, 0);
-
     sprite_enlist(sprite);
+
     if (startFrame != 0)
     {
         s32 frame = startFrame;
@@ -3928,9 +3921,11 @@ void WaterShot::step(FieldObj **list, u32 count)
             else
             {
                 resolve_contacts(list, count);
+
                 if (stop_at_tiles() != 0 || objSides != 0)
                 {
                     sprite_set_anim(sprite, sprite->anim + SHOT_SPLASH, 0, NULL, 0);
+
                     if (startFrame != 0)
                     {
                         frame = startFrame;
@@ -3967,6 +3962,7 @@ void WaterShot::update_priority()
     else
     {
         prio = tile->prio;
+
         i = (posX - 8 * ONE_PIXEL) / ONE_CELL;
         last = (posX + 7 * ONE_PIXEL) / ONE_CELL;
         for (; i <= last; i++)
@@ -3986,6 +3982,7 @@ void WaterShot::update_priority()
 
         y = posY / ONE_CELL;
         lastRow = (posY - zOffset) / ONE_CELL - 1;
+
         do
         {
             y--;
@@ -4025,8 +4022,8 @@ RoomZone *WaterShot::find_zone(RoomZoneTable *table)
         pointY = posY / ONE_PIXEL;
         pointZ = (posZ + zOffset) / ONE_PIXEL;
         width = tileBoxWidth / ONE_PIXEL;
-
         depth = tileBoxDepth / ONE_PIXEL;
+
         zoneCount = table->count;
         zone = (RoomZone *)((u8 *)table - ((table->offset[1] << 8) | table->offset[0]));
         for (i = 0; i < zoneCount; i++, zone++)
@@ -4036,7 +4033,6 @@ RoomZone *WaterShot::find_zone(RoomZoneTable *table)
             s32 right = rightEnd - 1;
             s32 back = zone->cellY * 16;
             s32 frontEnd = back + zone->depth * 16;
-
             front = frontEnd - 1;
             bottom = (zone->z & ZONE_SIZE_MASK) << 3;
             eighths = zone->height & ZONE_SIZE_MASK;
@@ -4068,6 +4064,7 @@ RoomZone *WaterShot::find_zone(RoomZoneTable *table)
 
             if (height == 0 && zOffset != 0)
                 continue;
+
             return zone;
         }
     }
@@ -4102,15 +4099,16 @@ void WaterShot::resolve_contacts(FieldObj **list, s32 count)
     left = posX - (boxWidth >> 1);
     front = posY;
     bottom = posZ + zOffset;
+
     for (i = 0; i < count; i++, list++)
     {
         other = *list;
+
         for (part = 0; part <= 1; part++)
         {
             if (owner->index != other->index && other->active && !other->disabled)
             {
                 otherWidth = other->boxWidth;
-
                 otherDepth = other->boxDepth;
                 otherHeight = other->boxHeight;
                 shotWidth = boxWidth;
@@ -4119,6 +4117,7 @@ void WaterShot::resolve_contacts(FieldObj **list, s32 count)
 
                 s32 otherLeft = other->posX - otherWidth / 2;
                 s32 overlapX;
+
                 if (otherLeft < left)
                     overlapX = otherLeft + otherWidth - left;
                 else
@@ -4127,6 +4126,7 @@ void WaterShot::resolve_contacts(FieldObj **list, s32 count)
                 if (overlapX > 0)
                 {
                     s32 otherFront = other->posY;
+
                     if (otherFront > front)
                         overlapY = front - (otherFront - otherDepth);
                     else
@@ -4136,6 +4136,7 @@ void WaterShot::resolve_contacts(FieldObj **list, s32 count)
                     {
                         s32 otherBottom = other->posZ + other->zOffset;
                         s32 overlapZ;
+
                         if (otherBottom <= bottom)
                             overlapZ = otherBottom + otherHeight - bottom;
                         else
@@ -4145,6 +4146,7 @@ void WaterShot::resolve_contacts(FieldObj **list, s32 count)
                         {
                             otherPrevX = other->prev.posX;
                             prevMiddle = prevY - (shotDepth / 2);
+
                             otherPrevMiddle = other->prev.posY - (otherDepth / 2);
                             prevX = this->prevX;
                             if (prevX == otherPrevX && prevMiddle == otherPrevMiddle)
@@ -4242,6 +4244,7 @@ void WaterShot::resolve_contacts(FieldObj **list, s32 count)
             Enemy *enemy = (Enemy *)other;
             if (enemy->body == NULL || !enemy->body->active)
                 break;
+
             other = enemy->body;
         }
     }
@@ -4284,6 +4287,7 @@ u8 WaterShot::stop_at_tiles()
     bottom = posZ + zOffset;
     top = bottom + tileBoxHeight;
     dir = this->dir;
+
     for (pass = 0; pass < 2; pass++)
     {
         const s8 *steps = &gWallSnapCommandTable[dir * 4];
@@ -4319,7 +4323,6 @@ u8 WaterShot::stop_at_tiles()
                         stopY = (row + 1) * ONE_CELL + (tileBoxDepth - ONE_PIXEL);
                         stopped |= STOPPED_Y;
                         tileSides |= OBJ_SIDE_UP;
-
                         break;
                     }
 
@@ -4372,13 +4375,17 @@ u8 WaterShot::stop_at_tiles()
                         case BLOCK_BACK_HALF:
                             blockFront -= ONE_CELL / 2;
                             break;
+
                         case BLOCK_RIGHT_HALF:
                             blockLeft += ONE_CELL / 2;
                             break;
+
                         case BLOCK_LEFT_HALF:
                             blockRight -= ONE_CELL / 2;
                             solid = true;
+
                             /* fallthrough */
+
                         case BLOCK_FRONT_HALF:
                         default:
                             if (!solid)
@@ -4395,6 +4402,7 @@ u8 WaterShot::stop_at_tiles()
                         }
                     }
                 }
+
                 break;
             }
 
@@ -4417,7 +4425,6 @@ u8 WaterShot::stop_at_tiles()
                         stopY = row * ONE_CELL - ONE_PIXEL;
                         stopped |= STOPPED_Y;
                         tileSides |= OBJ_SIDE_DOWN;
-
                         break;
                     }
 
@@ -4466,13 +4473,17 @@ u8 WaterShot::stop_at_tiles()
                         case BLOCK_FRONT_HALF:
                             blockBack += ONE_CELL / 2;
                             break;
+
                         case BLOCK_RIGHT_HALF:
                             blockLeft += ONE_CELL / 2;
                             break;
+
                         case BLOCK_LEFT_HALF:
                             blockRight -= ONE_CELL / 2;
                             solid = true;
+
                             /* fallthrough */
+
                         case BLOCK_BACK_HALF:
                         default:
                             if (!solid)
@@ -4489,6 +4500,7 @@ u8 WaterShot::stop_at_tiles()
                         }
                     }
                 }
+
                 break;
             }
 
@@ -4511,7 +4523,6 @@ u8 WaterShot::stop_at_tiles()
                         stopX = (col + 1) * ONE_CELL + tileBoxWidth / 2;
                         stopped |= STOPPED_X;
                         tileSides |= OBJ_SIDE_LEFT;
-
                         break;
                     }
 
@@ -4564,13 +4575,17 @@ u8 WaterShot::stop_at_tiles()
                         case BLOCK_BACK_HALF:
                             blockFront -= ONE_CELL / 2;
                             break;
+
                         case BLOCK_FRONT_HALF:
                             blockBack += ONE_CELL / 2;
                             break;
+
                         case BLOCK_LEFT_HALF:
                             blockRight -= ONE_CELL / 2;
                             solid = true;
+
                             /* fallthrough */
+
                         case BLOCK_RIGHT_HALF:
                         default:
                             if (!solid)
@@ -4587,6 +4602,7 @@ u8 WaterShot::stop_at_tiles()
                         }
                     }
                 }
+
                 break;
             }
 
@@ -4609,7 +4625,6 @@ u8 WaterShot::stop_at_tiles()
                         stopX = col * ONE_CELL - tileBoxWidth / 2;
                         stopped |= STOPPED_X;
                         tileSides |= OBJ_SIDE_RIGHT;
-
                         break;
                     }
 
@@ -4658,13 +4673,17 @@ u8 WaterShot::stop_at_tiles()
                         case BLOCK_BACK_HALF:
                             blockFront -= ONE_CELL / 2;
                             break;
+
                         case BLOCK_FRONT_HALF:
                             blockBack += ONE_CELL / 2;
                             break;
+
                         case BLOCK_RIGHT_HALF:
                             blockLeft += ONE_CELL / 2;
                             solid = true;
+
                             /* fallthrough */
+
                         default:
                             if (!solid)
                                 continue;
@@ -4680,6 +4699,7 @@ u8 WaterShot::stop_at_tiles()
                         }
                     }
                 }
+
                 break;
             }
 
@@ -4709,6 +4729,7 @@ u8 WaterShot::stop_at_tiles()
                         tileSides |= OBJ_SIDE_UP;
                     }
                 }
+
                 break;
             }
 
@@ -4737,6 +4758,7 @@ u8 WaterShot::stop_at_tiles()
                         tileSides |= OBJ_SIDE_UP;
                     }
                 }
+
                 break;
             }
 
@@ -4765,6 +4787,7 @@ u8 WaterShot::stop_at_tiles()
                         tileSides |= OBJ_SIDE_DOWN;
                     }
                 }
+
                 break;
             }
 
@@ -4792,6 +4815,7 @@ u8 WaterShot::stop_at_tiles()
                         tileSides |= OBJ_SIDE_DOWN;
                     }
                 }
+
                 break;
             }
             }
@@ -4856,6 +4880,7 @@ void WaterShot::settle_on_tiles()
 
     map->map_tile_heights(posX + ((tileBoxWidth >> 1) - ONE_PIXEL), posY - (tileBoxDepth - ONE_PIXEL), &floor,
                           &blockBottom, &blockTop, false, true);
+
     if (blockBottom >= 0 && ceilZ > blockBottom)
         ceilZ = blockBottom;
     if (ceilZ == MAX_HEIGHT)
@@ -4939,7 +4964,9 @@ void WaterShot::place_sprite(s16 camX, s16 camY)
 MapTile *WaterShot::tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, s32 *blockTop)
 {
     MapTile *tile = map->tile_at(x, y);
+
     *floor = (tile->floor << 11) << tile->doubled;
+
     if (tile->top != 0)
     {
         *blockBottom = *floor + ((tile->height << 11) << tile->doubled);

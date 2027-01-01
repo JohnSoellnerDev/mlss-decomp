@@ -20,6 +20,7 @@
 void mb_classic_end(void)
 {
     mb_fade_to_stage(STAGE_TITLE);
+
     if (gMb.stage == STAGE_TITLE)
     {
         gMb.game->hasCoins = false;
@@ -43,6 +44,7 @@ void mb_classic_next_stage(void)
     u8 sceneNumber = gMb.game->sceneNumber;
 
     mb_fade_to_stage(gMb.stage);
+
     if (gMb.phase == CLASSIC_LOAD)
     {
         sceneNumber = gMb.game->sceneNumber + 1;
@@ -77,6 +79,7 @@ void mb_field_anim_step(void)
     if (style != FIELD_STYLE_PIPES)
     {
         step = gMb.game->fieldAnimStep;
+
         timer = gMb.game->fieldAnimTimer;
         timer++;
         if (timer >= gFieldAnimDurations[style][step])
@@ -108,6 +111,7 @@ void mb_game_init(void)
 
     if (gMb.game == NULL)
         gMb.game = mb_heap_alloc(&gMb.heap, sizeof(struct MbGame));
+
     gMb.game->powShake = 0;
     gMb.palRequest = 0;
     gMb.pause = PAUSE_OFF;
@@ -247,6 +251,7 @@ void mb_floors_blink_step(void)
         timer++;
         if ((s8)timer < 0)
             timer = 0x80;
+
         if (timer < 32)
         {
             if ((timer & 15) != 15)

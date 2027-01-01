@@ -35,7 +35,6 @@ TileWindow::TileWindow()
     spans[TILE_WINDOW_SPAN_COUNT - 1].next = NULL;
     usedNodes = NULL;
     freeNodes = nodePool;
-
     for (i = TILE_WINDOW_NODE_COUNT - 2; i >= 0; i--)
         nodePool[i].next = &nodePool[i + 1];
 
@@ -67,7 +66,6 @@ void TileWindow::show()
     gTileWindowSavedDispcnt = REG_BUF_DISPCNT;
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON |
                       DISPCNT_OBJ_ON | DISPCNT_WIN0_ON | DISPCNT_WIN1_ON;
-
     REG_BUF_BLDCNT = BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_BG0 | BLDCNT_TGT2_BG1 | BLDCNT_TGT2_BG2 |
                      BLDCNT_TGT2_OBJ | BLDCNT_TGT2_BD;
     REG_BUF_BLDALPHA = BLDALPHA_BLEND(8, 8);
@@ -78,8 +76,8 @@ void TileWindow::show()
     REG_BUF_BG2VOFS = 0;
     REG_BUF_BG3HOFS = 0;
     REG_BUF_BG3VOFS = 0;
-    REG_BUF_WININ = WIN_ALL_LAYERS | (WIN_ALL_LAYERS << 8);
 
+    REG_BUF_WININ = WIN_ALL_LAYERS | (WIN_ALL_LAYERS << 8);
     REG_BUF_WINOUT = WIN_ALL_LAYERS | (WIN_ALL_LAYERS << 8);
     REG_BUF_WIN0H = WIN_RANGE(0, SCREEN_WIDTH);
     REG_BUF_WIN0V = WIN_RANGE(0, SCREEN_HEIGHT);
@@ -165,6 +163,7 @@ void TileWindow::slot_release(u8 idx)
         {
             if (slot->block == NULL)
                 return;
+
             tileHeaps[slot->map]->release(slot->block);
         }
         else
@@ -175,6 +174,7 @@ void TileWindow::slot_release(u8 idx)
         slot->block = NULL;
         rows = slot->height;
         row = tilemap + slot->pos;
+
         while (--rows >= 0)
         {
             col = slot->width;
@@ -215,6 +215,7 @@ void TileWindow::mark_changed(s32 start, s32 len)
 
         if (node->start + node->len < end)
             node->len = end - node->start;
+
         return;
     }
 
@@ -253,7 +254,6 @@ void TileWindow::slot_alloc(u8 idx, u8 palette)
         slot->allocated = 1;
         sel = slot->map;
         size = slot->tiles;
-
         if (slot->spare == NULL)
             slot->spare = slot->block;
 
@@ -267,6 +267,7 @@ void TileWindow::slot_alloc(u8 idx, u8 palette)
         rows = slot->height;
         cell = tilemap + slot->pos;
         attr = ((palette & 0xF) << 12) | tile;
+
         while (--rows >= 0)
         {
             if (width != 0)
@@ -348,7 +349,6 @@ void TileWindow::slot_draw_frame(u8 slot, u8 rect_index, u32 kind)
     case WINDOW_FRAME_OPEN_RIGHT:
         palette = 8;
         cell[0] = TILEMAP_PALETTE(palette) | 1;
-
         for (col = 1; col < w; col++)
             cell[col] = TILEMAP_PALETTE(palette) | 2;
 
@@ -365,17 +365,18 @@ void TileWindow::slot_draw_frame(u8 slot, u8 rect_index, u32 kind)
         cell[0] = TILEMAP_PALETTE(palette) | 5;
         for (col = 1; col < w; col++)
             cell[col] = TILEMAP_PALETTE(palette) | 6;
+
         break;
 
     case WINDOW_FRAME_OPEN_LEFT:
         palette = 8;
         w--;
         col = 0;
-
         for (; col < w; col++)
             cell[col] = TILEMAP_PALETTE(palette) | 2;
 
         cell[col] = TILEMAP_PALETTE(palette) | TILEMAP_HFLIP | 1;
+
         h -= 2;
         while (--h >= 0)
         {
@@ -416,6 +417,7 @@ void TileWindow::slot_draw_frame(u8 slot, u8 rect_index, u32 kind)
             cell[col] = TILEMAP_PALETTE(palette) | 4;
 
         cell[col] = TILEMAP_PALETTE(palette) | TILEMAP_HFLIP | 0x13;
+
         h = mid_rows;
         while (--h >= 0)
         {
@@ -434,7 +436,6 @@ void TileWindow::slot_draw_frame(u8 slot, u8 rect_index, u32 kind)
 
         cell[col] = TILEMAP_PALETTE(palette) | TILEMAP_HFLIP | 0x14;
         cell += 32;
-
         cell[0] = TILEMAP_PALETTE(palette) | 0x15;
         cell[1] = TILEMAP_PALETTE(palette) | 0x10;
         w--;
@@ -449,7 +450,6 @@ void TileWindow::slot_draw_frame(u8 slot, u8 rect_index, u32 kind)
     case WINDOW_FRAME_PANEL:
         palette = 8;
         cell[0] = TILEMAP_PALETTE(palette) | 7;
-
         for (col = 1; col < w; col++)
             cell[col] = TILEMAP_PALETTE(palette) | 8;
 
@@ -466,6 +466,7 @@ void TileWindow::slot_draw_frame(u8 slot, u8 rect_index, u32 kind)
         cell[0] = TILEMAP_PALETTE(palette) | 0xB;
         for (col = 1; col < w; col++)
             cell[col] = TILEMAP_PALETTE(palette) | 0xC;
+
         break;
 
     default:
@@ -569,6 +570,7 @@ void TileWindow::copy_rect(u32 map, u32 x, u32 y, s32 w, s32 h, u16 *src, u32 ad
         s32 i;
 
         mark_changed(start, (h - 1) * 32 + w);
+
         while (--h >= 0)
         {
             i = w;
@@ -589,6 +591,7 @@ void TileWindow::clear_rect(u32 map, u32 x, u32 y, s32 width, s32 height)
     s32 j;
 
     mark_changed(start, (height - 1) * 32 + width);
+
     while (--height >= 0)
     {
         j = width;

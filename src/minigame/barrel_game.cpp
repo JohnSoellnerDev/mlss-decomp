@@ -132,18 +132,22 @@ void BarrelClock::draw()
     s32 value = seconds;
     s32 digit;
     digit = 0;
+
     while (value > 99)
     {
         value -= 100;
         digit++;
     }
+
     draw_hud_digit(digit, 25, 2);
     digit = 0;
+
     while (value > 9)
     {
         value -= 10;
         digit++;
     }
+
     draw_hud_digit(digit, 26, 2);
     draw_hud_digit(value, 27, 2);
 }
@@ -167,8 +171,8 @@ BarrelBoard::BarrelBoard(MiniObjList *list)
     bink->create_sprite(4, SPRITE_BARREL_GAME, 0, BARREL_ANIM_BINK, 2);
     bink->set_pos(13 * ONE_CELL, 0, 76 * ONE_PIXEL);
     bink->depth = 256;
-    cheeringBink = new (0, "K_SC", 0) MiniObj(BARREL_OBJ_CHEERING_BINK);
 
+    cheeringBink = new (0, "K_SC", 0) MiniObj(BARREL_OBJ_CHEERING_BINK);
     list->append(cheeringBink);
     cheeringBink->create_sprite(4, SPRITE_BARREL_GAME, 0, BARREL_ANIM_BINK_CHEER, 3);
     cheeringBink->set_pos(250 * ONE_PIXEL, 0, 9 * ONE_CELL);
@@ -181,7 +185,6 @@ BarrelBoard::BarrelBoard(MiniObjList *list)
 
     for (i = 0; i < BARREL_BOARD_SIZE; i++)
         timers[BARREL_ROWS][i] = 0;
-
     for (i = 0; i < BARREL_BOARD_SIZE; i++)
         timers[BARREL_COLUMNS][i] = 0;
 
@@ -304,6 +307,7 @@ void BarrelClock::step()
         if (--seconds < 0)
             seconds = 0;
     }
+
     if (visible)
         draw();
 }
@@ -353,6 +357,7 @@ s32 BarrelBoard::level()
         return 0;
     if (linesCleared < 16)
         return 1;
+
     return 2;
 }
 
@@ -517,7 +522,6 @@ void BarrelBoard::step(MiniObjList *list)
                                32, false, false);
                 child->depth = 5 - col;
                 child->frame = BARREL_UNDER_WAY;
-
                 set_color(child, values[row][col]);
 
                 pieces[row][col] = child;
@@ -535,6 +539,7 @@ void BarrelBoard::step(MiniObjList *list)
         }
 
         count = 0;
+
         for (row = 0; row < BARREL_BOARD_SIZE; row++)
         {
             for (col = 0; col < BARREL_BOARD_SIZE; col++)
@@ -566,6 +571,7 @@ void BarrelBoard::step(MiniObjList *list)
         if (flags & BARREL_BOARD_ROW)
         {
             result = 0;
+
             for (row = 0; row < BARREL_BOARD_SIZE; row++)
             {
                 if (timers[BARREL_ROWS][row] == 0)
@@ -582,7 +588,6 @@ void BarrelBoard::step(MiniObjList *list)
                         {
                             set_color(piece, values[row][col]);
                         }
-
                             piece->sprite->prio0 = 2;
                             piece->set_pos(BINK_THROW_X, 0, BINK_THROW_Y);
                             piece->jump_to(70 * ONE_PIXEL, 0, row * BARREL_CELL + 58 * ONE_PIXEL, -32, 32,
@@ -604,6 +609,7 @@ void BarrelBoard::step(MiniObjList *list)
 
                 if (--timers[BARREL_ROWS][row] == 0)
                     result = 2;
+
                 grid_draw_cells(8, row * 2 + 5, 6, 1, (timers[BARREL_ROWS][row] >> 2) % 6 * 2);
             }
 
@@ -627,6 +633,7 @@ void BarrelBoard::step(MiniObjList *list)
         else
         {
             result = 0;
+
             for (col = 0; col < BARREL_BOARD_SIZE; col++)
             {
                 if (timers[BARREL_COLUMNS][col] == 0)
@@ -643,7 +650,6 @@ void BarrelBoard::step(MiniObjList *list)
                         {
                             set_color(piece, values[row][col]);
                         }
-
                             piece->sprite->prio0 = 2;
                             piece->set_pos(BINK_THROW_X, 0, BINK_THROW_Y);
                             piece->jump_to(col * BARREL_CELL + 70 * ONE_PIXEL, 0, 58 * ONE_PIXEL, -32, 32,
@@ -665,6 +671,7 @@ void BarrelBoard::step(MiniObjList *list)
 
                 if (--timers[BARREL_COLUMNS][col] == 0)
                     result = 2;
+
                 grid_draw_cells(col * 2 + 8, 5, 1, 6, (timers[BARREL_COLUMNS][col] >> 2) % 6 * 2);
             }
 
@@ -696,6 +703,7 @@ void BarrelBoard::step(MiniObjList *list)
                     slide_left(row);
                 else
                     slide_right(row);
+
                 break;
             }
         }
@@ -710,6 +718,7 @@ void BarrelBoard::step(MiniObjList *list)
                     slide_up(col);
                 else
                     slide_down(col);
+
                 break;
             }
         }
@@ -723,6 +732,7 @@ void BarrelBoard::step(MiniObjList *list)
                 continue;
 
             kind = pieces[row][0]->kind;
+
             for (count = 1; count < BARREL_BOARD_SIZE;)
             {
                 if (pieces[row][count] != NULL && pieces[row][count]->kind == kind)
@@ -760,6 +770,7 @@ void BarrelBoard::step(MiniObjList *list)
                 continue;
 
             kind = pieces[0][col]->kind;
+
             for (count = 1; count < BARREL_BOARD_SIZE;)
             {
                 if (pieces[count][col] != NULL && pieces[count][col]->kind == kind)
@@ -805,12 +816,14 @@ void BarrelBoard::step(MiniObjList *list)
     case 3:
         if (flags & BARREL_BOARD_SCORE_SHOWN)
             cheeringBink->start_script(gBarrelThreeLinesScript);
+
         score += 8;
         break;
 
     case 4:
         if (flags & BARREL_BOARD_SCORE_SHOWN)
             cheeringBink->start_script(gBarrelFourLinesScript);
+
         score += 16;
         break;
     }
@@ -843,6 +856,7 @@ void BarrelBoard::slide_left(s32 row)
     s32 col;
 
     moved = 0;
+
     for (col = 1; col < BARREL_BOARD_SIZE; col++)
     {
         if (pieces[row][col - 1] == NULL && pieces[row][col] != NULL)
@@ -877,6 +891,7 @@ void BarrelBoard::slide_right(s32 row)
     s32 col;
 
     moved = 0;
+
     for (col = BARREL_BOARD_SIZE - 2; col >= 0; col--)
     {
         if (pieces[row][col + 1] == NULL && pieces[row][col] != NULL)
@@ -911,6 +926,7 @@ void BarrelBoard::slide_up(s32 col)
     s32 row;
 
     moved = 0;
+
     for (row = 1; row < BARREL_BOARD_SIZE; row++)
     {
         if (pieces[row - 1][col] == NULL && pieces[row][col] != NULL)
@@ -945,6 +961,7 @@ void BarrelBoard::slide_down(s32 col)
     s32 row;
 
     moved = 0;
+
     for (row = BARREL_BOARD_SIZE - 2; row >= 0; row--)
     {
         if (pieces[row + 1][col] == NULL && pieces[row][col] != NULL)
@@ -978,37 +995,46 @@ void BarrelBoard::draw_scores()
     /* Draws a number of up to three digits. */
     s32 value = score;
     s32 digit;
+
     digit = 0;
+
     while (value > 99)
     {
         value -= 100;
         digit++;
     }
+
     draw_hud_digit(digit, 2, 5);
     digit = 0;
+
     while (value > 9)
     {
         value -= 10;
         digit++;
     }
+
     draw_hud_digit(digit, 3, 5);
     draw_hud_digit(value, 4, 5);
 
     /* Draws a number of up to three digits. */
     value = bestScore;
     digit = 0;
+
     while (value > 99)
     {
         value -= 100;
         digit++;
     }
+
     draw_hud_digit(digit, 2, 15);
     digit = 0;
+
     while (value > 9)
     {
         value -= 10;
         digit++;
     }
+
     draw_hud_digit(digit, 3, 15);
     draw_hud_digit(value, 4, 15);
 }
@@ -1117,6 +1143,7 @@ void BarrelMario::step(BarrelBoard *board)
     run_script();
     if (script_gate_is_closed(BARREL_GATE_MARIO))
         copy_gate(30, 2, line * 2 + 8, 4);
+
     if (is_done() && !(board->flags & BARREL_BOARD_LOCKED))
     {
         if ((gSys.keys[0].held & A_BUTTON) && !(flags & BARREL_BRO_NO_SLIDE))
@@ -1146,7 +1173,6 @@ void BarrelMario::step(BarrelBoard *board)
                 if (line > 0)
                 {
                     line--;
-
                     move_to(line * BARREL_CELL + 72 * ONE_PIXEL, 0, BARREL_MARIO_Y, 8, MOVE_STEADY);
                     anim = MINI_BRO_WALK;
                     frame = MINI_BRO_LEFT;
@@ -1159,7 +1185,6 @@ void BarrelMario::step(BarrelBoard *board)
                 if (line < BARREL_BOARD_SIZE - 1)
                 {
                     line++;
-
                     move_to(line * BARREL_CELL + 72 * ONE_PIXEL, 0, BARREL_MARIO_Y, 8, MOVE_STEADY);
                     anim = MINI_BRO_WALK;
                     frame = MINI_BRO_RIGHT;
@@ -1215,6 +1240,7 @@ void BarrelLuigi::step(BarrelBoard *board)
     run_script();
     if (script_gate_is_closed(BARREL_GATE_LUIGI))
         copy_gate(2, 20, 6, line * 2 + 6);
+
     if (is_done() && !(board->flags & BARREL_BOARD_LOCKED))
     {
         if ((gSys.keys[0].held & A_BUTTON) && !(flags & BARREL_BRO_NO_SLIDE))
@@ -1244,7 +1270,6 @@ void BarrelLuigi::step(BarrelBoard *board)
                 if (line > 0)
                 {
                     line--;
-
                     move_to(BARREL_LUIGI_X, 0, line * BARREL_CELL + 60 * ONE_PIXEL, 8, MOVE_STEADY);
                     anim = MINI_BRO_WALK;
                     frame = MINI_BRO_UP;
@@ -1257,7 +1282,6 @@ void BarrelLuigi::step(BarrelBoard *board)
                 if (line < BARREL_BOARD_SIZE - 1)
                 {
                     line++;
-
                     move_to(BARREL_LUIGI_X, 0, line * BARREL_CELL + 60 * ONE_PIXEL, 8, MOVE_STEADY);
                     anim = MINI_BRO_WALK;
                     frame = MINI_BRO_DOWN;
@@ -1321,9 +1345,9 @@ BarrelMarks::BarrelMarks(MiniObjList *list) : MiniObj(BARREL_OBJ_MARKS)
     list->append(column);
     column->create_sprite(4, SPRITE_BARREL_GAME, 0, BARREL_ANIM_COLUMN_MARK, 2);
     column->pos.z = 92 * ONE_PIXEL;
+
     sprite = column->sprite;
     sprite->hold = 1;
-
     hide();
 }
 
@@ -1404,6 +1428,7 @@ BarrelGame::BarrelGame(u8 prio, const char *tag) : Task(prio, tag)
     sprite_load_tiles(0, SPRITE_MINI_LUIGI, -1, 1);
     sprite_load_tile_map(0, SPRITE_MINI_LUIGI, -1, 1);
     obj_palettes_load(0, SPRITE_MINI_LUIGI, 0, 0, 0, &found, -1);
+
     sprite_load_tiles(0, SPRITE_MINI_MARIO_YES, -1, 1);
     sprite_load_tile_map(0, SPRITE_MINI_MARIO_YES, -1, 1);
     sprite_load_tiles(0, SPRITE_MINI_LUIGI_YES, -1, 1);
@@ -1453,11 +1478,8 @@ BarrelGame::BarrelGame(u8 prio, const char *tag) : Task(prio, tag)
     step = BARREL_MENU_ASK;
 
     objs->append(mario = new (0, "K_MA", 0) BarrelMario());
-
     objs->append(luigi = new (0, "K_LU", 0) BarrelLuigi());
-
     objs->append(marks = new (0, "K_CR", 0) BarrelMarks(objs));
-
     objs->append(clock = new (0, "K_OT", 0) BarrelClock());
 
     view = new (0, "K_SC", 0) Scroller(13);
@@ -1466,6 +1488,7 @@ BarrelGame::BarrelGame(u8 prio, const char *tag) : Task(prio, tag)
     game_flag_set(FLAG_BARREL_NEW_BEST, 0);
     write_var(VAR_BARREL_BEST_SCORE, 0);
     board->bestScore = read_var(VAR_BARREL_RECORD);
+
     if (board->bestScore < BARREL_GAME_WIN_SCORE - 1)
         board->bestScore = BARREL_GAME_WIN_SCORE - 1;
 
@@ -1485,11 +1508,13 @@ void BarrelGame::run()
         gSys.palMask = -1; /* reload every palette */
         music_play(0, SONG_MINIGAME, -1);
         state = BARREL_GAME_FADE_IN;
+
         /* fall through */
 
     case BARREL_GAME_FADE_IN:
         if (timer.tick())
             state = BARREL_GAME_MENU;
+
         break;
 
     case BARREL_GAME_MENU:
@@ -1511,6 +1536,7 @@ void BarrelGame::run()
     case BARREL_GAME_FADE_OUT:
         if (timer.tick())
             state = BARREL_GAME_EXIT;
+
         break;
 
     case BARREL_GAME_EXIT:
@@ -1518,7 +1544,6 @@ void BarrelGame::run()
         music_stop(0);
         REG_BUF_BLDCNT = 0;
         REG_BUF_BLDY = 0;
-
         delete this;
         return;
 
@@ -1552,6 +1577,7 @@ void BarrelGame::menu()
             break;
 
         this->flags &= ~(BARREL_GAME_NO_CLOCK | BARREL_GAME_AFTER_MENU_TUTORIAL);
+
         if (this->flags & BARREL_GAME_FIRST_TEXT)
         {
             window->say(gTextBarrelGreeting[gSys.lang], spot.x, spot.y, flags);
@@ -1566,6 +1592,7 @@ void BarrelGame::menu()
         else
         {
             window->say(gTextBarrelFirstAsk[gSys.lang], spot.x, spot.y, flags);
+
             if (this->flags & BARREL_GAME_OFFER_TUTORIAL)
             {
                 this->flags &= ~BARREL_GAME_OFFER_TUTORIAL;
@@ -1578,7 +1605,6 @@ void BarrelGame::menu()
         break;
 
     case BARREL_MENU_GREETING:
-
         if (window->update() != 0)
             break;
 
@@ -1587,7 +1613,6 @@ void BarrelGame::menu()
         break;
 
     case BARREL_MENU_ANSWER:
-
         switch (window->update())
         {
         case BARREL_ANSWER_PLAY:
@@ -1598,13 +1623,13 @@ void BarrelGame::menu()
             step = BARREL_MENU_START;
 
             board->reset_score();
-
             board->show_scores();
             this->clock->seconds = BARREL_GAME_SECONDS;
             this->clock->frames = 1;
 
             if (this->clock->visible)
                 this->clock->draw();
+
             this->clock->draw();
             break;
         }
@@ -1618,15 +1643,13 @@ void BarrelGame::menu()
             break;
 
         case BARREL_ANSWER_PRACTICE:
-
             window->close(0);
             mario->start_script(gBarrelMarioPracticeScript);
             luigi->start_script(gBarrelLuigiPracticeScript);
             this->flags |= BARREL_GAME_NO_CLOCK;
+
             step = BARREL_MENU_PRACTICE;
-
             board->reset_score();
-
             board->hide_scores();
             break;
 
@@ -1635,10 +1658,12 @@ void BarrelGame::menu()
             mario->start_script(gBarrelMarioPracticeScript);
             luigi->start_script(gBarrelLuigiPracticeScript);
             this->flags |= BARREL_GAME_AFTER_MENU_TUTORIAL;
+
             step = BARREL_MENU_TUTORIAL;
             board->hide_scores();
             break;
         }
+
         break;
 
     case BARREL_MENU_PRACTICE:
@@ -1664,6 +1689,7 @@ void BarrelGame::menu()
             break;
 
         window->close(0);
+
         if (this->flags & BARREL_GAME_AFTER_MENU_TUTORIAL)
             state = BARREL_GAME_TUTORIAL;
         else
@@ -1705,13 +1731,14 @@ void BarrelGame::tutorial()
     bink = board->bink->sprite;
     spot.x = bink->x;
     spot.y = bink->y - 24;
+
     flags = 0;
     mario->step(board);
     luigi->step(board);
-
     board->step(objs);
     view->step();
     marks->step(board, mario->pos.x, luigi->pos.z);
+
     switch (step)
     {
     case BARREL_TUTORIAL_DEAL:
@@ -1744,16 +1771,15 @@ void BarrelGame::tutorial()
 
         window->close(0);
         marks->show();
-
         board->flags &= ~BARREL_BOARD_LOCKED;
         mario->moves = luigi->moves = 0;
 
         /* BUG: ~ is missing. No other flag is set here, so it does no harm. */
         mario->flags &= BARREL_BRO_NO_MOVE;
         luigi->flags &= BARREL_BRO_NO_MOVE;
+
         mario->flags |= BARREL_BRO_NO_SLIDE;
         luigi->flags |= BARREL_BRO_NO_SLIDE;
-
         step = BARREL_TUTORIAL_WALK;
         break;
 
@@ -1767,8 +1793,8 @@ void BarrelGame::tutorial()
         mario->go_home();
         luigi->go_home();
         mario->flags |= BARREL_BRO_NO_MOVE;
-        luigi->flags |= BARREL_BRO_NO_MOVE;
 
+        luigi->flags |= BARREL_BRO_NO_MOVE;
         step = BARREL_TUTORIAL_GO_HOME;
         break;
 
@@ -1807,7 +1833,6 @@ void BarrelGame::tutorial()
         mario->flags &= ~BARREL_BRO_NO_SLIDE;
 
         board->reset_score();
-
         step = BARREL_TUTORIAL_MARIO_PLAYS;
         break;
 
@@ -1820,8 +1845,8 @@ void BarrelGame::tutorial()
         mario->start_script(gBarrelMarioTurnScript);
         window->say(gTextBarrelLuigiMoves[gSys.lang], spot.x, spot.y, flags);
         board->flags |= BARREL_BOARD_LOCKED;
-        mario->flags |= BARREL_BRO_NO_SLIDE;
 
+        mario->flags |= BARREL_BRO_NO_SLIDE;
         step = BARREL_TUTORIAL_LUIGI_TEXT;
         break;
 
@@ -1839,9 +1864,7 @@ void BarrelGame::tutorial()
 
         board->flags &= ~BARREL_BOARD_LOCKED;
         luigi->flags &= ~BARREL_BRO_NO_SLIDE;
-
         board->reset_score();
-
         step = BARREL_TUTORIAL_LUIGI_PLAYS;
         break;
 
@@ -1857,7 +1880,6 @@ void BarrelGame::tutorial()
         luigi->flags |= BARREL_BRO_NO_SLIDE | BARREL_BRO_NO_MOVE;
 
         board->reset_score();
-
         step = BARREL_TUTORIAL_LAST_TEXT;
         break;
 
@@ -1868,6 +1890,7 @@ void BarrelGame::tutorial()
         window->close(0);
         board->flags |= BARREL_BOARD_LOCKED;
         board->flags &= ~BARREL_BOARD_NO_REFILL;
+
         mario->flags &= ~(BARREL_BRO_NO_SLIDE | BARREL_BRO_NO_MOVE);
         luigi->flags &= ~(BARREL_BRO_NO_SLIDE | BARREL_BRO_NO_MOVE);
         this->flags |= BARREL_GAME_NO_CLOCK;
@@ -1893,19 +1916,20 @@ void BarrelGame::play()
     bink = this->board->bink->sprite;
     spot.x = bink->x;
     spot.y = bink->y - 24;
+
     flags = 0;
     mario->step(this->board);
     luigi->step(this->board);
-
     this->board->step(objs);
-
     view->step();
     marks->step(this->board, mario->pos.x, luigi->pos.z);
+
     switch (step)
     {
     case BARREL_PLAY_DEAL:
         if (this->flags & BARREL_GAME_NO_CLOCK)
             window->open_plain(gTextBarrelPracticing[gSys.lang], 64, 136);
+
         if (this->flags & BARREL_GAME_AFTER_MENU_TUTORIAL)
             this->flags &= ~BARREL_GAME_AFTER_MENU_TUTORIAL;
         else
@@ -1921,13 +1945,11 @@ void BarrelGame::play()
             break;
 
         marks->show();
-
         this->board->flags &= ~BARREL_BOARD_LOCKED;
         step = BARREL_PLAY_RUN;
         break;
 
     case BARREL_PLAY_RUN:
-
         if (this->flags & BARREL_GAME_NO_CLOCK)
         {
             BarrelBoard *board = this->board;
@@ -1935,9 +1957,7 @@ void BarrelGame::play()
             if (board->linesCleared >= BARREL_PRACTICE_LINES)
             {
                 board->flags |= BARREL_BOARD_LOCKED;
-
                 marks->hide();
-
                 step = BARREL_PLAY_PRACTICE_OVER;
                 break;
             }
@@ -1945,21 +1965,18 @@ void BarrelGame::play()
             if (gSys.keys[0].pressed & START_BUTTON)
             {
                 board->flags |= BARREL_BOARD_LOCKED;
-
                 marks->hide();
-
                 step = BARREL_PLAY_PRACTICE_STOPPED;
             }
+
             break;
         }
 
         clock->step();
-
         if (clock->seconds != 0)
             break;
 
         marks->hide();
-
         board->flags |= BARREL_BOARD_LOCKED;
         step = BARREL_PLAY_TIME_UP;
         break;
@@ -1990,9 +2007,7 @@ void BarrelGame::play()
             break;
 
         window->open_plain(gTextBarrelPracticing[gSys.lang], 64, 136);
-
         board->reset_score();
-
         step = BARREL_PLAY_RESUME;
         break;
 
@@ -2015,8 +2030,8 @@ void BarrelGame::play()
             window->close(0);
             mario->start_script(gBarrelMarioToBoardScript);
             luigi->start_script(gBarrelLuigiToBoardScript);
-            board->empty();
 
+            board->empty();
             step = BARREL_PLAY_TO_MENU;
             break;
 
@@ -2028,6 +2043,7 @@ void BarrelGame::play()
             step = BARREL_PLAY_RESUME;
             break;
         }
+
         break;
 
     case BARREL_PLAY_RESUME:
@@ -2038,7 +2054,6 @@ void BarrelGame::play()
 
         board->flags &= ~BARREL_BOARD_LOCKED;
         marks->show();
-
         step = BARREL_PLAY_RUN;
         break;
 
@@ -2092,6 +2107,7 @@ void BarrelGame::play()
             window->say(gTextBarrelLost[gSys.lang], spot.x, spot.y, flags);
             step = BARREL_PLAY_LOST_TEXT;
         }
+
         break;
 
     case BARREL_PLAY_LOST_TEXT:
@@ -2128,7 +2144,6 @@ BarrelGame::~BarrelGame()
 
     delete window;
     delete objs;
-
     minigame_free_sprites();
     parent->resume();
 }

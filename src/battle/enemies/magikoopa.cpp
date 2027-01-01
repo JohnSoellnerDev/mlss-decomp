@@ -146,14 +146,13 @@ static void magikoopa_cast_release(Actor *obj)
         gRingAction = RING_FLAME_FLARES_UP;
         gRingNextAction = RING_FLAME_BURNS;
         obj->child = head;
-        head->noShadow = 1;
 
+        head->noShadow = 1;
         head->hitOnce = obj->hitOnce;
         head->skipHurt = obj->skipHurt;
         head->onEnd = actor_end_attack;
         head->attack = obj->attack;
         head->target = obj->target;
-
         head->drawGroup = obj->drawGroup;
 
         switch (obj->work[PICK_VARIANT])
@@ -162,7 +161,6 @@ static void magikoopa_cast_release(Actor *obj)
             head->targetX = obj->baseX - 16 * ONE_PIXEL;
             head->targetY = obj->baseY + 2 * ONE_PIXEL;
             head->targetZ = obj->baseZ + 48 * ONE_PIXEL;
-
             head->timer = 0;
             head->work[RING_FALL_TILT] = 0;
             head->work[RING_FALL_DIRECTION] = arc_tan2((64 * ONE_PIXEL - head->targetX) / ONE_PIXEL,
@@ -174,7 +172,6 @@ static void magikoopa_cast_release(Actor *obj)
             break;
 
         case RING_SWEEPING:
-
             /* The ring starts at the tip of the wand; it keeps the place in pixels. */
             head->dx = obj->baseX / ONE_PIXEL - 16;
             head->dy = obj->baseY / ONE_PIXEL + 2;
@@ -182,19 +179,16 @@ static void magikoopa_cast_release(Actor *obj)
             head->targetX = head->dx * ONE_PIXEL;
             head->targetY = head->dy * ONE_PIXEL;
             head->targetZ = head->dh * ONE_PIXEL;
-
             head->work[RING_SWEEP_X] = obj->target->part->homeX + 48 * ONE_PIXEL;
             head->work[RING_SWEEP_Y] = obj->target->part->homeY;
 
             head->work[RING_SWEEP_TILT] = 12;
             head->work[RING_SWEEP_SPEED] = 0x180;
             head->timer = 0;
-
             head->state = ring_sweep_approach;
             break;
 
         case RING_LOOPING:
-
             /* The ring starts at the tip of the wand; it keeps the place in pixels. */
             head->dx = obj->baseX / ONE_PIXEL - 16;
             head->dy = obj->baseY / ONE_PIXEL + 2;
@@ -202,20 +196,17 @@ static void magikoopa_cast_release(Actor *obj)
             head->targetX = head->dx * ONE_PIXEL;
             head->targetY = head->dy * ONE_PIXEL;
             head->targetZ = head->dh * ONE_PIXEL;
-
             head->work[RING_LOOP_X] = obj->target->part->homeX + 40 * ONE_PIXEL;
             head->work[RING_LOOP_Y] = obj->target->part->homeY;
 
             head->work[RING_LOOP_TILT] = 0x1000;
             head->work[RING_LOOP_TURN] = 352;
             head->timer = 0;
-
             head->state = ring_loop_approach;
             break;
         }
 
         tail = &head->pos;
-
         head->node = draw_node_take();
         head->node->sprite = head->sprite;
         head->node->chain = &head->pos;
@@ -227,10 +218,10 @@ static void magikoopa_cast_release(Actor *obj)
         }
 
         tail->next = NULL;
-
         shadow = actor_spawn(head->part, SPRITE_SHADOW + 2, obj->baseX / ONE_PIXEL - 16,
                              obj->baseY / ONE_PIXEL + 2, 0, obj->sprite->flipX, 1);
         head->child = shadow;
+
         shadow->noShadow = 1;
         shadow->drawGroup = obj->drawGroup;
         shadow->drawDepth = 127;
@@ -239,14 +230,13 @@ static void magikoopa_cast_release(Actor *obj)
         piece0 = actor_spawn(shadow->part, SPRITE_RING_HALF, obj->baseX / ONE_PIXEL - 16,
                              obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 48, obj->sprite->flipX, 1);
         shadow->child = piece0;
-        piece0->noShadow = 1;
 
+        piece0->noShadow = 1;
         piece0->hitOnce = obj->hitOnce;
         piece0->skipHurt = obj->skipHurt;
         piece0->onEnd = actor_end_attack;
         piece0->attack = obj->attack;
         piece0->target = obj->target;
-
         contact_list_add_enemy(piece0);
 
         piece0->drawGroup = obj->drawGroup;
@@ -260,14 +250,13 @@ static void magikoopa_cast_release(Actor *obj)
         piece1 = actor_spawn(piece0->part, SPRITE_RING_HALF, obj->baseX / ONE_PIXEL - 16,
                              obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 48, obj->sprite->flipX, 1);
         piece0->child = piece1;
-        piece1->noShadow = 1;
 
+        piece1->noShadow = 1;
         piece1->hitOnce = obj->hitOnce;
         piece1->skipHurt = obj->skipHurt;
         piece1->onEnd = actor_end_attack;
         piece1->attack = obj->attack;
         piece1->target = obj->target;
-
         contact_list_add_enemy(piece1);
 
         piece1->drawGroup = obj->drawGroup;
@@ -289,7 +278,6 @@ static void ring_fall_rise(Actor *obj)
     ring_place(obj, obj->targetX, obj->targetY, obj->targetZ, FIRE_RING_RADIUS, obj->timer,
                obj->work[RING_FALL_TILT]);
     ring_place_halves(obj, obj->targetX, obj->targetY, obj->targetZ, FIRE_RING_RADIUS);
-
     obj->targetX +=
         obj->work[RING_FALL_SPEED] / 256 * (gCosineTable[obj->work[RING_FALL_DIRECTION] & 0xFF] / 64);
     obj->targetY +=
@@ -340,6 +328,7 @@ static void ring_fall_wind_up(Actor *obj)
     ring_place(obj, obj->targetX, obj->targetY, obj->targetZ, FIRE_RING_RADIUS, obj->timer,
                obj->work[RING_FALL_TILT]);
     ring_spin(obj, 4);
+
     if (--obj->timer <= 0)
     {
         obj->state = ring_fall_drop;
@@ -352,6 +341,7 @@ static void ring_release(Actor *obj)
 {
     Actor *shadow = obj->child;
     Actor *half = shadow->child;
+
     half->work[RING_HALF_RELEASED] = 1;
     half->child->work[RING_HALF_RELEASED] = 1;
     actor_release(shadow);
@@ -368,6 +358,7 @@ static void ring_fall_drop(Actor *obj)
     s32 step = obj->work[RING_FALL_SPEED] / ONE_PIXEL *
                (gCosineTable[(u16)obj->work[RING_FALL_DIRECTION] & 0xFF] / 64);
     obj->targetX += step;
+
     step = obj->work[RING_FALL_SPEED] / ONE_PIXEL * (gSineTable[obj->work[RING_FALL_DIRECTION] & 0xFF] / 64);
     obj->targetY += step;
     obj->timer += 4;
@@ -397,7 +388,6 @@ static void ring_sweep_approach(Actor *obj)
 
     /* The ring flies on a straight line from its start (u.dx, dy) to its goal: the y that belongs to its x */
     ring_sweep_follow_line(obj);
-
     ring_place(obj, obj->targetX, obj->targetY, obj->targetZ, FIRE_RING_RADIUS, obj->timer,
                obj->work[RING_SWEEP_TILT]);
     ring_spin(obj, 2);
@@ -445,7 +435,6 @@ static void ring_sweep_pass(Actor *obj)
 
     /* The ring flies on a straight line from its start (u.dx, dy) to its goal: the y that belongs to its x */
     ring_sweep_follow_line(obj);
-
     ring_place(obj, obj->targetX, obj->targetY, obj->targetZ, FIRE_RING_RADIUS, obj->timer,
                obj->work[RING_SWEEP_TILT]);
     ring_spin(obj, 4);
@@ -493,11 +482,9 @@ static void ring_sweep_return(Actor *obj)
 
     /* The ring flies on a straight line from its start (u.dx, dy) to its goal: the y that belongs to its x */
     ring_sweep_follow_line(obj);
-
     ring_place(obj, obj->targetX, obj->targetY, obj->targetZ, obj->dh, obj->timer,
                obj->work[RING_SWEEP_TILT]);
     ring_place_halves(obj, obj->targetX, obj->targetY, obj->targetZ, obj->dh);
-
     obj->timer = (obj->timer + 4) & 0xFF;
 
     if (obj->targetX > (obj->dx - 24) * ONE_PIXEL)
@@ -531,6 +518,7 @@ static void ring_loop_approach(Actor *obj)
     startX = obj->dx * ONE_PIXEL;
     doneX = startX - obj->targetX;
     spanX = startX - obj->work[RING_LOOP_X];
+
     startY = obj->dy * ONE_PIXEL;
     spanY = startY - obj->work[RING_LOOP_Y];
     obj->targetY = startY - ((spanY * doneX) / spanX);
@@ -631,12 +619,12 @@ static void ring_loop_return(Actor *obj)
     ring_place(obj, obj->targetX, obj->targetY, obj->targetZ, obj->dy, obj->timer,
                obj->work[RING_LOOP_TILT] / 256);
     ring_place_halves(obj, obj->targetX, obj->targetY, obj->targetZ, obj->dy);
-
     obj->timer = (obj->timer + 2) & 0xFF;
 
     if (obj->targetX > obj->work[RING_LOOP_X] - 48 * ONE_PIXEL)
     {
         gRingNextAction = RING_FLAME_SHRINKS;
+
         if (obj->dy > 0)
             obj->dy--;
         else
@@ -697,6 +685,7 @@ static void ring_place(Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 angle
         nodeX = gSineTable[tilt & 0xFF] / 64 * (spread / 256) + cx;
         nodeY = ringY + cy;
         nodeH = gSineTable[nodeAngle & 0xFF] / 64 * radius + ch;
+
         node->x = nodeX;
         node->y = nodeY;
         node->z = nodeH;
@@ -762,6 +751,7 @@ static void magikoopa_cast_end(Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, MAGIKOOPA_STANDS, SAME_SPRITE, 0);
+
         if (obj->work[PICK_VARIANT] == RING_FALLING)
         {
             obj->state = enemy_go_home_when_there;

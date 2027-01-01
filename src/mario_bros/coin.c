@@ -41,8 +41,8 @@ void mb_coin_on_bump(struct MbActor *actor)
     u8 cell;
 
     y = (y >> 8) + 16;
-    x = (x >> 8) + actor->boxX;
 
+    x = (x >> 8) + actor->boxX;
     cell = gMb.game->tileKindAt(x, y);
     if (cell >= CELL_BUMP_LEFT && cell <= CELL_BUMP_LEFT + 1)
         actor->vx = -0xA0;
@@ -67,6 +67,7 @@ void mb_coin_on_bump(struct MbActor *actor)
 
     if (gMbGameKind == GAME_BATTLE || gMb.game->targetsLeft != 0)
         m4a_song_start(SONG_TAKE_COIN);
+
     mb_coin_call_freezie();
 }
 
@@ -90,6 +91,7 @@ void mb_coin_take(struct MbActor *actor)
 
     if (gMbGameKind == GAME_BATTLE || gMb.game->targetsLeft != 0)
         m4a_song_start(SONG_TAKE_COIN);
+
     mb_coin_call_freezie();
 }
 
@@ -99,9 +101,9 @@ void mb_coin_land(struct MbActor *actor)
     s32 x = actor->x;
     s32 y = actor->y;
     s16 cellY = (y >> 8) + 15;
+
     s16 cellX = (x >> 8) + actor->boxX;
     u8 cell = gMb.game->tileKindAt(cellX, cellY);
-
     if (cell == CELL_AIR || (cell >= CELL_BACKGROUND && cell <= CELL_BACKGROUND_LAST))
     {
         actor->inAir = true;
@@ -145,7 +147,6 @@ void mb_coin_setup(struct MbActor *actor)
     actor->boxY = 9;
     actor->boxW = 4;
     actor->boxH = 5;
-
     actor->onBack = true;
     actor->tile = 1;
     actor->priority = 3;
@@ -159,11 +160,11 @@ void mb_coin_setup(struct MbActor *actor)
     work = actor->work.coin;
     work->player = NO_PLAYER;
     work->fromField = false;
+
     actor->kickedState = COIN_ROLL;
     actor->onBump = mb_coin_on_bump;
     actor->onPow = mb_coin_take;
     actor->anger = 0;
-
     actor->state++;
 }
 
@@ -227,6 +228,7 @@ void mb_coin_roll(struct MbActor *actor)
         else
         {
             actor->edgeTimer--;
+
             if (actor->edgeTimer == 0)
             {
                 actor->untouchable = false;
@@ -258,6 +260,7 @@ void mb_coin_roll(struct MbActor *actor)
     }
 
     mb_coin_land(actor);
+
     if (mb_enemy_at_lower_pipe(actor))
     {
         actor->vy = -COIN_PIPE_SPEED;
@@ -300,8 +303,8 @@ void mb_coin_fall(struct MbActor *actor)
         y += vy;
         actor->y = y;
         actor->vy = vy;
-
         mb_coin_land(actor);
+
         if (!actor->inAir)
         {
             mb_coin_set_speed(actor);
@@ -331,6 +334,7 @@ void mb_coin_taken(struct MbActor *actor)
         vy += ENEMY_GRAVITY;
         if (vy > 0)
             vy = 0;
+
         y += vy;
         actor->y = y;
         actor->vy = vy;
@@ -347,6 +351,7 @@ void mb_coin_taken(struct MbActor *actor)
     if (frameTimer >= gCoinTakenFrames[picture - COIN_PICTURE_TAKEN])
     {
         frameTimer = 0;
+
         picture++;
         if (picture == COIN_PICTURE_EMPTY)
         {
@@ -372,6 +377,7 @@ void mb_coin_taken(struct MbActor *actor)
             mb_actor_remove(actor);
             if (gMbGameKind == GAME_BATTLE && gMb.actorsOut != 0)
                 gMb.actorsOut--;
+
             return;
         }
 
@@ -394,6 +400,7 @@ void mb_coin_animate(struct MbActor *actor)
         frame++;
         if (frame > 4)
             frame = 0;
+
         actor->frame = frame;
         actor->tile = frame + 1;
     }
@@ -508,7 +515,6 @@ void mb_coin_spawn_taken(s32 x, s32 y, struct MbPlayer *player)
 
         actor->priority = 2;
         actor->tile = COIN_PICTURE_TAKEN;
-
         actor->frame = 0;
         actor->frameTimer = 0;
         actor->state = COIN_TAKEN;

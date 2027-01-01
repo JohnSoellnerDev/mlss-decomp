@@ -194,12 +194,14 @@ static void trunkle_shoot_charge(Actor *obj)
         if (obj->dx == TRUNKLE_AT_LUIGI || obj->dx == TRUNKLE_AT_BOTH)
             effect_spawn_at(EFFECT_TRUNKLE_WHIRLS_FOR_LUIGI, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                             obj->baseZ / ONE_PIXEL, obj);
+
         obj->timer = 8;
     }
 
     if (obj->sprite->animDone)
     {
         obj->targetX -= 1;
+
         if (obj->targetX <= 0)
         {
             sound_stop_song(SE_ENEMY_CHARGE);
@@ -284,7 +286,6 @@ static void trunkle_shoot_fire(Actor *obj)
             obj->child = child;
 
             child->shadow = 1;
-
             child->hitOnce = obj->hitOnce;
             child->skipHurt = obj->skipHurt;
             child->onEnd = actor_end_attack;
@@ -292,10 +293,8 @@ static void trunkle_shoot_fire(Actor *obj)
             child->target = obj->target;
 
             contact_list_add_enemy(child);
-
             child->handlers[CONTACT_HAMMER] = trunkle_shot_hit_by_hammer;
             child->work[ROW_SHOT_SPEED] = obj->work[SHOOT_SPEED];
-
             child->targetX = obj->pos.x - 32 * ONE_PIXEL;
             child->targetY = mario->part->homeY;
             child->targetZ = obj->pos.z + heightBias;
@@ -304,7 +303,6 @@ static void trunkle_shoot_fire(Actor *obj)
             child->motionSpeed = child->work[ROW_SHOT_SPEED];
             child->motionStart = 0;
             start_motion(child);
-
             child->timer = 10;
         }
 
@@ -314,7 +312,6 @@ static void trunkle_shoot_fire(Actor *obj)
 
             effect_spawn_at(EFFECT_TRUNKLE_THROWS_AT_LUIGI, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                             obj->baseZ / ONE_PIXEL, obj);
-
             heightBias = 0;
 
             if (obj->dy != 0)
@@ -338,7 +335,6 @@ static void trunkle_shoot_fire(Actor *obj)
             obj->child = child;
 
             child->shadow = 1;
-
             child->hitOnce = obj->hitOnce;
             child->skipHurt = obj->skipHurt;
             child->onEnd = actor_end_attack;
@@ -346,10 +342,8 @@ static void trunkle_shoot_fire(Actor *obj)
             child->target = obj->target;
 
             contact_list_add_enemy(child);
-
             child->handlers[CONTACT_HAMMER] = trunkle_shot_hit_by_hammer;
             child->work[ROW_SHOT_SPEED] = obj->work[SHOOT_SPEED];
-
             child->targetX = obj->pos.x - 48 * ONE_PIXEL;
             child->targetY = luigi->part->homeY;
             child->targetZ = obj->pos.z + heightBias;
@@ -358,7 +352,6 @@ static void trunkle_shoot_fire(Actor *obj)
             child->motionSpeed = child->work[ROW_SHOT_SPEED];
             child->motionStart = 0;
             start_motion(child);
-
             child->timer = 10;
         }
 
@@ -409,12 +402,10 @@ static void trunkle_shot_1_approach(Actor *obj)
             obj->targetX = obj->target->part->homeX + 32 * ONE_PIXEL;
             obj->targetY = luigiPart->body.part->homeY;
             obj->targetZ = obj->pos.z;
-
             obj->arrived = 1;
             obj->motionSpeed = obj->work[ROW_SHOT_SPEED];
             obj->motionStart = 0;
             start_motion(obj);
-
             obj->state = trunkle_shot_1_cross;
         }
     }
@@ -433,6 +424,7 @@ static void trunkle_shot_1_pass(Actor *obj)
     }
 
     obj->pos.x -= obj->work[ROW_SHOT_SPEED];
+
     if (obj->pos.x / ONE_PIXEL <= -32)
     {
         sound_stop_song(SE_QUAKE);
@@ -465,12 +457,10 @@ static void trunkle_shot_2_approach(Actor *obj)
             obj->targetX = obj->target->part->homeX + 32 * ONE_PIXEL;
             obj->targetY = marioPart->body.part->homeY;
             obj->targetZ = obj->pos.z;
-
             obj->arrived = 1;
             obj->motionSpeed = obj->work[ROW_SHOT_SPEED];
             obj->motionStart = 0;
             start_motion(obj);
-
             obj->state = trunkle_shot_2_cross;
         }
     }
@@ -489,6 +479,7 @@ static void trunkle_shot_2_pass(Actor *obj)
     }
 
     obj->pos.x -= obj->work[ROW_SHOT_SPEED];
+
     if (obj->pos.x / ONE_PIXEL <= -32)
     {
         actor_release(obj);
@@ -520,7 +511,6 @@ static void trunkle_inhale_add_item(Actor *obj)
 
     mouthX = obj->part->homeX - 48 * ONE_PIXEL;
     mouthY = obj->part->homeY + ONE_PIXEL;
-
     row = mt19937_next() & 3;
     startX = -64 * ONE_PIXEL;
 
@@ -553,10 +543,12 @@ static void trunkle_inhale_add_item(Actor *obj)
     case INHALED_MUSHROOM:
         child = actor_spawn(obj->part, SPRITE_ITEM, startX / ONE_PIXEL, startY / ONE_PIXEL, 0, 0, 1);
         break;
+
     case INHALED_POISON_MUSHROOM:
         child =
             actor_spawn(obj->part, SPRITE_POISON_MUSHROOM, startX / ONE_PIXEL, startY / ONE_PIXEL, 0, 0, 1);
         break;
+
     default:
         child =
             actor_spawn(obj->part, SPRITE_INHALED_SHARPEA, startX / ONE_PIXEL, startY / ONE_PIXEL, 0, 0, 1);
@@ -572,12 +564,10 @@ static void trunkle_inhale_add_item(Actor *obj)
     child->onEnd = actor_end_attack;
     child->attack = obj->attack;
     child->target = obj->target;
-
     contact_list_add_enemy(child);
 
     child->handlers[CONTACT_BODY] = inhaled_item_touch;
     child->state = inhaled_item_hop;
-
     child->targetX = lineX;
     child->targetY = lineY;
     child->dx = mouthX / ONE_PIXEL;
@@ -621,12 +611,10 @@ static void inhaled_item_hop(Actor *obj)
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY + ONE_PIXEL;
         obj->targetZ = obj->part->homeZ + 32 * ONE_PIXEL;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
-
         obj->state = inhaled_item_vanish;
     }
 }
@@ -710,11 +698,9 @@ static void trunkle_punch_set_off(Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, LITTLE_TRUNKLE_CREEPS, SAME_SPRITE, 0);
-
         obj->targetX = obj->target->part->homeX + 28 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
@@ -722,7 +708,6 @@ static void trunkle_punch_set_off(Actor *obj)
 
         obj->timer = 8;
         play_sound(SE_GROUND_WAVE, -1);
-
         obj->state = trunkle_punch_run;
     }
 }
@@ -743,7 +728,6 @@ static void trunkle_punch_run(Actor *obj)
         sprite_set_action(obj, LITTLE_TRUNKLE_COMES_UP, SAME_SPRITE, 0);
         effect_spawn_at(EFFECT_LITTLE_TRUNKLE_COMES_UP, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
-
         obj->state = trunkle_punch_raise;
     }
 }
@@ -757,9 +741,9 @@ static void trunkle_punch_hit(Actor *obj)
         effect_spawn_at(EFFECT_LITTLE_TRUNKLE_PUNCHES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
         gEffectFollower = actor_spawn_hitbox(obj, HITBOX_LITTLE_TRUNKLE_FIST);
+
         obj->handlers[CONTACT_BODY] = trunkle_punch_touch;
         obj->handlers[CONTACT_HAMMER] = trunkle_punch_hit_by_hammer;
-
         obj->state = trunkle_punch_turn;
     }
 }
@@ -770,7 +754,6 @@ static void trunkle_punch_leave(Actor *obj)
     {
         sprite_set_action(obj, LITTLE_TRUNKLE_CREEPS_HOME, SAME_SPRITE, 0);
         obj->timer = 8;
-
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
@@ -779,7 +762,6 @@ static void trunkle_punch_leave(Actor *obj)
         obj->motionSpeed = 0x300;
         obj->motionStart = 0;
         start_motion(obj);
-
         obj->state = trunkle_punch_run_home;
     }
 }
@@ -820,8 +802,8 @@ static void trunkle_punch_next(Actor *obj)
             do
             {
                 obj->work[BLOWS_HERO] = (obj->work[BLOWS_HERO] + 1) & 1;
-                target = &gWorld->slots[SLOT_MARIO + obj->work[BLOWS_HERO]]->body;
 
+                target = &gWorld->slots[SLOT_MARIO + obj->work[BLOWS_HERO]]->body;
                 if (target->part->hp != 0)
                     down = false;
                 else
@@ -829,7 +811,6 @@ static void trunkle_punch_next(Actor *obj)
             } while (down);
 
             sprite_set_action(obj, LITTLE_TRUNKLE_CREEPS, SAME_SPRITE, 0);
-
             obj->targetX = target->part->homeX + 28 * ONE_PIXEL;
             obj->targetY = target->part->homeY;
             obj->targetZ = target->part->homeZ;
@@ -838,7 +819,6 @@ static void trunkle_punch_next(Actor *obj)
             obj->motionSpeed = 0x180;
             obj->motionStart = 0;
             start_motion(obj);
-
             obj->timer = 8;
             obj->state = trunkle_punch_run;
         }
@@ -856,7 +836,6 @@ static void trunkle_roll_start(Actor *obj)
         obj->targetX = obj->target->part->homeX;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ + 12 * ONE_PIXEL;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x380;
         obj->motionStart = 0;
@@ -867,7 +846,6 @@ static void trunkle_roll_start(Actor *obj)
         obj->handlers[CONTACT_JUMP] = trunkle_roll_hit_by_jump;
         obj->work[TUMBLE_ROTATION] = 0;
         obj->timer = 10;
-
         obj->state = trunkle_roll_run;
     }
 }
@@ -899,12 +877,10 @@ static void trunkle_roll_turn(Actor *obj)
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ + 12 * ONE_PIXEL;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x280;
         obj->motionStart = 0;
         start_motion(obj);
-
         obj->timer = 10;
         obj->state = trunkle_roll_back;
     }
@@ -936,7 +912,6 @@ static void trunkle_roll_get_up(Actor *obj)
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, LITTLE_TRUNKLE_WALKS_HOME, SAME_SPRITE, 0);
-
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
@@ -945,7 +920,6 @@ static void trunkle_roll_get_up(Actor *obj)
         obj->motionSpeed = 0x300;
         obj->motionStart = 0;
         start_motion(obj);
-
         obj->state = trunkle_roll_walk_home;
     }
 }
@@ -1108,7 +1082,6 @@ static s32 trunkle_shot_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
                     obj->baseZ / ONE_PIXEL, obj);
     actor_release(obj);
     sound_stop_song(SE_QUAKE);
-
     return CONTACT_PARRIED;
 }
 
@@ -1174,6 +1147,7 @@ static void trunkle_inhale_swallow(Actor *obj)
 static void trunkle_inhale_scroll_out(Actor *obj)
 {
     gWorld->battleMap->move_camera(1, 0);
+
     if (--obj->frameCount <= 0)
     {
         gWorld->battleMap->set_camera(0, 0);
@@ -1192,7 +1166,6 @@ static void trunkle_punch_raise(Actor *obj)
         obj->onEnd = actor_end_attack;
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_HAMMER] = trunkle_punch_hit_by_hammer;
-
         obj->state = trunkle_punch_hit;
     }
 }
@@ -1236,7 +1209,6 @@ static s32 trunkle_punch_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
     sprite_set_action(obj, LITTLE_TRUNKLE_IS_HURT, SAME_SPRITE, 0);
     obj->timer = 30;
     obj->state = trunkle_punch_next;
-
     return CONTACT_PARRIED;
 }
 
@@ -1255,7 +1227,6 @@ static s32 trunkle_roll_touch(Actor *obj, Actor *partner, s32 face)
     enemy_attack_hit(obj, partner, FACE_UNKNOWN);
     obj->timer = 0;
     obj->state = trunkle_roll_turn;
-
     return 0;
 }
 
@@ -1271,7 +1242,6 @@ static s32 trunkle_roll_hit_by_jump(Actor *obj, Actor *partner, s32 face)
     obj->sprite->rotation = slot;
     sprite_set_action(obj, LITTLE_TRUNKLE_IS_HURT, SAME_SPRITE, 0);
     obj->timer = 30;
-
     obj->state = trunkle_roll_get_up;
     return CONTACT_PARRIED;
 }

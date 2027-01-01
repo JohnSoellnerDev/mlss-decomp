@@ -89,9 +89,9 @@ static void popup_open(PopupWindow *window, u16 *map, u8 x, u8 y, u8 w, u8 h, u1
     map[y * 32 + x + w - 1] = 104 | TILEMAP_HFLIP;
     map[(y + h - 1) * 32 + x] = 104 | TILEMAP_VFLIP;
     map[(y + h - 1) * 32 + x + w - 1] = 104 | TILEMAP_HFLIP | TILEMAP_VFLIP;
-
     top = &map[y * 32 + x + 1];
     bottom = &map[(y + h - 1) * 32 + x + 1];
+
     for (i = 0; i < w - 2; i++)
     {
         *top++ = 105;
@@ -100,6 +100,7 @@ static void popup_open(PopupWindow *window, u16 *map, u8 x, u8 y, u8 w, u8 h, u1
 
     left = &map[(y + 1) * 32 + x];
     right = &map[(y + 1) * 32 + x + w - 1];
+
     for (j = 0; j < h - 2; j++)
     {
         *left = 106;
@@ -116,7 +117,6 @@ static void popup_open(PopupWindow *window, u16 *map, u8 x, u8 y, u8 w, u8 h, u1
     }
 
     dma_copy_or_queue(map, BG_VRAM + vram, BG_MAP_SIZE, 32, DMA_NEXT_VBLANK);
-
     window->closing = 0;
     window->step = 1;
     window->x = x * 8;
@@ -144,7 +144,6 @@ static void popup_open(PopupWindow *window, u16 *map, u8 x, u8 y, u8 w, u8 h, u1
     gBgRequestPtr->outBg3 = 1;
     gBgRequestPtr->outObj = 1;
     gBgRequestPtr->outEff = 0;
-
     REG_BUF_DISPCNT |= DISPCNT_BG1_ON;
 }
 
@@ -160,7 +159,6 @@ static void popup_step(PopupWindow *win)
 
     halfWidth = (win->width * win->step) / 16;
     halfHeight = (win->height * win->step) / 16;
-
     gBgRequestPtr->win0Right = win->x + (win->width >> 1) + halfWidth;
     gBgRequestPtr->win0Left = ((win->width >> 1) + win->x) - halfWidth;
     gBgRequestPtr->win0Bottom = halfHeight + ((win->height >> 1) + win->y);
@@ -205,9 +203,9 @@ OptionsMenu::OptionsMenu(u8 prio, const char *tag, u32 mode) : Task(prio, tag)
     REG_BUF_DISPCNT = 0;
     frame_update();
     gSys.keys[0].interval = 8;
+
     languageOnly = mode;
     gbplayer_link_open();
-
     oamTask = new (0, "OTDR", 0) OptionsMenuSpriteTask(8, "OTDR");
     oamTask->parent = this;
 
@@ -240,10 +238,10 @@ OptionsMenu::OptionsMenu(u8 prio, const char *tag, u32 mode) : Task(prio, tag)
 
             row[4] = 1;
             row[32 + 4] = 3;
-
             row[25] = 1 | TILEMAP_HFLIP;
             row[32 + 25] = 3 | TILEMAP_HFLIP;
             a = row + 5;
+
             for (k = 0; k < 20; k++)
             {
                 a[k] = 2;
@@ -255,7 +253,6 @@ OptionsMenu::OptionsMenu(u8 prio, const char *tag, u32 mode) : Task(prio, tag)
     }
 
     delete[] buf;
-
     sprites_init(384 * TILE_SIZE_4BPP, 8, 0, 128);
     cursor = sprite_new(5, SPRITE_SAVE_MENU, 1, -1, -1, -1, -1);
     sprite_set_anim(cursor, 0, -1, NULL, 0);
@@ -287,6 +284,7 @@ OptionsMenu::OptionsMenu(u8 prio, const char *tag, u32 mode) : Task(prio, tag)
     gSys.bgPalDirty = ALL_PALETTES;
     printerCode = new (0, "BBWF", 1) u8[glyph_routines_end - glyph_routines];
     text_printer_init(printerCode, gFonts);
+
     printer = new (0, "BBWI", 1) TextPrinter;
     textBuf = new (1, "BWCW", 1) u8[6 * OPTION_PAGE_TILES + 31];
     aligned = (u8 *)(((u32)textBuf + 31) & ~31);
@@ -368,10 +366,12 @@ OptionsMenu::~OptionsMenu()
     delete[] windowMap;
     delete[] textBuf;
     delete[] pageMaps;
+
     delete[] printerCode;
     delete printer;
     if (!languageOnly)
         gbplayer_link_close();
+
     gSys.keys[0].interval = 2;
     REG_BUF_DISPCNT = 0;
     REG_BUF_BLDCNT = BLDCNT_TGT1_OBJ;
@@ -382,11 +382,10 @@ static void cursor_back(OptionsMenu *menu)
 {
     menu->cursor->x = 40;
     menu->cursor->y = menu->item * 24 + 47;
-
     gBgRequestPtr->win0On = 1;
+
     menu->window.closing = 1;
     menu->window.step = POPUP_STEPS - 1;
-
     REG_BUF_DISPCNT &= ~DISPCNT_BG0_ON;
 }
 
@@ -399,6 +398,7 @@ void OptionsMenu::run()
         REG_BUF_BLDY = timer;
         if (timer == 0)
             state = OPTIONS_SELECT;
+
         break;
 
     case OPTIONS_SELECT:
@@ -409,6 +409,7 @@ void OptionsMenu::run()
         {
             if (window.step >= 1 && window.step < POPUP_STEPS)
                 draw_pages(POPUP_STEPS - window.step);
+
             popup_step(&window);
             break;
         }
@@ -447,6 +448,7 @@ void OptionsMenu::run()
             item--;
             if (item < 0)
                 item = OPTION_ITEMS - 1;
+
             play_sound(SE_MENU_MOVE, -1);
         }
         else if (gSys.keys[0].fired & DPAD_DOWN)
@@ -454,6 +456,7 @@ void OptionsMenu::run()
             item++;
             if (item >= OPTION_ITEMS)
                 item = 0;
+
             play_sound(SE_MENU_MOVE, -1);
         }
 
@@ -528,6 +531,7 @@ void OptionsMenu::run()
             play_sound(SE_MENU_MOVE, -1);
             break;
         }
+
         break;
 
     case OPTIONS_LANGUAGE:
@@ -562,7 +566,6 @@ void OptionsMenu::run()
                     gBgRequestPtr->win0On = 1;
                     window.closing = 1;
                     window.step = POPUP_STEPS - 1;
-
                     state = OPTIONS_CLOSE;
                 }
                 else
@@ -606,6 +609,7 @@ void OptionsMenu::run()
         cursor->y = lang * 18 + 47;
         if (languageOnly)
             sprite_turn_on(cursor);
+
         break;
 
     case OPTIONS_EASY_SLEEP_INFO:
@@ -616,15 +620,14 @@ void OptionsMenu::run()
 
             cursor_back(this);
             play_sound(SE_MENU_CONFIRM, -1);
-
             state = OPTIONS_SELECT;
             break;
         }
 
         s8 step;
-
         popup_step(&window);
         step = window.step;
+
         if (step == 6)
         {
             dma_copy_or_queue(pageTiles + 0 * OPTION_PAGE_TILES, BG_TILES(1, 1), OPTION_PAGE_TILES, 32,
@@ -652,15 +655,16 @@ void OptionsMenu::run()
 
             cursor_back(this);
             gSys.rumble = 1;
+
             inputDelay = 16;
             rumble_start(0, 16, 0);
             play_sound(SE_MENU_CONFIRM, -1);
-
             state = OPTIONS_SELECT;
             break;
         }
 
         popup_step(&window);
+
         if (window.step == 6)
         {
             dma_copy_or_queue(pageTiles + 1 * OPTION_PAGE_TILES, BG_TILES(1, 1), OPTION_PAGE_TILES, 32,
@@ -688,12 +692,12 @@ void OptionsMenu::run()
 
             cursor_back(this);
             play_sound(SE_MENU_CONFIRM, -1);
-
             state = OPTIONS_SELECT;
             break;
         }
 
         popup_step(&window);
+
         if (window.step == 6)
         {
             dma_copy_or_queue(pageTiles + 2 * OPTION_PAGE_TILES, BG_TILES(1, 1), OPTION_PAGE_TILES, 32,
@@ -744,12 +748,14 @@ void OptionsMenu::run()
 
         popup_step(&window);
         step = window.step;
+
         if (step == 6)
             dma_copy_or_queue(pageTiles, BG_TILES(1, 1), OPTION_PAGE_TILES, 32, DMA_NEXT_VBLANK);
         else if (step == 7)
             dma_copy_or_queue(pageMaps, BG_MAP(24), OPTION_PAGE_MAP * 2, 32, DMA_NEXT_VBLANK);
         else if (step == 0)
             REG_BUF_DISPCNT |= DISPCNT_BG0_ON;
+
         break;
 
     case OPTIONS_CLOSE:
@@ -761,7 +767,6 @@ void OptionsMenu::run()
                 break;
 
             delete this;
-
             new (0, "OPEN", 0) TitleScreen(8, "OPEN", TITLE_MENU_OPTIONS + 1);
             return;
         }
@@ -771,7 +776,6 @@ void OptionsMenu::run()
             break;
 
         delete this;
-
         new (0, "OPEN", 0) TitleScreen(8, "OPEN", TITLE_WITH_INTRO);
         return;
     }
@@ -788,11 +792,11 @@ bool OptionsMenu::save()
     gSys.easySleep = options & 1;
     rumble = (options >> 1) & 1;
     gSys.rumble = rumble;
+
     gSaveFile->opts.lang = lang;
     gSaveFile->opts.easySleep = options & 1;
     gSaveFile->opts.rumble = (options >> 1) & 1;
     gSaveFile->opts.autoSleep = options >> 2;
-
     return save_options_write();
 }
 
@@ -842,7 +846,6 @@ void OptionsMenu::draw_items(u32 queue)
             text_printer_setup(printer, itemTiles, 32, 4, 0, 0, 1, 2, 5, 0);
 
         text_set_string(printer, 0, item * 16 + 2, gOptionItemTexts[item][lang] + 2);
-
         print_text(this);
     }
 
@@ -884,6 +887,7 @@ void OptionsMenu::draw_pages(s32 stage)
         headingText = gOptionPageTexts[page * 2][lang];
         bodyText = gOptionPageTexts[page * 2 + 1][lang];
         width = gOptionPageSizes[lang * 6 + page * 2] - 4;
+
         height = gOptionPageSizes[lang * 6 + page * 2 + 1];
         headingY = gOptionPageTextY[lang * 6 + page * 2];
         bodyY = gOptionPageTextY[lang * 6 + page * 2 + 1];
@@ -905,7 +909,6 @@ void OptionsMenu::draw_pages(s32 stage)
             text_printer_setup(printer, pageTiles + page * OPTION_PAGE_TILES, width, margin, 0, 0, 1, 2, 5,
                                0);
             text_set_string(printer, 0, topY + bodyY, bodyText + 2);
-
             print_text(this);
         }
     }
@@ -932,7 +935,6 @@ void OptionsMenu::draw_save_error()
 
     text_printer_setup(printer, pageTiles, boxWidth, x, 0, 0, 1, 2, 5, 3);
     text_set_string(printer, 0, y + 1, text + 2);
-
     print_text(this);
     fill_page_map(pageMaps, boxWidth);
 }
@@ -971,12 +973,10 @@ void OptionsMenuSpriteTask::run()
         case OPTIONS_EASY_SLEEP_INFO:
         case OPTIONS_RUMBLE_INFO:
         case OPTIONS_AUTO_SLEEP_INFO:
-
             oam[0] = menu->promptY | OAM_WIDE;
             oam[1] = menu->promptX | OAM_SIZE(2);
             oam[2] = 120;
             oam += 4;
-
             break;
 
         case OPTIONS_LANGUAGE:
@@ -986,12 +986,12 @@ void OptionsMenuSpriteTask::run()
                 oam[1] = 88 | OAM_SIZE(2);
                 oam[2] = i * 16 + 40;
                 oam += 4;
-
                 oam[0] = (40 + i * 18) | OAM_WIDE;
                 oam[1] = 120 | OAM_SIZE(2);
                 oam[2] = i * 16 + 48;
                 oam += 4;
             }
+
             break;
         }
     }
@@ -1039,12 +1039,11 @@ void OptionsMenuSpriteTask::run()
         oam[1] = 32 | OAM_SIZE(1);
         oam[2] = OAM_PRIORITY(3) | 32;
         oam += 4;
-
         oam[0] = 82 | OAM_WIDE;
         oam[1] = 64 | OAM_SIZE(1);
+
         oam[2] = OAM_PRIORITY(3) | 36;
         oam += 4;
-
         oam[0] = 106 | OAM_WIDE;
         oam[1] = 32 | OAM_SIZE(1);
         oam[2] = OAM_PRIORITY(3) | 192;
@@ -1054,12 +1053,11 @@ void OptionsMenuSpriteTask::run()
         oam[1] = 64 | OAM_SIZE(1);
         oam[2] = OAM_PRIORITY(3) | 196;
         oam += 4;
-
         oam[0] = OAM_WIDE;
         oam[1] = 16 | OAM_SIZE(2);
+
         oam[2] = OAM_PALETTE(1) | OAM_PRIORITY(3) | gOptionsTitleTiles[menu->lang];
         oam += 4;
-
         oam[0] = OAM_WIDE;
         oam[1] = 48 | OAM_SIZE(2);
         oam[2] = OAM_PALETTE(1) | OAM_PRIORITY(3) | (gOptionsTitleTiles[menu->lang] + 8);
@@ -1095,7 +1093,6 @@ FormatScreen::FormatScreen(u8 prio, const char *tag) : Task(prio, tag)
 
     oamTask = new (0, "BIDR", 0) FormatScreenSpriteTask(8, "BIDR");
     oamTask->parent = this;
-
     answerNo = 1;
     nextBlock = 0;
     timer = 16;
@@ -1105,8 +1102,8 @@ FormatScreen::FormatScreen(u8 prio, const char *tag) : Task(prio, tag)
     gRamDecompressRoutine(gOptionsBgTiles, gfx);
     CpuFastCopy(gfx, BG_TILES(0, 0), read_packed_length(gOptionsBgTiles));
     delete[] gfx;
-
     map = new (1, "SCDW", 1) u16[BG_MAP_SIZE / sizeof(u16)];
+
     for (i = 0; i < 16; i++)
         map[11 * 32 + 7 + i] = (TILEMAP_PALETTE(1) | 108) + i;
 
@@ -1133,13 +1130,14 @@ FormatScreen::FormatScreen(u8 prio, const char *tag) : Task(prio, tag)
     gSys.bgPalDirty = ALL_PALETTES;
     printerCode = new (0, "BBWF", 1) u8[glyph_routines_end - glyph_routines];
     text_printer_init(printerCode, gFonts);
+
     printer = new (0, "BBWI", 1) TextPrinter;
     textBuf = new (1, "BWCW", 1) u8[5 * FORMAT_PAGE_TILES + 31];
     pageTiles = (u8 *)(((u32)textBuf + 31) & ~31);
     pageMaps = new (1, "BWSW", 1) u16[5 * FORMAT_PAGE_MAP];
     CpuFastFill(0, BG_TILES(1, 0), TILE_SIZE_4BPP);
-
     text = new (0, "STRW", 0) u8[FORMAT_TEXT_SIZE];
+
     for (page = 0; page < 5; page++)
     {
         lang = gSys.lang;
@@ -1163,7 +1161,6 @@ FormatScreen::FormatScreen(u8 prio, const char *tag) : Task(prio, tag)
         } while (text_print_char(printer) != 0);
 
         map = pageMaps + page * FORMAT_PAGE_MAP;
-
         u16 tile = 0xE001;
         s32 row;
         s32 col;
@@ -1179,12 +1176,12 @@ FormatScreen::FormatScreen(u8 prio, const char *tag) : Task(prio, tag)
     }
 
     delete[] text;
-
     CpuFastCopy(pageTiles, BG_TILES(1, 1), FORMAT_PAGE_TILES);
     CpuFastCopy(pageMaps, BG_MAP(4), BG_MAP_SIZE);
     REG_BUF_BG0CNT = BGCNT_PRIORITY(2) | BGCNT_CHARBASE(1) | BGCNT_SCREENBASE(4);
     REG_BUF_BG1CNT = BGCNT_PRIORITY(2) | BGCNT_CHARBASE(0) | BGCNT_SCREENBASE(28);
     REG_BUF_BG2CNT = BGCNT_PRIORITY(1) | BGCNT_CHARBASE(0) | BGCNT_SCREENBASE(29);
+
     REG_BUF_BG0HOFS = 0;
     REG_BUF_BG0VOFS = 0;
     REG_BUF_BG1HOFS = 0;
@@ -1205,6 +1202,7 @@ FormatScreen::~FormatScreen()
         delete[] windowMap;
     if (textBuf)
         delete[] textBuf;
+
     if (pageMaps)
         delete[] pageMaps;
     if (printerCode)
@@ -1216,6 +1214,7 @@ FormatScreen::~FormatScreen()
     gSys.cpuCopy = 0;
     gSys.oamBank = 0;
     gSys.keys[0].interval = 2;
+
     REG_BUF_DISPCNT = 0;
     REG_BUF_BLDCNT = 0;
 }
@@ -1232,6 +1231,7 @@ void FormatScreen::run()
         if (window.step > 0)
         {
             popup_step(&window);
+
             if (window.step == 0)
             {
                 if (window.closing)
@@ -1243,7 +1243,6 @@ void FormatScreen::run()
                     answerNo = 1;
                     open_popup(gFormatPageSizes[gSys.lang * 10 + 2], gFormatPageSizes[gSys.lang * 10 + 3]);
                     cursor->y = 98;
-
                     state = FORMAT_ASK_AGAIN;
                 }
             }
@@ -1271,6 +1270,7 @@ void FormatScreen::run()
         if (window.step > 0)
         {
             popup_step(&window);
+
             if (window.step == 1)
             {
                 if (window.closing)
@@ -1322,9 +1322,7 @@ void FormatScreen::run()
                 break;
 
             save_image_format();
-
             gBgRequestPtr->win1On = 1;
-
             gBgRequestPtr->win1Right = 56;
             gBgRequestPtr->win1Left = 56;
             gBgRequestPtr->win1Bottom = 160;
@@ -1345,7 +1343,6 @@ void FormatScreen::run()
             gBgRequestPtr->outEff = 0;
 
             REG_BUF_DISPCNT |= DISPCNT_BG2_ON;
-
             gSys.resetCombo = 0;
             gSys.soundOn = 0;
             break;
@@ -1362,10 +1359,8 @@ void FormatScreen::run()
 
             dma_copy_or_queue(pageTiles + 4 * FORMAT_PAGE_TILES, BG_TILES(1, 1), FORMAT_PAGE_TILES, 0, 32);
             dma_copy_or_queue(pageMaps + 4 * FORMAT_PAGE_MAP, BG_MAP(4), FORMAT_PAGE_MAP * 2, 0, 32);
-
             timer = 240;
             REG_BUF_DISPCNT &= ~DISPCNT_BG2_ON;
-
             state = FORMAT_FAILED;
             break;
         }
@@ -1382,7 +1377,6 @@ void FormatScreen::run()
         gSys.resetCombo = 1;
 
         gBgRequestPtr->win1On = 0;
-
         dma_copy_or_queue(pageTiles + 3 * FORMAT_PAGE_TILES, BG_TILES(1, 1), FORMAT_PAGE_TILES, 0, 32);
         dma_copy_or_queue(pageMaps + 3 * FORMAT_PAGE_MAP, BG_MAP(4), FORMAT_PAGE_MAP * 2, 0, 32);
 
@@ -1398,11 +1392,12 @@ void FormatScreen::run()
             gBgRequestPtr->outBg0 = 0;
             gBgRequestPtr->outBg1 = 0;
             gBgRequestPtr->outBg2 = 0;
-            window.closing = 1;
 
+            window.closing = 1;
             window.step = POPUP_STEPS - 1;
             state = FORMAT_CLOSE;
         }
+
         break;
 
     case FORMAT_CLOSE:
@@ -1453,7 +1448,6 @@ void FormatScreenSpriteTask::run()
     sprites_draw();
     gSortOamNodes(gObjLists.oamNodes, gObjLists.oamNodes + (OAM_NODE_COUNT - 1));
     oam = gWriteOamNodes(gObjLists.oamNodes, oam);
-
     gSys.oamCur = oam;
 }
 
@@ -1488,9 +1482,9 @@ SaveErrorScreen::SaveErrorScreen(u32 prio, const char *tag) : Task(prio & 0xFF, 
 
     BG_PALETTE(0)[0] = RGB_WHITE;
     gSys.bgPalDirty = ALL_PALETTES;
-
     printerCode = new (0, "BBWF", 1) u8[glyph_routines_end - glyph_routines];
     text_printer_init(printerCode, gFonts);
+
     printer = new (0, "BBWI", 1) TextPrinter;
     textBuf = new (1, "BWCW", 1) u8[4 * BG_CHAR_SIZE + 31];
     this->tiles = (u8 *)(((u32)textBuf + 31) & ~31);
@@ -1510,8 +1504,8 @@ SaveErrorScreen::SaveErrorScreen(u32 prio, const char *tag) : Task(prio & 0xFF, 
             printer->text += 3;
         }
     } while (text_print_char(printer) != 0);
-    map = this->map;
 
+    map = this->map;
     u16 tile = 0xE001;
     s32 row;
     s32 col;
@@ -1570,7 +1564,6 @@ void SaveErrorScreen::run()
         gBgRequestPtr->win0On = 1;
         window.closing = 1;
         window.step = POPUP_STEPS - 1;
-
         state = SAVE_ERROR_CLOSE;
         break;
 
@@ -1580,7 +1573,6 @@ void SaveErrorScreen::run()
             break;
 
         delete this;
-
         new (0, "OPEN", 0) TitleScreen(8, "OPEN", TITLE_MENU_MARIO_BROS + 1);
         break;
     }

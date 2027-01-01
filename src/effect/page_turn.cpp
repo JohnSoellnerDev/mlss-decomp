@@ -62,7 +62,6 @@ static void page_turn_load_bg2(void)
     REG_BUF_BG2CNT = BGCNT_SCREENBASE(30) | BGCNT_CHARBASE(1) | BGCNT_PRIORITY(0);
     REG_BUF_BG2HOFS = 0;
     REG_BUF_BG2VOFS = 8;
-
     for (i = 0; i < PAGE_MAP_WORDS; i++)
         gWorkBuf->scratch[i] = gTileBlock5x2Table[i] + TWICE(TILEMAP_PALETTE(8));
 
@@ -82,6 +81,7 @@ static TaskNode *page_turn_start(s32 n)
     gWorld->savedIrq = gSys.irqCallback;
     set_irq_callback(IRQ_SLOT_VBLANK, page_turn_vblank);
     gWorld->lineBuffer = 0;
+
     task = late_task_add(page_turn_task, NULL);
     task->x = (n > 0) ? 0 : 0x4000;
     task->y = n;
@@ -194,11 +194,11 @@ static void page_turn_task(TaskNode *task)
     for (line = 0; line < rows; line++)
     {
         shift = ((line - top) * upperStep) / 256 - top;
-
         vofs = (upperLayers & 1) ? (shift + vofs0) & 0xFFFF : NO_LINE - line;
         dst[0] = (vofs << 16) | hofs0;
         vofs = (upperLayers & 2) ? (shift + vofs1) & 0xFFFF : NO_LINE - line;
         dst[1] = (vofs << 16) | hofs1;
+
         vofs = (upperLayers & 4) ? (shift + vofs2) & 0xFFFF : NO_LINE - line;
         dst[2] = (vofs << 16) | hofs2;
         vofs = (upperLayers & 8) ? (shift + vofs3) & 0xFFFF : NO_LINE - line;
@@ -207,14 +207,15 @@ static void page_turn_task(TaskNode *task)
     }
 
     lowerStep = DIV(0x100 * 256, sine) - 0x100;
+
     for (; line < SCREEN_HEIGHT; line++)
     {
         shift = ((line - rows) * lowerStep) / 256 - rows;
-
         vofs = (lowerLayers & 1) ? (shift + vofs0) & 0xFFFF : NO_LINE - line;
         dst[0] = (vofs << 16) | hofs0;
         vofs = (lowerLayers & 2) ? (shift + vofs1) & 0xFFFF : NO_LINE - line;
         dst[1] = (vofs << 16) | hofs1;
+
         vofs = (lowerLayers & 4) ? (shift + vofs2) & 0xFFFF : NO_LINE - line;
         dst[2] = (vofs << 16) | hofs2;
         vofs = (lowerLayers & 8) ? (shift + vofs3) & 0xFFFF : NO_LINE - line;
@@ -234,7 +235,6 @@ static void page_turn_task(TaskNode *task)
         s32 y;
 
         scale = lowerStep + 0x100;
-
         OamAffineParams *matrix28 = &gSys.affine[gSys.oamBank][28];
         matrix28->pa = 0x100;
         matrix28->pb = 0;
@@ -265,8 +265,8 @@ static void page_turn_task(TaskNode *task)
 
             half = halfSizes[(oam->attr1.v >> 14) | ((oam->attr0 >> 14) << 2)];
             attr0 = oam->attr0;
-
             mode = oam->attr0 & OAM_AFFINE_DOUBLE;
+
             if (mode != OAM_HIDDEN)
             {
                 if (mode == OAM_AFFINE_DOUBLE)
@@ -306,7 +306,6 @@ static void page_turn_task(TaskNode *task)
         s32 y;
 
         scale = upperStep + 0x100;
-
         OamAffineParams *matrix28 = &gSys.affine[gSys.oamBank][28];
         matrix28->pa = 0x100;
         matrix28->pb = 0;
@@ -337,8 +336,8 @@ static void page_turn_task(TaskNode *task)
 
             half = halfSizes[(oam->attr1.v >> 14) | ((oam->attr0 >> 14) << 2)];
             attr0 = oam->attr0;
-
             mode = oam->attr0 & OAM_AFFINE_DOUBLE;
+
             if (mode != OAM_HIDDEN)
             {
                 if (mode == OAM_AFFINE_DOUBLE)

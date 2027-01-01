@@ -91,11 +91,13 @@ static u16 sister_ball_sprite(Actor *obj)
     {
         if (obj->work[SISTER_LOOK] == 0)
             return SPRITE_SISTER_0_ROLLS_AT_MARIO;
+
         return SPRITE_SISTER_1_ROLLS_AT_MARIO;
     }
 
     if (obj->work[SISTER_LOOK] == 0)
         return SPRITE_SISTER_0_ROLLS_AT_LUIGI;
+
     return SPRITE_SISTER_1_ROLLS_AT_LUIGI;
 }
 
@@ -143,7 +145,6 @@ static void sister_hug_step_back(Actor *obj)
     obj->arrived = 1;
     obj->motionStart = 0;
     start_motion(obj);
-
     obj->state = sister_hug_wait;
 }
 
@@ -153,7 +154,6 @@ static void sister_hug_approach(Actor *obj)
     {
         sprite_set_action(obj, SISTER_COMES_CLOSER, SAME_SPRITE, 0);
         sprite_set_action(obj->child, SISTER_COMES_CLOSER, SAME_SPRITE, 0);
-
         obj->targetX = obj->target->part->homeX + 104 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
@@ -173,14 +173,13 @@ static void sister_hug_leap(Actor *obj)
     {
         sprite_set_action(obj, SISTER_RUSHES_TO_HUG, SAME_SPRITE, 0);
         sprite_set_action(obj->child, SISTER_RUSHES_TO_HUG, SAME_SPRITE, 0);
-
         obj->hitOnce = 1;
         obj->skipHurt = 1;
         obj->onEnd = actor_end_attack;
         gEffectFollower = actor_spawn_hitbox(obj, HITBOX_SISTER_ARMS);
+
         obj->handlers[CONTACT_BODY] = sister_hug_touch;
         obj->work[SISTER_CAUGHT] = 0;
-
         obj->targetX = obj->target->part->homeX + 24 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
@@ -188,7 +187,6 @@ static void sister_hug_leap(Actor *obj)
         obj->arrived = 1;
         obj->motionStart = 0;
         start_motion(obj);
-
         obj->state = sister_hug_reach;
     }
 }
@@ -220,15 +218,14 @@ static void sister_hug_grab(Actor *obj)
     {
         sprite_set_action(obj, SISTER_WALKS_HOME, SAME_SPRITE, 0);
         sprite_set_action(obj->child, SISTER_WALKS_HOME, SAME_SPRITE, 0);
-
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
         obj->motionSpeed = 0x300;
+
         obj->arrived = 1;
         obj->motionStart = 0;
         start_motion(obj);
-
         obj->state = sister_hug_home;
         return;
     }
@@ -310,8 +307,8 @@ static void sister_hug_release(Actor *obj)
     {
         sprite_show(obj->target->sprite);
         obj->target->state = NULL;
-
         enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
+
         if (obj->work[SISTER_LOOK] == 0)
         {
             sprite_set_action(obj, SISTER_STANDS, SPRITE_SISTER_0, 0);
@@ -334,7 +331,6 @@ static void sister_hug_release(Actor *obj)
         obj->arrived = 1;
         obj->motionStart = 0;
         start_motion(obj);
-
         obj->state = sister_hug_home;
     }
 }
@@ -350,7 +346,6 @@ static void sister_roll_start(Actor *obj)
     {
         sprite_set_action(obj, SISTER_WINKS_AT_MARIO, SAME_SPRITE, 0);
         sprite_set_action(obj->child, SISTER_WINKS_AT_MARIO, SAME_SPRITE, 0);
-
         effect_spawn_at(EFFECT_SISTER_WINKS_AT_MARIO, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
     }
@@ -358,7 +353,6 @@ static void sister_roll_start(Actor *obj)
     {
         sprite_set_action(obj, SISTER_WINKS_AT_LUIGI, SAME_SPRITE, 0);
         sprite_set_action(obj->child, SISTER_WINKS_AT_LUIGI, SAME_SPRITE, 0);
-
         effect_spawn_at(EFFECT_SISTER_WINKS_AT_LUIGI, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
     }
@@ -379,14 +373,13 @@ static void sister_roll_launch(Actor *obj)
         obj->pos.z += 48 * ONE_PIXEL;
         obj->dh = 0;
         obj->targetZ = 3 * ONE_PIXEL;
+
         obj->dx = obj->shadow;
         obj->noShadow = 0;
         obj->shadow = 3;
-
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = sister_roll_touch;
         obj->handlers[CONTACT_HAMMER] = sister_roll_hit_by_hammer;
-
         obj->state = sister_roll_fall;
     }
 }
@@ -406,7 +399,6 @@ static void sister_roll_fall(Actor *obj)
                         obj->baseZ / ONE_PIXEL, obj);
         obj->pos.z = 48 * ONE_PIXEL;
         obj->timer = 10;
-
         obj->state = sister_roll_run;
     }
 }
@@ -424,9 +416,9 @@ static void sister_roll_run(Actor *obj)
     obj->drawDepth = obj->target->drawDepth + 5;
     obj->pos.x -= 3 * ONE_PIXEL;
     obj->sprite->rotation += 256;
-
     if (obj->target->state == hero_held_wait)
         obj->target->pos.x -= 3 * ONE_PIXEL;
+
     if (obj->pos.x / ONE_PIXEL <= -64)
     {
         sound_stop_song(SE_ENEMY_CHARGE);
@@ -443,7 +435,6 @@ static void sister_roll_toss_hero(Actor *obj)
     obj->shadow = obj->dx;
     obj->noShadow = 0;
     contact_list_remove(obj);
-
     obj->targetZ = obj->work[SISTER_LOOK];
     obj->targetX = obj->target->part->homeX;
     obj->targetY = obj->target->part->homeY;
@@ -455,16 +446,14 @@ static void sister_roll_toss_hero(Actor *obj)
     s32 distY = obj->targetY - obj->dy * ONE_PIXEL;
     s32 frames = gSqrt(distX * distX + distY * distY) / 0x380;
     s32 curve = 48 * ONE_PIXEL / ((frames / 2) * (frames / 2));
-
     if (curve == 1)
         curve = 2;
+
     obj->work[ARC_CURVE] = -curve;
     obj->work[ARC_FRAMES] = frames;
     obj->work[ARC_DX] = distX;
     obj->work[ARC_DY] = distY;
-
     obj->timer = 0;
-
     obj->state = sister_roll_hero_fly;
 }
 
@@ -481,8 +470,8 @@ static void sister_roll_hero_fly(Actor *obj)
     drop = (fromApex * fromApex) * obj->work[ARC_CURVE];
     apexH = obj->dh * ONE_PIXEL + 48 * ONE_PIXEL;
     obj->target->pos.z = drop + apexH;
-
     obj->timer++;
+
     if (obj->timer >= obj->work[ARC_FRAMES] / 2)
     {
         Actor *landed = obj->target;
@@ -492,9 +481,9 @@ static void sister_roll_hero_fly(Actor *obj)
             landed->pos.z = landed->part->homeZ;
             obj->work[SISTER_LOOK] = obj->targetZ;
             landed->state = NULL;
-
             enemy_attack_hit(obj, landed, FACE_UNKNOWN);
             sprite_show(obj->child->sprite);
+
             if (obj->work[SISTER_LOOK] == 0)
             {
                 sprite_set_action(obj, SISTER_STANDS, SPRITE_SISTER_0, 0);
@@ -512,7 +501,6 @@ static void sister_roll_hero_fly(Actor *obj)
             obj->pos.x = 300 * ONE_PIXEL;
             obj->pos.y = obj->part->homeY;
             obj->pos.z = obj->part->homeZ;
-
             obj->child->pos.x = 300 * ONE_PIXEL;
             obj->child->pos.y = obj->pos.y;
             obj->child->pos.z = obj->pos.z;
@@ -530,7 +518,6 @@ static void sister_roll_hero_fly(Actor *obj)
             obj->arrived = 1;
             obj->motionStart = 0;
             start_motion(obj);
-
             obj->state = sister_roll_walk_home;
         }
     }
@@ -554,6 +541,7 @@ static void sister_roll_fly_back(Actor *obj)
     obj->child->pos.y = obj->pos.y;
     obj->child->pos.z = obj->pos.z;
     obj->timer++;
+
     if (obj->timer >= obj->work[ARC_FRAMES] / 2 && obj->pos.z <= 0)
         obj->state = enemy_go_home_when_there;
 }
@@ -584,13 +572,13 @@ static void sister_roll_knocked_back(Actor *obj)
     obj->drawDepth = obj->target->drawDepth;
     obj->child->drawDepth = obj->target->drawDepth + 1;
     obj->pos.z -= 48 * ONE_PIXEL;
+
     if (obj->pos.z < 0)
         obj->pos.z = 0;
 
     obj->targetX = obj->part->homeX;
     obj->targetY = obj->part->homeY;
     obj->targetZ = obj->part->homeZ;
-
     obj->dx = obj->pos.x / ONE_PIXEL;
     obj->dy = obj->pos.y / ONE_PIXEL;
     obj->dh = obj->pos.z / ONE_PIXEL;
@@ -599,14 +587,13 @@ static void sister_roll_knocked_back(Actor *obj)
     s32 distY = obj->targetY - obj->dy * ONE_PIXEL;
     s32 frames = gSqrt(distX * distX + distY * distY) / 0x280;
     s32 curve = 40 * ONE_PIXEL / ((frames / 2) * (frames / 2));
-
     if (curve == 1)
         curve = 2;
+
     obj->work[ARC_CURVE] = -curve;
     obj->work[ARC_FRAMES] = frames;
     obj->work[ARC_DX] = distX;
     obj->work[ARC_DY] = distY;
-
     obj->timer = 0;
     obj->state = sister_roll_fly_back;
 }
@@ -620,6 +607,7 @@ void sister_init_look_0(Actor *obj)
 static void sister_add_half_0(Actor *obj)
 {
     Actor *child;
+
     child = actor_spawn_child(obj, SPRITE_SISTER_0_HALF, NULL);
     child->noShadow = 1;
     child->attached = 1;
@@ -636,6 +624,7 @@ void sister_init_look_1(Actor *obj)
 static void sister_add_half_1(Actor *obj)
 {
     Actor *child;
+
     child = actor_spawn_child(obj, SPRITE_SISTER_1_HALF, NULL);
     child->noShadow = 1;
     child->attached = 1;
@@ -681,7 +670,6 @@ static void jojora_freeze_approach(Actor *obj)
     start_motion(obj);
 
     play_sound(SE_JOJORA_FLOATS, -1);
-
     obj->state = jojora_freeze_arrive;
 }
 
@@ -707,6 +695,7 @@ static void jojora_freeze_strike(Actor *obj)
                           obj->target->part->homeY / ONE_PIXEL, obj->target->part->homeZ / ONE_PIXEL,
                           obj->sprite->flipX, 1);
         obj->child = ice;
+
         ice->drawGroup = obj->drawGroup;
         ice->drawDepth = obj->drawDepth;
         ice->noShadow = 1;
@@ -730,7 +719,6 @@ static void jojora_freeze_strike(Actor *obj)
         start_motion(obj);
 
         play_sound(SE_JOJORA_FREEZES, -1);
-
         obj->state = jojora_freeze_end;
     }
 }
@@ -764,7 +752,6 @@ static void sister_hug_arrive(Actor *obj)
         sound_stop_song(SE_ENEMY_CHARGE);
         sprite_set_action(obj, SISTER_OPENS_ARMS, SAME_SPRITE, 0);
         sprite_set_action(obj->child, SISTER_OPENS_ARMS, SAME_SPRITE, 0);
-
         obj->state = sister_hug_wind_up;
     }
 }
@@ -775,7 +762,6 @@ static void sister_hug_wind_up(Actor *obj)
     {
         sprite_set_action(obj, SISTER_HOLDS_OUT_ARMS, SAME_SPRITE, 0);
         sprite_set_action(obj->child, SISTER_HOLDS_OUT_ARMS, SAME_SPRITE, 0);
-
         obj->timer = 4;
         obj->state = sister_hug_leap;
     }
@@ -813,7 +799,6 @@ static s32 sister_hug_touch(Actor *obj, Actor *partner, s32 face)
     obj->work[SISTER_CAUGHT] = 1;
     obj->motionLeft = 0;
     obj->state = sister_hug_reach;
-
     return 0;
 }
 
@@ -823,7 +808,6 @@ static void sister_roll_walk_off(Actor *obj)
     {
         sprite_set_action(obj, SISTER_WALKS_OFF, SAME_SPRITE, 0);
         sprite_set_action(obj->child, SISTER_WALKS_OFF, SAME_SPRITE, 0);
-
         obj->targetX = obj->baseX + 128 * ONE_PIXEL;
         obj->targetY = obj->baseY;
         obj->targetZ = obj->baseZ;
@@ -848,7 +832,6 @@ static void sister_roll_curl_up(Actor *obj)
         play_sound(SE_QUAKE, -1);
         effect_spawn_at(EFFECT_SISTER_CURLS_UP, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
-
         obj->state = sister_roll_launch;
     }
 }
@@ -875,7 +858,6 @@ static s32 sister_roll_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
     obj->state = sister_roll_knocked_back;
     sound_stop_song(SE_ENEMY_CHARGE);
     play_sound(SE_BLAST, -1);
-
     return CONTACT_PARRIED;
 }
 
@@ -887,7 +869,6 @@ static void jojora_freeze_arrive(Actor *obj)
         sprite_set_action(obj, JOJORA_LOWERS_WAND, SAME_SPRITE, 0);
         contact_list_add_enemy(obj);
         play_sound(SE_CAST, -1);
-
         obj->state = jojora_freeze_wind_up;
     }
 }
@@ -905,7 +886,6 @@ static void jojora_freeze_wind_up(Actor *obj)
 static void jojora_taunt_walk(Actor *obj)
 {
     sprite_set_action(obj, JOJORA_FLOATS_TO_HEROES, SAME_SPRITE, 0);
-
     obj->targetX = obj->target->part->homeX + 56 * ONE_PIXEL;
     obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->baseZ;
@@ -913,7 +893,6 @@ static void jojora_taunt_walk(Actor *obj)
     obj->arrived = 1;
     obj->motionStart = 0;
     start_motion(obj);
-
     obj->state = jojora_taunt_arrive;
 }
 

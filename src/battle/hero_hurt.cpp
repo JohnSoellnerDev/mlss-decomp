@@ -48,8 +48,8 @@ void heal_popup_rise(TaskNode *task)
     node->y += node->vy;
     draw_number(task->number, node->x / ONE_PIXEL, node->y / ONE_PIXEL, 14, 0);
     gWorld->popupBusy = 1;
-
     node->life -= 1;
+
     if (node->life == 0)
     {
         node->life = 30;
@@ -97,6 +97,7 @@ bool hero_hurt_fall(Actor *obj)
     {
         obj->dh -= 0x5E;
         obj->pos.z = obj->baseZ + obj->dh;
+
         if (obj->pos.z <= 0)
         {
             obj->dh = 0;
@@ -151,7 +152,6 @@ void hero_dropped_fall(Actor *obj)
 
         sprite_set_action(obj, KO_DROP_COLLAPSE, anim, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         effect_spawn_at(EFFECT_FALL_FLAT, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
         obj->state = hero_dropped_lie;

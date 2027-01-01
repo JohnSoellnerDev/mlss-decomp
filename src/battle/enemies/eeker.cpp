@@ -96,11 +96,9 @@ static void eeker_lob_approach(Actor *obj)
         return;
 
     sprite_set_action(obj, EEKER_WALKS, SAME_SPRITE, 0);
-
     obj->targetX = obj->target->part->homeX + 24 * ONE_PIXEL;
     obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->baseZ;
-
     obj->arrived = 1;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
@@ -134,7 +132,6 @@ static void eeker_lob_charge(Actor *obj)
         obj->sprite->animSpeed = obj->work[EEKER_ANIM_SPEED];
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_HAMMER] = eeker_hit_by_hammer;
-
         obj->state = eeker_lob_charge_on;
     }
 }
@@ -154,7 +151,6 @@ static void eeker_lob_charge_on(Actor *obj)
         obj->work[EEKER_STEP] |= EEKER_CHARGE_ON;
         sprite_set_action(obj, EEKER_HEATS_UP_MORE, SAME_SPRITE, 0);
         eeker_add_flames(obj);
-
         obj->state = eeker_lob_step_back;
     }
 }
@@ -174,18 +170,15 @@ static void eeker_lob_step_back(Actor *obj)
         contact_list_remove(obj);
         sprite_set_action(obj, EEKER_STEPS_BACK, SAME_SPRITE, 0);
         obj->sprite->animSpeed = 16;
-
         eeker_add_flames(obj);
 
         obj->targetX = obj->target->part->homeX + 48 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
-
         obj->state = eeker_lob_ready;
     }
 }
@@ -202,7 +195,6 @@ s32 eeker_lob(Actor *obj)
     obj->work[EEKER_ANIM_SPEED] = obj->work[EEKER_SPEED];
     obj->work[EEKER_COUNT] = obj->work[EEKER_STEP];
     obj->state = eeker_lob_start;
-
     return 1;
 }
 
@@ -230,7 +222,6 @@ static void eeker_spawn_drop(Actor *obj)
     }
 
     child->shadow = 1;
-
     child->hitOnce = obj->hitOnce;
     child->skipHurt = obj->skipHurt;
     child->onEnd = actor_end_attack;
@@ -238,12 +229,12 @@ static void eeker_spawn_drop(Actor *obj)
     child->target = obj->target;
 
     contact_list_add_enemy(child);
-
     child->handlers[CONTACT_HAMMER] = eeker_drop_hit_by_hammer;
     child->drawGroup = obj->drawGroup;
     child->targetX = obj->target->part->homeX;
     child->dx = child->baseX / ONE_PIXEL;
     child->dh = child->baseZ / ONE_PIXEL;
+
     offsetX = child->dx * ONE_PIXEL - child->targetX;
     frames = offsetX / 0x200;
     curve = 48 * ONE_PIXEL / ((frames / 2) * (frames / 2));
@@ -254,7 +245,6 @@ static void eeker_spawn_drop(Actor *obj)
     child->work[ARC_FRAMES] = frames;
     child->work[ARC_DX] = -offsetX;
     child->timer = 0;
-
     child->state = eeker_drop_fly;
 }
 
@@ -277,6 +267,7 @@ static void eeker_hit_wait(Actor *obj)
                 sprite_set_action(obj, EEKER_WALKS_HOME, SAME_SPRITE, 0);
                 obj->state = enemy_go_home_when_there;
             }
+
             break;
 
         case EEKER_CHARGE_ON:
@@ -291,6 +282,7 @@ static void eeker_hit_wait(Actor *obj)
                 sprite_set_action(obj, EEKER_WALKS_HOME, SAME_SPRITE, 0);
                 obj->state = enemy_go_home_when_there;
             }
+
             break;
 
         default:
@@ -324,11 +316,9 @@ static void eeker_lunge_approach(Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, EEKER_LUNGE_WALKS, SAME_SPRITE, 0);
-
         obj->targetX = obj->target->part->homeX + 48 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
@@ -344,9 +334,9 @@ s32 eeker_lunge(Actor *obj)
 {
     if (obj->work[EEKER_STEP] == 0)
         obj->work[EEKER_STEP] = 2;
+
     obj->work[EEKER_COUNT] = obj->work[EEKER_STEP];
     obj->state = eeker_lunge_start;
-
     return 1;
 }
 
@@ -389,7 +379,6 @@ static void eeker_lob_throw(Actor *obj)
                         obj->baseZ / ONE_PIXEL, obj);
         eeker_spawn_drop(obj);
         play_sound(SE_FIRE_BALL, -1);
-
         obj->state = eeker_lob_next;
     }
 }
@@ -457,14 +446,12 @@ static s32 eeker_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 
     if (result != 0)
         return result;
-
     if (obj->child != NULL)
         actor_release(obj->child);
 
     sprite_set_action(obj, EEKER_IS_HIT, SAME_SPRITE, 0);
     obj->timer = 8;
     obj->state = eeker_hit_wait;
-
     return CONTACT_PARRIED;
 }
 
@@ -472,8 +459,10 @@ static s32 eeker_drop_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     /* A hammer breaks the shot. Returns what hammer_contact_check does. */
     u32 contact = hammer_contact_check(obj, partner, face);
+
     if (contact != CONTACT_PARRIED)
         return contact;
+
     effect_spawn_at(EFFECT_EEKER_DROP_BURSTS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                     obj->baseZ / ONE_PIXEL, obj);
     actor_release(obj);
@@ -532,12 +521,10 @@ static void eeker_lunge_strike(Actor *obj)
     obj->targetX = obj->target->part->homeX + 8 * ONE_PIXEL;
     obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->baseZ;
-
     obj->arrived = 1;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
     start_motion(obj);
-
     obj->state = eeker_lunge_hit;
 }
 

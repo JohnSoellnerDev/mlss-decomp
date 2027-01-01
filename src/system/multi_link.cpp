@@ -104,6 +104,7 @@ void multi_link_open(void)
                                4];
     gMultiLink->code2 =
         gMultiLink->code + ((u32)multi_link_take_packets_end - (u32)multi_link_take_packets) / 4;
+
     CpuCopy32(multi_link_take_packets, gMultiLink->code,
               (u32)multi_link_take_packets_end - (u32)multi_link_take_packets);
     CpuCopy32(multi_link_serial_irq, gMultiLink->code2,
@@ -215,12 +216,11 @@ void multi_link_build_packet(void)
     gMultiLink->packet->missing = gMultiLink->connected ^ gMultiLink->received;
     gMultiLink->packet->checksum = 0;
     CpuCopy32(gMultiLinkBuf->send, gMultiLink->packet->data, sizeof(gMultiLink->packet->data));
-
     words = (u16 *)gMultiLink->packet;
     sum = 0;
+
     for (i = 0; i < 10; i++)
         sum += words[i];
-
     words[1] = ~sum - 12;
     gMultiLink->packetReady = 1;
 }
@@ -291,7 +291,6 @@ void multi_link_vblank(void)
                 }
 
                 gMultiLink->error = REG_SIO_MULTI->error;
-
                 sio = (vu16 *)REG_ADDR_SIOCNT;
                 sync = 0xFEFE;
                 sio[1] = sync; /* REG_SIOMLT_SEND */

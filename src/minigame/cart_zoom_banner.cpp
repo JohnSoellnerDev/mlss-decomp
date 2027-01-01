@@ -16,6 +16,7 @@
 ZoomBanner::ZoomBanner()
 {
     sprite = sprite_new(4, SPRITE_CART_BANNERS, 1, -1, -1, -1, -1);
+
     switch (gSys.lang)
     {
     case LANG_ENGLISH:
@@ -43,7 +44,6 @@ ZoomBanner::ZoomBanner()
     sprite->y = BANNER_Y;
     timer = 0;
     angle = 256;
-
     state = ZOOM_BANNER_GROW;
 }
 
@@ -57,16 +57,15 @@ u32 ZoomBanner::step()
     case ZOOM_BANNER_GROW:
         sprite->scaleX = gSineTable[phase & 0xFF] / 64 * 2;
         sprite->scaleY = gSineTable[phase & 0xFF] / 64 * 2;
-
         angle += 512;
         if (phase > 64)
             state++;
+
         break;
 
     case ZOOM_BANNER_SHRINK:
         sprite->scaleX = gSineTable[phase & 0xFF] / 64 * 2;
         sprite->scaleY = gSineTable[phase & 0xFF] / 64 * 2;
-
         angle += FULL_TURN / 64;
 
         if (phase > 96)
@@ -74,11 +73,13 @@ u32 ZoomBanner::step()
             timer = BANNER_HOLD_FRAMES;
             state++;
         }
+
         break;
 
     case ZOOM_BANNER_HOLD:
         if (--timer > 0)
             return 0;
+
         return 1;
     }
 

@@ -92,6 +92,7 @@ static void wiggler_run_slow_come(Actor *self)
     fromX = self->targetX - WIGGLER_DISTANCE;
     distance = set_velocity_2d(&offset[0], offsetY, target->baseX - fromX, target->baseY - self->targetY,
                                self->timer << 7);
+
     self->pos.x = self->targetX + (offset[0] << 2);
     self->pos.y = self->targetY + (*offsetY << 2);
 
@@ -100,10 +101,10 @@ static void wiggler_run_slow_come(Actor *self)
         play_sound(SE_APPARITION, -1);
         sprite_set_action(self, WIGGLER_RUNS_ON_THE_SPOT, SAME_SPRITE, 0);
         self->timer = 0;
+
         target = self->target;
         self->pos.x = target->baseX + WIGGLER_DISTANCE;
         self->pos.y = target->baseY;
-
         self->state = wiggler_run_slow_wait;
     }
 }
@@ -118,8 +119,8 @@ static void wiggler_run_slow_wait(Actor *self)
     {
         sprite_set_action(self, WIGGLER_RUNS, SAME_SPRITE, 0);
         play_sound(SE_ENEMY_ROLL, -1);
-
         entry = self->part->link;
+
         while (1)
         {
             part = &entry->body;
@@ -141,6 +142,7 @@ static void wiggler_run_slow_wait(Actor *self)
 
             if (entry == self->part)
                 break;
+
             entry = entry->link;
         }
 
@@ -158,6 +160,7 @@ static void wiggler_run_slow_over(Actor *self)
 
     self->pos.x -= 0x2CC;
     self->timer += 1;
+
     if (self->timer > 5)
     {
         self->timer = 0;
@@ -169,8 +172,8 @@ static void wiggler_run_slow_over(Actor *self)
     {
         self->pos.x = gWorld->battleMap->camera_x() * ONE_PIXEL + 288 * ONE_PIXEL;
         self->pos.y = self->part->homeY;
-
         node = self->part->link;
+
         for (;;)
         {
             part = &node->body;
@@ -181,6 +184,7 @@ static void wiggler_run_slow_over(Actor *self)
 
             if (node == self->part)
                 break;
+
             node = node->link;
         }
     }
@@ -210,7 +214,6 @@ static void wiggler_run_slow_approach(Actor *self)
     self->timer = 0;
     self->targetX = self->baseX;
     self->targetY = self->baseY;
-
     self->state = wiggler_run_slow_come;
 }
 
@@ -245,6 +248,7 @@ static void wiggler_hurt_run(Actor *self)
 
     if (self->savedState != NULL)
         self->savedState(self);
+
     if (prevState != self->state)
     {
         self->savedState = self->state;
@@ -264,7 +268,6 @@ static void wiggler_run_approach(Actor *self)
     self->timer = 0;
     self->targetX = self->baseX;
     self->targetY = self->baseY;
-
     self->state = wiggler_run_come;
 }
 
@@ -319,7 +322,6 @@ static void wiggler_wave_start_draw(Actor *self)
     gActiveObjList->palSlots[14] = gActiveObjList->palSlots[15];
     gActiveObjList->palSlots[15] |= OBJ_SLOT_FREE;
     draw_task_add(wiggler_wave_draw_task, self);
-
     self->state = wiggler_stamp_end;
 }
 
@@ -364,6 +366,7 @@ static void wiggler_run_come(Actor *self)
     fromX = self->targetX - WIGGLER_DISTANCE;
     distance = set_velocity_2d(&offset[0], offsetY, target->baseX - fromX, target->baseY - self->targetY,
                                self->timer << 7);
+
     self->pos.x = self->targetX + (offset[0] << 2);
     self->pos.y = self->targetY + (*offsetY << 2);
 
@@ -372,10 +375,10 @@ static void wiggler_run_come(Actor *self)
         play_sound(SE_APPARITION, -1);
         sprite_set_action(self, WIGGLER_RUNS_ON_THE_SPOT, SAME_SPRITE, 0);
         self->timer = 0;
+
         target = self->target;
         self->pos.x = target->baseX + WIGGLER_DISTANCE;
         self->pos.y = target->baseY;
-
         self->state = wiggler_run_wait;
     }
 }
@@ -390,8 +393,8 @@ static void wiggler_run_wait(Actor *self)
     {
         sprite_set_action(self, WIGGLER_RUNS, SAME_SPRITE, 0);
         play_sound(SE_ENEMY_ROLL, -1);
-
         entry = self->part->link;
+
         while (1)
         {
             part = &entry->body;
@@ -413,6 +416,7 @@ static void wiggler_run_wait(Actor *self)
 
             if (entry == self->part)
                 break;
+
             entry = entry->link;
         }
 
@@ -430,6 +434,7 @@ static void wiggler_run_over(Actor *self)
 
     self->pos.x -= 0x2CC;
     self->timer += 1;
+
     if (self->timer > 5)
     {
         self->timer = 0;
@@ -441,8 +446,8 @@ static void wiggler_run_over(Actor *self)
     {
         self->pos.x = gWorld->battleMap->camera_x() * ONE_PIXEL + 288 * ONE_PIXEL;
         self->pos.y = self->part->homeY;
-
         node = self->part->link;
+
         for (;;)
         {
             part = &node->body;
@@ -453,6 +458,7 @@ static void wiggler_run_over(Actor *self)
 
             if (node == self->part)
                 break;
+
             node = node->link;
         }
     }
@@ -521,6 +527,7 @@ static void wiggler_stamp_wave(Actor *self)
         trail = actor_spawn(self->part, 0, self->baseX / ONE_PIXEL - 20, self->baseY / ONE_PIXEL - 8,
                             self->baseZ / ONE_PIXEL, 1, 1);
         self->child = trail;
+
         trail->work[CIRCLE_RADIUS] = 0;
         trail->attack = self->attack;
         trail->target = self->target;
@@ -557,21 +564,22 @@ static void wiggler_wave_spread(Actor *self)
     self->dx += 20;
     self->work[CIRCLE_RADIUS] += self->dx;
     radius = self->work[CIRCLE_RADIUS] / ONE_PIXEL;
-
     node = &self->pos;
     prev = node;
     i = 0;
+
     while (node != NULL)
     {
         angle = DIV(i * 96, 20) + 80;
         node->x = self->targetX + radius * (gCosineTable[angle & 0xFF] / 64);
-
         node->y = self->targetY + (radius * (gSineTable[angle & 0xFF] / 64)) / 2;
+
         if (node->y <= 64 * ONE_PIXEL)
         {
             prev->next = NULL;
             while (node != NULL)
                 node = sprite_node_release(node);
+
             break;
         }
 
@@ -581,11 +589,10 @@ static void wiggler_wave_spread(Actor *self)
     }
 
     bro = self->target;
-
     dx = (bro->baseX - self->targetX) / ONE_PIXEL;
+
     dy = (bro->baseY - self->targetY) / ONE_PIXEL;
     distance = gSqrt(dx * dx + dy * (dy << 2));
-
     if (distance - 8 < radius && radius < distance - 8 + 0x10 && bro->baseZ >= 0 &&
         bro->baseZ < 8 * ONE_PIXEL && !bro->hurt)
     {
@@ -596,11 +603,10 @@ static void wiggler_wave_spread(Actor *self)
     if (other != NULL)
     {
         bro = &other->body;
-
         dx = (bro->baseX - self->targetX) / ONE_PIXEL;
+
         dy = (bro->baseY - self->targetY) / ONE_PIXEL;
         distance = gSqrt(dx * dx + dy * (dy << 2));
-
         if (distance - 8 < radius && radius < distance - 8 + 0x10 && bro->baseZ >= 0 &&
             bro->baseZ < 8 * ONE_PIXEL && !other->body.hurt)
         {

@@ -62,10 +62,10 @@ void mb_battle_load(void)
     cells = field->cells;
     map = FIELD_MAP;
     place = 0;
-
     block = 0;
     layout = gBattleLayouts[gMb.game->sceneNumber];
     powPlaced = false;
+
     while (*layout != LAYOUT_END)
     {
         if (*layout == LAYOUT_NEXT_BLOCK)
@@ -95,6 +95,7 @@ void mb_battle_load(void)
                     {
                         if (*layout == CELL_POW + 3)
                             powPlaced = true;
+
                         cell = *layout;
                     }
                 }
@@ -110,6 +111,7 @@ void mb_battle_load(void)
 
             layout++;
             tile = gCellTiles[cell];
+
             count = *layout;
             for (n = 0; n < count; n++)
             {
@@ -126,7 +128,6 @@ void mb_battle_load(void)
     }
 
     mb_place_coins(scene->coins);
-
     gMb.phase = BATTLE_TITLE;
     gMb.sceneReady = true;
     gMb.game->powShake = 0;
@@ -157,6 +158,7 @@ void mb_battle_load(void)
     mb_effects_init();
     mb_spawn_init(scene->spawns);
     mb_spawn_set_fireball_timers();
+
     field->redTarget = 0;
     field->greenTarget = 0;
     field->icicleCount = gMb.frameCounter & 31;
@@ -181,6 +183,7 @@ void mb_battle_load(void)
 
     mb_reset_scroll();
     player = gMb.players[localPlayer];
+
     gMb.scroll[0].y = 256;
     gMb.scroll[1].x = player->cameraX;
     gMb.scroll[1].y = player->cameraY;
@@ -191,10 +194,10 @@ void mb_battle_load(void)
     mb_bg_scroll_to_regs();
     REG_BLDCNT = gMb.bldcnt =
         BLDCNT_TGT2_BG0 | BLDCNT_TGT2_BG1 | BLDCNT_TGT2_BG2 | BLDCNT_TGT2_BG3 | BLDCNT_EFFECT_BLEND;
+
     gMb.bldalpha = 0xB0B;
     REG_BLDALPHA = 0xB0B;
     REG_BLDY = gMb.bldy = 11;
-
     gMbLink.sendCount = -1;
     REG_SIO_MULTI->send = LINK_WORD_IDLE;
 
@@ -203,7 +206,6 @@ void mb_battle_load(void)
         gMbLink.recvCount[i] = -1;
         gMbLink.joined[i] = false;
         gMbLink.complete[i] = false;
-
         if ((gMbFigureMask >> i) & 1)
             REG_SIOMULTI(i) = LINK_WORD_SYNC;
     }
@@ -263,12 +265,14 @@ void mb_battle_next_round(void)
     }
 
     mb_fade_to_stage(gMb.stage);
+
     if (gMb.phase == BATTLE_LOAD)
     {
         if (wins >= BATTLE_WINS_MAX)
             mb_battle_reset();
 
         gMb.game->sceneNumber++;
+
         if ((gMb.game->sceneNumber & 3) == 0)
         {
             if (gMb.game->battleLevel == 0)

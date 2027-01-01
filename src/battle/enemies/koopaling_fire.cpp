@@ -98,7 +98,6 @@ static void koopaling_fireball_get_ready(Actor *obj)
 
     sprite_set_action(obj, KOOPALING_STANDS_STILL, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
-
     obj->state = koopaling_fireball_charge;
 }
 
@@ -126,6 +125,7 @@ static void koopaling_fireball_charging(Actor *obj)
 {
     path_advance_flagged(obj);
     obj->work[FIREBALL_EFFECT_TIMER] += 1;
+
     if (obj->work[FIREBALL_EFFECT_TIMER] > 12)
     {
         obj->work[FIREBALL_EFFECT_TIMER] = 0;
@@ -138,7 +138,6 @@ static void koopaling_fireball_charging(Actor *obj)
         play_sound(SE_ENEMY_SHOOT, -1);
         sprite_set_action(obj, KOOPALING_DRAWS_BREATH, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->state = koopaling_fireball_shoot;
     }
 }
@@ -157,9 +156,9 @@ static void koopaling_fireball_shoot(Actor *obj)
         shot->pos.z += obj->targetZ * ONE_PIXEL;
         shot->shadow = 2;
         shot->state = koopaling_fire_start;
+
         sprite_set_action(obj, KOOPALING_SPITS_FIRE, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->state = koopaling_fireball_end;
     }
 }
@@ -192,6 +191,7 @@ static void koopaling_fire_fly_back(Actor *obj)
     Actor *koopaling = obj->target;
 
     path_step(obj);
+
     if (obj->arrived)
     {
         Actor *bro = obj->part->body.target;
@@ -200,11 +200,11 @@ static void koopaling_fire_fly_back(Actor *obj)
         bro_attack_hit(bro, koopaling, 0, 0,
                        (bro->part->id != PART_ID_MARIO) ? HIT_LUIGI | HIT_HAMMER | HIT_COUNTER
                                                         : HIT_MARIO | HIT_HAMMER | HIT_COUNTER);
+
         koopaling->hitEffect = HIT_EFFECT_DEFAULT;
         effect_spawn_at(EFFECT_KOOPALING_BURNT, koopaling->pos.x / ONE_PIXEL, koopaling->pos.y / ONE_PIXEL,
                         koopaling->pos.z / ONE_PIXEL, koopaling);
         sprite_hide(obj->sprite);
-
         obj->state = koopaling_fire_wait;
     }
 }
@@ -215,7 +215,6 @@ s32 koopaling_fireball(Actor *obj)
     obj->savedState = NULL;
     obj->state = koopaling_fireball_get_ready;
     obj->motionSpeed = 0x100;
-
     return 1;
 }
 
@@ -225,7 +224,6 @@ static void koopaling_fireball_end(Actor *obj)
     {
         sprite_set_action(obj, KOOPALING_STANDS_AGAIN, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_LOOP;
-
         obj->state = NULL;
     }
 }

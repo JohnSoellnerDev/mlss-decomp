@@ -54,7 +54,6 @@ s8 ChoiceScreen::get_choice()
 ChoiceScreen::ChoiceScreen(u8 prio, const char *tag) : Task(prio, tag)
 {
     unused1C = 0;
-
     drawTask = new (0, "HDRW", 0) ChoiceScreenView(8, "HASD");
     drawTask->parent = this;
     choice = 0;
@@ -75,9 +74,7 @@ void ChoiceScreen::close()
     REG_BUF_BLDCNT = savedBldcnt;
     REG_BUF_BLDY = savedBldy;
     delete drawTask;
-
     drawTask = NULL;
-
     delete this;
 }
 

@@ -71,6 +71,7 @@ static inline void flee_set_tuning(Actor *self)
     gWorkBuf->scratch[FLEE_STUMBLE_FRAMES] =
         (self->part->stache << 8) / (self->pos.vy + self->pos.vx * 51 / 256) * 70 / 256 + 50;
     gWorkBuf->scratch[FLEE_STUMBLE_STEP] = self->part->stache - self->pos.vy;
+
     if (gWorkBuf->scratch[FLEE_STUMBLE_STEP] < 4)
         gWorkBuf->scratch[FLEE_STUMBLE_STEP] = 4;
     if (gWorkBuf->scratch[FLEE_STUMBLE_STEP] > 8)
@@ -79,6 +80,7 @@ static inline void flee_set_tuning(Actor *self)
     over = self->pos.vx - self->part->level;
     if (over < 0)
         over = 0;
+
     gWorkBuf->scratch[FLEE_STUMBLE_COINS] =
         self->part->level / 2 + over * (self->part->level * 25 + 192) / 256;
     if (self->part->level < gWorkBuf->scratch[FLEE_STUMBLE_COINS])
@@ -108,19 +110,21 @@ u32 flee_start(Actor *self)
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
     luigi->target = target;
+
     mario->target = target;
     mario->attack = luigi->attack = self->attack;
     target->savedState = NULL;
     luigi->savedState = NULL;
     mario->savedState = NULL;
+
     target->motionSpeed = 0x100;
     luigi->motionSpeed = 0x100;
     mario->motionSpeed = 0x100;
     self->state = flee_init;
+
     luigi->pos.count = 0;
     mario->pos.count = 0;
     heroes_draw_in_front(target);
-
     return 1;
 }
 
@@ -154,9 +158,9 @@ static void flee_init(Actor *self)
     mario->pos.vz = luigi->pos.vz = DIV(speeds, count);
 
     flee_set_tuning(self);
-
     if (self == mario && luigi->side == SIDE_HERO)
         luigi->state = flee_other_wait_start;
+
     if (self == luigi && mario->side == SIDE_HERO)
     {
         mario->state = flee_other_wait_start;
@@ -172,6 +176,7 @@ static void flee_hop_back(Actor *self)
 
     if (self == mario)
         sprite_set_action(self, FLEE_RUN, SPRITE_MARIO_FLEE, 0);
+
     if (self == luigi)
     {
         sprite_set_action(self, FLEE_RUN, SPRITE_LUIGI_FLEE, 0);
@@ -181,13 +186,11 @@ static void flee_hop_back(Actor *self)
 
     /* The hop away from the enemies; the bro whose turn it is starts from its usual place. */
     Actor *active = &gWorld->active->body;
-
     if (self == active)
     {
         if (IN_PLAY(active))
         {
             path_set_end(self, active->aim_x() + 10, active->aim_y(), 0, -1);
-
             active->set_peak(self->baseZ / ONE_PIXEL + 14);
             path_set_jump_speed(active, 0x200);
         }
@@ -196,7 +199,6 @@ static void flee_hop_back(Actor *self)
         HERO_JUMP_TO(self, self->aim_x() + 14, self->aim_y(), 0, self->baseZ / ONE_PIXEL + 14, 0x200);
 
     play_sound(SE_BRO_JUMP, -1);
-
     self->state = flee_hop_land;
 }
 
@@ -206,12 +208,14 @@ static void flee_hop_land(Actor *self)
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(self);
+
     if (self->arrived)
     {
         if (self == mario)
             sprite_set_action(self, FLEE_LOOK_BACK, SAME_SPRITE, 0);
         if (self == luigi)
             sprite_set_action(self, FLEE_LOOK_BACK, SAME_SPRITE, 0);
+
         self->state = flee_first_run;
     }
 }
@@ -227,10 +231,12 @@ static void flee_first_run(Actor *self)
         child = actor_spawn(luigi->part, SPRITE_COIN, 0, -64, -1, 0, 1);
         sprite_set_action(child, ONLY_ACTION, SAME_SPRITE, 0);
         child->shadow = 0;
+
         self->child = child;
         draw_node_take_for_actor(child);
         if (IN_PLAY(child))
             child->state = flee_coins_fall;
+
         flee_run_again(self);
     }
 }
@@ -270,6 +276,7 @@ static void flee_run(Actor *self)
                                                          ((self->part->speed << 8) / self->pos.vz) *
                                                              gWorkBuf->scratch[FLEE_SPEED_FACTOR] / 256)) *
                   256.0);
+
         if (self->sprite->anim != FLEE_SPRINT)
             sprite_set_action(self, FLEE_SPRINT, SAME_SPRITE, 0);
     }
@@ -278,7 +285,6 @@ static void flee_run(Actor *self)
         sprite_set_action(self, FLEE_RUN, SAME_SPRITE, 0);
 
     self->work[FLEE_X] -= 25;
-
     self->pos.x -= 2 * ONE_PIXEL;
     if (self->pos.x < self->work[FLEE_X])
         self->pos.x = self->work[FLEE_X];
@@ -288,6 +294,7 @@ static void flee_run(Actor *self)
     {
         self->pos.x = stopX;
         hero_hide_button(self);
+
         if (IN_PLAY(self))
         {
             s32 offsetY = self->sprite->y;
@@ -306,9 +313,11 @@ static void flee_leave(Actor *self)
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(self);
+
     if (self->arrived)
     {
         sprite_hide(self->sprite);
+
         if (self == mario && !luigi->sprite->hidden)
         {
             if (luigi->child != NULL)
@@ -346,6 +355,7 @@ static void flee_run_again(Actor *self)
 
     if (self == mario)
         sprite_set_action(self, FLEE_RUN, SPRITE_MARIO_FLEE, 0);
+
     if (self == luigi)
     {
         sprite_set_action(self, FLEE_RUN, SPRITE_LUIGI_FLEE, 0);
@@ -362,6 +372,7 @@ static void flee_run_again(Actor *self)
 static void flee_stumble(Actor *self)
 {
     hero_hide_button(self);
+
     if (self == &gWorld->slots[SLOT_MARIO]->body)
         sprite_set_action(self, FLEE_STUMBLE, SAME_SPRITE, 0);
     else
@@ -394,6 +405,7 @@ static void flee_stumble_wait(Actor *self)
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(self);
+
     if (self->work[FLEE_STUMBLES] != 0)
     {
         if (--self->work[FLEE_FRAMES] <= 0)
@@ -408,6 +420,7 @@ static void flee_stumble_wait(Actor *self)
     {
         if (self == mario && luigi->state == flee_run)
             luigi->state = flee_stumble;
+
         if (self == luigi && mario->state == flee_run)
         {
             mario->state = flee_stumble;
@@ -442,10 +455,12 @@ static void flee_other_wait(Actor *self)
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(self);
+
     if (self->arrived)
     {
         if (self == mario && luigi->state == flee_run)
             luigi->state = flee_stumble;
+
         if (self == luigi && mario->state == flee_run)
         {
             mario->state = flee_stumble;
@@ -480,8 +495,8 @@ void flee_coins_fall(Actor *self)
         particle->z = 0;
         particle->vx /= 2;
         particle->vy /= 2;
-
         particle->vz = -particle->vz / 2;
+
         if (particle->vz < ONE_PIXEL)
         {
             particle->z = 0;
@@ -500,7 +515,6 @@ void flee_drop_coin(Actor *self)
         SpriteNode *head;
 
         gParty->coins--;
-
         coin = sprite_node_alloc_empty();
         coin->x = self->baseX + 6 * ONE_PIXEL;
         coin->y = self->baseY;

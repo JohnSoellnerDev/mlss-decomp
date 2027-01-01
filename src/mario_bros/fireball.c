@@ -47,6 +47,7 @@ void mb_fireball_on_pow(struct MbActor *actor)
 void mb_fireball_on_bump(struct MbActor *actor)
 {
     mb_fireball_on_pow(actor);
+
     if (actor->work.fireball->kind == FIREBALL_RED)
     {
         mb_show_points(actor->x, actor->y, POINTS_1000, actor->work.fireball->player);
@@ -212,16 +213,15 @@ void mb_fireball_setup(struct MbActor *actor)
     actor->inAir = false;
     actor->frame = FIREBALL_FRAMES;
     actor->frameTimer = 0;
-
     actor->palette = actor->work.fireball->kind + 4;
     actor->priority = 2;
     actor->objMode = 1;
+
     actor->tauntState = FIREBALL_VANISH;
     actor->kickedState = FIREBALL_GONE;
     actor->onBump = mb_fireball_on_bump;
     actor->onPow = mb_fireball_on_pow;
     actor->onLastOne = mb_actor_no_step;
-
     actor->state++;
 }
 
@@ -242,10 +242,12 @@ void mb_fireball_appear(struct MbActor *actor)
     if (frameTimer >= gFireballVanishFrames[frame - 1])
     {
         frameTimer = 0;
+
         frame--;
         if (frame <= 4)
         {
             actor->work.fireball->age++;
+
             if (actor->work.fireball->age <= 5)
             {
                 frame = 8;
@@ -257,7 +259,6 @@ void mb_fireball_appear(struct MbActor *actor)
                 actor->frameTimer = 0;
                 actor->untouchable = false;
                 actor->timer = 72;
-
                 actor->state = FIREBALL_FLY;
                 return;
             }
@@ -304,6 +305,7 @@ void mb_fireball_fly(struct MbActor *actor)
         timer = actor->timer;
         timer--;
         actor->timer = timer;
+
         if (timer == 12 || timer == 24 || timer == 48)
         {
             actor->vy = -actor->vy;
@@ -336,6 +338,7 @@ void mb_fireball_vanish(struct MbActor *actor)
     if (frameTimer >= gFireballVanishFrames[frame - 1])
     {
         frameTimer = 0;
+
         frame++;
         if (frame > FIREBALL_FRAMES)
         {
@@ -370,6 +373,7 @@ void mb_fireball_die(struct MbActor *actor)
     if (frameTimer >= gFireballVanishFrames[frame - 1])
     {
         frameTimer = 0;
+
         frame++;
         if (frame > FIREBALL_FRAMES)
         {
@@ -437,6 +441,7 @@ void mb_fireball_draw(struct MbActor *actor)
         sprite.vFlip = false;
         sprite.palette = actor->palette;
         sprite.tile = gFireballTiles[frame - 1];
+
         sprite.priority = 2;
         sprite.shape = OAM_SHAPE_SQUARE;
         sprite.size = 0;
@@ -448,6 +453,7 @@ void mb_fireball_draw(struct MbActor *actor)
         sprite.hFlip = true;
         sprite.vFlip = false;
         gMb.game->drawSprite(&sprite);
+
         sprite.x = x + 1;
         sprite.y = y + 8;
         sprite.hFlip = false;
@@ -468,6 +474,7 @@ void mb_fireball_draw(struct MbActor *actor)
         sprite.vFlip = false;
         sprite.palette = actor->palette;
         sprite.tile = gFireballTiles[frame - 1];
+
         sprite.priority = 2;
         sprite.shape = OAM_SHAPE_SQUARE;
         sprite.size = 0;
@@ -502,9 +509,9 @@ bool mb_fireball_spawn_at(u8 kind, struct MbPlayer *player)
 
     x = player->x + (player->boxX << 8);
     y = player->y + (player->boxY << 8);
-
     if (x > FIELD_WIDTH << 8)
         x -= 0x10000;
+
     if (x < (FIELD_WIDTH / 2) << 8)
         goesRight = 0;
     else

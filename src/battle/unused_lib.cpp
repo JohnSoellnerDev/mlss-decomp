@@ -21,9 +21,9 @@ bool unused_motion_step(Actor *obj)
     s32 dy = obj->targetY - obj->pos.y;
     s32 dh = obj->targetZ - obj->pos.z;
     s32 step = obj->progress;
-
     if (remaining < step)
         step = remaining;
+
     if (dx != 0)
         obj->pos.x += DIV(dx * step, remaining);
     if (dy != 0)
@@ -34,6 +34,7 @@ bool unused_motion_step(Actor *obj)
     obj->motionLeft -= step;
     if (remaining != 0)
         return false;
+
     return true;
 }
 

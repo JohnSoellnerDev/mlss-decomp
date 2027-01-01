@@ -74,25 +74,22 @@ static void piranha_bean_spit_release(Actor *obj)
         shot = actor_spawn(obj->part, SPRITE_PIRANHA_BEAN_FIRE, obj->baseX / ONE_PIXEL - 17,
                            obj->baseY / ONE_PIXEL + 5, obj->baseZ / ONE_PIXEL + 23, obj->sprite->flipX, 1);
         obj->child = shot;
-        shot->shadow = 1;
 
+        shot->shadow = 1;
         shot->hitOnce = obj->hitOnce;
         shot->skipHurt = obj->skipHurt;
         shot->onEnd = actor_end_attack;
         shot->attack = obj->attack;
         shot->target = obj->target;
-
         shot->target->hurt = 0;
         contact_list_add_enemy(shot);
 
         /* No jump and no hammer stops the shot. (u.dx, dy, dh) is where its way starts. */
         s32 i;
-
         for (i = 1; i < 4; i++)
             shot->handlers[i] = NULL;
 
         shot->drawGroup = 3;
-
         shot->dx = shot->baseX / ONE_PIXEL;
         shot->dy = shot->baseY / ONE_PIXEL;
         shot->dh = shot->baseZ / ONE_PIXEL;
@@ -100,7 +97,6 @@ static void piranha_bean_spit_release(Actor *obj)
         shot->targetX = obj->target->part->homeX - (shot->dx - 4) * ONE_PIXEL;
         shot->targetY = obj->target->part->homeY - shot->dy * ONE_PIXEL;
         shot->targetZ = 6 * ONE_PIXEL - shot->dh * ONE_PIXEL;
-
         shot->state = bean_ball_fly;
         obj->state = piranha_bean_spit_end;
     }
@@ -156,24 +152,21 @@ static void piranha_bean_boomerang_release(Actor *obj)
         shot = actor_spawn(obj->part, SPRITE_PIRANHA_BEAN_BEANISH, obj->baseX / ONE_PIXEL - 24,
                            obj->baseY / ONE_PIXEL + 5, obj->baseZ / ONE_PIXEL + 29, obj->sprite->flipX, 1);
         obj->child = shot;
-        shot->shadow = 1;
 
+        shot->shadow = 1;
         shot->hitOnce = obj->hitOnce;
         shot->skipHurt = obj->skipHurt;
         shot->onEnd = actor_end_attack;
         shot->attack = obj->attack;
         shot->target = obj->target;
-
         contact_list_add_enemy(shot);
 
         /* No jump and no hammer stops the shot. (u.dx, dy, dh) is where its way starts. */
         s32 i;
-
         for (i = 1; i < 4; i++)
             shot->handlers[i] = NULL;
 
         shot->drawGroup = 3;
-
         shot->dx = shot->baseX / ONE_PIXEL;
         shot->dy = shot->baseY / ONE_PIXEL;
         shot->dh = shot->baseZ / ONE_PIXEL;
@@ -181,7 +174,6 @@ static void piranha_bean_boomerang_release(Actor *obj)
         shot->targetX = obj->target->part->homeX - shot->dx * ONE_PIXEL;
         shot->targetY = obj->target->part->homeY - shot->dy * ONE_PIXEL;
         shot->targetZ = 6 * ONE_PIXEL - shot->dh * ONE_PIXEL;
-
         shot->state = bean_boomerang_fly;
         obj->state = piranha_bean_boomerang_wait;
     }
@@ -212,9 +204,9 @@ static void bean_boomerang_fly(Actor *shot)
     shot->pos.x -= 0x280;
     shot->pos.y =
         ((shot->pos.x - shot->dx * ONE_PIXEL) * shot->targetY) / shot->targetX + shot->dy * ONE_PIXEL;
-
     shot->pos.z =
         ((shot->pos.x - shot->dx * ONE_PIXEL) * shot->targetZ) / shot->targetX + shot->dh * ONE_PIXEL;
+
     if (shot->pos.z < 6 * ONE_PIXEL)
     {
         shot->dhStep = jump_velocity(&shot->dx, &shot->dy, &shot->dh, -160 * ONE_PIXEL,
@@ -229,7 +221,6 @@ static void bean_boomerang_bounce(Actor *shot)
 {
     shot->sprite->rotation += 0x1000;
     shot->dh += shot->dhStep;
-
     shot->pos.x += shot->dx;
     shot->pos.y += shot->dy;
     shot->pos.z += shot->dh;
@@ -244,7 +235,6 @@ static void bean_boomerang_bounce(Actor *shot)
             jump_velocity(&shot->dx, &shot->dy, &shot->dh, shot->part->body.baseX - 233 * ONE_PIXEL,
                           5 * ONE_PIXEL, 35 * ONE_PIXEL, 64 * ONE_PIXEL, 0x280, 0x100, NULL);
         contact_list_remove(shot);
-
         shot->state = bean_boomerang_return;
     }
 }
@@ -253,7 +243,6 @@ static void bean_boomerang_return(Actor *shot)
 {
     shot->sprite->rotation += 0x1000;
     shot->dh += shot->dhStep;
-
     shot->pos.x += shot->dx;
     shot->pos.y += shot->dy;
     shot->pos.z += shot->dh;
@@ -335,7 +324,6 @@ static void bean_ball_bounce(Actor *obj)
 {
     obj->sprite->rotation += 0x1200;
     obj->dh += obj->dhStep;
-
     obj->pos.x += obj->dx;
     obj->pos.y += obj->dy;
     obj->pos.z += obj->dh;

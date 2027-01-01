@@ -40,6 +40,7 @@ void TileHeap::release(u8 *blockStart)
         free = block;
 
     block->next = next;
+
     if (next != NULL)
     {
         if (block->start + block->size == next->start)
@@ -75,6 +76,7 @@ TileHeap::TileHeap(u32 start, u32 size, u32 count)
         records = heap_alloc_block(1, bytes, "AMBW");
         gMemFill(0, records, bytes);
         free = records;
+
         records->next = NULL;
         records->start = (u8 *)start;
         records->size = size;
@@ -125,6 +127,7 @@ u8 *TileHeap::alloc(u32 wanted)
 
     larger = NULL;
     prev = NULL;
+
     for (block = free; block != NULL; block = block->next)
     {
         blockSize = block->size;
@@ -155,6 +158,7 @@ u8 *TileHeap::alloc(u32 wanted)
         larger->size -= wanted;
         block->start = larger->start + larger->size;
         spare = block->next;
+
         block->next = used;
         used = block;
         return block->start;

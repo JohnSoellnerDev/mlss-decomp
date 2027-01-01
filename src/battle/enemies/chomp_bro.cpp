@@ -94,14 +94,13 @@ static void chomp_bro_throw_release(Actor *obj)
         shot = actor_spawn(obj->part, SPRITE_THROWN_CHOMP, obj->baseX / ONE_PIXEL - 32,
                            obj->baseY / ONE_PIXEL + 5, obj->baseZ / ONE_PIXEL + 20, obj->sprite->flipX, 1);
         obj->child = shot;
-        shot->shadow = 1;
 
+        shot->shadow = 1;
         shot->hitOnce = obj->hitOnce;
         shot->skipHurt = obj->skipHurt;
         shot->onEnd = actor_end_attack;
         shot->attack = obj->attack;
         shot->target = obj->target;
-
         contact_list_add_enemy(shot);
 
         shot->handlers[CONTACT_JUMP] = thrown_chomp_hit;
@@ -117,7 +116,6 @@ static void chomp_bro_throw_release(Actor *obj)
         shot->targetY = obj->target->part->homeY;
         shot->state = thrown_chomp_fly;
         shot->dx = 0x280;
-
         obj->state = chomp_bro_throw_released;
     }
 }
@@ -144,7 +142,6 @@ static void thrown_chomp_fly(Actor *obj)
         obj->pos.y = obj->part->body.baseY - 6 * ONE_PIXEL;
         obj->pos.z = obj->part->body.baseZ + 42 * ONE_PIXEL;
         contact_list_remove(obj);
-
         obj->state = thrown_chomp_return;
     }
 }
@@ -159,7 +156,6 @@ u32 chomp_bro_throw(Actor *obj)
         obj->work[AIM_HERO] = PARTY_LUIGI;
 
     obj->state = chomp_bro_throw_start;
-
     return 1;
 }
 
@@ -179,7 +175,6 @@ static void chomp_bro_throw_approach(Actor *obj)
         obj->targetX = 136 * ONE_PIXEL;
         obj->targetY = 104 * ONE_PIXEL;
         obj->targetZ = obj->baseZ;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
@@ -254,6 +249,7 @@ static void chomp_bro_throw_mourn(Actor *obj)
 static void thrown_chomp_return(Actor *obj)
 {
     obj->pos.x -= obj->dx;
+
     if (obj->pos.x <= obj->part->body.baseX - 10 * ONE_PIXEL)
     {
         sprite_set_action(&obj->part->body, CHOMP_BRO_CATCHES, SAME_SPRITE, 0);
@@ -276,6 +272,7 @@ static s32 thrown_chomp_hit(Actor *obj, Actor *partner, s32 face)
         obj->dh = 0;
         sprite_set_action(obj, THROWN_CHOMP_IS_HIT, SAME_SPRITE, 0);
         play_sound(SE_CLASH, -1);
+
         sprite_set_action(&obj->part->body, CHOMP_BRO_MOURNS, SAME_SPRITE, 0);
         obj->part->body.state = chomp_bro_throw_mourn;
         obj->state = thrown_chomp_deflected;
@@ -295,13 +292,16 @@ static void thrown_chomp_deflected(Actor *obj)
     s32 screenX;
     s32 screenY;
     s32 screenZ;
+
     obj->pos.x = obj->baseX - obj->dx;
     obj->pos.z = obj->baseZ - obj->dh;
     obj->dh += 32;
+
     screenX = obj->pos.x / ONE_PIXEL;
     screenY = obj->pos.y / ONE_PIXEL;
     screenZ = obj->pos.z / ONE_PIXEL;
     world_to_screen(&screenX, &screenY, &screenZ, 0);
+
     if (screenY > 272)
         actor_release(obj);
     else if (screenX < -16)

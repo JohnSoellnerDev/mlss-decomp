@@ -267,7 +267,6 @@ static TaskNode *level_number_add(s32 level)
     number->y = 58;
     number->index = to_bcd(level);
     number->timer = 0;
-
     return number;
 }
 
@@ -342,6 +341,7 @@ void battle_begin_rounds(TaskNode *task)
     listCount = 0;
     slotList = gWorld->items;
     owned = gParty->items;
+
     for (slot = 0; slot < 18; slot++)
     {
         if (owned[slot] != ITEM_NEVER_HAD && owned[slot] != 0)
@@ -378,7 +378,6 @@ static void battle_begin_wait(TaskNode *task)
         gWorld->phase = BATTLE_PHASE_TURNS;
         battle_raise_events(BATTLE_EVENT_BEGUN);
         gWorld->params->fadeColour = 0;
-
         task->fn = turn_end;
     }
 }
@@ -396,6 +395,7 @@ static void turn_end(TaskNode *owner)
         part = gWorld->slots[i];
         if (part->body.onEnd != NULL)
             part->body.onEnd(&part->body);
+
         if (part->body.sprite != NULL)
         {
             contact_list_remove(&part->body);
@@ -472,6 +472,7 @@ static void turn_next_battler(TaskNode *task)
         {
             if (score <= bestScore)
                 continue;
+
             ties = 1;
         }
 
@@ -504,10 +505,13 @@ static void turn_next_battler(TaskNode *task)
             case TURN_ORDER_AFTER_MARIO:
                 if (gWorld->heroes[0]->hadTurn)
                     target = bro;
+
                 break;
+
             case TURN_ORDER_BEFORE_MARIO:
                 if (target->id == PART_ID_MARIO)
                     target = bro;
+
                 break;
             }
         }
@@ -534,6 +538,7 @@ static void turn_next_battler(TaskNode *task)
     gWorld->active = target;
     target->hadTurn = 1;
     target->turnCount++;
+
     task->fn = turn_start;
     hp_panels_create();
     task->step = 0;
@@ -562,6 +567,7 @@ static void turn_start(TaskNode *owner)
 
     if (kind != 0)
         next = turn_regen_start;
+
     owner->fn = next;
     battler->turns.statusEnds = 0;
 
@@ -952,9 +958,9 @@ void ko_pick_up_start(TaskNode *owner)
     sprite_set_action(body, KO_HURRY_OVER, images, 0);
     path_set_end(body, dest_x, dest_y, 0, 0x100);
     path_set_jump(body, 4 * ONE_PIXEL, 32);
+
     owner->fn = ko_pick_up_land;
     owner->fn(owner);
-
     play_sound(SE_BRO_JUMP, -1);
 }
 
@@ -984,7 +990,6 @@ static void ko_pick_up_end(TaskNode *obj)
 
     carrier = &gWorld->heroes[1 ^ gWorld->koHero]->body;
     carried = &gWorld->heroes[gWorld->koHero]->body;
-
     if (carrier->sprite->frame != 0)
         carrier->drawDepth = carried->drawDepth + 1;
 
@@ -995,10 +1000,10 @@ static void ko_pick_up_end(TaskNode *obj)
                           0);
         sprite_set_action(carried, HERO_STAND, gWorld->koHero ? SPRITE_LUIGI_ON_BACK : SPRITE_MARIO_ON_BACK,
                           0);
+
         carrier->part->homeX = carrier->pos.x;
         carrier->part->homeY = carrier->pos.y;
         carrier->part->homeZ = carrier->pos.z;
-
         obj->fn = obj->obj;
     }
 }
@@ -1027,10 +1032,10 @@ static void ko_put_down_start(TaskNode *owner)
     sprite_set_action(carrier, KO_PUT_DOWN, gWorld->koHero ? SPRITE_MARIO_KO : SPRITE_LUIGI_KO, 0);
     sprite_set_action(carried, KO_LET_DOWN, gWorld->koHero ? SPRITE_LUIGI_KO : SPRITE_MARIO_KO, 0);
     carrierSprite = carrier->sprite;
+
     carried->sprite->endMode = ANIM_HOLD_LAST;
     carrierSprite->endMode = ANIM_HOLD_LAST;
     carried->pos.x -= 22 * ONE_PIXEL;
-
     owner->fn = ko_put_down_jump;
 }
 
@@ -1047,9 +1052,9 @@ static void ko_put_down_jump(TaskNode *owner)
         sprite_set_action(carried, KO_LIE, SAME_SPRITE, 0);
         path_set_end(carrier, gWorld->koHero ? 54 : 40, gWorld->koHero ? 92 : 124, 0, 0x100);
         path_set_jump(carrier, 4 * ONE_PIXEL, 32);
+
         owner->fn = ko_put_down_land;
         owner->fn(owner);
-
         play_sound(SE_BRO_JUMP, -1);
     }
 }
@@ -1065,6 +1070,7 @@ static void ko_put_down_land(TaskNode *obj)
         hero->part->homeY = hero->pos.y;
         hero->part->homeZ = hero->pos.z;
         gWorld->koState = KO_SEEN;
+
         obj->fn = gWorkBuf->savedState;
         obj->timer = 10;
     }
@@ -1104,6 +1110,7 @@ static void turn_build_commands(TaskNode *obj)
         if (&other->body != NULL && IN_PLAY(&other->body))
         {
             part_cache_front_sprite(other);
+
             if (other->id == PART_ID_LUIGI)
                 hasLuigi = 1;
             else if (other->id == PART_ID_MARIO)
@@ -1126,7 +1133,6 @@ static void turn_build_commands(TaskNode *obj)
     gWorld->commandCount = i;
     i = 0;
     gWorld->soloAttacks[i++] = SOLO_JUMP;
-
     if (test_flag(gGameVars->roomFlags, NULL, FLAG_HAMMERS))
         gWorld->soloAttacks[i++] = SOLO_HAMMER;
 
@@ -1143,7 +1149,6 @@ static void turn_build_commands(TaskNode *obj)
     gWorld->soloCount = i;
     stats = &gParty->bros[side];
     rows = gMarioBrosAttacks;
-
     if (side != 0)
         rows = gLuigiBrosAttacks;
 
@@ -1157,13 +1162,13 @@ static void turn_build_commands(TaskNode *obj)
         if (side == 0)
         {
             i = 0;
-
             for (; i < 3; i++)
             {
                 if (stats->brosJump & bit)
                 {
                     if (rows[i].cost > gWorld->active->bp)
                         tooDear++;
+
                     gWorld->brosAttacks[listed++] = i;
                 }
 
@@ -1178,6 +1183,7 @@ static void turn_build_commands(TaskNode *obj)
                 {
                     if (rows[i].cost > gWorld->active->bp)
                         tooDear++;
+
                     gWorld->brosAttacks[listed++] = i;
                 }
 
@@ -1192,6 +1198,7 @@ static void turn_build_commands(TaskNode *obj)
                 {
                     if (rows[i].cost > gWorld->active->bp)
                         tooDear++;
+
                     gWorld->brosAttacks[listed++] = i;
                 }
 
@@ -1201,13 +1208,13 @@ static void turn_build_commands(TaskNode *obj)
         else
         {
             i = 0;
-
             for (; i < 3; i++)
             {
                 if (stats->brosJump & bit)
                 {
                     if (rows[i].cost > gWorld->active->bp)
                         tooDear++;
+
                     gWorld->brosAttacks[listed++] = i;
                 }
 
@@ -1222,6 +1229,7 @@ static void turn_build_commands(TaskNode *obj)
                 {
                     if (rows[i].cost > gWorld->active->bp)
                         tooDear++;
+
                     gWorld->brosAttacks[listed++] = i;
                 }
 
@@ -1236,6 +1244,7 @@ static void turn_build_commands(TaskNode *obj)
                 {
                     if (rows[i].cost > gWorld->active->bp)
                         tooDear++;
+
                     gWorld->brosAttacks[listed++] = i;
                 }
 
@@ -1288,6 +1297,7 @@ static void turn_bros_step_forward(TaskNode *owner)
 
         slot_set_move_time(bro->slot, 4);
         slot_start_motion(bro->slot, 0);
+
         if (bro->id == PART_ID_MARIO)
             sprite_set_action(&bro->body, ONLY_ACTION, SPRITE_MARIO_WALK, 0);
         else
@@ -1341,7 +1351,6 @@ static void turn_show_commands(TaskNode *owner)
     cursor_point_at_active(CURSOR_ON_ACTIVE);
     hero = ~gWorld->active->id;
     gWorld->commandCursor = CURSOR_AWAY;
-
     pick = gWorld->lastPick[LIST_SOLO][hero];
     gWorld->soloCursor = CURSOR_AWAY;
 
@@ -1373,7 +1382,6 @@ static void turn_show_commands(TaskNode *owner)
     }
 
     gWorld->brosLevels = gParty->bros[hero].brosLevels;
-
     pick = gWorld->lastPick[LIST_ITEMS][hero];
     gWorld->itemCursor = CURSOR_AWAY;
 
@@ -1421,10 +1429,10 @@ static void turn_show_commands(TaskNode *owner)
     gWorld->blockRadius = 0;
     gWorld->blockAngle = 127;
     info_line_open();
+
     command_ring_show(gWorld->commandCount, gWorld->commands, 0);
     gWorld->hintMode = HINT_COMMANDS;
     gWorld->active->body.hitMario = 0;
-
     owner->fn = turn_choose_command;
 }
 
@@ -1466,6 +1474,7 @@ static void turn_choose_command(TaskNode *owner)
             gWorld->soloAttack = command;
             turn_aim_solo_attack();
         }
+
         break;
 
     case COMMAND_BROS:
@@ -1483,6 +1492,7 @@ static void turn_choose_command(TaskNode *owner)
         gWorld->active->body.hitMario = 1;
         gWorld->itemCursor |= CURSOR_AWAY;
         hint_window_set_mode(HINT_ITEM_LIST);
+
         owner->fn = turn_choose_item;
         list_window_show(LIST_ITEMS);
         hp_panel_load_tiles();
@@ -1517,6 +1527,7 @@ static void turn_aim_solo_attack(void)
         target = NULL;
         ActorPart *enemy;
         s32 i;
+
         for (i = 0; i < 8; i++)
         {
             enemy = gWorld->slots[i];
@@ -1524,6 +1535,7 @@ static void turn_aim_solo_attack(void)
                 continue;
             if (enemy->untargetable)
                 continue;
+
             if (gWorld->targetSlot == enemy->slot)
             {
                 target = enemy;
@@ -1589,9 +1601,7 @@ static void turn_choose_solo_attack(TaskNode *owner)
         Actor *body = &active->body;
 
         body->hitMario = 0;
-
         hero_face_player(body);
-
         body->hitMario = 0;
         body->target = NULL;
         list_window_close();
@@ -1601,7 +1611,6 @@ static void turn_choose_solo_attack(TaskNode *owner)
         gWorld->soloCursor |= CURSOR_AWAY;
         gWorld->commandCursor = cursor | CURSOR_AWAY;
         hint_window_set_mode(HINT_COMMANDS);
-
         owner->fn = turn_choose_command;
     }
     else
@@ -1614,6 +1623,7 @@ static void turn_choose_solo_attack(TaskNode *owner)
         {
             if (last != 0)
                 play_sound(SE_MENU_MOVE, -1);
+
             cursor--;
         }
 
@@ -1621,6 +1631,7 @@ static void turn_choose_solo_attack(TaskNode *owner)
         {
             if (last != 0)
                 play_sound(SE_MENU_MOVE, -1);
+
             cursor++;
         }
 
@@ -1628,7 +1639,6 @@ static void turn_choose_solo_attack(TaskNode *owner)
             cursor = last;
         if (cursor > last)
             cursor = 0;
-
         gWorld->soloAttack = gWorld->soloAttacks[cursor];
 
         if (cursor != gWorld->soloCursor)
@@ -1637,7 +1647,6 @@ static void turn_choose_solo_attack(TaskNode *owner)
             cursor_place_in_list(cursor, LIST_SOLO,
                                  !((gWorld->active->status >> STATUS_SEALED_SHIFT) >> gWorld->soloAttack & 1),
                                  0);
-
             gWorld->cursor->sprite->prio0 = gWorld->cursor->sprite->prio1 = gWorld->cursor->sprite->prio2 =
                 gWorld->cursor->sprite->prio3 = 0;
         }
@@ -1676,17 +1685,15 @@ static void turn_choose_bros_attack(TaskNode *owner)
         Actor *body = &active->body;
 
         active->body.hitMario = 0;
-
         hero_face_player(body);
-
         body->target = NULL;
         list_window_close();
         cursor_point_at_active(CURSOR_ON_ACTIVE);
+
         gWorld->brosAttack = NOT_PICKED;
         gWorld->brosCursor |= CURSOR_AWAY;
         gWorld->commandCursor = cursor | CURSOR_AWAY;
         hint_window_set_mode(HINT_COMMANDS);
-
         owner->fn = turn_choose_command;
         return;
     }
@@ -1698,12 +1705,14 @@ static void turn_choose_bros_attack(TaskNode *owner)
     {
         if (last != 0)
             play_sound(SE_MENU_MOVE, -1);
+
         cursor--;
     }
     else if (gSys.keys[1].fired & DPAD_DOWN)
     {
         if (last != 0)
             play_sound(SE_MENU_MOVE, -1);
+
         cursor++;
     }
 
@@ -1711,6 +1720,7 @@ static void turn_choose_bros_attack(TaskNode *owner)
         cursor = last;
     if (cursor > last)
         cursor = 0;
+
     gWorld->brosAttack = gWorld->brosAttacks[cursor];
     sel = gWorld->brosAttack & PICKED_ROW;
     level = (gWorld->brosLevels >> (sel * 2)) & 3;
@@ -1748,14 +1758,19 @@ static void turn_choose_bros_attack(TaskNode *owner)
         case SOLO_JUMP:
             if ((hero->hintJump | hero->advancedJump) & (1 << sel))
                 cursorAnim = CURSOR_ADVANCED - CURSOR_LIST;
+
             break;
+
         case SOLO_HAMMER:
             if ((hero->hintHammer | hero->advancedHammer) & (1 << (sel - 3)))
                 cursorAnim = CURSOR_ADVANCED - CURSOR_LIST;
+
             break;
+
         case SOLO_HAND:
             if ((hero->hintHand | hero->advancedHand) & (1 << (sel - 6)))
                 cursorAnim = CURSOR_ADVANCED - CURSOR_LIST;
+
             break;
         }
 
@@ -1768,15 +1783,14 @@ static void turn_choose_bros_attack(TaskNode *owner)
                 langAnim = cursorAnim + (gSys.lang * 2 + 10);
             else
                 langAnim = cursorAnim;
+
             cursorAnim = langAnim;
         }
 
         cursor_place_in_list(cursor, LIST_BROS,
                              !((gWorld->active->status >> STATUS_SEALED_SHIFT) & (1 << kind)), cursorAnim);
-
         gWorld->cursor->sprite->prio0 = gWorld->cursor->sprite->prio1 = gWorld->cursor->sprite->prio2 =
             gWorld->cursor->sprite->prio3 = 0;
-
         info_line_show(row->text[gSys.lang][1]);
         bros_level_icon_show(level);
     }
@@ -1805,6 +1819,7 @@ static void turn_choose_bros_attack(TaskNode *owner)
                 ActorPart *best = NULL;
                 ActorPart *enemy;
                 s32 i;
+
                 for (i = 0; i < 8; i++)
                 {
                     enemy = gWorld->slots[i];
@@ -1812,6 +1827,7 @@ static void turn_choose_bros_attack(TaskNode *owner)
                         continue;
                     if (enemy->untargetable)
                         continue;
+
                     if (gWorld->targetSlot == enemy->slot)
                     {
                         best = enemy;
@@ -1832,12 +1848,12 @@ static void turn_choose_bros_attack(TaskNode *owner)
                 info_line_show_centered(*best->tmpl->names[gSys.lang]);
                 list_window_close();
                 cursor_point_at_part(best, CURSOR_ON_ENEMY);
+
                 command_block_take_out();
                 command_ring_show(1, NULL, 0);
                 hint_window_set_mode(HINT_BROS_TARGET);
                 active->attackIndex = sel + 3;
                 gWorld->targetMode = SIDE_ENEMY;
-
                 owner->fn = target_marks_show;
             }
 
@@ -1876,9 +1892,7 @@ static void turn_choose_item(TaskNode *owner)
         Actor *body = &active->body;
 
         active->body.hitMario = 0;
-
         hero_face_player(body);
-
         body->target = NULL;
         list_window_close();
         cursor_point_at_active(CURSOR_ON_ACTIVE);
@@ -1901,6 +1915,7 @@ static void turn_choose_item(TaskNode *owner)
     {
         if (lastIndex != 0)
             play_sound(SE_MENU_MOVE, -1);
+
         cursor--;
     }
 
@@ -1908,6 +1923,7 @@ static void turn_choose_item(TaskNode *owner)
     {
         if (lastIndex != 0)
             play_sound(SE_MENU_MOVE, -1);
+
         cursor++;
     }
 
@@ -1945,10 +1961,8 @@ static void turn_choose_item(TaskNode *owner)
     {
         gWorld->itemCursor = cursor;
         cursor_place_in_list(cursor, LIST_ITEMS, 1, 0);
-
         gWorld->cursor->sprite->prio0 = gWorld->cursor->sprite->prio1 = gWorld->cursor->sprite->prio2 =
             gWorld->cursor->sprite->prio3 = 0;
-
         info_line_show(gItemTable[item].names[gSys.lang][1]);
     }
 
@@ -1957,6 +1971,7 @@ static void turn_choose_item(TaskNode *owner)
         return;
 
     canUse = 0;
+
     for (i = 0; i < 2; i++)
     {
         fig = gWorld->heroes[i];
@@ -1968,21 +1983,25 @@ static void turn_choose_item(TaskNode *owner)
         case ITEM_KIND_HEAL_HP:
             if (fig->body.side == SIDE_HERO && fig->hp < fig->maxHp)
                 canUse = 1;
+
             break;
 
         case ITEM_KIND_REVIVE:
             if (fig->body.side == SIDE_OUT)
                 canUse = 1;
+
             break;
 
         case ITEM_KIND_HEAL_BP:
             if (fig->body.side == SIDE_HERO && fig->bp < fig->maxBp)
                 canUse = 1;
+
             break;
 
         case ITEM_KIND_HEAL_HP_BP:
             if (fig->body.side == SIDE_HERO && (fig->hp < fig->maxHp || fig->bp < fig->maxBp))
                 canUse = 1;
+
             break;
 
         case ITEM_KIND_CURE:
@@ -1994,19 +2013,25 @@ static void turn_choose_item(TaskNode *owner)
             case GEAR_EFFECT_LIGHT:
                 if (!(fig->status & STATUS_LIGHT))
                     canUse = 1;
+
                 break;
+
             case GEAR_EFFECT_HEAVY:
                 if (!(fig->status & STATUS_HEAVY))
                     canUse = 1;
+
                 break;
+
             default:
                 if ((fig->status & STATUS_WEIGHT) && (fig->turns.weight != 0))
                     canUse = 1;
+
                 break;
             }
 
             if (fig->status & STATUS_CURABLE)
                 canUse = 1;
+
             break;
 
         case ITEM_KIND_BATTLE_POW:
@@ -2097,14 +2122,19 @@ static void turn_choose_item(TaskNode *owner)
             case GEAR_EFFECT_LIGHT:
                 if (!(active->status & STATUS_LIGHT))
                     target = active;
+
                 break;
+
             case GEAR_EFFECT_HEAVY:
                 if (!(active->status & STATUS_HEAVY))
                     target = active;
+
                 break;
+
             default:
                 if ((active->status & STATUS_WEIGHT) && (active->turns.weight != 0))
                     target = active;
+
                 break;
             }
 
@@ -2119,7 +2149,6 @@ static void turn_choose_item(TaskNode *owner)
             target = active;
             active->body.target = &active->body;
             gWorld->targetMode = SIDE_HERO;
-
             owner->fn = target_marks_show;
             break;
 
@@ -2183,6 +2212,7 @@ static void target_marks_place(void)
     }
 
     mode = gWorld->targetMode;
+
     if (mode != SIDE_OUT)
     {
         u32 side = mode & TARGET_SIDE;
@@ -2227,6 +2257,7 @@ static void target_marks_place(void)
         u32 side = (*figp)->body.side;
         if (side != SIDE_OUT || (*figp)->untargetable)
             figp = &gWorld->slots[SLOT_LUIGI];
+
         m->x = (*figp)->body.baseX + (*figp)->setup->ofsX * ONE_PIXEL;
         m->y = (*figp)->body.baseY + (*figp)->setup->ofsY * ONE_PIXEL;
         m->z = (*figp)->body.baseZ + 32 * ONE_PIXEL;
@@ -2336,6 +2367,7 @@ void turn_choose_target(TaskNode *owner)
     fig = gWorld->active;
     target = fig->body.target;
     target_pick_by_dpad(fig, gWorld->targetMode);
+
     if (target != fig->body.target)
     {
         target = fig->body.target;
@@ -2355,6 +2387,7 @@ void turn_choose_target(TaskNode *owner)
 
                 if (hero != PART_ID_MARIO)
                     text++;
+
                 info_line_show_centered(*text);
             }
             else
@@ -2377,12 +2410,14 @@ void turn_choose_target(TaskNode *owner)
     if (target == NULL)
     {
         Actor *bro = &fig->body;
+
         hero_face_player(bro);
     }
 
     else
     {
         Actor *bro = &fig->body;
+
         hero_face_enemies(bro);
     }
 
@@ -2432,6 +2467,7 @@ void turn_choose_target(TaskNode *owner)
                 gWorld->unused5 = 0;
                 break;
             }
+
             break;
         }
 
@@ -2445,21 +2481,25 @@ void turn_choose_target(TaskNode *owner)
             case ITEM_KIND_HEAL_HP:
                 if (f->hp < f->maxHp)
                     ok = 1;
+
                 break;
 
             case ITEM_KIND_REVIVE:
                 if (target->side == SIDE_OUT)
                     ok = 1;
+
                 break;
 
             case ITEM_KIND_HEAL_BP:
                 if (f->bp < f->maxBp)
                     ok = 1;
+
                 break;
 
             case ITEM_KIND_HEAL_HP_BP:
                 if (f->hp < f->maxHp || f->bp < f->maxBp)
                     ok = 1;
+
                 break;
 
             case ITEM_KIND_CURE:
@@ -2468,19 +2508,25 @@ void turn_choose_target(TaskNode *owner)
                 default:
                     if ((f->status & STATUS_WEIGHT) && (f->turns.weight != 0))
                         ok = 1;
+
                     break;
+
                 case GEAR_EFFECT_LIGHT:
                     if (!(f->status & STATUS_LIGHT))
                         ok = 1;
+
                     break;
+
                 case GEAR_EFFECT_HEAVY:
                     if (!(f->status & STATUS_HEAVY))
                         ok = 1;
+
                     break;
                 }
 
                 if (f->status & STATUS_CURABLE)
                     ok = 1;
+
                 break;
 
             case ITEM_KIND_BATTLE_POW:
@@ -2511,16 +2557,17 @@ void turn_choose_target(TaskNode *owner)
             owner->fn = target_marks_hide;
             for (i = 0; i < 8; i++)
                 gWorld->slots[i]->turns.frontCached = 0;
+
             gWorld->marksHeld = 1;
         }
         else
         {
             play_sound(SE_MENU_CONFIRM, -1);
-
             gWorkBuf->savedState = turn_load_attack;
             owner->fn = target_marks_hide;
             for (i = 0; i < 8; i++)
                 gWorld->slots[i]->turns.frontCached = 0;
+
             gWorld->marksHeld = 1;
         }
 
@@ -2530,7 +2577,6 @@ void turn_choose_target(TaskNode *owner)
         info_line_start_slide_out();
         hint_window_start_slide_out();
         menu_palette_borrow();
-
         return;
     }
 
@@ -2544,9 +2590,7 @@ void turn_choose_target(TaskNode *owner)
     actor = &fig->body;
 
     /* The bro stands in front of a list again, without a target. */
-
     hero_face_enemies(actor);
-
     actor->target = NULL;
     actor->hitMario = 1;
 
@@ -2579,6 +2623,7 @@ void turn_choose_target(TaskNode *owner)
             gWorkBuf->savedState = turn_choose_command;
             owner->fn = target_marks_hide;
         }
+
         break;
 
     case COMMAND_BROS:
@@ -2587,9 +2632,9 @@ void turn_choose_target(TaskNode *owner)
         list_window_show(LIST_BROS);
         command_block_put_back();
         command_ring_show(gWorld->commandCount, gWorld->commands, 0);
+
         bros_level_icon_load();
         gWorkBuf->savedState = turn_choose_bros_attack;
-
         owner->fn = target_marks_hide;
         break;
 
@@ -2607,6 +2652,7 @@ void turn_choose_target(TaskNode *owner)
 
     if (gWorld->commandCursor & CURSOR_AWAY)
         info_line_open();
+
     play_sound(SE_MENU_BACK, -1);
 }
 
@@ -2676,6 +2722,7 @@ static void turn_choose_both_bros(TaskNode *owner)
     bro = gWorld->active;
     target = bro->body.target;
     target_pick_by_dpad(bro, gWorld->targetMode);
+
     if (target != bro->body.target)
     {
         /* the target changed: update the help text, the cursor and the marker */
@@ -2685,7 +2732,6 @@ static void turn_choose_both_bros(TaskNode *owner)
             info_line_show_centered(gHeroMenuTextA[gSys.lang][0]);
             cursor_point_at_active(CURSOR_ON_ACTIVE);
             gWorld->active->body.hitMario = 0;
-
             if (gWorld->nameSign != NULL)
                 sprite_hide(gWorld->nameSign);
         }
@@ -2712,12 +2758,14 @@ static void turn_choose_both_bros(TaskNode *owner)
     if (target == NULL)
     {
         Actor *bro2 = &bro->body;
+
         hero_face_player(bro2);
     }
 
     else
     {
         Actor *bro2 = &bro->body;
+
         hero_face_enemies(bro2);
     }
 
@@ -2752,6 +2800,7 @@ static void turn_choose_both_bros(TaskNode *owner)
             owner->fn = target_marks_hide;
             for (i = 0; i < 8; i++)
                 gWorld->slots[i]->turns.frontCached = 0;
+
             gWorld->marksHeld = 1;
 
             /* Everything the menu shows goes. */
@@ -2777,9 +2826,7 @@ static void turn_choose_both_bros(TaskNode *owner)
             }
 
             /* The bro stands in front of a list again, without a target. */
-
             hero_face_enemies(broActor);
-
             broActor->target = NULL;
             broActor->hitMario = 1;
 
@@ -2790,10 +2837,11 @@ static void turn_choose_both_bros(TaskNode *owner)
             command_block_put_back();
             command_ring_show(gWorld->commandCount, gWorld->commands, 0);
             gWorkBuf->savedState = turn_choose_item;
-            owner->fn = target_marks_hide;
 
+            owner->fn = target_marks_hide;
             if (gWorld->commandCursor & CURSOR_AWAY)
                 info_line_open();
+
             play_sound(SE_MENU_BACK, -1);
         }
     }
@@ -2803,6 +2851,7 @@ static void turn_choose_both_bros(TaskNode *owner)
 void turn_resume_action(TaskNode *owner)
 {
     owner->timer--;
+
     if (owner->timer <= 0 && !is_unpacking())
     {
         dodge_signs_update();
@@ -2836,6 +2885,7 @@ static u32 battle_actors_step(void)
     u32 modes;
 
     modes = 0;
+
     for (obj = gWorld->layers; obj != NULL; obj = obj->next)
     {
         if (obj->attacker != 0)
@@ -2853,6 +2903,7 @@ static u32 battle_actors_step(void)
             {
                 if (obj->part != NULL && !obj->taskMoves && obj->motionLeft != 0)
                     motion_step(obj);
+
                 obj->state(obj);
 
                 if (obj->state == 0)
@@ -2865,7 +2916,6 @@ static u32 battle_actors_step(void)
                     obj->motionStart = 0;
                     obj->progress = 0;
                     obj->motionLeft = 0;
-
                     obj->targetX = 0;
                     obj->targetY = 0;
                     obj->targetZ = 0;
@@ -2950,6 +3000,7 @@ void turn_run_action(TaskNode *owner)
     modes = battle_actors_step();
     if (!(modes & (1 << SIDE_HERO)))
         gWorld->brosAttack = NOT_PICKED;
+
     if (gWorld->canDodge && (modes & (1 << SIDE_ENEMY)) && gWorld->brosAttack == NOT_PICKED)
     {
         if (!gWorld->blocksKeys && (gSys.keys[0].pressed & (R_BUTTON | L_BUTTON)))
@@ -2972,8 +3023,10 @@ void turn_run_action(TaskNode *owner)
                 {
                     if (gWorld->attackKinds == ATTACK_KIND_NONE)
                         gWorld->attackKinds = ATTACK_KIND_JUMP;
+
                     hero_dodge_by_jump(&hero->body);
                 }
+
                 break;
 
             case DODGE_HAMMER:
@@ -2982,9 +3035,11 @@ void turn_run_action(TaskNode *owner)
                 {
                     if (gWorld->attackKinds == ATTACK_KIND_NONE)
                         gWorld->attackKinds = ATTACK_KIND_HAMMER;
+
                     hero->body.work[WORK_SWING_BUTTON] = A_BUTTON;
                     hero_dodge_by_hammer(&hero->body);
                 }
+
                 break;
             }
         }
@@ -3006,8 +3061,10 @@ void turn_run_action(TaskNode *owner)
                 {
                     if (gWorld->attackKinds == ATTACK_KIND_NONE)
                         gWorld->attackKinds = ATTACK_KIND_JUMP << 2;
+
                     hero_dodge_by_jump(&hero->body);
                 }
+
                 break;
 
             case DODGE_HAMMER:
@@ -3016,9 +3073,11 @@ void turn_run_action(TaskNode *owner)
                 {
                     if (gWorld->attackKinds == ATTACK_KIND_NONE)
                         gWorld->attackKinds = ATTACK_KIND_HAMMER << 2;
+
                     hero->body.work[WORK_SWING_BUTTON] = B_BUTTON;
                     hero_dodge_by_hammer(&hero->body);
                 }
+
                 break;
             }
         }
@@ -3027,6 +3086,7 @@ void turn_run_action(TaskNode *owner)
     if (modes == 0)
     {
         gWorld->canDodge = 0;
+
         if (gWorld->drainDamage != 0)
             turn_drain_start(owner);
         else
@@ -3065,7 +3125,6 @@ static void turn_drain_start(TaskNode *owner)
     owner->step = REGEN_HP;
     gWorld->drainDamage = 0;
     gWorkBuf->savedState = turn_finish_action;
-
     turn_regen_load(owner);
 }
 
@@ -3131,6 +3190,7 @@ static void turn_check_sides(TaskNode *owner)
 
     if (gWorld->cur->part_flags(gWorld->active->slot) != 0)
         return;
+
     if (gWorld->heroesLeft == 0 || gWorld->enemiesLeft == 0)
     {
         owner->fn = battle_end_start;
@@ -3164,6 +3224,7 @@ static void battle_end_start(TaskNode *owner)
         return;
     if (gWorld->heroJumps)
         return;
+
     if (gWorld->carrying && gWorld->enemiesLeft == 0 &&
         !((gWorld->heroes[0]->status | gWorld->heroes[1]->status) & STATUS_NO_TURN))
     {
@@ -3268,12 +3329,12 @@ static void battle_end_count_rewards(TaskNode *owner)
     }
 
     gWorld->iconCount = 0;
-
     grabbers = 0;
     if (marioTrousers == GEAR_EFFECT_ITEM_GRAB)
         grabbers++;
     if (luigiTrousers == GEAR_EFFECT_ITEM_GRAB)
         grabbers++;
+
     bonus = grabbers * 12;
     sure = (marioAccessory == GEAR_EFFECT_RARE_ITEMS) | (luigiAccessory == GEAR_EFFECT_RARE_ITEMS);
 
@@ -3332,7 +3393,6 @@ static void battle_end_fled(TaskNode *owner)
     s32 i;
 
     gWorld->params->result = BATTLE_FLED;
-
     for (i = 0; i < 8; i++)
         gWorld->slots[i]->turns.frontCached = 0;
 
@@ -3364,6 +3424,7 @@ static void battle_fled_run(TaskNode *owner)
 
         if (fig != NULL && fig->body.state == 0)
             fig->status &= ~STATUS_WEIGHT;
+
         fig = gWorld->heroes[1];
         if (fig != NULL && fig->body.state == 0)
             fig->status &= ~STATUS_WEIGHT;
@@ -3397,11 +3458,11 @@ static void result_screen_load(TaskNode *owner)
     load_sprite_tiles(SPRITE_MARIO_WIN);
     load_sprite_tiles(SPRITE_LUIGI_WIN);
     load_sprite_tiles(SPRITE_LEVEL_UP_LAKITU);
+
     load_sprite_tile_map(SPRITE_MARIO_WIN);
     load_sprite_tile_map(SPRITE_LUIGI_WIN);
     load_sprite_tile_map(SPRITE_LEVEL_UP_LAKITU);
     owner->timer = 12;
-
     owner->fn = result_screen_wait_load;
 }
 
@@ -3449,12 +3510,14 @@ static void result_bros_walk_up(TaskNode *owner)
     s16 anim;
 
     walking = 0;
+
     for (i = 0; i < 2; i++)
     {
         bro = gWorld->heroes[i];
         if (bro != NULL && bro->body.side == SIDE_HERO)
         {
             bro->body.pos.x -= 3 * ONE_PIXEL;
+
             if (bro->body.pos.x < gWorld->battleMap->camera_x() * ONE_PIXEL + 32 * ONE_PIXEL)
                 bro->homeX = bro->body.pos.x = gWorld->battleMap->camera_x() * ONE_PIXEL + 32 * ONE_PIXEL;
             else
@@ -3490,7 +3553,6 @@ static void result_bros_walk_up(TaskNode *owner)
     gWorld->tileWindow->copy_rect(1, 14, n + 4, 16, 1, RESULT_LABELS + 6 * 32 + 7, TILEMAP_PALETTE(8));
     gWorld->tileWindow->copy_rect(1, 14, n + 5, 16, 1, RESULT_LABELS + 7 * 32 + 7, TILEMAP_PALETTE(8));
     gWorld->tileWindow->copy_rect(1, 14, 13, 7, 4, RESULT_LABELS + 8 * 32 + 7, TILEMAP_PALETTE(8));
-
     gWorld->tileWindow->copy_rect(1, 21, 13, 7, 4, RESULT_LABELS + 8 * 32 + 14, LABEL_DIM);
     gWorld->tileWindow->slot_set(2, 0, 15, 6, 15, 11);
     gWorld->tileWindow->slot_fill(2, 0x90);
@@ -3500,7 +3562,6 @@ static void result_bros_walk_up(TaskNode *owner)
     bro = gWorld->heroes[1];
     bro_pose(bro, WIN_SPIN);
     owner->timer = 0;
-
     owner->fn = result_draw_rewards;
 }
 
@@ -3560,11 +3621,13 @@ static void result_draw_rewards(TaskNode *owner)
         }
 
         draw_text(tiles, 15, 8, row * 11 + 1, text, 1);
+
         row++;
         if (rowCount <= row || vcount_store(&vcount) > 140)
         {
             gWorld->tileWindow->slot_queue_tiles(2, tiles + firstTile * 15 * 32, firstTile * 15,
                                                  ((row * 11 + 8) / 8 - firstTile) * 15);
+
             if (row < rowCount)
                 owner->timer = row;
             else
@@ -3589,22 +3652,23 @@ static ResultCount *result_count_add(TaskNode *owner, u32 gain, u32 total, u32 l
     u32 totalBcd;
 
     count = task_list_add(&gWorld->drawTasks, result_count_draw);
-
     info = (ResultGain *)sprite_node_alloc_empty();
     gainBcd = to_bcd(gain);
     totalBcd = to_bcd(total);
+
     count->owner = owner;
     count->gain = info;
     count->limit = limit;
+
     info->gain = gain;
     info->gainBcd = gainBcd;
     info->total = total;
     info->totalBcd = totalBcd;
     info->until = gainUntil;
     count->until = totalUntil;
+
     info->start = start;
     info->frames = frames;
-
     info->x = OAM_X(gainX);
     info->y = gainY & 0xFF;
     count->x = OAM_X(totalX);
@@ -3713,7 +3777,6 @@ static void result_count_draw(ResultCount *count)
             u16 *oam;
 
             y = OAM_Y(gainY + 6);
-
             oam = gSys.oamCur;
             oam[0] = y;
             oam[1] = arrowX;
@@ -3753,6 +3816,7 @@ static void result_counts_start(TaskNode *owner)
         gWorld->resultCounts[n] =
             result_count_add(owner, gWorld->expGain, bro_exp(gWorld->heroes[0]), LIMIT_IS_6_DIGITS, 0, 90, 90,
                              20, 108, 42, 108, 64, ARROW_LEFT_OF_GAIN);
+
         n++;
         gWorld->resultCounts[n] =
             result_count_add(owner, gWorld->expGain, bro_exp(gWorld->heroes[1]), LIMIT_IS_6_DIGITS, 0, 90, 90,
@@ -3847,8 +3911,8 @@ static void result_count_up(TaskNode *owner)
         if (owner->timer == 40)
         {
             play_sound(SE_COUNT, -1);
-
             result_bro_pose(gWorld->heroes[0]);
+
             if (gWorld->heroes[0]->id == PART_ID_MARIO)
                 banner_tiles = RESULT_LABELS;
             else
@@ -3887,6 +3951,7 @@ static void result_count_up(TaskNode *owner)
                 if (owner->timer < 40)
                 {
                     result_bro_pose(gWorld->heroes[0]);
+
                     if (gWorld->heroes[0]->id == PART_ID_MARIO)
                         banner_tiles = RESULT_LABELS;
                     else
@@ -3909,7 +3974,6 @@ static void result_count_up(TaskNode *owner)
     else
     {
         sound_stop_song(SE_COUNT);
-
         if (!(gSys.keys[1].pressed & A_BUTTON))
             return;
 
@@ -3923,6 +3987,7 @@ static void result_count_up(TaskNode *owner)
             if (bro != NULL && bro->body.side == SIDE_HERO)
             {
                 BroStats *m;
+
                 m = &gParty->bros[~bro->id];
                 m->exp += gWorld->expGain;
                 if (m->exp > MAX_EXP)
@@ -3965,6 +4030,7 @@ static void level_up_find_bro(TaskNode *owner)
 
         gWorld->tileWindow->clear_rect(0, 0, 0, 30, 20);
         gWorld->tileWindow->clear_rect(1, 0, 0, 30, 20);
+
         if (gWorld->nameSign != NULL)
         {
             hidden_sprite_release(gWorld->nameSign);
@@ -4092,14 +4158,12 @@ static void level_up_bro_jumps(TaskNode *owner)
     bro->body.targetX = dx + bro->body.pos.x;
     bro->body.targetY = dy + bro->body.pos.y;
     bro->body.targetZ = dh + bro->body.pos.z;
-
     bro->body.noShadow = 1;
 
     bro->body.sprite->prio0 = 0;
     bro->body.sprite->prio1 = 0;
     bro->body.sprite->prio2 = 0;
     bro->body.sprite->prio3 = 0;
-
     bro_pose(bro, WIN_SPIN);
     owner->fn = level_up_bro_lands;
 
@@ -4136,7 +4200,6 @@ static void level_up_bro_jumps(TaskNode *owner)
     gWorkBuf->before.stats.stat.def = stats->defBase;
     gWorkBuf->before.stats.stat.speed = stats->speedBase;
     gWorkBuf->before.stats.stat.stache = stats->stacheBase;
-
     owner->step = index;
 }
 
@@ -4208,6 +4271,7 @@ static void level_number_shrink(TaskNode *obj)
     u16 *oam;
 
     obj->timer -= 19;
+
     if (obj->timer <= 0)
     {
         obj->index = obj->number;
@@ -4226,7 +4290,6 @@ static void level_number_shrink(TaskNode *obj)
         affine->pb = 0;
         affine->pc = 0;
         affine->pd = 0x100 - obj->timer;
-
         x = obj->x;
 
         if (obj->index <= 8)
@@ -4263,8 +4326,8 @@ static void level_up_bro_lands(TaskNode *owner)
     bro->body.dh += bro->body.work[0];
     bro->body.pos.x += bro->body.dx;
     bro->body.pos.y += bro->body.dy;
-
     bro->body.pos.z += bro->body.dh;
+
     if (bro->body.dh <= 0 && bro->body.targetZ >= bro->body.pos.z)
     {
         bro->body.pos.x = bro->body.targetX;
@@ -4285,8 +4348,8 @@ static void level_up_bro_lands(TaskNode *owner)
         sign->x = 120;
         sign->y = 64;
         sign->hold = 1;
-        gWorld->levelNumber = level_number_add(bro->level);
 
+        gWorld->levelNumber = level_number_add(bro->level);
         owner->fn = level_up_raise_level;
     }
 }
@@ -4329,19 +4392,16 @@ static void level_up_raise_level(TaskNode *owner)
 
             if (hp > STAT_MAX)
                 hp = STAT_MAX;
-
             if (bp > STAT_MAX)
                 bp = STAT_MAX;
 
             if (pow > STAT_MAX)
                 pow = STAT_MAX;
-
             if (def > STAT_MAX)
                 def = STAT_MAX;
 
             if (speed > STAT_MAX)
                 speed = STAT_MAX;
-
             if (stache > STAT_MAX)
                 stache = STAT_MAX;
         }
@@ -4353,6 +4413,7 @@ static void level_up_raise_level(TaskNode *owner)
         gWorkBuf->after.stat.def = def;
         gWorkBuf->after.stat.speed = speed;
         gWorkBuf->after.stat.stache = stache;
+
         task = late_task_add(level_up_banner_anim, gWorld->levelUpSign);
         task->timer = 70;
 
@@ -4366,7 +4427,6 @@ static void level_up_raise_level(TaskNode *owner)
         task->data = owner->data;
         task->timer = 30;
         owner->timer = 150;
-
         owner->fn = level_up_slide_start;
     }
 }
@@ -4385,11 +4445,11 @@ static void level_up_slide_start(TaskNode *owner)
         owner->timer = 64;
         bro = owner->data;
         bro->body.pos.x -= 3 * ONE_PIXEL;
+
         gWorld->nameSign->x -= 3;
         gWorld->levelNumber->x -= 3;
         gWorld->levelUpSign->x -= 3;
         owner->timer -= 3;
-
         owner->fn = level_up_slide_left;
     }
 }
@@ -4413,6 +4473,7 @@ static void level_up_slide_left(TaskNode *owner)
     gWorld->levelUpSign->x -= 3;
     REG_BUF_BG3HOFS += 3;
     owner->timer -= 3;
+
     overshoot = owner->timer - 24;
     if (overshoot > 0)
         return;
@@ -4447,7 +4508,6 @@ static void level_up_slide_left(TaskNode *owner)
     width = 168;
     i = 0;
     gain_x = 42;
-
     stat_x = 40;
     row_y = 93;
     row_y2 = 32;
@@ -4457,6 +4517,7 @@ static void level_up_slide_left(TaskNode *owner)
         gWorld->resultCounts[i] = result_count_add(
             owner, gWorkBuf->after.list[i] - gWorkBuf->before.stats.list[i], gWorkBuf->before.stats.list[i],
             LIMIT_3_DIGITS, row_y2, row_y, row_y, 12, 192, stat_x, width, gain_x, width);
+
         gain_x += 16;
         stat_x += 16;
         row_y += 12;
@@ -4475,6 +4536,7 @@ static void level_up_show_stats(TaskNode *owner)
                                   (u16 *)ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_STAT_BARS]),
                                   TILEMAP_PALETTE(9) | 512);
     gWorld->levelUpBorder = task_list_add(&gWorld->lateTasks, level_up_border_start);
+
     owner->fn = level_up_count_stats;
     play_sound(SE_STATS_COUNT, -1);
 }
@@ -4498,11 +4560,11 @@ static void bonus_cursor_draw_rope(TaskNode *owner)
     sprite = owner->obj;
     x = OAM_X(sprite->x - 4);
     rowLen = sprite->y - owner->y - 18;
-
     if (sprite->anim == LEVEL_UP_CURSOR_TURNS)
         rowLen = sprite->y - owner->y - 14;
 
     oam = gSys.oamCur;
+
     for (i = 0; i < 7; i++)
     {
         y = owner->y + DIV(i * rowLen, 6);
@@ -4537,7 +4599,6 @@ static void level_up_count_stats(TaskNode *owner)
         if (gSys.keys[1].pressed & A_BUTTON)
         {
             owner->timer = 92;
-
             gWorld->tileWindow->copy_rect(
                 0, 12, 5, 6, 12, (u16 *)ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_STAT_BARS]),
                 TILEMAP_PALETTE(8) | 512);
@@ -4546,6 +4607,7 @@ static void level_up_count_stats(TaskNode *owner)
     else if (owner->timer == 92)
     {
         sound_stop_song(SE_STATS_COUNT);
+
         if (gSys.keys[1].pressed & A_BUTTON)
         {
             play_sound(SE_COUNT, -1);
@@ -4584,24 +4646,25 @@ static void level_up_count_stats(TaskNode *owner)
         lakitu->sprite->prio1 = 0;
         lakitu->sprite->prio2 = 0;
         lakitu->sprite->prio3 = 0;
-
         lakitu->noContact = 1;
         lakitu->side = SIDE_OUT;
-        gWorld->active = NULL;
 
+        gWorld->active = NULL;
         cursor_place(lakitu->baseX / ONE_PIXEL, lakitu->baseY / ONE_PIXEL,
                      112 - gWorld->battleMap->camera_y(), LEVEL_UP_CURSOR_COMES, SPRITE_LEVEL_UP);
+
         cursor = gWorld->cursor;
         rowY = 28;
         sprite = cursor->sprite;
         task = task_list_add(&gWorld->drawTasks, bonus_cursor_draw_rope);
         task->y = rowY;
         task->obj = sprite;
-        lakitu->side = SIDE_OUT;
 
+        lakitu->side = SIDE_OUT;
         bro = owner->data;
         sound_stop_song(SE_COUNT);
         bro_pose(bro, WIN_WAIT);
+
         owner->fn = bonus_cursor_slide_in;
         play_sound(SE_BONUS_CURSOR, -1);
     }
@@ -4621,14 +4684,13 @@ static void bonus_cursor_slide_in(TaskNode *owner)
     screenX = lakitu->pos.x / ONE_PIXEL;
     screenY = 0;
     screenZ = 0;
-
     gWorld->battleMap->world_to_screen(&screenX, &screenY, &screenZ, 0);
+
     if (screenX <= 208)
     {
         cursor->pos.x = lakitu->pos.x = gWorld->battleMap->camera_x() * ONE_PIXEL + 208 * ONE_PIXEL;
         sprite_set_action(cursor, LEVEL_UP_CURSOR_TURNS, SAME_SPRITE, 0);
         gWorld->commandCursor = 0;
-
         owner->fn = bonus_cursor_ready;
     }
 }
@@ -4830,9 +4892,11 @@ static void bonus_digits_roll(u8 *digits, s32 level, u16 *statList, u16 *gains, 
         scale = 0x100;
 
     pick = rand_below(4, mt19937_next()) * 5;
+
     for (i = 0; i < 5; i++)
     {
         digits[i] = (table[j][pick + i] * scale) / 1024 + 1;
+
         if (digits[i] > level / 10 + 3 || digits[i] > 5)
         {
             adjusted++;
@@ -4851,6 +4915,7 @@ static void bonus_digits_roll(u8 *digits, s32 level, u16 *statList, u16 *gains, 
     for (i = 0; i < 5; i++)
     {
         digits[5 + i] = (table[j][pick + i] * scale) / 1024 + 1;
+
         if (digits[5 + i] > level / 10 + 3 || digits[5 + i] > 5)
         {
             adjusted++;
@@ -4867,12 +4932,14 @@ static void bonus_digits_roll(u8 *digits, s32 level, u16 *statList, u16 *gains, 
         if (adjusted > 0)
         {
             limit = level / 10 + 3;
+
             do
             {
                 j = 0;
                 do
                 {
                     j++;
+
                     i = rand_below(10, mt19937_next());
                     if (digits[i] == 5 || digits[i] == limit)
                     {
@@ -4900,6 +4967,7 @@ static void bonus_roulette_start(TaskNode *owner)
         bonus_digits_roll(gWorkBuf->bonusDigits, hero->level, gWorkBuf->after.list, gWorkBuf->gains.list,
                           gWorld->commandCursor, index);
         sprite_set_action(cursor, LEVEL_UP_CURSOR_WAITS, SAME_SPRITE, 0);
+
         owner->timer = 0;
         owner->fn = bonus_roulette_run;
         play_sound(SE_BONUS_ROULETTE, -1);
@@ -5002,6 +5070,7 @@ static void bonus_roulette_stop(TaskNode *owner)
         sprite->x = 184;
         sprite->y = rowY + 10;
         sprite->depth = 0;
+
         owner->obj = sprite;
         owner->timer = 0;
         owner->fn = bonus_burst_wait;
@@ -5018,6 +5087,7 @@ static void bonus_burst_wait(TaskNode *owner)
     Sprite *sprite;
 
     draw_big_digits_mario(number, rightX, rowY, 0);
+
     sprite = owner->obj;
     if (sprite->animDone)
     {
@@ -5075,30 +5145,35 @@ static void bonus_add_points(TaskNode *owner)
                 hero->maxHpBase = STAT_MAX;
 
             break;
+
         case BONUS_BP:
             hero->maxBpBase += owner->index;
             if (hero->maxBpBase > STAT_MAX)
                 hero->maxBpBase = STAT_MAX;
 
             break;
+
         case BONUS_POW:
             hero->powBase += owner->index;
             if (hero->powBase > STAT_MAX)
                 hero->powBase = STAT_MAX;
 
             break;
+
         case BONUS_DEF:
             hero->defBase += owner->index;
             if (hero->defBase > STAT_MAX)
                 hero->defBase = STAT_MAX;
 
             break;
+
         case BONUS_SPEED:
             hero->speedBase += owner->index;
             if (hero->speedBase > STAT_MAX)
                 hero->speedBase = STAT_MAX;
 
             break;
+
         case BONUS_STACHE:
             hero->stacheBase += owner->index;
             if (hero->stacheBase > STAT_MAX)
@@ -5121,6 +5196,7 @@ static void bonus_count_up(TaskNode *owner)
     {
         if (owner->timer == 32)
             play_sound(SE_COUNT, -1);
+
         owner->timer++;
     }
     else
@@ -5159,8 +5235,8 @@ static void level_up_wait_key(TaskNode *owner)
     party_update_stats(index);
     bro = owner->data;
     bro->level = stats->level;
-
     level_up_find_bro(owner);
+
     if (owner->fn != battle_end_load_bros)
     {
         if (owner->data != bro)
@@ -5170,7 +5246,6 @@ static void level_up_wait_key(TaskNode *owner)
             battle_fade_resume(1, -1);
             gWorld->fader->fadeFrames = 32;
             gWorld->fader->fadeLevel = 12;
-
             owner->fn = level_up_wait_load;
         }
         else
@@ -5189,9 +5264,9 @@ static void level_up_border_start(TaskNode *owner)
     gWorld->tileWindow->copy_rect(1, 0, 18, 30, 2,
                                   (u16 *)ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_BORDER]),
                                   TILEMAP_PALETTE(8));
+
     owner->x = 0; /* border frame */
     owner->timer = 0;
-
     owner->fn = level_up_border_anim;
 }
 
@@ -5199,6 +5274,7 @@ static void level_up_border_start(TaskNode *owner)
 static void level_up_border_anim(TaskNode *owner)
 {
     owner->timer++;
+
     if (owner->timer > 12)
     {
         owner->timer = 0;
@@ -5240,7 +5316,6 @@ static void level_up_bro_returns(TaskNode *owner)
         obj->body.pos.x = obj->homeX;
         obj->body.pos.y = obj->homeY;
         obj->body.pos.z = obj->homeZ;
-
         owner->fn = NULL;
     }
 }
@@ -5316,10 +5391,8 @@ static void level_up_ring_start(TaskNode *owner)
 
     x = gWorld->battleMap->camera_x() + 120;
     y = gWorld->battleMap->camera_y() + 160;
-
     orbit = actor_spawn(NULL, SPRITE_LEVEL_UP, x, y, 80, 0, 1);
     sprite_set_action(orbit, LEVEL_UP_STAR, SAME_SPRITE, 0);
-
     orbit->sprite->prio0 = 0;
     orbit->sprite->prio1 = 0;
     orbit->sprite->prio2 = 0;
@@ -5328,7 +5401,6 @@ static void level_up_ring_start(TaskNode *owner)
     orbit->work[CIRCLE_RADIUS] = 48;
     orbit->pos.x += gCosineTable[0] / 64 * orbit->work[CIRCLE_RADIUS];
     orbit->pos.z += gSineTable[0] / 64 * orbit->work[CIRCLE_RADIUS];
-
     orbit->node = draw_node_take();
     orbit->node->sprite = orbit->sprite;
     orbit->node->chain = &orbit->pos;
@@ -5389,7 +5461,6 @@ void battle_end_load_bros(TaskNode *owner)
 
     /* The bro takes over his stats from the party data. */
     BroStats *stats = gParty->bros - bro->id - 1;
-
     bro->body.side = SIDE_HERO;
     bro->level = stats->level;
     bro->hp = stats->hp != 0 ? stats->hp : 1;
@@ -5415,6 +5486,7 @@ void battle_end_load_bros(TaskNode *owner)
         bro->maxHp = stats->maxHp;
         bro->speed = stats->speed;
         bro->pow = stats->pow;
+
         bro->def = stats->def;
         bro->stache = stats->stache;
         bro->bp = stats->bp;
@@ -5451,11 +5523,11 @@ static void battle_end_finish(TaskNode *owner)
         if (!gWorld->menuOpen)
         {
             music_stop(1);
-
             index = ~gWorld->heroes[0]->id;
             stats = &gParty->bros[index];
             stats->hp = gWorld->slots[index + SLOT_MARIO]->hp;
             stats->bp = gWorld->slots[index + SLOT_MARIO]->bp;
+
             if (stats->hp == 0)
                 stats->hp = 1;
 
@@ -5465,6 +5537,7 @@ static void battle_end_finish(TaskNode *owner)
                 stats = &gParty->bros[index];
                 stats->hp = gWorld->slots[index + SLOT_MARIO]->hp;
                 stats->bp = gWorld->slots[index + SLOT_MARIO]->bp;
+
                 if (stats->hp == 0)
                     stats->hp = 1;
             }
@@ -5541,8 +5614,8 @@ static void bonus_cursor_slide_out(TaskNode *owner)
     screenX = lakitu->pos.x / ONE_PIXEL;
     screenY = 0;
     screenZ = 0;
-
     gWorld->battleMap->world_to_screen(&screenX, &screenY, &screenZ, 0);
+
     if (screenX > 259)
     {
         cursor_release();
@@ -5611,6 +5684,7 @@ static bool battle_is_idle(void)
         return false;
     if (gWorld->modelTasks != NULL)
         return false;
+
     if (gWorld->popupBusy)
     {
         gWorld->popupBusy = 0;
@@ -5644,6 +5718,7 @@ static void reward_add(s32 icon, s32 amount)
         if (gWorkBuf->rewards[i] == icon)
         {
             gWorkBuf->rewardCounts[i] += amount;
+
             if (gWorkBuf->rewardCounts[i] > 9)
             {
                 gWorkBuf->rewardCounts[i] = 9;
@@ -5678,6 +5753,7 @@ static void reward_icons_draw(void)
     u32 icon;
 
     dst = gSys.oamCur;
+
     count = gWorld->iconCount;
     for (i = 0; i < count; i++)
     {
@@ -5721,8 +5797,8 @@ static void hint_scene_notice(TaskNode *owner)
         sprite_set_action(hero, HINT_THINK, gWorld->soloCount ? SPRITE_LUIGI_HINT : SPRITE_MARIO_HINT, 0);
         emote = sprite_create(SPRITE_EMOTE, EMOTE_IDEA, 2, 0);
         owner->obj = emote;
-        sprite_show(emote);
 
+        sprite_show(emote);
         emote->x = hero->baseX / ONE_PIXEL;
         emote->y = (hero->baseY - hero->baseZ) / 256 + hero->ofsY - hero->ofsZ;
         emote->endMode = ANIM_HOLD_LAST;
@@ -5766,7 +5842,6 @@ static void hint_scene_other_asks(TaskNode *owner)
 
         sprite_set_anim(emote, EMOTE_ASKS, -1, NULL, 0);
         sprite_show(emote);
-
         emote->x = hero->baseX / ONE_PIXEL;
         emote->y = (hero->baseY - hero->baseZ) / 256 + hero->ofsY - hero->ofsZ;
         emote->endMode = ANIM_HOLD_LAST;
@@ -5813,7 +5888,6 @@ static void hint_scene_tell(TaskNode *owner)
 
         sprite_set_anim(emote, WORD_ADVANCE_PICTURE, -1, NULL, 0);
         sprite_show(emote);
-
         emote->x = body->baseX / ONE_PIXEL;
         emote->y = (body->baseY - body->baseZ) / 256 + body->ofsY - body->ofsZ;
         emote->endMode = ANIM_HOLD_LAST;
@@ -5840,7 +5914,6 @@ static void hint_scene_other_wonders(TaskNode *owner)
         hidden_sprite_set_id(emote, SPRITE_EMOTE);
         sprite_set_anim(emote, EMOTE_NOTICES, -1, NULL, 0);
         sprite_show(emote);
-
         emote->x = hero->baseX / ONE_PIXEL;
         emote->y = (hero->baseY - hero->baseZ) / 256 + hero->ofsY - hero->ofsZ;
         emote->endMode = ANIM_HOLD_LAST;
@@ -5866,7 +5939,6 @@ static void hint_scene_other_gets_it(TaskNode *owner)
         hero = &gWorld->slots[gWorld->brosCount + SLOT_MARIO]->body;
         sprite_set_action(hero, HINT_CHEER, gWorld->brosCount ? SPRITE_LUIGI_HINT : SPRITE_MARIO_HINT, 0);
         hero->sprite->endMode = ANIM_HOLD_LAST;
-
         owner->fn = hint_scene_cheer;
         play_sound(gWorld->brosCount ? SE_LUIGI_CHEERS : SE_MARIO_CHEERS, -1);
     }
@@ -5965,11 +6037,13 @@ static void game_over_text_falls(TaskNode *owner)
         Sprite *menu = gWorld->nameSign;
 
         menu->y += 16;
+
         if (menu->y >= 96)
         {
             menu->y = 96;
             menu->hold = 0;
             menu->endMode = ANIM_HOLD_LAST;
+
             owner->timer = 96;
             owner->fn = game_over_wipe_start;
             play_sound(SE_THUD, -1);
@@ -5994,9 +6068,9 @@ static void game_over_wipe_start(TaskNode *owner)
         gWorkBuf->before.wipeCircle.x = pose->baseX / ONE_PIXEL;
         gWorkBuf->before.wipeCircle.y = (pose->baseY - pose->baseZ) / ONE_PIXEL - 8;
         gWorkBuf->before.wipeCircle.radius = 240;
+
         world->screenWipe = new (0, "WIPE", 0) WipeTask(
             7, "WIPE", WIPE_CIRCLE_CLOSE, 360, &gWorkBuf->before.wipeCircle, 0, 55, game_over_wipe_done);
-
         owner->fn = game_over_prepare_bg;
     }
 }
@@ -6043,6 +6117,7 @@ static void reward_add_drop(const PartTemplate *tmpl, s32 bonus, s32 sure)
 
         if (weight <= roll)
             return;
+
         item = tmpl->dropItem1;
     }
     else
@@ -6065,6 +6140,7 @@ static void reward_add_mushrooms(void)
         tier++;
     if (roll > 97)
         tier++;
+
     reward_add(GOODS_ITEM << 7 | ITEM_MUSHROOM, tier);
 }
 
@@ -6081,6 +6157,7 @@ static void hint_scene_start(TaskNode *owner)
     load_sprite_tile_map(SPRITE_MARIO_HINT);
     load_sprite_tile_map(SPRITE_LUIGI_HINT);
     load_sprite_tile_map(gWorld->brosCount ? SPRITE_LUIGI_LOOK : SPRITE_MARIO_LOOK);
+
     owner->timer = 4;
     owner->fn = hint_scene_notice;
     owner->fn(owner);
@@ -6128,7 +6205,6 @@ void hint_scene_gesture(TaskNode *owner)
         owner->timer = 32;
         owner->fn = hint_scene_other_wonders;
         owner->fn(owner);
-
         play_sound(gWorld->soloCount ? SE_LUIGI_SHOWS : SE_MARIO_SHOWS, -1);
     }
 }
@@ -6183,7 +6259,6 @@ static void game_over_prepare_bg(TaskNode *owner)
     REG_BUF_BG3HOFS = REG_BUF_BG3VOFS = 0;
     gMemFill(ALL_PIXELS(1), BG_TILES(2, 0), TILE_SIZE_4BPP);
     owner->timer = 64;
-
     owner->step = 0;
     owner->fn = game_over_wipe_close;
 }

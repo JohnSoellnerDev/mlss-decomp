@@ -205,14 +205,13 @@ static void bowser_fire_start(Actor *obj)
         battle_raise_events(BATTLE_EVENT_CUE);
         sprite_set_action(obj, BOWSER_BREATHES_FIRE, SAME_SPRITE, 0);
         play_sound(SE_FLARE, -1);
+
         obj->sprite->endMode = ANIM_LOOP;
         obj->child = actor_spawn(obj->part, SPRITE_BOWSER_FIRE, obj->pos.x / ONE_PIXEL,
                                  obj->pos.y / ONE_PIXEL, obj->pos.z / ONE_PIXEL, obj->sprite->flipX, 1);
         sprite_set_action(obj->child, BOWSER_FIRE_GROWS, SAME_SPRITE, 0);
         obj->child->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->child->drawGroup = -1;
-
         obj->state = bowser_fire_grow;
     }
 }
@@ -227,7 +226,6 @@ static void bowser_fire_go_home(Actor *obj)
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
@@ -235,9 +233,7 @@ static void bowser_fire_go_home(Actor *obj)
 
         sprite_set_action(obj, BOWSER_WALKS, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_LOOP;
-
         obj->sprite->flipX = 0;
-
         obj->state = bowser_fire_end;
     }
 }
@@ -259,9 +255,9 @@ static void bowser_fire_approach(Actor *obj)
     obj->arrived = 1;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
+
     start_motion(obj);
     sprite_set_action(obj, BOWSER_WALKS, SAME_SPRITE, 0);
-
     obj->state = bowser_fire_arrive;
 }
 
@@ -280,7 +276,6 @@ static void bowser_fire_inhale(Actor *obj)
 {
     sprite_set_action(obj, BOWSER_INHALES, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_LOOP;
-
     obj->state = bowser_fire_open_mouth;
     obj->timer = 30;
 }
@@ -312,12 +307,12 @@ static void bowser_fire_burn(Actor *obj)
 
     if (!target->hurt && target->pos.z == 0)
         enemy_attack_hit(obj, target, FACE_UNKNOWN);
+
     if (obj->timer-- <= 0)
     {
         sprite_set_action(obj, BOWSER_CLOSES_MOUTH, SAME_SPRITE, 0);
         sprite_set_action(obj->child, BOWSER_FIRE_GOES_OUT, SAME_SPRITE, 0);
         obj->child->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->state = bowser_fire_go_home;
     }
 }
@@ -338,7 +333,6 @@ static void shot_attach(Actor *obj, Actor *shot)
     obj->child = shot;
     shot->drawGroup = -1;
     shot->shadow = 1;
-
     shot->work[0] = obj->work[0];
     shot->work[1] = obj->work[1];
     shot->work[2] = obj->work[2];
@@ -352,7 +346,6 @@ static void shot_fly(Actor *shot, Actor *obj)
     shot->motionSpeed = 0x300;
     shot->motionStart = 0;
     start_motion(shot);
-
     shot->attack = obj->attack;
     contact_list_add(shot, NULL);
 }
@@ -377,9 +370,7 @@ static void fawful_shoot_mario_fire(Actor *obj)
         shot->targetX = target->part->homeX;
         shot->targetY = target->part->homeY;
         shot->targetZ = target->part->homeZ;
-
         shot_fly(shot, obj);
-
         shot->state = fawful_shot_land;
     }
 }
@@ -421,9 +412,7 @@ static void fawful_shoot_luigi_fire(Actor *obj)
         shot->targetX = target->part->homeX;
         shot->targetY = target->part->homeY;
         shot->targetZ = target->part->homeZ;
-
         shot_fly(shot, obj);
-
         shot->state = fawful_shot_land;
     }
 }
@@ -445,7 +434,6 @@ static void fawful_shoot_mario_charge(Actor *obj)
 {
     sprite_set_action(obj, FAWFUL_CHARGES_AT_MARIO, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_LOOP;
-
     obj->timer = 12;
     obj->state = fawful_shoot_mario_lean;
 }
@@ -482,7 +470,6 @@ static void fawful_shoot_luigi_charge(Actor *obj)
 {
     sprite_set_action(obj, FAWFUL_CHARGES_AT_LUIGI, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_LOOP;
-
     obj->timer = 12;
     obj->state = fawful_shoot_luigi_lean;
 }
@@ -507,11 +494,9 @@ static void fawful_ram_back_off(Actor *obj)
     if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
         contact_list_remove(obj);
-
         obj->targetX = obj->baseX + 48 * ONE_PIXEL;
         obj->targetY = obj->baseY;
         obj->targetZ = obj->baseZ;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x600;
         obj->motionStart = 0;
@@ -519,7 +504,6 @@ static void fawful_ram_back_off(Actor *obj)
 
         sprite_set_action(obj, FAWFUL_WALKS, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_LOOP;
-
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -538,7 +522,6 @@ static void fawful_ram_approach(Actor *obj)
     obj->targetX = target->baseX + 48 * ONE_PIXEL;
     obj->targetY = target->baseY;
     obj->targetZ = target->baseZ;
-
     obj->arrived = 1;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
@@ -556,7 +539,6 @@ static void fawful_ram_charge(Actor *obj)
     {
         sound_stop_song(SE_ENEMY_RUN);
         contact_list_add_enemy(obj);
-
         obj->timer = 24;
         actor_play_timed(obj, FAWFUL_LAUGHS, 0);
         obj->savedState = fawful_ram_run;
@@ -570,7 +552,6 @@ static void fawful_ram_run(Actor *obj)
     obj->targetX = target->baseX;
     obj->targetY = target->baseY;
     obj->targetZ = obj->baseZ;
-
     obj->arrived = 1;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
@@ -579,9 +560,7 @@ static void fawful_ram_run(Actor *obj)
     obj->timer = 10;
     sprite_set_action(obj, FAWFUL_RAMS, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_LOOP;
-
     play_sound(SE_APPARITION, -1);
-
     obj->state = fawful_ram_back_off;
 }
 
@@ -617,11 +596,9 @@ static void dragohoho_spit_mario_fire(Actor *obj)
         shot_attach(obj, shot);
 
         shot->timer = 0;
-
         shot->targetX = target->part->homeX - 32 * ONE_PIXEL;
         shot->targetY = target->part->homeY - 4 * ONE_PIXEL;
         shot->targetZ = target->part->homeZ + 16 * ONE_PIXEL;
-
         shot->arrived = 1;
         shot->motionSpeed = 0x400;
         shot->motionStart = 0;
@@ -629,7 +606,6 @@ static void dragohoho_spit_mario_fire(Actor *obj)
 
         shot->attack = obj->attack;
         contact_list_add(shot, NULL);
-
         shot->state = dragohoho_shot_land;
     }
 }
@@ -668,11 +644,9 @@ static void dragohoho_spit_luigi_fire(Actor *obj)
         shot_attach(obj, shot);
 
         shot->timer = 0;
-
         shot->targetX = target->part->homeX - 32 * ONE_PIXEL;
         shot->targetY = target->part->homeY + 4 * ONE_PIXEL;
         shot->targetZ = target->part->homeZ + 18 * ONE_PIXEL;
-
         shot->arrived = 1;
         shot->motionSpeed = 0x400;
         shot->motionStart = 0;
@@ -680,7 +654,6 @@ static void dragohoho_spit_luigi_fire(Actor *obj)
 
         shot->attack = obj->attack;
         contact_list_add(shot, NULL);
-
         shot->state = dragohoho_shot_land;
     }
 }
@@ -702,7 +675,6 @@ static void dragohoho_spit_mario_inhale(Actor *obj)
 {
     sprite_set_action(obj, DRAGOHOHO_HOLDS_BREATH_AT_MARIO, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_LOOP;
-
     obj->timer = 45;
     obj->state = dragohoho_spit_mario_lean;
 }
@@ -739,7 +711,6 @@ static void dragohoho_spit_luigi_inhale(Actor *obj)
 {
     sprite_set_action(obj, DRAGOHOHO_HOLDS_BREATH_AT_LUIGI, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_LOOP;
-
     obj->timer = 45;
     obj->state = dragohoho_spit_luigi_lean;
 }
@@ -782,13 +753,10 @@ static void dragohoho_stone_mario_fire(Actor *obj)
         shot_attach(obj, shot);
 
         shot->timer = 0;
-
         shot->targetX = target->part->homeX + obj->work[PLACE_X] * ONE_PIXEL;
         shot->targetY = target->part->homeY + obj->work[PLACE_Y] * ONE_PIXEL;
         shot->targetZ = target->part->homeZ + obj->work[PLACE_Z] * ONE_PIXEL;
-
         shot_fly(shot, obj);
-
         shot->state = dragohoho_shot_land;
     }
 }
@@ -811,7 +779,6 @@ static void dragohoho_stone_mario_inhale(Actor *obj)
 {
     sprite_set_action(obj, DRAGOHOHO_HOLDS_BREATH_AT_MARIO, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_LOOP;
-
     obj->timer = 45;
     obj->state = dragohoho_stone_mario_lean;
 }
@@ -854,16 +821,12 @@ static void dragohoho_stone_luigi_fire(Actor *obj)
         shot_attach(obj, shot);
 
         shot->timer = 0;
-
         shot->targetX = target->part->homeX + obj->work[PLACE_X] * ONE_PIXEL;
         shot->targetY = target->part->homeY + obj->work[PLACE_Y] * ONE_PIXEL;
         shot->targetZ = target->part->homeZ + obj->work[PLACE_Z] * ONE_PIXEL;
-
         shot_fly(shot, obj);
-
         shot->hitOnce = obj->hitOnce;
         shot->skipHurt = obj->skipHurt;
-
         shot->state = dragohoho_shot_land;
     }
 }
@@ -885,7 +848,6 @@ static void dragohoho_stone_luigi_inhale(Actor *obj)
 {
     sprite_set_action(obj, DRAGOHOHO_HOLDS_BREATH_AT_LUIGI, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_LOOP;
-
     obj->timer = 45;
     obj->state = dragohoho_stone_luigi_lean;
 }
@@ -957,6 +919,7 @@ static s32 beam_stretch(Actor *obj)
     len = gSqrt(dx * dx + dy * dy);
     cosScaled = DIV(dx << 8, len);
     sinScaled = DIV(dy << 8, len);
+
     tmpl->dx = cosScaled;
     tmpl->dy = sinScaled;
 
@@ -1001,10 +964,10 @@ static s32 beam_stretch(Actor *obj)
         length = dist << 3;
         speed = obj->dx;
         stepX *= speed;
-
         stepY *= speed;
         stepH *= speed;
         dist *= 13;
+
         for (node = &obj->pos, odd = 1; node != NULL; node = node->next, odd += 2)
         {
             node->x = startX + DIV(stepX * odd, dist);
@@ -1043,23 +1006,24 @@ static void pillar_beam_shoot(Actor *obj)
     {
         /* Creates the beam of a Hoohooros or a Pillar at its eyes. */
         Actor *beam;
+
         beam = actor_spawn(obj->part, SPRITE_BEAM, obj->pos.x / ONE_PIXEL - 10, obj->pos.y / ONE_PIXEL,
                            obj->pos.z / ONE_PIXEL + 24, obj->sprite->flipX, 1);
         beam_init(obj, beam);
-
         draw_node_take_for_actor(beam);
         beam->node->layer = gWorld->affineNext--;
 
         /* The nodes of a beam, all at its start */
         SpriteNode *link = &beam->pos;
         s32 i;
+
         for (i = 0; i < 11; i++)
         {
             link->next = sprite_node_alloc(beam->pos.x, beam->pos.y, beam->pos.z);
             link = link->next;
         }
-        link->next = NULL;
 
+        link->next = NULL;
         beam->state = pillar_beam_reach;
 
         targetPart = obj->target->part;
@@ -1067,6 +1031,7 @@ static void pillar_beam_shoot(Actor *obj)
         obj->targetY = targetPart->homeY;
         obj->targetZ = targetPart->homeZ;
         sprite_set_action(obj, PILLAR_SHOOTS, SAME_SPRITE, 0);
+
         obj->state = pillar_beam_end;
         obj->timer = 6;
         play_sound(SE_BEAM_STARTS, -1);
@@ -1079,6 +1044,7 @@ static void pillar_beam_reach(Actor *obj)
     s32 length;
 
     obj->dx += obj->work[BEAM_SHOT_SPEED] << 7;
+
     length = beam_stretch(obj);
     if ((obj->dx << 1) >= length)
     {
@@ -1094,16 +1060,16 @@ static void pillar_beam_reach(Actor *obj)
         flame->side = SIDE_OUT;
         flame->target = owner->target;
         flame->attack = owner->attack;
+
         contact_list_add(flame, NULL);
         flame->hitOnce = owner->hitOnce;
         flame->skipHurt = owner->skipHurt;
-
         flame->sprite->endMode = ANIM_LOOP;
         flame->state = pillar_beam_burn;
         flame->timer = 6;
+
         obj->child = flame;
         obj->timer = 16;
-
         obj->state = pillar_beam_fade;
     }
 }
@@ -1113,12 +1079,14 @@ static void pillar_beam_fade(Actor *obj)
 {
     beam_stretch(obj);
     obj->timer--;
+
     if (obj->timer <= 18)
     {
         s32 cosScaled = DIV(obj->part->body.dx * 18, obj->timer);
         s32 sinScaled = DIV(obj->part->body.dy * 18, obj->timer);
 
         OamAffineParams *affine = &gSys.affine[gSys.oamBank][obj->node->layer];
+
         affine->pa = cosScaled;
         affine->pb = sinScaled;
         affine->pc = -sinScaled;
@@ -1146,6 +1114,7 @@ static void pillar_beam_charge(Actor *obj)
         actor_play_timed(obj, PILLAR_STANDS_STILL, 0);
     if (obj->target->part->id == PART_ID_LUIGI)
         actor_play_timed(obj, PILLAR_SHOOTS, 0);
+
     obj->savedState = pillar_beam_shoot;
 }
 
@@ -1161,10 +1130,12 @@ static void pillar_beam_burn(Actor *obj)
 
     if (!target->hurt && target->pos.z == 0)
         enemy_attack_hit(obj, target, FACE_UNKNOWN);
+
     if (obj->timer-- <= 0)
     {
         if (obj->part->body.child == NULL)
             obj->part->body.timer = 0;
+
         sound_stop_song(SE_ENEMY_BEAM);
         actor_release(obj);
     }
@@ -1188,7 +1159,6 @@ static void hoohooros_beam_shoot(Actor *obj)
     {
         beam = actor_spawn(obj->part, SPRITE_BEAM, obj->pos.x / ONE_PIXEL - 10, obj->pos.y / ONE_PIXEL,
                            obj->pos.z / ONE_PIXEL + 24, obj->sprite->flipX, 1);
-
         beam_init(obj, beam);
 
         link = &beam->pos;
@@ -1196,8 +1166,8 @@ static void hoohooros_beam_shoot(Actor *obj)
         beam->node->sprite = beam->sprite;
         beam->node->chain = link;
         beam->node->layer = gWorld->affineNext--;
-
         link = &beam->pos;
+
         for (i = 0; i < 11; i++)
         {
             link->next = sprite_node_alloc(beam->pos.x, beam->pos.y, beam->pos.z);
@@ -1206,10 +1176,10 @@ static void hoohooros_beam_shoot(Actor *obj)
 
         link->next = NULL;
         beam->state = sweep_beam_reach;
-
         mario = obj->target->part;
         if (mario->id == PART_ID_LUIGI)
             mario--;
+
         luigi = mario + 1;
 
         /* (14, -32) is the way from Luigi's place to Mario's */
@@ -1228,6 +1198,7 @@ static void hoohooros_beam_shoot(Actor *obj)
         obj->targetY = targetPart->homeY + offsetY;
         obj->targetZ = targetPart->homeZ + offsetH;
         sprite_set_action(obj, HOOHOOROS_SHOOTS, SAME_SPRITE, 0);
+
         obj->timer = 1;
         obj->state = hoohooros_beam_close_eyes;
         play_sound(SE_BEAM_STARTS, -1);
@@ -1249,7 +1220,6 @@ static void sweep_beam_reach(Actor *obj)
 
     part = obj->part;
     body = &part->body;
-
     light = actor_spawn(part, SPRITE_BEAM, body->targetX / ONE_PIXEL, body->targetY / ONE_PIXEL,
                         body->targetZ / ONE_PIXEL, 0, 1);
     sprite_set_action(light, BEAM_HITS_GROUND, SAME_SPRITE, 0);
@@ -1262,12 +1232,11 @@ static void sweep_beam_reach(Actor *obj)
     contact_list_add(light, NULL);
     light->hitOnce = body->hitOnce;
     light->skipHurt = body->skipHurt;
-
     light->timer = 60;
     light->state = sweep_beam_wait;
+
     obj->child = light;
     obj->timer = 0;
-
     obj->state = sweep_beam_fade;
 }
 
@@ -1277,6 +1246,7 @@ static void sweep_beam_fade(Actor *obj)
     s32 sinScaled;
 
     beam_stretch(obj);
+
     if (obj->timer != 0)
     {
         obj->timer--;
@@ -1313,12 +1283,10 @@ static void sweep_beam_wait(Actor *obj)
         obj->targetX = part->homeX;
         obj->targetY = part->homeY;
         obj->targetZ = part->homeZ;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x100;
         obj->motionStart = 0;
         start_motion(obj);
-
         obj->state = sweep_beam_sweep;
     }
 }
@@ -1348,19 +1316,19 @@ static void tolstar_throw_swing(Actor *obj)
     case THROW_LOW_LUIGI:
         sprite_set_action(obj, TOLSTAR_HOLDS_BALL_FOR_LUIGI, SAME_SPRITE, 0);
         break;
+
     case THROW_LOW_MARIO:
     case THROW_HIGH_MARIO:
         sprite_set_action(obj, TOLSTAR_HOLDS_BALL_FOR_MARIO, SAME_SPRITE, 0);
         break;
+
     case THROW_HIGH_LUIGI:
         sprite_set_action(obj, TOLSTAR_HOLDS_BALL_FOR_LUIGI, SAME_SPRITE, 0);
         break;
     }
 
     obj->sprite->endMode = ANIM_LOOP;
-
     obj->timer = throw_lean_frames(obj);
-
     obj->state = tolstar_throw_lean;
 }
 
@@ -1410,10 +1378,12 @@ static void tolstar_throw_release(Actor *obj)
         case THROW_LOW_LUIGI:
             sprite_set_action(obj, TOLSTAR_RECOVERS_FROM_LUIGI, SAME_SPRITE, 0);
             break;
+
         case THROW_LOW_MARIO:
         case THROW_HIGH_MARIO:
             sprite_set_action(obj, TOLSTAR_RECOVERS_FROM_MARIO, SAME_SPRITE, 0);
             break;
+
         case THROW_HIGH_LUIGI:
             sprite_set_action(obj, TOLSTAR_RECOVERS_FROM_LUIGI, SAME_SPRITE, 0);
             break;
@@ -1425,7 +1395,6 @@ static void tolstar_throw_release(Actor *obj)
 
         x = obj->pos.x / ONE_PIXEL - ball_offset_x(obj);
         y = obj->pos.y / ONE_PIXEL + ball_offset_y(obj);
-
         ball = actor_spawn(obj->part, SPRITE_TOLSTAR_BALL, x, y, obj->pos.z / ONE_PIXEL, 1, 1);
         shot_attach(obj, ball);
 
@@ -1511,7 +1480,6 @@ static void spike_ball_start(Actor *obj)
 
     obj->targetX = obj->baseX + DIV(dx * (dist + throw_overshoot(obj) * 64), dist) * 2;
     obj->targetY = obj->baseY + DIV(dy * (dist + throw_overshoot(obj) * 64), dist) * 2;
-
     obj->targetZ = target->part->homeZ;
 
     riseH = throw_apex(obj) * ONE_PIXEL - obj->baseZ;
@@ -1523,7 +1491,6 @@ static void spike_ball_start(Actor *obj)
         jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
                       obj->targetZ - obj->baseZ, riseH, speed, 0x100, NULL);
     contact_list_add(obj, NULL);
-
     obj->state = spike_ball_first_hop;
 }
 
@@ -1535,7 +1502,6 @@ static void spike_ball_first_hop(Actor *obj)
     s32 dist;
 
     obj->dh += obj->dhStep;
-
     obj->pos.x += obj->dx;
     obj->pos.y += obj->dy;
     obj->pos.z += obj->dh;
@@ -1545,13 +1511,13 @@ static void spike_ball_first_hop(Actor *obj)
         obj->pos.x = obj->targetX;
         obj->pos.y = obj->targetY;
         obj->pos.z = obj->targetZ;
+
         target = obj->target;
         dx = (target->part->homeX - obj->baseX) / 4;
         dy = (target->part->homeY - obj->baseY) / 4;
         dist = gSqrt(dx * dx + dy * dy);
         obj->targetX = obj->baseX + DIV(dx * (dist + throw_overshoot(obj) * 64), dist) * 4;
         obj->targetY = obj->baseY + DIV(dy * (dist + throw_overshoot(obj) * 64), dist) * 4;
-
         obj->targetZ = target->part->homeZ;
 
         s32 apexH = throw_apex(obj) * ONE_PIXEL;
@@ -1559,7 +1525,6 @@ static void spike_ball_first_hop(Actor *obj)
         obj->dhStep =
             jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
                           obj->targetZ - obj->baseZ, apexH, speed, 0x100, NULL);
-
         obj->state = spike_ball_second_hop;
     }
 }
@@ -1569,8 +1534,8 @@ static void spike_ball_second_hop(Actor *obj)
     obj->dh += obj->dhStep;
     obj->pos.x += obj->dx;
     obj->pos.y += obj->dy;
-
     obj->pos.z += obj->dh;
+
     if (obj->targetZ >= obj->pos.z)
     {
         effect_spawn_at(EFFECT_TOLSTAR_BALL_BURSTS, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL,
@@ -1650,7 +1615,6 @@ s32 tolstar_throw_low_luigi(Actor *obj)
     obj->state = tolstar_throw_turn;
     kind = THROW_LOW_LUIGI; /* also the 1 that every attack returns */
     obj->ground = kind;
-
     return kind;
 }
 
@@ -1693,6 +1657,7 @@ static void tolstar_throw_turn(Actor *obj)
         actor_play_timed(obj, TOLSTAR_TAKES_BALL_FOR_MARIO, 8);
     if (target->part->id == PART_ID_LUIGI)
         actor_play_timed(obj, TOLSTAR_TAKES_BALL_FOR_LUIGI, 8);
+
     obj->savedState = tolstar_throw_swing;
 }
 
@@ -1707,10 +1672,12 @@ static void tolstar_throw_lean(Actor *obj)
         case THROW_LOW_LUIGI:
             sprite_set_action(obj, TOLSTAR_THROWS_AT_LUIGI, SAME_SPRITE, 0);
             break;
+
         case THROW_LOW_MARIO:
         case THROW_HIGH_MARIO:
             sprite_set_action(obj, TOLSTAR_THROWS_AT_MARIO, SAME_SPRITE, 0);
             break;
+
         case THROW_HIGH_LUIGI:
             sprite_set_action(obj, TOLSTAR_THROWS_AT_LUIGI, SAME_SPRITE, 0);
             break;

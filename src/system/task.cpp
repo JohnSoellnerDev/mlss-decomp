@@ -14,6 +14,7 @@ Task::~Task()
 {
     if (next != NULL)
         next->prev = prev;
+
     if (prev == NULL)
         gSys.listHead = next;
     else
@@ -97,6 +98,7 @@ Task::Task(u8 prio, const char *tag)
     parent = gSys.current;
     depth = position;
     state = 0;
+
     this->prio = prio;
     resume();
     period = 1;
@@ -123,6 +125,7 @@ void run_tasks(void)
         do
         {
             done = true;
+
             for (task = gSys.listHead; task != NULL; task = gSys.iter)
             {
                 gSys.iter = task->next;
@@ -138,7 +141,6 @@ void run_tasks(void)
                             if (++task->periodCount >= -period)
                             {
                                 task->run();
-
                                 task->periodCount = 0;
                             }
 
@@ -155,6 +157,7 @@ void run_tasks(void)
                             if (gSys.current != NULL)
                             {
                                 task->runCount++;
+
                                 if (++task->periodCount >= task->period)
                                     task->ranThisFrame = 1;
                                 else

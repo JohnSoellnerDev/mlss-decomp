@@ -40,8 +40,8 @@ bool RingWipe::start(u8 mode)
     dma_copy_or_queue(tiles, RING_WIPE_TILES_VRAM, RING_WIPE_TILES_SIZE, 32, DMA_AT_ONCE);
     map = new (1, "MAPE", 0) u16[RING_WIPE_MAP_SIZE / sizeof(u16)];
     CpuFastFill(0, map, RING_WIPE_MAP_SIZE);
-
     rings = gRingWipes[mode].rings;
+
     for (y = 0; y < 10; y++)
     {
         for (x = 0; x < 15; x++)
@@ -58,10 +58,10 @@ bool RingWipe::start(u8 mode)
     REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_SCREENBASE(6);
     REG_BUF_BG0HOFS = 0;
     REG_BUF_BG0VOFS = 0;
+
     this->mode = mode;
     step = 0;
     active = 1;
-
     return true;
 }
 
@@ -95,6 +95,7 @@ bool RingWipe::update()
         return false;
 
     shapes = gRingWipes[mode].shapes;
+
     for (ring = 0; ring < 16; ring++)
     {
         if (ring <= this->step)
@@ -103,6 +104,7 @@ bool RingWipe::update()
 
             if (step >= 16)
                 step = 15;
+
             for (i = 0; i < 32; i++)
             {
                 u8 pixels = (shapes[(i >> 2) * 16 + step] >> ((~i & 3) * 2)) & 3;
@@ -127,6 +129,7 @@ bool RingWipe::update()
     }
 
     dma_copy_or_queue(tiles, RING_WIPE_TILES_VRAM, RING_WIPE_TILES_SIZE, 32, DMA_NEXT_VBLANK);
+
     if (++this->step > 32)
     {
         end();

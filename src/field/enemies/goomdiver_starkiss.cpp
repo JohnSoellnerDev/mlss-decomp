@@ -53,6 +53,7 @@ static void cheep_cheep_hover(s32 *hoverZ, FieldObj *enemy, s32 target)
         z = enemy->posZ;
         if (*hoverZ - z > target)
             return;
+
         *hoverZ = z + target;
     }
     else
@@ -64,6 +65,7 @@ static void cheep_cheep_hover(s32 *hoverZ, FieldObj *enemy, s32 target)
         z = enemy->posZ;
         if (*hoverZ - z < target)
             return;
+
         *hoverZ = z + 32 * ONE_PIXEL;
     }
 }
@@ -187,8 +189,8 @@ static void goomdiver_mark(Room *room, Enemy *enemy, EnemySteps *steps)
     enemy->body->state = OBJ_STATE_PLAY;
     sprite_set_anim(enemy->body->sprite, GOOMDIVER_ANIM_BUBBLES, -1, NULL, 0);
     sprite_step_anim(enemy->body->sprite);
-
     enemy->body->ai.vecY = enemy->body->prevSpriteY;
+
     ai->timer = 0;
     steps->now = goomdiver_mark_wait;
 }
@@ -252,6 +254,7 @@ static void goomdiver_start_dive(Room *room, Enemy *enemy, EnemySteps *steps)
     enemy->solidToBros = 1;
     enemy->set_visible(1);
     enemy->hasShadow = 1;
+
     ai->timer = *(tables.params->dive + DIVE_TIME);
     enemy->moveSpeed = *(tables.params->dive + DIVE_SPEED);
     steps->now = goomdiver_dive;
@@ -286,6 +289,7 @@ static void goomdiver_return(Room *room, Enemy *enemy, EnemySteps *steps)
     s16 offY;
 
     enemy->zOffset += enemy->moveStepZ;
+
     offY = enemy->prevSpriteY;
     if (offY < -enemy->spriteHeight)
     {
@@ -314,13 +318,12 @@ static void cheep_cheep_run(Room *room, Enemy *enemy)
     EnemyStep current;
 
     enemy->ai.steps.now(room, enemy, &enemy->ai.steps);
+
     current = enemy->ai.steps.now;
     if (current != cheep_cheep_start_hop && current != cheep_cheep_hop)
     {
         enemy->zOffset = (enemy->pivotZ - enemy->posZ) + gSineTable[enemy->arcPos & 0xFF] / 64 * 2;
-
         enemy->arcPos = ((enemy->arcStep * enemy->sprite->animSpeed + 8) / 16 + enemy->arcPos) & 0xFF;
-
         cheep_cheep_hover(&enemy->pivotZ, enemy, 2 * ONE_CELL);
     }
 }
@@ -357,6 +360,7 @@ static void cheep_cheep_wander(Room *room, Enemy *enemy, EnemySteps *steps)
             FieldObj *bro = *(room->entries + broIndex);
 
             enemy_load_box_mirrored(box, enemy, BOX_IN_PARAMS | BOX_S8, CHEEP_CHEEP_CHASE_REACH);
+
             if (obj_reaches(box, enemy, bro, 2047, S16_MAX) != 0 && cheep_cheep_sees_bro(room, enemy))
             {
                 steps->now = cheep_cheep_start_chase;
@@ -391,6 +395,7 @@ static void cheep_cheep_start_chase(Room *room, Enemy *enemy, EnemySteps *steps)
                          ? (vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 16) >> 8
                          : NO_HEADING;
     enemy->sprite->animSpeed = *(params->chaseAnimSpeed + ai->index);
+
     speed = *(params->chaseSpeed + ai->index);
     enemy_start_move(enemy, bro->posX, bro->posY, speed, MOVE_ABSOLUTE);
     ai->waitTimer = *(params->chaseTime + ai->index);
@@ -407,6 +412,7 @@ static void cheep_cheep_chase(Room *room, Enemy *enemy, EnemySteps *steps)
 
     bro = room->target_bro();
     enemy_load_box_mirrored(box, enemy, BOX_IN_PARAMS | BOX_S8, CHEEP_CHEEP_HOP_REACH);
+
     if (!obj_reaches(box, enemy, bro, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT))
         steps->now = cheep_cheep_start_hop;
     else if (--ai->waitTimer == 0)
@@ -427,6 +433,7 @@ static void cheep_cheep_start_hop(Room *room, Enemy *enemy, EnemySteps *steps)
     enemy_start_move(enemy, bro->posX, bro->posY, speed, MOVE_ABSOLUTE);
     height = *(params->hopHeight + ai->index);
     enemy_start_leap_z(enemy, enemy->posZ + enemy->zOffset + height * ONE_PIXEL, speed, 0, 0);
+
     height = DIV((enemy->speedX | enemy->speedY) != 0
                      ? ((vector_angle(enemy->speedX, enemy->speedY) + 0x1000) >> 13) & 7
                      : -1,
@@ -435,12 +442,10 @@ static void cheep_cheep_start_hop(Room *room, Enemy *enemy, EnemySteps *steps)
         enemy->set_dir_anim(height, 0);
 
     enemy->state = OBJ_STATE_STILL;
-
     ai->homeX = enemy->posX;
     ai->homeY = enemy->posY;
     ai->homeZ = enemy->posZ;
     ai->homeZOffset = enemy->zOffset;
-
     steps->now = cheep_cheep_hop;
 }
 
@@ -454,6 +459,7 @@ static void cheep_cheep_start_return(Room *room, Enemy *enemy, EnemySteps *steps
     enemy->heading = ((ai->homeX - enemy->posX) | (ai->homeY - enemy->posY)) != 0
                          ? (vector_angle(ai->homeX - enemy->posX, ai->homeY - enemy->posY) + 16) >> 8
                          : NO_HEADING;
+
     speed = *(params->homeSpeed + ai->index);
     enemy_start_move_xyz(enemy, ai->homeX, ai->homeY, ai->homeZ + ai->homeZOffset, speed, MOVE_ABSOLUTE);
     enemy->state = OBJ_STATE_TURN_PLAY;
@@ -470,6 +476,7 @@ void cheep_cheep_start(Room *room, Enemy *enemy)
     enemy_load_wander_raw(enemy);
     enemy->pivotZ = enemy->posZ + enemy->zOffset;
     enemy->arcPos = 0;
+
     bobSpeed = 16;
     enemy->arcStep = bobSpeed;
     enemy->ai.timer = 0;
@@ -500,7 +507,6 @@ static void cheep_cheep_return(Room *room, Enemy *enemy, EnemySteps *steps)
     {
         enemy->pivotZ = enemy->posZ + enemy->zOffset;
         enemy->arcPos = 0;
-
         enemy->ai.waitTimer = *(params->homeWait + enemy->ai.index);
         steps->now = enemy_wait;
         steps->afterWait = cheep_cheep_start_wander;
@@ -521,6 +527,7 @@ static bool cheep_cheep_sees_bro(Room *room, Enemy *enemy)
     enemy_load_box_oriented(box, enemy, BOX_IN_PARAMS | BOX_U8, SIGHT_BOX);
     if (obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
         return true;
+
     return false;
 }
 
@@ -532,6 +539,7 @@ static void starkiss_start_wander(Room *room, Enemy *enemy, EnemySteps *steps)
 
     enemy_wander_to(room, enemy, room->target_bro(), *(wander->length + mood), wander->speed[mood],
                     wander->stepChance[0], wander->stepChance[1], BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
+
     enemy->set_dir_anim(gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8], 0);
     enemy->state = OBJ_STATE_TURN_WALK;
     enemy->sprite->animSpeed = *(wander->animSpeed + mood);
@@ -600,6 +608,7 @@ static void starkiss_notice(Room *room, Enemy *enemy, EnemySteps *steps)
     enemy->sprite->animSpeed = *(params->poseAnimSpeed + enemy->ai.index);
     enemy->ai.ready = 1;
     enemy->allowsActions = 0;
+
     steps->now = starkiss_pose;
 }
 
@@ -667,13 +676,16 @@ static void starkiss_release_heart(Room *room, Enemy *enemy, EnemySteps *steps)
         body->place(enemy->posX, enemy->posY - enemy->boxDepth, enemy->posZ + enemy->zOffset + 8 * ONE_PIXEL,
                     1, 0);
         break;
+
     case DIR4_RIGHT:
         body->place(enemy->posX + 10 * ONE_PIXEL, enemy->posY, enemy->posZ + enemy->zOffset + 8 * ONE_PIXEL,
                     1, 0);
         break;
+
     case DIR4_DOWN:
         body->place(enemy->posX, enemy->posY, enemy->posZ + enemy->zOffset + 8 * ONE_PIXEL, 1, 0);
         break;
+
     case DIR4_LEFT:
         body->place(enemy->posX - 10 * ONE_PIXEL, enemy->posY, enemy->posZ + enemy->zOffset + 8 * ONE_PIXEL,
                     1, 0);
@@ -688,7 +700,6 @@ static void starkiss_release_heart(Room *room, Enemy *enemy, EnemySteps *steps)
     body->pivotX = body->posX;
     body->pivotY = body->posY;
     body->pivotZ = body->posZ;
-
     body->arcPos = 0;
     body->arcAngle = 0;
     body->scaleXStep = 0x100;
@@ -728,7 +739,6 @@ static void starkiss_swing_heart(Room *room, Enemy *enemy, EnemySteps *steps)
         ai->waitTimer = *(wander->wait + ai->index);
         steps->now = enemy_wait;
         steps->afterWait = starkiss_start_wander;
-
         return;
     }
 
@@ -760,9 +770,9 @@ static void starkiss_swing_heart(Room *room, Enemy *enemy, EnemySteps *steps)
         rateX = speed;
         if (body->scaleXStep < 0)
             rateX = -rateX;
+
         body->scaleXStep = rateX;
         rateY = speed + 128;
-
         if (body->scaleYStep < 0)
             rateY = -rateY;
         body->scaleYStep = rateY;
@@ -794,7 +804,6 @@ static void starkiss_swing_heart(Room *room, Enemy *enemy, EnemySteps *steps)
 
         body->posX = body->pivotX + cosX * DIV(body->arcPos, 256);
         body->posY = body->pivotY + sinY * DIV(body->arcAngle, 256);
-
         body->zOffset += body->gravity;
         body->rotationOffset = (((body->rotationOffset + body->stretchXStep) / 256) & 0xFF) << 8;
         body->rotationTarget = (((body->rotationTarget + body->stretchYStep) / 256) & 0xFF) << 8;
@@ -845,7 +854,6 @@ static void starkiss_swing_heart(Room *room, Enemy *enemy, EnemySteps *steps)
         body->rotationTarget = 0;
         body->stretchXStep = 0x500;
         body->stretchYStep = 0x500;
-
         body->stoppedByTiles = 0;
         steps->now = starkiss_star_rise;
     }
@@ -862,11 +870,13 @@ static void starkiss_star_rise(Room *room, Enemy *enemy, EnemySteps *steps)
 
     body->posX = body->pivotX + cos * DIV(body->arcPos, 256);
     body->posY = body->pivotY + sin * DIV(body->arcAngle, 256);
+
     step = *(((const StarkissParams *)body->ai.tables[AI_PARAMS])->shrinkStep + body->ai.index);
     body->zOffset += step;
     body->scaleXStep = step;
     body->scaleYStep = step + 128;
     body->arcPos += body->scaleXStep;
+
     if (body->arcPos < 0 || body->arcPos > step + 12 * ONE_PIXEL)
         body->arcPos = step + 12 * ONE_PIXEL;
 
@@ -905,14 +915,17 @@ static void starkiss_place_heart(EnemyBody *heart)
         heart->place(enemy->posX, enemy->posY - heart->boxDepth, enemy->posZ + enemy->zOffset + 9 * ONE_PIXEL,
                      1, 0);
         break;
+
     case DIR4_RIGHT:
         heart->place(enemy->posX + 10 * ONE_PIXEL, enemy->posY + 5 * ONE_PIXEL,
                      enemy->posZ + enemy->zOffset + 15 * ONE_PIXEL, 1, 0);
         break;
+
     case DIR4_DOWN:
         heart->place(enemy->posX, enemy->posY + 3 * ONE_PIXEL, enemy->posZ + enemy->zOffset + 9 * ONE_PIXEL,
                      1, 0);
         break;
+
     case DIR4_LEFT:
         heart->place(enemy->posX - 10 * ONE_PIXEL, enemy->posY + 5 * ONE_PIXEL,
                      enemy->posZ + enemy->zOffset + 15 * ONE_PIXEL, 1, 0);
@@ -924,9 +937,9 @@ static void starkiss_place_heart(EnemyBody *heart)
 void starkiss_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;
-
     enemy->body->allowsActions = 0;
     enemy_load_wander_raw(enemy);
+
     starkiss_reset_heart(enemy->body);
     enemy->ai.timer = 0;
     enemy->hidesBodyForBattle = 1;

@@ -46,6 +46,7 @@ void mb_player_choose_pose(struct MbPlayer *player)
 
     if (comboTimer != 0)
         comboTimer--;
+
     player->comboTimer = comboTimer;
     player->safe = false;
 
@@ -64,6 +65,7 @@ void mb_player_choose_pose(struct MbPlayer *player)
     player->hidden = hidden;
     if (state > PLAYER_BUBBLE)
         return;
+
     if (state == PLAYER_ON_PLATFORM)
     {
         player->pose = POSE_FRONT;
@@ -76,6 +78,7 @@ void mb_player_choose_pose(struct MbPlayer *player)
         player->pose = gLostPoses[frame];
         if (state == PLAYER_BUBBLE)
             player->pose = POSE_ANGEL;
+
         return;
     }
 
@@ -91,6 +94,7 @@ void mb_player_choose_pose(struct MbPlayer *player)
         player->pose = POSE_CROUCH;
         if (holds)
             player->pose = POSE_CARRY_CROUCH;
+
         return;
     }
 
@@ -99,6 +103,7 @@ void mb_player_choose_pose(struct MbPlayer *player)
         player->pose = POSE_SQUASHED;
         if (holds)
             player->pose = POSE_CARRY_CROUCH;
+
         return;
     }
 
@@ -155,6 +160,7 @@ void mb_player_choose_pose(struct MbPlayer *player)
         player->pose = POSE_JUMP;
         if (holds)
             player->pose = POSE_CARRY_1;
+
         return;
     }
 
@@ -236,6 +242,7 @@ u16 mb_player_look(s32 y, u16 cameraY, struct MbPlayer *player)
     {
         if (gMb.game->playerMax != 0)
             keys = gMb.playerKeys[gMb.game->localPlayer][KEYS_PRESSED];
+
         if (!(keys & L_BUTTON))
         {
             if (look == LOOK_AHEAD)
@@ -246,12 +253,13 @@ u16 mb_player_look(s32 y, u16 cameraY, struct MbPlayer *player)
             look++;
             if (look > LOOK_DOWN)
                 look = LOOK_UP;
-            player->look = look;
 
+            player->look = look;
             if ((y >> 8) - cameraY >= 120 && cameraY >= CAMERA_Y_MAX)
                 return cameraY;
             if ((y >> 8) - cameraY <= 56 && cameraY <= CAMERA_Y_MIN + 1)
                 return cameraY;
+
             m4a_song_start(SONG_LOOK);
         }
 
@@ -276,6 +284,7 @@ void mb_draw_sign_player(struct MbSprite *sprite, struct MbPlayer *player)
     sprite->hFlip = false;
     sprite->vFlip = false;
     sprite->palette = 15;
+
     sprite->priority = 0;
     sprite->objMode = 0;
     sprite->shape = OAM_SHAPE_SQUARE;
@@ -382,6 +391,7 @@ void mb_player_draw_messages(struct MbPlayer *player)
             return;
         if (y > 160)
             return;
+
         mb_player_draw_falling_sign(player);
     }
 }
@@ -409,6 +419,7 @@ void mb_player_draw_lives(struct MbPlayer *player)
         sprite.vFlip = false;
         sprite.palette = player->palette;
         sprite.tile = LIVES_FACE_TILE;
+
         sprite.priority = 0;
         sprite.objMode = 0;
         sprite.shape = OAM_SHAPE_WIDE;
@@ -514,6 +525,7 @@ void mb_player_draw(struct MbPlayer *player)
         list = gPoseSprites[pose];
 
     oam = &gMb.oam[gMb.oamCount++];
+
     while (list->affineParam != 0xFFFF)
     {
         oam->y = list->y + y;
@@ -553,6 +565,7 @@ void mb_player_draw(struct MbPlayer *player)
             y -= 8;
         if (pose == POSE_WALK_1 || pose == POSE_CARRY_1)
             y--;
+
         y -= 2;
         n = 0;
 
@@ -565,6 +578,7 @@ void mb_player_draw(struct MbPlayer *player)
             oam->mosaic = 0;
             oam->bpp = 0;
             oam->shape = gCloseSprites[n++];
+
             oam->x = x + gCloseSprites[n++];
             oam->matrixNum = 0;
             oam->vFlip = false;
@@ -616,6 +630,7 @@ void mb_players_step(void)
                     timer--;
                     if (timer != 0 && (gMb.pressedKeys & (DPAD_LEFT | DPAD_RIGHT)))
                         timer--;
+
                     player->shockTimer = timer;
                     gMb.pressedKeys = 0;
                     gMb.heldKeys = 0;
@@ -650,6 +665,7 @@ void mb_players_step(void)
             {
                 gMb.game->drawPlayer(player);
                 mb_player_draw_lives(player);
+
                 if (player->signTimer != 0 && !player->holds)
                 {
                     player->signTimer--;
@@ -665,8 +681,8 @@ void mb_players_step(void)
         player = gMb.players[i];
         gPlayerStateHandlers[player->state](player);
         mb_player_turn_coins(player);
-
         player->cameraY = mb_player_look(player->y, player->cameraY, player);
+
         gMb.scroll[1].x = player->cameraX;
         gMb.scroll[1].y = player->cameraY;
         gMb.scroll[3].x = player->cameraX / 2;
@@ -674,6 +690,7 @@ void mb_players_step(void)
 
         if (player->state <= PLAYER_SHRINK)
             mb_player_choose_pose(player);
+
         if (player->state != PLAYER_NONE)
         {
             gMb.game->drawPlayer(player);

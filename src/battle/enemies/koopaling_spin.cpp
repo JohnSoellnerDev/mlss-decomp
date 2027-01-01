@@ -101,6 +101,7 @@ u32 koopaling_spin(Actor *obj)
         obj->hitOnce = 0;
         obj->skipHurt = 0;
         contact_list_add_enemy(obj);
+
         obj->targetX = obj->baseX / ONE_PIXEL - 84;
         obj->timer = 8;
         obj->ground = 0;
@@ -121,6 +122,7 @@ static void spin_dust(Actor *obj)
     else
         effect_spawn_at(EFFECT_SPIN_DUST_RIGHT, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
+
     obj->timer = 8;
 }
 

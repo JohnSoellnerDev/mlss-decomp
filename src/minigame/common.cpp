@@ -127,7 +127,6 @@ s32 lerp_step(s32 from, s32 to, s32 steps, s32 step)
         step = 0;
     if (step > steps)
         step = steps;
-
     return from + DIV((to - from) * step, steps);
 }
 
@@ -225,13 +224,13 @@ void MiniObjListBase::unlink(MiniObj *node)
         tail = NULL;
         head = NULL;
     }
+
     count--;
 }
 
 void MiniObjListBase::remove(MiniObj *node)
 {
     unlink(node);
-
     delete node;
 }
 
@@ -250,6 +249,7 @@ s32 MiniObjList::count_kind(u32 kind)
     {
         if (node->kind == kind)
             count++;
+
         node = node->next;
     }
 
@@ -286,9 +286,7 @@ void MiniObj::create_sprite(u32 bank, u32 index, u32 withSize, u32 anim, u32 pri
     sprite = sprite_new(bank, index, withSize, -1, -1, -1, -1);
     sprite_set_anim(sprite, anim, -1, NULL, 0);
     sprite_turn_on(sprite);
-
     sprite->prio0 = sprite->prio1 = sprite->prio2 = sprite->prio3 = prio;
-
     sprite->depth = 0;
     shadow = NULL;
 }
@@ -337,6 +335,7 @@ bool MiniObj::is_done()
         return true;
     if (state == MINI_OBJ_STOPPED)
         return true;
+
     return false;
 }
 
@@ -419,18 +418,21 @@ void MiniObj::update_shadow()
     {
         if (shadow->anim != 2)
             sprite_set_anim(shadow, 2, 0, NULL, 0);
+
         sprite_turn_on(shadow);
     }
     else if (jumpY < -10 * ONE_PIXEL)
     {
         if (shadow->anim != 1)
             sprite_set_anim(shadow, 1, 0, NULL, 0);
+
         sprite_turn_on(shadow);
     }
     else if (jumpY < 0)
     {
         if (shadow->anim != 0)
             sprite_set_anim(shadow, 0, 0, NULL, 0);
+
         sprite_turn_on(shadow);
     }
     else
@@ -486,6 +488,7 @@ bool MiniObj::run_script()
         {
         case MINI_OBJ_NEXT_COMMAND:
             time = 0;
+
             cmd = script[scriptPos++];
             switch (cmd)
             {
@@ -542,7 +545,6 @@ bool MiniObj::run_script()
                 set_move(script[scriptPos] * ONE_PIXEL, pos.y, pos.z, true);
                 duration = script[scriptPos + 1];
                 scriptPos += 2;
-
                 state = MINI_OBJ_MOVE;
                 break;
 
@@ -560,15 +562,12 @@ bool MiniObj::run_script()
                 const s16 *args = script;
 
                 vec3_set(&target, args[i] * 256, 0, args[i + 1] * 256);
-
                 Vec3 *d = &start;
                 Vec3 *a = &pos;
                 Vec3 *b = &target;
                 vec3_sub_to(d, a, b);
-
                 this->angle = args[scriptPos + 2];
             }
-
                 duration = script[scriptPos + 3];
                 scriptPos += 4;
                 state = MINI_OBJ_CIRCLE;
@@ -614,6 +613,7 @@ bool MiniObj::run_script()
                     sprite_turn_on(sprite);
                 else
                     sprite_turn_off(sprite);
+
                 break;
 
             case MINI_OBJ_CMD_SET_ANIM_MODE:
@@ -639,6 +639,7 @@ bool MiniObj::run_script()
                 play_sound(script[scriptPos++], -1);
                 break;
             }
+
             continue;
 
         case MINI_OBJ_STOPPED:
@@ -650,9 +651,9 @@ bool MiniObj::run_script()
                 anim = 0;
                 jumpY = 0;
                 state = MINI_OBJ_NEXT_COMMAND;
-
                 if (jumpFlags & MINI_OBJ_JUMP_RISING)
                     pos.y += jumpPeak;
+
                 continue;
             }
 
@@ -672,6 +673,7 @@ bool MiniObj::run_script()
                 {
                     pos.y += jumpPeak;
                 }
+
                 continue;
             }
 
@@ -690,6 +692,7 @@ bool MiniObj::run_script()
 
             if (jumpFlags & MINI_OBJ_JUMP_ACTIVE)
                 jump_step();
+
             return false;
 
         case MINI_OBJ_CIRCLE:
@@ -705,7 +708,6 @@ bool MiniObj::run_script()
             pos.x = (start.x * cos + start.z * sin) >> 8;
             pos.z = (-start.x * sin + start.z * cos) >> 8;
             vec3_add(&pos, &target);
-
             return false;
 
         case MINI_OBJ_WAIT:
@@ -851,18 +853,15 @@ void MiniObj::set_state(u32 state, u32 frames)
     time = 0;
     duration = frames;
     set_script(gMiniObjEndScript);
-
     this->state = state;
 }
 
 void MiniObj::set_move(u32 x, u32 y, u32 z, bool eased)
 {
     jumpFlags &= ~(MINI_OBJ_MOVE_EASED | MINI_OBJ_JUMP_ACTIVE);
-
     Vec3 *dst = &start;
     const Vec3 *src = &pos;
     vec3_copy(dst, src);
-
     vec3_set(&target, x, y, z);
 
     if (eased)
@@ -894,6 +893,7 @@ Banner::Banner()
     for (i = 0; i < BANNER_PARTS; i++)
     {
         MiniObj *obj;
+
         obj = parts[i] = new (0, "K_ST", 0) MiniObj(0);
         obj->create_sprite(4, SPRITE_CART_BANNERS, 1, 0, 0);
         sprite_turn_off(parts[i]->sprite);
@@ -915,13 +915,11 @@ void Banner::show_level(u32 level)
 {
     active = 1;
     sprite_set_anim(parts[0]->sprite, gBannerLevelNameRecords[gSys.lang], 0, NULL, 0);
-
     parts[0]->start_script(gBannerLevelNameScript);
 
     if (level - 1 <= 3)
     {
         sprite_set_anim(parts[1]->sprite, gBannerLevelNumberRecords[gSys.lang], 0, NULL, 0);
-
         parts[1]->start_script(gBannerLevelNumberScript);
         sprite_set_anim(parts[2]->sprite, level + 68, 0, NULL, 0);
         parts[2]->start_script(gBannerLevelNumberScript);
@@ -940,13 +938,16 @@ void Banner::update()
 
     case 1:
         finishedCount = 0;
+
         for (i = 0; i < 3; i++)
         {
             u32 state;
             bool done;
+
             if (parts[i]->script == NULL ||
                 (state = parts[i]->state, done = false, state == MINI_OBJ_STOPPED))
                 done = true;
+
             if (done)
             {
                 finishedCount++;
@@ -960,6 +961,7 @@ void Banner::update()
 
         if (finishedCount == 3)
             active = 0;
+
         break;
     }
 }
@@ -996,9 +998,7 @@ MissMarks::MissMarks()
         for (col = 0; col < 3; col++)
         {
             obj = marks[row][col] = new (0, "K_LC", 0) MiniObj(0);
-
             obj->create_sprite(4, SPRITE_BORDER_BRO, 0, row + 16, 1);
-
             marks[row][col]->start_script(gMissMarkPlaceScripts[row][col]);
         }
     }
@@ -1079,6 +1079,7 @@ bool MissMarks::are_done()
         {
             u32 state;
             bool done;
+
             if (marks[group][slot]->script == NULL ||
                 (state = marks[group][slot]->state, done = false, state == MINI_OBJ_STOPPED))
                 done = true;
@@ -1103,9 +1104,7 @@ NumberLabel::NumberLabel()
     for (i = 0; i < 4; i++)
     {
         child = parts[i] = new (0, "K_SC", 0) MiniObj(0);
-
         child->create_sprite(4, SPRITE_NUMBER_LABEL, 0, 0, 1);
-
         parts[i]->start_script(gNumberLabelPlaceScripts[i]);
     }
 
@@ -1194,6 +1193,7 @@ bool NumberLabel::is_done()
     {
         u32 state;
         bool done;
+
         if (parts[i]->script == NULL || (state = parts[i]->state, done = false, state == MINI_OBJ_STOPPED))
             done = true;
         if (!done)
@@ -1207,6 +1207,7 @@ bool NumberLabel::is_done()
         done = true;
     if (done)
         return true;
+
     return false;
 }
 
@@ -1260,6 +1261,7 @@ void Timer::set(u16 frames)
     limit = frames;
     if (frames == 0)
         limit = 1;
+
     counter = 0;
 }
 
@@ -1276,6 +1278,7 @@ bool Timer::tick()
     this->counter = counter + 1;
     if (this->counter >= limit)
         return true;
+
     return false;
 }
 
@@ -1292,7 +1295,6 @@ Scroller::Scroller(u16 layers)
 {
     this->layers = layers;
     state = SCROLL_IDLE;
-
     pixelY = 0;
     pixelX = 0;
     startY = 0;
@@ -1302,7 +1304,6 @@ Scroller::Scroller(u16 layers)
     targetX = 0;
     y = 0;
     x = 0;
-
     time = 0;
     length = 0;
 }
@@ -1317,9 +1318,9 @@ void Scroller::set_pos(s32 x, s32 y)
     startY = y;
     targetY = y;
     this->y = y;
+
     pixelX = x >> 8;
     pixelY = y >> 8;
-
     state = SCROLL_IDLE;
 }
 

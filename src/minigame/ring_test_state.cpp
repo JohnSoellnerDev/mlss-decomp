@@ -34,10 +34,8 @@ s32 RingTestMainState::step(RingTest *scene)
     {
     case 0:
         gRingTest = scene;
-
         scene->tilesA = new (1, "BG01", 0) TileRing();
         scene->tilesA->init_packed(gCartLevel0MapA, 224, 32, 0, 0, VRAM + 23 * BG_MAP_SIZE, 0);
-
         scene->tilesB = new (1, "BG03", 0) TileRing();
         scene->tilesB->init_packed(gCartLevel0MapB, 224, 32, 0, 0, VRAM + 29 * BG_MAP_SIZE, 0);
         scene->load_bg();
@@ -50,7 +48,6 @@ s32 RingTestMainState::step(RingTest *scene)
         REG_BUF_BLDCNT = 0;
         REG_BUF_BLDY = 0;
         set_irq_callback(IRQ_SLOT_VBLANK, ring_test_copy_tilemaps);
-
         state++;
         break;
 

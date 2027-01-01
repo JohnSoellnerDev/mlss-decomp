@@ -39,8 +39,8 @@ OldCartLight::OldCartLight()
     scale = CART_LIGHT_FULL_SCALE;
     unused2 = 0;
     targetScale = scale;
-
     lines = this->lines;
+
     for (i = 0; i < SCREEN_HEIGHT; i++)
     {
         lines[i].scrollX = 0;
@@ -84,6 +84,7 @@ void OldCartLight::move_by_keys()
 void OldCartLight::update(u8 enable)
 {
     move_by_keys();
+
     if (flags & OLD_CART_LIGHT_ON && enable)
     {
         if (flags & OLD_CART_LIGHT_GROWING)
@@ -126,6 +127,7 @@ void OldCartLight::follow_mario(Vec2 *target)
         wobblePhase += 12;
         if (wobblePhase >= 256)
             wobblePhase = 0;
+
         wobbleY = lastWobbleY = gCosineTable[wobblePhase & 0xFF] / 64 * 3;
         offset.x += wobbleX;
         offset.y += wobbleY;
@@ -194,9 +196,9 @@ s32 OldCartLight::hits(Vec2 *target, Vec2 *origin)
 
     s32 radius = this->radius * (scale / 256);
     radius = radius * 3 / 4;
-
     if (dist < radius)
         return 1;
+
     return 0;
 }
 

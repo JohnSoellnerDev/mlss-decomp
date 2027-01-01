@@ -107,7 +107,6 @@ static void ice_snifit_start_stroll(Room *room, Enemy *enemy, EnemySteps *steps)
 
     /* The picture for the direction of the walk */
     u8 side;
-
     enemy->sprite->animSpeed = *(wander->animSpeed + rand_below(4, mt19937_next()));
     side = gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8];
     enemy->set_dir_anim(side, 0);
@@ -115,7 +114,6 @@ static void ice_snifit_start_stroll(Room *room, Enemy *enemy, EnemySteps *steps)
     enemy->heading = (enemy->speedX | enemy->speedY) != 0
                          ? (vector_angle(enemy->speedX, enemy->speedY) + 16) >> 8
                          : NO_HEADING;
-
     steps->now = ice_snifit_stroll;
 }
 
@@ -132,12 +130,12 @@ static void ice_snifit_stroll(Room *room, Enemy *enemy, EnemySteps *steps)
         const IceSnifitParams *params = *paramsPtr;
 
         edge = &params->sight.left;
-
         box[BOX_LEFT] = *edge * 16;
         edge++;
         box[BOX_AHEAD] = *edge * 16;
         edge++;
         box[BOX_ABOVE] = *edge * 16;
+
         edge++;
         box[BOX_RIGHT] = *edge * 16;
         edge++;
@@ -154,6 +152,7 @@ static void ice_snifit_stroll(Room *room, Enemy *enemy, EnemySteps *steps)
 
     if (enemy_move_step_4(enemy))
         return;
+
     if (enemy_bros_in_home(room, enemy, 0) != ZONE_HIT_NONE)
         steps->now = ice_snifit_start_chase;
     else
@@ -214,7 +213,6 @@ static void ice_snifit_start_chase(Room *room, Enemy *enemy, EnemySteps *steps)
 
     /* The picture for the direction of the walk */
     u8 side;
-
     enemy->sprite->animSpeed = *(wander->animSpeed + rand_below(4, mt19937_next()));
     side = gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8];
     enemy->set_dir_anim(side, 0);
@@ -222,7 +220,6 @@ static void ice_snifit_start_chase(Room *room, Enemy *enemy, EnemySteps *steps)
     enemy->heading = (enemy->speedX | enemy->speedY) != 0
                          ? (vector_angle(enemy->speedX, enemy->speedY) + 16) >> 8
                          : NO_HEADING;
-
     steps->now = ice_snifit_chase;
 }
 
@@ -239,12 +236,12 @@ static void ice_snifit_chase(Room *room, Enemy *enemy, EnemySteps *steps)
         const IceSnifitParams *params = ai->tables[AI_PARAMS];
 
         edge = &params->sight.left;
-
         box[BOX_LEFT] = *edge * 16;
         edge++;
         box[BOX_AHEAD] = *edge * 16;
         edge++;
         box[BOX_ABOVE] = *edge * 16;
+
         edge++;
         box[BOX_RIGHT] = *edge * 16;
         edge++;
@@ -264,6 +261,7 @@ static void ice_snifit_chase(Room *room, Enemy *enemy, EnemySteps *steps)
         (ai->bit2) = 1;
     if (enemy->prev.tileSides & OBJ_SIDES_Y)
         (ai->bit3) = 1;
+
     if (ai->bit2 || ai->bit3)
     {
         steps->now = ice_snifit_start_stroll;
@@ -272,6 +270,7 @@ static void ice_snifit_chase(Room *room, Enemy *enemy, EnemySteps *steps)
 
     if (enemy_move_step_5(enemy))
         return;
+
     if (enemy_bros_in_home(room, enemy, 0) != ZONE_HIT_NONE)
         steps->now = ice_snifit_start_chase;
     else
@@ -314,6 +313,7 @@ static void ice_snifit_face_bro(Room *room, Enemy *enemy, EnemySteps *steps)
     enemy->heading = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
                          ? (vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 16) >> 8
                          : NO_HEADING;
+
     ai->waitTimer = 6;
     ai->timer = ICE_SNIFIT_TURNS;
     steps->now = ice_snifit_aim;
@@ -335,7 +335,6 @@ static void ice_snifit_aim(Room *room, Enemy *enemy, EnemySteps *steps)
         s32 dy = bro->posY - enemy->posY;
 
         absDx = abs(dx);
-
         absDy = abs(dy);
         if (absDx > absDy)
         {
@@ -477,8 +476,8 @@ static void ice_snifit_throw_ahead(Room *room, Enemy *enemy, EnemySteps *steps)
     shot->boxHeight = 8 * ONE_PIXEL;
     shot->tileBoxDepth = 8 * ONE_PIXEL;
     shot->boxDepth = 8 * ONE_PIXEL;
-
     sprite_set_anim(shot->sprite, ICE_SNIFIT_ANIM_SHOT_AHEAD, -1, NULL, 0);
+
     enemy->sprite->endMode = ANIM_HOLD_LAST;
     steps->now = ice_snifit_shot_slide;
 }
@@ -543,7 +542,6 @@ static void ice_snifit_throw_up(Room *room, Enemy *enemy, EnemySteps *steps)
     shot->boxHeight = 10 * ONE_PIXEL;
     shot->tileBoxDepth = 8 * ONE_PIXEL;
     shot->boxDepth = 8 * ONE_PIXEL;
-
     shot->moveStepZ =
         *(((const IceSnifitParams *)ai->tables[AI_PARAMS])->riseSpeed + rand_below(2, mt19937_next()));
 
@@ -569,6 +567,7 @@ static void ice_snifit_shot_rise(Room *room, Enemy *enemy, EnemySteps *steps)
         higher = front;
 
     shot->zOffset += shot->moveStepZ;
+
     sprite = enemy->sprite;
     if (sprite->frame > 4)
     {
@@ -587,6 +586,7 @@ static void ice_snifit_shot_rise(Room *room, Enemy *enemy, EnemySteps *steps)
         shot->set_visible(0);
         ai->waitTimer =
             *(((const IceSnifitParams *)ai->tables[AI_PARAMS])->riseWait + rand_below(2, mt19937_next()));
+
         enemy->state = OBJ_STATE_STILL;
         steps->now = enemy_wait;
         steps->afterWait = ice_snifit_shot_aim;
@@ -609,6 +609,7 @@ static void ice_snifit_shot_aim(Room *room, Enemy *enemy, EnemySteps *steps)
         s32 tileX = (bro->posX + bro->speedX * 24) / ONE_CELL;
 
         enemy->tile_heights(tileX, (bro->posY + bro->speedY * 24) / ONE_CELL, &floor, &underside, &top);
+
         if (floor == ENDLESS_HEIGHT || (underside != ENDLESS_HEIGHT && top == ENDLESS_HEIGHT))
         {
             shot->posX = bro->posX - bro->speedX * 24;
@@ -680,6 +681,7 @@ void ice_snifit_start(Room *room, Enemy *enemy)
     enemy_load_wander_raw(enemy);
     enemy->hidesBodyForBattle = 1;
     ice_snifit_shot_init(enemy);
+
     enemy->ai.state = enemy_run;
     enemy->ai.steps.now = ice_snifit_start_stroll;
     enemy->ai.steps.next = ice_snifit_start_stroll;
@@ -692,6 +694,7 @@ void ice_snifit_start_standing(Room *room, Enemy *enemy)
     enemy_load_wander_raw(enemy);
     enemy->hidesBodyForBattle = 1;
     ice_snifit_shot_init(enemy);
+
     enemy->ai.state = enemy_run;
     enemy->ai.steps.now = ice_snifit_face_bro;
     enemy->ai.steps.next = ice_snifit_face_bro;
@@ -703,7 +706,6 @@ void glurp_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 0;
     glurp_load_params(enemy);
-
     sprite_set_anim(enemy->sprite, GLURP_ANIM_CRAWL, -1, NULL, 0);
     enemy->tween_scale_x(TWEEN_TIMED, 0, 16, 1);
     enemy->tween_scale_y(TWEEN_TIMED, 0, 16, 1);
@@ -731,6 +733,7 @@ static void glurp_lurk(Room *room, Enemy *enemy, EnemySteps *steps)
         FieldObj *bro = *(room->entries + broIndex);
 
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, GLURP_ZONE);
+
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
             s8 speed;
@@ -775,7 +778,6 @@ static void glurp_grow(Room *room, Enemy *enemy, EnemySteps *steps)
         enemy->boxWidth = 14 * ONE_PIXEL;
         enemy->boxHeight = ONE_PIXEL;
         enemy->boxDepth = 8 * ONE_PIXEL;
-
         steps->now = glurp_start_crawl;
     }
 }
@@ -804,8 +806,10 @@ static void glurp_start_crawl(Room *room, Enemy *enemy, EnemySteps *steps)
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_S16, GLURP_REACH);
         box[BOX_LEFT] = -box[BOX_LEFT];
         box[BOX_TOP] = -box[BOX_TOP];
+
         if (obj_reaches(box, enemy, bro, BOX_ANY_HEIGHT, 0) == 0)
             return;
+
         break;
 
     case ZONE_HIT_MARIO:
@@ -862,7 +866,6 @@ static void glurp_crawl(Room *room, Enemy *enemy, EnemySteps *steps)
         enemy->boxWidth = boxWidth;
         enemy->boxHeight = boxHeight;
         enemy->boxDepth = boxDepth;
-
         steps->now = glurp_start_bite;
     }
     else
@@ -896,7 +899,6 @@ static void glurp_start_bite(Room *room, Enemy *enemy, EnemySteps *steps)
     FieldObj *bro;
 
     glurp_face_movement(room, enemy);
-
     seek = &enemy->ai.params.seek;
     broIndex = !room->find_able_bro(&broIndex) ? room->playerSteers : broIndex;
     bro = *(room->entries + broIndex);
@@ -911,6 +913,7 @@ static void glurp_start_bite(Room *room, Enemy *enemy, EnemySteps *steps)
     enemy->heading = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
                          ? (vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 16) >> 8
                          : NO_HEADING;
+
     steps->now = glurp_bite;
 }
 
@@ -968,7 +971,6 @@ static void glurp_bite_back_down(Room *room, Enemy *enemy, EnemySteps *steps)
 
     enemy->state = OBJ_STATE_STILL;
     sprite_set_anim(enemy->sprite, GLURP_ANIM_CRAWL, -1, NULL, 0);
-
     enemy->boxWidth = 14 * ONE_PIXEL;
     enemy->boxHeight = ONE_PIXEL;
     enemy->boxDepth = 8 * ONE_PIXEL;
@@ -992,7 +994,6 @@ static void glurp_load_params(FieldObj *enemy)
     s8 *bytes;
 
     CpuCopy16(params, seek->speed, 8);
-
     params += 4;
     CpuCopy16(params, seek->homeSpeed, 8);
     params += 4;
@@ -1006,6 +1007,7 @@ static void glurp_load_params(FieldObj *enemy)
     seek->moveAnimSpeed[1] = *bytes++;
     seek->moveAnimSpeed[2] = *bytes++;
     seek->moveAnimSpeed[3] = *bytes++;
+
     seek->unused20[0] = *bytes++;
     seek->unused20[1] = *bytes++;
     seek->homeAnimSpeed[0] = *bytes++;
@@ -1027,6 +1029,7 @@ static void glurp_face_movement(Room *room, Enemy *enemy)
                      ? ((vector_angle(enemy->speedX, enemy->speedY) + 0x1000) >> 13) & 7
                      : -1;
     enemy->set_dir_anim(DIV(enemy->dir, 2), 0);
+
     enemy->sprite->animSpeed = *(seek->strikeAnimSpeed + rand_below(4, mt19937_next()));
     enemy->heading = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
                          ? (vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 16) >> 8
@@ -1052,10 +1055,9 @@ static void glurp_play_crawl(FieldObj *enemy, u8 mode)
 
     sprite_set_anim(enemy->sprite, GLURP_ANIM_CRAWL, -1, NULL, 0);
     sprite_step_anim(enemy->sprite);
-
     enemy->state = OBJ_STATE_TURN_PLAY;
-
     enemy->sprite->endMode = ANIM_LOOP;
+
     switch (mode)
     {
     case GLURP_CRAWL_WAITS:
@@ -1069,7 +1071,6 @@ static void glurp_play_crawl(FieldObj *enemy, u8 mode)
     case GLURP_CRAWL_GOES_HOME:
         sprite_set_anim(enemy->sprite, GLURP_ANIM_CRAWL, -1, NULL, 0);
         sprite_step_anim(enemy->sprite);
-
         enemy->sprite->animSpeed = *(seek->homeAnimSpeed + rand_below(2, mt19937_next()));
         break;
     }

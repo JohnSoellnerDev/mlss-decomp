@@ -44,7 +44,6 @@ void BattleMap::place_actor_sprite(Actor *obj)
     if (!obj->ownDepth)
     {
         order = obj->drawGroup + (SPRITE_DEPTH_BASE - py) + obj->drawDepth;
-
         if (order < 0)
             entry->depth = 0;
         else

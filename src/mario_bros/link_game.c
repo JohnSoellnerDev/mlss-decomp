@@ -31,6 +31,7 @@ void mb_link_vblank_handler(void)
 {
     if (!gMb.soundStopped)
         m4a_sound_vsync();
+
     if (gMb.soundPending)
     {
         m4a_sound_vsync_off();
@@ -72,6 +73,7 @@ void mb_link_game_init(void)
     gMb.phase = 0;
     gMb.stage = LINK_STAGE_START;
     gMb.soundStopped = false;
+
     gMbLinkResult = 0;
     gMbLinkState = GAME_LINK_NONE;
     gMbPlayerCount = BOOT_FLAGS & BOOT_FLAG_PLAYERS;
@@ -130,6 +132,7 @@ u8 mb_link_classic_can_pause(u16 keys)
         {
             if (keys & START_BUTTON)
                 return true;
+
             return false;
         }
         else
@@ -141,6 +144,7 @@ u8 mb_link_classic_can_pause(u16 keys)
                     state = gMb.players[i]->state;
                     if (state == PLAYER_CONTINUE || state == PLAYER_OVER)
                         return false;
+
                     return true;
                 }
             }
@@ -200,14 +204,17 @@ void mb_link_classic_loop(void)
         case GAME_LINK_KEYS:
             gMbLinkWordOut[0] = gMb.heldKeys + 1;
             gMbLinkResult = mb_link_main(gMbLinkWordOut, gMbPartnerWords);
+
             for (i = 0; i < PLAYER_COUNT; i++)
             {
                 if (gMbLinkResult & (1 << i))
                     gMbPartnerWords[i]--;
+
                 gMb.playerKeys[i][KEYS_PRESSED] =
                     gMbPartnerWords[i] & (gMbPartnerWords[i] ^ gMb.playerKeys[i][KEYS_HELD]);
                 gMb.playerKeys[i][KEYS_HELD] = gMbPartnerWords[i];
             }
+
             break;
 
         case GAME_LINK_LOST:
@@ -221,7 +228,6 @@ void mb_link_classic_loop(void)
 
         pressedKeys = gMb.pressedKeys;
         heldKeys = gMb.heldKeys;
-
         keys = 0;
         for (i = 0; i < gMbPlayerCount; i++)
             keys |= gMb.playerKeys[i][KEYS_PRESSED];
@@ -303,12 +309,14 @@ void mb_link_classic_loop(void)
         gMb.pressedKeys = pressedKeys;
         gMb.heldKeys = heldKeys;
         CpuCopy32(gMb.oam, (void *)OAM, sizeof(gMb.oam));
+
         if (gMb.palRequest)
         {
             if (gMb.palRequest & PAL_REQUEST_BG)
                 CpuCopy16(gMb.bgPalette, (void *)BG_PLTT, sizeof(gMb.bgPalette));
             if (gMb.palRequest & PAL_REQUEST_OBJ)
                 CpuCopy16(gMb.objPalette, (void *)OBJ_PLTT, sizeof(gMb.objPalette));
+
             gMb.palRequest = 0;
         }
 
@@ -334,9 +342,11 @@ void mb_link_classic_loop(void)
                 /* The parent waits for the packets of the others and starts the next transfer with the
                  * VBlank. */
                 tries = 0;
+
                 while (1)
                 {
                     all = true;
+
                     for (i = 1; i < gMbPlayerCount; i++)
                     {
                         if (!gMbLink.complete[i] || gMbLink.recvCount[i] < 2)
@@ -372,6 +382,7 @@ void mb_link_classic_loop(void)
                 while (1)
                 {
                     all = true;
+
                     for (i = 0; i < gMbPlayerCount; i++)
                     {
                         if (gMbLink.recvCount[i] < 2)
@@ -392,9 +403,11 @@ void mb_link_classic_loop(void)
             /* LINK_WORD_END follows; all have to send it. */
             gMbLink.sendCount = 3;
             tries = 0;
+
             while (1)
             {
                 all = true;
+
                 for (i = 0; i < gMbPlayerCount; i++)
                 {
                     if (!gMbLink.complete[i])
@@ -564,14 +577,17 @@ void mb_link_battle_loop(void)
         case GAME_LINK_KEYS:
             gMbLinkWordOut[0] = gMb.heldKeys + 1;
             gMbLinkResult = mb_link_main(gMbLinkWordOut, gMbPartnerWords);
+
             for (i = 0; i < PLAYER_COUNT; i++)
             {
                 if (gMbLinkResult & (1 << i))
                     gMbPartnerWords[i]--;
+
                 gMb.playerKeys[i][KEYS_PRESSED] =
                     gMbPartnerWords[i] & (gMbPartnerWords[i] ^ gMb.playerKeys[i][KEYS_HELD]);
                 gMb.playerKeys[i][KEYS_HELD] = gMbPartnerWords[i];
             }
+
             break;
 
         case GAME_LINK_LOST:
@@ -585,7 +601,6 @@ void mb_link_battle_loop(void)
 
         pressedKeys = gMb.pressedKeys;
         heldKeys = gMb.heldKeys;
-
         keys = 0;
         for (i = 0; i < gMbPlayerCount; i++)
             keys |= gMb.playerKeys[i][KEYS_PRESSED];
@@ -627,6 +642,7 @@ void mb_link_battle_loop(void)
         if (gMb.pause)
         {
             mb_pause_menu(keys);
+
             if (keys & (A_BUTTON | START_BUTTON))
             {
                 if (gMb.pause == PAUSE_QUIT)
@@ -659,16 +675,18 @@ void mb_link_battle_loop(void)
         gMb.pressedKeys = pressedKeys;
         gMb.heldKeys = heldKeys;
         CpuCopy32(gMb.oam, (void *)OAM, sizeof(gMb.oam));
+
         if (gMb.palRequest)
         {
             if (gMb.palRequest & PAL_REQUEST_BG)
                 CpuCopy16(gMb.bgPalette, (void *)BG_PLTT, sizeof(gMb.bgPalette));
             if (gMb.palRequest & PAL_REQUEST_OBJ)
                 CpuCopy16(gMb.objPalette, (void *)OBJ_PLTT, sizeof(gMb.objPalette));
+
             gMb.palRequest = 0;
         }
-        REG_IE &= ~IRQ_VBLANK;
 
+        REG_IE &= ~IRQ_VBLANK;
         if (!gMb.soundStopped)
             m4a_sound_main();
 
@@ -693,9 +711,11 @@ void mb_link_battle_loop(void)
                 /* The parent waits for the packets of the others and starts the next transfer with the
                  * VBlank. */
                 tries = 0;
+
                 while (1)
                 {
                     all = true;
+
                     for (i = 1; i < gMbPlayerCount; i++)
                     {
                         if (!gMbLink.complete[i] || gMbLink.recvCount[i] < 2)
@@ -728,9 +748,11 @@ void mb_link_battle_loop(void)
             else
             {
                 tries = 0;
+
                 while (1)
                 {
                     all = true;
+
                     for (i = 0; i < gMbPlayerCount; i++)
                     {
                         if (gMbLink.recvCount[i] < 2)
@@ -751,9 +773,11 @@ void mb_link_battle_loop(void)
             /* LINK_WORD_END follows; all have to send it. */
             gMbLink.sendCount = 3;
             tries = 0;
+
             while (1)
             {
                 all = true;
+
                 for (i = 0; i < gMbPlayerCount; i++)
                 {
                     if (!gMbLink.complete[i])

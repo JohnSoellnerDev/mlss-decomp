@@ -86,8 +86,8 @@ static void beanie_chase(Room *room, Enemy *enemy)
 
     if (!room->find_able_bro(&broIndex))
         broIndex = room->leader;
-    bro = *(room->entries + broIndex);
 
+    bro = *(room->entries + broIndex);
     dir = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
               ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
               : -1;
@@ -103,12 +103,12 @@ static void beanie_chase(Room *room, Enemy *enemy)
         const s8 *edge = &params->attack.left;
 
         enemy->state = OBJ_STATE_TURN_WALK;
-
         box[BOX_LEFT] = *edge * 16;
         edge++;
         box[BOX_AHEAD] = *edge * 16;
         edge++;
         box[BOX_ABOVE] = *edge * 16;
+
         edge++;
         box[BOX_RIGHT] = *edge * 16;
         edge++;
@@ -188,8 +188,8 @@ static void beanie_zone_chase(Room *room, Enemy *enemy)
 
     if (!room->find_able_bro(&broIndex))
         broIndex = room->leader;
-    bro = *(room->entries + broIndex);
 
+    bro = *(room->entries + broIndex);
     heading = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
                   ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
                   : -1;
@@ -204,12 +204,10 @@ static void beanie_zone_chase(Room *room, Enemy *enemy)
         s16 box[BOX_SIZE];
 
         bro = *(room->entries + broIndex);
-
         box[BOX_LEFT] = sensor->zone.left * 16 + 8;
         box[BOX_TOP] = sensor->zone.top * 16 + 8;
         box[BOX_RIGHT] = sensor->zone.right * 16 + 8;
         box[BOX_BOTTOM] = sensor->zone.bottom * 16 + 8;
-
         enemy->state = OBJ_STATE_TURN_WALK;
 
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
@@ -222,6 +220,7 @@ static void beanie_zone_chase(Room *room, Enemy *enemy)
             box[BOX_AHEAD] = *edge * 16;
             edge++;
             box[BOX_ABOVE] = *edge * 16;
+
             edge++;
             box[BOX_RIGHT] = *edge * 16;
             edge++;
@@ -421,8 +420,8 @@ static void dry_bones_ready_skull(Room *room, Enemy *enemy, EnemySteps *steps)
     skull->place(spawnX, spawnY, spawnZ, 1, 0);
     enemy->set_dir_anim((enemy->dir >> 1) + DRY_BONES_ANIM_HEADLESS, 0);
     enemy->state = OBJ_STATE_PLAY;
-
     skullAi->waitTimer = throws->wait[throwIndex];
+
     if (skullAi->waitTimer != 0)
     {
         steps->now = dry_bones_wait_throw;
@@ -447,7 +446,6 @@ static void dry_bones_throw(Room *room, Enemy *enemy)
         skull->set_active(0);
         enemy->state = OBJ_STATE_TURN_WALK;
         enemy->set_dir_anim(enemy->dir >> 1, 0);
-
         enemy->ai.state = dry_bones_enter_wander;
     }
     else
@@ -474,10 +472,9 @@ static void dry_bones_throw_skull(Room *room, Enemy *enemy, EnemySteps *steps)
     y = ((bro->posY - skull->posY) << 6) / dist * y + skull->posY;
     enemy_start_boomerang(skull, MOVE_ABSOLUTE, x, y);
     enemy_boomerang_step(skull);
-
     skull->stoppedByTiles = 1;
-
     skull->shadowKind = SHADOW_SMALL;
+
     enemy->ai.ready = 0;
     enemy->ai.busy = 1;
     steps->now = dry_bones_fly_skull;
@@ -566,6 +563,7 @@ static void dry_bones_zone_throw(Room *room, Enemy *enemy)
     u8 broIndex;
 
     room->entry_or_bro(ROOM_ACTIVE_BRO);
+
     if (!enemy_body_blocked(room, skull, skull->posX, skull->posY, skull->posZ + skull->zOffset, 1, NULL) &&
         room->find_able_bro(&broIndex))
     {
@@ -603,7 +601,6 @@ static void dry_bones_zone_throw(Room *room, Enemy *enemy)
     skull->set_active(0);
     enemy->state = OBJ_STATE_TURN_WALK;
     enemy->set_dir_anim(enemy->dir >> 1, 0);
-
     ai->state = dry_bones_zone_enter_wander;
 }
 
@@ -623,6 +620,7 @@ static void dry_bones_enter_wander(Room *room, Enemy *enemy)
     enemy_load_area_tiles(enemy, 0);
     enemy_load_timer(enemy, HUNT_LOOK_INTERVAL);
     enemy_load_packed_wander((Enemy *)enemy->body, HUNT_CHASE);
+
     enemy->ai.state = dry_bones_wander;
     enemy->ai.steps.now = enemy_start_wander_move;
     enemy->ai.steps.next = enemy_start_wander_move;
@@ -641,6 +639,7 @@ static void dry_bones_catch_skull(Room *room, Enemy *enemy, EnemySteps *steps)
         skull->set_visible(0);
         skull->set_active(0);
         skull->shadowKind = SHADOW_NONE;
+
         enemy->state = OBJ_STATE_TURN_WALK;
         enemy->set_dir_anim(enemy->dir >> 1, 0);
         enemy->ai.ready = 1;
@@ -663,6 +662,7 @@ static void dry_bones_zone_enter_wander(Room *room, Enemy *enemy)
     enemy_load_area_tiles(enemy, 0);
     enemy_load_timer(enemy, HUNT_LOOK_INTERVAL);
     enemy_load_packed_wander((Enemy *)enemy->body, HUNT_CHASE);
+
     enemy->ai.state = dry_bones_zone_wander;
     enemy->ai.steps.now = enemy_start_wander_move;
     enemy->ai.steps.next = enemy_start_wander_move;

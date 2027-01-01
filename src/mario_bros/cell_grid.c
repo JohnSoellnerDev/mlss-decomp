@@ -24,8 +24,8 @@ u8 mb_cell_get(s16 x, s16 y)
         x += FIELD_WIDTH;
     if (x >= FIELD_WIDTH)
         x -= FIELD_WIDTH;
-    x &= 0x1FF;
 
+    x &= 0x1FF;
     if (y < 0)
         y = 0;
 
@@ -51,8 +51,8 @@ void mb_cell_set(u8 kind, s16 x, s16 y)
         x += FIELD_WIDTH;
     if (x >= FIELD_WIDTH)
         x -= FIELD_WIDTH;
-    x = (x & 0x1FF) >> 3;
 
+    x = (x & 0x1FF) >> 3;
     if (y < 0)
         y = 0;
     *(cells + (y >> 3) * CELL_COLUMNS + x) = kind;

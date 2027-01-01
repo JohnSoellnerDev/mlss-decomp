@@ -119,7 +119,6 @@ static void glurp_attack_approach(Actor *obj)
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
         start_motion(obj);
-
         sprite_set_action(obj, GLURP_SLIDES, SAME_SPRITE, 0);
 
         attack = obj->work[PICK_VARIANT];
@@ -148,27 +147,24 @@ static void glurp_spit_shoot(Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, GLURP_SPITS, SAME_SPRITE, 0);
-
         shot = actor_spawn(obj->part, SPRITE_SPITTLE, obj->baseX / ONE_PIXEL - 16, obj->baseY / ONE_PIXEL,
                            obj->baseZ / ONE_PIXEL + 8, obj->sprite->flipX, 1);
         obj->child = shot;
+
         shot->noShadow = 1;
         shot->hitOnce = obj->hitOnce;
         shot->skipHurt = obj->skipHurt;
 
         shot->state = glurp_spittle_start;
-
         shot->onEnd = actor_end_attack;
         shot->attack = obj->attack;
         shot->target = obj->target;
-
         contact_list_add_enemy(shot);
 
         shot->handlers[CONTACT_BODY] = glurp_spittle_touch;
         shot->handlers[CONTACT_JUMP] = glurp_spittle_hit_by_jump;
         shot->drawGroup = obj->drawGroup;
         play_sound(SE_LAUNCH, -1);
-
         obj->state = glurp_attack_go_home;
     }
 }
@@ -206,7 +202,6 @@ static s32 glurp_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
     sprite_set_action(obj, GLURP_IS_HIT, SAME_SPRITE, 0);
     obj->timer = 30;
     obj->state = glurp_hit_wait;
-
     return CONTACT_PARRIED;
 }
 
@@ -234,7 +229,6 @@ static void glurp_strike_arrive(Actor *obj)
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_HAMMER] = glurp_hit_by_hammer;
         sprite_set_action(obj, GLURP_RISES, SAME_SPRITE, 0);
-
         obj->state = glurp_strike_wind_up;
     }
 }
@@ -266,7 +260,6 @@ static void glurp_strike_hit(Actor *obj)
         gEffectFollower = actor_spawn_hitbox(obj, HITBOX_GLURP_SLAM);
         obj->handlers[CONTACT_HAMMER] = glurp_hit_by_hammer;
         play_sound(SE_ENEMY_STRIKE, -1);
-
         obj->state = glurp_attack_recover;
     }
 }
@@ -285,7 +278,6 @@ static void glurp_attack_go_home(Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, GLURP_SLIDES, SAME_SPRITE, 0);
-
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
@@ -294,7 +286,6 @@ static void glurp_attack_go_home(Actor *obj)
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
         start_motion(obj);
-
         obj->state = glurp_attack_back_home;
     }
 }
@@ -414,7 +405,6 @@ static s32 glurp_spittle_touch(Actor *obj, Actor *partner, s32 face)
     effect_spawn_at(EFFECT_SPITTLE_HITS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                     obj->baseZ / ONE_PIXEL, obj);
     actor_release(obj);
-
     return 0;
 }
 

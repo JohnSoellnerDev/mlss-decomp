@@ -31,14 +31,16 @@ MovingSprite::MovingSprite(u8 prio, const char *tag, u16 y, u16 tileOffset, u8 c
     this->tile = tileOffset / TILE_SIZE_4BPP;
     palette = colour >> 4;
     this->priority = priority;
+
     color = colour & 0xF;
     tile = new (0, "CGDW", 0) u8[TILE_SIZE_4BPP];
-
     out = tile;
+
     bitRow = gMovingSpriteGlyph;
     for (row = 0; row < 8; row++, bitRow++)
     {
         bit = 0x80;
+
         for (pair = 0; pair < 4; pair++, out++)
         {
             if (*bitRow & bit)
@@ -49,6 +51,7 @@ MovingSprite::MovingSprite(u8 prio, const char *tag, u16 y, u16 tileOffset, u8 c
             bit >>= 1;
             if (*bitRow & bit)
                 *out |= color << 4;
+
             bit >>= 1;
         }
     }
@@ -76,6 +79,7 @@ bool SplinePath::step(s32 *outX, s32 *outY)
     {
         sumX = 0;
         sumY = 0;
+
         for (i = -2; i <= count + 1; i++)
         {
             point = i < 0 ? 0 : i;
@@ -169,7 +173,6 @@ void swing_rotate(Swing *swing, u8 angle, s32 *outX, s32 *outY, s32 *outZ)
     x = (midW * ax + midX * cosine + midY * az - midZ * ay) / 256;
     y = (midW * ay - midX * az + midY * cosine + midZ * ax) / 256;
     z = (midW * az + midX * ay - midY * ax + midZ * cosine) / 256;
-
     *outX = (x * swing->scale[0]) / (256 * 256);
     *outY = (y * swing->scale[1]) / (256 * 256);
     *outZ = (z * swing->scale[2]) / (256 * 256);
@@ -282,8 +285,8 @@ void quat_mul(s32 *q, s32 *p)
     s32 qy = q[1];
     s32 qz = q[2];
     s32 qw = q[3];
-    s32 px = p[0];
 
+    s32 px = p[0];
     q[0] = (px * qw + p[3] * qx + p[2] * qy - p[1] * qz) / 256;
     q[1] = (qw * p[1] - qx * p[2] + qy * p[3] + qz * px) / 256;
     q[2] = (qw * p[2] + qx * p[1] - qy * px + qz * p[3]) / 256;

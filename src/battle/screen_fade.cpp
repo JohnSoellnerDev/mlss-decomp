@@ -34,6 +34,7 @@ s8 ScreenFade::step()
     case 2:
         level = lerp_steps(16, 0, duration, elapsed);
         break;
+
     case 1:
     case 3:
         level = lerp_steps(0, 16, duration, elapsed);
@@ -72,7 +73,6 @@ static s32 lerp_steps(s32 from, s32 to, s32 steps, s32 step)
         step = 0;
     if (step >= steps)
         step = steps;
-
     return from + DIV((to - from) * step, steps);
 }
 
@@ -99,6 +99,7 @@ void ScreenFade::start(u16 mode, u16 frames)
 {
     if (mode > 3)
         mode = 3;
+
     this->mode = mode;
     elapsed = 0;
     duration = frames;
@@ -114,5 +115,6 @@ bool ScreenFade::is_done()
 {
     if (elapsed >= duration)
         return true;
+
     return false;
 }

@@ -338,7 +338,6 @@ void StacheClock::step(u8 snap, u8 tick)
                         shown[i] = 9;
 
                     sprite_set_anim(digits[i]->sprite, shown[i] + STACHE_ANIM_CLOCK_DIGIT, 0, NULL, 0);
-
                     digits[i]->set_pos(digits[i]->pos.x, CLOCK_Y - DIGIT_HEIGHT, 0);
                     digits[i]->move_to(digits[i]->pos.x, CLOCK_Y, 0, DIGIT_ROLL_FRAMES, MOVE_EASED);
                 }
@@ -363,6 +362,7 @@ StacheClock::StacheClock(MiniObjList *list)
 {
     s32 i;
     MiniObj *digit;
+
     for (i = 0; i < 2; i++)
     {
         digits[i] = new (0, "K_TI", 0) MiniObj(STACHE_OBJ_CLOCK_DIGIT);
@@ -372,6 +372,7 @@ StacheClock::StacheClock(MiniObjList *list)
         digit->pos.x = 7 * ONE_CELL + i * DIGIT_WIDTH;
         digit->pos.y = CLOCK_Y;
     }
+
     wind_up();
     step(1, 0);
 }
@@ -389,11 +390,10 @@ StacheScores::StacheScores(MiniObjList *list, u32 best)
         digits[SCORE_NOW][i] = new (0, "K_SA", 0) MiniObj(STACHE_OBJ_SCORE_DIGIT);
         list->append(digits[SCORE_NOW][i]);
         digits[SCORE_NOW][i]->create_sprite(4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_SCORE_DIGIT, 3);
-
         digits[SCORE_BEST][i] = new (0, "K_SA", 0) MiniObj(STACHE_OBJ_SCORE_DIGIT);
         list->append(digits[SCORE_BEST][i]);
-        digits[SCORE_BEST][i]->create_sprite(4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_SCORE_DIGIT, 3);
 
+        digits[SCORE_BEST][i]->create_sprite(4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_SCORE_DIGIT, 3);
         digits[SCORE_NOW][i]->pos.x = 4 * ONE_CELL + i * DIGIT_WIDTH;
         digits[SCORE_NOW][i]->pos.y = SCORES_Y;
         digits[SCORE_BEST][i]->pos.x = 9 * ONE_CELL + i * DIGIT_WIDTH;
@@ -448,7 +448,6 @@ void StacheScores::step(u8 snap)
                     sprite_set_anim(digits[SCORE_NOW][i]->sprite,
                                     counters[SCORE_NOW].shown[i] + STACHE_ANIM_SCORE_DIGIT, 0, NULL, 0);
                     digits[SCORE_NOW][i]->set_pos(digits[SCORE_NOW][i]->pos.x, SCORES_Y - DIGIT_HEIGHT, 0);
-
                     digits[SCORE_NOW][i]->move_to(digits[SCORE_NOW][i]->pos.x, SCORES_Y, 0, DIGIT_ROLL_FRAMES,
                                                   MOVE_EASED);
                 }
@@ -469,7 +468,6 @@ void StacheScores::step(u8 snap)
                     sprite_set_anim(digits[SCORE_BEST][i]->sprite,
                                     counters[SCORE_BEST].shown[i] + STACHE_ANIM_SCORE_DIGIT, 0, NULL, 0);
                     digits[SCORE_BEST][i]->set_pos(digits[SCORE_BEST][i]->pos.x, SCORES_Y - DIGIT_HEIGHT, 0);
-
                     digits[SCORE_BEST][i]->move_to(digits[SCORE_BEST][i]->pos.x, SCORES_Y, 0,
                                                    DIGIT_ROLL_FRAMES, MOVE_EASED);
                 }
@@ -492,6 +490,7 @@ bool StacheClock::is_done()
 {
     if (value == 0 && digits[0]->is_done() && digits[1]->is_done())
         return true;
+
     return false;
 }
 
@@ -505,6 +504,7 @@ void StacheScores::add(s32 points)
         counters[SCORE_NOW].value = 0;
     if (counters[SCORE_NOW].value > SCORE_MAX)
         counters[SCORE_NOW].value = SCORE_MAX;
+
     if (counters[SCORE_BEST].value < counters[SCORE_NOW].value)
     {
         counters[SCORE_BEST].value = counters[SCORE_NOW].value;
@@ -535,6 +535,7 @@ void StacheBarEnd::fall()
     speed -= BAR_ACCELERATION;
     if (speed < -BAR_MAX_FALL)
         speed = -BAR_MAX_FALL;
+
     move();
 }
 
@@ -543,6 +544,7 @@ void StacheBarEnd::rise()
     speed += BAR_ACCELERATION;
     if (speed > BAR_MAX_RISE)
         speed = BAR_MAX_RISE;
+
     move();
 }
 
@@ -580,7 +582,6 @@ StacheBar::StacheBar(MiniObjList *list) : MiniObj(STACHE_OBJ_BAR)
 {
     left = new (0, "K_LD", 0) StacheBarEnd(STACHE_ANIM_LEFT_END, 80 * ONE_PIXEL);
     list->append(left);
-
     right = new (0, "K_RD", 0) StacheBarEnd(STACHE_ANIM_RIGHT_END, 160 * ONE_PIXEL);
     list->append(right);
     create_sprite(4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_BAR, 2);
@@ -601,24 +602,28 @@ void StacheBar::step()
     if (gSys.keys[0].held & B_BUTTON)
     {
         StacheBarEnd *end = left;
+
         end->rise();
     }
 
     else
     {
         StacheBarEnd *end = left;
+
         end->fall();
     }
 
     if (gSys.keys[0].held & A_BUTTON)
     {
         StacheBarEnd *end = right;
+
         end->rise();
     }
 
     else
     {
         StacheBarEnd *end = right;
+
         end->fall();
     }
 
@@ -685,7 +690,6 @@ StacheMouth::StacheMouth(MiniObjList *list, s32 x, s32 y, s32 yStep) : MiniObj(S
     lower = new (0, "K_T3", 0) MiniObj(STACHE_OBJ_LOWER_LIP);
     list->append(lower);
     lower->create_sprite(4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_LOWER_LIP, 2);
-
     eyes = new (0, "K_T4", 0) MiniObj(STACHE_OBJ_EYES);
     list->append(eyes);
 
@@ -707,6 +711,7 @@ StacheMouth::StacheMouth(MiniObjList *list, s32 x, s32 y, s32 yStep) : MiniObj(S
     ySpeed = yStep;
     upperGap = 0;
     lowerGap = 0;
+
     state = MOUTH_CLOSED;
     wobble = 0;
     place();
@@ -719,6 +724,7 @@ StacheMouth::~StacheMouth() {}
 void StacheMouth::step()
 {
     pos.y += this->ySpeed;
+
     if (pos.y < MOUTH_TOP)
     {
         pos.y = MOUTH_TOP;
@@ -738,7 +744,6 @@ void StacheMouth::step()
     case MOUTH_OPENING:
         upperGap += 0x100;
         lowerGap = upperGap;
-
         if (upperGap <= MOUTH_FULL_GAP)
             break;
 
@@ -750,7 +755,6 @@ void StacheMouth::step()
     case MOUTH_CLOSING:
         upperGap -= 0x100;
         lowerGap = upperGap;
-
         if (upperGap >= 0)
             break;
 
@@ -789,6 +793,7 @@ void StacheMouth::place()
         eyes = this->eyes;
         if (offset < 0)
             offset += 63;
+
         offset >>= 6; /* offset / 64 */
         offset *= 32;
         offset -= EYES_DISTANCE;
@@ -800,6 +805,7 @@ void StacheMouth::place()
         eyes = this->eyes;
         if (offset < 0)
             offset += 63;
+
         offset >>= 6; /* offset / 64 */
         offset *= 32;
         offset -= EYES_DISTANCE;
@@ -814,6 +820,7 @@ bool StacheMouth::is_open()
 {
     if (state == MOUTH_OPEN)
         return true;
+
     return false;
 }
 
@@ -821,6 +828,7 @@ bool StacheMouth::is_closed()
 {
     if (state == MOUTH_CLOSED)
         return true;
+
     return false;
 }
 
@@ -850,8 +858,8 @@ s32 StacheStar::step(MiniObjList *list, StacheBar *bar, StacheMouth *left, Stach
         dy = bar->y2 - bar->y1;
         lenSq = dx * dx + dy * dy;
         px = nx - bar->x1;
-        py = ny - bar->y1;
 
+        py = ny - bar->y1;
         dot = dx * px + dy * py;
         if (lenSq < dot)
         {
@@ -879,7 +887,6 @@ s32 StacheStar::step(MiniObjList *list, StacheBar *bar, StacheMouth *left, Stach
 
             pos.x = nx + px - px * radius / dist;
             pos.y = ny + py - py * radius / dist;
-
             dot = DIV((dx * speedX + dy * speedY) << 4, lenSq >> 8);
             speedX += ((((dx * dot) >> 12) - speedX) * 3) >> 1;
             speedY += ((((dy * dot) >> 12) - speedY) * 3) >> 1;
@@ -921,6 +928,7 @@ s32 StacheStar::step(MiniObjList *list, StacheBar *bar, StacheMouth *left, Stach
             speedX++;
         else if (speedX > 0)
             speedX--;
+
         break;
 
     case STAR_IN_LEFT:
@@ -951,6 +959,7 @@ s32 StacheStar::step(MiniObjList *list, StacheBar *bar, StacheMouth *left, Stach
         speedX = -STAR_MAX_SPEED;
     if (speedX > STAR_MAX_SPEED)
         speedX = STAR_MAX_SPEED;
+
     if (speedY < -STAR_MAX_SPEED)
         speedY = -STAR_MAX_SPEED;
     if (speedY > STAR_MAX_SPEED)
@@ -968,6 +977,7 @@ s32 StacheStar::step(MiniObjList *list, StacheBar *bar, StacheMouth *left, Stach
             list->unlink(this);
             delete this;
         }
+
         break;
     }
 
@@ -978,11 +988,11 @@ s32 StacheStar::step(MiniObjList *list, StacheBar *bar, StacheMouth *left, Stach
             (r = dot - r) > SCREEN_WIDTH_FIXED)
         {
             kind = this->kind;
-
             list->unlink(this);
             delete this;
             return gStacheStarPoints[kind];
         }
+
         break;
     }
 
@@ -1000,7 +1010,6 @@ StacheStar::StacheStar(u32 kind) : MiniObj(STACHE_OBJ_STAR)
     pos.x = rand_between(88, 152) * ONE_PIXEL;
     pos.y = -8 * ONE_PIXEL;
     pos.z = 0;
-
     speedX = rand_between(-0x100, 0x100);
     speedY = 0;
 }
@@ -1072,7 +1081,6 @@ StacheGame::StacheGame(u8 prio, const char *tag) : Task(prio, tag)
     obj_palettes_load(4, SPRITE_STACHE_GAME, 0, 0, 0, &slots, -1);
 
     drawTask = new (0, "K_DR", 0) StacheDrawTask(8, "K_DR");
-
     this->drawTask = drawTask;
     drawTask->parent = this;
 
@@ -1082,11 +1090,8 @@ StacheGame::StacheGame(u8 prio, const char *tag) : Task(prio, tag)
     rightIsOpen = 0;
 
     objs->append(bar = new (0, "K_BR", 0) StacheBar(objs));
-
     objs->append(leftMouth = new (0, "K_TL", 0) StacheMouth(objs, 0, 128 * ONE_PIXEL, 0x80));
-
     objs->append(rightMouth = new (0, "K_TR", 0) StacheMouth(objs, 240 * ONE_PIXEL, 128 * ONE_PIXEL, -0x80));
-
     scores = new (0, "K_SC", 0) StacheScores(objs, best);
     clock = new (0, "K_TM", 0) StacheClock(objs);
 
@@ -1103,7 +1108,6 @@ StacheGame::StacheGame(u8 prio, const char *tag) : Task(prio, tag)
     clockStopLabel->sprite->hold = 1;
 
     objs->place_sprites(0, 0);
-
     spawnTime = 0;
     spawnCount = 0;
     clockStopTime = 0;
@@ -1139,6 +1143,7 @@ void StacheGame::run()
     case STACHE_STAGE_FADE_IN:
         if (timer.tick())
             stage = STACHE_STAGE_INTRO;
+
         break;
 
     case STACHE_STAGE_INTRO:
@@ -1160,6 +1165,7 @@ void StacheGame::run()
     case STACHE_STAGE_FADE_OUT:
         if (timer.tick())
             stage = STACHE_STAGE_EXIT;
+
         break;
 
     case STACHE_STAGE_EXIT:
@@ -1167,9 +1173,7 @@ void StacheGame::run()
         music_stop(0);
         REG_BUF_BLDCNT = 0;
         REG_BUF_BLDY = 0;
-
         delete this;
-
         return;
 
     default:
@@ -1215,7 +1219,6 @@ void StacheGame::step_objs()
                 if (points > 0)
                 {
                     play_sound(SE_STACHE_STAR, -1);
-
                     scores->add(points);
                 }
             }
@@ -1243,6 +1246,7 @@ void StacheGame::step_objs()
                     }
                 }
             }
+
             break;
         }
 
@@ -1265,9 +1269,7 @@ void StacheGame::intro()
         if (gSys.keys[0].pressed & START_BUTTON)
         {
             /* The game waits until the pause panel is gone, then goes on with this stage */
-
             bar->stop_sound();
-
             play_sound(SE_STACHE_PAUSE, -1);
             nextStage = STACHE_STAGE_INTRO;
             stage = STACHE_STAGE_PAUSE;
@@ -1277,10 +1279,8 @@ void StacheGame::intro()
     }
 
     host->run_script();
-
     StacheBarEnd *end = bar->left;
     end->rise();
-
     end = bar->right;
     end->rise();
 
@@ -1295,7 +1295,6 @@ void StacheGame::intro()
     case STACHE_INTRO_SETUP:
         clockStopTime = 0;
         scores->reset();
-
         clock->wind_up();
 
         if ((flags & STACHE_GAME_INTRO_DONE) != 0)
@@ -1312,12 +1311,14 @@ void StacheGame::intro()
 
     case STACHE_INTRO_DOOR_OPENS:
         rightMouth->upperGap += 0x100;
+
         if (rightMouth->upperGap >= DOOR_FULL_GAP)
         {
             sprite_set_anim(host->sprite, STACHE_ANIM_HOST, 0, NULL, 0);
             host->move_to(HOST_IN_X, HOST_Y, 0, 90, MOVE_EASED);
             step = STACHE_INTRO_HOST_COMES;
         }
+
         break;
 
     case STACHE_INTRO_HOST_COMES:
@@ -1336,17 +1337,18 @@ void StacheGame::intro()
                 step = STACHE_INTRO_PRESS_START;
             }
         }
+
         break;
 
     case STACHE_INTRO_WELCOME:
         if (window->update() == 0)
         {
             window->close(0);
-
             window->say(gTextStachePressStart[gSys.lang], host->sprite->x - 8, host->sprite->y - 16, 0);
             sprite_set_anim(host->sprite, STACHE_ANIM_HOST_TALKS, 0, NULL, 0);
             step = STACHE_INTRO_PRESS_START;
         }
+
         break;
 
     case STACHE_INTRO_PRESS_START:
@@ -1357,15 +1359,18 @@ void StacheGame::intro()
             host->move_to(HOST_OUT_X, HOST_Y, 0, 30, MOVE_EASED);
             step = STACHE_INTRO_HOST_LEAVES;
         }
+
         break;
 
     case STACHE_INTRO_HOST_LEAVES:
         if (host->is_done())
             step = STACHE_INTRO_DOOR_CLOSES;
+
         break;
 
     case STACHE_INTRO_DOOR_CLOSES:
         rightMouth->upperGap -= 0x100;
+
         if (rightMouth->upperGap <= 0)
         {
             rightMouth->upperGap = 0;
@@ -1375,6 +1380,7 @@ void StacheGame::intro()
             rightMouth->move_to(rightMouth->pos.x, MOUTH_MIDDLE, 0, 60, MOVE_STEADY);
             step = STACHE_INTRO_MOUTHS_RISE;
         }
+
         break;
 
     case STACHE_INTRO_MOUTHS_RISE:
@@ -1383,6 +1389,7 @@ void StacheGame::intro()
             leftMouth->wait(30);
             step = STACHE_INTRO_WAIT;
         }
+
         break;
 
     case STACHE_INTRO_WAIT:
@@ -1391,6 +1398,7 @@ void StacheGame::intro()
             step = STACHE_INTRO_MOUTHS_CHEW;
             leftMouth->wait(64);
         }
+
         break;
 
     case STACHE_INTRO_MOUTHS_CHEW:
@@ -1405,6 +1413,7 @@ void StacheGame::intro()
             leftMouth->upperGap = leftMouth->lowerGap = rightMouth->upperGap = rightMouth->lowerGap =
                 __builtin_abs(gSineTable[(leftMouth->time * 4) & 0xFF] / 64 * 16);
         }
+
         break;
 
     case STACHE_INTRO_LAST_WAIT:
@@ -1413,6 +1422,7 @@ void StacheGame::intro()
             stage = STACHE_STAGE_PLAY;
             step = STACHE_PLAY_SETUP;
         }
+
         break;
     }
 
@@ -1431,9 +1441,7 @@ void StacheGame::play()
     if (gSys.keys[0].pressed & START_BUTTON)
     {
         /* The game waits until the pause panel is gone, then goes on with this stage */
-
         bar->stop_sound();
-
         play_sound(SE_STACHE_PAUSE, -1);
         nextStage = STACHE_STAGE_PLAY;
         stage = STACHE_STAGE_PAUSE;
@@ -1460,13 +1468,16 @@ void StacheGame::play()
                 {
                 case 0:
                     break;
+
                 case 3:
                 case 11:
                     kind = STAR_THREE_POINTS;
                     break;
+
                 case 7:
                     kind = STAR_STOPS_CLOCK;
                     break;
+
                 case 15:
                     kind = STAR_BOMB;
                     break;
@@ -1474,6 +1485,7 @@ void StacheGame::play()
 
                 if (++spawnCount >= 16)
                     spawnCount = 0;
+
                 objs->append(new (0, "K_TA", 0) StacheStar(kind));
             }
         }
@@ -1500,6 +1512,7 @@ void StacheGame::play()
             leftMouth->state = MOUTH_CLOSING;
             rightMouth->state = MOUTH_CLOSING;
         }
+
         break;
 
     case STACHE_PLAY_CLOSE_MOUTHS:
@@ -1508,14 +1521,17 @@ void StacheGame::play()
             step = STACHE_RESULTS_SETUP;
             stage = STACHE_STAGE_RESULTS;
         }
+
         break;
     }
 
     step_objs();
+
     if (clockStopTime != 0)
     {
         clockStopTime--;
         clock->step(0, 0);
+
         if (clockStopTime == 0)
         {
             sprite_set_anim(clockStopLabel->sprite, STACHE_ANIM_CLOCK_STOP, 0, NULL, 0);
@@ -1543,16 +1559,14 @@ void StacheGame::results()
     host->run_script();
     leftMouth->run_script();
     rightMouth->run_script();
-
     StacheBarEnd *end = bar->left;
     end->fall();
 
     end = bar->right;
     end->rise();
-
     bar->place();
-
     starCount = 0;
+
     node = objs->head;
     while (node != NULL)
     {
@@ -1563,7 +1577,6 @@ void StacheGame::results()
             starCount++;
             points = ((StacheStar *)node)->step(objs, bar, leftMouth, rightMouth);
             points = abs(points);
-
             scores->add(points);
         }
 
@@ -1583,7 +1596,6 @@ void StacheGame::results()
         /* Both mouths go to a height, in a second. */
         leftMouth->move_to(leftMouth->pos.x, MOUTH_BOTTOM, 0, 60, MOVE_STEADY);
         rightMouth->move_to(rightMouth->pos.x, MOUTH_BOTTOM, 0, 60, MOVE_STEADY);
-
         step = STACHE_RESULTS_MOUTHS_SINK;
         break;
 
@@ -1591,25 +1603,28 @@ void StacheGame::results()
         if (leftMouth->is_done())
         {
             bar->stop_sound();
-
             leftMouth->wait(60);
             step = STACHE_RESULTS_LAST_STARS;
         }
+
         break;
 
     case STACHE_RESULTS_LAST_STARS:
         if (leftMouth->is_done() && starCount == 0)
             step = STACHE_RESULTS_DOOR_OPENS;
+
         break;
 
     case STACHE_RESULTS_DOOR_OPENS:
         rightMouth->upperGap += 0x100;
+
         if (rightMouth->upperGap >= DOOR_FULL_GAP)
         {
             sprite_set_anim(host->sprite, STACHE_ANIM_HOST, 0, NULL, 0);
             host->move_to(HOST_IN_X, HOST_Y, 0, 90, MOVE_EASED);
             step = STACHE_RESULTS_HOST_COMES;
         }
+
         break;
 
     case STACHE_RESULTS_HOST_COMES:
@@ -1629,7 +1644,6 @@ void StacheGame::results()
                 if (!game_flag_get(FLAG_STACHE_RECORD_SET))
                 {
                     game_flag_set(FLAG_STACHE_RECORD_SET, 1);
-
                     window->say(gTextStacheCongratulations[gSys.lang], host->sprite->x - 8,
                                 host->sprite->y - 16, 0);
                     sprite_set_anim(host->sprite, STACHE_ANIM_HOST_TALKS, 0, NULL, 0);
@@ -1650,6 +1664,7 @@ void StacheGame::results()
                 step = STACHE_RESULTS_ASK_AGAIN;
             }
         }
+
         break;
 
     case STACHE_RESULTS_ASK_AGAIN:
@@ -1670,6 +1685,7 @@ void StacheGame::results()
             step = STACHE_RESULTS_LAST_TEXT;
             break;
         }
+
         break;
 
     case STACHE_RESULTS_LAST_TEXT:
@@ -1680,21 +1696,25 @@ void StacheGame::results()
             new (0, "K_FA", 0) FadeTask(8, "K_FA", FADE_TO_BLACK, MINIGAME_FADE_FRAMES);
             stage = STACHE_STAGE_FADE_OUT;
         }
+
         break;
 
     case STACHE_RESULTS_HOST_LEAVES:
         if (host->is_done())
             step = STACHE_RESULTS_DOOR_CLOSES;
+
         break;
 
     case STACHE_RESULTS_DOOR_CLOSES:
         rightMouth->upperGap -= 0x100;
+
         if (rightMouth->upperGap <= 0)
         {
             rightMouth->upperGap = 0;
             step = STACHE_INTRO_SETUP;
             stage = STACHE_STAGE_INTRO;
         }
+
         break;
     }
 
@@ -1717,6 +1737,7 @@ void StacheGame::paused()
     case STACHE_PAUSE_PANEL_COMES:
         if (pausePanel->is_idle())
             pauseStep++;
+
         break;
 
     case STACHE_PAUSE_WAIT:
@@ -1726,11 +1747,13 @@ void StacheGame::paused()
             pausePanel->scroll_to(0, -SCREEN_HEIGHT_FIXED, 20, 0);
             pauseStep++;
         }
+
         break;
 
     case STACHE_PAUSE_PANEL_LEAVES:
         if (pausePanel->is_idle())
             stage = nextStage;
+
         break;
     }
 

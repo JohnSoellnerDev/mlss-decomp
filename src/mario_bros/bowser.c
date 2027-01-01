@@ -93,8 +93,8 @@ void mb_bowser_land(struct MbActor *actor)
     u8 cell;
 
     y += 31 << 8;
-    x = (x >> 8) + 19 - actor->hFlip * 6;
 
+    x = (x >> 8) + 19 - actor->hFlip * 6;
     cell = gMb.game->tileKindAt(x, y >> 8);
     if (cell >= CELL_BACKGROUND && cell <= CELL_BACKGROUND_LAST)
     {
@@ -123,6 +123,7 @@ void mb_bowser_land(struct MbActor *actor)
     }
 
     mb_actor_lift_out(actor, x, y, cell);
+
     if (actor->state == BOWSER_THROWN)
     {
         vy = actor->vy >> 1;
@@ -187,7 +188,6 @@ void mb_bowser_setup(struct MbActor *actor)
     actor->onPow = mb_bowser_on_pow;
     actor->onLastOne = mb_actor_no_step;
     actor->work.bowser->flame = NO_ACTOR;
-
     actor->state++;
 }
 
@@ -212,7 +212,6 @@ void mb_bowser_walk(struct MbActor *actor)
         actor->hFlip = goesRight;
         actor->tile = actor->hFlip * 4 + BOWSER_FRAME_WALK + 3;
         actor->timer = 180;
-
         actor->state = BOWSER_BREATHE_FIRE;
     }
 
@@ -238,8 +237,8 @@ void mb_bowser_thrown(struct MbActor *actor)
     actor->y = y;
     actor->vx = vx;
     actor->vy = vy;
-
     mb_bowser_land(actor);
+
     if (!actor->inAir)
     {
         actor->timer = 30;
@@ -251,13 +250,13 @@ void mb_bowser_thrown(struct MbActor *actor)
 void mb_bowser_rest(struct MbActor *actor)
 {
     actor->timer--;
+
     if (actor->timer == 0)
     {
         mb_bowser_set_speed(actor);
         actor->tile = actor->hFlip * 4 + BOWSER_FRAME_WALK;
         actor->frame = 0;
         actor->frameTimer = 0;
-
         actor->state = BOWSER_WALK;
     }
 }
@@ -270,6 +269,7 @@ void mb_bowser_breathe_fire(struct MbActor *actor)
 
     timer--;
     actor->timer = timer;
+
     if (timer == 120)
     {
         u16 index;
@@ -306,6 +306,7 @@ void mb_bowser_breathe_fire(struct MbActor *actor)
 void mb_bowser_kicked(struct MbActor *actor)
 {
     actor->timer--;
+
     if (actor->timer == 0)
     {
         mb_bowser_set_speed(actor);
@@ -313,7 +314,6 @@ void mb_bowser_kicked(struct MbActor *actor)
         actor->tile = actor->hFlip * 4 + BOWSER_FRAME_WALK;
         actor->frame = 0;
         actor->frameTimer = 0;
-
         actor->state = BOWSER_WALK;
     }
 }
@@ -376,7 +376,6 @@ void mb_bowser_draw(struct MbActor *actor)
         s32 x = actor->x + (part->x << 8);
 
         x = mb_screen_x(x);
-
         if (x >= -32 && x <= 240)
         {
             struct MbOam *oam = &gMb.oam[gMb.oamCount++];
@@ -393,7 +392,6 @@ void mb_bowser_draw(struct MbActor *actor)
             oam->vFlip = actor->vFlip;
             oam->hFlip = part->hFlip;
             oam->matrixNum = 0;
-
             oam->tile = part->tile;
             oam->palette = actor->palette;
             oam->priority = actor->priority;
@@ -462,7 +460,6 @@ void mb_flame_setup(struct MbActor *actor)
     actor->onPow = mb_actor_no_step;
     actor->onLastOne = mb_actor_no_step;
     actor->timer = 0;
-
     actor->state++;
     m4a_song_start(SONG_FLAME);
 }
@@ -510,7 +507,6 @@ void mb_flame_draw(struct MbActor *actor)
         s32 x = actor->x + (part->x << 8);
 
         x = mb_screen_x(x);
-
         if (x >= -32 && x <= 240)
         {
             oam->y = part->y + y;
@@ -525,7 +521,6 @@ void mb_flame_draw(struct MbActor *actor)
             oam->vFlip = actor->vFlip;
             oam->hFlip = part->hFlip;
             oam->matrixNum = 0;
-
             oam->tile = part->tile;
             oam->palette = actor->palette;
             oam->priority = actor->priority;

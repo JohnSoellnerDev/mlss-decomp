@@ -16,6 +16,7 @@ void mb_points_start(struct MbEffect *effect)
     effect->vy = -0x80;
     if (points > POINTS_1UP)
         points = POINTS_0;
+
     effect->tile = gPointsTiles[points];
     effect->palette = 8;
     effect->priority = 0;
@@ -43,6 +44,7 @@ void mb_points_rise(struct MbEffect *effect)
         y += vy;
         timer--;
         effect->timer = timer;
+
         if (timer == 0)
         {
             mb_effect_remove(effect);
@@ -62,6 +64,7 @@ void mb_points_rise(struct MbEffect *effect)
         sprite.vFlip = false;
         sprite.palette = 13;
         sprite.tile = effect->tile;
+
         sprite.priority = 2;
         sprite.shape = OAM_SHAPE_SQUARE;
         sprite.size = 0;
@@ -78,6 +81,7 @@ void mb_points_rise(struct MbEffect *effect)
         sprite.hFlip = false;
         sprite.vFlip = false;
         sprite.palette = 11;
+
         sprite.tile = effect->tile;
         sprite.priority = 2;
         sprite.shape = OAM_SHAPE_WIDE;

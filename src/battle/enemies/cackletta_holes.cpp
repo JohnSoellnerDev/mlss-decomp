@@ -144,8 +144,8 @@ static void cackletta_holes_watch(Actor *obj)
 
     /* bit 0: a hero is in the first hole, bit 1: one is in the second */
     heroIn = 0;
-    hole = obj->child;
 
+    hole = obj->child;
     back = (Sprite *)hole->work[HOLE_BACK];
     if (back != NULL)
     {
@@ -177,6 +177,7 @@ static void cackletta_holes_watch(Actor *obj)
         obj->child->sprite->depth = SPRITE_ORDER_DEFAULT;
         if (obj->child->child != NULL)
             obj->child->child->sprite->depth = SPRITE_ORDER_DEFAULT;
+
         break;
 
     case 1:
@@ -187,6 +188,7 @@ static void cackletta_holes_watch(Actor *obj)
             else
                 obj->child->child->sprite->depth = obj->child->sprite->depth + 1;
         }
+
         break;
 
     case 2:
@@ -194,6 +196,7 @@ static void cackletta_holes_watch(Actor *obj)
             obj->child->sprite->depth = obj->child->child->sprite->depth - 3;
         else
             obj->child->sprite->depth = obj->child->child->sprite->depth + 1;
+
         break;
     }
 }
@@ -212,7 +215,6 @@ static void hole_open(Actor *obj)
     obj->pos.vx = rand_below(0, mt19937_next()) + 20; /* flights to go */
     obj->pos.vy = 0;
     obj->drawGroup = 127;
-
     obj->state = hole_ready;
 }
 
@@ -256,6 +258,7 @@ static void hole_wander(Actor *obj)
             frame = 0;
         sprite_set_anim(back, 0, frame, NULL, 0);
         obj->work[HOLE_BACK] = (s32)back;
+
         back->objMode = OBJ_MODE_BLEND;
         back->x = obj->sprite->x;
         back->y = obj->sprite->y;
@@ -268,6 +271,7 @@ static void hole_wander(Actor *obj)
 
         if (IN_PLAY(hero))
             hero->state = hero_fall_into_hole;
+
         break;
     }
 
@@ -294,7 +298,6 @@ static void hole_wander(Actor *obj)
         {
             sprite_set_action(obj, HOLE_CLOSES, SPRITE_HOLE, 0);
             obj->sprite->endMode = ANIM_HOLD_LAST;
-
             obj->state = hole_close;
         }
     }
@@ -326,7 +329,6 @@ static void hero_fall_into_hole(Actor *obj)
         hole->work[HOLE_BACK] = 0;
         obj->target = &hole->part->body;
         hole->target = NULL;
-
         obj->state = hero_drop_from_hole;
     }
 }
@@ -358,7 +360,6 @@ u32 cackletta_holes(Actor *obj)
     obj->savedState = NULL;
     obj->state = cackletta_holes_start;
     obj->motionSpeed = 0x100;
-
     return 1;
 }
 
@@ -366,7 +367,6 @@ static void cackletta_holes_start(Actor *obj)
 {
     sprite_set_action(obj, CACKLETTA_SIDE_DRAWS_BACK, SPRITE_CACKLETTA_SIDE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
-
     obj->state = cackletta_holes_charge;
 }
 
@@ -376,7 +376,6 @@ static void cackletta_holes_charge(Actor *obj)
     {
         sprite_set_action(obj, CACKLETTA_SIDE_WINDS_UP, SPRITE_CACKLETTA_SIDE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->state = cackletta_holes_throw;
     }
 }
@@ -387,7 +386,6 @@ static void cackletta_holes_throw(Actor *obj)
     {
         sprite_set_action(obj, CACKLETTA_SIDE_THROWS, SPRITE_CACKLETTA_SIDE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         effect_spawn_at(EFFECT_HOLES_THROWN, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL,
                         obj->pos.z / ONE_PIXEL, obj);
         obj->state = cackletta_holes_create;
@@ -400,7 +398,6 @@ static void cackletta_holes_laugh(Actor *obj)
     {
         sprite_set_action(obj, CACKLETTA_SIDE_STANDS, SPRITE_CACKLETTA_SIDE, 0);
         obj->sprite->endMode = ANIM_LOOP;
-
         obj->timing = rand_below(40, mt19937_next()) + 30;
         obj->work[HOLES_EFFECT_TIMER] = rand_below(10, mt19937_next()) + 50;
         obj->state = cackletta_holes_watch;
@@ -413,7 +410,6 @@ static void hole_ready(Actor *obj)
     {
         sprite_set_action(obj, HOLE_IS_OPEN, SPRITE_HOLE, 0);
         obj->sprite->endMode = ANIM_LOOP;
-
         play_sound(SE_QUAKE, -1);
         REG_BUF_WINOUT = 0xC0FF;
         obj->state = hole_next_spot;
@@ -446,6 +442,7 @@ static void hero_land_from_hole(Actor *obj)
     Actor *hole = obj->target;
 
     path_accel_step(obj);
+
     if (obj->arrived)
     {
         enemy_attack_hit(hole, obj, FACE_UNKNOWN);

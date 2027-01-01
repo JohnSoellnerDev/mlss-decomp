@@ -59,11 +59,9 @@ static void troopea_charge_approach(Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, TROOPEA_WALKS_UP, SAME_SPRITE, 0);
-
         obj->targetX = obj->target->part->homeX + obj->work[AMBUSH_DISTANCE] * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
@@ -79,11 +77,9 @@ static void troopea_charge_run(Actor *obj)
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, TROOPEA_RUNS, SAME_SPRITE, 0);
-
         obj->targetX = obj->target->part->homeX + 8 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
@@ -123,11 +119,9 @@ static void paratroopea_dive_down(Actor *obj)
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, PARATROOPEA_DIVES, SAME_SPRITE, 0);
-
         obj->targetX = obj->target->part->homeX;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
-
         obj->dx = obj->baseX / ONE_PIXEL;
         obj->dy = obj->baseY / ONE_PIXEL;
         obj->dh = obj->baseZ / ONE_PIXEL;
@@ -159,29 +153,25 @@ static void paratroopea_dive_fly(Actor *obj)
 {
     obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
     obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
-
     obj->pos.z =
         ((obj->timer - obj->work[ARC_FRAMES]) * (obj->timer - obj->work[ARC_FRAMES])) * obj->work[ARC_CURVE];
-
     obj->timer++;
+
     if (obj->timer > obj->work[ARC_FRAMES] * 2)
     {
         contact_list_remove(obj);
         obj->pos.x = 256 * ONE_PIXEL;
         obj->pos.y = obj->part->homeY;
         obj->pos.z = obj->part->homeZ;
-
         sprite_set_action(obj, PARATROOPEA_FLIES_HOME, SAME_SPRITE, 0);
 
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
         start_motion(obj);
-
         obj->state = paratroopea_dive_end;
         sound_stop_song(SE_PARATROOPEA_DIVES);
     }
@@ -227,7 +217,6 @@ static s32 troopea_touch(Actor *obj, Actor *partner, s32 face)
     sound_stop_song(SE_ENEMY_RUN);
     enemy_attack_hit(obj, partner, FACE_UNKNOWN);
     obj->state = enemy_go_home_when_there;
-
     return 0;
 }
 
@@ -254,11 +243,9 @@ static void paratroopea_dive_rise(Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, PARATROOPEA_RISES, SAME_SPRITE, 0);
-
         obj->targetX = obj->baseX;
         obj->targetY = obj->baseY;
         obj->targetZ = obj->baseZ + 128 * ONE_PIXEL;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
@@ -290,6 +277,7 @@ static void paratroopea_dive_end(Actor *obj)
 static void paratroopea_dive_fall(Actor *obj)
 {
     obj->pos.z -= 2 * ONE_PIXEL;
+
     if (obj->pos.z <= 0)
     {
         obj->pos.z = 0;

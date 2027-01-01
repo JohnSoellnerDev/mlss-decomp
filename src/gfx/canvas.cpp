@@ -40,13 +40,11 @@ Canvas::Canvas(u16 tilesVram, u16 mapVram, u8 palette)
     spans = new (0, "PBUF", 1) s16[SCREEN_HEIGHT * 2];
 
     u32 size = canvas_make_tiles_arm_end - canvas_make_tiles_arm;
-
     buf = new (0, "B2TF", 0) u8[size];
     makeTiles = buf;
     CpuCopy32(canvas_make_tiles_arm, buf, size);
 
     u32 clearSize = canvas_clear_spans_arm_end - canvas_clear_spans_arm;
-
     buf = new (0, "PBCF", 0) u8[clearSize];
     clearSpans = buf;
     CpuCopy32(canvas_clear_spans_arm, buf, clearSize);
@@ -93,8 +91,10 @@ bool Canvas::clip_line(s16 *x0, s16 *y0, s16 *x1, s16 *y1)
         return false;
     if (out0 != 0 && !this->clip_line_end(out0, x0, y0, x0, y0, x1, y1))
         return false;
+
     if (out1 != 0 && !this->clip_line_end(out1, x1, y1, x0, y0, x1, y1))
         return false;
+
     return true;
 }
 
@@ -109,6 +109,7 @@ void Canvas::draw_line_double_step(s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
     s16 dx = x1 - x0;
     s16 dy = y1 - y0;
     s16 sx, sy;
+
     if (dx >= 0)
     {
         sx = 1;
@@ -118,6 +119,7 @@ void Canvas::draw_line_double_step(s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
         sx = -1;
         dx = -dx;
     }
+
     if (dy >= 0)
     {
         sy = 1;
@@ -156,6 +158,7 @@ void Canvas::draw_line_double_step(s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
                     plot_4bpp(this, x1, y1, color);
                     plot_4bpp(this, x0 + sx, y0, color);
                     plot_4bpp(this, x1 - sx, y1, color);
+
                     x0 += sx * 2;
                     x1 -= sx * 2;
                     y0 += sy;
@@ -168,6 +171,7 @@ void Canvas::draw_line_double_step(s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
                     plot_4bpp(this, x1, y1, color);
                     y0 += sy;
                     y1 -= sy;
+
                     plot_4bpp(this, x0 + sx, y0, color);
                     plot_4bpp(this, x1 - sx, y1, color);
                     x0 += sx * 2;
@@ -189,6 +193,7 @@ void Canvas::draw_line_double_step(s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
                     plot_4bpp(this, x1, y1, color);
                     plot_4bpp(this, x0 + sx, y0 + sy, color);
                     plot_4bpp(this, x1 - sx, y1 - sy, color);
+
                     x0 += sx * 2;
                     x1 -= sx * 2;
                     y0 += sy * 2;
@@ -201,6 +206,7 @@ void Canvas::draw_line_double_step(s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
                     plot_4bpp(this, x1, y1, color);
                     plot_4bpp(this, x0 + sx, y0, color);
                     plot_4bpp(this, x1 - sx, y1, color);
+
                     x0 += sx * 2;
                     x1 -= sx * 2;
                     y0 += sy;
@@ -212,6 +218,7 @@ void Canvas::draw_line_double_step(s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
                     plot_4bpp(this, x1, y1, color);
                     y0 += sy;
                     y1 -= sy;
+
                     plot_4bpp(this, x0 + sx, y0, color);
                     plot_4bpp(this, x1 - sx, y1, color);
                     x0 += sx * 2;
@@ -261,6 +268,7 @@ void Canvas::draw_line_double_step(s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
                     plot_4bpp(this, x1, y1, color);
                     plot_4bpp(this, x0, y0 + sy, color);
                     plot_4bpp(this, x1, y1 - sy, color);
+
                     y0 += sy * 2;
                     y1 -= sy * 2;
                     x0 += sx;
@@ -273,6 +281,7 @@ void Canvas::draw_line_double_step(s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
                     plot_4bpp(this, x1, y1, color);
                     x0 += sx;
                     x1 -= sx;
+
                     plot_4bpp(this, x0, y0 + sy, color);
                     plot_4bpp(this, x1, y1 - sy, color);
                     y0 += sy * 2;
@@ -294,6 +303,7 @@ void Canvas::draw_line_double_step(s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
                     plot_4bpp(this, x1, y1, color);
                     plot_4bpp(this, x0 + sx, y0 + sy, color);
                     plot_4bpp(this, x1 - sx, y1 - sy, color);
+
                     x0 += sx * 2;
                     x1 -= sx * 2;
                     y0 += sy * 2;
@@ -306,6 +316,7 @@ void Canvas::draw_line_double_step(s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
                     plot_4bpp(this, x1, y1, color);
                     plot_4bpp(this, x0, y0 + sy, color);
                     plot_4bpp(this, x1, y1 - sy, color);
+
                     y0 += sy * 2;
                     y1 -= sy * 2;
                     x0 += sx;
@@ -317,6 +328,7 @@ void Canvas::draw_line_double_step(s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
                     plot_4bpp(this, x1, y1, color);
                     x0 += sx;
                     x1 -= sx;
+
                     plot_4bpp(this, x0, y0 + sy, color);
                     plot_4bpp(this, x1, y1 - sy, color);
                     y0 += sy * 2;
@@ -352,6 +364,7 @@ void Canvas::draw_line(s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
         return;
 
     s16 sx, sy;
+
     if (dx >= 0)
     {
         sx = 1;
@@ -361,6 +374,7 @@ void Canvas::draw_line(s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
         sx = -1;
         dx = -dx;
     }
+
     if (dy >= 0)
     {
         sy = 1;
@@ -377,6 +391,7 @@ void Canvas::draw_line(s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
         s32 i;
 
         err = -dx;
+
         for (i = 0; i < (dx + 1) / 2; i++)
         {
             plot_4bpp(this, x0, y0, color);
@@ -402,6 +417,7 @@ void Canvas::draw_line(s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
         s32 i;
 
         err = -dy;
+
         for (i = 0; i < (dy + 1) / 2; i++)
         {
             plot_4bpp(this, x0, y0, color);
@@ -435,6 +451,7 @@ void Canvas::draw_edge(s16 x0, s16 y0, s16 x1, s16 y1)
         return;
 
     s16 sx, sy;
+
     if (ax >= 0)
     {
         sx = 1;
@@ -444,6 +461,7 @@ void Canvas::draw_edge(s16 x0, s16 y0, s16 x1, s16 y1)
         sx = -1;
         ax = -ax;
     }
+
     if (ay >= 0)
     {
         sy = 2;
@@ -464,6 +482,7 @@ void Canvas::draw_edge(s16 x0, s16 y0, s16 x1, s16 y1)
         err = -ax;
         rowA = spans + y0 * 2;
         rowB = spans + y1 * 2;
+
         for (i = 0; i < (ax + 1) / 2; i++)
         {
             if (rowA[0] > x0)
@@ -506,6 +525,7 @@ void Canvas::draw_edge(s16 x0, s16 y0, s16 x1, s16 y1)
         err = -ay;
         rowA = spans + y0 * 2;
         rowB = spans + y1 * 2;
+
         for (i = 0; i < (ay + 1) / 2; i++)
         {
             if (rowA[0] > x0)
@@ -594,17 +614,16 @@ void Canvas::upload_tiles()
     dma_copy_or_queue(tiles + 0 * CHUNK_SIZE, BG_VRAM + 0 * CHUNK_SIZE + tilesVram, CHUNK_SIZE, 32,
                       DMA_NEXT_VBLANK);
     REG_IME = 1;
-
     REG_IME = 0;
+
     dma_copy_or_queue(tiles + 1 * CHUNK_SIZE, BG_VRAM + 1 * CHUNK_SIZE + tilesVram, CHUNK_SIZE, 32,
                       DMA_NEXT_VBLANK);
     REG_IME = 1;
-
     REG_IME = 0;
     dma_copy_or_queue(tiles + 2 * CHUNK_SIZE, BG_VRAM + 2 * CHUNK_SIZE + tilesVram, CHUNK_SIZE, 32,
                       DMA_NEXT_VBLANK);
-    REG_IME = 1;
 
+    REG_IME = 1;
     REG_IME = 0;
     dma_copy_or_queue(tiles + 3 * CHUNK_SIZE, BG_VRAM + 3 * CHUNK_SIZE + tilesVram, CHUNK_SIZE, 32,
                       DMA_NEXT_VBLANK);
@@ -617,15 +636,13 @@ Canvas::~Canvas()
     REG_IME = 0;
     dma_cancel_request(BG_VRAM + 0 * CHUNK_SIZE + tilesVram);
     REG_IME = 1;
-
     REG_IME = 0;
     dma_cancel_request(BG_VRAM + 1 * CHUNK_SIZE + tilesVram);
     REG_IME = 1;
-
     REG_IME = 0;
+
     dma_cancel_request(BG_VRAM + 2 * CHUNK_SIZE + tilesVram);
     REG_IME = 1;
-
     REG_IME = 0;
     dma_cancel_request(BG_VRAM + 3 * CHUNK_SIZE + tilesVram);
     REG_IME = 1;

@@ -89,8 +89,8 @@ static void ice_snifit_toss_throw(Actor *obj)
         child = actor_spawn(obj->part, SPRITE_ICE_BLOCK, obj->baseX / ONE_PIXEL - 18, obj->baseY / ONE_PIXEL,
                             obj->baseZ / ONE_PIXEL + 16, obj->sprite->flipX, 1);
         obj->child = child;
-        child->shadow = 1;
 
+        child->shadow = 1;
         child->hitOnce = obj->hitOnce;
         child->skipHurt = obj->skipHurt;
         child->onEnd = actor_end_attack;
@@ -98,7 +98,6 @@ static void ice_snifit_toss_throw(Actor *obj)
         child->target = obj->target;
 
         contact_list_add_enemy(child);
-
         child->handlers[CONTACT_HAMMER] = ice_block_hit_by_hammer;
         child->drawGroup = obj->drawGroup;
         child->timer = 0;
@@ -106,7 +105,6 @@ static void ice_snifit_toss_throw(Actor *obj)
         child->targetX = obj->target->part->homeX + 54 * ONE_PIXEL;
         child->targetY = obj->target->part->homeY;
         child->targetZ = child->baseZ;
-
         child->dx = child->baseX / ONE_PIXEL;
         child->dy = child->baseY / ONE_PIXEL;
         child->dh = child->baseZ / ONE_PIXEL;
@@ -115,9 +113,9 @@ static void ice_snifit_toss_throw(Actor *obj)
         s32 distY = child->targetY - child->dy * ONE_PIXEL;
         s32 frames = gSqrt(distX * distX + distY * distY) / 0x200;
         s32 curve = 48 * ONE_PIXEL / ((frames / 2) * (frames / 2));
-
         if (curve == 1)
             curve = 2;
+
         child->work[ARC_CURVE] = -curve;
         child->work[ARC_FRAMES] = frames;
         child->work[ARC_DX] = distX;
@@ -127,7 +125,6 @@ static void ice_snifit_toss_throw(Actor *obj)
         child->state = ice_block_fly;
         child->targetZ = obj->work[ICE_TOSS_SPIN];
         play_sound(SE_ENEMY_SPIT, -1);
-
         obj->state = ice_snifit_toss_end;
     }
 }
@@ -136,15 +133,12 @@ static void ice_snifit_toss_throw(Actor *obj)
 static void ice_block_fly(Actor *obj)
 {
     obj->sprite->rotation += obj->targetZ;
-
     s32 fromMiddle;
-
     obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
     obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
     fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
     obj->pos.z = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + 48 * ONE_PIXEL + obj->dh * ONE_PIXEL;
-
     obj->timer++;
 
     if (obj->pos.z / ONE_PIXEL <= 8)
@@ -179,11 +173,9 @@ static void ice_snifit_shoot_approach(Actor *obj)
     if (is_unpacking() == 0)
     {
         sprite_set_action(obj, ICE_SNIFIT_RUNS_TO_HERO, SAME_SPRITE, 0);
-
         obj->targetX = obj->target->part->homeX + 56 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
@@ -191,7 +183,6 @@ static void ice_snifit_shoot_approach(Actor *obj)
 
         obj->timer = obj->work[BURST_SHOTS];
         play_sound(SE_ENEMY_RUN, -1);
-
         obj->state = ice_snifit_shoot_arrive;
     }
 }
@@ -216,7 +207,6 @@ static void ice_snifit_shoot_fire(Actor *obj)
 
         tail->child = spawned;
         spawned->shadow = 1;
-
         spawned->hitOnce = obj->hitOnce;
         spawned->skipHurt = obj->skipHurt;
         spawned->onEnd = actor_end_attack;
@@ -224,14 +214,13 @@ static void ice_snifit_shoot_fire(Actor *obj)
         spawned->target = obj->target;
 
         contact_list_add_enemy(spawned);
-
         spawned->handlers[CONTACT_BODY] = ice_shot_touch;
         spawned->handlers[CONTACT_JUMP] = ice_shot_hit_by_jump;
         spawned->drawGroup = obj->drawGroup;
         spawned->state = ice_shot_fly;
+
         obj->dx = obj->work[BURST_PAUSE];
         play_sound(SE_ENEMY_SHOOT, -1);
-
         obj->state = ice_snifit_shoot_next;
     }
 }

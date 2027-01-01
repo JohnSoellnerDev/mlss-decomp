@@ -105,7 +105,6 @@ u32 bullet_bill_launch(Actor *obj)
     obj->savedState = NULL;
     obj->state = bullet_bill_rise;
     obj->motionSpeed = 0x100;
-
     return 1;
 }
 
@@ -125,10 +124,9 @@ static void mecha_blooper_launch_part(Actor *obj)
         {
             sprite_set_action(obj, MECHA_BLOOPER_LAUNCHES, OWN_SPRITE, 0);
             obj->sprite->endMode = ANIM_HOLD_LAST;
-
             sprite_copy_pose_to_ring(obj);
-
             i = 0;
+
             for (bullet = obj->child; true; bullet = bullet->child)
             {
                 if (bullet->child == NULL || bullet->child->state != NULL)
@@ -153,7 +151,6 @@ static void mecha_blooper_launch_part(Actor *obj)
                     bullet->work[ARG_SPEED] = obj->work[ARG_SPEED];
                     bullet->work[ARG_X] = obj->work[ARG_X];
                     bullet->attack = obj->attack;
-
                     bullet->noShadow = 0;
                     bullet->shadow = 2;
                     bullet_bill_launch(bullet);
@@ -171,6 +168,7 @@ static void mecha_blooper_launch_part(Actor *obj)
 static void bullet_bill_get_ready(Actor *obj)
 {
     path_step(obj);
+
     if (obj->work[BULLET_SMOKE_TIMER]++ > 5)
     {
         obj->work[BULLET_SMOKE_TIMER] = 0;
@@ -204,6 +202,7 @@ static void bullet_bill_launched(Actor *obj)
     Actor *member;
 
     path_accel_step(obj);
+
     if (obj->work[BULLET_SMOKE_TIMER]++ > 5)
     {
         obj->work[BULLET_SMOKE_TIMER] = 0;
@@ -240,7 +239,6 @@ static void mecha_blooper_launch_start(Actor *obj)
 {
     sprite_set_action(obj, MECHA_BLOOPER_BLINKS, OWN_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
-
     obj->state = mecha_blooper_launch_part;
 }
 
@@ -284,10 +282,8 @@ static void mecha_blooper_grow_parts(Actor *obj)
     mecha_blooper_add_parts(obj);
     sprite_set_action(obj, MECHA_BLOOPER_REBUILDS, OWN_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
-
     sprite_copy_pose_to_ring(obj);
     play_sound(SE_MECHA_BLOOPER_REBUILDS, -1);
-
     obj->state = mecha_blooper_rebuild_end;
 }
 

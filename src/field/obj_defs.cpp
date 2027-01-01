@@ -51,44 +51,30 @@ FieldObj *obj_load_def(u16 objList, u8 index, FieldObj *obj)
     obj->active = enabled;
     obj->visible = enabled;
     obj->trigger = (def->flags[0] >> 1) & 7;
-
     obj->turnsToBro = (def->flags[0] >> 4) & 1;
-
     obj->solidToBros = (def->flags[0] >> 5) & 1;
-
     obj->stoppedByBros = (def->flags[0] >> 6) & 1;
 
     obj->touchable = (def->flags[0] >> 7) & 1;
-
     obj->stoppedByObjs = def->flags[1] & 1;
-
     obj->solidToObjs = (def->flags[1] >> 1) & 1;
-
     obj->stoppedByTiles = (def->flags[1] >> 2) & 1;
-
     obj->autoPriority = (def->flags[1] >> 3) & 1;
-
     obj->allowsActions = (def->flags[2] >> 7) & 1;
 
     obj->airborne = (def->flags[1] >> 4) & 1;
-
     obj->followsFloor = (def->flags[1] >> 5) & 1;
-
     obj->activeOffscreen = (def->flags[1] >> 6) & 1;
-
     obj->type = (def->flags[2] >> 3) & 7;
-
     obj->ownPaletteAnim = (def->flags[1] >> 7) & 1;
-
     obj->standable = (def->flags[2] >> 6) & 1;
 
     number = def->spriteKind & 0x7F;
     obj->spriteKindIndex = (number == NO_DEF_SPRITE_KIND) ? NO_SPRITE_KIND : number;
+
     number = def->spriteExtra & 0x3F;
     obj->spriteExtraIndex = (number == NO_DEF_SPRITE_EXTRA) ? NO_SPRITE_EXTRA : number;
-
     obj->hasTileMap = (def->cellZ >> 7) & 1;
-
     obj->defaultRecord = def->defaultRecord;
     obj->defWord0 = (def->word0[3] << 24) | (def->word0[2] << 16) | (def->word0[1] << 8) | def->word0[0];
     obj->defWord1.word = (def->word1[3] << 24) | (def->word1[2] << 16) | (def->word1[1] << 8) | def->word1[0];
@@ -125,12 +111,10 @@ void enemy_body_load_def(u8 index, FieldObj *source, FieldObj *obj)
     obj->boxDepth = def->boxDepth * ONE_PIXEL;
 
     obj->trigger = source->trigger;
-
     obj->turnsToBro = source->turnsToBro;
     obj->solidToBros = source->solidToBros;
     obj->stoppedByBros = source->stoppedByBros;
     obj->touchable = source->touchable;
-
     obj->stoppedByObjs = source->stoppedByObjs;
 
     obj->solidToObjs = source->solidToObjs;
@@ -140,11 +124,9 @@ void enemy_body_load_def(u8 index, FieldObj *source, FieldObj *obj)
     obj->airborne = source->airborne;
     obj->followsFloor = source->followsFloor;
     obj->activeOffscreen = source->activeOffscreen;
-
     obj->type = source->type;
 
     obj->ownPaletteAnim = source->ownPaletteAnim;
-
     obj->standable = source->standable;
     obj->spriteKindIndex = source->spriteKindIndex;
     obj->spriteExtraIndex = source->spriteExtraIndex;
@@ -211,7 +193,6 @@ u32 room_objs_type(u16 objList, u8 index)
 
     u8 *header = *(gRoomObjLists + objList);
     const ObjDef *def = (const ObjDef *)(header - ((header[7] << 8) | header[6])) + index;
-
     return (def->flags[2] >> 3) & 7;
 }
 

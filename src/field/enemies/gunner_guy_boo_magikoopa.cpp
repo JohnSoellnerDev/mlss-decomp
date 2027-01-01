@@ -121,6 +121,7 @@ void gunner_guy_start(Room *room, Enemy *enemy)
     sensor = enemy->ai.tables[AI_SENSOR];
     flipX = sensor->flipX;
     sprite->flipX = flipX;
+
     enemy->ai.hopHeight = enemy->sprite->anim;
     enemy->ai.homeX = enemy->posX;
     enemy->ai.homeY = enemy->posY;
@@ -128,7 +129,6 @@ void gunner_guy_start(Room *room, Enemy *enemy)
 
     FieldObjAi *shotAi = &shot->ai;
     shotAi->steps.now = NULL;
-
     enemy->ai.state = gunner_guy_run;
     enemy->ai.steps.now = gunner_guy_watch;
 
@@ -182,6 +182,7 @@ static void gunner_guy_watch(Room *room, Enemy *enemy, EnemySteps *steps)
         }
 
         u8 other = !broIndex;
+
         broIndex = other;
         bro = *(room->bros + broIndex);
         if (bro->active & bro->meetsEnemies && gunner_guy_bro_beside(enemy, bro))
@@ -257,6 +258,7 @@ static void gunner_guy_after_shot(Room *room, Enemy *enemy, EnemySteps *steps)
     else
     {
         room->find_able_bro(&broIndex);
+
         if (!gunner_guy_bro_beside(enemy, *(room->entries + broIndex)))
         {
             broIndex = broIndex == 0;
@@ -304,7 +306,6 @@ static void gunner_guy_follow_bro(Room *room, Enemy *enemy, EnemySteps *steps)
     switch (ai->hopHeight)
     {
     case GUN_SIDEWAYS:
-
         /* Follows the other bro when the active one is not beside the Gunner Guy, and gives up when neither
          * is. */
         if (!gunner_guy_bro_beside(enemy, bro))
@@ -325,8 +326,8 @@ static void gunner_guy_follow_bro(Room *room, Enemy *enemy, EnemySteps *steps)
         }
 
         break;
-    case GUN_DOWN:
 
+    case GUN_DOWN:
         if (!gunner_guy_bro_beside(enemy, bro))
         {
             broIndex = !broIndex;
@@ -368,6 +369,7 @@ static void gunner_guy_follow_bro(Room *room, Enemy *enemy, EnemySteps *steps)
 
             enemy->posX += enemy->speedX;
         }
+
         break;
     }
 }
@@ -391,6 +393,7 @@ static void gunner_shot_start_drop(Room *room, Enemy *shot, EnemySteps *steps)
 static void gunner_shot_drop(Room *room, Enemy *shot, EnemySteps *steps)
 {
     shot->zOffset -= shot->gravity;
+
     if (shot->zOffset <= 0)
     {
         shot->zOffset = 0;
@@ -438,15 +441,15 @@ static void gunner_guy_load_params(Enemy *enemy)
     wander->animSpeed[1] = *bytes++;
     wander->animSpeed[2] = *bytes++;
     wander->animSpeed[3] = *bytes++;
-    params = (u16 *)bytes;
 
+    params = (u16 *)bytes;
     CpuCopy16(params, shotParams->speed, 8);
     params += 4;
     CpuCopy16(params, shotParams->fallSpeed, 8);
     params += 4;
     CpuCopy16(params, shotParams->fallingSpeed, 8);
-    params += 4;
 
+    params += 4;
     bytes = (s8 *)params;
     wander->wait[0] = *bytes++;
     wander->wait[1] = *bytes++;
@@ -463,8 +466,8 @@ static void gunner_guy_rest(FieldObj *enemy, EnemySteps *steps)
     enemy->state = OBJ_STATE_PLAY;
     sprite_set_anim(enemy->sprite, enemy->ai.hopHeight, -1, NULL, 0);
     sprite_step_anim(enemy->sprite);
-
     enemy->ai.waitTimer = *(wander->wait + rand_below(4, mt19937_next()));
+
     steps->now = enemy_wait;
     steps->afterWait = gunner_guy_watch;
 }
@@ -529,6 +532,7 @@ static void gunner_shot_launch(EnemyBody *shot, u8 kind)
             shot->speedX = speed;
             shot->speedY = direction;
         }
+
         break;
 
     case GUN_DOWN:
@@ -585,17 +589,16 @@ bool gunner_guy_bro_ahead_unused(Room *room, FieldObj *enemy, FieldObj *bro)
             above = 4 * ONE_PIXEL;
             below = 0;
         }
+
         break;
 
     case GUN_DOWN:
-
         left = 4 * ONE_PIXEL;
         right = 4 * ONE_PIXEL;
         up = 0;
         down = 100 * ONE_PIXEL;
         above = 4 * ONE_PIXEL;
         below = 0;
-
         break;
     }
 
@@ -678,7 +681,6 @@ static void boo_chase(Room *room, Enemy *enemy, EnemySteps *steps)
 
     /* Turns the object to the side on which its target, (dx, dy) away, is farther off */
     absX = abs(dx);
-
     absY = abs(dy);
     if (absX > absY)
     {
@@ -716,6 +718,7 @@ static void boo_chase(Room *room, Enemy *enemy, EnemySteps *steps)
     enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_S16, BOO_NEAR_REACH);
     box[BOX_LEFT] = -box[BOX_LEFT];
     box[BOX_TOP] = -box[BOX_TOP];
+
     if (obj_reaches(box, enemy, target, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT))
         speed = enemy->arcStep;
     else
@@ -755,13 +758,11 @@ static void boo_lurk(Room *room, Enemy *enemy, EnemySteps *steps)
     enemy->moveStartX = enemy->moveSpeed = wander->speed[pick];
     enemy->arcStep = *(wander->jumpSpeed + pick);
     enemy->gravity = *(wander->jumpGravity + pick);
-
     dx = bro->posX - enemy->posX;
     dy = bro->posY - enemy->posY;
 
     /* Turns the object to the side on which its target, (dx, dy) away, is farther off */
     absX = abs(dx);
-
     absY = abs(dy);
     if (absX > absY)
     {
@@ -822,14 +823,13 @@ static void boo_vanish(Room *room, Enemy *enemy, EnemySteps *steps)
     {
         enemy->stop_scale_x_tween();
         enemy->set_visible(0);
-
         enemy->posX = enemy->ai.homeX;
         enemy->posY = enemy->ai.homeY;
         enemy->posZ = enemy->ai.homeZ;
         enemy->zOffset = enemy->ai.homeZOffset;
+
         params = enemy->ai.tables[AI_PARAMS];
         enemy->ai.index = params->startMood;
-
         enemy->touchable = 0;
         enemy->stoppedByBros = 0;
         enemy->solidToBros = 0;
@@ -851,8 +851,8 @@ static void boo_load_params(FieldObj *enemy)
     wander->animSpeed[1] = *bytes++;
     wander->animSpeed[2] = *bytes++;
     wander->animSpeed[3] = *bytes++;
-    params = (u16 *)bytes;
 
+    params = (u16 *)bytes;
     CpuCopy16(params, wander->jumpSpeed, 8);
     params += 4;
     bytes = (s8 *)params;
@@ -885,6 +885,7 @@ static bool boo_is_seen(FieldObj *boo, FieldObj *bro)
         return false;
 
     dx = broX - booX;
+
     absDx = abs(dx);
     dy = broY - booY;
     if (absDx >= (dy < 0 ? -dy : dy))
@@ -926,7 +927,6 @@ static bool boo_is_seen(FieldObj *boo, FieldObj *bro)
         else
         {
             dist = bro->posX - boo->posX;
-
             dist = abs(dist);
             pastFirst = broY - bro->boxDepth - dist;
             pastFirst = booY - pastFirst;
@@ -1006,7 +1006,6 @@ void boo_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 0;
     boo_load_params(enemy);
-
     enemy->tween_scale_x(TWEEN_TIMED, 0, 16, 1);
     enemy->step_tweens();
     enemy->stop_scale_x_tween();
@@ -1159,7 +1158,6 @@ static void magikoopa_wander(Room *room, Enemy *enemy, EnemySteps *steps)
             else
             {
                 /* not halved: for most directions the place stays unset */
-
                 switch (
                     ((target->posX - enemy->posX) | (target->posY - enemy->posY)) != 0
                         ? ((vector_angle(target->posX - enemy->posX, target->posY - enemy->posY) + 0x1000) >>
@@ -1219,6 +1217,7 @@ static void magikoopa_wave_wand(Room *room, Enemy *enemy, EnemySteps *steps)
             magikoopa_play_cast(room, enemy, CAST_SWINGS_WAND, 1);
             enemy->ai.timer++;
         }
+
         break;
 
     case CAST_SWINGS_WAND:
@@ -1227,6 +1226,7 @@ static void magikoopa_wave_wand(Room *room, Enemy *enemy, EnemySteps *steps)
             magikoopa_play_cast(room, enemy, CAST_HOLDS_WAND, 1);
             enemy->ai.timer++;
         }
+
         break;
 
     case CAST_HOLDS_WAND:
@@ -1237,6 +1237,7 @@ static void magikoopa_wave_wand(Room *room, Enemy *enemy, EnemySteps *steps)
             enemy->state = OBJ_STATE_STILL;
             steps->now = magikoopa_run_spell;
         }
+
         break;
     }
 }
@@ -1267,7 +1268,6 @@ static void magikoopa_run_spell(Room *room, Enemy *enemy, EnemySteps *steps)
             FieldObj *failed;
 
             magikoopa_place_spell(enemy, 0);
-
             enemy->body->tween_scale_x(TWEEN_TIMED, 0, 0x100, 1);
             enemy->body->tween_scale_y(TWEEN_TIMED, 0, 0x100, 1);
             enemy->body->step_tweens();
@@ -1290,16 +1290,15 @@ static void magikoopa_run_spell(Room *room, Enemy *enemy, EnemySteps *steps)
             failed->solidToBros = 1;
             failed->touchable = 1;
             failed->stoppedByBros = 1;
-
             magikoopa_place_spell(enemy, 1);
             enemy->body->hasShadow = 1;
+
             scale = spell_scale(3);
             enemy->body->tween_scale_x(TWEEN_TIMED, 0, scale, 1);
             enemy->body->tween_scale_y(TWEEN_TIMED, 0, scale, 1);
             enemy->body->step_tweens();
             enemy->body->stop_scale_x_tween();
             enemy->body->stop_scale_y_tween();
-
             enemy->body->moveStepZ = *(wander->jumpSpeed + rand_below(4, mt19937_next()));
             enemy->body->gravity = *(wander->jumpGravity + rand_below(4, mt19937_next()));
             enemy->body->state = OBJ_STATE_STILL;
@@ -1311,14 +1310,15 @@ static void magikoopa_run_spell(Room *room, Enemy *enemy, EnemySteps *steps)
             enemy->body->speedY = DIV(dy, dist);
             ai->timer++;
         }
+
         break;
 
     case SPELL_RISES:
         enemy->body->posX += enemy->body->speedX;
         enemy->body->posY += enemy->body->speedY;
         enemy->body->zOffset += enemy->body->moveStepZ;
-
         enemy->body->moveStepZ -= enemy->body->gravity;
+
         if (enemy->body->moveStepZ <= 0)
         {
             /* at the top it starts to shrink and hangs in the air for a while */
@@ -1332,10 +1332,12 @@ static void magikoopa_run_spell(Room *room, Enemy *enemy, EnemySteps *steps)
             ai->waitTimer = *(wander->wait + rand_below(4, mt19937_next()));
             steps->now = enemy_wait;
             steps->afterWait = magikoopa_run_spell;
+
             enemy->body->moveDestX = room->front->posX;
             enemy->body->moveDestY = room->front->posY;
             ai->timer++;
         }
+
         break;
 
     case SPELL_AIMS:
@@ -1346,9 +1348,9 @@ static void magikoopa_run_spell(Room *room, Enemy *enemy, EnemySteps *steps)
         dx = enemy->body->moveDestX + (target->posX - enemy->body->moveDestX) / 20;
         dy = enemy->body->moveDestY + (target->posY - enemy->body->moveDestY) / 20;
         z = target->posZ + target->zOffset + 15 * ONE_PIXEL;
-
         speed = *(wander->speed + rand_below(4, mt19937_next()));
         enemy_start_move_xyz(enemy->body, dx, dy, z, speed, MOVE_ABSOLUTE);
+
         if (enemy->body->speedX == 0 || enemy->body->speedY == 0)
         {
             dx = target->posX - enemy->body->posX;
@@ -1367,7 +1369,6 @@ static void magikoopa_run_spell(Room *room, Enemy *enemy, EnemySteps *steps)
         }
 
         ai->timer++;
-
     case SPELL_FOLLOWS:
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_S16, BOO_NEAR_REACH);
         box[BOX_LEFT] = -box[BOX_LEFT];
@@ -1385,6 +1386,7 @@ static void magikoopa_run_spell(Room *room, Enemy *enemy, EnemySteps *steps)
             dist = gSqrt(dx * dx + dy * dy) / 256;
             enemy->body->speedX = DIV(dx, dist);
             enemy->body->speedY = DIV(dy, dist);
+
             ai->bit4 = 0;
             ai->timer++;
             return;
@@ -1393,7 +1395,6 @@ static void magikoopa_run_spell(Room *room, Enemy *enemy, EnemySteps *steps)
         enemy->body->posX += enemy->body->speedX;
         enemy->body->posY += enemy->body->speedY;
         enemy->body->zOffset += enemy->body->moveStepZ;
-
         enemy->body->step_tweens();
 
         /* bit2, bit3: the spell is as narrow and as low as it gets */
@@ -1418,6 +1419,7 @@ static void magikoopa_run_spell(Room *room, Enemy *enemy, EnemySteps *steps)
             enemy->body->set_active(0);
             enemy->body->set_visible(0);
             ai->waitTimer = *(wander->wait + rand_below(4, mt19937_next()));
+
             steps->now = enemy_wait;
             steps->afterWait = enemy_start_stroll;
             ai->steps.next = magikoopa_wander;
@@ -1426,6 +1428,7 @@ static void magikoopa_run_spell(Room *room, Enemy *enemy, EnemySteps *steps)
 
         if (ai->index != 0)
             ai->index--;
+
         ai->timer--;
         break;
     }
@@ -1459,11 +1462,13 @@ static void magikoopa_run_spell(Room *room, Enemy *enemy, EnemySteps *steps)
             enemy->body->set_active(0);
             enemy->body->set_visible(0);
             ai->waitTimer = *(wander->wait + rand_below(4, mt19937_next()));
+
             steps->now = enemy_wait;
             steps->afterWait = enemy_start_stroll;
             ai->steps.next = magikoopa_wander;
             return;
         }
+
         break;
 
     case SPELL_FAILS:
@@ -1472,10 +1477,12 @@ static void magikoopa_run_spell(Room *room, Enemy *enemy, EnemySteps *steps)
             enemy->body->set_visible(0);
             enemy->body->set_active(0);
             ai->waitTimer = 15;
+
             steps->afterWait = steps->now;
             steps->now = enemy_wait;
             ai->timer++;
         }
+
         break;
 
     case SPELL_FAILED:
@@ -1483,6 +1490,7 @@ static void magikoopa_run_spell(Room *room, Enemy *enemy, EnemySteps *steps)
         enemy->state = OBJ_STATE_PLAY;
         enemy->sprite->endMode = ANIM_LOOP;
         ai->waitTimer = 60;
+
         steps->now = enemy_wait;
         steps->afterWait = enemy_start_stroll;
         ai->steps.next = magikoopa_wander;
@@ -1548,7 +1556,6 @@ static void magikoopa_play_cast(Room *room, FieldObj *enemy, u16 phase, u8 turns
 
         /* Turns the object to the side on which its target, (dx, dy) away, is farther off */
         absDx = abs(dx);
-
         absDy = abs(dy);
         if (absDx > absDy)
         {
@@ -1670,12 +1677,14 @@ static u32 spell_box_depth(s16 scale)
         return 6 * ONE_PIXEL;
     if (scale <= 352)
         return 7 * ONE_PIXEL;
+
     if (scale <= 400)
         return 8 * ONE_PIXEL;
     if (scale <= 448)
         return 8 * ONE_PIXEL;
     if (scale <= 512)
         return 10 * ONE_PIXEL;
+
     return 0;
 }
 
@@ -1690,12 +1699,14 @@ static u32 spell_box_height(s16 scale)
         return 9 * ONE_PIXEL;
     if (scale <= 352)
         return 11 * ONE_PIXEL;
+
     if (scale <= 400)
         return 12 * ONE_PIXEL;
     if (scale <= 448)
         return 13 * ONE_PIXEL;
     if (scale <= 512)
         return 15 * ONE_PIXEL;
+
     return 0;
 }
 
@@ -1712,10 +1723,12 @@ static u32 spell_box_width(s16 scale)
         return 12 * ONE_PIXEL;
     if (scale <= 400)
         return 12 * ONE_PIXEL;
+
     if (scale <= 448)
         return 18 * ONE_PIXEL;
     if (scale <= 512)
         return 20 * ONE_PIXEL;
+
     return 0;
 }
 
@@ -1723,7 +1736,6 @@ void magikoopa_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;
     enemy->body->allowsActions = 0;
-
     enemy_load_wander_raw(enemy);
     magikoopa_spell_init(enemy->body);
     enemy->hidesBodyForBattle = 1;
@@ -1752,5 +1764,6 @@ static s16 spell_scale(s8 kind)
         return 0x180;
     if (kind > 1)
         return 352;
+
     return 16;
 }

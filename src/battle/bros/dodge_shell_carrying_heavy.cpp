@@ -33,12 +33,10 @@ static u32 carry_shell_heavy_mario_start(Actor *self)
     self->part->damageScale = stats->jumpScale;
 
     s32 wait = rand_below(5, mt19937_next()) + 7;
-
     if (wait != 0)
     {
         sprite_set_action(self, HERO_WIND_UP, SPRITE_MARIO, 0);
         self->sprite->endMode = ANIM_LOOP;
-
         self->work[WORK_SWING_WAIT] = wait;
         self->state = carry_shell_heavy_mario_wind_up;
     }
@@ -48,7 +46,6 @@ static u32 carry_shell_heavy_mario_start(Actor *self)
     }
 
     self->start_jump(40 * ONE_PIXEL, 88);
-
     return 1;
 }
 
@@ -63,12 +60,10 @@ static u32 carry_shell_heavy_luigi_start(Actor *self)
     self->part->damageScale = stats->jumpScale;
 
     s32 wait = rand_below(11, mt19937_next()) + 5;
-
     if (wait != 0)
     {
         sprite_set_action(self, HERO_WIND_UP, SPRITE_LUIGI, 0);
         self->sprite->endMode = ANIM_LOOP;
-
         self->work[WORK_SWING_WAIT] = wait;
         self->state = carry_shell_heavy_luigi_wind_up;
     }
@@ -78,7 +73,6 @@ static u32 carry_shell_heavy_luigi_start(Actor *self)
     }
 
     self->start_jump(40 * ONE_PIXEL, 72);
-
     return 1;
 }
 
@@ -88,8 +82,8 @@ u32 carry_shell_heavy_start(Actor *self)
         carry_shell_heavy_mario_start(self);
     else if (self->part->id == PART_ID_LUIGI)
         carry_shell_heavy_luigi_start(self);
-    self->onEnd = actor_end_attack;
 
+    self->onEnd = actor_end_attack;
     return 1;
 }
 
@@ -108,7 +102,6 @@ static void carry_shell_heavy_mario_take_off(Actor *self)
     self->dhStep = -88;
     sprite_set_action(self, HERO_JUMP, SPRITE_MARIO, 0);
     self->sprite->endMode = ANIM_HOLD_LAST;
-
     self->state = carry_shell_heavy_mario_rise;
 }
 
@@ -120,11 +113,11 @@ static void carry_shell_heavy_mario_rise(Actor *self)
     if (self->dh <= 0)
     {
         self->state = carry_shell_heavy_mario_fall;
+
         if (!dodge_jump_try_float(self))
         {
             sprite_set_action(self, HERO_FALL, SPRITE_MARIO, 0);
             self->sprite->endMode = ANIM_HOLD_LAST;
-
             self->contact = CONTACT_JUMP;
         }
     }
@@ -134,13 +127,13 @@ static void carry_shell_heavy_mario_fall(Actor *self)
 {
     self->dh += self->dhStep;
     self->pos.z = self->baseZ + self->dh;
+
     if (self->pos.z <= self->part->homeZ)
     {
         self->contact = CONTACT_BODY;
         self->pos.z = self->part->homeZ;
         sprite_set_action(self, HERO_LAND, SPRITE_MARIO, 0);
         self->sprite->endMode = ANIM_HOLD_LAST;
-
         self->state = carry_shell_heavy_mario_land;
     }
 }
@@ -169,7 +162,6 @@ static void carry_shell_heavy_luigi_take_off(Actor *self)
     self->dhStep = -72;
     sprite_set_action(self, HERO_JUMP, SPRITE_LUIGI, 0);
     self->sprite->endMode = ANIM_HOLD_LAST;
-
     self->state = carry_shell_heavy_luigi_rise;
 }
 
@@ -181,11 +173,11 @@ static void carry_shell_heavy_luigi_rise(Actor *self)
     if (self->dh <= 0)
     {
         self->state = carry_shell_heavy_luigi_fall;
+
         if (!dodge_jump_try_float(self))
         {
             sprite_set_action(self, HERO_FALL, SPRITE_LUIGI, 0);
             self->sprite->endMode = ANIM_HOLD_LAST;
-
             self->contact = CONTACT_JUMP;
         }
     }
@@ -195,13 +187,13 @@ static void carry_shell_heavy_luigi_fall(Actor *self)
 {
     self->dh += self->dhStep;
     self->pos.z = self->baseZ + self->dh;
+
     if (self->pos.z <= self->part->homeZ)
     {
         self->contact = CONTACT_BODY;
         self->pos.z = self->part->homeZ;
         sprite_set_action(self, HERO_LAND, SPRITE_LUIGI, 0);
         self->sprite->endMode = ANIM_HOLD_LAST;
-
         self->state = carry_shell_heavy_luigi_land;
     }
 }

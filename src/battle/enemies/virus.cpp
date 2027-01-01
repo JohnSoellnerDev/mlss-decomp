@@ -91,7 +91,6 @@ static void virus_infect_approach(Actor *obj)
         obj->targetX = obj->target->part->homeX + 56 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
@@ -110,11 +109,9 @@ static void virus_infect_arrive(Actor *obj)
     {
         sound_stop_song(SE_ENEMY_SCURRY);
         sprite_set_action(obj, VIRUS_STEPS, SAME_SPRITE, 0);
-
         obj->targetX = obj->target->part->homeX + 22 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
@@ -124,7 +121,6 @@ static void virus_infect_arrive(Actor *obj)
         obj->handlers[CONTACT_BODY] = virus_ignore_touch;
         obj->handlers[CONTACT_HAMMER] = virus_hit_by_hammer;
         obj->timer = (mt19937_next() & 3) + 1;
-
         obj->state = virus_infect_step;
     }
 }
@@ -145,7 +141,6 @@ static void virus_infect_step(Actor *obj)
             obj->targetZ = obj->work[AIM_HERO];
             obj->targetX = obj->target->part->homeX;
             obj->targetY = obj->target->part->homeY;
-
             obj->dx = obj->baseX / ONE_PIXEL;
             obj->dy = obj->baseY / ONE_PIXEL;
             obj->dh = obj->baseZ / ONE_PIXEL;
@@ -163,7 +158,6 @@ static void virus_infect_step(Actor *obj)
             obj->work[ARC_DX] = toTargetX;
             obj->work[ARC_DY] = toTargetY;
             obj->timer = 0;
-
             obj->state = virus_infect_enter;
         }
         else
@@ -171,12 +165,10 @@ static void virus_infect_step(Actor *obj)
             obj->targetX = obj->target->part->homeX + 38 * ONE_PIXEL + (mt19937_next() & 0x1D) * ONE_PIXEL;
             obj->targetY = obj->target->part->homeY;
             obj->targetZ = obj->baseZ;
-
             obj->arrived = 1;
             obj->motionSpeed = 0x200;
             obj->motionStart = 0;
             start_motion(obj);
-
             obj->state = virus_infect_step_back;
         }
     }
@@ -193,10 +185,8 @@ static void virus_infect_enter(Actor *obj)
 
     obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
     obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
-
     fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
     obj->pos.z = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + 48 * ONE_PIXEL + obj->dh * ONE_PIXEL;
-
     obj->timer++;
 
     if (obj->timer >= obj->work[ARC_FRAMES] / 2 && obj->pos.z <= 16 * ONE_PIXEL)
@@ -216,6 +206,7 @@ static void virus_infect_enter(Actor *obj)
                 if (poisoned == 0)
                 {
                     ActorPart *part = obj->part;
+
                     child = actor_spawn(part, SPRITE_BLUE_VIRUS_ON_MARIO, targetPart->homeX / ONE_PIXEL,
                                         targetPart->homeY / ONE_PIXEL, targetPart->homeZ / ONE_PIXEL,
                                         obj->sprite->flipX, 1);
@@ -224,6 +215,7 @@ static void virus_infect_enter(Actor *obj)
                 else
                 {
                     ActorPart *part = obj->part;
+
                     child = actor_spawn(part, SPRITE_BLUE_VIRUS_ON_MARIO + POISONED_HERO,
                                         targetPart->homeX / ONE_PIXEL, targetPart->homeY / ONE_PIXEL,
                                         targetPart->homeZ / ONE_PIXEL, obj->sprite->flipX, 1);
@@ -236,6 +228,7 @@ static void virus_infect_enter(Actor *obj)
                 if (poisoned == 0)
                 {
                     ActorPart *part = obj->part;
+
                     child = actor_spawn(part, SPRITE_BLUE_VIRUS_ON_LUIGI, targetPart->homeX / ONE_PIXEL,
                                         targetPart->homeY / ONE_PIXEL, targetPart->homeZ / ONE_PIXEL,
                                         obj->sprite->flipX, 1);
@@ -244,6 +237,7 @@ static void virus_infect_enter(Actor *obj)
                 else
                 {
                     ActorPart *part = obj->part;
+
                     child = actor_spawn(part, SPRITE_BLUE_VIRUS_ON_LUIGI + POISONED_HERO,
                                         targetPart->homeX / ONE_PIXEL, targetPart->homeY / ONE_PIXEL,
                                         targetPart->homeZ / ONE_PIXEL, obj->sprite->flipX, 1);
@@ -251,6 +245,7 @@ static void virus_infect_enter(Actor *obj)
 
                 virus_spawn_sparks(obj, child, EFFECT_BLUE_VIRUS_ON_LUIGI);
             }
+
             break;
 
         case VIRUS_RED:
@@ -259,6 +254,7 @@ static void virus_infect_enter(Actor *obj)
                 if (poisoned == 0)
                 {
                     ActorPart *part = obj->part;
+
                     child = actor_spawn(part, SPRITE_RED_VIRUS_ON_MARIO, targetPart->homeX / ONE_PIXEL,
                                         targetPart->homeY / ONE_PIXEL, targetPart->homeZ / ONE_PIXEL,
                                         obj->sprite->flipX, 1);
@@ -267,6 +263,7 @@ static void virus_infect_enter(Actor *obj)
                 else
                 {
                     ActorPart *part = obj->part;
+
                     child = actor_spawn(part, SPRITE_RED_VIRUS_ON_MARIO + POISONED_HERO,
                                         targetPart->homeX / ONE_PIXEL, targetPart->homeY / ONE_PIXEL,
                                         targetPart->homeZ / ONE_PIXEL, obj->sprite->flipX, 1);
@@ -279,6 +276,7 @@ static void virus_infect_enter(Actor *obj)
                 if (poisoned == 0)
                 {
                     ActorPart *part = obj->part;
+
                     child = actor_spawn(part, SPRITE_RED_VIRUS_ON_LUIGI, targetPart->homeX / ONE_PIXEL,
                                         targetPart->homeY / ONE_PIXEL, targetPart->homeZ / ONE_PIXEL,
                                         obj->sprite->flipX, 1);
@@ -287,6 +285,7 @@ static void virus_infect_enter(Actor *obj)
                 else
                 {
                     ActorPart *part = obj->part;
+
                     child = actor_spawn(part, SPRITE_RED_VIRUS_ON_LUIGI + POISONED_HERO,
                                         targetPart->homeX / ONE_PIXEL, targetPart->homeY / ONE_PIXEL,
                                         targetPart->homeZ / ONE_PIXEL, obj->sprite->flipX, 1);
@@ -294,6 +293,7 @@ static void virus_infect_enter(Actor *obj)
 
                 virus_spawn_sparks(obj, child, EFFECT_RED_VIRUS_ON_LUIGI);
             }
+
             break;
 
         case VIRUS_YELLOW:
@@ -302,6 +302,7 @@ static void virus_infect_enter(Actor *obj)
                 if (poisoned == 0)
                 {
                     ActorPart *part = obj->part;
+
                     child = actor_spawn(part, SPRITE_YELLOW_VIRUS_ON_MARIO, targetPart->homeX / ONE_PIXEL,
                                         targetPart->homeY / ONE_PIXEL, targetPart->homeZ / ONE_PIXEL,
                                         obj->sprite->flipX, 1);
@@ -310,6 +311,7 @@ static void virus_infect_enter(Actor *obj)
                 else
                 {
                     ActorPart *part = obj->part;
+
                     child = actor_spawn(part, SPRITE_YELLOW_VIRUS_ON_MARIO + POISONED_HERO,
                                         targetPart->homeX / ONE_PIXEL, targetPart->homeY / ONE_PIXEL,
                                         targetPart->homeZ / ONE_PIXEL, obj->sprite->flipX, 1);
@@ -322,6 +324,7 @@ static void virus_infect_enter(Actor *obj)
                 if (poisoned == 0)
                 {
                     ActorPart *part = obj->part;
+
                     child = actor_spawn(part, SPRITE_YELLOW_VIRUS_ON_LUIGI, targetPart->homeX / ONE_PIXEL,
                                         targetPart->homeY / ONE_PIXEL, targetPart->homeZ / ONE_PIXEL,
                                         obj->sprite->flipX, 1);
@@ -330,6 +333,7 @@ static void virus_infect_enter(Actor *obj)
                 else
                 {
                     ActorPart *part = obj->part;
+
                     child = actor_spawn(part, SPRITE_YELLOW_VIRUS_ON_LUIGI + POISONED_HERO,
                                         targetPart->homeX / ONE_PIXEL, targetPart->homeY / ONE_PIXEL,
                                         targetPart->homeZ / ONE_PIXEL, obj->sprite->flipX, 1);
@@ -337,6 +341,7 @@ static void virus_infect_enter(Actor *obj)
 
                 virus_spawn_sparks(obj, child, EFFECT_YELLOW_VIRUS_ON_LUIGI);
             }
+
             break;
 
         default:
@@ -345,13 +350,12 @@ static void virus_infect_enter(Actor *obj)
 
         obj->child = child;
         child->shadow = 1;
-
         child->hitOnce = obj->hitOnce;
         child->skipHurt = obj->skipHurt;
+
         child->onEnd = actor_end_attack;
         child->attack = obj->attack;
         child->target = obj->target;
-
         child->drawGroup = obj->drawGroup;
         child->timer = 30;
         child->state = virus_effect_wait;
@@ -370,7 +374,6 @@ static void virus_infect_fly_back(Actor *obj)
 
     obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
     obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
-
     fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
     obj->pos.z = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + 48 * ONE_PIXEL + obj->dh * ONE_PIXEL;
 
@@ -391,7 +394,6 @@ u32 blue_virus_infect(Actor *obj)
         obj->work[AIM_HERO] = PARTY_LUIGI;
 
     obj->state = virus_infect_start;
-
     return 1;
 }
 
@@ -405,7 +407,6 @@ u32 red_virus_infect(Actor *obj)
         obj->work[AIM_HERO] = PARTY_LUIGI;
 
     obj->state = virus_infect_start;
-
     return 1;
 }
 
@@ -419,7 +420,6 @@ u32 yellow_virus_infect(Actor *obj)
         obj->work[AIM_HERO] = PARTY_LUIGI;
 
     obj->state = virus_infect_start;
-
     return 1;
 }
 
@@ -439,12 +439,10 @@ static void virus_infect_step_back(Actor *obj)
         obj->targetX = obj->target->part->homeX + 22 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
-
         obj->state = virus_infect_step;
     }
 }
@@ -461,9 +459,9 @@ static void virus_infect_leave(Actor *obj)
         sprite_show(obj->sprite);
         sprite_show(obj->target->sprite);
         sprite_set_action(obj, VIRUS_LEAPS_BACK, SAME_SPRITE, 0);
+
         obj->timer--;
         enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
-
         obj->state = virus_infect_fly_back;
     }
 }
@@ -485,7 +483,6 @@ static s32 virus_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
     obj->motionLeft = 0;
     obj->targetX = 20; /* frames */
     obj->state = virus_hit_wait;
-
     return CONTACT_PARRIED;
 }
 

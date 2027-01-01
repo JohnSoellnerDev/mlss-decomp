@@ -115,11 +115,11 @@ void sprite_routines_init(u8 mask)
                                          (clearSize = oam_nodes_clear_arm_end - oam_nodes_clear_arm),
                                      "ANMA");
     CpuCopy32(oam_nodes_sort_arm, gSortOamNodes, sortSize);
+
     gWriteOamNodes = (void *)((u32)gSortOamNodes + sortSize);
     CpuCopy32(oam_nodes_write_arm, gWriteOamNodes, writeSize);
     gClearOamNodes = (void *)((u32)gWriteOamNodes + writeSize);
     CpuCopy32(oam_nodes_clear_arm, gClearOamNodes, clearSize);
-
     CpuFill32(0, gDrawPartsRoutines, PART_FORMAT_COUNT * 4);
 
     for (i = 0; i < PART_FORMAT_COUNT; i++)
@@ -188,8 +188,8 @@ void sprite_set_anim(Sprite *sprite, u32 id, s32 frame, SpriteCallback callback,
     sprite->colors256 = set[SET_MAX_PARTS] >> 7;
     sprite->maxParts = (set[SET_MAX_PARTS] & 0x7F) + 1;
     sprite->animCount = set[SET_ANIM_COUNT];
-    anim = set + (set[SET_ANIMS + id * 2] | (set[SET_ANIMS + id * 2 + 1] << 8));
 
+    anim = set + (set[SET_ANIMS + id * 2] | (set[SET_ANIMS + id * 2 + 1] << 8));
     sprite->hold = 0;
     sprite->endMode = ANIM_LOOP;
     sprite->callback = callback;
@@ -201,6 +201,7 @@ void sprite_set_anim(Sprite *sprite, u32 id, s32 frame, SpriteCallback callback,
         sprite->animDone = 0;
         sprite->hidden = 1;
         sprite->animSpeed = 16;
+
         if (sprite->tileMap != NULL && *sprite->tileMap != TILE_MAP_FILLED)
             sprite_make_tile_map(sprite->tileMap, set);
 
@@ -212,8 +213,8 @@ void sprite_set_anim(Sprite *sprite, u32 id, s32 frame, SpriteCallback callback,
             s32 rest;
 
             size = sprite->tileCount * 32;
-            used = read_packed_length(sprite->packedTiles);
 
+            used = read_packed_length(sprite->packedTiles);
             rest = size - used;
             if (rest > 0)
             {
@@ -293,10 +294,10 @@ void sprite_make_tile_map(u8 *out, u8 *set)
 
     table = set - (set[SET_CELLS] | (set[SET_CELLS + 1] << 8));
     stride = (set[SET_MAX_PARTS] & 0x7F) + 1;
-
     cellCount = table[0];
     runs = new (0, "TINF", 0) TileRun[TILE_RUNS_MAX];
     *out++ = TILE_MAP_FILLED;
+
     for (cell = 0; cell < cellCount; cell++)
     {
         parts = table + (table[1 + cell * 2] | (table[2 + cell * 2] << 8));
@@ -335,6 +336,7 @@ void sprite_make_tile_map(u8 *out, u8 *set)
                 tile = data->tile + ((data->attr2High & 3) << 8);
                 break;
             }
+
             case 1:
             {
                 const PartFormat1 *data = (const PartFormat1 *)parts;
@@ -342,6 +344,7 @@ void sprite_make_tile_map(u8 *out, u8 *set)
                 tile = data->tile + ((data->flags & 1) << 8);
                 break;
             }
+
             case 3:
             {
                 const PartFormat2 *data = (const PartFormat2 *)parts;
@@ -349,6 +352,7 @@ void sprite_make_tile_map(u8 *out, u8 *set)
                 tile = data->tile + ((data->flags & 1) << 8);
                 break;
             }
+
             case 4:
             {
                 const PartFormat4 *data = (const PartFormat4 *)parts;
@@ -356,6 +360,7 @@ void sprite_make_tile_map(u8 *out, u8 *set)
                 tile = data->tile & 0x7F;
                 break;
             }
+
             case 2:
             case 5:
             {
@@ -406,13 +411,14 @@ void sprite_step_anim(Sprite *sprite)
         anim = sprite->animData;
         frameCount = sprite->frameCount;
         time = sprite->animTime;
+
         left = sprite->frameTime;
         frame = sprite->frame;
         cell = sprite->cell;
         step = sprite->animSpeed;
         step = abs(step);
-
         time += step;
+
         left -= step;
         while (left <= 0)
         {
@@ -476,7 +482,6 @@ void sprite_step_anim(Sprite *sprite)
     }
 
     const SpriteCallback cb = sprite->callback;
-
     if (cb != NULL && (sprite->callAlways || (sprite->animDone && !sprite->hidden)))
         cb(sprite, sprite->callbackArg);
 }
@@ -525,6 +530,7 @@ OamNode *sprite_draw(Sprite *sprite, OamNode *node, u8 *drawn)
         {
             if (*sprite->tileMap != TILE_MAP_FILLED)
                 return node;
+
             sprite->vramSize = 0;
         }
         else
@@ -557,6 +563,7 @@ OamNode *sprite_draw(Sprite *sprite, OamNode *node, u8 *drawn)
                     s32 bit = 0;
                     s32 mask = sprite->palMask;
                     u32 j;
+
                     for (j = 0; j < sprite->paletteCount; j++)
                     {
                         while (!(mask & 1))
@@ -602,6 +609,7 @@ OamNode *sprite_draw(Sprite *sprite, OamNode *node, u8 *drawn)
                         scale = DIV(0x100 * 256 * 256, sprite->scaleX * value);
                         if (sprite->flipX)
                             scale = -scale;
+
                         partAffine.sx = scale;
                         value = cur[AFFINE_SCALE_Y] | (cur[AFFINE_SCALE_Y + 1] << 8);
                         scale = DIV(0x100 * 256 * 256, sprite->scaleY * value);
@@ -620,12 +628,14 @@ OamNode *sprite_draw(Sprite *sprite, OamNode *node, u8 *drawn)
                         /* Writes an affine matrix to OAM, stretched like the sprite. */
                         s16 shrink;
                         obj_affine_set(&partAffine, oam, 1, 8);
+
                         shrink = sprite->stretchX;
                         if (shrink != 0x100)
                         {
                             oam[0] = DIV(oam[0] << 8, shrink);
                             oam[8] = DIV(oam[8] << 8, shrink);
                         }
+
                         shrink = sprite->stretchY;
                         if (shrink != 0x100)
                         {
@@ -651,6 +661,7 @@ OamNode *sprite_draw(Sprite *sprite, OamNode *node, u8 *drawn)
             format = *cur++;
             parts = cur;
             *(s32 *)slots = -1; /* NO_MATRIX for all four */
+
             sprite->oamNodes = node;
             node = gDrawPartsRoutines[format](node, sprite, &parts, count, tiles, slots, slot, drawn);
             cur = parts;
@@ -673,24 +684,28 @@ OamNode *sprite_draw(Sprite *sprite, OamNode *node, u8 *drawn)
                         scale = DIV(0x100 * 256, scale);
                     if ((i & 1) == 1)
                         scale = -scale;
+
                     spriteAffine.sx = scale;
                     scale = sprite->scaleY;
                     if (scale != 0x100)
                         scale = DIV(0x100 * 256, scale);
                     if (i & 2)
                         scale = -scale;
+
                     spriteAffine.sy = scale;
                     spriteAffine.theta = sprite->rotation;
 
                     /* Writes an affine matrix to OAM, stretched like the sprite. */
                     s16 shrink;
                     obj_affine_set(&spriteAffine, oam, 1, 8);
+
                     shrink = sprite->stretchX;
                     if (shrink != 0x100)
                     {
                         oam[0] = DIV(oam[0] << 8, shrink);
                         oam[8] = DIV(oam[8] << 8, shrink);
                     }
+
                     shrink = sprite->stretchY;
                     if (shrink != 0x100)
                     {
@@ -800,7 +815,6 @@ OamNode *draw_parts_format0(OamNode *node, Sprite *obj, void **cells, s32 count,
     priorities[3] = obj->prio3;
 
     part = *cells;
-
     for (i = 0; i < count; i++, part++)
     {
         partMode = part->attr0High & 3;
@@ -855,7 +869,6 @@ OamNode *draw_parts_format0(OamNode *node, Sprite *obj, void **cells, s32 count,
 
         /* Turns a part's offset around the origin of its sprite. */
         s16 turn = obj->rotation;
-
         if (turn != 0)
         {
             s32 halfW = w / 2;
@@ -863,7 +876,6 @@ OamNode *draw_parts_format0(OamNode *node, Sprite *obj, void **cells, s32 count,
             u8 step = turn >> 8;
             s32 centerX = dx + halfW;
             s32 centerY = dy + halfH;
-
             dx = (centerX * gCosineTable[step] + centerY * gSineTable[step]) / SINE_ONE - halfW;
             dy = (-centerX * gSineTable[step] + centerY * gCosineTable[step]) / SINE_ONE - halfH;
         }
@@ -890,7 +902,6 @@ OamNode *draw_parts_format0(OamNode *node, Sprite *obj, void **cells, s32 count,
 
         dx += obj->x;
         dy += obj->y;
-
         if (dx >= -w && dx <= SCREEN_WIDTH - 1 && dy >= -h && dy <= SCREEN_HEIGHT - 1)
         {
             s32 prioBits;
@@ -903,7 +914,6 @@ OamNode *draw_parts_format0(OamNode *node, Sprite *obj, void **cells, s32 count,
             if (affine != AFFINE_OFF && partMode == AFFINE_OFF)
             {
                 mirror = ((part->attr1High >> 4) & 3) ^ (obj->flipX | (obj->flipY << 1));
-
                 if (matrices[mirror] == NO_MATRIX)
                 {
                     matrices[mirror] = nextMatrix;
@@ -914,6 +924,7 @@ OamNode *draw_parts_format0(OamNode *node, Sprite *obj, void **cells, s32 count,
 
             node->attr3 = 0;
             oam = node;
+
             if (obj->objMode != 0)
                 attr0 = obj->objMode << 10;
             else
@@ -991,7 +1002,6 @@ OamNode *draw_parts_format1(OamNode *node, Sprite *obj, void **cells, s32 count,
         mode = obj->stretchX != obj->scaleX || obj->stretchY != obj->scaleY;
 
     part = *cells;
-
     for (i = 0; i < count; i++, part++)
     {
         partMode = (part->flags >> 2) & 3;
@@ -1041,7 +1051,6 @@ OamNode *draw_parts_format1(OamNode *node, Sprite *obj, void **cells, s32 count,
 
         /* Turns a part's offset around the origin of its sprite. */
         s16 turn = obj->rotation;
-
         if (turn != 0)
         {
             s32 halfW = w / 2;
@@ -1049,7 +1058,6 @@ OamNode *draw_parts_format1(OamNode *node, Sprite *obj, void **cells, s32 count,
             u8 step = turn >> 8;
             s32 centerX = dx + halfW;
             s32 centerY = dy + halfH;
-
             dx = (centerX * gCosineTable[step] + centerY * gSineTable[step]) / SINE_ONE - halfW;
             dy = (-centerX * gSineTable[step] + centerY * gCosineTable[step]) / SINE_ONE - halfH;
         }
@@ -1076,7 +1084,6 @@ OamNode *draw_parts_format1(OamNode *node, Sprite *obj, void **cells, s32 count,
 
         dx += obj->x;
         dy += obj->y;
-
         if (dx >= -w && dx <= SCREEN_WIDTH - 1 && dy >= -h && dy <= SCREEN_HEIGHT - 1)
         {
             OamNode *oam;
@@ -1092,7 +1099,6 @@ OamNode *draw_parts_format1(OamNode *node, Sprite *obj, void **cells, s32 count,
             if (affine != AFFINE_OFF && partMode == AFFINE_OFF)
             {
                 mirror = ((part->form >> 2) & 3) ^ (obj->flipX | (obj->flipY << 1));
-
                 if (matrices[mirror] == NO_MATRIX)
                 {
                     matrices[mirror] = nextMatrix;
@@ -1178,8 +1184,8 @@ OamNode *draw_parts_format2(OamNode *node, Sprite *obj, void **cells, s32 count,
     }
 
     prio = obj->prio0 << 10;
-    part = *cells;
 
+    part = *cells;
     for (i = 0; i < count; i++, part++)
     {
         flags = part->flags;
@@ -1215,7 +1221,6 @@ OamNode *draw_parts_format2(OamNode *node, Sprite *obj, void **cells, s32 count,
 
         /* Turns a part's offset around the origin of its sprite. */
         s16 turn = obj->rotation;
-
         if (turn != 0)
         {
             s32 halfW = w / 2;
@@ -1223,7 +1228,6 @@ OamNode *draw_parts_format2(OamNode *node, Sprite *obj, void **cells, s32 count,
             u8 step = turn >> 8;
             s32 centerX = dx + halfW;
             s32 centerY = dy + halfH;
-
             dx = (centerX * gCosineTable[step] + centerY * gSineTable[step]) / SINE_ONE - halfW;
             dy = (-centerX * gSineTable[step] + centerY * gCosineTable[step]) / SINE_ONE - halfH;
         }
@@ -1250,7 +1254,6 @@ OamNode *draw_parts_format2(OamNode *node, Sprite *obj, void **cells, s32 count,
 
         dx += obj->x;
         dy += obj->y;
-
         if (dx >= -w && dx <= SCREEN_WIDTH - 1 && dy >= -h && dy <= SCREEN_HEIGHT - 1)
         {
             OamNode *oam;
@@ -1263,7 +1266,6 @@ OamNode *draw_parts_format2(OamNode *node, Sprite *obj, void **cells, s32 count,
                 u8 form = flags >> 2;
 
                 mirror = (form & 3) ^ (obj->flipX | (obj->flipY << 1));
-
                 if (matrices[mirror] == NO_MATRIX)
                 {
                     matrices[mirror] = nextMatrix;
@@ -1328,6 +1330,7 @@ OamNode *draw_parts_format3(OamNode *node, Sprite *obj, void **cells, s32 count,
     s32 mask;
 
     palette = 0;
+
     mask = obj->palMask;
     while (!(mask & 1))
     {
@@ -1350,7 +1353,6 @@ OamNode *draw_parts_format3(OamNode *node, Sprite *obj, void **cells, s32 count,
     }
 
     part = *cells;
-
     for (i = 0; i < count; i++, part++)
     {
         flags = part->flags;
@@ -1386,7 +1388,6 @@ OamNode *draw_parts_format3(OamNode *node, Sprite *obj, void **cells, s32 count,
 
         /* Turns a part's offset around the origin of its sprite. */
         s16 turn = obj->rotation;
-
         if (turn != 0)
         {
             s32 halfW = w / 2;
@@ -1394,7 +1395,6 @@ OamNode *draw_parts_format3(OamNode *node, Sprite *obj, void **cells, s32 count,
             u8 step = turn >> 8;
             s32 centerX = dx + halfW;
             s32 centerY = dy + halfH;
-
             dx = (centerX * gCosineTable[step] + centerY * gSineTable[step]) / SINE_ONE - halfW;
             dy = (-centerX * gSineTable[step] + centerY * gCosineTable[step]) / SINE_ONE - halfH;
         }
@@ -1421,7 +1421,6 @@ OamNode *draw_parts_format3(OamNode *node, Sprite *obj, void **cells, s32 count,
 
         dx += obj->x;
         dy += obj->y;
-
         if (dx >= -w && dx <= SCREEN_WIDTH - 1 && dy >= -h && dy <= SCREEN_HEIGHT - 1)
         {
             OamNode *oam;
@@ -1439,7 +1438,6 @@ OamNode *draw_parts_format3(OamNode *node, Sprite *obj, void **cells, s32 count,
                 u8 form = flags >> 2;
 
                 mirror = (form & 3) ^ (obj->flipX | (obj->flipY << 1));
-
                 if (matrices[mirror] == NO_MATRIX)
                 {
                     matrices[mirror] = nextMatrix;
@@ -1503,6 +1501,7 @@ OamNode *draw_parts_format4(OamNode *node, Sprite *obj, void **cells, s32 count,
     s32 mask;
 
     palette = 0;
+
     mask = obj->palMask;
     while (!(mask & 1))
     {
@@ -1525,9 +1524,9 @@ OamNode *draw_parts_format4(OamNode *node, Sprite *obj, void **cells, s32 count,
     }
 
     prio = obj->prio0 << 10;
-
     part = *cells;
     offsetSign = 0x20;
+
     for (i = 0; i < count; i++, part++)
     {
         x = part->x;
@@ -1571,7 +1570,6 @@ OamNode *draw_parts_format4(OamNode *node, Sprite *obj, void **cells, s32 count,
 
         /* Turns a part's offset around the origin of its sprite. */
         s16 turn = obj->rotation;
-
         if (turn != 0)
         {
             s32 halfW = w / 2;
@@ -1579,7 +1577,6 @@ OamNode *draw_parts_format4(OamNode *node, Sprite *obj, void **cells, s32 count,
             u8 step = turn >> 8;
             s32 centerX = dx + halfW;
             s32 centerY = dy + halfH;
-
             dx = (centerX * gCosineTable[step] + centerY * gSineTable[step]) / SINE_ONE - halfW;
             dy = (-centerX * gSineTable[step] + centerY * gCosineTable[step]) / SINE_ONE - halfH;
         }
@@ -1606,7 +1603,6 @@ OamNode *draw_parts_format4(OamNode *node, Sprite *obj, void **cells, s32 count,
 
         dx += obj->x;
         dy += obj->y;
-
         if (dx >= -w && dx <= SCREEN_WIDTH - 1 && dy >= -h && dy <= SCREEN_HEIGHT - 1)
         {
             OamNode *oam;
@@ -1672,6 +1668,7 @@ OamNode *draw_parts_format5(OamNode *node, Sprite *obj, void **cells, s32 count,
     s32 mask;
 
     palette = 0;
+
     mask = obj->palMask;
     while (!(mask & 1))
     {
@@ -1694,9 +1691,9 @@ OamNode *draw_parts_format5(OamNode *node, Sprite *obj, void **cells, s32 count,
     }
 
     prio = obj->prio0 << 10;
-
     part = *cells;
     offsetSign = 0x20;
+
     for (i = 0; i < count; i++, part++)
     {
         x = part->x;
@@ -1740,7 +1737,6 @@ OamNode *draw_parts_format5(OamNode *node, Sprite *obj, void **cells, s32 count,
 
         /* Turns a part's offset around the origin of its sprite. */
         s16 turn = obj->rotation;
-
         if (turn != 0)
         {
             s32 halfW = w / 2;
@@ -1748,7 +1744,6 @@ OamNode *draw_parts_format5(OamNode *node, Sprite *obj, void **cells, s32 count,
             u8 step = turn >> 8;
             s32 centerX = dx + halfW;
             s32 centerY = dy + halfH;
-
             dx = (centerX * gCosineTable[step] + centerY * gSineTable[step]) / SINE_ONE - halfW;
             dy = (-centerX * gSineTable[step] + centerY * gCosineTable[step]) / SINE_ONE - halfH;
         }
@@ -1775,7 +1770,6 @@ OamNode *draw_parts_format5(OamNode *node, Sprite *obj, void **cells, s32 count,
 
         dx += obj->x;
         dy += obj->y;
-
         if (dx >= -w && dx <= SCREEN_WIDTH - 1 && dy >= -h && dy <= SCREEN_HEIGHT - 1)
         {
             OamNode *oam;
@@ -1848,7 +1842,6 @@ void oam_nodes_clear(OamNode *first, s32 nodeCount)
 {
     nodeCount--;
     first->key = 0;
-
     for (first++; nodeCount != 0; nodeCount--, first++)
         first->attr3 = OAM_NODE_UNUSED;
 }
@@ -1868,18 +1861,20 @@ void oam_nodes_sort(OamNode *list, OamNode *stop)
     {
         left = node->prev;
         lastMoved = NULL;
+
         leftKey = left->key;
         key = node->key;
-
         while (leftKey > key)
         {
             before = left->prev;
             after = node->next;
             before->next = node;
             after->prev = left;
+
             node->prev = before;
             left->prev = node;
             left->next = after;
+
             node->next = left;
             lastMoved = left;
             left = node->prev;

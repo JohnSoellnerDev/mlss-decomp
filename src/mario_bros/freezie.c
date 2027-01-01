@@ -38,6 +38,7 @@ void mb_freezie_shatter(struct MbActor *actor)
     actor->vx = 0;
     actor->vy = 0;
     actor->state = FREEZIE_BURST;
+
     m4a_song_start(SONG_FREEZIE_BURST);
     actor->work.freezie->player =
         mb_bumped_floor_player((actor->x >> 8) + actor->boxX, (actor->y >> 8) + actor->boxY + actor->boxH);
@@ -72,8 +73,8 @@ void mb_freezie_land(struct MbActor *actor)
     u8 cell;
 
     y += 15 << 8;
-    x = (x >> 8) + 8;
 
+    x = (x >> 8) + 8;
     cell = gMb.game->tileKindAt(x, y >> 8);
     if (cell >= CELL_BACKGROUND && cell <= CELL_BACKGROUND_LAST)
     {
@@ -149,7 +150,6 @@ void mb_freezie_setup(struct MbActor *actor)
     mb_freezie_set_speed(actor);
     actor->vy = 0;
     mb_enemy_set_spawn_pos(actor);
-
     actor->boxX = 8;
     actor->boxY = 8;
     actor->boxW = 8;
@@ -164,13 +164,13 @@ void mb_freezie_setup(struct MbActor *actor)
 
     if (!actor->work.freezie)
         actor->work.freezie = mb_heap_alloc(&gMb.heap, sizeof(struct MbFreezieWork));
+
     actor->work.freezie->player = NO_PLAYER;
     actor->tauntState = FREEZIE_TAUNT;
     actor->kickedState = FREEZIE_GONE;
     actor->onBump = mb_freezie_on_bump;
     actor->onPow = mb_freezie_on_pow;
     actor->onLastOne = mb_actor_no_step;
-
     actor->state++;
 }
 
@@ -222,6 +222,7 @@ void mb_freezie_walk(struct MbActor *actor)
         else
         {
             actor->edgeTimer--;
+
             if (actor->edgeTimer == 0)
             {
                 actor->untouchable = false;
@@ -308,7 +309,6 @@ void mb_freezie_enter_pipe(struct MbActor *actor)
             mb_enemy_set_spawn_pos(actor);
             mb_freezie_set_speed(actor);
             actor->vy = 0;
-
             actor->state = FREEZIE_WAIT_PIPE;
         }
         else
@@ -331,6 +331,7 @@ void mb_freezie_burst(struct MbActor *actor)
         vy += ENEMY_GRAVITY;
         if (vy > 0)
             vy = 0;
+
         y += vy;
         actor->y = y;
         actor->vy = vy;
@@ -340,6 +341,7 @@ void mb_freezie_burst(struct MbActor *actor)
     if (frameTimer >= gFreezieBurstFrames[frame - 3])
     {
         frameTimer = 0;
+
         frame++;
         if (frame > 8)
         {
@@ -380,10 +382,12 @@ void mb_freezie_stop(struct MbActor *actor)
     actor->y = y;
     actor->vy = vy;
     mb_freezie_land(actor);
+
     if (actor->state == FREEZIE_BURST)
         return;
 
     actor->timer--;
+
     if (actor->timer == 0)
     {
         actor->frame = 4;
@@ -438,6 +442,7 @@ void mb_freezie_freeze_floor(struct MbActor *actor)
             if (index != NO_ACTOR)
             {
                 bump = gMb.actors[index];
+
                 left = ((left - CELL_BUMP_LEFT) & ~1) + CELL_BUMP_LEFT + 1;
                 if (left == CELL_BUMP_MIDDLE + 1)
                     bump->work.bump->cell = CELL_ICE + (timer / 2 & 1);
@@ -471,6 +476,7 @@ void mb_freezie_freeze_floor(struct MbActor *actor)
             if (index != NO_ACTOR)
             {
                 bump = gMb.actors[index];
+
                 right = ((right - CELL_BUMP_LEFT) & ~1) + CELL_BUMP_LEFT + 1;
                 if (right == CELL_BUMP_MIDDLE + 1)
                     bump->work.bump->cell = CELL_ICE + 1 - (timer / 2 & 1);
@@ -557,8 +563,8 @@ void mb_freezie_freeze_floor(struct MbActor *actor)
         bit = 1 << floor;
         frozen = field->frozenFloors;
         frozen |= bit;
-
         field->frozenFloors = frozen;
+
         if ((field->frozenFloors & ALL_FLOORS_FROZEN) != ALL_FLOORS_FROZEN)
         {
             actor->untouchable = true;
@@ -577,6 +583,7 @@ void mb_freezie_freeze_floor(struct MbActor *actor)
 void mb_freezie_taunt(struct MbActor *actor)
 {
     actor->timer--;
+
     if (actor->timer == 0)
     {
         actor->goesRight = actor->hFlip ^= 1;
@@ -665,7 +672,6 @@ void mb_freezie_draw(struct MbActor *actor)
             oam->vFlip = actor->vFlip;
             oam->hFlip = actor->hFlip;
             oam->matrixNum = 0;
-
             oam->tile = part->tile;
             oam->palette = actor->palette;
             oam->priority = actor->priority;

@@ -87,12 +87,13 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
     tile0 = map[idx];
     tile1 = map[idx + 1];
     chars = BG_TILES((bgcnt >> 2) & 3, 0);
+
     objTiles = OBJ_TILES(0);
     MEM_COPY(chars + TILEMAP_TILE(tile0) * TILE_SIZE_4BPP, objTiles + slot * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     MEM_COPY(chars + TILEMAP_TILE(tile1) * TILE_SIZE_4BPP, objTiles + (slot + 1) * TILE_SIZE_4BPP,
              TILE_SIZE_4BPP);
-
     pal = tile0 >> 12;
+
     for (i = 0; i < 16; i++)
     {
         if (gObjPaletteOwners[i] == pal)
@@ -105,17 +106,17 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
 
     gActiveObjList->palSlots[i] = PAL_SLOT_LENT;
     palette_brighten(OBJ_PALETTE(i), BG_PALETTE(pal));
-
     gSys.objPalDirty |= 1 << i;
+
     gObjPaletteOwners[i] = pal;
 found:
-
     oam = gActiveObjList->oamCur;
     oam->attr0 = OAM_Y(y) | OAM_WIDE;
     oam->attr1 = OAM_X(x) | ((tile0 & (TILEMAP_HFLIP | TILEMAP_VFLIP)) << 2);
     oam->attr2 = (slot & 0x3FF) | OAM_PALETTE(i) | OAM_PRIORITY(2);
     oam->key = 0x8FFFFFFF;
     oam->attr3 = 0;
+
     gActiveObjList->oamUsed += 2;
     gActiveObjList->oamCur = oam->next;
 }
@@ -139,7 +140,6 @@ u8 *tile_shape_routines_load(u8 *buf)
     CpuCopy16(src, dst, size);
     gTileShapeRoutines = dst;
     gTileRectFill = dst + (tile_rect_fill - tile_shape_routines);
-
     return dst + size;
 }
 
@@ -162,7 +162,6 @@ u8 *tile_rect_fill_load(u8 *buf)
     size = tile_shape_routines_end - src;
     CpuCopy16(src, dst, size);
     gTileRectFill = dst;
-
     return dst + size;
 }
 
@@ -201,8 +200,8 @@ skip_run:
         drawn += len;
         goto skip_run;
     }
-    goto skip_row;
 
+    goto skip_row;
 next_row:
     row++;
     if (row >= end)
@@ -211,6 +210,7 @@ next_row:
 draw_row:
     line = dst + (row & 7) + pitch * (row & ~7);
     x = x0;
+
 draw_run:
     len = *data++;
     if (len != RLE_ROW_END)
@@ -225,6 +225,7 @@ draw_run:
         drawn += len;
         goto draw_run;
     }
+
     goto next_row;
 }
 
@@ -272,9 +273,11 @@ void battle_fill_palettes(void)
     fillValue = 0;
     if (obj != NULL)
         fillValue = obj->fadeColour;
+
     gMemFill(fillValue, BG_PALETTE(0), BG_PLTT_SIZE);
     fillValue |= fillValue << 16;
     gMemFill(fillValue, BG_PALETTE(0), PLTT_SIZE);
+
     gSys.bgPalDirty = ALL_PALETTES;
     gSys.objPalDirty = -1;
     gSys.palMask = -1;
@@ -316,6 +319,7 @@ bool battle_fade_running(void)
 {
     if (gWorld->fader->fade_state() != PALETTE_FADE_NONE)
         return true;
+
     return false;
 }
 

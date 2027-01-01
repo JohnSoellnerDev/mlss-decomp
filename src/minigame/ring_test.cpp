@@ -29,6 +29,7 @@ RingTestObj::RingTestObj(const RingTestObjInit *init, s32 gravity)
     this->gravity = gravity;
     this->init = *init;
     sprite = NULL;
+
     pos.x = prev.x = this->init.x * ONE_PIXEL;
     pos.y = prev.y = this->init.y * ONE_PIXEL;
     speedX = 0;
@@ -134,6 +135,7 @@ bool RingTest::in_view(RingTestObj *child)
         return false;
     if (child->pos.y > camera.y + SCREEN_HEIGHT * ONE_PIXEL)
         return false;
+
     return true;
 }
 
@@ -145,7 +147,6 @@ void RingTest::load_bg()
     gRamDecompressRoutine(packed, tiles);
     CpuFastCopy(tiles, BG_TILES(0, 0), 2 * BG_CHAR_SIZE);
     delete[] tiles;
-
     CpuFastCopy(gCartPalette, BG_PALETTE(0), BG_PLTT_SIZE);
     BG_PALETTE(0)[0] = RGB(16, 12, 0); /* backdrop colour */
 
@@ -166,7 +167,6 @@ RingTest::RingTest(u8 prio, const char *tag) : Task(prio, tag)
     camera.y = 0;
     unused = 0;
     unused2 = 0;
-
     REG_BUF_BLDCNT = BLDCNT_TGT1_BG_ALL | BLDCNT_TGT1_OBJ | BLDCNT_EFFECT_DARKEN;
     REG_BUF_BLDY = 31;
 }
@@ -187,7 +187,6 @@ void RingTestDrawTask::run()
     sprites_draw();
     gSortOamNodes(gObjLists.oamNodes, gObjLists.oamNodes + (OAM_NODE_COUNT - 1));
     oam = gWriteOamNodes(gObjLists.oamNodes, oam);
-
     gSys.oamCur = oam;
 }
 
@@ -197,7 +196,6 @@ void RingTest::run()
     if (gSys.keys[0].pressed & SELECT_BUTTON)
     {
         delete this;
-
         return;
     }
 

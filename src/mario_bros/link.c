@@ -89,6 +89,7 @@ u32 mb_link_recv_data_check(u16 *data)
     {
         gMbLink.recvFrameCounter[i][1] = gMbLink.recvFrameCounter[i][0];
         gMbLink.recvFrameCounter[i][0] = gMbLink.checkRecv[i]->frameCounter;
+
         if ((u8)(gMbLink.recvFrameCounter[i][0] - gMbLink.recvFrameCounter[i][1]) == 1)
         {
             for (j = 0; j < LINK_WORD_COUNT; j++)
@@ -109,6 +110,7 @@ void mb_link_intr(void)
     u16 i;
 
     *(u64 *)words = SIO_MULTI_RECV_ALL;
+
     for (i = 0; i < LINK_PLAYERS_MAX; i++)
     {
         if (gMbLink.recvCount[i] == -1)
@@ -218,7 +220,6 @@ void mb_link_handshake_intr(void)
     *(u64 *)words = SIO_MULTI_RECV_ALL;
     for (i = 0; i < LINK_PLAYERS_MAX; i++)
         gMbPartnerWords[i] = words[i];
-
     if (id == 0)
         return;
 
@@ -231,6 +232,7 @@ void mb_link_handshake_intr(void)
 
     if (gMbLinkState == LINK_STATE_JOINED && (gMbPartnerWords[0] & 0xFFFE) == LINK_WORD_MODE)
         gMbLinkState = LINK_STATE_MODE;
+
     switch (gMbLinkState)
     {
     case LINK_STATE_CHILD:
@@ -276,6 +278,7 @@ void mb_link_handshake_intr(void)
             gMbLinkState++;
         else
             gMbLinkState = LINK_STATE_CHILD;
+
         break;
 
     case LINK_STATE_JOINED:

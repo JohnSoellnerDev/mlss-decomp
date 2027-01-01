@@ -117,6 +117,7 @@ static void chain_pull(ChainLink *prev, ChainLink *cur)
     dx = prev->x - cur->x;
     dy = prev->y - cur->y;
     dz = prev->z - cur->z;
+
     dist = dx * dx + dy * dy + dz * dz;
     restLen = cur->len;
     if (restLen * restLen < dist)
@@ -126,6 +127,7 @@ static void chain_pull(ChainLink *prev, ChainLink *cur)
         dx = dx * dist / (256 * 256);
         dy = dy * dist / (256 * 256);
         dz = dz * dist / (256 * 256);
+
         cur->vx += dx;
         cur->vy += dy;
         cur->vz += dz;
@@ -195,6 +197,7 @@ SpinMesh *spin_mesh_build(SpinMesh *list, SpinMesh *parent, MeshTri *tris, s32 c
     MeshFace *faces;
 
     vertCount = 0;
+
     for (i = 0; i < count; i++)
     {
         vertCount = mesh_add_vertex(verts, tris[i].v[0], vertCount);
@@ -211,7 +214,6 @@ SpinMesh *spin_mesh_build(SpinMesh *list, SpinMesh *parent, MeshTri *tris, s32 c
     mesh->x = 0;
     mesh->y = 0;
     mesh->z = 0;
-
     mesh->angleX = 0;
     mesh->angleY = 0;
     mesh->angleZ = 0;
@@ -275,29 +277,35 @@ OamNode *spin_mesh_emit_oam(SpinMesh *mesh, OamNode *oam, s32 n)
             s32 *pa = &pos.y;
             s32 *pb = &pos.z;
             u8 a = ancestor->angleX / 256;
+
             if (a != 0)
             {
                 s32 a0 = *pa;
+
                 *pa = (a0 * (gCosineTable[a & 0xFF] / 64) - gSineTable[a & 0xFF] / 64 * *pb) / 256;
                 *pb = (*pb * (gCosineTable[a & 0xFF] / 64) + gSineTable[a & 0xFF] / 64 * a0) / 256;
             }
 
             pa = &pos.z;
             pb = &pos.x;
+
             a = ancestor->angleY / 256;
             if (a != 0)
             {
                 s32 a0 = *pa;
+
                 *pa = (a0 * (gCosineTable[a & 0xFF] / 64) - gSineTable[a & 0xFF] / 64 * *pb) / 256;
                 *pb = (*pb * (gCosineTable[a & 0xFF] / 64) + gSineTable[a & 0xFF] / 64 * a0) / 256;
             }
 
             pa = &pos.x;
             pb = &pos.y;
+
             a = ancestor->angleZ / 256;
             if (a != 0)
             {
                 s32 a0 = *pa;
+
                 *pa = (a0 * (gCosineTable[a & 0xFF] / 64) - gSineTable[a & 0xFF] / 64 * *pb) / 256;
                 *pb = (*pb * (gCosineTable[a & 0xFF] / 64) + gSineTable[a & 0xFF] / 64 * a0) / 256;
             }
@@ -313,40 +321,48 @@ OamNode *spin_mesh_emit_oam(SpinMesh *mesh, OamNode *oam, s32 n)
             continue;
 
         verts = mesh->verts;
+
         i = mesh->vertexCount;
         while (i-- > 0)
         {
             MeshVertex *v = &verts[i];
 
             v->pos = *v->src;
+
             for (ancestor = mesh; ancestor != NULL; ancestor = ancestor->parent)
             {
                 s32 *pa = &v->pos.y;
                 s32 *pb = &v->pos.z;
                 u8 a = ancestor->angleX / 256;
+
                 if (a != 0)
                 {
                     s32 a0 = *pa;
+
                     *pa = (a0 * (gCosineTable[a & 0xFF] / 64) - gSineTable[a & 0xFF] / 64 * *pb) / 256;
                     *pb = (*pb * (gCosineTable[a & 0xFF] / 64) + gSineTable[a & 0xFF] / 64 * a0) / 256;
                 }
 
                 pa = &v->pos.z;
                 pb = &v->pos.x;
+
                 a = ancestor->angleY / 256;
                 if (a != 0)
                 {
                     s32 a0 = *pa;
+
                     *pa = (a0 * (gCosineTable[a & 0xFF] / 64) - gSineTable[a & 0xFF] / 64 * *pb) / 256;
                     *pb = (*pb * (gCosineTable[a & 0xFF] / 64) + gSineTable[a & 0xFF] / 64 * a0) / 256;
                 }
 
                 pa = &v->pos.x;
                 pb = &v->pos.y;
+
                 a = ancestor->angleZ / 256;
                 if (a != 0)
                 {
                     s32 a0 = *pa;
+
                     *pa = (a0 * (gCosineTable[a & 0xFF] / 64) - gSineTable[a & 0xFF] / 64 * *pb) / 256;
                     *pb = (*pb * (gCosineTable[a & 0xFF] / 64) + gSineTable[a & 0xFF] / 64 * a0) / 256;
                 }
@@ -354,9 +370,9 @@ OamNode *spin_mesh_emit_oam(SpinMesh *mesh, OamNode *oam, s32 n)
         }
 
         count = mesh->faceCount;
-
         i = count;
         face = (MeshFace *)&verts[mesh->vertexCount] + count;
+
         while (i-- > 0)
         {
             Vec3 *a;
@@ -409,7 +425,6 @@ OamNode *spin_mesh_emit_oam(SpinMesh *mesh, OamNode *oam, s32 n)
                 continue;
 
             sizeInDepth = face->half * pos.z / 16;
-
             pa = DIV(sizeInDepth * acY, area);
             if (pa > S16_MAX)
                 continue;
@@ -435,7 +450,6 @@ OamNode *spin_mesh_emit_oam(SpinMesh *mesh, OamNode *oam, s32 n)
                 continue;
 
             OamAffineParams *affine = &gSys.affine[gSys.oamBank][n];
-
             affine->pa = pa;
             affine->pb = pb;
             affine->pc = pc;
@@ -563,6 +577,7 @@ static s32 light_obj_palette_for_shade(const u16 *pal, s32 shade)
             u32 color = pal[n];
             u32 redBlue = color & RGB_RED_AND_BLUE;
             u32 green = color & RGB_GREEN;
+
             dst[n] = (((redBlue * factor + addRB) >> 5) & RGB_RED_AND_BLUE) |
                      (((green * factor + addG) >> 5) & RGB_GREEN);
         }
@@ -609,8 +624,8 @@ SpinMesh *spin_mesh_remove(SpinMesh *head, SpinMesh *key)
     }
 
     spin_mesh_mark_children(head, key);
-
     prev = NULL;
+
     for (node = head; node != NULL; node = next)
     {
         next = node->next;

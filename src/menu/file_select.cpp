@@ -105,14 +105,12 @@ FileSelect::FileSelect(u8 prio, const char *tag, u16 flags) : Task(prio, tag)
 
     fadeColor = flags;
     keys = &gSys.keys[1];
-
     savedKeyDelay = gSys.keys[1].delay;
     savedKeyInterval = keys->interval;
     keys->delay = 10;
     keys->interval = 8;
 
     drawTask = new (0, "TLD", 0) FileSelectDrawTask(8, "TLD");
-
     fader = this->fader = new (0, "FADE", 1) PaletteFader(8, "FADE", 8);
     drawTask->parent = this;
     fader->parent = this;
@@ -135,7 +133,6 @@ FileSelect::~FileSelect()
     gSys.cpuCopy = 0;
 
     delete script;
-
     sprites_free();
     delete[] textMap;
     delete fader;
@@ -158,20 +155,18 @@ void FileSelect::run()
         choice = 0;
         noFreeSlotTimer = 0;
         action = SAVE_ACTION_NONE;
+
         timer = 0;
         redraw = 0;
         step = 0;
-
         slotsUsed = save->slotsUsed;
         load_infos();
 
         textMap = new (1, "MMSB", 1) u16[BG_MAP_SIZE / 2];
-
         state = FILE_SELECT_UNPACK_TILES;
         break;
 
     case FILE_SELECT_UNPACK_TILES:
-
         gUnpackTask = NULL;
         gSys.palMask = 0;
         packed = menu_gfx_get(MENU_GFX_SAVE_SPRITES, NULL);
@@ -199,12 +194,11 @@ void FileSelect::run()
         make_sprites();
         if (step == 0)
             state = FILE_SELECT_LOAD_BG;
+
         break;
 
     case FILE_SELECT_LOAD_BG:
-
         vramEnd = 0;
-
         REG_BUF_BG0VOFS = 0;
         REG_BUF_BG0HOFS = 0;
         REG_BUF_BG1HOFS = 0;
@@ -218,6 +212,7 @@ void FileSelect::run()
         bgSize = unpack_to(packed, BG_VRAM + vramEnd, 0);
         packed = menu_gfx_get(MENU_GFX_SAVE_BG_LANG + gSys.lang, NULL);
         unpack_to(packed, BG_VRAM + vramEnd + MENU_LANG_TILES, 0);
+
         vramEnd += bgSize;
         if (MOD(vramEnd, BG_MAP_SIZE) != 0)
             vramEnd = DIV(vramEnd, BG_MAP_SIZE) * BG_MAP_SIZE + BG_MAP_SIZE;
@@ -226,7 +221,6 @@ void FileSelect::run()
         break;
 
     case FILE_SELECT_LOAD_MAPS:
-
         packed = menu_gfx_get(MENU_GFX_SAVE_FRAME_MAP, NULL);
         frameMap = vramEnd;
         gMemFill(0, BG_VRAM + vramEnd, BG_MAP_SIZE);
@@ -252,12 +246,10 @@ void FileSelect::run()
             vramEnd = DIV(vramEnd, BG_MAP_SIZE) * BG_MAP_SIZE + BG_MAP_SIZE;
 
         fill_tile_rect((u16 *)(slotMapArea113 + VRAM), 168, 64, 5, 7, 0, 0);
-
         state = FILE_SELECT_SET_DISPLAY;
         break;
 
     case FILE_SELECT_SET_DISPLAY:
-
         if (gSys.gbPlayer == 0)
             packed = menu_gfx_get(MENU_GFX_SAVE_PALETTES, &bgSize);
         else
@@ -317,12 +309,14 @@ void FileSelect::run()
     case FILE_SELECT_FADE_IN:
         if (fading != 1)
             fade_in();
+
         state = FILE_SELECT_WAIT_FADE_IN;
         break;
 
     case FILE_SELECT_WAIT_FADE_IN:
         if (is_fading())
             break;
+
         state = FILE_SELECT_CHOOSE;
         break;
 
@@ -345,6 +339,7 @@ void FileSelect::run()
             state = FILE_SELECT_WRITE;
         else if (result == 2)
             state = FILE_SELECT_FADE_OUT;
+
         break;
 
     case FILE_SELECT_WRITE:
@@ -405,7 +400,6 @@ void FileSelect::run()
 
                 redraw = SAVE_REDRAW_TEXT;
                 load_infos();
-
                 REG_BUF_BG2CNT = ((slotMap >> 11) & 0x1F) << 8 | BGCNT_PRIORITY(2);
                 dispcnt = DISPLAY_SLOT_MAP;
                 REG_BUF_DISPCNT = DISPLAY_SLOT_MAP;
@@ -445,19 +439,16 @@ void FileSelect::run()
                         heroSprites[freeSlots[choice - 1] * 2 + i] =
                             sprite_new(5, SPRITE_MISSING_BRO, 1, -1, -1, -1, -1);
                         sprite_set_anim(heroSprites[freeSlots[choice - 1] * 2 + i], i, -1, NULL, 0);
-
                         sprite_turn_on(heroSprites[freeSlots[choice - 1] * 2 + i]);
                         heroSprites[freeSlots[choice - 1] * 2 + i]->x = 188 - i * 40;
                         heroSprites[freeSlots[choice - 1] * 2 + i]->y = HERO_SPRITE_Y_HIDDEN;
                     }
 
                     heroSprites[freeSlots[choice - 1] * 2 + i]->depth = MENU_SPRITE_DEPTH;
-
                     heroSprites[freeSlots[choice - 1] * 2 + i]->prio0 = 3;
                     heroSprites[freeSlots[choice - 1] * 2 + i]->prio1 = 3;
                     heroSprites[freeSlots[choice - 1] * 2 + i]->prio2 = 3;
                     heroSprites[freeSlots[choice - 1] * 2 + i]->prio3 = 3;
-
                     heroSprites[freeSlots[choice - 1] * 2 + i]->affineSlot = 0;
                     heroSprites[freeSlots[choice - 1] * 2 + i]->callAlways = 0;
                     heroSprites[freeSlots[choice - 1] * 2 + i]->unpackNow = 0;
@@ -471,7 +462,6 @@ void FileSelect::run()
                 sprite_turn_on(cursor);
                 cursor->x = slot * 32 + 32;
                 cursor->y = 22;
-
                 redraw = SAVE_REDRAW_TEXT;
                 load_infos();
 
@@ -504,6 +494,7 @@ void FileSelect::run()
             {
                 timer |= TIMER_WRITES;
                 gSaveSlotCtl.bits.slot = freeSlots[choice - 1];
+
                 CpuCopy16(&save->slots[slot].data, &save->slots[freeSlots[choice - 1]].data,
                           sizeof(SaveData));
                 save_slot_update(SAVE_SLOT_REFRESH);
@@ -513,6 +504,7 @@ void FileSelect::run()
 
             gSys.soundOn = 0;
         }
+
         break;
 
     case FILE_SELECT_FAILED:
@@ -552,7 +544,6 @@ void FileSelect::run()
         break;
 
     case FILE_SELECT_CLOSE:
-
         if (is_fading())
             break;
 
@@ -561,6 +552,7 @@ void FileSelect::run()
         gMemFill(0, textMap, BG_MAP_SIZE);
         BG_PALETTE(0)[0] = 0;
         gSys.bgPalDirty = 1;
+
         keys->delay = savedKeyDelay;
         keys->interval = savedKeyInterval;
         text_system_close();
@@ -674,7 +666,6 @@ u8 FileSelect::input()
                         choice = 0;
                         cursor->x = 34;
                         cursor->y = (row - 1) * 12 + 40;
-
                         redraw = SAVE_REDRAW_TEXT;
                     }
                 }
@@ -699,7 +690,6 @@ u8 FileSelect::input()
                         choice = 0;
                         cursor->x = 34;
                         cursor->y = (row - 1) * 12 + 40;
-
                         redraw = SAVE_REDRAW_TEXT;
                     }
                 }
@@ -738,6 +728,7 @@ u8 FileSelect::input()
                         choice = 1;
                         cursor->x = freeSlots[rowVal - 2] * 32 + 32;
                         cursor->y = 22;
+
                         /* [0] */
                     }
 
@@ -750,7 +741,6 @@ u8 FileSelect::input()
                     choice = SAVE_ASK_ERASE;
                     cursor->x = 46;
                     cursor->y = 96;
-
                     break;
 
                 case SAVE_ROW_BACK - 1:
@@ -845,6 +835,7 @@ u8 FileSelect::input()
 
                 if (--slot < 0)
                     slot = 2;
+
                 if (((slotsUsed >> slot) & 1) != 0)
                 {
                     heroSprites[slot * 2]->y = HERO_SPRITE_Y;
@@ -853,7 +844,6 @@ u8 FileSelect::input()
 
                 cursor->x = slot * 32 + 32;
                 cursor->y = 22;
-
                 step = 1;
             }
             else if (choice != 0)
@@ -862,6 +852,7 @@ u8 FileSelect::input()
                     play_sound(SE_MENU_MOVE, -1);
                 if (--choice <= 0)
                     choice = freeCount;
+
                 cursor->x = freeSlots[choice - 1] * 32 + 32;
                 cursor->y = 22;
             }
@@ -880,6 +871,7 @@ u8 FileSelect::input()
 
                 if (++slot > 2)
                     slot = 0;
+
                 if (((slotsUsed >> slot) & 1) != 0)
                 {
                     for (i = 0; i < 2; i++)
@@ -891,7 +883,6 @@ u8 FileSelect::input()
 
                 cursor->x = slot * 32 + 32;
                 cursor->y = 22;
-
                 step = 1;
             }
             else if (choice != 0)
@@ -900,6 +891,7 @@ u8 FileSelect::input()
                     play_sound(SE_MENU_MOVE, -1);
                 if (++choice >= freeCount + 1)
                     choice = 1;
+
                 cursor->x = freeSlots[choice - 1] * 32 + 32;
                 cursor->y = 22;
             }
@@ -972,18 +964,15 @@ void FileSelect::make_sprites()
         sprite_turn_on(cursor);
         cursor->x = slot * 32 + 32;
         cursor->y = 22;
-
         cursor->depth = MENU_SPRITE_DEPTH;
 
         cursor->prio0 = 0;
         cursor->prio1 = 0;
         cursor->prio2 = 0;
         cursor->prio3 = 0;
-
         cursor->affineSlot = 0;
         cursor->callAlways = 0;
         cursor->unpackNow = 0;
-
         step = 1;
     }
     else if (step == 1)
@@ -991,11 +980,9 @@ void FileSelect::make_sprites()
         cover[timer] = sprite_new(5, SPRITE_SAVE_MENU, 0, -1, -1, -1, -1);
         sprite_set_anim(cover[timer], SAVE_ANIM_COVER + 1 + timer, -1, NULL, 0);
         sprite_turn_on(cover[timer]);
-
         cover[timer]->x = coverX[timer];
         cover[timer]->y = coverY[timer];
         cover[timer]->depth = MENU_SPRITE_DEPTH;
-
         cover[timer]->prio0 = 1;
         cover[timer]->prio1 = 1;
         cover[timer]->prio2 = 1;
@@ -1004,7 +991,6 @@ void FileSelect::make_sprites()
         cover[timer]->affineSlot = 0;
         cover[timer]->callAlways = 0;
         cover[timer]->unpackNow = 0;
-
         cover[timer]->hold = 1;
         cover[timer]->endMode = ANIM_HOLD_LAST;
 
@@ -1025,13 +1011,11 @@ void FileSelect::make_sprites()
                     sprite_set_anim(heroSprites[i * 2 + k], infos[i].sprites[k].anim, -1, NULL, 0);
                     sprite_set_anim(heroSprites[i * 2 + k], infos[i].sprites[k].anim,
                                     infos[i].sprites[k].frame, NULL, 0);
-
                     sprite_turn_on(heroSprites[i * 2 + k]);
 
                     heroSprites[i * 2 + k]->x = 188 - k * 40;
                     heroSprites[i * 2 + k]->y = (i != 0) ? HERO_SPRITE_Y_HIDDEN : HERO_SPRITE_Y;
                     heroSprites[i * 2 + k]->depth = MENU_SPRITE_DEPTH;
-
                     heroSprites[i * 2 + k]->prio0 = 3;
                     heroSprites[i * 2 + k]->prio1 = 3;
                     heroSprites[i * 2 + k]->prio2 = 3;
@@ -1040,7 +1024,6 @@ void FileSelect::make_sprites()
                     heroSprites[i * 2 + k]->affineSlot = 0;
                     heroSprites[i * 2 + k]->callAlways = 0;
                     heroSprites[i * 2 + k]->unpackNow = 0;
-
                     heroSprites[i * 2 + k]->hold = 1;
                     heroSprites[i * 2 + k]->endMode = ANIM_HOLD_LAST;
                 }
@@ -1051,9 +1034,7 @@ void FileSelect::make_sprites()
                         obj_palettes_load(5, PALETTES_MENU_BROS, 0, 0, 0, &palMask, -1);
                         heroSprites[i * 2 + k] = sprite_new(5, SPRITE_MISSING_BRO, 1, -1, -1, -1, -1);
                         sprite_set_anim(heroSprites[i * 2 + k], k, -1, NULL, 0);
-
                         sprite_turn_on(heroSprites[i * 2 + k]);
-
                         heroSprites[i * 2 + k]->x = 188 - k * 40;
                         heroSprites[i * 2 + k]->y = (i != 0) ? HERO_SPRITE_Y_HIDDEN : HERO_SPRITE_Y;
                         heroSprites[i * 2 + k]->depth = MENU_SPRITE_DEPTH;
@@ -1062,7 +1043,6 @@ void FileSelect::make_sprites()
                         heroSprites[i * 2 + k]->prio1 = 3;
                         heroSprites[i * 2 + k]->prio2 = 3;
                         heroSprites[i * 2 + k]->prio3 = 3;
-
                         heroSprites[i * 2 + k]->affineSlot = 0;
                         heroSprites[i * 2 + k]->callAlways = 0;
                         heroSprites[i * 2 + k]->unpackNow = 0;
@@ -1095,6 +1075,7 @@ u16 *FileSelect::draw_tabs(u16 *oam)
 
     oam = draw_coins_and_time(oam, infos[slot].hours, infos[slot].minutes, infos[slot].coins);
     oam = draw_file_portraits(oam, infos[slot].sprites[0].otherFace, infos[slot].sprites[1].otherFace);
+
     for (i = 0; i < 3; i++)
     {
         y = 8;
@@ -1135,10 +1116,10 @@ void FileSelect::draw_texts()
     {
         texts = gFileSelectTexts[gSys.lang];
         gMemFill(0, boxTiles, TEXT_BOX_SIZE);
+
         if (action >= SAVE_ACTION_COPY)
         {
             idx = ((action & mode) << 2) + SAVE_TEXT_COPYING; /* or SAVE_TEXT_ERASING */
-
             text_printer_setup(&boxPrinter, boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 5, 4);
             text_set_string(&boxPrinter, 0, 4, texts->text[idx]);
 
@@ -1150,8 +1131,8 @@ void FileSelect::draw_texts()
         {
             text_printer_setup(&boxPrinter, boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 9, 4);
             text_set_string(&boxPrinter, 0, 4, texts->text[SAVE_TEXT_NO_FREE_SLOT]);
-
             u32 i;
+
             for (i = 0; texts->text[SAVE_TEXT_NO_FREE_SLOT][i] != 0 ||
                         texts->text[SAVE_TEXT_NO_FREE_SLOT][i - 1] == TEXT_COMMAND;
                  i++)
@@ -1179,8 +1160,8 @@ void FileSelect::draw_texts()
             {
                 text_printer_setup(&boxPrinter, boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 9, 4);
                 text_set_string(&boxPrinter, 0, 4, texts->text[SAVE_TEXT_ERASE_AGAIN]);
-
                 u32 i;
+
                 for (i = 0; texts->text[SAVE_TEXT_ERASE_AGAIN][i] != 0 ||
                             texts->text[SAVE_TEXT_ERASE_AGAIN][i - 1] == TEXT_COMMAND;
                      i++)
@@ -1193,8 +1174,8 @@ void FileSelect::draw_texts()
             {
                 text_printer_setup(&boxPrinter, boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 5, 4);
                 text_set_string(&boxPrinter, 0, 4, texts->text[SAVE_TEXT_ERASE]);
-
                 u32 i;
+
                 for (i = 0; texts->text[SAVE_TEXT_ERASE][i] != 0 ||
                             texts->text[SAVE_TEXT_ERASE][i - 1] == TEXT_COMMAND;
                      i++)
@@ -1207,8 +1188,8 @@ void FileSelect::draw_texts()
             {
                 text_printer_setup(&boxPrinter, boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 5, 4);
                 text_set_string(&boxPrinter, 0, 4, texts->text[SAVE_TEXT_COPY_TO]);
-
                 u32 i;
+
                 for (i = 0; texts->text[SAVE_TEXT_COPY_TO][i] != 0 ||
                             texts->text[SAVE_TEXT_COPY_TO][i - 1] == TEXT_COMMAND;
                      i++)
@@ -1232,6 +1213,7 @@ void FileSelect::draw_texts()
         dma_copy_or_queue(boxTiles, boxTiles - script->text->state->bufferOffset, TEXT_BOX_SIZE, 32,
                           DMA_NEXT_VBLANK);
         gMemFill(0, areaTiles, AREA_NAME_SIZE);
+
         if (infos[slot].area == NO_AREA)
         {
             SaveMenuTexts *menuTexts = gSaveMenuTexts[gSys.lang];
@@ -1266,7 +1248,6 @@ void FileSelect::draw_texts()
     {
         gMemFill(0, boxTiles, TEXT_BOX_SIZE);
         tileHeap->release(boxTiles - script->text->state->bufferOffset);
-
         gMemFill(0, areaTiles, AREA_NAME_SIZE);
         tileHeap->release(areaTiles - script->text->state->bufferOffset);
         gMemFill(0, textMap, BG_MAP_SIZE);
@@ -1339,7 +1320,6 @@ void FileSelectDrawTask::run()
     {
         if (menu->redraw != 0)
             menu->draw_texts();
-
         if (menu->slotsUsed & (1 << menu->slot))
             oam = menu->draw_levels(oam);
 
@@ -1347,7 +1327,6 @@ void FileSelectDrawTask::run()
         sprites_draw();
         gSortOamNodes(gObjLists.oamNodes, gObjLists.oamNodes + (OAM_NODE_COUNT - 1));
         oam = gWriteOamNodes(gObjLists.oamNodes, oam);
-
         oam = menu->draw_tabs(oam);
         gSys.oamCur = oam;
     }

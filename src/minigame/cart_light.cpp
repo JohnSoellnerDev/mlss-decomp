@@ -44,6 +44,7 @@ CartLight::~CartLight()
 {
     if (sprite != NULL)
         sprite_delete(sprite);
+
     delete[] rows;
 }
 
@@ -115,6 +116,7 @@ void CartLight::follow_mario(Vec2 *mario)
         wobblePhase += 12;
         if (wobblePhase >= 256)
             wobblePhase = 0;
+
         wobbleY = lastWobbleY = gCosineTable[wobblePhase & 0xFF] / 64 * 3;
         offset.x += wobbleX;
         offset.y += wobbleY;
@@ -145,6 +147,7 @@ void CartLight::build_rows(Vec2 *mario)
     if (flags & CART_LIGHT_ON)
     {
         radius = this->radius;
+
         for (line = 0; line < CART_LINES; line++)
         {
             if (line <= centerY - radius || line >= centerY + radius)
@@ -154,8 +157,8 @@ void CartLight::build_rows(Vec2 *mario)
             else
             {
                 dy = line - centerY;
-                halfWidth = gSqrt(radius * radius - dy * dy);
 
+                halfWidth = gSqrt(radius * radius - dy * dy);
                 left = centerX - halfWidth;
                 if (left <= 0)
                     left = 1;
@@ -191,6 +194,7 @@ void CartLight::set(Vec2 *centre, Vec2 *mario, s32 radius)
     offset = *mario;
     offset.x = centre->x - offset.x;
     offset.y = centre->y - offset.y;
+
     build_rows(mario);
     turn_on();
     allow_change(1);
@@ -211,6 +215,7 @@ u32 CartLight::hits(Vec2 *point, Vec2 *mario)
     radius = radius * 3 / 4;
     if (dist < radius)
         return 1;
+
     return 0;
 }
 

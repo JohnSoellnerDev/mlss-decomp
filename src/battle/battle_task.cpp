@@ -63,6 +63,7 @@ BattleTask::BattleTask(u32 prio, const char *tag, BattleParams *params) : Task(p
     if (params->background <= 0)
     {
         params->background = gBattles[params->battle].background;
+
         if (params->background <= 0)
         {
             background = gRoomBattleBackgrounds[((Room *)parent)->room];
@@ -83,7 +84,6 @@ BattleTask::~BattleTask()
     {
         hint_window_close();
         set_irq_callback(IRQ_SLOT_VBLANK, gWorld->frameHook);
-
         for (obj = gWorld->layers; obj != NULL; obj = obj->next)
             actor_release(obj);
 
@@ -126,6 +126,7 @@ static void battle_init(void)
     gWorld = heap_alloc_block(0, sizeof(World), "yBtl");
     gMemFill(0, gWorld, sizeof(World));
     gWorld->params = (BattleParams *)gWorkBuf;
+
     gWorkBuf = heap_alloc_block(1, sizeof(BattleWork), "yBtB");
     gMemFill(0, gWorkBuf, sizeof(BattleWork));
     gWorld->params->menu = NO_MENU;
@@ -135,6 +136,7 @@ static void battle_init(void)
         gWorld->slots[i] = &gWorkBuf->parts[i];
 
     gWorld->stateTask.fn = battle_setup_start;
+
     gBattleFrameFunc = battle_setup_frame;
     params = gWorld->params;
     gWorld->battle = params->battle;
@@ -169,6 +171,7 @@ static void battle_frame(void)
     if (gSys.palMask != 0 && gWorld->holdTimer != 0)
     {
         gWorld->holdTimer--;
+
         if (gWorld->holdTimer == 0)
             gSys.oamHold = 0;
         else if (gSys.oamHold)
@@ -227,6 +230,7 @@ static void battle_frame(void)
 
         /* stretched anew every frame */
         parts = gWorld->slots;
+
         for (i = 0; i < 8; i++)
         {
             if (parts[i] != NULL && parts[i]->body.sprite != NULL)

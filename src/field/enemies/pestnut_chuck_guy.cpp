@@ -71,7 +71,6 @@ static void pestnut_wait_hidden(Room *room, Enemy *enemy)
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
             enemy_load_packed_wander(enemy, 0);
-
             enemy->shadowKind = SHADOW_SMALL;
             enemy->followsFloor = 1;
             enemy->zOffset += 1;
@@ -104,8 +103,8 @@ static void pestnut_start_leave(Room *room, Enemy *enemy, EnemySteps *steps)
         sprite = enemy->sprite;
         offset = move;
         sprite->animSpeed = enemy->animSpeed = wander->animSpeed[offset];
-        enemy->moveSpeed = wander->speed[offset];
 
+        enemy->moveSpeed = wander->speed[offset];
         enemy->solidToBros = 1;
         enemy->touchable = 1;
         enemy->stoppedByBros = 1;
@@ -192,7 +191,6 @@ static void pestnut_wander(Room *room, Enemy *enemy)
             s16 box[BOX_SIZE];
 
             /* zone tiles to tile centres in pixels: left, right, bottom, top */
-
             box[BOX_LEFT] = zone->nextZone.left * 16 + 8;
             box[BOX_TOP] = zone->nextZone.top * 16 + 8;
             box[BOX_RIGHT] = zone->nextZone.right * 16 + 8;
@@ -234,8 +232,8 @@ static void pestnut_chase(Room *room, Enemy *enemy)
 
     if (!room->find_able_bro(&broIndex))
         broIndex = room->leader;
-    bro = *(room->entries + broIndex);
 
+    bro = *(room->entries + broIndex);
     dir = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
               ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
               : -1;
@@ -250,7 +248,6 @@ static void pestnut_chase(Room *room, Enemy *enemy)
         s16 box[BOX_SIZE];
 
         bro = *(room->entries + broIndex);
-
         box[BOX_LEFT] = sensor->nextZone.left * 16 + 8;
         box[BOX_TOP] = sensor->nextZone.top * 16 + 8;
         box[BOX_RIGHT] = sensor->nextZone.right * 16 + 8;
@@ -262,12 +259,12 @@ static void pestnut_chase(Room *room, Enemy *enemy)
             const s8 *edge = &params->attack.left;
 
             enemy->state = OBJ_STATE_TURN_WALK;
-
             box[BOX_LEFT] = *edge * 16;
             edge++;
             box[BOX_AHEAD] = *edge * 16;
             edge++;
             box[BOX_ABOVE] = *edge * 16;
+
             edge++;
             box[BOX_RIGHT] = *edge * 16;
             edge++;
@@ -307,8 +304,8 @@ static void pestnut_start_dash(Room *room, Enemy *enemy, EnemySteps *steps)
 
     if (!room->find_able_bro(&broIndex))
         broIndex = room->leader;
-    bro = *(room->entries + broIndex);
 
+    bro = *(room->entries + broIndex);
     enemy_start_straight_move(enemy, MOVE_ABSOLUTE, bro->posX, bro->posY);
     enemy_straight_move_step(enemy);
     enemy->ai.busy = 1;
@@ -322,7 +319,6 @@ void chuck_guy_start(Room *room, Enemy *enemy)
     FieldObj *body = enemy->body;
 
     enemy->startsWithBody = 1;
-
     enemy_load_wander_raw(enemy);
     enemy->ai.timer = 0;
     enemy->hidesBodyForBattle = 1;
@@ -350,12 +346,13 @@ static void chuck_guy_start_wander(Room *room, Enemy *enemy, EnemySteps *steps)
     u8 mood = rand_below(4, mt19937_next());
     FieldObj *bro = room->target_bro();
     u16 distance = *(wander->length + rand_below(2, mt19937_next()));
-
     enemy_wander_to(room, enemy, bro, distance, *(wander->speed + mood), wander->stepChance[0],
                     wander->stepChance[1], BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
+
     enemy->dir = (enemy->speedX | enemy->speedY) != 0
                      ? ((vector_angle(enemy->speedX, enemy->speedY) + 0x1000) >> 13) & 7
                      : -1;
+
     enemy->state = OBJ_STATE_TURN_WALK;
     enemy->sprite->endMode = ANIM_LOOP;
     enemy->sprite->animSpeed = *(wander->animSpeed + mood);
@@ -380,6 +377,7 @@ static void chuck_guy_wander(Room *room, Enemy *enemy, EnemySteps *steps)
             FieldObj *bro = *(room->entries + broIndex);
 
             enemy_load_box_oriented(box, enemy, BOX_IN_PARAMS | BOX_U8, SIGHT_BOX);
+
             if (obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
             {
                 ai->waitTimer = *(params->noticeTime + ai->index);
@@ -421,6 +419,7 @@ static void chuck_guy_notice_wait(Room *room, Enemy *enemy, EnemySteps *steps)
     else
     {
         enemy->ai.waitTimer--;
+
         if (enemy->ai.waitTimer == 0)
         {
             enemy->ai.index = rand_below(4, mt19937_next());
@@ -453,6 +452,7 @@ static void chuck_guy_start_throw(Room *room, Enemy *enemy, EnemySteps *steps)
 
     enemy->allowsActions = 0;
     body->place(enemy->posX, enemy->posY, (enemy->posZ + enemy->zOffset) + 24 * ONE_PIXEL, 1, 0);
+
     if (enemy_body_blocked(room, body, body->posX, body->posY, body->posZ + body->zOffset, 1, NULL))
     {
         chuck_guy_start_wander(room, enemy, steps);
@@ -528,6 +528,7 @@ static void chuck_guy_throw(Room *room, Enemy *enemy, EnemySteps *steps)
 
     sprite_set_anim(enemy->sprite, enemy->sprite->anim, 1, NULL, 0);
     enemy->state = OBJ_STATE_STILL;
+
     body->sprite->anim = enemy->sprite->anim + CHUCK_GUY_ANIM_SPEAR - CHUCK_GUY_ANIM_THROW;
     body->sprite->flipX = enemy->sprite->flipX;
     body->reload_anim();
@@ -582,11 +583,10 @@ static void chuck_guy_fly_body(Room *room, Enemy *enemy, EnemySteps *steps)
         enemy->allowsActions = 1;
         body->set_visible(0);
         body->set_active(0);
-
         ai->waitTimer = *(params->wait + ai->index);
+
         steps->now = enemy_wait;
         steps->afterWait = enemy_start_stroll;
-
         steps->next = chuck_guy_start_wander;
     }
 }

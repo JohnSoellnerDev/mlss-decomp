@@ -49,10 +49,9 @@ void TileRing::init_packed(const void *packedMap, s16 mapW, s16 mapH, s32 x, s32
 
     this->cursor.col = tileCol;
     this->cursor.row = tileRow;
-
     scan_surfaces();
-
     RingCursor cursor = this->cursor;
+
     for (row = 0; row < 32; row++)
     {
         for (col = 0; col < 32; col++)
@@ -84,8 +83,8 @@ void TileRing::init(u16 *srcMap, u16 mapW, u16 mapH, s32 x, s32 y, s32 vramDest,
 
     this->cursor.col = tileCol;
     this->cursor.row = tileRow;
-
     RingCursor cursor = this->cursor;
+
     for (row = 0; row < 32; row++)
     {
         for (col = 0; col < 32; col++)
@@ -112,6 +111,7 @@ void TileRing::scroll(u32 x, u32 y)
             s16 srcRow = tileRow % mapH;
 
             RingCursor cursor = this->cursor;
+
             cursor.col += 32;
 
             /* Copies a column of the map into the ring's column at the cursor */
@@ -134,6 +134,7 @@ void TileRing::scroll(u32 x, u32 y)
             s16 srcRow = tileRow % mapH;
 
             RingCursor cursor = this->cursor;
+
             cursor.col--;
 
             for (i = 0; i < 32; i++)
@@ -156,6 +157,7 @@ void TileRing::scroll(u32 x, u32 y)
             s16 srcRow = (tileRow + 32) % mapH;
 
             RingCursor cursor = this->cursor;
+
             cursor.row += 32;
 
             for (i = 0; i < 32; i++)
@@ -177,6 +179,7 @@ void TileRing::scroll(u32 x, u32 y)
             s16 srcRow = (tileRow - 1) % mapH;
 
             RingCursor cursor = this->cursor;
+
             cursor.row--;
 
             for (i = 0; i < 32; i++)
@@ -209,7 +212,6 @@ Surface TileRing::tile_surface(u16 tile, s32 row)
     case 0xC0 ... 0xC4:
         result.kind = SURFACE_SOLID;
         result.row = row;
-
         return result;
 
     case 0xCF:
@@ -220,7 +222,6 @@ Surface TileRing::tile_surface(u16 tile, s32 row)
             result.kind = SURFACE_SLOPE;
 
         result.row = row;
-
         return result;
 
     case 0xF1:
@@ -230,7 +231,6 @@ Surface TileRing::tile_surface(u16 tile, s32 row)
             result.kind = SURFACE_SLOPE2_A;
 
         result.row = row;
-
         return result;
 
     case 0xF2:
@@ -240,13 +240,11 @@ Surface TileRing::tile_surface(u16 tile, s32 row)
             result.kind = SURFACE_SLOPE2_B;
 
         result.row = row;
-
         return result;
     }
 
     result.kind = SURFACE_SOLID;
     result.row = TILEMAP_ROWS;
-
     return result;
 }
 
@@ -274,7 +272,6 @@ Surface TileRing::scan_column(u32 col)
         case 0x28C ... 0x28D:
             result.kind = SURFACE_SOLID;
             result.row = row;
-
             return result;
 
         case 0xCF:
@@ -287,7 +284,6 @@ Surface TileRing::scan_column(u32 col)
                 result.kind = SURFACE_SLOPE;
 
             result.row = row;
-
             return result;
 
         case 0xF1:
@@ -298,7 +294,6 @@ Surface TileRing::scan_column(u32 col)
                 result.kind = SURFACE_SLOPE2_A;
 
             result.row = row;
-
             return result;
 
         case 0xF2:
@@ -309,14 +304,12 @@ Surface TileRing::scan_column(u32 col)
                 result.kind = SURFACE_SLOPE2_B;
 
             result.row = row;
-
             return result;
         }
     }
 
     result.kind = SURFACE_SOLID;
     result.row = TILEMAP_ROWS;
-
     return result;
 }
 
@@ -421,22 +414,16 @@ s16 TileRing::ground_y(s32 pos)
     {
     case SURFACE_SOLID:
         return surface.row * 8;
-
     case SURFACE_SLOPE: /* 0 to 7 */
         return surface.row * 8 + x % 8;
-
     case SURFACE_SLOPE_FLIPPED: /* 8 to 1 */
         return surface.row * 8 + (8 - x % 8);
-
     case SURFACE_SLOPE2_B_FLIPPED: /* 8 to 5 */
         return surface.row * 8 + 8 - x % 8 / 2;
-
     case SURFACE_SLOPE2_A_FLIPPED: /* 4 to 1 */
         return surface.row * 8 + (4 - x % 8 / 2);
-
     case SURFACE_SLOPE2_A: /* 0 to 3 */
         return surface.row * 8 + x % 8 / 2;
-
     case SURFACE_SLOPE2_B: /* 4 to 7 */
         return surface.row * 8 + 4 + x % 8 / 2;
     }
@@ -458,22 +445,16 @@ s16 TileRing::ground_y_below(s32 xpos, s32 ypos)
     {
     case SURFACE_SOLID:
         return surface.row * 8;
-
     case SURFACE_SLOPE: /* 0 to 7 */
         return surface.row * 8 + x % 8;
-
     case SURFACE_SLOPE_FLIPPED: /* 8 to 1 */
         return surface.row * 8 + (8 - x % 8);
-
     case SURFACE_SLOPE2_B_FLIPPED: /* 8 to 5 */
         return surface.row * 8 + 8 - x % 8 / 2;
-
     case SURFACE_SLOPE2_A_FLIPPED: /* 4 to 1 */
         return surface.row * 8 + (4 - x % 8 / 2);
-
     case SURFACE_SLOPE2_A: /* 0 to 3 */
         return surface.row * 8 + x % 8 / 2;
-
     case SURFACE_SLOPE2_B: /* 4 to 7 */
         return surface.row * 8 + 4 + x % 8 / 2;
     }

@@ -38,6 +38,7 @@ void cackletta_thunder_both_strike(Actor *obj)
     Actor *strike;
 
     path_advance_flagged(obj);
+
     if (obj->arrived)
     {
         effect_spawn_at(EFFECT_THUNDER_FLASH, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL,
@@ -69,7 +70,6 @@ u32 cackletta_thunder_both(Actor *obj)
     obj->savedState = NULL;
     obj->state = cackletta_thunder_both_start;
     obj->motionSpeed = 0x100;
-
     return 1;
 }
 
@@ -93,7 +93,6 @@ static void cackletta_thunder_both_point(Actor *obj)
         play_sound(SE_LANDING, -1);
         sprite_set_action(obj, CACKLETTA_POINTS_AT_BOTH, SPRITE_CACKLETTA_FRONT, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->state = cackletta_thunder_both_lower;
     }
 }
@@ -104,6 +103,7 @@ static void cackletta_thunder_both_end(Actor *obj)
     {
         if (!obj->sprite->animDone)
             return;
+
         sprite_set_action(obj, CACKLETTA_STANDS, SPRITE_CACKLETTA_FRONT, 0);
         obj->sprite->endMode = ANIM_LOOP;
     }
@@ -130,11 +130,11 @@ static void thunder_both_start(Actor *obj)
 static void thunder_both_appear(Actor *obj)
 {
     path_advance_flagged(obj);
+
     if (obj->arrived)
     {
         sprite_set_action(obj, THUNDER_COMES_DOWN, SPRITE_THUNDER, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         play_sound(SE_THUNDER_HOLE, -1);
         obj->state = thunder_both_strike;
     }
@@ -146,7 +146,6 @@ static void thunder_both_burn(Actor *obj)
     {
         sprite_set_action(obj, THUNDER_FADES, SPRITE_THUNDER, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->state = thunder_both_vanish;
     }
 }
@@ -165,10 +164,10 @@ void thunder_both_strike(Actor *obj)
     {
         sprite_set_action(obj, THUNDER_STRIKES, SPRITE_THUNDER, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         effect_spawn_at(EFFECT_THUNDER_STRIKES, hero->pos.x / ONE_PIXEL, hero->pos.y / ONE_PIXEL, 0, hero);
         if (hero->baseZ == 0 && (hero->side == SIDE_HERO && hero->hold == 0))
             enemy_attack_hit(obj, hero, FACE_UNKNOWN);
+
         obj->state = thunder_both_burn;
     }
 }

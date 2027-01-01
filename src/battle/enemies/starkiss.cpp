@@ -78,14 +78,13 @@ static void starkiss_kiss_blow(Actor *obj)
         child = actor_spawn(obj->part, FX_SPRITE_HEART, obj->baseX / ONE_PIXEL - 12,
                             obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 16, obj->sprite->flipX, 1);
         obj->child = child;
-        child->shadow = 1;
 
+        child->shadow = 1;
         child->hitOnce = obj->hitOnce;
         child->skipHurt = obj->skipHurt;
         child->onEnd = actor_end_attack;
         child->attack = obj->attack;
         child->target = obj->target;
-
         contact_list_add_enemy(child);
 
         child->handlers[CONTACT_BODY] = kiss_touch;
@@ -108,6 +107,7 @@ static void kiss_start(Actor *obj)
     gActorSplinePath = new (0, "BTSL", 0) SplinePath();
     gKissPathPoints[0][0] = obj->baseX / ONE_PIXEL;
     gKissPathPoints[0][1] = obj->baseY / ONE_PIXEL;
+
     for (i = 1; i <= 4; i++)
     {
         gKissPathPoints[i][0] =
@@ -117,7 +117,6 @@ static void kiss_start(Actor *obj)
     }
 
     gActorSplinePath->start(gKissPathPoints, 5, gKissPathSpeeds[obj->work[CURVE_PATH]]);
-
     obj->state = kiss_fly;
 }
 
@@ -130,7 +129,6 @@ u32 starkiss_kiss(Actor *obj)
 
     obj->work[CURVE_PATH] = mt19937_next() % 3;
     obj->state = starkiss_kiss_start;
-
     return 1;
 }
 
@@ -150,7 +148,6 @@ static void starkiss_kiss_walk(Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, STARKISS_WALKS, SAME_SPRITE, 0);
-
         obj->targetX = 96 * ONE_PIXEL;
         obj->targetY = 104 * ONE_PIXEL;
         obj->targetZ = obj->baseZ;
@@ -159,7 +156,6 @@ static void starkiss_kiss_walk(Actor *obj)
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
-
         obj->state = starkiss_kiss_show_hero;
     }
 }
@@ -203,7 +199,6 @@ static s32 kiss_touch(Actor *obj, Actor *partner, s32 face)
     enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
     obj->state = kiss_burst_on_hero;
     sound_stop_song(SE_ENEMY_SCURRY);
-
     return 0;
 }
 
@@ -244,7 +239,6 @@ static void kiss_fly(Actor *obj)
     {
         obj->pos.x = gKissPathX;
         obj->pos.y = gKissPathY;
-
         screen[0] = gKissPathX / ONE_PIXEL;
         screen[1] = gKissPathY / ONE_PIXEL;
         screen[2] = obj->pos.z / ONE_PIXEL;

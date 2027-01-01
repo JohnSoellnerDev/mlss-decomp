@@ -89,7 +89,6 @@ void sprite_set_action(Actor *obj, s32 action, s32 spriteId, s32 frame)
             scan = obj->part->link;
             while (!(scan->tmpl->status & IS_MAIN_PART))
                 scan = scan->link;
-
             ownId = scan->setup->spriteId;
         }
     }
@@ -188,12 +187,14 @@ void sprite_set_action(Actor *obj, s32 action, s32 spriteId, s32 frame)
                 case SPRITE_MARIO_CARRIES_HAMMER:
                     if (action == HERO_FALL)
                         return;
+
                     spriteId = SPRITE_LUIGI_ON_BACK_HAMMER;
                     break;
 
                 case SPRITE_LUIGI_CARRIES_HAMMER:
                     if (action == HERO_FALL)
                         return;
+
                     spriteId = SPRITE_MARIO_ON_BACK_HAMMER;
                     break;
 
@@ -325,8 +326,8 @@ void sprite_set_action(Actor *obj, s32 action, s32 spriteId, s32 frame)
 
                 if (spriteId != shownId)
                     hidden_sprite_set_id(sprite, spriteId);
-                sprite_restart(sprite, action, frame, flip, animSpeed, hold);
 
+                sprite_restart(sprite, action, frame, flip, animSpeed, hold);
                 return;
             }
         }
@@ -339,6 +340,7 @@ void sprite_set_action(Actor *obj, s32 action, s32 spriteId, s32 frame)
                     action = obj->part->setup->hurtAction;
                     if (action == REST_ACTION)
                         action = ENEMY_HURT;
+
                     hold = 1;
                 }
 
@@ -424,6 +426,7 @@ void sprite_copy_pose_to_ring(Actor *obj)
     scaleY = part->scaleY;
     stretchX = part->stretchX;
     stretchY = part->stretchY;
+
     rotation = part->rotation;
     flip = part->flipX;
     endMode = part->endMode;
@@ -489,6 +492,7 @@ Sprite *sprite_create(u16 id, u32 variant, u32 attr, u32 mode)
 
     if (mode == 1)
         sprite_list_remove(obj);
+
     return obj;
 }
 
@@ -603,8 +607,8 @@ void sprite_list_replace(Sprite *node, Sprite *replacement)
     node->next = NULL;
     node->prev = NULL;
     replacement->next = next;
-
     replacement->prev = prev;
+
     if (prev != NULL)
         prev->next = replacement;
     else
@@ -656,6 +660,7 @@ void oam_node_place_at(OamNode *node, s32 x, s32 y, s32 h)
     pos[1] = y;
     pos[2] = h;
     world_to_screen(&pos[0], &pos[1], &pos[2], 0);
+
     oam_node_set_position(node, pos[0], pos[1]);
     node->key = pos[2] | (1 << 30);
     node->attr2 = (node->attr2 & ~OAM_PRIORITY(3)) | OAM_PRIORITY(node->key >> 30);
@@ -674,6 +679,7 @@ void draw_text(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
     y = ((fonts[0][0] & 0xF) << 2) + y;
     y++;
     palette &= 0xF;
+
     while (*text != 0)
     {
         if (x + 8 > maxTiles * 8)
@@ -693,6 +699,7 @@ void draw_text(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
         {
             if (fonts[fontIdx] == NULL)
                 continue;
+
             glyph = *text++;
         }
 
@@ -713,11 +720,12 @@ void draw_text_number(u8 *base, u8 maxTiles, u16 x, u16 y, s32 value, u8 palette
 
     if (font == NULL)
         font = *get_font(3);
+
     y = ((font[0] & 0xF) << 2) + y;
     y++;
     palette &= 0xF;
-
     count = 1;
+
     place = 10;
     while (place - 1 < value)
     {
@@ -813,6 +821,7 @@ s32 actor_load_touch_box(Actor *obj, s32 index)
             anim = 0;
         if (id == PART_ID_LUIGI)
             anim = 77;
+
         offset = gBroBoxOffsets[anim];
         if (offset < 0)
             return -1;
@@ -830,6 +839,7 @@ s32 actor_load_touch_box(Actor *obj, s32 index)
 
         sx = sprite->scaleX;
         sy = sprite->scaleY;
+
         obj->boxMinX = (row[1] * sx) / 256;
         obj->boxMaxX = (row[2] * sx) / 256;
         obj->boxMinZ = (row[3] * sy) / 256;
@@ -861,6 +871,7 @@ s32 actor_load_touch_box(Actor *obj, s32 index)
 
         sx = sprite->scaleX;
         sy = sprite->scaleY;
+
         obj->boxMinX = (row[1] * sx) / 256;
         obj->boxMaxX = (row[2] * sx) / 256;
         obj->boxMinZ = (row[3] * sy) / 256;
@@ -885,6 +896,7 @@ void menu_palette_give_back(void)
     if (gWorld->refreshPalette)
     {
         gWorld->refreshPalette = 0;
+
         i = 13;
         while (gActiveObjList->palSlots[i] != OBJ_SLOT_FREE)
         {
@@ -936,6 +948,7 @@ s32 to_bcd(s32 value)
     }
 
     bcd = 0;
+
     while (--digits != -1)
     {
         value *= 10;
@@ -957,6 +970,7 @@ s32 measure_text(u32 index, u8 *text, s32 spacing)
 
     total = 0;
     font = *get_font(index);
+
     for (;;)
     {
         c = *text++;
@@ -971,6 +985,7 @@ s32 measure_text(u32 index, u8 *text, s32 spacing)
             /* How far a character moves the next one to the right */
             u32 width = ((font + (0xFF - c))[*text / 8 + 1] >> ((*text & 7) * 4)) & 0xF;
             s32 gap = spacing + 1;
+
             total += width + gap;
         }
         else if (c != 0)
@@ -978,6 +993,7 @@ s32 measure_text(u32 index, u8 *text, s32 spacing)
             /* How far a character moves the next one to the right */
             u32 width = (font[c / 8 + 1] >> ((c & 7) * 4)) & 0xF;
             s32 gap = spacing + 1;
+
             total += width + gap;
         }
         else

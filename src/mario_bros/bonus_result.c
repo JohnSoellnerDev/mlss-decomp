@@ -38,6 +38,7 @@ void mb_bonus_time_up(void)
     mb_draw_field();
     timer++;
     gMb.game->timer = timer;
+
     if (timer > 179)
     {
         gMb.game->timer = 0;
@@ -45,7 +46,6 @@ void mb_bonus_time_up(void)
         gMb.bldalpha = 0x1010;
         gMb.bldy = 16;
         m4a_mplay_all_stop();
-
         gMb.phase++;
     }
 }
@@ -61,9 +61,9 @@ void mb_bonus_result_load(void)
     gMb.bldalpha--;
     fade--;
     gMb.bldy = fade;
-
     if (fade == 1)
         m4a_mplay_all_stop();
+
     if (fade <= 0)
     {
         gMb.scroll[1].y = 0;
@@ -165,6 +165,7 @@ void mb_bonus_result_begin(void)
     mb_bonus_draw_players();
     timer++;
     gMb.game->timer = timer;
+
     if (timer > 59)
     {
         for (i = 0; i < PLAYER_COUNT; i++)
@@ -187,6 +188,7 @@ void mb_bonus_count_coins(void)
     mb_bonus_draw_players();
     timer++;
     gMb.game->timer = timer;
+
     if (timer >= COIN_FRAMES)
     {
         gMb.game->timer = 0;
@@ -204,7 +206,6 @@ void mb_bonus_count_coins(void)
             gMb.game->bonusCoins--;
             mb_add_score(id, POINTS_800);
             mb_redraw_panel();
-
             m4a_song_start(SONG_COIN);
         }
         else
@@ -231,6 +232,7 @@ void mb_bonus_next_player(void)
     mb_bonus_draw_players();
     timer++;
     gMb.game->timer = timer;
+
     if (timer > 29)
     {
         gMb.game->timer = 0;
@@ -245,6 +247,7 @@ void mb_bonus_all_counted(void)
     mb_bonus_draw_players();
     timer++;
     gMb.game->timer = timer;
+
     if (timer > 44)
     {
         gMb.game->timer = 0;
@@ -270,6 +273,7 @@ void mb_bonus_verdict(void)
         map[letter] = gNoBonusTiles[letter];
         if (letter <= 6)
             return;
+
         m4a_song_start(SONG_NO_BONUS);
     }
     else
@@ -413,6 +417,7 @@ void mb_bonus_leave(void)
 
     timer++;
     gMb.game->timer = timer;
+
     if (timer >= BONUS_LEAVE_FRAMES)
     {
         gMb.game->timer = 0;

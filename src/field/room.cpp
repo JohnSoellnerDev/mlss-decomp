@@ -126,11 +126,10 @@ Room::Room(u8 prio, const char *tag, u32 id, bool runsEnterScript, bool unusedAr
     u8 runs;
 
     fromSave = 0;
-
     if (id == -1)
         fromSave = 1;
-    this->fromSave = fromSave;
 
+    this->fromSave = fromSave;
     sideScript = new (0, "BEVS", 0) SideScript(7, "BEVS");
     sideScript->parent = this;
     sideScript->pause();
@@ -153,6 +152,7 @@ Room::Room(u8 prio, const char *tag, u32 id, bool runsEnterScript, bool unusedAr
     afterGameOver = 0;
     callbacksPending = 0;
     this->runsEnterScript = runsEnterScript;
+
     maySwitch = 1;
     scrollMode = SCROLL_NONE;
     cameraCentered = 0;
@@ -195,7 +195,6 @@ Room::Room(u8 prio, const char *tag, u32 id, bool runsEnterScript, bool unusedAr
     shakeY = 0;
     noContacts = 0;
     runs = runsEnterScript;
-
     suspended = runs ^ 1;
 
     scrollX = 0;
@@ -204,6 +203,7 @@ Room::Room(u8 prio, const char *tag, u32 id, bool runsEnterScript, bool unusedAr
     camY = 0;
     prevScrollX = 0;
     prevScrollY = 0;
+
     followLeft = 104;
     followRight = 136;
     followTop = 80;
@@ -216,11 +216,13 @@ Room::Room(u8 prio, const char *tag, u32 id, bool runsEnterScript, bool unusedAr
     changingPlaces = 0;
     together = 0;
     catchUp = 0;
+
     switching = 0;
     joinsOnLeave = 0;
     firstLoad = 1;
     changingPlaces = 0;
     drawnInFront = 1;
+
     fastMoves = 0;
     atDistanceLimit = 0;
     flying = 0;
@@ -236,6 +238,7 @@ Room::Room(u8 prio, const char *tag, u32 id, bool runsEnterScript, bool unusedAr
     unusedSetting = 0;
     dashesIn = 0;
     inAction = 0;
+
     shrinksOtherButton = 1;
     iconSwap = 0;
     backApproaches = 0;
@@ -257,6 +260,7 @@ Room::Room(u8 prio, const char *tag, u32 id, bool runsEnterScript, bool unusedAr
     fader = NULL;
     konamiTimer = -1;
     konamiPos = 0;
+
     battle.menu = NO_MENU;
     wipe = NULL;
     init_buttons();
@@ -269,15 +273,11 @@ Room::Room(u8 prio, const char *tag, u32 id, bool runsEnterScript, bool unusedAr
 Room::~Room()
 {
     delete fader;
-
     delete oamTask;
-
     delete entryTask;
 
     delete ringWipe;
-
     delete gradient;
-
     delete map;
 
     destroy_entries();
@@ -288,9 +288,7 @@ Room::~Room()
     delete script;
 
     delete sideScript;
-
     script->free_text();
-
     sprites_free();
     set_irq_callback(IRQ_SLOT_VBLANK, NULL);
     gSys.maySleep = 0;
@@ -373,6 +371,7 @@ void Room::run()
             leader = saved->leader;
             joinsOnTouch = saved->joinsOnTouch;
             together = saved->together;
+
             waterShots = saved->waterShots;
             pairMove = saved->pairMove;
             cameraTarget = saved->cameraTarget;
@@ -390,8 +389,8 @@ void Room::run()
         area = &gAreaEntryTable[room];
         areaFlags = area->flags;
         underwater = (areaFlags >> 4) & 1;
-
         this->underwater = underwater;
+
         objList = area->objList;
         zoneTable = get_room_zones(area->zones);
         blockTable = get_room_blocks(area->blocks);
@@ -400,6 +399,7 @@ void Room::run()
         this->script->reset();
         gMemFill(0, entries, sizeof(entries));
         build_entries(objList);
+
         if (fromSave)
         {
             SaveRoom *saved = &gSaveFile->slots[gSaveSlotCtl.bits.slot].data.room;
@@ -408,13 +408,13 @@ void Room::run()
 
             front = bros[leader];
             back = bros[leader ^ 1];
+
             front->defaultRecord = bro->dir;
             front->posX = bro->x * ONE_PIXEL;
             front->posY = bro->y * ONE_PIXEL;
             front->posZ = bro->z * ONE_PIXEL;
             front->zOffset = bro->zOffset * ONE_PIXEL;
             front->solidToBros = 0;
-
             front->stoppedByBros = front->touchable = together ^ 1;
 
             partner = &saved->bros[leader ^ 1];
@@ -426,9 +426,7 @@ void Room::run()
                 back->posZ = partner->z * ONE_PIXEL;
                 back->zOffset = partner->zOffset * ONE_PIXEL;
                 back->solidToBros = 0;
-
                 back->stoppedByBros = back->touchable = together ^ 1;
-
                 leftBro = NO_BRO_LEFT;
             }
             else
@@ -441,6 +439,7 @@ void Room::run()
                 leftBroX = partner->x * ONE_PIXEL;
                 leftBroY = partner->y * ONE_PIXEL;
                 leftBroZ = partner->z * ONE_PIXEL;
+
                 leftBroZOffset = partner->zOffset * ONE_PIXEL;
                 other = back;
                 other->visible = 0;
@@ -583,6 +582,7 @@ void Room::run()
     case ROOM_WAIT_UNPACKING:
         if (gUnpackQueueCount != 0)
             break;
+
         state = ROOM_FINISH_LOADING;
         break;
 
@@ -628,6 +628,7 @@ void Room::run()
                     enemy->start_defeat();
                     suspended = 1;
                 }
+
                 break;
 
             case BATTLE_FLED:
@@ -636,11 +637,13 @@ void Room::run()
                     enemy->start_recovery();
                     suspended = 1;
                 }
+
                 break;
 
             case BATTLE_LOST:
                 if (!mayLose)
                     suspended = 1;
+
                 break;
             }
         }
@@ -686,7 +689,6 @@ void Room::run()
             back->posX = front->posX;
             back->posY = front->posY;
             back->posZ = front->posZ;
-
             bros_join(1);
         }
 
@@ -735,29 +737,29 @@ void Room::run()
                     back->posY = front->posY;
                     back->posZ = front->posZ;
                     back->zOffset = front->zOffset + 23 * ONE_PIXEL;
-
                     back->action = front->action = BRO_BARREL_RIDE;
                     back->busy = front->busy = 1;
                     back->joined = front->joined = 1;
                     back->hasShadow = 0;
                 }
+
                 break;
 
             case PAIR_MOVE_SURF:
                 back->button->actionSet = front->button->actionSet = ACTIONS_SURF;
-
                 back->action = front->action = BRO_SURF;
                 back->joined = front->joined = 1;
                 back->airborne = front->airborne = 1;
                 back->blockedByOpenTop = front->blockedByOpenTop = 0;
                 back->state = front->state = OBJ_STATE_PLAY;
+
                 turnSpeed = 0;
                 back->heading = front->heading;
                 back->dir = front->dir;
-
                 back->set_sprite(BRO_SPRITE_MARIO_SURF);
                 front->set_sprite(BRO_SPRITE_LUIGI_BOARD);
                 front->posZ = front->zOffset = back->posZ = back->zOffset = 0;
+
                 drawnInFront = 2;
                 break;
             }
@@ -784,6 +786,7 @@ void Room::run()
 
             bros_set_pair_move(PAIR_MOVE_NONE, 0);
             front->sync_facing(1);
+
             if (together)
             {
                 back->posZ = front->posZ;
@@ -815,6 +818,7 @@ void Room::run()
         reset_vblank_handlers();
         map->resume();
         fader->resume();
+
         if (!tornDown)
         {
             FieldScript *runner = this->script;
@@ -855,7 +859,6 @@ void Room::run()
 
         for (j = 0; j < ROOM_SHOTS; j++)
             this->shots[j]->map = map;
-
         if (pairMove == PAIR_MOVE_SURF)
             front->cellX = front->cellY = back->cellX = back->cellY = -1;
 
@@ -892,8 +895,8 @@ void Room::run()
         fadedOut = 0;
         buttons[0].key = leader == LEADER_MARIO ? A_BUTTON : B_BUTTON;
         buttons[0].switchKey = leader == LEADER_MARIO ? R_BUTTON : L_BUTTON;
-
         bro_load_button_icon(front);
+
         if (front->button->prevBlocked)
         {
             dma_copy_or_queue(gfx->tiles[4]->dst + 136 * TILE_SIZE_4BPP, OBJ_TILES(126 + front->index * 32),
@@ -902,8 +905,8 @@ void Room::run()
 
         buttons[1].key = leader == LEADER_MARIO ? B_BUTTON : A_BUTTON;
         buttons[1].switchKey = leader == LEADER_MARIO ? L_BUTTON : R_BUTTON;
-
         bro_load_button_icon(back);
+
         if (back->button->prevBlocked)
         {
             dma_copy_or_queue(gfx->tiles[4]->dst + 136 * TILE_SIZE_4BPP, OBJ_TILES(126 + back->index * 32),
@@ -917,10 +920,12 @@ void Room::run()
             bros_line_up(0);
 
         set_hammer_color();
+
         if (suspended)
         {
             if (menuId != NO_MENU)
                 music_set_volume(0, FULL_VOLUME, 8);
+
             state = ROOM_FADE_IN;
         }
         else
@@ -931,7 +936,6 @@ void Room::run()
         }
 
         startsBattle = 0;
-
         opensSaveMenu = 0;
         opensMap = 0;
         opensShop = 0;
@@ -948,6 +952,7 @@ void Room::run()
         start_fade(FADE_IN, 8, RGB_BLACK, ALL_PALETTES, ALL_PALETTES);
         this->script->resume();
         sideScript->resume();
+
         if (scrollsBack)
         {
             s32 top;
@@ -1076,6 +1081,7 @@ void Room::update()
 
         key_sound_update();
         step_konami_code();
+
         if (!front->joined && test_keys(KEYS_SHOULDERS_PRESSED))
             bros_reset_buttons(3);
         if (changingPlaces || resumesPairMove)
@@ -1093,10 +1099,11 @@ void Room::update()
         front->speedX = front->speedY = back->speedX = back->speedY = 0;
         front->moveStopsAtObjs = front->moveStopsAtTiles = back->moveStopsAtObjs = back->moveStopsAtTiles = 0;
         front->busy = back->busy = 0;
+
         back->moveSpeed = front->moveSpeed = front->walkSpeed;
         together = 1;
-
         bros_line_up(0);
+
         switch (pairMove)
         {
         case PAIR_MOVE_MINI:
@@ -1105,6 +1112,7 @@ void Room::update()
                 resumesPairMove = 1;
                 bros_start_resize();
             }
+
             break;
 
         case PAIR_MOVE_UNDERGROUND:
@@ -1113,6 +1121,7 @@ void Room::update()
                 resumesPairMove = 1;
                 bro_dig_out(back);
             }
+
             break;
 
         case PAIR_MOVE_BARREL:
@@ -1122,6 +1131,7 @@ void Room::update()
                 bro_break_barrel(back);
                 front->busy = 1;
             }
+
             break;
         }
 
@@ -1153,6 +1163,7 @@ void Room::update()
         back = bros[leader ^ 1];
         front->leads = 1;
         back->leads = 0;
+
         front->button->key = A_BUTTON;
         front->button->switchKey = R_BUTTON;
         back->button->key = B_BUTTON;
@@ -1259,7 +1270,6 @@ void Room::update()
             return;
 
         case ROOM_SWITCH_ROOM:
-
             bro_update_button(front, 0, 0);
             bro_update_button(back, 0, 0);
             leader ^= 1;
@@ -1280,10 +1290,11 @@ void Room::update()
             leftBroY = back->posY;
             leftBroZ = back->posZ;
             leftBroZOffset = back->zOffset;
+
             front->busy = 0;
             back->busy = 0;
-
             change_room(leftRoom, 0, dir, x, y, z + zOffset, 0, 0, -1, true);
+
             front->leads = 1;
             back->leads = 0;
             break;
@@ -1312,6 +1323,7 @@ void Room::update()
 
     bros_update_exhausted();
     slide_buttons();
+
     if (phase == ROOM_PLAY)
     {
         if (test_keys(KEYS_CHANGE_PLACES) && !changingPlaces && front->jumpFrame == -1 &&
@@ -1340,6 +1352,7 @@ void Room::update()
                     }
 
                     switch_bro(0);
+
                     if (leftBro != NO_BRO_LEFT)
                     {
                         front->button->savedPosB[0] = front->button->listPos[0];
@@ -1372,7 +1385,6 @@ void Room::update()
     {
         parts = entries;
         s32 j = entryCount;
-
         for (; j != 0; j--, parts++)
         {
             if (*parts != NULL)
@@ -1409,6 +1421,7 @@ void Room::update()
 
         if (changingPlaces)
             bros_step_change_places();
+
         if (!battleScrolling)
         {
             if (inTransition)
@@ -1422,6 +1435,7 @@ void Room::update()
         bros_check_buttons();
         front->update_doing(pairMove);
         back->update_doing(pairMove);
+
         if (enemyCount != 0)
         {
             Enemy **list = &enemies[enemyStart];
@@ -1512,7 +1526,6 @@ void Room::update()
                 front->sprite->prio0 = prio;
             if (prio < front->sprite->prio1)
                 front->sprite->prio1 = prio;
-
             if (prio < front->attached->prio0)
                 front->attached->prio0 = prio;
             if (prio < front->attached->prio1)
@@ -1529,7 +1542,6 @@ void Room::update()
             support = entries[back->standingOn];
             prio = support->sprite->prio1 > support->sprite->prio0 ? support->sprite->prio0
                                                                    : support->sprite->prio1;
-
             if (prio < back->sprite->prio0)
                 back->sprite->prio0 = prio;
             if (prio < back->sprite->prio1)
@@ -1555,9 +1567,7 @@ void Room::update()
         else
         {
             back->sort_among(entries, entryCount);
-
             FieldObj **list = entries;
-
             front->sort_among(pairMove == PAIR_MOVE_UNDERGROUND ? list + 1 : list,
                               pairMove == PAIR_MOVE_UNDERGROUND ? entryCount - 1 : entryCount);
         }
@@ -1569,6 +1579,7 @@ void Room::update()
     }
 
     map->aim_camera(camX, camY);
+
     if (messageDue)
     {
         u8 *text = gfx->message;
@@ -1592,9 +1603,9 @@ static void run_vblank_handlers(void)
 static void reset_vblank_handlers(void)
 {
     void (*frameHandler)(void) = run_vblank_handlers;
+
     void (**slots)(void) = gVBlankHandlers;
     s32 i;
-
     for (i = 0; i < 2; i++)
         slots[i] = NULL;
 
@@ -1641,6 +1652,7 @@ void Room::restore_backup()
     playerSteers = backup->playerSteers;
     leader = backup->leader;
     joinsOnTouch = backup->joinsOnTouch;
+
     together = backup->together;
     switching = backup->switching;
     joinsOnLeave = backup->joinsOnLeave;
@@ -1659,12 +1671,14 @@ void Room::step_contacts()
         u32 remaining;
 
         slot = &entries[charStart];
+
         for (remaining = charCount; remaining != 0; remaining--)
         {
             if (!changingPlaces)
             {
                 if (pairMove != PAIR_MOVE_UNDERGROUND)
                     (*slot)->resolve_contacts(&entries[leader], 1, 0);
+
                 if (!together || pairMove == PAIR_MOVE_UNDERGROUND)
                 {
                     (*slot)->resolve_contacts(&entries[leader ^ 1], 1, 0);
@@ -1744,6 +1758,7 @@ void Room::step_contacts()
         u32 remaining;
 
         slot = &entries[first];
+
         remaining = barrelCount + rockCount;
         while (remaining != 0)
         {
@@ -1789,6 +1804,7 @@ void Room::step_entries()
     if (first > 0)
     {
         slot = &entries[first];
+
         remaining = entryCount - first;
         while (remaining != 0)
         {
@@ -1827,11 +1843,12 @@ u32 Room::bros_touching(u32 idx)
 
     if (subject->zOffset > 0 || (subject->zOffset < 0 && subject->prev.zOffset < 0))
         depthS += subject->zOffset;
+
     for (k = 0; k < 2; k++)
     {
         other = entries[k];
-        fullO = other->boxWidth;
 
+        fullO = other->boxWidth;
         leftO = other->posX - (fullO >> 1);
         if (leftO < leftS)
         {
@@ -1858,9 +1875,9 @@ u32 Room::bros_touching(u32 idx)
 
         depthO = other->posZ;
         yO = other->zOffset;
-
         if (yO > 0 || (yO < 0 && other->prev.zOffset < 0))
             depthO += yO;
+
         if (depthO <= depthS)
             hi = depthO + other->boxHeight - depthS;
         else
@@ -1868,6 +1885,7 @@ u32 Room::bros_touching(u32 idx)
 
         if (hi < 0)
             continue;
+
         mask |= 1 << k;
     }
 
@@ -1895,6 +1913,7 @@ bool Room::test_keys(u32 which)
             if (keys->pressed & bro->key)
                 return true;
         }
+
         break;
     }
 
@@ -1909,6 +1928,7 @@ bool Room::test_keys(u32 which)
             if (keys->pressed & bro->key)
                 return true;
         }
+
         break;
     }
 
@@ -1923,6 +1943,7 @@ bool Room::test_keys(u32 which)
         bro = front->button;
         if (keys->pressed & bro->switchKey)
             return true;
+
         break;
     }
 
@@ -1937,17 +1958,20 @@ bool Room::test_keys(u32 which)
         bro = back->button;
         if (keys->pressed & bro->switchKey)
             return true;
+
         break;
     }
 
     case KEYS_CHANGE_PLACES:
         if (this->keys->pressed & START_BUTTON)
             return true;
+
         break;
 
     case KEYS_MENU:
         if ((this->keys->held & (L_BUTTON | R_BUTTON)) == 0 && this->keys->pressed == SELECT_BUTTON)
             return true;
+
         break;
 
     case KEYS_SHOULDERS_PRESSED:
@@ -1958,11 +1982,13 @@ bool Room::test_keys(u32 which)
         /* pressed L with R held */
         if ((this->keys->held & R_BUTTON) && (this->keys->pressed & L_BUTTON))
             return true;
+
         break;
 
     case KEYS_SHOULDERS_HELD:
         if ((gSys.keys[0].held & (L_BUTTON | R_BUTTON)) == (L_BUTTON | R_BUTTON))
             return true;
+
         break;
     }
 
@@ -2032,7 +2058,6 @@ void Room::write_save()
     lead->y = front->posY / ONE_PIXEL;
     lead->z = front->posZ / ONE_PIXEL;
     lead->zOffset = front->zOffset / ONE_PIXEL;
-
     partner = &saved->bros[leader ^ 1];
 
     if (leftBro == NO_BRO_LEFT)
@@ -2082,6 +2107,7 @@ u32 Room::find_bean_spot(FieldObj *entry)
                 continue;
             if (entry->zOffset != 0)
                 continue;
+
             if (tileZ != spot->tileZ)
                 continue;
             if (entry->index != 1 && !spot->hidden)
@@ -2091,6 +2117,7 @@ u32 Room::find_bean_spot(FieldObj *entry)
             right = left + 15;
             top = spot->tileY * 16;
             bottom = top + 15;
+
             left += 4;
             right -= 4;
             top += 7;
@@ -2136,6 +2163,7 @@ void Room::show_popup(s32 x, s32 y, s32 z, s32 h, s32 drop, bool unused, bool so
     if (slot == NULL)
     {
         furthest = -1;
+
         for (i = 0; i < ROOM_POPUPS; i++)
         {
             if (gfx->popups[i].sprite->frame > furthest)
@@ -2150,6 +2178,7 @@ void Room::show_popup(s32 x, s32 y, s32 z, s32 h, s32 drop, bool unused, bool so
     y = (y - z - h) / ONE_PIXEL;
     sprite_set_anim(slot->sprite, picture, 0, NULL, 0);
     sprite_enlist(slot->sprite);
+
     slot->sprite->endMode = ANIM_VANISH;
     slot->sprite->depth = 2048 - y;
     slot->sprite->prio0 = 1;
@@ -2245,6 +2274,7 @@ void Room::create_sprites(u16 def)
     }
 
     entries[leader]->create_sprite(spriteList, paletteList, fader);
+
     e = entries[leader ^ 1];
     if (e != NULL)
     {
@@ -2272,7 +2302,6 @@ void Room::build_entries(u32 def)
     FieldObj *entry;
 
     room_objs_count(def, &entryCount);
-
     charStart = 0;
     charCount = 0;
     enemyStart = 0;
@@ -2313,9 +2342,9 @@ void Room::build_entries(u32 def)
             FieldObj *character = new (1, "FCHR", 1) FieldObj(def, index);
 
             entries[index] = character;
-
             if (charStart == 0)
                 charStart = index;
+
             charCount++;
             break;
         }
@@ -2325,9 +2354,9 @@ void Room::build_entries(u32 def)
             FieldObj *board = new (1, "FBRD", 1) FieldObj(def, index);
 
             entries[index] = board;
-
             if (boardStart == 0)
                 boardStart = index;
+
             boardCount++;
             break;
         }
@@ -2337,11 +2366,11 @@ void Room::build_entries(u32 def)
             Enemy *enemy = new (1, "FMON", 1) Enemy(def, index);
 
             entries[index] = enemy;
-
             if (enemy->body != NULL)
                 enemy->body->index = index;
             if (enemyStart == 0)
                 enemyStart = index;
+
             enemyCount++;
             break;
         }
@@ -2351,9 +2380,9 @@ void Room::build_entries(u32 def)
             FieldObj *barrel = new (1, "FBRL", 1) FieldObj(def, index);
 
             entries[index] = barrel;
-
             if (barrelStart == 0)
                 barrelStart = index;
+
             barrelCount++;
             break;
         }
@@ -2368,9 +2397,9 @@ void Room::build_entries(u32 def)
 
             entry->stopsBuried = 1;
             entries[index] = entry;
-
             if (rockStart == 0)
                 rockStart = index;
+
             rockCount++;
             break;
 
@@ -2381,6 +2410,7 @@ void Room::build_entries(u32 def)
             entries[index] = obj;
             if (screenStart == 0)
                 screenStart = index;
+
             screenCount++;
             break;
         }
@@ -2392,6 +2422,7 @@ void Room::build_entries(u32 def)
             entries[index] = block;
             if (blockStart == 0)
                 blockStart = index;
+
             blockCount++;
             break;
         }
@@ -2407,6 +2438,7 @@ void Room::build_entries(u32 def)
     }
 
     bros[leader]->leads = 1;
+
     firstWalker = charStart;
     if (firstWalker == 0)
     {
@@ -2417,7 +2449,6 @@ void Room::build_entries(u32 def)
 
     walkerStart = firstWalker;
     walkerCount = charCount + boardCount + enemyCount;
-
     for (slot = 0; slot < ROOM_SHOTS; slot++)
         shots[slot] = new (1, "FPSB", 1) WaterShot(slot);
 }
@@ -2539,6 +2570,7 @@ void Room::restore_display()
 
     if (gScreenTimer->shown)
         gScreenTimer->set_gfx(gScreenTimer->tile, gScreenTimer->palette);
+
     gScreenTimer->resume();
 }
 
@@ -2550,6 +2582,7 @@ void Room::start_fade(u32 mode, u32 frames, u16 colour, u16 bgMask, u16 objMask)
     {
     case FADE_IN:
         restore_display();
+
         /* fall through */
 
     case FADE_OUT:
@@ -2575,6 +2608,7 @@ void Room::start_fade(u32 mode, u32 frames, u16 colour, u16 bgMask, u16 objMask)
         restore_display();
         savedColour9 = BG_PALETTE(15)[9];
         restoresColour9 = 1;
+
         /* fall through */
 
     case FADE_RINGS_CLOSE:
@@ -2622,6 +2656,7 @@ void Room::start_circle_wipe(u32 mode, u32 duration, s16 x, s16 y)
         restore_display();
         savedColour9 = BG_PALETTE(15)[9];
         restoresColour9 = 1;
+
         /* fall through */
 
     case FADE_CIRCLE_CLOSE:
@@ -2629,12 +2664,13 @@ void Room::start_circle_wipe(u32 mode, u32 duration, s16 x, s16 y)
         circleWipe.x = x;
         circleWipe.y = y;
         circleWipe.mode = mode;
-        pos = x;
 
+        pos = x;
         distX = pos < SCREEN_WIDTH / 2 ? SCREEN_WIDTH - pos : pos;
         pos = y;
         distY = pos < SCREEN_HEIGHT / 2 ? SCREEN_HEIGHT - pos : pos;
         circleWipe.radius = gSqrt(distX * distX + distY * distY);
+
         wipe = new (0, "WIPE", 0) WipeTask(1, "WIPE", mode - FADE_CIRCLE_OPEN + WIPE_CIRCLE_OPEN, duration,
                                            &circleWipe, 3, 62, room_circle_wipe_done);
         fadeColour = 0;
@@ -2645,6 +2681,7 @@ void Room::start_circle_wipe(u32 mode, u32 duration, s16 x, s16 y)
     gSys.bgPalDirty |= 1 << 15;
     gBgRequestPtr->bg0Vofs = 0;
     gBgRequestPtr->bg0Hofs = 0;
+
     REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(3) | BGCNT_SCREENBASE(25);
     gBgRequestPtr->bg0On = 1;
     fadeMode = mode;
@@ -2698,7 +2735,6 @@ void Room::tear_down()
     if (entryTask != NULL)
     {
         delete entryTask;
-
         entryTask = NULL;
     }
 
@@ -2709,6 +2745,7 @@ void Room::tear_down()
     }
 
     script->free_text();
+
     if (callbacksPending)
     {
         sprites_free();
@@ -2739,7 +2776,6 @@ void Room::open_menu()
 {
     gScreenTimer->pause();
     gbplayer_link_close();
-
     savedVolume = gSys.musicVol[0];
     music_set_volume(0, (FULL_VOLUME + 1) / 2, 8);
     restoresVolume = 1;
@@ -2748,7 +2784,6 @@ void Room::open_menu()
     map->clear_vram();
     map->pause();
     set_irq_callback(IRQ_SLOT_VBLANK, NULL);
-
     state = ROOM_LOAD_FADER;
     gRunningScreen = SCREEN_MENU;
 
@@ -2764,7 +2799,6 @@ void Room::open_save_menu()
 {
     gScreenTimer->pause();
     gbplayer_link_close();
-
     savedVolume = gSys.musicVol[0];
     music_set_volume(0, (FULL_VOLUME + 1) / 2, 8);
     restoresVolume = 1;
@@ -2773,7 +2807,6 @@ void Room::open_save_menu()
     map->clear_vram();
     map->pause();
     set_irq_callback(IRQ_SLOT_VBLANK, NULL);
-
     state = ROOM_LOAD_FADER;
     gRunningScreen = SCREEN_MENU;
 
@@ -2788,11 +2821,9 @@ void Room::open_save_menu()
 void Room::open_map()
 {
     gbplayer_link_close();
-
     savedVolume = gSys.musicVol[0];
     music_set_volume(0, (FULL_VOLUME + 1) / 2, 8);
     restoresVolume = 1;
-
     tear_down();
 
     if (map != NULL)
@@ -2802,7 +2833,6 @@ void Room::open_map()
     }
 
     set_irq_callback(IRQ_SLOT_VBLANK, NULL);
-
     state = ROOM_LOAD_FADER;
     gRunningScreen = SCREEN_MENU;
 
@@ -2817,11 +2847,9 @@ void Room::open_map()
 void Room::open_shop()
 {
     gbplayer_link_close();
-
     savedVolume = gSys.musicVol[0];
     music_set_volume(0, (FULL_VOLUME + 1) / 2, 8);
     restoresVolume = 1;
-
     tear_down();
 
     if (map != NULL)
@@ -2831,7 +2859,6 @@ void Room::open_shop()
     }
 
     set_irq_callback(IRQ_SLOT_VBLANK, NULL);
-
     state = ROOM_LOAD_FADER;
     gRunningScreen = SCREEN_MENU;
 
@@ -2871,6 +2898,7 @@ void Room::start_waves(s32 flag)
 void Room::restart_waves()
 {
     s32 mode = waveMode;
+
     if (mode == 0)
         map->start_full_waves();
 }
@@ -2879,8 +2907,10 @@ void Room::restart_waves()
 void Room::stop_waves()
 {
     s32 mode = waveMode;
+
     if (mode == 0)
         map->stop_waves();
+
     waveMode = -1;
 }
 
@@ -2944,7 +2974,6 @@ void Room::meet_enemy(u32 mode, Bro *lead, Enemy *other, bool scrolls)
 
     touchedBattleId = other->defWord1.word & 0x3FF;
     play_sound(gBattleStartSounds[battleStart * 2 + lead->index], -1);
-
     scrollsBack = battleScrolling = scrolls;
     start_battle_transition(0, 1);
 }
@@ -2957,15 +2986,14 @@ void Room::set_battle(u32 battle, u8 index, u8 body, u32 start, u32 background, 
     this->battle.battle = battle;
     this->battle.background = background;
     this->battle.music = music;
-
     this->staysAfterWin = staysAfterWin;
     this->staysAfterFlight = staysAfterFlight;
     this->mayLose = mayLose;
+
     battleEntry = index;
     battleBody = body;
     battleStart = start;
     battleBro = bro;
-
     startsBattle = 1;
 }
 
@@ -3001,7 +3029,6 @@ void Room::start_battle()
 
         part->spriteKind = part->savedSpriteKind;
         part->dir = part->savedDir;
-
         part->sprite->flipX = part->spriteSave.flipX;
         part->sprite->prio0 = part->spriteSave.prio0;
         part->sprite->prio1 = part->spriteSave.prio1;
@@ -3009,6 +3036,7 @@ void Room::start_battle()
         part->sprite->animDone = part->spriteSave.animDone;
         part->sprite->hold = part->spriteSave.hold;
         part->sprite->anim = part->spriteSave.anim;
+
         part->sprite->frame = part->spriteSave.frame;
         part->sprite->frameTime = part->spriteSave.frameTime;
         part->sprite->animTime = part->spriteSave.animTime;
@@ -3027,7 +3055,6 @@ void Room::start_battle()
     }
 
     set_irq_callback(IRQ_SLOT_VBLANK, NULL);
-
     state = ROOM_LOAD_FADER;
     gRunningScreen = SCREEN_BATTLE;
 
@@ -3138,7 +3165,6 @@ void Room::load_tiles(u16 bank)
 
     spriteList = room_objs_sprites(bank, &spriteCount);
     gUnpackTask = NULL;
-
     idPtr = spriteList;
     for (i = 0; i < spriteCount; i++, idPtr++)
         gfx->roomTiles[i] = sprite_load_tiles(0, *idPtr, -1, 1);
@@ -3214,7 +3240,6 @@ void Room::change_room(u16 id, u16 walkIn, u8 dir, s32 x, s32 y, s32 z, s32 zOff
     if (entryTask != NULL)
     {
         delete entryTask;
-
         entryTask = NULL;
     }
 
@@ -3275,7 +3300,6 @@ void Room::change_room(u16 id, u16 walkIn, u8 dir, s32 x, s32 y, s32 z, s32 zOff
     room = id;
     runsEnterScript = 1;
     fromSave = 0;
-
     state = ROOM_LOAD_OBJECTS;
 }
 
@@ -3285,6 +3309,7 @@ static void room_circle_wipe_done(void *shape)
     WipeCircle *wipe = shape;
 
     gSys.cpuCopy = 0;
+
     if (wipe->mode == FADE_CIRCLE_OPEN)
     {
         gMemFill(0, BG_TILES(3, 0), TILE_SIZE_4BPP);
@@ -3325,6 +3350,7 @@ void Room::start_game_over()
     if (gameOver)
     {
         tear_down();
+
         if (map != NULL)
         {
             delete map;
@@ -3345,7 +3371,6 @@ void Room::start_game_over()
     else
     {
         delete this;
-
         party_free();
         gMemFill(0, gGameVars, sizeof(GameVars));
 
@@ -3409,7 +3434,6 @@ void Room::place_bros()
     front->prev.posZ = front->posZ;
     front->prev.zOffset = front->zOffset;
     front->dir = enterDir;
-
     front->heading = enterDir << 5;
     front->refresh_motion(1);
 
@@ -3420,7 +3444,6 @@ void Room::place_bros()
         if (together || switching)
         {
             back->dir = front->dir;
-
             together = 0;
             bros_join(1);
             back->refresh_motion(1);
@@ -3471,7 +3494,6 @@ void Room::camera_jump_to_entry(s32 idx, u32 snap)
 
         if (relX < followLeft || relX > followRight)
             scrollX = relX + scrollX - SCREEN_WIDTH / 2;
-
         if (relY < followTop || relY > followBottom)
             scrollY = relY + scrollY - 96;
 
@@ -3496,6 +3518,7 @@ void Room::camera_jump_to_entry(s32 idx, u32 snap)
         floorZ = target->jumpFrame >= 0 ? target->jumpStartZ : target->posZ;
         if (target->zOffset < 0)
             floorZ += target->zOffset;
+
         focusFloorY = (target->posY - floorZ) / ONE_PIXEL;
         focusY = focusFloorY - (target->posZ + target->zOffset - floorZ) / ONE_PIXEL;
     }
@@ -3659,11 +3682,14 @@ void Room::start_obj_script(Bro *bro, FieldObj *other)
         case DOING_THUNDERHAND - DOING_HAMMER:
             if (bro->contactTool == TOOL_NONE)
                 bro->doing = DOING_NOTHING;
+
             break;
+
         case DOING_MINI_HAMMER - DOING_HAMMER:
         case DOING_MINI_FIREBRAND - DOING_HAMMER:
             if (bro->contactTool == TOOL_NONE)
                 bro->doing = DOING_MINI;
+
             break;
         }
     }
@@ -3861,7 +3887,6 @@ void Room::request_menu(u32 menuId)
 void Room::open_menu_after_battle()
 {
     pause();
-
     state = ROOM_LOAD_FADER;
     gRunningScreen = SCREEN_MENU;
 
@@ -3911,12 +3936,12 @@ void Room::start_minigame()
     }
 
     set_irq_callback(IRQ_SLOT_VBLANK, NULL);
-
     state = ROOM_LOAD_TEXT;
 
     /* From now on data is unpacked in the frame task, not at once. */
     if (gUnpackTask == NULL)
         gUnpackTask = unpack_queue_run;
+
     minigame_start(minigame);
     minigame = NO_MINIGAME;
 }
@@ -3927,7 +3952,6 @@ void Room::start_next_battle()
     battle.battle = battle.nextBattle;
     battle.nextBattle = NO_BATTLE;
     pause();
-
     state = ROOM_LOAD_FADER;
     gRunningScreen = SCREEN_BATTLE;
 
@@ -3995,5 +4019,6 @@ void Room::replace_palette(u32 bank, u32 index, s32 slot)
 
     if (slot != -1)
         obj_palettes_free_at(slot);
+
     obj_palettes_load(bank, index, 0, 0, 0, &slotMask, slot);
 }

@@ -31,9 +31,7 @@ static void gold_beanie_flee_run(Actor *obj)
 
     battle_allow_dodge(0);
     sprite_set_action(obj, BEANIE_WALKS, SAME_SPRITE, 0);
-
     obj->sprite->flipX ^= 1;
-
     play_sound(SE_GOLD_BEANIE_FLEES, -1);
 
     if (rand_below(1, mt19937_next()) != 0)
@@ -48,7 +46,6 @@ static void gold_beanie_flee_run(Actor *obj)
 
         world_to_screen(&screenX, &screenY, &screenH, 0);
         dist = FLEE_SCREEN_X - screenX;
-
         obj->targetX = obj->part->homeX + dist * ONE_PIXEL;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
@@ -57,7 +54,6 @@ static void gold_beanie_flee_run(Actor *obj)
         obj->motionSpeed = 0x400;
         obj->motionStart = 0;
         start_motion(obj);
-
         obj->state = gold_beanie_flee_gone;
     }
 }
@@ -69,7 +65,6 @@ static void gold_beanie_flee_part_way(Actor *obj)
     s32 screenH = obj->part->homeZ / ONE_PIXEL;
 
     world_to_screen(&screenX, &screenY, &screenH, 0);
-
     obj->targetX = obj->part->homeX + rand_below(SCREEN_WIDTH - screenX, mt19937_next()) * ONE_PIXEL;
     obj->targetY = obj->part->homeY;
     obj->targetZ = obj->part->homeZ;
@@ -78,7 +73,6 @@ static void gold_beanie_flee_part_way(Actor *obj)
     obj->motionSpeed = 0x400;
     obj->motionStart = 0;
     start_motion(obj);
-
     obj->state = gold_beanie_flee_taunt;
 }
 
@@ -94,7 +88,6 @@ static void gold_beanie_flee_on(Actor *obj)
 
         world_to_screen(&screenX, &screenY, &screenH, 0);
         dist = FLEE_SCREEN_X - screenX;
-
         obj->targetX = obj->part->homeX + dist * ONE_PIXEL;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
@@ -103,9 +96,7 @@ static void gold_beanie_flee_on(Actor *obj)
         obj->motionSpeed = 0x400;
         obj->motionStart = 0;
         start_motion(obj);
-
         sprite_set_action(obj, BEANIE_WALKS, SAME_SPRITE, 0);
-
         obj->state = gold_beanie_flee_gone;
     }
 }

@@ -146,7 +146,6 @@ void mb_link_draw_badges(void)
             oam->matrixNum = 0;
             oam->vFlip = false;
             oam->hFlip = false;
-
             oam->size = gBadgeSprites[i].size;
             oam->tile = gBadgeSprites[i].tile;
             oam->priority = 0;
@@ -169,7 +168,6 @@ void mb_link_draw_badges(void)
         oam->matrixNum = 0;
         oam->vFlip = false;
         oam->hFlip = false;
-
         oam->size = 1;
         oam->tile = player * 2 + 0x2C0;
         oam->priority = 0;
@@ -212,6 +210,7 @@ void mb_link_draw_bros(void)
 
     frameTimer = title->bros[id].frameTimer + 1;
     title->bros[id].frameTimer = frameTimer;
+
     if (!(frameTimer & 3))
     {
         frame = title->bros[id].frame + 1;
@@ -277,6 +276,7 @@ u8 mb_link_players_ready(void)
         return false;
 
     ready = true;
+
     for (i = 1; i < gMbPlayerCount; i++)
     {
         if (REG_SIOMULTI(i) != LINK_WORD_CHILD)

@@ -158,7 +158,6 @@ void mb_fly_on_pow(struct MbActor *actor)
         actor->onBack = false;
         actor->tile = 0x1AE;
         actor->hFlip = actor->goesRight;
-
         mb_fly_set_speed(actor);
         mb_fly_set_palette(actor);
         actor->frame = 1;
@@ -177,8 +176,8 @@ bool mb_fly_land(struct MbActor *actor)
     u8 cell;
 
     y += 15 << 8;
-    x = (x >> 8) + 8;
 
+    x = (x >> 8) + 8;
     cell = gMb.game->tileKindAt(x, y >> 8);
     if ((cell >= CELL_BACKGROUND && cell <= CELL_BACKGROUND_LAST) || cell == CELL_AIR)
     {
@@ -244,7 +243,6 @@ void mb_fly_setup(struct MbActor *actor)
     actor->onBump = mb_fly_on_bump;
     actor->onPow = mb_fly_on_pow;
     actor->onLastOne = mb_fly_on_last_one;
-
     actor->state++;
 }
 
@@ -277,6 +275,7 @@ void mb_fly_jump(struct MbActor *actor)
         if (actor->edgeTimer != 0)
         {
             actor->edgeTimer--;
+
             if (actor->edgeTimer == 0)
             {
                 actor->untouchable = false;
@@ -338,13 +337,16 @@ void mb_fly_rest(struct MbActor *actor)
     }
 
     mb_fly_land(actor);
+
     if (!actor->inAir)
     {
         timer--;
         actor->timer = timer;
+
         if (timer == 0)
         {
             mb_fly_set_speed(actor);
+
             if (y >= 464 << 8 && ((x < 64 << 8 && !actor->goesRight) || (x > 192 << 8 && actor->goesRight)))
             {
                 actor->vy = -0x1B0;
@@ -359,7 +361,6 @@ void mb_fly_rest(struct MbActor *actor)
                 actor->tile = 0x1AC;
                 actor->frame = 0;
                 actor->frameTimer = 0;
-
                 actor->state = FLY_JUMP;
             }
         }
@@ -407,6 +408,7 @@ void mb_fly_knocked_over(struct MbActor *actor)
 
     if (vy > 0)
         mb_fly_land(actor);
+
     if (!actor->inAir)
     {
         actor->vy = 0;
@@ -429,6 +431,7 @@ void mb_fly_on_back(struct MbActor *actor)
 
     timer--;
     actor->timer = timer;
+
     if (timer == 0)
     {
         if (actor->anger < FLY_ANGER_MAX)
@@ -440,10 +443,10 @@ void mb_fly_on_back(struct MbActor *actor)
         actor->onBack = false;
         mb_fly_set_speed(actor);
         mb_fly_set_jump_speed(actor);
+
         actor->tile = 0x1AC;
         actor->frame = 0;
         actor->frameTimer = 0;
-
         actor->state = FLY_JUMP;
     }
 
@@ -465,6 +468,7 @@ void mb_fly_turned_up(struct MbActor *actor)
     actor->y = y;
     actor->vx = vx;
     actor->vy = vy;
+
     if (vy >= 0)
         actor->state = FLY_JUMP;
 }
@@ -492,6 +496,7 @@ void mb_fly_taunt(struct MbActor *actor)
     actor->tile = 0x1B6;
     timer--;
     actor->timer = timer;
+
     if (timer == 0)
     {
         actor->goesRight = actor->hFlip ^= 1;
@@ -499,7 +504,6 @@ void mb_fly_taunt(struct MbActor *actor)
         actor->tile = 0x1AC;
         actor->frame = 0;
         actor->frameTimer = 0;
-
         actor->state = FLY_JUMP;
     }
 }
@@ -556,6 +560,7 @@ void mb_fly_animate_on_back(struct MbActor *actor)
     frames = gFlyKickFrames[frame];
     if (gMb.level >= LEVEL_SHORT_REST)
         frames >>= 1;
+
     if (frameTimer >= frames)
     {
         frameTimer = 0;

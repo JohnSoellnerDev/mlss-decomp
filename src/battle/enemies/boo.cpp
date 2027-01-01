@@ -114,15 +114,12 @@ static void boo_swoop_fly_up(Actor *obj)
 
         /* Sets how fast the height grows on a parabola: made positive, at least 2 */
         s32 curve = dz / (steps * steps);
-
         obj->work[SWOOP_CURVE] = curve > 1 ? curve : curve < 0 ? -curve : 2;
-
         obj->dx = dx / ONE_PIXEL;
         obj->dy = dy / ONE_PIXEL;
         obj->dh = steps;
         obj->timer = 0;
         play_sound(SE_BOO_SWOOP, -1);
-
         obj->state = boo_swoop_rise;
     }
 }
@@ -142,15 +139,15 @@ static void boo_swoop_rise(Actor *obj)
         action = BOO_AIMS_AT_MARIO;
         if (hero != -PART_ID_MARIO)
             action = BOO_AIMS_AT_LUIGI;
-        sprite_set_action(obj, action, SAME_SPRITE, 0);
 
+        sprite_set_action(obj, action, SAME_SPRITE, 0);
         obj->pos.x = obj->targetX;
         obj->pos.y = obj->targetY;
         obj->pos.z = obj->targetZ;
         obj->timer = 64; /* hover frames */
+
         sound_stop_song(SE_BOO_SWOOP);
         play_sound(SE_WIND_UP, -1);
-
         obj->state = boo_swoop_hover;
     }
 }
@@ -181,16 +178,14 @@ static void boo_swoop_hover(Actor *obj)
 
         /* Sets how fast the obj->baseZ grows on a parabola: made positive, at least 2 */
         s32 curve = obj->baseZ / (steps * steps);
-
         obj->work[SWOOP_CURVE] = curve > 1 ? curve : curve < 0 ? -curve : 2;
-
         obj->dx = dx / ONE_PIXEL;
         obj->dy = dy / ONE_PIXEL;
         obj->dh = steps;
         obj->dhStep = 0;
-
         obj->timer = 256;
         sprite_set_action(obj, BOO_SWOOPS, SAME_SPRITE, 0);
+
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = boo_swoop_on_bro;
         obj->handlers[CONTACT_JUMP] = boo_swoop_on_jump;
@@ -231,6 +226,7 @@ static void boo_swoop_fly(Actor *obj)
             trail->sprite->hold = 1;
             trail->state = boo_afterimage_step;
             path_set_frames(trail, 12);
+
             obj->arcHeight = AFTERIMAGE_INTERVAL;
             obj->ground--;
         }
@@ -252,7 +248,6 @@ static void boo_swoop_fly(Actor *obj)
         obj->pos.y = obj->targetY = obj->part->homeY;
         obj->pos.z = 300 * ONE_PIXEL;
         sound_stop_song(SE_WHIRR);
-
         obj->state = boo_swoop_return;
     }
 }
@@ -276,15 +271,12 @@ static void boo_swoop_return(Actor *obj)
 
         /* Sets how fast the height grows on a parabola: made positive, at least 2 */
         s32 curve = dz / (steps * steps);
-
         obj->work[SWOOP_CURVE] = curve > 1 ? curve : curve < 0 ? -curve : 2;
-
         obj->dx = dx / ONE_PIXEL;
         obj->dy = dy / ONE_PIXEL;
         obj->dh = steps;
         obj->timer = 0;
         contact_list_remove(obj);
-
         obj->state = boo_swoop_fly_home;
     }
 }
@@ -309,7 +301,6 @@ static void boo_swoop_fly_home(Actor *obj)
         {
             sprite_set_action(obj, obj->sprite->anim + BOO_SHOWS_BLOCK, SAME_SPRITE, 0);
             obj->sprite->endMode = ANIM_HOLD_LAST;
-
             obj->state = boo_swoop_end;
             sound_stop_song(SE_COMES_DOWN);
         }
@@ -396,7 +387,6 @@ static void boo_swoop_prepare(Actor *obj)
 {
     sprite_set_action(obj, BOO_GETS_READY, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
-
     obj->part->enemyState = 0;
     obj->state = boo_swoop_fly_up;
 }
@@ -442,6 +432,7 @@ static void boo_fall(Actor *obj)
     s32 remaining = obj->pos.z - 2 * ONE_PIXEL;
 
     obj->pos.z = remaining;
+
     if (remaining <= 0)
     {
         obj->pos.z = 0;
@@ -453,7 +444,6 @@ static void boo_ambush_vanish(Actor *obj)
 {
     sprite_set_action(obj, -obj->target->part->id + (BOO_VANISHES_MARIO + PART_ID_MARIO), SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
-
     play_sound(SE_VANISH, -1);
     obj->state = boo_ambush_hide;
 }
@@ -467,12 +457,11 @@ static void boo_ambush_hide(Actor *obj)
         obj->baseX = obj->pos.x;
         obj->pos.y = obj->target->part->homeY;
         obj->baseY = obj->pos.y;
+
         obj->pos.z = obj->target->part->homeZ + 8 * ONE_PIXEL;
         obj->baseZ = obj->pos.z;
-
         sprite_hide(obj->sprite);
         sound_stop_song(SE_VANISH);
-
         obj->state = boo_ambush_appear;
     }
 }
@@ -485,10 +474,10 @@ static void boo_ambush_appear(Actor *obj)
         sprite_show(obj->sprite);
         obj->sprite->endMode = ANIM_HOLD_LAST;
         effect_spawn_at(EFFECT_BOO_APPEARS, 0, 0, 0, NULL);
+
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_HAMMER] = boo_ambush_on_hammer;
         play_sound(SE_APPARITION, -1);
-
         obj->state = boo_ambush_wind_up;
     }
 }
@@ -501,7 +490,6 @@ static void boo_ambush_wind_up(Actor *obj)
         path_set_frames(obj, 16);
         obj->drawDepth = obj->target->drawDepth + 1;
         sound_stop_song(SE_APPARITION);
-
         obj->state = boo_ambush_dash;
     }
 }
@@ -514,9 +502,7 @@ static void boo_ambush_dash(Actor *obj)
         path_set_speed(obj, 0x200);
         sprite_set_action(obj, BOO_BITES, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         play_sound(SE_ENEMY_STRIKE, -1);
-
         obj->state = boo_ambush_come_back;
     }
 }
@@ -538,7 +524,6 @@ static void boo_ambush_come_back(Actor *obj)
         path_set_end(obj, part->homeX / ONE_PIXEL, part->homeY / ONE_PIXEL, part->homeZ / ONE_PIXEL, 0x100);
         path_set_speed(obj, 0x300);
         sound_stop_song(SE_ENEMY_STRIKE);
-
         obj->state = boo_ambush_end;
     }
 }
@@ -562,6 +547,5 @@ static s32 boo_ambush_on_hammer(Actor *obj, Actor *partner, s32 face)
     path_set_speed(obj, 0x300);
     sprite_set_action(obj, BOO_IS_HIT, SAME_SPRITE, 0);
     obj->motionLeft = 0;
-
     return CONTACT_PARRIED;
 }

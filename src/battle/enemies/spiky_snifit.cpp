@@ -113,15 +113,14 @@ static void spiky_snifit_throw_release(Actor *obj)
         child->onEnd = actor_end_attack;
         child->attack = obj->attack;
         contact_list_add_enemy(child);
+
         child->drawGroup = -1;
         child->hitOnce = obj->hitOnce;
         child->skipHurt = obj->skipHurt;
-
         child->work[0] = obj->work[0];
         child->work[1] = obj->work[1];
         child->work[2] = obj->work[2];
         child->work[3] = obj->work[3];
-
         child->ground = obj->ground;
 
         if (obj->work[THROWN_ITEM] < 0)
@@ -240,7 +239,6 @@ static void snifit_throw_start_hop(Actor *obj)
 static void snifit_throw_fly(Actor *obj)
 {
     obj->dh += obj->dhStep;
-
     obj->pos.x += obj->dx;
     obj->pos.y += obj->dy;
     obj->pos.z += obj->dh;
@@ -261,7 +259,6 @@ static void snifit_throw_fly(Actor *obj)
             obj->pos.x = obj->targetX;
             obj->pos.y = obj->targetY;
             obj->pos.z = obj->targetZ;
-
             obj->state = snifit_throw_start_hop;
         }
         else
@@ -349,7 +346,6 @@ static s32 snifit_throw_touch_item(Actor *obj, Actor *partner, s32 face)
                     obj);
     play_sound(SE_SNIFIT_ITEM_CAUGHT, -1);
     actor_release(obj);
-
     return 0;
 }
 

@@ -53,7 +53,6 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
 
     if (victim->body.side != SIDE_HERO && victim->body.side != SIDE_ENEMY)
         return ATTACK_BEATS;
-
     if (target->sprite == 0)
         target = &target->part->body;
 
@@ -187,6 +186,7 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
                     battle_change_goods(tmpl->dropItem1, 1);
                 }
             }
+
             break;
 
         case HIT_POISONS_SHORT:
@@ -225,10 +225,12 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
             roll = rand_below(100, mt19937_next());
             s32 stache = attacker->stache;
             s32 own;
+
             if (attacker->gearEffect[WORN_BADGE] == GEAR_EFFECT_LUCKY_HITS)
                 own = stache * 0x133;
             else
                 own = stache << 8;
+
             s32 ownLevel = attacker->level << 8;
             s32 targetLevel = victim->level << 8;
             tmpl = (void *)&victim->stache; /* only matches with this variable and the loop above */
@@ -253,6 +255,7 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
                 else
                 {
                     s32 margin = targetLevel / 4;
+
                     if (ownLevel <= margin + targetLevel + 2 && ownLevel >= targetLevel - margin - 2)
                     {
                         luckPct = (ownStache * 0xC00 / targetStache) / 256;
@@ -288,7 +291,6 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
         }
 
         factor = bro_attack_damage(actor, target, hit);
-
         power = (factor * scale) / 256;
 
         switch (popupKind)
@@ -358,6 +360,7 @@ s32 enemy_attack_hit(Actor *enemy, Actor *target, s32 face)
     resistScale = target->part->defScale;
     amount = power * 0x66;
     amount = (amount * powerScale) / 256;
+
     reduced = resist * 0x33;
     amount -= (reduced * resistScale) / 256;
     amount /= 256;
@@ -386,6 +389,7 @@ s32 enemy_attack_hit(Actor *enemy, Actor *target, s32 face)
     }
 
     hit_apply(enemy, target, amount, pose, target->pos.x / ONE_PIXEL, target->pos.z / ONE_PIXEL, 0);
+
     if (!target->part->staysUp && target->part->hp == 0)
     {
         enemy_defeat(target);
@@ -417,6 +421,7 @@ u32 poison_hurt(Actor *actor)
 
     if (gWorld->doubleDamage)
         amount *= 2;
+
     if (battler->hp - amount < 0)
         battler->hp = 0;
     else
@@ -530,6 +535,7 @@ void hit_apply(Actor *attacker, Actor *target, s32 amount, s32 row, s32 popupX, 
         {
             if (target->part->hp > target->part->maxHp)
                 target->part->hp = target->part->maxHp;
+
             amount = -amount;
         }
         else if (attacker->hitStatus != 0)
@@ -554,6 +560,7 @@ void hit_apply(Actor *attacker, Actor *target, s32 amount, s32 row, s32 popupX, 
     }
 
     target->attacker = attacker;
+
     if (attacker->attack != NULL)
     {
         codes = attacker->attack->codes;
@@ -590,6 +597,7 @@ static void hit_apply_to_bro(Actor *attacker, Actor *target, s32 damage, s32 pos
         attacker->hitMario = 1;
 
     target->hurt = 1;
+
     attackerPart = attacker->part;
     if (attackerPart->onceScale != 0)
     {
@@ -599,6 +607,7 @@ static void hit_apply_to_bro(Actor *attacker, Actor *target, s32 damage, s32 pos
 
     if (gWorld->doubleDamage)
         damage *= 2;
+
     if (part->hp <= damage)
     {
         part->hp = 0;
@@ -640,7 +649,9 @@ static void hit_apply_to_bro(Actor *attacker, Actor *target, s32 damage, s32 pos
         case STATUS_POISON:
             if ((before & attacker->hitStatus) == 0)
                 hero_hurt_start(target, attacker->hitStatus);
+
             break;
+
         case STATUS_DOWN:
         case STATUS_TRIPPED:
             hero_hurt_start(target, attacker->hitStatus);
@@ -660,6 +671,7 @@ static void hit_apply_to_bro(Actor *attacker, Actor *target, s32 damage, s32 pos
     target->popupX = popupX;
     target->popupY = target->pos.y / ONE_PIXEL;
     target->popupZ = popupZ;
+
     gWorld->heroHurt = 1;
     battle_raise_events(BATTLE_EVENT_BRO_HIT);
 }
@@ -710,6 +722,7 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
             }
 
             damage = attack * 0x66;
+
             damage = damage * attackScale / 256;
             damage -= defenseScale * 0x33 * defense / 256;
             if (damage < 0x200)
@@ -722,39 +735,30 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
             case 0:
                 scale = 0x80;
                 break;
-
             case 1:
                 scale = 0x100;
                 break;
-
             case 2:
                 scale = 0x100;
                 break;
-
             case 3:
                 scale = 0x180;
                 break;
-
             case 4:
                 scale = 0x200;
                 break;
-
             case 5:
                 scale = 0x280;
                 break;
-
             case 6:
                 scale = 0x100;
                 break;
-
             case 7:
                 scale = 0x180;
                 break;
-
             case 8:
                 scale = 0x233;
                 break;
-
             default:
                 scale = 0x100;
                 break;
@@ -795,6 +799,7 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
             }
 
             damage = attack * 0x66;
+
             damage = damage * attackScale / 256;
             damage -= defenseScale * 0x33 * defense / 256;
             if (damage < 0x200)
@@ -892,6 +897,7 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
             }
 
             damage = attack * 0x66;
+
             damage = damage * attackScale / 256;
             damage -= defenseScale * 0x33 * defense / 256;
             if (damage < 0x200)
@@ -928,6 +934,7 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
                     scale = 0x19;
                 else
                     scale = 0xC;
+
                 break;
 
             case 5:
@@ -941,6 +948,7 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
                     scale = 0x33;
                 else
                     scale = 0x19;
+
                 break;
 
             default:
@@ -983,6 +991,7 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
             }
 
             damage = attack * 0x66;
+
             damage = damage * attackScale / 256;
             damage -= defenseScale * 0x33 * defense / 256;
             if (damage < 0x200)
@@ -995,27 +1004,21 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
             case 0:
                 scale = 0x80;
                 break;
-
             case 1:
                 scale = 0x80;
                 break;
-
             case 2:
                 scale = 0x40;
                 break;
-
             case 3:
                 scale = obj->work[PRESS_HITS] * 0.1 * 0x100;
                 break;
-
             case 4:
                 scale = obj->work[PRESS_HITS] * 0.25 * 0x100;
                 break;
-
             case 5:
                 scale = obj->work[PRESS_HITS] * 0.45 * 0x100;
                 break;
-
             default:
                 scale = 0x100;
                 break;
@@ -1056,6 +1059,7 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
             }
 
             damage = attack * 0x66;
+
             damage = damage * attackScale / 256;
             damage -= defenseScale * 0x33 * defense / 256;
             if (damage < 0x200)
@@ -1069,47 +1073,36 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
             case 0:
                 scale = 0x80;
                 break;
-
             case 1:
                 scale = 0x100;
                 break;
-
             case 2:
                 scale = 0x100;
                 break;
-
             case 3:
                 scale = 0x180;
                 break;
-
             case 4:
                 scale = 0x200;
                 break;
-
             case 5:
                 scale = 0x280;
                 break;
-
             case 6:
                 scale = 0x180;
                 break;
-
             case 7:
                 scale = 0x80;
                 break;
-
             case 8:
                 scale = 0x100;
                 break;
-
             case 9:
                 scale = 0x80;
                 break;
-
             case 10:
                 scale = 0x100;
                 break;
-
             default:
                 scale = 0x100;
                 break;
@@ -1150,6 +1143,7 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
             }
 
             damage = attack * 0x66;
+
             damage = damage * attackScale / 256;
             damage -= defenseScale * 0x33 * defense / 256;
             if (damage < 0x200)
@@ -1174,11 +1168,13 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
             case 3:
                 scale = 0x200;
                 break;
+
             case 4:
                 if (obj->pos.count == 0)
                     scale = 0x180;
                 else
                     scale = 7;
+
                 break;
 
             case 5:
@@ -1192,6 +1188,7 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
                     scale = 0x19;
                 else
                     scale = 0xC;
+
                 break;
 
             default:
@@ -1234,6 +1231,7 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
             }
 
             damage = attack * 0x66;
+
             damage = damage * attackScale / 256;
             damage -= defenseScale * 0x33 * defense / 256;
             if (damage < 0x200)
@@ -1246,18 +1244,15 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
             case 0:
                 scale = 0x80;
                 break;
-
             case 1:
                 scale = 0x4C;
                 break;
             case 2:
                 scale = (rand_below(4, mt19937_next()) + 1) * 0x40;
                 break;
-
             case 3:
                 scale = (rand_below(4, mt19937_next()) + 1) * 0x40;
                 break;
-
             default:
                 scale = 0x100;
                 break;
@@ -1298,6 +1293,7 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
             }
 
             damage = attack * 0x66;
+
             damage = damage * attackScale / 256;
             damage -= defenseScale * 0x33 * defense / 256;
             if (damage < 0x200)
@@ -1310,31 +1306,24 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
             case 0:
                 scale = 0x80;
                 break;
-
             case 1:
                 scale = 0x100;
                 break;
-
             case 2:
                 scale = 0x33;
                 break;
-
             case 3:
                 scale = 0x80;
                 break;
-
             case 4:
                 scale = 0x100;
                 break;
-
             case 5:
                 scale = 0x133;
                 break;
-
             case 6:
                 scale = 0x1C0;
                 break;
-
             default:
                 scale = 0x100;
                 break;
@@ -1404,7 +1393,9 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
         case HIT_MARIO | HIT_HAMMER | (0 << 8):
             mult = 0x66;
             break;
+
             /* it goes by the best hammers the bros have */
+
         case HIT_MARIO | HIT_HAMMER | (1 << 8):
             mult = ((rand_below(3, mt19937_next()) * 0.1 + 0.9) *
                         (1 - test_flag(gGameVars->roomFlags, NULL, FLAG_SUPER_HAMMERS)) +
@@ -1414,6 +1405,7 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
                     (rand_below(3, mt19937_next()) * 0.25 + 0.8) *
                         test_flag(gGameVars->roomFlags, NULL, FLAG_ULTRA_HAMMERS)) *
                    0x100;
+
             break;
 
         case HIT_MARIO | HIT_HAMMER | (2 << 8):
@@ -1433,6 +1425,7 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
                     (rand_below(3, mt19937_next()) * 0.3 + 0.8) *
                         test_flag(gGameVars->roomFlags, NULL, FLAG_ULTRA_HAMMERS)) *
                    0x100;
+
             break;
 
         case HIT_LUIGI | HIT_HAMMER | (2 << 8):
@@ -1472,17 +1465,20 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
         u16 attackScale = obj->part->powScale;
         s32 defense = target->part->def;
         u16 defenseScale = target->part->defScale;
+
         s32 damage;
         damage = attack * 0x66;
         damage = damage * attackScale / 256;
         damage -= defenseScale * 0x33 * defense / 256;
         damage = damage * m / 256;
+
         if (m > 0x99 && damage < 0x200)
             damage = 0x200;
         if (m >= 0x200 && damage < 0x400)
             damage = 0x400;
         if (damage <= 0x100)
             damage = 0x100;
+
         damage /= 256;
         return damage;
     }

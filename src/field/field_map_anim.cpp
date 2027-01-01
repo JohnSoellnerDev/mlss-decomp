@@ -77,16 +77,19 @@ void FieldMap::step_tile_anims()
         case MAP_ANIM_WAITING:
             if (--anim[i].timer == 0)
                 anim[i].state = (anim[i].state & 0xF) + MAP_ANIM_NEXT_FRAME;
+
             break;
 
         case MAP_ANIM_NEXT_FRAME:
             anim[i].state &= 0xF;
             anim[i].state += MAP_ANIM_WAITING;
+
             switch (anim[i].state & 0xF)
             {
             case MAP_ANIM_MODE_LOOP:
                 if (++anim[i].frame >= anim[i].frameCount)
                     anim[i].frame = 0;
+
                 anim[i].timer = anim[i].durations[anim[i].frame];
                 upload_tiles(anim[i].vramTile, anim[i].tileCount, anim[i].tilesets[anim[i].frame]);
                 break;
@@ -123,8 +126,10 @@ void FieldMap::step_tile_anims()
                     anim[i].timer = anim[i].durations[anim[i].frame];
                     upload_tiles(anim[i].vramTile, anim[i].tileCount, anim[i].tilesets[anim[i].frame]);
                 }
+
                 break;
             }
+
             break;
         }
 }
@@ -135,6 +140,7 @@ void FieldMap::upload_tiles(u16 vramTile, u8 tileCount, u16 frameIndex)
     const void *archive = gMapAnimTiles;
     const u8 *bytes = archive;
     const u32 *offsets = archive;
+
     dma_copy_or_queue(bytes + offsets[frameIndex], BG_VRAM + 0x4000 + vramTile * TILE_SIZE_4BPP,
                       tileCount * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
 }
@@ -325,6 +331,7 @@ void FieldMap::put_rect(u16 layer, u16 *rect)
             if (tile != 0)
             {
                 tilemap[rowStart + col] = tile;
+
                 if (tilemap[rowStart + col] != 0 && y + row >= topRow - 1 && y + row <= topRow + 11 &&
                     x + col >= leftCol - 1 && x + col <= leftCol + 16)
                 {
@@ -572,11 +579,11 @@ GradientTask::GradientTask(u8 prio, const char *tag, u16 mapId) : Task(prio, tag
 
         palette = (const u16 *)palettes +
                   (offsets[*(gMapPaletteNumbers + gAreaEntryTable[mapId & 0x7FFF].palette)] >> 1);
-
         topRed = palette[0] & RGB_RED;
         topGreen = palette[0] & RGB_GREEN;
         topBlue = palette[0] & RGB_BLUE;
         middleRed = palette[1] & RGB_RED;
+
         middleGreen = palette[1] & RGB_GREEN;
         middleBlue = palette[1] & RGB_BLUE;
         bottomRed = palette[2] & RGB_RED;
@@ -586,7 +593,6 @@ GradientTask::GradientTask(u8 prio, const char *tag, u16 mapId) : Task(prio, tag
         start = gMapGradientLineTable[lineIndex];
         upperLines = gMapGradientLineTable[lineIndex + 1] - start;
         lowerLines = gMapGradientLineTable[lineIndex + 2] - upperLines;
-
         for (i = 0; i < start; i++)
             gGradientColors[i] = palette[0];
 
@@ -625,7 +631,6 @@ GradientTask::~GradientTask()
     REG_DMA0CNT_H = 0;
     set_vblank_handler(NULL, 0);
     active = 0;
-
     delete[] gGradientLines;
     delete[] gGradientColors;
 }
@@ -650,22 +655,22 @@ void FieldMap::start_waves()
         const MapWave *table;
 
         slot &= 0x1F;
-
         table = gMapWaves;
         waveLayer = table[slot].layer;
         waveFreq = table[slot].freq;
         waveAmp = table[slot].amp;
+
         waveTop = table[slot].top;
         waveBottom = table[slot].bottom;
         waveSpeed = table[slot].speed;
         waveMode = table[slot].mode;
         wavePhase = 0;
-
         lineScrollOn = 1;
 
         /* The buffers for the waves, still without any, and the first frame of them; i counts the lines. */
         gWaveLines = new (1, "RSTS", 0) u16[2 * WAVE_LINES_SIZE / sizeof(u16)];
         gWaveLinesShown = new (0, "RSTT", 0) u16[2 * WAVE_LINES_SIZE / sizeof(u16)];
+
         for (i = 0; i < SCREEN_HEIGHT; i++)
         {
             gWaveLines[i * 2] = gWaveLinesShown[i * 2] = screenX[waveLayer];
@@ -673,7 +678,6 @@ void FieldMap::start_waves()
         }
 
         step_waves();
-
         set_vblank_handler(waves_vblank, 0);
     }
 }
@@ -702,6 +706,7 @@ void FieldMap::start_growing_waves()
         /* The buffers for the waves, still without any, and the first frame of them; i counts the lines. */
         gWaveLines = new (1, "RSTS", 0) u16[2 * WAVE_LINES_SIZE / sizeof(u16)];
         gWaveLinesShown = new (0, "RSTT", 0) u16[2 * WAVE_LINES_SIZE / sizeof(u16)];
+
         for (i = 0; i < SCREEN_HEIGHT; i++)
         {
             gWaveLines[i * 2] = gWaveLinesShown[i * 2] = screenX[waveLayer];
@@ -709,7 +714,6 @@ void FieldMap::start_growing_waves()
         }
 
         step_waves();
-
         set_vblank_handler(waves_vblank_bg3, 0);
     }
 }
@@ -748,6 +752,7 @@ void FieldMap::start_full_waves()
         /* The buffers for the waves, still without any, and the first frame of them; i counts the lines. */
         gWaveLines = new (1, "RSTS", 0) u16[2 * WAVE_LINES_SIZE / sizeof(u16)];
         gWaveLinesShown = new (0, "RSTT", 0) u16[2 * WAVE_LINES_SIZE / sizeof(u16)];
+
         for (i = 0; i < SCREEN_HEIGHT; i++)
         {
             gWaveLines[i * 2] = gWaveLinesShown[i * 2] = screenX[waveLayer];
@@ -755,7 +760,6 @@ void FieldMap::start_full_waves()
         }
 
         step_waves();
-
         set_vblank_handler(waves_vblank_bg3, 0);
     }
 }
@@ -835,6 +839,7 @@ void FieldMap::step_waves()
         if (++waveGrowTimer >= 30)
         {
             waveGrowTimer = 0;
+
             if (waveAmpY < 4)
                 waveAmpY++;
             else if (waveAmp < 2)

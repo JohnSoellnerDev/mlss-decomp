@@ -83,12 +83,14 @@ static void shock_wave_start(Actor *wave, Actor *obj)
     wave->targetX = wave->pos.x;
     wave->targetY = wave->pos.y;
     wave->dx = 0;
+
     for (i = 0; i < 19; i++)
     {
         node = sprite_node_alloc(wave->baseX, wave->baseY, wave->baseZ);
         node->next = wave->pos.next;
         wave->pos.next = node;
     }
+
     wave->state = shock_wave_spread;
 }
 
@@ -108,13 +110,14 @@ static void roy_quake_fall(Actor *obj)
                            obj->baseZ / ONE_PIXEL, 1, 1);
         wave->child = obj->child;
         obj->child = wave;
+
         if (!true)
         {
             wave->work[SHOCK_WAVE_RADIUS] = 0;
             wave->work[SHOCK_WAVE_HIT_TARGET] = 0;
         }
-        shock_wave_start(wave, obj);
 
+        shock_wave_start(wave, obj);
         sprite_set_action(obj, ROY_LANDS, SAME_SPRITE, 0);
         obj->timer = 1;
         obj->state = roy_quake_landed;
@@ -144,12 +147,10 @@ void roy_quake_approach(Actor *obj)
         obj->targetX = obj->work[QUAKE_X] * ONE_PIXEL;
         obj->targetY = 106 * ONE_PIXEL;
         obj->targetZ = obj->baseZ;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x280;
         obj->motionStart = 0;
         start_motion(obj);
-
         sprite_set_action(obj, ROY_WALKS_TO_HIS_PLACE, SAME_SPRITE, 0);
         obj->state = roy_quake_crouch;
     }
@@ -174,7 +175,6 @@ void roy_quake_jump(Actor *obj)
         obj->dhStep = 128;
         sprite_set_action(obj, ROY_LEAPS, SAME_SPRITE, 0);
         play_sound(SE_ENEMY_JUMP, -1);
-
         obj->state = roy_quake_rise;
     }
 }
@@ -183,6 +183,7 @@ void roy_quake_rise(Actor *obj)
 {
     obj->pos.z += obj->targetZ;
     obj->targetZ -= obj->dhStep;
+
     if (obj->targetZ <= 0)
     {
         obj->pos.z += 16 * ONE_PIXEL;
@@ -190,7 +191,6 @@ void roy_quake_rise(Actor *obj)
         obj->work[QUAKE_COUNT] = 0;
         sprite_set_action(obj, ROY_TURNS_OVER, SAME_SPRITE, 0);
         play_sound(SE_APPARITION, -1);
-
         obj->state = roy_quake_spin;
     }
 }
@@ -236,7 +236,6 @@ static void roy_quake_landed(Actor *obj)
     gActiveObjList->palSlots[14] = gActiveObjList->palSlots[15];
     gActiveObjList->palSlots[15] |= OBJ_SLOT_FREE;
     draw_task_add(shock_wave_tile_task, obj);
-
     obj->state = roy_quake_send_waves;
 }
 
@@ -284,22 +283,27 @@ static void shock_wave_tile_task(ShockWaveTask *task)
 static void roy_quake_send_waves(Actor *obj)
 {
     obj->work[QUAKE_COUNT] += 1;
+
     if (obj->work[QUAKE_COUNT] >= obj->work[QUAKE_INTERVAL])
     {
         obj->work[QUAKE_COUNT] = 0;
         obj->timer += 1;
+
         if (obj->timer <= obj->work[QUAKE_WAVES])
         {
             Actor *wave;
+
             wave = actor_spawn(obj->part, 0, obj->baseX / ONE_PIXEL - 20, obj->baseY / ONE_PIXEL - 8,
                                obj->baseZ / ONE_PIXEL, 1, 1);
             wave->child = obj->child;
             obj->child = wave;
+
             if (!false)
             {
                 wave->work[SHOCK_WAVE_RADIUS] = 0;
                 wave->work[SHOCK_WAVE_HIT_TARGET] = 0;
             }
+
             shock_wave_start(wave, obj);
         }
         else
@@ -333,17 +337,20 @@ static void shock_wave_spread(Actor *obj)
         play_sound(SE_QUAKE, -1);
 
     i = 0;
+
     while (node != NULL)
     {
         s32 angle = DIV(i * 96, 20) + 80;
 
         node->x = obj->targetX + radius * (gCosineTable[angle & 0xFF] / 64);
         node->y = obj->targetY + (radius * (gSineTable[angle & 0xFF] / 64)) / 2;
+
         if (node->y <= 64 * ONE_PIXEL)
         {
             prev->next = NULL;
             while (node != NULL)
                 node = sprite_node_release(node);
+
             break;
         }
 
@@ -353,10 +360,9 @@ static void shock_wave_spread(Actor *obj)
     }
 
     partner = obj->target;
-
     dxp = (partner->baseX - obj->targetX) / ONE_PIXEL;
-    dyp = (partner->baseY - obj->targetY) / ONE_PIXEL;
 
+    dyp = (partner->baseY - obj->targetY) / ONE_PIXEL;
     dist = gSqrt(dxp * dxp + (dyp * 2) * (dyp * 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 &&
         partner->baseZ < 8 * ONE_PIXEL && obj->work[SHOCK_WAVE_HIT_TARGET] == 0)
@@ -369,10 +375,9 @@ static void shock_wave_spread(Actor *obj)
     if (cand != NULL)
     {
         partner = &cand->body;
-
         dxp = (partner->baseX - obj->targetX) / ONE_PIXEL;
-        dyp = (partner->baseY - obj->targetY) / ONE_PIXEL;
 
+        dyp = (partner->baseY - obj->targetY) / ONE_PIXEL;
         dist = gSqrt(dxp * dxp + (dyp * 2) * (dyp * 2));
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 &&
             partner->baseZ < 8 * ONE_PIXEL && obj->work[SHOCK_WAVE_HIT_OTHER] == 0)

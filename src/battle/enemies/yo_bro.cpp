@@ -105,7 +105,6 @@ static void yo_bro_yoyo_throw(Actor *obj)
 
         /* the string itself counts as the node before the first */
         tail = &string->pos;
-
         string->node = draw_node_take();
         string->node->sprite = string->sprite;
         string->node->chain = &string->pos;
@@ -132,7 +131,6 @@ static void yo_bro_yoyo_wind_up(Actor *obj)
     sprite_set_action(obj, -obj->target->part->id != -PART_ID_MARIO ? YO_BRO_WHIRLS_GREEN : YO_BRO_WHIRLS_RED,
                       SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
-
     obj->state = yo_bro_yoyo_swing;
     play_sound(SE_THROW_RELEASE, -1);
 }
@@ -145,7 +143,6 @@ static void yo_bro_yoyo_swing(Actor *obj)
                           -obj->target->part->id != -PART_ID_MARIO ? YO_BRO_THROWS_GREEN : YO_BRO_THROWS_RED,
                           SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->state = yo_bro_yoyo_throw;
         sound_stop_song(SE_THROW_RELEASE);
     }
@@ -160,7 +157,6 @@ static void yo_bro_yoyo_catch(Actor *obj)
             obj, -obj->target->part->id != -PART_ID_MARIO ? YO_BRO_CATCHES_GREEN : YO_BRO_CATCHES_RED,
             SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->state = yo_bro_yoyo_end;
     }
 }
@@ -179,7 +175,6 @@ static void yo_bro_yoyo_feint(Actor *obj)
     sprite_set_action(obj, -obj->target->part->id != -PART_ID_MARIO ? YO_BRO_FEINTS_GREEN : YO_BRO_FEINTS_RED,
                       SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
-
     obj->state = yo_bro_yoyo_feint_end;
 }
 
@@ -191,7 +186,6 @@ static void yo_bro_yoyo_feint_end(Actor *obj)
             obj, -obj->target->part->id != -PART_ID_MARIO ? YO_BRO_HOLDS_OUT_GREEN : YO_BRO_HOLDS_OUT_RED,
             SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->state = yo_bro_yoyo_end;
     }
 }
@@ -218,6 +212,7 @@ static void yoyo_fly(Actor *obj)
         effect_spawn_at(-obj->target->part->id != -PART_ID_MARIO ? EFFECT_YOYO_GRINDS_AT_LUIGI
                                                                  : EFFECT_YOYO_GRINDS_AT_MARIO,
                         obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, obj);
+
         obj->state = yoyo_turn;
         sound_stop_song(SE_THROW_RELEASE);
         play_sound(SE_YOYO_GRINDS, -1);
@@ -278,11 +273,12 @@ static void yoyo_string_update(Actor *obj)
     targetY = node->y;
     baseY = targetY - ONE_PIXEL;
     baseZ = node->z + 16 * ONE_PIXEL;
+
     stepX = anchor->x - baseX;
     targetY += ONE_PIXEL;
-
     stepY = anchor->y - targetY;
     stepZ = anchor->z - baseZ;
+
     for (node = &obj->pos, i = 1; node != NULL; node = node->next, i++)
     {
         node->x = (stepX * i) / (YOYO_STRING_NODES + 1) + baseX;

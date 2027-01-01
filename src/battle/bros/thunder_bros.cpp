@@ -90,19 +90,21 @@ u32 thunder_bros_start(Actor *self)
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
     luigi->target = target;
+
     mario->target = target;
     mario->attack = luigi->attack = self->attack;
     target->savedState = NULL;
     luigi->savedState = NULL;
     mario->savedState = NULL;
+
     target->motionSpeed = 0x100;
     luigi->motionSpeed = 0x100;
     mario->motionSpeed = 0x100;
     self->state = thunder_bros_line_up;
+
     luigi->pos.count = 0;
     mario->pos.count = 0;
     heroes_draw_in_front(target);
-
     return 1;
 }
 
@@ -123,7 +125,6 @@ static void thunder_bros_line_up(Actor *self)
     }
 
     HERO_WALK(mario);
-
     mario->walk_to_end();
 
     if (IN_PLAY(luigi))
@@ -133,7 +134,6 @@ static void thunder_bros_line_up(Actor *self)
     }
 
     HERO_WALK(luigi);
-
     self->state = thunder_bros_luigi_back;
 }
 
@@ -142,10 +142,10 @@ static void thunder_bros_luigi_back(Actor *obj)
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(luigi);
+
     if (luigi->arrived)
     {
         HERO_STAND_STILL(luigi);
-
         obj->state = thunder_bros_wait_mario;
     }
 }
@@ -158,7 +158,6 @@ static void thunder_bros_wait_mario(Actor *self)
     if (mario->state == NULL)
     {
         luigi->path_start(16);
-
         self->state = thunder_bros_spark;
     }
 }
@@ -169,6 +168,7 @@ static void thunder_bros_spark(Actor *self)
     Actor *spawned;
 
     path_advance_flagged(luigi);
+
     if (luigi->arrived)
     {
         play_sound(SE_THUNDER_SPARK, -1);
@@ -190,7 +190,6 @@ static void thunder_bros_spark(Actor *self)
         spawned->noShadow = 1;
 
         luigi->path_start(120);
-
         luigi->timing &= 0xFFF;
         self->state = thunder_bros_charge;
     }
@@ -221,18 +220,19 @@ static void thunder_bros_charge(Actor *self)
 
     if (luigi->progress < pressEnd)
         luigi->arrived = 0;
+
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
         if (luigi->step_reached(slowStart))
         {
             body_speed_slow(mario, luigi, target, 50);
-
             bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
         }
 
         if (luigi->step_in_window(pressStart, pressEnd))
         {
             hero_show_button(luigi, B_BUTTON, 0, -40, BUTTON_TAP);
+
             if (gSys.keys[1].pressed & B_BUTTON)
             {
                 battle_word_show(WORD_OK, luigi, 0, -60);
@@ -242,25 +242,23 @@ static void thunder_bros_charge(Actor *self)
                 if ((gWorld->pressOpen & ~B_BUTTON) == 0)
                 {
                     body_speed_slow(mario, luigi, target, 100);
-
                     bros_undim_background();
                 }
+
                 luigi->timing &= 0xFFF;
                 luigi->timing |= TIMING_HIT << 12;
             }
         }
     }
+
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
         if (luigi->step_reached(pressEnd))
         {
             gWorld->pressDone |= B_BUTTON;
-
             luigi->timing &= 0xFFF;
             luigi->timing |= TIMING_MISSED << 12;
-
             body_speed_slow(mario, luigi, target, 100);
-
             bros_undim_background();
             hero_hide_button(luigi);
         }
@@ -274,7 +272,6 @@ static void thunder_bros_charge(Actor *self)
                 {
                     luigi->timing &= 0xFFF;
                     luigi->timing |= TIMING_MISSED << 12;
-
                     body_speed_slow(mario, luigi, target, 100);
 
                     bros_undim_background();
@@ -286,13 +283,11 @@ static void thunder_bros_charge(Actor *self)
     }
 
     s32 result = luigi->timing >> 12;
-
     if (result != TIMING_PENDING && luigi->step_in_window(goOnFrom, pressEnd) && result > TIMING_MISSED)
     {
         luigi->timing &= 0xFFF;
         self->state = thunder_bros_glow;
         self->state(self);
-
         return;
     }
 
@@ -304,7 +299,6 @@ static void thunder_bros_charge(Actor *self)
 
     if (luigi->timing >> 12 == TIMING_MISSED)
         luigi->arrived = 1;
-
     if (!luigi->arrived)
         return;
 
@@ -313,9 +307,7 @@ static void thunder_bros_charge(Actor *self)
     play_sound(SE_THUNDER_BOLT, -1);
 
     HERO_PLAY(luigi, LUIGI_HAND_REACH_OVER, SPRITE_LUIGI_HAND, ANIM_HOLD_LAST);
-
     HERO_GO_TO(luigi, mario->aim_x() - 20, mario->aim_y(), 0, 0x200);
-
     self->state = thunder_bros_missed_touch;
 }
 
@@ -327,14 +319,12 @@ static void thunder_bros_missed_touch(Actor *self)
     Actor *target = self->target;
 
     path_step(luigi);
+
     if (luigi->arrived)
     {
         HERO_PLAY(mario, MARIO_THUNDER_SHOCKED, SPRITE_MARIO_THUNDER, ANIM_LOOP);
-
         HERO_PLAY(luigi, LUIGI_HAND_SHOCK, SPRITE_LUIGI_HAND, ANIM_LOOP);
-
         HERO_GO_TO(luigi, target->aim_x() - 10, target->aim_y(), 0, 0x200);
-
         self->state = thunder_bros_missed_hit;
     }
 }
@@ -353,10 +343,8 @@ static void thunder_bros_missed_hit(Actor *self)
     if (luigi->arrived)
     {
         play_sound(SE_HIT, -1);
-
         luigi->statusArg = 0;
         luigi->statusExtra = 0x100;
-
         bro_attack_hit(luigi, target, 0, 0,
                        HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | (0 << 8) | HIT_THUNDER | HIT_PIERCES |
                            HIT_POPUP_ON_GROUND);
@@ -368,7 +356,6 @@ static void thunder_bros_missed_hit(Actor *self)
         }
 
         luigi->path_start(16);
-
         self->state = thunder_bros_missed_return;
     }
 }
@@ -379,20 +366,16 @@ static void thunder_bros_missed_return(Actor *self)
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(luigi);
+
     if (luigi->arrived)
     {
         play_sound(SE_BRO_HURRY, -1);
-
         HERO_GO_HOME(mario, 0x400);
-
         HERO_WALK(mario);
-
         mario->walk_to_end();
 
         HERO_GO_HOME(luigi, 0x400);
-
         HERO_WALK(luigi);
-
         luigi->walk_to_end();
     }
 }
@@ -402,7 +385,6 @@ static void thunder_bros_glow(Actor *self)
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     actor_release(luigi->child->child);
-
     luigi->child->pos.x = luigi->pos.x;
     luigi->child->pos.y = luigi->pos.y;
     luigi->child->pos.z = luigi->pos.z;
@@ -460,8 +442,8 @@ static void thunder_bros_mario_fall(Actor *self)
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
     pressEnd = PATH_END;
-    path_step(luigi);
 
+    path_step(luigi);
     luigi->child->pos.x = luigi->pos.x;
     luigi->child->pos.y = luigi->pos.y;
     luigi->child->pos.z = luigi->pos.z;
@@ -474,7 +456,6 @@ static void thunder_bros_mario_fall(Actor *self)
         goOnFrom = pressEnd + perFrame * -26;
         pressStart = pressEnd + perFrame * -26;
         pressEnd -= perFrame * 14;
-
         if (luigi->progress < pressEnd)
             luigi->arrived = 0;
 
@@ -483,7 +464,6 @@ static void thunder_bros_mario_fall(Actor *self)
             if (gWorld->advance != ADVANCE_NONE && luigi->step_reached(goOnFrom))
             {
                 body_speed_slow(mario, luigi, target, 30);
-
                 bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
             }
 
@@ -506,7 +486,6 @@ static void thunder_bros_mario_fall(Actor *self)
                     if ((gWorld->pressOpen & ~A_BUTTON) == 0)
                     {
                         body_speed_slow(mario, luigi, target, 100);
-
                         bros_undim_background();
                     }
 
@@ -520,12 +499,9 @@ static void thunder_bros_mario_fall(Actor *self)
                 if (luigi->step_reached(pressEnd))
                 {
                     gWorld->pressDone |= A_BUTTON;
-
                     luigi->timing &= 0xFFF;
                     luigi->timing |= TIMING_MISSED << 12;
-
                     body_speed_slow(mario, luigi, target, 100);
-
                     bros_undim_background();
                     hero_hide_button(mario);
                 }
@@ -539,7 +515,6 @@ static void thunder_bros_mario_fall(Actor *self)
                         {
                             luigi->timing &= 0xFFF;
                             luigi->timing |= TIMING_MISSED << 12;
-
                             body_speed_slow(mario, luigi, target, 100);
 
                             bros_undim_background();
@@ -552,13 +527,11 @@ static void thunder_bros_mario_fall(Actor *self)
         }
 
         s32 result = luigi->timing >> 12;
-
         if (result != TIMING_PENDING && luigi->step_in_window(goOnFrom, pressEnd) && result > TIMING_MISSED)
         {
             luigi->timing &= 0xFFF;
             self->state = thunder_adv_start;
             self->state(self);
-
             return;
         }
 
@@ -590,25 +563,26 @@ static void thunder_bros_mario_bounce(Actor *self)
     luigi->child->pos.x = luigi->pos.x;
     luigi->child->pos.y = luigi->pos.y;
     luigi->child->pos.z = luigi->pos.z;
+
     perFrame = luigi->motionStart;
     slowStart = pressEnd + perFrame * -8;
     goOnFrom = pressStart = pressEnd + perFrame * -4;
     pressEnd += perFrame * 8;
-
     if (luigi->progress < pressEnd)
         luigi->arrived = 0;
+
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
         if (luigi->step_reached(slowStart))
         {
             body_speed_slow(mario, luigi, target, 30);
-
             bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
         }
 
         if (luigi->step_in_window(pressStart, pressEnd))
         {
             hero_show_button(luigi, B_BUTTON, 24, 0, BUTTON_TAP);
+
             if (gSys.keys[1].pressed & B_BUTTON)
             {
                 battle_word_show(WORD_GOOD, luigi, 46, 0);
@@ -618,25 +592,23 @@ static void thunder_bros_mario_bounce(Actor *self)
                 if ((gWorld->pressOpen & ~B_BUTTON) == 0)
                 {
                     body_speed_slow(mario, luigi, target, 100);
-
                     bros_undim_background();
                 }
+
                 luigi->timing &= 0xFFF;
                 luigi->timing |= TIMING_HIT << 12;
             }
         }
     }
+
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
         if (luigi->step_reached(pressEnd))
         {
             gWorld->pressDone |= B_BUTTON;
-
             luigi->timing &= 0xFFF;
             luigi->timing |= TIMING_MISSED << 12;
-
             body_speed_slow(mario, luigi, target, 100);
-
             bros_undim_background();
             hero_hide_button(luigi);
         }
@@ -650,7 +622,6 @@ static void thunder_bros_mario_bounce(Actor *self)
                 {
                     luigi->timing &= 0xFFF;
                     luigi->timing |= TIMING_MISSED << 12;
-
                     body_speed_slow(mario, luigi, target, 100);
 
                     bros_undim_background();
@@ -662,13 +633,11 @@ static void thunder_bros_mario_bounce(Actor *self)
     }
 
     s32 result = luigi->timing >> 12;
-
     if (result != TIMING_PENDING && luigi->step_in_window(goOnFrom, pressEnd) && result > TIMING_MISSED)
     {
         luigi->timing &= 0xFFF;
         self->state = thunder_bros_high_jump;
         self->state(self);
-
         return;
     }
 
@@ -707,7 +676,6 @@ static void thunder_bros_mario_bounce(Actor *self)
         if (IN_PLAY(luigi))
         {
             path_set_end(luigi, target->aim_x() - 16, target->aim_y(), target->aim_z(), -1);
-
             luigi->jump_over(target, 32);
             path_set_jump_speed(luigi, 0x500);
         }
@@ -723,7 +691,6 @@ static void thunder_bros_weak_hit(Actor *self)
     Actor *target = self->target;
 
     path_step(luigi);
-
     luigi->child->pos.x = luigi->pos.x;
     luigi->child->pos.y = luigi->pos.y;
     luigi->child->pos.z = luigi->pos.z;
@@ -731,10 +698,10 @@ static void thunder_bros_weak_hit(Actor *self)
     if (mario->sprite->scaleY < 0x100)
     {
         mario->sprite->scaleY += 0x10;
+
         if (mario->sprite->scaleY >= 0x100)
         {
             mario->sprite->scaleY = 0x100;
-
             HERO_STAND_STILL(mario);
         }
     }
@@ -743,10 +710,8 @@ static void thunder_bros_weak_hit(Actor *self)
     {
         actor_release(luigi->child);
         play_sound(SE_BUMP, -1);
-
         luigi->statusArg = 0;
         luigi->statusExtra = 0x100;
-
         bro_attack_hit(luigi, target, 0, 0,
                        HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | (1 << 8) | HIT_THUNDER | HIT_PIERCES |
                            HIT_REACHES | HIT_LOWERS_DEF | HIT_POPUP_ON_BODY);
@@ -785,7 +750,6 @@ static void thunder_bros_weak_hop(Actor *self)
         }
 
         HERO_JUMP_TO(luigi, luigi->aim_x() - 24, luigi->aim_y(), 0, luigi->baseZ / ONE_PIXEL + 12, 0x400);
-
         luigi->motionStart = PATH_END / 22;
         self->state = thunder_bros_weak_return;
     }
@@ -797,19 +761,16 @@ static void thunder_bros_weak_return(Actor *self)
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(luigi);
+
     if (luigi->arrived)
     {
         play_sound(SE_BRO_HURRY, -1);
         HERO_GO_HOME(mario, 0x400);
-
         HERO_WALK(mario);
-
         mario->walk_to_end();
 
         HERO_GO_HOME(luigi, 0x400);
-
         HERO_WALK(luigi);
-
         luigi->walk_to_end();
     }
 }
@@ -833,7 +794,6 @@ static void thunder_bros_high_jump(Actor *self)
     if (IN_PLAY(luigi))
     {
         luigi->set_end_on_screen(160, 115, 85);
-
         luigi->set_peak(92);
         path_set_jump_speed(luigi, 0x433);
     }
@@ -857,7 +817,6 @@ static void thunder_bros_high_rise(Actor *self)
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
     path_step(luigi);
-
     luigi->child->pos.x = luigi->pos.x;
     luigi->child->pos.y = luigi->pos.y;
     luigi->child->pos.z = luigi->pos.z;
@@ -865,10 +824,10 @@ static void thunder_bros_high_rise(Actor *self)
     if (mario->sprite->scaleY < 0x100)
     {
         mario->sprite->scaleY += 0x10;
+
         if (mario->sprite->scaleY >= 0x100)
         {
             mario->sprite->scaleY = 0x100;
-
             HERO_STAND_STILL(mario);
         }
     }
@@ -878,21 +837,21 @@ static void thunder_bros_high_rise(Actor *self)
     goOnFrom = PATH_END + perFrame * -6;
     pressStart = goOnFrom;
     pressEnd = perFrame * 10 + PATH_END;
-
     if (luigi->progress < pressEnd)
         luigi->arrived = 0;
+
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
         if (luigi->step_reached(slowStart))
         {
             body_speed_slow(mario, luigi, target, 50);
-
             bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
         }
 
         if (luigi->step_in_window(pressStart, pressEnd))
         {
             hero_show_button(luigi, B_BUTTON, 24, 0, BUTTON_TAP);
+
             if (gSys.keys[1].pressed & B_BUTTON)
             {
                 battle_word_show(WORD_GREAT, luigi, 46, 0);
@@ -902,25 +861,23 @@ static void thunder_bros_high_rise(Actor *self)
                 if ((gWorld->pressOpen & ~B_BUTTON) == 0)
                 {
                     body_speed_slow(mario, luigi, target, 100);
-
                     bros_undim_background();
                 }
+
                 luigi->timing &= 0xFFF;
                 luigi->timing |= TIMING_HIT << 12;
             }
         }
     }
+
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
         if (luigi->step_reached(pressEnd))
         {
             gWorld->pressDone |= B_BUTTON;
-
             luigi->timing &= 0xFFF;
             luigi->timing |= TIMING_MISSED << 12;
-
             body_speed_slow(mario, luigi, target, 100);
-
             bros_undim_background();
             hero_hide_button(luigi);
         }
@@ -934,7 +891,6 @@ static void thunder_bros_high_rise(Actor *self)
                 {
                     luigi->timing &= 0xFFF;
                     luigi->timing |= TIMING_MISSED << 12;
-
                     body_speed_slow(mario, luigi, target, 100);
 
                     bros_undim_background();
@@ -946,13 +902,11 @@ static void thunder_bros_high_rise(Actor *self)
     }
 
     s32 result = luigi->timing >> 12;
-
     if (result != TIMING_PENDING && luigi->step_in_window(goOnFrom, pressEnd) && result > TIMING_MISSED)
     {
         luigi->timing &= 0xFFF;
         self->state = thunder_bros_strike;
         self->state(self);
-
         return;
     }
 
@@ -995,10 +949,10 @@ static void thunder_bros_fizzled_hit(Actor *self)
     s32 i;
 
     path_accel_step(luigi);
-
     luigi->child->pos.x = luigi->pos.x;
     luigi->child->pos.y = luigi->pos.y;
     luigi->child->pos.z = luigi->pos.z;
+
     if (luigi->arrived)
     {
         play_sound(SE_THUNDER_BOLT, -1);
@@ -1019,11 +973,11 @@ static void thunder_bros_fizzled_hit(Actor *self)
             {
                 luigi->statusArg = 30;
                 luigi->statusExtra = 0xCC;
-
                 bro_attack_hit(luigi, targetBody, 0, 0,
                                HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | (2 << 8) | HIT_THUNDER | HIT_PIERCES |
                                    HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
                 luigi->pos.count++;
+
                 if (targetBody->part->hp > 0 || targetBody->part->staysUp)
                 {
                     effect_spawn_at(EFFECT_THUNDER_HITS_ALL, targetBody->aim_x(), targetBody->aim_y(), 0,
@@ -1033,7 +987,6 @@ static void thunder_bros_fizzled_hit(Actor *self)
         }
 
         luigi->path_start(32);
-
         self->state = thunder_bros_fizzled_return;
     }
 }
@@ -1044,19 +997,16 @@ static void thunder_bros_fizzled_return(Actor *self)
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(luigi);
+
     if (luigi->arrived)
     {
         play_sound(SE_BRO_HURRY, -1);
         HERO_GO_HOME(mario, 0x400);
-
         HERO_WALK(mario);
-
         mario->walk_to_end();
 
         HERO_GO_HOME(luigi, 0x400);
-
         HERO_WALK(luigi);
-
         luigi->walk_to_end();
     }
 }
@@ -1077,7 +1027,6 @@ static void thunder_bros_strike(Actor *self)
     actor_release(luigi->child);
     effect_spawn_at(EFFECT_LIGHTNING_DOWN, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
                     luigi->pos.z / ONE_PIXEL, luigi);
-
     self->state = thunder_bros_strike_wait;
 }
 
@@ -1088,7 +1037,6 @@ static void thunder_bros_strike_wait(Actor *self)
     if (luigi->sprite->animDone)
     {
         luigi->path_start(14);
-
         self->state = thunder_bros_strike_all;
     }
 }
@@ -1100,6 +1048,7 @@ static void thunder_bros_strike_all(Actor *self)
     s32 i;
 
     path_advance_flagged(luigi);
+
     if (luigi->arrived)
     {
         for (i = 0; i < 6; i++)
@@ -1109,11 +1058,11 @@ static void thunder_bros_strike_all(Actor *self)
             {
                 luigi->statusArg = 85;
                 luigi->statusExtra = 0xC0;
-
                 bro_attack_hit(luigi, target, 0, 0,
                                HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | (3 << 8) | HIT_THUNDER | HIT_PIERCES |
                                    HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
                 luigi->pos.count++;
+
                 if (target->part->hp > 0 || target->part->staysUp)
                 {
                     effect_spawn_at(0, target->aim_x(), target->aim_y(), 0, target);
@@ -1130,7 +1079,6 @@ static void thunder_bros_strike_all(Actor *self)
         }
 
         luigi->path_start(32);
-
         self->state = thunder_bros_strike_fall;
     }
 }
@@ -1140,12 +1088,11 @@ static void thunder_bros_strike_fall(Actor *self)
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(luigi);
+
     if (luigi->arrived)
     {
         HERO_ACT(luigi, HERO_JUMP);
-
         HERO_JUMP_TO(luigi, luigi->aim_x() - 40, luigi->aim_y(), 0, luigi->baseZ / ONE_PIXEL + 2, 0x600);
-
         self->state = thunder_bros_strike_return;
     }
 }
@@ -1156,20 +1103,17 @@ static void thunder_bros_strike_return(Actor *self)
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(luigi);
+
     if (luigi->arrived)
     {
         play_sound(SE_FALL_FLAT, -1);
         play_sound(SE_BRO_HURRY, -1);
         HERO_GO_HOME(mario, 0x400);
-
         HERO_WALK(mario);
-
         mario->walk_to_end();
 
         HERO_GO_HOME(luigi, 0x400);
-
         HERO_WALK(luigi);
-
         luigi->walk_to_end();
     }
 }
@@ -1183,10 +1127,8 @@ static void thunder_adv_start(Actor *self)
     HERO_GO_TO(mario, mario->aim_x() - 30, mario->aim_y(), 0, 0x300);
 
     HERO_WALK(mario);
-
     mario->sprite->flipX = 0;
     mario->walk_to_end();
-
     self->state = thunder_adv_luigi_lands;
 }
 
@@ -1212,11 +1154,8 @@ static void thunder_adv_wait_mario(Actor *self)
     {
         play_sound(SE_FALL_FLAT, -1);
         luigi->path_start(32);
-
         HERO_PLAY(mario, HAMMER_RAISE, SPRITE_MARIO_HAMMER, ANIM_HOLD_LAST);
-
         luigi->timing &= 0xFFF;
-
         self->state = thunder_adv_swing;
     }
 }
@@ -1243,21 +1182,21 @@ static void thunder_adv_swing(Actor *self)
     goOnFrom = pressStart + perFrame * -12;
     pressStart += perFrame * -12;
     pressEnd = PATH_END;
-
     if (luigi->progress < pressEnd)
         luigi->arrived = 0;
+
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
         if (luigi->step_reached(slowStart))
         {
             body_speed_slow(mario, luigi, target, 30);
-
             bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
         }
 
         if (luigi->step_in_window(pressStart, pressEnd))
         {
             hero_show_button(mario, A_BUTTON, -8, -36, BUTTON_TAP);
+
             if (gSys.keys[1].pressed & A_BUTTON)
             {
                 battle_word_show(WORD_GOOD, mario, 46, -8);
@@ -1267,25 +1206,23 @@ static void thunder_adv_swing(Actor *self)
                 if ((gWorld->pressOpen & ~A_BUTTON) == 0)
                 {
                     body_speed_slow(mario, luigi, target, 100);
-
                     bros_undim_background();
                 }
+
                 luigi->timing &= 0xFFF;
                 luigi->timing |= TIMING_HIT << 12;
             }
         }
     }
+
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
         if (luigi->step_reached(pressEnd))
         {
             gWorld->pressDone |= A_BUTTON;
-
             luigi->timing &= 0xFFF;
             luigi->timing |= TIMING_MISSED << 12;
-
             body_speed_slow(mario, luigi, target, 100);
-
             bros_undim_background();
             hero_hide_button(mario);
         }
@@ -1299,7 +1236,6 @@ static void thunder_adv_swing(Actor *self)
                 {
                     luigi->timing &= 0xFFF;
                     luigi->timing |= TIMING_MISSED << 12;
-
                     body_speed_slow(mario, luigi, target, 100);
 
                     bros_undim_background();
@@ -1311,13 +1247,11 @@ static void thunder_adv_swing(Actor *self)
     }
 
     s32 result = luigi->timing >> 12;
-
     if (result != TIMING_PENDING && luigi->step_in_window(goOnFrom, pressEnd) && result > TIMING_MISSED)
     {
         luigi->timing &= 0xFFF;
         self->state = thunder_adv_bat;
         self->state(self);
-
         return;
     }
 
@@ -1332,9 +1266,7 @@ static void thunder_adv_swing(Actor *self)
 
     play_sound(SE_SWING, -1);
     HERO_PLAY(mario, HAMMER_BREAK, SPRITE_MARIO_HAMMER, ANIM_HOLD_LAST);
-
     luigi->path_start(6);
-
     self->state = thunder_adv_weak_start;
 }
 
@@ -1344,6 +1276,7 @@ static void thunder_adv_weak_start(Actor *self)
     Actor *target = self->target;
 
     path_advance_flagged(luigi);
+
     if (luigi->arrived)
     {
         play_sound(SE_CLASH, -1);
@@ -1356,7 +1289,6 @@ static void thunder_adv_weak_start(Actor *self)
         }
 
         HERO_GO_TO(luigi, target->aim_x() - 10, target->aim_y(), 0, 0x300);
-
         self->state = thunder_adv_weak_hit;
     }
 }
@@ -1367,21 +1299,21 @@ static void thunder_adv_weak_hit(Actor *self)
     Actor *target = self->target;
 
     path_step(luigi);
-
     luigi->child->pos.x = luigi->pos.x;
     luigi->child->pos.y = luigi->pos.y;
     luigi->child->pos.z = luigi->pos.z;
+
     if (luigi->arrived)
     {
         play_sound(SE_BUMP, -1);
         actor_release(luigi->child);
         luigi->statusArg = 0;
         luigi->statusExtra = 0xE6;
-
         bro_attack_hit(luigi, target, 0, 0,
                        HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | (4 << 8) | HIT_THUNDER | HIT_PIERCES |
                            HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
         luigi->pos.count++;
+
         if (target->part->hp > 0 || target->part->staysUp)
         {
             effect_spawn_at(EFFECT_THUNDER_HIT, target->aim_x(), target->aim_y(), 0, target);
@@ -1406,7 +1338,6 @@ static void thunder_adv_weak_wait(Actor *self)
     if (luigi->sprite->animDone)
     {
         luigi->path_start(16);
-
         self->state = thunder_adv_weak_return;
     }
 }
@@ -1417,19 +1348,16 @@ static void thunder_adv_weak_return(Actor *self)
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(luigi);
+
     if (luigi->arrived)
     {
         play_sound(SE_BRO_HURRY, -1);
         HERO_GO_HOME(mario, 0x400);
-
         HERO_WALK(mario);
-
         mario->walk_to_end();
 
         HERO_GO_HOME(luigi, 0x400);
-
         HERO_WALK(luigi);
-
         luigi->walk_to_end();
     }
 }
@@ -1442,7 +1370,6 @@ static void thunder_adv_bat(Actor *self)
     effect_spawn_at(EFFECT_HIT_BRO, self->pos.x / ONE_PIXEL, self->pos.y / ONE_PIXEL, self->pos.z / ONE_PIXEL,
                     self);
     HERO_PLAY(mario, HAMMER_STRIKE, SPRITE_MARIO_HAMMER, ANIM_HOLD_LAST);
-
     HERO_PLAY(luigi, LUIGI_THUNDER_POUNDED_IN, SPRITE_LUIGI_THUNDER, ANIM_HOLD_LAST);
 
     if (luigi->child != NULL)
@@ -1463,9 +1390,7 @@ static void thunder_adv_bat_wait(Actor *self)
     if (mario->sprite->animDone)
     {
         HERO_STAND_STILL(mario);
-
         luigi->path_start(10);
-
         self->state = thunder_adv_launch;
     }
 }
@@ -1478,6 +1403,7 @@ static void thunder_adv_launch(Actor *self)
     s32 y;
 
     path_advance_flagged(luigi);
+
     if (luigi->arrived)
     {
         play_sound(SE_BURROW, -1);
@@ -1495,7 +1421,6 @@ static void thunder_adv_launch(Actor *self)
             x += target->ofsX;
             y = target->baseY / ONE_PIXEL;
             y += target->ofsY;
-
             path_set_end(luigi, x, y, 0, -1);
             path_set_speed(luigi, 0x300);
         }
@@ -1525,24 +1450,25 @@ static void thunder_adv_fly(Actor *self)
     luigi->child->pos.x = luigi->pos.x;
     luigi->child->pos.y = luigi->pos.y;
     luigi->child->pos.z = luigi->pos.z;
+
     perFrame = luigi->motionStart;
     slowStart = pressEnd + perFrame * -4;
     pressEnd += perFrame * 10;
-
     if (luigi->progress < pressEnd)
         luigi->arrived = 0;
+
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
         if (luigi->step_reached(slowStart))
         {
             body_speed_slow(mario, luigi, target, 25);
-
             bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
         }
 
         if (luigi->step_in_window(pressStart, pressEnd))
         {
             hero_show_button(luigi, B_BUTTON, 24, 0, BUTTON_TAP);
+
             if (gSys.keys[1].pressed & B_BUTTON)
             {
                 battle_word_show(WORD_GREAT, luigi, 46, 0);
@@ -1552,25 +1478,23 @@ static void thunder_adv_fly(Actor *self)
                 if ((gWorld->pressOpen & ~B_BUTTON) == 0)
                 {
                     body_speed_slow(mario, luigi, target, 100);
-
                     bros_undim_background();
                 }
+
                 luigi->timing &= 0xFFF;
                 luigi->timing |= TIMING_HIT << 12;
             }
         }
     }
+
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
         if (luigi->step_reached(pressEnd))
         {
             gWorld->pressDone |= B_BUTTON;
-
             luigi->timing &= 0xFFF;
             luigi->timing |= TIMING_MISSED << 12;
-
             body_speed_slow(mario, luigi, target, 100);
-
             bros_undim_background();
             hero_hide_button(luigi);
         }
@@ -1584,7 +1508,6 @@ static void thunder_adv_fly(Actor *self)
                 {
                     luigi->timing &= 0xFFF;
                     luigi->timing |= TIMING_MISSED << 12;
-
                     body_speed_slow(mario, luigi, target, 100);
 
                     bros_undim_background();
@@ -1596,13 +1519,11 @@ static void thunder_adv_fly(Actor *self)
     }
 
     s32 result = luigi->timing >> 12;
-
     if (result != TIMING_PENDING && luigi->step_in_window(pressStart, pressEnd) && result > TIMING_MISSED)
     {
         luigi->timing &= 0xFFF;
         self->state = thunder_adv_blast;
         self->state(self);
-
         return;
     }
 
@@ -1624,9 +1545,7 @@ static void thunder_adv_fly(Actor *self)
     luigi->drawGroup = 0;
     luigi->drawDepth = 0;
     luigi->path_start(8);
-
     target->work[PARTNER_JOINED] = 1;
-
     self->state = thunder_adv_toss_rise;
 }
 
@@ -1637,6 +1556,7 @@ static void thunder_adv_toss_rise(Actor *self)
     Actor *target = self->target;
 
     path_advance_flagged(luigi);
+
     if (target->work[PARTNER_JOINED] != 0 && (target->baseZ << 6) < luigi->ofsZ * luigi->progress &&
         IN_PLAY(target))
     {
@@ -1646,7 +1566,6 @@ static void thunder_adv_toss_rise(Actor *self)
     if (luigi->arrived)
     {
         HERO_JUMP_TO(luigi, target->aim_x() - 24, target->aim_y(), 0, 32, 0x600);
-
         HERO_PLAY(luigi, LUIGI_THUNDER_RISE_SHOCKED, SPRITE_LUIGI_THUNDER, ANIM_HOLD_LAST);
 
         if (luigi->child != NULL)
@@ -1665,10 +1584,10 @@ static void thunder_adv_toss_fly(Actor *self)
     Actor *target = self->target;
 
     path_step(luigi);
-
     luigi->child->pos.x = luigi->pos.x;
     luigi->child->pos.y = luigi->pos.y;
     luigi->child->pos.z = luigi->pos.z;
+
     if (target->work[PARTNER_JOINED] != 0 && target->baseZ < luigi->pos.z + luigi->ofsZ && IN_PLAY(target))
         target->state = thunder_adv_enemy_tossed;
 
@@ -1676,7 +1595,6 @@ static void thunder_adv_toss_fly(Actor *self)
     {
         play_sound(SE_LANDING, -1);
         HERO_PLAY(luigi, ONLY_ACTION, SPRITE_LUIGI_HURT_BACKWARDS, ANIM_HOLD_LAST);
-
         self->state = thunder_adv_toss_return;
     }
 }
@@ -1687,22 +1605,18 @@ static void thunder_adv_toss_return(Actor *self)
     Actor *luigi;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
+
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     if (luigi->sprite->animDone)
     {
         actor_release(luigi->child);
         play_sound(SE_BRO_HURRY, -1);
-
         HERO_GO_HOME(mario, 0x400);
-
         HERO_WALK(mario);
-
         mario->walk_to_end();
 
         HERO_GO_HOME(luigi, 0x400);
-
         HERO_WALK(luigi);
-
         luigi->walk_to_end();
     }
 }
@@ -1723,13 +1637,14 @@ static void thunder_adv_enemy_tossed(Actor *self)
 
     self->part->tossed = 1;
     self->part->staysUp = 1;
+
     luigi->statusArg = 70;
     luigi->statusExtra = 0xCC;
-
     bro_attack_hit(luigi, self, 0, 0,
                    HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | (5 << 8) | HIT_THUNDER | HIT_PIERCES |
                        HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
     luigi->pos.count++;
+
     if (self->part->hp > 0 || self->part->staysUp)
     {
         effect_spawn_at(EFFECT_THUNDER_HIT, self->aim_x(), self->aim_y(), 0, self);
@@ -1756,7 +1671,6 @@ static void thunder_adv_enemy_tossed(Actor *self)
     {
         part = self->part;
         path_set_end(self, part->homeX / ONE_PIXEL, part->homeY / ONE_PIXEL, part->homeZ / ONE_PIXEL, -1);
-
         self->set_peak(self->part->homeZ / ONE_PIXEL + 48);
         path_set_jump_speed(self, 0x600);
     }
@@ -1769,6 +1683,7 @@ static void thunder_adv_tossed_land(Actor *self)
     Actor *target = self->target;
 
     path_step(self);
+
     if (self->arrived)
     {
         play_sound(SE_FALL_FLAT, -1);
@@ -1822,7 +1737,6 @@ static void thunder_adv_blast_hop(Actor *self)
         }
 
         HERO_JUMP_TO(luigi, luigi->aim_x() - 24, luigi->aim_y(), 0, 48, 0x600);
-
         self->state = thunder_adv_blast_land;
     }
 }
@@ -1832,6 +1746,7 @@ static void thunder_adv_blast_land(Actor *self)
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(luigi);
+
     if (luigi->arrived)
     {
         play_sound(SE_FALL_FLAT, -1);
@@ -1839,9 +1754,7 @@ static void thunder_adv_blast_land(Actor *self)
                         luigi->pos.z / ONE_PIXEL, luigi);
 
         HERO_ACT(luigi, HERO_LAND);
-
         luigi->sprite->flipX = 1;
-
         self->state = thunder_adv_blast_return;
     }
 }
@@ -1852,21 +1765,17 @@ static void thunder_adv_blast_return(Actor *self)
     Actor *luigi;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
+
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     if (luigi->sprite->animDone)
     {
         play_sound(SE_BRO_HURRY, -1);
-
         HERO_GO_HOME(mario, 0x400);
-
         HERO_WALK(mario);
-
         mario->walk_to_end();
 
         HERO_GO_HOME(luigi, 0x400);
-
         HERO_WALK(luigi);
-
         luigi->walk_to_end();
     }
 }
@@ -1881,11 +1790,11 @@ static void thunder_adv_enemy_blasted(Actor *self)
     {
         luigi->statusArg = 72;
         luigi->statusExtra = 0xF3;
-
         bro_attack_hit(luigi, self, 0, 0,
                        HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | (6 << 8) | HIT_THUNDER | HIT_PIERCES |
                            HIT_REACHES | HIT_LOWERS_POW | HIT_POPUP_ON_GROUND);
         luigi->pos.count++;
+
         if (self->part->hp > 0 || self->part->staysUp)
         {
             effect_spawn_at(EFFECT_THUNDER_HIT, self->aim_x(), self->aim_y(), 0, self);
@@ -1898,11 +1807,11 @@ static void thunder_adv_enemy_blasted(Actor *self)
     self->part->staysUp = 1;
     luigi->statusArg = 72;
     luigi->statusExtra = 0xF3;
-
     bro_attack_hit(luigi, self, 0, 0,
                    HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | (6 << 8) | HIT_THUNDER | HIT_PIERCES |
                        HIT_REACHES | HIT_LOWERS_POW | HIT_POPUP_ON_GROUND);
     luigi->pos.count++;
+
     if (self->part->hp > 0 || self->part->staysUp)
     {
         effect_spawn_at(EFFECT_THUNDER_HIT, self->aim_x(), self->aim_y(), 0, self);
@@ -1927,7 +1836,6 @@ static void thunder_adv_enemy_blasted(Actor *self)
     {
         part = self->part;
         path_set_end(self, part->homeX / ONE_PIXEL, part->homeY / ONE_PIXEL, part->homeZ / ONE_PIXEL, -1);
-
         self->set_peak(self->part->homeZ / ONE_PIXEL + 64);
         path_set_jump_speed(self, 0x580);
     }
@@ -1940,6 +1848,7 @@ static void thunder_adv_blasted_land(Actor *self)
     Actor *target = self->target;
 
     path_step(self);
+
     if (self->arrived)
     {
         play_sound(SE_FALL_FLAT, -1);

@@ -69,6 +69,7 @@ ViewModel *view_model_build(ViewModel *model, ModelFace *tris, s32 count, u32 ti
     s32 j;
 
     n = 0;
+
     for (i = 0; i < count; i++)
     {
         model_add_vertex(verts, tris[i].v[0], &n);
@@ -93,7 +94,6 @@ ViewModel *view_model_build(ViewModel *model, ModelFace *tris, s32 count, u32 ti
     model->x = 120 * ONE_PIXEL;
     model->y = 80 * ONE_PIXEL;
     model->z = 0;
-
     model->lightX = 0;
     model->lightY = 160 * ONE_PIXEL;
     model->lightZ = 160 * ONE_PIXEL;
@@ -168,33 +168,38 @@ void view_model_draw(ViewModel *model, u32 *colourCount)
         vertex->pos.z = vertex->src->z;
 
         /* Turns a point around the three axes by the angles of a model or mesh */
-
         s32 *pa = &vertex->pos.y;
         s32 *pb = &vertex->pos.z;
+
         u8 a = model->angleX / 256;
         if (a != 0)
         {
             s32 a0 = *pa;
+
             *pa = (a0 * (gCosineTable[a & 0xFF] / 64) - gSineTable[a & 0xFF] / 64 * *pb) / 256;
             *pb = (*pb * (gCosineTable[a & 0xFF] / 64) + gSineTable[a & 0xFF] / 64 * a0) / 256;
         }
 
         pa = &vertex->pos.z;
         pb = &vertex->pos.x;
+
         a = model->angleY / 256;
         if (a != 0)
         {
             s32 a0 = *pa;
+
             *pa = (a0 * (gCosineTable[a & 0xFF] / 64) - gSineTable[a & 0xFF] / 64 * *pb) / 256;
             *pb = (*pb * (gCosineTable[a & 0xFF] / 64) + gSineTable[a & 0xFF] / 64 * a0) / 256;
         }
 
         pa = &vertex->pos.x;
         pb = &vertex->pos.y;
+
         a = model->angleZ / 256;
         if (a != 0)
         {
             s32 a0 = *pa;
+
             *pa = (a0 * (gCosineTable[a & 0xFF] / 64) - gSineTable[a & 0xFF] / 64 * *pb) / 256;
             *pb = (*pb * (gCosineTable[a & 0xFF] / 64) + gSineTable[a & 0xFF] / 64 * a0) / 256;
         }
@@ -215,6 +220,7 @@ void view_model_draw(ViewModel *model, u32 *colourCount)
         b = face->v[1];
         c = face->v[2];
         pos[0] = a->x;
+
         pos[1] = -a->z;
         pos[2] = a->y;
         bx = b->x;
@@ -237,6 +243,7 @@ void view_model_draw(ViewModel *model, u32 *colourCount)
         pos[1] += model->y / ONE_PIXEL;
         pos[2] = model->z / ONE_PIXEL;
         world_to_screen(&pos[0], &pos[1], &pos[2], 0);
+
         if (pos[0] < -32 || pos[1] < -32 || pos[0] > SCREEN_WIDTH + 32 || pos[1] > SCREEN_HEIGHT + 32)
             continue;
 
@@ -265,7 +272,6 @@ void view_model_draw(ViewModel *model, u32 *colourCount)
             continue;
 
         OamAffineParams *affine = &gSys.affine[gSys.oamBank][matrix];
-
         affine->pa = pa;
         affine->pb = pb;
         affine->pc = pc;
@@ -316,10 +322,10 @@ void view_model_draw(ViewModel *model, u32 *colourCount)
         }
 
         OBJ_PALETTE(0)[model->palette * 16 + ++colours] = color;
-
         oam->attr0 = OAM_Y(pos[1]) | OAM_AFFINE_ON;
         oam->attr1 = OAM_X(pos[0]) | OAM_SIZE(2) | OAM_MATRIX(matrix++);
         oam->attr2 = attr2;
+
         attr2 += 16;
         oam->key = (pos[2] << 14) | (2 << 30);
         oam->attr3 = 0;

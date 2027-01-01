@@ -16,6 +16,7 @@ void mb_number_to_tiles(u32 number, u16 *tiles)
 
     memcpy(digits, gDigitTiles, sizeof(digits));
     digit = 0;
+
     while (number > 99999)
     {
         digit++;
@@ -24,6 +25,7 @@ void mb_number_to_tiles(u32 number, u16 *tiles)
 
     tiles[0] = digits[digit];
     digit = 0;
+
     while (number > 9999)
     {
         digit++;
@@ -32,6 +34,7 @@ void mb_number_to_tiles(u32 number, u16 *tiles)
 
     tiles[1] = digits[digit];
     digit = 0;
+
     while (number > 999)
     {
         digit++;
@@ -40,6 +43,7 @@ void mb_number_to_tiles(u32 number, u16 *tiles)
 
     tiles[2] = digits[digit];
     digit = 0;
+
     while (number > 99)
     {
         digit++;
@@ -48,6 +52,7 @@ void mb_number_to_tiles(u32 number, u16 *tiles)
 
     tiles[3] = digits[digit];
     digit = 0;
+
     while (number > 9)
     {
         digit++;
@@ -79,8 +84,8 @@ void mb_redraw_panel(void)
     {
         tile = BG_MAP(16) + gPanelPlaces[i];
         mb_number_to_tiles(gMb.game->scores[i], digits);
-
         shown = false;
+
         for (j = 0; j < 5; j++)
         {
             if (shown)
@@ -118,6 +123,7 @@ void mb_redraw_panel(void)
     *(u16 *)(BG_MAP(16) + place + 0x4A) = TILE_FRAME_BOTTOM;
     tile[7] = TILE_FRAME_RIGHT;
     *(u16 *)(BG_MAP(16) + place + 0x4C) = TILE_FRAME_BOTTOM_RIGHT;
+
     for (i = 0; i <= gMb.game->playerMax; i++)
     {
         if (gMb.pause)

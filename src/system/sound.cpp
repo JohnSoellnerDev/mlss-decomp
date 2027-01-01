@@ -50,6 +50,7 @@ void sound_init(void)
     gSys.musicVol[1] = FULL_VOLUME << 8;
     gSys.musicTickLength[0] = NORMAL_TICK_LENGTH;
     gSys.musicTickLength[1] = NORMAL_TICK_LENGTH;
+
     sound_driver_init();
     sound_players_init(&gSoundInfo);
     gSys.vcountMode = 3;
@@ -80,9 +81,9 @@ static void set_vcount_mode(u32 mode, u32 line)
         if (mode == 1)
         {
             set_irq_callback(IRQ_SLOT_VCOUNT, sound_flip_buffer);
-
             REG_IME = 0;
             REG_BUF_DISPSTAT &= 0xFF;
+
             dispstat = (line << DISPSTAT_VCOUNT_SHIFT) | DISPSTAT_VCOUNT_IRQ;
             REG_BUF_DISPSTAT = dispstat | REG_BUF_DISPSTAT;
             REG_IE |= IRQ_VCOUNT;
@@ -111,6 +112,7 @@ void sound_step_fades(void)
                                           gSys.musicVolTarget[0], gSys.musicVolPeriod[0]);
         queue_player_volume(1, gSys.musicVol[0] >> 8);
         gSys.musicSavedVol[0] = gSys.musicVol[0];
+
         if (!gSys.music0VolRamping && gSys.musicSavedVol[0] == 0)
             music_stop(0);
     }
@@ -121,6 +123,7 @@ void sound_step_fades(void)
                                           gSys.musicVolTarget[1], gSys.musicVolPeriod[1]);
         queue_player_volume(2, gSys.musicVol[1] >> 8);
         gSys.musicSavedVol[1] = gSys.musicVol[1];
+
         if (!gSys.music1VolRamping && gSys.musicSavedVol[1] == 0)
             music_stop(1);
     }
@@ -162,6 +165,7 @@ void sound_dma_reset(void)
     REG_SOUNDCNT_H = 0x88;
     REG_DMA1CNT = (REG_DMA1CNT & 0x41800000) | 0x84400004;
     DMA_WAIT_NOPS();
+
     REG_DMA1CNT &= ~0x80000000u;
     REG_DMA2CNT = (REG_DMA2CNT & 0x41800000) | 0x84400004;
     DMA_WAIT_NOPS();

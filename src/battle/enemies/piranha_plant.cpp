@@ -114,6 +114,7 @@ static void piranha_plant_spit_shoot(Actor *obj)
         play_sound(0, -1);
         effect_spawn_at(EFFECT_PIRANHA_PLANT_SPITS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
                         obj->baseZ / ONE_PIXEL, obj);
+
         if (obj->work[AIM_HERO] == PARTY_MARIO)
             sprite_set_action(obj, PIRANHA_PLANT_SPITS_AT_MARIO, SAME_SPRITE, 0);
         else
@@ -133,7 +134,6 @@ static void piranha_plant_spit_shoot(Actor *obj)
 
         obj->child = shot;
         shot->shadow = 1;
-
         shot->hitOnce = obj->hitOnce;
         shot->skipHurt = obj->skipHurt;
         shot->onEnd = actor_end_attack;
@@ -141,7 +141,6 @@ static void piranha_plant_spit_shoot(Actor *obj)
         shot->target = obj->target;
 
         contact_list_add_enemy(shot);
-
         shot->handlers[CONTACT_JUMP] = NULL;
         shot->handlers[CONTACT_HAMMER] = NULL;
         shot->handlers[3] = NULL;
@@ -205,8 +204,8 @@ static void piranha_plant_sow_spit(Actor *obj)
         seed = actor_spawn(obj->part, SPRITE_PIRANHA_SEED, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
                            obj->baseZ / ONE_PIXEL + 24, obj->sprite->flipX, 1);
         obj->child = seed;
-        seed->shadow = 1;
 
+        seed->shadow = 1;
         seed->hitOnce = obj->hitOnce;
         seed->skipHurt = obj->skipHurt;
         seed->onEnd = actor_end_attack;
@@ -214,7 +213,6 @@ static void piranha_plant_sow_spit(Actor *obj)
         seed->target = obj->target;
 
         contact_list_add_enemy(seed);
-
         seed->handlers[CONTACT_JUMP] = NULL;
         seed->handlers[CONTACT_HAMMER] = NULL;
         seed->handlers[3] = NULL;
@@ -223,7 +221,6 @@ static void piranha_plant_sow_spit(Actor *obj)
         /* start in pixels, target 8.8 */
         seed->targetX = obj->work[PLACE_X] * ONE_PIXEL;
         seed->targetY = obj->work[PLACE_Y] * ONE_PIXEL;
-
         seed->dx = seed->baseX / ONE_PIXEL;
         seed->dy = seed->baseY / ONE_PIXEL;
         seed->dh = seed->baseZ / ONE_PIXEL;
@@ -250,13 +247,14 @@ static void piranha_plant_sow_spit(Actor *obj)
 
         if (curve == 1)
             curve = 2;
+
         seed->work[ARC_CURVE] = -curve;
         seed->work[ARC_FRAMES] = duration;
         seed->work[ARC_DX] = dx;
         seed->work[ARC_DY] = dy;
-
         seed->timer = 0;
         seed->state = piranha_seed_fly;
+
         obj->state = piranha_plant_sow_wait;
         play_sound(SE_ENEMY_SPIT, -1);
     }
@@ -277,15 +275,15 @@ static void piranha_plant_sow_grow(Actor *obj)
                              obj->baseZ, obj->sprite->flipX, 1);
         sprite_set_action(sprout, PIRANHA_PLANT_SPROUT, SAME_SPRITE, 0);
         obj->child = sprout;
+
         sprout->shadow = 1;
         sprout->hitOnce = obj->hitOnce;
         sprout->skipHurt = obj->skipHurt;
-
         sprout->onEnd = actor_end_attack;
         sprout->target = obj->target;
         sprout->attack = NULL;
-        obj->timer = 1;
 
+        obj->timer = 1;
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -324,7 +322,6 @@ s32 piranha_plant_fire(Actor *obj)
 
     obj->work[AIM_VARIANT] = PIRANHA_FIRE;
     obj->state = piranha_plant_spit_start;
-
     return 1;
 }
 
@@ -364,7 +361,6 @@ s32 piranha_plant_spark(Actor *obj)
 
     obj->work[AIM_VARIANT] = PIRANHA_SPARK;
     obj->state = piranha_plant_spit_start;
-
     return 1;
 }
 
@@ -418,6 +414,7 @@ static void piranha_plant_clear_sprout_now(Actor *obj)
 {
     if (obj->child != NULL)
         actor_release(obj->child);
+
     obj->state = enemy_go_home_when_there;
 }
 

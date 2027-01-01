@@ -143,6 +143,7 @@ void enemy_load_box(s16 *box, FieldObj *enemy, u16 flags, u16 index)
     if (flags & BOX_U8)
     {
         u8 *edge = enemy->ai.tables[inSensor] + index;
+
         box[BOX_LEFT] = *edge++ * 16;
         box[BOX_TOP] = *edge++ * 16;
         box[BOX_RIGHT] = edge[0] * 16;
@@ -152,6 +153,7 @@ void enemy_load_box(s16 *box, FieldObj *enemy, u16 flags, u16 index)
     else if (flags & BOX_U16)
     {
         u16 *edge = (enemy->ai.tables[inSensor] + index);
+
         box[BOX_LEFT] = *edge++ * 16;
         box[BOX_TOP] = *edge++ * 16;
         box[BOX_RIGHT] = edge[0] * 16;
@@ -161,6 +163,7 @@ void enemy_load_box(s16 *box, FieldObj *enemy, u16 flags, u16 index)
     else if (flags & BOX_S8)
     {
         s8 *edge = (enemy->ai.tables[inSensor] + index);
+
         box[BOX_LEFT] = *edge++ * 16;
         box[BOX_TOP] = *edge++ * 16;
         box[BOX_RIGHT] = edge[0] * 16;
@@ -170,6 +173,7 @@ void enemy_load_box(s16 *box, FieldObj *enemy, u16 flags, u16 index)
     else if (flags & BOX_S16)
     {
         s16 *edge = (enemy->ai.tables[inSensor] + index);
+
         box[BOX_LEFT] = *edge++ * 16;
         box[BOX_TOP] = *edge++ * 16;
         box[BOX_RIGHT] = edge[0] * 16;
@@ -185,6 +189,7 @@ void enemy_load_box_mirrored(s16 *box, FieldObj *enemy, u16 flags, u16 index)
     if (flags & BOX_S8)
     {
         s8 *edge = (enemy->ai.tables[inSensor] + index);
+
         box[BOX_LEFT] = -*edge++ * 16;
         box[BOX_TOP] = -*edge++ * 16;
         box[BOX_RIGHT] = edge[0] * 16;
@@ -194,6 +199,7 @@ void enemy_load_box_mirrored(s16 *box, FieldObj *enemy, u16 flags, u16 index)
     else if (flags & BOX_S16)
     {
         s16 *edge = (enemy->ai.tables[inSensor] + index);
+
         box[BOX_LEFT] = -*edge++ * 16;
         box[BOX_TOP] = -*edge++ * 16;
         box[BOX_RIGHT] = edge[0] * 16;
@@ -210,6 +216,7 @@ void enemy_load_box_oriented(s16 *box, FieldObj *enemy, u16 flags, u16 index)
     if (flags & BOX_U8)
     {
         u8 *edge = enemy->ai.tables[inSensor] + index;
+
         box[BOX_LEFT] = *edge++ * 16;
         box[BOX_BEHIND] = *edge++ * 16;
         box[BOX_BELOW] = *edge++ * 16;
@@ -221,6 +228,7 @@ void enemy_load_box_oriented(s16 *box, FieldObj *enemy, u16 flags, u16 index)
     else if (flags & BOX_U16)
     {
         u16 *edge = (enemy->ai.tables[inSensor] + index);
+
         box[BOX_LEFT] = *edge++ * 16;
         box[BOX_BEHIND] = *edge++ * 16;
         box[BOX_BELOW] = *edge++ * 16;
@@ -232,6 +240,7 @@ void enemy_load_box_oriented(s16 *box, FieldObj *enemy, u16 flags, u16 index)
     else if (flags & BOX_S8)
     {
         s8 *edge = (enemy->ai.tables[inSensor] + index);
+
         box[BOX_LEFT] = *edge++ * 16;
         box[BOX_BEHIND] = *edge++ * 16;
         box[BOX_BELOW] = *edge++ * 16;
@@ -243,6 +252,7 @@ void enemy_load_box_oriented(s16 *box, FieldObj *enemy, u16 flags, u16 index)
     else if (flags & BOX_S16)
     {
         s16 *edge = (enemy->ai.tables[inSensor] + index);
+
         box[BOX_LEFT] = *edge++ * 16;
         box[BOX_BEHIND] = *edge++ * 16;
         box[BOX_BELOW] = *edge++ * 16;
@@ -309,6 +319,7 @@ s8 enemy_bros_in_reach(Room *room, FieldObj *enemy, u32 margin)
     enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_S16, BOO_REACH);
     box[BOX_LEFT] = -box[BOX_LEFT];
     box[BOX_TOP] = -box[BOX_TOP];
+
     if (obj_reaches(box, enemy, room->entries[0], 0, 0))
         found = ZONE_HIT_MARIO;
 
@@ -339,11 +350,13 @@ bool enemy_box_hits_bros(Room *room, FieldObj *enemy, u16 boxFlags, u16 boxIndex
     case BOX_HIT_FRONT:
         if (obj_sees(box, enemy, room->front, box[BOX_ABOVE], box[BOX_BELOW]))
             return true;
+
         return false;
 
     case BOX_HIT_BACK:
         if (obj_sees(box, enemy, room->back, box[BOX_ABOVE], box[BOX_BELOW]))
             return true;
+
         return false;
 
     case BOX_HIT_EITHER:
@@ -351,6 +364,7 @@ bool enemy_box_hits_bros(Room *room, FieldObj *enemy, u16 boxFlags, u16 boxIndex
             return true;
         if (obj_sees(box, enemy, room->back, box[BOX_ABOVE], box[BOX_BELOW]))
             return true;
+
         return false;
 
     case BOX_HIT_BOTH:
@@ -358,6 +372,7 @@ bool enemy_box_hits_bros(Room *room, FieldObj *enemy, u16 boxFlags, u16 boxIndex
             return false;
         if (obj_sees(box, enemy, room->back, box[BOX_ABOVE], box[BOX_BELOW]))
             return true;
+
         return false;
     }
 
@@ -386,6 +401,7 @@ u8 enemy_body_blocked(Room *room, FieldObj *enemy, s32 x, s32 y, s32 z, u8 dir, 
     hit = enemy_cell_blocks(room, x - DIV(enemy->tileBoxWidth, 2), y, z, enemy->tileBoxHeight, dir, hitFlags);
     if (hit != 0)
         return 1;
+
     return enemy_cell_blocks(room, DIV(enemy->tileBoxWidth, 2) + x, y, z, enemy->tileBoxHeight, dir,
                              hitFlags);
 }
@@ -674,7 +690,6 @@ void enemy_start_move(FieldObj *enemy, s32 x, s32 y, s32 speed, bool relative)
 
     enemy->moveStartX = enemy->posX;
     enemy->moveStartY = enemy->posY;
-
     enemy->moveDestX = x;
     enemy->moveDestY = y;
 
@@ -683,8 +698,8 @@ void enemy_start_move(FieldObj *enemy, s32 x, s32 y, s32 speed, bool relative)
     x = DIV(x, 16);
     y = DIV(y, 16);
     enemy->ai.moveLength = gSqrt(x * x + y * y) << 4;
-    frames = enemy->moveTime = enemy->ai.moveFrames = DIV(enemy->ai.moveLength, speed);
 
+    frames = enemy->moveTime = enemy->ai.moveFrames = DIV(enemy->ai.moveLength, speed);
     if (frames != 0)
     {
         enemy->speedX = DIV(x << 4, enemy->moveTime);
@@ -712,8 +727,8 @@ void enemy_start_move_z(FieldObj *enemy, s32 z, s32 speed, bool relative)
     z -= enemy->moveStartZ;
     z = DIV(z, 16);
     enemy->ai.moveLength = gSqrt(z * z) << 4;
-    frames = enemy->moveTime = enemy->ai.moveFrames = DIV(enemy->ai.moveLength, speed);
 
+    frames = enemy->moveTime = enemy->ai.moveFrames = DIV(enemy->ai.moveLength, speed);
     if (frames != 0)
         enemy->moveStepZ = DIV(z << 4, enemy->moveTime);
     else
@@ -747,8 +762,8 @@ void enemy_start_move_xyz(FieldObj *enemy, s32 x, s32 y, s32 z, s32 speed, bool 
     y = DIV(y, 16);
     z = DIV(z, 16);
     enemy->ai.moveLength = gSqrt(x * x + y * y + z * z) << 4;
-    frames = enemy->moveTime = enemy->ai.moveFrames = DIV(enemy->ai.moveLength, speed);
 
+    frames = enemy->moveTime = enemy->ai.moveFrames = DIV(enemy->ai.moveLength, speed);
     if (frames != 0)
     {
         enemy->speedX = DIV(x << 4, enemy->moveTime);
@@ -820,7 +835,6 @@ s8 enemy_wander_straight(FieldObj *enemy, u16 dist, s32 speed)
 
     const s8 way = dirs[rand_below(dir, mt19937_next())];
     dir = way;
-
     enemy->moveStartX = enemy->posX;
     enemy->moveStartY = enemy->posY;
 
@@ -863,7 +877,6 @@ s8 enemy_wander_straight(FieldObj *enemy, u16 dist, s32 speed)
                          ? (vector_angle(enemy->speedX, enemy->speedY) + 16) >> 8
                          : NO_HEADING;
     enemy->moveTime = DIV(step, speed);
-
     return dir;
 }
 
@@ -1137,6 +1150,7 @@ static u8 enemy_dirs_to(FieldObj *enemy, FieldObj *other, u16 margin, s8 chanceX
     step = margin * ONE_PIXEL;
     roll = rand_below(100, mt19937_next());
     enemy_load_box(box, enemy, boxFlags, boxIndex);
+
     left = box[BOX_LEFT] * ONE_PIXEL;
     right = box[BOX_RIGHT] * ONE_PIXEL;
     top = box[BOX_TOP] * ONE_PIXEL;
@@ -1171,6 +1185,7 @@ static u8 enemy_dirs_to(FieldObj *enemy, FieldObj *other, u16 margin, s8 chanceX
 
     if (dirs == 0)
         return WANDER_NOWHERE;
+
     return dirs;
 }
 
@@ -1182,7 +1197,6 @@ static void enemy_start_random_wander(FieldObj *enemy, s8 (*start_move)(FieldObj
     s16 speed = *(wander->speed + rand_below(4, mt19937_next()));
 
     start_move(enemy, dist, speed);
-
     enemy->sprite->animSpeed = *(wander->animSpeed + rand_below(4, mt19937_next()));
     enemy->set_dir_anim(gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8], 0);
     enemy->state = OBJ_STATE_TURN_WALK;
@@ -1289,6 +1303,7 @@ u32 enemy_fall_step_z(FieldObj *enemy)
     u32 moving;
 
     enemy->zOffset += enemy->speedZ;
+
     if (enemy->zOffset > 0)
     {
         enemy->speedZ -= enemy->gravity;
@@ -1313,6 +1328,7 @@ void enemy_start_leap_z(FieldObj *enemy, s32 target, u16 speed, u8 relative, s32
     enemy->moveStartOffset = endOffset;
     enemy->ai.moveLength = enemy->moveDestZ - enemy->moveStartZ;
     enemy->moveStepZ = speed;
+
     s32 divisor = speed + 2 * enemy->ai.moveLength;
     enemy->gravity = -DIV(-speed * speed + divisor / 2, divisor);
     if (enemy->gravity == 0)
@@ -1377,6 +1393,7 @@ void enemy_start_rush(Room *room, Enemy *enemy, EnemySteps *steps)
                          ? (vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 16) >> 8
                          : NO_HEADING;
     enemy_start_move(enemy, bro->posX, bro->posY, enemy->moveSpeed, MOVE_ABSOLUTE);
+
     ai->homeX = enemy->posX;
     ai->homeY = enemy->posY;
     enemy->state = OBJ_STATE_TURN_WALK;
@@ -1442,13 +1459,16 @@ bool box_around_contains(Box6 *box, FieldObj *center, FieldObj *point)
         return false;
     if (box->right + x < pointX)
         return false;
+
     if (y - box->bottom > pointY)
         return false;
     if (y + box->top < pointY)
         return false;
+
     if (z - box->zBottom > pointZ)
         return false;
     if (box->zTop + z < pointZ)
         return false;
+
     return true;
 }

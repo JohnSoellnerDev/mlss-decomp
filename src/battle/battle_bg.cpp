@@ -54,21 +54,18 @@ BattleBackground::BattleBackground(u8 prio, const char *tag, u16 selector, s16 x
     u8 groundPriority;
 
     this->fader = fader;
-
     bgBuf = new (1, "BBMW", 0) u16[BATTLE_BG_MAP_SIZE / sizeof(u16)];
     tilemap = new (1, "BBMD", 0) u16[BATTLE_BG_TILEMAP_SIZE / sizeof(u16)];
     metatiles = new (1, "BBCL", 0) u16[BATTLE_BG_METATILES_SIZE / sizeof(u16[4])][4];
     tileBuf = new (1, "BBCM", 0) u8[BATTLE_BG_TILE_PART_SIZE];
+
     CpuFastFill(0, bgBuf, BATTLE_BG_MAP_SIZE);
-
     CpuFastFill(0, tilemap, BATTLE_BG_TILEMAP_SIZE);
-
     CpuFastFill(0, metatiles, BATTLE_BG_METATILES_SIZE);
-
     CpuFastFill(0, tileBuf, BATTLE_BG_TILE_PART_SIZE);
-
     phase = MAP_PHASE_TILES_1;
     this->selector = selector;
+
     groundX = x;
     groundY = y;
     moveY = 0;
@@ -136,7 +133,6 @@ void BattleBackground::run()
         gTileUnpackJob.dst = tileBuf;
         gTileUnpackJob.onDone = NULL;
         submit_unpack_job(&gTileUnpackJob);
-
         phase++;
         break;
 
@@ -154,7 +150,6 @@ void BattleBackground::run()
         gTileUnpackJob.dst = tileBuf;
         gTileUnpackJob.onDone = NULL;
         submit_unpack_job(&gTileUnpackJob);
-
         break;
 
     case MAP_PHASE_TILES_3:
@@ -310,7 +305,6 @@ void BattleBackground::draw_metatile(u16 layer, s16 col, s16 row, u16 tile)
     u16(*metatiles)[4];
     u16 top;
     u16 bottom;
-
     tile = TILEMAP_TILE(tile);
     metatiles = this->metatiles;
 

@@ -60,6 +60,7 @@ void battle_create_sprites(void)
     s32 i;
 
     parts = gWorkBuf->parts;
+
     for (i = 0; i < 8; i++)
     {
         Sprite *sprite = sprite_new(0, -1, 1, -1, -1, -1, -1);
@@ -71,6 +72,7 @@ void battle_create_sprites(void)
     }
 
     objs = gWorkBuf->fixedObjs;
+
     for (i = 0; i < 8; i++)
     {
         Sprite *sprite = sprite_new(0, -1, 1, -1, -1, -1, -1);
@@ -80,6 +82,7 @@ void battle_create_sprites(void)
     }
 
     objs = gWorkBuf->objPool;
+
     for (i = 0; i < 16; i++)
     {
         Sprite *sprite = sprite_new(0, -1, 1, -1, -1, -1, -1);
@@ -106,6 +109,7 @@ void battle_update_vram(u8 startLine)
         dirty = (gSys.palMask >> 16) & gSys.objPalDirty & gWorld->usedPalettes;
         palDst = OBJ_PALETTE(0);
         palSrc = &gWorld->fader->palettes[16 * 16];
+
         while (dirty != 0)
         {
             if ((dirty & 1) != 0)
@@ -120,10 +124,12 @@ void battle_update_vram(u8 startLine)
     }
 
     gWorld->usedPalettes = 0;
+
     upload = gWorld->uploadTop;
     if (upload != NULL)
     {
         state = upload->job.state;
+
         if (state != UNPACK_DONE)
         {
             if (state == UNPACK_PENDING)
@@ -136,10 +142,12 @@ void battle_update_vram(u8 startLine)
             case UPLOAD_CPU:
                 MEM_COPY(upload->job.dst + upload->srcOffset, upload->dst, upload->tiles * TILE_SIZE_4BPP);
                 break;
+
             case UPLOAD_DMA: /* at the next VBlank */
                 dma_copy_or_queue(upload->job.dst + upload->srcOffset, upload->dst,
                                   upload->tiles * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
                 break;
+
             case UPLOAD_NONE:
                 break;
             }
@@ -168,6 +176,7 @@ bool is_unpacking(void)
 {
     if (gWorld->unpackBusy)
         return true;
+
     return false;
 }
 
@@ -186,7 +195,6 @@ void load_sprite_tiles(u32 key)
         }
 
         block = sprite_load_tiles(0, key, -1, 0);
-
         if (block != NULL)
         {
             if ((u32)block < ROM_START)
@@ -226,6 +234,7 @@ void load_listed_tile_maps(u16 *list)
     while (code != PRELOAD_GROUPS_END)
     {
         group = fx_script_sprites(&count, code);
+
         while (count--)
         {
             load_sprite_tile_map(group[count]);
@@ -242,6 +251,7 @@ void load_listed_tile_maps(u16 *list)
 
         if (id == 0)
             return;
+
         load_sprite_tile_map(id);
     }
 }
@@ -279,6 +289,7 @@ bool release_sprite_tiles(u32 code)
                 BlockListEntry *prev;
 
                 sprite_block_free(entry->block);
+
                 while (entry->id != 0)
                 {
                     prev = entry - 1;
@@ -326,13 +337,13 @@ void load_effect_tile_maps(u16 code)
     const u16 *table;
 
     table = fx_script_sprites(&count, code);
+
     count--;
     while (count != -1)
     {
         u32 item = table[count];
 
         load_sprite_tile_map(item);
-
         count--;
     }
 }

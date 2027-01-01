@@ -154,10 +154,10 @@ static void rookie_throw_pick_up(Actor *obj)
         child->drawDepth = obj->drawDepth - 1;
         child->attached = 1;
         child->state = NULL;
+
         sprite_set_action(obj, ROOKIE_THROW_PICKS_UP, SPRITE_ROOKIE_THROW, 0);
         sprite_set_action(obj->child, ROOKIE_THROW_PICKS_UP, SAME_SPRITE, 0);
         sprite_hide(gWorld->slots[0]->body.sprite);
-
         obj->state = rookie_throw_run;
     }
 }
@@ -169,17 +169,15 @@ static void rookie_throw_run(Actor *obj)
         play_sound(SE_ENEMY_CHARGE, -1);
         sprite_set_action(obj, ROOKIE_THROW_WHIRLS, SPRITE_ROOKIE_THROW, 0);
         sprite_set_action(obj->child, ROOKIE_THROW_WHIRLS, SAME_SPRITE, 0);
-
         obj->targetX = obj->target->part->homeX + 160 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
+
         obj->motionSpeed = 0x100;
         obj->arrived = 1;
         obj->motionStart = 0;
         start_motion(obj);
-
         obj->timer = 8;
-
         obj->state = rookie_throw_aim;
     }
 }
@@ -223,22 +221,21 @@ static void rookie_throw_release(Actor *obj)
         shot->pos.x = obj->pos.x - 32 * ONE_PIXEL;
         shot->pos.y = obj->pos.y;
         shot->pos.z = obj->pos.z + 8 * ONE_PIXEL;
+
         shot->state = popple_thrown_fly;
         shot->hitOnce = 0;
         shot->skipHurt = 0;
-
         shot->onEnd = actor_end_attack;
         shot->attack = obj->attack;
         shot->target = obj->target;
 
         contact_list_add_enemy(shot);
-
         shot->handlers[CONTACT_BODY] = popple_thrown_touch;
         shot->handlers[CONTACT_HAMMER] = popple_thrown_hit_by_hammer;
         shot->work[POPPLE_PHASE] = POPPLE_IN_AIR;
         shot->dy = 8;
-        obj->state = rookie_throw_watch;
 
+        obj->state = rookie_throw_watch;
         shot->targetX = obj->target->part->homeX + 8 * ONE_PIXEL;
         shot->dx = shot->pos.x / ONE_PIXEL;
         shot->dh = shot->pos.z / ONE_PIXEL;
@@ -249,6 +246,7 @@ static void rookie_throw_release(Actor *obj)
         ratio = 64 * ONE_PIXEL / (half * half);
         if (ratio == 1)
             ratio = 2;
+
         shot->work[POPPLE_CURVE] = -ratio;
         shot->work[POPPLE_FRAMES] = speed;
         shot->work[POPPLE_DX] = -dx;
@@ -273,7 +271,6 @@ static void rookie_throw_watch(Actor *obj)
         {
             sprite_set_action(obj, ROOKIE_WALKS, SPRITE_ROOKIE, 0);
             actor_release(obj->child);
-
             obj->targetX = obj->part->homeX;
             obj->targetY = obj->part->homeY;
             obj->targetZ = obj->baseZ;
@@ -281,7 +278,6 @@ static void rookie_throw_watch(Actor *obj)
             obj->arrived = 1;
             obj->motionStart = 0;
             start_motion(obj);
-
             obj->state = enemy_go_home_when_there;
         }
     }
@@ -296,13 +292,14 @@ static void popple_thrown_fly(Actor *obj)
 
     obj->dy--;
     obj->pos.x = (obj->work[POPPLE_DX] * obj->timer) / obj->work[POPPLE_FRAMES] + obj->dx * ONE_PIXEL;
+
     fromMid = obj->timer - obj->work[POPPLE_FRAMES] / 2;
     fromMidSq = fromMid * fromMid;
     drop = obj->work[POPPLE_CURVE] * fromMidSq;
     peakH = obj->dh * ONE_PIXEL + 64 * ONE_PIXEL;
     obj->pos.z = drop + peakH;
-
     obj->timer++;
+
     if (obj->timer >= obj->work[POPPLE_FRAMES])
     {
         sprite_set_action(obj, POPPLE_STANDS, SPRITE_POPPLE, 0);
@@ -321,17 +318,15 @@ static void popple_thrown_bounce(Actor *obj)
         obj->pos.z = 0;
         sprite_set_action(obj, POPPLE_SOOTY_WALKS, SPRITE_POPPLE_BURNT, 0);
         obj->drawDepth = obj->target->drawDepth;
-
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->baseZ;
+
         obj->motionSpeed = 0x200;
         obj->arrived = 1;
         obj->motionStart = 0;
         start_motion(obj);
-
         obj->timer = 8;
-
         obj->state = popple_thrown_walk_home;
     }
 }
@@ -358,8 +353,8 @@ static s32 popple_thrown_touch(Actor *obj, Actor *partner, s32 face)
     obj->pos.x = obj->target->part->homeX;
     obj->pos.y = obj->target->part->homeY;
     obj->pos.z = obj->target->part->homeZ;
-
     enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
+
     play_sound(SE_BUMP, -1);
     obj->drawDepth = obj->target->drawDepth - 2;
     sprite_set_action(obj, POPPLE_BURNS_BOUNCES, SPRITE_POPPLE_BURNT, 0);
@@ -368,7 +363,6 @@ static s32 popple_thrown_touch(Actor *obj, Actor *partner, s32 face)
 
     obj->work[HOP_SPEED] = 0x300;
     obj->work[HOP_GRAVITY] = 0x33;
-
     obj->work[POPPLE_PHASE] = POPPLE_HAS_HIT;
     obj->state = popple_thrown_bounce;
     return 0;
@@ -379,17 +373,15 @@ static void popple_thrown_drop(Actor *obj)
     obj->pos.z = 0;
     sprite_set_action(obj, POPPLE_SOOTY_WALKS_OFF, SPRITE_POPPLE_BURNT, 0);
     obj->drawDepth = obj->target->drawDepth;
-
     obj->targetX = obj->part->homeX;
     obj->targetY = obj->part->homeY;
     obj->targetZ = obj->pos.z;
     obj->motionSpeed = 0x200;
+
     obj->arrived = 1;
     obj->motionStart = 0;
     start_motion(obj);
-
     obj->timer = 8;
-
     obj->work[POPPLE_PHASE] = POPPLE_OUT;
     obj->state = popple_thrown_walk_home;
 }
@@ -401,10 +393,10 @@ static void rookie_slam_pick_up(Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_hide(gWorld->slots[0]->body.sprite);
-
         child = actor_spawn(obj->part, SPRITE_ROOKIE_SLAM_2, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                             obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
         obj->child = child;
+
         child->drawGroup = obj->drawGroup;
         child->drawDepth = obj->drawDepth - 1;
         child->attached = 1;
@@ -437,7 +429,6 @@ static void rookie_slam_leap(Actor *obj)
         start_motion(obj);
 
         play_sound(SE_ENEMY_JUMP, -1);
-
         obj->state = rookie_slam_at_top;
     }
 }
@@ -456,10 +447,10 @@ static void rookie_slam_turn_over(Actor *obj)
         rider = actor_spawn(obj->part, SPRITE_ROOKIE_SLAM_FALL, obj->baseX / ONE_PIXEL,
                             obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
         obj->child->child = rider;
+
         rider->drawGroup = obj->drawGroup;
         rider->drawDepth = obj->drawDepth + 10;
         rider->attached = 0;
-
         rider->state = NULL;
         obj->state = rookie_slam_fall;
     }
@@ -485,6 +476,7 @@ static void rookie_slam_fall(Actor *obj)
         actor_release(obj->child->child);
         sprite_set_action(obj, ROOKIE_SLAM_LANDS, SPRITE_ROOKIE_SLAM, 0);
         sprite_set_action(obj->child, ROOKIE_SLAM_LANDS, SAME_SPRITE, 0);
+
         effect_spawn_at(EFFECT_SLAM_SHAKES_MAP, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL,
                         obj->pos.z / ONE_PIXEL, obj);
         effect_spawn_at(EFFECT_SLAM_SHAKES_MAP_2, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL,
@@ -494,6 +486,7 @@ static void rookie_slam_fall(Actor *obj)
         leftA = actor_spawn(obj->part, SPRITE_QUAKE_WAVE, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL,
                             obj->pos.z / ONE_PIXEL, 1, 1);
         obj->child->child = leftA;
+
         leftA->drawGroup = obj->drawGroup;
         leftA->drawDepth = 127;
         leftA->work[ROLL_SIDE] = 0;
@@ -505,9 +498,7 @@ static void rookie_slam_fall(Actor *obj)
         leftA->onEnd = actor_end_attack;
         leftA->attack = obj->attack;
         leftA->target = obj->target;
-
         contact_list_add_enemy(leftA);
-
         leftA->handlers[CONTACT_BODY] = quake_wave_touch;
         leftA->handlers[CONTACT_JUMP] = NULL;
         leftA->timer = 60;
@@ -516,6 +507,7 @@ static void rookie_slam_fall(Actor *obj)
         rightA = actor_spawn(obj->part, SPRITE_QUAKE_WAVE, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL,
                              obj->pos.z / ONE_PIXEL, 0, 1);
         leftA->child = rightA;
+
         rightA->drawGroup = obj->drawGroup;
         rightA->drawDepth = 127;
         rightA->work[ROLL_SIDE] = 1;
@@ -526,6 +518,7 @@ static void rookie_slam_fall(Actor *obj)
         leftB = actor_spawn(obj->part, SPRITE_QUAKE_WAVE, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL,
                             obj->pos.z / ONE_PIXEL, 1, 1);
         rightA->child = leftB;
+
         leftB->drawGroup = obj->drawGroup;
         leftB->drawDepth = 127;
         leftB->work[ROLL_SIDE] = 0;
@@ -539,22 +532,20 @@ static void rookie_slam_fall(Actor *obj)
         leftB->onEnd = actor_end_attack;
         leftB->attack = obj->attack;
         leftB->target = obj->target;
-
         contact_list_add_enemy(leftB);
-
         leftB->handlers[CONTACT_BODY] = quake_ripple_touch;
         leftB->handlers[CONTACT_JUMP] = NULL;
 
         rightB = actor_spawn(obj->part, SPRITE_QUAKE_WAVE, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL,
                              obj->pos.z / ONE_PIXEL, 0, 1);
         leftB->child = rightB;
+
         rightB->drawGroup = obj->drawGroup;
         rightB->drawDepth = 127;
         rightB->work[ROLL_SIDE] = 1;
         rightB->work[ROLL_SPEED] = 0x33;
         rightB->state = quake_ripple_run;
         rightB->sprite->scaleX = 0x80;
-
         obj->state = rookie_slam_part;
     }
 }
@@ -566,8 +557,10 @@ static void slam_arc_start(Actor *obj, s32 speed)
     s32 distY = obj->targetY - obj->dy * ONE_PIXEL;
     s32 frames = gSqrt(distX * distX + distY * distY) / speed;
     s32 curve = 48 * ONE_PIXEL / ((frames / 2) * (frames / 2));
+
     if (curve == 1)
         curve = 2;
+
     obj->work[ARC_CURVE] = -curve;
     obj->work[ARC_FRAMES] = frames;
     obj->work[ARC_DX] = distX;
@@ -584,33 +577,26 @@ static void rookie_slam_part(Actor *obj)
         partner->pos.x = obj->pos.x;
         partner->pos.y = obj->pos.y;
         partner->pos.z = obj->pos.z;
-
         sprite_set_action(partner, POPPLE_STANDS, SPRITE_POPPLE, 0);
         partner->state = rookie_slam_popple_home;
+
         partner->targetX = partner->part->homeX;
         partner->targetY = partner->part->homeY;
-
         partner->dx = partner->pos.x / ONE_PIXEL;
         partner->dy = partner->pos.y / ONE_PIXEL;
         partner->dh = partner->pos.z / ONE_PIXEL;
-
         slam_arc_start(partner, 0x66);
-
         partner->timer = 0;
 
         sprite_set_action(obj, ROOKIE_SLAM_JUMPS_HOME, SPRITE_ROOKIE_SLAM, 0);
         sprite_set_action(obj->child, ROOKIE_SLAM_JUMPS_HOME, SAME_SPRITE, 0);
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
-
         obj->dx = obj->pos.x / ONE_PIXEL;
         obj->dy = obj->pos.y / ONE_PIXEL;
         obj->dh = obj->pos.z / ONE_PIXEL;
-
         slam_arc_start(obj, 0x180);
-
         obj->timer = 0;
-
         obj->state = rookie_slam_jump_home;
     }
 }
@@ -621,10 +607,8 @@ static void rookie_slam_popple_home(Actor *obj)
 
     obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
     obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
-
     fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
     obj->pos.z = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + 48 * ONE_PIXEL + obj->dh * ONE_PIXEL;
-
     obj->timer++;
 
     if (obj->timer >= obj->work[ARC_FRAMES] / 2 && obj->pos.z <= 0)
@@ -640,10 +624,8 @@ static void rookie_slam_jump_home(Actor *obj)
 
     obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
     obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
-
     fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
     obj->pos.z = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + 48 * ONE_PIXEL + obj->dh * ONE_PIXEL;
-
     obj->timer++;
 
     if (obj->timer >= obj->work[ARC_FRAMES] / 2 && obj->pos.z <= 0)
@@ -653,7 +635,6 @@ static void rookie_slam_jump_home(Actor *obj)
                         obj->pos.z / ONE_PIXEL, obj);
         sprite_set_action(obj, ROOKIE_STANDS, SPRITE_ROOKIE, 0);
         actor_release(obj->child);
-
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -679,7 +660,6 @@ static void rookie_throw_approach(Actor *obj)
     {
         sprite_set_action(popple, POPPLE_WAITS_FOR_ROOKIE, SAME_SPRITE, 0);
         sprite_set_action(obj, ROOKIE_WALKS, SAME_SPRITE, 0);
-
         obj->targetX = popple->pos.x + 64 * ONE_PIXEL;
         obj->targetY = popple->pos.y;
         obj->targetZ = obj->baseZ;
@@ -687,7 +667,6 @@ static void rookie_throw_approach(Actor *obj)
         obj->arrived = 1;
         obj->motionStart = 0;
         start_motion(obj);
-
         obj->state = rookie_throw_meet;
     }
 }
@@ -709,6 +688,7 @@ static void rookie_throw_load(Actor *obj)
     obj->frameCount++;
     if (obj->frameCount == 55)
         play_sound(SE_FLARE, -1);
+
     if (obj->sprite->animDone)
     {
         Actor *partner = &gWorld->slots[0]->body;
@@ -749,7 +729,6 @@ static void rookie_slam_approach(Actor *obj)
     {
         sprite_set_action(popple, POPPLE_WAITS_FOR_ROOKIE, SAME_SPRITE, 0);
         sprite_set_action(obj, ROOKIE_WALKS, SAME_SPRITE, 0);
-
         obj->targetX = popple->pos.x + 64 * ONE_PIXEL;
         obj->targetY = popple->pos.y;
         obj->targetZ = obj->baseZ;
@@ -757,7 +736,6 @@ static void rookie_slam_approach(Actor *obj)
         obj->arrived = 1;
         obj->motionStart = 0;
         start_motion(obj);
-
         obj->state = rookie_slam_meet;
     }
 }
@@ -787,7 +765,6 @@ static void rookie_throw_cheer(Actor *obj)
     {
         sprite_set_action(obj, ROOKIE_WALKS, SPRITE_ROOKIE, 0);
         actor_release(obj->child);
-
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->baseZ;
@@ -795,7 +772,6 @@ static void rookie_throw_cheer(Actor *obj)
         obj->arrived = 1;
         obj->motionStart = 0;
         start_motion(obj);
-
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -819,6 +795,7 @@ static void rookie_slam_charge(Actor *obj)
         play_sound(SE_DIVE, -1);
     if (obj->frameCount == 20)
         play_sound(SE_ENEMY_CHARGE, -1);
+
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, ROOKIE_SLAM_CROUCHES, SPRITE_ROOKIE_SLAM, 0);
@@ -899,6 +876,7 @@ static void quake_ripple_run(Actor *obj)
         obj->pos.x -= speed;
         if (obj->pos.x / ONE_PIXEL > -32)
             return;
+
         contact_list_remove(obj);
     }
     else

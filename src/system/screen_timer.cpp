@@ -106,19 +106,18 @@ void ScreenTimer::run()
     digits[4] = tileOfs;
     n = DIV(frames * 100, 60);
     hundredths = n;
-
     tileOfs = 0;
+
     for (; n > 9; n -= 10)
         tileOfs += 2;
-
     digits[6] = tileOfs;
     tileOfs = 0;
+
     for (; n != 0; n--)
         tileOfs += 2;
-
     digits[7] = tileOfs;
-
     oam = gSys.oamCur;
+
     x = this->x;
     for (i = 0; i < 8; i++, x += 8)
     {

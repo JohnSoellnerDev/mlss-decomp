@@ -64,13 +64,10 @@ static void blooper_dive_stroke_1(Actor *obj)
     {
         play_sound(SE_ENEMY_SWIM, -1);
         target = obj->target;
-
         obj->targetX = target->part->homeX + (obj->work[PLACE_X] * ONE_PIXEL - target->part->homeX) * 2 / 3;
         obj->targetY = target->part->homeY + (obj->work[PLACE_Y] * ONE_PIXEL - target->part->homeY) * 2 / 3;
         obj->targetZ = (obj->work[PLACE_Z] + 48) * ONE_PIXEL;
-
         blooper_stroke(obj);
-
         obj->state = blooper_dive_sink_1;
     }
 }
@@ -85,13 +82,10 @@ static void blooper_dive_stroke_2(Actor *obj)
         sound_stop_song(SE_ENEMY_SWIM);
         play_sound(SE_ENEMY_SWIM, -1);
         target = obj->target;
-
         obj->targetX = target->part->homeX + (obj->work[PLACE_X] * ONE_PIXEL - target->part->homeX) / 3;
         obj->targetY = target->part->homeY + (obj->work[PLACE_Y] * ONE_PIXEL - target->part->homeY) / 3;
         obj->targetZ = (obj->work[PLACE_Z] + 48) * ONE_PIXEL;
-
         blooper_stroke(obj);
-
         obj->state = blooper_dive_sink_2;
     }
 }
@@ -104,7 +98,6 @@ static void blooper_dive_sink_2(Actor *obj)
         obj->targetX = obj->baseX;
         obj->targetY = obj->baseY;
         obj->targetZ = obj->baseZ - 48 * ONE_PIXEL;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x280;
         obj->motionStart = 0;
@@ -116,7 +109,6 @@ static void blooper_dive_sink_2(Actor *obj)
         obj->skipHurt = 1;
         obj->timer = 0;
         obj->work[PLACE_MOVED] = 0;
-
         obj->state = blooper_dive_wind_up_3;
     }
 }
@@ -140,7 +132,6 @@ static void blooper_dive_stroke_3(Actor *obj)
             obj->targetZ = (obj->work[PLACE_Z] + 72) * ONE_PIXEL;
 
         blooper_stroke(obj);
-
         obj->state = blooper_dive_drop;
     }
 }
@@ -163,7 +154,6 @@ static void blooper_dive_drop(Actor *obj)
         obj->motionSpeed = 0x280;
         obj->motionStart = 0;
         start_motion(obj);
-
         sprite_set_action(obj, BLOOPER_SINKS, SAME_SPRITE, 0);
         obj->state = blooper_dive_return;
     }
@@ -177,7 +167,6 @@ s32 blooper_dive(Actor *obj)
     obj->work[PLACE_Y] = obj->baseY / ONE_PIXEL;
     obj->work[PLACE_Z] = obj->baseZ / ONE_PIXEL;
     obj->state = blooper_dive_start;
-
     return 1;
 }
 
@@ -207,12 +196,10 @@ static void blooper_dive_sink_1(Actor *obj)
         obj->targetX = obj->baseX;
         obj->targetY = obj->baseY;
         obj->targetZ = obj->baseZ - 48 * ONE_PIXEL;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x280;
         obj->motionStart = 0;
         start_motion(obj);
-
         sprite_set_action(obj, BLOOPER_SINKS, SAME_SPRITE, 0);
         obj->state = blooper_dive_wind_up_2;
     }
@@ -233,6 +220,7 @@ static void blooper_dive_wind_up_3(Actor *obj)
 {
     if (obj->timer >= 0 && obj->timer < 0x4000 && obj->target->baseZ > 0)
         obj->work[PLACE_MOVED] = 1;
+
     obj->timer++;
 
     if (obj->motionLeft == 0)
@@ -266,7 +254,6 @@ static s32 blooper_dive_touch(Actor *obj, Actor *partner, s32 face)
     enemy_attack_hit(obj, partner, face);
     obj->motionLeft = 0;
     obj->state = blooper_dive_return;
-
     return 0;
 }
 
@@ -277,7 +264,6 @@ static void blooper_dive_return(Actor *obj)
         obj->targetX = obj->work[PLACE_X] * ONE_PIXEL;
         obj->targetY = obj->work[PLACE_Y] * ONE_PIXEL;
         obj->targetZ = obj->work[PLACE_Z] * ONE_PIXEL;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x300;
         obj->motionStart = 0;

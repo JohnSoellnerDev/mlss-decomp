@@ -64,7 +64,6 @@ u32 shell_start_bouncing(Actor *self)
     self->handlers[CONTACT_JUMP] = shell_contact_jump;
     self->handlers[CONTACT_HAMMER] = shell_contact_jump;
     self->handlers[3] = shell_contact_jump;
-
     self->hitEffect = EFFECT_SHELL_HURT;
     self->pos.vx = 0x200;
     self->pos.vy = SHELL_TO_MARIO;
@@ -77,7 +76,6 @@ u32 shell_start_bouncing(Actor *self)
     self->savedState = NULL;
     self->state = shell_wait;
     self->motionSpeed = 0x100;
-
     return 1;
 }
 
@@ -114,6 +112,7 @@ static s32 shell_contact_jump(Actor *body, Actor *other, s32 face)
         speed = body->pos.vx + SHELL_SPEED_STEP;
         if (speed > SHELL_SPEED_MAX)
             speed = SHELL_SPEED_MAX;
+
         path_set_speed(body, body->pos.vx + SHELL_SPEED_STEP);
     }
 
@@ -158,7 +157,6 @@ static void shell_kick_at_enemy(Actor *self)
     sprite_set_action(self, TROOPEA_SHELL_SPINS, SAME_SPRITE, 0);
     self->sprite->flipX = 0;
     self->pos.vz = SHELL_DUST_FRAMES;
-
     self->state = shell_fly_to_enemy;
 }
 
@@ -174,7 +172,6 @@ static void shell_fly_to_enemy(Actor *self)
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
-
     path_coarse_step(self);
 
     if (--self->pos.vz < 0)
@@ -198,9 +195,9 @@ static void shell_fly_to_enemy(Actor *self)
     hitStatus = self->hitStatus;
     enemy_take_damage(self, target, self->work[3] * 2 + 6);
     self->hitStatus = hitStatus;
-
     effect_spawn_at(EFFECT_SHELL_HITS_ENEMY, self->pos.x / ONE_PIXEL, self->pos.y / ONE_PIXEL,
                     self->pos.z / ONE_PIXEL, self);
+
     if (self->pos.vy == SHELL_TO_MARIO)
     {
         if (luigi->side == SIDE_HERO)
@@ -213,6 +210,7 @@ static void shell_fly_to_enemy(Actor *self)
 
     target = (self->pos.vy == SHELL_TO_MARIO) ? mario : luigi;
     self->target = target;
+
     if (target != NULL)
         path_set_end(self, target->baseX / ONE_PIXEL, target->baseY / ONE_PIXEL, 0, -1);
     else
@@ -270,7 +268,6 @@ static void shell_lie(Actor *self)
     {
         sprite_set_action(self, TROOPEA_SHELL_LIES, SAME_SPRITE, 0);
         self->sprite->endMode = ANIM_LOOP;
-
         self->state = shell_lie_wait;
     }
 }

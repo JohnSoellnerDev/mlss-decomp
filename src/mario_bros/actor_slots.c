@@ -162,6 +162,7 @@ u8 mb_actor_lift_out(struct MbActor *actor, s16 x, s32 y, u8 cell)
     {
         if ((y & 0x700) < 0x200)
             return true;
+
         y -= 0x200;
     }
 
@@ -169,10 +170,12 @@ u8 mb_actor_lift_out(struct MbActor *actor, s16 x, s32 y, u8 cell)
     {
         if ((y & 0x700) < 0x400)
             return true;
+
         y -= 0x400;
     }
 
     tileKindAt = gMb.game->tileKindAt;
+
     while (newCell == cell)
     {
         actor->y -= 16;
@@ -200,9 +203,11 @@ void mb_cell_set_block(u8 cell, s16 x, s16 y)
     column = ((x >> 3) * 2) & 0x3E;
     if (x > 255)
         column |= FIELD_MAP_BLOCK_RIGHT;
+
     row = (y & 0xF8) << 3;
     if (y > 255)
         row |= FIELD_MAP_BLOCK_DOWN;
+
     upperLine = VRAM + FIELD_MAP_OFFSET + row;
     map = (u16 *)(column + upperLine);
     map[0] = gCellTiles[cell];
@@ -276,8 +281,8 @@ void mb_add_score(u8 player, u8 points)
         score += value;
         if (score > SCORE_MAX)
             score = SCORE_MAX;
-        gMb.game->scores[player] = score;
 
+        gMb.game->scores[player] = score;
         if (gMb.highScore < score)
             gMb.highScore = score;
 
@@ -335,9 +340,9 @@ u8 mb_bumped_floor_find(s16 x, s16 y)
             s16 distanceY;
 
             distance = actorX - leftX;
-
             if (distance < 0)
                 distance = -distance + 1;
+
             if (distance <= actor->boxW)
             {
                 distanceY = (actor->y >> 8) + actor->boxY - y;
@@ -350,6 +355,7 @@ u8 mb_bumped_floor_find(s16 x, s16 y)
             distance = actorX - x;
             if (distance < 0)
                 distance = -distance + 1;
+
             if (distance <= actor->boxW)
             {
                 distanceY = (actor->y >> 8) + actor->boxY - y;
@@ -362,6 +368,7 @@ u8 mb_bumped_floor_find(s16 x, s16 y)
             distance = actorX - rightX;
             if (distance < 0)
                 distance = -distance + 1;
+
             if (distance <= actor->boxW)
             {
                 distanceY = (actor->y >> 8) + actor->boxY - y;
@@ -398,6 +405,7 @@ void mb_effects_init(void)
     {
         if (gMb.effects[i] == NULL)
             gMb.effects[i] = mb_heap_alloc(&gMb.heap, sizeof(struct MbEffect));
+
         *gMb.effects[i] = gEffectTemplate;
     }
 }

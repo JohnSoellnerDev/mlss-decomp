@@ -71,6 +71,7 @@ static void cheep_spawn_trail(Actor *obj)
     if (++obj->work[PICK_FRAME] >= obj->work[PICK_DURATION])
     {
         obj->work[PICK_FRAME] = 0;
+
         if (obj->work[PICK_VARIANT] == CHEEP_CHEEP)
             effect_spawn_at(EFFECT_CHEEP_CHEEP_TRAIL, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                             obj->baseZ / ONE_PIXEL, obj);
@@ -85,6 +86,7 @@ static void cheep_leap_dive(Actor *obj)
     if (is_unpacking() == 0)
     {
         sprite_set_action(obj, CHEEP_DIVES, SAME_SPRITE, 0);
+
         if (obj->work[PICK_VARIANT] == CHEEP_CHEEP)
         {
             effect_spawn_at(EFFECT_CHEEP_CHEEP_DIVES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
@@ -111,7 +113,6 @@ static void cheep_leap_swim(Actor *obj)
         obj->targetX = obj->target->part->homeX + gCheepLeapParams[variant].dx * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY + gCheepLeapParams[variant].dy * ONE_PIXEL;
         obj->targetZ = obj->target->part->homeZ + gCheepLeapParams[variant].dh * ONE_PIXEL;
-
         obj->arrived = 1;
         obj->motionSpeed = gCheepLeapParams[variant].speed;
         obj->motionStart = 0;
@@ -145,9 +146,9 @@ static void cheep_leap_jump(Actor *obj)
         obj->motionSpeed = gCheepLeapParams[variant].jumpSpeed;
         obj->motionStart = 0;
         start_motion(obj);
+
         contact_list_add_enemy(obj);
         sprite_set_action(obj, CHEEP_LEAPS, SAME_SPRITE, 0);
-
         obj->state = cheep_leap_top;
     }
 }
@@ -171,6 +172,7 @@ s32 puffer_cheep_leap(Actor *obj)
 static void cheep_leap_arrive(Actor *obj)
 {
     cheep_spawn_trail(obj);
+
     if (obj->motionLeft == 0)
     {
         s32 variant;
@@ -197,6 +199,7 @@ static void cheep_leap_arrive(Actor *obj)
 static void cheep_leap_wind_up(Actor *obj)
 {
     cheep_spawn_trail(obj);
+
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
         sprite_set_action(obj, CHEEP_TAKES_OFF, SAME_SPRITE, 0);
@@ -207,6 +210,7 @@ static void cheep_leap_wind_up(Actor *obj)
 static void cheep_leap_top(Actor *obj)
 {
     cheep_spawn_trail(obj);
+
     if (obj->motionLeft == 0)
     {
         s32 variant = obj->work[PICK_VARIANT];
@@ -219,6 +223,7 @@ static void cheep_leap_top(Actor *obj)
 static void cheep_leap_fall_back(Actor *obj)
 {
     cheep_spawn_trail(obj);
+
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, CHEEP_FALLS_BACK, SAME_SPRITE, 0);

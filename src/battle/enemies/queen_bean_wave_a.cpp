@@ -33,9 +33,11 @@ static void queen_bean_wave_a_send(Actor *self)
         sprite_set_action(self, QUEEN_BEAN_WAVE_HITS_FAR_ARM, SAME_SPRITE, 0);
         effect_spawn_at(EFFECT_QUEEN_BEAN_HITS_FAR_ARM, self->baseX / ONE_PIXEL, self->baseY / ONE_PIXEL,
                         self->baseZ / ONE_PIXEL, self);
+
         wave = actor_spawn(self->part, SPRITE_GROUND_WAVE, self->baseX / ONE_PIXEL - 50,
                            self->baseY / ONE_PIXEL, self->baseZ / ONE_PIXEL, 1, 1);
         self->child = wave;
+
         wave->work[CIRCLE_RADIUS] = 0;
         wave->node = draw_node_take();
         wave->node->sprite = wave->sprite;
@@ -49,12 +51,12 @@ static void queen_bean_wave_a_send(Actor *self)
         for (i = 0; i < 8; i++)
         {
             SpriteNode *node = sprite_node_alloc(wave->baseX, wave->baseY, wave->baseZ);
+
             node->next = wave->pos.next;
             wave->pos.next = node;
         }
 
         wave->state = queen_bean_wave_a_spread;
-
         self->state = queen_bean_wave_a_end;
     }
 }
@@ -75,15 +77,14 @@ static void queen_bean_wave_a_spread(Actor *self)
     self->dx += 25;
     self->work[CIRCLE_RADIUS] += self->dx;
     radius = self->work[CIRCLE_RADIUS] / ONE_PIXEL;
-
     node = &self->pos;
     prev = node;
     i = 0;
+
     while (node != NULL)
     {
         angle = DIV(i * 96, 9) + 80;
         node->x = self->targetX + radius * (gCosineTable[angle & 0xFF] / 64);
-
         node->y = self->targetY + (radius * (gSineTable[angle & 0xFF] / 64)) / 2;
         if (node->y > 140 * ONE_PIXEL)
             node->hidden = 1;
@@ -93,6 +94,7 @@ static void queen_bean_wave_a_spread(Actor *self)
             prev->next = NULL;
             while (node != NULL)
                 node = sprite_node_release(node);
+
             break;
         }
 
@@ -102,11 +104,10 @@ static void queen_bean_wave_a_spread(Actor *self)
     }
 
     bro = self->target;
-
     dx = (bro->baseX - self->targetX) / ONE_PIXEL;
+
     dy = (bro->baseY - self->targetY) / ONE_PIXEL;
     distance = gSqrt(dx * dx + (dy * 2) * (dy * 2));
-
     if (distance - 8 < radius && radius < distance - 8 + 0x10 && bro->baseZ >= 0 &&
         bro->baseZ < 8 * ONE_PIXEL && !bro->hurt)
     {
@@ -117,7 +118,6 @@ static void queen_bean_wave_a_spread(Actor *self)
     if (other != NULL)
     {
         bro = &other->body;
-
         if (distance - 8 < radius && radius < distance - 8 + 0x10 && bro->baseZ >= 0 &&
             bro->baseZ < 8 * ONE_PIXEL && (bro->side == SIDE_HERO && !bro->hurt))
         {

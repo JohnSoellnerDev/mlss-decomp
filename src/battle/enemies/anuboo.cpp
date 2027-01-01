@@ -78,11 +78,10 @@ static void anuboo_beam_shoot(Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, ANUBOO_SHOOTS, SAME_SPRITE, 0);
-
         child = actor_spawn(obj->part, SPRITE_ANUBOO_BEAM, obj->pos.x / ONE_PIXEL - 8, obj->pos.y / ONE_PIXEL,
                             obj->pos.z / ONE_PIXEL + 24, obj->sprite->flipX, 1);
-
         obj->child = child;
+
         child->dx = 0;
         child->noShadow = 1;
         child->targetX = child->baseX;
@@ -105,13 +104,14 @@ static void anuboo_beam_shoot(Actor *obj)
 
         SpriteNode *nextLink = &child->pos;
         s32 i;
+
         for (i = 0; i < 11; i++)
         {
             nextLink->next = sprite_node_alloc(child->pos.x, child->pos.y, child->pos.z);
             nextLink = nextLink->next;
         }
-        nextLink->next = NULL;
 
+        nextLink->next = NULL;
         child->state = anuboo_beam_grow;
 
         heroPart = obj->target->part;
@@ -119,7 +119,6 @@ static void anuboo_beam_shoot(Actor *obj)
         obj->targetY = heroPart->homeY;
         obj->targetZ = heroPart->homeZ;
         play_sound(SE_ENERGY_SHOT, -1);
-
         obj->state = anuboo_beam_wait;
     }
 }
@@ -176,6 +175,7 @@ static s32 anuboo_beam_place(Actor *obj)
     len = gSqrt(dx * dx + dy * dy);
     cosScaled = DIV(dx << 8, len);
     sinScaled = DIV(dy << 8, len);
+
     tmpl->dx = cosScaled;
     tmpl->dy = sinScaled;
 
@@ -220,10 +220,10 @@ static s32 anuboo_beam_place(Actor *obj)
         length = dist << 3;
         speed = obj->dx;
         stepX *= speed;
-
         stepY *= speed;
         stepH *= speed;
         dist *= 13;
+
         for (node = &obj->pos, odd = 1; node != NULL; node = node->next, odd += 2)
         {
             node->x = startX + DIV(stepX * odd, dist);
@@ -241,6 +241,7 @@ static void anuboo_beam_grow(Actor *obj)
     s32 length;
 
     obj->dx += 0x280;
+
     length = anuboo_beam_place(obj);
     if ((obj->dx << 1) >= length)
     {
@@ -256,16 +257,16 @@ static void anuboo_beam_grow(Actor *obj)
         flame->side = SIDE_OUT;
         flame->target = owner->target;
         flame->attack = owner->attack;
+
         contact_list_add(flame, NULL);
         flame->hitOnce = owner->hitOnce;
         flame->skipHurt = owner->skipHurt;
-
         flame->sprite->endMode = ANIM_LOOP;
         flame->state = anuboo_beam_hit;
         flame->timer = 6;
+
         obj->child = flame;
         obj->timer = 16;
-
         obj->state = anuboo_beam_shrink;
     }
 }
@@ -273,12 +274,14 @@ static void anuboo_beam_grow(Actor *obj)
 static void anuboo_beam_shrink(Actor *obj)
 {
     anuboo_beam_place(obj);
+
     if (--obj->timer <= 18)
     {
         s32 cosScaled = DIV(obj->part->body.dx * 18, obj->timer);
         s32 sinScaled = DIV(obj->part->body.dy * 18, obj->timer);
 
         OamAffineParams *affine = &gSys.affine[gSys.oamBank][obj->node->layer];
+
         affine->pa = cosScaled;
         affine->pb = sinScaled;
         affine->pc = -sinScaled;
@@ -303,7 +306,6 @@ u32 anuboo_beam_series(Actor *obj)
 
     obj->work[BEAM_SHOTS] = (mt19937_next() & 1) + 2;
     obj->state = anuboo_beam_series_start;
-
     return 1;
 }
 
@@ -323,12 +325,10 @@ static void anuboo_beam_series_walk(Actor *obj)
         obj->targetX = 112 * ONE_PIXEL;
         obj->targetY = 104 * ONE_PIXEL;
         obj->targetZ = obj->baseZ;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x100;
         obj->motionStart = 0;
         start_motion(obj);
-
         sprite_set_action(obj, ANUBOO_GLIDES, SAME_SPRITE, 0);
         obj->state = anuboo_beam_series_arrive;
     }
@@ -383,7 +383,6 @@ u32 anuboo_beam(Actor *obj)
 
     obj->work[BEAM_SHOTS] = 1;
     obj->state = anuboo_beam_start;
-
     return 1;
 }
 
@@ -415,6 +414,7 @@ static void anuboo_beam_wait(Actor *obj)
     {
         sound_stop_song(SE_ENERGY_SHOT);
         sprite_set_action(obj, ANUBOO_STOPS_SHOOTING, SAME_SPRITE, 0);
+
         if (--obj->work[BEAM_SHOTS] > 0)
         {
             obj->timer = 12;
@@ -449,10 +449,12 @@ static void anuboo_beam_hit(Actor *obj)
 {
     if (!obj->target->hurt && obj->target->pos.z == 0)
         enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
+
     if (obj->timer-- <= 0)
     {
         if (obj->part->body.child == NULL)
             obj->part->body.timer = 0;
+
         actor_release(obj);
     }
 }

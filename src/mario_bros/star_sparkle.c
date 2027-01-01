@@ -14,6 +14,7 @@ void mb_star_sparkle_spawn(struct MbPlayer *player)
     u8 height;
 
     memcpy(rates, gStarSparkleRates, sizeof(rates));
+
     if (timer > 7 && (gMb.frameCounter & rates[timer >> 10]) == 0)
     {
         if (player->size <= SIZE_SMALL)
@@ -41,6 +42,7 @@ void mb_star_sparkle_update(struct MbEffect *effect)
     sprite.objMode = 1;
     sprite.shape = OAM_SHAPE_SQUARE;
     sprite.size = 0;
+
     sprite.tile = gStarSparkleTiles[picture];
     sprite.x = x;
     sprite.y = y;
@@ -57,6 +59,7 @@ void mb_star_sparkle_update(struct MbEffect *effect)
     sprite.hFlip = false;
     sprite.vFlip = true;
     gMb.game->drawSprite(&sprite);
+
     sprite.x = x + 8;
     sprite.hFlip = true;
     gMb.game->drawSprite(&sprite);

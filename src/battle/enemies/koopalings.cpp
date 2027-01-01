@@ -186,10 +186,10 @@ static void koopaling_whirl_approach(Actor *obj)
         obj->dy = 0;
         path_set_end(obj, 96 - obj->dx / 2, WHIRL_Y, 0, 0x100);
         path_set_speed(obj, 0x300);
+
         sprite_set_action(obj, KOOPALING_WHIRLS, SAME_SPRITE, 0);
         effect_spawn_at(EFFECT_WHIRL_STARTS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
-
         obj->state = koopaling_whirl_arrive;
     }
 }
@@ -220,6 +220,7 @@ static void koopaling_whirl_arrive(Actor *obj)
 static void koopaling_whirl_circle(Actor *obj)
 {
     koopaling_whirl_move(obj);
+
     if (obj->work[WHIRL_CLOCKWISE] != 0)
     {
         if (obj->dy <= 2)
@@ -229,9 +230,11 @@ static void koopaling_whirl_circle(Actor *obj)
             {
                 if (gKoopalingWhirlSounds[obj->dy] != 0)
                     sound_stop_song(gKoopalingWhirlSounds[obj->dy]);
+
                 obj->dy++;
                 if (gKoopalingWhirlSounds[obj->dy] != 0)
                     play_sound(gKoopalingWhirlSounds[obj->dy], -1);
+
                 obj->dhStep = gKoopalingWhirlSpeeds[obj->work[WHIRL_LEVEL]].step[obj->dy] *
                               (obj->work[WHIRL_CLOCKWISE] * 2 - 1);
             }
@@ -246,9 +249,11 @@ static void koopaling_whirl_circle(Actor *obj)
             {
                 if (gKoopalingWhirlSounds[obj->dy] != 0)
                     sound_stop_song(gKoopalingWhirlSounds[obj->dy]);
+
                 obj->dy++;
                 if (gKoopalingWhirlSounds[obj->dy] != 0)
                     play_sound(gKoopalingWhirlSounds[obj->dy], -1);
+
                 obj->dhStep = gKoopalingWhirlSpeeds[obj->work[WHIRL_LEVEL]].step[obj->dy] *
                               (obj->work[WHIRL_CLOCKWISE] * 2 - 1);
             }
@@ -266,6 +271,7 @@ static void koopaling_whirl_circle(Actor *obj)
             obj->work[WHIRL_FLAGS] = 0;
             obj->timer = 0;
             obj->dhStep = (obj->work[WHIRL_CLOCKWISE] * 2 - 1) * 0x300;
+
             gWorld->canDodge = 0;
             obj->state = koopaling_whirl_carry_bros;
             play_sound(SE_SPIN, -1);
@@ -285,6 +291,7 @@ static void koopaling_whirl_circle(Actor *obj)
 static void koopaling_whirl_carry_bros(Actor *obj)
 {
     koopaling_whirl_move(obj);
+
     if (obj->ground >= FULL_SPIN || obj->ground <= -FULL_SPIN)
     {
         obj->ground %= FULL_SPIN;
@@ -363,7 +370,6 @@ static void larry_tennis_gather_fire(Actor *obj)
         {
             sprite_set_action(obj, KOOPALING_DRAWS_BREATH, SAME_SPRITE, 0);
             obj->sprite->endMode = ANIM_HOLD_LAST;
-
             obj->state = larry_tennis_serve;
         }
     }
@@ -377,10 +383,8 @@ static void larry_tennis_serve(Actor *obj)
     {
         sprite_set_action(obj, KOOPALING_SPITS_FIRE, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         effect_spawn_at(EFFECT_LARRY_SERVES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
-
         ball = actor_spawn_child(obj, SPRITE_KOOPALING_FIRE, NULL);
 
         /* Moves an object from where it appeared, in pixels. */
@@ -423,7 +427,6 @@ static void larry_tennis_wait_for_ball(Actor *obj)
     {
         sprite_set_action(obj, LARRY_STARTS_STROKE, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->state = larry_tennis_hit_back;
         obj->work[TENNIS_COUNT]++;
     }
@@ -460,6 +463,7 @@ static void larry_tennis_hit_back(Actor *obj)
     ball->handlers[CONTACT_HAMMER] = tennis_ball_on_hammer;
     effect_spawn_at(EFFECT_LARRY_STRIKES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                     obj->baseZ / ONE_PIXEL, obj);
+
     ball->state = tennis_ball_start;
     obj->state = larry_tennis_follow_through;
     play_sound(SE_SHOT_BOUNCES, -1);
@@ -476,7 +480,6 @@ static void tennis_ball_start(Actor *ball)
     ball->sprite->scaleX = ball->sprite->scaleY = gTennisBallSizes[stroke];
     ball->sprite->flipX = 1;
     ball->work[TENNIS_COUNT] = 0;
-
     ball->state = tennis_ball_fly;
 }
 
@@ -495,9 +498,9 @@ static s32 tennis_ball_on_hammer(Actor *ball, Actor *bro, s32 face)
         path_set_jump(ball, gTennisBallSpeeds[larry->work[TENNIS_COUNT]], 80);
         effect_spawn_at(EFFECT_SHOT_RETURNED, bro->baseX / ONE_PIXEL, bro->baseY / ONE_PIXEL,
                         bro->baseZ / ONE_PIXEL, bro);
+
         ball->sprite->flipX = 0;
         ball->work[TENNIS_COUNT] = 0;
-
         ball->state = tennis_ball_fly;
     }
 
@@ -514,7 +517,6 @@ static void wendy_rings_throw(Actor *obj)
     {
         sprite_set_action(obj, WENDY_THROWS_RINGS, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         mario = gWorld->heroes[PARTY_MARIO];
         luigi = gWorld->heroes[PARTY_LUIGI];
 
@@ -587,7 +589,6 @@ static void wendy_ring_wait_for_wendy(Actor *obj)
     {
         sprite_set_action(obj, WENDY_RING_WIDENS, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->state = wendy_ring_threaten;
         play_sound(SE_WIND_UP, -1);
     }
@@ -604,10 +605,10 @@ static void wendy_ring_spawn(Actor *obj, Actor *bro, s16 dx, s16 dy, s16 dz, u16
 
     front = actor_spawn_child(obj, SPRITE_WENDY_RING_FRONT, NULL);
     back = actor_spawn_child(obj, SPRITE_WENDY_RING_BACK, NULL);
-
     back->pos.x = front->pos.x = back->baseX = front->baseX += dx * ONE_PIXEL;
     back->pos.y = front->pos.y = back->baseY = front->baseY += dy * ONE_PIXEL;
     back->pos.z = front->pos.z = back->baseZ = front->baseZ += dz * ONE_PIXEL;
+
     front->target = bro;
     back->target = bro;
     backSprite = back->sprite;
@@ -618,6 +619,7 @@ static void wendy_ring_spawn(Actor *obj, Actor *bro, s16 dx, s16 dy, s16 dz, u16
     back->state = state;
     back->drawDepth = obj->drawDepth + 1;
     front->drawDepth = obj->drawDepth - 1;
+
     back->work[WENDY_RING_IN_FRONT] = 0;
     front->work[WENDY_RING_IN_FRONT] = 1;
     obj->part->enemyState += 2;
@@ -650,7 +652,6 @@ static void wendy_ring_set_curve(Actor *obj, u32 speed, s32 peak)
     s32 toX = obj->targetX >> 16;
     s16 fromX = obj->targetX;
     spanX = toX - fromX;
-
     s32 toZ = obj->targetZ >> 16;
     s16 fromZ = obj->targetZ;
     spanZ = toZ - fromZ;
@@ -658,7 +659,6 @@ static void wendy_ring_set_curve(Actor *obj, u32 speed, s32 peak)
     spanY = DIV(((toPeak * (peak - (s16)obj->targetY)) / 64) * toPeak, fromPeak * (fromPeak / 64));
     len = gSqrt(spanX * spanX + spanY * spanY + spanZ * spanZ);
     obj->motionStart = len != 0 ? DIV(speed * 64 + len / 2, len) : PATH_END;
-
     obj->arrived = 0;
     obj->dhStep = toPeak;
     obj->ground = fromPeak;
@@ -671,6 +671,7 @@ static bool wendy_ring_step_curve(Actor *obj)
 
     obj->timer = obj->progress;
     obj->progress = progress;
+
     if (progress < PATH_END)
     {
         obj->pos.x = ((obj->targetX >> 16) * progress + (s16)obj->targetX * (PATH_END - progress)) / 64;
@@ -692,7 +693,6 @@ static bool wendy_ring_step_curve(Actor *obj)
     obj->pos.y = (obj->targetY >> 16) * ONE_PIXEL;
     obj->pos.z = (obj->targetZ >> 16) * ONE_PIXEL;
     obj->arrived = 1;
-
     return false;
 }
 
@@ -720,7 +720,6 @@ static void koopaling_whirl_go_home(Actor *obj)
     path_set_end(obj, obj->part->homeX / ONE_PIXEL, obj->part->homeY / ONE_PIXEL,
                  obj->part->homeZ / ONE_PIXEL, 0x100);
     path_set_speed(obj, 0x300);
-
     obj->work[WHIRL_FLAGS] = 0;
     obj->state = koopaling_whirl_come_out;
 }
@@ -785,7 +784,6 @@ static void koopaling_whirl_break_off(Actor *obj)
     path_set_end(obj, obj->part->homeX / ONE_PIXEL, obj->part->homeY / ONE_PIXEL,
                  obj->part->homeZ / ONE_PIXEL, 0x100);
     path_set_speed(obj, 0x300);
-
     sprite_set_action(obj, KOOPALING_WALKS_BACK, SAME_SPRITE, 0);
     obj->state = koopaling_whirl_break_off_end;
 }
@@ -806,6 +804,7 @@ static void koopaling_whirl_set_bros_state(void (*state)(Actor *obj))
 
     if (bro->body.side == SIDE_HERO)
         bro->body.state = state;
+
     bro = gWorld->heroes[PARTY_LUIGI];
     if (bro != NULL && bro->body.side == SIDE_HERO)
         bro->body.state = state;
@@ -816,7 +815,6 @@ static void koopaling_whirl_bro_is_hurt(Actor *obj)
 {
     sprite_set_action(obj, REST_ACTION, OWN_SPRITE, 0);
     obj->state = NULL;
-
     enemy_attack_hit(&gWorld->slots[0]->body, obj, FACE_UNKNOWN);
 }
 
@@ -848,7 +846,6 @@ static void larry_tennis_arrive(Actor *obj)
     {
         sprite_set_action(obj, KOOPALING_STANDS_STILL, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->state = larry_tennis_start_fire;
         sound_stop_song(SE_ENEMY_WALK);
     }
@@ -874,7 +871,6 @@ static void larry_tennis_follow_through(Actor *obj)
     {
         sprite_set_action(obj, LARRY_LIFTS_RACKET, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->state = larry_tennis_get_ready;
     }
 }
@@ -909,7 +905,6 @@ static void larry_tennis_go_home(Actor *obj)
         path_set_end(obj, obj->part->homeX / ONE_PIXEL, obj->part->homeY / ONE_PIXEL,
                      obj->part->homeZ / ONE_PIXEL, 0x100);
         path_set_speed(obj, 0x400);
-
         sprite_set_action(obj, KOOPALING_WALKS, SAME_SPRITE, 0);
         obj->state = larry_tennis_end;
         play_sound(SE_ENEMY_WALK, -1);
@@ -922,7 +917,6 @@ static void larry_tennis_end(Actor *obj)
     {
         sprite_set_action(obj, REST_ACTION, OWN_SPRITE, 0);
         obj->state = NULL;
-
         sound_stop_song(SE_ENEMY_WALK);
     }
 }
@@ -942,7 +936,6 @@ static void wendy_rings_wind_up(Actor *obj)
     {
         sprite_set_action(obj, WENDY_LIFTS_RINGS, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->state = wendy_rings_throw;
         sound_stop_song(SE_ENEMY_WALK);
     }
@@ -960,6 +953,7 @@ static void tennis_ball_fly(Actor *obj)
 
     obj->work[TENNIS_COUNT]--;
     path_step(obj);
+
     if (obj->arrived)
     {
         actor_release(obj);
@@ -973,7 +967,6 @@ static void wendy_rings_give_signal(Actor *obj)
     {
         sprite_set_action(obj, WENDY_GIVES_SIGNAL, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->state = wendy_rings_signal_end;
     }
 }
@@ -996,7 +989,6 @@ static void wendy_rings_go_home(Actor *obj)
         path_set_end(obj, obj->part->homeX / ONE_PIXEL, obj->part->homeY / ONE_PIXEL,
                      obj->part->homeZ / ONE_PIXEL, 0x100);
         path_set_speed(obj, 0x400);
-
         sprite_set_action(obj, WENDY_WALKS, SAME_SPRITE, 0);
         obj->state = wendy_rings_end;
         play_sound(SE_ENEMY_WALK, -1);
@@ -1009,7 +1001,6 @@ static void wendy_rings_end(Actor *obj)
     {
         sprite_set_action(obj, REST_ACTION, OWN_SPRITE, 0);
         obj->state = NULL;
-
         sound_stop_song(SE_ENEMY_WALK);
     }
 }
@@ -1052,11 +1043,11 @@ static void wendy_ring_threaten(Actor *obj)
 static void wendy_ring_rise(Actor *obj)
 {
     obj->timer--;
+
     if (obj->timer == 0)
     {
         sprite_set_action(obj, WENDY_RING_CLOSES, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->state = wendy_ring_close;
         play_sound(SE_COMES_DOWN, -1);
     }
@@ -1071,7 +1062,6 @@ static void wendy_ring_close(Actor *obj)
 
         sprite_set_action(obj, WENDY_RING_IS_SHUT, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         bro = obj->target;
         bro->hurt = bro->part->hp == 0;
         obj->state = wendy_ring_hurt;
@@ -1085,6 +1075,7 @@ static void wendy_ring_hurt(Actor *obj)
 
     if (!target->hurt && target->baseZ <= obj->baseZ)
         enemy_attack_hit(obj, target, FACE_UNKNOWN);
+
     if (obj->sprite->animDone)
     {
         effect_spawn_at(EFFECT_WENDY_RING_BURSTS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,

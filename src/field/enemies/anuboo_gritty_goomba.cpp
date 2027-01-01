@@ -69,6 +69,7 @@ static void gritty_goomba_wander(Room *room, Enemy *enemy, EnemySteps *steps)
     {
         bro = room->target_bro();
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, GUARD_ZONE);
+
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
             steps->now = gritty_goomba_start_hop;
@@ -210,7 +211,6 @@ static void gritty_goomba_return(Room *room, Enemy *enemy, EnemySteps *steps)
 void anuboo_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;
-
     enemy->ai.homeX = enemy->posX;
     enemy->ai.homeY = enemy->posY;
     enemy->ai.homeZ = enemy->posZ;
@@ -262,6 +262,7 @@ static void anuboo_look(Room *room, Enemy *enemy, EnemySteps *steps)
 
         if (DIV(enemy->dir, 2) != facing)
             enemy->set_dir_anim(facing, 0);
+
         ai->bit2 = 1;
     }
 }
@@ -279,6 +280,7 @@ static void anuboo_start_vanish(Room *room, Enemy *enemy, EnemySteps *steps)
     enemy->stoppedByBros = 0;
     enemy->savedSolidToBros = 0;
     enemy->allowsActions = 0;
+
     steps->now = anuboo_vanish;
 }
 
@@ -313,7 +315,6 @@ static void anuboo_vanish(Room *room, Enemy *enemy, EnemySteps *steps)
     if (++ai->timer > 1)
     {
         ai->waitTimer++;
-
         anuboo_shake_step(enemy);
 
         /* turns round */
@@ -357,8 +358,8 @@ static void anuboo_appear(Room *room, Enemy *enemy, EnemySteps *steps)
     enemy->moveTime = *(params->shakeTime + enemy->ai.index);
     enemy->moveStepZ = 0x200;
     index = room->find_able_bro(&broIndex) ? broIndex : room->playerSteers;
-
     bro = *(room->entries + index);
+
     for (attempt = 0; attempt < 4; attempt++)
     {
         s32 facing = DIV(bro->dir, 2);
@@ -383,6 +384,7 @@ static void anuboo_appear(Room *room, Enemy *enemy, EnemySteps *steps)
                 enemy->place(target->posX - 2 * ONE_CELL, target->posY - 2 * ONE_CELL, target->posZ, 0, 0);
                 break;
             }
+
             break;
 
         case DIR4_RIGHT:
@@ -401,6 +403,7 @@ static void anuboo_appear(Room *room, Enemy *enemy, EnemySteps *steps)
                 enemy->place(target->posX - 3 * ONE_CELL, target->posY, target->posZ, 0, 0);
                 break;
             }
+
             break;
 
         case DIR4_DOWN:
@@ -419,6 +422,7 @@ static void anuboo_appear(Room *room, Enemy *enemy, EnemySteps *steps)
                 enemy->place(target->posX - 2 * ONE_CELL, target->posY + 2 * ONE_CELL, target->posZ, 0, 0);
                 break;
             }
+
             break;
 
         case DIR4_LEFT:
@@ -437,6 +441,7 @@ static void anuboo_appear(Room *room, Enemy *enemy, EnemySteps *steps)
                 enemy->place(target->posX - 6 * ONE_CELL, target->posY, target->posZ, 0, 0);
                 break;
             }
+
             break;
         }
 
@@ -462,7 +467,6 @@ static void anuboo_appear_shake(Room *room, Enemy *enemy, EnemySteps *steps)
     if (++ai->timer > 1)
     {
         ai->waitTimer++;
-
         anuboo_shake_step(enemy);
 
         /* turns round */
@@ -536,7 +540,6 @@ static void anuboo_throw(Room *room, Enemy *enemy, EnemySteps *steps)
             body->set_active(0);
             body->set_visible(0);
             steps->now = anuboo_start_vanish;
-
             return;
         }
 
@@ -549,7 +552,6 @@ static void anuboo_throw(Room *room, Enemy *enemy, EnemySteps *steps)
             body->set_active(0);
             body->set_visible(0);
             steps->now = anuboo_start_vanish;
-
             return;
         }
 
@@ -563,7 +565,6 @@ static void anuboo_throw(Room *room, Enemy *enemy, EnemySteps *steps)
             body->set_active(0);
             body->set_visible(0);
             steps->now = anuboo_start_vanish;
-
             return;
         }
 
@@ -576,7 +577,6 @@ static void anuboo_throw(Room *room, Enemy *enemy, EnemySteps *steps)
             body->set_active(0);
             body->set_visible(0);
             steps->now = anuboo_start_vanish;
-
             return;
         }
 
@@ -603,7 +603,6 @@ static void anuboo_throw(Room *room, Enemy *enemy, EnemySteps *steps)
         else
         {
             sprite_set_anim(body->sprite, ANUBOO_BODY_ALONG_Y, -1, NULL, 0);
-
             body->tileBoxWidth = 16;
             body->boxWidth = 16;
             body->tileBoxHeight = 6;
@@ -622,7 +621,6 @@ static void anuboo_throw(Room *room, Enemy *enemy, EnemySteps *steps)
         else
         {
             sprite_set_anim(body->sprite, ANUBOO_BODY_ALONG_X, -1, NULL, 0);
-
             body->tileBoxWidth = 6;
             body->boxWidth = 6;
             body->tileBoxHeight = 6;
@@ -641,7 +639,6 @@ static void anuboo_throw(Room *room, Enemy *enemy, EnemySteps *steps)
         else
         {
             sprite_set_anim(body->sprite, ANUBOO_BODY_ALONG_Y, -1, NULL, 0);
-
             body->tileBoxWidth = 16;
             body->boxWidth = 16;
             body->tileBoxHeight = 6;
@@ -660,7 +657,6 @@ static void anuboo_throw(Room *room, Enemy *enemy, EnemySteps *steps)
         else
         {
             sprite_set_anim(body->sprite, ANUBOO_BODY_ALONG_X, -1, NULL, 0);
-
             body->tileBoxWidth = 6;
             body->boxWidth = 6;
             body->tileBoxHeight = 6;
@@ -699,6 +695,7 @@ static void anuboo_fly_body(Room *room, Enemy *enemy, EnemySteps *steps)
     body->set_active(0);
     body->set_visible(0);
     ai->waitTimer = 1;
+
     enemy->allowsActions = 1;
     steps->now = enemy_wait;
     steps->afterWait = anuboo_start_vanish;
@@ -727,7 +724,6 @@ static void anuboo_return_shake(Room *room, Enemy *enemy, EnemySteps *steps)
     if (++ai->timer > 1)
     {
         ai->waitTimer++;
-
         anuboo_shake_step(enemy);
 
         /* turns round */
@@ -752,6 +748,7 @@ static void anuboo_return_shake(Room *room, Enemy *enemy, EnemySteps *steps)
         enemy->stoppedByBros = 1;
         enemy->savedSolidToBros = 1;
         enemy->allowsActions = 1;
+
         enemy->state = OBJ_STATE_PLAY;
         enemy->sprite->animSpeed =
             *(((const AnubooParams *)ai->tables[AI_PARAMS])->waitAnimSpeed + ai->index);
@@ -766,7 +763,6 @@ static void anuboo_reset_body(FieldObj *enemy)
     enemy->stoppedByTiles = 1;
     enemy->airborne = 0;
     enemy->followsFloor = 0;
-
     enemy->shadowKind = SHADOW_NONE;
     enemy->hasShadow = 0;
 

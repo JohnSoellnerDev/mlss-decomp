@@ -283,11 +283,13 @@ void Mat4::set_identity()
     m[3] = 0;
     m[4] = 0;
     m[5] = 0x100;
+
     m[6] = 0;
     m[7] = 0;
     m[8] = 0;
     m[9] = 0;
     m[10] = 0x100;
+
     m[11] = 0;
     m[12] = 0;
     m[13] = 0;
@@ -451,15 +453,16 @@ void T3dNode::load(s32 vertexCount, const u32 *vertices, s32 faceCount, const u1
         this->faces[i].normal.x = normalX;
         this->faces[i].normal.y = normalY;
         this->faces[i].normal.z = normalZ;
-
         this->vertices[a].normal.x += normalX;
         this->vertices[a].normal.y += normalY;
         this->vertices[a].normal.z += normalZ;
+
         this->vertices[a].faceCount++;
         this->vertices[b].normal.x += normalX;
         this->vertices[b].normal.y += normalY;
         this->vertices[b].normal.z += normalZ;
         this->vertices[b].faceCount++;
+
         this->vertices[c].normal.x += normalX;
         this->vertices[c].normal.y += normalY;
         this->vertices[c].normal.z += normalZ;

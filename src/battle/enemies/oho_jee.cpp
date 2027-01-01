@@ -75,7 +75,6 @@ static void oho_jee_circle_hop_down(Actor *obj)
         if (gWorld->slots[SLOT_LUIGI]->body.part->id >= 0 || mario->part->id >= 0)
         {
             obj->dx = 1;
-
             obj->targetX = 120 * ONE_PIXEL;
             obj->targetY = 108 * ONE_PIXEL;
             obj->targetZ = obj->baseZ;
@@ -87,7 +86,6 @@ static void oho_jee_circle_hop_down(Actor *obj)
         else
         {
             obj->dx = 0;
-
             obj->targetX = 88 * ONE_PIXEL;
             obj->targetY = 108 * ONE_PIXEL;
             obj->targetZ = obj->baseZ;
@@ -110,6 +108,7 @@ static void oho_jee_circle_set_off(Actor *obj)
     {
         sprite_set_action(obj, OHO_JEE_SPINS, SAME_SPRITE, 0);
         play_sound(SE_OHO_JEE_CIRCLES, -1);
+
         obj->onEnd = actor_end_attack;
         obj->hitOnce = 0;
         obj->skipHurt = 0;
@@ -150,8 +149,8 @@ static void oho_jee_circle_run(Actor *obj)
         obj->pos.x = gCosineTable[obj->targetZ & 0xFF] / 64 * obj->targetX + 48 * ONE_PIXEL;
 
     obj->pos.y = gSineTable[obj->targetZ & 0xFF] / 64 * obj->targetY + 108 * ONE_PIXEL;
-
     obj->targetZ += obj->work[SWAY_SPEED];
+
     limit = obj->work[SWAY_COUNT] * ONE_PIXEL;
     if (obj->targetZ > limit || obj->targetZ < -limit)
     {
@@ -178,6 +177,7 @@ u32 oho_jee_circle(Actor *obj)
 
     if (obj->work[SWAY_SIDE] != 0)
         obj->work[SWAY_SPEED] = -obj->work[SWAY_SPEED];
+
     obj->state = oho_jee_circle_hop_up;
     return 1;
 }
@@ -206,7 +206,6 @@ static void oho_jee_round_hop_down(Actor *obj)
         if (gWorld->slots[SLOT_LUIGI]->body.part->id >= 0 || mario->part->id >= 0)
         {
             obj->dx = 1;
-
             obj->targetX = 128 * ONE_PIXEL;
             obj->targetY = 108 * ONE_PIXEL;
             obj->targetZ = obj->baseZ;
@@ -218,7 +217,6 @@ static void oho_jee_round_hop_down(Actor *obj)
         else
         {
             obj->dx = 0;
-
             obj->targetX = 104 * ONE_PIXEL;
             obj->targetY = 108 * ONE_PIXEL;
             obj->targetZ = obj->baseZ;
@@ -240,6 +238,7 @@ static void oho_jee_round_sway(Actor *obj, s32 x, s32 aloneX)
         obj->targetX = x;
     else
         obj->targetX = aloneX;
+
     obj->targetZ = obj->baseZ;
     obj->motionSpeed = obj->work[SWAY_SPEED];
     obj->arrived = 1;
@@ -258,7 +257,6 @@ static void oho_jee_round_begin(Actor *obj)
         obj->targetY = 126 * ONE_PIXEL;
 
     oho_jee_round_sway(obj, 72 * ONE_PIXEL, 48 * ONE_PIXEL);
-
     obj->timer = 10;
     obj->state = oho_jee_round_side_1;
 }
@@ -287,7 +285,6 @@ static void oho_jee_round_side_1(Actor *obj)
         obj->arrived = 1;
         obj->motionStart = 0;
         start_motion(obj);
-
         obj->state = oho_jee_round_side_2;
     }
 }
@@ -311,7 +308,6 @@ static void oho_jee_round_side_2(Actor *obj)
             obj->targetY = 90 * ONE_PIXEL;
 
         oho_jee_round_sway(obj, 72 * ONE_PIXEL, 48 * ONE_PIXEL);
-
         obj->state = oho_jee_round_side_3;
     }
 }
@@ -329,9 +325,7 @@ static void oho_jee_round_side_3(Actor *obj)
     {
         obj->work[SWAY_STEP] = 3;
         obj->targetY = 108 * ONE_PIXEL;
-
         oho_jee_round_sway(obj, 128 * ONE_PIXEL, 104 * ONE_PIXEL);
-
         obj->state = oho_jee_round_side_4;
     }
 }
@@ -441,7 +435,6 @@ static void oho_jee_round_set_off(Actor *obj)
         obj->skipHurt = 0;
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = oho_jee_round_touch;
-
         obj->state = oho_jee_round_begin;
     }
 }

@@ -133,7 +133,6 @@ static Actor *eye_flash_create(Actor *obj, Actor *prev, s32 left, s32 up)
     flash->drawGroup = obj->drawGroup;
     flash->noShadow = 1;
     flash->state = NULL;
-
     return flash;
 }
 
@@ -190,8 +189,8 @@ static void fawful_ball_shoot(Actor *obj)
         child = actor_spawn(obj->part, SPRITE_FAWFUL_BALL, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                             obj->baseZ / ONE_PIXEL + 32, obj->sprite->flipX, 1);
         obj->child = child;
-        child->shadow = 3;
 
+        child->shadow = 3;
         child->hitOnce = obj->hitOnce;
         child->skipHurt = obj->skipHurt;
         child->onEnd = actor_end_attack;
@@ -199,10 +198,8 @@ static void fawful_ball_shoot(Actor *obj)
         child->target = obj->target;
 
         contact_list_add_enemy(child);
-
         child->handlers[CONTACT_BODY] = fawful_ball_touch;
         child->handlers[CONTACT_HAMMER] = fawful_ball_hit_by_hammer;
-
         child->targetX = obj->pos.x;
         child->targetY = obj->pos.y;
         child->targetZ = obj->pos.z + 128 * ONE_PIXEL;
@@ -211,11 +208,9 @@ static void fawful_ball_shoot(Actor *obj)
         child->motionSpeed = 0x400;
         child->motionStart = 0;
         start_motion(child);
-
         child->drawGroup = obj->drawGroup;
         child->state = fawful_ball_rise;
         play_sound(SE_ENERGY_SHOT, -1);
-
         obj->state = fawful_ball_end;
     }
 }
@@ -225,7 +220,6 @@ static void fawful_ball_drop(Actor *obj)
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, FAWFUL_BALL_FALLS, SAME_SPRITE, 0);
-
         obj->targetX = obj->target->part->homeX;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
@@ -234,7 +228,6 @@ static void fawful_ball_drop(Actor *obj)
         obj->motionSpeed = 0x280;
         obj->motionStart = 0;
         start_motion(obj);
-
         obj->state = fawful_ball_missed;
     }
 }
@@ -245,7 +238,6 @@ static void fawful_ball_thrown_back(Actor *obj)
     obj->targetX = obj->part->homeX;
     obj->targetY = obj->part->homeY;
     obj->targetZ = obj->part->homeZ;
-
     obj->dx = obj->baseX / ONE_PIXEL;
     obj->dy = obj->baseY / ONE_PIXEL;
     obj->dh = obj->baseZ / ONE_PIXEL;
@@ -254,16 +246,14 @@ static void fawful_ball_thrown_back(Actor *obj)
     s32 distY = obj->targetY - obj->dy * ONE_PIXEL;
     s32 frames = gSqrt(distX * distX + distY * distY) / 0x400;
     s32 curve = 48 * ONE_PIXEL / ((frames / 2) * (frames / 2));
-
     if (curve == 1)
         curve = 2;
+
     obj->work[ARC_CURVE] = -curve;
     obj->work[ARC_FRAMES] = frames;
     obj->work[ARC_DX] = distX;
     obj->work[ARC_DY] = distY;
-
     obj->timer = 0;
-
     obj->state = fawful_ball_fly_back;
 }
 
@@ -273,15 +263,12 @@ static void fawful_ball_fly_back(Actor *obj)
     Actor *hitOwner;
 
     obj->sprite->rotation += FULL_TURN / 64;
-
     s32 fromMiddle;
-
     obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
     obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
     fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
     obj->pos.z = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + 48 * ONE_PIXEL + obj->dh * ONE_PIXEL;
-
     obj->timer++;
 
     if (obj->timer > obj->work[ARC_FRAMES])
@@ -289,6 +276,7 @@ static void fawful_ball_fly_back(Actor *obj)
         play_sound(SE_FLY_BACK, -1);
         effect_spawn_at(EFFECT_BALL_BURST, obj->part->homeX / ONE_PIXEL, obj->part->homeY / ONE_PIXEL,
                         obj->part->homeZ / ONE_PIXEL, obj);
+
         hitObj = &obj->part->body;
         hitOwner = hitObj->target;
         bro_attack_hit(hitOwner, hitObj, hitObj->pos.x / ONE_PIXEL, hitObj->pos.z / ONE_PIXEL,
@@ -319,11 +307,9 @@ static void fawful_dive_take_off(Actor *obj)
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
         sprite_set_action(obj, FAWFUL_FLIES, SAME_SPRITE, 0);
-
         obj->targetX = obj->pos.x;
         obj->targetY = obj->pos.y;
         obj->targetZ = obj->pos.z + 128 * ONE_PIXEL;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x400;
         obj->motionStart = 0;
@@ -344,7 +330,6 @@ static void fawful_dive_start(Actor *obj)
 
     sprite_set_action(obj, FAWFUL_DIVES, SAME_SPRITE, 0);
     obj->targetZ = obj->work[ROUNDS_LEFT];
-
     obj->dx = obj->baseX / ONE_PIXEL;
     obj->dy = obj->baseY / ONE_PIXEL;
     obj->dh = obj->baseZ / ONE_PIXEL;
@@ -356,6 +341,7 @@ static void fawful_dive_start(Actor *obj)
     arcFactor = obj->dh * ONE_PIXEL / (steps * steps);
     if (arcFactor == 1)
         arcFactor = 2;
+
     obj->work[ARC_CURVE] = arcFactor;
     obj->work[ARC_FRAMES] = steps;
     obj->work[ARC_DX] = distX;
@@ -388,8 +374,8 @@ static void fawful_dive_down(Actor *obj)
 
     stepsLeft = obj->timer - obj->work[ARC_FRAMES];
     obj->pos.z = (stepsLeft * stepsLeft) * obj->work[ARC_CURVE];
-
     obj->timer++;
+
     if (obj->timer > obj->work[ARC_FRAMES])
     {
         obj->timer = 0xC000;
@@ -428,6 +414,7 @@ static void fawful_dive_circle(Actor *obj)
     tgtX = part->homeX;
     tgtY = part->homeY;
     tgtH = part->homeZ + 72 * ONE_PIXEL;
+
     obj->pos.y = tgtY;
     obj->pos.x = tgtX + gCosineTable[(obj->timer / 256) & 0xFF] / 64 * 144;
     obj->pos.z = tgtH + gSineTable[(obj->timer / 256) & 0xFF] / 64 * 72;
@@ -435,6 +422,7 @@ static void fawful_dive_circle(Actor *obj)
     now = obj->timer;
     if (now > 0x8000)
         obj->work[ROUNDS_HALFWAY] = 1;
+
     if (now < 0x4000 && obj->work[ROUNDS_HALFWAY] != 0)
     {
         if (obj->target->side != SIDE_HERO)
@@ -471,7 +459,6 @@ static void fawful_dive_knocked_up(Actor *obj)
     {
         sprite_set_action(obj, FAWFUL_IS_HIT, SAME_SPRITE, 0);
         obj->sprite->rotation = 0x8000;
-
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ + 32 * ONE_PIXEL;
@@ -480,9 +467,7 @@ static void fawful_dive_knocked_up(Actor *obj)
         obj->motionSpeed = 0x500;
         obj->motionStart = 0;
         start_motion(obj);
-
         play_sound(SE_THUD, -1);
-
         obj->state = fawful_dive_crash;
     }
 }
@@ -492,6 +477,7 @@ u32 fawful_dive(Actor *obj)
 {
     if (obj->work[ROUNDS_LEFT] == 0)
         obj->work[ROUNDS_LEFT] = 5;
+
     obj->state = fawful_dive_crouch;
     return 1;
 }
@@ -513,6 +499,7 @@ static void fawful_beam_flow(Actor *obj)
             node->y = obj->targetY + (gFawfulBeamLinks1[i] * dY) / unit;
             node->z = obj->targetZ + (gFawfulBeamLinks1[i] * dH) / unit;
             gFawfulBeamLinks1[i] += 12;
+
             if (gFawfulBeamLinks1[i] >= 256)
             {
                 gFawfulBeamLinks1[i] = 0;
@@ -549,6 +536,7 @@ static void fawful_beam_flow_2(Actor *obj)
             node->y = obj->targetY + (gFawfulBeamLinks2[i] * dY) / unit;
             node->z = obj->targetZ + (gFawfulBeamLinks2[i] * dH) / unit;
             gFawfulBeamLinks2[i] += 12;
+
             if (gFawfulBeamLinks2[i] >= 256)
             {
                 gFawfulBeamLinks2[i] = 0;
@@ -595,16 +583,16 @@ static void fawful_beams_shoot(Actor *obj)
 
     Actor *flashA = eye_flash_create(obj, obj, 8, 36);
     Actor *flashB = eye_flash_create(obj, flashA, 28, 40);
-
     Actor *beamA = actor_spawn(obj->part, SPRITE_EYE_BEAM, obj->pos.x / ONE_PIXEL - 8, obj->pos.y / ONE_PIXEL,
                                obj->pos.z / ONE_PIXEL + 36, obj->sprite->flipX, 1);
-
     flashB->child = beamA;
+
     beamA->shadow = 1;
     beamA->work[WORK_RING_ANGLE] = 0;
     beamA->targetX = beamA->baseX;
     beamA->targetY = beamA->baseY;
     beamA->targetZ = beamA->baseZ;
+
     beamA->dx = 0;
     beamA->dy = 0;
     beamA->dh = 0;
@@ -632,13 +620,14 @@ static void fawful_beams_shoot(Actor *obj)
     Actor *beamB =
         actor_spawn(obj->part, SPRITE_EYE_BEAM, obj->pos.x / ONE_PIXEL - 28, obj->pos.y / ONE_PIXEL - 8,
                     obj->pos.z / ONE_PIXEL + 36, obj->sprite->flipX, 1);
-
     beamA->child = beamB;
+
     beamB->shadow = 1;
     beamB->work[WORK_RING_ANGLE] = 0;
     beamB->targetX = beamB->baseX;
     beamB->targetY = beamB->baseY;
     beamB->targetZ = beamB->baseZ;
+
     beamB->dx = 0;
     beamB->dy = 0;
     beamB->dh = 0;
@@ -676,52 +665,51 @@ static void fawful_beams_shoot(Actor *obj)
     switch (obj->work[BEAMS_WAY])
     {
     case BEAMS_FROM_RIGHT:
-
         beamB->work[WORK_RING_ANGLE] = 0x4000;
         beamA->work[WORK_RING_ANGLE] = 0xB600;
         beamB->work[WORK_RING_RADIUS] = 124;
         beamA->work[WORK_RING_RADIUS] = 124;
         beamB->work[WORK_RING_CENTER_X] = 132;
+
         beamA->work[WORK_RING_CENTER_X] = 160;
         beamB->work[WORK_RING_CENTER_Y] = 204;
         beamA->work[WORK_RING_CENTER_Y] = 30;
-
         break;
-    case BEAMS_CROSS:
 
+    case BEAMS_CROSS:
         beamB->work[WORK_RING_ANGLE] = 0x5000;
         beamA->work[WORK_RING_ANGLE] = 0x8E00;
         beamB->work[WORK_RING_RADIUS] = 60;
         beamA->work[WORK_RING_RADIUS] = 60;
+
         beamB->work[WORK_RING_CENTER_X] = 97;
         beamA->work[WORK_RING_CENTER_X] = 97;
         beamB->work[WORK_RING_CENTER_Y] = 129;
         beamA->work[WORK_RING_CENTER_Y] = 129;
-
         break;
+
     case BEAMS_PART:
-
         beamB->work[WORK_RING_ANGLE] = 0x6E00;
         beamA->work[WORK_RING_ANGLE] = 0x6E00;
         beamB->work[WORK_RING_RADIUS] = 60;
         beamA->work[WORK_RING_RADIUS] = 60;
+
         beamB->work[WORK_RING_CENTER_X] = 97;
         beamA->work[WORK_RING_CENTER_X] = 97;
         beamB->work[WORK_RING_CENTER_Y] = 129;
         beamA->work[WORK_RING_CENTER_Y] = 129;
-
         break;
-    default:
 
+    default:
         beamB->work[WORK_RING_ANGLE] = 0x6E00;
         beamA->work[WORK_RING_ANGLE] = 0x6E00;
         beamB->work[WORK_RING_RADIUS] = 60;
         beamA->work[WORK_RING_RADIUS] = 60;
+
         beamB->work[WORK_RING_CENTER_X] = 97;
         beamA->work[WORK_RING_CENTER_X] = 97;
         beamB->work[WORK_RING_CENTER_Y] = 129;
         beamA->work[WORK_RING_CENTER_Y] = 129;
-
         break;
     }
 
@@ -821,17 +809,16 @@ static void fawful_beams_sweep(Actor *obj)
     }
 
     obj->timer++;
+
     if ((obj->timer & 1) == 0)
     {
         for (i = 0; gFawfulBeamLinks1[i] != 0 && i < 12; i++)
             ;
-
         if (i < 12)
             gFawfulBeamLinks1[i] = 1;
 
         for (i = 0; gFawfulBeamLinks2[i] != 0 && i < 12; i++)
             ;
-
         if (i < 12)
             gFawfulBeamLinks2[i] = 1;
     }
@@ -882,6 +869,7 @@ static void fawful_beams_sweep(Actor *obj)
             obj->work[BEAMS_WAY] = BEAMS_WAIT;
             obj->dx = 60;
         }
+
         break;
 
     default: /* BEAMS_WAIT */
@@ -891,11 +879,12 @@ static void fawful_beams_sweep(Actor *obj)
             sprite_set_action(beamB, EYE_BEAM_IS_PINK, SAME_SPRITE, 0);
             beamB->work[WORK_RING_ANGLE] = 0x5A00;
             beamA->work[WORK_RING_ANGLE] = 0x8400;
+
             beamB->work[WORK_RING_RADIUS] = 60;
             beamA->work[WORK_RING_RADIUS] = 60;
-
             beamB->work[WORK_RING_CENTER_X] = 97;
             beamA->work[WORK_RING_CENTER_X] = 97;
+
             beamB->work[WORK_RING_CENTER_Y] = 129;
             beamA->work[WORK_RING_CENTER_Y] = 129;
             obj->work[BEAMS_WAY] = BEAMS_CROSS;
@@ -905,6 +894,7 @@ static void fawful_beams_sweep(Actor *obj)
             sprite_set_action(beamA, EYE_BEAM_IS_WHITE, SAME_SPRITE, 0);
             sprite_set_action(beamB, EYE_BEAM_IS_WHITE, SAME_SPRITE, 0);
         }
+
         break;
     }
 }
@@ -914,6 +904,7 @@ u32 fawful_beams(Actor *obj)
 {
     if (obj->work[BEAMS_WAY] == 0)
         obj->work[BEAMS_WAY] = mt19937_next() & 3;
+
     obj->state = fawful_beams_charge;
     return 1;
 }
@@ -941,6 +932,7 @@ static void fawful_ring_create(Actor *obj)
         link->work[ORBS_COUNT] = 0;
         link->work[ORBS_ANGLE] = 0;
         contact_list_add_enemy(link);
+
         link->state = ring_ball_appear;
         link->handlers[CONTACT_HAMMER] = ring_ball_hit_by_hammer;
         link->targetX = obj->baseX;
@@ -951,12 +943,13 @@ static void fawful_ring_create(Actor *obj)
             link->child =
                 actor_spawn(obj->part, SPRITE_RING_ORB, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL - 10,
                             obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
-            link = link->child;
 
+            link = link->child;
             beam_part_take_attack(link, obj);
             link->work[ORBS_COUNT] = i;
             link->work[ORBS_ANGLE] = (i << 8) / *chainLen * 0x100;
             contact_list_add_enemy(link);
+
             link->state = ring_ball_appear;
             link->handlers[CONTACT_HAMMER] = ring_ball_hit_by_hammer;
             link->targetX = obj->baseX;
@@ -977,6 +970,7 @@ static void fawful_ring_wait(Actor *obj)
 
     if (marioPart->body.side != SIDE_HERO && luigiPart->body.side != SIDE_HERO)
         obj->timer = 0;
+
     if (--obj->timer <= 0)
     {
         obj->work[ORBS_RADIUS] = 0;
@@ -989,6 +983,7 @@ static void ring_ball_appear(Actor *obj)
 {
     /* A ball of the ring goes on around Fawful. */
     ActorPart *part = obj->part;
+
     ring_ball_place(obj, part->body.work[ORBS_RADIUS]);
 
     if (part->body.work[ORBS_FASTER])
@@ -1007,6 +1002,7 @@ static void ring_ball_circle(Actor *obj)
 {
     /* A ball of the ring goes on around Fawful. */
     ActorPart *part = obj->part;
+
     ring_ball_place(obj, part->body.work[ORBS_RADIUS]);
 
     if (part->body.work[ORBS_FASTER])
@@ -1056,12 +1052,10 @@ static void fawful_ball_rise(Actor *obj)
         obj->targetX = obj->target->part->homeX;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ + 128 * ONE_PIXEL;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x300;
         obj->motionStart = 0;
         start_motion(obj);
-
         obj->state = fawful_ball_above_hero;
     }
 }
@@ -1087,6 +1081,7 @@ static void fawful_dive_crouch(Actor *obj)
         sprite_set_action(obj, FAWFUL_TAKES_OFF_AT_LUIGI, SAME_SPRITE, 0);
         obj->timer = 4;
     }
+
     obj->state = fawful_dive_take_off;
 }
 
@@ -1099,6 +1094,7 @@ static void fawful_ball_missed(Actor *obj)
 static void fawful_ball_vanish(Actor *obj)
 {
     obj->targetX -= 1;
+
     if (obj->targetX <= 0)
     {
         obj->state = NULL;
@@ -1114,7 +1110,6 @@ static s32 fawful_ball_touch(Actor *obj, Actor *partner, s32 face)
     enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
     obj->state = NULL;
     actor_release(obj);
-
     return 0;
 }
 
@@ -1149,13 +1144,12 @@ static s32 fawful_dive_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
         obj->targetZ = 192 * ONE_PIXEL;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x500;
         obj->motionStart = 0;
         start_motion(obj);
-
         obj->timer = 0;
+
         play_sound(SE_DIVE, -1);
         obj->state = fawful_dive_knocked_up;
         result = 0;
@@ -1179,10 +1173,10 @@ static void fawful_dive_crash(Actor *obj)
         bro_attack_hit(target, obj, obj->pos.x / ONE_PIXEL, obj->pos.z / ONE_PIXEL,
                        (target->part->id == PART_ID_MARIO ? HIT_MARIO : HIT_LUIGI) | HIT_HAMMER |
                            HIT_COUNTER);
+
         obj->pos.z = obj->part->homeZ;
         sprite_set_action(obj, FAWFUL_IS_HIT, SAME_SPRITE, 0);
         obj->timer = 30;
-
         obj->state = fawful_dive_lie;
     }
 }
@@ -1209,8 +1203,8 @@ static void fawful_beams_run_out(Actor *obj)
 
     fawful_beam_flow(obj->child);
     fawful_beam_flow_2(chainB);
-
     activeCount = 0;
+
     for (i = 0; i < 12; i++)
     {
         if (gFawfulBeamLinks1[i] != 0)
@@ -1234,7 +1228,6 @@ static void fawful_beams_end(Actor *obj)
     actor_release(second);
     actor_release(first);
     sound_stop_song(SE_ENEMY_BEAM);
-
     obj->state = NULL;
 }
 
@@ -1249,6 +1242,7 @@ static void fawful_ring_charge(Actor *obj)
 static void fawful_ring_grow(Actor *obj)
 {
     obj->work[ORBS_RADIUS] += 1;
+
     if (obj->work[ORBS_RADIUS] >= 114)
     {
         obj->work[ORBS_RADIUS] = 114;
@@ -1290,6 +1284,7 @@ static void fawful_ring_grow_more(Actor *obj)
     }
 
     obj->work[ORBS_RADIUS] += 1;
+
     if (obj->work[ORBS_RADIUS] >= 144)
     {
         obj->timer = 300;
@@ -1325,8 +1320,10 @@ static s32 ring_ball_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     /* A hammer breaks the shot. Returns what hammer_contact_check does. */
     u32 contact = hammer_contact_check(obj, partner, face);
+
     if (contact != CONTACT_PARRIED)
         return contact;
+
     effect_spawn_at(EFFECT_RING_ORB_BREAKS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                     obj->baseZ / ONE_PIXEL, obj);
     actor_release(obj);

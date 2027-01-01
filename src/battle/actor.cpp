@@ -70,6 +70,7 @@ s32 jump_velocity(s16 *outVx, s16 *outVy, s16 *outVh, s32 dx, s32 dy, s32 height
     s32 frameSpeed;
     s32 frameProduct;
     s32 accel;
+
     fallPart = (rise * (rise / 2)) / 2 - (rise * (height / 2)) / 2;
     apex = rise + gSqrt(fallPart) * 2;
     pathSq = ((apex * (apex / 2)) / 2) + (dist * (dist / 4)) / 4;
@@ -77,22 +78,25 @@ s32 jump_velocity(s16 *outVx, s16 *outVy, s16 *outVh, s32 dx, s32 dy, s32 height
     *outVh = DIV((speed * apex) * 2 + (path >> 1), path);
     frames = DIV(path + speed / 2, speed);
     way = 0;
+
     framesLeft = frames;
     do
     {
         frameSpeed = 0x4000;
         for (i = 0; i < framesLeft; i++)
             frameSpeed = (frameSpeed * damping) / 256;
-
         way += frameSpeed;
         framesLeft--;
     } while (framesLeft != 0);
+
     *outVx = DIV((dx << 14) + way / 2, way);
     *outVy = DIV((dy << 14) + way / 2, way);
     frameProduct = frames * (frames + 1);
     accel = DIV(2 * (height - *outVh * frames) + frameProduct / 2, frameProduct);
+
     if (outLandFrame != NULL)
         *outLandFrame = fall_frames(*outVh, accel, height);
+
     return accel;
 }
 
@@ -113,12 +117,14 @@ s32 plan_jump_deltas_damped(s16 *outVx, s16 *outVy, s16 *outVh, s32 dx, s32 dy, 
     s32 path;
     s32 frames;
     s32 way;
+
     /* what a start speed of 1.0 covers in all frames */
     s32 framesLeft;
     s32 i;
     s32 frameSpeed;
     s32 frameProduct;
     s32 accel;
+
     fallPart = (rise * (rise / 2)) / 2 - (rise * (height / 2)) / 2;
     apex = rise + gSqrt(fallPart) * 2;
     pathSq = ((apex * (apex / 2)) / 2) + (dist * (dist / 4)) / 4;
@@ -126,22 +132,25 @@ s32 plan_jump_deltas_damped(s16 *outVx, s16 *outVy, s16 *outVh, s32 dx, s32 dy, 
     *outVh = DIV((speed * apex) * 2 + (path >> 1), path);
     frames = DIV(path + speed / 2, speed);
     way = 0;
+
     framesLeft = frames;
     do
     {
         frameSpeed = 0x4000;
         for (i = 0; i < framesLeft; i++)
             frameSpeed = (frameSpeed * damping) / 256;
-
         way += frameSpeed;
         framesLeft--;
     } while (framesLeft != 0);
+
     *outVx = DIV((dx << 14) + way / 2, way);
     *outVy = DIV((dy << 14) + way / 2, way);
     frameProduct = frames * (frames + 1);
     accel = DIV(2 * (height - *outVh * frames) + frameProduct / 2, frameProduct);
+
     if (outLandFrame != NULL)
         *outLandFrame = fall_frames(*outVh, accel, height);
+
     return accel;
 }
 
@@ -161,7 +170,6 @@ s32 plan_jump_axis(s32 *outLandFrame, s32 *outVelH, s32 distance, s32 height, s3
     frameProduct = frames * (frames + 1);
     gravity = DIV((height * 256 - *outVelH * frames) * 2 + frameProduct / 2, frameProduct);
     *outLandFrame = fall_frames(*outVelH, gravity, height);
-
     return gravity;
 }
 
@@ -174,9 +182,9 @@ bool motion_step(Actor *m)
     s32 dy = m->targetY - m->pos.y;
     s32 dh = m->targetZ - m->pos.z;
     s32 step = m->progress;
-
     if (left < step)
         step = left;
+
     if (dx != 0)
         m->pos.x += DIV(dx * step, left);
     if (dy != 0)
@@ -187,6 +195,7 @@ bool motion_step(Actor *m)
     m->motionLeft -= step;
     if (m->motionLeft != 0)
         return false;
+
     return true;
 }
 
@@ -245,7 +254,6 @@ s32 set_velocity_2d(s16 *outX, s16 *outY, s32 dx, s32 dy, s32 speed)
     length = gSqrt(dx * dx + dy * dy);
     *outX = DIV(dx * speed, length);
     *outY = DIV(dy * speed, length);
-
     return length;
 }
 
@@ -256,6 +264,7 @@ s32 set_velocity_3d(s16 *outX, s16 *outY, s16 *outH, s32 dx, s32 dy, s32 dh, s32
     s32 dist;
 
     dx /= 4;
+
     dy /= 4;
     dh /= 4;
     if (dx == 0 && dy == 0 && dh == 0)
@@ -270,7 +279,6 @@ s32 set_velocity_3d(s16 *outX, s16 *outY, s16 *outH, s32 dx, s32 dy, s32 dh, s32
     *outX = DIV(dx * speed, dist);
     *outY = DIV(dy * speed, dist);
     *outH = DIV(dh * speed, dist);
-
     return dist;
 }
 
@@ -354,6 +362,7 @@ s32 parabola_height(s32 fraction, s32 span, s32 offset, s32 baseHeight)
 bool glide_step_to_base(Actor *mover)
 {
     mover->progress -= mover->motionSpeed;
+
     if (mover->progress > 0)
     {
         s32 remaining = mover->progress;
@@ -372,7 +381,6 @@ bool glide_step_to_base(Actor *mover)
                        ? parabola_height(PATH_END, mover->dhStep, mover->ground, mover->targetZ)
                        : mover->targetZ;
     mover->progress = 0;
-
     return true;
 }
 
@@ -385,6 +393,7 @@ void start_jump_to_point(Actor *obj, s32 x, s32 y, s32 z, s32 peakH)
     y *= ONE_PIXEL;
     z <<= 8;
     peakH <<= 8;
+
     obj->targetX = x;
     obj->targetY = y;
     obj->dx = (x - obj->pos.x) / 4;
@@ -400,7 +409,6 @@ void start_jump_to_point(Actor *obj, s32 x, s32 y, s32 z, s32 peakH)
     {
         obj->targetZ = peakH;
         obj->dh = 0;
-
         arc_through_peak(&obj->dhStep, &obj->ground, obj->pos.z, z, obj->targetZ);
     }
 
@@ -460,7 +468,6 @@ static s32 contact_face(Actor *obj, Actor *other)
         gap = (obj->baseX + selfLeft * ONE_PIXEL) - (other->baseX + otherRight * ONE_PIXEL);
         approach = -approach;
         face = FACE_NONE;
-
         if (gap >= 0)
             face = FACE_LEFT;
     }
@@ -481,7 +488,6 @@ static s32 contact_face(Actor *obj, Actor *other)
         newGap = (obj->baseY + selfBox[4] * ONE_PIXEL) - (other->baseY + otherBox[5] * ONE_PIXEL);
         newApproach = -newApproach;
         newFace = FACE_NONE;
-
         if (newGap >= 0)
             newFace = FACE_BACK;
     }
@@ -513,14 +519,12 @@ static s32 contact_face(Actor *obj, Actor *other)
         newGap = (obj->baseZ + selfBox[2] * ONE_PIXEL) - (other->baseZ + otherBox[3] * ONE_PIXEL);
         newApproach = -newApproach;
         newFace = FACE_NONE;
-
         if (newGap >= 0)
             newFace = FACE_BOTTOM;
     }
 
     if (newFace != FACE_NONE && newGap > newApproach)
         return 0;
-
     if (gap * newApproach <= newGap * approach)
         face = newFace;
     return face;
@@ -561,7 +565,6 @@ void enemy_start_attack(Actor *obj, Actor *target, u32 index)
     obj->target = target;
     obj->hitMario = 0;
     obj->hitLuigi = 0;
-
     attack = &obj->part->tmpl->attacks[index];
 
     s32 unset;
@@ -577,6 +580,7 @@ void enemy_start_attack(Actor *obj, Actor *target, u32 index)
         ActorPart *cur;
 
         Actor *child2 = part->body.child;
+
         for (; child2 != NULL; child2 = child2->child)
         {
             if (child2->attached)
@@ -608,6 +612,7 @@ void enemy_start_attack(Actor *obj, Actor *target, u32 index)
     obj->work[ARG_DELAY] = attack->delay;
     obj->work[ARG_SPEED] = attack->speed;
     obj->work[ARG_X] = attack->x;
+
     if (obj->keepStatus != 0)
         obj->keepStatus = 0;
     else
@@ -634,7 +639,6 @@ void enemy_start_attack_alone(Actor *obj, Actor *target, s32 index)
     obj->target = target;
     obj->hitMario = 0;
     obj->hitLuigi = 0;
-
     attack = &obj->part->tmpl->attacks[index];
 
     s32 unset;
@@ -650,6 +654,7 @@ void enemy_start_attack_alone(Actor *obj, Actor *target, s32 index)
     obj->work[ARG_DELAY] = attack->delay;
     obj->work[ARG_SPEED] = attack->speed;
     obj->work[ARG_X] = attack->x;
+
     if (obj->keepStatus != 0)
         obj->keepStatus = 0;
     else
@@ -660,7 +665,6 @@ void enemy_start_attack_alone(Actor *obj, Actor *target, s32 index)
     }
 
     load_attack_sprites(obj);
-
     obj->state = enemy_wait_attack;
 }
 
@@ -670,6 +674,7 @@ void actor_walk_home(Actor *obj)
 {
     set_velocity_3d(&obj->dx, &obj->dy, &obj->dh, obj->part->homeX - obj->baseX,
                     obj->part->homeY - obj->baseY, obj->part->homeZ - obj->baseZ, 0x200);
+
     if (obj->dx == 0 && obj->dy == 0 && obj->dh == 0)
     {
         sprite_set_action(obj, REST_ACTION, OWN_SPRITE, 0);
@@ -686,9 +691,9 @@ void actor_walk_home(Actor *obj)
         if (obj->part->id == PART_ID_LUIGI &&
             (obj->sprite->spriteId | ((obj->sprite->bank + 1) << 12)) != SPRITE_LUIGI_WALK)
             sprite_set_action(obj, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
-
         if (obj->dx < 0)
             obj->sprite->flipX = 1;
+
         obj->state = actor_walk_home_step;
     }
 }
@@ -717,18 +722,16 @@ static void actor_walk_home_step(Actor *obj)
     nextDx = (obj->pos.x - targetX) / 16;
     nextDy = (obj->pos.y - part->homeY) / 16;
     nextDh = (nextH - part->homeZ) / 16;
-
     baseDx = (obj->baseX - targetX) / 16;
+
     baseDy = (obj->baseY - part->homeY) / 16;
     baseDh = (obj->baseZ - part->homeZ) / 16;
-
     if (nextDx * nextDx + nextDy * nextDy + nextDh * nextDh >=
         baseDx * baseDx + baseDy * baseDy + baseDh * baseDh)
     {
         obj->pos.x = targetX;
         obj->pos.y = part->homeY;
         obj->pos.z = part->homeZ;
-
         sprite_set_action(obj, REST_ACTION, OWN_SPRITE, 0);
         obj->sprite->flipX = 0;
         obj->handlers[CONTACT_BODY] = NULL;
@@ -759,7 +762,6 @@ bool enemy_defeat(Actor *obj)
     late_task_add(enemy_defeat_land, part);
     part->goingDown = 1;
     part_release(obj->part);
-
     return true;
 }
 
@@ -773,6 +775,7 @@ void hero_start_return(Actor *obj)
     if (obj->part->id == PART_ID_MARIO)
     {
         mario = obj->part;
+
         if (gWorld->heroes[1] != NULL)
             luigi = gWorld->slots[obj->part->id + SLOT_LUIGI + 1];
         else
@@ -781,6 +784,7 @@ void hero_start_return(Actor *obj)
     else
     {
         luigi = obj->part;
+
         if (gWorld->heroes[1] != NULL)
             mario = gWorld->slots[obj->part->id + SLOT_LUIGI + 1];
         else
@@ -821,6 +825,7 @@ Actor *actor_spawn_hitbox(Actor *obj, u32 row)
     follower = actor_spawn(obj->part, 0, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                            obj->baseZ / ONE_PIXEL, 0, 1);
     header = &gLightShapePoints[row];
+
     follower->noContact = 1;
     follower->boxMinX = header[0];
     follower->boxMaxX = header[1];
@@ -872,6 +877,7 @@ void hitbox_follow(Actor *obj)
     }
 
     cur = gWorld->layers;
+
     for (;;)
     {
         if (cur == NULL)
@@ -882,6 +888,7 @@ void hitbox_follow(Actor *obj)
 
         if (cur != obj && cur->state != NULL)
             break;
+
         cur = cur->next;
     }
 
@@ -909,15 +916,13 @@ static void hero_hop_home(Actor *obj)
         spriteId += 1;
     sprite_set_action(obj, ONLY_ACTION, spriteId, 0);
     obj->sprite->endMode = ANIM_LOOP;
-
     obj->work[HOP_HOME_LEFT] = 3;
+
     s32 jumpsLeft = obj->work[HOP_HOME_LEFT];
     path_set_end(obj, DIV((obj->part->homeX + obj->baseX * (jumpsLeft - 1)) / ONE_PIXEL, jumpsLeft),
                  DIV((obj->part->homeY + obj->baseY * (jumpsLeft - 1)) / ONE_PIXEL, jumpsLeft), 0, 0x100);
-
     path_set_jump(obj, 7 * ONE_PIXEL, obj->baseZ / ONE_PIXEL + 24);
     obj->work[HOP_HOME_LEFT]--;
-
     obj->state = hero_hop_home_step;
 }
 
@@ -994,6 +999,7 @@ bool actor_progress_done(Actor *obj)
 {
     if (obj->progress != 0)
         return false;
+
     return true;
 }
 
@@ -1005,9 +1011,9 @@ u32 actor_tick_progress(Actor *obj)
 
     if (obj->progress > 0)
         obj->progress--;
+
     value = obj->progress;
     done = 1;
-
     if (value != 0)
         done = 0;
     return done;
@@ -1050,6 +1056,7 @@ ActorPart *other_active_hero(ActorPart *rec)
         cand = gWorld->heroes[1];
     if (cand != NULL && cand->body.side == SIDE_HERO)
         return cand;
+
     return NULL;
 }
 
@@ -1058,6 +1065,7 @@ ActorPart *other_hero(ActorPart *obj)
 {
     if (gWorld->heroes[1] != NULL)
         return gWorld->slots[obj->id + SLOT_LUIGI + 1];
+
     return NULL;
 }
 
@@ -1071,6 +1079,7 @@ u32 actors_touch(Actor *obj, Actor *other)
     while (selfIdx >= 0)
     {
         selfIdx = actor_load_touch_box(obj, selfIdx);
+
         otherIdx = 0;
         while (otherIdx >= 0)
         {
@@ -1141,12 +1150,10 @@ void enemy_go_home(Actor *obj)
     obj->targetX = obj->part->homeX;
     obj->targetY = obj->part->homeY;
     obj->targetZ = obj->part->homeZ;
-
     obj->arrived = 1;
     obj->motionSpeed = 0x800;
     obj->motionStart = 0;
     start_motion(obj);
-
     obj->state = enemy_go_home_wait;
 }
 
@@ -1156,6 +1163,7 @@ static void enemy_go_home_wait(Actor *obj)
     {
         if (obj->onEnd != NULL)
             obj->onEnd(obj);
+
         obj->attack = NULL;
     }
 }
@@ -1242,8 +1250,8 @@ void actor_play_timed(Actor *obj, s32 action, s32 duration)
             duration = 1;
         if (duration > 126)
             duration = 127;
-        pose->animSpeed = duration;
 
+        pose->animSpeed = duration;
         pose->endMode = ANIM_HOLD_LAST;
     }
     else
@@ -1314,7 +1322,6 @@ static void hero_hop_home_wait(Actor *obj)
 
         sprite_set_action(obj, HERO_STAND, OWN_SPRITE, 0);
         obj->sprite->endMode = ANIM_LOOP;
-
         obj->state = NULL;
     }
 }
@@ -1328,7 +1335,6 @@ static void hero_drop_back(Actor *obj)
     path_set_jump(obj, 7 * ONE_PIXEL, obj->baseZ / ONE_PIXEL + 24);
     sprite_set_action(obj, ONLY_ACTION, gHeroPoseSprites[0][0][HURT_BACKWARDS] + ~obj->part->id, 0);
     obj->sprite->hold = 1;
-
     obj->state = hero_drop_back_land;
 }
 
@@ -1495,6 +1501,7 @@ s32 hammer_contact_check(Actor *obj, Actor *partner, s32 face)
         gWorld->attackKinds = ATTACK_KIND_JUMP;
     if (partner->part->id == PART_ID_LUIGI)
         gWorld->attackKinds = ATTACK_KIND_JUMP << 2;
+
     return CONTACT_PARRIED;
 }
 
@@ -1576,9 +1583,9 @@ static void heroes_in_front_step(TaskNode *task)
     mario->drawDepth = 0;
     luigi->drawGroup = 0;
     luigi->drawDepth = 0;
+
     mario->ownDepth = 0;
     luigi->ownDepth = 0;
-
     task->fn = NULL;
 }
 
@@ -1597,9 +1604,9 @@ static void heroes_in_front_end(TaskNode *task)
     mario->drawDepth = 0;
     luigi->drawGroup = 0;
     luigi->drawDepth = 0;
+
     mario->ownDepth = 0;
     luigi->ownDepth = 0;
-
     task->fn = NULL;
 }
 
@@ -1622,6 +1629,7 @@ void heroes_draw_in_front(Actor *obj)
         return;
 
     single = 0;
+
     part = obj->part;
     if (part->link == NULL)
         single = 1;
@@ -1655,5 +1663,6 @@ static void heroes_in_front_start(TaskNode *task)
         marioPart->body.ownDepth = 1;
     if (luigiPart->body.side == SIDE_HERO)
         luigiPart->body.ownDepth = 1;
+
     task->fn = heroes_in_front_step;
 }

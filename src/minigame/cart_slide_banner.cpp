@@ -36,6 +36,7 @@ s32 SlideBanner::step()
     case SLIDE_BANNER_HOLD:
         if (--timer > 0)
             return 0;
+
         return 1;
     }
 

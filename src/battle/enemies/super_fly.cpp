@@ -49,6 +49,7 @@ static void super_fly_hop_approach(Actor *obj)
     obj->dhStep =
         jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
                       groundH - obj->baseZ, 4 * ONE_PIXEL, 0x400, 0xFD, NULL);
+
     play_sound(SE_ENEMY_FLAP, -1);
     sprite_set_action(obj, SUPER_FLY_FLIES, SAME_SPRITE, 0);
     obj->state = super_fly_hop_approach_fly;
@@ -59,7 +60,6 @@ static void super_fly_hop_approach_fly(Actor *obj)
     obj->dx = obj->dx * 0xFD / 256;
     obj->dy = obj->dy * 0xFD / 256;
     obj->dh += obj->dhStep;
-
     obj->pos.x = obj->baseX + obj->dx;
     obj->pos.y = obj->baseY + obj->dy;
     obj->pos.z = obj->baseZ + obj->dh;
@@ -70,7 +70,6 @@ static void super_fly_hop_approach_fly(Actor *obj)
         sprite_set_action(obj, SUPER_FLY_LANDS, SAME_SPRITE, 0);
         obj->work[HOPS_LEFT] = rand_below(3, mt19937_next());
         obj->timer = 8;
-
         obj->state = super_fly_hop_next;
     }
 }
@@ -99,7 +98,6 @@ static void super_fly_hop_next(Actor *obj)
 
             play_sound(SE_ENEMY_FLAP, -1);
             sprite_set_action(obj, SUPER_FLY_HOPS, SAME_SPRITE, 0);
-
             obj->state = super_fly_hop_halfway_fly;
         }
     }
@@ -110,7 +108,6 @@ static void super_fly_hop_halfway_fly(Actor *obj)
     obj->dx = obj->dx * 0xFD / 256;
     obj->dy = obj->dy * 0xFD / 256;
     obj->dh += obj->dhStep;
-
     obj->pos.x = obj->baseX + obj->dx;
     obj->pos.y = obj->baseY + obj->dy;
     obj->pos.z = obj->baseZ + obj->dh;
@@ -137,6 +134,7 @@ static void super_fly_hop_onto_hero(Actor *obj)
         obj->dhStep =
             jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
                           groundH - obj->baseZ, 8 * ONE_PIXEL, 0x200, 0xFD, NULL);
+
         play_sound(SE_ENEMY_FLAP, -1);
         sprite_set_action(obj, SUPER_FLY_HOPS, SAME_SPRITE, 0);
         obj->state = super_fly_hop_onto_hero_fly;
@@ -148,7 +146,6 @@ static void super_fly_hop_onto_hero_fly(Actor *obj)
     obj->dx = obj->dx * 0xFD / 256;
     obj->dy = obj->dy * 0xFD / 256;
     obj->dh += obj->dhStep;
-
     obj->pos.x = obj->baseX + obj->dx;
     obj->pos.y = obj->baseY + obj->dy;
     obj->pos.z = obj->baseZ + obj->dh;
@@ -169,7 +166,6 @@ static void super_fly_hop_home(Actor *obj)
         s32 groundH;
 
         contact_list_remove(obj);
-
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
         obj->targetZ = groundH = obj->part->homeZ;
@@ -177,9 +173,9 @@ static void super_fly_hop_home(Actor *obj)
         obj->dhStep =
             jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
                           groundH - obj->baseZ, 4 * ONE_PIXEL, 0x400, 0xFD, NULL);
+
         play_sound(SE_ENEMY_FLAP, -1);
         sprite_set_action(obj, SUPER_FLY_FLIES, SAME_SPRITE, 0);
-
         obj->state = super_fly_hop_home_fly;
     }
 }
@@ -189,7 +185,6 @@ static void super_fly_hop_home_fly(Actor *obj)
     obj->dx = obj->dx * 0xFD / 256;
     obj->dy = obj->dy * 0xFD / 256;
     obj->dh += obj->dhStep;
-
     obj->pos.x = obj->baseX + obj->dx;
     obj->pos.y = obj->baseY + obj->dy;
     obj->pos.z = obj->baseZ + obj->dh;
@@ -203,7 +198,6 @@ static void super_fly_hop_in_place_fly(Actor *obj)
     obj->dx = obj->dx * 0xFD / 256;
     obj->dy = obj->dy * 0xFD / 256;
     obj->dh += obj->dhStep;
-
     obj->pos.x = obj->baseX + obj->dx;
     obj->pos.y = obj->baseY + obj->dy;
     obj->pos.z = obj->baseZ + obj->dh;
@@ -238,6 +232,7 @@ static void super_fly_hop_in_place(Actor *obj)
     obj->dhStep =
         jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
                       groundH - obj->baseZ, 12 * ONE_PIXEL, 0x200, 0xFD, NULL);
+
     play_sound(SE_ENEMY_FLAP, -1);
     sprite_set_action(obj, SUPER_FLY_HOPS, SAME_SPRITE, 0);
     obj->state = super_fly_hop_in_place_fly;

@@ -39,7 +39,6 @@ static u32 spawner_show_at(Enemy *spawned, FieldObj *spawner)
     spawned->set_active(1);
     spawned->place(spawner->posX, spawner->posY + ONE_PIXEL, spawner->posZ + spawner->zOffset + ONE_CELL, 1,
                    0);
-
     return 1;
 }
 
@@ -80,7 +79,6 @@ static void enemy_path_start_move_reversing(Room *room, Enemy *enemy, EnemySteps
         params->wander.animSpeed[pick = rand_below(4, mt19937_next())];
     enemy->moveSpeed = params->wander.speed[pick];
     ai->index = pick;
-
     params->path.backward ^= 1;
 
     if ((params->path.backward == 0 && params->path.random == 0) ||
@@ -154,6 +152,7 @@ static void enemy_wander_hop(Room *room, Enemy *enemy, EnemySteps *steps)
     if (done != 0)
     {
         enemy->ai.waitTimer = enemy->ai.params.wander.wait[rand_below(4, mt19937_next())];
+
         if (enemy->ai.waitTimer != 0)
         {
             enemy->set_state(enemy->ai.params.wander.waitState);
@@ -267,6 +266,7 @@ void enemy_start_random_move(Room *room, Enemy *enemy, EnemySteps *steps)
 static void enemy_start_wait(Enemy *enemy, EnemySteps *steps)
 {
     enemy->ai.waitTimer = enemy->ai.params.wander.wait[rand_below(4, mt19937_next())];
+
     if (enemy->ai.waitTimer != 0)
     {
         steps->now = enemy_wait;
@@ -328,6 +328,7 @@ void enemy_end_wait(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     if (enemy->stateChanged)
         enemy->undo_override_0();
+
     steps->next(room, enemy, steps);
 }
 
@@ -381,6 +382,7 @@ void enemy_circle(Room *room, Enemy *enemy)
               : -1;
     if (dir != enemy->dir)
         enemy->set_dir(dir);
+
     enemy->speedX = 1; /* so that it counts as moving */
 }
 
@@ -438,6 +440,7 @@ void laser_snifit_start_align(Room *room, Enemy *enemy, EnemySteps *steps)
             steps->now = steps->next;
             return;
         }
+
         break;
 
     case DIR4_RIGHT:
@@ -457,6 +460,7 @@ void laser_snifit_start_align(Room *room, Enemy *enemy, EnemySteps *steps)
         {
             enemy_start_walk(enemy, MOVE_RELATIVE, 0, WALK_ENDLESS); /* down */
         }
+
         break;
     }
 
@@ -476,8 +480,8 @@ void beanie_start_rest(Room *room, Enemy *enemy, EnemySteps *steps)
     enemy->save_anim(0);
     enemy->set_dir_anim(sprite->anim + BEANIE_ANIM_LIE, 0);
     sprite->flipX = flipX;
-
     enemy->ai.waitTimer = enemy->ai.params.wander.wait[rand_below(4, mt19937_next())];
+
     if (enemy->ai.waitTimer != 0)
     {
         steps->now = enemy_wait_then_run;
@@ -565,6 +569,7 @@ void enemy_run_until_ready(Room *room, Enemy *enemy)
     EnemySteps *steps = &enemy->ai.steps;
 
     steps->now(room, enemy, steps);
+
     if (!enemy->ai.busy)
     {
         if (enemy->ai.ready & 1)
@@ -595,8 +600,8 @@ void enemy_start_dash(Room *room, Enemy *enemy, EnemySteps *steps)
 
     if (!room->find_able_bro(&broIndex))
         broIndex = room->leader;
-    bro = *(room->entries + broIndex);
 
+    bro = *(room->entries + broIndex);
     enemy_start_straight_move(enemy, MOVE_ABSOLUTE, bro->posX, bro->posY);
     enemy_straight_move_step(enemy);
     enemy->ai.busy = 1;
@@ -611,6 +616,7 @@ static void beanie_get_up(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     if (enemy->stateChanged)
         enemy->undo_override_0();
+
     steps->now = steps->next;
 }
 
@@ -635,7 +641,6 @@ static void laser_snifit_align(Room *room, Enemy *enemy, EnemySteps *steps)
     if (enemy_check_move(room, enemy) == true)
     {
         enemy_walk_step(enemy);
-
         if (!room->find_able_bro(&broIndex))
             broIndex = room->leader;
         bro = *(room->entries + broIndex);
@@ -651,6 +656,7 @@ static void laser_snifit_align(Room *room, Enemy *enemy, EnemySteps *steps)
                 broPos = bro->posX;
                 if (pos < broPos)
                     return;
+
                 step = enemy->moveStepX;
             }
             else
@@ -659,6 +665,7 @@ static void laser_snifit_align(Room *room, Enemy *enemy, EnemySteps *steps)
                 broPos = bro->posX;
                 if (pos >= broPos)
                     return;
+
                 step = -enemy->moveStepX;
             }
 
@@ -680,6 +687,7 @@ static void laser_snifit_align(Room *room, Enemy *enemy, EnemySteps *steps)
                 broPos = bro->posY;
                 if (pos < broPos)
                     return;
+
                 step = enemy->moveStepY;
             }
             else
@@ -688,6 +696,7 @@ static void laser_snifit_align(Room *room, Enemy *enemy, EnemySteps *steps)
                 broPos = bro->posY;
                 if (pos >= broPos)
                     return;
+
                 step = -enemy->moveStepY;
             }
 
@@ -715,14 +724,13 @@ void beanie_start_return(Room *room, Enemy *enemy, EnemySteps *steps)
 
     enemy->ai.vecX = enemy->ai.moveFromX;
     enemy->ai.vecY = enemy->ai.moveFromY;
-
     enemy->sprite->animSpeed = enemy->animSpeed = wander->animSpeed[mood = rand_below(4, mt19937_next())];
     enemy->moveSpeed = wander->speed[mood];
     enemy_start_straight_move(enemy, MOVE_ABSOLUTE, enemy->ai.vecX * ONE_PIXEL, enemy->ai.vecY * ONE_PIXEL);
     enemy_straight_move_step(enemy);
-
     enemy->ai.ready = 0;
     enemy->ai.busy = 1;
+
     steps->now = enemy_dash;
 }
 
@@ -738,6 +746,7 @@ static void enemy_spawner_spawn(Room *room, Enemy *enemy)
         ai->state = enemy_spawner_open;
         if (!spawner_show_at(*(room->enemies + enemy->index + 1), enemy))
             spawner_show_at(*(room->enemies + enemy->index + 2), enemy);
+
         ai->waitTimer = 120;
     }
 }
@@ -762,12 +771,14 @@ void enemy_pick_wander_move(FieldObj *enemy, u16 side)
             openSides[side++] = SIDE_UP;
         if (y + margin < wander->areaBottom)
             openSides[side++] = SIDE_DOWN;
+
         if (x - margin > wander->areaLeft)
             openSides[side++] = SIDE_LEFT;
         if (x + margin < wander->areaRight)
             openSides[side++] = SIDE_RIGHT;
         if (side == 0)
             return;
+
         side = openSides[rand_below(side, mt19937_next())];
     }
 
@@ -783,6 +794,7 @@ void enemy_pick_wander_move(FieldObj *enemy, u16 side)
             y = wander->areaTop - y;
         else
             y = -length;
+
         break;
 
     case SIDE_DOWN:
@@ -790,6 +802,7 @@ void enemy_pick_wander_move(FieldObj *enemy, u16 side)
             y = wander->areaBottom - y;
         else
             y = length;
+
         break;
 
     case SIDE_LEFT:
@@ -797,6 +810,7 @@ void enemy_pick_wander_move(FieldObj *enemy, u16 side)
             x = wander->areaLeft - x;
         else
             x = -length;
+
         break;
 
     case SIDE_RIGHT:
@@ -804,6 +818,7 @@ void enemy_pick_wander_move(FieldObj *enemy, u16 side)
             x = wander->areaRight - x;
         else
             x = length;
+
         break;
     }
 
@@ -827,8 +842,8 @@ static void enemy_pick_path_point(FieldObj *enemy)
         params->wander.animSpeed[pick = rand_below(4, mt19937_next())];
     enemy->moveSpeed = params->wander.speed[pick];
     enemy->ai.index = pick;
-
     params->path.next = params->path.cur;
+
     enemy->ai.vecX = params->path.x[params->path.cur];
     enemy->ai.vecY = params->path.y[params->path.cur];
     enemy->ai.floorHeight = (enemy->posZ + enemy->zOffset) / ONE_PIXEL;
@@ -943,6 +958,7 @@ void enemy_pick_move_around(FieldObj *enemy, FieldObj *center)
         openSides[side++] = SIDE_UP;
     if (y + margin < bottom)
         openSides[side++] = SIDE_DOWN;
+
     if (x - margin > left)
         openSides[side++] = SIDE_LEFT;
     if (x + margin < right)
@@ -962,6 +978,7 @@ void enemy_pick_move_around(FieldObj *enemy, FieldObj *center)
             y = top - y;
         else
             y = -length;
+
         break;
 
     case SIDE_DOWN:
@@ -969,6 +986,7 @@ void enemy_pick_move_around(FieldObj *enemy, FieldObj *center)
             y = bottom - y;
         else
             y = length;
+
         break;
 
     case SIDE_LEFT:
@@ -976,6 +994,7 @@ void enemy_pick_move_around(FieldObj *enemy, FieldObj *center)
             x = left - x;
         else
             x = -length;
+
         break;
 
     case SIDE_RIGHT:
@@ -983,13 +1002,13 @@ void enemy_pick_move_around(FieldObj *enemy, FieldObj *center)
             x = right - x;
         else
             x = length;
+
         break;
     }
 
     enemy->sprite->animSpeed = enemy->animSpeed = wander->animSpeed[side = rand_below(4, mt19937_next())];
     enemy->moveSpeed = wander->speed[side];
     ai->index = side;
-
     ai->vecX = x;
     ai->vecY = y;
     ai->floorHeight = 0;
@@ -1015,8 +1034,8 @@ void sworm_pick_spot(FieldObj *enemy, FieldObj *center)
     ai = &enemy->ai;
     params = &ai->params;
     sectorWeights = ai->params.orbit.sectorWeights;
-
     weight = sectorWeights;
+
     sector = 8;
     number = 0;
     do
@@ -1025,6 +1044,7 @@ void sworm_pick_spot(FieldObj *enemy, FieldObj *center)
     } while (--sector > 0);
 
     sector = 0;
+
     number = rand_below(number, mt19937_next());
     sectorWeight = *sectorWeights;
     while (number > sectorWeight)
@@ -1073,13 +1093,11 @@ void enemy_start_walk(FieldObj *enemy, u8 mode, s32 targetX, s32 targetY)
     enemy->moveStepX = enemy->speedX = targetX > enemy->posX   ? enemy->moveSpeed
                                        : targetX < enemy->posX ? -enemy->moveSpeed
                                                                : 0;
-
     enemy->moveStepY = enemy->speedY = targetY > enemy->posY   ? enemy->moveSpeed
                                        : targetY < enemy->posY ? -enemy->moveSpeed
                                                                : 0;
 
     enemy->moveTime = 0;
-
     enemy->heading = (enemy->moveStepX | enemy->moveStepY) != 0
                          ? (vector_angle(enemy->moveStepX, enemy->moveStepY) + 16) >> 8
                          : NO_HEADING;
@@ -1110,7 +1128,6 @@ void enemy_start_straight_move(FieldObj *enemy, u8 mode, s32 targetX, s32 target
     enemy->moveStartY = enemy->posY;
     enemy->moveDestX = targetX;
     enemy->moveDestY = targetY;
-
     enemy->moveStepX = enemy->speedX = (targetX - enemy->posX) / 4;
     enemy->moveStepY = enemy->speedY = (targetY - enemy->posY) / 4;
 
@@ -1118,12 +1135,11 @@ void enemy_start_straight_move(FieldObj *enemy, u8 mode, s32 targetX, s32 target
     quarterLength = gSqrt(enemy->speedX * enemy->speedX + enemy->speedY * enemy->speedY);
     enemy->moveDuration = DIV(quarterLength, enemy->moveSpeed) * 4;
     ai->moveFrames = quarterLength * 4;
-    enemy->moveTime = 0;
 
+    enemy->moveTime = 0;
     enemy->heading = (enemy->speedX | enemy->speedY) != 0
                          ? (vector_angle(enemy->speedX, enemy->speedY) + 16) >> 8
                          : NO_HEADING;
-
     ai->thread.flags |= FIELD_SCRIPT_ENEMY_MOVES;
 }
 
@@ -1155,6 +1171,7 @@ void enemy_start_boomerang(FieldObj *enemy, u8 mode, s32 targetX, s32 targetY)
     enemy->speedX = enemy->moveSpeed;
     s32 divisor = enemy->moveSpeed + dist * 8;
     enemy->gravity = -DIV(-enemy->moveSpeed * enemy->moveSpeed + divisor / 2, divisor);
+
     if (enemy->gravity == 0)
         enemy->gravity = 1;
 
@@ -1186,13 +1203,11 @@ void enemy_start_accel_move(FieldObj *enemy, u8 mode, s32 targetX, s32 targetY)
     enemy->moveStepX = enemy->speedX = targetX > enemy->posX   ? enemy->moveSpeed
                                        : targetX < enemy->posX ? -enemy->moveSpeed
                                                                : (enemy->moveStartX = 0);
-
     enemy->moveStepY = enemy->speedY = targetY > enemy->posY   ? enemy->moveSpeed
                                        : targetY < enemy->posY ? -enemy->moveSpeed
                                                                : (enemy->moveStartY = 0);
 
     enemy->moveTime = 0;
-
     enemy->heading = (enemy->moveStepX | enemy->moveStepY) != 0
                          ? (vector_angle(enemy->moveStepX, enemy->moveStepY) + 16) >> 8
                          : NO_HEADING;
@@ -1295,7 +1310,6 @@ void enemy_try_start_jump(FieldObj *enemy)
         {
             enemy->moveStopsAtTiles = 0;
             enemy->moveStopsAtObjs = 0;
-
             enemy->jumpStartZ = enemy->posZ + enemy->zOffset;
             enemy->jumpStartOffset = enemy->zOffset;
             enemy->jumpSpeed = enemy->speedZ = jumpSpeed;
@@ -1411,9 +1425,11 @@ void enemy_boomerang_step(FieldObj *enemy)
         }
 
         enemy->moveStepX -= enemy->gravity;
+
         if (enemy->moveStepX <= 0)
         {
             enemy->stoppedByTiles = 0;
+
             if (-enemy->moveStepX >= enemy->moveSpeed)
             {
                 enemy->posX = enemy->moveDestX;
@@ -1444,6 +1460,7 @@ void enemy_accel_move_step(FieldObj *enemy)
             enemy->moveStartY = ACCEL_MOVE_MAX_SPEED;
 
         enemy->moveTime++;
+
         speedX = enemy->moveStartX;
         if ((speedX > 0 && enemy->posX + ONE_PIXEL > enemy->moveDestX) ||
             (speedX < 0 && enemy->posX - ONE_PIXEL < enemy->moveDestX) || speedX == 0)
@@ -1471,6 +1488,7 @@ static void enemy_hop_step(FieldObj *enemy)
         enemy->jumpFrame++;
         enemy->zOffset = hop_height(enemy->jumpFrame, ai->moveLength, ai->hopHeight, enemy->jumpSpeed) +
                          enemy->jumpStartZ - enemy->posZ;
+
         if (enemy->zOffset <= 0)
         {
             enemy->zOffset = 0;
@@ -1486,12 +1504,9 @@ static void enemy_circle_step(FieldObj *enemy)
 {
     enemy->posX =
         (enemy->moveDestX * gCosineTable[enemy->arcPos & 0xFF]) / 64 + enemy->moveStartX * ONE_PIXEL;
-
     enemy->posY = (enemy->moveDestY * gSineTable[enemy->arcPos & 0xFF]) / 64 + enemy->moveStartY * ONE_PIXEL;
-
     enemy->zOffset = enemy->moveStartOffset * ONE_PIXEL - enemy->posZ;
     enemy->arcPos = (enemy->arcPos + enemy->arcStep) & 0xFF;
-
     enemy->speedX = enemy->posX - enemy->prev.posX;
     enemy->speedY = enemy->posY - enemy->prev.posY;
 }
@@ -1527,11 +1542,13 @@ u32 enemy_pick_dir_to_bro(Room *room, Enemy *enemy)
         {
             if (x - margin <= wander->areaLeft)
                 return SIDE_ANY;
+
             return SIDE_LEFT;
         }
 
         if (x + margin >= wander->areaRight)
             return SIDE_ANY;
+
         return SIDE_RIGHT;
     }
 
@@ -1543,11 +1560,13 @@ u32 enemy_pick_dir_to_bro(Room *room, Enemy *enemy)
     {
         if (y - margin <= wander->areaTop)
             return SIDE_ANY;
+
         return SIDE_UP;
     }
 
     if (margin + y >= wander->areaBottom)
         return SIDE_ANY;
+
     return SIDE_DOWN;
 }
 
@@ -1676,7 +1695,6 @@ static void enemy_load_area(FieldObj *enemy, s16 index)
 
     left = *edge++;
     wander->areaLeft = (*flags & HIT_BOX_IN_TILES ? left << 4 : left) + (*flags & HIT_BOX_IN_TILES ? 8 : 0);
-
     top = *edge++;
     wander->areaTop = (*flags & HIT_BOX_IN_TILES ? top << 4 : top) + (*flags & HIT_BOX_IN_TILES ? 8 : 0);
 
@@ -1687,7 +1705,6 @@ static void enemy_load_area(FieldObj *enemy, s16 index)
     bottom = *edge;
     wander->areaBottom =
         (*flags & HIT_BOX_IN_TILES ? bottom << 4 : bottom) + (*flags & HIT_BOX_IN_TILES ? 8 : 0);
-
     wander->areaLeft += (*flags & HIT_BOX_RELATIVE ? enemy->posX / ONE_PIXEL : 0);
     wander->areaTop += (*flags & HIT_BOX_RELATIVE ? enemy->posY / ONE_PIXEL : 0);
     wander->areaRight += (*flags & HIT_BOX_RELATIVE ? enemy->posX / ONE_PIXEL : 0);
@@ -1708,6 +1725,7 @@ static void enemy_load_path(FieldObj *enemy, s16 index)
     path->random = *params;
     x = path->x;
     y = path->y;
+
     path->count = count = *point++;
     path->next = 0;
     path->cur = 0;
@@ -1745,6 +1763,7 @@ bool enemy_check_move(Room *room, FieldObj *enemy)
 
     if (!(ai->thread.flags & FIELD_SCRIPT_ENEMY_MOVES))
         return false;
+
     if (enemy->posX == enemy->moveDestX && enemy->posY == enemy->moveDestY)
     {
         enemy->end_move();
@@ -1850,10 +1869,12 @@ bool enemy_on_buried_luigi(Room *room, FieldObj *enemy, u32 x, u32 y, u32 z)
         return false;
     if (luigiX + luigiHalfWidth + 2 < pixelX - halfWidth)
         return false;
+
     if (luigiY - luigiDepth - 2 > pixelY)
         return false;
     if (luigiY + 2 < pixelY - enemy->tileBoxDepth)
         return false;
+
     return true;
 }
 
@@ -1867,7 +1888,6 @@ static void enemy_spawner_open(Room *room, Enemy *enemy)
     enemy->save_anim(0);
     enemy->set_dir_anim((enemy->dir >> 1) + SPAWNER_ANIM_OPEN, 0);
     enemy->set_anim_speed(16);
-
     enemy->ai.state = enemy_spawner_spawn;
 }
 
@@ -2006,6 +2026,7 @@ FieldObj *Room::entry_or_bro(u16 index)
         return *(entries + index);
     if (!find_able_bro(&active))
         return NULL;
+
     return *(entries + active);
 }
 

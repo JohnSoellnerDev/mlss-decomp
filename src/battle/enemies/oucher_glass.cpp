@@ -80,11 +80,11 @@ static void oucher_glass_drop_raise(Actor *obj)
         effect_spawn_at(EFFECT_OUCHER_GLASS_GATHERS_SAND, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
         obj->timer = 74;
+
         effect_spawn_at(EFFECT_SAND_BALL_GROWS, obj->target->part->homeX / ONE_PIXEL + 48,
                         obj->target->part->homeY / ONE_PIXEL, obj->baseZ / ONE_PIXEL + 72, obj);
         obj->timer = 74;
         play_sound(SE_ENERGY_CHARGE, -1);
-
         obj->state = oucher_glass_drop_release;
     }
 }
@@ -97,28 +97,24 @@ static void oucher_glass_drop_release(Actor *obj)
         return;
 
     sprite_set_action(obj, OUCHER_GLASS_DROPS_SAND, SAME_SPRITE, 0);
-
     child =
         actor_spawn(obj->part, FX_SPRITE_SAND_BALL, obj->target->part->homeX / ONE_PIXEL + 48,
                     obj->target->part->homeY / ONE_PIXEL, obj->baseZ / ONE_PIXEL + 72, obj->sprite->flipX, 1);
     obj->child = child;
-    child->shadow = 2;
 
+    child->shadow = 2;
     child->hitOnce = obj->hitOnce;
     child->skipHurt = obj->skipHurt;
     child->onEnd = actor_end_attack;
     child->attack = obj->attack;
     child->target = obj->target;
-
     contact_list_add_enemy(child);
 
     child->handlers[CONTACT_HAMMER] = glass_drop_hit_by_hammer;
-
     child->targetX = child->baseX;
     child->targetZ = child->baseZ;
     child->state = glass_drop_fall;
     play_sound(SE_WHIRR, -1);
-
     obj->state = oucher_glass_drop_wait;
 }
 
@@ -148,8 +144,8 @@ static void oucher_glass_fist_release(Actor *obj)
         actor_spawn(obj->part, SPRITE_SAND_FIST, obj->target->part->homeX / ONE_PIXEL,
                     obj->target->part->homeY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
     obj->child = child;
-    child->shadow = 1;
 
+    child->shadow = 1;
     child->hitOnce = obj->hitOnce;
     child->skipHurt = obj->skipHurt;
     child->onEnd = actor_end_attack;
@@ -157,11 +153,9 @@ static void oucher_glass_fist_release(Actor *obj)
     child->target = obj->target;
 
     contact_list_add_enemy(child);
-
     child->timer = 8;
     child->state = glass_fist_rise;
     play_sound(SE_QUAKE, -1);
-
     obj->state = oucher_glass_fist_wait;
 }
 
@@ -174,7 +168,6 @@ static void glass_fist_rise(Actor *obj)
         obj->handlers[CONTACT_JUMP] = glass_fist_jumped_low;
         effect_spawn_at(EFFECT_SAND_FIST_RISES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
-
         obj->state = glass_fist_grow;
     }
 }
@@ -203,7 +196,6 @@ static void oucher_glass_fist_raise(Actor *obj)
                         obj->baseZ / ONE_PIXEL, obj);
         obj->timer = 74;
         play_sound(SE_VANISH, -1);
-
         obj->state = oucher_glass_fist_release;
     }
 }
@@ -236,8 +228,8 @@ static void glass_drop_fall(Actor *obj)
     obj->pos.x -= 0xE6;
     dxPx = (obj->pos.x - obj->targetX) / ONE_PIXEL;
     drop = (dxPx * dxPx) * 17;
-
     obj->pos.z = obj->targetZ - drop;
+
     if (obj->pos.z < 8 * ONE_PIXEL)
     {
         effect_spawn_at(EFFECT_SAND_BALL_LANDS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,

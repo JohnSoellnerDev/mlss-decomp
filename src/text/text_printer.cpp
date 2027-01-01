@@ -67,7 +67,6 @@ u8 *text_printer_init(u8 *ramBuf, u32 **const *fonts)
     gTextRoutines[9] = ramBuf - (romBase - glyph_draw_16_tall);
     gTextRoutines[10] = ramBuf - (romBase - glyph_draw_16_wide);
     gTextRoutines[11] = ramBuf - (romBase - glyph_draw_16_big);
-
     return ramBuf + size;
 }
 
@@ -99,6 +98,7 @@ void text_draw_glyph(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, u8 ch, u32 co
 
     if (color >= TEXT_COLOUR_MAX)
         color = TEXT_COLOUR_MAX;
+
     color = ALL_PIXELS(color);
     ((GlyphRoutine)gTextRoutines[((flags << 2) | ((size & 0xF0) - 0x20)) >> 2])(
         dst, height, color, shift << 2, pitch, font, ALL_PIXELS(1));
@@ -112,10 +112,12 @@ static void printer_start_line(TextPrinter *printer, u32 textWidth)
     case TEXT_ALIGN_LEFT:
         printer->x = printer->leftMargin;
         break;
+
     case TEXT_ALIGN_CENTER:
         printer->x =
             (printer->lineTiles * 8 + printer->leftMargin - printer->rightMargin - (textWidth >> 16)) >> 1;
         break;
+
     case TEXT_ALIGN_RIGHT:
         printer->x = printer->lineTiles * 8 - printer->rightMargin - (textWidth >> 16);
         break;
@@ -138,7 +140,6 @@ u16 text_print_char(TextPrinter *printer)
         printer->inLine = 1;
         measure = text_measure_line(*printer);
         printer->y += measure + printer->lineGap;
-
         printer_start_line(printer, measure);
     }
 
@@ -182,9 +183,9 @@ u16 text_print_char(TextPrinter *printer)
         advance++;
 
         x = printer->x;
-
         if (!printer->proportional)
             x += (width - advance) / 2;
+
         text_draw_glyph(printer->tiles, printer->lineTiles, x, printer->y, glyphs, glyph, printer->colour,
                         printer->tall | (printer->wide << 1));
         printer->x += printer->charGap;
@@ -238,7 +239,6 @@ void text_run_command(TextPrinter *printer, u32 measuring)
                 if (printer->align != arg - 4)
                 {
                     printer->align = arg - 4;
-
                     printer_start_line(printer, measure);
                 }
             }
@@ -298,6 +298,7 @@ static u32 text_measure_line(TextPrinter printer)
         ch = *printer.text;
         if (ch == 0 || !printer.inLine)
             return (lineHeight & 0xFFFF) | (maxRight << 16);
+
         if (ch == TEXT_COMMAND)
         {
             printer.text += 2;
@@ -459,7 +460,6 @@ s32 text_printer_setup(TextPrinter *printer, void *buf, u32 width, u8 leftMargin
     if (((u32)buf & 0x1F) == 0)
     {
         printer->tiles = buf;
-
         printer->lineTiles = width;
         printer->leftMargin = leftMargin;
         printer->rightMargin = rightMargin;
@@ -493,7 +493,6 @@ void *text_set_string(TextPrinter *printer, u8 x, u8 y, void *text)
     printer->y = y;
     printer->text = text;
     printer->inLine = 0;
-
     return oldText;
 }
 

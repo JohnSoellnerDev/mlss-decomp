@@ -11,6 +11,7 @@ void mb_init_actors(void)
     {
         if (gMb.actors[i] == NULL)
             gMb.actors[i] = mb_heap_alloc(&gMb.heap, sizeof(struct MbActor));
+
         *gMb.actors[i] = gActorTemplate;
         gMb.actorKinds[i] = ACTOR_NONE;
     }

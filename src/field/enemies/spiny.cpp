@@ -72,6 +72,7 @@ static void spiny_chase(Room *room, Enemy *enemy)
         box[BOX_AHEAD] = *edge * 16;
         edge++;
         box[BOX_ABOVE] = *edge * 16;
+
         edge++;
         box[BOX_RIGHT] = *edge * 16;
         edge++;

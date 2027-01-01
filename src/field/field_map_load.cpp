@@ -116,6 +116,7 @@ void FieldMap::drift_layers()
                 driftPhase[layer] += driftRate[layer];
                 stepX[layer] = gDriftX[layerFlags[layer] & 0xF] * (driftPhase[layer] >> 2);
                 stepY[layer] = gDriftY[layerFlags[layer] & 0xF] * (driftPhase[layer] >> 2);
+
                 if (stepX[layer] != 0 || stepY[layer] != 0)
                 {
                     scroll_layer(layer, stepX[layer], stepY[layer]);
@@ -182,9 +183,9 @@ void FieldMap::load_layouts()
             gridRows = mapRows[layer] = layout[1] * 10;
             pixelW[layer] = layout[0] * 15 * 16;
             pixelH[layer] = layout[1] * 10 * 16;
-
             src = 2;
             dst = 0;
+
             for (row = 0; row < rows; row++)
             {
                 for (col = 0; col < cols; col += 4)
@@ -246,9 +247,9 @@ void FieldMap::draw_layers()
             stride = this->stride[layer];
             col0 = (scrollX[layer] >> 4) - 1;
             row0 = scrollY[layer] >> 4;
-
             row0--;
             ncols = 18;
+
             nrows = 13;
             for (y = 0; y < nrows; y++)
             {
@@ -256,7 +257,6 @@ void FieldMap::draw_layers()
                 {
                     col = x + col0;
                     row = y + row0;
-
                     while (col < 0)
                         col += mapCols[layer];
 
@@ -295,6 +295,7 @@ void FieldMap::draw_layers()
 
             if ((scrollY[layer] >> 4) + 10 > mapRows[layer])
                 ncols--;
+
             for (y = 0; y < nrows; y++)
             {
                 for (x = 0; x < ncols; x++)
@@ -450,7 +451,6 @@ void FieldMap::scroll_layer(u16 layer, s16 dx, s16 dy)
         screenRow = screenY[layer] >> 4;
         prevCol = scrollX[layer] >> 4;
         prevRow = scrollY[layer] >> 4;
-
         scrollX[layer] += dx;
         scrollY[layer] += dy;
 
@@ -513,6 +513,7 @@ void FieldMap::draw_row(u16 layer, s16 col, s16 row)
     u16 blockRow;
     u16 topLeft;
     u16 bottomLeft;
+
     u16 topRight;
     u16 bottomRight;
     u16 stride;
@@ -534,6 +535,7 @@ void FieldMap::draw_row(u16 layer, s16 col, s16 row)
     if (col < 0)
         col = 0;
     start = layer * LAYER_METATILES + row * stride + col;
+
     for (i = 0; i < 18; i++)
     {
         u16 x = i + col;
@@ -541,7 +543,6 @@ void FieldMap::draw_row(u16 layer, s16 col, s16 row)
         if (x & 0x10)
         {
             x &= 0xF;
-
             bgBuf[topRight + (x << 1)] = metatiles[tilemap[start + i]][0];
             bgBuf[topRight + x * 2 + 1] = metatiles[tilemap[start + i]][1];
             bgBuf[bottomRight + x * 2] = metatiles[tilemap[start + i]][2];
@@ -550,7 +551,6 @@ void FieldMap::draw_row(u16 layer, s16 col, s16 row)
         else
         {
             x &= 0xF;
-
             bgBuf[topLeft + (x << 1)] = metatiles[tilemap[start + i]][0];
             bgBuf[topLeft + x * 2 + 1] = metatiles[tilemap[start + i]][1];
             bgBuf[bottomLeft + (x << 1)] = metatiles[tilemap[start + i]][2];
@@ -566,6 +566,7 @@ void FieldMap::draw_column(u16 layer, s16 col, s16 row)
     u16 blockCol;
     u16 blockRow;
     u16 left;
+
     u16 right;
     u16 stride;
     u16 start;
@@ -584,6 +585,7 @@ void FieldMap::draw_column(u16 layer, s16 col, s16 row)
     if (row < 0)
         row = 0;
     start = layer * LAYER_METATILES + row * stride + col;
+
     for (i = 0; i < 13; i++)
     {
         s16 y = (i + row) & 0xF;
@@ -651,7 +653,6 @@ void FieldMap::draw_wrapped_row(u16 layer, s16 col, s16 row, s16 dstCol, s16 dst
         s16 mapCol = i + col;
 
         mapCol %= mapCols[layer];
-
         draw_metatile(layer, i + dstCol, dstRow,
                       tilemap[layer * LAYER_METATILES + mapRow * layerStride + mapCol]);
     }
@@ -692,12 +693,12 @@ void FieldMap::draw_wrapped_column(u16 layer, s16 col, s16 row, s16 dstCol, s16 
     }
 
     mapCol = col;
+
     for (i = 0; i < 13; i++)
     {
         s16 mapRow = i + row;
 
         mapRow %= mapRows[layer];
-
         draw_metatile(layer, dstCol, i + dstRow,
                       tilemap[layer * LAYER_METATILES + mapRow * layerStride + mapCol]);
     }
@@ -825,9 +826,7 @@ MapPicture::MapPicture(u8 prio, const char *tag, u16 areaIndex, u16 palette) : T
     tileBuf = new (1, "MMCP", 0) u8[3 * MAP_TILE_PART_SIZE];
     paletteBuf = new (1, "MMPL", 0) u8[BG_PLTT_SIZE];
     CpuFastFill(0, bgBuf, MAP_BG_SIZE);
-
     CpuFastFill(0, tileBuf, 3 * MAP_TILE_PART_SIZE);
-
     CpuFastFill(0, paletteBuf, BG_PLTT_SIZE);
 
     gCurAreaEntry = gAreaEntryTable[selector & 0x7FFF];
@@ -908,6 +907,7 @@ void MapPicture::run()
     case MAP_PHASE_TILES_3:
         if (gTileUnpackJob.state != UNPACK_DONE)
             break;
+
         phase++;
         break;
 
@@ -958,6 +958,7 @@ void MapPicture::draw_layers()
 
         if ((scrollY[layer] >> 4) + 10 > mapRows[layer])
             cols--;
+
         for (row = 0; row < rows; row++)
         {
             for (col = 0; col < cols; col++)
@@ -983,6 +984,7 @@ void MapPicture::draw_metatile(u16 layer, s16 col, s16 row, u16 tile)
     y = row & 0xF;
     top = layer * SCREEN_TILES + y * 2 * ROW_TILES + x * 2;
     bottom = layer * SCREEN_TILES + (y * 2 + 1) * ROW_TILES + x * 2;
+
     palette = this->palette << 12;
     bgBuf[top] = palette + metatiles[tile][0];
     bgBuf[top + 1] = palette + metatiles[tile][1];
@@ -1021,9 +1023,9 @@ void MapPicture::load_layouts()
             gridRows = mapRows[layer] = layout[1] * 10;
             pixelW[layer] = layout[0] * 15 * 16;
             pixelH[layer] = layout[1] * 10 * 16;
-
             src = 2;
             dst = 0;
+
             for (row = 0; row < rows; row++)
             {
                 for (col = 0; col < cols; col += 4)
@@ -1240,13 +1242,11 @@ void MapPicture::draw()
     tilemap = new (1, "MMPD", 0) u16[MAP_TILEMAP_SIZE / sizeof(u16)];
     metatiles = new (1, "MMCL", 0) u16[MAP_METATILES_SIZE / sizeof(u16[4])][4];
     CpuFastFill(0, tilemap, MAP_TILEMAP_SIZE);
-
     CpuFastFill(0, metatiles, MAP_METATILES_SIZE);
 
     load_layouts();
     load_metatiles(0);
     draw_layers();
-
     delete[] metatiles;
     delete[] tilemap;
 }

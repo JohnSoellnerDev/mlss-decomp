@@ -62,31 +62,26 @@ void party_init(void)
     CpuFill16(0, gParty->sprites, sizeof(gParty->sprites));
     gPartySpriteRecs = gParty->sprites;
     gParty->coins = 0;
-
     for (i = 0; i < 32; i++)
         gParty->items[i] |= NEVER_HAD;
 
     for (i = 0; i < 8; i++)
         gParty->keyItems[i] = 0;
-
     for (i = 0; i < 8; i++)
         gParty->beans[i] |= NEVER_HAD;
 
     for (i = 0; i < 56; i++)
         gParty->badgeCount[i] |= NEVER_HAD;
-
     for (i = 0; i < 56; i++)
         gParty->pantsCount[i] |= NEVER_HAD;
 
     for (i = 0; i < 16; i++)
         gParty->accessoryCount[i] |= NEVER_HAD;
-
     for (i = 0; i < 56; i++)
         gParty->badgeOrder[i] |= GEAR_NONE;
 
     for (i = 0; i < 56; i++)
         gParty->pantsOrder[i] |= GEAR_NONE;
-
     for (i = 0; i < 16; i++)
         gParty->accessoryOrder[i] |= GEAR_NONE;
 
@@ -109,6 +104,7 @@ u32 party_give(u8 kind, u8 id, u8 amount)
     {
     case GOODS_COINS:
         gParty->coins += amount;
+
         if (gParty->coins > MAX_COINS)
         {
             gParty->coins -= amount;
@@ -119,9 +115,9 @@ u32 party_give(u8 kind, u8 id, u8 amount)
         break;
 
     case GOODS_5_COINS:
-
         /* Coins of a bigger kind; more than 9999 are lost. */
         gParty->coins += amount * 5;
+
         if (gParty->coins > MAX_COINS)
         {
             gParty->coins = MAX_COINS;
@@ -129,13 +125,12 @@ u32 party_give(u8 kind, u8 id, u8 amount)
         }
 
         result = 1;
-
         break;
 
     case GOODS_10_COINS:
-
         /* Coins of a bigger kind; more than 9999 are lost. */
         gParty->coins += amount * 10;
+
         if (gParty->coins > MAX_COINS)
         {
             gParty->coins = MAX_COINS;
@@ -143,11 +138,9 @@ u32 party_give(u8 kind, u8 id, u8 amount)
         }
 
         result = 1;
-
         break;
 
     case GOODS_PANTS:
-
         /* Gives gear: a new kind is listed after the others. */
         for (i = 0; i < 46; i++)
         {
@@ -163,6 +156,7 @@ u32 party_give(u8 kind, u8 id, u8 amount)
                 gParty->pantsCount[id] += amount;
                 if (gParty->pantsCount[id] > MAX_GEAR)
                     gParty->pantsCount[id] = MAX_GEAR;
+
                 result = 1;
                 break;
             }
@@ -171,7 +165,6 @@ u32 party_give(u8 kind, u8 id, u8 amount)
         break;
 
     case GOODS_BADGE:
-
         /* Gives gear: a new kind is listed after the others. */
         for (i = 0; i < 44; i++)
         {
@@ -187,6 +180,7 @@ u32 party_give(u8 kind, u8 id, u8 amount)
                 gParty->badgeCount[id] += amount;
                 if (gParty->badgeCount[id] > MAX_GEAR)
                     gParty->badgeCount[id] = MAX_GEAR;
+
                 result = 1;
                 break;
             }
@@ -195,7 +189,6 @@ u32 party_give(u8 kind, u8 id, u8 amount)
         break;
 
     case GOODS_ACCESSORY:
-
         /* Gives gear: a new kind is listed after the others. */
         for (i = 0; i < 7; i++)
         {
@@ -211,6 +204,7 @@ u32 party_give(u8 kind, u8 id, u8 amount)
                 gParty->accessoryCount[id] += amount;
                 if (gParty->accessoryCount[id] > MAX_GEAR)
                     gParty->accessoryCount[id] = MAX_GEAR;
+
                 result = 1;
                 break;
             }
@@ -219,7 +213,6 @@ u32 party_give(u8 kind, u8 id, u8 amount)
         break;
 
     case GOODS_ITEM:
-
         /* Gives items or beans; more than 99 are lost. */
         if (gParty->items[id] == NEVER_HAD)
             gParty->items[id] = 0;
@@ -244,7 +237,6 @@ u32 party_give(u8 kind, u8 id, u8 amount)
         break;
 
     case GOODS_BEAN:
-
         /* Gives items or beans; more than 99 are lost. */
         if (gParty->beans[id] == NEVER_HAD)
             gParty->beans[id] = 0;
@@ -313,28 +305,27 @@ void party_update_stats(u8 bro)
             switch (bonusKind[i])
             {
             case GEAR_STAT_MAX_HP:
-
                 gParty->bros[bro].maxHp = gParty->bros[bro].maxHpBase + bonusAmount[i];
                 if (gParty->bros[bro].maxHp > STAT_MAX)
                     gParty->bros[bro].maxHp = STAT_MAX;
 
                 break;
-            case GEAR_STAT_MAX_BP:
 
+            case GEAR_STAT_MAX_BP:
                 gParty->bros[bro].maxBp = gParty->bros[bro].maxBpBase + bonusAmount[i];
                 if (gParty->bros[bro].maxBp > STAT_MAX)
                     gParty->bros[bro].maxBp = STAT_MAX;
 
                 break;
-            case GEAR_STAT_POW:
 
+            case GEAR_STAT_POW:
                 gParty->bros[bro].pow = gParty->bros[bro].powBase + bonusAmount[i];
                 if (gParty->bros[bro].pow > STAT_MAX)
                     gParty->bros[bro].pow = STAT_MAX;
 
                 break;
-            case GEAR_STAT_DEF:
 
+            case GEAR_STAT_DEF:
                 gParty->bros[bro].def = gParty->bros[bro].defBase + bonusAmount[i];
                 if (gParty->bros[bro].def > STAT_MAX)
                     gParty->bros[bro].def = STAT_MAX;

@@ -91,9 +91,9 @@ TextLayer::TextLayer(u32 regionBase, u32 regionSize, u32 recordCount)
     state = heap_alloc_block(1, sizeof(TextLayerState), "AMSI");
     gMemFill(0, state, sizeof(TextLayerState));
     heap = new (1, "AMCW", 0) TileHeap(regionBase, regionSize, recordCount);
-
     block = heap_alloc_block(1, regionSize + 32, "AERW");
     state->tileBlock = block;
+
     aligned = ((u32)block + 31) & ~31;
     state->bufferOffset = aligned - regionBase;
     state->frameTiles = gTextFrameTiles;
@@ -106,8 +106,8 @@ TextLayer::~TextLayer()
     s32 i;
 
     delete heap;
-
     heap = NULL;
+
     if (this->state != NULL)
     {
         for (i = 0, box = this->state->boxes; i < TEXT_BOX_COUNT; i++, box++)
@@ -123,6 +123,7 @@ TextLayer::~TextLayer()
 
         if (this->state->tileBlock != NULL)
             heap_free(this->state->tileBlock);
+
         heap_free(this->state);
         this->state = NULL;
     }
@@ -139,19 +140,16 @@ void TextLayer::set_bg(u8 bg, u8 palette, u16 *tileMap, u8 fontGroup, u16 blankT
     state->bgHofs = &REG_BUF_BG0HOFS + bg * 2;
     state->bgVofs = &REG_BUF_BG0VOFS + bg * 2;
     state->bgLayer = bg;
-
     state->palette = palette;
-
     state->tileMap = tileMap;
     state->blankTile = blankTile;
 
     TextLayerState *obj = state;
-
     obj->mappedBoxes = 0;
     obj->openBoxes = 0;
-
     state->busyBoxes = 0;
     state->fontGroup = fontGroup;
+
     gTextInsert->number = number;
     gTextInsert->itemId = itemId;
     gTextInsert->compare = compare;
@@ -203,6 +201,7 @@ void text_box_open(TextLayer *layer, u8 index, s16 x, s16 y, u8 width, u8 height
     {
         if (height < 4)
             height = 4;
+
         width = (width + 2) / 3 * 3;
         height = (height + 1) & ~1;
     }
@@ -231,6 +230,7 @@ void text_box_open(TextLayer *layer, u8 index, s16 x, s16 y, u8 width, u8 height
     box->paused = 0;
     box->skipPauses = 0;
     box->resumeText = NULL;
+
     box->waitFrames = 0;
     box->tall = 0;
     box->size16 = 0;
@@ -250,7 +250,6 @@ void text_box_open(TextLayer *layer, u8 index, s16 x, s16 y, u8 width, u8 height
     y = y % 8;
     text_printer_setup(&box->printer, tiles, width + 1, x + 16, 24 - x, 0, 0, 6, 1, layer->state->fontGroup);
     text_set_string(&box->printer, 0, y + 9 + (height - 4 <= 5 ? gTextBoxTopGaps[height - 4] : 3), text);
-
     layer->state->busyBoxes |= layer->state->openBoxes |= 1 << index;
 
     /* Draws the frame and copies the box to VRAM, with the next frame's copies if it is already on the
@@ -298,13 +297,13 @@ void TextLayer::box_open_text(u8 index, s16 x, s16 y, u8 width, u8 height, u16 p
     {
         if (height < 4)
             height = 4;
+
         width = (width + 2) / 3 * 3;
         height = (height + 1) & ~1;
     }
 
     width += 4;
     height += 2;
-
     box = &state->boxes[index];
 
     /* A new box: nothing printed, no pointer */
@@ -320,6 +319,7 @@ void TextLayer::box_open_text(u8 index, s16 x, s16 y, u8 width, u8 height, u16 p
     box->paused = 0;
     box->skipPauses = 0;
     box->resumeText = NULL;
+
     box->waitFrames = 0;
     box->tall = 0;
     box->size16 = 0;
@@ -339,7 +339,6 @@ void TextLayer::box_open_text(u8 index, s16 x, s16 y, u8 width, u8 height, u16 p
     y = y % 8;
     text_printer_setup(&box->printer, tiles, width + 1, x + 16, 24 - x, 0, 0, 6, 1, state->fontGroup);
     text_set_string(&box->printer, 0, y + 9 + (height - 4 <= 5 ? gTextBoxTopGaps[height - 4] : 3), text);
-
     state->busyBoxes |= state->openBoxes |= 1 << index;
 
     /* Draws the frame and copies the box to VRAM, with the next frame's copies if it is already on the
@@ -403,7 +402,6 @@ u32 TextLayer::box_text_size(void *text, u32 mode)
 
     text_printer_setup(&printer, NULL, 32, 0, 0, 0, 0, 6, 1, state->fontGroup);
     text_set_string(&printer, 0, 0, text);
-
     return text_measure_pages(printer, mode);
 }
 
@@ -448,6 +446,7 @@ u16 TextLayer::update()
                         cursor->choice--;
                     else
                         cursor->choice = cursor->count - 1;
+
                     play_sound(SE_CHOICE_MOVE, -1);
                 }
             }
@@ -459,6 +458,7 @@ u16 TextLayer::update()
                         cursor->choice--;
                     else
                         cursor->choice = cursor->count - 1;
+
                     play_sound(SE_CHOICE_MOVE, -1);
                 }
             }
@@ -470,6 +470,7 @@ u16 TextLayer::update()
                         cursor->choice++;
                     else
                         cursor->choice = 0;
+
                     play_sound(SE_CHOICE_MOVE, -1);
                 }
             }
@@ -481,6 +482,7 @@ u16 TextLayer::update()
                         cursor->choice++;
                     else
                         cursor->choice = 0;
+
                     play_sound(SE_CHOICE_MOVE, -1);
                 }
             }
@@ -520,6 +522,7 @@ u16 TextLayer::update()
                 play_sound(SE_MENU_BACK, -1);
                 state->waitsForKey = 0;
                 state->cursorOff = 1;
+
                 gTextCursor->choice = gTextCursor->cancelChoice;
                 gTextCursor->cancelChoice = 1;
                 gTextCursor->count = 0;
@@ -546,6 +549,7 @@ u16 TextLayer::update()
 
     if (!state->skip)
         idle = state->frame != 1;
+
     for (i = 0, box = state->boxes; i < TEXT_BOX_COUNT; i++, box++)
     {
         if (!(state->openBoxes & (1 << i)))
@@ -565,6 +569,7 @@ u16 TextLayer::update()
             state->mappedBoxes |= 1 << i;
             box->soundMode = TEXT_SOUND_STOP;
             box->cleared = 0;
+
             cleared |= 1 << i;
             drawn |= 1 << i;
             continue;
@@ -623,6 +628,7 @@ u16 TextLayer::update()
                 box->dirtyLength = 1;
                 if (box->fast || code == 0xFF)
                     goto next_char;
+
                 break;
 
             case TEXT_CODE_NEW_PAGE:
@@ -636,6 +642,7 @@ u16 TextLayer::update()
                     sound_stop_song(gTextSounds[box->sound]);
                     box->sound = 1;
                 }
+
                 goto next_char;
 
             case TEXT_CODE_FAST:
@@ -670,6 +677,7 @@ u16 TextLayer::update()
 
                 if (soundMode & TEXT_SOUND_START)
                     soundMode = TEXT_SOUND_STOP;
+
                 box->paused = 1;
                 break;
 
@@ -685,10 +693,12 @@ u16 TextLayer::update()
                 case TEXT_PLACE_TOP:
                     lineY = 9;
                     break;
+
                 case TEXT_PLACE_MIDDLE:
                     lineY = (box->height - 1) * 8 - textHeight + 10;
                     lineY /= 2;
                     break;
+
                 case TEXT_PLACE_BOTTOM:
                     lineY = (box->height - 1) * 8 - textHeight - 4;
                     break;
@@ -700,6 +710,7 @@ u16 TextLayer::update()
             case TEXT_CODE_WAIT:
                 if (soundMode & TEXT_SOUND_START)
                     soundMode = TEXT_SOUND_STOP;
+
                 box->waitFrames = *printer->text++;
                 break;
 
@@ -711,6 +722,7 @@ u16 TextLayer::update()
                     printer->text = gTextMarkOther;
                 else
                     printer->text = gTextMarkSelected;
+
                 goto next_char;
 
             case TEXT_CODE_ITEM_NAME:
@@ -762,6 +774,7 @@ u16 TextLayer::update()
                             state->openBoxes |= cleared;
                             box_close(i);
                             state->openBoxes &= ~cleared;
+
                             cleared = 0;
                             sound_update(box->sound, soundMode);
                             box->soundMode = TEXT_SOUND_STOP;
@@ -783,6 +796,7 @@ u16 TextLayer::update()
                         box->soundMode = TEXT_SOUND_STOP;
                         continue;
                     }
+
                     break;
                 }
 
@@ -814,7 +828,6 @@ u16 TextLayer::update()
     state->mappedBoxes = state->openBoxes;
     state->busyBoxes &= drawn;
     state->skip = 0;
-
     return drawn;
 }
 
@@ -849,6 +862,7 @@ void TextLayer::close_boxes()
             for (y = row; y < rowEnd; y++)
             {
                 u16 x = col;
+
                 for (; x < colEnd; x++)
                     this->state->tileMap[y * 32 + x] = this->state->blankTile;
             }
@@ -899,6 +913,7 @@ void TextLayer::box_close(u16 index)
         for (y = row; y < rowEnd; y++)
         {
             u16 x = col;
+
             for (; x < colEnd; x++)
                 this->state->tileMap[y * 32 + x] = this->state->blankTile;
         }
@@ -930,6 +945,7 @@ void TextLayer::copy_maps(u8 mask)
     if (mask != 0)
     {
         vram = BG_MAP((*this->state->bgCnt & 0x1F00) >> 8);
+
         for (i = 0, box = this->state->boxes; i < TEXT_BOX_COUNT; i++, box++)
         {
             bool skipped = !(mask & (1 << i));
@@ -1033,6 +1049,7 @@ void TextLayer::scroll_step()
         state->posY += state->velY;
         dx = state->posX / 16 - state->scrollX;
         dy = state->posY / 16 - state->scrollY;
+
         state->boxX0 += dx;
         state->boxY0 += dy;
         state->boxX1 += dx;
@@ -1098,9 +1115,9 @@ void TextLayer::scroll_step()
         REG_BUF_BG0HOFS = scrollX;
         scrollY = state->posY / 16;
         state->scrollY = scrollY;
+
         scrollY = -scrollY;
         REG_BUF_BG0VOFS = scrollY;
-
         REG_BUF_WIN0H = (state->boxX0 << 8) | state->boxX1;
         REG_BUF_WIN0V = (state->boxY0 << 8) | state->boxY1;
     }
@@ -1167,6 +1184,7 @@ void TextLayer::cursor_draw(TextCursor *cursor)
                             cursor->frame = 1;
                             cursor->timer = 0;
                         }
+
                         break;
 
                     case 1:
@@ -1175,6 +1193,7 @@ void TextLayer::cursor_draw(TextCursor *cursor)
                             cursor->frame = 0;
                             cursor->timer = 0;
                         }
+
                         break;
                     }
 
@@ -1266,11 +1285,13 @@ void TextLayer::cursor_draw(TextCursor *cursor)
 
                     case 7:
                         *oam++ = OAM_X(x - 15) | OAM_SIZE(1);
+
                         if (cursor->timer != 0)
                         {
                             cursor->frame = 0;
                             cursor->timer = 0;
                         }
+
                         break;
                     }
 
@@ -1319,7 +1340,6 @@ void TextLayer::box_draw_speech_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h)
     src = state->frameTiles;
     stride = w + 1;
     buf = heap_alloc_block(1, 4 * TILE_SIZE_4BPP, "AMCG");
-
     DmaCopy32(3, src + 6 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 7 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 2 * TILE_SIZE_4BPP, buf + 2 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
@@ -1329,7 +1349,6 @@ void TextLayer::box_draw_speech_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h)
     DmaCopy32(3, src + 8 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 9 * TILE_SIZE_4BPP, buf + 2 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     TILE_ROUTINE(TileRowRoutine, tile_draw_row)(tiles, buf, x + (w - 3) * 8, y + 4, stride, 3);
-
     TILE_ROUTINE(TileRowRoutine, tile_repeat_right)(tiles, buf, 24, y + 4, stride, w - 5);
 
     DmaCopy32(3, src + 10 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
@@ -1341,15 +1360,12 @@ void TextLayer::box_draw_speech_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h)
     DmaCopy32(3, src + 12 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 13 * TILE_SIZE_4BPP, buf + 2 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     TILE_ROUTINE(TileRowRoutine, tile_draw_row)(tiles, buf, x + (w - 3) * 8, y + (h - 1) * 8 - 4, stride, 3);
-
     TILE_ROUTINE(TileRowRoutine, tile_repeat_right)(tiles, buf, 24, y + (h - 1) * 8 - 4, stride, w - 5);
 
     DmaCopy32(3, src + 4 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     TILE_ROUTINE(TileRowRoutine, tile_repeat_down)(tiles, buf, x, y + 12, stride, h - 3);
-
     DmaCopy32(3, src + 5 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     TILE_ROUTINE(TileRowRoutine, tile_repeat_down)(tiles, buf, x + (w - 1) * 8, y + 12, stride, h - 3);
-
     heap_free(buf);
 }
 
@@ -1363,7 +1379,6 @@ void TextLayer::box_draw_shout_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h)
     src = state->frameTiles;
     stride = w + 1;
     buf = heap_alloc_block(1, 4 * TILE_SIZE_4BPP, "AMCG");
-
     DmaCopy32(3, src + 25 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 26 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 14 * TILE_SIZE_4BPP, buf + 2 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
@@ -1371,7 +1386,6 @@ void TextLayer::box_draw_shout_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h)
 
     DmaCopy32(3, src + 24 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     TILE_ROUTINE(TileRoutine, tile_draw)(tiles, buf, x, y + 8, stride);
-
     DmaCopy32(3, src + 31 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 32 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 17 * TILE_SIZE_4BPP, buf + 2 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
@@ -1379,7 +1393,6 @@ void TextLayer::box_draw_shout_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h)
 
     DmaCopy32(3, src + 30 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     TILE_ROUTINE(TileRoutine, tile_draw)(tiles, buf, x, y + (h - 2) * 8, stride);
-
     DmaCopy32(3, src + 16 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 27 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 28 * TILE_SIZE_4BPP, buf + 2 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
@@ -1387,7 +1400,6 @@ void TextLayer::box_draw_shout_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h)
 
     DmaCopy32(3, src + 29 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     TILE_ROUTINE(TileRoutine, tile_draw)(tiles, buf, x + (w - 1) * 8, y + 8, stride);
-
     DmaCopy32(3, src + 19 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 33 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 34 * TILE_SIZE_4BPP, buf + 2 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
@@ -1395,7 +1407,6 @@ void TextLayer::box_draw_shout_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h)
 
     DmaCopy32(3, src + 35 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     TILE_ROUTINE(TileRoutine, tile_draw)(tiles, buf, x + (w - 1) * 8, y + (h - 2) * 8, stride);
-
     DmaCopy32(3, src + 20 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 21 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     TILE_ROUTINE(TileRepeatRoutine, tile_column_repeat_down)(tiles, buf, x, y + 16, stride, 2, (h - 3) >> 1);
@@ -1415,7 +1426,6 @@ void TextLayer::box_draw_shout_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h)
     DmaCopy32(3, src + 23 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     TILE_ROUTINE(TileRepeatRoutine, tile_column_repeat_down)(tiles, buf, x + (w - 1) * 8, y + 16, stride, 2,
                                                              (h - 3) >> 1);
-
     heap_free(buf);
 }
 
@@ -1429,7 +1439,6 @@ void TextLayer::box_draw_plaque_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h)
     src = state->frameTiles;
     stride = w + 1;
     buf = heap_alloc_block(1, 4 * TILE_SIZE_4BPP, "AMCG");
-
     DmaCopy32(3, src + 36 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 37 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     TILE_ROUTINE(TileRowRoutine, tile_draw_row)(tiles, buf, x, y, stride, 2);
@@ -1437,7 +1446,6 @@ void TextLayer::box_draw_plaque_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h)
     DmaCopy32(3, src + 37 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 38 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     TILE_ROUTINE(TileRowRoutine, tile_draw_row)(tiles, buf, x + (w - 2) * 8, y, stride, 2);
-
     TILE_ROUTINE(TileRowRoutine, tile_repeat_right)(tiles, buf, 16, y, stride, w - 3);
 
     DmaCopy32(3, src + 42 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
@@ -1447,15 +1455,12 @@ void TextLayer::box_draw_plaque_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h)
     DmaCopy32(3, src + 43 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 44 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     TILE_ROUTINE(TileRowRoutine, tile_draw_row)(tiles, buf, x + (w - 2) * 8, y + (h - 1) * 8, stride, 2);
-
     TILE_ROUTINE(TileRowRoutine, tile_repeat_right)(tiles, buf, 16, y + (h - 1) * 8, stride, w - 3);
 
     DmaCopy32(3, src + 39 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     TILE_ROUTINE(TileRowRoutine, tile_repeat_down)(tiles, buf, x, y + 8, stride, h - 2);
-
     DmaCopy32(3, src + 41 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     TILE_ROUTINE(TileRowRoutine, tile_repeat_down)(tiles, buf, x + (w - 1) * 8, y + 8, stride, h - 2);
-
     heap_free(buf);
 }
 
@@ -1471,6 +1476,7 @@ void TextLayer::box_set_pointer(TextBox *rec, u32 unused2, u32 unused3, u8 row, 
     if ((flags & TEXT_BOX_POINTER_SHOWN) != 0)
     {
         mode = (flags & 0x700) >> 8;
+
         if (mode <= TEXT_POINTER_BELOW)
         {
             if (mode >= TEXT_POINTER_ABOVE)
@@ -1485,6 +1491,7 @@ void TextLayer::box_set_pointer(TextBox *rec, u32 unused2, u32 unused3, u8 row, 
                     rec->ofsY = row << 3;
 
                 rec->ofsY -= 8;
+
                 style = (flags & 0x78) >> 3;
                 switch (style)
                 {
@@ -1573,9 +1580,11 @@ void TextLayer::box_new_page(TextBox *slot)
     case TEXT_FRAME_SHOUT:
         box_fill_white(slot->buffer, slot->x % 8, slot->y % 8, slot->width, slot->height);
         break;
+
     case TEXT_FRAME_PLAQUE:
         box_fill_blue(slot->buffer, slot->x % 8, slot->y % 8, slot->width, slot->height);
         break;
+
     default:
         box_clear(slot->buffer, slot->x % 8, slot->y % 8, slot->width, slot->height);
         break;
@@ -1589,6 +1598,7 @@ void TextLayer::box_new_page(TextBox *slot)
     yInTile = printed->y % 8;
     printed->printer.y = yInTile + 9 + (printed->height - 4 <= 5 ? gTextBoxTopGaps[printed->height - 4] : 3);
     printed->printer.inLine = 0;
+
     printed->printer.text++;
     printed->printer.tall = 0;
     printed->printer.wide = 0;
@@ -1604,9 +1614,11 @@ void TextLayer::box_mark_dirty(TextBox *slot, s16 left, s16 top, s16 right, s16 
     u16 oldLength = slot->dirtyLength;
     s32 columns = slot->width + 1;
     s32 offset = top * columns;
+
     slot->dirtyStart = (left + offset) << 5;
     columns *= bottom;
     slot->dirtyLength = (right + columns) * 32 - slot->dirtyStart;
+
     if (oldLength != 0)
     {
         if (oldStart < slot->dirtyStart)
@@ -1630,9 +1642,9 @@ void TextLayer::box_map_tiles(TextBox *slot, u16 x, u16 y, u8 width, u8 height)
 
     tile = (state->palette << 12) | tile_number(slot->buffer - state->bufferOffset);
     x >>= 3;
-
     y >>= 3;
     width += x;
+
     height += y;
     for (row = y; row < height; row++)
     {
@@ -1650,11 +1662,13 @@ void TextLayer::sound_update(u16 sound, u16 mode)
     case TEXT_SOUND_STOP:
         if (sound != 0)
             sound_stop_song(gTextSounds[sound]);
+
         break;
 
     case TEXT_SOUND_START:
         if (sound != 0)
             play_sound(gTextSounds[sound], -1);
+
         break;
 
     case TEXT_SOUND_HURRY:
@@ -1663,6 +1677,7 @@ void TextLayer::sound_update(u16 sound, u16 mode)
             sound_stop_song(gTextSounds[sound]);
             play_sound(gTextSounds[sound + 7], -1);
         }
+
         break;
     }
 }
@@ -1694,7 +1709,6 @@ Emotes::Emotes()
         sprite->prio1 = 0;
         sprite->prio2 = 0;
         sprite->prio3 = 0;
-
         sprite_set_anim(sprite, 0, -1, NULL, 0);
     }
 }
@@ -1720,6 +1734,7 @@ u8 Emotes::show(u8 objIndex, u8 record, u8 follow, s16 x, s16 y, u8 lifetime)
         {
             sprite = emote->sprite;
             sprite_set_anim(sprite, record, -1, NULL, 0);
+
             emote->object = objIndex;
             emote->follow = follow;
             emote->baseX = x;
@@ -1730,7 +1745,6 @@ u8 Emotes::show(u8 objIndex, u8 record, u8 follow, s16 x, s16 y, u8 lifetime)
             emote->inUse = 1;
 
             sprite->prio0 = sprite->prio1 = sprite->prio2 = sprite->prio3 = 1;
-
             sprite->depth = 0;
             sprite_turn_on(sprite);
             return i;
@@ -1768,14 +1782,14 @@ u32 text_measure_pages(TextPrinter printer, u32 mode)
     maxRight = 0;
     height = 0;
     width = 0;
-
     lineHeight = (**printer.font & 0xF) << 2;
+
     printer.y = 32;
     lineStartX = printer.x;
     lineStartY = printer.y;
     printer.inLine = 1;
-
     ch = *printer.text;
+
     for (;;)
     {
         if (maxRight < printer.x)
@@ -1878,6 +1892,7 @@ u32 text_measure_pages(TextPrinter printer, u32 mode)
 
         if (savedText != NULL && *printer.text == 0)
             printer.text = savedText;
+
         ch = *printer.text;
     }
 }
@@ -1892,7 +1907,6 @@ void text_insert_command(TextPrinter *printer, u32 measuring)
 
     code = printer->text[-1];
     arg = printer->text[0];
-
     if (measuring == 0)
         return;
 
@@ -1922,6 +1936,7 @@ void text_insert_command(TextPrinter *printer, u32 measuring)
             printer->text = gTextInsert->resumeText;
             gTextInsert->resumeText = NULL;
         }
+
         break;
     }
 }
@@ -1954,6 +1969,7 @@ static void *format_decimal(void *dst, u16 width, s32 value)
 
     value %= 1000000;
     started = false;
+
     for (i = pad ? 6 - pad : 0; i < sizeof(gDecPowers) / sizeof(gDecPowers[0]); i++)
     {
         digit = 0;
@@ -2022,7 +2038,6 @@ bool Emotes::countdown(u8 index)
 
     Emotes *table = this;
     table->hide(index);
-
     return false;
 }
 
@@ -2047,7 +2062,6 @@ void text_system_open(void)
 
     load_text_routines();
     text_set_control_handler(text_insert_command);
-
     gTextCursor = heap_alloc_block(1, sizeof(TextCursor), "AMS1");
     gMemFill(0, gTextCursor, sizeof(TextCursor));
     text_insert_alloc();
@@ -2097,6 +2111,7 @@ static u8 *copy_item_name(u8 *dst, u16 idx)
 
     src = gItemTable[idx & 0xFF].names[gSys.lang][0];
     out = dst;
+
     while (*src != 0)
     {
         *out = *src;
@@ -2107,6 +2122,5 @@ static u8 *copy_item_name(u8 *dst, u16 idx)
     *out = TEXT_COMMAND;
     out[1] = TEXT_CODE_RETURN;
     out[2] = 0;
-
     return dst;
 }

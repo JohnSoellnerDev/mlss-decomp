@@ -94,11 +94,9 @@ void battle_setup_start(TaskNode *task)
     s32 i;
 
     gSys.palMask = 0;
-
     gWorld->fader = new (0, "yBPA", 0) PaletteFader(8, "yBPA", 8);
     gWorld->tally = 0;
     gWorld->uploadState = 16;
-
     gWorld->taskFree = gWorkBuf->tasks;
 
     for (i = 0; i < 71; i++)
@@ -110,14 +108,11 @@ void battle_setup_start(TaskNode *task)
     }
 
     gWorkBuf->tasks[i].next = NULL;
-
     gWorld->nodeFree = gWorkBuf->drawNodes;
-
     for (i = 0; i < 15; i++)
         gWorkBuf->drawNodes[i].next = &gWorkBuf->drawNodes[i] + 1;
 
     gWorkBuf->drawNodes[i].next = NULL;
-
     gWorld->nodePool = gWorkBuf->spriteNodes;
 
     for (i = 0; i < 127; i++)
@@ -129,14 +124,12 @@ void battle_setup_start(TaskNode *task)
     }
 
     gWorkBuf->spriteNodes[i].next = NULL;
-
     gWorld->frameHook = gSys.irqCallback;
 
     set_irq_callback(IRQ_SLOT_VBLANK, battle_vblank);
     gWorld->tileWindow = new (0, "yBBG", 0) TileWindow();
     battle_create_sprites();
     battle_fill_palettes();
-
     task->fn = battle_setup_load_map;
 }
 
@@ -171,10 +164,10 @@ static void battle_setup_pick_battle(TaskNode *task)
         return;
 
     delete gWorld->cur;
-
     gWorld->cur = new (0, "yBAI", 0) BattleScript(7, "yBAI");
     gWorld->cur->pause();
     gWorld->pickedBattle = &gBattles[gWorld->battle];
+
     pickWeight = gWorld->pickedBattle->flags & BATTLE_CHANCE;
     pickLeft = 100;
     while (pickWeight < rand_below(pickLeft, mt19937_next()))
@@ -184,6 +177,7 @@ static void battle_setup_pick_battle(TaskNode *task)
         pickLeft -= pickWeight;
         if (pickLeft < 0)
             pickLeft = 0;
+
         pickWeight = gWorld->pickedBattle->flags & BATTLE_CHANCE;
     }
 
@@ -194,8 +188,8 @@ static void battle_setup_pick_battle(TaskNode *task)
     gWorld->gfxSizes = *sizes;
 
     s32 i;
-
     i = 0;
+
     while (1)
     {
         if (enemies[i].gfx == 0)
@@ -215,6 +209,7 @@ static void battle_setup_pick_battle(TaskNode *task)
     }
 
     i = 0;
+
     while (1)
     {
         if (enemies[i].gfx == 1)
@@ -234,6 +229,7 @@ static void battle_setup_pick_battle(TaskNode *task)
     }
 
     i = 0;
+
     while (1)
     {
         if (enemies[i].gfx == 2)
@@ -273,6 +269,7 @@ static void battle_setup_place_parts(TaskNode *task)
         return;
 
     slots = gWorld->pickedBattle->enemies;
+
     for (i = 0; i < 6; i++)
     {
         if (!slots[i].later)
@@ -350,10 +347,10 @@ static void battle_setup_init_parts(TaskNode *task)
     task->timer = 0;
     queue_tile_upload(2, ARCHIVE_ENTRY(gPictureArchiveData, gPictureOffsets[54]), OBJ_TILES(832),
                       16 * TILE_SIZE_4BPP, NULL, 0);
+
     MEM_COPY(ARCHIVE_ENTRY(gPictureArchiveData, gPictureOffsets[55 + (gSys.gbPlayer != 0)]), OBJ_PALETTE(10),
              PALETTE_SIZE);
     gSys.objPalDirty |= 1 << 10;
-
     task->fn = battle_setup_make_shadows;
 }
 
@@ -374,6 +371,7 @@ static void battle_setup_make_shadows(TaskNode *task)
     if (is_unpacking() == 0)
     {
         out = gWorkBuf->frameLists;
+
         for (i = 0; i < 8; i++)
         {
             Sprite *obj = sprite_new(0, i + SPRITE_SHADOW, 0, -1, -1, -1, -1);
@@ -407,6 +405,7 @@ static void battle_setup_make_shadows(TaskNode *task)
                     out++;
                     *out = OAM_WITHOUT_Y(attr) | OAM_BLEND;
                     out++;
+
                     pos = node->attr1;
                     *out = OAM_X(pos) - 120;
                     out++;
@@ -541,7 +540,6 @@ static void battle_setup_start_script(TaskNode *task)
 
         gWorld->menuOpen = 0;
         gWorld->cur->start_main(gBattles[gWorld->battle].script);
-
         task->fn = battle_setup_wait_script;
     }
 }
@@ -559,9 +557,9 @@ static void battle_opening_start(TaskNode *task)
         task->obj = NULL;
         part = !gWorld->luigiLeads ? gWorld->slots[SLOT_MARIO] : gWorld->slots[SLOT_LUIGI];
         partObj = &part->body;
-
         if (partObj->side == SIDE_HERO)
             task->obj = partObj;
+
         obj = task->obj;
         if (obj == NULL)
         {
@@ -648,7 +646,6 @@ static void opening_jump_land(TaskNode *task)
     {
         sprite_set_action(obj, HERO_STAND, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_LOOP;
-
         task->fn = opening_jump_wait_numbers;
     }
 }
@@ -690,7 +687,6 @@ static void opening_jump_rise(TaskNode *task)
     {
         sprite_set_action(obj, HERO_FALL, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         task->fn = opening_jump_fall;
     }
 }
@@ -715,7 +711,6 @@ static void opening_jump_fade_in(TaskNode *task)
     late_task_add(battle_start_music, NULL);
     gWorld->holdTimer = 4;
     gSys.oamHold = 1;
-
     task->fn = opening_jump_rise;
 }
 
@@ -732,7 +727,6 @@ static void opening_stun_wait(TaskNode *task)
     {
         sprite_set_action(obj, HERO_STAND, OWN_SPRITE, 0);
         obj->sprite->endMode = ANIM_LOOP;
-
         task->fn = battle_opening_end;
     }
 }
@@ -743,7 +737,6 @@ static void opening_trip_fade_in(TaskNode *task)
     late_task_add(battle_start_music, NULL);
     gWorld->holdTimer = 4;
     gSys.oamHold = 1;
-
     task->fn = opening_trip_wait;
 }
 
@@ -791,7 +784,6 @@ void battle_setup_swap_sprite(TaskNode *task)
         node = sprite_new(0, SPRITE_WEIGHT_MARKS, 0, -1, -1, -1, -1);
         sprite_set_anim(node, 0, -1, NULL, 0);
         gWorld->screenSprite = node;
-
         task->fn = battle_setup_start_script;
     }
 }
@@ -869,6 +861,7 @@ void load_item_sprites(u32 index)
     effectIndex = gWorld->item;
     load_effect_sprites(gItemEffects[effectIndex]);
     load_effect_sprites(gItemEffects[effectIndex]);
+
     preload = gItemSpriteList;
     if (preload == NULL)
         return;
@@ -930,7 +923,6 @@ void load_actor_sprites(Actor *obj)
         return;
 
     id = *cursor++;
-
     if (id == PRELOAD_LIST_END)
     {
         return;
@@ -972,7 +964,6 @@ void load_attack_sprites(Actor *obj)
         return;
 
     item = *cursor++;
-
     if (item == PRELOAD_LIST_END)
     {
         return;
@@ -1026,12 +1017,14 @@ static void actor_move_above_enemies(Actor *obj)
             partTop = part->baseZ + part->ofsZ * ONE_PIXEL;
             if (top < partTop)
                 top = partTop;
+
             count++;
         }
     }
 
     sumX = DIV(sumX, count);
     sumY = DIV(sumY, count);
+
     obj->pos.x = sumX;
     obj->baseX = sumX;
     obj->pos.y = sumY;
@@ -1049,7 +1042,6 @@ static s32 hit_damage(s32 attack, s32 defense)
     damage /= 2 * 0x100;
     if (damage < 2)
         damage = 2;
-
     return damage;
 }
 
@@ -1065,12 +1057,12 @@ static void opening_hit_enemies(Actor *obj)
     for (slot = 0; slot < 6; slot++)
     {
         target = &gWorld->slots[slot]->body;
-
         if (target->side == SIDE_ENEMY)
         {
             damage = hit_damage(obj->part->pow, target->part->def);
             if (obj->work[0] != 0)
                 damage *= 2;
+
             /* 0.2, 0.2, 0.25 and 0.3 more for each of the four kinds of Mushrooms carried */
             if (obj->part->gearEffect[WORN_BADGE] == GEAR_EFFECT_MUSHROOM_POW)
             {
@@ -1101,6 +1093,7 @@ static void opening_hit_enemies(Actor *obj)
                                                      : 0)) /
                                                    256;
             }
+
             if (gWorld->doubleDamage)
                 damage *= 2;
 
@@ -1118,6 +1111,7 @@ static void opening_hit_enemies(Actor *obj)
                          target->baseZ / ONE_PIXEL + target->ofsZ, 0, 11, NULL);
             effect_spawn_at(EFFECT_OPENING_HIT, target->baseX / ONE_PIXEL, target->baseY / ONE_PIXEL,
                             target->baseZ / ONE_PIXEL, target);
+
             hitAction = target->part->setup->hurtAction;
             if (hitAction != REST_ACTION)
                 hitAction = ENEMY_HURT;
@@ -1157,7 +1151,6 @@ static void opening_stun_start(TaskNode *task)
     anim = !gWorld->luigiLeads ? SPRITE_MARIO_DODGE_HAMMER : SPRITE_LUIGI_DODGE_HAMMER;
     sprite_set_action(obj, HAMMER_POSE_REST, anim, 0);
     obj->sprite->endMode = ANIM_LOOP;
-
     effect_spawn_at(EFFECT_SHAKE, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL,
                     obj);
 
@@ -1185,26 +1178,23 @@ static void opening_hurt_start(TaskNode *task)
         obj->part->hp = 0;
     else
         obj->part->hp -= damage;
+
     number_popup(damage, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL + obj->ofsZ,
                  1, 11, NULL);
     anim = gHeroPoseSprites[0][1][HURT_UPWARDS];
-
     if (gWorld->luigiLeads)
         anim++;
+
     sprite_set_action(obj, ONLY_ACTION, anim, 0);
     obj->sprite->endMode = ANIM_LOOP;
-
     task->timer = 4;
-
     s32 hopsLeft = task->timer;
 
     /* (home + position * (n - 1)) / n, in whole pixels */
     path_set_end(obj, DIV((obj->part->homeX + obj->baseX * (hopsLeft - 1)) / ONE_PIXEL, hopsLeft),
                  DIV((obj->part->homeY + obj->baseY * (hopsLeft - 1)) / ONE_PIXEL, hopsLeft), 0, 0x100);
-
     path_set_jump(obj, 7 * ONE_PIXEL, obj->baseZ / ONE_PIXEL + 24);
     task->timer--;
-
     task->fn = opening_hurt_fade_in;
 }
 
@@ -1241,6 +1231,7 @@ static void opening_hurt_hop_home(TaskNode *task)
 static void opening_hurt_arrive(TaskNode *task)
 {
     Actor *obj = task->obj;
+
     if (obj->part->hp == 0)
     {
         obj->part->goingDown = 1;
@@ -1258,7 +1249,6 @@ static void opening_hurt_arrive(TaskNode *task)
     {
         sprite_set_action(obj, HERO_STAND, OWN_SPRITE, 0);
         obj->sprite->endMode = ANIM_LOOP;
-
         task->fn = battle_opening_end;
     }
 }
@@ -1333,11 +1323,10 @@ static void opening_jump_start(TaskNode *task)
     y = head->homeY / ONE_PIXEL;
     path_set_end(obj, x, y, 0, 0x100);
     path_set_jump(obj, 6 * ONE_PIXEL, obj->baseZ / ONE_PIXEL + 32);
+
     sprite_set_action(obj, HERO_JUMP, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
-
     task->timer = 20;
-
     task->fn = opening_jump_fade_in;
 }
 
@@ -1347,7 +1336,6 @@ static void opening_stun_fade_in(TaskNode *task)
     late_task_add(battle_start_music, NULL);
     gWorld->holdTimer = 4;
     gSys.oamHold = 1;
-
     task->fn = opening_stun_wait;
 }
 
@@ -1357,7 +1345,6 @@ static void opening_hurt_fade_in(TaskNode *task)
     late_task_add(battle_start_music, NULL);
     gWorld->holdTimer = 4;
     gSys.oamHold = 1;
-
     task->fn = opening_hurt_hop_home;
 }
 
@@ -1380,6 +1367,5 @@ static void opening_trip_start(TaskNode *task)
     effectType = !gWorld->luigiLeads ? EFFECT_MARIO_TRIPS : EFFECT_LUIGI_TRIPS;
     effect_spawn_at(effectType, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, obj);
     task->timer = 60;
-
     task->fn = opening_trip_fade_in;
 }

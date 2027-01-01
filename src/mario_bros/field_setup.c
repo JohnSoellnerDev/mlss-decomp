@@ -101,9 +101,11 @@ void mb_draw_back_picture(u8 style)
             {
                 block = gBackPipesLayout[x + y * 8];
                 place = y * 128 + x * 4;
+
                 for (i = 0; i < 4; i++)
                 {
                     u16 *map = BACK_MAP + place;
+
                     map[i] = gBackPipesBlocks[block][0][i];
                     map[i + 32] = gBackPipesBlocks[block][1][i];
                     map[i + 64] = gBackPipesBlocks[block][2][i];
@@ -111,7 +113,9 @@ void mb_draw_back_picture(u8 style)
                 }
             }
         }
+
         break;
+
     case FIELD_STYLE_LAVA:
         for (y = 0; y < 8; y++)
         {
@@ -119,9 +123,11 @@ void mb_draw_back_picture(u8 style)
             {
                 block = gBackLavaLayout[x + y * 8];
                 place = y * 128 + x * 4;
+
                 for (i = 0; i < 4; i++)
                 {
                     u16 *map = BACK_MAP + place;
+
                     map[i] = gBackLavaBlocks[block][0][i];
                     map[i + 32] = gBackLavaBlocks[block][1][i];
                     map[i + 64] = gBackLavaBlocks[block][2][i];
@@ -129,7 +135,9 @@ void mb_draw_back_picture(u8 style)
                 }
             }
         }
+
         break;
+
     case FIELD_STYLE_CASTLE:
         for (y = 0; y < 8; y++)
         {
@@ -137,9 +145,11 @@ void mb_draw_back_picture(u8 style)
             {
                 block = gBackCastleLayout[x + y * 8];
                 place = y * 128 + x * 4;
+
                 for (i = 0; i < 4; i++)
                 {
                     u16 *map = BACK_MAP + place;
+
                     map[i] = gBackCastleBlocks[block][0][i];
                     map[i + 32] = gBackCastleBlocks[block][1][i];
                     map[i + 64] = gBackCastleBlocks[block][2][i];
@@ -147,7 +157,9 @@ void mb_draw_back_picture(u8 style)
                 }
             }
         }
+
         break;
+
     case FIELD_STYLE_SNOW:
         for (y = 0; y < 8; y++)
         {
@@ -155,9 +167,11 @@ void mb_draw_back_picture(u8 style)
             {
                 block = gBackSnowLayout[x + y * 8];
                 place = y * 128 + x * 4;
+
                 for (i = 0; i < 4; i++)
                 {
                     u16 *map = BACK_MAP + place;
+
                     map[i] = gBackSnowBlocks[block][0][i];
                     map[i + 32] = gBackSnowBlocks[block][1][i];
                     map[i + 64] = gBackSnowBlocks[block][2][i];
@@ -165,6 +179,7 @@ void mb_draw_back_picture(u8 style)
                 }
             }
         }
+
         break;
     }
 }
@@ -206,6 +221,7 @@ void mb_place_coins(const u8 *coins)
         row = (y & 0xF8) << 3;
         if (y > 255)
             row |= FIELD_MAP_BLOCK_DOWN;
+
         line = column + (row + map);
         *(u16 *)line = gCellTiles[cell];
         cell++;
@@ -231,6 +247,7 @@ void mb_field_setup(const struct MbSceneRecord *scene)
     u8 digit;
 
     mb_heap_coalesce(&gMb.heap);
+
     if (gMb.game->findOverlap == NULL)
     {
         number = (u32)mb_actor_pow - (u32)mb_enemy_find_overlap;
@@ -238,6 +255,7 @@ void mb_field_setup(const struct MbSceneRecord *scene)
         DmaCopy16(3, mb_enemy_find_overlap, gMb.game->findOverlap, number);
         gMb.game->findOverlap = (void *)((u32)gMb.game->findOverlap + 1);
     }
+
     if (gMb.game->tileKindAt == NULL)
     {
         number = (u32)mb_cell32_put - (u32)mb_cell_get;
@@ -245,6 +263,7 @@ void mb_field_setup(const struct MbSceneRecord *scene)
         DmaCopy16(3, mb_cell_get, gMb.game->tileKindAt, number);
         gMb.game->tileKindAt = (void *)((u32)gMb.game->tileKindAt + 1);
     }
+
     if (gMb.game->findHitActor == NULL)
     {
         number = (u32)mb_player_hit - (u32)mb_player_find_actor;
@@ -252,6 +271,7 @@ void mb_field_setup(const struct MbSceneRecord *scene)
         DmaCopy16(3, mb_player_find_actor, gMb.game->findHitActor, number);
         gMb.game->findHitActor = (void *)((u32)gMb.game->findHitActor + 1);
     }
+
     if (gMb.game->drawSprite == NULL)
     {
         number = (u32)mb_actor_draw - (u32)mb_sprite_add;
@@ -259,6 +279,7 @@ void mb_field_setup(const struct MbSceneRecord *scene)
         DmaCopy16(3, mb_sprite_add, gMb.game->drawSprite, number);
         gMb.game->drawSprite = (void *)((u32)gMb.game->drawSprite + 1);
     }
+
     if (gMb.game->drawPlayer == NULL)
     {
         number = (u32)mb_players_step - (u32)mb_player_draw;
@@ -303,18 +324,19 @@ void mb_field_setup(const struct MbSceneRecord *scene)
 
     if (field->cells == NULL)
         field->cells = mb_heap_alloc(&gMb.heap, 64 * 64);
-
     if (gMb.game->stageTitle == NULL)
         gMb.game->stageTitle = mb_heap_alloc(&gMb.heap, sizeof(struct MbStageTitle));
+
     title = gMb.game->stageTitle;
     title->unused0 = 0;
     number = gMb.level;
     number++;
     if (number > 99)
         number = 99;
-    gMb.level = number;
 
+    gMb.level = number;
     digit = 0;
+
     while (number > 99)
     {
         digit++;
@@ -323,6 +345,7 @@ void mb_field_setup(const struct MbSceneRecord *scene)
 
     title->hundreds = digit;
     digit = 0;
+
     while (number > 9)
     {
         digit++;
@@ -337,6 +360,7 @@ void mb_field_setup(const struct MbSceneRecord *scene)
     gMb.oamCount = 0;
     gMb.oamTail = 111;
     CpuCopy32(gMb.oam, (void *)OAM, sizeof(gMb.oam));
+
     mb_draw_box(RESULT_MAP + 9, 10, 2, 2);
     gMb.game->waterFrame = gMb.game->waterTimer = 0;
     gMb.game->timer = 0;

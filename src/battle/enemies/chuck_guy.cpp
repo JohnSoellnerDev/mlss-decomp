@@ -74,11 +74,11 @@ static void chuck_guy_hop_down(Actor *obj)
         obj->targetZ -= 0x80;
         if (obj->pos.z > 0)
             return;
+
         obj->pos.z = 0;
     }
 
     sprite_set_action(obj, CHUCK_GUY_WALKS, SAME_SPRITE, 0);
-
     obj->targetX = obj->target->part->homeX + 64 * ONE_PIXEL;
     obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->pos.z;
@@ -87,7 +87,6 @@ static void chuck_guy_hop_down(Actor *obj)
     obj->motionSpeed = 0x199;
     obj->motionStart = 0;
     start_motion(obj);
-
     obj->timer = 0;
     obj->state = chuck_guy_arrive;
 
@@ -107,6 +106,7 @@ static void chuck_guy_ram_run(Actor *obj)
     }
 
     obj->pos.x -= obj->work[CHARGE_SPEED];
+
     if (obj->pos.x / ONE_PIXEL <= -48)
     {
         contact_list_remove(obj);
@@ -127,6 +127,7 @@ static void chuck_guy_ram_return(Actor *obj)
     }
 
     obj->pos.x -= obj->work[CHARGE_SPEED];
+
     if (obj->pos.x <= obj->part->homeX)
     {
         sound_stop_song(SE_ENEMY_ROLL);
@@ -229,6 +230,7 @@ static void chuck_guy_stab_run(Actor *obj)
     s32 stopX;
 
     obj->pos.x -= obj->work[CHARGE_SPEED];
+
     stopX = obj->target->part->homeX + 22 * ONE_PIXEL;
     if (stopX >= obj->pos.x)
     {
@@ -236,7 +238,6 @@ static void chuck_guy_stab_run(Actor *obj)
         sprite_set_action(obj, CHUCK_GUY_STABS, SAME_SPRITE, 0);
         gEffectFollower = actor_spawn_hitbox(obj, HITBOX_CHUCK_GUY_SPEAR);
         play_sound(SE_SWING, -1);
-
         obj->state = chuck_guy_stab_end;
     }
 }

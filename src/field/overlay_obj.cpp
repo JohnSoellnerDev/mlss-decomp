@@ -20,6 +20,7 @@ OverlayObj::OverlayObj(u32 def, u32 index) : FieldObj(def, index)
     stoppedByObjs = 0;
     solidToObjs = 0;
     stoppedByTiles = 0;
+
     autoPriority = 0;
     followsFloor = 0;
     shadowKind = SHADOW_NONE;

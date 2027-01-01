@@ -130,7 +130,6 @@ static void limbo_bro_light_limbo_on(Actor *obj)
         path_set_end(obj, part->homeX / ONE_PIXEL + 34, part->homeY / ONE_PIXEL, part->homeZ / ONE_PIXEL,
                      0x100);
         limbo_bro_start_limbo(obj);
-
         obj->state = limbo_bro_light_arrive;
     }
 }
@@ -147,22 +146,21 @@ static void limbo_bro_light_appear(Actor *obj)
 
         sprite_set_action(obj, LIMBO_BRO_LOWERS_TORCH, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         target = obj->target;
         partKind = obj->part->id;
         fireSprite = FX_SPRITE_PURPLE_FIREBALL;
 
         if (partKind == ENEMY_LIMBO_BRO)
             fireSprite -= FX_SPRITE_PURPLE_FIREBALL - FX_SPRITE_FIREBALL_2;
+
         child = actor_spawn(obj->part, fireSprite, target->pos.x / ONE_PIXEL, target->pos.y / ONE_PIXEL, 0,
                             obj->sprite->flipX, 1);
         obj->child = child;
+
         sprite_set_action(child, LIMBO_FIRE_COMES_UP, SAME_SPRITE, 0);
         child->sprite->endMode = ANIM_HOLD_LAST;
-
         child->noShadow = 1;
         child->drawDepth = target->drawDepth - 1;
-
         obj->state = limbo_bro_light_ignite;
     }
 }
@@ -174,6 +172,7 @@ static void limbo_bro_light_burn(Actor *obj)
 
     if (!target->hurt && target->pos.z == 0)
         enemy_attack_hit(obj, target, FACE_UNKNOWN);
+
     if (!path_advance(obj))
     {
         Actor *child = obj->child;
@@ -195,7 +194,6 @@ static void limbo_bro_light_burn(Actor *obj)
         path_set_end(obj, part->homeX / ONE_PIXEL, part->homeY / ONE_PIXEL, part->homeZ / ONE_PIXEL, 0x100);
         path_set_speed(obj, 0x300);
         play_sound(SE_ENEMY_WALK, -1);
-
         obj->state = limbo_bro_light_end;
     }
 }
@@ -212,7 +210,6 @@ static void limbo_bro_light_prepare(Actor *obj)
 {
     sprite_set_action(obj, LIMBO_BRO_SWINGS_TORCH, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
-
     obj->state = limbo_bro_light_approach;
 }
 
@@ -227,7 +224,6 @@ static void limbo_bro_light_approach(Actor *obj)
         path_set_speed(obj, 0x280);
         sprite_set_action(obj, LIMBO_BRO_WALKS, SAME_SPRITE, 0);
         play_sound(SE_ENEMY_WALK, -1);
-
         obj->state = limbo_bro_light_bend;
     }
 }
@@ -238,7 +234,6 @@ static void limbo_bro_light_bend(Actor *obj)
     {
         sprite_set_action(obj, LIMBO_BRO_BENDS_BACK, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         sound_stop_song(SE_ENEMY_WALK);
         obj->state = limbo_bro_light_limbo;
     }
@@ -281,7 +276,6 @@ static void limbo_bro_ram_limbo_on(Actor *obj)
         path_set_end(obj, ownerPart->homeX / ONE_PIXEL + 34, ownerPart->homeY / ONE_PIXEL,
                      ownerPart->homeZ / ONE_PIXEL, 0x100);
         limbo_bro_start_limbo(obj);
-
         obj->state = limbo_bro_ram_arrive;
     }
 }
@@ -293,7 +287,6 @@ static void limbo_bro_ram_dash(Actor *obj)
         ActorPart *part = obj->target->part;
 
         path_set_end(obj, -32, part->homeY / ONE_PIXEL, part->homeZ / ONE_PIXEL, 0x100);
-
         path_set_speed(obj, 0x300);
         sprite_set_action(obj, LIMBO_BRO_FLIES, SAME_SPRITE, 0);
         obj->drawDepth = obj->target->drawDepth - 1;
@@ -314,17 +307,15 @@ static void limbo_bro_ram_come_back(Actor *obj)
 
         contact_list_remove(obj);
         sound_stop_song(SE_ENEMY_FIRE);
-
         part = obj->part;
+
         obj->baseX = obj->pos.x = 256 * ONE_PIXEL;
         obj->baseY = obj->pos.y = part->homeY;
         obj->baseZ = obj->pos.z = part->homeZ;
-
         path_set_end(obj, part->homeX / ONE_PIXEL, part->homeY / ONE_PIXEL, part->homeZ / ONE_PIXEL, 0x100);
         path_set_speed(obj, 0x200);
         sprite_set_action(obj, LIMBO_BRO_LIMBOS, SAME_SPRITE, 0);
         obj->sprite->animSpeed = obj->work[LIMBO_ANIM_SPEED];
-
         obj->state = limbo_bro_ram_straighten;
     }
 }
@@ -343,7 +334,6 @@ static void limbo_bro_light_fall(Actor *obj)
     {
         sprite_set_action(obj, LIMBO_BRO_FALLS_ON_HIS_BACK, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         sound_stop_song(SE_LIMBO);
         effect_spawn_at(EFFECT_LIMBO_BRO_FALL, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
@@ -367,7 +357,6 @@ static void limbo_bro_light_get_up(Actor *obj)
     {
         sprite_set_action(obj, LIMBO_BRO_GETS_UP, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->state = limbo_bro_light_limbo_on;
     }
 }
@@ -378,7 +367,6 @@ static void limbo_bro_light_arrive(Actor *obj)
     {
         sprite_set_action(obj, LIMBO_BRO_RAISES_TORCH, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         sound_stop_song(SE_LIMBO);
         obj->state = limbo_bro_light_reach_up;
     }
@@ -403,7 +391,6 @@ static void limbo_bro_light_pull(Actor *obj)
     {
         sprite_set_action(obj, LIMBO_BRO_HOLDS_TORCH, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->state = limbo_bro_light_appear;
     }
 }
@@ -412,7 +399,6 @@ static void limbo_bro_ram_prepare(Actor *obj)
 {
     sprite_set_action(obj, LIMBO_BRO_SWINGS_TORCH, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
-
     obj->state = limbo_bro_ram_approach;
 }
 
@@ -427,7 +413,6 @@ static void limbo_bro_ram_approach(Actor *obj)
         path_set_speed(obj, 0x280);
         sprite_set_action(obj, LIMBO_BRO_WALKS, SAME_SPRITE, 0);
         play_sound(SE_ENEMY_WALK, -1);
-
         obj->state = limbo_bro_ram_bend;
     }
 }
@@ -438,7 +423,6 @@ static void limbo_bro_ram_bend(Actor *obj)
     {
         sprite_set_action(obj, LIMBO_BRO_BENDS_BACK, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         sound_stop_song(SE_ENEMY_WALK);
         obj->state = limbo_bro_ram_limbo;
     }
@@ -471,7 +455,6 @@ static void limbo_bro_ram_fall(Actor *obj)
     {
         sprite_set_action(obj, LIMBO_BRO_FALLS_ON_HIS_BACK, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         sound_stop_song(SE_LIMBO);
         effect_spawn_at(EFFECT_LIMBO_BRO_FALL, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
@@ -495,7 +478,6 @@ static void limbo_bro_ram_get_up(Actor *obj)
     {
         sprite_set_action(obj, LIMBO_BRO_GETS_UP, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->state = limbo_bro_ram_limbo_on;
     }
 }
@@ -520,7 +502,6 @@ static void limbo_bro_ram_wind_up(Actor *obj)
     {
         sprite_set_action(obj, LIMBO_BRO_LUNGES, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->state = limbo_bro_ram_dash;
     }
 }
@@ -531,7 +512,6 @@ static void limbo_bro_ram_straighten(Actor *obj)
     {
         sprite_set_action(obj, LIMBO_BRO_STRAIGHTENS_UP, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-
         obj->state = limbo_bro_ram_end;
     }
 }
@@ -556,7 +536,6 @@ static s32 limbo_bro_ram_on_hammer(Actor *obj, Actor *partner, s32 face)
     path_set_speed(obj, 0x300);
     sprite_set_action(obj, LIMBO_BRO_IS_HIT, SAME_SPRITE, 0);
     obj->motionLeft = 0;
-
     return CONTACT_PARRIED;
 }
 

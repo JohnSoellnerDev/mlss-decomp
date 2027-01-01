@@ -161,10 +161,10 @@ Credits::Credits(u8 prio, const char *tag) : Task(prio, tag)
     printer = new (0, "BBWI", 1) TextPrinter;
     textBuf = new (0, "BWCW", 1) u8[4 * CREDITS_TEXT_ROW + 31];
     textTiles = (u8 *)(((u32)textBuf + 31) & ~31);
-
     tilemap = new (1, "BWSW", 1) u16[BG_MAP_SIZE / sizeof(u16)];
     p = tilemap;
     tile = TILEMAP_PALETTE(15);
+
     for (row = 32; row != 0; row--)
     {
         for (col = 30; col != 0; col--)
@@ -175,7 +175,6 @@ Credits::Credits(u8 prio, const char *tag) : Task(prio, tag)
 
     MEM_COPY(tilemap, BG_MAP(31), BG_MAP_SIZE);
     delete[] tilemap;
-
     gMemFill(0, BG_TILES(2, 0), 960 * TILE_SIZE_4BPP);
     sprites_init(0, 0, 0, 128);
     gUnpackTask = NULL;
@@ -203,7 +202,6 @@ Credits::Credits(u8 prio, const char *tag) : Task(prio, tag)
     }
 
     sprite_load_tiles(9, gCreditsTitleSprites[gSys.lang], -1, 1);
-
     for (g = 1; g < 19; g++)
         sprite_load_tiles(9, gCreditsTileSprites[g], -1, 1);
 
@@ -230,13 +228,13 @@ Credits::Credits(u8 prio, const char *tag) : Task(prio, tag)
         sprites[i]->depth = gCreditsSprites[i * CREDITS_DEF_SIZE + CREDITS_DEF_DEPTH];
         sprites[i]->x = gCreditsSpriteStarts[i * 2];
         sprites[i]->y = gCreditsSpriteStarts[i * 2 + 1];
+
         spriteX[i] = gCreditsSpriteStarts[i * 2] * ONE_PIXEL;
         spriteY[i] = gCreditsSpriteStarts[i * 2 + 1] * ONE_PIXEL;
         spriteAction[i] = 0;
     }
 
     gUnpackTask = unpack_queue_run;
-
     drawTask = new (0, "EDDR", 0) CreditsDrawTask(8, "EDDR");
     drawTask->parent = this;
 
@@ -255,6 +253,7 @@ Credits::Credits(u8 prio, const char *tag) : Task(prio, tag)
     secondFlight = 0;
     trailPaletteLoaded = 0;
     nextSpark = 0;
+
     picture = MAP_OF_THE_CREDITS;
     pictureCount = 0;
     blend = CREDITS_NO_BLEND;
@@ -270,7 +269,6 @@ Credits::Credits(u8 prio, const char *tag) : Task(prio, tag)
     fadeLeft[0] = 0;
     fadeFrames[1] = 0;
     fadeFrames[0] = 0;
-
     REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(31);
 }
 
@@ -371,10 +369,10 @@ void Credits::run()
             fadeLeft[j]--;
             slot = fadeRow[j];
             src = fadeTo[j];
-
             cur = fadeFrom[j];
             steps = fadeLeft[j];
             len = fadeFrames[j];
+
             for (k = 0; k < 16; k++, src++, cur++)
             {
                 u32 fromR = RED(*cur);
@@ -382,11 +380,11 @@ void Credits::run()
                 u32 fromB = BLUE(*cur);
                 u32 toR = RED(*src);
                 u32 toG = GREEN(*src);
+
                 u32 toB = BLUE(*src);
                 u32 r = toR - DIV((toR - fromR) * steps, len);
                 u32 g = toG - DIV((toG - fromG) * steps, len);
                 u32 b = toB - DIV((toB - fromB) * steps, len);
-
                 BG_PALETTE(slot)[k] = RGB(r, g, b);
             }
 
@@ -413,7 +411,6 @@ void Credits::run()
 
             gBgRequestPtr->effect = BLEND_NONE;
             gBgRequestPtr->win0On = 1;
-
             gBgRequestPtr->win0Right = SCREEN_WIDTH;
             gBgRequestPtr->win0Left = 0;
             gBgRequestPtr->win0Bottom = 80;
@@ -428,7 +425,6 @@ void Credits::run()
             gBgRequestPtr->in0Eff = 0;
 
             gBgRequestPtr->win1On = 1;
-
             gBgRequestPtr->win1Right = SCREEN_WIDTH;
             gBgRequestPtr->win1Left = 0;
             gBgRequestPtr->win1Bottom = SCREEN_HEIGHT;
@@ -451,9 +447,9 @@ void Credits::run()
             fader->resume();
             REG_BUF_DISPCNT |=
                 DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_OBJ_ON;
-
             state = CREDITS_RUNNING;
         }
+
         break;
 
     case CREDITS_RUNNING:
@@ -497,6 +493,7 @@ void Credits::run()
                             spriteY[idx] = gCreditsFlight2[0][1] * ONE_PIXEL;
                             fader->anim_resume(0);
                         }
+
                         break;
 
                     case CREDITS_SUN_IN_SEA:
@@ -505,18 +502,17 @@ void Credits::run()
                         gBgRequestPtr->effect = BLEND_ALPHA;
                         gBgRequestPtr->eva = 6;
                         gBgRequestPtr->evb = 11;
+
                         sprites[idx]->objMode = OBJ_MODE_BLEND;
                         break;
 
                     case CREDITS_THE_END:
-
                         gBgRequestPtr->aBg0 = 0;
                         gBgRequestPtr->aBg1 = 0;
                         gBgRequestPtr->aBg2 = 0;
                         gBgRequestPtr->aBg3 = 0;
                         gBgRequestPtr->aObj = 0;
                         gBgRequestPtr->aBd = 0;
-
                         gBgRequestPtr->effect = BLEND_ALPHA;
 
                         gBgRequestPtr->bBg0 = 1;
@@ -525,7 +521,6 @@ void Credits::run()
                         gBgRequestPtr->bBg3 = 1;
                         gBgRequestPtr->bObj = 0;
                         gBgRequestPtr->bBd = 0;
-
                         gBgRequestPtr->eva = 0;
                         gBgRequestPtr->evb = 16;
 
@@ -542,9 +537,11 @@ void Credits::run()
                         gBgRequestPtr->effect = BLEND_ALPHA;
                         gBgRequestPtr->eva = 12;
                         gBgRequestPtr->evb = 10;
+
                         sprites[idx]->objMode = OBJ_MODE_BLEND;
                         break;
                     }
+
                     break;
                 }
 
@@ -579,20 +576,17 @@ void Credits::run()
                     gBgRequestPtr->aBg3 = 1;
                     gBgRequestPtr->aObj = 1;
                     gBgRequestPtr->aBd = 1;
-
                     gBgRequestPtr->effect = BLEND_DARKEN;
                     gBgRequestPtr->evy = 0;
                     break;
 
                 case CREDITS_NEXT_PICTURE:
-
                     gBgRequestPtr->aBg0 = 0;
                     gBgRequestPtr->aBg1 = 1;
                     gBgRequestPtr->aBg2 = 0;
                     gBgRequestPtr->aBg3 = 0;
                     gBgRequestPtr->aObj = 0;
                     gBgRequestPtr->aBd = 0;
-
                     gBgRequestPtr->effect = BLEND_ALPHA;
 
                     gBgRequestPtr->bBg0 = 0;
@@ -697,12 +691,11 @@ void Credits::run()
                         break;
 
                     case CREDITS_BG_LAST_TEXT:
-
                         MEM_COPY(gSys.gbPlayer == 0 ? gCreditsEndPalette : gCreditsEndPaletteBright,
                                  BG_PALETTE(1), PALETTE_SIZE);
                         gSys.bgPalDirty |= 2;
-                        gBgRequestPtr->win0On = 1;
 
+                        gBgRequestPtr->win0On = 1;
                         gBgRequestPtr->win0Right = SCREEN_WIDTH;
                         gBgRequestPtr->win0Left = 0;
                         gBgRequestPtr->win0Bottom = SCREEN_HEIGHT;
@@ -722,7 +715,6 @@ void Credits::run()
                         gBgRequestPtr->outBg3 = 1;
                         gBgRequestPtr->outObj = 1;
                         gBgRequestPtr->outEff = 0;
-
                         break;
                     }
 
@@ -780,11 +772,13 @@ void Credits::run()
                             fadeTo[k] = (gSys.gbPlayer == 1 && gSpritePalettes[bank] != NULL)
                                             ? gSpritePalettesBright[bank][n]
                                             : gSpritePalettes[bank][n];
+
                             fadeLeft[k] = fadeFrames[k] = cue[CUE_C];
                             MEM_COPY(OBJ_PALETTE(bit), fadeFrom[k], PALETTE_SIZE);
                             break;
                         }
                     }
+
                     break;
 
                 case CREDITS_FADE_ROW:
@@ -800,6 +794,7 @@ void Credits::run()
                             break;
                         }
                     }
+
                     break;
 
                 case CREDITS_WAIT_FOR_KEY:
@@ -830,6 +825,7 @@ void Credits::run()
                         gBgRequestPtr->bg3Prio = cue[CUE_B];
                         break;
                     }
+
                     break;
 
                 case CREDITS_SPRITE_ANIM:
@@ -858,10 +854,10 @@ void Credits::run()
 
             tick++;
         }
+
         break;
 
     case CREDITS_WAITING:
-
         if (gSys.keys[0].pressed & (A_BUTTON | B_BUTTON | START_BUTTON))
         {
             blend = CREDITS_BLEND_END;
@@ -873,12 +869,12 @@ void Credits::run()
             gBgRequestPtr->aBg3 = 1;
             gBgRequestPtr->aObj = 1;
             gBgRequestPtr->aBd = 1;
-
             gBgRequestPtr->effect = BLEND_LIGHTEN;
             gBgRequestPtr->evy = 0;
 
             state = CREDITS_LEAVING;
         }
+
         break;
     }
 
@@ -921,7 +917,6 @@ void Credits::run()
                     gBgRequestPtr->aBg3 = 0;
                     gBgRequestPtr->aObj = 0;
                     gBgRequestPtr->aBd = 0;
-
                     gBgRequestPtr->effect = BLEND_ALPHA;
 
                     gBgRequestPtr->bBg0 = 0;
@@ -956,6 +951,7 @@ void Credits::run()
                             printer->text += 3;
                         }
                     } while (text_print_char(printer) != 0);
+
                     textLine++;
                     rows++;
                     line += 7;
@@ -1027,6 +1023,7 @@ void Credits::run()
             if (windowFollowsX && spriteX[CREDITS_STAR] >= 0)
             {
                 gBgRequestPtr->win0Left = spriteX[CREDITS_STAR] >> 8;
+
                 if (gBgRequestPtr->win0Left > 229)
                 {
                     gBgRequestPtr->win0Left = SCREEN_WIDTH;
@@ -1041,6 +1038,7 @@ void Credits::run()
                     if (spriteY[CREDITS_STAR] <= 92 * ONE_PIXEL)
                     {
                         gBgRequestPtr->win0Bottom = spriteY[CREDITS_STAR] / ONE_PIXEL - 12;
+
                         if (gBgRequestPtr->win0Bottom <= 16)
                         {
                             gBgRequestPtr->win0Bottom = 16;
@@ -1053,6 +1051,7 @@ void Credits::run()
                 else if (spriteY[CREDITS_STAR] >= 12 * ONE_PIXEL)
                 {
                     gBgRequestPtr->win0Bottom = spriteY[CREDITS_STAR] / ONE_PIXEL - 12;
+
                     if (gBgRequestPtr->win0Bottom >= 80)
                     {
                         gBgRequestPtr->win0Bottom = 80;
@@ -1076,11 +1075,11 @@ void Credits::run()
                     sparks[nextSpark].x = gx;
                     sparks[nextSpark].y = gy;
                     sparks[nextSpark].frames = CREDITS_SPARK_FRAMES;
-
                     if (++nextSpark >= CREDITS_SPARKS)
                         nextSpark = 0;
                 }
             }
+
             break;
         }
 
@@ -1094,11 +1093,13 @@ void Credits::run()
             case FLYER_STOPS_ACTING:
                 if (sprites[i]->anim == 3 && sprites[i]->animDone)
                     sprite_set_anim(sprites[i], 0, 0, NULL, 0);
+
                 break;
 
             case FLYER_ACTS:
                 if (sprites[i]->anim == 0)
                     sprite_set_anim(sprites[i], 3, 0, NULL, 0);
+
                 break;
 
             case FLYER_LEFT_DOWN:
@@ -1128,13 +1129,17 @@ void Credits::run()
                 case 4:
                     if (!gCreditsBands->on)
                         spriteX[i] -= 0x80;
+
                     spriteY[i] += 0x40;
                     if (spriteY[i] >= 120 * ONE_PIXEL)
                         sprite_turn_off(sprites[i]);
+
                     break;
                 }
+
                 break;
             }
+
             break;
 
         case CREDITS_BOWSER:
@@ -1147,11 +1152,13 @@ void Credits::run()
             case FLYER_STOPS_ACTING:
                 if (sprites[i]->anim == 3 && sprites[i]->animDone)
                     sprite_set_anim(sprites[i], 0, 0, NULL, 0);
+
                 break;
 
             case FLYER_ACTS:
                 if (sprites[i]->anim == 0)
                     sprite_set_anim(sprites[i], 3, 0, NULL, 0);
+
                 break;
 
             case FLYER_LEFT_DOWN:
@@ -1178,25 +1185,31 @@ void Credits::run()
                 case 4:
                     if (sprites[i]->animDone)
                         sprite_set_anim(sprites[i], 5, 0, NULL, 0);
+
                     break;
 
                 case 5:
                     spriteY[i] += ONE_PIXEL;
+
                     if (spriteY[i] >= 120 * ONE_PIXEL)
                     {
                         sprite_set_anim(sprites[i], 6, 0, NULL, 0);
                         sprites[i]->endMode = ANIM_VANISH;
                     }
+
                     break;
 
                 case 6:
                     spriteX[i] += 0x80;
                     if (spriteX[i] >= 248 * ONE_PIXEL)
                         sprite_turn_off(sprites[i]);
+
                     break;
                 }
+
                 break;
             }
+
             break;
 
         case CREDITS_CASTLE:
@@ -1218,6 +1231,7 @@ void Credits::run()
         case CREDITS_CLOUDS_TOP:
             if (spriteY[i] < 24 * ONE_PIXEL)
                 spriteY[i] += 0x40;
+
             dy = -scrollY;
             break;
 
@@ -1225,6 +1239,7 @@ void Credits::run()
         case CREDITS_CLOUDS_LEFT2:
             if (spriteX[i] < 8 * ONE_PIXEL)
                 spriteX[i] += 0x40;
+
             dy = -scrollY;
             break;
 
@@ -1232,6 +1247,7 @@ void Credits::run()
         case CREDITS_CLOUDS_RIGHT2:
             if (spriteX[i] > 232 * ONE_PIXEL)
                 spriteX[i] -= 0x40;
+
             dy = -scrollY;
             break;
 
@@ -1239,6 +1255,7 @@ void Credits::run()
             spriteX[i] += 0x80;
             if (spriteAction[i] == TOAD_FASTER)
                 spriteX[i] += ONE_PIXEL;
+
             break;
 
         case CREDITS_TOADS:
@@ -1277,6 +1294,7 @@ void Credits::run()
                 {
                     spriteX[i] += 0x80;
                 }
+
                 break;
 
             case BOO_VANISHES:
@@ -1287,7 +1305,6 @@ void Credits::run()
                 else if (sprites[i]->anim == 3 && sprites[i]->animDone)
                 {
                     sprite_set_anim(sprites[i], 4, 0, NULL, 0);
-
                     sprites[i]->objMode = OBJ_MODE_BLEND;
 
                     gBgRequestPtr->aBg0 = 0;
@@ -1296,7 +1313,6 @@ void Credits::run()
                     gBgRequestPtr->aBg3 = 0;
                     gBgRequestPtr->aObj = 0;
                     gBgRequestPtr->aBd = 0;
-
                     gBgRequestPtr->effect = BLEND_ALPHA;
 
                     gBgRequestPtr->bBg0 = 1;
@@ -1311,8 +1327,10 @@ void Credits::run()
                     blend = CREDITS_BLEND_SPRITE_OUT;
                     blendLeft = blendFrames = 60;
                 }
+
                 break;
             }
+
             break;
 
         case CREDITS_YOSHI_FIRST ... CREDITS_YOSHI_LAST:
@@ -1365,6 +1383,7 @@ void Credits::run()
                 else if ((s->anim == 1 || s->anim == 4) && s->animDone)
                     sprite_set_anim(s, s->anim + 1, 0, NULL, 0);
             }
+
             break;
 
         case CREDITS_SURFER1:
@@ -1390,6 +1409,7 @@ void Credits::run()
                 else if (phase == 1)
                 {
                     spriteY[i] += 0x40;
+
                     if (s->animDone)
                     {
                         sprite_set_anim(s, s->anim + 1, 0, NULL, 0);
@@ -1400,9 +1420,11 @@ void Credits::run()
                 {
                     spriteX[i] += ONE_PIXEL;
                 }
+
                 break;
             }
             }
+
             break;
 
         case CREDITS_BIRD:
@@ -1417,12 +1439,15 @@ void Credits::run()
 
             case BIRD_TURNS_BACK:
                 spriteX[i] += 0x80;
+
                 if (sprites[i]->anim == 0)
                     sprite_set_anim(sprites[i], 1, 0, NULL, 0);
                 else if (sprites[i]->anim == 1 && sprites[i]->animDone)
                     sprite_set_anim(sprites[i], 2, 0, NULL, 0);
+
                 break;
             }
+
             break;
 
         case CREDITS_PEASLEY:
@@ -1437,6 +1462,7 @@ void Credits::run()
                     sprite_set_anim(sprites[i], 1, 0, NULL, 0);
                 if (sprites[i]->anim == 1 && sprites[i]->animDone)
                     sprite_set_anim(sprites[i], 2, 0, NULL, 0);
+
                 break;
 
             case PEASLEY_POSE_ENDS:
@@ -1444,14 +1470,17 @@ void Credits::run()
                     sprite_set_anim(sprites[i], 3, 0, NULL, 0);
                 if (sprites[i]->anim == 3 && sprites[i]->animDone)
                     sprite_set_anim(sprites[i], 0, 0, NULL, 0);
+
                 break;
 
             case PEASLEY_LEAVES:
                 spriteX[i] += 0x80;
                 if (sprites[i]->anim == 0)
                     sprite_set_anim(sprites[i], 4, 0, NULL, 0);
+
                 break;
             }
+
             break;
         }
 
@@ -1474,8 +1503,8 @@ void CreditsDrawTask::run()
     oamPos = gSys.oamCur;
     spark = credits->sparks;
     list = &gObjLists;
-
     sprite = list->oamCur;
+
     for (i = 0; i < CREDITS_SPARKS; i++, spark++)
     {
         if (spark->frames != 0)
@@ -1493,7 +1522,6 @@ void CreditsDrawTask::run()
     list->oamCur = sprite;
     gSortOamNodes(gObjLists.oamNodes, gObjLists.oamNodes + (OAM_NODE_COUNT - 1));
     oamPos = gWriteOamNodes(gObjLists.oamNodes, oamPos);
-
     gSys.oamCur = oamPos;
 }
 
@@ -1536,13 +1564,14 @@ static void credits_vblank_irq(void)
 
     scanline = 0;
     row = gCreditsBands->lines[0];
+
     for (band = 0; band < 4; band++)
     {
         bandScroll = gCreditsBands->scroll[band] / 256;
         bg1Hofs = !gCreditsBands->onBg1 ? REG_BUF_BG1HOFS : bandScroll;
         bg2Hofs = !gCreditsBands->onBg2 ? REG_BUF_BG2HOFS : bandScroll;
-        bandEnd = gCreditsBandEnds[band] - gCreditsBands->top;
 
+        bandEnd = gCreditsBandEnds[band] - gCreditsBands->top;
         for (; scanline <= bandEnd; scanline++, row += 4)
         {
             row[0] = bg1Hofs;

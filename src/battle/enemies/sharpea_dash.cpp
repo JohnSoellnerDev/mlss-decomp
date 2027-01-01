@@ -31,7 +31,6 @@ static void sharpea_dash_hopping(Actor *obj)
     obj->dx = obj->dx * 260 / 256;
     obj->dy = obj->dy * 260 / 256;
     obj->dh += obj->dhStep;
-
     obj->pos.x = obj->baseX + obj->dx;
     obj->pos.y = obj->baseY + obj->dy;
     obj->pos.z = obj->baseZ + obj->dh;
@@ -39,7 +38,6 @@ static void sharpea_dash_hopping(Actor *obj)
     if (obj->pos.z <= obj->part->homeZ)
     {
         obj->pos.z = obj->part->homeZ;
-
         obj->timer = obj->work[ARG_DELAY];
         actor_play_timed(obj, SHARPEA_HOPS, 0);
         obj->savedState = sharpea_dash_run;
@@ -61,9 +59,7 @@ static void sharpea_dash_run(Actor *obj)
 
     sprite_set_action(obj, SHARPEA_CHARGES, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_LOOP;
-
     obj->timer = 16;
-
     obj->state = sharpea_dash_back_off;
 }
 
@@ -77,14 +73,11 @@ static void sharpea_dash_back_off(Actor *obj)
         obj->targetX = obj->baseX + 40 * ONE_PIXEL;
         obj->targetY = obj->baseY;
         obj->targetZ = obj->baseZ;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x400;
         obj->motionStart = 0;
         start_motion(obj);
-
         sprite_set_action(obj, SHARPEA_BACKS_OFF, SAME_SPRITE, 0);
-
         obj->state = sharpea_dash_stop;
     }
 }
@@ -99,11 +92,9 @@ u32 sharpea_dash(Actor *obj)
 static void sharpea_dash_approach(Actor *obj)
 {
     play_sound(SE_ENEMY_RUN, -1);
-
     obj->targetX = obj->target->part->homeX + 40 * ONE_PIXEL;
     obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->target->part->homeZ;
-
     obj->arrived = 1;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
@@ -121,10 +112,10 @@ static void sharpea_dash_hop(Actor *obj)
         play_sound(SE_HOP, -1);
         obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, 20 * ONE_PIXEL, 0x4CC, 260, NULL);
         sprite_set_action(obj, SHARPEA_HOPS, SAME_SPRITE, 0);
+
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = sharpea_dash_touch;
         obj->handlers[CONTACT_HAMMER] = sharpea_dash_hit_by_hammer;
-
         obj->state = sharpea_dash_hopping;
     }
 }

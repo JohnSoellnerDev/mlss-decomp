@@ -87,8 +87,8 @@ static void gunner_guy_call_helper(Actor *obj)
         helper = actor_spawn(obj->part, SPRITE_GUNNER_GUY_HELPER, 256, obj->baseY / ONE_PIXEL + 2,
                              obj->baseZ / ONE_PIXEL + 2, obj->sprite->flipX, 1);
         obj->child = helper;
-        helper->noShadow = 1;
 
+        helper->noShadow = 1;
         helper->hitOnce = obj->hitOnce;
         helper->skipHurt = obj->skipHurt;
         helper->onEnd = actor_end_attack;
@@ -124,7 +124,6 @@ static void gunner_guy_wait_helper(Actor *obj)
         obj->child->pos.x = 256 * ONE_PIXEL;
         obj->dx = obj->baseX / ONE_PIXEL;
         obj->dy = obj->baseY / ONE_PIXEL;
-
         obj->targetX = obj->target->part->homeX + ((mt19937_next() % 48) + 48) * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
@@ -197,8 +196,8 @@ static void gunner_guy_fire(Actor *obj)
                 actor_spawn(obj->part, SPRITE_GUNNER_GUY_BULLET, obj->baseX / ONE_PIXEL - 23,
                             obj->baseY / ONE_PIXEL + 1, obj->baseZ / ONE_PIXEL + 16, obj->sprite->flipX, 1);
             obj->child->child = shot;
-            shot->shadow = 1;
 
+            shot->shadow = 1;
             shot->hitOnce = obj->hitOnce;
             shot->skipHurt = obj->skipHurt;
             shot->onEnd = actor_end_attack;
@@ -220,8 +219,8 @@ static void gunner_guy_fire(Actor *obj)
                 actor_spawn(obj->part, SPRITE_GUNNER_GUY_BALL, obj->baseX / ONE_PIXEL - 23,
                             obj->baseY / ONE_PIXEL + 1, obj->baseZ / ONE_PIXEL + 16, obj->sprite->flipX, 1);
             obj->child->child = shot;
-            shot->shadow = 1;
 
+            shot->shadow = 1;
             shot->hitOnce = obj->hitOnce;
             shot->skipHurt = obj->skipHurt;
             shot->onEnd = actor_end_attack;
@@ -329,7 +328,6 @@ static void gunner_guy_go_home(Actor *obj)
     {
         sprite_set_action(obj, GUNNER_GUY_IS_PUSHED_HOME, SAME_SPRITE, 0);
         obj->child->pos.x = 256 * ONE_PIXEL;
-
         obj->targetX = obj->dx * ONE_PIXEL;
         obj->targetY = obj->dy * ONE_PIXEL;
         obj->targetZ = obj->baseZ;
@@ -338,7 +336,6 @@ static void gunner_guy_go_home(Actor *obj)
         obj->motionSpeed = 0x166;
         obj->motionStart = 0;
         start_motion(obj);
-
         obj->state = gunner_guy_end;
     }
 }
@@ -387,6 +384,7 @@ static void cannon_ball_fly(Actor *obj)
     if (obj->pos.z > 8 * ONE_PIXEL)
     {
         obj->pos.z -= ONE_PIXEL;
+
         if (obj->pos.z <= 8 * ONE_PIXEL)
         {
             obj->pos.z = 8 * ONE_PIXEL;

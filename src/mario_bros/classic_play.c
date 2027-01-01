@@ -57,6 +57,7 @@ void mb_draw_bonus_time(void)
         m4a_song_start(SONG_TIME_TICK);
 
     digits[0] = BONUS_TIME_DIGIT;
+
     while (time >= 10 * 60)
     {
         digits[0]++;
@@ -64,6 +65,7 @@ void mb_draw_bonus_time(void)
     }
 
     digits[1] = BONUS_TIME_DIGIT;
+
     while (time >= 60)
     {
         digits[1]++;
@@ -81,6 +83,7 @@ void mb_draw_bonus_time(void)
         gMb.bgPalette[0x68] = gBonusTimeColors[color][0];
         gMb.bgPalette[0x69] = gBonusTimeColors[color][1];
         gMb.bgPalette[0x6A] = gBonusTimeColors[color][2];
+
         color++;
         if (color > 2)
             color = 0;
@@ -142,9 +145,9 @@ void mb_classic_load(void)
     field = &gMb.scene->field;
     cells = field->cells;
     map = FIELD_MAP;
-
     place = 0;
     block = 0;
+
     layout = gSceneLayouts[gMb.game->sceneNumber];
     while (*layout != LAYOUT_END)
     {
@@ -166,8 +169,8 @@ void mb_classic_load(void)
                 !(gMb.game->sceneNumber == 0 || gMb.game->sceneNumber == 3 || gMb.game->sceneNumber == 8 ||
                   gMb.game->sceneNumber == 15 || gMb.game->sceneNumber == 22))
                 cell = cells[block + place];
-
             tile = gCellTiles[cell];
+
             count = *layout;
             for (i = 0; i < count; i++)
             {
@@ -184,6 +187,7 @@ void mb_classic_load(void)
     }
 
     mb_place_coins(scene->coins);
+
     switch (scene->style)
     {
     case FIELD_STYLE_PIPES:
@@ -205,6 +209,7 @@ void mb_classic_load(void)
     gMb.game->powShake = 0;
     gMb.palRequest = 0;
     gMb.game->timer = 0;
+
     gMb.game->redrawPanel = false;
     gMb.game->frozen = false;
     gMb.game->winners = 0;
@@ -254,6 +259,7 @@ void mb_classic_load(void)
             gMb.game->bonusTime = 15 * 60;
 
         frame = BONUS_TIME_FRAME;
+
         for (i = 0; i < 6; i++)
         {
             frame[i] = gBonusTimeFrameTop[i];
@@ -270,6 +276,7 @@ void mb_classic_load(void)
 
     mb_reset_scroll();
     player = gMb.players[localPlayer];
+
     gMb.scroll[0].y = 256;
     gMb.scroll[2].x = player->cameraX;
     gMb.scroll[1].x = player->cameraX;
@@ -295,7 +302,6 @@ void mb_classic_load(void)
             gMbLink.recvCount[i] = -1;
             gMbLink.joined[i] = false;
             gMbLink.complete[i] = false;
-
             if ((gMbFigureMask >> i) & 1)
                 REG_SIOMULTI(i) = LINK_WORD_SYNC;
         }
@@ -363,6 +369,7 @@ u8 mb_bonus_sign_step(void)
     sprite.hFlip = false;
     sprite.vFlip = false;
     sprite.palette = 10;
+
     sprite.priority = 0;
     sprite.objMode = 0;
     sprite.size = 3;
@@ -404,6 +411,7 @@ u8 mb_bonus_sign_step(void)
 
             if (x <= -BONUS_SIGN_START_X)
                 x = -BONUS_SIGN_START_X;
+
             title->signX = x;
             if (x <= -BONUS_SIGN_START_X)
                 title->signTimer = SIGN_GONE;
@@ -432,6 +440,7 @@ void mb_classic_title(void)
 
     if (gMb.game->playerMax != 0)
         mb_draw_local_player_sign();
+
     mb_draw_field();
 
     if (signShown || timer > 120)
@@ -505,6 +514,7 @@ void mb_draw_game_over(struct MbPlayer *player)
         sprite.hFlip = false;
         sprite.vFlip = false;
         sprite.palette = 15;
+
         sprite.priority = 0;
         sprite.objMode = 0;
         sprite.shape = OAM_SHAPE_WIDE;
@@ -583,6 +593,7 @@ void mb_draw_continue(struct MbPlayer *player)
         sprite.vFlip = false;
         sprite.priority = 0;
         sprite.objMode = 0;
+
         sprite.palette = 12;
         sprite.shape = OAM_SHAPE_WIDE;
         sprite.size = 2;
@@ -687,10 +698,12 @@ void mb_draw_continue(struct MbPlayer *player)
         sprite.x = 80;
         sprite.y = 68;
         sprite.tile = CONTINUE_BOX_TILE;
+
         gMb.game->drawSprite(&sprite);
         sprite.y = 100;
         sprite.tile = CONTINUE_BOX_TILE;
         gMb.game->drawSprite(&sprite);
+
         sprite.x = 112;
         sprite.y = 68;
         sprite.tile = CONTINUE_BOX_TILE;
@@ -704,6 +717,7 @@ void mb_draw_continue(struct MbPlayer *player)
         sprite.y = 68;
         sprite.tile = CONTINUE_BOX_TILE;
         gMb.game->drawSprite(&sprite);
+
         sprite.y = 100;
         sprite.tile = CONTINUE_BOX_TILE;
         gMb.game->drawSprite(&sprite);
@@ -775,6 +789,7 @@ void mb_classic_cleared(void)
         for (i = 0; i < PLAYER_COUNT; i++)
         {
             player = gMb.players[i];
+
             if (gMb.game->playersOver & gFigureMaskTable[i])
             {
                 mb_draw_game_over(player);
@@ -785,12 +800,14 @@ void mb_classic_cleared(void)
 
     timer++;
     gMb.game->timer = timer;
+
     if (timer >= duration)
     {
         gMb.game->timer = 0;
         gMb.bldcnt = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
         if (gMb.game->playerMax == 0)
             gMb.bldy = 0;
+
         gMb.phase = CLASSIC_NEXT_STAGE;
     }
 }

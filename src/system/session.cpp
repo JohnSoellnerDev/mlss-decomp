@@ -54,6 +54,7 @@ void session_restart(void)
     session_free();
     if (gTextCursor != NULL)
         text_system_close();
+
     session_alloc(0);
 }
 

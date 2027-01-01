@@ -49,12 +49,12 @@ AreaMapScreen::AreaMapScreen(u8 prio, const char *tag, u16 room) : Task(prio, ta
     REG_BUF_DISPCNT = 0;
     gSys.palMask = 0;
     this->room = room;
+
     mapLayout = MAP_OF_THE_WORLD;
     scrollX = 0;
     scrollY = 0;
     mapWidth = 0;
     mapHeight = 0;
-
     markerX = SCREEN_WIDTH / 2;
     markerY = SCREEN_HEIGHT / 2;
 
@@ -106,6 +106,7 @@ void AreaMapScreen::run()
 
         i = 0;
         points = gAreaMapArrowPos;
+
         for (; i < 4; i++)
         {
             arrows[i] = sprite_new(0, SPRITE_AREA_MAP_ARROW, 1, -1, -1, -1, -1);
@@ -118,8 +119,8 @@ void AreaMapScreen::run()
         sprite_set_anim(marker, 0, -1, NULL, 0);
         marker->prio0 = 2;
         spriteTask->resume();
-        map->get_layer_size(2, &mapWidth, &mapHeight);
 
+        map->get_layer_size(2, &mapWidth, &mapHeight);
         state = AREA_MAP_PLACE;
         break;
 
@@ -151,6 +152,7 @@ void AreaMapScreen::run()
     case AREA_MAP_FADE_IN:
         if (fader->fade_state() == PALETTE_FADE_NONE)
             state = AREA_MAP_SCROLL;
+
         break;
 
     case AREA_MAP_SCROLL:
@@ -177,7 +179,6 @@ void AreaMapScreen::run()
 
         parent->resume();
         delete this;
-
         break;
     }
 
@@ -236,6 +237,5 @@ void AreaMapSpriteTask::run()
     sprites_draw();
     gSortOamNodes(gObjLists.oamNodes, gObjLists.oamNodes + (OAM_NODE_COUNT - 1));
     oam = gWriteOamNodes(gObjLists.oamNodes, oam);
-
     gSys.oamCur = oam;
 }

@@ -66,6 +66,7 @@ void mb_player_turn_coins(struct MbPlayer *player)
             if (timer > 5)
             {
                 timer = 0;
+
                 frame++;
                 if (frame >= COIN_TURN_FRAMES)
                 {
@@ -260,6 +261,7 @@ void mb_player_move_x(struct MbPlayer *player)
                 }
             }
         }
+
         break;
 
     case CAMERA_TO_RIGHT:
@@ -269,6 +271,7 @@ void mb_player_move_x(struct MbPlayer *player)
             cameraX = CAMERA_X_MAX;
             turn = CAMERA_STAYS;
         }
+
         break;
 
     case CAMERA_TO_LEFT:
@@ -278,6 +281,7 @@ void mb_player_move_x(struct MbPlayer *player)
             cameraX = CAMERA_X_MIN;
             turn = CAMERA_STAYS;
         }
+
         break;
     }
 
@@ -327,6 +331,7 @@ void mb_player_move_y(struct MbPlayer *player)
         if (vy >= 0 && y > 0xD100)
         {
             cameraY += 6;
+
             wrapY += 6;
             if (wrapY >= 160)
             {
@@ -338,6 +343,7 @@ void mb_player_move_y(struct MbPlayer *player)
         else
         {
             cameraY -= 6;
+
             wrapY -= 6;
             if (wrapY & 0x8000)
             {
@@ -360,6 +366,7 @@ void mb_player_move_y(struct MbPlayer *player)
 
             if (cameraY & 0x8000)
                 cameraY = 0;
+
             player->look = LOOK_AHEAD;
         }
 
@@ -370,6 +377,7 @@ void mb_player_move_y(struct MbPlayer *player)
                 cameraY += 8;
             if (!(cameraY & 0x8000) && cameraY > cameraMax)
                 cameraY = cameraMax;
+
             player->look = LOOK_AHEAD;
         }
     }
@@ -549,6 +557,7 @@ void mb_player_throw(struct MbPlayer *player, u16 keys)
             mb_player_let_go(player);
             if (holds != HOLDS_ACTOR)
                 other->holds = HOLDS_NOTHING;
+
             m4a_song_start(SONG_THROW_AWAY);
         }
     }
@@ -656,7 +665,6 @@ void mb_player_touch_thing(struct MbPlayer *player, struct MbActor *actor)
                     actor->vx = 0;
                     actor->priority = 0;
                     actor->work.shell->player = player;
-
                     actor->state = SHELL_CARRIED;
                 }
             }

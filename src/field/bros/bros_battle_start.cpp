@@ -82,6 +82,7 @@ static u32 bro_action_is_technique(s32 action)
     case BRO_BARREL_BREAK:
     case BRO_MINI_BATTLE:
         return 1;
+
     default:
         return 0;
     }
@@ -136,6 +137,7 @@ void Room::start_battle_transition(u32 unused, u8 toBattle)
     if (toBattle != 0)
     {
         script->pause();
+
         if (battleStart != BATTLE_START_TOUCH)
         {
             Bro *bro = bros[battleBro];
@@ -163,14 +165,12 @@ void Room::start_battle_transition(u32 unused, u8 toBattle)
 
                 bro->attached->x = enemyX + 1;
                 bro->attached->y = enemyY - enemy->spriteHeight + 2;
-
                 break;
 
             case BATTLE_START_HAMMER:
                 bro->show_battle_hit(BATTLE_HIT_STAR, 1);
                 bro->attached->x = enemyX + 1;
                 bro->attached->y = enemyY - enemy->spriteHeight + 2;
-
                 break;
 
             case BATTLE_START_CAUGHT:
@@ -240,6 +240,7 @@ void Room::step_battle_transition()
         case BATTLE_START_SPIKE_GEAR:
             if (bro->speedZ < 0)
                 bro->reset_jump();
+
             if (bro->attached->hidden)
             {
                 transitionTimer = 0;
@@ -250,6 +251,7 @@ void Room::step_battle_transition()
                 bro->attached->x = enemyX + 1;
                 bro->attached->y = enemyY - entries[battleEntry]->spriteHeight + 2;
             }
+
             break;
 
         case BATTLE_START_HAMMER:
@@ -263,6 +265,7 @@ void Room::step_battle_transition()
                 bro->attached->x = enemyX + 1;
                 bro->attached->y = enemyY - entries[battleEntry]->spriteHeight + 2;
             }
+
             break;
 
         case BATTLE_START_CAUGHT:
@@ -271,6 +274,7 @@ void Room::step_battle_transition()
                 transitionTimer = 0;
                 gfxState = TRANSITION_END_ACTIONS;
             }
+
             break;
 
         case BATTLE_START_SPIKED:
@@ -280,6 +284,7 @@ void Room::step_battle_transition()
                 transitionTimer = 0;
                 gfxState = TRANSITION_END_ACTIONS;
             }
+
             break;
 
         default:
@@ -304,6 +309,7 @@ void Room::step_battle_transition()
                     bro_drop_technique(front);
                 else
                     bro_spit_out_for_battle(front);
+
                 break;
 
             case ACTIONS_UNDERGROUND:
@@ -317,6 +323,7 @@ void Room::step_battle_transition()
                     bro_dig_out_for_battle(bros[1]);
                 else
                     gfxState = TRANSITION_STAR;
+
                 break;
 
             case ACTIONS_BARREL:
@@ -324,6 +331,7 @@ void Room::step_battle_transition()
                     bro_break_barrel_for_battle(bros[1]);
                 else
                     gfxState = TRANSITION_STAR;
+
                 break;
 
             case ACTIONS_BARREL_RIDE:
@@ -339,6 +347,7 @@ void Room::step_battle_transition()
                     bro_regrow_for_battle(bros[0]);
                 else
                     gfxState = TRANSITION_STAR;
+
                 break;
 
             case ACTIONS_DASH:
@@ -349,7 +358,6 @@ void Room::step_battle_transition()
             case ACTIONS_ZAP_MARIO:
                 gfxState = TRANSITION_STAR;
                 resetsAction = 1;
-
                 break;
 
             default:
@@ -361,6 +369,7 @@ void Room::step_battle_transition()
     else if (gfxState != TRANSITION_END_ACTIONS && !battleScrolling)
     {
         step_battle_star();
+
         if (inTransition)
         {
             transitionTimer++;
@@ -436,6 +445,7 @@ void Room::bro_step_battle_start(Bro *bro)
         {
             bro->counter++;
             step = gBattleHandChargeSteps;
+
             for (i = 0; i < 4; i++, step++)
             {
                 if (step->frame == bro->counter)
@@ -445,6 +455,7 @@ void Room::bro_step_battle_start(Bro *bro)
 
         if (keys->held & bro->button->key)
             break;
+
         if (bro->counter < HAND_CHARGE_FRAMES)
         {
             bro->end_hand();
@@ -474,17 +485,18 @@ void Room::bro_step_battle_start(Bro *bro)
         bro->action = BRO_HAND_FLAME;
         sprite_set_anim(bro->attached, GLOW_THROWN, 0, NULL, 0);
         bro->attached->endMode = ANIM_HOLD_LAST;
-
         break;
 
     case BRO_HAND_FLAME:
         if (bro->attached->anim == GLOW_THROWN && bro->attached->animDone)
             sprite_set_anim(bro->attached, GLOW_OUT, 0, NULL, 0);
+
         if (bro->counter != 0 && --bro->counter == 0)
         {
             bro->end_hand();
             bro->partner->busy = 0;
         }
+
         break;
 
     case BRO_SPIT_ALL:
@@ -495,6 +507,7 @@ void Room::bro_step_battle_start(Bro *bro)
             gfxState = TRANSITION_STAR;
             resetsAction = 1;
         }
+
         break;
 
     case BRO_DIG_OUT:
@@ -519,15 +532,18 @@ void Room::bro_step_battle_start(Bro *bro)
         bro->step_jump();
         bro->settle_on_floor(entries, false, false);
         bro->sync_facing(1);
+
         if (bro->speedZ < 0)
         {
             bro->zOffset = bro->prev.zOffset;
+
             if (bro->dir == (bro->heading >> 5))
             {
                 gfxState = TRANSITION_STAR;
                 resetsAction = 1;
             }
         }
+
         break;
 
     case BRO_BARREL_ENTER:
@@ -538,6 +554,7 @@ void Room::bro_step_battle_start(Bro *bro)
         bro->step_jump();
         bro->settle_on_floor(entries, false, false);
         bro->sync_facing(1);
+
         if (bro->speedZ < 0)
         {
             bro->zOffset = bro->prev.zOffset;
@@ -545,13 +562,13 @@ void Room::bro_step_battle_start(Bro *bro)
             gfxState = TRANSITION_STAR;
             resetsAction = 1;
         }
+
         break;
 
     case BRO_MINI_BATTLE:
         /* bro_step_regrow */
         code = gRegrowStepsAlone[bro->counter / 4];
         last = code & REGROW_LAST;
-
         anim = bro->sprite->anim;
         frame = bro->sprite->frame;
         size = code & REGROW_SIZE;
@@ -568,6 +585,7 @@ void Room::bro_step_battle_start(Bro *bro)
         {
             bro->counter++;
         }
+
         break;
 
     case BRO_BLINK:
@@ -576,6 +594,7 @@ void Room::bro_step_battle_start(Bro *bro)
             gfxState = TRANSITION_STAR;
             resetsAction = 1;
         }
+
         break;
     }
 }
@@ -642,7 +661,6 @@ void Room::bros_step_joined_battle_start()
         back->zOffset = front->zOffset + CARRY_HEIGHT;
         back->cellX = front->cellX;
         back->cellY = front->cellY;
-
         break;
 
     case BRO_MINI_JUMP:
@@ -659,7 +677,6 @@ void Room::bros_step_joined_battle_start()
         /* Room::bro_step_regrow for the one in front */
         code = gRegrowStepsJoined[front->counter / 4];
         last = code & REGROW_LAST;
-
         anim = front->sprite->anim;
         frame = front->sprite->frame;
         size = code & REGROW_SIZE;
@@ -676,18 +693,21 @@ void Room::bros_step_joined_battle_start()
         {
             front->counter++;
         }
+
         break;
 
     case BRO_BARREL_BREAK:
     case BRO_BARREL_BATTLE:
         front->step_jump();
         front->settle_on_floor(entries, false, false);
+
         if (front->speedZ < 0)
         {
             front->zOffset = front->prev.zOffset;
             gfxState = TRANSITION_STAR;
             resetsAction = 1;
         }
+
         break;
 
     case BRO_BLINK:
@@ -701,6 +721,7 @@ void Room::bros_step_joined_battle_start()
             gfxState = TRANSITION_STAR;
             resetsAction = 1;
         }
+
         break;
 
     default:
@@ -720,7 +741,6 @@ void Room::bro_step_regrow(Bro *bro)
     u8 anim = bro->sprite->anim;
     u8 frame = bro->sprite->frame;
     u32 size = step & REGROW_SIZE;
-
     bro->set_sprite(gRegrowSizes[size + bro->statusIndex * 2]);
     sprite_set_anim(bro->sprite, anim, frame, NULL, 0);
     bro->sprite->scaleY = gRegrowSizes[size + bro->statusIndex * 2 + 1];
@@ -769,7 +789,6 @@ void Room::bro_regrow_for_battle(Bro *bro)
     }
 
     bros_stop(1, 1);
-
     bro->state = OBJ_STATE_STILL;
     bro->action = BRO_MINI_BATTLE;
     bro->busy = 1;
@@ -823,7 +842,6 @@ void Room::bros_break_barrel_for_battle()
     front->sync_facing(1);
     drawnInFront = 0;
     front->attach_barrel_debris();
-
     front->attached->animSpeed = animSpeed;
     play_sound(SOUND_BARREL_BREAK, -1);
 }
@@ -854,7 +872,6 @@ void Room::bro_drop_technique(Bro *bro)
     bro->action = BRO_BLINK;
     if (bro->joined)
         bro->partner->action = BRO_BLINK;
-
     for (i = 0; i < ROOM_SHOTS; i++)
         shots[i]->end();
 
@@ -867,6 +884,7 @@ void Room::bro_drop_technique(Bro *bro)
     sprite = bro->sprite;
     sprite->scaleY = 0x100;
     sprite->scaleX = 0x100;
+
     bro->spriteOfsY = 0;
     bro->start_blink(BLINK_SLOWER);
     play_sound(SOUND_DROP_TECHNIQUE, -1);
@@ -904,9 +922,7 @@ void Room::step_battle_star()
 
         ringWipe = NULL;
         delete map;
-
         map = NULL;
-
         delete entryTask;
 
         entryTask = NULL;
@@ -918,7 +934,6 @@ void Room::step_battle_star()
 
     case TRANSITION_STAR_SPRITES:
         delete oamTask;
-
         oamTask = NULL;
 
         for (oamIndex = 0; oamIndex < 128; oamIndex++)
@@ -949,6 +964,7 @@ void Room::step_battle_star()
         gBattleStarGfx->upload_map();
         gBgRequestPtr->bg0Vofs = 0;
         gBgRequestPtr->bg0Hofs = 0;
+
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(21);
         CpuCopy32(gGradientPaletteTable, BG_PALETTE(15), PALETTE_SIZE);
         gSys.bgPalDirty |= 1 << 15;
@@ -968,10 +984,10 @@ void Room::step_battle_star()
         if (gBattleStarScale >= STAR_FULL_SCALE)
         {
             gSys.palMask = 0;
-
             gMemFill(STAR_COLOUR << 16 | STAR_COLOUR, BG_PALETTE(0), PLTT_SIZE);
             gMemFill(STAR_COLOUR << 16 | STAR_COLOUR, (void *)PLTT, PLTT_SIZE);
             gfxState++;
+
             gBattleStarScale = 0;
             gBattleStarAngleX = 0;
             gBattleStarAngleY = 0;
@@ -984,6 +1000,7 @@ void Room::step_battle_star()
 
             /* turned about x, y and z, then seen in perspective */
             vertex = gBattleStarVerts;
+
             for (vertexNum = 0; vertexNum < STAR_VERTICES; vertexNum++)
             {
                 vertex[1] = (gCosineTable[gBattleStarAngleX] * (first = vertex[1]) +
@@ -992,12 +1009,14 @@ void Room::step_battle_star()
                 vertex[2] =
                     (gSineTable[gBattleStarAngleX] * -first + gCosineTable[gBattleStarAngleX] * second) /
                     SINE_ONE;
+
                 vertex[0] = (gCosineTable[gBattleStarAngleY] * (first = vertex[0]) -
                              gSineTable[gBattleStarAngleY] * (second = vertex[2])) /
                             SINE_ONE;
                 vertex[2] =
                     (gSineTable[gBattleStarAngleY] * first + gCosineTable[gBattleStarAngleY] * second) /
                     SINE_ONE;
+
                 vertex[0] = (gCosineTable[gBattleStarAngleZ] * (first = vertex[0]) -
                              gSineTable[gBattleStarAngleZ] * (second = vertex[1])) /
                             SINE_ONE;
@@ -1017,6 +1036,7 @@ void Room::step_battle_star()
             order = gBattleStarFaceOrder;
             depth = gBattleStarFaceDepth;
             face = gBattleStarFaces[0];
+
             for (faceNum = 0; faceNum < STAR_FACES; faceNum++)
             {
                 *order++ = faceNum;
@@ -1047,6 +1067,7 @@ void Room::step_battle_star()
             {
                 swapped = false;
                 order = gBattleStarFaceOrder;
+
                 for (pos = 0; pos < STAR_FACES - 1; pos++)
                 {
                     if (gBattleStarFaceDepth[order[0]] > gBattleStarFaceDepth[order[1]])
@@ -1063,6 +1084,7 @@ void Room::step_battle_star()
             } while (swapped);
 
             order = gBattleStarFaceOrder;
+
             for (drawn = 0; drawn < STAR_FACES; drawn++)
             {
                 faceNumDrawn = *order++;
@@ -1094,6 +1116,7 @@ void Room::step_battle_star()
             gBattleStarAngleY += gBattleStarVblankSnap * 4;
             gBattleStarAngleZ += gBattleStarVblankSnap * 4;
         }
+
         break;
 
     /* the battle can begin */
@@ -1101,15 +1124,14 @@ void Room::step_battle_star()
         delete gBattleStarFaceDepth;
         delete gBattleStarFaceOrder;
         delete gBattleStarVerts;
-
         delete gBattleStarGfx;
 
         inTransition = 0;
         gSys.oamHold = 0;
         battle.fadeColour = STAR_COLOUR;
-
         if (!transitionToBattle)
             script->resume();
+
         break;
     }
 }

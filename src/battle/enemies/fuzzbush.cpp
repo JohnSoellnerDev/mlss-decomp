@@ -84,6 +84,7 @@ static void fuzzbush_throw_release(Actor *obj)
     sprite_set_action(obj, FUZZBUSH_THROWS, SAME_SPRITE, 0);
     effect_spawn_at(EFFECT_FUZZBUSH_THROWS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                     obj->baseZ / ONE_PIXEL, obj);
+
     child = actor_spawn(obj->part, SPRITE_BURR, obj->pos.x / ONE_PIXEL - 6, obj->pos.y / ONE_PIXEL,
                         obj->pos.z / ONE_PIXEL + 12, obj->sprite->flipX, 1);
     Actor *last = obj->child; /* never used */
@@ -93,18 +94,15 @@ static void fuzzbush_throw_release(Actor *obj)
     child->shadow = 1;
     child->hitOnce = obj->hitOnce;
     child->skipHurt = obj->skipHurt;
-
     child->onEnd = actor_end_attack;
     child->attack = obj->attack;
     child->target = obj->target;
-
     contact_list_add_enemy(child);
 
     child->drawGroup = obj->drawGroup;
     child->handlers[CONTACT_BODY] = burr_touch;
     child->handlers[CONTACT_JUMP] = NULL;
     child->handlers[CONTACT_HAMMER] = NULL;
-
     child->dx = child->baseX / ONE_PIXEL;
     child->dy = child->baseY / ONE_PIXEL;
     child->dh = child->baseZ / ONE_PIXEL;
@@ -135,17 +133,17 @@ static void fuzzbush_throw_release(Actor *obj)
     duration = gSqrt(dx * dx + dy * dy) / 460;
     half = duration / 2;
     curve = 8 * ONE_PIXEL / (half * half);
-
     if (curve == 1)
         curve = 2;
+
     child->work[ARC_CURVE] = -curve;
     child->work[ARC_FRAMES] = duration;
     child->work[ARC_DX] = dx;
     child->work[ARC_DY] = dy;
-
     child->timer = 0;
     child->targetZ = 8;
     child->state = burr_fly;
+
     obj->state = fuzzbush_throw_recover;
     play_sound(SE_ITEM_THROWN, -1);
 }
@@ -162,7 +160,6 @@ static void burr_fly(Actor *obj)
 
     obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
     obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
-
     fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
     obj->pos.z =
         fromMiddle * fromMiddle * obj->work[ARC_CURVE] + obj->targetZ * ONE_PIXEL + obj->dh * ONE_PIXEL;
@@ -187,14 +184,13 @@ static void burr_fly(Actor *obj)
             frames = gSqrt(8 * ONE_PIXEL * (8 * ONE_PIXEL)) / 665;
             halfFrames = frames / 2;
             curve = obj->targetZ * ONE_PIXEL / (halfFrames * halfFrames);
-
             if (curve == 1)
                 curve = 2;
+
             obj->work[ARC_CURVE] = -curve;
             obj->work[ARC_FRAMES] = frames;
             obj->work[ARC_DX] = -8 * ONE_PIXEL;
             obj->work[ARC_DY] = 0;
-
             obj->timer = 0;
         }
     }
@@ -230,12 +226,10 @@ static void fuzzbush_throw_walk(Actor *obj)
         obj->targetX = 120 * ONE_PIXEL;
         obj->targetY = 104 * ONE_PIXEL;
         obj->targetZ = obj->baseZ;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
         start_motion(obj);
-
         sprite_set_action(obj, FUZZBUSH_WALKS, SAME_SPRITE, 0);
         obj->state = fuzzbush_throw_arrive;
     }
@@ -321,6 +315,5 @@ static s32 burr_touch(Actor *obj, Actor *other, s32 face)
     effect_spawn_at(EFFECT_BURR_BURSTS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                     obj->baseZ / ONE_PIXEL, obj);
     actor_release(obj);
-
     return 0;
 }

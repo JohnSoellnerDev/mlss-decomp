@@ -112,8 +112,8 @@ static void mom_piranha_fireball_spit(Actor *obj)
         child = actor_spawn(obj->part, FX_SPRITE_PINK_ORB, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
                             obj->baseZ / ONE_PIXEL + 32, obj->sprite->flipX, 1);
         obj->child = child;
-        child->shadow = 6;
 
+        child->shadow = 6;
         child->hitOnce = obj->hitOnce;
         child->skipHurt = obj->skipHurt;
         child->onEnd = actor_end_attack;
@@ -121,10 +121,8 @@ static void mom_piranha_fireball_spit(Actor *obj)
         child->target = obj->target;
 
         contact_list_add_enemy(child);
-
         child->handlers[CONTACT_BODY] = mom_fireball_touch;
         child->handlers[CONTACT_HAMMER] = mom_fireball_hit_by_hammer;
-
         child->targetX = obj->target->part->homeX;
         child->targetY = obj->target->part->homeY;
         child->targetZ = obj->target->part->homeZ + 128 * ONE_PIXEL;
@@ -133,9 +131,7 @@ static void mom_piranha_fireball_spit(Actor *obj)
         child->motionSpeed = 0x400;
         child->motionStart = 0;
         start_motion(child);
-
         child->drawGroup = obj->drawGroup;
-
         child->state = mom_fireball_top;
         obj->state = mom_piranha_fireball_end;
     }
@@ -184,11 +180,9 @@ u32 mom_piranha_lash_other_hand(Actor *obj)
 static void mom_piranha_lash_approach(Actor *obj)
 {
     sprite_set_action(obj, MOM_PIRANHA_WALKS, SAME_SPRITE, 0);
-
     obj->targetX = obj->baseX - 72 * ONE_PIXEL;
     obj->targetY = obj->baseY;
     obj->targetZ = obj->baseZ;
-
     obj->arrived = 1;
     obj->motionSpeed = 0x180;
     obj->motionStart = 0;
@@ -196,7 +190,6 @@ static void mom_piranha_lash_approach(Actor *obj)
 
     obj->timer = 10;
     play_sound(SE_ENEMY_CHARGE, -1);
-
     obj->state = mom_piranha_lash_walk;
 }
 
@@ -225,12 +218,10 @@ static void mom_fireball_fall(Actor *obj)
         obj->targetX = obj->target->part->homeX;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
-
         obj->arrived = 1;
         obj->motionSpeed = 0x166;
         obj->motionStart = 0;
         start_motion(obj);
-
         obj->state = mom_fireball_gone;
     }
 }
@@ -246,7 +237,6 @@ static void mom_fireball_fly_back(Actor *obj)
     obj->targetX = obj->part->homeX;
     obj->targetY = obj->part->homeY;
     obj->targetZ = obj->part->homeZ;
-
     obj->dx = obj->baseX / ONE_PIXEL;
     obj->dy = obj->baseY / ONE_PIXEL;
     obj->dh = obj->baseZ / ONE_PIXEL;
@@ -255,16 +245,14 @@ static void mom_fireball_fly_back(Actor *obj)
     s32 distY = obj->targetY - obj->dy * ONE_PIXEL;
     s32 frames = gSqrt(distX * distX + distY * distY) / 0x500;
     s32 curve = 56 * ONE_PIXEL / ((frames / 2) * (frames / 2));
-
     if (curve == 1)
         curve = 2;
+
     obj->work[ARC_CURVE] = -curve;
     obj->work[ARC_FRAMES] = frames;
     obj->work[ARC_DX] = distX;
     obj->work[ARC_DY] = distY;
-
     obj->timer = 0;
-
     obj->state = mom_fireball_return;
 }
 
@@ -279,10 +267,8 @@ static void mom_fireball_return(Actor *obj)
 
     obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
     obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
-
     fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
     obj->pos.z = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + 56 * ONE_PIXEL + obj->dh * ONE_PIXEL;
-
     obj->timer++;
 
     if (obj->timer > obj->work[ARC_FRAMES])
@@ -291,6 +277,7 @@ static void mom_fireball_return(Actor *obj)
                         obj->part->homeY / ONE_PIXEL, obj->part->homeZ / ONE_PIXEL, obj);
         body = &obj->part->body;
         hit = (obj->target->part->id == PART_ID_MARIO ? HIT_MARIO : HIT_LUIGI) | HIT_HAMMER | HIT_COUNTER;
+
         for (i = 0; i < SLOT_MARIO; i++)
         {
             Actor *enemy = &gWorld->slots[i]->body;
@@ -372,14 +359,13 @@ static void mom_piranha_lash_ready(Actor *obj)
         child = actor_spawn(obj->part, SPRITE_MOM_PIRANHA_VINE, obj->baseX / ONE_PIXEL,
                             obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
         obj->child = child;
-        child->noShadow = 1;
 
+        child->noShadow = 1;
         child->hitOnce = obj->hitOnce;
         child->skipHurt = obj->skipHurt;
         child->onEnd = actor_end_attack;
         child->attack = obj->attack;
         child->target = obj->target;
-
         child->drawDepth = obj->drawDepth + 1;
 
         obj->state = mom_piranha_lash_wind_up;
@@ -443,7 +429,6 @@ static void mom_piranha_lash_first(Actor *obj)
 
         /* One lash: the action of her and of the vine and what it hits with, for each side */
         u32 hitbox;
-
         play_sound(SE_VANISH, -1);
 
         if (obj->work[TURN_SIDE] == LASH_FROM_ABOVE)
@@ -461,7 +446,6 @@ static void mom_piranha_lash_first(Actor *obj)
 
         gEffectFollower = actor_spawn_hitbox(obj, hitbox);
         obj->handlers[CONTACT_BODY] = mom_piranha_lash_touch;
-
         obj->state = mom_piranha_lash_swing_back;
     }
 }
@@ -494,7 +478,6 @@ static void mom_piranha_lash_second(Actor *obj)
 
         /* One lash: the action of her and of the vine and what it hits with, for each side */
         u32 hitbox;
-
         play_sound(SE_VANISH, -1);
 
         if (obj->work[TURN_SIDE] == LASH_FROM_ABOVE)
@@ -512,7 +495,6 @@ static void mom_piranha_lash_second(Actor *obj)
 
         gEffectFollower = actor_spawn_hitbox(obj, hitbox);
         obj->handlers[CONTACT_BODY] = mom_piranha_lash_touch;
-
         obj->state = mom_piranha_lash_repeat;
     }
 }
@@ -534,6 +516,7 @@ static void mom_piranha_lash_repeat(Actor *obj)
         else
         {
             actor_release(obj->child);
+
             if (obj->work[TURN_SIDE] == LASH_FROM_ABOVE)
                 sprite_set_action(obj, MOM_PIRANHA_TAKES_BACK_HIGH_VINE, SAME_SPRITE, 0);
             else
@@ -549,7 +532,6 @@ static void mom_piranha_lash_go_home(Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, MOM_PIRANHA_WALKS_HOME, SAME_SPRITE, 0);
-
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
@@ -558,7 +540,6 @@ static void mom_piranha_lash_go_home(Actor *obj)
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
         start_motion(obj);
-
         obj->timer = 10;
         obj->state = mom_piranha_lash_walk_home;
     }
@@ -585,6 +566,7 @@ static s32 mom_piranha_lash_touch(Actor *obj, Actor *partner, s32 face)
     effect_spawn_at(EFFECT_LASH_HITS, partner->baseX / ONE_PIXEL, partner->baseY / ONE_PIXEL,
                     partner->baseZ / ONE_PIXEL, obj);
     enemy_attack_hit(obj, partner, FACE_UNKNOWN);
+
     if (obj->targetX == 0)
         obj->state = mom_piranha_lash_swing_back;
     else

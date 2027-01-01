@@ -61,7 +61,6 @@ void CellGrid::run()
             s32 d = (t + 0x100) * cellH / 2;
 
             t = (a * d - c * b) / 256; /* the determinant */
-
             d = DIV((d * 31) << 8, t);
             b = DIV((b * -31) << 8, t);
             c = DIV((c * -31) << 8, t);
@@ -92,6 +91,7 @@ void CellGrid::run()
         for (row = 0, y = (cellH - 32) / 2; row < rows; row++, y += cellH)
         {
             y = OAM_Y(y);
+
             for (col = 0, x = (cellW - 32) / 2; col < cols; col++, x += cellW)
             {
                 s32 diagonal = 31 - (row + col);

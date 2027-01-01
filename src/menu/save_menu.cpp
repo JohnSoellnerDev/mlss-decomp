@@ -119,6 +119,7 @@ SaveMenu::SaveMenu(u32 prio, const char *tag, s32 b) : Task(prio, tag)
     keys = &gSys.keys[1];
     savedKeyMask = gSys.keyMask;
     gSys.keyMask = KEYS_ALL;
+
     savedKeyDelay = keys->delay;
     savedKeyInterval = keys->interval;
     keys->delay = 10;
@@ -132,7 +133,6 @@ SaveMenu::SaveMenu(u32 prio, const char *tag, s32 b) : Task(prio, tag)
 
     child = new (0, "TSDR", 1) SaveMenuDrawTask(8, "TSDR");
     drawTask = child;
-
     menu = new (0, "FADE", 1) PaletteFader(8, "FADE", 8);
     fader = menu;
     drawTask->parent = this;
@@ -150,7 +150,6 @@ SaveMenu::~SaveMenu()
     gSys.cpuCopy = 0;
 
     delete script;
-
     sprites_free();
     delete[] map;
     delete fader;
@@ -222,6 +221,7 @@ void SaveMenu::run()
                 save_slot_get_info(&slot, gSaveSlotCtl.bits.slot);
                 if (slot.area == ROOM_MARIO_ALONE)
                     marioAlone |= OLD_SAVE_IN_113;
+
                 text = room_area_name(slot.area);
             }
 
@@ -245,6 +245,7 @@ void SaveMenu::run()
                     {
                         if (fonts[font] == NULL)
                             continue;
+
                         code = *text++;
                     }
 
@@ -269,11 +270,13 @@ void SaveMenu::run()
         choice = 1;
         showNew = 0;
         redraw = 0;
+
         redrawPart = REDRAW_BOX_AND_NAME;
         textPos = 0;
         win0H = 0;
         nameReady = 0;
         nameWritten = 0;
+
         nameStep = 0;
         nextBlock = 0;
         fading = 0;
@@ -318,8 +321,8 @@ void SaveMenu::run()
         objTilesSize = read_packed_length(packed);
         unpacked = heap_alloc_block(1, objTilesSize, "WORK");
         gRamDecompressRoutine(packed, unpacked);
-        label_tiles_unpack(unpacked);
 
+        label_tiles_unpack(unpacked);
         this->state = SAVE_MENU_LOAD_TILES;
         break;
 
@@ -340,7 +343,6 @@ void SaveMenu::run()
         break;
 
     case SAVE_MENU_MAKE_TEXT:
-
         script = new (0, "TSEV", 0) MenuScript(7, "TSEV");
         script->parent = this;
         gMemFill(0, BG_TILES(2, 0), BG_CHAR_SIZE);
@@ -414,6 +416,7 @@ void SaveMenu::run()
 
         CpuCopy32(packed, BG_PALETTE(0), len);
         gSys.bgPalDirty = ALL_PALETTES;
+
         REG_BUF_BG0VOFS = 0;
         REG_BUF_BG0HOFS = 0;
         REG_BUF_BG2VOFS = 0;
@@ -423,7 +426,6 @@ void SaveMenu::run()
 
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(26);
         REG_BUF_BG3CNT = ((maps[0] >> 11) & 0x1F) << 8 | BGCNT_PRIORITY(2);
-
         REG_BUF_WIN0H = WIN_RANGE(NAME_X, NAME_X);
         REG_BUF_WIN0V = WIN_RANGE(128, 144);
         REG_BUF_WININ = (WIN_BG_ALL & ~WIN_BG0) | WIN_OBJ;
@@ -455,19 +457,20 @@ void SaveMenu::run()
         redraw = SAVE_MENU_REDRAW_TEXT;
         redrawPart = REDRAW_BOX_AND_NAME;
         textPos = 0;
-
         this->state = SAVE_MENU_FADE_IN;
         break;
 
     case SAVE_MENU_FADE_IN:
         if (fading != 1)
             fade_in();
+
         this->state = SAVE_MENU_WAIT_FADE_IN;
         break;
 
     case SAVE_MENU_WAIT_FADE_IN:
         if (is_fading())
             break;
+
         this->state = SAVE_MENU_CHOOSE;
         break;
 
@@ -483,6 +486,7 @@ void SaveMenu::run()
 
         if (result != 2)
             break;
+
         this->state = SAVE_MENU_SAVE;
         break;
     }
@@ -492,12 +496,14 @@ void SaveMenu::run()
             break;
 
         step_name();
+
         if (timer == 0)
         {
             s32 i;
 
             if (nameWritten != 1)
                 break;
+
             if (cover[0]->animDone)
             {
                 music_resume_players(songMask, songs, FULL_VOLUME);
@@ -513,24 +519,20 @@ void SaveMenu::run()
                 if (slotFlags & SLOT_EMPTY)
                 {
                     show_bros(this);
-
                     slotFlags = 0;
                 }
                 else
                 {
                     show_bros(this);
-
                     oldHeroes[0]->y = HERO_SPRITE_Y_HIDDEN;
                     oldHeroes[1]->y = HERO_SPRITE_Y_HIDDEN;
                 }
 
                 newHeroes[0]->y = HERO_SPRITE_Y;
                 newHeroes[1]->y = HERO_SPRITE_Y;
-
                 redraw = SAVE_MENU_REDRAW_TEXT;
                 redrawPart = REDRAW_BOX_AND_NAME;
                 textPos = 0;
-
                 break;
             }
 
@@ -554,7 +556,6 @@ void SaveMenu::run()
                 break;
 
             drawTask->run();
-
             frame_update();
 
             nextBlock = save_slot_write_blocks(nextBlock, 8);
@@ -568,7 +569,6 @@ void SaveMenu::run()
                 redraw = SAVE_MENU_REDRAW_TEXT;
                 redrawPart = REDRAW_BOX_AND_NAME;
                 textPos = 0;
-
                 timer = 0;
                 REG_BUF_WIN0H = 0;
 
@@ -591,6 +591,7 @@ void SaveMenu::run()
             sound_dma_reset();
             gSys.soundOn = 0;
         }
+
         break;
 
     case SAVE_MENU_FAILED:
@@ -635,10 +636,10 @@ void SaveMenu::run()
         BG_PALETTE(0)[0] = 0;
         gSys.bgPalDirty = 1;
         gSys.keyMask = savedKeyMask;
+
         this->keys->delay = savedKeyDelay;
         this->keys->interval = savedKeyInterval;
         gUnpackTask = unpack_queue_run;
-
         delete this;
 
         if (row == SAVE_MENU_ROW_TITLE)
@@ -722,6 +723,7 @@ u8 SaveMenu::input()
                         {
                             if (fonts[font] == NULL)
                                 continue;
+
                             code = *name++;
                         }
 
@@ -758,6 +760,7 @@ u8 SaveMenu::input()
                         {
                             if (fonts[font] == NULL)
                                 continue;
+
                             code = *name++;
                         }
 
@@ -779,6 +782,7 @@ u8 SaveMenu::input()
                 if ((slotFlags & SLOT_EMPTY) == 0)
                 {
                     oldName = room_area_name(slot.area);
+
                     leader = saveFile->slots[gSaveSlotCtl.bits.slot].data.room.leader;
                     name =
                         room_area_name(saveFile->slots[gSaveSlotCtl.bits.slot].data.room.bros[leader].room);
@@ -926,7 +930,6 @@ u8 SaveMenu::input()
             redraw = SAVE_MENU_REDRAW_TEXT;
             redrawPart = REDRAW_BOX_AND_NAME;
             textPos = 0;
-
             play_sound(SE_MENU_CONFIRM, -1);
         }
         else if (keys->pressed & DPAD_UP)
@@ -963,7 +966,6 @@ void SaveMenu::make_sprites()
     s32 i;
 
     obj_palettes_load(5, PALETTES_SAVE_MENU, 0, 0, 0, &slotMask, -1);
-
     cursor = sprite_new(5, SPRITE_SAVE_MENU, 0, -1, -1, -1, -1);
     sprite_set_anim(cursor, SAVE_ANIM_CURSOR, -1, NULL, 0);
     sprite_turn_on(cursor);
@@ -974,9 +976,7 @@ void SaveMenu::make_sprites()
     cursor->prio1 = 0;
     cursor->prio2 = 0;
     cursor->prio3 = 0;
-
     cursor->depth = MENU_SPRITE_DEPTH;
-
     cursor->affineSlot = 0;
     cursor->callAlways = 0;
     cursor->unpackNow = 0;
@@ -984,7 +984,6 @@ void SaveMenu::make_sprites()
     writer = sprite_new(5, SPRITE_SAVE_MENU, 0, -1, -1, -1, -1);
     sprite_set_anim(writer, SAVE_ANIM_WRITER, -1, NULL, 0);
     sprite_turn_on(writer);
-
     writer->x = NAME_X;
     writer->y = PEN_Y_HIDDEN;
     writer->depth = MENU_SPRITE_DEPTH;
@@ -993,17 +992,14 @@ void SaveMenu::make_sprites()
     writer->prio1 = 0;
     writer->prio2 = 0;
     writer->prio3 = 0;
-
     writer->affineSlot = 0;
     writer->callAlways = 0;
     writer->unpackNow = 0;
-
     writer->hold = 1;
 
     eraser = sprite_new(5, SPRITE_SAVE_MENU, 0, -1, -1, -1, -1);
     sprite_set_anim(eraser, SAVE_ANIM_ERASER, -1, NULL, 0);
     sprite_turn_on(eraser);
-
     eraser->x = NAME_X;
     eraser->y = PEN_Y_HIDDEN;
     eraser->depth = MENU_SPRITE_DEPTH;
@@ -1012,17 +1008,14 @@ void SaveMenu::make_sprites()
     eraser->prio1 = 0;
     eraser->prio2 = 0;
     eraser->prio3 = 0;
-
     eraser->affineSlot = 0;
     eraser->callAlways = 0;
     eraser->unpackNow = 0;
-
     eraser->hold = 1;
 
     writerDone = sprite_new(5, SPRITE_SAVE_MENU, 0, -1, -1, -1, -1);
     sprite_set_anim(writerDone, SAVE_ANIM_WRITER_DONE, -1, NULL, 0);
     sprite_turn_on(writerDone);
-
     writerDone->x = NAME_X;
     writerDone->y = PEN_Y_HIDDEN;
     writerDone->depth = MENU_SPRITE_DEPTH;
@@ -1031,11 +1024,9 @@ void SaveMenu::make_sprites()
     writerDone->prio1 = 0;
     writerDone->prio2 = 0;
     writerDone->prio3 = 0;
-
     writerDone->affineSlot = 0;
     writerDone->callAlways = 0;
     writerDone->unpackNow = 0;
-
     writerDone->hold = 1;
 
     for (i = 0; i < 4; i++)
@@ -1065,7 +1056,6 @@ void SaveMenu::make_sprites()
         cover[i]->affineSlot = 0;
         cover[i]->callAlways = 0;
         cover[i]->unpackNow = 0;
-
         cover[i]->hold = 1;
         cover[i]->endMode = ANIM_HOLD_LAST;
     }
@@ -1084,13 +1074,11 @@ void SaveMenu::make_sprites()
                 oldHeroes[k] = sprite_new(0, slot.sprites[k].spriteId, 1, -1, -1, -1, -1);
                 sprite_set_anim(oldHeroes[k], slot.sprites[k].anim, -1, NULL, 0);
                 sprite_set_anim(oldHeroes[k], slot.sprites[k].anim, slot.sprites[k].frame, NULL, 0);
-
                 sprite_turn_on(oldHeroes[k]);
 
                 oldHeroes[k]->x = 188 - k * 40;
                 oldHeroes[k]->y = HERO_SPRITE_Y;
                 oldHeroes[k]->depth = MENU_SPRITE_DEPTH;
-
                 oldHeroes[k]->prio0 = 3;
                 oldHeroes[k]->prio1 = 3;
                 oldHeroes[k]->prio2 = 3;
@@ -1099,7 +1087,6 @@ void SaveMenu::make_sprites()
                 oldHeroes[k]->affineSlot = 0;
                 oldHeroes[k]->callAlways = 0;
                 oldHeroes[k]->unpackNow = 0;
-
                 oldHeroes[k]->hold = 1;
                 oldHeroes[k]->endMode = ANIM_HOLD_LAST;
             }
@@ -1108,9 +1095,7 @@ void SaveMenu::make_sprites()
                 obj_palettes_load(5, PALETTES_MENU_BROS, 0, 0, 0, &slotMask, -1);
                 oldHeroes[k] = sprite_new(5, SPRITE_MISSING_BRO, 0, -1, -1, -1, -1);
                 sprite_set_anim(oldHeroes[k], k, -1, NULL, 0);
-
                 sprite_turn_on(oldHeroes[k]);
-
                 oldHeroes[k]->x = 188 - k * 40;
                 oldHeroes[k]->y = HERO_SPRITE_Y;
                 oldHeroes[k]->depth = MENU_SPRITE_DEPTH;
@@ -1119,7 +1104,6 @@ void SaveMenu::make_sprites()
                 oldHeroes[k]->prio1 = 3;
                 oldHeroes[k]->prio2 = 3;
                 oldHeroes[k]->prio3 = 3;
-
                 oldHeroes[k]->affineSlot = 0;
                 oldHeroes[k]->callAlways = 0;
                 oldHeroes[k]->unpackNow = 0;
@@ -1136,9 +1120,7 @@ void SaveMenu::make_sprites()
             obj_palettes_load(5, PALETTES_MENU_BROS, 0, 0, 0, &slotMask, -1);
             newHeroes[k] = sprite_new(5, SPRITE_MISSING_BRO, 0, -1, -1, -1, -1);
             sprite_set_anim(newHeroes[k], k, -1, NULL, 0);
-
             sprite_turn_on(newHeroes[k]);
-
             newHeroes[k]->x = 188 - k * 40;
             newHeroes[k]->y = HERO_SPRITE_Y_HIDDEN;
             newHeroes[k]->depth = MENU_SPRITE_DEPTH;
@@ -1147,7 +1129,6 @@ void SaveMenu::make_sprites()
             newHeroes[k]->prio1 = 3;
             newHeroes[k]->prio2 = 3;
             newHeroes[k]->prio3 = 3;
-
             newHeroes[k]->affineSlot = 0;
             newHeroes[k]->callAlways = 0;
             newHeroes[k]->unpackNow = 0;
@@ -1160,13 +1141,11 @@ void SaveMenu::make_sprites()
             newHeroes[k] = sprite_new(0, gPartySpriteRecs[k].spriteId, 1, -1, -1, -1, -1);
             sprite_set_anim(newHeroes[k], gPartySpriteRecs[k].anim, -1, NULL, 0);
             sprite_set_anim(newHeroes[k], gPartySpriteRecs[k].anim, gPartySpriteRecs[k].frame, NULL, 0);
-
             sprite_turn_on(newHeroes[k]);
 
             newHeroes[k]->x = 188 - k * 40;
             newHeroes[k]->y = HERO_SPRITE_Y_HIDDEN;
             newHeroes[k]->depth = MENU_SPRITE_DEPTH;
-
             newHeroes[k]->prio0 = 3;
             newHeroes[k]->prio1 = 3;
             newHeroes[k]->prio2 = 3;
@@ -1175,7 +1154,6 @@ void SaveMenu::make_sprites()
             newHeroes[k]->affineSlot = 0;
             newHeroes[k]->callAlways = 0;
             newHeroes[k]->unpackNow = 0;
-
             newHeroes[k]->hold = 1;
             newHeroes[k]->endMode = ANIM_HOLD_LAST;
         }
@@ -1240,6 +1218,7 @@ void SaveMenu::draw_texts()
         {
             if (textPos == 0)
                 gMemFill(0, boxTiles, TEXT_BOX_SIZE);
+
             if (nextBlock == SAVE_BLOCK_FAILED)
             {
                 text_printer_setup(&printers[0], boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 9, 4);
@@ -1258,8 +1237,8 @@ void SaveMenu::draw_texts()
                 {
                     text_printer_setup(&printers[0], boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 5, 4);
                     text_set_string(&printers[0], 0, 11, texts->text[SAVE_MENU_TEXT_SAVED]);
-
                     u32 i;
+
                     for (i = 0; texts->text[SAVE_MENU_TEXT_SAVED][i] != 0 ||
                                 texts->text[SAVE_MENU_TEXT_SAVED][i - 1] == TEXT_COMMAND;
                          i++)
@@ -1277,6 +1256,7 @@ void SaveMenu::draw_texts()
                     }
 
                     i = textPos;
+
                     for (;;)
                     {
                         if (!(texts->text[SAVE_MENU_TEXT_SAVING][i] != 0 ||
@@ -1330,6 +1310,7 @@ void SaveMenu::draw_texts()
                     if (texts->text[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_SAVE][i] == 0 &&
                         texts->text[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_SAVE][i - 1] == TEXT_COMMAND)
                         lines++;
+
                     text_print_char(&printers[SAVE_MENU_ROW_SAVE]);
                 }
 
@@ -1346,6 +1327,7 @@ void SaveMenu::draw_texts()
                     if (texts->text[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_TITLE][i] == 0 &&
                         texts->text[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_TITLE][i - 1] == TEXT_COMMAND)
                         lines++;
+
                     text_print_char(&printers[SAVE_MENU_ROW_TITLE]);
                 }
 
@@ -1362,6 +1344,7 @@ void SaveMenu::draw_texts()
                     if (texts->text[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_BACK][i] == 0 &&
                         texts->text[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_BACK][i - 1] == TEXT_COMMAND)
                         lines++;
+
                     text_print_char(&printers[SAVE_MENU_ROW_BACK]);
                 }
             }
@@ -1380,6 +1363,7 @@ void SaveMenu::draw_texts()
             }
 
             gMemFill(0, areaTiles, AREA_NAME_SIZE);
+
             if (nextBlock == SAVE_BLOCK_FAILED || slot.area == NO_AREA)
             {
                 area = texts->text[SAVE_MENU_TEXT_NO_SAVE];
@@ -1387,6 +1371,7 @@ void SaveMenu::draw_texts()
             else if (nameStep == NAME_WRITER_COMES || nameWritten != 0)
             {
                 u8 leader = saveFile->slots[gSaveSlotCtl.bits.slot].data.room.leader;
+
                 area = room_area_name(saveFile->slots[gSaveSlotCtl.bits.slot].data.room.bros[leader].room);
                 nameReady = 1;
             }
@@ -1416,7 +1401,6 @@ void SaveMenu::draw_texts()
     {
         gMemFill(0, boxTiles, TEXT_BOX_SIZE);
         tileHeap->release(boxTiles - script->text->state->bufferOffset);
-
         gMemFill(0, areaTiles, AREA_NAME_SIZE);
         tileHeap->release(areaTiles - script->text->state->bufferOffset);
         gMemFill(0, map, BG_MAP_SIZE);
@@ -1480,16 +1464,19 @@ void SaveMenu::step_name()
             writerDone->y = PEN_Y;
             writerDone->hold = 0;
         }
+
         break;
 
     case NAME_WRITE:
         if (writer->x < newNameWidth + 40)
         {
             writer->x += 1;
+
             if (writer->x < newNameWidth + NAME_X)
                 REG_BUF_WIN0H = WIN_RANGE(writer->x, newNameWidth + NAME_X);
             else
                 REG_BUF_WIN0H = WIN_RANGE(newNameWidth + NAME_X, newNameWidth + NAME_X);
+
             break;
         }
 
@@ -1501,6 +1488,7 @@ void SaveMenu::step_name()
             nameStep = NAME_WRITER_RESTS;
             writer->y = PEN_Y_HIDDEN;
             writer->hold = 1;
+
             writerDone->x = writer->x;
             writerDone->y = PEN_Y;
             writerDone->hold = 0;
@@ -1514,6 +1502,7 @@ void SaveMenu::step_name()
             writerDone->hold = 1;
             nameStep = NAME_WRITER_LEAVES;
         }
+
         break;
 
     case NAME_WRITER_RESTS:
@@ -1522,6 +1511,7 @@ void SaveMenu::step_name()
             nameStep = NAME_WRITER_LEAVES;
             writerDone->hold = 1;
         }
+
         break;
 
     case NAME_WRITER_LEAVES:
@@ -1534,6 +1524,7 @@ void SaveMenu::step_name()
             nameStep = NAME_WRITER_LEAVES;
             writerDone->y = PEN_Y_HIDDEN;
         }
+
         break;
 
     case NAME_ERASER_COMES:
@@ -1582,6 +1573,7 @@ void SaveMenu::step_name()
                 eraser->hold = 1;
             }
         }
+
         break;
 
     case NAME_ERASER_LEAVES:
@@ -1624,11 +1616,9 @@ void SaveMenu::step_name()
 
     case NAME_ERASED:
         nameStep = NAME_WRITER_COMES;
-
         redraw = SAVE_MENU_REDRAW_TEXT;
         redrawPart = REDRAW_BOX;
         textPos = 0;
-
         break;
     }
 }
@@ -1675,7 +1665,6 @@ void SaveMenuDrawTask::run()
             sprites_draw();
             gSortOamNodes(gObjLists.oamNodes, gObjLists.oamNodes + (OAM_NODE_COUNT - 1));
             oam = gWriteOamNodes(gObjLists.oamNodes, oam);
-
             oam = view->draw_info(oam);
             gSys.oamCur = oam;
         }

@@ -53,10 +53,10 @@ void mb_burst_spawn(s32 x, s32 y, s32 otherX, s32 otherY)
     work = mb_heap_alloc(&gMb.heap, sizeof(struct MbBurstWork));
     gMb.effects[index]->work.burst = work;
     starX = work->x;
-
     starY = work->y;
     starVx = work->vx;
     starVy = work->vy;
+
     for (index = 0; index < BURST_STARS; index++)
     {
         starX[index] = 0;
@@ -91,11 +91,11 @@ void mb_burst_flash(struct MbEffect *effect)
     sprite.vFlip = false;
     sprite.palette = 8;
     sprite.tile = gBurstFlashTiles[picture];
+
     sprite.priority = 0;
     sprite.objMode = 1;
     sprite.shape = OAM_SHAPE_SQUARE;
     sprite.size = 1;
-
     gMb.game->drawSprite(&sprite);
 
     if (picture > 1)
@@ -117,7 +117,6 @@ void mb_burst_draw_star(s32 x, s32 y)
     sprite.objMode = 1;
     sprite.shape = OAM_SHAPE_SQUARE;
     sprite.size = 0;
-
     gMb.game->drawSprite(&sprite);
 }
 
@@ -185,6 +184,7 @@ void mb_burst_fly(struct MbEffect *effect)
     {
         timer++;
         effect->timer = timer;
+
         if (timer >= STAR_FRAMES)
         {
             mb_effect_remove(effect);

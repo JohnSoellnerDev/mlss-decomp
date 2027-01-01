@@ -46,11 +46,11 @@ void mb_pause_menu(u16 keys)
         pause++;
         if (pause > PAUSE_QUIT)
             pause = PAUSE_CONTINUE;
+
         m4a_song_start(SONG_CURSOR);
     }
 
     gMb.pause = pause;
-
     sprite.shape = OAM_SHAPE_TALL;
     sprite.hFlip = false;
     sprite.vFlip = false;
@@ -60,7 +60,6 @@ void mb_pause_menu(u16 keys)
     sprite.palette = 6;
 
     mb_draw_stage_title(25, 88, 48);
-
     sprite.shape = OAM_SHAPE_SQUARE;
     sprite.palette = 9;
     sprite.y = 76;
@@ -117,6 +116,7 @@ void mb_pause_menu(u16 keys)
             gMb.game->drawSprite(&sprite);
             sprite.x += 8;
             sprite.tile = RESULT_TILE_SLASH;
+
             gMb.game->drawSprite(&sprite);
             sprite.x += 8;
             sprite.tile = RESULT_TILE_DIGIT + BATTLE_WINS_MAX;
@@ -128,8 +128,8 @@ void mb_pause_menu(u16 keys)
 
     sprite.palette = 6;
     sprite.size = 1;
-
     sprite.y = 64;
+
     for (i = 0; i < 3; i++, sprite.y += 16)
     {
         for (j = 0, sprite.x = 64; j < PAUSE_BOX_COLUMNS; j++, sprite.x += 16)

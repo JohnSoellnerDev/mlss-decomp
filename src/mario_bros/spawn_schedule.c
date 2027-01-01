@@ -129,6 +129,7 @@ void mb_spawn_fireballs(void)
         if (timer == 0)
         {
             target = field->redTarget;
+
             for (i = 0; i < gMbPlayerCount; i++)
             {
                 struct MbPlayer *player = gMb.players[target];
@@ -143,6 +144,7 @@ void mb_spawn_fireballs(void)
                             target = 0;
                         field->redTarget = target;
                     }
+
                     break;
                 }
 
@@ -164,6 +166,7 @@ void mb_spawn_fireballs(void)
         if (timer == 0)
         {
             target = field->greenTarget;
+
             for (i = 0; i < gMbPlayerCount; i++)
             {
                 struct MbPlayer *player = gMb.players[target];
@@ -178,6 +181,7 @@ void mb_spawn_fireballs(void)
                             target = 0;
                         field->greenTarget = target;
                     }
+
                     break;
                 }
 

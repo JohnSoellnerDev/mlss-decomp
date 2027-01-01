@@ -21,6 +21,7 @@ void mb_pow_dust_draw(const struct MbOam *list, s32 x, s32 y)
         return;
 
     oam = &gMb.oam[gMb.oamCount++];
+
     while (list->affineParam != 0xFFFF)
     {
         oam->y = list->y + y;
@@ -34,7 +35,6 @@ void mb_pow_dust_draw(const struct MbOam *list, s32 x, s32 y)
         oam->matrixNum = list->matrixNum;
         oam->vFlip = list->vFlip;
         oam->hFlip = list->hFlip;
-
         oam->size = list->size;
         oam->tile = list->tile;
         oam->priority = 2;
