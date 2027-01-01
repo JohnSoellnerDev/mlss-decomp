@@ -94,11 +94,6 @@ struct TileRun
 
 #define TILE_RUNS_MAX 128
 
-static SpriteCallback sprite_callback(struct Sprite *sprite)
-{
-    return sprite->callback;
-}
-
 /* Affine mode of a part (attribute 0) */
 #define AFFINE_OFF 0
 
@@ -463,7 +458,7 @@ void sprite_step_anim(struct Sprite *sprite)
         }
     }
 
-    SpriteCallback cb = sprite_callback(sprite);
+    const SpriteCallback cb = sprite->callback;
 
     if (cb != NULL && (sprite->callAlways || (sprite->animDone && !sprite->hidden)))
         cb(sprite, sprite->callbackArg);
