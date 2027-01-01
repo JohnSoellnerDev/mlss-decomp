@@ -115,7 +115,7 @@ void Enemy::step_toss()
             }
             else
             {
-                /* the head shakes: left, centre, right, centre */
+                /* the head shakes: left, center, right, center */
                 switch (spinTimer & 3)
                 {
                 case 0:

@@ -131,7 +131,7 @@ public:
     void load_infos();
     u16 *draw_levels(u16 *oam);
     void fade_in();
-    void fade_out(u16 colour);
+    void fade_out(u16 color);
     bool is_fading();
 };
 

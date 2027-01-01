@@ -243,7 +243,7 @@ static void beanie_zone_chase(Room *room, Enemy *enemy)
             edge++;
             box[BOX_BELOW] = *edge * 16;
 
-            /* seen: a dash, and afterwards it wanders in the zone again */
+            /* seen: a dash, and afterward it wanders in the zone again */
             if (obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
             {
                 ai->state = beanie_dash;
@@ -263,7 +263,7 @@ static void beanie_zone_chase(Room *room, Enemy *enemy)
  * Beanie: the dash, the rest and the zone
  * ========================================================================== */
 
-/* Behaviour 12: a Beanie. */
+/* Behavior 12: a Beanie. */
 void beanie_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;
@@ -329,7 +329,7 @@ static void beanie_rest(Room *room, Enemy *enemy)
     }
 }
 
-/* Behaviour 13: a Beanie that only goes for a bro in its zone. */
+/* Behavior 13: a Beanie that only goes for a bro in its zone. */
 void beanie_zone_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;
@@ -649,7 +649,7 @@ static void dry_bones_zone_throw(Room *room, Enemy *enemy)
  * Dry Bones: the skull goes back on
  * ========================================================================== */
 
-/* Behaviour 14: a Dry Bones. */
+/* Behavior 14: a Dry Bones. */
 void dry_bones_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;
@@ -692,7 +692,7 @@ static void dry_bones_catch_skull(Room *room, Enemy *enemy, EnemySteps *steps)
     }
 }
 
-/* Behaviour 15: a Dry Bones that only goes for a bro in its zone. */
+/* Behavior 15: a Dry Bones that only goes for a bro in its zone. */
 void dry_bones_zone_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;

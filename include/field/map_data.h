@@ -81,7 +81,7 @@ extern RoomExit *gRoomExits[];
 extern MapAnimEntry *gMapTileAnims[];
 extern MapBlendEntry gMapBlendAnims[];
 extern MapPaletteAnim *gMapPaletteAnims[];
-extern u16 gMapGradientLineTable[]; /* 3 lines for each map: where the gradient has its 3 colours */
+extern u16 gMapGradientLineTable[]; /* 3 lines for each map: where the gradient has its 3 colors */
 extern MapWave gMapWaves[];
 
 extern s16 gDriftX[];

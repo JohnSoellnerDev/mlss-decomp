@@ -14,10 +14,10 @@
 #include "script/battle_values.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
 #include "struct/party.h"
 #include "struct/script.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/interwork_glue.h"
@@ -233,7 +233,7 @@ static void bounce_bros_over_mario(Actor *self)
             if (gWorld->advance == ADVANCE_KNOWN)
                 hero_show_button(mario, A_BUTTON, 24, 0, BUTTON_TAP);
             else if (gWorld->advance == ADVANCE_HINT)
-                hero_show_button(mario, BUTTON_IF_LEARNT, 24, 0, BUTTON_TAP);
+                hero_show_button(mario, BUTTON_IF_LEARNED, 24, 0, BUTTON_TAP);
 
             /* A in time: the advanced form, and the word ADVANCE shows */
             if (gWorld->advance != ADVANCE_NONE && (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON))
@@ -347,7 +347,7 @@ static void bounce_bros_over_mario(Actor *self)
 
         if (IN_PLAY(luigi))
         {
-            /* he is set to fall towards Mario's aim point */
+            /* he is set to fall toward Mario's aim point */
             path_set_end(luigi, mario->aim_x(), mario->aim_y(), mario->aim_z() - 12, -1);
             path_set_accel(luigi, 0, 0x33);
         }

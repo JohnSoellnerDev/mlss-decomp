@@ -16,6 +16,7 @@
 #include "struct/dialog_window.h"
 #include "struct/mini_obj.h"
 #include "struct/songs.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/task.h"
@@ -438,7 +439,7 @@ void BarrelClock::wind_up()
 BarrelBoard::~BarrelBoard() {}
 
 /* ==========================================================================
- * The barrels' colours and the refill
+ * The barrels' colors and the refill
  * ========================================================================== */
 
 /* Gives a piece the look and the kind of a board value; 0 changes nothing. */
@@ -656,7 +657,7 @@ void BarrelBoard::step(MiniObjList *list)
             /* at the end of a row the next row starts */
             if (++timers[BARREL_COLUMNS][2] >= BARREL_BOARD_SIZE)
             {
-                play_sound(SE_BARREL_THROW, -1);
+                play_sound(SE_DIVE, -1);
                 timers[BARREL_COLUMNS][0] = 0;
                 timers[BARREL_COLUMNS][1]++;
                 timers[BARREL_COLUMNS][2] = 0;
@@ -714,7 +715,7 @@ void BarrelBoard::step(MiniObjList *list)
                     {
                         switch (piece->frame)
                         {
-                        /* the barrel that left takes a new colour and flies back in */
+                        /* the barrel that left takes a new color and flies back in */
                         case BARREL_UNDER_WAY:
                         {
                             set_color(piece, values[row][col]);
@@ -749,7 +750,7 @@ void BarrelBoard::step(MiniObjList *list)
             /* a barrel goes in this frame: Bink throws it */
             if (result == 1)
             {
-                play_sound(SE_BARREL_THROW, -1);
+                play_sound(SE_DIVE, -1);
                 sprite_set_anim(bink->sprite, BARREL_ANIM_BINK_THROW, 0, NULL, 0);
                 bink->sprite->endMode = ANIM_HOLD_LAST;
             }
@@ -813,7 +814,7 @@ void BarrelBoard::step(MiniObjList *list)
 
             if (result == 1)
             {
-                play_sound(SE_BARREL_THROW, -1);
+                play_sound(SE_DIVE, -1);
                 sprite_set_anim(bink->sprite, BARREL_ANIM_BINK_THROW, 0, NULL, 0);
                 bink->sprite->endMode = ANIM_HOLD_LAST;
             }
@@ -973,9 +974,9 @@ void BarrelBoard::step(MiniObjList *list)
 
     /* the sound of a cleared row, or of a column */
     if (rowsCleared != 0)
-        play_sound(SE_BARREL_ROW_CLEARED, -1);
+        play_sound(SE_MARIO_LEVEL_UP, -1);
     else if (colsCleared != 0)
-        play_sound(SE_BARREL_COLUMN_CLEARED, -1);
+        play_sound(SE_LUIGI_LEVEL_UP, -1);
 
     /* the cleared lines count for the practice game */
     linesCleared += lines;
@@ -1276,7 +1277,7 @@ void BarrelBoard::start_sound()
     if (soundOn == 0)
     {
         soundOn++;
-        play_sound(SE_BARREL_SLIDE, -1);
+        play_sound(SE_SLIDE_LOOP, -1);
     }
 }
 
@@ -1286,7 +1287,7 @@ void BarrelBoard::stop_sound()
     if (soundOn != 0)
     {
         soundOn = 0;
-        sound_stop_song(SE_BARREL_SLIDE);
+        sound_stop_song(SE_SLIDE_LOOP);
     }
 }
 
@@ -2140,7 +2141,7 @@ void BarrelGame::tutorial()
  * ========================================================================== */
 
 /* A game: deals the board, then plays until the clock runs out, or without a clock until START or 32
-   cleared lines. Afterwards the result, the best score, and back to the menu; the first win ends the
+   cleared lines. Afterward the result, the best score, and back to the menu; the first win ends the
    minigame. */
 void BarrelGame::play()
 {

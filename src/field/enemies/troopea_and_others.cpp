@@ -304,7 +304,7 @@ static void troopea_start_return(Room *room, Enemy *enemy, EnemySteps *steps)
  * The Paratroopea: hovering and wandering
  * ========================================================================== */
 
-/* Behaviour 24: a Paratroopea or Scaratroopea. One with onGround starts sitting on the ground. */
+/* Behavior 24: a Paratroopea or Scaratroopea. One with onGround starts sitting on the ground. */
 void paratroopea_start(Room *room, Enemy *enemy)
 {
     const ParatroopeaParams *params = enemy->ai.tables[AI_PARAMS];
@@ -352,7 +352,7 @@ static void paratroopea_run(Room *room, Enemy *enemy)
         u16 height = params->hover.height;
         u16 speed = params->hover.speed;
 
-        /* the hover height: the pivot moves towards it by speed, from above or below */
+        /* the hover height: the pivot moves toward it by speed, from above or below */
         s32 targetHeight = height * ONE_CELL;
         if (enemy->pivotZ - enemy->posZ > targetHeight)
         {
@@ -1136,7 +1136,7 @@ static void paratroopea_take_off(Room *room, Enemy *enemy, EnemySteps *steps)
  * The Sharpea: held and thrown by the Lakipea
  * ========================================================================== */
 
-/* Behaviour 20: a Sharpea that its Lakipea holds until it throws it. Without a Lakipea it is switched off. */
+/* Behavior 20: a Sharpea that its Lakipea holds until it throws it. Without a Lakipea it is switched off. */
 void sharpea_held_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 0;
@@ -1401,7 +1401,7 @@ static void sharpea_rush(Room *room, Enemy *enemy, EnemySteps *steps)
  * The Lakipea: hovering and throwing
  * ========================================================================== */
 
-/* Behaviour 18: a Lakipea. It holds the first of its Sharpeas, the others are switched off. */
+/* Behavior 18: a Lakipea. It holds the first of its Sharpeas, the others are switched off. */
 void lakipea_start(Room *room, Enemy *enemy)
 {
     FieldObjAi *ai = &enemy->ai;
@@ -1827,7 +1827,7 @@ static void parabeanie_run(Room *room, Enemy *enemy)
         u16 height = params->hover.height;
         u16 speed = params->hover.speed;
 
-        /* the hover height: the pivot moves towards it by speed, from above or below */
+        /* the hover height: the pivot moves toward it by speed, from above or below */
         s32 targetHeight = height * ONE_CELL;
         if (enemy->pivotZ - enemy->posZ > targetHeight)
         {
@@ -2172,7 +2172,7 @@ static void tanoomba_start_return(Room *room, Enemy *enemy, EnemySteps *steps)
                          ? (vector_angle(ai->homeX - enemy->posX, ai->homeY - enemy->posY) + 16) >> 8
                          : NO_HEADING;
 
-    /* one of eight directions towards the goal, -1 when it is already there */
+    /* one of eight directions toward the goal, -1 when it is already there */
     enemy->set_dir_anim(
         DIV(((ai->homeX - enemy->posX) | (ai->homeY - enemy->posY)) != 0
                 ? ((vector_angle(ai->homeX - enemy->posX, ai->homeY - enemy->posY) + 0x1000) >> 13) & 7
@@ -2223,7 +2223,7 @@ static void bob_omb_start_wander(Room *room, Enemy *enemy, EnemySteps *steps)
         firstAnim = BOB_OMB_ANIM_WALK;
     }
 
-    /* the wander goes on towards the bro, with the distance, speed and step chances picked above */
+    /* the wander goes on toward the bro, with the distance, speed and step chances picked above */
     enemy_wander_to(room, enemy, room->target_bro(), distance, speed, stepXChance, stepYChance,
                     BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
 
@@ -2242,14 +2242,14 @@ void enemy_mode_wander_rush(Room *room, Enemy *enemy)
     enemy->ai.steps.afterWait = enemy_start_wander_rush;
 }
 
-/* Behaviour 46, unused: does nothing. */
+/* Behavior 46, unused: does nothing. */
 void enemy_mode_none(Room *room, Enemy *enemy) {}
 
 /* ==========================================================================
  * The Troopea: dashing out of its shell
  * ========================================================================== */
 
-/* Behaviour 23: a Troopea or an Elite Troopea. */
+/* Behavior 23: a Troopea or an Elite Troopea. */
 void troopea_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;
@@ -2482,7 +2482,7 @@ static void paratroopea_take_off_rise(Room *room, Enemy *enemy, EnemySteps *step
  * The Sharpea on its own
  * ========================================================================== */
 
-/* Behaviour 19: a Sharpea on its own. */
+/* Behavior 19: a Sharpea on its own. */
 void sharpea_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;
@@ -2546,7 +2546,7 @@ static void lakipea_pick_mood(FieldObj *enemy)
  * The Parabeanie: starting and going home
  * ========================================================================== */
 
-/* Behaviour 17: a Parabeanie. */
+/* Behavior 17: a Parabeanie. */
 void parabeanie_start(Room *room, Enemy *enemy)
 {
     const ParabeanieParams *params = enemy->ai.tables[AI_PARAMS];
@@ -2605,7 +2605,7 @@ static void parabeanie_return(Room *room, Enemy *enemy, EnemySteps *steps)
  * The Tanoomba: starting and going home
  * ========================================================================== */
 
-/* Behaviour 21: a Tanoomba. */
+/* Behavior 21: a Tanoomba. */
 void tanoomba_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;
@@ -2864,7 +2864,7 @@ static void bob_omb_start_return(Room *room, Enemy *enemy, EnemySteps *steps)
                          ? (vector_angle(ai->homeX - enemy->posX, ai->homeY - enemy->posY) + 16) >> 8
                          : NO_HEADING;
 
-    /* one of eight directions towards the goal, -1 when it is already there */
+    /* one of eight directions toward the goal, -1 when it is already there */
     enemy->set_dir_anim(
         DIV(((ai->homeX - enemy->posX) | (ai->homeY - enemy->posY)) != 0
                 ? ((vector_angle(ai->homeX - enemy->posX, ai->homeY - enemy->posY) + 0x1000) >> 13) & 7
@@ -2880,7 +2880,7 @@ static void bob_omb_start_return(Room *room, Enemy *enemy, EnemySteps *steps)
  * The Bob-omb: fuse, swelling and going home
  * ========================================================================== */
 
-/* Behaviour 22: a Bob-omb. */
+/* Behavior 22: a Bob-omb. */
 void bob_omb_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;

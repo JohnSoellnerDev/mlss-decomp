@@ -9,8 +9,8 @@
 #include "menu/area_map.h"
 #include "struct/area_entry.h"
 #include "struct/field_map.h"
-#include "struct/menu_sound.h"
 #include "struct/palette_fader.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/task.h"
@@ -139,7 +139,7 @@ void AreaMapScreen::run()
         fader->resume();
         sprite_turn_on(marker);
 
-        /* the screen is centred on the marker */
+        /* the screen is centered on the marker */
         scrollX = markerX - SCREEN_WIDTH / 2;
         scrollY = markerY - SCREEN_HEIGHT / 2 - 8;
         clamp_scroll();

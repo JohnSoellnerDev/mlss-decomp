@@ -11,11 +11,9 @@
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
-
-#define SE_CHEEP_DASH 0xD8
 
 /* work[PICK_VARIANT] */
 enum CheepKind
@@ -124,7 +122,7 @@ static void cheep_leap_swim(Actor *obj)
         obj->work[PICK_DURATION] = gCheepLeapParams[variant].trailWait;
 
         if (obj->work[PICK_VARIANT] == CHEEP_CHEEP)
-            play_sound(SE_CHEEP_DASH, -1);
+            play_sound(SE_SPRING, -1);
         else
             play_sound(SE_ENEMY_SWIM, -1);
 
@@ -182,7 +180,7 @@ static void cheep_leap_arrive(Actor *obj)
 
         if (obj->work[PICK_VARIANT] == CHEEP_CHEEP)
         {
-            sound_stop_song(SE_CHEEP_DASH);
+            sound_stop_song(SE_SPRING);
             play_sound(SE_WIND_UP, -1);
         }
         else

@@ -14,10 +14,10 @@
 #include "math/mt19937.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/battle_work.h"
 #include "struct/map_units.h"
 #include "struct/obj_list_head.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
 #include "struct/sys.h"
@@ -42,8 +42,6 @@ enum ShellPath
     SHELL_ROUND_HEROES = 2,
     SHELL_ROUND_FIELD = 3
 };
-
-#define SE_SHELL_SPIN 0xDB
 
 static void koopaling_spin_there_and_back(Actor *obj);
 static void koopaling_spin_round_heroes(Actor *obj);
@@ -80,7 +78,7 @@ bool koopaling_spin(Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->dx = obj->work[SHELL_SPIN_SPEED];
         obj->state = koopaling_spin_there_and_back;
-        play_sound(SE_SHELL_SPIN, -1);
+        play_sound(SE_WHIRL_LOOP, -1);
         break;
 
     case SHELL_ROUND_HEROES:
@@ -94,7 +92,7 @@ bool koopaling_spin(Actor *obj)
         obj->timer = 8;
         obj->ground = 0;
         obj->state = koopaling_spin_round_heroes;
-        play_sound(SE_SHELL_SPIN, -1);
+        play_sound(SE_WHIRL_LOOP, -1);
         break;
 
     case SHELL_ROUND_FIELD:
@@ -106,7 +104,7 @@ bool koopaling_spin(Actor *obj)
         obj->timer = 8;
         obj->ground = 0;
         obj->state = koopaling_spin_round_field;
-        play_sound(SE_SHELL_SPIN, -1);
+        play_sound(SE_WHIRL_LOOP, -1);
         break;
     }
 
@@ -154,7 +152,7 @@ static void koopaling_spin_there_and_back(Actor *obj)
     {
         contact_list_remove(obj);
         obj->state = NULL;
-        sound_stop_song(SE_SHELL_SPIN);
+        sound_stop_song(SE_WHIRL_LOOP);
     }
 }
 
@@ -177,7 +175,7 @@ static void koopaling_spin_round_heroes(Actor *obj)
     {
         contact_list_remove(obj);
         obj->state = NULL;
-        sound_stop_song(SE_SHELL_SPIN);
+        sound_stop_song(SE_WHIRL_LOOP);
     }
 }
 
@@ -200,6 +198,6 @@ static void koopaling_spin_round_field(Actor *obj)
     {
         contact_list_remove(obj);
         obj->state = NULL;
-        sound_stop_song(SE_SHELL_SPIN);
+        sound_stop_song(SE_WHIRL_LOOP);
     }
 }

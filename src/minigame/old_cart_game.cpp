@@ -22,6 +22,7 @@
 #include "struct/cart_mode.h"
 #include "struct/cart_obj.h"
 #include "struct/songs.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/task.h"
@@ -38,15 +39,7 @@
 OldCartLines *gOldCartLines;
 OldCartGame *gOldCartGame;
 
-#define SOUND_OLD_CART_BATTERY 0x51
-
-/* Sounds */
-#define SOUND_OLD_CART_JUMP 0x2F
-
-#define SOUND_OLD_CART_DIAMOND   0x30
-#define SOUND_OLD_CART_LANDING   0x44
-#define SOUND_OLD_CART_LEVEL_END 0x59
-#define OLD_ANIM_DROPPER_SHADOW  0x20
+#define OLD_ANIM_DROPPER_SHADOW 0x20
 
 #include "data/minigame/old_cart_game/gOldCartLevels_refs.inc"
 
@@ -172,7 +165,7 @@ static void old_cart_irq_vblank(void)
     }
 }
 
-/* Scrolls BG2 for the light, and below the water line changes to the dark colours and shifts the ground. */
+/* Scrolls BG2 for the light, and below the water line changes to the dark colors and shifts the ground. */
 static void old_cart_irq_hblank(void)
 {
     u8 scanline = REG_VCOUNT;
@@ -206,7 +199,7 @@ static void old_cart_irq_hblank_bars(void)
 
     if (scanline < SCREEN_HEIGHT)
     {
-        /* below the water line: the water colours, and the background waves */
+        /* below the water line: the water colors, and the background waves */
         if (gOldCartGame->waterLine != 0 && scanline >= gOldCartLines->waterLine)
         {
             DmaCopy32(0, gOldCartGame->waterPalette, BG_PLTT, sizeof(gOldCartGame->waterPalette));
@@ -404,7 +397,7 @@ OldCartGame::~OldCartGame()
     minigame_free_sprites();
 }
 
-/* Loads the maps, colours and objects of the current level. */
+/* Loads the maps, colors and objects of the current level. */
 void OldCartGame::load_level()
 {
     s32 i;
@@ -495,7 +488,7 @@ void OldCartGame::free_level()
     back.free_buffers();
 }
 
-/* One frame of the level: Luigi drifts towards Mario, both brothers and all objects near the screen move, and
+/* One frame of the level: Luigi drifts toward Mario, both brothers and all objects near the screen move, and
  * what touches a brother hurts him or is collected. Returns an enum CartResult. */
 s32 OldCartGame::update_objects()
 {
@@ -503,7 +496,7 @@ s32 OldCartGame::update_objects()
     Vec2 oldScroll = scroll.pos;
     s32 dx = mario->pos.x - luigi->pos.x;
 
-    /* Luigi drifts towards Mario: he speeds up a little when behind, and slows down when ahead */
+    /* Luigi drifts toward Mario: he speeds up a little when behind, and slows down when ahead */
     if (dx > 0)
     {
         if ((dx >> 8) > 0)
@@ -748,7 +741,7 @@ s32 OldCartGame::update_objects()
             /* a battery that Mario touches makes the light bigger, and is taken */
             if (old_cart_obj_overlap(obj, mario))
             {
-                play_sound(SOUND_OLD_CART_BATTERY, -1);
+                play_sound(SE_OLD_CART_BATTERY, -1);
                 light->grow_to(0x100 * 256);
                 CartObj *obj = objects[i];
                 delete obj;
@@ -1105,7 +1098,7 @@ u32 OldCartHero::move(TileRing *ground, s16 gravity, Vec2 *scroll)
         /* a jump starts: the sound plays and the brother goes up */
         if (heroFlags & HERO_FLAG_JUMP_HELD)
         {
-            play_sound(SOUND_OLD_CART_JUMP, -1);
+            play_sound(SE_SMALL_JUMP, -1);
             speedY = -gOldCartGame->jumpSpeed;
             state = HERO_STATE_AIR;
         }
@@ -1364,7 +1357,7 @@ u32 OldCartMarioDropper::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 
             if (pos.y > groundY)
             {
                 shadow->hidden = 1;
-                play_sound(SOUND_OLD_CART_LANDING, -1);
+                play_sound(SE_CLANK, -1);
                 get_sprite()->prio0 = priority - 1;
                 get_sprite()->prio1 = priority - 1;
                 get_sprite()->prio2 = priority - 1;
@@ -1506,7 +1499,7 @@ u32 OldCartLuigiDropper::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 
             if (pos.y > groundY)
             {
                 shadow->hidden = 1;
-                play_sound(SOUND_OLD_CART_LANDING, -1);
+                play_sound(SE_CLANK, -1);
                 dust->hidden = 0;
                 timer = 20;
                 state = DROP_STATE_LANDED;
@@ -1675,7 +1668,7 @@ u32 OldCartGroundBat::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg
     return 0;
 }
 
-/* It hangs and swings until Mario is near, then keeps turning towards him as it flies. The light drives it
+/* It hangs and swings until Mario is near, then keeps turning toward him as it flies. The light drives it
  * away. Returns 1 when it is gone. */
 u32 OldCartHomingBat::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
 {
@@ -1759,7 +1752,7 @@ u32 OldCartHomingBat::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg
             s32 bobY = pos.y + ((gCosineTable[phase & 0xFF] / 64) >> 1);
             pos.y = bobY;
 
-            /* turn towards a point 32 px below Mario, both angles wrapped to -127..127 */
+            /* turn toward a point 32 px below Mario, both angles wrapped to -127..127 */
             s32 dx = gOldCartGame->mario->pos.x - pos.x;
 
             bobY += 32 * ONE_PIXEL;
@@ -1818,7 +1811,7 @@ u32 OldCartHomingBat::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg
  * Diamonds that the brothers collect
  * ========================================================================== */
 
-/* A diamond waits for the brother of its colour, who takes it by touching it. */
+/* A diamond waits for the brother of its color, who takes it by touching it. */
 u32 OldCartDiamond::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
 {
     switch (msg)
@@ -1873,7 +1866,7 @@ u32 OldCartDiamond::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
             if (old_cart_obj_overlap(this, gOldCartGame->mario))
             {
                 /* a sound, and the counter goes up by one */
-                play_sound(SOUND_OLD_CART_DIAMOND, -1);
+                play_sound(SE_HOP, -1);
                 gOldCartGame->counter->add(1);
                 speedY = PICKUP_JUMP_SPEED;
                 speedX = gOldCartGame->mario->speedX;
@@ -1889,7 +1882,7 @@ u32 OldCartDiamond::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
         {
             if (old_cart_obj_overlap(this, gOldCartGame->luigi))
             {
-                play_sound(SOUND_OLD_CART_DIAMOND, -1);
+                play_sound(SE_HOP, -1);
                 gOldCartGame->counter->add(1);
                 speedY = PICKUP_JUMP_SPEED;
                 speedX = gOldCartGame->luigi->speedX;
@@ -1985,7 +1978,7 @@ u32 OldCartLateDiamond::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 m
         {
             if (old_cart_obj_overlap(this, gOldCartGame->mario))
             {
-                play_sound(SOUND_OLD_CART_DIAMOND, -1);
+                play_sound(SE_HOP, -1);
                 gOldCartGame->counter->add(1);
                 speedY = PICKUP_JUMP_SPEED;
                 speedX = gOldCartGame->mario->speedX;
@@ -2000,7 +1993,7 @@ u32 OldCartLateDiamond::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 m
         {
             if (old_cart_obj_overlap(this, gOldCartGame->luigi))
             {
-                play_sound(SOUND_OLD_CART_DIAMOND, -1);
+                play_sound(SE_HOP, -1);
                 gOldCartGame->counter->add(1);
                 speedY = PICKUP_JUMP_SPEED;
                 speedX = gOldCartGame->luigi->speedX;
@@ -2156,10 +2149,10 @@ u32 OldCartBoo::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
         if (old_cart_obj_overlap(this, gOldCartGame->mario))
             gOldCartGame->mario->update(ground, gravity, scroll, CART_MSG_HURT);
 
-        /* at full size the Boo moves towards Mario */
+        /* at full size the Boo moves toward Mario */
         if (sprite->scaleX >= 0x100)
         {
-            /* full size: move half a pixel a frame towards Mario */
+            /* full size: move half a pixel a frame toward Mario */
             sprite->scaleX = 0x100;
             sprite->scaleY = 0x100;
 
@@ -2250,7 +2243,7 @@ u32 OldCartMarioSign::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg
 
     case CART_MSG_LEVEL_END:
         /* the level ends: the sign's sound plays and it goes to its level end state */
-        play_sound(SOUND_OLD_CART_LEVEL_END, -1);
+        play_sound(SE_FLOURISH, -1);
         state = SIGN_LEVEL_END;
         break;
 

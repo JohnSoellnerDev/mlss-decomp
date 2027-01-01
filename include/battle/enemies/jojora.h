@@ -18,12 +18,6 @@ enum JojoraAction
     JOJORA_FLOATS_BACK = 11
 };
 
-enum JojoraSound
-{
-    SE_JOJORA_FREEZES = 0x98,
-    SE_JOJORA_FLOATS = 0x99
-};
-
 bool jojora_breath(Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_JOJORA_H */

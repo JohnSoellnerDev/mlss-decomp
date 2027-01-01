@@ -13,8 +13,8 @@
 #include "battle/enemies/unpacking.h"
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -47,8 +47,7 @@ enum LaserSnifitEffect
     EFFECT_LASER_SNIFIT_SHOOTS = 0x10EE /* small stars */
 };
 
-#define SE_LASER_SNIFIT_SHOOTS 0xD3
-#define LASER_FULL_SIZE        0x140 /* 8.8 */
+#define LASER_FULL_SIZE 0x140 /* 8.8 */
 
 static void laser_beam_grow(Actor *obj);
 static void laser_snifit_beam_approach(Actor *obj);
@@ -115,7 +114,7 @@ static void laser_snifit_beam_shoot(Actor *obj)
         back->skipHurt = obj->skipHurt;
         beam_init(back, obj);
         back->sprite->scaleY = 0x10;
-        play_sound(SE_LASER_SNIFIT_SHOOTS, -1);
+        play_sound(SE_SWOOSH, -1);
     }
 }
 

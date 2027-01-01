@@ -11,12 +11,10 @@
 #include "script/battle_values.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
-
-#define SE_GOLD_BEANIE_FLEES 0x82
 
 /* This far to the right on the screen it is out of sight. */
 #define FLEE_SCREEN_X (SCREEN_WIDTH + 32)

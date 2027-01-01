@@ -15,9 +15,9 @@
 #include "script/battle_values.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
 #include "struct/script.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
 #include "struct/world.h"
@@ -119,8 +119,6 @@ enum EarlyBossSprite
     SPRITE_BEAM = 0x4066,
     SPRITE_DRAGOHOHO_SHOT = 0x4068
 };
-
-#define SE_BEAM_STARTS 0x5C /* before the long SE_ENEMY_BEAM */
 
 enum EarlyBossEffect
 {
@@ -1047,7 +1045,7 @@ static void pillar_beam_shoot(Actor *obj)
         /* the pillar goes on to its end, with a short wait */
         obj->state = pillar_beam_end;
         obj->timer = 6;
-        play_sound(SE_BEAM_STARTS, -1);
+        play_sound(SE_GURGLE, -1);
         play_sound(SE_ENEMY_BEAM, -1);
     }
 }
@@ -1216,7 +1214,7 @@ static void hoohooros_beam_shoot(Actor *obj)
         /* the next step: the eyes close before the beam */
         obj->timer = 1;
         obj->state = hoohooros_beam_close_eyes;
-        play_sound(SE_BEAM_STARTS, -1);
+        play_sound(SE_GURGLE, -1);
         play_sound(SE_ENEMY_BEAM, -1);
     }
 }

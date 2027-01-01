@@ -705,7 +705,7 @@ u16 save_image_write_blocks(u16 firstBlock, u16 sizeBytes)
 
 /* Writes the save block to EEPROM with interrupts, DMA and timers switched off, retrying each
    write up to 5 times and verifying it when a write fails. The checksum of bytes 8..14 goes into
-   byte 15 first. The registers are restored and sound is reinitialised afterwards.
+   byte 15 first. The registers are restored and sound is reinitialized afterward.
    Returns true on success, false if the write could not be made good. */
 bool save_options_write(void)
 {
@@ -1102,7 +1102,7 @@ u16 eeprom_clear_block(u32 unused0, u32 unused1, u16 block)
 
 /* Reads the whole EEPROM save image into buf, one 8-byte block at a time, retrying the whole
  * read up to 5 times. Interrupts are off meanwhile, and the song slots that were playing are
- * restarted afterwards. Returns 1. */
+ * restarted afterward. Returns 1. */
 bool eeprom_read_all(void *buf)
 {
     vu16 savedIe;

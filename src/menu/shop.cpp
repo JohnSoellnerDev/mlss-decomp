@@ -16,12 +16,12 @@
 #include "script/script_vars.h"
 #include "struct/game_vars.h"
 #include "struct/items.h"
-#include "struct/menu_sound.h"
 #include "struct/palette_fader.h"
 #include "struct/party.h"
 #include "struct/room.h"
 #include "struct/script.h"
 #include "struct/shop_menu.h"
+#include "struct/sound_ids.h"
 #include "struct/spline_path.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
@@ -1081,7 +1081,7 @@ u8 ShopMenu::buy_input()
             if (most > MAX_ITEMS)
                 most = MAX_ITEMS;
 
-            /* an item already in the bag counts towards the limit */
+            /* an item already in the bag counts toward the limit */
             if (gParty->items[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK] != ITEM_NEVER_HAD)
             {
                 u8 owned;
@@ -1105,7 +1105,7 @@ u8 ShopMenu::buy_input()
         }
         else
         {
-            play_sound(SE_MENU_INVALID, -1);
+            play_sound(SE_BUZZER, -1);
             return 0;
         }
     }
@@ -1447,7 +1447,7 @@ u8 ShopMenu::gear_input()
                 }
                 else
                 {
-                    play_sound(SE_MENU_INVALID, -1);
+                    play_sound(SE_BUZZER, -1);
                 }
             }
             else
@@ -2147,7 +2147,7 @@ u16 *ShopMenu::draw(u16 *oam)
                 u8 worn[2] = { gParty->bros[statsBro].gear[WORN_PANTS],
                                gParty->bros[statsBro].gear[WORN_BADGE] };
 
-                /* pants show the HP and defence, badges the BP and power */
+                /* pants show the HP and defense, badges the BP and power */
                 if ((gearList & GEAR_INDEX_MASK) == GEAR_PANTS)
                 {
                     oam = draw_sprite(oam, 8, 100, 0, OAM_SHAPE_WIDE, 2, TILE_HP, 2, 2, 0, 0);
@@ -2251,7 +2251,7 @@ void ShopMenu::texts_step()
                               27 * 3 * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
         }
 
-        /* the list of names, from the cursor's row onwards */
+        /* the list of names, from the cursor's row onward */
         if (redrawStep != 2)
         {
             gMemFill(0, list, 18 * 11 * TILE_SIZE_4BPP);
@@ -2309,11 +2309,11 @@ void ShopMenu::texts_step()
                         {
                             value = prices[pos];
 
-                            /* grey when another entry is chosen, the coins are short, or the bag is full */
+                            /* gray when another entry is chosen, the coins are short, or the bag is full */
                             if (((pick & SHOP_CHOSEN) && pos != (pick & SHOP_INDEX_MASK)) ||
                                 value > gParty->coins || gParty->badgeCount[id] == MAX_GEAR)
                             {
-                                pal = TEXT_GOODS_GREYED;
+                                pal = TEXT_GOODS_GRAYED;
                             }
 
                             draw_text(list, 18, 24, i * 11, gBadgeTable[id].names[gSys.lang][0], pal);
@@ -2324,7 +2324,7 @@ void ShopMenu::texts_step()
                             if (((pick & SHOP_CHOSEN) && pos != (pick & SHOP_INDEX_MASK)) ||
                                 value > gParty->coins || gParty->pantsCount[id] == MAX_GEAR)
                             {
-                                pal = TEXT_GOODS_GREYED;
+                                pal = TEXT_GOODS_GRAYED;
                             }
 
                             draw_text(list, 18, 24, i * 11, gPantsTable[id].names[gSys.lang][0], pal);
@@ -2362,7 +2362,7 @@ void ShopMenu::texts_step()
                 s32 pos;
                 s32 i;
 
-                /* the list of items, from the cursor's row onwards */
+                /* the list of items, from the cursor's row onward */
                 pos = (pick & SHOP_INDEX_MASK) - this->row;
                 if (pos < 0)
                     pos = count + (pick & SHOP_INDEX_MASK) - this->row;
@@ -2373,11 +2373,11 @@ void ShopMenu::texts_step()
                     u8 pal = TEXT_GOODS;
                     u16 value = prices[pos];
 
-                    /* grey when it cannot be bought now */
+                    /* gray when it cannot be bought now */
                     if (((pick & SHOP_CHOSEN) && pos != (pick & SHOP_INDEX_MASK)) || value > gParty->coins ||
                         gParty->items[id] == MAX_ITEMS)
                     {
-                        pal = TEXT_GOODS_GREYED;
+                        pal = TEXT_GOODS_GRAYED;
                     }
 
                     draw_text(list, 18, 24, i * 11 + 16, gItemTable[id].names[gSys.lang][0], pal);

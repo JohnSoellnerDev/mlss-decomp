@@ -12,10 +12,10 @@
 #include "script/battle_values.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
 #include "struct/party.h"
 #include "struct/script.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/ram_routines.h"
@@ -595,7 +595,7 @@ static void splash_bros_over_target(Actor *self)
             if (gWorld->advance == ADVANCE_KNOWN)
                 hero_show_button(mario, A_BUTTON, 0, -36, BUTTON_TAP);
             else if (gWorld->advance == ADVANCE_HINT)
-                hero_show_button(mario, BUTTON_IF_LEARNT, 0, -36, BUTTON_TAP);
+                hero_show_button(mario, BUTTON_IF_LEARNED, 0, -36, BUTTON_TAP);
 
             /* a press of A, if the advanced form is known or hinted, takes the advanced form on */
             if (gWorld->advance != ADVANCE_NONE && (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON))
@@ -891,7 +891,7 @@ static void splash_bros_solo_return(Actor *self)
  * Splash Bros: Luigi walks over, and the pair dive
  * ========================================================================== */
 
-/* Meanwhile Luigi walks towards the target; he stops half way (splash_bros_luigi_stop). */
+/* Meanwhile Luigi walks toward the target; he stops half way (splash_bros_luigi_stop). */
 static void splash_bros_luigi_walk(Actor *self)
 {
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -1176,7 +1176,7 @@ static void splash_bros_luigi_catch(Actor *self)
     {
         effect_spawn_at(EFFECT_ON_BRO, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
                         mario->pos.z / ONE_PIXEL, mario);
-        play_sound(SE_SPIN_UP, -1);
+        play_sound(SE_POP_UP, -1);
         luigi->path_start(20);
 
         Sprite *spriteA = mario->sprite;

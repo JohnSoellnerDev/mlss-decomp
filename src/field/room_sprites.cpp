@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "agb/libagbsyscall.h"
-#include "field/bros/bro_sounds.h"
 #include "field/field_map.h"
 #include "field/field_map_load.h"
 #include "field/hit_block.h"
@@ -35,6 +34,7 @@
 #include "struct/palette_fader.h"
 #include "struct/party.h"
 #include "struct/room.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/task.h"
@@ -334,7 +334,7 @@ void RoomTriggerTask::run()
                             else
                             {
                                 touched->show_sprite();
-                                play_sound(SOUND_HIDDEN_BLOCK, -1);
+                                play_sound(SE_HIDDEN_BLOCK, -1);
                             }
                         }
                         else if (bro->objContact & OBJ_ABOVE)

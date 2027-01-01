@@ -10,8 +10,8 @@
 #include "battle/enemies/mecha_blooper.h"
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/sound.h"
@@ -43,8 +43,6 @@ enum MechaBlooperEffect
     EFFECT_BULLET_BILL_LAUNCHED = 0xE82, /* smoke all around */
     EFFECT_BULLET_BILL_SMOKE = 0xE89     /* trails behind it */
 };
-
-#define SE_MECHA_BLOOPER_REBUILDS 0x122
 
 s8 gMechaBlooperPartOffsets[][3] = {
 #include "data/battle/enemies/mecha_blooper/gMechaBlooperPartOffsets.inc"
@@ -143,7 +141,7 @@ static void mecha_blooper_launch_part(Actor *obj)
 
                     effect_spawn_at(EFFECT_BULLET_BILL_LAUNCHED, bullet->pos.x / ONE_PIXEL,
                                     bullet->pos.y / ONE_PIXEL, bullet->pos.z / ONE_PIXEL, bullet);
-                    play_sound(SE_ENEMY_FIRE, -1);
+                    play_sound(SE_CANNON_SHOT, -1);
                     bullet->attached = 0;
                     sprite_set_action(bullet, BULLET_BILL_UPRIGHT, SPRITE_LAUNCHED_BULLET_BILL, 0);
                     bullet->sprite->endMode = ANIM_LOOP;

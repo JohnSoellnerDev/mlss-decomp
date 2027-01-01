@@ -621,7 +621,7 @@ void mb_spiny_animate_walk(struct MbActor *actor)
     }
 }
 
-/* SPINY_ON_BACK: moves its legs; two seconds before it gets up it changes its colour and shakes. */
+/* SPINY_ON_BACK: moves its legs; two seconds before it gets up it changes its color and shakes. */
 void mb_spiny_animate_on_back(struct MbActor *actor)
 {
     u8 anger = actor->anger;

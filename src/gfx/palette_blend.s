@@ -1,8 +1,8 @@
-@ Blends and moves the colours of palettes. gfx/palette_fader.c copies the first three routines to RAM
+@ Blends and moves the colors of palettes. gfx/palette_fader.c copies the first three routines to RAM
 @ (palette_routines, 0x258 bytes) and calls them there; nothing calls the other three, which were made
 @ to do such a copy themselves and to upload palettes.
 @
-@ Colours are 15 bits: red 0-4, green 5-9, blue 10-14. A blend works on red and blue at once and on
+@ Colors are 15 bits: red 0-4, green 5-9, blue 10-14. A blend works on red and blue at once and on
 @ green alone, so that the products do not run into each other.
 
 	.include "asm/macros.inc"
@@ -13,8 +13,8 @@
 	.equ PALETTE_RAM, 0x05000000
 	.equ PALETTE_SIZE, 32
 
-@ dest = src * level / FULL_LEVEL, for each of the three colours; `temp` is overwritten.
-	.macro scale_colour dest, src, level, temp
+@ dest = src * level / FULL_LEVEL, for each of the three colors; `temp` is overwritten.
+	.macro scale_color dest, src, level, temp
 	and \temp, r8, \src
 	mul \temp, \level, \temp
 	and \temp, r8, \temp, lsr #5
@@ -25,13 +25,13 @@
 	.endm
 
 @ r8 = mask of red and blue, r9 = mask of green
-	.macro load_colour_masks
+	.macro load_color_masks
 	mov r8, #0x1f
 	lsl r9, r8, #5
 	orr r8, r8, r8, lsl #10
 	.endm
 
-@ palette_blend(dst, from, to, count, level): goes from the colours at `from` (level 0) to those at `to` (level 32).
+@ palette_blend(dst, from, to, count, level): goes from the colors at `from` (level 0) to those at `to` (level 32).
 @   r4 = level, r12 = FULL_LEVEL - level
 	.globl palette_routines
 palette_routines:
@@ -45,12 +45,12 @@ palette_routines:
 	cmp r4, #FULL_LEVEL
 	bge .Lcopy_to
 	rsb r12, r4, #FULL_LEVEL
-	load_colour_masks
+	load_color_masks
 .Lblend_next:
 	ldrh r5, [r1], #2
-	scale_colour r5, r5, r12, r7
+	scale_color r5, r5, r12, r7
 	ldrh r6, [r2], #2
-	scale_colour r6, r6, r4, r7
+	scale_color r6, r6, r4, r7
 	add r7, r6, r5
 	strh r7, [r0], #2
 	subs r3, r3, #1
@@ -59,9 +59,9 @@ palette_routines:
 	bx lr
 	func_end palette_blend
 
-@ palette_blend_to_color(dst, src, colour, count, level): goes from the colours at `src` (level 0) to one colour
+@ palette_blend_to_color(dst, src, color, count, level): goes from the colors at `src` (level 0) to one color
 @ (level 32).
-@   r2 = scaled colour, r4 = FULL_LEVEL - level
+@   r2 = scaled color, r4 = FULL_LEVEL - level
 	arm_func_start palette_blend_to_color
 	cmp r3, #0
 	bxeq lr
@@ -70,13 +70,13 @@ palette_routines:
 	cmp r4, #0
 	ble .Lcopy_from
 	cmp r4, #FULL_LEVEL
-	bge .Lfill_colour
-	load_colour_masks
-	scale_colour r2, r2, r4, r7
+	bge .Lfill_color
+	load_color_masks
+	scale_color r2, r2, r4, r7
 	rsb r4, r4, #FULL_LEVEL
 .Lblend_to_color_next:
 	ldrh r5, [r1], #2
-	scale_colour r5, r5, r4, r7
+	scale_color r5, r5, r4, r7
 	add r7, r2, r5
 	strh r7, [r0], #2
 	subs r3, r3, #1
@@ -94,17 +94,17 @@ palette_routines:
 	bne .Lcopy_to
 	pop {r4, r5, r6, r7, r8, r9}
 	bx lr
-.Lfill_colour:
+.Lfill_color:
 	strh r2, [r0], #2
 	subs r3, r3, #1
-	bne .Lfill_colour
+	bne .Lfill_color
 	pop {r4, r5, r6, r7, r8, r9}
 	bx lr
 	func_end palette_blend_to_color
 
-@ palette_rotate(dst, src, first, last, count, by): copies `count` colours and moves the colours first to last `by`
+@ palette_rotate(dst, src, first, last, count, by): copies `count` colors and moves the colors first to last `by`
 @ places up in a circle. dst may be src.
-@   r2 = first, r3 = last, r5 = by, from .Lrotate on as offsets; r4 = count, r7 = colour (an offset)
+@   r2 = first, r3 = last, r5 = by, from .Lrotate on as offsets; r4 = count, r7 = color (an offset)
 	arm_func_start palette_rotate
 	push {r4, r5, r6, r7, r8, r9, r10}
 	ldr r4, [sp, #28]
@@ -119,7 +119,7 @@ palette_routines:
 	bgt .Lreduce_by
 .Lby_in_range:
 	cmp r5, #0
-	beq .Lcopy_colours
+	beq .Lcopy_colors
 	lsl r2, r2, #1
 	lsl r3, r3, #1
 	lsl r5, r5, #1
@@ -147,7 +147,7 @@ palette_routines:
 	bx lr
 
 .Lrotated_copy:
-	mov r7, #0                       @ the colours in front of the circle
+	mov r7, #0                       @ the colors in front of the circle
 	cmp r2, #0
 	beq .Lcopy_circle
 .Lcopy_before:
@@ -171,7 +171,7 @@ palette_routines:
 	add r7, r7, #2
 	cmp r7, r3
 	blt .Lcopy_circle_next
-	cmp r3, r4, lsl #1               @ the colours behind it
+	cmp r3, r4, lsl #1               @ the colors behind it
 	beq .Lrotate_done
 	mov r7, r3
 .Lcopy_behind:
@@ -183,13 +183,13 @@ palette_routines:
 	pop {r4, r5, r6, r7, r8, r9, r10}
 	bx lr
 
-.Lcopy_colours:                          @ nothing moves
+.Lcopy_colors:                          @ nothing moves
 	cmp r0, r1
 	beq .Lrotate_done
 	ldrh r12, [r1], #2
 	strh r12, [r0], #2
 	subs r4, r4, #1
-	bne .Lcopy_colours
+	bne .Lcopy_colors
 	pop {r4, r5, r6, r7, r8, r9, r10}
 	bx lr
 	func_end palette_rotate

@@ -43,7 +43,7 @@ s32 RingTestMainState::step(RingTest *scene)
         scene->child->createSprite(1);
         scene->child->refreshSprite(1);
 
-        /* no colour blending in this frame */
+        /* no color blending in this frame */
         REG_BUF_BLDCNT = 0;
         REG_BUF_BLDY = 0;
         set_irq_callback(IRQ_SLOT_VBLANK, ring_test_copy_tilemaps);

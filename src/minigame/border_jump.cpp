@@ -12,10 +12,12 @@
 #include "minigame/minigame_start.h"
 #include "script/script_vars.h"
 #include "struct/dialog_window.h"
+#include "struct/emote.h"
 #include "struct/mini_obj.h"
 #include "struct/party.h"
 #include "struct/rope_jump.h"
 #include "struct/songs.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/task.h"
@@ -476,7 +478,7 @@ BorderFlagpole::BorderFlagpole(MiniObjList *list)
 
 BorderEmote::BorderEmote(u32 anim, u32 x, u32 y, u32 z) : MiniObj(BORDER_OBJ_EMOTE)
 {
-    create_sprite(2, SPRITE_EMOTE, 0, anim, 1);
+    create_sprite(2, SPRITE_EMOTES, 0, anim, 1);
     sprite->endMode = ANIM_HOLD_LAST;
     set_pos(x, y, z);
     wait(30);
@@ -813,7 +815,7 @@ void BorderJump::step_objs()
         if (!(flags & BORDER_JUMP_NO_HITS) &&
             rope->touches(bro->get_x(), bro->get_height(), bro->get_z(), 8 * ONE_PIXEL) && bro->hitTime == 0)
         {
-            play_sound(SE_BORDER_HIT, -1);
+            play_sound(SE_BUZZER, -1);
             bro->hitTime = BORDER_HIT_TIME;
             bro->misses++;
             if (!(flags & BORDER_JUMP_NO_MISS_MARKS))
@@ -1547,7 +1549,7 @@ void BorderJump::play()
     if (!(flags & BORDER_JUMP_NO_HITS) && (bros[PARTY_MARIO]->misses > BORDER_JUMP_MAX_MISSES ||
                                            bros[PARTY_LUIGI]->misses > BORDER_JUMP_MAX_MISSES))
     {
-        play_sound(SE_BORDER_GAME_OVER, -1);
+        play_sound(SE_CRASH, -1);
         start_turners(gBorderTurner0ReadyScript, gBorderTurner1ReadyScript);
         flagpole->flag->start_script(gBorderFlagLowerScript);
         flags = (flags & ~BORDER_JUMP_JUMP_INPUT) | BORDER_JUMP_NO_HITS;
@@ -1832,7 +1834,7 @@ void BorderJump::move_rope()
     }
 }
 
-/* Turns somebody towards a point. */
+/* Turns somebody toward a point. */
 void BorderJump::face(MiniObj *obj, s32 x, s32 z)
 {
     u32 angle = arc_tan2((obj->pos.x - x) >> 8, (obj->pos.z - z) >> 8);

@@ -13,8 +13,8 @@
 #include "battle/enemies/unpacking.h"
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
 #include "system/sound.h"
@@ -60,11 +60,6 @@ enum SandFishEffect
 {
     EFFECT_SAND_SPRAY = 0x1296,
     EFFECT_SHARKBONE_COMES_OUT = 0x129B /* the map shakes */
-};
-
-enum SandFishSound
-{
-    SE_SAND_CHEEP_DIVES_IN = 0x45 /* at the end of its leap */
 };
 
 enum SandFishHitbox
@@ -175,7 +170,7 @@ static void sand_fish_emerge(Actor *obj)
             obj->pos.y = 256 * ONE_PIXEL;
             obj->baseY = 256 * ONE_PIXEL;
             obj->state = sand_cheep_leap_land;
-            play_sound(SE_ENEMY_SPIT, -1);
+            play_sound(SE_SPLASH, -1);
         }
         else
         {
@@ -183,7 +178,7 @@ static void sand_fish_emerge(Actor *obj)
                             obj->baseZ / ONE_PIXEL, obj);
             sprite_set_action(obj, SHARKBONE_COMES_OUT, SAME_SPRITE, 0);
             obj->state = sharkbone_bite_open;
-            play_sound(SE_ENEMY_DIG, -1);
+            play_sound(SE_DIG, -1);
         }
     }
 }

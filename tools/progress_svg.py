@@ -8,7 +8,7 @@ Writes into OUTDIR (default build/progress):
   does not, and a map of all code units (area = size of the code) in which every unit is split
   the same way;
 - history.svg and history.json: the share of matched code over time. history.json holds one
-  entry per measured commit: the entries of tools/progress_history.json (measured afterwards
+  entry per measured commit: the entries of tools/progress_history.json (measured afterward
   for the commits before the pictures kept a history), those of PREV.json (the history.json
   of the last run) and the current report for SHA at DATE (both default to the checked-out
   commit);
@@ -136,7 +136,7 @@ def squarify(items, x, y, w, h):
 
 def split(x, y, w, h, parts, gap):
     """Cut a rectangle along its longer side into parts (fractions adding up to 1), with gap
-    between neighbours. Yields (x, y, w, h, index) for the parts that are not empty."""
+    between neighbors. Yields (x, y, w, h, index) for the parts that are not empty."""
     horizontal = w >= h
     length = w if horizontal else h
     shown = [i for i, p in enumerate(parts) if p > 0]

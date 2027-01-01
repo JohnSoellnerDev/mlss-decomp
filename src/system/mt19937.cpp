@@ -47,7 +47,7 @@ u32 mt19937_next(void)
     return y;
 }
 
-/* Seeds the Mersenne Twister state mt from seed (Knuth's initialisation, multiplier 0x6C078965) and makes
+/* Seeds the Mersenne Twister state mt from seed (Knuth's initialization, multiplier 0x6C078965) and makes
    it the game's generator. */
 void mt19937_seed(Mt19937 *mt, u32 seed)
 {

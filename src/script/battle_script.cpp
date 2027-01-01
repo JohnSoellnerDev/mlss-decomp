@@ -177,7 +177,7 @@ enum BattleDisplay
     SHOW_DODGE_SIGNS, /* with whether the bros can dodge */
     SHOW_ONLY_SIGNS,
     SHOW_HINT_WINDOW,
-    CHOICE_IS_FORCED /* it cannot be cancelled */
+    CHOICE_IS_FORCED /* it cannot be canceled */
 };
 
 enum SlotByHp
@@ -448,7 +448,7 @@ void BattleScript::run()
     state->flagsToClear = 0;
 }
 
-/* Runs script pc in the thread of part `slot`. What the thread was doing is kept and goes on afterwards
+/* Runs script pc in the thread of part `slot`. What the thread was doing is kept and goes on afterward
  * (BattleScript::next_command). */
 void BattleScript::interrupt_part(u8 slot, ScriptAddr pc)
 {
@@ -460,7 +460,7 @@ void BattleScript::interrupt_part(u8 slot, ScriptAddr pc)
     args[0] = savedEnd;
     args[1] = pc;
 
-    /* a part that runs something keeps it for afterwards */
+    /* a part that runs something keeps it for afterward */
     u16 savedFlags = part->thread.flags;
     if (savedFlags != 0)
     {
@@ -1719,7 +1719,7 @@ u32 BattleScript::cmd_slot_hold_sprite(void *unused, s32 *args)
 }
 
 /* Loads a palette (args[1]) for the sprite of slot args[0] (SCRIPT_OWN_OBJECT: that of the thread). On the
- * Game Boy Player it is the next one, with other colours. */
+ * Game Boy Player it is the next one, with other colors. */
 u32 BattleScript::cmd_slot_load_palette(BattleThread *thread, s32 *args)
 {
     if (args[0] == SCRIPT_OWN_OBJECT)
@@ -2688,7 +2688,7 @@ u32 BattleScript::cmd_open_menu_or_fade(void *unused1, s32 *args)
         /* a bro is left, or bit 2 is set: the screen fades, otherwise the game is over */
         if ((flags & 4) != 0 || gWorld->heroesLeft != 0)
         {
-            s32 colour;
+            s32 color;
 
             MEM_COPY(BG_PALETTE(0), gWorkBuf->savedPalettes, PLTT_SIZE);
             gWorld->fadedOut = 1;
@@ -2696,11 +2696,11 @@ u32 BattleScript::cmd_open_menu_or_fade(void *unused1, s32 *args)
 
             /* bit 1: the fade goes to white, otherwise to black */
             if ((*args & 2) != 0)
-                colour = RGB_WHITE;
+                color = RGB_WHITE;
             else
-                colour = 0;
+                color = 0;
 
-            fader->fade_start(PALETTE_FADE_OUT, colour, 16, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
+            fader->fade_start(PALETTE_FADE_OUT, color, 16, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
         }
         else
         {
@@ -3991,7 +3991,7 @@ u32 BattleScript::cmd_display(void *unused, s32 *args)
         break;
 
     case CHOICE_IS_FORCED:
-        /* when set, the choice can no longer be cancelled */
+        /* when set, the choice can no longer be canceled */
         gWorld->noCancel = args[0];
     }
 
@@ -4230,7 +4230,7 @@ u32 BattleScript::cmd_set_next_battle(void *unused1, s32 *args)
     if (*args++ == 0)
     {
         gWorld->params->nextBattle = *args;
-        gWorld->params->fadeColour = 0;
+        gWorld->params->fadeColor = 0;
     }
 
     return 1;
@@ -4563,7 +4563,7 @@ void part_start_script(ActorPart *obj)
     gWorld->scriptBusy = 1;
 }
 
-/* Runs the part's turn script; what its thread was doing goes on afterwards. */
+/* Runs the part's turn script; what its thread was doing goes on afterward. */
 void part_interrupt_script(ActorPart *obj)
 {
     gWorld->cur->interrupt_part(obj->slot, obj->turnScript);

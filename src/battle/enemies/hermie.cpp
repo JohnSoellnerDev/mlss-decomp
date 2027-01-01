@@ -12,8 +12,8 @@
 #include "math/mt19937.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/ram_routines.h"
@@ -86,8 +86,7 @@ enum HermieEffect
     EFFECT_HERMIE_SHOT_HITS = 0x1E01     /* the same */
 };
 
-#define SPRITE_HERMIE_SHOT     0x4101 /* a pink ball */
-#define SE_HERMIE_CLAW_STRIKES 0x44
+#define SPRITE_HERMIE_SHOT 0x4101 /* a pink ball */
 
 static void hermie_slam_strike(Actor *obj);
 static void hermie_slam_start(Actor *obj);
@@ -148,7 +147,7 @@ static void hermie_slam_strike(Actor *obj)
         u32 hitbox;
 
         /* the claw strikes with a sound */
-        play_sound(SE_HERMIE_CLAW_STRIKES, -1);
+        play_sound(SE_CLANK, -1);
         obj->work[TURN_TIME] = 0;
 
         /* the far claw or the near claw, as the turn says */

@@ -370,7 +370,7 @@ u8 mb_bumped_floor_find(s16 x, s16 y)
         /* only bumped floors count, not other actors */
         if (actor->kind == ACTOR_BUMPED_FLOOR)
         {
-            /* the floor's centre in x: its position plus its box offset */
+            /* the floor's center in x: its position plus its box offset */
             s16 actorX = (actor->x >> 8) + actor->boxX;
             s16 distance;
             s16 distanceY;

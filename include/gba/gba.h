@@ -13,9 +13,9 @@
 #define PLTT           0x05000000
 #define BG_PLTT        PLTT
 #define OBJ_PLTT       (PLTT + 0x200)
-#define BACKDROP_COLOR (*(vu16 *)BG_PLTT) // BG colour 0: where nothing is drawn
+#define BACKDROP_COLOR (*(vu16 *)BG_PLTT) // BG color 0: where nothing is drawn
 
-// Colours are 5 bits each of red, green and blue, from the lowest on
+// Colors are 5 bits each of red, green and blue, from the lowest on
 #define RGB_BLACK             0
 #define RGB_WHITE             0x7FFF
 #define RGB(red, green, blue) ((red) | (green) << 5 | (blue) << 10) // 0-31 each
@@ -25,7 +25,7 @@
 #define FADE_WHITE            0xFFFF /* the same, as the menus and scripts give it to a fade */
 #define RGB_BLUE              0x7C00 // only its blue
 
-#define PALETTE_SIZE 32 // of 16 colours
+#define PALETTE_SIZE 32 // of 16 colors
 #define BG_PLTT_SIZE 0x200
 #define PLTT_SIZE    0x400
 
@@ -38,8 +38,8 @@
 
 /* Places in VRAM: tile number `tile` of a background tile block (0-3), a tile map block (0-31), a sprite
  * tile */
-/* A colour in all eight pixels of a tile row */
-#define ALL_PIXELS(colour)    ((colour) * 0x11111111u)
+/* A color in all eight pixels of a tile row */
+#define ALL_PIXELS(color)     ((color) * 0x11111111u)
 #define TWICE(halfword)       ((halfword) * 0x10001u) // two of them, for a fill with words
 #define TILE_SIZE_4BPP        32
 #define BG_CHAR_SIZE          0x4000
@@ -113,11 +113,11 @@
 #define REG_BUF_BLDALPHA (*(vu16 *)(EWRAM_START + 0x052))
 #define REG_BUF_BLDY     (*(vu16 *)(EWRAM_START + 0x054))
 
-// The palettes, 16 of 16 colours each; copied to PLTT where gSys.bgPalDirty and objPalDirty are set.
+// The palettes, 16 of 16 colors each; copied to PLTT where gSys.bgPalDirty and objPalDirty are set.
 #define BG_PLTT_BUF  (EWRAM_START + 0x080)
 #define OBJ_PLTT_BUF (EWRAM_START + 0x280)
 
-// Palette n of those copies, as an array of 16 colours; colour 0 of BG palette 0 is the backdrop.
+// Palette n of those copies, as an array of 16 colors; color 0 of BG palette 0 is the backdrop.
 #define BG_PALETTE(n)  ((u16 *)(BG_PLTT_BUF + (n) * PALETTE_SIZE))
 #define OBJ_PALETTE(n) ((u16 *)(OBJ_PLTT_BUF + (n) * PALETTE_SIZE))
 

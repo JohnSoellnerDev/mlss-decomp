@@ -11,7 +11,7 @@ struct Sprite;
 struct TaskNode;
 
 void battle_update_sprites(void);
-void hammer_sprites_set_colour(void);
+void hammer_sprites_set_color(void);
 void model_tasks_step(void);
 
 ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 flipX, s32 keep);

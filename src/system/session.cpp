@@ -6,9 +6,9 @@
 #include "menu/format_screen.h"
 #include "menu/logos.h"
 #include "script/script_vars.h"
-#include "struct/menu_sound.h"
 #include "struct/room.h"
 #include "struct/save_file.h"
+#include "struct/sound_ids.h"
 #include "struct/sys.h"
 #include "struct/text_obj.h"
 #include "system/heap.h"
@@ -34,7 +34,7 @@ void key_sound_set_mask(u16 mask)
 void key_sound_update(void)
 {
     if ((gSys.keys[KEY_SLOT_PAD].pressed & gKeySoundMask) != 0)
-        play_sound(SE_MENU_INVALID, -1);
+        play_sound(SE_BUZZER, -1);
 }
 
 /* The first scene of the game: the logos, or the screen that erases all save data when L, R, A, B and SELECT

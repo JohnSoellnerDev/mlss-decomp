@@ -513,7 +513,7 @@ void TileWindow::slot_draw_number(u8 idx, u32 x, u32 y, u32 value, u8 palette, u
     draw_text_number(slot->block, slot->width, x, y, value, palette, align, NULL);
 }
 
-/* Fills a slot with one colour. The high nibble of colors is the palette, the low one the colour. */
+/* Fills a slot with one color. The high nibble of colors is the palette, the low one the color. */
 void TileWindow::slot_fill(u8 idx, u32 colors)
 {
     TileSlot *slot = &slots[idx];

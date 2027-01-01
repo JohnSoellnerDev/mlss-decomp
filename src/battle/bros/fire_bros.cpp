@@ -12,6 +12,7 @@
 #include "battle/battle_map.h"
 #include "battle/battle_sprites.h"
 #include "battle/bros/fire_bros.h"
+#include "struct/sound_ids.h"
 #include "system/interwork_glue.h"
 #include "math/mt19937.h"
 #include "battle/bros/hero_moves.h"
@@ -20,7 +21,6 @@
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
 #include "struct/party.h"
 #include "struct/sprite.h"
@@ -133,7 +133,7 @@ bool fire_bros_start(Actor *self)
     return true;
 }
 
-/* Luigi and Mario walk to the target. The advanced form is known or hinted from what Mario has learnt. */
+/* Luigi and Mario walk to the target. The advanced form is known or hinted from what Mario has learned. */
 static void fire_bros_line_up(Actor *self)
 {
     gWorld->brosMove = BROS_FIRE;
@@ -219,7 +219,7 @@ static void fire_bros_get_ready(Actor *self)
 
     if (mario->sprite->animDone)
     {
-        play_sound(SE_HAND_FULL, -1);
+        play_sound(SE_FIRE_READY, -1);
         HERO_PLAY(mario, MARIO_FIRE_HOLD, SPRITE_MARIO_FIRE, ANIM_LOOP);
         mario->path_start(80);
 
@@ -395,7 +395,7 @@ static void fire_bros_unloaded_catch(Actor *self)
         mario->child->sprite->endMode = ANIM_LOOP;
         mario->child->drawDepth = luigi->drawDepth - 1;
 
-        play_sound(SE_BURNT, -1);
+        play_sound(SE_LUIGI_YELP, -1);
         HERO_PLAY(luigi, LUIGI_FIRE_NOTICE, SPRITE_LUIGI_FIRE, ANIM_LOOP);
         luigi->path_start(30);
         self->state = fire_bros_unloaded_burn;
@@ -488,7 +488,7 @@ static void fire_bros_unloaded_stop(Actor *self)
     if (luigi->sprite->animDone)
     {
         actor_release(mario->child);
-        play_sound(SE_ENEMY_DIG, -1);
+        play_sound(SE_DIG, -1);
         HERO_PLAY(luigi, ONLY_ACTION, SPRITE_LUIGI_HURT_FORWARDS, ANIM_HOLD_LAST);
         self->state = fire_bros_unloaded_return;
     }
@@ -649,7 +649,7 @@ static void fire_bros_strike(Actor *self)
     mario->child->drawDepth = luigi->drawDepth - 1;
 
     /* the ball burns out; Luigi notices the fire */
-    play_sound(SE_BURNT, -1);
+    play_sound(SE_LUIGI_YELP, -1);
     HERO_PLAY(luigi, LUIGI_FIRE_NOTICE, SPRITE_LUIGI_FIRE, ANIM_LOOP);
     luigi->path_start(30);
     self->state = fire_bros_missed_burn;
@@ -741,7 +741,7 @@ static void fire_bros_missed_stop(Actor *self)
     if (luigi->sprite->animDone)
     {
         actor_release(mario->child);
-        play_sound(SE_ENEMY_DIG, -1);
+        play_sound(SE_DIG, -1);
         HERO_PLAY(luigi, ONLY_ACTION, SPRITE_LUIGI_HURT_FORWARDS, ANIM_HOLD_LAST);
         self->state = fire_bros_missed_return;
     }
@@ -1252,7 +1252,7 @@ static void fire_adv_strike(Actor *self)
         return;
 
     /* the ball burns out; Mario crouches, and Luigi runs off smoking */
-    play_sound(SE_BURNT, -1);
+    play_sound(SE_LUIGI_YELP, -1);
     sprite_set_action(mario->child, FIRE_BALL_BURN, SAME_SPRITE, 0);
     mario->child->noShadow = 1;
     mario->child->sprite->endMode = ANIM_LOOP;

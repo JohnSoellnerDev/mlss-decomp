@@ -40,7 +40,7 @@ struct GfxAffineSrc
 struct PartFormat0
 {
     s8 y;
-    u8 attr0High; /* bits 0-1: affine mode, 2-3: OBJ mode, 4: mosaic, 5: 256 colours, 6-7: shape */
+    u8 attr0High; /* bits 0-1: affine mode, 2-3: OBJ mode, 4: mosaic, 5: 256 colors, 6-7: shape */
     u8 x;
     u8 attr1High; /* bit 0: sign of x, 1-5: matrix (or 4-5: mirroring), 6-7: size */
     u8 tile;

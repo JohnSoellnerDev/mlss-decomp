@@ -361,7 +361,7 @@ void mb_battle_players_slide_out(void)
     {
         mb_result_draw_table(result->titleX - 88, RESULT_VIEW_REACT);
 
-        /* every second frame the colours fade one step darker */
+        /* every second frame the colors fade one step darker */
         if (!(timer & 1))
         {
             u8 i;
@@ -371,7 +371,7 @@ void mb_battle_players_slide_out(void)
                 u16 darker;
                 u16 part;
 
-                /* colours 13 and 14 do not fade */
+                /* colors 13 and 14 do not fade */
                 if (i == 13 || i == 14)
                     continue;
 

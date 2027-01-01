@@ -12,8 +12,8 @@
 #include "battle/enemies/unpacking.h"
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
-#include "struct/battle_sound.h"
 #include "struct/party.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
 #include "system/sound.h"
@@ -269,7 +269,7 @@ static void piranha_plant_sow_spit(Actor *obj)
         seed->state = piranha_seed_fly;
 
         obj->state = piranha_plant_sow_wait;
-        play_sound(SE_ENEMY_SPIT, -1);
+        play_sound(SE_SPLASH, -1);
     }
 }
 

@@ -49,7 +49,7 @@ struct BattleParams
 
     s16 menu;       /* menu to open when it is over, NO_MENU */
     s16 nextBattle; /* the battle to go on with, or NO_BATTLE */
-    u16 fadeColour;
+    u16 fadeColor;
 };
 
 /* An enemy of a battle; its place comes from gBattleLayouts */

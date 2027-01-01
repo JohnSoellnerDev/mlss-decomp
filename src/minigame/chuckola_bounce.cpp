@@ -18,6 +18,7 @@
 #include "struct/party.h"
 #include "struct/rope_jump.h"
 #include "struct/songs.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/task.h"
@@ -38,13 +39,6 @@
 #define FLAG_CHUCKOLA_VISITED        0x1EE
 #define FLAG_CHUCKOLA_RECORD_SET     0x1EF /* the first record has been beaten */
 #define CHUCKOLA_FIRST_RECORD        20
-#define SE_CHUCKOLA_BOUNCE           0x36 /* a rock bounces off the line */
-#define SE_CHUCKOLA_BARRIER          0x37 /* a brother gets a barrier */
-#define SE_CHUCKOROK_HIT             0x40
-#define SE_CHUCKOLA_FIRE             0x4C /* a brother fires a rock */
-#define SE_CHUCKOLA_HIT              0x50 /* a brother is hit */
-#define SE_CHUCKOLA_TALK             0x6F
-#define SE_CHUCKOROK_IN_PLACE        0x120
 #define SPRITE_CHUCKOLA_TRAIL        0x415A
 #define SPRITE_CHUCKOLA_TRAIL_COLORS 0x40CF /* the sprite whose palettes the trail uses */
 #define SPRITE_CHUCKOLA_BOUNCE       0x5006
@@ -582,7 +576,7 @@ void ChuckolaPair::reset()
  * Rocks and the Barrier Mushroom
  * ========================================================================== */
 
-/* Sets up a rock or a Barrier Mushroom that flies from src towards dst. */
+/* Sets up a rock or a Barrier Mushroom that flies from src toward dst. */
 ChuckolaRock::ChuckolaRock(Vec3 *src, Vec3 *dst, u32 kind) : MiniObj(CHUCKOLA_OBJ_ROCK)
 {
     angle = arc_tan2((dst->x - src->x) >> 8, (dst->z - src->z) >> 8) >> 8;
@@ -666,7 +660,7 @@ void ChuckolaRock::step(ChuckolaPair *pair, MiniObjList *objs)
         /* the rock touches the line: it bounces off and the line's picture changes */
         if (dist <= 3)
         {
-            play_sound(SE_CHUCKOLA_BOUNCE, -1);
+            play_sound(SE_BLIP, -1);
             time = ROCK_LIFETIME;
             sprite_set_anim(sprite, CHUCKOLA_ANIM_ROCK_BOUNCED, 0, NULL, 0);
             sprite_set_anim(pair->line->sprite, CHUCKOLA_ANIM_LINE, 0, NULL, 0);
@@ -852,7 +846,7 @@ bool ChuckolaRock::touches(ChuckolaBro *bro)
             {
                 if (!bro->has_flag(CHUCKOLA_BRO_NO_HITS))
                 {
-                    play_sound(SE_CHUCKOLA_HIT, -1);
+                    play_sound(SE_BUZZER, -1);
                     bro->hitTime = 60;
                     bro->set_flag(CHUCKOLA_BRO_HIT);
                     state = ROCK_HIT;
@@ -881,7 +875,7 @@ bool ChuckolaRock::try_catch(ChuckolaBro *bro)
     if (((dx * dx + dz * dz) >> 8) >= ((12 * 12) << 8))
         return false;
 
-    play_sound(SE_CHUCKOLA_BARRIER, -1);
+    play_sound(SE_RISING_CHIME, -1);
     bro->set_flag(CHUCKOLA_BRO_BARRIER);
     state = ROCK_HIT;
     return true;
@@ -943,7 +937,7 @@ bool Chuckorok::step(ChuckolaPair *pair, u32 turn, MiniObjList *list)
         /* when the fly-in is over, the Chuckorok starts to orbit */
         if (is_done())
         {
-            play_sound(SE_CHUCKOROK_IN_PLACE, -1);
+            play_sound(SE_CHARGE_UP, -1);
             kind = CHUCKOLA_OBJ_CHUCKOROK;
             state = CHUCKOROK_ORBIT;
             sprite = this->sprite;
@@ -1044,7 +1038,7 @@ bool Chuckorok::step(ChuckolaPair *pair, u32 turn, MiniObjList *list)
 
     case CHUCKOROK_HIT:
         /* a hit: the sound plays, the pair turns the other way, and the score goes up */
-        play_sound(SE_CHUCKOROK_HIT, -1);
+        play_sound(SE_BLAST, -1);
         pair->turnSpeed = -pair->turnSpeed;
         pair->score++;
         pair->catchable++;
@@ -1054,7 +1048,7 @@ bool Chuckorok::step(ChuckolaPair *pair, u32 turn, MiniObjList *list)
         else
             sprite_set_anim(this->sprite, CHUCKOROK_ANIM_HIT, 0, NULL, 0);
 
-        /* it is knocked back out from the centre, over 60 frames */
+        /* it is knocked back out from the center, over 60 frames */
         move_to(center.x + gSineTable[angle & 0xFF] / 64 * radiusX * 2, 0,
                 center.z + gCosineTable[angle & 0xFF] / 64 * radiusZ * 2, 60, MOVE_STEADY);
         state = CHUCKOROK_KNOCKED;
@@ -1642,7 +1636,7 @@ ChuckolaGame::ChuckolaGame(u8 prio, const char *tag) : Task(prio, tag)
     /* the message list, the message window and the draw task */
     objs = new (HEAP_IWRAM, "K_LS", false) MiniObjList();
     window = new (HEAP_IWRAM, "K_MS", false) DialogWindow(1, 2, 23, 13);
-    window->set_sound(SE_CHUCKOLA_TALK);
+    window->set_sound(SE_WINDOW_TALK);
 
     ChuckolaDrawTask *drawTask = new (HEAP_IWRAM, "K_DR", false) ChuckolaDrawTask(8, "K_DR");
     ChuckolaDrawTask *task = drawTask;

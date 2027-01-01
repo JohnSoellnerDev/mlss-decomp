@@ -199,6 +199,5 @@ extern u8 *const gTextCartFailed[];
 extern u8 *const gTextCartDiamondsDone[];
 extern u8 *const gTextCartLightDone[];
 extern u8 *const gTextCartLightFirst[];
-#define SOUND_CART_LIGHT_ON 0x54
 
 #endif /* GUARD_MINIGAME_CART_STEPS_H */

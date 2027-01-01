@@ -12,8 +12,8 @@
 #include "script/battle_values.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
 #include "system/sound.h"
@@ -54,11 +54,6 @@ enum SpikySnifitEffect
 {
     EFFECT_SPIKY_SNIFIT_SPITS_BALL = 0xF69, /* a puff of dust and a sound */
     EFFECT_SPIKY_SNIFIT_SPITS_ITEM = 0xF75  /* the same with another sound */
-};
-
-enum SpikySnifitSound
-{
-    SE_SNIFIT_ITEM_CAUGHT = 0x152
 };
 
 static void snifit_throw_start_hop(Actor *obj);

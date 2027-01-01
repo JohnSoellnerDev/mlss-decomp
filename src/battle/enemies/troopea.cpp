@@ -11,8 +11,8 @@
 #include "battle/enemies/unpacking.h"
 #include "math/mt19937.h"
 #include "struct/actor.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
 #include "system/sound.h"
@@ -32,12 +32,6 @@ enum ParatroopeaAction
     PARATROOPEA_RISES = 3,
     PARATROOPEA_DIVES = 4,
     PARATROOPEA_FLIES_HOME = 5
-};
-
-enum ParatroopeaSound
-{
-    SE_PARATROOPEA_DIVES = 0x111, /* until it is stopped */
-    SE_PARATROOPEA_RISES = 0x112
 };
 
 static void troopea_charge_start(Actor *obj);
@@ -251,7 +245,7 @@ static void paratroopea_dive_rise(Actor *obj)
         start_motion(obj);
 
         obj->state = paratroopea_dive_hover;
-        play_sound(SE_PARATROOPEA_RISES, -1);
+        play_sound(SE_TRILL, -1);
     }
 }
 

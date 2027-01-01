@@ -19,12 +19,11 @@
 #include "script/battle_values.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/items.h"
 #include "struct/map_units.h"
-#include "struct/menu_sound.h"
 #include "struct/part_template.h"
 #include "struct/party.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/world.h"
@@ -148,7 +147,7 @@ static void swing_bros_line_up(Actor *self)
 {
     gWorld->brosMove = BROS_SWING;
 
-    /* the advanced form: hinted or known, from what the bros have learnt */
+    /* the advanced form: hinted or known, from what the bros have learned */
     gWorld->advance = ((gParty->bros[PARTY_MARIO].hintJump >> 1) & 1) +
                       ((gParty->bros[PARTY_MARIO].advancedJump >> 1) & 1) * 2;
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -850,7 +849,7 @@ static void swing_bros_slip_aim(Actor *self)
     s32 dy = (target->pos.y - luigi->pos.y) / 16;
     s32 dist = gSqrt(dx * dx + dy * dy);
 
-    /* far away: a jump 30 pixels towards the target */
+    /* far away: a jump 30 pixels toward the target */
     if (dist > 720)
     {
         if (IN_PLAY(luigi))
@@ -876,7 +875,7 @@ static void swing_bros_slip_aim(Actor *self)
     self->state = swing_bros_slip_hop;
 }
 
-/* Luigi hops through the air towards the target, and when he lands he aims again. */
+/* Luigi hops through the air toward the target, and when he lands he aims again. */
 static void swing_bros_slip_hop(Actor *self)
 {
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;

@@ -596,7 +596,7 @@ void Canvas::draw_edge(s16 x0, s16 y0, s16 x1, s16 y1)
     }
 }
 
-/* Fills the rows of the span table with a colour. */
+/* Fills the rows of the span table with a color. */
 void Canvas::fill_spans(u8 color)
 {
     s16 *span = spans;
@@ -759,7 +759,7 @@ void Canvas::make_tiles()
     makeTiles(bitmap, tiles, bitmap);
 }
 
-/* Fills the bitmap with one colour. */
+/* Fills the bitmap with one color. */
 void Canvas::fill(u32 value)
 {
     value = (value << 4) | value | (value << 8) | (value << 12) | (value << 16) | (value << 20) |

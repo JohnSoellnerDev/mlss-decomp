@@ -1,5 +1,5 @@
 /* What a stage needs before its cells are loaded: the routines that run in RAM, the background layers and
- * their colours, the picture behind the field of a battle, coins and the places for the coins of the
+ * their colors, the picture behind the field of a battle, coins and the places for the coins of the
  * players. */
 
 #include "mario_bros/field_setup.h"
@@ -311,7 +311,7 @@ void mb_field_setup(const struct MbSceneRecord *scene)
     CpuCopy16(gBattleBgPalette, gMb.bgPalette, sizeof(gMb.bgPalette));
     CpuCopy16(gBattleObjPalette, gMb.objPalette, sizeof(gMb.objPalette));
 
-    /* the castle battle uses the lava colours */
+    /* the castle battle uses the lava colors */
     if (gMbGameKind == GAME_BATTLE && scene->style == FIELD_STYLE_CASTLE)
     {
         gMb.bgPalette[0x13] = gLavaColors[0];

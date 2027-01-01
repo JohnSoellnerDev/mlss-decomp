@@ -13,9 +13,9 @@
 #include "menu/title_screen.h"
 #include "minigame/tile_ring.h"
 #include "struct/io_shadow.h"
-#include "struct/menu_sound.h"
 #include "struct/save_file.h"
 #include "struct/songs.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/task.h"
@@ -221,7 +221,7 @@ static void popup_step(PopupWindow *win)
     if (win->step == 0)
         return;
 
-    /* the box is centred, and its half width grows with the step */
+    /* the box is centered, and its half width grows with the step */
     u8 halfWidth = (win->width * win->step) / 16;
     u8 halfHeight = (win->height * win->step) / 16;
     gBgRequestPtr->win0Right = win->x + (win->width >> 1) + halfWidth;
@@ -943,7 +943,7 @@ static void fill_page_map(u16 *map, s16 width)
 }
 
 /* Draws the menu's four items in the current language; queue: copies them to VRAM in the next VBlank instead
- * of at once. The rumble's item is grey unless the game runs on a Game Boy Player. */
+ * of at once. The rumble's item is gray unless the game runs on a Game Boy Player. */
 void OptionsMenu::draw_items(u32 queue)
 {
     gMemFill(0, itemTiles, OPTION_ITEM_TILES);
@@ -1279,7 +1279,7 @@ FormatScreen::FormatScreen(u8 prio, const char *tag) : Task(prio, tag)
             }
         } while (text_print_char(printer) != 0);
 
-        /* the page's map: a box of 16 rows, centred on the screen */
+        /* the page's map: a box of 16 rows, centered on the screen */
         map = pageMaps + page * FORMAT_PAGE_MAP;
         u16 tile = 0xE001;
         s32 row;
@@ -1635,7 +1635,7 @@ SaveErrorScreen::SaveErrorScreen(u32 prio, const char *tag) : Task(prio & 0xFF, 
         }
     } while (text_print_char(printer) != 0);
 
-    /* the box of the text, centred, 16 rows high */
+    /* the box of the text, centered, 16 rows high */
     u16 *map = this->map;
     u16 tile = 0xE001;
     s32 row;

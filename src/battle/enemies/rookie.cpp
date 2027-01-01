@@ -19,8 +19,8 @@
 #include "math/mt19937.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
 #include "struct/task.h"
@@ -408,7 +408,7 @@ static void rookie_jump_hammer_jump(Actor *obj)
     if (obj->sprite->animDone)
     {
         obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, 20 * ONE_PIXEL, 0x4CC, 0xFD, NULL);
-        play_sound(SE_ENEMY_JUMP, -1);
+        play_sound(SE_JUMP, -1);
         sprite_set_action(obj, ROOKIE_SWINGS_HAMMER, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
         play_sound(SE_ENEMY_THROW, -1);
@@ -633,7 +633,7 @@ static void rookie_jump_hammer_fall(Actor *obj)
         return;
 
     obj->pos.z = obj->part->homeZ;
-    play_sound(SE_ENEMY_JUMP, -1);
+    play_sound(SE_JUMP, -1);
     sprite_set_action(obj, ROOKIE_STANDS, SAME_SPRITE, 0);
     actor_end_attack(obj);
 }

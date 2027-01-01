@@ -191,7 +191,7 @@ static void blooper_rise_and_sink(Room *room, Enemy *enemy, EnemySteps *steps)
     }
 }
 
-/* Swims hopLength pixels towards the bro and to flyHeight above them. It goes on with blooper_start_rise, not
+/* Swims hopLength pixels toward the bro and to flyHeight above them. It goes on with blooper_start_rise, not
  * with blooper_chase, so that the next frame replaces this move: the Blooper never really goes for a bro. */
 static void blooper_start_chase(Room *room, Enemy *enemy, EnemySteps *steps)
 {
@@ -208,7 +208,7 @@ static void blooper_start_chase(Room *room, Enemy *enemy, EnemySteps *steps)
     hopLength = *(params->hopLength + ai->index);
     u16 rise = sensor->flyHeight;
 
-    /* the hop goes towards the bro it is after */
+    /* the hop goes toward the bro it is after */
     FieldObj *bro = room->target_bro();
     s32 dx = bro->posX - enemy->posX;
     s32 dy = bro->posY - enemy->posY;
@@ -462,7 +462,7 @@ static void drifter_sink_unused(Room *room, Enemy *enemy, EnemySteps *steps)
     drifter_go_on_unused(enemy, steps);
 }
 
-/* Swims 160 pixels towards the bro in 40 frames, and rises by their height plus 32 pixels (meant was
+/* Swims 160 pixels toward the bro in 40 frames, and rises by their height plus 32 pixels (meant was
  * probably: to 32 pixels above them). With no active bro it wanders. */
 static void drifter_start_chase_unused(Room *room, Enemy *enemy, EnemySteps *steps)
 {
@@ -537,7 +537,7 @@ static void drifter_drop_unused(Room *room, Enemy *enemy, EnemySteps *steps)
  * Drifter: sinking and diving at a bro
  * ========================================================================== */
 
-/* Unused behaviour 35, a sibling of the Blooper: runs the current step. It chases a bro who jumps in its
+/* Unused behavior 35, a sibling of the Blooper: runs the current step. It chases a bro who jumps in its
  * zone (ai.chasesBro) until both bros are on the ground. */
 static void drifter_run(Room *room, Enemy *enemy)
 {
@@ -618,7 +618,7 @@ static void drifter_start_sink(Room *room, Enemy *enemy, EnemySteps *steps)
     steps->now = drifter_sink;
 }
 
-/* It dives 160 pixels far towards the bro, to a place above them; without one it wanders. */
+/* It dives 160 pixels far toward the bro, to a place above them; without one it wanders. */
 static void drifter_start_chase(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     u8 broIndex;
@@ -948,7 +948,7 @@ static void hidden_blooper_start_drop(Room *room, Enemy *enemy, EnemySteps *step
         steps->next = hidden_blooper_start_home;
 }
 
-/* A fixed length towards the home, ending two cells above it; higher up it goes up two more cells. */
+/* A fixed length toward the home, ending two cells above it; higher up it goes up two more cells. */
 static void hidden_blooper_start_home(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     s32 above = -2 * ONE_CELL;
@@ -1443,7 +1443,7 @@ static void buried_fish_hop_off(Room *room, Enemy *enemy, EnemySteps *steps)
     if (enemy->ai.timer != 1)
         return;
 
-    /* each frame moves it towards the height it hops to */
+    /* each frame moves it toward the height it hops to */
     rise = DIV(enemy->moveDestZ - enemy->moveStartZ, 4);
     if (rise != 0)
     {
@@ -1655,7 +1655,7 @@ static void buried_fish_play_state(Room *room, FieldObj *enemy, u8 state)
     }
     else if (state == BURIED_FISH_GO_HOME)
     {
-        /* going home: the picture turns towards home */
+        /* going home: the picture turns toward home */
         enemy->heading = ((ai->homeX - enemy->posX) | (ai->homeY - enemy->posY)) != 0
                              ? (vector_angle(ai->homeX - enemy->posX, ai->homeY - enemy->posY) + 16) >> 8
                              : NO_HEADING;

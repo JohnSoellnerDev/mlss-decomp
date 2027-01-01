@@ -306,7 +306,7 @@ static void sworm_sink(Room *room, Enemy *enemy, EnemySteps *steps)
     }
 }
 
-/* Behaviour 16: a Sworm. */
+/* Behavior 16: a Sworm. */
 void sworm_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 0;

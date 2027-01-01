@@ -14,7 +14,6 @@
 #include "minigame/tile_ring.h"
 #include "sound/mixer.h"
 #include "struct/file_select.h"
-#include "struct/menu_sound.h"
 #include "struct/palette_fader.h"
 #include "struct/save_file.h"
 #include "struct/script.h"

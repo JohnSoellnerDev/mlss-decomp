@@ -9,7 +9,7 @@
 #include "struct/anim_set.h"
 #include "struct/emote.h"
 #include "struct/items.h"
-#include "struct/menu_sound.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/text_obj.h"
@@ -1673,7 +1673,7 @@ void TextLayer::box_clear(u8 *tiles, s16 x, s16 y, u8 cols, u8 rows)
     gTileRectFill(tiles, cols + 1, x, y, x + cols * 8, y + rows * 8, 0);
 }
 
-/* Fills the inside of a box with the colour of a balloon. */
+/* Fills the inside of a box with the color of a balloon. */
 void TextLayer::box_fill_white(u8 *tiles, s16 x, s16 y, u8 cols, u8 rows)
 {
     gTileRectFill(tiles, cols + 1, x + 8, y + 8, x + (u16)(cols - 1) * 8, y + (u16)(rows - 1) * 8,
@@ -1687,7 +1687,7 @@ void TextLayer::box_fill_white_2(u8 *tiles, s16 x, s16 y, u8 cols, u8 rows)
                   TEXT_FILL_WHITE);
 }
 
-/* Fills the inside of a box of cols x rows tiles with the colour of a plaque; the frame is one tile wide. */
+/* Fills the inside of a box of cols x rows tiles with the color of a plaque; the frame is one tile wide. */
 void TextLayer::box_fill_blue(u8 *tiles, s16 x, s16 y, u8 cols, u8 rows)
 {
     gTileRectFill(tiles, cols + 1, x + 8, y + 8, x + (u16)(cols - 1) * 8, y + (u16)(rows - 1) * 8,
@@ -1698,7 +1698,7 @@ void TextLayer::box_fill_blue(u8 *tiles, s16 x, s16 y, u8 cols, u8 rows)
  * line. */
 void TextLayer::box_new_page(TextBox *slot)
 {
-    /* the frame kind decides the colour the box is emptied with */
+    /* the frame kind decides the color the box is emptied with */
     switch (slot->flags & 7)
     {
     case TEXT_FRAME_SPEECH:

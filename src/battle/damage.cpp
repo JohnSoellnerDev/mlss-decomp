@@ -12,7 +12,6 @@
 #include "script/script_vars.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/bros_attack.h"
 #include "struct/game_vars.h"
 #include "struct/items.h"
@@ -20,6 +19,7 @@
 #include "struct/part_template.h"
 #include "struct/party.h"
 #include "struct/script.h"
+#include "struct/sound_ids.h"
 #include "struct/world.h"
 #include "system/interwork_glue.h"
 #include "system/sound.h"
@@ -381,7 +381,7 @@ s32 enemy_attack_hit(Actor *enemy, Actor *target, s32 face)
     s32 amount = power * 0x66;
     amount = (amount * powerScale) / 256;
 
-    /* the bro's defence, scaled, is taken off */
+    /* the bro's defense, scaled, is taken off */
     s32 reduced = resist * 0x33;
     amount -= (reduced * resistScale) / 256;
     amount /= 256;

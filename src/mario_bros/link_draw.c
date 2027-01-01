@@ -182,7 +182,7 @@ void mb_link_draw_cursor(void)
     oam->palette = 2;
 }
 
-/* "1P" to "4P" under the players; the badge of the player on this console blinks in his colour. */
+/* "1P" to "4P" under the players; the badge of the player on this console blinks in his color. */
 void mb_link_draw_badges(void)
 {
     u8 id = (REG_SIOCNT & SIO_ID) >> 4;
@@ -225,7 +225,7 @@ void mb_link_draw_badges(void)
             oam->tile = gBadgeSprites[i].tile;
             oam->priority = 0;
 
-            /* only the badge of this console's player has its colour */
+            /* only the badge of this console's player has its color */
             if (player == id && !dimmed)
                 oam->palette = player + 12;
             else

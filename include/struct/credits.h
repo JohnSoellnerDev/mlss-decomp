@@ -210,7 +210,7 @@ public:
     u8 *textTiles; /* textBuf, aligned to 32 bytes */
     TextPrinter *printer;
 
-    /* two palettes that fade to other colours */
+    /* two palettes that fade to other colors */
     u8 fadeRow[2];   /* two palettes at once; 0-15: of the BGs, 16-31: of the sprites */
     u16 fadeLeft[2]; /* frames, 0: not in use */
     u16 fadeFrames[2];

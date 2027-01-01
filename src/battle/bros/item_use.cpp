@@ -15,9 +15,9 @@
 #include "menu/gear.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/items.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/ram_routines.h"
@@ -403,7 +403,7 @@ static void item_take_effect(Actor *self)
 
                 break;
 
-            /* a power or defence item: a sound, and a hero feels strong */
+            /* a power or defense item: a sound, and a hero feels strong */
             case ITEM_KIND_BATTLE_POW:
             case ITEM_KIND_BATTLE_DEF:
                 play_sound(SE_FIRE_BALL, -1);

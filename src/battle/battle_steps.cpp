@@ -34,18 +34,18 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/battle_params.h"
-#include "struct/battle_sound.h"
 #include "struct/battle_work.h"
 #include "struct/bros_attack.h"
+#include "struct/emote.h"
 #include "struct/game_vars.h"
 #include "struct/items.h"
 #include "struct/map_units.h"
-#include "struct/menu_sound.h"
 #include "struct/palette_fader.h"
 #include "struct/part_template.h"
 #include "struct/party.h"
 #include "struct/script.h"
 #include "struct/songs.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
 #include "struct/sys.h"
@@ -333,14 +333,6 @@ void *const *gHintTexts[][3] = {
 #include "data/battle/battle_steps/gHintTexts.inc"
 };
 
-/* Actions of SPRITE_EMOTE; gEmoteDurations has their times */
-enum HintEmote
-{
-    EMOTE_NOTICES = 0,
-    EMOTE_ASKS = 1,
-    EMOTE_IDEA = 3
-};
-
 #define SPRITE_GAME_OVER 0x7009
 
 /* The first round starts: everybody stands at home, gear raises the bros' POW and DEF, and the items the
@@ -426,7 +418,7 @@ static void battle_begin_wait(TaskNode *task)
         gMemFill(ALL_PIXELS(3), OBJ_TILES(BOX_TILE), 16 * TILE_SIZE_4BPP);
         gWorld->phase = BATTLE_PHASE_TURNS;
         battle_raise_events(BATTLE_EVENT_BEGUN);
-        gWorld->params->fadeColour = 0;
+        gWorld->params->fadeColor = 0;
         task->fn = turn_end;
     }
 }
@@ -1758,7 +1750,7 @@ static void turn_choose_solo_attack(TaskNode *owner)
             if (!((gWorld->active->status >> STATUS_SEALED_SHIFT) >> gWorld->soloAttack & 1))
                 turn_aim_solo_attack();
             else
-                play_sound(SE_MENU_REFUSE, -1);
+                play_sound(SE_KNOCK, -1);
         }
     }
 }
@@ -1968,7 +1960,7 @@ static void turn_choose_bros_attack(TaskNode *owner)
     }
 
     /* the attack cannot be used: the refuse sound plays */
-    play_sound(SE_MENU_REFUSE, -1);
+    play_sound(SE_KNOCK, -1);
 }
 
 /* ==========================================================================
@@ -2279,7 +2271,7 @@ static void turn_choose_item(TaskNode *owner)
             break;
 
         default:
-            play_sound(SE_MENU_REFUSE, -1);
+            play_sound(SE_KNOCK, -1);
             return;
         }
 
@@ -2310,7 +2302,7 @@ static void turn_choose_item(TaskNode *owner)
     }
     else
     {
-        play_sound(SE_MENU_REFUSE, -1);
+        play_sound(SE_KNOCK, -1);
     }
 }
 
@@ -2685,7 +2677,7 @@ void turn_choose_target(TaskNode *owner)
             /* the item does nothing here: the refuse sound, and the choice stays */
             if (ok == 0)
             {
-                play_sound(SE_MENU_REFUSE, -1);
+                play_sound(SE_KNOCK, -1);
                 return;
             }
 
@@ -2944,7 +2936,7 @@ static void turn_choose_both_bros(TaskNode *owner)
         if (!((bro1->body.side == SIDE_HERO && bro1->hp < bro1->maxHp) ||
               (bro2 != NULL && bro2->body.side == SIDE_HERO && bro2->hp < bro2->maxHp)))
         {
-            play_sound(SE_MENU_REFUSE, -1);
+            play_sound(SE_KNOCK, -1);
         }
         else
         {
@@ -4757,7 +4749,7 @@ static void level_up_show_stats(TaskNode *owner)
     gWorld->levelUpBorder = task_list_add(&gWorld->lateTasks, level_up_border_start);
 
     owner->fn = level_up_count_stats;
-    play_sound(SE_STATS_COUNT, -1);
+    play_sound(SE_BLIP, -1);
 }
 
 /* Draws the rope the bonus cursor hangs on: seven links between the top and the cursor. */
@@ -4824,7 +4816,7 @@ static void level_up_count_stats(TaskNode *owner)
     else if (owner->timer == 92)
     {
         /* the count's sound stops */
-        sound_stop_song(SE_STATS_COUNT);
+        sound_stop_song(SE_BLIP);
 
         if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
         {
@@ -5204,7 +5196,7 @@ static void bonus_roulette_start(TaskNode *owner)
 
         owner->timer = 0;
         owner->fn = bonus_roulette_run;
-        play_sound(SE_BONUS_ROULETTE, -1);
+        play_sound(SE_BEEP_LOOP, -1);
     }
 }
 
@@ -5259,7 +5251,7 @@ static void bonus_roulette_run(TaskNode *owner)
         cursor->sprite->animSpeed = -16;
         play_sound(SE_MENU_BACK, -1);
         owner->fn = bonus_cursor_ready;
-        sound_stop_song(SE_BONUS_ROULETTE);
+        sound_stop_song(SE_BEEP_LOOP);
     }
 }
 
@@ -5301,7 +5293,7 @@ static void bonus_roulette_stop(TaskNode *owner)
         owner->obj = sprite;
         owner->timer = 0;
         owner->fn = bonus_burst_wait;
-        sound_stop_song(SE_BONUS_ROULETTE);
+        sound_stop_song(SE_BEEP_LOOP);
     }
 }
 
@@ -6019,7 +6011,7 @@ static void reward_icons_draw(void)
  * The hint scene: an advanced form is found
  * ========================================================================== */
 
-/* The first bro has an idea. */
+/* The first bro thinks: three dots. */
 static void hint_scene_notice(TaskNode *owner)
 {
     if (owner->timer != 0)
@@ -6031,7 +6023,7 @@ static void hint_scene_notice(TaskNode *owner)
         Actor *hero = &gWorld->slots[gWorld->soloCount + SLOT_MARIO]->body;
 
         sprite_set_action(hero, HINT_THINK, gWorld->soloCount ? SPRITE_LUIGI_HINT : SPRITE_MARIO_HINT, 0);
-        Sprite *emote = sprite_create(SPRITE_EMOTE, EMOTE_IDEA, 2, 0);
+        Sprite *emote = sprite_create(SPRITE_EMOTES, EMOTE_THINKING, 2, 0);
         owner->obj = emote;
 
         sprite_show(emote);
@@ -6039,7 +6031,7 @@ static void hint_scene_notice(TaskNode *owner)
         emote->y = (hero->baseY - hero->baseZ) / 256 + hero->ofsY - hero->ofsZ;
         emote->endMode = ANIM_HOLD_LAST;
 
-        owner->timer = gEmoteDurations[EMOTE_IDEA];
+        owner->timer = gEmoteDurations[EMOTE_THINKING];
         owner->fn = hint_scene_other_turns;
         play_sound(gWorld->soloCount ? SE_LUIGI_THANKS : SE_MARIO_HAS_IDEA, -1);
     }
@@ -6076,13 +6068,13 @@ static void hint_scene_other_asks(TaskNode *owner)
         Actor *hero = &gWorld->slots[gWorld->brosCount + SLOT_MARIO]->body;
         Sprite *emote = owner->obj;
 
-        sprite_set_anim(emote, EMOTE_ASKS, -1, NULL, 0);
+        sprite_set_anim(emote, EMOTE_QUESTION, -1, NULL, 0);
         sprite_show(emote);
         emote->x = hero->baseX / ONE_PIXEL;
         emote->y = (hero->baseY - hero->baseZ) / 256 + hero->ofsY - hero->ofsZ;
         emote->endMode = ANIM_HOLD_LAST;
 
-        owner->timer = gEmoteDurations[EMOTE_ASKS];
+        owner->timer = gEmoteDurations[EMOTE_QUESTION];
         owner->fn = hint_scene_asked;
         play_sound(SE_QUESTION, -1);
     }
@@ -6151,14 +6143,14 @@ static void hint_scene_other_wonders(TaskNode *owner)
         Actor *hero = &gWorld->slots[gWorld->brosCount + SLOT_MARIO]->body;
         Sprite *emote = owner->obj;
 
-        hidden_sprite_set_id(emote, SPRITE_EMOTE);
-        sprite_set_anim(emote, EMOTE_NOTICES, -1, NULL, 0);
+        hidden_sprite_set_id(emote, SPRITE_EMOTES);
+        sprite_set_anim(emote, EMOTE_ALERT, -1, NULL, 0);
         sprite_show(emote);
         emote->x = hero->baseX / ONE_PIXEL;
         emote->y = (hero->baseY - hero->baseZ) / 256 + hero->ofsY - hero->ofsZ;
         emote->endMode = ANIM_HOLD_LAST;
 
-        owner->timer = gEmoteDurations[EMOTE_NOTICES];
+        owner->timer = gEmoteDurations[EMOTE_ALERT];
         owner->fn = hint_scene_other_gets_it;
         play_sound(SE_NOTICE, -1);
     }
@@ -6486,7 +6478,7 @@ static void game_over_wait_panels(TaskNode *owner)
     }
 }
 
-/* Game over: puts BG2 behind and fills the first tile with colour 1, then lets the circle close for 0x40
+/* Game over: puts BG2 behind and fills the first tile with color 1, then lets the circle close for 0x40
  * frames. */
 static void game_over_prepare_bg(TaskNode *owner)
 {

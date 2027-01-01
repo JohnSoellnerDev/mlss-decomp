@@ -50,14 +50,14 @@ enum MenuTile
 #define NUMBER_CENTERED  8
 #define NUMBER_RIGHT     0x10
 
-/* Colours of the texts (draw_text) */
+/* Colors of the texts (draw_text) */
 enum MenuTextColor
 {
     TEXT_NORMAL = 1,
-    TEXT_GREYED = 3,
+    TEXT_GRAYED = 3,
     TEXT_ON_BOX = 5,
     TEXT_GOODS = 9,
-    TEXT_GOODS_GREYED = 0xB
+    TEXT_GOODS_GRAYED = 0xB
 };
 
 u16 *draw_number_sprites(u8 flags, u32 value, u16 *oam, u16 x, u16 y, u16 width, s32 palette, s32 spacing);

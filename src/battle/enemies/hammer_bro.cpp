@@ -12,8 +12,8 @@
 #include "math/mt19937.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -256,7 +256,7 @@ static void hammer_bro_jump_throw_crouch(Actor *obj)
 static void hammer_bro_jump_throw_jump(Actor *obj)
 {
     obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, 20 * ONE_PIXEL, 0x499, 0xFD, NULL);
-    play_sound(SE_ENEMY_JUMP, -1);
+    play_sound(SE_JUMP, -1);
     sprite_set_action(obj, HAMMER_BRO_WINDS_UP_IN_JUMP, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
     obj->state = hammer_bro_jump_throw_release;

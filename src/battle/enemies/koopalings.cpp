@@ -13,9 +13,9 @@
 #include "math/mt19937.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
 #include "struct/party.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/interwork_glue.h"
@@ -96,8 +96,6 @@ enum KoopalingEffect
     EFFECT_LARRY_STRIKES = 0x2716,
     EFFECT_WENDY_RING_BURSTS = 0x2764
 };
-
-#define SE_WENDY_THROWS 0x10E
 
 /* Ellipse around the bros on which the Koopaling circles */
 #define WHIRL_LEFT 25
@@ -385,7 +383,7 @@ static void koopaling_whirl_hide(Actor *obj)
 {
     sprite_set_action(obj, KOOPALING_STARTS_TO_WHIRL, SAME_SPRITE, 0);
     obj->state = koopaling_whirl_approach;
-    play_sound(SE_ENEMY_FIRE, -1);
+    play_sound(SE_CANNON_SHOT, -1);
 }
 
 /* ==========================================================================
@@ -584,7 +582,7 @@ static void wendy_rings_throw(Actor *obj)
 
         obj->timer = 0;
         obj->state = wendy_rings_give_signal;
-        play_sound(SE_WENDY_THROWS, -1);
+        play_sound(SE_SHIMMER, -1);
     }
 }
 

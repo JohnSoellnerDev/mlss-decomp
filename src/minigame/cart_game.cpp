@@ -28,6 +28,7 @@
 #include "struct/cart_obj.h"
 #include "struct/dialog_window.h"
 #include "struct/songs.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/task.h"
@@ -48,8 +49,6 @@ CartGame *gCartGame;
 CartLevel gCartLevels[] = {
 #include "data/minigame/cart_game/gCartLevels.inc"
 };
-
-#define SOUND_DIAMOND 0x3B
 
 /* Sprite animations used by the walker. */
 enum GuideAnim
@@ -74,7 +73,6 @@ enum GuideFollow
 /* Animations of the sign; the ones of CART_LEVEL_ENDLESS say nothing about the next level */
 #define SIGN_ANIM_CAPTION_5 0xA
 
-#define SOUND_LEVEL_END    0xAC
 #define CHEEP_JUMP_SPEED   -800
 #define CHEEP_TRIGGER_DIST (40 * ONE_PIXEL)
 
@@ -291,7 +289,7 @@ static void cart_irq_hblank_bars(void)
         BACKDROP_COLOR = gCartLines->color[line];
 }
 
-/* 1 when the boxes of two objects touch. Each box is centred on its object. */
+/* 1 when the boxes of two objects touch. Each box is centered on its object. */
 static u32 cart_obj_overlap(CartObj *a, CartObj *b)
 {
     s32 aHalfW = a->width >> 1;
@@ -301,7 +299,7 @@ static u32 cart_obj_overlap(CartObj *a, CartObj *b)
     s16 dx, dy;
     s16 aTop;
 
-    /* the horizontal distance between the two centres, in pixels */
+    /* the horizontal distance between the two centers, in pixels */
     if (a->pos.x > b->pos.x)
         dx = (a->pos.x - b->pos.x) >> 8;
     else if (a->pos.x < b->pos.x)
@@ -517,7 +515,7 @@ CartGame::~CartGame()
  * Loading a level: sky, tracks, title and objects
  * ========================================================================== */
 
-/* Loads the level: the colours of the sky, the maps, the title, banner and counter, and all its objects. */
+/* Loads the level: the colors of the sky, the maps, the title, banner and counter, and all its objects. */
 void CartGame::load_level()
 {
     s32 objIndex;
@@ -527,7 +525,7 @@ void CartGame::load_level()
     else
         flags |= CART_FLAG_BG0;
 
-    /* the sky fades line by line from one colour to another */
+    /* the sky fades line by line from one color to another */
     s32 red = 0x1F00;
     s32 green = 0x1800;
     s32 redStep = 34;
@@ -574,7 +572,7 @@ void CartGame::load_level()
     if ((flags & CART_FLAG_BG0) == 0)
     {
         window = new (HEAP_IWRAM, "K_MS", false) DialogWindow(0, 2, 28, 13);
-        window->set_sound(SOUND_CART_WINDOW);
+        window->set_sound(SE_WINDOW_TALK);
     }
     else
     {
@@ -652,7 +650,7 @@ void CartGame::free_level()
  * One frame of the level: the brothers and the objects
  * ========================================================================== */
 
-/* One frame of the level: Luigi drifts towards Mario, both brothers and all objects near the screen move,
+/* One frame of the level: Luigi drifts toward Mario, both brothers and all objects near the screen move,
  * and what touches a brother hurts him or is collected. Returns an enum CartResult. */
 s32 CartGame::update_objects()
 {
@@ -662,7 +660,7 @@ s32 CartGame::update_objects()
     update_sound();
     Vec2 cam = scroll.pos;
 
-    /* while the brothers are apart, Luigi gets a random push towards Mario */
+    /* while the brothers are apart, Luigi gets a random push toward Mario */
     if (!(flags & CART_FLAG_STOPPED))
     {
         s32 dx = mario->pos.x - luigi->pos.x;
@@ -684,7 +682,7 @@ s32 CartGame::update_objects()
     if (mario->update(&marioGround, gravity, &scroll.pos, CART_MSG_FRAME))
         result = CART_LOST;
 
-    /* the light moves with the keys; Mario turns towards it */
+    /* the light moves with the keys; Mario turns toward it */
     move_light();
     mario->keep_above_ground(&marioGround);
     if (luigi->update(&luigiGround, gravity, &scroll.pos, CART_MSG_FRAME))
@@ -750,7 +748,7 @@ s32 CartGame::update_objects()
                 /* the dropper hurts Mario when they touch, unless the brothers are stopped */
                 if (cart_obj_overlap(obj, *hero) && !(flags & CART_FLAG_STOPPED))
                 {
-                    play_sound_once(SOUND_CART_HIT);
+                    play_sound_once(SE_CRUNCH);
                     (*hero)->update(&marioGround, gravity, &scroll.pos, CART_MSG_HURT);
                 }
 
@@ -766,7 +764,7 @@ s32 CartGame::update_objects()
 
                 if (cart_obj_overlap(obj, *hero) && !(flags & CART_FLAG_STOPPED))
                 {
-                    play_sound_once(SOUND_CART_HIT);
+                    play_sound_once(SE_CRUNCH);
                     (*hero)->update(&luigiGround, gravity, &scroll.pos, CART_MSG_HURT);
                 }
 
@@ -908,7 +906,7 @@ s32 CartGame::update_objects()
 
             if (hit)
             {
-                play_sound(SOUND_CART_BATTERY, -1);
+                play_sound(SE_RISING_SCALE, -1);
                 light->grow_to(CART_LIGHT_FULL_SCALE);
                 CartObj *obj = objects[i];
                 delete obj;
@@ -969,7 +967,7 @@ static void cart_irq_vblank(void)
     gSys.bgPalDirty |= BG_PALETTES_BUT_TEXT;
 }
 
-/* HBlank interrupt: the edges of the light, and the backdrop's colour unless BG0 covers it. */
+/* HBlank interrupt: the edges of the light, and the backdrop's color unless BG0 covers it. */
 static void cart_irq_hblank(void)
 {
     u16 scanline = REG_VCOUNT;
@@ -1003,7 +1001,7 @@ void CartGame::light_mario()
     light->follow_mario(&pos);
 }
 
-/* Lets the player move the light, turns Mario towards it and puts it around him. */
+/* Lets the player move the light, turns Mario toward it and puts it around him. */
 void CartGame::move_light()
 {
     if (flags & CART_FLAG_LIGHT_KEYS)
@@ -1028,7 +1026,7 @@ void CartGame::move_light()
     light_mario();
 }
 
-/* Centres the camera between the brothers, within the level. */
+/* Centers the camera between the brothers, within the level. */
 void CartGame::center_camera()
 {
     s32 dx = mario->pos.x - luigi->pos.x;
@@ -1442,7 +1440,7 @@ u32 CartHero::move(TileRing *ground, s16 gravity, Vec2 *scroll)
         /* a jump starts; else he stands on the floor and his cart tilts to the slope */
         if (heroFlags & HERO_FLAG_JUMP_HELD)
         {
-            play_sound(SOUND_CART_JUMP, -1);
+            play_sound(SE_JUMP, -1);
             speedY = -gCartGame->jumpSpeed;
             state = HERO_STATE_AIR;
         }
@@ -1720,7 +1718,7 @@ u32 CartMarioDropper::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg
             if (pos.y > groundY)
             {
                 /* landing: the dust shows for 20 frames and the light wobbles */
-                play_sound(SOUND_CART_LANDING, -1);
+                play_sound(SE_DIG, -1);
                 get_sprite()->prio0 = priority;
                 get_sprite()->prio1 = priority;
                 get_sprite()->prio2 = priority;
@@ -1846,7 +1844,7 @@ u32 CartLuigiDropper::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg
             if (pos.y > groundY)
             {
                 /* landing: a sound, and the dust shows */
-                play_sound(SOUND_CART_LANDING, -1);
+                play_sound(SE_DIG, -1);
                 dust->hidden = 0;
                 timer = 20;
                 state = DROP_STATE_LANDED;
@@ -2050,7 +2048,7 @@ u32 CartGroundBat::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
  * The homing bat
  * ========================================================================== */
 
-/* It hangs and swings until Mario is near, then keeps turning towards him as it flies. The light stuns it,
+/* It hangs and swings until Mario is near, then keeps turning toward him as it flies. The light stuns it,
  * then it flies away. Returns 1 when it is gone. */
 u32 CartHomingBat::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
 {
@@ -2115,7 +2113,7 @@ u32 CartHomingBat::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
             s32 bobY = pos.y + ((gCosineTable[phase & 0xFF] / 64) >> 1);
             pos.y = bobY;
 
-            /* turn towards a point 32 px below Mario, both angles wrapped to -127..127 */
+            /* turn toward a point 32 px below Mario, both angles wrapped to -127..127 */
             s32 dx = gCartGame->mario->pos.x - pos.x;
 
             bobY += 32 * ONE_PIXEL;
@@ -2269,7 +2267,7 @@ u32 CartDiamond::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
             /* Mario touches a diamond: it pops up from him and the counter goes up by one */
             if (cart_obj_overlap(this, gCartGame->mario))
             {
-                play_sound(SOUND_DIAMOND, -1);
+                play_sound(SE_GLASS_CHIME, -1);
                 gCartGame->counter->add(1);
                 speedY = PICKUP_JUMP_SPEED;
                 speedX = gCartGame->mario->speedX;
@@ -2288,7 +2286,7 @@ u32 CartDiamond::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
         {
             if (cart_obj_overlap(this, gCartGame->luigi))
             {
-                play_sound(SOUND_DIAMOND, -1);
+                play_sound(SE_GLASS_CHIME, -1);
                 gCartGame->counter->add(1);
                 speedY = PICKUP_JUMP_SPEED;
                 speedX = gCartGame->luigi->speedX;
@@ -2392,7 +2390,7 @@ u32 CartLateDiamond::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
             if (!cart_obj_overlap(this, gCartGame->mario))
                 return CART_OBJ_KEEP;
 
-            play_sound(SOUND_DIAMOND, -1);
+            play_sound(SE_GLASS_CHIME, -1);
             gCartGame->counter->add(1);
             speedY = PICKUP_JUMP_SPEED;
             speedX = gCartGame->mario->speedX;
@@ -2407,7 +2405,7 @@ u32 CartLateDiamond::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
             if (!cart_obj_overlap(this, gCartGame->luigi))
                 return CART_OBJ_KEEP;
 
-            play_sound(SOUND_DIAMOND, -1);
+            play_sound(SE_GLASS_CHIME, -1);
             gCartGame->counter->add(1);
             speedY = PICKUP_JUMP_SPEED;
             speedX = gCartGame->luigi->speedX;
@@ -2467,7 +2465,7 @@ CartBoo::CartBoo(const CartSpawn *spawn, u16 kind) : CartObj(spawn)
     puff->prio3 = priority;
 }
 
-/* It bobs towards Mario and hurts him. In the light it shakes, and after 30 frames it shrinks to a puff;
+/* It bobs toward Mario and hurts him. In the light it shakes, and after 30 frames it shrinks to a puff;
  * returns 1 when that is over. */
 u32 CartBoo::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
 {
@@ -2562,7 +2560,7 @@ u32 CartBoo::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
 
         if (sprite->scaleX >= 0x100)
         {
-            /* full size: move half a pixel a frame towards Mario */
+            /* full size: move half a pixel a frame toward Mario */
             sprite->scaleX = 0x100;
             sprite->scaleY = 0x100;
 
@@ -2668,7 +2666,7 @@ u32 CartMarioSign::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
 
     case CART_MSG_LEVEL_END:
         /* the level is over: the sound plays, then the sign shows its end picture */
-        play_sound(SOUND_LEVEL_END, -1);
+        play_sound(SE_SOAR, -1);
         state = SIGN_LEVEL_END;
         return CART_OBJ_KEEP;
     }
@@ -3045,7 +3043,7 @@ CartCounter::CartCounter()
     show();
 }
 
-/* One frame of the counter: shakes it, or switches its colour every six frames. */
+/* One frame of the counter: shakes it, or switches its color every six frames. */
 void CartCounter::update()
 {
     switch (effect)
@@ -3125,7 +3123,7 @@ u32 CartTitle::update()
         timer++;
         if (timer >= 60)
         {
-            play_sound(SOUND_CART_START, -1);
+            play_sound(SE_RISING_SWEEP, -1);
             timer = 0;
             state++;
             return TITLE_LEAVES;
@@ -3686,20 +3684,20 @@ void CartCounter::stop_effect()
  * level. */
 s32 CartSetupStep::run(CartGame *game)
 {
-    Vec2 centre;
+    Vec2 center;
     Vec2 pos;
 
     game->load_level();
     gSys.palMask = -1;
     game->mario->put_on_ground(&game->marioGround);
     game->luigi->put_on_ground(&game->luigiGround);
-    centre.x = SCREEN_WIDTH / 2 * ONE_PIXEL;
-    centre.y = game->luigi->pos.y;
+    center.x = SCREEN_WIDTH / 2 * ONE_PIXEL;
+    center.y = game->luigi->pos.y;
 
     pos = game->mario->pos;
     pos.x -= game->scroll.pos.x;
     pos.y -= game->scroll.pos.y;
-    game->light->set(&centre, &pos, 50);
+    game->light->set(&center, &pos, 50);
     game->light->grow_to(255 * 255);
     game->light->turn_on();
     music_play(0, SONG_CART, -1);
@@ -3899,7 +3897,7 @@ s32 CartPlayStep::run(CartGame *game)
     case PLAY_QUIT_OPEN:
         REG_BUF_DISPCNT |= DISPCNT_BG0_ON;
         game->window = new (HEAP_IWRAM, "K_MS", false) DialogWindow(0, 2, 28, 13);
-        game->window->set_sound(SOUND_CART_WINDOW);
+        game->window->set_sound(SE_WINDOW_TALK);
         game->window->open(gTextCartQuit[gSys.lang], 53, 61);
         state++;
         break;
@@ -4051,7 +4049,7 @@ s32 CartTutorialStep::run(CartGame *game)
         if ((gSys.keys[KEY_SLOT_PAD].pressed & A_BUTTON) == 0)
             break;
 
-        play_sound(SOUND_CART_LIGHT_ON, -1);
+        play_sound(SE_POP_UP, -1);
         game->light->offset.x += 60 * ONE_PIXEL;
 
         /* the light is set on Mario, and follows him */

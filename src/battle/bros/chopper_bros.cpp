@@ -7,6 +7,7 @@
 #include "battle/battle_engine.h"
 #include "battle/battle_map.h"
 #include "battle/bros/chopper_bros.h"
+#include "struct/sound_ids.h"
 #include "system/interwork_glue.h"
 #include "math/mt19937.h"
 #include "battle/bros/hero_moves.h"
@@ -15,7 +16,6 @@
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
 #include "struct/part_template.h"
 #include "struct/party.h"
@@ -551,7 +551,7 @@ static void chopper_bros_fly(Actor *self)
             if (gWorld->advance == ADVANCE_KNOWN)
                 hero_show_button(mario, A_BUTTON, -24, 0, BUTTON_TAP);
             else if (gWorld->advance == ADVANCE_HINT)
-                hero_show_button(mario, BUTTON_IF_LEARNT, -24, 0, BUTTON_TAP);
+                hero_show_button(mario, BUTTON_IF_LEARNED, -24, 0, BUTTON_TAP);
 
             /* A in time with the advanced form known or hinted: the word ADVANCE shows */
             if (gWorld->advance != ADVANCE_NONE && (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON))
@@ -744,7 +744,7 @@ static void chopper_bros_luigi_dig_out(Actor *self)
 {
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    play_sound(SE_ENEMY_DIG, -1);
+    play_sound(SE_DIG, -1);
     HERO_PLAY(luigi, LUIGI_CHOPPER_CLIMB_OUT, SPRITE_LUIGI_CHOPPER, ANIM_HOLD_LAST);
     luigi->drawGroup = 0;
     luigi->drawDepth = 0;
@@ -1164,7 +1164,7 @@ static void chopper_adv_burrow(Actor *self)
     if (luigi->arrived)
     {
         /* no hit: Luigi hops out, and Mario swings the hammer */
-        play_sound(SE_ENEMY_DIG, -1);
+        play_sound(SE_DIG, -1);
         HERO_PLAY(luigi, LUIGI_CHOPPER_HOP_OUT, SPRITE_LUIGI_CHOPPER, ANIM_LOOP);
         luigi->drawGroup = 0;
         luigi->drawDepth = 0;
@@ -2090,7 +2090,7 @@ static void chopper_adv_slip_jump_off(Actor *self)
 
         /* Luigi jumps out of the ground */
         self = luigi;
-        play_sound(SE_ENEMY_DIG, -1);
+        play_sound(SE_DIG, -1);
         HERO_PLAY(self, LUIGI_CHOPPER_JUMP_OUT, SPRITE_LUIGI_CHOPPER, ANIM_HOLD_LAST);
 
         luigi->drawGroup = 0;

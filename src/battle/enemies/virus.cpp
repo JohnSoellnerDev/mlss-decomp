@@ -14,15 +14,15 @@
 #include "math/mt19937.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
 #include "struct/party.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
 /* work[AIM_VARIANT] */
-enum VirusColour
+enum VirusColor
 {
     VIRUS_BLUE = 0,
     VIRUS_RED = 1,

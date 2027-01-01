@@ -14,11 +14,11 @@
 #include "struct/bro_sprite.h"
 #include "struct/file_select.h"
 #include "struct/io_shadow.h"
-#include "struct/menu_sound.h"
 #include "struct/obj_list_head.h"
 #include "struct/reset_info.h"
 #include "struct/save_file.h"
 #include "struct/songs.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/task.h"
@@ -41,8 +41,6 @@
 
 #define BRO_SPRITE_LUIGI_POSE 0x100E
 #define SPRITE_DEVELOPER_LOGO 0x814F
-#define SE_LOGO_LANDS         0x86
-#define SE_LOGO               0xDD /* the word is spoken */
 
 /* Logos.task.state */
 enum LogoState
@@ -289,7 +287,7 @@ void Logos::run()
             timer = FADE_FRAMES;
             logoY = 0;
             speedY = -0x52C;
-            play_sound(SE_LOGO_LANDS, -1);
+            play_sound(SE_CANNON_SHOT, -1);
             state = LOGO_SHAKE;
         }
 

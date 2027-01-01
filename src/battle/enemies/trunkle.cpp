@@ -19,9 +19,9 @@
 #include "menu/gear.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
 #include "struct/party.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/sound.h"
@@ -670,7 +670,7 @@ static void trunkle_inhale_pull(Actor *obj)
 
     if (obj->sprite->animDone && --obj->targetX <= 0)
     {
-        sound_stop_song(SE_HAND_CHARGE);
+        sound_stop_song(SE_FIRE_CHARGE);
         obj->state = trunkle_inhale_swallow;
     }
 }
@@ -1046,7 +1046,7 @@ static void trunkle_inhale_open(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
-        play_sound(SE_HAND_CHARGE, -1);
+        play_sound(SE_FIRE_CHARGE, -1);
         sprite_set_action(obj, TRUNKLE_INHALES, SAME_SPRITE, 0);
         obj->timer = 16;
         obj->targetX = 50;
@@ -1176,7 +1176,7 @@ static void trunkle_inhale_swallow(Actor *obj)
         obj->state = trunkle_inhale_heal;
         effect_spawn_at(EFFECT_TRUNKLE_CHEWS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
-        play_sound(SE_SWALLOW, -1);
+        play_sound(SE_CRUNCH, -1);
     }
 }
 

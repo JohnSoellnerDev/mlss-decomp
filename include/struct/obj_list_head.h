@@ -9,7 +9,7 @@ struct Sprite;
 #define OAM_NODE_COUNT  130 /* a head, the 128 entries of the OAM and an end */
 
 /* One entry of the OAM list built each frame (the nodes of the object list's buffer, next free
- * one at gActiveObjList->oamCur): the OBJ attributes, a sort key, and the neighbours in its ring. */
+ * one at gActiveObjList->oamCur): the OBJ attributes, a sort key, and the neighbors in its ring. */
 struct OamNode
 {
     u16 attr0; /* OBJ attribute 0: screen y (low 8 bits), shape and modes */

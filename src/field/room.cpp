@@ -4,7 +4,6 @@
 #include "global.h"
 #include "agb/libagbsyscall.h"
 #include "battle/battle_task.h"
-#include "field/bros/bro_sounds.h"
 #include "field/bros/bros_battle_start.h"
 #include "field/field_map.h"
 #include "field/field_map_anim.h"
@@ -52,6 +51,7 @@
 #include "struct/save_file.h"
 #include "struct/screen_timer.h"
 #include "struct/script.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/task.h"
@@ -179,9 +179,9 @@ Room::Room(u8 prio, const char *tag, u32 id, bool runsEnterScript, bool unusedAr
 
     /* the room number; no fade and no waves yet */
     room = id;
-    fadeColour = 0;
+    fadeColor = 0;
     waveMode = -1;
-    restoresColour9 = 0;
+    restoresColor9 = 0;
     resetsAction = 0;
     inTransition = 0;
     restoresBg0 = 0;
@@ -364,10 +364,10 @@ void Room::run()
     /* one step of loading per frame, in the order of the states */
     switch (state)
     {
-    /* the backdrop takes the fade colour; the camera goes back to the map corner */
+    /* the backdrop takes the fade color; the camera goes back to the map corner */
     case ROOM_LOAD_OBJECTS:
-        BG_PALETTE(0)[0] = fadeColour;
-        BACKDROP_COLOR = fadeColour;
+        BG_PALETTE(0)[0] = fadeColor;
+        BACKDROP_COLOR = fadeColor;
         REG_BUF_DISPCNT = 0;
         gSys.palMask = 0;
 
@@ -1164,10 +1164,10 @@ void Room::update()
 
     /* the bros are under the control of the player */
     case ROOM_PLAY:
-        if (restoresColour9 && !fade_running())
+        if (restoresColor9 && !fade_running())
         {
-            BG_PALETTE(15)[9] = savedColour9;
-            restoresColour9 = 0;
+            BG_PALETTE(15)[9] = savedColor9;
+            restoresColor9 = 0;
             gSys.bgPalDirty |= 1 << 15;
         }
 
@@ -1490,7 +1490,7 @@ void Room::update()
             if (!inAction)
             {
                 start_fade(FADE_OUT, 8, RGB_BLACK, ALL_PALETTES, ALL_PALETTES);
-                play_sound(SOUND_OPEN_MENU, -1);
+                play_sound(SE_POP_UP, -1);
                 phase = ROOM_MENU;
             }
             else
@@ -1768,7 +1768,7 @@ void set_vblank_handler(void (*handler)(void), u32 slot)
 /* The sound for a button that does nothing now. */
 void Room::play_buzzer()
 {
-    play_sound(SOUND_BUZZER, -1);
+    play_sound(SE_BUZZER, -1);
 }
 
 /* Takes a copy of the game's variables and of the room's flags that go with them. BUG: it copies four bytes
@@ -2758,9 +2758,9 @@ void Room::restore_display()
     gScreenTimer->resume();
 }
 
-/* Opens or closes the picture (enum RoomFade): with a fade of the palettes in the masks to or from `colour`,
+/* Opens or closes the picture (enum RoomFade): with a fade of the palettes in the masks to or from `color`,
  * or with the rings. */
-void Room::start_fade(u32 mode, u32 frames, u16 colour, u16 bgMask, u16 objMask)
+void Room::start_fade(u32 mode, u32 frames, u16 color, u16 bgMask, u16 objMask)
 {
     switch (mode)
     {
@@ -2770,8 +2770,8 @@ void Room::start_fade(u32 mode, u32 frames, u16 colour, u16 bgMask, u16 objMask)
         /* fall through */
 
     case FADE_OUT:
-        fadeColour = colour;
-        fade_palettes((mode != FADE_IN) ? 4 : 0, frames, colour, bgMask, objMask);
+        fadeColor = color;
+        fade_palettes((mode != FADE_IN) ? 4 : 0, frames, color, bgMask, objMask);
         break;
 
     case FADE_RINGS_OPEN:
@@ -2790,8 +2790,8 @@ void Room::start_fade(u32 mode, u32 frames, u16 colour, u16 bgMask, u16 objMask)
         }
 
         restore_display();
-        savedColour9 = BG_PALETTE(15)[9];
-        restoresColour9 = 1;
+        savedColor9 = BG_PALETTE(15)[9];
+        restoresColor9 = 1;
 
         /* fall through */
 
@@ -2800,7 +2800,7 @@ void Room::start_fade(u32 mode, u32 frames, u16 colour, u16 bgMask, u16 objMask)
         BG_PALETTE(15)[9] = 0;
         gSys.bgPalDirty |= 1 << 15;
         ringWipe->start(mode - FADE_RINGS_CLOSE);
-        fadeColour = 0;
+        fadeColor = 0;
         break;
     }
 
@@ -2836,12 +2836,12 @@ void Room::start_circle_wipe(u32 mode, u32 duration, s16 x, s16 y)
         }
 
         restore_display();
-        savedColour9 = BG_PALETTE(15)[9];
-        restoresColour9 = 1;
+        savedColor9 = BG_PALETTE(15)[9];
+        restoresColor9 = 1;
 
         /* fall through */
 
-    /* the circle: its centre, and a radius that reaches the far corner */
+    /* the circle: its center, and a radius that reaches the far corner */
     case FADE_CIRCLE_CLOSE:
         gSys.cpuCopy = 1;
         circleWipe.x = x;
@@ -2856,7 +2856,7 @@ void Room::start_circle_wipe(u32 mode, u32 duration, s16 x, s16 y)
 
         wipe = new (HEAP_IWRAM, "WIPE", false) WipeTask(1, "WIPE", mode - FADE_CIRCLE_OPEN + WIPE_CIRCLE_OPEN,
                                                         duration, &circleWipe, 3, 62, room_circle_wipe_done);
-        fadeColour = 0;
+        fadeColor = 0;
         break;
     }
 
@@ -3560,9 +3560,9 @@ static void room_circle_wipe_done(void *shape)
     }
 }
 
-/* Fades the palettes in the masks to `colour`, or back from it. With palette 0 the background's colour
+/* Fades the palettes in the masks to `color`, or back from it. With palette 0 the background's color
  * gradient fades too. */
-void Room::fade_palettes(u32 closes, u32 frames, u16 colour, u16 bgMask, u16 objMask)
+void Room::fade_palettes(u32 closes, u32 frames, u16 color, u16 bgMask, u16 objMask)
 {
     gSys.palMask |= (objMask << 16) | bgMask;
 
@@ -3578,7 +3578,7 @@ void Room::fade_palettes(u32 closes, u32 frames, u16 colour, u16 bgMask, u16 obj
 
     fadedBgPalettes = bgMask;
     fadedObjPalettes = objMask;
-    fader->fade_start(closes, colour, frames, bgMask, objMask, (bgMask & 1) ? gGradientColors : NULL,
+    fader->fade_start(closes, color, frames, bgMask, objMask, (bgMask & 1) ? gGradientColors : NULL,
                       (bgMask & 1) ? gGradientLines : NULL);
 }
 

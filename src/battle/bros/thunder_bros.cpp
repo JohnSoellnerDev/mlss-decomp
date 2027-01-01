@@ -11,6 +11,7 @@
 #include "battle/battle_engine.h"
 #include "battle/battle_map.h"
 #include "battle/battle_sprites.h"
+#include "struct/sound_ids.h"
 #include "system/interwork_glue.h"
 #include "math/mt19937.h"
 #include "battle/bros/hero_moves.h"
@@ -20,7 +21,6 @@
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
 #include "struct/part_template.h"
 #include "struct/party.h"
@@ -506,7 +506,7 @@ static void thunder_bros_mario_fall(Actor *self)
                 if (gWorld->advance == ADVANCE_KNOWN)
                     hero_show_button(mario, A_BUTTON, -22, 0, BUTTON_TAP);
                 else if (gWorld->advance == ADVANCE_HINT)
-                    hero_show_button(mario, BUTTON_IF_LEARNT, -22, 0, BUTTON_TAP);
+                    hero_show_button(mario, BUTTON_IF_LEARNED, -22, 0, BUTTON_TAP);
 
                 /* A in time: the word ADVANCE appears and Luigi is charged */
                 if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
@@ -729,7 +729,7 @@ static void thunder_bros_mario_bounce(Actor *self)
  * The weak hit and the high jump
  * ========================================================================== */
 
-/* Mario stands up again while Luigi hits the target with thunder, which lowers its defence. */
+/* Mario stands up again while Luigi hits the target with thunder, which lowers its defense. */
 static void thunder_bros_weak_hit(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -1473,7 +1473,7 @@ static void thunder_adv_launch(Actor *self)
 
     if (luigi->arrived)
     {
-        play_sound(SE_BURROW, -1);
+        play_sound(SE_GRIND, -1);
         HERO_PLAY(luigi, LUIGI_THUNDER_IN_GROUND, SPRITE_LUIGI_THUNDER, ANIM_LOOP);
 
         if (luigi->child != NULL)

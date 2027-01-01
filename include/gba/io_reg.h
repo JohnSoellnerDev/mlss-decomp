@@ -310,7 +310,7 @@
 #define BGCNT_TXT256x512 0x8000
 #define BGCNT_TXT512x512 0xC000
 
-// A text tilemap entry: tile number, flips and the 16-colour palette bank.
+// A text tilemap entry: tile number, flips and the 16-color palette bank.
 #define TILEMAP_TILE(entry) ((entry) & 0x3FF)
 #define TILEMAP_HFLIP       0x0400
 #define TILEMAP_VFLIP       0x0800
@@ -327,8 +327,8 @@
 #define BLDCNT_TGT1_ALL    0x003F // BG0-3, sprites and the backdrop
 
 #define BLDCNT_EFFECT_BLEND   0x0040 // alpha blend with the second targets (REG_BLDALPHA)
-#define BLDCNT_EFFECT_LIGHTEN 0x0080 // towards white by REG_BLDY
-#define BLDCNT_EFFECT_DARKEN  0x00C0 // towards black by REG_BLDY
+#define BLDCNT_EFFECT_LIGHTEN 0x0080 // toward white by REG_BLDY
+#define BLDCNT_EFFECT_DARKEN  0x00C0 // toward black by REG_BLDY
 
 #define BLDCNT_TGT2_BG0 0x0100
 #define BLDCNT_TGT2_BG1 0x0200
@@ -353,7 +353,7 @@
 #define WIN_BG_ALL        0x000F
 #define WIN_OBJ           0x0010
 #define WIN_EFFECTS       0x0020
-#define WIN_ALL_LAYERS    0x003F          // BG0-3, sprites and colour effects
+#define WIN_ALL_LAYERS    0x003F          // BG0-3, sprites and color effects
 #define WIN_OTHER(layers) ((layers) << 8) // window 1 in REG_WININ, the sprite window in REG_WINOUT
 
 // REG_DISPSTAT bits

@@ -42,7 +42,7 @@ public:
     u16 speed; /* 0x28: per frame */
     s16 speedX;
     s16 speedY;
-    u16 travelled;
+    u16 traveled;
     u16 range; /* it is gone after that way */
 
     u16 tileBoxWidth; /* 0x32: box with the map */

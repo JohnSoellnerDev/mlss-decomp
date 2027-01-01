@@ -93,7 +93,7 @@ static void spiny_chase(Room *room, Enemy *enemy)
     ai->state = spiny_enter_wander;
 }
 
-/* Behaviour 25: a Spiny that dashes at the bros. */
+/* Behavior 25: a Spiny that dashes at the bros. */
 void spiny_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;

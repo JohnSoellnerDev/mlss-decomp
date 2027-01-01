@@ -96,7 +96,7 @@ And:
   So a change in `src/mario_bros` has to match in both programs. What is different stands behind `#ifdef BATTLE_PROGRAM`, or
   in a file of the same name in `src/mario_bros_battle`. The program that receives it (`src/mario_bros_boot`) has code of its own.
 - **Pictures** have the name of what they show, as the source calls it. The tiles of the sprite `FX_SPRITE_…` or `SPRITE_…` are
-  `g…Tiles`, its animations `g…Anims`, its colours `g…Palette`. If a place has several, the number of the map, song or enemy follows.
+  `g…Tiles`, its animations `g…Anims`, its colors `g…Palette`. If a place has several, the number of the map, song or enemy follows.
   What nothing uses begins with `gUnused`.
 
 ## Variables and tables

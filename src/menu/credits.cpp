@@ -17,6 +17,7 @@
 #include "struct/obj_list_head.h"
 #include "struct/palette_fader.h"
 #include "struct/songs.h"
+#include "struct/sound_ids.h"
 #include "struct/spline_path.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
@@ -224,9 +225,6 @@ u16 gCreditsBankTargets[] = {
 u8 gCreditsCueSizes[] = {
 #include "data/menu/credits/gCreditsCueSizes.inc"
 };
-
-#define SE_FIREWORK_RISE  0xC6
-#define SE_FIREWORK_BURST 0xC7
 
 u8 gCreditsBandEnds[] = {
 #include "data/menu/credits/gCreditsBandEnds.inc"
@@ -458,7 +456,7 @@ void Credits::run()
         }
     }
 
-    /* the two palette fades: each step mixes the start colours towards the target colours */
+    /* the two palette fades: each step mixes the start colors toward the target colors */
     for (s32 j = 0; j < 2; j++)
     {
         /* a palette fade is running: one step of it */
@@ -477,7 +475,7 @@ void Credits::run()
             steps = fadeLeft[j];
             u32 len = fadeFrames[j];
 
-            /* each colour moves toward its target by one step */
+            /* each color moves toward its target by one step */
             for (k = 0; k < 16; k++, src++, cur++)
             {
                 u32 fromR = RED(*cur);
@@ -493,7 +491,7 @@ void Credits::run()
                 BG_PALETTE(slot)[k] = RGB(r, g, b);
             }
 
-            /* the faded colours go to the screen: background or sprite palette */
+            /* the faded colors go to the screen: background or sprite palette */
             if (slot < 16)
             {
                 gSys.bgPalDirty |= 1 << slot;
@@ -737,7 +735,7 @@ void Credits::run()
                     pictureCount++;
                     break;
 
-                /* a palette fade: the colours go to black over the frames of the cue */
+                /* a palette fade: the colors go to black over the frames of the cue */
                 case CREDITS_FADE_PALETTES:
                     fader->fade_start(PALETTE_FADE_OUT, RGB_BLACK, cue[CUE_A], cue[CUE_C], cue[CUE_B], NULL,
                                       NULL);
@@ -914,7 +912,7 @@ void Credits::run()
 
                     break;
 
-                /* a row of the background palette fades to a new colour set, in a free fade slot */
+                /* a row of the background palette fades to a new color set, in a free fade slot */
                 case CREDITS_FADE_ROW:
                     for (s32 j = 0; j < 2; j++)
                     {

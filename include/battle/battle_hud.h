@@ -79,7 +79,7 @@ enum HintMode
  * Luigi's. */
 enum BattleIcon
 {
-    /* 0-4: a command block (enum BattleCommand), 5-8: greyed out (COMMAND_GREYED) */
+    /* 0-4: a command block (enum BattleCommand), 5-8: grayed out (COMMAND_GRAYED) */
     CURSOR_LIST = 9,
     CURSOR_LIST_BARRED = 11, /* the entry can't be used now */
     CURSOR_ON_ENEMY = 13,
@@ -101,7 +101,7 @@ s32 command_ring_move_cursor(u32 cursor, u32 count);
 s32 command_block_check_hit(u32 slot);
 
 void draw_big_number_rolling(u32 oldDigits, u32 newDigits, s32 x, s32 y, u32 angle);
-void draw_battle_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred);
+void draw_battle_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centered);
 void cursor_place(s32 x, s32 y, s32 z, s32 mode, u32 picture);
 void cursor_point_at_part(ActorPart *part, s32 action);
 void cursor_place_in_list(s32 index, s32 list, s32 highlighted, s32 modeBase);
@@ -151,10 +151,10 @@ void cursor_point_at_active(s32 frame);
 void cursor_set_position(s32 x, s32 y, s32 z);
 s32 number_right_edge(u32 value, s32 x);
 
-void draw_big_digits_luigi(u32 value, u32 x, s32 y, s32 centred);
-void draw_digits_luigi(u32 value, u32 x, s32 y, s32 centred);
-void draw_big_digits_mario(u32 value, u32 x, s32 y, s32 centred);
-void draw_digits_mario(u32 value, u32 x, s32 y, s32 centred);
+void draw_big_digits_luigi(u32 value, u32 x, s32 y, s32 centered);
+void draw_digits_luigi(u32 value, u32 x, s32 y, s32 centered);
+void draw_big_digits_mario(u32 value, u32 x, s32 y, s32 centered);
+void draw_digits_mario(u32 value, u32 x, s32 y, s32 centered);
 
 BlockFlight *command_block_put_back(void);
 BlockFlight *command_block_take_out(void);

@@ -133,7 +133,7 @@ static void chain_pull(ChainLink *prev, ChainLink *cur)
     }
 }
 
-/* Moves the links by their speed, then pulls neighbours that are too far apart together. */
+/* Moves the links by their speed, then pulls neighbors that are too far apart together. */
 void chain_links_step(ChainLink *links, s32 count)
 {
     s32 i;
@@ -525,7 +525,7 @@ static s32 mesh_face_shade(MeshFace *face)
     return (cosine + 256) * (lit - dark) / 512 + dark;
 }
 
-/* An OBJ palette with the colours of pal at a shade below 0 (darker) or above (lighter): one that has
+/* An OBJ palette with the colors of pal at a shade below 0 (darker) or above (lighter): one that has
  * them already, or a free one. Returns -1 when all are taken. */
 static s32 light_obj_palette_for_shade(const u16 *pal, s32 shade)
 {
@@ -553,7 +553,7 @@ static s32 light_obj_palette_for_shade(const u16 *pal, s32 shade)
     gLightShadeCtx->shade[slot] = shade;
     gSys.objPalDirty |= 1 << slot;
 
-    /* no shade: the colours are copied */
+    /* no shade: the colors are copied */
     if (shade == 0)
     {
         MEM_COPY(pal, dst, PALETTE_SIZE);
@@ -564,7 +564,7 @@ static s32 light_obj_palette_for_shade(const u16 *pal, s32 shade)
         u32 addRB;
         u32 factor;
 
-        /* Mixes the colour with black or white: the shade goes from -32 (black) to 32 (white). */
+        /* Mixes the color with black or white: the shade goes from -32 (black) to 32 (white). */
         if (shade < 0)
         {
             factor = shade + 32;
@@ -578,7 +578,7 @@ static s32 light_obj_palette_for_shade(const u16 *pal, s32 shade)
             addG = shade << 10;
         }
 
-        /* each of the 16 colours is mixed */
+        /* each of the 16 colors is mixed */
         for (s32 n = 0; n < 16; n++)
         {
             u32 color = pal[n];

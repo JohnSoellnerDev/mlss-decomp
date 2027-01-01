@@ -10,8 +10,8 @@
 #include "effect/battle_effects.h"
 #include "math/mt19937.h"
 #include "struct/actor.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/ram_routines.h"
@@ -41,8 +41,6 @@ enum OhoJeeEffect
     EFFECT_OHO_JEE_ROUND_DUST_LEFT = 0x2122,
     EFFECT_OHO_JEE_ROUND_DUST_RIGHT = 0x212B
 };
-
-#define SE_OHO_JEE_CIRCLES 0xD2
 
 static void oho_jee_circle_run(Actor *obj);
 static void oho_jee_circle_hop_up(Actor *obj);
@@ -112,7 +110,7 @@ static void oho_jee_circle_set_off(Actor *obj)
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
         sprite_set_action(obj, OHO_JEE_SPINS, SAME_SPRITE, 0);
-        play_sound(SE_OHO_JEE_CIRCLES, -1);
+        play_sound(SE_WARBLE_LOOP, -1);
 
         obj->onEnd = actor_end_attack;
         obj->hitOnce = 0;
@@ -148,7 +146,7 @@ static void oho_jee_circle_run(Actor *obj)
         obj->timer = 10;
     }
 
-    /* the centre of the circle depends on the side */
+    /* the center of the circle depends on the side */
     if (obj->dx != 0)
         obj->pos.x = gCosineTable[obj->targetZ & 0xFF] / 64 * obj->targetX + 80 * ONE_PIXEL;
     else
@@ -406,7 +404,7 @@ static void oho_jee_circle_end(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        sound_stop_song(SE_OHO_JEE_CIRCLES);
+        sound_stop_song(SE_WARBLE_LOOP);
         sprite_set_action(obj, OHO_JEE_WALKS_HOME, SAME_SPRITE, 0);
         obj->state = enemy_go_home_when_there;
     }
@@ -416,7 +414,7 @@ static void oho_jee_round_end(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        sound_stop_song(SE_OHO_JEE_CIRCLES);
+        sound_stop_song(SE_WARBLE_LOOP);
         sprite_set_action(obj, OHO_JEE_WALKS_HOME, SAME_SPRITE, 0);
         obj->state = enemy_go_home_when_there;
     }
@@ -444,7 +442,7 @@ static void oho_jee_round_set_off(Actor *obj)
 {
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
-        play_sound(SE_OHO_JEE_CIRCLES, -1);
+        play_sound(SE_WARBLE_LOOP, -1);
         sprite_set_action(obj, OHO_JEE_SPINS, SAME_SPRITE, 0);
         obj->onEnd = actor_end_attack;
         obj->hitOnce = 0;

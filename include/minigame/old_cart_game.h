@@ -70,8 +70,8 @@ public:
     OldCartLine lines[0xA0];
 
     /* Where the light is */
-    Vec2 scroll; /* minus the centre */
-    Vec2 offset; /* the centre, seen from Mario; the D-pad moves it */
+    Vec2 scroll; /* minus the center */
+    Vec2 offset; /* the center, seen from Mario; the D-pad moves it */
 
     /* The wobble */
     s16 wobbleX; /* added to the offset each frame of the wobble */
@@ -143,7 +143,7 @@ public:
     void show();
 };
 
-/* The game. In a level with water the interrupts use darker colours below the water line and shift BG1 there
+/* The game. In a level with water the interrupts use darker colors below the water line and shift BG1 there
  * by the waves. Positions and scrolls are 24.8. */
 class OldCartGame : public Task
 {

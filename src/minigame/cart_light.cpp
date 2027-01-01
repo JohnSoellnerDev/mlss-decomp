@@ -128,7 +128,7 @@ void CartLight::follow_mario(Vec2 *mario)
 /* Computes the left and right edge of the light for every line, 0 where it does not reach. */
 void CartLight::build_rows(Vec2 *mario)
 {
-    /* the centre of the light: Mario's place plus the offset, in pixels */
+    /* the center of the light: Mario's place plus the offset, in pixels */
     s32 centerX = (mario->x + offset.x) >> 8;
     s32 centerY = (mario->y + offset.y) >> 8;
 
@@ -179,12 +179,12 @@ Vec2 *CartLight::get_offset()
 }
 
 /* Puts the light with a radius around a point of the screen, seen from Mario. */
-void CartLight::set(Vec2 *centre, Vec2 *mario, s32 radius)
+void CartLight::set(Vec2 *center, Vec2 *mario, s32 radius)
 {
     this->radius = radius;
     offset = *mario;
-    offset.x = centre->x - offset.x;
-    offset.y = centre->y - offset.y;
+    offset.x = center->x - offset.x;
+    offset.y = center->y - offset.y;
 
     build_rows(mario);
     turn_on();
@@ -194,10 +194,10 @@ void CartLight::set(Vec2 *centre, Vec2 *mario, s32 radius)
 /* 1 when a point is in the inner three quarters of the light. */
 u32 CartLight::hits(Vec2 *point, Vec2 *mario)
 {
-    s32 centreX = mario->x + offset.x;
-    s32 centreY = mario->y + offset.y;
-    s32 dx = point->x - centreX;
-    s32 dy = point->y - centreY;
+    s32 centerX = mario->x + offset.x;
+    s32 centerY = mario->y + offset.y;
+    s32 dx = point->x - centerX;
+    s32 dy = point->y - centerY;
     s32 dist = gSqrt(dx * dx + dy * dy);
     s32 radius = scale / 256 * this->radius;
     radius = radius * 3 / 4;

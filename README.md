@@ -51,7 +51,7 @@ tools/bin/ninja                # builds mlss.gba and checks it: "mlss.gba: OK (f
 
 Other targets: `tools/bin/ninja expected` links the original assembly alone (also has to be
 OK), `tools/bin/ninja report` writes the progress report `build/report.json`,
-`tools/progress.py` summarises it.
+`tools/progress.py` summarizes it.
 
 ## How it is put together
 
@@ -96,7 +96,7 @@ for the habits of the compiler: change something in `src/`, check it with `tools
 check that the ROM is still identical.
 
 The numbers and pictures come from [objdiff](https://github.com/encounter/objdiff): `tools/bin/ninja report`
-writes `build/report.json`, `tools/progress.py` summarises it and `tools/progress_svg.py` draws the pictures (the
+writes `build/report.json`, `tools/progress.py` summarizes it and `tools/progress_svg.py` draws the pictures (the
 Gitea workflow `.gitea/workflows/progress.yml` publishes them on the `progress` branch, together with
 `history.json`, the numbers of every run).
 

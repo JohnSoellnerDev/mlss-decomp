@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-/* What the field enemies watch, in the ROM (FieldObjAi.sensor): one struct per kind of behaviour. Nearly all
+/* What the field enemies watch, in the ROM (FieldObjAi.sensor): one struct per kind of behavior. Nearly all
  * of them start with the enemy's home. */
 
 /* In 16 px tiles of the map, or how far something reaches to each side */

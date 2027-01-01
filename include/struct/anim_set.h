@@ -32,12 +32,12 @@ enum AnimSetPart
     SET_CELLS = 0,      /* 2 bytes: the cells start that many bytes before the set */
     SET_TILE_MAP = 2,   /* 2 bytes: the same for its tile map; 0: sprite_make_tile_map makes it */
     SET_TILE_COUNT = 4, /* 9 bits: all of its tiles, 7 bits: most tiles of a cell; both minus 1 */
-    SET_MAX_PARTS = 6,  /* the low 7 bits: most parts of a cell, minus 1; bit 7: has 256 colours */
+    SET_MAX_PARTS = 6,  /* the low 7 bits: most parts of a cell, minus 1; bit 7: has 256 colors */
     SET_ANIM_COUNT = 7,
     SET_ANIMS = 8 /* 2 bytes each: where the animation starts, from the start of the set */
 };
 
-#define SET_MAX_PARTS_MASK 0x7F /* the byte at SET_MAX_PARTS without the 256-colour bit */
+#define SET_MAX_PARTS_MASK 0x7F /* the byte at SET_MAX_PARTS without the 256-color bit */
 
 /* An animation is the number of its frames, then the cell and the duration (in 1/60 s) of each. Without
  * frames it is another one mirrored: the next byte has its number (ANIM_MIRRORED) and the ANIM_FLIP bits. */

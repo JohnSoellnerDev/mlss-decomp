@@ -6259,7 +6259,7 @@ static void fx_popple_sucked_in(PointModel *obj)
  * Fireballs
  * ========================================================================== */
 
-/* Five specks spin towards the object from the side. */
+/* Five specks spin toward the object from the side. */
 static void fx_speck_ring5_converge(PointModel *obj)
 {
     u32 *data = obj->data;

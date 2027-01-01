@@ -468,7 +468,7 @@ void mb_coin_animate(struct MbActor *actor)
  * ========================================================================== */
 
 /* Draws a coin at its place on the field: one of its pictures, or in a battle a number in its player's
- * colour. */
+ * color. */
 void mb_coin_draw(struct MbActor *actor)
 {
     struct MbCoinWork *work = actor->work.coin;
@@ -499,7 +499,7 @@ void mb_coin_draw(struct MbActor *actor)
     sprite.hFlip = actor->hFlip;
     sprite.vFlip = actor->vFlip;
 
-    /* the number takes the colour of its player */
+    /* the number takes the color of its player */
     if (actor->tile < COIN_PICTURE_NUMBER)
         sprite.palette = picture.palette;
     else

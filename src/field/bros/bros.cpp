@@ -5,7 +5,6 @@
 #include "global.h"
 #include "agb/libagbsyscall.h"
 #include "battle/battle_task.h"
-#include "field/bros/bro_sounds.h"
 #include "field/bros/bros.h"
 #include "field/bros/bros_water.h"
 #include "field/field_map.h"
@@ -41,6 +40,7 @@
 #include "struct/party.h"
 #include "struct/room.h"
 #include "struct/script.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/task.h"
@@ -676,7 +676,7 @@ void Room::back_bro_update_slowdown()
     /* the stairs slow the one in front */
     if (front->slowdown != 0)
     {
-        /* the one in front is on a slope that rises towards the back */
+        /* the one in front is on a slope that rises toward the back */
         if (front->slopeDir == SLOPE_RISES_BACK)
         {
             if (front->slowdown == 1)
@@ -1541,7 +1541,7 @@ void Room::mark_link(Bro *bro)
         {
             map->make_changes_by_id(link);
             linksReported |= mask;
-            play_sound(SOUND_SECRET, -1);
+            play_sound(SE_BRO_HURRY, -1);
         }
     }
 }
@@ -1822,9 +1822,9 @@ void Room::bro_press_button(Bro *sub)
             sub->action = ACTION_RISE;
 
             if (sub->index == 0)
-                sfxId = sub->mini ? SOUND_MINI_JUMP : SOUND_BRO_JUMP;
+                sfxId = sub->mini ? SE_SMALL_JUMP : SE_BRO_JUMP;
             else
-                sfxId = SOUND_BRO_JUMP;
+                sfxId = SE_BRO_JUMP;
 
             play_sound(sfxId, -1);
         }
@@ -1931,7 +1931,7 @@ void Room::bro_step_action(Bro *sub)
                         if (entry->type == FIELD_OBJ_ROCK)
                         {
                             rumble_start(0, 15, 0);
-                            play_sound(SOUND_BARREL_BREAK, -1);
+                            play_sound(SE_CRUNCH, -1);
                         }
                     }
                     else
@@ -1961,7 +1961,7 @@ void Room::bro_step_action(Bro *sub)
                     if (entry->type == FIELD_OBJ_ROCK)
                     {
                         rumble_start(0, 15, 0);
-                        play_sound(SOUND_BARREL_BREAK, -1);
+                        play_sound(SE_CRUNCH, -1);
                     }
                 }
                 else
@@ -2030,8 +2030,8 @@ void Room::bro_step_action(Bro *sub)
                     /* the charge is full: the charge sound stops, the ready sound plays */
                     if (sub->counter == HAND_CHARGE_FRAMES - 1)
                     {
-                        sound_stop_song(sub->index == 0 ? SOUND_FIRE_CHARGE : SOUND_THUNDER_CHARGE);
-                        play_sound(sub->index == 0 ? SOUND_FIRE_READY : SOUND_THUNDER_READY, -1);
+                        sound_stop_song(sub->index == 0 ? SE_FIRE_CHARGE : SE_THUNDER_SPARK);
+                        play_sound(sub->index == 0 ? SE_FIRE_READY : SE_THUNDER_READY, -1);
                     }
                 }
             }
@@ -2052,11 +2052,11 @@ void Room::bro_step_action(Bro *sub)
         }
 
         /* fully charged and button let go: the hand throws */
-        sound_stop_song(sub->index == 0 ? SOUND_FIRE_READY : SOUND_THUNDER_READY);
+        sound_stop_song(sub->index == 0 ? SE_FIRE_READY : SE_THUNDER_READY);
         sub->action = BRO_HAND_THROW;
         sub->sync_facing(1);
         sub->sprite->endMode = ANIM_HOLD_LAST;
-        play_sound(sub->index == 0 ? SOUND_FIRE_THROW : SOUND_THUNDER_THROW, -1);
+        play_sound(sub->index == 0 ? SE_FIRE_BALL : SE_THUNDER_THROW, -1);
         break;
 
     case BRO_HAND_THROW:
@@ -2360,9 +2360,9 @@ void Room::back_bro_check_button(u32 active)
                     back->action = ACTION_RISE;
 
                     if (back->index == 0)
-                        spriteId = back->mini ? SOUND_MINI_JUMP : SOUND_BRO_JUMP;
+                        spriteId = back->mini ? SE_SMALL_JUMP : SE_BRO_JUMP;
                     else
-                        spriteId = SOUND_BRO_JUMP;
+                        spriteId = SE_BRO_JUMP;
 
                     play_sound(spriteId, -1);
                 }
@@ -2470,7 +2470,7 @@ void Room::bros_approach()
 }
 
 /* Once the one behind is there, starts the technique for his hammer or hand: which one depends on who he is,
- * on what they are doing and on the techniques they have learnt. */
+ * on what they are doing and on the techniques they have learned. */
 void Room::bros_start_tool_technique()
 {
     /* the one behind walks up to the other first */
@@ -2536,7 +2536,7 @@ void Room::bros_start_tool_technique()
         {
             if (back->index == 0)
             {
-                /* Mario dashes if he has learnt it, else he burns */
+                /* Mario dashes if he has learned it, else he burns */
                 if (test_flag(gGameVars->roomFlags, NULL, FLAG_DASH))
                     bros_start_dash();
                 else
@@ -2620,7 +2620,7 @@ bool Room::bro_is_stuck(Bro *sub)
 }
 
 /* Shows the action of the bro's button. With `switchable` his switch button takes the next action he has
- * learnt; the buzzer sounds if there is no other. */
+ * learned; the buzzer sounds if there is no other. */
 void Room::bro_update_button(Bro *bro, u32 list, u32 switchable)
 {
     BroButtonState *button = bro->button;
@@ -2633,15 +2633,15 @@ void Room::bro_update_button(Bro *bro, u32 list, u32 switchable)
     s8 prevAction = button->action;
     u8 advanced = false;
 
-    /* the switch button moves to the next action he has learnt */
+    /* the switch button moves to the next action he has learned */
     if (!bro->moveMode && !bro->jumpRuns && switchable && test_keys(KEYS_FRONT_SWITCH + (bro->leads ^ 1)) &&
         test_flag(gGameVars->roomFlags, NULL, gButtonSwitchFlags[bro->index * 2 + list]))
     {
-        u16 learntFlag;
+        u16 learnedFlag;
 
         do
         {
-            /* the next action in the list; the ones not learnt are skipped */
+            /* the next action in the list; the ones not learned are skipped */
             button->listPos[list]++;
 
             s8 action = actions[button->listPos[list]];
@@ -2651,8 +2651,8 @@ void Room::bro_update_button(Bro *bro, u32 list, u32 switchable)
                 action = actions[0];
             }
 
-            learntFlag = gButtonActionFlags[bro->index * 28 + list * 14 + action];
-        } while (learntFlag != 0 && !test_flag(gGameVars->roomFlags, NULL, learntFlag));
+            learnedFlag = gButtonActionFlags[bro->index * 28 + list * 14 + action];
+        } while (learnedFlag != 0 && !test_flag(gGameVars->roomFlags, NULL, learnedFlag));
 
         advanced = true;
     }
@@ -2729,7 +2729,7 @@ void Room::bros_line_up(u32 backLeads)
     leader->queuePos = 0;
     leader->queueing = 0;
 
-    /* the points run from the leader back towards the follower, 64 units apart */
+    /* the points run from the leader back toward the follower, 64 units apart */
     s32 x = leader->posX;
     s32 y = leader->posY;
     s32 stepX = gDirVectors[(follower->heading >> 5) * 2] / 4;
@@ -3561,11 +3561,11 @@ void Room::front_bro_end_tool()
 void Room::bros_stop_hand_sounds()
 {
     /* The sounds of the glowing hands and of what both do with them (the last one is stopped twice) */
-    sound_stop_song(SOUND_FIRE_CHARGE);
-    sound_stop_song(SOUND_THUNDER_CHARGE);
-    sound_stop_song(SOUND_DASH);
-    sound_stop_song(SOUND_SYNC);
-    sound_stop_song(SOUND_SYNC);
+    sound_stop_song(SE_FIRE_CHARGE);
+    sound_stop_song(SE_THUNDER_SPARK);
+    sound_stop_song(SE_WHIRL_LOOP);
+    sound_stop_song(SE_SYNC);
+    sound_stop_song(SE_SYNC);
 }
 
 /* Unused: whether bros who are apart walk together again when they touch. */
@@ -3607,7 +3607,7 @@ u32 Room::hammer_level()
     return level;
 }
 
-/* Colours the hammers of both bros after the best one they have. */
+/* Colors the hammers of both bros after the best one they have. */
 void Room::set_hammer_color()
 {
     s32 index = hammer_level();
@@ -4181,7 +4181,7 @@ void Room::bros_start_high_jump()
     back->start_straight_move(MOVE_BY_FRAMES, 0, front->posX / ONE_PIXEL, front->posY / ONE_PIXEL, 0,
                               underwater ? 14 : 8);
     inAction = 1;
-    play_sound(SOUND_BRO_JUMP, -1);
+    play_sound(SE_BRO_JUMP, -1);
 }
 
 /* One frame of the high jump. */
@@ -4348,7 +4348,7 @@ void Room::bros_step_high_jump()
                 front->tileBoxHeight = front->tileBoxHeight + back->tileBoxHeight - 8 * ONE_PIXEL;
                 front->sprite->scaleX = 0x100;
                 back->action = front->action = BRO_HIGH_JUMP_FLY_UP;
-                play_sound(SOUND_HIGH_JUMP, -1);
+                play_sound(SE_SOAR, -1);
             }
             else
             {
@@ -4371,7 +4371,7 @@ void Room::bros_step_high_jump()
             back->shadowKind = SHADOW_SMALL;
             back->state = OBJ_STATE_WALK;
             back->action = front->action = BRO_HIGH_JUMP_OFF_UP;
-            play_sound(SOUND_BRO_JUMP, -1);
+            play_sound(SE_BRO_JUMP, -1);
         }
         else
         {
@@ -4381,7 +4381,7 @@ void Room::bros_step_high_jump()
                 back->jump_at_speed(DEFAULT_JUMP_SPEED, DEFAULT_GRAVITY, -1);
 
             back->action = front->action = BRO_HIGH_JUMP_HOP_UP;
-            play_sound(SOUND_BRO_JUMP, -1);
+            play_sound(SE_BRO_JUMP, -1);
         }
 
         break;
@@ -4444,7 +4444,7 @@ void Room::bros_step_high_jump()
 
         back->linkIndex = front->linkIndex;
         back->action = front->action = BRO_HIGH_JUMP_OFF_UP;
-        play_sound(SOUND_BRO_JUMP, -1);
+        play_sound(SE_BRO_JUMP, -1);
         break;
 
     case BRO_HIGH_JUMP_BLOCKED_UP:
@@ -4524,7 +4524,7 @@ void Room::bros_start_spray()
 
     front->animSpeed = front->sprite->animSpeed = back->animSpeed = back->sprite->animSpeed = animSpeed;
     inAction = 1;
-    play_sound(SOUND_BRO_JUMP, -1);
+    play_sound(SE_BRO_JUMP, -1);
 }
 
 /* Luigi hits Mario with the hammer so that he spits the water out. */
@@ -4545,7 +4545,7 @@ void Room::bros_start_spit()
     front->animSpeed = front->sprite->animSpeed = back->animSpeed = back->sprite->animSpeed = animSpeed;
     back->sprite->endMode = ANIM_HOLD_LAST;
     inAction = 1;
-    play_sound(SOUND_HAMMER_SWING, -1);
+    play_sound(SE_HAMMER_SWING, -1);
 }
 
 /* Mario spits everything out because he has had enough, or because something else begins. */
@@ -4565,7 +4565,7 @@ void Room::bros_start_spit_out()
     shots[0]->start(TOOL_SPIT_ALL, front, 0);
     timer = 70;
     inAction = 1;
-    play_sound(SOUND_SPRAY, -1);
+    play_sound(SE_SPRAY, -1);
 }
 
 /* The same for one bro on his own. */
@@ -4582,7 +4582,7 @@ void Room::bro_start_spit_out(Bro *bro)
     shots[0]->start(TOOL_SPIT_ALL, front, 0);
     bro->counter = 70;
     inAction = 1;
-    play_sound(SOUND_SPRAY, -1);
+    play_sound(SE_SPRAY, -1);
 }
 
 /* For the scripts: what comes out of the bros' shot now. The first shot that flies counts. */
@@ -4663,7 +4663,7 @@ void Room::bros_step_water()
                 {
                     waterShots--;
                     shots[waterShots]->start(TOOL_SPIT, front, 0);
-                    play_sound(SOUND_SPLASH, -1);
+                    play_sound(SE_SPLASH, -1);
                 }
             }
 
@@ -4873,7 +4873,7 @@ void Room::bros_step_water()
     case BRO_SPRAY_PRESS:
         /* the spray sound plays every few frames */
         if (--soundTimer == 0)
-            play_sound(SOUND_SPRAY, -1);
+            play_sound(SE_SPRAY, -1);
         if (curveStep >= 0)
             break;
 
@@ -5026,7 +5026,7 @@ void Room::bros_start_spin_jump()
     back->start_straight_move(MOVE_BY_FRAMES, 0, front->posX / ONE_PIXEL, front->posY / ONE_PIXEL, 0,
                               underwater ? 14 : 8);
     inAction = 1;
-    play_sound(SOUND_BRO_JUMP, -1);
+    play_sound(SE_BRO_JUMP, -1);
 }
 
 /* While the bros spin low enough over the peg they touch they go on turning on it. */
@@ -5056,8 +5056,8 @@ void Room::bros_spin_onto_peg()
     front->sprite->prio0 = front->sprite->prio1 = entries[front->contactIndex]->sprite->prio1;
     back->autoPriority = 0;
     back->sprite->prio0 = back->sprite->prio1 = entries[front->contactIndex]->sprite->prio0;
-    sound_stop_song(SOUND_SPIN);
-    play_sound(SOUND_PEG, -1);
+    sound_stop_song(SE_SPIN_JUMP);
+    play_sound(SE_HEAVE, -1);
 }
 
 /* A whirlwind takes the spinning bros up; it carries them 96 pixels high. */
@@ -5293,7 +5293,7 @@ void Room::bros_step_spin_jump()
             front->state = OBJ_STATE_TURN_WALK;
             back->linkIndex = front->linkIndex;
             back->action = front->action = BRO_SPIN_OFF_UP;
-            play_sound(SOUND_BRO_JUMP, -1);
+            play_sound(SE_BRO_JUMP, -1);
         }
         else if (test_keys(KEYS_BACK_BUTTON))
         {
@@ -5305,7 +5305,7 @@ void Room::bros_step_spin_jump()
             back->slowdown = front->slowdown = 0;
             back->state = front->state = OBJ_STATE_WALK;
             back->action = front->action = BRO_SPIN_LIFT;
-            play_sound(SOUND_SPIN, -1);
+            play_sound(SE_SPIN_JUMP, -1);
         }
 
         break;
@@ -5385,7 +5385,7 @@ void Room::bros_step_spin_jump()
 
         back->linkIndex = front->linkIndex;
         back->action = front->action = BRO_SPIN_OFF_UP;
-        play_sound(SOUND_BRO_JUMP, -1);
+        play_sound(SE_BRO_JUMP, -1);
         break;
     }
 
@@ -5461,8 +5461,8 @@ void Room::bros_step_spin_jump()
         front->moveSpeed = (3 * ONE_PIXEL) >> underwater;
 
         flightTime = 64;
-        sound_stop_song(SOUND_PEG);
-        play_sound(SOUND_SPIN, -1);
+        sound_stop_song(SE_HEAVE);
+        play_sound(SE_SPIN_JUMP, -1);
         break;
 
     case BRO_SPIN_TO_WHIRL:
@@ -5545,7 +5545,7 @@ void Room::bros_start_bury()
     front->button->listPos[0] = 0;
 
     pairMove = PAIR_MOVE_UNDERGROUND;
-    play_sound(SOUND_HAMMER_SWING, -1);
+    play_sound(SE_HAMMER_SWING, -1);
     soundTimer = !underwater ? 10 : 20;
 }
 
@@ -5583,7 +5583,7 @@ void Room::bro_dig_out(Bro *bro)
 
     /* the sound of digging; with fast moves no bean is dug up */
     inAction = 1;
-    play_sound(SOUND_DIG, -1);
+    play_sound(SE_DIG, -1);
     if (fastMoves)
         return;
 
@@ -5652,7 +5652,7 @@ void Room::bros_start_buried_jump()
                               underwater ? 18 : 12);
 
     inAction = 1;
-    play_sound(SOUND_BRO_JUMP, -1);
+    play_sound(SE_BRO_JUMP, -1);
 }
 
 /* One frame with Luigi in the ground: the blow, the walk of the one above ground, and coming out again. */
@@ -5859,7 +5859,7 @@ void Room::bros_step_bury()
     /* the digging sound while the hammer blows go on */
     if (this->front->action >= BRO_BURY_SWING && this->front->action <= BRO_BURY_PAUSE && --soundTimer == 0)
     {
-        play_sound(SOUND_DIG, -1);
+        play_sound(SE_DIG, -1);
     }
 }
 
@@ -5903,7 +5903,7 @@ void Room::bro_enter_barrel(Bro *bro)
 
     pairMove = PAIR_MOVE_BARREL;
     bros_line_up(0);
-    play_sound(SOUND_DIG, -1);
+    play_sound(SE_DIG, -1);
 }
 
 /* The bro jumps out of his barrel, which breaks. */
@@ -5926,7 +5926,7 @@ void Room::bro_break_barrel(Bro *bro)
     bro->attach_barrel_debris();
     bro->attached->animSpeed = animSpeed << fastMoves;
     inAction = 1;
-    play_sound(SOUND_BARREL_BREAK, -1);
+    play_sound(SE_CRUNCH, -1);
 }
 
 /* The one behind breaks the barrel of the other with the hammer. */
@@ -5944,7 +5944,7 @@ void Room::bros_start_barrel_hammer()
     back->shadowOnGround = 1;
     back->sprite->animSpeed = animSpeed << fastMoves;
     inAction = 1;
-    play_sound(SOUND_HAMMER_SWING, -1);
+    play_sound(SE_HAMMER_SWING, -1);
 }
 
 /* The one behind jumps onto the barrel of the other. */
@@ -5968,7 +5968,7 @@ void Room::bros_start_barrel_mount()
     back->start_straight_move(MOVE_BY_FRAMES, 0, front->posX / ONE_PIXEL, front->posY / ONE_PIXEL, 0,
                               underwater ? 16 : 10);
     inAction = 1;
-    play_sound(SOUND_BRO_JUMP, -1);
+    play_sound(SE_BRO_JUMP, -1);
 }
 
 /* One frame of breaking the barrel with the hammer. */
@@ -6085,7 +6085,7 @@ void Room::bros_start_barrel_dismount()
 
     drawnInFront = 0;
     inAction = 1;
-    play_sound(SOUND_BRO_JUMP, -1);
+    play_sound(SE_BRO_JUMP, -1);
 }
 
 /* One frame of getting onto the barrel, rolling it and getting off. */
@@ -6189,8 +6189,8 @@ void Room::bros_step_barrel_ride()
 
                     if (back->counter == HAND_CHARGE_FRAMES - 1)
                     {
-                        sound_stop_song(back->index == 0 ? SOUND_FIRE_CHARGE : SOUND_THUNDER_CHARGE);
-                        play_sound(back->index == 0 ? SOUND_FIRE_READY : SOUND_THUNDER_READY, -1);
+                        sound_stop_song(back->index == 0 ? SE_FIRE_CHARGE : SE_THUNDER_SPARK);
+                        play_sound(back->index == 0 ? SE_FIRE_READY : SE_THUNDER_READY, -1);
                     }
                 }
             }
@@ -6210,11 +6210,11 @@ void Room::bros_step_barrel_ride()
         }
 
         /* fully charged: the hand throws */
-        sound_stop_song(back->index == 0 ? SOUND_FIRE_READY : SOUND_THUNDER_READY);
+        sound_stop_song(back->index == 0 ? SE_FIRE_READY : SE_THUNDER_READY);
         back->action = BRO_HAND_THROW;
         back->sync_facing(1);
         back->sprite->endMode = ANIM_HOLD_LAST;
-        play_sound(back->index == 0 ? SOUND_FIRE_THROW : SOUND_THUNDER_THROW, -1);
+        play_sound(back->index == 0 ? SE_FIRE_BALL : SE_THUNDER_THROW, -1);
         break;
 
     case BRO_HAND_THROW:
@@ -6442,7 +6442,7 @@ void Room::bros_start_resize()
     luigi->sprite->endMode = ANIM_HOLD_LAST;
     luigi->sprite->animSpeed = animSpeed << fastMoves;
     pairMove = PAIR_MOVE_MINI;
-    play_sound(SOUND_HAMMER_SWING, -1);
+    play_sound(SE_HAMMER_SWING, -1);
 }
 
 /* Luigi jumps to mini Mario to pick him up. */
@@ -6485,7 +6485,7 @@ void Room::bros_start_mini_jump()
     back->start_straight_move(MOVE_BY_FRAMES, 0, front->posX / ONE_PIXEL, front->posY / ONE_PIXEL, 0,
                               underwater ? 16 : 10);
     inAction = 1;
-    play_sound(SOUND_BRO_JUMP, -1);
+    play_sound(SE_BRO_JUMP, -1);
 }
 
 /* ==========================================================================
@@ -6558,7 +6558,7 @@ void Room::bros_step_mini()
                 if (front->jumpFrame == -1 && test_keys(KEYS_FRONT_BUTTON))
                 {
                     front->jump_to_height(32, DEFAULT_GRAVITY, walkSpeed);
-                    play_sound(SOUND_MINI_JUMP, -1);
+                    play_sound(SE_SMALL_JUMP, -1);
                 }
             }
 
@@ -6585,11 +6585,11 @@ void Room::bros_step_mini()
 
                     gParty->bros[PARTY_LUIGI].hp--;
                     show_popup_above(front, DROP_COIN, true, 0, false);
-                    play_sound(SOUND_BOUNCE_COIN, -1);
+                    play_sound(SE_COIN, -1);
                 }
                 else
                 {
-                    play_sound(SOUND_BOUNCE_NO_COIN, -1);
+                    play_sound(SE_LUIGI_YELP, -1);
                 }
             }
 
@@ -6937,16 +6937,16 @@ void Room::bros_step_mini()
             break;
         }
 
-        /* the shrink and grow sounds, every few frames */
+        /* the shrink and grow sounds, every few frames (the one while shrinking is silent) */
         if (back->action >= BRO_SHRINK_SWING && back->action <= BRO_SHRINK_PAUSE)
         {
             if (--soundTimer == 0)
-                play_sound(SOUND_SHRINK, -1);
+                play_sound(SE_NONE, -1);
         }
         else if (back->action >= BRO_GROW_SWING && back->action <= BRO_GROW_SETTLE)
         {
             if (--soundTimer == 0)
-                play_sound(SOUND_HAMMER_FLATTENS, -1);
+                play_sound(SE_HAMMER_FLATTENS, -1);
         }
     }
 }
@@ -6977,7 +6977,7 @@ void Room::bros_start_dash()
 
     front->animSpeed = front->sprite->animSpeed = 8;
     pairMove = PAIR_MOVE_DASH;
-    play_sound(SOUND_FIRE_CHARGE, -1);
+    play_sound(SE_FIRE_CHARGE, -1);
 }
 
 /* One frame of the dash. */
@@ -7127,8 +7127,8 @@ void Room::bros_step_dash()
 
                     if (timer == HAND_CHARGE_FRAMES - 1)
                     {
-                        sound_stop_song(SOUND_FIRE_CHARGE);
-                        play_sound(SOUND_FIRE_READY, -1);
+                        sound_stop_song(SE_FIRE_CHARGE);
+                        play_sound(SE_FIRE_READY, -1);
                     }
                 }
             }
@@ -7148,17 +7148,17 @@ void Room::bros_step_dash()
         /* let go too early: the dash ends */
         if (timer < HAND_CHARGE_FRAMES)
         {
-            sound_stop_song(SOUND_FIRE_CHARGE);
+            sound_stop_song(SE_FIRE_CHARGE);
             change = DASH_ENDS;
             break;
         }
 
         /* fully charged: the hand throws */
-        sound_stop_song(SOUND_FIRE_READY);
+        sound_stop_song(SE_FIRE_READY);
         back->action = front->action = BRO_DASH_THROW;
         back->sync_facing(1);
         back->sprite->endMode = ANIM_HOLD_LAST;
-        play_sound(SOUND_FIRE_THROW, -1);
+        play_sound(SE_FIRE_BALL, -1);
         break;
 
     case BRO_DASH_THROW:
@@ -7195,7 +7195,7 @@ void Room::bros_step_dash()
 
         /* the dash sound starts */
         front->animSpeed = front->sprite->animSpeed = animSpeed;
-        play_sound(SOUND_DASH, -1);
+        play_sound(SE_WHIRL_LOOP, -1);
         break;
 
     case BRO_DASH_SPEED_UP:
@@ -7265,7 +7265,7 @@ void Room::bros_step_dash()
             ((front->speedX != 0 && front->speedY != 0) ||
              (front->posX == front->prev.posX && front->posY == front->prev.posY)))
         {
-            sound_stop_song(SOUND_DASH);
+            sound_stop_song(SE_WHIRL_LOOP);
 
             if (front->action == BRO_DASH_RUN)
             {
@@ -7388,7 +7388,7 @@ void Room::bros_step_dash()
     case BRO_DASH_CRASH:
         /* the crash sound; after its timer the crash pause starts */
         if (--soundTimer == 0)
-            play_sound(SOUND_DASH_CRASH, -1);
+            play_sound(SE_DASH_CRASH, -1);
         if (--timer != 0)
             break;
 
@@ -7483,8 +7483,8 @@ void Room::bros_step_dash()
             sprite_delist(back->attached);
 
             front->animSpeed = front->sprite->animSpeed = animSpeed;
-            sound_stop_song(SOUND_FIRE_READY);
-            sound_stop_song(SOUND_DASH);
+            sound_stop_song(SE_FIRE_READY);
+            sound_stop_song(SE_WHIRL_LOOP);
 
             /* Mario walks back to the one in front, if he has to */
             if (!entering && change == DASH_WALK_BACK)
@@ -7562,7 +7562,7 @@ void Room::bros_start_sync()
     back->state = OBJ_STATE_TURN_PLAY;
     back->set_sprite(BRO_SPRITE_LUIGI_HAND);
     pairMove = PAIR_MOVE_SYNC;
-    play_sound(SOUND_THUNDER_CHARGE, -1);
+    play_sound(SE_THUNDER_SPARK, -1);
 }
 
 /* One frame of walking in step. */
@@ -7744,8 +7744,8 @@ void Room::bros_step_sync()
 
                         if (timer == HAND_CHARGE_FRAMES - 1)
                         {
-                            sound_stop_song(SOUND_THUNDER_CHARGE);
-                            play_sound(SOUND_THUNDER_READY, -1);
+                            sound_stop_song(SE_THUNDER_SPARK);
+                            play_sound(SE_THUNDER_READY, -1);
                         }
                     }
                 }
@@ -7764,17 +7764,17 @@ void Room::bros_step_sync()
             /* let go too early: the sync ends */
             if (timer < HAND_CHARGE_FRAMES)
             {
-                sound_stop_song(SOUND_THUNDER_CHARGE);
+                sound_stop_song(SE_THUNDER_SPARK);
                 change = SYNC_ENDS;
                 break;
             }
 
             /* fully charged: the thunder is thrown */
-            sound_stop_song(SOUND_THUNDER_READY);
+            sound_stop_song(SE_THUNDER_READY);
             back->action = front->action = BRO_SYNC_THROW;
             back->sync_facing(1);
             back->sprite->endMode = ANIM_HOLD_LAST;
-            play_sound(SOUND_SYNC, -1);
+            play_sound(SE_SYNC, -1);
             break;
 
         case BRO_SYNC_THROW:
@@ -7910,7 +7910,7 @@ void Room::bros_step_sync()
                 sprite_delist(back->attached);
                 back->followsFloor = 1;
                 front->speedX = front->speedY = back->speedX = back->speedY = 0;
-                sound_stop_song(SOUND_SYNC);
+                sound_stop_song(SE_SYNC);
                 break;
             }
 
@@ -7960,8 +7960,8 @@ void Room::bros_step_sync()
         back->set_sprite(BRO_SPRITE_LUIGI);
         front->set_sprite(BRO_SPRITE_MARIO);
         sprite_delist(back->attached);
-        sound_stop_song(SOUND_THUNDER_READY);
-        sound_stop_song(SOUND_SYNC);
+        sound_stop_song(SE_THUNDER_READY);
+        sound_stop_song(SE_SYNC);
 
         /* walking back: Luigi walks to Mario */
         if (change == SYNC_WALK_BACK)
@@ -8034,7 +8034,7 @@ void Room::bros_start_squash()
     /* the hammer swing sound starts now */
     timer = 0;
     soundTimer = 30;
-    play_sound(SOUND_HAMMER_SWING, -1);
+    play_sound(SE_HAMMER_SWING, -1);
 }
 
 /* One frame of it, for both bros' variants. */
@@ -8203,7 +8203,7 @@ void Room::bros_step_squash()
         front->action++, back->action++;
         front->set_sprite(front->index == 0 ? BRO_SPRITE_MARIO_COMPLAIN : BRO_SPRITE_LUIGI_COMPLAIN);
         timer = 60;
-        play_sound(front->index == 0 ? SOUND_MARIO_COMPLAINS : SOUND_LUIGI_COMPLAINS, jumpFrame);
+        play_sound(front->index == 0 ? SE_MARIO_SHAKES_OFF : SE_LUIGI_SHAKES_OFF, jumpFrame);
         break;
     }
 
@@ -8276,7 +8276,7 @@ void Room::bros_step_squash()
 
     /* the sound of the flattening, every few frames */
     if (--soundTimer == 0)
-        play_sound(SOUND_HAMMER_FLATTENS, -1);
+        play_sound(SE_HAMMER_FLATTENS, -1);
 }
 
 /* ==========================================================================
@@ -8306,7 +8306,7 @@ void Room::bros_start_burn()
     back->state = OBJ_STATE_TURN_PLAY;
     back->set_sprite(BRO_SPRITE_MARIO_HAND);
     front->animSpeed = front->sprite->animSpeed = 8;
-    play_sound(SOUND_FIRE_CHARGE, -1);
+    play_sound(SE_FIRE_CHARGE, -1);
 }
 
 /* The same with Mario behind. */
@@ -8331,7 +8331,7 @@ void Room::bros_start_zap()
 
     back->state = OBJ_STATE_TURN_PLAY;
     back->set_sprite(BRO_SPRITE_LUIGI_HAND);
-    play_sound(SOUND_THUNDER_CHARGE, -1);
+    play_sound(SE_THUNDER_SPARK, -1);
 }
 
 /* One frame of it, for both bros' variants: charging until the button is let go, then what it does to the
@@ -8370,8 +8370,8 @@ void Room::bros_step_burn()
 
                     if (timer == HAND_CHARGE_FRAMES - 1)
                     {
-                        sound_stop_song(back->index == 0 ? SOUND_FIRE_CHARGE : SOUND_THUNDER_CHARGE);
-                        play_sound(back->index == 0 ? SOUND_FIRE_READY : SOUND_THUNDER_READY, -1);
+                        sound_stop_song(back->index == 0 ? SE_FIRE_CHARGE : SE_THUNDER_SPARK);
+                        play_sound(back->index == 0 ? SE_FIRE_READY : SE_THUNDER_READY, -1);
                     }
                 }
             }
@@ -8384,16 +8384,16 @@ void Room::bros_step_burn()
         /* let go too early: nothing is thrown */
         if (timer < HAND_CHARGE_FRAMES)
         {
-            sound_stop_song(back->index == 0 ? SOUND_FIRE_CHARGE : SOUND_THUNDER_CHARGE);
+            sound_stop_song(back->index == 0 ? SE_FIRE_CHARGE : SE_THUNDER_SPARK);
             finished = 1;
         }
         else
         {
-            sound_stop_song(back->index == 0 ? SOUND_FIRE_READY : SOUND_THUNDER_READY);
+            sound_stop_song(back->index == 0 ? SE_FIRE_READY : SE_THUNDER_READY);
             back->action++, front->action++;
             back->sync_facing(1);
             back->sprite->endMode = ANIM_HOLD_LAST;
-            play_sound(back->index == 0 ? SOUND_FIRE_THROW : SOUND_THUNDER_THROW, -1);
+            play_sound(back->index == 0 ? SE_FIRE_BALL : SE_THUNDER_THROW, -1);
         }
 
         break;
@@ -8423,7 +8423,7 @@ void Room::bros_step_burn()
 
         front->animSpeed = front->sprite->animSpeed = animSpeed;
         front->jump_at_speed(DEFAULT_JUMP_SPEED, DEFAULT_GRAVITY, -1);
-        play_sound(front->index == 0 ? SOUND_MARIO_ZAPPED : SOUND_LUIGI_BURNT, -1);
+        play_sound(front->index == 0 ? SE_MARIO_ZAPPED : SE_LUIGI_BURNT, -1);
         break;
 
     case BRO_BURN_LUIGI_JUMP:
@@ -8482,8 +8482,8 @@ void Room::bros_step_burn()
             front->set_sprite(front->index == 0 ? BRO_SPRITE_MARIO_COMPLAIN : BRO_SPRITE_LUIGI_COMPLAIN);
             front->action++, back->action++;
             timer = 60;
-            sound_stop_song(back->index == 0 ? SOUND_FIRE_THROW : SOUND_THUNDER_THROW);
-            play_sound(front->index == 0 ? SOUND_MARIO_COMPLAINS : SOUND_LUIGI_COMPLAINS, -1);
+            sound_stop_song(back->index == 0 ? SE_FIRE_BALL : SE_THUNDER_THROW);
+            play_sound(front->index == 0 ? SE_MARIO_SHAKES_OFF : SE_LUIGI_SHAKES_OFF, -1);
         }
 
         break;
@@ -8598,7 +8598,7 @@ void Room::bros_start_hand_no_effect()
 
     back->state = OBJ_STATE_TURN_PLAY;
     back->set_sprite(front->index == 0 ? BRO_SPRITE_LUIGI_HAND : BRO_SPRITE_MARIO_HAND);
-    play_sound(back->index == 0 ? SOUND_FIRE_CHARGE : SOUND_THUNDER_CHARGE, -1);
+    play_sound(back->index == 0 ? SE_FIRE_CHARGE : SE_THUNDER_SPARK, -1);
 }
 
 /* One frame of it, for both bros' variants. */
@@ -8629,8 +8629,8 @@ void Room::bros_step_hand_no_effect()
 
                     if (timer == HAND_CHARGE_FRAMES - 1)
                     {
-                        sound_stop_song(back->index == 0 ? SOUND_FIRE_CHARGE : SOUND_THUNDER_CHARGE);
-                        play_sound(back->index == 0 ? SOUND_FIRE_READY : SOUND_THUNDER_READY, -1);
+                        sound_stop_song(back->index == 0 ? SE_FIRE_CHARGE : SE_THUNDER_SPARK);
+                        play_sound(back->index == 0 ? SE_FIRE_READY : SE_THUNDER_READY, -1);
                     }
                 }
             }
@@ -8643,7 +8643,7 @@ void Room::bros_step_hand_no_effect()
         /* let go too early: the hand goes away, and the one behind walks back */
         if (timer < HAND_CHARGE_FRAMES)
         {
-            sound_stop_song(back->index == 0 ? SOUND_FIRE_CHARGE : SOUND_THUNDER_CHARGE);
+            sound_stop_song(back->index == 0 ? SE_FIRE_CHARGE : SE_THUNDER_SPARK);
             sprite_delist(back->attached);
             back->state = OBJ_STATE_TURN_WALK;
             back->set_sprite(front->index == 0 ? BRO_SPRITE_LUIGI : BRO_SPRITE_MARIO);
@@ -8658,11 +8658,11 @@ void Room::bros_step_hand_no_effect()
         else
         {
             /* fully charged: the hand throws */
-            sound_stop_song(back->index == 0 ? SOUND_FIRE_READY : SOUND_THUNDER_READY);
+            sound_stop_song(back->index == 0 ? SE_FIRE_READY : SE_THUNDER_READY);
             back->action++, front->action++;
             back->sync_facing(1);
             back->sprite->endMode = ANIM_HOLD_LAST;
-            play_sound(back->index == 0 ? SOUND_FIRE_THROW : SOUND_THUNDER_THROW, -1);
+            play_sound(back->index == 0 ? SE_FIRE_BALL : SE_THUNDER_THROW, -1);
         }
 
         break;
@@ -8696,7 +8696,7 @@ void Room::bros_step_hand_no_effect()
             back->start_straight_move(MOVE_BY_SPEED, 0, front->posX / ONE_PIXEL, front->posY / ONE_PIXEL, 0,
                                       back->moveSpeed);
             back->action++, front->action++;
-            sound_stop_song(back->index == 0 ? SOUND_FIRE_CHARGE : SOUND_THUNDER_CHARGE);
+            sound_stop_song(back->index == 0 ? SE_FIRE_CHARGE : SE_THUNDER_SPARK);
         }
 
         break;
@@ -8767,7 +8767,7 @@ void Room::bros_start_surf()
     braking = 0;
     drawnInFront = 2;
     pairMove = PAIR_MOVE_SURF;
-    play_sound(SOUND_SURF_BOARD, -1);
+    play_sound(SE_FLOURISH, -1);
 }
 
 /* The bros wait on their boards for the start; the buttons are put away. */
@@ -8901,7 +8901,7 @@ void Room::bros_step_surf()
                 back->action = front->action = BRO_SURF_PUSH_OFF;
                 back->sync_facing(1);
                 back->sprite->endMode = ANIM_HOLD_LAST;
-                play_sound(SOUND_SURF_PUSH_OFF, -1);
+                play_sound(SE_GROUND_WAVE, -1);
                 break;
 
             case BRO_SURF_PUSH_OFF:
@@ -8934,7 +8934,7 @@ void Room::bros_step_surf()
                             lowJump = 0;
                         }
 
-                        play_sound(SOUND_BRO_JUMP, -1);
+                        play_sound(SE_BRO_JUMP, -1);
                     }
 
                     if (test_keys(KEYS_CHANGE_PLACES) || test_keys(KEYS_BACK_BUTTON))
@@ -9100,7 +9100,7 @@ void Room::bros_step_surf()
                     if (front->jumpFrame == -1)
                     {
                         back->action = front->action = BRO_SURF_SPLASH;
-                        play_sound(SOUND_SPLASH, -1);
+                        play_sound(SE_SPLASH, -1);
                     }
                     else if (front->speedZ > 0)
                     {
@@ -9225,7 +9225,7 @@ void Room::bros_step_surf()
                     back->start_jump(1, 32);
                     back->action = front->action = BRO_SURF_OFF_UP;
                     back->sync_facing(1);
-                    play_sound(SOUND_BRO_JUMP, -1);
+                    play_sound(SE_BRO_JUMP, -1);
                 }
 
                 break;
@@ -9284,7 +9284,7 @@ void Room::bros_step_surf()
                 back->sync_facing(1);
                 front->sync_facing(1);
                 front->sprite->endMode = ANIM_HOLD_LAST;
-                play_sound(SOUND_SWIM, -1);
+                play_sound(SE_SWIM, -1);
                 break;
 
             case BRO_SURF_SHAKE_OFF:
@@ -9299,7 +9299,7 @@ void Room::bros_step_surf()
 
                 back->set_sprite(BRO_SPRITE_MARIO);
                 front->set_sprite(BRO_SPRITE_LUIGI);
-                sound_stop_song(SOUND_SWIM);
+                sound_stop_song(SE_SWIM);
 
                 /* Mario goes to his place behind Luigi */
                 x = front->posX;
@@ -9415,7 +9415,7 @@ void Room::bros_step_surf()
                             back->action = front->action = BRO_SURF_ASHORE;
                             back->sync_facing(1);
                             front->sync_facing(1);
-                            play_sound(SOUND_SURF_ASHORE, -1);
+                            play_sound(SE_SWOOP, -1);
                         }
                         else
                         {

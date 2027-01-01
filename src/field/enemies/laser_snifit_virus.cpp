@@ -396,7 +396,7 @@ static void laser_snifit_fire(Room *room, Enemy *enemy, EnemySteps *steps)
  * Laser Snifit: its start and the laser after it
  * ========================================================================== */
 
-/* Behaviour 28: a Laser Snifit; its body is the laser. */
+/* Behavior 28: a Laser Snifit; its body is the laser. */
 void laser_snifit_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;
@@ -486,7 +486,7 @@ static void virus_start_wander(Room *room, Enemy *enemy, EnemySteps *steps)
     s32 mode = params->mode;
     switch (mode)
     {
-    /* mode 0: along one axis, towards the bro */
+    /* mode 0: along one axis, toward the bro */
     case 0:
         enemy_wander_to(room, enemy, bro, distance, speed, wander->stepChance[0], wander->stepChance[1],
                         BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
@@ -515,7 +515,7 @@ static void virus_start_wander(Room *room, Enemy *enemy, EnemySteps *steps)
     }
     break;
 
-    /* any other mode: a diagonal towards the bro */
+    /* any other mode: a diagonal toward the bro */
     default:
         enemy_wander_to_diagonal(room, enemy, bro, distance, speed, wander->stepChance[0],
                                  wander->stepChance[1], BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
@@ -608,7 +608,7 @@ static void virus_follow(Room *room, Enemy *enemy, EnemySteps *steps)
         dy = DIV(dy, 16);
         s32 distance = DIV(gSqrt(dx * dx + dy * dy), 16);
 
-        /* a drift towards the bro */
+        /* a drift toward the bro */
         enemy->speedX = DIV(dx << 4, distance) / 2;
         enemy->speedY = DIV(dy << 4, distance) / 2;
         enemy->posX += enemy->speedX;
@@ -784,7 +784,7 @@ static void virus_start_leap(Room *room, Enemy *enemy, EnemySteps *steps)
     steps->now = virus_leap;
 }
 
-/* Behaviour 29: a virus. */
+/* Behavior 29: a virus. */
 void virus_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;

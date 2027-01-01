@@ -14,6 +14,7 @@
 #include "struct/dialog_window.h"
 #include "struct/mini_obj.h"
 #include "struct/songs.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/stache_game.h"
 #include "struct/sys.h"
@@ -64,13 +65,6 @@ enum StacheObjKind
     STACHE_OBJ_CLOCK_DIGIT,
     STACHE_OBJ_CLOCK_STOP
 };
-
-#define SE_STACHE_STAR        0x2E
-#define SE_STACHE_PAUSE       0x37
-#define SE_STACHE_BOMB        0x40
-#define SE_STACHE_MOUTH_OPENS 0x5C
-#define SE_STACHE_HOST_TALK   0x70
-#define SE_STACHE_THRUST      0x97 /* loops */
 
 /* The variables of the save file the game writes */
 #define VAR_STACHE_BEST_SCORE 0x1CDD /* of this visit */
@@ -687,7 +681,7 @@ void StacheBar::start_sound()
     if (soundOn == 0)
     {
         soundOn = 1;
-        play_sound(SE_STACHE_THRUST, -1);
+        play_sound(SE_SLIDE_LOOP, -1);
     }
 }
 
@@ -696,7 +690,7 @@ void StacheBar::stop_sound()
     if (soundOn != 0)
     {
         soundOn = 0;
-        sound_stop_song(SE_STACHE_THRUST);
+        sound_stop_song(SE_SLIDE_LOOP);
     }
 }
 
@@ -1284,7 +1278,7 @@ void StacheGame::step_objs()
             {
                 if (points > 0)
                 {
-                    play_sound(SE_STACHE_STAR, -1);
+                    play_sound(SE_FALL_FLAT, -1);
                     scores->add(points);
                 }
             }
@@ -1299,7 +1293,7 @@ void StacheGame::step_objs()
                     {
                         leftMouth->state = MOUTH_CLOSING;
                         leftMouth->wobble += 16;
-                        play_sound(SE_STACHE_BOMB, -1);
+                        play_sound(SE_BLAST, -1);
                     }
                 }
 
@@ -1309,7 +1303,7 @@ void StacheGame::step_objs()
                     {
                         rightMouth->state = MOUTH_CLOSING;
                         rightMouth->wobble += 16;
-                        play_sound(SE_STACHE_BOMB, -1);
+                        play_sound(SE_BLAST, -1);
                     }
                 }
             }
@@ -1343,7 +1337,7 @@ void StacheGame::intro()
         {
             /* The game waits until the pause panel is gone, then goes on with this stage */
             bar->stop_sound();
-            play_sound(SE_STACHE_PAUSE, -1);
+            play_sound(SE_RISING_CHIME, -1);
             nextStage = STACHE_STAGE_INTRO;
             stage = STACHE_STAGE_PAUSE;
             pauseStep = STACHE_PAUSE_START;
@@ -1529,7 +1523,7 @@ void StacheGame::play()
     {
         /* The game waits until the pause panel is gone, then goes on with this stage */
         bar->stop_sound();
-        play_sound(SE_STACHE_PAUSE, -1);
+        play_sound(SE_RISING_CHIME, -1);
         nextStage = STACHE_STAGE_PLAY;
         stage = STACHE_STAGE_PAUSE;
         pauseStep = STACHE_PAUSE_START;
@@ -1588,13 +1582,13 @@ void StacheGame::play()
             {
                 rightMouth->state = MOUTH_OPENING;
                 rightIsOpen = 1;
-                play_sound(SE_STACHE_MOUTH_OPENS, -1);
+                play_sound(SE_GURGLE, -1);
             }
             else
             {
                 leftMouth->state = MOUTH_OPENING;
                 rightIsOpen = 0;
-                play_sound(SE_STACHE_MOUTH_OPENS, -1);
+                play_sound(SE_GURGLE, -1);
             }
         }
 
@@ -1854,7 +1848,7 @@ void StacheGame::paused()
         /* START sends the panel away again */
         if (gSys.keys[KEY_SLOT_PAD].pressed & START_BUTTON)
         {
-            play_sound(SE_STACHE_PAUSE, -1);
+            play_sound(SE_RISING_CHIME, -1);
             pausePanel->scroll_to(0, -SCREEN_HEIGHT_FIXED, 20, 0);
             pauseStep++;
         }

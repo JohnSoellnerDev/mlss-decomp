@@ -128,7 +128,7 @@ u16 *draw_number_sprites(u8 flags, u32 value, u16 *oam, u16 x, u16 y, u16 width,
     return oam;
 }
 
-/* Draws a number like draw_number_sprites, with fixed colours and distances. Returns how many digits it
+/* Draws a number like draw_number_sprites, with fixed colors and distances. Returns how many digits it
  * has. */
 u8 draw_number_attrs(u8 flags, s32 value, OamAttrs *oam, u16 x, u16 y, u16 width)
 {
@@ -222,7 +222,7 @@ u16 *draw_coins_and_time(u16 *oam, u8 hours, u8 minutes, u16 value)
     return oam;
 }
 
-/* Draws the faces of the bros in a file; a flag says that he looks different (other tiles and colours). */
+/* Draws the faces of the bros in a file; a flag says that he looks different (other tiles and colors). */
 u16 *draw_file_portraits(u16 *oam, u8 member0Active, u8 member1Active)
 {
     u16 tiles[2] = { member0Active ? 212 : 192, member1Active ? 212 : 192 };

@@ -1,7 +1,7 @@
 #ifndef GUARD_STRUCT_DIR_H
 #define GUARD_STRUCT_DIR_H
 
-/* FieldObj.dir, clockwise; the map is seen from the south, so down is towards the player. */
+/* FieldObj.dir, clockwise; the map is seen from the south, so down is toward the player. */
 enum Dir8
 {
     DIR8_UP,

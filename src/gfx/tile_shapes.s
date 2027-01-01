@@ -3,7 +3,7 @@
 @ tile_shape_routines_end) and uses tile_run_copy and tile_rect_fill; nothing calls the other three.
 @
 @ In a word of a tile the leftmost pixel is in the lowest bits. A `pattern` is a word of eight pixels, for
-@ a plain area eight times the colour.
+@ a plain area eight times the color.
 
 	.include "asm/macros.inc"
 	.syntax unified
@@ -69,9 +69,9 @@ tile_shape_routines:
 	bx lr
 	func_end tile_hline
 
-@ tile_vline(tiles, stride, x, y0, y1, colour): a vertical line from y0 to y1 - 1, or the other way
+@ tile_vline(tiles, stride, x, y0, y1, color): a vertical line from y0 to y1 - 1, or the other way
 @ round. Not cut off, and y0 must not be y1.
-@   r0 = word, r1 = stride - 1, r2 = bit offset of the pixel in it, r3 = pixels left, r5 = colour
+@   r0 = word, r1 = stride - 1, r2 = bit offset of the pixel in it, r3 = pixels left, r5 = color
 	arm_func_start tile_vline
 	ldr r12, [sp]
 	cmp r3, r12
@@ -105,7 +105,7 @@ tile_shape_routines:
 	bx lr
 	func_end tile_vline
 
-@ tile_pixel(tiles, stride, y, x, colour): one pixel, unless it is left or right of the picture.
+@ tile_pixel(tiles, stride, y, x, color): one pixel, unless it is left or right of the picture.
 	arm_func_start tile_pixel
 	cmp r3, r1, lsl #3
 	bxge lr

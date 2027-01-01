@@ -15,8 +15,8 @@
 #include "math/mt19937.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/interwork_glue.h"
@@ -98,7 +98,7 @@ static void mario_hand_raise(Actor *self)
 
     if (mario->arrived)
     {
-        play_sound(SE_HAND_CHARGE, -1);
+        play_sound(SE_FIRE_CHARGE, -1);
         HERO_PLAY(mario, HAND_RAISE, SPRITE_MARIO_HAND, ANIM_HOLD_LAST);
         mario->handLight = sprite_create(SPRITE_FLAME, HAND_LIGHT_GROW, 2, 1);
         mario->path_start(70);
@@ -170,7 +170,7 @@ static void mario_hand_charge(Actor *self)
         return;
 
     /* the hand is full: a sound, and the light stays on full */
-    play_sound(SE_HAND_FULL, -1);
+    play_sound(SE_FIRE_READY, -1);
     Sprite *spr = mario->handLight;
     sprite_set_anim(spr, HAND_LIGHT_FULL, -1, NULL, 0);
     spr->endMode = ANIM_LOOP;

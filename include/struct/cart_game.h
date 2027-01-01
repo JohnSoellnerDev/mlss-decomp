@@ -21,7 +21,7 @@ enum CartGameFlags
 {
     CART_FLAG_JUMP_KEYS = 1,  /* A and B make the heroes jump */
     CART_FLAG_BLEND = 2,      /* BG2, the darkness, is blended over the picture */
-    CART_FLAG_BG0 = 4,        /* BG0 is a third layer; without it the backdrop has a colour per line */
+    CART_FLAG_BG0 = 4,        /* BG0 is a third layer; without it the backdrop has a color per line */
     CART_FLAG_LIGHT_KEYS = 8, /* the D-pad moves the light */
     CART_FLAG_STOPPED = 0x10, /* the heroes stand still and nothing hurts them */
     CART_FLAG_ENDLESS = 0x20, /* game modes above 5: all levels in a row */
@@ -68,7 +68,7 @@ public:
     u16 flags; /* enum CartGameFlags */
     u16 unused;
     s16 waterLine;        /* scanline; 0: no water */
-    u16 dimPalette[0x40]; /* the first 4 palette rows, recoloured */
+    u16 dimPalette[0x40]; /* the first 4 palette rows, recolored */
     u8 filler1D4A[0x1F12 - 0x1D4A];
 
     /* How the heroes move and the level */

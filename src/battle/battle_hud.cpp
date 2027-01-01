@@ -19,15 +19,14 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/battle_params.h"
-#include "struct/battle_sound.h"
 #include "struct/battle_work.h"
 #include "struct/bros_attack.h"
 #include "struct/items.h"
 #include "struct/map_units.h"
-#include "struct/menu_sound.h"
 #include "struct/obj_list_head.h"
 #include "struct/part_template.h"
 #include "struct/party.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/task.h"
@@ -39,8 +38,6 @@
 #include "system/sound.h"
 #include "text/text_printer.h"
 
-#define SE_BLOCKS_TURN 0x78
-
 /* a figure jump's vertical speed (dh, added to its height) drops by this each frame */
 #define KEY_JUMP_GRAVITY 0xB3
 
@@ -50,9 +47,9 @@
 /* work[ICON_STATE] of a command block (set by command_ring_update) */
 #define CMD_BLOCK_STATE_NORMAL 0
 
-#define CMD_BLOCK_STATE_DISABLED     1 /* greyed out: a jump bounces off it but can't pick it */
+#define CMD_BLOCK_STATE_DISABLED     1 /* grayed out: a jump bounces off it but can't pick it */
 #define CMD_BLOCK_STATE_PASS_THROUGH 2 /* a jump goes through it */
-#define COMMAND_GREYED               5 /* the first of the pictures of greyed out blocks */
+#define COMMAND_GRAYED               5 /* the first of the pictures of grayed out blocks */
 #define RING_RADIUS                  (32 * ONE_PIXEL) /* when it is open */
 #define RING_EYE_HEIGHT \
     (100 * ONE_PIXEL) /* of the one who looks at it; blocks further back are drawn higher */
@@ -98,7 +95,7 @@ const u8 gListWindowHeight[] = {
 #define ANIM_SECOND_HALF 0x13  /* countdown value that shows the second frame */
 
 #define TEXT_NORMAL 1 /* palettes of the text */
-#define TEXT_GREY   3
+#define TEXT_GRAY   3
 
 static void bro_jump_wait(TaskNode *task);
 static void bro_jump_start(TaskNode *task);
@@ -453,7 +450,7 @@ void command_ring_close(CommandRing *ring)
     }
 }
 
-/* Turns the ring until the chosen block is in front, places the blocks in perspective and greys out the
+/* Turns the ring until the chosen block is in front, places the blocks in perspective and grays out the
  * commands that are not possible now. The chosen one bobs. */
 static void command_ring_update(CommandRing *ring)
 {
@@ -465,7 +462,7 @@ static void command_ring_update(CommandRing *ring)
     s32 index = gWorld->commandRing->index;
     s32 angle = gWorld->blockAngle;
 
-    /* the ring turns towards the index of the chosen block */
+    /* the ring turns toward the index of the chosen block */
     s32 targetAngle = DIV(index << 8, count);
     s32 diff = (targetAngle - angle) & 0xFF;
     s32 step = DIV((count / 2) + 32, count);
@@ -506,7 +503,7 @@ static void command_ring_update(CommandRing *ring)
 
         s32 state = CMD_BLOCK_STATE_NORMAL;
 
-        /* the state of the block: greyed out when the command is not possible now */
+        /* the state of the block: grayed out when the command is not possible now */
         switch (slot->work[ICON_KIND])
         {
         case COMMAND_SOLO:
@@ -564,7 +561,7 @@ static void command_ring_update(CommandRing *ring)
         if (anim == COMMAND_BACK)
             anim = COMMAND_BLANK;
         if (state == CMD_BLOCK_STATE_DISABLED)
-            anim += COMMAND_GREYED;
+            anim += COMMAND_GRAYED;
         if (slot->sprite->anim != anim)
             sprite_set_action(slot, anim, SAME_SPRITE, 0);
 
@@ -651,7 +648,7 @@ void command_ring_draw_labels(void)
             if (kind == COMMAND_BACK)
                 kind = COMMAND_BLANK;
             if (kind > COMMAND_BLANK)
-                kind -= COMMAND_GREYED;
+                kind -= COMMAND_GRAYED;
 
             s32 posX = slot->sprite->x;
             s32 posY = slot->sprite->y;
@@ -984,9 +981,9 @@ BlockFlight *command_block_put_back(void)
  * Digits that roll like a drum
  * ========================================================================== */
 
-void draw_digits_mario(u32 value, u32 x, s32 y, s32 centred)
+void draw_digits_mario(u32 value, u32 x, s32 y, s32 centered)
 {
-    if (centred != 0)
+    if (centered != 0)
         x = number_right_edge(value, x);
 
     u16 *oam;
@@ -1008,9 +1005,9 @@ void draw_digits_mario(u32 value, u32 x, s32 y, s32 centred)
     gSys.oamCur = oam;
 }
 
-void draw_big_digits_mario(u32 value, u32 x, s32 y, s32 centred)
+void draw_big_digits_mario(u32 value, u32 x, s32 y, s32 centered)
 {
-    if (centred != 0)
+    if (centered != 0)
         x = number_right_edge(value, x);
 
     u16 *oam;
@@ -1163,7 +1160,7 @@ static void draw_number_rolling(u32 oldDigits, u32 newDigits, s32 x, s32 y, u32 
 }
 
 /* Draws a number of small digits at scale / 256 of its size; from 256 on it is drawn at full size. */
-void draw_battle_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred)
+void draw_battle_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centered)
 {
     /* a scale of zero or less draws nothing */
     if (scale <= 0)
@@ -1185,10 +1182,10 @@ void draw_battle_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred)
     affine->pc = 0;
     affine->pd = scale;
 
-    /* the number's place: its top, and its right end (centred if asked) */
+    /* the number's place: its top, and its right end (centered if asked) */
     y = OAM_Y(y - 8);
     x -= 4;
-    if (centred != 0)
+    if (centered != 0)
         x = number_right_edge(digits, x);
 
     /* the digits from the right, each 8 pixels to the left */
@@ -1207,9 +1204,9 @@ void draw_battle_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred)
     gSys.oamCur = oam;
 }
 
-void draw_digits_luigi(u32 value, u32 x, s32 y, s32 centred)
+void draw_digits_luigi(u32 value, u32 x, s32 y, s32 centered)
 {
-    if (centred != 0)
+    if (centered != 0)
         x = number_right_edge(value, x);
 
     u16 *oam;
@@ -1231,11 +1228,11 @@ void draw_digits_luigi(u32 value, u32 x, s32 y, s32 centred)
     gSys.oamCur = oam;
 }
 
-/* Digits are 8x16 sprites in the colours of the bro, drawn from the right end of the number; with `centred`
+/* Digits are 8x16 sprites in the colors of the bro, drawn from the right end of the number; with `centered`
  * set `x` is the middle. */
-void draw_big_digits_luigi(u32 value, u32 x, s32 y, s32 centred)
+void draw_big_digits_luigi(u32 value, u32 x, s32 y, s32 centered)
 {
-    if (centred != 0)
+    if (centered != 0)
         x = number_right_edge(value, x);
 
     u16 *oam;
@@ -1664,7 +1661,7 @@ void list_window_set_registers(void)
     REG_WIN1V = ((gListWindowY[kind] + gListWindowHeight[kind] - 1) << 3) | ((gListWindowY[kind] + 1) << 11);
 }
 
-/* Draws the lines of the list, grey when the entry can't be used now, until the scanline is over 0x46 and
+/* Draws the lines of the list, gray when the entry can't be used now, until the scanline is over 0x46 and
  * goes on in the next frame. */
 static void list_window_fill(ListWindow *list)
 {
@@ -1719,12 +1716,12 @@ static void list_window_fill(ListWindow *list)
             ActorPart *active = gWorld->active;
             u32 pal;
 
-            /* a command the bro cannot use now is grey: jump, hammer and hand by row */
+            /* a command the bro cannot use now is gray: jump, hammer and hand by row */
             if ((row == 0 && (active->status & STATUS_NO_JUMP)) ||
                 (row == 1 && (active->status & STATUS_NO_HAMMER)) ||
                 (row == 2 && (active->status & STATUS_NO_HAND)))
             {
-                pal = TEXT_GREY;
+                pal = TEXT_GRAY;
             }
             else
             {
@@ -1749,12 +1746,12 @@ static void list_window_fill(ListWindow *list)
             else
                 cost = attack->costEarly;
 
-            /* grey when there is not enough BP, or the move is sealed */
+            /* gray when there is not enough BP, or the move is sealed */
             if (cost > active->bp ||
                 (((active->status & STATUS_SEALED) >> STATUS_SEALED_SHIFT) &
                  (item > 2 ? (item <= 5 ? 1 << SOLO_HAMMER : 1 << SOLO_HAND) : 1 << SOLO_JUMP)))
             {
-                pal = TEXT_GREY;
+                pal = TEXT_GRAY;
             }
             else
             {
@@ -1773,8 +1770,8 @@ static void list_window_fill(ListWindow *list)
             u32 y;
             u32 owned = gParty->items[item];
 
-            /* an item is grey when none is owned */
-            pal = TEXT_GREY;
+            /* an item is gray when none is owned */
+            pal = TEXT_GRAY;
             if (owned != 0)
                 pal = TEXT_NORMAL;
 
@@ -1853,7 +1850,7 @@ static void list_window_fill(ListWindow *list)
             }
 
             if (useful == 0)
-                pal = TEXT_GREY;
+                pal = TEXT_GRAY;
 
             y = row * LIST_ROW_HEIGHT + 1;
             draw_text(tiles, 15, 8, y, *gItemTable[item].names[gSys.lang], pal);
@@ -2312,7 +2309,7 @@ static void hp_panel_draw(TaskNode *panel)
         u32 oldBp = to_bcd(bro->shownBp);
         u32 newBp = to_bcd(bro->bp);
 
-        /* Where the last digit of the BP goes: the number is centred, so with every digit it moves 8 to the
+        /* Where the last digit of the BP goes: the number is centered, so with every digit it moves 8 to the
          * right. */
         s32 rightOfTwo = x + 40;
         s32 right;

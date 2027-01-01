@@ -12,8 +12,8 @@
 #include "battle/enemies/unpacking.h"
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -127,7 +127,7 @@ static void ice_snifit_toss_throw(Actor *obj)
         child->timer = 0;
         child->state = ice_block_fly;
         child->targetZ = obj->work[ICE_TOSS_SPIN];
-        play_sound(SE_ENEMY_SPIT, -1);
+        play_sound(SE_SPLASH, -1);
         obj->state = ice_snifit_toss_end;
     }
 }
@@ -169,7 +169,7 @@ static void ice_block_fly(Actor *obj)
         }
 
         obj->state = ice_block_slide;
-        play_sound(SE_SHOT_HITS, -1);
+        play_sound(SE_GLASS_CHIME, -1);
     }
 }
 

@@ -144,7 +144,7 @@ static void gritty_goomba_hop(Room *room, Enemy *enemy, EnemySteps *steps)
     }
 }
 
-/* Behaviour 30: a Gritty Goomba. */
+/* Behavior 30: a Gritty Goomba. */
 void gritty_goomba_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;
@@ -224,7 +224,7 @@ static void gritty_goomba_return(Room *room, Enemy *enemy, EnemySteps *steps)
  * Anuboo: hides, then comes up beside the bro
  * ========================================================================== */
 
-/* Behaviour 31: an Anuboo. */
+/* Behavior 31: an Anuboo. */
 void anuboo_start(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;

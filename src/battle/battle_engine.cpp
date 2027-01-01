@@ -25,7 +25,6 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/battle_params.h"
-#include "struct/battle_sound.h"
 #include "struct/battle_work.h"
 #include "struct/game_vars.h"
 #include "struct/hero_sprite.h"
@@ -36,6 +35,7 @@
 #include "struct/part_template.h"
 #include "struct/party.h"
 #include "struct/script.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
 #include "struct/sys.h"
@@ -79,7 +79,7 @@ static void number_popup_wait_right(TaskNode *task);
 static void number_popup_wait_left(TaskNode *task);
 static void heal_popup_wait(TaskNode *task);
 
-static void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred);
+static void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centered);
 static void raster_frame_nop(RasterNode *node);
 static void raster_irq_vcount(void);
 static s32 in_hblank(void);
@@ -373,12 +373,12 @@ void battle_update_sprites(void)
 }
 
 /* ==========================================================================
- * Colour of the bros' hammers
+ * Color of the bros' hammers
  * ========================================================================== */
 
-/* Colours the hammer in the palettes of the two bros' sprites after the hammer they own, a little darker on a
+/* Colors the hammer in the palettes of the two bros' sprites after the hammer they own, a little darker on a
  * Game Boy Player. A poisoned bro gets a poisoned palette first. */
-void hammer_sprites_set_colour(void)
+void hammer_sprites_set_color(void)
 {
     u32 level;
 
@@ -395,7 +395,7 @@ void hammer_sprites_set_colour(void)
         level = 3;
     }
 
-    /* without a hammer nothing is coloured */
+    /* without a hammer nothing is colored */
     if (level == 0)
         return;
 
@@ -407,7 +407,7 @@ void hammer_sprites_set_colour(void)
         if (obj == NULL || obj->palReady != 0)
             continue;
 
-        /* this hammer leaves the list: it is coloured now */
+        /* this hammer leaves the list: it is colored now */
         gWorld->hammerSprites[i] = NULL;
         u32 bit = 0;
         while (((obj->palMask >> bit) & 1) == 0)
@@ -678,7 +678,7 @@ ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 flipX, 
         }
     }
 
-    /* scales of power, defence and speed start at 1.0 (0x100) */
+    /* scales of power, defense and speed start at 1.0 (0x100) */
     part->powScale = 0x100;
     part->defScale = 0x100;
     part->speedScale = 0x100;
@@ -892,7 +892,7 @@ void sprite_palette_anim_replace(TaskNode *task)
     task->fn = NULL;
 }
 
-/* Stops the animations of the palettes a sprite uses. restore set: the palettes get their old colours
+/* Stops the animations of the palettes a sprite uses. restore set: the palettes get their old colors
  * back. */
 void sprite_palette_anim_stop(Sprite *sprite, s32 restore)
 {
@@ -921,7 +921,7 @@ void sprite_palette_anim_stop(Sprite *sprite, s32 restore)
 /* Runs every task of a list in order. */
 void run_task_list(TaskNode **list)
 {
-    /* Runs every task of a list in order. The nodes whose fn is NULL afterwards go back to the pool. */
+    /* Runs every task of a list in order. The nodes whose fn is NULL afterward go back to the pool. */
     TaskNode *prev = NULL;
     TaskNode *node = *list;
 
@@ -1017,7 +1017,7 @@ void *late_task_add(void *fn, void *obj)
 
 /* Shows a hidden sprite again: it goes back on the active list, gets palettes and starts its palette
  * animation, unless another sprite with these palettes has just done that. The sprites with the bros'
- * hammers are kept for hammer_sprites_set_colour. Those of palette bank 6 that use no palette of their
+ * hammers are kept for hammer_sprites_set_color. Those of palette bank 6 that use no palette of their
  * own take palettes 11 to 14. */
 void sprite_show(Sprite *sprite)
 {
@@ -2264,10 +2264,10 @@ static void heal_popup_wait(TaskNode *task)
  * Drawing numbers from BCD digits
  * ========================================================================== */
 
-/* Draws a BCD number whose last digit ends at x. With centred set x is its middle. */
-void draw_number(u32 digits, s32 x, s32 y, u32 palette, u32 centred)
+/* Draws a BCD number whose last digit ends at x. With centered set x is its middle. */
+void draw_number(u32 digits, s32 x, s32 y, u32 palette, u32 centered)
 {
-    if (centred != 0)
+    if (centered != 0)
         x = number_right_edge(digits, x);
 
     y &= 0xFF;
@@ -2288,9 +2288,9 @@ void draw_number(u32 digits, s32 x, s32 y, u32 palette, u32 centred)
     gSys.oamCur = oam;
 }
 
-/* Draws a BCD number at (x, y) at scale / 256 of its size; from 256 on at full size. With centred
+/* Draws a BCD number at (x, y) at scale / 256 of its size; from 256 on at full size. With centered
  * set x is its middle. */
-static void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred)
+static void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centered)
 {
     if (scale <= 0)
         return;
@@ -2314,8 +2314,8 @@ static void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred)
     y = OAM_Y(y - 8);
     x -= 4;
 
-    /* with centred, x is the middle: the right edge is worked out first */
-    if (centred != 0)
+    /* with centered, x is the middle: the right edge is worked out first */
+    if (centered != 0)
         x = number_right_edge(digits, x);
 
     /* each digit is one sprite, the last digit first */
@@ -2510,7 +2510,7 @@ void actor_show_number(Actor *obj, s32 value, s32 kind, s32 x, s32 y, s32 z)
 
         break;
 
-    /* a special number takes palette 14 for its colours */
+    /* a special number takes palette 14 for its colors */
     case 4:
         gWorld->usedPalettes |= 1 << 14;
 
@@ -2519,7 +2519,7 @@ void actor_show_number(Actor *obj, s32 value, s32 kind, s32 x, s32 y, s32 z)
         else
             number_popup(value, x, y, z, 0, POPUP_PAL_SPECIAL, &obj->popupShown);
 
-        /* palette 14 gets the colours of the special number's picture */
+        /* palette 14 gets the colors of the special number's picture */
         MEM_COPY(ARCHIVE_ENTRY(gBattlePictures,
                                gBattlePictureIds[PICTURE_SPECIAL_NUMBER_PALETTE + (gSys.gbPlayer != 0)]),
                  OBJ_PALETTE(14), PALETTE_SIZE);
@@ -2714,12 +2714,12 @@ void hero_hurt_start(Actor *obj, s32 status)
         if (ring->id == PART_ID_MARIO)
         {
             sprite_set_action(obj, ONLY_ACTION, SPRITE_MARIO_POISONED_SHORT, 0);
-            play_sound(SE_HERO_POISONED, -1);
+            play_sound(SE_MARIO_POISONED, -1);
         }
         else
         {
             sprite_set_action(obj, ONLY_ACTION, SPRITE_LUIGI_POISONED_SHORT, 0);
-            play_sound(SE_BURNT, -1);
+            play_sound(SE_LUIGI_YELP, -1);
         }
 
         break;
@@ -2728,12 +2728,12 @@ void hero_hurt_start(Actor *obj, s32 status)
         if (ring->id == PART_ID_MARIO)
         {
             sprite_set_action(obj, ONLY_ACTION, SPRITE_MARIO_POISONED, 0);
-            play_sound(SE_HERO_POISONED, -1);
+            play_sound(SE_MARIO_POISONED, -1);
         }
         else
         {
             sprite_set_action(obj, ONLY_ACTION, SPRITE_LUIGI_POISONED, 0);
-            play_sound(SE_BURNT, -1);
+            play_sound(SE_LUIGI_YELP, -1);
         }
 
         break;
@@ -2822,15 +2822,15 @@ void hero_ko_start(TaskNode *task)
  * ========================================================================== */
 
 /* The same for all BG palettes and those of OBJ palettes 13 and 14 that are in use. */
-void battle_fade_start_background(u32 kind, u16 colour, u32 frames)
+void battle_fade_start_background(u32 kind, u16 color, u32 frames)
 {
-    gWorld->fader->fade_start(kind, colour, frames, 255, gSys.objPalDirty & 0x6000, NULL, NULL);
+    gWorld->fader->fade_start(kind, color, frames, 255, gSys.objPalDirty & 0x6000, NULL, NULL);
 }
 
-/* Fades the palettes in the masks to or from a colour (see PaletteFader::fade_start). */
-void battle_fade_start(u32 kind, u16 colour, u32 frames, u16 bgMask, u16 objMask)
+/* Fades the palettes in the masks to or from a color (see PaletteFader::fade_start). */
+void battle_fade_start(u32 kind, u16 color, u32 frames, u16 bgMask, u16 objMask)
 {
-    gWorld->fader->fade_start(kind, colour, frames, bgMask, objMask, NULL, NULL);
+    gWorld->fader->fade_start(kind, color, frames, bgMask, objMask, NULL, NULL);
 }
 
 /* Goes on with a reverse that is on hold; reverse set: in the other direction. */
@@ -3298,7 +3298,7 @@ void bros_dim_background(s32 depth, u32 frames)
         gWorld->fader->fadeLevel = frames;
         gWorld->fader->blend_rows(gWorld->fader->palettes, BG_PALETTE(0),
                                   DIV(gWorld->fader->fadeLevel << 5, gWorld->fader->fadeFrames),
-                                  gWorld->fader->fadeBgMask, gWorld->fader->fadeColour, 0);
+                                  gWorld->fader->fadeBgMask, gWorld->fader->fadeColor, 0);
         gSys.bgPalDirty |= gWorld->fader->fadeBgMask;
         gWorld->fader->fade_hold();
         gWorld->dimmed = 1;
@@ -3326,12 +3326,12 @@ void hero_show_button(Actor *body, s32 kind, s32 dx, s32 dy, s32 way)
 {
     Sprite *glow = gWorld->buttonGlows[body->part->id + 2];
 
-    /* a button that depends on what the player has learnt */
-    if ((kind & BUTTON_IF_LEARNT) == BUTTON_IF_LEARNT)
+    /* a button that depends on what the player has learned */
+    if ((kind & BUTTON_IF_LEARNED) == BUTTON_IF_LEARNED)
     {
         if (gWorld->advance == ADVANCE_KNOWN)
         {
-            kind &= ~BUTTON_IF_LEARNT;
+            kind &= ~BUTTON_IF_LEARNED;
         }
         else
         {
@@ -3386,11 +3386,11 @@ void hero_show_button(Actor *body, s32 kind, s32 dx, s32 dy, s32 way)
     Sprite *button = gWorld->buttons[body->part->id + 2];
 
     /* the picture: a known move shows its buttons; in hint mode only the hint */
-    if ((kind & BUTTON_IF_LEARNT) == BUTTON_IF_LEARNT)
+    if ((kind & BUTTON_IF_LEARNED) == BUTTON_IF_LEARNED)
     {
         if (gWorld->advance == ADVANCE_KNOWN)
         {
-            kind &= ~BUTTON_IF_LEARNT;
+            kind &= ~BUTTON_IF_LEARNED;
         }
         else
         {
@@ -3604,7 +3604,7 @@ void battle_word_show(u32 word, Actor *body, s32 x, s32 y)
     {
         gWorld->perfect = 1;
 
-        /* the advanced form is learnt; its hint is no longer shown */
+        /* the advanced form is learned; its hint is no longer shown */
         if (gWorld->advance == ADVANCE_RUNNING)
         {
             switch (gWorld->brosMove)
@@ -3714,7 +3714,7 @@ u16 bros_move_count_perfect(void)
     if (!test_flag(gGameVars->roomFlags, NULL, FLAG_ADVANCED_HINTS))
         return 0;
 
-    /* a hint is due once the count has reached the threshold, if not shown or learnt yet */
+    /* a hint is due once the count has reached the threshold, if not shown or learned yet */
     if (gWorld->active->id == PART_ID_MARIO)
     {
         switch (gWorld->lastPick[LIST_BROS][PARTY_MARIO])

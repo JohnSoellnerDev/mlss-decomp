@@ -1,4 +1,4 @@
-/* Effects 217 to 308: the flash and sparks of a hit in every colour, the stars and flashes of the Bros.
+/* Effects 217 to 308: the flash and sparks of a hit in every color, the stars and flashes of the Bros.
  * Attacks, shock waves, lightning and splashes, and the functions that start them. */
 
 #include "global.h"

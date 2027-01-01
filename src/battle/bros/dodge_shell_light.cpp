@@ -7,6 +7,7 @@
 #include "struct/actor_part.h"
 #include "struct/bros_attack.h"
 #include "struct/party.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 
 static u32 shell_light_mario_start(Actor *self);

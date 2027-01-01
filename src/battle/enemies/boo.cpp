@@ -10,8 +10,8 @@
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
 #include "system/sound.h"
@@ -68,7 +68,6 @@ enum BooAfterimageAction
 /* The map shakes. */
 #define EFFECT_BOO_APPEARS 0x219E
 
-#define SE_BOO_SWOOP        0x8A
 #define AFTERIMAGE_INTERVAL 3 /* frames */
 
 static void boo_swoop_rise(Actor *obj);
@@ -115,7 +114,7 @@ static void boo_swoop_fly_up(Actor *obj)
         obj->dy = dy / ONE_PIXEL;
         obj->dh = steps;
         obj->timer = 0;
-        play_sound(SE_BOO_SWOOP, -1);
+        play_sound(SE_SWOOP, -1);
         obj->state = boo_swoop_rise;
     }
 }
@@ -145,7 +144,7 @@ static void boo_swoop_rise(Actor *obj)
         obj->pos.z = obj->targetZ;
         obj->timer = 64; /* hover frames */
 
-        sound_stop_song(SE_BOO_SWOOP);
+        sound_stop_song(SE_SWOOP);
         play_sound(SE_WIND_UP, -1);
         obj->state = boo_swoop_hover;
     }

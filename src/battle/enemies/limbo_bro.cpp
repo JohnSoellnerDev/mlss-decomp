@@ -11,8 +11,8 @@
 #include "effect/point_model.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -48,8 +48,6 @@ enum LimboFireAction
     LIMBO_FIRE_BURNS = 0,
     LIMBO_FIRE_COMES_UP = 2
 };
-
-#define SE_LIMBO 0x112
 
 enum LimboBroEffect
 {
@@ -94,7 +92,7 @@ static void limbo_bro_start_limbo(Actor *obj)
     path_set_speed(obj, obj->work[LIMBO_SPEED]);
     sprite_set_action(obj, LIMBO_BRO_LIMBOS, SAME_SPRITE, 0);
     obj->sprite->animSpeed = obj->work[LIMBO_ANIM_SPEED];
-    play_sound(SE_LIMBO, -1);
+    play_sound(SE_TRILL, -1);
 }
 
 /* ==========================================================================
@@ -294,7 +292,7 @@ static void limbo_bro_ram_dash(Actor *obj)
         obj->drawDepth = obj->target->drawDepth - 1;
         actor_spawn_hitbox(obj, HITBOX_LIMBO_BRO_FLIES);
         obj->handlers[CONTACT_HAMMER] = contact_no_reaction;
-        play_sound(SE_ENEMY_FIRE, -1);
+        play_sound(SE_CANNON_SHOT, -1);
 
         obj->state = limbo_bro_ram_come_back;
     }
@@ -306,7 +304,7 @@ static void limbo_bro_ram_come_back(Actor *obj)
     if (!path_step(obj))
     {
         contact_list_remove(obj);
-        sound_stop_song(SE_ENEMY_FIRE);
+        sound_stop_song(SE_CANNON_SHOT);
         ActorPart *part = obj->part;
 
         obj->baseX = obj->pos.x = 256 * ONE_PIXEL;
@@ -334,7 +332,7 @@ static void limbo_bro_light_fall(Actor *obj)
     {
         sprite_set_action(obj, LIMBO_BRO_FALLS_ON_HIS_BACK, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-        sound_stop_song(SE_LIMBO);
+        sound_stop_song(SE_TRILL);
         effect_spawn_at(EFFECT_LIMBO_BRO_FALL, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
         obj->state = limbo_bro_light_lie;
@@ -367,7 +365,7 @@ static void limbo_bro_light_arrive(Actor *obj)
     {
         sprite_set_action(obj, LIMBO_BRO_RAISES_TORCH, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-        sound_stop_song(SE_LIMBO);
+        sound_stop_song(SE_TRILL);
         obj->state = limbo_bro_light_reach_up;
     }
 }
@@ -455,7 +453,7 @@ static void limbo_bro_ram_fall(Actor *obj)
     {
         sprite_set_action(obj, LIMBO_BRO_FALLS_ON_HIS_BACK, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
-        sound_stop_song(SE_LIMBO);
+        sound_stop_song(SE_TRILL);
         effect_spawn_at(EFFECT_LIMBO_BRO_FALL, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
         obj->state = limbo_bro_ram_lie;
@@ -488,7 +486,7 @@ static void limbo_bro_ram_arrive(Actor *obj)
     {
         obj->sprite->endMode = ANIM_HOLD_LAST;
         path_set_frames(obj, 40);
-        sound_stop_song(SE_LIMBO);
+        sound_stop_song(SE_TRILL);
         obj->state = limbo_bro_ram_wind_up;
     }
 }

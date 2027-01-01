@@ -34,7 +34,7 @@ public:
     virtual void run();
 };
 
-/* The gradient behind some maps: BG palette colour 0 changes on every line (GradientTask()). */
+/* The gradient behind some maps: BG palette color 0 changes on every line (GradientTask()). */
 class GradientTask : public Task
 {
 public:

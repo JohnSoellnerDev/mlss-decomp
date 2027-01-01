@@ -16,9 +16,9 @@
 #include "math/mt19937.h"
 #include "math/spline_path.h"
 #include "struct/actor.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
 #include "struct/party.h"
+#include "struct/sound_ids.h"
 #include "struct/spline_path.h"
 #include "struct/sprite.h"
 #include "system/heap.h"
@@ -40,11 +40,6 @@ enum StarkissEffect
     EFFECT_STARKISS_HOPS = 0x12A3,       /* small white rings */
     EFFECT_STARKISS_BLOWS_KISS = 0x12AB, /* specks fly apart */
     EFFECT_KISS_BURST = 0x12CD
-};
-
-enum StarkissSound
-{
-    SE_STARKISS_HAS_KISSED = 0xD8
 };
 
 static s32 gKissPathX;
@@ -192,7 +187,7 @@ static void starkiss_kiss_end(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
-        play_sound(SE_STARKISS_HAS_KISSED, -1);
+        play_sound(SE_SPRING, -1);
         sprite_set_action(obj, STARKISS_WALKS_HOME, SAME_SPRITE, 0);
         obj->state = enemy_go_home_when_there;
     }

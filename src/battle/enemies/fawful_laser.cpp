@@ -14,8 +14,8 @@
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
 #include "struct/world.h"
@@ -73,8 +73,6 @@ enum FawfulLaserEffect
     EFFECT_LASER_SHOT = 0x229B,
     EFFECT_LASER_BLOCK_BREAKS = 0x22AB
 };
-
-#define SE_FAWFUL_LASER 0xD2
 
 /* ActorPart.enemyState: the blocks fly off once the laser is over. */
 enum FawfulLaserState
@@ -230,7 +228,7 @@ static void fawful_laser_shoot(Actor *obj)
         child->sprite->endMode = ANIM_HOLD_LAST;
 
         child->state = sweep_laser_grow;
-        play_sound(SE_FAWFUL_LASER, -1);
+        play_sound(SE_WARBLE_LOOP, -1);
         child = actor_spawn_child(child, SPRITE_LASER, NULL);
         child->noShadow = 1;
         sprite_set_action(child, LASER_GROWS, SAME_SPRITE, 0);
@@ -548,7 +546,7 @@ static void sweep_laser_fade(Actor *obj)
 
     if (obj->child->sprite->animDone)
     {
-        sound_stop_song(SE_FAWFUL_LASER);
+        sound_stop_song(SE_WARBLE_LOOP);
         actor_release(obj->child);
         actor_release(obj);
     }

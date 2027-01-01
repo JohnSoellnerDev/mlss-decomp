@@ -364,11 +364,11 @@ static void gunner_guy_follow_bro(Room *room, Enemy *enemy, EnemySteps *steps)
         break;
     }
 
-    /* then it moves along the other axis, towards the bro, at its speed */
+    /* then it moves along the other axis, toward the bro, at its speed */
     switch (ai->hopHeight)
     {
     case GUN_SIDEWAYS:
-        /* one step towards the bro's height */
+        /* one step toward the bro's height */
         if (enemy->posY <= bro->posY)
             enemy->speedY = wander->speed[ai->index];
         else
@@ -378,7 +378,7 @@ static void gunner_guy_follow_bro(Room *room, Enemy *enemy, EnemySteps *steps)
         break;
 
     case GUN_DOWN:
-        /* only while the bro is further down, a step towards him along x */
+        /* only while the bro is further down, a step toward him along x */
         if (bro->posY > enemy->posY)
         {
             if (enemy->posX <= bro->posX)
@@ -939,7 +939,7 @@ static bool boo_is_seen(FieldObj *boo, FieldObj *bro)
                 if (boo->dir != DIR8_RIGHT && bro->dir == DIR8_RIGHT)
                     return 1;
 
-                /* facing the Boo, or diagonally towards it, counts as looking */
+                /* facing the Boo, or diagonally toward it, counts as looking */
                 if (broY >= booY)
                 {
                     if (bro->dir == DIR8_UP_RIGHT)

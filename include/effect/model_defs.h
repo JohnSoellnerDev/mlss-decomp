@@ -13,7 +13,7 @@ struct ModelVertex
 };
 
 /* A triangle of a model: its corners (in the source triangles the positions, in the built model the pos of
- * its vertices) and the tile or colour it is drawn with */
+ * its vertices) and the tile or color it is drawn with */
 struct ModelFace
 {
     const Vec3 *v[3];
@@ -21,7 +21,7 @@ struct ModelFace
     u16 filler;
 };
 
-/* A link of a chain moved by chain_links_step: each link is pulled back to within len of its neighbours.
+/* A link of a chain moved by chain_links_step: each link is pulled back to within len of its neighbors.
  * 24.8 fixed point. */
 struct ChainLink
 {

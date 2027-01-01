@@ -12,11 +12,11 @@
 #include "math/mt19937.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/items.h"
 #include "struct/map_units.h"
 #include "struct/obj_list_head.h"
 #include "struct/party.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/task.h"
 #include "struct/world.h"
@@ -1295,7 +1295,7 @@ void bro_cured_start(TaskNode *task)
 
         sprite_set_action(&bro->body, ONLY_ACTION,
                           bro->id == PART_ID_MARIO ? SPRITE_MARIO_CURED : SPRITE_LUIGI_CURED, 0);
-        play_sound(bro->id == PART_ID_MARIO ? SE_MARIO_CURED : SE_LUIGI_CURED, -1);
+        play_sound(bro->id == PART_ID_MARIO ? SE_MARIO_SHAKES_OFF : SE_LUIGI_SHAKES_OFF, -1);
         task->timer = 16;
         task->fn = bro_cured_wait;
     }

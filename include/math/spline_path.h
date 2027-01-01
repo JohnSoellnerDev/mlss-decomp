@@ -17,7 +17,7 @@ public:
     u8 palette;
     u8 priority;
 
-    MovingSprite(u8 prio, const char *tag, u16 y, u16 tileOffset, u8 colour, u8 priority);
+    MovingSprite(u8 prio, const char *tag, u16 y, u16 tileOffset, u8 color, u8 priority);
     ~MovingSprite();
     virtual void run();
 };

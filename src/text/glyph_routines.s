@@ -3,15 +3,15 @@
 @ wide, and both. Texts choose it with gTextRoutines. text_printer_init copies the whole block to RAM,
 @ glyph_routines up to glyph_routines_end.
 @
-@ glyph_draw_...(line, height, colour, shift, nextRow, bitmap, mask):
+@ glyph_draw_...(line, height, color, shift, nextRow, bitmap, mask):
 @   r0      line of the leftmost tile the glyph touches
 @   r1      height of the glyph, a multiple of 4; counted from -height up to 0
-@   r2      colour, in all eight pixels
+@   r2      color, in all eight pixels
 @   r3      bits to move the glyph to the right in the tile (4 for each pixel)
 @   nextRow bytes from behind a tile to the one below it
 @   mask    0x11111111, the lowest bit of every pixel
 @
-@ A glyph has two bits per pixel: is it drawn, and is it drawn with the next colour. Four rows of eight
+@ A glyph has two bits per pixel: is it drawn, and is it drawn with the next color. Four rows of eight
 @ pixels are two words, one with all the first bits and one with all the second ones; the four bits of a
 @ pixel in such a word are its four rows. A glyph 12 or 16 pixels wide has the left eight pixels of all
 @ rows first. The right ones follow in the same way, but the four of a 12 pixel glyph take only one word,
@@ -37,7 +37,7 @@
 	.equ ARG_BITMAP_2, 12 * 4
 	.equ ARG_MASK_2, 13 * 4
 
-@ Eight pixels of the row: cover = 15 in every pixel that is drawn, pixels = their colours. drawn and next are the
+@ Eight pixels of the row: cover = 15 in every pixel that is drawn, pixels = their colors. drawn and next are the
 @ two words of the glyph.
 	.macro row_pixels cover, pixels, drawn, next, mask=r7
 	and \cover, \mask, \drawn, lsr r8

@@ -63,10 +63,10 @@ struct MbTitle
     /* 00 */ u16 timer; /* frames */
     /* 04 */ struct MbTitleLetter letters[TITLE_LETTER_COUNT];
     /* 34 */ struct MbTitleBro bros[TITLE_BRO_COUNT];
-    /* 74 */ u8 paletteFrame; /* of the logo's cycling colours */
+    /* 74 */ u8 paletteFrame; /* of the logo's cycling colors */
 
     /* the link menu: */
-    /* 75 */ u8 chosenPalette; /* flashing colours of the chosen kind of game: 0 to 4 */
+    /* 75 */ u8 chosenPalette; /* flashing colors of the chosen kind of game: 0 to 4 */
     /* 76 */ u8 chosenPaletteTimer;
     /* 77 */ u8 badgeDimmed; /* the badge of the own player blinks */
     /* 78 */ u8 badgeTimer;

@@ -797,7 +797,7 @@ u32 obj_palettes_load(u32 bank, s32 index, u32 own, u32 noCopy, u32 autoFree, u1
             found |= 1 << slot;
             slots[slot] = key;
 
-            /* the colours are copied unless the caller only takes the slots */
+            /* the colors are copied unless the caller only takes the slots */
             if (noCopy == 0)
             {
                 CpuCopy16(palettes + n * 16, OBJ_PALETTE(slot), PALETTE_SIZE);
@@ -1091,7 +1091,7 @@ static void sprite_free_blocks(Sprite *obj)
  * The sprite heap: blocks, allocated and freed
  * ========================================================================== */
 
-/* Frees a block of the sprite heap and joins it with free neighbours. */
+/* Frees a block of the sprite heap and joins it with free neighbors. */
 void sprite_block_free(void *node)
 {
     if (node != NULL)

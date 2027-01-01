@@ -21,12 +21,12 @@
 #include "struct/items.h"
 #include "struct/map_picture.h"
 #include "struct/map_units.h"
-#include "struct/menu_sound.h"
 #include "struct/palette_fader.h"
 #include "struct/party.h"
 #include "struct/pause_menu.h"
 #include "struct/room.h"
 #include "struct/script.h"
+#include "struct/sound_ids.h"
 #include "struct/spline_path.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
@@ -1153,7 +1153,7 @@ u8 PauseMenu::overview_input()
         else
         {
             /* a row that opens nothing: the sound says no */
-            play_sound(SE_MENU_INVALID, -1);
+            play_sound(SE_BUZZER, -1);
         }
     }
     else if (keys->pressed & B_BUTTON)
@@ -1335,7 +1335,7 @@ u8 PauseMenu::items_input()
                     /* no stat can be raised: the sound says no */
                     if (reelStat == STAT_REEL_NONE)
                     {
-                        play_sound(SE_MENU_INVALID, -1);
+                        play_sound(SE_BUZZER, -1);
                     }
                     else
                     {
@@ -1374,7 +1374,7 @@ u8 PauseMenu::items_input()
                     /* the item did not work: the sound says no */
                     if (!applied)
                     {
-                        play_sound(SE_MENU_INVALID, -1);
+                        play_sound(SE_BUZZER, -1);
                     }
                     else
                     {
@@ -1584,7 +1584,7 @@ u8 PauseMenu::items_input()
                     /* the item has no target here: the sound says no */
                     if (target == ITEM_TARGET_NONE)
                     {
-                        play_sound(SE_MENU_INVALID, -1);
+                        play_sound(SE_BUZZER, -1);
                     }
                     else if (target == ITEM_TARGET_BOTH)
                     {
@@ -1846,7 +1846,7 @@ u8 PauseMenu::gear_input()
                 /* the bro who is away cannot get a gear here: the sound says no */
                 if (!room->together && room->leader != gearBro)
                 {
-                    play_sound(SE_MENU_INVALID, -1);
+                    play_sound(SE_BUZZER, -1);
                 }
                 else if (cat = gearList & GEAR_INDEX_MASK,
                          gear_equip(cat, tables[cat][gearCursor], gearBro, 1))
@@ -1869,7 +1869,7 @@ u8 PauseMenu::gear_input()
                 }
                 else
                 {
-                    play_sound(SE_MENU_INVALID, -1);
+                    play_sound(SE_BUZZER, -1);
                 }
             }
             else if (keys->pressed & B_BUTTON)
@@ -3362,7 +3362,7 @@ u32 PauseMenu::layer_step(BgLayer *layer, u8 bg)
         else if ((layer->target < 0 && layer->pos > layer->target) ||
                  (layer->target > 0 && layer->pos < layer->target))
         {
-            /* the layer moves by its step towards the target, and stops there */
+            /* the layer moves by its step toward the target, and stops there */
             layer->pos += layer->step;
 
             if ((layer->target < 0 && layer->pos < layer->target) ||
@@ -3417,7 +3417,7 @@ u32 PauseMenu::layer_step(BgLayer *layer, u8 bg)
     }
 
     case LAYER_RETURNS:
-        /* the layer moves back towards its rest position */
+        /* the layer moves back toward its rest position */
         if ((layer->end > 0 && layer->pos > 0) || (layer->end < 0 && layer->pos < 0))
         {
             layer->pos += layer->stepBack;
@@ -3831,10 +3831,10 @@ void PauseMenu::texts_redraw()
 
                 if (itemList == BAG_ITEMS)
                 {
-                    /* the rows that are not chosen are greyed while an item is chosen */
+                    /* the rows that are not chosen are grayed while an item is chosen */
                     if ((itemPick[itemList] & ITEM_CHOSEN) && itemRow[itemList] != row)
                     {
-                        pal = TEXT_GREYED;
+                        pal = TEXT_GRAYED;
                     }
 
                     /* the bro who is away counts as fallen for this check */
@@ -3844,15 +3844,15 @@ void PauseMenu::texts_redraw()
                         gParty->bros[room->leader ^ 1].hp = 0;
                     }
 
-                    /* an item without a target here is greyed */
+                    /* an item without a target here is grayed */
                     if (item_find_target(ids[itemList]) == ITEM_TARGET_NONE)
-                        pal = TEXT_GREYED;
+                        pal = TEXT_GRAYED;
                     if (gParty->bros[room->leader ^ 1].hp == 0)
                         gParty->bros[room->leader ^ 1].hp = savedHp;
 
-                    /* an item that cannot be used in the field is greyed */
+                    /* an item that cannot be used in the field is grayed */
                     if ((gItemTable[ids[itemList]].flags & ITEM_IN_FIELD) == 0)
-                        pal = TEXT_GREYED;
+                        pal = TEXT_GRAYED;
                 }
 
                 /* the number of each item on the right, the name on the left */
@@ -4081,20 +4081,20 @@ void PauseMenu::texts_redraw()
                         else if ((gearList & GEAR_INDEX_MASK) == GEAR_ACCESSORIES)
                             id = accessories[idx];
 
-                        /* the gear of the bro who is away is greyed */
+                        /* the gear of the bro who is away is grayed */
                         if (!room->together && room->leader != gearBro)
-                            pal = TEXT_GREYED;
+                            pal = TEXT_GRAYED;
 
-                        /* a gear that the other bro wears is greyed when there is only one of it */
+                        /* a gear that the other bro wears is grayed when there is only one of it */
                         if (counts[gearList & GEAR_INDEX_MASK][id] == 1 &&
                             wornOther[gearList & GEAR_INDEX_MASK] == id)
-                            pal = TEXT_GREYED;
+                            pal = TEXT_GRAYED;
 
-                        /* the pants show their count; a bro who cannot wear them gets them greyed */
+                        /* the pants show their count; a bro who cannot wear them gets them grayed */
                         if ((gearList & GEAR_INDEX_MASK) == GEAR_PANTS)
                         {
                             if (((gPantsTable[id].wearers >> gearBro) & 1) == 0)
-                                pal = TEXT_GREYED;
+                                pal = TEXT_GRAYED;
                             draw_text_number(list, 17, 128, row * 11 + 24, gParty->pantsCount[id], pal, 1,
                                              NULL);
                             draw_text(list, 17, 24, row * 11 + 24, gPantsTable[id].names[*lang][0], pal);

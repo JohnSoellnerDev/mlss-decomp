@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "agb/libagbsyscall.h"
-#include "field/bros/bro_sounds.h"
 #include "field/bros/bros.h"
 #include "field/field_map_load.h"
 #include "field/obj.h"
@@ -17,12 +16,14 @@
 #include "struct/bro_action.h"
 #include "struct/bro_button.h"
 #include "struct/bro_sprite.h"
+#include "struct/emote.h"
 #include "struct/field_obj.h"
 #include "struct/map_tile.h"
 #include "struct/map_units.h"
 #include "struct/obj_list_head.h"
 #include "struct/palette_fader.h"
 #include "struct/room.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/water_shot.h"
 #include "system/heap.h"
@@ -849,7 +850,7 @@ void Bro::swim_up()
     jump_at_speed(defaultJumpSpeed, defaultGravity, -1);
     counter = 1;
     action = BRO_SWIM;
-    play_sound(SOUND_SWIM, -1);
+    play_sound(SE_SWIM, -1);
 }
 
 /* The bro has his breath back: ends the exhausted pose if he shows it. */
@@ -891,9 +892,9 @@ void Bro::swing_hammer(bool underwater)
     sprite->endMode = ANIM_HOLD_LAST;
 
     if (!underwater)
-        play_sound(SOUND_HAMMER_SWING, -1);
+        play_sound(SE_HAMMER_SWING, -1);
     else
-        play_sound(SOUND_HAMMER_SWING, -1);
+        play_sound(SE_HAMMER_SWING, -1);
 
     action = BRO_HAMMER_SWING;
     shadowOnGround = 1;
@@ -914,7 +915,7 @@ void Bro::charge_hand()
 
     set_sprite(spriteId);
     attach_glow(button->actionSet == ACTIONS_MINI ? GLOW_IN_FRONT_MINI : GLOW_IN_FRONT);
-    play_sound(index == 0 ? SOUND_FIRE_CHARGE : SOUND_THUNDER_CHARGE, -1);
+    play_sound(index == 0 ? SE_FIRE_CHARGE : SE_THUNDER_SPARK, -1);
     action = BRO_HAND_CHARGE;
     counter = 0;
     queueing = 0;
@@ -933,8 +934,8 @@ void Bro::end_hand()
         spriteId = BRO_SPRITE_LUIGI;
 
     set_sprite(spriteId);
-    sound_stop_song(index == 0 ? SOUND_FIRE_CHARGE : SOUND_THUNDER_CHARGE);
-    sound_stop_song(index == 0 ? SOUND_FIRE_READY : SOUND_THUNDER_READY);
+    sound_stop_song(index == 0 ? SE_FIRE_CHARGE : SE_THUNDER_SPARK);
+    sound_stop_song(index == 0 ? SE_FIRE_READY : SE_THUNDER_READY);
     action = ACTION_STAND;
 }
 
@@ -1014,8 +1015,8 @@ void Bro::attach_bean_sign()
 /* Shows an emote above the bro. */
 void Bro::attach_sign_unused()
 {
-    attachedKind = BRO_SPRITE_EMOTE;
-    sprite_change(attached, 0, BRO_SPRITE_EMOTE, 1, -1, -1, -1, -1);
+    attachedKind = SPRITE_EMOTES;
+    sprite_change(attached, 0, SPRITE_EMOTES, 1, -1, -1, -1, -1);
     sprite_set_anim(attached, 0, -1, NULL, 0);
     sprite_enlist(attached);
 
@@ -1852,7 +1853,7 @@ void Bro::resolve_contacts(FieldObj **list, s32 count, u8 buried)
                             }
                             else
                             {
-                                /* beside it. What cannot be stood on tapers off towards its
+                                /* beside it. What cannot be stood on tapers off toward its
                                  * top when one of the two comes from above */
                                 tapers = TAPERS_NONE;
 
@@ -3627,7 +3628,7 @@ s32 Bro::slip_around_corner()
             if (slideY != posY)
                 return -1;
 
-            /* the edge he walks towards */
+            /* the edge he walks toward */
             if (speedX < 0)
             {
                 aheadX = slideX - (tileBoxWidth >> 1);
@@ -3657,7 +3658,7 @@ s32 Bro::slip_around_corner()
                 (airborne && bottom > floor && bottom != blockTop))
                 stopped |= LAST_PLACE;
 
-            /* only the back row is blocked: he is moved one pixel towards the front */
+            /* only the back row is blocked: he is moved one pixel toward the front */
             if (stopped == FIRST_PLACE)
             {
                 posY = (posY + ONE_PIXEL) & -ONE_PIXEL;
@@ -4084,7 +4085,7 @@ void Bro::scan_objs_above(FieldObj **list, s32 count)
  * ========================================================================== */
 
 /* Gives the shot a new sprite after a menu or battle, an empty one while it is not active. The sprite's
- * colours use palette slot 12; the animation goes by the direction. */
+ * colors use palette slot 12; the animation goes by the direction. */
 void WaterShot::create_sprite()
 {
     u16 paletteSlots;
@@ -4192,7 +4193,7 @@ void WaterShot::start(u32 kind, Bro *bro, s32 frame)
     /* whether the shot stops at walls comes from its kind */
     solid = gSpriteFlipTable[kind];
     active = 1;
-    travelled = 0;
+    traveled = 0;
     objSides = 0;
     tileSides = 0;
     owner = bro;
@@ -4224,8 +4225,8 @@ void WaterShot::step(FieldObj **list, u32 count)
             posY += speedY;
 
             /* the flight is counted; past its range the shot ends */
-            travelled += speed;
-            if (travelled > range)
+            traveled += speed;
+            if (traveled > range)
             {
                 end();
             }

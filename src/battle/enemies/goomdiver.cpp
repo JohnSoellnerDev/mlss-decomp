@@ -15,6 +15,7 @@
 #include "math/spline_path.h"
 #include "struct/actor.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/spline_path.h"
 #include "struct/sprite.h"
 #include "system/heap.h"
@@ -52,12 +53,6 @@ enum GoomdiverEffect
     EFFECT_GOOMDIVER_SPLASH = 0x124C /* a few particles */
 };
 
-enum GoomdiverSound
-{
-    SE_GOOMDIVER_HOP = 0xD8,
-    SE_GOOMDIVER_STRIKE = 0x11D
-};
-
 static s32 gSplinePathX;
 static s32 gSplinePathY;
 static s16 gGoomdiverPathPoints[5][2]; /* 5 points in pixels */
@@ -87,7 +82,7 @@ static void goomdiver_hop_start(Actor *obj)
     if (is_unpacking() == 0)
     {
         contact_list_add_enemy(obj);
-        play_sound(SE_GOOMDIVER_HOP, -1);
+        play_sound(SE_SPRING, -1);
 
         Actor *target = obj->target;
         obj->targetX = target->part->homeX;
@@ -127,7 +122,7 @@ static void goomdiver_hop_fly(Actor *obj)
 
     if (obj->timer > obj->work[ARC_FRAMES])
     {
-        play_sound(SE_GOOMDIVER_HOP, -1);
+        play_sound(SE_SPRING, -1);
         obj->timer = 18;
         sprite_set_action(obj, GOOMDIVER_HAS_LANDED, SAME_SPRITE, 0);
         effect_spawn_at(EFFECT_GOOMDIVER_HOP, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
@@ -149,7 +144,7 @@ static void goomdiver_swim_set_off(Actor *obj)
     {
         sprite_set_action(obj, GOOMDIVER_SWIMS, SAME_SPRITE, 0);
         obj->work[CURVE_FRAMES] = 0;
-        play_sound(SE_GOOMDIVER_HOP, -1);
+        play_sound(SE_SPRING, -1);
         s32 i;
 
         gActorSplinePath = new (HEAP_IWRAM, "BTSL", false) SplinePath();

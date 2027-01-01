@@ -49,7 +49,7 @@ void init_heaps(void)
         EWRAM_HEAP->tag[k] = "FREE"[k];
 }
 
-/* Frees a block and merges it with free neighbours. */
+/* Frees a block and merges it with free neighbors. */
 void heap_free(void *p)
 {
     if (p == NULL)

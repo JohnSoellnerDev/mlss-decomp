@@ -213,7 +213,7 @@ void MenuMap::load_palettes()
     {
         u8 used = 0;
 
-        /* colour 0 is transparent: only colours 1 to 15 decide if a palette is used */
+        /* color 0 is transparent: only colors 1 to 15 decide if a palette is used */
         for (u16 color = 1; color < 16; color++)
         {
             if (palettes[pal * 32 + color * 2] || palettes[pal * 32 + color * 2 + 1])

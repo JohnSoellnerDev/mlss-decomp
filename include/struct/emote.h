@@ -6,7 +6,8 @@
 
 #define SPRITE_EMOTES 0x8004
 
-/* The animations of SPRITE_EMOTES: what a script shows in a bubble over somebody's head */
+/* The animations of SPRITE_EMOTES: what is shown in a bubble over somebody's head; gEmoteDurations has their
+ * usual times */
 enum EmoteKind
 {
     EMOTE_ALERT,    /* ! */

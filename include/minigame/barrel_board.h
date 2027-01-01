@@ -62,10 +62,6 @@ enum BarrelStep
     BARREL_THROWN_IN  /* to the first cell of its line, from where it rolls on */
 };
 
-#define SE_BARREL_ROW_CLEARED    0x7A
-#define SE_BARREL_COLUMN_CLEARED 0x7B
-#define SE_BARREL_THROW          0xA7
-
 #define BARREL_BRO_NO_SLIDE 1 /* may not slide its line */
 #define BARREL_BRO_NO_MOVE  2 /* may not go to another line */
 

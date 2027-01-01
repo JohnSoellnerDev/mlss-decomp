@@ -2,7 +2,6 @@
 #define GUARD_FIELD_BROS_BROS_H
 
 #include "global.h"
-#include "field/bros/bro_sounds.h"
 #include "field/field_map_anim.h"
 #include "field/obj.h"
 #include "field/obj_state.h"

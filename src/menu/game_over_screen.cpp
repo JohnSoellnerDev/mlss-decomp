@@ -13,15 +13,14 @@
 #include "menu/menu_sprites.h"
 #include "minigame/tile_ring.h"
 #include "struct/bro_sprite.h"
-#include "struct/bro_voice.h"
 #include "struct/game_over.h"
 #include "struct/game_vars.h"
 #include "struct/io_shadow.h"
-#include "struct/menu_sound.h"
 #include "struct/party.h"
 #include "struct/room.h"
 #include "struct/save_file.h"
 #include "struct/songs.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/task.h"
@@ -485,7 +484,7 @@ void GameOver::run()
 
             owner->resume();
             owner->exit = &rec->exit;
-            owner->fadeColour = 0;
+            owner->fadeColor = 0;
             owner->startsBattle = 0;
             owner->tornDown = 0;
 

@@ -1,4 +1,4 @@
-/* The tables of the players: their poses, colours, sounds and states. The ROM has them in one piece, in another order than
+/* The tables of the players: their poses, colors, sounds and states. The ROM has them in one piece, in another order than
  * the files that use them (player_*.c): those were probably one. */
 
 #include "global.h"
@@ -79,7 +79,7 @@ const u16 *const gPlayerPalettes[4][PALETTE_FRAMES] = {
 
 #include "data/mario_bros/player_tables/gStarSparkleColors_refs.inc"
 
-/* three colours of the sparks around him */
+/* three colors of the sparks around him */
 const u16 *const gStarSparkleColors[PALETTE_FRAMES] = {
 #include "data/mario_bros/player_tables/gStarSparkleColors.inc"
 };

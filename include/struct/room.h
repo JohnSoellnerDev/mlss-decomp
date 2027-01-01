@@ -314,9 +314,9 @@ public:
     u16 messageDue      : 1;
     u16 fadeMode        : 4; /* the last one started */
     s16 waveMode        : 4; /* 0: the map waves (Room::start_waves), -1: it does not */
-    u16 restoresColour9 : 1;
+    u16 restoresColor9  : 1;
     u16                 : 4;
-    u16 savedColour9; /* colour 9 of BG palette 15 while a fade uses it */
+    u16 savedColor9; /* color 9 of BG palette 15 while a fade uses it */
 
     s16 walkSpeed;         /* of the bros, 8.8 */
     WipeCircle circleWipe; /* the fade modes 6 and 7 (Room::start_circle_wipe) */
@@ -353,11 +353,11 @@ public:
     u16 savedSwapUpDown    : 1;
     u16 savedSwapRightLeft : 1;
     u16 unused;
-    u16 room;       /* room id; some enemies have edge rules of their own in single rooms */
-    u16 objList;    /* of AreaEntry */
-    u16 fadeColour; /* the backdrop while the room is faded out */
-    u8 phase;       /* enum RoomPhase */
-    s8 minigame;    /* to start, NO_MINIGAME */
+    u16 room;      /* room id; some enemies have edge rules of their own in single rooms */
+    u16 objList;   /* of AreaEntry */
+    u16 fadeColor; /* the backdrop while the room is faded out */
+    u8 phase;      /* enum RoomPhase */
+    s8 minigame;   /* to start, NO_MINIGAME */
 
     /* 0x12C */
     s16 opensSaveMenu : 1;
@@ -598,10 +598,10 @@ public:
 
     /* The picture: fades, waves and the display */
     void restore_display();
-    void start_fade(u32 mode, u32 frames, u16 colour, u16 bgMask, u16 objMask);
+    void start_fade(u32 mode, u32 frames, u16 color, u16 bgMask, u16 objMask);
     void start_circle_wipe(u32 mode, u32 duration, s16 x, s16 y);
     bool fade_running();
-    void fade_palettes(u32 closes, u32 frames, u16 colour, u16 bgMask, u16 objMask);
+    void fade_palettes(u32 closes, u32 frames, u16 color, u16 bgMask, u16 objMask);
     void hold_fade();
     void resume_fade(s32 reverse);
     void start_waves(s32 flag);

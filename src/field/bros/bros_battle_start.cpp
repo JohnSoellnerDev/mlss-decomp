@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "agb/libagbsyscall.h"
-#include "field/bros/bro_sounds.h"
 #include "field/bros/bros.h"
 #include "field/bros/bros_battle_start.h"
 #include "field/field_map.h"
@@ -38,6 +37,7 @@
 #include "struct/party.h"
 #include "struct/ring_wipe.h"
 #include "struct/room.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/task.h"
@@ -115,7 +115,7 @@ u16 gMiniMarioSprites[] = {
 #define STAR_FACE_BYTES 5
 #define STAR_DISTANCE   0x800 /* from the eye to its middle */
 #define STAR_FULL_SCALE 240   /* it fills the screen */
-#define STAR_COLOUR     0x3DE /* yellow: what the screen is filled with at the end */
+#define STAR_COLOR      0x3DE /* yellow: what the screen is filled with at the end */
 
 static Canvas *gBattleStarGfx;    /* the bitmap it is drawn into */
 static s16 *gBattleStarVerts;     /* its vertices, turned: x and y on the screen, z */
@@ -856,7 +856,7 @@ void Room::bro_dig_out_for_battle(Bro *bro)
     bro->state = OBJ_STATE_TURN_PLAY;
     bro->set_sprite(BRO_SPRITE_LUIGI_DIG_OUT);
     bro->sprite->endMode = ANIM_HOLD_LAST;
-    play_sound(SOUND_DIG, -1);
+    play_sound(SE_DIG, -1);
 }
 
 /* Mini Mario begins to grow. */
@@ -885,7 +885,7 @@ void Room::bro_regrow_for_battle(Bro *bro)
     }
 
     bro->counter = 0;
-    play_sound(SOUND_GROW, -1);
+    play_sound(SE_GROW, -1);
 }
 
 /* The bro jumps out of his barrel, which breaks. */
@@ -909,7 +909,7 @@ void Room::bro_break_barrel_for_battle(Bro *bro)
     bro->spriteOfsY = 0;
     bro->attach_barrel_debris();
     bro->attached->animSpeed = animSpeed;
-    play_sound(SOUND_BARREL_BREAK, -1);
+    play_sound(SE_CRUNCH, -1);
 }
 
 /* The same while the other stands on it. */
@@ -926,7 +926,7 @@ void Room::bros_break_barrel_for_battle()
     drawnInFront = 0;
     front->attach_barrel_debris();
     front->attached->animSpeed = animSpeed;
-    play_sound(SOUND_BARREL_BREAK, -1);
+    play_sound(SE_CRUNCH, -1);
 }
 
 /* Mario spits the water out. */
@@ -942,7 +942,7 @@ void Room::bro_spit_out_for_battle(Bro *bro)
 
     shots[0]->start(TOOL_SPIT_ALL, front, 0);
     bro->counter = 70;
-    play_sound(SOUND_SPRAY, -1);
+    play_sound(SE_SPRAY, -1);
 }
 
 /* Any other technique: the bro just looks normal again and blinks. */
@@ -968,7 +968,7 @@ void Room::bro_drop_technique(Bro *bro)
 
     bro->spriteOfsY = 0;
     bro->start_blink(BLINK_SLOWER);
-    play_sound(SOUND_DROP_TECHNIQUE, -1);
+    play_sound(SE_RISING_SCALE, -1);
 }
 
 /* ==========================================================================
@@ -1060,12 +1060,12 @@ void Room::step_battle_star()
         break;
 
     case TRANSITION_STAR_GROWS:
-        /* full size: the screen is filled with the star's colour */
+        /* full size: the screen is filled with the star's color */
         if (gBattleStarScale >= STAR_FULL_SCALE)
         {
             gSys.palMask = 0;
-            gMemFill(STAR_COLOUR << 16 | STAR_COLOUR, BG_PALETTE(0), PLTT_SIZE);
-            gMemFill(STAR_COLOUR << 16 | STAR_COLOUR, (void *)PLTT, PLTT_SIZE);
+            gMemFill(STAR_COLOR << 16 | STAR_COLOR, BG_PALETTE(0), PLTT_SIZE);
+            gMemFill(STAR_COLOR << 16 | STAR_COLOR, (void *)PLTT, PLTT_SIZE);
             gfxState++;
 
             gBattleStarScale = 0;
@@ -1216,7 +1216,7 @@ void Room::step_battle_star()
 
         inTransition = 0;
         gSys.oamHold = 0;
-        battle.fadeColour = STAR_COLOUR;
+        battle.fadeColor = STAR_COLOR;
         if (!transitionToBattle)
             script->resume();
 

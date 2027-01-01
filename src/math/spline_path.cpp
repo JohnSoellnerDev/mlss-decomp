@@ -17,17 +17,17 @@ extern const u8 gMovingSpriteGlyph[] = {
 #include "data/math/spline_path/gMovingSpriteGlyph.inc"
 };
 
-/* Makes a glyph with two colours into a tile and shows it as a sprite that moves to the right. Not used. */
-MovingSprite::MovingSprite(u8 prio, const char *tag, u16 y, u16 tileOffset, u8 colour, u8 priority)
+/* Makes a glyph with two colors into a tile and shows it as a sprite that moves to the right. Not used. */
+MovingSprite::MovingSprite(u8 prio, const char *tag, u16 y, u16 tileOffset, u8 color, u8 priority)
     : Task(prio, tag)
 {
     this->y = y;
     this->tile = tileOffset / TILE_SIZE_4BPP;
-    palette = colour >> 4;
+    palette = color >> 4;
     this->priority = priority;
 
-    /* the low nibble of colour is the glyph's pixel colour, the high nibble the palette */
-    u32 color = colour & 0xF;
+    /* the low nibble of color is the glyph's pixel color, the high nibble the palette */
+    u32 pixelColor = color & 0xF;
     u8 *tile = new (HEAP_IWRAM, "CGDW", false) u8[TILE_SIZE_4BPP];
     u8 *out = tile;
 
@@ -40,13 +40,13 @@ MovingSprite::MovingSprite(u8 prio, const char *tag, u16 y, u16 tileOffset, u8 c
         for (s32 pair = 0; pair < 4; pair++, out++)
         {
             if (*bitRow & bit)
-                *out = color;
+                *out = pixelColor;
             else
                 *out = 0;
 
             bit >>= 1;
             if (*bitRow & bit)
-                *out |= color << 4;
+                *out |= pixelColor << 4;
 
             bit >>= 1;
         }

@@ -291,7 +291,7 @@ void boot_screen_init(void)
     DmaCopy32(3, gBootBgTiles, VRAM + 0x4000, 0x240);
     huff_uncomp(gBootObjTiles, (void *)OBJ_VRAM);
 
-    /* a tile in each of the 16 colours */
+    /* a tile in each of the 16 colors */
     dst = (u16 *)(VRAM + 0x4600);
     value = 0;
 
@@ -357,7 +357,7 @@ void boot_screen_init(void)
         *dst++ = 6;
     }
 
-    /* the sky: every row is one colour */
+    /* the sky: every row is one color */
     dst = (u16 *)(VRAM + 0x6000);
 
     for (i = 0; i < 15; i++)

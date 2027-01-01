@@ -27,7 +27,7 @@ enum BootMarioPose
     BOOT_POSE_BURST_4
 };
 
-/* Mario, in the colours of the player. Positions and speeds are in 1/256 pixels. */
+/* Mario, in the colors of the player. Positions and speeds are in 1/256 pixels. */
 struct BootMario
 {
     /* 00 */ u8 player;

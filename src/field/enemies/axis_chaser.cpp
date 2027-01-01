@@ -81,7 +81,7 @@ static void axis_chaser_start_step(Room *room, Enemy *enemy, EnemySteps *steps)
         FieldObjAi *ai = &enemy->ai;
         FieldObj *bro = *(room->entries + broIndex);
 
-        /* the step towards the bro, along the axis with the larger gap */
+        /* the step toward the bro, along the axis with the larger gap */
         axis_chaser_pick_step(enemy, bro, 0, step);
         vec2_from_fx8(step, step);
         s32 pixelX = DIV(enemy->posX, ONE_PIXEL);
@@ -131,14 +131,14 @@ static void axis_chaser_start_step(Room *room, Enemy *enemy, EnemySteps *steps)
             vec2_to_fx8(step, step);
         }
 
-        /* the walk starts, and afterwards the enemy looks around */
+        /* the walk starts, and afterward the enemy looks around */
         enemy_start_walk(enemy, MOVE_RELATIVE, step[0], step[1]);
         steps->now = enemy_wander_move;
         ai->steps.next = axis_chaser_look;
     }
 }
 
-/* The step towards target along the axis with the larger gap (a random one if both are equal). */
+/* The step toward target along the axis with the larger gap (a random one if both are equal). */
 static void axis_chaser_pick_step(FieldObj *enemy, FieldObj *target, u8 snap, s32 *step)
 {
     s32 dx = target->posX - enemy->posX;
@@ -216,7 +216,7 @@ static void axis_chaser_pick_step(FieldObj *enemy, FieldObj *target, u8 snap, s3
     }
 }
 
-/* Behaviour 47, unused: wanders. */
+/* Behavior 47, unused: wanders. */
 void enemy_mode_plain_wander(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;
@@ -233,7 +233,7 @@ static void enemy_run_2(Room *room, Enemy *enemy)
     enemy->ai.steps.now(room, enemy, &enemy->ai.steps);
 }
 
-/* Behaviour 48, unused: see axis_chaser_look. */
+/* Behavior 48, unused: see axis_chaser_look. */
 void enemy_mode_axis_chaser(Room *room, Enemy *enemy)
 {
     enemy_load_wander(enemy, 0);
@@ -249,7 +249,7 @@ static void enemy_run_1(Room *room, Enemy *enemy)
     enemy->ai.steps.now(room, enemy, &enemy->ai.steps);
 }
 
-/* Behaviour 49, unused: does nothing. */
+/* Behavior 49, unused: does nothing. */
 void enemy_mode_idle(Room *room, Enemy *enemy)
 {
     enemy->startsWithBody = 1;
@@ -261,7 +261,7 @@ static void enemy_idle(Room *room, Enemy *enemy) {}
 
 void enemy_noop_4(void) {}
 
-/* Behaviour 50, unused: shows the sprite mirrored. */
+/* Behavior 50, unused: shows the sprite mirrored. */
 void enemy_mode_50(Room *room, Enemy *enemy)
 {
     enemy->sprite->flipX = 1;

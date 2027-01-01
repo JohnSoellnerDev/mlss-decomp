@@ -12,7 +12,7 @@ struct RingWipeEntry
     u32 fill;         /* what the tiles start with */
     const u8 *rings;  /* the ring of each tile in the upper left quarter of the screen, 15x10 */
     const u8 *shapes; /* for each of a tile's 8 lines the pixels that are filled at each of the 16 steps */
-    u8 uncovers;      /* BG0 shows the text again afterwards */
+    u8 uncovers;      /* BG0 shows the text again afterward */
     u8 filler1[3];
 };
 

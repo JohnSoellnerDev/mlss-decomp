@@ -18,8 +18,8 @@
 #include "math/mt19937.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/sound.h"
@@ -435,7 +435,7 @@ static void rookie_slam_leap(Actor *obj)
         obj->motionStart = 0;
         start_motion(obj);
 
-        play_sound(SE_ENEMY_JUMP, -1);
+        play_sound(SE_JUMP, -1);
         obj->state = rookie_slam_at_top;
     }
 }

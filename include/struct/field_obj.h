@@ -196,7 +196,7 @@ struct FieldObjWander
     s16 areaBottom;
     s16 areaLeft;
     s16 areaRight;
-    s8 stepChance[2]; /* percent: how often it steps towards its goal along x, else y */
+    s8 stepChance[2]; /* percent: how often it steps toward its goal along x, else y */
 };
 
 /* An enemy that circles around a point, or holds a pose for a while. */
@@ -287,11 +287,11 @@ struct EnemySteps
 /* FieldObjAi.tables */
 enum AiTable
 {
-    AI_PARAMS, /* the parameters of the behaviour (their layout depends on it) */
+    AI_PARAMS, /* the parameters of the behavior (their layout depends on it) */
     AI_SENSOR  /* more of them: often the box a bro has to be in to be noticed */
 };
 
-/* What drives the object: its script thread and, for enemies, their behaviour. */
+/* What drives the object: its script thread and, for enemies, their behavior. */
 struct FieldObjAi
 {
     ScriptThread thread;
@@ -299,7 +299,7 @@ struct FieldObjAi
     EnemyState state;
     EnemyState nextState; /* the state to go on to when this one is done */
     EnemySteps steps;
-    void *tables[2]; /* the tables of its behaviour in the ROM (enum AiTable) */
+    void *tables[2]; /* the tables of its behavior in the ROM (enum AiTable) */
 
     s16 vecX; /* point of a move back, pixels */
     s16 vecY;

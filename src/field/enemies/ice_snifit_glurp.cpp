@@ -108,7 +108,7 @@ static void ice_snifit_shot_init(Enemy *enemy)
  * Ice Snifit: strolling, chasing and throwing ice balls
  * ========================================================================== */
 
-/* The Ice Snifit: it strolls around, walks towards a bro in its home and throws an ice ball at one it sees,
+/* The Ice Snifit: it strolls around, walks toward a bro in its home and throws an ice ball at one it sees,
  * either ahead or high up, so that it comes down on them. Its body is the ball. */
 static void ice_snifit_start_stroll(Room *room, Enemy *enemy, EnemySteps *steps)
 {

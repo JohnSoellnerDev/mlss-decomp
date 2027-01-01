@@ -13,7 +13,7 @@
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -53,11 +53,6 @@ enum SniperBillEffect
     EFFECT_SNIPER_BILL_SHOOTS = 0xE64,    /* smoke at the muzzle */
     EFFECT_SNIPER_BILL_TRAIL = 0xE72,     /* a big puff of smoke */
     EFFECT_SNIPER_SHOT_TRAIL = 0xE7A      /* a small one */
-};
-
-enum SniperBillSound
-{
-    SE_SNIPER_BILL_AIMS = 0x3A
 };
 
 static void sniper_bill_fire_shoot(Actor *obj);
@@ -174,7 +169,7 @@ static void sniper_bill_fire_launch(Actor *obj)
         gun->state = sniper_bill_gun_wait;
 
         obj->timer = 0;
-        play_sound(SE_ENEMY_FIRE, -1);
+        play_sound(SE_CANNON_SHOT, -1);
         obj->state = sniper_bill_fire_fly;
     }
 }

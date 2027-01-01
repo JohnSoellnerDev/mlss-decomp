@@ -371,7 +371,7 @@ void mb_link_classic_loop(void)
         gMb.heldKeys = heldKeys;
         CpuCopy32(gMb.oam, (void *)OAM, sizeof(gMb.oam));
 
-        /* colours are copied only when they changed */
+        /* colors are copied only when they changed */
         if (gMb.palRequest)
         {
             if (gMb.palRequest & PAL_REQUEST_BG)

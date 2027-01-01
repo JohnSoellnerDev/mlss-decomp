@@ -14,8 +14,8 @@
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
 #include "system/ram_routines.h"
@@ -79,8 +79,6 @@ enum MagikoopaEffect
     EFFECT_MAGIKOOPA_CHARGES = 0x12D5, /* a glow */
     EFFECT_MAGIKOOPA_CASTS = 0x12E2    /* small stars */
 };
-
-#define SE_MAGIKOOPA_RING 0x110
 
 /* work[PICK_VARIANT] */
 enum MagikoopaRing
@@ -376,11 +374,11 @@ static void ring_fall_drop(Actor *obj)
 static void ring_sweep_follow_line(Actor *obj)
 {
     s32 startX = obj->dx * ONE_PIXEL;
-    s32 travelled = startX - obj->targetX;
+    s32 traveled = startX - obj->targetX;
     s32 spanX = startX - obj->work[RING_SWEEP_X];
     s32 startY = obj->dy * ONE_PIXEL;
     s32 spanY = startY - obj->work[RING_SWEEP_Y];
-    obj->targetY = startY - spanY * travelled / spanX;
+    obj->targetY = startY - spanY * traveled / spanX;
 }
 
 /* Stops in front of the hero. */
@@ -668,7 +666,7 @@ static void ring_place(Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 angle
     screen[2] = obj->pos.z / ONE_PIXEL;
     world_to_screen(&screen[0], &screen[1], &screen[2], 0);
 
-    /* the child actor sits at the centre of the ring */
+    /* the child actor sits at the center of the ring */
     obj->child->pos.x = cx;
     obj->child->pos.y = cy;
     obj->child->pos.z = 0;

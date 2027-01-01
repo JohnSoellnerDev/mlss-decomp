@@ -12,7 +12,7 @@ struct CartLines
     s16 surfaceY;               /* the surface's world y in pixels; below it BG2 is wavy (waveScroll) */
     s16 barLines;               /* lines blacked out at the top and at the bottom */
     u16 win0h[CART_LINES];      /* REG_WIN0H */
-    u16 color[CART_LINES];      /* backdrop colour */
+    u16 color[CART_LINES];      /* backdrop color */
     s16 waveScroll[CART_LINES]; /* BG2's horizontal scroll */
     u16 wavePhase;
 };
@@ -27,7 +27,7 @@ enum CartObjKind
 {
     CART_OBJ_MARIO = 0,
     CART_OBJ_LUIGI = 1,
-    CART_OBJ_BOO = 2, /* floats towards Mario, vanishes in the light */
+    CART_OBJ_BOO = 2, /* floats toward Mario, vanishes in the light */
     CART_OBJ_POLE = 4,
     CART_OBJ_MARIO_DROPPER = 5, /* falls when its hero comes near */
     CART_OBJ_LUIGI_DROPPER = 6,
@@ -239,7 +239,7 @@ public:
 enum CartLightFlags
 {
     CART_LIGHT_ON = 1,
-    CART_LIGHT_GROWING = 4,  /* scale grows towards targetScale (CartLight::grow_to) */
+    CART_LIGHT_GROWING = 4,  /* scale grows toward targetScale (CartLight::grow_to) */
     CART_LIGHT_CHANGING = 8, /* the scale changes: it grows, or else shrinks */
     CART_LIGHT_NO_WOBBLE = 0x20,
 };
@@ -251,8 +251,8 @@ class CartLight
 public:
     /* The rows the interrupt reads, and where the light is */
     u16 *rows;   /* REG_WIN0H for each scanline */
-    Vec2 scroll; /* minus the centre */
-    Vec2 offset; /* the centre, from the hero */
+    Vec2 scroll; /* minus the center */
+    Vec2 offset; /* the center, from the hero */
 
     /* The wobble */
     s16 wobbleX; /* added to the offset each frame of the wobble */
@@ -285,7 +285,7 @@ public:
     void move_by_keys();
     void follow_mario(Vec2 *mario);
     Vec2 *get_offset();
-    void set(Vec2 *centre, Vec2 *mario, s32 radius);
+    void set(Vec2 *center, Vec2 *mario, s32 radius);
     u32 hits(Vec2 *point, Vec2 *mario);
 
     /* Its rows and its size */

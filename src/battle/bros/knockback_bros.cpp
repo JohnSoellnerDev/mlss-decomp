@@ -5,6 +5,7 @@
 #include "global.h"
 #include "battle/actor.h"
 #include "battle/battle_engine.h"
+#include "struct/sound_ids.h"
 #include "system/interwork_glue.h"
 #include "math/mt19937.h"
 #include "battle/bros/hero_moves.h"
@@ -14,7 +15,6 @@
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
 #include "struct/party.h"
 #include "struct/sprite.h"
@@ -528,7 +528,7 @@ static void knockback_bros_flatten(Actor *self)
                 if (gWorld->advance == ADVANCE_KNOWN)
                     hero_show_button(mario, A_BUTTON, 24, 0, BUTTON_TAP);
                 else if (gWorld->advance == ADVANCE_HINT)
-                    hero_show_button(mario, BUTTON_IF_LEARNT, 24, 0, BUTTON_TAP);
+                    hero_show_button(mario, BUTTON_IF_LEARNED, 24, 0, BUTTON_TAP);
 
                 /* a press of A: the word ADVANCE shows, and it counts as a hit */
                 if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
@@ -1854,7 +1854,7 @@ static void knockback_adv_bat_back(Actor *self)
     /* Mario has arrived: the target drops, and it is defeated when it has no hp */
     if (mario->arrived)
     {
-        play_sound(SE_BALL_LOST, -1);
+        play_sound(SE_FLOURISH, -1);
         target->part->staysUp = 0;
         if (target->part->hp == 0)
             enemy_defeat(target);

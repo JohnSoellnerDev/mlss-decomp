@@ -1,4 +1,4 @@
-/* The simple behaviours of enemies on the map (enemy_mode_*): wandering, hopping, circling, following a path,
+/* The simple behaviors of enemies on the map (enemy_mode_*): wandering, hopping, circling, following a path,
  * spawning others, with their moves and their parameters from the ROM. */
 
 #include "global.h"
@@ -146,7 +146,7 @@ static void enemy_path_start_move_reversing(Room *room, Enemy *enemy, EnemySteps
 }
 
 /* ==========================================================================
- * Unused behaviours 0 to 7: wander, path, hop, circle
+ * Unused behaviors 0 to 7: wander, path, hop, circle
  * ========================================================================== */
 
 /* Wandering in hops. Once the move is over the enemy waits one of its four times and goes on with
@@ -181,7 +181,7 @@ static void enemy_wander_hop(Room *room, Enemy *enemy, EnemySteps *steps)
     }
 }
 
-/* Behaviour 0, unused: wanders. */
+/* Behavior 0, unused: wanders. */
 void enemy_mode_wander(Room *room, Enemy *enemy)
 {
     enemy->ai.state = enemy_run_bobbing;
@@ -190,7 +190,7 @@ void enemy_mode_wander(Room *room, Enemy *enemy)
     enemy->ai.state(room, enemy);
 }
 
-/* Behaviour 1, unused: walks along a path. */
+/* Behavior 1, unused: walks along a path. */
 void enemy_mode_path(Room *room, Enemy *enemy)
 {
     enemy->ai.state = enemy_run;
@@ -199,7 +199,7 @@ void enemy_mode_path(Room *room, Enemy *enemy)
     enemy->ai.state(room, enemy);
 }
 
-/* Behaviour 2, unused: walks along a path and turns round with every move. */
+/* Behavior 2, unused: walks along a path and turns round with every move. */
 void enemy_mode_path_reversing(Room *room, Enemy *enemy)
 {
     enemy->ai.state = enemy_run;
@@ -208,7 +208,7 @@ void enemy_mode_path_reversing(Room *room, Enemy *enemy)
     enemy->ai.state(room, enemy);
 }
 
-/* Behaviour 3, unused: wanders in hops. */
+/* Behavior 3, unused: wanders in hops. */
 void enemy_mode_wander_hop(Room *room, Enemy *enemy)
 {
     enemy->ai.state = enemy_run;
@@ -218,7 +218,7 @@ void enemy_mode_wander_hop(Room *room, Enemy *enemy)
     enemy->ai.state(room, enemy);
 }
 
-/* Behaviour 4, unused: hops and turns by 90 degrees after each hop. */
+/* Behavior 4, unused: hops and turns by 90 degrees after each hop. */
 void enemy_mode_turn_hop(Room *room, Enemy *enemy)
 {
     enemy->ai.state = enemy_run_hopping;
@@ -228,14 +228,14 @@ void enemy_mode_turn_hop(Room *room, Enemy *enemy)
     enemy->ai.state(room, enemy);
 }
 
-/* Behaviour 5, unused: circles round a point. */
+/* Behavior 5, unused: circles round a point. */
 void enemy_mode_circle(Room *room, Enemy *enemy)
 {
     enemy->ai.state = enemy_circle;
     enemy->ai.state(room, enemy);
 }
 
-/* Behaviour 6, unused: wanders around a room entry. */
+/* Behavior 6, unused: wanders around a room entry. */
 void enemy_mode_wander_around(Room *room, Enemy *enemy)
 {
     enemy->ai.state = enemy_run_bobbing;
@@ -244,7 +244,7 @@ void enemy_mode_wander_around(Room *room, Enemy *enemy)
     enemy->ai.state(room, enemy);
 }
 
-/* Behaviour 7, unused: hops around a room entry. */
+/* Behavior 7, unused: hops around a room entry. */
 void enemy_mode_hop_around(Room *room, Enemy *enemy)
 {
     enemy->ai.state = enemy_run;
@@ -544,14 +544,14 @@ void enemy_start_notice(Room *room, Enemy *enemy, EnemySteps *steps)
  * Spiny wanderers and the run and dash steps
  * ========================================================================== */
 
-/* Behaviour 8: a Spiny that only wanders. */
+/* Behavior 8: a Spiny that only wanders. */
 void spiny_wanderer_start(Room *room, Enemy *enemy)
 {
     enemy->moveStopsAtObjs = 1;
     spiny_wanderer_enter(room, enemy);
 }
 
-/* Behaviour 9: a Spiny that walks along a path. */
+/* Behavior 9: a Spiny that walks along a path. */
 void spiny_walker_start(Room *room, Enemy *enemy)
 {
     enemy->moveStopsAtObjs = 0;
@@ -572,7 +572,7 @@ void spiny_wanderer_enter(Room *room, Enemy *enemy)
         enemy_bob_step(enemy);
 }
 
-/* Starts the next move of a wandering enemy, more often towards the bro (enemy_pick_dir_to_bro). */
+/* Starts the next move of a wandering enemy, more often toward the bro (enemy_pick_dir_to_bro). */
 void enemy_start_wander_move(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     enemy_pick_wander_move(enemy, enemy_pick_dir_to_bro(room, enemy));
@@ -1000,7 +1000,7 @@ void enemy_pick_move_around(FieldObj *enemy, FieldObj *center)
     u16 side = 0;
     u32 openSides[4];
 
-    /* the sides that are open: the move stays in the area around the centre */
+    /* the sides that are open: the move stays in the area around the center */
     if (y - margin > top)
         openSides[side++] = SIDE_UP;
     if (y + margin < bottom)
@@ -1136,7 +1136,7 @@ void enemy_start_walk(FieldObj *enemy, u8 mode, s32 targetX, s32 targetY)
     enemy->moveDestX = targetX;
     enemy->moveDestY = targetY;
 
-    /* each axis moves at moveSpeed towards the target, or not at all when it is there */
+    /* each axis moves at moveSpeed toward the target, or not at all when it is there */
     enemy->moveStepX = enemy->speedX = targetX > enemy->posX   ? enemy->moveSpeed
                                        : targetX < enemy->posX ? -enemy->moveSpeed
                                                                : 0;
@@ -1225,7 +1225,7 @@ void enemy_start_boomerang(FieldObj *enemy, u8 mode, s32 targetX, s32 targetY)
     enemy->ai.thread.flags |= FIELD_SCRIPT_ENEMY_MOVES;
 }
 
-/* Starts a move towards (targetX, targetY) that gets faster on the way (enemy_accel_move_step); moveStartX/Y
+/* Starts a move toward (targetX, targetY) that gets faster on the way (enemy_accel_move_step); moveStartX/Y
  * hold the speed reached so far. */
 void enemy_start_accel_move(FieldObj *enemy, u8 mode, s32 targetX, s32 targetY)
 {
@@ -1247,7 +1247,7 @@ void enemy_start_accel_move(FieldObj *enemy, u8 mode, s32 targetX, s32 targetY)
     enemy->moveDestX = targetX;
     enemy->moveDestY = targetY;
 
-    /* each axis gains moveSpeed a frame towards the target; an axis that is there stays at zero */
+    /* each axis gains moveSpeed a frame toward the target; an axis that is there stays at zero */
     enemy->moveStepX = enemy->speedX = targetX > enemy->posX   ? enemy->moveSpeed
                                        : targetX < enemy->posX ? -enemy->moveSpeed
                                                                : (enemy->moveStartX = 0);
@@ -1559,10 +1559,10 @@ static void enemy_circle_step(FieldObj *enemy)
 }
 
 /* ==========================================================================
- * Choosing a side towards the bro, and wander data
+ * Choosing a side toward the bro, and wander data
  * ========================================================================== */
 
-/* Picks the side (enum Side) for the next move: with stepChance[0] percent towards the bro sideways, with
+/* Picks the side (enum Side) for the next move: with stepChance[0] percent toward the bro sideways, with
  * stepChance[1] percent up or down; SIDE_ANY if neither comes up or the area ends there. */
 u32 enemy_pick_dir_to_bro(Room *room, Enemy *enemy)
 {
@@ -1826,7 +1826,7 @@ bool enemy_check_move(Room *room, FieldObj *enemy)
         return false;
     }
 
-    /* the behaviour's own flags start at zero */
+    /* the behavior's own flags start at zero */
     ai->bit2 = 0;
     ai->bit3 = 0;
     ai->bit4 = 0;

@@ -174,7 +174,7 @@ struct World
     u8 movingBlock     : 3;
     u16 attackKinds    : 4; /* enum AttackKind: bits 0-3 of Mario, 4-7 of Luigi */
     u16 unused8        : 4;
-    u16 palette15Users : 4; /* effects that have their colours in OBJ palette 15 */
+    u16 palette15Users : 4; /* effects that have their colors in OBJ palette 15 */
     u16 busyKinds      : 4; /* 1 << Actor.side of the objects drawn or running a state */
 
     u8 phase : 2; /* enum BattlePhase */

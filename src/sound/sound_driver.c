@@ -33,7 +33,7 @@ struct SndTrack
     u8 key;
     u8 program;
     u8 volume; /* before the volume LFO and the player's volume */
-    u8 pan;    /* signed: >= 0 right of centre, < 0 left of it */
+    u8 pan;    /* signed: >= 0 right of center, < 0 left of it */
     u8 bendRange;
     s8 bend;
     s8 fine;

@@ -19,12 +19,12 @@
 #include "struct/actor_part.h"
 #include "struct/battle_params.h"
 #include "struct/battle_work.h"
-#include "struct/menu_sound.h"
 #include "struct/obj_list_head.h"
 #include "struct/palette_fader.h"
 #include "struct/room.h"
 #include "struct/script.h"
 #include "struct/songs.h"
+#include "struct/sound_ids.h"
 #include "struct/sys.h"
 #include "struct/task.h"
 #include "struct/tile_window.h"
@@ -210,7 +210,7 @@ static void battle_frame(void)
 
     gSys.oamCur = shadows_draw(gSys.oamCur);
     sprites_step_anims();
-    hammer_sprites_set_colour();
+    hammer_sprites_set_color();
 
     if (gWorld->paused == 0)
     {

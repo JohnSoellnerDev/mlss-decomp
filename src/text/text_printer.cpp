@@ -96,8 +96,8 @@ void text_draw_glyph(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, u8 ch, u32 co
     pitch = (pitch - 1) << 5;
     shift = x & 7;
 
-    if (color >= TEXT_COLOUR_MAX)
-        color = TEXT_COLOUR_MAX;
+    if (color >= TEXT_COLOR_MAX)
+        color = TEXT_COLOR_MAX;
 
     color = ALL_PIXELS(color);
     ((GlyphRoutine)gTextRoutines[((flags << 2) | ((size & 0xF0) - 0x20)) >> 2])(
@@ -191,11 +191,11 @@ u16 text_print_char(TextPrinter *printer)
 
         u8 x = printer->x;
 
-        /* in a fixed-width font the glyph is centred in its cell */
+        /* in a fixed-width font the glyph is centered in its cell */
         if (!printer->proportional)
             x += (width - advance) / 2;
 
-        text_draw_glyph(printer->tiles, printer->lineTiles, x, printer->y, glyphs, glyph, printer->colour,
+        text_draw_glyph(printer->tiles, printer->lineTiles, x, printer->y, glyphs, glyph, printer->color,
                         printer->tall | (printer->wide << 1));
 
         /* the pen moves on by the gap, then by the advance or width */
@@ -217,8 +217,8 @@ void text_run_command(TextPrinter *printer, u32 measuring)
 {
     u8 cmd = printer->text[-1];
 
-    /* commands below the colours: the end of a line, or the game's own control codes */
-    if (cmd < TEXT_CMD_COLOUR)
+    /* commands below the colors: the end of a line, or the game's own control codes */
+    if (cmd < TEXT_CMD_COLOR)
     {
         if ((cmd & 0x1F) == TEXT_CMD_END_LINE)
             printer->inLine = 0;
@@ -227,10 +227,10 @@ void text_run_command(TextPrinter *printer, u32 measuring)
     }
     else if (cmd < TEXT_CMD_SIZE)
     {
-        /* the colour is the base colour plus the command's number */
-        printer->colour = printer->baseColour + (cmd & 0xF);
-        if (printer->colour > TEXT_COLOUR_MAX)
-            printer->colour = TEXT_COLOUR_MAX;
+        /* the color is the base color plus the command's number */
+        printer->color = printer->baseColor + (cmd & 0xF);
+        if (printer->color > TEXT_COLOR_MAX)
+            printer->color = TEXT_COLOR_MAX;
     }
     else if (cmd < TEXT_CMD_FONT)
     {
@@ -482,7 +482,7 @@ u32 text_measure_block(TextPrinter printer)
 /* Prepares a printer for a buffer of tiles, which has to be aligned to a tile (-1 if it is not). width: of a
  * line, in tiles. */
 s32 text_printer_setup(TextPrinter *printer, void *buf, u32 width, u8 leftMargin, u8 rightMargin, u8 charGap,
-                       s8 lineGap, u8 spaceWidth, u8 colour, u8 font)
+                       s8 lineGap, u8 spaceWidth, u8 color, u8 font)
 {
     s32 ret;
 
@@ -497,8 +497,8 @@ s32 text_printer_setup(TextPrinter *printer, void *buf, u32 width, u8 leftMargin
         printer->spaceWidth = spaceWidth;
 
         text_set_font(printer, font);
-        printer->baseColour = colour;
-        printer->colour = colour;
+        printer->baseColor = color;
+        printer->color = color;
         printer->tall = 0;
         printer->wide = 0;
         printer->align = TEXT_ALIGN_LEFT;

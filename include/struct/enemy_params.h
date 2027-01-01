@@ -9,7 +9,7 @@
 #define MOVE_ABSOLUTE false
 #define MOVE_RELATIVE true
 
-/* The parameters of the field enemies' behaviours in the ROM (FieldObjAi.rec): one struct per species.
+/* The parameters of the field enemies' behaviors in the ROM (FieldObjAi.rec): one struct per species.
  * The four entries of an array belong to the four moods in FieldObjAi.index. */
 
 /* Which groups of values follow at the start of WanderParams */
@@ -26,7 +26,7 @@ enum WanderGroup
 };
 
 /* How an enemy wanders, loaded into FieldObjAi.params by enemy_load_wander_raw. The groups that are not in
- * the mask are left out; the behaviours below have all of these. */
+ * the mask are left out; the behaviors below have all of these. */
 struct WanderParams
 {
     u16 groups; /* enum WanderGroup; bits 12-15: Enemy.spiked */
@@ -60,7 +60,7 @@ struct EnemyBox
     s8 below;
 } __attribute__((packed));
 
-/* The beginning of most of the behaviours below */
+/* The beginning of most of the behaviors below */
 struct SightParams
 {
     WanderParams wander;
@@ -176,7 +176,7 @@ struct CheepCheepParams
     u8 homeWait[4];
 };
 
-/* Lets its star circle towards a bro */
+/* Lets its star circle toward a bro */
 struct StarkissParams
 {
     WanderParams wander;

@@ -14,11 +14,11 @@
 #include "minigame/tile_ring.h"
 #include "sound/mixer.h"
 #include "struct/file_select.h"
-#include "struct/menu_sound.h"
 #include "struct/palette_fader.h"
 #include "struct/save_file.h"
 #include "struct/script.h"
 #include "struct/songs.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/task.h"
@@ -1414,10 +1414,10 @@ void FileSelect::fade_in()
     fading = 1;
 }
 
-/* Fades the screen to a colour and the music to silence. */
-void FileSelect::fade_out(u16 colour)
+/* Fades the screen to a color and the music to silence. */
+void FileSelect::fade_out(u16 color)
 {
-    fader->fade_start(PALETTE_FADE_OUT, colour, 16, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
+    fader->fade_start(PALETTE_FADE_OUT, color, 16, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
     music_set_volume(0, 0, 16);
     fading = 1;
 }

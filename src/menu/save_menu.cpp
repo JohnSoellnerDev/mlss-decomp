@@ -13,13 +13,13 @@
 #include "menu/save_menu.h"
 #include "minigame/tile_ring.h"
 #include "sound/mixer.h"
-#include "struct/menu_sound.h"
 #include "struct/palette_fader.h"
 #include "struct/party.h"
 #include "struct/room.h"
 #include "struct/save_file.h"
 #include "struct/save_menu.h"
 #include "struct/script.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/task.h"
@@ -83,8 +83,7 @@ enum SaveMenuRow
 /* SaveMenu.marioAlone: saves in area 0x113 are shown on a tilemap of their own */
 #define OLD_SAVE_IN_113 1
 
-#define NEW_SAVE_IN_113   2
-#define SE_NEW_SAVE_SHOWN 0xA2 /* the picture of the old one is covered, then the new one is there */
+#define NEW_SAVE_IN_113 2
 
 /* SaveMenu.redraw */
 #define SAVE_MENU_REDRAW_TEXT 1
@@ -651,7 +650,7 @@ void SaveMenu::run()
         break;
 
     case SAVE_MENU_FADE_OUT:
-        /* leaving to the title fades to white, other rows to the default colour */
+        /* leaving to the title fades to white, other rows to the default color */
         if ((this->row & SAVE_MENU_ROW) == SAVE_MENU_ROW_TITLE)
             fade_out(FADE_WHITE);
         else
@@ -1083,7 +1082,7 @@ void SaveMenu::make_sprites()
     eraser->unpackNow = 0;
     eraser->hold = 1;
 
-    /* the pen that writes the last letter; it leaves afterwards */
+    /* the pen that writes the last letter; it leaves afterward */
     writerDone = sprite_new(5, SPRITE_SAVE_MENU, 0, -1, -1, -1, -1);
     sprite_set_anim(writerDone, SAVE_ANIM_WRITER_DONE, -1, NULL, 0);
     sprite_turn_on(writerDone);
@@ -1805,10 +1804,10 @@ void SaveMenu::fade_in()
     fading = 1;
 }
 
-/* Fades the menu to a colour. */
-void SaveMenu::fade_out(u16 colour)
+/* Fades the menu to a color. */
+void SaveMenu::fade_out(u16 color)
 {
-    fader->fade_start(PALETTE_FADE_OUT, colour, 8, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
+    fader->fade_start(PALETTE_FADE_OUT, color, 8, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
     fading = 1;
 }
 

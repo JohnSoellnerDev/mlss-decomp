@@ -247,7 +247,7 @@ public:
     /* Fades */
     s8 cmd_fade_screen(void *unused, s32 *args);
     s8 cmd_fade_palettes(void *unused, s32 *args);
-    s8 cmd_fade_palettes_to_colour(void *unused, s32 *args);
+    s8 cmd_fade_palettes_to_color(void *unused, s32 *args);
     s8 cmd_wait_fade(ScriptThread *thread);
     s8 cmd_control_fade(void *unused, s32 *args);
 
@@ -349,10 +349,10 @@ public:
     s8 cmd_set_orbit_sectors(Enemy *obj, ScriptThread *thread, s32 *args);
 
     /* How the enemies behave */
-    s8 cmd_set_behaviour_value(FieldObj *obj, void *unused2, s32 *args);
-    s8 cmd_set_behaviour_values(Enemy *obj, void *unused2, s32 *args);
-    s8 cmd_set_behaviour(FieldObj *obj, void *unused2, s32 *args);
-    s8 cmd_set_behaviour_and_sensor(Enemy *obj, void *unused2, s32 *args);
+    s8 cmd_set_behavior_value(FieldObj *obj, void *unused2, s32 *args);
+    s8 cmd_set_behavior_values(Enemy *obj, void *unused2, s32 *args);
+    s8 cmd_set_behavior(FieldObj *obj, void *unused2, s32 *args);
+    s8 cmd_set_behavior_and_sensor(Enemy *obj, void *unused2, s32 *args);
     s8 cmd_set_enemy_defeated(void *unused1, s32 *args);
 
     /* Speech and emotes */

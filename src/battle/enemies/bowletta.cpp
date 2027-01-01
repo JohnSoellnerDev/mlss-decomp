@@ -15,8 +15,8 @@
 #include "math/mt19937.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/battle_sound.h"
 #include "struct/map_units.h"
+#include "struct/sound_ids.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "system/ram_routines.h"
@@ -123,13 +123,6 @@ enum BowlettaEffect
     EFFECT_METEOR_HITS_HERO = 0x25B9,
     EFFECT_METEOR_HITS_BOWLETTA = 0x25C7,
     EFFECT_METEOR_KNOCKED_BACK = 0x25D5
-};
-
-enum BowlettaSound
-{
-    SE_BOWLETTA_ROAR = 0x4B, /* calls the meteors */
-    SE_METEOR_LANDS = 0x76,
-    SE_CLOCK_TICK = 0xA8
 };
 
 /* Where a meteor falls: index of gMeteorSpotX */
@@ -335,7 +328,7 @@ static void bowletta_countdown_blowing(Actor *obj)
     }
 }
 
-/* The arguments: how often each block has to be hit (0: 5) and the seconds for it (0: 4). Afterwards the blow
+/* The arguments: how often each block has to be hit (0: 5) and the seconds for it (0: 4). Afterward the blow
  * hurts every hero who stands on the ground. */
 bool bowletta_countdown(Actor *obj)
 {
@@ -413,7 +406,7 @@ static void bowletta_spit_release(Actor *obj)
         aimDx -= obj->part->homeX / ONE_PIXEL;
         s32 aimDy = -8 - obj->part->homeZ / ONE_PIXEL;
         child->work[SPIT_BALL_ROTATION] = (arc_tan2(aimDx, aimDy) >> 8) - 0x4000;
-        play_sound(SE_ENEMY_FIRE, -1);
+        play_sound(SE_CANNON_SHOT, -1);
         obj->state = bowletta_spit_end;
     }
 }
@@ -940,7 +933,7 @@ static void bowletta_meteors_call(Actor *obj)
     sprite_set_action(obj, BOWLETTA_CALLS_METEORS, SAME_SPRITE, 0);
     effect_spawn_at(EFFECT_BOWLETTA_CALLS_METEORS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                     obj->baseZ / ONE_PIXEL, obj);
-    play_sound(SE_BOWLETTA_ROAR, -1);
+    play_sound(SE_RISING_SWEEP, -1);
     obj->state = bowletta_meteors_start;
 }
 
@@ -985,7 +978,7 @@ static void meteor_land(Actor *obj)
     {
         effect_spawn_at(EFFECT_METEOR_LANDS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
-        play_sound(SE_METEOR_LANDS, -1);
+        play_sound(SE_CRASH, -1);
         actor_release(obj);
     }
 }

@@ -175,7 +175,7 @@ u8 boot_blend_step(void)
         return true;
 }
 
-/* Brings 16 colours one step closer to others. */
+/* Brings 16 colors one step closer to others. */
 void boot_fade_palette(u16 *palette, const u16 *target)
 {
     u16 red, green, blue;

@@ -49,7 +49,9 @@ struct NodeEffectScript
     s16 params[1];
 };
 
-/* What follows the header of an effect in gEffectScriptTable */
+/* What follows the header of an effect in gEffectScriptTable: what the entry does, not which effect it is
+ * (enum BroEffect has effect numbers). The entry of EFFECT_NONE is its header alone, so the word read as its
+ * kind is the next entry's sprite count, 1. */
 enum FxKind
 {
     FX_KIND_NOTHING = 0,
@@ -85,7 +87,7 @@ enum FxOp
     FX_OP_DIM = 0xFFFD,          /* tile, value, frames */
     FX_OP_DIM_END = 0xFFFC,
 
-    FX_OP_LIGHT_START = 0xFFFB,  /* colour */
+    FX_OP_LIGHT_START = 0xFFFB,  /* color */
     FX_OP_LIGHT_CIRCLE = 0xFFFA, /* x, y, h, radius */
     FX_OP_LIGHT_STOP = 0xFFF9,
     FX_OP_LIGHT_POINTS = 0xFFF8,   /* an entry of gEffectScriptTable */
@@ -104,7 +106,7 @@ enum FxOp
 
     FX_OP_SOUND = 0xFFEC,              /* sound id */
     FX_OP_PALETTE_ANIM_START = 0xFFEB, /* animation */
-    FX_OP_PALETTE_ANIM_STOP = 0xFFEA,  /* 1: the old colours come back */
+    FX_OP_PALETTE_ANIM_STOP = 0xFFEA,  /* 1: the old colors come back */
     FX_OP_OWNER_ACTION = 0xFFE9,       /* arg, action */
 };
 
@@ -905,7 +907,7 @@ static void actor_apply_keyframes(Actor *obj, u32 offsetTrack, u32 sizeTrack)
  * Particles: stars, fountains and spirals
  * ========================================================================== */
 
-/* A star in a random direction from the middle, at least params[0] away. It flies towards the viewer or
+/* A star in a random direction from the middle, at least params[0] away. It flies toward the viewer or
  * away. */
 s32 particle_starfield_init(SpriteNode *node, s16 *src, EffectTask *task)
 {
@@ -1118,7 +1120,7 @@ static void fx_particles_step(EffectTask *task)
 
         if (gWorld->palette15Users != 0 && --gWorld->palette15Users == 0)
         {
-            /* Gives OBJ palette 15 its own colours back. */
+            /* Gives OBJ palette 15 its own colors back. */
             u16 *pal;
 
             if (gSys.gbPlayer == 1 && gSpritePalettes[7] != NULL)
@@ -1259,7 +1261,7 @@ static void fx_particles_step(EffectTask *task)
     /* the last effect that uses palette 15 gives it back */
     if (--gWorld->palette15Users == 0)
     {
-        /* Gives OBJ palette 15 its own colours back. */
+        /* Gives OBJ palette 15 its own colors back. */
         u16 *pal;
 
         if (gSys.gbPlayer == 1 && gSpritePalettes[7] != NULL)
@@ -1347,8 +1349,8 @@ void chain_step_and_draw(ChainLink *links, s32 count)
  * Light shapes: circles and polygons
  * ========================================================================== */
 
-/* Starts the light: a circle or polygon in one colour is blended over the scene. It is BG2 with a full
- * tile of that colour, seen only inside window 0; an HBlank DMA gives the window its edges for each line. */
+/* Starts the light: a circle or polygon in one color is blended over the scene. It is BG2 with a full
+ * tile of that color, seen only inside window 0; an HBlank DMA gives the window its edges for each line. */
 static void light_shape_start(u16 color)
 {
     void (*savedIrq)(void) = gWorld->savedIrq;
@@ -1366,7 +1368,7 @@ static void light_shape_start(u16 color)
 
         set_irq_callback(IRQ_SLOT_VBLANK, light_shape_first_vblank);
         gMemFill(0, gWorkBuf->lines.windows, 4);
-        u32 *p = (u32 *)BG_TILES(1, 512) - 1; /* the last tile of the map is of colour 14 */
+        u32 *p = (u32 *)BG_TILES(1, 512) - 1; /* the last tile of the map is of color 14 */
         for (s32 i = 0; i < 8; i++)
             *p-- = ALL_PIXELS(14);
 
@@ -1732,7 +1734,7 @@ static void fx_move_map_step(EffectTask *task)
 }
 
 /* Shows a picture of the archive on BG2: the entry is its tiles, the next one its map, then its palettes
- * and those for the Game Boy Player. The colours it replaces are saved. */
+ * and those for the Game Boy Player. The colors it replaces are saved. */
 static void fx_picture_show(u32 index)
 {
     gWorld->shownPicture = index;
@@ -1751,7 +1753,7 @@ static void fx_picture_show(u32 index)
     vblank_task_add(fx_picture_load_map, NULL);
 }
 
-/* Takes the picture away and brings the colours back. */
+/* Takes the picture away and brings the colors back. */
 static void fx_picture_remove(void)
 {
     u32 picture = gWorld->shownPicture;

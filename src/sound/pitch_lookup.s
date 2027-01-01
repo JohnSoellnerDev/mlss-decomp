@@ -6,7 +6,7 @@
 
 @ r0 = sample rate field of the sample, r1 = key, r2 = fine tuning (0-255, in 256ths of a
 @ semitone). Returns the step through the sample per output sample (22.10 fixed point): the
-@ semitone's table value, interpolated towards the next one by the fine tuning, shifted down by
+@ semitone's table value, interpolated toward the next one by the fine tuning, shifted down by
 @ the octave, multiplied by the sample's rate (high word of the 64-bit product) and corrected
 @ by 1 + 0x0A08 / 0x10000 for the mixing rate. The multiplications run in ARM state.
 	thumb_func_start pitch_table_lookup

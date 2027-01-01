@@ -13,7 +13,7 @@
 #include "system/ram_routines.h"
 #include "system/task.h"
 
-/* The same with every face in a colour of its own, shaded by a light (view_model_build) */
+/* The same with every face in a color of its own, shaded by a light (view_model_build) */
 struct ViewModel
 {
     u16 vertexCount;
@@ -54,7 +54,7 @@ static void model_add_vertex(const Vec3 **verts, const Vec3 *v, s32 *count)
     }
 }
 
-/* Builds a model from triangles, each with a colour. The vertices they share are kept once. */
+/* Builds a model from triangles, each with a color. The vertices they share are kept once. */
 ViewModel *view_model_build(ViewModel *model, ModelFace *tris, s32 count, u32 tile, u32 palette, u32 affine)
 {
     const Vec3 *verts[32];
@@ -107,19 +107,19 @@ ViewModel *view_model_build(ViewModel *model, ModelFace *tris, s32 count, u32 ti
         model->faces[j].v[0] = &model->vertices[model_find_vertex(verts, tris[j].v[0])].pos;
         model->faces[j].v[1] = &model->vertices[model_find_vertex(verts, tris[j].v[1])].pos;
         model->faces[j].v[2] = &model->vertices[model_find_vertex(verts, tris[j].v[2])].pos;
-        model->faces[j].tile = tris->tile; /* BUG: all get the colour of the first; tris[j] was meant */
+        model->faces[j].tile = tris->tile; /* BUG: all get the color of the first; tris[j] was meant */
     }
 
     return model;
 }
 
-/* Draws the faces that look at the viewer, each as an affine sprite of a triangle in its own colour,
- * shaded by the light. *colourCount counts the colours and matrices used so far. */
-void view_model_draw(ViewModel *model, u32 *colourCount)
+/* Draws the faces that look at the viewer, each as an affine sprite of a triangle in its own color,
+ * shaded by the light. *colorCount counts the colors and matrices used so far. */
+void view_model_draw(ViewModel *model, u32 *colorCount)
 {
     OamNode *oam;
     s32 i;
-    u32 colours;
+    u32 colors;
     s32 matrix;
     s32 attr2;
     ModelFace *face;
@@ -185,12 +185,12 @@ void view_model_draw(ViewModel *model, u32 *colourCount)
         vertex->pos.z = vertex->pos.z * model->scaleZ / 256;
     }
 
-    /* each face gets a colour of its own, after the ones used so far */
-    colours = *colourCount;
-    matrix = colours + model->affine;
-    attr2 = colours * 16 + model->tile + OAM_PALETTE(model->palette) + OAM_PRIORITY(2);
+    /* each face gets a color of its own, after the ones used so far */
+    colors = *colorCount;
+    matrix = colors + model->affine;
+    attr2 = colors * 16 + model->tile + OAM_PALETTE(model->palette) + OAM_PRIORITY(2);
 
-    /* each face that looks at the viewer becomes a sprite of its own colour */
+    /* each face that looks at the viewer becomes a sprite of its own color */
     for (i = 0; i < model->faceCount; i++)
     {
         face = &model->faces[i];
@@ -258,7 +258,7 @@ void view_model_draw(ViewModel *model, u32 *colourCount)
         affine->pc = pc;
         affine->pd = pd;
 
-        /* its colour (the z of the two edges should be differences, not sums) */
+        /* its color (the z of the two edges should be differences, not sums) */
         abX = b->x - a->x;
         acX = c->x - a->x;
         abY = b->y - a->y;
@@ -282,13 +282,13 @@ void view_model_draw(ViewModel *model, u32 *colourCount)
         shade = (shade + 256) * (model->shadeLit - model->shadeDark) / 512 + model->shadeDark;
         u32 color = face->tile;
 
-        /* the face's colour is darkened or lightened by its shade */
+        /* the face's color is darkened or lightened by its shade */
         if (shade != 0)
         {
             u32 addRB;
             s32 factor;
 
-            /* Mixes the colour with black or white: the shade goes from -32 (black) to 32 (white). */
+            /* Mixes the color with black or white: the shade goes from -32 (black) to 32 (white). */
             if (shade < 0)
             {
                 factor = shade + 32;
@@ -308,8 +308,8 @@ void view_model_draw(ViewModel *model, u32 *colourCount)
                     (((green * factor + addG) >> 5) & RGB_GREEN);
         }
 
-        /* the colour is stored in the palette for this face */
-        OBJ_PALETTE(0)[model->palette * 16 + ++colours] = color;
+        /* the color is stored in the palette for this face */
+        OBJ_PALETTE(0)[model->palette * 16 + ++colors] = color;
         oam->attr0 = OAM_Y(pos[1]) | OAM_AFFINE_ON;
         oam->attr1 = OAM_X(pos[0]) | OAM_SIZE(2) | OAM_MATRIX(matrix++);
         oam->attr2 = attr2;
@@ -320,7 +320,7 @@ void view_model_draw(ViewModel *model, u32 *colourCount)
         oam = oam->next;
     }
 
-    *colourCount = colours;
+    *colorCount = colors;
     gSys.objPalDirty |= 1 << model->palette;
     gActiveObjList->oamCur = oam;
 }

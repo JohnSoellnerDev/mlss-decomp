@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "agb/libagbsyscall.h"
-#include "field/bros/bro_sounds.h"
 #include "field/field_map_load.h"
 #include "field/obj.h"
 #include "field/obj_defs.h"
@@ -720,15 +719,15 @@ void FieldObj::update_priority()
     /* a tile with a final priority near the object decides at once */
     if (usesFinalPriority)
     {
-        s32 centreX = posX / ONE_PIXEL;
+        s32 centerX = posX / ONE_PIXEL;
         s32 frontY = posY / ONE_PIXEL;
 
-        last = (centreX + ((width >> 1) - 1)) / 16;
+        last = (centerX + ((width >> 1) - 1)) / 16;
 
         s32 lastY = (frontY - depth) / 16;
         for (y = frontY / 16; y >= lastY; y--)
         {
-            for (x = (centreX - (width >> 1)) / 16; x <= last; x++)
+            for (x = (centerX - (width >> 1)) / 16; x <= last; x++)
             {
                 tile = map->tile_at(x, y);
                 if (tile->prioFinal)
@@ -2987,7 +2986,7 @@ void FieldObj::settle_on_tiles(u8 cellStep)
         s32 prevTop = prevBottom + tileBoxHeight;
         s32 bottom = posZ + zOffset;
 
-        /* the floor and the block under the centre of the object */
+        /* the floor and the block under the center of the object */
         MapTile *tile = map->map_tile_heights(posX, posY, &floor, &blockBottom, &blockTop,
                                               (!airborne || climbsInAir), stoppedByTiles);
         floorLimit = floor;
@@ -3023,7 +3022,7 @@ void FieldObj::settle_on_tiles(u8 cellStep)
         floorY = posY;
         MapTile *floorTile = tile;
 
-        /* the block at the centre is the first candidate to stand on */
+        /* the block at the center is the first candidate to stand on */
         if (bestTop < blockTop)
         {
             bestTop = blockTop;
@@ -3750,7 +3749,7 @@ void FieldObj::start_palette_anim(u8 useSlot)
     }
 }
 
-/* Ends the animation of the palette; restorePalette: it gets its old colours back. */
+/* Ends the animation of the palette; restorePalette: it gets its old colors back. */
 void FieldObj::stop_palette_anim(u8 restorePalette)
 {
     paletteFader->anim_stop(paletteSlot, restorePalette);

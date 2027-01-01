@@ -143,7 +143,7 @@ void RingTest::load_bg()
     CpuFastCopy(tiles, BG_TILES(0, 0), 2 * BG_CHAR_SIZE);
     delete[] tiles;
     CpuFastCopy(gCartPalette, BG_PALETTE(0), BG_PLTT_SIZE);
-    BG_PALETTE(0)[0] = RGB(16, 12, 0); /* backdrop colour */
+    BG_PALETTE(0)[0] = RGB(16, 12, 0); /* backdrop color */
 
     /* the BG1CNT and BG3CNT shadows */
     REG_BUF_BG1CNT = BGCNT_SCREENBASE(23) | BGCNT_PRIORITY(1);

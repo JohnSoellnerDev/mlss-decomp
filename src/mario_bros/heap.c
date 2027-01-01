@@ -1,4 +1,4 @@
-/* The heap of Mario Bros.: first fit, free neighbours are joined when a block alone is too small */
+/* The heap of Mario Bros.: first fit, free neighbors are joined when a block alone is too small */
 
 #include "mario_bros/heap.h"
 
@@ -141,7 +141,7 @@ void mb_heap_free(struct MbHeap *heap, void *memory)
     }
 }
 
-/* Joins all free neighbours and lets the search begin at the first free block. */
+/* Joins all free neighbors and lets the search begin at the first free block. */
 void mb_heap_coalesce(struct MbHeap *heap)
 {
     u16 *firstFree = NULL;

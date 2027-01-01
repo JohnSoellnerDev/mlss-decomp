@@ -200,7 +200,7 @@ void vram_load_packed(const u8 *src, void *dst)
     heap_free(buf);
 }
 
-/* Fills the whole BG and OBJ palettes (256 colours each) with one colour. */
+/* Fills the whole BG and OBJ palettes (256 colors each) with one color. */
 void palette_fill(u16 color)
 {
     CpuFastFill(color | (color << 16), BG_PLTT, BG_PLTT_SIZE);
@@ -261,7 +261,7 @@ void MiniObjListBase::append(MiniObj *obj)
 /* Takes a node out of the list, whether it is the first, the last or one in the middle. */
 void MiniObjListBase::unlink(MiniObj *node)
 {
-    /* a node with a node before it: the neighbours are joined */
+    /* a node with a node before it: the neighbors are joined */
     if (node->prev != NULL)
     {
         if (node->next != NULL)
@@ -644,7 +644,7 @@ bool MiniObj::run_script()
 
             case MINI_OBJ_CMD_JUMP_TO:
             case MINI_OBJ_CMD_JUMP_TO_ONE_WAY:
-                /* a jump towards a place on the ground: the move and the jump go together */
+                /* a jump toward a place on the ground: the move and the jump go together */
                 set_move(script[scriptPos] * ONE_PIXEL, pos.y, script[scriptPos + 1] * ONE_PIXEL, false);
                 start_jump(script[scriptPos + 2], script[scriptPos + 3], cmd == MINI_OBJ_CMD_JUMP_TO_ONE_WAY);
                 scriptPos += 4;
@@ -656,7 +656,7 @@ bool MiniObj::run_script()
                 u16 i = scriptPos;
                 const s16 *args = script;
 
-                /* the centre of the circle is given in pixels, and the object starts at its place */
+                /* the center of the circle is given in pixels, and the object starts at its place */
                 vec3_set(&target, args[i] * 256, 0, args[i + 1] * 256);
                 Vec3 *d = &start;
                 Vec3 *a = &pos;
@@ -665,7 +665,7 @@ bool MiniObj::run_script()
                 this->angle = args[scriptPos + 2];
             }
 
-                /* the object goes round the centre for this many frames */
+                /* the object goes round the center for this many frames */
                 duration = script[scriptPos + 3];
                 scriptPos += 4;
                 state = MINI_OBJ_CIRCLE;
@@ -1323,7 +1323,7 @@ bool NumberLabel::is_done()
  * Scrollers and timers
  * ========================================================================== */
 
-/* One frame of the scroll: it moves on towards its target, and returns true when it has arrived. */
+/* One frame of the scroll: it moves on toward its target, and returns true when it has arrived. */
 bool Scroller::step()
 {
     switch (state)

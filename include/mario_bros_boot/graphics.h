@@ -8,7 +8,7 @@
 #define PALETTE_SKY_EVENING 3
 #define PALETTE_SKY_NIGHT   4
 
-/* Rows of gBootObjPalette; before them come the colours of Mario for each player. */
+/* Rows of gBootObjPalette; before them come the colors of Mario for each player. */
 #define PALETTE_CLOUDS         4
 #define PALETTE_CLOUDS_EVENING 5
 #define PALETTE_TEXT           5

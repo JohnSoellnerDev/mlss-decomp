@@ -2,7 +2,7 @@
 
 The game was written in C++ and compiled with GCC 2.95 for Thumb (`agbcp`, the C++ compiler that belongs to agbcc):
 `-O3 -funroll-loops -mthumb-interwork -fno-rtti -fno-exceptions`. *Mario Bros.* and the sound driver are C, compiled
-with agbcc and `-O2`; the small program that receives its battle was not optimised at all (`-O0`). The source here has
+with agbcc and `-O2`; the small program that receives its battle was not optimized at all (`-O0`). The source here has
 to come out as exactly the original instructions. This page lists what we learned about the compiler: read it when a
 change you made should do the same thing but `tools/asmdiff.py` shows a difference.
 
@@ -28,7 +28,7 @@ the ROM.
 - **Order.** Functions above the limit are written where they stand in the source. The small ones follow at the end
   of the file, in the reverse order of the source. A run of small functions in the ROM therefore marks the end of an
   original file, and `config/units.txt` is divided there.
-- **The limit** is about `8 * (8 + parameters)` instructions, counted before the optimisation. A function right at the limit can
+- **The limit** is about `8 * (8 + parameters)` instructions, counted before the optimization. A function right at the limit can
   change sides with one statement more or less.
 - **Calls.** A small function that is defined *above* its caller is copied into it. One that is defined *below* is
   called with `bl`. So the order of the definitions decides, and the ROM shows it: when the code of a small function
@@ -161,7 +161,7 @@ Everything else that was a macro here at first is written out. Where many places
 - A mask with the upper half set although the value is a halfword (`ldr r0, =0xFFFFF000; ands; strh`) is an assignment to a bit
   field of a `u16`.
 - A constant or a copied field in place: `flags = (flags & ~A) | B` in one statement is one load and one store.
-- Conditions on neighbouring fields are merged into one test of the byte or word: `!a.hold && !a.hidden`, and also
+- Conditions on neighboring fields are merged into one test of the byte or word: `!a.hold && !a.hidden`, and also
   `a->x != b->x || a->y != b->y` on two `s16`. A mask over several fields in the original is such a condition.
 - A bit set from a comparison is assigned directly: `sprite->mirror = span[0] >= span[1];`.
 - The base type also decides whether a field can be copied in place (`front->hitOnce = obj->hitOnce` needs `u8`).
@@ -208,7 +208,7 @@ Everything else that was a macro here at first is written out. Where many places
 
 - `-funroll-loops`: a loop with a constant count shows up as copies of its body, one with a variable count as four copies with a
   jump into the middle. Write the plain loop, never unroll by hand. Entry-by-entry code is usually a `for` over an array.
-- A loop whose counter the compiler cannot analyse is not unrolled: `u8 i` stays one body, `s32 i` becomes copies. The same for a
+- A loop whose counter the compiler cannot analyze is not unrolled: `u8 i` stays one body, `s32 i` becomes copies. The same for a
   counter that only counts in the body.
 - A counter that runs down to 0 and is not used in the body is a loop that counts up, reversed by the compiler.
 - `for (s32 i = 0; …)` declares a counter of its own for every loop, which gets another register than one counter for the
@@ -219,7 +219,7 @@ Everything else that was a macro here at first is written out. Where many places
 
 ## Branches
 
-- `switch` with neighbouring cases compares with the outer bounds, an `if` chain does not; with enough cases it becomes a jump
+- `switch` with neighboring cases compares with the outer bounds, an `if` chain does not; with enough cases it becomes a jump
   table. Nested `if`s that will not match are often a `switch`.
 - The same last statement in both branches is written out twice; the compiler merges it. It does not merge a whole block with
   branches of its own.
@@ -263,7 +263,7 @@ Everything else that was a macro here at first is written out. Where many places
   (`link_draw.c` and `link_menu.c` in `src/mario_bros`), and so they were if the ROM has their tables mixed (`player_tables.c`).
 - The values show wrong types. Five functions seemed to change `onHit` of an `Actor`; their table said that they get an `ActorPart`, where
   the same place is `body.state`. All routines of attacks stand in one table, so they all return `bool`.
-- A table can be initialised only if its structure has no base class.
+- A table can be initialized only if its structure has no base class.
 
 ## Registers
 
@@ -272,7 +272,7 @@ Everything else that was a macro here at first is written out. Where many places
   less, even at a far end of the function. So a difference in registers alone may have its cause anywhere: look at the
   types and at the calls first.
 - A constant that is loaded again in front of every use was set in an earlier block and found no register of its own.
-- A register that is read on a path that never set it is an uninitialised variable in the original.
+- A register that is read on a path that never set it is an uninitialized variable in the original.
 - Nothing uses r0 after a call until the end of the function: the function is declared with a result but has no `return`.
 - An argument that seems to be passed although the function does not take it is what happens to be in the register.
 - A local array that nothing uses still gets space on the stack (`virus_wander` in `src/field/enemies/laser_snifit_virus.cpp`).

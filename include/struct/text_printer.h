@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-#define TEXT_COLOUR_MAX 14u /* the last colour of a palette that glyphs can have */
+#define TEXT_COLOR_MAX 14u /* the last color of a palette that glyphs can have */
 
 enum TextAlign
 {
@@ -25,7 +25,7 @@ enum TextPlace
 enum TextCommand
 {
     TEXT_CMD_END_LINE = 0,
-    TEXT_CMD_COLOUR = 0x20,       /* + n: colour base + n */
+    TEXT_CMD_COLOR = 0x20,        /* + n: color base + n */
     TEXT_CMD_SIZE = 0x30,         /* + 0-3: bit 0 tall, bit 1 wide */
     TEXT_CMD_ALIGN = 0x34,        /* + enum TextAlign */
     TEXT_CMD_PROPORTIONAL = 0x37, /* each glyph takes its own width; 0x38: all the same */
@@ -54,8 +54,8 @@ struct TextPrinter
 
     u32 charGap     : 4; /* extra pixels after each character */
     s32 lineGap     : 4; /* the same after each line */
-    u32 baseColour  : 4; /* the colour of the text in its palette */
-    u32 colour      : 4; /* of the glyphs: baseColour + n after command 0x2n */
+    u32 baseColor   : 4; /* the color of the text in its palette */
+    u32 color       : 4; /* of the glyphs: baseColor + n after command 0x2n */
     u32 tall        : 1; /* glyphs are drawn twice as high */
     u32 wide        : 1;
     u32 align       : 2; /* enum TextAlign */

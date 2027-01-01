@@ -11,6 +11,7 @@
 #include "minigame/dialog_window.h"
 #include "struct/dialog_window.h"
 #include "struct/mini_obj.h"
+#include "struct/sound_ids.h"
 #include "struct/sys.h"
 #include "struct/text_obj.h"
 #include "struct/text_printer.h"
@@ -56,8 +57,6 @@ const u32 gWindowTileGraphics[][8] = {
 #define WIN_MAX_BOTTOM    (160 - WIN_MARGIN)
 #define DLG_KEYS_PREVIOUS (DPAD_LEFT | DPAD_UP)
 #define DLG_KEYS_NEXT     (DPAD_RIGHT | DPAD_DOWN)
-#define SE_DIALOG_CURSOR  0x4E
-#define SE_DIALOG_CHOOSE  0x60
 
 /* The signs that show whether an entry of a list is the chosen one */
 u8 *gDialogJumpTargetFlagNonzero = (u8 *)"\xFF-\xFF\n";
@@ -614,7 +613,7 @@ void DialogWindow::say(u8 *text, s32 x, s32 y, u32 flags)
     s32 height = text_height(text);
     s32 heightPx = height << 3;
 
-    /* left, right, or centred over the speaker */
+    /* left, right, or centered over the speaker */
     switch (flags & 0xF)
     {
     case DIALOG_AT_LEFT:
@@ -951,14 +950,14 @@ u32 DialogWindow::step()
                 if (--choice < 0)
                     choice = choiceCount - 1;
 
-                play_sound(SE_DIALOG_CURSOR, -1);
+                play_sound(SE_CHOICE_MOVE, -1);
             }
             else if (input->pressed & DLG_KEYS_NEXT)
             {
                 if (++choice >= choiceCount)
                     choice = 0;
 
-                play_sound(SE_DIALOG_CURSOR, -1);
+                play_sound(SE_CHOICE_MOVE, -1);
             }
 
             /* the cursor is at the chosen answer */
@@ -968,7 +967,7 @@ u32 DialogWindow::step()
             /* A picks the answer: its number is returned */
             if (input->pressed & A_BUTTON)
             {
-                play_sound(SE_DIALOG_CHOOSE, -1);
+                play_sound(SE_MENU_CONFIRM, -1);
                 sprite_turn_off(cursor);
                 state = DIALOG_PRINTING;
                 return choice + 1;
@@ -977,7 +976,7 @@ u32 DialogWindow::step()
             /* B cancels the choice */
             if (input->pressed & B_BUTTON)
             {
-                play_sound(SE_DIALOG_CHOOSE, -1);
+                play_sound(SE_MENU_CONFIRM, -1);
                 sprite_turn_off(cursor);
                 state = DIALOG_PRINTING;
                 return DIALOG_CANCEL;

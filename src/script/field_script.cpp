@@ -120,11 +120,11 @@ struct ObjPlaySpriteCmd
 
 #define PATH_KEEP_Z 0x8000
 
-EnemyState gFieldBehaviours[] = {
-#include "data/script/field_script/gFieldBehaviours.inc"
+EnemyState gFieldBehaviors[] = {
+#include "data/script/field_script/gFieldBehaviors.inc"
 };
 
-#define FIELD_BEHAVIOUR_COUNT 0x34
+#define FIELD_BEHAVIOR_COUNT 0x34
 
 /* FieldObj::start_swing_move: how the last argument but one is meant; the scripts count from here */
 #define MOTION_BY_SPEED 3
@@ -174,32 +174,32 @@ enum TurnObject
     TURN_ANYWHERE
 };
 
-enum BehaviourValue
+enum BehaviorValue
 {
-    BEHAVIOUR_PATH_COUNT,
-    BEHAVIOUR_ARC_POS,
-    BEHAVIOUR_ARC_STEP,
-    BEHAVIOUR_EDGE_MARGIN,
-    BEHAVIOUR_WAIT_STATE,
-    BEHAVIOUR_PATH_MODE,
-    BEHAVIOUR_PATH_RANDOM,
-    BEHAVIOUR_LINK
+    BEHAVIOR_PATH_COUNT,
+    BEHAVIOR_ARC_POS,
+    BEHAVIOR_ARC_STEP,
+    BEHAVIOR_EDGE_MARGIN,
+    BEHAVIOR_WAIT_STATE,
+    BEHAVIOR_PATH_MODE,
+    BEHAVIOR_PATH_RANDOM,
+    BEHAVIOR_LINK
 };
 
-enum BehaviourValues
+enum BehaviorValues
 {
-    BEHAVIOUR_ANIM_SPEEDS,
-    BEHAVIOUR_SPEEDS,
-    BEHAVIOUR_WAITS,
-    BEHAVIOUR_HOPS_IN_CELLS,
-    BEHAVIOUR_HOP_HEIGHTS,
-    BEHAVIOUR_JUMP_SPEEDS,
-    BEHAVIOUR_JUMP_GRAVITIES,
-    BEHAVIOUR_ORBIT_RADII,
-    BEHAVIOUR_ORBIT_TIMES,
+    BEHAVIOR_ANIM_SPEEDS,
+    BEHAVIOR_SPEEDS,
+    BEHAVIOR_WAITS,
+    BEHAVIOR_HOPS_IN_CELLS,
+    BEHAVIOR_HOP_HEIGHTS,
+    BEHAVIOR_JUMP_SPEEDS,
+    BEHAVIOR_JUMP_GRAVITIES,
+    BEHAVIOR_ORBIT_RADII,
+    BEHAVIOR_ORBIT_TIMES,
 
-    BEHAVIOUR_RAW_ANIM_SPEEDS, /* as they are, without fractions */
-    BEHAVIOUR_RAW_SPEEDS
+    BEHAVIOR_RAW_ANIM_SPEEDS, /* as they are, without fractions */
+    BEHAVIOR_RAW_SPEEDS
 };
 
 #define ALL_AREAS 0x3FF /* cmd_set_enemy_defeated */
@@ -282,7 +282,7 @@ enum PairControl
     PAIR_START_SURF,
     PAIR_END_SURF,
     PAIR_SURF_INTO_WHIRLPOOL,
-    PAIR_HAMMER_COLOUR,
+    PAIR_HAMMER_COLOR,
     PAIR_END_TOOL,
     PAIR_STOP_SURF
 };
@@ -335,7 +335,7 @@ enum PaletteAnimControl
 #define NO_LEADER 0xFF /* ScriptTask::cmd_set_leader: the player loses control */
 #define SAME_ANIM 0xFF
 
-/* One frame of the room's objects: first the script of each, then what moves it: its script, its behaviour
+/* One frame of the room's objects: first the script of each, then what moves it: its script, its behavior
  * or the camera the script waits for. */
 void ScriptTask::update_objects()
 {
@@ -396,7 +396,7 @@ void ScriptTask::update_objects()
         else if ((thread->flags & (FIELD_SCRIPT_BEHAVE | SCRIPT_SUSPENDED | SCRIPT_PAUSED)) ==
                  FIELD_SCRIPT_BEHAVE)
         {
-            /* its own behaviour; an enemy whose first part is gone goes on as long as its body is there */
+            /* its own behavior; an enemy whose first part is gone goes on as long as its body is there */
             Enemy *actor = (Enemy *)*entry;
 
             if (actor->active &&
@@ -820,8 +820,8 @@ s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
     case CMD_FADE_PALETTES:
         return cmd_fade_palettes(thread, args);
 
-    case CMD_FADE_PALETTES_TO_COLOUR:
-        return cmd_fade_palettes_to_colour(thread, args);
+    case CMD_FADE_PALETTES_TO_COLOR:
+        return cmd_fade_palettes_to_color(thread, args);
 
     case CMD_WAIT_FADE:
         return cmd_wait_fade(thread);
@@ -1072,7 +1072,7 @@ s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
     case FIELD_CMD_CONTROL_TWEENS:
         return cmd_control_tweens(obj, thread, args);
 
-    /* the enemy's wandering, its path and its behaviour */
+    /* the enemy's wandering, its path and its behavior */
     case FIELD_CMD_SET_WANDER_AREA:
         return cmd_set_wander_area(obj, thread, args);
 
@@ -1085,20 +1085,20 @@ s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
     case FIELD_CMD_SET_ORBIT_SECTORS:
         return cmd_set_orbit_sectors((Enemy *)obj, thread, args);
 
-    case FIELD_CMD_SET_BEHAVIOUR_VALUE:
-        return cmd_set_behaviour_value(obj, thread, args);
+    case FIELD_CMD_SET_BEHAVIOR_VALUE:
+        return cmd_set_behavior_value(obj, thread, args);
 
-    case FIELD_CMD_SET_BEHAVIOUR_VALUES:
-        return cmd_set_behaviour_values((Enemy *)obj, thread, args);
+    case FIELD_CMD_SET_BEHAVIOR_VALUES:
+        return cmd_set_behavior_values((Enemy *)obj, thread, args);
 
     case FIELD_CMD_SET_MOVE_POINTS:
         return cmd_set_move_points(obj, thread, args);
 
-    case FIELD_CMD_SET_BEHAVIOUR:
-        return cmd_set_behaviour(obj, thread, args);
+    case FIELD_CMD_SET_BEHAVIOR:
+        return cmd_set_behavior(obj, thread, args);
 
-    case FIELD_CMD_SET_BEHAVIOUR_AND_SENSOR:
-        return cmd_set_behaviour_and_sensor((Enemy *)obj, thread, args);
+    case FIELD_CMD_SET_BEHAVIOR_AND_SENSOR:
+        return cmd_set_behavior_and_sensor((Enemy *)obj, thread, args);
 
     /* the bros are taken to another room, or to a place in cells */
     case FIELD_CMD_CHANGE_ROOM_CELLS:
@@ -2024,7 +2024,7 @@ s8 ScriptTask::cmd_branch_if_entry(ScriptThread *thread, s32 *args)
 }
 
 /* ==========================================================================
- * Swinging, paths and behaviours of objects
+ * Swinging, paths and behaviors of objects
  * ========================================================================== */
 
 /* The object moves on a circle to a point and the thread waits for it. One coordinate stays (enum SwingAxis).
@@ -2220,10 +2220,10 @@ s8 ScriptTask::cmd_set_wander_area(FieldObj *obj, void *unused2, s32 *args)
     FieldObjWander *wander = &obj->ai.params.wander;
     s16 originX;
     s16 scale = (*args & 1) ? 16 : 1;
-    s16 centre = (*args & 1) ? 8 : 0;
-    s16 originY = ((*args & 2) ? obj->posY / ONE_PIXEL : 0) + centre;
+    s16 center = (*args & 1) ? 8 : 0;
+    s16 originY = ((*args & 2) ? obj->posY / ONE_PIXEL : 0) + center;
 
-    originX = centre + ((*args++ & 2) ? obj->posX / ONE_PIXEL : 0);
+    originX = center + ((*args++ & 2) ? obj->posX / ONE_PIXEL : 0);
     wander->areaLeft = originX + scale * *args++;
     wander->areaTop = originY + scale * *args++;
     wander->areaRight = originX + scale * *args++;
@@ -2312,9 +2312,9 @@ s8 ScriptTask::cmd_set_orbit_sectors(Enemy *obj, ScriptThread *thread, s32 *args
     return 1;
 }
 
-/* Sets one value (args[1]: enum BehaviourValue) of what the object, or the body of the enemy (args[0] != 0),
+/* Sets one value (args[1]: enum BehaviorValue) of what the object, or the body of the enemy (args[0] != 0),
  * does on its own. */
-s8 ScriptTask::cmd_set_behaviour_value(FieldObj *obj, void *unused2, s32 *args)
+s8 ScriptTask::cmd_set_behavior_value(FieldObj *obj, void *unused2, s32 *args)
 {
     /* the body of the enemy is used instead of the object */
     if (*args++ != 0)
@@ -2322,28 +2322,28 @@ s8 ScriptTask::cmd_set_behaviour_value(FieldObj *obj, void *unused2, s32 *args)
 
     switch (*args++)
     {
-    case BEHAVIOUR_PATH_COUNT:
+    case BEHAVIOR_PATH_COUNT:
         obj->ai.params.path.count = *args;
         break;
-    case BEHAVIOUR_ARC_POS:
+    case BEHAVIOR_ARC_POS:
         obj->arcPos = *args;
         break;
-    case BEHAVIOUR_ARC_STEP:
+    case BEHAVIOR_ARC_STEP:
         obj->arcStep = *args;
         break;
-    case BEHAVIOUR_EDGE_MARGIN:
+    case BEHAVIOR_EDGE_MARGIN:
         obj->ai.params.wander.edgeMargin = *args;
         break;
-    case BEHAVIOUR_WAIT_STATE:
+    case BEHAVIOR_WAIT_STATE:
         obj->ai.params.wander.waitState = *args;
         break;
-    case BEHAVIOUR_PATH_MODE:
+    case BEHAVIOR_PATH_MODE:
         obj->ai.params.path.mode = *args;
         break;
-    case BEHAVIOUR_PATH_RANDOM:
+    case BEHAVIOR_PATH_RANDOM:
         obj->ai.params.path.random = *args;
         break;
-    case BEHAVIOUR_LINK:
+    case BEHAVIOR_LINK:
         obj->ai.params.wander.linkIndex = *args;
         break;
     }
@@ -2351,9 +2351,9 @@ s8 ScriptTask::cmd_set_behaviour_value(FieldObj *obj, void *unused2, s32 *args)
     return 1;
 }
 
-/* Sets four values (args[1]: enum BehaviourValues) the object, or the body of the enemy (args[0] != 0), picks
+/* Sets four values (args[1]: enum BehaviorValues) the object, or the body of the enemy (args[0] != 0), picks
  * from at random. */
-s8 ScriptTask::cmd_set_behaviour_values(Enemy *obj, void *unused2, s32 *args)
+s8 ScriptTask::cmd_set_behavior_values(Enemy *obj, void *unused2, s32 *args)
 {
     FieldObj *target = *args++ != 0 ? obj->body : obj;
     FieldObjWander *wander = &target->ai.params.wander;
@@ -2362,7 +2362,7 @@ s8 ScriptTask::cmd_set_behaviour_values(Enemy *obj, void *unused2, s32 *args)
     /* which values: speeds, waits, hops, jumps, orbit radii and times, or raw values */
     switch (*args++)
     {
-    case BEHAVIOUR_ANIM_SPEEDS:
+    case BEHAVIOR_ANIM_SPEEDS:
         /* an animation speed: a fraction with its flag, else the number times 16 */
         if (*args & ARG_FRACTION)
             wander->animSpeed[0] = *args & ARG_FRACTION_MASK;
@@ -2390,7 +2390,7 @@ s8 ScriptTask::cmd_set_behaviour_values(Enemy *obj, void *unused2, s32 *args)
 
         break;
 
-    case BEHAVIOUR_SPEEDS:
+    case BEHAVIOR_SPEEDS:
         /* a walk speed: a fraction with its flag, else the number times 256 */
         if (*args & ARG_FRACTION)
             wander->speed[0] = (*args & ARG_FRACTION_MASK) << 4;
@@ -2418,14 +2418,14 @@ s8 ScriptTask::cmd_set_behaviour_values(Enemy *obj, void *unused2, s32 *args)
 
         break;
 
-    case BEHAVIOUR_WAITS:
+    case BEHAVIOR_WAITS:
         wander->wait[0] = *args++;
         wander->wait[1] = *args++;
         wander->wait[2] = *args++;
         wander->wait[3] = *args;
         break;
 
-    case BEHAVIOUR_HOPS_IN_CELLS:
+    case BEHAVIOR_HOPS_IN_CELLS:
         args[0] <<= 4;
         args[1] <<= 4;
         args[2] <<= 4;
@@ -2433,35 +2433,35 @@ s8 ScriptTask::cmd_set_behaviour_values(Enemy *obj, void *unused2, s32 *args)
 
         /* fall through */
 
-    case BEHAVIOUR_HOP_HEIGHTS:
+    case BEHAVIOR_HOP_HEIGHTS:
         wander->hopHeight[0] = *args++;
         wander->hopHeight[1] = *args++;
         wander->hopHeight[2] = *args++;
         wander->hopHeight[3] = *args;
         break;
 
-    case BEHAVIOUR_JUMP_SPEEDS:
+    case BEHAVIOR_JUMP_SPEEDS:
         wander->jumpSpeed[0] = *args++;
         wander->jumpSpeed[1] = *args++;
         wander->jumpSpeed[2] = *args++;
         wander->jumpSpeed[3] = *args;
         break;
 
-    case BEHAVIOUR_JUMP_GRAVITIES:
+    case BEHAVIOR_JUMP_GRAVITIES:
         wander->jumpGravity[0] = *args++;
         wander->jumpGravity[1] = *args++;
         wander->jumpGravity[2] = *args++;
         wander->jumpGravity[3] = *args;
         break;
 
-    case BEHAVIOUR_ORBIT_RADII:
+    case BEHAVIOR_ORBIT_RADII:
         orbit->radii[0] = *args++;
         orbit->radii[1] = *args++;
         orbit->radii[2] = *args++;
         orbit->radii[3] = *args;
         break;
 
-    case BEHAVIOUR_ORBIT_TIMES:
+    case BEHAVIOR_ORBIT_TIMES:
         orbit->holdTimes[0] = *args++;
         orbit->holdTimes[1] = *args++;
         orbit->holdTimes[2] = *args++;
@@ -2469,14 +2469,14 @@ s8 ScriptTask::cmd_set_behaviour_values(Enemy *obj, void *unused2, s32 *args)
         break;
 
     /* the raw values are stored as they are, without the conversions above */
-    case BEHAVIOUR_RAW_ANIM_SPEEDS:
+    case BEHAVIOR_RAW_ANIM_SPEEDS:
         wander->animSpeed[0] = *args++;
         wander->animSpeed[1] = *args++;
         wander->animSpeed[2] = *args++;
         wander->animSpeed[3] = *args;
         break;
 
-    case BEHAVIOUR_RAW_SPEEDS:
+    case BEHAVIOR_RAW_SPEEDS:
         wander->speed[0] = *args++;
         wander->speed[1] = *args++;
         wander->speed[2] = *args++;
@@ -2487,12 +2487,12 @@ s8 ScriptTask::cmd_set_behaviour_values(Enemy *obj, void *unused2, s32 *args)
     return 1;
 }
 
-/* Starts one of the behaviours or ends the present one */
-static void set_behaviour(s32 *args, FieldObjAi *ai)
+/* Starts one of the behaviors or ends the present one */
+static void set_behavior(s32 *args, FieldObjAi *ai)
 {
-    if (args[0] < FIELD_BEHAVIOUR_COUNT)
+    if (args[0] < FIELD_BEHAVIOR_COUNT)
     {
-        ai->state = gFieldBehaviours[args[0]];
+        ai->state = gFieldBehaviors[args[0]];
         ai->thread.flags |= FIELD_SCRIPT_BEHAVE;
         ai->busy = 0;
         ai->ready = 0;
@@ -2503,7 +2503,7 @@ static void set_behaviour(s32 *args, FieldObjAi *ai)
     }
 }
 
-s8 ScriptTask::cmd_set_behaviour(FieldObj *obj, void *unused2, s32 *args)
+s8 ScriptTask::cmd_set_behavior(FieldObj *obj, void *unused2, s32 *args)
 {
     FieldObjAi *ai = &obj->ai;
 
@@ -2519,13 +2519,13 @@ s8 ScriptTask::cmd_set_behaviour(FieldObj *obj, void *unused2, s32 *args)
         break;
     }
 
-    set_behaviour(args, ai);
+    set_behavior(args, ai);
     return 1;
 }
 
-/* ScriptTask::cmd_set_behaviour with its parameters in args[1] and the area the enemy watches in args[2],
+/* ScriptTask::cmd_set_behavior with its parameters in args[1] and the area the enemy watches in args[2],
  * also for its body. */
-s8 ScriptTask::cmd_set_behaviour_and_sensor(Enemy *obj, void *unused2, s32 *args)
+s8 ScriptTask::cmd_set_behavior_and_sensor(Enemy *obj, void *unused2, s32 *args)
 {
     FieldObjAi *ai = &obj->ai;
 
@@ -2541,7 +2541,7 @@ s8 ScriptTask::cmd_set_behaviour_and_sensor(Enemy *obj, void *unused2, s32 *args
         break;
     }
 
-    set_behaviour(args, ai);
+    set_behavior(args, ai);
     args++;
     ai->tables[AI_PARAMS] = (void *)*args++;
     ai->tables[AI_SENSOR] = (void *)*args;
@@ -3977,7 +3977,7 @@ s8 ScriptTask::cmd_move_to_entry(FieldObj *obj, ScriptThread *thread, s32 *args)
 }
 
 /* Script command: puts the object at a point . The camera goes along if it follows the object. args: inTiles
- * (nonzero: x/y/z are in 16-pixel tiles; low 4 bits clear: on the tile's centre), x, y, z, unused, warp
+ * (nonzero: x/y/z are in 16-pixel tiles; low 4 bits clear: on the tile's center), x, y, z, unused, warp
  * (FieldObj::place's copy flag: the position becomes the object's base too), relative (add to the object's
  * position instead of setting it) */
 s8 ScriptTask::cmd_place_at_point(FieldObj *obj, void *unused2, s32 *args)
@@ -4393,7 +4393,7 @@ s8 ScriptTask::cmd_start_map_palette_anim(void *unused, s32 *args)
     return 1;
 }
 
-/* Script command: stops palette animation args[0] of the map; with args[4] the palette gets its old colours
+/* Script command: stops palette animation args[0] of the map; with args[4] the palette gets its old colors
  * back. */
 s8 ScriptTask::cmd_stop_map_palette_anim(void *unused, s32 *args)
 {
@@ -4429,7 +4429,7 @@ s8 ScriptTask::cmd_set_map_change_flag(void *unused1, s32 *args)
     return 1;
 }
 
-/* Script command: bit 0 of the argument says whether the camera is centred; with bit 1 nothing changes. */
+/* Script command: bit 0 of the argument says whether the camera is centered; with bit 1 nothing changes. */
 s8 ScriptTask::cmd_set_camera_centered(void *unused, s32 *args)
 {
     if (((*args >> 1) & 1) == 0)
@@ -4448,29 +4448,29 @@ s8 ScriptTask::cmd_set_camera_centered(void *unused, s32 *args)
 s8 ScriptTask::cmd_fade_screen(void *unused, s32 *args)
 {
     u16 mode = 0;
-    u16 colour;
+    u16 color;
     s32 x, y;
 
     switch (*args++)
     {
     case SCREEN_FROM_BLACK:
         mode = FADE_IN;
-        colour = RGB_BLACK;
+        color = RGB_BLACK;
         break;
 
     case SCREEN_TO_BLACK:
         mode = FADE_OUT;
-        colour = RGB_BLACK;
+        color = RGB_BLACK;
         break;
 
     case SCREEN_FROM_WHITE:
         mode = FADE_IN;
-        colour = FADE_WHITE;
+        color = FADE_WHITE;
         break;
 
     case SCREEN_TO_WHITE:
         mode = FADE_OUT;
-        colour = FADE_WHITE;
+        color = FADE_WHITE;
         break;
 
     /* a circle that closes: mode 1, then the same start as an opening circle */
@@ -4478,7 +4478,7 @@ s8 ScriptTask::cmd_fade_screen(void *unused, s32 *args)
         mode = 1;
 
     case SCREEN_CIRCLE_OPENS:
-        /* the circle is centred on the front bro */
+        /* the circle is centered on the front bro */
         ROOM->entry_screen_pos(ROOM->front->index, &x, &y);
         ROOM->start_circle_wipe(FADE_CIRCLE_OPEN + mode, *args, x, y - 16);
         return 1;
@@ -4489,23 +4489,23 @@ s8 ScriptTask::cmd_fade_screen(void *unused, s32 *args)
     }
 
     /* the fade is started on all palettes */
-    ROOM->start_fade(mode, *args, colour, ALL_PALETTES, ALL_PALETTES);
+    ROOM->start_fade(mode, *args, color, ALL_PALETTES, ALL_PALETTES);
     return 1;
 }
 
-/* Script command: like ScriptTask::cmd_fade_palettes_to_colour with black, or white with bit 1 of the flags. */
+/* Script command: like ScriptTask::cmd_fade_palettes_to_color with black, or white with bit 1 of the flags. */
 s8 ScriptTask::cmd_fade_palettes(void *unused, s32 *args)
 {
     u32 flags = args[0];
-    u16 colour = flags & 2 ? RGB_WHITE : RGB_BLACK;
+    u16 color = flags & 2 ? RGB_WHITE : RGB_BLACK;
 
-    ROOM->start_fade(flags & 1 ? FADE_OUT : FADE_IN, args[1], colour, args[2], args[3]);
+    ROOM->start_fade(flags & 1 ? FADE_OUT : FADE_IN, args[1], color, args[2], args[3]);
     return 1;
 }
 
-/* Script command: fades the palettes of two masks (args[5], args[6]) to or from a colour of red, green
+/* Script command: fades the palettes of two masks (args[5], args[6]) to or from a color of red, green
  * and blue parts in args[1] frames. */
-s8 ScriptTask::cmd_fade_palettes_to_colour(void *unused, s32 *args)
+s8 ScriptTask::cmd_fade_palettes_to_color(void *unused, s32 *args)
 {
     ROOM->start_fade(args[0] != 0 ? FADE_OUT : FADE_IN, args[1], RGB(args[2], args[3], args[4]), args[5],
                      args[6]);
@@ -4690,7 +4690,7 @@ s8 ScriptTask::cmd_control_pair(void *unused, s32 *args)
     case PAIR_SURF_INTO_WHIRLPOOL:
         ROOM->bros_surf_into_whirlpool(1);
         break;
-    case PAIR_HAMMER_COLOUR:
+    case PAIR_HAMMER_COLOR:
         ROOM->set_hammer_color();
         break;
     case PAIR_END_TOOL:
@@ -4965,7 +4965,7 @@ void FieldScript::run()
  * Text windows and starting the scripts of a room
  * ========================================================================== */
 
-/* Shows text in a window that is centred on the screen at height y and as wide as the text, or as `width`
+/* Shows text in a window that is centered on the screen at height y and as wide as the text, or as `width`
  * tiles. */
 void FieldScript::show_window(u16 y, u8 *text, u16 width)
 {
@@ -5088,7 +5088,7 @@ void FieldScript::start_object_event(u8 index, ScriptAddr pc, u8 dir, u8 contact
     }
     else
     {
-        /* the object turns towards the bro when its bit is set */
+        /* the object turns toward the bro when its bit is set */
         if (obj->turnsToBro & turns)
             obj->set_dir(dir);
 
