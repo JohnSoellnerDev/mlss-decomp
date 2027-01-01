@@ -306,7 +306,7 @@ u8 FieldMap::aim_camera(s16 x, s16 y)
 /* One frame of the map: loads it step by step (phase), then scrolls it and runs its animations. */
 void FieldMap::run()
 {
-    const u8 *tiles = (const u8 *)gMapTilesets;
+    const void *tiles = gMapTilesets;
     const u32 *offsets = gMapTilesets;
     u8 tileset = gAreaLayerCfg.tileset;
 

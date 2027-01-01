@@ -72,7 +72,7 @@ MenuMap::MenuMap(u8 prio, const char *tag, u16 selector, u16 x, u16 y, void *men
 /* One frame of the map: loads it step by step (phase), then runs its tile animations. */
 void MenuMap::run()
 {
-    const u8 *tiles = (const u8 *)gMapTilesets;
+    const void *tiles = gMapTilesets;
     const u32 *offsets = gMapTilesets;
     u8 tileset = gAreaLayerCfg.tileset;
 
@@ -180,7 +180,7 @@ void MenuMap::run()
  * stays. */
 void MenuMap::load_palettes()
 {
-    const u8 *set;
+    const void *set;
     const u32 *offsets;
     const u8 *palettes;
     u16 pal;
@@ -188,12 +188,12 @@ void MenuMap::load_palettes()
 
     if (gSys.gbPlayer == 1)
     {
-        set = (const u8 *)gMapPalettesGbp;
+        set = gMapPalettesGbp;
         offsets = gMapPalettesGbp;
     }
     else
     {
-        set = (const u8 *)gMapPalettes;
+        set = gMapPalettes;
         offsets = gMapPalettes;
     }
 
@@ -221,7 +221,7 @@ void MenuMap::load_palettes()
 /* Loads the layouts of the map's layers. */
 void MenuMap::load_layouts()
 {
-    const u8 *layouts = (const u8 *)gMapLayouts;
+    const void *layouts = gMapLayouts;
     u16 row;
     u16 layer;
 
@@ -561,16 +561,16 @@ void MenuMap::draw()
 /* Loads the metatiles of the map. */
 void MenuMap::load_metatiles(u32 unused)
 {
-    const u8 *sets = (const u8 *)gMapMetatileSets;
+    const void *sets = gMapMetatileSets;
     const u32 *offsets = gMapMetatileSets;
     u8 pair = gAreaLayerCfg.metatileSet;
-    const u16 *src = (const void *)(sets + offsets[gMapMetatilePairs[pair].low]);
+    const u16 *src = sets + offsets[gMapMetatilePairs[pair].low];
     u16 i;
 
     for (i = 0; i < METATILE_SET_SIZE; i++)
         metatiles[0][i] = src[i];
 
-    src = (const void *)(sets + offsets[gMapMetatilePairs[pair].high]);
+    src = sets + offsets[gMapMetatilePairs[pair].high];
     for (i = 0; i < METATILE_SET_SIZE; i++)
         metatiles[0][METATILE_SET_SIZE + i] = src[i];
 }

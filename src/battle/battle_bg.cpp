@@ -222,7 +222,7 @@ void BattleBackground::write_scroll()
 /* Loads the layers and palettes of the background and draws them. */
 void BattleBackground::draw()
 {
-    const u8 *palettes;
+    const void *palettes;
     const u32 *offsets;
 
     write_scroll();
@@ -233,12 +233,12 @@ void BattleBackground::draw()
 
     if (gSys.gbPlayer == 1)
     {
-        palettes = (const u8 *)gBattleBgPalettesGbp;
+        palettes = gBattleBgPalettesGbp;
         offsets = gBattleBgPalettesGbp;
     }
     else
     {
-        palettes = (const u8 *)gBattleBgPalettes;
+        palettes = gBattleBgPalettes;
         offsets = gBattleBgPalettes;
     }
 
@@ -250,7 +250,7 @@ void BattleBackground::draw()
 /* Loads the layouts of the two layers, 32 x 16 metatiles each. A layer without one is empty. */
 void BattleBackground::load_layouts()
 {
-    const u8 *layouts = (const u8 *)gBattleBgLayouts;
+    const void *layouts = gBattleBgLayouts;
     u8 set = gBattleBgs[selector].layouts;
     u16 layer;
     u16 row;
@@ -348,9 +348,9 @@ void BattleBackground::move(s16 x, s16 y)
 /* Loads the metatiles of the background. */
 void BattleBackground::load_metatiles()
 {
-    const u8 *sets = (const u8 *)gBattleBgMetatileSets;
+    const void *sets = gBattleBgMetatileSets;
     u8 pair = gBattleBgs[selector].metatiles;
-    const u16 *src = (const void *)(sets + gBattleBgMetatileSets[gBattleBgMetatilePairs[pair][0]]);
+    const u16 *src = sets + gBattleBgMetatileSets[gBattleBgMetatilePairs[pair][0]];
     u16 i;
 
     for (i = 0; i < METATILE_SET_SIZE / 2; i++)

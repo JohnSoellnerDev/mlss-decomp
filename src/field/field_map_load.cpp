@@ -151,7 +151,7 @@ void FieldMap::place_layers()
 /* Loads the layouts of the map's layers. */
 void FieldMap::load_layouts()
 {
-    const u8 *layouts = (const u8 *)gMapLayouts;
+    const void *layouts = gMapLayouts;
     u16 layer;
 
     for (layer = 0; layer <= MAP_MAIN; layer++)
@@ -310,26 +310,26 @@ void FieldMap::draw_layers()
 /* Loads the metatiles of the map and those for its changes. mode is not used. */
 void FieldMap::load_metatiles(u32 mode)
 {
-    const u8 *sets = (const u8 *)gMapMetatileSets;
+    const void *sets = gMapMetatileSets;
     const u32 *offsets = gMapMetatileSets;
     u8 pair = gAreaLayerCfg.metatileSet;
-    const u16 *src = (const void *)(sets + offsets[gMapMetatilePairs[pair].low]);
+    const u16 *src = sets + offsets[gMapMetatilePairs[pair].low];
     u16 i;
     u8 variant;
 
     for (i = 0; i < METATILE_SET_SIZE; i++)
         metatiles[0][i] = src[i];
 
-    src = (const void *)(sets + offsets[gMapMetatilePairs[pair].high]);
+    src = sets + offsets[gMapMetatilePairs[pair].high];
     for (i = 0; i < METATILE_SET_SIZE; i++)
         metatiles[0][METATILE_SET_SIZE + i] = src[i];
 
     variant = gAreaLayerCfg.changeSet;
     if (variant != 0)
     {
-        const u8 *changeSets = (const u8 *)gMapChangeMetatileSets;
+        const void *changeSets = gMapChangeMetatileSets;
 
-        src = (const void *)(changeSets + gMapChangeMetatileSets[gMapChanges[variant].set]);
+        src = changeSets + gMapChangeMetatileSets[gMapChanges[variant].set];
         for (i = 0; i < METATILE_SET_SIZE / 2; i++)
             metatiles[0][2 * METATILE_SET_SIZE + i] = src[i];
     }
@@ -849,7 +849,7 @@ MapPicture::MapPicture(u8 prio, const char *tag, u16 areaIndex, u16 palette) : T
 /* One frame of loading the picture: it is complete when phase is 0. */
 void MapPicture::run()
 {
-    const u8 *tiles = (const u8 *)gMapTilesets;
+    const void *tiles = gMapTilesets;
     const u32 *offsets = gMapTilesets;
     u32 tileset = gCurAreaEntry.tileset;
     u32 state;
@@ -993,7 +993,7 @@ void MapPicture::draw_metatile(u16 layer, s16 col, s16 row, u16 tile)
 /* Loads the layouts of the map's layers. */
 void MapPicture::load_layouts()
 {
-    const u8 *layouts = (const u8 *)gMapLayouts;
+    const void *layouts = gMapLayouts;
     u16 layer;
 
     for (layer = 0; layer <= MAP_MAIN; layer++)
@@ -1158,17 +1158,17 @@ void FieldMap::load_layers()
 /* Loads the palettes of the area. Palette 15 belongs to the text. */
 void FieldMap::load_palettes()
 {
-    const u8 *palettes;
+    const void *palettes;
     const u32 *offsets;
 
     if (gSys.gbPlayer == 1)
     {
-        palettes = (const u8 *)gMapPalettesGbp;
+        palettes = gMapPalettesGbp;
         offsets = gMapPalettesGbp;
     }
     else
     {
-        palettes = (const u8 *)gMapPalettes;
+        palettes = gMapPalettes;
         offsets = gMapPalettes;
     }
 
@@ -1254,17 +1254,17 @@ void MapPicture::draw()
 /* Loads the map's palettes into the picture's buffer. */
 void MapPicture::load_palettes()
 {
-    const u8 *palettes;
+    const void *palettes;
     const u32 *offsets;
 
     if (gSys.gbPlayer == 1)
     {
-        palettes = (const u8 *)gMapPalettesGbp;
+        palettes = gMapPalettesGbp;
         offsets = gMapPalettesGbp;
     }
     else
     {
-        palettes = (const u8 *)gMapPalettes;
+        palettes = gMapPalettes;
         offsets = gMapPalettes;
     }
 
@@ -1274,16 +1274,16 @@ void MapPicture::load_palettes()
 /* Loads the metatiles of the map. */
 void MapPicture::load_metatiles(u32 unused)
 {
-    const u8 *sets = (const u8 *)gMapMetatileSets;
+    const void *sets = gMapMetatileSets;
     const u32 *offsets = gMapMetatileSets;
     u8 pair = gCurAreaEntry.metatileSet;
-    const u16 *src = (const void *)(sets + offsets[gMapMetatilePairs[pair].low]);
+    const u16 *src = sets + offsets[gMapMetatilePairs[pair].low];
     u16 i;
 
     for (i = 0; i < METATILE_SET_SIZE; i++)
         metatiles[0][i] = src[i];
 
-    src = (const void *)(sets + offsets[gMapMetatilePairs[pair].high]);
+    src = sets + offsets[gMapMetatilePairs[pair].high];
     for (i = 0; i < METATILE_SET_SIZE; i++)
         metatiles[0][METATILE_SET_SIZE + i] = src[i];
 }
