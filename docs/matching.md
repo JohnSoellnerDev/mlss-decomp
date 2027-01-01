@@ -70,9 +70,9 @@ macros all of them do. Without:
 | `HERO_WALK` | 132 | 80 | 80 |
 | `HERO_STAND_STILL` | 29 | 28 | 27 |
 | `MODEL_BEGIN` | 308 | 308 | 195 |
-| `MODEL_SCALE` | 150 | 150 | 85 |
-| `MODEL_ROTATE` | 294 | 159 | 73 |
-| `MODEL_PLACE` | 296 | 296 | 296 |
+| `MODEL_SCALE` | 154 | 154 | 85 |
+| `MODEL_ROTATE` | 298 | 159 | 77 |
+| `MODEL_PLACE` | 300 | 300 | 300 |
 | `MODEL_DRAW_POINT` | 308 | 308 | 198 |
 | `MODEL_END` | 308 | 308 | 308 |
 | `DIV` | 639 | 281 | 210 |
@@ -271,15 +271,12 @@ Everything else that was a macro here at first is written out. Where many places
 - `bl _call_via_rN` is a call through a function pointer, `__divsi3`, `__modsi3` and the like are `/` and `%`, `__muldf3` and friends
   `double` arithmetic, `__muldi3` and `__lshrdi3` `long long`.
 
-## Still open
+## When a function resists
 
-Five functions match, but surely did not look like this in the source:
-
-- `bro_attack_hit` (`src/battle/damage.cpp`): `tmpl` is used a second time for the address of `victim->stache`, and a
-  `do { … } while (0)` stands around two plain assignments. Without the first the address gets another register, without the second
-  `target` and `tmpl` change places. The ROM keeps the address in a register that only a variable with a long life gets. Of
-  the variables of this function only `tmpl` fits; member functions, inline functions and other orders do not do it.
-- `fx_small_flame_ball10_tumble`, `fx_flame_ball8_tumble`, `fx_flame_ball8_tumble_large` and `fx_small_star_ball8_tumble`
-  (`src/effect/fx_enemies.cpp`): one of the scalings, the last rotation and the placing go through two variables, `t` and `u`, where
-  the other 304 effects have the macros. With any of the three macros the registers differ. The scale and a product of one
-  rotation have to be the same variable, the scaled x and a coordinate of the owner another one.
+- **Ask the compiler.** `-da` lets GCC write a dump after every pass. `.lreg` and `.greg` say which register each variable got, which it
+  would have preferred and which others it conflicts with. In a function that differs only in its registers, this shows what
+  the original had: one variable more or less, or the operands of a sum in the other order.
+- **The order of the factors counts.** `a * cos - b * sin` and `cos * a - sin * b` are the same number, but not the same registers.
+  Four effects with three rotations only match when `MODEL_ROTATE` has its factors in the right order, all others with both.
+- **A variable too many.** `bro_attack_hit` keeps the stache with the badge for luck in a second variable, `badgeStache`, until the
+  comparison at its end. Without it two registers change places.

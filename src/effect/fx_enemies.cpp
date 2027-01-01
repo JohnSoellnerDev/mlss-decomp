@@ -4027,35 +4027,12 @@ static void fx_small_flame_ball10_tumble(PointModel *obj)
         z = *data++;
 
         /* the flames spread out as the spin grows */
-        s32 t = spin * 96 + 0x800;
-        s32 u = x * t / 256;
-        x = u;
-        y = y * t / 256;
-        z = z * t / 256;
-
+        MODEL_SCALE(x, y, z, spin * 96 + 0x800);
         MODEL_ROTATE(z, x, spin * 2);
         MODEL_ROTATE(y, z, spin);
-
-        s32 oldX = x;
-        t = oldX * (gCosineTable[(spin / 4) & 0xFF] / 64);
-        x = (t - gSineTable[(spin / 4) & 0xFF] / 64 * y) / 256;
-        y = (y * (gCosineTable[(spin / 4) & 0xFF] / 64) + gSineTable[(spin / 4) & 0xFF] / 64 * oldX) / 256;
+        MODEL_ROTATE(x, y, spin / 4);
         y -= 8 * ONE_PIXEL;
-
-        if (obj->mirrored)
-        {
-            u = obj->x;
-            x = u - x / 256;
-        }
-        else
-        {
-            u = obj->x;
-            x = u + x / 256;
-        }
-
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
+        MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
@@ -4087,35 +4064,12 @@ static void fx_flame_ball8_tumble(PointModel *obj)
         z = *data++;
 
         /* the flames spread out as the spin grows */
-        s32 t = spin * 96 + 0x800;
-        s32 u = x * t / 256;
-        x = u;
-        y = y * t / 256;
-        z = z * t / 256;
-
+        MODEL_SCALE(x, y, z, spin * 96 + 0x800);
         MODEL_ROTATE(z, x, spin * 2);
         MODEL_ROTATE(y, z, spin);
-
-        s32 oldX = x;
-        t = oldX * (gCosineTable[(spin / 4) & 0xFF] / 64);
-        x = (t - gSineTable[(spin / 4) & 0xFF] / 64 * y) / 256;
-        y = (y * (gCosineTable[(spin / 4) & 0xFF] / 64) + gSineTable[(spin / 4) & 0xFF] / 64 * oldX) / 256;
+        MODEL_ROTATE(x, y, spin / 4);
         y -= 8 * ONE_PIXEL;
-
-        if (obj->mirrored)
-        {
-            u = obj->x;
-            x = u - x / 256;
-        }
-        else
-        {
-            u = obj->x;
-            x = u + x / 256;
-        }
-
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
+        MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
@@ -4148,33 +4102,11 @@ static void fx_flame_ball8_tumble_large(PointModel *obj)
         z = *data++;
 
         /* the flames spread out as the spin grows */
-        s32 t = spin * 96 + 0x800;
-        s32 u = x * t / 256;
-        x = u;
-        y = y * t / 256;
-        z = z * t / 256;
-
+        MODEL_SCALE(x, y, z, spin * 96 + 0x800);
         MODEL_ROTATE(z, x, spin * 2);
         MODEL_ROTATE(y, z, spin);
-        s32 oldX = x;
-        t = oldX * (gCosineTable[(spin / 4) & 0xFF] / 64);
-        x = (t - gSineTable[(spin / 4) & 0xFF] / 64 * y) / 256;
-        y = (y * (gCosineTable[(spin / 4) & 0xFF] / 64) + gSineTable[(spin / 4) & 0xFF] / 64 * oldX) / 256;
-
-        if (obj->mirrored)
-        {
-            u = obj->x;
-            x = u - x / 256;
-        }
-        else
-        {
-            u = obj->x;
-            x = u + x / 256;
-        }
-
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
+        MODEL_ROTATE(x, y, spin / 4);
+        MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 
@@ -4209,35 +4141,12 @@ static void fx_small_star_ball8_tumble(PointModel *obj)
         z = *data++;
 
         /* the stars spread out as the spin grows */
-        s32 t = spin * 96 + 0x800;
-        s32 u = x * t / 256;
-        x = u;
-        y = y * t / 256;
-        z = z * t / 256;
-
+        MODEL_SCALE(x, y, z, spin * 96 + 0x800);
         MODEL_ROTATE(z, x, spin * 2);
         MODEL_ROTATE(y, z, spin);
-
-        s32 oldX = x;
-        t = oldX * (gCosineTable[(spin / 4) & 0xFF] / 64);
-        x = (t - gSineTable[(spin / 4) & 0xFF] / 64 * y) / 256;
-        y = (y * (gCosineTable[(spin / 4) & 0xFF] / 64) + gSineTable[(spin / 4) & 0xFF] / 64 * oldX) / 256;
+        MODEL_ROTATE(x, y, spin / 4);
         y -= 12 * ONE_PIXEL;
-
-        if (obj->mirrored)
-        {
-            u = obj->x;
-            x = u - x / 256;
-        }
-        else
-        {
-            u = obj->x;
-            x = u + x / 256;
-        }
-
-        y = obj->y + y / 256;
-        z = obj->z + z / 256;
-        map_point_to_screen(&x, &y, &z, 0);
+        MODEL_PLACE(x, y, z, obj);
         MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
     }
 

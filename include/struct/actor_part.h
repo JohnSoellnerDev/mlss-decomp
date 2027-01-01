@@ -140,7 +140,12 @@ struct ActorPart
     u8 gearEffect[3];
     u8 filler12E[0x130 - 0x12E];
 
-    /* as 8.8 fixed point, to weigh it against the stache of the other side */
+    /* as 8.8 fixed point, to weigh them against those of the other side */
+    s32 level_8_8()
+    {
+        return level << 8;
+    }
+
     s32 stache_8_8()
     {
         return stache << 8;

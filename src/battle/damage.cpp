@@ -120,11 +120,8 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
                     {
                         target->timer = 2;
 
-                        do
-                        {
-                            target->dx = ONE_PIXEL;
-                            target->dh = -ONE_PIXEL;
-                        } while (0);
+                        target->dx = ONE_PIXEL;
+                        target->dh = -ONE_PIXEL;
                     }
 
                     code |= 4;
@@ -239,18 +236,18 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
             /* a lucky hit: rolled against a chance from both battlers' levels and Stache */
             roll = rand_below(100, mt19937_next());
             s32 stache = attacker->stache;
-            s32 own;
+            s32 boosted;
 
             if (attacker->gearEffect[WORN_BADGE] == GEAR_EFFECT_LUCKY_HITS)
-                own = stache * 0x133;
+                boosted = stache * 0x133;
             else
-                own = stache << 8;
+                boosted = stache << 8;
 
-            s32 ownLevel = attacker->level << 8;
-            s32 targetLevel = victim->level << 8;
-            tmpl = (void *)&victim->stache; /* only matches with this variable and the loop above */
-            s32 targetStache = *(s16 *)tmpl << 8;
+            s32 ownLevel = attacker->level_8_8();
+            s32 targetLevel = victim->level_8_8();
+            s32 targetStache = victim->stache_8_8();
             s32 ownStache = attacker->stache_8_8();
+            s32 badgeStache = boosted; /* not the same as ownStache with a badge for luck */
 
             /* a battler at the top level cannot get a lucky hit */
             if (targetLevel == LEVEL_MAX * 0x100)
@@ -294,7 +291,7 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
                 }
 
                 /* a lucky badge adds 15 percent, at most 25 */
-                if (own != ownStache)
+                if (badgeStache != ownStache)
                 {
                     luckPct += 15;
                     if (luckPct > 25)

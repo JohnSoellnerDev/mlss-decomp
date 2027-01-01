@@ -135,12 +135,12 @@ enum FxSprite
     z = z * (scale) / 256
 
 /* Turns the model around one axis; `a` and `b` are the coordinates of the other two */
-#define MODEL_ROTATE(a, b, angle)                                                                     \
-    {                                                                                                 \
-        s32 oldA = a;                                                                                 \
-                                                                                                      \
-        a = (oldA * (gCosineTable[(angle) & 0xFF] / 64) - gSineTable[(angle) & 0xFF] / 64 * b) / 256; \
-        b = (b * (gCosineTable[(angle) & 0xFF] / 64) + gSineTable[(angle) & 0xFF] / 64 * oldA) / 256; \
+#define MODEL_ROTATE(a, b, angle)                                                                       \
+    {                                                                                                   \
+        s32 oldA = a;                                                                                   \
+                                                                                                        \
+        a = (oldA * (gCosineTable[(angle) & 0xFF] / 64) - b * (gSineTable[(angle) & 0xFF] / 64)) / 256; \
+        b = (b * (gCosineTable[(angle) & 0xFF] / 64) + oldA * (gSineTable[(angle) & 0xFF] / 64)) / 256; \
     }
 
 /* Moves a point to its owner and from there to the screen. The model is mirrored when the owner faces left. */
