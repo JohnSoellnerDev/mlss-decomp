@@ -90,7 +90,7 @@ static u8 facing_offset(struct FieldObj *enemy, s32 *dx, s32 *dy, s32 stepX, s32
         return 7;
     }
 
-    return (u8)-1;
+    return 0xFF;
 }
 
 struct FieldObj;

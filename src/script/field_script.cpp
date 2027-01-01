@@ -2870,7 +2870,7 @@ s8 ScriptTask::cmd_show_emote(void *unused, s32 *args)
 s8 ScriptTask::cmd_bros_formation(struct ScriptThread *thread, s32 *args)
 {
     struct Room *room = (struct Room *)parent;
-    u32 cmd;
+    s32 cmd;
 
     if (room->phase >= ROOM_BROS_JOIN && room->phase <= ROOM_FILL_WATER)
     {
@@ -2879,16 +2879,13 @@ s8 ScriptTask::cmd_bros_formation(struct ScriptThread *thread, s32 *args)
     }
 
     cmd = args[0];
-    if (cmd > BROS_JOIN_WALKING)
-        return 1;
-
     switch (cmd)
     {
     case 0:
     case 1:
     case 2:
     case 3:
-        ((struct Room *)parent)->bros_part(cmd & 1, ((s32)cmd >> 1) & 1, 0);
+        ((struct Room *)parent)->bros_part(cmd & 1, (cmd >> 1) & 1, 0);
         break;
     case BROS_JOIN_AT_ONCE:
         ((struct Room *)parent)->bros_join(0);
@@ -3126,7 +3123,7 @@ s8 ScriptTask::cmd_set_var_object_property(struct ScriptThread *thread, s32 *arg
     }
 
     case OBJECT_PROP_TOUCHED_INDEX:
-        value = (u8)obj->touchedIndex;
+        value = obj->touchedIndex & 0xFF;
         break;
 
     case OBJECT_PROP_MOVE_SPEED:
@@ -4709,16 +4706,15 @@ s8 ScriptTask::cmd_set_watch_object(void *unused, s32 *args)
 
     if (flags & 2)
     {
-        u8 *count = &((struct Room *)parent)->entryCount;
-        s32 entryId = *args;
-
-        if (entryId >= *count)
+        if (*args >= ((struct Room *)parent)->entryCount)
         {
-            watch->useLeader = (entryId & 1) != 0;
-            entryId = (u8)WATCH_BRO;
+            watch->useLeader = (*args & 1) != 0;
+            box->entry = WATCH_BRO;
         }
-
-        box->entry = entryId;
+        else
+        {
+            box->entry = *args;
+        }
     }
     else
     {

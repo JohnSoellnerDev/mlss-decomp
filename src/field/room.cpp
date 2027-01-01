@@ -3459,30 +3459,25 @@ void Room::place_bros()
 void Room::camera_jump_to_entry(s32 idx, u32 snap)
 {
     struct FieldObj *target;
-    s32 prevX;
-    u16 prevY;
-    u16 newX;
+    s16 prevX;
+    s16 prevY;
     s16 relX;
     s16 relY;
-    s16 dx;
-    s16 dy;
     s32 floorZ;
 
     if (idx >= 0)
     {
-        prevX = (u16)scrollX;
+        prevX = scrollX;
         prevY = scrollY;
         target = entries[idx];
-        relX = target->posX / ONE_PIXEL - prevX;
-        relY = (target->posY - target->posZ - target->zOffset) / ONE_PIXEL - prevY;
+        relX = target->posX / ONE_PIXEL - scrollX;
+        relY = (target->posY - target->posZ - target->zOffset) / ONE_PIXEL - scrollY;
 
         if (relX < followLeft || relX > followRight)
-            scrollX = relX + prevX - SCREEN_WIDTH / 2;
+            scrollX = relX + scrollX - SCREEN_WIDTH / 2;
 
         if (relY < followTop || relY > followBottom)
-        {
             scrollY = relY + scrollY - 96;
-        }
 
         camera_update(-1);
 
@@ -3490,26 +3485,15 @@ void Room::camera_jump_to_entry(s32 idx, u32 snap)
         {
             map->jump_to(scrollX, scrollY);
         }
-        else
+        else if (prevX != scrollX || prevY != scrollY)
         {
-            newX = scrollX;
+            s16 dx = prevX - scrollX;
+            s16 dy = prevY - scrollY;
 
-            if ((s16)prevX != scrollX || (s16)prevY != scrollY)
-            {
-                s32 movedX = (s16)prevX - newX;
-                u16 newY;
-                s32 movedY;
-
-                dx = movedX;
-                newY = scrollY;
-                movedY = (s16)prevY - newY;
-
-                dy = movedY;
-                if (dx >= 32 || dx <= -32 || dy >= 32 || dy <= -32)
-                    map->jump_to(scrollX, scrollY);
-                else
-                    map->aim_camera(scrollX, scrollY);
-            }
+            if (dx >= 32 || dx <= -32 || dy >= 32 || dy <= -32)
+                map->jump_to(scrollX, scrollY);
+            else
+                map->aim_camera(scrollX, scrollY);
         }
 
         focusX = relX;
