@@ -91,12 +91,6 @@ struct PauseMenuTexts
 
 extern struct PauseMenuTexts *gPauseMenuTexts[];
 
-/* The name of the badge stands 6 pixels lower as long as there are no accessories. */
-static s32 status_row_shift(u8 set)
-{
-    return set * 6 - 6;
-}
-
 static void pause_circle_window_vblank(void);
 
 PauseMenuView::PauseMenuView(u8 prio, const char *tag) : Task(prio, tag) {}
@@ -4008,8 +4002,11 @@ void PauseMenu::texts_redraw()
 
             if (gParty->bros[statusBro].gear[WORN_BADGE] != GEAR_NONE)
             {
-                draw_text(list, 15, 16,
-                          18 - status_row_shift(test_flag(gGameVars->roomFlags, NULL, FLAG_ACCESSORIES)),
+                /* 6 pixels lower as long as there are no accessories */
+                s32 up = test_flag(gGameVars->roomFlags, NULL, FLAG_ACCESSORIES) * 6 - 6;
+                u16 y = 18 - up;
+
+                draw_text(list, 15, 16, y,
                           gBadgeTable[gParty->bros[statusBro].gear[WORN_BADGE]].names[gSys.lang][0],
                           TEXT_ON_BOX);
             }
