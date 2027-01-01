@@ -24,12 +24,6 @@
 #include "system/interwork_glue.h"
 #include "system/sound.h"
 
-/* A battler's stache as 8.8 fixed point */
-static s32 stache_8_8(struct ActorPart *p)
-{
-    return p->stache << 8;
-}
-
 static void hit_apply_to_bro(struct Actor *attacker, struct Actor *target, s32 damage, s32 pose, s32 popupX,
                              s32 popupZ, s32 popupKind);
 static s32 bro_attack_damage(struct Actor *obj, struct Actor *target, s32 hit);
@@ -237,7 +231,7 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
             s32 targetLevel = victim->level << 8;
             tmpl = (void *)&victim->stache; /* only matches with this variable and the loop above */
             s32 targetStache = *(s16 *)tmpl << 8;
-            s32 ownStache = stache_8_8(attacker);
+            s32 ownStache = attacker->stache_8_8();
 
             if (targetLevel == LEVEL_MAX * 0x100)
             {

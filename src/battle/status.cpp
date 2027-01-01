@@ -664,7 +664,6 @@ bool status_try_down(struct ActorPart *battler, s32 value)
     s32 chance;
     s32 limit;
     u32 result;
-    s16 *stat;
 
     if (battler->status & STATUS_DOWN)
         return false;
@@ -686,10 +685,8 @@ bool status_try_down(struct ActorPart *battler, s32 value)
             penalty = 30;
         }
 
-        stat = &world->active->stache;
-        divisor = *stat;
-        stat = &battler->stache;
-        rate = (*stat << 8) / divisor;
+        divisor = world->active->stache;
+        rate = battler->stache_8_8() / divisor;
 
         chance = 100 - value;
         chance = (rate * chance) / 256;
