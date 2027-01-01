@@ -279,7 +279,6 @@ bool save_slot_write_at_once(u32 mode, u8 songMask, u8 *songs)
     s32 i;
     s32 writeCount;
     s32 verifyCount;
-    s32 count;
     EepromBlock *block;
     u16 error;
 
@@ -334,8 +333,10 @@ bool save_slot_write_at_once(u32 mode, u8 songMask, u8 *songs)
 
         if (error == 0)
         {
+            s32 count;
+
             for (block = (EepromBlock *)gSaveFile, i = 0, count = verifyCount;
-                 i < (s16)count && (error = eeprom_verify(firstBlock + i, block->data)) == 0; i++)
+                 i < count && (error = eeprom_verify(firstBlock + i, block->data)) == 0; i++)
             {
                 block++;
             }
@@ -363,15 +364,18 @@ bool save_slot_write_at_once(u32 mode, u8 songMask, u8 *songs)
     for (attempt = 0; attempt < SAVE_TRIES; attempt++)
     {
         error = 0;
-        for (block = (EepromBlock *)&gSaveFile->slots[gSaveSlotCtl.bits.slot], i = 0,
-            verifyCount = SAVE_SLOT_BLOCKS;
-             i < blocks && (error = eeprom_write_block_wait(firstBlock + i, block->data)) == 0; i++)
+        block = (EepromBlock *)&gSaveFile->slots[gSaveSlotCtl.bits.slot];
+        verifyCount = SAVE_SLOT_BLOCKS;
+
+        for (i = 0; i < blocks && (error = eeprom_write_block_wait(firstBlock + i, block->data)) == 0; i++)
         {
             block++;
         }
 
         if (error == 0)
         {
+            s32 count;
+
             for (block = (EepromBlock *)&gSaveFile->slots[gSaveSlotCtl.bits.slot], i = 0, count = verifyCount;
                  i < count && (error = eeprom_verify(firstBlock + i, block->data)) == 0; i++)
             {
