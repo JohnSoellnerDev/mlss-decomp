@@ -5,9 +5,9 @@
 
 A script is a list of commands (include/script/script_commands.h has their names) with their arguments:
 
-    gScript0821fca8:
+    gStardustFieldsScript:
         set_var $12, 1
-        branch_if $12, 0, 5, gScript0821fca8_2
+        branch_if $12, 0, 5, gStardustFieldsScript_2
 
 `$12` is variable 12: most arguments can be a number or a variable. A name is the address of another script or a text. In
 the ROM the arguments have as many bits as the tables of the command set say (gScriptArgWidths ...), and what is left of the
