@@ -47,10 +47,14 @@ the ROM.
 - **Getters and setters.** When *every* place that uses a certain value needs the same locals for it, the class had a small
   member function: `target->aim_x()`, `obj->set_peak(40)`. The arguments of the call around it are then worked out first, which the
   locals imitated. Check it both ways: a getter that breaks some of the places was not there (`baseX / ONE_PIXEL` is written out).
-- The same test for a cast that is everywhere: with a member function in place of `(Room *)parent` 25 of the script commands
-  break, and with a second name for it in a union `cmd_menu_own_set_position` does (a store through any pointer could change it
-  then). A union in place of `(s16)obj->targetX` and `obj->targetX >> 16` (the two ends of a path in one `s32`) breaks every file
-  that has them. So all of these were written out.
+- The same test for a cast that is everywhere. `parent` is a `Task *`, and the scripts want the `Room` or the menu it is:
+  `((Room *)parent)->leader`. A local for it does not match in 36 of the 39 functions that use it more than once, because the ROM
+  loads it again each time. A member function that returns it (as a pointer or a reference) breaks 30 functions, and a second name
+  in a union one: a store through any pointer could change it then. A `parent` of the right type would match, but the field stands
+  in `Task`, the base of them all, and a menu script has owners of five classes.
+- The two ends of a path share one `s32`: `(s16)obj->targetX` and `obj->targetX >> 16`. A union breaks every file that has them, and
+  getters the three functions that step along the path. But the line that turns a bro's sprite to the end of his path stands
+  132 times in the ROM, and as `Actor::turn_to_path_end` all of them match.
 - Even an inline function that a file never calls can move registers in it, when its body calls a routine in fast RAM. So the
   header it stands in matters: `parabola_top` belongs to the heroes' moves, not to `Actor`.
 
@@ -59,7 +63,7 @@ the ROM.
 Nintendo's own ones (`CpuFill16`, `DmaCopy32`, `OAM_Y`, `RGB`) are in `include/gba/`. Of the game there are three, in
 `include/system/ram_routines.h`: `DIV`, `MOD` and `MEM_COPY`. They call a routine in the copy of its block in fast RAM:
 
-    ((s32 (*)(s32, s32))((u32)gSqrt + ((u32)iwram_div - (u32)iwram_sqrt)))(num, den)
+    ((s32 (*)(s32, s32))((u32)gSqrt + (iwram_div - math_routines)))(num, den)
 
 The ROM works out this address at each of the 700 calls, and before the arguments. A function, copied or not, gets its arguments
 first. The first routine of a block has no such sum: `gSqrt` and `gMemFill` are pointers to functions, called as such.
@@ -68,10 +72,15 @@ It must have had a few more, for lines that the ROM repeats hundreds of times al
 
 - The steps of the bros' moves begin with `if (obj->side == SIDE_HERO || obj->side == SIDE_ENEMY)`, 870 times, and then set an
   animation, a state or the way home. As member functions all of these places differ: the number of the sprite, a long constant,
-  is loaded before the other arguments of `sprite_set_action`, which happens only where it stands in the call itself.
+  is loaded before the other arguments of `sprite_set_action`, which happens only where it stands in the call itself. They even ask
+  whether Mario is Mario: `if (mario->part->id == PART_ID_MARIO)`.
 - `flee_stumble` rolls its random number twice, once for the test against 0 and once for the division: the same expression
   was put into a macro that uses it twice.
 - The effects turn a point with the same two lines at 290 places. As a function, with pointers or references, they differ.
+- The address of a picture in an archive, `gBattlePictures + ((u32 *)gBattlePictures)[gBattlePictureIds[i]]`: a function matches
+  in three files, but not as an argument of `copy_rect`, where it would be worked out first.
+- The tile routines in fast RAM are called like `DIV`, through `gTileDrawRoutines`.
+- Most likely the owner of a script, `((Room *)parent)`, for the same reasons as above.
 
 Nobody knows the names of these macros or where they began, so the lines are written out here.
 
@@ -107,6 +116,12 @@ Everything else that was a macro here at first is written out, too. Where many p
   rounded up.
 - What is read from a `union` may have been changed by any store, so it is read again after every one. Do not add a union to
   avoid a cast.
+  The exception is a list whose entries the ROM reads again anyway: `Room::entries`, whose first two are `bros`.
+- Memory and data of no certain type are `void *` (what `heap_alloc_block` returns, the cells of a picture, the lists of sprites and
+  palettes). `agbcp` turns them into other pointers without a cast because of `-fpermissive`. The code relies on that only for
+  `void *`: a number that becomes a pointer, or a pointer to something else, has a cast.
+- Routines that are copied into fast RAM are blocks with a start and an end, `math_routines[]` and `math_routines_end[]`: their
+  difference is the size, without a cast.
 - A global that is addressed by its number (`((ObjListHead *)0x0203FFB8)`) may be changed by a store through any pointer, one that
   is addressed by its symbol may not when the pointer is the first parameter. Such a variable has
   the flag `fixed` in `config/symbols.txt`.
