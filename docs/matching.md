@@ -235,7 +235,7 @@ Everything else that was a macro here at first is written out. Where many places
     in front of any loop it knows, so it saw no loop there, only jumps.
   - `place_layer_tile`: the search for the palette is left from each of its unrolled copies straight to the end. With a `break`
     and a test of the counter, or as a function of its own, half of the function comes out differently.
-  - `text_layer_update`: every letter that draws nothing jumps back to the one reading of the next letter. `for (;;)` with
+  - `TextLayer::update`: every letter that draws nothing jumps back to the one reading of the next letter. `for (;;)` with
     `continue` moves that reading.
   - `cmd_change_goods`: one jump into the end of another branch, where the arguments are read again.
 - The order of the functions in the ROM is evidence too (see the files compiled with `-O3`): an unused start value,
