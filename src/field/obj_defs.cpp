@@ -30,6 +30,7 @@ extern u8 *const gRoomBlockTables[];
  * offset in pixels. */
 FieldObj *obj_load_def(u16 objList, u8 index, FieldObj *obj)
 {
+    u8 *header = *(gRoomObjLists + objList);
     const ObjDef *def;
     s32 offsetX;
     s32 offsetY;
@@ -37,9 +38,7 @@ FieldObj *obj_load_def(u16 objList, u8 index, FieldObj *obj)
     u32 enabled;
     u32 number;
 
-    def = (const ObjDef *)(*(gRoomObjLists + objList) -
-                           (((gRoomObjLists[objList])[7] << 8) | (gRoomObjLists[objList])[6])) +
-          index;
+    def = (const ObjDef *)(header - ((header[7] << 8) | header[6])) + index;
     offsetX = def->offsetX & 0x1F;
     s32 x = (def->cellX * 16 + ((def->offsetX & 0x10) ? offsetX | -0x20 : offsetX)) * ONE_PIXEL;
     offsetY = def->offsetY & 0x1F;
@@ -155,7 +154,7 @@ void enemy_body_load_def(u8 index, FieldObj *source, FieldObj *obj)
     obj->defWord1.word = source->defWord1.word;
 
     /* sic: as in the definition of an object, but this one is shorter: it is a byte of a later entry */
-    if ((obj->shadowKind = (((const ObjDef *)def)->flags[2] >> 0) & 7) == SHADOW_NONE)
+    if ((obj->shadowKind = ((const ObjDef *)def)->flags[2] & 7) == SHADOW_NONE)
     {
         obj->shadowKind = SHADOW_SMALL;
         obj->hasShadow = 0;
@@ -207,14 +206,12 @@ u8 room_objs_count(u16 objList, u8 *count)
 /* The enum FieldObjType of entry `index` of a room's list; the first two are the bros. */
 u32 room_objs_type(u16 objList, u8 index)
 {
-    const ObjDef *def;
-
     if (index <= 1)
         return FIELD_OBJ_BRO;
 
-    def = (const ObjDef *)(*(gRoomObjLists + objList) -
-                           (((gRoomObjLists[objList])[7] << 8) | (gRoomObjLists[objList])[6])) +
-          index;
+    u8 *header = *(gRoomObjLists + objList);
+    const ObjDef *def = (const ObjDef *)(header - ((header[7] << 8) | header[6])) + index;
+
     return (def->flags[2] >> 3) & 7;
 }
 
@@ -222,14 +219,12 @@ u32 room_objs_type(u16 objList, u8 index)
  * one. */
 bool enemy_find_body_def(u16 objList, u8 *index, FieldObj *obj)
 {
-    u16 *sprites;
-    const EnemyBodyDef *def;
+    u8 *header = *(gRoomObjLists + objList);
+    u16 *sprites = (u16 *)(header - ((header[3] << 8) | header[2]));
+    const EnemyBodyDef *def = gEnemyBodyDefs;
     u16 sprite;
     u16 bodySprite;
 
-    sprites = (u16 *)(*(gRoomObjLists + objList) -
-                      (((gRoomObjLists[objList])[3] << 8) | (gRoomObjLists[objList])[2]));
-    def = gEnemyBodyDefs;
     sprite = sprites[obj->spriteKindIndex];
     bodySprite = def->sprite[1] << 8 | def->sprite[0];
     for (*index = 0; bodySprite != 0; (*index)++)

@@ -98,6 +98,11 @@ Everything else that was a macro here at first is written out, too. Where many p
 - An `enum` as the result of a function is narrowed like a `bool` when its values fit into a byte.
 - Indexing an array of structs (`&entries[i]`) and `base + i * size` give different code. The same for `p[i]` and `*(p + i)` of
   differently typed pointers: the operands of the addition swap.
+- For an array, `a->wait[i]` and `*(a->wait + i)` differ as well: the second adds the index to the address before the offset of the
+  member. Whoever wrote the objects and enemies of the field used the second form throughout (`*(room->entries + broIndex)`,
+  `*(params->homeSpeed + ai->index)`), the battle and the base functions in `enemy_modes.cpp` have the first.
+- The records of a room's objects and zones are not aligned. They were put together from bytes by hand,
+  `(header[7] << 8) | header[6]`: for a packed `u16` or a bit field the compiler loads the lower byte first.
 - Every struct is aligned to 4 bytes. One that is smaller than a word needs `__attribute__((packed))`, or its `sizeof` is
   rounded up.
 - What is read from a `union` may have been changed by any store, so it is read again after every one. Do not add a union to
