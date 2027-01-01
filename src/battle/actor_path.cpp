@@ -205,11 +205,9 @@ void path_set_jump_speed(struct Actor *obj, u32 speed)
 
     s32 lo = (s16)obj->targetZ * ONE_PIXEL;
     s32 hi = (obj->targetZ >> 16) * ONE_PIXEL;
-    s32 step = obj->arcHeight;
-    u32 clamped = arc_through_peak(&outA, &outB, lo, hi, step * ONE_PIXEL);
+    s32 peak = obj->arcHeight;
 
-    obj->arcHeight = clamped;
-    step = (s16)clamped;
+    peak = obj->arcHeight = arc_through_peak(&outA, &outB, lo, hi, peak * ONE_PIXEL);
 
     s32 toX = obj->targetX >> 16;
     s16 fromX = obj->targetX;
@@ -219,7 +217,7 @@ void path_set_jump_speed(struct Actor *obj, u32 speed)
     s16 fromY = obj->targetY;
     dy = toY - fromY;
 
-    sum = DIV(((outA * (step - (s16)obj->targetZ)) / 64) * outA, outB * (outB / 64));
+    sum = DIV(((outA * (peak - (s16)obj->targetZ)) / 64) * outA, outB * (outB / 64));
     root = gSqrt(dx * dx + dy * dy + sum * sum);
 
     obj->motionStart = root != 0 ? DIV((speed << 6) + root / 2, root) : PATH_END;

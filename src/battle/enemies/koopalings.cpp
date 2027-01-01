@@ -637,7 +637,6 @@ static void wendy_ring_set_curve(struct Actor *obj, u32 speed, s32 peak)
     s32 fromPeak;
     s32 x;
     s32 y;
-    u32 height;
     s32 spanX;
     s32 spanZ;
     s32 spanY;
@@ -645,9 +644,7 @@ static void wendy_ring_set_curve(struct Actor *obj, u32 speed, s32 peak)
 
     x = (s16)obj->targetY * ONE_PIXEL;
     y = (s16)(obj->targetY >> 16) * ONE_PIXEL;
-    height = arc_through_peak(&toPeak, &fromPeak, x, y, peak * ONE_PIXEL);
-    obj->arcHeight = height;
-    peak = (s16)height;
+    peak = obj->arcHeight = arc_through_peak(&toPeak, &fromPeak, x, y, peak * ONE_PIXEL);
 
     /* The way along an axis from one end of the path to the other */
     s32 toX = obj->targetX >> 16;
