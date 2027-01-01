@@ -157,12 +157,6 @@ SaveMenu::~SaveMenu()
     delete drawTask;
 }
 
-/* Byte i of language track n. */
-static const u8 *track_at(u8 **tracks, s32 n, s32 i)
-{
-    return tracks[n] + i;
-}
-
 /* Shows the map of the slot or the bros */
 static void show_bros(struct SaveMenu *menu)
 {
@@ -190,15 +184,15 @@ void SaveMenu::run()
     {
     case SAVE_MENU_INIT:
     {
-        u8 **tracks;
-        u8 **tables;
+        struct SaveMenuTexts *texts;
+        struct SaveMenuTexts *slotTexts;
         u32 **fonts;
         u8 *text;
         s32 code;
         s32 font;
         s32 i;
 
-        tracks = gSaveMenuTexts[gSys.lang];
+        texts = gSaveMenuTexts[gSys.lang];
         saveFile = gSaveFile;
         marioAlone = 0;
         newNameWidth = 0;
@@ -216,11 +210,11 @@ void SaveMenu::run()
 
             if (saveFile->slots[gSaveSlotCtl.bits.slot].index == SAVE_SLOT_BROKEN)
             {
-                tables = gSaveMenuTexts[gSys.lang];
+                slotTexts = gSaveMenuTexts[gSys.lang];
                 slotFlags = SLOT_EMPTY;
                 gMemFill(0, &slot, sizeof(slot));
                 slot.area = NO_AREA;
-                text = tables[SAVE_MENU_TEXT_NO_SAVE];
+                text = slotTexts->text[SAVE_MENU_TEXT_NO_SAVE];
             }
             else
             {
@@ -291,18 +285,26 @@ void SaveMenu::run()
         rowY[0] = 46;
         rowY[1] = 59;
 
-        for (i = 0; track_at(tracks, 0, i)[0] != 0 || track_at(tracks, 0, i)[-1] == TEXT_COMMAND; i++)
+        for (i = 0;; i++)
         {
-            if (track_at(tracks, 0, i)[0] == 0 && track_at(tracks, 0, i)[-1] == TEXT_COMMAND)
-                rowY[1] += 13;
+            if (texts->text[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_SAVE][i] == 0 &&
+                texts->text[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_SAVE][i - 1] != TEXT_COMMAND)
+                break;
+            if (texts->text[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_SAVE][i] == 0 &&
+                texts->text[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_SAVE][i - 1] == TEXT_COMMAND)
+                rowY[SAVE_MENU_ROW_TITLE] += 13;
         }
 
-        rowY[2] = rowY[1] + 13;
+        rowY[SAVE_MENU_ROW_BACK] = rowY[SAVE_MENU_ROW_TITLE] + 13;
 
-        for (i = 0; track_at(tracks, 1, i)[0] != 0 || track_at(tracks, 1, i)[-1] == TEXT_COMMAND; i++)
+        for (i = 0;; i++)
         {
-            if (track_at(tracks, 1, i)[0] == 0 && track_at(tracks, 1, i)[-1] == TEXT_COMMAND)
-                rowY[2] += 13;
+            if (texts->text[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_TITLE][i] == 0 &&
+                texts->text[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_TITLE][i - 1] != TEXT_COMMAND)
+                break;
+            if (texts->text[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_TITLE][i] == 0 &&
+                texts->text[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_TITLE][i - 1] == TEXT_COMMAND)
+                rowY[SAVE_MENU_ROW_BACK] += 13;
         }
 
         this->state = SAVE_MENU_UNPACK_TILES;
@@ -1223,12 +1225,6 @@ u16 *SaveMenu::draw_info(u16 *oam)
     return oam;
 }
 
-/* Text n of a language's table */
-static u8 *&menu_text(u8 **texts, u32 n)
-{
-    return texts[n];
-}
-
 /* Redraws, frees or allocates the two texts, as redraw and redrawPart say. While the game is saved the text
  * in the box appears two lines per frame. */
 void SaveMenu::draw_texts()
@@ -1238,7 +1234,7 @@ void SaveMenu::draw_texts()
     if (mode == SAVE_MENU_REDRAW_TEXT)
     {
         u8 *area = NULL;
-        u8 **tbl = gSaveMenuTexts[gSys.lang];
+        struct SaveMenuTexts *texts = gSaveMenuTexts[gSys.lang];
 
         if (redrawPart != REDRAW_NAME)
         {
@@ -1247,24 +1243,25 @@ void SaveMenu::draw_texts()
             if (nextBlock == SAVE_BLOCK_FAILED)
             {
                 text_printer_setup(&printers[0], boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 9, 4);
-                text_set_string(&printers[0], 0, 11, tbl[SAVE_MENU_TEXT_FAILED]);
+                text_set_string(&printers[0], 0, 11, texts->text[SAVE_MENU_TEXT_FAILED]);
 
-                u32 i;
-                for (i = 0;
-                     tbl[SAVE_MENU_TEXT_FAILED][i] != 0 || tbl[SAVE_MENU_TEXT_FAILED][i - 1] == TEXT_COMMAND;
+                for (u32 i = 0; texts->text[SAVE_MENU_TEXT_FAILED][i] != 0 ||
+                                texts->text[SAVE_MENU_TEXT_FAILED][i - 1] == TEXT_COMMAND;
                      i++)
+                {
                     text_print_char(&printers[0]);
+                }
             }
             else if (choice & SAVE_CHOICE_MADE)
             {
                 if (saving == 2 && timer == 0)
                 {
                     text_printer_setup(&printers[0], boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 5, 4);
-                    text_set_string(&printers[0], 0, 11, tbl[SAVE_MENU_TEXT_SAVED]);
+                    text_set_string(&printers[0], 0, 11, texts->text[SAVE_MENU_TEXT_SAVED]);
 
                     u32 i;
-                    for (i = 0; tbl[SAVE_MENU_TEXT_SAVED][i] != 0 ||
-                                tbl[SAVE_MENU_TEXT_SAVED][i - 1] == TEXT_COMMAND;
+                    for (i = 0; texts->text[SAVE_MENU_TEXT_SAVED][i] != 0 ||
+                                texts->text[SAVE_MENU_TEXT_SAVED][i - 1] == TEXT_COMMAND;
                          i++)
                         text_print_char(&printers[0]);
                 }
@@ -1276,21 +1273,21 @@ void SaveMenu::draw_texts()
                     if (textPos == 0)
                     {
                         text_printer_setup(&printers[0], boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 5, 4);
-                        text_set_string(&printers[0], 0, 11, tbl[SAVE_MENU_TEXT_SAVING]);
+                        text_set_string(&printers[0], 0, 11, texts->text[SAVE_MENU_TEXT_SAVING]);
                     }
 
                     i = textPos;
                     for (;;)
                     {
-                        if (!(tbl[SAVE_MENU_TEXT_SAVING][i] != 0 ||
-                              tbl[SAVE_MENU_TEXT_SAVING][i - 1] == TEXT_COMMAND))
+                        if (!(texts->text[SAVE_MENU_TEXT_SAVING][i] != 0 ||
+                              texts->text[SAVE_MENU_TEXT_SAVING][i - 1] == TEXT_COMMAND))
                         {
                             textPos = 0;
                             break;
                         }
 
-                        if (tbl[SAVE_MENU_TEXT_SAVING][i] == 0 &&
-                            tbl[SAVE_MENU_TEXT_SAVING][i - 1] == TEXT_COMMAND && ++count == 3)
+                        if (texts->text[SAVE_MENU_TEXT_SAVING][i] == 0 &&
+                            texts->text[SAVE_MENU_TEXT_SAVING][i - 1] == TEXT_COMMAND && ++count == 3)
                             break;
 
                         text_print_char(&printers[0]);
@@ -1303,17 +1300,18 @@ void SaveMenu::draw_texts()
             {
                 text_printer_setup(&printers[0], boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 5, 4);
                 text_set_string(&printers[0], 0, 11,
-                                menu_text(tbl, (row & SAVE_MENU_ROW) + SAVE_MENU_TEXT_QUESTIONS));
+                                texts->text[(row & SAVE_MENU_ROW) + SAVE_MENU_TEXT_QUESTIONS]);
 
-                u32 i;
-                for (i = 0;
-                     menu_text(tbl, (row & SAVE_MENU_ROW) + SAVE_MENU_TEXT_QUESTIONS)[i] != 0 ||
-                     menu_text(tbl, (row & SAVE_MENU_ROW) + SAVE_MENU_TEXT_QUESTIONS)[i - 1] == TEXT_COMMAND;
+                for (u32 i = 0;
+                     texts->text[(row & SAVE_MENU_ROW) + SAVE_MENU_TEXT_QUESTIONS][i] != 0 ||
+                     texts->text[(row & SAVE_MENU_ROW) + SAVE_MENU_TEXT_QUESTIONS][i - 1] == TEXT_COMMAND;
                      i++)
+                {
                     text_print_char(&printers[0]);
+                }
 
-                draw_text(boxTiles, TEXT_BOX_WIDTH, 0, 50, tbl[SAVE_MENU_TEXT_YES], TEXT_ON_BOX);
-                draw_text(boxTiles, TEXT_BOX_WIDTH, 0, 63, tbl[SAVE_MENU_TEXT_NO], TEXT_ON_BOX);
+                draw_text(boxTiles, TEXT_BOX_WIDTH, 0, 50, texts->text[SAVE_MENU_TEXT_YES], TEXT_ON_BOX);
+                draw_text(boxTiles, TEXT_BOX_WIDTH, 0, 63, texts->text[SAVE_MENU_TEXT_NO], TEXT_ON_BOX);
             }
             else
             {
@@ -1322,16 +1320,15 @@ void SaveMenu::draw_texts()
                 text_printer_setup(&printers[SAVE_MENU_ROW_SAVE], boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 5,
                                    4);
                 text_set_string(&printers[SAVE_MENU_ROW_SAVE], 0, 11,
-                                tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_SAVE]);
+                                texts->text[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_SAVE]);
 
                 for (u32 i = 0;; i++)
                 {
-                    if (!(tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_SAVE][i] != 0 ||
-                          tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_SAVE][i - 1] == TEXT_COMMAND))
+                    if (texts->text[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_SAVE][i] == 0 &&
+                        texts->text[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_SAVE][i - 1] != TEXT_COMMAND)
                         break;
-
-                    if (tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_SAVE][i] == 0 &&
-                        tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_SAVE][i - 1] == TEXT_COMMAND)
+                    if (texts->text[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_SAVE][i] == 0 &&
+                        texts->text[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_SAVE][i - 1] == TEXT_COMMAND)
                         lines++;
                     text_print_char(&printers[SAVE_MENU_ROW_SAVE]);
                 }
@@ -1339,16 +1336,15 @@ void SaveMenu::draw_texts()
                 text_printer_setup(&printers[SAVE_MENU_ROW_TITLE], boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 5,
                                    4);
                 text_set_string(&printers[SAVE_MENU_ROW_TITLE], 0, lines * 13 + 24,
-                                tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_TITLE]);
+                                texts->text[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_TITLE]);
 
                 for (u32 i = 0;; i++)
                 {
-                    if (!(tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_TITLE][i] != 0 ||
-                          tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_TITLE][i - 1] == TEXT_COMMAND))
+                    if (texts->text[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_TITLE][i] == 0 &&
+                        texts->text[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_TITLE][i - 1] != TEXT_COMMAND)
                         break;
-
-                    if (tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_TITLE][i] == 0 &&
-                        tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_TITLE][i - 1] == TEXT_COMMAND)
+                    if (texts->text[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_TITLE][i] == 0 &&
+                        texts->text[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_TITLE][i - 1] == TEXT_COMMAND)
                         lines++;
                     text_print_char(&printers[SAVE_MENU_ROW_TITLE]);
                 }
@@ -1356,16 +1352,15 @@ void SaveMenu::draw_texts()
                 text_printer_setup(&printers[SAVE_MENU_ROW_BACK], boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 5,
                                    4);
                 text_set_string(&printers[SAVE_MENU_ROW_BACK], 0, lines * 13 + 37,
-                                tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_BACK]);
+                                texts->text[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_BACK]);
 
                 for (u32 i = 0;; i++)
                 {
-                    if (!(tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_BACK][i] != 0 ||
-                          tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_BACK][i - 1] == TEXT_COMMAND))
+                    if (texts->text[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_BACK][i] == 0 &&
+                        texts->text[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_BACK][i - 1] != TEXT_COMMAND)
                         break;
-
-                    if (tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_BACK][i] == 0 &&
-                        tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_BACK][i - 1] == TEXT_COMMAND)
+                    if (texts->text[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_BACK][i] == 0 &&
+                        texts->text[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_BACK][i - 1] == TEXT_COMMAND)
                         lines++;
                     text_print_char(&printers[SAVE_MENU_ROW_BACK]);
                 }
@@ -1387,7 +1382,7 @@ void SaveMenu::draw_texts()
             gMemFill(0, areaTiles, AREA_NAME_SIZE);
             if (nextBlock == SAVE_BLOCK_FAILED || slot.area == NO_AREA)
             {
-                area = tbl[SAVE_MENU_TEXT_NO_SAVE];
+                area = texts->text[SAVE_MENU_TEXT_NO_SAVE];
             }
             else if (nameStep == NAME_WRITER_COMES || nameWritten != 0)
             {

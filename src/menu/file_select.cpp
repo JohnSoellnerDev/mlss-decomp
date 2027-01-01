@@ -87,10 +87,16 @@ enum FileSelectText
     SAVE_TEXT_ERASE_AGAIN,
     SAVE_TEXT_ERASING,
     SAVE_TEXT_YES,
-    SAVE_TEXT_NO
+    SAVE_TEXT_NO,
+    SAVE_TEXT_COUNT
 };
 
-extern u8 **gFileSelectTexts[];
+struct FileSelectTexts
+{
+    u8 *text[SAVE_TEXT_COUNT];
+};
+
+extern struct FileSelectTexts *gFileSelectTexts[];
 
 /* Opens the file select screen; it fades in from fadeColor. The keys repeat faster while it is open. */
 FileSelect::FileSelect(u8 prio, const char *tag, u16 flags) : Task(prio, tag)
@@ -1122,45 +1128,46 @@ u16 *FileSelect::draw_tabs(u16 *oam)
 void FileSelect::draw_texts()
 {
     u32 mode = redraw;
-    u8 **tbl;
+    struct FileSelectTexts *texts;
     u8 idx;
 
     if (mode == SAVE_REDRAW_TEXT)
     {
-        tbl = gFileSelectTexts[gSys.lang];
+        texts = gFileSelectTexts[gSys.lang];
         gMemFill(0, boxTiles, TEXT_BOX_SIZE);
         if (action >= SAVE_ACTION_COPY)
         {
             idx = ((action & mode) << 2) + SAVE_TEXT_COPYING; /* or SAVE_TEXT_ERASING */
 
             text_printer_setup(&boxPrinter, boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 5, 4);
-            text_set_string(&boxPrinter, 0, 4, tbl[idx]);
+            text_set_string(&boxPrinter, 0, 4, texts->text[idx]);
 
             u32 i;
-            for (i = 0; tbl[idx][i] != 0 || tbl[idx][i - 1] == TEXT_COMMAND; i++)
+            for (i = 0; texts->text[idx][i] != 0 || texts->text[idx][i - 1] == TEXT_COMMAND; i++)
                 text_print_char(&boxPrinter);
         }
         else if (noFreeSlotTimer != 0)
         {
             text_printer_setup(&boxPrinter, boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 9, 4);
-            text_set_string(&boxPrinter, 0, 4, tbl[SAVE_TEXT_NO_FREE_SLOT]);
+            text_set_string(&boxPrinter, 0, 4, texts->text[SAVE_TEXT_NO_FREE_SLOT]);
 
             u32 i;
-            for (i = 0;
-                 tbl[SAVE_TEXT_NO_FREE_SLOT][i] != 0 || tbl[SAVE_TEXT_NO_FREE_SLOT][i - 1] == TEXT_COMMAND;
+            for (i = 0; texts->text[SAVE_TEXT_NO_FREE_SLOT][i] != 0 ||
+                        texts->text[SAVE_TEXT_NO_FREE_SLOT][i - 1] == TEXT_COMMAND;
                  i++)
                 text_print_char(&boxPrinter);
         }
         else if (nextBlock == SAVE_BLOCK_FAILED)
         {
-            u8 **tblB = gSaveMenuTexts[gSys.lang];
+            struct SaveMenuTexts *menuTexts = gSaveMenuTexts[gSys.lang];
             u32 i;
 
             text_printer_setup(&boxPrinter, boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 9, 4);
-            text_set_string(&boxPrinter, 0, 11, tblB[SAVE_MENU_TEXT_FAILED]);
+            text_set_string(&boxPrinter, 0, 11, menuTexts->text[SAVE_MENU_TEXT_FAILED]);
 
             /* BUG: the end is looked for in the other table */
-            for (i = 0; tbl[SAVE_TEXT_COPYING][i] != 0 || tblB[SAVE_MENU_TEXT_FAILED][i - 1] == TEXT_COMMAND;
+            for (i = 0; texts->text[SAVE_TEXT_COPYING][i] != 0 ||
+                        menuTexts->text[SAVE_MENU_TEXT_FAILED][i - 1] == TEXT_COMMAND;
                  i++)
             {
                 text_print_char(&boxPrinter);
@@ -1171,36 +1178,39 @@ void FileSelect::draw_texts()
             if (choice & SAVE_ASK_ERASE_AGAIN)
             {
                 text_printer_setup(&boxPrinter, boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 9, 4);
-                text_set_string(&boxPrinter, 0, 4, tbl[SAVE_TEXT_ERASE_AGAIN]);
+                text_set_string(&boxPrinter, 0, 4, texts->text[SAVE_TEXT_ERASE_AGAIN]);
 
                 u32 i;
-                for (i = 0;
-                     tbl[SAVE_TEXT_ERASE_AGAIN][i] != 0 || tbl[SAVE_TEXT_ERASE_AGAIN][i - 1] == TEXT_COMMAND;
+                for (i = 0; texts->text[SAVE_TEXT_ERASE_AGAIN][i] != 0 ||
+                            texts->text[SAVE_TEXT_ERASE_AGAIN][i - 1] == TEXT_COMMAND;
                      i++)
                     text_print_char(&boxPrinter);
 
-                draw_text(boxTiles, TEXT_BOX_WIDTH, 12, 48, tbl[SAVE_TEXT_YES], TEXT_ON_BOX);
-                draw_text(boxTiles, TEXT_BOX_WIDTH, 12, 60, tbl[SAVE_TEXT_NO], TEXT_ON_BOX);
+                draw_text(boxTiles, TEXT_BOX_WIDTH, 12, 48, texts->text[SAVE_TEXT_YES], TEXT_ON_BOX);
+                draw_text(boxTiles, TEXT_BOX_WIDTH, 12, 60, texts->text[SAVE_TEXT_NO], TEXT_ON_BOX);
             }
             else if (choice & SAVE_ASK_ERASE)
             {
                 text_printer_setup(&boxPrinter, boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 5, 4);
-                text_set_string(&boxPrinter, 0, 4, tbl[SAVE_TEXT_ERASE]);
+                text_set_string(&boxPrinter, 0, 4, texts->text[SAVE_TEXT_ERASE]);
 
                 u32 i;
-                for (i = 0; tbl[SAVE_TEXT_ERASE][i] != 0 || tbl[SAVE_TEXT_ERASE][i - 1] == TEXT_COMMAND; i++)
+                for (i = 0; texts->text[SAVE_TEXT_ERASE][i] != 0 ||
+                            texts->text[SAVE_TEXT_ERASE][i - 1] == TEXT_COMMAND;
+                     i++)
                     text_print_char(&boxPrinter);
 
-                draw_text(boxTiles, TEXT_BOX_WIDTH, 12, 48, tbl[SAVE_TEXT_YES], TEXT_ON_BOX);
-                draw_text(boxTiles, TEXT_BOX_WIDTH, 12, 60, tbl[SAVE_TEXT_NO], TEXT_ON_BOX);
+                draw_text(boxTiles, TEXT_BOX_WIDTH, 12, 48, texts->text[SAVE_TEXT_YES], TEXT_ON_BOX);
+                draw_text(boxTiles, TEXT_BOX_WIDTH, 12, 60, texts->text[SAVE_TEXT_NO], TEXT_ON_BOX);
             }
             else if (choice != 0)
             {
                 text_printer_setup(&boxPrinter, boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 5, 4);
-                text_set_string(&boxPrinter, 0, 4, tbl[SAVE_TEXT_COPY_TO]);
+                text_set_string(&boxPrinter, 0, 4, texts->text[SAVE_TEXT_COPY_TO]);
 
                 u32 i;
-                for (i = 0; tbl[SAVE_TEXT_COPY_TO][i] != 0 || tbl[SAVE_TEXT_COPY_TO][i - 1] == TEXT_COMMAND;
+                for (i = 0; texts->text[SAVE_TEXT_COPY_TO][i] != 0 ||
+                            texts->text[SAVE_TEXT_COPY_TO][i - 1] == TEXT_COMMAND;
                      i++)
                     text_print_char(&boxPrinter);
             }
@@ -1212,8 +1222,8 @@ void FileSelect::draw_texts()
                 {
                     if (((slotsUsed >> slot) & 1) != 0 || row == 0 || row == 3)
                     {
-                        draw_text(boxTiles, TEXT_BOX_WIDTH, 0, row * 12 + 4, tbl[SAVE_TEXT_ROWS + row],
-                                  TEXT_ON_BOX);
+                        draw_text(boxTiles, TEXT_BOX_WIDTH, 0, row * 12 + 4,
+                                  texts->text[SAVE_TEXT_ROWS + row], TEXT_ON_BOX);
                     }
                 }
             }
@@ -1224,10 +1234,10 @@ void FileSelect::draw_texts()
         gMemFill(0, areaTiles, AREA_NAME_SIZE);
         if (infos[slot].area == NO_AREA)
         {
-            u8 **tblB = gSaveMenuTexts[gSys.lang];
+            struct SaveMenuTexts *menuTexts = gSaveMenuTexts[gSys.lang];
 
             text_printer_setup(&areaPrinter, areaTiles, AREA_NAME_WIDTH, 0, 0, 0, 0, 2, 11, 4);
-            text_set_string(&areaPrinter, 0, 8, tblB[SAVE_MENU_TEXT_NO_SAVE]);
+            text_set_string(&areaPrinter, 0, 8, menuTexts->text[SAVE_MENU_TEXT_NO_SAVE]);
 
             /* prints a text in one line: line breaks (FF 00) are left out */
             do

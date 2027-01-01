@@ -48,10 +48,16 @@ enum SaveMenuText
     SAVE_MENU_TEXT_FAILED,
     SAVE_MENU_TEXT_YES,
     SAVE_MENU_TEXT_NO,
-    SAVE_MENU_TEXT_NO_SAVE /* in place of the area's name */
+    SAVE_MENU_TEXT_NO_SAVE, /* in place of the area's name */
+    SAVE_MENU_TEXT_COUNT
 };
 
-extern u8 **gSaveMenuTexts[];
+struct SaveMenuTexts
+{
+    u8 *text[SAVE_MENU_TEXT_COUNT];
+};
+
+extern struct SaveMenuTexts *gSaveMenuTexts[];
 
 void save_slot_get_info(struct SaveSlotInfo *info, u8 slotIndex);
 void draw_text_line(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette);
