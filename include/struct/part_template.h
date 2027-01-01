@@ -115,7 +115,7 @@ struct PartTemplate
 
     u16 speed;
     u8 status;   /* what class it is */
-    u8 reaction; /* how it reacts to a jump */
+    u8 reaction; /* enum PartReaction to a jump << 6, a hammer << 4 and a hand << 2 */
     u8 unused0 : 4;
     u8 thunder : 2;
     u8 fire    : 2;

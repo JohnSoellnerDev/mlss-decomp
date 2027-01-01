@@ -29,7 +29,7 @@
 
 #define PARTY_HERO_COUNT 2
 
-enum
+enum ScreenTimerCmd
 {
     SCREEN_TIMER_HIDE,
     SCREEN_TIMER_SHOW,
@@ -38,13 +38,13 @@ enum
 };
 
 /* The arguments of cmd_change_bro_stats */
-enum
+enum ChangedStat
 {
     CHANGE_HP,
     CHANGE_BP
 };
 
-enum
+enum ChangeSign
 {
     CHANGE_ADD,
     CHANGE_TAKE
@@ -148,9 +148,11 @@ enum TimerVar
 enum SoundCmd
 {
     SOUND_PLAY,
-    SOUND_STOP, /* 0: all */
+    SOUND_STOP, /* or ALL_SOUNDS */
     SOUND_WAIT  /* for its end */
 };
+
+#define ALL_SOUNDS 0
 
 enum MusicVolumeCmd
 {
@@ -1021,7 +1023,7 @@ u32 ScriptCommands::cmd_sound(ScriptThread *thread, s32 *args)
         break;
 
     case SOUND_STOP:
-        if (*args != 0)
+        if (*args != ALL_SOUNDS)
             sound_stop_song(*args);
         else
             sound_stop_all();

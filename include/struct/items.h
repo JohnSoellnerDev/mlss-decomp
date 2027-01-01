@@ -158,6 +158,11 @@ enum GearEffect
 #define GEAR_STAT_POW    102
 #define GEAR_STAT_DEF    103
 
+/* GearRow.wearers */
+#define WEARER_MARIO 1
+#define WEARER_LUIGI 2
+#define WEARERS_BOTH (WEARER_MARIO | WEARER_LUIGI)
+
 /* A row of gPantsTable and gBadgeTable (20 bytes): the stats of the gear's two bonuses and its icon
  * tile offset. */
 struct GearRow
@@ -172,7 +177,7 @@ struct GearRow
     u8 rateClass;
     u8 fillerF[0x11 - 0xF]; /* unknown */
 
-    u8 wearers; /* WEARER_MARIO, WEARER_LUIGI (struct/shop_menu.h) */
+    u8 wearers; /* WEARER_* */
 };
 
 /* A row of gAccessoryTable (8 bytes): an accessory. */

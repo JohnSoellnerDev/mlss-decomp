@@ -1,8 +1,10 @@
 /* The stages: what the playing field looks like, which enemies come and when */
 
 #include "global.h"
+#include "mario_bros/actor.h"
 #include "mario_bros/classic.h"
 #include "mario_bros/scene.h"
+#include "mario_bros/song.h"
 
 /* tile map entry of every cell */
 const u16 gCellTiles[] = {

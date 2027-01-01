@@ -4,7 +4,16 @@
 #include "global.h"
 
 /* What the field enemies watch, in the ROM (FieldObjAi.sensor): one struct per kind of behavior. Nearly all
- * of them start with the enemy's home. */
+ * of them start with the enemy's home.
+ *
+ * The records are in gSensorBoxes (data/scripts/sensor_boxes.s), mixed with the parameters of the behaviors
+ * (struct/enemy_params.h). A record does not say what it is: only the script command that uses it does,
+ *     set_behavior_and_sensor BEHAVIOR, parameters, sensor
+ * where BEHAVIOR is an index into gFieldBehaviors. No record is used as both. They stay plain bytes there,
+ * as many of them are shorter than their struct:
+ * - a sensor ends after the last part its behavior reads: most are only the home (8 bytes), and where hasZone
+ *   or hasBarriers is 0, or the enemy never looks for a zone, the rest is missing
+ * - WanderParams.groups says which groups of the parameters are there; the others take up no space */
 
 /* In 16 px tiles of the map, or how far something reaches to each side */
 struct TileBox

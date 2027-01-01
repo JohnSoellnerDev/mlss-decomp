@@ -27,11 +27,6 @@ struct Sprite;
 #define SHOP_ENTRY_NEW     0x80
 #define SHOP_ENTRY_ID_MASK 0x7F /* the rest: the id */
 
-/* GearRow.wearers */
-#define WEARER_MARIO 1
-#define WEARER_LUIGI 2
-#define WEARERS_BOTH (WEARER_MARIO | WEARER_LUIGI)
-
 /* ShopMenu.redraw */
 enum ShopTextsStep
 {
