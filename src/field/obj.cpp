@@ -3942,7 +3942,7 @@ bool FieldObj::start_straight_move(s32 kind, s32 relative, s32 x, s32 y, s32 z, 
 
     /* already there in whole pixels: nothing to do */
     if (moveStartX >> 8 == moveDestX >> 8 && moveStartY >> 8 == moveDestY >> 8 &&
-        (followsFloor || (moveStartZ >> 8) == (z >> 8)))
+        (followsFloor || moveStartZ >> 8 == (z >> 8)))
     {
         return false;
     }
@@ -4804,7 +4804,7 @@ void FieldObj::undo_override_1()
  * takes up from there on. */
 void FieldObj::set_palette_slot(u32 slot)
 {
-    u16 key = *(gObjLists.palSlots + slot);
+    u16 key = gObjLists.palSlots[slot];
     u32 kind = (key >> 10) & 0xF;
     u16 id = key & 0x3FF;
     u32 i;

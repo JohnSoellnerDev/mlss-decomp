@@ -329,7 +329,7 @@ static void ring_fall_aim(Actor *obj)
     {
         obj->state = ring_fall_wind_up;
         obj->work[RING_FALL_DIRECTION] =
-            arc_tan2((0 - obj->targetX) / ONE_PIXEL, (240 * ONE_PIXEL - obj->targetY) / ONE_PIXEL) >> 8;
+            arc_tan2((-obj->targetX) / ONE_PIXEL, (240 * ONE_PIXEL - obj->targetY) / ONE_PIXEL) >> 8;
         obj->work[RING_FALL_SPEED] = 0x180;
         obj->timer = 0;
     }

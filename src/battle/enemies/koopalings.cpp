@@ -384,7 +384,7 @@ static void larry_tennis_serve(Actor *obj)
         ball = actor_spawn_child(obj, SPRITE_KOOPALING_FIRE, NULL);
 
         /* Moves an object from where it appeared, in pixels. */
-        ball->pos.x = ball->baseX += -4 * ONE_PIXEL;
+        ball->pos.x = ball->baseX -= 4 * ONE_PIXEL;
         ball->pos.y = ball->baseY += ONE_PIXEL;
         ball->pos.z = ball->baseZ += 20 * ONE_PIXEL;
 
@@ -605,9 +605,9 @@ static void wendy_ring_spawn(Actor *obj, Actor *bro, s16 dx, s16 dy, s16 dz, u16
     front = actor_spawn_child(obj, SPRITE_WENDY_RING_FRONT, NULL);
     back = actor_spawn_child(obj, SPRITE_WENDY_RING_BACK, NULL);
 
-    back->pos.x = front->pos.x = back->baseX = front->baseX = front->baseX + dx * ONE_PIXEL;
-    back->pos.y = front->pos.y = back->baseY = front->baseY = front->baseY + dy * ONE_PIXEL;
-    back->pos.z = front->pos.z = back->baseZ = front->baseZ = front->baseZ + dz * ONE_PIXEL;
+    back->pos.x = front->pos.x = back->baseX = front->baseX += dx * ONE_PIXEL;
+    back->pos.y = front->pos.y = back->baseY = front->baseY += dy * ONE_PIXEL;
+    back->pos.z = front->pos.z = back->baseZ = front->baseZ += dz * ONE_PIXEL;
     front->target = bro;
     back->target = bro;
     backSprite = back->sprite;

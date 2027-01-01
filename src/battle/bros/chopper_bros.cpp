@@ -1060,7 +1060,7 @@ static void chopper_bros_rise(Actor *self)
     if (mario->progress < pressEnd)
         mario->arrived = 0;
 
-    if ((mario->timing >> 12) == TIMING_PENDING)
+    if (mario->timing >> 12 == TIMING_PENDING)
     {
         if (mario->step_reached(slowStart))
         {
@@ -1080,7 +1080,7 @@ static void chopper_bros_rise(Actor *self)
             }
         }
 
-        if ((mario->timing >> 12) == TIMING_PENDING)
+        if (mario->timing >> 12 == TIMING_PENDING)
         {
             if (mario->step_reached(landing))
             {

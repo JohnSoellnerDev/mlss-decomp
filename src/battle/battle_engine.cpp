@@ -986,7 +986,7 @@ void sprite_show(Sprite *sprite)
         return;
 
     sprite_list_push(sprite);
-    if ((sprite->paletteId != 0 || sprite->paletteBank != 6))
+    if (sprite->paletteId != 0 || sprite->paletteBank != 6)
     {
         u16 oldMask = sprite->palMask;
         u32 slotBits = sprite->palReady;
@@ -2009,7 +2009,7 @@ static void number_popup_rest_right(TaskNode *task)
     s16 life;
     draw_number(task->number, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->count, 0);
     gWorld->popupBusy = 1;
-    life = node->life = node->life - 1;
+    life = node->life -= 1;
     if (life != 0)
         return;
 
@@ -2073,7 +2073,7 @@ static void number_popup_rest_left(TaskNode *task)
     s16 life;
     draw_number(task->number, node->x / ONE_PIXEL, node->y / ONE_PIXEL, node->count, 0);
     gWorld->popupBusy = 1;
-    life = node->life = node->life - 1;
+    life = node->life -= 1;
     if (life != 0)
         return;
 

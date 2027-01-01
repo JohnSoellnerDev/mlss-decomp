@@ -202,7 +202,7 @@ void ShadowSprite::update_frame()
     {
         const u8 *frames = this->frames;
 
-        if (frames != NULL && (this->mode != shownMode || (framePos >> 8) != (shownFramePos >> 8)))
+        if (frames != NULL && (this->mode != shownMode || framePos >> 8 != (shownFramePos >> 8)))
         {
             s8 mode = this->mode;
 

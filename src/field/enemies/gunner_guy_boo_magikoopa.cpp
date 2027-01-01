@@ -1141,7 +1141,7 @@ static void magikoopa_wander(Room *room, Enemy *enemy, EnemySteps *steps)
 
                 case DIR4_RIGHT:
                     aimX = enemy->posX + 18 * ONE_PIXEL;
-                    aimY = enemy->posY + -6 * ONE_PIXEL;
+                    aimY = enemy->posY - 6 * ONE_PIXEL;
                     break;
 
                 case DIR4_DOWN:
@@ -1606,7 +1606,7 @@ static void magikoopa_place_spell(Enemy *enemy, u8 flies)
 
         case DIR4_RIGHT:
             x = enemy->posX + 18 * ONE_PIXEL;
-            y = enemy->posY + -6 * ONE_PIXEL;
+            y = enemy->posY - 6 * ONE_PIXEL;
             break;
 
         case DIR4_DOWN:

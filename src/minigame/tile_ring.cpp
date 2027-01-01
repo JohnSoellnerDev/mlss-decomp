@@ -106,7 +106,7 @@ void TileRing::scroll(u32 x, u32 y)
 
     if (x > lastX)
     {
-        while ((x >> 3) != tileCol)
+        while (x >> 3 != tileCol)
         {
             s16 srcCol = (tileCol + 32) % mapW;
             s16 srcRow = tileRow % mapH;
@@ -128,7 +128,7 @@ void TileRing::scroll(u32 x, u32 y)
     }
     else if (x < lastX)
     {
-        while ((x >> 3) != tileCol)
+        while (x >> 3 != tileCol)
         {
             s16 srcCol = (tileCol - 1) % mapW;
             s16 srcRow = tileRow % mapH;
@@ -150,7 +150,7 @@ void TileRing::scroll(u32 x, u32 y)
 
     if (y > lastY)
     {
-        while ((y >> 3) != tileRow)
+        while (y >> 3 != tileRow)
         {
             s16 srcCol = tileCol % mapW;
             s16 srcRow = (tileRow + 32) % mapH;
@@ -171,7 +171,7 @@ void TileRing::scroll(u32 x, u32 y)
     }
     else if (y < lastY)
     {
-        while ((y >> 3) != tileRow)
+        while (y >> 3 != tileRow)
         {
             s16 srcCol = tileCol % mapW;
             s16 srcRow = (tileRow - 1) % mapH;

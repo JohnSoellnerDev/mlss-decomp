@@ -503,7 +503,7 @@ bool item_apply(u8 id, u8 target, u8 stat)
 
             if (gParty->bros[PARTY_LUIGI].hp == 1)
                 kind = 0;
-            if (!(gParty->bros[PARTY_LUIGI].maxHp > gParty->bros[PARTY_LUIGI].hp))
+            if (gParty->bros[PARTY_LUIGI].maxHp <= gParty->bros[PARTY_LUIGI].hp)
                 break;
 
             gParty->bros[PARTY_LUIGI].hp =
@@ -514,7 +514,7 @@ bool item_apply(u8 id, u8 target, u8 stat)
 
         if (gParty->bros[target].hp == 0)
             return false;
-        if (!(gParty->bros[target].maxHp > gParty->bros[target].hp))
+        if (gParty->bros[target].maxHp <= gParty->bros[target].hp)
             return false;
         gParty->bros[target].hp =
             raise_points(&gParty->bros[target].hp, gParty->bros[target].maxHp, item->amount);
@@ -522,7 +522,7 @@ bool item_apply(u8 id, u8 target, u8 stat)
         break;
 
     case ITEM_KIND_HEAL_BP:
-        if (!(gParty->bros[target].maxBp > gParty->bros[target].bp))
+        if (gParty->bros[target].maxBp <= gParty->bros[target].bp)
             return false;
         gParty->bros[target].bp =
             raise_points(&gParty->bros[target].bp, gParty->bros[target].maxBp, item->amount);

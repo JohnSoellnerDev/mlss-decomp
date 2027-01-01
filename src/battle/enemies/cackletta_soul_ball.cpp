@@ -230,8 +230,8 @@ static void soul_hand_spawn_right(Actor *obj, u16 attacks)
     hand->pos.vx = obj->baseX / ONE_PIXEL - 28;
     hand->pos.vy = obj->baseY / ONE_PIXEL - 8;
     hand->pos.vz = obj->baseZ / ONE_PIXEL + 32;
-    hand->pos.x = hand->baseX = obj->baseX + -20 * ONE_PIXEL;
-    hand->pos.y = hand->baseY = obj->baseY + -8 * ONE_PIXEL;
+    hand->pos.x = hand->baseX = obj->baseX - 20 * ONE_PIXEL;
+    hand->pos.y = hand->baseY = obj->baseY - 8 * ONE_PIXEL;
     hand->pos.z = hand->baseZ = obj->baseZ + 32 * ONE_PIXEL;
     hand->drawDepth = obj->drawDepth - 1;
     hand->state = NULL;

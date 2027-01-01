@@ -3574,7 +3574,7 @@ u32 BattleScript::cmd_branch_if_thread_busy(BattleThread *thread, s32 *args)
         BattleThread *threads = &state->main;
 
         threads += id;
-        busy = (threads->thread.flags & BATTLE_SCRIPT_BUSY) ? 1 : 0;
+        busy = (threads->thread.flags & BATTLE_SCRIPT_BUSY) != 0;
     }
 
     if (busy != *args)

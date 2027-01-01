@@ -269,7 +269,7 @@ static void laser_block_come_down(Actor *obj)
     {
         obj->dh -= 160;
         obj->work[LASER_BLOCK_RISE] += obj->dh;
-        if (!(obj->work[LASER_BLOCK_RISE] > 0))
+        if (obj->work[LASER_BLOCK_RISE] <= 0)
         {
             obj->work[LASER_BLOCK_RISE] = 0;
             obj->dh = 0;

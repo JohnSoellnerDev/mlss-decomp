@@ -3383,7 +3383,7 @@ static void fx_smoke_hold_high(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        y += -8 * ONE_PIXEL;
+        y -= 8 * ONE_PIXEL;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -3426,7 +3426,7 @@ static void fx_dust_hold_high(PointModel *obj)
         y = *data++;
         z = *data++;
 
-        y += -8 * ONE_PIXEL;
+        y -= 8 * ONE_PIXEL;
 
         if (obj->mirrored)
             x = obj->x - x / 256;
@@ -4323,7 +4323,7 @@ static void fx_glint_shrink(PointModel *obj)
     }
     if (oamTaken)
         gActiveObjList->oamCur = oam;
-    size += -32;
+    size -= 32;
     sprite->scaleX = size;
     sprite->scaleY = size;
     data = obj->data;
@@ -8483,7 +8483,7 @@ static void fx_wing_fall_right(PointModel *obj)
     offsetX += speedX;
     offsetY += speedY;
     speedY += 32;
-    turn += -6;
+    turn -= 6;
     sprite->rotation = (obj->mirrored ? -turn : turn) << 8;
     data = obj->data;
     *data++ = offsetX;

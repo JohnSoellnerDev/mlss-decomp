@@ -213,7 +213,7 @@ static void queen_bean_throw_bean(Actor *obj)
         bean = actor_spawn_child(obj, SPRITE_BEANIE_BEAN, NULL);
 
         /* Moves an object from where it appeared, in pixels. */
-        bean->pos.x = bean->baseX += -12 * ONE_PIXEL;
+        bean->pos.x = bean->baseX -= 12 * ONE_PIXEL;
         bean->pos.y = bean->baseY += 2 * ONE_PIXEL;
         bean->pos.z = bean->baseZ += 48 * ONE_PIXEL;
 

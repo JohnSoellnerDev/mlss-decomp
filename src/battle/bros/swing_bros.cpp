@@ -372,7 +372,7 @@ static void swing_bros_missed_fall(Actor *self)
 
     if (luigi->sprite->animDone)
     {
-        luigi->baseX = luigi->pos.x = luigi->pos.x - 16 * ONE_PIXEL;
+        luigi->baseX = luigi->pos.x -= 16 * ONE_PIXEL;
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {

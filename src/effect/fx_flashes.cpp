@@ -1956,7 +1956,7 @@ static void fx_white_twinkle_circle4_turn(PointModel *obj)
     if (oamTaken)
         gActiveObjList->oamCur = oam;
 
-    spin += -3;
+    spin -= 3;
     data = obj->data;
     *data++ = zoom;
     *data++ = zoomSpeed;

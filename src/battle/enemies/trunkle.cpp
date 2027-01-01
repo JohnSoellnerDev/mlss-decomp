@@ -191,7 +191,7 @@ static void trunkle_shoot_charge(Actor *obj)
         if (obj->dx == TRUNKLE_AT_MARIO || obj->dx == TRUNKLE_AT_BOTH)
             effect_spawn_at(EFFECT_TRUNKLE_WHIRLS_FOR_MARIO, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                             obj->baseZ / ONE_PIXEL, obj);
-        if ((obj->dx == TRUNKLE_AT_LUIGI || obj->dx == TRUNKLE_AT_BOTH))
+        if (obj->dx == TRUNKLE_AT_LUIGI || obj->dx == TRUNKLE_AT_BOTH)
             effect_spawn_at(EFFECT_TRUNKLE_WHIRLS_FOR_LUIGI, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                             obj->baseZ / ONE_PIXEL, obj);
         obj->timer = 8;

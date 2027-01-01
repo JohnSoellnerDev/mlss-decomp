@@ -3454,7 +3454,7 @@ static void result_bros_walk_up(TaskNode *owner)
         bro = gWorld->heroes[i];
         if (bro != NULL && bro->body.side == SIDE_HERO)
         {
-            bro->body.pos.x += -3 * ONE_PIXEL;
+            bro->body.pos.x -= 3 * ONE_PIXEL;
             if (bro->body.pos.x < gWorld->battleMap->camera_x() * ONE_PIXEL + 32 * ONE_PIXEL)
                 bro->homeX = bro->body.pos.x = gWorld->battleMap->camera_x() * ONE_PIXEL + 32 * ONE_PIXEL;
             else
@@ -4585,7 +4585,7 @@ static void level_up_slide_left(TaskNode *owner)
     s32 row_y2;
     s32 width;
 
-    bro->body.pos.x += -3 * ONE_PIXEL;
+    bro->body.pos.x -= 3 * ONE_PIXEL;
     gWorld->nameSign->x -= 3;
     gWorld->levelNumber->x -= 3;
     gWorld->levelUpSign->x -= 3;

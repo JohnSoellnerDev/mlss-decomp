@@ -91,9 +91,9 @@ static void flee_carrying_init(Actor *self)
     mario->pos.vz = luigi->pos.vz = DIV(speeds, count);
 
     *(gWorkBuf->scratch + 0) = 0;
-    *(gWorkBuf->scratch + 1) = -20;
-    *(gWorkBuf->scratch + 2) = 179;
-    *(gWorkBuf->scratch + 3) = self->part->level - self->pos.vx;
+    gWorkBuf->scratch[1] = -20;
+    gWorkBuf->scratch[2] = 179;
+    gWorkBuf->scratch[3] = self->part->level - self->pos.vx;
 
     if (self == mario && luigi->side == SIDE_HERO)
         luigi->state = flee_carrying_other_wait_start;
