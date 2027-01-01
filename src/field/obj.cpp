@@ -84,10 +84,11 @@ OamTemplate gOamEntryTemplateTable[] = {
 #include "data/field/obj/gOamEntryTemplateTable.inc"
 };
 
-#include "data/field/obj/gTablePartRows_refs.inc"
+/* The sizes of the boxes of the sprites of each bank (FieldObj::load_boxes), SIZE_ROW_LENGTH bytes per sprite */
+#include "data/field/obj/gSpriteSizeTables_refs.inc"
 
-const u8 *gTablePartRows[] = {
-#include "data/field/obj/gTablePartRows.inc"
+const u8 *gSpriteSizeTables[] = {
+#include "data/field/obj/gSpriteSizeTables.inc"
 };
 
 /* The steps for each of the eight directions of the move */
@@ -919,12 +920,12 @@ OamNode *FieldObj::emit_shadow(OamNode *node, FieldObj **list)
  * The sizes of the object's boxes
  * ========================================================================== */
 
-/* Loads the sizes of the object from gTablePartRows (7 bytes of packed fields for each sprite): its box for
+/* Loads the sizes of the object from gSpriteSizeTables (7 bytes of packed fields for each sprite): its box for
  * other objects, the one for tiles and the sprite's own. Without a table they are 16 x 32 x 8 pixels. The
  * sign extension of boxOfsY tests the value after scaling it, so it never happens. */
 void FieldObj::load_boxes()
 {
-    const u8 *row = gTablePartRows[sprite->bank];
+    const u8 *row = gSpriteSizeTables[sprite->bank];
 
     if (row != NULL)
     {
@@ -974,7 +975,7 @@ void FieldObj::load_boxes()
  * table. */
 void FieldObj::set_box_size(u32 box, u8 width, u8 depth, u8 height)
 {
-    const u8 *row = gTablePartRows[sprite->bank];
+    const u8 *row = gSpriteSizeTables[sprite->bank];
 
     /* the sizes come from the sprite's row in the table, if there is one */
     if (row != NULL)

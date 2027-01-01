@@ -238,12 +238,12 @@
 0800F330 gCartLevel6MapB data as=tilemap.packed
 08011400 gCartLevel5MapA data as=tilemap.packed
 08011FC0 gCartLevel5MapB data as=tilemap.packed
-0801349C gPartShapeRow00 data as=x8[7]
-0801393C gPartShapeRow02 data as=x8[7]
-0801434C gPartShapeRow07 data as=x8[7]
-08014CC4 gPartShapeRow08 data as=x8[7]
+0801349C gSpriteSizes0 data as=x8[7]
+0801393C gSpriteSizes2 data as=x8[7]
+0801434C gSpriteSizes7 data as=x8[7]
+08014CC4 gSpriteSizes8 data as=x8[7]
 08014DEC gMinigameBouncingFruitAnims data as=sprite
-080179B0 gPartShapeRow04 data as=x8[7]
+080179B0 gSpriteSizes4 data as=x8[7]
 08017A00 agb_main thumb
 08017E48 frame_update thumb
 08018094 vblank_irq_callback thumb
@@ -804,8 +804,8 @@
 080514D4 store_previous__10OverlayObj thumb
 080514D8 wanderer_pick_way thumb
 08051570 wanderer_walk thumb
-080515F0 wanderer_start thumb
-0805161C wanderer_start_2 thumb
+080515F0 wanderer_enter thumb
+0805161C wanderer_start thumb
 08051628 wanderer_run thumb
 0805163C __13AreaMapScreenUcPCcUs thumb
 08051754 run__13AreaMapScreen thumb
@@ -9756,7 +9756,7 @@
 083A1E76 gSpriteFacingTable data size=20
 083A1E96 gMovementModeYOffsetTable data size=6
 083A1E9C gOamEntryTemplateTable data size=40
-083A1EDC gTablePartRows data size=24
+083A1EDC gSpriteSizeTables data size=24
 083A1F00 gDirStepLists data size=20
 083A1F20 gTableLedge data size=28
 083A20AC gBroTouchableKinds data size=8
@@ -9927,7 +9927,7 @@
 083BBE50 gScriptConditions data size=40
 083BBE90 gStatusTextPtrs data size=104
 083BBF94 gBroNames data size=14
-083BBFA8 gHeroMenuTextA data size=14
+083BBFA8 gBackTexts data size=14
 083BBFBC gNoRewardTexts data size=14
 083BBFD0 gTextLangTable data size=14
 083BBFE4 gCommandNames data size=14
@@ -9967,10 +9967,10 @@
 083C0E04 gPlaceTextPtrs data size=F78
 083C1D7C gAreaNames data size=190
 083C1F0C gBrosStartStats data size=78
-083C1F84 gShopGoods0 data size=28
-083C1FAC gShopGoods1 data size=52
-083C1FFE gShopGoods2 data size=1A
-083C2018 gShopGoods3 data size=22
+083C1F84 gCastleItemShopGoods data size=28
+083C1FAC gCastleGearShopGoods data size=52
+083C1FFE gFungitownItemShopGoods data size=1A
+083C2018 gFungitownGearShopGoods data size=22
 083C203A gPriceRateStache data size=6
 083C2040 gPriceRateStart data size=6
 083C2048 gPriceRateSteps data size=78

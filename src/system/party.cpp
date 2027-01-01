@@ -105,20 +105,20 @@ BroStats gBrosStartStats[] = {
 #include "data/system/party/gBrosStartStats.inc"
 };
 
-s16 gShopGoods0[] = {
-#include "data/system/party/gShopGoods0.inc"
+s16 gCastleItemShopGoods[] = {
+#include "data/system/party/gCastleItemShopGoods.inc"
 };
 
-s16 gShopGoods1[] = {
-#include "data/system/party/gShopGoods1.inc"
+s16 gCastleGearShopGoods[] = {
+#include "data/system/party/gCastleGearShopGoods.inc"
 };
 
-s16 gShopGoods2[] = {
-#include "data/system/party/gShopGoods2.inc"
+s16 gFungitownItemShopGoods[] = {
+#include "data/system/party/gFungitownItemShopGoods.inc"
 };
 
-s16 gShopGoods3[] = {
-#include "data/system/party/gShopGoods3.inc"
+s16 gFungitownGearShopGoods[] = {
+#include "data/system/party/gFungitownGearShopGoods.inc"
 };
 
 u8 gPriceRateStache[] = {

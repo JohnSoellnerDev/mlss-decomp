@@ -35,8 +35,8 @@ u32 *gBootRecvPos;
 u32 *gBootRecvEnd;
 u32 gBootSendSum;
 u32 gBootRecvSum;
-u8 gBootUnused3000CC8;
-u8 gBootUnused3001140[0xC0];
+u8 gBootUnused1;       /* only cleared */
+u8 gBootUnused2[0xC0]; /* nothing uses it */
 
 BootFn *const gBootIrqHandlers[IRQ_HANDLER_COUNT] = {
 #include "data/mario_bros_boot/main/gBootIrqHandlers.inc"

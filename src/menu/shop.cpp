@@ -251,7 +251,8 @@ void ShopMenu::run()
             s32 stop = -1;
 
             last = stop;
-            const s16 *goods[4] = { gShopGoods0, gShopGoods1, gShopGoods2, gShopGoods3 };
+            const s16 *goods[4] = { gCastleItemShopGoods, gCastleGearShopGoods, gFungitownItemShopGoods,
+                                    gFungitownGearShopGoods };
 
             /* the last flag set decides where the stock list stops */
             for (k = 5; k > 0; k--)

@@ -51,7 +51,7 @@ enum GlowAnim
 
 extern s16 gDirVectors[];
 extern s16 gDirectionStepVectors[];
-extern const u8 gPartShapeRow00[];
+extern const u8 gSpriteSizes0[];
 extern u8 gDpadHeadingTable[];
 extern u8 gButtonIconTiles[];
 extern u8 gButtonIconSizes[];

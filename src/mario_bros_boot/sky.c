@@ -17,7 +17,7 @@ enum SkyPhase
 };
 
 static u8 sStarCount;
-static u32 sUnused3000004;
+static u32 sUnused;      /* only set */
 static u8 sSkyPhase;     /* enum SkyPhase */
 static u8 sFadingClouds; /* 1 to 3: the pair of clouds that fades out */
 static u8 sSkyTimer;
@@ -208,7 +208,7 @@ void boot_sky_step(void)
         gBoot.objTarget[8] = gBootObjPalette[PALETTE_CLOUDS_EVENING * 16 + 8];
         gBoot.objTarget[9] = gBootObjPalette[PALETTE_CLOUDS_EVENING * 16 + 9];
 
-        sUnused3000004 = 14;
+        sUnused = 14;
         sSkyPhase++;
         boot_sky_add_star(0);
 
@@ -220,7 +220,7 @@ void boot_sky_step(void)
     else if (sSkyPhase == SKY_EVENING && marioX == 128)
     {
         CpuCopy16(&gBootBgPalette[PALETTE_SKY_NIGHT * 16], gBoot.bgTarget, sizeof(gBoot.bgTarget));
-        sUnused3000004 = 103;
+        sUnused = 103;
         sSkyPhase++;
         boot_sky_add_star(1);
 

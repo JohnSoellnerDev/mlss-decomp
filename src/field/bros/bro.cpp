@@ -4167,7 +4167,7 @@ void WaterShot::start(u32 kind, Bro *bro, s32 frame)
     zOffset = prevZOffset = bro->zOffset + gAttachedSpriteZOffsetTable[kind];
 
     /* the sizes of its box and of its tile box, from the sprite's shape */
-    shape = &gPartShapeRow00[this->sprite->spriteId * SIZE_ROW_LENGTH];
+    shape = &gSpriteSizes0[this->sprite->spriteId * SIZE_ROW_LENGTH];
     boxWidth = ((((shape[0] >> 3) << 1) & 0x3F) + 2) * ONE_PIXEL;
     boxHeight = ((((shape[0] << 3) | (shape[1] >> 5)) & 0x3F) + 1) * ONE_PIXEL;
     boxDepth = ((((shape[1] << 1) | (shape[2] >> 7)) & 0x3F) + 1) * ONE_PIXEL;

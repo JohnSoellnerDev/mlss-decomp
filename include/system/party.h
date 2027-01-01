@@ -10,10 +10,10 @@ void clear_on_b_button(u8 *flag);
 
 /* The goods of the four kinds of shops. An entry < 0 starts the goods of the next stage of the story; in a
  * gear shop bit 7 marks a badge. */
-extern s16 gShopGoods0[];
-extern s16 gShopGoods1[];
-extern s16 gShopGoods2[];
-extern s16 gShopGoods3[];
+extern s16 gCastleItemShopGoods[];
+extern s16 gCastleGearShopGoods[];
+extern s16 gFungitownItemShopGoods[];
+extern s16 gFungitownGearShopGoods[];
 
 extern u8 gPriceRateStache[];
 extern u8 gPriceRateStart[];

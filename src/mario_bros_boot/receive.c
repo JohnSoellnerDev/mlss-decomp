@@ -30,7 +30,7 @@
 u32 gBootSerialIntrCode[0x400];
 u32 gBootLastRecvPos;
 u8 gBootCheckTimer;
-u32 gBootUnused3002208[2];
+u32 gBootUnused3[2]; /* nothing uses it */
 
 /* ==========================================================================
  * The transfer
@@ -52,7 +52,7 @@ void boot_serial_start(void)
 
     gBootSendSum = 0;
     gBootRecvSum = 0;
-    gBootUnused3000CC8 = 0;
+    gBootUnused1 = 0;
     gBootComplete = false;
 }
 

@@ -29,13 +29,14 @@ static void wanderer_pick_way(Room *room, Enemy *enemy, EnemySteps *steps)
     steps->now = wanderer_walk;
 }
 
-void wanderer_start_2(Room *room, Enemy *enemy)
+/* Behavior 51: a character that wanders about. */
+void wanderer_start(Room *room, Enemy *enemy)
 {
-    wanderer_start(room, enemy);
+    wanderer_enter(room, enemy);
 }
 
-/* A character that wanders about. */
-void wanderer_start(Room *room, Enemy *enemy)
+/* Loads the wandering parameters and starts to wander. */
+void wanderer_enter(Room *room, Enemy *enemy)
 {
     enemy_load_wander_raw(enemy);
     enemy->ai.state = wanderer_run;

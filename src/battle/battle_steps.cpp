@@ -79,8 +79,9 @@ u8 **gBroNames[] = {
 /* x of a mark that is not shown */
 #define MARK_NOWHERE 0x80000000
 
-u8 **gHeroMenuTextA[] = {
-#include "data/battle/battle_steps/gHeroMenuTextA.inc"
+/* "Back" in each language, shown while the cursor is on no target */
+u8 **gBackTexts[] = {
+#include "data/battle/battle_steps/gBackTexts.inc"
 };
 
 #define MAX_EXP 999999U
@@ -2503,7 +2504,7 @@ void turn_choose_target(TaskNode *owner)
         target = fig->body.target;
         if (target == NULL)
         {
-            info_line_show_centered(gHeroMenuTextA[gSys.lang][0]);
+            info_line_show_centered(gBackTexts[gSys.lang][0]);
             cursor_point_at_active(CURSOR_ON_ACTIVE);
             gWorld->active->body.hitMario = 0;
         }
@@ -2872,7 +2873,7 @@ static void turn_choose_both_bros(TaskNode *owner)
         target = bro->body.target;
         if (target == NULL)
         {
-            info_line_show_centered(gHeroMenuTextA[gSys.lang][0]);
+            info_line_show_centered(gBackTexts[gSys.lang][0]);
             cursor_point_at_active(CURSOR_ON_ACTIVE);
             gWorld->active->body.hitMario = 0;
             if (gWorld->nameSign != NULL)
