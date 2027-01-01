@@ -13,10 +13,7 @@ void BattleMap::scroll()
 {
     if (targetX != cameraX || targetY != cameraY)
     {
-        s32 dx = (s16)(targetX - cameraX);
-        s16 dy = targetY - cameraY;
-
-        move(dx, dy);
+        move(targetX - cameraX, targetY - cameraY);
         cameraX = targetX;
         cameraY = targetY;
     }

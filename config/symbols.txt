@@ -895,7 +895,7 @@
 0805AFFC draw_layers__16BattleBackground thumb
 0805B0A4 draw_metatile__16BattleBackgroundUsssUs thumb
 0805B13C load_metatiles__16BattleBackground thumb
-0805B190 move__16BattleBackgroundii thumb
+0805B190 move__16BattleBackgroundss thumb
 0805B198 write_scroll__16BattleBackground thumb
 0805B1D8 _._16BattleBackground thumb
 0805B224 load_rect_anims__16BattleBackground thumb

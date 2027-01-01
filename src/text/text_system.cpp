@@ -687,7 +687,8 @@ u16 TextLayer::update()
                     lineY = 9;
                     break;
                 case TEXT_PLACE_MIDDLE:
-                    lineY = (u16)((box->height - 1) * 8 - textHeight + 10) / 2;
+                    lineY = (box->height - 1) * 8 - textHeight + 10;
+                    lineY /= 2;
                     break;
                 case TEXT_PLACE_BOTTOM:
                     lineY = (box->height - 1) * 8 - textHeight - 4;

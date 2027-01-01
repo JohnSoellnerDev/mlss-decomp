@@ -157,7 +157,7 @@ public:
     void draw_layers();
     void draw_metatile(u16 layer, s16 col, s16 row, u16 tile);
     void write_scroll();
-    void move(s32 x, s32 y);
+    void move(s16 x, s16 y);
     void load_metatiles();
     void load_rect_anims();
     void step_rect_anims();

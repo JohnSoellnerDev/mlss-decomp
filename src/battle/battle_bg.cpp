@@ -340,7 +340,7 @@ void BattleBackground::draw_metatile(u16 layer, s16 col, s16 row, u16 tile)
 }
 
 /* Lets the camera move by (x, y) pixels in the next step. */
-void BattleBackground::move(s32 x, s32 y)
+void BattleBackground::move(s16 x, s16 y)
 {
     moveX = x;
     moveY = y;

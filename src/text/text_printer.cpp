@@ -165,7 +165,8 @@ u16 text_print_char(struct TextPrinter *printer)
 
         if (0xFF - c <= GLYPH_SET_LAST && (set = printer->font[0xFF - c]) != NULL)
         {
-            c = ((u8)c << 8) | *++printer->text;
+            c <<= 8;
+            c |= *++printer->text;
             glyphs = set;
         }
         else
@@ -174,7 +175,9 @@ u16 text_print_char(struct TextPrinter *printer)
         }
 
         glyph = c;
-        width = ((u8)*glyphs >> 4) * 4;
+        width = *glyphs;
+        width >>= 4;
+        width *= 4;
         advance = (glyphs[(glyph >> 3) + 1] >> ((glyph & 7) << 2)) & 0xF;
         advance = advance + 1;
 

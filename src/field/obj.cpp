@@ -584,7 +584,7 @@ void FieldObj::place_sprite(s16 camX, s16 camY, struct FieldObj **objs)
     screenX = posX / ONE_PIXEL - camX;
     screenY = (posY - posZ) / ONE_PIXEL - camY - gMovementModeYOffsetTable[shadowKind];
     spriteX = screenX + spriteOfsX;
-    spriteY = screenY - zOffset / ONE_PIXEL + gMovementModeYOffsetTable[shadowKind] + (s16)(spriteOfsY + 1);
+    spriteY = screenY - zOffset / ONE_PIXEL + gMovementModeYOffsetTable[shadowKind] + 1 + spriteOfsY;
     sprite->x = spriteX;
     sprite->y = spriteY;
     sprite->depth = (depthLayer << 12) | (0x800 - posY / ONE_PIXEL);

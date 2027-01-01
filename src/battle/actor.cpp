@@ -90,14 +90,14 @@ s32 jump_velocity(s16 *outVx, s16 *outVy, s16 *outVh, s32 dx, s32 dy, s32 height
     *outVx = DIV((dx << 14) + way / 2, way);
     *outVy = DIV((dy << 14) + way / 2, way);
     frameProduct = frames * (frames + 1);
-    accel = DIV(2 * (height - (s16)*outVh * frames) + frameProduct / 2, frameProduct);
+    accel = DIV(2 * (height - *outVh * frames) + frameProduct / 2, frameProduct);
     if (outLandFrame != NULL)
-        *outLandFrame = fall_frames((s16)*outVh, accel, height);
+        *outLandFrame = fall_frames(*outVh, accel, height);
     return accel;
 }
 
 /* The same with a rise above the higher end, of which high jumps get less (rise^(3/4)). */
-s32 plan_jump_deltas_damped(u16 *outVx, u16 *outVy, u16 *outVh, s32 dx, s32 dy, s32 height, s32 rise,
+s32 plan_jump_deltas_damped(s16 *outVx, s16 *outVy, s16 *outVh, s32 dx, s32 dy, s32 height, s32 rise,
                             s32 speed, s32 damping, s32 *outLandFrame)
 {
     s32 dist = gSqrt(dx * dx + dy * dy);
@@ -139,9 +139,9 @@ s32 plan_jump_deltas_damped(u16 *outVx, u16 *outVy, u16 *outVh, s32 dx, s32 dy, 
     *outVx = DIV((dx << 14) + way / 2, way);
     *outVy = DIV((dy << 14) + way / 2, way);
     frameProduct = frames * (frames + 1);
-    accel = DIV(2 * (height - (s16)*outVh * frames) + frameProduct / 2, frameProduct);
+    accel = DIV(2 * (height - *outVh * frames) + frameProduct / 2, frameProduct);
     if (outLandFrame != NULL)
-        *outLandFrame = fall_frames((s16)*outVh, accel, height);
+        *outLandFrame = fall_frames(*outVh, accel, height);
     return accel;
 }
 
