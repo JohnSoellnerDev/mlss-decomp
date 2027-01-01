@@ -1015,19 +1015,19 @@ s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
         return cmd_set_path_point(obj, thread, args);
 
     case FIELD_CMD_SET_WANDER_LENGTHS:
-        return cmd_set_wander_lengths((Enemy *)obj, thread, args);
+        return cmd_set_wander_lengths(obj, thread, args);
 
     case FIELD_CMD_SET_ORBIT_SECTORS:
         return cmd_set_orbit_sectors((Enemy *)obj, thread, args);
 
     case FIELD_CMD_SET_BEHAVIOUR_VALUE:
-        return cmd_set_behaviour_value((Enemy *)obj, thread, args);
+        return cmd_set_behaviour_value(obj, thread, args);
 
     case FIELD_CMD_SET_BEHAVIOUR_VALUES:
         return cmd_set_behaviour_values((Enemy *)obj, thread, args);
 
     case FIELD_CMD_SET_MOVE_POINTS:
-        return cmd_set_move_points((Enemy *)obj, thread, args);
+        return cmd_set_move_points(obj, thread, args);
 
     case FIELD_CMD_SET_BEHAVIOUR:
         return cmd_set_behaviour(obj, thread, args);
@@ -2260,10 +2260,10 @@ s8 ScriptTask::cmd_set_orbit_sectors(Enemy *obj, ScriptThread *thread, s32 *args
 
 /* Sets one value (args[1]: enum BehaviourValue) of what the object, or the body of the enemy (args[0] != 0),
  * does on its own. */
-s8 ScriptTask::cmd_set_behaviour_value(Enemy *obj, void *unused2, s32 *args)
+s8 ScriptTask::cmd_set_behaviour_value(FieldObj *obj, void *unused2, s32 *args)
 {
     if (*args++ != 0)
-        obj = (Enemy *)obj->body;
+        obj = ((Enemy *)obj)->body;
 
     switch (*args++)
     {
@@ -4075,14 +4075,14 @@ s8 ScriptTask::cmd_control_tweens(FieldObj *obj, ScriptThread *thread, s32 *args
 
 /* Script command: sets the two distances an enemy picks from when it wanders. Flags: bit 0 means tiles,
  * bit 1 its body. */
-s8 ScriptTask::cmd_set_wander_lengths(Enemy *obj, void *unused2, s32 *args)
+s8 ScriptTask::cmd_set_wander_lengths(FieldObj *obj, void *unused2, s32 *args)
 {
     u32 flags = args[0];
     s16 scale;
     FieldObjWander *wander;
 
     if ((flags & 2) != 0)
-        obj = (Enemy *)obj->body;
+        obj = ((Enemy *)obj)->body;
 
     scale = 1;
     flags &= 1;
@@ -4100,10 +4100,10 @@ s8 ScriptTask::cmd_set_wander_lengths(Enemy *obj, void *unused2, s32 *args)
 
 /* Script command: sets the start or the destination (args[1]: bits of enum MovePoint) of the enemy's walk.
  * With args[0] set it is that of its body. */
-s8 ScriptTask::cmd_set_move_points(Enemy *obj, void *unused2, s32 *args)
+s8 ScriptTask::cmd_set_move_points(FieldObj *obj, void *unused2, s32 *args)
 {
     if (*args++ != 0)
-        obj = (Enemy *)obj->body;
+        obj = ((Enemy *)obj)->body;
 
     if ((*args & MOVE_POINT_IN_TILES) != 0)
     {

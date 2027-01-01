@@ -165,7 +165,7 @@ public:
     s8 cmd_set_wander_area(FieldObj *obj, void *unused2, s32 *args);
     s8 cmd_set_path_point(FieldObj *obj, void *unused2, s32 *args);
     s8 cmd_set_orbit_sectors(Enemy *obj, ScriptThread *thread, s32 *args);
-    s8 cmd_set_behaviour_value(Enemy *obj, void *unused2, s32 *args);
+    s8 cmd_set_behaviour_value(FieldObj *obj, void *unused2, s32 *args);
     s8 cmd_set_behaviour_values(Enemy *obj, void *unused2, s32 *args);
     s8 cmd_set_behaviour(FieldObj *obj, void *unused2, s32 *args);
     s8 cmd_set_behaviour_and_sensor(Enemy *obj, void *unused2, s32 *args);
@@ -230,8 +230,8 @@ public:
     s8 cmd_tween_scale(FieldObj *obj, void *unused2, s32 *args);
     s8 cmd_tween_rotation(FieldObj *obj, void *unused2, s32 *args);
     s8 cmd_control_tweens(FieldObj *obj, ScriptThread *thread, s32 *args);
-    s8 cmd_set_wander_lengths(Enemy *obj, void *unused2, s32 *args);
-    s8 cmd_set_move_points(Enemy *obj, void *unused2, s32 *args);
+    s8 cmd_set_wander_lengths(FieldObj *obj, void *unused2, s32 *args);
+    s8 cmd_set_move_points(FieldObj *obj, void *unused2, s32 *args);
     s8 cmd_change_room_cells(void *unused, s32 *args);
     s8 cmd_change_room(void *unused, s32 *args);
     s8 cmd_scroll_camera(ScriptThread *thread, s32 *args);
