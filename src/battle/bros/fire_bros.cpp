@@ -250,7 +250,7 @@ static void fire_bros_get_ready(Actor *self)
 
         mario->work[PRESS_HITS] = 0;
         mario->work[1] = 0;
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
 
         self->state = fire_bros_load;
     }
@@ -291,7 +291,10 @@ static void fire_bros_load(Actor *self)
         {
             hero_show_button(mario, A_BUTTON, 30, 0, BUTTON_MASH);
             if (gSys.keys[1].pressed & A_BUTTON)
-                (mario->timing = (mario->timing & 0xFFF) | (TIMING_HIT << 12));
+            {
+                mario->timing &= 0xFFF;
+                mario->timing |= TIMING_HIT << 12;
+            }
         }
 
         if (mario->timing >> 12 == TIMING_PENDING)
@@ -300,7 +303,8 @@ static void fire_bros_load(Actor *self)
             {
                 gWorld->pressDone |= A_BUTTON;
 
-                mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+                mario->timing &= 0xFFF;
+                mario->timing |= TIMING_MISSED << 12;
 
                 body_speed_slow(mario, luigi, target, 100);
 
@@ -315,7 +319,8 @@ static void fire_bros_load(Actor *self)
 
                     if ((gWorld->pressOpen & ~A_BUTTON) == 0)
                     {
-                        mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+                        mario->timing &= 0xFFF;
+                        mario->timing |= TIMING_MISSED << 12;
 
                         body_speed_slow(mario, luigi, target, 100);
 
@@ -346,7 +351,7 @@ static void fire_bros_load(Actor *self)
             battle_word_show(WORD_OK, mario, 0, -32);
         }
 
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
     }
 
     if (mario->arrived)
@@ -648,7 +653,7 @@ static void fire_bros_throw(Actor *self)
         path_set_jump_speed(mario->child, 0x400);
     }
 
-    mario->child->timing = (mario->child->timing & 0xFFF) | (TIMING_PENDING << 12);
+    mario->child->timing &= 0xFFF;
     self->state = fire_bros_strike;
 }
 
@@ -703,7 +708,7 @@ static void fire_bros_strike(Actor *self)
                     bros_undim_background();
                 }
 
-                mario->child->timing = (mario->child->timing & 0xFFF) | (TIMING_PENDING << 12);
+                mario->child->timing &= 0xFFF;
                 mario->child->timing |= TIMING_HIT << 12;
             }
         }
@@ -714,7 +719,7 @@ static void fire_bros_strike(Actor *self)
             {
                 gWorld->pressDone |= B_BUTTON;
 
-                mario->child->timing = (mario->child->timing & 0xFFF) | (TIMING_PENDING << 12);
+                mario->child->timing &= 0xFFF;
                 mario->child->timing |= TIMING_MISSED << 12;
 
                 body_speed_slow(mario, luigi, target, 100);
@@ -728,7 +733,7 @@ static void fire_bros_strike(Actor *self)
 
                 if ((gWorld->pressOpen & ~B_BUTTON) == 0)
                 {
-                    mario->child->timing = (mario->child->timing & 0xFFF) | (TIMING_PENDING << 12);
+                    mario->child->timing &= 0xFFF;
                     mario->child->timing |= TIMING_MISSED << 12;
 
                     body_speed_slow(mario, luigi, target, 100);
@@ -982,9 +987,9 @@ static void fire_bros_ball_launch(Actor *self)
         }
 
         self->sprite->flipX = 1;
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
         self->work[PRESS_WAITING] = 1;
-        self->timing = (self->timing & 0xFFF) | (TIMING_PENDING << 12);
+        self->timing &= 0xFFF;
 
         self->state = fire_bros_ball_fly;
     }
@@ -1048,7 +1053,8 @@ static void fire_bros_ball_fly(Actor *self)
 
                         bros_undim_background();
                     }
-                    mario->timing = (mario->timing & 0xFFF) | (TIMING_HIT << 12);
+                    mario->timing &= 0xFFF;
+                    mario->timing |= TIMING_HIT << 12;
                 }
             }
 
@@ -1058,7 +1064,8 @@ static void fire_bros_ball_fly(Actor *self)
                 {
                     gWorld->pressDone |= PRESS_KEY_A_OR_BOTH;
 
-                    mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+                    mario->timing &= 0xFFF;
+                    mario->timing |= TIMING_MISSED << 12;
 
                     body_speed_slow(mario, luigi, target, 100);
 
@@ -1074,7 +1081,8 @@ static void fire_bros_ball_fly(Actor *self)
 
                         if ((gWorld->pressOpen & ~PRESS_KEY_A_OR_BOTH) == 0)
                         {
-                            mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+                            mario->timing &= 0xFFF;
+                            mario->timing |= TIMING_MISSED << 12;
 
                             body_speed_slow(mario, luigi, target, 100);
 
@@ -1381,7 +1389,7 @@ static void fire_adv_throw(Actor *self)
             path_set_jump_speed(mario->child, 0x400);
         }
 
-        mario->child->timing = (mario->child->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->child->timing &= 0xFFF;
         self->state = fire_adv_strike;
     }
 }
@@ -1438,7 +1446,7 @@ static void fire_adv_strike(Actor *self)
                     bros_undim_background();
                 }
 
-                mario->child->timing = (mario->child->timing & 0xFFF) | (TIMING_PENDING << 12);
+                mario->child->timing &= 0xFFF;
                 mario->child->timing |= TIMING_HIT << 12;
             }
         }
@@ -1449,7 +1457,7 @@ static void fire_adv_strike(Actor *self)
             {
                 gWorld->pressDone |= B_BUTTON;
 
-                mario->child->timing = (mario->child->timing & 0xFFF) | (TIMING_PENDING << 12);
+                mario->child->timing &= 0xFFF;
                 mario->child->timing |= TIMING_MISSED << 12;
 
                 body_speed_slow(mario, luigi, target, 100);
@@ -1463,7 +1471,7 @@ static void fire_adv_strike(Actor *self)
 
                 if ((gWorld->pressOpen & ~B_BUTTON) == 0)
                 {
-                    mario->child->timing = (mario->child->timing & 0xFFF) | (TIMING_PENDING << 12);
+                    mario->child->timing &= 0xFFF;
                     mario->child->timing |= TIMING_MISSED << 12;
 
                     body_speed_slow(mario, luigi, target, 100);
@@ -1704,9 +1712,9 @@ static void fire_adv_ball_launch(Actor *self)
         }
 
         self->sprite->flipX = 1;
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
         self->work[PRESS_WAITING] = 1;
-        self->timing = (self->timing & 0xFFF) | (TIMING_PENDING << 12);
+        self->timing &= 0xFFF;
 
         self->state = fire_adv_ball_fly;
     }
@@ -1764,7 +1772,8 @@ static void fire_adv_ball_fly(Actor *self)
 
                     bros_undim_background();
                 }
-                mario->timing = (mario->timing & 0xFFF) | (TIMING_HIT << 12);
+                mario->timing &= 0xFFF;
+                mario->timing |= TIMING_HIT << 12;
             }
         }
     }
@@ -1774,7 +1783,8 @@ static void fire_adv_ball_fly(Actor *self)
         {
             gWorld->pressDone |= A_BUTTON;
 
-            mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+            mario->timing &= 0xFFF;
+            mario->timing |= TIMING_MISSED << 12;
 
             body_speed_slow(mario, luigi, target, 100);
 
@@ -1789,7 +1799,8 @@ static void fire_adv_ball_fly(Actor *self)
 
                 if ((gWorld->pressOpen & ~A_BUTTON) == 0)
                 {
-                    mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+                    mario->timing &= 0xFFF;
+                    mario->timing |= TIMING_MISSED << 12;
 
                     body_speed_slow(mario, luigi, target, 100);
 
@@ -1909,7 +1920,7 @@ static void fire_adv_jump_to_ball(Actor *self)
             mario->sprite->endMode = ANIM_HOLD_LAST;
         }
 
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
         self->state = fire_adv_final_swing;
     }
 }
@@ -1968,7 +1979,8 @@ static void fire_adv_final_swing(Actor *self)
 
                     bros_undim_background();
                 }
-                mario->timing = (mario->timing & 0xFFF) | (TIMING_HIT << 12);
+                mario->timing &= 0xFFF;
+                mario->timing |= TIMING_HIT << 12;
             }
         }
     }
@@ -1978,7 +1990,8 @@ static void fire_adv_final_swing(Actor *self)
         {
             gWorld->pressDone |= A_BUTTON;
 
-            mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+            mario->timing &= 0xFFF;
+            mario->timing |= TIMING_MISSED << 12;
 
             body_speed_slow(mario, luigi, target, 100);
 
@@ -1993,7 +2006,8 @@ static void fire_adv_final_swing(Actor *self)
 
                 if ((gWorld->pressOpen & ~A_BUTTON) == 0)
                 {
-                    mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+                    mario->timing &= 0xFFF;
+                    mario->timing |= TIMING_MISSED << 12;
 
                     body_speed_slow(mario, luigi, target, 100);
 
@@ -2009,7 +2023,7 @@ static void fire_adv_final_swing(Actor *self)
 
     if (result != TIMING_PENDING && mario->step_in_window(pressStart, pressEnd) && result > TIMING_MISSED)
     {
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
         self->state = fire_adv_good_strike;
         self->state(self);
 

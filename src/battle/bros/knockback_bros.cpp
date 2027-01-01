@@ -240,7 +240,7 @@ static void knockback_bros_raise_hammer(Actor *self)
 
         luigi->path_start(20);
 
-        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+        luigi->timing &= 0xFFF;
         self->state = knockback_bros_hammer_mario;
     }
 }
@@ -286,7 +286,8 @@ static void knockback_bros_hammer_mario(Actor *self)
 
                     bros_undim_background();
                 }
-                luigi->timing = (luigi->timing & 0xFFF) | (TIMING_HIT << 12);
+                luigi->timing &= 0xFFF;
+                luigi->timing |= TIMING_HIT << 12;
             }
         }
     }
@@ -296,7 +297,8 @@ static void knockback_bros_hammer_mario(Actor *self)
         {
             gWorld->pressDone |= B_BUTTON;
 
-            luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+            luigi->timing &= 0xFFF;
+            luigi->timing |= TIMING_MISSED << 12;
 
             body_speed_slow(mario, luigi, target, 100);
 
@@ -311,7 +313,8 @@ static void knockback_bros_hammer_mario(Actor *self)
 
                 if ((gWorld->pressOpen & ~B_BUTTON) == 0)
                 {
-                    luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+                    luigi->timing &= 0xFFF;
+                    luigi->timing |= TIMING_MISSED << 12;
 
                     body_speed_slow(mario, luigi, target, 100);
 
@@ -327,7 +330,7 @@ static void knockback_bros_hammer_mario(Actor *self)
 
     if (result != TIMING_PENDING && luigi->step_in_window(pressStart, pressEnd) && result > TIMING_MISSED)
     {
-        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+        luigi->timing &= 0xFFF;
         self->state = knockback_bros_strike;
         self->state(self);
 
@@ -482,7 +485,7 @@ static void knockback_bros_missed_recoil(Actor *self)
                 path_set_jump_speed(mario, 0x500);
             }
 
-            mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+            mario->timing &= 0xFFF;
             self->state = knockback_bros_missed_fall;
         }
     }
@@ -618,7 +621,7 @@ static void knockback_bros_strike_wait(Actor *self)
         play_sound(SE_SOFT_LANDING, -1);
         mario->path_start(24);
 
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
         self->state = knockback_bros_flatten;
     }
 }
@@ -679,7 +682,8 @@ static void knockback_bros_flatten(Actor *self)
                         bros_undim_background();
                     }
 
-                    mario->timing = (mario->timing & 0xFFF) | (TIMING_HIT << 12);
+                    mario->timing &= 0xFFF;
+                    mario->timing |= TIMING_HIT << 12;
                 }
             }
 
@@ -689,7 +693,8 @@ static void knockback_bros_flatten(Actor *self)
                 {
                     gWorld->pressDone |= A_BUTTON;
 
-                    mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+                    mario->timing &= 0xFFF;
+                    mario->timing |= TIMING_MISSED << 12;
 
                     body_speed_slow(mario, luigi, target, 100);
 
@@ -704,7 +709,8 @@ static void knockback_bros_flatten(Actor *self)
 
                         if ((gWorld->pressOpen & ~A_BUTTON) == 0)
                         {
-                            mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+                            mario->timing &= 0xFFF;
+                            mario->timing |= TIMING_MISSED << 12;
 
                             body_speed_slow(mario, luigi, target, 100);
 
@@ -721,7 +727,7 @@ static void knockback_bros_flatten(Actor *self)
 
         if (result != TIMING_PENDING && mario->step_in_window(pressStart, full) && result > TIMING_MISSED)
         {
-            mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+            mario->timing &= 0xFFF;
             self->state = knockback_adv_start;
             self->state(self);
 
@@ -780,7 +786,7 @@ static void knockback_bros_swing(Actor *self)
 
         mario->path_start(10);
 
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
 
         self->state = knockback_bros_bat;
     }
@@ -835,7 +841,8 @@ static void knockback_bros_bat(Actor *self)
 
                     bros_undim_background();
                 }
-                mario->timing = (mario->timing & 0xFFF) | (TIMING_HIT << 12);
+                mario->timing &= 0xFFF;
+                mario->timing |= TIMING_HIT << 12;
             }
         }
     }
@@ -845,7 +852,8 @@ static void knockback_bros_bat(Actor *self)
         {
             gWorld->pressDone |= B_BUTTON;
 
-            mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+            mario->timing &= 0xFFF;
+            mario->timing |= TIMING_MISSED << 12;
 
             body_speed_slow(mario, luigi, target, 100);
 
@@ -860,7 +868,8 @@ static void knockback_bros_bat(Actor *self)
 
                 if ((gWorld->pressOpen & ~B_BUTTON) == 0)
                 {
-                    mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+                    mario->timing &= 0xFFF;
+                    mario->timing |= TIMING_MISSED << 12;
 
                     body_speed_slow(mario, luigi, target, 100);
 
@@ -876,7 +885,7 @@ static void knockback_bros_bat(Actor *self)
 
     if (result != TIMING_PENDING && mario->step_in_window(pathEnd, pressEnd) && result > TIMING_MISSED)
     {
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
         self->state = knockback_bros_shoot;
         self->state(self);
 
@@ -902,7 +911,7 @@ static void knockback_bros_bat(Actor *self)
         mario->sprite->endMode = ANIM_LOOP;
     }
 
-    mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+    mario->timing &= 0xFFF;
     self->state = knockback_bros_weak_fly;
 }
 
@@ -1094,7 +1103,7 @@ static void knockback_adv_swing(Actor *self)
 
         mario->path_start(10);
 
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
 
         self->state = knockback_adv_bat;
     }
@@ -1149,7 +1158,8 @@ static void knockback_adv_bat(Actor *self)
 
                     bros_undim_background();
                 }
-                mario->timing = (mario->timing & 0xFFF) | (TIMING_HIT << 12);
+                mario->timing &= 0xFFF;
+                mario->timing |= TIMING_HIT << 12;
             }
         }
     }
@@ -1159,7 +1169,8 @@ static void knockback_adv_bat(Actor *self)
         {
             gWorld->pressDone |= B_BUTTON;
 
-            mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+            mario->timing &= 0xFFF;
+            mario->timing |= TIMING_MISSED << 12;
 
             body_speed_slow(mario, luigi, target, 100);
 
@@ -1174,7 +1185,8 @@ static void knockback_adv_bat(Actor *self)
 
                 if ((gWorld->pressOpen & ~B_BUTTON) == 0)
                 {
-                    mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+                    mario->timing &= 0xFFF;
+                    mario->timing |= TIMING_MISSED << 12;
 
                     body_speed_slow(mario, luigi, target, 100);
 
@@ -1190,7 +1202,7 @@ static void knockback_adv_bat(Actor *self)
 
     if (result != TIMING_PENDING && mario->step_in_window(pathEnd, pressEnd) && result > TIMING_MISSED)
     {
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
         self->state = knockback_adv_shoot;
         self->state(self);
 
@@ -1353,7 +1365,7 @@ static void knockback_bros_shoot(Actor *self)
         mario->sprite->endMode = ANIM_LOOP;
     }
 
-    mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+    mario->timing &= 0xFFF;
     self->state = knockback_bros_fly;
 }
 
@@ -1407,7 +1419,8 @@ static void knockback_bros_fly(Actor *self)
 
                     bros_undim_background();
                 }
-                mario->timing = (mario->timing & 0xFFF) | (TIMING_HIT << 12);
+                mario->timing &= 0xFFF;
+                mario->timing |= TIMING_HIT << 12;
             }
         }
     }
@@ -1417,7 +1430,8 @@ static void knockback_bros_fly(Actor *self)
         {
             gWorld->pressDone |= A_BUTTON;
 
-            mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+            mario->timing &= 0xFFF;
+            mario->timing |= TIMING_MISSED << 12;
 
             body_speed_slow(mario, luigi, target, 100);
 
@@ -1432,7 +1446,8 @@ static void knockback_bros_fly(Actor *self)
 
                 if ((gWorld->pressOpen & ~A_BUTTON) == 0)
                 {
-                    mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+                    mario->timing &= 0xFFF;
+                    mario->timing |= TIMING_MISSED << 12;
 
                     body_speed_slow(mario, luigi, target, 100);
 
@@ -1482,7 +1497,7 @@ static void knockback_bros_fly(Actor *self)
             effect_spawn_at(EFFECT_WEAK_HIT_2, mario->pos.x / ONE_PIXEL + 4, mario->pos.y / ONE_PIXEL,
                             mario->pos.z / ONE_PIXEL + 20, target);
 
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
         mario->arrived = 1;
     }
 
@@ -1494,7 +1509,7 @@ static void knockback_bros_fly(Actor *self)
             mario->sprite->endMode = ANIM_LOOP;
         }
 
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
         self->state = knockback_bros_fly_on;
     }
 }
@@ -1549,7 +1564,8 @@ static void knockback_bros_fly_on(Actor *self)
 
                     bros_undim_background();
                 }
-                mario->timing = (mario->timing & 0xFFF) | (TIMING_HIT << 12);
+                mario->timing &= 0xFFF;
+                mario->timing |= TIMING_HIT << 12;
             }
         }
     }
@@ -1559,7 +1575,8 @@ static void knockback_bros_fly_on(Actor *self)
         {
             gWorld->pressDone |= A_BUTTON;
 
-            mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+            mario->timing &= 0xFFF;
+            mario->timing |= TIMING_MISSED << 12;
 
             body_speed_slow(mario, luigi, target, 100);
 
@@ -1574,7 +1591,8 @@ static void knockback_bros_fly_on(Actor *self)
 
                 if ((gWorld->pressOpen & ~A_BUTTON) == 0)
                 {
-                    mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+                    mario->timing &= 0xFFF;
+                    mario->timing |= TIMING_MISSED << 12;
 
                     body_speed_slow(mario, luigi, target, 100);
 
@@ -1624,7 +1642,7 @@ static void knockback_bros_fly_on(Actor *self)
             effect_spawn_at(EFFECT_WEAK_HIT_2, mario->pos.x / ONE_PIXEL + 4, mario->pos.y / ONE_PIXEL,
                             mario->pos.z / ONE_PIXEL + 20, target);
 
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
         mario->arrived = 1;
     }
 
@@ -1769,7 +1787,7 @@ static void knockback_adv_shoot(Actor *self)
         mario->sprite->endMode = ANIM_LOOP;
     }
 
-    mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+    mario->timing &= 0xFFF;
     self->state = knockback_adv_fly;
 }
 
@@ -1822,7 +1840,8 @@ static void knockback_adv_fly(Actor *self)
 
                     bros_undim_background();
                 }
-                mario->timing = (mario->timing & 0xFFF) | (TIMING_HIT << 12);
+                mario->timing &= 0xFFF;
+                mario->timing |= TIMING_HIT << 12;
             }
         }
     }
@@ -1832,7 +1851,8 @@ static void knockback_adv_fly(Actor *self)
         {
             gWorld->pressDone |= A_BUTTON;
 
-            mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+            mario->timing &= 0xFFF;
+            mario->timing |= TIMING_MISSED << 12;
 
             body_speed_slow(mario, luigi, target, 100);
 
@@ -1847,7 +1867,8 @@ static void knockback_adv_fly(Actor *self)
 
                 if ((gWorld->pressOpen & ~A_BUTTON) == 0)
                 {
-                    mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+                    mario->timing &= 0xFFF;
+                    mario->timing |= TIMING_MISSED << 12;
 
                     body_speed_slow(mario, luigi, target, 100);
 
@@ -1863,7 +1884,7 @@ static void knockback_adv_fly(Actor *self)
 
     if (result != TIMING_PENDING && mario->step_in_window(pathEnd, pressEnd) && result > TIMING_MISSED)
     {
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
         self->state = knockback_adv_kick;
         self->state(self);
 
@@ -1878,7 +1899,7 @@ static void knockback_adv_fly(Actor *self)
             mario->sprite->endMode = ANIM_LOOP;
         }
 
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
         self->state = knockback_adv_fly_on;
     }
 }
@@ -1932,7 +1953,8 @@ static void knockback_adv_fly_on(Actor *self)
 
                     bros_undim_background();
                 }
-                mario->timing = (mario->timing & 0xFFF) | (TIMING_HIT << 12);
+                mario->timing &= 0xFFF;
+                mario->timing |= TIMING_HIT << 12;
             }
         }
     }
@@ -1942,7 +1964,8 @@ static void knockback_adv_fly_on(Actor *self)
         {
             gWorld->pressDone |= A_BUTTON;
 
-            mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+            mario->timing &= 0xFFF;
+            mario->timing |= TIMING_MISSED << 12;
 
             body_speed_slow(mario, luigi, target, 100);
 
@@ -1957,7 +1980,8 @@ static void knockback_adv_fly_on(Actor *self)
 
                 if ((gWorld->pressOpen & ~A_BUTTON) == 0)
                 {
-                    mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+                    mario->timing &= 0xFFF;
+                    mario->timing |= TIMING_MISSED << 12;
 
                     body_speed_slow(mario, luigi, target, 100);
 
@@ -1973,7 +1997,7 @@ static void knockback_adv_fly_on(Actor *self)
 
     if (result != TIMING_PENDING && mario->step_in_window(pathEnd, pressEnd) && result > TIMING_MISSED)
     {
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
         self->state = knockback_adv_kick;
         self->state(self);
 
@@ -2194,7 +2218,7 @@ static void knockback_adv_rebound(Actor *self)
                 mario->sprite->endMode = ANIM_LOOP;
             }
 
-            mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+            mario->timing &= 0xFFF;
             self->state = knockback_adv_bat_back;
         }
     }
@@ -2252,7 +2276,8 @@ static void knockback_adv_bat_back(Actor *self)
 
                     bros_undim_background();
                 }
-                mario->timing = (mario->timing & 0xFFF) | (TIMING_HIT << 12);
+                mario->timing &= 0xFFF;
+                mario->timing |= TIMING_HIT << 12;
             }
         }
 
@@ -2262,7 +2287,8 @@ static void knockback_adv_bat_back(Actor *self)
             {
                 gWorld->pressDone |= B_BUTTON;
 
-                mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+                mario->timing &= 0xFFF;
+                mario->timing |= TIMING_MISSED << 12;
 
                 body_speed_slow(mario, luigi, target, 100);
 
@@ -2277,7 +2303,8 @@ static void knockback_adv_bat_back(Actor *self)
 
                     if ((gWorld->pressOpen & ~B_BUTTON) == 0)
                     {
-                        mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+                        mario->timing &= 0xFFF;
+                        mario->timing |= TIMING_MISSED << 12;
 
                         body_speed_slow(mario, luigi, target, 100);
 
@@ -2294,7 +2321,7 @@ static void knockback_adv_bat_back(Actor *self)
 
     if (result != TIMING_PENDING && mario->step_in_window(pathEnd, pressEnd) && result > TIMING_MISSED)
     {
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
         self->state = knockback_adv_shoot_again;
         self->state(self);
 
@@ -2418,7 +2445,7 @@ static void knockback_adv_shoot_again(Actor *self)
 
     luigi->path_start(4);
 
-    luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+    luigi->timing &= 0xFFF;
 
     self->state = knockback_adv_shoot_wait;
 }
@@ -2446,7 +2473,7 @@ static void knockback_adv_shoot_wait(Actor *self)
             mario->sprite->endMode = ANIM_LOOP;
         }
 
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
         self->state = knockback_adv_fly_again;
     }
 }
@@ -2500,7 +2527,8 @@ static void knockback_adv_fly_again(Actor *self)
 
                     bros_undim_background();
                 }
-                mario->timing = (mario->timing & 0xFFF) | (TIMING_HIT << 12);
+                mario->timing &= 0xFFF;
+                mario->timing |= TIMING_HIT << 12;
             }
         }
     }
@@ -2510,7 +2538,8 @@ static void knockback_adv_fly_again(Actor *self)
         {
             gWorld->pressDone |= A_BUTTON;
 
-            mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+            mario->timing &= 0xFFF;
+            mario->timing |= TIMING_MISSED << 12;
 
             body_speed_slow(mario, luigi, target, 100);
 
@@ -2525,7 +2554,8 @@ static void knockback_adv_fly_again(Actor *self)
 
                 if ((gWorld->pressOpen & ~A_BUTTON) == 0)
                 {
-                    mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+                    mario->timing &= 0xFFF;
+                    mario->timing |= TIMING_MISSED << 12;
 
                     body_speed_slow(mario, luigi, target, 100);
 
@@ -2541,7 +2571,7 @@ static void knockback_adv_fly_again(Actor *self)
 
     if (result != TIMING_PENDING && mario->step_in_window(pathEnd, pressEnd) && result > TIMING_MISSED)
     {
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
         self->state = knockback_adv_kick;
         self->state(self);
 
@@ -2556,7 +2586,7 @@ static void knockback_adv_fly_again(Actor *self)
             mario->sprite->endMode = ANIM_LOOP;
         }
 
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
         self->state = knockback_adv_fly_on_again;
     }
 }
@@ -2610,7 +2640,8 @@ static void knockback_adv_fly_on_again(Actor *self)
 
                     bros_undim_background();
                 }
-                mario->timing = (mario->timing & 0xFFF) | (TIMING_HIT << 12);
+                mario->timing &= 0xFFF;
+                mario->timing |= TIMING_HIT << 12;
             }
         }
     }
@@ -2620,7 +2651,8 @@ static void knockback_adv_fly_on_again(Actor *self)
         {
             gWorld->pressDone |= A_BUTTON;
 
-            mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+            mario->timing &= 0xFFF;
+            mario->timing |= TIMING_MISSED << 12;
 
             body_speed_slow(mario, luigi, target, 100);
 
@@ -2635,7 +2667,8 @@ static void knockback_adv_fly_on_again(Actor *self)
 
                 if ((gWorld->pressOpen & ~A_BUTTON) == 0)
                 {
-                    mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+                    mario->timing &= 0xFFF;
+                    mario->timing |= TIMING_MISSED << 12;
 
                     body_speed_slow(mario, luigi, target, 100);
 
@@ -2651,7 +2684,7 @@ static void knockback_adv_fly_on_again(Actor *self)
 
     if (result != TIMING_PENDING && mario->step_in_window(pathEnd, pressEnd) && result > TIMING_MISSED)
     {
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
         self->state = knockback_adv_kick;
         self->state(self);
 

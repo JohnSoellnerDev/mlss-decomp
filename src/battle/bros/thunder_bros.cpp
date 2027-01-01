@@ -218,7 +218,7 @@ static void thunder_bros_spark(Actor *self)
 
         luigi->path_start(120);
 
-        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+        luigi->timing &= 0xFFF;
         self->state = thunder_bros_charge;
     }
 }
@@ -272,7 +272,8 @@ static void thunder_bros_charge(Actor *self)
 
                     bros_undim_background();
                 }
-                luigi->timing = (luigi->timing & 0xFFF) | (TIMING_HIT << 12);
+                luigi->timing &= 0xFFF;
+                luigi->timing |= TIMING_HIT << 12;
             }
         }
     }
@@ -282,7 +283,8 @@ static void thunder_bros_charge(Actor *self)
         {
             gWorld->pressDone |= B_BUTTON;
 
-            luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+            luigi->timing &= 0xFFF;
+            luigi->timing |= TIMING_MISSED << 12;
 
             body_speed_slow(mario, luigi, target, 100);
 
@@ -297,7 +299,8 @@ static void thunder_bros_charge(Actor *self)
 
                 if ((gWorld->pressOpen & ~B_BUTTON) == 0)
                 {
-                    luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+                    luigi->timing &= 0xFFF;
+                    luigi->timing |= TIMING_MISSED << 12;
 
                     body_speed_slow(mario, luigi, target, 100);
 
@@ -313,7 +316,7 @@ static void thunder_bros_charge(Actor *self)
 
     if (result != TIMING_PENDING && luigi->step_in_window(goOnFrom, pressEnd) && result > TIMING_MISSED)
     {
-        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+        luigi->timing &= 0xFFF;
         self->state = thunder_bros_glow;
         self->state(self);
 
@@ -526,7 +529,7 @@ static void thunder_bros_jump_on_mario(Actor *self)
             path_set_jump_speed(luigi, 0x400);
         }
 
-        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+        luigi->timing &= 0xFFF;
         self->state = thunder_bros_mario_fall;
     }
 }
@@ -596,7 +599,8 @@ static void thunder_bros_mario_fall(Actor *self)
                         bros_undim_background();
                     }
 
-                    luigi->timing = (luigi->timing & 0xFFF) | (TIMING_HIT << 12);
+                    luigi->timing &= 0xFFF;
+                    luigi->timing |= TIMING_HIT << 12;
                 }
             }
 
@@ -606,7 +610,8 @@ static void thunder_bros_mario_fall(Actor *self)
                 {
                     gWorld->pressDone |= A_BUTTON;
 
-                    luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+                    luigi->timing &= 0xFFF;
+                    luigi->timing |= TIMING_MISSED << 12;
 
                     body_speed_slow(mario, luigi, target, 100);
 
@@ -621,7 +626,8 @@ static void thunder_bros_mario_fall(Actor *self)
 
                         if ((gWorld->pressOpen & ~A_BUTTON) == 0)
                         {
-                            luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+                            luigi->timing &= 0xFFF;
+                            luigi->timing |= TIMING_MISSED << 12;
 
                             body_speed_slow(mario, luigi, target, 100);
 
@@ -638,7 +644,7 @@ static void thunder_bros_mario_fall(Actor *self)
 
         if (result != TIMING_PENDING && luigi->step_in_window(goOnFrom, pressEnd) && result > TIMING_MISSED)
         {
-            luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+            luigi->timing &= 0xFFF;
             self->state = thunder_adv_start;
             self->state(self);
 
@@ -649,7 +655,7 @@ static void thunder_bros_mario_fall(Actor *self)
             return;
     }
 
-    luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+    luigi->timing &= 0xFFF;
     self->state = thunder_bros_mario_bounce;
 }
 
@@ -704,7 +710,8 @@ static void thunder_bros_mario_bounce(Actor *self)
 
                     bros_undim_background();
                 }
-                luigi->timing = (luigi->timing & 0xFFF) | (TIMING_HIT << 12);
+                luigi->timing &= 0xFFF;
+                luigi->timing |= TIMING_HIT << 12;
             }
         }
     }
@@ -714,7 +721,8 @@ static void thunder_bros_mario_bounce(Actor *self)
         {
             gWorld->pressDone |= B_BUTTON;
 
-            luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+            luigi->timing &= 0xFFF;
+            luigi->timing |= TIMING_MISSED << 12;
 
             body_speed_slow(mario, luigi, target, 100);
 
@@ -729,7 +737,8 @@ static void thunder_bros_mario_bounce(Actor *self)
 
                 if ((gWorld->pressOpen & ~B_BUTTON) == 0)
                 {
-                    luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+                    luigi->timing &= 0xFFF;
+                    luigi->timing |= TIMING_MISSED << 12;
 
                     body_speed_slow(mario, luigi, target, 100);
 
@@ -745,7 +754,7 @@ static void thunder_bros_mario_bounce(Actor *self)
 
     if (result != TIMING_PENDING && luigi->step_in_window(goOnFrom, pressEnd) && result > TIMING_MISSED)
     {
-        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+        luigi->timing &= 0xFFF;
         self->state = thunder_bros_high_jump;
         self->state(self);
 
@@ -983,7 +992,7 @@ static void thunder_bros_high_jump(Actor *self)
         path_set_jump_speed(luigi, 0x433);
     }
 
-    luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+    luigi->timing &= 0xFFF;
     self->state = thunder_bros_high_rise;
 }
 
@@ -1055,7 +1064,8 @@ static void thunder_bros_high_rise(Actor *self)
 
                     bros_undim_background();
                 }
-                luigi->timing = (luigi->timing & 0xFFF) | (TIMING_HIT << 12);
+                luigi->timing &= 0xFFF;
+                luigi->timing |= TIMING_HIT << 12;
             }
         }
     }
@@ -1065,7 +1075,8 @@ static void thunder_bros_high_rise(Actor *self)
         {
             gWorld->pressDone |= B_BUTTON;
 
-            luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+            luigi->timing &= 0xFFF;
+            luigi->timing |= TIMING_MISSED << 12;
 
             body_speed_slow(mario, luigi, target, 100);
 
@@ -1080,7 +1091,8 @@ static void thunder_bros_high_rise(Actor *self)
 
                 if ((gWorld->pressOpen & ~B_BUTTON) == 0)
                 {
-                    luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+                    luigi->timing &= 0xFFF;
+                    luigi->timing |= TIMING_MISSED << 12;
 
                     body_speed_slow(mario, luigi, target, 100);
 
@@ -1096,7 +1108,7 @@ static void thunder_bros_high_rise(Actor *self)
 
     if (result != TIMING_PENDING && luigi->step_in_window(goOnFrom, pressEnd) && result > TIMING_MISSED)
     {
-        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+        luigi->timing &= 0xFFF;
         self->state = thunder_bros_strike;
         self->state(self);
 
@@ -1473,7 +1485,7 @@ static void thunder_adv_wait_mario(Actor *self)
             mario->sprite->endMode = ANIM_HOLD_LAST;
         }
 
-        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+        luigi->timing &= 0xFFF;
 
         self->state = thunder_adv_swing;
     }
@@ -1528,7 +1540,8 @@ static void thunder_adv_swing(Actor *self)
 
                     bros_undim_background();
                 }
-                luigi->timing = (luigi->timing & 0xFFF) | (TIMING_HIT << 12);
+                luigi->timing &= 0xFFF;
+                luigi->timing |= TIMING_HIT << 12;
             }
         }
     }
@@ -1538,7 +1551,8 @@ static void thunder_adv_swing(Actor *self)
         {
             gWorld->pressDone |= A_BUTTON;
 
-            luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+            luigi->timing &= 0xFFF;
+            luigi->timing |= TIMING_MISSED << 12;
 
             body_speed_slow(mario, luigi, target, 100);
 
@@ -1553,7 +1567,8 @@ static void thunder_adv_swing(Actor *self)
 
                 if ((gWorld->pressOpen & ~A_BUTTON) == 0)
                 {
-                    luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+                    luigi->timing &= 0xFFF;
+                    luigi->timing |= TIMING_MISSED << 12;
 
                     body_speed_slow(mario, luigi, target, 100);
 
@@ -1569,7 +1584,7 @@ static void thunder_adv_swing(Actor *self)
 
     if (result != TIMING_PENDING && luigi->step_in_window(goOnFrom, pressEnd) && result > TIMING_MISSED)
     {
-        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+        luigi->timing &= 0xFFF;
         self->state = thunder_adv_bat;
         self->state(self);
 
@@ -1818,7 +1833,7 @@ static void thunder_adv_launch(Actor *self)
             path_set_speed(luigi, 0x300);
         }
 
-        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+        luigi->timing &= 0xFFF;
         self->state = thunder_adv_fly;
     }
 }
@@ -1873,7 +1888,8 @@ static void thunder_adv_fly(Actor *self)
 
                     bros_undim_background();
                 }
-                luigi->timing = (luigi->timing & 0xFFF) | (TIMING_HIT << 12);
+                luigi->timing &= 0xFFF;
+                luigi->timing |= TIMING_HIT << 12;
             }
         }
     }
@@ -1883,7 +1899,8 @@ static void thunder_adv_fly(Actor *self)
         {
             gWorld->pressDone |= B_BUTTON;
 
-            luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+            luigi->timing &= 0xFFF;
+            luigi->timing |= TIMING_MISSED << 12;
 
             body_speed_slow(mario, luigi, target, 100);
 
@@ -1898,7 +1915,8 @@ static void thunder_adv_fly(Actor *self)
 
                 if ((gWorld->pressOpen & ~B_BUTTON) == 0)
                 {
-                    luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+                    luigi->timing &= 0xFFF;
+                    luigi->timing |= TIMING_MISSED << 12;
 
                     body_speed_slow(mario, luigi, target, 100);
 
@@ -1914,7 +1932,7 @@ static void thunder_adv_fly(Actor *self)
 
     if (result != TIMING_PENDING && luigi->step_in_window(pressStart, pressEnd) && result > TIMING_MISSED)
     {
-        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+        luigi->timing &= 0xFFF;
         self->state = thunder_adv_blast;
         self->state(self);
 

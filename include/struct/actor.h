@@ -492,7 +492,8 @@ struct Actor
     }
 };
 
-/* Actor.timing, bits 12-15: how the button press that a hero's move waits for turned out */
+/* Actor.timing, bits 12-15: how the button press that a hero's move waits for turned out. `timing &= 0xFFF`
+ * sets it back to TIMING_PENDING. */
 enum TimingResult
 {
     TIMING_PENDING = 0,

@@ -248,7 +248,7 @@ static void swing_bros_luigi_run(Actor *self)
             path_set_speed(luigi, 0x200);
         }
 
-        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+        luigi->timing &= 0xFFF;
         self->state = swing_bros_grab;
     }
 }
@@ -295,7 +295,8 @@ static void swing_bros_grab(Actor *self)
             if ((gSys.keys[1].pressed & A_BUTTON) != 0)
             {
                 battle_word_show(WORD_OK, mario, 24, -24);
-                luigi->timing = (luigi->timing & 0xFFF) | (TIMING_HIT << 12);
+                luigi->timing &= 0xFFF;
+                luigi->timing |= TIMING_HIT << 12;
             }
         }
 
@@ -305,7 +306,8 @@ static void swing_bros_grab(Actor *self)
             {
                 gWorld->pressDone |= A_BUTTON;
 
-                luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+                luigi->timing &= 0xFFF;
+                luigi->timing |= TIMING_MISSED << 12;
 
                 body_speed_slow(mario, luigi, target, 100);
 
@@ -320,7 +322,8 @@ static void swing_bros_grab(Actor *self)
 
                     if ((gWorld->pressOpen & ~A_BUTTON) == 0)
                     {
-                        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+                        luigi->timing &= 0xFFF;
+                        luigi->timing |= TIMING_MISSED << 12;
 
                         body_speed_slow(mario, luigi, target, 100);
 
@@ -337,7 +340,7 @@ static void swing_bros_grab(Actor *self)
 
     if (result != TIMING_PENDING && luigi->step_in_window(pathEnd, pressEnd) && result > TIMING_MISSED)
     {
-        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+        luigi->timing &= 0xFFF;
         self->state = swing_bros_spin_start;
         self->state(self);
 
@@ -1147,7 +1150,7 @@ static void swing_bros_throw_slow(Actor *self)
             path_set_speed(luigi, 0x380);
         }
 
-        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+        luigi->timing &= 0xFFF;
         self->state = swing_bros_fly_slow;
     }
 }
@@ -1202,7 +1205,8 @@ static void swing_bros_fly_slow(Actor *self)
 
                     bros_undim_background();
                 }
-                luigi->timing = (luigi->timing & 0xFFF) | (TIMING_HIT << 12);
+                luigi->timing &= 0xFFF;
+                luigi->timing |= TIMING_HIT << 12;
             }
         }
     }
@@ -1213,7 +1217,8 @@ static void swing_bros_fly_slow(Actor *self)
         {
             gWorld->pressDone |= B_BUTTON;
 
-            luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+            luigi->timing &= 0xFFF;
+            luigi->timing |= TIMING_MISSED << 12;
 
             body_speed_slow(mario, luigi, target, 100);
 
@@ -1228,7 +1233,8 @@ static void swing_bros_fly_slow(Actor *self)
 
                 if ((gWorld->pressOpen & ~B_BUTTON) == 0)
                 {
-                    luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+                    luigi->timing &= 0xFFF;
+                    luigi->timing |= TIMING_MISSED << 12;
 
                     body_speed_slow(mario, luigi, target, 100);
 
@@ -1348,7 +1354,7 @@ static void swing_bros_throw_medium(Actor *self)
             path_set_speed(luigi, 0x480);
         }
 
-        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+        luigi->timing &= 0xFFF;
         self->state = swing_bros_fly_medium;
     }
 }
@@ -1403,7 +1409,8 @@ static void swing_bros_fly_medium(Actor *self)
 
                     bros_undim_background();
                 }
-                luigi->timing = (luigi->timing & 0xFFF) | (TIMING_HIT << 12);
+                luigi->timing &= 0xFFF;
+                luigi->timing |= TIMING_HIT << 12;
             }
         }
     }
@@ -1414,7 +1421,8 @@ static void swing_bros_fly_medium(Actor *self)
         {
             gWorld->pressDone |= B_BUTTON;
 
-            luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+            luigi->timing &= 0xFFF;
+            luigi->timing |= TIMING_MISSED << 12;
 
             body_speed_slow(mario, luigi, target, 100);
 
@@ -1429,7 +1437,8 @@ static void swing_bros_fly_medium(Actor *self)
 
                 if ((gWorld->pressOpen & ~B_BUTTON) == 0)
                 {
-                    luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+                    luigi->timing &= 0xFFF;
+                    luigi->timing |= TIMING_MISSED << 12;
 
                     body_speed_slow(mario, luigi, target, 100);
 
@@ -1539,7 +1548,7 @@ static void swing_bros_throw_fast(Actor *self)
             path_set_speed(luigi, 0x600);
         }
 
-        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+        luigi->timing &= 0xFFF;
         self->state = swing_bros_fly_fast;
     }
 }
@@ -1594,7 +1603,8 @@ static void swing_bros_fly_fast(Actor *self)
 
                     bros_undim_background();
                 }
-                luigi->timing = (luigi->timing & 0xFFF) | (TIMING_HIT << 12);
+                luigi->timing &= 0xFFF;
+                luigi->timing |= TIMING_HIT << 12;
             }
         }
     }
@@ -1605,7 +1615,8 @@ static void swing_bros_fly_fast(Actor *self)
         {
             gWorld->pressDone |= B_BUTTON;
 
-            luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+            luigi->timing &= 0xFFF;
+            luigi->timing |= TIMING_MISSED << 12;
 
             body_speed_slow(mario, luigi, target, 100);
 
@@ -1620,7 +1631,8 @@ static void swing_bros_fly_fast(Actor *self)
 
                 if ((gWorld->pressOpen & ~B_BUTTON) == 0)
                 {
-                    luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+                    luigi->timing &= 0xFFF;
+                    luigi->timing |= TIMING_MISSED << 12;
 
                     body_speed_slow(mario, luigi, target, 100);
 
@@ -1845,7 +1857,7 @@ static void swing_adv_jump(Actor *self)
             luigi->sprite->endMode = ANIM_HOLD_LAST;
         }
 
-        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+        luigi->timing &= 0xFFF;
         self->state = swing_adv_grab;
     }
 }
@@ -1906,7 +1918,8 @@ static void swing_adv_grab(Actor *self)
 
                         bros_undim_background();
                     }
-                    luigi->timing = (luigi->timing & 0xFFF) | (TIMING_HIT << 12);
+                    luigi->timing &= 0xFFF;
+                    luigi->timing |= TIMING_HIT << 12;
                 }
             }
 
@@ -1916,7 +1929,8 @@ static void swing_adv_grab(Actor *self)
                 {
                     gWorld->pressDone |= PRESS_KEY_A_OR_BOTH;
 
-                    luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+                    luigi->timing &= 0xFFF;
+                    luigi->timing |= TIMING_MISSED << 12;
 
                     body_speed_slow(mario, luigi, target, 100);
 
@@ -1932,7 +1946,8 @@ static void swing_adv_grab(Actor *self)
 
                         if ((gWorld->pressOpen & ~PRESS_KEY_A_OR_BOTH) == 0)
                         {
-                            luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+                            luigi->timing &= 0xFFF;
+                            luigi->timing |= TIMING_MISSED << 12;
 
                             body_speed_slow(mario, luigi, target, 100);
 
@@ -1949,7 +1964,7 @@ static void swing_adv_grab(Actor *self)
 
         if (result != TIMING_PENDING && luigi->step_in_window(pathEnd, pressEnd) && result > TIMING_MISSED)
         {
-            luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+            luigi->timing &= 0xFFF;
             self->state = swing_adv_grab_start;
             self->state(self);
 
@@ -2184,7 +2199,7 @@ static void swing_adv_drop(Actor *self)
         mario->work[MASH_PRESSES] = 0;
         mario->work[MASH_BUTTON] = 1;
         mario->dh /= 2;
-        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+        luigi->timing &= 0xFFF;
 
         self->state = swing_adv_squash;
     }
@@ -2239,7 +2254,10 @@ static void swing_adv_squash(Actor *self)
             {
                 hero_show_button(luigi, A_BUTTON | B_BUTTON, 0, -16, BUTTON_MASH);
                 if ((gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
-                    (luigi->timing = (luigi->timing & 0xFFF) | (TIMING_HIT << 12));
+                {
+                    luigi->timing &= 0xFFF;
+                    luigi->timing |= TIMING_HIT << 12;
+                }
             }
 
             if (luigi->timing >> 12 == TIMING_PENDING)
@@ -2247,7 +2265,8 @@ static void swing_adv_squash(Actor *self)
                 if (luigi->step_reached(pressEnd))
                 {
                     gWorld->pressDone |= A_BUTTON | B_BUTTON;
-                    luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+                    luigi->timing &= 0xFFF;
+                    luigi->timing |= TIMING_MISSED << 12;
 
                     body_speed_slow(mario, luigi, target, 100);
 
@@ -2259,7 +2278,8 @@ static void swing_adv_squash(Actor *self)
                     gWorld->pressDone |= A_BUTTON | B_BUTTON;
                     if ((gWorld->pressDone & ~(A_BUTTON | B_BUTTON)) == 0)
                     {
-                        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+                        luigi->timing &= 0xFFF;
+                        luigi->timing |= TIMING_MISSED << 12;
 
                         body_speed_slow(mario, luigi, target, 100);
 
@@ -2274,7 +2294,7 @@ static void swing_adv_squash(Actor *self)
 
         if (result != TIMING_PENDING && luigi->step_in_window(pathEnd, pressEnd) && result > TIMING_MISSED)
         {
-            luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+            luigi->timing &= 0xFFF;
             self->state = swing_adv_shake_start;
             self->state(self);
 

@@ -160,7 +160,7 @@ static void luigi_hammer_hold(Actor *self)
 
         luigi->path_start(20);
 
-        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+        luigi->timing &= 0xFFF;
 
         self->state = luigi_hammer_wait_press;
     }
@@ -182,14 +182,19 @@ static void luigi_hammer_wait_press(Actor *self)
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
         if (luigi->step_in_window(pressStart, pressEnd) && (gSys.keys[1].pressed & B_BUTTON))
-            (luigi->timing = (luigi->timing & 0xFFF) | (TIMING_HIT << 12));
+        {
+            luigi->timing &= 0xFFF;
+            luigi->timing |= TIMING_HIT << 12;
+        }
+
         if (luigi->timing >> 12 == TIMING_PENDING)
         {
             if (luigi->step_reached(pressEnd))
             {
                 gWorld->pressDone |= B_BUTTON;
 
-                luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+                luigi->timing &= 0xFFF;
+                luigi->timing |= TIMING_MISSED << 12;
             }
             else if (luigi->progress <= pressEnd &&
                      ((gSys.keys[1].pressed & B_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON))))
@@ -197,7 +202,10 @@ static void luigi_hammer_wait_press(Actor *self)
                 gWorld->pressDone |= B_BUTTON;
 
                 if ((gWorld->pressOpen & ~B_BUTTON) == 0)
-                    (luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12));
+                {
+                    luigi->timing &= 0xFFF;
+                    luigi->timing |= TIMING_MISSED << 12;
+                }
             }
         }
     }
@@ -206,7 +214,7 @@ static void luigi_hammer_wait_press(Actor *self)
 
     if (result != TIMING_PENDING && luigi->step_in_window(pressStart, pressEnd) && result > TIMING_MISSED)
     {
-        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+        luigi->timing &= 0xFFF;
         self->state = luigi_hammer_good_swing;
         self->state(self);
 

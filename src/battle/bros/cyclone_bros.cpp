@@ -210,7 +210,7 @@ static void cyclone_bros_raise_hammer(Actor *self)
 
         luigi->path_start(20);
 
-        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+        luigi->timing &= 0xFFF;
 
         self->state = cyclone_bros_hammer_mario;
     }
@@ -257,7 +257,8 @@ static void cyclone_bros_hammer_mario(Actor *self)
 
                     bros_undim_background();
                 }
-                luigi->timing = (luigi->timing & 0xFFF) | (TIMING_HIT << 12);
+                luigi->timing &= 0xFFF;
+                luigi->timing |= TIMING_HIT << 12;
             }
         }
     }
@@ -267,7 +268,8 @@ static void cyclone_bros_hammer_mario(Actor *self)
         {
             gWorld->pressDone |= B_BUTTON;
 
-            luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+            luigi->timing &= 0xFFF;
+            luigi->timing |= TIMING_MISSED << 12;
 
             body_speed_slow(mario, luigi, target, 100);
 
@@ -282,7 +284,8 @@ static void cyclone_bros_hammer_mario(Actor *self)
 
                 if ((gWorld->pressOpen & ~B_BUTTON) == 0)
                 {
-                    luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+                    luigi->timing &= 0xFFF;
+                    luigi->timing |= TIMING_MISSED << 12;
 
                     body_speed_slow(mario, luigi, target, 100);
 
@@ -298,7 +301,7 @@ static void cyclone_bros_hammer_mario(Actor *self)
 
     if (result != TIMING_PENDING && luigi->step_in_window(pressStart, pressEnd) && result > TIMING_MISSED)
     {
-        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+        luigi->timing &= 0xFFF;
         self->state = cyclone_bros_strike;
         self->state(self);
 
@@ -442,7 +445,7 @@ static void cyclone_bros_missed_recoil(Actor *self)
                 path_set_jump_speed(mario, 0x500);
             }
 
-            mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+            mario->timing &= 0xFFF;
             self->state = cyclone_bros_missed_fall;
         }
     }
@@ -619,7 +622,7 @@ static void cyclone_bros_flatten(Actor *self)
                         mario->pos.z / ONE_PIXEL, mario);
         mario->work[PRESS_HITS] = 0;
         mario->work[PRESS_STAGE] = 1;
-        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+        luigi->timing &= 0xFFF;
 
         self->state = cyclone_bros_wind_up;
     }
@@ -667,7 +670,10 @@ static void cyclone_bros_wind_up(Actor *self)
         {
             hero_show_button(mario, A_BUTTON, 22, 0, BUTTON_MASH);
             if (gSys.keys[1].pressed & A_BUTTON)
-                (luigi->timing = (luigi->timing & 0xFFF) | (TIMING_HIT << 12));
+            {
+                luigi->timing &= 0xFFF;
+                luigi->timing |= TIMING_HIT << 12;
+            }
         }
 
         if (luigi->timing >> 12 == TIMING_PENDING)
@@ -676,7 +682,8 @@ static void cyclone_bros_wind_up(Actor *self)
             {
                 gWorld->pressDone |= A_BUTTON;
 
-                luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+                luigi->timing &= 0xFFF;
+                luigi->timing |= TIMING_MISSED << 12;
 
                 body_speed_slow(mario, luigi, target, 100);
 
@@ -691,7 +698,8 @@ static void cyclone_bros_wind_up(Actor *self)
 
                     if ((gWorld->pressOpen & ~A_BUTTON) == 0)
                     {
-                        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+                        luigi->timing &= 0xFFF;
+                        luigi->timing |= TIMING_MISSED << 12;
 
                         body_speed_slow(mario, luigi, target, 100);
 
@@ -708,7 +716,7 @@ static void cyclone_bros_wind_up(Actor *self)
     if (result != TIMING_PENDING && luigi->step_in_window(pressStart, pressEnd) && result == TIMING_HIT)
     {
         mario->work[PRESS_HITS]++;
-        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+        luigi->timing &= 0xFFF;
 
         if (gWorld->brosLevel == 0)
         {
@@ -1032,7 +1040,7 @@ static void cyclone_bros_slow_down(Actor *self)
 
         luigi->path_start(14);
 
-        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+        luigi->timing &= 0xFFF;
 
         self->state = cyclone_bros_dizzy;
     }
@@ -1083,7 +1091,8 @@ static void cyclone_bros_dizzy(Actor *self)
 
                         bros_undim_background();
                     }
-                    luigi->timing = (luigi->timing & 0xFFF) | (TIMING_HIT << 12);
+                    luigi->timing &= 0xFFF;
+                    luigi->timing |= TIMING_HIT << 12;
                 }
             }
 
@@ -1093,7 +1102,8 @@ static void cyclone_bros_dizzy(Actor *self)
                 {
                     gWorld->pressDone |= PRESS_KEY_B_OR_BOTH;
 
-                    luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+                    luigi->timing &= 0xFFF;
+                    luigi->timing |= TIMING_MISSED << 12;
 
                     body_speed_slow(mario, luigi, target, 100);
 
@@ -1109,7 +1119,8 @@ static void cyclone_bros_dizzy(Actor *self)
 
                         if ((gWorld->pressOpen & ~PRESS_KEY_B_OR_BOTH) == 0)
                         {
-                            luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+                            luigi->timing &= 0xFFF;
+                            luigi->timing |= TIMING_MISSED << 12;
 
                             body_speed_slow(mario, luigi, target, 100);
 
@@ -1126,7 +1137,7 @@ static void cyclone_bros_dizzy(Actor *self)
 
         if (result != TIMING_PENDING && luigi->step_in_window(pressStart, pressEnd) && result > TIMING_MISSED)
         {
-            luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+            luigi->timing &= 0xFFF;
             self->state = cyclone_adv_start;
             self->state(self);
 
@@ -1566,7 +1577,7 @@ static void cyclone_adv_get_ready(Actor *self)
 
         luigi->path_start(10);
 
-        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+        luigi->timing &= 0xFFF;
 
         self->state = cyclone_adv_swing;
     }
@@ -1613,7 +1624,8 @@ static void cyclone_adv_swing(Actor *self)
 
                     bros_undim_background();
                 }
-                luigi->timing = (luigi->timing & 0xFFF) | (TIMING_HIT << 12);
+                luigi->timing &= 0xFFF;
+                luigi->timing |= TIMING_HIT << 12;
             }
         }
     }
@@ -1623,7 +1635,8 @@ static void cyclone_adv_swing(Actor *self)
         {
             gWorld->pressDone |= A_BUTTON;
 
-            luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+            luigi->timing &= 0xFFF;
+            luigi->timing |= TIMING_MISSED << 12;
 
             body_speed_slow(mario, luigi, target, 100);
 
@@ -1638,7 +1651,8 @@ static void cyclone_adv_swing(Actor *self)
 
                 if ((gWorld->pressOpen & ~A_BUTTON) == 0)
                 {
-                    luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+                    luigi->timing &= 0xFFF;
+                    luigi->timing |= TIMING_MISSED << 12;
 
                     body_speed_slow(mario, luigi, target, 100);
 
@@ -1654,7 +1668,7 @@ static void cyclone_adv_swing(Actor *self)
 
     if (result != TIMING_PENDING && luigi->step_in_window(pressStart, pressEnd) && result > TIMING_MISSED)
     {
-        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+        luigi->timing &= 0xFFF;
         self->state = cyclone_adv_good_swing;
         self->state(self);
 

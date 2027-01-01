@@ -122,7 +122,7 @@ static void mario_hand_raise(Actor *self)
         mario->handLight = sprite_create(SPRITE_FLAME, HAND_LIGHT_GROW, 2, 1);
         mario->path_start(70);
 
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
 
         self->state = mario_hand_charge;
     }
@@ -153,14 +153,19 @@ static void mario_hand_charge(Actor *self)
     if (mario->timing >> 12 == TIMING_PENDING)
     {
         if (mario->step_in_window(pressStart, pressEnd) && (gSys.keys[1].pressed & A_BUTTON))
-            (mario->timing = (mario->timing & 0xFFF) | (TIMING_HIT << 12));
+        {
+            mario->timing &= 0xFFF;
+            mario->timing |= TIMING_HIT << 12;
+        }
+
         if (mario->timing >> 12 == TIMING_PENDING)
         {
             if (mario->step_reached(pressEnd))
             {
                 gWorld->pressDone |= A_BUTTON;
 
-                mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+                mario->timing &= 0xFFF;
+                mario->timing |= TIMING_MISSED << 12;
             }
             else if (mario->progress <= pressEnd &&
                      ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON))))
@@ -168,7 +173,10 @@ static void mario_hand_charge(Actor *self)
                 gWorld->pressDone |= A_BUTTON;
 
                 if ((gWorld->pressOpen & ~A_BUTTON) == 0)
-                    (mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12));
+                {
+                    mario->timing &= 0xFFF;
+                    mario->timing |= TIMING_MISSED << 12;
+                }
             }
         }
     }
@@ -177,7 +185,7 @@ static void mario_hand_charge(Actor *self)
 
     if (result != TIMING_PENDING && mario->step_in_window(pressStart, pressEnd) && result > TIMING_MISSED)
     {
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
         self->state = mario_hand_weak_throw;
         self->state(self);
 
@@ -193,7 +201,7 @@ static void mario_hand_charge(Actor *self)
     spr->endMode = ANIM_LOOP;
     mario->path_start(120);
 
-    mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+    mario->timing &= 0xFFF;
 
     self->state = mario_hand_charged;
 }
@@ -222,14 +230,19 @@ static void mario_hand_charged(Actor *self)
     if (mario->timing >> 12 == TIMING_PENDING)
     {
         if (mario->step_in_window(pressStart, pressEnd) && (gSys.keys[1].pressed & A_BUTTON))
-            (mario->timing = (mario->timing & 0xFFF) | (TIMING_HIT << 12));
+        {
+            mario->timing &= 0xFFF;
+            mario->timing |= TIMING_HIT << 12;
+        }
+
         if (mario->timing >> 12 == TIMING_PENDING)
         {
             if (mario->step_reached(pressEnd))
             {
                 gWorld->pressDone |= A_BUTTON;
 
-                mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+                mario->timing &= 0xFFF;
+                mario->timing |= TIMING_MISSED << 12;
             }
             else if (mario->progress <= pressEnd &&
                      ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON))))
@@ -237,7 +250,10 @@ static void mario_hand_charged(Actor *self)
                 gWorld->pressDone |= A_BUTTON;
 
                 if ((gWorld->pressOpen & ~A_BUTTON) == 0)
-                    (mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12));
+                {
+                    mario->timing &= 0xFFF;
+                    mario->timing |= TIMING_MISSED << 12;
+                }
             }
         }
     }
@@ -246,7 +262,7 @@ static void mario_hand_charged(Actor *self)
 
     if (result != TIMING_PENDING && mario->step_in_window(pressStart, pressEnd) && result > TIMING_MISSED)
     {
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
         self->state = mario_hand_good_throw;
         self->state(self);
 

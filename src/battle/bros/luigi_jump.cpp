@@ -171,7 +171,7 @@ static void luigi_jump_leap(Actor *self)
             luigi->sprite->endMode = ANIM_HOLD_LAST;
         }
 
-        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+        luigi->timing &= 0xFFF;
         self->state = luigi_jump_fly;
     }
 }
@@ -201,14 +201,19 @@ static void luigi_jump_fly(Actor *self)
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
         if (luigi->step_in_window(pressStart, pressEnd) && (gSys.keys[1].pressed & B_BUTTON))
-            (luigi->timing = (luigi->timing & 0xFFF) | (TIMING_HIT << 12));
+        {
+            luigi->timing &= 0xFFF;
+            luigi->timing |= TIMING_HIT << 12;
+        }
+
         if (luigi->timing >> 12 == TIMING_PENDING)
         {
             if (luigi->step_reached(pressEnd))
             {
                 gWorld->pressDone |= B_BUTTON;
 
-                luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+                luigi->timing &= 0xFFF;
+                luigi->timing |= TIMING_MISSED << 12;
             }
             else if (luigi->progress <= pressEnd &&
                      ((gSys.keys[1].pressed & B_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON))))
@@ -216,7 +221,10 @@ static void luigi_jump_fly(Actor *self)
                 gWorld->pressDone |= B_BUTTON;
 
                 if ((gWorld->pressOpen & ~B_BUTTON) == 0)
-                    (luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12));
+                {
+                    luigi->timing &= 0xFFF;
+                    luigi->timing |= TIMING_MISSED << 12;
+                }
             }
         }
     }
@@ -225,7 +233,7 @@ static void luigi_jump_fly(Actor *self)
 
     if (timing != TIMING_PENDING && luigi->step_in_window(pathEnd, pressEnd) && timing > TIMING_MISSED)
     {
-        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+        luigi->timing &= 0xFFF;
         self->state = luigi_jump_good_hit;
         self->state(self);
 
@@ -308,7 +316,7 @@ static void luigi_jump_weak_bounce(Actor *self)
             path_set_jump_speed(luigi, 0x600);
         }
 
-        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+        luigi->timing &= 0xFFF;
         self->state = luigi_jump_weak_land;
     }
 }
@@ -458,7 +466,7 @@ static void luigi_jump_good_bounce(Actor *self)
             path_set_jump_speed(luigi, 0x880);
         }
 
-        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+        luigi->timing &= 0xFFF;
         self->state = luigi_jump_good_land;
     }
 }

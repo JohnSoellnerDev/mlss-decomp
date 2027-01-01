@@ -268,7 +268,7 @@ static void chopper_bros_raise_hammer(Actor *self)
 
         mario->path_start(20);
 
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
         self->state = chopper_bros_hammer_luigi;
     }
 }
@@ -314,7 +314,8 @@ static void chopper_bros_hammer_luigi(Actor *self)
 
                     bros_undim_background();
                 }
-                mario->timing = (mario->timing & 0xFFF) | (TIMING_HIT << 12);
+                mario->timing &= 0xFFF;
+                mario->timing |= TIMING_HIT << 12;
             }
         }
     }
@@ -324,7 +325,8 @@ static void chopper_bros_hammer_luigi(Actor *self)
         {
             gWorld->pressDone |= A_BUTTON;
 
-            mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+            mario->timing &= 0xFFF;
+            mario->timing |= TIMING_MISSED << 12;
 
             body_speed_slow(mario, luigi, target, 100);
 
@@ -339,7 +341,8 @@ static void chopper_bros_hammer_luigi(Actor *self)
 
                 if ((gWorld->pressOpen & ~A_BUTTON) == 0)
                 {
-                    mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+                    mario->timing &= 0xFFF;
+                    mario->timing |= TIMING_MISSED << 12;
 
                     body_speed_slow(mario, luigi, target, 100);
 
@@ -355,7 +358,7 @@ static void chopper_bros_hammer_luigi(Actor *self)
 
     if (result != TIMING_PENDING && mario->step_in_window(pressStart, pressEnd) && result > TIMING_MISSED)
     {
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
         self->state = chopper_bros_bury_luigi;
         self->state(self);
 
@@ -624,7 +627,7 @@ static void chopper_bros_jump(Actor *self)
             mario->sprite->endMode = ANIM_HOLD_LAST;
         }
 
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
         self->state = chopper_bros_fly;
     }
 }
@@ -691,7 +694,8 @@ static void chopper_bros_fly(Actor *self)
 
                     bros_undim_background();
                 }
-                mario->timing = (mario->timing & 0xFFF) | (TIMING_ADVANCED << 12);
+                mario->timing &= 0xFFF;
+                mario->timing |= TIMING_ADVANCED << 12;
             }
             else if (gSys.keys[1].pressed & B_BUTTON)
             {
@@ -706,7 +710,8 @@ static void chopper_bros_fly(Actor *self)
 
                     bros_undim_background();
                 }
-                mario->timing = (mario->timing & 0xFFF) | (TIMING_HIT << 12);
+                mario->timing &= 0xFFF;
+                mario->timing |= TIMING_HIT << 12;
             }
         }
 
@@ -717,7 +722,8 @@ static void chopper_bros_fly(Actor *self)
             {
                 gWorld->pressDone |= B_BUTTON;
 
-                mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+                mario->timing &= 0xFFF;
+                mario->timing |= TIMING_MISSED << 12;
 
                 body_speed_slow(mario, luigi, target, 100);
 
@@ -731,7 +737,8 @@ static void chopper_bros_fly(Actor *self)
 
                 if ((gWorld->pressOpen & ~B_BUTTON) == 0)
                 {
-                    mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+                    mario->timing &= 0xFFF;
+                    mario->timing |= TIMING_MISSED << 12;
                     hero_hide_button(mario);
 
                     body_speed_slow(mario, luigi, target, 100);
@@ -750,7 +757,7 @@ static void chopper_bros_fly(Actor *self)
     {
         if (result == TIMING_HIT)
         {
-            mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+            mario->timing &= 0xFFF;
             self->state = chopper_bros_lift_off;
             self->state(self);
 
@@ -759,7 +766,7 @@ static void chopper_bros_fly(Actor *self)
 
         if (result == TIMING_ADVANCED)
         {
-            mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+            mario->timing &= 0xFFF;
             self->state = chopper_adv_start;
             self->state(self);
 
@@ -1018,7 +1025,7 @@ static void chopper_bros_lift_off(Actor *self)
         path_set_jump_speed(mario, 0x300);
     }
 
-    mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+    mario->timing &= 0xFFF;
     self->state = chopper_bros_rise;
 }
 
@@ -1068,7 +1075,8 @@ static void chopper_bros_rise(Actor *self)
             if ((gSys.keys[1].pressed & A_BUTTON) != 0)
             {
                 battle_word_show(WORD_GREAT, mario, -8, -36);
-                mario->timing = (mario->timing & 0xFFF) | (TIMING_HIT << 12);
+                mario->timing &= 0xFFF;
+                mario->timing |= TIMING_HIT << 12;
             }
         }
 
@@ -1078,7 +1086,8 @@ static void chopper_bros_rise(Actor *self)
             {
                 gWorld->pressDone |= A_BUTTON;
 
-                mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+                mario->timing &= 0xFFF;
+                mario->timing |= TIMING_MISSED << 12;
 
                 body_speed_slow(mario, luigi, target, 100);
 
@@ -1093,7 +1102,8 @@ static void chopper_bros_rise(Actor *self)
 
                     if ((gWorld->pressOpen & ~A_BUTTON) == 0)
                     {
-                        mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+                        mario->timing &= 0xFFF;
+                        mario->timing |= TIMING_MISSED << 12;
 
                         body_speed_slow(mario, luigi, target, 100);
 
@@ -1345,7 +1355,7 @@ static void chopper_adv_send_luigi(Actor *self)
             path_set_speed(luigi, 0x166);
         }
 
-        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+        luigi->timing &= 0xFFF;
         self->state = chopper_adv_burrow;
     }
 }
@@ -1400,7 +1410,8 @@ static void chopper_adv_burrow(Actor *self)
                     bros_undim_background();
                 }
 
-                luigi->timing = (luigi->timing & 0xFFF) | (TIMING_HIT << 12);
+                luigi->timing &= 0xFFF;
+                luigi->timing |= TIMING_HIT << 12;
             }
         }
 
@@ -1410,7 +1421,8 @@ static void chopper_adv_burrow(Actor *self)
             {
                 gWorld->pressDone |= B_BUTTON;
 
-                luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+                luigi->timing &= 0xFFF;
+                luigi->timing |= TIMING_MISSED << 12;
 
                 body_speed_slow(mario, luigi, target, 100);
 
@@ -1425,7 +1437,8 @@ static void chopper_adv_burrow(Actor *self)
 
                     if ((gWorld->pressOpen & ~B_BUTTON) == 0)
                     {
-                        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_MISSED << 12);
+                        luigi->timing &= 0xFFF;
+                        luigi->timing |= TIMING_MISSED << 12;
 
                         body_speed_slow(mario, luigi, target, 100);
 
@@ -1441,7 +1454,7 @@ static void chopper_adv_burrow(Actor *self)
 
     if (result != TIMING_PENDING && luigi->step_in_window(goOnFrom, pressEnd) && result > TIMING_MISSED)
     {
-        luigi->timing = (luigi->timing & 0xFFF) | (TIMING_PENDING << 12);
+        luigi->timing &= 0xFFF;
         self->state = chopper_adv_pop_up;
         self->state(self);
 
@@ -2005,7 +2018,7 @@ static void chopper_adv_luigi_jump(Actor *self)
 
         mario->path_start(10);
 
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
 
         self->state = chopper_adv_hammer_luigi;
     }
@@ -2052,7 +2065,8 @@ static void chopper_adv_hammer_luigi(Actor *self)
 
                     bros_undim_background();
                 }
-                mario->timing = (mario->timing & 0xFFF) | (TIMING_HIT << 12);
+                mario->timing &= 0xFFF;
+                mario->timing |= TIMING_HIT << 12;
             }
         }
     }
@@ -2062,7 +2076,8 @@ static void chopper_adv_hammer_luigi(Actor *self)
         {
             gWorld->pressDone |= A_BUTTON;
 
-            mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+            mario->timing &= 0xFFF;
+            mario->timing |= TIMING_MISSED << 12;
 
             body_speed_slow(mario, luigi, target, 100);
 
@@ -2077,7 +2092,8 @@ static void chopper_adv_hammer_luigi(Actor *self)
 
                 if ((gWorld->pressOpen & ~A_BUTTON) == 0)
                 {
-                    mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+                    mario->timing &= 0xFFF;
+                    mario->timing |= TIMING_MISSED << 12;
 
                     body_speed_slow(mario, luigi, target, 100);
 
@@ -2093,7 +2109,7 @@ static void chopper_adv_hammer_luigi(Actor *self)
 
     if (result != TIMING_PENDING && mario->step_in_window(pressStart, pressEnd) && result > TIMING_MISSED)
     {
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
         self->state = chopper_adv_bury_luigi;
         self->state(self);
 
@@ -2432,7 +2448,7 @@ static void chopper_adv_wait_fall(Actor *self)
             return;
     }
 
-    mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+    mario->timing &= 0xFFF;
     self->state = chopper_adv_wait_press;
 }
 
@@ -2478,7 +2494,8 @@ static void chopper_adv_wait_press(Actor *self)
                     bros_undim_background();
                 }
 
-                mario->timing = (mario->timing & 0xFFF) | (TIMING_HIT << 12);
+                mario->timing &= 0xFFF;
+                mario->timing |= TIMING_HIT << 12;
             }
         }
 
@@ -2488,7 +2505,8 @@ static void chopper_adv_wait_press(Actor *self)
             {
                 gWorld->pressDone |= B_BUTTON;
 
-                mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+                mario->timing &= 0xFFF;
+                mario->timing |= TIMING_MISSED << 12;
 
                 body_speed_slow(mario, luigi, target, 100);
 
@@ -2503,7 +2521,8 @@ static void chopper_adv_wait_press(Actor *self)
 
                     if ((gWorld->pressOpen & ~B_BUTTON) == 0)
                     {
-                        mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+                        mario->timing &= 0xFFF;
+                        mario->timing |= TIMING_MISSED << 12;
 
                         body_speed_slow(mario, luigi, target, 100);
 
@@ -2519,7 +2538,7 @@ static void chopper_adv_wait_press(Actor *self)
 
     if (result != TIMING_PENDING && mario->step_in_window(pressStart, pressEnd) && result > TIMING_MISSED)
     {
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
         self->state = chopper_adv_pop_up_again;
         self->state(self);
 
@@ -2857,7 +2876,7 @@ static void chopper_adv_luigi_jump_again(Actor *self)
 
         mario->path_start(12);
 
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
 
         self->state = chopper_adv_hammer_again;
     }
@@ -2913,7 +2932,8 @@ static void chopper_adv_hammer_again(Actor *self)
 
                     bros_undim_background();
                 }
-                mario->timing = (mario->timing & 0xFFF) | (TIMING_HIT << 12);
+                mario->timing &= 0xFFF;
+                mario->timing |= TIMING_HIT << 12;
             }
         }
     }
@@ -2923,7 +2943,8 @@ static void chopper_adv_hammer_again(Actor *self)
         {
             gWorld->pressDone |= A_BUTTON;
 
-            mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+            mario->timing &= 0xFFF;
+            mario->timing |= TIMING_MISSED << 12;
 
             body_speed_slow(mario, luigi, target, 100);
 
@@ -2938,7 +2959,8 @@ static void chopper_adv_hammer_again(Actor *self)
 
                 if ((gWorld->pressOpen & ~A_BUTTON) == 0)
                 {
-                    mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+                    mario->timing &= 0xFFF;
+                    mario->timing |= TIMING_MISSED << 12;
 
                     body_speed_slow(mario, luigi, target, 100);
 
@@ -2954,7 +2976,7 @@ static void chopper_adv_hammer_again(Actor *self)
 
     if (result != TIMING_PENDING && mario->step_in_window(goOnFrom, pressEnd) && result > TIMING_MISSED)
     {
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
         self->state = chopper_adv_bury_luigi;
         self->state(self);
 

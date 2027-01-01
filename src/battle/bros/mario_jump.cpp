@@ -177,7 +177,7 @@ static void mario_jump_leap(Actor *self)
             mario->sprite->endMode = ANIM_HOLD_LAST;
         }
 
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
         self->state = mario_jump_fly;
     }
 }
@@ -212,14 +212,19 @@ static void mario_jump_fly(Actor *self)
     if (mario->timing >> 12 == TIMING_PENDING)
     {
         if (mario->step_in_window(pressStart, pressEnd) && (gSys.keys[1].pressed & A_BUTTON))
-            (mario->timing = (mario->timing & 0xFFF) | (TIMING_HIT << 12));
+        {
+            mario->timing &= 0xFFF;
+            mario->timing |= TIMING_HIT << 12;
+        }
+
         if (mario->timing >> 12 == TIMING_PENDING)
         {
             if (mario->step_reached(pressEnd))
             {
                 gWorld->pressDone |= A_BUTTON;
 
-                mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12);
+                mario->timing &= 0xFFF;
+                mario->timing |= TIMING_MISSED << 12;
             }
             else if (mario->progress <= pressEnd &&
                      ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON))))
@@ -227,7 +232,10 @@ static void mario_jump_fly(Actor *self)
                 gWorld->pressDone |= A_BUTTON;
 
                 if ((gWorld->pressOpen & ~A_BUTTON) == 0)
-                    (mario->timing = (mario->timing & 0xFFF) | (TIMING_MISSED << 12));
+                {
+                    mario->timing &= 0xFFF;
+                    mario->timing |= TIMING_MISSED << 12;
+                }
             }
         }
     }
@@ -237,7 +245,7 @@ static void mario_jump_fly(Actor *self)
     if (timing != TIMING_PENDING && mario->step_in_window(pathEnd, pressEnd) && timing > TIMING_MISSED)
 
     {
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
         self->state = mario_jump_good_hit;
         self->state(self);
 
@@ -330,7 +338,7 @@ static void mario_jump_weak_bounce(Actor *self)
             path_set_jump_speed(mario, 0x633);
         }
 
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
         self->state = mario_jump_weak_land;
     }
 }
@@ -484,7 +492,7 @@ static void mario_jump_good_bounce(Actor *self)
             path_set_jump_speed(mario, 0x833);
         }
 
-        mario->timing = (mario->timing & 0xFFF) | (TIMING_PENDING << 12);
+        mario->timing &= 0xFFF;
         self->state = mario_jump_good_land;
     }
 }
