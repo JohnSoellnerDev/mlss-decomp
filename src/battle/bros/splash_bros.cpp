@@ -224,9 +224,7 @@ static void splash_bros_leap(struct Actor *self)
                          luigi->baseY / ONE_PIXEL + luigi->ofsY, luigi->baseZ / ONE_PIXEL + luigi->ofsZ - 12,
                          -1);
 
-            u16 peak = 47;
-
-            mario->arcHeight = peak;
+            mario->set_peak(47);
             path_set_jump_speed(mario, 0x466);
         }
 
@@ -579,7 +577,7 @@ static void splash_bros_low_return(struct Actor *self)
             path_set_end(mario, mario->part->homeX / ONE_PIXEL, mario->part->homeY / ONE_PIXEL,
                          mario->part->homeZ / ONE_PIXEL, -1);
 
-            mario->arcHeight = mario->baseZ / ONE_PIXEL + 40;
+            mario->set_peak(mario->baseZ / ONE_PIXEL + 40);
             path_set_jump_speed(mario, 0x7CC);
         }
 
@@ -601,7 +599,7 @@ static void splash_bros_soar(struct Actor *self)
     {
         path_set_end(mario, mario->baseX / ONE_PIXEL + mario->ofsX, mario->baseY / ONE_PIXEL + mario->ofsY, 0,
                      -1);
-        mario->arcHeight = mario->baseZ / ONE_PIXEL + 50;
+        mario->set_peak(mario->baseZ / ONE_PIXEL + 50);
         path_set_jump_speed(mario, 0x800);
     }
 
@@ -645,9 +643,7 @@ static void splash_bros_glide(struct Actor *self)
             path_set_end(mario, target->baseX / ONE_PIXEL + target->ofsX,
                          target->baseY / ONE_PIXEL + target->ofsY, z, -1);
 
-            u16 peak = 40;
-
-            mario->arcHeight = peak;
+            mario->set_peak(40);
             path_set_jump_speed(mario, 0x533);
         }
 
@@ -1013,7 +1009,7 @@ static void splash_bros_solo_return(struct Actor *self)
             path_set_end(mario, mario->part->homeX / ONE_PIXEL, mario->part->homeY / ONE_PIXEL,
                          mario->part->homeZ / ONE_PIXEL, -1);
 
-            mario->arcHeight = mario->baseZ / ONE_PIXEL + 40;
+            mario->set_peak(mario->baseZ / ONE_PIXEL + 40);
             path_set_jump_speed(mario, 0x7CC);
         }
 
@@ -1337,9 +1333,7 @@ static void splash_bros_pair_return(struct Actor *self)
             path_set_end(luigi, luigi->part->homeX / ONE_PIXEL, luigi->part->homeY / ONE_PIXEL,
                          luigi->part->homeZ / ONE_PIXEL, -1);
 
-            u16 peak = luigi->baseZ / ONE_PIXEL + 40;
-
-            luigi->arcHeight = peak;
+            luigi->set_peak(luigi->baseZ / ONE_PIXEL + 40);
             path_set_jump_speed(luigi, 0x7CC);
         }
 
@@ -1352,9 +1346,7 @@ static void splash_bros_pair_return(struct Actor *self)
             path_set_end(mario, mario->part->homeX / ONE_PIXEL, mario->part->homeY / ONE_PIXEL,
                          mario->part->homeZ / ONE_PIXEL, -1);
 
-            u16 peak = mario->baseZ / ONE_PIXEL + 40;
-
-            mario->arcHeight = peak;
+            mario->set_peak(mario->baseZ / ONE_PIXEL + 40);
             path_set_jump_speed(mario, 0x7CC);
         }
 
@@ -1374,7 +1366,7 @@ static void splash_bros_luigi_leap(struct Actor *self)
             path_set_end(luigi, mario->baseX / ONE_PIXEL + mario->ofsX,
                          mario->baseY / ONE_PIXEL + mario->ofsY, mario->baseZ / ONE_PIXEL - 30, -1);
 
-            luigi->arcHeight = mario->baseZ / ONE_PIXEL + 20;
+            luigi->set_peak(mario->baseZ / ONE_PIXEL + 20);
             path_set_jump_speed(luigi, 0x800);
         }
 
@@ -1476,7 +1468,7 @@ static void splash_adv_drop_start(struct Actor *self)
                          luigi->baseY / ONE_PIXEL + luigi->ofsY, luigi->baseZ / ONE_PIXEL + luigi->ofsZ - 8,
                          -1);
 
-            mario->arcHeight = mario->baseZ / ONE_PIXEL + 32;
+            mario->set_peak(mario->baseZ / ONE_PIXEL + 32);
             path_set_jump_speed(mario, 0x300);
         }
 
@@ -1701,7 +1693,7 @@ static void splash_adv_low_bounce(struct Actor *self)
             path_set_end(mario, mario->baseX / ONE_PIXEL + mario->ofsX - 60,
                          mario->baseY / ONE_PIXEL + mario->ofsY, 0, -1);
 
-            mario->arcHeight = mario->baseZ / ONE_PIXEL + 40;
+            mario->set_peak(mario->baseZ / ONE_PIXEL + 40);
             path_set_jump_speed(mario, 0x500);
         }
 
@@ -2034,7 +2026,7 @@ static void splash_adv_bounce_off(struct Actor *self)
         {
             path_set_end(mario, mario->baseX / ONE_PIXEL + mario->ofsX - 60,
                          mario->baseY / ONE_PIXEL + mario->ofsY, 0, -1);
-            mario->arcHeight = mario->baseZ / ONE_PIXEL + 40; /* the arc's peak */
+            mario->set_peak(mario->baseZ / ONE_PIXEL + 40); /* the arc's peak */
             path_set_jump_speed(mario, 0x500);
         }
 

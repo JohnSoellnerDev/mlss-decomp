@@ -331,7 +331,7 @@ static void mario_jump_weak_bounce(struct Actor *self)
             path_set_end(mario, mario->baseX / ONE_PIXEL + mario->ofsX - 46,
                          mario->baseY / ONE_PIXEL + mario->ofsY, 0, -1);
 
-            mario->arcHeight = mario->baseZ / ONE_PIXEL + 16;
+            mario->set_peak(mario->baseZ / ONE_PIXEL + 16);
             path_set_jump_speed(mario, 0x633);
         }
 
@@ -487,7 +487,7 @@ static void mario_jump_good_bounce(struct Actor *self)
             path_set_end(mario, mario->part->homeX / ONE_PIXEL, mario->part->homeY / ONE_PIXEL,
                          mario->part->homeZ / ONE_PIXEL, -1);
 
-            mario->arcHeight = mario->baseZ / ONE_PIXEL + 22;
+            mario->set_peak(mario->baseZ / ONE_PIXEL + 22);
             path_set_jump_speed(mario, 0x833);
         }
 

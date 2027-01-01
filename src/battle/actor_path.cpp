@@ -406,7 +406,7 @@ void path_set_end(struct Actor *obj, s32 toX, s32 toY, s32 toH, s32 speed)
 /* Makes the path a jump up to the height `peak` (pixels), at `speed` (24.8 pixels a frame). */
 void path_set_jump(struct Actor *obj, s32 speed, s32 peak)
 {
-    obj->arcHeight = peak;
+    obj->set_peak(peak);
     path_set_jump_speed(obj, speed);
 }
 

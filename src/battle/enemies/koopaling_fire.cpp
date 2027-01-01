@@ -180,7 +180,7 @@ static void koopaling_fire_start(struct Actor *obj)
         s32 height = obj->work[FIREBALL_HEIGHT];
 
         path_set_end(obj, partner->baseX / ONE_PIXEL, partner->baseY / ONE_PIXEL, height, -1);
-        obj->arcHeight = obj->work[FIREBALL_ARC_HEIGHT];
+        obj->set_peak(obj->work[FIREBALL_ARC_HEIGHT]);
         path_set_jump_speed(obj, obj->work[FIREBALL_SPEED] * ONE_PIXEL);
     }
 
@@ -266,7 +266,7 @@ static void koopaling_fire_turn_back(struct Actor *obj)
 
         path_set_end(obj, koopaling->baseX / ONE_PIXEL, koopaling->baseY / ONE_PIXEL, 16, -1);
         height = 16;
-        obj->arcHeight = height;
+        obj->set_peak(height);
         path_set_jump_speed(obj, 0x600);
     }
 

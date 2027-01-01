@@ -483,7 +483,7 @@ static void chopper_bros_missed_recoil(struct Actor *self)
             path_set_end(luigi, luigi->baseX / ONE_PIXEL + luigi->ofsX - 12,
                          luigi->baseY / ONE_PIXEL + luigi->ofsY, 0, -1);
 
-            luigi->arcHeight = luigi->baseZ / ONE_PIXEL + 4;
+            luigi->set_peak(luigi->baseZ / ONE_PIXEL + 4);
             path_set_jump_speed(luigi, 0x500);
         }
 
@@ -620,9 +620,7 @@ static void chopper_bros_jump(struct Actor *self)
             path_set_end(mario, target->baseX / ONE_PIXEL + target->ofsX - 24,
                          target->baseY / ONE_PIXEL + target->ofsY, 0, -1);
 
-            u16 peak = 40;
-
-            mario->arcHeight = peak;
+            mario->set_peak(40);
             path_set_jump_speed(mario, 0x399);
         }
 
@@ -878,7 +876,7 @@ static void chopper_bros_weak_recoil(struct Actor *self)
             path_set_end(mario, mario->baseX / ONE_PIXEL + mario->ofsX - 32,
                          mario->baseY / ONE_PIXEL + mario->ofsY, 0, -1);
 
-            mario->arcHeight = mario->baseZ / ONE_PIXEL + 4;
+            mario->set_peak(mario->baseZ / ONE_PIXEL + 4);
             path_set_jump_speed(mario, 0x500);
         }
 
@@ -971,7 +969,7 @@ static void chopper_bros_luigi_hop(struct Actor *self)
             path_set_end(luigi, luigi->baseX / ONE_PIXEL + luigi->ofsX - 24,
                          luigi->baseY / ONE_PIXEL + luigi->ofsY, 0, -1);
 
-            luigi->arcHeight = luigi->baseZ / ONE_PIXEL + 32;
+            luigi->set_peak(luigi->baseZ / ONE_PIXEL + 32);
             path_set_jump_speed(luigi, 0x600);
         }
 
@@ -1302,9 +1300,7 @@ static void chopper_bros_luigi_hop_off(struct Actor *self)
             path_set_end(luigi, luigi->baseX / ONE_PIXEL + luigi->ofsX - 32,
                          luigi->baseY / ONE_PIXEL + luigi->ofsY, 0, -1);
 
-            u16 peak = 24;
-
-            luigi->arcHeight = peak;
+            luigi->set_peak(24);
             path_set_jump_speed(luigi, 0x400);
         }
 
@@ -1337,9 +1333,7 @@ static void chopper_adv_start(struct Actor *self)
         path_set_end(mario, mario->baseX / ONE_PIXEL + mario->ofsX, mario->baseY / ONE_PIXEL + mario->ofsY,
                      23, -1);
 
-        u16 peak = 24;
-
-        mario->arcHeight = peak;
+        mario->set_peak(24);
         path_set_jump_speed(mario, 0x300);
     }
 
@@ -1548,7 +1542,7 @@ static void chopper_adv_weak_recoil(struct Actor *self)
             path_set_end(mario, mario->baseX / ONE_PIXEL + mario->ofsX - 32,
                          mario->baseY / ONE_PIXEL + mario->ofsY, 0, -1);
 
-            mario->arcHeight = mario->baseZ / ONE_PIXEL + 2;
+            mario->set_peak(mario->baseZ / ONE_PIXEL + 2);
             path_set_jump_speed(mario, 0x300);
         }
 
@@ -1978,7 +1972,7 @@ static void chopper_adv_push(struct Actor *self)
             path_set_end(luigi, target->baseX / ONE_PIXEL + target->ofsX,
                          target->baseY / ONE_PIXEL + target->ofsY, 0, -1);
 
-            luigi->arcHeight = 32;
+            luigi->set_peak(32);
             path_set_jump_speed(luigi, 0x600);
         }
 
@@ -2295,7 +2289,7 @@ static void chopper_adv_target_launch(struct Actor *self)
             path_set_end(self, self->part->homeX / ONE_PIXEL, self->part->homeY / ONE_PIXEL,
                          self->part->homeZ / ONE_PIXEL, -1);
 
-            self->arcHeight = self->part->homeZ / ONE_PIXEL + 96;
+            self->set_peak(self->part->homeZ / ONE_PIXEL + 96);
             path_set_jump_speed(self, 0x600);
         }
 
@@ -2607,9 +2601,7 @@ static void chopper_adv_slip(struct Actor *self)
             path_set_end(mario, mario->baseX / ONE_PIXEL + mario->ofsX,
                          mario->baseY / ONE_PIXEL + mario->ofsY, 8, -1);
 
-            u16 peak = 24;
-
-            mario->arcHeight = peak;
+            mario->set_peak(24);
             path_set_jump_speed(mario, 0x400);
         }
 
@@ -2703,7 +2695,7 @@ static void chopper_adv_slip_jump_off(struct Actor *self)
             path_set_end(mario, mario->part->homeX / ONE_PIXEL, mario->part->homeY / ONE_PIXEL,
                          mario->part->homeZ / ONE_PIXEL, -1);
 
-            mario->arcHeight = mario->part->homeZ / ONE_PIXEL + 32;
+            mario->set_peak(mario->part->homeZ / ONE_PIXEL + 32);
             path_set_jump_speed(mario, 0x500);
         }
 
@@ -2739,7 +2731,7 @@ static void chopper_adv_slip_dig_out(struct Actor *self)
             path_set_end(luigi, luigi->part->homeX / ONE_PIXEL, luigi->part->homeY / ONE_PIXEL,
                          luigi->part->homeZ / ONE_PIXEL, -1);
 
-            luigi->arcHeight = luigi->part->homeZ / ONE_PIXEL + 32;
+            luigi->set_peak(luigi->part->homeZ / ONE_PIXEL + 32);
             path_set_jump_speed(luigi, 0x500);
         }
 
@@ -2799,7 +2791,7 @@ static void chopper_adv_push_again(struct Actor *self)
         path_set_end(luigi, target->baseX / ONE_PIXEL + target->ofsX,
                      target->baseY / ONE_PIXEL + target->ofsY, 0, -1);
 
-        luigi->arcHeight = 32;
+        luigi->set_peak(32);
         path_set_jump_speed(luigi, 0x600);
     }
 

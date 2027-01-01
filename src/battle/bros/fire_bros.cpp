@@ -384,9 +384,7 @@ static void fire_bros_load(struct Actor *self)
                              mario->baseY / ONE_PIXEL + mario->ofsY, 0, -1);
 
                 struct Actor *ball = mario->child;
-                u16 peak = 40;
-
-                ball->arcHeight = peak;
+                ball->set_peak(40);
                 path_set_jump_speed(mario->child, 0x500);
             }
 
@@ -412,9 +410,7 @@ static void fire_bros_unloaded_hop(struct Actor *self)
                          luigi->baseY / ONE_PIXEL + luigi->ofsY, 12, -1);
 
             struct Actor *ball = mario->child;
-            u16 peak = 40;
-
-            ball->arcHeight = peak;
+            ball->set_peak(40);
             path_set_jump_speed(mario->child, 0x500);
         }
 
@@ -658,9 +654,7 @@ static void fire_bros_throw(struct Actor *self)
                      luigi->baseY / ONE_PIXEL + luigi->ofsY, 12, -1);
 
         struct Actor *ball = mario->child;
-        u16 peak = 100;
-
-        ball->arcHeight = peak;
+        ball->set_peak(100);
         path_set_jump_speed(mario->child, 0x400);
     }
 
@@ -1312,9 +1306,7 @@ static void fire_adv_start(struct Actor *self)
         path_set_end(mario, mario->baseX / ONE_PIXEL + mario->ofsX, mario->baseY / ONE_PIXEL + mario->ofsY, 0,
                      -1);
 
-        u16 peak = 20;
-
-        mario->arcHeight = peak;
+        mario->set_peak(20);
         path_set_jump_speed(mario, 0x800);
     }
 
@@ -1411,9 +1403,7 @@ static void fire_adv_throw(struct Actor *self)
                          luigi->baseY / ONE_PIXEL + luigi->ofsY, 12, -1);
 
             struct Actor *ball = mario->child;
-            u16 peak = 100;
-
-            ball->arcHeight = peak;
+            ball->set_peak(100);
             path_set_jump_speed(mario->child, 0x400);
         }
 
@@ -1669,9 +1659,7 @@ static void fire_adv_missed_ball_launch(struct Actor *self)
                      -1);
 
         struct Actor *ball = mario->child;
-        u16 peak = 32;
-
-        ball->arcHeight = peak;
+        ball->set_peak(32);
         path_set_jump_speed(mario->child, 0x800);
     }
 
@@ -1952,7 +1940,7 @@ static void fire_adv_jump_to_ball(struct Actor *self)
                          mario->child->baseY / ONE_PIXEL + mario->child->ofsY,
                          mario->child->baseZ / ONE_PIXEL, -1);
 
-            mario->arcHeight = mario->child->baseZ / ONE_PIXEL + 2;
+            mario->set_peak(mario->child->baseZ / ONE_PIXEL + 2);
             path_set_jump_speed(mario, 0x500);
         }
 
@@ -2205,7 +2193,7 @@ static void fire_adv_weak_ball_drop(struct Actor *self)
         midX = ((target->baseX + self->baseX) / ONE_PIXEL + target->ofsX) / 2;
         path_set_end(self, midX, ((target->baseY + self->baseY) / ONE_PIXEL + target->ofsY) / 2, 0, -1);
 
-        self->arcHeight = self->baseZ / ONE_PIXEL + 2;
+        self->set_peak(self->baseZ / ONE_PIXEL + 2);
         path_set_jump_speed(self, 0x300);
     }
 

@@ -910,7 +910,7 @@ static void thunder_bros_weak_hop(struct Actor *self)
             path_set_end(luigi, luigi->baseX / ONE_PIXEL + luigi->ofsX - 24,
                          luigi->baseY / ONE_PIXEL + luigi->ofsY, 0, -1);
 
-            luigi->arcHeight = luigi->baseZ / ONE_PIXEL + 12;
+            luigi->set_peak(luigi->baseZ / ONE_PIXEL + 12);
             path_set_jump_speed(luigi, 0x400);
         }
 
@@ -996,9 +996,7 @@ static void thunder_bros_high_jump(struct Actor *self)
     {
         luigi->set_end_on_screen(160, 115, 85);
 
-        u16 peak = 92;
-
-        luigi->arcHeight = peak;
+        luigi->set_peak(92);
         path_set_jump_speed(luigi, 0x433);
     }
 
@@ -1379,7 +1377,7 @@ static void thunder_bros_strike_fall(struct Actor *self)
             path_set_end(luigi, luigi->baseX / ONE_PIXEL + luigi->ofsX - 40,
                          luigi->baseY / ONE_PIXEL + luigi->ofsY, 0, -1);
 
-            luigi->arcHeight = luigi->baseZ / ONE_PIXEL + 2;
+            luigi->set_peak(luigi->baseZ / ONE_PIXEL + 2);
             path_set_jump_speed(luigi, 0x600);
         }
 
@@ -2002,7 +2000,7 @@ static void thunder_adv_toss_rise(struct Actor *self)
         {
             path_set_end(luigi, target->baseX / ONE_PIXEL + target->ofsX - 24,
                          target->baseY / ONE_PIXEL + target->ofsY, 0, -1);
-            luigi->arcHeight = 32;
+            luigi->set_peak(32);
             path_set_jump_speed(luigi, 0x600);
         }
 
@@ -2160,7 +2158,7 @@ static void thunder_adv_enemy_tossed(struct Actor *self)
         part = self->part;
         path_set_end(self, part->homeX / ONE_PIXEL, part->homeY / ONE_PIXEL, part->homeZ / ONE_PIXEL, -1);
 
-        self->arcHeight = self->part->homeZ / ONE_PIXEL + 48;
+        self->set_peak(self->part->homeZ / ONE_PIXEL + 48);
         path_set_jump_speed(self, 0x600);
     }
 
@@ -2237,9 +2235,7 @@ static void thunder_adv_blast_hop(struct Actor *self)
             path_set_end(luigi, luigi->baseX / ONE_PIXEL + luigi->ofsX - 24,
                          luigi->baseY / ONE_PIXEL + luigi->ofsY, 0, -1);
 
-            u16 peak = 48;
-
-            luigi->arcHeight = peak;
+            luigi->set_peak(48);
             path_set_jump_speed(luigi, 0x600);
         }
 
@@ -2392,7 +2388,7 @@ static void thunder_adv_enemy_blasted(struct Actor *self)
         part = self->part;
         path_set_end(self, part->homeX / ONE_PIXEL, part->homeY / ONE_PIXEL, part->homeZ / ONE_PIXEL, -1);
 
-        self->arcHeight = self->part->homeZ / ONE_PIXEL + 64;
+        self->set_peak(self->part->homeZ / ONE_PIXEL + 64);
         path_set_jump_speed(self, 0x580);
     }
 

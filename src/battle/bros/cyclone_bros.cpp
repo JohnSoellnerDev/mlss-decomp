@@ -443,7 +443,7 @@ static void cyclone_bros_missed_recoil(struct Actor *self)
                 path_set_end(mario, mario->baseX / ONE_PIXEL + mario->ofsX - 58,
                              mario->baseY / ONE_PIXEL + mario->ofsY, 0, -1);
 
-                mario->arcHeight = mario->baseZ / ONE_PIXEL + 8;
+                mario->set_peak(mario->baseZ / ONE_PIXEL + 8);
                 path_set_jump_speed(mario, 0x500);
             }
 
@@ -606,9 +606,7 @@ static void cyclone_bros_flatten(struct Actor *self)
             path_set_end(luigi, mario->baseX / ONE_PIXEL + mario->ofsX,
                          mario->baseY / ONE_PIXEL + mario->ofsY, 6, -1);
 
-            u16 peak = 60;
-
-            luigi->arcHeight = peak;
+            luigi->set_peak(60);
             path_set_jump_speed(luigi, 0x399);
         }
 
@@ -1189,9 +1187,7 @@ static void cyclone_bros_dizzy(struct Actor *self)
             path_set_end(luigi, luigi->baseX / ONE_PIXEL + luigi->ofsX - 50,
                          luigi->baseY / ONE_PIXEL + luigi->ofsY + 20, 0, -1);
 
-            u16 peak = 40;
-
-            luigi->arcHeight = peak;
+            luigi->set_peak(40);
             path_set_jump_speed(luigi, 0x500);
         }
 
@@ -1292,9 +1288,7 @@ static void cyclone_bros_mario_drop(struct Actor *self)
             path_set_end(mario, mario->baseX / ONE_PIXEL + mario->ofsX - 30,
                          mario->baseY / ONE_PIXEL + mario->ofsY - 10, 0, -1);
 
-            u16 peak = 36;
-
-            mario->arcHeight = peak;
+            mario->set_peak(36);
             path_set_jump_speed(mario, 0x480);
         }
 

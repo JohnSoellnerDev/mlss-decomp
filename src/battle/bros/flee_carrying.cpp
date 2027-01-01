@@ -129,7 +129,7 @@ static void flee_carrying_hop_back(struct Actor *self)
             path_set_end(self, active->baseX / ONE_PIXEL + active->ofsX + 10,
                          active->baseY / ONE_PIXEL + active->ofsY, 0, -1);
 
-            active->arcHeight = self->baseZ / ONE_PIXEL + 14;
+            active->set_peak(self->baseZ / ONE_PIXEL + 14);
             path_set_jump_speed(active, 0x200);
         }
     }
@@ -138,7 +138,7 @@ static void flee_carrying_hop_back(struct Actor *self)
         path_set_end(self, self->baseX / ONE_PIXEL + self->ofsX + 14, self->baseY / ONE_PIXEL + self->ofsY, 0,
                      -1);
 
-        self->arcHeight = self->baseZ / ONE_PIXEL + 14;
+        self->set_peak(self->baseZ / ONE_PIXEL + 14);
         path_set_jump_speed(self, 0x200);
     }
 

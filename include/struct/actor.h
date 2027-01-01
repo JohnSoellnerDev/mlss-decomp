@@ -388,6 +388,12 @@ struct Actor
         dh = (gSqrt(gravity * gravity + 8 * height * gravity) - gravity) / 2;
     }
 
+    /* How high (pixels) the jump along its path goes: for path_set_jump_speed */
+    void set_peak(s32 peak)
+    {
+        arcHeight = peak;
+    }
+
     /* Makes its path take `frames` frames. */
     void path_start(s32 frames)
     {

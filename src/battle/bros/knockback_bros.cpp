@@ -483,7 +483,7 @@ static void knockback_bros_missed_recoil(struct Actor *self)
                 path_set_end(mario, mario->baseX / ONE_PIXEL + mario->ofsX - 58,
                              mario->baseY / ONE_PIXEL + mario->ofsY, 0, -1);
 
-                mario->arcHeight = mario->baseZ / ONE_PIXEL + 8;
+                mario->set_peak(mario->baseZ / ONE_PIXEL + 8);
                 path_set_jump_speed(mario, 0x500);
             }
 
@@ -965,7 +965,7 @@ static void knockback_bros_weak_hit(struct Actor *self)
             path_set_end(mario, part->homeX / ONE_PIXEL + 9, part->homeY / ONE_PIXEL + 16,
                          part->homeZ / ONE_PIXEL, -1);
 
-            mario->arcHeight = mario->baseZ / ONE_PIXEL + 32;
+            mario->set_peak(mario->baseZ / ONE_PIXEL + 32);
             path_set_jump_speed(mario, 0x400);
         }
 
@@ -1264,7 +1264,7 @@ static void knockback_adv_weak_hit(struct Actor *self)
             path_set_end(mario, part->homeX / ONE_PIXEL + 9, part->homeY / ONE_PIXEL + 16,
                          part->homeZ / ONE_PIXEL, -1);
 
-            mario->arcHeight = mario->baseZ / ONE_PIXEL + 32;
+            mario->set_peak(mario->baseZ / ONE_PIXEL + 32);
             path_set_jump_speed(mario, 0x400);
         }
 
@@ -1666,7 +1666,7 @@ static void knockback_bros_fly_on(struct Actor *self)
             path_set_end(mario, part->homeX / ONE_PIXEL + 9, part->homeY / ONE_PIXEL + 16,
                          part->homeZ / ONE_PIXEL, -1);
 
-            mario->arcHeight = mario->baseZ / ONE_PIXEL + 32;
+            mario->set_peak(mario->baseZ / ONE_PIXEL + 32);
             path_set_jump_speed(mario, 0x400);
         }
 
@@ -2053,7 +2053,7 @@ static void knockback_adv_short_recoil(struct Actor *self)
             path_set_end(mario, part->homeX / ONE_PIXEL + 9, part->homeY / ONE_PIXEL + 16,
                          part->homeZ / ONE_PIXEL, -1);
 
-            mario->arcHeight = mario->baseZ / ONE_PIXEL + 32;
+            mario->set_peak(mario->baseZ / ONE_PIXEL + 32);
             path_set_jump_speed(mario, 0x400);
         }
 
@@ -2211,7 +2211,7 @@ static void knockback_adv_rebound(struct Actor *self)
                 path_set_end(mario, part->homeX / ONE_PIXEL + 9, part->homeY / ONE_PIXEL + 16,
                              part->homeZ / ONE_PIXEL, -1);
 
-                mario->arcHeight = mario->baseZ / ONE_PIXEL + 32;
+                mario->set_peak(mario->baseZ / ONE_PIXEL + 32);
                 path_set_jump_speed(mario, 0x400);
             }
 
@@ -2746,7 +2746,7 @@ static void knockback_adv_finish_recoil(struct Actor *self)
             path_set_end(mario, part->homeX / ONE_PIXEL + 9, part->homeY / ONE_PIXEL + 16,
                          part->homeZ / ONE_PIXEL, -1);
 
-            mario->arcHeight = mario->baseZ / ONE_PIXEL + 32;
+            mario->set_peak(mario->baseZ / ONE_PIXEL + 32);
             path_set_jump_speed(mario, 0x400);
         }
 

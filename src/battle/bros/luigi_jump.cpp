@@ -311,7 +311,7 @@ static void luigi_jump_weak_bounce(struct Actor *self)
             path_set_end(luigi, luigi->baseX / ONE_PIXEL + luigi->ofsX - 56,
                          luigi->baseY / ONE_PIXEL + luigi->ofsY, 0, -1);
 
-            luigi->arcHeight = luigi->baseZ / ONE_PIXEL + 16;
+            luigi->set_peak(luigi->baseZ / ONE_PIXEL + 16);
             path_set_jump_speed(luigi, 0x600);
         }
 
@@ -463,7 +463,7 @@ static void luigi_jump_good_bounce(struct Actor *self)
             path_set_end(luigi, luigi->part->homeX / ONE_PIXEL, luigi->part->homeY / ONE_PIXEL,
                          luigi->part->homeZ / ONE_PIXEL, -1);
 
-            luigi->arcHeight = luigi->baseZ / ONE_PIXEL + 26;
+            luigi->set_peak(luigi->baseZ / ONE_PIXEL + 26);
             path_set_jump_speed(luigi, 0x880);
         }
 

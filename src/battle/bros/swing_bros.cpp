@@ -384,9 +384,7 @@ static void swing_bros_missed_fall(struct Actor *self)
 
             luigi->set_end_on_screen(-24, spriteOfsY, 0);
 
-            u16 peak = 40;
-
-            luigi->arcHeight = peak;
+            luigi->set_peak(40);
             path_set_jump_speed(luigi, 0x600);
         }
 
@@ -427,9 +425,7 @@ static void swing_bros_missed_aim(struct Actor *self)
             path_set_end(luigi, luigi->baseX / ONE_PIXEL + luigi->ofsX - 30,
                          luigi->baseY / ONE_PIXEL + luigi->ofsY, 0, -1);
 
-            u16 peak = 40;
-
-            luigi->arcHeight = peak;
+            luigi->set_peak(40);
             path_set_jump_speed(luigi, 0x600);
         }
 
@@ -443,9 +439,7 @@ static void swing_bros_missed_aim(struct Actor *self)
                          target->baseY / ONE_PIXEL + target->ofsY, target->baseZ / ONE_PIXEL + target->ofsZ,
                          -1);
 
-            u16 peak = 40;
-
-            luigi->arcHeight = peak;
+            luigi->set_peak(40);
             path_set_jump_speed(luigi, 0x600);
         }
 
@@ -980,9 +974,7 @@ static void swing_bros_slip_aim(struct Actor *self)
             path_set_end(luigi, luigi->baseX / ONE_PIXEL + luigi->ofsX + stepX,
                          luigi->baseY / ONE_PIXEL + luigi->ofsY + stepY, 0, -1);
 
-            u16 peak = 40;
-
-            luigi->arcHeight = peak;
+            luigi->set_peak(40);
             path_set_jump_speed(luigi, 0x600);
         }
     }
@@ -993,9 +985,7 @@ static void swing_bros_slip_aim(struct Actor *self)
             path_set_end(luigi, target->baseX / ONE_PIXEL + target->ofsX,
                          target->baseY / ONE_PIXEL + target->ofsY, 0, -1);
 
-            u16 peak = 40;
-
-            luigi->arcHeight = peak;
+            luigi->set_peak(40);
             path_set_jump_speed(luigi, 0x600);
         }
 
@@ -1764,7 +1754,7 @@ static void swing_bros_weak_bounce(struct Actor *self)
             path_set_end(luigi, luigi->baseX / ONE_PIXEL + luigi->ofsX - 60,
                          luigi->baseY / ONE_PIXEL + luigi->ofsY, 0, -1);
 
-            luigi->arcHeight = luigi->baseZ / ONE_PIXEL + 16;
+            luigi->set_peak(luigi->baseZ / ONE_PIXEL + 16);
             path_set_jump_speed(luigi, 0x600);
         }
 
@@ -1888,9 +1878,7 @@ static void swing_adv_jump(struct Actor *self)
             path_set_end(luigi, mario->baseX / ONE_PIXEL + mario->ofsX + 32,
                          mario->baseY / ONE_PIXEL + mario->ofsY, 0, -1);
 
-            u16 peak = luigi->baseZ / ONE_PIXEL + 32;
-
-            luigi->arcHeight = peak;
+            luigi->set_peak(luigi->baseZ / ONE_PIXEL + 32);
             path_set_jump_speed(luigi, 0x399);
         }
 
@@ -1899,9 +1887,7 @@ static void swing_adv_jump(struct Actor *self)
             path_set_end(mario, luigi->baseX / ONE_PIXEL + luigi->ofsX,
                          luigi->baseY / ONE_PIXEL + luigi->ofsY, luigi->baseZ / ONE_PIXEL + 24, -1);
 
-            u16 peak = 32;
-
-            mario->arcHeight = peak;
+            mario->set_peak(32);
             path_set_jump_speed(mario, 0x600);
         }
 
@@ -2413,7 +2399,7 @@ static void swing_adv_weak_hit(struct Actor *self)
             path_set_end(luigi, luigi->baseX / ONE_PIXEL + luigi->ofsX + 40,
                          luigi->baseY / ONE_PIXEL + luigi->ofsY, 0, -1);
 
-            luigi->arcHeight = luigi->baseZ / ONE_PIXEL + 40;
+            luigi->set_peak(luigi->baseZ / ONE_PIXEL + 40);
             path_set_jump_speed(luigi, 0x600);
         }
 
@@ -2703,7 +2689,7 @@ static void swing_adv_shake(struct Actor *self)
             path_set_end(luigi, luigi->baseX / ONE_PIXEL + luigi->ofsX + 40,
                          luigi->baseY / ONE_PIXEL + luigi->ofsY, 0, -1);
 
-            luigi->arcHeight = luigi->baseZ / ONE_PIXEL + 40;
+            luigi->set_peak(luigi->baseZ / ONE_PIXEL + 40);
             path_set_jump_speed(luigi, 0x600);
         }
 
@@ -2849,7 +2835,7 @@ static void swing_item_jump(struct Actor *self)
         path_set_end(self, self->baseX / ONE_PIXEL + self->ofsX - 30, self->baseY / ONE_PIXEL + self->ofsY, 0,
                      -1);
 
-        self->arcHeight = self->baseZ / ONE_PIXEL + 40;
+        self->set_peak(self->baseZ / ONE_PIXEL + 40);
         path_set_jump_speed(self, 0x600);
     }
 
