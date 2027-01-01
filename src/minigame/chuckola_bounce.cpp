@@ -1300,15 +1300,16 @@ void ChuckolaField::keep_inside(Vec3 *pos, Vec3 *vel)
         x = pos->x + vel->x;
         y = pos->z + vel->z;
 
-        /* a step to the left passes the cut corners at the lower and upper left */
         if (vel->x < 0 && vel->z == 0)
         {
+            /* to the left: the corners at the lower and the upper left */
             if (y < CORNER_LOW)
             {
                 if (x < CORNER_LOW)
                 {
                     dx = x - FIELD_LOW;
                     dy = pos->z - FIELD_LOW;
+
                     if (dx + dy < CORNER_SIZE - 1)
                     {
                         /* after a turn, the pair is put on the edge of the corner */
@@ -1334,7 +1335,6 @@ void ChuckolaField::keep_inside(Vec3 *pos, Vec3 *vel)
                 if (pos->z < -CORNER_HIGH)
                     d = 0;
 
-                /* a second corner of the same kind: the step turns along the edge */
                 if (dx < dy)
                 {
                     if (turned != 0)
@@ -1353,13 +1353,14 @@ void ChuckolaField::keep_inside(Vec3 *pos, Vec3 *vel)
         }
         else if (vel->x > 0 && vel->z == 0)
         {
+            /* to the right: the corners at the lower and the upper right */
             if (y < CORNER_LOW)
             {
-                /* a step to the right meets the lower right corner */
                 if (x >= CORNER_HIGH)
                 {
                     dx = x - CORNER_HIGH;
                     dy = y - FIELD_LOW;
+
                     if (dx > dy)
                     {
                         if (turned != 0)
@@ -1378,9 +1379,9 @@ void ChuckolaField::keep_inside(Vec3 *pos, Vec3 *vel)
             }
             else if (y >= CORNER_HIGH && x >= CORNER_HIGH)
             {
-                /* a step to the right meets the upper right corner */
                 dx = x - CORNER_HIGH;
                 dy = y - CORNER_HIGH;
+
                 if (dx + dy >= CORNER_SIZE)
                 {
                     if (turned != 0)
@@ -1399,13 +1400,14 @@ void ChuckolaField::keep_inside(Vec3 *pos, Vec3 *vel)
         }
         else if (vel->z < 0 && vel->x == 0)
         {
-            /* the same test for a step along the other axis */
+            /* down: the corners at the lower left and the lower right */
             if (x < CORNER_LOW)
             {
                 if (y < CORNER_LOW)
                 {
                     dx = x - FIELD_LOW;
                     dy = y - FIELD_LOW;
+
                     if (dx + dy < CORNER_SIZE - 1)
                     {
                         if (turned != 0)
@@ -1426,6 +1428,7 @@ void ChuckolaField::keep_inside(Vec3 *pos, Vec3 *vel)
             {
                 dx = x - CORNER_HIGH;
                 dy = y - FIELD_LOW;
+
                 if (dx > dy)
                 {
                     if (turned != 0)
@@ -1444,12 +1447,14 @@ void ChuckolaField::keep_inside(Vec3 *pos, Vec3 *vel)
         }
         else if (vel->z > 0 && vel->x == 0)
         {
+            /* up: the corners at the upper left and the upper right */
             if (x < CORNER_LOW)
             {
                 if (y >= CORNER_HIGH)
                 {
                     dx = x - FIELD_LOW;
                     dy = y - CORNER_HIGH;
+
                     if (dx < dy)
                     {
                         if (turned != 0)
@@ -1470,6 +1475,7 @@ void ChuckolaField::keep_inside(Vec3 *pos, Vec3 *vel)
             {
                 dx = x - CORNER_HIGH;
                 dy = y - CORNER_HIGH;
+
                 if (dx + dy >= CORNER_SIZE)
                 {
                     if (turned != 0)
@@ -1488,11 +1494,12 @@ void ChuckolaField::keep_inside(Vec3 *pos, Vec3 *vel)
         }
         else if (vel->x < 0 && vel->z < 0)
         {
-            /* the pair is in the corner: it is moved along the round edge */
+            /* a diagonal step into a corner ends on its edge: here at the lower left */
             if (x < CORNER_LOW && y < CORNER_LOW)
             {
                 dx = x - FIELD_LOW;
                 dy = y - FIELD_LOW;
+
                 if (dx + dy < CORNER_SIZE - 1)
                 {
                     d = ((CORNER_SIZE - 1 - dy - dx) >> 1) + FIELD_LOW;
@@ -1503,10 +1510,12 @@ void ChuckolaField::keep_inside(Vec3 *pos, Vec3 *vel)
         }
         else if (vel->x > 0 && vel->z > 0)
         {
+            /* the corner at the upper right */
             if (x >= CORNER_HIGH && y >= CORNER_HIGH)
             {
                 dx = x - CORNER_HIGH;
                 dy = y - CORNER_HIGH;
+
                 if (dx + dy >= CORNER_SIZE)
                 {
                     d = ((CORNER_SIZE - 1 - dy - dx) >> 1) + CORNER_HIGH;
@@ -1517,11 +1526,12 @@ void ChuckolaField::keep_inside(Vec3 *pos, Vec3 *vel)
         }
         else if (vel->x < 0 && vel->z > 0)
         {
-            /* a diagonal step into a corner slides the pair along its edge */
+            /* the corner at the upper left */
             if (x < CORNER_LOW && y >= CORNER_HIGH)
             {
                 dx = x - FIELD_LOW;
                 dy = y - CORNER_HIGH;
+
                 if (dx < dy)
                 {
                     d = ((dy - dx) >> 1) + dx;
@@ -1532,10 +1542,12 @@ void ChuckolaField::keep_inside(Vec3 *pos, Vec3 *vel)
         }
         else if (vel->x > 0 && vel->z < 0)
         {
+            /* the corner at the lower right */
             if (x >= CORNER_HIGH && y < CORNER_LOW)
             {
                 dx = x - CORNER_HIGH;
                 dy = y - FIELD_LOW;
+
                 if (dx > dy)
                 {
                     d = ((dx - dy) >> 1) + dy;

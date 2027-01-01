@@ -10,6 +10,7 @@
 #include "battle/battle_sprites.h"
 #include "battle/battle_task.h"
 #include "battle/battle_vram.h"
+#include "battle/damage.h"
 #include "battle/status.h"
 #include "battle/tile_window.h"
 #include "battle/turn.h"
@@ -1091,36 +1092,9 @@ static void opening_hit_enemies(Actor *obj)
             if (obj->work[0] != 0)
                 damage *= 2;
 
-            /* 0.2, 0.2, 0.25 and 0.3 more for each of the four kinds of Mushrooms carried */
+            /* the gear that makes a hit stronger for every Mushroom carried */
             if (obj->part->gearEffect[WORN_BADGE] == GEAR_EFFECT_MUSHROOM_POW)
-            {
-                damage = damage > 0 ? damage + ((gParty->items[ITEM_MUSHROOM] != ITEM_NEVER_HAD
-                                                     ? gParty->items[ITEM_MUSHROOM] * 0x33
-                                                     : 0) +
-                                                (gParty->items[ITEM_SUPER_MUSHROOM] != ITEM_NEVER_HAD
-                                                     ? gParty->items[ITEM_SUPER_MUSHROOM] * 0x33
-                                                     : 0) +
-                                                (gParty->items[ITEM_ULTRA_MUSHROOM] != ITEM_NEVER_HAD
-                                                     ? gParty->items[ITEM_ULTRA_MUSHROOM] * 0x40
-                                                     : 0) +
-                                                (gParty->items[ITEM_MAX_MUSHROOM] != ITEM_NEVER_HAD
-                                                     ? gParty->items[ITEM_MAX_MUSHROOM] * 0x4C
-                                                     : 0)) /
-                                                   256
-                                    : damage - ((gParty->items[ITEM_MUSHROOM] != ITEM_NEVER_HAD
-                                                     ? gParty->items[ITEM_MUSHROOM] * 0x33
-                                                     : 0) +
-                                                (gParty->items[ITEM_SUPER_MUSHROOM] != ITEM_NEVER_HAD
-                                                     ? gParty->items[ITEM_SUPER_MUSHROOM] * 0x33
-                                                     : 0) +
-                                                (gParty->items[ITEM_ULTRA_MUSHROOM] != ITEM_NEVER_HAD
-                                                     ? gParty->items[ITEM_ULTRA_MUSHROOM] * 0x40
-                                                     : 0) +
-                                                (gParty->items[ITEM_MAX_MUSHROOM] != ITEM_NEVER_HAD
-                                                     ? gParty->items[ITEM_MAX_MUSHROOM] * 0x4C
-                                                     : 0)) /
-                                                   256;
-            }
+                damage = damage > 0 ? damage + MUSHROOM_BONUS : damage - MUSHROOM_BONUS;
 
             /* the double damage setting doubles the hit once more */
             if (gWorld->doubleDamage)

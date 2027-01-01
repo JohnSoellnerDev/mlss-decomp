@@ -1205,6 +1205,7 @@ static void fx_white_rays_shrink(PointModel *obj)
     s32 size = *data++;
     s32 shrink = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -1240,6 +1241,7 @@ static void fx_white_ring_shrink(PointModel *obj)
     s32 size = *data++;
     s32 shrink = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -1991,6 +1993,7 @@ static void fx_spiky_flash_grow_tiny(PointModel *obj)
     s32 growth = *data++;
     s32 size = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -2025,6 +2028,7 @@ static void fx_spiky_flash_grow_large(PointModel *obj)
     s32 growth = *data++;
     s32 size = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -2185,6 +2189,7 @@ static void fx_spiky_flash_grow_small(PointModel *obj)
     s32 growth = *data++;
     s32 size = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -2219,6 +2224,7 @@ static void fx_spiky_flash_grow_medium(PointModel *obj)
     s32 growth = *data++;
     s32 size = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -2257,6 +2263,7 @@ static void fx_shock_ring_grow_small(PointModel *obj)
     s32 growth = *data++;
     s32 size = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -2291,6 +2298,7 @@ static void fx_shock_ring_grow_large(PointModel *obj)
     s32 growth = *data++;
     s32 size = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -2436,6 +2444,7 @@ static void fx_explosion_grow(PointModel *obj)
     s32 growth = *data++;
     s32 size = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -2470,6 +2479,7 @@ static void fx_fire_ring_grow_small(PointModel *obj)
     s32 growth = *data++;
     s32 size = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -2504,6 +2514,7 @@ static void fx_fire_ring_grow_large(PointModel *obj)
     s32 growth = *data++;
     s32 size = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -2538,6 +2549,7 @@ static void fx_flares_grow_small(PointModel *obj)
     s32 growth = *data++;
     s32 size = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -2572,6 +2584,7 @@ static void fx_flares_grow_medium(PointModel *obj)
     s32 growth = *data++;
     s32 size = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -2606,6 +2619,7 @@ static void fx_flares_grow_large(PointModel *obj)
     s32 growth = *data++;
     s32 size = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -2640,6 +2654,7 @@ static void fx_explosion_grow_long(PointModel *obj)
     s32 growth = *data++;
     s32 size = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -2859,6 +2874,7 @@ static void fx_blue_disc_grow(PointModel *obj)
     s32 growth = *data++;
     s32 size = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -2893,6 +2909,7 @@ static void fx_bolts_grow(PointModel *obj)
     s32 growth = *data++;
     s32 size = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -3002,6 +3019,7 @@ static void fx_gold_cross_grow(PointModel *obj)
     s32 growth = *data++;
     s32 size = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -3036,6 +3054,7 @@ static void fx_star_glint_grow(PointModel *obj)
     s32 growth = *data++;
     s32 size = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -3070,6 +3089,7 @@ static void fx_gold_ring_grow(PointModel *obj)
     s32 growth = *data++;
     s32 size = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -3498,6 +3518,7 @@ static void fx_orange_rays_grow_large(PointModel *obj)
     s32 growth = *data++;
     s32 size = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -3532,6 +3553,7 @@ static void fx_orange_rays_grow_small(PointModel *obj)
     s32 growth = *data++;
     s32 size = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -3566,6 +3588,7 @@ static void fx_yellow_disc_grow(PointModel *obj)
     s32 growth = *data++;
     s32 size = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;

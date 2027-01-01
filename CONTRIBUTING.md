@@ -41,10 +41,15 @@ other file uses is `static`.
   a `switch` that takes several lines, between the cases of a `switch` (unless every case is a line or two), after an
   early `return` or `break`, and where a run of assignments or calls turns to something else. A value stays with the
   lines that use it at once. Paragraphs of 3 to 8 lines read best.
+- **Declarations** stand where a variable gets its value, not in a wall at the top of the function. Only what a loop or several
+  branches share is declared before them, and what belongs together (`s32 x, y, z;`) on one line.
+- **Steps**: in a function of more than about 30 lines a short comment above each step says what happens there. It names the thing
+  in the game (`/* the ring turned: back to the command list */`), not the C.
 - **Braces**: all branches of an `if` or none. None only if every condition and every branch is a single line. A
   `case` has braces only if it declares something.
-- **Groups**: in lists of macros, members and prototypes a blank line separates what does not belong together. A
-  comment that is too long to stand behind a line goes above it.
+- **Groups**: in lists of macros, members, methods and prototypes a blank line separates what does not belong together; in
+  a big class a comment says what each group of methods is for. A comment that is too long to stand behind a line goes
+  above it.
 - **Sections**: a long file has headings (`/* ====`) where its subject changes. The code follows the order of the ROM,
   so a subject can come up twice; the short steps often stand together at its end.
 

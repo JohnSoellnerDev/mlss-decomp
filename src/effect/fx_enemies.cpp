@@ -212,6 +212,7 @@ static void fx_white_disc_grow(PointModel *obj)
     u32 *data = obj->data;
     s32 size = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -1123,6 +1124,7 @@ static void fx_dust_hold(PointModel *obj)
 {
     u32 *data = obj->data;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -1154,6 +1156,7 @@ static void fx_dust_hoop8_spread_fast(PointModel *obj)
     s32 zoomSpeed = *data++;
     s32 offsetX = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -1196,6 +1199,7 @@ static void fx_dust_hoop8_spread(PointModel *obj)
     s32 zoomSpeed = *data++;
     s32 offsetX = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -1284,6 +1288,7 @@ static void fx_hot_rock_spray5(PointModel *obj)
     s32 offsetY = *data++;
     s32 speedY = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -1332,6 +1337,7 @@ static void fx_speck_hoop8_spread_short(PointModel *obj)
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -1368,6 +1374,7 @@ static void fx_speck_hoop8_spread_medium(PointModel *obj)
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -1404,6 +1411,7 @@ static void fx_speck_hoop8_spread_long(PointModel *obj)
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -1868,6 +1876,7 @@ static void fx_smoke_trail_small(PointModel *obj)
     u32 *data = obj->data;
     s32 offsetX = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -1901,6 +1910,7 @@ static void fx_smoke_trail_large(PointModel *obj)
     u32 *data = obj->data;
     s32 offsetX = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -2179,6 +2189,7 @@ static void fx_hot_rock_spray5_high(PointModel *obj)
     s32 offsetY = *data++;
     s32 speedY = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -2231,6 +2242,7 @@ static void fx_hot_rock_spray5_low(PointModel *obj)
     s32 offsetY = *data++;
     s32 speedY = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -2367,6 +2379,7 @@ static void fx_smoke_hold_high(PointModel *obj)
 {
     u32 *data = obj->data;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -2395,6 +2408,7 @@ static void fx_dust_hold_high(PointModel *obj)
 {
     u32 *data = obj->data;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -2473,6 +2487,7 @@ static void fx_green_splinter_spray9(PointModel *obj)
     s32 speedY = *data++;
     s32 turn = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -2526,6 +2541,7 @@ static void fx_purple_splinter_spray9(PointModel *obj)
     s32 speedY = *data++;
     s32 turn = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -2789,6 +2805,7 @@ static void fx_smoke_sink_left(PointModel *obj)
     s32 speedX = *data++;
     s32 speedY = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -2833,6 +2850,7 @@ static void fx_smoke_sink_right(PointModel *obj)
     s32 speedX = *data++;
     s32 speedY = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -2879,6 +2897,7 @@ static void fx_small_star_spray5(PointModel *obj)
     s32 offsetY = *data++;
     s32 speedY = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -3006,6 +3025,7 @@ static void fx_glint_shrink(PointModel *obj)
     u32 *data = obj->data;
     s32 size = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -3038,6 +3058,7 @@ static void fx_sand_ball_grow(PointModel *obj)
     u32 *data = obj->data;
     s32 size = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -3070,6 +3091,7 @@ static void fx_sandoon_jump(PointModel *obj)
     u32 *data = obj->data;
     s32 offsetY = *data++;
     s32 speedY = *data++;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -3103,6 +3125,7 @@ static void fx_sandoon_land_turned(PointModel *obj)
     u32 *data = obj->data;
     s32 offsetY = *data++;
     s32 speedY = *data++;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -3138,6 +3161,7 @@ static void fx_sandoon_turn_over(PointModel *obj)
     s32 offsetY = *data++;
     s32 turn = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -3171,6 +3195,7 @@ static void fx_sandoon_jump_turned(PointModel *obj)
     u32 *data = obj->data;
     s32 offsetY = *data++;
     s32 speedY = *data++;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -3204,6 +3229,7 @@ static void fx_sandoon_land(PointModel *obj)
     u32 *data = obj->data;
     s32 offsetY = *data++;
     s32 speedY = *data++;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -3238,6 +3264,7 @@ static void fx_sandoon_turn_back(PointModel *obj)
     s32 offsetY = *data++;
     s32 turn = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -4443,6 +4470,7 @@ static void fx_coin_drop_bounce(PointModel *obj)
     s32 offsetY = *data++;
     s32 speedY = *data++;
     s32 rebound = *data++;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -4487,6 +4515,7 @@ static void fx_coin_toss_bounce(PointModel *obj)
     s32 offsetY = *data++;
     s32 speedY = *data++;
     s32 rebound = *data++;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -4534,6 +4563,7 @@ static void fx_blue_coin_bounce_away(PointModel *obj)
     s32 offsetY = *data++;
     s32 speedY = *data++;
     s32 rebound = *data++;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -4587,6 +4617,7 @@ static void fx_coin_bounce_away(PointModel *obj)
     s32 offsetY = *data++;
     s32 speedY = *data++;
     s32 rebound = *data++;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -4640,6 +4671,7 @@ static void fx_coin_spray10_bounce(PointModel *obj)
     s32 offsetY = *data++;
     s32 speedY = *data++;
     s32 rebound = *data++;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -4691,6 +4723,7 @@ static void fx_coin_toss_bounce_short(PointModel *obj)
     s32 offsetY = *data++;
     s32 speedY = *data++;
     s32 rebound = *data++;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -4960,6 +4993,7 @@ static void fx_pink_orb_charge(PointModel *obj)
     s32 size = *data++;
     s32 growth = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -4998,6 +5032,7 @@ static void fx_pink_orb_burst(PointModel *obj)
     u32 *data = obj->data;
     s32 size = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -5072,6 +5107,7 @@ static void fx_bubble_rise_large(PointModel *obj)
     s32 offsetY = *data++;
     s32 speedY = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -5107,6 +5143,7 @@ static void fx_bubble_rise_medium(PointModel *obj)
     s32 offsetY = *data++;
     s32 speedY = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -5142,6 +5179,7 @@ static void fx_bubble_rise_small(PointModel *obj)
     s32 offsetY = *data++;
     s32 speedY = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -5758,6 +5796,7 @@ static void fx_wand_bounce_away(PointModel *obj)
     s32 rebound = *data++;
     s32 turn = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -5815,6 +5854,7 @@ static void fx_wing_fall_right(PointModel *obj)
     s32 speedY = *data++;
     s32 turn = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -5859,6 +5899,7 @@ static void fx_wing_fall_left(PointModel *obj)
     s32 speedY = *data++;
     s32 turn = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -5904,6 +5945,7 @@ static void fx_bubble_spout_large(PointModel *obj)
     s32 offsetY = *data++;
     s32 speedY = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -5939,6 +5981,7 @@ static void fx_bubble_spout_medium(PointModel *obj)
     s32 offsetY = *data++;
     s32 speedY = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -5974,6 +6017,7 @@ static void fx_bubble_spout_small(PointModel *obj)
     s32 offsetY = *data++;
     s32 speedY = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -6050,6 +6094,7 @@ static void fx_popple_bag_bounce_away(PointModel *obj)
     s32 rebound = *data++;
     s32 turn = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -6107,6 +6152,7 @@ static void fx_hammer_bounce_away(PointModel *obj)
     s32 rebound = *data++;
     s32 turn = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -6164,6 +6210,7 @@ static void fx_gold_hammer_bounce_away(PointModel *obj)
     s32 rebound = *data++;
     s32 turn = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -6319,6 +6366,7 @@ static void fx_fireball_fly_up_1(PointModel *obj)
     s32 size = *data++;
     s32 offsetY = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -6355,6 +6403,7 @@ static void fx_fireball_fly_up_2(PointModel *obj)
     s32 size = *data++;
     s32 offsetY = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -6391,6 +6440,7 @@ static void fx_purple_fireball_fly_up(PointModel *obj)
     s32 size = *data++;
     s32 offsetY = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -6435,6 +6485,7 @@ static void fx_red_oho_jee_bounce(PointModel *obj)
     s32 speedY = *data++;
     s32 rebound = *data++;
     s32 unused = *data++;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -6488,6 +6539,7 @@ static void fx_blue_oho_jee_bounce(PointModel *obj)
     s32 speedY = *data++;
     s32 rebound = *data++;
     s32 unused = *data++;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -6541,6 +6593,7 @@ static void fx_popple_knocked_up(PointModel *obj)
     s32 speedY = *data++;
     s32 turn = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -7129,6 +7182,7 @@ static void fx_goomba_knocked_off(PointModel *obj)
     s32 offsetX = *data++;
     s32 speedX = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -7170,6 +7224,7 @@ static void fx_spiny_knocked_off(PointModel *obj)
     s32 offsetX = *data++;
     s32 speedX = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -7213,6 +7268,7 @@ static void fx_mace_bounce_away(PointModel *obj)
     s32 rebound = *data++;
     s32 turn = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -7301,6 +7357,7 @@ static void fx_light_ball_half_1(PointModel *obj)
 {
     u32 *data = obj->data;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -7328,6 +7385,7 @@ static void fx_light_ball_half_2(PointModel *obj)
 {
     u32 *data = obj->data;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -7354,6 +7412,7 @@ static void fx_light_ball_half_2(PointModel *obj)
 static void fx_light_ball_1(PointModel *obj)
 {
     u32 *data = obj->data;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -7377,6 +7436,7 @@ static void fx_light_ball_1(PointModel *obj)
 static void fx_light_ball_2(PointModel *obj)
 {
     u32 *data = obj->data;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -7400,6 +7460,7 @@ static void fx_light_ball_2(PointModel *obj)
 static void fx_light_ball_3(PointModel *obj)
 {
     u32 *data = obj->data;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -7615,6 +7676,7 @@ static void fx_blue_orb_charge(PointModel *obj)
     s32 size = *data++;
     s32 growth = *data++;
     Sprite *sprite = obj->sprite;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;

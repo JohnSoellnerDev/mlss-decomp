@@ -1177,6 +1177,7 @@ static u32 cyclone_bros_target_keys(Actor *self)
     s32 bestScore = S32_MAX;
     best = self->target;
 
+    /* up: of the enemies behind the target the one that is closest to straight ahead */
     for (s32 i = 0; i < 6; i++)
     {
         ActorPart *cand = gWorld->slots[i];
@@ -1207,6 +1208,7 @@ static u32 cyclone_bros_target_keys(Actor *self)
     bestScore = S32_MAX;
     best = self->target;
 
+    /* down */
     for (s32 i = 0; i < 6; i++)
     {
         ActorPart *cand = gWorld->slots[i];
@@ -1237,6 +1239,7 @@ static u32 cyclone_bros_target_keys(Actor *self)
     bestScore = S32_MAX;
     best = self->target;
 
+    /* left */
     for (s32 i = 0; i < 6; i++)
     {
         ActorPart *cand = gWorld->slots[i];
@@ -1267,6 +1270,7 @@ static u32 cyclone_bros_target_keys(Actor *self)
     bestScore = S32_MAX;
     best = self->target;
 
+    /* right */
     for (s32 i = 0; i < 6; i++)
     {
         ActorPart *cand = gWorld->slots[i];

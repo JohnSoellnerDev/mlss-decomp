@@ -510,7 +510,7 @@ void MenuScript::free_sprites()
 /* Runs commands of a thread until one waits. Returns false when it has no script. */
 bool MenuScript::run_thread(ScriptThread *thread)
 {
-    if (!(thread->flags & 1))
+    if (!(thread->flags & SCRIPT_RUNNING))
         return false;
 
     while (!next_command(thread))
@@ -832,8 +832,8 @@ u32 MenuScript::cmd_menu_start_slot_script(ScriptThread *thread, s32 *args, u8 c
 
     case START_QUEUED:
     case START_QUEUED | START_AND_WAIT:
-        /* the sprite is idle: the script starts now, otherwise it is queued */
-        if (!(slot->flags & 1))
+        /* it starts at once if no script runs there, else it is queued behind that one */
+        if (!(slot->flags & SCRIPT_RUNNING))
             thread_start_script(slot, thread->pc, args[2], flags, caller);
         else
             thread_queue_script(slot, thread->pc, args[2], flags, caller);
@@ -843,7 +843,7 @@ u32 MenuScript::cmd_menu_start_slot_script(ScriptThread *thread, s32 *args, u8 c
 
     case START_QUEUED | START_AT_ADDRESS:
     case START_QUEUED | START_AT_ADDRESS | START_AND_WAIT:
-        if (!(slot->flags & 1))
+        if (!(slot->flags & SCRIPT_RUNNING))
             thread_start_script(slot, args[2], 0, flags, caller);
         else
             thread_queue_script(slot, args[2], 0, flags, caller);

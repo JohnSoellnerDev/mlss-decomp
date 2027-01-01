@@ -1857,6 +1857,7 @@ void Bro::resolve_contacts(FieldObj **list, s32 count, u8 buried)
 
                                 prevY = prev.posY;
                                 otherPrevY = other->prev.posY;
+
                                 if (prevX == otherPrevX && prevY == otherPrevY)
                                 {
                                     /* the side he faces is the side he touches */

@@ -364,6 +364,7 @@ static void fx_flame_wisp(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 unused = *data++;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -391,6 +392,7 @@ static void fx_star_fork(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 unused = *data++;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -418,6 +420,7 @@ static void fx_star_fork_flip(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 unused = *data++;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -449,6 +452,7 @@ static void fx_ice_drops(PointModel *obj)
 {
     u32 *data = obj->data;
     s32 unused = *data++;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;
@@ -874,6 +878,7 @@ static void fx_star_slide_200_flip(PointModel *obj)
 static void fx_star_rise(PointModel *obj)
 {
     u32 *data = obj->data;
+
     s32 x, y, z;
     OamNode *oam;
     u32 partCount;

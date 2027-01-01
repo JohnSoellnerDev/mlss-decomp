@@ -1011,10 +1011,6 @@ enum TrackCmd
     TRACK_CMD_END = 0xFF,
 };
 
-/* reads the next byte of a track's data */
-
-/* the next two bytes: how far to jump */
-
 /* Steps a track by one frame: the LFOs, then its commands for as many ticks as its tempo gives. */
 void track_step(struct SndTrack *track, struct TrackClass *cls, s32 tickLength)
 {
@@ -1023,6 +1019,7 @@ void track_step(struct SndTrack *track, struct TrackClass *cls, s32 tickLength)
     u32 command;
     u32 arg;
 
+    /* the LFOs of the note that sounds */
     if (track->status & TRACK_NOTE_ON)
     {
         if (track->status & TRACK_PITCH_LFO)
@@ -1031,6 +1028,7 @@ void track_step(struct SndTrack *track, struct TrackClass *cls, s32 tickLength)
             lfo_vol_step(track, cls);
     }
 
+    /* the tempo says how many ticks this frame has */
     sum = track->tempoSum + track->tempo;
     ticks = 0;
 
@@ -1045,6 +1043,7 @@ void track_step(struct SndTrack *track, struct TrackClass *cls, s32 tickLength)
         return;
 
 next_tick:
+    /* the ticks go off what the track waits for; if they do not suffice, it waits on */
     ticks -= track->wait;
     if (ticks < 0)
     {
@@ -1053,6 +1052,7 @@ next_tick:
     }
 
 check_note:
+    /* the note is over, unless it is held; a tied one waits once more before the next command */
     if ((track->status & (TRACK_NOTE_ON | TRACK_HELD)) == TRACK_NOTE_ON)
     {
         track->status &= ~(TRACK_NOTE_ON | TRACK_HELD);
@@ -1070,10 +1070,12 @@ next_command:
     switch (command)
     {
     default:
+        /* every other command is a note: how long it lasts, then its key */
         arg = track->data[track->pos++];
         track->key = arg;
         track->key &= 0x7F;
 
+        /* a held note only changes its pitch, else a new one starts */
         if (track->status & TRACK_HELD)
         {
             cls->setPitch(track);
@@ -1091,6 +1093,7 @@ next_command:
             track->status |= TRACK_NOTE_ON;
         }
 
+        /* length 0: it is held until the next note; bit 7 of the key: with a wait of its own */
         if (command == 0)
         {
             track->status |= TRACK_HELD;
@@ -1110,6 +1113,7 @@ next_command:
         track->wait = command;
         goto next_tick;
 
+    /* the LFO of the pitch */
     case TRACK_CMD_PITCH_LFO:
         track->pitchDepth = track->data[track->pos++];
         track->pitchReload = track->data[track->pos++];
@@ -1124,6 +1128,7 @@ next_command:
         track->status &= ~TRACK_PITCH_LFO;
         break;
 
+    /* the LFO of the volume */
     case TRACK_CMD_VOL_LFO:
         track->volDepth = track->data[track->pos++];
         track->volReload = track->data[track->pos++];
@@ -1138,6 +1143,7 @@ next_command:
         track->status &= ~TRACK_VOL_LFO;
         break;
 
+    /* instrument, tempo, volume and place */
     case TRACK_CMD_PROGRAM:
         track->program = track->data[track->pos++];
         break;
@@ -1156,6 +1162,7 @@ next_command:
         cls->setPan(track);
         break;
 
+    /* the pitch */
     case TRACK_CMD_FINE:
         track->fine = track->data[track->pos++];
         break;
@@ -1170,6 +1177,7 @@ next_command:
         cls->setPitch(track);
         break;
 
+    /* time and place in the data */
     case TRACK_CMD_WAIT:
         track->wait = track->data[track->pos++];
         goto next_tick;
@@ -1178,6 +1186,7 @@ next_command:
         track->pos += track->data[track->pos++] | (track->data[track->pos++] << 8);
         break;
 
+    /* jumps out of a loop. The passes start again at 0 below the count, so only a count of 0 ever jumps. */
     case TRACK_CMD_LOOP_BREAK:
     case TRACK_CMD_LOOP_BREAK + 1:
     case TRACK_CMD_LOOP_BREAK + 2:
@@ -1199,6 +1208,7 @@ next_command:
         break;
     }
 
+    /* jumps back to the start of a loop. The passes start again here, too: any count but 0 repeats for ever. */
     case TRACK_CMD_LOOP:
     case TRACK_CMD_LOOP + 1:
     case TRACK_CMD_LOOP + 2:

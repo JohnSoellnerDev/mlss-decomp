@@ -107,9 +107,9 @@ struct ActorPart
     u16 defScale;
     u16 turnCount; /* turns it has had */
 
-    u8 attackIndex
-        : 5; /* entry of tmpl->attacks it was attached to last (enemy_start_attack); of a hero: enum
-                    * SoloAttack, a bros attack or an item */
+    /* entry of tmpl->attacks it was attached to last (enemy_start_attack); of a hero: enum SoloAttack, a bros
+     * attack or an item */
+    u8 attackIndex  : 5;
     u8 untargetable : 1; /* can't be picked as a target */
     u8 flip         : 1; /* the sprite is mirrored (place_part_in_slot) */
     u8 hadTurn      : 1; /* has had its turn in this round (turn_next_battler) */

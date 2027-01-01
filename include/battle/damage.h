@@ -48,6 +48,14 @@ struct Actor;
 #define HIT_POPUP_ON_BODY   0x4000000 /* where the damage pops up */
 #define HIT_POPUP_ON_GROUND 0x8000000
 
+/* What GEAR_EFFECT_MUSHROOM_POW adds to the damage of a hit: 0.2, 0.2, 0.25 and 0.3 for each Mushroom, Super
+ * Mushroom, Ultra Mushroom and Max Mushroom that the bros carry */
+#define MUSHROOM_POWER(item, each) (gParty->items[item] != ITEM_NEVER_HAD ? gParty->items[item] * (each) : 0)
+#define MUSHROOM_BONUS                                                                       \
+    ((MUSHROOM_POWER(ITEM_MUSHROOM, 0x33) + MUSHROOM_POWER(ITEM_SUPER_MUSHROOM, 0x33) +      \
+      MUSHROOM_POWER(ITEM_ULTRA_MUSHROOM, 0x40) + MUSHROOM_POWER(ITEM_MAX_MUSHROOM, 0x4C)) / \
+     256)
+
 /* a hero jumps on an attacking enemy, or meets it with the hammer */
 #define HIT_COUNTER_JUMP (HIT_JUMP | HIT_COUNTER | HIT_AS_JUMP | HIT_REACHES | HIT_POPUP_ON_BODY)
 #define HIT_COUNTER_HAMMER \

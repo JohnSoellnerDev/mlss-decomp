@@ -77,6 +77,7 @@ static void spiky_snifit_throw_release(Actor *obj)
     {
         Actor *child;
 
+        /* the animation of spitting, and the effect at its mouth */
         if ((obj->ground & THROW_STRAIGHT) == 0)
             sprite_set_action(obj, SPIKY_SNIFIT_SPITS_HOP, SAME_SPRITE, 0);
         else
@@ -91,6 +92,7 @@ static void spiky_snifit_throw_release(Actor *obj)
             effect_spawn_at(EFFECT_SPIKY_SNIFIT_SPITS_ITEM, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                             obj->baseZ / ONE_PIXEL, obj);
 
+        /* what it spits: a spiked ball or an item */
         s32 spawnX = obj->baseX / ONE_PIXEL - 18;
         s32 spawnY = obj->baseY / ONE_PIXEL + 1;
         s32 spawnZ = obj->baseZ / ONE_PIXEL + 29;
@@ -105,12 +107,14 @@ static void spiky_snifit_throw_release(Actor *obj)
                                 spawnY, spawnZ, 1, 1);
         }
 
+        /* it hits in place of the Snifit */
         obj->child = child;
         child->target = obj->target;
         child->onEnd = actor_end_attack;
         child->attack = obj->attack;
         contact_list_add_enemy(child);
 
+        /* it gets all that the Snifit knew about the throw */
         child->drawGroup = -1;
         child->hitOnce = obj->hitOnce;
         child->skipHurt = obj->skipHurt;
@@ -120,6 +124,7 @@ static void spiky_snifit_throw_release(Actor *obj)
         child->work[3] = obj->work[3];
         child->ground = obj->ground;
 
+        /* the ball can only be hit with the hammer; an item can be caught as well */
         if (obj->work[THROWN_ITEM] < 0)
         {
             child->handlers[CONTACT_HAMMER] = snifit_throw_hit_by_hammer;

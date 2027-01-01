@@ -661,6 +661,7 @@ static void flaret_fireball_throw(Actor *obj)
             actor_spawn(obj->part, SPRITE_FLARET_FIREBALL, obj->part->homeX / ONE_PIXEL,
                         obj->part->homeY / ONE_PIXEL, obj->part->homeZ / ONE_PIXEL, obj->sprite->flipX, 1);
 
+        /* it joins the list of what the Flaret has thrown, and hits in its place */
         child->child = obj->child;
         obj->child = child;
         child->shadow = 1;
@@ -672,6 +673,7 @@ static void flaret_fireball_throw(Actor *obj)
         child->target = obj->target;
         contact_list_add_enemy(child);
 
+        /* from where it starts to the place of the hero */
         s32 startX = child->pos.x;
         s32 startY = child->pos.y;
         s32 aimX = obj->target->part->homeX;
@@ -679,6 +681,7 @@ static void flaret_fireball_throw(Actor *obj)
         child->targetX = dx = aimX - startX;
         child->targetY = dy = aimY - startY;
 
+        /* in one hop, or to two thirds of the way; the longer the hop, the higher */
         if (obj->work[PICK_VARIANT] == THROW_FAR)
         {
             sprite_set_action(obj, FLARET_THROWS_FAR, SAME_SPRITE, 0);
@@ -700,6 +703,7 @@ static void flaret_fireball_throw(Actor *obj)
                 child->targetZ = 48;
         }
 
+        /* the arc: how long it takes, and how much it curves for that height */
         child->dx = startX / ONE_PIXEL;
         child->dy = startY / ONE_PIXEL;
         child->dh = 0;

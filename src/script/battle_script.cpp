@@ -1122,7 +1122,7 @@ u32 BattleScript::cmd_start_slot_script(ScriptThread *thread, s32 *args, u8 call
 
     case START_QUEUED:
     case START_QUEUED | START_AND_WAIT:
-        if (!(slot->thread.flags & 1))
+        if (!(slot->thread.flags & SCRIPT_RUNNING))
             thread_start_script(&slot->thread, thread->pc, args[2], flags, caller);
         else
             thread_queue_script(&slot->thread, thread->pc, args[2], flags, caller);
@@ -1132,7 +1132,7 @@ u32 BattleScript::cmd_start_slot_script(ScriptThread *thread, s32 *args, u8 call
 
     case START_QUEUED | START_AT_ADDRESS:
     case START_QUEUED | START_AT_ADDRESS | START_AND_WAIT:
-        if (!(slot->thread.flags & 1))
+        if (!(slot->thread.flags & SCRIPT_RUNNING))
             thread_start_script(&slot->thread, args[2], 0, flags, caller);
         else
             thread_queue_script(&slot->thread, args[2], 0, flags, caller);
@@ -3512,7 +3512,7 @@ void BattleScript::check_move(BattleThread *thread, u8 slot)
 /* Runs the commands of a thread until its script ends or waits. Returns false when it has no script. */
 bool BattleScript::run_thread(BattleThread *node)
 {
-    if (!(node->thread.flags & 1))
+    if (!(node->thread.flags & SCRIPT_RUNNING))
         return false;
 
     while (!next_command(node))
@@ -3596,7 +3596,7 @@ u32 BattleScript::cmd_battle_start_thread(BattleThread *unused, s32 *args, u8 sl
         if (slot <= 5)
         {
             part = &state->parts[slot];
-            if (!(part->thread.flags & 1))
+            if (!(part->thread.flags & SCRIPT_RUNNING))
             {
                 thread_start_script(&part->thread, *args, 0, SCRIPT_RUNNING, NO_CALLER);
                 part->slot = slot;

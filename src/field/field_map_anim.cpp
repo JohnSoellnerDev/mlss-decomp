@@ -74,18 +74,21 @@ void FieldMap::step_tile_anims()
         case 0:
             break;
 
+        /* the picture stays until its time is over */
         case MAP_ANIM_WAITING:
             if (--anim[i].timer == 0)
                 anim[i].state = (anim[i].state & 0xF) + MAP_ANIM_NEXT_FRAME;
 
             break;
 
+        /* the next picture, by the way the animation runs */
         case MAP_ANIM_NEXT_FRAME:
             anim[i].state &= 0xF;
             anim[i].state += MAP_ANIM_WAITING;
 
             switch (anim[i].state & 0xF)
             {
+            /* after the last one comes the first */
             case MAP_ANIM_MODE_LOOP:
                 if (++anim[i].frame >= anim[i].frameCount)
                     anim[i].frame = 0;
@@ -94,6 +97,7 @@ void FieldMap::step_tile_anims()
                 upload_tiles(anim[i].vramTile, anim[i].tileCount, anim[i].tilesets[anim[i].frame]);
                 break;
 
+            /* forwards and backwards in turn */
             case MAP_ANIM_MODE_PINGPONG:
                 if (anim[i].turns & 1)
                 {
@@ -116,6 +120,7 @@ void FieldMap::step_tile_anims()
                 upload_tiles(anim[i].vramTile, anim[i].tileCount, anim[i].tilesets[anim[i].frame]);
                 break;
 
+            /* it ends with the last one */
             case MAP_ANIM_MODE_ONCE:
                 if (++anim[i].frame >= anim[i].frameCount)
                 {

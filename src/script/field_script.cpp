@@ -339,6 +339,7 @@ void ScriptTask::update_objects()
     Room *room = (Room *)parent;
     s16 count = room->entryCount;
 
+    /* first the scripts */
     for (i = 0, entry = room->entries; i < count; i++, entry++)
     {
         FieldObj *obj = *entry;
@@ -346,6 +347,7 @@ void ScriptTask::update_objects()
         if (obj->disabled)
             continue;
 
+        /* a script that waits for something has its turn when that is over */
         thread = &obj->ai.thread;
         if (thread->flags & (SCRIPT_WAIT_SCROLL | SCRIPT_SUSPENDED | SCRIPT_WAIT_ANIM | SCRIPT_WAIT_TIMER |
                              SCRIPT_PAUSED | SCRIPT_WAIT_MOVE))
@@ -353,11 +355,13 @@ void ScriptTask::update_objects()
             continue;
         }
 
+        /* the script can ask which object it runs for */
         set_var(gFieldScript->vars, thread->vars, gGameVars->roomFlags, NULL, FIELD_VAR_OBJECT, i);
         FieldObj *scripted = *entry;
-        if (!(thread->flags & 1))
+        if (!(thread->flags & SCRIPT_RUNNING))
             continue;
 
+        /* its commands, until one of them ends the frame */
         while (!next_command(scripted, thread))
         {
             s32 cmdArgs[13];
@@ -368,6 +372,7 @@ void ScriptTask::update_objects()
         }
     }
 
+    /* then the motion */
     for (i = ROOM->entryCount, entry = ROOM->entries; i > 0; i--, entry++)
     {
         FieldObj *moved = *entry;
@@ -375,6 +380,7 @@ void ScriptTask::update_objects()
         thread = &moved->ai.thread;
         moved->step_tweens();
 
+        /* a move that its script has started */
         if ((thread->flags & (SCRIPT_WAIT_MOVE | SCRIPT_WAIT_MOTION)) &&
             !(thread->flags & (SCRIPT_PAUSED | SCRIPT_SUSPENDED)))
         {
@@ -384,6 +390,7 @@ void ScriptTask::update_objects()
         else if ((thread->flags & (FIELD_SCRIPT_BEHAVE | SCRIPT_SUSPENDED | SCRIPT_PAUSED)) ==
                  FIELD_SCRIPT_BEHAVE)
         {
+            /* its own behaviour; an enemy whose first part is gone goes on as long as its body is there */
             Enemy *actor = (Enemy *)*entry;
 
             if (actor->active &&
@@ -396,6 +403,7 @@ void ScriptTask::update_objects()
         }
         else if (thread->flags & SCRIPT_WAIT_SCROLL)
         {
+            /* the camera that its script waits for */
             if (!(*entry)->disabled)
                 ROOM->step_scroll();
         }
@@ -441,14 +449,14 @@ void ScriptTask::start_on_free(FieldObj *obj, u8 mode, u32 pc)
     switch (mode)
     {
     case PLACE_OBJECT:
-        if (obj != NULL && !(obj->ai.thread.flags & 1))
+        if (obj != NULL && !(obj->ai.thread.flags & SCRIPT_RUNNING))
             thread_start_script(&obj->ai.thread, pc, 0, SCRIPT_RUNNING, NO_CALLER);
 
         break;
 
     case PLACE_EVENT_1:
         thread = &gFieldScript->threads[FIELD_THREAD_EVENT_1];
-        if (!(thread->flags & 1))
+        if (!(thread->flags & SCRIPT_RUNNING))
         {
             Room *room;
 
@@ -480,21 +488,21 @@ void ScriptTask::start_on_free(FieldObj *obj, u8 mode, u32 pc)
         thread = &gFieldScript->threads[FIELD_THREAD_EVENT_2];
 
         /* the second event only when events may overlap */
-        if (!(thread->flags & 1) && gFieldScript->eventsOverlap)
+        if (!(thread->flags & SCRIPT_RUNNING) && gFieldScript->eventsOverlap)
             thread_start_script(thread, pc, 0, SCRIPT_RUNNING, NO_CALLER);
 
         break;
 
     case PLACE_ROOM:
         thread = &gFieldScript->threads[FIELD_THREAD_ROOM];
-        if (!(thread->flags & 1))
+        if (!(thread->flags & SCRIPT_RUNNING))
             thread_start_script(thread, pc, 0, SCRIPT_RUNNING, NO_CALLER);
 
         break;
 
     case PLACE_SIDE:
         thread = &gFieldScript->threads[FIELD_THREAD_SIDE];
-        if (!(thread->flags & 1))
+        if (!(thread->flags & SCRIPT_RUNNING))
             thread_start_script(thread, pc, 0, SCRIPT_RUNNING, NO_CALLER);
 
         break;
@@ -502,14 +510,14 @@ void ScriptTask::start_on_free(FieldObj *obj, u8 mode, u32 pc)
     default:
         /* the object's thread first; if it is busy: event 1, event 2 if events overlap, the side, then the
          * room */
-        if (obj != NULL && !(obj->ai.thread.flags & 1))
+        if (obj != NULL && !(obj->ai.thread.flags & SCRIPT_RUNNING))
         {
             thread_start_script(&obj->ai.thread, pc, 0, SCRIPT_RUNNING, NO_CALLER);
             break;
         }
 
         thread = &gFieldScript->threads[FIELD_THREAD_EVENT_1];
-        if (!(thread->flags & 1))
+        if (!(thread->flags & SCRIPT_RUNNING))
         {
             Room *room;
 
@@ -535,21 +543,21 @@ void ScriptTask::start_on_free(FieldObj *obj, u8 mode, u32 pc)
         }
 
         thread = &gFieldScript->threads[FIELD_THREAD_EVENT_2];
-        if (!(thread->flags & 1) && gFieldScript->eventsOverlap)
+        if (!(thread->flags & SCRIPT_RUNNING) && gFieldScript->eventsOverlap)
         {
             thread_start_script(thread, pc, 0, SCRIPT_RUNNING, NO_CALLER);
             break;
         }
 
         thread = &gFieldScript->threads[FIELD_THREAD_SIDE];
-        if (!(thread->flags & 1))
+        if (!(thread->flags & SCRIPT_RUNNING))
         {
             thread_start_script(thread, pc, 0, SCRIPT_RUNNING, NO_CALLER);
             break;
         }
 
         thread = &gFieldScript->threads[FIELD_THREAD_ROOM];
-        if (!(thread->flags & 1))
+        if (!(thread->flags & SCRIPT_RUNNING))
             thread_start_script(thread, pc, 0, SCRIPT_RUNNING, NO_CALLER);
 
         break;
@@ -1404,7 +1412,7 @@ s8 ScriptTask::cmd_start_thread(ScriptThread *unused, s32 *args)
 
     case PLACE_EVENT_1:
         thread = &gFieldScript->threads[FIELD_THREAD_EVENT_1];
-        if (!(thread->flags & 1))
+        if (!(thread->flags & SCRIPT_RUNNING))
         {
             thread_start_script(thread, *args, 0, SCRIPT_RUNNING, NO_CALLER);
 
@@ -3339,7 +3347,7 @@ FieldScript::FieldScript(u8 prio, const char *tag) : ScriptTask(prio, tag)
 /* Runs the commands of a thread until its script ends or waits. Returns false when it has no script. */
 bool ScriptTask::run_thread(FieldObj *obj, ScriptThread *thread)
 {
-    if (!(thread->flags & 1))
+    if (!(thread->flags & SCRIPT_RUNNING))
         return false;
 
     while (!next_command(obj, thread))
@@ -3375,7 +3383,7 @@ void ScriptTask::check_jump(FieldObj *obj, ScriptThread *thread)
 /* Starts the script queued behind the one the thread has finished. */
 void ScriptTask::thread_start_queued(ScriptThread *thread)
 {
-    if (thread->nextPc != 0 && !(thread->flags & 1))
+    if (thread->nextPc != 0 && !(thread->flags & SCRIPT_RUNNING))
     {
         thread_start_script(thread, thread->nextPc, thread->nextEnd, thread->nextFlags, thread->nextCaller);
     }

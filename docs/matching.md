@@ -81,6 +81,7 @@ macros all of them do. Without:
 | `ARCHIVE_ENTRY` | 37 | 23 | 22 |
 | `RESULT_LABELS` | 21 | 2 | 2 |
 | `TILE_ROUTINE` | 28 | 3 | 3 |
+| `MUSHROOM_BONUS` | 4 | 2 | 1 |
 | `ROOM` | 182 | 82 | 24 |
 | `MENU` | 71 | 29 | 5 |
 
@@ -97,6 +98,8 @@ Where several forms of the function were possible (`bool` or `u32`, pointers or 
 - `DIV`, `MOD`, `MEM_COPY` and `TILE_ROUTINE` call a routine in the copy of its block in fast RAM:
   `((s32 (*)(s32, s32))((u32)gSqrt + (iwram_div - math_routines)))(num, den)`. The ROM works out this address at each call. The
   first routine of a block has no such sum: `gSqrt` and `gMemFill` are pointers to functions, called as such.
+- `MUSHROOM_BONUS` has few uses, but it is a sum of four products that stands in full in both branches of a `?:`, in two files. In
+  one of the two functions it can be an inline function, in the other it cannot. The macro fits both.
 - `ROOM` and `MENU` are the least certain. `parent` is a `Task *`, and the scripts want the room or the menu that it is. A local for
   it does not match in 36 of the 39 functions that use it more than once, because the ROM loads it again each time; a second name
   in a union does not, either: a store through any pointer could change it then. A `parent` of the right type would match, but the
@@ -270,14 +273,13 @@ Everything else that was a macro here at first is written out. Where many places
 
 ## Still open
 
-Six functions match, but surely did not look like this in the source:
+Five functions match, but surely did not look like this in the source:
 
 - `bro_attack_hit` (`src/battle/damage.cpp`): `tmpl` is used a second time for the address of `victim->stache`, and a
   `do { … } while (0)` stands around two plain assignments. Without the first the address gets another register, without the second
-  `target` and `tmpl` change places. Member functions, inline functions, other orders and other variables for the address do
-  not do it.
-- `save_slot_write_at_once` (`src/system/save.cpp`): the counts of the two loops, `writeCount`, `verifyCount` and `count`, are
-  set in an odd order, and one is cast to `s16`. The best plainer form still differs in a few instructions.
+  `target` and `tmpl` change places. The ROM keeps the address in a register that only a variable with a long life gets. Of
+  the variables of this function only `tmpl` fits; member functions, inline functions and other orders do not do it.
 - `fx_small_flame_ball10_tumble`, `fx_flame_ball8_tumble`, `fx_flame_ball8_tumble_large` and `fx_small_star_ball8_tumble`
   (`src/effect/fx_enemies.cpp`): one of the scalings, the last rotation and the placing go through two variables, `t` and `u`, where
-  the other 304 effects have the macros. With any of the three macros the registers differ.
+  the other 304 effects have the macros. With any of the three macros the registers differ. The scale and a product of one
+  rotation have to be the same variable, the scaled x and a coordinate of the owner another one.

@@ -529,36 +529,9 @@ void hit_apply(Actor *attacker, Actor *target, s32 amount, s32 row, s32 popupX, 
             attacker->part->onceScale = 0;
         }
 
-        /* 0.2, 0.2, 0.25 and 0.3 more for each of the four kinds of Mushrooms carried */
+        /* the gear that makes a hit stronger for every Mushroom carried */
         if (attacker->part->gearEffect[WORN_BADGE] == GEAR_EFFECT_MUSHROOM_POW)
-        {
-            amount = amount > 0 ? amount + ((gParty->items[ITEM_MUSHROOM] != ITEM_NEVER_HAD
-                                                 ? gParty->items[ITEM_MUSHROOM] * 0x33
-                                                 : 0) +
-                                            (gParty->items[ITEM_SUPER_MUSHROOM] != ITEM_NEVER_HAD
-                                                 ? gParty->items[ITEM_SUPER_MUSHROOM] * 0x33
-                                                 : 0) +
-                                            (gParty->items[ITEM_ULTRA_MUSHROOM] != ITEM_NEVER_HAD
-                                                 ? gParty->items[ITEM_ULTRA_MUSHROOM] * 0x40
-                                                 : 0) +
-                                            (gParty->items[ITEM_MAX_MUSHROOM] != ITEM_NEVER_HAD
-                                                 ? gParty->items[ITEM_MAX_MUSHROOM] * 0x4C
-                                                 : 0)) /
-                                               256
-                                : amount - ((gParty->items[ITEM_MUSHROOM] != ITEM_NEVER_HAD
-                                                 ? gParty->items[ITEM_MUSHROOM] * 0x33
-                                                 : 0) +
-                                            (gParty->items[ITEM_SUPER_MUSHROOM] != ITEM_NEVER_HAD
-                                                 ? gParty->items[ITEM_SUPER_MUSHROOM] * 0x33
-                                                 : 0) +
-                                            (gParty->items[ITEM_ULTRA_MUSHROOM] != ITEM_NEVER_HAD
-                                                 ? gParty->items[ITEM_ULTRA_MUSHROOM] * 0x40
-                                                 : 0) +
-                                            (gParty->items[ITEM_MAX_MUSHROOM] != ITEM_NEVER_HAD
-                                                 ? gParty->items[ITEM_MAX_MUSHROOM] * 0x4C
-                                                 : 0)) /
-                                               256;
-        }
+            amount = amount > 0 ? amount + MUSHROOM_BONUS : amount - MUSHROOM_BONUS;
     }
 
     gWorld->fixedDamage = 0;

@@ -273,6 +273,7 @@ void mb_freezie_walk(struct MbActor *actor)
     /* at five fixed places it freezes one floor each */
     x = actor->x >> 8;
     y = actor->y >> 8;
+
     if (x == 128 && y == 376)
     {
         if (mb_freezie_find_floor(x, y, actor, 1 << 0))

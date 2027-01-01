@@ -185,6 +185,7 @@ void battle_update_sprites(void)
 
             dst = &followHero->body;
             spr = dst->sprite;
+
             if ((spr->spriteId | ((spr->bank + 1) << 12)) == SPRITE_LUIGI_ON_BACK_DOWN)
             {
                 followHero->body.drawDepth = leadHero->body.drawDepth + 1;
@@ -226,6 +227,7 @@ void battle_update_sprites(void)
 
             dst = &leadHero->body;
             spr = dst->sprite;
+
             if ((spr->spriteId | ((spr->bank + 1) << 12)) == SPRITE_MARIO_ON_BACK_DOWN)
             {
                 leadHero->body.drawDepth = followHero->body.drawDepth + 1;

@@ -70,11 +70,13 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
 {
     s32 size;
 
+    /* the screen is black and off while it is built */
     REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
     REG_BUF_BLDY = FADE_FRAMES;
     REG_BUF_DISPCNT = 0;
     frame_update();
 
+    /* without a saved game, the first row is left out */
     GameOverChoice *choice = gGameOverChoices[style];
     gSys.tickOn = 0;
     hasSave = save_slot_in_use();
@@ -86,12 +88,14 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
     while (!choice[lastChoice - 1].exit.last)
         lastChoice++;
 
+    /* the cursor starts on the first row; the pictures of the party are for that row */
     cursor = firstChoice;
     timer = FADE_FRAMES;
     showsParty = hasSave ^ 1;
     drawTask = new (0, "GODR", 0) GameOverDrawTask(8, "GODR");
     drawTask->parent = this;
 
+    /* the background: its tiles and its map */
     void *unpacked = new (1, "DSTW", 0) u8[2 * BG_CHAR_SIZE];
     u16 slots = 0;
     const void *src = menu_gfx_get(MENU_GFX_SAVE_BG, NULL);
@@ -102,6 +106,7 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
     gRamDecompressRoutine(src, unpacked);
     CpuFastCopy(unpacked, BG_MAP(25), read_packed_length(src));
 
+    /* the palettes, and the tiles of the sprites */
     src = menu_gfx_get(gSys.gbPlayer == 0 ? MENU_GFX_SAVE_PALETTES : MENU_GFX_SAVE_PALETTES_GBPLAYER, &size);
     CpuFastCopy(src, BG_PALETTE(0), size);
     gSys.bgPalDirty = ALL_PALETTES;
@@ -119,18 +124,21 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
     obj_palettes_load(5, PALETTES_SAVE_MENU, 0, 0, 0, &slots, -1);
     obj_palettes_load(5, PALETTES_MENU_BROS, 0, 0, 0, &slots, -1);
 
+    /* the cursor */
     cursorSprite = sprite_new(5, SPRITE_SAVE_MENU, 1, -1, -1, -1, -1);
     sprite_set_anim(cursorSprite, 0, -1, NULL, 0);
     sprite_turn_on(cursorSprite);
     cursorSprite->x = 32;
     cursorSprite->y = cursor * 28 + 49;
 
+    /* the bros as they stood when the game was saved (0, 1), and as they stand now (2, 3) */
     for (s32 i = hasSave ? 0 : 2; i < 4; i++)
     {
         u32 id;
         Party *party = i < 2 ? &save->party : gParty;
         u32 hide = 0;
 
+        /* a bro who was not there is shown as missing */
         if (i < 2)
         {
             if (!save->room.together && !save->room.switching && save->room.leader != i)
@@ -146,6 +154,7 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
                 hide = 1;
         }
 
+        /* his sprite, or Mario and Luigi as they stand if he has none yet */
         if (!hide)
         {
             id = party->sprites[i & 1].spriteId;
@@ -157,6 +166,7 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
             id = SPRITE_MISSING_BRO;
         }
 
+        /* he stands still in the picture that he had */
         broSprites[i] = sprite_new(0, id, 1, -1, -1, -1, -1);
         sprite_set_anim(broSprites[i], !hide ? party->sprites[i & 1].anim : (i & 1), -1, NULL, 0);
         sprite_set_anim(broSprites[i], broSprites[i]->anim, !hide ? party->sprites[i & 1].frame : 0, NULL, 0);
@@ -170,9 +180,11 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
         otherFaces[i] = party->sprites[i & 1].otherFace;
     }
 
+    /* only the two of the chosen row can be seen */
     sprite_turn_on(broSprites[showsParty * 2]);
     sprite_turn_on(broSprites[showsParty * 2 + 1]);
 
+    /* the four signs */
     for (s32 j = 0; j < 4; j++)
     {
         signs[j] = sprite_new(5, SPRITE_SAVE_MENU, 1, -1, -1, -1, -1);
@@ -183,6 +195,7 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
         signs[j]->hold = 1;
     }
 
+    /* the texts are drawn into a canvas of 16 by 16 tiles */
     textDriver = new (0, "BBWF", 1) u8[glyph_routines_end - glyph_routines];
     text_printer_init(textDriver, gFonts);
     printer = new (0, "BBWI", 1) TextPrinter;
@@ -190,10 +203,12 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
     canvas = (void *)(((u32)canvasBuf + 31) & ~31);
     text_printer_setup(printer, canvas, 16, 32, 0, 0, 1, 2, 5, 0);
 
+    /* the row of the saved game */
     if (hasSave)
     {
         text_set_string(printer, 0, 43, gTextLastSave[gSys.lang] + 2);
 
+        /* the codes that place a text are skipped, as the rows have places of their own */
         do
         {
             if (printer->text[0] == TEXT_COMMAND && printer->text[1] == TEXT_CODE_PLACE &&
@@ -204,6 +219,7 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
         } while (text_print_char(printer) != 0);
     }
 
+    /* the rows of the places where one can go on */
     u8 textId = 69;
     choice = gGameOverChoices[style];
 
@@ -227,10 +243,12 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
         textId += 26;
     }
 
+    /* the canvas goes to the screen; then it takes the names of the places */
     CpuFastCopy(canvas, BG_TILES(0, 0), 256 * TILE_SIZE_4BPP);
     gMemFill(0, canvas, 192 * TILE_SIZE_4BPP);
     text_printer_setup(printer, canvas, 32, 32, 0, 0, 1, 2, 11, 3);
 
+    /* where the game was saved */
     if (hasSave)
     {
         SaveRoom *room = &save->room;
@@ -250,6 +268,7 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
         } while (text_print_char(printer) != 0);
     }
 
+    /* the places of the other rows */
     for (s32 k = 0; k < lastChoice; k++)
     {
         void *text = room_area_name(gGameOverChoices[this->style][k].exit.room);
@@ -268,6 +287,7 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
         } while (text_print_char(printer) != 0);
     }
 
+    /* the map for the rows: 16 by 16 tiles in order */
     CpuFastCopy(canvas, BG_TILES(0, 256), 192 * TILE_SIZE_4BPP);
     u16 *map = canvasBuf;
     u16 tile = TILEMAP_PALETTE(14);
@@ -285,6 +305,7 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
         row = nextRow;
     } while (row < 16);
 
+    /* the map for the names: only the one of the chosen row is copied */
     CpuFastCopy(canvasBuf, BG_MAP(24), BG_MAP_SIZE / 2);
     map = canvasBuf;
     tile = TILEMAP_PALETTE(14) | 256;
@@ -297,6 +318,8 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
     }
 
     CpuFastCopy(canvasBuf + cursor * 128, PLACE_NAME_MAP, 2 * 32 * 2);
+
+    /* the palettes, with black behind everything */
     gUnpackTask = unpack_queue_run;
     CpuFastCopy(gSys.gbPlayer == 0 ? gGameOverObjPalette : gGameOverObjPaletteGbPlayer, OBJ_PALETTE(12),
                 PALETTE_SIZE);
@@ -305,6 +328,7 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
     BG_PALETTE(0)[0] = 0;
     gSys.bgPalDirty |= 1;
 
+    /* the screen goes on, still dark, and the music starts */
     REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
     REG_BUF_BLDY = FADE_FRAMES;
     REG_BUF_BG2CNT = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(24);
