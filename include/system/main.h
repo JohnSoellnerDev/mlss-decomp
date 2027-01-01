@@ -6,7 +6,10 @@
 
 struct LinkState;
 
+#define IRQ_HANDLER_SIZE 0x300
+
 extern void (*gIrqHandlerTable[])(void); /* enum IrqSlot */
+extern u8 gIrqHandlerCode[];             /* the RAM copy of irq_handler */
 
 /* The stacks at the end of IWRAM, from below: that of the unpack task (system/unpack_task.s), the main one
  * and that of the interrupts. The heap ends below them. */
@@ -32,7 +35,6 @@ public:
     virtual void run();
 };
 
-extern u8 gUnpackSuspended;
 extern LinkState *gMultiLink;
 
 /* A packet of the multiplayer link */

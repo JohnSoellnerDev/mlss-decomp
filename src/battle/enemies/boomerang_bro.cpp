@@ -56,10 +56,10 @@ enum BoomerangBroEffect
     EFFECT_BOOMERANG_BRO_AIMS_AT_LUIGI = 0x128D
 };
 
-extern s16 gBoomerangPathPoints[][2];
+static s32 gBoomerangPathX;
+static s32 gBoomerangPathZ;
+static s16 gBoomerangPathPoints[5][2];
 extern const s16 gBoomerangPathOffsets[][2];
-extern s32 gBoomerangPathX;
-extern s32 gBoomerangPathZ;
 
 static void boomerang_bro_throw_start(Actor *obj);
 static void boomerang_bro_throw_swing(Actor *obj);

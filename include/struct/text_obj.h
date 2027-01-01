@@ -270,8 +270,6 @@ class Emotes;
 
 extern TextCursor *gTextCursor;
 extern TextInsert *gTextInsert;
-extern Emotes *gFieldEmotes;
-extern TextLayer *gFieldText;
 extern const u8 gTextPalettes[];
 
 #define SPRITE_EMOTE 0x8004

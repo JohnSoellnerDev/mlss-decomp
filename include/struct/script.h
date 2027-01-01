@@ -5,6 +5,9 @@
 #include "struct/game_vars.h"
 #include "struct/task.h"
 
+struct Emotes;
+struct TextLayer;
+
 class BattleEmotes;
 class Emotes;
 class Enemy;
@@ -942,6 +945,9 @@ enum ScriptCommandSet
     SCRIPT_COMMANDS_MENU
 };
 
+/* The texts and emotes that the field's scripts show, and their state */
+extern Emotes *gFieldEmotes;
+extern TextLayer *gFieldText;
 extern FieldScriptState *gFieldScript;
 
 #endif /* GUARD_STRUCT_SCRIPT_H */

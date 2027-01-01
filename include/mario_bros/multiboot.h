@@ -65,8 +65,6 @@ struct MultiBootParam
     /* 4B */ u8 serverType;
 };
 
-extern u16 gMultiBootRequiredData[MULTIBOOT_NCHILD];
-
 void multi_boot_init(struct MultiBootParam *mp);
 s32 multi_boot_main(struct MultiBootParam *mp);
 s32 multi_boot_send(struct MultiBootParam *mp, u16 data);

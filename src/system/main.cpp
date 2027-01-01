@@ -2,6 +2,8 @@
  * registers, copying and filling by DMA, the keys, restart, sleep and play time. */
 
 #include "global.h"
+#include "system/main.h"
+#include "struct/room.h"
 #include "agb/libagbsyscall.h"
 #include "math/mt19937.h"
 #include "menu/format_screen.h"
@@ -15,7 +17,6 @@
 #include "system/hardware.h"
 #include "system/heap.h"
 #include "system/interwork_glue.h"
-#include "system/main.h"
 #include "system/mario_bros_link.h"
 #include "system/multi_link.h"
 #include "system/ram_routines.h"
@@ -25,8 +26,14 @@
 #include "system/task.h"
 #include "system/unpack.h"
 
-extern u8 gIrqHandlerCode[];
 extern u8 irq_handler[];
+
+/* The interrupt handler (system/crt0.s) runs in RAM and looks up the routine of the interrupt here. */
+void (*gIrqHandlerTable[IRQ_SLOT_COUNT])(void);
+u8 gIrqHandlerCode[IRQ_HANDLER_SIZE];
+
+Sys gSys;
+u8 gRunningScreen;
 
 /* A+B+Select+Start resets the game; L+R+Select puts it to sleep. */
 #define SOFT_RESET_KEYS (A_BUTTON | B_BUTTON | SELECT_BUTTON | START_BUTTON)
@@ -103,8 +110,8 @@ void agb_main(void)
     REG_DISPCNT = DISPCNT_FORCED_BLANK;
     REG_BUF_DISPCNT = DISPCNT_FORCED_BLANK;
 
-    CpuFill32(irq_nop, gIrqHandlerTable, 14 * sizeof(gIrqHandlerTable[0]));
-    CpuCopy16(irq_handler, gIrqHandlerCode, 0x300);
+    CpuFill32(irq_nop, gIrqHandlerTable, sizeof(gIrqHandlerTable));
+    CpuCopy16(irq_handler, gIrqHandlerCode, IRQ_HANDLER_SIZE);
     gIrqHandlerTable[IRQ_SLOT_VBLANK] = vblank_irq_callback;
     gSys.irqCallback = irq_nop;
     INTR_VECTOR = gIrqHandlerCode;

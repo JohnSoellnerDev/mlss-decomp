@@ -16,7 +16,10 @@
 #include "system/ram_routines.h"
 #include "system/unpack.h"
 
-extern BlockRec gFirstSpriteBlock;
+ObjListHead *gActiveObjList;
+
+/* It has a fixed place in EWRAM, in front of gObjLists. */
+#define gFirstSpriteBlock (*(BlockRec *)(EWRAM_END - 0x58))
 
 #define SPRITE_HEAP_SIZE 0x3FFB8 /* all of EWRAM below gObjLists */
 

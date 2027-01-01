@@ -21,9 +21,6 @@ struct EhInfo
 
 extern void (*__terminate_func)(void);
 extern struct EhContext *(*get_eh_context)(void);
-extern struct EhContext eh_static_context;
-extern s32 eh_static_initialized;
-extern void *eh_static_top_elt[2];
 
 void abort(void);
 void *malloc(u32 size);
@@ -54,9 +51,7 @@ void *__throw_type_match(void *catchType, void *throwType, void *obj)
     return 0;
 }
 
-void __empty(void)
-{
-}
+void __empty(void) {}
 
 /* Allocates a cleared context with a two-word handler chain behind it. */
 struct EhContext *new_eh_context(void)
@@ -99,13 +94,17 @@ struct EhContext *eh_context_initialize(void)
 /* The static context, cleared on first use. */
 struct EhContext *eh_context_static(void)
 {
-    if (!eh_static_initialized)
+    static struct EhContext eh;
+    static s32 initialized;
+    static void *topElt[2];
+
+    if (!initialized)
     {
-        eh_static_initialized = 1;
-        memset(&eh_static_context, 0, sizeof(eh_static_context));
-        eh_static_context.dynamicHandlerChain = eh_static_top_elt;
+        initialized = 1;
+        memset(&eh, 0, sizeof(eh));
+        eh.dynamicHandlerChain = topElt;
     }
-    return &eh_static_context;
+    return &eh;
 }
 
 /* Returns the address of the current context's handler chain. */

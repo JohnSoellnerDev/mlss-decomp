@@ -6,6 +6,8 @@
 #include "struct/eeprom_type.h"
 #include "agb/eeprom.h"
 
+const struct EepromType *gEepromType;
+
 // One EEPROM type: block count, WAITCNT bits for the save chip, address width.
 #define EEPROM_ADDR ((u16 *)0x0D000000)
 #define EEPROM_REG  (*(vu16 *)0x0D000000)

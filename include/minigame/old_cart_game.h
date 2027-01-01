@@ -221,8 +221,6 @@ public:
     void set_step(OldCartStep *step);
 };
 
-extern OldCartGame *gOldCartGame;
-
 #define OLD_CART_LIGHT_ON 1 /* the lines give BG2's scroll and blend */
 
 /* What the interrupts read (gOldCartLines) */
@@ -287,6 +285,7 @@ public:
 };
 
 extern OldCartLines *gOldCartLines;
+extern OldCartGame *gOldCartGame;
 
 extern const CartLevel gOldCartLevels[];
 

@@ -5,14 +5,16 @@
 # The flag fixed: the source gives the address as a number
 00000000 gMaxLines number
 00000020 gNumMusicPlayers number
-03000000 gMultiBootRequiredData ram
+03000000 sRequiredData ram
 03000B48 gSoundMainRam ram
 03000F50 gMb ram size=49A4
 03005900 gIrqHandlerTable ram
 03005940 gMbLink ram size=D8
+03005A18 gMbLinkUnused1 ram
 03005A20 gMbBootProgram ram
 03005A24 gMbBootProgramSize ram
 03005A30 gMbMultiBoot ram size=50
+03005A7C gMbLinkUnused2 ram
 03005A80 gMbLinkWordOut ram
 03005A84 gMbLinkState ram
 03005A88 gMbLinkResult ram
@@ -24,8 +26,26 @@
 03005AB0 gSoundInfo ram
 03006A60 gMPlayJumpTable ram size=90
 03006AF0 gCgbChannels ram size=100
+03006BF0 gMPlayEffect13 ram size=40
+03006C30 gMPlayEffect5 ram size=40
 03006C70 gMPlayMusic ram size=40
+03006CB0 gMPlayEffect16 ram size=40
+03006CF0 gMPlayEffect9 ram size=40
+03006D30 gMPlayEffect6 ram size=40
+03006D70 gMPlayEffect0 ram size=40
+03006DB0 gMPlayEffect14 ram size=40
+03006DF0 gMPlayJingle ram size=40
+03006E30 gMPlayEffect7 ram size=40
+03006E70 gMPlayEffect1 ram size=40
+03006EB0 gMPlayEffect2 ram size=40
+03006EF0 gMPlayEffect10 ram size=40
+03006F30 gMPlayEffect15 ram size=40
+03006F70 gMPlayEffect12 ram size=40
+03006FB0 gMPlayEffect4 ram size=40
 03006FF0 gMPlayMemAccArea ram
+03007000 gMPlayEffect8 ram size=40
+03007040 gMPlayEffect3 ram size=40
+03007080 gMPlayEffect11 ram size=40
 08F50000 mb_rom_entry data
 08F500C0 mb_crt0_start arm
 08F500FC mb_irq_handler arm

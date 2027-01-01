@@ -52,6 +52,8 @@
 #include "system/unpack.h"
 #include "text/get_font.h"
 
+u16 *gCircleWindowNext;
+
 /* gPauseMenuScripts: 0x10 bytes each */
 struct PauseMenuScript
 {
@@ -62,7 +64,9 @@ struct PauseMenuScript
     u8 fillerD[0x10 - 0xD];
 };
 
-extern u16 *gCircleWindowLines;
+static u16 *gCircleWindowLines;
+static u32 sUnused1; /* nothing uses these two */
+static u32 sUnused2;
 extern const PauseMenuScript gPauseMenuScripts[];
 extern const MapPlace gMapPlaces[];
 

@@ -3,16 +3,17 @@
 
 	.include "asm/macros.inc"
 	.syntax unified
-	.text
 
-	.equ INDEX_TABLE_COPY, 0x03001b40
-	.equ WAVE_TABLE_COPY, 0x03001b20
+	.comm wave_table_copy, 32
+	.comm index_table_copy, 16
+
+	.text
 
 @ Byte by byte.
 	arm_func_start table_copy_bytes
 	push {r4, r5, r6, r7, r8, r9, r10, r11}
 	ldr r0, =gNextIndexMod16
-	ldr r1, =INDEX_TABLE_COPY
+	ldr r1, =index_table_copy
 	mov r2, #16
 .Lcopy_byte:
 	ldrb r3, [r0], #1
@@ -28,7 +29,7 @@
 	arm_func_start table_copy_words
 	ldr r0, =gNextIndexMod16
 	ldm r0, {r1, r2, r3, r12}
-	ldr r0, =INDEX_TABLE_COPY
+	ldr r0, =index_table_copy
 	stm r0, {r1, r2, r3, r12}
 	bx lr
 	.ltorg
@@ -37,7 +38,7 @@
 @ Eight words, with colour 8 added to the four pixels on the left.
 	arm_func_start tile_copy_or_8888
 	ldr r0, =gBootWaveInit
-	ldr r1, =WAVE_TABLE_COPY
+	ldr r1, =wave_table_copy
 	ldr r12, =0x8888
 	mov r3, #32
 .Lcopy_word:

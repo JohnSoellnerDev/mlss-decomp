@@ -3,6 +3,8 @@
 #include "global.h"
 #include "math/mt19937.h"
 
+Mt19937 *gRandomState;
+
 #define MT_M                397
 #define MT_MATRIX_A         0x9908B0DF
 #define MT_UPPER_MASK       0x80000000

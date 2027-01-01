@@ -119,6 +119,4 @@ struct BattleWork
     void (*savedState)(TaskNode *); /* the battle state to go back to */
 };
 
-extern BattleWork *gWorkBuf;
-
 #endif /* GUARD_STRUCT_BATTLE_WORK_H */

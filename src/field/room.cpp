@@ -89,8 +89,8 @@
 #include "system/unpack.h"
 #include "text/text_system.h"
 
-extern void *gRoom;
-extern void *gRoomScript;
+static void *gRoomScript;
+static void *gRoom;
 extern const u8 gRoom1C1Tiles[];
 extern const u8 gRoom1C1TileMap[];
 extern const u8 gRoomDefaultScript[];
@@ -115,7 +115,7 @@ extern const u16 gActionsEndedByExit[ACTIONS_ENDED_BY_EXIT];
 /* The sprites that every room uses: popups, shadows, the pictures of the buttons */
 #define SHARED_SPRITES 11
 
-extern void (*gVBlankHandlers[2])(void);
+static void (*gVBlankHandlers[2])(void);
 extern const u16 gSharedTileSprites[SHARED_SPRITES];
 extern const u16 gSharedTileMapSprites[SHARED_SPRITES];
 

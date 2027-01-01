@@ -15,7 +15,8 @@
 #include "system/heap.h"
 #include "system/ram_routines.h"
 
-extern u32 gTileWindowSavedDispcnt;
+static u32 gTileWindowSavedDispcnt;
+static u32 sUnused; /* nothing uses it */
 
 /* ==========================================================================
  * Tile windows: setup and display

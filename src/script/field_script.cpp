@@ -65,6 +65,10 @@
 #include "text/text_layer.h"
 #include "text/text_system.h"
 
+Emotes *gFieldEmotes;
+TextLayer *gFieldText;
+FieldScriptState *gFieldScript;
+
 /* The task that owns the scripts of the field is always the room. A macro: with a local or a function for it most
  * of the commands do not match (docs/matching.md). */
 #define ROOM ((Room *)parent)
@@ -253,7 +257,7 @@ enum RoomValue
     ROOM_VALUE_TIMER
 };
 
-extern SideScript *gSideScript;
+static SideScript *gSideScript;
 
 /* ScriptTask::cmd_start_thread kind: event thread 1, else 2 */
 #define START_THREAD_1_OR_2 2

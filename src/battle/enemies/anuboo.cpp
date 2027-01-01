@@ -23,6 +23,8 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
+Actor *gEffectFollower; /* of the enemies whose attack has a hitbox of its own */
+
 enum BeamWork
 {
     BEAM_HERO, /* PARTY_* of the hero it attacks */

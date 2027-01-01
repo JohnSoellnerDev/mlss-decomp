@@ -95,7 +95,7 @@ enum CreditsCommand
 
 #define CREDITS_BANK_SIZE (256 * TILE_SIZE_4BPP)
 
-extern CreditsBands *gCreditsBands;
+static CreditsBands *gCreditsBands;
 extern u8 *gCreditsEndTiles[];
 extern const u8 gCreditsBank0Gfx[];
 extern const u8 gCreditsBank1Gfx[];
@@ -107,10 +107,10 @@ extern u16 gCreditsTitleSprites[];
 extern u16 gCreditsTileSprites[];
 extern u16 gCreditsPaletteSprites[];
 extern const u16 gCreditsSprites[]; /* CREDITS_SPRITES times CREDITS_DEF_SIZE */
-extern u16 gCreditsTextScroll;
+static u16 gCreditsTextScroll;
 extern const u16 gCreditsScript[];
 extern const s16 gCreditsSpriteStarts[]; /* x and y of each */
-extern u16 gCreditsTextStopped;
+static u16 gCreditsTextStopped;
 
 extern const u8 gCreditsCueSizes[];
 extern const s16 gCreditsFlight1[][2];

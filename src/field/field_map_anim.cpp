@@ -18,6 +18,9 @@
 #include "system/ram_routines.h"
 #include "system/task.h"
 
+u16 *gGradientColors;
+u16 *gGradientLines;
+
 #define NO_GRADIENT         0xFF
 #define WAVE_LINES_SIZE     (SCREEN_HEIGHT * 4)
 #define GRADIENT_LINES_SIZE (SCREEN_HEIGHT * 2)
@@ -50,9 +53,10 @@ struct MapBlendEntry
 };
 
 /* The scroll position (x, y) of the layer that waves on each of the 160 lines of the screen */
-extern u16 *gWaveLines;
+static u16 *gWaveLines;
 
-extern u16 *gWaveLinesShown; /* the copy for the frame on the screen */
+static u16 *gWaveLinesShown; /* the copy for the frame on the screen */
+static u32 sUnused;          /* nothing uses it */
 extern const MapWave gMapWaves[];
 extern MapBlendEntry gMapBlendAnims[];
 extern const u16 gMapGradientLineTable[]; /* 3 lines for each map: where the gradient has its 3 colours */

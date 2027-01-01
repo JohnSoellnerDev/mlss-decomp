@@ -21,6 +21,9 @@
 #include "system/session.h"
 #include "system/sound.h"
 
+Party *gParty;
+PartySpriteRec *gPartySpriteRecs;
+
 extern const BroStats gBrosStartStats[];
 
 #define NEVER_HAD 0xFF

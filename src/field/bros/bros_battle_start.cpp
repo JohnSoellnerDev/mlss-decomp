@@ -106,15 +106,15 @@ extern const u16 gMiniMarioSprites[]; /* 5 ids; the place of his one in it goes 
 #define STAR_FULL_SCALE 240   /* it fills the screen */
 #define STAR_COLOUR     0x3DE /* yellow: what the screen is filled with at the end */
 
-extern Canvas *gBattleStarGfx;    /* the bitmap it is drawn into */
-extern s16 *gBattleStarVerts;     /* its vertices, turned: x and y on the screen, z */
-extern u8 *gBattleStarFaceOrder;  /* its faces, the furthest first */
-extern s16 *gBattleStarFaceDepth; /* the depth of each face */
-extern u8 gBattleStarAngleX;      /* how far it has turned about each axis */
-extern u8 gBattleStarAngleY;
-extern u8 gBattleStarAngleZ;
-extern s16 gBattleStarScale;     /* in 1/16 */
-extern u8 gBattleStarVblankSnap; /* frames the last picture took */
+static Canvas *gBattleStarGfx;    /* the bitmap it is drawn into */
+static s16 *gBattleStarVerts;     /* its vertices, turned: x and y on the screen, z */
+static u8 *gBattleStarFaceOrder;  /* its faces, the furthest first */
+static s16 *gBattleStarFaceDepth; /* the depth of each face */
+static u8 gBattleStarAngleX;      /* how far it has turned about each axis */
+static u8 gBattleStarAngleY;
+static u8 gBattleStarAngleZ;
+static s16 gBattleStarScale;     /* in 1/16 */
+static u8 gBattleStarVblankSnap; /* frames the last picture took */
 extern const u16 gGradientPaletteTable[];
 extern const u16 gRoomBattleStartSounds[]; /* sounds by enum BattleStart: for both bros, Mario and Luigi */
 extern const s16 gBattleStarVertices[];

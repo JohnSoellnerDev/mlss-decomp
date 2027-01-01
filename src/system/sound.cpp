@@ -8,7 +8,8 @@
 #include "system/main.h"
 #include "system/sound.h"
 
-extern SoundInfo gSoundInfo;
+/* It has a fixed place in EWRAM, behind the copies of the I/O registers. */
+#define gSoundInfo (*(SoundInfo *)(EWRAM_START + 0x480))
 
 #define NORMAL_TICK_LENGTH 0x4B00
 

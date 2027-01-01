@@ -380,11 +380,14 @@ enum MemAccess
 
 typedef void (*PlyFunc)(struct MusicPlayer *player, struct MusicTrack *track);
 
+#define MEMACC_AREA_SIZE    16
+#define SOUND_MAIN_RAM_SIZE 0x400
+
 extern struct SoundInfo gSoundInfo;
 extern struct CgbChannel gCgbChannels[4];
 extern struct MusicPlayer gMPlayMusic;
-extern u8 gMPlayMemAccArea[];
-extern u8 gSoundMainRam[];
+extern u8 gMPlayMemAccArea[MEMACC_AREA_SIZE];
+extern u8 gSoundMainRam[SOUND_MAIN_RAM_SIZE];
 extern void *gMPlayJumpTable[MPLAY_FUNCTIONS];
 
 extern const struct MusicPlayerEntry gMPlayTable[];

@@ -169,7 +169,7 @@ struct TrackClass
     void (*update)(struct SndTrack *);
 };
 
-extern struct Voice gSndVoiceSlots[];
+struct Voice gSndVoiceSlots[8];
 extern const u8 gKeyNoiseFreqs[];
 extern const u8 gPsgWaveTable[];
 extern const u8 gWaveVolumeCodes[];

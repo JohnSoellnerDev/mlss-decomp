@@ -120,8 +120,8 @@ enum BeamSweep
     BEAMS_WAIT = 4 /* between the two halves of 3 */
 };
 
-extern u16 gFawfulBeamLinks1[];
-extern u16 gFawfulBeamLinks2[];
+static u16 gFawfulBeamLinks1[12];
+static u16 gFawfulBeamLinks2[12];
 
 /* What flashes at an eye of the headgear */
 static Actor *eye_flash_create(Actor *obj, Actor *prev, s32 left, s32 up)

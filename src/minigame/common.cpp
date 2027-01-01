@@ -34,7 +34,8 @@ extern const s16 gMissMarkShowScript[];
 extern s16 gNumberLabelTextRecords[];
 extern s16 gNumberLabelOtherTextRecords[];
 extern const s16 gNumberLabelShowScript[];
-extern s16 gScriptGates;
+static u32 gLerpRandSeed;
+static s16 gScriptGates;
 
 extern s16 gBannerLevelNameRecords[];
 extern s16 gBannerLevelNumberRecords[];
@@ -47,7 +48,6 @@ extern const void *gNumberLabelFlashScripts[];
 extern const s16 gBannerClearScript[];
 extern const s16 gNumberLabelHideScript[];
 extern const s16 gBannerClearRecords[];
-extern u32 gLerpRandSeed;
 
 /* ==========================================================================
  * Small helpers: vectors, random numbers and VRAM

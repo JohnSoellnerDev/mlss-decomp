@@ -16,6 +16,19 @@
 
 	.include "asm/macros.inc"
 	.syntax unified
+
+	.equ HALF_BUFFER, 0x108          @ samples
+
+	.equ MIX_VOICE, 0                @ the entries of the ARM code
+	.equ MIX_CONSTANT, 0x9c
+	.equ MIX_OUTPUT, 0xfc
+
+	.lcomm mixer_code, 0x158         @ mixer_iwram.s, unpacked
+	.lcomm buffer_flags, 3           @ half 0 mixed, half 1 mixed, half playing
+	.lcomm mix_buffer, 4 * HALF_BUFFER
+	.lcomm output_left, 2 * HALF_BUFFER
+	.lcomm output_right, 2 * HALF_BUFFER
+
 	.text
 
 @ sound_voices_mix(mix buffer, sample count, left output, right output): steps every voice's
@@ -344,34 +357,32 @@
 .Lkick_done:
 	bx lr
 
-@ Literal pool of the file. 0x030011D8: buffer flags (half 0 mixed, half 1 mixed, half playing);
-@ 0x030011E0: mix buffer (0x108 words); 0x03001600 and 0x03001810: left and right output
-@ buffers, two halves of 0x108 bytes each.
+@ Literal pool of the file
 	.align 2, 0
 .Lvoices:
 	.4byte gSndVoiceSlots
 .Lmix_output:
-	.4byte iwram_mix_output
+	.4byte mixer_code + MIX_OUTPUT
 .Ltones:
 	.4byte gToneTable
 .Lmix_add:
-	.4byte iwram_mix_voice
+	.4byte mixer_code + MIX_VOICE
 .Lmix_fill:
-	.4byte iwram_mix_constant
+	.4byte mixer_code + MIX_CONSTANT
 .Lmixer_code:
-	.4byte iwram_mix_voice
+	.4byte mixer_code
 .Lvoices_init:
 	.4byte gSndVoiceSlots
 .Lbuf_flags_init:
-	.4byte 0x030011D8
+	.4byte buffer_flags
 .Lsound_regs:
 	.4byte 0x04000060
 .Ldma_regs:
 	.4byte 0x040000B0
 .Lout_left:
-	.4byte 0x03001600
+	.4byte output_left
 .Lout_right:
-	.4byte 0x03001810
+	.4byte output_right
 .Lsoundcnt_h:
 	.4byte 0x120E
 .Ltimer_regs:
@@ -379,17 +390,17 @@
 .Ltimer_reload:
 	.4byte -1064
 .Lbuf_flags_flip:
-	.4byte 0x030011D8
+	.4byte buffer_flags
 .Ldma_restart:
 	.4byte 0x8440
 .Ldma_stop:
 	.4byte 0x0440
 .Lbuf_flags:
-	.4byte 0x030011D8
+	.4byte buffer_flags
 .Lkick_first_half:
-	.4byte 0x03001600
+	.4byte output_left
 .Lkick_second_half:
-	.4byte 0x03001708
+	.4byte output_left + HALF_BUFFER
 .Lmix_buffer:
-	.4byte 0x030011E0
+	.4byte mix_buffer
 	func_end sound_buffer_kick

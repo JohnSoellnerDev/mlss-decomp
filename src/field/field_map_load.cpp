@@ -23,6 +23,8 @@
 #include "system/heap.h"
 #include "system/task.h"
 
+AreaEntry gAreaLayerCfg;
+
 extern const u32 gMapChangeMetatileSets[];
 
 enum AreaField
@@ -46,7 +48,7 @@ enum AreaField
     AREA_FIELD_LAYOUT,
 };
 
-extern AreaEntry gCurAreaEntry;
+static AreaEntry gCurAreaEntry;
 struct MapTile;
 extern RoomExit *const gRoomExits[];
 extern MapTile gMapTileOutside[];

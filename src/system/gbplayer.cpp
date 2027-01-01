@@ -85,9 +85,9 @@ struct RumbleTimer
     u16 count;  /* frames left in this phase */
 };
 
-extern GbPlayerLink gGbPlayerLink;
-extern SerialHandshake gGbPlayerHandshake;
-extern RumbleTimer gRumbleTimer;
+static GbPlayerLink gGbPlayerLink;
+static RumbleTimer gRumbleTimer;
+static SerialHandshake gGbPlayerHandshake;
 
 /* What both sides send in the handshake, two letters at a time */
 static const u8 sHandshakeText[8] = { 'N', 'I', 'N', 'T', 'E', 'N', 'D', 'O' };

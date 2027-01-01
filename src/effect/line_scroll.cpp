@@ -15,10 +15,10 @@
 #include "text/get_font.h"
 #include "text/text_printer.h"
 
-extern u8 *gLineScrollBuf;
-extern s32 gLineScrollFirstBg;
-extern s32 gLineScrollBgCount;
-extern u32 gLineScrollBank;
+static u8 *gLineScrollBuf;
+static u32 gLineScrollBank;
+static s32 gLineScrollFirstBg;
+static s32 gLineScrollBgCount;
 
 /* The lines from `lines` down wave like water and are a bit darker. */
 void line_scroll_fill_wave(s32 phase, s32 lines, s32 start, s32 amp, s32 freq)

@@ -334,7 +334,7 @@ extern const u8 gChuckolaFieldMap[];
 extern const u8 gChuckolaFloorMap[];
 extern const u8 gChuckolaPalettesBright[];
 extern const u8 gChuckolaPalettes[];
-extern s16 (*gHBlankScrollRows)[2];
+static s16 (*gHBlankScrollRows)[2];
 
 /* Places a brother at his end of the line, and turns him. After a hit he blinks and shows animation anim + 1
  * until hitTime is over. */

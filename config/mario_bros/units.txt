@@ -67,3 +67,9 @@
 08F6F430 08F6F4A8 libgcc/_udivsi3
 08F6F4A8 08F6F568 libgcc/_umodsi3
 08F6F568 08F6F5C8 libc/memcpy
+08FB5C24 08FB5DA4 mario_bros/music_players .rodata
+
+# The variables of a unit in RAM: START END NAME SECTION
+03000000 03000006 mario_bros/multiboot .bss
+03000008 03000B48 mario_bros/music_players .bss
+03000B48 03000F48 mario_bros/m4a_1 .bss

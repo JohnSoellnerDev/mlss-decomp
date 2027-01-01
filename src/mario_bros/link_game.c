@@ -19,6 +19,9 @@
 #include "struct/reset_info.h"
 #include "struct/sio_multi_cnt.h"
 
+u16 gMbLinkWordOut[LINK_WORD_COUNT];
+u32 gMbLinkResult;
+
 #define LINK_TIMEOUT         0xFFFE /* how often a console asks for the packets before it gives up */
 #define PALETTE_ERROR        14
 #define BOOT_PROGRAM_RESTART ((MbFn *)0x02005800) /* the program for consoles without the cartridge, in RAM */

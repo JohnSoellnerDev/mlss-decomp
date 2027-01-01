@@ -6,6 +6,8 @@
 #include "agb/libagbsyscall.h"
 #include "struct/sio_multi_cnt.h"
 
+static u16 sRequiredData[MULTIBOOT_NCHILD];
+
 void multi_boot_init(struct MultiBootParam *mp)
 {
     mp->clientBit = 0;
@@ -144,7 +146,7 @@ output_burst:
             j = REG_SIOMULTI(i);
             if ((j >> 8) == MULTIBOOT_CLIENT_INFO)
             {
-                gMultiBootRequiredData[i - 1] = j;
+                sRequiredData[i - 1] = j;
                 j &= 0xFF;
                 if (j == (1 << i))
                     mp->probeTargetBit |= j;
@@ -166,7 +168,7 @@ output_burst:
             if (mp->probeTargetBit & (1 << i))
             {
                 j = REG_SIOMULTI(i);
-                if (j != gMultiBootRequiredData[i - 1])
+                if (j != sRequiredData[i - 1])
                     mp->probeTargetBit ^= 1 << i;
             }
         }
@@ -190,7 +192,7 @@ output_burst:
                     return MULTIBOOT_ERROR_NO_DLREADY;
                 }
 
-                if (j == gMultiBootRequiredData[i - 1])
+                if (j == sRequiredData[i - 1])
                     k = 0;
             }
         }

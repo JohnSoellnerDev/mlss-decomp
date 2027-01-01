@@ -37,8 +37,11 @@
 #include "system/sound.h"
 #include "system/task.h"
 
+World *gWorld;
+BattleWork *gWorkBuf;
+
 extern const u8 gRoomBattleBackgrounds[];
-extern void (*gBattleFrameFunc)(void);
+static void (*gBattleFrameFunc)(void);
 
 static void battle_init(void);
 static void battle_setup_frame(void);

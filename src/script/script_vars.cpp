@@ -11,7 +11,9 @@
 #include "system/ram_routines.h"
 #include "text/get_font.h"
 
-extern u32 (*gScriptReadBits)(u32 *pc, s16 *bits, u32 count);
+GameVars *gGameVars;
+
+static u32 (*gScriptReadBits)(u32 *pc, s16 *bits, u32 count);
 extern u8 script_read_bits[];
 extern u8 script_read_bits_end[];
 

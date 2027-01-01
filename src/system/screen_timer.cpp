@@ -10,6 +10,8 @@
 #include "system/task.h"
 #include "system/unpack.h"
 
+ScreenTimer *gScreenTimer;
+
 extern const u8 gScreenTimerGlyphs[];
 
 /* Counts the timer and draws it as mm:ss:hh. A digit is two tiles of the font, one above the other; the

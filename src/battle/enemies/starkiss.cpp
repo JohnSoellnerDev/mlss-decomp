@@ -47,11 +47,11 @@ enum StarkissSound
     SE_STARKISS_HAS_KISSED = 0xD8
 };
 
-extern s16 gKissPathPoints[][2];
+static s32 gKissPathX;
+static s32 gKissPathY;
+static s16 gKissPathPoints[6][2];
 extern const s16 gKissPathOffsets[][4][2];
 extern const s16 gKissPathSpeeds[];
-extern s32 gKissPathX;
-extern s32 gKissPathY;
 
 static void kiss_start(Actor *obj);
 static void starkiss_kiss_start(Actor *obj);

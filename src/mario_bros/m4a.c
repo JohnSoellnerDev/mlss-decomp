@@ -7,6 +7,11 @@
 #include "mario_bros/m4a.h"
 #include "agb/libagbsyscall.h"
 
+struct SoundInfo gSoundInfo;
+void *gMPlayJumpTable[MPLAY_FUNCTIONS];
+struct CgbChannel gCgbChannels[4];
+u8 gMPlayMemAccArea[MEMACC_AREA_SIZE];
+
 u32 midi_key_to_freq(struct WaveData *wave, u8 key, u8 fineAdjust);
 void m4a_unused(void);
 void mplay_continue(struct MusicPlayer *player);
@@ -97,7 +102,7 @@ void m4a_sound_init(void)
 {
     s32 i;
 
-    cpu_set((void *)((s32)sound_main_ram & ~1), gSoundMainRam, CPU_SET_32BIT | (0x400 / 4));
+    cpu_set((void *)((s32)sound_main_ram & ~1), gSoundMainRam, CPU_SET_32BIT | (SOUND_MAIN_RAM_SIZE / 4));
     sound_init(&gSoundInfo);
     mplay_extender(gCgbChannels);
     m4a_sound_mode(SOUND_MODE_BIAS_9_BITS | SOUND_MODE_FREQ_10512 | (15 << SOUND_MODE_VOLUME_SHIFT) |

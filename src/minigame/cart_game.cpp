@@ -43,6 +43,8 @@
 #include "system/task.h"
 #include "system/unpack.h"
 
+CartGame *gCartGame;
+
 extern const CartLevel gCartLevels[];
 extern const u8 gCartPaletteBright[];
 

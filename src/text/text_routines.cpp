@@ -11,6 +11,8 @@
 #include "text/text_printer.h"
 #include "text/text_routines.h"
 
+u8 *gTileDrawRoutines;
+
 /* Loads the text printer: its code and tables go to IWRAM. */
 void load_text_routines(void)
 {

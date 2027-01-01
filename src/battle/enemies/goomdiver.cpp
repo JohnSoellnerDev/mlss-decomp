@@ -21,6 +21,8 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
+SplinePath *gActorSplinePath;
+
 /* The Goomdiver that hops (sprite 0x40C9) */
 enum GoomdiverHopAction
 {
@@ -56,13 +58,12 @@ enum GoomdiverSound
     SE_GOOMDIVER_STRIKE = 0x11D
 };
 
-extern s16 gGoomdiverPathPoints[][2]; /* 5 points in pixels */
+static s32 gSplinePathX;
+static s32 gSplinePathY;
+static s16 gGoomdiverPathPoints[5][2]; /* 5 points in pixels */
 
 /* four points from the hero, in pixels */
 extern const s16 gGoomdiverPathOffsets[][4][2];
-
-extern s32 gSplinePathX;
-extern s32 gSplinePathY;
 
 static void goomdiver_hop_fly(Actor *obj);
 static void goomdiver_swim_start(Actor *obj);

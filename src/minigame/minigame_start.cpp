@@ -18,6 +18,8 @@
 #include "struct/stache_game.h"
 #include "system/heap.h"
 
+CartMode gCartMode;
+
 static u8 game_var_read(s32 index);
 
 /* Starts a minigame once the room before it is unloaded. The mine cart game begins with its tutorial or at

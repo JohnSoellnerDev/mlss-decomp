@@ -3,10 +3,10 @@
 # label = a place inside a function that other code refers to,
 # number = not an address: a number the linker gives (the C takes the address of the symbol)
 # The flag fixed: the source gives the address as a number
-02000480 gSoundInfo ram
-0203FFA8 gFirstSpriteBlock ram
+02000480 gSoundInfo ram fixed
+0203FFA8 gFirstSpriteBlock ram fixed
 0203FFB8 gObjLists ram size=40 fixed
-0203FFF8 gResetInfo ram
+0203FFF8 gResetInfo ram fixed
 03000014 gIrqHandlerTable ram
 0300004C gIrqHandlerCode ram
 0300034C gSys ram size=8D8
@@ -142,6 +142,10 @@
 03001080 iwram_mix_voice ram
 0300111C iwram_mix_constant ram
 0300117C iwram_mix_output ram
+030011D8 buffer_flags ram
+030011E0 mix_buffer ram
+03001600 output_left ram
+03001810 output_right ram
 03001A20 gDoubleNan ram
 03001A38 gFloatNan ram
 03001A48 eh_static_context ram
@@ -152,6 +156,8 @@
 03001A70 monitor_stdout ram
 03001A74 monitor_stderr ram
 03001A78 openfiles ram
+03001B20 wave_table_copy ram
+03001B40 index_table_copy ram
 03001B50 gSndVoiceSlots ram
 03001B5A gSndVoicePitchBase ram
 03001BD0 gEepromType ram

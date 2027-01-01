@@ -38,6 +38,9 @@
 #include "system/task.h"
 #include "system/unpack.h"
 
+OldCartLines *gOldCartLines;
+OldCartGame *gOldCartGame;
+
 struct Sprite;
 
 #define SOUND_OLD_CART_BATTERY 0x51

@@ -14,9 +14,10 @@
 extern const u8 decompress[];
 extern const u8 decompress_end[];
 
-/* the RAM copy of decompress */
-
-extern u8 gUnpackQueueHead; /* unpack queue head: the slot the search for a free one starts at */
+u8 gUnpackQueueCount;
+void (*gRamDecompressRoutine)(const void *src, void *dst);
+UnpackJob *gUnpackQueue[UNPACK_QUEUE_SIZE];
+u8 gUnpackQueueHead;
 
 /* Decompresses a block: queued for the time a frame has left, or at once when gUnpackTask is NULL. Returns
  * true if the job was queued. */

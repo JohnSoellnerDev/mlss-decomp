@@ -15,17 +15,12 @@
 #include "text/get_font.h"
 #include "text/text_printer.h"
 
-extern void (*gWindowLinePrevVBlank)(
-    void); /* the VBlank callback line_window_vblank replaced (and calls first) */
-
-/* window line table: 2 banks of 160 lines x WIN0H/WIN1H (0x280 bytes each) */
-extern u32 (*gWindowLineTable)[SCREEN_HEIGHT];
-
-/* DMA channel (0-3) that streams the line table to the window registers */
-extern s32 gWindowLineDmaChannel;
-
-/* bank of gWindowLineTable being drawn into (0 or 1); the other one is shown */
-extern u32 gWindowLineBank;
+/* The window lines: 2 banks of 160 lines x WIN0H/WIN1H (0x280 bytes each) */
+static u32 (*gWindowLineTable)[SCREEN_HEIGHT];
+static u32 gWindowLineBank; /* the bank that is drawn into (0 or 1); the other one is shown */
+static void (*gWindowLinePrevVBlank)(
+    void);                        /* the VBlank callback that line_window_vblank replaced (and calls first) */
+static s32 gWindowLineDmaChannel; /* the DMA channel (0-3) that streams them to the window registers */
 
 void line_window_stop(void)
 {

@@ -93,8 +93,8 @@ enum MagikoopaRing
 #define FIRE_RING_RADIUS  34 /* pixels */
 #define RING_FALLING_TILT 56 /* how far it leans over (256 for a full turn) */
 
-extern u8 gRingAction;
-extern u8 gRingNextAction;
+static u8 gRingAction;
+static u8 gRingNextAction;
 
 static void ring_fall_rise(Actor *obj);
 static void ring_fall_aim(Actor *obj);

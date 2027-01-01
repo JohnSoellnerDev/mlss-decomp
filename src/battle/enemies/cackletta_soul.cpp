@@ -159,29 +159,29 @@ enum LightningPattern
 };
 
 /* where each bolt ends (8.8); [PARTY_*] */
-extern s32 gLightningTargetX[];
-
-extern s32 gLightningTargetY[];
-extern s32 gLightningTargetH[];
-
-/* what the heroes and the actors they carry (16 at most) did when they were stopped */
-extern void *gFrozenMarioState;
-
-extern void *gFrozenLuigiState;
-extern void *gFrozenMarioChildStates[];
-extern void *gFrozenLuigiChildStates[];
-extern u8 gFrozenMarioChildCount;
-extern u8 gFrozenLuigiChildCount;
+s32 gLightningTargetX[2];
+s32 gLightningTargetY[2];
+s32 gLightningTargetH[2];
 
 /* the direction of each bolt, as OAM affine parameters */
-extern s16 gLightningCos[];
+s16 gLightningCos[2];
+s16 gLightningSin[2];
 
-extern s16 gLightningSin[];
-extern u8 gSoulHelperTurns;
-extern u32 gSoulHelperSpot;
-extern u8 gPhantomHammerHero;
-extern Actor *gPhantomTarget;
-extern Actor *gPhantomHitter;
+u8 gSoulHelperTurns;
+
+/* what the heroes and the actors they carry (16 at most) did when they were stopped */
+void *gFrozenMarioState;
+void *gFrozenLuigiState;
+void *gFrozenMarioChildStates[16];
+void *gFrozenLuigiChildStates[16];
+u8 gFrozenMarioChildCount;
+u8 gFrozenLuigiChildCount;
+
+Actor *gPhantomTarget;
+Actor *gPhantomHitter;
+u8 gPhantomHammerHero;
+u32 gSoulHelperSpot;
+
 extern s32 gPhantomTargetDx[];
 extern s32 gPhantomTargetDh[];
 

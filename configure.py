@@ -34,11 +34,8 @@ ROM_START = 0x08000000
 # bytes, where there are any, come with the ROM data around them)
 FIXED_SECTIONS = {
     "agb/eeprom": [(".rodata", 0x0821ECA4)],      # EEPROM library (-O1): its unused constant words
-    "libgcc/dp-bit": [(".bss", 0x03001A20)],     # dp-bit.c: static NaN
-    "libgcc/fp-bit": [(".bss", 0x03001A38)],     # fp-bit.c: static NaN
     "libc/mallocr": [(".data", 0x08CDD004)],      # mallocr.c: __malloc_av_ and the malloc state
-    "libc/sbrkr": [("COMMON", 0x03001BD4)],        # sbrkr.c: errno
-    "libc/syscalls": [(".bss", 0x03001A68), (".rodata", 0x0821ECC0)],  # syscalls.c
+    "libc/syscalls": [(".rodata", 0x0821ECC0)],  # syscalls.c
 }
 # Code that lies packed inside a unit and runs in IWRAM: src/FILE.s, and the unit that includes build/packed/FILE.lz
 PACKED_CODE = {"sound/mixer_iwram": "sound/mixer"}
@@ -93,10 +90,13 @@ def main():
         for unit in p.units:
             if p.owns(unit[2]):
                 write_if_changed(gen("expected", unit[2] + ".s"), expected_source(unit[2], p.funcs(unit), p.data_of(unit[2])))
+        for name in p.data_units:
+            write_if_changed(gen("expected", name + ".s"), expected_source(name, [], p.data_of(name)))
 
     # linker script: every segment at its original address; symbols that no object defines
-    # (RAM, data inside incbin blobs, functions inside data) are given as absolute addresses
-    def link_script(program, objs):
+    # (data inside incbin blobs, functions inside data) are given as absolute addresses. The variables of our build are
+    # laid out like in any program, unit after unit; the original assembly only knows their addresses.
+    def link_script(program, objs, build):
         out = ["OUTPUT_ARCH(arm)", "SECTIONS", "{", f"\t. = 0x{program.start:08X};", "\t.rom :", "\t{"]
         for o in objs:
             if o.startswith(".gnu.linkonce."):  # from whichever unit has it
@@ -119,13 +119,25 @@ def main():
         for a, s in sorted(program.syms.items()):  # check_unit.py links one unit of ours with the expected ones
             if once_section(s) and once_section(s) not in objs:
                 out.append(f"\t.{s.name} 0x{a:08X} (NOLOAD) : {{ *({once_section(s)}) }}")
+        in_bss = lambda a: any(start <= a < end for start, end, _, _ in program.unit_ram)
+        own_ram = build == "src"
+        if own_ram:
+            out += [f"\t.bss 0x{program.unit_ram[0][0]:08X} (NOLOAD) :", "\t{"]
+            out += [f"\t\tbuild/src/{unit}.o({section})" for _, _, unit, section in program.unit_ram]
+            out += ["\t\t*(.bss)", f"\t\tINCLUDE build/{program.name}_common.ld", "\t\t. = ALIGN(4);", "\t\tend = .;", "\t}"]
+        else:  # for check_unit.py, which puts one unit of ours in here
+            out += [f"\t{section.lower()}.{unit.replace('/', '_')} 0x{start:08X} (NOLOAD) : {{ build/{build}/{unit}.o({section}) }}"
+                    for start, _, unit, section in program.unit_ram]
         out += ["\t/DISCARD/ : { *(.comment) *(.note.*) }", "}", ""]
         in_code = lambda a: any(start <= a < end for start, end, _ in program.units)
         for a, s in sorted(program.syms.items()):
             if s.is_func and (in_code(a) or s.kind == "thumb"):
                 continue
+            if own_ram and s.kind == "ram":
+                continue
             value = a | 1 if s.kind == "thumb" else a
-            out.append(f"PROVIDE({s.name} = 0x{value:08X});")
+            common = s.kind == "ram" and program.unit_ram and not in_bss(a)  # or the linker places it
+            out.append(f"{s.name} = 0x{value:08X};" if common else f"PROVIDE({s.name} = 0x{value:08X});")
         for a, s in sorted(program.syms.items()):
             for name in s.names("dup") + s.names("end"):
                 out.append(f"PROVIDE({name} = 0x{(a | 1 if s.kind == 'thumb' else a):08X});")
@@ -157,8 +169,8 @@ def main():
                 f"\t.weak {s.name}\n\t.type {s.name}, %function\n\t.thumb_set {s.name}, 0x{s.addr | 1:08X}\n" for s in outside))
             for build in ("src", "expected"):
                 objects[p.name, build].append(f"build/data/{p.name}_functions.o")
-        write_if_changed(gen(f"{p.name}_src.ld"), link_script(p, objects[p.name, "src"]))
-        write_if_changed(gen(f"{p.name}_expected.ld"), link_script(p, objects[p.name, "expected"]))
+        write_if_changed(gen(f"{p.name}_src.ld"), link_script(p, objects[p.name, "src"], "src"))
+        write_if_changed(gen(f"{p.name}_expected.ld"), link_script(p, objects[p.name, "expected"], "expected"))
 
     # ninja
     n = []
@@ -175,6 +187,7 @@ def main():
           "rule cc", "  command = $PYTHON tools/agbcc.py -o $out $in",
           "  depfile = $out.d", "  deps = gcc", "  description = cc $in", "",
           "rule link", "  command = $LD --no-check-sections -T $script -Map $map -o $out", "  description = link $out", "",
+          "rule commons", "  command = $PYTHON tools/commons.py -o $out $symbols $in", "  description = variables of $out", "",
           "rule objcopy", "  command = $OBJCOPY -O binary $in $out", "  description = objcopy $out", "",
           "rule check", "  command = $PYTHON tools/check_rom.py $in && touch $out",
           "  description = check $in", "",
@@ -188,7 +201,7 @@ def main():
     for file, unit in PACKED_CODE.items():
         n.append(f"build build/packed/{file}.lz: pack src/{file}.s | tools/lz77.py")
         packed.setdefault(unit, []).append(f"build/packed/{file}.lz")
-    for start, end, name in units:
+    for name in [u[2] for u in units] + [name for p in programs for name in p.data_units]:
         n.append(f"build build/expected/{name}.o: as build/expected/{name}.s")
         src = unit_source(name)
         n.append(f"build build/src/{name}.o: {'as' if src.endswith('.s') else 'cc'} {src}"
@@ -206,8 +219,15 @@ def main():
                     n.append(f"build build/data/{name}_{build}.o: as build/data/{name}_{build}.s | build/{name}_{build}.bin")
         for build, elf in (("src", f"build/{p.name}.elf"), ("expected", f"build/{p.name}_expected.elf")):
             script = f"build/{p.name}_{build}.ld"
-            n += [f"build {elf}: link | {script} " + " ".join(o for o in objects[p.name, build] if not o.startswith(".gnu.linkonce.") and not o.endswith(")")),
-                  f"  script = {script}", f"  map = {elf[:-4]}.map"]
+            objs = [o for o in objects[p.name, build] if not o.startswith(".gnu.linkonce.") and not o.endswith(")")]
+            objs += [f"build/{build}/{name}.o" for name in p.data_units]
+            common = ""
+            if build == "src":
+                common = f"build/{p.name}_common.ld"
+                symbols = os.path.relpath(p.symbols_path, ROOT)
+                n += [f"build {common}: commons {' '.join(o for o in objs if o.startswith('build/src/'))} | {symbols} tools/commons.py",
+                      f"  symbols = {symbols}"]
+            n += [f"build {elf}: link {' '.join(objs)} | {script} {common}", f"  script = {script}", f"  map = {elf[:-4]}.map"]
             if p.name != "mlss":
                 n.append(f"build build/{p.name}_{build}.bin: objcopy {elf}")
     unit_objs = [f"build/{build}/{u[2]}.o" for build in ("expected", "src") for u in units]

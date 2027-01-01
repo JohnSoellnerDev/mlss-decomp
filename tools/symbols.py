@@ -3,6 +3,7 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROM_START = 0x08000000
 
 
 class Sym:
@@ -53,7 +54,11 @@ class Program:
         self.units_path = os.path.join(ROOT, config, "units.txt")
         self.syms = load_symbols(self.symbols_path)
         self.units = load_units(self.units_path)
-        self.unit_data = load_unit_data(self.units_path)
+        data = load_unit_data(self.units_path)
+        self.unit_data = [d for d in data if start <= d[0] < end]
+        self.unit_ram = [d for d in data if d[0] < ROM_START]
+        names = {u[2] for u in self.units}
+        self.data_units = list(dict.fromkeys(d[2] for d in self.unit_data if d[2] not in names))  # without functions
 
     def funcs(self, unit):
         """The functions of a unit in ROM order."""
@@ -99,7 +104,8 @@ def load_units(path):
 
 
 def load_unit_data(path):
-    """config/units.txt: `START END NAME SECTION` for the data that the source of a unit gives itself."""
+    """config/units.txt: `START END NAME SECTION` for the data that the source of a unit gives itself, in the ROM and
+    in RAM (.bss)."""
     return [line for line in _unit_lines(path) if len(line) == 4]
 
 

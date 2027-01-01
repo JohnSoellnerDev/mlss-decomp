@@ -8,6 +8,8 @@
 #include "struct/text_printer.h"
 #include "struct/task.h"
 
+struct BattleWork;
+
 class BattleMap;
 class BattleScript;
 struct CellGrid;
@@ -418,6 +420,7 @@ struct World
 };
 
 extern World *gWorld;
+extern BattleWork *gWorkBuf;
 
 /* The end of a walk or jump: x and y count from the corner of the screen */
 inline void Actor::set_end_on_screen(s32 x, s32 y, s32 z)

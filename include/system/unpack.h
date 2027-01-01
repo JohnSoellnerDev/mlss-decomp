@@ -2,10 +2,7 @@
 #define GUARD_SYSTEM_UNPACK_H
 
 #include "global.h"
-
-struct UnpackJob;
-
-extern void (*gRamDecompressRoutine)(const void *src, void *dst); /* the unpacking function, copied to RAM */
+#include "struct/unpack_job.h"
 
 void unpack_reset(void);
 bool submit_unpack_job(UnpackJob *job);

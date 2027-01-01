@@ -72,7 +72,8 @@ struct TitleScroll
     u16 lineHofs[160];
 };
 
-extern TitleScroll *gTitleScroll;
+static TitleScroll *gTitleScroll;
+static u32 sUnused[6]; /* nothing uses them */
 extern u8 gTitleSkyCopyright[];
 extern u8 gTitleLogoTiles[];
 extern u8 gTitleCopyrightMap[];

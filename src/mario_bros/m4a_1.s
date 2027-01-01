@@ -8,6 +8,7 @@
 	.equ REG_VCOUNT, 0x04000006
 	.equ REG_SOUND1CNT_L, 0x04000060
 	.equ REG_DMA1SAD, 0x040000bc
+	.equ SOUND_MAIN_RAM_SIZE, 0x400
 	.equ SOUND_INFO_PTR, 0x03007ff0  @ where the driver keeps the address of its struct SoundInfo
 	.equ IDENT, 0x68736d53           @ "Smsh": the struct is set up and not in use
 	.equ PCM_BUFFER_SIZE, 0x630      @ of the right side; the left side follows
@@ -230,6 +231,12 @@
 	.4byte INFO_PCM_BUFFER
 .Lmain_buffer_size:
 	.4byte PCM_BUFFER_SIZE
+
+	.bss
+	.global gSoundMainRam
+gSoundMainRam:
+	.space SOUND_MAIN_RAM_SIZE
+	.text
 
 @ Runs in RAM (gSoundMainRam, copied by m4a_sound_init). First clears the part of the two buffers for this frame, or
 @ fills it with the reverb: the sum of the samples of this and the next part of both buffers, scaled.

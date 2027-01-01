@@ -28,6 +28,9 @@
 #include "text/text_routines.h"
 #include "text/text_system.h"
 
+TextCursor *gTextCursor;
+TextInsert *gTextInsert;
+
 /* What the text cursor looks like (TextCursor.kind) */
 #define TEXT_CURSOR_ARROW 0 /* there is more text */
 

@@ -15,6 +15,8 @@
 #include "system/heap.h"
 #include "system/task.h"
 
+UnpackJob gTileUnpackJob;
+
 #define MAP_GRID_SIZE       0x1000
 #define MAP_GRID_TILES_SIZE 0x400
 

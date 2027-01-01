@@ -144,8 +144,8 @@ enum BagThrow
     THROW_LOW_LUIGI = 3
 };
 
-extern u8 gBirdoVolleyRow;
-extern u8 gBirdoVolleyStep;
+static u8 gBirdoVolleyRow;
+static u8 gBirdoVolleyStep;
 
 #define VOLLEY_END 0xFF
 

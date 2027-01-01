@@ -12,6 +12,14 @@
 #include "mario_bros/player_states.h"
 #include "struct/reset_info.h"
 
+struct MbMain gMb;
+MbFn *gIrqHandlerTable[14]; /* the interrupt handlers of crt0.s look here */
+
+u8 gMbGameKind;
+u8 gMbPlayerCount;
+u8 gMbNoCartridge;
+u8 gMbFigureMask;
+
 /* Restarts the console, which goes back to the title of the game; passes the record on to it. */
 void mb_soft_reset(void)
 {

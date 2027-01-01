@@ -10,7 +10,7 @@ enum BootMode
     BOOT_RESTARTED   /* it is over */
 };
 
-/* gResetInfo: the last 8 bytes of EWRAM, which survive a reset. The game and Mario Bros. pass the record
+/* The last 8 bytes of EWRAM, which survive a reset. The game and Mario Bros. pass the record
  * of Mario Bros. and the settings to each other here. */
 struct ResetInfo
 {
@@ -27,6 +27,6 @@ struct ResetInfo
     u8 gbPlayer    : 1;
 };
 
-extern struct ResetInfo gResetInfo;
+#define gResetInfo (*(ResetInfo *)(EWRAM_END - 8))
 
 #endif /* GUARD_STRUCT_RESET_INFO_H */

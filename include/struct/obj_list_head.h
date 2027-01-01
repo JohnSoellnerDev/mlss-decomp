@@ -86,7 +86,7 @@ struct ObjListHead
 };
 
 /* It has a fixed place at the end of EWRAM; the sprite heap lies below it. */
-#define gObjLists (*(ObjListHead *)0x0203FFB8)
+#define gObjLists (*(ObjListHead *)(EWRAM_END - 0x48))
 extern ObjListHead *gActiveObjList; /* gObjLists between sprites_init and sprites_free */
 
 #endif /* GUARD_STRUCT_OBJ_LIST_HEAD_H */

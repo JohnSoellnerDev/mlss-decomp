@@ -17,6 +17,12 @@
 #include "system/ram_routines.h"
 #include "system/unpack.h"
 
+void (*gSortOamNodes)(OamNode *first, OamNode *last);
+u16 *(*gWriteOamNodes)(OamNode *list, u16 *oam);
+void (*gClearOamNodes)(OamNode *nodes, u32 count);
+static DrawPartsFn *gDrawPartsRoutines[PART_FORMAT_COUNT];
+static u8 gDrawPartsInRam;
+
 #define NO_MATRIX -1
 
 /* The source of obj_affine_set */
