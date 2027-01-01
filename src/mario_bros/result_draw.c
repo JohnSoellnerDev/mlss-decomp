@@ -18,6 +18,62 @@
  * Titles, coins and the winner
  * ========================================================================== */
 
+/* "PHASE", "ROUND" */
+const u16 gStageTitleTiles[2][5] = {
+#include "data/mario_bros/result_draw/gStageTitleTiles.inc"
+};
+
+/* "TOTAL" */
+const u16 gTotalTitleTiles[5] = {
+#include "data/mario_bros/result_draw/gTotalTitleTiles.inc"
+};
+
+/* a light goes over the coins */
+const u16 gCoinFlashTiles[10][5] = {
+#include "data/mario_bros/result_draw/gCoinFlashTiles.inc"
+};
+
+const u16 gFaceTiles[4] = {
+#include "data/mario_bros/result_draw/gFaceTiles.inc"
+};
+
+/* "PRESS START" */
+const u16 gResultPressStartTiles[10] = {
+#include "data/mario_bros/result_draw/gResultPressStartTiles.inc"
+};
+
+const u16 gUnusedLabelTiles[5] = {
+#include "data/mario_bros/result_draw/gUnusedLabelTiles.inc"
+};
+
+/* "TRY AGAIN" */
+const u16 gTryAgainTiles[8] = {
+#include "data/mario_bros/result_draw/gTryAgainTiles.inc"
+};
+
+const u16 gTryAgainX[8] = {
+#include "data/mario_bros/result_draw/gTryAgainX.inc"
+};
+
+/* by the number of players - 1 */
+const s32 gResultPlayerX[4][4] = {
+#include "data/mario_bros/result_draw/gResultPlayerX.inc"
+};
+
+const u8 gIWonPalettes[10] = {
+#include "data/mario_bros/result_draw/gIWonPalettes.inc"
+};
+
+/* "I WON !" */
+const u16 gIWonTiles[6] = {
+#include "data/mario_bros/result_draw/gIWonTiles.inc"
+};
+
+/* "I LOST..." */
+const u16 gILostTiles[7] = {
+#include "data/mario_bros/result_draw/gILostTiles.inc"
+};
+
 /* "PHASE n", in a battle "ROUND n". In the first 24 frames every character is a dot that grows. */
 void mb_draw_stage_title(u16 age, s32 x, s32 y)
 {

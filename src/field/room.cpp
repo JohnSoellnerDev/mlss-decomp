@@ -92,6 +92,7 @@
 static void *gRoomScript;
 static void *gRoom;
 
+/* nothing uses it */
 u8 gUnk_083A07A8[] = {
 #include "data/field/room/gUnk_083A07A8.inc"
 };

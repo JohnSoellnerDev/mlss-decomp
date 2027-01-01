@@ -22,33 +22,16 @@ void call_copy_jump_table(void);
 void call_unlink_channel(void *channel);
 void call_clear_64_bytes(void *p);
 void sound_init(struct SoundInfo *info);
-void sample_freq_set(u32 freq);
 void sound_clear(void);
 
 void mplay_open(struct MusicPlayer *player, struct MusicTrack *tracks, u8 trackCount);
 void mplay_start(struct MusicPlayer *player, struct SongHeader *song);
-void fade_out_body(struct MusicPlayer *player);
-void track_volume_pitch_set(struct MusicPlayer *player, struct MusicTrack *track);
 u32 midi_key_to_cgb_freq(u8 channel, u8 key, u8 fineAdjust);
 void cgb_osc_off(u8 channel);
 void cgb_mod_volume(struct CgbChannel *channel);
 void cgb_sound(void);
 
 void clear_mod_m(struct MusicTrack *track);
-void ply_memacc(struct MusicPlayer *player, struct MusicTrack *track);
-void ply_xcmd(struct MusicPlayer *player, struct MusicTrack *track);
-void ply_xxx(struct MusicPlayer *player, struct MusicTrack *track);
-void ply_xwave(struct MusicPlayer *player, struct MusicTrack *track);
-void ply_xtype(struct MusicPlayer *player, struct MusicTrack *track);
-void ply_xatta(struct MusicPlayer *player, struct MusicTrack *track);
-
-void ply_xdeca(struct MusicPlayer *player, struct MusicTrack *track);
-void ply_xsust(struct MusicPlayer *player, struct MusicTrack *track);
-void ply_xrele(struct MusicPlayer *player, struct MusicTrack *track);
-void ply_xiecv(struct MusicPlayer *player, struct MusicTrack *track);
-void ply_xiecl(struct MusicPlayer *player, struct MusicTrack *track);
-void ply_xleng(struct MusicPlayer *player, struct MusicTrack *track);
-void ply_xswee(struct MusicPlayer *player, struct MusicTrack *track);
 void m4a_dummy(void);
 
 /* ==========================================================================

@@ -9,6 +9,46 @@
 
 #define PAUSE_CURSOR_TILE 0x251
 
+/* the letters of "CONTINUE", "QUIT" and "START OVER" */
+const u16 gPauseContinueTiles[8] = {
+#include "data/mario_bros/pause/gPauseContinueTiles.inc"
+};
+
+const u16 gPauseContinueX[8] = {
+#include "data/mario_bros/pause/gPauseContinueX.inc"
+};
+
+const u16 gPauseQuitTiles[5] = {
+#include "data/mario_bros/pause/gPauseQuitTiles.inc"
+};
+
+const u16 gPauseQuitX[5] = {
+#include "data/mario_bros/pause/gPauseQuitX.inc"
+};
+
+const u16 gPauseStartOverTiles[9] = {
+#include "data/mario_bros/pause/gPauseStartOverTiles.inc"
+};
+
+const u16 gPauseStartOverX[9] = {
+#include "data/mario_bros/pause/gPauseStartOverX.inc"
+};
+
+/* the box behind the menu, in sprites of 16 x 16 pixels */
+const u16 gPauseBoxTiles[3 * PAUSE_BOX_COLUMNS] = {
+#include "data/mario_bros/pause/gPauseBoxTiles.inc"
+};
+
+/* x and y for every player */
+const u16 gPauseWinsPlaces[4][2] = {
+#include "data/mario_bros/pause/gPauseWinsPlaces.inc"
+};
+
+/* nothing uses it */
+const u16 gUnusedBoxEdgeTiles[] = {
+#include "data/mario_bros/pause/gUnusedBoxEdgeTiles.inc"
+};
+
 /* Three decimal digits, 4 bits each */
 u32 mb_byte_to_bcd(u8 number)
 {

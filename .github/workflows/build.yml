@@ -1,7 +1,7 @@
 # Builds the decompilation, checks that the ROM is identical and uploads the objdiff progress
 # report (artifact A88P_report). Neither the ROM nor the game's code is in the repository: the job downloads the ROM from a private location given by the secrets
 # BASEROM_URL and BASEROM_AUTH (an Authorization header value), and configure.py generates
-# the original assembly (asm/) from it.
+# the original assembly (asm/) and the data (data/) from it.
 name: Build
 
 on:
@@ -17,9 +17,9 @@ jobs:
 
       - name: No game files in the repository
         run: |
-          bad=$(git ls-files | grep -vx 'asm/macros.inc' | grep -E '^asm/|\.(gba|sav|bin)$' || true)
+          bad=$(git ls-files | grep -vx 'asm/macros.inc' | grep -E '^(asm|data)/|\.(gba|sav|bin)$' || true)
           if [ -n "$bad" ]; then
-            echo "::error::ROM files or original assembly are tracked by git:"
+            echo "::error::ROM files, original assembly or data are tracked by git:"
             echo "$bad" | head -20
             exit 1
           fi
@@ -54,7 +54,7 @@ jobs:
           fi
           sha1sum -c --quiet config/rom.sha1
 
-      - name: Configure (generates asm/ from the ROM)
+      - name: Configure (generates asm/ and data/ from the ROM)
         run: python3 configure.py
 
       - name: Build the ROM and compare

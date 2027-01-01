@@ -14,6 +14,51 @@
  * The fly's speed and colour
  * ========================================================================== */
 
+/* By MbActor.anger; gravity */
+const s32 gFlyGravity[3] = {
+#include "data/mario_bros/fighter_fly/gFlyGravity.inc"
+};
+
+/* to the left and to the right */
+const s32 gFlySpeed[3][2] = {
+#include "data/mario_bros/fighter_fly/gFlySpeed.inc"
+};
+
+/* on the floors and at the bottom */
+const s32 gFlyJumpSpeed[2][3] = {
+#include "data/mario_bros/fighter_fly/gFlyJumpSpeed.inc"
+};
+
+const u8 gFlyPalettes[] = {
+#include "data/mario_bros/fighter_fly/gFlyPalettes.inc"
+};
+
+/* frames between two jumps */
+const u16 gFlyRestFrames[3] = {
+#include "data/mario_bros/fighter_fly/gFlyRestFrames.inc"
+};
+
+const u16 gFlyWingTiles[4] = {
+#include "data/mario_bros/fighter_fly/gFlyWingTiles.inc"
+};
+
+const u8 gFlyWingFrames[3] = {
+#include "data/mario_bros/fighter_fly/gFlyWingFrames.inc"
+};
+
+/* on its back it kicks faster and faster */
+const u8 gFlyKickFrames[] = {
+#include "data/mario_bros/fighter_fly/gFlyKickFrames.inc"
+};
+
+MbActorFn *const gFlyStateTable[13] = {
+#include "data/mario_bros/fighter_fly/gFlyStateTable.inc"
+};
+
+MbActorFn *const gFlyAnimateTable[13] = {
+#include "data/mario_bros/fighter_fly/gFlyAnimateTable.inc"
+};
+
 void mb_fly_set_speed(struct MbActor *actor)
 {
     u8 anger = actor->anger;

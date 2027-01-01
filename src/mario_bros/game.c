@@ -10,11 +10,50 @@
 #include "mario_bros/player_setup.h"
 #include "mario_bros/field_setup.h"
 #include "mario_bros/screen_util.h"
+#include "mario_bros/bonus_result.h"
 
 #define LAVA_GLOW_TILES ((void *)(VRAM + 0x5A00)) /* changes on its own in the stages with lava */
 
 #define LAST_SCENE           23
 #define FIRST_REPEATED_SCENE 17 /* follows the last one */
+
+/* MbMain.phase in the classic game: enum MbClassicPhase */
+MbFn *const gClassicPhaseTable[] = {
+#include "data/mario_bros/game/gClassicPhaseTable.inc"
+};
+
+/* steps of the animation for every MbFieldStyle */
+const u8 gFieldAnimCounts[4] = {
+#include "data/mario_bros/game/gFieldAnimCounts.inc"
+};
+
+/* frames */
+const u8 gFieldAnimDurations[4][6] = {
+#include "data/mario_bros/game/gFieldAnimDurations.inc"
+};
+
+/* of every picture in gFieldAnimTiles */
+const u16 gFieldAnimPlaces[11] = {
+#include "data/mario_bros/game/gFieldAnimPlaces.inc"
+};
+
+/* bytes */
+const u16 gFieldAnimSizes[11] = {
+#include "data/mario_bros/game/gFieldAnimSizes.inc"
+};
+
+const u8 gFieldAnimPictures[4][6] = {
+#include "data/mario_bros/game/gFieldAnimPictures.inc"
+};
+
+/* where the tiles go, for every MbFieldStyle */
+const u16 gFieldAnimVram[4] = {
+#include "data/mario_bros/game/gFieldAnimVram.inc"
+};
+
+const u16 gLavaAnimPlaces[4] = {
+#include "data/mario_bros/game/gLavaAnimPlaces.inc"
+};
 
 /* The game is over: the screen fades out, then the title screen follows. */
 void mb_classic_end(void)

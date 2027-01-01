@@ -66,7 +66,4 @@ struct MbEffect
 
 typedef void MbEffectFn(struct MbEffect *effect);
 
-extern const struct MbEffect gEffectTemplate;
-extern MbEffectFn *const gEffectHandlerTable[7];
-
 #endif /* GUARD_MARIO_BROS_EFFECT_H */

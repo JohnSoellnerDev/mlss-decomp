@@ -17,6 +17,16 @@
  * Pipes, the edges of the field and points
  * ========================================================================== */
 
+/* where an actor waits in the left or right pipe */
+const s32 gPipeStartX[2] = {
+#include "data/mario_bros/enemy/gPipeStartX.inc"
+};
+
+/* a coin and a Freezie */
+const s32 gPipeStartXWide[2] = {
+#include "data/mario_bros/enemy/gPipeStartXWide.inc"
+};
+
 /* Battle: an enemy that has left the field comes out of a pipe again after a while. */
 void mb_enemy_gone(struct MbActor *actor)
 {

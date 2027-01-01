@@ -76,8 +76,6 @@ u8 *gStatusTextPtrs[] = {
 #include "data/battle/battle_steps/gStatusTextPtrs.inc"
 };
 
-#include "data/battle/battle_steps/gBroNames_refs.inc"
-
 u8 **gBroNames[] = {
 #include "data/battle/battle_steps/gBroNames.inc"
 };
@@ -331,6 +329,7 @@ void *gHintControlsOneBlock[] = {
 
 #include "data/battle/battle_steps/gUnk_083BC2CC_refs.inc"
 
+/* nothing uses it */
 void *gUnk_083BC2CC[] = {
 #include "data/battle/battle_steps/gUnk_083BC2CC.inc"
 };

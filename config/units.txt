@@ -1,5 +1,4 @@
-# Code units (one object / source file each) in ROM order: START END NAME
-# Everything between them is data, taken from baserom.gba.
+# The code of the source files in ROM order: START END NAME (src/NAME.cpp, .c or .s)
 080000C0 080003A4 system/crt0
 080003A4 08000534 system/multi_link_irq
 08000534 0800063C system/decompress
@@ -291,8 +290,8 @@
 081DE640 081DE684 libc/strlen
 081DE840 081DE858 system/interwork_glue
 
-# The data that the source of a unit gives itself (strings, tables of a function), and the files that tools/extract.py
-# writes to data/ from the ROM: START END NAME SECTION
+# The strings and tables of the source files, and the files that tools/extract.py writes to data/ from the ROM:
+# START END NAME SECTION
 08000000 080000C0 data/rom_header .rodata
 08002D2C 08017A00 data/minigame/cart_pictures .rodata
 081995D8 08199858 data/math/sines .rodata
@@ -493,7 +492,7 @@
 08CDD004 08CDD448 libc/mallocr .data
 08CDD448 08CDD738 libc/impure .data
 
-# The variables of a unit in RAM: START END NAME SECTION
+# The variables of the source files in RAM: START END NAME SECTION
 03000014 03000C25 system/main .bss
 03000C28 03000C7D math/fixed .bss
 03000C80 03000D09 system/unpack .bss

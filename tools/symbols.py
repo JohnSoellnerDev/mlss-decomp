@@ -22,7 +22,7 @@ class Sym:
 
 
 def load_symbols(path):
-    """config/symbols.txt: `ADDR NAME KIND [size=N] [flag...]`; KIND thumb, arm, data, ram, label, number.
+    """config/symbols.txt: `ADDR NAME KIND [size=N] [flag...] [as=FORM]`; KIND thumb, arm, data, ram, label, number.
 
     Flags give an address a second name: `dup=NAME` for the routine a block of routines starts with,
     `end=NAME` for the end of the code in front of it (which name a pool word gets: tools/disasm.py,
@@ -90,11 +90,12 @@ def load_programs():
 def write_symbols(path, syms):
     with open(path, "w") as f:
         title = "Mario Bros., the program at 08F50000" if "mario_bros" in path else "Mario & Luigi: Superstar Saga (EU, A88P)"
-        f.write(f"# Symbols of {title}: ADDR NAME KIND [size=N]\n"
+        f.write(f"# Symbols of {title}: ADDR NAME KIND [size=N] [as=FORM]\n"
                 "# KIND: thumb/arm = function, data = ROM data, ram = EWRAM/IWRAM variable,\n"
                 "# label = a place inside a function that other code refers to,\n"
                 "# number = not an address: a number the linker gives (the C takes the address of the symbol)\n"
-                "# The flag fixed: the source gives the address as a number\n")
+                "# The flag fixed: the source gives the address as a number\n"
+                "# as=: what the data is that no source declares (tools/extract.py)\n")
         for s in sorted(syms.values(), key=lambda s: s.addr):
             extra = (f" size={s.size:X}" if s.size else "") + "".join(" " + x for x in sorted(s.flags))
             extra += f" as={s.form}" if s.form else ""
@@ -107,8 +108,8 @@ def load_units(path):
 
 
 def load_unit_data(path):
-    """config/units.txt: `START END NAME SECTION` for the data that the source of a unit gives itself, in the ROM and
-    in RAM (.bss)."""
+    """config/units.txt: `START END NAME SECTION` for the strings and tables of a source file, its variables in RAM (.bss)
+    and the files in data/."""
     return [line for line in _unit_lines(path) if len(line) == 4]
 
 

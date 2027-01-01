@@ -141,6 +141,7 @@ s16 gCreditsFlight2[][2] = {
 #include "data/menu/credits/gCreditsFlight2.inc"
 };
 
+/* nothing uses it */
 u8 gUnk_083C33D8[] = {
 #include "data/menu/credits/gUnk_083C33D8.inc"
 };
@@ -189,8 +190,6 @@ u8 gStatusLangTiles[] = {
 #include "data/menu/credits/gStatusLangTiles.inc"
 };
 
-#include "data/menu/credits/gCreditsEndPalette_refs.inc"
-
 u16 gCreditsEndPalette[] = {
 #include "data/menu/credits/gCreditsEndPalette.inc"
 };
@@ -198,8 +197,6 @@ u16 gCreditsEndPalette[] = {
 u16 gCreditsEndPaletteBright[] = {
 #include "data/menu/credits/gCreditsEndPaletteBright.inc"
 };
-
-#include "data/menu/credits/gCreditsFadePalettes_refs.inc"
 
 u16 *gCreditsFadePalettes[] = {
 #include "data/menu/credits/gCreditsFadePalettes.inc"

@@ -6,6 +6,10 @@
 
 #define PICTURE_FRAMES 4
 
+const u16 gDustTiles[DUST_PICTURES] = {
+#include "data/mario_bros/dust/gDustTiles.inc"
+};
+
 /* EFFECT_DUST */
 void mb_dust_update(struct MbEffect *effect)
 {

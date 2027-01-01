@@ -9,8 +9,8 @@ C_NAMES = {"int", "short int", "long int", "unsigned char", "signed char", "unsi
            "long long int", "long long unsigned int"}
 
 
-def type_text(t, inner=""):
-    """A type as C++ writes it, around `inner`: `u8 *name[3]`."""
+def type_text(t, inner="", tags=False):
+    """A type as C++ writes it, around `inner`: `u8 *name[3]`. tags: as C does, `struct Actor *name[3]`."""
     u = t
     while u.kind == "same" and not u.name:
         u = u.of
@@ -18,17 +18,18 @@ def type_text(t, inner=""):
     name = (u.name if kind != "int" or u.name not in C_NAMES else None) or {"void": "void", "char": "char", "forward": getattr(u, "tag", None),
                       "int": INT_NAMES.get((getattr(u, "bytes", 0), getattr(u, "signed", False)))}.get(kind)
     if name:
-        return f"{name} {inner}".rstrip()
+        tag = f"{u.kind} " if tags and u.kind in ("struct", "union", "enum") else "struct " if tags and kind == "forward" else ""
+        return f"{tag}{name} {inner}".rstrip()
     if u.kind == "pointer":
         behind = u.to
         while behind.kind == "same" and not behind.name:
             behind = behind.of
         pointer = f"*{inner}"
-        return type_text(u.to, f"({pointer})" if behind.kind in ("array", "function") and not behind.name else pointer)
+        return type_text(u.to, f"({pointer})" if behind.kind in ("array", "function") and not behind.name else pointer, tags)
     if u.kind == "array":
-        return type_text(u.of, f"{inner}[{u.count}]")
+        return type_text(u.of, f"{inner}[{u.count}]", tags)
     if u.kind == "function":
-        return type_text(u.result, f"{inner}()")
+        return type_text(u.result, f"{inner}()", tags)
     raise ValueError(f"a type without a name: {u.kind}")
 
 
@@ -60,7 +61,7 @@ class Initializer:
         n = self.bits(offset, size, u.kind == "char" or u.kind == "int" and u.signed)
         if u.kind == "enum":
             return u.names.get(n) or f"({u.name}){n}"
-        return str(n)
+        return str(n) if n < 1 << 31 else f"0x{n:X}"  # C warns of a decimal number that is no int
 
     def structure(self, u, offset):
         if u.bases:

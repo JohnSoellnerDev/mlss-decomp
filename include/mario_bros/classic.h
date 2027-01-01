@@ -46,19 +46,6 @@ extern const u8 gFieldCastleMap[];
 extern const u8 gFieldSnowMap[];
 extern const u16 gCellTiles[]; /* tile map entry of every cell */
 
-extern const u16 gBonusTimeFrameTop[6];
-extern const u16 gBonusTimeFrameBottom[6];
-extern const u16 gBonusTimeColors[3][3];
-extern const u8 gBonusSignDurations[4];
-extern const u16 gBonusSignColors[4];
-
-extern const u16 gPressStartTiles[10];
-extern const u16 gContinueOverTiles[4]; /* tiles of the letters: "OVER", "CONTINUE?" and so on */
-extern const u16 gContinueTiles[9];
-extern const u16 gContinueYesTiles[3];
-extern const u16 gContinueNoTiles[2];
-extern const u16 gCreditTiles[6];
-
 void mb_draw_bonus_time(void);
 void mb_classic_load(void);
 u8 mb_bonus_sign_step(void);

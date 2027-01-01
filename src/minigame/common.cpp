@@ -63,8 +63,6 @@ const s16 gObjGroup5001ClassRecs[] = {
 #include "data/minigame/common/gObjGroup5001ClassRecs.inc"
 };
 
-#include "data/minigame/common/gMissMarkShowScript_refs.inc"
-
 const s16 gMissMarkShowScript[] = {
 #include "data/minigame/common/gMissMarkShowScript.inc"
 };

@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """Takes the data out of baserom.gba and writes it to data/ as sources: tables as rows of numbers and names, scripts and
-texts as text, graphics, maps and sounds as binary files. configure.py runs it when config/ has changed.
+texts as text, graphics, maps and sounds as binary files. configure.py runs it when it has to be done again.
 
 config/units.txt says which files there are (`START END data/NAME SECTION`), config/symbols.txt what lies in them: a
-symbol has the type of its declaration in the C++ source, or what its `as=` says:
+symbol has the type of its declaration in the C++ or C source, or what its `as=` says:
 
   tiles, palette, map ...   a binary file (BINARY)
   text, messages            strings (tools/texts.py), messages begin with the size of their box
   script.field ...          scripts (tools/scripts.py)
   offsets                   the distances of other symbols from the table
+  song.m4a                  a song of Nintendo's sound driver: its tracks, and the header behind them
   room.objs, room.zones,    what the headers in gRoomObjLists, gRoomZoneTables and gRoomBlockTables belong to
   room.blocks               (room_lines)
   u16, name:u8,to:ptr ...   the type of an entry, where no source declares one (datatypes.parse_type)
@@ -21,18 +22,19 @@ import os
 import re
 import struct
 import sys
+from concurrent.futures import ProcessPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import scripts  # noqa: E402
 import texts  # noqa: E402
 from datatypes import declared_types, flatten, included_tables, parse_type  # noqa: E402
-from initializers import Initializer, type_text  # noqa: E402
+from initializers import WIDTH, Initializer, type_text  # noqa: E402
 from symbols import ROM_START, load_programs  # noqa: E402
 
 BINARY = {"tiles": "4bpp", "tiles.packed": "4bpp.packed", "palette": "palette", "packed": "packed", "tilemap": "tilemap",
           "tilemap.packed": "tilemap.packed", "map": "map", "metatiles": "metatiles", "sprite": "sprite", "sample": "sample",
-          "song": "song"}
+          "song": "song", "program": "bin"}
 TEXTS = {"text": False, "messages": True}  # kind -> whether each begins with the size of its box
 # The lists of a room lie before their header, which says how far back each begins. kind -> table of the headers,
 # what a header consists of, and the lists
@@ -46,7 +48,9 @@ ROOM_LISTS = {
     "room.blocks": ("gRoomBlockTables", "count:u8,first:u16,blocks:u16", {
         "blocks": "kind:u8,cellX:u8,cellY:u8,cellZ:u8,offsets:u8[2],drops:u8[2]"}),
 }
-KINDS = {*BINARY, *TEXTS, *ROOM_LISTS, "offsets", *(f"script.{name}" for name in scripts.LANGUAGES)}
+SONG_ADDRESSES = {0xB2: 0, 0xB3: 0, 0xB5: 1}  # song.m4a: GOTO, PATT and REPT -> what stands between command and address
+SONG_ARGUMENTS = {0xB9: 3, 0xCD: 2, **dict.fromkeys(range(0xBA, 0xCD), 1)}  # of commands whose first one can look like a command
+KINDS = {*BINARY, *TEXTS, *ROOM_LISTS, "offsets", "song.m4a", *(f"script.{name}" for name in scripts.LANGUAGES)}
 DIRECTIVES = {1: ".byte", 2: ".2byte", 4: ".4byte"}
 NO_ADDRESS = 0, 0xFFFFFFFF
 
@@ -59,10 +63,11 @@ class Block:
 
 
 class Extractor:
-    def __init__(self):
-        self.program = load_programs()[0]
-        self.paths = {os.path.splitext(source)[0][4:]: source for source in included_tables()}  # by unit
-        self.sources = {unit: included_tables()[source] for unit, source in self.paths.items()}
+    def __init__(self, program):
+        self.program = program
+        included = included_tables(program)
+        self.paths = {os.path.splitext(source)[0][4:]: source for source in included}  # by unit
+        self.sources = {unit: included[source] for unit, source in self.paths.items()}
         self.files = [d for d in self.program.unit_data if d[2].startswith("data/") or d[2] in self.sources]
         with open(os.path.join(ROOT, "baserom.gba"), "rb") as f:
             self.rom = f.read()
@@ -91,7 +96,7 @@ class Extractor:
     def find_blocks(self):
         """Splits the files into blocks. A pointer can point into the middle of what seemed to be one table, which is
         shorter then and has fewer pointers, so this is repeated until nothing changes."""
-        self.types, self.words = declared_types({s.name for s in self.symbols.values()})
+        self.types, self.words = declared_types(self.program, {s.name for s in self.symbols.values()})
         roots, kinds, self.single, self.spans = {}, {}, set(), []
         rest = set()  # what follows a symbol that has a size
         for address, s in self.symbols.items():
@@ -202,6 +207,9 @@ class Extractor:
                 add(target, f"{name}Set" if block.kind == "sprite" and f"{name}Set" not in taken else f"{name}_{target - block.start:X}")
             return target in self.names
 
+        for block in self.blocks:
+            if block.kind == "song.m4a":
+                self.name_song(block, add)
         work = [b.start for b in self.blocks if b.start in self.names]
         for start in work:
             for entry, field, target in by_block.get(start, []):
@@ -230,6 +238,31 @@ class Extractor:
 
     def offsets(self, block):
         return [block.start + self.word(a) for a in range(block.start, block.end - 3, 4)]
+
+    def name_song(self, block, add):
+        """Finds the addresses in the song, block.pointers, and names what they point to."""
+        data, name = self.bytes(block.start, block.end), self.names[block.start]
+        tracks = next(n for n in range(1, 17) if data[-8 - 4 * n] == n and self.word(block.end - 4 * n) == block.start)
+        header = block.end - 8 - 4 * tracks
+        starts = [self.word(a) for a in range(header + 8, block.end, 4)]
+        for n, address in enumerate(starts[1:], 2):
+            add(address, f"{name}_track{n}")
+        add(header, f"{name}_header")
+        block.pointers = []
+        pos = 0
+        while block.start + pos < header:
+            command = data[pos]
+            pos += 1 + SONG_ARGUMENTS.get(command, 0)
+            if command in SONG_ADDRESSES:
+                pos += SONG_ADDRESSES[command]
+                block.pointers.append(block.start + pos)
+                pos += 4
+        counts = {}
+        for target in sorted({self.word(a) for a in block.pointers}):
+            track = starts[bisect.bisect_right(starts, target) - 1]
+            counts[track] = counts.get(track, 0) + 1
+            add(target, f"{self.names[track]}_{counts[track]}")
+        block.pointers += range(header + 4, block.end, 4)
 
     def room_parts(self, block):
         """The lists of the rooms and their headers: (address, name of the list or None, rows of (value, number))."""
@@ -289,12 +322,13 @@ class Extractor:
     # ---- writing
 
     def write(self):
+        """Writes the files of the program and returns their names."""
         self.find_blocks()
         self.find_names()
         self.sorted_names = sorted(self.names)
         self.written = set()
         # what is not in symbols.txt, for the expected objects
-        self.save("data/names.ld", "".join(f"PROVIDE({n} = 0x{a:08X});\n" for a, n in sorted(self.names.items()) if a not in self.symbols))
+        self.save(f"data/{self.program.name}.ld", "".join(f"PROVIDE({n} = 0x{a:08X});\n" for a, n in sorted(self.names.items()) if a not in self.symbols))
         for unit in self.sources:
             self.write_unit(unit)
         for name in dict.fromkeys(d[2] for d in self.files if d[2] not in self.sources):
@@ -313,11 +347,7 @@ class Extractor:
                     for block in blocks:
                         lines += ["\n" + self.align(block.start), *self.block_lines(block, name)]
                 self.save(name + ".s", "".join(lines).encode("latin-1"))
-        for folder, _, files in os.walk(os.path.join(ROOT, "data")):  # of names that are gone
-            for file in files:
-                path = os.path.relpath(os.path.join(folder, file), ROOT)
-                if path not in self.written and file != ".stamp":
-                    os.remove(os.path.join(ROOT, path))
+        return self.written
 
     def save(self, name, data):
         """Writes the file if it changes, so that only what needs it is built again."""
@@ -355,7 +385,7 @@ class Extractor:
             section = self.file_of(block.start)[3]
             defined |= {self.names[b.start] for b in before}
             declared, references = {}, lambda value, t: self.reference_in_source(value, t, name, self.words[source, name] | defined, declared)
-            definitions = [f"{'const ' * (section == '.rodata')}{type_text(b.type, self.names[b.start] + '[]')} = {{\n"
+            definitions = [f"{'const ' * (section == '.rodata')}{self.type_text(b.type, self.names[b.start] + '[]')} = {{\n"
                            f"{''.join(self.initializer(b, references))}}};\n\n" for b in before]
             values = self.initializer(block, references)
             head = [f"extern {text};\n" for text in declared.values()]
@@ -367,6 +397,9 @@ class Extractor:
             defined.add(name)
 
     problem = staticmethod(sys.exit)
+
+    def type_text(self, t, inner=""):
+        return type_text(t, inner, tags=self.program.name == "mario_bros")  # its tables are in C
 
     def initializer(self, block, references):
         t = block.type
@@ -383,7 +416,7 @@ class Extractor:
         """An address as C++ writes it. What the source does not know up to there goes to `declared`: name -> declaration."""
         if value == 0:
             return "0"
-        wanted = type_text(t)
+        wanted = self.type_text(t)
         if t.target.kind == "pointer" and is_text(t.target.to):
             return '"' + self.bytes(value, self.rom.index(0, value - ROM_START) + ROM_START).decode("ascii") + '"'
         if value in NO_ADDRESS or not self.is_address(value):
@@ -401,7 +434,7 @@ class Extractor:
         if text not in known:
             kind = kind or parse_type("u8")
             element = kind.target.of if kind.target.kind == "array" else kind
-            declared[text] = type_text(element, text + "[]")
+            declared[text] = self.type_text(element, text + "[]")
             is_array = True
         else:
             is_array = base in self.found_types and text not in self.types or kind is not None and kind.target.kind == "array"
@@ -412,7 +445,8 @@ class Extractor:
         if distance and same and int(distance) % element.size == 0:
             return f"{place} + {int(distance) // element.size}"
         if distance:
-            return f"({wanted})((u8 *){place} + {distance})"
+            address = f"(u8 *){place} + {distance}"
+            return address if wanted == "u8 *" else f"({wanted})({address})"
         return place if same else f"({wanted}){place}"
 
     def align(self, address):
@@ -470,6 +504,14 @@ class Extractor:
                 yield f"\t.4byte {self.names[target]} - {self.names[block.start]}\n"
         elif block.kind in ROOM_LISTS:
             yield from self.room_lines(block)
+        elif block.kind == "song.m4a":
+            stops = sorted({*self.labels_in(block.start, block.end), *block.pointers, *(a + 4 for a in block.pointers), block.end})
+            for start, end in zip(stops, stops[1:]):
+                yield self.label(start)
+                if start in block.pointers:
+                    yield f"\t.4byte {self.reference(self.word(start))}\n"
+                else:
+                    yield from self.byte_lines(start, end)
         elif block.type:
             yield from self.table_lines(block)
         else:
@@ -519,7 +561,9 @@ class Extractor:
             yield self.label(pos) + f"\t.asciz \"{escape(data.rstrip(bytes(1)))}\"\n"
             return
         if len(values) > 1:
-            yield f"\t@ {type_name(t)}: {', '.join(v.name for v in values)}\n"
+            fields = [f"{name}[{ft.target.count}]" if ft.target.kind == "array" else name for name, ft, _, _ in t.target.fields if name] \
+                if t.target.kind == "struct" and not t.target.bases else [v.name for v in values]
+            yield f"\t@ {type_name(t)}: {', '.join(fields)}\n"
         places = {*self.labels_in(block.start, block.end)}
         per_line = 1 if len(values) > 1 or values[0].kind == "pointer" else {1: 16, 2: 12, 4: 8}[size]
         line = []
@@ -563,22 +607,38 @@ def type_name(t):
 
 
 def rows(values):
-    """One line for the values, with a directive for each run of the same size."""
-    parts, last = [], None
+    """One line for the values, or more if they are many, with a directive for each run of the same size."""
+    lines, last = [], None
     for size, text in values:
-        if size == last:
-            parts[-1] += f", {text}"
+        if lines and size == last and len(lines[-1]) < WIDTH:
+            lines[-1] += f", {text}"
+        elif lines and size != last and len(lines[-1]) < WIDTH:
+            lines[-1] += f"; {DIRECTIVES[size]} {text}"
         else:
-            parts.append(f"{DIRECTIVES[size]} {text}")
+            lines.append(f"\t{DIRECTIVES[size]} {text}")
         last = size
-    return ["\t" + "; ".join(parts) + "\n"] if parts else []
+    return [line + "\n" for line in lines]
 
 
 def escape(data):
     return "".join(chr(c) if 0x20 <= c < 0x7F and c not in b'"\\' else f"\\{c:03o}" for c in data)
 
 
-if __name__ == "__main__":
+def write_program(number):
+    return Extractor(load_programs()[number]).write()
+
+
+def main():
     if os.path.exists(os.path.join(ROOT, "data/.stamp")):
         os.remove(os.path.join(ROOT, "data/.stamp"))  # data/ is not complete until this is through
-    Extractor().write()
+    with ProcessPoolExecutor() as pool:
+        written = set().union(*pool.map(write_program, range(len(load_programs()))))
+    for folder, _, files in os.walk(os.path.join(ROOT, "data")):  # of names that are gone
+        for file in files:
+            path = os.path.relpath(os.path.join(folder, file), ROOT)
+            if path not in written:
+                os.remove(os.path.join(ROOT, path))
+
+
+if __name__ == "__main__":
+    main()

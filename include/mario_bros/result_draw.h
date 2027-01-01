@@ -34,25 +34,13 @@ enum MbResultTile
     RESULT_TILE_CORNER_BOTTOM = 0x34F
 };
 
-extern const u16 gStageTitleTiles[2][5]; /* "PHASE", "ROUND" */
-extern const u16 gTotalTitleTiles[5];    /* "TOTAL" */
-extern const u16 gCoinFlashTiles[10][5]; /* a light goes over the coins */
-extern const u16 gFaceTiles[4];
 extern const u16 gWinnerNumberTiles[4];
 extern const u16 gFaceNumberTiles[4];
-extern const u16 gResultPressStartTiles[10]; /* "PRESS START" */
 
-extern const u16 gUnusedLabelTiles[5];
-extern const u16 gTryAgainTiles[8]; /* "TRY AGAIN" */
-extern const u16 gTryAgainX[8];
-extern const s32 gResultPlayerX[4][4]; /* by the number of players - 1 */
-extern const u16 gDrawTiles[3];        /* "DRAW" */
+extern const u16 gDrawTiles[3]; /* "DRAW" */
 
 extern const u16 gYouLoseTiles[5]; /* "YOU LOSE" */
 extern const u16 gYouWinTiles[4];  /* "YOU WIN" */
-extern const u16 gILostTiles[7];   /* "I LOST..." */
-extern const u16 gIWonTiles[6];    /* "I WON !" */
-extern const u8 gIWonPalettes[10];
 
 void mb_draw_stage_title(u16 age, s32 x, s32 y);
 void mb_draw_total_title(s32 x, s32 y);

@@ -15,9 +15,6 @@
 #define TILE_FRAME_BOTTOM       0x590C
 #define TILE_FRAME_BOTTOM_RIGHT 0x5D0B
 
-extern const u16 gPanelPlaces[4]; /* of the score of every player, as offset in the tilemap of BG0 */
-extern const u16 gDigitTiles[10];
-
 void mb_number_to_tiles(u32 number, u16 *tiles);
 void mb_redraw_panel(void);
 

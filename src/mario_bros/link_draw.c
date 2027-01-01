@@ -9,6 +9,76 @@
 #define NAME_PALETTE  11
 #define SIGN_Y        80
 
+#include "data/mario_bros/link_draw/gLinkMessages_refs.inc"
+
+/* enum MbLinkMessage */
+const struct MbLinkLetter *const gLinkMessages[] = {
+#include "data/mario_bros/link_draw/gLinkMessages.inc"
+};
+
+const u8 gClassicTilesTop[GAME_KIND_TILES] = {
+#include "data/mario_bros/link_draw/gClassicTilesTop.inc"
+};
+
+const u8 gClassicTilesBottom[GAME_KIND_TILES] = {
+#include "data/mario_bros/link_draw/gClassicTilesBottom.inc"
+};
+
+const u8 gBattleTilesTop[6] = {
+#include "data/mario_bros/link_draw/gBattleTilesTop.inc"
+};
+
+const u8 gBattleTilesBottom[6] = {
+#include "data/mario_bros/link_draw/gBattleTilesBottom.inc"
+};
+
+const struct MbBadgeSprite gBadgeSprites[BADGE_SPRITE_COUNT] = {
+#include "data/mario_bros/link_draw/gBadgeSprites.inc"
+};
+
+const u8 gBadgeX[LINK_PLAYERS_MAX] = {
+#include "data/mario_bros/link_draw/gBadgeX.inc"
+};
+
+/* MbTitle.badgeDimmed */
+const u8 gBadgeBlinkFrames[2] = {
+#include "data/mario_bros/link_draw/gBadgeBlinkFrames.inc"
+};
+
+const u8 gLinkBroPalettes[LINK_PLAYERS_MAX] = {
+#include "data/mario_bros/link_draw/gLinkBroPalettes.inc"
+};
+
+/* 8.8 */
+const u16 gLinkBroX[LINK_PLAYERS_MAX] = {
+#include "data/mario_bros/link_draw/gLinkBroX.inc"
+};
+
+const u16 gLevelTitleTiles[2 * 8] = {
+#include "data/mario_bros/link_draw/gLevelTitleTiles.inc"
+};
+
+const u16 gFireballTitleTiles[2 * 10] = {
+#include "data/mario_bros/link_draw/gFireballTitleTiles.inc"
+};
+
+const u16 gHandicapTitleTiles[2 * 10] = {
+#include "data/mario_bros/link_draw/gHandicapTitleTiles.inc"
+};
+
+const u16 gLevelNameTiles[3 * 6] = {
+#include "data/mario_bros/link_draw/gLevelNameTiles.inc"
+};
+
+const u16 gFireballNameTiles[2 * 3] = {
+#include "data/mario_bros/link_draw/gFireballNameTiles.inc"
+};
+
+/* bytes */
+const u16 gHandicapMapOffsets[LINK_PLAYERS_MAX] = {
+#include "data/mario_bros/link_draw/gHandicapMapOffsets.inc"
+};
+
 /* Draws a link message as a row of letter sprites at height y. */
 void mb_link_draw_message(u8 message, u8 y)
 {

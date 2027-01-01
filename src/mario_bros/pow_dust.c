@@ -7,6 +7,17 @@
 #define POW_DUST_FRAMES 24
 #define POW_TILE        0x1DA /* the flat block is a part of the picture */
 
+#include "data/mario_bros/pow_dust/gPowDustSprites_refs.inc"
+
+const struct MbOam *const gPowDustSprites[POW_DUST_PICTURES] = {
+#include "data/mario_bros/pow_dust/gPowDustSprites.inc"
+};
+
+/* MbEffect.phase */
+MbEffectFn *const gPowDustHandlers[2] = {
+#include "data/mario_bros/pow_dust/gPowDustHandlers.inc"
+};
+
 void mb_pow_dust_start(struct MbEffect *effect)
 {
     effect->frame = POW_DUST_FRAMES;

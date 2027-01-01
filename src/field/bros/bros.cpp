@@ -138,6 +138,7 @@ s8 gGrowHeights[] = {
 #include "data/field/bros/bros/gGrowHeights.inc"
 };
 
+/* nothing uses it */
 u8 gUnk_083A0EAD[] = {
 #include "data/field/bros/bros/gUnk_083A0EAD.inc"
 };
@@ -188,6 +189,7 @@ u8 gDpadHeadingTable[] = {
 #include "data/field/bros/bros/gDpadHeadingTable.inc"
 };
 
+/* nothing uses it */
 u8 gUnk_083A1160[] = {
 #include "data/field/bros/bros/gUnk_083A1160.inc"
 };

@@ -8,6 +8,57 @@
 #include "mario_bros/main.h"
 #include "mario_bros/player.h"
 
+/* For every stage (MbGame.sceneNumber) */
+const u8 gSceneNoFreezie[24] = {
+#include "data/mario_bros/spawn_schedule/gSceneNoFreezie.inc"
+};
+
+const u8 gSceneFrozenFloors[24] = {
+#include "data/mario_bros/spawn_schedule/gSceneFrozenFloors.inc"
+};
+
+/* A Spiny, a Sidestepper, a Fighter Fly and a Freezie; nobody reads it. */
+const u32 gUnusedEnemyKinds[4] = {
+#include "data/mario_bros/spawn_schedule/gUnusedEnemyKinds.inc"
+};
+
+/* Frames until the first fireball; 0: none */
+const u16 gRedFireballTimes[5] = {
+#include "data/mario_bros/spawn_schedule/gRedFireballTimes.inc"
+};
+
+const u16 gGreenFireballTimes[5] = {
+#include "data/mario_bros/spawn_schedule/gGreenFireballTimes.inc"
+};
+
+/* indices into gRedFireballTimes and gGreenFireballTimes */
+const u8 gSceneRedFireballs[24] = {
+#include "data/mario_bros/spawn_schedule/gSceneRedFireballs.inc"
+};
+
+const u8 gSceneGreenFireballs[24] = {
+#include "data/mario_bros/spawn_schedule/gSceneGreenFireballs.inc"
+};
+
+/* both */
+const u8 gBattleSceneFireballs[12] = {
+#include "data/mario_bros/spawn_schedule/gBattleSceneFireballs.inc"
+};
+
+/* the places below the upper pipes, pixels */
+const u8 gIcicleX[8] = {
+#include "data/mario_bros/spawn_schedule/gIcicleX.inc"
+};
+
+const u16 gIcicleY[8] = {
+#include "data/mario_bros/spawn_schedule/gIcicleY.inc"
+};
+
+/* in which order they are used */
+const u8 gIciclePlaces[32] = {
+#include "data/mario_bros/spawn_schedule/gIciclePlaces.inc"
+};
+
 void mb_spawn_init(const struct MbSpawnList *spawns)
 {
     struct MbField *field = &gMb.scene->field;

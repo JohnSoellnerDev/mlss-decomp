@@ -4,10 +4,10 @@
     python3 configure.py && ninja            # mlss.gba, checked against config/rom.sha1
     ninja report                             # build/report.json (progress)
 
-Layout of the ROM (config/units.txt): code units in ROM order, data in between. A code unit
-is built from src/UNIT.cpp, src/UNIT.c or src/UNIT.s. The data that a unit's source gives itself (strings,
-tables of a function) is linked at its place. All other data is built from data/, which is not in the repository:
-tools/extract.py writes it from baserom.gba whenever config/ changed.
+Layout of the ROM (config/units.txt): the code of the units in ROM order, then their strings and tables in ROM order.
+A unit is built from src/UNIT.cpp, src/UNIT.c or src/UNIT.s, and includes the rows of its tables from data/UNIT/. Data that
+belongs to no source is a unit of its own, data/UNIT. data/ is not in the repository: tools/extract.py writes it from
+baserom.gba whenever config/, a structure or the list of the tables in the sources changed.
 Mario Bros. (config/mario_bros/) is a program of its own with other variables at the same RAM addresses: it is
 linked first (build/mario_bros.bin) and lies in the ROM of the game like a piece of data.
 
@@ -130,7 +130,7 @@ def main():
             common = s.kind == "ram" and program.unit_ram and not in_bss(a)  # or the linker places it
             out.append(f"{s.name} = 0x{value:08X};" if common else f"PROVIDE({s.name} = 0x{value:08X});")
         if not own_ram and program.data_units:
-            out.append("INCLUDE data/names.ld")
+            out.append(f"INCLUDE data/{program.name}.ld")
         for a, s in sorted(program.syms.items()):
             for name in s.names("dup") + s.names("end"):
                 out.append(f"PROVIDE({name} = 0x{(a | 1 if s.kind == 'thumb' else a):08X});")

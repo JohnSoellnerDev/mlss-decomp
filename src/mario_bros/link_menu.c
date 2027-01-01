@@ -34,6 +34,11 @@ u32 gMbBootProgramSize;
  * Set-up and battle options
  * ========================================================================== */
 
+/* enum MbLinkPhase */
+MbLinkPhaseFn *const gLinkPhaseTable[] = {
+#include "data/mario_bros/link_menu/gLinkPhaseTable.inc"
+};
+
 /* Leaves the link menu: back to the title screen */
 void mb_link_to_title(void)
 {

@@ -11,8 +11,6 @@ enum MbFishBoneState
     FISH_BONE_FALL = 1
 };
 
-extern MbActorFn *const gFishBoneStateTable[2];
-
 u16 mb_fish_bone_spawn(struct MbPlayer *player);
 void mb_fish_bone_follow(struct MbActor *actor);
 void mb_fish_bone_fall(struct MbActor *actor);

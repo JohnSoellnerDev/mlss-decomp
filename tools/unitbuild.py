@@ -16,7 +16,8 @@ from symbols import binutil, data_label, load_programs  # noqa: E402
 # asm/ and data/ are written from these and baserom.gba; asm/.stamp and data/.stamp hold their hash
 ASM_INPUTS = ["config/symbols.txt", "config/units.txt", "config/mario_bros/symbols.txt",
               "config/mario_bros/units.txt", "config/pool_numbers.txt", "config/rom.sha1", "tools/disasm.py", "tools/symbols.py"]
-DATA_INPUTS = ["config/symbols.txt", "config/units.txt", "config/rom.sha1", "tools/datatypes.py", "tools/extract.py",
+DATA_INPUTS = ["config/symbols.txt", "config/units.txt", "config/mario_bros/symbols.txt",
+               "config/mario_bros/units.txt", "config/rom.sha1", "tools/datatypes.py", "tools/extract.py",
                "tools/initializers.py", "tools/scripts.py", "tools/stabs.py", "tools/symbols.py", "tools/texts.py"]
 
 
@@ -38,7 +39,7 @@ def structures():
 def key_of(folder, inputs):
     h = hashlib.sha1()
     if folder == "data":  # the sources say which tables they want, and the structures what the tables look like
-        h.update(repr((sorted(included_tables().items()), *structures())).encode())
+        h.update(repr(([sorted(included_tables(p).items()) for p in load_programs()], *structures())).encode())
     for p in inputs:
         h.update(open(os.path.join(ROOT, p), "rb").read())
     return h.hexdigest()

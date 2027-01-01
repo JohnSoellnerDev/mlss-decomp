@@ -36,8 +36,6 @@ u8 *gItemTextPtrs[] = {
 #include "data/system/party/gItemTextPtrs.inc"
 };
 
-#include "data/system/party/gItemTable_refs.inc"
-
 ItemEntry gItemTable[] = {
 #include "data/system/party/gItemTable.inc"
 };
@@ -60,8 +58,6 @@ KeyItemEntry gBeanTable[] = {
 #include "data/system/party/gBeanTable.inc"
 };
 
-#include "data/system/party/gBadgeTable_refs.inc"
-
 GearRow gBadgeTable[] = {
 #include "data/system/party/gBadgeTable.inc"
 };
@@ -71,8 +67,6 @@ GearRow gBadgeTable[] = {
 u8 *gGearTextPtrs[] = {
 #include "data/system/party/gGearTextPtrs.inc"
 };
-
-#include "data/system/party/gPantsTable_refs.inc"
 
 GearRow gPantsTable[] = {
 #include "data/system/party/gPantsTable.inc"
@@ -101,8 +95,6 @@ GearEffectText gGearEffectTexts[] = {
 u8 *gPlaceTextPtrs[] = {
 #include "data/system/party/gPlaceTextPtrs.inc"
 };
-
-#include "data/system/party/gAreaNames_refs.inc"
 
 /* per area and language */
 u8 **const *gAreaNames[] = {

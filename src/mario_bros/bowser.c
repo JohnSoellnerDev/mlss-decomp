@@ -21,6 +21,45 @@
  * Bowser: hops, bumps and the POW block
  * ========================================================================== */
 
+/* to the left and to the right */
+const s32 gBowserVx[2] = {
+#include "data/mario_bros/bowser/gBowserVx.inc"
+};
+
+const u16 gBowserStepTimes[4] = {
+#include "data/mario_bros/bowser/gBowserStepTimes.inc"
+};
+
+#include "data/mario_bros/bowser/gBowserFrames_refs.inc"
+
+const struct MbSpritePart *const gBowserFrames[BOWSER_FRAME_COUNT] = {
+#include "data/mario_bros/bowser/gBowserFrames.inc"
+};
+
+MbActorFn *const gBowserStateTable[6] = {
+#include "data/mario_bros/bowser/gBowserStateTable.inc"
+};
+
+/* enum MbBowserState */
+MbActorFn *const gBowserAnimTable[6] = {
+#include "data/mario_bros/bowser/gBowserAnimTable.inc"
+};
+
+#include "data/mario_bros/bowser/gFlameFrames_refs.inc"
+
+const struct MbSpritePart *const gFlameFrames[2 * FLAME_FRAMES + 1] = {
+#include "data/mario_bros/bowser/gFlameFrames.inc"
+};
+
+/* boxX, boxW, boxY, boxH */
+const u8 gFlameBoxes[2 * FLAME_FRAMES + 1][4] = {
+#include "data/mario_bros/bowser/gFlameBoxes.inc"
+};
+
+MbActorFn *const gFlameStateTable[2] = {
+#include "data/mario_bros/bowser/gFlameStateTable.inc"
+};
+
 void mb_bowser_set_speed(struct MbActor *actor)
 {
     u8 goesRight = actor->goesRight;

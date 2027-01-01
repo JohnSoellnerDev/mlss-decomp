@@ -22,8 +22,6 @@ enum MbEggState
     EGG_BROKEN = 2
 };
 
-extern MbActorFn *const gEggStateTable[3];
-
 u16 mb_egg_spawn(struct MbPlayer *player, u8 content);
 void mb_egg_carried(struct MbActor *actor);
 struct MbPlayer *mb_egg_find_player(struct MbActor *actor);

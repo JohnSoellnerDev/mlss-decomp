@@ -392,20 +392,23 @@ extern void *gMPlayJumpTable[MPLAY_FUNCTIONS];
 
 extern const struct MusicPlayerEntry gMPlayTable[];
 extern const struct Song gSongTable[];
-extern const u16 gPcmSamplesPerVBlankTable[];
-extern const PlyFunc gXcmdTable[];
-
-/* pitch of a key: how often to halve (high four bits) which of the twelve notes (low four) of the second
- * table */
+extern const struct ToneData gToneList[];
+extern const u8 gWaveRamPatterns[][16];
+/* m4a_tables.c */
+extern void *const gMPlayJumpTableTemplate[MPLAY_FUNCTIONS];
 extern const u8 gScaleTable[];
 extern const u32 gFreqTable[];
+extern const u16 gPcmSamplesPerVBlankTable[];
 extern const u8 gCgbScaleTable[];
 extern const s16 gCgbFreqTable[];
 extern const u8 gNoiseTable[];
-extern const u8 gCgb3Vol[]; // register value for 16 volumes of channel 3
+extern const u8 gCgb3Vol[];
+extern const u8 gClockTable[];
+extern const PlyFunc gXcmdTable[];
 
 /* m4a_1.s */
 u32 umul_high(u32 a, u32 b);
+void clear_64_bytes(void *p);
 
 void sound_main(void);
 void sound_main_ram(void);
@@ -413,10 +416,51 @@ void copy_jump_table(void **table);
 void m4a_sound_vsync(void);
 void mplay_main(struct MusicPlayer *player);
 void track_stop(struct MusicPlayer *player, struct MusicTrack *track);
+void unlink_channel(void *channel);
+
+/* the commands of the songs */
 void ply_note(u32 command, struct MusicPlayer *player, struct MusicTrack *track);
 void ply_endtie(struct MusicPlayer *player, struct MusicTrack *track);
+void ply_fine(struct MusicPlayer *player, struct MusicTrack *track);
+void ply_goto(struct MusicPlayer *player, struct MusicTrack *track);
+void ply_patt(struct MusicPlayer *player, struct MusicTrack *track);
+void ply_pend(struct MusicPlayer *player, struct MusicTrack *track);
+void ply_rept(struct MusicPlayer *player, struct MusicTrack *track);
+
+void ply_prio(struct MusicPlayer *player, struct MusicTrack *track);
+void ply_tempo(struct MusicPlayer *player, struct MusicTrack *track);
+void ply_keysh(struct MusicPlayer *player, struct MusicTrack *track);
+void ply_voice(struct MusicPlayer *player, struct MusicTrack *track);
+void ply_vol(struct MusicPlayer *player, struct MusicTrack *track);
+void ply_pan(struct MusicPlayer *player, struct MusicTrack *track);
+void ply_bend(struct MusicPlayer *player, struct MusicTrack *track);
+void ply_bendr(struct MusicPlayer *player, struct MusicTrack *track);
 void ply_lfos(struct MusicPlayer *player, struct MusicTrack *track);
+void ply_lfodl(struct MusicPlayer *player, struct MusicTrack *track);
 void ply_mod(struct MusicPlayer *player, struct MusicTrack *track);
+void ply_modt(struct MusicPlayer *player, struct MusicTrack *track);
+void ply_tune(struct MusicPlayer *player, struct MusicTrack *track);
+void ply_port(struct MusicPlayer *player, struct MusicTrack *track);
+
+/* m4a.c */
+void sample_freq_set(u32 freq);
+void fade_out_body(struct MusicPlayer *player);
+void track_volume_pitch_set(struct MusicPlayer *player, struct MusicTrack *track);
+
+void ply_memacc(struct MusicPlayer *player, struct MusicTrack *track);
+void ply_xcmd(struct MusicPlayer *player, struct MusicTrack *track);
+
+void ply_xxx(struct MusicPlayer *player, struct MusicTrack *track);
+void ply_xwave(struct MusicPlayer *player, struct MusicTrack *track);
+void ply_xtype(struct MusicPlayer *player, struct MusicTrack *track);
+void ply_xatta(struct MusicPlayer *player, struct MusicTrack *track);
+void ply_xdeca(struct MusicPlayer *player, struct MusicTrack *track);
+void ply_xsust(struct MusicPlayer *player, struct MusicTrack *track);
+void ply_xrele(struct MusicPlayer *player, struct MusicTrack *track);
+void ply_xiecv(struct MusicPlayer *player, struct MusicTrack *track);
+void ply_xiecl(struct MusicPlayer *player, struct MusicTrack *track);
+void ply_xleng(struct MusicPlayer *player, struct MusicTrack *track);
+void ply_xswee(struct MusicPlayer *player, struct MusicTrack *track);
 
 /* for the game */
 void m4a_sound_init(void);

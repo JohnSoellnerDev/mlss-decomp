@@ -1,8 +1,9 @@
-# Symbols of Mario & Luigi: Superstar Saga (EU, A88P): ADDR NAME KIND [size=N]
+# Symbols of Mario & Luigi: Superstar Saga (EU, A88P): ADDR NAME KIND [size=N] [as=FORM]
 # KIND: thumb/arm = function, data = ROM data, ram = EWRAM/IWRAM variable,
 # label = a place inside a function that other code refers to,
 # number = not an address: a number the linker gives (the C takes the address of the symbol)
 # The flag fixed: the source gives the address as a number
+# as=: what the data is that no source declares (tools/extract.py)
 02000480 gSoundInfo ram fixed
 0203FFA8 gFirstSpriteBlock ram fixed
 0203FFB8 gObjLists ram size=40 fixed

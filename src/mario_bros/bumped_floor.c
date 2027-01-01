@@ -15,6 +15,11 @@
 #define BUMP_NO_LEFT  1
 #define BUMP_NO_RIGHT 2
 
+/* floor and ice, two rows with three columns */
+const u16 gBumpedFloorTiles[2][BUMP_FRAMES][2 * 3] = {
+#include "data/mario_bros/bumped_floor/gBumpedFloorTiles.inc"
+};
+
 /* A player hits the floor above him, once in a jump. */
 void mb_floor_bump(u8 cell, struct MbPlayer *player)
 {

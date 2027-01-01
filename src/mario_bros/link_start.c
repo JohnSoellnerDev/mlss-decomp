@@ -9,6 +9,11 @@
 #include "mario_bros/screen_util.h"
 #include "struct/sio_multi_cnt.h"
 
+/* gMb.phase */
+MbFn *const gLinkStartPhaseTable[4] = {
+#include "data/mario_bros/link_start/gLinkStartPhaseTable.inc"
+};
+
 void mb_link_start_sound(void)
 {
     REG_IE = IRQ_VBLANK;

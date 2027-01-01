@@ -45,6 +45,66 @@
  * Loading and playing a stage
  * ========================================================================== */
 
+/* offset of every pipe in VRAM, by the number of players - 1 */
+const u16 gBonusPipePlaces[4][4] = {
+#include "data/mario_bros/classic_play/gBonusPipePlaces.inc"
+};
+
+const u16 gBonusTimeColors[3][3] = {
+#include "data/mario_bros/classic_play/gBonusTimeColors.inc"
+};
+
+const u16 gBonusTimeFrameTop[6] = {
+#include "data/mario_bros/classic_play/gBonusTimeFrameTop.inc"
+};
+
+const u16 gBonusTimeFrameBottom[6] = {
+#include "data/mario_bros/classic_play/gBonusTimeFrameBottom.inc"
+};
+
+/* nothing uses it */
+const u16 gUnusedBonusSignTiles[] = {
+#include "data/mario_bros/classic_play/gUnusedBonusSignTiles.inc"
+};
+
+const u8 gBonusSignDurations[4] = {
+#include "data/mario_bros/classic_play/gBonusSignDurations.inc"
+};
+
+const u16 gBonusSignColors[4] = {
+#include "data/mario_bros/classic_play/gBonusSignColors.inc"
+};
+
+const u16 gPressStartTiles[10] = {
+#include "data/mario_bros/classic_play/gPressStartTiles.inc"
+};
+
+/* tiles of the letters: "OVER", "CONTINUE?" and so on */
+const u16 gContinueOverTiles[4] = {
+#include "data/mario_bros/classic_play/gContinueOverTiles.inc"
+};
+
+const u16 gContinueTiles[9] = {
+#include "data/mario_bros/classic_play/gContinueTiles.inc"
+};
+
+const u16 gContinueYesTiles[3] = {
+#include "data/mario_bros/classic_play/gContinueYesTiles.inc"
+};
+
+const u16 gContinueNoTiles[2] = {
+#include "data/mario_bros/classic_play/gContinueNoTiles.inc"
+};
+
+const u16 gCreditTiles[6] = {
+#include "data/mario_bros/classic_play/gCreditTiles.inc"
+};
+
+/* nothing uses it */
+const u16 gUnusedContinueBoxTiles[] = {
+#include "data/mario_bros/classic_play/gUnusedContinueBoxTiles.inc"
+};
+
 /* The time that is left in a bonus stage: seconds with one decimal. It ticks while it runs. */
 void mb_draw_bonus_time(void)
 {

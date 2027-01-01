@@ -49,15 +49,6 @@ struct MbSpritePart
 
 #define SPRITE_PART_END 7
 
-extern const s32 gBowserVx[2]; /* to the left and to the right */
-extern const u16 gBowserStepTimes[4];
-extern const struct MbSpritePart *const gBowserFrames[BOWSER_FRAME_COUNT];
-extern MbActorFn *const gBowserStateTable[6];
-extern MbActorFn *const gBowserAnimTable[6]; /* enum MbBowserState */
-extern const struct MbSpritePart *const gFlameFrames[2 * FLAME_FRAMES + 1];
-extern const u8 gFlameBoxes[2 * FLAME_FRAMES + 1][4]; /* boxX, boxW, boxY, boxH */
-extern MbActorFn *const gFlameStateTable[2];
-
 void mb_bowser_set_speed(struct MbActor *actor);
 void mb_bowser_hop(struct MbActor *actor, u8 cell);
 void mb_bowser_on_bump(struct MbActor *actor);

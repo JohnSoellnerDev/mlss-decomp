@@ -21,6 +21,28 @@
  * Coins: bumps, landing and being taken
  * ========================================================================== */
 
+const struct MbCoinSpeeds gCoinSpeed = {
+#include "data/mario_bros/coin/gCoinSpeed.inc"
+};
+
+/* how long the pictures from COIN_PICTURE_TAKEN stay */
+const u8 gCoinTakenFrames[6] = {
+#include "data/mario_bros/coin/gCoinTakenFrames.inc"
+};
+
+const struct MbCoinPicture gCoinPictures[15] = {
+#include "data/mario_bros/coin/gCoinPictures.inc"
+};
+
+MbActorFn *const gCoinStateTable[7] = {
+#include "data/mario_bros/coin/gCoinStateTable.inc"
+};
+
+/* also for every MbCoinState */
+MbActorFn *const gCoinAnimationTable[7] = {
+#include "data/mario_bros/coin/gCoinAnimationTable.inc"
+};
+
 void mb_coin_set_speed(struct MbActor *actor)
 {
     u8 goesRight = actor->goesRight;

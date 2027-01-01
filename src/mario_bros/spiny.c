@@ -14,6 +14,40 @@
  * Hits, landing and speed
  * ========================================================================== */
 
+/* By MbActor.anger; to the left and to the right */
+const s32 gSpinySpeed[SPINY_ANGER_MAX + 1][2] = {
+#include "data/mario_bros/spiny/gSpinySpeed.inc"
+};
+
+const u8 gSpinyPalettes[SPINY_ANGER_MAX + 1] = {
+#include "data/mario_bros/spiny/gSpinyPalettes.inc"
+};
+
+const u16 gSpinyWalkTiles[3] = {
+#include "data/mario_bros/spiny/gSpinyWalkTiles.inc"
+};
+
+const u8 gSpinyWalkFrames[SPINY_ANGER_MAX + 1] = {
+#include "data/mario_bros/spiny/gSpinyWalkFrames.inc"
+};
+
+/* on its back it kicks faster and faster */
+const u8 gSpinyKickFrames[] = {
+#include "data/mario_bros/spiny/gSpinyKickFrames.inc"
+};
+
+const u16 gSpinyTurnTiles[4] = {
+#include "data/mario_bros/spiny/gSpinyTurnTiles.inc"
+};
+
+MbActorFn *const gSpinyStateTable[13] = {
+#include "data/mario_bros/spiny/gSpinyStateTable.inc"
+};
+
+MbActorFn *const gSpinyAnimateTable[13] = {
+#include "data/mario_bros/spiny/gSpinyAnimateTable.inc"
+};
+
 void mb_spiny_set_speed(struct MbActor *actor)
 {
     u8 anger = actor->anger;

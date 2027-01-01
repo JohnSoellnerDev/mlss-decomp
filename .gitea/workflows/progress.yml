@@ -2,7 +2,7 @@
 # pictures for the README (tools/progress_svg.py) on the `progress` branch, which only ever
 # holds the latest pictures and history.json (the numbers of every run, carried over from the
 # last run). The ROM comes from a private repository (secrets BASEROM_URL and
-# BASEROM_AUTH, an Authorization header value); configure.py generates asm/ from it.
+# BASEROM_AUTH, an Authorization header value); configure.py generates asm/ and data/ from it.
 name: Progress
 
 on:

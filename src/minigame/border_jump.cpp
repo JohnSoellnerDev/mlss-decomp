@@ -259,8 +259,6 @@ const s16 gBorderTurnerPatterns2To4[] = {
 #include "data/minigame/border_jump/gBorderTurnerPatterns2To4.inc"
 };
 
-#include "data/minigame/border_jump/gBorderPolePlaceScript_refs.inc"
-
 const s16 gBorderPolePlaceScript[] = {
 #include "data/minigame/border_jump/gBorderPolePlaceScript.inc"
 };
@@ -288,8 +286,6 @@ const s16 gBorderFlagRiseSlowScript[] = {
 const s16 gBorderFlagLowerScript[] = {
 #include "data/minigame/border_jump/gBorderFlagLowerScript.inc"
 };
-
-#include "data/minigame/border_jump/gBorderScoreRiseScript_refs.inc"
 
 const s16 gBorderScoreRiseScript[] = {
 #include "data/minigame/border_jump/gBorderScoreRiseScript.inc"

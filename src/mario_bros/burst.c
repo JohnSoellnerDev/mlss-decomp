@@ -11,6 +11,20 @@
 #define STAR_BRAKE  0x60
 #define STAR_FRAMES 10
 
+/* four speeds in the direction of every star */
+const struct MbVelocity gBurstVelocity[BURST_STARS][4] = {
+#include "data/mario_bros/burst/gBurstVelocity.inc"
+};
+
+const u16 gBurstFlashTiles[3] = {
+#include "data/mario_bros/burst/gBurstFlashTiles.inc"
+};
+
+/* MbEffect.phase */
+MbEffectFn *const gBurstHandlers[2] = {
+#include "data/mario_bros/burst/gBurstHandlers.inc"
+};
+
 /* Two things have touched each other: the burst begins near the left and the upper one of the two points. */
 void mb_burst_spawn(s32 x, s32 y, s32 otherX, s32 otherY)
 {

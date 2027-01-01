@@ -28,6 +28,11 @@
 #define SCENE_BOWSER_2 7
 #define SCENE_BOWSER_3 11
 
+/* MbMain.phase in a battle: enum MbBattlePhase */
+MbFn *const gBattlePhaseTable[] = {
+#include "data/mario_bros/battle_play/gBattlePhaseTable.inc"
+};
+
 /* Sets up the field of the next round: the tiles, the cells of the layout, the coins, the players and the
  * sound. The round starts in the title phase. */
 void mb_battle_load(void)

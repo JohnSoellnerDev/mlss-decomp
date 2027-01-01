@@ -15,6 +15,24 @@
 #define PIPE_UPPER 0
 #define PIPE_LOWER 1
 
+#include "data/mario_bros/pipe/gUpperPipeImages_refs.inc"
+
+/* MbActor.frame */
+const u16 *const gUpperPipeImages[4] = {
+#include "data/mario_bros/pipe/gUpperPipeImages.inc"
+};
+
+#include "data/mario_bros/pipe/gLowerPipeImages_refs.inc"
+
+const u16 *const gLowerPipeImages[4] = {
+#include "data/mario_bros/pipe/gLowerPipeImages.inc"
+};
+
+/* MbActor.state */
+void (*const gPipeStateTable[3])(struct MbActor *pipe) = {
+#include "data/mario_bros/pipe/gPipeStateTable.inc"
+};
+
 /* Draws the upper half of a pipe into the screen map, mirrored when it comes out to the right. */
 void mb_pipe_draw_upper(struct MbActor *pipe)
 {

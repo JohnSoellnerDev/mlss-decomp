@@ -22,6 +22,50 @@
  * The logo and "Press Start"
  * ========================================================================== */
 
+#include "data/mario_bros/title/gTitleMenuSprites_refs.inc"
+
+const struct MbOam *const gTitleMenuSprites[] = {
+#include "data/mario_bros/title/gTitleMenuSprites.inc"
+};
+
+const u16 gTitleCursorDurations[] = {
+#include "data/mario_bros/title/gTitleCursorDurations.inc"
+};
+
+const u16 gTitleLetterTiles[] = {
+#include "data/mario_bros/title/gTitleLetterTiles.inc"
+};
+
+/* nothing uses it */
+const s16 gUnusedTitleLetterY[] = {
+#include "data/mario_bros/title/gUnusedTitleLetterY.inc"
+};
+
+#include "data/mario_bros/title/gTitleSigns_refs.inc"
+
+/* enum MbTitleSign */
+const struct MbOam *const gTitleSigns[] = {
+#include "data/mario_bros/title/gTitleSigns.inc"
+};
+
+const u8 gTitlePaletteOffsets[] = {
+#include "data/mario_bros/title/gTitlePaletteOffsets.inc"
+};
+
+/* x and tile */
+const u16 gPressStartLetters[][2] = {
+#include "data/mario_bros/title/gPressStartLetters.inc"
+};
+
+const u8 gTitleLetterDurations[] = {
+#include "data/mario_bros/title/gTitleLetterDurations.inc"
+};
+
+/* gMb.phase */
+MbTitlePhaseFn *const gTitlePhaseTable[] = {
+#include "data/mario_bros/title/gTitlePhaseTable.inc"
+};
+
 void mb_title_init_letters(void)
 {
     struct MbTitle *title = &gMb.scene->title;

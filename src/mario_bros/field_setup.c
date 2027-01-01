@@ -26,6 +26,11 @@
 #define TILE_FRAME_GAP_LEFT  0x5D1E /* the lower edge ends beside the name */
 #define TILE_FRAME_GAP_RIGHT 0x591E
 
+/* of the coins of every player, as index into the tilemap of BG0 */
+const u16 gMeterPlaces[4] = {
+#include "data/mario_bros/field_setup/gMeterPlaces.inc"
+};
+
 /* The coins that every player has to collect; those of the player on this console are in a frame. */
 void mb_draw_coin_meters(void)
 {

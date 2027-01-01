@@ -22,8 +22,6 @@ enum MbPoints
     POINTS_1UP = 9 /* 3200 points and another life */
 };
 
-extern const u32 gScorePointsTable[10]; /* enum MbPoints */
-
 u16 mb_actor_spawn(u16 kind, s32 x, s32 y);
 void mb_actor_remove(struct MbActor *actor);
 void mb_actors_remove_all(void);

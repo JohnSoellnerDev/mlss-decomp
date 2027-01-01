@@ -18,6 +18,8 @@
 #include "mario_bros/song.h"
 #include "struct/reset_info.h"
 #include "struct/sio_multi_cnt.h"
+#include "mario_bros/battle_play.h"
+#include "mario_bros/link_start.h"
 
 u16 gMbLinkWordOut[LINK_WORD_COUNT];
 u32 gMbLinkResult;
@@ -29,6 +31,32 @@ u32 gMbLinkResult;
 /* ==========================================================================
  * Setting up the program
  * ========================================================================== */
+
+MbFn *const gLinkGameIrqHandlers[14] = {
+#include "data/mario_bros/link_game/gLinkGameIrqHandlers.inc"
+};
+
+/* gMb.stage */
+MbFn *const gLinkClassicStageTable[3] = {
+#include "data/mario_bros/link_game/gLinkClassicStageTable.inc"
+};
+
+/* "E", "R" and "O" */
+const u8 gLinkErrorTilesUpper[3 * 32] = {
+#include "data/mario_bros/link_game/gLinkErrorTilesUpper.inc"
+};
+
+const u8 gLinkErrorTilesLower[3 * 32] = {
+#include "data/mario_bros/link_game/gLinkErrorTilesLower.inc"
+};
+
+const u8 gLinkErrorLetters[5] = {
+#include "data/mario_bros/link_game/gLinkErrorLetters.inc"
+};
+
+MbFn *const gLinkBattleStageTable[3] = {
+#include "data/mario_bros/link_game/gLinkBattleStageTable.inc"
+};
 
 void mb_link_vblank_handler(void)
 {

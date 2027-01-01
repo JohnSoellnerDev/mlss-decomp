@@ -8,6 +8,15 @@
 #define TILE_TIMES       0x175
 #define TILE_PLAYER_ICON 0x7160 /* two tiles for each player */
 
+/* of the score of every player, as offset in the tilemap of BG0 */
+const u16 gPanelPlaces[4] = {
+#include "data/mario_bros/score_panel/gPanelPlaces.inc"
+};
+
+const u16 gDigitTiles[10] = {
+#include "data/mario_bros/score_panel/gDigitTiles.inc"
+};
+
 /* The six digits of number */
 void mb_number_to_tiles(u32 number, u16 *tiles)
 {

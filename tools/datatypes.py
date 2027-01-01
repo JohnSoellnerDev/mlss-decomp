@@ -22,33 +22,35 @@ ADDRESS_TYPES = {"ScriptAddr"}  # numbers that are addresses
 INCLUDE = re.compile(r'#include "data/(.+)/(\w+)\.inc"')  # of a table, or of what it points to (NAME_refs)
 
 
-def included_tables():
+def sources_of(program):
+    """The C and C++ sources of a program. The library files that both use have no tables."""
+    found = (os.path.relpath(os.path.join(folder, f), ROOT) for folder, _, files in os.walk(os.path.join(ROOT, "src")) for f in files)
+    return sorted(f for f in found if f.endswith((".c", ".cpp")) and f.startswith("src/mario_bros/") == (program.name == "mario_bros"))
+
+
+def included_tables(program):
     """The data that the sources define themselves: source -> names of the files they include from data/UNIT/."""
     found = {}
-    for folder, _, files in os.walk(os.path.join(ROOT, "src")):
-        for f in files:
-            path = os.path.join(folder, f)
-            source = os.path.relpath(path, ROOT)
-            with open(path, encoding="utf-8") as file:
-                text = file.read()
-            names = [m[2] for m in INCLUDE.finditer(text)]
-            wrong = [m[0] for m in INCLUDE.finditer(text) if "src/" + m[1] != os.path.splitext(source)[0]]
-            if wrong:
-                sys.exit(f"{source}: {wrong[0]}: a source includes its own data only")
-            if names:
-                found[source] = names
+    for source in sources_of(program):
+        with open(os.path.join(ROOT, source), encoding="utf-8") as file:
+            text = file.read()
+        names = [m[2] for m in INCLUDE.finditer(text)]
+        wrong = [m[0] for m in INCLUDE.finditer(text) if "src/" + m[1] != os.path.splitext(source)[0]]
+        if wrong:
+            sys.exit(f"{source}: {wrong[0]}: a source includes its own data only")
+        if names:
+            found[source] = names
     return found
 
 
-def declared_types(names):
-    """name -> Type of the names that a source under src/ declares as extern or defines with data from data/, and for
+def declared_types(program, names):
+    """name -> Type of the names that a source of the program declares as extern or defines with data from data/, and for
     each such include the words of the source in front of it: (source, name) -> set.
 
     The compiler only writes the types of what a file defines, so each file gets one pointer more per declaration. Only
     the C++ compiler can write them; it takes the files in C, too."""
-    included, words = included_tables(), {}
-    sources = sorted({os.path.relpath(os.path.join(folder, f), ROOT)
-                      for folder, _, files in os.walk(os.path.join(ROOT, "src")) for f in files if f.endswith(".cpp")} | {*included})
+    included, words = included_tables(program), {}
+    sources = [s for s in sources_of(program) if s.endswith(".cpp") or program.name == "mario_bros" or s in included]
     with tempfile.TemporaryDirectory() as tmp:
         paths = {s: os.path.join(tmp, s.replace("/", "_") + ".ii") for s in sources}
         for source, files in included.items():  # data/ is not there yet
