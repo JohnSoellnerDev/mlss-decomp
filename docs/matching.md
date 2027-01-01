@@ -229,3 +229,14 @@ Everything else that was a macro here at first is written out, too. Where many p
   `/* agbcc: -fno-builtin */` (`tools/agbcc.py`). An assignment of a struct becomes `ldmia`/`stmia`.
 - `bl _call_via_rN` is a call through a function pointer, `__divsi3`, `__modsi3` and the like are `/` and `%`, `__muldf3` and friends
   `double` arithmetic, `__muldi3` and `__lshrdi3` `long long`.
+
+## Still open
+
+Two functions match, but surely did not look like this in the source:
+
+- `bro_attack_hit` (`src/battle/damage.cpp`): `tmpl` is used a second time for the address of `victim->stache`, and a
+  `do { … } while (0)` stands around two plain assignments. Without the first the address gets another register, without the second
+  `target` and `tmpl` change places. Member functions, inline functions, other orders and other variables for the address do
+  not do it.
+- `save_slot_write_at_once` (`src/system/save.cpp`): the counts of the two loops, `writeCount`, `verifyCount` and `count`, are
+  set in an odd order, and one is cast to `s16`. The best plainer form still differs in a few instructions.
