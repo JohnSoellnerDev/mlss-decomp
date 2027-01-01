@@ -329,21 +329,41 @@ void sprite_make_tile_map(u8 *out, u8 *set)
             switch (format)
             {
             case 0:
-                tile = ((PartFormat0 *)parts)->tile + ((((PartFormat0 *)parts)->attr2High & 3) << 8);
+            {
+                const PartFormat0 *data = (const PartFormat0 *)parts;
+
+                tile = data->tile + ((data->attr2High & 3) << 8);
                 break;
+            }
             case 1:
-                tile = ((PartFormat1 *)parts)->tile + ((((PartFormat1 *)parts)->flags & 1) << 8);
+            {
+                const PartFormat1 *data = (const PartFormat1 *)parts;
+
+                tile = data->tile + ((data->flags & 1) << 8);
                 break;
+            }
             case 3:
-                tile = ((PartFormat2 *)parts)->tile + ((((PartFormat2 *)parts)->flags & 1) << 8);
+            {
+                const PartFormat2 *data = (const PartFormat2 *)parts;
+
+                tile = data->tile + ((data->flags & 1) << 8);
                 break;
+            }
             case 4:
-                tile = ((PartFormat4 *)parts)->tile & 0x7F;
+            {
+                const PartFormat4 *data = (const PartFormat4 *)parts;
+
+                tile = data->tile & 0x7F;
                 break;
+            }
             case 2:
             case 5:
-                tile = ((PartFormat4 *)parts)->tile;
+            {
+                const PartFormat4 *data = (const PartFormat4 *)parts;
+
+                tile = data->tile;
                 break;
+            }
             }
 
             run = runs;

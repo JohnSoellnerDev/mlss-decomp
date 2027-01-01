@@ -105,8 +105,8 @@ TileCanvas::TileCanvas(u16 layer, u16 charBlock, u16 screenBlock, u16 palette, s
     charBlock = charBlock <= 0 ? 0 : charBlock > 3 ? 3 : charBlock;
     screenBlock = screenBlock <= 0 ? 0 : screenBlock > 31 ? 31 : screenBlock;
     palette = palette <= 0 ? 0 : palette > 15 ? 15 : palette;
-    charBase = (u8 *)VRAM + charBlock * BG_CHAR_SIZE;
-    mapBase = (u16 *)(VRAM + screenBlock * BG_MAP_SIZE);
+    charBase = BG_TILES(charBlock, 0);
+    mapBase = BG_MAP(screenBlock);
     this->palette = BG_PALETTE(palette);
 
     map = mapBase;
@@ -318,8 +318,8 @@ DialogWindow::DialogWindow(u16 layer, u16 charBlock, u16 screenBlock, u16 palett
     charBlock = charBlock <= 0 ? 0 : charBlock > 3 ? 3 : charBlock;
     screenBlock = screenBlock <= 0 ? 0 : screenBlock > 31 ? 31 : screenBlock;
     palette = palette <= 0 ? 0 : palette > 15 ? 15 : palette;
-    charBase = (u8 *)VRAM + charBlock * BG_CHAR_SIZE;
-    mapBase = (u16 *)(VRAM + screenBlock * BG_MAP_SIZE);
+    charBase = BG_TILES(charBlock, 0);
+    mapBase = BG_MAP(screenBlock);
     this->palette = BG_PALETTE(palette);
     src = gTextPalettes;
 
