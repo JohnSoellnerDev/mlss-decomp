@@ -80,7 +80,7 @@ And:
 - `config/symbols.txt` gives every function, table and RAM variable its name and address.
   `python3 tools/rename.py OLD NEW` renames one everywhere (`config/`, `asm/`, `src/`, `include/`).
 - `asm/` is written from `config/symbols.txt`, so edits in it are overwritten. When C and assembly name the same
-  address differently (`gUnk_0300240C` and `gScene+0x200`), give the struct its size
+  address differently (`gSceneFlags` and `gScene+0x200`), give the struct its size
   (`03002200 gScene ram size=…`) and remove the symbol in between, then run `python3 configure.py`.
 - Routines that are copied to RAM lie in blocks and are called as `base + (routine - block)`. The first routine
   and its block have one address and two names: `dup=NAME` in `config/symbols.txt` gives the second one. The end
@@ -92,6 +92,12 @@ And:
   independent of those of the main game, and it shares only a few headers with it (`global.h`, `gba/`, `agb/`, the link port). A
   symbol of kind `number` there is no address but a number that the linker gives (Nintendo's sound driver asks for
   the address of the symbol).
+- The battle for consoles without a cartridge (`config/mario_bros_battle/`) is built from the same files with `BATTLE_PROGRAM` defined.
+  So a change in `src/mario_bros` has to match in both programs. What is different stands behind `#ifdef BATTLE_PROGRAM`, or
+  in a file of the same name in `src/mario_bros_battle`. The program that receives it (`src/mario_bros_boot`) has code of its own.
+- **Pictures** have the name of what they show, as the source calls it. The tiles of the sprite `FX_SPRITE_…` or `SPRITE_…` are
+  `g…Tiles`, its animations `g…Anims`, its colours `g…Palette`. If a place has several, the number of the map, song or enemy follows.
+  What nothing uses begins with `gUnused`.
 
 ## Variables and tables
 
@@ -113,7 +119,7 @@ BattleEntry gBattles[] = {
 - The rows look the way the type of the table says: numbers, strings, names of enum constants, of functions and of other tables. So a
   wrong field in the structure shows at once. After you changed a structure or added a table, run `python3 configure.py`.
 - `NAME_refs.inc` is there if the table points to something: it declares that, or defines it if it lies in front of the table and
-  nothing else names it. Such a small table gets its name from the big one (`gBattles_2_script`). Leave the line out at first:
+  nothing else names it. Such a small table gets its name from the big one (`gMapTileAnims_8_2_frames`). Leave the line out at first:
   the tool says when it is missing.
 - A few values that say how the code works, such as the start of an effect or the order of some menu entries, stand in the source itself.
 - Where a table begins and ends, `config/symbols.txt` says (`size=`), and `config/units.txt` has the range of a file's tables and
@@ -132,7 +138,6 @@ said by `as=` in `config/symbols.txt`:
 | `script.field`, `script.battle`, `script.menu` | Scripts, one command per line, with names for what they jump to and use |
 | `offsets` | A table of the distances to other data |
 | `song.m4a` | A song of *Mario Bros.*: its tracks, and the header behind them |
-| `program` | A program for other consoles that *Mario Bros.* sends over the link cable |
 | `room.objs`, `room.zones`, `room.blocks` | What is in a room |
 | `u16`, `x8[7]`, `en:ptr,fr:ptr` | Rows of plain values (`x` in hexadecimal), or of a structure that no source declares |
 

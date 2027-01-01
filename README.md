@@ -26,9 +26,9 @@ at the end of the ROM (08F50000 to 08FDF73C) and has its own start code, heap, s
 started like a cartridge of its own and is also what the console sends to others over the link cable. The build
 links it first and puts it into the ROM of the main game.
 
-One thing is left: *Mario Bros.* also has a loader and its battle as small programs that run without the cartridge. They are
-still binary files (`data/mario_bros/link_programs/`). More than half of the battle's code is also in *Mario Bros.* itself, so it
-was probably built from the same source.
+*Mario Bros.* in turn holds two small programs for consoles without a cartridge. One is sent first and receives the other, the
+battle, while Mario runs across its screen. The battle is built from the source of *Mario Bros.* a second time, with
+`BATTLE_PROGRAM` defined. Both are linked first and put into *Mario Bros.*.
 
 This repository contains **nothing of the game**: no ROM, no graphics, music or text, and none of
 its code. The original assembly that the source is compared against, and the values of the tables, are generated from your own
@@ -74,10 +74,12 @@ OK), `tools/bin/ninja report` writes the progress report `build/report.json`,
 | `src/sound/` | The sound driver |
 | `src/agb/`, `src/libc/`, `src/libgcc/` | Libraries: BIOS calls, newlib, the compiler's helpers |
 | `src/mario_bros/` | The second program: the classic game, the battle for up to four players, the link cable, Nintendo's sound driver (`m4a.c`) and multiboot library |
+| `src/mario_bros_battle/` | The battle for consoles without a cartridge: only the files that differ from those in `src/mario_bros/` |
+| `src/mario_bros_boot/` | The program that such a console gets first: it receives the battle |
 | `include/` | One header per source file at the same path; `include/struct/` has the structs that many of them share, `include/gba/` the hardware. |
 | `config/units.txt` | The source files in ROM order with the address ranges of their code, their data and their variables. |
 | `config/symbols.txt` | Names of functions, data and RAM variables with their addresses, and what the data in `data/` is. |
-| `config/mario_bros/` | The same two files for *Mario Bros.*, whose variables lie at the same addresses in RAM. |
+| `config/mario_bros/`, `config/mario_bros_battle/`, `config/mario_bros_boot/` | The same two files for *Mario Bros.* and its two small programs, whose variables lie at the same addresses in RAM. |
 | `configure.py` | Writes `build.ninja`, the linker script and `objdiff.json`, and `asm/` and `data/` when `config/` changed. |
 | `asm/UNIT/FUNC.s` | The original assembly of every function: what the source is compared against. Generated from `baserom.gba` by `configure.py` and not part of the repository. |
 | `data/` | The data of the game: `data/UNIT/TABLE.inc` has the rows of a table that `src/UNIT.cpp` defines, the other files are scripts, texts, graphics, maps and sounds. Generated like `asm/` and not part of the repository. |

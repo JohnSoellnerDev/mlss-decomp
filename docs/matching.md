@@ -2,9 +2,9 @@
 
 The game was written in C++ and compiled with GCC 2.95 for Thumb (`agbcp`, the C++ compiler that belongs to agbcc):
 `-O3 -funroll-loops -mthumb-interwork -fno-rtti -fno-exceptions`. *Mario Bros.* and the sound driver are C, compiled
-with agbcc and `-O2`. The source here has to come out as exactly the original instructions. This page lists what we
-learned about the compiler: read it when a change you made should do the same thing but `tools/asmdiff.py` shows a
-difference.
+with agbcc and `-O2`; the small program that receives its battle was not optimised at all (`-O0`). The source here has
+to come out as exactly the original instructions. This page lists what we learned about the compiler: read it when a
+change you made should do the same thing but `tools/asmdiff.py` shows a difference.
 
 **The most natural form is the right one.** Nearly every trick that this code once needed (macros, helper
 functions, copies in local variables, `do { } while (0)`) made up for something else that was wrong: a type, a
