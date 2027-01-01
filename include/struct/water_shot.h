@@ -61,7 +61,7 @@ public:
 
     WaterShot(u32 slot);
     void create_sprite();
-    void start(u32 kind, FieldObj *bro, s32 frame);
+    void start(u32 kind, Bro *bro, s32 frame);
     void step(FieldObj **list, u32 count);
     void update_priority();
     RoomZone *find_zone(RoomZoneTable *table);

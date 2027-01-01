@@ -262,27 +262,30 @@ void RoomTriggerTask::run()
                         break;
 
                     case FIELD_OBJ_BLOCK:
-                        if (!((Block *)touched)->hittable || ((Block *)touched)->bumpStep != -1)
+                    {
+                        Block *block = (Block *)touched;
+
+                        if (!block->hittable || block->bumpStep != -1)
                             break;
                         if (!bro->meetsBlocks)
                             break;
 
                         if (bro->objContact & OBJ_ABOVE)
-                            ((Block *)touched)->start_bump();
-                        if (((Block *)touched)->fromMap)
+                            block->start_bump();
+                        if (block->fromMap)
                         {
-                            if (((Block *)touched)->hitsLeft <= 0)
+                            if (block->hitsLeft <= 0)
                                 break;
                             if ((bro->objContact & OBJ_ABOVE) == 0)
                                 break;
 
                             if (touched->visible)
                             {
-                                bool given = ((Block *)touched)->roll_drop(bro->index);
+                                bool given = block->roll_drop(bro->index);
 
-                                room->show_popup_above(touched, ((Block *)touched)->drop, given, 0, true);
-                                room->build_item_message(0, ((Block *)touched)->drop,
-                                                         ((Block *)touched)->dropCount,
+                                room->show_popup_above(touched, block->drop, given, 0, true);
+                                room->build_item_message(0, block->drop,
+                                                         block->dropCount,
                                                          touched->sprite->y < 64);
                             }
                             else
@@ -296,6 +299,8 @@ void RoomTriggerTask::run()
                             room->start_obj_script(bro, touched);
                         }
                         break;
+
+                    }
 
                     case FIELD_OBJ_ENEMY:
                         if (room->phase != ROOM_PLAY)
@@ -418,8 +423,8 @@ void RoomSpriteTask::run()
     u32 nodesBefore;
     FieldObj *target;
     OamNode *node;
-    FieldObj *front;
-    FieldObj *back;
+    Bro *front;
+    Bro *back;
     u32 rowStart;
     Bro *hammerBro;
     s32 i;
@@ -467,9 +472,9 @@ void RoomSpriteTask::run()
 
     if (front->spriteKind == BRO_SPRITE_MARIO_HAMMER || front->spriteKind == BRO_SPRITE_MINI_MARIO_HAMMER ||
         front->spriteKind == BRO_SPRITE_LUIGI_HAMMER)
-        hammerBro = (Bro *)front;
+        hammerBro = front;
     else if (back->spriteKind == BRO_SPRITE_MARIO_HAMMER || back->spriteKind == BRO_SPRITE_LUIGI_HAMMER)
-        hammerBro = (Bro *)back;
+        hammerBro = back;
 
     if (hammerBro &&
         ((hammerBro->action >= BRO_HAMMER_HIT_HIGH && hammerBro->action <= BRO_HAMMER_HIT_LOW) ||

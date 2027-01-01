@@ -3831,7 +3831,7 @@ void WaterShot::create_sprite()
 }
 
 /* Starts a shot of the given kind from the bro src, in the direction the bro faces. */
-void WaterShot::start(u32 kind, FieldObj *bro, s32 frame)
+void WaterShot::start(u32 kind, Bro *bro, s32 frame)
 {
     Sprite *sprite;
     const u8 *shape;
@@ -3894,7 +3894,7 @@ void WaterShot::start(u32 kind, FieldObj *bro, s32 frame)
     travelled = 0;
     objSides = 0;
     tileSides = 0;
-    owner = (Bro *)bro;
+    owner = bro;
 }
 
 /* One frame of a shot. Animation n + 5 is the splash of animation n; when it has ended the shot is no longer

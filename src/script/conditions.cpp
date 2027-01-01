@@ -447,15 +447,15 @@ bool obj_sees(s16 *reach, FieldObj *self, FieldObj *other, s16 above, s16 below)
 /* The bro who leads, or the other one when he can't meet enemies now; returns 0 when neither can. */
 bool Room::find_able_bro(u8 *chosen)
 {
-    Bro *bro = (Bro *)*(entries + leader);
+    Bro *bro = *(bros + leader);
 
     if (!(bro->active & bro->meetsEnemies & bro->solidToObjs))
     {
-        FieldObj **other = entries;
+        Bro **other = bros;
 
         if (leader == LEADER_MARIO)
             other++;
-        bro = (Bro *)*other;
+        bro = *other;
         if (!(bro->active & bro->meetsEnemies))
             return false;
         *chosen = leader == LEADER_MARIO;
