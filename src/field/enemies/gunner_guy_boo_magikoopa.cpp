@@ -173,7 +173,7 @@ static void gunner_guy_watch(Room *room, Enemy *enemy, EnemySteps *steps)
 
     if (room->find_able_bro(&broIndex))
     {
-        Bro *bro = (Bro *)*(room->entries + broIndex);
+        Bro *bro = *(room->bros + broIndex);
 
         if (gunner_guy_bro_beside(enemy, bro))
         {
@@ -183,7 +183,7 @@ static void gunner_guy_watch(Room *room, Enemy *enemy, EnemySteps *steps)
 
         u8 other = !broIndex;
         broIndex = other;
-        bro = (Bro *)*(room->entries + broIndex);
+        bro = *(room->bros + broIndex);
         if (bro->active & bro->meetsEnemies && gunner_guy_bro_beside(enemy, bro))
         {
             steps->now = gunner_guy_start_follow;
@@ -299,7 +299,7 @@ static void gunner_guy_follow_bro(Room *room, Enemy *enemy, EnemySteps *steps)
         return;
     }
 
-    bro = (Bro *)*(room->entries + broIndex);
+    bro = *(room->bros + broIndex);
 
     switch (ai->hopHeight)
     {
@@ -310,7 +310,7 @@ static void gunner_guy_follow_bro(Room *room, Enemy *enemy, EnemySteps *steps)
         if (!gunner_guy_bro_beside(enemy, bro))
         {
             broIndex = !broIndex;
-            bro = (Bro *)*(room->entries + broIndex);
+            bro = *(room->bros + broIndex);
             if (!(bro->active & bro->meetsEnemies))
             {
                 steps->now = gunner_guy_watch;
@@ -330,7 +330,7 @@ static void gunner_guy_follow_bro(Room *room, Enemy *enemy, EnemySteps *steps)
         if (!gunner_guy_bro_beside(enemy, bro))
         {
             broIndex = !broIndex;
-            bro = (Bro *)*(room->entries + broIndex);
+            bro = *(room->bros + broIndex);
             if (!(bro->active & bro->meetsEnemies))
             {
                 steps->now = gunner_guy_watch;

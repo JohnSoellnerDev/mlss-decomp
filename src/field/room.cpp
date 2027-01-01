@@ -406,8 +406,8 @@ void Room::run()
             SaveBro *bro = &saved->bros[leader];
             SaveBro *partner;
 
-            front = (Bro *)entries[leader];
-            back = (Bro *)entries[leader ^ 1];
+            front = bros[leader];
+            back = bros[leader ^ 1];
             front->defaultRecord = bro->dir;
             front->posX = bro->x * ONE_PIXEL;
             front->posY = bro->y * ONE_PIXEL;
@@ -655,8 +655,8 @@ void Room::run()
 
         oamTask = new (0, "FMDR", 0) RoomSpriteTask(8, "FMDR");
         entryTask = new (0, "FMPR", 0) RoomTriggerTask(5, "FMPR");
-        front = (Bro *)entries[leader];
-        back = (Bro *)entries[leader ^ 1];
+        front = bros[leader];
+        back = bros[leader ^ 1];
         front->partner = back;
         back->partner = front;
 
@@ -702,8 +702,8 @@ void Room::run()
         {
             if (newRoom)
             {
-                marioButton = *((Bro *)entries[0])->button;
-                luigiButton = *((Bro *)entries[1])->button;
+                marioButton = *bros[0]->button;
+                luigiButton = *bros[1]->button;
             }
 
             switch (pairMove)
@@ -764,8 +764,8 @@ void Room::run()
 
             if (newRoom)
             {
-                *((Bro *)entries[0])->button = marioButton;
-                *((Bro *)entries[1])->button = luigiButton;
+                *bros[0]->button = marioButton;
+                *bros[1]->button = luigiButton;
             }
         }
         else if (resetsAction)
@@ -1149,8 +1149,8 @@ void Room::update()
         gFieldScript->vars[FIELD_VAR_LEAD_HERO - 16] = leader;
         gFieldScript->vars[FIELD_VAR_CAMERA_TARGET - 16] = cameraTarget;
 
-        front = (Bro *)entries[leader];
-        back = (Bro *)entries[leader ^ 1];
+        front = bros[leader];
+        back = bros[leader ^ 1];
         front->leads = 1;
         back->leads = 0;
         front->button->key = A_BUTTON;
@@ -1265,7 +1265,7 @@ void Room::update()
             leader ^= 1;
             gFieldScript->vars[FIELD_VAR_LEAD_HERO - 16] = leader;
 
-            back = (Bro *)entries[leader ^ 1];
+            back = bros[leader ^ 1];
             u16 leftRoom = leftBroRoom;
             u8 dir = leftBroDir;
             s32 x = leftBroX;
@@ -2405,7 +2405,7 @@ void Room::build_entries(u32 def)
         entries[index]->index = index;
     }
 
-    ((Bro *)entries[leader])->leads = 1;
+    bros[leader]->leads = 1;
     firstWalker = charStart;
     if (firstWalker == 0)
     {

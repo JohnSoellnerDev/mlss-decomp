@@ -3024,7 +3024,7 @@ s8 ScriptTask::cmd_set_object_or_room_flag(void *unused, s32 *args)
     s32 kind;
 
     index = *args++;
-    obj = (Bro *)room->entries[index];
+    obj = room->bros[index];
     kind = *args++;
 
     switch (kind)

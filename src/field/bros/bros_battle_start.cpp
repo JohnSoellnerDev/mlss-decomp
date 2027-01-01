@@ -138,7 +138,7 @@ void Room::start_battle_transition(u32 unused, u8 toBattle)
         script->pause();
         if (battleStart != BATTLE_START_TOUCH)
         {
-            Bro *bro = (Bro *)entries[battleBro];
+            Bro *bro = bros[battleBro];
             Enemy *enemy = (Enemy *)entries[battleEntry];
 
             if (battleBody)
@@ -223,7 +223,7 @@ void Room::step_battle_transition()
         battleScrolling = is_scrolling();
     }
 
-    bro = (Bro *)entries[battleBro];
+    bro = bros[battleBro];
 
     if (gfxState == TRANSITION_HIT)
     {
@@ -309,19 +309,19 @@ void Room::step_battle_transition()
             case ACTIONS_UNDERGROUND:
                 if (front->joined)
                 {
-                    bro_drop_technique((Bro *)entries[1]);
+                    bro_drop_technique(bros[1]);
                     break;
                 }
 
                 if (together || bro->index == 1)
-                    bro_dig_out_for_battle((Bro *)entries[1]);
+                    bro_dig_out_for_battle(bros[1]);
                 else
                     gfxState = TRANSITION_STAR;
                 break;
 
             case ACTIONS_BARREL:
                 if (together)
-                    bro_break_barrel_for_battle((Bro *)entries[1]);
+                    bro_break_barrel_for_battle(bros[1]);
                 else
                     gfxState = TRANSITION_STAR;
                 break;
@@ -332,11 +332,11 @@ void Room::step_battle_transition()
 
             case ACTIONS_MINI:
                 if (back->action > BRO_MINI_HAND_BACK)
-                    bro_regrow_for_battle((Bro *)entries[0]);
+                    bro_regrow_for_battle(bros[0]);
                 else if (front->joined)
-                    bro_drop_technique((Bro *)entries[0]);
+                    bro_drop_technique(bros[0]);
                 else if (together || bro->index == 0)
-                    bro_regrow_for_battle((Bro *)entries[0]);
+                    bro_regrow_for_battle(bros[0]);
                 else
                     gfxState = TRANSITION_STAR;
                 break;

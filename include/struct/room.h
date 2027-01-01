@@ -257,7 +257,11 @@ public:
     RoomGfx *gfx;
     RoomBackup *backup;
     u16 *palettes;                /* copy of the 16 BG and the 16 OBJ palettes */
-    FieldObj *entries[32];        /* the room's field objects (bros, items, enemies, entities) */
+    union
+    {
+        FieldObj *entries[32]; /* the room's field objects (bros, items, enemies, entities) */
+        Bro *bros[2];          /* the first two of them */
+    };
     WaterShot *shots[ROOM_SHOTS]; /* the water the bros spit out */
     u16 *spriteList;
     u16 *paletteList;

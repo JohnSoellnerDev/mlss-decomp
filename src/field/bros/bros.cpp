@@ -1527,7 +1527,7 @@ void Room::slide_buttons()
  * and high jump are one shorter. */
 void Room::bro_select_button(u32 idx, s32 count)
 {
-    Bro *bro = (Bro *)entries[idx];
+    Bro *bro = bros[idx];
     BroButtonState *button = bro->button;
     const u8 *iconTiles;
     u32 icon;
@@ -2801,8 +2801,8 @@ void Room::bros_switch_leader()
     gFieldScript->vars[FIELD_VAR_LEAD_HERO - 16] = leader;
     gFieldScript->vars[FIELD_VAR_CAMERA_TARGET - 16] = cameraTarget;
 
-    front = (Bro *)entries[leader];
-    back = (Bro *)entries[leader ^ 1];
+    front = bros[leader];
+    back = bros[leader ^ 1];
 
     front->button->key = A_BUTTON;
     front->button->switchKey = R_BUTTON;
@@ -2927,11 +2927,11 @@ bool Room::bro_check_exit(Bro *bro, bool engage, bool grounded, bool useDir)
 /* What the button of the bro shows, for the scripts. */
 u8 Room::bro_button_value(u32 broIndex)
 {
-    BroButtonState *button = ((Bro *)entries[broIndex])->button;
-    u32 list = !((Bro *)entries[broIndex])->leads;
+    BroButtonState *button = bros[broIndex]->button;
+    u32 list = !bros[broIndex]->leads;
     u8 value = button->listPos[list];
 
-    if (((Bro *)entries[broIndex])->leads || !together || button->actionSet == ACTIONS_BARREL_RIDE)
+    if (bros[broIndex]->leads || !together || button->actionSet == ACTIONS_BARREL_RIDE)
         value = gButtonScriptValues[value];
     return value;
 }
@@ -3469,18 +3469,18 @@ void Room::bros_end_pair_move(u32 miniOnly, u32 unstick)
                entries[1]->action <= BRO_BURIED_JUMP_OFF_DOWN) ||
               (entries[1]->action >= BRO_BURY_SWING && entries[1]->action <= BRO_BURY_BACK)))
         {
-            bro_dig_out((Bro *)entries[1]);
+            bro_dig_out(bros[1]);
         }
 
         if (entries[0]->active)
         {
             if (entries[0]->action >= BRO_HAMMER_SWING && entries[0]->action <= BRO_HAMMER_HIT_LOW)
             {
-                ((Bro *)entries[0])->end_hammer();
+                bros[0]->end_hammer();
             }
             else if (entries[0]->action >= BRO_HAND_CHARGE && entries[0]->action <= BRO_HAND_FLAME)
             {
-                ((Bro *)entries[0])->end_hand();
+                bros[0]->end_hand();
             }
         }
         break;
@@ -3491,7 +3491,7 @@ void Room::bros_end_pair_move(u32 miniOnly, u32 unstick)
             if (front->button->actionSet == ACTIONS_BARREL_RIDE)
                 bros_start_barrel_dismount();
             else
-                bro_break_barrel((Bro *)entries[1]);
+                bro_break_barrel(bros[1]);
         }
         break;
 

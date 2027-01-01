@@ -537,7 +537,7 @@ void RoomSpriteTask::run()
 static u16 *room_draw_button(Task *task, u16 *oam, s32 broIndex, u32 small)
 {
     Room *room = (Room *)task->parent;
-    Bro *bro = (Bro *)room->entries[broIndex];
+    Bro *bro = room->bros[broIndex];
     s32 second = !bro->leads;
     u32 x;
     u32 y;
