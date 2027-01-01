@@ -141,9 +141,9 @@ s16 gCreditsFlight2[][2] = {
 #include "data/menu/credits/gCreditsFlight2.inc"
 };
 
-/* nothing uses it */
-u8 gUnk_083C33D8[] = {
-#include "data/menu/credits/gUnk_083C33D8.inc"
+/* nothing uses them */
+s16 gUnusedCreditsPoints[][2] = {
+#include "data/menu/credits/gUnusedCreditsPoints.inc"
 };
 
 u16 gCreditsBgSetups[] = {

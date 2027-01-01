@@ -212,7 +212,7 @@ void FileSelect::run()
 
     /* the maps of the frame and of the slots are unpacked, one after the other */
     case FILE_SELECT_LOAD_MAPS:
-        packed = menu_gfx_get(MENU_GFX_SAVE_FRAME_MAP, NULL);
+        packed = menu_gfx_get(MENU_GFX_FILE_SELECT_MAP, NULL);
         frameMap = vramEnd;
         gMemFill(0, BG_VRAM + vramEnd, BG_MAP_SIZE);
         bgSize = unpack_to(packed, BG_VRAM + vramEnd, 0);

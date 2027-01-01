@@ -580,8 +580,8 @@ GradientTask::GradientTask(u8 prio, const char *tag, u16 mapId) : Task(prio, tag
         /* on the Game Boy Player the palettes for it are used */
         if (gSys.gbPlayer == 1)
         {
-            palettes = gMapPalettesGbp;
-            offsets = gMapPalettesGbp;
+            palettes = gMapPalettesBright;
+            offsets = gMapPalettesBright;
         }
         else
         {

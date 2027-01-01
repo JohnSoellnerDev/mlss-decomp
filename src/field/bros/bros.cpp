@@ -138,11 +138,6 @@ s8 gGrowHeights[] = {
 #include "data/field/bros/bros/gGrowHeights.inc"
 };
 
-/* nothing uses it */
-u8 gUnk_083A0EAD[] = {
-#include "data/field/bros/bros/gUnk_083A0EAD.inc"
-};
-
 #define DASH_SPEED (4 * ONE_PIXEL)
 
 /* How the dash goes on after a frame */
@@ -171,6 +166,11 @@ struct SquashSize
     s8 width, height;
 } __attribute__((packed));
 
+/* nothing uses them */
+SquashSize gUnusedSquashSizes[] = {
+#include "data/field/bros/bros/gUnusedSquashSizes.inc"
+};
+
 SquashSize gSquashLuigiSizes[] = {
 #include "data/field/bros/bros/gSquashLuigiSizes.inc"
 };
@@ -189,9 +189,9 @@ u8 gDpadHeadingTable[] = {
 #include "data/field/bros/bros/gDpadHeadingTable.inc"
 };
 
-/* nothing uses it */
-u8 gUnk_083A1160[] = {
-#include "data/field/bros/bros/gUnk_083A1160.inc"
+/* The same where only up and down lead on; nothing uses it */
+u8 gUnusedDpadHeadings[] = {
+#include "data/field/bros/bros/gUnusedDpadHeadings.inc"
 };
 
 u8 gButtonBlockMasks[] = {

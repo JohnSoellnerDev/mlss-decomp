@@ -91,7 +91,7 @@ extern const u32 gMapLayouts[];
 extern const u32 gMapTilesets[];
 extern UnpackJob gTileUnpackJob;
 extern const u32 gMapPalettes[];
-extern const u32 gMapPalettesGbp[];
+extern const u32 gMapPalettesBright[];
 extern const u32 gMapAnimTiles[];
 
 #define NO_TILE_PART 0xFF

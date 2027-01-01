@@ -43,7 +43,7 @@
 struct NodeEffectScript
 {
     u16 kind;     /* bits 0-5: which routines (gParticleInitFns/gParticleStepFns), bits 6-7: projection */
-    s16 picture;  /* gPictureOffsets entry of its tiles; its palette follows */
+    s16 picture;  /* gEffectPictureIds entry of its tiles; its palette follows */
     u16 count;    /* points to spawn */
     s16 duration; /* frames to run, 0: until the points are gone */
     s16 params[1];
@@ -1072,9 +1072,9 @@ static void fx_particles_start(EffectTask *task)
 {
     NodeEffectScript *script = (NodeEffectScript *)task->script;
 
-    queue_tile_upload(2, ARCHIVE_ENTRY(gPictureArchiveData, gPictureOffsets[script->picture]), OBJ_TILES(832),
+    queue_tile_upload(2, ARCHIVE_ENTRY(gEffectPictures, gEffectPictureIds[script->picture]), OBJ_TILES(832),
                       8 * TILE_SIZE_4BPP, NULL, 0);
-    MEM_COPY(ARCHIVE_ENTRY(gPictureArchiveData, gPictureOffsets[script->picture + 1 + (gSys.gbPlayer != 0)]),
+    MEM_COPY(ARCHIVE_ENTRY(gEffectPictures, gEffectPictureIds[script->picture + 1 + (gSys.gbPlayer != 0)]),
              OBJ_PALETTE(15), PALETTE_SIZE);
     gSys.objPalDirty |= 1 << 15;
 
@@ -1736,14 +1736,14 @@ static void fx_move_map_step(EffectTask *task)
 static void fx_picture_show(u32 index)
 {
     gWorld->shownPicture = index;
-    queue_tile_upload(2, ARCHIVE_ENTRY(gPictureArchiveData, gPictureOffsets[index]), BG_TILES(1, 0), -1, NULL,
+    queue_tile_upload(2, ARCHIVE_ENTRY(gEffectPictures, gEffectPictureIds[index]), BG_TILES(1, 0), -1, NULL,
                       0);
 
-    u32 *end = (u32 *)gPictureArchiveData + gPictureOffsets[index + 3];
-    u32 *start = (u32 *)gPictureArchiveData + gPictureOffsets[index + 2];
+    u32 *end = (u32 *)gEffectPictures + gEffectPictureIds[index + 3];
+    u32 *start = (u32 *)gEffectPictures + gEffectPictureIds[index + 2];
     s32 palSize = *end - *start;
     MEM_COPY(BG_PALETTE(8), gWorkBuf->savedPalettes[24], palSize);
-    MEM_COPY(ARCHIVE_ENTRY(gPictureArchiveData, gPictureOffsets[index + 2 + (gSys.gbPlayer != 0)]),
+    MEM_COPY(ARCHIVE_ENTRY(gEffectPictures, gEffectPictureIds[index + 2 + (gSys.gbPlayer != 0)]),
              BG_PALETTE(8), palSize);
 
     /* one dirty bit per 32-byte palette bank, from bank 8 up */
@@ -1755,8 +1755,8 @@ static void fx_picture_show(u32 index)
 static void fx_picture_remove(void)
 {
     u32 picture = gWorld->shownPicture;
-    u32 *end = (u32 *)gPictureArchiveData + gPictureOffsets[picture + 3];
-    u32 *start = (u32 *)gPictureArchiveData + gPictureOffsets[picture + 2];
+    u32 *end = (u32 *)gEffectPictures + gEffectPictureIds[picture + 3];
+    u32 *start = (u32 *)gEffectPictures + gEffectPictureIds[picture + 2];
     s32 palSize = *end - *start;
     u16 *bgPal = BG_PALETTE(8);
     MEM_COPY(gWorkBuf->savedPalettes[24], bgPal, palSize);
@@ -1990,7 +1990,7 @@ static void fx_move_map_start(EffectTask *task)
 static void fx_picture_load_map(TaskNode *task)
 {
     u32 picture = gWorld->shownPicture;
-    u32 *src = (u32 *)ARCHIVE_ENTRY(gPictureArchiveData, gPictureOffsets[picture + 1]);
+    u32 *src = (u32 *)ARCHIVE_ENTRY(gEffectPictures, gEffectPictureIds[picture + 1]);
     u32 *map = BG_MAP(30);
 
     for (s32 i = 0; i < BG_MAP_SIZE / 4; i++)

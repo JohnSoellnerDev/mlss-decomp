@@ -423,24 +423,31 @@ void hammer_sprites_set_colour(void)
             hero = gWorld->slots[SLOT_LUIGI];
             if (hero->status & STATUS_POISON)
             {
-                MEM_COPY(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[25 + (gSys.gbPlayer != 0)]), pal,
-                         PALETTE_SIZE);
+                MEM_COPY(
+                    ARCHIVE_ENTRY(gBattlePictures,
+                                  gBattlePictureIds[PICTURE_LUIGI_POISON_PALETTE + (gSys.gbPlayer != 0)]),
+                    pal, PALETTE_SIZE);
             }
             else if (hero->status & STATUS_POISON_SHORT)
             {
-                MEM_COPY(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[23 + (gSys.gbPlayer != 0)]), pal,
-                         PALETTE_SIZE);
+                MEM_COPY(ARCHIVE_ENTRY(
+                             gBattlePictures,
+                             gBattlePictureIds[PICTURE_LUIGI_POISON_SHORT_PALETTE + (gSys.gbPlayer != 0)]),
+                         pal, PALETTE_SIZE);
             }
         }
         else if (hero->status & STATUS_POISON)
         {
-            MEM_COPY(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[21 + (gSys.gbPlayer != 0)]), pal,
-                     PALETTE_SIZE);
+            MEM_COPY(ARCHIVE_ENTRY(gBattlePictures,
+                                   gBattlePictureIds[PICTURE_MARIO_POISON_PALETTE + (gSys.gbPlayer != 0)]),
+                     pal, PALETTE_SIZE);
         }
         else if (hero->status & STATUS_POISON_SHORT)
         {
-            MEM_COPY(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[19 + (gSys.gbPlayer != 0)]), pal,
-                     PALETTE_SIZE);
+            MEM_COPY(
+                ARCHIVE_ENTRY(gBattlePictures,
+                              gBattlePictureIds[PICTURE_MARIO_POISON_SHORT_PALETTE + (gSys.gbPlayer != 0)]),
+                pal, PALETTE_SIZE);
         }
 
         if (gSys.gbPlayer == 0)
@@ -2171,8 +2178,8 @@ TaskNode *heal_popup_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
 {
     TaskNode *task;
 
-    MEM_COPY(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[13 + (gSys.gbPlayer != 0)]), OBJ_PALETTE(14),
-             PALETTE_SIZE);
+    MEM_COPY(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_HEAL_PALETTE + (gSys.gbPlayer != 0)]),
+             OBJ_PALETTE(14), PALETTE_SIZE);
     gSys.objPalDirty |= 1 << 14;
     task = task_list_add(&gWorld->drawTasks, heal_popup_wait);
     SpriteNode *node = sprite_node_alloc_empty();
@@ -2513,7 +2520,8 @@ void actor_show_number(Actor *obj, s32 value, s32 kind, s32 x, s32 y, s32 z)
             number_popup(value, x, y, z, 0, POPUP_PAL_SPECIAL, &obj->popupShown);
 
         /* palette 14 gets the colours of the special number's picture */
-        MEM_COPY(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[17 + (gSys.gbPlayer != 0)]),
+        MEM_COPY(ARCHIVE_ENTRY(gBattlePictures,
+                               gBattlePictureIds[PICTURE_SPECIAL_NUMBER_PALETTE + (gSys.gbPlayer != 0)]),
                  OBJ_PALETTE(14), PALETTE_SIZE);
         gSys.objPalDirty |= 1 << 14;
         break;
@@ -2565,7 +2573,8 @@ void actor_show_hit(Actor *obj)
             else
                 number_popup(popupValue, posX, posY, posZ, 0, POPUP_PAL_SPECIAL, &obj->popupShown);
 
-            MEM_COPY(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[17 + (gSys.gbPlayer != 0)]),
+            MEM_COPY(ARCHIVE_ENTRY(gBattlePictures,
+                                   gBattlePictureIds[PICTURE_SPECIAL_NUMBER_PALETTE + (gSys.gbPlayer != 0)]),
                      OBJ_PALETTE(14), PALETTE_SIZE);
             gSys.objPalDirty |= 1 << 14;
             break;

@@ -350,7 +350,7 @@ static void wiggler_stamp_end(Actor *self)
         actor_end_attack(self);
 }
 
-/* Loads picture gPictureOffsets[picture] (the next one when gSys.gbPlayer is set) as a 16-colour palette
+/* Loads picture gEffectPictureIds[picture] (the next one when gSys.gbPlayer is set) as a 16-colour palette
  * into OBJ palette (first palette of entry `entry`'s part) + entry, and marks that palette dirty
  * in gSys.objPalDirty. */
 void load_obj_palette_picture(s32 entry, s32 picture)
@@ -363,7 +363,7 @@ void load_obj_palette_picture(s32 entry, s32 picture)
         palette++;
 
     palette += entry;
-    MEM_COPY(ARCHIVE_ENTRY(gPictureArchiveData, gPictureOffsets[picture + (gSys.gbPlayer != 0)]),
+    MEM_COPY(ARCHIVE_ENTRY(gEffectPictures, gEffectPictureIds[picture + (gSys.gbPlayer != 0)]),
              OBJ_PALETTE(palette), PALETTE_SIZE);
     gSys.objPalDirty |= 1 << palette;
 }

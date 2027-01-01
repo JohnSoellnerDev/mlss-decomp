@@ -29,7 +29,7 @@
 #define BATTLE_BG_SPEED_DOUBLE  0x30
 #define BATTLE_BG_DRIFTS        0x80
 
-extern const u32 gBattleBgPalettesGbp[];
+extern const u32 gBattleBgPalettesBright[];
 extern const u32 gBattleBgPalettes[];
 
 const u16 gBattleBgPriorities[] = {
@@ -231,8 +231,8 @@ void BattleBackground::draw()
 
     if (gSys.gbPlayer == 1)
     {
-        palettes = gBattleBgPalettesGbp;
-        offsets = gBattleBgPalettesGbp;
+        palettes = gBattleBgPalettesBright;
+        offsets = gBattleBgPalettesBright;
     }
     else
     {

@@ -584,7 +584,14 @@ void PauseMenu::run()
         s32 i;
 
         /* the first three maps are the backgrounds, the others are the pages */
-        u8 ids[16] = { 21, 22, 23, 24, 25, 26, 33, 34, 35, 36, 27, 28, 29, 30, 31, 32 };
+        u8 ids[16] = { MENU_GFX_SUITCASE_MAP,       MENU_GFX_PASSPORTS_MAP,
+                       MENU_GFX_EMPTY_MAP,          MENU_GFX_ITEMS_MARIO_MAP,
+                       MENU_GFX_ITEMS_LUIGI_MAP,    MENU_GFX_ITEMS_LIST_MAP,
+                       MENU_GFX_STATUS_MARIO_MAP,   MENU_GFX_STATUS_MARIO_STATS_MAP,
+                       MENU_GFX_STATUS_LUIGI_MAP,   MENU_GFX_STATUS_LUIGI_STATS_MAP,
+                       MENU_GFX_GEAR_MARIO_MAP,     MENU_GFX_GEAR_LUIGI_MAP,
+                       MENU_GFX_GEAR_LIST_MAP,      MENU_GFX_GEAR_SLOT_MAP,
+                       MENU_GFX_GEAR_TWO_SLOTS_MAP, MENU_GFX_GEAR_THREE_SLOTS_MAP };
         s32 k = 0;
 
         /* the three backgrounds go into VRAM, one after the other */

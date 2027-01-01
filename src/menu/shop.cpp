@@ -467,7 +467,11 @@ void ShopMenu::run()
 
     case SHOP_LOAD_MAPS:
     {
-        u8 ids[9] = { 52, 53, 54, 55, 56, 57, 58, 59, 60 };
+        u8 ids[9] = { MENU_GFX_SHOP_MAPS + SHOP_MAP_BACKGROUND, MENU_GFX_SHOP_MAPS + SHOP_MAP_BUY_ITEMS,
+                      MENU_GFX_SHOP_MAPS + SHOP_MAP_GEAR,       MENU_GFX_SHOP_MAPS + SHOP_MAP_GEAR_LIST,
+                      MENU_GFX_SHOP_MAPS + SHOP_MAP_LIST_STATS, MENU_GFX_SHOP_MAPS + SHOP_MAP_LIST_STATS + 1,
+                      MENU_GFX_SHOP_MAPS + SHOP_MAP_STATS,      MENU_GFX_SHOP_MAPS + SHOP_MAP_STATS + 1,
+                      MENU_GFX_SHOP_MAPS + SHOP_MAP_SELL };
 
         /* the nine maps of the shop, one after another in VRAM */
         for (s32 i = 0; i < 9; i++)

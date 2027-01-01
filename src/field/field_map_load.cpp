@@ -1232,8 +1232,8 @@ void FieldMap::load_palettes()
 
     if (gSys.gbPlayer == 1)
     {
-        palettes = gMapPalettesGbp;
-        offsets = gMapPalettesGbp;
+        palettes = gMapPalettesBright;
+        offsets = gMapPalettesBright;
     }
     else
     {
@@ -1326,8 +1326,8 @@ void MapPicture::load_palettes()
 
     if (gSys.gbPlayer == 1)
     {
-        palettes = gMapPalettesGbp;
-        offsets = gMapPalettesGbp;
+        palettes = gMapPalettesBright;
+        offsets = gMapPalettesBright;
     }
     else
     {

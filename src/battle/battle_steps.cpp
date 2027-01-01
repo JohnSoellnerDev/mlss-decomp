@@ -327,11 +327,12 @@ void *gHintControlsOneBlock[] = {
 #include "data/battle/battle_steps/gHintControlsOneBlock.inc"
 };
 
-#include "data/battle/battle_steps/gUnk_083BC2CC_refs.inc"
+#include "data/battle/battle_steps/gJapaneseCommandNames_refs.inc"
 
-/* nothing uses it */
-void *gUnk_083BC2CC[] = {
-#include "data/battle/battle_steps/gUnk_083BC2CC.inc"
+/* "Solo Attack!", "Bros. Attack!", "Item!" and "Run!" in Japanese, in the characters of the Japanese game; nothing
+ * uses them */
+void *gJapaneseCommandNames[] = {
+#include "data/battle/battle_steps/gJapaneseCommandNames.inc"
 };
 
 void *const *gHintTexts[][3] = {
@@ -1421,8 +1422,8 @@ static void turn_bros_stand(TaskNode *owner)
         }
     }
 
-    MEM_COPY(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[15 + (gSys.gbPlayer != 0)]), OBJ_PALETTE(14),
-             PALETTE_SIZE);
+    MEM_COPY(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_HINT_PALETTE + (gSys.gbPlayer != 0)]),
+             OBJ_PALETTE(14), PALETTE_SIZE);
     gSys.objPalDirty |= 1 << 14;
 
     /* the hint window slides in */
@@ -3636,12 +3637,12 @@ static void result_screen_load(TaskNode *owner)
     {
         battle_fade_start(PALETTE_FADE_OUT, RGB_BLACK, 32, 255,
                           gWorld->heroes[gWorld->koHero]->sprite->palMask);
-        glyphIndex = gBattlePictureIds[0];
+        glyphIndex = gBattlePictureIds[PICTURE_RESULT_TILES];
     }
     else
     {
         battle_fade_start(PALETTE_FADE_OUT, RGB_BLACK, 32, 255, 0);
-        glyphIndex = gBattlePictureIds[0];
+        glyphIndex = gBattlePictureIds[PICTURE_RESULT_TILES];
     }
 
     queue_tile_upload(2, ARCHIVE_ENTRY(gBattlePictures, glyphIndex), BG_TILES(2, 0), 114 * TILE_SIZE_4BPP,

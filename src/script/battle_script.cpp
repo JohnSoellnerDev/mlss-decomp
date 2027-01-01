@@ -1739,7 +1739,7 @@ u32 BattleScript::cmd_slot_load_palette(BattleThread *thread, s32 *args)
 
     palette += args[0];
     args++;
-    MEM_COPY(ARCHIVE_ENTRY(gPictureArchiveData, gPictureOffsets[*args + (gSys.gbPlayer != 0)]),
+    MEM_COPY(ARCHIVE_ENTRY(gEffectPictures, gEffectPictureIds[*args + (gSys.gbPlayer != 0)]),
              OBJ_PALETTE(palette), PALETTE_SIZE);
     gSys.objPalDirty |= 1 << palette;
     return 1;

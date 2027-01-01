@@ -199,8 +199,8 @@ void MenuMap::load_palettes()
     /* the Game Boy Player has its own palette table */
     if (gSys.gbPlayer == 1)
     {
-        set = gMapPalettesGbp;
-        offsets = gMapPalettesGbp;
+        set = gMapPalettesBright;
+        offsets = gMapPalettesBright;
     }
     else
     {
