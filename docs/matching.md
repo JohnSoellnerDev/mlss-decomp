@@ -270,7 +270,7 @@ Everything else that was a macro here at first is written out. Where many places
 
 ## Still open
 
-Two functions match, but surely did not look like this in the source:
+Six functions match, but surely did not look like this in the source:
 
 - `bro_attack_hit` (`src/battle/damage.cpp`): `tmpl` is used a second time for the address of `victim->stache`, and a
   `do { … } while (0)` stands around two plain assignments. Without the first the address gets another register, without the second
@@ -278,3 +278,6 @@ Two functions match, but surely did not look like this in the source:
   not do it.
 - `save_slot_write_at_once` (`src/system/save.cpp`): the counts of the two loops, `writeCount`, `verifyCount` and `count`, are
   set in an odd order, and one is cast to `s16`. The best plainer form still differs in a few instructions.
+- `fx_small_flame_ball10_tumble`, `fx_flame_ball8_tumble`, `fx_flame_ball8_tumble_large` and `fx_small_star_ball8_tumble`
+  (`src/effect/fx_enemies.cpp`): one of the scalings, the last rotation and the placing go through two variables, `t` and `u`, where
+  the other 304 effects have the macros. With any of the three macros the registers differ.
