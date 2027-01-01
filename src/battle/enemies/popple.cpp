@@ -419,7 +419,7 @@ static void actor_toss_used_item(Actor *obj)
     itemObj->target = obj->target;
     itemObj->motionSpeed = obj->motionSpeed;
 
-    if (itemObj->side == SIDE_HERO || itemObj->side == SIDE_ENEMY)
+    if (IN_PLAY(itemObj))
     {
         path_set_end(itemObj, receiver->aim_x(), receiver->aim_y(), receiver->aim_z(), -1);
 

@@ -1101,7 +1101,7 @@ static void turn_build_commands(TaskNode *obj)
     for (i = 0; i < 8; i++)
     {
         other = gWorld->slots[i];
-        if (&other->body != NULL && (other->body.side == SIDE_HERO || other->body.side == SIDE_ENEMY))
+        if (&other->body != NULL && IN_PLAY(&other->body))
         {
             part_cache_front_sprite(other);
             if (other->id == PART_ID_LUIGI)

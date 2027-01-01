@@ -10,6 +10,7 @@
 #include "battle/battle_sprites.h"
 #include "battle/battle_steps.h"
 #include "battle/bros/flee.h"
+#include "battle/bros/hero_moves.h"
 #include "battle/bros/shell.h"
 #include "battle/damage.h"
 #include "effect/battle_effects.h"
@@ -40,15 +41,7 @@ static void hero_jump_wait_landing(Actor *obj)
     path_step(obj);
     if (obj->arrived)
     {
-        if (obj->side == SIDE_HERO || obj->side == SIDE_ENEMY)
-        {
-            if (obj->part->id == PART_ID_MARIO)
-                sprite_set_action(obj, HERO_LAND, SPRITE_MARIO, 0);
-            else
-                sprite_set_action(obj, HERO_LAND, SPRITE_LUIGI, 0);
-
-            obj->sprite->endMode = ANIM_HOLD_LAST;
-        }
+        HERO_ACT(obj, HERO_LAND);
 
         obj->state = hero_jump_landed;
     }
@@ -277,12 +270,7 @@ static void hero_finish_walk_wait(Actor *obj)
     /* A hero whose move along a path is done stands, and the state it had before comes back. */
     if (obj->arrived)
     {
-        if (obj->side == SIDE_HERO || obj->side == SIDE_ENEMY)
-        {
-            sprite_set_action(obj, HERO_STAND, OWN_SPRITE, 0);
-            obj->sprite->flipX = 0;
-            obj->sprite->endMode = ANIM_LOOP;
-        }
+        HERO_STAND_STILL(obj);
 
         obj->state = obj->savedState;
         obj->savedState = NULL;
@@ -309,15 +297,7 @@ static void actor_finish_path_wait(Actor *obj)
 /* The same with a crouch before it. */
 void hero_crouch_and_jump(Actor *obj)
 {
-    if (obj->side == SIDE_HERO || obj->side == SIDE_ENEMY)
-    {
-        if (obj->part->id == PART_ID_MARIO)
-            sprite_set_action(obj, HERO_WIND_UP, SPRITE_MARIO, 0);
-        else
-            sprite_set_action(obj, HERO_WIND_UP, SPRITE_LUIGI, 0);
-
-        obj->sprite->endMode = ANIM_HOLD_LAST;
-    }
+    HERO_ACT(obj, HERO_WIND_UP);
 
     obj->savedState = obj->state;
     obj->state = hero_crouch_release;
@@ -327,15 +307,7 @@ static void hero_crouch_release(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
-        if (obj->side == SIDE_HERO || obj->side == SIDE_ENEMY)
-        {
-            if (obj->part->id == PART_ID_MARIO)
-                sprite_set_action(obj, HERO_FALL, SPRITE_MARIO, 0);
-            else
-                sprite_set_action(obj, HERO_FALL, SPRITE_LUIGI, 0);
-
-            obj->sprite->endMode = ANIM_HOLD_LAST;
-        }
+        HERO_ACT(obj, HERO_FALL);
 
         obj->state = hero_jump_wait_landing;
     }
@@ -344,15 +316,7 @@ static void hero_crouch_release(Actor *obj)
 /* A hero jumps along its path; the state it has comes back after the landing. */
 void hero_jump(Actor *obj)
 {
-    if (obj->side == SIDE_HERO || obj->side == SIDE_ENEMY)
-    {
-        if (obj->part->id == PART_ID_MARIO)
-            sprite_set_action(obj, HERO_JUMP, SPRITE_MARIO, 0);
-        else
-            sprite_set_action(obj, HERO_JUMP, SPRITE_LUIGI, 0);
-
-        obj->sprite->endMode = ANIM_HOLD_LAST;
-    }
+    HERO_ACT(obj, HERO_JUMP);
 
     obj->state = hero_jump_wait_landing;
 }
@@ -362,12 +326,7 @@ static void hero_jump_landed(Actor *obj)
     /* A hero whose move along a path is done stands, and the state it had before comes back. */
     if (obj->arrived)
     {
-        if (obj->side == SIDE_HERO || obj->side == SIDE_ENEMY)
-        {
-            sprite_set_action(obj, HERO_STAND, OWN_SPRITE, 0);
-            obj->sprite->flipX = 0;
-            obj->sprite->endMode = ANIM_LOOP;
-        }
+        HERO_STAND_STILL(obj);
 
         obj->state = obj->savedState;
         obj->savedState = NULL;

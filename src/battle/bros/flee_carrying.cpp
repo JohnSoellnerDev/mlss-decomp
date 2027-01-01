@@ -7,6 +7,7 @@
 #include "battle/battle_map.h"
 #include "battle/battle_sprites.h"
 #include "battle/bros/flee.h"
+#include "battle/bros/hero_moves.h"
 #include "math/mt19937.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
@@ -124,7 +125,7 @@ static void flee_carrying_hop_back(Actor *self)
 
     if (self == active)
     {
-        if (active->side == SIDE_HERO || active->side == SIDE_ENEMY)
+        if (IN_PLAY(active))
         {
             path_set_end(self, active->aim_x() + 10, active->aim_y(), 0, -1);
 
@@ -132,13 +133,8 @@ static void flee_carrying_hop_back(Actor *self)
             path_set_jump_speed(active, 0x200);
         }
     }
-    else if (self->side == SIDE_HERO || self->side == SIDE_ENEMY)
-    {
-        path_set_end(self, self->aim_x() + 14, self->aim_y(), 0, -1);
-
-        self->set_peak(self->baseZ / ONE_PIXEL + 14);
-        path_set_jump_speed(self, 0x200);
-    }
+    else
+        HERO_JUMP_TO(self, self->aim_x() + 14, self->aim_y(), 0, self->baseZ / ONE_PIXEL + 14, 0x200);
 
     self->state = flee_carrying_hop_land;
 }
@@ -171,7 +167,7 @@ static void flee_carrying_first_run(Actor *self)
         child->shadow = 0;
         self->child = child;
         draw_node_take_for_actor(child);
-        if (child->side == SIDE_HERO || child->side == SIDE_ENEMY)
+        if (IN_PLAY(child))
             child->state = flee_coins_fall;
         flee_carrying_run_again(self);
     }
@@ -224,7 +220,7 @@ static void flee_carrying_run(Actor *self)
     {
         self->pos.x = stopX;
         hero_hide_button(self);
-        if (self->side == SIDE_HERO || self->side == SIDE_ENEMY)
+        if (IN_PLAY(self))
         {
             s32 offsetY = self->sprite->y;
 
@@ -306,7 +302,7 @@ static void flee_carrying_stumble(Actor *self)
 
     self->sprite->endMode = ANIM_HOLD_LAST;
 
-    if (self->side == SIDE_HERO || self->side == SIDE_ENEMY)
+    if (IN_PLAY(self))
     {
         s32 frames = self->part->stache + 100;
 
@@ -351,7 +347,7 @@ static void flee_carrying_stumble_wait(Actor *self)
 
 static void flee_carrying_other_wait_start(Actor *self)
 {
-    if (self->side == SIDE_HERO || self->side == SIDE_ENEMY)
+    if (IN_PLAY(self))
     {
         s32 target = self->part->stache + 100;
 

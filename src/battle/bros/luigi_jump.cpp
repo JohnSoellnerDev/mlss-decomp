@@ -86,24 +86,10 @@ static void luigi_jump_step_forward(Actor *self)
 
     effect_spawn_at(EFFECT_JUMP_PUFF, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
                     luigi->pos.z / ONE_PIXEL, luigi);
-    if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
-    {
-        path_set_end(luigi, luigi->part->homeX / ONE_PIXEL + 35, luigi->part->homeY / ONE_PIXEL,
-                     luigi->part->homeZ / ONE_PIXEL, -1);
+    HERO_GO_TO(luigi, luigi->part->homeX / ONE_PIXEL + 35, luigi->part->homeY / ONE_PIXEL,
+               luigi->part->homeZ / ONE_PIXEL, 0x200);
 
-        path_set_speed(luigi, 0x200);
-    }
-
-    if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
-    {
-        if (luigi->part->id == PART_ID_MARIO)
-            sprite_set_action(luigi, ONLY_ACTION, SPRITE_MARIO_WALK, 0);
-        else
-            sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
-
-        luigi->turn_to_path_end();
-        luigi->sprite->endMode = ANIM_LOOP;
-    }
+    HERO_WALK(luigi);
 
     self->state = luigi_jump_arrive;
 }
@@ -130,15 +116,7 @@ static void luigi_jump_wind_up(Actor *self)
     path_advance_flagged(luigi);
     if (luigi->arrived)
     {
-        if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
-        {
-            if (luigi->part->id == PART_ID_MARIO)
-                sprite_set_action(luigi, HERO_WIND_UP, SPRITE_MARIO, 0);
-            else
-                sprite_set_action(luigi, HERO_WIND_UP, SPRITE_LUIGI, 0);
-
-            luigi->sprite->endMode = ANIM_HOLD_LAST;
-        }
+        HERO_ACT(luigi, HERO_WIND_UP);
 
         self->state = luigi_jump_leap;
     }
@@ -153,7 +131,7 @@ static void luigi_jump_leap(Actor *self)
     {
         play_sound(SE_BRO_JUMP, -1);
 
-        if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
+        if (IN_PLAY(luigi))
         {
             path_set_end(luigi, target->aim_x(), target->aim_y(), target->aim_z(), -1);
 
@@ -161,15 +139,7 @@ static void luigi_jump_leap(Actor *self)
             path_set_jump_speed(luigi, 0x680);
         }
 
-        if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
-        {
-            if (luigi->part->id == PART_ID_MARIO)
-                sprite_set_action(luigi, HERO_JUMP, SPRITE_MARIO, 0);
-            else
-                sprite_set_action(luigi, HERO_JUMP, SPRITE_LUIGI, 0);
-
-            luigi->sprite->endMode = ANIM_HOLD_LAST;
-        }
+        HERO_ACT(luigi, HERO_JUMP);
 
         luigi->timing &= 0xFFF;
         self->state = luigi_jump_fly;
@@ -240,8 +210,7 @@ static void luigi_jump_fly(Actor *self)
         return;
     }
 
-    if (luigi->step_reached_at(parabola_top(luigi->dhStep, luigi->ground)) &&
-        (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY))
+    if (luigi->step_reached_at(parabola_top(luigi->dhStep, luigi->ground)) && IN_PLAY(luigi))
     {
         if (luigi->part->id == PART_ID_MARIO)
             sprite_set_action(luigi, HERO_FALL, SPRITE_MARIO, 0);
@@ -255,16 +224,12 @@ static void luigi_jump_fly(Actor *self)
         battle_raise_events(BATTLE_EVENT_CUE);
     if (luigi->step_reached(PATH_END))
     {
-        if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
-        {
-            sprite_set_action(luigi, HERO_STOMP, SPRITE_LUIGI, 0);
-            luigi->sprite->endMode = ANIM_HOLD_LAST;
-        }
+        HERO_PLAY(luigi, HERO_STOMP, SPRITE_LUIGI, ANIM_HOLD_LAST);
 
         if (target->baseZ > 8 * ONE_PIXEL)
         {
             target->target = self;
-            if (target->side == SIDE_HERO || target->side == SIDE_ENEMY)
+            if (IN_PLAY(target))
                 target->state = luigi_jump_target_hit;
         }
     }
@@ -308,13 +273,7 @@ static void luigi_jump_weak_bounce(Actor *self)
     path_advance_flagged(luigi);
     if (luigi->arrived)
     {
-        if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
-        {
-            path_set_end(luigi, luigi->aim_x() - 56, luigi->aim_y(), 0, -1);
-
-            luigi->set_peak(luigi->baseZ / ONE_PIXEL + 16);
-            path_set_jump_speed(luigi, 0x600);
-        }
+        HERO_JUMP_TO(luigi, luigi->aim_x() - 56, luigi->aim_y(), 0, luigi->baseZ / ONE_PIXEL + 16, 0x600);
 
         luigi->timing &= 0xFFF;
         self->state = luigi_jump_weak_land;
@@ -327,8 +286,7 @@ static void luigi_jump_weak_land(Actor *self)
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     path_step(luigi);
-    if (luigi->step_reached_at(parabola_top(luigi->dhStep, luigi->ground)) &&
-        (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY))
+    if (luigi->step_reached_at(parabola_top(luigi->dhStep, luigi->ground)) && IN_PLAY(luigi))
     {
         if (luigi->part->id == PART_ID_MARIO)
             sprite_set_action(luigi, HERO_FALL, SPRITE_MARIO, 0);
@@ -341,11 +299,7 @@ static void luigi_jump_weak_land(Actor *self)
     if (luigi->arrived)
     {
         play_sound(SE_FALL_FLAT, -1);
-        if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
-        {
-            sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_HURT_BACKWARDS, 0);
-            luigi->sprite->endMode = ANIM_HOLD_LAST;
-        }
+        HERO_PLAY(luigi, ONLY_ACTION, SPRITE_LUIGI_HURT_BACKWARDS, ANIM_HOLD_LAST);
 
         effect_spawn_at(EFFECT_FALL_FLAT, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
                         luigi->pos.z / ONE_PIXEL, luigi);
@@ -362,45 +316,15 @@ static void luigi_jump_weak_return(Actor *self)
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     if (luigi->sprite->animDone)
     {
-        if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
-        {
-            ActorPart *home = mario->part;
-            path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
-                         -1);
-            path_set_speed(mario, 0x399);
-        }
+        HERO_GO_HOME(mario, 0x399);
 
-        if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
-        {
-            if (mario->part->id == PART_ID_MARIO)
-                sprite_set_action(mario, ONLY_ACTION, SPRITE_MARIO_WALK, 0);
-            else
-                sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
-
-            mario->turn_to_path_end();
-            mario->sprite->endMode = ANIM_LOOP;
-        }
+        HERO_WALK(mario);
 
         mario->walk_to_end();
 
-        if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
-        {
-            ActorPart *home = luigi->part;
-            path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
-                         -1);
-            path_set_speed(luigi, 0x399);
-        }
+        HERO_GO_HOME(luigi, 0x399);
 
-        if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
-        {
-            if (luigi->part->id == PART_ID_MARIO)
-                sprite_set_action(luigi, ONLY_ACTION, SPRITE_MARIO_WALK, 0);
-            else
-                sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
-
-            luigi->turn_to_path_end();
-            luigi->sprite->endMode = ANIM_LOOP;
-        }
+        HERO_WALK(luigi);
 
         luigi->walk_to_end();
     }
@@ -417,7 +341,7 @@ static void luigi_jump_good_hit(Actor *self)
     if (target->state == NULL && target->baseZ > 8 * ONE_PIXEL)
     {
         target->target = self;
-        if (target->side == SIDE_HERO || target->side == SIDE_ENEMY)
+        if (IN_PLAY(target))
             target->state = luigi_jump_target_hit;
     }
 
@@ -457,14 +381,8 @@ static void luigi_jump_good_bounce(Actor *self)
     path_advance_flagged(luigi);
     if (luigi->arrived)
     {
-        if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
-        {
-            path_set_end(luigi, luigi->part->homeX / ONE_PIXEL, luigi->part->homeY / ONE_PIXEL,
-                         luigi->part->homeZ / ONE_PIXEL, -1);
-
-            luigi->set_peak(luigi->baseZ / ONE_PIXEL + 26);
-            path_set_jump_speed(luigi, 0x880);
-        }
+        HERO_JUMP_TO(luigi, luigi->part->homeX / ONE_PIXEL, luigi->part->homeY / ONE_PIXEL,
+                     luigi->part->homeZ / ONE_PIXEL, luigi->baseZ / ONE_PIXEL + 26, 0x880);
 
         luigi->timing &= 0xFFF;
         self->state = luigi_jump_good_land;
@@ -481,48 +399,18 @@ static void luigi_jump_good_land(Actor *self)
     path_step(luigi);
     if (luigi->step_reached_at(parabola_top(luigi->dhStep, luigi->ground)))
     {
-        if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
-        {
-            if (luigi->part->id == PART_ID_MARIO)
-                sprite_set_action(luigi, HERO_FALL, SPRITE_MARIO, 0);
-            else
-                sprite_set_action(luigi, HERO_FALL, SPRITE_LUIGI, 0);
+        HERO_ACT(luigi, HERO_FALL);
 
-            luigi->sprite->endMode = ANIM_HOLD_LAST;
-        }
+        HERO_GO_HOME(mario, 0x400);
 
-        if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
-        {
-            path_set_end(mario, mario->part->homeX / ONE_PIXEL, mario->part->homeY / ONE_PIXEL,
-                         mario->part->homeZ / ONE_PIXEL, -1);
-            path_set_speed(mario, 0x400);
-        }
-
-        if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
-        {
-            if (mario->part->id == PART_ID_MARIO)
-                sprite_set_action(mario, ONLY_ACTION, SPRITE_MARIO_WALK, 0);
-            else
-                sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
-
-            mario->turn_to_path_end();
-            mario->sprite->endMode = ANIM_LOOP;
-        }
+        HERO_WALK(mario);
 
         mario->walk_to_end();
     }
 
     if (luigi->arrived)
     {
-        if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
-        {
-            if (luigi->part->id == PART_ID_MARIO)
-                sprite_set_action(luigi, HERO_LAND, SPRITE_MARIO, 0);
-            else
-                sprite_set_action(luigi, HERO_LAND, SPRITE_LUIGI, 0);
-
-            luigi->sprite->endMode = ANIM_HOLD_LAST;
-        }
+        HERO_ACT(luigi, HERO_LAND);
 
         effect_spawn_at(EFFECT_LANDING, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
                         luigi->pos.z / ONE_PIXEL, luigi);
@@ -541,12 +429,7 @@ static void luigi_jump_good_end(Actor *self)
     target = self->target;
     if (luigi->sprite->animDone)
     {
-        if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
-        {
-            sprite_set_action(luigi, HERO_STAND, OWN_SPRITE, 0);
-            luigi->sprite->flipX = 0;
-            luigi->sprite->endMode = ANIM_LOOP;
-        }
+        HERO_STAND_STILL(luigi);
 
         self->state = NULL;
         self->drawGroup = 0;
@@ -573,12 +456,7 @@ static void luigi_jump_target_sink(Actor *self)
         return;
     }
 
-    if (self->side == SIDE_HERO || self->side == SIDE_ENEMY)
-    {
-        ActorPart *home = self->part;
-        path_set_end(self, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL, -1);
-        path_set_speed(self, 0x100);
-    }
+    HERO_GO_HOME(self, 0x100);
 
     self->state = luigi_jump_target_return;
 }

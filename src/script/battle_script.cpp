@@ -2959,7 +2959,7 @@ s32 BattleScript::slot_get_value(s16 slotIdx, s32 field)
         return slot->body.side;
 
     case SLOT_FIELD_ACTIVE:
-        if (slot->body.side == SIDE_HERO || slot->body.side == SIDE_ENEMY)
+        if (IN_PLAY(&slot->body))
             return 1;
         return 0;
 

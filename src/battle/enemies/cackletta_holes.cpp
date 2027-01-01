@@ -266,7 +266,7 @@ static void hole_wander(Actor *obj)
         hero->target = obj;
         hero->motionSpeed = obj->motionSpeed;
 
-        if (hero->side == SIDE_HERO || hero->side == SIDE_ENEMY)
+        if (IN_PLAY(hero))
             hero->state = hero_fall_into_hole;
         break;
     }
@@ -287,7 +287,7 @@ static void hole_wander(Actor *obj)
 
             obj->pos.vx--;
             obj->pos.vy = 0;
-            if (obj->side == SIDE_HERO || obj->side == SIDE_ENEMY)
+            if (IN_PLAY(obj))
                 obj->state = hole_next_spot;
         }
         else

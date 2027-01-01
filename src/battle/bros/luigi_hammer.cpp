@@ -3,6 +3,7 @@
 
 #include "global.h"
 #include "battle/actor.h"
+#include "battle/bros/hero_moves.h"
 #include "struct/party.h"
 #include "battle/bros/solo_hammer.h"
 #include "battle/bros/timed_press.h"
@@ -81,22 +82,9 @@ static void luigi_hammer_walk(Actor *self)
 
     play_sound(SE_BRO_RUN, -1);
 
-    if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
-    {
-        path_set_end(luigi, target->aim_x() - 40, target->aim_y(), 0, -1);
-        path_set_speed(luigi, 0x300);
-    }
+    HERO_GO_TO(luigi, target->aim_x() - 40, target->aim_y(), 0, 0x300);
 
-    if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
-    {
-        if (luigi->part->id == PART_ID_MARIO)
-            sprite_set_action(luigi, ONLY_ACTION, SPRITE_MARIO_WALK, 0);
-        else
-            sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
-
-        luigi->turn_to_path_end();
-        luigi->sprite->endMode = ANIM_LOOP;
-    }
+    HERO_WALK(luigi);
 
     self->state = luigi_hammer_arrive;
 }
@@ -121,11 +109,7 @@ static void luigi_hammer_raise(Actor *self)
     path_advance_flagged(luigi);
     if (luigi->arrived)
     {
-        if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
-        {
-            sprite_set_action(luigi, HAMMER_RAISE, SPRITE_LUIGI_HAMMER, 0);
-            luigi->sprite->endMode = ANIM_HOLD_LAST;
-        }
+        HERO_PLAY(luigi, HAMMER_RAISE, SPRITE_LUIGI_HAMMER, ANIM_HOLD_LAST);
 
         self->state = luigi_hammer_raised;
     }
@@ -152,11 +136,7 @@ static void luigi_hammer_hold(Actor *self)
     {
         battle_raise_events(BATTLE_EVENT_CUE);
         play_sound(SE_SOFT_LANDING, -1);
-        if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
-        {
-            sprite_set_action(luigi, HAMMER_HOLD, SPRITE_LUIGI_HAMMER, 0);
-            luigi->sprite->endMode = ANIM_LOOP;
-        }
+        HERO_PLAY(luigi, HAMMER_HOLD, SPRITE_LUIGI_HAMMER, ANIM_LOOP);
 
         luigi->path_start(20);
 
@@ -224,11 +204,7 @@ static void luigi_hammer_wait_press(Actor *self)
     if (!luigi->arrived)
         return;
 
-    if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
-    {
-        sprite_set_action(luigi, HAMMER_BREAK, SPRITE_LUIGI_HAMMER, 0);
-        luigi->sprite->endMode = ANIM_HOLD_LAST;
-    }
+    HERO_PLAY(luigi, HAMMER_BREAK, SPRITE_LUIGI_HAMMER, ANIM_HOLD_LAST);
 
     luigi->path_start(8);
 
@@ -278,12 +254,7 @@ static void luigi_hammer_weak_end(Actor *self)
     path_advance_flagged(luigi);
     if (luigi->arrived)
     {
-        if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
-        {
-            sprite_set_action(luigi, HERO_STAND, OWN_SPRITE, 0);
-            luigi->sprite->flipX = 0;
-            luigi->sprite->endMode = ANIM_LOOP;
-        }
+        HERO_STAND_STILL(luigi);
 
         luigi->path_start(2);
 
@@ -299,45 +270,15 @@ static void luigi_hammer_weak_return(Actor *self)
     path_advance_flagged(luigi);
     if (luigi->arrived)
     {
-        if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
-        {
-            ActorPart *home = mario->part;
-            path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
-                         -1);
-            path_set_speed(mario, 0x400);
-        }
+        HERO_GO_HOME(mario, 0x400);
 
-        if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
-        {
-            if (mario->part->id == PART_ID_MARIO)
-                sprite_set_action(mario, ONLY_ACTION, SPRITE_MARIO_WALK, 0);
-            else
-                sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
-
-            mario->turn_to_path_end();
-            mario->sprite->endMode = ANIM_LOOP;
-        }
+        HERO_WALK(mario);
 
         mario->walk_to_end();
 
-        if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
-        {
-            ActorPart *home = luigi->part;
-            path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
-                         -1);
-            path_set_speed(luigi, 0x400);
-        }
+        HERO_GO_HOME(luigi, 0x400);
 
-        if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
-        {
-            if (luigi->part->id == PART_ID_MARIO)
-                sprite_set_action(luigi, ONLY_ACTION, SPRITE_MARIO_WALK, 0);
-            else
-                sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
-
-            luigi->turn_to_path_end();
-            luigi->sprite->endMode = ANIM_LOOP;
-        }
+        HERO_WALK(luigi);
 
         luigi->walk_to_end();
     }
@@ -347,11 +288,7 @@ static void luigi_hammer_good_swing(Actor *self)
 {
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
-    {
-        sprite_set_action(luigi, HAMMER_STRIKE, SPRITE_LUIGI_HAMMER, 0);
-        luigi->sprite->endMode = ANIM_HOLD_LAST;
-    }
+    HERO_PLAY(luigi, HAMMER_STRIKE, SPRITE_LUIGI_HAMMER, ANIM_HOLD_LAST);
 
     luigi->path_start(1);
 
@@ -388,11 +325,7 @@ static void luigi_hammer_good_rest(Actor *self)
 
     if (luigi->sprite->animDone)
     {
-        if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
-        {
-            sprite_set_action(luigi, HAMMER_LEAN, SPRITE_LUIGI_HAMMER, 0);
-            luigi->sprite->endMode = ANIM_LOOP;
-        }
+        HERO_PLAY(luigi, HAMMER_LEAN, SPRITE_LUIGI_HAMMER, ANIM_LOOP);
 
         luigi->path_start(20);
 
@@ -407,11 +340,7 @@ static void luigi_hammer_good_put_away(Actor *self)
     path_advance_flagged(luigi);
     if (luigi->arrived)
     {
-        if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
-        {
-            sprite_set_action(luigi, HAMMER_PUT_AWAY, SPRITE_LUIGI_HAMMER, 0);
-            luigi->sprite->endMode = ANIM_HOLD_LAST;
-        }
+        HERO_PLAY(luigi, HAMMER_PUT_AWAY, SPRITE_LUIGI_HAMMER, ANIM_HOLD_LAST);
 
         self->state = luigi_hammer_good_end;
     }
@@ -423,12 +352,7 @@ static void luigi_hammer_good_end(Actor *self)
 
     if (luigi->sprite->animDone)
     {
-        if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
-        {
-            sprite_set_action(luigi, HERO_STAND, OWN_SPRITE, 0);
-            luigi->sprite->flipX = 0;
-            luigi->sprite->endMode = ANIM_LOOP;
-        }
+        HERO_STAND_STILL(luigi);
 
         luigi->path_start(2);
 
@@ -444,45 +368,15 @@ static void luigi_hammer_good_return(Actor *self)
     path_advance_flagged(luigi);
     if (luigi->arrived)
     {
-        if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
-        {
-            ActorPart *home = luigi->part;
-            path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
-                         -1);
-            path_set_speed(luigi, 0x400);
-        }
+        HERO_GO_HOME(luigi, 0x400);
 
-        if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
-        {
-            if (luigi->part->id == PART_ID_MARIO)
-                sprite_set_action(luigi, ONLY_ACTION, SPRITE_MARIO_WALK, 0);
-            else
-                sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
-
-            luigi->turn_to_path_end();
-            luigi->sprite->endMode = ANIM_LOOP;
-        }
+        HERO_WALK(luigi);
 
         luigi->walk_to_end();
 
-        if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
-        {
-            ActorPart *home = mario->part;
-            path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
-                         -1);
-            path_set_speed(mario, 0x400);
-        }
+        HERO_GO_HOME(mario, 0x400);
 
-        if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
-        {
-            if (mario->part->id == PART_ID_MARIO)
-                sprite_set_action(mario, ONLY_ACTION, SPRITE_MARIO_WALK, 0);
-            else
-                sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
-
-            mario->turn_to_path_end();
-            mario->sprite->endMode = ANIM_LOOP;
-        }
+        HERO_WALK(mario);
 
         mario->walk_to_end();
     }

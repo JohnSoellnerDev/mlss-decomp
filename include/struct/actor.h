@@ -235,6 +235,10 @@ typedef s32 (*ContactHandler)(Actor *obj, Actor *partner, s32 face);
 void hero_finish_walk(Actor *obj);
 void hero_crouch_and_jump(Actor *obj);
 
+/* Takes part in the battle. Almost every step of a bro's move asks this first. The ROM has no trace of a
+ * function for it, see battle/bros/hero_moves.h. */
+#define IN_PLAY(actor) ((actor)->side == SIDE_HERO || (actor)->side == SIDE_ENEMY)
+
 /* A battle object (0xD0 bytes): positions are 8.8 fixed point, Z is the height. */
 struct Actor
 {
@@ -407,8 +411,6 @@ struct Actor
         return baseZ / ONE_PIXEL + ofsZ;
     }
 
-    void turn_to_path_end();
-
     /* How high (pixels) the jump along its path goes: for path_set_jump_speed */
     void set_peak(s32 peak)
     {
@@ -418,7 +420,7 @@ struct Actor
     /* Makes its path take `frames` frames. */
     void path_start(s32 frames)
     {
-        if (side == SIDE_HERO || side == SIDE_ENEMY)
+        if (IN_PLAY(this))
         {
             if (frames != 0)
                 motionStart = DIV(PATH_END, frames);
@@ -433,7 +435,7 @@ struct Actor
     /* A bro walks to the end of his path and stands. */
     void walk_to_end()
     {
-        if (side == SIDE_HERO || side == SIDE_ENEMY)
+        if (IN_PLAY(this))
         {
             state = NULL;
             hero_finish_walk(this);
@@ -443,7 +445,7 @@ struct Actor
     /* A bro crouches, then jumps along his path. */
     void crouch_and_jump()
     {
-        if (side == SIDE_HERO || side == SIDE_ENEMY)
+        if (IN_PLAY(this))
         {
             state = NULL;
             hero_crouch_and_jump(this);

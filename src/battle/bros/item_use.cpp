@@ -88,48 +88,18 @@ static void item_use_bros_go_home(Actor *self)
 
     if (mario->side == SIDE_HERO)
     {
-        if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
-        {
-            ActorPart *home = mario->part;
-            path_set_end(mario, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
-                         -1);
-            path_set_speed(mario, 0x200);
-        }
+        HERO_GO_HOME(mario, 0x200);
 
-        if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
-        {
-            if (mario->part->id == PART_ID_MARIO)
-                sprite_set_action(mario, ONLY_ACTION, SPRITE_MARIO_WALK, 0);
-            else
-                sprite_set_action(mario, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
-
-            mario->turn_to_path_end();
-            mario->sprite->endMode = ANIM_LOOP;
-        }
+        HERO_WALK(mario);
 
         mario->walk_to_end();
     }
 
     if (luigi->side == SIDE_HERO)
     {
-        if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
-        {
-            ActorPart *home = luigi->part;
-            path_set_end(luigi, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL, home->homeZ / ONE_PIXEL,
-                         -1);
-            path_set_speed(luigi, 0x200);
-        }
+        HERO_GO_HOME(luigi, 0x200);
 
-        if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
-        {
-            if (luigi->part->id == PART_ID_MARIO)
-                sprite_set_action(luigi, ONLY_ACTION, SPRITE_MARIO_WALK, 0);
-            else
-                sprite_set_action(luigi, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
-
-            luigi->turn_to_path_end();
-            luigi->sprite->endMode = ANIM_LOOP;
-        }
+        HERO_WALK(luigi);
 
         luigi->walk_to_end();
     }
@@ -302,14 +272,14 @@ static void item_throw_food_fly(Actor *self)
             /* Food in the air goes on to its eater (Actor.target). */
             if (self == eater)
             {
-                if (food->side == SIDE_HERO || food->side == SIDE_ENEMY)
+                if (IN_PLAY(food))
                 {
                     path_set_end(food, self->aim_x() + 4, self->aim_y(), self->aim_z() - 8, -1);
                     food->jump_over(eater, 40);
                     path_set_jump_speed(food, 0x480);
                 }
             }
-            else if (food->side == SIDE_HERO || food->side == SIDE_ENEMY)
+            else if (IN_PLAY(food))
             {
                 path_set_end(food, eater->aim_x() + 4, eater->aim_y(), eater->aim_z() - 8, -1);
                 food->jump_over(eater, 40);
@@ -373,11 +343,7 @@ static void item_take_effect(Actor *self)
     if (target->sprite->animDone)
     {
         user = &self->part->body;
-        if (user->side == SIDE_HERO || user->side == SIDE_ENEMY)
-        {
-            sprite_set_action(user, REST_ACTION, OWN_SPRITE, 0);
-            user->sprite->endMode = ANIM_LOOP;
-        }
+        HERO_PLAY(user, REST_ACTION, OWN_SPRITE, ANIM_LOOP);
 
         if ((target->part->status & STATUS_NO_TURN) == 0)
         {
@@ -509,11 +475,7 @@ static void item_end(Actor *self)
 
     if (target->sprite->animDone)
     {
-        if (target->side == SIDE_HERO || target->side == SIDE_ENEMY)
-        {
-            sprite_set_action(target, REST_ACTION, OWN_SPRITE, 0);
-            target->sprite->endMode = ANIM_LOOP;
-        }
+        HERO_PLAY(target, REST_ACTION, OWN_SPRITE, ANIM_LOOP);
 
         actor_release(self);
     }
@@ -916,23 +878,19 @@ static void item_throw_drink(Actor *self)
         {
             Actor *eater = food->target;
 
-            if (food->side == SIDE_HERO || food->side == SIDE_ENEMY)
-            {
-                sprite_set_action(food, ITEM_PICTURE_DROP_RISES, gWorld->usedItem->icon + SPRITE_ITEM, 0);
-                food->sprite->endMode = ANIM_HOLD_LAST;
-            }
+            HERO_PLAY(food, ITEM_PICTURE_DROP_RISES, gWorld->usedItem->icon + SPRITE_ITEM, ANIM_HOLD_LAST);
 
             /* Food in the air goes on to its eater (Actor.target). */
             if (self == eater)
             {
-                if (food->side == SIDE_HERO || food->side == SIDE_ENEMY)
+                if (IN_PLAY(food))
                 {
                     path_set_end(food, self->aim_x() + 4, self->aim_y(), self->aim_z() - 8, -1);
                     food->jump_over(eater, 40);
                     path_set_jump_speed(food, 0x480);
                 }
             }
-            else if (food->side == SIDE_HERO || food->side == SIDE_ENEMY)
+            else if (IN_PLAY(food))
             {
                 path_set_end(food, eater->aim_x() + 4, eater->aim_y(), eater->aim_z() - 8, -1);
                 food->jump_over(eater, 40);
@@ -952,8 +910,7 @@ static void item_drink_arrive(Actor *self)
     Actor *target = self->target;
 
     path_step(self);
-    if (self->step_reached_at(parabola_top(self->dhStep, self->ground)) &&
-        (self->side == SIDE_HERO || self->side == SIDE_ENEMY))
+    if (self->step_reached_at(parabola_top(self->dhStep, self->ground)) && IN_PLAY(self))
     {
         sprite_set_action(self, ITEM_PICTURE_DROP_FALLS, SAME_SPRITE, 0);
         self->sprite->endMode = ANIM_HOLD_LAST;
@@ -966,11 +923,7 @@ static void item_drink_arrive(Actor *self)
         play_sound(SE_ITEM_CAUGHT, -1);
         sprite_hide(self->sprite);
         dataBody = &self->part->body;
-        if (dataBody->side == SIDE_HERO || dataBody->side == SIDE_ENEMY)
-        {
-            sprite_set_action(dataBody, REST_ACTION, OWN_SPRITE, 0);
-            dataBody->sprite->endMode = ANIM_LOOP;
-        }
+        HERO_PLAY(dataBody, REST_ACTION, OWN_SPRITE, ANIM_LOOP);
 
         if ((target->part->status & STATUS_NO_TURN) == 0 && target->side == SIDE_HERO)
         {
