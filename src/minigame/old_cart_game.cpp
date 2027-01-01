@@ -239,20 +239,28 @@ static u32 old_cart_obj_overlap(struct CartObj *a, struct CartObj *b)
     s32 aHalfH = a->height >> 1;
     s32 bHalfW = b->width >> 1;
     s32 bHalfH = b->height >> 1;
-    s32 dx;
+    s16 dx;
     s16 dy;
     s16 aTop;
     s16 bTop;
 
-    dx = (u16)((a->pos.x > b->pos.x   ? a->pos.x - b->pos.x
-                : a->pos.x < b->pos.x ? b->pos.x - a->pos.x
-                                      : 0) >>
-               8);
+    if (a->pos.x > b->pos.x)
+        dx = (a->pos.x - b->pos.x) >> 8;
+    else if (a->pos.x < b->pos.x)
+        dx = (b->pos.x - a->pos.x) >> 8;
+    else
+        dx = 0;
+
     aTop = (a->pos.y >> 8) - aHalfH;
     bTop = (b->pos.y >> 8) - bHalfH;
-    dy = aTop > bTop ? aTop - bTop : aTop < bTop ? bTop - aTop : 0;
+    if (aTop > bTop)
+        dy = aTop - bTop;
+    else if (aTop < bTop)
+        dy = bTop - aTop;
+    else
+        dy = 0;
 
-    if ((s16)dx > aHalfW + bHalfW)
+    if (dx > aHalfW + bHalfW)
         return 0;
     if (dy > aHalfH + bHalfH)
         return 0;
