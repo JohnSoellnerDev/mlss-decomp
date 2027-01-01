@@ -22,9 +22,6 @@
 #include "text/get_font.h"
 #include "text/text_printer.h"
 
-extern u8 gObjWidths[];
-extern u8 gObjHeights[];
-
 /* ==========================================================================
  * Starting a sprite's action
  * ========================================================================== */

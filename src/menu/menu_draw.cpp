@@ -6,7 +6,6 @@
 #include "math/fixed.h"
 #include "menu/file_select.h"
 #include "menu/menu_draw.h"
-#include "menu/pause_menu.h"
 #include "menu/save_menu.h"
 #include "struct/items.h"
 #include "struct/party.h"

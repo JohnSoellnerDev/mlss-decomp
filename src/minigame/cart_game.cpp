@@ -2,7 +2,7 @@
  * Mario and Luigi in their carts, the bats, the diamonds and the other objects. */
 
 #include "global.h"
-#include "actor/pickup_steps.h"
+#include "minigame/pickup_steps.h"
 #include "agb/libagbsyscall.h"
 #include "gfx/sprite.h"
 #include "gfx/sprite_alloc.h"
@@ -13,10 +13,8 @@
 #include "minigame/cart_bats.h"
 #include "minigame/cart_classes.h"
 #include "minigame/cart_common.h"
-#include "minigame/cart_diamonds.h"
 #include "minigame/cart_game.h"
 #include "minigame/cart_heroes.h"
-#include "minigame/cart_light.h"
 #include "minigame/cart_obj.h"
 #include "minigame/cart_objects.h"
 #include "minigame/cart_steps.h"
@@ -50,10 +48,6 @@ CartGame *gCartGame;
 CartLevel gCartLevels[] = {
 #include "data/minigame/cart_game/gCartLevels.inc"
 };
-
-extern const u8 gCartPaletteBright[];
-
-class TileRing;
 
 #define SOUND_DIAMOND 0x3B
 
@@ -170,8 +164,6 @@ enum CartReadyState
 };
 
 #define LIGHT_FRAMES 50
-
-class CartGame;
 
 /* CartStep.state while a level is played. The window takes the place of BG0. */
 enum CartPlayState

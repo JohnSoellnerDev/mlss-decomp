@@ -12,8 +12,6 @@
 #include "system/heap.h"
 #include "system/ram_routines.h"
 
-struct Sprite;
-
 #define OLD_CART_LIGHT_GROWING 4 /* scale grows towards targetScale, else it shrinks */
 
 /* The light is on and full size; the picture is blended by the shade of the game mode. */

@@ -7,7 +7,6 @@
 #include "math/mt19937.h"
 #include "math/spline_path.h"
 #include "menu/credits.h"
-#include "menu/menu_map.h"
 #include "script/script_vars.h"
 #include "struct/anim_set.h"
 #include "struct/area_entry.h"

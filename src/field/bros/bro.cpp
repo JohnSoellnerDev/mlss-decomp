@@ -3,19 +3,13 @@
 
 #include "global.h"
 #include "agb/libagbsyscall.h"
-#include "field/bros/bro_class.h"
-#include "field/bros/bro_contacts.h"
 #include "field/bros/bro_sounds.h"
-#include "field/bros/bro_tools.h"
-#include "field/bros/bro_walls.h"
 #include "field/bros/bros.h"
 #include "field/field_map_load.h"
 #include "field/obj.h"
-#include "field/obj_move.h"
 #include "field/obj_state.h"
 #include "field/obj_tween.h"
 #include "field/room_sprites.h"
-#include "field/shot.h"
 #include "field/tile_settle.h"
 #include "field/tile_stop.h"
 #include "gfx/sprite.h"
@@ -93,9 +87,6 @@ enum Tapers
 #define BEHIND_MIDDLE (1 << 2)
 #define LAST_PLACE    (1 << 3)
 
-struct MapTile;
-class FieldMap;
-
 /* whether an area overlaps the ground area of an object */
 static s32 area_hits_obj(FieldObj *other, s32 left, s32 right, s32 back, s32 front)
 {
@@ -119,9 +110,6 @@ static s32 area_hits_obj(FieldObj *other, s32 left, s32 right, s32 back, s32 fro
 
 /* From the animation of a flying shot to that of its splash */
 #define SHOT_SPLASH 5
-
-extern const u8 gPartShapeRow00[];
-extern s16 gDirectionStepVectors[];
 
 #define MAX_HEIGHT 0xFFFFFF
 

@@ -2,10 +2,6 @@
 
 #include "global.h"
 #include "agb/libagbsyscall.h"
-#include "field/bros/bros_update.h"
-#include "field/bros/bros_walk.h"
-#include "field/room.h"
-#include "field/room_change.h"
 #include "field/room_update.h"
 #include "gfx/sprite.h"
 #include "gfx/sprite_alloc.h"
@@ -60,8 +56,6 @@ u8 gGameOverObjPaletteGbPlayer[] = {
 s16 gGameOverSignPositions[][2] = {
 #include "data/menu/game_over_screen/gGameOverSignPositions.inc"
 };
-
-extern u8 *const gTextLastSave[]; /* "Continue from last saved area" */
 
 /* The two rows of the map in which the name of the chosen place is shown */
 #define PLACE_NAME_MAP (BG_MAP(24) + BG_MAP_SIZE / 2)

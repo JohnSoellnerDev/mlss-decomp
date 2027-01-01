@@ -20,8 +20,6 @@
 #include "gfx/sprite.h"
 #include "gfx/sprite_alloc.h"
 #include "math/mt19937.h"
-#include "script/battle_script.h"
-#include "script/battle_threads.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/battle_params.h"
@@ -49,8 +47,6 @@
 #include "system/ram_routines.h"
 #include "system/task.h"
 #include "system/unpack.h"
-
-struct SpriteNode;
 
 /* Ends the single ids of a preload list. */
 #define PRELOAD_LIST_END 0

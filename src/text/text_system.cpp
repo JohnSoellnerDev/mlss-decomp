@@ -6,7 +6,6 @@
 #include "agb/libagbsyscall.h"
 #include "gfx/sprite.h"
 #include "gfx/sprite_alloc.h"
-#include "gfx/tile_heap.h"
 #include "struct/anim_set.h"
 #include "struct/emote.h"
 #include "struct/items.h"
@@ -21,7 +20,6 @@
 #include "system/sound.h"
 #include "system/unpack.h"
 #include "text/get_font.h"
-#include "text/text_box_frame.h"
 #include "text/text_box_tiles.h"
 #include "text/text_layer.h"
 #include "text/text_printer.h"
@@ -75,12 +73,6 @@ u8 gTextBoxTopGaps[] = {
 
 #define SCROLL_BY_SPEED   1
 #define SCROLL_SPEED_SLOW 0x40 /* in the speed: it is in 1/16 pixels */
-
-extern u8 tile_draw_row[];
-extern u8 tile_repeat_right[];
-extern u8 tile_repeat_down[];
-extern u8 tile_row_repeat_right[];
-extern u8 tile_column_repeat_down[];
 
 /* The tile drawing routines run from their copy in the heap (gTileDrawRoutines). They draw 4bpp tiles
  * at any pixel position into a picture `stride` tiles wide. */

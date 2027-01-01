@@ -1,10 +1,8 @@
 /* Where an enemy and the bodies of an enemy differ from the base class of the map objects. */
 
 #include "global.h"
-#include "field/enemies/enemy_class.h"
 #include "field/obj.h"
 #include "field/obj_defs.h"
-#include "field/obj_floor.h"
 #include "field/obj_state.h"
 #include "script/script_vars.h"
 #include "struct/field_obj.h"

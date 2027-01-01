@@ -116,4 +116,8 @@ public:
     virtual void run();
 };
 
+/* What the screens say */
+extern u8 *const gTextOptionsSaveError[]; /* "Settings Save Error" */
+extern u8 *const gTextSaveError[];        /* "Failed to save MARIO BROS. data" */
+
 #endif /* GUARD_MENU_OPTIONS_MENU_H */

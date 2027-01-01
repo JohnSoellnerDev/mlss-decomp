@@ -4,7 +4,6 @@
 #include "global.h"
 #include "field/enemies/enemy_base.h"
 #include "field/enemies/enemy_modes.h"
-#include "field/obj_move.h"
 #include "field/obj_state.h"
 #include "math/mt19937.h"
 #include "script/conditions.h"

@@ -2,7 +2,6 @@
 
 #include "global.h"
 #include "effect/line_window.h"
-#include "gfx/screen_wipe.h"
 #include "struct/vec.h"
 #include "struct/wipe_task.h"
 #include "system/heap.h"

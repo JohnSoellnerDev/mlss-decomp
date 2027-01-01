@@ -14,8 +14,6 @@
 GameVars *gGameVars;
 
 static u32 (*gScriptReadBits)(u32 *pc, s16 *bits, u32 count);
-extern u8 script_read_bits[];
-extern u8 script_read_bits_end[];
 
 enum
 {

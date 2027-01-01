@@ -4,7 +4,6 @@
 #include "global.h"
 #include "math/mt19937.h"
 #include "script/script_vars.h"
-#include "script/text_cmds.h"
 #include "struct/dir.h"
 #include "struct/emote.h"
 #include "struct/items.h"

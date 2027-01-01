@@ -29,17 +29,9 @@
 #define BATTLE_BG_SPEED_DOUBLE  0x30
 #define BATTLE_BG_DRIFTS        0x80
 
-extern const u32 gBattleBgPalettesBright[];
-extern const u32 gBattleBgPalettes[];
-
 const u16 gBattleBgPriorities[] = {
 #include "data/battle/battle_bg/gBattleBgPriorities.inc"
 };
-
-extern const u32 gBattleBgTilesets[];
-extern const u32 gBattleBgMetatileSets[];
-
-extern const u32 gBattleBgLayouts[];
 
 /* Constructor of a battle's background. BG1 is the ground, which follows the camera at (x, y), and BG0
  * the layer behind it, which can be slower or faster. */

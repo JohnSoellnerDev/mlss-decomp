@@ -79,4 +79,6 @@ bool soul_hands_start_both(Actor *obj);
 
 void soul_ball_launch(Actor *obj);
 
+extern const u32 gSoulBallSpeeds[];
+
 #endif /* GUARD_BATTLE_ENEMIES_CACKLETTA_SOUL_HANDS_H */

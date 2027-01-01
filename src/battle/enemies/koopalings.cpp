@@ -134,8 +134,7 @@ u16 gKoopalingWhirlSounds[] = {
 #include "data/battle/enemies/koopalings/gKoopalingWhirlSounds.inc"
 };
 
-/* by the number of strokes so far */
-/* of hitting back, percent */
+/* of hitting back, percent, by the number of strokes so far */
 u16 gLarryTennisChances[] = {
 #include "data/battle/enemies/koopalings/gLarryTennisChances.inc"
 };

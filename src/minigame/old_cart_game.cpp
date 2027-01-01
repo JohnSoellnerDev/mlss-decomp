@@ -1,7 +1,7 @@
 /* The earlier mine cart game: its steps, loading a level, the carts and all other objects, and its banners. */
 
 #include "global.h"
-#include "actor/pickup_steps.h"
+#include "minigame/pickup_steps.h"
 #include "agb/libagbsyscall.h"
 #include "gfx/sprite.h"
 #include "gfx/sprite_alloc.h"
@@ -14,12 +14,9 @@
 #include "minigame/cart_objects.h"
 #include "minigame/dialog_window.h"
 #include "minigame/minigame_start.h"
-#include "minigame/old_cart_banners.h"
-#include "minigame/old_cart_classes.h"
 #include "minigame/old_cart_game.h"
 #include "minigame/old_cart_light.h"
 #include "minigame/old_cart_objects.h"
-#include "minigame/old_cart_steps.h"
 #include "minigame/tile_ring.h"
 #include "struct/cart_game.h"
 #include "struct/cart_mode.h"
@@ -41,11 +38,7 @@
 OldCartLines *gOldCartLines;
 OldCartGame *gOldCartGame;
 
-struct Sprite;
-
 #define SOUND_OLD_CART_BATTERY 0x51
-
-class TileRing;
 
 /* Sounds */
 #define SOUND_OLD_CART_JUMP 0x2F

@@ -19,9 +19,6 @@
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
 
-class Room;
-class FieldObj;
-
 enum LaserSnifitAnim /* one for each side */
 {
     LASER_SNIFIT_ANIM_WALK = 0,

@@ -3,7 +3,6 @@
 #include "global.h"
 #include "field/map_data.h"
 #include "gfx/archive.h"
-#include "menu/menu_map.h"
 #include "struct/area_entry.h"
 #include "struct/field_map.h"
 #include "struct/menu_map.h"

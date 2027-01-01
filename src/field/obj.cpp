@@ -7,8 +7,6 @@
 #include "field/field_map_load.h"
 #include "field/obj.h"
 #include "field/obj_defs.h"
-#include "field/obj_floor.h"
-#include "field/obj_move.h"
 #include "field/obj_state.h"
 #include "field/obj_tween.h"
 #include "field/room_sprites.h"
@@ -3638,8 +3636,6 @@ MapTile *FieldObj::tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, s32 
 
     return tile;
 }
-
-/* Destructor; bit 0 of flags: frees the object, too. */
 
 /* Puts the sprite into the draw list, whether it is there or not (FieldObj::set_visible does it only once). */
 void FieldObj::show_sprite()

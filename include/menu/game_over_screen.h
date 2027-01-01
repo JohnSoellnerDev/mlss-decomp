@@ -15,4 +15,6 @@ public:
     virtual void run();
 };
 
+extern u8 *const gTextLastSave[]; /* "Continue from last saved area" */
+
 #endif /* GUARD_MENU_GAME_OVER_SCREEN_H */

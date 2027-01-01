@@ -9,7 +9,6 @@
 #include "math/vec3_lerp.h"
 #include "minigame/cart_common.h"
 #include "minigame/dialog_window.h"
-#include "minigame/tile_canvas.h"
 #include "struct/dialog_window.h"
 #include "struct/mini_obj.h"
 #include "struct/sys.h"
@@ -64,15 +63,6 @@ const u32 gWindowTileGraphics[][8] = {
 u8 *gDialogJumpTargetFlagNonzero = (u8 *)"\xFF-\xFF\n";
 
 u8 *gDialogJumpTargetFlagZero = (u8 *)"\xFF)\xFF\n";
-
-extern u8 span_fill_rows[];
-extern u8 span_extents_line[];
-extern u8 span_clear_rows[];
-extern u8 dot2x2_4bpp_clip[];
-extern u8 pixel_4bpp_clip[];
-extern u8 dot3x3_4bpp_clip[];
-extern u8 line_3px_4bpp[];
-extern u8 line_1px_4bpp[];
 
 /* ==========================================================================
  * The canvas: drawing into tiles

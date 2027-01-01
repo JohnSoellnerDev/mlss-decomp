@@ -1441,9 +1441,7 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
             mult = 0x66;
             break;
 
-            /* it goes by the best hammers the bros have */
-
-        /* the factor is random, and the super and ultra hammer flags change it */
+        /* the factor is random and goes by the best hammers the bros have (super and ultra hammer flags) */
         case HIT_MARIO | HIT_HAMMER | (1 << 8):
             mult = ((rand_below(3, mt19937_next()) * 0.1 + 0.9) *
                         (1 - test_flag(gGameVars->roomFlags, NULL, FLAG_SUPER_HAMMERS)) +

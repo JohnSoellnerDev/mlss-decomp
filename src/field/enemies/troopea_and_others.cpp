@@ -3,7 +3,6 @@
 #include "global.h"
 #include "field/enemies/enemy_base.h"
 #include "field/enemies/troopea_and_others.h"
-#include "field/obj_floor.h"
 #include "field/obj_state.h"
 #include "field/obj_tween.h"
 #include "field/room_sprites.h"
@@ -35,8 +34,6 @@ enum TroopeaAnim
 #define TANOOMBA_ANIM_WHIRL   3
 #define BOB_OMB_ANIM_WALK     0
 #define BOB_OMB_ANIM_LIT      4
-
-class Room;
 
 /* The rooms where paratroopea_strike treats the walls in a way of its own: in the northeast and southeast of
  * the fields, the others in Joke's End */
@@ -93,9 +90,6 @@ static u8 facing_offset(FieldObj *enemy, s32 *dx, s32 *dy, s32 stepX, s32 stepY)
     return 0xFF;
 }
 
-class FieldObj;
-
-/* tanoomba_sees_bro without the test for NULL. */
 static void troopea_wander(Room *room, Enemy *enemy, EnemySteps *steps);
 static void troopea_notice(Room *room, Enemy *enemy, EnemySteps *steps);
 

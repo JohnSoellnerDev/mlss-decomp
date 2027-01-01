@@ -28,4 +28,8 @@ void set_var(s32 *vars, s32 *threadVars, u32 *localFlags, u32 *threadFlags, s16 
 void game_vars_free(void);
 void game_vars_alloc(void);
 
+/* The bit reader that runs in RAM (script/script_bits.s) */
+extern u8 script_read_bits[];
+extern u8 script_read_bits_end[];
+
 #endif /* GUARD_SCRIPT_SCRIPT_VARS_H */

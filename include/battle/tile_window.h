@@ -5,8 +5,6 @@
 
 class TileWindow;
 
-/* Clears tile `n` of `tiles` (u32 *, 8 words a tile). */
-
 /* The frames of the battle's windows */
 enum WindowFrame
 {

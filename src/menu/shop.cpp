@@ -12,9 +12,7 @@
 #include "menu/items.h"
 #include "menu/menu_draw.h"
 #include "menu/menu_sprites.h"
-#include "menu/shop.h"
 #include "menu/shop_goods.h"
-#include "script/menu_script.h"
 #include "script/script_vars.h"
 #include "struct/game_vars.h"
 #include "struct/items.h"
@@ -32,6 +30,7 @@
 #include "struct/unpack_job.h"
 #include "system/dma_queue.h"
 #include "system/heap.h"
+#include "system/party.h"
 #include "system/ram_routines.h"
 #include "system/sound.h"
 #include "system/task.h"
@@ -44,13 +43,6 @@
 
 /* What the input functions return when the shop is to close */
 #define SHOP_LEAVE 2
-
-/* The goods of the four kinds of shops. An entry < 0 starts the goods of the next stage of the story; in a
- * gear shop bit 7 marks a badge. */
-extern s16 gShopGoods0[];
-extern s16 gShopGoods1[];
-extern s16 gShopGoods2[];
-extern s16 gShopGoods3[];
 
 /* ShopTexts.texts */
 enum ShopText
@@ -107,11 +99,6 @@ ShopTexts *gCastleGearShopTexts[] = {
 ShopTexts *gFungitownGearShopTexts[] = {
 #include "data/menu/shop/gFungitownGearShopTexts.inc"
 };
-
-extern u8 gPriceRateStache[];
-extern u8 gPriceRateStart[];
-extern s32 gPriceRateLimits[][5];
-extern s32 gPriceRateSteps[][5];
 
 /* The highest discount: 50 %, 8.8 */
 #define PRICE_RATE_MAX (50 << 8)

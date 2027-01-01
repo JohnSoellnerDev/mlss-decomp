@@ -6,7 +6,6 @@
 #include "minigame/cart_banners.h"
 #include "minigame/cart_classes.h"
 #include "minigame/cart_heroes.h"
-#include "minigame/cart_light.h"
 #include "minigame/cart_objects.h"
 #include "struct/cart_game.h"
 #include "struct/cart_obj.h"

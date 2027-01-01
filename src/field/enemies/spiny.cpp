@@ -10,9 +10,6 @@
 #include "struct/field_obj.h"
 #include "struct/room.h"
 
-class Room;
-class FieldObj;
-
 #define SPINY_ANIM_SPIN 4 /* drawn in its shell; 0 to 3: walks, one for each side */
 
 static void spiny_chase(Room *room, Enemy *enemy);

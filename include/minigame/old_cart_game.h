@@ -2,7 +2,6 @@
 #define GUARD_MINIGAME_OLD_CART_GAME_H
 
 #include "global.h"
-#include "minigame/old_cart_steps.h"
 #include "struct/cart_obj.h"
 #include "struct/dialog_window.h"
 #include "struct/sprite.h"

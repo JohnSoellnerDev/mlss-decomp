@@ -28,8 +28,6 @@ u32 gMbBootProgramSize;
 #define BOOT_PROGRAM_MAIN ((MbFn *)0x020002A0) /* gBootProgram in EWRAM, ARM code */
 #define BOOT_CHILDREN     0xE                  /* MultiBootParam.clientBit */
 
-/* The tilemap of BG0, wherever it is, from a byte offset on; the offset of a tile */
-
 /* ==========================================================================
  * Set-up and battle options
  * ========================================================================== */

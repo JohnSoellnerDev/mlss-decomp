@@ -11,9 +11,6 @@
 /* Size of the decompression queue gUnpackQueue (a ring) */
 #define UNPACK_QUEUE_SIZE 32
 
-extern const u8 decompress[];
-extern const u8 decompress_end[];
-
 u8 gUnpackQueueCount;
 void (*gRamDecompressRoutine)(const void *src, void *dst);
 UnpackJob *gUnpackQueue[UNPACK_QUEUE_SIZE];

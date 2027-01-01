@@ -21,9 +21,6 @@
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
 
-class Room;
-class FieldObj;
-
 #define GOOMDIVER_ANIM_BUBBLES 1 /* rise where it is going to come down */
 
 enum StarkissAnim /* one for each side, but the heart */

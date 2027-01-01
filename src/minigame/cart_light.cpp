@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "gfx/sprite_alloc.h"
-#include "minigame/cart_light.h"
 #include "struct/cart_obj.h"
 #include "struct/sys.h"
 #include "struct/vec.h"

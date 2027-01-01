@@ -24,7 +24,4 @@ enum ObjBox /* for FieldObj::set_box_size */
     BOX_FOR_TILES,
 };
 
-/* Starts a jump: the launch speed that reaches `height` pixels under `gravity` (-1: the object's
- * defaults). */
-
 #endif /* GUARD_FIELD_OBJ_H */

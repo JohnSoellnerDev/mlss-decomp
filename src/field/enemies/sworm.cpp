@@ -5,7 +5,6 @@
 #include "field/enemies/enemy_base.h"
 #include "field/enemies/enemy_modes.h"
 #include "field/enemies/sworm.h"
-#include "field/obj_floor.h"
 #include "field/obj_state.h"
 #include "field/room_sprites.h"
 #include "math/mt19937.h"

@@ -1,8 +1,0 @@
-#ifndef GUARD_FIELD_BROS_BROS_HAND_NO_EFFECT_H
-#define GUARD_FIELD_BROS_BROS_HAND_NO_EFFECT_H
-
-#include "global.h"
-
-class Room;
-
-#endif /* GUARD_FIELD_BROS_BROS_HAND_NO_EFFECT_H */

@@ -10,7 +10,6 @@
 #include "minigame/common.h"
 #include "minigame/dialog_window.h"
 #include "minigame/minigame_start.h"
-#include "minigame/tile_canvas.h"
 #include "script/script_vars.h"
 #include "struct/dialog_window.h"
 #include "struct/mini_obj.h"
@@ -33,9 +32,6 @@
 
 #define ROPE_COLOR_DARK  2
 #define ROPE_COLOR_LIGHT 3
-
-class MiniObj;
-class Scroller;
 
 const u8 gBorderMap[] = {
 #include "data/minigame/border_jump/gBorderMap.inc"

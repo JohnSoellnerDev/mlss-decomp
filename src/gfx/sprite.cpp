@@ -20,7 +20,10 @@
 void (*gSortOamNodes)(OamNode *first, OamNode *last);
 u16 *(*gWriteOamNodes)(OamNode *list, u16 *oam);
 void (*gClearOamNodes)(OamNode *nodes, u32 count);
+
+/* The routines that draw the parts of a cell (DrawPartsFn), by the format of the parts */
 static DrawPartsFn *gDrawPartsRoutines[PART_FORMAT_COUNT];
+/* Bit i set: gDrawPartsRoutines[i] has been copied into its own heap block. */
 static u8 gDrawPartsInRam;
 
 #define NO_MATRIX -1
@@ -71,15 +74,6 @@ struct PartFormat4
     u8 y;    /* bits 0-5: offset, 6-7: size */
     u8 tile; /* format 4: bit 7: mirrored left-right */
 } __attribute__((packed));
-
-extern u8 oam_nodes_sort_arm[];
-extern u8 oam_nodes_sort_arm_end[];
-extern u8 oam_nodes_write_arm[];
-extern u8 oam_nodes_write_arm_end[];
-extern u8 oam_nodes_clear_arm[];
-extern u8 oam_nodes_clear_arm_end[];
-
-extern void (*gRamDecompressRoutine)(const void *src, void *dst); /* the RAM copy of the decompressor */
 
 u8 gOamSizeTable[] = {
 #include "data/gfx/sprite/gOamSizeTable.inc"

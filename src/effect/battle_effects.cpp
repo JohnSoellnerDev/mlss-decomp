@@ -1031,7 +1031,6 @@ s32 particle_spiral_init(SpriteNode *node, s16 *params, EffectTask *task)
     return (rnd & 1) + 1;
 }
 
-/* Circles in a tilted plane, slowly closing in: vx is the radius, vy the angle. */
 /* Turns the point (a, b) by an angle of 256 to a full turn. */
 static void rotate(s32 *a, s32 *b, s32 angle)
 {
@@ -1041,6 +1040,7 @@ static void rotate(s32 *a, s32 *b, s32 angle)
     *b = (*b * (gCosineTable[angle & 0xFF] / 64) + old * (gSineTable[angle & 0xFF] / 64)) / 256;
 }
 
+/* Circles in a tilted plane, slowly closing in: vx is the radius, vy the angle. */
 void particle_orbit_step(SpriteNode *node, s16 *params, EffectTask *task)
 {
     s32 radius = node->vx;

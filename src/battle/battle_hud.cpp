@@ -12,6 +12,7 @@
 #include "battle/battle_rewards.h"
 #include "battle/battle_setup.h"
 #include "battle/battle_sprites.h"
+#include "battle/battle_steps.h"
 #include "battle/tile_window.h"
 #include "gfx/archive.h"
 #include "gfx/sprite.h"
@@ -96,12 +97,9 @@ const u8 gListWindowHeight[] = {
 #define ANIM_PERIOD      0x26  /* frames per animation cycle */
 #define ANIM_SECOND_HALF 0x13  /* countdown value that shows the second frame */
 
-extern u8 **gTextLangTable[];
-
 #define TEXT_NORMAL 1 /* palettes of the text */
 #define TEXT_GREY   3
 
-/* The same with the arguments as the panels need them */
 static void bro_jump_wait(TaskNode *task);
 static void bro_jump_start(TaskNode *task);
 static void bro_jump_rise(TaskNode *task);

@@ -59,4 +59,10 @@ extern u16 gBattleBgLayoutSets[][2];
 /* The lists of the rectangle animations, NULL: none */
 extern MapTileAnimDef *gBattleBgRectAnims[];
 
+extern const u32 gBattleBgPalettesBright[];
+extern const u32 gBattleBgPalettes[];
+extern const u32 gBattleBgTilesets[];
+extern const u32 gBattleBgMetatileSets[];
+extern const u32 gBattleBgLayouts[];
+
 #endif /* GUARD_BATTLE_BATTLE_BG_H */

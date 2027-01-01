@@ -1,3 +1,5 @@
+/* Opens a shop: makes the task that runs its menu (menu/shop.cpp). */
+
 #include "global.h"
 #include "menu/shop_open.h"
 #include "struct/shop_menu.h"

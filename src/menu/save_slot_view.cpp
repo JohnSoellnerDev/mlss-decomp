@@ -7,13 +7,11 @@
 #include "gfx/sprite.h"
 #include "gfx/sprite_alloc.h"
 #include "gfx/sprite_draw.h"
-#include "gfx/tile_heap.h"
 #include "menu/file_select.h"
 #include "menu/menu_draw.h"
 #include "menu/menu_sprites.h"
 #include "menu/title_screen.h"
 #include "minigame/tile_ring.h"
-#include "script/menu_script.h"
 #include "sound/mixer.h"
 #include "struct/file_select.h"
 #include "struct/menu_sound.h"
@@ -42,8 +40,6 @@
 #include "text/get_font.h"
 #include "text/text_printer.h"
 #include "text/text_system.h"
-
-extern const u8 gMenuGfx[];
 
 /* Fills info with what the menus show of a save slot. */
 void save_slot_get_info(SaveSlotInfo *info, u8 slotIndex)

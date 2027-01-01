@@ -6,7 +6,6 @@
 #include "battle/actor.h"
 #include "battle/actor_motion.h"
 #include "battle/battle_draw.h"
-#include "battle/battle_end.h"
 #include "battle/battle_engine.h"
 #include "battle/battle_hud.h"
 #include "battle/battle_map.h"
@@ -20,7 +19,6 @@
 #include "battle/bros/item_use.h"
 #include "battle/damage.h"
 #include "battle/game_over.h"
-#include "battle/hint_scene.h"
 #include "battle/level_up.h"
 #include "battle/result_screen.h"
 #include "battle/status.h"
@@ -29,10 +27,8 @@
 #include "effect/battle_effects.h"
 #include "gba/oam.h"
 #include "gfx/archive.h"
-#include "gfx/screen_wipe.h"
 #include "gfx/sprite.h"
 #include "math/mt19937.h"
-#include "script/battle_threads.h"
 #include "script/battle_values.h"
 #include "script/script_vars.h"
 #include "struct/actor.h"
@@ -316,8 +312,6 @@ static TaskNode *level_number_add(s32 level)
 
 #define FACTOR_1_2 0x133
 #define FACTOR_1_3 0x14C
-
-struct Actor;
 
 void *gHintControls[] = {
 #include "data/battle/battle_steps/gHintControls.inc"

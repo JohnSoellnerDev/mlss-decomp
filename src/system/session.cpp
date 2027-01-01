@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "agb/libagbsyscall.h"
-#include "field/room.h"
 #include "menu/format_screen.h"
 #include "menu/logos.h"
 #include "script/script_vars.h"

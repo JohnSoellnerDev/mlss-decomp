@@ -1,7 +1,6 @@
 /* A heap of tiles in VRAM: taking and giving back runs of tiles. */
 
 #include "global.h"
-#include "gfx/tile_heap.h"
 #include "struct/text_obj.h"
 #include "system/heap.h"
 #include "system/ram_routines.h"

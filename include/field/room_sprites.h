@@ -31,4 +31,8 @@ public:
     virtual void run();
 };
 
+extern u8 gPaletteGrayPink[];
+extern u32 gTileBlock5x2Table[];
+extern u8 gShadowShapeTiles[];
+
 #endif /* GUARD_FIELD_ROOM_SPRITES_H */

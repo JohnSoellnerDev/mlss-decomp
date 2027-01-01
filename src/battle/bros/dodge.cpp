@@ -281,6 +281,7 @@ static void dodge_jump_luigi_land(Actor *self)
     }
 }
 
+/* The hammer is gone and the hero can act again. */
 void dodge_hammer_end(Actor *self)
 {
     if (self->side == SIDE_HERO)
@@ -340,7 +341,6 @@ s32 hero_dodge_by_hammer(Actor *self)
     return 1;
 }
 
-/* The hammer is gone and the hero can act again. */
 /* Ends the action when the bro was hit meanwhile. */
 static u32 dodge_hammer_interrupted(Actor *self)
 {

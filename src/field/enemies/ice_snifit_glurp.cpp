@@ -6,7 +6,6 @@
 #include "field/enemies/ice_snifit_glurp.h"
 #include "field/enemies/troopea_and_others.h"
 #include "field/obj.h"
-#include "field/obj_floor.h"
 #include "field/obj_state.h"
 #include "field/obj_tween.h"
 #include "gfx/sprite.h"

@@ -2,7 +2,6 @@
 #define GUARD_MENU_MENU_DRAW_H
 
 #include "global.h"
-#include "gfx/tile_heap.h"
 #include "menu/file_select.h"
 #include "struct/script.h"
 #include "system/dma_queue.h"

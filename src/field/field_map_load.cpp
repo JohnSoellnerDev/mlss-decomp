@@ -6,9 +6,7 @@
 #include "field/field_map_anim.h"
 #include "field/field_map_load.h"
 #include "field/map_data.h"
-#include "field/map_picture.h"
 #include "gfx/archive.h"
-#include "gfx/ring_wipe.h"
 #include "struct/area_entry.h"
 #include "struct/field_map.h"
 #include "struct/map_picture.h"
@@ -24,8 +22,6 @@
 #include "system/task.h"
 
 AreaEntry gAreaLayerCfg;
-
-extern const u32 gMapChangeMetatileSets[];
 
 enum AreaField
 {
@@ -61,8 +57,6 @@ s16 gDriftX[] = {
 s16 gDriftY[] = {
 #include "data/field/field_map_load/gDriftY.inc"
 };
-
-extern const u32 gCollisionGrids[];
 
 #define AREA_TABLE_END 0xFF
 

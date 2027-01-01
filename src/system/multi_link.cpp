@@ -11,8 +11,6 @@
 
 LinkState *gMultiLink;
 
-struct LinkState;
-
 /* LinkState.phase */
 enum LinkPhase
 {
@@ -77,13 +75,6 @@ struct LinkBuf
 };
 
 static LinkBuf *gMultiLinkBuf;
-
-/* The routines that run in RAM (system/multi_link_irq.s) */
-extern u8 multi_link_take_packets[];
-
-extern u8 multi_link_take_packets_end[];
-extern u8 multi_link_serial_irq[];
-extern u8 multi_link_serial_irq_end[];
 
 static u8 multi_link_receive(u8 *base);
 

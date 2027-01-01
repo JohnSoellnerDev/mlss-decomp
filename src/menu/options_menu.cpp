@@ -103,8 +103,6 @@ u16 gOptionsTitleTiles[] = {
 #include "data/menu/options_menu/gOptionsTitleTiles.inc"
 };
 
-extern u8 *const gTextOptionsSaveError[]; /* "Settings Save Error" */
-
 /* The format screen */
 
 u16 gFormatCursorX[] = {
@@ -127,9 +125,6 @@ u8 **gFormatPageTexts[] = {
 };
 
 #define FORMAT_TEXT_SIZE 256
-
-/* What the screens say */
-extern u8 *const gTextSaveError[]; /* "Failed to save MARIO BROS. data" */
 
 /* The save error screen */
 

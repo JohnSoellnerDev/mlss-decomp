@@ -18,9 +18,6 @@
 #include "struct/sensor.h"
 #include "system/ram_routines.h"
 
-class Room;
-class FieldObj;
-
 enum AnubooAnim /* one for each side */
 {
     ANUBOO_ANIM_WALK = 0,

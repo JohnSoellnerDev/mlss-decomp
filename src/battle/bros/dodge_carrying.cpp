@@ -142,8 +142,6 @@ static void carry_jump_mario_rise(Actor *self)
     }
 }
 
-/* obj->mode bits that interrupt a move in progress (it then calls dodge_hammer_end) */
-/* sprite_set_action animation of the charge wind-up (frames 0-3) */
 static void carry_jump_mario_fall(Actor *self)
 {
     self->dh += self->dhStep;

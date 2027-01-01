@@ -28,4 +28,12 @@ public:
     virtual void run();
 };
 
+/* What is said in the game, in each language */
+extern u8 *const gTextStacheWelcome[];    /* "our most popular machine" */
+extern u8 *const gTextStachePressStart[]; /* "to view the rules" */
+extern u8 *const gTextStacheCongratulations[];
+extern u8 *const gTextStacheGoodbye[];
+extern u8 *const gTextStacheAskAgain[];
+extern u8 *const gTextStacheHighScore[];
+
 #endif /* GUARD_MINIGAME_STACHE_SMASH_H */

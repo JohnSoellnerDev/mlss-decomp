@@ -23,8 +23,6 @@
 /* World.slots */
 #define SLOT_HEART 0
 
-extern const u32 gSoulBallSpeeds[];
-
 static void soul_hand_bro_lands(Actor *obj);
 static void soul_hand_bro_recovers(Actor *obj);
 static void soul_hand_partner_lands(Actor *obj);

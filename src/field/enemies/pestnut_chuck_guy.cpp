@@ -21,9 +21,6 @@
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
 
-class Room;
-class FieldObj;
-
 enum ChuckGuyAnim /* the numbers in the sprite: up, to the side and down */
 {
     CHUCK_GUY_ANIM_WALK = 0,

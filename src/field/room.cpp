@@ -4,36 +4,20 @@
 #include "global.h"
 #include "agb/libagbsyscall.h"
 #include "battle/battle_task.h"
-#include "field/bros/bro_contacts.h"
 #include "field/bros/bro_sounds.h"
-#include "field/bros/bros_barrel.h"
 #include "field/bros/bros_battle_start.h"
-#include "field/bros/bros_bury.h"
-#include "field/bros/bros_mini.h"
-#include "field/bros/bros_pair_move.h"
-#include "field/bros/bros_state.h"
-#include "field/bros/bros_update.h"
-#include "field/bros/bros_walk.h"
-#include "field/enemies/enemy_class.h"
 #include "field/field_map.h"
 #include "field/field_map_anim.h"
 #include "field/field_map_load.h"
 #include "field/hit_block.h"
 #include "field/obj.h"
 #include "field/obj_defs.h"
-#include "field/obj_move.h"
 #include "field/obj_state.h"
 #include "field/overlay_obj.h"
-#include "field/room.h"
 #include "field/room_build.h"
-#include "field/room_camera.h"
-#include "field/room_change.h"
 #include "field/room_sprites.h"
 #include "field/room_state.h"
 #include "field/room_update.h"
-#include "field/shot.h"
-#include "gfx/ring_wipe.h"
-#include "gfx/screen_wipe.h"
 #include "gfx/sprite.h"
 #include "gfx/sprite_alloc.h"
 #include "gfx/sprite_draw.h"
@@ -116,8 +100,6 @@ s16 gDirectionStepVectors[] = {
 s16 gDirVectors[] = {
 #include "data/field/room/gDirVectors.inc"
 };
-
-extern const u8 gRoomDefaultScript[];
 
 #define ROOM_WITH_PICTURE 0x1C1 /* BG0 shows a picture there instead of text */
 

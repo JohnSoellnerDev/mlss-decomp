@@ -54,4 +54,7 @@ struct EnemyBodyDef
 
 extern EnemyBodyDef gEnemyBodyDefs[];
 
+extern RoomZoneTable *const gRoomZoneTables[];
+extern u8 *const gRoomBlockTables[];
+
 #endif /* GUARD_FIELD_OBJ_DEFS_H */

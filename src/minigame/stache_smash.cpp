@@ -24,14 +24,6 @@
 #include "system/sound.h"
 #include "system/task.h"
 
-/* What is said in the game, in each language */
-extern u8 *const gTextStacheWelcome[]; /* "our most popular machine" */
-
-extern u8 *const gTextStachePressStart[]; /* "to view the rules" */
-extern u8 *const gTextStacheCongratulations[];
-extern u8 *const gTextStacheGoodbye[];
-extern u8 *const gTextStacheAskAgain[];
-extern u8 *const gTextStacheHighScore[];
 #define SPRITE_STACHE_GAME 0x5007
 
 /* The animations of SPRITE_STACHE_GAME */

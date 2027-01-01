@@ -20,7 +20,6 @@
 #include "gfx/sprite.h"
 #include "gfx/sprite_alloc.h"
 #include "math/mt19937.h"
-#include "script/battle_threads.h"
 #include "script/battle_values.h"
 #include "script/script_vars.h"
 #include "struct/actor.h"

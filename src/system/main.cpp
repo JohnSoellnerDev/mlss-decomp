@@ -26,8 +26,6 @@
 #include "system/task.h"
 #include "system/unpack.h"
 
-extern u8 irq_handler[];
-
 /* The interrupt handler (system/crt0.s) runs in RAM and looks up the routine of the interrupt here. */
 void (*gIrqHandlerTable[IRQ_SLOT_COUNT])(void);
 u8 gIrqHandlerCode[IRQ_HANDLER_SIZE];

@@ -3,12 +3,8 @@
 
 #include "global.h"
 #include "field/bros/bro_sounds.h"
-#include "field/bros/bro_class.h"
-#include "field/bros/bros_pair_move.h"
-#include "field/bros/bros_walk.h"
 #include "field/field_map_anim.h"
 #include "field/obj.h"
-#include "field/obj_move.h"
 #include "field/obj_state.h"
 #include "gfx/sprite.h"
 #include "struct/map_units.h"
@@ -55,6 +51,8 @@ enum GlowAnim
 #define CARRY_HEIGHT (28 * ONE_PIXEL)
 
 extern s16 gDirVectors[];
+extern s16 gDirectionStepVectors[];
+extern const u8 gPartShapeRow00[];
 extern u8 gDpadHeadingTable[];
 extern u8 gButtonIconTiles[];
 extern u8 gButtonIconSizes[];

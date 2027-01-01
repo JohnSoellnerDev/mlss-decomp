@@ -8,9 +8,6 @@
 #include "struct/map_units.h"
 #include "struct/room.h"
 
-extern RoomZoneTable *const gRoomZoneTables[];
-extern u8 *const gRoomBlockTables[];
-
 /* Sets up an object from entry `index` of a room's list. Each axis of its place is a tile and a signed 5-bit
  * offset in pixels. */
 FieldObj *obj_load_def(u16 objList, u8 index, FieldObj *obj)

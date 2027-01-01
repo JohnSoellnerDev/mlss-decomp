@@ -2,7 +2,6 @@
 
 #include "global.h"
 #include "agb/libagbsyscall.h"
-#include "gfx/ring_wipe.h"
 #include "struct/ring_wipe.h"
 #include "system/dma_queue.h"
 #include "system/heap.h"

@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "agb/libagbsyscall.h"
-#include "gfx/canvas.h"
 #include "gfx/sprite.h"
 #include "struct/canvas.h"
 #include "system/dma_queue.h"

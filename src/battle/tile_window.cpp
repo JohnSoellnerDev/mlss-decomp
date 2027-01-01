@@ -7,7 +7,6 @@
 #include "battle/battle_setup.h"
 #include "battle/tile_window.h"
 #include "gfx/archive.h"
-#include "gfx/tile_heap.h"
 #include "struct/sys.h"
 #include "struct/text_obj.h"
 #include "struct/tile_window.h"
