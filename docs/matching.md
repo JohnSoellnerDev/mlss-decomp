@@ -44,6 +44,11 @@ the ROM.
 - A result that is tested at once (`if (!f()) return;`) leaves the test in the code when `f` was copied. Two places that end in
   the same `return false` without such a test were written out.
 - Constructors and destructors of base classes are small functions like all others.
+- **Getters and setters.** When *every* place that uses a certain value needs the same locals for it, the class had a small
+  member function: `target->aim_x()`, `obj->set_peak(40)`. The arguments of the call around it are then worked out first, which the
+  locals imitated. Check it both ways: a getter that breaks some of the places was not there (`baseX / ONE_PIXEL` is written out).
+- Even an inline function that a file never calls can move registers in it, when its body calls a routine in fast RAM. So the
+  header it stands in matters: `parabola_top` belongs to the heroes' moves, not to `struct Actor`.
 
 ## Macros that the original had
 
@@ -68,6 +73,9 @@ Everything else that once was a macro here is written out. Where many places see
   `(s16)x` in the middle of an expression mostly means that `x`, or the field it comes from, has the wrong type.
 - `ldrsh`/`ldrsb` means the field is signed, `ldrh`/`ldrb` unsigned. The compiler reads a field again with its own
   sign: a halfword that is tested sign-extended and then updated as unsigned is a plain `s16` field.
+- A cast inside a comparison means that the value was a variable with a type: `s32 roll = rand_below(100, …); if (weight <= roll)`.
+- A cast in an argument mostly means that the parameter has the narrower type in the prototype. The caller narrows it.
+- Arithmetic on a narrow variable is a compound assignment: `c <<= 8; c |= *++text;`, `width /= 2;`.
 - The arguments of the script commands are `s32 *args`, all signed.
 - Comparisons with the length of a table are unsigned because `sizeof` is: `i < sizeof table / sizeof table[0]`.
 - A table that seems to begin one entry too early (`table[i + 1]` everywhere) has the wrong address in
@@ -104,8 +112,17 @@ Everything else that once was a macro here is written out. Where many places see
 - Assignments are expressions, and the original used them so: `a->x = b->x = value`, `f(x = y)`,
   `sprite->animSpeed = enemy->animSpeed = wander->animSpeed[pick = rand_below(4, mt19937_next())]`. If an address is worked out before a value although the source
   has the value first in a variable, put the assignment into the expression.
+- This also explains casts: `peak = obj->arcHeight = arc_through_peak(…)` narrows the value to the type of the field and goes on with it.
+- Fields set to one value from the last to the first were a chain: `s->prio0 = s->prio1 = s->prio2 = s->prio3 = 2;`. The pointer is
+  then read only once, without a local for it.
+- A flag test `!(x & FLAG)` comes out as `((x ^ FLAG) & FLAG)`, `(x & FLAG) == 0` does not. There is no exclusive or in the source.
+- `x >= 0` comes out as `~x >> 31`, so `(~dy >> 31) & 4` is `dy >= 0 ? 4 : 0`.
+- `a + b * -7` differs from `a - b * 7`. Where several offsets stand together (`pressEnd + perFrame * -10`, `* -7`, `* 5`), all of them
+  have their sign in the constant.
 - A value that is stored in both branches of an `if` through the same address is a conditional expression:
   `obj->work[0] = curve > 1 ? curve : curve < 0 ? -curve : 2;`. Do not add a pointer for it.
+- The other way around: a conditional expression whose result needs a cast, `(u16)((a > b ? a - b : a < b ? b - a : 0) >> 8)`, was an
+  `if`/`else` chain that sets a narrow variable.
 - A pointer that seems to be needed to read a field (`s16 *p = &obj->x; now = *p;`) mostly means that a local, or the field, has
   the wrong type.
 - Declare variables where they get their value. The order of the declarations decides which of two equally
@@ -144,6 +161,9 @@ Everything else that once was a macro here is written out. Where many places see
 - The same last statement in both branches is written out twice; the compiler merges it. It does not merge a whole block with
   branches of its own.
 - `default: return x;` in a `switch` and leaving it for a `return x;` behind it are merged differently with the other cases.
+- One condition with `&&` and a chain of `if (…) break;` or `if (…) return;` differ. Search loops are often
+  `for (…; p != NULL; p = p->next)` with a `break` and a `continue` in the body.
+- A `return` of the same value at the end of every branch may have been one `if` around the whole body with one `return` behind it.
 - A load whose result nobody uses is what is left of an `if` that only set a variable nobody reads (`last` in
   `fuzzbush_throw_release`): the compiler removes the variable late, and the code around it was already divided there.
 - A handful of `goto`s are left: loops over tiles that match only with them (`src/battle/battle_screen.cpp`,
