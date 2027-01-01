@@ -275,7 +275,8 @@ static void goomdiver_start_return(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     enemy->state = OBJ_STATE_TURN_PLAY;
     enemy->sprite->endMode = ANIM_LOOP;
-    enemy->moveStepZ = ((const GoomdiverParams *)enemy->ai.tables[AI_PARAMS])->returnSpeed;
+    const GoomdiverParams *params = enemy->ai.tables[AI_PARAMS];
+    enemy->moveStepZ = params->returnSpeed;
     steps->now = goomdiver_return;
 }
 

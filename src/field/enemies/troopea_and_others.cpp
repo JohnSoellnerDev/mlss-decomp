@@ -188,7 +188,8 @@ static void troopea_wander(Room *room, Enemy *enemy, EnemySteps *steps)
         {
             s16 box[BOX_SIZE];
 
-            if (((const GuardSensor *)ai->tables[AI_SENSOR])->hasZone == 0)
+            const GuardSensor *sensor = ai->tables[AI_SENSOR];
+            if (sensor->hasZone == 0)
             {
                 steps->now = troopea_notice;
                 return;
@@ -969,7 +970,8 @@ static bool enemy_bro_in_sight(Room *room, Enemy *enemy)
 
     bro = *(room->entries + broIndex);
 
-    if (((const ParatroopeaSensor *)enemy->ai.tables[AI_SENSOR])->hasZone)
+    const ParatroopeaSensor *sensor = enemy->ai.tables[AI_SENSOR];
+    if (sensor->hasZone)
     {
         enemy_load_box(box, enemy, BOX_IN_PARAMS | BOX_U16, 0);
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
@@ -2144,7 +2146,8 @@ static void troopea_dash(Room *room, Enemy *enemy, EnemySteps *steps)
     if (!enemy_move_step_5(enemy))
     {
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
-        enemy->ai.waitTimer = ((const TroopeaParams *)enemy->ai.tables[AI_PARAMS])->homeWait[0];
+        const TroopeaParams *params = enemy->ai.tables[AI_PARAMS];
+        enemy->ai.waitTimer = params->homeWait[0];
 
         if (obj_is_in_area(box, enemy, BOX_ANY_HEIGHT, 0))
         {

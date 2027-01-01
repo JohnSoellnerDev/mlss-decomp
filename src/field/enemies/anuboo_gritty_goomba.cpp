@@ -60,11 +60,12 @@ static void gritty_goomba_wander(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     FieldObjAi *ai = &enemy->ai;
     FieldObjWander *wander = &ai->params.wander;
+    const GuardSensor *sensor = ai->tables[AI_SENSOR];
 
     s16 box[BOX_SIZE];
     FieldObj *bro;
 
-    if (((const GuardSensor *)ai->tables[AI_SENSOR])->hasZone != 0)
+    if (sensor->hasZone != 0)
     {
         bro = room->target_bro();
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, GUARD_ZONE);

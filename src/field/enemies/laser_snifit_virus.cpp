@@ -273,7 +273,8 @@ static void laser_snifit_charge(Room *room, Enemy *enemy)
 
     ai->timer = 0;
     broIndex = rand_below(4, mt19937_next());
-    speed = *(((const HuntParams *)ai->tables[AI_PARAMS])->throwSpeed + broIndex);
+    const HuntParams *params = ai->tables[AI_PARAMS];
+    speed = *(params->throwSpeed + broIndex);
     enemy->allowsActions = 0;
     dir = gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8];
     facing = dir;

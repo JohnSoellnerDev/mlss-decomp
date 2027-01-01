@@ -1017,7 +1017,8 @@ void boo_start(Room *room, Enemy *enemy)
     enemy->ai.homeZ = enemy->posZ;
     enemy->ai.homeZOffset = enemy->zOffset;
 
-    enemy->ai.index = ((const BooParams *)enemy->ai.tables[AI_PARAMS])->startMood;
+    const BooParams *params = enemy->ai.tables[AI_PARAMS];
+    enemy->ai.index = params->startMood;
     enemy->ai.state = enemy_run;
     enemy->ai.steps.now = boo_lurk;
 }
