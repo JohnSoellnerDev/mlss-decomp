@@ -1568,14 +1568,16 @@ void Bro::resolve_contacts(FieldObj **list, s32 count, u8 buried)
     /* how far below him the object is that he would land on */
     nearestBelow = linkIndex != -1 ? posZ + zOffset - (list[linkIndex]->posZ + list[linkIndex]->zOffset) : 0;
     s32 remaining = stoppedByObjs ? count : 2;
-    Enemy *other;
+    FieldObj *other;
 
     for (; remaining != 0; remaining--, list++)
     {
-        other = (Enemy *)*list;
+        other = *list;
         if (index != other->index && (buried == 0 || other->stopsBuried))
         {
             s32 bodies = 0;
+
+            Enemy *enemy;
 
             do
             {
@@ -1943,8 +1945,9 @@ void Bro::resolve_contacts(FieldObj **list, s32 count, u8 buried)
                     }
                 }
                 /* then the body of the enemy */
-            } while ((other->type == FIELD_OBJ_ENEMY && other->body != NULL && other->body->active)
-                         ? (other = (Enemy *)other->body, ++bodies <= 1)
+            } while ((other->type == FIELD_OBJ_ENEMY && (enemy = (Enemy *)other)->body != NULL &&
+                      enemy->body->active)
+                         ? (other = enemy->body, ++bodies <= 1)
                          : false);
         }
     }
@@ -3559,7 +3562,7 @@ bool Bro::tool_hits_obj(u32 tool, FieldObj **list, u32 count)
 
     for (remaining = count; remaining != 0; remaining--, list++)
     {
-        Enemy *other = (Enemy *)*list;
+        FieldObj *other = *list;
         s32 part = 0;
 
         while (1)
@@ -3604,10 +3607,14 @@ bool Bro::tool_hits_obj(u32 tool, FieldObj **list, u32 count)
             }
 
             /* the second part of an enemy */
-            if (other->type != FIELD_OBJ_ENEMY || other->body == NULL || !other->body->active)
+            if (other->type != FIELD_OBJ_ENEMY)
                 break;
 
-            other = (Enemy *)other->body;
+            Enemy *enemy = (Enemy *)other;
+            if (enemy->body == NULL || !enemy->body->active)
+                break;
+
+            other = enemy->body;
             if (++part > 1)
                 break;
         }
@@ -3716,7 +3723,7 @@ void Bro::scan_objs_above(FieldObj **list, s32 count)
 
     for (i = 0; i < count; i++, list++)
     {
-        Enemy *other = (Enemy *)*list;
+        FieldObj *other = *list;
         s32 part = 0;
 
         while (1)
@@ -3773,7 +3780,7 @@ void Bro::scan_objs_above(FieldObj **list, s32 count)
             if (other->type != FIELD_OBJ_ENEMY)
                 break;
 
-            other = (Enemy *)other->body;
+            other = ((Enemy *)other)->body;
             if (other == NULL || !other->active)
                 break;
             if (++part > 1)
@@ -4072,7 +4079,7 @@ RoomZone *WaterShot::find_zone(RoomZoneTable *table)
  * touch. */
 void WaterShot::resolve_contacts(FieldObj **list, s32 count)
 {
-    Enemy *other;
+    FieldObj *other;
     s32 left;
     s32 front;
     s32 bottom;
@@ -4097,7 +4104,7 @@ void WaterShot::resolve_contacts(FieldObj **list, s32 count)
     bottom = posZ + zOffset;
     for (i = 0; i < count; i++, list++)
     {
-        other = (Enemy *)*list;
+        other = *list;
         for (part = 0; part <= 1; part++)
         {
             if (owner->index != other->index && other->active && !other->disabled)
@@ -4229,9 +4236,13 @@ void WaterShot::resolve_contacts(FieldObj **list, s32 count)
                 }
             }
 
-            if (other->type != FIELD_OBJ_ENEMY || other->body == NULL || !other->body->active)
+            if (other->type != FIELD_OBJ_ENEMY)
                 break;
-            other = (Enemy *)other->body;
+
+            Enemy *enemy = (Enemy *)other;
+            if (enemy->body == NULL || !enemy->body->active)
+                break;
+            other = enemy->body;
         }
     }
 }
