@@ -108,7 +108,7 @@ static void fire_adv_good_ball_hit(Actor *self);
 /* The first state of Fire Bros. */
 bool fire_bros_start(Actor *self)
 {
-    BroStats *stats = gParty->bros - (self->part->id + 1);
+    BroStats *stats = hero_stats(self);
 
     self->part->damageScale = stats->jumpScale;
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -465,7 +465,8 @@ static void fire_bros_unloaded_hit(Actor *self)
         luigi->statusArg = 0;
         luigi->statusExtra = 0x100;
         bro_attack_hit(luigi, target, 0, 0,
-                       HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | (0 << 8) | HIT_PIERCES | HIT_POPUP_ON_GROUND);
+                       HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(FIRE_HIT_UNLOADED) | HIT_PIERCES |
+                           HIT_POPUP_ON_GROUND);
         luigi->pos.count++;
 
         /* the fire hit shows if the target is still there */
@@ -718,7 +719,8 @@ static void fire_bros_missed_hit(Actor *self)
         luigi->statusArg = 0;
         luigi->statusExtra = 0x100;
         bro_attack_hit(luigi, target, 0, 0,
-                       HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | (1 << 8) | HIT_PIERCES | HIT_POPUP_ON_GROUND);
+                       HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(FIRE_HIT_MISSED) | HIT_PIERCES |
+                           HIT_POPUP_ON_GROUND);
         luigi->pos.count++;
 
         /* the fire hit shows if the target is still there */
@@ -936,8 +938,8 @@ static void fire_bros_ball_fly(Actor *self)
     self->statusArg = 40;
     self->statusExtra = 0x100;
     bro_attack_hit(self, target, 0, 0,
-                   HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | (2 << 8) | HIT_FIRE | HIT_PIERCES | HIT_REACHES |
-                       HIT_POISONS_SHORT | HIT_POPUP_ON_BODY);
+                   HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(FIRE_HIT_BALL) | HIT_FIRE |
+                       HIT_PIERCES | HIT_REACHES | HIT_POISONS_SHORT | HIT_POPUP_ON_BODY);
     self->pos.count++;
 
     if (target->part->hp > 0 || target->part->staysUp)
@@ -1352,8 +1354,8 @@ static void fire_adv_missed_ball_hit(Actor *self)
         mario->child->statusArg = 70;
         mario->child->statusExtra = 0x100;
         bro_attack_hit(mario->child, target, 0, 0,
-                       HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | (3 << 8) | HIT_FIRE | HIT_PIERCES |
-                           HIT_REACHES | HIT_POISONS_SHORT | HIT_POPUP_ON_BODY);
+                       HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(FIRE_HIT_ADV_MISSED) | HIT_FIRE |
+                           HIT_PIERCES | HIT_REACHES | HIT_POISONS_SHORT | HIT_POPUP_ON_BODY);
         mario->child->pos.count++;
 
         if (target->part->hp > 0 || target->part->staysUp)
@@ -1528,8 +1530,8 @@ static void fire_adv_ball_fly(Actor *self)
     self->statusArg = 40;
     self->statusExtra = 0x100;
     bro_attack_hit(self, target, 0, 0,
-                   HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | (2 << 8) | HIT_FIRE | HIT_PIERCES | HIT_REACHES |
-                       HIT_POISONS_SHORT | HIT_POPUP_ON_BODY);
+                   HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(FIRE_HIT_BALL) | HIT_FIRE |
+                       HIT_PIERCES | HIT_REACHES | HIT_POISONS_SHORT | HIT_POPUP_ON_BODY);
     self->pos.count++;
 
     if (target->part->hp > 0 || target->part->staysUp)
@@ -1822,8 +1824,8 @@ static void fire_adv_weak_ball_hit(Actor *self)
         self->statusArg = 25;
         self->statusExtra = 0x100;
         bro_attack_hit(self, target, 0, 0,
-                       HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | (4 << 8) | HIT_FIRE | HIT_PIERCES |
-                           HIT_REACHES | HIT_POISONS | HIT_POPUP_ON_BODY);
+                       HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(FIRE_HIT_ADV_WEAK) | HIT_FIRE |
+                           HIT_PIERCES | HIT_REACHES | HIT_POISONS | HIT_POPUP_ON_BODY);
         self->pos.count++;
 
         /* the fire effect depends on the ball's picture */
@@ -1979,8 +1981,8 @@ static void fire_adv_good_ball_hit(Actor *self)
         self->statusArg = 95;
         self->statusExtra = 0x100;
         bro_attack_hit(self, target, 0, 0,
-                       HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | (5 << 8) | HIT_FIRE | HIT_PIERCES |
-                           HIT_REACHES | HIT_POISONS | HIT_POPUP_ON_BODY);
+                       HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(FIRE_HIT_ADV_GOOD) | HIT_FIRE |
+                           HIT_PIERCES | HIT_REACHES | HIT_POISONS | HIT_POPUP_ON_BODY);
         self->pos.count++;
 
         /* the burning effect shows if the target is still there */

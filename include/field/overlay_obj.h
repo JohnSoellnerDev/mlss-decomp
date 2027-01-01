@@ -8,6 +8,7 @@ struct EnemySteps;
 class FieldObj;
 class Room;
 
+/* Never called, see overlay_obj.cpp */
 void nop_method_1(void);
 void nop_method_3(void);
 void nop_method_5(void);

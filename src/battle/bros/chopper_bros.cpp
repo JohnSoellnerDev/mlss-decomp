@@ -140,7 +140,7 @@ static void chopper_adv_finish(Actor *self);
 /* The first state of the attack */
 bool chopper_bros_start(Actor *self)
 {
-    BroStats *stats = gParty->bros - (self->part->id + 1);
+    BroStats *stats = hero_stats(self);
     Actor *mario;
     Actor *luigi;
 
@@ -405,8 +405,8 @@ static void chopper_bros_missed_hit(Actor *self)
         luigi->statusArg = 0;
         luigi->statusExtra = 0x100;
         bro_attack_hit(luigi, target, 0, 0,
-                       HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | (0 << 8) | HIT_AS_HAMMER | HIT_PIERCES |
-                           HIT_REACHES | HIT_POPUP_ON_BODY);
+                       HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | HIT_GRADE(CHOPPER_HIT_MISSED) |
+                           HIT_AS_HAMMER | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
         luigi->pos.count++;
 
         if (target->part->hp > 0 || target->part->staysUp)
@@ -697,8 +697,8 @@ static void chopper_bros_weak_hit(Actor *self)
         mario->statusArg = 0;
         mario->statusExtra = 0x100;
         bro_attack_hit(mario, target, 0, 0,
-                       HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | (1 << 8) | HIT_AS_HAMMER | HIT_PIERCES |
-                           HIT_REACHES | HIT_POPUP_ON_BODY);
+                       HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | HIT_GRADE(CHOPPER_HIT_WEAK) |
+                           HIT_AS_HAMMER | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
         mario->pos.count++;
 
         if (target->part->hp > 0 || target->part->staysUp)
@@ -939,8 +939,8 @@ static void chopper_bros_short_fall(Actor *self)
         mario->statusArg = 0;
         mario->statusExtra = 0x100;
         bro_attack_hit(mario, target, 0, 0,
-                       HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | (2 << 8) | HIT_AS_HAMMER | HIT_PIERCES |
-                           HIT_REACHES | HIT_POPUP_ON_BODY);
+                       HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | HIT_GRADE(CHOPPER_HIT_FALL) |
+                           HIT_AS_HAMMER | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
         mario->pos.count++;
 
         if (target->part->hp > 0 || target->part->staysUp)
@@ -1195,8 +1195,8 @@ static void chopper_adv_weak_hit(Actor *self)
         mario->statusArg = 0;
         mario->statusExtra = 0x100;
         bro_attack_hit(mario, target, 0, 0,
-                       HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | (3 << 8) | HIT_AS_HAMMER | HIT_PIERCES |
-                           HIT_REACHES | HIT_POPUP_ON_BODY);
+                       HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | HIT_GRADE(CHOPPER_HIT_ADV_WEAK) |
+                           HIT_AS_HAMMER | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
         mario->pos.count++;
 
         /* the hit effect shows only if the target is still standing */
@@ -1315,8 +1315,8 @@ static void chopper_bros_whirl_start(Actor *self)
     mario->statusArg = 0;
     mario->statusExtra = 0x100;
     bro_attack_hit(mario, target, 0, 0,
-                   HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | (4 << 8) | HIT_AS_HAMMER | HIT_PIERCES |
-                       HIT_REACHES | HIT_POPUP_ON_BODY);
+                   HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | HIT_GRADE(CHOPPER_HIT_WHIRL) | HIT_AS_HAMMER |
+                       HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
     mario->pos.count++;
 
     if (target->part->hp > 0 || target->part->staysUp)
@@ -1368,8 +1368,8 @@ static void chopper_bros_whirl(Actor *self)
         mario->statusArg = 0;
         mario->statusExtra = 0x100;
         bro_attack_hit(mario, target, 0, 0,
-                       HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | (4 << 8) | HIT_AS_HAMMER | HIT_PIERCES |
-                           HIT_REACHES | HIT_POPUP_ON_BODY);
+                       HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | HIT_GRADE(CHOPPER_HIT_WHIRL) |
+                           HIT_AS_HAMMER | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
         mario->pos.count++;
 
         if (target->part->hp > 0 || target->part->staysUp)
@@ -1705,8 +1705,8 @@ static void chopper_adv_target_launch(Actor *self)
         mario->statusArg = 0;
         mario->statusExtra = 0x100;
         bro_attack_hit(mario, self, 0, 0,
-                       HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | (5 << 8) | HIT_PIERCES |
-                           HIT_POPUP_ON_GROUND);
+                       HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | HIT_GRADE(CHOPPER_HIT_ADV_LAUNCH) |
+                           HIT_PIERCES | HIT_POPUP_ON_GROUND);
         mario->pos.count++;
 
         /* the great-hit effect shows if the enemy is still there */

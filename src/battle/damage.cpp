@@ -53,7 +53,7 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
     /* remember whether the attacker landed on the target */
     gWorld->landedOn = (hit & HIT_LANDS_ON) != 0;
     s32 power = -1;
-    s32 scale = 0x100;
+    s32 scale = Q8(1.0);
     s32 row = 0;
 
     if (target->side == SIDE_ENEMY)
@@ -87,7 +87,7 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
                 }
                 else
                 {
-                    scale = 0x200;
+                    scale = Q8(2.0);
                     code = 0;
                 }
             }
@@ -110,7 +110,7 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
                     /* the word MISS shows over the attacker */
                     battle_word_show(WORD_MISS, actor, -32, -24);
 
-                    if (((hit >> 8) & 0xF) == 1)
+                    if (HIT_GRADE_OF(hit) == SOLO_GOOD)
                     {
                         target->timer = 5;
                         target->dx = 0x166;
@@ -160,15 +160,15 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
         }
         else if ((hit & HIT_KIND) == HIT_BROS)
         {
-            row = (hit >> 8) & 0xF;
+            row = HIT_GRADE_OF(hit);
         }
         else
         {
-            u8 n = (hit >> 8) & 0xF;
+            u8 grade = HIT_GRADE_OF(hit);
 
-            if (n == 1)
+            if (grade == SOLO_GOOD)
                 row = 0;
-            else if (n == 0)
+            else if (grade == SOLO_WEAK)
                 row = 1;
         }
 
@@ -239,7 +239,7 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
             s32 boosted;
 
             if (attacker->gearEffect[WORN_BADGE] == GEAR_EFFECT_LUCKY_HITS)
-                boosted = stache * 0x133;
+                boosted = stache * Q8(1.2);
             else
                 boosted = stache << 8;
 
@@ -303,7 +303,7 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
             if (roll < luckPct)
             {
                 row = 2;
-                hit = (hit & ~(3 << 8)) | (row << 8);
+                hit = (hit & ~HIT_SOLO_GRADES) | HIT_GRADE(row);
                 popupKind = POPUP_LUCKY;
             }
         }
@@ -378,11 +378,11 @@ s32 enemy_attack_hit(Actor *enemy, Actor *target, s32 face)
     s32 powerScale = enemy->part->powScale;
     s32 resist = target->part->def;
     s32 resistScale = target->part->defScale;
-    s32 amount = power * 0x66;
+    s32 amount = power * Q8(0.4);
     amount = (amount * powerScale) / 256;
 
     /* the bro's defense, scaled, is taken off */
-    s32 reduced = resist * 0x33;
+    s32 reduced = resist * Q8(0.2);
     amount -= (reduced * resistScale) / 256;
     amount /= 256;
     if (amount <= 0)
@@ -711,6 +711,50 @@ static void hit_apply_to_bro(Actor *attacker, Actor *target, s32 damage, s32 pos
  * The damage of a bro's attack
  * ========================================================================== */
 
+/* The factor for the level of a Bros. Attack (World.brosLevel) */
+static s32 bros_level_factor(s32 level, s32 slow, s32 normal, s32 expert)
+{
+    switch (level + 1)
+    {
+    case 1:
+        return slow;
+    case 2:
+        return normal;
+    case 3:
+        return expert;
+    default:
+        return 1;
+    }
+}
+
+/* A Bros. Attack does at least 2 before its factors. */
+static s32 bros_damage_floor(s32 damage)
+{
+    if (damage < Q8(2.0))
+        return Q8(2.0);
+
+    return damage;
+}
+
+/* The factor for the level, and then the whole number: at least 1 */
+static s32 bros_damage_finish(s32 damage, s32 factor)
+{
+    damage = damage * factor / (256 * 256);
+    if (damage <= 0)
+        return 1;
+
+    return damage;
+}
+
+/* Swing Bros. hits harder when both bros have the same target. */
+static s32 swing_scale(s32 together, s32 apart)
+{
+    if (gWorld->slots[SLOT_MARIO]->body.target == gWorld->slots[SLOT_LUIGI]->body.target)
+        return together;
+
+    return apart;
+}
+
 /* The damage of a bro's attack: 0.4 of his POW less 0.2 of the target's DEF, times a factor for the attack
  * and how well it was timed. A Bros. Attack has one more for its level (slow, normal, expert) and does at
  * least 2 before both. */
@@ -731,7 +775,7 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
         {
         case HIT_MARIO | HIT_JUMP | HIT_BROS: /* Splash Bros. */
         {
-            s32 kind = (hit >> 8) & 0xF;
+            s32 kind = HIT_GRADE_OF(hit);
             s32 attack = obj->part->pow;
             u16 attackScale = obj->part->powScale;
             s32 defense = target->part->def;
@@ -741,78 +785,58 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
             s32 scale;
 
             /* the level of the Bros. Attack: a higher level gives a higher factor */
-            switch (gWorld->brosLevel + 1)
-            {
-            case 1:
-                factor = 0xF5;
-                break;
-            case 2:
-                factor = 0x133;
-                break;
-            case 3:
-                factor = 0x170;
-                break;
-            default:
-                factor = 1;
-                break;
-            }
+            factor = bros_level_factor(gWorld->brosLevel, Q8(0.96), Q8(1.2), Q8(1.44));
 
             /* 0.4 of the POW, less 0.2 of the DEF, at least 2 */
-            damage = attack * 0x66;
-
+            damage = attack * Q8(0.4);
             damage = damage * attackScale / 256;
-            damage -= defenseScale * 0x33 * defense / 256;
-            if (damage < 0x200)
-            {
-                damage = 0x200;
-            }
+            damage -= defenseScale * Q8(0.2) * defense / 256;
+            damage = bros_damage_floor(damage);
 
             /* the scale depends on the kind of the hit */
             switch (kind)
             {
-            case 0:
-                scale = 0x80;
+            case SPLASH_HIT_LOW_WEAK:
+                scale = Q8(0.5);
                 break;
-            case 1:
-                scale = 0x100;
+            case SPLASH_HIT_LOW_GOOD:
+                scale = Q8(1.0);
                 break;
-            case 2:
-                scale = 0x100;
+            case SPLASH_HIT_SOLO_WEAK:
+                scale = Q8(1.0);
                 break;
-            case 3:
-                scale = 0x180;
+            case SPLASH_HIT_SOLO_GOOD:
+                scale = Q8(1.5);
                 break;
-            case 4:
-                scale = 0x200;
+            case SPLASH_HIT_PAIR_WEAK:
+                scale = Q8(2.0);
                 break;
-            case 5:
-                scale = 0x280;
+            case SPLASH_HIT_PAIR_GOOD:
+                scale = Q8(2.5);
                 break;
-            case 6:
-                scale = 0x100;
+            case SPLASH_HIT_ADV_LOW:
+                scale = Q8(1.0);
                 break;
-            case 7:
-                scale = 0x180;
+            case SPLASH_HIT_ADV_WEAK:
+                scale = Q8(1.5);
                 break;
-            case 8:
-                scale = 0x233;
+            case SPLASH_HIT_ADV_GOOD:
+                scale = Q8(2.2);
                 break;
             default:
-                scale = 0x100;
+                scale = Q8(1.0);
                 break;
             }
 
             /* the level factor is applied to the scale */
             scale = damage * scale / 256;
-            scale = scale * factor / (256 * 256);
-            if (scale <= 0)
-                scale = 1;
+            scale = bros_damage_finish(scale, factor);
             return scale;
         }
 
         case HIT_MARIO | HIT_JUMP | HIT_BROS | HIT_SECOND: /* Swing Bros. */
         {
-            s32 kind = (hit >> 8) & 0xF;
+            s32 kind = HIT_GRADE_OF(hit);
             s32 attack = obj->part->pow;
             u16 attackScale = obj->part->powScale;
             s32 defense = target->part->def;
@@ -821,97 +845,65 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
             s32 damage;
             s32 scale;
 
-            switch (gWorld->brosLevel + 1)
-            {
-            case 1:
-                factor = 0xF5;
-                break;
-            case 2:
-                factor = 0x133;
-                break;
-            case 3:
-                factor = 0x170;
-                break;
-            default:
-                factor = 1;
-                break;
-            }
+            factor = bros_level_factor(gWorld->brosLevel, Q8(0.96), Q8(1.2), Q8(1.44));
 
-            damage = attack * 0x66;
-
+            damage = attack * Q8(0.4);
             damage = damage * attackScale / 256;
-            damage -= defenseScale * 0x33 * defense / 256;
-            if (damage < 0x200)
-            {
-                damage = 0x200;
-            }
+            damage -= defenseScale * Q8(0.2) * defense / 256;
+            damage = bros_damage_floor(damage);
 
             switch (kind)
             {
-            case 0:
-                scale = 0x80;
+            case SWING_HIT_MISSED:
+                scale = Q8(0.5);
                 break;
 
-            case 1:
-                scale = 0x80;
+            case SWING_HIT_SLIP:
+                scale = Q8(0.5);
                 break;
 
             /* when Mario and Luigi hit the same target, the scale is higher */
-            case 2:
-                scale = gWorld->slots[SLOT_MARIO]->body.target == gWorld->slots[SLOT_LUIGI]->body.target
-                            ? 0x180
-                            : 0x100;
+            case SWING_HIT_SLOW_WEAK:
+                scale = swing_scale(Q8(1.5), Q8(1.0));
                 break;
 
-            case 3:
-                scale = gWorld->slots[SLOT_MARIO]->body.target == gWorld->slots[SLOT_LUIGI]->body.target
-                            ? 0x280
-                            : 0x180;
+            case SWING_HIT_SLOW_GREAT:
+                scale = swing_scale(Q8(2.5), Q8(1.5));
                 break;
 
-            case 4:
-                scale = gWorld->slots[SLOT_MARIO]->body.target == gWorld->slots[SLOT_LUIGI]->body.target
-                            ? 0x180
-                            : 0x100;
+            case SWING_HIT_MEDIUM_WEAK:
+                scale = swing_scale(Q8(1.5), Q8(1.0));
                 break;
 
-            case 5:
-                scale = gWorld->slots[SLOT_MARIO]->body.target == gWorld->slots[SLOT_LUIGI]->body.target
-                            ? 0x300
-                            : 0x200;
+            case SWING_HIT_MEDIUM_GREAT:
+                scale = swing_scale(Q8(3.0), Q8(2.0));
                 break;
 
-            case 6:
-                scale = gWorld->slots[SLOT_MARIO]->body.target == gWorld->slots[SLOT_LUIGI]->body.target
-                            ? 0x180
-                            : 0x100;
+            case SWING_HIT_FAST_WEAK:
+                scale = swing_scale(Q8(1.5), Q8(1.0));
                 break;
 
-            case 7:
-                scale = gWorld->slots[SLOT_MARIO]->body.target == gWorld->slots[SLOT_LUIGI]->body.target
-                            ? 0x400
-                            : 0x280;
+            case SWING_HIT_FAST_GREAT:
+                scale = swing_scale(Q8(4.0), Q8(2.5));
                 break;
 
-            case 8:
-                scale = 0x33;
+            case SWING_HIT_ADV:
+                scale = Q8(0.2);
                 break;
 
             default:
-                scale = 0x100;
+                scale = Q8(1.0);
                 break;
             }
 
             scale = damage * scale / 256;
-            scale = scale * factor / (256 * 256);
-            if (scale <= 0)
-                scale = 1;
+            scale = bros_damage_finish(scale, factor);
             return scale;
         }
 
         case HIT_MARIO | HIT_HAMMER | HIT_BROS: /* Chopper Bros. */
         {
-            s32 kind = (hit >> 8) & 0xF;
+            s32 kind = HIT_GRADE_OF(hit);
             s32 attack = obj->part->pow;
             u16 attackScale = obj->part->powScale;
             s32 defense = target->part->def;
@@ -920,93 +912,73 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
             s32 damage;
             s32 scale;
 
-            switch (gWorld->brosLevel + 1)
-            {
-            case 1:
-                factor = 0xCC;
-                break;
-            case 2:
-                factor = 0x100;
-                break;
-            case 3:
-                factor = 0x133;
-                break;
-            default:
-                factor = 1;
-                break;
-            }
+            factor = bros_level_factor(gWorld->brosLevel, Q8(0.8), Q8(1.0), Q8(1.2));
 
-            damage = attack * 0x66;
-
+            damage = attack * Q8(0.4);
             damage = damage * attackScale / 256;
-            damage -= defenseScale * 0x33 * defense / 256;
-            if (damage < 0x200)
-            {
-                damage = 0x200;
-            }
+            damage -= defenseScale * Q8(0.2) * defense / 256;
+            damage = bros_damage_floor(damage);
 
             switch (kind)
             {
-            case 0:
-                scale = 0x80;
+            case CHOPPER_HIT_MISSED:
+                scale = Q8(0.5);
                 break;
 
-            case 1:
-                scale = 0x100;
+            case CHOPPER_HIT_WEAK:
+                scale = Q8(1.0);
                 break;
 
-            case 2:
-                scale = 0x180;
+            case CHOPPER_HIT_FALL:
+                scale = Q8(1.5);
                 break;
 
-            case 3:
-                scale = 0x1A6;
+            case CHOPPER_HIT_ADV_WEAK:
+                scale = Q8(1.65);
                 break;
 
-            case 4:
+            case CHOPPER_HIT_WHIRL:
                 /* the scale drops with each hit this attack has made */
                 if (obj->pos.count == 0)
-                    scale = 0x180;
+                    scale = Q8(1.5);
                 else if (obj->pos.count <= 2)
-                    scale = 0x66;
+                    scale = Q8(0.4);
                 else if (obj->pos.count <= 4)
-                    scale = 0x33;
+                    scale = Q8(0.2);
                 else if (obj->pos.count <= 6)
-                    scale = 0x19;
+                    scale = Q8(0.1);
                 else
-                    scale = 0xC;
+                    scale = Q8(0.05);
 
                 break;
 
-            case 5:
+            case CHOPPER_HIT_ADV_LAUNCH:
                 if (obj->pos.count == 0)
-                    scale = 0x200;
+                    scale = Q8(2.0);
                 else if (obj->pos.count <= 2)
-                    scale = 0x99;
+                    scale = Q8(0.6);
                 else if (obj->pos.count <= 4)
-                    scale = 0x4C;
+                    scale = Q8(0.3);
                 else if (obj->pos.count <= 6)
-                    scale = 0x33;
+                    scale = Q8(0.2);
                 else
-                    scale = 0x19;
+                    scale = Q8(0.1);
 
                 break;
 
             default:
-                scale = 0x100;
+                scale = Q8(1.0);
                 break;
             }
 
             scale = damage * scale / 256;
-            scale = scale * factor / (256 * 256);
-            if (scale <= 0)
-                scale = 1;
+            scale = bros_damage_finish(scale, factor);
             return scale;
         }
 
         case HIT_MARIO | HIT_HAND | HIT_BROS: /* Fire Bros. */
         {
-            s32 kind = (hit >> 8) & 0xF;
+            s32 kind = HIT_GRADE_OF(hit);
             s32 attack = obj->part->pow;
             u16 attackScale = obj->part->powScale;
             s32 defense = target->part->def;
@@ -1015,68 +987,48 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
             s32 damage;
             s32 scale;
 
-            switch (gWorld->brosLevel + 1)
-            {
-            case 1:
-                factor = 0xCC;
-                break;
-            case 2:
-                factor = 0xE6;
-                break;
-            case 3:
-                factor = 0x100;
-                break;
-            default:
-                factor = 1;
-                break;
-            }
+            factor = bros_level_factor(gWorld->brosLevel, Q8(0.8), Q8(0.9), Q8(1.0));
 
-            damage = attack * 0x66;
-
+            damage = attack * Q8(0.4);
             damage = damage * attackScale / 256;
-            damage -= defenseScale * 0x33 * defense / 256;
-            if (damage < 0x200)
-            {
-                damage = 0x200;
-            }
+            damage -= defenseScale * Q8(0.2) * defense / 256;
+            damage = bros_damage_floor(damage);
 
             switch (kind)
             {
-            case 0:
-                scale = 0x80;
+            case FIRE_HIT_UNLOADED:
+                scale = Q8(0.5);
                 break;
-            case 1:
-                scale = 0x80;
+            case FIRE_HIT_MISSED:
+                scale = Q8(0.5);
                 break;
-            case 2:
-                scale = 0x40;
+            case FIRE_HIT_BALL:
+                scale = Q8(0.25);
                 break;
 
             /* the scale grows with the number of presses */
-            case 3:
+            case FIRE_HIT_ADV_MISSED:
                 scale = obj->work[PRESS_HITS] * 0.1 * 0x100;
                 break;
-            case 4:
+            case FIRE_HIT_ADV_WEAK:
                 scale = obj->work[PRESS_HITS] * 0.25 * 0x100;
                 break;
-            case 5:
+            case FIRE_HIT_ADV_GOOD:
                 scale = obj->work[PRESS_HITS] * 0.45 * 0x100;
                 break;
             default:
-                scale = 0x100;
+                scale = Q8(1.0);
                 break;
             }
 
             scale = damage * scale / 256;
-            scale = scale * factor / (256 * 256);
-            if (scale <= 0)
-                scale = 1;
+            scale = bros_damage_finish(scale, factor);
             return scale;
         }
 
         case HIT_LUIGI | HIT_JUMP | HIT_BROS: /* Bounce Bros. */
         {
-            s32 kind = (hit >> 8) & 0xF;
+            s32 kind = HIT_GRADE_OF(hit);
             s32 attack = obj->part->pow;
             u16 attackScale = obj->part->powScale;
             s32 defense = target->part->def;
@@ -1085,82 +1037,62 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
             s32 damage;
             s32 scale;
 
-            switch (gWorld->brosLevel + 1)
-            {
-            case 1:
-                factor = 0xCC;
-                break;
-            case 2:
-                factor = 0x100;
-                break;
-            case 3:
-                factor = 0x133;
-                break;
-            default:
-                factor = 1;
-                break;
-            }
+            factor = bros_level_factor(gWorld->brosLevel, Q8(0.8), Q8(1.0), Q8(1.2));
 
-            damage = attack * 0x66;
-
+            damage = attack * Q8(0.4);
             damage = damage * attackScale / 256;
-            damage -= defenseScale * 0x33 * defense / 256;
-            if (damage < 0x200)
-            {
-                damage = 0x200;
-            }
+            damage -= defenseScale * Q8(0.2) * defense / 256;
+            damage = bros_damage_floor(damage);
 
-            kind &= 0xF;
+            kind &= 0xF; /* once more, only here */
             switch (kind)
             {
-            case 0:
-                scale = 0x80;
+            case BOUNCE_HIT_LOW_WEAK:
+                scale = Q8(0.5);
                 break;
-            case 1:
-                scale = 0x100;
+            case BOUNCE_HIT_LOW_GOOD:
+                scale = Q8(1.0);
                 break;
-            case 2:
-                scale = 0x100;
+            case BOUNCE_HIT_HIGH_WEAK:
+                scale = Q8(1.0);
                 break;
-            case 3:
-                scale = 0x180;
+            case BOUNCE_HIT_HIGH_GOOD:
+                scale = Q8(1.5);
                 break;
-            case 4:
-                scale = 0x200;
+            case BOUNCE_HIT_JOINT_WEAK:
+                scale = Q8(2.0);
                 break;
-            case 5:
-                scale = 0x280;
+            case BOUNCE_HIT_JOINT_GOOD:
+                scale = Q8(2.5);
                 break;
-            case 6:
-                scale = 0x180;
+            case BOUNCE_HIT_ADV_JOINT:
+                scale = Q8(1.5);
                 break;
-            case 7:
-                scale = 0x80;
+            case BOUNCE_HIT_ADV_LUIGI_WEAK:
+                scale = Q8(0.5);
                 break;
-            case 8:
-                scale = 0x100;
+            case BOUNCE_HIT_ADV_LUIGI_GOOD:
+                scale = Q8(1.0);
                 break;
-            case 9:
-                scale = 0x80;
+            case BOUNCE_HIT_ADV_MARIO_WEAK:
+                scale = Q8(0.5);
                 break;
-            case 10:
-                scale = 0x100;
+            case BOUNCE_HIT_ADV_MARIO_GOOD:
+                scale = Q8(1.0);
                 break;
             default:
-                scale = 0x100;
+                scale = Q8(1.0);
                 break;
             }
 
             scale = damage * scale / 256;
-            scale = scale * factor / (256 * 256);
-            if (scale <= 0)
-                scale = 1;
+            scale = bros_damage_finish(scale, factor);
             return scale;
         }
 
         case HIT_LUIGI | HIT_HAMMER | HIT_BROS: /* Knockback Bros. */
         {
-            s32 kind = (hit >> 8) & 0xF;
+            s32 kind = HIT_GRADE_OF(hit);
             s32 attack = obj->part->pow;
             u16 attackScale = obj->part->powScale;
             s32 defense = target->part->def;
@@ -1169,87 +1101,67 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
             s32 damage;
             s32 scale;
 
-            switch (gWorld->brosLevel + 1)
-            {
-            case 1:
-                factor = 0xF5;
-                break;
-            case 2:
-                factor = 0x133;
-                break;
-            case 3:
-                factor = 0x170;
-                break;
-            default:
-                factor = 1;
-                break;
-            }
+            factor = bros_level_factor(gWorld->brosLevel, Q8(0.96), Q8(1.2), Q8(1.44));
 
-            damage = attack * 0x66;
-
+            damage = attack * Q8(0.4);
             damage = damage * attackScale / 256;
-            damage -= defenseScale * 0x33 * defense / 256;
-            if (damage < 0x200)
-            {
-                damage = 0x200;
-            }
+            damage -= defenseScale * Q8(0.2) * defense / 256;
+            damage = bros_damage_floor(damage);
 
             switch (kind)
             {
-            case 0:
-                scale = 0x80;
+            case KNOCKBACK_HIT_MISSED:
+                scale = Q8(0.5);
                 break;
 
-            case 1:
-                scale = 0x100;
+            case KNOCKBACK_HIT_WEAK:
+                scale = Q8(1.0);
                 break;
 
-            case 2:
-                scale = 0x180;
+            case KNOCKBACK_HIT_FLY_WEAK:
+                scale = Q8(1.5);
                 break;
 
-            case 3:
-                scale = 0x200;
+            case KNOCKBACK_HIT_FLY_GOOD:
+                scale = Q8(2.0);
                 break;
 
-            case 4:
+            case KNOCKBACK_HIT_ADV_FLY:
                 /* the first hit is strong, later hits are very weak */
                 if (obj->pos.count == 0)
-                    scale = 0x180;
+                    scale = Q8(1.5);
                 else
-                    scale = 7;
+                    scale = Q8(0.03);
 
                 break;
 
-            case 5:
+            case KNOCKBACK_HIT_ADV_KICK:
                 if (obj->pos.count == 0)
-                    scale = 0x233;
+                    scale = Q8(2.2);
                 else if (obj->pos.count <= 2)
-                    scale = 0x66;
+                    scale = Q8(0.4);
                 else if (obj->pos.count <= 4)
-                    scale = 0x33;
+                    scale = Q8(0.2);
                 else if (obj->pos.count <= 6)
-                    scale = 0x19;
+                    scale = Q8(0.1);
                 else
-                    scale = 0xC;
+                    scale = Q8(0.05);
 
                 break;
 
             default:
-                scale = 0x100;
+                scale = Q8(1.0);
                 break;
             }
 
             scale = damage * scale / 256;
-            scale = scale * factor / (256 * 256);
-            if (scale <= 0)
-                scale = 1;
+            scale = bros_damage_finish(scale, factor);
             return scale;
         }
 
         case HIT_LUIGI | HIT_HAMMER | HIT_BROS | HIT_SECOND: /* Cyclone Bros. */
         {
-            s32 kind = (hit >> 8) & 0xF;
+            s32 kind = HIT_GRADE_OF(hit);
             s32 attack = obj->part->pow;
             u16 attackScale = obj->part->powScale;
             s32 defense = target->part->def;
@@ -1258,62 +1170,42 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
             s32 damage;
             s32 scale;
 
-            switch (gWorld->brosLevel + 1)
-            {
-            case 1:
-                factor = 0xF5;
-                break;
-            case 2:
-                factor = 0x133;
-                break;
-            case 3:
-                factor = 0x170;
-                break;
-            default:
-                factor = 1;
-                break;
-            }
+            factor = bros_level_factor(gWorld->brosLevel, Q8(0.96), Q8(1.2), Q8(1.44));
 
-            damage = attack * 0x66;
-
+            damage = attack * Q8(0.4);
             damage = damage * attackScale / 256;
-            damage -= defenseScale * 0x33 * defense / 256;
-            if (damage < 0x200)
-            {
-                damage = 0x200;
-            }
+            damage -= defenseScale * Q8(0.2) * defense / 256;
+            damage = bros_damage_floor(damage);
 
             switch (kind)
             {
-            case 0:
-                scale = 0x80;
+            case CYCLONE_HIT_MISSED:
+                scale = Q8(0.5);
                 break;
-            case 1:
-                scale = 0x4C;
+            case CYCLONE_HIT_SPIN:
+                scale = Q8(0.3);
                 break;
 
-            /* a random scale, from one to four times 0x40 */
-            case 2:
-                scale = (rand_below(4, mt19937_next()) + 1) * 0x40;
+            /* a random scale, from one to four times 0.25 */
+            case CYCLONE_HIT_ADV_WEAK:
+                scale = (rand_below(4, mt19937_next()) + 1) * Q8(0.25);
                 break;
-            case 3:
-                scale = (rand_below(4, mt19937_next()) + 1) * 0x40;
+            case CYCLONE_HIT_ADV_GOOD:
+                scale = (rand_below(4, mt19937_next()) + 1) * Q8(0.25);
                 break;
             default:
-                scale = 0x100;
+                scale = Q8(1.0);
                 break;
             }
 
             scale = damage * scale / 256;
-            scale = scale * factor / (256 * 256);
-            if (scale <= 0)
-                scale = 1;
+            scale = bros_damage_finish(scale, factor);
             return scale;
         }
 
         case HIT_LUIGI | HIT_HAND | HIT_BROS: /* Thunder Bros. */
         {
-            s32 kind = (hit >> 8) & 0xF;
+            s32 kind = HIT_GRADE_OF(hit);
             s32 attack = obj->part->pow;
             u16 attackScale = obj->part->powScale;
             s32 defense = target->part->def;
@@ -1322,76 +1214,57 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
             s32 damage;
             s32 scale;
 
-            switch (gWorld->brosLevel + 1)
-            {
-            case 1:
-                factor = 0xCC;
-                break;
-            case 2:
-                factor = 0x100;
-                break;
-            case 3:
-                factor = 0x133;
-                break;
-            default:
-                factor = 1;
-                break;
-            }
+            factor = bros_level_factor(gWorld->brosLevel, Q8(0.8), Q8(1.0), Q8(1.2));
 
-            damage = attack * 0x66;
-
+            damage = attack * Q8(0.4);
             damage = damage * attackScale / 256;
-            damage -= defenseScale * 0x33 * defense / 256;
-            if (damage < 0x200)
-            {
-                damage = 0x200;
-            }
+            damage -= defenseScale * Q8(0.2) * defense / 256;
+            damage = bros_damage_floor(damage);
 
             switch (kind)
             {
-            case 0:
-                scale = 0x80;
+            case THUNDER_HIT_MISSED:
+                scale = Q8(0.5);
                 break;
-            case 1:
-                scale = 0x100;
+            case THUNDER_HIT_WEAK:
+                scale = Q8(1.0);
                 break;
-            case 2:
-                scale = 0x33;
+            case THUNDER_HIT_FIZZLED:
+                scale = Q8(0.2);
                 break;
-            case 3:
-                scale = 0x80;
+            case THUNDER_HIT_STRIKE_ALL:
+                scale = Q8(0.5);
                 break;
-            case 4:
-                scale = 0x100;
+            case THUNDER_HIT_ADV_WEAK:
+                scale = Q8(1.0);
                 break;
-            case 5:
-                scale = 0x133;
+            case THUNDER_HIT_ADV_TOSS:
+                scale = Q8(1.2);
                 break;
-            case 6:
-                scale = 0x1C0;
+            case THUNDER_HIT_ADV_BLAST:
+                scale = Q8(1.75);
                 break;
             default:
-                scale = 0x100;
+                scale = Q8(1.0);
                 break;
             }
 
             scale = damage * scale / 256;
-            scale = scale * factor / (256 * 256);
-            if (scale <= 0)
-                scale = 1;
+            scale = bros_damage_finish(scale, factor);
             return scale;
         }
 
+        /* these do not exist */
         case HIT_LUIGI | HIT_JUMP | HIT_BROS | HIT_SECOND:
         case HIT_MARIO | HIT_HAMMER | HIT_BROS | HIT_SECOND:
         case HIT_MARIO | HIT_HAND | HIT_BROS | HIT_SECOND:
         case HIT_LUIGI | HIT_HAND | HIT_BROS | HIT_SECOND:
-        case 72:
-        case 73:
-        case 74:
-        case 75:
-        case 76:
-        case 77:
+        case HIT_MARIO | HIT_JUMP | HIT_BROS | HIT_THIRD:
+        case HIT_LUIGI | HIT_JUMP | HIT_BROS | HIT_THIRD:
+        case HIT_MARIO | HIT_HAMMER | HIT_BROS | HIT_THIRD:
+        case HIT_LUIGI | HIT_HAMMER | HIT_BROS | HIT_THIRD:
+        case HIT_MARIO | HIT_HAND | HIT_BROS | HIT_THIRD:
+        case HIT_LUIGI | HIT_HAND | HIT_BROS | HIT_THIRD:
             return 1;
         }
     }
@@ -1401,7 +1274,7 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
 
         /* the counter badge makes the counter stronger */
         if (part->gearEffect[WORN_BADGE] == GEAR_EFFECT_COUNTER)
-            mult = 0x1C0;
+            mult = Q8(1.75);
         else
             mult = 0;
 
@@ -1411,38 +1284,38 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
     {
         s32 mult;
 
-        switch (hit & (HIT_LUIGI | HIT_WEAPON | (3 << 8)))
+        switch (hit & (HIT_LUIGI | HIT_WEAPON | HIT_SOLO_GRADES))
         {
-        case HIT_MARIO | HIT_JUMP | (0 << 8):
-            mult = 0x99;
+        case HIT_MARIO | HIT_JUMP | HIT_GRADE(SOLO_WEAK):
+            mult = Q8(0.6);
             break;
 
-        case HIT_MARIO | HIT_JUMP | (1 << 8):
-            mult = 0x133;
+        case HIT_MARIO | HIT_JUMP | HIT_GRADE(SOLO_GOOD):
+            mult = Q8(1.2);
             break;
 
-        case HIT_MARIO | HIT_JUMP | (2 << 8):
-            mult = 0x24C;
+        case HIT_MARIO | HIT_JUMP | HIT_GRADE(SOLO_LUCKY):
+            mult = Q8(2.3);
             break;
 
-        case HIT_LUIGI | HIT_JUMP | (0 << 8):
-            mult = 0x99;
+        case HIT_LUIGI | HIT_JUMP | HIT_GRADE(SOLO_WEAK):
+            mult = Q8(0.6);
             break;
 
-        case HIT_LUIGI | HIT_JUMP | (1 << 8):
-            mult = 0x100;
+        case HIT_LUIGI | HIT_JUMP | HIT_GRADE(SOLO_GOOD):
+            mult = Q8(1.0);
             break;
 
-        case HIT_LUIGI | HIT_JUMP | (2 << 8):
-            mult = 0x200;
+        case HIT_LUIGI | HIT_JUMP | HIT_GRADE(SOLO_LUCKY):
+            mult = Q8(2.0);
             break;
 
-        case HIT_MARIO | HIT_HAMMER | (0 << 8):
-            mult = 0x66;
+        case HIT_MARIO | HIT_HAMMER | HIT_GRADE(SOLO_WEAK):
+            mult = Q8(0.4);
             break;
 
         /* the factor is random and goes by the best hammers the bros have (super and ultra hammer flags) */
-        case HIT_MARIO | HIT_HAMMER | (1 << 8):
+        case HIT_MARIO | HIT_HAMMER | HIT_GRADE(SOLO_GOOD):
             mult = ((rand_below(3, mt19937_next()) * 0.1 + 0.9) *
                         (1 - test_flag(gGameVars->roomFlags, NULL, FLAG_SUPER_HAMMERS)) +
                     (rand_below(3, mt19937_next()) * 0.2 + 0.8) *
@@ -1454,15 +1327,15 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
 
             break;
 
-        case HIT_MARIO | HIT_HAMMER | (2 << 8):
-            mult = 0x219;
+        case HIT_MARIO | HIT_HAMMER | HIT_GRADE(SOLO_LUCKY):
+            mult = Q8(2.1);
             break;
 
-        case HIT_LUIGI | HIT_HAMMER | (0 << 8):
-            mult = 0x66;
+        case HIT_LUIGI | HIT_HAMMER | HIT_GRADE(SOLO_WEAK):
+            mult = Q8(0.4);
             break;
 
-        case HIT_LUIGI | HIT_HAMMER | (1 << 8):
+        case HIT_LUIGI | HIT_HAMMER | HIT_GRADE(SOLO_GOOD):
             mult = ((rand_below(3, mt19937_next()) * 0.15 + 1.0) *
                         (1 - test_flag(gGameVars->roomFlags, NULL, FLAG_SUPER_HAMMERS)) +
                     (rand_below(3, mt19937_next()) * 0.23 + 0.9) *
@@ -1474,32 +1347,32 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
 
             break;
 
-        case HIT_LUIGI | HIT_HAMMER | (2 << 8):
-            mult = 0x280;
+        case HIT_LUIGI | HIT_HAMMER | HIT_GRADE(SOLO_LUCKY):
+            mult = Q8(2.5);
             break;
 
-        case HIT_MARIO | HIT_HAND | (0 << 8):
-            mult = 0x4C;
+        case HIT_MARIO | HIT_HAND | HIT_GRADE(SOLO_WEAK):
+            mult = Q8(0.3);
             break;
 
-        case HIT_MARIO | HIT_HAND | (1 << 8):
-            mult = 0x126;
+        case HIT_MARIO | HIT_HAND | HIT_GRADE(SOLO_GOOD):
+            mult = Q8(1.15);
             break;
 
-        case HIT_MARIO | HIT_HAND | (2 << 8):
-            mult = 0x233;
+        case HIT_MARIO | HIT_HAND | HIT_GRADE(SOLO_LUCKY):
+            mult = Q8(2.2);
             break;
 
-        case HIT_LUIGI | HIT_HAND | (0 << 8):
-            mult = 0x4C;
+        case HIT_LUIGI | HIT_HAND | HIT_GRADE(SOLO_WEAK):
+            mult = Q8(0.3);
             break;
 
-        case HIT_LUIGI | HIT_HAND | (1 << 8):
-            mult = 0x126;
+        case HIT_LUIGI | HIT_HAND | HIT_GRADE(SOLO_GOOD):
+            mult = Q8(1.15);
             break;
 
-        case HIT_LUIGI | HIT_HAND | (2 << 8):
-            mult = 0x233;
+        case HIT_LUIGI | HIT_HAND | HIT_GRADE(SOLO_LUCKY):
+            mult = Q8(2.2);
             break;
 
         default:
@@ -1513,18 +1386,18 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
         u16 defenseScale = target->part->defScale;
 
         s32 damage;
-        damage = attack * 0x66;
+        damage = attack * Q8(0.4);
         damage = damage * attackScale / 256;
-        damage -= defenseScale * 0x33 * defense / 256;
+        damage -= defenseScale * Q8(0.2) * defense / 256;
         damage = damage * m / 256;
 
         /* the bigger factors do at least 2, and at least 4 for the biggest */
-        if (m > 0x99 && damage < 0x200)
-            damage = 0x200;
-        if (m >= 0x200 && damage < 0x400)
-            damage = 0x400;
-        if (damage <= 0x100)
-            damage = 0x100;
+        if (m > Q8(0.6) && damage < Q8(2.0))
+            damage = Q8(2.0);
+        if (m >= Q8(2.0) && damage < Q8(4.0))
+            damage = Q8(4.0);
+        if (damage <= Q8(1.0))
+            damage = Q8(1.0);
 
         damage /= 256;
         return damage;

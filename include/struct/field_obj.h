@@ -389,15 +389,17 @@ enum TossStep
     TOSS_SHAKE /* and shakes its head */
 };
 
-union FieldObjDefWord1
+/* What a bro who meets the object starts */
+union FieldObjMeeting
 {
-    u32 word;
+    u32 script;
 
+    /* of an enemy or a rock */
     struct
     {
-        u32 lo10   : 10;
+        u32 number : 10; /* an enemy's battle; a rock: the hammer that breaks it, in bits 0-1 */
         u32 flagId : 12; /* the flag that keeps it away: the enemy is defeated or the rock broken */
-        u32 hi10   : 10;
+        u32        : 10;
     } bits;
 };
 
@@ -533,8 +535,8 @@ public:
     u8 spriteKindIndex;  /* index into spriteKinds, 0xFF: sprite 0x8006 */
     u8 spriteExtraIndex; /* index into spriteExtras */
     MapTile *hitTile;    /* the map cell FieldObj::stop_at_tiles was last stopped by */
-    u32 defWord0;        /* two words of its definition */
-    FieldObjDefWord1 defWord1;
+    u32 startScript;     /* the script it starts with */
+    FieldObjMeeting onMeet;
 
     s32 cellX; /* 0x230: the position its map cell is read at, -1: posX */
     s32 cellY;

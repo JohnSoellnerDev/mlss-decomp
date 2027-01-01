@@ -23,6 +23,17 @@
 #include "text/text_printer.h"
 #include "text/text_system.h"
 
+/* The drawing routines of a canvas run from its copy of them in the heap (TileCanvas.code). */
+typedef void (*RectRoutine)(u32 *tiles, const s32 *rect, u32 color);
+typedef void (*DotRoutine)(u32 *tiles, u32 x, u32 y, u32 color);
+typedef void (*LineRoutine)(u32 *tiles, const Vec2 *line, u32 color);
+typedef void (*SpanClearRoutine)(u32 *spans, u32 start, s32 end);
+typedef void (*SpanLineRoutine)(u32 *spans, const Vec2 *line);
+typedef void (*SpanFillRoutine)(u32 *tiles, u32 *spans, u32 color);
+
+/* A routine in the copy, in a method of TileCanvas */
+#define CANVAS_ROUTINE(type, routine) ((type)(code + (routine - tile_canvas_routines)))
+
 /* What text_print_char returns for a text code: DLG_CODE | code, with the code in the lower five bits */
 #define DLG_CODE_MASK 0xFFE0
 
@@ -202,37 +213,36 @@ void TileCanvas::clear()
 /* Fills a rectangle. */
 void TileCanvas::fill_rect(const s32 *rect, u16 color)
 {
-    ((void (*)(u32 *, const s32 *, u32))(code + (fill_rect_4bpp_clip - tile_canvas_routines)))(tiles, rect,
-                                                                                               color);
+    CANVAS_ROUTINE(RectRoutine, fill_rect_4bpp_clip)(tiles, rect, color);
 }
 
 /* Draws a dot of 3x3 pixels. */
 void TileCanvas::draw_dot3(u32 x, u32 y, u16 color)
 {
-    ((void (*)(u32 *, u32, u32, u32))(code + (dot3x3_4bpp_clip - tile_canvas_routines)))(tiles, x, y, color);
+    CANVAS_ROUTINE(DotRoutine, dot3x3_4bpp_clip)(tiles, x, y, color);
 }
 
 void TileCanvas::draw_pixel(u32 x, u32 y, u16 color)
 {
-    ((void (*)(u32 *, u32, u32, u32))(code + (pixel_4bpp_clip - tile_canvas_routines)))(tiles, x, y, color);
+    CANVAS_ROUTINE(DotRoutine, pixel_4bpp_clip)(tiles, x, y, color);
 }
 
 /* Draws a dot of 2x2 pixels. */
 void TileCanvas::draw_dot2(u32 x, u32 y, u16 color)
 {
-    ((void (*)(u32 *, u32, u32, u32))(code + (dot2x2_4bpp_clip - tile_canvas_routines)))(tiles, x, y, color);
+    CANVAS_ROUTINE(DotRoutine, dot2x2_4bpp_clip)(tiles, x, y, color);
 }
 
 /* Draws a line of three pixels between two points. */
 void TileCanvas::draw_thick_line(const Vec2 *line, u16 color)
 {
-    ((void (*)(u32 *, const Vec2 *, u32))(code + (line_3px_4bpp - tile_canvas_routines)))(tiles, line, color);
+    CANVAS_ROUTINE(LineRoutine, line_3px_4bpp)(tiles, line, color);
 }
 
 /* Draws a line of one pixel between two points. */
 void TileCanvas::draw_line(const Vec2 *line, u16 color)
 {
-    ((void (*)(u32 *, const Vec2 *, u32))(code + (line_1px_4bpp - tile_canvas_routines)))(tiles, line, color);
+    CANVAS_ROUTINE(LineRoutine, line_1px_4bpp)(tiles, line, color);
 }
 
 /* Fills the canvas' palette with 16 steps from black to the given color. */
@@ -259,7 +269,7 @@ void TileCanvas::set_color(u32 index, u16 red, u16 green, u16 blue)
 void TileCanvas::clear_spans()
 {
     if (hasSpans)
-        ((void (*)(u32 *, u32, s32))(code + (span_clear_rows - tile_canvas_routines)))(spans, 10000, -10000);
+        CANVAS_ROUTINE(SpanClearRoutine, span_clear_rows)(spans, 10000, -10000);
 }
 
 /* Adds the edges of a triangle to the rows to fill. corners has four entries, the last is the first again. */
@@ -267,12 +277,9 @@ void TileCanvas::add_triangle(const Vec2 *corners)
 {
     if (hasSpans)
     {
-        ((void (*)(u32 *, const Vec2 *))(code + (span_extents_line - tile_canvas_routines)))(spans,
-                                                                                             &corners[0]);
-        ((void (*)(u32 *, const Vec2 *))(code + (span_extents_line - tile_canvas_routines)))(spans,
-                                                                                             &corners[1]);
-        ((void (*)(u32 *, const Vec2 *))(code + (span_extents_line - tile_canvas_routines)))(spans,
-                                                                                             &corners[2]);
+        CANVAS_ROUTINE(SpanLineRoutine, span_extents_line)(spans, &corners[0]);
+        CANVAS_ROUTINE(SpanLineRoutine, span_extents_line)(spans, &corners[1]);
+        CANVAS_ROUTINE(SpanLineRoutine, span_extents_line)(spans, &corners[2]);
     }
 }
 
@@ -281,7 +288,7 @@ void TileCanvas::fill_spans(u16 color)
 {
     if (hasSpans)
     {
-        ((void (*)(u32 *, u32 *, u32))(code + (span_fill_rows - tile_canvas_routines)))(tiles, spans, color);
+        CANVAS_ROUTINE(SpanFillRoutine, span_fill_rows)(tiles, spans, color);
     }
 }
 

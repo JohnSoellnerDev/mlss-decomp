@@ -94,9 +94,9 @@ Block::Block(BlockDef *def, u16 blockId, u32 unused, u32 index) : FieldObj(unuse
     spriteExtraIndex = 0;
     hasTileMap = 0;
     defaultRecord = 0;
-    defWord0 = 0;
+    startScript = 0;
 
-    defWord1.word = 0;
+    onMeet.script = 0;
     active = 1;
     interacts = 0;
     state = OBJ_STATE_PLAY;

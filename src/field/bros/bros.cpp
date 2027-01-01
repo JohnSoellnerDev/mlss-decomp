@@ -1923,7 +1923,7 @@ void Room::bro_step_action(Bro *sub)
                     FieldObj *entry = entries[sub->contactIndex];
 
                     if (entry->type == FIELD_OBJ_BARREL ||
-                        (entry->type == FIELD_OBJ_ROCK && hammer_level() > (entry->defWord1.word & 3)))
+                        (entry->type == FIELD_OBJ_ROCK && hammer_level() > (entry->onMeet.script & 3)))
                     {
                         sub->hasStruck = 1;
 
@@ -1953,7 +1953,7 @@ void Room::bro_step_action(Bro *sub)
                 FieldObj *entry = entries[sub->contactIndex];
 
                 if (entry->type == FIELD_OBJ_BARREL ||
-                    (entry->type == FIELD_OBJ_ROCK && hammer_level() > (entry->defWord1.word & 3)))
+                    (entry->type == FIELD_OBJ_ROCK && hammer_level() > (entry->onMeet.script & 3)))
                 {
                     sub->hasStruck = 1;
 
@@ -2352,18 +2352,18 @@ void Room::back_bro_check_button(u32 active)
                 }
                 else
                 {
-                    u32 spriteId;
+                    u32 soundId;
 
                     back->animSpeed = back->sprite->animSpeed = animSpeed;
                     back->jump_at_speed(back->defaultJumpSpeed, back->defaultGravity, back->moveSpeed);
                     back->action = ACTION_RISE;
 
                     if (back->index == 0)
-                        spriteId = back->mini ? SE_SMALL_JUMP : SE_BRO_JUMP;
+                        soundId = back->mini ? SE_SMALL_JUMP : SE_BRO_JUMP;
                     else
-                        spriteId = SE_BRO_JUMP;
+                        soundId = SE_BRO_JUMP;
 
-                    play_sound(spriteId, -1);
+                    play_sound(soundId, -1);
                 }
             }
             else if (front->action == ACTION_STAND || front->action == ACTION_WALK)

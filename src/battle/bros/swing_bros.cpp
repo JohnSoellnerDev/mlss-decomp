@@ -113,7 +113,7 @@ static void swing_item_end(Actor *self);
 
 bool swing_bros_start(Actor *self)
 {
-    BroStats *stats = gParty->bros - (self->part->id + 1);
+    BroStats *stats = hero_stats(self);
 
     self->part->damageScale = stats->jumpScale;
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -413,8 +413,9 @@ static void swing_bros_missed_hop(Actor *self)
             luigi->statusExtra = 0x100;
 
             u32 result = bro_attack_hit(luigi, target, 0, 0,
-                                        HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (0 << 8) |
-                                            HIT_AS_JUMP | HIT_REACHES | HIT_POPUP_ON_BODY);
+                                        HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND |
+                                            HIT_GRADE(SWING_HIT_MISSED) | HIT_AS_JUMP | HIT_REACHES |
+                                            HIT_POPUP_ON_BODY);
             luigi->pos.count++;
 
             /* on spikes Luigi goes back home */
@@ -938,9 +939,10 @@ static void swing_bros_slip_hit(Actor *self)
     luigi->statusArg = 0;
     luigi->statusExtra = 0x100;
 
-    s32 result = bro_attack_hit(luigi, target, 0, 0,
-                                HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (1 << 8) | HIT_AS_JUMP |
-                                    HIT_REACHES | HIT_POPUP_ON_BODY);
+    s32 result =
+        bro_attack_hit(luigi, target, 0, 0,
+                       HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_GRADE(SWING_HIT_SLIP) |
+                           HIT_AS_JUMP | HIT_REACHES | HIT_POPUP_ON_BODY);
     luigi->pos.count++;
 
     /* spikes send Luigi back home */
@@ -1091,8 +1093,8 @@ static void swing_bros_fly_slow(Actor *self)
         luigi->statusArg = 0;
         luigi->statusExtra = 0x100;
         bro_attack_hit(luigi, target, 0, 0,
-                       HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (3 << 8) | HIT_AS_JUMP |
-                           HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
+                       HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_GRADE(SWING_HIT_SLOW_GREAT) |
+                           HIT_AS_JUMP | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
         luigi->pos.count++;
 
         if (target->part->hp > 0 || target->part->staysUp)
@@ -1116,9 +1118,10 @@ static void swing_bros_fly_slow(Actor *self)
     luigi->statusArg = 0;
     luigi->statusExtra = 0x100;
 
-    s32 result = bro_attack_hit(luigi, target, 0, 0,
-                                HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (2 << 8) | HIT_AS_JUMP |
-                                    HIT_REACHES | HIT_POPUP_ON_BODY);
+    s32 result =
+        bro_attack_hit(luigi, target, 0, 0,
+                       HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_GRADE(SWING_HIT_SLOW_WEAK) |
+                           HIT_AS_JUMP | HIT_REACHES | HIT_POPUP_ON_BODY);
     luigi->pos.count++;
 
     if (result == ATTACK_ON_SPIKES)
@@ -1266,8 +1269,9 @@ static void swing_bros_fly_medium(Actor *self)
         luigi->statusArg = 0;
         luigi->statusExtra = 0x100;
         bro_attack_hit(luigi, target, 0, 0,
-                       HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (5 << 8) | HIT_AS_JUMP |
-                           HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
+                       HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND |
+                           HIT_GRADE(SWING_HIT_MEDIUM_GREAT) | HIT_AS_JUMP | HIT_PIERCES | HIT_REACHES |
+                           HIT_POPUP_ON_BODY);
         luigi->pos.count++;
 
         if (target->part->hp > 0 || target->part->staysUp)
@@ -1291,9 +1295,10 @@ static void swing_bros_fly_medium(Actor *self)
     luigi->statusArg = 0;
     luigi->statusExtra = 0x100;
 
-    s32 result = bro_attack_hit(luigi, target, 0, 0,
-                                HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (4 << 8) | HIT_AS_JUMP |
-                                    HIT_REACHES | HIT_POPUP_ON_BODY);
+    s32 result =
+        bro_attack_hit(luigi, target, 0, 0,
+                       HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND |
+                           HIT_GRADE(SWING_HIT_MEDIUM_WEAK) | HIT_AS_JUMP | HIT_REACHES | HIT_POPUP_ON_BODY);
     luigi->pos.count++;
 
     if (result == ATTACK_ON_SPIKES)
@@ -1431,8 +1436,8 @@ static void swing_bros_fly_fast(Actor *self)
         luigi->statusArg = 0;
         luigi->statusExtra = 0x100;
         bro_attack_hit(luigi, target, 0, 0,
-                       HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (7 << 8) | HIT_AS_JUMP |
-                           HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
+                       HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_GRADE(SWING_HIT_FAST_GREAT) |
+                           HIT_AS_JUMP | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
         luigi->pos.count++;
 
         if (target->part->hp > 0 || target->part->staysUp)
@@ -1456,9 +1461,10 @@ static void swing_bros_fly_fast(Actor *self)
     luigi->statusArg = 0;
     luigi->statusExtra = 0x100;
 
-    s32 result = bro_attack_hit(luigi, target, 0, 0,
-                                HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (6 << 8) | HIT_AS_JUMP |
-                                    HIT_REACHES | HIT_POPUP_ON_BODY);
+    s32 result =
+        bro_attack_hit(luigi, target, 0, 0,
+                       HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_GRADE(SWING_HIT_FAST_WEAK) |
+                           HIT_AS_JUMP | HIT_REACHES | HIT_POPUP_ON_BODY);
     luigi->pos.count++;
 
     if (result == ATTACK_ON_SPIKES)
@@ -1923,8 +1929,8 @@ static void swing_adv_weak_hit(Actor *self)
         luigi->statusArg = 0;
         luigi->statusExtra = 0x100;
         bro_attack_hit(luigi, target, 0, 0,
-                       HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (8 << 8) | HIT_PIERCES |
-                           HIT_REACHES | HIT_POPUP_ON_BODY);
+                       HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_GRADE(SWING_HIT_ADV) |
+                           HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
         luigi->pos.count++;
 
         /* the weak-hit effect while the target is still up */
@@ -2119,8 +2125,8 @@ static void swing_adv_shake(Actor *self)
         luigi->statusArg = 0;
         luigi->statusExtra = 0x100;
         bro_attack_hit(luigi, target, 0, 0,
-                       HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (8 << 8) | HIT_PIERCES |
-                           HIT_REACHES | HIT_POPUP_ON_BODY);
+                       HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_GRADE(SWING_HIT_ADV) |
+                           HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
         luigi->pos.count++;
 
         if (target->part->hp > 0 || target->part->staysUp)

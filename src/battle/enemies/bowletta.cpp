@@ -122,7 +122,8 @@ enum BowlettaEffect
     EFFECT_METEOR_LANDS = 0x25AB,
     EFFECT_METEOR_HITS_HERO = 0x25B9,
     EFFECT_METEOR_HITS_BOWLETTA = 0x25C7,
-    EFFECT_METEOR_KNOCKED_BACK = 0x25D5
+    EFFECT_METEOR_KNOCKED_BACK = 0x25D5,
+    EFFECT_BOWLETTA_GLOWS = 0x25F5 /* its colors fade to gold and back, over and over */
 };
 
 /* Where a meteor falls: index of gMeteorSpotX */
@@ -780,9 +781,9 @@ static void bowletta_countdown_laugh(Actor *obj)
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, BOWLETTA_OPENS_MOUTH, SAME_SPRITE, 0);
-        effect_spawn_at(0x25F5, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL, obj);
+        effect_spawn_at(EFFECT_BOWLETTA_GLOWS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
+                        obj->baseZ / ONE_PIXEL, obj);
 
-        /* one single command, its meaning is unknown */
         obj->state = bowletta_countdown_add_clock;
     }
 }

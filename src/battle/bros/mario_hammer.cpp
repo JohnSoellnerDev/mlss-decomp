@@ -38,7 +38,7 @@ static void mario_hammer_good_return(Actor *self);
 
 bool mario_hammer_start(Actor *self)
 {
-    BroStats *stats = gParty->bros - (self->part->id + 1);
+    BroStats *stats = hero_stats(self);
 
     self->part->damageScale = stats->jumpScale;
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -223,8 +223,8 @@ static void mario_hammer_weak_hit(Actor *self)
         mario->statusArg = chance;
         mario->statusExtra = 0x100;
         bro_attack_hit(mario, target, 0, 0,
-                       HIT_MARIO | HIT_HAMMER | HIT_SOLO | (0 << 8) | HIT_AS_HAMMER | HIT_PIERCES |
-                           HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);
+                       HIT_MARIO | HIT_HAMMER | HIT_SOLO | HIT_GRADE(SOLO_WEAK) | HIT_AS_HAMMER |
+                           HIT_PIERCES | HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);
         mario->pos.count++;
         self->state = mario_hammer_weak_rest;
     }
@@ -298,8 +298,8 @@ static void mario_hammer_good_hit(Actor *self)
         mario->statusArg = chance;
         mario->statusExtra = 0x100;
         bro_attack_hit(mario, target, 0, 0,
-                       HIT_MARIO | HIT_HAMMER | HIT_SOLO | (1 << 8) | HIT_AS_HAMMER | HIT_PIERCES |
-                           HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);
+                       HIT_MARIO | HIT_HAMMER | HIT_SOLO | HIT_GRADE(SOLO_GOOD) | HIT_AS_HAMMER |
+                           HIT_PIERCES | HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);
         mario->pos.count++;
         self->state = mario_hammer_good_rest;
     }

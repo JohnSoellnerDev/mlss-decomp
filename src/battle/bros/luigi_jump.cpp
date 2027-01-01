@@ -41,7 +41,7 @@ static void luigi_jump_target_return(Actor *self);
 
 bool luigi_jump_start(Actor *self)
 {
-    BroStats *stats = gParty->bros - (self->part->id + 1);
+    BroStats *stats = hero_stats(self);
 
     self->part->damageScale = stats->jumpScale;
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -231,8 +231,8 @@ static void luigi_jump_fly(Actor *self)
     luigi->statusExtra = 0x100;
 
     s32 result = bro_attack_hit(luigi, target, 0, 0,
-                                HIT_LUIGI | HIT_JUMP | HIT_SOLO | (0 << 8) | HIT_AS_JUMP | HIT_REACHES |
-                                    HIT_LANDS_ON | HIT_POPUP_ON_BODY);
+                                HIT_LUIGI | HIT_JUMP | HIT_SOLO | HIT_GRADE(SOLO_WEAK) | HIT_AS_JUMP |
+                                    HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
     luigi->pos.count++;
 
     /* Luigi lands on spikes: he goes back home */
@@ -327,8 +327,8 @@ static void luigi_jump_good_hit(Actor *self)
     luigi->statusExtra = 0x100;
 
     s32 result = bro_attack_hit(luigi, target, 0, 0,
-                                HIT_LUIGI | HIT_JUMP | HIT_SOLO | (1 << 8) | HIT_AS_JUMP | HIT_REACHES |
-                                    HIT_LANDS_ON | HIT_POPUP_ON_BODY);
+                                HIT_LUIGI | HIT_JUMP | HIT_SOLO | HIT_GRADE(SOLO_GOOD) | HIT_AS_JUMP |
+                                    HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
     luigi->pos.count++;
 
     if (result == ATTACK_ON_SPIKES)

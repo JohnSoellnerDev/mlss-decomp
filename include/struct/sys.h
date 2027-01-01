@@ -137,13 +137,12 @@ struct Sys
     u16 vcountMode : 2; /* 1: the VCOUNT interrupt is on (set_vcount_mode) */
     u16 vcountLine : 7; /* its scanline */
 
-    /* Fades in progress, stepped once a frame by sound_step_fades. */
-    u16 soundVolRamping   : 1; /* player 0 volume */
-    u16 music0VolRamping  : 1; /* player 1 volume */
-    u16 music1VolRamping  : 1; /* player 2 volume */
-    u16 music0TickRamping : 1; /* player 1 word (sound command 8) */
-    u16 music1TickRamping : 1; /* player 2 word */
-    u16 rampUnk7          : 1;
+    /* Fades in progress, stepped once a frame by sound_step_fades. Nothing uses bit 15. */
+    u16 soundVolRamping   : 1;   /* player 0 volume */
+    u16 music0VolRamping  : 1;   /* player 1 volume */
+    u16 music1VolRamping  : 1;   /* player 2 volume */
+    u16 music0TickRamping : 1;   /* player 1 word (sound command 8) */
+    u16 music1TickRamping : 1;   /* player 2 word */
     u8 filler88E[0x890 - 0x88E]; /* unknown */
 
     /* Levels are 8.8 fixed point: the high byte goes to the sound driver. */

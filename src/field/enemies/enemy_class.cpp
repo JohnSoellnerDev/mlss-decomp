@@ -28,7 +28,7 @@ Enemy::Enemy(u32 defId, u32 index) : FieldObj(defId, index)
     behaves = 1;
     afterBattle = 0;
 
-    if (test_flag(gGameVars->roomFlags, NULL, defWord1.bits.flagId + FLAG_ENEMY_DEFEATED_BASE) == 1)
+    if (test_flag(gGameVars->roomFlags, NULL, onMeet.bits.flagId + FLAG_ENEMY_DEFEATED_BASE) == 1)
     {
         active = 0;
         visible = 0;
@@ -153,7 +153,7 @@ void Enemy::start_defeat()
         body->start_blink(BLINK_FASTER);
     }
 
-    set_flag(gGameVars->roomFlags, NULL, defWord1.bits.flagId + FLAG_ENEMY_DEFEATED_BASE, true);
+    set_flag(gGameVars->roomFlags, NULL, onMeet.bits.flagId + FLAG_ENEMY_DEFEATED_BASE, true);
 }
 
 /* The bros have fled: the enemy blinks and does nothing until Enemy::end_blink. */
@@ -224,7 +224,7 @@ Enemy::~Enemy()
 /* Brings a defeated enemy back: clears its game flag. */
 void Enemy::revive()
 {
-    set_flag(gGameVars->roomFlags, NULL, defWord1.bits.flagId + FLAG_ENEMY_DEFEATED_BASE, false);
+    set_flag(gGameVars->roomFlags, NULL, onMeet.bits.flagId + FLAG_ENEMY_DEFEATED_BASE, false);
 
     if (startsWithBody)
     {

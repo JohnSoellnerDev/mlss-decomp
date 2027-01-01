@@ -1,5 +1,4 @@
-/* The objects drawn over the map without a place on it (overlay_obj_*), the methods that do nothing, and an
- * object that wanders about. */
+/* The objects drawn over the map without a place on it, and an object that wanders about. */
 
 #include "global.h"
 #include "field/enemies/enemy_base.h"
@@ -29,6 +28,8 @@ OverlayObj::OverlayObj(u32 def, u32 index) : FieldObj(def, index)
     depthLayer = 0;
 }
 
+/* The methods of FieldObj that do nothing here. The three functions between them are in no virtual table and
+ * nothing calls them: perhaps they were to replace methods of FieldObj too, which do not have their form. */
 void OverlayObj::store_previous() {}
 
 void nop_method_5(void) {}
@@ -39,7 +40,6 @@ void nop_method_3(void) {}
 
 u8 OverlayObj::stop_at_tiles() {}
 
-/* Methods that do nothing for them */
 void nop_method_1(void) {}
 
 /* Creates the object's sprite in front of everything. */

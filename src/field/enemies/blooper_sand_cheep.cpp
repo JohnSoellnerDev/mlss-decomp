@@ -341,6 +341,7 @@ static void drifter_start_sink_unused(Room *room, Enemy *enemy, EnemySteps *step
 
     enemy->moveStartZ = enemy->posZ + enemy->zOffset;
 
+    /* Both really are volatile: the ROM keeps them on the stack and reads each one back. */
     volatile s8 percent = 3;
     volatile s8 roll = rand_below(100, mt19937_next());
     if (-percent + roll < 0)
@@ -604,6 +605,7 @@ static void drifter_start_sink(Room *room, Enemy *enemy, EnemySteps *steps)
 
     enemy->moveStartZ = enemy->posZ + enemy->zOffset;
 
+    /* Both really are volatile: the ROM keeps them on the stack and reads each one back. */
     volatile s8 percent = 3;
     volatile s8 roll = rand_below(100, mt19937_next());
     if (-percent + roll < 0)

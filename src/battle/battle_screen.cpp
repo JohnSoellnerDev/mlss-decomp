@@ -21,6 +21,9 @@ void *gTileRectFill;      /* tile_rect_fill in it */
 
 #define RLE_ROW_END 0xFF
 
+/* Draws `count` pixels of a row, from number `first` of them on. It runs from the copy in gTileShapeRoutines. */
+typedef void (*TileRunRoutine)(u32 *line, u8 pitch, s32 x, s32 count, const u32 *pixels, s32 first);
+
 /* Copies a palette of 16 colors, two at a time, and adds a bit to each; no channel goes over its maximum. */
 static void palette_brighten(u16 *to, const u16 *from)
 {
@@ -209,8 +212,8 @@ draw_run:
             return;
 
         /* the run's pixels are drawn by its routine; drawn counts the pixels already used */
-        ((void (*)(u32 *, u8, s32, s32, const u32 *, s32))(
-            gTileShapeRoutines + (tile_run_copy - tile_shape_routines)))(line, pitch, x, len, pixels, drawn);
+        ((TileRunRoutine)(gTileShapeRoutines + (tile_run_copy - tile_shape_routines)))(line, pitch, x, len,
+                                                                                       pixels, drawn);
         drawn += len;
         goto draw_run;
     }

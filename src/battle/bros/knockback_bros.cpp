@@ -113,7 +113,7 @@ static void knockback_adv_finish_return(Actor *self);
 /* The first state of Knockback Bros. */
 bool knockback_bros_start(Actor *self)
 {
-    BroStats *stats = gParty->bros - (self->part->id + 1);
+    BroStats *stats = hero_stats(self);
 
     self->part->damageScale = stats->jumpScale;
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -378,8 +378,8 @@ static void knockback_bros_missed_hit(Actor *self)
         mario->statusArg = 0;
         mario->statusExtra = 0x100;
         bro_attack_hit(mario, target, 0, 0,
-                       HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | (0 << 8) | HIT_PIERCES | HIT_REACHES |
-                           HIT_POPUP_ON_GROUND);
+                       HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_GRADE(KNOCKBACK_HIT_MISSED) |
+                           HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_GROUND);
         mario->pos.count++;
 
         if (target->part->hp > 0 || target->part->staysUp)
@@ -769,8 +769,8 @@ static void knockback_bros_weak_hit(Actor *self)
         mario->statusArg = 0;
         mario->statusExtra = 0x100;
         bro_attack_hit(mario, target, 0, 0,
-                       HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | (1 << 8) | HIT_PIERCES | HIT_REACHES |
-                           HIT_POPUP_ON_BODY);
+                       HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_GRADE(KNOCKBACK_HIT_WEAK) |
+                           HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
         mario->pos.count++;
 
         /* a target still up or still alive gets the weak-hit effect */
@@ -977,8 +977,8 @@ static void knockback_adv_weak_hit(Actor *self)
         mario->statusArg = 0;
         mario->statusExtra = 0x100;
         bro_attack_hit(mario, target, 0, 0,
-                       HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | (1 << 8) | HIT_PIERCES | HIT_REACHES |
-                           HIT_POPUP_ON_BODY);
+                       HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_GRADE(KNOCKBACK_HIT_WEAK) |
+                           HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
         mario->pos.count++;
 
         /* a target still up or still alive gets the weak-hit effect */
@@ -1142,14 +1142,14 @@ static void knockback_bros_fly(Actor *self)
         if (result > TIMING_MISSED)
         {
             hit = (HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY) |
-                  (3 << 8);
+                  HIT_GRADE(KNOCKBACK_HIT_FLY_GOOD);
             mario->statusArg = 0;
             mario->statusExtra = 0x100;
         }
         else
         {
             hit = (HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY) |
-                  (2 << 8);
+                  HIT_GRADE(KNOCKBACK_HIT_FLY_WEAK);
             mario->statusArg = 0;
             mario->statusExtra = 0x100;
         }
@@ -1274,14 +1274,14 @@ static void knockback_bros_fly_on(Actor *self)
         if (result > TIMING_MISSED)
         {
             hit = (HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY) |
-                  (3 << 8);
+                  HIT_GRADE(KNOCKBACK_HIT_FLY_GOOD);
             mario->statusArg = 0;
             mario->statusExtra = 0x100;
         }
         else
         {
             hit = (HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY) |
-                  (2 << 8);
+                  HIT_GRADE(KNOCKBACK_HIT_FLY_WEAK);
             mario->statusArg = 0;
             mario->statusExtra = 0x100;
         }
@@ -1604,8 +1604,8 @@ static void knockback_adv_fly_on(Actor *self)
         mario->statusArg = 0;
         mario->statusExtra = 0x100;
         bro_attack_hit(mario, target, 0, 0,
-                       HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | (4 << 8) | HIT_PIERCES | HIT_REACHES |
-                           HIT_POPUP_ON_BODY);
+                       HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_GRADE(KNOCKBACK_HIT_ADV_FLY) |
+                           HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
         mario->pos.count++;
 
         if (target->part->hp > 0 || target->part->staysUp)
@@ -1704,8 +1704,8 @@ static void knockback_adv_kick(Actor *self)
     mario->statusArg = 0;
     mario->statusExtra = 0x100;
     bro_attack_hit(mario, target, 0, 0,
-                   HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | (5 << 8) | HIT_PIERCES | HIT_REACHES |
-                       HIT_POPUP_ON_BODY);
+                   HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_GRADE(KNOCKBACK_HIT_ADV_KICK) |
+                       HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
     mario->pos.count++;
 
     /* a great hit effect shows if the target is still there or staying up */
@@ -2136,8 +2136,8 @@ static void knockback_adv_fly_on_again(Actor *self)
         mario->statusArg = 0;
         mario->statusExtra = 0x100;
         bro_attack_hit(mario, target, 0, 0,
-                       HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | (4 << 8) | HIT_PIERCES | HIT_REACHES |
-                           HIT_POPUP_ON_BODY);
+                       HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_GRADE(KNOCKBACK_HIT_ADV_FLY) |
+                           HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
         mario->pos.count++;
 
         if (target->part->hp > 0 || target->part->staysUp)

@@ -3303,8 +3303,8 @@ s8 ScriptTask::cmd_set_enemy_defeated(ScriptThread *thread, s32 *args)
         if (((def->flags[2] >> 3) & 7) == FIELD_OBJ_ENEMY)
         {
             set_flag(NULL, NULL,
-                     ((u32)((def->word1[3] << 24) | (def->word1[2] << 16) | (def->word1[1] << 8) |
-                            def->word1[0]) >>
+                     ((u32)((def->meetScript[3] << 24) | (def->meetScript[2] << 16) |
+                            (def->meetScript[1] << 8) | def->meetScript[0]) >>
                       10) +
                          FLAG_ENEMY_DEFEATED_BASE,
                      *args);
@@ -5625,7 +5625,7 @@ void FieldScript::start_room(ScriptAddr pc)
     FieldObj **entry = room->entries;
     for (; left > 0; left--, entry++)
     {
-        thread_start_script(&(*entry)->ai.thread, (*entry)->defWord0, 0, SCRIPT_RUNNING, NO_CALLER);
+        thread_start_script(&(*entry)->ai.thread, (*entry)->startScript, 0, SCRIPT_RUNNING, NO_CALLER);
     }
 
     run();

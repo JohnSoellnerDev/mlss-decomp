@@ -89,7 +89,7 @@ static void thunder_adv_blasted_land(Actor *self);
 /* Starts a bros move with thunder_bros_line_up. */
 bool thunder_bros_start(Actor *self)
 {
-    BroStats *stats = gParty->bros - (self->part->id + 1);
+    BroStats *stats = hero_stats(self);
 
     self->part->damageScale = stats->jumpScale;
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -370,8 +370,8 @@ static void thunder_bros_missed_hit(Actor *self)
 
         /* the thunder hit goes into the target */
         bro_attack_hit(luigi, target, 0, 0,
-                       HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | (0 << 8) | HIT_THUNDER | HIT_PIERCES |
-                           HIT_POPUP_ON_GROUND);
+                       HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(THUNDER_HIT_MISSED) | HIT_THUNDER |
+                           HIT_PIERCES | HIT_POPUP_ON_GROUND);
         luigi->pos.count++;
 
         /* the flash shows only while the target is still there */
@@ -761,8 +761,8 @@ static void thunder_bros_weak_hit(Actor *self)
         luigi->statusArg = 0;
         luigi->statusExtra = 0x100;
         bro_attack_hit(luigi, target, 0, 0,
-                       HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | (1 << 8) | HIT_THUNDER | HIT_PIERCES |
-                           HIT_REACHES | HIT_LOWERS_DEF | HIT_POPUP_ON_BODY);
+                       HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(THUNDER_HIT_WEAK) | HIT_THUNDER |
+                           HIT_PIERCES | HIT_REACHES | HIT_LOWERS_DEF | HIT_POPUP_ON_BODY);
         luigi->pos.count++;
 
         if (target->part->hp > 0 || target->part->staysUp)
@@ -1028,8 +1028,8 @@ static void thunder_bros_fizzled_hit(Actor *self)
                 luigi->statusArg = 30;
                 luigi->statusExtra = 0xCC;
                 bro_attack_hit(luigi, targetBody, 0, 0,
-                               HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | (2 << 8) | HIT_THUNDER | HIT_PIERCES |
-                                   HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
+                               HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(THUNDER_HIT_FIZZLED) |
+                                   HIT_THUNDER | HIT_PIERCES | HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
                 luigi->pos.count++;
 
                 if (targetBody->part->hp > 0 || targetBody->part->staysUp)
@@ -1119,8 +1119,8 @@ static void thunder_bros_strike_all(Actor *self)
                 luigi->statusArg = 85;
                 luigi->statusExtra = 0xC0;
                 bro_attack_hit(luigi, target, 0, 0,
-                               HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | (3 << 8) | HIT_THUNDER | HIT_PIERCES |
-                                   HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
+                               HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(THUNDER_HIT_STRIKE_ALL) |
+                                   HIT_THUNDER | HIT_PIERCES | HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
                 luigi->pos.count++;
 
                 if (target->part->hp > 0 || target->part->staysUp)
@@ -1374,8 +1374,8 @@ static void thunder_adv_weak_hit(Actor *self)
         luigi->statusArg = 0;
         luigi->statusExtra = 0xE6;
         bro_attack_hit(luigi, target, 0, 0,
-                       HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | (4 << 8) | HIT_THUNDER | HIT_PIERCES |
-                           HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
+                       HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(THUNDER_HIT_ADV_WEAK) |
+                           HIT_THUNDER | HIT_PIERCES | HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
         luigi->pos.count++;
 
         if (target->part->hp > 0 || target->part->staysUp)
@@ -1713,8 +1713,8 @@ static void thunder_adv_enemy_tossed(Actor *self)
     luigi->statusArg = 70;
     luigi->statusExtra = 0xCC;
     bro_attack_hit(luigi, self, 0, 0,
-                   HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | (5 << 8) | HIT_THUNDER | HIT_PIERCES |
-                       HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
+                   HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(THUNDER_HIT_ADV_TOSS) | HIT_THUNDER |
+                       HIT_PIERCES | HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
     luigi->pos.count++;
 
     if (self->part->hp > 0 || self->part->staysUp)
@@ -1862,8 +1862,8 @@ static void thunder_adv_enemy_blasted(Actor *self)
         luigi->statusArg = 72;
         luigi->statusExtra = 0xF3;
         bro_attack_hit(luigi, self, 0, 0,
-                       HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | (6 << 8) | HIT_THUNDER | HIT_PIERCES |
-                           HIT_REACHES | HIT_LOWERS_POW | HIT_POPUP_ON_GROUND);
+                       HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(THUNDER_HIT_ADV_BLAST) |
+                           HIT_THUNDER | HIT_PIERCES | HIT_REACHES | HIT_LOWERS_POW | HIT_POPUP_ON_GROUND);
         luigi->pos.count++;
 
         if (self->part->hp > 0 || self->part->staysUp)
@@ -1880,8 +1880,8 @@ static void thunder_adv_enemy_blasted(Actor *self)
     luigi->statusArg = 72;
     luigi->statusExtra = 0xF3;
     bro_attack_hit(luigi, self, 0, 0,
-                   HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | (6 << 8) | HIT_THUNDER | HIT_PIERCES |
-                       HIT_REACHES | HIT_LOWERS_POW | HIT_POPUP_ON_GROUND);
+                   HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(THUNDER_HIT_ADV_BLAST) | HIT_THUNDER |
+                       HIT_PIERCES | HIT_REACHES | HIT_LOWERS_POW | HIT_POPUP_ON_GROUND);
     luigi->pos.count++;
 
     if (self->part->hp > 0 || self->part->staysUp)

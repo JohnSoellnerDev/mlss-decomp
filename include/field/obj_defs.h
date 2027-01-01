@@ -19,11 +19,11 @@ struct ObjDef
     /* 06 */ u8 spriteExtra; /* bits 0-5, NO_DEF_SPRITE_EXTRA */
     /* 07 */ u8 defaultRecord;
 
-    /* 08 */ u8 word0[4]; /* FieldObj.defWord0: the script it starts with */
+    /* 08 */ u8 startScript[4]; /* FieldObj.startScript */
 
-    /* FieldObj.defWord1: the script for a bro who meets it. Of an enemy its battle and of a rock the hammer
+    /* FieldObj.onMeet: the script for a bro who meets it. Of an enemy its battle and of a rock the hammer
      * that breaks it (bits 0-9), and from bit 10 on the flag that keeps it away */
-    /* 0C */ u8 word1[4];
+    /* 0C */ u8 meetScript[4];
     /* 10 */ u8 flags[3]; /* enum ObjDefFlag */
     /* 13 */ u8 unk13;
 };

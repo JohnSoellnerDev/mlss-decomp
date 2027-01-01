@@ -265,7 +265,7 @@ void RoomTriggerTask::run()
 
                     case FIELD_OBJ_CHAR:
                         /* a character starts its script when its trigger fits the contact or the button */
-                        if (touched->defWord1.word != 0 && touched->interacts && bro->meetsChars &&
+                        if (touched->onMeet.script != 0 && touched->interacts && bro->meetsChars &&
                             ((touched->trigger == TRIGGER_TOUCH &&
                               (bro->contactIndex != bro->prevContactIndex ||
                                (bro->contactTool != -1 && bro->contactTool != bro->prevContactTool))) ||
@@ -283,7 +283,7 @@ void RoomTriggerTask::run()
                         break;
 
                     case FIELD_OBJ_BOARD:
-                        if (touched->defWord1.word != 0 && touched->interacts && bro->meetsBoards &&
+                        if (touched->onMeet.script != 0 && touched->interacts && bro->meetsBoards &&
                             ((touched->trigger == TRIGGER_TOUCH &&
                               (bro->contactIndex != bro->prevContactIndex ||
                                (bro->contactTool != -1 && bro->contactTool != bro->prevContactTool))) ||
@@ -414,7 +414,7 @@ void RoomTriggerTask::run()
                             break;
 
                         /* the rock is too hard for his hammer */
-                        if (room->hammer_level() <= (touched->defWord1.word & 3))
+                        if (room->hammer_level() <= (touched->onMeet.script & 3))
                             break;
 
                         /* the rock breaks; its flag is set, so it stays broken */
@@ -423,7 +423,7 @@ void RoomTriggerTask::run()
                         touched->sprite->endMode = ANIM_VANISH;
                         touched->set_active(0);
                         set_flag(gGameVars->roomFlags, NULL,
-                                 touched->defWord1.bits.flagId + FLAG_OBJ_BROKEN_BASE, true);
+                                 touched->onMeet.bits.flagId + FLAG_OBJ_BROKEN_BASE, true);
                         break;
 
                     /* a barrel breaks under the hammer */

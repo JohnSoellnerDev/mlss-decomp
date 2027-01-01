@@ -74,7 +74,7 @@ static void splash_adv_return(Actor *self);
 
 bool splash_bros_start(Actor *self)
 {
-    BroStats *stats = gParty->bros - (self->part->id + 1);
+    BroStats *stats = hero_stats(self);
 
     self->part->damageScale = stats->jumpScale;
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -438,7 +438,7 @@ static void splash_bros_low_drop(Actor *self)
         {
             hit = (HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                    HIT_POPUP_ON_BODY) |
-                  (1 << 8);
+                  HIT_GRADE(SPLASH_HIT_LOW_GOOD);
             mario->statusArg = 0;
             mario->statusExtra = 0x100;
         }
@@ -446,7 +446,7 @@ static void splash_bros_low_drop(Actor *self)
         {
             hit = (HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                    HIT_POPUP_ON_BODY) |
-                  (0 << 8);
+                  HIT_GRADE(SPLASH_HIT_LOW_WEAK);
             mario->statusArg = 0;
             mario->statusExtra = 0x100;
         }
@@ -825,7 +825,7 @@ static void splash_bros_solo_dive(Actor *self)
         {
             hit = (HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                    HIT_POPUP_ON_BODY) |
-                  (3 << 8);
+                  HIT_GRADE(SPLASH_HIT_SOLO_GOOD);
             mario->statusArg = 0;
             mario->statusExtra = 0x100;
         }
@@ -833,7 +833,7 @@ static void splash_bros_solo_dive(Actor *self)
         {
             hit = (HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                    HIT_POPUP_ON_BODY) |
-                  (2 << 8);
+                  HIT_GRADE(SPLASH_HIT_SOLO_WEAK);
             mario->statusArg = 0;
             mario->statusExtra = 0x100;
         }
@@ -1079,7 +1079,7 @@ static void splash_bros_pair_dive(Actor *self)
         {
             hit = (HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                    HIT_POPUP_ON_BODY) |
-                  (5 << 8);
+                  HIT_GRADE(SPLASH_HIT_PAIR_GOOD);
             mario->statusArg = 0;
             mario->statusExtra = 0x100;
         }
@@ -1087,7 +1087,7 @@ static void splash_bros_pair_dive(Actor *self)
         {
             hit = (HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                    HIT_POPUP_ON_BODY) |
-                  (4 << 8);
+                  HIT_GRADE(SPLASH_HIT_PAIR_WEAK);
             mario->statusArg = 0;
             mario->statusExtra = 0x100;
         }
@@ -1399,8 +1399,8 @@ static void splash_adv_low_hit(Actor *self)
 
         /* Mario's blow from above on the target */
         s32 result = bro_attack_hit(mario, target, 0, 0,
-                                    HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | (6 << 8) | HIT_AS_JUMP |
-                                        HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
+                                    HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_GRADE(SPLASH_HIT_ADV_LOW) |
+                                        HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
         mario->pos.count++;
 
         if (result == ATTACK_ON_SPIKES)
@@ -1630,7 +1630,7 @@ static void splash_adv_dive(Actor *self)
         {
             hit = (HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_PIERCES | HIT_REACHES |
                    HIT_LANDS_ON | HIT_POPUP_ON_BODY) |
-                  (8 << 8);
+                  HIT_GRADE(SPLASH_HIT_ADV_GOOD);
             mario->statusArg = 0;
             mario->statusExtra = 0x100;
         }
@@ -1638,7 +1638,7 @@ static void splash_adv_dive(Actor *self)
         {
             hit = (HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_PIERCES | HIT_REACHES |
                    HIT_LANDS_ON | HIT_POPUP_ON_BODY) |
-                  (7 << 8);
+                  HIT_GRADE(SPLASH_HIT_ADV_WEAK);
             mario->statusArg = 0;
             mario->statusExtra = 0x100;
         }

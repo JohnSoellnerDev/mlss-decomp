@@ -556,7 +556,7 @@ class Extractor:
 
     def room_number(self, kind, value, number):
         text = self.number(value, number)
-        if value.name == "meetScript" and re.fullmatch(r"0x\w+", text) and number != 0xFFFFFFFF:  # of an enemy or a rock: ObjDef.word1
+        if value.name == "meetScript" and re.fullmatch(r"0x\w+", text) and number != 0xFFFFFFFF:  # of an enemy or a rock: FieldObjMeeting
             return f"{number & 0x3FF} | {number >> 10} << 10"
         named = constants.name(number, ROOM_MEANINGS.get(value.name))
         return text if named == str(number) else named

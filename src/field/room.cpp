@@ -2554,8 +2554,7 @@ void Room::build_entries(u32 def)
 
         case FIELD_OBJ_ROCK:
             entry = new (HEAP_EWRAM, "FRCK", true) FieldObj(def, index);
-            if (test_flag(gGameVars->roomFlags, NULL, entry->defWord1.bits.flagId + FLAG_OBJ_BROKEN_BASE) ==
-                1)
+            if (test_flag(gGameVars->roomFlags, NULL, entry->onMeet.bits.flagId + FLAG_OBJ_BROKEN_BASE) == 1)
             {
                 entry->active = 0;
                 entry->visible = 0;
@@ -3198,7 +3197,7 @@ void Room::meet_enemy(u32 mode, Bro *lead, Enemy *other, bool scrolls)
     }
 
     /* the battle number is the enemy's own; the start sound depends on the mode and the bro */
-    touchedBattleId = other->defWord1.word & 0x3FF;
+    touchedBattleId = other->onMeet.script & 0x3FF;
     play_sound(gBattleStartSounds[battleStart * 2 + lead->index], -1);
     scrollsBack = battleScrolling = scrolls;
     start_battle_transition(0, 1);
@@ -3954,7 +3953,7 @@ void Room::start_obj_script(Bro *bro, FieldObj *other)
     }
 
     /* the object's script starts, with the side, the contact and what the bro does */
-    script->start_object_event(bro->contactIndex, other->defWord1.word, dir, contact,
+    script->start_object_event(bro->contactIndex, other->onMeet.script, dir, contact,
                                bro->doing != DOING_BURIED, bro->doing);
 }
 

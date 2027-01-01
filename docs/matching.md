@@ -81,6 +81,7 @@ macros all of them do. Without:
 | `ARCHIVE_ENTRY` | 37 | 23 | 22 |
 | `RESULT_LABELS` | 21 | 2 | 2 |
 | `TILE_ROUTINE` | 28 | 3 | 3 |
+| `CANVAS_ROUTINE` | 11 | 9 | 9 |
 | `MUSHROOM_BONUS` | 4 | 2 | 1 |
 | `ROOM` | 182 | 82 | 24 |
 | `MENU` | 71 | 29 | 5 |
@@ -95,7 +96,7 @@ Where several forms of the function were possible (`bool` or `u32`, pointers or 
   writes this by hand.
 - **They work out an argument twice.** `flee_stumble` rolls its random number once for the test against 0 and once more for the
   division. That is what becomes of a call in a macro that uses its argument twice. (A single place, so it is written out.)
-- `DIV`, `MOD`, `MEM_COPY` and `TILE_ROUTINE` call a routine in the copy of its block in fast RAM:
+- `DIV`, `MOD`, `MEM_COPY`, `TILE_ROUTINE` and `CANVAS_ROUTINE` call a routine in the copy of its block in fast RAM:
   `((s32 (*)(s32, s32))((u32)gSqrt + (iwram_div - math_routines)))(num, den)`. The ROM works out this address at each call. The
   first routine of a block has no such sum: `gSqrt` and `gMemFill` are pointers to functions, called as such.
 - `MUSHROOM_BONUS` has few uses, but it is a sum of four products that stands in full in both branches of a `?:`, in two files. In

@@ -75,7 +75,7 @@ static void bounce_adv_mario_drop(Actor *self);
 /* The first state of the attack */
 bool bounce_bros_start(Actor *self)
 {
-    BroStats *stats = gParty->bros - (self->part->id + 1);
+    BroStats *stats = hero_stats(self);
 
     self->part->damageScale = stats->jumpScale;
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -510,7 +510,7 @@ static void bounce_bros_low_fly(Actor *self)
         {
             hit = (HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                    HIT_POPUP_ON_BODY) |
-                  (1 << 8);
+                  HIT_GRADE(BOUNCE_HIT_LOW_GOOD);
             luigi->statusArg = 0;
             luigi->statusExtra = 0x100;
         }
@@ -518,7 +518,7 @@ static void bounce_bros_low_fly(Actor *self)
         {
             hit = (HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                    HIT_POPUP_ON_BODY) |
-                  (0 << 8);
+                  HIT_GRADE(BOUNCE_HIT_LOW_WEAK);
             luigi->statusArg = 0;
             luigi->statusExtra = 0x100;
         }
@@ -916,7 +916,7 @@ static void bounce_bros_high_fall(Actor *self)
         {
             hit = (HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                    HIT_POPUP_ON_BODY) |
-                  (3 << 8);
+                  HIT_GRADE(BOUNCE_HIT_HIGH_GOOD);
             luigi->statusArg = 0;
             luigi->statusExtra = 0x100;
         }
@@ -924,7 +924,7 @@ static void bounce_bros_high_fall(Actor *self)
         {
             hit = (HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                    HIT_POPUP_ON_BODY) |
-                  (2 << 8);
+                  HIT_GRADE(BOUNCE_HIT_HIGH_WEAK);
             luigi->statusArg = 0;
             luigi->statusExtra = 0x100;
         }
@@ -1151,7 +1151,7 @@ static void bounce_bros_joint_fall(Actor *self)
         {
             hit = (HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                    HIT_POPUP_ON_BODY) |
-                  (5 << 8);
+                  HIT_GRADE(BOUNCE_HIT_JOINT_GOOD);
             luigi->statusArg = 0;
             luigi->statusExtra = 0x100;
         }
@@ -1159,7 +1159,7 @@ static void bounce_bros_joint_fall(Actor *self)
         {
             hit = (HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                    HIT_POPUP_ON_BODY) |
-                  (4 << 8);
+                  HIT_GRADE(BOUNCE_HIT_JOINT_WEAK);
             luigi->statusArg = 0;
             luigi->statusExtra = 0x100;
         }
@@ -1421,8 +1421,8 @@ static void bounce_adv_joint_hit(Actor *self)
 
         /* Mario's hit lands; on spikes he is sent back home */
         s32 result = bro_attack_hit(mario, target, 0, 0,
-                                    HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | (6 << 8) | HIT_AS_JUMP |
-                                        HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
+                                    HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_GRADE(BOUNCE_HIT_ADV_JOINT) |
+                                        HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
         mario->pos.count++;
 
         if (result == ATTACK_ON_SPIKES)
@@ -1580,7 +1580,7 @@ static void bounce_adv_luigi_fly(Actor *self)
         {
             hit = (HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                    HIT_POPUP_ON_BODY) |
-                  (8 << 8);
+                  HIT_GRADE(BOUNCE_HIT_ADV_LUIGI_GOOD);
             luigi->statusArg = 0;
             luigi->statusExtra = 0x100;
         }
@@ -1588,7 +1588,7 @@ static void bounce_adv_luigi_fly(Actor *self)
         {
             hit = (HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                    HIT_POPUP_ON_BODY) |
-                  (7 << 8);
+                  HIT_GRADE(BOUNCE_HIT_ADV_LUIGI_WEAK);
             luigi->statusArg = 0;
             luigi->statusExtra = 0x100;
         }
@@ -1822,7 +1822,7 @@ static void bounce_adv_mario_fly(Actor *self)
         {
             hit = (HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                    HIT_POPUP_ON_BODY) |
-                  (10 << 8);
+                  HIT_GRADE(BOUNCE_HIT_ADV_MARIO_GOOD);
             mario->statusArg = 0;
             mario->statusExtra = 0x100;
         }
@@ -1830,7 +1830,7 @@ static void bounce_adv_mario_fly(Actor *self)
         {
             hit = (HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                    HIT_POPUP_ON_BODY) |
-                  (9 << 8);
+                  HIT_GRADE(BOUNCE_HIT_ADV_MARIO_WEAK);
             mario->statusArg = 0;
             mario->statusExtra = 0x100;
         }

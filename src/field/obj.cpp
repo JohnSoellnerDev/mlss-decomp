@@ -1399,6 +1399,95 @@ void FieldObj::resolve_contacts(FieldObj **list, s32 count, u8 buried)
 }
 
 /* ==========================================================================
+ * Placing the object and its speeds
+ * ========================================================================== */
+
+/* Puts the sprite into the draw list, whether it is there or not (FieldObj::set_visible does it only once). */
+void FieldObj::show_sprite()
+{
+    if (spriteKindIndex != NO_SPRITE_KIND)
+    {
+        visible = 1;
+        u32 mode = sprite->endMode;
+        sprite_enlist(sprite);
+        sprite->endMode = mode;
+
+        if (ownPaletteAnim != 0)
+            start_palette_anim(NO_PALETTE_SLOT);
+    }
+}
+
+/* Puts the object at (x, y, z), or moves it by that if relative is set. With forgetPrev it counts as having
+ * been there before, so it does not collide on the way. */
+void FieldObj::place(s32 x, s32 y, s32 z, u32 forgetPrev, u32 relative)
+{
+    if (!relative)
+    {
+        posX = x;
+        posY = y;
+        zOffset = z;
+    }
+    else
+    {
+        posX += x;
+        posY += y;
+        zOffset += posZ + z;
+    }
+
+    /* the height is kept in zOffset, so posZ is zero */
+    posZ = 0;
+
+    if (forgetPrev)
+    {
+        prev.posX = posX;
+        prev.posY = posY;
+        prev.posZ = 0;
+        prev.zOffset = zOffset;
+
+        /* on a map the object settles onto the tiles below it */
+        if (map != 0)
+        {
+            settle_on_tiles(1);
+        }
+    }
+
+    updateLevels = 1;
+}
+
+/* Sets the speeds for walking and in the air, and how the object jumps. */
+void FieldObj::set_speeds(u16 speed, u32 airSpeed, u32 jumpSpeed, u32 gravity)
+{
+    moveSpeed = speed;
+    walkSpeed = speed;
+    this->airSpeed = airSpeed;
+    defaultJumpSpeed = jumpSpeed;
+    defaultGravity = gravity;
+
+    this->jumpSpeed = 0;
+    jumpFrame = -1;
+    jumpStartZ = -1;
+    jumpStartOffset = -1;
+}
+
+/* Forgets the jump and goes back to the walking speed. */
+void FieldObj::reset_jump()
+{
+    jumpFrame = -1;
+    rising = 0;
+    jumpStartZ = jumpStartOffset = -1;
+    moveSpeed = savedMoveSpeed;
+}
+
+/* The direction the object has moved in since the last frame, -1 if it has not. */
+u32 FieldObj::move_angle()
+{
+    if (posY == prev.posY && posX == prev.posX)
+        return -1;
+
+    return arc_tan2(prev.posY - posY, posX - prev.posX);
+}
+
+/* ==========================================================================
  * Stopping at the tiles
  * ========================================================================== */
 
@@ -1412,13 +1501,7 @@ u8 FieldObj::stop_at_tiles()
         /* only an object that has moved is stopped */
         if (posX != prev.posX || posY != prev.posY)
         {
-            s32 dir;
-
-            /* The angle of the object's last step, -1 without one */
-            if (posY == prev.posY && posX == prev.posX)
-                dir = -1;
-            else
-                dir = arc_tan2(prev.posY - posY, posX - prev.posX);
+            s32 dir = move_angle();
 
             /* with a direction: the tiles along the step are checked */
             if (dir != -1)
@@ -1431,7 +1514,10 @@ u8 FieldObj::stop_at_tiles()
 
                 s32 prevFront = prev.posY + ONE_PIXEL;
                 s32 z = prev.posZ;
-                u32 floats = airborne << 5; /* only 0 or not */
+                bool floats = false;
+                if (airborne)
+                    floats = true;
+
                 u32 height = tileBoxHeight;
                 s32 prevTop = z + prev.zOffset + height;
 
@@ -3591,7 +3677,7 @@ void FieldObj::settle_on_tiles(u8 cellStep)
 }
 
 /* ==========================================================================
- * Placing the object, its speeds and its palettes
+ * The heights of a tile, and the palettes
  * ========================================================================== */
 
 /* The heights of the tile at (x, y) for the object: its floor, and the bottom and top of the block above it,
@@ -3637,91 +3723,6 @@ MapTile *FieldObj::tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, s32 
     }
 
     return tile;
-}
-
-/* Puts the sprite into the draw list, whether it is there or not (FieldObj::set_visible does it only once). */
-void FieldObj::show_sprite()
-{
-    if (spriteKindIndex != NO_SPRITE_KIND)
-    {
-        visible = 1;
-        u32 mode = sprite->endMode;
-        sprite_enlist(sprite);
-        sprite->endMode = mode;
-
-        if (ownPaletteAnim != 0)
-            start_palette_anim(NO_PALETTE_SLOT);
-    }
-}
-
-/* Puts the object at (x, y, z), or moves it by that if relative is set. With forgetPrev it counts as having
- * been there before, so it does not collide on the way. */
-void FieldObj::place(s32 x, s32 y, s32 z, u32 forgetPrev, u32 relative)
-{
-    if (!relative)
-    {
-        posX = x;
-        posY = y;
-        zOffset = z;
-    }
-    else
-    {
-        posX += x;
-        posY += y;
-        zOffset += posZ + z;
-    }
-
-    /* the height is kept in zOffset, so posZ is zero */
-    posZ = 0;
-
-    if (forgetPrev)
-    {
-        prev.posX = posX;
-        prev.posY = posY;
-        prev.posZ = 0;
-        prev.zOffset = zOffset;
-
-        /* on a map the object settles onto the tiles below it */
-        if (map != 0)
-        {
-            settle_on_tiles(1);
-        }
-    }
-
-    updateLevels = 1;
-}
-
-/* Sets the speeds for walking and in the air, and how the object jumps. */
-void FieldObj::set_speeds(u16 speed, u32 airSpeed, u32 jumpSpeed, u32 gravity)
-{
-    moveSpeed = speed;
-    walkSpeed = speed;
-    this->airSpeed = airSpeed;
-    defaultJumpSpeed = jumpSpeed;
-    defaultGravity = gravity;
-
-    this->jumpSpeed = 0;
-    jumpFrame = -1;
-    jumpStartZ = -1;
-    jumpStartOffset = -1;
-}
-
-/* Forgets the jump and goes back to the walking speed. */
-void FieldObj::reset_jump()
-{
-    jumpFrame = -1;
-    rising = 0;
-    jumpStartZ = jumpStartOffset = -1;
-    moveSpeed = savedMoveSpeed;
-}
-
-/* The direction the object has moved in since the last frame, -1 if it has not. */
-u32 FieldObj::move_angle()
-{
-    if (posY == prev.posY && posX == prev.posX)
-        return -1;
-
-    return arc_tan2(prev.posY - posY, posX - prev.posX);
 }
 
 /* Gives the palette of the object's sprite another animation. */
@@ -4397,10 +4398,7 @@ void FieldObj::step_move(FieldObj **entries)
                 }
 
                 /* the heading follows the step */
-                if (posY == prev.posY && posX == prev.posX)
-                    angle = -1;
-                else
-                    angle = arc_tan2(prev.posY - posY, posX - prev.posX);
+                angle = move_angle();
 
                 if (angle != -1)
                     heading = angle / HEADING_UNIT;

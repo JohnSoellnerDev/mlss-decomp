@@ -81,7 +81,7 @@ static void cyclone_adv_good_return(Actor *self);
 /* The first state of Cyclone Bros. */
 bool cyclone_bros_start(Actor *self)
 {
-    BroStats *stats = gParty->bros - (self->part->id + 1);
+    BroStats *stats = hero_stats(self);
 
     self->part->damageScale = stats->jumpScale;
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -351,8 +351,8 @@ static void cyclone_bros_missed_hit(Actor *self)
         mario->statusArg = 0;
         mario->statusExtra = 0x100;
         bro_attack_hit(mario, target, 0, 0,
-                       HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | (0 << 8) | HIT_PIERCES |
-                           HIT_REACHES | HIT_POPUP_ON_BODY);
+                       HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | HIT_GRADE(CYCLONE_HIT_MISSED) |
+                           HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
         mario->pos.count++;
 
         if (target->part->hp > 0 || target->part->staysUp)
@@ -768,8 +768,8 @@ static void cyclone_bros_spin(Actor *self)
     mario->statusArg = 0;
     mario->statusExtra = 0x100;
     bro_attack_hit(mario, target, 0, 0,
-                   HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | (1 << 8) | HIT_PIERCES |
-                       HIT_REACHES | HIT_POPUP_ON_BODY);
+                   HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | HIT_GRADE(CYCLONE_HIT_SPIN) |
+                       HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
     mario->pos.count++;
 
     if (target->part->hp > 0 || target->part->staysUp)
@@ -1463,8 +1463,9 @@ static void cyclone_adv_weak_hit(Actor *self)
         luigi->statusArg = 0;
         luigi->statusExtra = 0x100;
         bro_attack_hit(luigi, target, 0, 0,
-                       HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | (2 << 8) | HIT_AS_HAMMER |
-                           HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
+                       HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND |
+                           HIT_GRADE(CYCLONE_HIT_ADV_WEAK) | HIT_AS_HAMMER | HIT_PIERCES | HIT_REACHES |
+                           HIT_POPUP_ON_BODY);
         luigi->pos.count++;
 
         /* the puff shows if the target is still there */
@@ -1525,8 +1526,9 @@ static void cyclone_adv_good_hit(Actor *self)
         luigi->statusArg = 80;
         luigi->statusExtra = 0x100;
         bro_attack_hit(luigi, target, 0, 0,
-                       HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | (3 << 8) | HIT_AS_HAMMER |
-                           HIT_PIERCES | HIT_REACHES | HIT_DOWNS | HIT_POPUP_ON_BODY);
+                       HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND |
+                           HIT_GRADE(CYCLONE_HIT_ADV_GOOD) | HIT_AS_HAMMER | HIT_PIERCES | HIT_REACHES |
+                           HIT_DOWNS | HIT_POPUP_ON_BODY);
         luigi->pos.count++;
 
         /* the great-hit effect shows if the target is still there; its kind depends on the enemy */

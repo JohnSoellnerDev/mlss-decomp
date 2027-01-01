@@ -138,8 +138,6 @@ ShopMenu::ShopMenu(u32 prio, const char *tag, u32 buying, u32 shop, s32 neg) : T
 /* Closes the shop: its lists, texts and sprites are freed, and the screen is switched off. */
 ShopMenu::~ShopMenu()
 {
-    void *last;
-
     /* the screen and the windows are switched off */
     REG_BUF_DISPCNT = 0;
     REG_BUF_WININ = 0;
@@ -157,22 +155,19 @@ ShopMenu::~ShopMenu()
     {
         delete[] prices;
         delete[] basePrices;
-        last = entries;
-        delete[] last;
+        delete[] entries;
     }
     else if (shop & 1)
     {
         delete[] pantsPrices;
         delete[] badgePrices;
         delete[] pants;
-        last = badges;
-        delete[] last;
+        delete[] badges;
     }
     else
     {
         delete[] prices;
-        last = entries;
-        delete[] last;
+        delete[] entries;
     }
 
     /* the hand's path and the fader are freed */

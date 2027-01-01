@@ -40,7 +40,7 @@ static void luigi_hand_good_return(Actor *self);
 
 bool luigi_hand_start(Actor *self)
 {
-    BroStats *stats = gParty->bros - (self->part->id + 1);
+    BroStats *stats = hero_stats(self);
 
     self->part->damageScale = stats->jumpScale;
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -270,7 +270,7 @@ static void luigi_hand_weak_hit(Actor *self)
         luigi->statusArg = 0;
         luigi->statusExtra = 0x100;
         bro_attack_hit(luigi, target, 0, 0,
-                       HIT_LUIGI | HIT_HAND | HIT_SOLO | (0 << 8) | HIT_THUNDER | HIT_PIERCES |
+                       HIT_LUIGI | HIT_HAND | HIT_SOLO | HIT_GRADE(SOLO_WEAK) | HIT_THUNDER | HIT_PIERCES |
                            HIT_POPUP_ON_GROUND);
         luigi->pos.count++;
         self->state = luigi_hand_weak_rest;
@@ -346,7 +346,7 @@ static void luigi_hand_good_hit(Actor *self)
         luigi->statusArg = 0;
         luigi->statusExtra = 0x100;
         bro_attack_hit(luigi, target, 0, 0,
-                       HIT_LUIGI | HIT_HAND | HIT_SOLO | (1 << 8) | HIT_THUNDER | HIT_PIERCES |
+                       HIT_LUIGI | HIT_HAND | HIT_SOLO | HIT_GRADE(SOLO_GOOD) | HIT_THUNDER | HIT_PIERCES |
                            HIT_POPUP_ON_GROUND);
         luigi->pos.count++;
         self->state = luigi_hand_good_rest;
