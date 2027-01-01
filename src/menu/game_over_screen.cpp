@@ -419,8 +419,7 @@ void GameOver::run()
             music_stop(1);
             delete this;
 
-            if (parent != NULL)
-                delete (Room *)parent;
+            delete (Room *)parent;
 
             party_free();
             gBgRequestPtr->effect = 0;

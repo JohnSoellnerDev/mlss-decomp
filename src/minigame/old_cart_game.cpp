@@ -727,7 +727,7 @@ s32 OldCartGame::update_objects()
 void OldCartGame::run()
 {
     DmaCopy32(3, light, gOldCartLines->lines, sizeof(gOldCartLines->lines));
-    if (step->run(this) == 0 && this != NULL)
+    if (step->run(this) == 0)
         delete this;
 }
 

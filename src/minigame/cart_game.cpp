@@ -933,7 +933,7 @@ static void cart_irq_hblank(void)
 /* Runs the game's step; when it returns 0, the game is over and removed. */
 void CartGame::run()
 {
-    if (step->run(this) == 0 && this != NULL)
+    if (step->run(this) == 0)
         delete this;
 }
 

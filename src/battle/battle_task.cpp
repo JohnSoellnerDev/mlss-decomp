@@ -277,7 +277,7 @@ void battle_start_music(TaskNode *node)
 void BattleTask::run()
 {
     gBattleFrameFunc();
-    if (gBattleFrameFunc == NULL && this != NULL)
+    if (gBattleFrameFunc == NULL)
         delete this;
 }
 

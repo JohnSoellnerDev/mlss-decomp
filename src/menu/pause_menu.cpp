@@ -135,7 +135,7 @@ PauseMenu::~PauseMenu()
         delete[] pageMaps[i];
     }
 
-    if (test_flag(gGameVars->roomFlags, NULL, FLAG_MAP) && mode == PAUSE_MODE_PLAYER && mapPicture != NULL)
+    if (test_flag(gGameVars->roomFlags, NULL, FLAG_MAP) && mode == PAUSE_MODE_PLAYER)
         delete mapPicture;
     delete script;
 
