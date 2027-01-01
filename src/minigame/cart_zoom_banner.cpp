@@ -53,6 +53,7 @@ ZoomBanner::ZoomBanner()
 /* It grows past its full size and shrinks back a little. Returns 1 when it has been shown long enough. */
 u32 ZoomBanner::step()
 {
+    /* the size follows a sine wave: the phase is the high byte of the angle */
     s32 phase = angle >> 8;
 
     switch (state)
@@ -71,6 +72,7 @@ u32 ZoomBanner::step()
         sprite->scaleY = gSineTable[phase & 0xFF] / 64 * 2;
         angle += FULL_TURN / 64;
 
+        /* the shrink is over: the banner is held on the screen for a while */
         if (phase > 96)
         {
             timer = BANNER_HOLD_FRAMES;
@@ -80,6 +82,7 @@ u32 ZoomBanner::step()
         break;
 
     case ZOOM_BANNER_HOLD:
+        /* the banner is held until its timer runs out */
         if (--timer > 0)
             return 0;
 

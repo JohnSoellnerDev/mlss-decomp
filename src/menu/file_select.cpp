@@ -1156,6 +1156,7 @@ u16 *FileSelect::draw_tabs(u16 *oam)
     oam = draw_coins_and_time(oam, infos[slot].hours, infos[slot].minutes, infos[slot].coins);
     oam = draw_file_portraits(oam, infos[slot].sprites[0].otherFace, infos[slot].sprites[1].otherFace);
 
+    /* the three tabs, one for each slot */
     for (s32 i = 0; i < 3; i++)
     {
         s32 y = 8;
@@ -1171,6 +1172,7 @@ u16 *FileSelect::draw_tabs(u16 *oam)
             shape = OAM_SHAPE_SQUARE;
         }
 
+        /* an empty slot draws one tab; a used slot draws two sprites on it */
         if (((slotsUsed >> i) & 1) == 0)
         {
             oam = draw_sprite(oam, i * 32 + 24, y, 0, shape, 2, tile + 32, 2, 3, 0, 0);

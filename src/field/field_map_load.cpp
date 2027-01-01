@@ -113,11 +113,15 @@ void FieldMap::drift_layers()
 
     for (layer = 0; layer < 2; layer++)
     {
+        /* a layer without a layout of its own follows the main layer */
         if (gMapLayoutSets[selector].layers[MAP_MAIN - layer] != NO_LAYOUT)
         {
+            /* only a layer marked to drift moves by itself */
             if (layerFlags[layer] & MAP_LAYER_DRIFTS)
             {
                 driftPhase[layer] += driftRate[layer];
+
+                /* the drift is in the direction from the tables, scaled by the phase */
                 stepX[layer] = gDriftX[layerFlags[layer] & 0xF] * (driftPhase[layer] >> 2);
                 stepY[layer] = gDriftY[layerFlags[layer] & 0xF] * (driftPhase[layer] >> 2);
 
@@ -645,11 +649,14 @@ void FieldMap::draw_wrapped_row(u16 layer, s16 col, s16 row, s16 dstCol, s16 dst
     s16 mapRow;
 
     bgDirty[0] = 1;
+
+    /* no layout on this layer: nothing is drawn */
     if (gMapLayoutSets[selector].layers[MAP_MAIN - layer] == NO_LAYOUT)
         return;
 
     u16 layerStride = stride[layer];
 
+    /* rows past the top or the bottom wrap around to the other side */
     if (row < 0)
     {
         u16 size = mapRows[layer];
@@ -678,6 +685,7 @@ void FieldMap::draw_wrapped_row(u16 layer, s16 col, s16 row, s16 dstCol, s16 dst
     {
         s16 mapCol = i + col;
 
+        /* the column wraps at the map's width */
         mapCol %= mapCols[layer];
         draw_metatile(layer, i + dstCol, dstRow,
                       tilemap[layer * LAYER_METATILES + mapRow * layerStride + mapCol]);
@@ -693,6 +701,7 @@ void FieldMap::draw_wrapped_column(u16 layer, s16 col, s16 row, s16 dstCol, s16 
 
     u16 layerStride = stride[layer];
 
+    /* rows and columns wrap around the map's edges */
     if (row < 0)
     {
         u16 size = mapRows[layer];
@@ -717,6 +726,7 @@ void FieldMap::draw_wrapped_column(u16 layer, s16 col, s16 row, s16 dstCol, s16 
 
     s16 mapCol = col;
 
+    /* one column of 13 metatiles is drawn; the rows wrap at the map's height */
     for (u16 i = 0; i < 13; i++)
     {
         s16 mapRow = i + row;

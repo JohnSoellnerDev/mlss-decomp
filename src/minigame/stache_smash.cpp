@@ -622,6 +622,7 @@ void StacheBar::step()
         end->fall();
     }
 
+    /* the right end: A lifts it, and it falls when A is let go */
     if (gSys.keys[0].held & A_BUTTON)
     {
         StacheBarEnd *end = right;
@@ -636,11 +637,13 @@ void StacheBar::step()
         end->fall();
     }
 
+    /* the sound plays while either button is held */
     if (gSys.keys[0].held & (A_BUTTON | B_BUTTON))
         start_sound();
     else
         stop_sound();
 
+    /* the bar and its ends are placed on the screen */
     place();
 }
 
@@ -694,6 +697,7 @@ void StacheBar::stop_sound()
  * frame. */
 StacheMouth::StacheMouth(MiniObjList *list, s32 x, s32 y, s32 yStep) : MiniObj(STACHE_OBJ_MOUTH)
 {
+    /* a mouth is made of an upper lip, a lower lip and eyes, all in the list */
     upper = new (0, "K_T2", 0) MiniObj(STACHE_OBJ_UPPER_LIP);
     list->append(upper);
     upper->create_sprite(4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_UPPER_LIP, 2);
@@ -704,6 +708,7 @@ StacheMouth::StacheMouth(MiniObjList *list, s32 x, s32 y, s32 yStep) : MiniObj(S
     eyes = new (0, "K_T4", 0) MiniObj(STACHE_OBJ_EYES);
     list->append(eyes);
 
+    /* the mouth at the right border is mirrored, with the right eyes */
     if (x > 120 * ONE_PIXEL)
     {
         Sprite *upperSprite = upper->sprite;
@@ -717,6 +722,7 @@ StacheMouth::StacheMouth(MiniObjList *list, s32 x, s32 y, s32 yStep) : MiniObj(S
         eyes->create_sprite(4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_LEFT_EYES, 2);
     }
 
+    /* the mouth starts at its place, closed, and moves by yStep a frame */
     pos.x = x;
     pos.y = y;
     unused = 0;
@@ -737,6 +743,7 @@ void StacheMouth::step()
 {
     pos.y += this->ySpeed;
 
+    /* at the top or the bottom the mouth turns around */
     if (pos.y < MOUTH_TOP)
     {
         pos.y = MOUTH_TOP;
@@ -748,6 +755,7 @@ void StacheMouth::step()
         this->ySpeed = -this->ySpeed;
     }
 
+    /* opening or closing changes the gap by a pixel a frame; the lower lip follows the upper */
     switch (state)
     {
     case MOUTH_CLOSED:
@@ -759,6 +767,7 @@ void StacheMouth::step()
         if (upperGap <= MOUTH_FULL_GAP)
             break;
 
+        /* the mouth is fully open */
         lowerGap = MOUTH_FULL_GAP;
         upperGap = MOUTH_FULL_GAP;
         state = MOUTH_OPEN;
@@ -770,6 +779,7 @@ void StacheMouth::step()
         if (upperGap >= 0)
             break;
 
+        /* the mouth is fully shut again */
         lowerGap = 0;
         upperGap = 0;
         state = MOUTH_CLOSED;
@@ -1817,6 +1827,7 @@ void StacheGame::paused()
     switch (pauseStep)
     {
     case STACHE_PAUSE_START:
+        /* the pause panel slides in */
         pausePanel->scroll_to(0, 0, 20, 0);
         pauseStep++;
         break;
@@ -1828,6 +1839,7 @@ void StacheGame::paused()
         break;
 
     case STACHE_PAUSE_WAIT:
+        /* START sends the panel away again */
         if (gSys.keys[0].pressed & START_BUTTON)
         {
             play_sound(SE_STACHE_PAUSE, -1);
@@ -1838,6 +1850,7 @@ void StacheGame::paused()
         break;
 
     case STACHE_PAUSE_PANEL_LEAVES:
+        /* when the panel is gone, the game goes on with the next stage */
         if (pausePanel->is_idle())
             stage = nextStage;
 

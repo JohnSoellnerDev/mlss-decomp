@@ -32,12 +32,14 @@ void mb_players_init(void)
 
     for (i = 0; i < PLAYER_COUNT; i++)
     {
+        /* a player without a record gets one from the heap, then every player is reset to the start values */
         if (!gMb.players[i])
             gMb.players[i] = mb_heap_alloc(&gMb.heap, sizeof(struct MbPlayer));
 
         memcpy(gMb.players[i], &gPlayerInit, sizeof(struct MbPlayer));
     }
 
+    /* only the players of this game are placed on the field */
     for (i = 0; i < count; i++)
     {
         struct MbPlayer *player = gMb.players[i];
@@ -203,6 +205,7 @@ void mb_player_star_step(struct MbPlayer *player)
     timer--;
     player->starTimer = timer;
 
+    /* the star runs out: the game's song starts again; until then sparkles appear */
     if (timer == 0)
     {
         if (state <= PLAYER_FINISHED)
@@ -213,12 +216,14 @@ void mb_player_star_step(struct MbPlayer *player)
         mb_star_sparkle_spawn(player);
     }
 
+    /* the colours of the player change every two frames, four frames in all */
     frame = (timer >> 1) & 3;
     colors = gPlayerPalettes[bank][frame];
     color = bank * 16;
     for (i = 0; i < 16; i++, color++)
         palette[color] = colors[i];
 
+    /* the sparkle colours change with the same frame */
     palette = &gMb.objPalette[SPARKLE_COLOR];
     colors = gStarSparkleColors[frame];
     for (i = 0; i < 3; i++)

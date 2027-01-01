@@ -805,12 +805,14 @@ void sprite_dir_anim(u32 bank, u32 index, s32 frame, u8 *outRecord, u8 *outFlip)
         {
             if (dirMode == 1)
             {
+                /* not all directions have their own pictures: the table gives the others, some flipped */
                 groupStart = (frame / 4) * 3;
                 frame -= (frame / 4) * 4;
                 frame *= 2;
             }
             else
             {
+                /* eight directions: five pictures per group of eight */
                 groupStart = (frame / 8) * 5;
                 frame -= (frame / 8) * 8;
             }
@@ -827,6 +829,7 @@ void sprite_dir_anim(u32 bank, u32 index, s32 frame, u8 *outRecord, u8 *outFlip)
             frame -= groupStart;
         }
 
+        /* the table gives the picture of the direction and whether it is flipped */
         u8 attr = gFrameAttrTable[dirMode * 16 + allDirsDrawn * 8 + frame];
         *outRecord = groupStart + (attr & 0x7F);
         *outFlip = attr >> 7;

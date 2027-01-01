@@ -27,6 +27,7 @@ static void set_layer_priorities(void)
     u16 bg2Priority = 0;
     u16 bg3Priority = 0;
 
+    /* the layer first in the order gets priority 1, which is drawn on top */
     switch (layerOrder)
     {
     case AREA_ORDER_BG1_BG2_BG3:
@@ -284,6 +285,7 @@ u8 FieldMap::aim_camera(s16 x, s16 y)
     u8 edges = 0;
     u32 layer = MAP_MAIN;
 
+    /* the camera stops at the map's edges: zero at the left and top */
     if (cameraX <= 0)
     {
         cameraX = 0;
@@ -295,6 +297,7 @@ u8 FieldMap::aim_camera(s16 x, s16 y)
         edges = MAP_EDGE_RIGHT;
     }
 
+    /* the same at the top and the bottom */
     if (cameraY <= 0)
     {
         cameraY = 0;
@@ -306,6 +309,7 @@ u8 FieldMap::aim_camera(s16 x, s16 y)
         edges |= MAP_EDGE_BOTTOM;
     }
 
+    /* the scroll steps are the way from the old position to the new one */
     stepX[layer] = cameraX - scrollX[layer];
     stepY[layer] = cameraY - scrollY[layer];
     return edges;

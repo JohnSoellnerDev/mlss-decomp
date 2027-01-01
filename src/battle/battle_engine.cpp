@@ -796,12 +796,14 @@ static void sprite_palette_anim_start(TaskNode *task)
     if (gWorld->phase <= BATTLE_PHASE_OPENING)
         return;
 
+    /* a sprite without a palette of its own: the task ends */
     if (sprite->palMask == 0)
     {
         task->fn = NULL;
         return;
     }
 
+    /* the palette animation of this sprite is looked up */
     u32 anim = gWorld->fader->anim_find(sprite->spriteId | ((sprite->bank + 1) << 12));
     s32 palIndex = 0;
     while (!(sprite->palMask & (1 << palIndex)))
@@ -811,6 +813,7 @@ static void sprite_palette_anim_start(TaskNode *task)
     {
         bool unused = !(gWorld->paletteAnims & (1 << i));
 
+        /* a running animation already uses this palette: the task ends */
         if (!unused && gWorld->fader->slots[i].row == palIndex && gWorld->fader->slots[i].state != 0)
         {
             task->fn = NULL;
@@ -822,6 +825,7 @@ static void sprite_palette_anim_start(TaskNode *task)
     while (gWorld->paletteAnims & (1 << freeSlot))
         freeSlot++;
 
+    /* the slot is taken, and the animation starts on the sprite's palette */
     gWorld->paletteAnims |= 1 << freeSlot;
     gWorld->fader->anim_start(freeSlot, anim, palIndex + 16, ALL_PALETTES, ALL_PALETTES);
     task->fn = NULL;
@@ -1234,6 +1238,7 @@ void part_rings_join(ActorPart *head_a, ActorPart *head_b)
     ActorPart *next_a = head_a->link;
     ActorPart *link_b = head_b->link;
 
+    /* a missing link points back at its own head; the two rings are then joined */
     if (next_a == NULL || link_b == NULL)
     {
         if (next_a == NULL)
@@ -1245,6 +1250,7 @@ void part_rings_join(ActorPart *head_a, ActorPart *head_b)
         head_a->link = link_b;
     }
 
+    /* the ring is searched for a part that has a sprite of its own */
     ActorPart *node = head_a;
 
     for (;;)
@@ -1257,6 +1263,7 @@ void part_rings_join(ActorPart *head_a, ActorPart *head_b)
             return;
     }
 
+    /* heads without a sprite of their own show the one that was found */
     if (head_a->setup->spriteId == 0)
         head_a->body.sprite = node->sprite;
     if (head_b->setup->spriteId == 0)
@@ -1353,6 +1360,7 @@ Actor *actor_spawn(ActorPart *parent, u16 spriteId, s32 x, s32 y, s32 z, u32 fli
 {
     Actor *actor;
 
+    /* the first unused actor of the pool is taken */
     actor = gWorkBuf->objPool;
     while (actor->side != SIDE_NONE)
         actor++;
@@ -1364,6 +1372,7 @@ Actor *actor_spawn(ActorPart *parent, u16 spriteId, s32 x, s32 y, s32 z, u32 fli
     actor->next = gWorld->layers;
     gWorld->layers = actor;
 
+    /* with a sprite id, the sprite is shown at priority 2 */
     if (spriteId != 0)
     {
         hidden_sprite_set_id(sprite, spriteId);
@@ -1376,6 +1385,7 @@ Actor *actor_spawn(ActorPart *parent, u16 spriteId, s32 x, s32 y, s32 z, u32 fli
         sprite->flipX = flipX;
     }
 
+    /* the new actor is an enemy at the given position */
     actor->side = SIDE_ENEMY;
     actor->pos.x = x * ONE_PIXEL;
     actor->baseX = x * ONE_PIXEL;
@@ -1385,6 +1395,7 @@ Actor *actor_spawn(ActorPart *parent, u16 spriteId, s32 x, s32 y, s32 z, u32 fli
     actor->baseZ = z * ONE_PIXEL;
     actor->baseSpeed = 0x100;
 
+    /* an actor of a part takes the status of its part */
     if (parent != NULL)
     {
         actor->hitStatus = parent->body.hitStatus;
@@ -1441,15 +1452,18 @@ Actor *fixed_actor_init(s32 slot, u32 height)
     if (actor->side == SIDE_OUT)
         return NULL;
 
+    /* the sprite is kept, the rest of the actor is cleared */
     Sprite *sprite = actor->sprite;
     gMemFill(0, actor, sizeof(Actor));
     actor->sprite = sprite;
     actor->next = gWorld->layers;
 
+    /* the actor joins the layers and is marked as taken */
     gWorld->layers = actor;
     actor->side = SIDE_OUT;
     actor->baseSpeed = 0x100;
 
+    /* the sprite gets the usual animation speed and priority 2 */
     sprite->animSpeed = 16;
     sprite->prio0 = 2;
     sprite->prio1 = 2;
@@ -2069,9 +2083,9 @@ static void number_popup_fly_right(TaskNode *task)
     }
 }
 
+/* Draws the number where it is until its time is over, then ends it. */
 static void number_popup_rest_right(TaskNode *task)
 {
-    /* Draws the number where it is until its time is over, then ends it. */
     SpriteNode *node = task->data;
     s16 life;
 
@@ -2131,9 +2145,9 @@ static void number_popup_fly_left(TaskNode *task)
     }
 }
 
+/* Draws the number where it is until its time is over, then ends it. */
 static void number_popup_rest_left(TaskNode *task)
 {
-    /* Draws the number where it is until its time is over, then ends it. */
     SpriteNode *node = task->data;
     s16 life;
 
@@ -2274,6 +2288,7 @@ static void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred)
     if (scale <= 0)
         return;
 
+    /* full size or more: the plain number is drawn */
     if (scale >= 0x100)
     {
         draw_number(digits, x, y, 14, 0);
@@ -2291,9 +2306,12 @@ static void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred)
 
     y = OAM_Y(y - 8);
     x -= 4;
+
+    /* with centred, x is the middle: the right edge is worked out first */
     if (centred != 0)
         x = number_right_edge(digits, x);
 
+    /* each digit is one sprite, the last digit first */
     do
     {
         s32 tile = (digits & 0xF) * 2 + 73;
@@ -2375,6 +2393,7 @@ void battle_vblank(void)
     if (gWorld->tileWindow != NULL)
         gWorld->tileWindow->flush();
 
+    /* the raster nodes run, and the first of them sets the interrupt */
     if (gWorld->rasterList != NULL)
     {
         list = (TaskNode **)&gWorld->rasterList;
@@ -2383,6 +2402,7 @@ void battle_vblank(void)
         RasterNode *first = gWorld->rasterList;
         if (first != NULL)
         {
+            /* interrupts are off while the interrupt registers change */
             REG_IME = 0;
             REG_DISPSTAT &= 0xFF;
             REG_DISPSTAT = (first->line << DISPSTAT_VCOUNT_SHIFT) | DISPSTAT_VCOUNT_IRQ | REG_DISPSTAT;
@@ -2393,6 +2413,7 @@ void battle_vblank(void)
         }
         else
         {
+            /* no raster node is left: the VCOUNT interrupt is switched off */
             set_irq_callback(IRQ_SLOT_VCOUNT, NULL);
             REG_IME = 0;
             REG_BUF_DISPSTAT &= ~DISPSTAT_VCOUNT_IRQ;
@@ -2419,9 +2440,12 @@ static void raster_irq_vcount(void)
             node->handler(node);
 
         RasterNode *next = node->next;
+
+        /* no node after this one: this line is the last */
         if (next == NULL)
             return;
 
+        /* the next node is on a later line: its interrupt waits for the HBlank */
         s32 nextLine = next->line;
         if (line < nextLine)
         {
@@ -2430,6 +2454,7 @@ static void raster_irq_vcount(void)
             while (hblankFlag() == 0)
                 ;
 
+            /* the interrupt is set up for the next line, with interrupts off */
             REG_IME = 0;
             REG_DISPSTAT &= 0xFF;
             dispstat |= DISPSTAT_VCOUNT_IRQ;
@@ -2465,6 +2490,7 @@ void actor_show_number(Actor *obj, s32 value, s32 kind, s32 x, s32 y, s32 z)
     y += obj->aim_y();
     z += obj->aim_z();
 
+    /* kind 0 to 2: a normal number, kind 4: a special one, kind 3: a heal */
     switch (kind)
     {
     case 0:
@@ -2477,6 +2503,7 @@ void actor_show_number(Actor *obj, s32 value, s32 kind, s32 x, s32 y, s32 z)
 
         break;
 
+    /* a special number takes palette 14 for its colours */
     case 4:
         gWorld->usedPalettes |= 1 << 14;
 
@@ -2485,6 +2512,7 @@ void actor_show_number(Actor *obj, s32 value, s32 kind, s32 x, s32 y, s32 z)
         else
             number_popup(value, x, y, z, 0, POPUP_PAL_SPECIAL, &obj->popupShown);
 
+        /* palette 14 gets the colours of the special number's picture */
         MEM_COPY(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[17 + (gSys.gbPlayer != 0)]),
                  OBJ_PALETTE(14), PALETTE_SIZE);
         gSys.objPalDirty |= 1 << 14;
@@ -3050,6 +3078,7 @@ static s32 contact_check_tool(Actor *obj, Actor *part)
     {
         Actor *owner;
 
+        /* a box in follow state takes the handlers of its child */
         if (obj->state == hitbox_follow)
             owner = obj->child;
         else
@@ -3058,6 +3087,7 @@ static s32 contact_check_tool(Actor *obj, Actor *part)
         ContactHandler handler = owner->handlers[part->contact];
         if (handler != NULL)
         {
+            /* the boxes must touch; the face says from which side */
             s32 face = actors_touch(obj, part);
 
             if (face != FACE_NONE)
@@ -3065,6 +3095,7 @@ static s32 contact_check_tool(Actor *obj, Actor *part)
                 if (owner != obj)
                     owner->onHit = NULL;
 
+                /* a parried contact takes the box off the contact list */
                 if (handler(owner, part, face) == CONTACT_PARRIED)
                 {
                     contact_list_remove(obj);

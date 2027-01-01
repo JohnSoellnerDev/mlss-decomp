@@ -17,6 +17,7 @@ u16 vector_angle(s32 x, s32 y)
     s32 negX, negY;
     s32 absX = x;
 
+    /* the sign of x is kept, and x is made positive */
     if (absX < 0)
     {
         negX = 1;
@@ -38,12 +39,14 @@ u16 vector_angle(s32 x, s32 y)
         negY = 0;
     }
 
+    /* both values are halved until they fit in 15 bits, which keeps the angle */
     while (((absX | absY) & 0xFFFF8000) != 0)
     {
         absX >>= 1;
         absY >>= 1;
     }
 
+    /* the signs go back on, so the angle is in the right quarter */
     if (negX)
         absX = -absX;
     if (negY)

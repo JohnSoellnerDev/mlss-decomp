@@ -480,11 +480,13 @@ void mb_fly_on_back(struct MbActor *actor)
     timer--;
     actor->timer = timer;
 
+    /* time is up: it gets up; its anger goes up, to a maximum */
     if (timer == 0)
     {
         if (actor->anger < FLY_ANGER_MAX)
             actor->anger++;
 
+        /* the palette shows its anger */
         mb_fly_set_palette(actor);
         actor->goesRight ^= 1;
         actor->hFlip = actor->goesRight;
@@ -492,6 +494,7 @@ void mb_fly_on_back(struct MbActor *actor)
         mb_fly_set_speed(actor);
         mb_fly_set_jump_speed(actor);
 
+        /* the jump picture: it gets up by jumping */
         actor->tile = 0x1AC;
         actor->frame = 0;
         actor->frameTimer = 0;

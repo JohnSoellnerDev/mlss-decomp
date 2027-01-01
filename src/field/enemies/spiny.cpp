@@ -56,6 +56,7 @@ static void spiny_chase(Room *room, Enemy *enemy)
     EnemySteps *steps = &ai->steps;
     u8 broIndex;
 
+    /* the current step runs first; the attack is only checked once the Spiny is ready */
     steps->now(room, enemy, steps);
     if (!ai->ready)
         return;
@@ -67,6 +68,7 @@ static void spiny_chase(Room *room, Enemy *enemy)
         const SpinyParams *params = ai->tables[AI_PARAMS];
         const s8 *edge = &params->attack.left;
 
+        /* the attack box is read from the params: six edges, in tiles */
         box[BOX_LEFT] = *edge * 16;
         edge++;
         box[BOX_AHEAD] = *edge * 16;
@@ -80,6 +82,7 @@ static void spiny_chase(Room *room, Enemy *enemy)
         edge++;
         box[BOX_BELOW] = *edge * 16;
 
+        /* the bro is in sight of the attack box: the dash starts */
         if (obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
         {
             ai->state = spiny_dash;

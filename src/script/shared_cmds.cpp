@@ -216,6 +216,7 @@ u32 ScriptCommands::cmd_screen_timer(void *unused1, s32 *args)
 {
     switch (*args)
     {
+    /* hiding: the timer is paused when it is not running either */
     case SCREEN_TIMER_HIDE:
         gScreenTimer->shown = 0;
         if (!(gScreenTimer->shown | gScreenTimer->stopped))
@@ -223,6 +224,7 @@ u32 ScriptCommands::cmd_screen_timer(void *unused1, s32 *args)
 
         break;
 
+    /* showing: the picture is set up and the timer runs again */
     case SCREEN_TIMER_SHOW:
         gScreenTimer->shown = 1;
         gScreenTimer->set_gfx(gScreenTimer->tile, gScreenTimer->palette);
@@ -234,6 +236,7 @@ u32 ScriptCommands::cmd_screen_timer(void *unused1, s32 *args)
         gScreenTimer->resume();
         break;
 
+    /* stopping: the timer is paused too when it is hidden */
     case SCREEN_TIMER_STOP:
         gScreenTimer->stopped = 1;
         if (!(gScreenTimer->shown | gScreenTimer->stopped))
@@ -669,16 +672,19 @@ u32 ScriptCommands::cmd_loop_next(ScriptThread *thread, s32 *args)
     s32 *counter = thread->loopCounters + *depth - 1;
     u8 step = (args[0] & ~LOOP_END_MASK);
 
+    /* the counter changes before the test or after it, as the mode says */
     if (step == LOOP_INC_BEFORE)
         (*counter)++;
     else if (step == LOOP_DEC_BEFORE)
         (*counter)--;
 
+    /* the test compares the counter with the limit */
     u8 again = compare(args[1], args[2], *counter);
     if (again != 0)
     {
         thread->pc = args[3];
 
+        /* the loop is left here when the test says so: its depth and counter are dropped */
         if ((args[0] & LOOP_END_MASK) == LOOP_END_IF_TRUE)
         {
             (*depth)--;
@@ -1547,6 +1553,7 @@ u8 ScriptCommands::direction_octant(s32 from_x, s32 from_y, s32 to_x, s32 to_y)
     s32 neg_x = 0;
     s32 neg_y = 0;
 
+    /* the signs are taken away first, and put back at the end */
     if (from_x < 0)
     {
         neg_x = 1;
@@ -1559,6 +1566,7 @@ u8 ScriptCommands::direction_octant(s32 from_x, s32 from_y, s32 to_x, s32 to_y)
         from_y = -from_y;
     }
 
+    /* both sizes are halved until they fit in 15 bits */
     while (((from_x | from_y) & 0xFFFF8000) != 0)
     {
         from_x >>= 1;
@@ -1570,6 +1578,7 @@ u8 ScriptCommands::direction_octant(s32 from_x, s32 from_y, s32 to_x, s32 to_y)
     if (neg_y)
         from_y = -from_y;
 
+    /* the angle, cut into eight directions and rounded to the nearest */
     s32 angle = atan2_angle(from_x, from_y) + 80;
     return angle / 0x20 & 7;
 }

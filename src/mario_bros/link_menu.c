@@ -33,6 +33,7 @@ void mb_link_to_title(void)
 {
     u8 i;
 
+    /* the serial interrupt is off while the link is reset */
     gMb.ie &= ~IRQ_SERIAL;
     REG_IE &= ~IRQ_SERIAL;
     register_ram_reset(RESET_SIO_REGS);
@@ -43,6 +44,7 @@ void mb_link_to_title(void)
     gMb.resetLocked = false;
     gMb.sleepLocked = false;
 
+    /* the sound comes back on, if it was off */
     if (gMb.soundOff)
     {
         m4a_sound_vsync_on();
@@ -55,6 +57,7 @@ void mb_link_to_title(void)
         gMb.scene = NULL;
     }
 
+    /* the serial port is set to multi-player mode, at 115200 bits per second */
     REG_RCNT = 0;
     REG_SIOCNT = SIO_MULTI_MODE;
     REG_SIOCNT |= SIO_IRQ_ENABLE | SIO_115200_BPS;
@@ -585,6 +588,7 @@ void mb_link_find_players(void)
 /* Consoles without the cartridge are there: "PRESS START", then the options of the battle */
 void mb_link_boot_press_start(void)
 {
+    /* the game is sent to the consoles that have no cartridge, step by step */
     s32 result = multi_boot_main(&gMbMultiBoot);
 
     if (!(gMbMultiBoot.clientBit & BOOT_CHILDREN) || gMbMultiBoot.probeCount != 0 || result != 0)
@@ -614,6 +618,7 @@ void mb_link_boot_press_start(void)
         lz77_uncomp_vram(gTitleCopyrightMap, BG_MAP(29));
         lz77_uncomp_vram(gTitleWallMap, BG_MAP(31));
 
+        /* the battle options are set to their start values */
         mb_link_init_options();
         gMbGameKind = GAME_BATTLE;
         gMb.phase++;
@@ -622,6 +627,7 @@ void mb_link_boot_press_start(void)
     }
     else
     {
+        /* no A or Start yet: PRESS START blinks */
         mb_link_blink_message(LINK_MESSAGE_PRESS_START, MESSAGE_Y);
         mb_link_draw_badges();
         mb_title_draw_letters();
@@ -777,12 +783,14 @@ void mb_link_parent_handshake(void)
     {
         u8 i;
 
+        /* the highest slot that has sent a word is the last player there */
         for (i = LINK_PLAYERS_MAX - 1; i != 0; i--)
         {
             if (gMbPartnerWords[i] != LINK_WORD_FREE)
                 break;
         }
 
+        /* nobody else is there: the players are looked for again */
         if (i == 0)
         {
             gMb.phase = LINK_PHASE_FIND_PLAYERS;
@@ -793,6 +801,7 @@ void mb_link_parent_handshake(void)
         }
         else
         {
+            /* all are there: the count is set, and the start word is sent */
             gMbPlayerCount = i + 1;
             REG_SIOMLT_SEND = (LINK_WORD_START);
             REG_SIOCNT |= SIO_START;
@@ -818,6 +827,7 @@ void mb_link_check_game_code(void)
 
     mb_title_draw_letters();
 
+    /* each of the other consoles must send the same part of the game code, else the link fails */
     for (i = 1; i < gMbPlayerCount; i++)
     {
         if (gMbPartnerWords[i] != LINK_WORD_FREE && gMbPartnerWords[i] != gLinkGameCode[part])
@@ -828,6 +838,7 @@ void mb_link_check_game_code(void)
         }
     }
 
+    /* after the two halves of the code, the next screen comes */
     part++;
     if (part < 2)
     {
@@ -836,6 +847,7 @@ void mb_link_check_game_code(void)
     }
     else
     {
+        /* the codes match: PRESS START comes next, and reset and sleep are locked */
         gMb.bldcnt = 0;
         gMb.bldy = 16;
         gMb.phase = LINK_PHASE_PRESS_START;
@@ -857,11 +869,13 @@ void mb_link_press_start(void)
 {
     if ((gMb.pressedKeys & START_BUTTON) || (gMb.pressedKeys & A_BUTTON))
     {
+        /* A or Start: the title is drawn for the choice of the game kind */
         gMbGameKind = GAME_CLASSIC;
         gMb.bg0cnt = BGCNT_SCREENBASE(28);
         gMb.bg1cnt = BGCNT_PRIORITY(1) | BGCNT_SCREENBASE(29);
         gMb.bg2cnt = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(31);
 
+        /* the title pictures are loaded into the backgrounds, and the scrolling is reset */
         lz77_uncomp_vram(gTitleBgTiles, BG_TILES(0, 0));
         REG_BG0HOFS = gMb.scroll[0].x = 0;
         REG_BG0VOFS = gMb.scroll[0].y = 0;
@@ -876,6 +890,7 @@ void mb_link_press_start(void)
         lz77_uncomp_vram(gTitleCopyrightMap, BG_MAP(29));
         lz77_uncomp_vram(gTitleWallMap, BG_MAP(31));
 
+        /* the backgrounds and sprites are switched on for the choice */
         gMb.dispcnt = DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_OBJ_ON;
         mb_link_draw_game_kinds();
         CpuCopy16(gTitleBgPalette, (void *)BG_PLTT, sizeof(gTitleBgPalette));
@@ -1095,6 +1110,7 @@ void mb_link_wait_for_start(void)
     if (mb_link_parent_lost() == true)
         return;
 
+    /* the keys of all players are collected; a player who sent no word fails the link */
     keys = 0;
 
     for (i = 1; i < gMbPlayerCount; i++)
@@ -1112,9 +1128,11 @@ void mb_link_wait_for_start(void)
             keys |= word & KEYS_ALL;
     }
 
+    /* the own buttons count too */
     keys |= gMb.pressedKeys;
     if ((keys & START_BUTTON) || (keys & A_BUTTON))
     {
+        /* the parent sends the go word; the brothers leave after 35 steps */
         REG_SIOMLT_SEND = LINK_WORD_GO;
         gMb.waitTimer = 35;
         gMb.phase = LINK_PHASE_PARENT_LEAVE;

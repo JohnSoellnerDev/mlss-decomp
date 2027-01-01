@@ -58,6 +58,7 @@ void battle_create_sprites(void)
     s32 i;
     ActorPart *parts = gWorkBuf->parts;
 
+    /* the eight battlers get a sprite each */
     for (i = 0; i < 8; i++)
     {
         Sprite *sprite = sprite_new(0, -1, 1, -1, -1, -1, -1);
@@ -70,6 +71,7 @@ void battle_create_sprites(void)
 
     Actor *objs = gWorkBuf->fixedObjs;
 
+    /* the fixed actors */
     for (i = 0; i < 8; i++)
     {
         Sprite *sprite = sprite_new(0, -1, 1, -1, -1, -1, -1);
@@ -80,6 +82,7 @@ void battle_create_sprites(void)
 
     objs = gWorkBuf->objPool;
 
+    /* the actor pool */
     for (i = 0; i < 16; i++)
     {
         Sprite *sprite = sprite_new(0, -1, 1, -1, -1, -1, -1);
@@ -220,6 +223,7 @@ void load_listed_tile_maps(u16 *list)
     if (list == NULL)
         return;
 
+    /* the list is read word by word; a zero word ends it */
     u16 code = *list++;
     if (code == 0)
         return;
@@ -229,6 +233,7 @@ void load_listed_tile_maps(u16 *list)
         s32 count;
         const u16 *group = fx_script_sprites(&count, code);
 
+        /* the sprites of the effect's group get their tile maps, from the last one */
         while (count--)
         {
             load_sprite_tile_map(group[count]);
@@ -239,6 +244,7 @@ void load_listed_tile_maps(u16 *list)
             return;
     }
 
+    /* then sprite ids are loaded until a zero */
     for (;;)
     {
         u16 id = *list++;

@@ -248,6 +248,7 @@ void mb_fireball_appear(struct MbActor *actor)
     u8 frame = actor->frame;
     u8 frameTimer = actor->frameTimer;
 
+    /* in a classic stage with no coins left, the fireball vanishes at once */
     if (gMbGameKind == GAME_CLASSIC && gMb.game->targetsLeft == 0)
     {
         actor->untouchable = true;
@@ -255,6 +256,7 @@ void mb_fireball_appear(struct MbActor *actor)
         return;
     }
 
+    /* the picture changes when its number of steps is over */
     frameTimer++;
     if (frameTimer >= gFireballVanishFrames[frame - 1])
     {
@@ -265,6 +267,7 @@ void mb_fireball_appear(struct MbActor *actor)
         {
             actor->work.fireball->age++;
 
+            /* the first five flashes show picture 8 again, then it flies */
             if (actor->work.fireball->age <= 5)
             {
                 frame = 8;
@@ -370,6 +373,7 @@ void mb_fireball_vanish(struct MbActor *actor)
         frame++;
         if (frame > FIREBALL_FRAMES)
         {
+            /* a green one schedules the next fireball and is removed; a red one waits, gone */
             if (actor->work.fireball->kind == FIREBALL_GREEN)
             {
                 mb_fireball_schedule_next(actor);
@@ -377,6 +381,7 @@ void mb_fireball_vanish(struct MbActor *actor)
             }
             else
             {
+                /* the other kind stays in the gone state for 240 steps */
                 actor->frame = 0;
                 actor->timer = 240;
                 actor->state = FIREBALL_GONE;
@@ -405,6 +410,7 @@ void mb_fireball_die(struct MbActor *actor)
         frame++;
         if (frame > FIREBALL_FRAMES)
         {
+            /* a green one schedules the next fireball and is removed; a red one waits, gone */
             if (actor->work.fireball->kind == FIREBALL_GREEN)
             {
                 mb_fireball_schedule_next(actor);
@@ -412,6 +418,7 @@ void mb_fireball_die(struct MbActor *actor)
             }
             else
             {
+                /* the other kind stays in the gone state for 240 steps */
                 actor->frame = 0;
                 actor->timer = 240;
                 actor->state = FIREBALL_GONE;
@@ -541,6 +548,7 @@ bool mb_fireball_spawn_at(u8 kind, struct MbPlayer *player)
     u8 goesRight;
     u16 slot;
 
+    /* in a battle without fireballs none is made */
     if (gMbGameKind == GAME_BATTLE && !gMb.game->battleFireballs)
         return false;
 
@@ -558,6 +566,7 @@ bool mb_fireball_spawn_at(u8 kind, struct MbPlayer *player)
 
     if (kind == FIREBALL_GREEN)
     {
+        /* a green one starts at the height of the floor the player is on */
         if (y < 336 << 8)
             y = 328 << 8;
         else if (y < 392 << 8)
@@ -572,6 +581,7 @@ bool mb_fireball_spawn_at(u8 kind, struct MbPlayer *player)
         y = 272 << 8;
     }
 
+    /* the actor is made; without room there is no fireball */
     slot = mb_actor_spawn(ACTOR_FIREBALL, x, y);
     if (slot == NO_ACTOR)
         return false;

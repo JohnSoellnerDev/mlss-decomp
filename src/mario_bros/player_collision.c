@@ -61,10 +61,13 @@ u8 mb_player_take_coin(struct MbPlayer *player, s16 x, s16 y, u8 cell)
 {
     if (cell >= CELL_COIN && cell <= CELL_COIN + 7)
     {
+        /* the cell says which part of the cell the coin is in: x and y move to its place */
         if (cell == CELL_COIN + 1 || cell == CELL_COIN + 3 || cell == CELL_COIN + 5 || cell == CELL_COIN + 7)
             x -= 8;
         if (cell == CELL_COIN + 2 || cell == CELL_COIN + 3 || cell == CELL_COIN + 6 || cell == CELL_COIN + 7)
             y -= 8;
+
+        /* the coin is removed from the field */
         mb_cell_set_block(CELL_AIR, x, y);
 
         if (gMbGameKind == GAME_CLASSIC)
@@ -72,6 +75,7 @@ u8 mb_player_take_coin(struct MbPlayer *player, s16 x, s16 y, u8 cell)
             player->coins++;
             gMb.game->targetsLeft--;
 
+            /* the last coin of a classic stage: the time is up and the song stops */
             if (gMb.game->targetsLeft == 0)
             {
                 gMb.game->timer = 0;
@@ -101,6 +105,8 @@ u8 mb_player_lift_pow(struct MbPlayer *player, u8 cell, s16 x, s16 y)
 
     if (cell < CELL_POW || cell > CELL_POW_HIT_TWICE + 3)
         return cell;
+
+    /* not while he holds something, is in the air, or is throwing */
     if (player->holds)
         return cell;
     if (player->airMode)
@@ -108,6 +114,7 @@ u8 mb_player_lift_pow(struct MbPlayer *player, u8 cell, s16 x, s16 y)
     if (player->throwTimer)
         return cell;
 
+    /* lifting needs the B button */
     if (!(gMb.pressedKeys & B_BUTTON))
         return cell;
 
@@ -121,6 +128,7 @@ u8 mb_player_lift_pow(struct MbPlayer *player, u8 cell, s16 x, s16 y)
     player->priority = 2;
     player->holds = HOLDS_ACTOR;
 
+    /* alone in a classic stage, its own lift song plays */
     if (gMb.game->playerMax == 0 && gMbGameKind == GAME_CLASSIC)
         m4a_song_start(SONG_LIFT_ALONE);
     else
@@ -272,6 +280,7 @@ void mb_player_check_ceiling(struct MbPlayer *player)
     u8 cell = gMb.game->tileKindAt(x, y);
     s32 vy;
 
+    /* air, thin cells and background do not stop the head */
     if (cell == CELL_AIR || (cell >= CELL_THIN && cell <= CELL_THIN + 3) ||
         (cell >= CELL_BACKGROUND && cell <= CELL_BACKGROUND_LAST))
         return;
@@ -282,6 +291,7 @@ void mb_player_check_ceiling(struct MbPlayer *player)
     if (mb_player_take_coin(player, x, y, cell) == true)
         return;
 
+    /* when he holds nothing, the floor is bumped and a POW hit is done */
     if (!player->holds)
     {
         if (gMbGameKind == GAME_BATTLE)
@@ -294,6 +304,7 @@ void mb_player_check_ceiling(struct MbPlayer *player)
 
     vy = player->vy;
 
+    /* a solid floor over his head stops him; a high jump is cut short */
     if (cell >= CELL_FLOOR && cell <= CELL_BUMP_RIGHT + 1)
     {
         player->headInside = true;
@@ -323,6 +334,7 @@ void mb_player_leave_ceiling(struct MbPlayer *player)
     if (airMode == AIR_JUMP)
         y += 4;
 
+    /* the cell at his head: air or background means the head is out */
     cell = gMb.game->tileKindAt(x, y);
     if (cell == CELL_AIR || (cell >= CELL_THIN && cell <= CELL_THIN + 3) ||
         (cell >= CELL_BACKGROUND && cell <= CELL_BACKGROUND_LAST))
@@ -331,9 +343,11 @@ void mb_player_leave_ceiling(struct MbPlayer *player)
         return;
     }
 
+    /* a coin in the head is taken first */
     if (mb_player_take_coin(player, x, y, cell) == true)
         return;
 
+    /* he is pushed down, one pixel at a time, while the cell stays the same floor */
     floor = cell;
 
     do
@@ -499,12 +513,14 @@ u8 mb_player_push(struct MbPlayer *player, s32 speed, u8 otherSize)
     if (player->pushes || player->helpless)
         return false;
 
+    /* on a platform he shows the push picture for 64 steps */
     if (player->state == PLAYER_ON_PLATFORM)
     {
         player->frameTimer = 64;
         player->frame = 3;
     }
 
+    /* a squashed player jumps up */
     if (player->squashTimer)
     {
         player->vy = -0x380;
@@ -528,6 +544,7 @@ u8 mb_player_push(struct MbPlayer *player, s32 speed, u8 otherSize)
 
     if (player->vx == 0)
     {
+        /* the speed is turned round, then changed by the sizes of both players */
         speed = -speed;
         speed = mb_push_speed(speed, player->size, otherSize);
         player->vx = speed;
@@ -542,6 +559,7 @@ void mb_player_lift_player(struct MbPlayer *player, struct MbPlayer *other)
     if (player->throwTimer || player->holds)
         return;
 
+    /* the other one holds somebody: this one jumps off him instead */
     if (other->holds)
     {
         player->airMode = AIR_JUMP;
@@ -553,6 +571,7 @@ void mb_player_lift_player(struct MbPlayer *player, struct MbPlayer *other)
     }
     else if (player->state <= PLAYER_CARRIED)
     {
+        /* only a player who stands free can be lifted */
         player->state = PLAYER_LIFT_PLAYER;
         player->frameTimer = 0;
         player->frame = 0;
@@ -573,6 +592,7 @@ void mb_player_lift_player(struct MbPlayer *player, struct MbPlayer *other)
         other->holds = HOLDS_PLAYER;
         other->held.player = player;
 
+        /* the lifted player is reset: squash, look and charge */
         other->squashTimer = 0;
         other->look = LOOK_AHEAD;
         other->charged = false;
@@ -586,11 +606,13 @@ void mb_player_lift_player(struct MbPlayer *player, struct MbPlayer *other)
  * above. */
 void mb_players_squash_by_throw(struct MbPlayer *player, struct MbPlayer *other, s32 y, s32 otherY)
 {
+    /* a helpless other squashes this one, unless this one is still throwing */
     if (other->helpless)
     {
         if (player->throwTimer)
             return;
 
+        /* this one is higher: it is squashed, and the other is kicked for 20 steps */
         if (y <= otherY)
         {
             mb_player_squash(player);
@@ -606,6 +628,7 @@ void mb_players_squash_by_throw(struct MbPlayer *player, struct MbPlayer *other,
         }
     }
 
+    /* the same the other way round, unless the other is still throwing */
     if (player->helpless && !other->throwTimer)
     {
         if (y <= otherY)
@@ -922,6 +945,7 @@ void mb_player_check_players(struct MbPlayer *player)
 /* The end of a round of the battle: somebody has five coins or is the last one. */
 void mb_battle_end_round(void)
 {
+    /* only a battle has rounds; a classic game has no winner here */
     if (gMbGameKind != GAME_CLASSIC)
     {
         u8 i;
@@ -932,9 +956,11 @@ void mb_battle_end_round(void)
 
             if (player->state != PLAYER_NONE)
             {
+                /* a player with all his coins wins the round */
                 if (player->coins >= METER_COINS)
                     gMb.game->winners = gFigureMaskTable[i];
 
+                /* every player still in the round is a winner now, and cannot be touched */
                 player->untouchable = true;
                 player->state = PLAYER_WINNER;
 
@@ -963,6 +989,7 @@ u8 mb_player_show_coins(struct MbPlayer *player)
     u8 coins = player->coins;
     u16 *map = gMeterTilemaps[player->id];
 
+    /* never more than the meter holds */
     if (coins > METER_COINS)
     {
         player->coins = METER_COINS;
@@ -973,6 +1000,7 @@ u8 mb_player_show_coins(struct MbPlayer *player)
     {
         u8 i;
 
+        /* one meter cell for each coin: a coin, or an empty one */
         for (i = 1; i <= METER_COINS; i++)
         {
             if (i <= coins)
@@ -983,6 +1011,7 @@ u8 mb_player_show_coins(struct MbPlayer *player)
             map++;
         }
 
+        /* the full meter: this player has won the round */
         if (coins >= METER_COINS)
         {
             player->holds = HOLDS_NOTHING;

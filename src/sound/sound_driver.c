@@ -342,6 +342,7 @@ void voice_set_volume(struct SndTrack *track)
         panR = 0x7F;
     }
 
+    /* the volume of the track, plus its volume LFO, kept between 0 and 255 */
     vol = track->volume;
 
     if (track->status & TRACK_VOL_LFO)
@@ -353,6 +354,7 @@ void voice_set_volume(struct SndTrack *track)
             vol = 0xFF;
     }
 
+    /* the volume of the player comes on top */
     vol = (vol * ((SOUND_INFO->volTable[track->player] >> 8) + 1)) >> 8;
     scale = vol + 1;
     left = (panL * scale) >> 8;
@@ -938,6 +940,7 @@ void stop_all_tracks(void)
 /* Runs the queued sound commands. */
 void process_cmd_queue(void)
 {
+    /* commands are taken from the queue until it is empty */
     while (SOUND_INFO->cmdRead != SOUND_INFO->cmdWrite)
     {
         u32 cmd;
@@ -945,6 +948,7 @@ void process_cmd_queue(void)
         cmd = SOUND_INFO->cmdQueue[SOUND_INFO->cmdRead];
         SOUND_INFO->cmdRead = (SOUND_INFO->cmdRead + 1) & (SOUND_QUEUE_SIZE - 1);
 
+        /* the top four bits are the kind of command */
         switch (cmd >> 12)
         {
         case SOUND_CMD_PLAYER_START:

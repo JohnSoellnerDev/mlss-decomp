@@ -1067,6 +1067,7 @@ void Room::bros_step_walking()
 /* Stops the bro at the objects and tiles of the room and puts him on the floor. */
 void Room::bro_step_collisions(Bro *bro)
 {
+    /* a buried bro meets only his partner and the room's objects */
     if (bro->underground)
     {
         if (bro->partner != NULL)
@@ -1078,6 +1079,7 @@ void Room::bro_step_collisions(Bro *bro)
     {
         s32 first;
 
+        /* the characters are checked, unless the bros are changing places */
         if (!changingPlaces && charStart != 0)
             bro->resolve_contacts(&entries[charStart], charCount, 0);
         if (boardStart != 0)
@@ -1098,6 +1100,7 @@ void Room::bro_step_collisions(Bro *bro)
             bro->resolve_contacts(&entries[first], entryCount - first, 0);
     }
 
+    /* after the objects: tiles stop him, and at a corner he slips around it */
     bro->check_move_end();
     bro->stop_at_tiles();
     bro->slip_around_corner();
@@ -1453,6 +1456,7 @@ void Room::mark_link(Bro *bro)
  * slowdown and rounded up to quarter pixels. */
 void Room::front_bro_set_heading(u8 dir)
 {
+    /* the bro in front gets the new heading, and his speed is worked out from it */
     front->heading = dir;
     s16 *vec = &gDirVectors[(dir >> 5) << 1];
     s32 dx = (front->moveSpeed * vec[0]) / 256;
@@ -1483,6 +1487,7 @@ void Room::front_bro_set_heading(u8 dir)
         dy = -dy;
     }
 
+    /* these rounded steps are his speed from now on */
     front->speedX = dx;
     front->speedY = dy;
 }
@@ -2147,6 +2152,7 @@ void Room::bro_end_barrel(Bro *sub)
     sub->action = ACTION_STAND;
     sub->busy = 0;
 
+    /* if the partner is talking or looking, his button changes only when that ends */
     if (sub->partner->button->actionSet == ACTIONS_TALK || sub->partner->button->actionSet == ACTIONS_LOOK)
     {
         sub->partner->button->nextActionSet = ACTIONS_NORMAL;
@@ -2156,6 +2162,7 @@ void Room::bro_end_barrel(Bro *sub)
         sub->partner->button->actionSet = ACTIONS_NORMAL;
     }
 
+    /* the bro is no longer in the barrel: he walks at the normal speed again */
     sub->inBarrel = 0;
     sub->walkSpeed = sub->moveSpeed = walkSpeed;
     sub->button->listPos[0] = sub->button->savedPos[0];
@@ -2171,6 +2178,7 @@ void Room::bro_end_barrel(Bro *sub)
 
     sub->partner->busy = 0;
 
+    /* when they are together, the partner stands and the bros line up */
     if (together)
     {
         sub->partner->action = ACTION_STAND;
@@ -2482,6 +2490,7 @@ bool Room::bro_is_stuck(Bro *sub)
     FieldObj **entry;
     s32 startB;
 
+    /* stuck if a tile is in the way, or a board, barrel or rock he overlaps */
     if (sub->hits_tile())
         return true;
 
@@ -2495,6 +2504,7 @@ bool Room::bro_is_stuck(Bro *sub)
         }
     }
 
+    /* barrels and rocks count too */
     if (barrelStart != 0)
         startB = barrelStart;
     else if (rockStart != 0)
@@ -2837,12 +2847,14 @@ bool Room::front_bro_at_passage(u32 underground)
     s32 facing = front->heading >> 5;
     bool straight = !(facing & 1);
 
+    /* only a bro walking straight along an axis can enter a passage */
     if (!straight)
         return false;
 
     s32 x = front->prev.posX;
     s32 y = front->prev.posY;
 
+    /* the point to check is just ahead of the bro's front edge */
     switch (facing)
     {
     case DIR8_UP:
@@ -2861,6 +2873,7 @@ bool Room::front_bro_at_passage(u32 underground)
 
     MapTile *tile = map->tile_at(x / ONE_CELL, y / ONE_CELL);
 
+    /* mini Mario needs a mini passage; buried Luigi can pass a ledge */
     if (underground == 0)
     {
         if (tile->kind == TILE_KIND_MINI_PASSAGE)
@@ -2941,6 +2954,7 @@ void Room::bros_change_places(s32 mode)
 
     if (mode == 0)
     {
+        /* both walk to the other's place, and stop at objects and tiles */
         front->state = OBJ_STATE_WALK;
         back->state = OBJ_STATE_WALK;
         front->start_straight_move(MOVE_BY_SPEED, 0, back->posX / ONE_PIXEL, back->posY / ONE_PIXEL, 0,
@@ -2956,6 +2970,7 @@ void Room::bros_change_places(s32 mode)
     }
     else
     {
+        /* otherwise they swap places at once, with no walk */
         s32 x = front->posX;
         s32 y = front->posY;
         s32 z = front->posZ;
@@ -2964,6 +2979,7 @@ void Room::bros_change_places(s32 mode)
         back->place(x, y, z, 1, 0);
     }
 
+    /* the camera is saved; if it followed the leader, it follows the other bro */
     savedCameraFollows = cameraFollows;
 
     if (cameraFollows && cameraTarget == leader)
@@ -2991,11 +3007,13 @@ void Room::bros_switch_leader()
     front = bros[leader];
     back = bros[leader ^ 1];
 
+    /* the leader uses A, and R to switch; the bro behind uses B, and L */
     front->button->key = A_BUTTON;
     front->button->switchKey = R_BUTTON;
     back->button->key = B_BUTTON;
     back->button->switchKey = L_BUTTON;
 
+    /* their queue positions are swapped */
     u32 savedMid8 = front->queuePos;
     front->queuePos = back->queuePos;
     back->queuePos = savedMid8;
@@ -3011,6 +3029,7 @@ void Room::bros_switch_leader()
     back->prev.posX = back->posX;
     back->prev.posY = back->posY;
 
+    /* both bros are free, and their buttons are updated */
     front->busy = 0;
     back->busy = 0;
     bro_update_button(front, 0, 0);
@@ -5765,12 +5784,14 @@ void Room::bro_enter_barrel(Bro *bro)
     bro->action = BRO_BARREL_ENTER;
     bro->busy = 1;
 
+    /* the partner goes into the barrel too, when they are together */
     if (together)
     {
         bro->partner->button->actionSet = ACTIONS_BARREL;
         bro->partner->busy = 1;
     }
 
+    /* he is above ground, passes hard floors and ledges, and meets only boards */
     bro->underground = 0;
     bro->inBarrel = 1;
     bro->airborne = 0;
@@ -5779,6 +5800,7 @@ void Room::bro_enter_barrel(Bro *bro)
     bro->onlyMeetsBoards = 1;
     inAction = 1;
 
+    /* he is moved to the barrel's place and shows its picture */
     bro->drawnBelowAll = 0;
     bro->posX = entries[bro->blockIndex]->posX;
     bro->posY = entries[bro->blockIndex]->posY;
@@ -7888,6 +7910,7 @@ void Room::bros_start_squash()
     bros_stop(1, 1);
     bros_refresh_buttons(1);
 
+    /* the squash actions are Mario's when the front bro is Mario, else Luigi's */
     if (front->index == 0)
     {
         back->button->actionSet = front->button->actionSet = ACTIONS_SQUASH_MARIO;
@@ -7899,6 +7922,7 @@ void Room::bros_start_squash()
         back->action = front->action = BRO_SQUASH_LUIGI_SWING;
     }
 
+    /* both are busy; the bro behind jumps with his hammer */
     back->busy = front->busy = 1;
     back->joined = front->joined = 1;
     back->shadowOnGround = 1;
@@ -7913,6 +7937,7 @@ void Room::bros_start_squash()
                          BRO_JUMP_GRAVITY >> underwater, walkSpeed);
     back->sprite->endMode = ANIM_HOLD_LAST;
 
+    /* the hammer swing sound starts now */
     timer = 0;
     soundTimer = 30;
     play_sound(SOUND_HAMMER_SWING, -1);

@@ -163,6 +163,7 @@ static void fx_blue_flash_shrink(PointModel *obj)
     *data = shrink;
 }
 
+/* Five blue sparks in a ring spread out from the middle, turning as they go, and shrink. */
 static void fx_blue_spark_circle5_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -195,6 +196,7 @@ static void fx_blue_spark_circle5_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread slows down a little each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 6) / 7;
     spin -= 4;
@@ -209,6 +211,7 @@ static void fx_blue_spark_circle5_spread(PointModel *obj)
     *data = size;
 }
 
+/* Two white twinkles spread apart from the middle. */
 static void fx_white_twinkle_pair_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -238,6 +241,7 @@ static void fx_white_twinkle_pair_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread stops quickly */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
 
@@ -246,6 +250,7 @@ static void fx_white_twinkle_pair_spread(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* Six blue sparks in a ring spread out from the middle, turning as they go, and shrink. */
 static void fx_blue_spark_circle6_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -278,6 +283,7 @@ static void fx_blue_spark_circle6_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread slows down a little each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 6) / 7;
     spin -= 4;
@@ -292,6 +298,7 @@ static void fx_blue_spark_circle6_spread(PointModel *obj)
     *data = size;
 }
 
+/* Four white twinkles in a ring spread out from the middle. */
 static void fx_white_twinkle_circle4_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -321,6 +328,7 @@ static void fx_white_twinkle_circle4_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread stops quickly */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
 
@@ -329,6 +337,7 @@ static void fx_white_twinkle_circle4_spread(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* Eight blue sparks in a ring spread out from the middle, turning as they go, and shrink. */
 static void fx_blue_spark_circle8_spread_1(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -361,6 +370,7 @@ static void fx_blue_spark_circle8_spread_1(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread slows down a little each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 6) / 7;
     spin -= 4;
@@ -375,6 +385,7 @@ static void fx_blue_spark_circle8_spread_1(PointModel *obj)
     *data = size;
 }
 
+/* Six white twinkles in a ring spread out from the middle. */
 static void fx_white_twinkle_circle6_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -404,6 +415,7 @@ static void fx_white_twinkle_circle6_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread stops quickly */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
 
@@ -412,6 +424,7 @@ static void fx_white_twinkle_circle6_spread(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* One blue ray shrinks, quickly at first and then more slowly. */
 static void fx_blue_rays_shrink(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -438,6 +451,7 @@ static void fx_blue_rays_shrink(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* each frame the size drops by a little less */
     size -= shrink;
     shrink = shrink * 31 / 32;
     sprite->scaleX = size;
@@ -448,6 +462,7 @@ static void fx_blue_rays_shrink(PointModel *obj)
     *data = shrink;
 }
 
+/* One large blue flash shrinks fast at first, then it soon stops shrinking. */
 static void fx_blue_flash_shrink_large(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -474,6 +489,7 @@ static void fx_blue_flash_shrink_large(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* each frame the size drops by much less, so it soon stops */
     size -= shrink;
     shrink = shrink * 15 / 16;
     sprite->scaleX = size;
@@ -484,6 +500,7 @@ static void fx_blue_flash_shrink_large(PointModel *obj)
     *data = shrink;
 }
 
+/* Eight blue sparks in a ring spread out from the middle, turning as they go, and shrink. */
 static void fx_blue_spark_circle8_spread_2(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -516,6 +533,7 @@ static void fx_blue_spark_circle8_spread_2(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread slows down a little each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 6) / 7;
     spin -= 4;
@@ -530,6 +548,7 @@ static void fx_blue_spark_circle8_spread_2(PointModel *obj)
     *data = size;
 }
 
+/* Eight white twinkles in a ring spread out from the middle. */
 static void fx_white_twinkle_circle8_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -559,6 +578,7 @@ static void fx_white_twinkle_circle8_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread stops quickly */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
 
@@ -571,6 +591,7 @@ static void fx_white_twinkle_circle8_spread(PointModel *obj)
  * Hits in gold, green and red
  * ========================================================================== */
 
+/* One gold flash shrinks, quickly at first and then more slowly. */
 static void fx_gold_flash_shrink(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -597,6 +618,7 @@ static void fx_gold_flash_shrink(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* each frame the size drops by a little less */
     size -= shrink;
     shrink = shrink * 31 / 32;
     sprite->scaleX = size;
@@ -607,6 +629,7 @@ static void fx_gold_flash_shrink(PointModel *obj)
     *data = shrink;
 }
 
+/* Two green sparks spread apart from the middle, turning as they go, and shrink. */
 static void fx_green_spark_pair_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -639,6 +662,7 @@ static void fx_green_spark_pair_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread slows down a little each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 6) / 7;
     spin -= 4;
@@ -653,6 +677,7 @@ static void fx_green_spark_pair_spread(PointModel *obj)
     *data = size;
 }
 
+/* Two red sparks spread apart from the middle, turning as they go, and shrink. */
 static void fx_red_spark_pair_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -685,6 +710,7 @@ static void fx_red_spark_pair_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread slows down a little each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 6) / 7;
     spin -= 4;
@@ -699,6 +725,7 @@ static void fx_red_spark_pair_spread(PointModel *obj)
     *data = size;
 }
 
+/* Two gold twinkles spread apart from the middle. */
 static void fx_gold_twinkle_pair_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -728,6 +755,7 @@ static void fx_gold_twinkle_pair_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread stops quickly */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
 
@@ -736,6 +764,7 @@ static void fx_gold_twinkle_pair_spread(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* Three green sparks in a ring spread out from the middle, turning as they go, and shrink. */
 static void fx_green_spark_circle3_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -768,6 +797,7 @@ static void fx_green_spark_circle3_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread slows down a little each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 6) / 7;
     spin -= 4;
@@ -782,6 +812,7 @@ static void fx_green_spark_circle3_spread(PointModel *obj)
     *data = size;
 }
 
+/* Three red sparks in a ring spread out from the middle, turning as they go, and shrink. */
 static void fx_red_spark_circle3_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -814,6 +845,7 @@ static void fx_red_spark_circle3_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread slows down a little each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 6) / 7;
     spin -= 4;
@@ -828,6 +860,7 @@ static void fx_red_spark_circle3_spread(PointModel *obj)
     *data = size;
 }
 
+/* Four gold twinkles in a ring spread out from the middle. */
 static void fx_gold_twinkle_circle4_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -857,6 +890,7 @@ static void fx_gold_twinkle_circle4_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread stops quickly */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
 
@@ -865,6 +899,7 @@ static void fx_gold_twinkle_circle4_spread(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* Four green sparks in a ring spread out from the middle, turning as they go, and shrink. */
 static void fx_green_spark_circle4_spread_1(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -897,6 +932,7 @@ static void fx_green_spark_circle4_spread_1(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread slows down a little each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 6) / 7;
     spin -= 4;
@@ -911,6 +947,7 @@ static void fx_green_spark_circle4_spread_1(PointModel *obj)
     *data = size;
 }
 
+/* Four red sparks in a ring spread out from the middle, turning as they go, and shrink. */
 static void fx_red_spark_circle4_spread_1(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -943,6 +980,7 @@ static void fx_red_spark_circle4_spread_1(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread slows down a little each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 6) / 7;
     spin -= 4;
@@ -957,6 +995,7 @@ static void fx_red_spark_circle4_spread_1(PointModel *obj)
     *data = size;
 }
 
+/* Six gold twinkles in a ring spread out from the middle. */
 static void fx_gold_twinkle_circle6_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -986,6 +1025,7 @@ static void fx_gold_twinkle_circle6_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread stops quickly */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
 
@@ -994,6 +1034,7 @@ static void fx_gold_twinkle_circle6_spread(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* One gold ray shrinks, quickly at first and then more slowly. */
 static void fx_gold_rays_shrink(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1020,6 +1061,7 @@ static void fx_gold_rays_shrink(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* each frame the size drops by a little less */
     size -= shrink;
     shrink = shrink * 31 / 32;
     sprite->scaleX = size;
@@ -1030,6 +1072,7 @@ static void fx_gold_rays_shrink(PointModel *obj)
     *data = shrink;
 }
 
+/* One large gold flash shrinks fast at first, then it soon stops shrinking. */
 static void fx_gold_flash_shrink_large(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1056,6 +1099,7 @@ static void fx_gold_flash_shrink_large(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* each frame the size drops by much less, so it soon stops */
     size -= shrink;
     shrink = shrink * 15 / 16;
     sprite->scaleX = size;
@@ -1066,6 +1110,7 @@ static void fx_gold_flash_shrink_large(PointModel *obj)
     *data = shrink;
 }
 
+/* Four green sparks in a ring spread out from the middle, turning as they go, and shrink. */
 static void fx_green_spark_circle4_spread_2(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1098,6 +1143,7 @@ static void fx_green_spark_circle4_spread_2(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread slows down a little each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 6) / 7;
     spin -= 4;
@@ -1112,6 +1158,7 @@ static void fx_green_spark_circle4_spread_2(PointModel *obj)
     *data = size;
 }
 
+/* Four red sparks in a ring spread out from the middle, turning as they go, and shrink. */
 static void fx_red_spark_circle4_spread_2(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1144,6 +1191,7 @@ static void fx_red_spark_circle4_spread_2(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread slows down a little each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 6) / 7;
     spin -= 4;
@@ -1158,6 +1206,7 @@ static void fx_red_spark_circle4_spread_2(PointModel *obj)
     *data = size;
 }
 
+/* Eight gold twinkles in a ring spread out from the middle. */
 static void fx_gold_twinkle_circle8_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1187,6 +1236,7 @@ static void fx_gold_twinkle_circle8_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread stops quickly */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
 
@@ -1199,6 +1249,7 @@ static void fx_gold_twinkle_circle8_spread(PointModel *obj)
  * Hits in white
  * ========================================================================== */
 
+/* One white ray shrinks, quickly at first and then more slowly. */
 static void fx_white_rays_shrink(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1225,6 +1276,7 @@ static void fx_white_rays_shrink(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* each frame the size drops by a little less */
     size -= shrink;
     shrink = shrink * 27 / 28;
     sprite->scaleX = size;
@@ -1235,6 +1287,7 @@ static void fx_white_rays_shrink(PointModel *obj)
     *data = shrink;
 }
 
+/* One white ring shrinks, quickly at first and then more slowly. */
 static void fx_white_ring_shrink(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1261,6 +1314,7 @@ static void fx_white_ring_shrink(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* each frame the size drops by a little less */
     size -= shrink;
     shrink = shrink * 21 / 22;
     sprite->scaleX = size;
@@ -1271,6 +1325,7 @@ static void fx_white_ring_shrink(PointModel *obj)
     *data = shrink;
 }
 
+/* Four white twinkles in a ring turn at a fixed size, without spreading. */
 static void fx_white_twinkle_circle4_turn(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1301,6 +1356,7 @@ static void fx_white_twinkle_circle4_turn(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the ring turns by the same amount each frame */
     spin -= 3;
 
     data = obj->data;
@@ -1309,6 +1365,7 @@ static void fx_white_twinkle_circle4_turn(PointModel *obj)
     *data = spin;
 }
 
+/* Four gold twinkles in a ring turn at a fixed size, the other way round from the white ones. */
 static void fx_gold_twinkle_circle4_turn(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1339,6 +1396,7 @@ static void fx_gold_twinkle_circle4_turn(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the ring turns the opposite way to the white twinkles */
     spin += 3;
 
     data = obj->data;
@@ -1351,6 +1409,7 @@ static void fx_gold_twinkle_circle4_turn(PointModel *obj)
  * Hits in yellow
  * ========================================================================== */
 
+/* One yellow ray shrinks, quickly at first and then more slowly. */
 static void fx_yellow_rays_shrink(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1377,6 +1436,7 @@ static void fx_yellow_rays_shrink(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* each frame the size drops by a little less */
     size -= shrink;
     shrink = shrink * 31 / 32;
     sprite->scaleX = size;
@@ -1387,6 +1447,7 @@ static void fx_yellow_rays_shrink(PointModel *obj)
     *data = shrink;
 }
 
+/* One yellow flash shrinks fast at first, then it soon stops shrinking. */
 static void fx_yellow_flash_shrink(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1413,6 +1474,7 @@ static void fx_yellow_flash_shrink(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* each frame the size drops by much less, so it soon stops */
     size -= shrink;
     shrink = shrink * 15 / 16;
     sprite->scaleX = size;
@@ -1423,6 +1485,7 @@ static void fx_yellow_flash_shrink(PointModel *obj)
     *data = shrink;
 }
 
+/* Eight yellow sparks in a ring spread out from the middle, turning as they go, and shrink. */
 static void fx_yellow_spark_circle8_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1455,6 +1518,7 @@ static void fx_yellow_spark_circle8_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread slows down a little each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 6) / 7;
     spin -= 4;
@@ -1469,6 +1533,7 @@ static void fx_yellow_spark_circle8_spread(PointModel *obj)
     *data = size;
 }
 
+/* Eight yellow twinkles in a ring spread out from the middle. */
 static void fx_yellow_twinkle_circle8_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1498,6 +1563,7 @@ static void fx_yellow_twinkle_circle8_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread stops quickly */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
 
@@ -1510,6 +1576,7 @@ static void fx_yellow_twinkle_circle8_spread(PointModel *obj)
  * Smoke, drops and discs
  * ========================================================================== */
 
+/* Four puffs of green smoke in a ring spread out and rise, and keep the same sprite size. */
 static void fx_green_smoke_ring4_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1534,6 +1601,8 @@ static void fx_green_smoke_ring4_spread(PointModel *obj)
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 12);
+
+        /* the puffs sit eight pixels higher */
         y -= 8 * ONE_PIXEL;
 
         MODEL_PLACE(x, y, z, obj);
@@ -1542,6 +1611,7 @@ static void fx_green_smoke_ring4_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread slows down only a little each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
     sprite->scaleX = 280;
@@ -1649,6 +1719,8 @@ static void fx_blue_disc_spin_shrink(PointModel *obj)
 
     sprite->scaleX = size;
     sprite->scaleY = size;
+
+    /* the disc turns, the other way when it faces left */
     sprite->rotation = (obj->mirrored ? -turn : turn) << 8;
 
     data = obj->data;
@@ -1691,6 +1763,8 @@ static void fx_red_disc_spin_grow(PointModel *obj)
 
     sprite->scaleX = size;
     sprite->scaleY = size;
+
+    /* the disc turns, the other way when it faces left */
     sprite->rotation = (obj->mirrored ? -turn : turn) << 8;
 
     data = obj->data;
@@ -1703,6 +1777,7 @@ static void fx_red_disc_spin_grow(PointModel *obj)
  * Stars, sparkles and spiky flashes
  * ========================================================================== */
 
+/* A star starts at 125 percent size and shrinks one step a frame. */
 static void fx_star_twins_shrink_125(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1729,6 +1804,7 @@ static void fx_star_twins_shrink_125(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* one step smaller each frame */
     age++;
     sprite->scaleX = 0x140 - age;
     sprite->scaleY = 0x140 - age;
@@ -1738,6 +1814,7 @@ static void fx_star_twins_shrink_125(PointModel *obj)
     *data = age;
 }
 
+/* The same star as fx_star_twins_shrink_125, but its sprite is flipped sideways. */
 static void fx_star_twins_shrink_125_flip(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1764,6 +1841,7 @@ static void fx_star_twins_shrink_125_flip(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the same shrink as the star without the flip */
     age++;
     sprite->scaleX = 0x140 - age;
     sprite->scaleY = 0x140 - age;
@@ -1773,6 +1851,7 @@ static void fx_star_twins_shrink_125_flip(PointModel *obj)
     *data = age;
 }
 
+/* A star starts at 140 percent size and shrinks one step a frame. */
 static void fx_star_twins_shrink_140(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1799,6 +1878,7 @@ static void fx_star_twins_shrink_140(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* one step smaller each frame */
     age++;
     sprite->scaleX = 0x168 - age;
     sprite->scaleY = 0x168 - age;
@@ -1808,6 +1888,7 @@ static void fx_star_twins_shrink_140(PointModel *obj)
     *data = age;
 }
 
+/* The same star as fx_star_twins_shrink_140, but its sprite is flipped sideways. */
 static void fx_star_twins_shrink_140_flip(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1834,6 +1915,7 @@ static void fx_star_twins_shrink_140_flip(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the same shrink as the star without the flip */
     age++;
     sprite->scaleX = 0x168 - age;
     sprite->scaleY = 0x168 - age;
@@ -1843,6 +1925,7 @@ static void fx_star_twins_shrink_140_flip(PointModel *obj)
     *data = age;
 }
 
+/* A star starts at 156 percent size and shrinks one step a frame. */
 static void fx_star_twins_shrink_156(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1869,6 +1952,7 @@ static void fx_star_twins_shrink_156(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* one step smaller each frame */
     age++;
     sprite->scaleX = 0x190 - age;
     sprite->scaleY = 0x190 - age;
@@ -1878,6 +1962,7 @@ static void fx_star_twins_shrink_156(PointModel *obj)
     *data = age;
 }
 
+/* The same star as fx_star_twins_shrink_156, but its sprite is flipped sideways. */
 static void fx_star_twins_shrink_156_flip(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1904,6 +1989,7 @@ static void fx_star_twins_shrink_156_flip(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the same shrink as the star without the flip */
     age++;
     sprite->scaleX = 0x190 - age;
     sprite->scaleY = 0x190 - age;
@@ -1913,6 +1999,7 @@ static void fx_star_twins_shrink_156_flip(PointModel *obj)
     *data = age;
 }
 
+/* Six sparkles in a ring spread out from the middle. */
 static void fx_sparkle_circle6_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1942,6 +2029,7 @@ static void fx_sparkle_circle6_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread stops quickly */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
 
@@ -1950,6 +2038,7 @@ static void fx_sparkle_circle6_spread(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* Eight sparkles in a ring spread out from the middle. */
 static void fx_sparkle_circle8_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1979,6 +2068,7 @@ static void fx_sparkle_circle8_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread stops quickly */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
 
@@ -1987,6 +2077,7 @@ static void fx_sparkle_circle8_spread(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* A tiny spiky flash grows by the same step each frame. */
 static void fx_spiky_flash_grow_tiny(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2013,6 +2104,7 @@ static void fx_spiky_flash_grow_tiny(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the growth does not slow down: the same step each frame */
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -2022,6 +2114,7 @@ static void fx_spiky_flash_grow_tiny(PointModel *obj)
     *data = size;
 }
 
+/* A large spiky flash grows by the same step each frame. */
 static void fx_spiky_flash_grow_large(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2048,6 +2141,7 @@ static void fx_spiky_flash_grow_large(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the growth does not slow down: the same step each frame */
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -2057,6 +2151,7 @@ static void fx_spiky_flash_grow_large(PointModel *obj)
     *data = size;
 }
 
+/* Six stars in a ring spread out, and each starts at 125 percent and shrinks one step a frame. */
 static void fx_star_circle6_spread_125(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2087,6 +2182,7 @@ static void fx_star_circle6_spread_125(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread slows down quickly */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 3) / 4;
     age++;
@@ -2099,6 +2195,7 @@ static void fx_star_circle6_spread_125(PointModel *obj)
     *data = age;
 }
 
+/* Six stars in a ring spread out, and each starts at 140 percent and shrinks one step a frame. */
 static void fx_star_circle6_spread_140(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2129,6 +2226,7 @@ static void fx_star_circle6_spread_140(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread slows down quickly */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 3) / 4;
     age++;
@@ -2141,6 +2239,7 @@ static void fx_star_circle6_spread_140(PointModel *obj)
     *data = age;
 }
 
+/* Six stars in a ring spread out, and each starts at 156 percent and shrinks one step a frame. */
 static void fx_star_circle6_spread_156(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2171,6 +2270,7 @@ static void fx_star_circle6_spread_156(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread slows down quickly */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 3) / 4;
     age++;
@@ -2183,6 +2283,7 @@ static void fx_star_circle6_spread_156(PointModel *obj)
     *data = age;
 }
 
+/* A small spiky flash grows by the same step each frame. */
 static void fx_spiky_flash_grow_small(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2209,6 +2310,7 @@ static void fx_spiky_flash_grow_small(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the growth does not slow down: the same step each frame */
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -2218,6 +2320,7 @@ static void fx_spiky_flash_grow_small(PointModel *obj)
     *data = size;
 }
 
+/* A medium spiky flash grows by the same step each frame. */
 static void fx_spiky_flash_grow_medium(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2244,6 +2347,7 @@ static void fx_spiky_flash_grow_medium(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the growth does not slow down: the same step each frame */
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -2257,6 +2361,7 @@ static void fx_spiky_flash_grow_medium(PointModel *obj)
  * Shock rings, embers and explosions
  * ========================================================================== */
 
+/* A small shock ring grows by the same step each frame. */
 static void fx_shock_ring_grow_small(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2283,6 +2388,7 @@ static void fx_shock_ring_grow_small(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the growth does not slow down: the same step each frame */
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -2292,6 +2398,7 @@ static void fx_shock_ring_grow_small(PointModel *obj)
     *data = size;
 }
 
+/* A large shock ring grows by the same step each frame. */
 static void fx_shock_ring_grow_large(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2318,6 +2425,7 @@ static void fx_shock_ring_grow_large(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the growth does not slow down: the same step each frame */
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -2327,6 +2435,7 @@ static void fx_shock_ring_grow_large(PointModel *obj)
     *data = size;
 }
 
+/* Six embers in a ring spread out from the middle. */
 static void fx_ember_circle6_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2356,6 +2465,7 @@ static void fx_ember_circle6_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread stops quickly */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
 
@@ -2364,6 +2474,7 @@ static void fx_ember_circle6_spread(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* Eight embers in a ring spread out from the middle. */
 static void fx_ember_circle8_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2393,6 +2504,7 @@ static void fx_ember_circle8_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread stops quickly */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
 
@@ -2401,6 +2513,7 @@ static void fx_ember_circle8_spread(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* Eight big embers in a ring spread out from the middle. */
 static void fx_big_ember_circle8_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2430,6 +2543,7 @@ static void fx_big_ember_circle8_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread stops quickly */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
 
@@ -2438,6 +2552,7 @@ static void fx_big_ember_circle8_spread(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* An explosion grows by the same step each frame. */
 static void fx_explosion_grow(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2464,6 +2579,7 @@ static void fx_explosion_grow(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the growth does not slow down: the same step each frame */
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -2473,6 +2589,7 @@ static void fx_explosion_grow(PointModel *obj)
     *data = size;
 }
 
+/* A small ring of fire grows by the same step each frame. */
 static void fx_fire_ring_grow_small(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2499,6 +2616,7 @@ static void fx_fire_ring_grow_small(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the growth does not slow down: the same step each frame */
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -2508,6 +2626,7 @@ static void fx_fire_ring_grow_small(PointModel *obj)
     *data = size;
 }
 
+/* A large ring of fire grows by the same step each frame. */
 static void fx_fire_ring_grow_large(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2534,6 +2653,7 @@ static void fx_fire_ring_grow_large(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the growth does not slow down: the same step each frame */
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -2543,6 +2663,7 @@ static void fx_fire_ring_grow_large(PointModel *obj)
     *data = size;
 }
 
+/* A small flare grows by the same step each frame. */
 static void fx_flares_grow_small(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2569,6 +2690,7 @@ static void fx_flares_grow_small(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the growth does not slow down: the same step each frame */
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -2578,6 +2700,7 @@ static void fx_flares_grow_small(PointModel *obj)
     *data = size;
 }
 
+/* A medium flare grows by the same step each frame. */
 static void fx_flares_grow_medium(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2604,6 +2727,7 @@ static void fx_flares_grow_medium(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the growth does not slow down: the same step each frame */
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -2613,6 +2737,7 @@ static void fx_flares_grow_medium(PointModel *obj)
     *data = size;
 }
 
+/* A large flare grows by the same step each frame. */
 static void fx_flares_grow_large(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2639,6 +2764,7 @@ static void fx_flares_grow_large(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the growth does not slow down: the same step each frame */
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -2648,6 +2774,7 @@ static void fx_flares_grow_large(PointModel *obj)
     *data = size;
 }
 
+/* A long explosion grows by the same step each frame. */
 static void fx_explosion_grow_long(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2674,6 +2801,7 @@ static void fx_explosion_grow_long(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the growth does not slow down: the same step each frame */
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -2687,6 +2815,7 @@ static void fx_explosion_grow_long(PointModel *obj)
  * Lightning and storms
  * ========================================================================== */
 
+/* Eight blue sparks in a ring spread out from the middle. */
 static void fx_blue_spark_ring8_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2716,6 +2845,7 @@ static void fx_blue_spark_ring8_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread stops quickly */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
 
@@ -2724,6 +2854,7 @@ static void fx_blue_spark_ring8_spread(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* A storm ball spreads out flat, a third as high as it is wide. */
 static void fx_storm_ball_flat_grow(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2750,6 +2881,7 @@ static void fx_storm_ball_flat_grow(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the growth slows down a little each frame */
     size += growth;
     growth = (growth * 6) / 7;
     sprite->scaleX = size;
@@ -2760,6 +2892,7 @@ static void fx_storm_ball_flat_grow(PointModel *obj)
     *data = size;
 }
 
+/* Lightning spreads out flat, a third as high as it is wide, and its growth slows down. */
 static void fx_lightning_flat_grow_ease(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2786,6 +2919,7 @@ static void fx_lightning_flat_grow_ease(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the growth slows down quickly */
     size += growth;
     growth = (growth * 2) / 3;
     sprite->scaleX = size;
@@ -2796,6 +2930,7 @@ static void fx_lightning_flat_grow_ease(PointModel *obj)
     *data = size;
 }
 
+/* A blue disc grows, and its growth slows down each frame. */
 static void fx_blue_disc_grow_ease(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2822,6 +2957,7 @@ static void fx_blue_disc_grow_ease(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the growth slows down each frame */
     size += growth;
     growth = (growth * 4) / 5;
     sprite->scaleX = size;
@@ -2832,6 +2968,7 @@ static void fx_blue_disc_grow_ease(PointModel *obj)
     *data = size;
 }
 
+/* Bolts grow, and their growth slows down a little each frame. */
 static void fx_bolts_grow_ease(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2858,6 +2995,7 @@ static void fx_bolts_grow_ease(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the growth slows down a little each frame */
     size += growth;
     growth = (growth * 6) / 7;
     sprite->scaleX = size;
@@ -2868,6 +3006,7 @@ static void fx_bolts_grow_ease(PointModel *obj)
     *data = size;
 }
 
+/* A blue disc grows by the same step each frame. */
 static void fx_blue_disc_grow(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2894,6 +3033,7 @@ static void fx_blue_disc_grow(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the growth does not slow down: the same step each frame */
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -2903,6 +3043,7 @@ static void fx_blue_disc_grow(PointModel *obj)
     *data = size;
 }
 
+/* Bolts grow by the same step each frame. */
 static void fx_bolts_grow(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2929,6 +3070,7 @@ static void fx_bolts_grow(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the growth does not slow down: the same step each frame */
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -2965,6 +3107,7 @@ static void fx_lightning_flat_grow(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the growth does not slow down: the same step each frame */
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size / 3;
@@ -2978,6 +3121,7 @@ static void fx_lightning_flat_grow(PointModel *obj)
  * Discs, crosses and rings
  * ========================================================================== */
 
+/* A gold disc grows flat, half as high as it is wide, by the same step each frame. */
 static void fx_gold_disc_flat_grow(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3004,6 +3148,7 @@ static void fx_gold_disc_flat_grow(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the growth does not slow down: the same step each frame */
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size / 2;
@@ -3013,6 +3158,7 @@ static void fx_gold_disc_flat_grow(PointModel *obj)
     *data = size;
 }
 
+/* A gold cross grows by the same step each frame. */
 static void fx_gold_cross_grow(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3039,6 +3185,7 @@ static void fx_gold_cross_grow(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the growth does not slow down: the same step each frame */
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -3048,6 +3195,7 @@ static void fx_gold_cross_grow(PointModel *obj)
     *data = size;
 }
 
+/* A star glint grows by the same step each frame. */
 static void fx_star_glint_grow(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3074,6 +3222,7 @@ static void fx_star_glint_grow(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the growth does not slow down: the same step each frame */
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -3083,6 +3232,7 @@ static void fx_star_glint_grow(PointModel *obj)
     *data = size;
 }
 
+/* A gold ring grows by the same step each frame. */
 static void fx_gold_ring_grow(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3109,6 +3259,7 @@ static void fx_gold_ring_grow(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the growth does not slow down: the same step each frame */
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -3118,6 +3269,7 @@ static void fx_gold_ring_grow(PointModel *obj)
     *data = size;
 }
 
+/* A blue cross grows and turns, by the same step each frame. */
 static void fx_blue_cross_spin_grow(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3149,6 +3301,8 @@ static void fx_blue_cross_spin_grow(PointModel *obj)
     turn += 2;
     sprite->scaleX = size;
     sprite->scaleY = size;
+
+    /* the cross turns by the same amount each frame, the other way when it faces left */
     sprite->rotation = (obj->mirrored ? -turn : turn) << 8;
 
     data = obj->data;
@@ -3157,6 +3311,7 @@ static void fx_blue_cross_spin_grow(PointModel *obj)
     *data = turn;
 }
 
+/* A swirl ring grows and turns, by the same step each frame. */
 static void fx_swirl_ring_spin_grow(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3188,6 +3343,8 @@ static void fx_swirl_ring_spin_grow(PointModel *obj)
     turn -= 4;
     sprite->scaleX = size;
     sprite->scaleY = size;
+
+    /* the ring turns by the same amount each frame, the other way when it faces left */
     sprite->rotation = (obj->mirrored ? -turn : turn) << 8;
 
     data = obj->data;
@@ -3200,6 +3357,7 @@ static void fx_swirl_ring_spin_grow(PointModel *obj)
  * Smoke and splashes
  * ========================================================================== */
 
+/* Eight puffs of smoke in a ring spread out fast and rise. */
 static void fx_smoke_ring8_spread_fast(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3224,6 +3382,8 @@ static void fx_smoke_ring8_spread_fast(PointModel *obj)
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 12);
+
+        /* the puffs sit eight pixels higher */
         y -= 8 * ONE_PIXEL;
 
         MODEL_PLACE(x, y, z, obj);
@@ -3232,6 +3392,7 @@ static void fx_smoke_ring8_spread_fast(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread slows down only a little each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
     sprite->scaleX = 260;
@@ -3243,6 +3404,7 @@ static void fx_smoke_ring8_spread_fast(PointModel *obj)
     *data = spin;
 }
 
+/* Eight puffs of smoke in a ring spread out more slowly than the fast ones, and rise. */
 static void fx_smoke_ring8_spread_slow(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3267,6 +3429,8 @@ static void fx_smoke_ring8_spread_slow(PointModel *obj)
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 12);
+
+        /* the puffs sit eight pixels higher */
         y -= 8 * ONE_PIXEL;
 
         MODEL_PLACE(x, y, z, obj);
@@ -3275,6 +3439,7 @@ static void fx_smoke_ring8_spread_slow(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread slows down only a little each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
     sprite->scaleX = 260;
@@ -3286,6 +3451,7 @@ static void fx_smoke_ring8_spread_slow(PointModel *obj)
     *data = spin;
 }
 
+/* Four small puffs of smoke in a ring spread out and rise. */
 static void fx_smoke_ring4_spread_small(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3309,6 +3475,8 @@ static void fx_smoke_ring4_spread_small(PointModel *obj)
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, 64);
         MODEL_ROTATE(y, z, 12);
+
+        /* the puffs sit eight pixels higher */
         y -= 8 * ONE_PIXEL;
 
         MODEL_PLACE(x, y, z, obj);
@@ -3317,6 +3485,7 @@ static void fx_smoke_ring4_spread_small(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread slows down only a little each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
     sprite->scaleX = 240;
@@ -3327,6 +3496,7 @@ static void fx_smoke_ring4_spread_small(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* A splash grows wider than it is tall, by the same step each frame. */
 static void fx_splash_wide_grow(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3353,6 +3523,7 @@ static void fx_splash_wide_grow(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the width is 32 more than the size and the height 32 less */
     size += growth;
     sprite->scaleX = size + 32;
     sprite->scaleY = size - 32;
@@ -3362,6 +3533,7 @@ static void fx_splash_wide_grow(PointModel *obj)
     *data = size;
 }
 
+/* A splash grows taller than it is wide, by the same step each frame. */
 static void fx_splash_tall_grow(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3388,6 +3560,7 @@ static void fx_splash_tall_grow(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the height is 32 more than the size and the width 32 less */
     size += growth;
     sprite->scaleX = size - 32;
     sprite->scaleY = size + 32;
@@ -3401,6 +3574,7 @@ static void fx_splash_tall_grow(PointModel *obj)
  * Rings, rays and discs on the ground
  * ========================================================================== */
 
+/* A flat ring grows, half as high as it is wide, by the same step each frame. */
 static void fx_flat_ring_grow(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3427,6 +3601,7 @@ static void fx_flat_ring_grow(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the growth does not slow down: the same step each frame */
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size / 2;
@@ -3436,6 +3611,7 @@ static void fx_flat_ring_grow(PointModel *obj)
     *data = size;
 }
 
+/* A spiked ring grows flat, a third as high as it is wide, by the same step each frame. */
 static void fx_spiked_ring_flat_grow_1(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3466,6 +3642,8 @@ static void fx_spiked_ring_flat_grow_1(PointModel *obj)
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size / 3;
+
+    /* the ring keeps its turn, the other way when it faces left */
     sprite->rotation = (obj->mirrored ? -spin : spin) << 8;
 
     data = obj->data;
@@ -3474,6 +3652,7 @@ static void fx_spiked_ring_flat_grow_1(PointModel *obj)
     *data = spin;
 }
 
+/* A spiked ring grows flat, a third as high as it is wide, by the same step each frame. */
 static void fx_spiked_ring_flat_grow_2(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3504,6 +3683,8 @@ static void fx_spiked_ring_flat_grow_2(PointModel *obj)
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size / 3;
+
+    /* the ring keeps its turn, the other way when it faces left */
     sprite->rotation = (obj->mirrored ? -turn : turn) << 8;
 
     data = obj->data;
@@ -3512,6 +3693,7 @@ static void fx_spiked_ring_flat_grow_2(PointModel *obj)
     *data = turn;
 }
 
+/* A large orange ray grows by the same step each frame. */
 static void fx_orange_rays_grow_large(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3538,6 +3720,7 @@ static void fx_orange_rays_grow_large(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the growth does not slow down: the same step each frame */
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -3547,6 +3730,7 @@ static void fx_orange_rays_grow_large(PointModel *obj)
     *data = size;
 }
 
+/* A small orange ray grows by the same step each frame. */
 static void fx_orange_rays_grow_small(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3573,6 +3757,7 @@ static void fx_orange_rays_grow_small(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the growth does not slow down: the same step each frame */
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -3582,6 +3767,7 @@ static void fx_orange_rays_grow_small(PointModel *obj)
     *data = size;
 }
 
+/* A yellow disc grows by the same step each frame. */
 static void fx_yellow_disc_grow(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3608,6 +3794,7 @@ static void fx_yellow_disc_grow(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the growth does not slow down: the same step each frame */
     size += growth;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -3617,6 +3804,7 @@ static void fx_yellow_disc_grow(PointModel *obj)
     *data = size;
 }
 
+/* A cyan ray shrinks by the same step each frame. */
 static void fx_cyan_rays_shrink(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3643,6 +3831,7 @@ static void fx_cyan_rays_shrink(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the shrink does not slow down: the same step each frame */
     size -= shrink;
     sprite->scaleX = size;
     sprite->scaleY = size;

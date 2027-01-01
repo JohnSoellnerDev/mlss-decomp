@@ -33,6 +33,7 @@
 void TileRing::init_packed(const void *packedMap, s16 mapW, s16 mapH, s32 x, s32 y, s32 vramDest,
                            Surface *surfaces)
 {
+    /* the packed map is unpacked into a new buffer, with one surface entry per column */
     srcMap = packedMap;
     mapBuf = new (1, "DCBF", 0) u16[mapH * mapW];
     this->surfaces = new (1, "DCBF", 0) Surface[mapW];
@@ -43,6 +44,7 @@ void TileRing::init_packed(const void *packedMap, s16 mapW, s16 mapH, s32 x, s32
     this->mapW = mapW;
     this->mapH = mapH;
 
+    /* the camera position is remembered, in pixels and in tiles */
     lastX = x;
     lastY = y;
     tileCol = x / 8;
@@ -53,6 +55,7 @@ void TileRing::init_packed(const void *packedMap, s16 mapW, s16 mapH, s32 x, s32
     scan_surfaces();
     RingCursor cursor = this->cursor;
 
+    /* a 32 by 32 block of the map at the camera goes into the ring */
     for (s32 row = 0; row < 32; row++)
     {
         for (s32 col = 0; col < 32; col++)
@@ -215,12 +218,14 @@ Surface TileRing::tile_surface(u16 tile, s32 row)
 
     switch (tile & TILE_NUM_MASK)
     {
+    /* these tiles are solid ground */
     case 0xA5 ... 0xA6:
     case 0xC0 ... 0xC4:
         result.kind = SURFACE_SOLID;
         result.row = row;
         return result;
 
+    /* slopes: the flip decides which way they lean */
     case 0xCF:
     case 0xF0:
         if (tile & TILE_HFLIP)
@@ -231,6 +236,7 @@ Surface TileRing::tile_surface(u16 tile, s32 row)
         result.row = row;
         return result;
 
+    /* a second kind of slope */
     case 0xF1:
         if (tile & TILE_HFLIP)
             result.kind = SURFACE_SLOPE2_A_FLIPPED;

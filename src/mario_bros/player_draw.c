@@ -258,9 +258,11 @@ u16 mb_player_look(s32 y, u16 cameraY, struct MbPlayer *player)
     u8 look = player->look;
     u16 keys = gMb.pressedKeys;
 
+    /* the camera looks only while nothing shakes, and the player is not charged or in air mode */
     if (gMb.game->powShake == 0 && !player->charged && !player->airMode &&
         player->state <= PLAYER_LIFT_PLAYER)
     {
+        /* with two or more players the keys are those of the local player's own pad */
         if (gMb.game->playerMax != 0)
             keys = gMb.playerKeys[gMb.game->localPlayer][KEYS_PRESSED];
 
@@ -271,6 +273,7 @@ u16 mb_player_look(s32 y, u16 cameraY, struct MbPlayer *player)
         }
         else
         {
+            /* while the L button is held, the look goes on to the next direction, and a sound plays */
             look++;
             if (look > LOOK_DOWN)
                 look = LOOK_UP;
@@ -493,6 +496,7 @@ void mb_players_draw_caps(void)
             oam->bpp = 0;
             oam->shape = OAM_SHAPE_SQUARE;
 
+            /* the classic game and the battle put the cap at different places */
             if (gMbGameKind == GAME_CLASSIC)
                 oam->x = gCapX[player->id];
             else

@@ -157,6 +157,7 @@ static void popup_step(PopupWindow *win)
     if (win->step == 0)
         return;
 
+    /* the box is centred, and its half width grows with the step */
     u8 halfWidth = (win->width * win->step) / 16;
     u8 halfHeight = (win->height * win->step) / 16;
     gBgRequestPtr->win0Right = win->x + (win->width >> 1) + halfWidth;
@@ -166,6 +167,7 @@ static void popup_step(PopupWindow *win)
 
     if (!win->closing)
     {
+        /* fully open: the window is turned off and the whole screen shows */
         if (win->step == POPUP_STEPS)
         {
             gBgRequestPtr->win0On = 0;
@@ -178,6 +180,7 @@ static void popup_step(PopupWindow *win)
     }
     else
     {
+        /* closed: the window is turned off, and the background layer 1 too */
         if (--win->step == 0)
         {
             gBgRequestPtr->win0On = 0;

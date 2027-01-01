@@ -73,6 +73,7 @@ TileHeap::TileHeap(u32 start, u32 size, u32 count)
     records = NULL;
     used = NULL;
 
+    /* an empty heap has no records */
     if (size != 0 && count != 0)
     {
         u32 bytes = count * sizeof(TileHeapBlock);
@@ -81,10 +82,12 @@ TileHeap::TileHeap(u32 start, u32 size, u32 count)
         gMemFill(0, records, bytes);
         free = records;
 
+        /* the first record covers the whole heap, and it is free */
         records->next = NULL;
         records->start = (u8 *)start;
         records->size = size;
 
+        /* the other records are chained into a list of spare records */
         count--;
         if (count == 0)
         {

@@ -433,9 +433,9 @@ static s32 trail_hammer_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
     return contact;
 }
 
+/* A shot that a hammer knocked back falls until it is off the screen. */
 static void trail_hammer_deflected(Actor *obj)
 {
-    /* A shot that a hammer knocked back falls until it is off the screen. */
     obj->pos.x = obj->baseX + obj->dx;
     obj->pos.z = obj->baseZ + obj->dh;
     obj->dh -= 0x5E;
@@ -471,6 +471,7 @@ static void trail_hammer_launch(Actor *obj)
 /* Two frames behind each hammer flies the next copy, which cannot hurt. */
 static void trail_hammer_spawn_next(Actor *obj)
 {
+    /* it moves on, and its height changes by dhStep each frame */
     obj->dx = obj->dx * 0x100 / 256;
     obj->dy = obj->dy * 0x100 / 256;
     obj->dh += obj->dhStep;
@@ -478,6 +479,7 @@ static void trail_hammer_spawn_next(Actor *obj)
     obj->pos.y = obj->baseY + obj->dy;
     obj->pos.z = obj->baseZ + obj->dh;
 
+    /* the next copy waits until its timer has run out */
     if (obj->timer > 0)
     {
         obj->timer--;
@@ -506,6 +508,8 @@ static void trail_hammer_spawn_next(Actor *obj)
         child->work[3] = obj->work[3];
 
         child->drawGroup = -1;
+
+        /* the copy spins, and waits two frames before it launches */
         sprite_set_action(child, HAMMER_SPINS, SAME_SPRITE, 0);
         child->timer = 2;
         child->targetX = obj->targetX;
@@ -530,11 +534,13 @@ static void trail_hammer_fly(Actor *obj)
     {
         obj->timer--;
 
+        /* when the timer runs out, the hammer checks for a hit */
         if (obj->timer == 0)
         {
             if (hammer_contact_check(obj, 0, 0) != 0)
                 return;
 
+            /* it is knocked back at half speed, without rise */
             obj->dx = -obj->dx / 2;
             obj->dy = 0;
             obj->dh = 0;
@@ -552,6 +558,7 @@ static void trail_hammer_fly(Actor *obj)
     if (obj->pos.z > obj->ground)
         return;
 
+    /* the hammer lands on the ground and is removed */
     obj->pos.z = obj->ground;
     sound_stop_song(SE_ENEMY_THROW);
     actor_release(obj);
@@ -773,6 +780,7 @@ static void rookie_breathe_fire(Actor *obj)
     trail->child = child->child;
     child->child = trail;
 
+    /* the puff has no shadow and lasts 20 frames */
     trail->noShadow = 1;
     trail->node = draw_node_take();
     trail->node->sprite = trail->sprite;
@@ -781,6 +789,7 @@ static void rookie_breathe_fire(Actor *obj)
     trail->timer = 1;
     trail->work[FIRE_PUFF_WAIT] = 5;
 
+    /* the fire flies in the direction of the hero's home place */
     ActorPart *targetPart = target->part;
     x = (targetPart->homeX - obj->pos.x) / 4;
     y = (targetPart->homeY - obj->pos.y) / 4;
@@ -795,6 +804,7 @@ static void rookie_breathe_fire(Actor *obj)
     child->hitOnce = obj->hitOnce;
     child->skipHurt = obj->skipHurt;
 
+    /* the fire takes over the attack and joins the contacts */
     child->attack = obj->attack;
     contact_list_add(child, NULL);
     child->state = rookie_fire_fly;

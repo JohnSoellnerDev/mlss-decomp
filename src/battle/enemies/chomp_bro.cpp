@@ -293,9 +293,9 @@ static s32 thrown_chomp_hit(Actor *obj, Actor *partner, s32 face)
     return ret;
 }
 
+/* A shot drops off the screen; dh is how far it has fallen in this frame, dx its speed to the left. */
 static void thrown_chomp_deflected(Actor *obj)
 {
-    /* A shot drops off the screen; dh is how far it has fallen in this frame, dx its speed to the left. */
     obj->pos.x = obj->baseX - obj->dx;
     obj->pos.z = obj->baseZ - obj->dh;
     obj->dh += 32;

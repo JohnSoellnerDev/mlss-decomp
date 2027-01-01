@@ -363,9 +363,9 @@ static s32 lakipea_egg_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
     return result;
 }
 
+/* A shot that a hammer knocked back falls until it is off the screen. */
 static void lakipea_egg_fall(Actor *obj)
 {
-    /* A shot that a hammer knocked back falls until it is off the screen. */
     obj->pos.x = obj->baseX + obj->dx;
     obj->pos.z = obj->baseZ + obj->dh;
     obj->dh -= 0x5E;

@@ -1254,8 +1254,11 @@ u16 *SaveMenu::draw_info(u16 *oam)
     {
         u8 minutes;
         u8 hours;
+
+        /* the play time counts frames, 60 to the second: t is the number of hours */
         u32 t = DIV(saveFile->slots[gSaveSlotCtl.bits.slot].data.playTime, 60 * 60 * 60);
 
+        /* from 100 hours on the time stays at 99 hours and 59 minutes */
         if (t > 99)
         {
             minutes = 59;
@@ -1263,6 +1266,7 @@ u16 *SaveMenu::draw_info(u16 *oam)
         }
         else
         {
+            /* under 100 hours: the hours, and the minutes of the hour from the play time */
             hours = t;
             t = DIV(saveFile->slots[gSaveSlotCtl.bits.slot].data.playTime, 60 * 60);
             minutes = MOD(t, 60);

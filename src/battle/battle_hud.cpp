@@ -763,10 +763,13 @@ s32 command_ring_move_cursor(u32 cursor, u32 count)
     s32 sel;
 
     sel = cursor & 0x7F;
+
+    /* the ring turns only when no block moves, the block here is idle and the bro is on the ground */
     if (gWorld->movingBlock == 0 &&
         (gWorld->commandBlocks[sel] == NULL || gWorld->commandBlocks[sel]->state == NULL) &&
         gWorld->active->body.baseZ == 0)
     {
+        /* left: one block back, from the first one it wraps to the last */
         if ((gSys.keys[1].fired & DPAD_LEFT) != 0 && count != 1)
         {
             s32 next = count - 1;
@@ -779,6 +782,7 @@ s32 command_ring_move_cursor(u32 cursor, u32 count)
             play_sound(SE_BLOCKS_TURN, -1);
         }
 
+        /* right: one block on, from the last one it wraps to the first */
         if ((gSys.keys[1].fired & DPAD_RIGHT) != 0 && count != 1)
         {
             s32 next = count - 1;
@@ -802,6 +806,7 @@ s32 command_block_check_hit(u32 slot)
     if (gWorld->movingBlock != 0)
         return 0;
 
+    /* the block must be there, idle and not pass-through */
     if (block == NULL)
         return 0;
     if (block->state != NULL)
@@ -817,11 +822,13 @@ s32 command_block_check_hit(u32 slot)
     if (bro->pos.z < topZ)
         return 0;
 
+    /* he is stopped under the block and bounces back at half speed */
     bro->pos.z = topZ;
     bro->dh = -bro->dh / 2;
     if (block->work[ICON_STATE] == CMD_BLOCK_STATE_DISABLED)
         return 0;
 
+    /* the kind of the block decides: back and blank blocks send the choice back */
     switch (block->work[ICON_KIND])
     {
     case COMMAND_SOLO:
@@ -1261,6 +1268,7 @@ void cursor_place(s32 x, s32 y, s32 z, s32 mode, u32 picture)
     if (gWorld->active == gWorld->slots[SLOT_LUIGI])
         action += 1;
 
+    /* no hand yet: one is made here, and it casts no shadow */
     if (cursor == NULL)
     {
         cursor = actor_spawn(NULL, picture, x, y, z, 0, 1);
@@ -1283,6 +1291,8 @@ void cursor_place(s32 x, s32 y, s32 z, s32 mode, u32 picture)
 
     y *= ONE_PIXEL;
     z *= ONE_PIXEL;
+
+    /* only a new place makes the hand glide there */
     if (cursor->targetX != x || cursor->targetY != y || cursor->targetZ != z)
     {
         cursor->targetX = x;
@@ -1293,6 +1303,8 @@ void cursor_place(s32 x, s32 y, s32 z, s32 mode, u32 picture)
 
         s32 handle = cursor->motionLeft;
         start_motion(cursor);
+
+        /* when no glide was running, the glide step task is added */
         if (handle == 0)
             late_task_add(cursor_glide_step, cursor);
     }
@@ -1331,6 +1343,7 @@ void cursor_place_in_list(s32 index, s32 list, s32 highlighted, s32 modeBase)
     s16 count;
     s16 mode;
 
+    /* the number of entries of the list */
     switch (list)
     {
     case LIST_SOLO:
@@ -1346,6 +1359,7 @@ void cursor_place_in_list(s32 index, s32 list, s32 highlighted, s32 modeBase)
         break;
     }
 
+    /* a long list scrolls: the index stays within the five shown lines */
     if (count > 5)
     {
         s32 top = gWorld->listRow[list];
@@ -1361,11 +1375,13 @@ void cursor_place_in_list(s32 index, s32 list, s32 highlighted, s32 modeBase)
 
     gWorld->listRow[list] = index;
 
+    /* a highlighted line gets the normal hand, the others a barred one */
     if (highlighted != 0)
         mode = modeBase + CURSOR_LIST;
     else
         mode = CURSOR_LIST_BARRED;
 
+    /* the hand is placed at the list window, moved with the camera */
     s32 x = gListWindowX[list] * 8 + 4 + gWorld->battleMap->camera_x();
     s16 y = gWorld->battleMap->camera_y();
     s32 rowOffset = index * LIST_ROW_HEIGHT + gListWindowY[list] * 8;
@@ -1476,18 +1492,21 @@ static void hint_window_show_text(HintWindow *task)
     gWorld->tileWindow->slot_draw_frame(5, 4, WINDOW_FRAME_PANEL);
     gWorld->tileWindow->slot_fill(4, 0x90);
 
+    /* the text is printed into the tiles of the window */
     void *tiles = gWorld->tileWindow->slot_tiles(4);
     TextPrinter *printer = &gWorld->hintText;
     text_printer_setup(printer, tiles, 17, 0, 0, 0, 1, 2, 1, 3);
     u8 *text = hint_text_next();
     task->fits = measure_text(3, text, 0) < 104;
 
+    /* the tiles are cleared first */
     gMemFill(0, tiles, 34 * TILE_SIZE_4BPP);
     printer->text = text;
     printer->x = 0;
     printer->y = 13;
     printer->inLine = 1;
 
+    /* characters are printed until the text ends or the line is full */
     do
     {
         if (printer->x > 127)
@@ -1571,12 +1590,14 @@ void list_window_show(s32 kind)
 {
     ListWindow *list = gWorld->listWindow;
 
+    /* a list window is there already: it is drawn again from its fill step */
     if (list != NULL)
     {
         list->fn = list_window_fill;
     }
     else
     {
+        /* no list window yet: a new task draws it */
         list = draw_task_add(list_window_fill, NULL);
         list->kind = -1;
     }
@@ -1585,6 +1606,7 @@ void list_window_show(s32 kind)
     list->scroll = 0;
     list->row = 0;
 
+    /* the items are set again only when the kind changes */
     if ((list->kind & 0xF) != (kind & 0xF))
     {
         switch (kind)

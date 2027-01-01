@@ -87,6 +87,7 @@ static void jojora_breath_blow(Actor *obj)
 /* Hurts every hero whose ice has reached its full height. */
 static void jojora_breath_end(Actor *obj)
 {
+    /* the breath waits while the timer runs and a hero's ice is still growing */
     if (--obj->timer > 0)
     {
         Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -98,6 +99,7 @@ static void jojora_breath_end(Actor *obj)
             return;
     }
 
+    /* Jojora floats back, then each hero is checked */
     sprite_set_action(obj, JOJORA_FLOATS_BACK, SAME_SPRITE, 0);
 
     for (s32 slot = SLOT_MARIO; slot <= SLOT_LUIGI; slot++)
@@ -110,6 +112,7 @@ static void jojora_breath_end(Actor *obj)
 
             if (hero->child != NULL)
             {
+                /* ice at full height breaks and hurts the hero; smaller ice only chips */
                 if (hero->child->sprite->scaleY == 0x100)
                 {
                     effect_spawn_at(EFFECT_ICE_BREAKS, hero->child->baseX / ONE_PIXEL,
@@ -136,12 +139,14 @@ static void ice_block_grow(Actor *obj)
 {
     s32 fullScale;
 
+    /* the block moves with its hero, and grows 4 of the 256 each frame */
     obj->pos.x = obj->part->body.pos.x;
     obj->pos.y = obj->part->body.pos.y;
     obj->pos.z = obj->part->body.pos.z;
     obj->sprite->scaleY += 4;
     u16 scale = obj->sprite->scaleY;
 
+    /* at full height the ice is done */
     if (obj->sprite->scaleY > (fullScale = 0x100))
     {
         obj->sprite->scaleY = fullScale;
@@ -149,6 +154,7 @@ static void ice_block_grow(Actor *obj)
         return;
     }
 
+    /* the press that breaks the ice: A for Mario, B for Luigi */
     u32 button = (obj->part->id == PART_ID_MARIO) ? A_BUTTON : B_BUTTON;
     if ((gSys.keys[1].pressed & button) == 0)
         return;

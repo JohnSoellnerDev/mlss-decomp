@@ -51,6 +51,7 @@ void mb_title_draw_letters(void)
     {
         u16 y = title->letters[i].y;
 
+        /* y above 224: the letter is just above the top edge, as y wraps around */
         if (y > 224)
         {
             u8 frame = title->letters[i].frame;
@@ -69,6 +70,8 @@ void mb_title_draw_letters(void)
             oam->hFlip = false;
 
             oam->size = 2;
+
+            /* the animation frame of the letter picks its tile */
             oam->tile = gTitleLetterTiles[i * LETTER_FRAMES + frame];
             oam->priority = 0;
             oam->palette = 2;
@@ -392,6 +395,7 @@ void mb_title_scroll_in(void)
     struct MbTitle *title = &gMb.scene->title;
     u8 i;
 
+    /* every fourth frame the logo and its letters move one pixel */
     if (!(title->timer & 3))
     {
         gMb.scroll[1].y--;
@@ -401,6 +405,7 @@ void mb_title_scroll_in(void)
 
     mb_title_draw_letters();
 
+    /* the logo is in place: the next phase starts */
     if (gMb.scroll[1].y == 0)
     {
         title->timer = 0xFFFF;
@@ -410,6 +415,7 @@ void mb_title_scroll_in(void)
     {
         title->timer = 15;
 
+        /* the letters jump to their last place and frame */
         for (i = 0; i < TITLE_LETTER_COUNT; i++)
         {
             title->letters[i].y = LETTER_END_Y;
@@ -548,6 +554,7 @@ void mb_title_fade_in(void)
     struct MbTitle *title = &gMb.scene->title;
     u16 i;
 
+    /* the letters are drawn and the colours cycle while the picture fades in */
     mb_title_draw_letters();
     mb_title_cycle_palette();
 
@@ -557,6 +564,7 @@ void mb_title_fade_in(void)
         u16 g = gMb.bgPalette[i] & 0x3E0;
         u16 b = gMb.bgPalette[i] & 0x7C00;
 
+        /* each colour part goes up by one step a frame, up to the title's value */
         r += 1;
         if (r >= (gTitleBgPalette[i] & 0x1F))
             r = gTitleBgPalette[i] & 0x1F;
@@ -573,6 +581,7 @@ void mb_title_fade_in(void)
 
     gMb.palRequest |= PAL_REQUEST_BG;
 
+    /* after 31 frames the fade is over and the next phase starts */
     if (++gMb.titleFadeTimer > 30)
     {
         title->timer = 0;

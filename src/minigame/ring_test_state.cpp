@@ -37,11 +37,13 @@ s32 RingTestMainState::step(RingTest *scene)
         scene->tilesB->init_packed(gCartLevel0MapB, 224, 32, 0, 0, VRAM + 29 * BG_MAP_SIZE, 0);
         scene->load_bg();
 
+        /* the falling object uses the ground of background A */
         scene->child = new (1, "7CHR", 0)
             RingTestGroundObj(&(RingTestObjInit){ 120, 80, 0, 0x5004, 0 }, scene->tilesA, 20);
         scene->child->createSprite(1);
         scene->child->refreshSprite(1);
 
+        /* no colour blending in this frame */
         REG_BUF_BLDCNT = 0;
         REG_BUF_BLDY = 0;
         set_irq_callback(IRQ_SLOT_VBLANK, ring_test_copy_tilemaps);
@@ -49,11 +51,13 @@ s32 RingTestMainState::step(RingTest *scene)
         break;
 
     case 1:
+        /* each frame: the object is updated, moved by its speed and placed */
         scene->child->update(&scene->camera);
         scene->child->moveBySpeed();
         scene->child->updateSpeed();
         scene->child->placeSprite(&scene->camera);
 
+        /* the backgrounds scroll with the camera */
         s32 scrollX = scene->camera.x >> 8;
         s32 scrollY = scene->camera.y >> 8;
         scene->tilesA->scroll(scrollX, scrollY);

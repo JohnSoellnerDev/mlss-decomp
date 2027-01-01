@@ -234,6 +234,7 @@ void FieldMap::start_tile_anim(u16 animId)
 {
     u8 slot = 0;
 
+    /* the first free slot is used; with none free, nothing starts */
     while (anim[slot].state != 0 && slot < 16)
         slot++;
 
@@ -246,6 +247,7 @@ void FieldMap::start_tile_anim(u16 animId)
         {
             u8 flags = list[slot].flags;
 
+            /* only a slot marked on demand is started here */
             if (flags & MAP_ANIM_ENTRY_ON_DEMAND)
             {
                 u8 count;
@@ -257,6 +259,8 @@ void FieldMap::start_tile_anim(u16 animId)
 
                 frames = list[animId].frames;
                 count = 0;
+
+                /* each frame's tileset and duration are copied; the last frame is marked by a flag */
                 do
                 {
                     anim[slot].tilesets[count] = frames[count].tileset;
@@ -350,10 +354,12 @@ void FieldMap::put_rect(u16 layer, u16 *rect)
         {
             u16 tile = rect[pos];
 
+            /* a tile 0 leaves the map as it is */
             if (tile != 0)
             {
                 tilemap[rowStart + col] = tile;
 
+                /* a tile that is on the screen, with a margin of one tile, is drawn now */
                 if (tilemap[rowStart + col] != 0 && y + row >= topRow - 1 && y + row <= topRow + 11 &&
                     x + col >= leftCol - 1 && x + col <= leftCol + 16)
                 {

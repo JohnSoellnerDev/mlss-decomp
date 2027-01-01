@@ -99,6 +99,7 @@ static void fx_puff_pair_tiny(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* Two small puffs spread apart from the middle and sit a little higher than the point. */
 static void fx_puff_pair_small(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -120,6 +121,8 @@ static void fx_puff_pair_small(PointModel *obj)
 
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(y, z, 0);
+
+        /* the puffs sit four pixels higher */
         y -= 0x400;
 
         MODEL_PLACE(x, y, z, obj);
@@ -128,6 +131,7 @@ static void fx_puff_pair_small(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread slows down quickly */
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 3 / 4;
 
@@ -136,6 +140,7 @@ static void fx_puff_pair_small(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* Two medium puffs spread apart from the middle and sit a little higher than the point. */
 static void fx_puff_pair_medium(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -157,6 +162,8 @@ static void fx_puff_pair_medium(PointModel *obj)
 
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(y, z, 0);
+
+        /* the puffs sit four pixels higher */
         y -= 0x400;
 
         MODEL_PLACE(x, y, z, obj);
@@ -165,6 +172,7 @@ static void fx_puff_pair_medium(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread slows down quickly */
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 3 / 4;
 
@@ -173,6 +181,7 @@ static void fx_puff_pair_medium(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* Two large puffs spread apart from the middle and sit a little higher than the point. */
 static void fx_puff_pair_large(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -194,6 +203,8 @@ static void fx_puff_pair_large(PointModel *obj)
 
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(y, z, 0);
+
+        /* the puffs sit four pixels higher */
         y -= 0x400;
 
         MODEL_PLACE(x, y, z, obj);
@@ -202,6 +213,7 @@ static void fx_puff_pair_large(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread slows down each frame */
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 4 / 5;
 
@@ -246,6 +258,7 @@ static void fx_star_toss_shrink(PointModel *obj)
     *data = age;
 }
 
+/* A star, flipped sideways, starts at 150 percent and shrinks one step a frame. */
 static void fx_star_toss_shrink_flip(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -272,6 +285,7 @@ static void fx_star_toss_shrink_flip(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* one step smaller each frame */
     age++;
     sprite->scaleX = 0x180 - age;
     sprite->scaleY = 0x180 - age;
@@ -281,6 +295,7 @@ static void fx_star_toss_shrink_flip(PointModel *obj)
     *data = age;
 }
 
+/* Four stars in a ring spread out from the middle, and each shrinks from 150 percent. */
 static void fx_star_circle4_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -312,6 +327,7 @@ static void fx_star_circle4_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread slows down quickly */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 3) / 4;
     age++;
@@ -324,6 +340,7 @@ static void fx_star_circle4_spread(PointModel *obj)
     *data = age;
 }
 
+/* Two stars spread apart from the middle and slow down. */
 static void fx_star_pair_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -352,6 +369,7 @@ static void fx_star_pair_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread slows down quickly */
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 3 / 4;
 
@@ -476,6 +494,7 @@ static void fx_ice_drops(PointModel *obj)
     *data = unused;
 }
 
+/* Five puffs in a ring spread out from the middle and sit a little higher than the point. */
 static void fx_puff_ring5_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -497,6 +516,8 @@ static void fx_puff_ring5_spread(PointModel *obj)
 
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(y, z, 42);
+
+        /* the puffs sit four pixels higher */
         y -= 0x400;
 
         MODEL_PLACE(x, y, z, obj);
@@ -505,6 +526,7 @@ static void fx_puff_ring5_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread slows down quickly */
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 3 / 4;
 
@@ -513,6 +535,7 @@ static void fx_puff_ring5_spread(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* Five stars in a hoop spread out and spin, and the hoop shrinks from 100 percent, faster and faster. */
 static void fx_star_hoop5_spin_100(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -549,10 +572,13 @@ static void fx_star_hoop5_spin_100(PointModel *obj)
 
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 4 / 5;
+
+    /* the shrink speeds up: each frame the step grows by one more */
     shrink += shrinkSpeed;
     shrinkSpeed++;
     spin += 6;
 
+    /* the sprite turns more each frame, the other way when it faces left */
     sprite->rotation = (obj->mirrored ? -shrink : shrink) / 8 << 8;
     sprite->scaleX = 0x100 - shrink;
     sprite->scaleY = 0x100 - shrink;
@@ -565,6 +591,7 @@ static void fx_star_hoop5_spin_100(PointModel *obj)
     *data = spin;
 }
 
+/* Five stars in a hoop spread out and spin, and the hoop shrinks from 150 percent, faster and faster. */
 static void fx_star_hoop5_spin_150(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -601,10 +628,13 @@ static void fx_star_hoop5_spin_150(PointModel *obj)
 
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 4 / 5;
+
+    /* the shrink speeds up: each frame the step grows by one more */
     shrink += shrinkSpeed;
     shrinkSpeed++;
     spin += 6;
 
+    /* the sprite turns more each frame, the other way when it faces left */
     sprite->rotation = (obj->mirrored ? -shrink : shrink) / 8 << 8;
     sprite->scaleX = 0x180 - shrink;
     sprite->scaleY = 0x180 - shrink;
@@ -617,6 +647,7 @@ static void fx_star_hoop5_spin_150(PointModel *obj)
     *data = spin;
 }
 
+/* Six stars in a hoop spread out and spin, and the hoop shrinks from 200 percent, faster and faster. */
 static void fx_star_hoop6_spin_200(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -653,10 +684,13 @@ static void fx_star_hoop6_spin_200(PointModel *obj)
 
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 5 / 6;
+
+    /* the shrink speeds up: each frame the step grows by one more */
     shrink += shrinkSpeed;
     shrinkSpeed++;
     spin += 6;
 
+    /* the sprite turns more each frame, the other way when it faces left */
     sprite->rotation = (obj->mirrored ? -shrink : shrink) / 8 << 8;
     sprite->scaleX = 0x200 - shrink;
     sprite->scaleY = 0x200 - shrink;
@@ -673,6 +707,7 @@ static void fx_star_hoop6_spin_200(PointModel *obj)
  * Stars that slide along the ground
  * ========================================================================== */
 
+/* A star slides along the ground and shrinks from 100 percent, one step a frame. */
 static void fx_star_slide_100(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -698,6 +733,7 @@ static void fx_star_slide_100(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* one step smaller each frame */
     age++;
     sprite->scaleX = 0x100 - age;
     sprite->scaleY = 0x100 - age;
@@ -706,6 +742,7 @@ static void fx_star_slide_100(PointModel *obj)
     *data = age;
 }
 
+/* The same star as fx_star_slide_100, with its sprite flipped sideways. */
 static void fx_star_slide_100_flip(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -731,6 +768,7 @@ static void fx_star_slide_100_flip(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the same shrink as the star without the flip */
     age++;
     sprite->scaleX = 0x100 - age;
     sprite->scaleY = 0x100 - age;
@@ -739,6 +777,7 @@ static void fx_star_slide_100_flip(PointModel *obj)
     *data = age;
 }
 
+/* A star slides along the ground and shrinks from 150 percent, one step a frame. */
 static void fx_star_slide_150(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -764,6 +803,7 @@ static void fx_star_slide_150(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* one step smaller each frame */
     age++;
     sprite->scaleX = 0x180 - age;
     sprite->scaleY = 0x180 - age;
@@ -772,6 +812,7 @@ static void fx_star_slide_150(PointModel *obj)
     *data = age;
 }
 
+/* The same star as fx_star_slide_150, with its sprite flipped sideways. */
 static void fx_star_slide_150_flip(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -797,6 +838,7 @@ static void fx_star_slide_150_flip(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the same shrink as the star without the flip */
     age++;
     sprite->scaleX = 0x180 - age;
     sprite->scaleY = 0x180 - age;
@@ -805,6 +847,7 @@ static void fx_star_slide_150_flip(PointModel *obj)
     *data = age;
 }
 
+/* A star slides along the ground and shrinks from 200 percent, one step a frame. */
 static void fx_star_slide_200(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -830,6 +873,7 @@ static void fx_star_slide_200(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* one step smaller each frame */
     age++;
     sprite->scaleX = 0x200 - age;
     sprite->scaleY = 0x200 - age;
@@ -838,6 +882,7 @@ static void fx_star_slide_200(PointModel *obj)
     *data = age;
 }
 
+/* The same star as fx_star_slide_200, with its sprite flipped sideways. */
 static void fx_star_slide_200_flip(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -863,6 +908,7 @@ static void fx_star_slide_200_flip(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the same shrink as the star without the flip */
     age++;
     sprite->scaleX = 0x200 - age;
     sprite->scaleY = 0x200 - age;
@@ -899,6 +945,7 @@ static void fx_star_rise(PointModel *obj)
     MODEL_END(oam, oamTaken);
 }
 
+/* A star that is wider than it is tall starts at 150 percent wide and 100 percent tall and shrinks. */
 static void fx_star_rise_shrink(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -924,6 +971,7 @@ static void fx_star_rise_shrink(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the width and the height drop by the same step each frame */
     age++;
     sprite->scaleX = 0x180 - age;
     sprite->scaleY = 0x100 - age;
@@ -932,6 +980,7 @@ static void fx_star_rise_shrink(PointModel *obj)
     *data = age;
 }
 
+/* Four puffs in a ring spread out and spin, and shrink from 125 percent, faster and faster. */
 static void fx_puff_ring4_spin_125(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -968,10 +1017,13 @@ static void fx_puff_ring4_spin_125(PointModel *obj)
 
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 3 / 4;
+
+    /* the shrink speeds up: each frame the step grows by one more */
     shrink += shrinkSpeed;
     shrinkSpeed++;
     spin += 6;
 
+    /* the sprite turns more each frame, the other way when it faces left */
     sprite->rotation = (obj->mirrored ? -shrink : shrink) / 8 << 8;
     sprite->scaleX = 0x140 - shrink;
     sprite->scaleY = 0x140 - shrink;
@@ -984,6 +1036,7 @@ static void fx_puff_ring4_spin_125(PointModel *obj)
     *data = spin;
 }
 
+/* Six puffs in a ring spread out from the middle and keep turning. */
 static void fx_puff_ring6_spin(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1014,6 +1067,7 @@ static void fx_puff_ring6_spin(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the spread slows down quickly */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 3) / 4;
     spin += 3;
@@ -1028,6 +1082,7 @@ static void fx_puff_ring6_spin(PointModel *obj)
  * Single puffs
  * ========================================================================== */
 
+/* A puff shrinks from 100 percent size, one step a frame. */
 static void fx_puff_shrink_100(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1053,6 +1108,7 @@ static void fx_puff_shrink_100(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* one step smaller each frame */
     age++;
     sprite->scaleX = 0x100 - age;
     sprite->scaleY = 0x100 - age;
@@ -1061,6 +1117,7 @@ static void fx_puff_shrink_100(PointModel *obj)
     *data = age;
 }
 
+/* A puff shrinks from 125 percent size, one step a frame. */
 static void fx_puff_shrink_125(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1086,6 +1143,7 @@ static void fx_puff_shrink_125(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* one step smaller each frame */
     age++;
     sprite->scaleX = 0x140 - age;
     sprite->scaleY = 0x140 - age;
@@ -1094,6 +1152,7 @@ static void fx_puff_shrink_125(PointModel *obj)
     *data = age;
 }
 
+/* A puff shrinks from 150 percent size, one step a frame. */
 static void fx_puff_shrink_150(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1119,6 +1178,7 @@ static void fx_puff_shrink_150(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* one step smaller each frame */
     age++;
     sprite->scaleX = 0x180 - age;
     sprite->scaleY = 0x180 - age;
@@ -1127,6 +1187,7 @@ static void fx_puff_shrink_150(PointModel *obj)
     *data = age;
 }
 
+/* A puff shrinks from 175 percent size, one step a frame. */
 static void fx_puff_shrink_175(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1152,6 +1213,7 @@ static void fx_puff_shrink_175(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* one step smaller each frame */
     age++;
     sprite->scaleX = 0x1C0 - age;
     sprite->scaleY = 0x1C0 - age;
@@ -1164,6 +1226,7 @@ static void fx_puff_shrink_175(PointModel *obj)
  * Rings of stars and puffs
  * ========================================================================== */
 
+/* Five stars in a ring spread out and spin, and shrink from 100 percent, faster and faster. */
 static void fx_star_ring5_spin_100(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1200,10 +1263,13 @@ static void fx_star_ring5_spin_100(PointModel *obj)
 
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 3 / 4;
+
+    /* the shrink speeds up: each frame the step grows by one more */
     shrink += shrinkSpeed;
     shrinkSpeed++;
     spin += 6;
 
+    /* the sprite turns more each frame, the other way when it faces left */
     sprite->rotation = (obj->mirrored ? -shrink : shrink) / 8 << 8;
     sprite->scaleX = 0x100 - shrink;
     sprite->scaleY = 0x100 - shrink;
@@ -1216,6 +1282,7 @@ static void fx_star_ring5_spin_100(PointModel *obj)
     *data = spin;
 }
 
+/* Five stars in a ring spread out and spin, and shrink from 175 percent, faster and faster. */
 static void fx_star_ring5_spin_175(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1252,10 +1319,13 @@ static void fx_star_ring5_spin_175(PointModel *obj)
 
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 3 / 4;
+
+    /* the shrink speeds up: each frame the step grows by one more */
     shrink += shrinkSpeed;
     shrinkSpeed++;
     spin += 6;
 
+    /* the sprite turns more each frame, the other way when it faces left */
     sprite->rotation = (obj->mirrored ? -shrink : shrink) / 8 << 8;
     sprite->scaleX = 0x1C0 - shrink;
     sprite->scaleY = 0x1C0 - shrink;
@@ -1268,6 +1338,7 @@ static void fx_star_ring5_spin_175(PointModel *obj)
     *data = spin;
 }
 
+/* Five stars in a ring spread out and spin, and shrink from 200 percent, faster and faster. */
 static void fx_star_ring5_spin_200(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1304,10 +1375,13 @@ static void fx_star_ring5_spin_200(PointModel *obj)
 
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 4 / 5;
+
+    /* the shrink speeds up: each frame the step grows by one more */
     shrink += shrinkSpeed;
     shrinkSpeed++;
     spin += 6;
 
+    /* the sprite turns more each frame, the other way when it faces left */
     sprite->rotation = (obj->mirrored ? -shrink : shrink) / 8 << 8;
     sprite->scaleX = 0x200 - shrink;
     sprite->scaleY = 0x200 - shrink;
@@ -1320,6 +1394,7 @@ static void fx_star_ring5_spin_200(PointModel *obj)
     *data = spin;
 }
 
+/* Five puffs in a ring spread out fast and spin, and shrink from 125 percent, faster and faster. */
 static void fx_puff_ring5_spin_125(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1356,10 +1431,13 @@ static void fx_puff_ring5_spin_125(PointModel *obj)
 
     zoom += zoomSpeed;
     zoomSpeed /= 2;
+
+    /* the shrink speeds up: each frame the step grows by one more */
     shrink += shrinkSpeed;
     shrinkSpeed++;
     spin += 6;
 
+    /* the sprite turns more each frame, the other way when it faces left */
     sprite->rotation = (obj->mirrored ? -shrink : shrink) / 8 << 8;
     sprite->scaleX = 0x140 - shrink;
     sprite->scaleY = 0x140 - shrink;
@@ -1372,6 +1450,7 @@ static void fx_puff_ring5_spin_125(PointModel *obj)
     *data = spin;
 }
 
+/* Four puffs in a ring spread out and spin, and shrink from 150 percent, faster and faster. */
 static void fx_puff_ring4_spin_150(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1408,10 +1487,13 @@ static void fx_puff_ring4_spin_150(PointModel *obj)
 
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 3 / 4;
+
+    /* the shrink speeds up: each frame the step grows by one more */
     shrink += shrinkSpeed;
     shrinkSpeed++;
     spin += 6;
 
+    /* the sprite turns more each frame, the other way when it faces left */
     sprite->rotation = (obj->mirrored ? -shrink : shrink) / 8 << 8;
     sprite->scaleX = 0x180 - shrink;
     sprite->scaleY = 0x180 - shrink;
@@ -1424,6 +1506,7 @@ static void fx_puff_ring4_spin_150(PointModel *obj)
     *data = spin;
 }
 
+/* Five puffs in a ring spread out and spin, and shrink from 175 percent, faster and faster. */
 static void fx_puff_ring5_spin_175(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1460,10 +1543,13 @@ static void fx_puff_ring5_spin_175(PointModel *obj)
 
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 3 / 4;
+
+    /* the shrink speeds up: each frame the step grows by one more */
     shrink += shrinkSpeed;
     shrinkSpeed++;
     spin += 6;
 
+    /* the sprite turns more each frame, the other way when it faces left */
     sprite->rotation = (obj->mirrored ? -shrink : shrink) / 8 << 8;
     sprite->scaleX = 0x1C0 - shrink;
     sprite->scaleY = 0x1C0 - shrink;
@@ -1476,9 +1562,9 @@ static void fx_puff_ring5_spin_175(PointModel *obj)
     *data = spin;
 }
 
+/* A ring that turns slowly as it spreads. */
 static void fx_puff_ring5_turn_small(PointModel *obj)
 {
-    /* A ring that turns slowly as it spreads. */
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
@@ -1518,6 +1604,7 @@ static void fx_puff_ring5_turn_small(PointModel *obj)
     *data = spin;
 }
 
+/* Five large puffs in a ring spread out and turn slowly, sitting eight pixels higher. */
 static void fx_puff_ring5_turn_large(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1541,6 +1628,8 @@ static void fx_puff_ring5_turn_large(PointModel *obj)
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 32);
+
+        /* the puffs sit eight pixels higher */
         y -= 8 * ONE_PIXEL;
 
         MODEL_PLACE(x, y, z, obj);
@@ -1551,6 +1640,8 @@ static void fx_puff_ring5_turn_large(PointModel *obj)
 
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 3) / 4;
+
+    /* the ring turns by the same amount each frame */
     spin += 2;
 
     data = obj->data;
@@ -1559,6 +1650,7 @@ static void fx_puff_ring5_turn_large(PointModel *obj)
     *data = spin;
 }
 
+/* Six puffs in a ring spread out and turn slowly, sitting eight pixels higher. */
 static void fx_puff_ring6_turn(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1582,6 +1674,8 @@ static void fx_puff_ring6_turn(PointModel *obj)
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 32);
+
+        /* the puffs sit eight pixels higher */
         y -= 8 * ONE_PIXEL;
 
         MODEL_PLACE(x, y, z, obj);
@@ -1592,6 +1686,8 @@ static void fx_puff_ring6_turn(PointModel *obj)
 
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 3) / 4;
+
+    /* the ring turns by the same amount each frame */
     spin += 2;
 
     data = obj->data;

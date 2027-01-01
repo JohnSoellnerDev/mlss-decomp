@@ -433,10 +433,13 @@ static void chuck_guy_notice_wait(Room *room, Enemy *enemy, EnemySteps *steps)
     }
     else
     {
+        /* the Chuck Guy counts its notice time down while it faces the bro */
         enemy->ai.waitTimer--;
 
         if (enemy->ai.waitTimer == 0)
         {
+            /* a random one of four moods is picked; it sets the gravity and the animation speed of the
+             * throw */
             enemy->ai.index = rand_below(4, mt19937_next());
             steps->now = chuck_guy_start_throw;
         }
@@ -444,6 +447,7 @@ static void chuck_guy_notice_wait(Room *room, Enemy *enemy, EnemySteps *steps)
         {
             FieldObj *bro = *(room->entries + broIndex);
 
+            /* the Chuck Guy turns to face the bro, one of four directions */
             broIndex = DIV(
                 ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
                     ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
@@ -466,6 +470,7 @@ static void chuck_guy_start_throw(Room *room, Enemy *enemy, EnemySteps *steps)
     enemy->allowsActions = 0;
     body->place(enemy->posX, enemy->posY, (enemy->posZ + enemy->zOffset) + 24 * ONE_PIXEL, 1, 0);
 
+    /* no room for the body in front: the Chuck Guy goes back to wandering */
     if (enemy_body_blocked(room, body, body->posX, body->posY, body->posZ + body->zOffset, 1, NULL))
     {
         chuck_guy_start_wander(room, enemy, steps);
@@ -475,8 +480,11 @@ static void chuck_guy_start_throw(Room *room, Enemy *enemy, EnemySteps *steps)
     bro = room->target_bro();
     s32 dx = bro->posX - enemy->posX;
     s32 dy = bro->posY - enemy->posY;
+
+    /* the mood picked above (ai.index) sets the gravity and the animation speed of the throw */
     enemy->gravity = *(params->jumpGravity + ai->index);
 
+    /* the throw faces the bro: sideways, or up or down */
     if (abs(dx) > abs(dy))
     {
         enemy->sprite->anim = CHUCK_GUY_ANIM_THROW + DIR4_RIGHT;
@@ -516,11 +524,13 @@ static void chuck_guy_throw(Room *room, Enemy *enemy, EnemySteps *steps)
     s32 mirrorX = bro->posX + (bro->posX - enemy->posX);
     s32 mirrorY = bro->posY + (bro->posY - enemy->posY);
 
+    /* where it lands: above the front bro, or above the back bro while the front one rides a barrel */
     if (room->front->action == BRO_BARREL_RIDE)
         targetZ = room->back->posZ + room->back->zOffset + 54 * ONE_PIXEL;
     else
         targetZ = room->front->posZ + 24 * ONE_PIXEL;
 
+    /* the speed of the throw is taken from the table for the picked mood */
     u16 speed = *(params->chaseSpeed + ai->index);
     dx = mirrorX - enemy->posX;
     s32 dy = mirrorY - enemy->posY;
@@ -540,6 +550,7 @@ static void chuck_guy_throw(Room *room, Enemy *enemy, EnemySteps *steps)
     sprite_set_anim(enemy->sprite, enemy->sprite->anim, 1, NULL, 0);
     enemy->state = OBJ_STATE_STILL;
 
+    /* the body shows the spear picture of the same direction */
     body->sprite->anim = enemy->sprite->anim + CHUCK_GUY_ANIM_SPEAR - CHUCK_GUY_ANIM_THROW;
     body->sprite->flipX = enemy->sprite->flipX;
     body->reload_anim();

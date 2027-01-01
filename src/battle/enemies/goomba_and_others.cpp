@@ -326,6 +326,7 @@ static void goomba_charge_wind_up(Actor *obj)
 /* Fires a Bullet Bill that carries the attack from here on. */
 static void bill_blaster_fire_shoot(Actor *obj)
 {
+    /* the bullet appears at the blaster's mouth */
     Actor *child = actor_spawn(obj->part, SPRITE_BULLET_BILL, obj->baseX / ONE_PIXEL - 32,
                                obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL + 14, obj->sprite->flipX, 1);
 
@@ -340,6 +341,7 @@ static void bill_blaster_fire_shoot(Actor *obj)
     child->target = obj->target;
     contact_list_add_enemy(child);
 
+    /* a jump and a hammer hit on the bullet each have their own reaction */
     child->handlers[CONTACT_JUMP] = bullet_bill_hit_by_jump;
     child->handlers[CONTACT_HAMMER] = bullet_bill_hit_by_hammer;
     child->dx = -ONE_PIXEL;
@@ -351,6 +353,7 @@ static void bill_blaster_fire_shoot(Actor *obj)
     child->work[3] = obj->work[3];
     child->drawGroup = -1;
 
+    /* the blaster shows its firing effect */
     effect_spawn_at(EFFECT_BILL_BLASTER_FIRES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                     obj->baseZ / ONE_PIXEL, obj);
     sprite_set_action(obj, BILL_BLASTER_FIRES, SAME_SPRITE, 0);

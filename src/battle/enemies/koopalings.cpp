@@ -624,6 +624,7 @@ static void wendy_ring_spawn(Actor *obj, Actor *bro, s16 dx, s16 dy, s16 dz, u16
     Actor *front = actor_spawn_child(obj, SPRITE_WENDY_RING_FRONT, NULL);
     Actor *back = actor_spawn_child(obj, SPRITE_WENDY_RING_BACK, NULL);
 
+    /* both halves start from the same place, offset by dx, dy and dz */
     back->pos.x = front->pos.x = back->baseX = front->baseX += dx * ONE_PIXEL;
     back->pos.y = front->pos.y = back->baseY = front->baseY += dy * ONE_PIXEL;
     back->pos.z = front->pos.z = back->baseZ = front->baseZ += dz * ONE_PIXEL;
@@ -639,6 +640,7 @@ static void wendy_ring_spawn(Actor *obj, Actor *bro, s16 dx, s16 dy, s16 dz, u16
     back->drawDepth = obj->drawDepth + 1;
     front->drawDepth = obj->drawDepth - 1;
 
+    /* the back half is behind the bro, the front half in front */
     back->work[WENDY_RING_IN_FRONT] = 0;
     front->work[WENDY_RING_IN_FRONT] = 1;
     obj->part->enemyState += 2;
@@ -648,6 +650,7 @@ static void wendy_ring_spawn(Actor *obj, Actor *bro, s16 dx, s16 dy, s16 dz, u16
     else
         back->noShadow = 1;
 
+    /* the back half casts no shadow, whatever was set above */
     back->noShadow = 1;
 }
 

@@ -152,17 +152,20 @@ static void burr_fly(Actor *obj)
         fromMiddle * fromMiddle * obj->work[ARC_CURVE] + obj->targetZ * ONE_PIXEL + obj->dh * ONE_PIXEL;
     obj->timer++;
 
+    /* it has landed on the ground */
     if (obj->pos.z < 0)
     {
         obj->pos.z = 0;
         play_sound(SE_SOFT_LANDING, -1);
 
+        /* past the left edge: the burr is removed */
         if (obj->pos.x / ONE_PIXEL < -32)
         {
             actor_release(obj);
         }
         else
         {
+            /* the next hop starts at the base, and it is only 2 pixels high */
             obj->dx = obj->baseX / ONE_PIXEL;
             obj->dy = obj->baseY / ONE_PIXEL;
             obj->dh = 0;

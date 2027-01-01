@@ -89,9 +89,11 @@ void mb_battle_winner_name(void)
     u16 keys;
     u8 i;
 
+    /* the field stays on the screen while the coins flash */
     mb_draw_field();
     mb_result_flash_coins();
 
+    /* a draw has no name: the timer goes straight to its end */
     if (gMb.game->winners)
         mb_result_draw_winner(80, 56);
     else
@@ -100,6 +102,7 @@ void mb_battle_winner_name(void)
     timer++;
     gMb.game->timer = timer;
 
+    /* the name has been shown: the result screen starts to slide in from above */
     if (timer >= 140)
     {
         mb_result_draw_coins();
@@ -292,11 +295,13 @@ void mb_battle_players_react(void)
     mb_draw_stage_title(25, 88, gMb.game->result->titleY);
     mb_battle_draw_players();
 
+    /* first the players wait, then they react */
     if (timer < 90)
         mb_result_draw_table(0, RESULT_VIEW_WAIT);
     else
         mb_result_draw_table(0, RESULT_VIEW_REACT);
 
+    /* at the reaction the jingle for a won or a lost round plays once */
     if (timer == 90)
     {
         if (gMb.game->winners)
@@ -305,6 +310,7 @@ void mb_battle_players_react(void)
             m4a_song_start(SONG_ROUND_LOST);
     }
 
+    /* the reaction lasts until 300 steps, then the next phase starts with its own jingle */
     if (timer < 300)
     {
         timer++;
@@ -466,6 +472,7 @@ void mb_battle_total_count(void)
 
     mb_draw_total_title(100, 8);
 
+    /* the total is shown; then the dots change: big, small, big */
     if (timer < 60)
         mb_result_draw_table(0, RESULT_VIEW_TOTAL);
     else if (timer < 68)
@@ -476,6 +483,8 @@ void mb_battle_total_count(void)
         mb_result_draw_table(0, RESULT_VIEW_BIG_DOT);
 
     mb_battle_anim_wall();
+
+    /* at step 60 the winner's win is counted onto the total */
     if (timer == 60)
         mb_result_count_win();
 
@@ -486,6 +495,7 @@ void mb_battle_total_count(void)
     }
     else
     {
+        /* with a winner the confirm jingle plays when the count is over */
         if (gMb.game->winners)
             m4a_song_start(SONG_CONFIRM);
 
@@ -507,6 +517,7 @@ void mb_battle_champion_check(void)
     mb_result_draw_table(0, RESULT_VIEW_NEW_TOTAL);
     mb_battle_anim_wall();
 
+    /* the total stays for 60 steps, then the most wins are looked up */
     if (timer < 60)
     {
         timer++;
@@ -520,12 +531,14 @@ void mb_battle_champion_check(void)
         gMb.game->timer = 0;
         most = 0;
 
+        /* the highest number of wins of all players */
         for (i = 0; i <= gMb.game->playerMax; i++)
         {
             if (most < gMb.game->wins[i])
                 most = gMb.game->wins[i];
         }
 
+        /* below the win limit the next round comes, otherwise the champion */
         if (most < BATTLE_WINS_MAX)
             gMb.phase++;
         else
@@ -590,9 +603,12 @@ void mb_battle_try_again(void)
     mb_draw_total_title(100, 8);
     mb_result_draw_table(0, RESULT_VIEW_CHAMPION);
     mb_battle_anim_wall();
+
+    /* the try again text blinks */
     if (gMb.frameCounter & 8)
         mb_result_draw_try_again(84);
 
+    /* the champion cheers for 240 steps, then A or Start starts the next battle */
     if (timer < 240)
     {
         timer++;
@@ -604,6 +620,7 @@ void mb_battle_try_again(void)
     for (i = 0; i <= gMb.game->playerMax; i++)
         keys |= gMb.playerKeys[i][KEYS_PRESSED];
 
+    /* A or Start: the result and the stage title are freed and the screen darkens */
     if (keys & (A_BUTTON | START_BUTTON))
     {
         m4a_song_start(SONG_CONFIRM);

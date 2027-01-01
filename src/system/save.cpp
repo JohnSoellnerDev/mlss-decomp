@@ -409,6 +409,7 @@ void save_slot_update(u32 mode)
 
     if (mode != SAVE_SLOT_ERASE)
     {
+        /* the current game is stored first: its play time and party */
         if (mode == SAVE_SLOT_STORE)
         {
             save_slot_store();
@@ -416,6 +417,7 @@ void save_slot_update(u32 mode)
             CpuCopy16(gParty, &save->slots[gSaveSlotCtl.bits.slot].data.party, sizeof(Party));
         }
 
+        /* the slot is marked as used, with its number and a checksum */
         save->slotsUsed |= 1 << gSaveSlotCtl.bits.slot;
         save->slots[gSaveSlotCtl.bits.slot].index = gSaveSlotCtl.bits.slot;
         save->slots[gSaveSlotCtl.bits.slot].sum =
@@ -423,6 +425,7 @@ void save_slot_update(u32 mode)
         save->slots[gSaveSlotCtl.bits.slot].tag[0] = 'A';
         save->slots[gSaveSlotCtl.bits.slot].tag[1] = 'D';
 
+        /* the tail of the slot is cleared */
         for (s32 i = 0; i < 4; i++)
             save->slots[gSaveSlotCtl.bits.slot].tail[i] = 0;
     }
@@ -1021,6 +1024,7 @@ void eeprom_write_end(void *buf, u16 offset)
     u8 playing = music_stop_players(songIds);
     s32 first = EEPROM_BLOCK_COUNT;
 
+    /* the first block: counted back from the end, one more when the offset is not a whole block */
     if ((offset & 7) != 0)
         first -= (offset >> 3) + 1;
     else
@@ -1028,6 +1032,7 @@ void eeprom_write_end(void *buf, u16 offset)
 
     EepromBlock *p = buf;
 
+    /* the blocks are written first */
     for (blk = first; blk < gEepromType->blocks; blk++)
     {
         eeprom_write_block_wait(blk, p->data);
@@ -1042,6 +1047,7 @@ void eeprom_write_end(void *buf, u16 offset)
         p++;
     }
 
+    /* the sound driver starts again, and the songs that were playing go on */
     sound_driver_init();
     music_resume_players(playing, songIds, FULL_VOLUME);
     REG_IE = savedIe;
@@ -1067,6 +1073,7 @@ u16 eeprom_clear_block(u32 unused0, u32 unused1, u16 block)
         gEepromClearPlayers = music_stop_players(gEepromClearSongs);
     }
 
+    /* eight zero bytes for the block */
     u16 *fill = zeros;
     u16 *start = fill;
     nextBlock = block + 1;
@@ -1078,6 +1085,7 @@ u16 eeprom_clear_block(u32 unused0, u32 unused1, u16 block)
     eeprom_write_block_wait(block, fill);
     eeprom_verify(block, zeros);
 
+    /* after the last block the songs that were playing start again */
     if (nextBlock == EEPROM_BLOCK_COUNT)
     {
         gSys.cpuCopy = 0;
@@ -1103,6 +1111,7 @@ bool eeprom_read_all(void *buf)
     REG_IME = 0;
     REG_IE = 0;
 
+    /* the read is tried again, up to SAVE_TRIES times, until it has no error */
     for (attempt = 0; attempt < SAVE_TRIES; attempt++)
     {
         u16 err = 0;
@@ -1117,6 +1126,7 @@ bool eeprom_read_all(void *buf)
             cursor++;
         }
 
+        /* a read without errors ends the tries */
         if (err == 0)
             break;
     }

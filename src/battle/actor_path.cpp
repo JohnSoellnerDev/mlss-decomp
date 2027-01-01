@@ -56,6 +56,7 @@ bool path_step(Actor *obj)
     obj->timer = obj->progress;
     obj->progress = progress;
 
+    /* still on the way: the position is a mix of the two ends */
     if (progress < PATH_END && obj->motionStart != 0)
     {
         s32 height;
@@ -63,6 +64,7 @@ bool path_step(Actor *obj)
         obj->pos.x = ((obj->targetX >> 16) * progress + (s16)obj->targetX * (PATH_END - progress)) / 64;
         obj->pos.y = ((obj->targetY >> 16) * progress + (s16)obj->targetY * (PATH_END - progress)) / 64;
 
+        /* the height is a straight line, or the jump's curve when ground is set */
         if (obj->ground == 0)
         {
             height = ((obj->targetZ >> 16) * progress + (s16)obj->targetZ * (PATH_END - progress)) / 64;
@@ -76,6 +78,7 @@ bool path_step(Actor *obj)
         return true;
     }
 
+    /* at the end the actor is put on the target, and it has arrived */
     obj->pos.x = (obj->targetX >> 16) * ONE_PIXEL;
     obj->pos.y = (obj->targetY >> 16) * ONE_PIXEL;
     obj->pos.z = (obj->targetZ >> 16) * ONE_PIXEL;
@@ -309,9 +312,9 @@ void hero_jump(Actor *obj)
     obj->state = hero_jump_wait_landing;
 }
 
+/* A hero whose move along a path is done stands, and the state it had before comes back. */
 static void hero_jump_landed(Actor *obj)
 {
-    /* A hero whose move along a path is done stands, and the state it had before comes back. */
     if (obj->arrived)
     {
         HERO_STAND_STILL(obj);

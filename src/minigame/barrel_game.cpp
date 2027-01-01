@@ -184,11 +184,13 @@ BarrelBoard::BarrelBoard(MiniObjList *list)
     bink->set_pos(13 * ONE_CELL, 0, 76 * ONE_PIXEL);
     bink->depth = 256;
 
+    /* a second Bink, the cheering one, has a sprite of its own */
     cheeringBink = new (0, "K_SC", 0) MiniObj(BARREL_OBJ_CHEERING_BINK);
     list->append(cheeringBink);
     cheeringBink->create_sprite(4, SPRITE_BARREL_GAME, 0, BARREL_ANIM_BINK_CHEER, 3);
     cheeringBink->set_pos(250 * ONE_PIXEL, 0, 9 * ONE_CELL);
 
+    /* the board is empty: no piece in any cell */
     for (i = 0; i < BARREL_BOARD_SIZE; i++)
     {
         s32 j;
@@ -202,6 +204,7 @@ BarrelBoard::BarrelBoard(MiniObjList *list)
     for (i = 0; i < BARREL_BOARD_SIZE; i++)
         timers[BARREL_COLUMNS][i] = 0;
 
+    /* the board stays locked until a game deals the pieces */
     flags = BARREL_BOARD_LOCKED;
     bestScore = 0;
     score = 0;
@@ -912,6 +915,7 @@ void BarrelBoard::slide_left(s32 row)
 
     moved = 0;
 
+    /* from the left: each piece moves into a free cell on its left */
     for (col = 1; col < BARREL_BOARD_SIZE; col++)
     {
         if (pieces[row][col - 1] == NULL && pieces[row][col] != NULL)
@@ -925,6 +929,7 @@ void BarrelBoard::slide_left(s32 row)
         }
     }
 
+    /* when something moved, the sliding sound plays and the row is marked as moving */
     if (moved != 0)
     {
         start_sound();
@@ -933,6 +938,7 @@ void BarrelBoard::slide_left(s32 row)
     }
     else
     {
+        /* nothing moved: the sound stops and the row is free again */
         stop_sound();
         timers[BARREL_ROWS][row] = 0;
         flags &= ~BARREL_BOARD_MOVING;
@@ -947,6 +953,7 @@ void BarrelBoard::slide_right(s32 row)
 
     moved = 0;
 
+    /* from the right: each piece moves into a free cell on its right */
     for (col = BARREL_BOARD_SIZE - 2; col >= 0; col--)
     {
         if (pieces[row][col + 1] == NULL && pieces[row][col] != NULL)
@@ -960,6 +967,7 @@ void BarrelBoard::slide_right(s32 row)
         }
     }
 
+    /* when something moved, the sliding sound plays and the row is marked as moving */
     if (moved != 0)
     {
         start_sound();
@@ -968,6 +976,7 @@ void BarrelBoard::slide_right(s32 row)
     }
     else
     {
+        /* nothing moved: the sound stops and the row is free again */
         stop_sound();
         timers[BARREL_ROWS][row] = 0;
         flags &= ~BARREL_BOARD_MOVING;
@@ -982,6 +991,7 @@ void BarrelBoard::slide_up(s32 col)
 
     moved = 0;
 
+    /* from the top: each piece moves up into a free cell above it */
     for (row = 1; row < BARREL_BOARD_SIZE; row++)
     {
         if (pieces[row - 1][col] == NULL && pieces[row][col] != NULL)
@@ -995,6 +1005,7 @@ void BarrelBoard::slide_up(s32 col)
         }
     }
 
+    /* when something moved, the sliding sound plays and the column is marked as moving */
     if (moved != 0)
     {
         start_sound();
@@ -1003,6 +1014,7 @@ void BarrelBoard::slide_up(s32 col)
     }
     else
     {
+        /* nothing moved: the sound stops and the column is free again */
         stop_sound();
         timers[BARREL_COLUMNS][col] = 0;
         flags &= ~BARREL_BOARD_MOVING;
@@ -1017,6 +1029,7 @@ void BarrelBoard::slide_down(s32 col)
 
     moved = 0;
 
+    /* from the bottom: each piece moves down into a free cell below it */
     for (row = BARREL_BOARD_SIZE - 2; row >= 0; row--)
     {
         if (pieces[row + 1][col] == NULL && pieces[row][col] != NULL)
@@ -1030,6 +1043,7 @@ void BarrelBoard::slide_down(s32 col)
         }
     }
 
+    /* when something moved, the sliding sound plays and the column is marked as moving */
     if (moved != 0)
     {
         start_sound();
@@ -1038,6 +1052,7 @@ void BarrelBoard::slide_down(s32 col)
     }
     else
     {
+        /* nothing moved: the sound stops and the column is free again */
         stop_sound();
         timers[BARREL_COLUMNS][col] = 0;
         flags &= ~BARREL_BOARD_MOVING;

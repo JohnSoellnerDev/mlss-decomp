@@ -196,6 +196,7 @@ void MenuMap::load_palettes()
     const void *set;
     const u32 *offsets;
 
+    /* the Game Boy Player has its own palette table */
     if (gSys.gbPlayer == 1)
     {
         set = gMapPalettesGbp;
@@ -213,6 +214,7 @@ void MenuMap::load_palettes()
     {
         u8 used = 0;
 
+        /* colour 0 is transparent: only colours 1 to 15 decide if a palette is used */
         for (u16 color = 1; color < 16; color++)
         {
             if (palettes[pal * 32 + color * 2] || palettes[pal * 32 + color * 2 + 1])
@@ -225,6 +227,7 @@ void MenuMap::load_palettes()
         }
     }
 
+    /* the background palettes are sent, but not the text's */
     gSys.bgPalDirty = BG_PALETTES_BUT_TEXT;
 }
 
@@ -528,6 +531,7 @@ void MenuMap::start_tile_anim(u16 entryId)
 {
     u8 slot = 0;
 
+    /* the first animation slot that is free */
     while (anim[slot].state != 0 && slot < 16)
         slot++;
 
@@ -540,12 +544,14 @@ void MenuMap::start_tile_anim(u16 entryId)
         {
             u8 flags = list[slot].flags;
 
+            /* only an animation marked as on demand starts */
             if (flags & MAP_ANIM_ENTRY_ON_DEMAND)
             {
                 anim[slot].state = list[entryId].mode + MAP_ANIM_NEXT_FRAME;
                 anim[slot].vramTile = list[entryId].vramTile;
                 anim[slot].tileCount = list[entryId].tileCount;
 
+                /* the frames of the entry are copied up to the one marked as the last */
                 const MapAnimFrame *frames = list[entryId].frames;
                 u8 count = 0;
                 do

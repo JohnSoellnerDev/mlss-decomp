@@ -73,6 +73,7 @@ void mb_field_anim_step(void)
 {
     u8 style = gMb.game->fieldStyle;
 
+    /* the pipe style has no moving parts */
     if (style != FIELD_STYLE_PIPES)
     {
         u8 picture;
@@ -85,6 +86,7 @@ void mb_field_anim_step(void)
         timer++;
         if (timer >= gFieldAnimDurations[style][step])
         {
+            /* the step is over: the next picture is copied into VRAM, and the steps start again at the end */
             timer = 0;
             step++;
             if (step >= gFieldAnimCounts[style])
@@ -98,6 +100,7 @@ void mb_field_anim_step(void)
         gMb.game->fieldAnimTimer = timer;
         gMb.game->fieldAnimStep = step;
 
+        /* the lava glows: every eighth frame the next of four glow pictures */
         if (style == FIELD_STYLE_LAVA && !(gMb.frameCounter & 7))
         {
             picture = (gMb.frameCounter & 0x18) >> 3;

@@ -33,6 +33,7 @@ void BattleBackground::load_rect_anims()
     const MapTileAnimDef *list = gBattleBgRectAnims[listIndex];
     u16 i;
 
+    /* the four animation slots are cleared first */
     for (i = 0; i < 4; i++)
     {
         tileAnims[i].active = 0;
@@ -46,6 +47,7 @@ void BattleBackground::load_rect_anims()
         i = 0;
         do
         {
+            /* each entry of the list is set up; an entry with the end flag is the last */
             tileAnims[i].active = 0x80;
             tileAnims[i].type = list[i].flags & 0x7F;
             tileAnims[i].frame = 0;
@@ -59,6 +61,7 @@ void BattleBackground::load_rect_anims()
                 tileAnims[i].rects1[frame] = frames[frame].rect1;
             } while (!(frames[frame++].duration & 0x80));
 
+            /* the frame count is kept, and the timer starts with the first frame's length */
             tileAnims[i].frameCount = frame;
             tileAnims[i].timer = tileAnims[i].durations[0];
         } while (!(list[i++].flags & 0x80));

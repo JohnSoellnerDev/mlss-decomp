@@ -140,6 +140,8 @@ void mb_koopa_land(struct MbActor *actor)
 
     x = (x >> 8) + 8 - ((onBack ^ actor->hFlip) * 7 - 3);
     cell = gMb.game->tileKindAt(x, y >> 8);
+
+    /* air or background: no floor, it keeps falling */
     if ((cell >= CELL_BACKGROUND && cell <= CELL_BACKGROUND_LAST) || cell == CELL_AIR)
     {
         actor->inAir = true;
@@ -158,6 +160,7 @@ void mb_koopa_land(struct MbActor *actor)
         return;
     }
 
+    /* some cells of a POW block do not hold the koopa; it keeps falling */
     if (cell >= CELL_POW && cell <= CELL_POW_HIT_TWICE + 3 &&
         ((cell >= CELL_POW + 2 && cell <= CELL_POW + 3) || cell == CELL_POW_HIT_ONCE + 2 ||
          cell == CELL_POW_HIT_ONCE + 3 || cell == CELL_POW_HIT_TWICE + 2 || cell == CELL_POW_HIT_TWICE + 3))
@@ -166,6 +169,7 @@ void mb_koopa_land(struct MbActor *actor)
         return;
     }
 
+    /* a solid cell: it is lifted out of it, and stands */
     mb_actor_lift_out(actor, x, y, cell);
     actor->inAir = false;
     actor->vy = 0;

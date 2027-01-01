@@ -1731,6 +1731,7 @@ static void swing_adv_hover(Actor *self)
     s32 easedX = (mario->pos.x * 230 + mario->targetX * 26) / 256;
     s32 easedY = (mario->pos.y * 230 + mario->targetY * 26) / 256;
 
+    /* Mario drifts toward the spot above the target and rises a pixel each frame */
     mario->pos.x += (easedX - mario->baseX + mario->dx) / 2;
     mario->pos.y += (easedY - mario->baseY + mario->dy) / 2;
     mario->pos.z += ONE_PIXEL;
@@ -1742,6 +1743,8 @@ static void swing_adv_hover(Actor *self)
     mario->dy = mario->pos.y - mario->baseY;
 
     s32 dist = gSqrt(mario->dx * mario->dx + mario->dy * mario->dy);
+
+    /* near the end of the drift, the swing turn effect shows once */
     if (dist < 0x10 && mario->pos.swingTurnDue)
     {
         mario->pos.swingTurnDue = false;
@@ -1749,6 +1752,7 @@ static void swing_adv_hover(Actor *self)
                         mario->pos.z / ONE_PIXEL - 14, mario);
     }
 
+    /* almost there: both spin in the air, and Mario is aimed to drop onto the target */
     if (dist < 9)
     {
         play_sound(SE_HEAVE, -1);

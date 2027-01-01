@@ -145,6 +145,7 @@ u8 test_flag(u32 *localFlags, u32 *threadFlags, u16 flag)
 {
     if (flag <= FLAG_LAST)
     {
+        /* a flag is one bit: the word is flag / 32, the bit is flag & 31 */
         u32 bit = flag & 0x1F;
 
         flag = (gGameVars->flags[flag >> 5] >> bit) & 1;
@@ -157,6 +158,7 @@ u8 test_flag(u32 *localFlags, u32 *threadFlags, u16 flag)
     }
     else if (flag <= THREAD_FLAG_LAST)
     {
+        /* with no thread flags given, the room's flags are used */
         if (threadFlags != NULL)
         {
             flag -= THREAD_FLAG_FIRST;
@@ -183,6 +185,7 @@ void set_flag(u32 *localFlags, u32 *threadFlags, u16 flag, u8 value)
 {
     u32 *word;
 
+    /* the word that holds the flag depends on its range: game, room or thread */
     if (flag <= FLAG_LAST)
     {
         word = &gGameVars->flags[flag >> 5];
@@ -194,6 +197,7 @@ void set_flag(u32 *localFlags, u32 *threadFlags, u16 flag, u8 value)
     }
     else
     {
+        /* a flag beyond all ranges is not set */
         if (flag > THREAD_FLAG_LAST)
             return;
 

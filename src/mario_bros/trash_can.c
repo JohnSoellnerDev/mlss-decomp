@@ -72,6 +72,7 @@ void mb_trash_can_fall(struct MbActor *actor)
     s16 x = (actor->x >> 8) + actor->boxX;
     s32 y = actor->y;
 
+    /* the can falls, speeding up with gravity each frame */
     y += actor->vy;
     actor->vy += CAN_GRAVITY;
     actor->y = y;
@@ -86,6 +87,7 @@ void mb_trash_can_fall(struct MbActor *actor)
         cell = gMb.game->tileKindAt(x, y >> 8);
         if (cell != CELL_AIR)
         {
+            /* a bump tile under it: the can bounces up, with a sound */
             if (cell >= CELL_BUMP_LEFT && cell <= CELL_BUMP_RIGHT + 1)
             {
                 actor->inAir = true;
@@ -97,6 +99,7 @@ void mb_trash_can_fall(struct MbActor *actor)
                 tileKindAt = gMb.game->tileKindAt;
                 floor = cell;
 
+                /* the can is moved up until it is out of the floor tile */
                 do
                 {
                     actor->y -= 16;
@@ -104,6 +107,7 @@ void mb_trash_can_fall(struct MbActor *actor)
                     cell = tileKindAt(x, y >> 8);
                 } while (cell == floor);
 
+                /* if it was in the air, it lands with a sound */
                 if (actor->inAir)
                     m4a_song_start(SONG_CAN);
 
@@ -345,6 +349,7 @@ void mb_can_give_item(struct MbActor *actor, struct MbPlayer *player)
 {
     u8 size = player->size - 1;
 
+    /* only a player with empty hands gets something */
     if (player->holds == HOLDS_NOTHING)
     {
         struct MbPlayer *other;
@@ -354,6 +359,8 @@ void mb_can_give_item(struct MbActor *actor, struct MbPlayer *player)
         u8 item;
 
         other = gMb.players[(id ^ 1) & 1];
+
+        /* the rank: 0 when the other is out or he has more coins, 1 when even, 2 when fewer */
         if (other->size == SIZE_OUT)
             rank = 0;
         else if (player->coins > other->coins)
@@ -367,6 +374,7 @@ void mb_can_give_item(struct MbActor *actor, struct MbPlayer *player)
         if (luck > 9)
             luck = 0;
 
+        /* the item from the table; a number out of range gives the fish bone */
         item = gTrashCanItems[size][rank][luck];
         if (item < CAN_COIN_EGG || item > CAN_FISH_BONE)
             item = CAN_FISH_BONE;

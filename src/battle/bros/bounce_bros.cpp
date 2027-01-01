@@ -1679,6 +1679,7 @@ static void bounce_adv_mario_aim(Actor *self)
     Actor *target = self->target;
     u32 candidates = 0;
 
+    /* candidates: enemies that can be targeted, other than the current target */
     for (s32 index = 0; index < 6; index++)
     {
         ActorPart *enemy = gWorld->slots[index];
@@ -1686,6 +1687,8 @@ static void bounce_adv_mario_aim(Actor *self)
         if (enemy->body.side == SIDE_ENEMY && !enemy->untargetable && enemy != self->target->part)
         {
             candidates++;
+
+            /* every candidate has the same chance to be picked */
             if (rand_below(candidates, mt19937_next()) == 0)
                 target = &enemy->body;
         }
@@ -1695,6 +1698,7 @@ static void bounce_adv_mario_aim(Actor *self)
     play_sound(SE_BRO_JUMP, -1);
     HERO_PLAY(mario, HERO_FLIP, SPRITE_MARIO, ANIM_LOOP);
 
+    /* Mario jumps over the target, if he is in play */
     if (IN_PLAY(mario))
     {
         path_set_end(mario, target->aim_x(), target->aim_y(), target->aim_z(), -1);

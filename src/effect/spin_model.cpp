@@ -66,6 +66,7 @@ SpinModel *spin_model_build(SpinModel *model, ModelFace *tris, s32 count, u32 pa
         model_add_vertex(vertList, tris[i].v[2], &vertCount);
     }
 
+    /* space is made for the distinct corners and for the faces */
     model->vertices = heap_alloc_block(1, vertCount << 4, "OBJ3");
     model->faces = heap_alloc_block(1, count << 4, "OBJ3");
     model->faceCount = count;
@@ -73,6 +74,7 @@ SpinModel *spin_model_build(SpinModel *model, ModelFace *tris, s32 count, u32 pa
     model->palette = palette;
     model->affine = affine;
 
+    /* the model starts unturned, at scale 1, in the middle of the screen */
     model->angleX = 0;
     model->angleY = 0;
     model->angleZ = 0;
@@ -85,6 +87,7 @@ SpinModel *spin_model_build(SpinModel *model, ModelFace *tris, s32 count, u32 pa
     for (j = 0; j < vertCount; j++)
         model->vertices[j].src = vertList[j];
 
+    /* each face points at its three vertices and keeps its tile */
     for (j = 0; j < count; j++)
     {
         model->faces[j].v[0] = &model->vertices[model_find_vertex(vertList, tris[j].v[0])].pos;

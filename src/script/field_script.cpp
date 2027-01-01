@@ -1984,6 +1984,7 @@ s8 ScriptTask::cmd_branch_if_entry(ScriptThread *thread, s32 *args)
         passed = (args[0] & 1) == obj->visible;
         break;
 
+    /* busy: its own script is running */
     case IS_ENTRY_BUSY:
         passed = (objThread->flags & SCRIPT_RUNNING) ? args[0] & 1 : !(args[0] & 1);
         break;
@@ -1997,6 +1998,7 @@ s8 ScriptTask::cmd_branch_if_entry(ScriptThread *thread, s32 *args)
             (obj->tileSides & OBJ_SIDES_X) || (obj->tileSides & OBJ_SIDES_Y) ? args[0] & 1 : !(args[0] & 1);
         break;
 
+    /* touching a bro: the front or the back one is in contact with the object */
     case IS_ENTRY_AT_BRO:
         passed = (ROOM->front->contactIndex == obj->index || ROOM->back->contactIndex == obj->index)
                      ? args[0] & 1
@@ -2008,6 +2010,7 @@ s8 ScriptTask::cmd_branch_if_entry(ScriptThread *thread, s32 *args)
         break;
     }
 
+    /* the jump happens when the answer is the expected one */
     if (passed)
         thread->pc = args[1];
 
@@ -2162,6 +2165,7 @@ s8 ScriptTask::cmd_turn_object(FieldObj *obj, ScriptThread *thread, s32 *args)
     u8 dir;
     FieldObj *target;
 
+    /* a walk that the script waits for is ended first */
     if ((thread->flags & SCRIPT_WAIT_MOVE) != 0)
     {
         obj->end_move();
@@ -2185,6 +2189,7 @@ s8 ScriptTask::cmd_turn_object(FieldObj *obj, ScriptThread *thread, s32 *args)
         break;
 
     case TURN_TO_OBJECT:
+        /* -1: the object turns to the leader */
         if (*args == -1)
             *args = ROOM->leader;
 
@@ -2192,6 +2197,7 @@ s8 ScriptTask::cmd_turn_object(FieldObj *obj, ScriptThread *thread, s32 *args)
         dir = direction_octant(obj->posX, obj->posY, target->posX, target->posY);
         break;
 
+    /* anywhere: a random one of the eight directions */
     case TURN_ANYWHERE:
         dir = rand_below(8, mt19937_next());
         break;
@@ -2304,6 +2310,7 @@ s8 ScriptTask::cmd_set_orbit_sectors(Enemy *obj, ScriptThread *thread, s32 *args
  * does on its own. */
 s8 ScriptTask::cmd_set_behaviour_value(FieldObj *obj, void *unused2, s32 *args)
 {
+    /* the body of the enemy is used instead of the object */
     if (*args++ != 0)
         obj = ((Enemy *)obj)->body;
 
@@ -3040,12 +3047,14 @@ s8 ScriptTask::cmd_branch_if_bros(ScriptThread *thread, s32 *args)
  * the enemies of all areas. */
 s8 ScriptTask::cmd_set_enemy_defeated(void *unused1, s32 *args)
 {
+    /* one area and one enemy: the flag belongs to its object definition */
     if (args[0] != ALL_AREAS)
     {
         AreaEntry *area = &gAreaEntryTable[*args++];
         u8 *header = *(gRoomObjLists + area->objList);
         const ObjDef *def = (const ObjDef *)(header - ((header[7] << 8) | header[6])) + *args++;
 
+        /* only enemy objects have this flag */
         if (((def->flags[2] >> 3) & 7) == FIELD_OBJ_ENEMY)
         {
             set_flag(NULL, NULL,
@@ -3058,6 +3067,7 @@ s8 ScriptTask::cmd_set_enemy_defeated(void *unused1, s32 *args)
     }
     else
     {
+        /* all areas: every enemy flag is set or cleared at once */
         GameVars *vars = gGameVars;
         u32 *flagWord = &vars->flags[0x960 / 32];
 
@@ -3300,9 +3310,11 @@ void SideScript::run()
         return;
     }
 
+    /* a timer or a pause holds the side thread for this frame */
     if ((thread->flags & (SCRIPT_WAIT_TIMER | SCRIPT_PAUSED)) != 0)
         return;
 
+    /* the commands run until one of them waits */
     ScriptTask *owner = this;
     u8 idle = !(thread->flags & SCRIPT_RUNNING);
     if (idle)
@@ -3884,6 +3896,7 @@ s8 ScriptTask::cmd_move_object(FieldObj *obj, ScriptThread *thread, s32 *args)
 {
     u32 result;
 
+    /* in tiles: the three numbers are multiplied by 16 */
     if (args[0] != 0)
     {
         args[2] <<= 4;
@@ -3891,6 +3904,7 @@ s8 ScriptTask::cmd_move_object(FieldObj *obj, ScriptThread *thread, s32 *args)
         args[4] <<= 4;
     }
 
+    /* mode 1: args[5] is a speed; with bit 6 set it is a small number, otherwise it is scaled */
     if (((args[1] >> 1) & 3) == 1)
     {
         s32 value = args[5];
@@ -3900,6 +3914,7 @@ s8 ScriptTask::cmd_move_object(FieldObj *obj, ScriptThread *thread, s32 *args)
             obj->set_move_speed(args[5]);
     }
 
+    /* the move starts; when nothing moves, the command is done at once */
     bool moves =
         obj->start_straight_move((args[1] >> 1) & 3, args[1] & 1, args[2], args[3], args[4], args[5]);
     if (!moves)
@@ -4452,10 +4467,12 @@ s8 ScriptTask::cmd_fade_screen(void *unused, s32 *args)
         colour = FADE_WHITE;
         break;
 
+    /* a circle that closes: mode 1, then the same start as an opening circle */
     case SCREEN_CIRCLE_CLOSES:
         mode = 1;
 
     case SCREEN_CIRCLE_OPENS:
+        /* the circle is centred on the front bro */
         ROOM->entry_screen_pos(ROOM->front->index, &x, &y);
         ROOM->start_circle_wipe(FADE_CIRCLE_OPEN + mode, *args, x, y - 16);
         return 1;
@@ -4465,6 +4482,7 @@ s8 ScriptTask::cmd_fade_screen(void *unused, s32 *args)
         break;
     }
 
+    /* the fade is started on all palettes */
     ROOM->start_fade(mode, *args, colour, ALL_PALETTES, ALL_PALETTES);
     return 1;
 }
@@ -4651,6 +4669,7 @@ s8 ScriptTask::cmd_control_pair(void *unused, s32 *args)
 
     switch (mode)
     {
+    /* the surfing poses: get ready, start, end and stop */
     case PAIR_READY_SURF:
         ROOM->bros_ready_surf();
         break;
@@ -4660,6 +4679,8 @@ s8 ScriptTask::cmd_control_pair(void *unused, s32 *args)
     case PAIR_END_SURF:
         ROOM->bros_end_surf();
         break;
+
+    /* surfing into a whirlpool */
     case PAIR_SURF_INTO_WHIRLPOOL:
         ROOM->bros_surf_into_whirlpool(1);
         break;
@@ -4672,6 +4693,8 @@ s8 ScriptTask::cmd_control_pair(void *unused, s32 *args)
     case PAIR_STOP_SURF:
         ROOM->bros_stop_surf();
         break;
+
+    /* the other numbers are pair moves */
     default:
         ROOM->bros_set_pair_move(mode, 0);
         break;
@@ -5031,6 +5054,7 @@ void FieldScript::start_object_event(u8 index, u32 pc, u8 dir, u8 contact, u8 tu
     FieldScriptState *state = gFieldScript;
     s32 held = 0;
 
+    /* the first event thread is busy: the second one takes the event, if events may overlap */
     if (state->threads[FIELD_THREAD_EVENT_1].flags & SCRIPT_RUNNING)
     {
         if (state->threads[FIELD_THREAD_EVENT_2].flags & SCRIPT_RUNNING)
@@ -5041,10 +5065,12 @@ void FieldScript::start_object_event(u8 index, u32 pc, u8 dir, u8 contact, u8 tu
         held = 1;
     }
 
+    /* the object is held for this event, and its heading is kept */
     state->heldMask |= 1 << held;
     state->heldObj[held] = index;
     gFieldScript->heldHeading[held] = obj->heading;
 
+    /* the object's own script is suspended, and it stops moving */
     obj->ai.thread.flags = SCRIPT_SUSPENDED | obj->ai.thread.flags;
     obj->speedY = 0;
     obj->speedX = 0;
@@ -5056,6 +5082,7 @@ void FieldScript::start_object_event(u8 index, u32 pc, u8 dir, u8 contact, u8 tu
     }
     else
     {
+        /* the object turns towards the bro when its bit is set */
         if (obj->turnsToBro & turns)
             obj->set_dir(dir);
 

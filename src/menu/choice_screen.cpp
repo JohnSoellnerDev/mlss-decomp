@@ -12,12 +12,14 @@
  * answer or SELECT closes it. */
 void ChoiceScreen::run()
 {
+    /* the screen gets brighter by 16 each frame until it is normal */
     if (darkness != 0)
     {
         darkness -= 16;
         REG_BUF_BLDY = darkness / 256;
     }
 
+    /* the choice wraps around at both ends */
     if (gSys.keys[0].pressed & DPAD_UP)
     {
         if (--choice < 0)
@@ -31,6 +33,7 @@ void ChoiceScreen::run()
 
     if ((gSys.keys[0].pressed & A_BUTTON) != 0)
     {
+        /* the second answer closes the question with A, the first does nothing */
         switch (choice)
         {
         case 0:

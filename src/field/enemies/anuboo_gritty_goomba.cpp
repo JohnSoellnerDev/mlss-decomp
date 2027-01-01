@@ -100,6 +100,7 @@ static void gritty_goomba_hop(Room *room, Enemy *enemy, EnemySteps *steps)
     FieldObjAi *ai = &enemy->ai;
     const GrittyGoombaParams *params = ai->tables[AI_PARAMS];
 
+    /* on the ground: a hop while hops are left, then the leap */
     if (ai->bit4)
     {
         if (ai->timer != 0)
@@ -108,6 +109,7 @@ static void gritty_goomba_hop(Room *room, Enemy *enemy, EnemySteps *steps)
             u32 index = room->find_able_bro(&facing) ? facing : room->playerSteers;
             FieldObj *bro = *(room->entries + index);
 
+            /* it turns to face the bro, to one of the four sides */
             facing = DIV(
                 ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
                     ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
@@ -116,6 +118,7 @@ static void gritty_goomba_hop(Room *room, Enemy *enemy, EnemySteps *steps)
             if (DIV(enemy->dir, 2) != facing)
                 enemy->set_dir_anim(facing, 0);
 
+            /* the hop's height and speed are picked at random from the table */
             u8 height = *(params->hopHeight + rand_below(4, mt19937_next()));
             enemy_start_leap_z(enemy, height * ONE_PIXEL, *(params->hopSpeed + rand_below(4, mt19937_next())),
                                0, 0);
@@ -258,6 +261,7 @@ static void anuboo_look(Room *room, Enemy *enemy, EnemySteps *steps)
         ai->waitTimer = 30;
     }
 
+    /* a bro in its sight: the anuboo turns to face him and vanishes next */
     if (enemy_box_hits_bros(room, enemy, BOX_IN_PARAMS | BOX_U8, ANUBOO_SIGHT, BOX_HIT_EITHER))
     {
         FieldObj *bro = room->target_bro();
@@ -270,6 +274,7 @@ static void anuboo_look(Room *room, Enemy *enemy, EnemySteps *steps)
         if (DIV(enemy->dir, 2) != facing)
             enemy->set_dir_anim(facing, 0);
 
+        /* the vanish starts on the next frame */
         ai->bit2 = 1;
     }
 }

@@ -661,9 +661,9 @@ static void rookie_throw_call_popple(Actor *obj)
     obj->state = rookie_throw_approach;
 }
 
+/* Once Popple has finished what he does, both go on; the Rookie walks to Popple. */
 static void rookie_throw_approach(Actor *obj)
 {
-    /* Once Popple has finished what he does, both go on; the Rookie walks to Popple. */
     Actor *popple = &gWorld->slots[0]->body;
 
     if (popple->sprite->animDone)
@@ -730,9 +730,9 @@ static void rookie_slam_call_popple(Actor *obj)
     obj->state = rookie_slam_approach;
 }
 
+/* Once Popple has finished what he does, both go on; the Rookie walks to Popple. */
 static void rookie_slam_approach(Actor *obj)
 {
-    /* Once Popple has finished what he does, both go on; the Rookie walks to Popple. */
     Actor *popple = &gWorld->slots[0]->body;
 
     if (popple->sprite->animDone)

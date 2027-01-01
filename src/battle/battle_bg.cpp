@@ -260,12 +260,14 @@ void BattleBackground::load_layouts()
 
     for (layer = 0; layer <= 1; layer++)
     {
+        /* the layout of this layer, from the set of the background */
         u16 layout = gBattleBgLayoutSets[set][layer];
 
         if (layout != NO_LAYOUT)
         {
             const u8 *grid = layouts + gBattleBgLayouts[layout];
 
+            /* the 16 rows of 32 metatiles go into the layer's half of the tilemap */
             for (row = 0; row < 16; row++)
             {
                 for (col = 0; col < 32; col++)

@@ -72,6 +72,7 @@ void mb_freezie_land(struct MbActor *actor)
     s32 y = actor->y;
     u8 cell;
 
+    /* the floor is looked at 15 pixels lower, at the middle of the freezie */
     y += 15 << 8;
 
     x = (x >> 8) + 8;
@@ -88,12 +89,14 @@ void mb_freezie_land(struct MbActor *actor)
         return;
     }
 
+    /* a bump block: the freezie is bumped instead of landing */
     if (cell >= CELL_BUMP_LEFT && cell <= CELL_BUMP_RIGHT + 1)
     {
         mb_freezie_on_bump(actor);
         return;
     }
 
+    /* in a solid cell it is lifted out; the free part above a POW block makes it fall */
     if (mb_actor_lift_out(actor, x, y, cell) == 1)
     {
         actor->inAir = true;
@@ -138,6 +141,7 @@ void mb_freezie_setup(struct MbActor *actor)
 {
     struct MbField *field = &gMb.scene->field;
 
+    /* in a classic stage with no coins left, it is removed at once */
     if (gMbGameKind == GAME_CLASSIC && gMb.game->targetsLeft == 0)
     {
         mb_actor_remove(actor);
@@ -147,6 +151,7 @@ void mb_freezie_setup(struct MbActor *actor)
     if ((field->frozenFloors & ALL_FLOORS_FROZEN) == ALL_FLOORS_FROZEN)
         mb_actor_remove(actor);
 
+    /* it faces the way it goes */
     actor->hFlip = actor->goesRight;
     mb_freezie_set_speed(actor);
     actor->vy = 0;
@@ -336,6 +341,7 @@ void mb_freezie_burst(struct MbActor *actor)
     u8 frame = actor->frame;
     u8 frameTimer = actor->frameTimer;
 
+    /* the pieces fly up first, and gravity slows them down */
     if (vy < 0)
     {
         vy += ENEMY_GRAVITY;
@@ -347,6 +353,7 @@ void mb_freezie_burst(struct MbActor *actor)
         actor->vy = vy;
     }
 
+    /* each picture of the burst lasts its own number of steps */
     frameTimer++;
     if (frameTimer >= gFreezieBurstFrames[frame - 3])
     {
@@ -355,6 +362,7 @@ void mb_freezie_burst(struct MbActor *actor)
         frame++;
         if (frame > 8)
         {
+            /* at the end, with not all floors frozen, it stays gone for a while; else it is removed */
             if ((gMb.scene->field.frozenFloors & ALL_FLOORS_FROZEN) != ALL_FLOORS_FROZEN)
             {
                 actor->untouchable = true;
@@ -665,6 +673,7 @@ void mb_freezie_draw(struct MbActor *actor)
     s32 y = (actor->y >> 8) - gMb.scroll[1].y;
     const struct MbFreeziePart *part;
 
+    /* above or below the screen nothing is drawn */
     if (y < -32 || y > 160)
         return;
 
@@ -673,6 +682,7 @@ void mb_freezie_draw(struct MbActor *actor)
         s32 x;
         struct MbOam *oam;
 
+        /* priority 3 takes its entries from the end of the list */
         if (actor->priority == 3)
             oam = &gMb.oam[gMb.oamTail--];
         else

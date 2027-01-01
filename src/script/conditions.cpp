@@ -24,12 +24,14 @@ u8 cond_obj_in_area_bro_in_view(Room *room, ScriptWatch *watch)
     FieldObj *obj = watch->obj;
     FieldObj *bro;
 
+    /* the object stands in the first box, at any height */
     if (!obj_is_in_area(box->box, obj, ANY_HEIGHT, 0))
         return 0;
 
     box = &watch->boxes[1];
     u8 active;
 
+    /* no fixed bro: the first one that can be used, or the leader if the watch uses the leader */
     if (box->entry < 0)
     {
         if (!watch->useLeader)
@@ -131,6 +133,7 @@ u8 cond_bro_in_area_and_view(Room *room, ScriptWatch *watch)
     FieldObj *obj = watch->obj;
     FieldObj *bro;
 
+    /* no fixed bro: the first one that can be used, or the leader if the watch uses the leader */
     if (box->entry < 0)
     {
         u8 active;
@@ -154,9 +157,11 @@ u8 cond_bro_in_area_and_view(Room *room, ScriptWatch *watch)
         bro = *(room->entries + box->entry);
     }
 
+    /* the bro stands in the first box, at any height */
     if (!obj_is_in_area(box->box, bro, ANY_HEIGHT, 0))
         return 0;
 
+    /* the second box: the object has to see him there */
     box++;
     return obj_sees(box->box, obj, bro, ANY_HEIGHT, ANY_HEIGHT);
 }
@@ -169,6 +174,7 @@ u8 cond_bro_in_area_and_view_z(Room *room, ScriptWatch *watch)
     FieldObj *obj = watch->obj;
     FieldObj *bro;
 
+    /* no fixed bro: the first one that can be used, or the leader if the watch uses the leader */
     if (box->entry < 0)
     {
         u8 active;
@@ -192,9 +198,11 @@ u8 cond_bro_in_area_and_view_z(Room *room, ScriptWatch *watch)
         bro = *(room->entries + box->entry);
     }
 
+    /* the bro stands in the first box, at any height */
     if (!obj_is_in_area(box->box, bro, ANY_HEIGHT, 0))
         return 0;
 
+    /* the second box: the object sees him within the height of that box */
     box++;
     return obj_sees(box->box, obj, bro, box->box[BOX_ABOVE], box->box[BOX_BELOW]);
 }
@@ -366,6 +374,7 @@ u8 cond_bro_near(Room *room, ScriptWatch *watch)
     FieldObj *obj = watch->obj;
     s32 index;
 
+    /* no fixed bro: the first one that can be used, or the leader if the watch uses the leader */
     if (box->entry < 0)
     {
         u8 active;
@@ -389,6 +398,7 @@ u8 cond_bro_near(Room *room, ScriptWatch *watch)
         index = box->entry;
     }
 
+    /* the bro is checked against the reach of the box */
     FieldObj *bro = *(room->entries + index);
     return obj_reaches(box->box, obj, bro, ANY_HEIGHT, ANY_HEIGHT);
 }
@@ -528,6 +538,7 @@ u8 cond_bro_near_z(Room *room, ScriptWatch *watch)
     FieldObj *obj = watch->obj;
     s32 index;
 
+    /* no fixed bro: the first one that can be used, or the leader if the watch uses the leader */
     if (box->entry < 0)
     {
         u8 active;
@@ -551,6 +562,7 @@ u8 cond_bro_near_z(Room *room, ScriptWatch *watch)
         index = box->entry;
     }
 
+    /* the bro is checked against the reach of the box, within the height of the box */
     FieldObj *bro = *(room->entries + index);
     return obj_reaches(box->box, obj, bro, box->box[BOX_ABOVE], box->box[BOX_BELOW]);
 }
@@ -562,6 +574,7 @@ u8 cond_bro_in_view(Room *room, ScriptWatch *watch)
     FieldObj *obj = watch->obj;
     s32 index;
 
+    /* no fixed bro: the first one that can be used, or the leader if the watch uses the leader */
     if (box->entry < 0)
     {
         u8 active;
@@ -585,6 +598,7 @@ u8 cond_bro_in_view(Room *room, ScriptWatch *watch)
         index = box->entry;
     }
 
+    /* the object must see the bro in the box, at any height */
     FieldObj *bro = *(room->entries + index);
     return obj_sees(box->box, obj, bro, ANY_HEIGHT, ANY_HEIGHT);
 }
@@ -596,6 +610,7 @@ u8 cond_bro_in_view_z(Room *room, ScriptWatch *watch)
     FieldObj *obj = watch->obj;
     s32 index;
 
+    /* no fixed bro: the first one that can be used, or the leader if the watch uses the leader */
     if (box->entry < 0)
     {
         u8 active;
@@ -619,6 +634,7 @@ u8 cond_bro_in_view_z(Room *room, ScriptWatch *watch)
         index = box->entry;
     }
 
+    /* the object sees the bro within the height of the box */
     FieldObj *bro = *(room->entries + index);
     return obj_sees(box->box, obj, bro, box->box[BOX_ABOVE], box->box[BOX_BELOW]);
 }

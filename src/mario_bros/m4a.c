@@ -564,12 +564,14 @@ void mplay_open(struct MusicPlayer *player, struct MusicTrack *tracks, u8 trackC
     if (info->ident != SOUND_IDENT)
         return;
 
+    /* the driver is locked while its list changes, and unlocked at the end */
     info->ident++;
     call_clear_64_bytes(player);
     player->tracks = tracks;
     player->trackCount = trackCount;
     player->status = PLAYER_PAUSED;
 
+    /* each track starts without flags */
     while (trackCount != 0)
     {
         tracks->flags = 0;
@@ -577,6 +579,7 @@ void mplay_open(struct MusicPlayer *player, struct MusicTrack *tracks, u8 trackC
         tracks++;
     }
 
+    /* the player is put in front of the players already in the list */
     if (info->mplayMain)
     {
         player->nextMain = info->mplayMain;
@@ -756,12 +759,14 @@ void track_volume_pitch_set(struct MusicPlayer *player, struct MusicTrack *track
 {
     if (track->flags & TRACK_VOLUME_SET)
     {
+        /* the volume: the track's volume times the volume the game sets */
         s32 volume = (u32)(track->volume * track->volumeX) >> 5;
         s32 pan;
 
         if (track->modType == MOD_VOLUME)
             volume = (u32)(volume * (track->modValue + 128)) >> 7;
 
+        /* the side: the song's pan, moved by the game, and a pan modulation */
         pan = 2 * track->pan + track->panX;
         if (track->modType == MOD_PAN)
             pan += track->modValue;
@@ -781,6 +786,7 @@ void track_volume_pitch_set(struct MusicPlayer *player, struct MusicTrack *track
         s32 pitch =
             (track->tune + bend) * 4 + (track->keyShift << 8) + (track->keyShiftX << 8) + track->pitchX;
 
+        /* vibrato adds to the pitch */
         if (track->modType == MOD_VIBRATO)
             pitch += 16 * track->modValue;
         track->midiKey = pitch >> 8;
@@ -797,6 +803,7 @@ u32 midi_key_to_cgb_freq(u8 channel, u8 key, u8 fineAdjust)
 
     if (channel == 4)
     {
+        /* the lowest keys all use the first noise rate */
         if (key <= 20)
         {
             key = 0;
@@ -811,6 +818,7 @@ u32 midi_key_to_cgb_freq(u8 channel, u8 key, u8 fineAdjust)
         return gNoiseTable[key];
     }
 
+    /* below the scale: the lowest tone, without fine adjustment */
     if (key <= 35)
     {
         fineAdjust = 0;
@@ -826,6 +834,7 @@ u32 midi_key_to_cgb_freq(u8 channel, u8 key, u8 fineAdjust)
         }
     }
 
+    /* the frequency of this key and of the next one, from the tables */
     freq = gCgbScaleTable[key];
     freq = gCgbFreqTable[freq & 0xF] >> (freq >> 4);
     nextFreq = gCgbScaleTable[key + 1];
@@ -1232,6 +1241,7 @@ void m4a_mplay_volume_control(struct MusicPlayer *player, u16 tracks, u16 volume
     u32 bit;
     struct MusicTrack *track;
 
+    /* the player is locked while its tracks change, like the driver */
     if (player->ident != SOUND_IDENT)
         return;
 
@@ -1242,8 +1252,10 @@ void m4a_mplay_volume_control(struct MusicPlayer *player, u16 tracks, u16 volume
 
     while (left > 0)
     {
+        /* only the tracks whose bit is set get the new volume */
         if (tracks & bit)
         {
+            /* and only a track that is on */
             if (track->flags & TRACK_ON)
             {
                 track->volumeX = volume / 4;
@@ -1266,6 +1278,7 @@ void m4a_mplay_pitch_control(struct MusicPlayer *player, u16 tracks, s16 pitch)
     u32 bit;
     struct MusicTrack *track;
 
+    /* the player is locked while its tracks change, like the driver */
     if (player->ident != SOUND_IDENT)
         return;
 
@@ -1276,10 +1289,12 @@ void m4a_mplay_pitch_control(struct MusicPlayer *player, u16 tracks, s16 pitch)
 
     while (left > 0)
     {
+        /* only the tracks whose bit is set get the new pitch */
         if (tracks & bit)
         {
             if (track->flags & TRACK_ON)
             {
+                /* the pitch goes in two parts: whole half tones, and the exact value */
                 track->keyShiftX = pitch >> 8;
                 track->pitchX = pitch;
                 track->flags |= TRACK_PITCH_CHANGED;

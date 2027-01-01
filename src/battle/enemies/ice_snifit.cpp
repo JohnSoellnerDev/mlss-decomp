@@ -77,6 +77,7 @@ static void ice_shot_burst(Actor *obj);
 static s32 ice_shot_hit_by_jump(Actor *obj, Actor *partner, s32 face);
 static void ice_shot_fall(Actor *obj);
 
+/* The Snifit spits a block of ice, which flies in an arc to a point in front of the hero. */
 static void ice_snifit_toss_throw(Actor *obj)
 {
     if (obj->sprite->animDone)
@@ -97,6 +98,7 @@ static void ice_snifit_toss_throw(Actor *obj)
         child->attack = obj->attack;
         child->target = obj->target;
 
+        /* the hammer breaks it */
         contact_list_add_enemy(child);
         child->handlers[CONTACT_HAMMER] = ice_block_hit_by_hammer;
         child->drawGroup = obj->drawGroup;
@@ -109,6 +111,7 @@ static void ice_snifit_toss_throw(Actor *obj)
         child->dy = child->baseY / ONE_PIXEL;
         child->dh = child->baseZ / ONE_PIXEL;
 
+        /* the arc: 2 pixels a frame, 48 pixels high */
         s32 distX = child->targetX - child->dx * ONE_PIXEL;
         s32 distY = child->targetY - child->dy * ONE_PIXEL;
         s32 frames = gSqrt(distX * distX + distY * distY) / 0x200;
@@ -141,6 +144,7 @@ static void ice_block_fly(Actor *obj)
     obj->pos.z = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + 48 * ONE_PIXEL + obj->dh * ONE_PIXEL;
     obj->timer++;
 
+    /* the block reaches the ground: it lands and its spikes show */
     if (obj->pos.z / ONE_PIXEL <= 8)
     {
         obj->pos.z = 8;
@@ -150,6 +154,7 @@ static void ice_block_fly(Actor *obj)
         sprite_set_action(obj, ICE_BLOCK_SPIKES, SAME_SPRITE, 0);
         obj->noShadow = 1;
 
+        /* the spin decides how fast the block slides on */
         switch (obj->targetZ)
         {
         case 0:

@@ -247,6 +247,7 @@ bool Block::roll_drop(u32 broIndex)
         {
             if (count > 1)
             {
+                /* the first hit starts the timer: the count hits, one after another */
                 if (hitTimer == -1)
                 {
                     hitTimer = count * FRAMES_PER_HIT;
@@ -259,6 +260,7 @@ bool Block::roll_drop(u32 broIndex)
             }
             else
             {
+                /* one coin or less: no more hits are needed */
                 hitsLeft = 0;
                 hitTimer = 0;
             }
@@ -267,11 +269,13 @@ bool Block::roll_drop(u32 broIndex)
         }
         else
         {
+            /* not coins: the count is the number of items that come out */
             dropCount = count;
             hitsLeft = 0;
             hitTimer = 0;
         }
 
+        /* the block is marked in the room's flags */
         set_flag(gGameVars->roomFlags, NULL, blockId + 0x1360, true);
         return true;
     }

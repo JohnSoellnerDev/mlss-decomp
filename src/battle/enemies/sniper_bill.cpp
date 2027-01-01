@@ -407,9 +407,9 @@ static s32 sniper_shot_hit_by_jump(Actor *obj, Actor *other, s32 face)
     return CONTACT_PARRIED;
 }
 
+/* A shot drops off the screen; dh is how far it has fallen in this frame, dx its speed to the left. */
 static void sniper_shot_fall(Actor *obj)
 {
-    /* A shot drops off the screen; dh is how far it has fallen in this frame, dx its speed to the left. */
     obj->pos.x = obj->baseX - obj->dx;
     obj->pos.z = obj->baseZ - obj->dh;
     obj->dh += 32;

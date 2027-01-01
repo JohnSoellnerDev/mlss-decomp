@@ -280,6 +280,7 @@ static void hermie_shot_aim(Actor *obj)
 
     do
     {
+        /* a random pick: Mario or Luigi */
         pick = mt19937_next() & 1;
         if (pick == 0)
         {
@@ -291,6 +292,7 @@ static void hermie_shot_aim(Actor *obj)
             found = 1;
         }
 
+        /* both heroes are out of the fight: the shot has no one to aim at and goes away */
         if (luigi->side != SIDE_HERO && mario->side != SIDE_HERO)
         {
             actor_release(obj);
@@ -309,6 +311,7 @@ static void hermie_shot_aim(Actor *obj)
         obj->targetY = luigi->part->homeY - obj->baseY;
     }
 
+    /* the shot flies from its base to the chosen hero's home place */
     obj->dx = obj->baseX / ONE_PIXEL;
     obj->dy = obj->baseY / ONE_PIXEL;
     obj->targetZ = obj->baseZ;
@@ -498,9 +501,9 @@ static s32 hermie_shot_touch(Actor *obj, Actor *other, s32 face)
     return 0;
 }
 
+/* A hammer breaks the shot. Returns what hammer_contact_check does. */
 static s32 hermie_shot_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
-    /* A hammer breaks the shot. Returns what hammer_contact_check does. */
     u32 contact = hammer_contact_check(obj, partner, face);
 
     if (contact != CONTACT_PARRIED)

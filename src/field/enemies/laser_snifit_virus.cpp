@@ -857,11 +857,13 @@ static void virus_landed_wait(Room *room, Enemy *enemy, EnemySteps *steps)
     {
         s16 box[BOX_SIZE];
 
+        /* when the wait is over the Virus turns to its direction */
         enemy->state = OBJ_STATE_TURN_PLAY;
         enemy->set_dir_anim(DIV(enemy->dir, 2), 0);
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
         enemy->ai.waitTimer = *(params->homeWait + enemy->ai.index);
 
+        /* still in its home: it waits, then wanders on */
         if (obj_is_in_area(box, enemy, BOX_ANY_HEIGHT, 0))
         {
             steps->now = enemy_wait;
@@ -869,6 +871,7 @@ static void virus_landed_wait(Room *room, Enemy *enemy, EnemySteps *steps)
         }
         else
         {
+            /* out of the home: it walks back, with its own speed and animation speed */
             u16 speed = *(params->homeSpeed + enemy->ai.index);
 
             enemy->sprite->animSpeed = *(params->homeAnimSpeed + enemy->ai.index);

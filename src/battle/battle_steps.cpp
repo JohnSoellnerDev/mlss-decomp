@@ -410,6 +410,7 @@ static void turn_end(TaskNode *owner)
         if (part->body.onEnd != NULL)
             part->body.onEnd(&part->body);
 
+        /* a battler with a sprite: its contacts, hurt and attack are cleared */
         if (part->body.sprite != NULL)
         {
             contact_list_remove(&part->body);
@@ -424,6 +425,7 @@ static void turn_end(TaskNode *owner)
         }
     }
 
+    /* the tiles that the turn added are released */
     release_added_tiles();
 
     if (gWorld->heroesLeft == 0 || gWorld->enemiesLeft == 0)
@@ -582,12 +584,15 @@ static void turn_start(TaskNode *owner)
     load_all_slot_effects();
     kind = owner->step;
     next = turn_poison_check;
+
+    /* a pending regen or drain goes first, the poison check after it */
     if (kind != 0)
         next = turn_regen_start;
 
     owner->fn = next;
     battler->turns.statusEnds = 0;
 
+    /* the down count goes down by one each turn */
     if (battler->status & STATUS_DOWN)
     {
         if (--battler->turns.down == 0)
@@ -601,6 +606,7 @@ static void turn_start(TaskNode *owner)
     {
         if (--battler->turns.down == 0)
         {
+            /* the hero gets up with a jump in place */
             hero_jump_in_place(&battler->body, 16, 0x500);
             gWorkBuf->savedState = owner->fn;
             owner->fn = turn_wait_got_up;
@@ -659,6 +665,7 @@ static void turn_regen_effect(TaskNode *owner)
  * 1. */
 static void turn_regen_apply(TaskNode *owner)
 {
+    /* the heal waits while other tasks block */
     if (gWorld->blockingTasks != 0)
         return;
 
@@ -666,6 +673,8 @@ static void turn_regen_apply(TaskNode *owner)
     Actor *body = &bro->body;
 
     s32 kind = owner->step;
+
+    /* the popups show what is gained: HP, BP, or both */
     switch (kind)
     {
     case REGEN_HP:
@@ -684,6 +693,7 @@ static void turn_regen_apply(TaskNode *owner)
         break;
     }
 
+    /* HP is added, up to the maximum */
     if (owner->step & REGEN_HP)
     {
         bro->hp += owner->x;
@@ -958,11 +968,13 @@ void ko_pick_up_start(TaskNode *owner)
     u32 dest_x, dest_y;
     u32 images;
 
+    /* nothing happens while a hero is already jumping */
     if (gWorld->heroJumps)
         return;
 
     dodge_signs_release();
 
+    /* which bro is down sets the sprites and the landing spot */
     if (gWorld->koHero)
     {
         body = &gWorld->heroes[0]->body;
@@ -978,6 +990,7 @@ void ko_pick_up_start(TaskNode *owner)
         images = SPRITE_LUIGI_KO;
     }
 
+    /* the bro hurries to the spot on a short jump */
     sprite_set_action(body, KO_HURRY_OVER, images, 0);
     path_set_end(body, dest_x, dest_y, 0, 0x100);
     path_set_jump(body, 4 * ONE_PIXEL, 32);
@@ -3064,6 +3077,7 @@ static void turn_start_attack(TaskNode *owner)
 {
     Actor *actor;
 
+    /* the attack waits until its graphics are unpacked */
     if (is_unpacking() != 0)
         return;
     if (gWorld->heroJumps)
@@ -3074,6 +3088,7 @@ static void turn_start_attack(TaskNode *owner)
     actor->hitOnce = 0;
     actor->skipHurt = 0;
 
+    /* a Bros. Attack: both bros get its kind, and its BP cost is paid now */
     if (gWorld->command == COMMAND_BROS)
     {
         u32 step;
@@ -3092,6 +3107,7 @@ static void turn_start_attack(TaskNode *owner)
     }
     else
     {
+        /* a solo attack: the kind of this bro only, shifted for Luigi */
         gWorld->attackKinds = (gWorld->soloAttack & PICKED_ROW) + ATTACK_KIND_JUMP;
         if (gWorld->active->id == PART_ID_LUIGI)
             gWorld->attackKinds <<= 2;
@@ -3382,6 +3398,7 @@ static void battle_end_save_bros(TaskNode *owner)
     if (hero->hp == 0)
         hero->hp = 1;
 
+    /* the second bro, if he is in the battle, is saved the same way */
     if (gWorld->heroes[1] != NULL)
     {
         broIndex = ~gWorld->heroes[1]->id;
@@ -3393,6 +3410,7 @@ static void battle_end_save_bros(TaskNode *owner)
             hero->hp = 1;
     }
 
+    /* the next step depends on the end: lost, won or fled */
     if (gWorld->heroesLeft == 0 || gWorld->enemiesLeft == 0)
     {
         next = battle_end_lost;
@@ -3786,6 +3804,7 @@ static ResultCount *result_count_add(TaskNode *owner, u32 gain, u32 total, u32 l
 {
     ResultCount *count;
 
+    /* a task that draws both numbers is added to the draw list */
     count = task_list_add(&gWorld->drawTasks, result_count_draw);
     ResultGain *info = (ResultGain *)sprite_node_alloc_empty();
     s32 gainBcd = to_bcd(gain);
@@ -3795,6 +3814,7 @@ static ResultCount *result_count_add(TaskNode *owner, u32 gain, u32 total, u32 l
     count->gain = info;
     count->limit = limit;
 
+    /* the gain and the total, with the times when each one changes palette */
     info->gain = gain;
     info->gainBcd = gainBcd;
     info->total = total;
@@ -3802,6 +3822,7 @@ static ResultCount *result_count_add(TaskNode *owner, u32 gain, u32 total, u32 l
     info->until = gainUntil;
     count->until = totalUntil;
 
+    /* the count runs from the start time for the given number of frames */
     info->start = start;
     info->frames = frames;
     info->x = OAM_X(gainX);
@@ -3811,6 +3832,7 @@ static ResultCount *result_count_add(TaskNode *owner, u32 gain, u32 total, u32 l
 
     if (arrowX == ARROW_LEFT_OF_GAIN)
     {
+        /* the arrow starts 8 pixels left of the gain and moves 8 left per digit */
         arrowX = gainX - 8;
         do
         {
@@ -4459,6 +4481,7 @@ static void level_up_bro_lands(TaskNode *owner)
 {
     ActorPart *bro = owner->data;
 
+    /* his speed changes, then he moves by it */
     bro->body.dh += bro->body.work[0];
     bro->body.pos.x += bro->body.dx;
     bro->body.pos.y += bro->body.dy;
@@ -4472,6 +4495,7 @@ static void level_up_bro_lands(TaskNode *owner)
         bro_pose(bro, WIN_LAND);
         bro->body.sprite->endMode = ANIM_HOLD_LAST;
 
+        /* the sign with the bro's name, for Mario or for Luigi */
         Sprite *sign = sprite_create(SPRITE_LEVEL_UP, bro->id != PART_ID_MARIO, 0, 1);
         gWorld->nameSign = sign;
         sprite_show(sign);
@@ -4485,6 +4509,7 @@ static void level_up_bro_lands(TaskNode *owner)
         sign->y = 64;
         sign->hold = 1;
 
+        /* the number of the new level is shown */
         gWorld->levelNumber = level_number_add(bro->level);
         owner->fn = level_up_raise_level;
     }
@@ -5496,11 +5521,13 @@ static void level_up_new_number(TaskNode *owner)
         BroStats *hero = &gParty->bros[index];
         u32 digits = to_bcd(hero->level);
 
+        /* the big number gets the digits of the new level; its timer is set to 30 */
         gWorld->levelNumber->number = digits;
         gWorld->levelNumber->timer = 30;
         u8 *vram = (u8 *)OBJ_VRAM;
         gMemFill(0, vram + 912 * TILE_SIZE_4BPP, 32 * TILE_SIZE_4BPP);
 
+        /* the ones digit's tiles are copied into the big number */
         MEM_COPY(vram + ((digits & 0xF) * 2 + 73) * TILE_SIZE_4BPP, vram + 918 * TILE_SIZE_4BPP,
                  TILE_SIZE_4BPP);
         MEM_COPY(vram + ((digits & 0xF) * 2 + 74) * TILE_SIZE_4BPP, vram + 922 * TILE_SIZE_4BPP,
@@ -5509,6 +5536,7 @@ static void level_up_new_number(TaskNode *owner)
         digits >>= 4;
         if (digits != 0)
         {
+            /* the tens digit's tiles are copied, if there is one */
             MEM_COPY(vram + ((digits & 0xF) * 2 + 73) * TILE_SIZE_4BPP, vram + 933 * TILE_SIZE_4BPP,
                      TILE_SIZE_4BPP);
             MEM_COPY(vram + ((digits & 0xF) * 2 + 74) * TILE_SIZE_4BPP, vram + 937 * TILE_SIZE_4BPP,
@@ -5684,6 +5712,7 @@ static void battle_end_finish(TaskNode *owner)
 
         if (!gWorld->menuOpen)
         {
+            /* the music stops */
             music_stop(1);
             s32 index = ~gWorld->heroes[0]->id;
             BroStats *stats = &gParty->bros[index];
@@ -5704,6 +5733,7 @@ static void battle_end_finish(TaskNode *owner)
                     stats->hp = 1;
             }
 
+            /* the Game Boy Player link is closed */
             gbplayer_link_close();
             owner->fn = NULL;
         }
@@ -5868,6 +5898,7 @@ static void reward_add(s32 icon, s32 amount)
     s32 i;
     s32 j;
 
+    /* the list is sorted by icon; the place of this one is looked up */
     for (i = 0; i < gWorld->iconCount; i++)
     {
         if (gWorkBuf->rewards[i] > icon)
@@ -5888,11 +5919,13 @@ static void reward_add(s32 icon, s32 amount)
         }
     }
 
+    /* the list holds four: a fifth reward is dropped */
     if (gWorld->iconCount > 3)
     {
         return;
     }
 
+    /* the entries from the place on move one place down */
     for (j = gWorld->iconCount; j > i; j--)
     {
         gWorkBuf->rewardCounts[j] = gWorkBuf->rewardCounts[j - 1];
@@ -5914,6 +5947,7 @@ static void reward_icons_draw(void)
     {
         u32 icon;
 
+        /* the kind is in the top bits: badge, pants, bean or item */
         switch (gWorkBuf->rewards[i] >> 7)
         {
         case GOODS_BADGE:
@@ -6024,9 +6058,11 @@ static void hint_scene_tell(TaskNode *owner)
         Actor *body = &gWorld->slots[gWorld->soloCount + SLOT_MARIO]->body;
         Sprite *emote = owner->obj;
 
+        /* the first bro gets his telling pose, and holds it at the end */
         sprite_set_action(body, HINT_TELL, SAME_SPRITE, 0);
         body->sprite->endMode = ANIM_HOLD_LAST;
 
+        /* the bubble shows its word in the game's language */
         switch (gSys.lang)
         {
         case LANG_ENGLISH:
@@ -6046,12 +6082,14 @@ static void hint_scene_tell(TaskNode *owner)
             break;
         }
 
+        /* the bubble is shown at the first bro's place */
         sprite_set_anim(emote, WORD_ADVANCE_PICTURE, -1, NULL, 0);
         sprite_show(emote);
         emote->x = body->baseX / ONE_PIXEL;
         emote->y = (body->baseY - body->baseZ) / 256 + body->ofsY - body->ofsZ;
         emote->endMode = ANIM_HOLD_LAST;
 
+        /* the sound plays; the next step starts after 64 frames */
         play_sound(SE_ADVANCE, -1);
         owner->timer = 64;
         owner->fn = hint_scene_told;

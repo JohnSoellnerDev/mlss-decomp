@@ -63,6 +63,7 @@ s32 hero_dodge_by_jump(Actor *self)
 {
     if (gWorld->carrying)
     {
+        /* with the button on screen, the shell variants of the jump are used */
         if (gWorld->showButtons)
         {
             if ((self->part->status & STATUS_HEAVY) != 0)
@@ -73,6 +74,7 @@ s32 hero_dodge_by_jump(Actor *self)
             return carry_shell_jump_start(self);
         }
 
+        /* without the button: the carry jump, heavy or light as the status says */
         if ((self->part->status & STATUS_HEAVY) != 0)
             return carry_heavy_jump_start(self);
         if ((self->part->status & STATUS_LIGHT) != 0)
@@ -91,11 +93,13 @@ s32 hero_dodge_by_jump(Actor *self)
         return shell_jump_start(self);
     }
 
+    /* a heavy or light bro has his own jump */
     if ((self->part->status & STATUS_HEAVY) != 0)
         return heavy_jump_start(self);
     if ((self->part->status & STATUS_LIGHT) != 0)
         return light_jump_start(self);
 
+    /* Mario and Luigi each have their own dodge jump */
     if (self->part->id == PART_ID_MARIO)
         dodge_jump_mario_start(self);
     else if (self->part->id == PART_ID_LUIGI)

@@ -143,6 +143,7 @@ void chain_links_step(ChainLink *links, s32 count)
     if (count <= 0)
         return;
 
+    /* a link that may move goes on by its speed; the others stand still */
     for (i = 0; i < count; i++)
     {
         if (links[i].moves & 1)
@@ -159,6 +160,7 @@ void chain_links_step(ChainLink *links, s32 count)
         }
     }
 
+    /* each link is pulled together with the one before and the one after */
     for (i = 0; i < count; i++)
     {
         ChainLink *cur = &links[i];
@@ -630,6 +632,7 @@ SpinMesh *spin_mesh_remove(SpinMesh *head, SpinMesh *key)
         return NULL;
     }
 
+    /* the meshes that move with the key are marked for removal */
     spin_mesh_mark_children(head, key);
     prev = NULL;
 
@@ -637,6 +640,7 @@ SpinMesh *spin_mesh_remove(SpinMesh *head, SpinMesh *key)
     {
         next = node->next;
 
+        /* a marked mesh has a negative face count */
         if (node->faceCount < 0)
         {
             if (prev != NULL)
@@ -644,6 +648,7 @@ SpinMesh *spin_mesh_remove(SpinMesh *head, SpinMesh *key)
             else
                 head = next;
 
+            /* the mesh's memory is given back */
             heap_free(node);
         }
     }

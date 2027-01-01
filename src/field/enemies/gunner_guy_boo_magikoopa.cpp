@@ -99,12 +99,14 @@ static u32 spell_box_width(s16 scale);
 static bool magikoopa_sees(FieldObj *enemy, FieldObj *bro);
 static s16 spell_scale(s8 kind);
 
+/* Sets up a Gunner Guy and its shot. It stays where it is and watches for the bros. */
 void gunner_guy_start(Room *room, Enemy *enemy)
 {
     FieldObj *shot = enemy->body;
 
     enemy->startsWithBody = 1;
 
+    /* with its gun pointing down it has a box of its own */
     if (enemy->sprite->anim == GUN_DOWN)
     {
         enemy->boxWidth = 10 * ONE_PIXEL;
@@ -132,6 +134,7 @@ void gunner_guy_start(Room *room, Enemy *enemy)
     enemy->ai.state = gunner_guy_run;
     enemy->ai.steps.now = gunner_guy_watch;
 
+    /* in this room it waits a quarter of a second first */
     if (room->room == ROOM_GUNNER_GUY_WAITS)
     {
         enemy->ai.waitTimer = 15;

@@ -572,6 +572,7 @@ bool MenuScript::next_command(ScriptThread *thread)
     if (thread->pc != thread->end)
         return false;
 
+    /* a called thread gives control back to its caller */
     if (thread->flags & SCRIPT_RESUME_CALLER)
     {
         ScriptThread *caller = &this->state->threads[thread->caller];
@@ -580,8 +581,10 @@ bool MenuScript::next_command(ScriptThread *thread)
         thread->flags &= ~SCRIPT_RESUME_CALLER;
     }
 
+    /* only the running flag is left: a queued script can start */
     if ((thread->flags & ~SCRIPT_RUNNING) == 0)
     {
+        /* a script is queued: it starts now in this thread */
         if (thread->nextPc != 0)
         {
             thread->pc = thread->nextPc;
@@ -600,6 +603,8 @@ bool MenuScript::next_command(ScriptThread *thread)
     }
 
     MenuScriptState *state = this->state;
+
+    /* the last thread is done: the menu script is over, unless it has returned */
     if (state->curThread == 0 && state->mode != MENU_SCRIPT_RETURNED)
         state->mode = MENU_SCRIPT_OVER;
 
@@ -1037,6 +1042,7 @@ u32 MenuScript::cmd_menu_own_set_position(void *unused, s32 *args)
     s32 flags = args[0];
     s32 baseX, baseY;
 
+    /* in cells: times 16; an absolute place goes to the middle of the cell */
     if (flags & 2)
     {
         args[1] <<= 4;
@@ -1049,6 +1055,7 @@ u32 MenuScript::cmd_menu_own_set_position(void *unused, s32 *args)
         }
     }
 
+    /* relative: the numbers are added to the current place */
     if (args[0] & 1)
     {
         baseX = MENU->tweens[index].x;
@@ -1059,6 +1066,7 @@ u32 MenuScript::cmd_menu_own_set_position(void *unused, s32 *args)
         baseX = baseY = 0;
     }
 
+    /* the place is kept as a tween, and the sprite is moved there */
     MENU->tweens[index].x = args[1] * ONE_PIXEL + baseX;
     MENU->tweens[index].y = args[2] * ONE_PIXEL + baseY;
     MENU->tweens[index].sprite->x = args[1] + baseX / ONE_PIXEL;

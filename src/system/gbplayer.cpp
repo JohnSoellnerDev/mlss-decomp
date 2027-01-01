@@ -424,12 +424,14 @@ static u32 gbplayer_check_packet(u8 phase)
 {
     u8 rxType = gGbPlayerLink.rx >> 28;
 
+    /* a packet with a wrong checksum is no answer */
     if (gbplayer_checksum_wrong())
         return 1;
 
     switch (phase)
     {
     case GBPLAYER_PACKET_1:
+        /* the bit of the first answer is kept; the second answer must repeat it */
         gGbPlayerLink.rxData = ((gGbPlayerLink.rx & 0xFFFFFFF) >> 4) & 1;
         if (rxType != 1)
             return 1;
@@ -479,10 +481,12 @@ static u32 gbplayer_make_packet(u8 phase)
         packet = packet_with_checksum(0x10000010);
         break;
 
+    /* the second packet sends back the bit from the answer */
     case GBPLAYER_PACKET_2:
         packet = packet_with_checksum(((gGbPlayerLink.rxData & 0xFFFFFF) << 4) | 0x20000000);
         break;
 
+    /* the third packet sets the rumble motor: on, braking or off */
     case GBPLAYER_PACKET_3:
         if (gGbPlayerLink.rumble == RUMBLE_OFF)
             packet = packet_with_checksum(((gbplayer_rumble_bits(RUMBLE_OFF) & 0xFFFFFF) << 4) | 0x40000000);
@@ -498,6 +502,7 @@ static u32 gbplayer_make_packet(u8 phase)
 
         break;
 
+    /* stopping or timed out: the first packet again */
     case GBPLAYER_STOPPING:
     case GBPLAYER_TIMED_OUT:
         packet = packet_with_checksum(0x10000010);

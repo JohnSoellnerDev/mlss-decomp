@@ -963,6 +963,7 @@ void TextLayer::box_close(u16 index)
         heap->release(box->buffer - this->state->bufferOffset);
         box->buffer = NULL;
 
+        /* its tiles are blanked on the map */
         for (u16 y = row; y < rowEnd; y++)
         {
             u16 x = col;
@@ -971,11 +972,14 @@ void TextLayer::box_close(u16 index)
                 this->state->tileMap[y * 32 + x] = this->state->blankTile;
         }
 
+        /* the box is no longer open or busy */
         this->state->openBoxes &= ~(1 << index);
         this->state->busyBoxes &= this->state->openBoxes;
         box->printer.text = NULL;
 
         TextLayerState *curState = this->state;
+
+        /* the last open box is gone: the scroll window is switched off and the scroll is reset */
         if (curState->openBoxes == 0 && curState->scrolling & 1)
         {
             REG_BUF_DISPCNT ^= DISPCNT_WIN0_ON;
@@ -1405,6 +1409,7 @@ void TextLayer::box_draw_speech_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h)
     u8 *buf;
     u8 stride;
 
+    /* the pieces of the frame are copied one by one into a buffer and drawn */
     src = state->frameTiles;
     stride = w + 1;
     buf = heap_alloc_block(1, 4 * TILE_SIZE_4BPP, "AMCG");
@@ -1413,6 +1418,7 @@ void TextLayer::box_draw_speech_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h)
     DmaCopy32(3, src + 2 * TILE_SIZE_4BPP, buf + 2 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     TILE_ROUTINE(TileRowRoutine, tile_draw_row)(tiles, buf, x, y + 4, stride, 3);
 
+    /* the top: its right corner, and the middle pieces are repeated to the width */
     DmaCopy32(3, src + 2 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 8 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 9 * TILE_SIZE_4BPP, buf + 2 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
@@ -1430,6 +1436,7 @@ void TextLayer::box_draw_speech_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h)
     TILE_ROUTINE(TileRowRoutine, tile_draw_row)(tiles, buf, x + (w - 3) * 8, y + (h - 1) * 8 - 4, stride, 3);
     TILE_ROUTINE(TileRowRoutine, tile_repeat_right)(tiles, buf, 24, y + (h - 1) * 8 - 4, stride, w - 5);
 
+    /* the left and right edges are repeated downwards */
     DmaCopy32(3, src + 4 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     TILE_ROUTINE(TileRowRoutine, tile_repeat_down)(tiles, buf, x, y + 12, stride, h - 3);
     DmaCopy32(3, src + 5 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
@@ -1521,6 +1528,7 @@ void TextLayer::box_draw_plaque_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h)
     u8 *buf;
     u8 stride;
 
+    /* the frame is drawn in pieces: top row, bottom row, then the sides */
     src = state->frameTiles;
     stride = w + 1;
     buf = heap_alloc_block(1, 4 * TILE_SIZE_4BPP, "AMCG");
@@ -1533,6 +1541,7 @@ void TextLayer::box_draw_plaque_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h)
     TILE_ROUTINE(TileRowRoutine, tile_draw_row)(tiles, buf, x + (w - 2) * 8, y, stride, 2);
     TILE_ROUTINE(TileRowRoutine, tile_repeat_right)(tiles, buf, 16, y, stride, w - 3);
 
+    /* the bottom row: its corners, and the middle repeated */
     DmaCopy32(3, src + 42 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 43 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     TILE_ROUTINE(TileRowRoutine, tile_draw_row)(tiles, buf, x, y + (h - 1) * 8, stride, 2);
@@ -1542,6 +1551,7 @@ void TextLayer::box_draw_plaque_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h)
     TILE_ROUTINE(TileRowRoutine, tile_draw_row)(tiles, buf, x + (w - 2) * 8, y + (h - 1) * 8, stride, 2);
     TILE_ROUTINE(TileRowRoutine, tile_repeat_right)(tiles, buf, 16, y + (h - 1) * 8, stride, w - 3);
 
+    /* the sides: the left and right edges are repeated downwards */
     DmaCopy32(3, src + 39 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     TILE_ROUTINE(TileRowRoutine, tile_repeat_down)(tiles, buf, x, y + 8, stride, h - 2);
     DmaCopy32(3, src + 41 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
@@ -1670,6 +1680,7 @@ void TextLayer::box_fill_blue(u8 *tiles, s16 x, s16 y, u8 cols, u8 rows)
  * line. */
 void TextLayer::box_new_page(TextBox *slot)
 {
+    /* the frame kind decides the colour the box is emptied with */
     switch (slot->flags & 7)
     {
     case TEXT_FRAME_SPEECH:
@@ -1686,9 +1697,11 @@ void TextLayer::box_new_page(TextBox *slot)
         break;
     }
 
+    /* the box is copied to VRAM at the next VBlank */
     dma_copy_or_queue(slot->buffer, slot->buffer - state->bufferOffset,
                       (slot->width + 1) * ((slot->height + 1) << 2) << 3, 32, DMA_NEXT_VBLANK);
 
+    /* the printer goes back to the first line, below the top of the frame */
     TextBox *printed = slot;
     printed->printer.x = 0;
     s32 yInTile = printed->y % 8;
@@ -2004,12 +2017,15 @@ void text_insert_command(TextPrinter *printer, u32 measuring)
 
     if (measuring == 0)
         return;
+
+    /* the codes above the return code have an argument byte, which is skipped */
     if (code > TEXT_CODE_RETURN)
         printer->text++;
 
     switch (code)
     {
     case TEXT_CODE_ITEM_NAME:
+        /* the place in the text is kept, and the printer goes into the inserted string */
         gTextInsert->resumeText = printer->text;
         printer->text = copy_item_name(gTextInsert->string, *gTextInsert->itemId);
         break;
@@ -2024,6 +2040,7 @@ void text_insert_command(TextPrinter *printer, u32 measuring)
         printer->text = format_decimal(gTextInsert->string, arg, *gTextInsert->number);
         break;
 
+    /* the end of the inserted text: the printer goes back to the text */
     case TEXT_CODE_RETURN:
         if (gTextInsert->resumeText != NULL)
         {

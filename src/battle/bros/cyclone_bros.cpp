@@ -818,9 +818,11 @@ static void cyclone_bros_pick_next(Actor *self)
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
+    /* while a pick is open, Luigi shows the button that picks */
     if (mario->work[1] != 0)
         hero_show_button(luigi, mario->work[1], 0, -48, BUTTON_TAP);
 
+    /* the drift slows down: each frame keeps 230/256 of its speed */
     mario->dx = mario->dx * 230 / 256;
     mario->dy = mario->dy * 230 / 256;
     mario->pos.x += mario->dx;
@@ -829,6 +831,7 @@ static void cyclone_bros_pick_next(Actor *self)
     mario->pos.y += mario->dy;
     luigi->pos.y = mario->pos.y;
 
+    /* the target is picked; A, B or the D-pad ends the pick */
     if (mario->work[1] != 0)
     {
         cyclone_bros_pick_target(luigi);
@@ -844,6 +847,7 @@ static void cyclone_bros_pick_next(Actor *self)
         }
     }
 
+    /* the drift lasts while the count runs down; then the bros unroll */
     if (mario->work[0] > 0)
     {
         mario->work[0]--;

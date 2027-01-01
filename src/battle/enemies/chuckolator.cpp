@@ -58,8 +58,10 @@ static void chuckolator_charge_walk_home(Actor *obj);
 static s32 chuckolator_charge_touch(Actor *obj, Actor *partner, s32 face);
 static s32 chuckolator_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
 
+/* He walks home with heavy steps. */
 void chuckolator_wave_walk_home(Actor *obj)
 {
+    /* a cloud of dust every 10 frames */
     if (--obj->timer <= 0)
     {
         effect_spawn_at(EFFECT_CHUCKOLATOR_STEP, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
@@ -71,6 +73,7 @@ void chuckolator_wave_walk_home(Actor *obj)
     {
         sprite_set_action(obj, CHUCKOLATOR_STANDS, SAME_SPRITE, 0);
 
+        /* at home: a wave rolls in from the edge of the screen, or the attack is over */
         if (obj->work[VELOCITY_Y] != 0)
         {
             Actor *child = actor_spawn(obj->part, SPRITE_CHUCKOLATOR_WAVE, 1, obj->baseY / ONE_PIXEL + 2,

@@ -823,6 +823,7 @@ void MiniObj::start_jump(s32 height, s32 length, u8 oneWay)
     {
         jumpCurve = DIV((duration * duration) << 8, height);
 
+        /* negative height: the jump goes up, with the rising animation */
         if (height < 0)
         {
             jumpPeak = height * ONE_PIXEL;
@@ -838,10 +839,12 @@ void MiniObj::start_jump(s32 height, s32 length, u8 oneWay)
             jumpFlags &= ~MINI_OBJ_JUMP_RISING;
         }
 
+        /* the flags: a one-way jump that is in the air */
         jumpFlags |= MINI_OBJ_JUMP_ONE_WAY | MINI_OBJ_JUMP_ACTIVE;
     }
     else
     {
+        /* a full arc: the rise takes half of the length, the fall the other half */
         s32 half = length / 2;
 
         jumpCurve = DIV((half * half) << 8, height);
@@ -858,6 +861,7 @@ void MiniObj::jump_step()
 {
     s32 fromTop;
 
+    /* a one-way jump: it rises to its top, then it only drops */
     if (jumpFlags & MINI_OBJ_JUMP_ONE_WAY)
     {
         if (jumpFlags & MINI_OBJ_JUMP_RISING)
@@ -875,6 +879,7 @@ void MiniObj::jump_step()
     {
         s32 halfLength = duration / 2;
 
+        /* past the top: the jump falls now, and the animation turns downwards */
         if (jumpFlags & MINI_OBJ_JUMP_RISING && halfLength < time)
         {
             jumpFlags &= ~MINI_OBJ_JUMP_RISING;

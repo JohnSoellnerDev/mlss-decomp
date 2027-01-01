@@ -60,6 +60,7 @@ static void oho_jee_round_arrive(Actor *obj);
 static void oho_jee_round_set_off(Actor *obj);
 static s32 oho_jee_round_touch(Actor *obj, Actor *bro, s32 face);
 
+/* He falls, lands and runs to where the circling starts. */
 static void oho_jee_circle_hop_down(Actor *obj)
 {
     obj->pos.z += obj->targetX;
@@ -71,6 +72,7 @@ static void oho_jee_circle_hop_down(Actor *obj)
         sprite_set_action(obj, OHO_JEE_WALKS, SAME_SPRITE, 0);
 
         Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+        /* in front of the heroes; further to the right if one of the two is not a bro */
         if (gWorld->slots[SLOT_LUIGI]->body.part->id >= 0 || mario->part->id >= 0)
         {
             obj->dx = 1;

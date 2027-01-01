@@ -244,6 +244,7 @@ static void shock_wave_tile_task(ShockWaveTask *task)
 
         layer_tile_find_free_palettes();
 
+        /* each wave is a chain of actors; each of their points gets the next two tiles */
         for (Actor *chain = part->child; chain != NULL; chain = chain->child)
         {
             for (SpriteNode *node = &chain->pos; node != NULL; node = node->next)
@@ -260,6 +261,7 @@ static void shock_wave_tile_task(ShockWaveTask *task)
         gActiveObjList->palSlots[15] = gActiveObjList->palSlots[14];
         gActiveObjList->palSlots[14] = gActiveObjList->palSlots[13];
 
+        /* the palettes lent to the waves are given back */
         for (s32 i = 0; i < 15; i++)
         {
             if (gActiveObjList->palSlots[i] == PAL_SLOT_LENT)

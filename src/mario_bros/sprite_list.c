@@ -24,6 +24,7 @@ void mb_sprite_add(struct MbSprite *sprite)
 {
     struct MbOam *oam;
 
+    /* sprites outside the screen are left out */
     if (sprite->y < SPRITE_MIN)
         return;
     if (sprite->y > SPRITE_MAX_Y)
@@ -167,6 +168,7 @@ void mb_sprite_add_list(const struct MbOam *list, s32 x, s32 y)
 {
     struct MbOam *oam;
 
+    /* a picture that starts below the screen is left out */
     if (y > 160)
         return;
 
@@ -174,6 +176,7 @@ void mb_sprite_add_list(const struct MbOam *list, s32 x, s32 y)
 
     while (list->affineParam != 0xFFFF)
     {
+        /* each sprite is placed relative to the corner of the picture */
         oam->y = list->y + y;
         oam->affineMode = list->affineMode;
         oam->objMode = list->objMode;

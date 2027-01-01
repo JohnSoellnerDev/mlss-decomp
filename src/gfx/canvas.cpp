@@ -68,6 +68,7 @@ bool Canvas::clip_line(s16 *x0, s16 *y0, s16 *x1, s16 *y1)
     u8 out0 = 0;
     u8 out1 = 0;
 
+    /* each point gets a bit for each edge of the screen it is beyond */
     if (*x0 < 0)
         out0 = OUT_LEFT;
     else if (*x0 > SCREEN_WIDTH - 1)
@@ -90,8 +91,12 @@ bool Canvas::clip_line(s16 *x0, s16 *y0, s16 *x1, s16 *y1)
 
     if (out0 == 0 && out1 == 0)
         return true;
+
+    /* both ends are past the same edge: nothing is left */
     if (out0 & out1)
         return false;
+
+    /* each end outside the screen is cut back to the edge, the start first */
     if (out0 != 0 && !this->clip_line_end(out0, x0, y0, x0, y0, x1, y1))
         return false;
 
@@ -603,6 +608,7 @@ void Canvas::fill_spans(u8 color)
         s16 x0 = span[0];
         s16 x1 = span[1];
 
+        /* an empty row has its start after its end, and is skipped */
         if (x0 <= x1)
         {
             if (x0 < 0)
@@ -613,6 +619,7 @@ void Canvas::fill_spans(u8 color)
             u8 *dst = line + x0 / 2;
             s16 pixels = x1 - x0 + 1;
 
+            /* an odd start: one pixel in the first byte is set on its own */
             if (x0 & 1)
             {
                 *dst = (*dst & 0xF) | (color << 4);
@@ -624,6 +631,7 @@ void Canvas::fill_spans(u8 color)
             {
                 u8 fill = color | (color << 4);
 
+                /* the middle is filled two pixels per byte */
                 for (s32 pairs = pixels / 2; pairs != 0; pairs--)
                     *dst++ = fill;
             }

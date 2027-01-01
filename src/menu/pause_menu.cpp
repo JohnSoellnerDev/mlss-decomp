@@ -121,6 +121,7 @@ PauseMenu::PauseMenu(u32 prio, const char *tag, u32 mode, s32 b, u32 flag) : Tas
 /* Frees the menu's buffers, sprites and scripts when it closes. */
 PauseMenu::~PauseMenu()
 {
+    /* the window and blending registers go back to zero */
     REG_BUF_DISPCNT = 0;
     REG_BUF_WININ = 0;
     REG_BUF_WINOUT = 0;
@@ -131,12 +132,14 @@ PauseMenu::~PauseMenu()
         delete[] pageMaps[i];
     }
 
+    /* the map picture is freed only when the map flag is set and the mode is the player's */
     if (test_flag(gGameVars->roomFlags, NULL, FLAG_MAP) && mode == PAUSE_MODE_PLAYER)
         delete mapPicture;
 
     delete script;
     sprites_free();
 
+    /* the two label pictures are freed */
     for (s32 j = 1; j >= 0; j--)
     {
         delete[] labelGfx[j];

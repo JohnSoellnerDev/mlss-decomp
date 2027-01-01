@@ -85,6 +85,7 @@ extern u8 multi_link_serial_irq_end[];
 
 static u8 multi_link_receive(u8 *base);
 
+/* Starts the link for two to four players. */
 void multi_link_open(void)
 {
     IRQ_OFF(IRQ_TIMER3);
@@ -93,11 +94,13 @@ void multi_link_open(void)
     REG_SIOCNT = SIO_MULTI_MODE;
     REG_SIOCNT |= SIO_IRQ_ENABLE | SIO_115200_BPS;
 
+    /* the state and the buffers, all empty */
     gMultiLink = new (0, "MSA", 0) LinkState;
     CpuFill32(0, gMultiLink, sizeof(LinkState));
     gMultiLinkBuf = new (0, "MSIO", 0) LinkBuf;
     CpuFill32(0, gMultiLinkBuf, sizeof(LinkBuf));
 
+    /* two of its routines run in RAM, one behind the other */
     gMultiLink->code =
         new (0, "MFNC", 0) u32[((u32)multi_link_take_packets_end - (u32)multi_link_take_packets +
                                 ((u32)multi_link_serial_irq_end - (u32)multi_link_serial_irq)) /
@@ -110,6 +113,7 @@ void multi_link_open(void)
     CpuCopy32(multi_link_serial_irq, gMultiLink->code2,
               (u32)multi_link_serial_irq_end - (u32)multi_link_serial_irq);
 
+    /* nothing is under way */
     gMultiLink->sendPos = LINK_POS_IDLE;
     gMultiLink->recvPos = LINK_POS_IDLE;
     gMultiLink->packet = &gMultiLink->sendBufs[0];

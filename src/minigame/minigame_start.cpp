@@ -30,6 +30,7 @@ void minigame_start(s32 minigame)
         sprites_init(0, 0, 0, 191);
         gCartMode.level = game_var_read(CART_VAR_MODE);
 
+        /* not the tutorial: the level reached, and level 1 when none is reached yet */
         if (gCartMode.level != 0)
         {
             if (read_var(VAR_CART_LEVEL) == 0)
@@ -38,6 +39,7 @@ void minigame_start(s32 minigame)
                 gCartMode.level = read_var(VAR_CART_LEVEL);
         }
 
+        /* the cart game's screen settings */
         gCartMode.bg2On = 1;
         gCartMode.lightMoves = 1;
         gCartMode.shade = 0;
@@ -46,6 +48,7 @@ void minigame_start(s32 minigame)
         new (1, "MTRK", 0) CartGame(8, "MTRK");
         break;
 
+    /* the other games start with fresh sprites and their own object */
     case MINIGAME_STACHE_SMASH:
         sprites_init(0, 0, 0, 0);
         new (0, "PACH", 0) StacheGame(8, "PACH");

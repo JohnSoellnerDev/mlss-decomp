@@ -220,6 +220,7 @@ static void popple_throw_home(Actor *obj);
 static void popple_throw_end(Actor *obj);
 static void popple_throw_stand_up(Actor *obj);
 
+/* Birdo spits an egg, which flies in an arc to its place on the ground. */
 static void birdo_lay_egg_spit(Actor *obj)
 {
     if (obj->sprite->animDone)
@@ -244,6 +245,7 @@ static void birdo_lay_egg_spit(Actor *obj)
         child->dy = child->pos.y / ONE_PIXEL;
         child->dh = child->pos.z / ONE_PIXEL;
 
+        /* the arc takes 44 frames, whatever the distance */
         s32 distX = child->targetX - child->dx * ONE_PIXEL;
         s32 distY = child->targetY - child->dy * ONE_PIXEL;
         gSqrt(distX * distX + distY * distY);
@@ -309,6 +311,7 @@ static void birdo_inhale_pull(Actor *obj)
     if (!obj->target->sprite->hidden)
         obj->target->pos.x += ONE_PIXEL;
 
+    /* the inhale effect shows every 10 frames */
     if (--obj->work[TARGET_COUNT] <= 0)
     {
         effect_spawn_at(EFFECT_BIRDO_INHALES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
@@ -316,6 +319,7 @@ static void birdo_inhale_pull(Actor *obj)
         obj->work[TARGET_COUNT] = 10;
     }
 
+    /* when the timer runs out, Birdo chews and the heal shows */
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
         play_sound(SE_APPARITION, -1);
@@ -323,6 +327,7 @@ static void birdo_inhale_pull(Actor *obj)
         effect_spawn_at(EFFECT_BIRDO_HEALS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
 
+        /* the damage the hit would do is worked out first */
         Actor *target = obj->target;
         s32 power = ((const EnemyAttack *)obj->attack)->power;
         s32 powScale = obj->part->powScale;

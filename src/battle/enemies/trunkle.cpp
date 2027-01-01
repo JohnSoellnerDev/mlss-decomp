@@ -188,10 +188,12 @@ static s32 trunkle_roll_touch(Actor *obj, Actor *partner, s32 face);
 static s32 trunkle_roll_hit_by_jump(Actor *obj, Actor *partner, s32 face);
 static void trunkle_roll_walk_home(Actor *obj);
 
+/* Trunkle swings its arms; after some rounds it throws. */
 static void trunkle_shoot_charge(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
+        /* every 8 frames a whirl at each arm that is going to throw */
         if (obj->dx == TRUNKLE_AT_MARIO || obj->dx == TRUNKLE_AT_BOTH)
             effect_spawn_at(EFFECT_TRUNKLE_WHIRLS_FOR_MARIO, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                             obj->baseZ / ONE_PIXEL, obj);
@@ -204,6 +206,7 @@ static void trunkle_shoot_charge(Actor *obj)
 
     if (obj->sprite->animDone)
     {
+        /* targetX counts the rounds */
         obj->targetX -= 1;
 
         if (obj->targetX <= 0)
@@ -822,6 +825,7 @@ static void trunkle_punch_next(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
+        /* no blows are left: on to the turn */
         if (--obj->work[BLOWS_LEFT] <= 0)
         {
             obj->state = trunkle_punch_turn;
@@ -833,6 +837,7 @@ static void trunkle_punch_next(Actor *obj)
 
             do
             {
+                /* the heroes alternate, and a hero who is down is skipped */
                 obj->work[BLOWS_HERO] = (obj->work[BLOWS_HERO] + 1) & 1;
 
                 target = &gWorld->slots[SLOT_MARIO + obj->work[BLOWS_HERO]]->body;
@@ -842,6 +847,7 @@ static void trunkle_punch_next(Actor *obj)
                     down = true;
             } while (down);
 
+            /* a little Trunkle creeps over to the hero, 28 pixels to his side */
             sprite_set_action(obj, LITTLE_TRUNKLE_CREEPS, SAME_SPRITE, 0);
             obj->targetX = target->part->homeX + 28 * ONE_PIXEL;
             obj->targetY = target->part->homeY;

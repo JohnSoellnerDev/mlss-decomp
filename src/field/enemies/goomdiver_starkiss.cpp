@@ -380,12 +380,14 @@ static void cheep_cheep_wander(Room *room, Enemy *enemy, EnemySteps *steps)
     {
         u8 broIndex;
 
+        /* a bro who can be chased, if there is one */
         if (room->find_able_bro(&broIndex))
         {
             FieldObj *bro = *(room->entries + broIndex);
 
             enemy_load_box_mirrored(box, enemy, BOX_IN_PARAMS | BOX_S8, CHEEP_CHEEP_CHASE_REACH);
 
+            /* the bro is in the reach box and in sight: the chase starts */
             if (obj_reaches(box, enemy, bro, 2047, S16_MAX) != 0 && cheep_cheep_sees_bro(room, enemy))
             {
                 steps->now = cheep_cheep_start_chase;
@@ -402,6 +404,7 @@ static void cheep_cheep_wander(Room *room, Enemy *enemy, EnemySteps *steps)
 
     if (!enemy_move_step_4(enemy))
     {
+        /* no move left: a random wait, then a new wander */
         ai->waitTimer = *(wander->wait + rand_below(4, mt19937_next()));
         steps->now = enemy_wait;
         steps->afterWait = cheep_cheep_start_wander;
@@ -902,6 +905,7 @@ static void starkiss_star_rise(Room *room, Enemy *enemy, EnemySteps *steps)
     s32 sin = gSineTable[(body->rotationTarget / 256) & 0xFF] / 64;
     u16 step;
 
+    /* the heart circles its centre, with the radii in arcPos and arcAngle */
     body->posX = body->pivotX + cos * DIV(body->arcPos, 256);
     body->posY = body->pivotY + sin * DIV(body->arcAngle, 256);
 
@@ -911,6 +915,7 @@ static void starkiss_star_rise(Room *room, Enemy *enemy, EnemySteps *steps)
     body->scaleYStep = step + 128;
     body->arcPos += body->scaleXStep;
 
+    /* the radius is kept in range: when it goes too far it is set back to its limit */
     if (body->arcPos < 0 || body->arcPos > step + 12 * ONE_PIXEL)
         body->arcPos = step + 12 * ONE_PIXEL;
 
@@ -929,6 +934,7 @@ static void starkiss_star_rise(Room *room, Enemy *enemy, EnemySteps *steps)
     body->speedX = body->posX - body->prev.posX;
     body->speedY = body->posY - body->prev.posY;
 
+    /* at 20 cells the heart is gone and Starkiss may act again */
     if (body->zOffset >= 20 * ONE_CELL)
     {
         body->set_active(0);

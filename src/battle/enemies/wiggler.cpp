@@ -77,10 +77,10 @@ static void wiggler_wave_draw_task(LayerTileTask *task);
 static void wiggler_stamp_wave(Actor *self);
 static void wiggler_wave_spread(Actor *self);
 
+/* One of the steps of 1/8 pixel towards the bro (both runs take them alike); it stops WIGGLER_DISTANCE
+ * right of it. */
 static void wiggler_run_slow_come(Actor *self)
 {
-    /* One of the steps of 1/8 pixel towards the bro (both runs take them alike); it stops WIGGLER_DISTANCE
-     * right of it. */
     s16 offset[2]; /* in quarters */
 
     self->timer += 1;

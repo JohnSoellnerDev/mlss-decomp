@@ -1656,10 +1656,13 @@ static void knockback_adv_kick(Actor *self)
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *target = self->target;
 
+    /* the target is held up, so it stays up */
     target->part->staysUp = 1;
     mario->timing++;
 
     s32 round = mario->timing & 0xFFF;
+
+    /* the first five rounds use the fixed table */
     if (round < 5)
     {
         mario->dy = gKnockbackBatFirst[round * 2];
@@ -1687,11 +1690,13 @@ static void knockback_adv_kick(Actor *self)
                        HIT_POPUP_ON_BODY);
     mario->pos.count++;
 
+    /* a great hit effect shows if the target is still there or staying up */
     if (target->part->hp > 0 || target->part->staysUp)
     {
         effect_spawn_at(EFFECT_GREAT_HIT_3, target->aim_x(), target->aim_y(), 0, target);
     }
 
+    /* Mario goes into the tuck pose and then rebounds */
     HERO_PLAY(mario, MARIO_KNOCKBACK_TUCK, SPRITE_MARIO_KNOCKBACK, ANIM_HOLD_LAST);
     self->state = knockback_adv_rebound;
 }

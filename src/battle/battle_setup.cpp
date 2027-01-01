@@ -107,6 +107,7 @@ void battle_setup_start(TaskNode *task)
     gWorld->uploadState = 16;
     gWorld->taskFree = gWorkBuf->tasks;
 
+    /* the task nodes are chained into one free list */
     for (i = 0; i < 71; i++)
     {
         TaskNode *pool = gWorkBuf->tasks;
@@ -117,6 +118,8 @@ void battle_setup_start(TaskNode *task)
 
     gWorkBuf->tasks[i].next = NULL;
     gWorld->nodeFree = gWorkBuf->drawNodes;
+
+    /* the draw nodes are chained into a free list too */
     for (i = 0; i < 15; i++)
         gWorkBuf->drawNodes[i].next = &gWorkBuf->drawNodes[i] + 1;
 
@@ -134,6 +137,7 @@ void battle_setup_start(TaskNode *task)
     gWorkBuf->spriteNodes[i].next = NULL;
     gWorld->frameHook = gSys.irqCallback;
 
+    /* the battle takes over VBlank; the old callback runs as the frame hook */
     set_irq_callback(IRQ_SLOT_VBLANK, battle_vblank);
     gWorld->tileWindow = new (0, "yBBG", 0) TileWindow();
     battle_create_sprites();
@@ -888,11 +892,13 @@ void load_item_sprites(u32 index)
 {
     u32 effectIndex = gWorld->usedItem->icon;
 
+    /* the picture of the item's icon is loaded first */
     load_sprite_tiles(effectIndex + SPRITE_ITEM);
     effectIndex = gWorld->item;
     load_effect_sprites(gItemEffects[effectIndex]);
     load_effect_sprites(gItemEffects[effectIndex]);
 
+    /* the list of sprites to preload for items, if there is one */
     u16 *preload = gItemSpriteList;
     if (preload == NULL)
         return;
@@ -905,6 +911,7 @@ void load_item_sprites(u32 index)
         return;
     }
 
+    /* the first part of the list holds effect groups, until the groups end marker */
     while (resId != PRELOAD_GROUPS_END)
     {
         load_effect_sprites(resId);
@@ -917,6 +924,7 @@ void load_item_sprites(u32 index)
         }
     }
 
+    /* the rest of the list holds sprite tiles */
     for (;;)
     {
         resId = *preload;
@@ -952,12 +960,14 @@ void load_actor_sprites(Actor *obj)
     if (cursor == NULL)
         return;
 
+    /* the attack's codes are read word by word */
     u16 id = *cursor++;
     if (id == PRELOAD_LIST_END)
     {
         return;
     }
 
+    /* effect groups first, until the groups end marker */
     while (id != PRELOAD_GROUPS_END)
     {
         load_effect_sprites(id);
@@ -998,6 +1008,7 @@ void load_attack_sprites(Actor *obj)
         return;
     }
 
+    /* effect groups first, until the groups end marker */
     while (item != PRELOAD_GROUPS_END)
     {
         load_effect_sprites(item);
@@ -1032,6 +1043,7 @@ static void actor_move_above_enemies(Actor *obj)
     s32 top = 0;
     s32 count = 0;
 
+    /* the enemies in the six slots are added up */
     for (s32 i = 0; i < 6; i++)
     {
         Actor *part = &gWorld->slots[i]->body;
@@ -1048,9 +1060,11 @@ static void actor_move_above_enemies(Actor *obj)
         }
     }
 
+    /* the average of the enemies' positions; the top is the highest one */
     sumX = DIV(sumX, count);
     sumY = DIV(sumY, count);
 
+    /* the actor is placed at that point, at the height of the top */
     obj->pos.x = sumX;
     obj->baseX = sumX;
     obj->pos.y = sumY;

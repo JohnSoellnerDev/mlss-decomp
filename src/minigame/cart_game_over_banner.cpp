@@ -22,10 +22,12 @@ GameOverBanner::GameOverBanner()
     timer = 300;
     state = DROP_BANNER_FALL;
 
+    /* the banner is built from parts, one sprite for each part */
     for (s32 i = 0; i < DROP_BANNER_PARTS; i++)
     {
         parts[i].sprite = sprite_new(4, SPRITE_CART_BANNERS, 1, -1, -1, -1, -1);
 
+        /* the picture of each part depends on the language */
         switch (gSys.lang)
         {
         case LANG_ENGLISH:
@@ -48,6 +50,7 @@ GameOverBanner::GameOverBanner()
             break;
         }
 
+        /* the part is shown, and starts 40 pixels above the screen, in the middle */
         sprite_turn_on(parts[i].sprite);
         parts[i].x = startX;
         parts[i].y = -40 * ONE_PIXEL;

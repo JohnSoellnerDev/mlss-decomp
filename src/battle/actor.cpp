@@ -206,6 +206,7 @@ void start_motion(Actor *m)
     s32 ty = m->targetY;
     s32 th = m->targetZ;
 
+    /* the target was given as an offset from the position */
     if (!m->arrived)
     {
         tx += m->pos.x;
@@ -217,6 +218,7 @@ void start_motion(Actor *m)
     m->targetY = ty;
     m->targetZ = th;
 
+    /* no time given: the frames come from the distance and the speed */
     if (index == 0)
     {
         tx = (tx - m->pos.x) / 4;
@@ -226,6 +228,7 @@ void start_motion(Actor *m)
         index = DIV(len << 6, m->motionSpeed / 16);
     }
 
+    /* the move starts now and has not arrived yet */
     m->motionLeft = index;
     m->arrived = 0;
     m->motionSpeed = 0;
@@ -301,6 +304,7 @@ u32 arc_through_peak(s32 *outA, s32 *outB, s32 lo, s32 hi, s32 v)
 {
     s32 flip = 0;
 
+    /* a peak below both heights is mirrored above them, and the curve is flipped */
     if (v < lo)
     {
         if (v < hi)
@@ -318,11 +322,13 @@ u32 arc_through_peak(s32 *outA, s32 *outB, s32 lo, s32 hi, s32 v)
         v = hi;
     }
 
+    /* the square roots of the distances from the peak to both heights */
     s32 distHi = gSqrt((v - hi) << 8);
     s32 distLo = gSqrt((v - lo) << 8);
     *outA = distLo + distHi;
     *outB = distLo;
 
+    /* a mirrored curve gets negative values */
     if (flip)
     {
         *outA = -*outA;
@@ -646,6 +652,7 @@ void enemy_start_attack_alone(Actor *obj, Actor *target, s32 index)
     obj->skipHurt = unset >> 6;
     obj->attack = &attack->attack;
 
+    /* the part remembers the attack; when it hits, the enemy goes home */
     obj->part->attackIndex = index;
     obj->onEnd = actor_end_attack;
     obj->onHit = enemy_go_home;
@@ -653,6 +660,7 @@ void enemy_start_attack_alone(Actor *obj, Actor *target, s32 index)
     obj->work[ARG_SPEED] = attack->speed;
     obj->work[ARG_X] = attack->x;
 
+    /* a kept status stays this time, otherwise it is cleared */
     if (obj->keepStatus != 0)
         obj->keepStatus = 0;
     else
@@ -662,6 +670,7 @@ void enemy_start_attack_alone(Actor *obj, Actor *target, s32 index)
         obj->statusExtra = 0;
     }
 
+    /* the sprites of the attack are loaded, then the enemy waits for it */
     load_attack_sprites(obj);
     obj->state = enemy_wait_attack;
 }
@@ -762,6 +771,7 @@ void hero_start_return(Actor *obj)
     ActorPart *luigi;
     ActorPart *mario;
 
+    /* the partner is the other bro, if he is in the battle */
     if (obj->part->id == PART_ID_MARIO)
     {
         mario = obj->part;
@@ -781,6 +791,7 @@ void hero_start_return(Actor *obj)
             mario = NULL;
     }
 
+    /* the partner walks home on foot, or drops back when both return */
     if (obj->part == mario)
     {
         if (luigi->body.side == SIDE_HERO)
@@ -799,6 +810,7 @@ void hero_start_return(Actor *obj)
             mario->body.state = hero_drop_back;
     }
 
+    /* the both-return flag is used up, and this hero hops home */
     gWorld->bothReturn = 0;
     obj->state = hero_hop_home;
 }
@@ -1373,6 +1385,7 @@ s32 enemy_hit_by_jump(Actor *obj, Actor *partner, s32 face)
     if (result != 0)
         return result;
 
+    /* the bro's jump hits back as a counter hit */
     result = bro_attack_hit(partner, obj, 0, 0,
                             partner->part->id == PART_ID_MARIO ? HIT_MARIO | HIT_COUNTER_JUMP
                                                                : HIT_LUIGI | HIT_COUNTER_JUMP);
@@ -1385,6 +1398,7 @@ s32 enemy_hit_by_jump(Actor *obj, Actor *partner, s32 face)
 
     u8 found = false;
 
+    /* a piece of the enemy counts only if it is one of the part's children */
     if (obj != &part->body)
     {
         for (Actor *cur = part->body.child; cur != NULL; cur = cur->child)
@@ -1402,12 +1416,14 @@ s32 enemy_hit_by_jump(Actor *obj, Actor *partner, s32 face)
 
     obj->motionLeft = 0;
 
+    /* after a dodge by jumping, the enemy goes home once it stands */
     if (gWorld->dodge == DODGE_JUMP)
     {
         obj->state = enemy_go_home_when_standing;
         return CONTACT_PARRIED;
     }
 
+    /* otherwise the enemy bounces off the partner */
     obj->target = partner;
     shell_start_bouncing(obj);
     return CONTACT_IGNORED;
@@ -1418,9 +1434,11 @@ s32 enemy_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     s32 result = hammer_contact_check(obj, partner, face);
 
+    /* the hammer check decides first: only a parried contact goes on */
     if (result != CONTACT_PARRIED)
         return result;
 
+    /* the bro's hammer hit back counts as a counter hit */
     result = bro_attack_hit(partner, obj, 0, 0,
                             partner->part->id == PART_ID_MARIO ? HIT_MARIO | HIT_COUNTER_HAMMER
                                                                : HIT_LUIGI | HIT_COUNTER_HAMMER);
@@ -1447,6 +1465,7 @@ s32 enemy_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
                 return CONTACT_PARRIED;
         }
 
+        /* the enemy stops and goes home once it stands */
         obj->motionLeft = 0;
         obj->state = enemy_go_home_when_standing;
     }
@@ -1496,12 +1515,14 @@ Sprite *enemy_front_sprite(Actor *obj)
 {
     Sprite *lowest = obj->sprite;
 
+    /* the sprite with the smallest depth is the front one */
     for (Actor *child = obj->child; child != NULL; child = child->child)
     {
         if (child->attached && child->sprite->depth < lowest->depth)
             lowest = child->sprite;
     }
 
+    /* each part of the enemy is checked, with its attached pieces */
     ActorPart *head = obj->part;
     ActorPart *part = head->link;
     if (part != NULL)
@@ -1533,11 +1554,13 @@ static void heroes_in_front_step(TaskNode *task)
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
+    /* the heroes go just in front of the sprite of the task */
     if (mario->side == SIDE_HERO)
         mario->sprite->depth = sprite->depth - 2;
     if (luigi->side == SIDE_HERO)
         luigi->sprite->depth = sprite->depth - 2;
 
+    /* with both heroes, the draw group and depth decide the order */
     if (mario->side == SIDE_HERO)
     {
         if (luigi->side == SIDE_HERO)
@@ -1555,6 +1578,7 @@ static void heroes_in_front_step(TaskNode *task)
                 luigi->sprite->depth++;
         }
 
+        /* a hero who is still busy keeps the task running */
         if (mario->side == SIDE_HERO && mario->state != NULL)
             return;
     }
@@ -1562,6 +1586,7 @@ static void heroes_in_front_step(TaskNode *task)
     if (luigi->side == SIDE_HERO && luigi->state != NULL)
         return;
 
+    /* both are done: the draw order is reset and the task ends */
     mario->drawGroup = 0;
     mario->drawDepth = 0;
     luigi->drawGroup = 0;

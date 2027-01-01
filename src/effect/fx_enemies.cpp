@@ -247,6 +247,7 @@ static void fx_white_disc_grow(PointModel *obj)
     *data = size;
 }
 
+/* Five big stars spread out from the middle and turn, while the sprite shrinks and turns. */
 static void fx_big_star_ring5_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -279,6 +280,7 @@ static void fx_big_star_ring5_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the stars spread out, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 4) / 5;
     shrink += shrinkSpeed;
@@ -295,6 +297,7 @@ static void fx_big_star_ring5_spread(PointModel *obj)
     *data = shrinkSpeed;
 }
 
+/* Five small stars spin and spread out from the middle; the sprite shrinks and turns. */
 static void fx_small_star_ring5_spin(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -328,6 +331,7 @@ static void fx_small_star_ring5_spin(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the stars spread out, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 3) / 4;
     shrink += shrinkSpeed;
@@ -346,6 +350,7 @@ static void fx_small_star_ring5_spin(PointModel *obj)
     *data = spin;
 }
 
+/* Six small stars spin and spread out a short way; after ten frames the sprite shrinks. */
 static void fx_small_star_ring6_spin_near(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -379,6 +384,7 @@ static void fx_small_star_ring6_spin_near(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the stars spread out, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 4 / 5;
     spin += 6;
@@ -386,6 +392,8 @@ static void fx_small_star_ring6_spin_near(PointModel *obj)
     sprite->scaleY = size;
 
     age++;
+
+    /* after ten frames: the sprite gets smaller each frame */
     if (age > 10)
     {
         size -= 0x20;
@@ -399,6 +407,7 @@ static void fx_small_star_ring6_spin_near(PointModel *obj)
     *data = age;
 }
 
+/* Six small stars spin and spread out a middle distance; after ten frames the sprite shrinks. */
 static void fx_small_star_ring6_spin_mid(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -432,6 +441,7 @@ static void fx_small_star_ring6_spin_mid(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the stars spread out, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 7 / 8;
     spin += 6;
@@ -439,6 +449,8 @@ static void fx_small_star_ring6_spin_mid(PointModel *obj)
     sprite->scaleY = size;
 
     age++;
+
+    /* after ten frames: the sprite gets smaller each frame */
     if (age > 10)
     {
         size -= 0x20;
@@ -452,6 +464,7 @@ static void fx_small_star_ring6_spin_mid(PointModel *obj)
     *data = age;
 }
 
+/* Six small stars spin and spread out a long way; after ten frames the sprite shrinks. */
 static void fx_small_star_ring6_spin_far(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -485,6 +498,7 @@ static void fx_small_star_ring6_spin_far(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the stars spread out, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 10 / 11;
     spin += 6;
@@ -492,6 +506,8 @@ static void fx_small_star_ring6_spin_far(PointModel *obj)
     sprite->scaleY = size;
 
     age++;
+
+    /* after ten frames: the sprite gets smaller each frame */
     if (age > 10)
     {
         size -= 0x20;
@@ -505,6 +521,7 @@ static void fx_small_star_ring6_spin_far(PointModel *obj)
     *data = age;
 }
 
+/* Six small stars spin and spread out furthest; after twenty frames the sprite shrinks. */
 static void fx_small_star_ring6_spin_farthest(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -538,6 +555,7 @@ static void fx_small_star_ring6_spin_farthest(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the stars spread out, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 16 / 17;
     spin += 3;
@@ -545,6 +563,8 @@ static void fx_small_star_ring6_spin_farthest(PointModel *obj)
     sprite->scaleY = size;
 
     age++;
+
+    /* after twenty frames: the sprite gets smaller each frame */
     if (age > 20)
     {
         size -= 0x20;
@@ -562,6 +582,7 @@ static void fx_small_star_ring6_spin_farthest(PointModel *obj)
  * Rocks and orbs
  * ========================================================================== */
 
+/* Six purple rocks spread out and fall, speeding up; the sprite shrinks. */
 static void fx_purple_rock_spray6(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -598,6 +619,8 @@ static void fx_purple_rock_spray6(PointModel *obj)
     MODEL_END(oam, oamTaken);
 
     zoom += 0x200;
+
+    /* the rocks fall, each frame faster */
     offsetY += speedY;
     speedY += 0x60;
     shrink += shrinkSpeed;
@@ -615,6 +638,7 @@ static void fx_purple_rock_spray6(PointModel *obj)
     *data = speedY;
 }
 
+/* Ten purple rocks spread out and fall, speeding up; the sprite shrinks. */
 static void fx_purple_rock_spray10(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -649,6 +673,8 @@ static void fx_purple_rock_spray10(PointModel *obj)
     MODEL_END(oam, oamTaken);
 
     zoom += 0x400;
+
+    /* the rocks fall, each frame faster */
     offsetY += speedY;
     speedY += 0x60;
     shrink += shrinkSpeed;
@@ -665,9 +691,9 @@ static void fx_purple_rock_spray10(PointModel *obj)
     *data = speedY;
 }
 
+/* Four rocks bounce away and roll, more slowly after each bounce. */
 static void fx_rock_ring4_bounce_high(PointModel *obj)
 {
-    /* Four rocks bounce away and roll, more slowly after each bounce. */
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
@@ -737,6 +763,7 @@ static void fx_rock_ring4_bounce_high(PointModel *obj)
     *data = turnSpeed;
 }
 
+/* Four rocks in a ring fall and bounce on the ground; the sprite turns, more slowly after each bounce. */
 static void fx_rock_ring4_bounce_low(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -777,6 +804,7 @@ static void fx_rock_ring4_bounce_low(PointModel *obj)
     offsetY += speedY;
     speedY += 0x60;
 
+    /* on the ground: it bounces, each time lower */
     if (offsetY > 0)
     {
         zoomSpeed /= 2;
@@ -786,6 +814,7 @@ static void fx_rock_ring4_bounce_low(PointModel *obj)
             rebound = 0;
         speedY = rebound << 8;
 
+        /* each bounce the turn slows down */
         turnSpeed -= 2;
         if (turnSpeed < 0)
         {
@@ -808,6 +837,7 @@ static void fx_rock_ring4_bounce_low(PointModel *obj)
     *data = turnSpeed;
 }
 
+/* Four orbs in a ring spin and rise. */
 static void fx_orb_ring4_rise(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -843,6 +873,7 @@ static void fx_orb_ring4_rise(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the ring rises 4 pixels each frame */
     offsetY -= 4 * ONE_PIXEL;
     spin += 11;
 
@@ -851,6 +882,7 @@ static void fx_orb_ring4_rise(PointModel *obj)
     *data = spin;
 }
 
+/* Four orbs in a ring spin in place, at the same height. */
 static void fx_orb_ring4_turn(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -876,6 +908,7 @@ static void fx_orb_ring4_turn(PointModel *obj)
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 12);
 
+        /* the ring stays at the same height */
         y += offsetY;
         x = obj->x + x / 256;
         y = obj->y + y / 256;
@@ -893,6 +926,7 @@ static void fx_orb_ring4_turn(PointModel *obj)
     *data = spin;
 }
 
+/* Four orbs in a ring spin and sink down to the right. */
 static void fx_orb_ring4_sink_right(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -930,6 +964,7 @@ static void fx_orb_ring4_sink_right(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the ring turns, and moves 3 pixels right and down each frame */
     spin += 11;
     offsetX += 3 * ONE_PIXEL;
     offsetY += 3 * ONE_PIXEL;
@@ -940,6 +975,7 @@ static void fx_orb_ring4_sink_right(PointModel *obj)
     *data = spin;
 }
 
+/* Four orbs in a ring spin and rise to the left. */
 static void fx_orb_ring4_rise_left(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -977,6 +1013,7 @@ static void fx_orb_ring4_rise_left(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the ring turns, and moves 3 pixels left and up each frame */
     spin += 11;
     offsetX -= 3 * ONE_PIXEL;
     offsetY -= 3 * ONE_PIXEL;
@@ -991,6 +1028,7 @@ static void fx_orb_ring4_rise_left(PointModel *obj)
  * Smoke, dust and specks
  * ========================================================================== */
 
+/* Eight large smoke puffs in a hoop spread out and drift to the left at a steady speed. */
 static void fx_smoke_hoop8_drift_large(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1023,6 +1061,7 @@ static void fx_smoke_hoop8_drift_large(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the hoop spreads, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
     offsetX -= 128;
@@ -1035,6 +1074,7 @@ static void fx_smoke_hoop8_drift_large(PointModel *obj)
     *data = offsetX;
 }
 
+/* Eight medium smoke puffs in a hoop spread out and drift to the left at a steady speed. */
 static void fx_smoke_hoop8_drift_medium(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1067,6 +1107,7 @@ static void fx_smoke_hoop8_drift_medium(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the hoop spreads, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
     offsetX -= 128;
@@ -1079,6 +1120,7 @@ static void fx_smoke_hoop8_drift_medium(PointModel *obj)
     *data = offsetX;
 }
 
+/* Eight smoke puffs in a hoop spread out and drift to the left; the sprite keeps its size. */
 static void fx_smoke_hoop8_drift_small(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1110,6 +1152,7 @@ static void fx_smoke_hoop8_drift_small(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the hoop spreads, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
     offsetX -= 128;
@@ -1148,9 +1191,9 @@ static void fx_dust_hold(PointModel *obj)
     sprite->scaleY = 352;
 }
 
+/* A hoop of dust; its sideways offset is counted but not used. */
 static void fx_dust_hoop8_spread_fast(PointModel *obj)
 {
-    /* A hoop of dust; its sideways offset is counted but not used. */
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
@@ -1192,6 +1235,7 @@ static void fx_dust_hoop8_spread_fast(PointModel *obj)
     *data = offsetX;
 }
 
+/* Eight dust puffs in a hoop spread out and stop; the sprite keeps its size. */
 static void fx_dust_hoop8_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1223,6 +1267,7 @@ static void fx_dust_hoop8_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the hoop spreads, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
     offsetX -= 128;
@@ -1235,6 +1280,7 @@ static void fx_dust_hoop8_spread(PointModel *obj)
     *data = offsetX;
 }
 
+/* Five specks spread out in a spray and fall, speeding up. */
 static void fx_speck_spray5(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1268,6 +1314,8 @@ static void fx_speck_spray5(PointModel *obj)
     MODEL_END(oam, oamTaken);
 
     zoom += 0x400;
+
+    /* the specks fall, each frame faster */
     offsetY += speedY;
     speedY += 0x60;
 
@@ -1278,6 +1326,7 @@ static void fx_speck_spray5(PointModel *obj)
     *data = speedY;
 }
 
+/* Five hot rocks spread out in a spray and fall, speeding up; the sprite shrinks. */
 static void fx_hot_rock_spray5(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1314,6 +1363,8 @@ static void fx_hot_rock_spray5(PointModel *obj)
     MODEL_END(oam, oamTaken);
 
     zoom += 0x400;
+
+    /* the rocks fall, each frame faster */
     offsetY += speedY;
     speedY += 0x60;
     shrink += shrinkSpeed;
@@ -1331,9 +1382,9 @@ static void fx_hot_rock_spray5(PointModel *obj)
     *data = speedY;
 }
 
+/* A hoop of eight pieces spreads. */
 static void fx_speck_hoop8_spread_short(PointModel *obj)
 {
-    /* A hoop of eight pieces spreads. */
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
@@ -1369,6 +1420,7 @@ static void fx_speck_hoop8_spread_short(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* Eight specks in a hoop spread out and stop, more slowly each time. */
 static void fx_speck_hoop8_spread_medium(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1398,6 +1450,7 @@ static void fx_speck_hoop8_spread_medium(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the hoop spreads, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 9) / 10;
 
@@ -1406,6 +1459,7 @@ static void fx_speck_hoop8_spread_medium(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* Eight specks in a hoop spread out and stop, more slowly each time. */
 static void fx_speck_hoop8_spread_long(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1435,6 +1489,7 @@ static void fx_speck_hoop8_spread_long(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the hoop spreads, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 9) / 10;
 
@@ -1443,6 +1498,7 @@ static void fx_speck_hoop8_spread_long(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* Two smoke puffs spread apart and slow down. */
 static void fx_smoke_pair_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1471,6 +1527,7 @@ static void fx_smoke_pair_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the puffs spread apart, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 4 / 5;
 
@@ -1479,6 +1536,7 @@ static void fx_smoke_pair_spread(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* Two smoke puffs spread apart and slow down, at a smaller size. */
 static void fx_smoke_pair_spread_small(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1508,6 +1566,7 @@ static void fx_smoke_pair_spread_small(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the puffs spread apart, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 4 / 5;
     sprite->scaleX = 0xC0;
@@ -1518,6 +1577,7 @@ static void fx_smoke_pair_spread_small(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* Two smoke puffs spread apart and slow down. */
 static void fx_smoke_pair_spread_wide(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1546,6 +1606,7 @@ static void fx_smoke_pair_spread_wide(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the puffs spread apart, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 4 / 5;
 
@@ -1554,6 +1615,7 @@ static void fx_smoke_pair_spread_wide(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* Two smoke puffs spread apart and slow down. */
 static void fx_smoke_pair_spread_wider(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1582,6 +1644,7 @@ static void fx_smoke_pair_spread_wider(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the puffs spread apart, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 4 / 5;
 
@@ -1594,6 +1657,7 @@ static void fx_smoke_pair_spread_wider(PointModel *obj)
  * Smoke high above the ground
  * ========================================================================== */
 
+/* Eight smoke puffs in a circle, high above the ground, spread out and stop. */
 static void fx_smoke_circle8_high_fast(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1625,6 +1689,7 @@ static void fx_smoke_circle8_high_fast(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the circle spreads, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
     sprite->scaleX = 0x200;
@@ -1635,6 +1700,7 @@ static void fx_smoke_circle8_high_fast(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* Eight dark smoke puffs in a circle, high above the ground, spread out and stop. */
 static void fx_dark_smoke_circle8_high(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1666,6 +1732,7 @@ static void fx_dark_smoke_circle8_high(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the circle spreads, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
     sprite->scaleX = 0x200;
@@ -1676,6 +1743,7 @@ static void fx_dark_smoke_circle8_high(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* Eight smoke puffs in a circle, high above the ground, spread out and stop. */
 static void fx_smoke_circle8_high(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1707,6 +1775,7 @@ static void fx_smoke_circle8_high(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the circle spreads, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
     sprite->scaleX = 0x200;
@@ -1717,6 +1786,7 @@ static void fx_smoke_circle8_high(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* Eight smoke puffs in a circle, high above the ground, spread out and stop, at a smaller size. */
 static void fx_smoke_circle8_high_small(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1748,6 +1818,7 @@ static void fx_smoke_circle8_high_small(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the circle spreads, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
     sprite->scaleX = 400;
@@ -1758,6 +1829,7 @@ static void fx_smoke_circle8_high_small(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* Eight smoke puffs in a circle, high above the ground, spread out and stop, at a smaller size. */
 static void fx_smoke_circle8_high_slow(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1789,6 +1861,7 @@ static void fx_smoke_circle8_high_slow(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the circle spreads, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
     sprite->scaleX = 0x180;
@@ -1862,6 +1935,7 @@ static void fx_sunburst_shrink(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the burst shrinks a little more each frame */
     size -= 0x20;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -1870,9 +1944,9 @@ static void fx_sunburst_shrink(PointModel *obj)
     *data = size;
 }
 
+/* The piece slides backwards by half a pixel a frame. */
 static void fx_smoke_trail_small(PointModel *obj)
 {
-    /* The piece slides backwards by half a pixel a frame. */
     u32 *data = obj->data;
     s32 offsetX = *data++;
     Sprite *sprite = obj->sprite;
@@ -1905,6 +1979,7 @@ static void fx_smoke_trail_small(PointModel *obj)
     *data = offsetX;
 }
 
+/* One large smoke puff drifts to the left at a steady speed. */
 static void fx_smoke_trail_large(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1931,6 +2006,7 @@ static void fx_smoke_trail_large(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the puff moves half a pixel to the left each frame */
     offsetX -= 128;
     sprite->scaleX = 352;
     sprite->scaleY = 352;
@@ -1939,6 +2015,7 @@ static void fx_smoke_trail_large(PointModel *obj)
     *data = offsetX;
 }
 
+/* One dust puff drifts to the left at a steady speed. */
 static void fx_dust_drift_left(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1969,6 +2046,7 @@ static void fx_dust_drift_left(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the puff goes on at the speed it started with */
     offsetX += speedX;
     offsetY += speedY;
     sprite->scaleX = 192;
@@ -1981,6 +2059,7 @@ static void fx_dust_drift_left(PointModel *obj)
     *data = speedY;
 }
 
+/* One dust puff drifts to the right at a steady speed. */
 static void fx_dust_drift_right(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2011,6 +2090,7 @@ static void fx_dust_drift_right(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the puff goes on at the speed it started with */
     offsetX += speedX;
     offsetY += speedY;
     sprite->scaleX = 192;
@@ -2023,6 +2103,7 @@ static void fx_dust_drift_right(PointModel *obj)
     *data = speedY;
 }
 
+/* One smoke puff drifts to the left at a steady speed, and the sprite stays at a fixed size. */
 static void fx_smoke_drift_left(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2053,6 +2134,7 @@ static void fx_smoke_drift_left(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the puff goes on at the speed it started with */
     offsetX += speedX;
     offsetY += speedY;
     sprite->scaleX = 192;
@@ -2065,6 +2147,7 @@ static void fx_smoke_drift_left(PointModel *obj)
     *data = speedY;
 }
 
+/* One smoke puff drifts to the right at a steady speed. */
 static void fx_smoke_drift_right(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2095,6 +2178,7 @@ static void fx_smoke_drift_right(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the puff goes on at the speed it started with */
     offsetX += speedX;
     offsetY += speedY;
     sprite->scaleX = 192;
@@ -2107,6 +2191,7 @@ static void fx_smoke_drift_right(PointModel *obj)
     *data = speedY;
 }
 
+/* One dust puff slides to the left at a steady speed. */
 static void fx_dust_slide_left(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2134,6 +2219,7 @@ static void fx_dust_slide_left(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the puff goes on at the speed it started with */
     offsetX += speedX;
     sprite->scaleX = 192;
     sprite->scaleY = 192;
@@ -2179,6 +2265,7 @@ static void fx_smoke_hold(PointModel *obj)
  * Rocks, specks and splinters
  * ========================================================================== */
 
+/* Five hot rocks spread out in a spray and fall, speeding up; the sprite shrinks. */
 static void fx_hot_rock_spray5_high(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2215,6 +2302,8 @@ static void fx_hot_rock_spray5_high(PointModel *obj)
     MODEL_END(oam, oamTaken);
 
     zoom += 0x400;
+
+    /* the rocks fall, each frame faster */
     offsetY += speedY;
     speedY += 0x60;
     shrink += shrinkSpeed;
@@ -2232,6 +2321,7 @@ static void fx_hot_rock_spray5_high(PointModel *obj)
     *data = speedY;
 }
 
+/* Five hot rocks spread out in a spray and fall, speeding up; the sprite shrinks. */
 static void fx_hot_rock_spray5_low(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2268,6 +2358,8 @@ static void fx_hot_rock_spray5_low(PointModel *obj)
     MODEL_END(oam, oamTaken);
 
     zoom += 0x400;
+
+    /* the rocks fall, each frame faster */
     offsetY += speedY;
     speedY += 0x60;
     shrink += shrinkSpeed;
@@ -2285,6 +2377,7 @@ static void fx_hot_rock_spray5_low(PointModel *obj)
     *data = speedY;
 }
 
+/* Four specks in a ring close in toward the middle, faster and faster, and rise as they spin. */
 static void fx_speck_ring4_gather(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2320,6 +2413,7 @@ static void fx_speck_ring4_gather(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the ring closes in, and each frame it closes faster */
     zoom -= zoomSpeed;
     zoomSpeed += 0x28;
     spin += 8;
@@ -2332,6 +2426,7 @@ static void fx_speck_ring4_gather(PointModel *obj)
     *data = offsetY;
 }
 
+/* Eight large dust puffs in a ring spread out and turn, a little above the middle. */
 static void fx_dust_ring8_spread_large(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2364,6 +2459,7 @@ static void fx_dust_ring8_spread_large(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the ring spreads, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
     sprite->scaleX = 0x200;
@@ -2433,6 +2529,7 @@ static void fx_dust_hold_high(PointModel *obj)
     sprite->scaleY = 0x200;
 }
 
+/* Eight specks in a circle turn and gather toward the middle, slowing down. */
 static void fx_speck_circle8_gather(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2466,6 +2563,7 @@ static void fx_speck_circle8_gather(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the circle closes in, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
     spin += 3;
@@ -2476,9 +2574,9 @@ static void fx_speck_circle8_gather(PointModel *obj)
     *data = spin;
 }
 
+/* Nine splinters fly apart in arcs, turn and shrink faster and faster. */
 static void fx_green_splinter_spray9(PointModel *obj)
 {
-    /* Nine splinters fly apart in arcs, turn and shrink faster and faster. */
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 shrink = *data++;
@@ -2531,6 +2629,7 @@ static void fx_green_splinter_spray9(PointModel *obj)
     *data = turn;
 }
 
+/* Nine purple splinters spread out and fall, speeding up; the sprite shrinks and turns. */
 static void fx_purple_splinter_spray9(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2566,6 +2665,8 @@ static void fx_purple_splinter_spray9(PointModel *obj)
     MODEL_END(oam, oamTaken);
 
     zoom += 0x400;
+
+    /* the splinters fall, each frame faster */
     offsetY += speedY;
     speedY += 0x60;
     shrink += shrinkSpeed;
@@ -2589,6 +2690,7 @@ static void fx_purple_splinter_spray9(PointModel *obj)
  * Rings of dust and smoke
  * ========================================================================== */
 
+/* Four dust puffs in a ring spread out and turn, a little above the middle. */
 static void fx_dust_ring4_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2621,6 +2723,7 @@ static void fx_dust_ring4_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the ring spreads, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
     sprite->scaleX = 0x200;
@@ -2632,6 +2735,7 @@ static void fx_dust_ring4_spread(PointModel *obj)
     *data = spin;
 }
 
+/* Four smoke puffs in a ring spread out and turn, a little above the middle. */
 static void fx_smoke_ring4_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2664,6 +2768,7 @@ static void fx_smoke_ring4_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the ring spreads, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
     sprite->scaleX = 0x200;
@@ -2675,6 +2780,7 @@ static void fx_smoke_ring4_spread(PointModel *obj)
     *data = spin;
 }
 
+/* Eight dust puffs in a ring spread out and turn. */
 static void fx_dust_ring8_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2706,6 +2812,7 @@ static void fx_dust_ring8_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the ring spreads, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
     sprite->scaleX = 0x100;
@@ -2717,6 +2824,7 @@ static void fx_dust_ring8_spread(PointModel *obj)
     *data = spin;
 }
 
+/* Twelve dust puffs in a ring spread out and turn. */
 static void fx_dust_ring12_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2747,6 +2855,7 @@ static void fx_dust_ring12_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the ring spreads, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 9) / 10;
     sprite->scaleX = 0x140;
@@ -2757,6 +2866,7 @@ static void fx_dust_ring12_spread(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* Twelve dust puffs in a ring burst out and slow down. */
 static void fx_dust_ring12_burst(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2786,6 +2896,7 @@ static void fx_dust_ring12_burst(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the burst slows down faster than a spread does */
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 7 / 8;
     sprite->scaleX = 0x200;
@@ -2796,9 +2907,9 @@ static void fx_dust_ring12_burst(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* Smoke that moves at a constant speed, whichever way the object faces. */
 static void fx_smoke_sink_left(PointModel *obj)
 {
-    /* Smoke that moves at a constant speed, whichever way the object faces. */
     u32 *data = obj->data;
     s32 offsetX = *data++;
     s32 offsetY = *data++;
@@ -2842,6 +2953,7 @@ static void fx_smoke_sink_left(PointModel *obj)
     *data = speedY;
 }
 
+/* One smoke puff drifts down and to the right at a steady speed. */
 static void fx_smoke_sink_right(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2875,6 +2987,7 @@ static void fx_smoke_sink_right(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the puff goes on at the speed it started with */
     offsetX += speedX;
     offsetY += speedY;
     sprite->scaleX = 236;
@@ -2887,6 +3000,7 @@ static void fx_smoke_sink_right(PointModel *obj)
     *data = speedY;
 }
 
+/* Five small stars spread out and fall, speeding up; the sprite shrinks. */
 static void fx_small_star_spray5(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2923,6 +3037,8 @@ static void fx_small_star_spray5(PointModel *obj)
     MODEL_END(oam, oamTaken);
 
     zoom += 0x400;
+
+    /* the stars fall, each frame faster */
     offsetY += speedY;
     speedY += 0x60;
     shrink += shrinkSpeed;
@@ -2940,6 +3056,7 @@ static void fx_small_star_spray5(PointModel *obj)
     *data = speedY;
 }
 
+/* Four pink smoke puffs in a ring spread out and turn, a little above the middle. */
 static void fx_pink_smoke_ring4_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2972,6 +3089,7 @@ static void fx_pink_smoke_ring4_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the ring spreads, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
     sprite->scaleX = 0x200;
@@ -2987,6 +3105,7 @@ static void fx_pink_smoke_ring4_spread(PointModel *obj)
  * Wiggler and Sandoon
  * ========================================================================== */
 
+/* The Wiggler walks sideways: its picture moves at a steady speed. */
 static void fx_wiggler_walk(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3013,6 +3132,7 @@ static void fx_wiggler_walk(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the walk goes on at the speed it started with */
     offsetX += speedX;
 
     data = obj->data;
@@ -3020,6 +3140,7 @@ static void fx_wiggler_walk(PointModel *obj)
     *data = speedX;
 }
 
+/* A glint stays in place and shrinks away. */
 static void fx_glint_shrink(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3045,6 +3166,7 @@ static void fx_glint_shrink(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the glint gets smaller by the same amount each frame */
     size -= 32;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -3053,6 +3175,7 @@ static void fx_glint_shrink(PointModel *obj)
     *data = size;
 }
 
+/* A ball of sand stays in place and grows. */
 static void fx_sand_ball_grow(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3078,6 +3201,7 @@ static void fx_sand_ball_grow(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the ball grows a little each frame */
     size += 4;
     sprite->scaleX = size;
     sprite->scaleY = size;
@@ -3086,6 +3210,7 @@ static void fx_sand_ball_grow(PointModel *obj)
     *data = size;
 }
 
+/* Sandoon jumps: its picture goes up and comes back down, pulled by gravity. */
 static void fx_sandoon_jump(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3112,6 +3237,7 @@ static void fx_sandoon_jump(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* gravity pulls it down: its speed grows each frame */
     offsetY += speedY;
     speedY += 0x80;
 
@@ -3120,6 +3246,7 @@ static void fx_sandoon_jump(PointModel *obj)
     *data = speedY;
 }
 
+/* Sandoon lands, turned round: its picture falls down, pulled by gravity. */
 static void fx_sandoon_land_turned(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3146,6 +3273,7 @@ static void fx_sandoon_land_turned(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* gravity pulls it down: its speed grows each frame */
     offsetY += speedY;
     speedY += 0x80;
 
@@ -3154,9 +3282,9 @@ static void fx_sandoon_land_turned(PointModel *obj)
     *data = speedY;
 }
 
+/* The piece turns in the air. */
 static void fx_sandoon_turn_over(PointModel *obj)
 {
-    /* The piece turns in the air. */
     u32 *data = obj->data;
     s32 offsetY = *data++;
     s32 turn = *data++;
@@ -3190,6 +3318,7 @@ static void fx_sandoon_turn_over(PointModel *obj)
     *data = turn;
 }
 
+/* Sandoon jumps, turned round: its picture goes up and comes back down, pulled by gravity. */
 static void fx_sandoon_jump_turned(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3216,6 +3345,7 @@ static void fx_sandoon_jump_turned(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* gravity pulls it down: its speed grows each frame */
     offsetY += speedY;
     speedY += 0x80;
 
@@ -3224,6 +3354,7 @@ static void fx_sandoon_jump_turned(PointModel *obj)
     *data = speedY;
 }
 
+/* Sandoon lands: its picture falls down, pulled by gravity. */
 static void fx_sandoon_land(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3250,6 +3381,7 @@ static void fx_sandoon_land(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* gravity pulls it down: its speed grows each frame */
     offsetY += speedY;
     speedY += 0x80;
 
@@ -3258,6 +3390,7 @@ static void fx_sandoon_land(PointModel *obj)
     *data = speedY;
 }
 
+/* Sandoon turns round on the spot: its picture turns at a steady speed. */
 static void fx_sandoon_turn_back(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3285,6 +3418,7 @@ static void fx_sandoon_turn_back(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the turn goes on at the same speed each frame */
     turn += 8;
     sprite->rotation = (obj->mirrored ? -turn : turn) << 8;
 
@@ -3297,6 +3431,8 @@ static void fx_sandoon_turn_back(PointModel *obj)
  * Swirls of smoke and stars
  * ========================================================================== */
 
+/* Eight smoke puffs in a ring swirl round and spread out, a little above the middle; the sprite keeps its
+ * size. */
 static void fx_smoke_ring8_swirl_small(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3328,6 +3464,7 @@ static void fx_smoke_ring8_swirl_small(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the ring spreads, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
     spin += 18;
@@ -3338,6 +3475,7 @@ static void fx_smoke_ring8_swirl_small(PointModel *obj)
     *data = spin;
 }
 
+/* Eight smoke puffs in a ring swirl round and spread out, a little above the middle, at a bigger size. */
 static void fx_smoke_ring8_swirl_medium(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3370,6 +3508,7 @@ static void fx_smoke_ring8_swirl_medium(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the ring spreads, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
     spin += 18;
@@ -3382,6 +3521,7 @@ static void fx_smoke_ring8_swirl_medium(PointModel *obj)
     *data = spin;
 }
 
+/* Eight smoke puffs in a ring swirl round and spread out, a little above the middle, at a bigger size. */
 static void fx_smoke_ring8_swirl_large(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3414,6 +3554,7 @@ static void fx_smoke_ring8_swirl_large(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the ring spreads, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
     spin += 18;
@@ -3426,9 +3567,9 @@ static void fx_smoke_ring8_swirl_large(PointModel *obj)
     *data = spin;
 }
 
+/* A ring that spreads and hops up. */
 static void fx_small_star_ring6_hop(PointModel *obj)
 {
-    /* A ring that spreads and hops up. */
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
@@ -3474,6 +3615,7 @@ static void fx_small_star_ring6_hop(PointModel *obj)
     *data = speedY;
 }
 
+/* Eight small stars in a circle, above the middle, turn and gather in, slowing down. */
 static void fx_small_star_circle8_gather(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3505,6 +3647,7 @@ static void fx_small_star_circle8_gather(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the circle closes in, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
     spin += 3;
@@ -3548,6 +3691,8 @@ static void fx_small_star_circle8_pulse(PointModel *obj)
     MODEL_END(oam, oamTaken);
 
     zoom += zoomSpeed;
+
+    /* the spring: the further it spreads, the harder it is pulled back */
     zoomSpeed -= zoom / 128;
     spin += 4;
 
@@ -3581,6 +3726,8 @@ static void fx_small_star_ring8_pulse(PointModel *obj)
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 12);
+
+        /* its height is the spin: the ring sinks as it turns */
         y += spin;
 
         MODEL_PLACE(x, y, z, obj);
@@ -3599,6 +3746,7 @@ static void fx_small_star_ring8_pulse(PointModel *obj)
     *data = spin;
 }
 
+/* Ten small stars in a circle, high above the middle, spread out and stop. */
 static void fx_small_star_circle10_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3628,6 +3776,7 @@ static void fx_small_star_circle10_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the circle spreads, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 7 / 8;
 
@@ -3636,6 +3785,7 @@ static void fx_small_star_circle10_spread(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* Ten small stars in a ring, a little above the middle, spread out and stop. */
 static void fx_small_star_ring10_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3665,6 +3815,7 @@ static void fx_small_star_ring10_spread(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the ring spreads, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = zoomSpeed * 7 / 8;
 
@@ -3705,6 +3856,7 @@ static void fx_small_star_circle8_implode(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the circle closes in; each frame the speed grows */
     zoom -= zoomSpeed;
     zoomSpeed += 0x20;
     spin += 3;
@@ -3739,6 +3891,8 @@ static void fx_small_star_ring8_implode(PointModel *obj)
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 12);
+
+        /* its height is the spin: the ring sinks as it turns */
         y += spin;
 
         MODEL_PLACE(x, y, z, obj);
@@ -3757,6 +3911,7 @@ static void fx_small_star_ring8_implode(PointModel *obj)
     *data = spin;
 }
 
+/* Eight small stars in a ring spread out and hop up, then fall back down. */
 static void fx_small_star_ring8_hop(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3793,6 +3948,8 @@ static void fx_small_star_ring8_hop(PointModel *obj)
     zoom += zoomSpeed;
     zoomSpeed -= 0x14;
     spin += 1;
+
+    /* gravity: each frame the fall gets faster */
     offsetY += speedY;
     speedY += 0x60;
 
@@ -3804,6 +3961,7 @@ static void fx_small_star_ring8_hop(PointModel *obj)
     *data = speedY;
 }
 
+/* Two small stars turn round each other and rise in a spiral. */
 static void fx_small_star_pair_spiral_up(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3836,6 +3994,7 @@ static void fx_small_star_pair_spiral_up(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the pair rises 1 pixel each frame */
     offsetY -= ONE_PIXEL;
     spin += 12;
 
@@ -3848,6 +4007,7 @@ static void fx_small_star_pair_spiral_up(PointModel *obj)
  * Balls of flames and stars that tumble
  * ========================================================================== */
 
+/* Ten small flames tumble round a point above the middle, spreading as they turn. */
 static void fx_small_flame_ball10_tumble(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3866,6 +4026,7 @@ static void fx_small_flame_ball10_tumble(PointModel *obj)
         y = *data++;
         z = *data++;
 
+        /* the flames spread out as the spin grows */
         s32 t = spin * 96 + 0x800;
         s32 u = x * t / 256;
         x = u;
@@ -3906,6 +4067,7 @@ static void fx_small_flame_ball10_tumble(PointModel *obj)
     *data = spin;
 }
 
+/* Eight flames tumble round a point above the middle, spreading as they turn. */
 static void fx_flame_ball8_tumble(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3924,6 +4086,7 @@ static void fx_flame_ball8_tumble(PointModel *obj)
         y = *data++;
         z = *data++;
 
+        /* the flames spread out as the spin grows */
         s32 t = spin * 96 + 0x800;
         s32 u = x * t / 256;
         x = u;
@@ -3964,6 +4127,7 @@ static void fx_flame_ball8_tumble(PointModel *obj)
     *data = spin;
 }
 
+/* Eight large flames tumble round the middle, spreading as they turn. */
 static void fx_flame_ball8_tumble_large(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3983,6 +4147,7 @@ static void fx_flame_ball8_tumble_large(PointModel *obj)
         y = *data++;
         z = *data++;
 
+        /* the flames spread out as the spin grows */
         s32 t = spin * 96 + 0x800;
         s32 u = x * t / 256;
         x = u;
@@ -4023,6 +4188,7 @@ static void fx_flame_ball8_tumble_large(PointModel *obj)
     *data = spin;
 }
 
+/* Eight small stars tumble round a point above the middle, and spread as they turn. */
 static void fx_small_star_ball8_tumble(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -4042,6 +4208,7 @@ static void fx_small_star_ball8_tumble(PointModel *obj)
         y = *data++;
         z = *data++;
 
+        /* the stars spread out as the spin grows */
         s32 t = spin * 96 + 0x800;
         s32 u = x * t / 256;
         x = u;
@@ -4089,6 +4256,7 @@ static void fx_small_star_ball8_tumble(PointModel *obj)
  * Flames in pairs
  * ========================================================================== */
 
+/* Two flames orbit each other and bob up and down, like on a spring. */
 static void fx_flame_pair_orbit_16(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -4120,6 +4288,7 @@ static void fx_flame_pair_orbit_16(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the bob is a spring: the further up, the harder it is pulled back */
     spin += spinSpeed;
     spinSpeed -= spin / 128;
 
@@ -4129,6 +4298,7 @@ static void fx_flame_pair_orbit_16(PointModel *obj)
     *data = spinSpeed;
 }
 
+/* Two flames orbit each other and bob up and down, like on a spring. */
 static void fx_flame_pair_orbit_32(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -4160,6 +4330,7 @@ static void fx_flame_pair_orbit_32(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the bob is a spring: the further up, the harder it is pulled back */
     spin += spinSpeed;
     spinSpeed -= spin / 128;
 
@@ -4169,6 +4340,7 @@ static void fx_flame_pair_orbit_32(PointModel *obj)
     *data = spinSpeed;
 }
 
+/* Two flames orbit each other and bob up and down, like on a spring. */
 static void fx_flame_pair_orbit_48(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -4200,6 +4372,7 @@ static void fx_flame_pair_orbit_48(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the bob is a spring: the further up, the harder it is pulled back */
     spin += spinSpeed;
     spinSpeed -= spin / 128;
 
@@ -4209,6 +4382,7 @@ static void fx_flame_pair_orbit_48(PointModel *obj)
     *data = spinSpeed;
 }
 
+/* Two flames orbit each other and bob up and down, like on a spring. */
 static void fx_flame_pair_orbit_64(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -4240,6 +4414,7 @@ static void fx_flame_pair_orbit_64(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the bob is a spring: the further up, the harder it is pulled back */
     spin += spinSpeed;
     spinSpeed -= spin / 128;
 
@@ -4249,6 +4424,7 @@ static void fx_flame_pair_orbit_64(PointModel *obj)
     *data = spinSpeed;
 }
 
+/* Two flames orbit each other and bob up and down, like on a spring. */
 static void fx_flame_pair_orbit_80(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -4280,6 +4456,7 @@ static void fx_flame_pair_orbit_80(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the bob is a spring: the further up, the harder it is pulled back */
     spin += spinSpeed;
     spinSpeed -= spin / 128;
 
@@ -4289,6 +4466,7 @@ static void fx_flame_pair_orbit_80(PointModel *obj)
     *data = spinSpeed;
 }
 
+/* One flame flies off to the side at a steady speed and grows. */
 static void fx_flame_fly_grow(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -4316,6 +4494,7 @@ static void fx_flame_fly_grow(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the flame moves 3 pixels each frame */
     offsetX += 3 * ONE_PIXEL;
     size += 8;
     sprite->scaleX = size;
@@ -4357,6 +4536,7 @@ static void fx_flame_hop_grow(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the flame also moves 2 pixels to the side each frame */
     offsetX += 2 * ONE_PIXEL;
     offsetY += speedY;
     speedY += 0x80;
@@ -4378,6 +4558,7 @@ static void fx_flame_hop_grow(PointModel *obj)
  * Leaves and coins
  * ========================================================================== */
 
+/* Three leaves in a ring spread out and spiral up, turning as they rise. */
 static void fx_leaf_ring3_spiral_up(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -4409,6 +4590,7 @@ static void fx_leaf_ring3_spiral_up(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the ring widens a little each frame */
     zoom += 0x100;
     spin += 4;
     offsetY -= ONE_PIXEL;
@@ -4419,6 +4601,7 @@ static void fx_leaf_ring3_spiral_up(PointModel *obj)
     *data = offsetY;
 }
 
+/* Three leaves in a ring spread out and swirl up, with the spreading slowing down. */
 static void fx_leaf_ring3_swirl_up(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -4451,6 +4634,7 @@ static void fx_leaf_ring3_swirl_up(PointModel *obj)
 
     MODEL_END(oam, oamTaken);
 
+    /* the ring spreads, more slowly each frame */
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
     spin += 8;
@@ -4463,9 +4647,9 @@ static void fx_leaf_ring3_swirl_up(PointModel *obj)
     *data = offsetY;
 }
 
+/* The piece falls and bounces on the spot, lower each time. */
 static void fx_coin_drop_bounce(PointModel *obj)
 {
-    /* The piece falls and bounces on the spot, lower each time. */
     u32 *data = obj->data;
     s32 offsetY = *data++;
     s32 speedY = *data++;
@@ -4509,6 +4693,7 @@ static void fx_coin_drop_bounce(PointModel *obj)
     *data = rebound;
 }
 
+/* One coin is tossed up, falls and bounces on the ground, each time lower, until it lies still. */
 static void fx_coin_toss_bounce(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -4539,6 +4724,7 @@ static void fx_coin_toss_bounce(PointModel *obj)
     offsetY += speedY;
     speedY += 0x40;
 
+    /* on the ground: it bounces, each time lower */
     if (offsetY > 0)
     {
         offsetY = 0;
@@ -4554,9 +4740,9 @@ static void fx_coin_toss_bounce(PointModel *obj)
     *data = rebound;
 }
 
+/* The pieces bounce away from the object, lower each time. */
 static void fx_blue_coin_bounce_away(PointModel *obj)
 {
-    /* The pieces bounce away from the object, lower each time. */
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
@@ -4609,6 +4795,7 @@ static void fx_blue_coin_bounce_away(PointModel *obj)
     *data = rebound;
 }
 
+/* One coin turns over and bounces on the ground; each bounce changes its size more slowly. */
 static void fx_coin_bounce_away(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -4645,6 +4832,7 @@ static void fx_coin_bounce_away(PointModel *obj)
     offsetY += speedY;
     speedY += 0x40;
 
+    /* on the ground: it bounces, and the size changes more slowly each time */
     if (offsetY > 0)
     {
         zoomSpeed /= 2;
@@ -4663,6 +4851,7 @@ static void fx_coin_bounce_away(PointModel *obj)
     *data = rebound;
 }
 
+/* Ten coins spread out while they turn over and bounce on the ground; each bounce slows the spreading. */
 static void fx_coin_spray10_bounce(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -4699,6 +4888,7 @@ static void fx_coin_spray10_bounce(PointModel *obj)
     offsetY += speedY;
     speedY += 0x40;
 
+    /* on the ground: it bounces, and the spreading slows down each time */
     if (offsetY > 0)
     {
         zoomSpeed /= 2;
@@ -4717,6 +4907,7 @@ static void fx_coin_spray10_bounce(PointModel *obj)
     *data = rebound;
 }
 
+/* One coin is tossed up, falls and bounces on the ground, each time lower, until it lies still. */
 static void fx_coin_toss_bounce_short(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -4747,6 +4938,7 @@ static void fx_coin_toss_bounce_short(PointModel *obj)
     offsetY += speedY;
     speedY += 0x40;
 
+    /* on the ground: it bounces, each time lower */
     if (offsetY > 0)
     {
         offsetY = 0;
@@ -4766,6 +4958,7 @@ static void fx_coin_toss_bounce_short(PointModel *obj)
  * Bats and orbs
  * ========================================================================== */
 
+/* Three sprites in a ring spin and swirl up fast; the ring opens more and more slowly. */
 static void fx_bat_ring3_swirl_up_fast(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -4810,6 +5003,7 @@ static void fx_bat_ring3_swirl_up_fast(PointModel *obj)
     *data = offsetY;
 }
 
+/* Three sprites in a ring spin and swirl up; the ring opens more and more slowly. */
 static void fx_bat_ring3_swirl_up_1(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -4854,6 +5048,7 @@ static void fx_bat_ring3_swirl_up_1(PointModel *obj)
     *data = offsetY;
 }
 
+/* Three sprites in a ring spin and swirl up; the ring opens more and more slowly. */
 static void fx_bat_ring3_swirl_up_2(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -4898,6 +5093,7 @@ static void fx_bat_ring3_swirl_up_2(PointModel *obj)
     *data = offsetY;
 }
 
+/* Three sprites in a ring spin and swirl up; the ring opens more and more slowly. */
 static void fx_bat_ring3_swirl_up_3(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -4942,6 +5138,7 @@ static void fx_bat_ring3_swirl_up_3(PointModel *obj)
     *data = offsetY;
 }
 
+/* Twelve sprites in a ring spin and swirl up; the ring opens more and more slowly. */
 static void fx_bat_ring12_swirl_up(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -4986,9 +5183,9 @@ static void fx_bat_ring12_swirl_up(PointModel *obj)
     *data = offsetY;
 }
 
+/* A ball of energy: it grows to 1.5 times its size, shrinks back to its size and stays so. */
 static void fx_pink_orb_charge(PointModel *obj)
 {
-    /* A ball of energy: it grows to 1.5 times its size, shrinks back to its size and stays so. */
     u32 *data = obj->data;
     s32 size = *data++;
     s32 growth = *data++;
@@ -5027,6 +5224,7 @@ static void fx_pink_orb_charge(PointModel *obj)
     *data = growth;
 }
 
+/* One pink orb stays in place and grows bigger, frame by frame. */
 static void fx_pink_orb_burst(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -5060,6 +5258,7 @@ static void fx_pink_orb_burst(PointModel *obj)
     *data = size;
 }
 
+/* Four small stars in a circle spread out from the middle, more and more slowly. */
 static void fx_small_star_circle4_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -5101,6 +5300,7 @@ static void fx_small_star_circle4_spread(PointModel *obj)
  * Bubbles and circles of smoke
  * ========================================================================== */
 
+/* One large bubble rises at a constant speed, stretched tall. */
 static void fx_bubble_rise_large(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -5137,6 +5337,7 @@ static void fx_bubble_rise_large(PointModel *obj)
     *data = speedY;
 }
 
+/* One medium bubble rises at a constant speed, stretched tall. */
 static void fx_bubble_rise_medium(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -5173,6 +5374,7 @@ static void fx_bubble_rise_medium(PointModel *obj)
     *data = speedY;
 }
 
+/* One small bubble rises at a constant speed, stretched tall. */
 static void fx_bubble_rise_small(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -5209,6 +5411,7 @@ static void fx_bubble_rise_small(PointModel *obj)
     *data = speedY;
 }
 
+/* One large bubble falls, faster and faster, stretched tall. */
 static void fx_bubble_drop_large(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -5246,6 +5449,7 @@ static void fx_bubble_drop_large(PointModel *obj)
     *data = speedY;
 }
 
+/* One medium bubble falls, faster and faster, stretched tall. */
 static void fx_bubble_drop_medium(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -5283,6 +5487,7 @@ static void fx_bubble_drop_medium(PointModel *obj)
     *data = speedY;
 }
 
+/* One small bubble falls, faster and faster, stretched tall. */
 static void fx_bubble_drop_small(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -5320,6 +5525,7 @@ static void fx_bubble_drop_small(PointModel *obj)
     *data = speedY;
 }
 
+/* Eight smoke puffs in a circle spread out from the middle, more and more slowly. */
 static void fx_smoke_circle8_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -5359,9 +5565,9 @@ static void fx_smoke_circle8_spread(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* Four large pieces fly apart in the diagonals. */
 static void fx_smoke_circle4_spread(PointModel *obj)
 {
-    /* Four large pieces fly apart in the diagonals. */
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
@@ -5400,6 +5606,7 @@ static void fx_smoke_circle4_spread(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* Eight dust puffs in a circle spread out from the middle, more and more slowly. */
 static void fx_dust_circle8_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -5439,6 +5646,7 @@ static void fx_dust_circle8_spread(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* Four dust puffs in a circle spread out from the middle, more and more slowly. */
 static void fx_dust_circle4_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -5574,6 +5782,8 @@ static void fx_leaf_swing(PointModel *obj)
     *data = speedY;
 }
 
+/* Five small stars on a ring spin and spread out; the ring is tilted to the side, and the whole ring
+ * shrinks and turns faster and faster. */
 static void fx_small_star_ring5_spin_side(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -5626,6 +5836,8 @@ static void fx_small_star_ring5_spin_side(PointModel *obj)
     *data = spin;
 }
 
+/* Five small stars on a ring spin and spread out; the ring is slanted, and the whole ring shrinks and
+ * turns faster and faster. */
 static void fx_small_star_ring5_spin_slanted(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -5678,6 +5890,8 @@ static void fx_small_star_ring5_spin_slanted(PointModel *obj)
     *data = spin;
 }
 
+/* Five small stars on a ring spin and spread out; the ring stands upright, and the whole ring shrinks and
+ * turns faster and faster. */
 static void fx_small_star_ring5_spin_upright(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -5730,6 +5944,8 @@ static void fx_small_star_ring5_spin_upright(PointModel *obj)
     *data = spin;
 }
 
+/* Five small stars on a hoop spin and spread out; the hoop is tilted, and the whole hoop shrinks and turns
+ * faster and faster. */
 static void fx_small_star_hoop5_spin(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -5786,6 +6002,7 @@ static void fx_small_star_hoop5_spin(PointModel *obj)
  * What the enemies lose: wand and wings
  * ========================================================================== */
 
+/* One wand flies off sideways and turns fast, then bounces on the ground. */
 static void fx_wand_bounce_away(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -5822,6 +6039,7 @@ static void fx_wand_bounce_away(PointModel *obj)
     offsetY += speedY;
     speedY += 0x40;
 
+    /* on the ground: it bounces, each time lower, and moves sideways more slowly */
     if (offsetY > 0)
     {
         speedX /= 2;
@@ -5844,9 +6062,9 @@ static void fx_wand_bounce_away(PointModel *obj)
     *data = turn;
 }
 
+/* The piece turns as it flies in an arc. */
 static void fx_wing_fall_right(PointModel *obj)
 {
-    /* The piece turns as it flies in an arc. */
     u32 *data = obj->data;
     s32 offsetX = *data++;
     s32 speedX = *data++;
@@ -5890,6 +6108,7 @@ static void fx_wing_fall_right(PointModel *obj)
     *data = turn;
 }
 
+/* One wing falls to the left and turns over as it goes. */
 static void fx_wing_fall_left(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -5939,6 +6158,8 @@ static void fx_wing_fall_left(PointModel *obj)
  * Bubbles and hearts
  * ========================================================================== */
 
+/* One big bubble rises at a constant speed, stretched tall; it is twice the size of the large rising
+ * bubble. */
 static void fx_bubble_spout_large(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -5975,6 +6196,7 @@ static void fx_bubble_spout_large(PointModel *obj)
     *data = speedY;
 }
 
+/* One bubble rises at a constant speed, stretched tall; it is the size of the large rising bubble. */
 static void fx_bubble_spout_medium(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -6011,6 +6233,7 @@ static void fx_bubble_spout_medium(PointModel *obj)
     *data = speedY;
 }
 
+/* One bubble rises at a constant speed, stretched tall; it is the size of the medium rising bubble. */
 static void fx_bubble_spout_small(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -6047,6 +6270,7 @@ static void fx_bubble_spout_small(PointModel *obj)
     *data = speedY;
 }
 
+/* One heart rises at a constant speed. */
 static void fx_heart_rise(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -6084,6 +6308,7 @@ static void fx_heart_rise(PointModel *obj)
  * Things and enemies that fly away
  * ========================================================================== */
 
+/* One bag of Popple flies off sideways and turns; it bounces on the ground. */
 static void fx_popple_bag_bounce_away(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -6120,6 +6345,7 @@ static void fx_popple_bag_bounce_away(PointModel *obj)
     offsetY += speedY;
     speedY += 0x40;
 
+    /* on the ground: it bounces, each time lower, and moves sideways more slowly */
     if (offsetY > 0)
     {
         speedX /= 2;
@@ -6142,6 +6368,7 @@ static void fx_popple_bag_bounce_away(PointModel *obj)
     *data = turn;
 }
 
+/* One hammer flies off sideways and turns fast, then bounces on the ground. */
 static void fx_hammer_bounce_away(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -6178,6 +6405,7 @@ static void fx_hammer_bounce_away(PointModel *obj)
     offsetY += speedY;
     speedY += 0x40;
 
+    /* on the ground: it bounces, each time lower, and moves sideways more slowly */
     if (offsetY > 0)
     {
         speedX /= 2;
@@ -6200,6 +6428,7 @@ static void fx_hammer_bounce_away(PointModel *obj)
     *data = turn;
 }
 
+/* The same as the hammer: one gold hammer flies off sideways, turns fast and bounces on the ground. */
 static void fx_gold_hammer_bounce_away(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -6236,6 +6465,7 @@ static void fx_gold_hammer_bounce_away(PointModel *obj)
     offsetY += speedY;
     speedY += 0x40;
 
+    /* on the ground: it bounces, each time lower, and moves sideways more slowly */
     if (offsetY > 0)
     {
         speedX /= 2;
@@ -6258,6 +6488,7 @@ static void fx_gold_hammer_bounce_away(PointModel *obj)
     *data = turn;
 }
 
+/* Popple is sucked in: it keeps moving at a constant speed, turning and shrinking. */
 static void fx_popple_sucked_in(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -6312,9 +6543,9 @@ static void fx_popple_sucked_in(PointModel *obj)
  * Fireballs
  * ========================================================================== */
 
+/* Five specks spin towards the object from the side. */
 static void fx_speck_ring5_converge(PointModel *obj)
 {
-    /* Five specks spin towards the object from the side. */
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
@@ -6359,9 +6590,9 @@ static void fx_speck_ring5_converge(PointModel *obj)
     *data = speedX;
 }
 
+/* A fireball shoots up and shrinks. */
 static void fx_fireball_fly_up_1(PointModel *obj)
 {
-    /* A fireball shoots up and shrinks. */
     u32 *data = obj->data;
     s32 size = *data++;
     s32 offsetY = *data++;
@@ -6397,6 +6628,7 @@ static void fx_fireball_fly_up_1(PointModel *obj)
     *data = offsetY;
 }
 
+/* The five parts of a fireball fly straight up together and shrink. */
 static void fx_fireball_fly_up_2(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -6434,6 +6666,7 @@ static void fx_fireball_fly_up_2(PointModel *obj)
     *data = offsetY;
 }
 
+/* The same as the fireball: five parts of a purple fireball fly straight up together and shrink. */
 static void fx_purple_fireball_fly_up(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -6475,9 +6708,9 @@ static void fx_purple_fireball_fly_up(PointModel *obj)
  * Oho Jees and Popple
  * ========================================================================== */
 
+/* A piece bounces away sideways, lower and at half the speed after each bounce. */
 static void fx_red_oho_jee_bounce(PointModel *obj)
 {
-    /* A piece bounces away sideways, lower and at half the speed after each bounce. */
     u32 *data = obj->data;
     s32 offsetX = *data++;
     s32 speedX = *data++;
@@ -6530,6 +6763,7 @@ static void fx_red_oho_jee_bounce(PointModel *obj)
     *data = unused;
 }
 
+/* One blue Oho Jee flies off sideways and bounces on the ground. */
 static void fx_blue_oho_jee_bounce(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -6565,6 +6799,7 @@ static void fx_blue_oho_jee_bounce(PointModel *obj)
     offsetY += speedY;
     speedY += 0x40;
 
+    /* on the ground: it bounces, each time lower, and moves sideways more slowly */
     if (offsetY > 0)
     {
         speedX /= 2;
@@ -6584,6 +6819,7 @@ static void fx_blue_oho_jee_bounce(PointModel *obj)
     *data = unused;
 }
 
+/* Popple is knocked up: it flies in an arc, turns slowly and keeps falling. */
 static void fx_popple_knocked_up(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -6633,6 +6869,7 @@ static void fx_popple_knocked_up(PointModel *obj)
  * Flames and smoke that drift
  * ========================================================================== */
 
+/* One flame drifts in a straight line and shrinks. */
 static void fx_flame_drift_shrink(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -6678,6 +6915,7 @@ static void fx_flame_drift_shrink(PointModel *obj)
     *data = size;
 }
 
+/* One dark puff of smoke drifts on in a straight line, to the right. */
 static void fx_dark_smoke_drift_right(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -6717,6 +6955,7 @@ static void fx_dark_smoke_drift_right(PointModel *obj)
     *data = speedY;
 }
 
+/* Two smoke puffs spread apart, more and more slowly. */
 static void fx_smoke_pair_spread_far(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -6753,6 +6992,7 @@ static void fx_smoke_pair_spread_far(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* Two dust puffs spread apart, more and more slowly. */
 static void fx_dust_pair_spread_far(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -6789,6 +7029,7 @@ static void fx_dust_pair_spread_far(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* One flame sinks in a straight line and grows bigger. */
 static void fx_flame_sink_grow(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -6941,6 +7182,7 @@ static void fx_star_cluster_spin(PointModel *obj)
     *data = turn;
 }
 
+/* Six big stars in a circle spin fast and keep spreading out; the circle grows bigger each frame. */
 static void fx_big_star_circle6_spin_fast(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -6986,9 +7228,9 @@ static void fx_big_star_circle6_spin_fast(PointModel *obj)
     *data = size;
 }
 
+/* Six pieces fly apart in a circle that turns, and grow to twice their size. */
 static void fx_big_star_circle6_spin_slow(PointModel *obj)
 {
-    /* Six pieces fly apart in a circle that turns, and grow to twice their size. */
     u32 *data = obj->data;
     s32 zoom = *data++;
     s32 zoomSpeed = *data++;
@@ -7038,6 +7280,7 @@ static void fx_big_star_circle6_spin_slow(PointModel *obj)
     *data = size;
 }
 
+/* Five brown specks in a ring spin and come together in the middle, while the ring slides sideways. */
 static void fx_brown_speck_ring5_converge(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -7084,6 +7327,7 @@ static void fx_brown_speck_ring5_converge(PointModel *obj)
     *data = speedX;
 }
 
+/* One fire burst stays in place, turns and grows to full size. */
 static void fx_fire_burst_grow(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -7124,6 +7368,7 @@ static void fx_fire_burst_grow(PointModel *obj)
     *data = turn;
 }
 
+/* Five white specks in a ring spread out, spin, and rise at a constant speed. */
 static void fx_white_speck_ring5_spin_up(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -7173,9 +7418,9 @@ static void fx_white_speck_ring5_spin_up(PointModel *obj)
  * Parts that are knocked off
  * ========================================================================== */
 
+/* An enemy that was hit flies off in an arc, upside down. */
 static void fx_goomba_knocked_off(PointModel *obj)
 {
-    /* An enemy that was hit flies off in an arc, upside down. */
     u32 *data = obj->data;
     s32 offsetY = *data++;
     s32 speedY = *data++;
@@ -7216,6 +7461,7 @@ static void fx_goomba_knocked_off(PointModel *obj)
     *data = speedX;
 }
 
+/* One spiny is knocked off: it flies on, falling, and is flipped upside down. */
 static void fx_spiny_knocked_off(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -7258,6 +7504,7 @@ static void fx_spiny_knocked_off(PointModel *obj)
     *data = speedX;
 }
 
+/* One mace flies off sideways and turns fast, then bounces on the ground. */
 static void fx_mace_bounce_away(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -7294,6 +7541,7 @@ static void fx_mace_bounce_away(PointModel *obj)
     offsetY += speedY;
     speedY += 0x40;
 
+    /* on the ground: it bounces, each time lower, and moves sideways more slowly */
     if (offsetY > 0)
     {
         speedX /= 2;
@@ -7316,6 +7564,7 @@ static void fx_mace_bounce_away(PointModel *obj)
     *data = turn;
 }
 
+/* One sunburst grows, but stays flatter: its height lags behind its width. */
 static void fx_sunburst_flat_grow(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -7481,6 +7730,7 @@ static void fx_light_ball_3(PointModel *obj)
     MODEL_END(oam, oamTaken);
 }
 
+/* One crown falls, faster and faster, and lands on the ground. */
 static void fx_crown_drop(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -7508,6 +7758,8 @@ static void fx_crown_drop(PointModel *obj)
     MODEL_END(oam, oamTaken);
 
     offsetY += speedY;
+
+    /* on the ground: it stops here, without a bounce */
     if (offsetY > 0)
         offsetY = 0;
 
@@ -7555,6 +7807,7 @@ static void fx_crown_bounce_away(PointModel *obj)
     offsetY += speedY;
     speedY += 0x20;
 
+    /* on the floor: it bounces, each time lower */
     if (offsetY > -8 * ONE_PIXEL)
     {
         offsetY = -8 * ONE_PIXEL;
@@ -7580,6 +7833,7 @@ static void fx_crown_bounce_away(PointModel *obj)
  * Circles of smoke and stars
  * ========================================================================== */
 
+/* Six smoke puffs in a circle spread out from the middle, more and more slowly. */
 static void fx_smoke_circle6_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -7619,6 +7873,7 @@ static void fx_smoke_circle6_spread(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* Six big stars in a circle spin and keep spreading out; the circle grows until it is twice its size. */
 static void fx_big_star_circle6_spin(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -7670,6 +7925,7 @@ static void fx_big_star_circle6_spin(PointModel *obj)
     *data = size;
 }
 
+/* One blue orb grows, then shrinks back to its normal size and stays there. */
 static void fx_blue_orb_charge(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -7697,8 +7953,12 @@ static void fx_blue_orb_charge(PointModel *obj)
     MODEL_END(oam, oamTaken);
 
     size += growth;
+
+    /* too big: the growth is reduced until the orb shrinks */
     if (size > 0x180)
         growth--;
+
+    /* back at normal size: it stays there */
     if (growth < 0 && size < 256)
         size = 0x100;
 
@@ -7710,6 +7970,7 @@ static void fx_blue_orb_charge(PointModel *obj)
     *data = growth;
 }
 
+/* Ten dust puffs in a ring spread out and swirl around. */
 static void fx_dust_ring10_swirl(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -7749,6 +8010,7 @@ static void fx_dust_ring10_swirl(PointModel *obj)
     *data = spin;
 }
 
+/* Eight lilac smoke puffs in a circle spread out from the middle, more and more slowly. */
 static void fx_lilac_smoke_circle8_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -7788,6 +8050,7 @@ static void fx_lilac_smoke_circle8_spread(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* Four lilac smoke puffs in a circle spread out from the middle, more and more slowly. */
 static void fx_lilac_smoke_circle4_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -7828,6 +8091,7 @@ static void fx_lilac_smoke_circle4_spread(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* Six lilac smoke puffs in a circle spread out from the middle, more and more slowly. */
 static void fx_lilac_smoke_circle6_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -7867,6 +8131,7 @@ static void fx_lilac_smoke_circle6_spread(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* One flash stays in place, turns fast and shrinks. */
 static void fx_cross_flash_spin_shrink(PointModel *obj)
 {
     u32 *data = obj->data;

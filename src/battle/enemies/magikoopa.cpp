@@ -648,6 +648,7 @@ static void ring_place(Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 angle
     SpriteNode *node;
     s32 i;
 
+    /* when the action of the flames is over, they switch to the next one */
     if (obj->sprite->animDone && gRingAction != gRingNextAction)
     {
         sprite_set_action(obj, gRingNextAction, SAME_SPRITE, 0);
@@ -667,10 +668,12 @@ static void ring_place(Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 angle
     screen[2] = obj->pos.z / ONE_PIXEL;
     world_to_screen(&screen[0], &screen[1], &screen[2], 0);
 
+    /* the child actor sits at the centre of the ring */
     obj->child->pos.x = cx;
     obj->child->pos.y = cy;
     obj->child->pos.z = 0;
 
+    /* the flames are spread evenly round the circle */
     for (node = &obj->pos, i = 0; node != NULL; node = node->next, i++)
     {
         s32 nodeAngle = (angle + i * 256 / 11);

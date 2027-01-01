@@ -414,6 +414,7 @@ ChuckolaBro::~ChuckolaBro() {}
 /* Sets up the two brothers, the line between them and their barriers, hidden at first. */
 ChuckolaPair::ChuckolaPair(MiniObjList *objList, s32 x, s32 y, s32 z)
 {
+    /* the pair starts without input */
     mode = PAIR_NO_INPUT;
     sine = 0;
     angle = 0;
@@ -427,6 +428,7 @@ ChuckolaPair::ChuckolaPair(MiniObjList *objList, s32 x, s32 y, s32 z)
     catchable = 0;
     turnSpeed = CHUCKOROKS_TURN_SPEED;
 
+    /* at the left end of the line stands Mario, at the right end Luigi */
     bros[PARTY_MARIO] = new (0, "K_MA", 0) ChuckolaBro(CHUCKOLA_OBJ_MARIO, -PAIR_HALF_LENGTH, 0);
     objList->append(bros[PARTY_MARIO]);
     bros[PARTY_LUIGI] = new (0, "K_LU", 0) ChuckolaBro(CHUCKOLA_OBJ_LUIGI, PAIR_HALF_LENGTH, 1);
@@ -437,6 +439,7 @@ ChuckolaPair::ChuckolaPair(MiniObjList *objList, s32 x, s32 y, s32 z)
     line->create_sprite(4, SPRITE_CHUCKOLA_BOUNCE, 0, CHUCKOLA_ANIM_LINE, 2);
     line->sprite->hold = 1;
 
+    /* each brother gets his sprite, and a barrier that starts hidden */
     for (s32 i = 0; i < 2; i++)
     {
         bros[i]->create_sprite(4, SPRITE_CHUCKOLA_BOUNCE, 0, CHUCKOLA_ANIM_MARIO + i * 2, 2);
@@ -1214,6 +1217,7 @@ void TimeBar::step()
 {
     icon->keep_frame();
 
+    /* while time is left, the host moves along the bar */
     if (elapsed < limit)
     {
         if (boostFrames != 0)
@@ -1228,6 +1232,7 @@ void TimeBar::step()
             icon->anim = TIME_BAR_ANIM_WALK;
         }
 
+        /* the host's place on the bar follows the elapsed time, from start to end */
         icon->pos.x = lerp_step(TIME_BAR_START, TIME_BAR_END, limit, elapsed);
     }
     else
@@ -1235,6 +1240,7 @@ void TimeBar::step()
         icon->anim = TIME_BAR_ANIM_WALK;
     }
 
+    /* the picture is set only when the animation changes */
     if (icon->anim != icon->prevAnim)
     {
         switch (icon->anim)

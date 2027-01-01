@@ -180,6 +180,7 @@ void mb_bowser_setup(struct MbActor *actor)
 {
     u8 goesRight;
 
+    /* his work area is made once and kept */
     if (!actor->work.bowser)
         actor->work.bowser = mb_heap_alloc(&gMb.heap, sizeof(struct MbBowserWork));
 
@@ -189,6 +190,7 @@ void mb_bowser_setup(struct MbActor *actor)
     actor->goesRight = goesRight;
     actor->hFlip = goesRight;
 
+    /* he starts near the middle of the field */
     actor->x = 120 << 8;
     actor->y = (361 << 8) - 1;
     mb_bowser_set_speed(actor);
@@ -299,6 +301,7 @@ void mb_bowser_breathe_fire(struct MbActor *actor)
         u16 index;
         struct MbActor *flame;
 
+        /* the flame starts in front of him, to the right or to the left */
         if (actor->goesRight)
             index = mb_actor_spawn(ACTOR_FLAME, actor->x + (32 << 8), actor->y);
         else
@@ -309,6 +312,7 @@ void mb_bowser_breathe_fire(struct MbActor *actor)
         actor->work.bowser->flame = index;
     }
 
+    /* the breath is over: he walks on, with one step first */
     if (timer == 0)
     {
         actor->work.bowser->flame = NO_ACTOR;
@@ -319,6 +323,7 @@ void mb_bowser_breathe_fire(struct MbActor *actor)
         actor->x += actor->vx;
     }
 
+    /* while he breathes he still falls and lands on the floor */
     vy += BOWSER_GRAVITY;
     actor->y += vy;
     actor->vy = vy;
@@ -458,13 +463,16 @@ void mb_bowser_update(struct MbActor *actor)
             }
         }
 
+        /* his state does its step */
         gBowserStateTable[actor->state](actor);
 
+        /* he stays between the left and right limits of the field */
         if (actor->x < BOWSER_MIN_X)
             actor->x = BOWSER_MIN_X;
         else if (actor->x > BOWSER_MAX_X)
             actor->x = BOWSER_MAX_X;
 
+        /* then the picture of his state */
         gBowserAnimTable[actor->state](actor);
     }
 
@@ -529,6 +537,7 @@ void mb_flame_draw(struct MbActor *actor)
     s32 y = (actor->y >> 8) - gMb.scroll[1].y;
     const struct MbSpritePart *part;
 
+    /* without the cartridge the flame's touch box comes from its picture */
     if (gMbNoCartridge == true)
     {
         actor->boxX = gFlameBoxes[actor->tile][0];
@@ -537,11 +546,13 @@ void mb_flame_draw(struct MbActor *actor)
         actor->boxH = gFlameBoxes[actor->tile][3];
     }
 
+    /* a flame above or below the screen is not drawn */
     if (y < -32 || y > 160)
         return;
 
     for (part = gFlameFrames[actor->tile]; part->end != SPRITE_PART_END; part++)
     {
+        /* each part of the picture takes the next OAM entry */
         struct MbOam *oam = &gMb.oam[gMb.oamCount++];
         s32 x = actor->x + (part->x << 8);
 

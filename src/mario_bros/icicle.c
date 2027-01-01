@@ -37,6 +37,7 @@ void mb_icicle_start(struct MbActor *actor)
         u8 count;
         u8 place;
 
+        /* the icicles take their places in turn; the count wraps at 32 */
         actor->vy = 0;
         count = field->icicleCount;
         place = gIciclePlaces[count];
@@ -47,6 +48,7 @@ void mb_icicle_start(struct MbActor *actor)
         count %= 32;
         field->icicleCount = count;
 
+        /* the touch box of the icicle; it stays hidden until it grows */
         actor->boxX = 8;
         actor->boxY = 6;
         actor->boxW = 4;
@@ -58,6 +60,7 @@ void mb_icicle_start(struct MbActor *actor)
         actor->palette = 13;
         actor->priority = 2;
 
+        /* a caught player or a kick breaks it; a bump or a POW hit does nothing */
         actor->tauntState = ICICLE_BREAK;
         actor->kickedState = ICICLE_BREAK;
         actor->onBump = mb_actor_no_step;
@@ -108,12 +111,14 @@ void mb_icicle_fall(struct MbActor *actor)
     u8 picture = actor->frame;
     u8 timer = actor->frameTimer;
 
+    /* in a classic stage with no coins left, it breaks instead of falling */
     if (gMbGameKind == GAME_CLASSIC && gMb.game->targetsLeft == 0)
     {
         actor->state = ICICLE_BREAK;
         return;
     }
 
+    /* it falls faster each step */
     vy += ENEMY_GRAVITY;
     y += vy;
     actor->y = y;
@@ -131,6 +136,7 @@ void mb_icicle_fall(struct MbActor *actor)
 
     actor->frameTimer = timer;
 
+    /* at the bottom: a splash, then it breaks; the splash gives no coin */
     if (y > 496 << 8)
     {
         u16 index = mb_effect_spawn(EFFECT_SPLASH, actor->x, 0);

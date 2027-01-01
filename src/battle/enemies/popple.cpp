@@ -254,6 +254,7 @@ static s32 popple_steal_touch(Actor *obj, Actor *hit, s32 face)
     u32 totalWeight = 0;
     u8 count = gParty->items[ITEM_MUSHROOM];
 
+    /* a mushroom counts only when the bros have one */
     if (count != 0 && count != ITEM_COUNT_UNUSABLE)
     {
         totalWeight = 70;
@@ -261,6 +262,7 @@ static s32 popple_steal_touch(Actor *obj, Actor *hit, s32 face)
             item = ITEM_MUSHROOM;
     }
 
+    /* a super mushroom can win over a mushroom, if they have one */
     count = gParty->items[ITEM_SUPER_MUSHROOM];
     if (count != 0 && count != ITEM_COUNT_UNUSABLE)
     {
@@ -277,6 +279,7 @@ static s32 popple_steal_touch(Actor *obj, Actor *hit, s32 face)
             item = ITEM_ULTRA_MUSHROOM;
     }
 
+    /* if an item was picked, one of that item is taken from the bros */
     if (item != -1)
     {
         battle_change_item_count(item, -1);
@@ -521,6 +524,7 @@ static void popple_throw_item_release(Actor *obj)
     {
         ActorPart *data = obj->part;
 
+        /* only if he has stolen an item does he throw one */
         if (data->enemyState & STOLEN_ITEM)
         {
             Actor *item;
@@ -541,6 +545,7 @@ static void popple_throw_item_release(Actor *obj)
             contact_list_add_enemy(item);
             item->handlers[CONTACT_BODY] = thrown_item_caught;
 
+            /* the item takes over the settings of its flight from Popple */
             item->work[ARG_DELAY] = obj->work[ARG_DELAY];
             item->work[ARG_SPEED] = obj->work[ARG_SPEED];
             item->work[ARG_X] = obj->work[ARG_X];
@@ -549,6 +554,7 @@ static void popple_throw_item_release(Actor *obj)
             sprite_set_action(item, ONLY_ACTION, SAME_SPRITE, 0);
         }
 
+        /* his attack is over; he holds the pose after the throw */
         obj->attack = NULL;
         sprite_set_action(obj, POPPLE_HAS_THROWN, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;

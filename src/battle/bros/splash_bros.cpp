@@ -303,6 +303,7 @@ static void splash_bros_spring(Actor *self)
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     Actor *target = self->target;
 
+    /* Luigi's stretch grows by a step each frame until it is full */
     if (luigi->sprite->scaleY < 0x100)
     {
         luigi->sprite->scaleY += 0x10;
@@ -314,6 +315,7 @@ static void splash_bros_spring(Actor *self)
 
     luigi->sprite->scaleY = 0x100;
 
+    /* one press landed: Mario soars; without it the low drop follows */
     if (mario->work[PRESS_HITS] == 1)
     {
         if (IN_PLAY(mario))
@@ -322,6 +324,7 @@ static void splash_bros_spring(Actor *self)
         return;
     }
 
+    /* Mario springs off Luigi with a jump over the target */
     mario->sprite->hold = 0;
     mario->sprite->animSpeed = 8;
     mario->sprite->endMode = ANIM_HOLD_LAST;

@@ -915,7 +915,10 @@ static void chopper_bros_short_fall(Actor *self)
 
     path_accel_step(mario);
 
+    /* the hit height: 4 pixels below the top of the target */
     hitZ = target->baseZ + target->ofsZ * ONE_PIXEL - 4 * ONE_PIXEL;
+
+    /* the hit happens in the frame in which Mario passes that height */
     if ((mario->pos.z - hitZ) * (mario->baseZ - hitZ) < 0)
     {
         mario->statusArg = 0;
@@ -931,6 +934,7 @@ static void chopper_bros_short_fall(Actor *self)
         }
     }
 
+    /* Mario has arrived: he lands flat, with a sound and the landing effect */
     if (mario->arrived)
     {
         play_sound(SE_FALL_FLAT, -1);
@@ -1822,6 +1826,7 @@ static void chopper_adv_pick_delay(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
+    /* the delay is picked when Mario's animation is done */
     if (mario->sprite->animDone)
     {
         s16 round = mario->timing & 0xFFF;
@@ -1833,6 +1838,7 @@ static void chopper_adv_pick_delay(Actor *self)
         }
         else
         {
+            /* later rounds: random values in the range, whichever bound is lower */
             const s8 *bounds = gChopperDelayRange;
 
             if (bounds[0] < bounds[2])
@@ -1846,6 +1852,7 @@ static void chopper_adv_pick_delay(Actor *self)
                 mario->dh = bounds[3] + rand_below(bounds[1] - bounds[3], mt19937_next());
         }
 
+        /* the move is set up again from zero progress */
         if (IN_PLAY(mario))
         {
             mario->motionStart = mario->dy != 0 ? DIV(PATH_END, mario->dy) : PATH_END;

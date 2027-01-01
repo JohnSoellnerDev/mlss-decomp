@@ -202,12 +202,14 @@ static void old_cart_irq_hblank_bars(void)
 
     if (scanline < SCREEN_HEIGHT)
     {
+        /* below the water line: the water colours, and the background waves */
         if (gOldCartGame->waterLine != 0 && scanline >= gOldCartLines->waterLine)
         {
             DmaCopy32(0, gOldCartGame->waterPalette, BG_PLTT, sizeof(gOldCartGame->waterPalette));
             REG_BG1HOFS = (gOldCartGame->scroll.pos.x >> 8) + gOldCartGame->waveOffsets[scanline];
         }
 
+        /* the black bars at the top and at the bottom darken the picture */
         if (scanline <= gOldCartLines->barLines)
         {
             REG_BLDCNT = BLDCNT_DARKEN_ALL;
@@ -225,6 +227,7 @@ static void old_cart_irq_hblank_bars(void)
         }
         else
         {
+            /* the light: this line's scroll and blend come from the line table */
             REG_BG2HOFS = gOldCartLines->lines[scanline].scrollX;
             REG_BG2VOFS = gOldCartLines->lines[scanline].scrollY;
             REG_BLDALPHA = gOldCartLines->lines[scanline].blend;
@@ -414,6 +417,8 @@ void OldCartGame::load_level()
     waterLine = gOldCartLevels[level].waterLine;
 
     const CartSpawn *spawn = gOldCartLevels[level].spawns;
+
+    /* the objects come from the spawn list, up to the first empty entry */
     for (i = 0; i < CART_OBJS && (spawn->x != 0 || spawn->y != 0); i++)
     {
         objects[i] = create_obj(spawn);
@@ -423,6 +428,7 @@ void OldCartGame::load_level()
     for (; i < CART_OBJS; i++)
         objects[i] = NULL;
 
+    /* the first two objects are the brothers */
     mario = (OldCartHero *)objects[0];
     luigi = (OldCartHero *)objects[1];
 
@@ -435,6 +441,8 @@ void OldCartGame::load_level()
     title = new (1, "STOB", 0) OldCartTitle();
     endBanner = new (1, "GOAL", 0) OldCartEndBanner();
     window = NULL;
+
+    /* the second background is off from level 4 on */
     if (level >= 4)
         gCartMode.bg2On = 0;
 }
@@ -1004,6 +1012,7 @@ u32 OldCartHero::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
             gOldCartGame->counter->add(-3);
             savedAnim = get_sprite()->anim;
 
+            /* Mario and Luigi have their own hurt animation */
             if (kind == CART_OBJ_MARIO)
                 set_anim(CART_ANIM_MARIO_HURT);
             else
@@ -1017,9 +1026,11 @@ u32 OldCartHero::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
         break;
 
     case CART_MSG_LEVEL_END:
+        /* Mario plays a random sound when the level ends */
         if (kind == CART_OBJ_MARIO)
             play_sound(gSlotTable[rand_below(36, mt19937_next())], -1);
 
+        /* the brother jumps up at the end of the level */
         speedY = -1000;
         state = HERO_STATE_GROUND;
         break;
@@ -2400,10 +2411,12 @@ u32 OldCartBattery::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
         break;
 
     default:
+        /* hopping: it falls with gravity */
         if (state == BATTERY_HOP)
         {
             cart_obj_fall(this, gravity);
 
+            /* below its home: it is put back there and hops again */
             if (pos.y > home.y)
             {
                 pos = home;
@@ -2735,6 +2748,7 @@ s32 OldCartFinalBanner::update()
     switch (state)
     {
     case SPIN_WAIT:
+        /* a short wait, then the turn starts and runs for 200 frames */
         if (--timer <= 0)
         {
             timer = 200;
@@ -2749,6 +2763,8 @@ s32 OldCartFinalBanner::update()
             if (--delay[i] <= 0 && shown[i] == 0)
             {
                 phase[i] += 4;
+
+                /* the width follows a cosine, so each part looks as if it turns */
                 s16 width = gCosineTable[phase[i] & 0xFF] / 64;
                 width = width != 0 ? width : 10;
                 parts[i]->scaleX = width;
@@ -2761,6 +2777,7 @@ s32 OldCartFinalBanner::update()
             }
         }
 
+        /* the turn is over: the banner has been shown long enough */
         if (--timer <= 0)
             return 1;
 
@@ -2994,6 +3011,7 @@ u32 OldCartDiamondGoal::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 m
     case GOAL_WATCH_BROS:
         count = 0;
 
+        /* a brother is past the line when he is right of it */
         hero = gOldCartGame->mario;
         if (pos.x - hero->pos.x < 0)
         {
@@ -3008,6 +3026,7 @@ u32 OldCartDiamondGoal::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 m
             hero->state = HERO_STATE_GONE;
         }
 
+        /* both brothers are past: the next frame reports it */
         if (count > 1)
             state = GOAL_PASSED;
 
@@ -3077,10 +3096,12 @@ u32 OldCartLuigiSign::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg
             break;
 
         case SIGN_WATCH_BROS:
+            /* while the brothers run, the sign sits on the ground under it */
             pos.y = ground->ground_y(pos.x) * ONE_PIXEL;
             break;
 
         case SIGN_WAIT_BROS:
+            /* the sign's endless animation ends and holds its last frame */
             set_anim(SIGN_ANIM_ENDLESS_DONE);
             get_sprite()->endMode = ANIM_HOLD_LAST;
             break;

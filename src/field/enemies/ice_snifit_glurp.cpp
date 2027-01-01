@@ -561,6 +561,7 @@ static void ice_snifit_throw_up(Room *room, Enemy *enemy, EnemySteps *steps)
     shot->set_active(1);
     shot->set_visible(1);
 
+    /* the ball starts 3 pixels to the side the Snifit faces */
     if (enemy->sprite->flipX)
     {
         offsetX = -3 * ONE_PIXEL;
@@ -577,12 +578,15 @@ static void ice_snifit_throw_up(Room *room, Enemy *enemy, EnemySteps *steps)
     z += enemy->zOffset;
     shot->place(x, y, z, 1, 0);
 
+    /* the ball's boxes: 16 pixels wide, 10 high and 8 deep */
     shot->tileBoxWidth = 16 * ONE_PIXEL;
     shot->boxWidth = 16 * ONE_PIXEL;
     shot->tileBoxHeight = 10 * ONE_PIXEL;
     shot->boxHeight = 10 * ONE_PIXEL;
     shot->tileBoxDepth = 8 * ONE_PIXEL;
     shot->boxDepth = 8 * ONE_PIXEL;
+
+    /* the ball's rising speed is one of two, picked at random */
     shot->moveStepZ =
         *(((const IceSnifitParams *)ai->tables[AI_PARAMS])->riseSpeed + rand_below(2, mt19937_next()));
 
@@ -610,6 +614,8 @@ static void ice_snifit_shot_rise(Room *room, Enemy *enemy, EnemySteps *steps)
     shot->zOffset += shot->moveStepZ;
 
     sprite = enemy->sprite;
+
+    /* near the end of its throw the Snifit stops on its still picture */
     if (sprite->frame > 4)
     {
         if (sprite->frameTime - sprite->animSpeed <= 0)
@@ -619,12 +625,15 @@ static void ice_snifit_shot_rise(Room *room, Enemy *enemy, EnemySteps *steps)
         }
     }
 
+    /* the ball ends when it hits a side, is gone, is above the higher bro or leaves the screen */
     if (shot->disabled || ((shot->tileSides & OBJ_SIDES_X) || (shot->tileSides & OBJ_SIDES_Y)) ||
         !shot->active || !shot->visible ||
         shot->posZ + shot->zOffset >= higher->posZ + higher->zOffset + 240 * ONE_PIXEL ||
         shot->prevSpriteY < 0 || shot->prevSpriteY >= SCREEN_HEIGHT)
     {
         shot->set_visible(0);
+
+        /* the Snifit waits a random time before it aims the next ball */
         ai->waitTimer =
             *(((const IceSnifitParams *)ai->tables[AI_PARAMS])->riseWait + rand_below(2, mt19937_next()));
 
@@ -644,6 +653,7 @@ static void ice_snifit_shot_aim(Room *room, Enemy *enemy, EnemySteps *steps)
     s32 underside;
     s32 top;
 
+    /* the ball aims at an active bro, if there is one */
     if (room->find_able_bro(&broIndex))
     {
         FieldObj *bro = *(room->entries + broIndex);
@@ -667,6 +677,7 @@ static void ice_snifit_shot_aim(Room *room, Enemy *enemy, EnemySteps *steps)
     }
     else
     {
+        /* without a bro, the ball starts two cells to the side of the Snifit, 240 pixels up */
         shot->posX = enemy->posX + 2 * ONE_CELL;
         shot->posY = enemy->posY;
         shot->posZ = enemy->posZ;
@@ -674,6 +685,8 @@ static void ice_snifit_shot_aim(Room *room, Enemy *enemy, EnemySteps *steps)
     }
 
     shot->set_visible(1);
+
+    /* the fall: gravity and the starting speed are picked at random from two */
     shot->gravity =
         *(((const IceSnifitParams *)ai->tables[AI_PARAMS])->fallGravity + rand_below(2, mt19937_next()));
     shot->moveStepZ =
@@ -688,11 +701,13 @@ static void ice_snifit_shot_drop(Room *room, Enemy *enemy, EnemySteps *steps)
 
     if (shot->active)
     {
+        /* each frame the ball falls by its gravity, and the gravity grows */
         shot->zOffset -= shot->gravity;
         shot->gravity += shot->moveStepZ;
         if (shot->zOffset > 0)
             return;
 
+        /* on the ground the ball blinks; when the blinking is over it is gone */
         shot->zOffset = 0;
         shot->set_active(0);
         shot->start_blink(BLINK_FASTER);
@@ -702,6 +717,7 @@ static void ice_snifit_shot_drop(Room *room, Enemy *enemy, EnemySteps *steps)
         if (shot->blinkMode)
             return;
 
+        /* the Snifit may act again */
         enemy->allowsActions = 1;
         shot->posX = enemy->posX;
         shot->posY = enemy->posY;
@@ -907,6 +923,7 @@ static void glurp_crawl(Room *room, Enemy *enemy, EnemySteps *steps)
     u16 boxHeight = enemy->boxHeight;
     u16 boxDepth = enemy->boxDepth;
 
+    /* for the bite check the Glurp uses a smaller box: 8, 4 and 6 pixels */
     enemy->boxWidth = 8 * ONE_PIXEL;
     enemy->boxHeight = 4 * ONE_PIXEL;
     enemy->boxDepth = 6 * ONE_PIXEL;
@@ -925,10 +942,12 @@ static void glurp_crawl(Room *room, Enemy *enemy, EnemySteps *steps)
         enemy->boxHeight = boxHeight;
         enemy->boxDepth = boxDepth;
 
+        /* the crawl move has ended: back home, or wait and crawl again */
         if (!enemy_move_step_5(enemy))
         {
             if (glurp_is_in_home(enemy) == 0)
             {
+                /* the walk home is one of four random speeds */
                 enemy_start_move(enemy, ai->homeX, ai->homeY,
                                  *(seek->homeSpeed + rand_below(4, mt19937_next())), MOVE_ABSOLUTE);
                 glurp_play_crawl(enemy, GLURP_CRAWL_GOES_HOME);
@@ -999,6 +1018,7 @@ static void glurp_bite_back_down(Room *room, Enemy *enemy, EnemySteps *steps)
     FieldObjAi *ai = &enemy->ai;
     FieldObjSeek *seek = &ai->params.seek;
 
+    /* the box depends on the picture: frame 0 and frame 1 have their own boxes */
     if (enemy->sprite->frame == 0)
     {
         enemy->boxWidth = 12 * ONE_PIXEL;
@@ -1020,12 +1040,14 @@ static void glurp_bite_back_down(Room *room, Enemy *enemy, EnemySteps *steps)
     if (enemy->sprite->frameTime > abs(enemy->sprite->animSpeed))
         return;
 
+    /* back to the crawl picture; the box is now a flat strip */
     enemy->state = OBJ_STATE_STILL;
     sprite_set_anim(enemy->sprite, GLURP_ANIM_CRAWL, -1, NULL, 0);
     enemy->boxWidth = 14 * ONE_PIXEL;
     enemy->boxHeight = ONE_PIXEL;
     enemy->boxDepth = 8 * ONE_PIXEL;
 
+    /* not at home: it goes home, else it starts to crawl */
     if (glurp_is_in_home(enemy) == 0)
     {
         enemy_start_move(enemy, ai->homeX, ai->homeY, *(seek->homeSpeed + rand_below(4, mt19937_next())),

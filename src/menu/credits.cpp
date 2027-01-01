@@ -1586,6 +1586,7 @@ void CreditsDrawTask::run()
     OamNode *sprite;
     s32 i;
 
+    /* the sprites of the task are drawn first, then the sparks */
     sprites_draw();
     u16 *oamPos = gSys.oamCur;
     spark = credits->sparks;
@@ -1596,6 +1597,7 @@ void CreditsDrawTask::run()
     {
         if (spark->frames != 0)
         {
+            /* each frame counts down; every six frames the spark's picture changes */
             spark->frames--;
             sprite->attr0 = spark->y;
             sprite->attr1 = spark->x;
@@ -1606,6 +1608,7 @@ void CreditsDrawTask::run()
         }
     }
 
+    /* the list is updated, then the sprites are sorted and written to the screen */
     list->oamCur = sprite;
     gSortOamNodes(gObjLists.oamNodes, gObjLists.oamNodes + (OAM_NODE_COUNT - 1));
     oamPos = gWriteOamNodes(gObjLists.oamNodes, oamPos);

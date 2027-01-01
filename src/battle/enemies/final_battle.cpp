@@ -366,9 +366,9 @@ static void soul_fists_swing(Actor *obj)
     }
 }
 
+/* Both fists go on along their paths. */
 static void soul_fists_draw_in(Actor *obj)
 {
-    /* Both fists go on along their paths. */
     if (path_step(obj) | path_step(obj->child))
         return;
 
@@ -671,6 +671,7 @@ static void soul_flames_follow(Actor *obj)
         if (MOD(n, 5) == 0)
             node->hidden ^= 1;
 
+        /* the ninth sprite sits on the leader, the nineteenth on this flame */
         if (n == 9)
         {
             node->x = leader->baseX;
@@ -683,6 +684,7 @@ static void soul_flames_follow(Actor *obj)
         }
         else
         {
+            /* the others follow the sprite in front of them */
             node->x = node->next->x;
             node->y = node->next->y;
         }
@@ -691,6 +693,7 @@ static void soul_flames_follow(Actor *obj)
         n++;
     }
 
+    /* the flame's place: the leader's place, turned half a turn */
     obj->pos.x =
         47 * ONE_PIXEL -
         (leader->targetZ * (gCosineTable[(leader->targetX / 256 + 128) & 0xFF] / 64)) / 256 * 0x280 / 256;

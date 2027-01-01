@@ -1125,6 +1125,7 @@ void enemy_start_walk(FieldObj *enemy, u8 mode, s32 targetX, s32 targetY)
     ai->moveFromY = enemy->posY / ONE_PIXEL;
     ai->moveFromZ = (enemy->posZ + enemy->zOffset) / ONE_PIXEL;
 
+    /* relative: the target is counted from where the enemy stands */
     if (mode == MOVE_RELATIVE)
     {
         targetX += enemy->posX;
@@ -1136,6 +1137,7 @@ void enemy_start_walk(FieldObj *enemy, u8 mode, s32 targetX, s32 targetY)
     enemy->moveDestX = targetX;
     enemy->moveDestY = targetY;
 
+    /* each axis moves at moveSpeed towards the target, or not at all when it is there */
     enemy->moveStepX = enemy->speedX = targetX > enemy->posX   ? enemy->moveSpeed
                                        : targetX < enemy->posX ? -enemy->moveSpeed
                                                                : 0;
@@ -1144,6 +1146,8 @@ void enemy_start_walk(FieldObj *enemy, u8 mode, s32 targetX, s32 targetY)
                                                                : 0;
 
     enemy->moveTime = 0;
+
+    /* the heading is the direction of the walk, or none when the enemy stands still */
     enemy->heading = (enemy->moveStepX | enemy->moveStepY) != 0
                          ? (vector_angle(enemy->moveStepX, enemy->moveStepY) + 16) >> 8
                          : NO_HEADING;
@@ -1238,11 +1242,13 @@ void enemy_start_accel_move(FieldObj *enemy, u8 mode, s32 targetX, s32 targetY)
         targetY += enemy->posY;
     }
 
+    /* the speed starts at zero and builds up on the way */
     enemy->moveStartX = 0;
     enemy->moveStartY = 0;
     enemy->moveDestX = targetX;
     enemy->moveDestY = targetY;
 
+    /* each axis gains moveSpeed a frame towards the target; an axis that is there stays at zero */
     enemy->moveStepX = enemy->speedX = targetX > enemy->posX   ? enemy->moveSpeed
                                        : targetX < enemy->posX ? -enemy->moveSpeed
                                                                : (enemy->moveStartX = 0);
@@ -1482,12 +1488,15 @@ void enemy_boomerang_step(FieldObj *enemy)
 /* One frame of an accelerating move; an axis that has reached its target stops there. */
 void enemy_accel_move_step(FieldObj *enemy)
 {
+    /* a disabled enemy does not move */
     if (!enemy->disabled)
     {
         enemy->posX += enemy->moveStartX;
         enemy->posY += enemy->moveStartY;
         enemy->speedX = enemy->moveStartX;
         enemy->speedY = enemy->moveStartY;
+
+        /* the speed grows each frame, up to the maximum */
         enemy->moveStartX += enemy->moveStepX;
         enemy->moveStartY += enemy->moveStepY;
 
@@ -1499,6 +1508,8 @@ void enemy_accel_move_step(FieldObj *enemy)
         enemy->moveTime++;
 
         s32 speedX = enemy->moveStartX;
+
+        /* an axis lands exactly on its target when the next step would pass it, or when it has stopped */
         if ((speedX > 0 && enemy->posX + ONE_PIXEL > enemy->moveDestX) ||
             (speedX < 0 && enemy->posX - ONE_PIXEL < enemy->moveDestX) || speedX == 0)
         {
@@ -1685,6 +1696,7 @@ void enemy_load_packed_wander(Enemy *enemy, s16 index)
     u16 *src = enemy->ai.tables[AI_PARAMS] + index * 2;
     s16 groups = *src++;
 
+    /* each bit of groups says which part of the data follows, in this order */
     if (groups & WANDER_WAIT)
     {
         for (s16 i = 0; i <= 3; i++)
@@ -1693,6 +1705,7 @@ void enemy_load_packed_wander(Enemy *enemy, s16 index)
 
     s8 *cursor = (s8 *)src;
 
+    /* a speed byte with the 0x40 bit set is a small value, else it is a large one */
     if (groups & WANDER_SPEED)
     {
         for (s16 i = 0; i <= 3; i++, cursor++)
@@ -1713,6 +1726,7 @@ void enemy_load_packed_wander(Enemy *enemy, s16 index)
         cursor++;
     }
 
+    /* the two chances of a step, one byte each */
     if (groups & WANDER_CHANCE)
     {
         wander->stepChance[0] = cursor[0];
@@ -1898,10 +1912,13 @@ bool enemy_on_buried_luigi(Room *room, FieldObj *enemy, u32 x, u32 y, u32 z)
     luigiZ = room->entries[1]->posZ / ONE_PIXEL;
     luigiWidth = room->entries[1]->tileBoxWidth >> 8;
     luigiDepth = room->entries[1]->tileBoxDepth >> 8;
+
+    /* the enemy's position is brought down to whole pixels as well */
     pixelX /= 256;
     pixelY /= 256;
     pixelZ /= 256;
 
+    /* the test only applies during the underground pair move */
     if (room->pairMove != PAIR_MOVE_UNDERGROUND)
         return false;
     if (!room->entries[1]->active)
@@ -1909,6 +1926,7 @@ bool enemy_on_buried_luigi(Room *room, FieldObj *enemy, u32 x, u32 y, u32 z)
     if (luigiZ != pixelZ)
         return false;
 
+    /* Luigi's box, with a margin of 2 pixels on each side, is the one to compare with */
     u16 luigiHalfWidth = luigiWidth >> 1;
     left = luigiX - luigiHalfWidth - 2;
     halfWidth = enemy->tileBoxWidth >> 9;

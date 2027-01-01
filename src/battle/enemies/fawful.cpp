@@ -554,6 +554,7 @@ static void fawful_beam_flow_2(Actor *obj)
 
     while (node != NULL)
     {
+        /* a point still on its way moves on, 12 of 256 steps each frame */
         if (gFawfulBeamLinks2[i] != 0)
         {
             node->x = obj->targetX + (gFawfulBeamLinks2[i] * dX) / unit;
@@ -561,6 +562,7 @@ static void fawful_beam_flow_2(Actor *obj)
             node->z = obj->targetZ + (gFawfulBeamLinks2[i] * dH) / unit;
             gFawfulBeamLinks2[i] += 12;
 
+            /* a point that has arrived is reset, and the beam's timer is set to 1 */
             if (gFawfulBeamLinks2[i] >= 256)
             {
                 gFawfulBeamLinks2[i] = 0;
@@ -569,6 +571,7 @@ static void fawful_beam_flow_2(Actor *obj)
         }
         else
         {
+            /* a point that is not in use is parked far off, 256 pixels away */
             node->x = 256 * ONE_PIXEL;
             node->y = 256 * ONE_PIXEL;
             node->z = 256 * ONE_PIXEL;
@@ -1026,9 +1029,9 @@ static void fawful_ring_wait(Actor *obj)
     }
 }
 
+/* A ball of the ring goes on around Fawful. */
 static void ring_ball_appear(Actor *obj)
 {
-    /* A ball of the ring goes on around Fawful. */
     ActorPart *part = obj->part;
 
     ring_ball_place(obj, part->body.work[ORBS_RADIUS]);
@@ -1045,9 +1048,9 @@ static void ring_ball_appear(Actor *obj)
     }
 }
 
+/* A ball of the ring goes on around Fawful. */
 static void ring_ball_circle(Actor *obj)
 {
-    /* A ball of the ring goes on around Fawful. */
     ActorPart *part = obj->part;
 
     ring_ball_place(obj, part->body.work[ORBS_RADIUS]);
@@ -1365,9 +1368,9 @@ static void fawful_ring_end(Actor *obj)
     }
 }
 
+/* A hammer breaks the shot. Returns what hammer_contact_check does. */
 static s32 ring_ball_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
-    /* A hammer breaks the shot. Returns what hammer_contact_check does. */
     u32 contact = hammer_contact_check(obj, partner, face);
 
     if (contact != CONTACT_PARRIED)

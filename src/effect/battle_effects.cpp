@@ -705,6 +705,7 @@ static void fx_spawn_list_step(EffectTask *fx)
         s16 *rec = fx->script;
         u16 type = rec[0];
 
+        /* a dim record has no owner: it goes at its own place */
         if (type == FX_OP_DIM)
         {
             effect_spawn_at(type, rec[1], rec[2], rec[3], NULL);
@@ -714,6 +715,7 @@ static void fx_spawn_list_step(EffectTask *fx)
             s32 x = fx->x;
             Actor *owner = fx->owner;
 
+            /* the x offset is mirrored when the owner faces the other way */
             if (owner != NULL && owner->sprite->flipX)
                 x -= rec[1];
             else

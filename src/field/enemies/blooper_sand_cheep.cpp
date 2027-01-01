@@ -147,6 +147,7 @@ static void blooper_rise_and_sink(Room *room, Enemy *enemy, EnemySteps *steps)
     FieldObjWander *wander = &enemy->ai.params.wander;
     const DiveSensor *sensor = enemy->ai.tables[AI_SENSOR];
 
+    /* first it finishes its move, then it is set to sink to the drop height */
     if (!enemy->ai.ready)
     {
         if (enemy->sprite->frame > 1)
@@ -166,12 +167,14 @@ static void blooper_rise_and_sink(Room *room, Enemy *enemy, EnemySteps *steps)
         if (enemy->sprite->animDone)
             enemy->state = OBJ_STATE_STILL;
 
+        /* it sinks by its step each frame */
         enemy->zOffset -= enemy->moveStepZ;
 
         if (enemy->zOffset <= enemy->moveDestZ)
         {
             enemy->zOffset = enemy->moveDestZ;
 
+            /* at the bottom it picks at random: rise again, or chase the bro */
             if (rand_below(100, mt19937_next()) & 1)
                 steps->now = blooper_start_rise;
             else
@@ -191,11 +194,13 @@ static void blooper_start_chase(Room *room, Enemy *enemy, EnemySteps *steps)
     u32 speed;
     u32 hopLength;
 
+    /* a random kind of hop is picked from four: its speed and length */
     ai->index = rand_below(4, mt19937_next());
     speed = *(params->hopSpeed + ai->index);
     hopLength = *(params->hopLength + ai->index);
     u16 rise = sensor->flyHeight;
 
+    /* the hop goes towards the bro it is after */
     FieldObj *bro = room->target_bro();
     s32 dx = bro->posX - enemy->posX;
     s32 dy = bro->posY - enemy->posY;
@@ -213,6 +218,7 @@ static void blooper_start_chase(Room *room, Enemy *enemy, EnemySteps *steps)
     enemy->dir = DIR8_UP;
     enemy->sprite->animSpeed = *(wander->animSpeed + ai->index);
 
+    /* the hop is on: when it is done, it rises again */
     ai->ready = 0;
     steps->now = blooper_start_rise;
 }
@@ -237,6 +243,7 @@ void blooper_chase(Room *room, Enemy *enemy, EnemySteps *steps)
         if (enemy->sprite->frame > 1)
             enemy->state = OBJ_STATE_STILL;
 
+        /* when the move is done, it starts to sink to the drop height */
         if (!enemy_move_step_xyz(enemy))
         {
             enemy->moveDestZ = sensor->dropHeight * ONE_PIXEL;
@@ -253,6 +260,7 @@ void blooper_chase(Room *room, Enemy *enemy, EnemySteps *steps)
 
         enemy->zOffset -= enemy->moveStepZ;
 
+        /* at the drop height it rises again */
         if (enemy->zOffset <= enemy->moveDestZ)
         {
             enemy->zOffset = enemy->moveDestZ;
@@ -418,6 +426,7 @@ static void drifter_sink_unused(Room *room, Enemy *enemy, EnemySteps *steps)
     {
         if (enemy->ai.broInReach)
         {
+            /* it chases a bro only if it is set to chase */
             if (enemy->ai.chasesBro && room->find_able_bro(&broIndex))
                 steps->now = drifter_start_chase_unused;
             else
@@ -431,6 +440,7 @@ static void drifter_sink_unused(Room *room, Enemy *enemy, EnemySteps *steps)
         return;
     }
 
+    /* without a bro it forgets the one in reach */
     if (!room->find_able_bro(&broIndex))
     {
         enemy->ai.broInReach = 0;
@@ -501,10 +511,10 @@ static void drifter_start_drop_unused(Room *room, Enemy *enemy, EnemySteps *step
     steps->now = drifter_drop_unused;
 }
 
+/* Drops until it reaches its height or a tile; then it goes for a bro in reach, if its kind does so, or
+ * on its way. */
 static void drifter_drop_unused(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    /* Drops until it reaches its height or a tile; then it goes for a bro in reach, if its kind does so, or
-     * on its way. */
     if (enemy->sprite->animDone)
         enemy->state = OBJ_STATE_STILL;
 
@@ -705,6 +715,7 @@ static void drifter_sink_on(Room *room, Enemy *enemy, EnemySteps *steps)
 
     enemy->zOffset -= enemy->moveStepZ;
 
+    /* it touched something: it chases a bro in reach, else it wanders */
     if (enemy->tileContact != 0)
     {
         if (drifter_bro_in_reach(room, enemy))
@@ -715,6 +726,7 @@ static void drifter_sink_on(Room *room, Enemy *enemy, EnemySteps *steps)
         return;
     }
 
+    /* no bro can be found: none is in reach */
     if (!room->find_able_bro(&broIndex))
     {
         enemy->ai.broInReach = 0;
@@ -756,10 +768,10 @@ static void drifter_start_drop(Room *room, Enemy *enemy, EnemySteps *steps)
     steps->now = drifter_drop;
 }
 
+/* Drops until it reaches its height or a tile; then it goes for a bro in reach, if its kind does so, or
+ * on its way. */
 static void drifter_drop(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    /* Drops until it reaches its height or a tile; then it goes for a bro in reach, if its kind does so, or
-     * on its way. */
     if (enemy->sprite->animDone)
         enemy->state = OBJ_STATE_STILL;
 
@@ -813,6 +825,7 @@ static void hidden_blooper_first_dive(Room *room, Enemy *enemy, EnemySteps *step
     const DiveSensor *sensor = ai->tables[AI_SENSOR];
     s32 dx, dy;
 
+    /* the dive starts when its appearing animation is over */
     if (ai->bit4)
     {
         if (enemy->sprite->animDone)
@@ -826,6 +839,7 @@ static void hidden_blooper_first_dive(Room *room, Enemy *enemy, EnemySteps *step
             distance = DIV(gSqrt(dx * dx + dy * dy), ONE_PIXEL);
             s32 dz = bro->posZ + sensor->flyHeight * ONE_PIXEL - (enemy->posZ + enemy->zOffset);
 
+            /* the dive is a table length in the direction of the bro, at a table speed */
             u8 length = *(params->diveLength + ai->index);
             dx = length * DIV(dx, distance);
             dy = length * DIV(dy, distance);
@@ -833,6 +847,7 @@ static void hidden_blooper_first_dive(Room *room, Enemy *enemy, EnemySteps *step
             sprite_set_anim(enemy->sprite, HIDDEN_BLOOPER_ANIM_SWIM, 2, NULL, 0);
             sprite_step_anim(enemy->sprite);
 
+            /* from now on it can be hit, and the bros stop at it */
             enemy->sprite->animSpeed = *(params->diveAnimSpeed + ai->index);
             enemy->touchable = 1;
             enemy->stoppedByBros = 1;
@@ -883,12 +898,14 @@ static void hidden_blooper_start_chase(Room *room, Enemy *enemy, EnemySteps *ste
     s32 top;
     s32 height = sensor->flyHeight * ONE_PIXEL;
 
+    /* the height it aims for is the bro's height plus its fly height */
     dz = bro->posZ + height - (enemy->posZ + enemy->zOffset);
     length = *(params->chaseLength + ai->index);
     dx = DIV(dx, distance) * length;
     dy = DIV(dy, distance) * length;
     speed = *(params->chaseSpeed + ai->index);
 
+    /* under a block without an upper end it swims straight to the bro */
     if (room->map->map_tile_heights(enemy->posX, enemy->posY, &floor, &underside, &top, false, true)->openTop)
         enemy_start_move_xyz(enemy, bro->posX, bro->posY, bro->posZ + height, speed, MOVE_ABSOLUTE);
     else
@@ -1240,6 +1257,7 @@ static void buried_fish_dig_in(Room *room, Enemy *enemy, EnemySteps *steps)
 
     if (enemy->ai.timer != 0)
     {
+        /* well down in the sand: it is no longer solid or touchable */
         if (sprite->frame > 2)
         {
             enemy->solidToBros = false;
@@ -1255,6 +1273,7 @@ static void buried_fish_dig_in(Room *room, Enemy *enemy, EnemySteps *steps)
     }
     else
     {
+        /* out of the sand it is solid and can be hit again */
         if (sprite->frame != 0)
         {
             enemy->solidToBros = true;
@@ -1262,6 +1281,7 @@ static void buried_fish_dig_in(Room *room, Enemy *enemy, EnemySteps *steps)
             enemy->stoppedByBros = true;
         }
 
+        /* at the end it wanders when it is in its home area, else it goes home */
         if (sprite->frame > 2 && sprite->frameTime - sprite->animSpeed <= 0)
         {
             enemy->state = OBJ_STATE_STILL;
@@ -1395,6 +1415,7 @@ static void buried_fish_hop_off(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     s32 rise;
 
+    /* first the hop is set up: 10 pixels up from where it stands */
     if (enemy->ai.timer == 0)
     {
         enemy->moveDestZ = enemy->posZ + 10 * ONE_PIXEL;
@@ -1414,6 +1435,7 @@ static void buried_fish_hop_off(Room *room, Enemy *enemy, EnemySteps *steps)
     if (enemy->ai.timer != 1)
         return;
 
+    /* each frame moves it towards the height it hops to */
     rise = DIV(enemy->moveDestZ - enemy->moveStartZ, 4);
     if (rise != 0)
     {
@@ -1424,6 +1446,7 @@ static void buried_fish_hop_off(Room *room, Enemy *enemy, EnemySteps *steps)
 
     enemy->moveStepZ -= enemy->gravity;
 
+    /* it is back near the ground and falling: it lands */
     if (enemy->moveStepZ < 0 && enemy->zOffset <= 4 * ONE_PIXEL)
     {
         enemy->zOffset = 0;

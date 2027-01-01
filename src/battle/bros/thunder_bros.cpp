@@ -1000,18 +1000,21 @@ static void thunder_bros_fizzled_hit(Actor *self)
     luigi->child->pos.y = luigi->pos.y;
     luigi->child->pos.z = luigi->pos.z;
 
+    /* when Luigi lands: the bolt sounds, the spark is released and he is shocked */
     if (luigi->arrived)
     {
         play_sound(SE_THUNDER_BOLT, -1);
         actor_release(luigi->child);
         HERO_PLAY(luigi, LUIGI_THUNDER_SHOCKED, SPRITE_LUIGI_THUNDER, ANIM_LOOP);
 
+        /* a charge that is still attached glows with him */
         if (luigi->child != NULL)
         {
             sprite_set_action(luigi->child, LUIGI_THUNDER_SHOCKED, SPRITE_THUNDER_GLOW, 0);
             luigi->child->sprite->endMode = ANIM_LOOP;
         }
 
+        /* the bolt hits every enemy that can be targeted */
         for (s32 i = 0; i < 6; i++)
         {
             Actor *targetBody = &gWorld->slots[i]->body;
@@ -1033,6 +1036,7 @@ static void thunder_bros_fizzled_hit(Actor *self)
             }
         }
 
+        /* then Luigi starts his way back */
         luigi->path_start(32);
         self->state = thunder_bros_fizzled_return;
     }

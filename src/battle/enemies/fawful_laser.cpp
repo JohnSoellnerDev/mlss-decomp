@@ -207,8 +207,10 @@ static void fawful_laser_count_down(Actor *obj)
  * with. */
 static void fawful_laser_shoot(Actor *obj)
 {
+    /* the beam starts when Fawful's shot animation is over */
     if (obj->sprite->animDone)
     {
+        /* the shot effect is shown at Fawful's place */
         effect_spawn_at(EFFECT_LASER_SHOT, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
 
@@ -237,6 +239,7 @@ static void fawful_laser_shoot(Actor *obj)
             prev = prev->next;
         }
 
+        /* the chain ends here; Fawful loops his shooting pose, then watches the beam */
         prev->next = NULL;
         sprite_set_action(obj, FAWFUL_SHOOTS_LASER, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_LOOP;

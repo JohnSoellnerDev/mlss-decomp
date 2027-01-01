@@ -37,6 +37,7 @@ static void axis_chaser_look(Room *room, Enemy *enemy, EnemySteps *steps)
     }
     else
     {
+        /* the sight box is built from the enemy's table */
         s16 box[BOX_SIZE];
         FieldObj *bro = *(room->entries + broIndex);
         const SpinyParams *params = enemy->ai.tables[AI_PARAMS];
@@ -48,6 +49,7 @@ static void axis_chaser_look(Room *room, Enemy *enemy, EnemySteps *steps)
         box[BOX_BEHIND] = params->sight.behind * 16;
         box[BOX_BELOW] = params->sight.below * 16;
 
+        /* the bro has to be inside the sight box to be seen */
         if (!obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
         {
             steps->now = enemy_start_wander_move;

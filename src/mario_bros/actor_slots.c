@@ -18,6 +18,7 @@ u16 mb_actor_spawn(u16 kind, s32 x, s32 y)
     u16 index;
     u16 i;
 
+    /* the first slot with no actor in it */
     for (i = 0; i < ACTOR_COUNT; i++)
     {
         if (gMb.actorKinds[i] == ACTOR_NONE)
@@ -28,6 +29,7 @@ u16 mb_actor_spawn(u16 kind, s32 x, s32 y)
     {
         struct MbActor *actor;
 
+        /* the slot gets the template of an actor, then its position */
         gMb.actorKinds[i] = kind;
         *gMb.actors[i] = gActorTemplate;
         gMb.actors[i]->kind = kind;
@@ -158,6 +160,7 @@ u8 mb_actor_lift_out(struct MbActor *actor, s16 x, s32 y, u8 cell)
     u8 (*tileKindAt)(s16 x, s16 y);
     u8 newCell = cell;
 
+    /* each hit makes a POW block flatter, so the foot is measured from a higher point */
     if (newCell >= CELL_POW_HIT_ONCE && newCell <= CELL_POW_HIT_ONCE + 1)
     {
         if ((y & 0x700) < 0x200)
@@ -176,6 +179,7 @@ u8 mb_actor_lift_out(struct MbActor *actor, s16 x, s32 y, u8 cell)
 
     tileKindAt = gMb.game->tileKindAt;
 
+    /* the actor is moved up, 16 at a time, while the cell is still the same */
     while (newCell == cell)
     {
         actor->y -= 16;
@@ -244,6 +248,7 @@ struct MbPlayer *mb_actor_find_player(struct MbActor *actor)
             s16 dx, dy;
             u8 reach;
 
+            /* the horizontal distance between the two touch boxes */
             dx = (player->x >> 8) + player->boxX;
             dx -= x;
             if (dx < 0)
@@ -252,6 +257,7 @@ struct MbPlayer *mb_actor_find_player(struct MbActor *actor)
             reach = player->boxW;
             if (dx <= reach + w)
             {
+                /* the vertical distance is tested the same way, with the heights */
                 dy = (player->y >> 8) + player->boxY;
                 dy -= y;
                 if (dy < 0)

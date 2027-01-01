@@ -202,6 +202,7 @@ static void troopea_wander(Room *room, Enemy *enemy, EnemySteps *steps)
             s16 box[BOX_SIZE];
             const GuardSensor *sensor = ai->tables[AI_SENSOR];
 
+            /* without a zone the Troopea notices the bro at once */
             if (sensor->hasZone == 0)
             {
                 steps->now = troopea_notice;
@@ -210,6 +211,7 @@ static void troopea_wander(Room *room, Enemy *enemy, EnemySteps *steps)
 
             enemy_load_box(box, enemy, BOX_IN_PARAMS | BOX_U16, GUARD_ZONE);
 
+            /* a bro inside the zone is noticed */
             if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
             {
                 steps->now = troopea_notice;
@@ -224,6 +226,7 @@ static void troopea_wander(Room *room, Enemy *enemy, EnemySteps *steps)
         ai->timer--;
     }
 
+    /* no move left: a random wait, then a new wander */
     if (!enemy_move_step_2(enemy))
     {
         ai->waitTimer = *(wander->wait + rand_below(4, mt19937_next()));
@@ -336,11 +339,13 @@ static void paratroopea_run(Room *room, Enemy *enemy)
     {
         u8 amplitude = params->hover.bobAmp;
 
+        /* the body bobs up and down: a sine wave with the amplitude from the params */
         enemy->zOffset = (enemy->pivotZ - enemy->posZ) + amplitude * (gSineTable[enemy->arcPos & 0xFF] / 64);
         enemy->arcPos = ((enemy->arcStep * enemy->sprite->animSpeed + 8) / 16 + enemy->arcPos) & 0xFF;
         u16 height = params->hover.height;
         u16 speed = params->hover.speed;
 
+        /* the hover height: the pivot moves towards it by speed, from above or below */
         s32 targetHeight = height * ONE_CELL;
         if (enemy->pivotZ - enemy->posZ > targetHeight)
         {
@@ -1061,8 +1066,11 @@ static bool paratroopea_can_land(Room *room, FieldObj *enemy, s32 floor, s32 und
     switch (enemy->dir)
     {
     case DIR8_UP:
+        /* a tile with an open top at the floor's level is no place to land */
         if (floor == 0 && underside == 0 && top == ENDLESS_HEIGHT)
             return false;
+
+        /* a two-cell step with nothing above it, near the left edge, is no place to land */
         if (floor == 2 * ONE_CELL && underside == NO_HEIGHT && top == NO_HEIGHT &&
             enemy->posX <= 5 * ONE_CELL)
             return false;
@@ -1085,6 +1093,7 @@ static bool paratroopea_can_land(Room *room, FieldObj *enemy, s32 floor, s32 und
         break;
 
     case DIR8_LEFT:
+        /* heading left, a drop with no floor at all is no place to land */
         if (floor == ENDLESS_HEIGHT && underside == NO_HEIGHT && top == NO_HEIGHT)
             return false;
         if (floor == 0 && underside == 0 && top == ENDLESS_HEIGHT)
@@ -1713,6 +1722,7 @@ void lakipea_move_thrown(Room *room, Enemy *enemy)
     s32 nextX = sharpea->posX + sharpea->speedX;
     s32 nextY = sharpea->posY + sharpea->speedY;
 
+    /* the barrier check runs while the Sharpea is on its way */
     if (sharpea->moveTime != 0)
     {
         u8 i;
@@ -1723,6 +1733,7 @@ void lakipea_move_thrown(Room *room, Enemy *enemy)
 
             enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, LAKIPEA_BARRIERS + i * sizeof(TileBox));
 
+            /* a step into a barrier is undone and the move is stopped */
             if (!(sharpea->posX >= box[BOX_LEFT] * ONE_PIXEL && sharpea->posX <= box[BOX_RIGHT] * ONE_PIXEL &&
                   sharpea->posY >= box[BOX_TOP] * ONE_PIXEL &&
                   sharpea->posY <= box[BOX_BOTTOM] * ONE_PIXEL) &&
@@ -1738,6 +1749,7 @@ void lakipea_move_thrown(Room *room, Enemy *enemy)
 
     enemy_move_step_5(sharpea);
 
+    /* when its leap is over the Sharpea lands: it follows the floor and the Lakipea picks a new mood */
     if (!enemy_leap_z_step(sharpea))
     {
         sharpea->followsFloor = 1;
@@ -1757,11 +1769,13 @@ static void lakipea_follow_bro(Room *room, Enemy *enemy, EnemySteps *steps)
     FieldObj *bro;
     s16 box[BOX_SIZE];
 
+    /* the bro to follow: an active one, else the one the player steers */
     if (room->find_able_bro(&index))
         bro = *(room->entries + index);
     else
         bro = *(room->entries + room->playerSteers);
 
+    /* a bro in a barrier's box is not followed */
     for (index = 0; index < sensor->barrierCount; index++)
     {
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, LAKIPEA_BARRIERS + index * sizeof(TileBox));
@@ -1769,6 +1783,7 @@ static void lakipea_follow_bro(Room *room, Enemy *enemy, EnemySteps *steps)
             return;
     }
 
+    /* the speed is the send speed while the Lakipea throws, else the follow speed */
     if (steps->now == lakipea_throw_sharpea)
         enemy->moveStepX = *(params->sendSpeed + ai->index);
     else
@@ -1799,11 +1814,13 @@ static void parabeanie_run(Room *room, Enemy *enemy)
     {
         u8 amplitude = params->hover.bobAmp;
 
+        /* the body bobs up and down: a sine wave with the amplitude from the params */
         enemy->zOffset = (enemy->pivotZ - enemy->posZ) + amplitude * (gSineTable[enemy->arcPos & 0xFF] / 64);
         enemy->arcPos = ((enemy->arcStep * enemy->sprite->animSpeed + 8) / 16 + enemy->arcPos) & 0xFF;
         u16 height = params->hover.height;
         u16 speed = params->hover.speed;
 
+        /* the hover height: the pivot moves towards it by speed, from above or below */
         s32 targetHeight = height * ONE_CELL;
         if (enemy->pivotZ - enemy->posZ > targetHeight)
         {
@@ -1949,12 +1966,14 @@ static void tanoomba_wander(Room *room, Enemy *enemy, EnemySteps *steps)
 
             if (obj_is_in_area(box, enemy, BOX_ANY_HEIGHT, 0))
             {
+                /* a bro on the same floor is noticed */
                 if (bro->posZ == enemy->posZ)
                 {
                     steps->now = tanoomba_notice;
                     return;
                 }
 
+                /* the bro in front is noticed too when the back bro stands on the same floor */
                 if (bro != room->back && room->back->posZ == enemy->posZ)
                 {
                     steps->now = tanoomba_notice;
@@ -1973,6 +1992,7 @@ static void tanoomba_wander(Room *room, Enemy *enemy, EnemySteps *steps)
     if (enemy_move_step_2(enemy))
         return;
 
+    /* no move left: a random wait, then a new wander */
     ai->waitTimer = *(wander->wait + rand_below(4, mt19937_next()));
     steps->now = enemy_wait;
     steps->afterWait = tanoomba_start_wander;
@@ -2172,6 +2192,7 @@ static void bob_omb_start_wander(Room *room, Enemy *enemy, EnemySteps *steps)
     s8 stepYChance;
     s8 firstAnim;
 
+    /* the index picks one of four speeds and animation speeds */
     enemy->ai.index = rand_below(4, mt19937_next());
 
     if (enemy->ai.bit4)
@@ -2195,8 +2216,11 @@ static void bob_omb_start_wander(Room *room, Enemy *enemy, EnemySteps *steps)
         firstAnim = BOB_OMB_ANIM_WALK;
     }
 
+    /* the wander goes on towards the bro, with the distance, speed and step chances picked above */
     enemy_wander_to(room, enemy, room->target_bro(), distance, speed, stepXChance, stepYChance,
                     BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
+
+    /* the picture for its direction: the walk, or the lit walk */
     enemy->set_dir_anim(DIV(enemy->dir, 2) + firstAnim, 0);
     steps->now = bob_omb_wander;
 }

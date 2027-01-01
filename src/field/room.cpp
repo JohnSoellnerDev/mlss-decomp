@@ -1937,6 +1937,7 @@ void Room::step_entries()
 {
     s32 first;
 
+    /* the first object is the first entry of the first list that has objects */
     if (charStart != 0)
         first = charStart;
     else if (boardStart != 0)
@@ -1959,6 +1960,8 @@ void Room::step_entries()
 
         while (remaining != 0)
         {
+            /* each object ends its move, stops at the tiles, updates its depth and its action, in that
+             * order */
             (*slot)->check_move_end();
             (*slot)->stop_at_tiles();
             (*slot)->update_depth(entries, 0);
@@ -2159,6 +2162,8 @@ bool Room::step_konami_code()
         if (gSys.keys[0].pressed == gKonamiCodeKeys[konamiPos])
         {
             konamiPos++;
+
+            /* the last key: the code is complete, and it starts over */
             if (konamiPos == sizeof(gKonamiCodeKeys) / sizeof(gKonamiCodeKeys[0]))
             {
                 konamiPos = 0;
@@ -2166,6 +2171,7 @@ bool Room::step_konami_code()
                 return true;
             }
 
+            /* the next key must come within half a second (30 frames) */
             konamiTimer = 30;
         }
         else
@@ -2175,6 +2181,7 @@ bool Room::step_konami_code()
         }
     }
 
+    /* when the time runs out, the code starts over */
     konamiTimer--;
     if (konamiTimer <= 0)
     {
@@ -2201,6 +2208,7 @@ void Room::write_save()
     saved->joinsOnTouch = joinsOnTouch;
     saved->together = together;
 
+    /* the shots, the pair move and the camera target are saved too */
     saved->waterShots = waterShots;
     saved->pairMove = pairMove;
     saved->cameraTarget = cameraTarget;
@@ -2208,6 +2216,7 @@ void Room::write_save()
     saved->joinsOnLeave = joinsOnLeave;
     saved->keyMask = gKeySoundMask;
 
+    /* the bro in front is saved in the leader's slot, with its room, direction and place in whole pixels */
     SaveBro *lead = &saved->bros[leader];
     lead->room = room;
     lead->dir = front->dir;
@@ -2217,6 +2226,7 @@ void Room::write_save()
     lead->zOffset = front->zOffset / ONE_PIXEL;
     SaveBro *partner = &saved->bros[leader ^ 1];
 
+    /* the other bro is the back one, or the bro that left the room earlier */
     if (leftBro == NO_BRO_LEFT)
     {
         partner->room = room;
@@ -2262,17 +2272,20 @@ u32 Room::find_bean_spot(FieldObj *entry)
             if (entry->index != 1 && !spot->hidden)
                 continue;
 
+            /* a spot is one tile, 16 by 16 pixels */
             s32 left = spot->tileX * 16;
             s32 right = left + 15;
             s32 top = spot->tileY * 16;
             s32 bottom = top + 15;
 
+            /* the spot itself: the tile, without 4 pixels at each side and 7 at the top */
             left += 4;
             right -= 4;
             top += 7;
             if (x >= left && x <= right && y >= top && y <= bottom)
                 return i;
 
+            /* near the spot: the area grows by 8 pixels on every side */
             left -= 8;
             right += 8;
             top -= 8;
@@ -2299,6 +2312,7 @@ void Room::show_popup(s32 x, s32 y, s32 z, s32 h, s32 drop, bool unused, bool so
     RoomPopup *slot = NULL;
     s32 picture = drop - 1;
 
+    /* a hidden popup is used first */
     for (s32 i = 0; i < ROOM_POPUPS; i++)
     {
         if (gfx->popups[i].sprite->hidden)
@@ -2322,11 +2336,13 @@ void Room::show_popup(s32 x, s32 y, s32 z, s32 h, s32 drop, bool unused, bool so
         }
     }
 
+    /* the popup starts at the place, lifted by its height and the z offset */
     x /= ONE_PIXEL;
     y = (y - z - h) / ONE_PIXEL;
     sprite_set_anim(slot->sprite, picture, 0, NULL, 0);
     sprite_enlist(slot->sprite);
 
+    /* the popup vanishes at the end of its animation */
     slot->sprite->endMode = ANIM_VANISH;
     slot->sprite->depth = 2048 - y;
     slot->sprite->prio0 = 1;
@@ -3131,6 +3147,7 @@ void Room::meet_enemy(u32 mode, Bro *lead, Enemy *other, bool scrolls)
     battleBody = lead->contactChild;
     battleBro = lead->index;
 
+    /* the enemy's state is saved as pending before it stops */
     if (!other->statePending)
     {
         u32 saved = other->state;
@@ -3139,6 +3156,7 @@ void Room::meet_enemy(u32 mode, Bro *lead, Enemy *other, bool scrolls)
         other->statePending = 1;
     }
 
+    /* the enemy stands still and stops behaving */
     other->state = OBJ_STATE_STILL;
     other->behaves = 0;
 
@@ -3155,6 +3173,7 @@ void Room::meet_enemy(u32 mode, Bro *lead, Enemy *other, bool scrolls)
         other->body->state = OBJ_STATE_STILL;
     }
 
+    /* the battle number is the enemy's own; the start sound depends on the mode and the bro */
     touchedBattleId = other->defWord1.word & 0x3FF;
     play_sound(gBattleStartSounds[battleStart * 2 + lead->index], -1);
     scrollsBack = battleScrolling = scrolls;
@@ -3264,6 +3283,7 @@ void Room::take_exit()
 {
     s32 posX, posY;
 
+    /* no fixed place: the bros come in on the line of the exit, at the exit's offset */
     if (!this->exit->fixedPlace)
     {
         switch (this->exit->dir)
@@ -3290,6 +3310,7 @@ void Room::take_exit()
         posY = (this->exit->cellY << 12) + 15 * ONE_PIXEL + this->exit->pixelY * ONE_PIXEL;
     }
 
+    /* an action that cannot go on in the next room ends the pair move */
     for (u32 i = 0; i < ACTIONS_ENDED_BY_EXIT; i++)
     {
         if (back->action == gActionsEndedByExit[i])
@@ -3299,6 +3320,7 @@ void Room::take_exit()
         }
     }
 
+    /* the bros enter the next room on the floor or the upper floor, at most 30 pixels high */
     change_room(this->exit->room, this->exit->walkIn, this->exit->dir, posX, posY,
                 this->exit->toUpperFloor == 0 ? ENTER_ON_FLOOR : ENTER_ON_UPPER_FLOOR,
                 front->zOffset > 30 * ONE_PIXEL ? 30 * ONE_PIXEL : front->zOffset, 0, ENTER_MUSIC_IF_OTHER,
@@ -3544,6 +3566,7 @@ void Room::start_game_over()
 
     if (gameOver)
     {
+        /* the room is taken down: its map is freed and the vblank handler removed */
         tear_down();
 
         if (map != NULL)
@@ -3556,6 +3579,7 @@ void Room::start_game_over()
         gameOver = 0;
     }
 
+    /* the script variable names the Game Over screen; 0 means none */
     u8 gameOverKind = read_var(VAR_GAME_OVER);
     if (gameOverKind != 0)
     {
@@ -3569,6 +3593,7 @@ void Room::start_game_over()
         party_free();
         gMemFill(0, gGameVars, sizeof(GameVars));
 
+        /* with a save in use, its variables and party are loaded and the field starts */
         if (save_slot_in_use())
         {
             gSaveSlotCtl.bits.fromSave = 1;
@@ -3708,6 +3733,7 @@ void Room::camera_jump_to_entry(s32 idx, u32 snap)
             s16 dx = prevX - scrollX;
             s16 dy = prevY - scrollY;
 
+            /* a jump of 32 pixels or more draws the whole map again; a shorter one only aims the camera */
             if (dx >= 32 || dx <= -32 || dy >= 32 || dy <= -32)
                 map->jump_to(scrollX, scrollY);
             else
@@ -3715,6 +3741,8 @@ void Room::camera_jump_to_entry(s32 idx, u32 snap)
         }
 
         focusX = relX;
+
+        /* the focus is on the floor the target stands on, or on the height where its jump began */
         s32 floorZ = target->jumpFrame >= 0 ? target->jumpStartZ : target->posZ;
         if (target->zOffset < 0)
             floorZ += target->zOffset;
@@ -3920,6 +3948,7 @@ void Room::start_scroll(u32 mode, u32 relative, s32 targetX, s32 targetY, s16 sp
         targetY += scrollY;
     }
 
+    /* the target is kept on the map, so the camera stays on it */
     if (targetX < 0)
         targetX = 0;
     else if (targetX > mapWidth - SCREEN_WIDTH)
@@ -3935,6 +3964,7 @@ void Room::start_scroll(u32 mode, u32 relative, s32 targetX, s32 targetY, s16 sp
     scrollToX = targetX;
     scrollToY = targetY;
 
+    /* by speed, the frames are the distance divided by the speed, plus one */
     if (mode == SCROLL_BY_SPEED)
     {
         s32 dx = scrollToX - scrollFromX;
@@ -3950,6 +3980,8 @@ void Room::start_scroll(u32 mode, u32 relative, s32 targetX, s32 targetY, s16 sp
     }
 
     scrollTime = 0;
+
+    /* the direction of the scroll is kept as an angle */
     scrollAngle = arc_tan2(scrollFromY - scrollToY, scrollToX - scrollFromX) >> 8;
     scrollMode = mode;
 }

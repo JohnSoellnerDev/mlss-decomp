@@ -147,6 +147,7 @@ void mb_heap_coalesce(struct MbHeap *heap)
     u16 *firstFree = NULL;
     u16 *block = heap->blocks;
 
+    /* walks the blocks from the first one to the end marker */
     while (*block != HEAP_END)
     {
         u32 length;
@@ -155,6 +156,7 @@ void mb_heap_coalesce(struct MbHeap *heap)
         length = (*block & ~HEAP_BLOCK_USED) + 2;
         next = (u16 *)((u8 *)block + length);
 
+        /* a free block: the free blocks after it are joined into it */
         if (!(*block & HEAP_BLOCK_USED))
         {
             if (!(*next & HEAP_BLOCK_USED))
@@ -168,6 +170,7 @@ void mb_heap_coalesce(struct MbHeap *heap)
                 *block = (length - 2) & ~HEAP_BLOCK_USED;
             }
 
+            /* the first free block is remembered for the next search */
             if (!firstFree)
                 firstFree = block;
         }

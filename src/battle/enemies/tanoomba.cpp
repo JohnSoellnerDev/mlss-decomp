@@ -197,6 +197,7 @@ static void tanoomba_mimic_ready(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
+        /* it looks like the other bro: Mario if it aims at Luigi, else Luigi */
         if (obj->work[AIM_HERO] == PARTY_LUIGI)
             sprite_set_action(obj, HERO_WIND_UP, SPRITE_MARIO, 0);
         else
@@ -213,6 +214,7 @@ static void tanoomba_mimic_ready(Actor *obj)
         child->attack = obj->attack;
         child->target = obj->target;
 
+        /* the tail can only be hit with a hammer, not by touching */
         child->drawGroup = obj->drawGroup;
         child->attached = 0;
         contact_list_add_enemy(child);

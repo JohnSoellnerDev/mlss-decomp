@@ -63,6 +63,7 @@ PaletteTest::~PaletteTest()
  * everything out, B switches the view on and off, START closes the test. */
 void PaletteTest::run()
 {
+    /* up and down move the cursor; it stops at both ends */
     if (gSys.keys[0].pressed & DPAD_UP)
     {
         if (cursor != 7)
@@ -74,6 +75,7 @@ void PaletteTest::run()
             cursor--;
     }
 
+    /* the A button starts the animation of the palette under the cursor, or stops it */
     if (gSys.keys[0].pressed & A_BUTTON)
     {
         if (loaded == 0)
@@ -86,6 +88,7 @@ void PaletteTest::run()
             fader->anim_stop(0, 1);
         }
 
+        /* the next press of A does the other action */
         loaded ^= 1;
     }
 

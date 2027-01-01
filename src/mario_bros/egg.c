@@ -82,6 +82,7 @@ struct MbPlayer *mb_egg_find_player(struct MbActor *actor)
             s16 dx, dy;
             u8 reach;
 
+            /* the horizontal distance between the egg's box and the player's box */
             dx = (player->x >> 8) + player->boxX;
             dx -= x;
             if (dx < 0)
@@ -90,6 +91,7 @@ struct MbPlayer *mb_egg_find_player(struct MbActor *actor)
             reach = player->boxW;
             if (dx <= reach + w)
             {
+                /* the same test for the height, with the heights of both boxes */
                 dy = (player->y >> 8) + player->boxY;
                 dy -= y;
                 if (dy < 0)
@@ -222,10 +224,12 @@ void mb_egg_broken(struct MbActor *actor)
     s32 fade = work->fade;
     u8 hidden = actor->frameTimer;
 
+    /* while the game is frozen the shell is drawn and does not blink */
     if (!gMb.game->frozen)
     {
         fade += speed;
 
+        /* the speed grows by one each step; at 0x80 it jumps to 0x100 */
         if (speed < 0x80)
             speed++;
         else
@@ -234,6 +238,7 @@ void mb_egg_broken(struct MbActor *actor)
         actor->vx = speed;
         work->fade = fade;
 
+        /* the shell blinks: drawn in one stretch of the fade and hidden in the next */
         if (!(fade & 0x100))
         {
             if (hidden)

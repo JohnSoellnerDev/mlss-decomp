@@ -201,6 +201,7 @@ static void bowletta_meteors_end(Actor *obj);
 static void bowletta_meteors_hurt(Actor *obj);
 static void flaret_fireball_end(Actor *obj);
 
+/* A block with a number appears above each of the heroes. */
 static void bowletta_countdown_add_blocks(Actor *obj)
 {
     if (obj->sprite->animDone)
@@ -215,6 +216,7 @@ static void bowletta_countdown_add_blocks(Actor *obj)
             children[i] = actor_spawn(obj->part, SPRITE_COUNT_BLOCK, bro->body.part->homeX / ONE_PIXEL,
                                       bro->body.part->homeY / ONE_PIXEL,
                                       bro->body.part->homeZ / ONE_PIXEL + COUNT_BLOCK_HEIGHT, 0, 1);
+            /* the number is the count of hits it takes */
             sprite_set_action(children[i], obj->work[COUNTDOWN_HITS], SAME_SPRITE, 0);
             children[i]->child = obj->child;
 
@@ -224,6 +226,7 @@ static void bowletta_countdown_add_blocks(Actor *obj)
             children[i]->skipHurt = 0;
             children[i]->onEnd = actor_end_attack;
 
+            /* a hero hits it from below, by jumping */
             children[i]->attack = obj->attack;
             children[i]->target = obj->target;
             contact_list_add_enemy(children[i]);

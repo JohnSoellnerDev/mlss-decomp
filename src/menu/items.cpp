@@ -464,6 +464,7 @@ static s32 raise_points(u16 *points, s32 max, s32 amount)
     switch (amount)
     {
     case ITEM_AMOUNT_QUARTER:
+        /* a quarter of the maximum, rounded up */
         value = max >> 2;
         if (max & 3)
             value++;
@@ -478,6 +479,7 @@ static s32 raise_points(u16 *points, s32 max, s32 amount)
         break;
 
     default:
+        /* a fixed amount is added; if that is over the maximum, it is full */
         value += amount;
         if (max >= value)
             break;
@@ -862,6 +864,7 @@ u8 gear_second_bonus_stat(u8 kind, u8 bro)
     switch (kind)
     {
     case GEAR_PANTS:
+        /* nothing worn: no second stat */
         if (gParty->bros[bro].gear[WORN_PANTS] == GEAR_NONE)
             statKind = GEAR_STAT_NONE;
         else
@@ -899,6 +902,7 @@ s32 points_restored(s32 points, s32 maxPoints, s32 amount)
     switch (amount)
     {
     case ITEM_AMOUNT_QUARTER:
+        /* a quarter of the maximum, rounded up */
         points = maxPoints >> 2;
         if (maxPoints & 3)
             points++;
@@ -917,6 +921,7 @@ s32 points_restored(s32 points, s32 maxPoints, s32 amount)
         break;
 
     default:
+        /* a fixed amount is added, but never above the maximum */
         points += amount;
         if (maxPoints < points)
             points = maxPoints;

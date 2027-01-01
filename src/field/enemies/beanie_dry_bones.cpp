@@ -145,6 +145,7 @@ static void beanie_zone_wander(Room *room, Enemy *enemy)
 {
     enemy->ai.steps.now(room, enemy, &enemy->ai.steps);
 
+    /* the bro is looked for only when the timer has run out */
     if (enemy->ai.timer == 0)
     {
         u8 broIndex;
@@ -155,6 +156,7 @@ static void beanie_zone_wander(Room *room, Enemy *enemy)
             const HuntSensor *sensor = enemy->ai.tables[AI_SENSOR];
             FieldObj *bro = *(room->entries + broIndex);
 
+            /* the zone is the sensor's cells, 16 pixels each */
             box[BOX_LEFT] = sensor->zone.left * 16 + 8;
             box[BOX_TOP] = sensor->zone.top * 16 + 8;
             box[BOX_RIGHT] = sensor->zone.right * 16 + 8;
@@ -171,6 +173,7 @@ static void beanie_zone_wander(Room *room, Enemy *enemy)
                 box[BOX_BEHIND] = params->sight.behind * 16;
                 box[BOX_BELOW] = params->sight.below * 16;
 
+                /* and the beanie has to see him */
                 if (obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
                 {
                     enemy->ai.state = beanie_enter_chase;
@@ -356,6 +359,7 @@ static void dry_bones_wander(Room *room, Enemy *enemy)
 
     steps->now(room, enemy, steps);
 
+    /* the bro is looked for only when the timer has run out */
     if (enemy->ai.timer == 0)
     {
         u8 broIndex;
@@ -373,6 +377,7 @@ static void dry_bones_wander(Room *room, Enemy *enemy)
             box[BOX_BEHIND] = params->sight.behind * 16;
             box[BOX_BELOW] = params->sight.below * 16;
 
+            /* the bro is in sight: the Dry Bones readies its skull, then throws it */
             if (obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
             {
                 enemy->ai.ready = 0;

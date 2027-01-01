@@ -110,6 +110,7 @@ void sprite_routines_init(u8 mask)
     u32 clearSize;
     s32 i;
 
+    /* one block in RAM holds the three OAM node routines, one after the other */
     gSortOamNodes = heap_alloc_block(0,
                                      (sortSize = oam_nodes_sort_arm_end - oam_nodes_sort_arm) +
                                          (writeSize = oam_nodes_write_arm_end - oam_nodes_write_arm) +
@@ -139,6 +140,7 @@ void sprite_routines_init(u8 mask)
         }
     }
 
+    /* which drawing formats are in RAM is kept for later */
     gDrawPartsInRam = mask;
 }
 
@@ -1897,6 +1899,7 @@ void oam_nodes_sort(OamNode *list, OamNode *stop)
     OamNode *lastMoved;
     OamNode *before;
 
+    /* each node after the first is taken in turn and moved left to its place */
     do
     {
         OamNode *left;
@@ -1906,6 +1909,8 @@ void oam_nodes_sort(OamNode *list, OamNode *stop)
 
         u32 leftKey = left->key;
         u32 key = node->key;
+
+        /* the node moves left past every node with a larger key */
         while (leftKey > key)
         {
             OamNode *after;
@@ -1925,6 +1930,7 @@ void oam_nodes_sort(OamNode *list, OamNode *stop)
             leftKey = left->key;
         }
 
+        /* the next node to take comes after the last one moved, else after this one */
         if (lastMoved != NULL)
             node = lastMoved->next;
         else

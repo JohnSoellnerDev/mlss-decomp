@@ -90,6 +90,7 @@ void draw_text_line(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
     {
         s32 ch;
 
+        /* the text stops where the next letter would not fit in the tiles */
         if (x + 8 > maxTiles * 8)
             break;
 
@@ -108,12 +109,14 @@ void draw_text_line(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
         }
         else
         {
+            /* a font that is not loaded: the character is left out */
             if (fonts[fontIdx] == NULL)
                 continue;
 
             ch = *text++;
         }
 
+        /* the letter is drawn; the next one starts after its width, with one pixel of space */
         text_draw_glyph((u32 *)base, maxTiles, x, y, fonts[fontIdx], ch, palette, 0);
         s32 nextX = x + 1;
         x = nextX + ((fonts[fontIdx][ch / 8 + 1] >> ((ch & 7) << 2)) & 0xF);

@@ -63,8 +63,11 @@ void mb_draw_player_sign(struct MbPlayer *player, s32 lift)
     struct MbSprite sprite;
     s32 y;
 
+    /* a copy of the four number tiles: the one of this player is used below */
     memcpy(numbers, gPlayerNumberTiles, sizeof(numbers));
     y = (player->y >> 8) - gMb.scroll[1].y;
+
+    /* a big player has his sign higher, and a helpless one lower */
     if (player->size > 1)
         y -= 8;
     if (player->helpless)
@@ -83,6 +86,7 @@ void mb_draw_player_sign(struct MbPlayer *player, s32 lift)
     sprite.tile = 0xAB;
     gMb.game->drawSprite(&sprite);
 
+    /* the number goes right of the first tile; the arrow is under both */
     sprite.x += 8;
     sprite.tile = numbers[id];
     gMb.game->drawSprite(&sprite);

@@ -244,10 +244,12 @@ u8 BattleEmotes::show(u8 objIndex, u8 record, u8 follow, s16 baseX, s16 baseY, u
 
     for (slot = 0, entry = entries; slot < EMOTE_COUNT; slot++, entry++)
     {
+        /* the first free entry takes the emote */
         if (entry->inUse == 0)
         {
             Sprite *sprite = entry->sprite;
 
+            /* the sprite is switched to the emote sprite, unless it is one already */
             if ((sprite->spriteId | ((sprite->bank + 1) << 12)) != SPRITE_EMOTES)
                 hidden_sprite_set_id(sprite, SPRITE_EMOTES);
 
@@ -261,6 +263,7 @@ u8 BattleEmotes::show(u8 objIndex, u8 record, u8 follow, s16 baseX, s16 baseY, u
             entry->lifetime = lifetime;
             entry->inUse = 1;
 
+            /* the emote is drawn on top of the other sprites */
             sprite->prio0 = sprite->prio1 = sprite->prio2 = sprite->prio3 = 1;
             sprite->depth = 0;
             sprite_show(sprite);
@@ -1176,6 +1179,7 @@ u32 BattleScript::cmd_own_set_flag(void *unused, s32 *args)
     switch (args[0] >> 1)
     {
     case SLOT_SHOWN:
+        /* bit 0 set: the sprite is shown again with its pose kept; clear: it is hidden */
         if (args[0] & 1)
         {
             Actor *actor = slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8;
@@ -1191,11 +1195,13 @@ u32 BattleScript::cmd_own_set_flag(void *unused, s32 *args)
 
         break;
 
+    /* bit 0 set: the slot has a shadow */
     case SLOT_HAS_SHADOW:
         (slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8)->noShadow =
             (args[0] & 1) ^ 1;
         break;
 
+    /* bit 0 set: the slot has had its turn */
     case SLOT_HAD_TURN:
         gWorld->slots[slot]->hadTurn = args[0] & 1;
         break;
@@ -1650,6 +1656,7 @@ u32 BattleScript::cmd_own_hold_sprite(void *unused, s32 *args)
 
     switch (args[0])
     {
+    /* stops: the sprite is held on its frame */
     case SPRITE_STOPS:
         sprite = slot < 16 ? (slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8)->sprite
                            : (slot == 16 ? gWorld->cursor->sprite
@@ -1660,6 +1667,7 @@ u32 BattleScript::cmd_own_hold_sprite(void *unused, s32 *args)
 
         break;
 
+    /* goes on: the hold is released */
     case SPRITE_GOES_ON:
         sprite = slot < 16 ? (slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8)->sprite
                            : (slot == 16 ? gWorld->cursor->sprite
@@ -1670,6 +1678,7 @@ u32 BattleScript::cmd_own_hold_sprite(void *unused, s32 *args)
 
         break;
 
+    /* the pose of the body is copied to the ring */
     case SPRITE_COPY_POSE:
         sprite_copy_pose_to_ring(slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8);
         break;
@@ -1685,6 +1694,7 @@ u32 BattleScript::cmd_slot_hold_sprite(void *unused, s32 *args)
 
     switch (*args++)
     {
+    /* stops: the sprite is held on its frame */
     case SPRITE_STOPS:
         sprite = *args < 16 ? slot_actor(*args)->sprite
                             : (*args == 16 ? gWorld->cursor->sprite
@@ -1705,6 +1715,7 @@ u32 BattleScript::cmd_slot_hold_sprite(void *unused, s32 *args)
 
         break;
 
+    /* the pose is copied to the ring */
     case SPRITE_COPY_POSE:
         sprite_copy_pose_to_ring(slot_actor(*args));
         break;
@@ -2282,8 +2293,10 @@ u32 BattleScript::cmd_slot_change_hp(ScriptThread *thread, s32 *args)
         amount = *args;
         kind = 0;
 
+        /* the HP runs out: the slot is defeated, unless it must stay up */
         if (slot->hp <= amount)
         {
+            /* a slot that must stay up: the command is repeated later, so the thread waits */
             if (slot->staysUp)
             {
                 thread->pc = thread->cmdStart;
@@ -2304,6 +2317,8 @@ u32 BattleScript::cmd_slot_change_hp(ScriptThread *thread, s32 *args)
     case 1:
         amount = *args;
         kind = 3;
+
+        /* the HP given back stops at the maximum */
         if (slot->hp + amount > slot->maxHp)
             amount = slot->maxHp - slot->hp;
 
@@ -2311,6 +2326,7 @@ u32 BattleScript::cmd_slot_change_hp(ScriptThread *thread, s32 *args)
         break;
     }
 
+    /* the number is shown over the slot */
     actor_show_number(&slot->body, amount, kind, 0, 0, 0);
     return 1;
 }
@@ -2326,9 +2342,12 @@ u32 BattleScript::cmd_pause_active(void *unused1, s32 *args)
     case 0:
     case 2:
         actor->body.paused = 1;
+
+        /* the actor's sprite is held too */
         if (actor->body.sprite != NULL)
             actor->body.sprite->hold = 1;
 
+        /* the object the actor uses (its child) is paused too */
         if (child != NULL)
         {
             child->paused = 1;
@@ -2672,6 +2691,7 @@ u32 BattleScript::cmd_open_menu_or_fade(void *unused1, s32 *args)
 
     if ((flags & 1) != 0)
     {
+        /* a bro is left, or bit 2 is set: the screen fades, otherwise the game is over */
         if ((flags & 4) != 0 || gWorld->heroesLeft != 0)
         {
             s32 colour;
@@ -2680,6 +2700,7 @@ u32 BattleScript::cmd_open_menu_or_fade(void *unused1, s32 *args)
             gWorld->fadedOut = 1;
             PaletteFader *fader = gWorld->fader;
 
+            /* bit 1: the fade goes to white, otherwise to black */
             if ((*args & 2) != 0)
                 colour = RGB_WHITE;
             else
@@ -2710,6 +2731,7 @@ u32 BattleScript::cmd_turn(void *unused1, s32 *args)
         break;
 
     case TURN_START_ACTION:
+        /* the turn starts: the command ring closes and the hints slide out */
         command_ring_close(gWorld->commandRing);
         cursor_release();
         info_line_start_slide_out();
@@ -2717,6 +2739,7 @@ u32 BattleScript::cmd_turn(void *unused1, s32 *args)
         sprite_set_action(&gWorld->active->body, HERO_STAND, SAME_SPRITE, 0);
         gWorld->command = NOT_PICKED;
 
+        /* the bros who are alive walk back home */
         for (s32 i = 0; i < 2; i++)
         {
             ActorPart *fig = gWorld->heroes[i];
@@ -2725,6 +2748,7 @@ u32 BattleScript::cmd_turn(void *unused1, s32 *args)
                 actor_walk_home(&fig->body);
         }
 
+        /* then the action of the turn runs */
         gWorld->stateTask.fn = turn_run_action;
         break;
 
@@ -3833,12 +3857,14 @@ u32 BattleScript::cmd_event(ScriptThread *thread, s32 *args)
     switch (*args++)
     {
     case EVENT_ASK_PAUSE:
+        /* the pause is noted for later, unless the battle is paused already */
         if (gWorld->paused == 0)
             gWorld->pendingFlags |= args[0];
 
         break;
 
     case EVENT_WAIT:
+        /* waits until the flag is set, then goes on */
         if ((state->vars[BATTLE_VAR_FLAGS - 16] & args[0]) == 0)
         {
             thread->pc = thread->cmdStart;
@@ -3850,6 +3876,7 @@ u32 BattleScript::cmd_event(ScriptThread *thread, s32 *args)
     case EVENT_HINT:
         hint_texts_set(args[0]);
 
+        /* the hint window shows the new text, or opens */
         if (gWorld->hintWindow != NULL)
             hint_window_change_text(gWorld->hintWindow);
         else
@@ -3938,6 +3965,7 @@ u32 BattleScript::cmd_display(void *unused, s32 *args)
     switch (*args++)
     {
     case SHOW_HP_PANELS:
+        /* args[0] set: the HP panels open; 0: they close */
         if (args[0] != 0)
             hp_panels_create();
         else
@@ -3950,6 +3978,7 @@ u32 BattleScript::cmd_display(void *unused, s32 *args)
         break;
 
     case SHOW_ONLY_SIGNS:
+        /* the dodge signs are updated when shown, and released when hidden */
         gWorld->hideSigns = args[0] == 0;
 
         if (args[0] != 0)
@@ -3968,6 +3997,7 @@ u32 BattleScript::cmd_display(void *unused, s32 *args)
         break;
 
     case CHOICE_IS_FORCED:
+        /* when set, the choice can no longer be cancelled */
         gWorld->noCancel = args[0];
     }
 
@@ -4014,6 +4044,7 @@ u32 BattleScript::cmd_own_wait_attack(BattleThread *thread, s32 *args)
     {
         Actor *obj;
 
+        /* an object with a state is still busy with its attack */
         for (obj = &gWorld->slots[thread->slot]->body; obj != NULL; obj = obj->next)
         {
             if (obj->state != NULL)
@@ -4023,6 +4054,7 @@ u32 BattleScript::cmd_own_wait_attack(BattleThread *thread, s32 *args)
         if (obj == NULL)
             return 1;
 
+        /* the thread waits until the attack is over */
         thread->thread.flags |= BATTLE_SCRIPT_WAIT_ATTACK;
         break;
     }
@@ -4030,6 +4062,7 @@ u32 BattleScript::cmd_own_wait_attack(BattleThread *thread, s32 *args)
     case 1:
         if (gWorld->slots[thread->slot]->body.state != NULL)
         {
+            /* the command runs again, so the thread keeps waiting */
             thread->thread.pc = thread->thread.cmdStart;
             break;
         }

@@ -55,8 +55,10 @@ void line_window_stop(void)
 /* Starts the HBlank DMA for the half of the table that was filled last, and changes halves. */
 static void line_window_vblank(void)
 {
+    /* the vblank handler that was there before runs first */
     gWindowLinePrevVBlank();
 
+    /* the HBlank DMA sends the table to WIN0H, one entry each line */
     switch (gWindowLineDmaChannel)
     {
     case 0:
@@ -84,6 +86,7 @@ static void line_window_vblank(void)
         break;
     }
 
+    /* the first line of the table is set at once */
     REG_WINH = *gWindowLineTable[gWindowLineBank];
     gWindowLineBank ^= 1;
 }
@@ -222,17 +225,20 @@ bool line_window_start(s32 dmaChannel, u32 layers)
     }
     else
     {
+        /* both windows are switched on; inside them the chosen layers show, outside the rest */
         REG_BUF_DISPCNT |= DISPCNT_WIN0_ON | DISPCNT_WIN1_ON;
         REG_BUF_WININ = (layers << 8) | layers;
         REG_BUF_WINOUT = layers ^ 0x3F;
         REG_BUF_WIN0V = WIN_RANGE(0, SCREEN_HEIGHT);
         REG_BUF_WIN1V = WIN_RANGE(0, SCREEN_HEIGHT);
 
+        /* a table with one shape for each line of the screen */
         gWindowLineTable = heap_alloc_block(1, SCREEN_HEIGHT * 8, "YWIN");
         gWindowLineBank = 0;
         gWindowLinePrevVBlank = gSys.irqCallback;
         set_irq_callback(IRQ_SLOT_VBLANK, line_window_vblank);
 
+        /* only DMA channels 0 to 3 exist */
         if (dmaChannel > 3)
             dmaChannel = 3;
         if (dmaChannel < 0)

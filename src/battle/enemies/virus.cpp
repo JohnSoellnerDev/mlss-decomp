@@ -135,12 +135,15 @@ static void virus_infect_step(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
+        /* the wait is over: the virus leaps at the hero */
         if (--obj->timer < 0)
         {
             sprite_set_action(obj, VIRUS_LEAPS, SAME_SPRITE, 0);
             obj->targetZ = obj->work[AIM_HERO];
             obj->targetX = obj->target->part->homeX;
             obj->targetY = obj->target->part->homeY;
+
+            /* the leap starts from the virus's base */
             obj->dx = obj->baseX / ONE_PIXEL;
             obj->dy = obj->baseY / ONE_PIXEL;
             obj->dh = obj->baseZ / ONE_PIXEL;
@@ -162,6 +165,7 @@ static void virus_infect_step(Actor *obj)
         }
         else
         {
+            /* it walks to a random spot beside the hero first */
             obj->targetX = obj->target->part->homeX + 38 * ONE_PIXEL + (mt19937_next() & 0x1D) * ONE_PIXEL;
             obj->targetY = obj->target->part->homeY;
             obj->targetZ = obj->baseZ;

@@ -685,6 +685,7 @@ void draw_text(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
     {
         s32 glyph;
 
+        /* the text stops when the next glyph does not fit */
         if (x + 8 > maxTiles * 8)
             return;
 
@@ -694,6 +695,8 @@ void draw_text(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
         } while (glyph == TEXT_COMMAND);
 
         s32 fontIdx = 0xFF - glyph;
+
+        /* ordinary characters come from the first font */
         if (fontIdx > 1)
         {
             fontIdx = 0;
@@ -706,6 +709,7 @@ void draw_text(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
             glyph = *text++;
         }
 
+        /* the glyph is drawn, then x moves on by its width in the font */
         text_draw_glyph((u32 *)base, maxTiles, x, y, fonts[fontIdx], glyph, palette, 0);
         s32 nextX = x + 1;
         x = nextX + ((fonts[fontIdx][glyph / 8 + 1] >> ((glyph & 7) * 4)) & 0xF);
@@ -724,6 +728,7 @@ void draw_text_number(u8 *base, u8 maxTiles, u16 x, u16 y, s32 value, u8 palette
     palette &= 0xF;
     s32 count = 1;
 
+    /* place is the first power of ten above the number: this counts its digits */
     s32 place = 10;
     while (place - 1 < value)
     {
@@ -735,6 +740,7 @@ void draw_text_number(u8 *base, u8 maxTiles, u16 x, u16 y, s32 value, u8 palette
     {
         if (align == 1)
         {
+            /* each digit takes 7 pixels */
             x -= count * 7;
             x--;
         }
@@ -744,11 +750,13 @@ void draw_text_number(u8 *base, u8 maxTiles, u16 x, u16 y, s32 value, u8 palette
         }
     }
 
+    /* the digits are drawn from the left, the leading one first */
     for (count--; count != -1; count--)
     {
         if (x + 7 > maxTiles * 8)
             return;
 
+        /* the next digit is the top digit of what is left of the value */
         value *= 10;
         s32 digit = DIV(value, place);
         s32 glyph = digit + '0';
@@ -907,6 +915,7 @@ void menu_palette_give_back(void)
                 break;
         }
 
+        /* a free palette below 13 was found: the owner of palette 13 moves there */
         if (i >= 1 && i <= 12)
         {
             gActiveObjList->palSlots[i] = gActiveObjList->palSlots[13];
@@ -919,6 +928,7 @@ void menu_palette_give_back(void)
                     obj->palMask = (obj->palMask & ~(1 << 13)) | (1 << i);
             }
 
+            /* a running fade of palette 13 is stopped */
             for (i = 0; i < 8; i++)
             {
                 if (gWorld->fader->slots[i].row == 13 && gWorld->fader->slots[i].state != FADER_SLOT_FREE)
@@ -929,6 +939,7 @@ void menu_palette_give_back(void)
             }
         }
 
+        /* the colours now in palette 13 are saved; its owner is taken over from palette 12 */
         gActiveObjList->palSlots[13] = gActiveObjList->palSlots[12];
         MEM_COPY(gWorkBuf->savedPalettes[13], OBJ_PALETTE(13), PALETTE_SIZE);
         gSys.objPalDirty |= 1 << 13;

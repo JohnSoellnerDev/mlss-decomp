@@ -279,9 +279,11 @@ static void soul_lightning_raise_arms(Actor *obj)
  * kept meanwhile. */
 static void soul_lightning_freeze(Actor *obj)
 {
+    /* the soul holds its arms up once its animation is done */
     if (obj->sprite->animDone)
         sprite_set_action(obj, SOUL_HOLDS_ARMS_UP, SAME_SPRITE, 0);
 
+    /* when the timer runs out, the heroes freeze */
     if (--obj->timer <= 0)
     {
         Actor *child;
@@ -302,6 +304,7 @@ static void soul_lightning_freeze(Actor *obj)
         gFrozenMarioChildCount = 0;
         gFrozenLuigiChildCount = 0;
 
+        /* the pieces attached to Mario freeze too */
         for (child = mario->child; child != NULL; child = child->child)
         {
             child->sprite->hold = 1;
@@ -316,6 +319,7 @@ static void soul_lightning_freeze(Actor *obj)
             child->state = hero_frozen;
         }
 
+        /* the music goes silent and the charge sound plays */
         music_set_volume(1, 0, 0);
         play_sound(SE_LIGHTNING_CHARGE, -1);
         gWorld->battleMap->animLock = 1;
@@ -671,8 +675,10 @@ static void lightning_impact(Actor *obj)
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
+    /* the bolt is checked against Mario, or else against Luigi */
     if (obj->work[BOLT_INDEX] == PARTY_MARIO)
     {
+        /* over Mario or both: he is hit when high up; otherwise when on the ground */
         switch (obj->work[BOLT_OVER])
         {
         case LIGHTNING_OVER_MARIO:
@@ -708,6 +714,7 @@ static void lightning_impact(Actor *obj)
         }
     }
 
+    /* the bolt is released when its timer runs out */
     if (obj->timer-- <= 0)
         actor_release(obj);
 }
@@ -997,18 +1004,21 @@ static void dark_ball_sink(Actor *shot)
 {
     shot->targetZ -= 1;
 
+    /* every 16 frames the sinking effect shows */
     if (shot->targetZ <= 0)
     {
         effect_spawn_at(EFFECT_DARK_BALL_SINKS, shot->baseX / ONE_PIXEL, shot->baseY / ONE_PIXEL, 0, shot);
         shot->targetZ = 16;
     }
 
+    /* the ball falls faster each frame, up to a limit */
     shot->work[FALL_SPEED] += 0x4C;
     if (shot->work[FALL_SPEED] > 0x200)
         shot->work[FALL_SPEED] = 0x200;
 
     shot->pos.z -= shot->work[FALL_SPEED];
 
+    /* when the ball is 32 pixels high or lower, it hits its target */
     if (shot->pos.z <= 32 * ONE_PIXEL)
     {
         contact_list_remove(shot);
@@ -1101,10 +1111,12 @@ static void soul_phantoms_send(Actor *obj)
 {
     obj->work[TURN_TIME] -= 1;
 
+    /* when the wait is over, the next phantom is sent */
     if (obj->work[TURN_TIME] <= 0)
     {
         obj->work[TURN_TIME] = 80;
 
+        /* while phantoms are left, one is sent; then the soul ends its phantoms */
         if (--obj->timer >= 0)
         {
             Actor *child;
@@ -1118,6 +1130,7 @@ static void soul_phantoms_send(Actor *obj)
                             obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 48, obj->sprite->flipX, 1);
             child->child = obj->child;
 
+            /* the new phantom is put first in the soul's child list */
             obj->child = child;
             child->shadow = 1;
             child->hitOnce = 0;
@@ -1168,6 +1181,7 @@ static void phantom_vanish(Actor *obj)
 {
     if (--obj->work[TURN_TIME] <= 0)
     {
+        /* while places are left, the phantom vanishes and moves on */
         if (--obj->timer > 0)
         {
             sprite_set_action(obj, PHANTOM_VANISHES, SAME_SPRITE, 0);
@@ -1178,6 +1192,7 @@ static void phantom_vanish(Actor *obj)
             u8 tries = 0;
             u8 hero = mt19937_next() & 1;
 
+            /* a hero with no HP is skipped: the other one is tried */
             do
             {
                 tries++;
@@ -1185,6 +1200,7 @@ static void phantom_vanish(Actor *obj)
                 hero &= 1;
             } while (gWorld->slots[hero + SLOT_MARIO]->body.part->hp == 0 && tries <= 2);
 
+            /* if neither hero can be picked, Mario is */
             if (tries > 2)
                 hero = PARTY_MARIO;
 
@@ -1257,10 +1273,12 @@ static void phantom_dash_start(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
+        /* the phantom can touch the heroes now, and a hammer hits it */
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = phantom_touch;
         obj->handlers[CONTACT_HAMMER] = phantom_hit_by_hammer;
 
+        /* the trail is spawned at the phantom's place */
         Actor *child = actor_spawn(obj->part, SPRITE_PHANTOM_TRAIL, obj->baseX / ONE_PIXEL,
                                    obj->baseY / ONE_PIXEL - 2, obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
         sprite_set_action(child, obj->work[TURN_SIDE], SAME_SPRITE, 0);
@@ -1272,6 +1290,7 @@ static void phantom_dash_start(Actor *obj)
         child->state = phantom_trail_dash;
         child->dh = PHANTOM_TRAIL;
 
+        /* the trail's sprites are chained behind the first one */
         SpriteNode *slot = &child->pos;
         child->node = draw_node_take();
         child->node->sprite = child->sprite;
@@ -1694,12 +1713,14 @@ static void helper_shoot_add_shot(Actor *obj)
     if (gSoulHelperSpot != HELPER_SPOT_FRONT)
         place = 5 - place;
 
+    /* each shot is one step further along the line */
     s32 stepX = -0x4CC;
     s32 stepY = 0xB33;
     s32 destX = stepX * place + 64 * ONE_PIXEL;
     s32 destY = place;
     destY = destY * stepY + 80 * ONE_PIXEL;
 
+    /* the shot is made at the helper's place, as its child */
     Actor *child =
         actor_spawn(obj->part, SPRITE_ENERGY_BALL, obj->baseX / ONE_PIXEL - 16, obj->baseY / ONE_PIXEL + 4,
                     obj->baseZ / ONE_PIXEL + 56, obj->sprite->flipX, 1);
@@ -1713,6 +1734,7 @@ static void helper_shoot_add_shot(Actor *obj)
     child->targetY = destY;
     child->targetZ = 0;
 
+    /* the shot flies straight to its place */
     child->arrived = 1;
     child->motionSpeed = 0x400;
     child->motionStart = 0;

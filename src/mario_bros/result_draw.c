@@ -175,6 +175,7 @@ void mb_result_flash_coins(void)
     {
         u8 winner;
 
+        /* the winner's number: the player whose bit is in the winners mask */
         winner = 0;
         while (gMb.game->winners != gFigureMaskTable[winner])
             winner++;
@@ -187,6 +188,8 @@ void mb_result_flash_coins(void)
             map = gMeterTilemaps[winner];
 
             timer++;
+
+            /* every fifth tick the light moves on to its next of ten frames */
             if (timer > 4)
             {
                 timer = 0;
@@ -197,6 +200,8 @@ void mb_result_flash_coins(void)
 
             result->flashTimer = timer;
             result->flashFrame = frame;
+
+            /* the five coins of the meter get the tiles of this frame */
             for (i = 0; i < METER_COINS; i++)
                 *map++ = gCoinFlashTiles[frame][i];
         }
@@ -269,6 +274,7 @@ void mb_draw_face(s32 x, s32 y, u8 face, s32 palette, u8 affineMode)
     u16 scale = gMb.game->result->iconScale;
     struct MbOam *oam = &gMb.oam[0];
 
+    /* the face is zoomed by the result's scale; sprites 0 and 3 both get it */
     oam->affineParam = scale;
     oam = &gMb.oam[3];
     oam->affineParam = scale;
@@ -285,6 +291,7 @@ void mb_draw_face(s32 x, s32 y, u8 face, s32 palette, u8 affineMode)
 
     if (face == FACE_CRY)
     {
+        /* four tears, each one a sprite of its own, round the face */
         sprite.palette = 11;
         sprite.x = x + 24;
         sprite.y = y + 27;
@@ -316,6 +323,7 @@ void mb_result_scroll_home(void)
     s16 y2 = gMb.scroll[2].y;
     s16 y3 = gMb.scroll[3].y;
 
+    /* the first layer goes back up by four pixels each frame, and stops at the top */
     if (y1 != 0)
     {
         y1 -= 4;
@@ -325,6 +333,7 @@ void mb_result_scroll_home(void)
 
     gMb.scroll[1].y = y1;
 
+    /* the second layer goes back more slowly, two pixels a frame */
     if (y2 != 0)
     {
         y2 -= 2;
@@ -349,6 +358,7 @@ void mb_draw_framed_number(s32 x, s32 y)
 {
     struct MbSprite sprite;
 
+    /* the frame has four corner tiles; this is the top left one */
     sprite.x = x;
     sprite.y = y;
     sprite.hFlip = false;
@@ -365,6 +375,7 @@ void mb_draw_framed_number(s32 x, s32 y)
     sprite.tile = RESULT_TILE_CORNER_BOTTOM;
     gMb.game->drawSprite(&sprite);
 
+    /* the right corners are the left ones mirrored */
     sprite.x = x + 24;
     sprite.y = y;
     sprite.hFlip = true;
@@ -375,6 +386,7 @@ void mb_draw_framed_number(s32 x, s32 y)
     sprite.tile = RESULT_TILE_CORNER_BOTTOM;
     gMb.game->drawSprite(&sprite);
 
+    /* the two P letters are tall, in palette 11 */
     sprite.palette = 11;
     sprite.x = x + 8;
     sprite.y = y;
@@ -396,6 +408,8 @@ void mb_draw_box(u16 *map, u8 columns, u8 rows, u8 palette)
     u8 i;
 
     *map++ = 0xA4 | TILEMAP_PALETTE(palette);
+
+    /* the top edge: the edge tiles between the two corners */
     for (i = 0; i < columns; i++)
         *map++ = 0x6A | TILEMAP_PALETTE(palette);
 
@@ -409,6 +423,8 @@ void mb_draw_box(u16 *map, u8 columns, u8 rows, u8 palette)
         u8 j;
 
         *map++ = 0x7F | TILEMAP_PALETTE(palette);
+
+        /* the inside tiles of the row, between its two sides */
         for (j = 0; j < columns; j++)
             *map++ = 0x13F | TILEMAP_PALETTE(palette);
 
@@ -418,6 +434,8 @@ void mb_draw_box(u16 *map, u8 columns, u8 rows, u8 palette)
     }
 
     *map++ = 0xB4 | TILEMAP_PALETTE(palette);
+
+    /* the bottom edge: the edge tiles between the two corners */
     for (i = 0; i < columns; i++)
         *map++ = 0x6B | TILEMAP_PALETTE(palette);
 
@@ -466,6 +484,7 @@ void mb_result_draw_press_start(s32 x)
     sprite.vFlip = false;
     sprite.palette = 9;
 
+    /* the classic game has another colour for the words */
     if (gMbGameKind == GAME_CLASSIC)
         sprite.palette = 15;
 
@@ -482,6 +501,7 @@ void mb_result_draw_press_start(s32 x)
         x += 8;
     }
 
+    /* a space between the two words */
     x += 8;
 
     for (; i < 10; i++)

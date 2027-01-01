@@ -44,6 +44,7 @@ void mb_coin_on_bump(struct MbActor *actor)
     s32 y = actor->y;
     u8 cell;
 
+    /* the cell the player hit: 16 pixels under the coin */
     y = (y >> 8) + 16;
 
     x = (x >> 8) + actor->boxX;
@@ -69,9 +70,11 @@ void mb_coin_on_bump(struct MbActor *actor)
         actor->untouchable = false;
     }
 
+    /* the sound plays in a battle, and in a classic stage while coins are left */
     if (gMbGameKind == GAME_BATTLE || gMb.game->targetsLeft != 0)
         m4a_song_start(SONG_TAKE_COIN);
 
+    /* the freezie code is called for this hit */
     mb_coin_call_freezie();
 }
 
@@ -141,12 +144,14 @@ void mb_coin_setup(struct MbActor *actor)
 {
     struct MbCoinWork *work;
 
+    /* in a classic stage with no coins left, the coin is removed at once */
     if (gMbGameKind == GAME_CLASSIC && gMb.game->targetsLeft == 0)
     {
         mb_actor_remove(actor);
         return;
     }
 
+    /* it starts where an enemy starts */
     mb_enemy_set_spawn_pos(actor);
     mb_coin_set_speed(actor);
     actor->vy = 0;
@@ -169,6 +174,7 @@ void mb_coin_setup(struct MbActor *actor)
     work->player = NO_PLAYER;
     work->fromField = false;
 
+    /* kicked, it rolls; a hit of the POW block takes it */
     actor->kickedState = COIN_ROLL;
     actor->onBump = mb_coin_on_bump;
     actor->onPow = mb_coin_take;
@@ -512,6 +518,7 @@ void mb_coin_spawn(s32 x, s32 y, u8 toRight)
     {
         struct MbActor *actor;
 
+        /* one more actor is out on the field */
         gMb.actorsOut++;
         actor = gMb.actors[index];
         mb_coin_setup(actor);
@@ -519,6 +526,7 @@ void mb_coin_spawn(s32 x, s32 y, u8 toRight)
         actor->y = y;
         actor->vy = -COIN_PIPE_SPEED;
 
+        /* the coin is thrown to the right or to the left, out of the egg */
         if (toRight)
         {
             actor->vx = COIN_THROWN_SPEED;
@@ -530,6 +538,7 @@ void mb_coin_spawn(s32 x, s32 y, u8 toRight)
             actor->goesRight = false;
         }
 
+        /* now the coin can be taken and rolls */
         actor->priority = 2;
         actor->untouchable = false;
         actor->state = COIN_ROLL;
@@ -547,6 +556,7 @@ void mb_coin_spawn_taken(s32 x, s32 y, struct MbPlayer *player)
         struct MbActor *actor;
         struct MbCoinWork *work;
 
+        /* like a spawned coin, the taken one counts as an actor out on the field */
         gMb.actorsOut++;
         actor = gMb.actors[index];
         actor->anger = 1;
@@ -566,6 +576,7 @@ void mb_coin_spawn_taken(s32 x, s32 y, struct MbPlayer *player)
             actor->work.coin = work;
         }
 
+        /* the coin remembers who took it and how many coins he has */
         work = actor->work.coin;
         work->player = player->id;
         work->fromField = true;

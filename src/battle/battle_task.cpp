@@ -77,13 +77,16 @@ BattleTask::~BattleTask()
     gSys.keys[1].delay = 10;
     gSys.keys[1].interval = 2;
 
+    /* the battle world is only freed if it is still there */
     if (gWorld != NULL)
     {
+        /* the hint window closes first */
         hint_window_close();
         set_irq_callback(IRQ_SLOT_VBLANK, gWorld->frameHook);
         for (Actor *obj = gWorld->layers; obj != NULL; obj = obj->next)
             actor_release(obj);
 
+        /* the objects of the battle are freed */
         delete gWorld->cur;
         delete gWorld->battleMap;
         delete gWorld->fader;
@@ -99,6 +102,7 @@ BattleTask::~BattleTask()
         REG_BUF_BG3HOFS = 0;
         REG_BUF_BG3VOFS = 0;
 
+        /* the world and the sprites go back to the heap */
         heap_free(gWorld);
         gWorld = NULL;
         sprites_free();

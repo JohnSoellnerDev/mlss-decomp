@@ -162,6 +162,7 @@ void TileWindow::slot_release(u8 idx)
 
     if (slot->width != 0)
     {
+        /* if a block is already set aside, this one is freed now */
         if (slot->spare != NULL)
         {
             if (slot->block == NULL)
@@ -174,6 +175,7 @@ void TileWindow::slot_release(u8 idx)
             slot->spare = slot->block;
         }
 
+        /* the slot has no tiles any more */
         slot->block = NULL;
         s32 rows = slot->height;
         u16 *row = tilemap + slot->pos;
@@ -188,6 +190,7 @@ void TileWindow::slot_release(u8 idx)
             row += TILE_WINDOW_MAP_WIDTH;
         }
 
+        /* the cleared cells go to VRAM with the next copy */
         mark_changed(slot->pos, slot->len);
     }
 }
@@ -199,6 +202,7 @@ void TileWindow::mark_changed(s32 start, s32 len)
     SpanNode *prev = NULL;
     SpanNode *node;
 
+    /* the spans are kept in order; a span that touches is grown instead */
     for (node = dirtySpans; node != NULL; node = node->next)
     {
         if (end < node->start)
@@ -210,6 +214,7 @@ void TileWindow::mark_changed(s32 start, s32 len)
             continue;
         }
 
+        /* the new part starts before this span: the span grows to the front */
         if (start < node->start)
         {
             node->len += node->start - start;
@@ -222,6 +227,7 @@ void TileWindow::mark_changed(s32 start, s32 len)
         return;
     }
 
+    /* nothing touches: a free span is taken and put in the list */
     SpanNode *span = freeSpans;
     freeSpans = span->next;
 
@@ -249,6 +255,7 @@ void TileWindow::slot_alloc(u8 idx, u8 palette)
         if (slot->spare == NULL)
             slot->spare = slot->block;
 
+        /* the slot gets a block from the heap of its map */
         TileHeap *list = tileHeaps[sel];
         u32 bytes = size << 5;
         slot->block = list->alloc(bytes);
@@ -260,6 +267,7 @@ void TileWindow::slot_alloc(u8 idx, u8 palette)
         u16 *cell = tilemap + slot->pos;
         u32 attr = ((palette & 0xF) << 12) | tile;
 
+        /* each row of the slot's cells gets the next tiles, left to right */
         while (--rows >= 0)
         {
             if (width != 0)
@@ -276,6 +284,7 @@ void TileWindow::slot_alloc(u8 idx, u8 palette)
             cell += 32;
         }
 
+        /* the new cells go to VRAM with the next copy */
         mark_changed(slot->pos, slot->len);
     }
 }

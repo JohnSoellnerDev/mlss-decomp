@@ -24,6 +24,7 @@ static void fly_hop(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     s32 done = 0;
 
+    /* the walk goes on while the move lasts */
     if (enemy_check_move(room, enemy) == true)
         enemy_walk_step(enemy);
     else
@@ -48,10 +49,12 @@ static void fly_hop(Room *room, Enemy *enemy, EnemySteps *steps)
 
     if (done != 0)
     {
+        /* the wait is one of the four wait times, picked at random */
         enemy->ai.waitTimer = enemy->ai.params.wander.wait[rand_below(4, mt19937_next())];
         enemy->ai.ready = 1;
         enemy->ai.busy = 0;
 
+        /* a wait of zero goes on at once, without standing still */
         if (enemy->ai.waitTimer != 0)
         {
             enemy->state = OBJ_STATE_STILL;

@@ -124,6 +124,7 @@ void status_marks_update(void)
 /* STATUS_DOWN: two stars circle over the head. */
 static void status_mark_down(ActorPart *obj)
 {
+    /* the stars take a step when the timer runs out */
     if (--obj->markTimer == 0)
     {
         obj->markFrame++;
@@ -133,6 +134,8 @@ static void status_mark_down(ActorPart *obj)
     }
 
     Sprite *sprite = obj->body.sprite;
+
+    /* the stars are drawn only while the battler is shown */
     if (sprite->oamNodes != NULL && sprite->oamNodes->attr3 == 0 && !sprite->hidden)
     {
         OamNode *star = gActiveObjList->oamCur;
@@ -151,6 +154,8 @@ static void status_mark_down(ActorPart *obj)
         other->attr0 = OAM_Y(sprite->y + obj->setup->ofsY - obj->setup->ofsZ + gDownStarY[step ^ 1]);
         other->attr1 = OAM_X(sprite->x + obj->setup->ofsX + gDownStarX[step ^ 1]);
         other->attr2 = OAM_PALETTE(11) | OAM_PRIORITY(2) | 0x9C;
+
+        /* the stars are linked into the list of the sprites in front, so they show on top */
         if (obj->frontSprite == NULL)
             obj->frontSprite = enemy_front_sprite(&obj->body);
 
@@ -474,6 +479,7 @@ static void status_mark_light(ActorPart *obj)
  * `value` is the chance in percent, or for the stats the factor, with the chance in `extra`. */
 bool status_inflict(ActorPart *battler, u32 mask, s32 value, u32 extra)
 {
+    /* poison is tried first */
     if (mask & STATUS_POISON_SHORT)
         return status_try_poison_short(battler, value);
     if (mask & STATUS_POISON)
@@ -490,6 +496,7 @@ bool status_inflict(ActorPart *battler, u32 mask, s32 value, u32 extra)
     if (mask & STATUS_TRIPPED)
         return status_try_tripped(battler, value);
 
+    /* the weight statuses, then the ones that stop a jump */
     if (mask & STATUS_HEAVY)
         return status_try_heavy(battler, value);
     if (mask & STATUS_LIGHT)
@@ -497,6 +504,7 @@ bool status_inflict(ActorPart *battler, u32 mask, s32 value, u32 extra)
     if (mask & STATUS_NO_JUMP)
         return status_try_no_jump(battler, value);
 
+    /* the moves that can be stopped: hammer, hand and items */
     if (mask & STATUS_NO_HAMMER)
         return status_try_no_hammer(battler, value);
     if (mask & STATUS_NO_HAND)
@@ -953,6 +961,7 @@ static bool status_try_no_items(ActorPart *battler, s32 chance)
  * immune). */
 bool status_change_pow(ActorPart *battler, u16 factor, s32 chance)
 {
+    /* a factor under 1 lowers Pow, and that needs a roll first */
     if (factor < 256)
     {
         if (battler->id < 0)
@@ -975,6 +984,7 @@ bool status_change_pow(ActorPart *battler, u16 factor, s32 chance)
                     return 0;
             }
 
+            /* the enemy gets its stat mark above its head */
             part_cache_front_sprite(battler);
             battler->statMark = -1;
         }
@@ -992,6 +1002,7 @@ bool status_change_pow(ActorPart *battler, u16 factor, s32 chance)
         battler->status = (battler->status & ~STATUS_POW) | STATUS_POW_UP;
     }
 
+    /* the new factor lasts 5 turns */
     battler->powScale = factor;
     battler->turns.pow = 5;
     return 1;
@@ -1132,16 +1143,19 @@ void status_end_down(ActorPart *battler)
 /* A bro with trousers that make it heavy or light gets that back. */
 void status_end_weight(ActorPart *battler)
 {
+    /* when the weight status runs out */
     if (battler->turns.weight != 0)
     {
         battler->status &= ~STATUS_WEIGHT;
 
+        /* a bro gets back the weight of his trousers */
         if (battler->id < 0)
         {
             u32 kind = battler->gearEffect[WORN_PANTS];
             u32 bits = battler->status;
             u32 next;
 
+            /* the trousers give their weight back: light, heavy, or none */
             if (kind != GEAR_EFFECT_LIGHT)
             {
                 next = bits;

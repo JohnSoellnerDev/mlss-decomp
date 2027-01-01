@@ -536,6 +536,7 @@ void TitleScreen::end_intro()
     sprites[TITLE_ZOOM1]->depth = 2;
     sprite_turn_on(sprites[TITLE_ZOOM1]);
 
+    /* the hero stands still on the floor, as the intro ends */
     sprite_set_anim(sprites[TITLE_HERO], TITLE_ANIM_HERO_STAND, 0, NULL, 0);
     sprites[TITLE_HERO]->x = SCREEN_WIDTH / 2;
     sprites[TITLE_HERO]->y = HERO_FLOOR_Y;
@@ -545,6 +546,7 @@ void TitleScreen::end_intro()
     sprites[TITLE_HERO]->hold = 1;
     sprite_turn_on(sprites[TITLE_HERO]);
 
+    /* the hero is placed, and the intro can no longer be skipped */
     heroX = SCREEN_WIDTH / 2 * ONE_PIXEL;
     heroY = HERO_FLOOR_Y * ONE_PIXEL;
     canSkip = 0;
@@ -558,6 +560,7 @@ void TitleScreen::end_intro()
     REG_BUF_BG2X = 0;
     REG_BUF_BG2Y = 0;
 
+    /* background 0 is turned on, with the title's picture */
     REG_BUF_BG0CNT = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(24);
     REG_BUF_BG0HOFS = 0;
     REG_BUF_BG0VOFS = 0;
@@ -1381,6 +1384,7 @@ void TitleRecord::run()
         OamNode *node = lists->oamCur;
         s16 top = gTitleScoreY[title->sprites[TITLE_ICON]->cell - 10];
 
+        /* the six digits of the score, one sprite per digit */
         for (s32 i = 0; i < 6; i++)
         {
             node->attr0 = top - 34;
@@ -1393,6 +1397,7 @@ void TitleRecord::run()
 
         s16 bottom = gTitlePhaseY[title->sprites[TITLE_ICON]->cell - 10];
 
+        /* two more digits below, from the phase */
         for (s32 j = 0; j < 2; j++)
         {
             node->attr0 = bottom - 21;

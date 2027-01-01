@@ -127,6 +127,7 @@ void CartLight::follow_mario(Vec2 *mario)
 /* Computes the left and right edge of the light for every line, 0 where it does not reach. */
 void CartLight::build_rows(Vec2 *mario)
 {
+    /* the centre of the light: Mario's place plus the offset, in pixels */
     s32 centerX = (mario->x + offset.x) >> 8;
     s32 centerY = (mario->y + offset.y) >> 8;
 
@@ -136,6 +137,7 @@ void CartLight::build_rows(Vec2 *mario)
 
         for (s32 line = 0; line < CART_LINES; line++)
         {
+            /* lines above or below the circle of light stay at 0 */
             if (line <= centerY - radius || line >= centerY + radius)
             {
                 rows[line] = 0;
@@ -146,6 +148,7 @@ void CartLight::build_rows(Vec2 *mario)
                 s32 halfWidth = gSqrt(radius * radius - dy * dy);
                 s32 left = centerX - halfWidth;
 
+                /* the left edge is kept on the screen, from column 1 */
                 if (left <= 0)
                     left = 1;
                 else if (left > SCREEN_WIDTH - 1)
@@ -157,6 +160,7 @@ void CartLight::build_rows(Vec2 *mario)
                 else if (right > SCREEN_WIDTH - 1)
                     right = SCREEN_WIDTH - 1;
 
+                /* each line keeps its left and right edge in one value */
                 rows[line] = (left << 8) | right;
             }
         }

@@ -146,6 +146,7 @@ void enemy_load_box(s16 *box, FieldObj *enemy, u16 flags, u16 index)
 {
     u32 inSensor = !(flags & BOX_IN_PARAMS);
 
+    /* the edges are stored as 8 or 16 bit numbers, signed or not: the flags say which */
     if (flags & BOX_U8)
     {
         u8 *edge = enemy->ai.tables[inSensor] + index;
@@ -311,6 +312,7 @@ s8 enemy_bros_in_reach(Room *room, FieldObj *enemy, u32 margin)
     if (inHome == ZONE_HIT_NONE)
         return ZONE_HIT_NONE;
 
+    /* a bro in the home must stand on the enemy's level (the same posZ) */
     if (inHome == ZONE_HIT_MARIO)
     {
         if (enemy->posZ != room->entries[0]->posZ)
@@ -329,6 +331,8 @@ s8 enemy_bros_in_reach(Room *room, FieldObj *enemy, u32 margin)
 
     found = ZONE_HIT_NONE;
     enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_S16, BOO_REACH);
+
+    /* the reach box is turned: its left and top edges point the other way */
     box[BOX_LEFT] = -box[BOX_LEFT];
     box[BOX_TOP] = -box[BOX_TOP];
 
@@ -337,6 +341,7 @@ s8 enemy_bros_in_reach(Room *room, FieldObj *enemy, u32 margin)
 
     if (obj_reaches(box, enemy, room->entries[1], 0, 0))
     {
+        /* both bros are in reach */
         if (found == ZONE_HIT_MARIO)
             found = ZONE_HIT_BOTH;
         else
@@ -357,6 +362,7 @@ bool enemy_box_hits_bros(Room *room, FieldObj *enemy, u16 boxFlags, u16 boxIndex
 
     enemy_load_box_oriented(box, enemy, boxFlags, boxIndex);
 
+    /* kind picks the bro in front, the one behind, either of them, or both */
     switch (kind)
     {
     case BOX_HIT_FRONT:
@@ -379,6 +385,7 @@ bool enemy_box_hits_bros(Room *room, FieldObj *enemy, u16 boxFlags, u16 boxIndex
 
         return false;
 
+    /* both: the bro in front and the bro behind must both be touched */
     case BOX_HIT_BOTH:
         if (!obj_sees(box, enemy, room->front, box[BOX_ABOVE], box[BOX_BELOW]))
             return false;
@@ -694,6 +701,7 @@ void enemy_start_move(FieldObj *enemy, s32 x, s32 y, s32 speed, bool relative)
 {
     s32 frames;
 
+    /* a relative target counts from where the enemy stands */
     if (relative != 0)
     {
         x += enemy->posX;
@@ -711,9 +719,11 @@ void enemy_start_move(FieldObj *enemy, s32 x, s32 y, s32 speed, bool relative)
     y = DIV(y, 16);
     enemy->ai.moveLength = gSqrt(x * x + y * y) << 4;
 
+    /* the move takes as many frames as its length divided by its speed */
     frames = enemy->moveTime = enemy->ai.moveFrames = DIV(enemy->ai.moveLength, speed);
     if (frames != 0)
     {
+        /* each axis covers its part of the way in those frames */
         enemy->speedX = DIV(x << 4, enemy->moveTime);
         enemy->speedY = DIV(y << 4, enemy->moveTime);
     }
@@ -1136,8 +1146,10 @@ bool enemy_leap_z_step(FieldObj *enemy)
         enemy->zOffset += DIV(rise * enemy->moveStepZ, dist);
     }
 
+    /* gravity takes a bit of the speed every frame */
     enemy->moveStepZ -= abs(enemy->gravity);
 
+    /* the leap is over when the speed has run out and the height is back at the start */
     if (enemy->gravity > 0)
     {
         if (enemy->moveStepZ > 0)

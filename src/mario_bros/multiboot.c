@@ -324,6 +324,7 @@ void multi_boot_start_master(struct MultiBootParam *mp, const u8 *src, s32 lengt
 {
     s32 i = 0;
 
+    /* nothing is sent while a probe runs, or without a child, or with a check waiting */
     if (mp->probeCount != 0 || mp->clientBit == 0 || mp->checkWait != 0)
     {
         multi_boot_init(mp);
@@ -332,6 +333,7 @@ void multi_boot_start_master(struct MultiBootParam *mp, const u8 *src, s32 lengt
 
     mp->bootSrc = src;
 
+    /* the length is rounded up to whole blocks of 16 bytes */
     length = (length + 15) & ~15;
     if (length < MULTIBOOT_SEND_SIZE_MIN || length > MULTIBOOT_SEND_SIZE_MAX)
     {
@@ -341,6 +343,7 @@ void multi_boot_start_master(struct MultiBootParam *mp, const u8 *src, s32 lengt
 
     mp->bootEnd = src + length;
 
+    /* the fade speed is packed into the palette value with the colour */
     switch (paletteSpeed)
     {
     case -4:

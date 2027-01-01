@@ -63,6 +63,7 @@ static s32 bob_omb_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
 static void bob_omb_stumble(Actor *obj);
 static void bob_omb_stumble_end(Actor *obj);
 
+/* The Bob-omb drops to the ground and walks off. */
 static void bob_omb_hop_down(Actor *obj)
 {
     obj->pos.z += obj->work[DROP_FALL_SPEED];
@@ -73,6 +74,7 @@ static void bob_omb_hop_down(Actor *obj)
         obj->pos.z = 0;
         sprite_set_action(obj, BOB_OMB_WALKS, SAME_SPRITE, 0);
 
+        /* to its distance from the target, or to the place picked for it */
         if (obj->dx == BOB_OMB)
         {
             obj->targetX = obj->target->part->homeX + obj->work[DROP_DISTANCE] * ONE_PIXEL;
@@ -103,10 +105,12 @@ static void bob_omb_hop_down(Actor *obj)
 /* The Time Bob-omb runs to the middle between the heroes and hits both; no hammer stops it. */
 static void bob_omb_set_off(Actor *obj)
 {
+    /* the run starts when the animation is done and the timer has run out */
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
         sprite_set_action(obj, BOB_OMB_RUNS, SAME_SPRITE, 0);
 
+        /* the run goes to the target's home, or else to the middle at x 48 */
         if (obj->dx == BOB_OMB)
         {
             obj->targetX = obj->target->part->homeX;

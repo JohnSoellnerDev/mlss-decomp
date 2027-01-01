@@ -636,6 +636,7 @@ void *sprite_load_tile_map(u32 bank, s32 index, s32 mapSize, u8 reuse)
 {
     void *block;
 
+    /* an index with the bank in its top bits: bank and index are split */
     if ((index & 0xF000) != 0)
     {
         bank = (index >> 12) - 1;
@@ -647,6 +648,8 @@ void *sprite_load_tile_map(u32 bank, s32 index, s32 mapSize, u8 reuse)
 
     u8 *set = gAnimSets[bank][animSetId];
     u32 tileMapOffset = set[SET_TILE_MAP] | (set[SET_TILE_MAP + 1] << 8);
+
+    /* the ROM has no tile map for this set: one is made in RAM */
     if (tileMapOffset == 0)
     {
         u8 *table = set - (set[SET_CELLS] | (set[SET_CELLS + 1] << 8));
@@ -657,6 +660,7 @@ void *sprite_load_tile_map(u32 bank, s32 index, s32 mapSize, u8 reuse)
             mapSize = parts * cells + 1;
         mapSize = (mapSize + 3) & ~3;
 
+        /* a tile map of the same set may be in RAM already */
         block = sprite_block_find(BLOCK_TILE_MAP, bank & 0xFF, animSetId);
         if (block == NULL)
         {
@@ -862,6 +866,7 @@ static Sprite *sprite_find_sharer(Sprite *obj, u32 mode)
     if (other == NULL)
         return NULL;
 
+    /* a palette is shared by sprites with the same palette and bank, unless they have their own */
     if (mode == SHARES_PALETTE)
     {
         do
@@ -878,6 +883,7 @@ static Sprite *sprite_find_sharer(Sprite *obj, u32 mode)
         return NULL;
     }
 
+    /* the other modes look at the tiles, the tile map or the place in VRAM */
     do
     {
         if (other != obj && other->bank == obj->bank &&
@@ -1012,6 +1018,7 @@ static void sprite_alloc_blocks(Sprite *obj, const u8 *tileSrc, u8 *set, u16 *pa
  * Its fixed place in VRAM is free again if it was the last one. */
 static void sprite_free_blocks(Sprite *obj)
 {
+    /* the tiles are freed with the last sprite that uses them */
     if (obj->tileJob != NULL && obj->ownsTiles)
     {
         Sprite *sharer = sprite_find_sharer(obj, SHARES_TILES);
@@ -1022,6 +1029,7 @@ static void sprite_free_blocks(Sprite *obj)
             sharer->ownsTiles = 1;
     }
 
+    /* a tile map in RAM is freed the same way; one in the ROM is never freed */
     if (obj->tileMap != NULL)
     {
         if ((u32)obj->tileMap < ROM_START && obj->ownsTileMap)

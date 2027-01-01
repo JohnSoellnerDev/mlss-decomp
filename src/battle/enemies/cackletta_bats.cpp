@@ -165,9 +165,9 @@ static void bat_mario_start(Actor *obj)
     obj->state = bat_mario_hover;
 }
 
+/* Down at the hero it is meant for; without one it only passes. */
 static void bat_mario_dive(Actor *obj)
 {
-    /* Down at the hero it is meant for; without one it only passes. */
     Actor *const mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *partner = obj->target;
     path_step(obj);
@@ -205,9 +205,9 @@ static void bat_luigi_start(Actor *obj)
     obj->state = bat_luigi_hover;
 }
 
+/* Down at the hero it is meant for; without one it only passes. */
 static void bat_luigi_dive(Actor *obj)
 {
-    /* Down at the hero it is meant for; without one it only passes. */
     Actor *const luigi = &gWorld->slots[SLOT_LUIGI]->body;
     Actor *partner = obj->target;
     path_step(obj);

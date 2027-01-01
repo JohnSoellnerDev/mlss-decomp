@@ -60,9 +60,11 @@ static void set_vcount_mode(u32 mode, u32 line)
 {
     if (mode != gSys.vcountMode || (mode == 1 && gSys.vcountMode == 1 && line != gSys.vcountLine))
     {
+        /* the two DMA channels are stopped first */
         DmaStop(1);
         DmaStop(2);
 
+        /* the old interrupt is switched off */
         if (gSys.vcountMode == 1)
         {
             REG_IME = 0;
@@ -74,6 +76,7 @@ static void set_vcount_mode(u32 mode, u32 line)
 
         gSys.vcountMode = mode;
 
+        /* mode 1: the interrupt is set up at the new line, with the flip handler */
         if (mode == 1)
         {
             set_irq_callback(IRQ_SLOT_VCOUNT, sound_flip_buffer);

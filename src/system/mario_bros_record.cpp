@@ -18,12 +18,14 @@ bool save_mario_bros_record(void)
     u8 phase = record->phase.bytes.reached;
     u32 changed = 0;
 
+    /* a higher score is a new record */
     if (gResetInfo.score > score)
     {
         changed = 1;
         record->score = gResetInfo.score;
     }
 
+    /* a later phase reached is kept too */
     if (gResetInfo.phase > phase)
     {
         changed = 1;
@@ -32,6 +34,7 @@ bool save_mario_bros_record(void)
 
     if (changed != 0)
     {
+        /* the new record is written to the save */
         result = save_record_write(record, 0);
         if (result == 0)
         {

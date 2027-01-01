@@ -260,6 +260,7 @@ void mb_actor_pow(struct MbActor *actor, u8 player)
     {
         if (actor->kind == ACTOR_COIN)
         {
+            /* in a battle the coin jumps up; otherwise the player who hit the block takes it */
             if (gMbGameKind == GAME_BATTLE)
             {
                 actor->vy = -0x200;
@@ -279,6 +280,7 @@ void mb_actor_pow(struct MbActor *actor, u8 player)
     }
     else if (actor->kind == ACTOR_TRASH_CAN)
     {
+        /* a trash can reacts to the POW block even when nothing is shaken */
         actor->onPow(actor);
     }
 }
@@ -296,6 +298,7 @@ void mb_enemy_catch_player(struct MbPlayer *player, struct MbActor *actor)
     }
     else
     {
+        /* Bowser, and a freezie that is stopped or melting, do not react to a player */
         if (actor->kind == ACTOR_BOWSER)
             return;
         if (actor->kind == ACTOR_FREEZIE && (actor->state == FREEZIE_STOP || actor->state == FREEZIE_MELT))
@@ -316,9 +319,11 @@ void mb_enemy_catch_player(struct MbPlayer *player, struct MbActor *actor)
                 actor->hFlip = false;
         }
 
+        /* the laugh lasts 60 steps */
         actor->timer = 60;
     }
 
+    /* then the actor goes into its taunt state */
     actor->state = actor->tauntState;
 }
 
@@ -426,6 +431,7 @@ void mb_actor_fall_out(struct MbActor *actor, u8 nextState)
     s32 vx = actor->vx;
     s32 vy = actor->vy;
 
+    /* the sideways speed goes back to zero, by 8 each step */
     if (vx < 0)
     {
         vx += 8;
@@ -439,6 +445,7 @@ void mb_actor_fall_out(struct MbActor *actor, u8 nextState)
             vx = 0;
     }
 
+    /* it falls faster each step; the field wraps around sideways */
     vy += ENEMY_GRAVITY;
     x = mb_wrap_x(x, vx);
     y += vy;
@@ -447,6 +454,7 @@ void mb_actor_fall_out(struct MbActor *actor, u8 nextState)
     actor->vx = vx;
     actor->vy = vy;
 
+    /* under the bottom of the field: a splash */
     if (y > 496 << 8)
     {
         mb_enemy_splash(actor);
@@ -524,16 +532,20 @@ bool mb_enemy_at_lower_pipe(struct MbActor *actor)
 {
     s16 y = actor->y >> 8;
 
+    /* only on the floor, low down, and while it moves */
     if (actor->vx != 0 && y > 447 && !actor->inAir)
     {
         s16 x = actor->x >> 8;
         u8 goesRight = actor->goesRight;
         u8 cell;
 
+        /* the cell in front of it, on the side it walks to */
         if (goesRight)
             x += 16;
 
         cell = gMb.game->tileKindAt(x, y);
+
+        /* the mouth of a right pipe, for one that walks right */
         if ((cell == CELL_RIGHT_PIPE + 2 || cell == CELL_RIGHT_PIPE + 3 || cell == CELL_RIGHT_PIPE + 13 ||
              cell == CELL_RIGHT_PIPE + 33 || cell == CELL_RIGHT_PIPE + 34 || cell == CELL_RIGHT_PIPE + 35 ||
              cell == CELL_RIGHT_PIPE + 74 || cell == CELL_RIGHT_PIPE + 75 || cell == CELL_RIGHT_PIPE + 85 ||

@@ -469,6 +469,7 @@ void mb_sidestepper_on_back(struct MbActor *actor)
     s32 vy = actor->vy;
     u16 timer = actor->timer;
 
+    /* it lies on its back and still falls to the floor */
     vy += ENEMY_GRAVITY;
     y += vy;
     actor->y = y;
@@ -480,6 +481,7 @@ void mb_sidestepper_on_back(struct MbActor *actor)
 
     if (timer == 0)
     {
+        /* each time it gets up it is angrier, up to its maximum */
         if (actor->anger < SIDESTEPPER_ANGER_MAX)
             actor->anger++;
 
@@ -495,6 +497,7 @@ void mb_sidestepper_on_back(struct MbActor *actor)
         actor->frameTimer = 0;
         actor->state = SIDESTEPPER_WALK;
 
+        /* when it is the last enemy left, it calls its last-one function */
         if (gMb.game->targetsLeft == 1)
             actor->onLastOne(actor);
     }
@@ -541,6 +544,7 @@ void mb_sidestepper_turn(struct MbActor *actor)
     timer--;
     actor->timer = timer;
 
+    /* every eighth frame the turn goes on to its next picture */
     if (!(timer & 7))
     {
         frame++;
@@ -551,6 +555,7 @@ void mb_sidestepper_turn(struct MbActor *actor)
 
     actor->frame = frame;
 
+    /* the turn is over: it stands and walks on */
     if (timer == 0)
     {
         actor->tile = gSidestepperStandTiles[actor->work.sidestepper->angry];

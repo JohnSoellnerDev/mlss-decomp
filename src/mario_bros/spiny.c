@@ -435,6 +435,7 @@ void mb_spiny_on_back(struct MbActor *actor)
     s32 vy = actor->vy;
     u16 timer = actor->timer;
 
+    /* on its back it still falls to the floor */
     vy += ENEMY_GRAVITY;
     y += vy;
     actor->y = y;
@@ -446,6 +447,7 @@ void mb_spiny_on_back(struct MbActor *actor)
 
     if (timer == 0)
     {
+        /* each time it gets up it is angrier, up to the top anger */
         if (actor->anger < SPINY_ANGER_MAX - 1)
             actor->anger++;
 
@@ -463,6 +465,7 @@ void mb_spiny_on_back(struct MbActor *actor)
         actor->state = SPINY_WALK;
         actor->shakeX = 0;
 
+        /* when it is the last enemy left, it calls its last-one function */
         if (gMb.game->targetsLeft == 1)
             actor->onLastOne(actor);
     }
@@ -592,6 +595,7 @@ void mb_spiny_animate_on_back(struct MbActor *actor)
     u8 frameTimer = actor->frameTimer;
     u16 timer = actor->timer;
 
+    /* the legs move only while it is on the floor */
     if (!actor->inAir)
     {
         u8 frames;
@@ -608,6 +612,7 @@ void mb_spiny_animate_on_back(struct MbActor *actor)
             actor->tile ^= 0x138 ^ 0x13A;
         }
 
+        /* the last 120 frames before it gets up */
         if (timer <= 120)
         {
             if (timer == 120 && anger < SPINY_ANGER_MAX)
@@ -616,6 +621,7 @@ void mb_spiny_animate_on_back(struct MbActor *actor)
                 actor->palette = gSpinyPalettes[anger];
             }
 
+            /* it shakes left and right, switching every four frames */
             if (gMb.frameCounter & 4)
                 actor->shakeX = 1;
             else

@@ -1027,18 +1027,21 @@ void Bro::show_battle_hit(u32 what, u32 anim)
         sprite_enlist(attached);
         attachedFollows = 0;
 
+        /* the star is not flipped and takes the bro's priority and depth */
         attached->flipX = 0;
         attached->prio0 = sprite->prio0;
         attached->prio1 = sprite->prio1;
         attached->depth = sprite->depth;
         break;
 
+    /* the bro himself is hurt: his sprite is swapped, and the old one is saved */
     case BATTLE_HIT_HURTS:
         FieldObj::save_sprite();
         savedSpriteKind = spriteKind;
         savedDir = dir;
         u32 spriteId;
 
+        /* Mario has a hurt sprite of his own, and a mini one */
         if (index == 0)
             spriteId = mini ? BRO_SPRITE_MINI_MARIO_HURT : BRO_SPRITE_MARIO_HURT;
         else
@@ -1601,11 +1604,13 @@ void Bro::clear_contacts()
     contactTool = TOOL_NONE;
     inZone = 0;
 
+    /* a bro in a barrel meets only boards */
     if (onlyMeetsBoards)
         kinds = MEETS_BOARDS;
     else
         kinds = gBroTouchableKinds[leads ^ 1][action];
 
+    /* one bit each for what he meets: characters, boards, blocks, enemies, and two unused kinds */
     meetsChars = kinds % 2;
     kinds >>= 1;
     meetsBoards = kinds % 2;
@@ -3497,16 +3502,19 @@ bool Bro::hits_tile()
     s32 blockTop;
     s32 top;
 
+    /* the bottom of the box is never below the ground */
     if (bottom < 0)
         bottom = 0;
     top = tileBoxHeight + bottom;
     map->map_tile_heights(left, back, &floor, &blockBottom, &blockTop, true, true);
 
+    /* a floor above the bottom, or a block at his height, is a hit */
     if (bottom < floor)
         return 1;
     if (bottom < blockTop && top >= blockBottom)
         return 1;
 
+    /* the same for the right back corner */
     map->map_tile_heights(right, back, &floor, &blockBottom, &blockTop, true, true);
     if (bottom < floor)
         return 1;
@@ -4046,6 +4054,7 @@ void WaterShot::create_sprite()
         return;
     }
 
+    /* the sprite is the one of the tool that made the shot */
     spriteId = gAttachedSpriteProtoTable[kind - TOOL_SPRAY];
     obj_palettes_load(0, PALETTES_WATER, 0, 0, 0, &paletteSlots, 12);
     sprite = sprite_new(0, spriteId, 1, -1, -1, -1, -1);
@@ -4055,6 +4064,7 @@ void WaterShot::create_sprite()
     sprite_set_anim(sprite, anim, -1, NULL, 0);
     sprite_enlist(sprite);
 
+    /* the animation can start at a later frame; a frame past the end wraps */
     if (startFrame != 0)
     {
         s32 frame = startFrame;

@@ -270,6 +270,7 @@ static void eeker_hit_wait(Actor *obj)
         switch (obj->work[EEKER_STEP] & EEKER_STEP_MASK)
         {
         case EEKER_CHARGE:
+            /* no hit yet in this step: it heats up and charges the lob */
             if ((obj->work[EEKER_STEP] & EEKER_HITS_MASK) == 0)
             {
                 sprite_set_action(obj, EEKER_HEATS_UP, SAME_SPRITE, 0);
@@ -285,6 +286,7 @@ static void eeker_hit_wait(Actor *obj)
             break;
 
         case EEKER_CHARGE_ON:
+            /* no hit yet in this step: it heats up more and steps back for the lob */
             if ((obj->work[EEKER_STEP] & EEKER_HITS_MASK) == 0)
             {
                 sprite_set_action(obj, EEKER_HEATS_UP_MORE, SAME_SPRITE, 0);
@@ -299,6 +301,7 @@ static void eeker_hit_wait(Actor *obj)
 
             break;
 
+        /* any other step: it walks home */
         default:
             sprite_set_action(obj, EEKER_WALKS_HOME, SAME_SPRITE, 0);
             obj->sprite->animSpeed = 16;
@@ -470,9 +473,9 @@ static s32 eeker_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
     return CONTACT_PARRIED;
 }
 
+/* A hammer breaks the shot. Returns what hammer_contact_check does. */
 static s32 eeker_drop_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
-    /* A hammer breaks the shot. Returns what hammer_contact_check does. */
     u32 contact = hammer_contact_check(obj, partner, face);
 
     if (contact != CONTACT_PARRIED)

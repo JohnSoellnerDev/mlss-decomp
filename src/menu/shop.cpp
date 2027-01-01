@@ -1573,6 +1573,7 @@ void ShopMenu::make_sprites()
     sprite_set_anim(cursor, 0, -1, NULL, 0);
     sprite_turn_on(cursor);
 
+    /* the cursor is put on the row of the list it is in */
     if (buying == 0 || ((shop & 1) == 0))
     {
         cursor->x = 36;
@@ -1593,6 +1594,7 @@ void ShopMenu::make_sprites()
     cursor->callAlways = 0;
     cursor->unpackNow = 0;
 
+    /* the hand is a sprite of its own, at a fixed place */
     hand = sprite_new(5, SPRITE_PAUSE_MENU, 1, -1, -1, -1, -1);
     sprite_set_anim(hand, 6, -1, NULL, 0);
     hand->x = 192;
@@ -1608,6 +1610,7 @@ void ShopMenu::make_sprites()
     hand->unpackNow = 0;
     hand->endMode = ANIM_VANISH;
 
+    /* the new sprites take one animation step, then are drawn and sorted at once */
     sprites_step_anims();
     sprites_draw();
     gSortOamNodes(gObjLists.oamNodes, gObjLists.oamNodes + (OAM_NODE_COUNT - 1));
@@ -2670,10 +2673,12 @@ void ShopMenu::sell_list_fill()
 {
     s32 entry;
 
+    /* the lists are emptied: -1 means no entry */
     CpuFill32(-1, entries, 0x100);
     CpuFill32(-1, basePrices, 0x200);
     CpuFill32(-1, prices, 0x200);
 
+    /* first the bag's items, then the pants and the badges, in one list */
     itemCount = item_list_fill(entries, ITEM_ANYWHERE, BAG_ITEMS);
     this->pants = entries + itemCount;
     pantsCount = gear_list_fill(GEAR_PANTS, this->pants, 1);
@@ -2691,6 +2696,7 @@ void ShopMenu::sell_list_fill()
         }
         else if (itemCount <= entry && entry < itemCount + pantsCount && pantsCount != 0)
         {
+            /* the pants, if there are any */
             const GearRow *pants = gPantsTable;
 
             basePrices[entry] = pants[entries[entry]].price;

@@ -716,11 +716,13 @@ void poll_keys(void)
     u8 dpad[4];
     u16 keys = gSys.keys[0].held & gSys.keyMask;
 
+    /* the d-pad is taken apart into four values */
     dpad[PAD_UP] = (keys >> 6) & 1;
     dpad[PAD_RIGHT] = (keys >> 4) & 1;
     dpad[PAD_DOWN] = (keys >> 7) & 1;
     dpad[PAD_LEFT] = (keys >> 5) & 1;
 
+    /* the d-pad is turned as the setting says, a quarter turn a step */
     for (s32 turn = 0; turn < gSys.dpadTurns; turn++)
     {
         u8 up = dpad[PAD_UP];
@@ -731,6 +733,7 @@ void poll_keys(void)
         dpad[PAD_RIGHT] = up;
     }
 
+    /* up and down are swapped when the setting asks for it */
     if (gSys.swapUpDown)
     {
         u8 held = dpad[PAD_UP];
@@ -747,6 +750,7 @@ void poll_keys(void)
         dpad[PAD_LEFT] = held;
     }
 
+    /* the d-pad bits are replaced by the turned and swapped ones */
     keys &= 0xFF0F;
     keys |= (dpad[PAD_UP] << 6) | (dpad[PAD_RIGHT] << 4) | (dpad[PAD_DOWN] << 7) | (dpad[PAD_LEFT] << 5);
     gSys.keys[1].held &= ~gSys.keysOnce;

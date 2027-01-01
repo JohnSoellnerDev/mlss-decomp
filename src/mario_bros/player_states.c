@@ -28,10 +28,12 @@ void mb_player_hurt(struct MbPlayer *player, struct MbActor *actor, u16 kind)
 {
     u8 color = player->id * 16;
 
+    /* a safe player is not hurt; an icicle that hits a thing does nothing */
     if (!player->safe && (kind != ACTOR_ICICLE || !actor->isThing))
     {
         u8 i;
 
+        /* an enemy catches him and hits him; a bump from the floor does not */
         if (kind != ACTOR_BUMPED_FLOOR && !actor->isThing)
         {
             mb_enemy_catch_player(player, actor);
@@ -40,6 +42,7 @@ void mb_player_hurt(struct MbPlayer *player, struct MbActor *actor, u16 kind)
 
         if (kind == ACTOR_FIREBALL || kind == ACTOR_FLAME)
         {
+            /* in a one-player game the burn has its own song */
             if (gMb.game->playerMax == 0)
                 m4a_song_start(SONG_BURNT_ALONE);
             for (i = 0; i < 16; i++)
@@ -876,11 +879,13 @@ void mb_player_state_drop(struct MbPlayer *player)
     s32 vy = player->vy;
     s32 y = player->y;
 
+    /* gravity pulls him down, up to a maximum speed */
     y += vy;
     vy += 0x20;
     if (vy > 0x492)
         vy = 0x492;
 
+    /* when he falls, the camera follows him down, but not past its lowest place */
     if (vy >= 0)
     {
         u16 cameraY = player->cameraY + (vy >> 8);
@@ -903,6 +908,7 @@ void mb_player_state_drop(struct MbPlayer *player)
     {
         u16 index;
 
+        /* he hits the water: a splash sound and a splash effect */
         m4a_song_start(SONG_SPLASH);
         index = mb_effect_spawn(EFFECT_SPLASH, player->x, 200 << 8);
         if (index != NO_EFFECT)
@@ -1096,6 +1102,7 @@ void mb_player_state_come_back(struct MbPlayer *player)
     s32 screenY;
     s32 top;
 
+    /* the last target is gone: he is finished, and the game is cleared unless a continue is queued */
     if (gMb.game->targetsLeft == 0)
     {
         player->state = PLAYER_FINISHED;
@@ -1105,6 +1112,7 @@ void mb_player_state_come_back(struct MbPlayer *player)
         return;
     }
 
+    /* he comes down half a pixel each frame, until he reaches the platform */
     y += 0x80;
     player->y = y;
     x -= gMb.scroll[1].x;
@@ -1112,6 +1120,7 @@ void mb_player_state_come_back(struct MbPlayer *player)
     top = gMb.scroll[1].y - 32;
     mb_draw_platform(x, screenY - top, gPlatformTiles[0]);
 
+    /* he reaches the platform: he is no longer untouchable and stands */
     if (y >= 248 << 8)
     {
         player->untouchable = false;
@@ -1262,6 +1271,7 @@ void mb_player_state_bubble(struct MbPlayer *player)
     player->x += vx;
     player->y += player->vy;
 
+    /* the bubble sways: its speed changes by 8 each frame, between one pixel left and one pixel right */
     if (goesRight)
     {
         vx -= 8;
@@ -1286,6 +1296,7 @@ void mb_player_state_bubble(struct MbPlayer *player)
     timer++;
     player->bubbleTimer = timer;
 
+    /* after 180 frames the bubble bursts: he comes back and flashes */
     if (timer >= 180)
     {
         player->bubbleTimer = 0;
@@ -1381,6 +1392,7 @@ void mb_player_state_winner(struct MbPlayer *player)
 
         player->helpless = false;
 
+        /* everybody still in the game is shown again, and the safe time after a hit ends */
         for (i = 0; i <= gMb.game->playerMax; i++)
         {
             struct MbPlayer *other = gMb.players[i];
@@ -1397,12 +1409,14 @@ void mb_player_state_winner(struct MbPlayer *player)
             }
         }
 
+        /* the winner poses when he is not in air mode */
         if (!player->airMode || (gMbNoCartridge == true && player->standsOn))
         {
             player->facesRight = false;
             player->pose = POSE_WIN;
         }
 
+        /* the battle is over: the timer stops, and the star song and the game's song end */
         gMb.game->timer = 0;
         gMb.phase = BATTLE_END;
         m4a_song_stop(SONG_STAR);
@@ -1683,6 +1697,7 @@ void mb_player_state_sign_fall(struct MbPlayer *player)
     }
     else if (timer < 50)
     {
+        /* he waits 50 frames in the air, and the sign song plays when they are over */
         timer++;
         player->overTimer = timer;
         if (timer == 50)
@@ -1693,6 +1708,7 @@ void mb_player_state_sign_fall(struct MbPlayer *player)
         player->vy = vy;
         player->signY = y;
 
+        /* when he is 176 pixels below the camera he is out and watches the others */
         if (y >= (player->cameraY << 8) + (176 << 8))
         {
             player->overTimer = 0;

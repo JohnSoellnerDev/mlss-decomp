@@ -302,6 +302,7 @@ static u32 cart_obj_overlap(CartObj *a, CartObj *b)
     s16 dx, dy;
     s16 aTop;
 
+    /* the horizontal distance between the two centres, in pixels */
     if (a->pos.x > b->pos.x)
         dx = (a->pos.x - b->pos.x) >> 8;
     else if (a->pos.x < b->pos.x)
@@ -309,6 +310,7 @@ static u32 cart_obj_overlap(CartObj *a, CartObj *b)
     else
         dx = 0;
 
+    /* the top edge of each box, in pixels */
     aTop = (a->pos.y >> 8) - aHalfH;
     s16 bTop = (b->pos.y >> 8) - bHalfH;
     if (aTop > bTop)
@@ -318,6 +320,7 @@ static u32 cart_obj_overlap(CartObj *a, CartObj *b)
     else
         dy = 0;
 
+    /* no overlap when the distance is more than both half sizes together */
     if (dx > aHalfW + bHalfW)
         return 0;
     if (dy > aHalfH + bHalfH)
@@ -607,6 +610,7 @@ void CartGame::free_level()
     s32 i;
     CartObj *obj;
 
+    /* each object is deleted, and its slot is cleared */
     for (i = 0; i < CART_OBJS; i++)
     {
         obj = objects[i];
@@ -614,6 +618,7 @@ void CartGame::free_level()
         objects[i] = NULL;
     }
 
+    /* the counter, title, clear banner and window are freed when they exist */
     if (counter != NULL)
     {
         delete counter;
@@ -638,6 +643,7 @@ void CartGame::free_level()
         window = NULL;
     }
 
+    /* the ground and the background buffers are freed last */
     marioGround.free_buffers();
     luigiGround.free_buffers();
     back.free_buffers();
@@ -1098,9 +1104,9 @@ void CartGame::set_step(CartStep *step)
     this->step = step;
 }
 
+/* Blends BG2, the darkness, over the picture, or switches it off. */
 void cart_game_set_blend(void *unused, s32 mode)
 {
-    /* Blends BG2, the darkness, over the picture, or switches it off. */
     if (mode != 0)
     {
         REG_BUF_DISPCNT |= DISPCNT_BG2_ON;
@@ -1338,6 +1344,7 @@ u32 CartHero::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
             hurtTimer = 100;
             savedAnim = get_sprite()->anim;
 
+            /* each brother shows his own picture of being hurt */
             if (kind == CART_OBJ_MARIO)
                 set_anim(CART_ANIM_MARIO_HURT);
             else
@@ -1353,11 +1360,13 @@ u32 CartHero::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
         break;
 
     case CART_MSG_LEVEL_END:
+        /* at the end of the level the brother jumps up */
         speedY = -1000;
         state = HERO_STATE_GROUND;
         break;
 
     default:
+        /* any other message: the brother moves as usual */
         return move(ground, gravity, scroll);
     }
 
@@ -2606,6 +2615,7 @@ CartMarioSign::CartMarioSign(const CartSpawn *spawn, u16 kind) : CartObj(spawn)
 
     caption = sprite_new(4, SPRITE_CART_OBJS, 0, -1, -1, -1, -1);
 
+    /* the caption of levels 1 to 5, picked by the level's number */
     if (gCartGame->level >= 1 && gCartGame->level <= 5)
     {
         if (gCartGame->level == 5)
@@ -2618,6 +2628,7 @@ CartMarioSign::CartMarioSign(const CartSpawn *spawn, u16 kind) : CartObj(spawn)
         sprite_set_anim(caption, 48, -1, NULL, 0);
     }
 
+    /* the caption is placed at the sign's place, and hidden at first */
     sprite_turn_on(caption);
     caption->hidden = 1;
     caption->x = get_sprite()->x;
@@ -2630,6 +2641,7 @@ CartMarioSign::CartMarioSign(const CartSpawn *spawn, u16 kind) : CartObj(spawn)
     sprite = get_sprite();
     caption->prio1 = sprite->prio1;
 
+    /* the caption gets the sign's drawing priorities */
     sprite = get_sprite();
     caption->prio2 = sprite->prio2;
     sprite = get_sprite();
@@ -2843,12 +2855,14 @@ u32 CartBattery::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
     switch (msg)
     {
     case CART_MSG_ENTER:
+        /* when the battery comes on screen it shows and starts to hop */
         show_sprite();
         speedY = BATTERY_JUMP_SPEED;
         state = BATTERY_HOP;
         break;
 
     case CART_MSG_LEAVE:
+        /* when it leaves, it is hidden */
         hide_sprite();
         state = BATTERY_LEFT;
         break;
@@ -2859,6 +2873,7 @@ u32 CartBattery::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
     default:
         if (state == BATTERY_HOP)
         {
+            /* gravity pulls it down; back at its home spot it jumps again */
             cart_obj_fall(this, gravity);
 
             if (pos.y > home.y)
@@ -2974,15 +2989,18 @@ void CartGuide::follow_mario()
         speedNow = mario->speedX;
         if (speedNow == 0)
         {
+            /* the guide stops once Mario is less than 60 pixels ahead of him */
             if (mario->pos.x - pos.x < 60 * ONE_PIXEL)
                 phase = GUIDE_FOLLOW_STOP;
         }
         else if (speedX >= speedNow)
         {
+            /* a guide faster than Mario slows to his speed */
             speedX = speedNow;
         }
         else
         {
+            /* a slower guide speeds up by two each frame */
             speedX += 2;
         }
 
@@ -3362,6 +3380,7 @@ u32 CartDiamondGoal::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
     case GOAL_WATCH_BROS:
         count = 0;
 
+        /* a brother who is past the line is gone from the level */
         hero = gCartGame->mario;
         if (pos.x - hero->pos.x < 0)
         {
@@ -3369,6 +3388,7 @@ u32 CartDiamondGoal::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
             hero->state = HERO_STATE_GONE;
         }
 
+        /* Luigi is checked in the same way */
         hero = gCartGame->luigi;
         if (pos.x - hero->pos.x < 0)
         {
@@ -3376,6 +3396,7 @@ u32 CartDiamondGoal::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
             hero->state = HERO_STATE_GONE;
         }
 
+        /* when both have passed, the line is done */
         if (count > 1)
             state = GOAL_PASSED;
 
@@ -3432,6 +3453,7 @@ u32 CartLuigiSign::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
         break;
 
     case CART_MSG_LEVEL_END:
+        /* when the level is over, the sign waits for the brothers */
         state = SIGN_WAIT_BROS;
         break;
 
@@ -3442,10 +3464,12 @@ u32 CartLuigiSign::update(TileRing *ground, s16 gravity, Vec2 *scroll, u8 msg)
             break;
 
         case SIGN_WATCH_BROS:
+            /* while it watches the brothers, the sign follows the ground under it */
             pos.y = ground->ground_y(pos.x) * ONE_PIXEL;
             break;
 
         case SIGN_WAIT_BROS:
+            /* the sign shows its finished picture and keeps the last frame */
             set_anim(SIGN_ANIM_ENDLESS_DONE);
             get_sprite()->endMode = ANIM_HOLD_LAST;
             break;

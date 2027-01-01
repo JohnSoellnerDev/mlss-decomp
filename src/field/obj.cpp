@@ -909,6 +909,8 @@ void FieldObj::load_boxes()
     if (row != NULL)
     {
         row += sprite->spriteId * SIZE_ROW_LENGTH;
+
+        /* each size is a 6 bit number of pixels, plus 1 or 2, taken from the packed bytes */
         boxWidth = ((((row[0] >> 3) << 1) & 0x3F) + 2) * ONE_PIXEL;
         boxHeight = ((((row[0] << 3) | (row[1] >> 5)) & 0x3F) + 1) * ONE_PIXEL;
         boxDepth = ((((row[1] << 1) | (row[2] >> 7)) & 0x3F) + 1) * ONE_PIXEL;
@@ -940,6 +942,7 @@ void FieldObj::load_boxes()
     floorBoxWidth = tileBoxWidth;
     floorBoxDepth = tileBoxDepth;
 
+    /* objects of type 0 get a floor box 8 pixels narrower and 2 pixels shallower */
     if (!type)
     {
         floorBoxWidth = tileBoxWidth - 8 * ONE_PIXEL;
@@ -953,6 +956,7 @@ void FieldObj::set_box_size(u32 box, u8 width, u8 depth, u8 height)
 {
     const u8 *row = gTablePartRows[sprite->bank];
 
+    /* the sizes come from the sprite's row in the table, if there is one */
     if (row != NULL)
     {
         row += sprite->spriteId * SIZE_ROW_LENGTH;
@@ -975,6 +979,7 @@ void FieldObj::set_box_size(u32 box, u8 width, u8 depth, u8 height)
     }
     else if (box == BOX_FOR_OBJS)
     {
+        /* without a table the defaults are 16, 32 and 8 pixels */
         boxWidth = width ? width * ONE_PIXEL : 16 * ONE_PIXEL;
         boxHeight = height ? height * ONE_PIXEL : 32 * ONE_PIXEL;
         boxDepth = depth ? depth * ONE_PIXEL : 8 * ONE_PIXEL;
@@ -3572,12 +3577,14 @@ MapTile *FieldObj::tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, s32 
 {
     MapTile *tile = map->tile_at(x, y);
 
+    /* a tile of no kind is an endless drop with no block */
     if (tile->kind != TILE_KIND_NONE)
     {
         s32 z = (tile->floor << 11) << tile->doubled;
 
         *floor = z;
 
+        /* a block above the floor counts when the object uses upper floors */
         if (usesUpperFloor && (tile->top != 0 || (tile->openTop & blockedByOpenTop)))
         {
             s32 top;
@@ -3585,6 +3592,7 @@ MapTile *FieldObj::tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, s32 
             z += (tile->height << 11) << tile->doubled;
             *blockBottom = z;
 
+            /* when the open top blocks, the block's top is endless */
             if (!(tile->openTop & blockedByOpenTop))
                 top = z + ((tile->top << 11) << tile->doubled);
             else
@@ -3642,6 +3650,7 @@ void FieldObj::place(s32 x, s32 y, s32 z, u32 forgetPrev, u32 relative)
         zOffset += posZ + z;
     }
 
+    /* the height is kept in zOffset, so posZ is zero */
     posZ = 0;
 
     if (forgetPrev)
@@ -3651,6 +3660,7 @@ void FieldObj::place(s32 x, s32 y, s32 z, u32 forgetPrev, u32 relative)
         prev.posZ = 0;
         prev.zOffset = zOffset;
 
+        /* on a map the object settles onto the tiles below it */
         if (map != 0)
         {
             settle_on_tiles(1);
@@ -4017,6 +4027,7 @@ void FieldObj::step_blink()
 {
     if (blinkMode)
     {
+        /* the blink timer counts down, then the next time of the list starts */
         if (--blinkTimer == 0)
         {
             if (visible)
@@ -4026,6 +4037,7 @@ void FieldObj::step_blink()
                 set_visible(0);
                 u8 *times = blinkPtr;
 
+                /* a slower blink walks back through the times, the other blinks walk forward */
                 if (blinkMode == BLINK_SLOWER)
                     next = times - 2;
                 else
@@ -4041,6 +4053,8 @@ void FieldObj::step_blink()
             }
         }
 
+        /* at the end the object is shown only after a slower blink, and its sprite goes back to its end
+         * mode */
         if (blinkTimer == BLINK_END)
         {
             set_visible(blinkMode == BLINK_SLOWER);
@@ -4629,9 +4643,12 @@ bool FieldObj::tween_stretch_x(u32 mode, u32 relative, u16 value, u16 speed)
     scaleXTarget = value;
     s16 now = stretchXStart;
     s16 goal = stretchXTarget;
+
+    /* already at the target: nothing to tween */
     if (now == goal)
         return false;
 
+    /* a step tween moves by speed each frame; the other mode takes speed frames */
     if (mode == TWEEN_STEP)
     {
         s32 step = speed;
@@ -4664,9 +4681,12 @@ bool FieldObj::tween_stretch_y(u32 mode, u32 relative, u16 value, u16 speed)
     stretchYTarget = value;
     s16 now = stretchYStart;
     s16 goal = value;
+
+    /* already at the target: nothing to tween */
     if (now == goal)
         return false;
 
+    /* a step tween moves by speed each frame; the other mode takes speed frames */
     if (mode == TWEEN_STEP)
     {
         s32 step = speed;
@@ -5021,9 +5041,11 @@ void FieldObj::set_visible(u32 visible)
     {
         u32 mode = sprite->endMode;
 
+        /* the sprite goes back into the list of drawn sprites, keeping its end mode */
         sprite_enlist(sprite);
         sprite->endMode = mode;
 
+        /* an own palette animation starts or resumes with the object */
         if (ownPaletteAnim)
         {
             if (paletteSlot != NO_PALETTE_SLOT)
@@ -5037,6 +5059,7 @@ void FieldObj::set_visible(u32 visible)
         if (paletteSlot != NO_PALETTE_SLOT)
             paletteFader->anim_pause(paletteSlot);
 
+        /* the shadow is hidden with the object */
         shadow = visible;
         sprite_delist(sprite);
     }

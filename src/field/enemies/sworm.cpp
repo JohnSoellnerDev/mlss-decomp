@@ -234,6 +234,7 @@ static void sworm_stand(Room *room, Enemy *enemy, EnemySteps *steps)
     {
         if (sprite->animDone)
         {
+            /* the stand picture for its direction; the hold time is random */
             enemy->set_dir_anim((enemy->dir >> 1) + SWORM_ANIM_STAND, 0);
             enemy->ai.timer = enemy->ai.params.orbit.holdTimes[rand_below(4, mt19937_next())];
             sprite->animDone = 0;
@@ -246,6 +247,7 @@ static void sworm_stand(Room *room, Enemy *enemy, EnemySteps *steps)
         }
         else
         {
+            /* the hitbox gets shorter as the picture plays */
             if (sprite->animTime >= 128)
                 enemy->boxHeight = 20;
             else if (sprite->animTime >= 64)
@@ -259,6 +261,7 @@ static void sworm_stand(Room *room, Enemy *enemy, EnemySteps *steps)
         return;
     }
 
+    /* the hold is over: the sinking picture starts */
     enemy->set_dir_anim((enemy->dir >> 1) + SWORM_ANIM_SINK, 0);
     sprite->endMode = ANIM_HOLD_LAST;
     sprite->animDone = 0;
@@ -271,10 +274,12 @@ static void sworm_sink(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     if (enemy->sprite->animDone)
     {
+        /* the sinking is over: the Sworm is hidden */
         enemy->sprite->endMode = ANIM_HOLD_LAST;
         enemy->activeOffscreen = 0;
         enemy->set_visible(0);
 
+        /* if it has to wait it waits; else it goes on to the next step and is free again */
         if (enemy->ai.waitTimer != 0)
         {
             steps->now = enemy_wait;
@@ -289,6 +294,7 @@ static void sworm_sink(Room *room, Enemy *enemy, EnemySteps *steps)
     }
     else if (enemy->sprite->animTime >= 128)
     {
+        /* late in the sinking the Sworm is not solid to the bros and cannot be touched */
         enemy->solidToBros = 0;
         enemy->stoppedByBros = 0;
         enemy->touchable = 0;

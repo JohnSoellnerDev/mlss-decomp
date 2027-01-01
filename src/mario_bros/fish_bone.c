@@ -11,6 +11,7 @@
 /* Returns the index of the actor or NO_ACTOR. */
 u16 mb_fish_bone_spawn(struct MbPlayer *player)
 {
+    /* the bone starts 8 pixels left of the player's touch box */
     s16 x = (player->x >> 8) + player->boxX - 8;
     u16 slot = mb_actor_spawn(ACTOR_FISH_BONE, x << 8, 0);
     struct MbActor *actor;
@@ -33,6 +34,7 @@ u16 mb_fish_bone_spawn(struct MbPlayer *player)
     actor->work.fishBone->player = player;
     actor->timer = player->id;
 
+    /* without the cartridge it is put above the player's touch box */
     if (gMbNoCartridge == 1)
     {
         actor->y = player->y + (player->boxY << 8) - (player->boxH << 8) - ((actor->boxH + 1) << 9);

@@ -26,6 +26,7 @@ static void queen_bean_wave_b_send(Actor *self)
 {
     if (self->sprite->animDone)
     {
+        /* the wave makes a thud and a quake */
         play_sound(SE_THUD, -1);
         play_sound(SE_QUAKE, -1);
         sprite_set_action(self, QUEEN_BEAN_WAVE_HITS_NEAR_ARM, SAME_SPRITE, 0);
@@ -36,6 +37,7 @@ static void queen_bean_wave_b_send(Actor *self)
                                   self->baseY / ONE_PIXEL, self->baseZ / ONE_PIXEL, 1, 1);
         self->child = wave;
 
+        /* the wave starts as a ring of radius 0 and grows */
         wave->work[CIRCLE_RADIUS] = 0;
         wave->node = draw_node_take();
         wave->node->sprite = wave->sprite;
@@ -46,6 +48,7 @@ static void queen_bean_wave_b_send(Actor *self)
         wave->targetY = wave->pos.y;
         wave->dx = 0;
 
+        /* eight more points join the ring of the wave */
         for (s32 i = 0; i < 8; i++)
         {
             SpriteNode *node = sprite_node_alloc(wave->baseX, wave->baseY, wave->baseZ);
@@ -62,6 +65,7 @@ static void queen_bean_wave_b_send(Actor *self)
 /* The ground wave spreads as a growing ring and hits the heroes it passes. */
 static void queen_bean_wave_b_spread(Actor *self)
 {
+    /* the ring gets faster each frame */
     self->dx += 25;
     self->work[CIRCLE_RADIUS] += self->dx;
     s32 radius = self->work[CIRCLE_RADIUS] / ONE_PIXEL;
@@ -69,6 +73,7 @@ static void queen_bean_wave_b_spread(Actor *self)
     SpriteNode *prev = node;
     s32 i = 0;
 
+    /* the points spread along part of a circle, flattened to half as high */
     while (node != NULL)
     {
         s32 angle = DIV(i * 96, 9) + 80;
@@ -92,6 +97,7 @@ static void queen_bean_wave_b_spread(Actor *self)
         node = node->next;
     }
 
+    /* the ring's edge hits the bro it aims at, if he stands on the ground */
     Actor *bro = self->target;
     s32 dx = (bro->baseX - self->targetX) / ONE_PIXEL;
 
@@ -114,6 +120,7 @@ static void queen_bean_wave_b_spread(Actor *self)
         }
     }
 
+    /* the ring has grown to 200 pixels: it is gone */
     if (radius >= 200)
         actor_release(self);
 }

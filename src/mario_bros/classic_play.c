@@ -55,6 +55,7 @@ void mb_draw_bonus_time(void)
     if (time <= 1184 && !(time & 7))
         m4a_song_start(SONG_TIME_TICK);
 
+    /* the time as three digits: the largest unit first, then the rest, then the decimal */
     digits[0] = BONUS_TIME_DIGIT;
 
     while (time >= 10 * 60)
@@ -76,6 +77,7 @@ void mb_draw_bonus_time(void)
     map[1] = digits[1];
     map[3] = digits[2];
 
+    /* every fourth frame the colour of the time goes on to the next of three */
     if (!(gMb.frameCounter & 3))
     {
         u8 color;
@@ -472,15 +474,18 @@ void mb_classic_title(void)
     signShown = mb_bonus_sign_step();
     mb_draw_stage_title(timer, 88, 64);
 
+    /* with several players, this console's player sign is shown */
     if (gMb.game->playerMax != 0)
         mb_draw_local_player_sign();
 
     mb_draw_field();
 
+    /* the stage starts when the sign is done, or after 120 steps */
     if (signShown || timer > 120)
     {
         gMb.game->timer = 121;
 
+        /* the music was held back: it starts now, and the play begins */
         if (gMPlayMusic.status & PLAYER_PAUSED)
         {
             m4a_song_start(gMb.game->song);
@@ -788,6 +793,7 @@ void mb_classic_play_on(void)
     {
         if (gMb.pause == PAUSE_OFF)
         {
+            /* the bonus time counts down while the game is not paused */
             gMb.game->bonusTime--;
             mb_draw_bonus_time();
 
@@ -799,6 +805,7 @@ void mb_classic_play_on(void)
         }
     }
 
+    /* when not paused: effects, players and actors take their step */
     if (gMb.pause == PAUSE_OFF)
     {
         u8 i;
@@ -821,6 +828,7 @@ void mb_classic_play_on(void)
 
     mb_redraw_panel();
 
+    /* new enemies and fireballs come, unless the game is frozen and paused */
     if (!gMb.game->frozen || gMb.pause == PAUSE_OFF)
     {
         mb_spawn_enemies();
@@ -840,6 +848,7 @@ void mb_classic_cleared(void)
 
     mb_draw_field();
 
+    /* the GAME OVER signs are drawn only when not paused */
     if (gMb.pause == PAUSE_OFF)
     {
         u8 i;
@@ -861,6 +870,7 @@ void mb_classic_cleared(void)
     timer++;
     gMb.game->timer = timer;
 
+    /* at the end of the wait the screen darkens and the next stage begins */
     if (timer >= duration)
     {
         gMb.game->timer = 0;
