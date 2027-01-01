@@ -649,7 +649,7 @@ void FieldObj::update_priority()
     s32 lastY;
     s32 upper;
     s32 lower;
-
+    s32 tilePrio;
     struct MapTile *tile;
 
     if (!autoPriority || !visible)
@@ -732,12 +732,13 @@ void FieldObj::update_priority()
         {
             y--;
             tile = map->tile_at(x, y);
-            if (lower > (s32)tile->prio)
-                lower = tile->prio;
+            tilePrio = tile->prio;
+            if (lower > tilePrio)
+                lower = tilePrio;
             if (y <= last)
                 break;
-            if (upper > (s32)tile->prio)
-                upper = tile->prio;
+            if (upper > tilePrio)
+                upper = tilePrio;
         }
     }
 

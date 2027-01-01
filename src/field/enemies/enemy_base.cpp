@@ -1409,7 +1409,7 @@ void enemy_wait_then_run(struct Room *room, struct Enemy *enemy, struct EnemySte
 }
 
 /* Distance between two objects in the XY plane (ignores height). */
-u32 enemy_distance_xy(struct FieldObj *from, struct FieldObj *to)
+s32 enemy_distance_xy(struct FieldObj *from, struct FieldObj *to)
 {
     s32 dx = from->posX - to->posX;
     s32 dy = from->posY - to->posY;
@@ -1418,7 +1418,7 @@ u32 enemy_distance_xy(struct FieldObj *from, struct FieldObj *to)
 }
 
 /* Straight-line distance between two objects in 3D. Height is z plus dz for both. */
-u32 enemy_distance_xyz(struct FieldObj *from, struct FieldObj *to)
+s32 enemy_distance_xyz(struct FieldObj *from, struct FieldObj *to)
 {
     s32 dx = from->posX - to->posX;
     s32 dy = from->posY - to->posY;

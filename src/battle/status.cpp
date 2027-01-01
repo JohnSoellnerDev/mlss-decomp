@@ -773,7 +773,9 @@ bool status_try_tripped(struct ActorPart *battler, s32 chance)
         chance -= 30;
     }
 
-    if (chance / 2 < (s32)rand_below(100, mt19937_next()))
+    s32 halfChance = chance / 2;
+    s32 roll = rand_below(100, mt19937_next());
+    if (halfChance < roll)
         return false;
 
     battler->status |= STATUS_TRIPPED;

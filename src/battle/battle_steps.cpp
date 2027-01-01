@@ -6257,7 +6257,10 @@ static void reward_add_drop(const struct PartTemplate *tmpl, s32 bonus, s32 sure
 
     if (sure == 0)
     {
-        if (tmpl->dropWeight1 + bonus <= (s32)rand_below(31, mt19937_next()))
+        s32 weight = tmpl->dropWeight1 + bonus;
+        s32 roll = rand_below(31, mt19937_next());
+
+        if (weight <= roll)
             return;
         item = tmpl->dropItem1;
     }

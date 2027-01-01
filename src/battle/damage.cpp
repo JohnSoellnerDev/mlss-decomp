@@ -173,8 +173,10 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
         case HIT_DROPS_ITEM:
             if (target->part->turns.dropState == 0)
             {
-                if (tmpl->dropWeight0 <=
-                    (s32)rand_below(tmpl->dropWeight0 + tmpl->dropWeight1, mt19937_next()))
+                s32 weight = tmpl->dropWeight0;
+                s32 roll = rand_below(tmpl->dropWeight0 + tmpl->dropWeight1, mt19937_next());
+
+                if (weight <= roll)
                 {
                     target->part->turns.dropState = 2;
                     battle_change_goods(tmpl->dropItem0, 1);

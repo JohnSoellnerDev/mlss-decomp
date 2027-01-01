@@ -49,8 +49,8 @@ s8 enemy_wander_to_diagonal(struct Room *room, struct FieldObj *enemy, struct Fi
 bool enemy_leap_z_step(struct FieldObj *enemy);
 
 bool box_around_contains(struct Box6 *box, struct FieldObj *center, struct FieldObj *point);
-u32 enemy_distance_xyz(struct FieldObj *from, struct FieldObj *to);
-u32 enemy_distance_xy(struct FieldObj *from, struct FieldObj *to);
+s32 enemy_distance_xyz(struct FieldObj *from, struct FieldObj *to);
+s32 enemy_distance_xy(struct FieldObj *from, struct FieldObj *to);
 
 void enemy_wait_then_run(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);
 void enemy_wait(struct Room *room, struct Enemy *enemy, struct EnemySteps *steps);

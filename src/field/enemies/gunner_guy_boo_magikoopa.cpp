@@ -724,7 +724,7 @@ static void boo_chase(struct Room *room, struct Enemy *enemy, struct EnemySteps 
     else
         speed = enemy->moveSpeed;
 
-    if ((s32)enemy_distance_xy(target, enemy) <= 2 * ONE_CELL)
+    if (enemy_distance_xy(target, enemy) <= 2 * ONE_CELL)
         z = target->posZ + target->zOffset + 8 * ONE_PIXEL;
     else
         z = target->posZ + target->zOffset + 41 * ONE_PIXEL;
