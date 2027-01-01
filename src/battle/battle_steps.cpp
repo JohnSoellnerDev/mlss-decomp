@@ -1684,7 +1684,7 @@ static void hero_face_player(Actor *hero)
 static void turn_choose_solo_attack(TaskNode *owner)
 {
     /* a blocked key makes the sound */
-    if (!gWorld->blocksKeys && (gSys.keys[0].pressed & (R_BUTTON | L_BUTTON)))
+    if (!gWorld->blocksKeys && (gSys.keys[KEY_SLOT_PAD].pressed & (R_BUTTON | L_BUTTON)))
         play_sound(SE_KEY_BLOCKED, -1);
 
     ActorPart *active = gWorld->active;
@@ -1716,7 +1716,7 @@ static void turn_choose_solo_attack(TaskNode *owner)
         s32 last = gWorld->soloCount - 1;
 
         /* Moves the cursor of a list with up and down; it goes round at both ends. */
-        if (gSys.keys[1].fired & DPAD_UP)
+        if (gSys.keys[KEY_SLOT_GAME].fired & DPAD_UP)
         {
             if (last != 0)
                 play_sound(SE_MENU_MOVE, -1);
@@ -1724,7 +1724,7 @@ static void turn_choose_solo_attack(TaskNode *owner)
             cursor--;
         }
 
-        if (gSys.keys[1].fired & DPAD_DOWN)
+        if (gSys.keys[KEY_SLOT_GAME].fired & DPAD_DOWN)
         {
             if (last != 0)
                 play_sound(SE_MENU_MOVE, -1);
@@ -1798,14 +1798,14 @@ static void turn_choose_bros_attack(TaskNode *owner)
     cursor = gWorld->brosCursor & CURSOR_ENTRY;
     s32 last = gWorld->brosCount - 1;
 
-    if (gSys.keys[1].fired & DPAD_UP)
+    if (gSys.keys[KEY_SLOT_GAME].fired & DPAD_UP)
     {
         if (last != 0)
             play_sound(SE_MENU_MOVE, -1);
 
         cursor--;
     }
-    else if (gSys.keys[1].fired & DPAD_DOWN)
+    else if (gSys.keys[KEY_SLOT_GAME].fired & DPAD_DOWN)
     {
         if (last != 0)
             play_sound(SE_MENU_MOVE, -1);
@@ -1826,12 +1826,12 @@ static void turn_choose_bros_attack(TaskNode *owner)
     s32 oldLevel = level;
 
     /* R and L change the level of the attack */
-    if (gSys.keys[1].pressed & R_BUTTON)
+    if (gSys.keys[KEY_SLOT_GAME].pressed & R_BUTTON)
     {
         play_sound(SE_MENU_MOVE, -1);
         level++;
     }
-    else if (gSys.keys[1].pressed & L_BUTTON)
+    else if (gSys.keys[KEY_SLOT_GAME].pressed & L_BUTTON)
     {
         play_sound(SE_MENU_MOVE, -1);
         level--;
@@ -1982,7 +1982,7 @@ static void turn_choose_item(TaskNode *owner)
     ActorPart *fig;
 
     /* L or R while the keys are blocked: a sound says so */
-    if (!gWorld->blocksKeys && (gSys.keys[0].pressed & (R_BUTTON | L_BUTTON)))
+    if (!gWorld->blocksKeys && (gSys.keys[KEY_SLOT_PAD].pressed & (R_BUTTON | L_BUTTON)))
         play_sound(SE_KEY_BLOCKED, -1);
 
     ActorPart *active = gWorld->active;
@@ -2016,7 +2016,7 @@ static void turn_choose_item(TaskNode *owner)
     s32 lastIndex = gWorld->itemCount - 1;
 
     /* Moves the cursor of a list with up and down; it goes round at both ends. */
-    if (gSys.keys[1].fired & DPAD_UP)
+    if (gSys.keys[KEY_SLOT_GAME].fired & DPAD_UP)
     {
         if (lastIndex != 0)
             play_sound(SE_MENU_MOVE, -1);
@@ -2024,7 +2024,7 @@ static void turn_choose_item(TaskNode *owner)
         cursor--;
     }
 
-    if (gSys.keys[1].fired & DPAD_DOWN)
+    if (gSys.keys[KEY_SLOT_GAME].fired & DPAD_DOWN)
     {
         if (lastIndex != 0)
             play_sound(SE_MENU_MOVE, -1);
@@ -2735,7 +2735,7 @@ void turn_choose_target(TaskNode *owner)
     s32 i = command_block_check_hit(0);
     if (gWorld->noCancel)
         return;
-    if (i >= 0 && !(gSys.keys[1].pressed & (R_BUTTON | L_BUTTON)))
+    if (i >= 0 && !(gSys.keys[KEY_SLOT_GAME].pressed & (R_BUTTON | L_BUTTON)))
         return;
 
     Actor *actor = &fig->body;
@@ -2968,7 +2968,8 @@ static void turn_choose_both_bros(TaskNode *owner)
         bros_jump_by_buttons();
 
         s32 blockResult = command_block_check_hit(0);
-        if (!gWorld->noCancel && (blockResult < 0 || (gSys.keys[1].pressed & (R_BUTTON | L_BUTTON))))
+        if (!gWorld->noCancel &&
+            (blockResult < 0 || (gSys.keys[KEY_SLOT_GAME].pressed & (R_BUTTON | L_BUTTON))))
         {
             /* back out to the command blocks */
             if (gWorld->nameSign != NULL)
@@ -3164,7 +3165,7 @@ void turn_run_action(TaskNode *owner)
     if (gWorld->canDodge && (modes & (1 << SIDE_ENEMY)) && gWorld->brosAttack == NOT_PICKED)
     {
         /* a blocked key makes the sound */
-        if (!gWorld->blocksKeys && (gSys.keys[0].pressed & (R_BUTTON | L_BUTTON)))
+        if (!gWorld->blocksKeys && (gSys.keys[KEY_SLOT_PAD].pressed & (R_BUTTON | L_BUTTON)))
             play_sound(SE_KEY_BLOCKED, -1);
 
         /* Mario dodges with A */
@@ -3172,11 +3173,11 @@ void turn_run_action(TaskNode *owner)
         if (hero == NULL || hero->body.part == NULL || hero->body.side != SIDE_HERO)
         {
             /* no Mario to dodge: a press of A makes the sound */
-            if (!gWorld->blocksKeys && (gSys.keys[0].pressed & A_BUTTON))
+            if (!gWorld->blocksKeys && (gSys.keys[KEY_SLOT_PAD].pressed & A_BUTTON))
                 play_sound(SE_KEY_BLOCKED, -1);
         }
         else if (hero->body.state == 0 && !hero->body.hold && !(hero->status & STATUS_NO_TURN) &&
-                 (gSys.keys[1].pressed & A_BUTTON))
+                 (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON))
         {
             /* the dodge is a jump or a hammer, as the attack asks */
             switch (gWorld->dodge)
@@ -3215,11 +3216,11 @@ void turn_run_action(TaskNode *owner)
         hero = gWorld->slots[SLOT_LUIGI];
         if (hero == NULL || hero->body.part == NULL || hero->body.side != SIDE_HERO)
         {
-            if (!gWorld->blocksKeys && (gSys.keys[0].pressed & B_BUTTON))
+            if (!gWorld->blocksKeys && (gSys.keys[KEY_SLOT_PAD].pressed & B_BUTTON))
                 play_sound(SE_KEY_BLOCKED, -1);
         }
         else if (hero->body.state == 0 && !hero->body.hold && !(hero->status & STATUS_NO_TURN) &&
-                 (gSys.keys[1].pressed & B_BUTTON))
+                 (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON))
         {
             switch (gWorld->dodge)
             {
@@ -4118,7 +4119,7 @@ static void result_count_up(TaskNode *owner)
     if (owner->timer <= 109)
     {
         /* A skips the count: everything lights up at once */
-        if (gSys.keys[1].pressed & A_BUTTON)
+        if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
         {
             if (gWorld->heroes[1] != NULL)
             {
@@ -4168,7 +4169,7 @@ static void result_count_up(TaskNode *owner)
         sound_stop_song(SE_COUNT);
 
         /* the next A press takes the coins and the EXP into the party */
-        if (!(gSys.keys[1].pressed & A_BUTTON))
+        if (!(gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON))
             return;
 
         /* the coins go to the party, up to the maximum */
@@ -4325,6 +4326,12 @@ static void level_up_wait_load(TaskNode *owner)
  * Level up: the jump and the gains
  * ========================================================================== */
 
+/* The bro who jumps to the middle for his level up */
+enum LevelUpWork
+{
+    LEVEL_UP_ACCEL /* added to the upward speed every frame (jump_velocity) */
+};
+
 /* The bro jumps to the middle of the screen. The gains so far (of all his levels) and his stats go to the
  * work buffer. */
 static void level_up_bro_jumps(TaskNode *owner)
@@ -4340,7 +4347,8 @@ static void level_up_bro_jumps(TaskNode *owner)
     s32 dh = 56 * ONE_PIXEL - bro->body.pos.z;
 
     /* the jump takes him to the middle of the screen */
-    bro->body.work[0] = jump_velocity(&vx, &vy, &vh, dx, dy, dh, dh + 30 * ONE_PIXEL, 0xA00, 0x100, NULL);
+    bro->body.work[LEVEL_UP_ACCEL] =
+        jump_velocity(&vx, &vy, &vh, dx, dy, dh, dh + 30 * ONE_PIXEL, 0xA00, 0x100, NULL);
     bro->body.dx = vx;
     bro->body.dy = vy;
     bro->body.dh = vh;
@@ -4516,7 +4524,7 @@ static void level_up_bro_lands(TaskNode *owner)
     ActorPart *bro = owner->data;
 
     /* his speed changes, then he moves by it */
-    bro->body.dh += bro->body.work[0];
+    bro->body.dh += bro->body.work[LEVEL_UP_ACCEL];
     bro->body.pos.x += bro->body.dx;
     bro->body.pos.y += bro->body.dy;
     bro->body.pos.z += bro->body.dh;
@@ -4804,7 +4812,7 @@ static void level_up_count_stats(TaskNode *owner)
     {
         owner->timer++;
 
-        if (gSys.keys[1].pressed & A_BUTTON)
+        if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
         {
             /* A ends the count: all bars light up */
             owner->timer = 92;
@@ -4818,7 +4826,7 @@ static void level_up_count_stats(TaskNode *owner)
         /* the count's sound stops */
         sound_stop_song(SE_STATS_COUNT);
 
-        if (gSys.keys[1].pressed & A_BUTTON)
+        if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
         {
             /* A goes on to the bonus */
             play_sound(SE_COUNT, -1);
@@ -4829,7 +4837,7 @@ static void level_up_count_stats(TaskNode *owner)
     {
         /* the wait: A ends it at once */
         owner->timer++;
-        if (gSys.keys[1].pressed & A_BUTTON)
+        if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
             owner->timer = 165;
     }
     else
@@ -4930,13 +4938,13 @@ static void bonus_choose_stat(TaskNode *owner)
     s32 row = gWorld->commandCursor & CURSOR_ENTRY;
 
     /* up and down move the row */
-    if (gSys.keys[1].fired & DPAD_UP)
+    if (gSys.keys[KEY_SLOT_GAME].fired & DPAD_UP)
     {
         play_sound(SE_MENU_MOVE, -1);
         row--;
     }
 
-    if (gSys.keys[1].fired & DPAD_DOWN)
+    if (gSys.keys[KEY_SLOT_GAME].fired & DPAD_DOWN)
     {
         play_sound(SE_MENU_MOVE, -1);
         row++;
@@ -4972,15 +4980,15 @@ static void bonus_choose_stat(TaskNode *owner)
     }
 
     /* Lakitu pulls his rope up or lets it down with the D-pad */
-    if (gSys.keys[1].pressed & DPAD_UP)
+    if (gSys.keys[KEY_SLOT_GAME].pressed & DPAD_UP)
         sprite_set_action(lakitu, LAKITU_PULL_UP, SAME_SPRITE, 0);
-    else if (gSys.keys[1].pressed & DPAD_DOWN)
+    else if (gSys.keys[KEY_SLOT_GAME].pressed & DPAD_DOWN)
         sprite_set_action(lakitu, LAKITU_LET_DOWN, SAME_SPRITE, 0);
-    else if (gSys.keys[1].released & (DPAD_UP | DPAD_DOWN))
+    else if (gSys.keys[KEY_SLOT_GAME].released & (DPAD_UP | DPAD_DOWN))
         sprite_set_action(lakitu, LAKITU_WAIT, SAME_SPRITE, 0);
 
     /* A grabs the row: Lakitu waits and the cursor grabs it */
-    if (gSys.keys[1].pressed & A_BUTTON)
+    if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
     {
         if (lakitu->sprite->anim != LAKITU_WAIT)
             sprite_set_action(lakitu, LAKITU_WAIT, SAME_SPRITE, 0);
@@ -5239,13 +5247,13 @@ static void bonus_roulette_run(TaskNode *owner)
     owner->timer = bonus_roulette_draw(owner, 3);
     Actor *cursor = gWorld->cursor;
 
-    if (gSys.keys[1].pressed & A_BUTTON)
+    if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
     {
         owner->y = 1;
         play_sound(SE_MENU_CONFIRM, -1);
         owner->fn = bonus_roulette_slow_down;
     }
-    else if (gSys.keys[1].pressed & B_BUTTON)
+    else if (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON)
     {
         sprite_set_action(cursor, LEVEL_UP_CURSOR_GRABS, SAME_SPRITE, 11);
         cursor->sprite->animSpeed = -16;
@@ -5449,7 +5457,7 @@ static void level_up_wait_pose(TaskNode *owner)
  * once, of the other one after this one has gone back. Without another one the battle ends. */
 static void level_up_wait_key(TaskNode *owner)
 {
-    if (!(gSys.keys[1].pressed & A_BUTTON))
+    if (!(gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON))
         return;
 
     s32 index = owner->x;
@@ -6296,7 +6304,7 @@ static void game_over_wipe_start(TaskNode *owner)
         gWorkBuf->before.wipeCircle.y = (pose->baseY - pose->baseZ) / ONE_PIXEL - 8;
         gWorkBuf->before.wipeCircle.radius = 240;
 
-        world->screenWipe = new (0, "WIPE", 0) WipeTask(
+        world->screenWipe = new (HEAP_IWRAM, "WIPE", false) WipeTask(
             7, "WIPE", WIPE_CIRCLE_CLOSE, 360, &gWorkBuf->before.wipeCircle, 0, 55, game_over_wipe_done);
         owner->fn = game_over_prepare_bg;
     }

@@ -133,12 +133,12 @@ Room::Room(u8 prio, const char *tag, u32 id, bool runsEnterScript, bool unusedAr
         fromSave = 1;
 
     this->fromSave = fromSave;
-    sideScript = new (0, "BEVS", 0) SideScript(7, "BEVS");
+    sideScript = new (HEAP_IWRAM, "BEVS", false) SideScript(7, "BEVS");
     sideScript->parent = this;
     sideScript->pause();
 
     /* the room script and the side script both wait until the room runs them */
-    script = new (0, "EVTS", 0) FieldScript(6, "EVTS");
+    script = new (HEAP_IWRAM, "EVTS", false) FieldScript(6, "EVTS");
     script->parent = this;
     script->pause();
 
@@ -147,13 +147,13 @@ Room::Room(u8 prio, const char *tag, u32 id, bool runsEnterScript, bool unusedAr
     gRoom = this;
     gRoomScript = script;
     REG_BUF_DISPCNT = 0;
-    keys = &gSys.keys[1];
+    keys = &gSys.keys[KEY_SLOT_GAME];
 
     /* the room's memory: graphics, a backup of the variables, the queue of points and the palettes */
-    gfx = new (1, "FMEX", 1) RoomGfx;
-    backup = new (1, "FMBK", 1) RoomBackup;
-    queue = new (1, "PLST", 1) Vec2[BRO_QUEUE_POINTS];
-    palettes = new (1, "PALW", 1) u16[PLTT_SIZE / sizeof(u16)];
+    gfx = new (HEAP_EWRAM, "FMEX", true) RoomGfx;
+    backup = new (HEAP_EWRAM, "FMBK", true) RoomBackup;
+    queue = new (HEAP_EWRAM, "PLST", true) Vec2[BRO_QUEUE_POINTS];
+    palettes = new (HEAP_EWRAM, "PALW", true) u16[PLTT_SIZE / sizeof(u16)];
 
     afterGameOver = 0;
     callbacksPending = 0;
@@ -527,7 +527,7 @@ void Room::run()
         if (map != NULL)
             map->pause();
 
-        fader = new (0, "PANM", 0) PaletteFader(8, "PANM", 8);
+        fader = new (HEAP_IWRAM, "PANM", false) PaletteFader(8, "PANM", 8);
         fader->pause();
         state = ROOM_LOAD_MAP;
         break;
@@ -562,7 +562,7 @@ void Room::run()
         }
         else
         {
-            map = new (0, "S_MP", 0) FieldMap(8, "S_MP", room, 0, 0, fader);
+            map = new (HEAP_IWRAM, "S_MP", false) FieldMap(8, "S_MP", room, 0, 0, fader);
         }
 
         sprites_init(174 * TILE_SIZE_4BPP, 0, 1, 190);
@@ -575,7 +575,7 @@ void Room::run()
         if (map->phase != 0)
             break;
 
-        ringWipe = new (0, "S_FX", 0) RingWipe();
+        ringWipe = new (HEAP_IWRAM, "S_FX", false) RingWipe();
         map->get_layer_size(2, &mapWidth, &mapHeight);
         state = ROOM_LOAD_SHARED_TILES;
         break;
@@ -641,7 +641,7 @@ void Room::run()
         /* a room with a picture: its tiles and map go to background 0 */
         if (room == ROOM_WITH_PICTURE)
         {
-            void *buf = new (1, "CGDW", 0) u8[read_packed_length(gRoom1C1Tiles)];
+            void *buf = new (HEAP_EWRAM, "CGDW", false) u8[read_packed_length(gRoom1C1Tiles)];
 
             gRamDecompressRoutine(gRoom1C1Tiles, buf);
             CpuFastCopy(buf, BG_TILES(3, 0), read_packed_length(gRoom1C1Tiles));
@@ -711,8 +711,8 @@ void Room::run()
         }
 
         /* the tasks that draw the sprites and check the triggers */
-        oamTask = new (0, "FMDR", 0) RoomSpriteTask(8, "FMDR");
-        entryTask = new (0, "FMPR", 0) RoomTriggerTask(5, "FMPR");
+        oamTask = new (HEAP_IWRAM, "FMDR", false) RoomSpriteTask(8, "FMDR");
+        entryTask = new (HEAP_IWRAM, "FMPR", false) RoomTriggerTask(5, "FMPR");
         front = bros[leader];
         back = bros[leader ^ 1];
         front->partner = back;
@@ -2144,7 +2144,7 @@ bool Room::test_keys(u32 which)
         break;
 
     case KEYS_SHOULDERS_HELD:
-        if ((gSys.keys[0].held & (L_BUTTON | R_BUTTON)) == (L_BUTTON | R_BUTTON))
+        if ((gSys.keys[KEY_SLOT_PAD].held & (L_BUTTON | R_BUTTON)) == (L_BUTTON | R_BUTTON))
             return true;
 
         break;
@@ -2157,9 +2157,9 @@ bool Room::test_keys(u32 which)
  * complete; nothing in the game uses that. */
 bool Room::step_konami_code()
 {
-    if (gSys.keys[0].pressed != 0)
+    if (gSys.keys[KEY_SLOT_PAD].pressed != 0)
     {
-        if (gSys.keys[0].pressed == gKonamiCodeKeys[konamiPos])
+        if (gSys.keys[KEY_SLOT_PAD].pressed == gKonamiCodeKeys[konamiPos])
         {
             konamiPos++;
 
@@ -2489,7 +2489,7 @@ void Room::build_entries(u32 def)
         {
         case FIELD_OBJ_BRO:
         {
-            Bro *bro = new (1, "FPC", 1) Bro(def, index);
+            Bro *bro = new (HEAP_EWRAM, "FPC", true) Bro(def, index);
 
             /* under water the bros have slower speeds */
             if (underwater)
@@ -2504,7 +2504,7 @@ void Room::build_entries(u32 def)
 
         case FIELD_OBJ_CHAR:
         {
-            FieldObj *character = new (1, "FCHR", 1) FieldObj(def, index);
+            FieldObj *character = new (HEAP_EWRAM, "FCHR", true) FieldObj(def, index);
 
             entries[index] = character;
             if (charStart == 0)
@@ -2516,7 +2516,7 @@ void Room::build_entries(u32 def)
 
         case FIELD_OBJ_BOARD:
         {
-            FieldObj *board = new (1, "FBRD", 1) FieldObj(def, index);
+            FieldObj *board = new (HEAP_EWRAM, "FBRD", true) FieldObj(def, index);
 
             entries[index] = board;
             if (boardStart == 0)
@@ -2528,7 +2528,7 @@ void Room::build_entries(u32 def)
 
         case FIELD_OBJ_ENEMY:
         {
-            Enemy *enemy = new (1, "FMON", 1) Enemy(def, index);
+            Enemy *enemy = new (HEAP_EWRAM, "FMON", true) Enemy(def, index);
 
             entries[index] = enemy;
             if (enemy->body != NULL)
@@ -2542,7 +2542,7 @@ void Room::build_entries(u32 def)
 
         case FIELD_OBJ_BARREL:
         {
-            FieldObj *barrel = new (1, "FBRL", 1) FieldObj(def, index);
+            FieldObj *barrel = new (HEAP_EWRAM, "FBRL", true) FieldObj(def, index);
 
             entries[index] = barrel;
             if (barrelStart == 0)
@@ -2553,8 +2553,9 @@ void Room::build_entries(u32 def)
         }
 
         case FIELD_OBJ_ROCK:
-            entry = new (1, "FRCK", 1) FieldObj(def, index);
-            if (test_flag(gGameVars->roomFlags, NULL, entry->defWord1.bits.flagId + 0x1160) == 1)
+            entry = new (HEAP_EWRAM, "FRCK", true) FieldObj(def, index);
+            if (test_flag(gGameVars->roomFlags, NULL, entry->defWord1.bits.flagId + FLAG_OBJ_BROKEN_BASE) ==
+                1)
             {
                 entry->active = 0;
                 entry->visible = 0;
@@ -2570,7 +2571,7 @@ void Room::build_entries(u32 def)
 
         case FIELD_OBJ_SCREEN:
         {
-            OverlayObj *obj = new (1, "FSPL", 1) OverlayObj(def, index);
+            OverlayObj *obj = new (HEAP_EWRAM, "FSPL", true) OverlayObj(def, index);
 
             entries[index] = obj;
             if (screenStart == 0)
@@ -2582,7 +2583,7 @@ void Room::build_entries(u32 def)
 
         case FIELD_OBJ_BLOCK:
         {
-            Block *block = new (1, "FBLK", 1) Block(def, index);
+            Block *block = new (HEAP_EWRAM, "FBLK", true) Block(def, index);
 
             entries[index] = block;
             if (blockStart == 0)
@@ -2619,7 +2620,7 @@ void Room::build_entries(u32 def)
 
     /* the water shots are made, one for each slot */
     for (s32 slot = 0; slot < ROOM_SHOTS; slot++)
-        shots[slot] = new (1, "FPSB", 1) WaterShot(slot);
+        shots[slot] = new (HEAP_EWRAM, "FPSB", true) WaterShot(slot);
 }
 
 /* Makes the blocks of the map and notes the places where beans are buried. The table starts with its entries
@@ -2648,7 +2649,7 @@ void Room::build_blocks()
         case 0:
         case BLOCK_PER_BRO:
         case BLOCK_SECOND_LOOK:
-            item = new (1, "SBLK", 1) Block(def, blockId, -1, -1);
+            item = new (HEAP_EWRAM, "SBLK", true) Block(def, blockId, -1, -1);
 
             /* a hidden block that can be hit starts invisible */
             if ((type & BLOCK_HIDDEN) && item->hittable)
@@ -2668,7 +2669,8 @@ void Room::build_blocks()
         case BEAN_SPOT:
         case BEAN_SPOT_HIDDEN:
             beanSpots[beanSpotCount].hidden = type != BEAN_SPOT;
-            beanSpots[beanSpotCount].dug = test_flag(gGameVars->roomFlags, NULL, blockId + 0x1360);
+            beanSpots[beanSpotCount].dug =
+                test_flag(gGameVars->roomFlags, NULL, blockId + FLAG_BLOCK_HIT_BASE);
             beanSpots[beanSpotCount].tileX = def->cellX;
             beanSpots[beanSpotCount].tileY = def->cellY;
             beanSpots[beanSpotCount].tileZ = tag =
@@ -2852,8 +2854,8 @@ void Room::start_circle_wipe(u32 mode, u32 duration, s16 x, s16 y)
         s16 distY = pos < SCREEN_HEIGHT / 2 ? SCREEN_HEIGHT - pos : pos;
         circleWipe.radius = gSqrt(distX * distX + distY * distY);
 
-        wipe = new (0, "WIPE", 0) WipeTask(1, "WIPE", mode - FADE_CIRCLE_OPEN + WIPE_CIRCLE_OPEN, duration,
-                                           &circleWipe, 3, 62, room_circle_wipe_done);
+        wipe = new (HEAP_IWRAM, "WIPE", false) WipeTask(1, "WIPE", mode - FADE_CIRCLE_OPEN + WIPE_CIRCLE_OPEN,
+                                                        duration, &circleWipe, 3, 62, room_circle_wipe_done);
         fadeColour = 0;
         break;
     }
@@ -3032,7 +3034,7 @@ void Room::open_map()
     if (gUnpackTask == NULL)
         gUnpackTask = unpack_queue_run;
 
-    new (0, "SIGN", 0) AreaMapScreen(8, "SIGN", room);
+    new (HEAP_IWRAM, "SIGN", false) AreaMapScreen(8, "SIGN", room);
 }
 
 /* Opens the shop that Room::request_shop asked for. */
@@ -3292,7 +3294,7 @@ void Room::start_battle()
         gUnpackTask = unpack_queue_run;
 
     /* the battle task takes over the frames */
-    new (0, "BTL ", 0) BattleTask(8, "BTL ", &battle);
+    new (HEAP_IWRAM, "BTL ", false) BattleTask(8, "BTL ", &battle);
 }
 
 /* ==========================================================================
@@ -3607,7 +3609,7 @@ void Room::start_game_over()
     {
         pause();
         state = ROOM_LOAD_FADER;
-        new (0, "OVER", 0) GameOver(8, "OVER", gameOverKind);
+        new (HEAP_IWRAM, "OVER", false) GameOver(8, "OVER", gameOverKind);
     }
     else
     {
@@ -3625,7 +3627,7 @@ void Room::start_game_over()
         }
         else
         {
-            new (0, "LOAD", 0) FileSelect(8, "LOAD", 0);
+            new (HEAP_IWRAM, "LOAD", false) FileSelect(8, "LOAD", 0);
         }
     }
 }
@@ -4051,18 +4053,18 @@ void Room::block_keys(u16 blocked)
 
     if (!keysFiltered)
     {
-        gSys.keys[1].held |= blocked;
+        gSys.keys[KEY_SLOT_GAME].held |= blocked;
         poll_keys();
-        gSys.keys[1].pressed &= stillOpen;
-        gSys.keys[1].released &= stillOpen;
-        gSys.keys[1].fired &= stillOpen;
+        gSys.keys[KEY_SLOT_GAME].pressed &= stillOpen;
+        gSys.keys[KEY_SLOT_GAME].released &= stillOpen;
+        gSys.keys[KEY_SLOT_GAME].fired &= stillOpen;
     }
     else
     {
-        gSys.keys[1].held = gSys.keys[0].held & open;
-        gSys.keys[1].pressed = gSys.keys[0].pressed & open;
-        gSys.keys[1].released = gSys.keys[0].released & open;
-        gSys.keys[1].fired = gSys.keys[0].fired & open;
+        gSys.keys[KEY_SLOT_GAME].held = gSys.keys[KEY_SLOT_PAD].held & open;
+        gSys.keys[KEY_SLOT_GAME].pressed = gSys.keys[KEY_SLOT_PAD].pressed & open;
+        gSys.keys[KEY_SLOT_GAME].released = gSys.keys[KEY_SLOT_PAD].released & open;
+        gSys.keys[KEY_SLOT_GAME].fired = gSys.keys[KEY_SLOT_PAD].fired & open;
     }
 
     keysFiltered = 1;
@@ -4228,7 +4230,7 @@ void Room::start_next_battle()
     if (gUnpackTask == NULL)
         gUnpackTask = unpack_queue_run;
 
-    new (0, "BTL ", 0) BattleTask(8, "BTL ", &battle);
+    new (HEAP_IWRAM, "BTL ", false) BattleTask(8, "BTL ", &battle);
 }
 
 void Room::request_game_over()
@@ -4246,7 +4248,7 @@ void Room::start_ending()
 {
     gbplayer_link_close();
     delete this;
-    new (0, "ENDD", 0) Credits(8, "ENDD");
+    new (HEAP_IWRAM, "ENDD", false) Credits(8, "ENDD");
 }
 
 /* ==========================================================================

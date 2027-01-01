@@ -21,7 +21,7 @@ void load_text_routines(void)
     u32 textOff = driverOff + (glyph_routines_end - glyph_routines);
     u32 size = textOff + (tile_shape_routines_end - tile_rect_fill);
 
-    *block = heap_alloc_block(0, size, "AMSF");
+    *block = heap_alloc_block(HEAP_IWRAM, size, "AMSF");
     CpuCopy32(tile_draw, *block, driverOff);
     text_printer_init(*block + driverOff, gFonts);
     tile_rect_fill_load(*block + textOff);

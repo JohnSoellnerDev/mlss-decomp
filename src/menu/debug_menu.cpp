@@ -47,10 +47,10 @@ DebugMenu::DebugMenu(u8 prio, const char *tag) : Task(prio, tag)
 {
     cursor = 0;
     state = 0;
-    Task *view = new (0, "SDRW", 0) DebugMenuView(8, "SDRW");
+    Task *view = new (HEAP_IWRAM, "SDRW", false) DebugMenuView(8, "SDRW");
     this->view = view;
 
-    fader = new (0, "FADE", 0) PaletteFader(8, "FADE", 1);
+    fader = new (HEAP_IWRAM, "FADE", false) PaletteFader(8, "FADE", 1);
     this->view->parent = this;
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_OBJ_ON;
 }
@@ -70,7 +70,7 @@ void DebugMenu::run()
     switch (state)
     {
     case DEBUG_MENU_CHOOSE:
-        pressed = gSys.keys[0].pressed;
+        pressed = gSys.keys[KEY_SLOT_PAD].pressed;
 
         /* A: the entry under the cursor is started */
         if (pressed & A_BUTTON)
@@ -87,13 +87,13 @@ void DebugMenu::run()
             /* the palette test screen opens */
             case DEBUG_MENU_PALETTES:
                 delete this;
-                new (0, "TPAT", 0) PaletteTest(8, "TPAT");
+                new (HEAP_IWRAM, "TPAT", false) PaletteTest(8, "TPAT");
                 break;
 
             /* the save file screen opens */
             case DEBUG_MENU_SAVE:
                 delete this;
-                new (0, "LOAD", 0) FileSelect(8, "LOAD", FADE_WHITE);
+                new (HEAP_IWRAM, "LOAD", false) FileSelect(8, "LOAD", FADE_WHITE);
                 break;
             }
 
@@ -110,14 +110,14 @@ void DebugMenu::run()
         }
 
         /* the cursor moves up and wraps around to the last entry */
-        if (gSys.keys[0].fired & DPAD_UP)
+        if (gSys.keys[KEY_SLOT_PAD].fired & DPAD_UP)
         {
             if (--cursor < 0)
                 cursor = DEBUG_MENU_ENTRIES - 1;
         }
 
         /* down: the cursor moves on and wraps to the first */
-        if (gSys.keys[0].fired & DPAD_DOWN)
+        if (gSys.keys[KEY_SLOT_PAD].fired & DPAD_DOWN)
         {
             if (++cursor > DEBUG_MENU_ENTRIES - 1)
                 cursor = 0;

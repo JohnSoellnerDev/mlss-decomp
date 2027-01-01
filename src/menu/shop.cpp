@@ -112,7 +112,7 @@ ShopMenu::ShopMenu(u32 prio, const char *tag, u32 buying, u32 shop, s32 neg) : T
 
     REG_BUF_DISPCNT = 0;
     REG_BUF_BLDCNT = 0;
-    keySettings = &gSys.keys[1];
+    keySettings = &gSys.keys[KEY_SLOT_GAME];
     savedKeyMask = gSys.keyMask;
     gSys.keyMask = KEYS_ALL;
 
@@ -123,10 +123,10 @@ ShopMenu::ShopMenu(u32 prio, const char *tag, u32 buying, u32 shop, s32 neg) : T
     this->buying = buying;
     this->shop = shop;
 
-    subTask = new (0, "SHDR", 1) ShopDrawTask(8, "SHDR");
+    subTask = new (HEAP_IWRAM, "SHDR", true) ShopDrawTask(8, "SHDR");
     drawTask = subTask;
-    fader = new (0, "FADE", 1) PaletteFader(8, "FADE", 8);
-    spline = new (0, "BSPL", 1) SplinePath();
+    fader = new (HEAP_IWRAM, "FADE", true) PaletteFader(8, "FADE", 8);
+    spline = new (HEAP_IWRAM, "BSPL", true) SplinePath();
     drawTask->parent = this;
     fader->parent = this;
 }
@@ -222,10 +222,10 @@ void ShopMenu::run()
         amount = 1;
 
         /* the new goods flag is read once, then cleared */
-        if (test_flag(gGameVars->roomFlags, NULL, 0x237 + shop))
+        if (test_flag(gGameVars->roomFlags, NULL, FLAG_SHOP_NEW_GOODS_BASE + shop))
         {
             newGoods = 1;
-            set_flag(gGameVars->roomFlags, NULL, 0x237 + shop, false);
+            set_flag(gGameVars->roomFlags, NULL, FLAG_SHOP_NEW_GOODS_BASE + shop, false);
         }
         else
         {
@@ -239,9 +239,9 @@ void ShopMenu::run()
         /* selling: the list is filled from the bag */
         if (buying == 0)
         {
-            entries = new (1, "SLSI", 1) u8[SELL_LIST_SIZE];
-            basePrices = new (1, "SLSP", 1) u16[SELL_LIST_SIZE];
-            prices = new (1, "SLSC", 1) u16[SELL_LIST_SIZE];
+            entries = new (HEAP_EWRAM, "SLSI", true) u8[SELL_LIST_SIZE];
+            basePrices = new (HEAP_EWRAM, "SLSP", true) u16[SELL_LIST_SIZE];
+            prices = new (HEAP_EWRAM, "SLSC", true) u16[SELL_LIST_SIZE];
             sell_list_fill();
             sell_rate_update();
         }
@@ -256,7 +256,7 @@ void ShopMenu::run()
             /* the last flag set decides where the stock list stops */
             for (k = 5; k > 0; k--)
             {
-                if (test_flag(gGameVars->roomFlags, NULL, 0x227 + k))
+                if (test_flag(gGameVars->roomFlags, NULL, FLAG_SHOP_TIER_BASE + k))
                 {
                     if (k == 5)
                         stop = -100;
@@ -301,10 +301,10 @@ void ShopMenu::run()
                 s32 isNew = 0;
 
                 /* room for the badges and the pants, with their prices */
-                badges = new (1, "SLBB", 1) u8[count];
-                pants = new (1, "SLWB", 1) u8[count];
-                badgePrices = new (1, "SLBC", 1) u16[count];
-                pantsPrices = new (1, "SLWC", 1) u16[count];
+                badges = new (HEAP_EWRAM, "SLBB", true) u8[count];
+                pants = new (HEAP_EWRAM, "SLWB", true) u8[count];
+                badgePrices = new (HEAP_EWRAM, "SLBC", true) u16[count];
+                pantsPrices = new (HEAP_EWRAM, "SLWC", true) u16[count];
 
                 /* the entries after a marker are new when the shop has new goods */
                 for (j = 0; goods[shop][j] != stop; j++)
@@ -313,7 +313,7 @@ void ShopMenu::run()
                     {
                         if (goods[shop][j] >> 7 == GOODS_BADGE)
                         {
-                            badges[badgeSlot] = goods[shop][j] & 0x7F;
+                            badges[badgeSlot] = goods[shop][j] & GOODS_ROW_MASK;
                             badgePrices[badgeSlot] =
                                 get_price(gBadgeTable[badges[badgeSlot]].price,
                                           gBadgeTable[badges[badgeSlot]].rateClass, WEARERS_BOTH, 0);
@@ -325,7 +325,7 @@ void ShopMenu::run()
                         }
                         else
                         {
-                            pants[pantsSlot] = goods[shop][j] & 0x7F;
+                            pants[pantsSlot] = goods[shop][j] & GOODS_ROW_MASK;
                             pantsPrices[pantsSlot] = get_price(gPantsTable[pants[pantsSlot]].price,
                                                                gPantsTable[pants[pantsSlot]].rateClass,
                                                                gPantsTable[pants[pantsSlot]].wearers, 0);
@@ -350,15 +350,15 @@ void ShopMenu::run()
                 s32 n = 0;
                 s32 isNew = 0;
 
-                entries = new (1, "SLIB", 1) u8[count];
-                prices = new (1, "SLIC", 1) u16[count];
+                entries = new (HEAP_EWRAM, "SLIB", true) u8[count];
+                prices = new (HEAP_EWRAM, "SLIC", true) u16[count];
 
                 /* items: each price is computed by get_price */
                 for (j = 0; goods[shop][j] != stop; j++)
                 {
                     if (goods[shop][j] > -1)
                     {
-                        entries[n] = goods[shop][j] & 0x7F;
+                        entries[n] = goods[shop][j] & GOODS_ROW_MASK;
                         prices[n] = get_price(gItemTable[entries[n]].price, gItemTable[entries[n]].rateClass,
                                               WEARERS_BOTH, 0);
                         if (isNew)
@@ -376,13 +376,15 @@ void ShopMenu::run()
                 }
 
                 /* the rate of the entry under the cursor */
-                rate = get_price(0, gItemTable[entries[pick & 0x7F] & 0x7F].rateClass, WEARERS_BOTH, 0);
+                rate =
+                    get_price(0, gItemTable[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK].rateClass,
+                              WEARERS_BOTH, 0);
             }
         }
 
         /* the bro list starts at the first bro */
         broPick = 0;
-        textMap = new (1, "SMSB", 1) u16[BG_MAP_SIZE / sizeof(u16)];
+        textMap = new (HEAP_EWRAM, "SMSB", true) u16[BG_MAP_SIZE / sizeof(u16)];
         dma_copy_or_queue(textMap, BG_MAP(26), BG_MAP_SIZE, 32, DMA_EVERY_VBLANK);
         state = SHOP_LOAD_SPRITES;
         break;
@@ -395,7 +397,7 @@ void ShopMenu::run()
         /* the common sprites, then the ones for the language, come into RAM */
         packed = menu_gfx_get(MENU_GFX_SPRITES, NULL);
         gfxSize = read_packed_length(packed);
-        unpacked = heap_alloc_block(1, gfxSize, "WORK");
+        unpacked = heap_alloc_block(HEAP_EWRAM, gfxSize, "WORK");
         gRamDecompressRoutine(packed, unpacked);
         packed = menu_gfx_get(gSys.lang + MENU_GFX_SPRITES_LANG, NULL);
         unpack_to(packed, unpacked + 160 * TILE_SIZE_4BPP, 0);
@@ -421,7 +423,7 @@ void ShopMenu::run()
 
     /* the text engine and its tiles, then the texts */
     case SHOP_INIT_TEXTS:
-        script = new (0, "TMEV", 0) MenuScript(7, "TMEV");
+        script = new (HEAP_IWRAM, "TMEV", false) MenuScript(7, "TMEV");
         script->parent = this;
         gMemFill(0, BG_TILES(2, 0), BG_CHAR_SIZE);
         textHeap = script->init_text(0, 15, VRAM + 2 * BG_CHAR_SIZE, 600 * TILE_SIZE_4BPP, textMap, 0,
@@ -436,7 +438,7 @@ void ShopMenu::run()
         vramEnd = 0;
         packed = menu_gfx_get(MENU_GFX_SHOP_BG, NULL);
         mapSize = read_packed_length(packed);
-        unpacked = heap_alloc_block(1, mapSize, "WORK");
+        unpacked = heap_alloc_block(HEAP_EWRAM, mapSize, "WORK");
         gRamDecompressRoutine(packed, unpacked);
 
         state = SHOP_COPY_TILES;
@@ -495,24 +497,24 @@ void ShopMenu::run()
         REG_BUF_BG2VOFS = REG_BUF_BG3HOFS = 0;
         REG_BUF_BG3VOFS = REG_BUF_BG3VOFS = 0;
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(26);
-        REG_BUF_BG3CNT = ((maps[SHOP_MAP_BACKGROUND] >> 11) & 0x1F) << 8 | 2;
+        REG_BUF_BG3CNT = BGCNT_SCREENBASE((maps[SHOP_MAP_BACKGROUND] >> 11) & 0x1F) | BGCNT_PRIORITY(2);
 
         /* the layers depend on the shop: selling, gear, or items */
         if (buying == 0)
         {
-            REG_BUF_BG2CNT = ((maps[SHOP_MAP_SELL] >> 11) & 0x1F) << 8 | 2;
+            REG_BUF_BG2CNT = BGCNT_SCREENBASE((maps[SHOP_MAP_SELL] >> 11) & 0x1F) | BGCNT_PRIORITY(2);
             dispcnt = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
         }
         else if (shop & 1)
         {
-            REG_BUF_BG2CNT = ((maps[SHOP_MAP_GEAR] >> 11) & 0x1F) << 8 | 2;
-            REG_BUF_BG1CNT = ((maps[SHOP_MAP_STATS] >> 11) & 0x1F) << 8 | 2;
+            REG_BUF_BG2CNT = BGCNT_SCREENBASE((maps[SHOP_MAP_GEAR] >> 11) & 0x1F) | BGCNT_PRIORITY(2);
+            REG_BUF_BG1CNT = BGCNT_SCREENBASE((maps[SHOP_MAP_STATS] >> 11) & 0x1F) | BGCNT_PRIORITY(2);
             dispcnt = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON |
                       DISPCNT_OBJ_ON;
         }
         else
         {
-            REG_BUF_BG2CNT = ((maps[SHOP_MAP_BUY_ITEMS] >> 11) & 0x1F) << 8 | 2;
+            REG_BUF_BG2CNT = BGCNT_SCREENBASE((maps[SHOP_MAP_BUY_ITEMS] >> 11) & 0x1F) | BGCNT_PRIORITY(2);
             dispcnt = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
         }
 
@@ -579,10 +581,10 @@ void ShopMenu::run()
                 handState = HAND_ARRIVES;
 
                 /* the first of its kind is set to the amount; others add to it */
-                if (gParty->items[entries[pick & 0x7F] & 0x7F] == ITEM_NEVER_HAD)
-                    gParty->items[entries[pick & 0x7F] & 0x7F] = amount;
+                if (gParty->items[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK] == ITEM_NEVER_HAD)
+                    gParty->items[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK] = amount;
                 else
-                    gParty->items[entries[pick & 0x7F] & 0x7F] += amount;
+                    gParty->items[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK] += amount;
 
                 /* the coins are paid */
                 gParty->coins -= price * amount;
@@ -654,16 +656,18 @@ void ShopMenu::run()
                 handState = HAND_ARRIVES;
 
                 /* a new kind takes the first free slot of the bro's order; otherwise the count goes up */
-                u8 *carried = owned[gearList & 0x7F] + (entries[pick & 0x7F] & 0x7F);
+                u8 *carried = owned[gearList & GEAR_INDEX_MASK] +
+                              (entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK);
                 if (*carried == ITEM_NEVER_HAD)
                 {
                     *carried = 1;
 
-                    for (k = 0; k < counts[gearList & 0x7F]; k++)
+                    for (k = 0; k < counts[gearList & GEAR_INDEX_MASK]; k++)
                     {
-                        if (slots[gearList & 0x7F][k] == GEAR_NONE)
+                        if (slots[gearList & GEAR_INDEX_MASK][k] == GEAR_NONE)
                         {
-                            slots[gearList & 0x7F][k] = entries[pick & 0x7F] & 0x7F;
+                            slots[gearList & GEAR_INDEX_MASK][k] =
+                                entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK;
                             break;
                         }
                     }
@@ -674,13 +678,14 @@ void ShopMenu::run()
                 }
 
                 /* the coins are paid */
-                gParty->coins -= prices[pick & 0x7F];
+                gParty->coins -= prices[pick & SHOP_INDEX_MASK];
 
                 /* the bro puts the gear on at once */
                 if (bro != NO_SHOP_BRO)
                 {
-                    gear_equip(gearList & 0x7F, entries[pick & 0x7F] & 0x7F, bro, 0);
-                    entries[pick & 0x7F] &= ~SHOP_ENTRY_NEW;
+                    gear_equip(gearList & GEAR_INDEX_MASK,
+                               entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK, bro, 0);
+                    entries[pick & SHOP_INDEX_MASK] &= ~SHOP_ENTRY_NEW;
                 }
 
                 play_sound(SE_ITEM_USED, -1);
@@ -693,7 +698,8 @@ void ShopMenu::run()
             {
                 broPick = 0;
                 pick &= ~SHOP_CHOSEN;
-                REG_BUF_BG1CNT = (maps[SHOP_MAP_LIST_STATS + statsBro] >> 11) << 8 | 2;
+                REG_BUF_BG1CNT =
+                    BGCNT_SCREENBASE(maps[SHOP_MAP_LIST_STATS + statsBro] >> 11) | BGCNT_PRIORITY(2);
                 handState = HAND_IDLE;
 
                 sprite_turn_on(cursor);
@@ -759,41 +765,43 @@ u8 ShopMenu::sell_input()
             list = 0;
 
             /* an item: one less in the bag; the entry leaves the list when none is left */
-            if ((pick & 0x7F) < itemCount)
+            if ((pick & SHOP_INDEX_MASK) < itemCount)
             {
-                gParty->items[entries[pick & 0x7F]] -= amount;
-                if (gParty->items[entries[pick & 0x7F]] == 0)
+                gParty->items[entries[pick & SHOP_INDEX_MASK]] -= amount;
+                if (gParty->items[entries[pick & SHOP_INDEX_MASK]] == 0)
                     list = 1;
             }
-            else if (itemCount <= (pick & 0x7F) && (pick & 0x7F) < itemCount + pantsCount && pantsCount != 0)
+            else if (itemCount <= (pick & SHOP_INDEX_MASK) &&
+                     (pick & SHOP_INDEX_MASK) < itemCount + pantsCount && pantsCount != 0)
             {
                 /* one pair of pants less in the bag */
-                gParty->pantsCount[entries[pick & 0x7F]] -= amount;
+                gParty->pantsCount[entries[pick & SHOP_INDEX_MASK]] -= amount;
 
                 /* the entry leaves the list when none is left, or only the pants the bros wear */
-                if (gParty->pantsCount[entries[pick & 0x7F]] == 0 ||
-                    (gParty->pantsCount[entries[pick & 0x7F]] == 2 &&
-                     gParty->bros[PARTY_MARIO].gear[WORN_PANTS] == entries[pick & 0x7F] &&
+                if (gParty->pantsCount[entries[pick & SHOP_INDEX_MASK]] == 0 ||
+                    (gParty->pantsCount[entries[pick & SHOP_INDEX_MASK]] == 2 &&
+                     gParty->bros[PARTY_MARIO].gear[WORN_PANTS] == entries[pick & SHOP_INDEX_MASK] &&
                      gParty->bros[PARTY_MARIO].gear[WORN_PANTS] ==
                          gParty->bros[PARTY_LUIGI].gear[WORN_PANTS]) ||
-                    (gParty->pantsCount[entries[pick & 0x7F]] == 1 &&
-                     (gParty->bros[PARTY_MARIO].gear[WORN_PANTS] == entries[pick & 0x7F] ||
-                      gParty->bros[PARTY_LUIGI].gear[WORN_PANTS] == entries[pick & 0x7F])))
+                    (gParty->pantsCount[entries[pick & SHOP_INDEX_MASK]] == 1 &&
+                     (gParty->bros[PARTY_MARIO].gear[WORN_PANTS] == entries[pick & SHOP_INDEX_MASK] ||
+                      gParty->bros[PARTY_LUIGI].gear[WORN_PANTS] == entries[pick & SHOP_INDEX_MASK])))
                     list = 2;
             }
-            else if (itemCount + pantsCount <= (pick & 0x7F) && (pick & 0x7F) < count && badgeCount != 0)
+            else if (itemCount + pantsCount <= (pick & SHOP_INDEX_MASK) && (pick & SHOP_INDEX_MASK) < count &&
+                     badgeCount != 0)
             {
                 /* one badge less; the same rule as for pants */
-                gParty->badgeCount[entries[pick & 0x7F]] -= amount;
+                gParty->badgeCount[entries[pick & SHOP_INDEX_MASK]] -= amount;
 
-                if (gParty->badgeCount[entries[pick & 0x7F]] == 0 ||
-                    (gParty->badgeCount[entries[pick & 0x7F]] == 2 &&
-                     gParty->bros[PARTY_MARIO].gear[WORN_BADGE] == entries[pick & 0x7F] &&
+                if (gParty->badgeCount[entries[pick & SHOP_INDEX_MASK]] == 0 ||
+                    (gParty->badgeCount[entries[pick & SHOP_INDEX_MASK]] == 2 &&
+                     gParty->bros[PARTY_MARIO].gear[WORN_BADGE] == entries[pick & SHOP_INDEX_MASK] &&
                      gParty->bros[PARTY_MARIO].gear[WORN_BADGE] ==
                          gParty->bros[PARTY_LUIGI].gear[WORN_BADGE]) ||
-                    (gParty->badgeCount[entries[pick & 0x7F]] == 1 &&
-                     (gParty->bros[PARTY_MARIO].gear[WORN_BADGE] == entries[pick & 0x7F] ||
-                      gParty->bros[PARTY_LUIGI].gear[WORN_BADGE] == entries[pick & 0x7F])))
+                    (gParty->badgeCount[entries[pick & SHOP_INDEX_MASK]] == 1 &&
+                     (gParty->bros[PARTY_MARIO].gear[WORN_BADGE] == entries[pick & SHOP_INDEX_MASK] ||
+                      gParty->bros[PARTY_LUIGI].gear[WORN_BADGE] == entries[pick & SHOP_INDEX_MASK])))
                     list = 3;
             }
 
@@ -814,7 +822,7 @@ u8 ShopMenu::sell_input()
                 lists[1] = &pantsCount;
                 lists[2] = &badgeCount;
 
-                for (s32 i = pick & 0x7F; i < count - 1; i++)
+                for (s32 i = pick & SHOP_INDEX_MASK; i < count - 1; i++)
                 {
                     entries[i] = entries[i + 1];
                     basePrices[i] = basePrices[i + 1];
@@ -1066,18 +1074,19 @@ u8 ShopMenu::buy_input()
         u16 most = DIV(gParty->coins, price);
 
         /* the bag is not full and the coins are enough */
-        if (gParty->items[entries[pick & 0x7F] & 0x7F] != MAX_ITEMS && price <= gParty->coins)
+        if (gParty->items[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK] != MAX_ITEMS &&
+            price <= gParty->coins)
         {
             amount = 1;
             if (most > MAX_ITEMS)
                 most = MAX_ITEMS;
 
             /* an item already in the bag counts towards the limit */
-            if (gParty->items[entries[pick & 0x7F] & 0x7F] != ITEM_NEVER_HAD)
+            if (gParty->items[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK] != ITEM_NEVER_HAD)
             {
                 u8 owned;
 
-                owned = gParty->items[entries[pick & 0x7F] & 0x7F];
+                owned = gParty->items[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK];
                 if (owned + most > MAX_ITEMS)
                     most = MAX_ITEMS - owned;
             }
@@ -1116,7 +1125,8 @@ u8 ShopMenu::buy_input()
             row--;
 
         cursor->y = row * 11 + SHOP_LIST_Y;
-        rate = get_price(0, gItemTable[entries[pick & 0x7F] & 0x7F].rateClass, WEARERS_BOTH, 0);
+        rate = get_price(0, gItemTable[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK].rateClass,
+                         WEARERS_BOTH, 0);
         redraw = SHOP_TEXTS_DRAW;
         redrawStep = 1;
         play_sound(SE_MENU_MOVE, -1);
@@ -1134,7 +1144,8 @@ u8 ShopMenu::buy_input()
             row++;
 
         cursor->y = row * 11 + SHOP_LIST_Y;
-        rate = get_price(0, gItemTable[entries[pick & 0x7F] & 0x7F].rateClass, WEARERS_BOTH, 0);
+        rate = get_price(0, gItemTable[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK].rateClass,
+                         WEARERS_BOTH, 0);
         redraw = SHOP_TEXTS_DRAW;
         redrawStep = 1;
         play_sound(SE_MENU_MOVE, -1);
@@ -1167,43 +1178,45 @@ u8 ShopMenu::gear_input()
             /* A: the bro who gets the gear is worked out first */
             if (keySettings->pressed & A_BUTTON)
             {
-                if ((gearList & 0x7F) != GEAR_PANTS)
+                if ((gearList & GEAR_INDEX_MASK) != GEAR_PANTS)
                 {
                     /* the bros are apart: the leader gets the gear, or nobody */
                     if (!room->together && !room->switching)
                     {
-                        if (!(broPick & 0x7F))
+                        if (!(broPick & SHOP_INDEX_MASK))
                             this->bro = room->leader;
                         else
                             this->bro = NO_SHOP_BRO;
                     }
-                    else if ((broPick & 0x7F) == 2)
+                    else if ((broPick & SHOP_INDEX_MASK) == 2)
                     {
                         this->bro = NO_SHOP_BRO;
                     }
                     else
                     {
-                        this->bro = broPick & 0x7F;
+                        this->bro = broPick & SHOP_INDEX_MASK;
                     }
                 }
                 else if (!room->together && !room->switching)
                 {
-                    if (!(broPick & 0x7F))
+                    if (!(broPick & SHOP_INDEX_MASK))
                         this->bro = room->leader;
                     else
                         this->bro = NO_SHOP_BRO;
                 }
                 else
                 {
-                    u8 bro = broPick & 0x7F;
+                    u8 bro = broPick & SHOP_INDEX_MASK;
 
                     /* pants: the bro must be one who can wear them */
-                    if (bro != (gPantsTable[entries[pick & 0x7F] & 0x7F].wearers + 1) >> 1)
+                    if (bro !=
+                        (gPantsTable[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK].wearers + 1) >> 1)
                     {
-                        if (gPantsTable[entries[pick & 0x7F] & 0x7F].wearers == 3)
+                        if (gPantsTable[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK].wearers == 3)
                             this->bro = bro;
                         else
-                            this->bro = gPantsTable[entries[pick & 0x7F] & 0x7F].wearers - 1;
+                            this->bro =
+                                gPantsTable[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK].wearers - 1;
                     }
                     else
                     {
@@ -1261,10 +1274,10 @@ u8 ShopMenu::gear_input()
             else if (keySettings->pressed & DPAD_LEFT)
             {
                 /* left: the cursor moves to the bro on the left */
-                if (broPick & 0x7F)
+                if (broPick & SHOP_INDEX_MASK)
                 {
                     broPick--;
-                    cursor->x = (broPick & 0x7F) * 62 + 24;
+                    cursor->x = (broPick & SHOP_INDEX_MASK) * 62 + 24;
                 }
 
                 play_sound(SE_MENU_MOVE, -1);
@@ -1272,35 +1285,38 @@ u8 ShopMenu::gear_input()
             else if (keySettings->pressed & DPAD_RIGHT)
             {
                 /* right: the cursor moves to the next bro who can take it */
-                if ((gearList & 0x7F) != GEAR_PANTS)
+                if ((gearList & GEAR_INDEX_MASK) != GEAR_PANTS)
                 {
                     if (!room->together && !room->switching)
                     {
-                        if ((broPick & 0x7F) != 1)
+                        if ((broPick & SHOP_INDEX_MASK) != 1)
                         {
                             broPick++;
-                            cursor->x = (broPick & 0x7F) * 62 + 24;
+                            cursor->x = (broPick & SHOP_INDEX_MASK) * 62 + 24;
                         }
                     }
-                    else if ((broPick & 0x7F) != 2)
+                    else if ((broPick & SHOP_INDEX_MASK) != 2)
                     {
                         broPick++;
-                        cursor->x = (broPick & 0x7F) * 62 + 24;
+                        cursor->x = (broPick & SHOP_INDEX_MASK) * 62 + 24;
                     }
                 }
                 else if (!room->together && !room->switching &&
-                         (gPantsTable[entries[pick & 0x7F] & 0x7F].wearers >> room->leader) & 1)
+                         (gPantsTable[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK].wearers >>
+                          room->leader) &
+                             1)
                 {
-                    if ((broPick & 0x7F) != 1)
+                    if ((broPick & SHOP_INDEX_MASK) != 1)
                     {
                         broPick++;
-                        cursor->x = (broPick & 0x7F) * 62 + 24;
+                        cursor->x = (broPick & SHOP_INDEX_MASK) * 62 + 24;
                     }
                 }
-                else if ((broPick & 0x7F) != (gPantsTable[entries[pick & 0x7F] & 0x7F].wearers + 1) >> 1)
+                else if ((broPick & SHOP_INDEX_MASK) !=
+                         (gPantsTable[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK].wearers + 1) >> 1)
                 {
                     broPick++;
-                    cursor->x = (broPick & 0x7F) * 62 + 24;
+                    cursor->x = (broPick & SHOP_INDEX_MASK) * 62 + 24;
                 }
 
                 play_sound(SE_MENU_MOVE, -1);
@@ -1314,7 +1330,8 @@ u8 ShopMenu::gear_input()
             if (input->pressed & B_BUTTON)
             {
                 pick &= ~SHOP_CHOSEN;
-                REG_BUF_BG1CNT = (maps[SHOP_MAP_LIST_STATS + statsBro] >> 11) << 8 | 2;
+                REG_BUF_BG1CNT =
+                    BGCNT_SCREENBASE(maps[SHOP_MAP_LIST_STATS + statsBro] >> 11) | BGCNT_PRIORITY(2);
                 cursor->x = 36;
                 cursor->y = row * 11 + GEAR_LIST_Y;
 
@@ -1327,7 +1344,8 @@ u8 ShopMenu::gear_input()
                 if (broPick != 0)
                 {
                     pick &= ~SHOP_CHOSEN;
-                    REG_BUF_BG1CNT = (maps[SHOP_MAP_LIST_STATS + statsBro] >> 11) << 8 | 2;
+                    REG_BUF_BG1CNT =
+                        BGCNT_SCREENBASE(maps[SHOP_MAP_LIST_STATS + statsBro] >> 11) | BGCNT_PRIORITY(2);
                     cursor->x = 36;
                     cursor->y = row * 11 + GEAR_LIST_Y;
 
@@ -1338,8 +1356,10 @@ u8 ShopMenu::gear_input()
                 else
                 {
                     /* the leader cannot wear these pants: nobody gets them */
-                    if (!room->together && !room->switching && !(gearList & 0x7F) &&
-                        ((gPantsTable[entries[pick & 0x7F] & 0x7F].wearers >> room->leader) & 1) == 0)
+                    if (!room->together && !room->switching && !(gearList & GEAR_INDEX_MASK) &&
+                        ((gPantsTable[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK].wearers >>
+                          room->leader) &
+                         1) == 0)
                     {
                         this->bro = NO_SHOP_BRO;
                         handState = HAND_FLIES;
@@ -1399,8 +1419,8 @@ u8 ShopMenu::gear_input()
                 cursor->x = 36;
                 cursor->y = gearList * 24 + 43;
 
-                REG_BUF_BG2CNT = (maps[SHOP_MAP_GEAR] >> 11) << 8 | 2;
-                REG_BUF_BG1CNT = (maps[SHOP_MAP_STATS + statsBro] >> 11) << 8 | 2;
+                REG_BUF_BG2CNT = BGCNT_SCREENBASE(maps[SHOP_MAP_GEAR] >> 11) | BGCNT_PRIORITY(2);
+                REG_BUF_BG1CNT = BGCNT_SCREENBASE(maps[SHOP_MAP_STATS + statsBro] >> 11) | BGCNT_PRIORITY(2);
                 redraw = SHOP_TEXTS_DRAW;
                 redrawStep = 1;
                 greeting = 1;
@@ -1411,14 +1431,16 @@ u8 ShopMenu::gear_input()
             if (input->pressed & A_BUTTON)
             {
                 /* A: not when the bag is full of it, or the coins are short */
-                if (carried[gearList & 0x7F][entries[pick] & 0x7F] != 9 && prices[pick] <= gParty->coins)
+                if (carried[gearList & GEAR_INDEX_MASK][entries[pick] & SHOP_ENTRY_ID_MASK] != 9 &&
+                    prices[pick] <= gParty->coins)
                 {
                     broPick = 0;
                     pick |= SHOP_CHOSEN;
                     cursor->x = broPick * 62 + 24;
                     cursor->y = 126;
 
-                    REG_BUF_BG1CNT = (maps[SHOP_MAP_STATS + statsBro] >> 11) << 8 | 2;
+                    REG_BUF_BG1CNT =
+                        BGCNT_SCREENBASE(maps[SHOP_MAP_STATS + statsBro] >> 11) | BGCNT_PRIORITY(2);
                     redraw = SHOP_TEXTS_DRAW;
                     redrawStep = 1;
                     play_sound(SE_MENU_CONFIRM, -1);
@@ -1448,15 +1470,18 @@ u8 ShopMenu::gear_input()
                     play_sound(SE_MENU_MOVE, -1);
 
                     /* the rate and who wears it depend on the kind of gear */
-                    if ((gearList & 0x7F) != GEAR_PANTS)
+                    if ((gearList & GEAR_INDEX_MASK) != GEAR_PANTS)
                     {
                         this->wearers = WEARERS_BOTH;
-                        rateClass = gBadgeTable[entries[pick & 0x7F] & 0x7F].rateClass;
+                        rateClass =
+                            gBadgeTable[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK].rateClass;
                     }
                     else
                     {
-                        this->wearers = gPantsTable[entries[pick & 0x7F] & 0x7F].wearers;
-                        rateClass = gPantsTable[entries[pick & 0x7F] & 0x7F].rateClass;
+                        this->wearers =
+                            gPantsTable[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK].wearers;
+                        rateClass =
+                            gPantsTable[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK].rateClass;
                     }
 
                     /* the price of the entry under the cursor, with the discount */
@@ -1479,15 +1504,18 @@ u8 ShopMenu::gear_input()
                     cursor->y = row * 11 + GEAR_LIST_Y;
                     play_sound(SE_MENU_MOVE, -1);
 
-                    if ((gearList & 0x7F) != GEAR_PANTS)
+                    if ((gearList & GEAR_INDEX_MASK) != GEAR_PANTS)
                     {
                         this->wearers = WEARERS_BOTH;
-                        rateClass = gBadgeTable[entries[pick & 0x7F] & 0x7F].rateClass;
+                        rateClass =
+                            gBadgeTable[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK].rateClass;
                     }
                     else
                     {
-                        this->wearers = gPantsTable[entries[pick & 0x7F] & 0x7F].wearers;
-                        rateClass = gPantsTable[entries[pick & 0x7F] & 0x7F].rateClass;
+                        this->wearers =
+                            gPantsTable[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK].wearers;
+                        rateClass =
+                            gPantsTable[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK].rateClass;
                     }
 
                     rate = get_price(0, rateClass, this->wearers, 0);
@@ -1520,18 +1548,18 @@ u8 ShopMenu::gear_input()
 
             cursor->x = 36;
             cursor->y = row * 11 + GEAR_LIST_Y;
-            REG_BUF_BG2CNT = (maps[SHOP_MAP_GEAR_LIST] >> 11) << 8 | 2;
-            REG_BUF_BG1CNT = (maps[SHOP_MAP_LIST_STATS + statsBro] >> 11) << 8 | 2;
+            REG_BUF_BG2CNT = BGCNT_SCREENBASE(maps[SHOP_MAP_GEAR_LIST] >> 11) | BGCNT_PRIORITY(2);
+            REG_BUF_BG1CNT = BGCNT_SCREENBASE(maps[SHOP_MAP_LIST_STATS + statsBro] >> 11) | BGCNT_PRIORITY(2);
 
-            if ((gearList & 0x7F) != GEAR_PANTS)
+            if ((gearList & GEAR_INDEX_MASK) != GEAR_PANTS)
             {
                 this->wearers = WEARERS_BOTH;
-                rateClass = gBadgeTable[entries[pick & 0x7F]].rateClass;
+                rateClass = gBadgeTable[entries[pick & SHOP_INDEX_MASK]].rateClass;
             }
             else
             {
-                this->wearers = gPantsTable[entries[pick & 0x7F]].wearers;
-                rateClass = gPantsTable[entries[pick & 0x7F]].rateClass;
+                this->wearers = gPantsTable[entries[pick & SHOP_INDEX_MASK]].wearers;
+                rateClass = gPantsTable[entries[pick & SHOP_INDEX_MASK]].rateClass;
             }
 
             rate = get_price(0, rateClass, this->wearers, 0);
@@ -1570,7 +1598,8 @@ u8 ShopMenu::gear_input()
     if (!(pick & SHOP_CHOSEN) && (keySettings->pressed & (R_BUTTON | L_BUTTON)))
     {
         statsBro ^= 1;
-        REG_BUF_BG1CNT = (maps[SHOP_MAP_STATS + statsBro - (gearList >> 7) * 2] >> 11) << 8 | 2;
+        REG_BUF_BG1CNT =
+            BGCNT_SCREENBASE(maps[SHOP_MAP_STATS + statsBro - (gearList >> 7) * 2] >> 11) | BGCNT_PRIORITY(2);
         redraw = SHOP_TEXTS_DRAW;
         redrawStep = 1;
     }
@@ -1649,14 +1678,16 @@ u16 *ShopMenu::draw(u16 *oam)
         {
             if (shop & 1)
             {
-                if ((gearList & 0x7F) != GEAR_PANTS)
+                if ((gearList & GEAR_INDEX_MASK) != GEAR_PANTS)
                     tile = TILE_BADGE;
                 else
-                    tile = TILE_PANTS + gPantsTable[entries[pick & 0x7F] & 0x7F].wearers;
+                    tile = TILE_PANTS +
+                           gPantsTable[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK].wearers;
             }
             else
             {
-                tile = TILE_SHOP_ITEMS + gItemTable[entries[pick & 0x7F] & 0x7F].shopIcon;
+                tile = TILE_SHOP_ITEMS +
+                       gItemTable[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK].shopIcon;
             }
         }
 
@@ -1671,8 +1702,8 @@ u16 *ShopMenu::draw(u16 *oam)
         /* selling: the price paid, the rate, and the bros who wear the item */
         if (buying == 0)
         {
-            oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1, DIV(basePrices[pick & 0x7F], 4), oam,
-                                      168, 8, 3, -1, -1);
+            oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1,
+                                      DIV(basePrices[pick & SHOP_INDEX_MASK], 4), oam, 168, 8, 3, -1, -1);
             oam = draw_number_sprites(NUMBER_RIGHT | NUMBER_FONT_2, rate, oam, 191, 5, 3, 6, 6);
             oam = draw_sprite(oam, 200, 16, 0, OAM_SHAPE_WIDE, 0, TILE_PLUS, 2, 1, 0, 0);
             oam = draw_sprite(oam, 210, 12, 0, OAM_SHAPE_SQUARE, 0, TILE_PERCENT, 2, 1, 0, 0);
@@ -1692,16 +1723,19 @@ u16 *ShopMenu::draw(u16 *oam)
             /* buying gear: the price of the badge or pants; buying items: the price of the item */
             if (shop & 1)
             {
-                oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1,
-                                          gearList & 0x7F ? gBadgeTable[entries[pick & 0x7F] & 0x7F].price
-                                                          : gPantsTable[entries[pick & 0x7F] & 0x7F].price,
-                                          oam, 168, 8, 3, -1, -1);
+                oam = draw_number_sprites(
+                    NUMBER_CENTERED | NUMBER_FONT_1,
+                    gearList & GEAR_INDEX_MASK
+                        ? gBadgeTable[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK].price
+                        : gPantsTable[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK].price,
+                    oam, 168, 8, 3, -1, -1);
             }
             else
             {
-                oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1,
-                                          gItemTable[entries[pick & 0x7F] & 0x7F].price, oam, 168, 8, 3, -1,
-                                          -1);
+                oam = draw_number_sprites(
+                    NUMBER_CENTERED | NUMBER_FONT_1,
+                    gItemTable[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK].price, oam, 168, 8, 3,
+                    -1, -1);
             }
 
             oam = draw_number_sprites(NUMBER_RIGHT | NUMBER_FONT_2, rate, oam, 191, 5, 3, 6, 6);
@@ -1764,8 +1798,8 @@ u16 *ShopMenu::draw(u16 *oam)
         {
             if (gearList & GEAR_LIST_OPEN)
             {
-                oam = draw_sprite(oam, 8, 67, 0, OAM_SHAPE_TALL, 2, (gearList & 0x7F) * 8 + TILE_GEAR_LISTS,
-                                  2, 2, 0, 0);
+                oam = draw_sprite(oam, 8, 67, 0, OAM_SHAPE_TALL, 2,
+                                  (gearList & GEAR_INDEX_MASK) * 8 + TILE_GEAR_LISTS, 2, 2, 0, 0);
             }
             else
             {
@@ -1796,9 +1830,9 @@ u16 *ShopMenu::draw(u16 *oam)
         u8 wornBy;
 
         /* The entry in the first row of the screen (the list wraps around) */
-        idx = (pick & 0x7F) - this->row;
+        idx = (pick & SHOP_INDEX_MASK) - this->row;
         if (idx < 0)
-            idx = this->count + (pick & 0x7F) - this->row;
+            idx = this->count + (pick & SHOP_INDEX_MASK) - this->row;
 
         for (row = 0; this->count <= 5 ? row < this->count : row <= 5;)
         {
@@ -1879,19 +1913,19 @@ u16 *ShopMenu::draw(u16 *oam)
             u8 wornBy;
 
             /* The entry in the first row of the screen (the list wraps around) */
-            idx = (pick & 0x7F) - this->row;
+            idx = (pick & SHOP_INDEX_MASK) - this->row;
             if (idx < 0)
-                idx = this->count + (pick & 0x7F) - this->row;
+                idx = this->count + (pick & SHOP_INDEX_MASK) - this->row;
 
             for (listRow = 0; this->count <= 5 ? listRow < this->count : listRow <= 5; listRow++)
             {
-                u32 item = entries[idx] & 0x7F;
+                u32 item = entries[idx] & SHOP_ENTRY_ID_MASK;
                 u16 price;
                 u16 icon;
 
                 wornBy = 0;
 
-                if ((gearList & 0x7F) != GEAR_PANTS)
+                if ((gearList & GEAR_INDEX_MASK) != GEAR_PANTS)
                 {
                     if (item == gParty->bros[PARTY_MARIO].gear[WORN_BADGE] &&
                         item == gParty->bros[PARTY_LUIGI].gear[WORN_BADGE])
@@ -1962,13 +1996,13 @@ u16 *ShopMenu::draw(u16 *oam)
         s32 row;
 
         /* The entry in the first row of the screen (the list wraps around) */
-        idx = (pick & 0x7F) - this->row;
+        idx = (pick & SHOP_INDEX_MASK) - this->row;
         if (idx < 0)
-            idx = this->count + (pick & 0x7F) - this->row;
+            idx = this->count + (pick & SHOP_INDEX_MASK) - this->row;
 
         for (row = 0; this->count <= 5 ? row < this->count : row <= 5; row++)
         {
-            u8 item = entries[idx] & 0x7F;
+            u8 item = entries[idx] & SHOP_ENTRY_ID_MASK;
             s32 y;
 
             oam = draw_number_sprites(NUMBER_RIGHT | NUMBER_FONT_1, prices[idx], oam, 136, row * 11 + 20, 3,
@@ -2001,14 +2035,17 @@ u16 *ShopMenu::draw(u16 *oam)
                 carried[0] = gParty->pantsCount;
                 carried[1] = gParty->badgeCount;
 
-                if ((gearList & 0x7F) != GEAR_PANTS)
+                if ((gearList & GEAR_INDEX_MASK) != GEAR_PANTS)
                     oam = draw_sprite(oam, 192, 44, 0, OAM_SHAPE_SQUARE, 0, TILE_BADGE, 2, 2, 0, 0);
                 else
-                    oam = draw_sprite(oam, 192, 44, 0, OAM_SHAPE_SQUARE, 0,
-                                      TILE_PANTS + gPantsTable[entries[pick & 0x7F] & 0x7F].wearers, 2, 2, 0,
-                                      0);
+                    oam = draw_sprite(
+                        oam, 192, 44, 0, OAM_SHAPE_SQUARE, 0,
+                        TILE_PANTS +
+                            gPantsTable[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK].wearers,
+                        2, 2, 0, 0);
 
-                u8 *count = &carried[gearList & 0x7F][entries[pick & 0x7F] & 0x7F];
+                u8 *count = &carried[gearList & GEAR_INDEX_MASK]
+                                    [entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK];
                 if (*count == ITEM_NEVER_HAD)
                 {
                     oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1, 0, oam, 192, 48, 2, -1, -1);
@@ -2023,17 +2060,19 @@ u16 *ShopMenu::draw(u16 *oam)
         else
         {
             oam = draw_sprite(oam, 192, 44, 0, OAM_SHAPE_SQUARE, 0,
-                              TILE_SHOP_ITEMS + gItemTable[entries[pick & 0x7F] & 0x7F].shopIcon, 2, 2, 0, 0);
+                              TILE_SHOP_ITEMS +
+                                  gItemTable[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK].shopIcon,
+                              2, 2, 0, 0);
 
-            if (gParty->items[entries[pick & 0x7F] & 0x7F] == ITEM_NEVER_HAD)
+            if (gParty->items[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK] == ITEM_NEVER_HAD)
             {
                 oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1, 0, oam, 192, 48, 2, -1, -1);
             }
             else
             {
-                oam =
-                    draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1,
-                                        gParty->items[entries[pick & 0x7F] & 0x7F], oam, 192, 48, 2, -1, -1);
+                oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1,
+                                          gParty->items[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK],
+                                          oam, 192, 48, 2, -1, -1);
             }
         }
     }
@@ -2041,19 +2080,21 @@ u16 *ShopMenu::draw(u16 *oam)
     {
         u16 tailTile;
         u32 carriedCount;
-        u8 item = entries[pick & 0x7F] & 0x7F;
+        u8 item = entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK;
 
-        if ((pick & 0x7F) < itemCount)
+        if ((pick & SHOP_INDEX_MASK) < itemCount)
         {
             tailTile = TILE_ITEMS + gItemTable[item].icon;
             carriedCount = gParty->items[item];
         }
-        else if (itemCount <= (pick & 0x7F) && (pick & 0x7F) < itemCount + pantsCount && pantsCount != 0)
+        else if (itemCount <= (pick & SHOP_INDEX_MASK) && (pick & SHOP_INDEX_MASK) < itemCount + pantsCount &&
+                 pantsCount != 0)
         {
             tailTile = TILE_PANTS + gPantsTable[item].wearers;
             carriedCount = gParty->pantsCount[item];
         }
-        else if (itemCount + pantsCount <= (pick & 0x7F) && (pick & 0x7F) < this->count && badgeCount != 0)
+        else if (itemCount + pantsCount <= (pick & SHOP_INDEX_MASK) &&
+                 (pick & SHOP_INDEX_MASK) < this->count && badgeCount != 0)
         {
             tailTile = TILE_BADGE;
             carriedCount = gParty->badgeCount[item];
@@ -2107,7 +2148,7 @@ u16 *ShopMenu::draw(u16 *oam)
                                gParty->bros[statsBro].gear[WORN_BADGE] };
 
                 /* pants show the HP and defence, badges the BP and power */
-                if ((gearList & 0x7F) == GEAR_PANTS)
+                if ((gearList & GEAR_INDEX_MASK) == GEAR_PANTS)
                 {
                     oam = draw_sprite(oam, 8, 100, 0, OAM_SHAPE_WIDE, 2, TILE_HP, 2, 2, 0, 0);
                     oam = draw_sprite(oam, 112, 100, 0, OAM_SHAPE_WIDE, 2, TILE_DEF, 2, 2, 0, 0);
@@ -2115,10 +2156,10 @@ u16 *ShopMenu::draw(u16 *oam)
                                               oam, 40, 100, 3, -1, -1);
                     oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1, gParty->bros[statsBro].def,
                                               oam, 144, 100, 3, -1, -1);
-                    oam = draw_pants_stats(oam, statsBro, worn[gearList & 0x7F], entries[pick & 0x7F] & 0x7F,
-                                           1);
+                    oam = draw_pants_stats(oam, statsBro, worn[gearList & GEAR_INDEX_MASK],
+                                           entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK, 1);
                 }
-                else if ((gearList & 0x7F) == GEAR_BADGES)
+                else if ((gearList & GEAR_INDEX_MASK) == GEAR_BADGES)
                 {
                     oam = draw_sprite(oam, 8, 100, 0, OAM_SHAPE_WIDE, 2, TILE_BP, 2, 2, 0, 0);
                     oam = draw_sprite(oam, 112, 100, 0, OAM_SHAPE_WIDE, 2, TILE_POW, 2, 2, 0, 0);
@@ -2126,8 +2167,8 @@ u16 *ShopMenu::draw(u16 *oam)
                                               oam, 40, 100, 3, -1, -1);
                     oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1, gParty->bros[statsBro].pow,
                                               oam, 144, 100, 3, -1, -1);
-                    oam = draw_badge_stats(oam, statsBro, worn[gearList & 0x7F], entries[pick & 0x7F] & 0x7F,
-                                           1);
+                    oam = draw_badge_stats(oam, statsBro, worn[gearList & GEAR_INDEX_MASK],
+                                           entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK, 1);
                 }
             }
 
@@ -2160,43 +2201,50 @@ void ShopMenu::texts_step()
 
             if (buying == 0)
             {
-                if ((pick & 0x7F) < itemCount)
+                if ((pick & SHOP_INDEX_MASK) < itemCount)
                 {
-                    draw_text(description, 27, 0, 6, gItemTable[entries[pick & 0x7F]].names[gSys.lang][1],
-                              TEXT_NORMAL);
+                    draw_text(description, 27, 0, 6,
+                              gItemTable[entries[pick & SHOP_INDEX_MASK]].names[gSys.lang][1], TEXT_NORMAL);
                 }
-                else if (itemCount <= (pick & 0x7F) && (pick & 0x7F) < itemCount + pantsCount &&
-                         pantsCount != 0)
+                else if (itemCount <= (pick & SHOP_INDEX_MASK) &&
+                         (pick & SHOP_INDEX_MASK) < itemCount + pantsCount && pantsCount != 0)
                 {
-                    draw_text(description, 27, 0, 6, gPantsTable[entries[pick & 0x7F]].names[gSys.lang][1],
-                              TEXT_NORMAL);
+                    draw_text(description, 27, 0, 6,
+                              gPantsTable[entries[pick & SHOP_INDEX_MASK]].names[gSys.lang][1], TEXT_NORMAL);
                 }
-                else if (itemCount + pantsCount <= (pick & 0x7F) && (pick & 0x7F) < count && badgeCount != 0)
+                else if (itemCount + pantsCount <= (pick & SHOP_INDEX_MASK) &&
+                         (pick & SHOP_INDEX_MASK) < count && badgeCount != 0)
                 {
-                    draw_text(description, 27, 0, 6, gBadgeTable[entries[pick & 0x7F]].names[gSys.lang][1],
-                              TEXT_NORMAL);
+                    draw_text(description, 27, 0, 6,
+                              gBadgeTable[entries[pick & SHOP_INDEX_MASK]].names[gSys.lang][1], TEXT_NORMAL);
                 }
             }
             else if (shop & 1)
             {
                 if (gearList & GEAR_LIST_OPEN)
                 {
-                    if ((gearList & 0x7F) != GEAR_PANTS)
+                    if ((gearList & GEAR_INDEX_MASK) != GEAR_PANTS)
                     {
                         draw_text(description, 27, 0, 6,
-                                  gBadgeTable[entries[pick & 0x7F] & 0x7F].names[gSys.lang][1], TEXT_NORMAL);
+                                  gBadgeTable[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK]
+                                      .names[gSys.lang][1],
+                                  TEXT_NORMAL);
                     }
                     else
                     {
                         draw_text(description, 27, 0, 6,
-                                  gPantsTable[entries[pick & 0x7F] & 0x7F].names[gSys.lang][1], TEXT_NORMAL);
+                                  gPantsTable[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK]
+                                      .names[gSys.lang][1],
+                                  TEXT_NORMAL);
                     }
                 }
             }
             else
             {
-                draw_text(description, 27, 0, 6, gItemTable[entries[pick & 0x7F] & 0x7F].names[gSys.lang][1],
-                          TEXT_NORMAL);
+                draw_text(
+                    description, 27, 0, 6,
+                    gItemTable[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK].names[gSys.lang][1],
+                    TEXT_NORMAL);
             }
 
             dma_copy_or_queue(description, description - script->text->state->bufferOffset,
@@ -2214,13 +2262,13 @@ void ShopMenu::texts_step()
                 s32 i;
 
                 /* the list starts at the cursor's row and wraps around */
-                pos = (pick & 0x7F) - this->row;
+                pos = (pick & SHOP_INDEX_MASK) - this->row;
                 if (pos < 0)
-                    pos = count + (pick & 0x7F) - this->row;
+                    pos = count + (pick & SHOP_INDEX_MASK) - this->row;
 
                 for (i = 0; i < (count < SHOP_ROWS ? count : SHOP_ROWS); i++)
                 {
-                    u32 id = entries[pos] & 0x7F;
+                    u32 id = entries[pos] & SHOP_ENTRY_ID_MASK;
                     u8 pal = TEXT_NORMAL;
 
                     if (pos < itemCount)
@@ -2247,23 +2295,23 @@ void ShopMenu::texts_step()
                     s32 pos;
                     s32 i;
 
-                    pos = (pick & 0x7F) - this->row;
+                    pos = (pick & SHOP_INDEX_MASK) - this->row;
                     if (pos < 0)
-                        pos = count + (pick & 0x7F) - this->row;
+                        pos = count + (pick & SHOP_INDEX_MASK) - this->row;
 
                     for (i = 0; i < (count < SHOP_ROWS ? count : SHOP_ROWS); i++)
                     {
-                        u32 id = entries[pos] & 0x7F;
+                        u32 id = entries[pos] & SHOP_ENTRY_ID_MASK;
                         u8 pal = TEXT_GOODS;
                         u16 value;
 
-                        if ((gearList & 0x7F) != GEAR_PANTS)
+                        if ((gearList & GEAR_INDEX_MASK) != GEAR_PANTS)
                         {
                             value = prices[pos];
 
                             /* grey when another entry is chosen, the coins are short, or the bag is full */
-                            if (((pick & SHOP_CHOSEN) && pos != (pick & 0x7F)) || value > gParty->coins ||
-                                gParty->badgeCount[id] == MAX_GEAR)
+                            if (((pick & SHOP_CHOSEN) && pos != (pick & SHOP_INDEX_MASK)) ||
+                                value > gParty->coins || gParty->badgeCount[id] == MAX_GEAR)
                             {
                                 pal = TEXT_GOODS_GREYED;
                             }
@@ -2273,8 +2321,8 @@ void ShopMenu::texts_step()
                         else
                         {
                             value = prices[pos];
-                            if (((pick & SHOP_CHOSEN) && pos != (pick & 0x7F)) || value > gParty->coins ||
-                                gParty->pantsCount[id] == MAX_GEAR)
+                            if (((pick & SHOP_CHOSEN) && pos != (pick & SHOP_INDEX_MASK)) ||
+                                value > gParty->coins || gParty->pantsCount[id] == MAX_GEAR)
                             {
                                 pal = TEXT_GOODS_GREYED;
                             }
@@ -2293,7 +2341,7 @@ void ShopMenu::texts_step()
                 }
 
                 /* the badge the bro wears is named under the list */
-                if ((gearList & 0x7F) != GEAR_PANTS)
+                if ((gearList & GEAR_INDEX_MASK) != GEAR_PANTS)
                 {
                     if (gParty->bros[statsBro].gear[WORN_BADGE] != GEAR_NONE)
                     {
@@ -2315,18 +2363,18 @@ void ShopMenu::texts_step()
                 s32 i;
 
                 /* the list of items, from the cursor's row onwards */
-                pos = (pick & 0x7F) - this->row;
+                pos = (pick & SHOP_INDEX_MASK) - this->row;
                 if (pos < 0)
-                    pos = count + (pick & 0x7F) - this->row;
+                    pos = count + (pick & SHOP_INDEX_MASK) - this->row;
 
                 for (i = 0; i < (count < SHOP_ROWS ? count : SHOP_ROWS); i++)
                 {
-                    u32 id = entries[pos] & 0x7F;
+                    u32 id = entries[pos] & SHOP_ENTRY_ID_MASK;
                     u8 pal = TEXT_GOODS;
                     u16 value = prices[pos];
 
                     /* grey when it cannot be bought now */
-                    if (((pick & SHOP_CHOSEN) && pos != (pick & 0x7F)) || value > gParty->coins ||
+                    if (((pick & SHOP_CHOSEN) && pos != (pick & SHOP_INDEX_MASK)) || value > gParty->coins ||
                         gParty->items[id] == MAX_ITEMS)
                     {
                         pal = TEXT_GOODS_GREYED;
@@ -2377,7 +2425,7 @@ void ShopMenu::texts_step()
                                   TEXT_ON_BOX);
 
                         /* badges: the names of the bros who can take it */
-                        if ((gearList & 0x7F) != GEAR_PANTS)
+                        if ((gearList & GEAR_INDEX_MASK) != GEAR_PANTS)
                         {
                             if (!room->together && !room->switching)
                             {
@@ -2403,14 +2451,16 @@ void ShopMenu::texts_step()
                         else
                         {
                             /* pants: the bros who can wear them, with their names */
-                            if ((gPantsTable[entries[pick & 0x7F] & 0x7F].wearers & WEARER_MARIO) &&
+                            if ((gPantsTable[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK].wearers &
+                                 WEARER_MARIO) &&
                                 (room->together || room->switching || !room->leader))
                             {
                                 draw_text(question, 26, n++ * 62 + 3, 18, texts[shop]->texts[SHOP_TEXT_MARIO],
                                           TEXT_ON_BOX);
                             }
 
-                            if ((gPantsTable[entries[pick & 0x7F] & 0x7F].wearers & WEARER_LUIGI) &&
+                            if ((gPantsTable[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK].wearers &
+                                 WEARER_LUIGI) &&
                                 (room->together || room->switching || room->leader))
                             {
                                 draw_text(question, 26, n++ * 62 + 3, 18, texts[shop]->texts[SHOP_TEXT_LUIGI],
@@ -2443,16 +2493,18 @@ void ShopMenu::texts_step()
                         {
                             icon = GEAR_STAT_NONE;
 
-                            if ((gearList & 0x7F) == GEAR_PANTS)
+                            if ((gearList & GEAR_INDEX_MASK) == GEAR_PANTS)
                             {
-                                const GearRow *row = &gPantsTable[entries[pick & 0x7F] & 0x7F];
+                                const GearRow *row =
+                                    &gPantsTable[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK];
 
                                 if ((row->wearers >> statsBro) & 1)
                                     icon = row->stat2;
                             }
-                            else if ((gearList & 0x7F) == GEAR_BADGES)
+                            else if ((gearList & GEAR_INDEX_MASK) == GEAR_BADGES)
                             {
-                                icon = gBadgeTable[entries[pick & 0x7F] & 0x7F].stat2;
+                                icon =
+                                    gBadgeTable[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK].stat2;
                             }
 
                             /* a stat text is drawn, unless it is the same as the worn gear's */
@@ -2462,7 +2514,7 @@ void ShopMenu::texts_step()
                                 const GearEffectText *tile = &tiles[icon];
                                 u16 x = tile->icon ? 128 : 107;
 
-                                if (icon != icons[gearList & 0x7F])
+                                if (icon != icons[gearList & GEAR_INDEX_MASK])
                                 {
                                     draw_text(question, 26, x, 18, tile->names[gSys.lang][0], TEXT_ON_BOX);
                                 }
@@ -2470,10 +2522,11 @@ void ShopMenu::texts_step()
                         }
 
                         /* the stat of the gear that is worn, on the other side */
-                        if (ids[gearList & 0x7F] != GEAR_NONE && icons[gearList & 0x7F] < GEAR_STAT_MAX_HP)
+                        if (ids[gearList & GEAR_INDEX_MASK] != GEAR_NONE &&
+                            icons[gearList & GEAR_INDEX_MASK] < GEAR_STAT_MAX_HP)
                         {
                             const GearEffectText *tiles = gGearEffectTexts;
-                            const GearEffectText *tile = &tiles[icons[gearList & 0x7F]];
+                            const GearEffectText *tile = &tiles[icons[gearList & GEAR_INDEX_MASK]];
                             u16 x = tile->icon ? 24 : 3;
 
                             draw_text(question, 26, x, 18, tile->names[gSys.lang][0], TEXT_ON_BOX);
@@ -2661,20 +2714,22 @@ u16 ShopMenu::get_price(u16 price, u8 rateClass, u8 wearers, u8 selling)
 /* The discount for the entry under the cursor of the sell list */
 void ShopMenu::sell_rate_update()
 {
-    if ((pick & 0x7F) < itemCount)
+    if ((pick & SHOP_INDEX_MASK) < itemCount)
     {
         wearers = WEARERS_BOTH;
-        rateClass = gItemTable[entries[pick & 0x7F]].rateClass;
+        rateClass = gItemTable[entries[pick & SHOP_INDEX_MASK]].rateClass;
     }
-    else if (itemCount <= (pick & 0x7F) && (pick & 0x7F) < itemCount + pantsCount && pantsCount != 0)
+    else if (itemCount <= (pick & SHOP_INDEX_MASK) && (pick & SHOP_INDEX_MASK) < itemCount + pantsCount &&
+             pantsCount != 0)
     {
-        wearers = gPantsTable[entries[pick & 0x7F]].wearers;
-        rateClass = gPantsTable[entries[pick & 0x7F]].rateClass;
+        wearers = gPantsTable[entries[pick & SHOP_INDEX_MASK]].wearers;
+        rateClass = gPantsTable[entries[pick & SHOP_INDEX_MASK]].rateClass;
     }
-    else if (itemCount + pantsCount <= (pick & 0x7F) && (pick & 0x7F) < count && badgeCount != 0)
+    else if (itemCount + pantsCount <= (pick & SHOP_INDEX_MASK) && (pick & SHOP_INDEX_MASK) < count &&
+             badgeCount != 0)
     {
         wearers = WEARERS_BOTH;
-        rateClass = gBadgeTable[entries[pick & 0x7F]].rateClass;
+        rateClass = gBadgeTable[entries[pick & SHOP_INDEX_MASK]].rateClass;
     }
 
     rate = get_price(0, rateClass, wearers, 1);

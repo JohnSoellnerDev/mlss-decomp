@@ -337,6 +337,11 @@ struct FieldObjAi
     Swing swing; /* 0x1EC */
 };
 
+/* The flags of a dash (FieldObjAi). enemy_start_dash clears them; with both set, cond_obj_not_stuck and a
+ * Spiny count the dash as stuck, though no code sets them while it runs. */
+#define DASH_BLOCKED_X(ai) ((ai)->bit2)
+#define DASH_BLOCKED_Y(ai) ((ai)->bit3)
+
 /* State of a sprite, kept while the sprite is gone. */
 struct SpriteSave
 {
@@ -1024,7 +1029,7 @@ public:
 
     s16 hitsLeft;          /* 0x340 */
     s16 hitTimer;          /* frames left for the next hit, -1: not hit yet */
-    s16 blockId;           /* 0x344: its story flag is 0x1360 + blockId; -1: none */
+    s16 blockId;           /* 0x344: its flag is FLAG_BLOCK_HIT_BASE + blockId; -1: none */
     BlockDef *mapDef;      /* 0x348: its entry in the block table */
     Sprite *pendingSprite; /* built in the background, shown once it is loaded */
 

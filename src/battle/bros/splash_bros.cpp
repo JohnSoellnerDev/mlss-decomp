@@ -211,7 +211,7 @@ static void splash_bros_land_on_luigi(Actor *self)
         {
             hero_show_button(mario, A_BUTTON, 24, 0, BUTTON_TAP);
 
-            if (gSys.keys[1].pressed & A_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
             {
                 battle_word_show(WORD_OK, mario, 46, 0);
                 hero_hide_button(mario);
@@ -242,7 +242,8 @@ static void splash_bros_land_on_luigi(Actor *self)
         }
         else if (mario->progress <= pressEnd)
         {
-            if ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= A_BUTTON;
 
@@ -376,7 +377,7 @@ static void splash_bros_low_drop(Actor *self)
         {
             hero_show_button(mario, A_BUTTON, 24, 0, BUTTON_TAP);
 
-            if (gSys.keys[1].pressed & A_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
             {
                 battle_word_show(WORD_GOOD, mario, -42, 0);
                 hero_hide_button(mario);
@@ -408,7 +409,8 @@ static void splash_bros_low_drop(Actor *self)
         }
         else if (mario->progress <= pressEnd)
         {
-            if ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= A_BUTTON;
 
@@ -596,7 +598,7 @@ static void splash_bros_over_target(Actor *self)
                 hero_show_button(mario, BUTTON_IF_LEARNT, 0, -36, BUTTON_TAP);
 
             /* a press of A, if the advanced form is known or hinted, takes the advanced form on */
-            if (gWorld->advance != ADVANCE_NONE && (gSys.keys[1].pressed & A_BUTTON))
+            if (gWorld->advance != ADVANCE_NONE && (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON))
             {
                 battle_word_show(WORD_ADVANCE, mario, 22, 0);
                 hero_hide_button(luigi);
@@ -612,7 +614,7 @@ static void splash_bros_over_target(Actor *self)
                 mario->timing &= 0xFFF;
                 mario->timing |= TIMING_ADVANCED << 12;
             }
-            else if (gSys.keys[1].pressed & B_BUTTON)
+            else if (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON)
             {
                 battle_word_show(WORD_GOOD, luigi, 22, 0);
                 hero_hide_button(luigi);
@@ -644,7 +646,8 @@ static void splash_bros_over_target(Actor *self)
                 hero_hide_button(luigi);
                 hero_hide_button(mario);
             }
-            else if (mario->progress <= pressEnd && (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            else if (mario->progress <= pressEnd &&
+                     (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= B_BUTTON;
 
@@ -761,7 +764,7 @@ static void splash_bros_solo_dive(Actor *self)
         {
             hero_show_button(mario, A_BUTTON, -20, 20, BUTTON_TAP);
 
-            if (gSys.keys[1].pressed & A_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
             {
                 battle_word_show(WORD_GOOD, mario, -42, 20);
                 hero_hide_button(mario);
@@ -793,7 +796,8 @@ static void splash_bros_solo_dive(Actor *self)
         }
         else if (mario->progress <= pressEnd)
         {
-            if ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= A_BUTTON;
 
@@ -1014,7 +1018,7 @@ static void splash_bros_pair_dive(Actor *self)
         {
             hero_show_button(mario, A_BUTTON, -20, 20, BUTTON_TAP);
 
-            if (gSys.keys[1].pressed & A_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
             {
                 battle_word_show(WORD_GREAT, mario, -42, 20);
                 hero_hide_button(mario);
@@ -1046,7 +1050,8 @@ static void splash_bros_pair_dive(Actor *self)
         }
         else if (mario->progress <= pressEnd)
         {
-            if ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= A_BUTTON;
 
@@ -1288,7 +1293,7 @@ static void splash_adv_land_on_luigi(Actor *self)
         {
             hero_show_button(luigi, B_BUTTON, 24, 0, BUTTON_TAP);
 
-            if (gSys.keys[1].pressed & B_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON)
             {
                 battle_word_show(WORD_GOOD, luigi, 46, 0);
                 hero_hide_button(luigi);
@@ -1320,7 +1325,8 @@ static void splash_adv_land_on_luigi(Actor *self)
         }
         else if (mario->progress <= pressEnd)
         {
-            if ((gSys.keys[1].pressed & B_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= B_BUTTON;
 
@@ -1563,7 +1569,7 @@ static void splash_adv_dive(Actor *self)
         {
             hero_show_button(mario, A_BUTTON, 24, 0, BUTTON_TAP);
 
-            if (gSys.keys[1].pressed & A_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
             {
                 battle_word_show(WORD_GREAT, mario, 46, 0);
                 hero_hide_button(mario);
@@ -1595,7 +1601,8 @@ static void splash_adv_dive(Actor *self)
         }
         else if (mario->progress <= pressEnd)
         {
-            if ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= A_BUTTON;
 

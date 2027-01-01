@@ -229,7 +229,7 @@ void mb_battle_load(void)
         BLDCNT_TGT2_BG0 | BLDCNT_TGT2_BG1 | BLDCNT_TGT2_BG2 | BLDCNT_TGT2_BG3 | BLDCNT_EFFECT_BLEND;
 
     gMb.bldalpha = 0xB0B;
-    REG_BLDALPHA = 0xB0B;
+    REG_BLDALPHA = BLDALPHA_BLEND(11, 11);
     REG_BLDY = gMb.bldy = 11;
     gMbLink.sendCount = -1;
     REG_SIO_MULTI->send = LINK_WORD_IDLE;

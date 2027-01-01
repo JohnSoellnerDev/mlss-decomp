@@ -207,7 +207,8 @@ SpinMesh *spin_mesh_build(SpinMesh *list, SpinMesh *parent, MeshTri *tris, s32 c
 
     /* room for the corners, the faces and the mesh itself */
     mesh = heap_alloc_block(
-        1, vertCount * sizeof(MeshVertex) + (size = count * sizeof(MeshFace) + sizeof(SpinMesh)), "OBJ3");
+        HEAP_EWRAM, vertCount * sizeof(MeshVertex) + (size = count * sizeof(MeshFace) + sizeof(SpinMesh)),
+        "OBJ3");
     mesh->faceCount = count;
     mesh->vertexCount = vertCount;
     mesh->parent = parent;
@@ -479,7 +480,7 @@ LightCtx *light_ctx_get_or_alloc(void)
 {
     if (gLightShadeCtx == NULL)
     {
-        gLightShadeCtx = heap_alloc_block(1, sizeof(LightCtx), "Ob3L");
+        gLightShadeCtx = heap_alloc_block(HEAP_EWRAM, sizeof(LightCtx), "Ob3L");
         gMemFill(0, gLightShadeCtx, sizeof(LightCtx));
         gLightShadeCtx->min = -16;
         gLightShadeCtx->max = 16;

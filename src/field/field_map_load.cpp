@@ -871,9 +871,9 @@ MapPicture::MapPicture(u8 prio, const char *tag, u16 areaIndex, u16 palette) : T
     startY = 0;
     this->palette = palette;
 
-    bgBuf = new (1, "MMMW", 0) u16[MAP_BG_SIZE / sizeof(u16)];
-    tileBuf = new (1, "MMCP", 0) u8[3 * MAP_TILE_PART_SIZE];
-    paletteBuf = new (1, "MMPL", 0) u8[BG_PLTT_SIZE];
+    bgBuf = new (HEAP_EWRAM, "MMMW", false) u16[MAP_BG_SIZE / sizeof(u16)];
+    tileBuf = new (HEAP_EWRAM, "MMCP", false) u8[3 * MAP_TILE_PART_SIZE];
+    paletteBuf = new (HEAP_EWRAM, "MMPL", false) u8[BG_PLTT_SIZE];
     CpuFastFill(0, bgBuf, MAP_BG_SIZE);
     CpuFastFill(0, tileBuf, 3 * MAP_TILE_PART_SIZE);
     CpuFastFill(0, paletteBuf, BG_PLTT_SIZE);
@@ -1300,8 +1300,8 @@ MapPicture::~MapPicture()
 /* Loads what is needed to draw the picture, draws it and frees that again. */
 void MapPicture::draw()
 {
-    tilemap = new (1, "MMPD", 0) u16[MAP_TILEMAP_SIZE / sizeof(u16)];
-    metatiles = new (1, "MMCL", 0) u16[MAP_METATILES_SIZE / sizeof(u16[4])][4];
+    tilemap = new (HEAP_EWRAM, "MMPD", false) u16[MAP_TILEMAP_SIZE / sizeof(u16)];
+    metatiles = new (HEAP_EWRAM, "MMCL", false) u16[MAP_METATILES_SIZE / sizeof(u16[4])][4];
     CpuFastFill(0, tilemap, MAP_TILEMAP_SIZE);
     CpuFastFill(0, metatiles, MAP_METATILES_SIZE);
 

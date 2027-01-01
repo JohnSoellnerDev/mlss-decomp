@@ -39,10 +39,10 @@ BattleBackground::BattleBackground(u8 prio, const char *tag, u16 selector, s16 x
     : Task(prio, tag)
 {
     this->fader = fader;
-    bgBuf = new (1, "BBMW", 0) u16[BATTLE_BG_MAP_SIZE / sizeof(u16)];
-    tilemap = new (1, "BBMD", 0) u16[BATTLE_BG_TILEMAP_SIZE / sizeof(u16)];
-    metatiles = new (1, "BBCL", 0) u16[BATTLE_BG_METATILES_SIZE / sizeof(u16[4])][4];
-    tileBuf = new (1, "BBCM", 0) u8[BATTLE_BG_TILE_PART_SIZE];
+    bgBuf = new (HEAP_EWRAM, "BBMW", false) u16[BATTLE_BG_MAP_SIZE / sizeof(u16)];
+    tilemap = new (HEAP_EWRAM, "BBMD", false) u16[BATTLE_BG_TILEMAP_SIZE / sizeof(u16)];
+    metatiles = new (HEAP_EWRAM, "BBCL", false) u16[BATTLE_BG_METATILES_SIZE / sizeof(u16[4])][4];
+    tileBuf = new (HEAP_EWRAM, "BBCM", false) u8[BATTLE_BG_TILE_PART_SIZE];
 
     CpuFastFill(0, bgBuf, BATTLE_BG_MAP_SIZE);
     CpuFastFill(0, tilemap, BATTLE_BG_TILEMAP_SIZE);

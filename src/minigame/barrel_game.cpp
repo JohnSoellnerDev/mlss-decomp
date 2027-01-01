@@ -271,14 +271,14 @@ BarrelBoard::BarrelBoard(MiniObjList *list)
 {
     s32 i;
 
-    bink = new (0, "K_DK", 0) MiniObj(BARREL_OBJ_BINK);
+    bink = new (HEAP_IWRAM, "K_DK", false) MiniObj(BARREL_OBJ_BINK);
     list->append(bink);
     bink->create_sprite(4, SPRITE_BARREL_GAME, 0, BARREL_ANIM_BINK, 2);
     bink->set_pos(13 * ONE_CELL, 0, 76 * ONE_PIXEL);
     bink->depth = 256;
 
     /* a second Bink, the cheering one, has a sprite of its own */
-    cheeringBink = new (0, "K_SC", 0) MiniObj(BARREL_OBJ_CHEERING_BINK);
+    cheeringBink = new (HEAP_IWRAM, "K_SC", false) MiniObj(BARREL_OBJ_CHEERING_BINK);
     list->append(cheeringBink);
     cheeringBink->create_sprite(4, SPRITE_BARREL_GAME, 0, BARREL_ANIM_BINK_CHEER, 3);
     cheeringBink->set_pos(250 * ONE_PIXEL, 0, 9 * ONE_CELL);
@@ -637,7 +637,7 @@ void BarrelBoard::step(MiniObjList *list)
             if (values[row][col] != 0)
             {
                 /* a new barrel flies from Bink's hands to its cell */
-                MiniObj *child = new (0, "K_S0", 0) MiniObj(0);
+                MiniObj *child = new (HEAP_IWRAM, "K_S0", false) MiniObj(0);
 
                 list->append(child);
                 child->create_sprite(4, SPRITE_BARREL_GAME, 0, 0, 2);
@@ -1321,7 +1321,7 @@ void BarrelMario::step(BarrelBoard *board)
     if (is_done() && !(board->flags & BARREL_BOARD_LOCKED))
     {
         /* A held: Mario pushes the column instead of walking */
-        if ((gSys.keys[0].held & A_BUTTON) && !(flags & BARREL_BRO_NO_SLIDE))
+        if ((gSys.keys[KEY_SLOT_PAD].held & A_BUTTON) && !(flags & BARREL_BRO_NO_SLIDE))
         {
             frame = MINI_BRO_DOWN;
 
@@ -1329,13 +1329,13 @@ void BarrelMario::step(BarrelBoard *board)
             if (!board->is_moving())
             {
                 /* UP slides the column up, with an arrow */
-                if (gSys.keys[0].pressed & DPAD_UP)
+                if (gSys.keys[KEY_SLOT_PAD].pressed & DPAD_UP)
                 {
                     board->slide_up(line);
                     copy_gate(30, 4, line * 2 + 8, 4);
                     start_script(gBarrelMarioPushUpScript);
                 }
-                else if (gSys.keys[0].pressed & DPAD_DOWN)
+                else if (gSys.keys[KEY_SLOT_PAD].pressed & DPAD_DOWN)
                 {
                     /* DOWN slides the column down */
                     board->slide_down(line);
@@ -1347,7 +1347,7 @@ void BarrelMario::step(BarrelBoard *board)
         else if (!(flags & BARREL_BRO_NO_MOVE))
         {
             /* LEFT walks to the column on the left */
-            if (gSys.keys[0].held & DPAD_LEFT)
+            if (gSys.keys[KEY_SLOT_PAD].held & DPAD_LEFT)
             {
                 if (line > 0)
                 {
@@ -1359,7 +1359,7 @@ void BarrelMario::step(BarrelBoard *board)
                     moves++;
                 }
             }
-            else if (gSys.keys[0].held & DPAD_RIGHT)
+            else if (gSys.keys[KEY_SLOT_PAD].held & DPAD_RIGHT)
             {
                 if (line < BARREL_BOARD_SIZE - 1)
                 {
@@ -1426,20 +1426,20 @@ void BarrelLuigi::step(BarrelBoard *board)
     if (is_done() && !(board->flags & BARREL_BOARD_LOCKED))
     {
         /* A held: Luigi pushes the row instead of walking */
-        if ((gSys.keys[0].held & A_BUTTON) && !(flags & BARREL_BRO_NO_SLIDE))
+        if ((gSys.keys[KEY_SLOT_PAD].held & A_BUTTON) && !(flags & BARREL_BRO_NO_SLIDE))
         {
             frame = MINI_BRO_RIGHT;
 
             if (!board->is_moving())
             {
                 /* LEFT slides his row to the left */
-                if (gSys.keys[0].pressed & DPAD_LEFT)
+                if (gSys.keys[KEY_SLOT_PAD].pressed & DPAD_LEFT)
                 {
                     board->slide_left(line);
                     copy_gate(4, 20, 6, line * 2 + 6);
                     start_script(gBarrelLuigiPushLeftScript);
                 }
-                else if (gSys.keys[0].pressed & DPAD_RIGHT)
+                else if (gSys.keys[KEY_SLOT_PAD].pressed & DPAD_RIGHT)
                 {
                     board->slide_right(line);
                     copy_gate(6, 20, 6, line * 2 + 6);
@@ -1450,7 +1450,7 @@ void BarrelLuigi::step(BarrelBoard *board)
         else if (!(flags & BARREL_BRO_NO_MOVE))
         {
             /* UP walks to the row above */
-            if (gSys.keys[0].held & DPAD_UP)
+            if (gSys.keys[KEY_SLOT_PAD].held & DPAD_UP)
             {
                 if (line > 0)
                 {
@@ -1462,7 +1462,7 @@ void BarrelLuigi::step(BarrelBoard *board)
                     moves++;
                 }
             }
-            else if (gSys.keys[0].held & DPAD_DOWN)
+            else if (gSys.keys[KEY_SLOT_PAD].held & DPAD_DOWN)
             {
                 if (line < BARREL_BOARD_SIZE - 1)
                 {
@@ -1524,14 +1524,14 @@ BarrelMarks::BarrelMarks(MiniObjList *list) : MiniObj(BARREL_OBJ_MARKS)
 {
     Sprite *sprite;
 
-    row = new (0, "K_CH", 0) MiniObj(BARREL_OBJ_ROW_MARK);
+    row = new (HEAP_IWRAM, "K_CH", false) MiniObj(BARREL_OBJ_ROW_MARK);
     list->append(row);
     row->create_sprite(4, SPRITE_BARREL_GAME, 0, BARREL_ANIM_ROW_MARK, 2);
     row->pos.x = 110 * ONE_PIXEL;
     sprite = row->sprite;
     sprite->hold = 1;
 
-    column = new (0, "K_CV", 0) MiniObj(BARREL_OBJ_COLUMN_MARK);
+    column = new (HEAP_IWRAM, "K_CV", false) MiniObj(BARREL_OBJ_COLUMN_MARK);
     list->append(column);
     column->create_sprite(4, SPRITE_BARREL_GAME, 0, BARREL_ANIM_COLUMN_MARK, 2);
     column->pos.z = 92 * ONE_PIXEL;
@@ -1547,7 +1547,7 @@ void BarrelMarks::step(BarrelBoard *board, u32 x, u32 y)
 {
     keep_frame();
 
-    if ((gSys.keys[0].held & A_BUTTON) && !(board->flags & BARREL_BOARD_LOCKED))
+    if ((gSys.keys[KEY_SLOT_PAD].held & A_BUTTON) && !(board->flags & BARREL_BOARD_LOCKED))
         anim = MARKS_PRESSED;
     else
         anim = MARKS_IDLE;
@@ -1604,7 +1604,7 @@ BarrelGame::BarrelGame(u8 prio, const char *tag) : Task(prio, tag)
     /* all gates of the minigame start open */
     script_gates_open_all();
     timer.set(MINIGAME_FADE_FRAMES);
-    new (0, "K_FA", 0) FadeTask(8, "K_FA", FADE_FROM_BLACK, MINIGAME_FADE_FRAMES);
+    new (HEAP_IWRAM, "K_FA", false) FadeTask(8, "K_FA", FADE_FROM_BLACK, MINIGAME_FADE_FRAMES);
     flags = 0;
 
     /* the first visit: the brothers greet and offer the tutorial */
@@ -1639,8 +1639,8 @@ BarrelGame::BarrelGame(u8 prio, const char *tag) : Task(prio, tag)
     sprite_load_tile_map(4, SPRITE_BARREL_GAME, -1, 1);
     obj_palettes_load(4, SPRITE_BARREL_GAME, 0, 0, 0, &found, -1);
 
-    objs = new (0, "K_LS", 0) MiniObjList();
-    window = new (0, "K_MS", 0) DialogWindow(1, 2, 23, 14);
+    objs = new (HEAP_IWRAM, "K_LS", false) MiniObjList();
+    window = new (HEAP_IWRAM, "K_MS", false) DialogWindow(1, 2, 23, 14);
     window->set_sound(SE_BINK_TALK);
 
     /* backgrounds: tiles at VRAM + 0 (BG2, BG3) and + 0x4000 (BG0), maps at + 0x7000 (BG2),
@@ -1668,20 +1668,20 @@ BarrelGame::BarrelGame(u8 prio, const char *tag) : Task(prio, tag)
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON |
                       DISPCNT_OBJ_ON;
 
-    BarrelDrawTask *drawTask = new (0, "K_DR", 0) BarrelDrawTask(8, "K_DR");
+    BarrelDrawTask *drawTask = new (HEAP_IWRAM, "K_DR", false) BarrelDrawTask(8, "K_DR");
     this->drawTask = drawTask;
     this->drawTask->parent = this;
     state = BARREL_GAME_START;
     step = BARREL_MENU_ASK;
 
     /* the brothers, the bars and the clock join the objects */
-    objs->append(mario = new (0, "K_MA", 0) BarrelMario());
-    objs->append(luigi = new (0, "K_LU", 0) BarrelLuigi());
-    objs->append(marks = new (0, "K_CR", 0) BarrelMarks(objs));
-    objs->append(clock = new (0, "K_OT", 0) BarrelClock());
+    objs->append(mario = new (HEAP_IWRAM, "K_MA", false) BarrelMario());
+    objs->append(luigi = new (HEAP_IWRAM, "K_LU", false) BarrelLuigi());
+    objs->append(marks = new (HEAP_IWRAM, "K_CR", false) BarrelMarks(objs));
+    objs->append(clock = new (HEAP_IWRAM, "K_OT", false) BarrelClock());
 
-    view = new (0, "K_SC", 0) Scroller(13);
-    board = new (0, "K_PL", 0) BarrelBoard(objs);
+    view = new (HEAP_IWRAM, "K_SC", false) Scroller(13);
+    board = new (HEAP_IWRAM, "K_PL", false) BarrelBoard(objs);
     bestScore = BARREL_GAME_WIN_SCORE - 1;
     game_flag_set(FLAG_BARREL_NEW_BEST, 0);
     write_var(VAR_BARREL_BEST_SCORE, 0);
@@ -1929,7 +1929,7 @@ void BarrelGame::menu()
         /* the text is closed; the screen fades to black, then the game leaves */
         window->close(0);
         timer.set(MINIGAME_FADE_FRAMES);
-        new (0, "K_FA", 0) FadeTask(8, "K_FA", FADE_TO_BLACK, MINIGAME_FADE_FRAMES);
+        new (HEAP_IWRAM, "K_FA", false) FadeTask(8, "K_FA", FADE_TO_BLACK, MINIGAME_FADE_FRAMES);
         state = BARREL_GAME_FADE_OUT;
         break;
     }
@@ -2203,7 +2203,7 @@ void BarrelGame::play()
             }
 
             /* START stops the practice */
-            if (gSys.keys[0].pressed & START_BUTTON)
+            if (gSys.keys[KEY_SLOT_PAD].pressed & START_BUTTON)
             {
                 board->flags |= BARREL_BOARD_LOCKED;
                 marks->hide();
@@ -2371,7 +2371,7 @@ void BarrelGame::play()
 
         window->close(0);
         timer.set(MINIGAME_FADE_FRAMES);
-        new (0, "K_FA", 0) FadeTask(8, "K_FA", FADE_TO_BLACK, MINIGAME_FADE_FRAMES);
+        new (HEAP_IWRAM, "K_FA", false) FadeTask(8, "K_FA", FADE_TO_BLACK, MINIGAME_FADE_FRAMES);
         state = BARREL_GAME_FADE_OUT;
         break;
     }
@@ -2401,7 +2401,7 @@ BarrelGame::~BarrelGame()
 /* Paused: START goes back to the game. */
 void BarrelGame::paused()
 {
-    if (gSys.keys[0].pressed & START_BUTTON)
+    if (gSys.keys[KEY_SLOT_PAD].pressed & START_BUTTON)
         state = BARREL_GAME_PLAY;
 }
 

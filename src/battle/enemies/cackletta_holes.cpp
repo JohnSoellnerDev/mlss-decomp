@@ -430,6 +430,7 @@ static void hole_ready(Actor *obj)
         sprite_set_action(obj, HOLE_IS_OPEN, SPRITE_HOLE, 0);
         obj->sprite->endMode = ANIM_LOOP;
         play_sound(SE_QUAKE, -1);
+        /* outside the windows everything shows, in the sprite window nothing (bits 6 and 7 do nothing) */
         REG_BUF_WINOUT = 0xC0FF;
         obj->state = hole_next_spot;
     }

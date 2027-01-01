@@ -26,7 +26,7 @@ TileWindow::TileWindow()
 {
     SpanNode *spans;
 
-    tilemap = heap_alloc_block(1, TILE_WINDOW_MAP_SIZE, "yScr");
+    tilemap = heap_alloc_block(HEAP_EWRAM, TILE_WINDOW_MAP_SIZE, "yScr");
     gMemFill(0, tilemap, TILE_WINDOW_MAP_SIZE);
     gMemFill(0, this, sizeof slots);
     dirtySpans = NULL;

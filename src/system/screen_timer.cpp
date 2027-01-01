@@ -148,7 +148,7 @@ void screen_timer_open(u32 prio)
 {
     if (gScreenTimer == NULL)
     {
-        gScreenTimer = new (0, "TIME", 0) ScreenTimer(prio, "TIME");
+        gScreenTimer = new (HEAP_IWRAM, "TIME", false) ScreenTimer(prio, "TIME");
         gScreenTimer->pause();
     }
 }
@@ -165,7 +165,7 @@ void screen_timer_close(void)
 /* Makes the timer, hidden and at zero. */
 ScreenTimer::ScreenTimer(u8 prio, const char *tag) : Task(prio, tag)
 {
-    glyphs = new (1, "TIME", 0) u8[read_packed_length(gScreenTimerGlyphs)];
+    glyphs = new (HEAP_EWRAM, "TIME", false) u8[read_packed_length(gScreenTimerGlyphs)];
     gRamDecompressRoutine(gScreenTimerGlyphs, glyphs);
 
     tile = 0;

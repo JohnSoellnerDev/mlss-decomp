@@ -47,28 +47,28 @@ void minigame_start(s32 minigame)
         gCartMode.shade = 0;
         gCartMode.alpha = 8;
         gCartMode.keepBlend = 0;
-        new (1, "MTRK", 0) CartGame(8, "MTRK");
+        new (HEAP_EWRAM, "MTRK", false) CartGame(8, "MTRK");
         break;
 
     /* the other games start with fresh sprites and their own object */
     case MINIGAME_STACHE_SMASH:
         sprites_init(0, 0, 0, 0);
-        new (0, "PACH", 0) StacheGame(8, "PACH");
+        new (HEAP_IWRAM, "PACH", false) StacheGame(8, "PACH");
         break;
 
     case MINIGAME_BORDER_JUMP:
         sprites_init(0, 0, 0, 0);
-        new (0, "ROPE", 0) BorderJump(8, "ROPE");
+        new (HEAP_IWRAM, "ROPE", false) BorderJump(8, "ROPE");
         break;
 
     case MINIGAME_BARREL:
         sprites_init(0, 0, 0, 0);
-        new (0, "K_OR", 0) BarrelGame(8, "K_OR");
+        new (HEAP_IWRAM, "K_OR", false) BarrelGame(8, "K_OR");
         break;
 
     case MINIGAME_CHUCKOLA_BOUNCE:
         sprites_init(0, 0, 0, 0);
-        new (0, "K_R4", 0) ChuckolaGame(8, "K_R4");
+        new (HEAP_IWRAM, "K_R4", false) ChuckolaGame(8, "K_R4");
         break;
     }
 }

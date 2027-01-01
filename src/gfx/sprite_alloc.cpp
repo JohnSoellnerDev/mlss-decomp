@@ -470,7 +470,7 @@ Sprite *sprite_new(u32 bank, s32 index, u32 withTileMap, s32 tiles, s32 vramTile
         tiles <<= 5;
         vramTiles <<= 5;
         u8 *table = set - (set[SET_CELLS] | (set[SET_CELLS + 1] << 8));
-        u32 parts = (set[SET_MAX_PARTS] & 0x7F) + 1;
+        u32 parts = (set[SET_MAX_PARTS] & SET_MAX_PARTS_MASK) + 1;
         u32 cells = table[0];
 
         /* the tile map: a flag, and one byte per part of every cell */
@@ -574,7 +574,7 @@ void sprite_change(Sprite *obj, u32 bank, s32 index, u32 withTileMap, s32 tiles,
     /* the tile counts become bytes, 32 per tile */
     tiles <<= 5;
     u8 *table = set - (set[SET_CELLS] | (set[SET_CELLS + 1] << 8));
-    u32 parts = (set[SET_MAX_PARTS] & 0x7F) + 1;
+    u32 parts = (set[SET_MAX_PARTS] & SET_MAX_PARTS_MASK) + 1;
     u32 cells = table[0];
 
     /* the tile map: one byte per part of every cell, and a flag */
@@ -689,7 +689,7 @@ void *sprite_load_tile_map(u32 bank, s32 index, s32 mapSize, u8 reuse)
     if (tileMapOffset == 0)
     {
         u8 *table = set - (set[SET_CELLS] | (set[SET_CELLS + 1] << 8));
-        u32 parts = (set[SET_MAX_PARTS] & 0x7F) + 1;
+        u32 parts = (set[SET_MAX_PARTS] & SET_MAX_PARTS_MASK) + 1;
         u16 cells = table[0];
 
         if (mapSize == -1)

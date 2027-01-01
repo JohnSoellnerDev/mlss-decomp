@@ -338,7 +338,8 @@ enum SlideState
 #define PAUSE_MODE_PLAYER 0xFF
 
 /* PauseMenu.itemPick: the item is chosen, now its target is */
-#define ITEM_CHOSEN 0x80
+#define ITEM_CHOSEN     0x80
+#define ITEM_INDEX_MASK 0x7F /* the rest: the entry under the cursor */
 
 /* PauseMenu.reelMode */
 enum StatReel

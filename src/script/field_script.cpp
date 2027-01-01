@@ -3067,7 +3067,7 @@ s8 ScriptTask::cmd_set_enemy_defeated(void *unused1, s32 *args)
                      ((u32)((def->word1[3] << 24) | (def->word1[2] << 16) | (def->word1[1] << 8) |
                             def->word1[0]) >>
                       10) +
-                         0x960,
+                         FLAG_ENEMY_DEFEATED_BASE,
                      *args);
         }
     }
@@ -3075,12 +3075,12 @@ s8 ScriptTask::cmd_set_enemy_defeated(void *unused1, s32 *args)
     {
         /* all areas: every enemy flag is set or cleared at once */
         GameVars *vars = gGameVars;
-        u32 *flagWord = &vars->flags[0x960 / 32];
+        u32 *flagWord = &vars->flags[FLAG_ENEMY_DEFEATED_BASE / 32];
 
         *flagWord = args[0] = args[2] != 0 ? -1 : 0;
         flagWord++;
         gMemFill(args[0], flagWord, 63 * sizeof(u32));
-        flagWord = &vars->flags[0x960 / 32 + 63];
+        flagWord = &vars->flags[FLAG_ENEMY_DEFEATED_BASE / 32 + 63];
         *flagWord = args[0];
     }
 
@@ -3349,7 +3349,7 @@ ScriptTask::~ScriptTask() {}
 /* The field's script task */
 FieldScript::FieldScript(u8 prio, const char *tag) : ScriptTask(prio, tag)
 {
-    gFieldScript = heap_alloc_block(1, sizeof(FieldScriptState), "MEVI");
+    gFieldScript = heap_alloc_block(HEAP_EWRAM, sizeof(FieldScriptState), "MEVI");
     gMemFill(0, gFieldScript, sizeof(FieldScriptState));
     gGameVars->cmdHasExtraArg = gScriptHasExtraArg[SCRIPT_COMMANDS_FIELD];
     gGameVars->cmdArgCount = gScriptArgCounts[SCRIPT_COMMANDS_FIELD];
@@ -5108,12 +5108,13 @@ void FieldScript::init_text(u16 screenOfs, u16 charOfs)
 
     REG_BUF_BG0HOFS = scroll = 0;
     REG_BUF_BG0VOFS = scroll;
-    REG_BUF_BG0CNT = (((screenOfs >> 11) & 0x1F) << 8) | ((charOfs >> 14) << 2);
-    gFieldText = new (0, "AFMW", 0) TextLayer(VRAM + TILE_SIZE_4BPP + charOfs, 599 * TILE_SIZE_4BPP, 6);
+    REG_BUF_BG0CNT = BGCNT_SCREENBASE((screenOfs >> 11) & 0x1F) | BGCNT_CHARBASE(charOfs >> 14);
+    gFieldText =
+        new (HEAP_IWRAM, "AFMW", false) TextLayer(VRAM + TILE_SIZE_4BPP + charOfs, 599 * TILE_SIZE_4BPP, 6);
     gMemFill(NO_TEXT_TILES, BG_VRAM + screenOfs, BG_MAP_SIZE);
     gMemFill(0, BG_VRAM + charOfs, TILE_SIZE_4BPP);
 
-    gFieldScript->mapBuf = heap_alloc_block(1, BG_MAP_SIZE, "AMSW");
+    gFieldScript->mapBuf = heap_alloc_block(HEAP_EWRAM, BG_MAP_SIZE, "AMSW");
     gMemFill(NO_TEXT_TILES, gFieldScript->mapBuf, BG_MAP_SIZE);
     gFieldText->set_bg(0, 15, gFieldScript->mapBuf, 2, TEXT_BLANK_TILE, &state->vars[VAR_TEXT_NUMBER - 16],
                        (u16 *)&state->vars[FIELD_VAR_TEXT_ITEM - 16], &state->vars[FIELD_VAR_LEAD_HERO - 16]);
@@ -5324,7 +5325,7 @@ void FieldScript::step_motions()
             if (slot->vx >= 0)
             {
                 if (slot->x - slot->xBase >= ONE_PIXEL)
-                    slot->xBase = slot->x & ~0xFF;
+                    slot->xBase = slot->x & ~PIXEL_FRAC_MASK;
 
                 slot->x += slot->vx;
 
@@ -5337,7 +5338,7 @@ void FieldScript::step_motions()
             else
             {
                 if (slot->xBase - slot->x >= ONE_PIXEL)
-                    slot->xBase = slot->x & ~0xFF;
+                    slot->xBase = slot->x & ~PIXEL_FRAC_MASK;
 
                 slot->x += slot->vx;
 
@@ -5351,7 +5352,7 @@ void FieldScript::step_motions()
             if (slot->vy >= 0)
             {
                 if (slot->y - slot->yBase >= ONE_PIXEL)
-                    slot->yBase = slot->y & ~0xFF;
+                    slot->yBase = slot->y & ~PIXEL_FRAC_MASK;
 
                 slot->y += slot->vy;
 
@@ -5364,7 +5365,7 @@ void FieldScript::step_motions()
             else
             {
                 if (slot->yBase - slot->y >= ONE_PIXEL)
-                    slot->yBase = slot->y & ~0xFF;
+                    slot->yBase = slot->y & ~PIXEL_FRAC_MASK;
 
                 slot->y += slot->vy;
 
@@ -5442,7 +5443,7 @@ void FieldScript::init_sprites(u16 timerTile, u8 timerPalette)
 {
     gScreenTimer->tile = timerTile;
     gScreenTimer->palette = timerPalette;
-    gFieldEmotes = new (0, "AFBW", 0) Emotes();
+    gFieldEmotes = new (HEAP_IWRAM, "AFBW", false) Emotes();
 }
 
 /* Frees the text layer and the sprites shown over the text box. */

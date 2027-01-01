@@ -3885,8 +3885,8 @@ void Room::bros_check_buttons()
             switch (front->dir)
             {
             case DIR8_UP:
-                if ((front->posX & ~0xFF) != (back->posX & ~0xFF) ||
-                    (front->posY & ~0xFF) + ONE_CELL > (back->posY & ~0xFF))
+                if ((front->posX & ~PIXEL_FRAC_MASK) != (back->posX & ~PIXEL_FRAC_MASK) ||
+                    (front->posY & ~PIXEL_FRAC_MASK) + ONE_CELL > (back->posY & ~PIXEL_FRAC_MASK))
                 {
                     back->button->blockReasons |= BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO;
                 }
@@ -3894,8 +3894,8 @@ void Room::bros_check_buttons()
                 break;
 
             case DIR8_UP_RIGHT:
-                if ((front->posX & ~0xFF) - 12 * ONE_PIXEL < (back->posX & ~0xFF) ||
-                    (front->posY & ~0xFF) + 12 * ONE_PIXEL > (back->posY & ~0xFF))
+                if ((front->posX & ~PIXEL_FRAC_MASK) - 12 * ONE_PIXEL < (back->posX & ~PIXEL_FRAC_MASK) ||
+                    (front->posY & ~PIXEL_FRAC_MASK) + 12 * ONE_PIXEL > (back->posY & ~PIXEL_FRAC_MASK))
                 {
                     back->button->blockReasons |= BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO;
                 }
@@ -3903,8 +3903,8 @@ void Room::bros_check_buttons()
                 break;
 
             case DIR8_RIGHT:
-                if ((front->posY & ~0xFF) != (back->posY & ~0xFF) ||
-                    (front->posX & ~0xFF) - ONE_CELL < (back->posX & ~0xFF))
+                if ((front->posY & ~PIXEL_FRAC_MASK) != (back->posY & ~PIXEL_FRAC_MASK) ||
+                    (front->posX & ~PIXEL_FRAC_MASK) - ONE_CELL < (back->posX & ~PIXEL_FRAC_MASK))
                 {
                     back->button->blockReasons |= BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO;
                 }
@@ -3912,8 +3912,8 @@ void Room::bros_check_buttons()
                 break;
 
             case DIR8_DOWN_RIGHT:
-                if ((front->posX & ~0xFF) - 12 * ONE_PIXEL < (back->posX & ~0xFF) ||
-                    (front->posY & ~0xFF) - 12 * ONE_PIXEL < (back->posY & ~0xFF))
+                if ((front->posX & ~PIXEL_FRAC_MASK) - 12 * ONE_PIXEL < (back->posX & ~PIXEL_FRAC_MASK) ||
+                    (front->posY & ~PIXEL_FRAC_MASK) - 12 * ONE_PIXEL < (back->posY & ~PIXEL_FRAC_MASK))
                 {
                     back->button->blockReasons |= BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO;
                 }
@@ -3921,8 +3921,8 @@ void Room::bros_check_buttons()
                 break;
 
             case DIR8_DOWN:
-                if ((front->posX & ~0xFF) != (back->posX & ~0xFF) ||
-                    (front->posY & ~0xFF) - ONE_CELL < (back->posY & ~0xFF))
+                if ((front->posX & ~PIXEL_FRAC_MASK) != (back->posX & ~PIXEL_FRAC_MASK) ||
+                    (front->posY & ~PIXEL_FRAC_MASK) - ONE_CELL < (back->posY & ~PIXEL_FRAC_MASK))
                 {
                     back->button->blockReasons |= BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO;
                 }
@@ -3930,8 +3930,8 @@ void Room::bros_check_buttons()
                 break;
 
             case DIR8_DOWN_LEFT:
-                if ((front->posX & ~0xFF) + 12 * ONE_PIXEL > (back->posX & ~0xFF) ||
-                    (front->posY & ~0xFF) - 12 * ONE_PIXEL < (back->posY & ~0xFF))
+                if ((front->posX & ~PIXEL_FRAC_MASK) + 12 * ONE_PIXEL > (back->posX & ~PIXEL_FRAC_MASK) ||
+                    (front->posY & ~PIXEL_FRAC_MASK) - 12 * ONE_PIXEL < (back->posY & ~PIXEL_FRAC_MASK))
                 {
                     back->button->blockReasons |= BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO;
                 }
@@ -3939,8 +3939,8 @@ void Room::bros_check_buttons()
                 break;
 
             case DIR8_LEFT:
-                if ((front->posY & ~0xFF) != (back->posY & ~0xFF) ||
-                    (front->posX & ~0xFF) + ONE_CELL > (back->posX & ~0xFF))
+                if ((front->posY & ~PIXEL_FRAC_MASK) != (back->posY & ~PIXEL_FRAC_MASK) ||
+                    (front->posX & ~PIXEL_FRAC_MASK) + ONE_CELL > (back->posX & ~PIXEL_FRAC_MASK))
                 {
                     back->button->blockReasons |= BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO;
                 }
@@ -3948,8 +3948,8 @@ void Room::bros_check_buttons()
                 break;
 
             case DIR8_UP_LEFT:
-                if ((front->posX & ~0xFF) + 12 * ONE_PIXEL > (back->posX & ~0xFF) ||
-                    (front->posY & ~0xFF) + 12 * ONE_PIXEL > (back->posY & ~0xFF))
+                if ((front->posX & ~PIXEL_FRAC_MASK) + 12 * ONE_PIXEL > (back->posX & ~PIXEL_FRAC_MASK) ||
+                    (front->posY & ~PIXEL_FRAC_MASK) + 12 * ONE_PIXEL > (back->posY & ~PIXEL_FRAC_MASK))
                 {
                     back->button->blockReasons |= BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO;
                 }
@@ -4151,8 +4151,8 @@ void Room::bros_start_high_jump()
     returnY = back->posY / ONE_PIXEL;
 
     /* From less than 4 pixels away he jumps straight up. */
-    back->posX &= ~0xFF;
-    back->posY &= ~0xFF;
+    back->posX &= ~PIXEL_FRAC_MASK;
+    back->posY &= ~PIXEL_FRAC_MASK;
     back->prev.posX = back->posX;
     back->prev.posY = back->posY;
 
@@ -4327,8 +4327,8 @@ void Room::bros_step_high_jump()
                 front->spriteOfsY = 0;
                 back->busy = front->busy = 0;
 
-                front->posX &= ~0xFF;
-                front->posY &= ~0xFF;
+                front->posX &= ~PIXEL_FRAC_MASK;
+                front->posY &= ~PIXEL_FRAC_MASK;
                 front->prev.posX = front->posX;
                 front->prev.posY = front->posY;
 
@@ -4420,10 +4420,10 @@ void Room::bros_step_high_jump()
         if (front->standingOn != -1 && entries[front->standingOn]->type == FIELD_OBJ_ENEMY)
             break;
 
-        front->posX &= ~0xFF;
-        front->posY &= ~0xFF;
-        back->posX &= ~0xFF;
-        back->posY &= ~0xFF;
+        front->posX &= ~PIXEL_FRAC_MASK;
+        front->posY &= ~PIXEL_FRAC_MASK;
+        back->posX &= ~PIXEL_FRAC_MASK;
+        back->posY &= ~PIXEL_FRAC_MASK;
 
         /* the one behind jumps down behind the other */
         x = back->posX / ONE_PIXEL + gDirVectors[(dir = back->dir, dir ^= 4) * 2] / 16;
@@ -4470,8 +4470,8 @@ void Room::bros_step_high_jump()
     case BRO_HIGH_JUMP_OFF_DOWN:
         if (!orderSwitched && back->compare_depth(front))
         {
-            back->posX = back->prev.posX & ~0xFF;
-            back->posY = back->prev.posY & ~0xFF;
+            back->posX = back->prev.posX & ~PIXEL_FRAC_MASK;
+            back->posY = back->prev.posY & ~PIXEL_FRAC_MASK;
             back->zOffset += back->posZ;
             back->posZ = back->prev.posZ;
             back->zOffset -= back->posZ;
@@ -4710,8 +4710,8 @@ void Room::bros_step_water()
             {
                 if (back->move_running() == 1)
                 {
-                    back->posX &= ~0xFF;
-                    back->posY &= ~0xFF;
+                    back->posX &= ~PIXEL_FRAC_MASK;
+                    back->posY &= ~PIXEL_FRAC_MASK;
                 }
 
                 /* the walk ends, and both stand */
@@ -5410,8 +5410,8 @@ void Room::bros_step_spin_jump()
         /* once, the one behind goes back to the spot of the last frame */
         if (!orderSwitched && back->compare_depth(front))
         {
-            back->posX = back->prev.posX & ~0xFF;
-            back->posY = back->prev.posY & ~0xFF;
+            back->posX = back->prev.posX & ~PIXEL_FRAC_MASK;
+            back->posY = back->prev.posY & ~PIXEL_FRAC_MASK;
             back->zOffset += back->posZ;
             back->posZ = back->prev.posZ;
             back->zOffset -= back->posZ;
@@ -5454,7 +5454,7 @@ void Room::bros_step_spin_jump()
 
     case BRO_SPIN_ON_PEG:
         /* a press on the pad sends them off the peg */
-        if (!(gSys.keys[0].pressed & DPAD_ANY))
+        if (!(gSys.keys[KEY_SLOT_PAD].pressed & DPAD_ANY))
             break;
 
         back->action = front->action = BRO_SPIN_FROM_PEG;
@@ -5608,7 +5608,7 @@ void Room::bro_dig_out(Bro *bro)
         if (given)
         {
             /* the flag of the spot is set, once the item is given */
-            set_flag(gGameVars->roomFlags, NULL, spot->flagId + 0x1360, true);
+            set_flag(gGameVars->roomFlags, NULL, spot->flagId + FLAG_BLOCK_HIT_BASE, true);
 
             if (!spot->hidden)
             {
@@ -5725,8 +5725,8 @@ void Room::bros_step_bury()
         {
             if (this->back->move_running() == 1)
             {
-                this->back->posX &= ~0xFF;
-                this->back->posY &= ~0xFF;
+                this->back->posX &= ~PIXEL_FRAC_MASK;
+                this->back->posY &= ~PIXEL_FRAC_MASK;
             }
 
             this->back->end_move();
@@ -6032,8 +6032,8 @@ void Room::bros_step_barrel()
         {
             if (back->move_running() == 1)
             {
-                back->posX &= ~0xFF;
-                back->posY &= ~0xFF;
+                back->posX &= ~PIXEL_FRAC_MASK;
+                back->posY &= ~PIXEL_FRAC_MASK;
             }
 
             back->end_move();
@@ -6454,8 +6454,8 @@ void Room::bros_start_mini_jump()
     returnY = back->posY / ONE_PIXEL;
 
     /* From less than 4 pixels away he jumps straight up. */
-    back->posX &= ~0xFF;
-    back->posY &= ~0xFF;
+    back->posX &= ~PIXEL_FRAC_MASK;
+    back->posY &= ~PIXEL_FRAC_MASK;
     back->prev.posX = back->posX;
     back->prev.posY = back->posY;
 
@@ -6744,8 +6744,8 @@ void Room::bros_step_mini()
             {
                 if (back->move_running() == 1)
                 {
-                    back->posX &= ~0xFF;
-                    back->posY &= ~0xFF;
+                    back->posX &= ~PIXEL_FRAC_MASK;
+                    back->posY &= ~PIXEL_FRAC_MASK;
                 }
 
                 back->end_move();
@@ -6894,8 +6894,8 @@ void Room::bros_step_mini()
             {
                 if (luigi->move_running() == 1)
                 {
-                    luigi->posX &= ~0xFF;
-                    luigi->posY &= ~0xFF;
+                    luigi->posX &= ~PIXEL_FRAC_MASK;
+                    luigi->posY &= ~PIXEL_FRAC_MASK;
                 }
 
                 luigi->end_move();
@@ -7425,8 +7425,8 @@ void Room::bros_step_dash()
         {
             if (back->move_running() == 1)
             {
-                back->posX &= ~0xFF;
-                back->posY &= ~0xFF;
+                back->posX &= ~PIXEL_FRAC_MASK;
+                back->posY &= ~PIXEL_FRAC_MASK;
             }
 
             back->end_move();
@@ -7930,8 +7930,8 @@ void Room::bros_step_sync()
             {
                 if (back->move_running() == 1)
                 {
-                    back->posX &= ~0xFF;
-                    back->posY &= ~0xFF;
+                    back->posX &= ~PIXEL_FRAC_MASK;
+                    back->posY &= ~PIXEL_FRAC_MASK;
                 }
 
                 back->end_move();
@@ -8247,8 +8247,8 @@ void Room::bros_step_squash()
         {
             if (back->move_running() == 1)
             {
-                back->posX &= ~0xFF;
-                back->posY &= ~0xFF;
+                back->posX &= ~PIXEL_FRAC_MASK;
+                back->posY &= ~PIXEL_FRAC_MASK;
             }
 
             back->end_move();
@@ -8504,8 +8504,8 @@ void Room::bros_step_burn()
         {
             if (back->move_running() == 1)
             {
-                back->posX &= ~0xFF;
-                back->posY &= ~0xFF;
+                back->posX &= ~PIXEL_FRAC_MASK;
+                back->posY &= ~PIXEL_FRAC_MASK;
             }
 
             back->end_move();
@@ -8709,8 +8709,8 @@ void Room::bros_step_hand_no_effect()
         {
             if (back->move_running() == 1)
             {
-                back->posX &= ~0xFF;
-                back->posY &= ~0xFF;
+                back->posX &= ~PIXEL_FRAC_MASK;
+                back->posY &= ~PIXEL_FRAC_MASK;
             }
 
             back->end_move();
@@ -9376,8 +9376,8 @@ void Room::bros_step_surf()
 
                             /* the check goes over two tiles ahead */
                             reachesLand = true;
-                            tileX = (tileX + ONE_PIXEL - 1) & ~0xFF;
-                            tileY = (tileY + ONE_PIXEL - 1) & ~0xFF;
+                            tileX = (tileX + ONE_PIXEL - 1) & ~PIXEL_FRAC_MASK;
+                            tileY = (tileY + ONE_PIXEL - 1) & ~PIXEL_FRAC_MASK;
 
                             for (s32 i = 2; i != 0; i--)
                             {

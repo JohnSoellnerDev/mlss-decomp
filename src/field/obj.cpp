@@ -1220,7 +1220,7 @@ void FieldObj::resolve_contacts(FieldObj **list, s32 count, u8 buried)
             {
                 /* it is moved up onto the top of the other */
                 if (prev.standingOn != other->index)
-                    zOffset = (zOffset + overlapZ) & ~0xFF;
+                    zOffset = (zOffset + overlapZ) & ~PIXEL_FRAC_MASK;
 
                 linkIndex = other->index;
                 standingOn = other->index;
@@ -1521,9 +1521,9 @@ u8 FieldObj::stop_at_tiles()
                                         {
                                             /* in the cell the object is in, the floor follows its x */
                                             if (tile->floorSlope == TILE_RISES_RIGHT)
-                                                floor += posX & 0xF00;
+                                                floor += posX & CELL_OFFSET_MASK;
                                             else if (tile->floorSlope == TILE_RISES_LEFT)
-                                                floor += ONE_CELL - (posX & 0xF00);
+                                                floor += ONE_CELL - (posX & CELL_OFFSET_MASK);
                                         }
                                         else
                                         {
@@ -1577,9 +1577,9 @@ u8 FieldObj::stop_at_tiles()
                                             {
                                                 /* in the object's cell, the top follows its x */
                                                 if (tile->blockShape == TILE_RISES_RIGHT)
-                                                    blockTop += posX & 0xF00;
+                                                    blockTop += posX & CELL_OFFSET_MASK;
                                                 else if (tile->blockShape == TILE_RISES_LEFT)
-                                                    blockTop += ONE_CELL - (posX & 0xF00);
+                                                    blockTop += ONE_CELL - (posX & CELL_OFFSET_MASK);
                                             }
                                             else
                                             {
@@ -1816,9 +1816,9 @@ u8 FieldObj::stop_at_tiles()
                                         else if (i * ONE_CELL <= posX && (i + 1) * ONE_CELL > posX)
                                         {
                                             if (tile->floorSlope == TILE_RISES_RIGHT)
-                                                floor += posX & 0xF00;
+                                                floor += posX & CELL_OFFSET_MASK;
                                             else if (tile->floorSlope == TILE_RISES_LEFT)
-                                                floor += ONE_CELL - (posX & 0xF00);
+                                                floor += ONE_CELL - (posX & CELL_OFFSET_MASK);
                                         }
                                         else
                                         {
@@ -1866,9 +1866,9 @@ u8 FieldObj::stop_at_tiles()
                                             else if (i * ONE_CELL <= posX && (i + 1) * ONE_CELL > posX)
                                             {
                                                 if (tile->blockShape == TILE_RISES_RIGHT)
-                                                    blockTop += posX & 0xF00;
+                                                    blockTop += posX & CELL_OFFSET_MASK;
                                                 else if (tile->blockShape == TILE_RISES_LEFT)
-                                                    blockTop += ONE_CELL - (posX & 0xF00);
+                                                    blockTop += ONE_CELL - (posX & CELL_OFFSET_MASK);
                                             }
                                             else
                                             {
@@ -2083,11 +2083,12 @@ u8 FieldObj::stop_at_tiles()
                                         {
                                             margin = ONE_CELL;
                                         }
-                                        else if (i * ONE_CELL <= posY && (i + 1) * ONE_CELL >= (posY & ~0xFF))
+                                        else if (i * ONE_CELL <= posY &&
+                                                 (i + 1) * ONE_CELL >= (posY & ~PIXEL_FRAC_MASK))
                                         {
                                             /* on the cell the object is in, the floor follows its y */
                                             if (tile->floorSlope == TILE_RISES_BACK)
-                                                floor += ONE_CELL - (posY & 0xF00);
+                                                floor += ONE_CELL - (posY & CELL_OFFSET_MASK);
                                             else if (tile->floorSlope == TILE_RISES_RIGHT)
                                                 floor += ONE_CELL;
                                         }
@@ -2135,10 +2136,10 @@ u8 FieldObj::stop_at_tiles()
                                                 margin = ONE_CELL;
                                             }
                                             else if (i * ONE_CELL <= posY &&
-                                                     (i + 1) * ONE_CELL >= (posY & ~0xFF))
+                                                     (i + 1) * ONE_CELL >= (posY & ~PIXEL_FRAC_MASK))
                                             {
                                                 if (tile->blockShape == TILE_RISES_BACK)
-                                                    blockTop += ONE_CELL - (posY & 0xF00);
+                                                    blockTop += ONE_CELL - (posY & CELL_OFFSET_MASK);
                                                 else if (tile->blockShape == TILE_RISES_RIGHT)
                                                     blockTop += ONE_CELL;
                                             }
@@ -2358,10 +2359,11 @@ u8 FieldObj::stop_at_tiles()
                                         {
                                             margin = ONE_CELL;
                                         }
-                                        else if (i * ONE_CELL <= posY && (i + 1) * ONE_CELL >= (posY & ~0xFF))
+                                        else if (i * ONE_CELL <= posY &&
+                                                 (i + 1) * ONE_CELL >= (posY & ~PIXEL_FRAC_MASK))
                                         {
                                             if (tile->floorSlope == TILE_RISES_BACK)
-                                                floor += ONE_CELL - (posY & 0xF00);
+                                                floor += ONE_CELL - (posY & CELL_OFFSET_MASK);
                                             else if (tile->floorSlope == TILE_RISES_LEFT)
                                                 floor += ONE_CELL;
                                         }
@@ -2409,10 +2411,10 @@ u8 FieldObj::stop_at_tiles()
                                                 margin = ONE_CELL;
                                             }
                                             else if (i * ONE_CELL <= posY &&
-                                                     (i + 1) * ONE_CELL >= (posY & ~0xFF))
+                                                     (i + 1) * ONE_CELL >= (posY & ~PIXEL_FRAC_MASK))
                                             {
                                                 if (tile->blockShape == TILE_RISES_BACK)
-                                                    blockTop += ONE_CELL - (posY & 0xF00);
+                                                    blockTop += ONE_CELL - (posY & CELL_OFFSET_MASK);
                                                 else if (tile->blockShape == TILE_RISES_LEFT)
                                                     blockTop += ONE_CELL;
                                             }
@@ -4552,13 +4554,13 @@ void FieldObj::end_move()
 {
     if (moveMode)
     {
-        posX = (posX + (posX & 0x80) * 2) & ~0xFF;
-        posY = (posY + (posY & 0x80) * 2) & ~0xFF;
+        posX = (posX + (posX & 0x80) * 2) & ~PIXEL_FRAC_MASK;
+        posY = (posY + (posY & 0x80) * 2) & ~PIXEL_FRAC_MASK;
 
         if (!followsFloor)
         {
-            posZ = (posZ + (posZ & 0x80) * 2) & ~0xFF;
-            zOffset = (zOffset + (zOffset & 0x80) * 2) & ~0xFF;
+            posZ = (posZ + (posZ & 0x80) * 2) & ~PIXEL_FRAC_MASK;
+            zOffset = (zOffset + (zOffset & 0x80) * 2) & ~PIXEL_FRAC_MASK;
         }
 
         moveDuration = 0;

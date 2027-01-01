@@ -631,8 +631,8 @@ void enemy_start_dash(Room *room, Enemy *enemy, EnemySteps *steps)
     enemy_straight_move_step(enemy);
     enemy->ai.busy = 1;
     enemy->ai.ready = 0;
-    enemy->ai.bit3 = 0;
-    enemy->ai.bit2 = 0;
+    DASH_BLOCKED_Y(&enemy->ai) = 0;
+    DASH_BLOCKED_X(&enemy->ai) = 0;
     steps->now = enemy_dash;
 }
 
@@ -1826,7 +1826,7 @@ bool enemy_check_move(Room *room, FieldObj *enemy)
         return false;
     }
 
-    /* the bits of the check start at zero */
+    /* the behaviour's own flags start at zero */
     ai->bit2 = 0;
     ai->bit3 = 0;
     ai->bit4 = 0;

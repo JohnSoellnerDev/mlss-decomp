@@ -93,6 +93,7 @@ static void anuboo_beam_shoot(Actor *obj)
         child->side = SIDE_OUT;
         child->target = obj->target;
 
+        /* the attack's own values go on with it (Actor.work) */
         child->work[0] = obj->work[0];
         child->work[1] = obj->work[1];
         child->work[2] = obj->work[2];

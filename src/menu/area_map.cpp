@@ -73,15 +73,15 @@ AreaMapScreen::AreaMapScreen(u8 prio, const char *tag, u16 room) : Task(prio, ta
         }
     }
 
-    spriteTask = new (0, "SBDR", 1) AreaMapSpriteTask(8, "SBDR");
+    spriteTask = new (HEAP_IWRAM, "SBDR", true) AreaMapSpriteTask(8, "SBDR");
     spriteTask->parent = this;
     spriteTask->pause();
 
-    fader = new (0, "PANM", 0) PaletteFader(8, "PANM", 8);
+    fader = new (HEAP_IWRAM, "PANM", false) PaletteFader(8, "PANM", 8);
     fader->parent = this;
     fader->pause();
 
-    map = new (0, "S_MP", 0) FieldMap(8, "S_MP", mapLayout, scrollX, scrollY, fader);
+    map = new (HEAP_IWRAM, "S_MP", false) FieldMap(8, "S_MP", mapLayout, scrollX, scrollY, fader);
     map->parent = this;
     sprites_init(174 * TILE_SIZE_4BPP, 0, 1, 128);
 }
@@ -171,7 +171,7 @@ void AreaMapScreen::run()
 
     case AREA_MAP_SCROLL:
         /* B: the map fades out, and a sound plays */
-        if (gSys.keys[0].pressed & B_BUTTON)
+        if (gSys.keys[KEY_SLOT_PAD].pressed & B_BUTTON)
         {
             fader->fade_start(PALETTE_FADE_OUT, RGB_BLACK, 16, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
             play_sound(SE_MENU_BACK, -1);
@@ -180,7 +180,7 @@ void AreaMapScreen::run()
         else
         {
             /* the d-pad moves the map: the direction is read from the held keys */
-            u32 dir = (gSys.keys[0].held & (DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN)) >> 4;
+            u32 dir = (gSys.keys[KEY_SLOT_PAD].held & (DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN)) >> 4;
 
             scrollX += gAreaMapScrollSteps[dir * 2];
             scrollY += gAreaMapScrollSteps[dir * 2 + 1];

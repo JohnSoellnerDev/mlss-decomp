@@ -67,6 +67,9 @@ struct PartFormat2
     u8 flags;
 };
 
+/* PartFormat4.tile of format 4 without the bit that mirrors it */
+#define PART4_TILE_MASK 0x7F
+
 /* Formats 4 and 5 */
 struct PartFormat4
 {
@@ -118,7 +121,7 @@ void sprite_routines_init(u8 mask)
     s32 i;
 
     /* one block in RAM holds the three OAM node routines, one after the other */
-    gSortOamNodes = heap_alloc_block(0,
+    gSortOamNodes = heap_alloc_block(HEAP_IWRAM,
                                      (sortSize = oam_nodes_sort_arm_end - oam_nodes_sort_arm) +
                                          (writeSize = oam_nodes_write_arm_end - oam_nodes_write_arm) +
                                          (clearSize = oam_nodes_clear_arm_end - oam_nodes_clear_arm),
@@ -137,7 +140,7 @@ void sprite_routines_init(u8 mask)
 
         if (mask & (1 << i))
         {
-            gDrawPartsRoutines[i] = heap_alloc_block(0, gDrawPartsSizes[i], tags[i]);
+            gDrawPartsRoutines[i] = heap_alloc_block(HEAP_IWRAM, gDrawPartsSizes[i], tags[i]);
             CpuCopy32(gDrawPartsRomRoutines[i], gDrawPartsRoutines[i], gDrawPartsSizes[i]);
             gDrawPartsRoutines[i] = (DrawPartsFn *)((u32)gDrawPartsRoutines[i] + THUMB_BIT);
         }
@@ -196,7 +199,7 @@ void sprite_set_anim(Sprite *sprite, u32 id, s32 frame, SpriteCallback callback,
     sprite->cellTiles = (counts >> 9) + 1;
     sprite->tileCount = (counts & 0x1FF) + 1;
     sprite->colors256 = set[SET_MAX_PARTS] >> 7;
-    sprite->maxParts = (set[SET_MAX_PARTS] & 0x7F) + 1;
+    sprite->maxParts = (set[SET_MAX_PARTS] & SET_MAX_PARTS_MASK) + 1;
     sprite->animCount = set[SET_ANIM_COUNT];
 
     anim = set + (set[SET_ANIMS + id * 2] | (set[SET_ANIMS + id * 2 + 1] << 8));
@@ -303,9 +306,9 @@ void sprite_make_tile_map(u8 *out, u8 *set)
     TileRun *runs;
 
     table = set - (set[SET_CELLS] | (set[SET_CELLS + 1] << 8));
-    stride = (set[SET_MAX_PARTS] & 0x7F) + 1;
+    stride = (set[SET_MAX_PARTS] & SET_MAX_PARTS_MASK) + 1;
     cellCount = table[0];
-    runs = new (0, "TINF", 0) TileRun[TILE_RUNS_MAX];
+    runs = new (HEAP_IWRAM, "TINF", false) TileRun[TILE_RUNS_MAX];
     *out++ = TILE_MAP_FILLED;
 
     /* each cell is one row of the map: the places of its parts' tiles */
@@ -315,9 +318,9 @@ void sprite_make_tile_map(u8 *out, u8 *set)
         s32 partCount = *parts++;
 
         /* a cell with affine matrices: they come before the parts */
-        if (partCount & 0x80)
+        if (partCount & CELL_HAS_AFFINE)
         {
-            partCount &= 0x7F;
+            partCount &= CELL_COUNT_MASK;
             parts += partCount * AFFINE_SIZE;
             partCount = *parts++;
         }
@@ -375,7 +378,7 @@ void sprite_make_tile_map(u8 *out, u8 *set)
             {
                 const PartFormat4 *data = (const PartFormat4 *)parts;
 
-                tile = data->tile & 0x7F;
+                tile = data->tile & PART4_TILE_MASK;
                 break;
             }
 
@@ -629,9 +632,9 @@ OamNode *sprite_draw(Sprite *sprite, OamNode *node, u8 *drawn)
             s32 count = *cur++;
 
             /* the top bit of the count says that the cell has affine matrices */
-            if (count & 0x80)
+            if (count & CELL_HAS_AFFINE)
             {
-                count &= 0x7F;
+                count &= CELL_COUNT_MASK;
 
                 /* a sprite that shares its matrices with another sprite skips them */
                 if (!sprite->sharesAffine)
@@ -1696,7 +1699,7 @@ OamNode *draw_parts_format4(OamNode *node, Sprite *obj, void **cells, s32 count,
                 node->attr1 = ((y & 0xC0) << 8) | (mirror << 12) | OAM_X(dx);
 
             if (tiles == NULL)
-                tile = tileBits & 0x7F;
+                tile = tileBits & PART4_TILE_MASK;
             else
                 tile = *tiles;
 

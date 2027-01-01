@@ -182,14 +182,14 @@ bool dodge_jump_try_float(Actor *self)
 
     if (self->part->id == PART_ID_MARIO)
     {
-        if (!(gSys.keys[1].held & A_BUTTON))
+        if (!(gSys.keys[KEY_SLOT_GAME].held & A_BUTTON))
             return false;
 
         sprite_set_action(self, HERO_FLUTTER, OWN_SPRITE, 0);
     }
     else
     {
-        if ((gSys.keys[1].held & B_BUTTON) == 0)
+        if ((gSys.keys[KEY_SLOT_GAME].held & B_BUTTON) == 0)
             return false;
 
         sprite_set_action(self, HERO_FLUTTER, OWN_SPRITE, 0);
@@ -206,7 +206,8 @@ static void dodge_jump_float(Actor *self)
     if (self->timer > 0)
     {
         self->timer--;
-        if (self->part->id == PART_ID_MARIO ? gSys.keys[1].held & A_BUTTON : gSys.keys[1].held & B_BUTTON)
+        if (self->part->id == PART_ID_MARIO ? gSys.keys[KEY_SLOT_GAME].held & A_BUTTON
+                                            : gSys.keys[KEY_SLOT_GAME].held & B_BUTTON)
             return;
     }
 
@@ -409,7 +410,7 @@ static void dodge_hammer_mario_raise(Actor *self)
     if (self->timer != 8)
     {
         /* button let go before the top: the hammer comes down, twice as fast */
-        if ((gSys.keys[1].held & self->work[WORK_SWING_BUTTON]) == 0)
+        if ((gSys.keys[KEY_SLOT_GAME].held & self->work[WORK_SWING_BUTTON]) == 0)
         {
             self->timer *= 2;
             self->state = dodge_hammer_mario_lower;
@@ -480,7 +481,7 @@ static void dodge_hammer_mario_hold(Actor *self)
         return;
 
     /* the swing button is let go: the swing starts */
-    if ((gSys.keys[1].held & self->work[WORK_SWING_BUTTON]) == 0)
+    if ((gSys.keys[KEY_SLOT_GAME].held & self->work[WORK_SWING_BUTTON]) == 0)
     {
         self->work[WORK_SWING_WAIT] = 1;
         Actor *hammer;
@@ -649,7 +650,7 @@ static void dodge_hammer_luigi_raise(Actor *self)
     if (self->timer != 12)
     {
         /* button let go before the top: the hammer comes down, three times as fast */
-        if ((gSys.keys[1].held & self->work[WORK_SWING_BUTTON]) == 0)
+        if ((gSys.keys[KEY_SLOT_GAME].held & self->work[WORK_SWING_BUTTON]) == 0)
         {
             self->timer *= 3;
             self->state = dodge_hammer_luigi_lower;
@@ -710,7 +711,7 @@ static void dodge_hammer_luigi_hold(Actor *self)
         return;
 
     /* the swing button is let go: the swing starts */
-    if ((gSys.keys[1].held & self->work[WORK_SWING_BUTTON]) == 0)
+    if ((gSys.keys[KEY_SLOT_GAME].held & self->work[WORK_SWING_BUTTON]) == 0)
     {
         self->work[WORK_SWING_WAIT] = 1;
         Actor *hammer;
@@ -838,7 +839,7 @@ void float_jump_mario_rise(Actor *self)
     self->dh += self->dhStep;
     self->pos.z = self->baseZ + self->dh;
 
-    if (gSys.keys[1].held & A_BUTTON)
+    if (gSys.keys[KEY_SLOT_GAME].held & A_BUTTON)
         self->dhStep += ((-0x7A - self->dhStep) * 10) / 256;
     else
         self->dhStep = -0x7A;
@@ -857,7 +858,7 @@ static void float_jump_mario_fall(Actor *self)
     self->dh += self->dhStep;
     self->pos.z = self->baseZ + self->dh;
 
-    if (gSys.keys[1].held & A_BUTTON)
+    if (gSys.keys[KEY_SLOT_GAME].held & A_BUTTON)
         self->dhStep += ((-0x7A - self->dhStep) * 10) / 256;
     else
         self->dhStep = -0x7A;
@@ -886,7 +887,7 @@ void float_jump_luigi_rise(Actor *self)
     self->dh += self->dhStep;
     self->pos.z = self->baseZ + self->dh;
 
-    if (gSys.keys[1].held & B_BUTTON)
+    if (gSys.keys[KEY_SLOT_GAME].held & B_BUTTON)
         self->dhStep += ((-0x7A - self->dhStep) * 10) / 256;
     else
         self->dhStep = -0x7A;
@@ -905,7 +906,7 @@ static void float_jump_luigi_fall(Actor *self)
     self->dh += self->dhStep;
     self->pos.z = self->baseZ + self->dh;
 
-    if (gSys.keys[1].held & B_BUTTON)
+    if (gSys.keys[KEY_SLOT_GAME].held & B_BUTTON)
         self->dhStep += ((-0x7A - self->dhStep) * 10) / 256;
     else
         self->dhStep = -0x7A;

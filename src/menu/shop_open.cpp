@@ -7,5 +7,5 @@
 
 void shop_open(u32 buying, u32 shop)
 {
-    new (0, "SHOP", 0) ShopMenu(8, "SHOP", buying, shop, -2);
+    new (HEAP_IWRAM, "SHOP", false) ShopMenu(8, "SHOP", buying, shop, -2);
 }

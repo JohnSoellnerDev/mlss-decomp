@@ -40,17 +40,17 @@ static void plot_4bpp(Canvas *canvas, s16 x, s16 y, s16 color)
  * work on it to RAM. */
 Canvas::Canvas(u16 tilesVram, u16 mapVram, u8 palette)
 {
-    bitmap = new (1, "BMPB", 1) u8[2 * CANVAS_TILES_SIZE];
+    bitmap = new (HEAP_EWRAM, "BMPB", true) u8[2 * CANVAS_TILES_SIZE];
     tiles = bitmap + CANVAS_TILES_SIZE;
-    spans = new (0, "PBUF", 1) s16[SCREEN_HEIGHT * 2];
+    spans = new (HEAP_IWRAM, "PBUF", true) s16[SCREEN_HEIGHT * 2];
 
     u32 size = canvas_make_tiles_arm_end - canvas_make_tiles_arm;
-    void *buf = new (0, "B2TF", 0) u8[size];
+    void *buf = new (HEAP_IWRAM, "B2TF", false) u8[size];
     makeTiles = buf;
     CpuCopy32(canvas_make_tiles_arm, buf, size);
 
     u32 clearSize = canvas_clear_spans_arm_end - canvas_clear_spans_arm;
-    buf = new (0, "PBCF", 0) u8[clearSize];
+    buf = new (HEAP_IWRAM, "PBCF", false) u8[clearSize];
     clearSpans = buf;
     CpuCopy32(canvas_clear_spans_arm, buf, clearSize);
 

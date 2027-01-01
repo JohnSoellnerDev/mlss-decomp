@@ -384,7 +384,7 @@ Rope::Rope(u32 gravity, u32 damping, u32 segmentLength)
 {
     u32 size = rope_routines_end - rope_routines;
 
-    codeBlock = heap_alloc_block(0, size + 3, "CARM");
+    codeBlock = heap_alloc_block(HEAP_IWRAM, size + 3, "CARM");
     u8 *code = (u8 *)(((u32)codeBlock + 3) & ~3);
     CpuCopy32(rope_routines, code, size);
     this->code = code;
@@ -453,14 +453,14 @@ s32 Rope::middle_z()
 /* Makes the flagpole with its flag, the fireworks and the score. */
 BorderFlagpole::BorderFlagpole(MiniObjList *list)
 {
-    flag = new (0, "F_FL", 0) MiniObj(BORDER_OBJ_FLAG);
+    flag = new (HEAP_IWRAM, "F_FL", false) MiniObj(BORDER_OBJ_FLAG);
     list->append(flag);
-    pole = new (0, "F_PO", 0) MiniObj(BORDER_OBJ_POLE);
+    pole = new (HEAP_IWRAM, "F_PO", false) MiniObj(BORDER_OBJ_POLE);
     list->append(pole);
 
-    fireworks = new (0, "F_FI", 0) MiniObj(BORDER_OBJ_FIREWORKS);
+    fireworks = new (HEAP_IWRAM, "F_FI", false) MiniObj(BORDER_OBJ_FIREWORKS);
     list->append(fireworks);
-    score = new (0, "F_SC", 0) MiniObj(BORDER_OBJ_SCORE);
+    score = new (HEAP_IWRAM, "F_SC", false) MiniObj(BORDER_OBJ_SCORE);
     list->append(score);
 
     flag->create_sprite(4, SPRITE_BORDER_JUMP, 0, BORDER_ANIM_FLAG, 3);
@@ -542,7 +542,7 @@ BorderJump::BorderJump(u8 prio, const char *tag) : Task(prio, tag)
 
     /* the game starts with a fade from black */
     wait.set(MINIGAME_FADE_FRAMES);
-    new (0, "K_FA", 0) FadeTask(8, "K_FA", FADE_FROM_BLACK, MINIGAME_FADE_FRAMES);
+    new (HEAP_IWRAM, "K_FA", false) FadeTask(8, "K_FA", FADE_FROM_BLACK, MINIGAME_FADE_FRAMES);
     phase = BORDER_JUMP_START;
     step = 0;
     write_var(VAR_BORDER_JUMP_LEVEL, 0);
@@ -587,20 +587,20 @@ BorderJump::BorderJump(u8 prio, const char *tag) : Task(prio, tag)
         vram_load_packed(gBorderPalettes, BG_PALETTE(0));
 
     /* the objects, the window and the canvas for the rope */
-    objs = new (0, "K_LS", 0) MiniObjList();
-    window = new (0, "K_MS", 0) DialogWindow(1, 2, 23, 13);
+    objs = new (HEAP_IWRAM, "K_LS", false) MiniObjList();
+    window = new (HEAP_IWRAM, "K_MS", false) DialogWindow(1, 2, 23, 13);
     window->set_sound(SE_BORDER_TALK);
-    canvas = new (0, "K_CB", 0) TileCanvas(2, 3, 29, 14, 0, false);
+    canvas = new (HEAP_IWRAM, "K_CB", false) TileCanvas(2, 3, 29, 14, 0, false);
     canvas->set_color(ROPE_COLOR_SHADOW, 4, 4, 4);
     canvas->set_color(ROPE_COLOR_DARK, 16, 6, 0);
     canvas->set_color(ROPE_COLOR_LIGHT, 31, 26, 0);
     canvas->set_color(4, 0, 0, 31); /* not used */
 
     /* the draw task, the banner and the view */
-    drawTask = new (0, "K_DR", 0) BorderDrawTask(8, "K_DR");
+    drawTask = new (HEAP_IWRAM, "K_DR", false) BorderDrawTask(8, "K_DR");
     drawTask->parent = this;
-    banner = new (0, "K_ST", 0) Banner();
-    view = new (0, "K_SC", 0) Scroller(8);
+    banner = new (HEAP_IWRAM, "K_ST", false) Banner();
+    view = new (HEAP_IWRAM, "K_SC", false) Scroller(8);
     view->set_pos(BORDER_VIEW_X, BORDER_VIEW_MENU);
     view->step();
 
@@ -638,33 +638,37 @@ BorderJump::BorderJump(u8 prio, const char *tag) : Task(prio, tag)
     obj_palettes_load(4, SPRITE_BORDER_BRO, 0, 0, 0, &slots, -1);
 
     /* the flagpole with its flag, and the miss marks */
-    flagpole = new (0, "K_FO", 0) BorderFlagpole(objs);
-    missMarks = new (0, "K_LI", 0) MissMarks();
+    flagpole = new (HEAP_IWRAM, "K_FO", false) BorderFlagpole(objs);
+    missMarks = new (HEAP_IWRAM, "K_LI", false) MissMarks();
 
     /* not passed yet: the turners stand left and the brothers right; otherwise the other way round */
     if (flags & BORDER_JUMP_NOT_PASSED)
     {
-        objs->append(turners[0] = new (0, "K_E0", 0) BorderTurner(gBorderTurner0PlaceLeftScript));
-        objs->append(turners[1] = new (0, "K_E1", 0) BorderTurner(gBorderTurner1PlaceLeftScript));
-        objs->append(bros[PARTY_MARIO] =
-                         new (0, "K_MA", 0) BorderBro(SPRITE_MINI_MARIO, gBorderMarioPlaceRightScript));
-        objs->append(bros[PARTY_LUIGI] =
-                         new (0, "K_LU", 0) BorderBro(SPRITE_MINI_LUIGI, gBorderLuigiPlaceRightScript));
+        objs->append(turners[0] =
+                         new (HEAP_IWRAM, "K_E0", false) BorderTurner(gBorderTurner0PlaceLeftScript));
+        objs->append(turners[1] =
+                         new (HEAP_IWRAM, "K_E1", false) BorderTurner(gBorderTurner1PlaceLeftScript));
+        objs->append(bros[PARTY_MARIO] = new (HEAP_IWRAM, "K_MA", false)
+                         BorderBro(SPRITE_MINI_MARIO, gBorderMarioPlaceRightScript));
+        objs->append(bros[PARTY_LUIGI] = new (HEAP_IWRAM, "K_LU", false)
+                         BorderBro(SPRITE_MINI_LUIGI, gBorderLuigiPlaceRightScript));
         start_bros(gBorderMarioEnterRightScript, gBorderLuigiEnterRightScript);
     }
     else
     {
-        objs->append(turners[0] = new (0, "K_E0", 0) BorderTurner(gBorderTurner0PlaceRightScript));
-        objs->append(turners[1] = new (0, "K_E1", 0) BorderTurner(gBorderTurner1PlaceRightScript));
-        objs->append(bros[PARTY_MARIO] =
-                         new (0, "K_MA", 0) BorderBro(SPRITE_MINI_MARIO, gBorderMarioPlaceLeftScript));
-        objs->append(bros[PARTY_LUIGI] =
-                         new (0, "K_LU", 0) BorderBro(SPRITE_MINI_LUIGI, gBorderLuigiPlaceLeftScript));
+        objs->append(turners[0] =
+                         new (HEAP_IWRAM, "K_E0", false) BorderTurner(gBorderTurner0PlaceRightScript));
+        objs->append(turners[1] =
+                         new (HEAP_IWRAM, "K_E1", false) BorderTurner(gBorderTurner1PlaceRightScript));
+        objs->append(bros[PARTY_MARIO] = new (HEAP_IWRAM, "K_MA", false)
+                         BorderBro(SPRITE_MINI_MARIO, gBorderMarioPlaceLeftScript));
+        objs->append(bros[PARTY_LUIGI] = new (HEAP_IWRAM, "K_LU", false)
+                         BorderBro(SPRITE_MINI_LUIGI, gBorderLuigiPlaceLeftScript));
         start_bros(gBorderMarioEnterLeftScript, gBorderLuigiEnterLeftScript);
     }
 
     /* the rope between the two turners */
-    rope = new (0, "K_CH", 0) Rope(32, 232, 0x600);
+    rope = new (HEAP_IWRAM, "K_CH", false) Rope(32, 232, 0x600);
     startX = turners[0]->pos.x;
     startZ = turners[0]->pos.z;
     endX = turners[1]->pos.x;
@@ -823,7 +827,7 @@ void BorderJump::step_objs()
         /* A makes Mario jump, B makes Luigi jump */
         if (flags & BORDER_JUMP_JUMP_INPUT)
         {
-            KeyRecord *keys = &gSys.keys[0];
+            KeyRecord *keys = &gSys.keys[KEY_SLOT_PAD];
 
             if ((((keys->pressed & A_BUTTON) && i == 0) || ((keys->pressed & B_BUTTON) && i == 1)) &&
                 bro->is_done())
@@ -932,12 +936,12 @@ void BorderJump::menu()
         /* the first visit: both brothers show an emote, then the greeting */
         if (flags & BORDER_JUMP_GREETING)
         {
-            objs->append(new (1, "K_BA", 0) BorderEmote(0, bros[PARTY_MARIO]->pos.x,
-                                                        bros[PARTY_MARIO]->pos.y - 32 * ONE_PIXEL,
-                                                        bros[PARTY_MARIO]->pos.z));
-            objs->append(new (1, "K_BA", 0) BorderEmote(0, bros[PARTY_LUIGI]->pos.x,
-                                                        bros[PARTY_LUIGI]->pos.y - 32 * ONE_PIXEL,
-                                                        bros[PARTY_LUIGI]->pos.z));
+            objs->append(new (HEAP_EWRAM, "K_BA", false) BorderEmote(
+                0, bros[PARTY_MARIO]->pos.x, bros[PARTY_MARIO]->pos.y - 32 * ONE_PIXEL,
+                bros[PARTY_MARIO]->pos.z));
+            objs->append(new (HEAP_EWRAM, "K_BA", false) BorderEmote(
+                0, bros[PARTY_LUIGI]->pos.x, bros[PARTY_LUIGI]->pos.y - 32 * ONE_PIXEL,
+                bros[PARTY_LUIGI]->pos.z));
 
             bros[PARTY_MARIO]->wait(60);
             step = MENU_GREETING;
@@ -1172,7 +1176,7 @@ void BorderJump::menu()
         {
             /* they have left: the screen fades to black */
             wait.set(MINIGAME_FADE_FRAMES);
-            new (0, "K_FA", 0) FadeTask(8, "K_FA", FADE_TO_BLACK, MINIGAME_FADE_FRAMES);
+            new (HEAP_IWRAM, "K_FA", false) FadeTask(8, "K_FA", FADE_TO_BLACK, MINIGAME_FADE_FRAMES);
             phase = BORDER_JUMP_FADE_OUT;
         }
 
@@ -1227,7 +1231,7 @@ void BorderJump::menu()
  * they make it. */
 void BorderJump::tutorial()
 {
-    KeyRecord *keys = &gSys.keys[0];
+    KeyRecord *keys = &gSys.keys[KEY_SLOT_PAD];
     DialogSpot spot0;
     DialogSpot spot1;
 
@@ -1793,7 +1797,7 @@ void BorderJump::play()
 
 void BorderJump::paused()
 {
-    if (gSys.keys[0].pressed & START_BUTTON)
+    if (gSys.keys[KEY_SLOT_PAD].pressed & START_BUTTON)
         phase = BORDER_JUMP_PLAY;
 }
 

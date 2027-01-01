@@ -561,8 +561,8 @@ GradientTask::GradientTask(u8 prio, const char *tag, u16 mapId) : Task(prio, tag
     /* no gradient unless the map has one */
     active = 0;
     u16 lineIndex = mapId * 3;
-    gGradientColors = new (1, "GRDS", 0) u16[2 * GRADIENT_LINES_SIZE / sizeof(u16)];
-    gGradientLines = new (0, "GRDT", 0) u16[2 * GRADIENT_LINES_SIZE / sizeof(u16)];
+    gGradientColors = new (HEAP_EWRAM, "GRDS", false) u16[2 * GRADIENT_LINES_SIZE / sizeof(u16)];
+    gGradientLines = new (HEAP_IWRAM, "GRDT", false) u16[2 * GRADIENT_LINES_SIZE / sizeof(u16)];
 
     /* the map has a gradient: its colours are worked out */
     if (gMapGradientLineTable[lineIndex] != NO_GRADIENT)
@@ -693,8 +693,8 @@ void FieldMap::start_waves()
         lineScrollOn = 1;
 
         /* The buffers for the waves, still without any, and the first frame of them; i counts the lines. */
-        gWaveLines = new (1, "RSTS", 0) u16[2 * WAVE_LINES_SIZE / sizeof(u16)];
-        gWaveLinesShown = new (0, "RSTT", 0) u16[2 * WAVE_LINES_SIZE / sizeof(u16)];
+        gWaveLines = new (HEAP_EWRAM, "RSTS", false) u16[2 * WAVE_LINES_SIZE / sizeof(u16)];
+        gWaveLinesShown = new (HEAP_IWRAM, "RSTT", false) u16[2 * WAVE_LINES_SIZE / sizeof(u16)];
 
         for (i = 0; i < SCREEN_HEIGHT; i++)
         {
@@ -729,8 +729,8 @@ void FieldMap::start_growing_waves()
         waveGrowTimer = 0;
 
         /* The buffers for the waves, still without any, and the first frame of them; i counts the lines. */
-        gWaveLines = new (1, "RSTS", 0) u16[2 * WAVE_LINES_SIZE / sizeof(u16)];
-        gWaveLinesShown = new (0, "RSTT", 0) u16[2 * WAVE_LINES_SIZE / sizeof(u16)];
+        gWaveLines = new (HEAP_EWRAM, "RSTS", false) u16[2 * WAVE_LINES_SIZE / sizeof(u16)];
+        gWaveLinesShown = new (HEAP_IWRAM, "RSTT", false) u16[2 * WAVE_LINES_SIZE / sizeof(u16)];
 
         for (i = 0; i < SCREEN_HEIGHT; i++)
         {
@@ -775,8 +775,8 @@ void FieldMap::start_full_waves()
         }
 
         /* The buffers for the waves, still without any, and the first frame of them; i counts the lines. */
-        gWaveLines = new (1, "RSTS", 0) u16[2 * WAVE_LINES_SIZE / sizeof(u16)];
-        gWaveLinesShown = new (0, "RSTT", 0) u16[2 * WAVE_LINES_SIZE / sizeof(u16)];
+        gWaveLines = new (HEAP_EWRAM, "RSTS", false) u16[2 * WAVE_LINES_SIZE / sizeof(u16)];
+        gWaveLinesShown = new (HEAP_IWRAM, "RSTT", false) u16[2 * WAVE_LINES_SIZE / sizeof(u16)];
 
         for (i = 0; i < SCREEN_HEIGHT; i++)
         {

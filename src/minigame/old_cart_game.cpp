@@ -307,7 +307,7 @@ OldCartGame::OldCartGame(u8 prio, const char *tag) : Task(prio, tag)
     endBanner = NULL;
     flags = 0;
 
-    drawTask = new (1, "OTKD", 0) OldCartDrawTask(8, "OTKD");
+    drawTask = new (HEAP_EWRAM, "OTKD", false) OldCartDrawTask(8, "OTKD");
     drawTask->parent = this;
     gOldCartGame = this;
 
@@ -327,7 +327,7 @@ OldCartGame::OldCartGame(u8 prio, const char *tag) : Task(prio, tag)
 
     /* the tiles are unpacked into a buffer, then copied to VRAM */
     const u8 *src = gCartTiles;
-    void *buf = new (1, "WORK", 0) u8[read_packed_length(src)];
+    void *buf = new (HEAP_EWRAM, "WORK", false) u8[read_packed_length(src)];
     gRamDecompressRoutine(src, buf);
 
     CpuFastCopy(buf, BG_TILES(0, 0), 2 * BG_CHAR_SIZE);
@@ -370,11 +370,11 @@ OldCartGame::OldCartGame(u8 prio, const char *tag) : Task(prio, tag)
     }
 
     /* the light, the counter and the line table for the interrupts */
-    light = new (0, "LIGH", 0) OldCartLight();
+    light = new (HEAP_IWRAM, "LIGH", false) OldCartLight();
     gSys.oamSwap = 1;
-    counter = new (1, "SCOR", 0) OldCartCounter();
-    gOldCartLines = heap_alloc_block(1, sizeof(OldCartLines), "HBWK");
-    step = new (1, "phaz", 0) OldCartSetupStep;
+    counter = new (HEAP_EWRAM, "SCOR", false) OldCartCounter();
+    gOldCartLines = heap_alloc_block(HEAP_EWRAM, sizeof(OldCartLines), "HBWK");
+    step = new (HEAP_EWRAM, "phaz", false) OldCartSetupStep;
 
     /* every line of the picture starts with no scroll and no blend */
     for (s32 k = 0; k < SCREEN_HEIGHT; k++)
@@ -442,8 +442,8 @@ void OldCartGame::load_level()
                             VRAM + 17 * BG_MAP_SIZE, gOldCartLevels[level].luigiSurfaces);
     back.init_packed(gOldCartLevels[level].mapBack, 96, 32, 0, 0, VRAM + 30 * BG_MAP_SIZE, NULL);
 
-    title = new (1, "STOB", 0) OldCartTitle();
-    endBanner = new (1, "GOAL", 0) OldCartEndBanner();
+    title = new (HEAP_EWRAM, "STOB", false) OldCartTitle();
+    endBanner = new (HEAP_EWRAM, "GOAL", false) OldCartEndBanner();
     window = NULL;
 
     /* the second background is off from level 4 on */
@@ -875,77 +875,77 @@ CartObj *OldCartGame::create_obj(const CartSpawn *spawn)
     switch (spawn->kind)
     {
     case CART_OBJ_MARIO:
-        obj = new (1, "MARI", 0) OldCartHero(spawn, 0);
+        obj = new (HEAP_EWRAM, "MARI", false) OldCartHero(spawn, 0);
 
         /* the brother gets the created message at once */
         obj->update(0, 0, 0, CART_MSG_CREATED);
         return obj;
 
     case CART_OBJ_LUIGI:
-        obj = new (1, "LUIG", 0) OldCartHero(spawn, 0);
+        obj = new (HEAP_EWRAM, "LUIG", false) OldCartHero(spawn, 0);
         obj->update(0, 0, 0, CART_MSG_CREATED);
         return obj;
 
     case CART_OBJ_BOO:
-        obj = new (1, "TELE", 0) OldCartBoo(spawn, 0);
+        obj = new (HEAP_EWRAM, "TELE", false) OldCartBoo(spawn, 0);
         return obj;
 
     case CART_OBJ_POLE:
-        obj = new (1, "POLE", 0) OldCartPole(spawn, 0);
+        obj = new (HEAP_EWRAM, "POLE", false) OldCartPole(spawn, 0);
         ((OldCartPole *)obj)->create_sprite();
         return obj;
 
     case CART_OBJ_MARIO_DROPPER:
-        obj = new (1, "DSNA", 0) OldCartMarioDropper(spawn, 0);
+        obj = new (HEAP_EWRAM, "DSNA", false) OldCartMarioDropper(spawn, 0);
         return obj;
 
     case CART_OBJ_LUIGI_DROPPER:
-        obj = new (1, "DSNB", 0) OldCartLuigiDropper(spawn, 0);
+        obj = new (HEAP_EWRAM, "DSNB", false) OldCartLuigiDropper(spawn, 0);
         return obj;
 
     case CART_OBJ_GROUND_BAT:
-        obj = new (1, "KOUM", 0) OldCartGroundBat(spawn, 0);
+        obj = new (HEAP_EWRAM, "KOUM", false) OldCartGroundBat(spawn, 0);
         return obj;
 
     case CART_OBJ_HOMING_BAT:
-        obj = new (1, "KOUB", 0) OldCartHomingBat(spawn, 0);
+        obj = new (HEAP_EWRAM, "KOUB", false) OldCartHomingBat(spawn, 0);
         return obj;
 
     case CART_OBJ_DIAMOND:
-        obj = new (1, "COIN", 0) OldCartDiamond(spawn, 0);
+        obj = new (HEAP_EWRAM, "COIN", false) OldCartDiamond(spawn, 0);
         return obj;
 
     case CART_OBJ_LATE_DIAMOND:
         /* shares kind 8's heap tag */
-        obj = new (1, "COIN", 0) OldCartLateDiamond(spawn, 0);
+        obj = new (HEAP_EWRAM, "COIN", false) OldCartLateDiamond(spawn, 0);
         return obj;
 
     case CART_OBJ_DIAMOND_GOAL:
-        obj = new (1, "CGOA", 0) OldCartDiamondGoal(spawn, 0);
+        obj = new (HEAP_EWRAM, "CGOA", false) OldCartDiamondGoal(spawn, 0);
         return obj;
 
     case CART_OBJ_MARIO_SIGN:
-        obj = new (1, "JUMP", 0) OldCartMarioSign(spawn, 0);
+        obj = new (HEAP_EWRAM, "JUMP", false) OldCartMarioSign(spawn, 0);
         return obj;
 
     case CART_OBJ_LUIGI_SIGN:
-        obj = new (1, "JUMB", 0) OldCartLuigiSign(spawn, 0);
+        obj = new (HEAP_EWRAM, "JUMB", false) OldCartLuigiSign(spawn, 0);
         return obj;
 
     case CART_OBJ_CHEEP:
-        obj = new (1, "PUKU", 0) OldCartCheep(spawn, 0);
+        obj = new (HEAP_EWRAM, "PUKU", false) OldCartCheep(spawn, 0);
         return obj;
 
     case CART_OBJ_BATTERY:
-        obj = new (1, "DENC", 0) OldCartBattery(spawn, 0);
+        obj = new (HEAP_EWRAM, "DENC", false) OldCartBattery(spawn, 0);
         return obj;
 
     case CART_OBJ_LAMP:
-        obj = new (1, "LAMP", 0) OldCartLamp(spawn, 0);
+        obj = new (HEAP_EWRAM, "LAMP", false) OldCartLamp(spawn, 0);
         return obj;
 
     case CART_OBJ_FLAME:
-        obj = new (1, "FLAM", 0) OldCartFlame(spawn, 0);
+        obj = new (HEAP_EWRAM, "FLAM", false) OldCartFlame(spawn, 0);
         return obj;
 
     default:
@@ -955,7 +955,7 @@ CartObj *OldCartGame::create_obj(const CartSpawn *spawn)
 
 void OldCartGame::next_level()
 {
-    set_step(new (1, "PHAZ", 0) OldCartNextStep(this));
+    set_step(new (HEAP_EWRAM, "PHAZ", false) OldCartNextStep(this));
     endBanner->show();
 }
 
@@ -1089,14 +1089,14 @@ u32 OldCartHero::move(TileRing *ground, s16 gravity, Vec2 *scroll)
         /* on the ground: a press of A makes Mario jump, B makes Luigi jump */
         if (kind == CART_OBJ_MARIO)
         {
-            if (gSys.keys[0].pressed & A_BUTTON)
+            if (gSys.keys[KEY_SLOT_PAD].pressed & A_BUTTON)
                 heroFlags |= HERO_FLAG_JUMP_HELD;
             else
                 heroFlags &= ~HERO_FLAG_JUMP_HELD;
         }
         else if (kind == CART_OBJ_LUIGI)
         {
-            if (gSys.keys[0].pressed & B_BUTTON)
+            if (gSys.keys[KEY_SLOT_PAD].pressed & B_BUTTON)
                 heroFlags |= HERO_FLAG_JUMP_HELD;
             else
                 heroFlags &= ~HERO_FLAG_JUMP_HELD;
@@ -2821,7 +2821,7 @@ s32 OldCartSetupStep::run(OldCartGame *game)
 
     hblank_irq_on();
     delete this;
-    game->set_step(new (1, "PHAZ", 0) OldCartReadyStep);
+    game->set_step(new (HEAP_EWRAM, "PHAZ", false) OldCartReadyStep);
     return 1;
 }
 
@@ -3365,7 +3365,7 @@ s32 OldCartReadyStep::run(OldCartGame *game)
         if (game->title->update() == BANNER_GONE)
         {
             delete this;
-            game->set_step(new (1, "PHAZ", 0) OldCartPlayStep);
+            game->set_step(new (HEAP_EWRAM, "PHAZ", false) OldCartPlayStep);
         }
 
         break;
@@ -3388,12 +3388,12 @@ s32 OldCartPlayStep::run(OldCartGame *game)
         if (result == CART_NEXT_LEVEL)
         {
             delete this;
-            game->set_step(new (1, "PHAZ", 0) OldCartNextStep(game));
+            game->set_step(new (HEAP_EWRAM, "PHAZ", false) OldCartNextStep(game));
         }
         else if (result == CART_CLEARED)
         {
             delete this;
-            game->set_step(new (1, "PHAZ", 0) OldCartEndStep);
+            game->set_step(new (HEAP_EWRAM, "PHAZ", false) OldCartEndStep);
         }
     }
 
@@ -3518,7 +3518,7 @@ s32 OldCartNextStep::run(OldCartGame *game)
         delete this;
 
         /* the next level is set up */
-        game->set_step(new (1, "PHAZ", 0) OldCartSetupStep);
+        game->set_step(new (HEAP_EWRAM, "PHAZ", false) OldCartSetupStep);
         break;
     }
 
@@ -3544,7 +3544,7 @@ s32 OldCartEndStep::run(OldCartGame *game)
         {
             game->mario->sprite->rotation = 0;
             game->luigi->sprite->rotation = 0;
-            banner = new (1, "CLEA", 0) OldCartFinalBanner();
+            banner = new (HEAP_EWRAM, "CLEA", false) OldCartFinalBanner();
             state = END_BANNER;
             break;
         }

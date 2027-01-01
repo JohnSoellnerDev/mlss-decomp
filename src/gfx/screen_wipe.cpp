@@ -50,7 +50,7 @@ WipeTask::WipeTask(u8 prio, const char *tag, u8 kind, u16 duration, void *shape,
     case WIPE_STAR_OPEN:
     case WIPE_STAR_CLOSE:
         vertexCount = 10;
-        points = heap_alloc_block(1, 10 * sizeof(Vec2), "yWtn");
+        points = heap_alloc_block(HEAP_EWRAM, 10 * sizeof(Vec2), "yWtn");
         time.left = duration;
         run();
         break;
@@ -58,7 +58,7 @@ WipeTask::WipeTask(u8 prio, const char *tag, u8 kind, u16 duration, void *shape,
     case WIPE_CROSS_OPEN:
     case WIPE_CROSS_CLOSE:
         vertexCount = 8;
-        points = heap_alloc_block(1, 8 * sizeof(Vec2), "yWtn");
+        points = heap_alloc_block(HEAP_EWRAM, 8 * sizeof(Vec2), "yWtn");
         time.left = duration;
 
         /* the cross: the points are the middles of the four sides */
@@ -77,7 +77,7 @@ WipeTask::WipeTask(u8 prio, const char *tag, u8 kind, u16 duration, void *shape,
     case WIPE_DIAGONAL_OPEN:
     case WIPE_DIAGONAL_CLOSE:
         vertexCount = 8;
-        points = heap_alloc_block(1, 8 * sizeof(Vec2), "yWtn");
+        points = heap_alloc_block(HEAP_EWRAM, 8 * sizeof(Vec2), "yWtn");
         time.left = duration;
 
         /* the diagonal: the corners, and the points on the edges that run() moves */
@@ -101,7 +101,7 @@ WipeTask::WipeTask(u8 prio, const char *tag, u8 kind, u16 duration, void *shape,
     case WIPE_SWEEP_OPEN:
     case WIPE_SWEEP_CLOSE:
         vertexCount = 4;
-        points = heap_alloc_block(1, 4 * sizeof(Vec2), "yWtn");
+        points = heap_alloc_block(HEAP_EWRAM, 4 * sizeof(Vec2), "yWtn");
         time.left = duration;
 
         /* the sweep: two corners of the screen; point 1 is the arm that run() turns */
@@ -118,7 +118,7 @@ WipeTask::WipeTask(u8 prio, const char *tag, u8 kind, u16 duration, void *shape,
     case WIPE_SPIN_OPEN:
     case WIPE_SPIN_CLOSE:
         vertexCount = 4;
-        points = heap_alloc_block(1, 4 * sizeof(Vec2), "yWtn");
+        points = heap_alloc_block(HEAP_EWRAM, 4 * sizeof(Vec2), "yWtn");
 
     case WIPE_ROUND_OPEN:
     case WIPE_ROUND_CLOSE:
@@ -134,7 +134,7 @@ WipeTask::WipeTask(u8 prio, const char *tag, u8 kind, u16 duration, void *shape,
     case WIPE_FUNCTION:
         /* the shape tells how many points it has: it is asked with -1 */
         vertexCount = ((WipeCountFn *)this->shape)(-1);
-        points = heap_alloc_block(1, vertexCount * sizeof(Vec2), "yWtn");
+        points = heap_alloc_block(HEAP_EWRAM, vertexCount * sizeof(Vec2), "yWtn");
         time.left = duration;
         run();
         break;

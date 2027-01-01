@@ -52,6 +52,7 @@ static void hammer_throw(Actor *hammer, Actor *obj, s32 aimXOfs, s32 aimHOfs)
     contact_list_add_enemy(hammer);
     hammer->handlers[CONTACT_HAMMER] = hammer_hit_by_hammer;
 
+    /* the attack's own values go on with it (Actor.work) */
     hammer->work[0] = obj->work[0];
     hammer->work[1] = obj->work[1];
     hammer->work[2] = obj->work[2];

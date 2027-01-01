@@ -248,7 +248,7 @@ static void thunder_bros_charge(Actor *self)
             hero_show_button(luigi, B_BUTTON, 0, -40, BUTTON_TAP);
 
             /* B in time */
-            if (gSys.keys[1].pressed & B_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON)
             {
                 battle_word_show(WORD_OK, luigi, 0, -60);
                 hero_hide_button(luigi);
@@ -281,7 +281,8 @@ static void thunder_bros_charge(Actor *self)
         else if (luigi->progress <= pressEnd)
         {
             /* B too early, or the wrong button */
-            if ((gSys.keys[1].pressed & B_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= B_BUTTON;
 
@@ -508,7 +509,7 @@ static void thunder_bros_mario_fall(Actor *self)
                     hero_show_button(mario, BUTTON_IF_LEARNT, -22, 0, BUTTON_TAP);
 
                 /* A in time: the word ADVANCE appears and Luigi is charged */
-                if (gSys.keys[1].pressed & A_BUTTON)
+                if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
                 {
                     battle_word_show(WORD_ADVANCE, mario, 8, -40);
                     hero_hide_button(mario);
@@ -539,7 +540,8 @@ static void thunder_bros_mario_fall(Actor *self)
                 }
                 else if (luigi->progress <= pressEnd)
                 {
-                    if ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+                    if ((gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON) ||
+                        (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
                     {
                         gWorld->pressDone |= A_BUTTON;
 
@@ -616,7 +618,7 @@ static void thunder_bros_mario_bounce(Actor *self)
             hero_show_button(luigi, B_BUTTON, 24, 0, BUTTON_TAP);
 
             /* B in time: the word GOOD appears and Luigi is charged */
-            if (gSys.keys[1].pressed & B_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON)
             {
                 battle_word_show(WORD_GOOD, luigi, 46, 0);
                 hero_hide_button(luigi);
@@ -649,7 +651,8 @@ static void thunder_bros_mario_bounce(Actor *self)
         else if (luigi->progress <= pressEnd)
         {
             /* B too early, or the wrong button */
-            if ((gSys.keys[1].pressed & B_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= B_BUTTON;
 
@@ -896,7 +899,7 @@ static void thunder_bros_high_rise(Actor *self)
             hero_show_button(luigi, B_BUTTON, 24, 0, BUTTON_TAP);
 
             /* B in time: the word GREAT appears and Luigi is charged */
-            if (gSys.keys[1].pressed & B_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON)
             {
                 battle_word_show(WORD_GREAT, luigi, 46, 0);
                 hero_hide_button(luigi);
@@ -928,7 +931,8 @@ static void thunder_bros_high_rise(Actor *self)
         else if (luigi->progress <= pressEnd)
         {
             /* B too early, or the wrong button */
-            if ((gSys.keys[1].pressed & B_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= B_BUTTON;
 
@@ -1250,7 +1254,7 @@ static void thunder_adv_swing(Actor *self)
             hero_show_button(mario, A_BUTTON, -8, -36, BUTTON_TAP);
 
             /* A in time: the word GOOD appears, and the swing is good */
-            if (gSys.keys[1].pressed & A_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
             {
                 battle_word_show(WORD_GOOD, mario, 46, -8);
                 hero_hide_button(mario);
@@ -1282,7 +1286,8 @@ static void thunder_adv_swing(Actor *self)
         }
         else if (luigi->progress <= pressEnd)
         {
-            if ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= A_BUTTON;
 
@@ -1529,7 +1534,7 @@ static void thunder_adv_fly(Actor *self)
             hero_show_button(luigi, B_BUTTON, 24, 0, BUTTON_TAP);
 
             /* B in time: the word GREAT appears and Luigi is charged */
-            if (gSys.keys[1].pressed & B_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON)
             {
                 battle_word_show(WORD_GREAT, luigi, 46, 0);
                 hero_hide_button(luigi);
@@ -1560,7 +1565,8 @@ static void thunder_adv_fly(Actor *self)
         }
         else if (luigi->progress <= pressEnd)
         {
-            if ((gSys.keys[1].pressed & B_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= B_BUTTON;
 

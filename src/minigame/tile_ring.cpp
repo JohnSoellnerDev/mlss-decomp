@@ -35,8 +35,8 @@ void TileRing::init_packed(const void *packedMap, s16 mapW, s16 mapH, s32 x, s32
 {
     /* the packed map is unpacked into a new buffer, with one surface entry per column */
     srcMap = packedMap;
-    mapBuf = new (1, "DCBF", 0) u16[mapH * mapW];
-    this->surfaces = new (1, "DCBF", 0) Surface[mapW];
+    mapBuf = new (HEAP_EWRAM, "DCBF", false) u16[mapH * mapW];
+    this->surfaces = new (HEAP_EWRAM, "DCBF", false) Surface[mapW];
     gRamDecompressRoutine(packedMap, mapBuf);
 
     srcMap = mapBuf;

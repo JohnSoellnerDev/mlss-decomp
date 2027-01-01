@@ -207,7 +207,7 @@ BattleEmotes::BattleEmotes()
     Emote *entry;
     u16 slotMask;
 
-    entry = entries = heap_alloc_block(1, EMOTE_COUNT * sizeof(Emote), "ABPW");
+    entry = entries = heap_alloc_block(HEAP_EWRAM, EMOTE_COUNT * sizeof(Emote), "ABPW");
     gMemFill(0, entries, EMOTE_COUNT * sizeof(Emote));
     obj_palettes_load(7, PALETTES_BUBBLES, 1, 0, 0, &slotMask, 15);
     load_sprite_tiles(SPRITE_EMOTES);
@@ -310,7 +310,7 @@ BattleScript::BattleScript(u8 prio, const char *tag) : Task(prio, tag)
     s16 i;
     u32 size = sizeof *state;
 
-    state = heap_alloc_block(1, size, "MAII");
+    state = heap_alloc_block(HEAP_EWRAM, size, "MAII");
     gMemFill(0, state, size);
 
     gGameVars->cmdHasExtraArg = gScriptHasExtraArg[SCRIPT_COMMANDS_BATTLE];
@@ -3448,7 +3448,7 @@ u16 BattleScript::part_flags(u8 idx)
 /* Makes text idx with its own VRAM region for tiles and returns the heap of that region. */
 TileHeap *BattleScript::create_text(u8 idx, u32 regionBase, u32 regionSize, u32 recordCount)
 {
-    texts[idx] = new (0, "ABMW", 0) TextLayer(regionBase, regionSize, recordCount);
+    texts[idx] = new (HEAP_IWRAM, "ABMW", false) TextLayer(regionBase, regionSize, recordCount);
     return texts[idx]->get_heap();
 }
 
@@ -3463,7 +3463,7 @@ void BattleScript::init_text_layer(u8 idx, u8 layer, u8 pal, u16 *gfx, u16 bgArg
     gScreenTimer->palette = timerPalette;
     bgText = texts[idx];
     bgText->set_bg(layer, pal, gfx, 2, bgArg, &state->vars[VAR_TEXT_NUMBER - 16], NULL, NULL);
-    emotes = new (0, "ABBW", 0) BattleEmotes();
+    emotes = new (HEAP_IWRAM, "ABBW", false) BattleEmotes();
 }
 
 /* ==========================================================================

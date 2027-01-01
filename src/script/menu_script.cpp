@@ -278,7 +278,7 @@ MenuScript::MenuScript(u32 prio, const char *tag) : Task(prio, tag)
 
     text = NULL;
     emotes = NULL;
-    this->state = heap_alloc_block(1, sizeof *state, "AMEW");
+    this->state = heap_alloc_block(HEAP_EWRAM, sizeof *state, "AMEW");
     gMemFill(0, this->state, sizeof *this->state);
 
     gGameVars->cmdHasExtraArg = gScriptHasExtraArg[SCRIPT_COMMANDS_MENU];
@@ -321,12 +321,12 @@ TileHeap *MenuScript::init_text(u8 layer, u8 pal, u32 vramAddr, u32 textSize, u1
 
     gScreenTimer->tile = timerTile;
     gScreenTimer->palette = timerPalette;
-    TextLayer *text = new (0, "AMMW", 0) TextLayer(vramAddr, textSize, 10);
+    TextLayer *text = new (HEAP_IWRAM, "AMMW", false) TextLayer(vramAddr, textSize, 10);
     this->text = text;
 
     text->set_bg(layer, pal, gfx, 2, bgArg, &state->vars[VAR_TEXT_NUMBER - 16], NULL, NULL);
     this->text->state->keepMap = 0;
-    emotes = new (0, "AMBW", 0) Emotes();
+    emotes = new (HEAP_IWRAM, "AMBW", false) Emotes();
     this->state->usesTweens = keepTweens == 0;
 
     if (keepTweens == 0)

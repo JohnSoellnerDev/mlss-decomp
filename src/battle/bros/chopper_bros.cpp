@@ -284,7 +284,7 @@ static void chopper_bros_hammer_luigi(Actor *self)
             hero_show_button(mario, A_BUTTON, 0, 0, BUTTON_TAP);
 
             /* A in time: Mario's blow counts */
-            if (gSys.keys[1].pressed & A_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
             {
                 battle_word_show(WORD_OK, mario, 22, 0);
                 hero_hide_button(mario);
@@ -317,7 +317,8 @@ static void chopper_bros_hammer_luigi(Actor *self)
         else if (mario->progress <= pressEnd)
         {
             /* a press of B, or of A that did not count, is a miss */
-            if ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= A_BUTTON;
 
@@ -553,7 +554,7 @@ static void chopper_bros_fly(Actor *self)
                 hero_show_button(mario, BUTTON_IF_LEARNT, -24, 0, BUTTON_TAP);
 
             /* A in time with the advanced form known or hinted: the word ADVANCE shows */
-            if (gWorld->advance != ADVANCE_NONE && (gSys.keys[1].pressed & A_BUTTON))
+            if (gWorld->advance != ADVANCE_NONE && (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON))
             {
                 battle_word_show(WORD_ADVANCE, mario, -36, 0);
                 hero_hide_button(luigi);
@@ -569,7 +570,7 @@ static void chopper_bros_fly(Actor *self)
                 mario->timing &= 0xFFF;
                 mario->timing |= TIMING_ADVANCED << 12;
             }
-            else if (gSys.keys[1].pressed & B_BUTTON)
+            else if (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON)
             {
                 battle_word_show(WORD_GOOD, luigi, 46, -8);
                 hero_hide_button(luigi);
@@ -601,7 +602,8 @@ static void chopper_bros_fly(Actor *self)
                 hero_hide_button(luigi);
                 hero_hide_button(mario);
             }
-            else if (mario->progress <= pressEnd && (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            else if (mario->progress <= pressEnd &&
+                     (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= B_BUTTON;
 
@@ -843,7 +845,7 @@ static void chopper_bros_rise(Actor *self)
             /* in the window the A button shows; one press in time is enough */
             hero_show_button(mario, A_BUTTON, 24, 4, BUTTON_MASH);
 
-            if ((gSys.keys[1].pressed & A_BUTTON) != 0)
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON) != 0)
             {
                 battle_word_show(WORD_GREAT, mario, -8, -36);
                 mario->timing &= 0xFFF;
@@ -865,7 +867,8 @@ static void chopper_bros_rise(Actor *self)
             }
             else if (mario->progress <= landing)
             {
-                if ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+                if ((gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON) ||
+                    (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
                 {
                     gWorld->pressDone |= A_BUTTON;
 
@@ -1099,7 +1102,7 @@ static void chopper_adv_burrow(Actor *self)
             hero_show_button(luigi, B_BUTTON, 24, 0, BUTTON_TAP);
 
             /* B in time: Luigi goes on to pop up under the target */
-            if (gSys.keys[1].pressed & B_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON)
             {
                 hero_hide_button(luigi);
                 gWorld->pressDone |= B_BUTTON;
@@ -1129,7 +1132,8 @@ static void chopper_adv_burrow(Actor *self)
             }
             else if (luigi->progress <= pressEnd)
             {
-                if ((gSys.keys[1].pressed & B_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+                if ((gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON) ||
+                    (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
                 {
                     gWorld->pressDone |= B_BUTTON;
 
@@ -1354,7 +1358,7 @@ static void chopper_bros_whirl(Actor *self)
     path_step(mario);
     hero_show_button(mario, A_BUTTON, 24, 4, BUTTON_TAP);
 
-    if (gSys.keys[1].pressed & A_BUTTON)
+    if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
         mario->work[DASH_PRESSES]++;
 
     /* at full speed one press is a hit; while slowed, three presses are needed */
@@ -1558,7 +1562,7 @@ static void chopper_adv_hammer_luigi(Actor *self)
         {
             hero_show_button(mario, A_BUTTON, -24, 0, BUTTON_TAP);
 
-            if (gSys.keys[1].pressed & A_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
             {
                 battle_word_show(WORD_GOOD, mario, -42, 16);
                 hero_hide_button(mario);
@@ -1590,7 +1594,8 @@ static void chopper_adv_hammer_luigi(Actor *self)
         }
         else if (mario->progress <= pressEnd)
         {
-            if ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= A_BUTTON;
 
@@ -1882,7 +1887,7 @@ static void chopper_adv_wait_fall(Actor *self)
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *target = self->target;
 
-    if ((gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0 && IN_PLAY(self))
+    if ((gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)) != 0 && IN_PLAY(self))
         self->state = chopper_adv_slip;
 
     if (target->state != NULL)
@@ -1926,7 +1931,7 @@ static void chopper_adv_wait_press(Actor *self)
         {
             hero_show_button(luigi, B_BUTTON, 24, 0, BUTTON_TAP);
 
-            if (gSys.keys[1].pressed & B_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON)
             {
                 hero_hide_button(luigi);
                 gWorld->pressDone |= B_BUTTON;
@@ -1956,7 +1961,8 @@ static void chopper_adv_wait_press(Actor *self)
             }
             else if (mario->progress <= pressEnd)
             {
-                if ((gSys.keys[1].pressed & B_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+                if ((gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON) ||
+                    (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
                 {
                     gWorld->pressDone |= B_BUTTON;
 
@@ -2236,7 +2242,7 @@ static void chopper_adv_luigi_jump_again(Actor *self)
         target->state = chopper_adv_target_launch;
 
     /* a press of A or B now ends the attack */
-    if ((gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
+    if ((gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)) != 0)
     {
         if (IN_PLAY(self))
             self->state = chopper_adv_finish;
@@ -2290,7 +2296,7 @@ static void chopper_adv_hammer_again(Actor *self)
         {
             hero_show_button(mario, A_BUTTON, -24, 0, BUTTON_TAP);
 
-            if (gSys.keys[1].pressed & A_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
             {
                 battle_word_show(WORD_GOOD, mario, -42, 0);
                 hero_hide_button(mario);
@@ -2321,7 +2327,8 @@ static void chopper_adv_hammer_again(Actor *self)
         }
         else if (mario->progress <= pressEnd)
         {
-            if ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= A_BUTTON;
 

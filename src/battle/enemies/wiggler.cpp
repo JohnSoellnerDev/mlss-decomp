@@ -137,6 +137,8 @@ static void wiggler_run_slow_wait(Actor *self)
             /* each part takes the attack and the target of Wiggler */
             part->attack = self->attack;
             part->part->attackIndex = self->part->attackIndex;
+
+            /* the attack's own values go on with it (Actor.work) */
             part->work[0] = self->work[0];
             part->work[1] = self->work[1];
             part->work[2] = self->work[2];
@@ -428,6 +430,8 @@ static void wiggler_run_wait(Actor *self)
 
             part->attack = self->attack;
             part->part->attackIndex = self->part->attackIndex;
+
+            /* the attack's own values go on with it (Actor.work) */
             part->work[0] = self->work[0];
             part->work[1] = self->work[1];
             part->work[2] = self->work[2];

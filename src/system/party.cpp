@@ -471,7 +471,7 @@ void party_load(void)
 {
     SaveFile *save = gSaveFile;
 
-    gParty = new (1, "DBPD", 0) Party;
+    gParty = new (HEAP_EWRAM, "DBPD", false) Party;
     CpuCopy16(&save->slots[gSaveSlotCtl.bits.slot].data.party, gParty, sizeof(Party));
     gPartySpriteRecs = gParty->sprites;
 }
@@ -498,6 +498,6 @@ u8 *area_name(u16 idx)
 
 void clear_on_b_button(u8 *flag)
 {
-    if (gSys.keys[0].pressed & B_BUTTON)
+    if (gSys.keys[KEY_SLOT_PAD].pressed & B_BUTTON)
         *flag = 0;
 }

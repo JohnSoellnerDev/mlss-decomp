@@ -21,6 +21,15 @@
 #include "system/interwork_glue.h"
 #include "system/ram_routines.h"
 
+/* FieldObjAi flag of a Boo: the tween that shows or hides it has been started */
+#define BOO_SCALING(ai) ((ai)->bit2)
+
+/* FieldObjAi flags of a Magikoopa's spell: it has shrunk as far as it goes, and the bro has been out of its
+ * reach, so that it aims at him again when he is back */
+#define SPELL_NARROWEST(ai) ((ai)->bit2)
+#define SPELL_LOWEST(ai)    ((ai)->bit3)
+#define SPELL_MAY_REAIM(ai) ((ai)->bit4)
+
 /* The room in which it does not shoot at once */
 #define ROOM_GUNNER_GUY_WAITS 0x197
 
@@ -814,12 +823,12 @@ static void boo_appear(Room *room, Enemy *enemy, EnemySteps *steps)
     FieldObjAi *ai = &enemy->ai;
     FieldObjWander *wander = &ai->params.wander;
 
-    if (!ai->bit2)
+    if (!BOO_SCALING(ai))
     {
         enemy->set_visible(1);
         enemy->tween_scale_x(TWEEN_TIMED, 0, 0x100, *(wander->wait + rand_below(4, mt19937_next())));
         enemy->step_tweens();
-        ai->bit2 = 1;
+        BOO_SCALING(ai) = 1;
     }
 
     if (enemy->scale_x_tween_running() == 0)
@@ -828,7 +837,7 @@ static void boo_appear(Room *room, Enemy *enemy, EnemySteps *steps)
         enemy->touchable = 1;
         enemy->stoppedByBros = 1;
         enemy->solidToBros = 1;
-        ai->bit2 = 0;
+        BOO_SCALING(ai) = 0;
         steps->now = boo_chase;
     }
 }
@@ -839,11 +848,11 @@ static void boo_vanish(Room *room, Enemy *enemy, EnemySteps *steps)
     FieldObjWander *wander = &enemy->ai.params.wander;
 
     /* the first frame: the scale tween starts, over a random wait */
-    if (!enemy->ai.bit2)
+    if (!BOO_SCALING(&enemy->ai))
     {
         enemy->tween_scale_x(TWEEN_TIMED, 0, 16, *(wander->wait + rand_below(4, mt19937_next())));
         enemy->step_tweens();
-        enemy->ai.bit2 = 1;
+        BOO_SCALING(&enemy->ai) = 1;
     }
 
     /* the shrinking is over: the Boo goes home, unseen and untouchable */
@@ -863,7 +872,7 @@ static void boo_vanish(Room *room, Enemy *enemy, EnemySteps *steps)
         enemy->touchable = 0;
         enemy->stoppedByBros = 0;
         enemy->solidToBros = 0;
-        enemy->ai.bit2 = 0;
+        BOO_SCALING(&enemy->ai) = 0;
         steps->now = boo_lurk;
     }
 }
@@ -1417,10 +1426,10 @@ static void magikoopa_run_spell(Room *room, Enemy *enemy, EnemySteps *steps)
         box[BOX_TOP] = -box[BOX_TOP];
 
         /* once the bro has been out of reach, the spell aims at him again when he is back */
-        if (!ai->bit4)
+        if (!SPELL_MAY_REAIM(ai))
         {
             if (!obj_reaches(box, enemy, target, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT))
-                (ai->bit4) = 1;
+                SPELL_MAY_REAIM(ai) = 1;
         }
         else if (obj_reaches(box, enemy, target, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT) && ai->index == 0)
         {
@@ -1430,7 +1439,7 @@ static void magikoopa_run_spell(Room *room, Enemy *enemy, EnemySteps *steps)
             enemy->body->speedX = DIV(dx, dist);
             enemy->body->speedY = DIV(dy, dist);
 
-            ai->bit4 = 0;
+            SPELL_MAY_REAIM(ai) = 0;
             ai->timer++;
             return;
         }
@@ -1445,20 +1454,20 @@ static void magikoopa_run_spell(Room *room, Enemy *enemy, EnemySteps *steps)
         if (enemy->body->sprite->scaleX <= SPELL_LAST_SCALE)
         {
             enemy->body->stop_scale_x_tween();
-            ai->bit2 = 1;
+            SPELL_NARROWEST(ai) = 1;
         }
 
         if (enemy->body->sprite->scaleY <= SPELL_LAST_SCALE)
         {
             enemy->body->stop_scale_y_tween();
-            ai->bit3 = 1;
+            SPELL_LOWEST(ai) = 1;
         }
 
-        if (!enemy->body->active || enemy->body->disabled || (ai->bit2 && ai->bit3))
+        if (!enemy->body->active || enemy->body->disabled || (SPELL_NARROWEST(ai) && SPELL_LOWEST(ai)))
         {
             /* The spell is over: the Magikoopa waits, then strolls on */
-            ai->bit3 = 0;
-            ai->bit2 = 0;
+            SPELL_LOWEST(ai) = 0;
+            SPELL_NARROWEST(ai) = 0;
             enemy->body->place(enemy->posX, enemy->posY, enemy->posZ + enemy->zOffset, 1, 0);
             enemy->body->set_active(0);
             enemy->body->set_visible(0);
@@ -1488,22 +1497,22 @@ static void magikoopa_run_spell(Room *room, Enemy *enemy, EnemySteps *steps)
         if (enemy->body->sprite->scaleX <= SPELL_LAST_SCALE)
         {
             enemy->body->stop_scale_x_tween();
-            ai->bit2 = 1;
+            SPELL_NARROWEST(ai) = 1;
         }
 
         if (enemy->body->sprite->scaleY <= SPELL_LAST_SCALE)
         {
             enemy->body->stop_scale_y_tween();
-            ai->bit3 = 1;
+            SPELL_LOWEST(ai) = 1;
         }
 
-        if (!enemy->body->active || enemy->body->disabled || (ai->bit2 && ai->bit3))
+        if (!enemy->body->active || enemy->body->disabled || (SPELL_NARROWEST(ai) && SPELL_LOWEST(ai)))
         {
             enemy->allowsActions = 1;
 
             /* The spell is over: the Magikoopa waits, then strolls on */
-            ai->bit3 = 0;
-            ai->bit2 = 0;
+            SPELL_LOWEST(ai) = 0;
+            SPELL_NARROWEST(ai) = 0;
             enemy->body->place(enemy->posX, enemy->posY, enemy->posZ + enemy->zOffset, 1, 0);
             enemy->body->set_active(0);
             enemy->body->set_visible(0);

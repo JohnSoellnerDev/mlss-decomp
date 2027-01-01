@@ -28,7 +28,7 @@ MovingSprite::MovingSprite(u8 prio, const char *tag, u16 y, u16 tileOffset, u8 c
 
     /* the low nibble of colour is the glyph's pixel colour, the high nibble the palette */
     u32 color = colour & 0xF;
-    u8 *tile = new (0, "CGDW", 0) u8[TILE_SIZE_4BPP];
+    u8 *tile = new (HEAP_IWRAM, "CGDW", false) u8[TILE_SIZE_4BPP];
     u8 *out = tile;
 
     /* each row of the glyph is 8 bits: every pair of bits makes one byte of two pixels */

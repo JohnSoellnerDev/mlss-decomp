@@ -128,6 +128,6 @@ static void spiny_enter_chase(Room *room, Enemy *enemy)
 static void spiny_dash(Room *room, Enemy *enemy)
 {
     enemy->ai.steps.now(room, enemy, &enemy->ai.steps);
-    if (enemy->ai.ready || (enemy->ai.bit2 & enemy->ai.bit3))
+    if (enemy->ai.ready || (DASH_BLOCKED_X(&enemy->ai) & DASH_BLOCKED_Y(&enemy->ai)))
         enemy->ai.state = enemy->ai.nextState;
 }

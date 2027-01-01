@@ -152,7 +152,7 @@ static void goomdiver_swim_set_off(Actor *obj)
         play_sound(SE_GOOMDIVER_HOP, -1);
         s32 i;
 
-        gActorSplinePath = new (0, "BTSL", 0) SplinePath();
+        gActorSplinePath = new (HEAP_IWRAM, "BTSL", false) SplinePath();
         gGoomdiverPathPoints[0][0] = obj->baseX / ONE_PIXEL;
         gGoomdiverPathPoints[0][1] = obj->baseY / ONE_PIXEL;
 

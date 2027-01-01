@@ -47,7 +47,7 @@ template <class T> List<T>::~List()
 
 template <class T> void List<T>::append(T obj)
 {
-    Node *node = new (1, "NODE", 0) Node;
+    Node *node = new (HEAP_EWRAM, "NODE", false) Node;
 
     node->obj = obj;
 

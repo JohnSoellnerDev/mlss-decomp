@@ -72,8 +72,8 @@ ViewModel *view_model_build(ViewModel *model, ModelFace *tris, s32 count, u32 ti
     }
 
     /* room for the corners and the faces */
-    model->vertices = heap_alloc_block(1, n << 4, "OBJ3");
-    model->faces = heap_alloc_block(1, count << 4, "OBJ3");
+    model->vertices = heap_alloc_block(HEAP_EWRAM, n << 4, "OBJ3");
+    model->faces = heap_alloc_block(HEAP_EWRAM, count << 4, "OBJ3");
     model->faceCount = count;
     model->vertexCount = n;
     model->tile = tile;

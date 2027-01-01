@@ -193,6 +193,8 @@ static void rookie_hammer_throw(Actor *obj)
         contact_list_add_enemy(child);
 
         child->handlers[CONTACT_HAMMER] = trail_hammer_hit_by_hammer;
+
+        /* the attack's own values go on with it (Actor.work) */
         child->work[0] = obj->work[0];
         child->work[1] = obj->work[1];
         child->work[2] = obj->work[2];
@@ -502,6 +504,8 @@ static void trail_hammer_spawn_next(Actor *obj)
         child->onEnd = actor_end_attack;
         child->attack = obj->attack;
         child->target = obj->target;
+
+        /* the attack's own values go on with it (Actor.work) */
         child->work[0] = obj->work[0];
         child->work[1] = obj->work[1];
         child->work[2] = obj->work[2];
@@ -598,6 +602,8 @@ static void rookie_jump_hammer_throw(Actor *obj)
 
     /* a hammer hit on the ghost hammer has its own effect */
     child->handlers[CONTACT_HAMMER] = ghost_hammer_hit_by_hammer;
+
+    /* the attack's own values go on with it (Actor.work) */
     child->work[0] = obj->work[0];
     child->work[1] = obj->work[1];
     child->work[2] = obj->work[2];

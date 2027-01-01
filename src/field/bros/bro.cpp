@@ -1828,7 +1828,7 @@ void Bro::resolve_contacts(FieldObj **list, s32 count, u8 buried)
                             {
                                 /* when he lands he is put on its top, in whole pixels */
                                 if (prev.standingOn != other->index)
-                                    zOffset = (zOffset + overlapZ) & ~0xFF;
+                                    zOffset = (zOffset + overlapZ) & ~PIXEL_FRAC_MASK;
 
                                 linkIndex = other->index;
                                 standingOn = other->index;
@@ -4688,10 +4688,11 @@ u8 WaterShot::stop_at_tiles()
                             s32 blockBack = blockFront - ONE_CELL;
                             s32 inY = back - blockBack;
 
-                            stopX = (inX + (ONE_CELL - inX - inY) / 2 + blockLeft + tileBoxWidth / 2) & ~0xFF;
+                            stopX = (inX + (ONE_CELL - inX - inY) / 2 + blockLeft + tileBoxWidth / 2) &
+                                    ~PIXEL_FRAC_MASK;
                             stopY =
                                 (inY + (ONE_CELL - inY - inX) / 2 + blockBack + (tileBoxDepth - ONE_PIXEL)) &
-                                ~0xFF;
+                                ~PIXEL_FRAC_MASK;
                             stopped = STOPPED_X | STOPPED_Y;
                             tileSides |= OBJ_SIDE_UP;
                         }
@@ -4704,8 +4705,9 @@ u8 WaterShot::stop_at_tiles()
                             s32 inX = right - blockLeft;
                             s32 inY = back - blockBack;
 
-                            stopX = (inY + (inX - inY) / 2 + blockLeft - tileBoxWidth / 2) & ~0xFF;
-                            stopY = (inX + (inY - inX) / 2 + blockBack + (tileBoxDepth - ONE_PIXEL)) & ~0xFF;
+                            stopX = (inY + (inX - inY) / 2 + blockLeft - tileBoxWidth / 2) & ~PIXEL_FRAC_MASK;
+                            stopY = (inX + (inY - inX) / 2 + blockBack + (tileBoxDepth - ONE_PIXEL)) &
+                                    ~PIXEL_FRAC_MASK;
                             stopped = STOPPED_X | STOPPED_Y;
                             tileSides |= OBJ_SIDE_UP;
                         }
@@ -4792,8 +4794,8 @@ u8 WaterShot::stop_at_tiles()
                             s32 inY = front - blockBack;
                             s32 inX = left - blockLeft;
 
-                            stopX = (inY + (inX - inY) / 2 + blockLeft + tileBoxWidth / 2) & ~0xFF;
-                            stopY = (inX + (inY - inX) / 2 + blockBack - ONE_PIXEL) & ~0xFF;
+                            stopX = (inY + (inX - inY) / 2 + blockLeft + tileBoxWidth / 2) & ~PIXEL_FRAC_MASK;
+                            stopY = (inX + (inY - inX) / 2 + blockBack - ONE_PIXEL) & ~PIXEL_FRAC_MASK;
                             stopped = STOPPED_X | STOPPED_Y;
                             tileSides |= OBJ_SIDE_DOWN;
                         }
@@ -4805,8 +4807,10 @@ u8 WaterShot::stop_at_tiles()
                             s32 inX = right - blockLeft;
                             s32 inY = front - blockBack;
 
-                            stopX = (inX + (ONE_CELL - inX - inY) / 2 + blockLeft - tileBoxWidth / 2) & ~0xFF;
-                            stopY = (inY + (ONE_CELL - inY - inX) / 2 + blockBack - ONE_PIXEL) & ~0xFF;
+                            stopX = (inX + (ONE_CELL - inX - inY) / 2 + blockLeft - tileBoxWidth / 2) &
+                                    ~PIXEL_FRAC_MASK;
+                            stopY =
+                                (inY + (ONE_CELL - inY - inX) / 2 + blockBack - ONE_PIXEL) & ~PIXEL_FRAC_MASK;
                             stopped = STOPPED_X | STOPPED_Y;
                             tileSides |= OBJ_SIDE_DOWN;
                         }
@@ -4894,10 +4898,11 @@ u8 WaterShot::stop_at_tiles()
                             s32 blockLeft = blockRight - ONE_CELL;
                             s32 inX = left - blockLeft;
 
-                            stopX = (inX + (ONE_CELL - inX - inY) / 2 + tileBoxWidth / 2 + blockLeft) & ~0xFF;
+                            stopX = (inX + (ONE_CELL - inX - inY) / 2 + tileBoxWidth / 2 + blockLeft) &
+                                    ~PIXEL_FRAC_MASK;
                             stopY =
                                 (inY + (ONE_CELL - inY - inX) / 2 + (tileBoxDepth - ONE_PIXEL) + blockBack) &
-                                ~0xFF;
+                                ~PIXEL_FRAC_MASK;
                             stopped = STOPPED_X | STOPPED_Y;
                             tileSides |= OBJ_SIDE_LEFT;
                         }
@@ -4910,8 +4915,8 @@ u8 WaterShot::stop_at_tiles()
                             s32 inX = left - blockLeft;
                             s32 inY = front - blockBack;
 
-                            stopX = (inY + (inX - inY) / 2 + blockLeft + tileBoxWidth / 2) & ~0xFF;
-                            stopY = (inX + (inY - inX) / 2 + blockBack - ONE_PIXEL) & ~0xFF;
+                            stopX = (inY + (inX - inY) / 2 + blockLeft + tileBoxWidth / 2) & ~PIXEL_FRAC_MASK;
+                            stopY = (inX + (inY - inX) / 2 + blockBack - ONE_PIXEL) & ~PIXEL_FRAC_MASK;
                             stopped = STOPPED_X | STOPPED_Y;
                             tileSides |= OBJ_SIDE_LEFT;
                         }
@@ -4997,8 +5002,9 @@ u8 WaterShot::stop_at_tiles()
                             s32 inX = right - blockLeft;
                             s32 inY = back - blockBack;
 
-                            stopX = (inY + (inX - inY) / 2 + blockLeft - tileBoxWidth / 2) & ~0xFF;
-                            stopY = (inX + (inY - inX) / 2 + blockBack + (tileBoxDepth - ONE_PIXEL)) & ~0xFF;
+                            stopX = (inY + (inX - inY) / 2 + blockLeft - tileBoxWidth / 2) & ~PIXEL_FRAC_MASK;
+                            stopY = (inX + (inY - inX) / 2 + blockBack + (tileBoxDepth - ONE_PIXEL)) &
+                                    ~PIXEL_FRAC_MASK;
                             stopped = STOPPED_X | STOPPED_Y;
                             tileSides |= OBJ_SIDE_RIGHT;
                         }
@@ -5010,8 +5016,10 @@ u8 WaterShot::stop_at_tiles()
                             s32 inX = right - blockLeft;
                             s32 inY = front - blockBack;
 
-                            stopX = (inX + (ONE_CELL - inX - inY) / 2 + blockLeft - tileBoxWidth / 2) & ~0xFF;
-                            stopY = (inY + (ONE_CELL - inY - inX) / 2 + blockBack - ONE_PIXEL) & ~0xFF;
+                            stopX = (inX + (ONE_CELL - inX - inY) / 2 + blockLeft - tileBoxWidth / 2) &
+                                    ~PIXEL_FRAC_MASK;
+                            stopY =
+                                (inY + (ONE_CELL - inY - inX) / 2 + blockBack - ONE_PIXEL) & ~PIXEL_FRAC_MASK;
                             stopped = STOPPED_X | STOPPED_Y;
                             tileSides |= OBJ_SIDE_RIGHT;
                         }

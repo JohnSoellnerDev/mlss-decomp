@@ -31,6 +31,12 @@
 
 #define EFFECT_FIRE_RING 0x3002 /* behind the big fire ball */
 
+/* The fire ball that the others join */
+enum JoinedBallWork
+{
+    JOINED_BALLS /* how many balls are in it */
+};
+
 static void fire_bros_line_up(Actor *self);
 static void fire_bros_mario_arrive(Actor *self);
 static void fire_bros_wait_luigi(Actor *self);
@@ -220,7 +226,7 @@ static void fire_bros_get_ready(Actor *self)
         sprite_set_action(mario->child, HAND_LIGHT_FULL, SAME_SPRITE, 0);
         mario->child->sprite->endMode = ANIM_LOOP;
         mario->work[PRESS_HITS] = 0;
-        mario->work[1] = 0;
+        mario->work[PRESS_SHOTS] = 0;
         mario->timing &= 0xFFF;
         self->state = fire_bros_load;
     }
@@ -258,7 +264,7 @@ static void fire_bros_load(Actor *self)
         {
             hero_show_button(mario, A_BUTTON, 30, 0, BUTTON_MASH);
 
-            if (gSys.keys[1].pressed & A_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
             {
                 mario->timing &= 0xFFF;
                 mario->timing |= TIMING_HIT << 12;
@@ -279,7 +285,8 @@ static void fire_bros_load(Actor *self)
             }
             else if (mario->progress <= pressEnd)
             {
-                if ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+                if ((gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON) ||
+                    (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
                 {
                     gWorld->pressDone |= A_BUTTON;
 
@@ -566,7 +573,7 @@ static void fire_bros_strike(Actor *self)
         {
             hero_show_button(luigi, B_BUTTON, 0, -40, BUTTON_TAP);
 
-            if (gSys.keys[1].pressed & B_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON)
             {
                 hero_hide_button(luigi);
                 gWorld->pressDone |= B_BUTTON;
@@ -594,7 +601,7 @@ static void fire_bros_strike(Actor *self)
                 bros_undim_background();
                 hero_hide_button(luigi);
             }
-            else if (mario->child->progress <= pressEnd && (gSys.keys[1].pressed & B_BUTTON))
+            else if (mario->child->progress <= pressEnd && (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON))
             {
                 gWorld->pressDone |= B_BUTTON;
 
@@ -848,7 +855,7 @@ static void fire_bros_ball_fly(Actor *self)
                 hero_show_button(mario, PRESS_KEY_A_OR_BOTH, 24, -24, BUTTON_TAP);
 
                 /* A in time: ADVANCE shows over Mario */
-                if (gSys.keys[1].pressed & A_BUTTON)
+                if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
                 {
                     battle_word_show(WORD_ADVANCE, mario, 32, -32);
                     hero_hide_button(mario);
@@ -879,8 +886,8 @@ static void fire_bros_ball_fly(Actor *self)
                 }
                 else if (mario->progress <= pressEnd)
                 {
-                    if ((gSys.keys[1].pressed & PRESS_KEY_A_OR_BOTH) ||
-                        (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+                    if ((gSys.keys[KEY_SLOT_GAME].pressed & PRESS_KEY_A_OR_BOTH) ||
+                        (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
                     {
                         gWorld->pressDone |= PRESS_KEY_A_OR_BOTH;
 
@@ -1015,14 +1022,14 @@ static void fire_adv_ball_join(Actor *self)
     }
     else
     {
-        self->work[0] = 0;
+        self->work[JOINED_BALLS] = 0;
     }
 
     /* one more ball joins the count */
-    self->work[0]++;
+    self->work[JOINED_BALLS]++;
 
     /* every second ball grows the picture, up to the biggest */
-    if (!(self->work[0] & 1) || self->sprite->anim >= FIRE_BALL_BIGGEST)
+    if (!(self->work[JOINED_BALLS] & 1) || self->sprite->anim >= FIRE_BALL_BIGGEST)
     {
         if (IN_PLAY(self))
             next = fire_adv_ball_rest;
@@ -1032,7 +1039,7 @@ static void fire_adv_ball_join(Actor *self)
     else
     {
         /* the picture grows by one size, and the shadow with it */
-        self->shadow = DIV(self->work[0], 3);
+        self->shadow = DIV(self->work[JOINED_BALLS], 3);
         sprite_set_action(self, self->sprite->anim + 1, SAME_SPRITE, 0);
         self->sprite->endMode = ANIM_HOLD_LAST;
         next = fire_adv_ball_grown;
@@ -1171,7 +1178,7 @@ static void fire_adv_strike(Actor *self)
         {
             hero_show_button(luigi, B_BUTTON, 0, -40, BUTTON_TAP);
 
-            if (gSys.keys[1].pressed & B_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON)
             {
                 battle_word_show(WORD_GOOD, luigi, 0, -40);
                 hero_hide_button(luigi);
@@ -1200,7 +1207,7 @@ static void fire_adv_strike(Actor *self)
                 bros_undim_background();
                 hero_hide_button(luigi);
             }
-            else if (mario->child->progress <= pressEnd && (gSys.keys[1].pressed & B_BUTTON))
+            else if (mario->child->progress <= pressEnd && (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON))
             {
                 gWorld->pressDone |= B_BUTTON;
 
@@ -1442,7 +1449,7 @@ static void fire_adv_ball_fly(Actor *self)
         {
             hero_show_button(mario, A_BUTTON, 24, -24, BUTTON_TAP);
 
-            if (gSys.keys[1].pressed & A_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
             {
                 battle_word_show(WORD_GOOD, mario, 32, -32);
                 hero_hide_button(mario);
@@ -1473,7 +1480,8 @@ static void fire_adv_ball_fly(Actor *self)
         }
         else if (mario->progress <= pressEnd)
         {
-            if ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= A_BUTTON;
 
@@ -1623,7 +1631,7 @@ static void fire_adv_final_swing(Actor *self)
         {
             hero_show_button(mario, A_BUTTON, 32, 0, BUTTON_TAP);
 
-            if (gSys.keys[1].pressed & A_BUTTON)
+            if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
             {
                 battle_word_show(WORD_GREAT, mario, 46, 0);
                 hero_hide_button(mario);
@@ -1655,7 +1663,8 @@ static void fire_adv_final_swing(Actor *self)
         }
         else if (mario->progress <= pressEnd)
         {
-            if ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
+            if ((gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON) ||
+                (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= A_BUTTON;
 

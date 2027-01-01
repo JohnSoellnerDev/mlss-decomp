@@ -127,7 +127,7 @@ static void mario_hand_charge(Actor *self)
 
     if (mario->timing >> 12 == TIMING_PENDING)
     {
-        if (mario->step_in_window(pressStart, pressEnd) && (gSys.keys[1].pressed & A_BUTTON))
+        if (mario->step_in_window(pressStart, pressEnd) && (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON))
         {
             mario->timing &= 0xFFF;
             mario->timing |= TIMING_HIT << 12;
@@ -142,7 +142,8 @@ static void mario_hand_charge(Actor *self)
                 mario->timing |= TIMING_MISSED << 12;
             }
             else if (mario->progress <= pressEnd &&
-                     ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON))))
+                     ((gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON) ||
+                      (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON))))
             {
                 gWorld->pressDone |= A_BUTTON;
 
@@ -199,7 +200,7 @@ static void mario_hand_charged(Actor *self)
 
     if (mario->timing >> 12 == TIMING_PENDING)
     {
-        if (mario->step_in_window(pressStart, pressEnd) && (gSys.keys[1].pressed & A_BUTTON))
+        if (mario->step_in_window(pressStart, pressEnd) && (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON))
         {
             mario->timing &= 0xFFF;
             mario->timing |= TIMING_HIT << 12;
@@ -214,7 +215,8 @@ static void mario_hand_charged(Actor *self)
                 mario->timing |= TIMING_MISSED << 12;
             }
             else if (mario->progress <= pressEnd &&
-                     ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON))))
+                     ((gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON) ||
+                      (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON))))
             {
                 gWorld->pressDone |= A_BUTTON;
 

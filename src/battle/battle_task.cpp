@@ -59,8 +59,8 @@ BattleTask::BattleTask(u32 prio, const char *tag, BattleParams *params) : Task(p
     gSys.dpadTurns = 0;
     gSys.swapUpDown = 0;
     gSys.swapRightLeft = 0;
-    gSys.keys[1].delay = 10;
-    gSys.keys[1].interval = 8;
+    gSys.keys[KEY_SLOT_GAME].delay = 10;
+    gSys.keys[KEY_SLOT_GAME].interval = 8;
     gBattleFrameFunc = battle_init;
 
     if (params->background <= 0)
@@ -79,8 +79,8 @@ BattleTask::BattleTask(u32 prio, const char *tag, BattleParams *params) : Task(p
 /* Destructor of the task of a battle; the room goes on. */
 BattleTask::~BattleTask()
 {
-    gSys.keys[1].delay = 10;
-    gSys.keys[1].interval = 2;
+    gSys.keys[KEY_SLOT_GAME].delay = 10;
+    gSys.keys[KEY_SLOT_GAME].interval = 2;
 
     /* the battle world is only freed if it is still there */
     if (gWorld != NULL)
@@ -126,11 +126,11 @@ BattleTask::~BattleTask()
 /* First frame: allocates everything. The parameters stay in the old gWorkBuf. */
 static void battle_init(void)
 {
-    gWorld = heap_alloc_block(0, sizeof(World), "yBtl");
+    gWorld = heap_alloc_block(HEAP_IWRAM, sizeof(World), "yBtl");
     gMemFill(0, gWorld, sizeof(World));
     gWorld->params = (BattleParams *)gWorkBuf;
 
-    gWorkBuf = heap_alloc_block(1, sizeof(BattleWork), "yBtB");
+    gWorkBuf = heap_alloc_block(HEAP_EWRAM, sizeof(BattleWork), "yBtB");
     gMemFill(0, gWorkBuf, sizeof(BattleWork));
     gWorld->params->menu = NO_MENU;
     gWorld->tileBank = (u8 *)(((u32)gWorkBuf->scratch + 31) & ~31);
@@ -162,9 +162,9 @@ static void battle_frame(void)
     poll_keys();
     gSys.noPoll = 1;
 
-    if (gSys.keys[0].pressed & gWorld->blockedKeys)
+    if (gSys.keys[KEY_SLOT_PAD].pressed & gWorld->blockedKeys)
         play_sound(SE_KEY_BLOCKED, -1);
-    if (!gWorld->blocksKeys && (gSys.keys[0].pressed & (START_BUTTON | SELECT_BUTTON)))
+    if (!gWorld->blocksKeys && (gSys.keys[KEY_SLOT_PAD].pressed & (START_BUTTON | SELECT_BUTTON)))
         play_sound(SE_KEY_BLOCKED, -1);
 
     gWorld->affineNext = 31;
@@ -215,10 +215,10 @@ static void battle_frame(void)
     if (gWorld->paused == 0)
     {
         /* the buttons of the bro whose turn it is */
-        u32 confirm = gSys.keys[1].pressed & A_BUTTON;
+        u32 confirm = gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON;
 
         gWorld->confirm = confirm;
-        gWorld->cancel = (gSys.keys[1].pressed >> 1) & 1; /* B */
+        gWorld->cancel = (gSys.keys[KEY_SLOT_GAME].pressed >> 1) & 1; /* B */
 
         if (gWorld->active->id == PART_ID_LUIGI)
         {

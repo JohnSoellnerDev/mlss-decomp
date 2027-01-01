@@ -137,7 +137,7 @@ bool RingTest::in_view(RingTestObj *child)
 void RingTest::load_bg()
 {
     const u8 *packed = gCartTiles;
-    u8 *tiles = new (1, "WORK", 0) u8[read_packed_length(packed)];
+    u8 *tiles = new (HEAP_EWRAM, "WORK", false) u8[read_packed_length(packed)];
 
     gRamDecompressRoutine(packed, tiles);
     CpuFastCopy(tiles, BG_TILES(0, 0), 2 * BG_CHAR_SIZE);
@@ -154,9 +154,9 @@ void RingTest::load_bg()
 
 RingTest::RingTest(u8 prio, const char *tag) : Task(prio, tag)
 {
-    frameTask = new (1, "OTKD", 0) RingTestDrawTask(8, "OTKD");
+    frameTask = new (HEAP_EWRAM, "OTKD", false) RingTestDrawTask(8, "OTKD");
     frameTask->parent = this;
-    state = new (1, "MT7P", 0) RingTestMainState;
+    state = new (HEAP_EWRAM, "MT7P", false) RingTestMainState;
 
     camera.x = 0;
     camera.y = 0;
@@ -187,7 +187,7 @@ void RingTestDrawTask::run()
 /* Ends when its state says so or SELECT is pressed. */
 void RingTest::run()
 {
-    if (gSys.keys[0].pressed & SELECT_BUTTON)
+    if (gSys.keys[KEY_SLOT_PAD].pressed & SELECT_BUTTON)
     {
         delete this;
         return;

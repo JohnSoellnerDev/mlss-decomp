@@ -998,6 +998,7 @@ static void beam_init(Actor *obj, Actor *beam)
     beam->side = SIDE_OUT;
     beam->target = obj->target;
 
+    /* the attack's own values go on with it (Actor.work) */
     beam->work[0] = obj->work[0];
     beam->work[1] = obj->work[1];
     beam->work[2] = obj->work[2];

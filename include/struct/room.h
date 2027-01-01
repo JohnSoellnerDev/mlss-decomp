@@ -270,7 +270,7 @@ public:
     WaterShot *shots[ROOM_SHOTS]; /* the water the bros spit out */
     u16 *spriteList;
     u16 *paletteList;
-    KeyRecord *keys; /* &gSys.keys[1] */
+    KeyRecord *keys; /* &gSys.keys[KEY_SLOT_GAME] */
     AreaEntry *area;
     RoomZoneTable *zoneTable;
     u8 *blockTable;     /* count, first block id (u16), offset back to its 8-byte entries (u16) */

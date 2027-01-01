@@ -154,7 +154,7 @@ static void luigi_hammer_wait_press(Actor *self)
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
         /* a press in the window is a hit */
-        if (luigi->step_in_window(pressStart, pressEnd) && (gSys.keys[1].pressed & B_BUTTON))
+        if (luigi->step_in_window(pressStart, pressEnd) && (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON))
         {
             luigi->timing &= 0xFFF;
             luigi->timing |= TIMING_HIT << 12;
@@ -170,7 +170,8 @@ static void luigi_hammer_wait_press(Actor *self)
                 luigi->timing |= TIMING_MISSED << 12;
             }
             else if (luigi->progress <= pressEnd &&
-                     ((gSys.keys[1].pressed & B_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON))))
+                     ((gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON) ||
+                      (gSys.keys[KEY_SLOT_GAME].pressed & (A_BUTTON | B_BUTTON))))
             {
                 gWorld->pressDone |= B_BUTTON;
 

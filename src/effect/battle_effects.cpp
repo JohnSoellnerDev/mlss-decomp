@@ -201,7 +201,7 @@ void point_model_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(PointModel 
     model->sprite = sprite;
     u32 total = count;
 
-    u32 *out = heap_alloc_block(1, (count * 3 + stateWords) << 2, "yBEE");
+    u32 *out = heap_alloc_block(HEAP_EWRAM, (count * 3 + stateWords) << 2, "yBEE");
     model->data = out;
     while (stateWords-- != 0)
         *out++ = *state++;
@@ -1891,7 +1891,7 @@ ChainLink *chain_create(s32 count, s32 x, s32 y, s32 z)
 {
     ChainLink *links;
 
-    links = heap_alloc_block(1, count * sizeof(ChainLink), "yBtB");
+    links = heap_alloc_block(HEAP_EWRAM, count * sizeof(ChainLink), "yBtB");
 
     for (s32 i = 0; i < count; i++)
     {

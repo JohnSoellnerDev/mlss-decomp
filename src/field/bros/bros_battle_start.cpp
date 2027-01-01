@@ -1023,10 +1023,11 @@ void Room::step_battle_star()
         }
 
         /* buffers for the picture, corners, face order and depths */
-        gBattleStarGfx = new (0, "BGBM", 1) Canvas(VRAM_OFFSET(BG_MAP(22)), VRAM_OFFSET(BG_MAP(21)), 15);
-        gBattleStarVerts = new (0, "PBUF", 1) s16[STAR_VERTICES * 3];
-        gBattleStarFaceOrder = new (0, "SBUF", 1) u8[STAR_FACES];
-        gBattleStarFaceDepth = new (0, "SZBF", 1) s16[STAR_FACES];
+        gBattleStarGfx =
+            new (HEAP_IWRAM, "BGBM", true) Canvas(VRAM_OFFSET(BG_MAP(22)), VRAM_OFFSET(BG_MAP(21)), 15);
+        gBattleStarVerts = new (HEAP_IWRAM, "PBUF", true) s16[STAR_VERTICES * 3];
+        gBattleStarFaceOrder = new (HEAP_IWRAM, "SBUF", true) u8[STAR_FACES];
+        gBattleStarFaceDepth = new (HEAP_IWRAM, "SZBF", true) s16[STAR_FACES];
 
         /* the star starts flat, at size 0 */
         gBattleStarAngleX = 0;

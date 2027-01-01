@@ -347,6 +347,7 @@ static void bill_blaster_fire_shoot(Actor *obj)
     child->dx = -ONE_PIXEL;
     child->timer = 0;
 
+    /* the attack's own values go on with it (Actor.work) */
     child->work[0] = obj->work[0];
     child->work[1] = obj->work[1];
     child->work[2] = obj->work[2];

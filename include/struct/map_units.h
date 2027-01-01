@@ -8,6 +8,11 @@
 #define ONE_PIXEL 0x100
 #define ONE_CELL  0x1000
 
+/* pos & ~PIXEL_FRAC_MASK are the whole pixels, still 24.8; pos & CELL_OFFSET_MASK are the whole pixels
+ * from the start of the cell */
+#define PIXEL_FRAC_MASK  (ONE_PIXEL - 1)
+#define CELL_OFFSET_MASK (ONE_CELL - ONE_PIXEL)
+
 /* A height or end that is not there: the floor of a cell without one, or a block without an upper end */
 #define NO_HEIGHT      (-1)
 #define ENDLESS_HEIGHT 0x7FFFFFFF

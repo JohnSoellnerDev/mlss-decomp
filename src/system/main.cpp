@@ -100,7 +100,8 @@ void agb_main(void)
         __mario_bros_start_from_thumb();
 
     REG_SOUNDCNT_L = 0;
-    REG_SOUNDCNT_H &= ~0x3300; /* both FIFOs off on both sides */
+    /* both FIFOs off on both sides */
+    REG_SOUNDCNT_H &= ~(SOUND_FIFO_A_RIGHT | SOUND_FIFO_A_LEFT | SOUND_FIFO_B_RIGHT | SOUND_FIFO_B_LEFT);
     register_ram_reset(RESET_ALL_BUT_RAM);
     REG_WAITCNT = WAITCNT_ROM_FAST;
     CpuFill32(0, IWRAM_START, gUnpackStackTop - (IWRAM_START + UNPACK_STACK_SIZE));
@@ -121,7 +122,7 @@ void agb_main(void)
     INTR_VECTOR = gIrqHandlerCode;
 
     init_heaps();
-    gSys.dmaQueue = queue = new (1, "VBCP", 0) u8[DMA_QUEUE_SIZE];
+    gSys.dmaQueue = queue = new (HEAP_EWRAM, "VBCP", false) u8[DMA_QUEUE_SIZE];
     CpuFill32(0, queue, DMA_QUEUE_SIZE);
 
     u64 *oam = (u64 *)gSys.oam;
@@ -143,16 +144,16 @@ void agb_main(void)
 
     if (gSys.mathRoutines == NULL)
     {
-        gSys.mathRoutines = new (0, "MATH", 0) u8[math_routines_end - math_routines];
+        gSys.mathRoutines = new (HEAP_IWRAM, "MATH", false) u8[math_routines_end - math_routines];
     }
 
     math_routines_init(gSys.mathRoutines);
     if (gSys.memRoutines == NULL)
-        gSys.memRoutines = new (0, "CLEA", 0) u8[mem_routines_end - mem_routines];
+        gSys.memRoutines = new (HEAP_IWRAM, "CLEA", false) u8[mem_routines_end - mem_routines];
 
     mem_routines_init(gSys.memRoutines);
     if (gSys.mt == NULL)
-        gSys.mt = (Mt19937 *)new (1, "RAND", 0) u8[sizeof(Mt19937)];
+        gSys.mt = (Mt19937 *)new (HEAP_EWRAM, "RAND", false) u8[sizeof(Mt19937)];
 
     mt19937_seed(gSys.mt, 0x49895963);
     u32 valid = save_init();
@@ -184,7 +185,7 @@ void agb_main(void)
 
     if (gResetInfo.bootMode == BOOT_RESTARTED)
     {
-        update_key_state(REG_KEYINPUT ^ 0xFFFF, 0);
+        update_key_state(REG_KEYINPUT ^ 0xFFFF, KEY_SLOT_PAD);
         if (gSys.lang == LANG_NONE)
             gSys.lang = gResetInfo.lang;
 
@@ -193,16 +194,16 @@ void agb_main(void)
         if (!gResetInfo.recordSaved)
         {
             gResetInfo.recordSaved = 0;
-            new (0, "MBER", 0) SaveErrorScreen(8, "OPEN");
+            new (HEAP_IWRAM, "MBER", false) SaveErrorScreen(8, "OPEN");
         }
         else
         {
-            new (0, "OPEN", 0) TitleScreen(8, "OPEN", 2);
+            new (HEAP_IWRAM, "OPEN", false) TitleScreen(8, "OPEN", 2);
         }
     }
     else
     {
-        new (0, "GBS ", 0) GbPlayerLogoTask(1, "GBS ", start_logo_or_format);
+        new (HEAP_IWRAM, "GBS ", false) GbPlayerLogoTask(1, "GBS ", start_logo_or_format);
     }
 
     for (;;)
@@ -226,8 +227,8 @@ void frame_update(void)
     sound_step_fades();
 
     /* the reset keys are all held, and one of them was pressed now */
-    if (gSys.resetCombo && (gSys.keys[0].held & SOFT_RESET_KEYS) == SOFT_RESET_KEYS &&
-        (gSys.keys[0].pressed & SOFT_RESET_KEYS) != 0)
+    if (gSys.resetCombo && (gSys.keys[KEY_SLOT_PAD].held & SOFT_RESET_KEYS) == SOFT_RESET_KEYS &&
+        (gSys.keys[KEY_SLOT_PAD].pressed & SOFT_RESET_KEYS) != 0)
     {
         restart_game();
     }
@@ -239,17 +240,17 @@ void frame_update(void)
         /* asleep: the sleep ends once L, R and Select are let go */
         if (gSys.asleep)
         {
-            if ((gSys.keys[0].held & SLEEP_KEYS) == 0)
+            if ((gSys.keys[KEY_SLOT_PAD].held & SLEEP_KEYS) == 0)
                 gSys.asleep = 0;
         }
         else if (gSys.sleepArmed)
         {
             /* any other key disarms the sleep */
-            if ((gSys.keys[0].held & ~SLEEP_KEYS) != 0)
+            if ((gSys.keys[KEY_SLOT_PAD].held & ~SLEEP_KEYS) != 0)
             {
                 gSys.sleepArmed = 0;
             }
-            else if ((gSys.keys[0].held & SLEEP_KEYS) == 0)
+            else if ((gSys.keys[KEY_SLOT_PAD].held & SLEEP_KEYS) == 0)
             {
                 gSys.sleepArmed = 0;
                 sleep_until_key();
@@ -259,7 +260,7 @@ void frame_update(void)
         else
         {
             /* the sleep keys pressed together arm the sleep */
-            if ((gSys.keys[0].held & SLEEP_KEYS) == SLEEP_KEYS)
+            if ((gSys.keys[KEY_SLOT_PAD].held & SLEEP_KEYS) == SLEEP_KEYS)
                 gSys.sleepArmed = 1;
         }
     }
@@ -286,7 +287,7 @@ void frame_update(void)
     /* the keys are updated once per period, for the auto-repeat */
     if (++gSys.keyTimer >= gSys.keyPeriod)
     {
-        update_key_state(REG_KEYINPUT ^ 0xFFFF, 0);
+        update_key_state(REG_KEYINPUT ^ 0xFFFF, KEY_SLOT_PAD);
         gSys.keyTimer = 0;
     }
 
@@ -725,7 +726,7 @@ void copy_shadow_to_io(void)
 void poll_keys(void)
 {
     u8 dpad[4];
-    u16 keys = gSys.keys[0].held & gSys.keyMask;
+    u16 keys = gSys.keys[KEY_SLOT_PAD].held & gSys.keyMask;
 
     /* the d-pad is taken apart into four values */
     dpad[PAD_UP] = (keys >> 6) & 1;
@@ -764,8 +765,8 @@ void poll_keys(void)
     /* the d-pad bits are replaced by the turned and swapped ones */
     keys &= 0xFF0F;
     keys |= (dpad[PAD_UP] << 6) | (dpad[PAD_RIGHT] << 4) | (dpad[PAD_DOWN] << 7) | (dpad[PAD_LEFT] << 5);
-    gSys.keys[1].held &= ~gSys.keysOnce;
-    update_key_state(keys | gSys.keysForced | gSys.keysOnce, 1);
+    gSys.keys[KEY_SLOT_GAME].held &= ~gSys.keysOnce;
+    update_key_state(keys | gSys.keysForced | gSys.keysOnce, KEY_SLOT_GAME);
     gSys.keysOnce = 0;
 }
 

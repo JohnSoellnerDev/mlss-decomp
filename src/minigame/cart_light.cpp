@@ -32,7 +32,7 @@ CartLight::CartLight()
     scale = CART_LIGHT_FULL_SCALE;
     unused2 = 0;
     targetScale = CART_LIGHT_FULL_SCALE;
-    rows = new (1, "LINE", 0) u16[CART_LINES];
+    rows = new (HEAP_EWRAM, "LINE", false) u16[CART_LINES];
 
     for (s32 row = 0; row < SCREEN_HEIGHT; row++)
         rows[row] = SCREEN_WIDTH - 1;
@@ -51,13 +51,13 @@ CartLight::~CartLight()
 void CartLight::move_by_keys()
 {
     /* 4 pixels a frame */
-    if (gSys.keys[0].held & DPAD_RIGHT)
+    if (gSys.keys[KEY_SLOT_PAD].held & DPAD_RIGHT)
         offset.x += 4 * ONE_PIXEL;
-    if (gSys.keys[0].held & DPAD_LEFT)
+    if (gSys.keys[KEY_SLOT_PAD].held & DPAD_LEFT)
         offset.x -= 4 * ONE_PIXEL;
-    if (gSys.keys[0].held & DPAD_DOWN)
+    if (gSys.keys[KEY_SLOT_PAD].held & DPAD_DOWN)
         offset.y += 4 * ONE_PIXEL;
-    if (gSys.keys[0].held & DPAD_UP)
+    if (gSys.keys[KEY_SLOT_PAD].held & DPAD_UP)
         offset.y -= 4 * ONE_PIXEL;
 }
 

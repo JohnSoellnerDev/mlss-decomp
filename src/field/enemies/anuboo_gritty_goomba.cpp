@@ -34,6 +34,16 @@ enum AnubooBodyAnim
     ANUBOO_BODY_CROSSWISE
 };
 
+/* FieldObjAi flag of a Gritty Goomba: between two hops it is on the ground */
+#define GRITTY_GOOMBA_ON_GROUND(ai) ((ai)->bit4)
+
+/* FieldObjAi flags of an Anuboo. Bit 2 means two things: while it looks around, that it vanishes in the
+ * next frame; while it shakes, that the next step is the one it makes unseen. Bit 4: after a throw it has
+ * taken its standing pose again. */
+#define ANUBOO_VANISHES_NEXT(ai) ((ai)->bit2)
+#define ANUBOO_SHAKES_UNSEEN(ai) ((ai)->bit2)
+#define ANUBOO_POSE_BACK(ai)     ((ai)->bit4)
+
 static void gritty_goomba_start_wander(Room *room, Enemy *enemy, EnemySteps *steps);
 static void gritty_goomba_start_hop(Room *room, Enemy *enemy, EnemySteps *steps);
 static void gritty_goomba_start_leap(Room *room, Enemy *enemy, EnemySteps *steps);
@@ -98,7 +108,7 @@ static void gritty_goomba_hop(Room *room, Enemy *enemy, EnemySteps *steps)
     const GrittyGoombaParams *params = ai->tables[AI_PARAMS];
 
     /* on the ground: a hop while hops are left, then the leap */
-    if (ai->bit4)
+    if (GRITTY_GOOMBA_ON_GROUND(ai))
     {
         if (ai->timer != 0)
         {
@@ -120,7 +130,7 @@ static void gritty_goomba_hop(Room *room, Enemy *enemy, EnemySteps *steps)
             enemy_start_leap_z(enemy, height * ONE_PIXEL, *(params->hopSpeed + rand_below(4, mt19937_next())),
                                0, 0);
             ai->timer--;
-            ai->bit4 = 0;
+            GRITTY_GOOMBA_ON_GROUND(ai) = 0;
         }
         else
         {
@@ -130,7 +140,7 @@ static void gritty_goomba_hop(Room *room, Enemy *enemy, EnemySteps *steps)
     }
     else if (!enemy_leap_z_step(enemy))
     {
-        ai->bit4 = 1;
+        GRITTY_GOOMBA_ON_GROUND(ai) = 1;
     }
 }
 
@@ -160,7 +170,7 @@ static void gritty_goomba_start_hop(Room *room, Enemy *enemy, EnemySteps *steps)
     const GrittyGoombaParams *params = enemy->ai.tables[AI_PARAMS];
 
     enemy->ai.timer = *(params->hops + rand_below(4, mt19937_next()));
-    enemy->ai.bit4 = 1;
+    GRITTY_GOOMBA_ON_GROUND(&enemy->ai) = 1;
     enemy->shadowKind = SHADOW_SMALL;
     enemy->hasShadow = 1;
     enemy->state = OBJ_STATE_PLAY;
@@ -239,9 +249,9 @@ static void anuboo_look(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     FieldObjAi *ai = &enemy->ai;
 
-    if (ai->bit2)
+    if (ANUBOO_VANISHES_NEXT(ai))
     {
-        ai->bit2 = 0;
+        ANUBOO_VANISHES_NEXT(ai) = 0;
         steps->now = anuboo_start_vanish;
         steps->extra = anuboo_appear;
         return;
@@ -272,7 +282,7 @@ static void anuboo_look(Room *room, Enemy *enemy, EnemySteps *steps)
             enemy->set_dir_anim(facing, 0);
 
         /* the vanish starts on the next frame */
-        ai->bit2 = 1;
+        ANUBOO_VANISHES_NEXT(ai) = 1;
     }
 }
 
@@ -298,7 +308,7 @@ static void anuboo_shake_step(Enemy *enemy)
 {
     s32 step;
 
-    if (enemy->ai.bit2)
+    if (ANUBOO_SHAKES_UNSEEN(&enemy->ai))
     {
         enemy->set_visible(0);
         enemy->speedX = enemy->moveStepZ;
@@ -329,10 +339,10 @@ static void anuboo_vanish(Room *room, Enemy *enemy, EnemySteps *steps)
         /* turns round */
         if (ai->waitTimer > 1)
         {
-            if (ai->bit2)
-                (ai->bit2) = 0;
+            if (ANUBOO_SHAKES_UNSEEN(ai))
+                ANUBOO_SHAKES_UNSEEN(ai) = 0;
             else
-                ai->bit2 = 1;
+                ANUBOO_SHAKES_UNSEEN(ai) = 1;
 
             ai->waitTimer = 0;
         }
@@ -485,10 +495,10 @@ static void anuboo_appear_shake(Room *room, Enemy *enemy, EnemySteps *steps)
         /* turns round */
         if (ai->waitTimer > 1)
         {
-            if (ai->bit2)
-                (ai->bit2) = 0;
+            if (ANUBOO_SHAKES_UNSEEN(ai))
+                ANUBOO_SHAKES_UNSEEN(ai) = 0;
             else
-                ai->bit2 = 1;
+                ANUBOO_SHAKES_UNSEEN(ai) = 1;
 
             ai->waitTimer = 0;
         }
@@ -690,7 +700,7 @@ static void anuboo_throw(Room *room, Enemy *enemy, EnemySteps *steps)
     /* the enemy waits 15 frames, and does nothing until the body has hit something */
     sprite_step_anim(body->sprite);
     ai->waitTimer = 15;
-    ai->bit4 = 0;
+    ANUBOO_POSE_BACK(ai) = 0;
     enemy->allowsActions = 0;
     steps->now = anuboo_fly_body;
 }
@@ -702,10 +712,10 @@ static void anuboo_fly_body(Room *room, Enemy *enemy, EnemySteps *steps)
     FieldObjAi *ai = &enemy->ai;
     FieldObj *body = enemy->body;
 
-    if (!ai->bit4 && --ai->waitTimer == 0)
+    if (!ANUBOO_POSE_BACK(ai) && --ai->waitTimer == 0)
     {
         enemy->set_dir_anim(DIV(enemy->dir, 2), 0);
-        ai->bit4 = 1;
+        ANUBOO_POSE_BACK(ai) = 1;
     }
 
     body->posX += body->speedX;
@@ -751,10 +761,10 @@ static void anuboo_return_shake(Room *room, Enemy *enemy, EnemySteps *steps)
         /* turns round */
         if (ai->waitTimer > 1)
         {
-            if (ai->bit2)
-                (ai->bit2) = 0;
+            if (ANUBOO_SHAKES_UNSEEN(ai))
+                ANUBOO_SHAKES_UNSEEN(ai) = 0;
             else
-                ai->bit2 = 1;
+                ANUBOO_SHAKES_UNSEEN(ai) = 1;
 
             ai->waitTimer = 0;
         }

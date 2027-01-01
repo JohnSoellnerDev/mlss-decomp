@@ -449,7 +449,7 @@ void command_ring_close(CommandRing *ring)
             gWorld->commandRing = NULL;
         }
 
-        gSys.keys[1].interval = 4;
+        gSys.keys[KEY_SLOT_GAME].interval = 4;
     }
 }
 
@@ -491,9 +491,9 @@ static void command_ring_update(CommandRing *ring)
     gWorld->blockAngle = angle;
 
     if (count > 1)
-        gSys.keys[1].interval = 8;
+        gSys.keys[KEY_SLOT_GAME].interval = 8;
     else
-        gSys.keys[1].interval = 4;
+        gSys.keys[KEY_SLOT_GAME].interval = 4;
 
     /* each place of the ring: its state, from its kind */
     for (s32 i = 0; i < 4; i++)
@@ -700,6 +700,13 @@ void command_ring_draw_labels(void)
     gActiveObjList->oamCur = entry;
 }
 
+/* A command block in flight: the curve of its arc (see parabola_height) */
+enum BlockFlightWork
+{
+    FLIGHT_SPAN = 2,
+    FLIGHT_OFFSET
+};
+
 /* Starts a command block's flight from where it is to (x, y), up to the height, in an arc over the peak. */
 static BlockFlight *command_block_fly(Actor *block, s32 x, s32 y, s32 height, s32 peak)
 {
@@ -714,8 +721,8 @@ static BlockFlight *command_block_fly(Actor *block, s32 x, s32 y, s32 height, s3
     }
 
     arc_through_peak(&offsetX, &offsetY, block->pos.z, height, peak);
-    block->work[2] = offsetX;
-    block->work[3] = offsetY;
+    block->work[FLIGHT_SPAN] = offsetX;
+    block->work[FLIGHT_OFFSET] = offsetY;
     block->motionSpeed = DIV(0xB3 * 0x4000, offsetX / 32 * offsetX / 64);
 
     block->targetX = x;
@@ -760,7 +767,8 @@ static void command_block_fly_step(BlockFlight *task)
         s32 frac = t / 64;
         block->pos.x = fromX + (frac * (toX - fromX)) / 256;
         block->pos.y = fromY + (frac * (toY - fromY)) / 256;
-        block->pos.z = parabola_height(t, block->work[2], block->work[3], block->ground);
+        block->pos.z =
+            parabola_height(t, block->work[FLIGHT_SPAN], block->work[FLIGHT_OFFSET], block->ground);
         s32 startScale = block->dhStep;
         Sprite *sprite = block->sprite;
         sprite->scaleY = sprite->scaleX = startScale + (frac * (0x100 - startScale)) / 256;
@@ -780,7 +788,7 @@ s32 command_ring_move_cursor(u32 cursor, u32 count)
         gWorld->active->body.baseZ == 0)
     {
         /* left: one block back, from the first one it wraps to the last */
-        if ((gSys.keys[1].fired & DPAD_LEFT) != 0 && count != 1)
+        if ((gSys.keys[KEY_SLOT_GAME].fired & DPAD_LEFT) != 0 && count != 1)
         {
             s32 next = count - 1;
 
@@ -793,7 +801,7 @@ s32 command_ring_move_cursor(u32 cursor, u32 count)
         }
 
         /* right: one block on, from the last one it wraps to the first */
-        if ((gSys.keys[1].fired & DPAD_RIGHT) != 0 && count != 1)
+        if ((gSys.keys[KEY_SLOT_GAME].fired & DPAD_RIGHT) != 0 && count != 1)
         {
             s32 next = count - 1;
 
@@ -872,7 +880,7 @@ static void digit_set_height(s32 affineSlot, s32 height)
 /* While the player chooses, A makes Mario jump and B Luigi: that way the bro hits a command block. */
 void bros_jump_by_buttons(void)
 {
-    if (gSys.keys[1].pressed & A_BUTTON)
+    if (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON)
     {
         if (gWorld->heroes[0]->id == PART_ID_MARIO)
             bro_jump_try(0);
@@ -880,7 +888,7 @@ void bros_jump_by_buttons(void)
             bro_jump_try(1);
     }
 
-    if (gSys.keys[1].pressed & B_BUTTON)
+    if (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON)
     {
         if (gWorld->heroes[0]->id == PART_ID_LUIGI)
             bro_jump_try(0);
@@ -2932,14 +2940,14 @@ bool target_pick_by_dpad(ActorPart *actor, s32 mode)
     {
         if (target == NULL)
         {
-            if (gSys.keys[1].fired & DPAD_DOWN)
+            if (gSys.keys[KEY_SLOT_GAME].fired & DPAD_DOWN)
             {
                 ActorPart *part = other_hero(actor);
 
                 target = &part->body;
             }
         }
-        else if (gSys.keys[1].fired & DPAD_UP)
+        else if (gSys.keys[KEY_SLOT_GAME].fired & DPAD_UP)
         {
             target = NULL;
         }
@@ -2950,16 +2958,16 @@ bool target_pick_by_dpad(ActorPart *actor, s32 mode)
         ActorPart *part = actor;
         Actor *self = &part->body;
 
-        if (target == self && (gSys.keys[1].fired & DPAD_UP))
+        if (target == self && (gSys.keys[KEY_SLOT_GAME].fired & DPAD_UP))
         {
             target = NULL;
         }
         else if (target == NULL)
         {
-            if (gSys.keys[1].fired & DPAD_DOWN)
+            if (gSys.keys[KEY_SLOT_GAME].fired & DPAD_DOWN)
                 target = self;
         }
-        else if (gSys.keys[1].fired & DPAD_ANY)
+        else if (gSys.keys[KEY_SLOT_GAME].fired & DPAD_ANY)
         {
             /* with a direction, the target moves to the other bro, if he can be chosen */
             if (gWorld->heroes[1] != NULL && target == &gWorld->heroes[0]->body)
@@ -2979,9 +2987,9 @@ bool target_pick_by_dpad(ActorPart *actor, s32 mode)
     }
     else if (mode == (SIDE_HERO | TARGET_BOTH))
     {
-        if (gSys.keys[1].fired & DPAD_UP)
+        if (gSys.keys[KEY_SLOT_GAME].fired & DPAD_UP)
             target = NULL;
-        else if (gSys.keys[1].fired & DPAD_DOWN)
+        else if (gSys.keys[KEY_SLOT_GAME].fired & DPAD_DOWN)
         {
             ActorPart *part = actor;
 
@@ -2990,7 +2998,7 @@ bool target_pick_by_dpad(ActorPart *actor, s32 mode)
     }
     else if (target == NULL)
     {
-        if (gSys.keys[1].fired & DPAD_RIGHT)
+        if (gSys.keys[KEY_SLOT_GAME].fired & DPAD_RIGHT)
             target = gWorld->target;
     }
     else
@@ -3006,7 +3014,7 @@ bool target_pick_by_dpad(ActorPart *actor, s32 mode)
         bestAhead = NULL;
 
         /* the enemies ahead of the target in the pressed direction count first */
-        if (gSys.keys[1].fired & DPAD_UP)
+        if (gSys.keys[KEY_SLOT_GAME].fired & DPAD_UP)
         {
             for (s32 k = 0; k < 8; k++)
             {
@@ -3046,7 +3054,7 @@ bool target_pick_by_dpad(ActorPart *actor, s32 mode)
                 }
             }
         }
-        else if (gSys.keys[1].fired & DPAD_DOWN)
+        else if (gSys.keys[KEY_SLOT_GAME].fired & DPAD_DOWN)
         {
             for (s32 k = 0; k < 8; k++)
             {
@@ -3084,7 +3092,7 @@ bool target_pick_by_dpad(ActorPart *actor, s32 mode)
                 }
             }
         }
-        else if (gSys.keys[1].fired & DPAD_LEFT)
+        else if (gSys.keys[KEY_SLOT_GAME].fired & DPAD_LEFT)
         {
             /* left on the battle's own target clears the choice */
             if (target == gWorld->target)
@@ -3130,7 +3138,7 @@ bool target_pick_by_dpad(ActorPart *actor, s32 mode)
                 }
             }
         }
-        else if (gSys.keys[1].fired & DPAD_RIGHT)
+        else if (gSys.keys[KEY_SLOT_GAME].fired & DPAD_RIGHT)
         {
             for (s32 k = 0; k < 8; k++)
             {

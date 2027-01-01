@@ -88,16 +88,16 @@ void multi_link_open(void)
     REG_SIOCNT |= SIO_IRQ_ENABLE | SIO_115200_BPS;
 
     /* the state and the buffers, all empty */
-    gMultiLink = new (0, "MSA", 0) LinkState;
+    gMultiLink = new (HEAP_IWRAM, "MSA", false) LinkState;
     CpuFill32(0, gMultiLink, sizeof(LinkState));
-    gMultiLinkBuf = new (0, "MSIO", 0) LinkBuf;
+    gMultiLinkBuf = new (HEAP_IWRAM, "MSIO", false) LinkBuf;
     CpuFill32(0, gMultiLinkBuf, sizeof(LinkBuf));
 
     /* two of its routines run in RAM, one behind the other */
     gMultiLink->code =
-        new (0, "MFNC", 0) u32[((u32)multi_link_take_packets_end - (u32)multi_link_take_packets +
-                                ((u32)multi_link_serial_irq_end - (u32)multi_link_serial_irq)) /
-                               4];
+        new (HEAP_IWRAM, "MFNC", false) u32[((u32)multi_link_take_packets_end - (u32)multi_link_take_packets +
+                                             ((u32)multi_link_serial_irq_end - (u32)multi_link_serial_irq)) /
+                                            4];
     gMultiLink->code2 =
         gMultiLink->code + ((u32)multi_link_take_packets_end - (u32)multi_link_take_packets) / 4;
 

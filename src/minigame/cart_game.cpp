@@ -378,7 +378,7 @@ CartGame::CartGame(u8 prio, const char *tag) : Task(prio, tag)
     cooldownFrames = 0;
     diamonds = 0;
 
-    drawTask = new (1, "OTKD", 0) CartDrawTask(8, "OTKD");
+    drawTask = new (HEAP_EWRAM, "OTKD", false) CartDrawTask(8, "OTKD");
     drawTask->parent = this;
     gCartGame = this;
 
@@ -395,7 +395,7 @@ CartGame::CartGame(u8 prio, const char *tag) : Task(prio, tag)
 
     /* the graphics of the game are unpacked into the first tiles */
     const u8 *packedGfx = gCartTiles;
-    u8 *unpacked = new (1, "WORK", 0) u8[read_packed_length(packedGfx)];
+    u8 *unpacked = new (HEAP_EWRAM, "WORK", false) u8[read_packed_length(packedGfx)];
     gRamDecompressRoutine(packedGfx, unpacked);
     CpuFastCopy(unpacked, BG_TILES(0, 0), 2 * BG_CHAR_SIZE);
     delete[] unpacked;
@@ -485,11 +485,11 @@ CartGame::CartGame(u8 prio, const char *tag) : Task(prio, tag)
     }
 
     /* the line tables for the light, and the light itself */
-    gCartLines = heap_alloc_block(0, sizeof(CartLines), "HBWK");
-    light = new (0, "LIGH", 0) CartLight();
+    gCartLines = heap_alloc_block(HEAP_IWRAM, sizeof(CartLines), "HBWK");
+    light = new (HEAP_IWRAM, "LIGH", false) CartLight();
     gSys.oamSwap = 1;
     counter = NULL;
-    step = new (1, "phaz", 0) CartSetupStep;
+    step = new (HEAP_EWRAM, "phaz", false) CartSetupStep;
 }
 
 /* Destructor of the game: turns its interrupts off, frees everything and lets the room go on. */
@@ -562,9 +562,9 @@ void CartGame::load_level()
                             VRAM + 29 * BG_MAP_SIZE, gCartLevels[level].luigiSurfaces);
 
     /* the title, the clear banner and the counter are made */
-    title = new (1, "STOB", 0) CartTitle();
-    clearBanner = new (1, "GOAL", 0) SlideBanner();
-    counter = new (1, "SCOR", 0) CartCounter();
+    title = new (HEAP_EWRAM, "STOB", false) CartTitle();
+    clearBanner = new (HEAP_EWRAM, "GOAL", false) SlideBanner();
+    counter = new (HEAP_EWRAM, "SCOR", false) CartCounter();
     if (gCartMode.level >= CART_LEVEL_ENDLESS)
         counter->set(diamonds);
 
@@ -573,7 +573,7 @@ void CartGame::load_level()
 
     if ((flags & CART_FLAG_BG0) == 0)
     {
-        window = new (0, "K_MS", 0) DialogWindow(0, 2, 28, 13);
+        window = new (HEAP_IWRAM, "K_MS", false) DialogWindow(0, 2, 28, 13);
         window->set_sound(SOUND_CART_WINDOW);
     }
     else
@@ -1156,80 +1156,80 @@ CartObj *CartGame::create_obj(const CartSpawn *spawn)
     {
     /* the brothers are made in their carts */
     case CART_OBJ_MARIO:
-        obj = new (1, "MARI", 0) CartHero(spawn, 0);
+        obj = new (HEAP_EWRAM, "MARI", false) CartHero(spawn, 0);
         obj->update(NULL, 0, NULL, CART_MSG_CREATED);
         return obj;
 
     case CART_OBJ_LUIGI:
-        obj = new (1, "LUIG", 0) CartHero(spawn, 0);
+        obj = new (HEAP_EWRAM, "LUIG", false) CartHero(spawn, 0);
         obj->update(NULL, 0, NULL, CART_MSG_CREATED);
         return obj;
 
     case CART_OBJ_BOO:
-        obj = new (1, "TELE", 0) CartBoo(spawn, 0);
+        obj = new (HEAP_EWRAM, "TELE", false) CartBoo(spawn, 0);
         return obj;
 
     /* a pole gets its sprite at once */
     case CART_OBJ_POLE:
-        obj = new (1, "POLE", 0) CartPole(spawn, 0);
+        obj = new (HEAP_EWRAM, "POLE", false) CartPole(spawn, 0);
         ((CartPole *)obj)->create_sprite();
         return obj;
 
     case CART_OBJ_MARIO_DROPPER:
-        obj = new (1, "DSNA", 0) CartMarioDropper(spawn, 0);
+        obj = new (HEAP_EWRAM, "DSNA", false) CartMarioDropper(spawn, 0);
         return obj;
 
     case CART_OBJ_LUIGI_DROPPER:
-        obj = new (1, "DSNB", 0) CartLuigiDropper(spawn, 0);
+        obj = new (HEAP_EWRAM, "DSNB", false) CartLuigiDropper(spawn, 0);
         return obj;
 
     case CART_OBJ_GROUND_BAT:
-        obj = new (1, "KOUM", 0) CartGroundBat(spawn, 0);
+        obj = new (HEAP_EWRAM, "KOUM", false) CartGroundBat(spawn, 0);
         return obj;
 
     case CART_OBJ_HOMING_BAT:
-        obj = new (1, "KOUB", 0) CartHomingBat(spawn, 0);
+        obj = new (HEAP_EWRAM, "KOUB", false) CartHomingBat(spawn, 0);
         return obj;
 
     /* diamonds: one kind is there at once, the late one gets its sprite near the screen */
     case CART_OBJ_DIAMOND:
-        obj = new (1, "COIN", 0) CartDiamond(spawn, 0);
+        obj = new (HEAP_EWRAM, "COIN", false) CartDiamond(spawn, 0);
         return obj;
 
     case CART_OBJ_LATE_DIAMOND:
-        obj = new (1, "COIN", 0) CartLateDiamond(spawn, 0);
+        obj = new (HEAP_EWRAM, "COIN", false) CartLateDiamond(spawn, 0);
         return obj;
 
     case CART_OBJ_DIAMOND_GOAL:
-        obj = new (1, "CGOA", 0) CartDiamondGoal(spawn, 0);
+        obj = new (HEAP_EWRAM, "CGOA", false) CartDiamondGoal(spawn, 0);
         return obj;
 
     case CART_OBJ_MARIO_SIGN:
-        obj = new (1, "JUMP", 0) CartMarioSign(spawn, 0);
+        obj = new (HEAP_EWRAM, "JUMP", false) CartMarioSign(spawn, 0);
         return obj;
 
     case CART_OBJ_LUIGI_SIGN:
-        obj = new (1, "JUMB", 0) CartLuigiSign(spawn, 0);
+        obj = new (HEAP_EWRAM, "JUMB", false) CartLuigiSign(spawn, 0);
         return obj;
 
     case CART_OBJ_CHEEP:
-        obj = new (1, "PUKU", 0) CartCheep(spawn, 0);
+        obj = new (HEAP_EWRAM, "PUKU", false) CartCheep(spawn, 0);
         return obj;
 
     case CART_OBJ_BATTERY:
-        obj = new (1, "DENC", 0) CartBattery(spawn, 0);
+        obj = new (HEAP_EWRAM, "DENC", false) CartBattery(spawn, 0);
         return obj;
 
     case CART_OBJ_LAMP:
-        obj = new (1, "LAMP", 0) CartLamp(spawn, 0);
+        obj = new (HEAP_EWRAM, "LAMP", false) CartLamp(spawn, 0);
         return obj;
 
     case CART_OBJ_FLAME:
-        obj = new (1, "FLAM", 0) CartFlame(spawn, 0);
+        obj = new (HEAP_EWRAM, "FLAM", false) CartFlame(spawn, 0);
         return obj;
 
     case CART_OBJ_GUIDE:
-        obj = new (1, "HANI", 0) CartGuide(spawn, 0);
+        obj = new (HEAP_EWRAM, "HANI", false) CartGuide(spawn, 0);
         return obj;
 
     /* a kind that does not exist makes no object */
@@ -1421,7 +1421,7 @@ u32 CartHero::move(TileRing *ground, s16 gravity, Vec2 *scroll)
             {
                 if (!(heroFlags & HERO_FLAG_NO_JUMP))
                 {
-                    if (gSys.keys[0].pressed & A_BUTTON)
+                    if (gSys.keys[KEY_SLOT_PAD].pressed & A_BUTTON)
                         heroFlags |= HERO_FLAG_JUMP_HELD;
                     else
                         heroFlags &= ~HERO_FLAG_JUMP_HELD;
@@ -1431,7 +1431,7 @@ u32 CartHero::move(TileRing *ground, s16 gravity, Vec2 *scroll)
             {
                 if (!(heroFlags & HERO_FLAG_NO_JUMP))
                 {
-                    if (gSys.keys[0].pressed & B_BUTTON)
+                    if (gSys.keys[KEY_SLOT_PAD].pressed & B_BUTTON)
                         heroFlags |= HERO_FLAG_JUMP_HELD;
                     else
                         heroFlags &= ~HERO_FLAG_JUMP_HELD;
@@ -3715,11 +3715,11 @@ s32 CartSetupStep::run(CartGame *game)
         /* Blends BG2, the darkness, over the picture, or switches it off. */
         cart_game_set_blend(0, game->flags & CART_FLAG_BLEND);
         game->light->turn_off();
-        game->set_step(new (1, "PTUT", 0) CartTutorialStep);
+        game->set_step(new (HEAP_EWRAM, "PTUT", false) CartTutorialStep);
     }
     else
     {
-        game->set_step(new (1, "PGET", 0) CartReadyStep);
+        game->set_step(new (HEAP_EWRAM, "PGET", false) CartReadyStep);
     }
 
     return 1;
@@ -3796,11 +3796,11 @@ s32 CartReadyStep::run(CartGame *game)
         if (game->level == 0)
         {
             game->light->turn_off();
-            game->set_step(new (1, "PTUT", 0) CartTutorialStep);
+            game->set_step(new (HEAP_EWRAM, "PTUT", false) CartTutorialStep);
         }
         else
         {
-            game->set_step(new (1, "PGAM", 0) CartPlayStep);
+            game->set_step(new (HEAP_EWRAM, "PGAM", false) CartPlayStep);
         }
 
         break;
@@ -3850,12 +3850,12 @@ s32 CartPlayStep::run(CartGame *game)
             {
                 game_var_write(CART_VAR_WON, 1);
                 delete this;
-                game->set_step(new (1, "PCLE", 0) CartClearStep);
+                game->set_step(new (HEAP_EWRAM, "PCLE", false) CartClearStep);
             }
             else
             {
                 delete this;
-                game->set_step(new (1, "PNEX", 0) CartNextStep(game));
+                game->set_step(new (HEAP_EWRAM, "PNEX", false) CartNextStep(game));
             }
         }
         else if (result == CART_CLEARED)
@@ -3863,7 +3863,7 @@ s32 CartPlayStep::run(CartGame *game)
             /* the whole game is won: the clear step shows it */
             game_var_write(CART_VAR_WON, 1);
             delete this;
-            game->set_step(new (1, "PCLE", 0) CartClearStep);
+            game->set_step(new (HEAP_EWRAM, "PCLE", false) CartClearStep);
             return 1;
         }
         else if (result == CART_LOST)
@@ -3882,7 +3882,7 @@ s32 CartPlayStep::run(CartGame *game)
             }
 
             delete this;
-            game->set_step(new (1, "PGOVE", 0) CartGameOverStep);
+            game->set_step(new (HEAP_EWRAM, "PGOVE", false) CartGameOverStep);
             return 1;
         }
 
@@ -3898,7 +3898,7 @@ s32 CartPlayStep::run(CartGame *game)
 
     case PLAY_QUIT_OPEN:
         REG_BUF_DISPCNT |= DISPCNT_BG0_ON;
-        game->window = new (0, "K_MS", 0) DialogWindow(0, 2, 28, 13);
+        game->window = new (HEAP_IWRAM, "K_MS", false) DialogWindow(0, 2, 28, 13);
         game->window->set_sound(SOUND_CART_WINDOW);
         game->window->open(gTextCartQuit[gSys.lang], 53, 61);
         state++;
@@ -4048,7 +4048,7 @@ s32 CartTutorialStep::run(CartGame *game)
         Vec2 pos;
 
         /* A switches the light on */
-        if ((gSys.keys[0].pressed & A_BUTTON) == 0)
+        if ((gSys.keys[KEY_SLOT_PAD].pressed & A_BUTTON) == 0)
             break;
 
         play_sound(SOUND_CART_LIGHT_ON, -1);
@@ -4765,7 +4765,7 @@ s32 CartTutorialStep::run(CartGame *game)
         delete game->counter;
         game->counter = NULL;
         delete this;
-        game->set_step(new (1, "PCLE", 0) CartClearStep);
+        game->set_step(new (HEAP_EWRAM, "PCLE", false) CartClearStep);
         return 1;
     }
 
@@ -4914,7 +4914,7 @@ s32 CartNextStep::run(CartGame *game)
         }
 
         delete this;
-        game->set_step(new (1, "PINI", 0) CartSetupStep);
+        game->set_step(new (HEAP_EWRAM, "PINI", false) CartSetupStep);
         return 1;
     }
 
@@ -5010,7 +5010,7 @@ s32 CartClearStep::run(CartGame *game)
         game->luigi->show_won();
         if (gCartMode.level == 1 || gCartMode.level == CART_LEVEL_ENDLESS)
         {
-            banner = new (1, "CLEA", 0) ZoomBanner();
+            banner = new (HEAP_EWRAM, "CLEA", false) ZoomBanner();
         }
         else
         {
@@ -5086,11 +5086,11 @@ CartGameOverStep::CartGameOverStep()
 
     if (gCartMode.level <= 5)
     {
-        banner = new (1, "GOVR", 0) GameOverBanner;
+        banner = new (HEAP_EWRAM, "GOVR", false) GameOverBanner;
     }
     else
     {
-        endlessBanner = new (1, "GOVR", 0) EndlessOverBanner;
+        endlessBanner = new (HEAP_EWRAM, "GOVR", false) EndlessOverBanner;
     }
 }
 

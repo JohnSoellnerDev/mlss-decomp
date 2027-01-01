@@ -35,6 +35,19 @@ enum TroopeaAnim
 #define BOB_OMB_ANIM_WALK     0
 #define BOB_OMB_ANIM_LIT      4
 
+/* FieldObjAi flags of a Sharpea: it rushes; it has landed in a hole, and its Lakipea gets it back */
+#define SHARPEA_RUSHING(ai) ((ai)->bit4)
+#define SHARPEA_IN_HOLE(ai) ((ai)->bit5)
+
+/* FieldObjAi flag of a Parabeanie: it dives at a bro */
+#define PARABEANIE_DIVING(ai) ((ai)->bit4)
+
+/* FieldObjAi flag of a Tanoomba: this burst of its chase is a dash, not a walk */
+#define TANOOMBA_DASHES(ai) ((ai)->bit4)
+
+/* FieldObjAi flag of a Bob-omb: its fuse burns */
+#define BOB_OMB_LIT(ai) ((ai)->bit4)
+
 /* The rooms where paratroopea_strike treats the walls in a way of its own: in the northeast and southeast of
  * the fields, the others in Joke's End */
 #define ROOM_NE_BEANBEAN 129
@@ -1218,7 +1231,7 @@ static void sharpea_start_wander(Room *room, Enemy *enemy, EnemySteps *steps)
     if (enemy->tile_heights(enemy->posX / ONE_CELL, enemy->posY / ONE_CELL, &floor, &underside, &top)
             ->openTop != 0)
     {
-        enemy->ai.bit5 = 1;
+        SHARPEA_IN_HOLE(&enemy->ai) = 1;
         return;
     }
 
@@ -1304,7 +1317,7 @@ static void sharpea_wander(Room *room, Enemy *enemy, EnemySteps *steps)
 /* Picks the height and the speed of its rush and turns to the bro. */
 static void sharpea_start_rush(Room *room, Enemy *enemy, EnemySteps *steps)
 {
-    enemy->ai.bit4 = 0;
+    SHARPEA_RUSHING(&enemy->ai) = 0;
     enemy->followsFloor = 0;
     enemy->hasShadow = 1;
     enemy->ai.index = rand_below(4, mt19937_next());
@@ -1335,7 +1348,7 @@ static void sharpea_rush(Room *room, Enemy *enemy, EnemySteps *steps)
     const SharpeaSensor *sensor = ai->tables[AI_SENSOR];
 
     /* the first frame: it turns to the bro and sets off */
-    if (!ai->bit4)
+    if (!SHARPEA_RUSHING(ai))
     {
         if (enemy_leap_z_step(enemy))
             return;
@@ -1373,7 +1386,7 @@ static void sharpea_rush(Room *room, Enemy *enemy, EnemySteps *steps)
             enemy_start_move(enemy, bro->posX, bro->posY, speed, behindBarrier);
         }
 
-        ai->bit4 = 1;
+        SHARPEA_RUSHING(ai) = 1;
     }
     else if (!enemy_move_step_5(enemy))
     {
@@ -1468,7 +1481,7 @@ static void lakipea_run(Room *room, Enemy *enemy)
     {
         Enemy *sharpea = (&room->enemies[enemy->index])[i];
 
-        if (sharpea->ai.bit5)
+        if (SHARPEA_IN_HOLE(&sharpea->ai))
         {
             /* it has landed in a hole: the Lakipea has it again */
             sharpea->ai.state = sharpea_held;
@@ -1479,7 +1492,7 @@ static void lakipea_run(Room *room, Enemy *enemy)
             sharpea->touchable = 0;
             sharpea->stoppedByBros = 0;
             sharpea->behaves = 0;
-            sharpea->ai.bit5 = 0;
+            SHARPEA_IN_HOLE(&sharpea->ai) = 0;
         }
         else if (sharpea->active && sharpea->visible &&
                  (sharpea->disabled || sharpea->blinkMode == BLINK_FASTER))
@@ -1881,7 +1894,7 @@ static void parabeanie_start_aim(Room *room, Enemy *enemy, EnemySteps *steps)
             2);
     enemy->set_dir_anim(facing + PARABEANIE_ANIM_AIM, 0);
 
-    ai->bit4 = 0;
+    PARABEANIE_DIVING(ai) = 0;
     ai->waitTimer = *(params->aimTime + ai->index);
     steps->now = parabeanie_dive;
 }
@@ -1912,10 +1925,10 @@ static void parabeanie_dive(Room *room, Enemy *enemy, EnemySteps *steps)
             enemy_start_move_xyz(enemy, bro->posX + bro->speedX * 16, bro->posY + bro->speedY * 16,
                                  bro->posZ + bro->zOffset, *(params->leapSpeed + ai->index), MOVE_ABSOLUTE);
             enemy_set_home(ai, enemy);
-            ai->bit4 = 1;
+            PARABEANIE_DIVING(ai) = 1;
         }
     }
-    else if (ai->bit4)
+    else if (PARABEANIE_DIVING(ai))
     {
         if (!enemy_move_step_xyz(enemy))
             steps->now = parabeanie_start_return;
@@ -2039,7 +2052,7 @@ static void tanoomba_start_chase(Room *room, Enemy *enemy, EnemySteps *steps)
     enemy_start_move(enemy, bro->posX, bro->posY, speed, MOVE_ABSOLUTE);
     enemy_set_home(ai, enemy);
     ai->ready = 0;
-    ai->bit4 = 0;
+    TANOOMBA_DASHES(ai) = 0;
     steps->now = tanoomba_chase;
 }
 
@@ -2109,7 +2122,7 @@ static void tanoomba_chase(Room *room, Enemy *enemy, EnemySteps *steps)
         }
 
         /* every other burst is a dash; the rest are walks */
-        if (ai->bit4)
+        if (TANOOMBA_DASHES(ai))
         {
             /* a dash: it turns to the bro and runs faster */
             enemy->state = OBJ_STATE_TURN_WALK;
@@ -2139,7 +2152,7 @@ static void tanoomba_chase(Room *room, Enemy *enemy, EnemySteps *steps)
                          MOVE_ABSOLUTE);
 
         /* the next burst is the other kind */
-        ai->bit4 = !ai->bit4;
+        TANOOMBA_DASHES(ai) = !TANOOMBA_DASHES(ai);
         ai->waitTimer = *(params->walkTime + ai->index);
     }
 
@@ -2189,7 +2202,7 @@ static void bob_omb_start_wander(Room *room, Enemy *enemy, EnemySteps *steps)
     /* the index picks one of four speeds and animation speeds */
     enemy->ai.index = rand_below(4, mt19937_next());
 
-    if (enemy->ai.bit4)
+    if (BOB_OMB_LIT(&enemy->ai))
     {
         enemy->state = OBJ_STATE_WALK;
         enemy->sprite->animSpeed = *(params->litAnimSpeed + enemy->ai.index);
@@ -2657,7 +2670,7 @@ static void bob_omb_wander(Room *room, Enemy *enemy, EnemySteps *steps)
     const BobOmbParams *params = ai->tables[AI_PARAMS];
     FieldObj *bro;
 
-    if (!ai->bit4)
+    if (!BOB_OMB_LIT(ai))
     {
         if (ai->timer == 0)
         {
@@ -2688,14 +2701,14 @@ static void bob_omb_wander(Room *room, Enemy *enemy, EnemySteps *steps)
     }
 
     /* lit: the fuse burns down; at the end it swells */
-    if (ai->bit4)
+    if (BOB_OMB_LIT(ai))
     {
         if (--ai->waitTimer == 0)
         {
             enemy->state = OBJ_STATE_WALK;
             enemy->set_dir_anim(DIV(enemy->dir, 2), 0);
             ai->homeZOffset = params->litPause;
-            ai->bit4 = 0;
+            BOB_OMB_LIT(ai) = 0;
             steps->now = bob_omb_start_swell;
             return;
         }
@@ -2710,14 +2723,14 @@ static void bob_omb_wander(Room *room, Enemy *enemy, EnemySteps *steps)
         return;
 
     /* after a move, the fuse is lit with litChance percent */
-    if (!ai->bit4 && ai->homeZOffset == 0 && (u8)rand_below(100, mt19937_next()) < params->litChance)
+    if (!BOB_OMB_LIT(ai) && ai->homeZOffset == 0 && (u8)rand_below(100, mt19937_next()) < params->litChance)
     {
         enemy->state = OBJ_STATE_WALK;
         enemy->set_dir_anim(DIV(enemy->dir, 2) + BOB_OMB_ANIM_LIT, 0);
-        ai->bit4 = 1;
+        BOB_OMB_LIT(ai) = 1;
         steps->now = bob_omb_start_swell;
     }
-    else if (ai->bit4)
+    else if (BOB_OMB_LIT(ai))
     {
         steps->now = bob_omb_start_wander;
     }
@@ -2873,7 +2886,7 @@ void bob_omb_start(Room *room, Enemy *enemy)
     enemy->startsWithBody = 1;
     enemy_load_wander_raw(enemy);
     enemy->ai.timer = 0;
-    enemy->ai.bit4 = 0;
+    BOB_OMB_LIT(&enemy->ai) = 0;
     enemy->ai.homeZOffset = 0;
     enemy->ai.state = enemy_run;
     enemy->ai.steps.now = bob_omb_start_wander;

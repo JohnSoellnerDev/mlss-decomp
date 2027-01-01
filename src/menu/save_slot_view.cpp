@@ -143,12 +143,12 @@ s32 unpack_to(const u8 *src, void *dst, u32 direct)
 
     if (direct != 0)
     {
-        dst = heap_alloc_block(1, size, "WORK");
+        dst = heap_alloc_block(HEAP_EWRAM, size, "WORK");
         gRamDecompressRoutine(src, dst);
     }
     else
     {
-        void *unpacked = heap_alloc_block(1, size, "WORK");
+        void *unpacked = heap_alloc_block(HEAP_EWRAM, size, "WORK");
 
         gRamDecompressRoutine(src, unpacked);
         CpuCopy32(unpacked, dst, size);
@@ -161,7 +161,7 @@ s32 unpack_to(const u8 *src, void *dst, u32 direct)
 /* The number of the tile at a VRAM offset within the tile block of BG0. */
 u32 vram_tile_index(u8 *addr)
 {
-    u32 charBase = (REG_BUF_BG0CNT & 0xC) << 12;
+    u32 charBase = (REG_BUF_BG0CNT & BGCNT_CHARBASE_MASK) << 12;
 
     return ((u32)addr - charBase) % (2 * BG_CHAR_SIZE) / TILE_SIZE_4BPP;
 }

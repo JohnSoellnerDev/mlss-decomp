@@ -33,7 +33,7 @@ void key_sound_set_mask(u16 mask)
 /* Plays a sound when a key of the mask is pressed. Scripts set the mask. */
 void key_sound_update(void)
 {
-    if ((gSys.keys[0].pressed & gKeySoundMask) != 0)
+    if ((gSys.keys[KEY_SLOT_PAD].pressed & gKeySoundMask) != 0)
         play_sound(SE_MENU_INVALID, -1);
 }
 
@@ -41,13 +41,13 @@ void key_sound_update(void)
    are held. */
 void start_logo_or_format(void)
 {
-    if (gSys.keys[0].held == KEYS_FORMAT)
+    if (gSys.keys[KEY_SLOT_PAD].held == KEYS_FORMAT)
     {
-        new (0, "BCLR", 0) FormatScreen(8, "BCLR");
+        new (HEAP_IWRAM, "BCLR", false) FormatScreen(8, "BCLR");
     }
     else
     {
-        new (0, "COMP", 0) Logos(8, "COMP");
+        new (HEAP_IWRAM, "COMP", false) Logos(8, "COMP");
     }
 }
 
@@ -88,7 +88,7 @@ void session_free(void)
 /* Starts the field: a new game in Mario and Luigi's house, a loaded one where it was saved. */
 void field_start(u32 fromSave)
 {
-    new (0, "FLDM", 0) Room(8, "FLDM", !fromSave ? FIRST_ROOM : SAVED_ROOM, true, false);
+    new (HEAP_IWRAM, "FLDM", false) Room(8, "FLDM", !fromSave ? FIRST_ROOM : SAVED_ROOM, true, false);
 }
 
 void save_slot_store(void)

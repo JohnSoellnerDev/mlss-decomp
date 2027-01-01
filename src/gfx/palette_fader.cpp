@@ -43,8 +43,8 @@ extern const PaletteAnim *const gPaletteAnimsA[];
  * routines are copied to RAM. */
 PaletteFader::PaletteFader(u8 prio, const char *tag, u8 entryCount) : Task(prio, tag)
 {
-    palettes = new (0, "TVPW", 0) u16[PLTT_SIZE / sizeof(u16)];
-    routines = new (0, "TPPW", 0) u8[PALETTE_ROUTINES_SIZE];
+    palettes = new (HEAP_IWRAM, "TVPW", false) u16[PLTT_SIZE / sizeof(u16)];
+    routines = new (HEAP_IWRAM, "TPPW", false) u8[PALETTE_ROUTINES_SIZE];
     CpuCopy32(palette_routines, routines, PALETTE_ROUTINES_SIZE);
 
     blendRows = routines;
@@ -53,7 +53,7 @@ PaletteFader::PaletteFader(u8 prio, const char *tag, u8 entryCount) : Task(prio,
 
     slotCount = entryCount;
     takenRows = 0;
-    slots = new (0, "TPDW", 0) PaletteSlot[entryCount];
+    slots = new (HEAP_IWRAM, "TPDW", false) PaletteSlot[entryCount];
     CpuFill16(0, slots, entryCount * sizeof(PaletteSlot));
 
     fadeFlags = 0;
@@ -173,7 +173,7 @@ u8 PaletteFader::anim_start(u8 useSlot, u16 anim, u8 attr, u16 unused4, u16 unus
     slots[slot].direction = 1;
     slots[slot].step = 0;
     slots[slot].extraStep = 0;
-    slots[slot].colours = new (0, "TPWS", 0) u16[PALETTE_SIZE / sizeof(u16)];
+    slots[slot].colours = new (HEAP_IWRAM, "TPWS", false) u16[PALETTE_SIZE / sizeof(u16)];
 
     /* the row is copied to the palette; the slot keeps the original colours */
     colourIndex = slots[slot].isObj * 256 + slots[slot].row * 16;
@@ -183,7 +183,7 @@ u8 PaletteFader::anim_start(u8 useSlot, u16 anim, u8 attr, u16 unused4, u16 unus
     /* with other colours: the player on this console gets its own set */
     if (slots[slot].mode & PAL_SLOT_HAS_ALTERNATES)
     {
-        slots[slot].altColours = new (0, "TPW1", 0) u16[PALETTE_SIZE / sizeof(u16)];
+        slots[slot].altColours = new (HEAP_IWRAM, "TPW1", false) u16[PALETTE_SIZE / sizeof(u16)];
 
         /* a whole row, or an OBJ row, has one other set of colours */
         if (slots[slot].last == slots[slot].row || slots[slot].isObj)
@@ -200,7 +200,7 @@ u8 PaletteFader::anim_start(u8 useSlot, u16 anim, u8 attr, u16 unused4, u16 unus
             /* a second other set of colours, when the range is one row */
             if (slots[slot].first == slots[slot].last)
             {
-                slots[slot].altColours2 = new (0, "TPW2", 0) u16[PALETTE_SIZE / sizeof(u16)];
+                slots[slot].altColours2 = new (HEAP_IWRAM, "TPW2", false) u16[PALETTE_SIZE / sizeof(u16)];
 
                 if (gSys.gbPlayer == 0)
                 {
@@ -225,7 +225,7 @@ u8 PaletteFader::anim_start(u8 useSlot, u16 anim, u8 attr, u16 unused4, u16 unus
             /* a second row changes too, when the range starts in another row */
             if (slots[slot].first != 0xF && slots[slot].first != slots[slot].row)
             {
-                slots[slot].altColours2 = new (0, "TPW2", 0) u16[PALETTE_SIZE / sizeof(u16)];
+                slots[slot].altColours2 = new (HEAP_IWRAM, "TPW2", false) u16[PALETTE_SIZE / sizeof(u16)];
                 colourIndex = slots[slot].isObj * 256 + slots[slot].first * 16;
                 CpuCopy32(BG_PALETTE(0) + colourIndex, slots[slot].altColours2, PALETTE_SIZE);
             }

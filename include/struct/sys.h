@@ -20,6 +20,13 @@ struct KeyRecord
     u8 filler12[2];
 };
 
+/* Sys.keys: the input slots. Slots 2 and 3 are set up like the others but nothing reads them. */
+enum KeySlot
+{
+    KEY_SLOT_PAD = 0, /* the pad's keys as they are */
+    KEY_SLOT_GAME = 1 /* the keys the game reads, made out of the pad's by poll_keys */
+};
+
 /* Sys.lang */
 enum Language
 {
@@ -88,7 +95,7 @@ struct Sys
     u32 updateCount; /* counts every frame */
     u32 frameCount;
     u32 playTime;      /* play time in frames; counts while tickOn is set */
-    KeyRecord keys[4]; /* [0]: the pad, [1]: the keys the game reads */
+    KeyRecord keys[4]; /* enum KeySlot */
 
     u16 keyMask       : 10; /* the pad keys passed on */
     u16 dpadTurns     : 2;  /* quarter turns applied to the d-pad */

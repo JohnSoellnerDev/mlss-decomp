@@ -104,7 +104,7 @@ static void heavy_hammer_mario_raise(Actor *self)
     if (self->timer != 20)
     {
         /* button let go before the top: the hammer comes down, four times as fast */
-        if ((gSys.keys[1].held & self->work[WORK_SWING_BUTTON]) == 0)
+        if ((gSys.keys[KEY_SLOT_GAME].held & self->work[WORK_SWING_BUTTON]) == 0)
         {
             self->timer *= 4;
             self->state = heavy_hammer_mario_lower;
@@ -175,7 +175,7 @@ static void heavy_hammer_mario_hold(Actor *self)
     }
 
     /* the swing button is let go: the swing starts */
-    if ((gSys.keys[1].held & self->work[WORK_SWING_BUTTON]) == 0)
+    if ((gSys.keys[KEY_SLOT_GAME].held & self->work[WORK_SWING_BUTTON]) == 0)
     {
         self->work[WORK_SWING_WAIT] = 1;
         Actor *hammer;
@@ -340,7 +340,7 @@ static void heavy_hammer_luigi_raise(Actor *self)
     if (self->timer != 32)
     {
         /* button let go before the top: the hammer comes down, six times as fast */
-        if ((gSys.keys[1].held & self->work[WORK_SWING_BUTTON]) == 0)
+        if ((gSys.keys[KEY_SLOT_GAME].held & self->work[WORK_SWING_BUTTON]) == 0)
         {
             self->timer *= 6;
             self->state = heavy_hammer_luigi_lower;
@@ -411,7 +411,7 @@ static void heavy_hammer_luigi_hold(Actor *self)
     }
 
     /* the swing button is let go: the swing starts */
-    if ((gSys.keys[1].held & self->work[WORK_SWING_BUTTON]) == 0)
+    if ((gSys.keys[KEY_SLOT_GAME].held & self->work[WORK_SWING_BUTTON]) == 0)
     {
         self->work[WORK_SWING_WAIT] = 1;
         Actor *hammer;

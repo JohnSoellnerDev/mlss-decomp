@@ -111,7 +111,7 @@ SaveMenuDrawTask::SaveMenuDrawTask(u8 prio, const char *tag) : Task(prio, tag) {
 /* Opens the save menu. All keys work while it is open and repeat faster. */
 SaveMenu::SaveMenu(u32 prio, const char *tag, s32 b) : Task(prio, tag)
 {
-    keys = &gSys.keys[1];
+    keys = &gSys.keys[KEY_SLOT_GAME];
     savedKeyMask = gSys.keyMask;
     gSys.keyMask = KEYS_ALL;
 
@@ -126,9 +126,9 @@ SaveMenu::SaveMenu(u32 prio, const char *tag, s32 b) : Task(prio, tag)
     gSys.oamSwap = 1;
     gSys.cpuCopy = 1;
 
-    SaveMenuDrawTask *child = new (0, "TSDR", 1) SaveMenuDrawTask(8, "TSDR");
+    SaveMenuDrawTask *child = new (HEAP_IWRAM, "TSDR", true) SaveMenuDrawTask(8, "TSDR");
     drawTask = child;
-    void *menu = new (0, "FADE", 1) PaletteFader(8, "FADE", 8);
+    void *menu = new (HEAP_IWRAM, "FADE", true) PaletteFader(8, "FADE", 8);
     fader = menu;
     drawTask->parent = this;
 }
@@ -160,7 +160,7 @@ static void show_bros(SaveMenu *menu)
 {
     if (menu->marioAlone & NEW_SAVE_IN_113)
     {
-        REG_BUF_BG2CNT = (menu->maps[2] >> 11) << 8 | BGCNT_PRIORITY(2);
+        REG_BUF_BG2CNT = BGCNT_SCREENBASE(menu->maps[2] >> 11) | BGCNT_PRIORITY(2);
         menu->dispcnt = DISPLAY_SLOT_MAP;
         REG_BUF_DISPCNT = DISPLAY_SLOT_MAP;
     }
@@ -294,7 +294,7 @@ void SaveMenu::run()
         timer = 0;
 
         /* a map for the texts of the menu */
-        map = new (1, "MMSB", 1) u16[BG_MAP_SIZE / sizeof(u16)];
+        map = new (HEAP_EWRAM, "MMSB", true) u16[BG_MAP_SIZE / sizeof(u16)];
         rowY[0] = 46;
         rowY[1] = 59;
 
@@ -331,7 +331,7 @@ void SaveMenu::run()
         gSys.palMask = 0;
         packed = menu_gfx_get(MENU_GFX_SAVE_SPRITES, NULL);
         objTilesSize = read_packed_length(packed);
-        unpacked = heap_alloc_block(1, objTilesSize, "WORK");
+        unpacked = heap_alloc_block(HEAP_EWRAM, objTilesSize, "WORK");
         gRamDecompressRoutine(packed, unpacked);
 
         label_tiles_unpack(unpacked);
@@ -356,7 +356,7 @@ void SaveMenu::run()
 
     case SAVE_MENU_MAKE_TEXT:
         /* the text engine of the menu, and its tiles in VRAM */
-        script = new (0, "TSEV", 0) MenuScript(7, "TSEV");
+        script = new (HEAP_IWRAM, "TSEV", false) MenuScript(7, "TSEV");
         script->parent = this;
         gMemFill(0, BG_TILES(2, 0), BG_CHAR_SIZE);
         tileHeap = script->init_text(0, 15, VRAM + 2 * BG_CHAR_SIZE, 600 * TILE_SIZE_4BPP, map, 0,
@@ -371,7 +371,7 @@ void SaveMenu::run()
         vramEnd = 0;
         packed = menu_gfx_get(MENU_GFX_SAVE_BG, NULL);
         bgSize = read_packed_length(packed);
-        unpacked = heap_alloc_block(1, bgSize, "WORK");
+        unpacked = heap_alloc_block(HEAP_EWRAM, bgSize, "WORK");
         gRamDecompressRoutine(packed, unpacked);
         packed = menu_gfx_get(MENU_GFX_SAVE_BG_LANG + gSys.lang, NULL);
         unpack_to(packed, unpacked + MENU_LANG_TILES, 0);
@@ -443,7 +443,7 @@ void SaveMenu::run()
 
         /* text on BG0, the picture on BG3 */
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(26);
-        REG_BUF_BG3CNT = ((maps[0] >> 11) & 0x1F) << 8 | BGCNT_PRIORITY(2);
+        REG_BUF_BG3CNT = BGCNT_SCREENBASE((maps[0] >> 11) & 0x1F) | BGCNT_PRIORITY(2);
         REG_BUF_WIN0H = WIN_RANGE(NAME_X, NAME_X);
         REG_BUF_WIN0V = WIN_RANGE(128, 144);
         REG_BUF_WININ = (WIN_BG_ALL & ~WIN_BG0) | WIN_OBJ;
@@ -452,12 +452,12 @@ void SaveMenu::run()
         /* an old save: its slot map is shown on BG2 */
         if (slotFlags != 0)
         {
-            REG_BUF_BG2CNT = ((maps[1] >> 11) & 0x1F) << 8 | BGCNT_PRIORITY(2);
+            REG_BUF_BG2CNT = BGCNT_SCREENBASE((maps[1] >> 11) & 0x1F) | BGCNT_PRIORITY(2);
             dispcnt = DISPLAY_SLOT_MAP | DISPCNT_WIN0_ON;
         }
         else if (marioAlone != 0)
         {
-            REG_BUF_BG2CNT = ((maps[2] >> 11) & 0x1F) << 8 | BGCNT_PRIORITY(2);
+            REG_BUF_BG2CNT = BGCNT_SCREENBASE((maps[2] >> 11) & 0x1F) | BGCNT_PRIORITY(2);
             dispcnt = DISPLAY_SLOT_MAP | DISPCNT_WIN0_ON;
         }
         else

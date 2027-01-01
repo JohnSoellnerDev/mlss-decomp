@@ -251,15 +251,15 @@ Credits::Credits(u8 prio, const char *tag) : Task(prio, tag)
     frame_update();
     gMemFill(0, sparks, sizeof(sparks));
 
-    gCreditsBands = new (0, "ERST", 1) CreditsBands;
+    gCreditsBands = new (HEAP_IWRAM, "ERST", true) CreditsBands;
     gCreditsBands->on = 1;
-    textDriver = new (0, "BBWF", 1) u8[glyph_routines_end - glyph_routines];
+    textDriver = new (HEAP_IWRAM, "BBWF", true) u8[glyph_routines_end - glyph_routines];
     text_printer_init(textDriver, gFonts);
 
-    printer = new (0, "BBWI", 1) TextPrinter;
-    textBuf = new (0, "BWCW", 1) u8[4 * CREDITS_TEXT_ROW + 31];
+    printer = new (HEAP_IWRAM, "BBWI", true) TextPrinter;
+    textBuf = new (HEAP_IWRAM, "BWCW", true) u8[4 * CREDITS_TEXT_ROW + 31];
     textTiles = (u8 *)(((u32)textBuf + 31) & ~31);
-    u16 *tilemap = new (1, "BWSW", 1) u16[BG_MAP_SIZE / sizeof(u16)];
+    u16 *tilemap = new (HEAP_EWRAM, "BWSW", true) u16[BG_MAP_SIZE / sizeof(u16)];
     u16 *p = tilemap;
     u16 tile = TILEMAP_PALETTE(15);
 
@@ -280,10 +280,10 @@ Credits::Credits(u8 prio, const char *tag) : Task(prio, tag)
     gUnpackTask = NULL;
 
     tilesSize = read_packed_length(gCreditsEndTiles[gSys.lang]);
-    tiles = new (1, "CGDW", 1) u8[tilesSize];
+    tiles = new (HEAP_EWRAM, "CGDW", true) u8[tilesSize];
     gRamDecompressRoutine(gCreditsEndTiles[gSys.lang], tiles);
 
-    banks[0] = new (1, "SCDW", 1) u8[5 * CREDITS_BANK_SIZE];
+    banks[0] = new (HEAP_EWRAM, "SCDW", true) u8[5 * CREDITS_BANK_SIZE];
     banks[1] = banks[0] + CREDITS_BANK_SIZE;
     banks[2] = banks[1] + CREDITS_BANK_SIZE;
     banks[3] = banks[2] + CREDITS_BANK_SIZE;
@@ -335,14 +335,14 @@ Credits::Credits(u8 prio, const char *tag) : Task(prio, tag)
     }
 
     gUnpackTask = unpack_queue_run;
-    drawTask = new (0, "EDDR", 0) CreditsDrawTask(8, "EDDR");
+    drawTask = new (HEAP_IWRAM, "EDDR", false) CreditsDrawTask(8, "EDDR");
     drawTask->parent = this;
 
-    fader = new (0, "PANM", 0) PaletteFader(8, "PANM", 8);
+    fader = new (HEAP_IWRAM, "PANM", false) PaletteFader(8, "PANM", 8);
     fader->parent = this;
     fader->pause();
 
-    map = new (0, "EDMP", 0) MenuMap(8, "EDMP", MAP_OF_THE_CREDITS, 0, 0, fader);
+    map = new (HEAP_IWRAM, "EDMP", false) MenuMap(8, "EDMP", MAP_OF_THE_CREDITS, 0, 0, fader);
     MEM_COPY(gSys.gbPlayer ? gTextPalettes + 32 : gTextPalettes, BG_PALETTE(15), PALETTE_SIZE);
     gSys.bgPalDirty |= 1 << 15;
 
@@ -1000,7 +1000,7 @@ void Credits::run()
 
     case CREDITS_WAITING:
         /* A, B or Start: the credits fade out and end */
-        if (gSys.keys[0].pressed & (A_BUTTON | B_BUTTON | START_BUTTON))
+        if (gSys.keys[KEY_SLOT_PAD].pressed & (A_BUTTON | B_BUTTON | START_BUTTON))
         {
             blend = CREDITS_BLEND_END;
             blendLeft = blendFrames = 120;

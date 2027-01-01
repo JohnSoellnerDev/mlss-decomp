@@ -1436,6 +1436,7 @@ Actor *actor_spawn_child(Actor *src, u16 spriteId, Actor *at)
     child->onEnd = NULL;
     child->motionSpeed = src->motionSpeed;
 
+    /* the attack's own values go on with it (Actor.work) */
     child->work[0] = src->work[0];
     child->work[1] = src->work[1];
     child->work[2] = src->work[2];
@@ -2346,7 +2347,7 @@ RasterNode *raster_line_add(void *handler, s32 line, void *frameFn)
 
     set_irq_callback(IRQ_SLOT_VCOUNT, raster_irq_vcount);
     REG_IME = 0;
-    REG_BUF_DISPSTAT &= 0xFF; /* clear the VCOUNT line setting */
+    REG_BUF_DISPSTAT &= DISPSTAT_CONTROL_MASK; /* clear the VCOUNT line setting */
     REG_BUF_DISPSTAT |= DISPSTAT_VCOUNT_IRQ;
     REG_IE |= IRQ_VCOUNT;
     REG_IF |= IRQ_VCOUNT;
@@ -2410,7 +2411,7 @@ void battle_vblank(void)
         {
             /* interrupts are off while the interrupt registers change */
             REG_IME = 0;
-            REG_DISPSTAT &= 0xFF;
+            REG_DISPSTAT &= DISPSTAT_CONTROL_MASK;
             REG_DISPSTAT = (first->line << DISPSTAT_VCOUNT_SHIFT) | DISPSTAT_VCOUNT_IRQ | REG_DISPSTAT;
             REG_IE |= IRQ_VCOUNT;
             REG_IF |= IRQ_VCOUNT;
@@ -2462,7 +2463,7 @@ static void raster_irq_vcount(void)
 
             /* the interrupt is set up for the next line, with interrupts off */
             REG_IME = 0;
-            REG_DISPSTAT &= 0xFF;
+            REG_DISPSTAT &= DISPSTAT_CONTROL_MASK;
             dispstat |= DISPSTAT_VCOUNT_IRQ;
             dispstat |= REG_DISPSTAT;
             REG_DISPSTAT = dispstat;

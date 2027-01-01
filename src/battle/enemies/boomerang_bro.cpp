@@ -258,7 +258,7 @@ static void boomerang_bro_throw_catch(Actor *obj)
 /* No attack uses these states: a curve in x and height around the hero, then straight back. */
 void boomerang_loop_start(Actor *obj)
 {
-    gActorSplinePath = new (0, "BTSL", 0) SplinePath();
+    gActorSplinePath = new (HEAP_IWRAM, "BTSL", false) SplinePath();
     gBoomerangPathPoints[0][0] = obj->baseX / ONE_PIXEL;
     gBoomerangPathPoints[0][1] = obj->baseZ / ONE_PIXEL;
 

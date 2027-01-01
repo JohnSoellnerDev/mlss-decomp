@@ -283,8 +283,8 @@ static void flee_run(Actor *self)
     self->work[FLEE_FRAMES]++;
 
     /* a press of the button: a bigger step to the left, and the sprint picture */
-    if ((self == mario && (gSys.keys[1].pressed & A_BUTTON) != 0) ||
-        (self == luigi && (gSys.keys[1].pressed & B_BUTTON) != 0))
+    if ((self == mario && (gSys.keys[KEY_SLOT_GAME].pressed & A_BUTTON) != 0) ||
+        (self == luigi && (gSys.keys[KEY_SLOT_GAME].pressed & B_BUTTON) != 0))
     {
         u32 rnd = rand_below(gWorkBuf->scratch[FLEE_SPEED_FACTOR], mt19937_next());
 

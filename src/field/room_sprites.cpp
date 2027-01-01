@@ -422,7 +422,8 @@ void RoomTriggerTask::run()
                         sprite_set_anim(touched->sprite, ANIM_BREAKS, 0, NULL, 0);
                         touched->sprite->endMode = ANIM_VANISH;
                         touched->set_active(0);
-                        set_flag(gGameVars->roomFlags, NULL, touched->defWord1.bits.flagId + 0x1160, true);
+                        set_flag(gGameVars->roomFlags, NULL,
+                                 touched->defWord1.bits.flagId + FLAG_OBJ_BROKEN_BASE, true);
                         break;
 
                     /* a barrel breaks under the hammer */
@@ -773,13 +774,13 @@ MapTile *FieldMap::map_tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, 
         switch (tile->floorSlope)
         {
         case TILE_RISES_RIGHT:
-            *floor += x & 0xF00;
+            *floor += x & CELL_OFFSET_MASK;
             break;
         case TILE_RISES_LEFT:
-            *floor += ONE_CELL - (x & 0xF00);
+            *floor += ONE_CELL - (x & CELL_OFFSET_MASK);
             break;
         case TILE_RISES_BACK:
-            *floor += ONE_CELL - (y & 0xF00);
+            *floor += ONE_CELL - (y & CELL_OFFSET_MASK);
             break;
         }
 
@@ -787,13 +788,13 @@ MapTile *FieldMap::map_tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, 
         switch (tile->blockShape)
         {
         case TILE_RISES_RIGHT:
-            *blockTop += x & 0xF00;
+            *blockTop += x & CELL_OFFSET_MASK;
             break;
         case TILE_RISES_LEFT:
-            *blockTop += ONE_CELL - (x & 0xF00);
+            *blockTop += ONE_CELL - (x & CELL_OFFSET_MASK);
             break;
         case TILE_RISES_BACK:
-            *blockTop += ONE_CELL - (y & 0xF00);
+            *blockTop += ONE_CELL - (y & CELL_OFFSET_MASK);
             break;
         }
     }

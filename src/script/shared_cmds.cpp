@@ -1251,9 +1251,9 @@ u32 ScriptCommands::cmd_set_var_keys(ScriptThread *thread, s32 *args, s32 *vars)
     u16 keys = args[1];
 
     if (keys == 0)
-        keys = gSys.keys[0].pressed;
+        keys = gSys.keys[KEY_SLOT_PAD].pressed;
     else if (keys == 1)
-        keys = gSys.keys[0].held;
+        keys = gSys.keys[KEY_SLOT_PAD].held;
     else
         keys = 0;
 
@@ -1264,7 +1264,7 @@ u32 ScriptCommands::cmd_set_var_keys(ScriptThread *thread, s32 *args, s32 *vars)
 /* args: var, arg */
 u32 ScriptCommands::cmd_set_var_keys_fired(ScriptThread *thread, s32 *args, s32 *vars)
 {
-    set_var(vars, thread->vars, NULL, NULL, args[0], gSys.keys[0].fired);
+    set_var(vars, thread->vars, NULL, NULL, args[0], gSys.keys[KEY_SLOT_PAD].fired);
     return 1;
 }
 
@@ -1300,10 +1300,10 @@ static void branch_if_keys(s32 *args, u32 held, ScriptThread *thread)
  * none of `keys`, 1: all others), keys, pc */
 u32 ScriptCommands::cmd_branch_if_keys(ScriptThread *thread, s32 *args)
 {
-    u32 held = gSys.keys[0].held;
+    u32 held = gSys.keys[KEY_SLOT_PAD].held;
 
     if (args[0] >> 1 == 0)
-        held = gSys.keys[0].pressed;
+        held = gSys.keys[KEY_SLOT_PAD].pressed;
     branch_if_keys(args, held, thread);
     return 1;
 }
@@ -1312,7 +1312,7 @@ u32 ScriptCommands::cmd_branch_if_keys(ScriptThread *thread, s32 *args)
  * instead of the pressed ones), kind (0: none of `keys`, 1: all others), keys, pc */
 u32 ScriptCommands::cmd_branch_if_keys_fired(ScriptThread *thread, s32 *args)
 {
-    u32 held = gSys.keys[0].fired;
+    u32 held = gSys.keys[KEY_SLOT_PAD].fired;
 
     branch_if_keys(args, held, thread);
     return 1;

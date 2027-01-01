@@ -11,10 +11,10 @@ void menu_open(u32 mode, u32 toSave)
 {
     if (toSave == 0)
     {
-        new (0, "MENU", 0) PauseMenu(8, "MENU", mode, -2, 0);
+        new (HEAP_IWRAM, "MENU", false) PauseMenu(8, "MENU", mode, -2, 0);
     }
     else
     {
-        new (0, "SAVE", 0) SaveMenu(8, "SAVE", -2);
+        new (HEAP_IWRAM, "SAVE", false) SaveMenu(8, "SAVE", -2);
     }
 }

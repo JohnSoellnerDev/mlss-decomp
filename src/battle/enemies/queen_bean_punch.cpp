@@ -104,7 +104,7 @@ static void queen_bean_punch_approach(Actor *obj)
 
 static void queen_bean_punch_walk(Actor *obj)
 {
-    if ((obj->targetX & ~0xFF) != (obj->baseX & ~0xFF))
+    if ((obj->targetX & ~PIXEL_FRAC_MASK) != (obj->baseX & ~PIXEL_FRAC_MASK))
     {
         if (obj->work[PUNCH_DUST_TIMER] == 0)
         {

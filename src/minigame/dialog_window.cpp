@@ -91,9 +91,9 @@ TileCanvas::TileCanvas(u16 layer, u16 charBlock, u16 screenBlock, u16 palette, s
 
     /* the tiles come from the heap that is asked for */
     if (heap == 0)
-        tilesBlock = heap_alloc_block(0, CANVAS_SIZE + 31, "KKCG");
+        tilesBlock = heap_alloc_block(HEAP_IWRAM, CANVAS_SIZE + 31, "KKCG");
     else
-        tilesBlock = heap_alloc_block(1, CANVAS_SIZE + 31, "KKCG");
+        tilesBlock = heap_alloc_block(HEAP_EWRAM, CANVAS_SIZE + 31, "KKCG");
 
     /* the tiles start on a multiple of 32 bytes, and are cleared */
     tiles = (u32 *)(((u32)tilesBlock + 31) & ~31);
@@ -103,7 +103,7 @@ TileCanvas::TileCanvas(u16 layer, u16 charBlock, u16 screenBlock, u16 palette, s
     /* with spans the canvas can fill polygons: it gets a row buffer */
     if (hasSpans != 0)
     {
-        spansBlock = heap_alloc_block(0, CANVAS_SPANS_SIZE + 3, "SCAN");
+        spansBlock = heap_alloc_block(HEAP_IWRAM, CANVAS_SPANS_SIZE + 3, "SCAN");
         spans = (u32 *)(((u32)spansBlock + 3) & ~3);
     }
 
@@ -166,7 +166,7 @@ TileCanvas::TileCanvas(u16 layer, u16 charBlock, u16 screenBlock, u16 palette, s
 
     /* the drawing routines are copied to the heap, to run from there */
     size = tile_canvas_routines_end - tile_canvas_routines;
-    codeBlock = heap_alloc_block(0, size + 3, "KKDR");
+    codeBlock = heap_alloc_block(HEAP_IWRAM, size + 3, "KKDR");
     code = (u8 *)(((u32)codeBlock + 3) & ~3);
     CpuCopy32(tile_canvas_routines, code, size);
     this->code = code;
@@ -307,7 +307,7 @@ DialogWindow::DialogWindow(u16 layer, u16 charBlock, u16 screenBlock, u16 palett
     text_insert_alloc();
     tilesBlock = NULL;
     frame.tiles = NULL;
-    frame.frameTiles = heap_alloc_block(1, 9 * TILE_SIZE_4BPP, "KKMR");
+    frame.frameTiles = heap_alloc_block(HEAP_EWRAM, 9 * TILE_SIZE_4BPP, "KKMR");
     build_frame_tiles(gWindowTileGraphics);
 
     /* the frame starts small, at two by two tiles */
@@ -350,7 +350,7 @@ DialogWindow::DialogWindow(u16 layer, u16 charBlock, u16 screenBlock, u16 palett
     CpuFastCopy(src, this->palette, PALETTE_SIZE);
 
     /* the frame's tiles go to the heap and are cleared */
-    tilesBlock = heap_alloc_block(1, DIALOG_TILES_SIZE + 31, "KKMG");
+    tilesBlock = heap_alloc_block(HEAP_EWRAM, DIALOG_TILES_SIZE + 31, "KKMG");
     if (tilesBlock == NULL)
         return;
 
@@ -403,14 +403,14 @@ DialogWindow::DialogWindow(u16 layer, u16 charBlock, u16 screenBlock, u16 palett
 
     /* the printer's glyph routines go to a block, then the text printer is set up */
     size = glyph_routines_end - glyph_routines;
-    printerBlock = heap_alloc_block(0, size, "bbw_");
+    printerBlock = heap_alloc_block(HEAP_IWRAM, size, "bbw_");
     CpuFastFill(0, printerBlock, size);
     text_printer_init(printerBlock, gFonts);
     text_set_control_handler(text_insert_command);
 
     /* the frame's drawing routine is copied to RAM */
     codeSize = dialog_frame_routine_end - dialog_frame_routine;
-    codeBlock = heap_alloc_block(0, codeSize + 3, "KKMG");
+    codeBlock = heap_alloc_block(HEAP_IWRAM, codeSize + 3, "KKMG");
     if (codeBlock == NULL)
         return;
 
@@ -713,7 +713,7 @@ void DialogWindow::say(u8 *text, s32 x, s32 y, u32 flags)
  * ended, and after a choice the chosen one (1 for the first) or DIALOG_CANCEL for B. */
 u32 DialogWindow::step()
 {
-    KeyRecord *input = &gSys.keys[0];
+    KeyRecord *input = &gSys.keys[KEY_SLOT_PAD];
     s32 c; /* the character or text code, then a code's byte argument */
 
     while (1)

@@ -193,7 +193,7 @@ s32 lerp_step(s32 from, s32 to, s32 steps, s32 step)
 void vram_load_packed(const u8 *src, void *dst)
 {
     u32 len = read_packed_length(src);
-    void *buf = heap_alloc_block(1, len, "WORK");
+    void *buf = heap_alloc_block(HEAP_EWRAM, len, "WORK");
 
     gRamDecompressRoutine(src, buf);
     dma_copy_or_queue(buf, dst, len, 16, DMA_AT_ONCE);
@@ -1018,7 +1018,7 @@ Banner::Banner()
     {
         MiniObj *obj;
 
-        obj = parts[i] = new (0, "K_ST", 0) MiniObj(0);
+        obj = parts[i] = new (HEAP_IWRAM, "K_ST", false) MiniObj(0);
         obj->create_sprite(4, SPRITE_CART_BANNERS, 1, 0, 0);
         sprite_turn_off(parts[i]->sprite);
     }
@@ -1127,7 +1127,7 @@ MissMarks::MissMarks()
     {
         for (col = 0; col < 3; col++)
         {
-            obj = marks[row][col] = new (0, "K_LC", 0) MiniObj(0);
+            obj = marks[row][col] = new (HEAP_IWRAM, "K_LC", false) MiniObj(0);
             obj->create_sprite(4, SPRITE_BORDER_BRO, 0, row + 16, 1);
             marks[row][col]->start_script(gMissMarkPlaceScripts[row][col]);
         }
@@ -1221,7 +1221,7 @@ NumberLabel::NumberLabel()
     {
         MiniObj *child;
 
-        child = parts[i] = new (0, "K_SC", 0) MiniObj(0);
+        child = parts[i] = new (HEAP_IWRAM, "K_SC", false) MiniObj(0);
         child->create_sprite(4, SPRITE_NUMBER_LABEL, 0, 0, 1);
         parts[i]->start_script(gNumberLabelPlaceScripts[i]);
     }

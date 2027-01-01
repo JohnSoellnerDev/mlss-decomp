@@ -747,7 +747,7 @@ void mb_link_boot_wait(void)
     else if (multi_boot_check_complete(&gMbMultiBoot))
     {
         REG_IME = 0;
-        REG_IF = 0xFFFF;
+        REG_IF = IRQ_ALL;
         register_ram_reset(RESET_SIO_REGS);
 
         if (gMb.scene != NULL)
@@ -1173,7 +1173,7 @@ void mb_link_parent_leave_menu(void)
         m4a_sound_vsync_off();
         gMb.soundStopped = true;
         REG_IME = 0;
-        REG_IF = 0xFFFF;
+        REG_IF = IRQ_ALL;
 
         /* the menu's scene is freed before the game */
         if (gMb.scene != NULL)
@@ -1287,7 +1287,7 @@ void mb_link_child_leave_menu(void)
         m4a_sound_vsync_off();
         gMb.soundStopped = true;
         REG_IME = 0;
-        REG_IF = 0xFFFF;
+        REG_IF = IRQ_ALL;
 
         /* the menu's scene is freed before the game */
         if (gMb.scene != NULL)

@@ -3,6 +3,13 @@
 
 #include "global.h"
 
+/* The pool of operator new and heap_alloc_block */
+enum HeapPool
+{
+    HEAP_IWRAM = 0,
+    HEAP_EWRAM = 1
+};
+
 void init_heaps(void);
 void heap_free(void *p);
 void *heap_alloc_block(u32 pool, u32 size, const char *tag);

@@ -156,7 +156,7 @@ static void ice_block_grow(Actor *obj)
 
     /* the press that breaks the ice: A for Mario, B for Luigi */
     u32 button = (obj->part->id == PART_ID_MARIO) ? A_BUTTON : B_BUTTON;
-    if ((gSys.keys[1].pressed & button) == 0)
+    if ((gSys.keys[KEY_SLOT_GAME].pressed & button) == 0)
         return;
     if ((obj->part->status & STATUS_NO_TURN) != 0)
         return;

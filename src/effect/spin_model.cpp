@@ -67,8 +67,8 @@ SpinModel *spin_model_build(SpinModel *model, ModelFace *tris, s32 count, u32 pa
     }
 
     /* space is made for the distinct corners and for the faces */
-    model->vertices = heap_alloc_block(1, vertCount << 4, "OBJ3");
-    model->faces = heap_alloc_block(1, count << 4, "OBJ3");
+    model->vertices = heap_alloc_block(HEAP_EWRAM, vertCount << 4, "OBJ3");
+    model->faces = heap_alloc_block(HEAP_EWRAM, count << 4, "OBJ3");
     model->faceCount = count;
     model->vertexCount = vertCount;
     model->palette = palette;

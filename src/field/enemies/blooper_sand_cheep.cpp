@@ -59,6 +59,14 @@ enum BuriedFishState
     BURIED_FISH_HOP_OFF,
 };
 
+/* FieldObjAi flag of a hidden Blooper: its appearing animation runs */
+#define HIDDEN_BLOOPER_APPEARING(ai) ((ai)->bit4)
+
+/* FieldObjAi flags of a fish in the sand: the side of the next step of its shaking, and that it still
+ * goes up in its leap */
+#define BURIED_FISH_SHAKES_RIGHT(ai) ((ai)->bit2)
+#define BURIED_FISH_RISING(ai)       ((ai)->bit4)
+
 /* Step length of a hop: the per-frame speed decrease that brings a jump started at `speed` back
    down after rising `height`, for the given gravity term. */
 static s32 hop_step_len(s32 height, s32 speed, s32 gravity)
@@ -811,7 +819,7 @@ static void hidden_blooper_appear(Room *room, Enemy *enemy, EnemySteps *steps)
     enemy->touchable = 0;
     enemy->stoppedByBros = 0;
     enemy->solidToBros = 0;
-    enemy->ai.bit4 = 1;
+    HIDDEN_BLOOPER_APPEARING(&enemy->ai) = 1;
 
     steps->now = hidden_blooper_first_dive;
     steps->next = hidden_blooper_first_chase;
@@ -826,7 +834,7 @@ static void hidden_blooper_first_dive(Room *room, Enemy *enemy, EnemySteps *step
     s32 dx, dy;
 
     /* the dive starts when its appearing animation is over */
-    if (ai->bit4)
+    if (HIDDEN_BLOOPER_APPEARING(ai))
     {
         if (enemy->sprite->animDone)
         {
@@ -852,7 +860,7 @@ static void hidden_blooper_first_dive(Room *room, Enemy *enemy, EnemySteps *step
             enemy->touchable = 1;
             enemy->stoppedByBros = 1;
             enemy->solidToBros = 1;
-            ai->bit4 = 0;
+            HIDDEN_BLOOPER_APPEARING(ai) = 0;
         }
     }
     else
@@ -1224,10 +1232,10 @@ static void buried_fish_leap(Room *room, Enemy *enemy, EnemySteps *steps)
 
     if (enemy->moveStepZ < 0)
     {
-        if (enemy->ai.bit4)
+        if (BURIED_FISH_RISING(&enemy->ai))
         {
             buried_fish_play_state(room, enemy, BURIED_FISH_FALL);
-            enemy->ai.bit4 = 0;
+            BURIED_FISH_RISING(&enemy->ai) = 0;
         }
 
         if (enemy->zOffset <= 4 * ONE_PIXEL)
@@ -1392,7 +1400,7 @@ static void buried_fish_shake(Room *room, Enemy *enemy, EnemySteps *steps)
 
     if (++enemy->moveTime > 3)
     {
-        if (ai->bit2)
+        if (BURIED_FISH_SHAKES_RIGHT(ai))
             enemy->posX += 4 * ONE_PIXEL;
         else
             enemy->posX -= 4 * ONE_PIXEL;
@@ -1402,7 +1410,7 @@ static void buried_fish_shake(Room *room, Enemy *enemy, EnemySteps *steps)
         if (ai->timer < U16_MAX)
             ai->timer++;
 
-        ai->bit2 = !ai->bit2;
+        BURIED_FISH_SHAKES_RIGHT(ai) = !BURIED_FISH_SHAKES_RIGHT(ai);
     }
 
     if (ai->timer >= 30 &&
@@ -1712,7 +1720,7 @@ static void buried_fish_set_timers(Room *room, FieldObj *enemy, u8 state)
     }
     else if (state == BURIED_FISH_LEAP)
     {
-        enemy->ai.bit4 = 1;
+        BURIED_FISH_RISING(&enemy->ai) = 1;
     }
     else if (state == BURIED_FISH_5)
     {

@@ -20,10 +20,12 @@ struct Sprite;
 #define SHOP_ROWS 6
 
 /* ShopMenu.pick and broPick: the entry has been chosen */
-#define SHOP_CHOSEN 0x80
+#define SHOP_CHOSEN     0x80
+#define SHOP_INDEX_MASK 0x7F /* the rest: the entry or bro under the cursor */
 
 /* ShopMenu.entries: the bros have not seen it yet */
-#define SHOP_ENTRY_NEW 0x80
+#define SHOP_ENTRY_NEW     0x80
+#define SHOP_ENTRY_ID_MASK 0x7F /* the rest: the id */
 
 /* GearRow.wearers */
 #define WEARER_MARIO 1

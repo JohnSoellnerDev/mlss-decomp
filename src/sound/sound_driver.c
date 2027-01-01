@@ -473,9 +473,9 @@ struct ToneEntry *find_tone(u32 program, s32 key)
  * trigger bit (bit 15 of SOUND1CNT_X), and no wave selected yet (0xFF). */
 void sound_hw_init(void)
 {
-    REG_NR50 = 0x77;
+    REG_NR50 = CGB_MASTER_VOLUME(7, 7);
     REG_NR52 = SOUND_MASTER_ENABLE | SOUND_CGB_ALL;
-    REG_SOUNDCNT_H = (REG_SOUNDCNT_H & 0xFFFC) | SOUND_CGB_FULL_VOLUME;
+    REG_SOUNDCNT_H = (REG_SOUNDCNT_H & ~SOUND_CGB_VOLUME_MASK) | SOUND_CGB_FULL_VOLUME;
     REG_NR14 = CGB_START;
     SOUND_INFO->wave = 0xFF;
 }
@@ -516,7 +516,7 @@ void psg_wave_load(u32 waveIndex)
     const u16 *src = (const u16 *)gToneBank.waves[waveIndex];
     vu16 *dst;
 
-    REG_NR30 = 0xC0;
+    REG_NR30 = CGB_WAVE_ON | CGB_WAVE_BANK_1;
     dst = (vu16 *)REG_ADDR_WAVE_RAM;
     *dst++ = *src++;
     *dst++ = *src++;
@@ -527,7 +527,7 @@ void psg_wave_load(u32 waveIndex)
     *dst++ = *src++;
     *dst++ = *src++;
     *dst = *src;
-    REG_NR30 = 0x80;
+    REG_NR30 = CGB_WAVE_ON;
 }
 
 /* Sets the frequency of the track's CGB channel from its key, bend and fine tune and the pitch LFO. */
@@ -773,7 +773,7 @@ void cgb_wave_step(void)
         break;
 
     case CGB_ATTACK:
-        REG_SOUND3CNT_X = channel->freq | 0x8000;
+        REG_SOUND3CNT_X = channel->freq | CGB_FREQ_START;
         REG_SOUND3CNT_H = gWaveVolumeCodes[channel->volume >> 2] << 8;
         channel->phase++;
         break;

@@ -68,12 +68,12 @@ FieldMap::FieldMap(u8 prio, const char *tag, u16 selector, s16 x, s16 y, Palette
     startY = y;
 
     /* buffers for the background, the tile map, the metatiles, the grid and the tiles */
-    bgBuf = new (1, "MAPW", 0) u16[MAP_BG_SIZE / sizeof(u16)];
-    tilemap = new (1, "MPDW", 0) u16[MAP_TILEMAP_SIZE / sizeof(u16)];
-    metatiles = new (1, "MPCL", 0) u16[MAP_METATILES_SIZE / sizeof(u16[4])][4];
-    grid = new (1, "MIDS", 0) u8[MAP_GRID_SIZE];
-    gridTiles = new (1, "MIDT", 0) MapTile[MAP_GRID_TILES_SIZE / sizeof(MapTile)];
-    tileBuf = new (1, "CMPW", 0) u8[MAP_TILE_PART_SIZE];
+    bgBuf = new (HEAP_EWRAM, "MAPW", false) u16[MAP_BG_SIZE / sizeof(u16)];
+    tilemap = new (HEAP_EWRAM, "MPDW", false) u16[MAP_TILEMAP_SIZE / sizeof(u16)];
+    metatiles = new (HEAP_EWRAM, "MPCL", false) u16[MAP_METATILES_SIZE / sizeof(u16[4])][4];
+    grid = new (HEAP_EWRAM, "MIDS", false) u8[MAP_GRID_SIZE];
+    gridTiles = new (HEAP_EWRAM, "MIDT", false) MapTile[MAP_GRID_TILES_SIZE / sizeof(MapTile)];
+    tileBuf = new (HEAP_EWRAM, "CMPW", false) u8[MAP_TILE_PART_SIZE];
 
     /* all buffers are cleared first */
     CpuFastFill(0, bgBuf, MAP_BG_SIZE);
@@ -270,7 +270,7 @@ void FieldMap::reload_vram()
 {
     phase = MAP_PHASE_START;
     loaded = 1;
-    tileBuf = new (1, "CMPW", 0) u8[MAP_TILE_PART_SIZE];
+    tileBuf = new (HEAP_EWRAM, "CMPW", false) u8[MAP_TILE_PART_SIZE];
     CpuFastFill(0, tileBuf, MAP_TILE_PART_SIZE);
 
     /* Sets up BG1-BG3 for the map's layers, with the priorities the area asks for: 512x256 text BGs with

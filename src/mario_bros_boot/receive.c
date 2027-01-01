@@ -636,7 +636,7 @@ void boot_start_battle(void)
 
         CpuCopy16(gBootBlockBuffer[BOOT_BLOCK_OBJ_TILES_1], OBJ_VRAM, 0xD00);
         REG_IME = 0;
-        REG_IF = 0xFFFF;
+        REG_IF = IRQ_ALL;
         REG_DISPCNT = DISPCNT_FORCED_BLANK;
         REG_BLDCNT = gBootBldcnt = 0;
         register_ram_reset(RESET_SIO_REGS);

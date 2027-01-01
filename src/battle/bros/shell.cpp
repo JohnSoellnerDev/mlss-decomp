@@ -19,7 +19,13 @@
 #include "system/interwork_glue.h"
 
 /* While the shell bounces: vx is its speed, vy tells which bro is next (enum ShellTarget), vz counts the
- * frames to the next puff of dust and work[3] the jumps so far. */
+ * frames to the next puff of dust and work[SHELL_BOUNCES] the jumps so far. */
+/* The shell */
+enum ShellWork
+{
+    SHELL_BOUNCES = 3 /* times a bro has jumped on it */
+};
+
 enum ShellTarget
 {
     SHELL_TO_MARIO,
@@ -44,7 +50,7 @@ static void shell_lie_wait(Actor *self);
 u32 shell_start_bouncing(Actor *self)
 {
     gWorld->showButtons = 1;
-    self->work[3] = 0;
+    self->work[SHELL_BOUNCES] = 0;
     Actor *target = self->target;
     const Attack *attack = self->attack;
 
@@ -113,7 +119,7 @@ static s32 shell_contact_jump(Actor *body, Actor *other, s32 face)
         path_set_speed(body, body->pos.vx + SHELL_SPEED_STEP);
     }
 
-    body->work[3]++;
+    body->work[SHELL_BOUNCES]++;
     body->hold = 0;
     return -2;
 }
@@ -188,7 +194,7 @@ static void shell_fly_to_enemy(Actor *self)
         return;
 
     u16 hitStatus = self->hitStatus;
-    enemy_take_damage(self, target, self->work[3] * 2 + 6);
+    enemy_take_damage(self, target, self->work[SHELL_BOUNCES] * 2 + 6);
     self->hitStatus = hitStatus;
     effect_spawn_at(EFFECT_SHELL_HITS_ENEMY, self->pos.x / ONE_PIXEL, self->pos.y / ONE_PIXEL,
                     self->pos.z / ONE_PIXEL, self);

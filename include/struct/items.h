@@ -62,6 +62,8 @@ enum Goods
     GOODS_10_COINS = 12
 };
 
+#define GOODS_ROW_MASK 0x7F /* the id below the kind */
+
 /* Rows of gItemTable (Party.items) */
 #define ITEM_MUSHROOM       0
 #define ITEM_SUPER_MUSHROOM 1
@@ -100,7 +102,8 @@ enum GearList
 };
 
 /* gearList of a menu: the list is open */
-#define GEAR_LIST_OPEN 0x80
+#define GEAR_LIST_OPEN  0x80
+#define GEAR_INDEX_MASK 0x7F /* the rest: enum GearList */
 
 /* What a piece of gear does besides raising a stat, in the order of the texts of gGearEffectTexts.
  * ActorPart.gearEffect holds these numbers; GearRow.stat1 / stat2, AccessoryRow.stat and BroStats.gearStat

@@ -65,13 +65,13 @@ OldCartLight::OldCartLight()
 /* The light moves 4 pixels a frame with the D-pad. */
 void OldCartLight::move_by_keys()
 {
-    if (gSys.keys[0].held & DPAD_RIGHT)
+    if (gSys.keys[KEY_SLOT_PAD].held & DPAD_RIGHT)
         offset.x += 4 * ONE_PIXEL;
-    if (gSys.keys[0].held & DPAD_LEFT)
+    if (gSys.keys[KEY_SLOT_PAD].held & DPAD_LEFT)
         offset.x -= 4 * ONE_PIXEL;
-    if (gSys.keys[0].held & DPAD_DOWN)
+    if (gSys.keys[KEY_SLOT_PAD].held & DPAD_DOWN)
         offset.y += 4 * ONE_PIXEL;
-    if (gSys.keys[0].held & DPAD_UP)
+    if (gSys.keys[KEY_SLOT_PAD].held & DPAD_UP)
         offset.y -= 4 * ONE_PIXEL;
 }
 

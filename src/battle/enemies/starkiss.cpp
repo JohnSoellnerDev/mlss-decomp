@@ -108,7 +108,7 @@ static void starkiss_kiss_blow(Actor *obj)
 /* From the Starkiss through four points around the hero. */
 static void kiss_start(Actor *obj)
 {
-    gActorSplinePath = new (0, "BTSL", 0) SplinePath();
+    gActorSplinePath = new (HEAP_IWRAM, "BTSL", false) SplinePath();
     gKissPathPoints[0][0] = obj->baseX / ONE_PIXEL;
     gKissPathPoints[0][1] = obj->baseY / ONE_PIXEL;
 

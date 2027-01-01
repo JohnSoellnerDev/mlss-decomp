@@ -372,7 +372,7 @@ void mb_classic_load(void)
     REG_BLDCNT = gMb.bldcnt =
         BLDCNT_TGT2_BG0 | BLDCNT_TGT2_BG1 | BLDCNT_TGT2_BG2 | BLDCNT_TGT2_BG3 | BLDCNT_EFFECT_BLEND;
     gMb.bldalpha = 0xB0B;
-    REG_BLDALPHA = 0xB0B;
+    REG_BLDALPHA = BLDALPHA_BLEND(11, 11);
     REG_BLDY = gMb.bldy = 11;
 
     /* more than one player: the link cable is set up */

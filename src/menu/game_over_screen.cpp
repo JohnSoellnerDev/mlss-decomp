@@ -90,11 +90,11 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
     cursor = firstChoice;
     timer = FADE_FRAMES;
     showsParty = hasSave ^ 1;
-    drawTask = new (0, "GODR", 0) GameOverDrawTask(8, "GODR");
+    drawTask = new (HEAP_IWRAM, "GODR", false) GameOverDrawTask(8, "GODR");
     drawTask->parent = this;
 
     /* the background: its tiles and its map */
-    void *unpacked = new (1, "DSTW", 0) u8[2 * BG_CHAR_SIZE];
+    void *unpacked = new (HEAP_EWRAM, "DSTW", false) u8[2 * BG_CHAR_SIZE];
     u16 slots = 0;
     const void *src = menu_gfx_get(MENU_GFX_SAVE_BG, NULL);
     gRamDecompressRoutine(src, unpacked);
@@ -194,10 +194,10 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
     }
 
     /* the texts are drawn into a canvas of 16 by 16 tiles */
-    textDriver = new (0, "BBWF", 1) u8[glyph_routines_end - glyph_routines];
+    textDriver = new (HEAP_IWRAM, "BBWF", true) u8[glyph_routines_end - glyph_routines];
     text_printer_init(textDriver, gFonts);
-    printer = new (0, "BBWI", 1) TextPrinter;
-    canvasBuf = new (1, "BBWW", 1) u8[256 * TILE_SIZE_4BPP + 31];
+    printer = new (HEAP_IWRAM, "BBWI", true) TextPrinter;
+    canvasBuf = new (HEAP_EWRAM, "BBWW", true) u8[256 * TILE_SIZE_4BPP + 31];
     canvas = (void *)(((u32)canvasBuf + 31) & ~31);
     text_printer_setup(printer, canvas, 16, 32, 0, 0, 1, 2, 5, 0);
 
@@ -383,7 +383,7 @@ void GameOver::run()
 
     /* the choices: A confirms, the D-pad moves the cursor */
     case GAME_OVER_CHOOSE:
-        if (gSys.keys[0].pressed & A_BUTTON)
+        if (gSys.keys[KEY_SLOT_PAD].pressed & A_BUTTON)
         {
             this->timer = FADE_FRAMES;
             music_set_volume(1, 0, 32);
@@ -397,14 +397,14 @@ void GameOver::run()
             s32 prev = cursor;
 
             /* up and down move the cursor, and it wraps around */
-            if (gSys.keys[0].fired & DPAD_UP)
+            if (gSys.keys[KEY_SLOT_PAD].fired & DPAD_UP)
             {
                 if (--cursor < firstChoice)
                     cursor = lastChoice;
 
                 play_sound(SE_MENU_MOVE, -1);
             }
-            else if (gSys.keys[0].fired & DPAD_DOWN)
+            else if (gSys.keys[KEY_SLOT_PAD].fired & DPAD_DOWN)
             {
                 if (++cursor > lastChoice)
                     cursor = firstChoice;

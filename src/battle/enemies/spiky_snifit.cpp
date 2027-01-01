@@ -118,6 +118,8 @@ static void spiky_snifit_throw_release(Actor *obj)
         child->drawGroup = -1;
         child->hitOnce = obj->hitOnce;
         child->skipHurt = obj->skipHurt;
+
+        /* the attack's own values go on with it (Actor.work) */
         child->work[0] = obj->work[0];
         child->work[1] = obj->work[1];
         child->work[2] = obj->work[2];

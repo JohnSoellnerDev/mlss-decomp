@@ -119,7 +119,7 @@ PauseMenuView::PauseMenuView(u8 prio, const char *tag) : Task(prio, tag) {}
 PauseMenu::PauseMenu(u32 prio, const char *tag, u32 mode, s32 b, u32 flag) : Task(prio, tag)
 {
     this->mode = mode;
-    keys = &gSys.keys[1];
+    keys = &gSys.keys[KEY_SLOT_GAME];
     savedKeyMask = gSys.keyMask;
     gSys.keyMask = KEYS_ALL;
 
@@ -130,11 +130,11 @@ PauseMenu::PauseMenu(u32 prio, const char *tag, u32 mode, s32 b, u32 flag) : Tas
 
     REG_BUF_DISPCNT = 0;
     REG_BUF_BLDCNT = 0;
-    Task *child = new (0, "TMDR", 1) PauseMenuView(8, "TMDR");
+    Task *child = new (HEAP_IWRAM, "TMDR", true) PauseMenuView(8, "TMDR");
     this->child = child;
 
-    fader = new (0, "FADE", 1) PaletteFader(8, "FADE", 8);
-    spline = new (0, "BSPL", 1) SplinePath();
+    fader = new (HEAP_IWRAM, "FADE", true) PaletteFader(8, "FADE", 8);
+    spline = new (HEAP_IWRAM, "BSPL", true) SplinePath();
     this->child->parent = this;
 }
 
@@ -191,8 +191,8 @@ void PauseMenu::run()
     case PAUSE_SETUP:
         /* the background tiles are cleared, then the line table of the round window is made */
         gMemFill(0, BG_TILES(0, 0), 4 * BG_CHAR_SIZE);
-        textMap = new (1, "MMSB", 1) u16[BG_MAP_SIZE / sizeof(u16)];
-        lineTable = new (1, "MRST", 1) u8[SCREEN_HEIGHT * sizeof(u16)];
+        textMap = new (HEAP_EWRAM, "MMSB", true) u16[BG_MAP_SIZE / sizeof(u16)];
+        lineTable = new (HEAP_EWRAM, "MRST", true) u8[SCREEN_HEIGHT * sizeof(u16)];
         gCircleWindowLines = gCircleWindowNext = lineTable;
         s32 i;
 
@@ -218,8 +218,8 @@ void PauseMenu::run()
 
         /* the round window starts again from its first line */
         gCircleWindowNext = gCircleWindowLines;
-        layers = new (1, "MBGW", 1) BgLayer[PAUSE_LAYERS];
-        tweens = new (1, "MEVD", 1) TweenEntry[PAUSE_TWEENS];
+        layers = new (HEAP_EWRAM, "MBGW", true) BgLayer[PAUSE_LAYERS];
+        tweens = new (HEAP_EWRAM, "MEVD", true) TweenEntry[PAUSE_TWEENS];
 
         /* the player's menu starts on the overview; the map row is added if the room has a map */
         if (mode == PAUSE_MODE_PLAYER)
@@ -400,7 +400,7 @@ void PauseMenu::run()
                         labelWidth[n] = ((labelWidth[n] + 7) & ~7) + 8;
 
                         /* the tiles start at the next 0x20 boundary of the block */
-                        labelGfx[n] = new (1, "MMPP", 1) u8[labelWidth[n] * 8 + 32];
+                        labelGfx[n] = new (HEAP_EWRAM, "MMPP", true) u8[labelWidth[n] * 8 + 32];
                         u8 *dst = (u8 *)(((u32)labelGfx[n] + 31) & ~31);
 
                         /* the text is drawn again: the goal, or the current area */
@@ -495,7 +495,7 @@ void PauseMenu::run()
         /* the sprites, then the sprites of the language, go into one block */
         packed = menu_gfx_get(MENU_GFX_SPRITES, NULL);
         gfxSize = read_packed_length(packed);
-        work = heap_alloc_block(1, gfxSize, "WORK");
+        work = heap_alloc_block(HEAP_EWRAM, gfxSize, "WORK");
         gRamDecompressRoutine(packed, work);
         packed = menu_gfx_get(gSys.lang + MENU_GFX_SPRITES_LANG, NULL);
         unpack_to(packed, work + 160 * TILE_SIZE_4BPP, 0);
@@ -523,7 +523,7 @@ void PauseMenu::run()
     /* the menu's script is made; it prints the texts into VRAM */
     case PAUSE_MAKE_TEXTS:
     {
-        MenuScript *script = new (0, "TMEV", 0) MenuScript(7, "TMEV");
+        MenuScript *script = new (HEAP_IWRAM, "TMEV", false) MenuScript(7, "TMEV");
 
         this->script = script;
         script->parent = this;
@@ -543,7 +543,7 @@ void PauseMenu::run()
     }
 
     case PAUSE_LOAD_MAP_PICTURE:
-        mapPicture = new (0, "TMAP", 1) MapPicture(8, "TMAP", MAP_OF_THE_WORLD, 7);
+        mapPicture = new (HEAP_IWRAM, "TMAP", true) MapPicture(8, "TMAP", MAP_OF_THE_WORLD, 7);
         state = PAUSE_UNPACK_TILES;
         break;
 
@@ -552,7 +552,7 @@ void PauseMenu::run()
         vramEnd = 0;
         packed = menu_gfx_get(MENU_GFX_PAUSE_BG, NULL);
         mapSize = read_packed_length(packed);
-        work = heap_alloc_block(1, mapSize, "WORK");
+        work = heap_alloc_block(HEAP_EWRAM, mapSize, "WORK");
         gRamDecompressRoutine(packed, work);
         packed = menu_gfx_get(gSys.lang + MENU_GFX_PAUSE_BG_LANG, NULL);
         unpack_to(packed, work + 448 * TILE_SIZE_4BPP, 0);
@@ -601,7 +601,7 @@ void PauseMenu::run()
         /* the page maps are unpacked into RAM, and copied to VRAM when a page opens */
         for (i = 0; i <= 10; i++, k++)
         {
-            pageMaps[i] = new (1, "MSCR", 1) u8[BG_MAP_SIZE];
+            pageMaps[i] = new (HEAP_EWRAM, "MSCR", true) u8[BG_MAP_SIZE];
 
             /* the last page depends on the badges and the accessories the player has */
             if (i == 10)
@@ -640,9 +640,9 @@ void PauseMenu::run()
         REG_BUF_BG3VOFS = layers->pos = 96;
 
         /* the backgrounds use the three maps in VRAM */
-        REG_BUF_BG0CNT = (bgBase[2] >> 11) << 8;
-        REG_BUF_BG3CNT = (bgBase[0] >> 11) << 8 | 3;
-        REG_BUF_BG2CNT = (bgBase[1] >> 11) << 8 | 2;
+        REG_BUF_BG0CNT = BGCNT_SCREENBASE(bgBase[2] >> 11);
+        REG_BUF_BG3CNT = BGCNT_SCREENBASE(bgBase[0] >> 11) | BGCNT_PRIORITY(3);
+        REG_BUF_BG2CNT = BGCNT_SCREENBASE(bgBase[1] >> 11) | BGCNT_PRIORITY(2);
         dispcnt = DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON | DISPCNT_BG3_ON |
                   (DISPCNT_BG0_ON | DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
 
@@ -861,7 +861,7 @@ u8 PauseMenu::input()
                 badge->endMode = ANIM_VANISH;
 
                 /* the gear goes on, and the text is redrawn */
-                u32 row = gearList & 0x7F;
+                u32 row = gearList & GEAR_INDEX_MASK;
                 gear_equip(row, rows[row][gearCursor], gearBro, 0);
                 gearSwap = 2;
                 redraw = PAUSE_REDRAW_TEXTS;
@@ -1208,7 +1208,7 @@ u8 PauseMenu::items_input()
             u8 oldCount = itemCount[itemList];
 
             /* the item is used on the bro, with the stat of the reel */
-            item_apply(items[itemPick[itemList] & 0x7F], target, reelStat);
+            item_apply(items[itemPick[itemList] & ITEM_INDEX_MASK], target, reelStat);
             target = 0;
             itemCount[itemList] = item_list_fill(items, ITEM_ANYWHERE, BAG_ITEMS);
 
@@ -1302,7 +1302,7 @@ u8 PauseMenu::items_input()
                 bool applied = false;
 
                 /* an item that raises a random stat: the reel decides which */
-                if (gItemTable[items[itemPick[itemList] & 0x7F]].kind == ITEM_KIND_RAISE_CHOSEN)
+                if (gItemTable[items[itemPick[itemList] & ITEM_INDEX_MASK]].kind == ITEM_KIND_RAISE_CHOSEN)
                 {
                     /* The reel stops at a stat that is not at its maximum yet. BUG: this refuses the bro who
                      * is there and not the one who is away (compare the other items below). */
@@ -1354,18 +1354,19 @@ u8 PauseMenu::items_input()
                     if (!room->together)
                     {
                         if (room->leader == target &&
-                            item_apply(items[itemPick[itemList] & 0x7F], target, reelStat) == true)
+                            item_apply(items[itemPick[itemList] & ITEM_INDEX_MASK], target, reelStat) == true)
                         {
                             applied = true;
                         }
                     }
-                    else if (items[itemPick[itemList] & 0x7F] >= ITEM_NUTS &&
-                             items[itemPick[itemList] & 0x7F] <= ITEM_MAX_NUTS)
+                    else if (items[itemPick[itemList] & ITEM_INDEX_MASK] >= ITEM_NUTS &&
+                             items[itemPick[itemList] & ITEM_INDEX_MASK] <= ITEM_MAX_NUTS)
                     {
-                        if (item_apply(items[itemPick[itemList] & 0x7F], target, reelStat) == true)
+                        if (item_apply(items[itemPick[itemList] & ITEM_INDEX_MASK], target, reelStat) == true)
                             applied = true;
                     }
-                    else if (item_apply(items[itemPick[itemList] & 0x7F], target, reelStat) == true)
+                    else if (item_apply(items[itemPick[itemList] & ITEM_INDEX_MASK], target, reelStat) ==
+                             true)
                     {
                         applied = true;
                     }
@@ -1471,8 +1472,8 @@ u8 PauseMenu::items_input()
             /* the map behind the items changes for items that raise a stat */
             if (itemList == BAG_ITEMS)
             {
-                if (gItemTable[items[itemPick[itemList] & 0x7F]].kind >= ITEM_KIND_RAISE_MAX_HP &&
-                    gItemTable[items[itemPick[itemList] & 0x7F]].kind <= ITEM_KIND_RAISE_DEF)
+                if (gItemTable[items[itemPick[itemList] & ITEM_INDEX_MASK]].kind >= ITEM_KIND_RAISE_MAX_HP &&
+                    gItemTable[items[itemPick[itemList] & ITEM_INDEX_MASK]].kind <= ITEM_KIND_RAISE_DEF)
                 {
                     REG_BUF_BG2CNT =
                         BGCNT_SCREENBASE(((vramEnd + BG_MAP_SIZE) / BG_MAP_SIZE) & 0x1F) | BGCNT_PRIORITY(2);
@@ -1531,8 +1532,9 @@ u8 PauseMenu::items_input()
 
                 if (itemList == BAG_ITEMS)
                 {
-                    if (gItemTable[items[itemPick[itemList] & 0x7F]].kind >= ITEM_KIND_RAISE_MAX_HP &&
-                        gItemTable[items[itemPick[itemList] & 0x7F]].kind <= ITEM_KIND_RAISE_DEF)
+                    if (gItemTable[items[itemPick[itemList] & ITEM_INDEX_MASK]].kind >=
+                            ITEM_KIND_RAISE_MAX_HP &&
+                        gItemTable[items[itemPick[itemList] & ITEM_INDEX_MASK]].kind <= ITEM_KIND_RAISE_DEF)
                     {
                         REG_BUF_BG2CNT = BGCNT_SCREENBASE(((vramEnd + BG_MAP_SIZE) / BG_MAP_SIZE) & 0x1F) |
                                          BGCNT_PRIORITY(2);
@@ -1574,7 +1576,7 @@ u8 PauseMenu::items_input()
 
                     /* the target of the item: one bro, or both */
                     target = item_find_target(items[itemPick[itemList]]);
-                    if ((gItemTable[items[itemPick[itemList] & 0x7F]].flags & 1) == 0)
+                    if ((gItemTable[items[itemPick[itemList] & ITEM_INDEX_MASK]].flags & 1) == 0)
                         target |= ITEM_TARGET_NONE;
                     if (gParty->bros[room->leader ^ 1].hp == 0)
                         gParty->bros[room->leader ^ 1].hp = savedHp;
@@ -1683,9 +1685,10 @@ u8 PauseMenu::items_input()
                             sprite_turn_on(item);
                         }
                         else if (itemList == BAG_ITEMS &&
-                                 gItemTable[items[itemPick[itemList] & 0x7F]].kind >=
+                                 gItemTable[items[itemPick[itemList] & ITEM_INDEX_MASK]].kind >=
                                      ITEM_KIND_RAISE_MAX_HP &&
-                                 gItemTable[items[itemPick[itemList] & 0x7F]].kind <= ITEM_KIND_RAISE_DEF)
+                                 gItemTable[items[itemPick[itemList] & ITEM_INDEX_MASK]].kind <=
+                                     ITEM_KIND_RAISE_DEF)
                         {
                             REG_BUF_BG2CNT =
                                 BGCNT_SCREENBASE(((vramEnd + BG_MAP_SIZE) / BG_MAP_SIZE) & 0x1F) |
@@ -1725,9 +1728,10 @@ u8 PauseMenu::items_input()
                             sprite_turn_on(item);
                         }
                         else if (itemList == BAG_ITEMS &&
-                                 gItemTable[items[itemPick[itemList] & 0x7F]].kind >=
+                                 gItemTable[items[itemPick[itemList] & ITEM_INDEX_MASK]].kind >=
                                      ITEM_KIND_RAISE_MAX_HP &&
-                                 gItemTable[items[itemPick[itemList] & 0x7F]].kind <= ITEM_KIND_RAISE_DEF)
+                                 gItemTable[items[itemPick[itemList] & ITEM_INDEX_MASK]].kind <=
+                                     ITEM_KIND_RAISE_DEF)
                         {
                             REG_BUF_BG2CNT =
                                 BGCNT_SCREENBASE(((vramEnd + BG_MAP_SIZE) / BG_MAP_SIZE) & 0x1F) |
@@ -1817,7 +1821,7 @@ u8 PauseMenu::gear_input()
                 gearBro ^= 1;
                 sprite_set_anim(bro, gearBro + 1, -1, NULL, 0);
                 sprite_turn_on(bro);
-                REG_BUF_BG2CNT = (bgBase[gearBro + 3] >> 11) << 8 | 2;
+                REG_BUF_BG2CNT = BGCNT_SCREENBASE(bgBase[gearBro + 3] >> 11) | BGCNT_PRIORITY(2);
                 redraw = PAUSE_REDRAW_TEXTS;
                 redrawStep = 1;
             }
@@ -1844,7 +1848,8 @@ u8 PauseMenu::gear_input()
                 {
                     play_sound(SE_MENU_INVALID, -1);
                 }
-                else if (cat = gearList & 0x7F, gear_equip(cat, tables[cat][gearCursor], gearBro, 1))
+                else if (cat = gearList & GEAR_INDEX_MASK,
+                         gear_equip(cat, tables[cat][gearCursor], gearBro, 1))
                 {
                     gearSwap = 1;
 
@@ -1870,8 +1875,8 @@ u8 PauseMenu::gear_input()
             else if (keys->pressed & B_BUTTON)
             {
                 /* B closes the list; the cursor goes back to the kinds of gear */
-                gearList &= 0x7F;
-                REG_BUF_BG1CNT = (bgBase[6] >> 11) << 8 | 2;
+                gearList &= GEAR_INDEX_MASK;
+                REG_BUF_BG1CNT = BGCNT_SCREENBASE(bgBase[6] >> 11) | BGCNT_PRIORITY(2);
                 cursor->y =
                     44 - (test_flag(gGameVars->roomFlags, NULL, FLAG_BADGES) << 4) -
                     (test_flag(gGameVars->roomFlags, NULL, FLAG_ACCESSORIES) << 3) +
@@ -1886,13 +1891,13 @@ u8 PauseMenu::gear_input()
                 /* up and down move through the gear of the list, and wrap around */
                 u8 row = gearCursor;
 
-                if (row == gearCount[gearList & 0x7F] - 1)
+                if (row == gearCount[gearList & GEAR_INDEX_MASK] - 1)
                     gearCursor = 0;
                 else
                     gearCursor = row + 1;
 
                 /* a short list shows every gear; a long one scrolls */
-                u8 count = gearCount[gearList & 0x7F];
+                u8 count = gearCount[gearList & GEAR_INDEX_MASK];
                 if (count <= 6 && gearCursor == 0)
                     gearRow = count - 1;
                 else if (gearRow != 0)
@@ -1906,11 +1911,12 @@ u8 PauseMenu::gear_input()
             else if (keys->fired & DPAD_DOWN)
             {
                 if (gearCursor == 0)
-                    gearCursor = gearCount[gearList & 0x7F] - 1;
+                    gearCursor = gearCount[gearList & GEAR_INDEX_MASK] - 1;
                 else
                     gearCursor--;
 
-                if (gearCount[gearList & 0x7F] <= 6 && gearCursor == gearCount[gearList & 0x7F] - 1)
+                if (gearCount[gearList & GEAR_INDEX_MASK] <= 6 &&
+                    gearCursor == gearCount[gearList & GEAR_INDEX_MASK] - 1)
                 {
                     gearRow = 0;
                 }
@@ -1933,7 +1939,7 @@ u8 PauseMenu::gear_input()
             gearList |= GEAR_LIST_OPEN;
             cursor->y = gearRow * 11 + 28;
 
-            REG_BUF_BG1CNT = (bgBase[5] >> 11) << 8 | 2;
+            REG_BUF_BG1CNT = BGCNT_SCREENBASE(bgBase[5] >> 11) | BGCNT_PRIORITY(2);
             redraw = PAUSE_REDRAW_TEXTS;
             redrawStep = 1;
             play_sound(SE_MENU_MOVE, -1);
@@ -2128,8 +2134,8 @@ u32 PauseMenu::status_input()
                 statusBro ^= 1;
                 sprite_set_anim(bro, statusBro + 1, -1, NULL, 0);
                 sprite_turn_on(bro);
-                REG_BUF_BG2CNT = (bgBase[statusBro * 2 + 4] >> 11) << 8 | 2;
-                REG_BUF_BG1CNT = (bgBase[statusBro * 2 + 3] >> 11) << 8 | 2;
+                REG_BUF_BG2CNT = BGCNT_SCREENBASE(bgBase[statusBro * 2 + 4] >> 11) | BGCNT_PRIORITY(2);
+                REG_BUF_BG1CNT = BGCNT_SCREENBASE(bgBase[statusBro * 2 + 3] >> 11) | BGCNT_PRIORITY(2);
                 redraw = PAUSE_REDRAW_TEXTS;
             }
         }
@@ -2764,9 +2770,9 @@ u16 *PauseMenu::items_draw(u16 *oam)
     if (itemList != BAG_KEY_ITEMS)
     {
         /* the first icon shown is the one in the row of the cursor */
-        idx = (itemPick[itemList] & 0x7F) - itemRow[itemList];
+        idx = (itemPick[itemList] & ITEM_INDEX_MASK) - itemRow[itemList];
         if (idx < 0)
-            idx = itemCount[itemList] + (itemPick[itemList] & 0x7F) - itemRow[itemList];
+            idx = itemCount[itemList] + (itemPick[itemList] & ITEM_INDEX_MASK) - itemRow[itemList];
 
         for (slot = 0; slot < (itemCount[itemList] > 5 ? 6 : itemCount[itemList]); slot++)
         {
@@ -2809,15 +2815,15 @@ u16 *PauseMenu::items_draw(u16 *oam)
 
     for (bro = 0; bro < 2; bro++)
     {
-        const ItemEntry *row = &gItemTable[items[itemPick[itemList] & 0x7F]];
+        const ItemEntry *row = &gItemTable[items[itemPick[itemList] & ITEM_INDEX_MASK]];
         u16 cur[6] = { gParty->bros[bro].maxHpBase, gParty->bros[bro].speed, gParty->bros[bro].stache,
                        gParty->bros[bro].maxBpBase, gParty->bros[bro].pow,   gParty->bros[bro].def };
         u16 max[6] = { 999, 999, 999, 999, 999, 999 };
 
         /* an item that raises a stat: the stat, and its value after the item */
         if (itemList == BAG_ITEMS &&
-            gItemTable[items[itemPick[itemList] & 0x7F]].kind >= ITEM_KIND_RAISE_MAX_HP &&
-            gItemTable[items[itemPick[itemList] & 0x7F]].kind <= ITEM_KIND_RAISE_DEF)
+            gItemTable[items[itemPick[itemList] & ITEM_INDEX_MASK]].kind >= ITEM_KIND_RAISE_MAX_HP &&
+            gItemTable[items[itemPick[itemList] & ITEM_INDEX_MASK]].kind <= ITEM_KIND_RAISE_DEF)
         {
             u8 stat = row->kind - ITEM_KIND_RAISE_MAX_HP;
 
@@ -2840,7 +2846,7 @@ u16 *PauseMenu::items_draw(u16 *oam)
             }
         }
         else if (itemList == BAG_ITEMS &&
-                 gItemTable[items[itemPick[itemList] & 0x7F]].kind == ITEM_KIND_RAISE_CHOSEN)
+                 gItemTable[items[itemPick[itemList] & ITEM_INDEX_MASK]].kind == ITEM_KIND_RAISE_CHOSEN)
         {
             oam = draw_number_sprites(NUMBER_RIGHT | NUMBER_FONT_1, cur[reelStat], oam, 168 - bro * 112, 108,
                                       3, -1, -1);
@@ -2887,16 +2893,17 @@ u16 *PauseMenu::items_draw_labels(u16 *oam)
         }; /* the names of the stats, in the order of ITEM_KIND_RAISE_... */
 
         if (itemList == BAG_ITEMS &&
-            gItemTable[items[itemPick[itemList] & 0x7F]].kind >= ITEM_KIND_RAISE_MAX_HP &&
-            gItemTable[items[itemPick[itemList] & 0x7F]].kind <= ITEM_KIND_RAISE_DEF)
+            gItemTable[items[itemPick[itemList] & ITEM_INDEX_MASK]].kind >= ITEM_KIND_RAISE_MAX_HP &&
+            gItemTable[items[itemPick[itemList] & ITEM_INDEX_MASK]].kind <= ITEM_KIND_RAISE_DEF)
         {
-            oam = draw_sprite(
-                oam, 136 - i * 112, 108, 0, OAM_SHAPE_WIDE, 2,
-                (tiles[gItemTable[items[itemPick[itemList] & 0x7F]].kind - ITEM_KIND_RAISE_MAX_HP] + 32), 2,
-                2, 0, 0);
+            oam = draw_sprite(oam, 136 - i * 112, 108, 0, OAM_SHAPE_WIDE, 2,
+                              (tiles[gItemTable[items[itemPick[itemList] & ITEM_INDEX_MASK]].kind -
+                                     ITEM_KIND_RAISE_MAX_HP] +
+                               32),
+                              2, 2, 0, 0);
         }
         else if (itemList == BAG_ITEMS &&
-                 gItemTable[items[itemPick[itemList] & 0x7F]].kind == ITEM_KIND_RAISE_CHOSEN)
+                 gItemTable[items[itemPick[itemList] & ITEM_INDEX_MASK]].kind == ITEM_KIND_RAISE_CHOSEN)
         {
             oam = draw_sprite(oam, 136 - i * 112, 108, 0, OAM_SHAPE_WIDE, 2, (tiles[reelStat] + 32), 2, 2, 0,
                               0);
@@ -2929,18 +2936,18 @@ u16 *PauseMenu::gear_draw(u16 *oam)
     /* the gear on its way: its icon is drawn at the flying position */
     if (gearSwap == 1)
     {
-        if ((gearList & 0x7F) == GEAR_PANTS)
+        if ((gearList & GEAR_INDEX_MASK) == GEAR_PANTS)
             iconTile = TILE_PANTS + gPantsTable[pants[gearCursor]].wearers;
-        else if ((gearList & 0x7F) == GEAR_BADGES)
+        else if ((gearList & GEAR_INDEX_MASK) == GEAR_BADGES)
             iconTile = TILE_BADGE;
-        else if ((gearList & 0x7F) == GEAR_ACCESSORIES)
+        else if ((gearList & GEAR_INDEX_MASK) == GEAR_ACCESSORIES)
             iconTile = TILE_ACCESSORY;
 
         oam = draw_sprite(oam, iconX >> 8, iconY >> 8, 0, OAM_SHAPE_SQUARE, 0, iconTile, 2, 2, 0, 0);
     }
 
     /* the two stats that the gear worn by the bro gives */
-    switch (gearList & 0x7F)
+    switch (gearList & GEAR_INDEX_MASK)
     {
     case GEAR_PANTS:
         if (gParty->bros[gearBro].gear[WORN_PANTS] == GEAR_NONE)
@@ -2984,8 +2991,8 @@ u16 *PauseMenu::gear_draw(u16 *oam)
     /* the open list: its picture is drawn on the right side */
     if (gearList & GEAR_LIST_OPEN)
     {
-        oam = draw_sprite(oam, 96, 0, 0, OAM_SHAPE_TALL, 2, ((gearList & 0x7F) * 8 + TILE_GEAR_LISTS), 2, 2,
-                          0, 0);
+        oam = draw_sprite(oam, 96, 0, 0, OAM_SHAPE_TALL, 2,
+                          ((gearList & GEAR_INDEX_MASK) * 8 + TILE_GEAR_LISTS), 2, 2, 0, 0);
     }
     else
     {
@@ -3009,24 +3016,26 @@ u16 *PauseMenu::gear_draw(u16 *oam)
     if (gearList & GEAR_LIST_OPEN)
     {
         /* the list is shown from the cursor's row on; the rest wraps around to the top */
-        if (gearCursor + gearRow < gearCount[gearList & 0x7F])
+        if (gearCursor + gearRow < gearCount[gearList & GEAR_INDEX_MASK])
             slot = gearCursor + gearRow;
         else
-            slot = gearRow - (gearCount[gearList & 0x7F] - gearCursor);
+            slot = gearRow - (gearCount[gearList & GEAR_INDEX_MASK] - gearCursor);
 
         /* a long list gets its arrows */
-        if (gearCount[gearList & 0x7F] > 6)
+        if (gearCount[gearList & GEAR_INDEX_MASK] > 6)
         {
             for (i = 0; i < 2; i++)
                 oam = draw_sprite(oam, 152, 15 + i * 74, 0, OAM_SHAPE_SQUARE, 0, TILE_LIST_ARROW, 0, 2, 0, i);
         }
 
         /* each row: the gear, and who wears it */
-        for (row = 0; row < (gearCount[gearList & 0x7F] > 5 ? 6 : gearCount[gearList & 0x7F]); row++)
+        for (row = 0;
+             row < (gearCount[gearList & GEAR_INDEX_MASK] > 5 ? 6 : gearCount[gearList & GEAR_INDEX_MASK]);
+             row++)
         {
             wornBy = 0;
 
-            if ((gearList & 0x7F) == GEAR_PANTS)
+            if ((gearList & GEAR_INDEX_MASK) == GEAR_PANTS)
             {
                 rowTile = TILE_PANTS + gPantsTable[pants[slot]].wearers;
 
@@ -3039,7 +3048,7 @@ u16 *PauseMenu::gear_draw(u16 *oam)
                 else if (pants[slot] == gParty->bros[PARTY_LUIGI].gear[WORN_PANTS])
                     wornBy = 2;
             }
-            else if ((gearList & 0x7F) == GEAR_BADGES)
+            else if ((gearList & GEAR_INDEX_MASK) == GEAR_BADGES)
             {
                 rowTile = TILE_BADGE;
 
@@ -3052,7 +3061,7 @@ u16 *PauseMenu::gear_draw(u16 *oam)
                 else if (badges[slot] == gParty->bros[PARTY_LUIGI].gear[WORN_BADGE])
                     wornBy = 2;
             }
-            else if ((gearList & 0x7F) == GEAR_ACCESSORIES)
+            else if ((gearList & GEAR_INDEX_MASK) == GEAR_ACCESSORIES)
             {
                 rowTile = TILE_ACCESSORY;
 
@@ -3085,11 +3094,11 @@ u16 *PauseMenu::gear_draw(u16 *oam)
             }
 
             if (slot < 0)
-                slot = gearCount[gearList & 0x7F] - 1;
+                slot = gearCount[gearList & GEAR_INDEX_MASK] - 1;
         }
 
         /* the stats of the gear under the cursor, against the worn one */
-        if ((gearList & 0x7F) == GEAR_PANTS)
+        if ((gearList & GEAR_INDEX_MASK) == GEAR_PANTS)
         {
             oam = draw_sprite(oam, 8, 100, 0, OAM_SHAPE_WIDE, 2, TILE_HP, 2, 2, 0, 0);
             oam = draw_sprite(oam, 112, 100, 0, OAM_SHAPE_WIDE, 2, TILE_DEF, 2, 2, 0, 0);
@@ -3097,10 +3106,10 @@ u16 *PauseMenu::gear_draw(u16 *oam)
                                       100, 3, -1, -1);
             oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1, gParty->bros[gearBro].def, oam, 144,
                                       100, 3, -1, -1);
-            oam =
-                draw_pants_stats(oam, gearBro, worn[gearList & 0x7F], lists[gearList & 0x7F][gearCursor], 0);
+            oam = draw_pants_stats(oam, gearBro, worn[gearList & GEAR_INDEX_MASK],
+                                   lists[gearList & GEAR_INDEX_MASK][gearCursor], 0);
         }
-        else if ((gearList & 0x7F) == GEAR_BADGES)
+        else if ((gearList & GEAR_INDEX_MASK) == GEAR_BADGES)
         {
             oam = draw_sprite(oam, 8, 100, 0, OAM_SHAPE_WIDE, 2, TILE_BP, 2, 2, 0, 0);
             oam = draw_sprite(oam, 112, 100, 0, OAM_SHAPE_WIDE, 2, TILE_POW, 2, 2, 0, 0);
@@ -3108,13 +3117,13 @@ u16 *PauseMenu::gear_draw(u16 *oam)
                                       100, 3, -1, -1);
             oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1, gParty->bros[gearBro].pow, oam, 144,
                                       100, 3, -1, -1);
-            oam =
-                draw_badge_stats(oam, gearBro, worn[gearList & 0x7F], lists[gearList & 0x7F][gearCursor], 0);
+            oam = draw_badge_stats(oam, gearBro, worn[gearList & GEAR_INDEX_MASK],
+                                   lists[gearList & GEAR_INDEX_MASK][gearCursor], 0);
         }
-        else if (worn[gearList & 0x7F] != GEAR_NONE)
+        else if (worn[gearList & GEAR_INDEX_MASK] != GEAR_NONE)
         {
-            oam = draw_gear_effects(oam, gAccessoryTable[worn[gearList & 0x7F]].stat,
-                                    gAccessoryTable[lists[gearList & 0x7F][gearCursor]].stat);
+            oam = draw_gear_effects(oam, gAccessoryTable[worn[gearList & GEAR_INDEX_MASK]].stat,
+                                    gAccessoryTable[lists[gearList & GEAR_INDEX_MASK][gearCursor]].stat);
         }
     }
     else
@@ -3402,7 +3411,8 @@ u32 PauseMenu::layer_step(BgLayer *layer, u8 bg)
             layer->on = 1;
         }
 
-        (&REG_BUF_BG0CNT)[bg] = ((layer->mapBase >> 11) << 8) | 2 | ((bank >> 14) << 2);
+        (&REG_BUF_BG0CNT)[bg] =
+            (BGCNT_SCREENBASE(layer->mapBase >> 11)) | BGCNT_PRIORITY(2) | BGCNT_CHARBASE(bank >> 14);
         break;
     }
 
@@ -3486,7 +3496,7 @@ static void layers_reset(PauseMenu *menu)
     menu->layers[1].pos = 0;
     menu->layers[0].x = 0;
     menu->layers[0].pos = 0;
-    REG_BUF_BG3CNT = (menu->bgBase[0] >> 11) << 8 | 3;
+    REG_BUF_BG3CNT = BGCNT_SCREENBASE(menu->bgBase[0] >> 11) | BGCNT_PRIORITY(3);
 }
 
 /* Slides a page of the menu in or out (PAUSE_SLIDE_...), or sets the registers of the page that is open. */
@@ -3505,8 +3515,8 @@ void PauseMenu::transition_step()
         layers[0].x = 0;
         layers[0].pos = SLIDER_REST;
 
-        REG_BUF_BG3CNT = (bgBase[0] >> 11) << 8 | 3;
-        REG_BUF_BG2CNT = (bgBase[1] >> 11) << 8 | 2;
+        REG_BUF_BG3CNT = BGCNT_SCREENBASE(bgBase[0] >> 11) | BGCNT_PRIORITY(3);
+        REG_BUF_BG2CNT = BGCNT_SCREENBASE(bgBase[1] >> 11) | BGCNT_PRIORITY(2);
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(26);
         dispcnt = DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON | DISPCNT_BG3_ON | (DISPCNT_BG0_ON | DISPCNT_BG2_ON);
         transActive = 0;
@@ -3541,8 +3551,8 @@ void PauseMenu::transition_step()
     /* the items page has arrived: its layers stand still */
     case PAUSE_PAGE_ITEMS:
         layers_reset(this);
-        REG_BUF_BG2CNT = (layers[1].mapBase >> 11) << 8 | 2;
-        REG_BUF_BG1CNT = (layers[2].mapBase >> 11) << 8 | 2;
+        REG_BUF_BG2CNT = BGCNT_SCREENBASE(layers[1].mapBase >> 11) | BGCNT_PRIORITY(2);
+        REG_BUF_BG1CNT = BGCNT_SCREENBASE(layers[2].mapBase >> 11) | BGCNT_PRIORITY(2);
         dispcnt = DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON | DISPCNT_BG3_ON |
                   (DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON);
         transActive = 0;
@@ -3600,8 +3610,8 @@ void PauseMenu::transition_step()
     case PAUSE_PAGE_STATUS:
         /* the gear or status page has arrived: its layers stand still */
         layers_reset(this);
-        REG_BUF_BG2CNT = (layers[1].mapBase >> 11) << 8 | 2;
-        REG_BUF_BG1CNT = (layers[2].mapBase >> 11) << 8 | 2;
+        REG_BUF_BG2CNT = BGCNT_SCREENBASE(layers[1].mapBase >> 11) | BGCNT_PRIORITY(2);
+        REG_BUF_BG1CNT = BGCNT_SCREENBASE(layers[2].mapBase >> 11) | BGCNT_PRIORITY(2);
         dispcnt = DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON | DISPCNT_BG3_ON |
                   (DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_WIN0_ON | DISPCNT_WIN1_ON);
         transActive = 0;
@@ -3647,13 +3657,14 @@ void PauseMenu::transition_step()
 
     case PAUSE_PAGE_MAP:
         layers_reset(this);
-        REG_BUF_BG2CNT = (layers[1].mapBase >> 11) << 8 | (BGCNT_PRIORITY(2) | BGCNT_CHARBASE(2));
-        REG_BUF_BG1CNT = (((layers[2].mapBase >> 11) & 0x1F) << 8) | BGCNT_PRIORITY(2) | BGCNT_CHARBASE(2);
+        REG_BUF_BG2CNT = BGCNT_SCREENBASE(layers[1].mapBase >> 11) | (BGCNT_PRIORITY(2) | BGCNT_CHARBASE(2));
+        REG_BUF_BG1CNT =
+            BGCNT_SCREENBASE((layers[2].mapBase >> 11) & 0x1F) | BGCNT_PRIORITY(2) | BGCNT_CHARBASE(2);
 
         if (test_flag(gGameVars->roomFlags, NULL, FLAG_MAP_BG0))
         {
             REG_BUF_BG0CNT =
-                (((layers[3].mapBase >> 11) & 0x1F) << 8) | BGCNT_PRIORITY(2) | BGCNT_CHARBASE(2);
+                BGCNT_SCREENBASE((layers[3].mapBase >> 11) & 0x1F) | BGCNT_PRIORITY(2) | BGCNT_CHARBASE(2);
             dispcnt = DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON | DISPCNT_BG3_ON |
                       (DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON);
         }
@@ -3768,12 +3779,12 @@ void PauseMenu::texts_redraw()
         /* the items page: the name of the item picked, and its list */
         if (redraw == PAUSE_REDRAW_TEXTS)
         {
-            s32 idx = (itemPick[itemList] & 0x7F) - itemRow[itemList];
+            s32 idx = (itemPick[itemList] & ITEM_INDEX_MASK) - itemRow[itemList];
             s32 row;
             u8 *lang;
 
             if (idx < 0)
-                idx = itemCount[itemList] + (itemPick[itemList] & 0x7F) - itemRow[itemList];
+                idx = itemCount[itemList] + (itemPick[itemList] & ITEM_INDEX_MASK) - itemRow[itemList];
 
             u8 y = 6;
 
@@ -3785,18 +3796,21 @@ void PauseMenu::texts_redraw()
                 if (itemList == BAG_ITEMS && itemCount[BAG_ITEMS] != 0)
                 {
                     draw_text(description, 27, 0, 6,
-                              gItemTable[items[itemPick[itemList] & 0x7F]].names[gSys.lang][1], TEXT_NORMAL);
+                              gItemTable[items[itemPick[itemList] & ITEM_INDEX_MASK]].names[gSys.lang][1],
+                              TEXT_NORMAL);
                 }
                 else if (itemList == BAG_KEY_ITEMS && itemCount[BAG_KEY_ITEMS] != 0)
                 {
-                    draw_text(description, 27, 0, y,
-                              gKeyItemTable[keyItems[itemPick[itemList] & 0x7F]].names[gSys.lang][1],
-                              TEXT_NORMAL);
+                    draw_text(
+                        description, 27, 0, y,
+                        gKeyItemTable[keyItems[itemPick[itemList] & ITEM_INDEX_MASK]].names[gSys.lang][1],
+                        TEXT_NORMAL);
                 }
                 else if (itemList == BAG_BEANS && itemCount[BAG_BEANS] != 0)
                 {
                     draw_text(description, 27, 0, y,
-                              gBeanTable[beans[itemPick[itemList] & 0x7F]].names[gSys.lang][1], TEXT_NORMAL);
+                              gBeanTable[beans[itemPick[itemList] & ITEM_INDEX_MASK]].names[gSys.lang][1],
+                              TEXT_NORMAL);
                 }
 
                 dma_copy_or_queue(description, description - script->text->state->bufferOffset,
@@ -4002,23 +4016,25 @@ void PauseMenu::texts_redraw()
 
                 if (gearList & GEAR_LIST_OPEN)
                 {
-                    if ((gearList & 0x7F) == GEAR_PANTS)
+                    if ((gearList & GEAR_INDEX_MASK) == GEAR_PANTS)
                     {
-                        const GearRow *e = &gPantsTable[lists[gearList & 0x7F][gearCursor]];
+                        const GearRow *e = &gPantsTable[lists[gearList & GEAR_INDEX_MASK][gearCursor]];
 
                         if ((e->wearers >> gearBro) & 1)
                             draw_text(description, 27, 0, 6, e->names[gSys.lang][1], TEXT_NORMAL);
                     }
-                    else if ((gearList & 0x7F) == GEAR_BADGES)
+                    else if ((gearList & GEAR_INDEX_MASK) == GEAR_BADGES)
                     {
-                        draw_text(description, 27, 0, 6,
-                                  gBadgeTable[lists[gearList & 0x7F][gearCursor]].names[gSys.lang][1],
-                                  TEXT_NORMAL);
+                        draw_text(
+                            description, 27, 0, 6,
+                            gBadgeTable[lists[gearList & GEAR_INDEX_MASK][gearCursor]].names[gSys.lang][1],
+                            TEXT_NORMAL);
                     }
-                    else if ((gearList & 0x7F) == GEAR_ACCESSORIES)
+                    else if ((gearList & GEAR_INDEX_MASK) == GEAR_ACCESSORIES)
                     {
                         draw_text(description, 27, 0, 6,
-                                  gAccessoryTable[lists[gearList & 0x7F][gearCursor]].names[gSys.lang][1],
+                                  gAccessoryTable[lists[gearList & GEAR_INDEX_MASK][gearCursor]]
+                                      .names[gSys.lang][1],
                                   TEXT_NORMAL);
                     }
                 }
@@ -4042,25 +4058,27 @@ void PauseMenu::texts_redraw()
                     s32 row;
                     u8 *lang;
 
-                    if (gearCursor + gearRow < gearCount[gearList & 0x7F])
+                    if (gearCursor + gearRow < gearCount[gearList & GEAR_INDEX_MASK])
                         idx = gearCursor + gearRow;
                     else
-                        idx = gearRow - (gearCount[gearList & 0x7F] - gearCursor);
+                        idx = gearRow - (gearCount[gearList & GEAR_INDEX_MASK] - gearCursor);
 
-                    if ((worn[gearList & 0x7F] & 0x80) == 0)
-                        draw_text(list, 17, 32, 7, names[gearList & 0x7F], TEXT_ON_BOX);
+                    if ((worn[gearList & GEAR_INDEX_MASK] & 0x80) == 0)
+                        draw_text(list, 17, 32, 7, names[gearList & GEAR_INDEX_MASK], TEXT_ON_BOX);
 
-                    for (row = 0, lang = &gSys.lang;
-                         row < (gearCount[gearList & 0x7F] > 5 ? 6 : gearCount[gearList & 0x7F]); row++)
+                    for (row = 0, lang = &gSys.lang; row < (gearCount[gearList & GEAR_INDEX_MASK] > 5
+                                                                ? 6
+                                                                : gearCount[gearList & GEAR_INDEX_MASK]);
+                         row++)
                     {
                         u8 id;
                         s32 pal = TEXT_NORMAL;
 
-                        if ((gearList & 0x7F) == GEAR_PANTS)
+                        if ((gearList & GEAR_INDEX_MASK) == GEAR_PANTS)
                             id = pants[idx];
-                        else if ((gearList & 0x7F) == GEAR_BADGES)
+                        else if ((gearList & GEAR_INDEX_MASK) == GEAR_BADGES)
                             id = badges[idx];
-                        else if ((gearList & 0x7F) == GEAR_ACCESSORIES)
+                        else if ((gearList & GEAR_INDEX_MASK) == GEAR_ACCESSORIES)
                             id = accessories[idx];
 
                         /* the gear of the bro who is away is greyed */
@@ -4068,11 +4086,12 @@ void PauseMenu::texts_redraw()
                             pal = TEXT_GREYED;
 
                         /* a gear that the other bro wears is greyed when there is only one of it */
-                        if (counts[gearList & 0x7F][id] == 1 && wornOther[gearList & 0x7F] == id)
+                        if (counts[gearList & GEAR_INDEX_MASK][id] == 1 &&
+                            wornOther[gearList & GEAR_INDEX_MASK] == id)
                             pal = TEXT_GREYED;
 
                         /* the pants show their count; a bro who cannot wear them gets them greyed */
-                        if ((gearList & 0x7F) == GEAR_PANTS)
+                        if ((gearList & GEAR_INDEX_MASK) == GEAR_PANTS)
                         {
                             if (((gPantsTable[id].wearers >> gearBro) & 1) == 0)
                                 pal = TEXT_GREYED;
@@ -4080,13 +4099,13 @@ void PauseMenu::texts_redraw()
                                              NULL);
                             draw_text(list, 17, 24, row * 11 + 24, gPantsTable[id].names[*lang][0], pal);
                         }
-                        else if ((gearList & 0x7F) == GEAR_BADGES)
+                        else if ((gearList & GEAR_INDEX_MASK) == GEAR_BADGES)
                         {
                             draw_text_number(list, 17, 128, row * 11 + 24, gParty->badgeCount[id], pal, 1,
                                              NULL);
                             draw_text(list, 17, 24, row * 11 + 24, gBadgeTable[id].names[*lang][0], pal);
                         }
-                        else if ((gearList & 0x7F) == GEAR_ACCESSORIES)
+                        else if ((gearList & GEAR_INDEX_MASK) == GEAR_ACCESSORIES)
                         {
                             draw_text(list, 17, 24, row * 11 + 24, gAccessoryTable[id].names[*lang][0], pal);
                         }
@@ -4094,7 +4113,7 @@ void PauseMenu::texts_redraw()
                         /* the rows go up from the cursor's gear, and wrap around */
                         idx--;
                         if (idx < 0)
-                            idx = gearCount[gearList & 0x7F] - 1;
+                            idx = gearCount[gearList & GEAR_INDEX_MASK] - 1;
                     }
                 }
                 else
@@ -4141,20 +4160,21 @@ void PauseMenu::texts_redraw()
                     /* the effect of the gear under the cursor, for this bro */
                     u8 effect = GEAR_STAT_NONE;
 
-                    if ((gearList & 0x7F) == GEAR_PANTS)
+                    if ((gearList & GEAR_INDEX_MASK) == GEAR_PANTS)
                     {
-                        if ((gPantsTable[lists[gearList & 0x7F][gearCursor]].wearers >> gearBro) & 1)
+                        if ((gPantsTable[lists[gearList & GEAR_INDEX_MASK][gearCursor]].wearers >> gearBro) &
+                            1)
                         {
-                            effect = gPantsTable[lists[gearList & 0x7F][gearCursor]].stat2;
+                            effect = gPantsTable[lists[gearList & GEAR_INDEX_MASK][gearCursor]].stat2;
                         }
                     }
-                    else if ((gearList & 0x7F) == GEAR_BADGES)
+                    else if ((gearList & GEAR_INDEX_MASK) == GEAR_BADGES)
                     {
-                        effect = gBadgeTable[lists[gearList & 0x7F][gearCursor]].stat2;
+                        effect = gBadgeTable[lists[gearList & GEAR_INDEX_MASK][gearCursor]].stat2;
                     }
-                    else if ((gearList & 0x7F) == GEAR_ACCESSORIES)
+                    else if ((gearList & GEAR_INDEX_MASK) == GEAR_ACCESSORIES)
                     {
-                        effect = gAccessoryTable[lists[gearList & 0x7F][gearCursor]].stat;
+                        effect = gAccessoryTable[lists[gearList & GEAR_INDEX_MASK][gearCursor]].stat;
                     }
 
                     /* an effect that has a text, and is not a raised stat, is written */
@@ -4162,7 +4182,7 @@ void PauseMenu::texts_redraw()
                     {
                         u8 x = gGearEffectTexts[effect].icon ? 128 : 107;
 
-                        if (effect != effects[gearList & 0x7F])
+                        if (effect != effects[gearList & GEAR_INDEX_MASK])
                         {
                             draw_text(this->effects, 26, x, 2, gGearEffectTexts[effect].names[gSys.lang][0],
                                       TEXT_ON_BOX);
@@ -4171,12 +4191,14 @@ void PauseMenu::texts_redraw()
                 }
 
                 /* the effect of the gear the bro wears is written at its side */
-                if (worn[gearList & 0x7F] != GEAR_NONE && effects[gearList & 0x7F] < GEAR_STAT_MAX_HP)
+                if (worn[gearList & GEAR_INDEX_MASK] != GEAR_NONE &&
+                    effects[gearList & GEAR_INDEX_MASK] < GEAR_STAT_MAX_HP)
                 {
-                    u8 x = gGearEffectTexts[effects[gearList & 0x7F]].icon ? 24 : 3;
+                    u8 x = gGearEffectTexts[effects[gearList & GEAR_INDEX_MASK]].icon ? 24 : 3;
 
                     draw_text(this->effects, 26, x, 2,
-                              gGearEffectTexts[effects[gearList & 0x7F]].names[gSys.lang][0], TEXT_ON_BOX);
+                              gGearEffectTexts[effects[gearList & GEAR_INDEX_MASK]].names[gSys.lang][0],
+                              TEXT_ON_BOX);
                 }
 
                 dma_copy_or_queue(this->effects, this->effects - script->text->state->bufferOffset,
@@ -4832,7 +4854,7 @@ void PauseMenu::cursor_hide()
 /* The tile number of a VRAM address, counted from the tiles of BG0 (as vram_tile_index) */
 u32 PauseMenu::vram_addr_to_tile_num(u32 addr)
 {
-    return ((addr - ((REG_BUF_BG0CNT & 0xC) << 12)) << 17) >> 22;
+    return ((addr - ((REG_BUF_BG0CNT & BGCNT_CHARBASE_MASK) << 12)) << 17) >> 22;
 }
 
 /* Fills w x h tiles of a tilemap that is 32 tiles wide, from the pixel (x, y) on: with mode 0 empty,

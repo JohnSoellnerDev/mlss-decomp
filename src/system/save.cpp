@@ -84,7 +84,7 @@ bool save_init(void)
         return false;
 
     /* the save image lives in the big RAM pool */
-    gSaveFile = (SaveFile *)new (1, "EEPR", 1) u8[sizeof(SaveFile)];
+    gSaveFile = (SaveFile *)new (HEAP_EWRAM, "EEPR", true) u8[sizeof(SaveFile)];
 
     /* interrupts are off while the EEPROM is read */
     savedIe = REG_IE;

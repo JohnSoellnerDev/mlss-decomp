@@ -80,14 +80,14 @@ FileSelect::FileSelect(u8 prio, const char *tag, u16 flags) : Task(prio, tag)
     PaletteFader *fader;
 
     fadeColor = flags;
-    keys = &gSys.keys[1];
-    savedKeyDelay = gSys.keys[1].delay;
+    keys = &gSys.keys[KEY_SLOT_GAME];
+    savedKeyDelay = gSys.keys[KEY_SLOT_GAME].delay;
     savedKeyInterval = keys->interval;
     keys->delay = 10;
     keys->interval = 8;
 
-    drawTask = new (0, "TLD", 0) FileSelectDrawTask(8, "TLD");
-    fader = this->fader = new (0, "FADE", 1) PaletteFader(8, "FADE", 8);
+    drawTask = new (HEAP_IWRAM, "TLD", false) FileSelectDrawTask(8, "TLD");
+    fader = this->fader = new (HEAP_IWRAM, "FADE", true) PaletteFader(8, "FADE", 8);
     drawTask->parent = this;
     fader->parent = this;
 
@@ -143,7 +143,7 @@ void FileSelect::run()
         load_infos();
 
         /* a block of memory for the text map */
-        textMap = new (1, "MMSB", 1) u16[BG_MAP_SIZE / 2];
+        textMap = new (HEAP_EWRAM, "MMSB", true) u16[BG_MAP_SIZE / 2];
         state = FILE_SELECT_UNPACK_TILES;
         break;
 
@@ -153,7 +153,7 @@ void FileSelect::run()
         gSys.palMask = 0;
         packed = menu_gfx_get(MENU_GFX_SAVE_SPRITES, NULL);
         objTilesSize = read_packed_length(packed);
-        unpacked = heap_alloc_block(1, objTilesSize, "WORK");
+        unpacked = heap_alloc_block(HEAP_EWRAM, objTilesSize, "WORK");
         gRamDecompressRoutine(packed, unpacked);
 
         state = FILE_SELECT_LOAD_TILES;
@@ -249,8 +249,8 @@ void FileSelect::run()
         CpuCopy32(packed, BG_PALETTE(0), bgSize);
         gSys.bgPalDirty = ALL_PALETTES;
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(26);
-        REG_BUF_BG3CNT = ((frameMap >> 11) & 0x1F) << 8 | BGCNT_PRIORITY(2);
-        REG_BUF_BG2CNT = ((slotMap >> 11) & 0x1F) << 8 | BGCNT_PRIORITY(2);
+        REG_BUF_BG3CNT = BGCNT_SCREENBASE((frameMap >> 11) & 0x1F) | BGCNT_PRIORITY(2);
+        REG_BUF_BG2CNT = BGCNT_SCREENBASE((slotMap >> 11) & 0x1F) | BGCNT_PRIORITY(2);
 
         /* the first slot is free: the slot map shows, otherwise the bros do */
         if ((slotsUsed & 1) == 0)
@@ -259,7 +259,7 @@ void FileSelect::run()
         }
         else if (area113Slots & 1)
         {
-            REG_BUF_BG2CNT = ((slotMapArea113 >> 11) & 0x1F) << 8 | BGCNT_PRIORITY(2);
+            REG_BUF_BG2CNT = BGCNT_SCREENBASE((slotMapArea113 >> 11) & 0x1F) | BGCNT_PRIORITY(2);
             dispcnt = DISPLAY_SLOT_MAP;
         }
         else
@@ -280,7 +280,7 @@ void FileSelect::run()
         }
 
         /* the menu script makes its text box; its tiles go to the background */
-        script = new (0, "TMEV", 0) MenuScript(7, "TMEV");
+        script = new (HEAP_IWRAM, "TMEV", false) MenuScript(7, "TMEV");
         script->parent = this;
         gMemFill(0, BG_TILES(2, 0), TILE_SIZE_4BPP);
         tileHeap = script->init_text(0, 15, VRAM + 2 * BG_CHAR_SIZE, 600 * TILE_SIZE_4BPP, textMap, 0,
@@ -410,7 +410,7 @@ void FileSelect::run()
 
                 redraw = SAVE_REDRAW_TEXT;
                 load_infos();
-                REG_BUF_BG2CNT = ((slotMap >> 11) & 0x1F) << 8 | BGCNT_PRIORITY(2);
+                REG_BUF_BG2CNT = BGCNT_SCREENBASE((slotMap >> 11) & 0x1F) | BGCNT_PRIORITY(2);
                 dispcnt = DISPLAY_SLOT_MAP;
                 REG_BUF_DISPCNT = DISPLAY_SLOT_MAP;
 
@@ -584,7 +584,7 @@ void FileSelect::run()
         {
             delete this;
             session_free();
-            new (0, "OPEN", 0) TitleScreen(8, "OPEN", TITLE_MENU_PLAY + 1);
+            new (HEAP_IWRAM, "OPEN", false) TitleScreen(8, "OPEN", TITLE_MENU_PLAY + 1);
             break;
         }
 
@@ -650,12 +650,12 @@ u8 FileSelect::input()
     {
         if (((slotsUsed >> slot) & 1) == 0)
         {
-            REG_BUF_BG2CNT = (slotMap >> 11) << 8 | BGCNT_PRIORITY(2);
+            REG_BUF_BG2CNT = BGCNT_SCREENBASE(slotMap >> 11) | BGCNT_PRIORITY(2);
             dispcnt = DISPLAY_SLOT_MAP;
         }
         else if (((area113Slots >> slot) & 1) != 0)
         {
-            REG_BUF_BG2CNT = (slotMapArea113 >> 11) << 8 | BGCNT_PRIORITY(2);
+            REG_BUF_BG2CNT = BGCNT_SCREENBASE(slotMapArea113 >> 11) | BGCNT_PRIORITY(2);
             dispcnt = DISPLAY_SLOT_MAP;
         }
         else
