@@ -217,9 +217,17 @@ static void soul_fists_wind_up(struct Actor *obj)
     obj->work[SCRIPT_POS] += 2;
 
     if (obj->dy < 0)
-        obj->dx = (u8)(obj->targetX / 256) <= 192 ? -64 : 192;
+    {
+        u8 angle = obj->targetX / 256;
+
+        obj->dx = angle <= 192 ? -64 : 192;
+    }
     else
-        obj->dx = (u8)(obj->targetX / 256) >= 192 ? 448 : 192;
+    {
+        u8 angle = obj->targetX / 256;
+
+        obj->dx = angle >= 192 ? 448 : 192;
+    }
 
     obj->state = soul_fists_swing;
 }
@@ -541,7 +549,9 @@ static void soul_flames_start(struct Actor *obj)
     }
     else
     {
-        obj->dx = ((s8)(obj->targetX / 256)) < 0 ? 0x180 : 0x80;
+        u8 angle = obj->targetX / 256;
+
+        obj->dx = angle >= 128 ? 0x180 : 0x80;
     }
 
     obj->targetY = obj->dy << 3;

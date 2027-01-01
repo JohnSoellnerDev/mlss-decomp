@@ -781,7 +781,8 @@ static void egg_roll_return(struct Actor *obj)
 {
     obj->pos.z = 14 * ONE_PIXEL - gSineTable[(obj->targetZ / 256 - 64) & 0xFF] / 64 * 2;
 
-    if ((u32)((obj->targetZ / 256) & 0x7F) < 64)
+    u8 angle = (obj->targetZ / 256) & 0x7F;
+    if (angle < 64)
     {
         obj->pos.x -= 0x199;
         obj->targetZ += 0x400;
@@ -825,7 +826,8 @@ static void egg_roll_back(struct Actor *obj)
 {
     obj->pos.z = 14 * ONE_PIXEL - gSineTable[(obj->targetZ / 256 - 64) & 0xFF] / 64 * 2;
 
-    if ((u32)((obj->targetZ / 256) & 0x7F) < 64)
+    u8 angle = (obj->targetZ / 256) & 0x7F;
+    if (angle < 64)
     {
         obj->pos.x += 6 * ONE_PIXEL;
         obj->targetZ -= 0xC00;
