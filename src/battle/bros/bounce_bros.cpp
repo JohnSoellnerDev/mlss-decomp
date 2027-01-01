@@ -512,7 +512,7 @@ static void bounce_bros_low_fly(Actor *self)
                    HIT_POPUP_ON_BODY) |
                   HIT_GRADE(BOUNCE_HIT_LOW_GOOD);
             luigi->statusArg = 0;
-            luigi->statusExtra = 0x100;
+            luigi->statusExtra = Q8(1.0);
         }
         else
         {
@@ -520,7 +520,7 @@ static void bounce_bros_low_fly(Actor *self)
                    HIT_POPUP_ON_BODY) |
                   HIT_GRADE(BOUNCE_HIT_LOW_WEAK);
             luigi->statusArg = 0;
-            luigi->statusExtra = 0x100;
+            luigi->statusExtra = Q8(1.0);
         }
 
         /* Luigi's hit lands on the target */
@@ -918,7 +918,7 @@ static void bounce_bros_high_fall(Actor *self)
                    HIT_POPUP_ON_BODY) |
                   HIT_GRADE(BOUNCE_HIT_HIGH_GOOD);
             luigi->statusArg = 0;
-            luigi->statusExtra = 0x100;
+            luigi->statusExtra = Q8(1.0);
         }
         else
         {
@@ -926,7 +926,7 @@ static void bounce_bros_high_fall(Actor *self)
                    HIT_POPUP_ON_BODY) |
                   HIT_GRADE(BOUNCE_HIT_HIGH_WEAK);
             luigi->statusArg = 0;
-            luigi->statusExtra = 0x100;
+            luigi->statusExtra = Q8(1.0);
         }
 
         /* Luigi's hit lands on the target */
@@ -1153,7 +1153,7 @@ static void bounce_bros_joint_fall(Actor *self)
                    HIT_POPUP_ON_BODY) |
                   HIT_GRADE(BOUNCE_HIT_JOINT_GOOD);
             luigi->statusArg = 0;
-            luigi->statusExtra = 0x100;
+            luigi->statusExtra = Q8(1.0);
         }
         else
         {
@@ -1161,7 +1161,7 @@ static void bounce_bros_joint_fall(Actor *self)
                    HIT_POPUP_ON_BODY) |
                   HIT_GRADE(BOUNCE_HIT_JOINT_WEAK);
             luigi->statusArg = 0;
-            luigi->statusExtra = 0x100;
+            luigi->statusExtra = Q8(1.0);
         }
 
         s32 contact = bro_attack_hit(luigi, target, 0, 0, hit);
@@ -1417,7 +1417,7 @@ static void bounce_adv_joint_hit(Actor *self)
     {
         gWorld->bothReturn = 1;
         mario->statusArg = 0;
-        mario->statusExtra = 0x100;
+        mario->statusExtra = Q8(1.0);
 
         /* Mario's hit lands; on spikes he is sent back home */
         s32 result = bro_attack_hit(mario, target, 0, 0,
@@ -1582,7 +1582,7 @@ static void bounce_adv_luigi_fly(Actor *self)
                    HIT_POPUP_ON_BODY) |
                   HIT_GRADE(BOUNCE_HIT_ADV_LUIGI_GOOD);
             luigi->statusArg = 0;
-            luigi->statusExtra = 0x100;
+            luigi->statusExtra = Q8(1.0);
         }
         else
         {
@@ -1590,7 +1590,7 @@ static void bounce_adv_luigi_fly(Actor *self)
                    HIT_POPUP_ON_BODY) |
                   HIT_GRADE(BOUNCE_HIT_ADV_LUIGI_WEAK);
             luigi->statusArg = 0;
-            luigi->statusExtra = 0x100;
+            luigi->statusExtra = Q8(1.0);
         }
 
         s32 contact = bro_attack_hit(luigi, target, 0, 0, hit);
@@ -1824,7 +1824,7 @@ static void bounce_adv_mario_fly(Actor *self)
                    HIT_POPUP_ON_BODY) |
                   HIT_GRADE(BOUNCE_HIT_ADV_MARIO_GOOD);
             mario->statusArg = 0;
-            mario->statusExtra = 0x100;
+            mario->statusExtra = Q8(1.0);
         }
         else
         {
@@ -1832,7 +1832,7 @@ static void bounce_adv_mario_fly(Actor *self)
                    HIT_POPUP_ON_BODY) |
                   HIT_GRADE(BOUNCE_HIT_ADV_MARIO_WEAK);
             mario->statusArg = 0;
-            mario->statusExtra = 0x100;
+            mario->statusExtra = Q8(1.0);
         }
 
         /* Mario's hit lands on the target */

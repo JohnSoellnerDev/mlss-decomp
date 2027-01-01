@@ -1,5 +1,40 @@
 /* How the bros get out of the way of the enemies' attacks (World.dodge): by a jump or with the hammer, which
- * strikes back at what it hits. */
+ * strikes back at what it hits.
+ *
+ * Each state that a bro can be in has its own copy of these moves. The steps are the same, the numbers are
+ * not. hero_dodge_by_jump and hero_dodge_by_hammer choose the copy:
+ *   dodge, dodge_heavy, dodge_light     the plain moves, and those with STATUS_HEAVY and STATUS_LIGHT
+ *   dodge_carrying, _heavy, _light      he carries the other one, who has no HP left (World.carrying)
+ *   dodge_shell, _heavy, _light         on the shell of a Troopea (World.showButtons): jumps only
+ *   dodge_shell_carrying, _heavy, _light   both at once: jumps only
+ *
+ * The jumps, each as Mario / Luigi. The height is in pixels, the gravity in 256ths of a pixel per frame for
+ * each frame (Actor.start_jump), the rest in frames. A range is a random wait.
+ *                           height    gravity     in the air   wait before it
+ *   dodge                   40 / 40    88 /  72   29 / 32      none
+ *   dodge_heavy             40 / 40   176 / 144   20 / 22      2 / 2
+ *   dodge_light             36 / 40    44 /  37   39 / 46      2 / 6
+ *   dodge_carrying          38 / 38    88 /  72   28 / 31      4-9 / 10-31
+ *   dodge_carrying_heavy    40 / 40    88 /  72   29 / 32      8-15 / 10-31
+ *   dodge_carrying_light    40 / 40    88 /  72   29 / 32      2-7 / 10-14
+ *   dodge_shell             28 / 28    88 /  72   24 / 27      none
+ *   dodge_shell_heavy       28 / 28   188 / 172   16 / 17      none
+ *   dodge_shell_light       28 / 28    47 /  43   33 / 35      1 / 1
+ *   dodge_shell_carrying    40 / 40    88 /  72   29 / 32      4-9 / 5-15
+ *     with _heavy           40 / 40    88 /  72   29 / 32      7-11 / 5-15
+ *     with _light           40 / 40    88 /  72   29 / 32      2-5 / 5-15
+ * So with a brother on his back the weight of a bro only changes how long he waits, not how he falls.
+ *
+ * The hammer, in frames: how long it takes to go up, how long it can be held there before it gets too heavy
+ * (GEAR_EFFECT_HAMMER_GRIP helps against that), and the wait between letting go and the swing. The swing is
+ * the same everywhere: 7 frames for Mario, 9 for Luigi.
+ *                           up         held        wait before the swing
+ *   dodge                    8 / 12     50 / 45    1 / 1
+ *   dodge_heavy             20 / 32     24 / 22    1 / 1
+ *   dodge_light              4 /  8    100 / 90    1 / 1
+ *   dodge_carrying          12 /  8     50 / 39    10-31 / 8-13
+ *   dodge_carrying_heavy     8 / 12     50 / 45    10-14 / 10-14
+ *   dodge_carrying_light     8 / 12     50 / 45    10-14 / 10-14 */
 
 #include "global.h"
 #include "battle/battle_draw.h"
@@ -410,7 +445,7 @@ static void dodge_hammer_mario_raise(Actor *self)
 
     if (self->timer != 8)
     {
-        /* button let go before the top: the hammer comes down, twice as fast */
+        /* button let go before the top: the hammer comes down, as fast as it went up */
         if ((gSys.keys[KEY_SLOT_GAME].held & self->work[WORK_SWING_BUTTON]) == 0)
         {
             self->timer *= 2;
@@ -650,7 +685,7 @@ static void dodge_hammer_luigi_raise(Actor *self)
 
     if (self->timer != 12)
     {
-        /* button let go before the top: the hammer comes down, three times as fast */
+        /* button let go before the top: the hammer comes down, as fast as it went up */
         if ((gSys.keys[KEY_SLOT_GAME].held & self->work[WORK_SWING_BUTTON]) == 0)
         {
             self->timer *= 3;

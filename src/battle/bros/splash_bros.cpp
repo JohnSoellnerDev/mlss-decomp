@@ -440,7 +440,7 @@ static void splash_bros_low_drop(Actor *self)
                    HIT_POPUP_ON_BODY) |
                   HIT_GRADE(SPLASH_HIT_LOW_GOOD);
             mario->statusArg = 0;
-            mario->statusExtra = 0x100;
+            mario->statusExtra = Q8(1.0);
         }
         else
         {
@@ -448,7 +448,7 @@ static void splash_bros_low_drop(Actor *self)
                    HIT_POPUP_ON_BODY) |
                   HIT_GRADE(SPLASH_HIT_LOW_WEAK);
             mario->statusArg = 0;
-            mario->statusExtra = 0x100;
+            mario->statusExtra = Q8(1.0);
         }
 
         s32 contact = bro_attack_hit(mario, target, 0, 0, hit);
@@ -827,7 +827,7 @@ static void splash_bros_solo_dive(Actor *self)
                    HIT_POPUP_ON_BODY) |
                   HIT_GRADE(SPLASH_HIT_SOLO_GOOD);
             mario->statusArg = 0;
-            mario->statusExtra = 0x100;
+            mario->statusExtra = Q8(1.0);
         }
         else
         {
@@ -835,7 +835,7 @@ static void splash_bros_solo_dive(Actor *self)
                    HIT_POPUP_ON_BODY) |
                   HIT_GRADE(SPLASH_HIT_SOLO_WEAK);
             mario->statusArg = 0;
-            mario->statusExtra = 0x100;
+            mario->statusExtra = Q8(1.0);
         }
 
         s32 contact = bro_attack_hit(mario, target, 0, 0, hit);
@@ -1081,7 +1081,7 @@ static void splash_bros_pair_dive(Actor *self)
                    HIT_POPUP_ON_BODY) |
                   HIT_GRADE(SPLASH_HIT_PAIR_GOOD);
             mario->statusArg = 0;
-            mario->statusExtra = 0x100;
+            mario->statusExtra = Q8(1.0);
         }
         else
         {
@@ -1089,7 +1089,7 @@ static void splash_bros_pair_dive(Actor *self)
                    HIT_POPUP_ON_BODY) |
                   HIT_GRADE(SPLASH_HIT_PAIR_WEAK);
             mario->statusArg = 0;
-            mario->statusExtra = 0x100;
+            mario->statusExtra = Q8(1.0);
         }
 
         s32 contact = bro_attack_hit(mario, target, 0, 0, hit);
@@ -1395,7 +1395,7 @@ static void splash_adv_low_hit(Actor *self)
         HERO_PLAY(mario, MARIO_SPLASH_FLAIL, SPRITE_MARIO_SPLASH, ANIM_HOLD_LAST);
         HERO_PLAY(luigi, HERO_STAND, SPRITE_LUIGI, ANIM_LOOP);
         mario->statusArg = 0;
-        mario->statusExtra = 0x100;
+        mario->statusExtra = Q8(1.0);
 
         /* Mario's blow from above on the target */
         s32 result = bro_attack_hit(mario, target, 0, 0,
@@ -1632,7 +1632,7 @@ static void splash_adv_dive(Actor *self)
                    HIT_LANDS_ON | HIT_POPUP_ON_BODY) |
                   HIT_GRADE(SPLASH_HIT_ADV_GOOD);
             mario->statusArg = 0;
-            mario->statusExtra = 0x100;
+            mario->statusExtra = Q8(1.0);
         }
         else
         {
@@ -1640,7 +1640,7 @@ static void splash_adv_dive(Actor *self)
                    HIT_LANDS_ON | HIT_POPUP_ON_BODY) |
                   HIT_GRADE(SPLASH_HIT_ADV_WEAK);
             mario->statusArg = 0;
-            mario->statusExtra = 0x100;
+            mario->statusExtra = Q8(1.0);
         }
 
         s32 contact = bro_attack_hit(mario, target, 0, 0, hit);

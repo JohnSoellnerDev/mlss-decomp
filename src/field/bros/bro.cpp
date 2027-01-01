@@ -2122,13 +2122,52 @@ void Bro::resolve_contacts(FieldObj **list, s32 count, u8 buried)
  * What the bro touches and is inside
  * ========================================================================== */
 
+/* The height of the lower side of an object. An offset below zero counts from its second frame on. */
+static s32 obj_bottom(FieldObj *obj)
+{
+    s32 bottom = obj->posZ;
+    s32 zOffset = obj->zOffset;
+
+    if (zOffset > 0 || (zOffset < 0 && obj->prev.zOffset < 0))
+        bottom += zOffset;
+
+    return bottom;
+}
+
+/* How far the two boxes overlap in x; below zero it is the gap between them. Both are given by their left sides. */
+static s32 overlap_x(s32 left, s32 width, s32 otherLeft, s32 otherWidth)
+{
+    if (otherLeft < left)
+        return otherLeft + otherWidth - left;
+
+    return left + width - otherLeft;
+}
+
+/* The same in y, where the boxes are given by their front sides */
+static s32 overlap_y(s32 front, s32 depth, s32 otherFront, s32 otherDepth)
+{
+    if (otherFront > front)
+        return front - (otherFront - otherDepth);
+
+    return otherFront - (front - depth);
+}
+
+/* The same in height, from the lower sides */
+static s32 overlap_z(s32 bottom, s32 height, s32 otherBottom, s32 otherHeight)
+{
+    if (otherBottom <= bottom)
+        return otherBottom + otherHeight - bottom;
+
+    return bottom + height - otherBottom;
+}
+
 /* Works out on which side the bro touches `other` (ObjSides) and whether he is below or above it
  * (enum ObjContact, in bits 4 and 5), keeps both and returns them; 0 when the boxes do not touch. */
 u8 Bro::touches_obj(FieldObj *other)
 {
     s32 width, depth, height;
     u16 otherWidth, otherDepth, otherHeight;
-    s32 otherLeft, left, overlapX, otherFront, front, overlapY, otherBottom, zOffset, bottom, overlapZ;
+    s32 otherLeft, left, overlapX, otherFront, front, overlapY, otherBottom, bottom, overlapZ;
     s32 contact, prevBottom, otherPrevX, prevMiddle, otherPrevMiddle, reach;
 
     /* only an object that is on and can be touched counts */
@@ -2144,34 +2183,22 @@ u8 Bro::touches_obj(FieldObj *other)
         /* how far the two boxes overlap in x */
         otherLeft = other->posX - (otherWidth >> 1);
         left = boxX;
-        if (otherLeft < left)
-            overlapX = otherLeft + otherWidth - left;
-        else
-            overlapX = left + width - otherLeft;
+        overlapX = overlap_x(left, width, otherLeft, otherWidth);
 
         if (overlapX >= 0)
         {
             /* the same in y, from the front edges */
             otherFront = other->posY + other->boxOfsY;
             front = boxY;
-            if (otherFront > front)
-                overlapY = front - (otherFront - otherDepth);
-            else
-                overlapY = otherFront - (front - depth);
+            overlapY = overlap_y(front, depth, otherFront, otherDepth);
 
             if (overlapY >= 0 && (overlapY != 0 || overlapX != 0))
             {
                 /* the overlap in height */
-                otherBottom = other->posZ;
-                zOffset = other->zOffset;
-                if (zOffset > 0 || (zOffset < 0 && other->prev.zOffset < 0))
-                    otherBottom += zOffset;
+                otherBottom = obj_bottom(other);
 
                 bottom = boxZ;
-                if (otherBottom <= bottom)
-                    overlapZ = otherBottom + otherHeight - bottom;
-                else
-                    overlapZ = bottom + height - otherBottom;
+                overlapZ = overlap_z(bottom, height, otherBottom, otherHeight);
 
                 if (overlapZ >= 0)
                 {
@@ -2254,7 +2281,7 @@ bool Bro::overlaps_obj(FieldObj *other)
 {
     s32 width, depth, height, otherDepth, otherHeight;
     u32 otherWidth;
-    s32 otherLeft, left, overlapX, otherFront, front, overlapY, otherBottom, zOffset, bottom, overlapZ;
+    s32 otherLeft, left, overlapX, otherFront, front, overlapY, otherBottom, bottom, overlapZ;
 
     /* an object that is off, or does not stop bros, does not count */
     if (!other->active)
@@ -2278,34 +2305,22 @@ bool Bro::overlaps_obj(FieldObj *other)
     /* all three overlaps must be positive: in x, in y and in height */
     otherLeft = other->posX - (otherWidth >> 1);
     left = boxX;
-    if (otherLeft < left)
-        overlapX = otherLeft + otherWidth - left;
-    else
-        overlapX = left + width - otherLeft;
+    overlapX = overlap_x(left, width, otherLeft, otherWidth);
 
     if (overlapX <= 0)
         return false;
 
     otherFront = other->posY + other->boxOfsY;
     front = boxY;
-    if (otherFront > front)
-        overlapY = front - (otherFront - otherDepth);
-    else
-        overlapY = otherFront - (front - depth);
+    overlapY = overlap_y(front, depth, otherFront, otherDepth);
 
     if (overlapY <= 0)
         return false;
 
-    otherBottom = other->posZ;
-    zOffset = other->zOffset;
-    if (zOffset > 0 || (zOffset < 0 && other->prev.zOffset < 0))
-        otherBottom += zOffset;
+    otherBottom = obj_bottom(other);
 
     bottom = boxZ;
-    if (otherBottom <= bottom)
-        overlapZ = otherBottom + otherHeight - bottom;
-    else
-        overlapZ = bottom + height - otherBottom;
+    overlapZ = overlap_z(bottom, height, otherBottom, otherHeight);
 
     if (overlapZ <= 0)
         return false;
@@ -4029,10 +4044,7 @@ void Bro::scan_objs_above(FieldObj **list, s32 count)
                 {
                     s32 otherFront = other->posY + other->boxOfsY;
 
-                    if (otherFront > front)
-                        overlapY = front - (otherFront - otherDepth);
-                    else
-                        overlapY = otherFront - (front - depth);
+                    overlapY = overlap_y(front, depth, otherFront, otherDepth);
 
                     if (overlapY > 0)
                     {

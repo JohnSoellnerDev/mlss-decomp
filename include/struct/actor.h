@@ -392,8 +392,8 @@ struct Actor
     /* the status its next hit inflicts (bits of ActorPart.status, 0: none), and what status_inflict gets with
      * it; actor_spawn copies them from the owner's object */
     u16 hitStatus;
-    u16 statusExtra;
-    u8 statusArg  : 7;
+    u16 statusExtra;   /* for Pow, Def and Speed: the factor (8.8), but see the bug in status_inflict */
+    u8 statusArg  : 7; /* the chance in percent */
     u8 keepStatus : 1; /* set by the script: the next attack doesn't clear hitStatus */
 
     /* Damage and jumps over others */

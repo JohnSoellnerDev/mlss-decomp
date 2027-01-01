@@ -1,5 +1,6 @@
 /* The solo hammer attack of Luigi (gLuigiSoloAttacks[1]): he walks up to the target, holds the hammer up and
- * swings it on the button. */
+ * swings it on the button. He stops farther from the target than Mario and is a little slower before and
+ * after; mario_hammer.cpp has the list. */
 
 #include "global.h"
 #include "battle/actor.h"
@@ -215,7 +216,7 @@ static void luigi_hammer_weak_hit(Actor *self)
     {
         play_sound(SE_HAMMER_WEAK_HIT, -1);
         luigi->statusArg = chance;
-        luigi->statusExtra = 0x100;
+        luigi->statusExtra = Q8(1.0);
         bro_attack_hit(luigi, target, 0, 0,
                        HIT_LUIGI | HIT_HAMMER | HIT_SOLO | HIT_GRADE(SOLO_WEAK) | HIT_AS_HAMMER |
                            HIT_PIERCES | HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);
@@ -290,7 +291,7 @@ static void luigi_hammer_good_hit(Actor *self)
     {
         play_sound(SE_HAMMER_HIT, -1);
         luigi->statusArg = chance;
-        luigi->statusExtra = 0x100;
+        luigi->statusExtra = Q8(1.0);
         bro_attack_hit(luigi, target, 0, 0,
                        HIT_LUIGI | HIT_HAMMER | HIT_SOLO | HIT_GRADE(SOLO_GOOD) | HIT_AS_HAMMER |
                            HIT_PIERCES | HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);

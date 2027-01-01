@@ -261,6 +261,22 @@ FormatScreenSpriteTask::FormatScreenSpriteTask(u8 prio, const char *tag) : Task(
  * The options menu: setup and its first screen
  * ========================================================================== */
 
+/* The palettes of the two screens with nothing but text, on a white backdrop */
+static void load_text_palettes()
+{
+    if (gSys.gbPlayer == 0)
+    {
+        CpuFastCopy(gOptionsBgPalette, BG_PALETTE(0), 15 * PALETTE_SIZE);
+    }
+    else
+    {
+        CpuFastCopy(gOptionsBgPaletteGbPlayer, BG_PALETTE(0), 15 * PALETTE_SIZE);
+    }
+
+    BG_PALETTE(0)[0] = RGB_WHITE;
+    gSys.bgPalDirty = ALL_PALETTES;
+}
+
 /* Opens the options menu, or only its language window (mode 1) when the game starts for the first time. */
 OptionsMenu::OptionsMenu(u8 prio, const char *tag, u32 mode) : Task(prio, tag)
 {
@@ -1231,18 +1247,7 @@ FormatScreen::FormatScreen(u8 prio, const char *tag) : Task(prio, tag)
     cursor->x = gFormatCursorX[(gSys.lang * 2) + 1];
     cursor->y = 90;
 
-    if (gSys.gbPlayer == 0)
-    {
-        CpuFastCopy(gOptionsBgPalette, BG_PALETTE(0), 15 * PALETTE_SIZE);
-    }
-    else
-    {
-        CpuFastCopy(gOptionsBgPaletteGbPlayer, BG_PALETTE(0), 15 * PALETTE_SIZE);
-    }
-
-    /* the backdrop is white */
-    BG_PALETTE(0)[0] = RGB_WHITE;
-    gSys.bgPalDirty = ALL_PALETTES;
+    load_text_palettes();
     printerCode = new (HEAP_IWRAM, "BBWF", true) u8[glyph_routines_end - glyph_routines];
     text_printer_init(printerCode, gFonts);
 
@@ -1599,17 +1604,7 @@ SaveErrorScreen::SaveErrorScreen(u32 prio, const char *tag) : Task(prio & 0xFF, 
     CpuFastCopy(tiles, BG_TILES(0, 0), read_packed_length(gOptionsBgTiles));
     delete[] tiles;
 
-    if (gSys.gbPlayer == 0)
-    {
-        CpuFastCopy(gOptionsBgPalette, BG_PALETTE(0), 15 * PALETTE_SIZE);
-    }
-    else
-    {
-        CpuFastCopy(gOptionsBgPaletteGbPlayer, BG_PALETTE(0), 15 * PALETTE_SIZE);
-    }
-
-    BG_PALETTE(0)[0] = RGB_WHITE;
-    gSys.bgPalDirty = ALL_PALETTES;
+    load_text_palettes();
     printerCode = new (HEAP_IWRAM, "BBWF", true) u8[glyph_routines_end - glyph_routines];
     text_printer_init(printerCode, gFonts);
 

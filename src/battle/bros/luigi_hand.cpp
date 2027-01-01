@@ -1,5 +1,6 @@
 /* The solo hand attack of Luigi, his Thunderhand (gLuigiSoloAttacks[2]). The spark charges over his hand
- * (Actor.handLight); a press once it is full makes a strong hit. */
+ * (Actor.handLight); a press once it is full makes a strong hit. It takes 12 frames longer to charge than
+ * Mario's flame; mario_hand.cpp has the list. */
 
 #include "global.h"
 #include "battle/actor.h"
@@ -268,7 +269,7 @@ static void luigi_hand_weak_hit(Actor *self)
     if (luigi->arrived)
     {
         luigi->statusArg = 0;
-        luigi->statusExtra = 0x100;
+        luigi->statusExtra = Q8(1.0);
         bro_attack_hit(luigi, target, 0, 0,
                        HIT_LUIGI | HIT_HAND | HIT_SOLO | HIT_GRADE(SOLO_WEAK) | HIT_THUNDER | HIT_PIERCES |
                            HIT_POPUP_ON_GROUND);
@@ -344,7 +345,7 @@ static void luigi_hand_good_hit(Actor *self)
     if (luigi->arrived)
     {
         luigi->statusArg = 0;
-        luigi->statusExtra = 0x100;
+        luigi->statusExtra = Q8(1.0);
         bro_attack_hit(luigi, target, 0, 0,
                        HIT_LUIGI | HIT_HAND | HIT_SOLO | HIT_GRADE(SOLO_GOOD) | HIT_THUNDER | HIT_PIERCES |
                            HIT_POPUP_ON_GROUND);

@@ -403,7 +403,7 @@ static void chopper_bros_missed_hit(Actor *self)
     {
         play_sound(SE_HIT, -1);
         luigi->statusArg = 0;
-        luigi->statusExtra = 0x100;
+        luigi->statusExtra = Q8(1.0);
         bro_attack_hit(luigi, target, 0, 0,
                        HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | HIT_GRADE(CHOPPER_HIT_MISSED) |
                            HIT_AS_HAMMER | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
@@ -695,7 +695,7 @@ static void chopper_bros_weak_hit(Actor *self)
     {
         play_sound(SE_HAMMER_HIT, -1);
         mario->statusArg = 0;
-        mario->statusExtra = 0x100;
+        mario->statusExtra = Q8(1.0);
         bro_attack_hit(mario, target, 0, 0,
                        HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | HIT_GRADE(CHOPPER_HIT_WEAK) |
                            HIT_AS_HAMMER | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
@@ -937,7 +937,7 @@ static void chopper_bros_short_fall(Actor *self)
     if ((mario->pos.z - hitZ) * (mario->baseZ - hitZ) < 0)
     {
         mario->statusArg = 0;
-        mario->statusExtra = 0x100;
+        mario->statusExtra = Q8(1.0);
         bro_attack_hit(mario, target, 0, 0,
                        HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | HIT_GRADE(CHOPPER_HIT_FALL) |
                            HIT_AS_HAMMER | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
@@ -1193,7 +1193,7 @@ static void chopper_adv_weak_hit(Actor *self)
     {
         play_sound(SE_HAMMER_WEAK_HIT, -1);
         mario->statusArg = 0;
-        mario->statusExtra = 0x100;
+        mario->statusExtra = Q8(1.0);
         bro_attack_hit(mario, target, 0, 0,
                        HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | HIT_GRADE(CHOPPER_HIT_ADV_WEAK) |
                            HIT_AS_HAMMER | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
@@ -1313,7 +1313,7 @@ static void chopper_bros_whirl_start(Actor *self)
 
     /* the hit is counted like a hammer blow */
     mario->statusArg = 0;
-    mario->statusExtra = 0x100;
+    mario->statusExtra = Q8(1.0);
     bro_attack_hit(mario, target, 0, 0,
                    HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | HIT_GRADE(CHOPPER_HIT_WHIRL) | HIT_AS_HAMMER |
                        HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
@@ -1366,7 +1366,7 @@ static void chopper_bros_whirl(Actor *self)
     {
         battle_word_show(WORD_GREAT, mario, -8, -36);
         mario->statusArg = 0;
-        mario->statusExtra = 0x100;
+        mario->statusExtra = Q8(1.0);
         bro_attack_hit(mario, target, 0, 0,
                        HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | HIT_GRADE(CHOPPER_HIT_WHIRL) |
                            HIT_AS_HAMMER | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
@@ -1703,7 +1703,7 @@ static void chopper_adv_target_launch(Actor *self)
 
         /* the launch counts as a hit by Mario's hammer */
         mario->statusArg = 0;
-        mario->statusExtra = 0x100;
+        mario->statusExtra = Q8(1.0);
         bro_attack_hit(mario, self, 0, 0,
                        HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | HIT_GRADE(CHOPPER_HIT_ADV_LAUNCH) |
                            HIT_PIERCES | HIT_POPUP_ON_GROUND);

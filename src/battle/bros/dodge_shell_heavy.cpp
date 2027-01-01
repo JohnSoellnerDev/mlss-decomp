@@ -1,4 +1,5 @@
-/* The jumps on the shell of a Troopea for a bro with STATUS_HEAVY. */
+/* The jumps on the shell of a Troopea for a bro with STATUS_HEAVY: as high as in dodge_shell.cpp, with more
+ * than twice the gravity. Unlike the other heavy jump (dodge_heavy.cpp) they start at once. */
 
 #include "global.h"
 #include "battle/bros/dodge_moves.h"

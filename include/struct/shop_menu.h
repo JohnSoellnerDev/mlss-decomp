@@ -162,25 +162,27 @@ public:
     ~ShopMenu();
     virtual void run();
 
-    /* Input in the three shops */
-    u8 sell_input();
-    u8 buy_input();
-    u8 gear_input();
-
     /* Drawing the menu */
     void make_sprites();
     u16 *draw(u16 *oam);
     void texts_step();
 
-    /* Prices and the list of what the bros sell */
     u16 get_price(u16 price, u8 rateClass, u8 wearers, u8 selling);
-    void sell_rate_update();
-    void sell_list_fill();
 
     /* Fading in and out */
     void fade_in();
     void fade_out();
     bool is_fading();
+
+private:
+    /* Input in the three shops */
+    u8 sell_input();
+    u8 buy_input();
+    u8 gear_input();
+
+    /* The list of what the bros sell */
+    void sell_rate_update();
+    void sell_list_fill();
 };
 
 #endif /* GUARD_STRUCT_SHOP_MENU_H */

@@ -1,5 +1,14 @@
 /* The solo hand attack of Mario, his Firebrand (gMarioSoloAttacks[2]). The flame charges over his hand
- * (Actor.handLight); a press once it is full makes a strong hit. */
+ * (Actor.handLight); a press once it is full makes a strong hit.
+ *
+ * Luigi's Thunderhand (luigi_hand.cpp) has the same steps. Both hold the full charge for 120 frames at most.
+ * What differs, apart from the sounds:
+ *                                   Mario        Luigi
+ *   button                          A            B
+ *   element                         HIT_FIRE     HIT_THUNDER
+ *   time to charge                  70           82 frames
+ *   from the throw to a weak hit    2            8 frames
+ *   from the throw to a good hit    2            1 frame */
 
 #include "global.h"
 #include "battle/actor.h"
@@ -266,7 +275,7 @@ static void mario_hand_weak_hit(Actor *self)
     if (mario->arrived)
     {
         mario->statusArg = 0;
-        mario->statusExtra = 0x100;
+        mario->statusExtra = Q8(1.0);
         bro_attack_hit(mario, target, 0, 0,
                        HIT_MARIO | HIT_HAND | HIT_SOLO | HIT_GRADE(SOLO_WEAK) | HIT_FIRE | HIT_PIERCES |
                            HIT_POPUP_ON_GROUND);
@@ -341,7 +350,7 @@ static void mario_hand_good_hit(Actor *self)
     if (mario->arrived)
     {
         mario->statusArg = 0;
-        mario->statusExtra = 0x100;
+        mario->statusExtra = Q8(1.0);
         bro_attack_hit(mario, target, 0, 0,
                        HIT_MARIO | HIT_HAND | HIT_SOLO | HIT_GRADE(SOLO_GOOD) | HIT_FIRE | HIT_PIERCES |
                            HIT_POPUP_ON_GROUND);

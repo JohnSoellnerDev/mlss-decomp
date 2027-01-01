@@ -68,19 +68,22 @@ public:
     void scroll(u32 x, u32 y);
     void copy_to_vram();
 
+    /* The ground at a point */
+    s16 ground_y(s32 pos);
+    s16 ground_y_below(s32 xpos, s32 ypos);
+    s32 slope_step(s32 pos);
+    s32 ground_angle(s32 x, s32 y);
+
+private:
     /* Finding the ground of the map */
     void scan_surfaces();
     Surface scan_column(u32 col);
     Surface tile_surface(u16 tile, s32 row);
 
-    /* The ground at a point */
+    /* The ground tile at a point */
     Surface column_surface(u32 x);
     Surface surface_above(u32 x, u32 y);
     Surface surface_below(u32 x, u32 y);
-    s16 ground_y(s32 pos);
-    s16 ground_y_below(s32 xpos, s32 ypos);
-    s32 slope_step(s32 pos);
-    s32 ground_angle(s32 x, s32 y);
 };
 
 #endif /* GUARD_MINIGAME_TILE_RING_H */

@@ -1,4 +1,6 @@
-/* The dodges for a bro that carries the other one and has STATUS_LIGHT. */
+/* The dodges for a bro that carries the other one and has STATUS_LIGHT. Only the waits before a jump are
+ * shorter (Mario 2 to 7 frames, Luigi 10 to 14): gravity, height and hammer are those of a bro of normal
+ * weight. The numbers of all the copies are in dodge.cpp. */
 
 #include "global.h"
 #include "battle/bros/dodge.h"
@@ -96,7 +98,7 @@ static void carry_light_hammer_mario_raise(Actor *self)
 
     if (self->timer != 8)
     {
-        /* button let go before the top: the hammer comes down, twice as fast */
+        /* button let go before the top: the hammer comes down, as fast as it went up */
         if ((gSys.keys[KEY_SLOT_GAME].held & self->work[WORK_SWING_BUTTON]) == 0)
         {
             self->timer *= 2;
@@ -330,7 +332,7 @@ static void carry_light_hammer_luigi_raise(Actor *self)
 
     if (self->timer != 12)
     {
-        /* button let go before the top: the hammer comes down, three times as fast */
+        /* button let go before the top: the hammer comes down, as fast as it went up */
         if ((gSys.keys[KEY_SLOT_GAME].held & self->work[WORK_SWING_BUTTON]) == 0)
         {
             self->timer *= 3;

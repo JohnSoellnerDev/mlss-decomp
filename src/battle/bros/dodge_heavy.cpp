@@ -1,4 +1,6 @@
-/* The dodges for a bro with STATUS_HEAVY, where gravity and the weight of the hammer differ. */
+/* The dodges for a bro with STATUS_HEAVY. He falls with twice the gravity, so a jump of the same height is
+ * over after two thirds of the time. The hammer takes about two and a half times as long to go up and can be
+ * held only half as long. The numbers of all the copies are in dodge.cpp. */
 
 #include "global.h"
 #include "battle/battle_draw.h"
@@ -104,7 +106,7 @@ static void heavy_hammer_mario_raise(Actor *self)
     /* the top of the raise is after 20 frames */
     if (self->timer != 20)
     {
-        /* button let go before the top: the hammer comes down, four times as fast */
+        /* button let go before the top: the hammer comes down, a little faster than it went up */
         if ((gSys.keys[KEY_SLOT_GAME].held & self->work[WORK_SWING_BUTTON]) == 0)
         {
             self->timer *= 4;
@@ -340,7 +342,7 @@ static void heavy_hammer_luigi_raise(Actor *self)
     /* the top of the raise is after 32 frames */
     if (self->timer != 32)
     {
-        /* button let go before the top: the hammer comes down, six times as fast */
+        /* button let go before the top: the hammer comes down, a little faster than it went up */
         if ((gSys.keys[KEY_SLOT_GAME].held & self->work[WORK_SWING_BUTTON]) == 0)
         {
             self->timer *= 6;

@@ -410,7 +410,7 @@ static void swing_bros_missed_hop(Actor *self)
         {
             play_sound(SE_HIT, -1);
             luigi->statusArg = 0;
-            luigi->statusExtra = 0x100;
+            luigi->statusExtra = Q8(1.0);
 
             u32 result = bro_attack_hit(luigi, target, 0, 0,
                                         HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND |
@@ -937,7 +937,7 @@ static void swing_bros_slip_hit(Actor *self)
     play_sound(SE_BUMP, -1);
     actor_release(mario->child);
     luigi->statusArg = 0;
-    luigi->statusExtra = 0x100;
+    luigi->statusExtra = Q8(1.0);
 
     s32 result =
         bro_attack_hit(luigi, target, 0, 0,
@@ -1091,7 +1091,7 @@ static void swing_bros_fly_slow(Actor *self)
         target->part->staysUp = 1;
 
         luigi->statusArg = 0;
-        luigi->statusExtra = 0x100;
+        luigi->statusExtra = Q8(1.0);
         bro_attack_hit(luigi, target, 0, 0,
                        HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_GRADE(SWING_HIT_SLOW_GREAT) |
                            HIT_AS_JUMP | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
@@ -1116,7 +1116,7 @@ static void swing_bros_fly_slow(Actor *self)
     actor_release(mario->child);
     HERO_PLAY(luigi, LUIGI_SWING_KICK_OFF, SPRITE_LUIGI_SWING, ANIM_HOLD_LAST);
     luigi->statusArg = 0;
-    luigi->statusExtra = 0x100;
+    luigi->statusExtra = Q8(1.0);
 
     s32 result =
         bro_attack_hit(luigi, target, 0, 0,
@@ -1267,7 +1267,7 @@ static void swing_bros_fly_medium(Actor *self)
         target->part->staysUp = 1;
 
         luigi->statusArg = 0;
-        luigi->statusExtra = 0x100;
+        luigi->statusExtra = Q8(1.0);
         bro_attack_hit(luigi, target, 0, 0,
                        HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND |
                            HIT_GRADE(SWING_HIT_MEDIUM_GREAT) | HIT_AS_JUMP | HIT_PIERCES | HIT_REACHES |
@@ -1293,7 +1293,7 @@ static void swing_bros_fly_medium(Actor *self)
     actor_release(mario->child);
     HERO_PLAY(luigi, LUIGI_SWING_KICK_OFF, SPRITE_LUIGI_SWING, ANIM_HOLD_LAST);
     luigi->statusArg = 0;
-    luigi->statusExtra = 0x100;
+    luigi->statusExtra = Q8(1.0);
 
     s32 result =
         bro_attack_hit(luigi, target, 0, 0,
@@ -1434,7 +1434,7 @@ static void swing_bros_fly_fast(Actor *self)
         target->part->staysUp = 1;
 
         luigi->statusArg = 0;
-        luigi->statusExtra = 0x100;
+        luigi->statusExtra = Q8(1.0);
         bro_attack_hit(luigi, target, 0, 0,
                        HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_GRADE(SWING_HIT_FAST_GREAT) |
                            HIT_AS_JUMP | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
@@ -1459,7 +1459,7 @@ static void swing_bros_fly_fast(Actor *self)
     actor_release(mario->child);
     HERO_PLAY(luigi, LUIGI_SWING_KICK_OFF, SPRITE_LUIGI_SWING, ANIM_HOLD_LAST);
     luigi->statusArg = 0;
-    luigi->statusExtra = 0x100;
+    luigi->statusExtra = Q8(1.0);
 
     s32 result =
         bro_attack_hit(luigi, target, 0, 0,
@@ -1927,7 +1927,7 @@ static void swing_adv_weak_hit(Actor *self)
         /* The enemy is hit; both heroes jump off it, Luigi to the right and Mario mirroring him to the left */
         target->part->staysUp = 0;
         luigi->statusArg = 0;
-        luigi->statusExtra = 0x100;
+        luigi->statusExtra = Q8(1.0);
         bro_attack_hit(luigi, target, 0, 0,
                        HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_GRADE(SWING_HIT_ADV) |
                            HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
@@ -2123,7 +2123,7 @@ static void swing_adv_shake(Actor *self)
         /* The enemy is hit; both heroes jump off it, Luigi to the right and Mario mirroring him to the left */
         target->part->staysUp = 0;
         luigi->statusArg = 0;
-        luigi->statusExtra = 0x100;
+        luigi->statusExtra = Q8(1.0);
         bro_attack_hit(luigi, target, 0, 0,
                        HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_GRADE(SWING_HIT_ADV) |
                            HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);

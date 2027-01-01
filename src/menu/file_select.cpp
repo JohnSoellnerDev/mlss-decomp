@@ -119,6 +119,29 @@ FileSelect::~FileSelect()
     delete drawTask;
 }
 
+/* Changes between the two answers, yes and no */
+static void other_answer(FileSelect *menu)
+{
+    if ((menu->choice & SAVE_ANSWER) != 0)
+        menu->choice &= ~SAVE_ANSWER;
+    else
+        menu->choice = (menu->choice & ~SAVE_ANSWER) + 1;
+}
+
+/* Puts the cursor on the slot */
+static void cursor_to_slot(FileSelect *menu)
+{
+    menu->cursor->x = menu->slot * 32 + 32;
+    menu->cursor->y = 22;
+}
+
+/* The bros of the slot leave the screen */
+static void hide_heroes(FileSelect *menu)
+{
+    menu->heroSprites[menu->slot * 2]->y = HERO_SPRITE_Y_HIDDEN;
+    menu->heroSprites[menu->slot * 2 + 1]->y = HERO_SPRITE_Y_HIDDEN;
+}
+
 /* The screen, one frame: loads its graphics step by step, takes the input, erases or copies a slot (one block
  * of the EEPROM per frame) and leaves to the title screen, to the saved game or to a new one. */
 void FileSelect::run()
@@ -405,8 +428,7 @@ void FileSelect::run()
                 row = SAVE_ROW_SLOTS;
                 choice = 0;
                 sprite_turn_on(cursor);
-                cursor->x = slot * 32 + 32;
-                cursor->y = 22;
+                cursor_to_slot(this);
 
                 redraw = SAVE_REDRAW_TEXT;
                 load_infos();
@@ -475,8 +497,7 @@ void FileSelect::run()
                 choice = 0;
 
                 sprite_turn_on(cursor);
-                cursor->x = slot * 32 + 32;
-                cursor->y = 22;
+                cursor_to_slot(this);
                 redraw = SAVE_REDRAW_TEXT;
                 load_infos();
 
@@ -547,8 +568,7 @@ void FileSelect::run()
         action = SAVE_ACTION_NONE;
         redraw = SAVE_REDRAW_TEXT;
         sprite_turn_on(cursor);
-        cursor->x = slot * 32 + 32;
-        cursor->y = 22;
+        cursor_to_slot(this);
 
         state = FILE_SELECT_CHOOSE;
         break;
@@ -783,8 +803,7 @@ u8 FileSelect::input()
                 /* BACK: the cursor returns to the slot */
                 case SAVE_ROW_BACK - 1:
                     play_sound(SE_MENU_BACK, -1);
-                    cursor->x = slot * 32 + 32;
-                    cursor->y = 22;
+                    cursor_to_slot(this);
 
                     row = SAVE_ROW_SLOTS;
                     redraw = SAVE_REDRAW_TEXT;
@@ -819,8 +838,7 @@ u8 FileSelect::input()
             else
             {
                 row = SAVE_ROW_SLOTS;
-                cursor->x = slot * 32 + 32;
-                cursor->y = 22;
+                cursor_to_slot(this);
             }
 
             redraw = SAVE_REDRAW_TEXT;
@@ -843,10 +861,7 @@ u8 FileSelect::input()
         {
             if ((keys->pressed & DPAD_DOWN) != 0)
             {
-                if ((choice & SAVE_ANSWER) != 0)
-                    choice &= ~SAVE_ANSWER;
-                else
-                    choice = (choice & ~SAVE_ANSWER) + 1;
+                other_answer(this);
 
                 play_sound(SE_MENU_MOVE, -1);
                 cursor->x = 46;
@@ -854,10 +869,7 @@ u8 FileSelect::input()
             }
             else if ((keys->pressed & DPAD_UP) != 0)
             {
-                if ((choice & SAVE_ANSWER) != 0)
-                    choice &= ~SAVE_ANSWER;
-                else
-                    choice = (choice & ~SAVE_ANSWER) + 1;
+                other_answer(this);
 
                 play_sound(SE_MENU_MOVE, -1);
                 cursor->x = 46;
@@ -873,8 +885,7 @@ u8 FileSelect::input()
 
                 if (((slotsUsed >> slot) & 1) != 0)
                 {
-                    heroSprites[slot * 2]->y = HERO_SPRITE_Y_HIDDEN;
-                    heroSprites[slot * 2 + 1]->y = HERO_SPRITE_Y_HIDDEN;
+                    hide_heroes(this);
                 }
 
                 if (--slot < 0)
@@ -886,8 +897,7 @@ u8 FileSelect::input()
                     heroSprites[slot * 2 + 1]->y = HERO_SPRITE_Y;
                 }
 
-                cursor->x = slot * 32 + 32;
-                cursor->y = 22;
+                cursor_to_slot(this);
                 step = 1;
             }
             else if (choice != 0)
@@ -911,8 +921,7 @@ u8 FileSelect::input()
 
                 if (((slotsUsed >> slot) & 1) != 0)
                 {
-                    heroSprites[slot * 2]->y = HERO_SPRITE_Y_HIDDEN;
-                    heroSprites[slot * 2 + 1]->y = HERO_SPRITE_Y_HIDDEN;
+                    hide_heroes(this);
                 }
 
                 if (++slot > 2)
@@ -927,8 +936,7 @@ u8 FileSelect::input()
                     }
                 }
 
-                cursor->x = slot * 32 + 32;
-                cursor->y = 22;
+                cursor_to_slot(this);
                 step = 1;
             }
             else if (choice != 0)
@@ -1015,8 +1023,7 @@ void FileSelect::make_sprites()
         cursor = sprite_new(5, SPRITE_SAVE_MENU, 0, -1, -1, -1, -1);
         sprite_set_anim(cursor, SAVE_ANIM_CURSOR, -1, NULL, 0);
         sprite_turn_on(cursor);
-        cursor->x = slot * 32 + 32;
-        cursor->y = 22;
+        cursor_to_slot(this);
         cursor->depth = MENU_SPRITE_DEPTH;
 
         cursor->prio0 = 0;

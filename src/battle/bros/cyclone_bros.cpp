@@ -349,7 +349,7 @@ static void cyclone_bros_missed_hit(Actor *self)
     {
         play_sound(SE_HIT, -1);
         mario->statusArg = 0;
-        mario->statusExtra = 0x100;
+        mario->statusExtra = Q8(1.0);
         bro_attack_hit(mario, target, 0, 0,
                        HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | HIT_GRADE(CYCLONE_HIT_MISSED) |
                            HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
@@ -766,7 +766,7 @@ static void cyclone_bros_spin(Actor *self)
     /* GREAT shows over Luigi for the hit */
     battle_word_show(WORD_GREAT, luigi, 0, -48);
     mario->statusArg = 0;
-    mario->statusExtra = 0x100;
+    mario->statusExtra = Q8(1.0);
     bro_attack_hit(mario, target, 0, 0,
                    HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | HIT_GRADE(CYCLONE_HIT_SPIN) |
                        HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
@@ -1461,7 +1461,7 @@ static void cyclone_adv_weak_hit(Actor *self)
 
         /* the hit counts as a weak hammer blow */
         luigi->statusArg = 0;
-        luigi->statusExtra = 0x100;
+        luigi->statusExtra = Q8(1.0);
         bro_attack_hit(luigi, target, 0, 0,
                        HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND |
                            HIT_GRADE(CYCLONE_HIT_ADV_WEAK) | HIT_AS_HAMMER | HIT_PIERCES | HIT_REACHES |
@@ -1524,7 +1524,7 @@ static void cyclone_adv_good_hit(Actor *self)
         target->part->staysUp = 0;
 
         luigi->statusArg = 80;
-        luigi->statusExtra = 0x100;
+        luigi->statusExtra = Q8(1.0);
         bro_attack_hit(luigi, target, 0, 0,
                        HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND |
                            HIT_GRADE(CYCLONE_HIT_ADV_GOOD) | HIT_AS_HAMMER | HIT_PIERCES | HIT_REACHES |

@@ -376,7 +376,7 @@ static void knockback_bros_missed_hit(Actor *self)
     {
         play_sound(SE_HIT, -1);
         mario->statusArg = 0;
-        mario->statusExtra = 0x100;
+        mario->statusExtra = Q8(1.0);
         bro_attack_hit(mario, target, 0, 0,
                        HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_GRADE(KNOCKBACK_HIT_MISSED) |
                            HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_GROUND);
@@ -767,7 +767,7 @@ static void knockback_bros_weak_hit(Actor *self)
     {
         play_sound(SE_HIT, -1);
         mario->statusArg = 0;
-        mario->statusExtra = 0x100;
+        mario->statusExtra = Q8(1.0);
         bro_attack_hit(mario, target, 0, 0,
                        HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_GRADE(KNOCKBACK_HIT_WEAK) |
                            HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
@@ -975,7 +975,7 @@ static void knockback_adv_weak_hit(Actor *self)
     {
         play_sound(SE_HIT, -1);
         mario->statusArg = 0;
-        mario->statusExtra = 0x100;
+        mario->statusExtra = Q8(1.0);
         bro_attack_hit(mario, target, 0, 0,
                        HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_GRADE(KNOCKBACK_HIT_WEAK) |
                            HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
@@ -1144,14 +1144,14 @@ static void knockback_bros_fly(Actor *self)
             hit = (HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY) |
                   HIT_GRADE(KNOCKBACK_HIT_FLY_GOOD);
             mario->statusArg = 0;
-            mario->statusExtra = 0x100;
+            mario->statusExtra = Q8(1.0);
         }
         else
         {
             hit = (HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY) |
                   HIT_GRADE(KNOCKBACK_HIT_FLY_WEAK);
             mario->statusArg = 0;
-            mario->statusExtra = 0x100;
+            mario->statusExtra = Q8(1.0);
         }
 
         s32 contact = bro_attack_hit(mario, target, 0, 0, hit);
@@ -1276,14 +1276,14 @@ static void knockback_bros_fly_on(Actor *self)
             hit = (HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY) |
                   HIT_GRADE(KNOCKBACK_HIT_FLY_GOOD);
             mario->statusArg = 0;
-            mario->statusExtra = 0x100;
+            mario->statusExtra = Q8(1.0);
         }
         else
         {
             hit = (HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY) |
                   HIT_GRADE(KNOCKBACK_HIT_FLY_WEAK);
             mario->statusArg = 0;
-            mario->statusExtra = 0x100;
+            mario->statusExtra = Q8(1.0);
         }
 
         s32 contact = bro_attack_hit(mario, target, 0, 0, hit);
@@ -1602,7 +1602,7 @@ static void knockback_adv_fly_on(Actor *self)
     {
         play_sound(SE_HIT, -1);
         mario->statusArg = 0;
-        mario->statusExtra = 0x100;
+        mario->statusExtra = Q8(1.0);
         bro_attack_hit(mario, target, 0, 0,
                        HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_GRADE(KNOCKBACK_HIT_ADV_FLY) |
                            HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
@@ -1702,7 +1702,7 @@ static void knockback_adv_kick(Actor *self)
     }
 
     mario->statusArg = 0;
-    mario->statusExtra = 0x100;
+    mario->statusExtra = Q8(1.0);
     bro_attack_hit(mario, target, 0, 0,
                    HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_GRADE(KNOCKBACK_HIT_ADV_KICK) |
                        HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
@@ -2134,7 +2134,7 @@ static void knockback_adv_fly_on_again(Actor *self)
     if (mario->arrived)
     {
         mario->statusArg = 0;
-        mario->statusExtra = 0x100;
+        mario->statusExtra = Q8(1.0);
         bro_attack_hit(mario, target, 0, 0,
                        HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_GRADE(KNOCKBACK_HIT_ADV_FLY) |
                            HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);

@@ -1,4 +1,5 @@
-/* The solo jump of Luigi (gLuigiSoloAttacks[0]). A press just before the landing makes the hit a good one. */
+/* The solo jump of Luigi (gLuigiSoloAttacks[0]). A press just before the landing makes the hit a good one. He
+ * takes a longer and slower run-up than Mario and jumps higher; mario_jump.cpp has the list. */
 
 #include "global.h"
 #include "battle/actor.h"
@@ -228,7 +229,7 @@ static void luigi_jump_fly(Actor *self)
     /* the stomp lands: the sound, and the hit on the target */
     play_sound(SE_STOMP, -1);
     luigi->statusArg = 0;
-    luigi->statusExtra = 0x100;
+    luigi->statusExtra = Q8(1.0);
 
     s32 result = bro_attack_hit(luigi, target, 0, 0,
                                 HIT_LUIGI | HIT_JUMP | HIT_SOLO | HIT_GRADE(SOLO_WEAK) | HIT_AS_JUMP |
@@ -324,7 +325,7 @@ static void luigi_jump_good_hit(Actor *self)
 
     play_sound(SE_HIT, -1);
     luigi->statusArg = 0;
-    luigi->statusExtra = 0x100;
+    luigi->statusExtra = Q8(1.0);
 
     s32 result = bro_attack_hit(luigi, target, 0, 0,
                                 HIT_LUIGI | HIT_JUMP | HIT_SOLO | HIT_GRADE(SOLO_GOOD) | HIT_AS_JUMP |

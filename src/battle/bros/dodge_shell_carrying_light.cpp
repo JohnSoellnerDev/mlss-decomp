@@ -1,4 +1,6 @@
-/* The jumps on the shell of a Troopea for a bro that carries the other one and has STATUS_LIGHT. */
+/* The jumps on the shell of a Troopea for a bro that carries the other one and has STATUS_LIGHT. The one
+ * difference from dodge_shell_carrying.cpp is Mario's wait of 2 to 5 frames. The gravity is the
+ * normal one. */
 
 #include "global.h"
 #include "battle/bros/dodge_moves.h"

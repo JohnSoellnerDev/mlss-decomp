@@ -1,4 +1,5 @@
-/* Attack of Queen Bean: a quick shock wave of 9 pictures with the near arm. */
+/* Attack of Queen Bean: a quick shock wave of 9 pictures with the near arm. It differs from
+ * queen_bean_wave_a.cpp, where all three waves are compared, only in the arm. */
 
 #include "global.h"
 #include "battle/actor.h"
@@ -113,6 +114,8 @@ static void queen_bean_wave_b_spread(Actor *self)
     if (other != NULL)
     {
         bro = &other->body;
+
+        /* BUG: `distance` is still that of the first hero, so the wave hits both when it reaches him */
         if (distance - 8 < radius && radius < distance - 8 + 0x10 && bro->baseZ >= 0 &&
             bro->baseZ < 8 * ONE_PIXEL && (bro->side == SIDE_HERO && !bro->hurt))
         {

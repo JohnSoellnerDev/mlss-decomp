@@ -1,4 +1,6 @@
-/* The dodges for a bro with STATUS_LIGHT, where gravity and the weight of the hammer differ. */
+/* The dodges for a bro with STATUS_LIGHT. He falls with half the gravity and stays in the air a third longer
+ * or more, but crouches before it, Mario for 2 frames and Luigi for 6. The hammer goes up in half the time
+ * (Luigi: two thirds) and can be held twice as long. The numbers of all the copies are in dodge.cpp. */
 
 #include "global.h"
 #include "battle/battle_draw.h"

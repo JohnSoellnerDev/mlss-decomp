@@ -1,4 +1,14 @@
-/* The solo jump of Mario (gMarioSoloAttacks[0]). A press just before the landing makes the hit a good one. */
+/* The solo jump of Mario (gMarioSoloAttacks[0]). A press just before the landing makes the hit a good one.
+ *
+ * Luigi's jump (luigi_jump.cpp) has the same steps and the same press window: 8 frames before the landing to
+ * 4 after it. A heavy bro does it at 1.6 times the speed and a light one at 0.4 times. What differs:
+ *                                    Mario                 Luigi
+ *   button                           A                     B
+ *   run-up                           24 px at 3 a frame    35 px at 2 a frame
+ *   rises above the target           38 px                 42 px
+ *   bounces back from a weak hit     46 px                 56 px
+ *   rises on the way home            22 px                 26 px
+ *   walks home after a weak hit at   0x3CC                 0x399 */
 
 #include "global.h"
 #include "battle/actor.h"
@@ -244,7 +254,7 @@ static void mario_jump_fly(Actor *self)
     /* the stomp lands: the sound, and the hit on the target */
     play_sound(SE_STOMP, -1);
     mario->statusArg = 0;
-    mario->statusExtra = 0x100;
+    mario->statusExtra = Q8(1.0);
 
     s32 result = bro_attack_hit(mario, target, 0, 0,
                                 HIT_MARIO | HIT_JUMP | HIT_SOLO | HIT_GRADE(SOLO_WEAK) | HIT_AS_JUMP |
@@ -335,7 +345,7 @@ static void mario_jump_good_hit(Actor *self)
 
     play_sound(SE_HIT, -1);
     mario->statusArg = 0;
-    mario->statusExtra = 0x100;
+    mario->statusExtra = Q8(1.0);
 
     s32 result = bro_attack_hit(mario, target, 0, 0,
                                 HIT_MARIO | HIT_JUMP | HIT_SOLO | HIT_GRADE(SOLO_GOOD) | HIT_AS_JUMP |

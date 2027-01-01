@@ -181,6 +181,107 @@ ShopMenu::~ShopMenu()
 }
 
 /* ==========================================================================
+ * Small steps that the three lists share
+ * ========================================================================== */
+
+/* The texts are drawn again in the next frames */
+static void redraw_texts(ShopMenu *menu)
+{
+    menu->redraw = SHOP_TEXTS_DRAW;
+    menu->redrawStep = 1;
+}
+
+/* The entry before this one; the first is followed by the last */
+static void pick_previous(ShopMenu *menu)
+{
+    if (menu->pick == 0)
+        menu->pick = menu->count - 1;
+    else
+        menu->pick--;
+}
+
+/* The entry after this one; the last is followed by the first */
+static void pick_next(ShopMenu *menu)
+{
+    if (menu->pick == menu->count - 1)
+        menu->pick = 0;
+    else
+        menu->pick++;
+}
+
+/* The cursor follows pick_previous: one row up. On the first row it stays and the list scrolls, but a list that
+ * fits on the screen wraps around with it. */
+static void row_up(ShopMenu *menu)
+{
+    if (menu->count <= SHOP_ROWS && menu->pick == menu->count - 1)
+        menu->row = menu->count - 1;
+    else if (menu->row != 0)
+        menu->row--;
+}
+
+/* The same for pick_next: one row down */
+static void row_down(ShopMenu *menu)
+{
+    if (menu->count <= SHOP_ROWS && menu->pick == 0)
+        menu->row = 0;
+    else if (menu->row != SHOP_ROWS - 1)
+        menu->row++;
+}
+
+/* Puts the cursor in front of its row. listY is the first row of the list, SHOP_LIST_Y or GEAR_LIST_Y. */
+static void cursor_to_list(ShopMenu *menu, s32 listY)
+{
+    menu->cursor->x = 36;
+    menu->cursor->y = menu->row * 11 + listY;
+}
+
+/* The entry is chosen, the cursor goes to the box for the amount */
+static void open_amount_box(ShopMenu *menu)
+{
+    menu->pick |= SHOP_CHOSEN;
+    menu->cursor->x = 164;
+    menu->cursor->y = 114;
+
+    menu->greeting = 0;
+    redraw_texts(menu);
+}
+
+/* What the bros wear cannot be sold */
+static void keep_worn(ShopMenu *menu, s32 slot)
+{
+    if (gParty->bros[PARTY_MARIO].gear[slot] == menu->entries[menu->pick])
+        menu->amountMax--;
+
+    if (gParty->bros[PARTY_LUIGI].gear[slot] == menu->entries[menu->pick])
+        menu->amountMax--;
+}
+
+/* The path of the hand from the row under the cursor to the bag. Its start is set by the caller. */
+static void hand_path_to_bag(ShopMenu *menu, s32 listY)
+{
+    menu->handPath[2][0] = 192;
+    menu->handPath[2][1] = 44;
+    menu->handPath[1][0] = 192;
+    menu->handPath[1][1] = menu->row * 11 + (listY - 4);
+}
+
+/* Shows the stats of the bro: SHOP_MAP_STATS, or SHOP_MAP_LIST_STATS below an open list */
+static void show_stats(ShopMenu *menu, s32 firstMap)
+{
+    REG_BUF_BG1CNT = BGCNT_SCREENBASE(menu->maps[firstMap + menu->statsBro] >> 11) | BGCNT_PRIORITY(2);
+}
+
+/* The cursor goes to the place on the right, up to the last one (the bros, then the bag) */
+static void bro_cursor_right(ShopMenu *menu, s32 last)
+{
+    if ((menu->broPick & SHOP_INDEX_MASK) != last)
+    {
+        menu->broPick++;
+        menu->cursor->x = (menu->broPick & SHOP_INDEX_MASK) * 62 + 24;
+    }
+}
+
+/* ==========================================================================
  * Steps of the shop, from the lists to closing
  * ========================================================================== */
 
@@ -596,8 +697,7 @@ void ShopMenu::run()
             {
                 handState = HAND_IDLE;
                 sprite_turn_on(cursor);
-                cursor->x = 36;
-                cursor->y = row * 11 + SHOP_LIST_Y;
+                cursor_to_list(this, SHOP_LIST_Y);
             }
         }
         else
@@ -647,8 +747,7 @@ void ShopMenu::run()
                 }
 
                 hand->endMode = ANIM_VANISH;
-                redraw = SHOP_TEXTS_DRAW;
-                redrawStep = 1;
+                redraw_texts(this);
                 handState = HAND_ARRIVES;
 
                 /* a new kind takes the first free slot of the bro's order; otherwise the count goes up */
@@ -694,15 +793,12 @@ void ShopMenu::run()
             {
                 broPick = 0;
                 pick &= ~SHOP_CHOSEN;
-                REG_BUF_BG1CNT =
-                    BGCNT_SCREENBASE(maps[SHOP_MAP_LIST_STATS + statsBro] >> 11) | BGCNT_PRIORITY(2);
+                show_stats(this, SHOP_MAP_LIST_STATS);
                 handState = HAND_IDLE;
 
                 sprite_turn_on(cursor);
-                cursor->x = 36;
-                cursor->y = row * 11 + GEAR_LIST_Y;
-                redraw = SHOP_TEXTS_DRAW;
-                redrawStep = 1;
+                cursor_to_list(this, GEAR_LIST_Y);
+                redraw_texts(this);
             }
         }
         else
@@ -861,22 +957,17 @@ u8 ShopMenu::sell_input()
 
             /* the amount goes back to one; the cursor is on its row */
             amount = 1;
-            cursor->x = 36;
-            cursor->y = row * 11 + SHOP_LIST_Y;
-            redraw = SHOP_TEXTS_DRAW;
-            redrawStep = 1;
+            cursor_to_list(this, SHOP_LIST_Y);
+            redraw_texts(this);
         }
 
         if (keySettings->pressed & B_BUTTON)
         {
-            /* B leaves the choice of the amount, or of what to do with the gear: back to the list. */
+            /* B leaves the choice of the amount: back to the list. */
             pick &= ~SHOP_CHOSEN;
             amount = 1;
-            cursor->x = 36;
-            cursor->y = row * 11 + SHOP_LIST_Y;
-
-            redraw = SHOP_TEXTS_DRAW;
-            redrawStep = 1;
+            cursor_to_list(this, SHOP_LIST_Y);
+            redraw_texts(this);
             play_sound(SE_MENU_BACK, -1);
             return 0;
         }
@@ -922,61 +1013,33 @@ u8 ShopMenu::sell_input()
         else if (itemCount <= pick && pick < itemCount + pantsCount && pantsCount != 0)
         {
             amountMax = gParty->pantsCount[entries[pick]];
-            if (gParty->bros[PARTY_MARIO].gear[WORN_PANTS] == entries[pick])
-                amountMax--;
-            if (gParty->bros[PARTY_LUIGI].gear[WORN_PANTS] == entries[pick])
-                amountMax--;
+            keep_worn(this, WORN_PANTS);
 
             price = prices[pick];
         }
         else if (itemCount + pantsCount <= pick && pick < count && badgeCount != 0)
         {
             amountMax = gParty->badgeCount[entries[pick]];
-            if (gParty->bros[PARTY_MARIO].gear[WORN_BADGE] == entries[pick])
-                amountMax--;
-            if (gParty->bros[PARTY_LUIGI].gear[WORN_BADGE] == entries[pick])
-                amountMax--;
+            keep_worn(this, WORN_BADGE);
 
             price = prices[pick];
         }
 
         /* the cursor goes to the amount box */
-        pick |= SHOP_CHOSEN;
-        cursor->x = 164;
-        cursor->y = 114;
-
-        greeting = 0;
-        redraw = SHOP_TEXTS_DRAW;
-        redrawStep = 1;
+        open_amount_box(this);
         play_sound(SE_MENU_CONFIRM, -1);
         return 0;
     }
 
     if (keySettings->fired & DPAD_UP)
     {
-        /* The cursor moves in the list, which wraps around; a list longer than the screen scrolls when the
-         * cursor is on its first or last row. */
-        if (pick == 0)
-            pick = count - 1;
-        else
-            pick--;
-
-        if (count <= SHOP_ROWS && pick == count - 1)
-            row = count - 1;
-        else if (row != 0)
-            row--;
+        pick_previous(this);
+        row_up(this);
     }
     else if (keySettings->fired & DPAD_DOWN)
     {
-        if (pick == count - 1)
-            pick = 0;
-        else
-            pick++;
-
-        if (count <= SHOP_ROWS && pick == 0)
-            row = 0;
-        else if (row != SHOP_ROWS - 1)
-            row++;
+        pick_next(this);
+        row_down(this);
     }
     else
     {
@@ -986,8 +1049,7 @@ u8 ShopMenu::sell_input()
     cursor->y = row * 11 + SHOP_LIST_Y;
     play_sound(SE_MENU_MOVE, -1);
     sell_rate_update();
-    redraw = SHOP_TEXTS_DRAW;
-    redrawStep = 1;
+    redraw_texts(this);
     return 0;
 }
 
@@ -1008,10 +1070,7 @@ u8 ShopMenu::buy_input()
             handState = HAND_FLIES;
             handPath[0][0] = 28;
             handPath[0][1] = row * 11 + (SHOP_LIST_Y - 4);
-            handPath[2][0] = 192;
-            handPath[2][1] = 44;
-            handPath[1][0] = 192;
-            handPath[1][1] = row * 11 + (SHOP_LIST_Y - 4);
+            hand_path_to_bag(this, SHOP_LIST_Y);
 
             /* The hand flies in a curve; it starts at the row of the entry. */
             spline->start(handPath, 3, 0xA00);
@@ -1023,14 +1082,11 @@ u8 ShopMenu::buy_input()
 
         if (keySettings->pressed & B_BUTTON)
         {
-            /* B leaves the choice of the amount, or of what to do with the gear: back to the list. */
+            /* B leaves the choice of the amount: back to the list. */
             pick &= ~SHOP_CHOSEN;
             amount = 1;
-            cursor->x = 36;
-            cursor->y = row * 11 + SHOP_LIST_Y;
-
-            redraw = SHOP_TEXTS_DRAW;
-            redrawStep = 1;
+            cursor_to_list(this, SHOP_LIST_Y);
+            redraw_texts(this);
             play_sound(SE_MENU_BACK, -1);
             return 0;
         }
@@ -1089,13 +1145,7 @@ u8 ShopMenu::buy_input()
 
             amountMax = most;
             this->price = price;
-            pick |= SHOP_CHOSEN;
-            cursor->x = 164;
-            cursor->y = 114;
-
-            greeting = 0;
-            redraw = SHOP_TEXTS_DRAW;
-            redrawStep = 1;
+            open_amount_box(this);
             play_sound(SE_MENU_CONFIRM, -1);
             return 0;
         }
@@ -1108,42 +1158,24 @@ u8 ShopMenu::buy_input()
 
     if (keySettings->fired & DPAD_UP)
     {
-        /* The cursor moves in the list, which wraps around; a list longer than the screen scrolls when the
-         * cursor is on its first or last row. */
-        if (pick == 0)
-            pick = count - 1;
-        else
-            pick--;
-
-        if (count <= SHOP_ROWS && pick == count - 1)
-            row = count - 1;
-        else if (row != 0)
-            row--;
+        pick_previous(this);
+        row_up(this);
 
         cursor->y = row * 11 + SHOP_LIST_Y;
         rate = get_price(0, gItemTable[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK].rateClass,
                          WEARERS_BOTH, 0);
-        redraw = SHOP_TEXTS_DRAW;
-        redrawStep = 1;
+        redraw_texts(this);
         play_sound(SE_MENU_MOVE, -1);
     }
     else if (keySettings->fired & DPAD_DOWN)
     {
-        if (pick == count - 1)
-            pick = 0;
-        else
-            pick++;
-
-        if (count <= SHOP_ROWS && pick == 0)
-            row = 0;
-        else if (row != SHOP_ROWS - 1)
-            row++;
+        pick_next(this);
+        row_down(this);
 
         cursor->y = row * 11 + SHOP_LIST_Y;
         rate = get_price(0, gItemTable[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK].rateClass,
                          WEARERS_BOTH, 0);
-        redraw = SHOP_TEXTS_DRAW;
-        redrawStep = 1;
+        redraw_texts(this);
         play_sound(SE_MENU_MOVE, -1);
     }
 
@@ -1236,10 +1268,7 @@ u8 ShopMenu::gear_input()
                 }
                 else
                 {
-                    handPath[2][0] = 192;
-                    handPath[2][1] = 44;
-                    handPath[1][0] = 192;
-                    handPath[1][1] = row * 11 + (GEAR_LIST_Y - 4);
+                    hand_path_to_bag(this, GEAR_LIST_Y);
                     play_sound(SE_MENU_BACK, -1);
                 }
 
@@ -1255,10 +1284,7 @@ u8 ShopMenu::gear_input()
                 handState = HAND_FLIES;
                 handPath[0][0] = 28;
                 handPath[0][1] = row * 11 + (GEAR_LIST_Y - 4);
-                handPath[2][0] = 192;
-                handPath[2][1] = 44;
-                handPath[1][0] = 192;
-                handPath[1][1] = row * 11 + (GEAR_LIST_Y - 4);
+                hand_path_to_bag(this, GEAR_LIST_Y);
 
                 /* The hand flies in a curve; it starts at the row of the entry. */
                 spline->start(handPath, 3, 0xA00);
@@ -1285,16 +1311,11 @@ u8 ShopMenu::gear_input()
                 {
                     if (!room->together && !room->switching)
                     {
-                        if ((broPick & SHOP_INDEX_MASK) != 1)
-                        {
-                            broPick++;
-                            cursor->x = (broPick & SHOP_INDEX_MASK) * 62 + 24;
-                        }
+                        bro_cursor_right(this, 1);
                     }
-                    else if ((broPick & SHOP_INDEX_MASK) != 2)
+                    else
                     {
-                        broPick++;
-                        cursor->x = (broPick & SHOP_INDEX_MASK) * 62 + 24;
+                        bro_cursor_right(this, 2);
                     }
                 }
                 else if (!room->together && !room->switching &&
@@ -1302,11 +1323,7 @@ u8 ShopMenu::gear_input()
                           room->leader) &
                              1)
                 {
-                    if ((broPick & SHOP_INDEX_MASK) != 1)
-                    {
-                        broPick++;
-                        cursor->x = (broPick & SHOP_INDEX_MASK) * 62 + 24;
-                    }
+                    bro_cursor_right(this, 1);
                 }
                 else if ((broPick & SHOP_INDEX_MASK) !=
                          (gPantsTable[entries[pick & SHOP_INDEX_MASK] & SHOP_ENTRY_ID_MASK].wearers + 1) >> 1)
@@ -1326,13 +1343,9 @@ u8 ShopMenu::gear_input()
             if (input->pressed & B_BUTTON)
             {
                 pick &= ~SHOP_CHOSEN;
-                REG_BUF_BG1CNT =
-                    BGCNT_SCREENBASE(maps[SHOP_MAP_LIST_STATS + statsBro] >> 11) | BGCNT_PRIORITY(2);
-                cursor->x = 36;
-                cursor->y = row * 11 + GEAR_LIST_Y;
-
-                redraw = SHOP_TEXTS_DRAW;
-                redrawStep = 1;
+                show_stats(this, SHOP_MAP_LIST_STATS);
+                cursor_to_list(this, GEAR_LIST_Y);
+                redraw_texts(this);
                 play_sound(SE_MENU_BACK, -1);
             }
             else if (input->pressed & A_BUTTON)
@@ -1340,13 +1353,9 @@ u8 ShopMenu::gear_input()
                 if (broPick != 0)
                 {
                     pick &= ~SHOP_CHOSEN;
-                    REG_BUF_BG1CNT =
-                        BGCNT_SCREENBASE(maps[SHOP_MAP_LIST_STATS + statsBro] >> 11) | BGCNT_PRIORITY(2);
-                    cursor->x = 36;
-                    cursor->y = row * 11 + GEAR_LIST_Y;
-
-                    redraw = SHOP_TEXTS_DRAW;
-                    redrawStep = 1;
+                    show_stats(this, SHOP_MAP_LIST_STATS);
+                    cursor_to_list(this, GEAR_LIST_Y);
+                    redraw_texts(this);
                     play_sound(SE_MENU_BACK, -1);
                 }
                 else
@@ -1361,10 +1370,7 @@ u8 ShopMenu::gear_input()
                         handState = HAND_FLIES;
                         handPath[0][0] = 28;
                         handPath[0][1] = row * 11 + (GEAR_LIST_Y - 4);
-                        handPath[2][0] = 192;
-                        handPath[2][1] = 44;
-                        handPath[1][0] = 192;
-                        handPath[1][1] = row * 11 + (GEAR_LIST_Y - 4);
+                        hand_path_to_bag(this, GEAR_LIST_Y);
 
                         /* The hand flies in a curve; it starts at the row of the entry. */
                         spline->start(handPath, 3, 0xA00);
@@ -1376,8 +1382,7 @@ u8 ShopMenu::gear_input()
                     {
                         broPick = SHOP_CHOSEN;
                         cursor->x = 24;
-                        redraw = SHOP_TEXTS_DRAW;
-                        redrawStep = 1;
+                        redraw_texts(this);
                     }
 
                     play_sound(SE_MENU_CONFIRM, -1);
@@ -1416,9 +1421,8 @@ u8 ShopMenu::gear_input()
                 cursor->y = gearList * 24 + 43;
 
                 REG_BUF_BG2CNT = BGCNT_SCREENBASE(maps[SHOP_MAP_GEAR] >> 11) | BGCNT_PRIORITY(2);
-                REG_BUF_BG1CNT = BGCNT_SCREENBASE(maps[SHOP_MAP_STATS + statsBro] >> 11) | BGCNT_PRIORITY(2);
-                redraw = SHOP_TEXTS_DRAW;
-                redrawStep = 1;
+                show_stats(this, SHOP_MAP_STATS);
+                redraw_texts(this);
                 greeting = 1;
                 play_sound(SE_MENU_BACK, -1);
             }
@@ -1435,10 +1439,8 @@ u8 ShopMenu::gear_input()
                     cursor->x = broPick * 62 + 24;
                     cursor->y = 126;
 
-                    REG_BUF_BG1CNT =
-                        BGCNT_SCREENBASE(maps[SHOP_MAP_STATS + statsBro] >> 11) | BGCNT_PRIORITY(2);
-                    redraw = SHOP_TEXTS_DRAW;
-                    redrawStep = 1;
+                    show_stats(this, SHOP_MAP_STATS);
+                    redraw_texts(this);
                     play_sound(SE_MENU_CONFIRM, -1);
                 }
                 else
@@ -1450,17 +1452,8 @@ u8 ShopMenu::gear_input()
             {
                 if (input->fired & DPAD_UP)
                 {
-                    /* The cursor moves in the list, which wraps around; a list longer than the screen scrolls
-                     * when the cursor is on its first or last row. */
-                    if (pick == 0)
-                        pick = count - 1;
-                    else
-                        pick--;
-
-                    if (count <= SHOP_ROWS && pick == count - 1)
-                        row = count - 1;
-                    else if (row != 0)
-                        row--;
+                    pick_previous(this);
+                    row_up(this);
 
                     cursor->y = row * 11 + GEAR_LIST_Y;
                     play_sound(SE_MENU_MOVE, -1);
@@ -1482,20 +1475,12 @@ u8 ShopMenu::gear_input()
 
                     /* the price of the entry under the cursor, with the discount */
                     rate = get_price(0, rateClass, this->wearers, 0);
-                    redraw = SHOP_TEXTS_DRAW;
-                    redrawStep = 1;
+                    redraw_texts(this);
                 }
                 else if (input->fired & DPAD_DOWN)
                 {
-                    if (pick == count - 1)
-                        pick = 0;
-                    else
-                        pick++;
-
-                    if (count <= SHOP_ROWS && pick == 0)
-                        row = 0;
-                    else if (row != SHOP_ROWS - 1)
-                        row++;
+                    pick_next(this);
+                    row_down(this);
 
                     cursor->y = row * 11 + GEAR_LIST_Y;
                     play_sound(SE_MENU_MOVE, -1);
@@ -1515,8 +1500,7 @@ u8 ShopMenu::gear_input()
                     }
 
                     rate = get_price(0, rateClass, this->wearers, 0);
-                    redraw = SHOP_TEXTS_DRAW;
-                    redrawStep = 1;
+                    redraw_texts(this);
                 }
             }
         }
@@ -1542,10 +1526,9 @@ u8 ShopMenu::gear_input()
             row = 0;
             gearList |= GEAR_LIST_OPEN;
 
-            cursor->x = 36;
-            cursor->y = row * 11 + GEAR_LIST_Y;
+            cursor_to_list(this, GEAR_LIST_Y);
             REG_BUF_BG2CNT = BGCNT_SCREENBASE(maps[SHOP_MAP_GEAR_LIST] >> 11) | BGCNT_PRIORITY(2);
-            REG_BUF_BG1CNT = BGCNT_SCREENBASE(maps[SHOP_MAP_LIST_STATS + statsBro] >> 11) | BGCNT_PRIORITY(2);
+            show_stats(this, SHOP_MAP_LIST_STATS);
 
             if ((gearList & GEAR_INDEX_MASK) != GEAR_PANTS)
             {
@@ -1560,8 +1543,7 @@ u8 ShopMenu::gear_input()
 
             rate = get_price(0, rateClass, this->wearers, 0);
             greeting = 0;
-            redraw = SHOP_TEXTS_DRAW;
-            redrawStep = 1;
+            redraw_texts(this);
             play_sound(SE_MENU_CONFIRM, -1);
         }
         else if (input->fired & DPAD_UP)
@@ -1570,8 +1552,7 @@ u8 ShopMenu::gear_input()
             {
                 gearList = GEAR_PANTS;
                 cursor->y = GEAR_PANTS * 24 + 43;
-                redraw = SHOP_TEXTS_DRAW;
-                redrawStep = 1;
+                redraw_texts(this);
             }
 
             play_sound(SE_MENU_MOVE, -1);
@@ -1582,8 +1563,7 @@ u8 ShopMenu::gear_input()
             {
                 gearList = GEAR_BADGES;
                 cursor->y = GEAR_BADGES * 24 + 43;
-                redraw = SHOP_TEXTS_DRAW;
-                redrawStep = 1;
+                redraw_texts(this);
             }
 
             play_sound(SE_MENU_MOVE, -1);
@@ -1596,8 +1576,7 @@ u8 ShopMenu::gear_input()
         statsBro ^= 1;
         REG_BUF_BG1CNT =
             BGCNT_SCREENBASE(maps[SHOP_MAP_STATS + statsBro - (gearList >> 7) * 2] >> 11) | BGCNT_PRIORITY(2);
-        redraw = SHOP_TEXTS_DRAW;
-        redrawStep = 1;
+        redraw_texts(this);
     }
 
     return 0;

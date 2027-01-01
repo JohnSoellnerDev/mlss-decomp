@@ -1,4 +1,5 @@
-/* The jumps on the shell of a Troopea for a bro with STATUS_LIGHT. */
+/* The jumps on the shell of a Troopea for a bro with STATUS_LIGHT: as high as in dodge_shell.cpp, with about
+ * half the gravity, after one frame of crouching. */
 
 #include "global.h"
 #include "battle/bros/dodge_moves.h"

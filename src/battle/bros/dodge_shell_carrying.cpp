@@ -1,4 +1,6 @@
-/* The jumps on the shell of a Troopea for a bro that carries the other one, who has no HP left. */
+/* The jumps on the shell of a Troopea for a bro that carries the other one, who has no HP left: 40 pixels
+ * high, not 28 as without him, after a random wait of 4 to 9 frames (Mario) or 5 to 15 (Luigi). The copies
+ * for a heavy and a light bro differ only in Mario's wait. */
 
 #include "global.h"
 #include "battle/bros/dodge_moves.h"

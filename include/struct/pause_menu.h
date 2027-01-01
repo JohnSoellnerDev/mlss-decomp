@@ -268,14 +268,6 @@ public:
     ~PauseMenu();
     virtual void run();
 
-    /* Input */
-    u8 input();
-    u8 overview_input();
-    u8 items_input();
-    u8 gear_input();
-    u32 status_input();
-    s32 map_input();
-
     /* Drawing the pages */
     u16 *overview_draw(u16 *oam);
     u16 *items_draw(u16 *oam);
@@ -317,6 +309,15 @@ public:
     u32 vram_addr_to_tile_num(u32 addr);
     void tilemap_fill_block(u16 *map, s32 x, s32 y, s32 w, s32 h, u16 start, u8 mode);
     u8 return_0();
+
+private:
+    /* Input: of the open page, and of each page */
+    u8 input();
+    u8 overview_input();
+    u8 items_input();
+    u8 gear_input();
+    u32 status_input();
+    s32 map_input();
 };
 
 /* BgLayer.state of the slider */

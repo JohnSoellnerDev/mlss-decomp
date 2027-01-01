@@ -2757,6 +2757,31 @@ void Room::restore_display()
     gScreenTimer->resume();
 }
 
+/* The palettes for a picture that opens: those that were changed come back, or else all of them */
+static void palettes_back(Room *room)
+{
+    if (room->dirtyMask != 0)
+    {
+        gSys.objPalDirty = room->dirtyMask >> 16;
+        gSys.bgPalDirty = room->dirtyMask;
+        gSys.palMask = room->dirtyMask;
+        room->restore_palettes();
+    }
+    else
+    {
+        gSys.objPalDirty = ALL_PALETTES;
+        gSys.bgPalDirty = ALL_PALETTES;
+        gSys.palMask = BG_AND_OBJ_PALETTES;
+    }
+}
+
+/* A wipe has color 9 of the last palette for itself. Room::update puts it back when the wipe is over. */
+static void save_color9(Room *room)
+{
+    room->savedColor9 = BG_PALETTE(15)[9];
+    room->restoresColor9 = 1;
+}
+
 /* Opens or closes the picture (enum RoomFade): with a fade of the palettes in the masks to or from `color`,
  * or with the rings. */
 void Room::start_fade(u32 mode, u32 frames, u16 color, u16 bgMask, u16 objMask)
@@ -2774,23 +2799,10 @@ void Room::start_fade(u32 mode, u32 frames, u16 color, u16 bgMask, u16 objMask)
         break;
 
     case FADE_RINGS_OPEN:
-        if (dirtyMask != 0)
-        {
-            gSys.objPalDirty = dirtyMask >> 16;
-            gSys.bgPalDirty = dirtyMask;
-            gSys.palMask = dirtyMask;
-            restore_palettes();
-        }
-        else
-        {
-            gSys.objPalDirty = ALL_PALETTES;
-            gSys.bgPalDirty = ALL_PALETTES;
-            gSys.palMask = BG_AND_OBJ_PALETTES;
-        }
+        palettes_back(this);
 
         restore_display();
-        savedColor9 = BG_PALETTE(15)[9];
-        restoresColor9 = 1;
+        save_color9(this);
 
         /* fall through */
 
@@ -2820,23 +2832,10 @@ void Room::start_circle_wipe(u32 mode, u32 duration, s16 x, s16 y)
     {
     case FADE_CIRCLE_OPEN:
         /* opening: the palettes that were changed come back, else all palettes do */
-        if (dirtyMask != 0)
-        {
-            gSys.objPalDirty = dirtyMask >> 16;
-            gSys.bgPalDirty = dirtyMask;
-            gSys.palMask = dirtyMask;
-            restore_palettes();
-        }
-        else
-        {
-            gSys.objPalDirty = ALL_PALETTES;
-            gSys.bgPalDirty = ALL_PALETTES;
-            gSys.palMask = BG_AND_OBJ_PALETTES;
-        }
+        palettes_back(this);
 
         restore_display();
-        savedColor9 = BG_PALETTE(15)[9];
-        restoresColor9 = 1;
+        save_color9(this);
 
         /* fall through */
 
@@ -2964,25 +2963,36 @@ void Room::tear_down()
  * The menu, save, map and shop screens
  * ========================================================================== */
 
+/* The music plays at half its volume behind the screen that opens, and the link to the Game Boy Player ends */
+static void lower_music(Room *room)
+{
+    gbplayer_link_close();
+    room->savedVolume = gSys.musicVol[0];
+    music_set_volume(0, (FULL_VOLUME + 1) / 2, 8);
+    room->restoresVolume = 1;
+}
+
+/* The room gives the screen to a menu. It starts at ROOM_LOAD_FADER when that has closed, and until then data is
+ * unpacked in the frame task, not at once. */
+static void hand_over_to_menu(Room *room)
+{
+    set_irq_callback(IRQ_SLOT_VBLANK, NULL);
+    room->state = ROOM_LOAD_FADER;
+    gRunningScreen = SCREEN_MENU;
+    if (gUnpackTask == NULL)
+        gUnpackTask = unpack_queue_run;
+}
+
 /* Opens the menu (Room.menuId) or one of its pages. */
 void Room::open_menu()
 {
     gScreenTimer->pause();
-    gbplayer_link_close();
-    savedVolume = gSys.musicVol[0];
-    music_set_volume(0, (FULL_VOLUME + 1) / 2, 8);
-    restoresVolume = 1;
+    lower_music(this);
 
     tear_down();
     map->clear_vram();
     map->pause();
-    set_irq_callback(IRQ_SLOT_VBLANK, NULL);
-    state = ROOM_LOAD_FADER;
-    gRunningScreen = SCREEN_MENU;
-
-    /* From now on data is unpacked in the frame task, not at once. */
-    if (gUnpackTask == NULL)
-        gUnpackTask = unpack_queue_run;
+    hand_over_to_menu(this);
 
     menu_open(menuId, 0);
 }
@@ -2991,21 +3001,12 @@ void Room::open_menu()
 void Room::open_save_menu()
 {
     gScreenTimer->pause();
-    gbplayer_link_close();
-    savedVolume = gSys.musicVol[0];
-    music_set_volume(0, (FULL_VOLUME + 1) / 2, 8);
-    restoresVolume = 1;
+    lower_music(this);
 
     tear_down();
     map->clear_vram();
     map->pause();
-    set_irq_callback(IRQ_SLOT_VBLANK, NULL);
-    state = ROOM_LOAD_FADER;
-    gRunningScreen = SCREEN_MENU;
-
-    /* From now on data is unpacked in the frame task, not at once. */
-    if (gUnpackTask == NULL)
-        gUnpackTask = unpack_queue_run;
+    hand_over_to_menu(this);
 
     menu_open(-1, 1);
 }
@@ -3013,10 +3014,7 @@ void Room::open_save_menu()
 /* Opens the map of the area. */
 void Room::open_map()
 {
-    gbplayer_link_close();
-    savedVolume = gSys.musicVol[0];
-    music_set_volume(0, (FULL_VOLUME + 1) / 2, 8);
-    restoresVolume = 1;
+    lower_music(this);
     tear_down();
 
     if (map != NULL)
@@ -3025,13 +3023,7 @@ void Room::open_map()
         map = NULL;
     }
 
-    set_irq_callback(IRQ_SLOT_VBLANK, NULL);
-    state = ROOM_LOAD_FADER;
-    gRunningScreen = SCREEN_MENU;
-
-    /* From now on data is unpacked in the frame task, not at once. */
-    if (gUnpackTask == NULL)
-        gUnpackTask = unpack_queue_run;
+    hand_over_to_menu(this);
 
     new (HEAP_IWRAM, "SIGN", false) AreaMapScreen(8, "SIGN", room);
 }
@@ -3039,10 +3031,7 @@ void Room::open_map()
 /* Opens the shop that Room::request_shop asked for. */
 void Room::open_shop()
 {
-    gbplayer_link_close();
-    savedVolume = gSys.musicVol[0];
-    music_set_volume(0, (FULL_VOLUME + 1) / 2, 8);
-    restoresVolume = 1;
+    lower_music(this);
     tear_down();
 
     if (map != NULL)
@@ -3051,13 +3040,7 @@ void Room::open_shop()
         map = NULL;
     }
 
-    set_irq_callback(IRQ_SLOT_VBLANK, NULL);
-    state = ROOM_LOAD_FADER;
-    gRunningScreen = SCREEN_MENU;
-
-    /* From now on data is unpacked in the frame task, not at once. */
-    if (gUnpackTask == NULL)
-        gUnpackTask = unpack_queue_run;
+    hand_over_to_menu(this);
 
     shop_open(shopBuying, shop);
 }

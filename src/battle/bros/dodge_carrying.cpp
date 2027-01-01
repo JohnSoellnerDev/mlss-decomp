@@ -1,5 +1,7 @@
-/* The dodges for a bro that carries the other one, who has no HP left: everything is slower and starts with a
- * random pause. */
+/* The dodges for a bro that carries the other one, who has no HP left. He staggers for a random time before
+ * each jump and each swing, and jumps 2 pixels less high; the gravity is the normal one. Mario's hammer takes
+ * 12 frames to go up and Luigi's 8, the other way round from the other copies. The numbers of all of them are
+ * in dodge.cpp. */
 
 #include "global.h"
 #include "battle/bros/dodge.h"
@@ -281,7 +283,7 @@ static void carry_hammer_mario_raise(Actor *self)
 
     if (self->timer != 12)
     {
-        /* button let go before the top: the hammer comes down, twice as fast */
+        /* button let go before the top: the hammer comes down, half as fast again as it went up */
         if ((gSys.keys[KEY_SLOT_GAME].held & self->work[WORK_SWING_BUTTON]) == 0)
         {
             self->timer *= 2;
@@ -515,7 +517,7 @@ static void carry_hammer_luigi_raise(Actor *self)
 
     if (self->timer != 8)
     {
-        /* button let go before the top: the hammer comes down, three times as fast */
+        /* button let go before the top: the hammer comes down, slower than it went up */
         if ((gSys.keys[KEY_SLOT_GAME].held & self->work[WORK_SWING_BUTTON]) == 0)
         {
             self->timer *= 3;

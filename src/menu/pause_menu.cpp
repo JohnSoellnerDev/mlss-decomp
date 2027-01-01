@@ -178,6 +178,49 @@ PauseMenu::~PauseMenu()
  * The pause menu: setup and its frames
  * ========================================================================== */
 
+/* The texts are drawn again in the next frames */
+static void redraw_texts(PauseMenu *menu)
+{
+    menu->redraw = PAUSE_REDRAW_TEXTS;
+    menu->redrawStep = 1;
+}
+
+/* The layers while a page slides in */
+static void show_page_layers(PauseMenu *menu)
+{
+    menu->dispcnt = DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON | DISPCNT_BG3_ON | (DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
+}
+
+/* The title of the row leaves the screen at the top, in 16 frames */
+static void title_slide_start(PauseMenu *menu)
+{
+    menu->slideMax = menu->title->y;
+    menu->slideStep = (menu->title->y + 16) / 16;
+    menu->slideMin = 240;
+}
+
+/* The picture behind the items */
+static void show_item_map(PauseMenu *menu)
+{
+    REG_BUF_BG2CNT = BGCNT_SCREENBASE(menu->vramEnd / BG_MAP_SIZE) | BGCNT_PRIORITY(2);
+}
+
+/* The one for an item that raises a stat */
+static void show_stat_map(PauseMenu *menu)
+{
+    REG_BUF_BG2CNT =
+        BGCNT_SCREENBASE(((menu->vramEnd + BG_MAP_SIZE) / BG_MAP_SIZE) & 0x1F) | BGCNT_PRIORITY(2);
+}
+
+/* An empty list has no cursor */
+static void show_item_cursor(PauseMenu *menu)
+{
+    if (menu->itemCount[menu->itemList] == 0)
+        sprite_turn_off(menu->cursor);
+    else
+        sprite_turn_on(menu->cursor);
+}
+
 /* One frame of the pause menu: loads its lists, graphics and maps in several steps, then runs the page that
  * is open. */
 void PauseMenu::run()
@@ -863,8 +906,7 @@ u8 PauseMenu::input()
                 u32 row = gearList & GEAR_INDEX_MASK;
                 gear_equip(row, rows[row][gearCursor], gearBro, 0);
                 gearSwap = 2;
-                redraw = PAUSE_REDRAW_TEXTS;
-                redrawStep = 1;
+                redraw_texts(this);
                 play_sound(SE_ITEM_USED, -1);
             }
         }
@@ -949,8 +991,7 @@ u8 PauseMenu::overview_input()
             MEM_COPY(pageMaps[2], BG_VRAM + 2 * BG_MAP_SIZE + vramEnd, BG_MAP_SIZE);
 
             /* the overview slides away and the items page slides in */
-            dispcnt =
-                DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON | DISPCNT_BG3_ON | (DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
+            show_page_layers(this);
             REG_BUF_WININ = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ;
             transActive = 1;
 
@@ -979,9 +1020,7 @@ u8 PauseMenu::overview_input()
             title->hold = 1;
 
             play_sound(SE_MENU_CONFIRM, -1);
-            slideMax = title->y;
-            slideStep = (title->y + 16) / 16;
-            slideMin = 240;
+            title_slide_start(this);
         }
         else if (row == 1)
         {
@@ -999,8 +1038,7 @@ u8 PauseMenu::overview_input()
             bgBase[4] = vramEnd + BG_MAP_SIZE;
             bgBase[5] = vramEnd + 2 * BG_MAP_SIZE;
             bgBase[6] = vramEnd + 3 * BG_MAP_SIZE;
-            dispcnt =
-                DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON | DISPCNT_BG3_ON | (DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
+            show_page_layers(this);
             REG_BUF_WININ = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ;
             transActive = 1;
 
@@ -1028,9 +1066,7 @@ u8 PauseMenu::overview_input()
             title->hold = 1;
 
             play_sound(SE_MENU_CONFIRM, -1);
-            slideMax = title->y;
-            slideStep = (title->y + 16) / 16;
-            slideMin = 240;
+            title_slide_start(this);
         }
         else if (row == 2)
         {
@@ -1048,8 +1084,7 @@ u8 PauseMenu::overview_input()
             bgBase[4] = vramEnd + BG_MAP_SIZE;
             bgBase[5] = vramEnd + 2 * BG_MAP_SIZE;
             bgBase[6] = vramEnd + 3 * BG_MAP_SIZE;
-            dispcnt =
-                DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON | DISPCNT_BG3_ON | (DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
+            show_page_layers(this);
             REG_BUF_WININ = WIN_BG0 | WIN_BG3 | WIN_OBJ;
             transActive = 1;
 
@@ -1077,9 +1112,7 @@ u8 PauseMenu::overview_input()
             title->hold = 1;
 
             play_sound(SE_MENU_CONFIRM, -1);
-            slideMax = title->y;
-            slideStep = (title->y + 16) / 16;
-            slideMin = 240;
+            title_slide_start(this);
         }
         else if (row == rowCount - 1 && test_flag(gGameVars->roomFlags, NULL, FLAG_MAP))
         {
@@ -1104,8 +1137,7 @@ u8 PauseMenu::overview_input()
                              (void *)(VRAM_END - labelWidth[0] * 8 - labelWidth[1] * 8), labelWidth[1] * 2);
             }
 
-            dispcnt =
-                DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON | DISPCNT_BG3_ON | (DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
+            show_page_layers(this);
             transActive = 1;
 
             layers->state = SLIDE_TO_PAGE;
@@ -1145,9 +1177,7 @@ u8 PauseMenu::overview_input()
             title->hold = 1;
 
             play_sound(SE_MENU_CONFIRM, -1);
-            slideMax = title->y;
-            slideStep = (title->y + 16) / 16;
-            slideMin = 240;
+            title_slide_start(this);
         }
         else
         {
@@ -1247,8 +1277,7 @@ u8 PauseMenu::items_input()
             cursor->y = itemRow[itemList] * 11 + 12;
 
             play_sound(SE_ITEM_USED, -1);
-            redraw = PAUSE_REDRAW_TEXTS;
-            redrawStep = 1;
+            redraw_texts(this);
             reelMode = STAT_REEL_STOPPED;
             reelTimer = 0;
         }
@@ -1416,8 +1445,7 @@ u8 PauseMenu::items_input()
                         cursor->y = itemRow[itemList] * 11 + 12;
 
                         play_sound(SE_ITEM_USED, -1);
-                        redraw = PAUSE_REDRAW_TEXTS;
-                        redrawStep = 1;
+                        redraw_texts(this);
                     }
                 }
             }
@@ -1431,8 +1459,7 @@ u8 PauseMenu::items_input()
                 cursor->x = 78;
                 cursor->y = itemRow[itemList] * 11 + 12;
 
-                redraw = PAUSE_REDRAW_TEXTS;
-                redrawStep = 1;
+                redraw_texts(this);
             }
         }
     }
@@ -1474,12 +1501,11 @@ u8 PauseMenu::items_input()
                 if (gItemTable[items[itemPick[itemList] & ITEM_INDEX_MASK]].kind >= ITEM_KIND_RAISE_MAX_HP &&
                     gItemTable[items[itemPick[itemList] & ITEM_INDEX_MASK]].kind <= ITEM_KIND_RAISE_DEF)
                 {
-                    REG_BUF_BG2CNT =
-                        BGCNT_SCREENBASE(((vramEnd + BG_MAP_SIZE) / BG_MAP_SIZE) & 0x1F) | BGCNT_PRIORITY(2);
+                    show_stat_map(this);
                 }
                 else
                 {
-                    REG_BUF_BG2CNT = BGCNT_SCREENBASE(vramEnd / BG_MAP_SIZE) | BGCNT_PRIORITY(2);
+                    show_item_map(this);
                 }
             }
             else if (itemList == BAG_KEY_ITEMS)
@@ -1496,8 +1522,7 @@ u8 PauseMenu::items_input()
                 }
             }
 
-            redraw = PAUSE_REDRAW_TEXTS;
-            redrawStep = 1;
+            redraw_texts(this);
             reelMode = STAT_REEL_ROLLS;
         }
         else
@@ -1535,12 +1560,11 @@ u8 PauseMenu::items_input()
                             ITEM_KIND_RAISE_MAX_HP &&
                         gItemTable[items[itemPick[itemList] & ITEM_INDEX_MASK]].kind <= ITEM_KIND_RAISE_DEF)
                     {
-                        REG_BUF_BG2CNT = BGCNT_SCREENBASE(((vramEnd + BG_MAP_SIZE) / BG_MAP_SIZE) & 0x1F) |
-                                         BGCNT_PRIORITY(2);
+                        show_stat_map(this);
                     }
                     else
                     {
-                        REG_BUF_BG2CNT = BGCNT_SCREENBASE(vramEnd / BG_MAP_SIZE) | BGCNT_PRIORITY(2);
+                        show_item_map(this);
                     }
                 }
                 else if (itemList == BAG_KEY_ITEMS)
@@ -1556,8 +1580,7 @@ u8 PauseMenu::items_input()
                     }
                 }
 
-                redraw = PAUSE_REDRAW_TEXTS;
-                redrawStep = 1;
+                redraw_texts(this);
                 reelMode = STAT_REEL_ROLLS;
             }
             else
@@ -1604,15 +1627,13 @@ u8 PauseMenu::items_input()
                         /* the item is chosen: the choice of the bro comes next */
                         itemPick[itemList] |= ITEM_CHOSEN;
                         play_sound(SE_MENU_CONFIRM, -1);
-                        redraw = PAUSE_REDRAW_TEXTS;
-                        redrawStep = 1;
+                        redraw_texts(this);
                     }
                     else
                     {
                         itemPick[itemList] |= ITEM_CHOSEN;
                         play_sound(SE_MENU_CONFIRM, -1);
-                        redraw = PAUSE_REDRAW_TEXTS;
-                        redrawStep = 1;
+                        redraw_texts(this);
 
                         /* an item that raises a stat: the reel starts to roll */
                         reelMode = STAT_REEL_ROLLS;
@@ -1673,10 +1694,7 @@ u8 PauseMenu::items_input()
                             itemList--;
 
                         /* Another list is shown. */
-                        if (itemCount[itemList] == 0)
-                            sprite_turn_off(cursor);
-                        else
-                            sprite_turn_on(cursor);
+                        show_item_cursor(this);
 
                         /* the key items list shows the picture of its item */
                         if (itemList == BAG_KEY_ITEMS)
@@ -1689,21 +1707,18 @@ u8 PauseMenu::items_input()
                                  gItemTable[items[itemPick[itemList] & ITEM_INDEX_MASK]].kind <=
                                      ITEM_KIND_RAISE_DEF)
                         {
-                            REG_BUF_BG2CNT =
-                                BGCNT_SCREENBASE(((vramEnd + BG_MAP_SIZE) / BG_MAP_SIZE) & 0x1F) |
-                                BGCNT_PRIORITY(2);
+                            show_stat_map(this);
                         }
                         else
                         {
-                            REG_BUF_BG2CNT = BGCNT_SCREENBASE(vramEnd / BG_MAP_SIZE) | BGCNT_PRIORITY(2);
+                            show_item_map(this);
                         }
 
                         play_sound(SE_MENU_MOVE, -1);
                         cursor->x = 78;
                         cursor->y = itemRow[itemList] * 11 + 12;
 
-                        redraw = PAUSE_REDRAW_TEXTS;
-                        redrawStep = 1;
+                        redraw_texts(this);
                         reelMode = STAT_REEL_ROLLS;
                     }
                     else if (keys->pressed & R_BUTTON)
@@ -1717,10 +1732,7 @@ u8 PauseMenu::items_input()
                             itemList++;
 
                         /* Another list is shown. */
-                        if (itemCount[itemList] == 0)
-                            sprite_turn_off(cursor);
-                        else
-                            sprite_turn_on(cursor);
+                        show_item_cursor(this);
 
                         if (itemList == BAG_KEY_ITEMS)
                         {
@@ -1732,21 +1744,18 @@ u8 PauseMenu::items_input()
                                  gItemTable[items[itemPick[itemList] & ITEM_INDEX_MASK]].kind <=
                                      ITEM_KIND_RAISE_DEF)
                         {
-                            REG_BUF_BG2CNT =
-                                BGCNT_SCREENBASE(((vramEnd + BG_MAP_SIZE) / BG_MAP_SIZE) & 0x1F) |
-                                BGCNT_PRIORITY(2);
+                            show_stat_map(this);
                         }
                         else
                         {
-                            REG_BUF_BG2CNT = BGCNT_SCREENBASE(vramEnd / BG_MAP_SIZE) | BGCNT_PRIORITY(2);
+                            show_item_map(this);
                         }
 
                         play_sound(SE_MENU_MOVE, -1);
                         cursor->x = 78;
                         cursor->y = itemRow[itemList] * 11 + 12;
 
-                        redraw = PAUSE_REDRAW_TEXTS;
-                        redrawStep = 1;
+                        redraw_texts(this);
                         reelMode = STAT_REEL_ROLLS;
                     }
                 }
@@ -1821,8 +1830,7 @@ u8 PauseMenu::gear_input()
                 sprite_set_anim(bro, gearBro + 1, -1, NULL, 0);
                 sprite_turn_on(bro);
                 REG_BUF_BG2CNT = BGCNT_SCREENBASE(bgBase[gearBro + 3] >> 11) | BGCNT_PRIORITY(2);
-                redraw = PAUSE_REDRAW_TEXTS;
-                redrawStep = 1;
+                redraw_texts(this);
             }
         }
     }
@@ -1881,8 +1889,7 @@ u8 PauseMenu::gear_input()
                     (test_flag(gGameVars->roomFlags, NULL, FLAG_ACCESSORIES) << 3) +
                     gearList * (0x20 - (test_flag(gGameVars->roomFlags, NULL, FLAG_ACCESSORIES) << 3));
 
-                redraw = PAUSE_REDRAW_TEXTS;
-                redrawStep = 1;
+                redraw_texts(this);
                 play_sound(SE_MENU_BACK, -1);
             }
             else if (keys->fired & DPAD_UP)
@@ -1904,8 +1911,7 @@ u8 PauseMenu::gear_input()
 
                 play_sound(SE_MENU_MOVE, -1);
                 cursor->y = gearRow * 11 + 28;
-                redraw = PAUSE_REDRAW_TEXTS;
-                redrawStep = 1;
+                redraw_texts(this);
             }
             else if (keys->fired & DPAD_DOWN)
             {
@@ -1926,8 +1932,7 @@ u8 PauseMenu::gear_input()
 
                 play_sound(SE_MENU_MOVE, -1);
                 cursor->y = gearRow * 11 + 28;
-                redraw = PAUSE_REDRAW_TEXTS;
-                redrawStep = 1;
+                redraw_texts(this);
             }
         }
         else if (keys->pressed & A_BUTTON)
@@ -1939,8 +1944,7 @@ u8 PauseMenu::gear_input()
             cursor->y = gearRow * 11 + 28;
 
             REG_BUF_BG1CNT = BGCNT_SCREENBASE(bgBase[5] >> 11) | BGCNT_PRIORITY(2);
-            redraw = PAUSE_REDRAW_TEXTS;
-            redrawStep = 1;
+            redraw_texts(this);
             play_sound(SE_MENU_MOVE, -1);
         }
         else if (keys->pressed & B_BUTTON)
@@ -1970,8 +1974,7 @@ u8 PauseMenu::gear_input()
                 if (before != gearList)
                 {
                     play_sound(SE_MENU_MOVE, -1);
-                    redraw = PAUSE_REDRAW_TEXTS;
-                    redrawStep = 1;
+                    redraw_texts(this);
 
                     cursor->y =
                         44 - (test_flag(gGameVars->roomFlags, NULL, FLAG_BADGES) << 4) -
@@ -1990,29 +1993,25 @@ u8 PauseMenu::gear_input()
                         gearList == GEAR_ACCESSORIES)
                     {
                         gearList = GEAR_PANTS;
-                        redraw = PAUSE_REDRAW_TEXTS;
-                        redrawStep = 1;
+                        redraw_texts(this);
                     }
                     else if (!test_flag(gGameVars->roomFlags, NULL, FLAG_ACCESSORIES) &&
                              gearList == GEAR_BADGES)
                     {
                         gearList = GEAR_PANTS;
-                        redraw = PAUSE_REDRAW_TEXTS;
-                        redrawStep = 1;
+                        redraw_texts(this);
                     }
                     else
                     {
                         gearList++;
-                        redraw = PAUSE_REDRAW_TEXTS;
-                        redrawStep = 1;
+                        redraw_texts(this);
                     }
                 }
 
                 if (before != gearList)
                 {
                     play_sound(SE_MENU_MOVE, -1);
-                    redraw = PAUSE_REDRAW_TEXTS;
-                    redrawStep = 1;
+                    redraw_texts(this);
 
                     cursor->y =
                         44 - (test_flag(gGameVars->roomFlags, NULL, FLAG_BADGES) << 4) -
@@ -3769,8 +3768,7 @@ void PauseMenu::texts_redraw()
         }
 
         /* the texts are drawn again in the next frame */
-        redraw = PAUSE_REDRAW_TEXTS;
-        redrawStep = 1;
+        redraw_texts(this);
         break;
 
     case PAUSE_PAGE_ITEMS:
@@ -3970,8 +3968,7 @@ void PauseMenu::texts_redraw()
         }
 
         /* the texts are drawn in the next frames */
-        redraw = PAUSE_REDRAW_TEXTS;
-        redrawStep = 1;
+        redraw_texts(this);
         break;
     }
 

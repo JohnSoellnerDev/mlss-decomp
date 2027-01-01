@@ -1,4 +1,6 @@
-/* The jumps of the dodges as they are while the shell of a Troopea bounces between the bros and the enemies. */
+/* The jumps of the dodges as they are while the shell of a Troopea bounces between the bros and the enemies:
+ * 28 pixels high instead of 40, with the normal gravity and no wait. The numbers of all the copies are in
+ * dodge.cpp. */
 
 #include "global.h"
 #include "battle/bros/dodge_moves.h"

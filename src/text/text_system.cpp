@@ -441,6 +441,24 @@ u32 TextLayer::box_text_size(void *text, u32 mode)
  * One frame of the text layer
  * ========================================================================== */
 
+/* The choice before this one; the first is followed by the last */
+static void previous_choice(TextCursor *cursor)
+{
+    if (cursor->choice != 0)
+        cursor->choice--;
+    else
+        cursor->choice = cursor->count - 1;
+}
+
+/* The choice after this one; the last is followed by the first */
+static void next_choice(TextCursor *cursor)
+{
+    if (cursor->choice < cursor->count - 1)
+        cursor->choice++;
+    else
+        cursor->choice = 0;
+}
+
 /* One frame of the text layer: the cursor and the keys, then the boxes, each of which prints a letter every
  * other frame, or the rest of its page at once. Returns the boxes that are still there, bit i for box i. */
 u16 TextLayer::update()
@@ -483,10 +501,7 @@ u16 TextLayer::update()
                 if (gSys.keys[KEY_SLOT_PAD].fired & DPAD_UP)
                 {
                     /* The cursor goes to the choice before or after; from one end of the list to the other */
-                    if (cursor->choice != 0)
-                        cursor->choice--;
-                    else
-                        cursor->choice = cursor->count - 1;
+                    previous_choice(cursor);
 
                     play_sound(SE_CHOICE_MOVE, -1);
                 }
@@ -495,10 +510,7 @@ u16 TextLayer::update()
             {
                 if (gSys.keys[KEY_SLOT_PAD].fired & DPAD_LEFT)
                 {
-                    if (cursor->choice != 0)
-                        cursor->choice--;
-                    else
-                        cursor->choice = cursor->count - 1;
+                    previous_choice(cursor);
 
                     play_sound(SE_CHOICE_MOVE, -1);
                 }
@@ -507,10 +519,7 @@ u16 TextLayer::update()
             {
                 if (gSys.keys[KEY_SLOT_PAD].fired & DPAD_DOWN)
                 {
-                    if (cursor->choice < cursor->count - 1)
-                        cursor->choice++;
-                    else
-                        cursor->choice = 0;
+                    next_choice(cursor);
 
                     play_sound(SE_CHOICE_MOVE, -1);
                 }
@@ -519,10 +528,7 @@ u16 TextLayer::update()
             {
                 if (gSys.keys[KEY_SLOT_PAD].fired & DPAD_RIGHT)
                 {
-                    if (cursor->choice < cursor->count - 1)
-                        cursor->choice++;
-                    else
-                        cursor->choice = 0;
+                    next_choice(cursor);
 
                     play_sound(SE_CHOICE_MOVE, -1);
                 }

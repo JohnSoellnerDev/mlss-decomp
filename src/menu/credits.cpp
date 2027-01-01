@@ -374,6 +374,39 @@ Credits::Credits(u8 prio, const char *tag) : Task(prio, tag)
  * The credits: one frame of the script
  * ========================================================================== */
 
+/* The blend works on all layers and sprites at once: a fade to black or white */
+static void blend_everything()
+{
+    gBgRequestPtr->aBg0 = 1;
+    gBgRequestPtr->aBg1 = 1;
+    gBgRequestPtr->aBg2 = 1;
+    gBgRequestPtr->aBg3 = 1;
+    gBgRequestPtr->aObj = 1;
+    gBgRequestPtr->aBd = 1;
+}
+
+/* No layer is the upper one of the blend: only sprites with OBJ_MODE_BLEND are */
+static void blend_sprites_only()
+{
+    gBgRequestPtr->aBg0 = 0;
+    gBgRequestPtr->aBg1 = 0;
+    gBgRequestPtr->aBg2 = 0;
+    gBgRequestPtr->aBg3 = 0;
+    gBgRequestPtr->aObj = 0;
+    gBgRequestPtr->aBd = 0;
+}
+
+/* Window 0 shows nothing but the sprites (1: what can be seen in it) */
+static void window0_shows_sprites()
+{
+    gBgRequestPtr->in0Bg0 = 0;
+    gBgRequestPtr->in0Bg1 = 0;
+    gBgRequestPtr->in0Bg2 = 0;
+    gBgRequestPtr->in0Bg3 = 0;
+    gBgRequestPtr->in0Obj = 1;
+    gBgRequestPtr->in0Eff = 0;
+}
+
 /* Frame step of the credits: the blend, the two palette fades, the script, the names, the scrolling and
  * the movement of every sprite. */
 void Credits::run()
@@ -522,13 +555,7 @@ void Credits::run()
             gBgRequestPtr->win0Bottom = 80;
             gBgRequestPtr->win0Top = 0;
 
-            /* What can be seen in the windows and outside of them, 1 or 0 each */
-            gBgRequestPtr->in0Bg0 = 0;
-            gBgRequestPtr->in0Bg1 = 0;
-            gBgRequestPtr->in0Bg2 = 0;
-            gBgRequestPtr->in0Bg3 = 0;
-            gBgRequestPtr->in0Obj = 1;
-            gBgRequestPtr->in0Eff = 0;
+            window0_shows_sprites();
 
             gBgRequestPtr->win1On = 1;
             gBgRequestPtr->win1Right = SCREEN_WIDTH;
@@ -622,12 +649,7 @@ void Credits::run()
 
                     /* The End: the layers change, and the text fades in */
                     case CREDITS_THE_END:
-                        gBgRequestPtr->aBg0 = 0;
-                        gBgRequestPtr->aBg1 = 0;
-                        gBgRequestPtr->aBg2 = 0;
-                        gBgRequestPtr->aBg3 = 0;
-                        gBgRequestPtr->aObj = 0;
-                        gBgRequestPtr->aBd = 0;
+                        blend_sprites_only();
                         gBgRequestPtr->effect = BLEND_ALPHA;
 
                         gBgRequestPtr->bBg0 = 1;
@@ -689,12 +711,7 @@ void Credits::run()
                     blend = CREDITS_BLEND_FADE_OUT;
                     blendLeft = blendFrames = cue[CUE_A];
 
-                    gBgRequestPtr->aBg0 = 1;
-                    gBgRequestPtr->aBg1 = 1;
-                    gBgRequestPtr->aBg2 = 1;
-                    gBgRequestPtr->aBg3 = 1;
-                    gBgRequestPtr->aObj = 1;
-                    gBgRequestPtr->aBd = 1;
+                    blend_everything();
                     gBgRequestPtr->effect = BLEND_DARKEN;
                     gBgRequestPtr->evy = 0;
                     break;
@@ -831,13 +848,7 @@ void Credits::run()
                         gBgRequestPtr->win0Bottom = SCREEN_HEIGHT;
                         gBgRequestPtr->win0Top = 104;
 
-                        /* What can be seen in the windows and outside of them, 1 or 0 each */
-                        gBgRequestPtr->in0Bg0 = 0;
-                        gBgRequestPtr->in0Bg1 = 0;
-                        gBgRequestPtr->in0Bg2 = 0;
-                        gBgRequestPtr->in0Bg3 = 0;
-                        gBgRequestPtr->in0Obj = 1;
-                        gBgRequestPtr->in0Eff = 0;
+                        window0_shows_sprites();
 
                         gBgRequestPtr->outBg0 = 1;
                         gBgRequestPtr->outBg1 = 1;
@@ -1003,12 +1014,7 @@ void Credits::run()
             blend = CREDITS_BLEND_END;
             blendLeft = blendFrames = 120;
 
-            gBgRequestPtr->aBg0 = 1;
-            gBgRequestPtr->aBg1 = 1;
-            gBgRequestPtr->aBg2 = 1;
-            gBgRequestPtr->aBg3 = 1;
-            gBgRequestPtr->aObj = 1;
-            gBgRequestPtr->aBd = 1;
+            blend_everything();
             gBgRequestPtr->effect = BLEND_LIGHTEN;
             gBgRequestPtr->evy = 0;
 
@@ -1480,12 +1486,7 @@ void Credits::run()
                     sprite_set_anim(sprites[i], 4, 0, NULL, 0);
                     sprites[i]->objMode = OBJ_MODE_BLEND;
 
-                    gBgRequestPtr->aBg0 = 0;
-                    gBgRequestPtr->aBg1 = 0;
-                    gBgRequestPtr->aBg2 = 0;
-                    gBgRequestPtr->aBg3 = 0;
-                    gBgRequestPtr->aObj = 0;
-                    gBgRequestPtr->aBd = 0;
+                    blend_sprites_only();
                     gBgRequestPtr->effect = BLEND_ALPHA;
 
                     gBgRequestPtr->bBg0 = 1;

@@ -366,7 +366,7 @@ static void thunder_bros_missed_hit(Actor *self)
     {
         play_sound(SE_HIT, -1);
         luigi->statusArg = 0;
-        luigi->statusExtra = 0x100;
+        luigi->statusExtra = Q8(1.0);
 
         /* the thunder hit goes into the target */
         bro_attack_hit(luigi, target, 0, 0,
@@ -759,7 +759,7 @@ static void thunder_bros_weak_hit(Actor *self)
         actor_release(luigi->child);
         play_sound(SE_BUMP, -1);
         luigi->statusArg = 0;
-        luigi->statusExtra = 0x100;
+        luigi->statusExtra = Q8(1.0);
         bro_attack_hit(luigi, target, 0, 0,
                        HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(THUNDER_HIT_WEAK) | HIT_THUNDER |
                            HIT_PIERCES | HIT_REACHES | HIT_LOWERS_DEF | HIT_POPUP_ON_BODY);
@@ -1026,7 +1026,7 @@ static void thunder_bros_fizzled_hit(Actor *self)
             if (targetBody->side == SIDE_ENEMY && !targetBody->part->untargetable)
             {
                 luigi->statusArg = 30;
-                luigi->statusExtra = 0xCC;
+                luigi->statusExtra = Q8(0.8);
                 bro_attack_hit(luigi, targetBody, 0, 0,
                                HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(THUNDER_HIT_FIZZLED) |
                                    HIT_THUNDER | HIT_PIERCES | HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
@@ -1117,7 +1117,7 @@ static void thunder_bros_strike_all(Actor *self)
             if (target->side == SIDE_ENEMY && !target->part->untargetable)
             {
                 luigi->statusArg = 85;
-                luigi->statusExtra = 0xC0;
+                luigi->statusExtra = Q8(0.75);
                 bro_attack_hit(luigi, target, 0, 0,
                                HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(THUNDER_HIT_STRIKE_ALL) |
                                    HIT_THUNDER | HIT_PIERCES | HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
@@ -1372,7 +1372,7 @@ static void thunder_adv_weak_hit(Actor *self)
         play_sound(SE_BUMP, -1);
         actor_release(luigi->child);
         luigi->statusArg = 0;
-        luigi->statusExtra = 0xE6;
+        luigi->statusExtra = Q8(0.9);
         bro_attack_hit(luigi, target, 0, 0,
                        HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(THUNDER_HIT_ADV_WEAK) |
                            HIT_THUNDER | HIT_PIERCES | HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
@@ -1711,7 +1711,7 @@ static void thunder_adv_enemy_tossed(Actor *self)
 
     /* the hit that tosses the enemy */
     luigi->statusArg = 70;
-    luigi->statusExtra = 0xCC;
+    luigi->statusExtra = Q8(0.8);
     bro_attack_hit(luigi, self, 0, 0,
                    HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(THUNDER_HIT_ADV_TOSS) | HIT_THUNDER |
                        HIT_PIERCES | HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
@@ -1860,7 +1860,7 @@ static void thunder_adv_enemy_blasted(Actor *self)
     if (self->part->tmpl->reaction & AVOIDS_HAMMER)
     {
         luigi->statusArg = 72;
-        luigi->statusExtra = 0xF3;
+        luigi->statusExtra = Q8(0.95);
         bro_attack_hit(luigi, self, 0, 0,
                        HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(THUNDER_HIT_ADV_BLAST) |
                            HIT_THUNDER | HIT_PIERCES | HIT_REACHES | HIT_LOWERS_POW | HIT_POPUP_ON_GROUND);
@@ -1878,7 +1878,7 @@ static void thunder_adv_enemy_blasted(Actor *self)
     /* the enemy stays up while it is hit */
     self->part->staysUp = 1;
     luigi->statusArg = 72;
-    luigi->statusExtra = 0xF3;
+    luigi->statusExtra = Q8(0.95);
     bro_attack_hit(luigi, self, 0, 0,
                    HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_GRADE(THUNDER_HIT_ADV_BLAST) | HIT_THUNDER |
                        HIT_PIERCES | HIT_REACHES | HIT_LOWERS_POW | HIT_POPUP_ON_GROUND);
