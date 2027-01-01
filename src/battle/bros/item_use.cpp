@@ -952,9 +952,7 @@ static void item_drink_arrive(struct Actor *self)
     struct Actor *target = self->target;
 
     path_step(self);
-    s32 whole = self->dhStep;
-    s32 rise = self->ground;
-    if (self->step_reached_at(DIV(rise << 14, whole)) &&
+    if (self->step_reached_at(parabola_top(self->dhStep, self->ground)) &&
         (self->side == SIDE_HERO || self->side == SIDE_ENEMY))
     {
         sprite_set_action(self, ITEM_PICTURE_DROP_FALLS, SAME_SPRITE, 0);

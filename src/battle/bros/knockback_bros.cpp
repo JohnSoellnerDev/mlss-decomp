@@ -494,9 +494,7 @@ static void knockback_bros_missed_fall(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     path_step(mario);
-    s32 whole = mario->dhStep;
-    s32 rise = mario->ground;
-    if (mario->step_reached_at(DIV(rise << 14, whole)) &&
+    if (mario->step_reached_at(parabola_top(mario->dhStep, mario->ground)) &&
         (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY))
     {
         if (mario->part->id == PART_ID_MARIO)

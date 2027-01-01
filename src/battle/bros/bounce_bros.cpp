@@ -270,9 +270,7 @@ static void bounce_bros_over_mario(struct Actor *self)
     target = self->target;
 
     path_step(luigi);
-    s32 whole = luigi->dhStep;
-    s32 rise = luigi->ground;
-    if (luigi->step_reached_at(DIV(rise << 14, whole)))
+    if (luigi->step_reached_at(parabola_top(luigi->dhStep, luigi->ground)))
     {
         play_sound(SE_WIND_UP, -1);
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
@@ -642,9 +640,7 @@ static void bounce_bros_low_fly(struct Actor *self)
             mario->sprite->scaleY = 0x100;
     }
 
-    s32 whole = luigi->dhStep;
-    s32 rise = luigi->ground;
-    if (luigi->step_reached_at(DIV(rise << 14, whole)) &&
+    if (luigi->step_reached_at(parabola_top(luigi->dhStep, luigi->ground)) &&
         (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY))
     {
         if (luigi->part->id == PART_ID_MARIO)
@@ -846,9 +842,7 @@ static void bounce_bros_high_rise(struct Actor *self)
         }
     }
 
-    s32 whole = luigi->dhStep;
-    s32 rise = luigi->ground;
-    if (luigi->step_reached_at(DIV(rise << 14, whole)) &&
+    if (luigi->step_reached_at(parabola_top(luigi->dhStep, luigi->ground)) &&
         (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY))
     {
         if (luigi->part->id == PART_ID_MARIO)

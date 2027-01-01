@@ -993,9 +993,7 @@ static void swing_bros_slip_hop(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(luigi);
-    s32 whole = luigi->dhStep;
-    s32 rise = luigi->ground;
-    if (luigi->step_reached_at(DIV(rise << 14, whole)) &&
+    if (luigi->step_reached_at(parabola_top(luigi->dhStep, luigi->ground)) &&
         (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY))
     {
         sprite_set_action(luigi, LUIGI_SWING_SLIP_LEVEL, SPRITE_LUIGI_SWING, 0);
@@ -1033,9 +1031,7 @@ static void swing_bros_slip_hit(struct Actor *self)
     s32 result;
 
     path_step(luigi);
-    s32 whole = luigi->dhStep;
-    s32 rise = luigi->ground;
-    if (luigi->step_reached_at(DIV(rise << 14, whole)) &&
+    if (luigi->step_reached_at(parabola_top(luigi->dhStep, luigi->ground)) &&
         (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY))
     {
         sprite_set_action(luigi, LUIGI_SWING_SLIP_LEVEL, SPRITE_LUIGI_SWING, 0);
@@ -1734,9 +1730,7 @@ static void swing_bros_weak_land(struct Actor *self)
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     path_step(luigi);
-    s32 whole = luigi->dhStep;
-    s32 rise = luigi->ground;
-    if (luigi->step_reached_at(DIV(rise << 14, whole)) &&
+    if (luigi->step_reached_at(parabola_top(luigi->dhStep, luigi->ground)) &&
         (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY))
     {
         if (luigi->part->id == PART_ID_MARIO)
@@ -2377,9 +2371,7 @@ static void swing_adv_weak_bounce(struct Actor *self)
     mario->pos.y = luigi->pos.y;
     mario->pos.z = luigi->pos.z;
 
-    s32 whole = luigi->dhStep;
-    s32 rise = luigi->ground;
-    if (luigi->step_reached_at(DIV(rise << 14, whole)))
+    if (luigi->step_reached_at(parabola_top(luigi->dhStep, luigi->ground)))
     {
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
@@ -2662,9 +2654,7 @@ static void swing_adv_good_bounce(struct Actor *self)
     mario->pos.y = luigi->pos.y;
     mario->pos.z = luigi->pos.z;
 
-    s32 whole = luigi->dhStep;
-    s32 rise = luigi->ground;
-    if (luigi->step_reached_at(DIV(rise << 14, whole)))
+    if (luigi->step_reached_at(parabola_top(luigi->dhStep, luigi->ground)))
     {
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {

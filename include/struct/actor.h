@@ -233,6 +233,12 @@ typedef s32 (*ContactHandler)(struct Actor *obj, struct Actor *partner, s32 face
 void hero_finish_walk(struct Actor *obj);
 void hero_crouch_and_jump(struct Actor *obj);
 
+/* The part of its path (up to PATH_END) at which a jump is at its top; see parabola_height */
+inline s32 parabola_top(s32 span, s32 offset)
+{
+    return DIV(offset << 14, span);
+}
+
 /* A battle object (0xD0 bytes): positions are 8.8 fixed point, Z is the height. */
 struct Actor
 {

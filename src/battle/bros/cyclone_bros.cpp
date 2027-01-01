@@ -454,9 +454,7 @@ static void cyclone_bros_missed_fall(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     path_step(mario);
-    s32 whole = mario->dhStep;
-    s32 rise = mario->ground;
-    if (mario->step_reached_at(DIV(rise << 14, whole)) &&
+    if (mario->step_reached_at(parabola_top(mario->dhStep, mario->ground)) &&
         (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY))
     {
         if (mario->part->id == PART_ID_MARIO)
@@ -1177,9 +1175,7 @@ static void cyclone_bros_luigi_fall(struct Actor *self)
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     path_step(luigi);
-    s32 whole = luigi->dhStep;
-    s32 rise = luigi->ground;
-    if (luigi->step_reached_at(DIV(rise << 14, whole)) &&
+    if (luigi->step_reached_at(parabola_top(luigi->dhStep, luigi->ground)) &&
         (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY))
     {
         if (luigi->part->id == PART_ID_MARIO)

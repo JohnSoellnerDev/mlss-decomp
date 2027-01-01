@@ -343,9 +343,7 @@ static void mario_jump_weak_land(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     path_step(mario);
-    s32 whole = mario->dhStep;
-    s32 rise = mario->ground;
-    if (mario->step_reached_at(DIV(rise << 14, whole)))
+    if (mario->step_reached_at(parabola_top(mario->dhStep, mario->ground)))
     {
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {
@@ -503,9 +501,7 @@ static void mario_jump_good_land(struct Actor *self)
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(mario);
-    s32 whole = mario->dhStep;
-    s32 rise = mario->ground;
-    if (mario->step_reached_at(DIV(rise << 14, whole)))
+    if (mario->step_reached_at(parabola_top(mario->dhStep, mario->ground)))
     {
         if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
         {

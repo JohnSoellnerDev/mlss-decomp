@@ -1969,9 +1969,7 @@ static void chopper_adv_luigi_jump(struct Actor *self)
     struct Actor *target = self->target;
 
     path_step(luigi);
-    s32 whole = luigi->dhStep;
-    s32 rise = luigi->ground;
-    if (luigi->step_reached_at(DIV(rise << 14, whole)))
+    if (luigi->step_reached_at(parabola_top(luigi->dhStep, luigi->ground)))
     {
         if (target->work[PARTNER_JOINED] != 0)
         {
@@ -2821,9 +2819,7 @@ static void chopper_adv_luigi_jump_again(struct Actor *self)
     struct Actor *target = self->target;
 
     path_step(luigi);
-    s32 whole = luigi->dhStep;
-    s32 rise = luigi->ground;
-    if (luigi->step_reached_at(DIV(rise << 14, whole)))
+    if (luigi->step_reached_at(parabola_top(luigi->dhStep, luigi->ground)))
     {
         if (target->work[PARTNER_JOINED] != 0)
         {

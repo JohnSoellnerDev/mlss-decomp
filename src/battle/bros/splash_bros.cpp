@@ -613,9 +613,7 @@ static void splash_bros_reach_top(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     path_step(mario);
-    s32 whole = mario->dhStep;
-    s32 rise = mario->ground;
-    if (mario->step_reached_at(DIV(rise << 14, whole)))
+    if (mario->step_reached_at(parabola_top(mario->dhStep, mario->ground)))
     {
         play_sound(SE_LIFT_OFF, -1);
         mario->path_start(12);

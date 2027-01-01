@@ -234,9 +234,7 @@ static void luigi_jump_fly(struct Actor *self)
         return;
     }
 
-    s32 whole = luigi->dhStep;
-    s32 rise = luigi->ground;
-    if (luigi->step_reached_at(DIV(rise << 14, whole)) &&
+    if (luigi->step_reached_at(parabola_top(luigi->dhStep, luigi->ground)) &&
         (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY))
     {
         if (luigi->part->id == PART_ID_MARIO)
@@ -323,9 +321,7 @@ static void luigi_jump_weak_land(struct Actor *self)
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     path_step(luigi);
-    s32 whole = luigi->dhStep;
-    s32 rise = luigi->ground;
-    if (luigi->step_reached_at(DIV(rise << 14, whole)) &&
+    if (luigi->step_reached_at(parabola_top(luigi->dhStep, luigi->ground)) &&
         (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY))
     {
         if (luigi->part->id == PART_ID_MARIO)
@@ -477,9 +473,7 @@ static void luigi_jump_good_land(struct Actor *self)
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     path_step(luigi);
-    s32 whole = luigi->dhStep;
-    s32 rise = luigi->ground;
-    if (luigi->step_reached_at(DIV(rise << 14, whole)))
+    if (luigi->step_reached_at(parabola_top(luigi->dhStep, luigi->ground)))
     {
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
