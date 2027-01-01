@@ -4110,28 +4110,28 @@ static void result_count_up(struct TaskNode *owner)
     {
         sound_stop_song(SE_COUNT);
 
-        if (((gSys.keys[1].pressed ^ A_BUTTON) & A_BUTTON) == 0)
+        if (!(gSys.keys[1].pressed & A_BUTTON))
+            return;
+
+        gParty->coins += gWorld->coinGain;
+        if (gParty->coins > MAX_COINS)
+            gParty->coins = MAX_COINS;
+
+        for (i = 0; i < 2; i++)
         {
-            gParty->coins += gWorld->coinGain;
-            if (gParty->coins > MAX_COINS)
-                gParty->coins = MAX_COINS;
-
-            for (i = 0; i < 2; i++)
+            bro = gWorld->heroes[i];
+            if (bro != NULL && bro->body.side == SIDE_HERO)
             {
-                bro = gWorld->heroes[i];
-                if (bro != NULL && bro->body.side == SIDE_HERO)
-                {
-                    struct BroStats *m;
-                    m = &gParty->bros[~bro->id];
-                    m->exp += gWorld->expGain;
-                    if (m->exp > MAX_EXP)
-                        m->exp = MAX_EXP;
-                }
+                struct BroStats *m;
+                m = &gParty->bros[~bro->id];
+                m->exp += gWorld->expGain;
+                if (m->exp > MAX_EXP)
+                    m->exp = MAX_EXP;
             }
-
-            owner->timer = 0;
-            owner->fn = level_up_find_bro;
         }
+
+        owner->timer = 0;
+        owner->fn = level_up_find_bro;
     }
 }
 
@@ -5361,7 +5361,7 @@ static void level_up_wait_key(struct TaskNode *owner)
     struct TaskNode *task;
     s32 index;
 
-    if ((gSys.keys[1].pressed ^ A_BUTTON) & A_BUTTON)
+    if (!(gSys.keys[1].pressed & A_BUTTON))
         return;
 
     index = owner->x;

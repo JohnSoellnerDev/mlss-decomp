@@ -192,7 +192,7 @@ void multi_link_frame(void)
     gMultiLinkBuf->badId = sio.id > 3;
     gMultiLinkBuf->settled = gMultiLink->settled >> 3;
 
-    if ((((u8)gMultiLinkBuf->connected ^ 1) & 1) || gMultiLinkBuf->isParent)
+    if (!(gMultiLinkBuf->connected & 1) || gMultiLinkBuf->isParent)
         gSys.waitIntr = 0;
     else
         gSys.waitIntr = 1;

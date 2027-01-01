@@ -1282,7 +1282,7 @@ s8 ScriptTask::cmd_start_object_script(struct FieldObj *own, struct ScriptThread
 
     case START_QUEUED:
     case START_QUEUED | START_AND_WAIT:
-        idle = (other->flags ^ SCRIPT_RUNNING) & SCRIPT_RUNNING;
+        idle = !(other->flags & SCRIPT_RUNNING);
         if (idle)
         {
             script_stop_waited_for(other, obj);
@@ -1299,7 +1299,7 @@ s8 ScriptTask::cmd_start_object_script(struct FieldObj *own, struct ScriptThread
 
     case START_QUEUED | START_AT_ADDRESS:
     case START_QUEUED | START_AT_ADDRESS | START_AND_WAIT:
-        idle = (other->flags ^ SCRIPT_RUNNING) & SCRIPT_RUNNING;
+        idle = !(other->flags & SCRIPT_RUNNING);
         if (idle)
         {
             script_stop_waited_for(other, obj);
@@ -3256,7 +3256,7 @@ void SideScript::run()
         return;
 
     owner = this;
-    idle = (thread->flags ^ SCRIPT_RUNNING) & SCRIPT_RUNNING;
+    idle = !(thread->flags & SCRIPT_RUNNING);
     if (idle)
         return;
 
@@ -3983,7 +3983,7 @@ s8 ScriptTask::cmd_jump(struct FieldObj *obj, struct ScriptThread *thread, s32 *
 /* Script command: the same for the thread's own object. */
 s8 ScriptTask::cmd_branch_if_jumping(struct FieldObj *obj, struct ScriptThread *thread, s32 *args)
 {
-    bool jumping = ~obj->jumpFrame >> 31;
+    bool jumping = obj->jumpFrame >= 0;
     u32 expect = *args++;
 
     if (jumping == expect)
@@ -3996,7 +3996,7 @@ s8 ScriptTask::cmd_branch_if_entry_jumping(struct ScriptThread *thread, s32 *arg
 {
     u32 index = *args++;
     struct FieldObj *obj = *(((struct Room *)parent)->entries + index);
-    bool jumping = ~obj->jumpFrame >> 31;
+    bool jumping = obj->jumpFrame >= 0;
     u32 expect = *args++;
 
     if (jumping == expect)
@@ -4802,7 +4802,7 @@ void FieldScript::run()
         else if ((thread->flags & (SCRIPT_WAIT_TIMER | SCRIPT_PAUSED)) == 0)
         {
             owner = this;
-            idle = (thread->flags ^ SCRIPT_RUNNING) & SCRIPT_RUNNING;
+            idle = !(thread->flags & SCRIPT_RUNNING);
             if (!idle)
             {
                 done = owner->next_command(NULL, thread);

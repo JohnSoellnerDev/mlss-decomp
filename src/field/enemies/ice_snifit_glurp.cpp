@@ -346,7 +346,7 @@ static void ice_snifit_aim(struct Room *room, struct Enemy *enemy, struct EnemyS
         }
         else
         {
-            dir = (~dy >> 31) & 4;
+            dir = dy >= 0 ? 4 : 0;
             enemy->dir = dir;
         }
 

@@ -172,7 +172,7 @@ bool dodge_jump_try_float(struct Actor *self)
 
     if (self->part->id == PART_ID_MARIO)
     {
-        if (((gSys.keys[1].held ^ A_BUTTON) & A_BUTTON) != 0)
+        if (!(gSys.keys[1].held & A_BUTTON))
             return false;
         sprite_set_action(self, HERO_FLUTTER, OWN_SPRITE, 0);
     }

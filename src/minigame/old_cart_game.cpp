@@ -493,7 +493,7 @@ s32 OldCartGame::update_objects()
     {
         light->update(gCartMode.lightMoves);
 
-        if ((((*hero)->heroFlags ^ HERO_FLAG_HURT) & HERO_FLAG_HURT) != 0)
+        if (!((*hero)->heroFlags & HERO_FLAG_HURT))
         {
             s32 lightX = light->offset.x >> 8;
 
@@ -909,8 +909,6 @@ void OldCartDrawTask::run()
 /* Update of a brother. When hurt he loses three diamonds and cannot be hurt again for 150 frames. */
 u32 OldCartHero::update(struct TileRing *ground, s16 gravity, struct Vec2 *scroll, u8 msg)
 {
-    s32 notHurt;
-
     switch (msg)
     {
     case CART_MSG_CREATED:
@@ -921,12 +919,9 @@ u32 OldCartHero::update(struct TileRing *ground, s16 gravity, struct Vec2 *scrol
         break;
 
     case CART_MSG_HURT:
-        notHurt = heroFlags ^ HERO_FLAG_HURT;
-        if ((u16)notHurt & HERO_FLAG_HURT)
+        if (!(heroFlags & HERO_FLAG_HURT))
         {
-            u16 hurt = HERO_FLAG_HURT;
-
-            heroFlags |= hurt;
+            heroFlags |= HERO_FLAG_HURT;
             hurtTimer = 150;
             gOldCartGame->counter->add(-3);
             savedAnim = get_sprite()->anim;

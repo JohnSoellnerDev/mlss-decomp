@@ -547,9 +547,11 @@ static void dma_queue_drain(void)
         u32 n;
 
         e = gSys.dmaQueue;
-        for (n = gSys.dmaCount; n != 0 && ((REG_DISPSTAT ^ DISPSTAT_VBLANK_FLAG) & DISPSTAT_VBLANK_FLAG) == 0;
-             n--, e++)
+        for (n = gSys.dmaCount; n != 0; n--, e++)
         {
+            if (!(REG_DISPSTAT & DISPSTAT_VBLANK_FLAG))
+                break;
+
             if (e->isFill == 0)
             {
                 DmaSet(3, e->src, e->dst, e->control);
@@ -574,9 +576,11 @@ static void dma_queue_drain(void)
         u32 n;
 
         e = gSys.dmaQueue;
-        for (n = gSys.dmaCount; n != 0 && ((REG_DISPSTAT ^ DISPSTAT_VBLANK_FLAG) & DISPSTAT_VBLANK_FLAG) == 0;
-             n--, e++)
+        for (n = gSys.dmaCount; n != 0; n--, e++)
         {
+            if (!(REG_DISPSTAT & DISPSTAT_VBLANK_FLAG))
+                break;
+
             if (e->isFill == 0)
             {
                 if (e->is32 != 0)

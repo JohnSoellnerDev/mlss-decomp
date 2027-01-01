@@ -946,7 +946,7 @@ void CartGame::move_light()
     if (flags & CART_FLAG_LIGHT_KEYS)
     {
         light->update(1);
-        if (((mario->heroFlags ^ HERO_FLAG_HURT) & HERO_FLAG_HURT) != 0)
+        if (!(mario->heroFlags & HERO_FLAG_HURT))
         {
             s32 lightX = light->offset.x >> 8;
 
@@ -1248,8 +1248,6 @@ void CartDrawTask::run()
 /* Update of a brother. When hurt he loses three diamonds and cannot be hurt again for 100 frames. */
 u32 CartHero::update(struct TileRing *ground, s16 gravity, struct Vec2 *scroll, u8 msg)
 {
-    s32 notHurt;
-
     switch (msg)
     {
     case CART_MSG_CREATED:
@@ -1260,12 +1258,9 @@ u32 CartHero::update(struct TileRing *ground, s16 gravity, struct Vec2 *scroll, 
         break;
 
     case CART_MSG_HURT:
-        notHurt = heroFlags ^ HERO_FLAG_HURT;
-        if ((u16)notHurt & HERO_FLAG_HURT)
+        if (!(heroFlags & HERO_FLAG_HURT))
         {
-            u16 hurt = HERO_FLAG_HURT;
-
-            heroFlags |= hurt;
+            heroFlags |= HERO_FLAG_HURT;
             hurtTimer = 100;
             savedAnim = get_sprite()->anim;
 

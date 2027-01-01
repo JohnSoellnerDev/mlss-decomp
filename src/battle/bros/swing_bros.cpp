@@ -683,7 +683,7 @@ static void swing_bros_spin_slow(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    if (((gSys.keys[1].held ^ A_BUTTON) & A_BUTTON) != 0)
+    if (!(gSys.keys[1].held & A_BUTTON))
     {
         bros_undim_background();
         hero_hide_button(mario);
@@ -763,7 +763,7 @@ static void swing_bros_spin_medium(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     u8 depth;
 
-    if (((gSys.keys[1].held ^ A_BUTTON) & A_BUTTON) != 0)
+    if (!(gSys.keys[1].held & A_BUTTON))
     {
         bros_undim_background();
         hero_hide_button(mario);
@@ -847,7 +847,7 @@ static void swing_bros_spin_fast(struct Actor *self)
     s32 occupied;
     s32 i;
 
-    if (((gSys.keys[1].held ^ A_BUTTON) & A_BUTTON) != 0)
+    if (!(gSys.keys[1].held & A_BUTTON))
     {
         bros_undim_background();
         hero_hide_button(mario);
