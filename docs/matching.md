@@ -170,8 +170,16 @@ Everything else that once was a macro here is written out. Where many places see
 - A `return` of the same value at the end of every branch may have been one `if` around the whole body with one `return` behind it.
 - A load whose result nobody uses is what is left of an `if` that only set a variable nobody reads (`last` in
   `fuzzbush_throw_release`): the compiler removes the variable late, and the code around it was already divided there.
-- A handful of `goto`s are left: loops over tiles that match only with them (`src/battle/battle_screen.cpp`,
-  `src/text/text_system.cpp`) and one jump into the end of another branch (`cmd_change_goods`).
+- A handful of `goto`s are left, each tried against every structured form that came to mind:
+  - `tile_draw_rle_rows`: the addresses it calls through are loaded again for every run. The compiler moves such constants
+    in front of any loop it knows, so it saw no loop there, only jumps.
+  - `place_layer_tile`: the search for the palette is left from each of its unrolled copies straight to the end. With a `break`
+    and a test of the counter, or as a function of its own, half of the function comes out differently.
+  - `text_layer_update`: every letter that draws nothing jumps back to the one reading of the next letter. `for (;;)` with
+    `continue` moves that reading.
+  - `cmd_change_goods`: one jump into the end of another branch, where the arguments are read again.
+- The order of the functions in the ROM is evidence too (see the files compiled with `-O3`): an unused start value,
+  `s32 chance = 0;`, can leave the code of a function as it is and still change its place in the file.
 
 ## Classes
 
@@ -197,7 +205,7 @@ Everything else that once was a macro here is written out. Where many places see
 
 ## Things with a form of their own
 
-- Routines that are copied to fast RAM are called as `base + (routine - start of the block)`: `MATH_ROUTINE` and `MEM_ROUTINE` in
+- Routines that are copied to fast RAM are called as `base + (routine - start of the block)`: `DIV`, `MOD` and `MEM_COPY` in
   `include/system/ram_routines.h`.
 - `bl memcpy` with a constant size is a `memcpy` in a file compiled with `-fno-builtin`: the first line of such a file is
   `/* agbcc: -fno-builtin */` (`tools/agbcc.py`). An assignment of a struct becomes `ldmia`/`stmia`.

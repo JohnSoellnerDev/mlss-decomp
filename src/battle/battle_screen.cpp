@@ -188,40 +188,44 @@ void tile_draw_rle_rows(u32 *dst, s32 pitch, s32 h, u32 x0, s32 row, const u32 *
     row--;
 skip_row:
     row++;
-    if (row < 0)
-    {
-    skip_run:
-        if (*data++ == RLE_ROW_END)
-            goto skip_row;
+    if (row >= 0)
+        goto draw_row;
 
+skip_run:
+    if (*data++ != RLE_ROW_END)
+    {
         len = *data++;
         if (len == 0)
             return;
 
         drawn += len;
         goto skip_run;
-    next_row:
-        row++;
-        if (row >= end)
-            return;
     }
+    goto skip_row;
 
+next_row:
+    row++;
+    if (row >= end)
+        return;
+
+draw_row:
     line = dst + (row & 7) + pitch * (row & ~7);
     x = x0;
 draw_run:
     len = *data++;
-    if (len == RLE_ROW_END)
-        goto next_row;
+    if (len != RLE_ROW_END)
+    {
+        x += len;
+        len = *data++;
+        if (len == 0)
+            return;
 
-    x += len;
-    len = *data++;
-    if (len == 0)
-        return;
-
-    ((void (*)(u32 *, u8, s32, s32, const u32 *, s32))(
-        gTileShapeRoutines + (tile_run_copy - tile_shape_routines)))(line, pitch, x, len, pixels, drawn);
-    drawn += len;
-    goto draw_run;
+        ((void (*)(u32 *, u8, s32, s32, const u32 *, s32))(
+            gTileShapeRoutines + (tile_run_copy - tile_shape_routines)))(line, pitch, x, len, pixels, drawn);
+        drawn += len;
+        goto draw_run;
+    }
+    goto next_row;
 }
 
 /* The speed (*outVx, *outVy) of a jump from the start to the end that is at its highest at topY, y
