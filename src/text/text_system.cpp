@@ -72,6 +72,10 @@ extern u32 gDecPowers[6];
 static void *format_decimal(void *dst, u16 width, s32 value);
 static u8 *copy_item_name(u8 *dst, u16 idx);
 
+/* ==========================================================================
+ * Text layers: making and freeing them
+ * ========================================================================== */
+
 /* Makes a text layer whose tiles lie in VRAM from regionBase on; recordCount: how many blocks they may be
  * divided into. The boxes are drawn in a copy of that region in the RAM (tileBlock, bufferOffset). */
 TextLayer::TextLayer(u32 regionBase, u32 regionSize, u32 recordCount)
@@ -126,6 +130,10 @@ TextLayer::~TextLayer()
     }
 }
 
+/* ==========================================================================
+ * Showing a text layer on a background
+ * ========================================================================== */
+
 /* Shows the text layer on a background layer, with its tile map and palette (loaded, if it is one of the 16).
  * number, itemId and compare are what the texts insert. */
 void TextLayer::set_bg(u8 bg, u8 palette, u16 *tileMap, u8 fontGroup, u16 blankTile, s32 *number, u16 *itemId,
@@ -175,6 +183,10 @@ static void text_layer_send_box(TextLayerState *layer, u8 index, u8 *tiles, u8 w
     }
 }
 
+/* ==========================================================================
+ * Opening text boxes
+ * ========================================================================== */
+
 /* Opens a text box at (x, y) with the text of the current language. The size is in tiles without the frame;
  * width 0: that of the text. pointerX is where the pointer to the speaker stands. The last box closes when
  * another one opens. */
@@ -183,6 +195,7 @@ void text_box_open(TextLayer *layer, u8 index, s16 x, s16 y, u8 width, u8 height
 {
     u8 *tiles;
 
+    /* width 0: the box is as wide as its text */
     if (width == 0)
         width = layer->lang_text_size(texts) >> 16;
 
@@ -198,9 +211,11 @@ void text_box_open(TextLayer *layer, u8 index, s16 x, s16 y, u8 width, u8 height
         height = (height + 1) & ~1;
     }
 
+    /* the frame adds room around the text */
     width += 4;
     height += 2;
 
+    /* box 4 closes when another box opens, as the last box does */
     if (index != 4)
     {
         layer->box_close(4);
@@ -231,17 +246,24 @@ void text_box_open(TextLayer *layer, u8 index, s16 x, s16 y, u8 width, u8 height
     box->ofsY = 0;
     box->ofsX = 0;
 
+    /* the box's tiles come from the heap and are cleared */
     u32 size = (width + 1) * (height + 1) * 32;
     tiles = box->buffer = layer->heap->alloc(size) + layer->state->bufferOffset;
     gMemFill(0, tiles, size);
+
+    /* the box's tiles go into the tile map */
     layer->box_map_tiles(box, x, y, width + 1, height + 1);
     layer->box_set_pointer(box, index, width, height, pointerX, flags);
 
     text += 2;
     x = x % 8;
     y = y % 8;
+
+    /* the printer draws the text into the box */
     text_printer_setup(&box->printer, tiles, width + 1, x + 16, 24 - x, 0, 0, 6, 1, layer->state->fontGroup);
     text_set_string(&box->printer, 0, y + 9 + (height - 4 <= 5 ? gTextBoxTopGaps[height - 4] : 3), text);
+
+    /* the box is open and busy */
     layer->state->busyBoxes |= layer->state->openBoxes |= 1 << index;
 
     /* Draws the frame and copies the box to VRAM, with the next frame's copies if it is already on the
@@ -317,6 +339,7 @@ void TextLayer::box_open_text(u8 index, s16 x, s16 y, u8 width, u8 height, u16 p
     box->ofsY = 0;
     box->ofsX = 0;
 
+    /* the box's tiles come from the heap and are cleared */
     u32 size = (width + 1) * (height + 1) * 32;
     tiles = box->buffer = heap->alloc(size) + state->bufferOffset;
     gMemFill(0, tiles, size);
@@ -358,6 +381,10 @@ void TextLayer::box_open_text(u8 index, s16 x, s16 y, u8 width, u8 height, u16 p
     text_layer_send_box(obj, index, tiles, width, height);
 }
 
+/* ==========================================================================
+ * Pauses and the size of texts
+ * ========================================================================== */
+
 /* Lets the text of an open box go on after a pause or, when it isn't at one yet, go through the next one. */
 void TextLayer::box_unpause(u16 k)
 {
@@ -392,6 +419,10 @@ u32 TextLayer::box_text_size(void *text, u32 mode)
     return text_measure_pages(printer, mode);
 }
 
+/* ==========================================================================
+ * One frame of the text layer
+ * ========================================================================== */
+
 /* One frame of the text layer: the cursor and the keys, then the boxes, each of which prints a letter every
  * other frame, or the rest of its page at once. Returns the boxes that are still there, bit i for box i. */
 u16 TextLayer::update()
@@ -408,11 +439,13 @@ u16 TextLayer::update()
     u8 soundMode;
     u32 textHeight;
 
+    /* no open box: nothing to do */
     if (state->openBoxes == 0)
         return 0;
 
     state->frame++;
 
+    /* the cursor goes off once after a choice or a key */
     if (state->cursorOff)
     {
         gTextCursor->kind = 0;
@@ -421,7 +454,10 @@ u16 TextLayer::update()
     }
     else if (state->waitsForKey)
     {
+        /* waiting for a key or a choice: the cursor works */
         cursor = gTextCursor;
+
+        /* several choices: the d-pad moves the cursor between them */
         if (cursor->count > 1)
         {
             if (gSys.keys[0].held & DPAD_UP)
@@ -479,6 +515,7 @@ u16 TextLayer::update()
         }
         else if (cursor->count == 0)
         {
+            /* without choices the cursor sits at the lower right corner of the box */
             box = &state->boxes[state->choiceBox];
             cursor->x = box->x + box->width * 8 - 17;
             cursor->y = box->y + box->height * 8 - 20;
@@ -486,6 +523,7 @@ u16 TextLayer::update()
             gTextCursor->count++;
         }
 
+        /* a new cursor starts its animation */
         if (state->cursorNew)
         {
             cursor->on = 1;
@@ -495,6 +533,7 @@ u16 TextLayer::update()
         }
         else if (gTextCursor->count > 1)
         {
+            /* the confirm keys pick the choice */
             if (gTextCursor->chooseKeys & gSys.keys[0].pressed)
             {
                 play_sound(SE_MENU_CONFIRM, -1);
@@ -506,6 +545,7 @@ u16 TextLayer::update()
             else if (gTextCursor->cancelChoice < gTextCursor->count &&
                      (gTextCursor->cancelKeys & gSys.keys[0].pressed))
             {
+                /* the cancel keys pick the cancel choice, if there is one */
                 play_sound(SE_MENU_BACK, -1);
                 state->waitsForKey = 0;
                 state->cursorOff = 1;
@@ -522,6 +562,7 @@ u16 TextLayer::update()
             gTextCursor->count = 0;
         }
 
+        /* the cursor is drawn at its place */
         cursor_draw(cursor);
     }
     else if (gTextCursor->skipKeys & gSys.keys[0].pressed)
@@ -537,11 +578,13 @@ u16 TextLayer::update()
     if (!state->skip)
         idle = state->frame != 1;
 
+    /* each open box in turn */
     for (i = 0, box = state->boxes; i < TEXT_BOX_COUNT; i++, box++)
     {
         if (!(state->openBoxes & (1 << i)))
             continue;
 
+        /* the boxes only get their pointers drawn for now */
         if (idle)
         {
             box_draw_pointer(box, i);
@@ -549,6 +592,7 @@ u16 TextLayer::update()
             continue;
         }
 
+        /* a box that was cleared is closed now */
         if (box->cleared)
         {
             box_draw_pointer(box, i);
@@ -562,6 +606,7 @@ u16 TextLayer::update()
             continue;
         }
 
+        /* a box at a pause waits until it is let go on */
         if (box->paused)
         {
             box_draw_pointer(box, i);
@@ -570,6 +615,7 @@ u16 TextLayer::update()
             continue;
         }
 
+        /* the box with the choice waits for the key */
         if (state->waitsForKey && state->choiceBox == i)
         {
             box_draw_pointer(box, i);
@@ -578,6 +624,7 @@ u16 TextLayer::update()
             continue;
         }
 
+        /* a wait: the frames count down */
         if (box->waitFrames != 0)
         {
             box_draw_pointer(box, i);
@@ -587,6 +634,7 @@ u16 TextLayer::update()
             continue;
         }
 
+        /* the box prints one character, unless a command says otherwise */
         printer = &box->printer;
         box->dirtyLength = 0;
         soundMode = box->soundMode;
@@ -600,6 +648,7 @@ u16 TextLayer::update()
             switch ((code & 0xFFE0) == 0xFF00 ? code & 0x1F : 0)
             {
             case 0:
+                /* a letter: when the text is fast or skipped, the sound is hurried */
                 box->fast = box->fast | state->skip;
 
                 if (soundMode != TEXT_SOUND_STOP)
@@ -618,12 +667,14 @@ u16 TextLayer::update()
 
                 break;
 
+            /* a new page: the box is emptied and its sound stops */
             case TEXT_CODE_NEW_PAGE:
                 box_new_page(box);
                 box->cleared = 1;
                 box->fast = 0;
                 soundMode = TEXT_SOUND_STOP;
 
+                /* a sound that is still playing is stopped */
                 if (box->sound > 4)
                 {
                     sound_stop_song(gTextSounds[box->sound]);
@@ -632,12 +683,14 @@ u16 TextLayer::update()
 
                 goto next_char;
 
+            /* the rest of the text is fast */
             case TEXT_CODE_FAST:
                 box->fast = 1;
                 soundMode = TEXT_SOUND_HURRY;
                 goto next_char;
 
             case TEXT_CODE_CHOICE:
+                /* the first choice turns the cursor into a hand */
                 if (gTextCursor->count == 0)
                 {
                     if (box->fast && (soundMode & TEXT_SOUND_START))
@@ -649,6 +702,7 @@ u16 TextLayer::update()
                     state->cursorNew++;
                 }
 
+                /* each choice gets its place for the cursor */
                 gTextCursor->choiceX[gTextCursor->count] = (box->x & ~7) + printer->x + CHOICE_CURSOR_X;
                 gTextCursor->choiceY[gTextCursor->count] =
                     (u16)((box->y & ~7) + printer->y) + CHOICE_CURSOR_Y;
@@ -656,6 +710,7 @@ u16 TextLayer::update()
                 goto next_char;
 
             case TEXT_CODE_PAUSE:
+                /* pauses that are skipped are counted down */
                 if (box->skipPauses)
                 {
                     box->skipPauses--;
@@ -673,6 +728,8 @@ u16 TextLayer::update()
 
                 /* A bug: unless this is 0, the boxes after this one do nothing in this frame. */
                 idle = box->y % 8;
+
+                /* the height of the text, for the placing */
                 textHeight = text_measure_pages(*printer, 0) & 0xFFFF;
 
                 switch (code)
@@ -694,6 +751,7 @@ u16 TextLayer::update()
                 text_set_string(printer, 0, idle + lineY, printer->text);
                 goto next_char;
 
+            /* a wait: the box stops for some frames */
             case TEXT_CODE_WAIT:
                 if (soundMode & TEXT_SOUND_START)
                     soundMode = TEXT_SOUND_STOP;
@@ -701,6 +759,7 @@ u16 TextLayer::update()
                 box->waitFrames = *printer->text++;
                 break;
 
+            /* a mark picks one of two texts, by the value compared */
             case TEXT_CODE_MARK:
                 code = *printer->text++;
                 box->resumeText = printer->text;
@@ -712,12 +771,14 @@ u16 TextLayer::update()
 
                 goto next_char;
 
+            /* an item's name is inserted, in the current language */
             case TEXT_CODE_ITEM_NAME:
                 printer->text++;
                 box->resumeText = printer->text;
                 printer->text = copy_item_name(box->insert, *gTextInsert->itemId);
                 goto next_char;
 
+            /* a number is inserted */
             case TEXT_CODE_NUMBER:
                 printer->text++;
                 box->resumeText = printer->text;
@@ -730,6 +791,7 @@ u16 TextLayer::update()
                 printer->text = format_decimal(box->insert, code, *gTextInsert->number);
                 goto next_char;
 
+            /* the text waits for a key */
             case TEXT_CODE_KEY:
                 if (gTextCursor->count == 0)
                 {
@@ -748,6 +810,7 @@ u16 TextLayer::update()
                 state->choiceBox = i;
                 break;
 
+            /* the end of a text: the box closes if it is set to, or waits */
             case TEXT_CODE_RETURN:
                 if (soundMode & TEXT_SOUND_START)
                     soundMode = TEXT_SOUND_STOP;
@@ -793,6 +856,7 @@ u16 TextLayer::update()
             }
         }
 
+        /* the changed tiles are copied to VRAM */
         if (box->dirtyLength)
         {
             dma_copy_or_queue(box->buffer, box->buffer - state->bufferOffset,
@@ -800,6 +864,7 @@ u16 TextLayer::update()
             box->dirtyLength = 0;
         }
 
+        /* the pointer is drawn, and the letter's sound plays */
         box_draw_pointer(box, i);
         drawn |= 1 << i;
         sound_update(box->sound, soundMode);
@@ -807,8 +872,11 @@ u16 TextLayer::update()
                                                                                          : TEXT_SOUND_PLAYS;
     }
 
+    /* nothing drawn: the frame count starts again */
     if (drawn == 0 || state->frame > 1)
         state->frame = 0;
+
+    /* the map is copied to VRAM, unless it is kept */
     if (!state->keepMap)
         copy_maps(state->openBoxes ^ state->mappedBoxes);
 
@@ -817,6 +885,10 @@ u16 TextLayer::update()
     state->skip = 0;
     return drawn;
 }
+
+/* ==========================================================================
+ * Closing the boxes
+ * ========================================================================== */
 
 /* Closes all boxes. */
 void TextLayer::close_boxes()
@@ -833,14 +905,17 @@ void TextLayer::close_boxes()
 
         if (closed == 0)
         {
+            /* the box's place in cells */
             u16 col = box->x >> 3;
             u16 row = box->y >> 3;
             u8 colEnd = box->width + col + 1;
             u8 rowEnd = box->height + row + 1;
 
+            /* its tiles go back to the heap */
             heap->release(box->buffer - state->bufferOffset);
             box->buffer = NULL;
 
+            /* its cells are blanked in the map */
             for (u16 y = row; y < rowEnd; y++)
             {
                 u16 x = col;
@@ -849,15 +924,19 @@ void TextLayer::close_boxes()
                     this->state->tileMap[y * 32 + x] = this->state->blankTile;
             }
 
+            /* the box has no text any more */
             box->printer.text = NULL;
             state = this->state;
         }
     }
 
+    /* no box is open or busy now */
     state->busyBoxes = 0;
     state->openBoxes = 0;
 
     TextLayerState *curState = this->state;
+
+    /* a scroll is running: the window and the offsets go back */
     if (curState->scrolling)
     {
         REG_BUF_DISPCNT ^= DISPCNT_WIN0_ON;
@@ -938,6 +1017,10 @@ void TextLayer::copy_maps(u8 mask)
     }
 }
 
+/* ==========================================================================
+ * Scrolling the boxes
+ * ========================================================================== */
+
 /* Starts to move the boxes by (x, y), in pixels, or in map tiles (16 pixels) if mode bit 0 is set. The way
  * takes `speed` frames; if mode bits 1-2 are 1, `speed` is the pixels per frame, or with bit 6 set in it,
  * 1/16 pixels. A window around the boxes hides what the layer repeats beside them. */
@@ -949,6 +1032,7 @@ void TextLayer::scroll_start(u8 mode, s16 x, s16 y, s16 speed)
         y <<= 4;
     }
 
+    /* at a speed: the steps point the way to the target */
     if (((mode >> 1) & 3) == SCROLL_BY_SPEED)
     {
         s32 dist = gSqrt((x * x + y * y) << 4);
@@ -963,13 +1047,16 @@ void TextLayer::scroll_start(u8 mode, s16 x, s16 y, s16 speed)
     }
     else
     {
+        /* in frames: the whole way takes speed frames */
         state->velX = (x << 4) / speed;
         state->velY = (y << 4) / speed;
     }
 
+    /* the target in 1/16 pixels */
     state->targetX = x * 16;
     state->targetY = y * 16;
 
+    /* a new scroll: the window is set round the open boxes */
     if (!state->scrolling)
     {
         s16 i;
@@ -980,6 +1067,7 @@ void TextLayer::scroll_start(u8 mode, s16 x, s16 y, s16 speed)
         state->boxY0 = SCREEN_HEIGHT;
         state->scrolling = 1;
 
+        /* the window covers all open boxes */
         for (i = 0, box = state->boxes; i < TEXT_BOX_COUNT; i++, box++)
         {
             bool closed = !(state->openBoxes & (1 << i));
@@ -999,6 +1087,8 @@ void TextLayer::scroll_start(u8 mode, s16 x, s16 y, s16 speed)
 
         *state->bgHofs = 0;
         *state->bgVofs = 0;
+
+        /* the background is reset, and the window is turned on */
         REG_BUF_DISPCNT |= DISPCNT_WIN0_ON;
         REG_BUF_WIN0H = (state->boxX0 << 8) | state->boxX1;
         REG_BUF_WIN0V = (state->boxY0 << 8) | state->boxY1;
@@ -1012,11 +1102,13 @@ void TextLayer::scroll_step()
 {
     if (state->scrolling)
     {
+        /* the scroll moves one step */
         state->posX += state->velX;
         state->posY += state->velY;
         s16 dx = state->posX / 16 - state->scrollX;
         s16 dy = state->posY / 16 - state->scrollY;
 
+        /* the window moves with the scroll */
         state->boxX0 += dx;
         state->boxY0 += dy;
         state->boxX1 += dx;
@@ -1024,12 +1116,14 @@ void TextLayer::scroll_step()
 
         if (state->velX >= 0)
         {
+            /* the scroll stops at its target */
             if (state->posX >= state->targetX)
             {
                 state->posX = state->targetX;
                 state->velX = 0;
             }
 
+            /* the window stays on the screen */
             if (state->boxX0 > SCREEN_WIDTH)
                 state->boxX0 = SCREEN_WIDTH;
             if (state->boxX1 > SCREEN_WIDTH)
@@ -1049,6 +1143,7 @@ void TextLayer::scroll_step()
                 state->boxX1 = 0;
         }
 
+        /* the same steps for the height */
         if (state->velY >= 0)
         {
             if (state->posY >= state->targetY)
@@ -1090,6 +1185,10 @@ void TextLayer::scroll_step()
     }
 }
 
+/* ==========================================================================
+ * The cursor of the texts
+ * ========================================================================== */
+
 /* Draws the cursor of the texts at its place in the scrolled layer, if that is on the screen: an arrow that
  * goes up and down, the sign for the end of a text, or a hand that points to a choice. */
 void TextLayer::cursor_draw(TextCursor *cursor)
@@ -1099,6 +1198,7 @@ void TextLayer::cursor_draw(TextCursor *cursor)
     s16 x = cursor->x + state->scrollX;
     u16 y = cursor->y + state->scrollY;
 
+    /* the cursor is drawn only while it is on the screen */
     if (x >= -12 && x <= 252)
     {
         s16 screenY = y;
@@ -1107,6 +1207,7 @@ void TextLayer::cursor_draw(TextCursor *cursor)
         {
             if (screenY <= 172)
             {
+                /* the kind of cursor: an arrow, the end sign or a hand */
                 switch (cursor->kind)
                 {
                 case TEXT_CURSOR_ARROW:
@@ -1132,6 +1233,7 @@ void TextLayer::cursor_draw(TextCursor *cursor)
                     *oam++ = OAM_PALETTE(15) | 4;
                     break;
 
+                /* the end sign of a text, which blinks */
                 case TEXT_CURSOR_END:
                     /* BUG: the masks for x and y are swapped */
                     *oam++ = (screenY + 3) & 0x1FF;
@@ -1162,6 +1264,7 @@ void TextLayer::cursor_draw(TextCursor *cursor)
                     *oam++ = (cursor->frame + 17) | OAM_PALETTE(15);
                     break;
 
+                /* a hand points at a choice */
                 case TEXT_CURSOR_HAND:
                     *oam++ = OAM_Y(screenY - 8);
 
@@ -1261,6 +1364,7 @@ void TextLayer::cursor_draw(TextCursor *cursor)
                     break;
                 }
 
+                /* the cursor's animation time counts up */
                 cursor->timer++;
                 oam++; /* attr3 is left alone */
                 gSys.oamCur = oam;
@@ -1268,6 +1372,10 @@ void TextLayer::cursor_draw(TextCursor *cursor)
         }
     }
 }
+
+/* ==========================================================================
+ * The frames and pointers of the boxes
+ * ========================================================================== */
 
 /* Draws a box's pointer to the speaker, if it has one that is on the screen. */
 void TextLayer::box_draw_pointer(TextBox *box, u16 index)
@@ -1329,6 +1437,10 @@ void TextLayer::box_draw_speech_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h)
     heap_free(buf);
 }
 
+/* ==========================================================================
+ * The jagged frame of a shout
+ * ========================================================================== */
+
 /* The jagged frame of a shout. w is a multiple of 3, h is even: that is how the edges repeat. */
 void TextLayer::box_draw_shout_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h)
 {
@@ -1336,49 +1448,65 @@ void TextLayer::box_draw_shout_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h)
     u8 stride = w + 1;
     u8 *buf = heap_alloc_block(1, 4 * TILE_SIZE_4BPP, "AMCG");
 
+    /* the top edge: its left corner and edge tiles */
     DmaCopy32(3, src + 25 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 26 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 14 * TILE_SIZE_4BPP, buf + 2 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     TILE_ROUTINE(TileRowRoutine, tile_draw_row)(tiles, buf, x, y, stride, 3);
 
+    /* the left edge, going down */
     DmaCopy32(3, src + 24 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     TILE_ROUTINE(TileRoutine, tile_draw)(tiles, buf, x, y + 8, stride);
+
+    /* the bottom edge */
     DmaCopy32(3, src + 31 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 32 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 17 * TILE_SIZE_4BPP, buf + 2 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     TILE_ROUTINE(TileRowRoutine, tile_draw_row)(tiles, buf, x, y + (h - 1) * 8, stride, 3);
 
+    /* the bottom left corner */
     DmaCopy32(3, src + 30 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     TILE_ROUTINE(TileRoutine, tile_draw)(tiles, buf, x, y + (h - 2) * 8, stride);
+
+    /* the top right corner */
     DmaCopy32(3, src + 16 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 27 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 28 * TILE_SIZE_4BPP, buf + 2 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     TILE_ROUTINE(TileRowRoutine, tile_draw_row)(tiles, buf, x + (w - 3) * 8, y, stride, 3);
 
+    /* the right edge, going down */
     DmaCopy32(3, src + 29 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     TILE_ROUTINE(TileRoutine, tile_draw)(tiles, buf, x + (w - 1) * 8, y + 8, stride);
+
+    /* the bottom right corner */
     DmaCopy32(3, src + 19 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 33 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 34 * TILE_SIZE_4BPP, buf + 2 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     TILE_ROUTINE(TileRowRoutine, tile_draw_row)(tiles, buf, x + (w - 3) * 8, y + (h - 1) * 8, stride, 3);
 
+    /* the right edge, near the bottom */
     DmaCopy32(3, src + 35 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     TILE_ROUTINE(TileRoutine, tile_draw)(tiles, buf, x + (w - 1) * 8, y + (h - 2) * 8, stride);
+
+    /* the left edge repeats down to the bottom corner */
     DmaCopy32(3, src + 20 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 21 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     TILE_ROUTINE(TileRepeatRoutine, tile_column_repeat_down)(tiles, buf, x, y + 16, stride, 2, (h - 3) >> 1);
 
+    /* the top edge repeats to the right */
     DmaCopy32(3, src + 14 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 15 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 16 * TILE_SIZE_4BPP, buf + 2 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     TILE_ROUTINE(TileRepeatRoutine, tile_row_repeat_right)(tiles, buf, x + 24, y, stride, 3, (w - 4) / 3);
 
+    /* the bottom edge repeats to the right */
     DmaCopy32(3, src + 17 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 18 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 19 * TILE_SIZE_4BPP, buf + 2 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     TILE_ROUTINE(TileRepeatRoutine, tile_row_repeat_right)(tiles, buf, x + 24, y + (h - 1) * 8, stride, 3,
                                                            (w - 4) / 3);
 
+    /* the right edge repeats down */
     DmaCopy32(3, src + 22 * TILE_SIZE_4BPP, buf + 0 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     DmaCopy32(3, src + 23 * TILE_SIZE_4BPP, buf + 1 * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     TILE_ROUTINE(TileRepeatRoutine, tile_column_repeat_down)(tiles, buf, x + (w - 1) * 8, y + 16, stride, 2,
@@ -1421,19 +1549,26 @@ void TextLayer::box_draw_plaque_frame(u8 *tiles, s16 x, s16 y, u8 w, u8 h)
     heap_free(buf);
 }
 
+/* ==========================================================================
+ * Pointers from boxes to speakers
+ * ========================================================================== */
+
 /* The sprite that points from the box to the speaker, as the flags say: at the upper edge (upside down) or
  * below tile row `row`, mirrored or not, small (8x16) or large (16x16). x is its place from the left edge of
  * the box. */
 void TextLayer::box_set_pointer(TextBox *rec, u32 unused2, u32 unused3, u8 row, u16 x, u16 flags)
 {
+    /* the box has a pointer only when the flag says so */
     if ((flags & TEXT_BOX_POINTER_SHOWN) != 0)
     {
         s32 mode = (flags & 0x700) >> 8;
 
+        /* the pointer is above or below the box, as the mode says */
         if (mode <= TEXT_POINTER_BELOW)
         {
             if (mode >= TEXT_POINTER_ABOVE)
             {
+                /* the pointer's place along the box */
                 rec->ofsX = x;
                 u32 hflip = (flags & TEXT_BOX_POINTER_HFLIP) >> 7;
                 rec->hflip = hflip;
@@ -1443,13 +1578,17 @@ void TextLayer::box_set_pointer(TextBox *rec, u32 unused2, u32 unused3, u8 row, 
                 else
                     rec->ofsY = row << 3;
 
+                /* the pointer is moved up one tile */
                 rec->ofsY -= 8;
 
                 s32 style = (flags & 0x78) >> 3;
+
+                /* the style: speech, shout, and whether the pointer is large */
                 switch (style)
                 {
                 case TEXT_POINTER_SPEECH:
                 case TEXT_POINTER_SPEECH_TOO:
+                    /* a small speech pointer: tile 5, tall */
                     rec->tile = 5;
                     rec->tall = 1;
                     rec->ofsX -= 4;
@@ -1457,18 +1596,21 @@ void TextLayer::box_set_pointer(TextBox *rec, u32 unused2, u32 unused3, u8 row, 
 
                 case TEXT_POINTER_LARGE | TEXT_POINTER_SPEECH:
                 case TEXT_POINTER_LARGE | TEXT_POINTER_SPEECH_TOO:
+                    /* a large speech pointer: 16 by 16 */
                     rec->tile = 9;
                     rec->size16 = 1;
                     rec->ofsX -= 8;
                     break;
 
                 case TEXT_POINTER_SHOUT:
+                    /* a small shout pointer */
                     rec->tile = 7;
                     rec->tall = 1;
                     rec->ofsX -= 4;
                     break;
 
                 case TEXT_POINTER_LARGE | TEXT_POINTER_SHOUT:
+                    /* a large shout pointer */
                     rec->tile = 13;
                     rec->size16 = 1;
                     rec->ofsX -= 8;
@@ -1481,6 +1623,10 @@ void TextLayer::box_set_pointer(TextBox *rec, u32 unused2, u32 unused3, u8 row, 
         }
     }
 }
+
+/* ==========================================================================
+ * Box tiles: filling, new pages and sounds
+ * ========================================================================== */
 
 TileHeap *TextLayer::get_heap()
 {
@@ -1635,6 +1781,10 @@ u32 TextLayer::tile_number(u8 *addr)
     return ((u32)(addr - ((*state->bgCnt & 0xC) << 12)) & 0xFFFF) / TILE_SIZE_4BPP;
 }
 
+/* ==========================================================================
+ * Emotes: the small pictures over objects
+ * ========================================================================== */
+
 /* Allocates the emotes with their sprites; none is shown yet. */
 Emotes::Emotes()
 {
@@ -1699,6 +1849,10 @@ u8 Emotes::show(u8 objIndex, u8 record, u8 follow, s16 x, s16 y, u8 lifetime)
     return NO_EMOTE;
 }
 
+/* ==========================================================================
+ * Measuring and inserting text
+ * ========================================================================== */
+
 /* Measures a text without drawing it.
  * With mode bit 0 the text is measured page by page (the wait for a key starts a page) and the largest page
  * counts, otherwise it ends at the first wait for a key. */
@@ -1717,12 +1871,14 @@ u32 text_measure_pages(TextPrinter printer, u32 mode)
     width = 0;
     u32 lineHeight = (**printer.font & 0xF) << 2;
 
+    /* the measure starts 32 lower, so the y stays positive */
     printer.y = 32;
     u8 lineStartX = printer.x;
     u8 lineStartY = printer.y;
     printer.inLine = 1;
     u8 ch = *printer.text;
 
+    /* walks the text; with mode 0 it stops at the first wait for a key */
     for (;;)
     {
         if (maxRight < printer.x)
@@ -1739,6 +1895,7 @@ u32 text_measure_pages(TextPrinter printer, u32 mode)
         if (maxBottom < printer.y + lineHeight)
             maxBottom = printer.y + lineHeight;
 
+        /* the end of the text: the largest page counts */
         if (ch == 0)
         {
             maxBottom -= 32;
@@ -1749,11 +1906,13 @@ u32 text_measure_pages(TextPrinter printer, u32 mode)
             return (height & 0xFFFF) | (width << 16);
         }
 
+        /* a command: its code is read, and the command runs */
         if (ch == TEXT_COMMAND)
         {
             u8 code;
             u8 command = printer.text[1];
 
+            /* the code is the low five bits of the command, if it has no high bits */
             if ((command & 0xE0) == 0)
                 code = command & 0x1F;
             else
@@ -1763,6 +1922,7 @@ u32 text_measure_pages(TextPrinter printer, u32 mode)
             printer.text += 2;
             text_run_command(&printer, 1);
 
+            /* a wait for a key: with mode bit 0 a new page starts here */
             if (code == TEXT_CODE_KEY && ch == 1)
             {
                 if (ch & mode)
@@ -1883,6 +2043,7 @@ static void *format_decimal(void *dst, u16 width, s32 value)
     u8 *p = dst;
     bool signLast = false;
 
+    /* a minus sign: with a width it goes before the first digit, else it is written now */
     if (value < 0)
     {
         if (pad != 0)
@@ -1897,23 +2058,28 @@ static void *format_decimal(void *dst, u16 width, s32 value)
         value = -value;
     }
 
+    /* six digits at most */
     value %= 1000000;
     bool started = false;
 
+    /* the width sets how many places are printed */
     for (s16 i = pad ? 6 - pad : 0; i < sizeof(gDecPowers) / sizeof(gDecPowers[0]); i++)
     {
         u16 digit = 0;
         u32 power = gDecPowers[i];
 
+        /* the last digit is always written, even a zero */
         if (i == sizeof(gDecPowers) / sizeof(gDecPowers[0]) - 1)
             started = true;
 
+        /* the digit is how often the power fits into the rest */
         while (value >= power)
         {
             value -= power;
             digit++;
         }
 
+        /* the digits, without leading zeros */
         if (digit != 0 || started)
         {
             *p = digit + '0';
@@ -1928,10 +2094,12 @@ static void *format_decimal(void *dst, u16 width, s32 value)
         }
     }
 
+    /* the text ends with a return command */
     p[0] = TEXT_COMMAND;
     p[1] = TEXT_CODE_RETURN;
     p[2] = 0;
 
+    /* the minus goes right before the first digit */
     if (signLast)
     {
         do
@@ -1946,6 +2114,10 @@ static void *format_decimal(void *dst, u16 width, s32 value)
 
     return dst;
 }
+
+/* ==========================================================================
+ * Emotes: hiding and counting down
+ * ========================================================================== */
 
 void Emotes::hide(u8 index)
 {
@@ -1982,6 +2154,10 @@ void Emotes::place(u8 index)
     sprite->y = emote->baseY + emote->offsetY;
     sprite->depth = 0x7FFF - sprite->y;
 }
+
+/* ==========================================================================
+ * Starting and closing text, inserting items
+ * ========================================================================== */
 
 /* Prepares for text: the drawing routines, the text cursor and what the texts insert, and the tiles of the
  * cursor and the boxes' pointers, which go to the start of the sprite tiles. */

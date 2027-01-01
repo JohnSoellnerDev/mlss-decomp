@@ -46,6 +46,10 @@ void ply_xleng(struct MusicPlayer *player, struct MusicTrack *track);
 void ply_xswee(struct MusicPlayer *player, struct MusicTrack *track);
 void m4a_dummy(void);
 
+/* ==========================================================================
+ * Key frequencies, and the frame of the driver
+ * ========================================================================== */
+
 /* Rate of a sample at a key; fineAdjust is the way to the next key in 1/256. */
 u32 midi_key_to_freq(struct WaveData *wave, u8 key, u8 fineAdjust)
 {
@@ -113,6 +117,10 @@ void m4a_sound_main(void)
 {
     sound_main();
 }
+
+/* ==========================================================================
+ * Starting, stopping and fading songs
+ * ========================================================================== */
 
 void m4a_song_start(u16 song)
 {
@@ -253,12 +261,17 @@ void m4a_mplay_immediate_init(struct MusicPlayer *player)
     }
 }
 
+/* ==========================================================================
+ * Setting up the driver and its channels
+ * ========================================================================== */
+
 /* Adds the Game Boy channels and the rare commands to the driver. */
 void mplay_extender(struct CgbChannel *cgbChannels)
 {
     struct SoundInfo *info;
     u32 ident;
 
+    /* the four Game Boy sound channels are set to a known start */
     REG_SOUNDCNT_X = SOUND_MASTER_ENABLE | SOUND_CGB_ALL;
     REG_SOUNDCNT_L = 0;
     REG_NR12 = CGB_ENVELOPE_UP;
@@ -270,6 +283,7 @@ void mplay_extender(struct CgbChannel *cgbChannels)
     REG_NR30 = 0;
     REG_NR50 = 0x77;
 
+    /* the driver is extended once, and only when it is set up */
     info = SOUND_INFO;
     ident = info->ident;
     if (ident != SOUND_IDENT)
@@ -282,17 +296,20 @@ void mplay_extender(struct CgbChannel *cgbChannels)
     gMPlayJumpTable[MPLAY_PLY_XCMD] = ply_xcmd;
     gMPlayJumpTable[MPLAY_PLY_ENDTIE] = ply_endtie;
 
+    /* the new routines go into the driver's jump table */
     gMPlayJumpTable[MPLAY_SAMPLE_FREQ_SET] = sample_freq_set;
     gMPlayJumpTable[MPLAY_TRACK_STOP] = track_stop;
     gMPlayJumpTable[MPLAY_FADE_OUT_BODY] = fade_out_body;
     gMPlayJumpTable[MPLAY_TRACK_VOLUME_PITCH_SET] = track_volume_pitch_set;
 
+    /* the Game Boy channels are hooked into the driver */
     info->cgbChannels = cgbChannels;
     info->cgbSound = cgb_sound;
     info->cgbOscOff = cgb_osc_off;
     info->midiKeyToCgbFreq = midi_key_to_cgb_freq;
     info->maxLines = MAX_LINES;
 
+    /* the four Game Boy channels get their types and sides */
     CpuFill32(0, cgbChannels, sizeof(struct CgbChannel) * 4);
     cgbChannels[0].type = 1;
     cgbChannels[0].panMask = 0x11;
@@ -325,14 +342,20 @@ void call_clear_64_bytes(void *p)
     ((void (*)(void *))*clear)(p);
 }
 
+/* Sets up the sound driver and its hardware. Its memory is cleared, and it is marked as ready when
+ * everything is in place. */
 void sound_init(struct SoundInfo *info)
 {
+    /* not ready until the end of the set-up */
     info->ident = 0;
+
+    /* a repeating transfer from before is reset */
     if (REG_DMA1CNT & (DMA_REPEAT << 16))
         REG_DMA1CNT = ((DMA_ENABLE | DMA_32BIT | DMA_DEST_FIXED) << 16) | 4;
     if (REG_DMA2CNT & (DMA_REPEAT << 16))
         REG_DMA2CNT = ((DMA_ENABLE | DMA_32BIT | DMA_DEST_FIXED) << 16) | 4;
 
+    /* the two DMA channels are set for the sound FIFOs */
     REG_DMA1CNT_H = DMA_32BIT;
     REG_DMA2CNT_H = DMA_32BIT;
     REG_SOUNDCNT_X = SOUND_MASTER_ENABLE | SOUND_CGB_ALL;
@@ -340,6 +363,7 @@ void sound_init(struct SoundInfo *info)
                      SOUND_FIFO_FULL_VOLUME | SOUND_CGB_FULL_VOLUME;
     REG_SOUNDBIAS_H = (REG_SOUNDBIAS_H & 0x3F) | 0x40;
 
+    /* the sound buffers go to the DMA channels */
     REG_DMA1SAD = (u32)info->pcmBuffer[0];
     REG_DMA1DAD = REG_ADDR_FIFO_A;
     REG_DMA2SAD = (u32)info->pcmBuffer[1];
@@ -347,6 +371,7 @@ void sound_init(struct SoundInfo *info)
     SOUND_INFO = info;
     CpuFill32(0, info, sizeof(struct SoundInfo));
 
+    /* eight mixer channels, at master volume 15 */
     info->channelCount = 8;
     info->masterVolume = 15;
     info->plyNote = ply_note;
@@ -355,6 +380,7 @@ void sound_init(struct SoundInfo *info)
     info->midiKeyToCgbFreq = (u32 (*)(u8, u8, u8))m4a_dummy;
     info->extVolPit = m4a_dummy;
 
+    /* the jump table is copied, then the output rate is set */
     copy_jump_table(gMPlayJumpTable);
     info->jumpTable = gMPlayJumpTable;
     sample_freq_set(SOUND_MODE_FREQ_13379);
@@ -385,11 +411,18 @@ void sample_freq_set(u32 freq)
     REG_TM0CNT_H = TIMER_ENABLE;
 }
 
+/* ==========================================================================
+ * Sound modes and the output on and off
+ * ========================================================================== */
+
+/* Changes the sound mode. Only the parts of the mode that are set change: reverb, channel count, volume,
+ * bias or output rate. */
 void m4a_sound_mode(u32 mode)
 {
     struct SoundInfo *info = SOUND_INFO;
     u32 part;
 
+    /* only a driver that is ready takes the change */
     if (info->ident != SOUND_IDENT)
         return;
 
@@ -398,6 +431,7 @@ void m4a_sound_mode(u32 mode)
     if (part)
         info->reverb = part & SOUND_MODE_REVERB;
 
+    /* a new number of channels: the channels are cleared */
     part = mode & SOUND_MODE_CHANNELS;
     if (part)
     {
@@ -415,10 +449,12 @@ void m4a_sound_mode(u32 mode)
         }
     }
 
+    /* the master volume */
     part = mode & SOUND_MODE_VOLUME;
     if (part)
         info->masterVolume = part >> SOUND_MODE_VOLUME_SHIFT;
 
+    /* the sound bias, from the mode */
     part = mode & SOUND_MODE_BIAS;
     if (part)
     {
@@ -426,6 +462,7 @@ void m4a_sound_mode(u32 mode)
         REG_SOUNDBIAS_H = (REG_SOUNDBIAS_H & 0x3F) | part;
     }
 
+    /* a new output rate: the output stops while it changes */
     part = mode & SOUND_MODE_FREQ;
     if (part)
     {
@@ -436,12 +473,15 @@ void m4a_sound_mode(u32 mode)
     info->ident = SOUND_IDENT;
 }
 
+/* Clears the sound driver's channels: the mixer channels, and the Game Boy channels with their
+ * oscillators, are switched off. */
 void sound_clear(void)
 {
     struct SoundInfo *info = SOUND_INFO;
     s32 i;
     struct SoundChannel *channel;
 
+    /* only a ready driver is cleared */
     if (info->ident != SOUND_IDENT)
         return;
 
@@ -456,6 +496,7 @@ void sound_clear(void)
         channel++;
     }
 
+    /* the Game Boy channels are switched off too, each oscillator with them */
     channel = (struct SoundChannel *)info->cgbChannels; /* a CgbChannel starts in the same way */
     if (channel)
     {
@@ -505,6 +546,10 @@ void m4a_sound_vsync_on(void)
     info->ident = ident - SOUND_IDENT_OFF;
 }
 
+/* ==========================================================================
+ * Music players: opening, starting and fading
+ * ========================================================================== */
+
 /* Sets a player up and puts it in front of the driver's list. */
 void mplay_open(struct MusicPlayer *player, struct MusicTrack *tracks, u8 trackCount)
 {
@@ -545,13 +590,17 @@ void mplay_open(struct MusicPlayer *player, struct MusicTrack *tracks, u8 trackC
     player->ident = SOUND_IDENT;
 }
 
+/* Starts a song on a music player, if the player is free or the song has at least the priority of the one
+ * playing. Every track starts at the beginning of the song. */
 void mplay_start(struct MusicPlayer *player, struct SongHeader *song)
 {
     u8 checksPriority;
 
+    /* a player that is being changed is left alone */
     if (player->ident != SOUND_IDENT)
         return;
 
+    /* the priority is only checked when the player asks for it */
     checksPriority = player->checksPriority;
     if (!checksPriority ||
         ((!player->song || !(player->tracks[0].flags & TRACK_START)) &&
@@ -567,6 +616,7 @@ void mplay_start(struct MusicPlayer *player, struct SongHeader *song)
         player->tones = song->tones;
         player->priority = song->priority;
 
+        /* the song starts at its beginning: clock and tempo are reset */
         player->clock = 0;
         player->tempoSong = 150;
         player->tempo = 150;
@@ -574,6 +624,7 @@ void mplay_start(struct MusicPlayer *player, struct SongHeader *song)
         player->tempoCounter = 0;
         player->fadeInterval = 0;
 
+        /* every track of the song is set to its first command */
         i = 0;
         track = player->tracks;
 
@@ -587,6 +638,7 @@ void mplay_start(struct MusicPlayer *player, struct SongHeader *song)
             track++;
         }
 
+        /* the player's other tracks are stopped */
         while (i < player->trackCount)
         {
             track_stop(player, track);
@@ -595,6 +647,7 @@ void mplay_start(struct MusicPlayer *player, struct SongHeader *song)
             track++;
         }
 
+        /* the song may set the sound mode itself */
         if (song->reverb & SOUND_MODE_REVERB_SET)
             m4a_sound_mode(song->reverb);
 
@@ -632,13 +685,17 @@ void fade_out_body(struct MusicPlayer *player)
     struct MusicTrack *track;
     u16 interval = player->fadeInterval;
 
+    /* no fade going on: nothing to do */
     if (interval == 0)
         return;
+
+    /* the fade takes a step once per interval */
     if (--player->fadeCounter != 0)
         return;
 
     player->fadeCounter = interval;
 
+    /* a fade in: the volume goes up until it is full */
     if (player->fadeVolume & FADE_IN)
     {
         if ((player->fadeVolume += 4 << FADE_VOLUME_SHIFT) >= FADE_VOLUME_MAX)
@@ -649,6 +706,7 @@ void fade_out_body(struct MusicPlayer *player)
     }
     else if ((s16)(player->fadeVolume -= 4 << FADE_VOLUME_SHIFT) <= 0)
     {
+        /* the fade out is over: the tracks stop */
         left = player->trackCount;
         track = player->tracks;
 
@@ -662,6 +720,7 @@ void fade_out_body(struct MusicPlayer *player)
             track++;
         }
 
+        /* a temporary fade only pauses the song */
         if (player->fadeVolume & FADE_TEMPORARY)
             player->status |= PLAYER_PAUSED;
         else
@@ -671,6 +730,7 @@ void fade_out_body(struct MusicPlayer *player)
         return;
     }
 
+    /* the volume of every track that plays follows the fade */
     left = player->trackCount;
     track = player->tracks;
 
@@ -686,6 +746,10 @@ void fade_out_body(struct MusicPlayer *player)
         track++;
     }
 }
+
+/* ==========================================================================
+ * Game Boy channels: volume, pitch and sound
+ * ========================================================================== */
 
 /* Puts together what the song, the game and the vibrato want of volume, side and pitch. */
 void track_volume_pitch_set(struct MusicPlayer *player, struct MusicTrack *track)
@@ -856,16 +920,20 @@ void cgb_sound(void)
     vu8 *nrx0, *nrx1, *nrx2, *nrx3, *nrx4;
     s32 envelope; // low half of NRx2: direction and speed
 
+    /* the envelope counter runs through its 15 frames */
     if (info->envelopeFrame)
         info->envelopeFrame--;
     else
         info->envelopeFrame = 14;
 
+    /* each of the four channels, in turn */
     for (number = 1, channel = info->cgbChannels; number <= 4; number++, channel++)
     {
+        /* a channel that is off is skipped */
         if (!(channel->status & CHANNEL_ON))
             continue;
 
+        /* the registers of this channel; number 3 is the wave channel */
         switch (number)
         {
         case 1:
@@ -901,9 +969,11 @@ void cgb_sound(void)
             break;
         }
 
+        /* the envelope is read back from its register */
         stepsLeft = info->envelopeFrame;
         envelope = *nrx2;
 
+        /* a new note starts: its envelope begins with the attack */
         if (channel->status & CHANNEL_START)
         {
             if (!(channel->status & CHANNEL_STOP))
@@ -912,6 +982,7 @@ void cgb_sound(void)
                 channel->changed = CGB_PITCH_CHANGED | CGB_VOLUME_CHANGED;
                 cgb_mod_volume(channel);
 
+                /* what a start writes depends on the channel */
                 switch (number)
                 {
                 case 1:
@@ -959,6 +1030,7 @@ void cgb_sound(void)
                     break;
                 }
 
+                /* with no attack the decay starts at once */
                 if (!(channel->envelopeCounter = channel->attack))
                     goto start_decay;
 
@@ -995,6 +1067,7 @@ void cgb_sound(void)
         else
         {
         next_step:
+            /* a step of the envelope: it moves on when its counter runs out */
             if (channel->envelopeCounter == 0)
             {
                 if (number == 3)
@@ -1002,6 +1075,7 @@ void cgb_sound(void)
 
                 cgb_mod_volume(channel);
 
+                /* release: the volume falls; at zero the note ends in an echo */
                 if ((channel->status & CHANNEL_ENVELOPE) == CHANNEL_ENVELOPE_RELEASE)
                 {
                     if ((s8)--channel->envelopeVolume <= 0)
@@ -1050,6 +1124,7 @@ void cgb_sound(void)
                 }
                 else
                 {
+                    /* attack: the volume rises to its goal */
                     if (++channel->envelopeVolume >= channel->envelopeGoal)
                     {
                     start_decay:
@@ -1071,6 +1146,7 @@ void cgb_sound(void)
         }
 
     step_done:
+        /* the envelope counter counts this frame */
         channel->envelopeCounter--;
 
         if (stepsLeft == 0)
@@ -1101,6 +1177,7 @@ void cgb_sound(void)
             *nrx4 = channel->control = (channel->control & 0xC0) + channel->frequency.bytes[1];
         }
 
+        /* the volume and the pan are written when they changed */
         if (channel->changed & CGB_VOLUME_CHANGED)
         {
             REG_NR51 = (REG_NR51 & ~channel->panMask) | channel->pan;
@@ -1127,9 +1204,14 @@ void cgb_sound(void)
         }
 
     channel_done:
+        /* the change flags are cleared for the next frame */
         channel->changed = 0;
     }
 }
+
+/* ==========================================================================
+ * Controls of the tempo, volume, pitch and pan
+ * ========================================================================== */
 
 /* tempo: 0x100 is that of the song. */
 void m4a_mplay_tempo_control(struct MusicPlayer *player, u16 tempo)
@@ -1212,12 +1294,14 @@ void m4a_mplay_pitch_control(struct MusicPlayer *player, u16 tracks, s16 pitch)
     player->ident = SOUND_IDENT;
 }
 
+/* Sets the pan of the tracks that are in the mask and are playing. The pan is a value from left to right. */
 void m4a_mplay_panpot_control(struct MusicPlayer *player, u16 tracks, s8 pan)
 {
     s32 left;
     u32 bit;
     struct MusicTrack *track;
 
+    /* a player that is being changed is left alone */
     if (player->ident != SOUND_IDENT)
         return;
 
@@ -1228,6 +1312,7 @@ void m4a_mplay_panpot_control(struct MusicPlayer *player, u16 tracks, s8 pan)
 
     while (left > 0)
     {
+        /* only the tracks in the mask */
         if (tracks & bit)
         {
             if (track->flags & TRACK_ON)
@@ -1256,6 +1341,8 @@ void clear_mod_m(struct MusicTrack *track)
         track->flags |= TRACK_VOLUME_CHANGED;
 }
 
+/* Sets the depth of the modulation (vibrato) of the tracks in the mask. A depth of zero clears the
+ * modulation of a track. */
 void m4a_mplay_mod_depth_set(struct MusicPlayer *player, u16 tracks, u8 depth)
 {
     s32 left;
@@ -1272,11 +1359,14 @@ void m4a_mplay_mod_depth_set(struct MusicPlayer *player, u16 tracks, u8 depth)
 
     while (left > 0)
     {
+        /* only the tracks in the mask */
         if (tracks & bit)
         {
             if (track->flags & TRACK_ON)
             {
                 track->modDepth = depth;
+
+                /* no depth: the modulation of the track is cleared */
                 if (!track->modDepth)
                     clear_mod_m(track);
             }
@@ -1290,6 +1380,8 @@ void m4a_mplay_mod_depth_set(struct MusicPlayer *player, u16 tracks, u8 depth)
     player->ident = SOUND_IDENT;
 }
 
+/* Sets the speed of the vibrato's LFO for the tracks in the mask. A speed of zero clears the modulation of
+ * a track. */
 void m4a_mplay_lfo_speed_set(struct MusicPlayer *player, u16 tracks, u8 speed)
 {
     s32 left;
@@ -1306,11 +1398,14 @@ void m4a_mplay_lfo_speed_set(struct MusicPlayer *player, u16 tracks, u8 speed)
 
     while (left > 0)
     {
+        /* only the tracks in the mask */
         if (tracks & bit)
         {
             if (track->flags & TRACK_ON)
             {
                 track->lfoSpeed = speed;
+
+                /* no speed: the modulation of the track is cleared */
                 if (!track->lfoSpeed)
                     clear_mod_m(track);
             }
@@ -1324,6 +1419,10 @@ void m4a_mplay_lfo_speed_set(struct MusicPlayer *player, u16 tracks, u8 speed)
     player->ident = SOUND_IDENT;
 }
 
+/* ==========================================================================
+ * Song commands
+ * ========================================================================== */
+
 /* Song command: changes one of the player's bytes, or compares it and jumps. Followed by the operation, the
    number of the byte and a value; a comparison also by the place to go to. */
 void ply_memacc(struct MusicPlayer *player, struct MusicTrack *track)
@@ -1332,6 +1431,7 @@ void ply_memacc(struct MusicPlayer *player, struct MusicTrack *track)
     u8 *byte;
     u8 value;
 
+    /* the operation, the byte and the value come from the song */
     op = *track->command;
     track->command++;
     byte = player->memAccArea + *track->command;
@@ -1341,6 +1441,7 @@ void ply_memacc(struct MusicPlayer *player, struct MusicTrack *track)
 
     switch (op)
     {
+    /* set, add and subtract: the byte changes */
     case MEMACC_SET:
         *byte = value;
         return;
@@ -1365,6 +1466,7 @@ void ply_memacc(struct MusicPlayer *player, struct MusicTrack *track)
         *byte -= player->memAccArea[value];
         return;
 
+    /* comparisons: equal, not equal, greater and so on; when true the song jumps */
     case MEMACC_EQUAL:
         if (*byte == value)
             goto jump;
@@ -1401,6 +1503,7 @@ void ply_memacc(struct MusicPlayer *player, struct MusicTrack *track)
         else
             goto no_jump;
 
+    /* the same comparisons, with another byte of the player */
     case MEMACC_EQUAL_BYTE:
         if (*byte == player->memAccArea[value])
             goto jump;
@@ -1442,9 +1545,11 @@ void ply_memacc(struct MusicPlayer *player, struct MusicTrack *track)
     }
 
 jump:
+    /* the jump goes to the place the song gives */
     (*(PlyFunc *)&gMPlayJumpTable[MPLAY_PLY_GOTO])(player, track);
     return;
 no_jump:
+    /* no jump: the song skips the place it would go to */
     track->command += 4;
 }
 

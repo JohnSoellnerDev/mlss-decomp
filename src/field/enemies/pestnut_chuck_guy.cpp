@@ -88,6 +88,10 @@ static void pestnut_wait_hidden(Room *room, Enemy *enemy)
     }
 }
 
+/* ==========================================================================
+ * The Pestnut: falling and leaving the tree
+ * ========================================================================== */
+
 /* Once it has opened: walks to the point `next` of its sensor, away from the tree. */
 static void pestnut_start_leave(Room *room, Enemy *enemy, EnemySteps *steps)
 {
@@ -228,9 +232,11 @@ static void pestnut_chase(Room *room, Enemy *enemy)
     u8 broIndex;
     FieldObj *bro;
 
+    /* no bro is active: it follows the leader */
     if (!room->find_able_bro(&broIndex))
         broIndex = room->leader;
 
+    /* the bro it follows: it turns to face the bro */
     bro = *(room->entries + broIndex);
     u16 dir = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
                   ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
@@ -238,24 +244,29 @@ static void pestnut_chase(Room *room, Enemy *enemy)
     if (dir != enemy->dir)
         enemy->set_dir(dir);
 
+    /* the current step of the chase runs */
     ai->steps.now(room, enemy, &ai->steps);
 
+    /* the step is done: the bro is close and in sight, or it wanders on */
     if (ai->ready)
     {
         const HuntSensor *sensor = ai->tables[AI_SENSOR];
         s16 box[BOX_SIZE];
 
+        /* the zone of the sensor, in pixels, must hold the bro */
         bro = *(room->entries + broIndex);
         box[BOX_LEFT] = sensor->nextZone.left * 16 + 8;
         box[BOX_TOP] = sensor->nextZone.top * 16 + 8;
         box[BOX_RIGHT] = sensor->nextZone.right * 16 + 8;
         box[BOX_BOTTOM] = sensor->nextZone.bottom * 16 + 8;
 
+        /* the bro is in the zone: the attack area is set up */
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
             const HuntParams *params = ai->tables[AI_PARAMS];
             const s8 *edge = &params->attack.left;
 
+            /* the attack area is read from the chase parameters */
             enemy->state = OBJ_STATE_TURN_WALK;
             box[BOX_LEFT] = *edge * 16;
             edge++;
@@ -270,6 +281,7 @@ static void pestnut_chase(Room *room, Enemy *enemy)
             edge++;
             box[BOX_BELOW] = *edge * 16;
 
+            /* in sight: it dashes at the bro, then wanders again */
             if (obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
             {
                 ai->state = enemy_run_until_ready;
@@ -279,6 +291,7 @@ static void pestnut_chase(Room *room, Enemy *enemy)
             }
         }
 
+        /* otherwise the chase ends and it wanders */
         ai->state = pestnut_enter_wander;
     }
 }
@@ -310,6 +323,10 @@ static void pestnut_start_dash(Room *room, Enemy *enemy, EnemySteps *steps)
     enemy->ai.ready = 0;
     steps->now = enemy_dash;
 }
+
+/* ==========================================================================
+ * The Chuck Guy: wandering and throwing its body
+ * ========================================================================== */
 
 /* Behaviour 27: a Chuck Guy. The body it throws is put away. */
 void chuck_guy_start(Room *room, Enemy *enemy)
@@ -539,27 +556,32 @@ static void chuck_guy_fly_body(Room *room, Enemy *enemy, EnemySteps *steps)
     FieldObj *body = enemy->body;
     u8 hit;
 
+    /* the throw animation is over: the Chuck Guy stands still */
     if (enemy->sprite->animDone)
         enemy->state = OBJ_STATE_STILL;
 
+    /* one step of the flight: along the ground, then up, with gravity pulling down */
     body->posX += body->speedX;
     body->posY += body->speedY;
     body->zOffset += body->moveStepZ;
     body->moveStepZ -= enemy->gravity;
     hit = 0;
 
+    /* rocks in the room can stop the body */
     if (room->rockCount != 0)
     {
         for (u8 i = room->rockStart; i < room->rockStart + room->rockCount; i++)
         {
             FieldObj *other = *(room->entries + i);
 
+            /* the body's ground area touches a rock */
             if (other->active && body->posX + (body->boxWidth >> 1) >= other->posX - (other->boxWidth >> 1) &&
                 body->posX - (body->boxWidth >> 1) <= other->posX + (other->boxWidth >> 1) &&
                 body->posY >= other->posY - other->boxDepth && body->posY - body->boxDepth <= other->posY)
             {
                 s32 bz = body->posZ + body->zOffset;
 
+                /* and the body is at the height of the rock */
                 if (bz + body->boxHeight >= other->posZ + other->zOffset &&
                     bz <= other->posZ + other->zOffset + other->boxHeight)
                 {
@@ -570,14 +592,17 @@ static void chuck_guy_fly_body(Room *room, Enemy *enemy, EnemySteps *steps)
         }
     }
 
+    /* the body hit a wall, the ground, a bro or a rock, or it is gone: it stops */
     if ((!body->active && !body->visible) || (body->tileSides || body->tileContact) || body->disabled ||
         body->touchedBro || body->prev.objSides != 0 || hit != 0)
     {
+        /* the Chuck Guy may act again; the body disappears */
         enemy->allowsActions = 1;
         body->set_visible(0);
         body->set_active(0);
         ai->waitTimer = *(params->wait + ai->index);
 
+        /* it waits, strolls, then wanders again */
         steps->now = enemy_wait;
         steps->afterWait = enemy_start_stroll;
         steps->next = chuck_guy_start_wander;

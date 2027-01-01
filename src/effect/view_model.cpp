@@ -63,6 +63,7 @@ ViewModel *view_model_build(ViewModel *model, ModelFace *tris, s32 count, u32 ti
 
     n = 0;
 
+    /* the corners of the triangles are collected, shared ones once */
     for (s32 i = 0; i < count; i++)
     {
         model_add_vertex(verts, tris[i].v[0], &n);
@@ -70,6 +71,7 @@ ViewModel *view_model_build(ViewModel *model, ModelFace *tris, s32 count, u32 ti
         model_add_vertex(verts, tris[i].v[2], &n);
     }
 
+    /* room for the corners and the faces */
     model->vertices = heap_alloc_block(1, n << 4, "OBJ3");
     model->faces = heap_alloc_block(1, count << 4, "OBJ3");
     model->faceCount = count;
@@ -78,12 +80,14 @@ ViewModel *view_model_build(ViewModel *model, ModelFace *tris, s32 count, u32 ti
     model->palette = palette;
     model->affine = affine;
 
+    /* the model starts without a turn, at normal size */
     model->angleX = 0;
     model->angleY = 0;
     model->angleZ = 0;
     model->scale = 0x100;
     model->scaleZ = 0x100;
 
+    /* the model starts in the middle of the screen */
     model->x = 120 * ONE_PIXEL;
     model->y = 80 * ONE_PIXEL;
     model->z = 0;
@@ -93,9 +97,11 @@ ViewModel *view_model_build(ViewModel *model, ModelFace *tris, s32 count, u32 ti
     model->shadeLit = 16;
     model->shadeDark = -16;
 
+    /* each corner keeps its source point */
     for (j = 0; j < n; j++)
         model->vertices[j].src = verts[j];
 
+    /* each face points at its three corners */
     for (j = 0; j < count; j++)
     {
         model->faces[j].v[0] = &model->vertices[model_find_vertex(verts, tris[j].v[0])].pos;
@@ -124,12 +130,14 @@ void view_model_draw(ViewModel *model, u32 *colourCount)
     u32 addG;
     s32 pos[3];
 
+    /* the sprites are written from the list's current place */
     oam = gActiveObjList->oamCur;
 
     for (i = 0; i < model->vertexCount; i++)
     {
         ModelVertex *vertex = &model->vertices[i];
 
+        /* the corner is copied from the model */
         vertex->pos.x = vertex->src->x;
         vertex->pos.y = vertex->src->y;
         vertex->pos.z = vertex->src->z;
@@ -171,15 +179,18 @@ void view_model_draw(ViewModel *model, u32 *colourCount)
             *pb = (*pb * (gCosineTable[a & 0xFF] / 64) + gSineTable[a & 0xFF] / 64 * a0) / 256;
         }
 
+        /* the model is scaled, the depth by its own scale */
         vertex->pos.x = vertex->pos.x * model->scale / 256;
         vertex->pos.y = vertex->pos.y * model->scale / 256;
         vertex->pos.z = vertex->pos.z * model->scaleZ / 256;
     }
 
+    /* each face gets a colour of its own, after the ones used so far */
     colours = *colourCount;
     matrix = colours + model->affine;
     attr2 = colours * 16 + model->tile + OAM_PALETTE(model->palette) + OAM_PRIORITY(2);
 
+    /* each face that looks at the viewer becomes a sprite of its own colour */
     for (i = 0; i < model->faceCount; i++)
     {
         face = &model->faces[i];
@@ -195,6 +206,7 @@ void view_model_draw(ViewModel *model, u32 *colourCount)
         s32 cx = c->x;
         s32 cy = -c->z;
 
+        /* the two edges of the face, on the screen */
         s32 abX = bx - pos[0];
         s32 abY = by - pos[1];
         s32 acX = cx - pos[0];
@@ -211,9 +223,11 @@ void view_model_draw(ViewModel *model, u32 *colourCount)
         pos[2] = model->z / ONE_PIXEL;
         world_to_screen(&pos[0], &pos[1], &pos[2], 0);
 
+        /* faces off the screen are left out */
         if (pos[0] < -32 || pos[1] < -32 || pos[0] > SCREEN_WIDTH + 32 || pos[1] > SCREEN_HEIGHT + 32)
             continue;
 
+        /* the matrix of the face */
         pa = DIV(acY << 13, area);
         if (pa > S16_MAX)
             continue;
@@ -252,6 +266,7 @@ void view_model_draw(ViewModel *model, u32 *colourCount)
         s32 abZ = b->z + a->z;
         s32 acZ = c->z + a->z;
 
+        /* the face's normal, as a cross product of its two edges */
         s32 normalX = (abY * acZ - acY * abZ) / (128 * 256);
         s32 normalY = (abZ * acX - acZ * abX) / (128 * 256);
         s32 normalZ = (abX * acY - acX * abY) / (128 * 256);
@@ -259,6 +274,7 @@ void view_model_draw(ViewModel *model, u32 *colourCount)
         s32 lightY = (80 * ONE_PIXEL - model->lightY) / 128;
         s32 lightZ = (-model->lightZ) / 128;
 
+        /* how much the face turns to the light: the dot product, scaled */
         lengths = (normalX * normalX + normalY * normalY + normalZ * normalZ) / 256;
         lengths *= (lightX * lightX + lightY * lightY + lightZ * lightZ) / 256;
         s32 dot = normalX * lightX + normalY * lightY + normalZ * lightZ;
@@ -266,6 +282,7 @@ void view_model_draw(ViewModel *model, u32 *colourCount)
         shade = (shade + 256) * (model->shadeLit - model->shadeDark) / 512 + model->shadeDark;
         u32 color = face->tile;
 
+        /* the face's colour is darkened or lightened by its shade */
         if (shade != 0)
         {
             u32 addRB;
@@ -291,6 +308,7 @@ void view_model_draw(ViewModel *model, u32 *colourCount)
                     (((green * factor + addG) >> 5) & RGB_GREEN);
         }
 
+        /* the colour is stored in the palette for this face */
         OBJ_PALETTE(0)[model->palette * 16 + ++colours] = color;
         oam->attr0 = OAM_Y(pos[1]) | OAM_AFFINE_ON;
         oam->attr1 = OAM_X(pos[0]) | OAM_SIZE(2) | OAM_MATRIX(matrix++);

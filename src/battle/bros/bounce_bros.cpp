@@ -68,6 +68,10 @@ static void bounce_adv_mario_land(Actor *self);
 static void bounce_adv_mario_end(Actor *self);
 static void bounce_adv_mario_drop(Actor *self);
 
+/* ==========================================================================
+ * The bounce attack: Luigi comes down on Mario
+ * ========================================================================== */
+
 /* The first state of the attack */
 u32 bounce_bros_start(Actor *self)
 {
@@ -190,22 +194,28 @@ static void bounce_bros_over_mario(Actor *self)
 
     path_step(luigi);
 
+    /* at the top of Luigi's arc, Mario winds up to be bounced up */
     if (luigi->step_reached_at(parabola_top(luigi->dhStep, luigi->ground)))
     {
         play_sound(SE_WIND_UP, -1);
         HERO_PLAY(mario, MARIO_BOUNCE_TOSS, SPRITE_MARIO_BOUNCE, ANIM_LOOP);
     }
 
+    /* the timing windows, counted from the end of Luigi's way */
     s32 perFrame = luigi->motionStart;
     s32 slowStart = perFrame * -8 + PATH_END;
     s32 pressStart = PATH_END + perFrame * -4;
     s32 goOnFrom = pressStart;
     s32 pressEnd = perFrame * 10 + PATH_END;
+
+    /* until the press window is over, Luigi has not arrived */
     if (luigi->progress < pressEnd)
         luigi->arrived = 0;
 
+    /* nothing is pressed yet: the button is waited for */
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
+        /* the slow motion starts, and the background dims */
         if (luigi->step_reached(slowStart))
         {
             body_speed_slow(mario, luigi, target, 30);
@@ -225,6 +235,7 @@ static void bounce_bros_over_mario(Actor *self)
             else if (gWorld->advance == ADVANCE_HINT)
                 hero_show_button(mario, BUTTON_IF_LEARNT, 24, 0, BUTTON_TAP);
 
+            /* A in time: the advanced form, and the word ADVANCE shows */
             if (gWorld->advance != ADVANCE_NONE && (gSys.keys[1].pressed & A_BUTTON))
             {
                 battle_word_show(WORD_ADVANCE, mario, 46, 0);
@@ -243,6 +254,7 @@ static void bounce_bros_over_mario(Actor *self)
             }
             else if (gSys.keys[1].pressed & B_BUTTON)
             {
+                /* B in time: the word OK appears over Luigi */
                 battle_word_show(WORD_OK, luigi, 46, 0);
                 hero_hide_button(luigi);
                 hero_hide_button(mario);
@@ -259,6 +271,7 @@ static void bounce_bros_over_mario(Actor *self)
             }
         }
 
+        /* the button was not pressed in time: a miss */
         if (luigi->timing >> 12 == TIMING_PENDING)
         {
             /* A miss in such a window */
@@ -292,9 +305,11 @@ static void bounce_bros_over_mario(Actor *self)
         }
     }
 
+    /* the result of the press decides what Luigi does next */
     s32 result = luigi->timing >> 12;
     if (result != TIMING_PENDING && luigi->step_in_window(goOnFrom, pressEnd))
     {
+        /* a hit: the normal form, Luigi drops on Mario */
         if (result == TIMING_HIT)
         {
             luigi->timing &= 0xFFF;
@@ -303,6 +318,7 @@ static void bounce_bros_over_mario(Actor *self)
             return;
         }
 
+        /* the advanced form: Mario jumps next */
         if (result == TIMING_ADVANCED)
         {
             luigi->timing &= 0xFFF;
@@ -312,21 +328,25 @@ static void bounce_bros_over_mario(Actor *self)
         }
     }
 
+    /* the window opens: the cue is given and Luigi flaps */
     if (luigi->step_reached(pressStart))
     {
         battle_raise_events(BATTLE_EVENT_CUE);
         HERO_PLAY(luigi, LUIGI_BOUNCE_FLAP, SPRITE_LUIGI_BOUNCE, ANIM_LOOP);
     }
 
+    /* the window ends with another cue */
     if (luigi->step_reached(pressEnd))
         battle_raise_events(BATTLE_EVENT_CUE);
 
+    /* Luigi has come down: he swings, and falls on Mario's aim point */
     if (luigi->arrived)
     {
         play_sound(SE_SWING, -1);
 
         if (IN_PLAY(luigi))
         {
+            /* he is set to fall towards Mario's aim point */
             path_set_end(luigi, mario->aim_x(), mario->aim_y(), mario->aim_z() - 12, -1);
             path_set_accel(luigi, 0, 0x33);
         }
@@ -336,6 +356,10 @@ static void bounce_bros_over_mario(Actor *self)
         self->state = bounce_bros_weak_land;
     }
 }
+
+/* ==========================================================================
+ * Luigi misses: Mario is pressed flat
+ * ========================================================================== */
 
 /* Without a press Luigi sinks in and Mario is pressed flat. */
 static void bounce_bros_weak_land(Actor *self)
@@ -384,6 +408,12 @@ static void bounce_bros_low_jump(Actor *self)
     }
 }
 
+/* ==========================================================================
+ * The low bounce and the good landing
+ * ========================================================================== */
+
+/* Luigi bounces low onto the target. B in time makes the hit; then Mario springs back to full size and
+ * Luigi jumps home. */
 static void bounce_bros_low_fly(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -400,18 +430,22 @@ static void bounce_bros_low_fly(Actor *self)
     if (luigi->progress < pressEnd)
         luigi->arrived = 0;
 
+    /* nothing pressed yet: the press is waited for */
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
+        /* the slow motion starts before the window, and the background dims */
         if (luigi->step_reached(slowStart))
         {
             body_speed_slow(mario, luigi, target, 30);
             bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
         }
 
+        /* the B button is shown in its window */
         if (luigi->step_in_window(pressStart, pressEnd))
         {
             hero_show_button(luigi, B_BUTTON, 24, 0, BUTTON_TAP);
 
+            /* B in time: the word GOOD shows, and the hit is good */
             if (gSys.keys[1].pressed & B_BUTTON)
             {
                 battle_word_show(WORD_GOOD, luigi, -42, 0);
@@ -430,6 +464,7 @@ static void bounce_bros_low_fly(Actor *self)
         }
     }
 
+    /* no press in time: a miss */
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
         if (luigi->step_reached(pressEnd))
@@ -443,6 +478,7 @@ static void bounce_bros_low_fly(Actor *self)
         }
         else if (luigi->progress <= pressEnd)
         {
+            /* a press too early, or the wrong button, is a miss */
             if ((gSys.keys[1].pressed & B_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= B_BUTTON;
@@ -461,11 +497,13 @@ static void bounce_bros_low_fly(Actor *self)
         }
     }
 
+    /* the result decides how strong the hit is */
     s32 result = luigi->timing >> 12;
     if (result != TIMING_PENDING && luigi->step_in_window(pathEnd, pressEnd))
     {
         s32 hit;
 
+        /* a good press hits harder than a weak one */
         if (result > TIMING_MISSED)
         {
             hit = (HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
@@ -483,15 +521,18 @@ static void bounce_bros_low_fly(Actor *self)
             luigi->statusExtra = 0x100;
         }
 
+        /* Luigi's hit lands on the target */
         s32 contact = bro_attack_hit(luigi, target, 0, 0, hit);
         luigi->pos.count++;
 
+        /* a hit that touches the enemy sends Luigi back home */
         if (!(hit & HIT_PIERCES) && contact == 1)
         {
             hero_start_return(luigi);
             return;
         }
 
+        /* the effect of the hit: a good one or a weak one */
         if (result > TIMING_MISSED)
             effect_spawn_at(EFFECT_GOOD_HIT, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
                             luigi->pos.z / ONE_PIXEL, target);
@@ -499,10 +540,12 @@ static void bounce_bros_low_fly(Actor *self)
             effect_spawn_at(EFFECT_WEAK_HIT, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
                             luigi->pos.z / ONE_PIXEL, target);
 
+        /* the press is used up, and Luigi has arrived */
         luigi->timing &= 0xFFF;
         luigi->arrived = 1;
     }
 
+    /* Mario springs back to his full size, little by little */
     if (mario->sprite->scaleY < 0x100)
     {
         mario->sprite->scaleY += 8;
@@ -510,6 +553,7 @@ static void bounce_bros_low_fly(Actor *self)
             mario->sprite->scaleY = 0x100;
     }
 
+    /* at the top of his jump, Luigi's pose changes to the fall */
     if (luigi->step_reached_at(parabola_top(luigi->dhStep, luigi->ground)) && IN_PLAY(luigi))
     {
         if (luigi->part->id == PART_ID_MARIO)
@@ -520,12 +564,14 @@ static void bounce_bros_low_fly(Actor *self)
         luigi->sprite->endMode = ANIM_HOLD_LAST;
     }
 
+    /* at the end of his way, Luigi bumps down and starts a low jump */
     if (luigi->step_reached(PATH_END))
     {
         play_sound(SE_BUMP, -1);
         HERO_PLAY(luigi, LUIGI_BOUNCE_LOW_JUMP, SPRITE_LUIGI_BOUNCE, ANIM_LOOP);
     }
 
+    /* Luigi has arrived: Mario walks home, and Luigi jumps home */
     if (luigi->arrived)
     {
         HERO_GO_HOME(mario, 0x300);
@@ -555,6 +601,7 @@ static void bounce_bros_good_drop(Actor *self)
     self->state = bounce_bros_good_land;
 }
 
+/* Luigi lands on Mario and squashes him flat. Then he jumps high. */
 static void bounce_bros_good_land(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -566,8 +613,11 @@ static void bounce_bros_good_land(Actor *self)
 
     s32 z = luigi->pos.z / ONE_PIXEL;
     s32 ofsZ = mario->ofsZ;
+
+    /* Mario is squashed as Luigi comes down on him */
     if (z < ofsZ)
     {
+        /* the landing sound and pose come once, at the first touch */
         if (mario->sprite->scaleY == 0x100)
         {
             play_sound(SE_SOFT_LANDING, -1);
@@ -577,11 +627,13 @@ static void bounce_bros_good_land(Actor *self)
         mario->sprite->scaleY = DIV(z << 8, ofsZ);
     }
 
+    /* the cue is given at the end of Luigi's way */
     if (luigi->step_reached(limitA))
         battle_raise_events(BATTLE_EVENT_CUE);
     if (luigi->step_reached(limitB))
         battle_raise_events(BATTLE_EVENT_CUE);
 
+    /* Luigi has landed: an effect shows it, and he jumps high */
     if (luigi->arrived)
     {
         effect_spawn_at(EFFECT_ON_BRO, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
@@ -612,6 +664,10 @@ static void bounce_bros_high_jump(Actor *self)
     }
 }
 
+/* ==========================================================================
+ * Mario springs back, then Luigi's high jump
+ * ========================================================================== */
+
 /* Mario springs back to his size and walks half the way to the target; A at the top of Luigi's jump makes him
  * follow. */
 static void bounce_bros_high_rise(Actor *self)
@@ -622,6 +678,7 @@ static void bounce_bros_high_rise(Actor *self)
 
     path_step(luigi);
 
+    /* Mario springs back to full size */
     if (mario->sprite->scaleY < 0x100)
     {
         mario->sprite->scaleY += 0x10;
@@ -629,6 +686,8 @@ static void bounce_bros_high_rise(Actor *self)
         if (mario->sprite->scaleY >= 0x100)
         {
             mario->sprite->scaleY = 0x100;
+
+            /* halfway between Mario and the target: he walks there */
             HERO_GO_TO(mario, ((target->baseX + mario->baseX) / ONE_PIXEL + target->ofsX) / 2,
                        ((target->baseY + mario->baseY) / ONE_PIXEL + target->ofsY) / 2, 0, 0x400);
             HERO_WALK(mario);
@@ -636,6 +695,7 @@ static void bounce_bros_high_rise(Actor *self)
         }
     }
 
+    /* at the top of Luigi's jump, he falls */
     if (luigi->step_reached_at(parabola_top(luigi->dhStep, luigi->ground)) && IN_PLAY(luigi))
     {
         if (luigi->part->id == PART_ID_MARIO)
@@ -646,6 +706,7 @@ static void bounce_bros_high_rise(Actor *self)
         luigi->sprite->endMode = ANIM_HOLD_LAST;
     }
 
+    /* the A window is worked out from Luigi's height and speed */
     s32 pressEnd = DIV(luigi->ground << 14, luigi->dhStep);
     s32 perFrame = luigi->motionStart;
     s32 slowStart = pressEnd + perFrame * -4;
@@ -657,18 +718,21 @@ static void bounce_bros_high_rise(Actor *self)
 
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
+        /* the slow motion starts before the window */
         if (luigi->step_reached(slowStart))
         {
             body_speed_slow(mario, luigi, target, 30);
             bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
         }
 
+        /* the A button shows over Mario in its window */
         if (luigi->step_in_window(pressStart, pressEnd))
         {
             hero_show_button(mario, A_BUTTON, 0, -34, BUTTON_TAP);
 
             if (gSys.keys[1].pressed & A_BUTTON)
             {
+                /* A in time: the word GOOD appears over Mario */
                 battle_word_show(WORD_GOOD, mario, -22, -34);
                 hero_hide_button(mario);
                 gWorld->pressDone |= A_BUTTON;
@@ -687,6 +751,7 @@ static void bounce_bros_high_rise(Actor *self)
 
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
+        /* the window is over without a press: a miss */
         if (luigi->step_reached(pressEnd))
         {
             gWorld->pressDone |= A_BUTTON;
@@ -698,6 +763,7 @@ static void bounce_bros_high_rise(Actor *self)
         }
         else if (luigi->progress <= pressEnd)
         {
+            /* a press too early, with A or B, is a miss */
             if ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= A_BUTTON;
@@ -716,21 +782,25 @@ static void bounce_bros_high_rise(Actor *self)
         }
     }
 
+    /* the result: a good press sends Mario on to his own bounce */
     s32 result = luigi->timing >> 12;
     if (result != TIMING_PENDING && luigi->step_in_window(goOnFrom, pressEnd) && result > TIMING_MISSED)
     {
+        /* the good press: Mario winds up for his own bounce */
         luigi->timing &= 0xFFF;
         self->state = bounce_bros_mario_wind_up;
         self->state(self);
         return;
     }
 
+    /* the window opens: Mario leaps */
     if (luigi->step_reached(pressStart) && IN_PLAY(mario))
     {
         sprite_set_action(mario, MARIO_BOUNCE_LEAP, SPRITE_MARIO_BOUNCE, 0);
         mario->sprite->endMode = ANIM_HOLD_LAST;
     }
 
+    /* the window is over: Mario stands still and Luigi falls */
     if (luigi->progress >= pressEnd)
     {
         HERO_STAND_STILL(mario);
@@ -739,6 +809,8 @@ static void bounce_bros_high_rise(Actor *self)
     }
 }
 
+/* Luigi falls from his high jump: B in time makes a good hit, then Mario walks home and Luigi jumps back
+ * to his place. */
 static void bounce_bros_high_fall(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -748,12 +820,14 @@ static void bounce_bros_high_fall(Actor *self)
 
     path_step(luigi);
 
+    /* the end of his way: Luigi bumps and starts a high jump */
     if (luigi->step_reached(pressEnd))
     {
         play_sound(SE_BUMP, -1);
         HERO_PLAY(luigi, LUIGI_BOUNCE_HIGH_JUMP, SPRITE_LUIGI_BOUNCE, ANIM_LOOP);
     }
 
+    /* the windows for B, counted from the end of the way */
     s32 perFrame = luigi->motionStart;
     s32 slowStart = PATH_END + perFrame * -10;
     s32 pressStart = PATH_END + perFrame * -7;
@@ -770,12 +844,14 @@ static void bounce_bros_high_fall(Actor *self)
             bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
         }
 
+        /* the B button shows over Luigi in its window */
         if (luigi->step_in_window(pressStart, pressEnd))
         {
             hero_show_button(luigi, B_BUTTON, 24, 0, BUTTON_TAP);
 
             if (gSys.keys[1].pressed & B_BUTTON)
             {
+                /* B in time: the word GOOD appears over Luigi */
                 battle_word_show(WORD_GOOD, luigi, -42, 0);
                 hero_hide_button(luigi);
                 gWorld->pressDone |= B_BUTTON;
@@ -792,6 +868,7 @@ static void bounce_bros_high_fall(Actor *self)
         }
     }
 
+    /* no press in time: a miss */
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
         if (luigi->step_reached(pressEnd))
@@ -807,6 +884,7 @@ static void bounce_bros_high_fall(Actor *self)
         {
             if ((gSys.keys[1].pressed & B_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
             {
+                /* a press too early is a miss, with the word MISS */
                 gWorld->pressDone |= B_BUTTON;
 
                 if ((gWorld->pressOpen & ~B_BUTTON) == 0)
@@ -823,11 +901,13 @@ static void bounce_bros_high_fall(Actor *self)
         }
     }
 
+    /* the press decides how good the hit is */
     s32 result = luigi->timing >> 12;
     if (result != TIMING_PENDING && luigi->step_in_window(pathEnd, pressEnd))
     {
         s32 hit;
 
+        /* a good press gives the stronger hit */
         if (result > TIMING_MISSED)
         {
             hit = (HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
@@ -845,6 +925,7 @@ static void bounce_bros_high_fall(Actor *self)
             luigi->statusExtra = 0x100;
         }
 
+        /* Luigi's hit lands on the target */
         s32 contact = bro_attack_hit(luigi, target, 0, 0, hit);
         luigi->pos.count++;
 
@@ -861,13 +942,16 @@ static void bounce_bros_high_fall(Actor *self)
             effect_spawn_at(EFFECT_WEAK_HIT_2, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
                             luigi->pos.z / ONE_PIXEL, target);
 
+        /* Luigi has arrived */
         luigi->timing &= 0xFFF;
         luigi->arrived = 1;
     }
 
+    /* until Luigi has arrived, nothing else happens */
     if (!luigi->arrived)
         return;
 
+    /* Mario walks home, and Luigi jumps to his place */
     HERO_GO_HOME(mario, 0x300);
     HERO_WALK(mario);
     mario->walk_to_end();
@@ -943,6 +1027,12 @@ static void bounce_bros_joint_dive(Actor *self)
     }
 }
 
+/* ==========================================================================
+ * Mario and Luigi come down together
+ * ========================================================================== */
+
+/* Mario and Luigi come down together, Mario on Luigi's place. B in time makes the joint hit, and then both
+ * go back. */
 static void bounce_bros_joint_fall(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -953,10 +1043,12 @@ static void bounce_bros_joint_fall(Actor *self)
     s32 pressEnd = PATH_END;
     path_accel_step(luigi);
 
+    /* Mario is drawn at Luigi's place: the two move as one */
     mario->pos.x = luigi->pos.x;
     mario->pos.y = luigi->pos.y;
     mario->pos.z = luigi->pos.z;
 
+    /* at the end of the way, both bounce */
     if (luigi->step_reached(pressEnd))
     {
         play_sound(SE_BUMP, -1);
@@ -969,6 +1061,7 @@ static void bounce_bros_joint_fall(Actor *self)
     if (luigi->step_reached(pressEnd))
         battle_raise_events(BATTLE_EVENT_CUE);
 
+    /* both return after the hit */
     gWorld->bothReturn = 1;
     s32 perFrame = luigi->motionStart;
     slowStart = -(perFrame * 10) + PATH_END;
@@ -993,6 +1086,7 @@ static void bounce_bros_joint_fall(Actor *self)
 
             if (gSys.keys[1].pressed & B_BUTTON)
             {
+                /* B in time: the word GREAT appears over Luigi */
                 battle_word_show(WORD_GREAT, luigi, -42, 0);
                 hero_hide_button(luigi);
                 gWorld->pressDone |= B_BUTTON;
@@ -1011,6 +1105,7 @@ static void bounce_bros_joint_fall(Actor *self)
 
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
+        /* the window is over without a press: a miss */
         if (luigi->step_reached(pressEnd))
         {
             gWorld->pressDone |= B_BUTTON;
@@ -1040,11 +1135,13 @@ static void bounce_bros_joint_fall(Actor *self)
         }
     }
 
+    /* the press decides how strong the joint hit is */
     s32 result = luigi->timing >> 12;
     if (result != TIMING_PENDING && luigi->step_in_window(pathEnd, pressEnd))
     {
         s32 hit;
 
+        /* a good press: the stronger joint hit */
         if (result > TIMING_MISSED)
         {
             hit = (HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
@@ -1082,6 +1179,7 @@ static void bounce_bros_joint_fall(Actor *self)
         luigi->arrived = 1;
     }
 
+    /* the return starts only when Luigi has arrived */
     gWorld->bothReturn = 0;
     if (luigi->arrived)
         self->state = bounce_bros_joint_return;
@@ -1104,6 +1202,10 @@ static void bounce_bros_joint_return(Actor *self)
         luigi->crouch_and_jump();
     }
 }
+
+/* ==========================================================================
+ * The advanced form: Mario and Luigi
+ * ========================================================================== */
 
 static void bounce_adv_mario_jump(Actor *self)
 {
@@ -1148,6 +1250,8 @@ static void bounce_adv_mario_join(Actor *self)
     }
 }
 
+/* Mario and Luigi come down together in the advanced form. B in time splits them; otherwise they bounce up
+ * together. */
 static void bounce_adv_land(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -1182,6 +1286,7 @@ static void bounce_adv_land(Actor *self)
 
             if (gSys.keys[1].pressed & B_BUTTON)
             {
+                /* B in time: the word GOOD appears over Luigi */
                 battle_word_show(WORD_GOOD, luigi, 46, 0);
                 hero_hide_button(luigi);
                 gWorld->pressDone |= B_BUTTON;
@@ -1230,6 +1335,8 @@ static void bounce_adv_land(Actor *self)
     }
 
     s32 result = luigi->timing >> 12;
+
+    /* a good press splits the pair into the advanced form */
     if (result != TIMING_PENDING && luigi->step_in_window(pathEnd, pressEnd) && result > TIMING_MISSED)
     {
         luigi->timing &= 0xFFF;
@@ -1238,6 +1345,7 @@ static void bounce_adv_land(Actor *self)
         return;
     }
 
+    /* at the end of the way, both bounce, and the fall sound plays */
     if (luigi->step_reached(PATH_END))
     {
         play_sound(SE_FALL_FLAT, -1);
@@ -1245,6 +1353,7 @@ static void bounce_adv_land(Actor *self)
         HERO_PLAY(luigi, BOUNCE_PAIR_BOUNCE, SPRITE_LUIGI_BOUNCE, ANIM_HOLD_LAST);
     }
 
+    /* both have arrived: the joint jump */
     if (luigi->arrived)
         self->state = bounce_adv_joint_jump;
 }
@@ -1291,6 +1400,7 @@ static void bounce_adv_joint_fly(Actor *self)
     }
 }
 
+/* When Luigi's jump ends, Mario hits the target with the joint attack. Both jump back to their places. */
 static void bounce_adv_joint_hit(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -1303,6 +1413,7 @@ static void bounce_adv_joint_hit(Actor *self)
         mario->statusArg = 0;
         mario->statusExtra = 0x100;
 
+        /* Mario's hit lands; on spikes he is sent back home */
         s32 result = bro_attack_hit(mario, target, 0, 0,
                                     HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | (6 << 8) | HIT_AS_JUMP |
                                         HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
@@ -1314,12 +1425,15 @@ static void bounce_adv_joint_hit(Actor *self)
             return;
         }
 
+        /* the good-hit effect shows only if the target is still there, or stays up */
         if (target->part->hp > 0 || target->part->staysUp)
         {
             effect_spawn_at(EFFECT_GOOD_HIT_3, target->aim_x(), target->aim_y(), target->aim_z(), target);
         }
 
         gWorld->bothReturn = 0;
+
+        /* both jump back to their places */
         play_sound(SE_BRO_JUMP, -1);
         HERO_JUMP_TO(mario, mario->part->homeX / ONE_PIXEL, mario->part->homeY / ONE_PIXEL,
                      mario->part->homeZ / ONE_PIXEL, mario->baseZ / ONE_PIXEL + 16, 0x700);
@@ -1354,6 +1468,10 @@ static void bounce_adv_split(Actor *self)
     luigi->timing &= 0xFFF;
     self->state = bounce_adv_luigi_fly;
 }
+
+/* ==========================================================================
+ * The advanced form: the hits of Luigi and Mario
+ * ========================================================================== */
 
 /* Should the target be gone meanwhile, Luigi just comes down. */
 static void bounce_adv_luigi_fly(Actor *self)
@@ -1444,11 +1562,13 @@ static void bounce_adv_luigi_fly(Actor *self)
         }
     }
 
+    /* the press decides how hard Luigi hits */
     s32 result = luigi->timing >> 12;
     if (result != TIMING_PENDING && luigi->step_in_window(pathEnd, pressEnd))
     {
         s32 hit;
 
+        /* a good press gives the stronger hit */
         if (result > TIMING_MISSED)
         {
             hit = (HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
@@ -1469,6 +1589,7 @@ static void bounce_adv_luigi_fly(Actor *self)
         s32 contact = bro_attack_hit(luigi, target, 0, 0, hit);
         luigi->pos.count++;
 
+        /* a hit that touches the target sends Luigi back */
         if (!(hit & HIT_PIERCES) && contact == 1)
         {
             hero_start_return(luigi);
@@ -1482,10 +1603,12 @@ static void bounce_adv_luigi_fly(Actor *self)
             effect_spawn_at(EFFECT_WEAK_HIT, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
                             luigi->pos.z / ONE_PIXEL, target);
 
+        /* Luigi has arrived */
         luigi->timing &= 0xFFF;
         luigi->arrived = 1;
     }
 
+    /* Luigi comes down with a stomp and starts his way back */
     if (luigi->arrived)
     {
         play_sound(SE_BUMP, -1);
@@ -1583,6 +1706,8 @@ static void bounce_adv_mario_aim(Actor *self)
     self->state = bounce_adv_mario_fly;
 }
 
+/* Mario flies down on the target in the advanced form. A in time makes the hit; then he stomps down and
+ * goes back. */
 static void bounce_adv_mario_fly(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -1592,6 +1717,7 @@ static void bounce_adv_mario_fly(Actor *self)
 
     path_step(mario);
 
+    /* the target is gone: Mario just comes down */
     if (target->side == SIDE_OUT)
     {
         body_speed_slow(mario, luigi, target, 100);
@@ -1624,6 +1750,7 @@ static void bounce_adv_mario_fly(Actor *self)
 
             if (gSys.keys[1].pressed & A_BUTTON)
             {
+                /* A in time: the word GREAT appears over Mario */
                 battle_word_show(WORD_GREAT, mario, 46, 0);
                 hero_hide_button(mario);
                 gWorld->pressDone |= A_BUTTON;
@@ -1655,6 +1782,7 @@ static void bounce_adv_mario_fly(Actor *self)
         {
             if ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
             {
+                /* a press too early is a miss, with the word MISS */
                 gWorld->pressDone |= A_BUTTON;
 
                 if ((gWorld->pressOpen & ~A_BUTTON) == 0)
@@ -1671,11 +1799,13 @@ static void bounce_adv_mario_fly(Actor *self)
         }
     }
 
+    /* the press decides how hard the hit is */
     s32 result = mario->timing >> 12;
     if (result != TIMING_PENDING && mario->step_in_window(pathEnd, pressEnd))
     {
         s32 hit;
 
+        /* a good press gives the stronger hit */
         if (result > TIMING_MISSED)
         {
             hit = (HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
@@ -1693,9 +1823,11 @@ static void bounce_adv_mario_fly(Actor *self)
             mario->statusExtra = 0x100;
         }
 
+        /* Mario's hit lands on the target */
         s32 contact = bro_attack_hit(mario, target, 0, 0, hit);
         mario->pos.count++;
 
+        /* a hit that touches the target sends Mario back */
         if (!(hit & HIT_PIERCES) && contact == 1)
         {
             hero_start_return(mario);
@@ -1709,6 +1841,7 @@ static void bounce_adv_mario_fly(Actor *self)
             effect_spawn_at(EFFECT_WEAK_HIT, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
                             mario->pos.z / ONE_PIXEL, target);
 
+        /* Mario has arrived */
         mario->timing &= 0xFFF;
         mario->arrived = 1;
     }
@@ -1716,6 +1849,7 @@ static void bounce_adv_mario_fly(Actor *self)
     if (mario->arrived == 0)
         return;
 
+    /* Mario stomps down, and starts his way back */
     play_sound(SE_BUMP, -1);
     HERO_PLAY(mario, HERO_STOMP, SPRITE_MARIO, ANIM_HOLD_LAST);
     self->state = bounce_adv_mario_return;

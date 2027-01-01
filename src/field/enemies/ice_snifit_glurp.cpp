@@ -97,6 +97,10 @@ static void ice_snifit_shot_init(Enemy *enemy)
     shot->hasShadow = 1;
 }
 
+/* ==========================================================================
+ * Ice Snifit: strolling, chasing and throwing ice balls
+ * ========================================================================== */
+
 /* The Ice Snifit: it strolls around, walks towards a bro in its home and throws an ice ball at one it sees,
  * either ahead or high up, so that it comes down on them. Its body is the ball. */
 static void ice_snifit_start_stroll(Room *room, Enemy *enemy, EnemySteps *steps)
@@ -119,6 +123,8 @@ static void ice_snifit_start_stroll(Room *room, Enemy *enemy, EnemySteps *steps)
     steps->now = ice_snifit_stroll;
 }
 
+/* Strolls around. A bro it sees makes it turn to face him; otherwise it chases a bro in its home, or
+ * strolls on. */
 static void ice_snifit_stroll(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     s16 box[BOX_SIZE];
@@ -131,6 +137,7 @@ static void ice_snifit_stroll(Room *room, Enemy *enemy, EnemySteps *steps)
         FieldObj *bro = *(room->entries + broIndex);
         const IceSnifitParams *params = *paramsPtr;
 
+        /* the sight box, from the parameters, in pixels */
         edge = &params->sight.left;
         box[BOX_LEFT] = *edge * 16;
         edge++;
@@ -152,9 +159,11 @@ static void ice_snifit_stroll(Room *room, Enemy *enemy, EnemySteps *steps)
         }
     }
 
+    /* still walking: nothing else to decide */
     if (enemy_move_step_4(enemy))
         return;
 
+    /* a bro in its home: it chases, else it strolls */
     if (enemy_bros_in_home(room, enemy, 0) != ZONE_HIT_NONE)
         steps->now = ice_snifit_start_chase;
     else
@@ -170,6 +179,7 @@ static void ice_snifit_start_chase(Room *room, Enemy *enemy, EnemySteps *steps)
     FieldObj *bro = *(room->entries + broIndex);
     s32 aimX, aimY;
 
+    /* after a wall: one of the two axes, by chance */
     if (ai->bit2 || ai->bit3)
     {
         u32 seed = mt19937_next();
@@ -190,6 +200,7 @@ static void ice_snifit_start_chase(Room *room, Enemy *enemy, EnemySteps *steps)
     }
     else
     {
+        /* the axis on which the bro is farther away */
         if (abs(bro->posX - enemy->posX) >= abs(bro->posY - enemy->posY))
         {
             aimX = bro->posX;
@@ -201,10 +212,12 @@ static void ice_snifit_start_chase(Room *room, Enemy *enemy, EnemySteps *steps)
             aimY = bro->posY;
         }
 
+        /* half of the way to the aim point */
         aimX = DIV(aimX - enemy->posX, 2);
         aimY = DIV(aimY - enemy->posY, 2);
     }
 
+    /* the wall flags are cleared for the new walk */
     ai->bit2 = 0;
     ai->bit3 = 0;
     enemy_start_move(
@@ -224,6 +237,7 @@ static void ice_snifit_start_chase(Room *room, Enemy *enemy, EnemySteps *steps)
     steps->now = ice_snifit_chase;
 }
 
+/* Walks on with the chase. A bro it sees makes it face him; a wall or the end of the walk ends the chase. */
 static void ice_snifit_chase(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     s16 box[BOX_SIZE];
@@ -250,6 +264,7 @@ static void ice_snifit_chase(Room *room, Enemy *enemy, EnemySteps *steps)
         edge++;
         box[BOX_BELOW] = *edge * 16;
 
+        /* seen: it stops and faces him */
         if (obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
         {
             enemy->allowsActions = 0;
@@ -258,26 +273,35 @@ static void ice_snifit_chase(Room *room, Enemy *enemy, EnemySteps *steps)
         }
     }
 
+    /* a wall on the x axis or the y axis: the walk is given up */
     if (enemy->prev.tileSides & OBJ_SIDES_X)
         (ai->bit2) = 1;
     if (enemy->prev.tileSides & OBJ_SIDES_Y)
         (ai->bit3) = 1;
 
+    /* a wall was hit: back to strolling */
     if (ai->bit2 || ai->bit3)
     {
         steps->now = ice_snifit_start_stroll;
         return;
     }
 
+    /* the walk goes on for this frame */
     if (enemy_move_step_5(enemy))
         return;
 
+    /* the walk ends: chase again if a bro is in its home */
     if (enemy_bros_in_home(room, enemy, 0) != ZONE_HIT_NONE)
         steps->now = ice_snifit_start_chase;
     else
         steps->now = ice_snifit_start_stroll;
 }
 
+/* ==========================================================================
+ * Ice Snifit: facing and aiming at a bro
+ * ========================================================================== */
+
+/* Turns the Ice Snifit to the side the bro is on, and makes it wait a few frames before it aims. */
 static void ice_snifit_face_bro(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     FieldObjAi *ai = &enemy->ai;
@@ -287,8 +311,10 @@ static void ice_snifit_face_bro(Room *room, Enemy *enemy, EnemySteps *steps)
     s32 dir;
     u32 side;
 
+    /* the turn is shown fast */
     enemy->set_anim_speed(40);
 
+    /* the bro is to the side if the gap on x is larger, else above or below */
     dx = bro->posX - enemy->posX;
     dy = bro->posY - enemy->posY;
     if (abs(dx) > abs(dy))
@@ -306,6 +332,7 @@ static void ice_snifit_face_bro(Room *room, Enemy *enemy, EnemySteps *steps)
         enemy->dir = dir;
     }
 
+    /* the turning picture for that side */
     side = DIV(enemy->dir, 2);
     enemy->set_dir_anim(side + ICE_SNIFIT_ANIM_TURN, 0);
     enemy->state = OBJ_STATE_PLAY;
@@ -313,6 +340,7 @@ static void ice_snifit_face_bro(Room *room, Enemy *enemy, EnemySteps *steps)
                          ? (vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 16) >> 8
                          : NO_HEADING;
 
+    /* the turn lasts 6 frames, then it aims */
     ai->waitTimer = 6;
     ai->timer = ICE_SNIFIT_TURNS;
     steps->now = ice_snifit_aim;
@@ -327,6 +355,7 @@ static void ice_snifit_aim(Room *room, Enemy *enemy, EnemySteps *steps)
     s32 absDx, absDy;
     s32 dir;
 
+    /* until it throws, it keeps facing the bro */
     if (ai->timer != ICE_SNIFIT_THROWS)
     {
         s32 dx = bro->posX - enemy->posX;
@@ -350,12 +379,14 @@ static void ice_snifit_aim(Room *room, Enemy *enemy, EnemySteps *steps)
         enemy->prev.dir = enemy->dir;
     }
 
+    /* the turn is over: it picks a long or a short throw */
     if (ai->timer == ICE_SNIFIT_TURNS && enemy->sprite->frame == 1 &&
         enemy->sprite->frameTime <= enemy->sprite->animSpeed)
     {
         u32 roll = rand_below(100, mt19937_next());
         const IceSnifitParams *params = ai->tables[AI_PARAMS];
 
+        /* a long throw (the ball goes up), with the chance from the parameters */
         if (roll < params->longThrowChance)
         {
             ai->index = ai->waitTimer = params->longThrowWait;
@@ -365,6 +396,7 @@ static void ice_snifit_aim(Room *room, Enemy *enemy, EnemySteps *steps)
             ai->index = ai->waitTimer = params->throwWait;
         }
 
+        /* the picture of loading the ball */
         enemy->set_dir_anim(DIV(enemy->dir, 2) + ICE_SNIFIT_ANIM_LOAD, 0);
         enemy->sprite->animSpeed = *(((const IceSnifitParams *)ai->tables[AI_PARAMS])->throwAnimSpeed +
                                      rand_below(2, mt19937_next()));
@@ -372,8 +404,10 @@ static void ice_snifit_aim(Room *room, Enemy *enemy, EnemySteps *steps)
     }
     else if (enemy->sprite->animDone && ai->timer == ICE_SNIFIT_LOADS)
     {
+        /* the wait for the throw counts down */
         if (--ai->waitTimer == 0)
         {
+            /* the long throw: the picture of the ball going up */
             if (ai->index == ((const IceSnifitParams *)ai->tables[AI_PARAMS])->longThrowWait)
             {
                 enemy->sprite->anim = ICE_SNIFIT_ANIM_THROW_UP;
@@ -382,6 +416,7 @@ static void ice_snifit_aim(Room *room, Enemy *enemy, EnemySteps *steps)
             }
             else
             {
+                /* the short throw: the ball is thrown ahead */
                 enemy->set_dir_anim(DIV(enemy->dir, 2) + ICE_SNIFIT_ANIM_THROW, 0);
                 ai->timer = ICE_SNIFIT_THROWS;
             }
@@ -400,6 +435,10 @@ static void ice_snifit_aim(Room *room, Enemy *enemy, EnemySteps *steps)
     }
 }
 
+/* ==========================================================================
+ * The ice ball: how it starts and flies
+ * ========================================================================== */
+
 /* The ball starts 21 pixels beside it, or before it. */
 static void ice_snifit_throw_ahead(Room *room, Enemy *enemy, EnemySteps *steps)
 {
@@ -415,6 +454,7 @@ static void ice_snifit_throw_ahead(Room *room, Enemy *enemy, EnemySteps *steps)
         *(((const IceSnifitParams *)enemy->ai.tables[AI_PARAMS])->throwSpeed + rand_below(2, mt19937_next()));
     enemy->allowsActions = 0;
 
+    /* the ball flies the way it faces, at one of two speeds */
     switch (side)
     {
     case DIR4_UP:
@@ -441,11 +481,13 @@ static void ice_snifit_throw_ahead(Room *room, Enemy *enemy, EnemySteps *steps)
         return;
     }
 
+    /* the ball is active and shown */
     shot->set_active(1);
     shot->set_visible(1);
     x = enemy->posX;
     y = enemy->posY;
 
+    /* up: 1 pixel above; right and left: 21 pixels beside; down: 8 below */
     switch (side)
     {
     case DIR4_UP:
@@ -462,18 +504,23 @@ static void ice_snifit_throw_ahead(Room *room, Enemy *enemy, EnemySteps *steps)
         break;
     }
 
+    /* the ball is 6 pixels above the feet */
     z = enemy->posZ + 6 * ONE_PIXEL;
     z += enemy->zOffset;
     shot->place(x, y, z, 1, 0);
 
+    /* the ball's box is 8 pixels in each direction */
     shot->tileBoxWidth = 8 * ONE_PIXEL;
     shot->boxWidth = 8 * ONE_PIXEL;
     shot->tileBoxHeight = 8 * ONE_PIXEL;
     shot->boxHeight = 8 * ONE_PIXEL;
     shot->tileBoxDepth = 8 * ONE_PIXEL;
     shot->boxDepth = 8 * ONE_PIXEL;
+
+    /* the picture of the ball flying ahead */
     sprite_set_anim(shot->sprite, ICE_SNIFIT_ANIM_SHOT_AHEAD, -1, NULL, 0);
 
+    /* the Ice Snifit holds its throwing pose, the ball goes on */
     enemy->sprite->endMode = ANIM_HOLD_LAST;
     steps->now = ice_snifit_shot_slide;
 }
@@ -695,6 +742,10 @@ void ice_snifit_start_standing(Room *room, Enemy *enemy)
     enemy->ai.steps.extra = ice_snifit_face_bro;
 }
 
+/* ==========================================================================
+ * Glurp: growing out of the ground and biting
+ * ========================================================================== */
+
 /* The Glurp: unseen until a bro comes near, then it grows out of the ground, crawls after them and bites. */
 void glurp_start(Room *room, Enemy *enemy)
 {
@@ -786,6 +837,7 @@ static void glurp_start_crawl(Room *room, Enemy *enemy, EnemySteps *steps)
     u8 chance;
     u32 seed;
 
+    /* a bro is missing: it goes back to wandering */
     if (!room->entries[0]->active || !room->entries[1]->active)
     {
         enemy->set_box_size(0, 14, 2, 8);
@@ -793,6 +845,7 @@ static void glurp_start_crawl(Room *room, Enemy *enemy, EnemySteps *steps)
         return;
     }
 
+    /* no bro in its home: the front bro, if he is in reach */
     switch (enemy_bros_in_home(room, enemy, 0))
     {
     case ZONE_HIT_NONE:
@@ -801,6 +854,7 @@ static void glurp_start_crawl(Room *room, Enemy *enemy, EnemySteps *steps)
         box[BOX_LEFT] = -box[BOX_LEFT];
         box[BOX_TOP] = -box[BOX_TOP];
 
+        /* too far away: it does not start */
         if (obj_reaches(box, enemy, bro, BOX_ANY_HEIGHT, 0) == 0)
             return;
 
@@ -816,6 +870,7 @@ static void glurp_start_crawl(Room *room, Enemy *enemy, EnemySteps *steps)
         break;
     }
 
+    /* straight at him with the chance from the parameters, in percent */
     chance =
         *(((const GlurpParams *)enemy->ai.tables[AI_PARAMS])->straightChance + rand_below(2, mt19937_next()));
     seed = mt19937_next();
@@ -826,6 +881,7 @@ static void glurp_start_crawl(Room *room, Enemy *enemy, EnemySteps *steps)
     }
     else
     {
+        /* along the axis on which he is farther off */
         if (abs(enemy->posX - bro->posX) >= abs(enemy->posY - bro->posY))
             enemy_start_move(enemy, bro->posX, enemy->posY, *(seek->speed + rand_below(4, mt19937_next())),
                              MOVE_ABSOLUTE);
@@ -834,6 +890,7 @@ static void glurp_start_crawl(Room *room, Enemy *enemy, EnemySteps *steps)
                              MOVE_ABSOLUTE);
     }
 
+    /* the place where the crawl starts is the home */
     ai->homeX = enemy->posX;
     ai->homeY = enemy->posY;
     glurp_play_crawl(enemy, GLURP_CRAWL_MOVES);
@@ -981,18 +1038,21 @@ static void glurp_bite_back_down(Room *room, Enemy *enemy, EnemySteps *steps)
     }
 }
 
+/* Loads the Glurp's speeds, and its animation speeds for waiting, moving, going home and striking. */
 static void glurp_load_params(FieldObj *enemy)
 {
     FieldObjSeek *seek = &enemy->ai.params.seek;
     u16 *params = enemy->ai.tables[AI_PARAMS];
     s8 *bytes;
 
+    /* four speeds, four home speeds, then the animation speeds as bytes */
     CpuCopy16(params, seek->speed, 8);
     params += 4;
     CpuCopy16(params, seek->homeSpeed, 8);
     params += 4;
     bytes = (s8 *)params;
 
+    /* the animation speeds, one byte each, in four groups */
     seek->waitAnimSpeed[0] = *bytes++;
     seek->waitAnimSpeed[1] = *bytes++;
     seek->waitAnimSpeed[2] = *bytes++;

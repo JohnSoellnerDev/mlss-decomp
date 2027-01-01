@@ -209,6 +209,10 @@ void point_model_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(PointModel 
     }
 }
 
+/* ==========================================================================
+ * Starting an effect: its kind and its place
+ * ========================================================================== */
+
 /* Starts the effect `type` at (x, y, h) for `owner`, which may be NULL. Types of 0xFFE9 and up are single
  * commands (enum FxOp), other types above 0xF000 an entry of gEffectRoutineTable, lower ones the place of
  * the effect in gEffectScriptTable. Returns the task that runs the effect, if it needs one. */
@@ -223,9 +227,11 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, Actor *owner)
     u32 spriteId;
     u32 anim;
 
+    /* type 0 is no effect at all */
     if (type == 0)
         return NULL;
 
+    /* the effect is mirrored when the owner's sprite is */
     if (owner != NULL)
         mirror = owner->sprite->flipX;
     else
@@ -234,6 +240,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, Actor *owner)
     switch (type)
     {
     case FX_OP_OWNER_HIDE:
+        /* hiding needs an owner that has a part and a sprite */
         if (owner == NULL)
             return NULL;
         if (owner->part == NULL)
@@ -252,28 +259,33 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, Actor *owner)
         if (part == NULL)
             return NULL;
 
+        /* the enemy goes down: it leaves the ring, and the battle reacts */
         part->goingDown = 0;
         part_leave_ring(part);
         battle_raise_events_and_pause(BATTLE_EVENT_ENEMY_GONE);
         break;
 
     case FX_OP_DIM:
+        /* the screen dims around (x, y); the countdown lights it again */
         battle_fade_start_background(4, x, y);
         countdown = blocking_task_add(fx_dim_countdown);
         countdown->timer = h;
         return countdown;
 
     case FX_OP_DIM_END:
+        /* the dimming ends: the screen is lit again */
         battle_fade_resume(1, -1);
         break;
 
     default:
+        /* a routine from gEffectRoutineTable, given the place and the mirror flag */
         if ((type & FX_ROUTINE) == FX_ROUTINE)
         {
             gEffectRoutineTable[type & 0xFFF](x, y - h, -y, mirror);
             break;
         }
 
+        /* the script entry: its first word is how far to skip, then the kind */
         cursor = (s16 *)&gEffectScriptTable[type];
 
         skipWords = *cursor++;
@@ -285,14 +297,17 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, Actor *owner)
             return NULL;
 
         case FX_KIND_SINGLE:
+            /* a single effect, placed with its offsets */
             return effect_spawn_at(cursor[0], mirror ? x - cursor[1] : x + cursor[1], y + cursor[2],
                                    h + cursor[3], owner);
 
         case FX_KIND_SCRIPT:
+            /* a script runs its commands one step at a time */
             routine = fx_script_start;
             break;
 
         case FX_KIND_SEQUENCE:
+            /* a sequence starts its effects one after another */
             routine = fx_sequence_start;
             break;
 
@@ -309,14 +324,17 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, Actor *owner)
             break;
 
         case FX_KIND_ACTION:
+            /* Luigi's action is the second pair in the entry */
             if (owner->part->id == PART_ID_LUIGI)
                 cursor += 2;
 
+            /* the owner's sprite and action are remembered, to go back to them */
             spriteId = owner->sprite->spriteId | ((owner->sprite->bank + 1) << 12);
             anim = owner->sprite->anim;
             owner->returnSprite = 0;
             owner->returnAction = 0;
 
+            /* the owner plays the action of the effect */
             sprite_set_action(owner, cursor[1], cursor[0], 0);
             owner->returnSprite = spriteId;
             owner->returnAction = anim;
@@ -334,6 +352,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, Actor *owner)
             break;
 
         case FX_KIND_TILES:
+            /* a strip of the owner's sprite tiles is copied */
             if (owner != NULL)
                 sprite_copy_tile_strip(owner->sprite, cursor);
 
@@ -348,6 +367,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, Actor *owner)
         EffectTask *task;
         EffectTask *next;
 
+        /* the effect's task starts with the place and the script */
         local.x = x;
         local.y = y;
         local.z = h;
@@ -357,6 +377,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, Actor *owner)
         local.fn = routine;
         routine(&local);
 
+        /* the routine wants more frames: it becomes a task */
         if (local.fn != NULL)
         {
             task = blocking_task_add(local.fn);
@@ -372,17 +393,23 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, Actor *owner)
     return NULL;
 }
 
+/* ==========================================================================
+ * Effect scripts: the commands they run
+ * ========================================================================== */
+
 /* Runs commands of an effect script (enum FxOp) until one asks for a wait. */
 static void fx_script_step(EffectTask *fx)
 {
     for (;;)
     {
+        /* the script waits while its timer runs */
         if (fx->timer > 0)
         {
             fx->timer--;
             return;
         }
 
+        /* a wait code holds the script until its condition is true */
         switch (fx->timer)
         {
         case FX_WAIT_END:
@@ -411,6 +438,7 @@ static void fx_script_step(EffectTask *fx)
             break;
         }
 
+        /* the next command is read with its arguments */
         s16 *args = fx->script;
         u16 op = *args++;
         switch (op)
@@ -455,17 +483,20 @@ static void fx_script_step(EffectTask *fx)
             break;
 
         case FX_OP_LIGHT_START:
+            /* light shapes: start them, then draw circles or polygons */
             light_shape_start(args[0]);
             args++;
             break;
 
         case FX_OP_LIGHT_CIRCLE:
+            /* a circle of light at an offset from the place */
             light_shape_draw_circle(fx->x + args[0], fx->y + args[1], fx->z + args[2], args[3]);
             args += 4;
             break;
 
         case FX_OP_LIGHT_POINTS:
         {
+            /* the points are taken from a row of the table */
             u16 row = args[0];
 
             light_shape_load_points(&gLightShapePoints[row]);
@@ -474,11 +505,13 @@ static void fx_script_step(EffectTask *fx)
         }
 
         case FX_OP_LIGHT_SCALE:
+            /* the polygon is scaled */
             light_shape_scale(args[0], args[1], args[2]);
             args += 3;
             break;
 
         case FX_OP_LIGHT_ROTATE_X:
+            /* the polygon turns around the x, y or z axis */
             light_shape_rotate_x(args[0]);
             args++;
             break;
@@ -499,6 +532,7 @@ static void fx_script_step(EffectTask *fx)
             break;
 
         case FX_OP_LIGHT_POLYGON:
+            /* a polygon of light at an offset from the place */
             light_shape_draw_polygon(fx->x + args[0], fx->y + args[1], fx->z + args[2]);
             args += 3;
             break;
@@ -508,6 +542,7 @@ static void fx_script_step(EffectTask *fx)
             break;
 
         case FX_OP_PICTURE_SHOW:
+            /* a picture is shown on the background */
             fx_picture_show(args[0]);
             args++;
             break;
@@ -517,16 +552,19 @@ static void fx_script_step(EffectTask *fx)
             break;
 
         case FX_OP_PICTURE_SCROLL:
+            /* the picture scrolls by (x, y) each frame */
             fx_picture_scroll(args[0], args[1]);
             args += 2;
             break;
 
         case FX_OP_PICTURE_TILES:
+            /* the tiles of the picture are animated at each VBlank */
             vblank_task_add(fx_picture_copy_tiles, args);
             args += 3;
             break;
 
         case FX_OP_OWNER_TILES:
+            /* a strip of the owner's sprite tiles is copied */
             if (fx->owner != NULL)
                 sprite_copy_tile_strip(fx->owner->sprite, args);
 
@@ -540,6 +578,7 @@ static void fx_script_step(EffectTask *fx)
 
         case FX_OP_PALETTE_ANIM_START:
         {
+            /* the palette animation starts on the owner's sprite */
             Actor *owner = fx->owner;
             TaskNode *replace = late_task_add(sprite_palette_anim_replace, owner->sprite);
 
@@ -549,11 +588,13 @@ static void fx_script_step(EffectTask *fx)
         }
 
         case FX_OP_PALETTE_ANIM_STOP:
+            /* the palette animation of the owner stops */
             sprite_palette_anim_stop(fx->owner->sprite, args[0]);
             args++;
             break;
 
         case FX_OP_OWNER_ACTION:
+            /* the owner plays the action at once */
             sprite_set_action(fx->owner, args[1], args[0], 0);
             args += 2;
             break;
@@ -565,6 +606,7 @@ static void fx_script_step(EffectTask *fx)
             break;
         }
 
+        /* the next command comes after this many frames */
         fx->timer = *args++;
         fx->script = args;
     }
@@ -622,6 +664,10 @@ static void fx_sequence_start(EffectTask *task)
     task->fn = fx_sequence_step;
     task->fn(task);
 }
+
+/* ==========================================================================
+ * Sequences of effects and spawn lists
+ * ========================================================================== */
 
 /* Starts effects one after the other at the same place: pairs of an effect and the frames until the next
  * one. */
@@ -686,11 +732,16 @@ static void fx_spawn_list_step(EffectTask *fx)
         fx->timer--;
 }
 
+/* ==========================================================================
+ * Keyframes: moving and resizing a sprite
+ * ========================================================================== */
+
 /* Moves the owner's sprite along up to three tracks of gFxKeyframes: x is the key of its offset (dx, dy,
  * last frame), y the key of its size (width, height, last frame) and z the key of its action (frame,
  * action). The objects that belong to the owner move with it. */
 static void fx_keyframes_step(EffectTask *fx)
 {
+    /* on the first frame the three track numbers come from the script */
     if (++fx->timer == 1)
     {
         s16 *script = fx->script;
@@ -700,6 +751,7 @@ static void fx_keyframes_step(EffectTask *fx)
         fx->z = script[2] + 1;
     }
 
+    /* the owner's sprite moves and resizes by the two tracks */
     Actor *owner = fx->owner;
     s32 timer = fx->timer;
     s32 offsetTrack = fx->x;
@@ -728,6 +780,7 @@ static void fx_keyframes_step(EffectTask *fx)
         }
     }
 
+    /* past the key's last frame, the track moves on to the next key */
     if (offsetTrack != 0)
     {
         const s16 *key = &gFxKeyframes[offsetTrack];
@@ -738,6 +791,7 @@ static void fx_keyframes_step(EffectTask *fx)
             fx->x += 3;
     }
 
+    /* the size track moves on the same way */
     if (sizeTrack != 0)
     {
         const s16 *key = &gFxKeyframes[sizeTrack];
@@ -748,6 +802,7 @@ static void fx_keyframes_step(EffectTask *fx)
             fx->y += 3;
     }
 
+    /* the action track sets the owner's action at its key frame */
     if (actionTrack != 0)
     {
         const s16 *key = &gFxKeyframes[actionTrack];
@@ -767,6 +822,7 @@ static void fx_keyframes_step(EffectTask *fx)
         }
     }
 
+    /* when all three tracks are at their end, the effect is over */
     if (fx->x == 0 && fx->y == 0 && fx->z == 0)
         fx->fn = NULL;
 }
@@ -825,6 +881,10 @@ static void actor_apply_keyframes(Actor *obj, u32 offsetTrack, u32 sizeTrack)
         sprite->scaleY = size[1];
     }
 }
+
+/* ==========================================================================
+ * Particles: stars, fountains and spirals
+ * ========================================================================== */
 
 /* A star in a random direction from the middle, at least params[0] away. It flies towards the viewer or
  * away. */
@@ -983,6 +1043,10 @@ void particle_orbit_step(SpriteNode *node)
     node->life--;
 }
 
+/* ==========================================================================
+ * Particle clouds: start, step and draw
+ * ========================================================================== */
+
 /* A cloud of particles. Their tiles come from a picture of the archive; they use OBJ palette 15, which is
  * given back when the last cloud has gone (gWorld->palette15Users). */
 static void fx_particles_start(EffectTask *task)
@@ -1015,10 +1079,13 @@ static void fx_particles_step(EffectTask *task)
     SpriteNode *next;
     u16 *oam = gSys.oamCur;
 
+    /* the kind of particle comes from the script */
     script = task->script;
     kind = script[0];
 
     s16 duration = ((NodeEffectScript *)script)->duration;
+
+    /* when the duration is over, the particles are removed */
     if (duration != 0 && duration < ++task->frame)
     {
         node = task->nodes;
@@ -1050,16 +1117,19 @@ static void fx_particles_step(EffectTask *task)
         return;
     }
 
+    /* the particle's parameters start after the header */
     script += 4;
     view = kind & 0xC0;
     kind &= 0x3F;
 
+    /* the origin of the cloud, on the screen */
     origin.x = task->x;
     origin.y = task->y;
     origin.z = task->z;
     world_to_screen(&origin.x, &origin.y, &origin.z, 0);
     s32 ret = -1;
 
+    /* each frame new particles are added while the timer lasts */
     while (task->timer != 0)
     {
         task->timer--;
@@ -1067,6 +1137,7 @@ static void fx_particles_step(EffectTask *task)
         added->next = task->nodes;
         task->nodes = added;
 
+        /* the init routine returns how many particles may start this frame */
         if (ret < 0)
             ret = gParticleInitFns[kind](added, script, task);
         else
@@ -1076,6 +1147,7 @@ static void fx_particles_step(EffectTask *task)
             break;
     }
 
+    /* every particle moves; dead ones are unlinked and freed */
     prev = NULL;
 
     for (node = task->nodes; node != NULL; node = next)
@@ -1084,6 +1156,7 @@ static void fx_particles_step(EffectTask *task)
 
         next = node->next;
 
+        /* a living particle moves one step and gets its depth */
         if (node->life != 0)
         {
             prev = node;
@@ -1108,6 +1181,7 @@ static void fx_particles_step(EffectTask *task)
         if (depth > PARTICLE_FARTHEST)
             continue;
 
+        /* the position on the screen */
         s32 x = node->x;
         s32 y = node->y;
 
@@ -1126,12 +1200,15 @@ static void fx_particles_step(EffectTask *task)
             y = y / 128 + origin.y;
         }
 
+        /* only particles on the screen are drawn */
         if (x >= -8 && y >= -8 && x <= SCREEN_WIDTH && y <= SCREEN_HEIGHT)
         {
+            /* one small sprite per particle, in palette 15 */
             oam[0] = OAM_Y(y);
             oam[1] = OAM_X(x);
             oam[2] = OAM_PALETTE(15) | 0x340;
 
+            /* the tile of the particle depends on its depth */
             if (view != VIEW_FLAT)
             {
                 if (depth > PARTICLE_FARTHEST / 3)
@@ -1155,9 +1232,12 @@ static void fx_particles_step(EffectTask *task)
     }
 
     gSys.oamCur = oam;
+
+    /* the task goes on while particles are left */
     if (task->nodes != NULL)
         return;
 
+    /* the last effect that uses palette 15 gives it back */
     if (--gWorld->palette15Users == 0)
     {
         /* Gives OBJ palette 15 its own colours back. */
@@ -1177,15 +1257,21 @@ static void fx_particles_step(EffectTask *task)
     task->fn = NULL;
 }
 
+/* ==========================================================================
+ * Chains: links that fall to the ground
+ * ========================================================================== */
+
 /* The links fall to the ground, held together by chain_links_step. */
 void chain_step_and_draw(ChainLink *links, s32 count)
 {
     s32 i;
 
+    /* each link falls; on the ground it stops */
     for (i = 0; i < count; i++)
     {
         links[i].vz -= 86;
 
+        /* a link that reaches the ground stops there */
         if (links[i].z < 0 && links[i].vz < 0)
         {
             links[i].vx = 0;
@@ -1195,10 +1281,12 @@ void chain_step_and_draw(ChainLink *links, s32 count)
         }
     }
 
+    /* the links are held together, then drawn */
     chain_links_step(links, count);
     OamNode *spr = gActiveObjList->oamCur;
     u32 flags = 0;
 
+    /* the links are drawn one by one */
     for (i = 0; i < count; i++)
     {
         s32 pos[3];
@@ -1218,6 +1306,7 @@ void chain_step_and_draw(ChainLink *links, s32 count)
             s32 shape = 0;
             s32 size = 0;
 
+            /* the sprite is placed at the link */
             spr->attr3 = 0;
             spr->key = (pos[2] << 14) | (2 << 30);
             spr->attr0 = shape << 14;
@@ -1234,6 +1323,10 @@ void chain_step_and_draw(ChainLink *links, s32 count)
 
     gActiveObjList->oamCur = spr;
 }
+
+/* ==========================================================================
+ * Light shapes: circles and polygons
+ * ========================================================================== */
 
 /* Starts the light: a circle or polygon in one colour is blended over the scene. It is BG2 with a full
  * tile of that colour, seen only inside window 0; an HBlank DMA gives the window its edges for each line. */
@@ -1456,9 +1549,11 @@ static void light_shape_draw_polygon(s32 x, s32 y, s32 z)
     Vec3 cur;
     u8 *ends; /* [0] in window 0, [2] in window 1 */
 
+    /* without a saved interrupt there is nothing to draw */
     if (gWorld->savedIrq == NULL)
         return;
 
+    /* the two line tables take turns */
     gWorld->lineBuffer ^= 1;
     u8 *rows = (u8 *)gWorkBuf->lines.windows[gWorld->lineBuffer];
     Vec3 *points = gWorkBuf->points;
@@ -1466,12 +1561,14 @@ static void light_shape_draw_polygon(s32 x, s32 y, s32 z)
     gMemFill(-1, rows, SCREEN_HEIGHT * 4);
     Vec3 *point = points + count - 1;
 
+    /* the polygon is closed: its last point comes first */
     Vec3 *screen = &cur;
     screen->x = point->x / ONE_PIXEL + x;
     screen->y = point->y / ONE_PIXEL + y;
     screen->z = point->z / ONE_PIXEL + z;
     gWorld->battleMap->world_to_screen(&screen->x, &screen->y, &screen->z, 0);
 
+    /* each edge goes from the previous point to this one */
     while (count-- != 0)
     {
         s32 y1;
@@ -1489,6 +1586,7 @@ static void light_shape_draw_polygon(s32 x, s32 y, s32 z)
         screen->z = point->z / ONE_PIXEL + z;
         gWorld->battleMap->world_to_screen(&screen->x, &screen->y, &screen->z, 0);
 
+        /* the edge runs from its upper end to its lower end; the side is noted */
         if (prevY < cur.y)
         {
             x0 = prevX;
@@ -1506,6 +1604,7 @@ static void light_shape_draw_polygon(s32 x, s32 y, s32 z)
             ends = rows + 1;
         }
 
+        /* only edges that reach into the screen are drawn */
         if (y1 > 0 && y0 < SCREEN_HEIGHT)
         {
             s32 err;
@@ -1525,6 +1624,7 @@ static void light_shape_draw_polygon(s32 x, s32 y, s32 z)
                 step = 1;
             }
 
+            /* an edge that starts above the screen is walked down to the top */
             if (y0 < 0)
             {
                 for (err = dx * y0; err < 0; err += dy)
@@ -1538,9 +1638,11 @@ static void light_shape_draw_polygon(s32 x, s32 y, s32 z)
                 ends += y0 * 4;
             }
 
+            /* the edge is cut at the bottom of the screen */
             if (y1 > SCREEN_HEIGHT)
                 y1 = SCREEN_HEIGHT;
 
+            /* one step for each line of the screen the edge covers */
             for (y1 -= y0; --y1 != 0;)
             {
                 u8 column;
@@ -1552,6 +1654,7 @@ static void light_shape_draw_polygon(s32 x, s32 y, s32 z)
                     err += dy;
                 }
 
+                /* the column is kept inside the screen */
                 if (x0 < 0)
                     column = 0;
                 else if (x0 < SCREEN_WIDTH)
@@ -1578,6 +1681,10 @@ static void light_shape_draw_polygon(s32 x, s32 y, s32 z)
         }
     }
 }
+
+/* ==========================================================================
+ * The battle map and pictures on BG2
+ * ========================================================================== */
 
 /* The path holds the offset (x, y) and the frames until the next one; below 0 puts the map back. */
 static void fx_move_map_step(EffectTask *task)
@@ -1659,6 +1766,10 @@ static void rotate_unscaled(s32 *a, s32 *b, s32 angle)
     *b = *b * (gCosineTable[angle & 0xFF] / 64) + old * (gSineTable[angle & 0xFF] / 64);
 }
 
+/* ==========================================================================
+ * Affine matrix of a turned square (not used)
+ * ========================================================================== */
+
 /* Not used: the affine matrix of a square turned in space. Its angles and scales are never set. */
 void build_corner_affine_inverse(void)
 {
@@ -1671,6 +1782,7 @@ void build_corner_affine_inverse(void)
     s32 oy, uy, vy;
     s32 oz, uz, vz;
 
+    /* the square: o is one corner, u and v are its two edges */
     ox = -0x800;
     oy = -0x800;
     oz = 0;
@@ -1681,6 +1793,7 @@ void build_corner_affine_inverse(void)
     vy = 0x800;
     vz = 0;
 
+    /* the square is turned around the axes, spin first */
     rotate_unscaled(&ox, &oy, spin);
     rotate_unscaled(&ux, &uy, spin);
     rotate_unscaled(&vx, &vy, spin);
@@ -1688,6 +1801,7 @@ void build_corner_affine_inverse(void)
     rotate_unscaled(&uy, &uz, tilt);
     rotate_unscaled(&vy, &vz, tilt);
 
+    /* the turn is reduced by the spin */
     turn -= spin;
     rotate_unscaled(&ox, &oy, turn);
     rotate_unscaled(&ux, &uy, turn);
@@ -1700,12 +1814,14 @@ void build_corner_affine_inverse(void)
     s32 pa, pb, pc, pd;
     u32 slot;
 
+    /* the edges of the square, scaled, give the matrix */
     a = (ux - ox) * scaleX / 256;
     b = (uy - ox) * scaleY / 256;
     c = (vx - ox) * scaleX / 256;
     d = (vy - ox) * scaleY / 256;
     det = (a * d - b * c) / 256;
 
+    /* the inverse matrix, in 4.12 fixed point, if its values fit */
     pa = DIV(d << 12, det);
     if (pa > S16_MAX)
         return;
@@ -1730,6 +1846,7 @@ void build_corner_affine_inverse(void)
     if (pd < -S16_MAX)
         return;
 
+    /* the matrix goes into the next free affine slot */
     slot = gWorld->affineNext--;
     OamAffineParams *affine = &gSys.affine[gSys.oamBank][slot];
     affine->pa = pa;
@@ -1737,6 +1854,10 @@ void build_corner_affine_inverse(void)
     affine->pc = pc;
     affine->pd = pd;
 }
+
+/* ==========================================================================
+ * Setup of orbits, chains and light points
+ * ========================================================================== */
 
 s32 particle_orbit_init(SpriteNode *node, s16 *params, EffectTask *task)
 {
@@ -1820,6 +1941,10 @@ static void light_shape_move(s32 dx, s32 dy, s32 dz)
     }
 }
 
+/* ==========================================================================
+ * Moving the battle map along a path
+ * ========================================================================== */
+
 /* Shakes or moves the battle map along a path, unless another effect does it already. */
 static void fx_move_map_start(EffectTask *task)
 {
@@ -1838,6 +1963,10 @@ static void fx_move_map_start(EffectTask *task)
         task->fn = fx_move_map_step;
     }
 }
+
+/* ==========================================================================
+ * Pictures: loading, scrolling and animating
+ * ========================================================================== */
 
 static void fx_picture_load_map(TaskNode *task)
 {

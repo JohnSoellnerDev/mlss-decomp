@@ -80,19 +80,25 @@ static void chomp_bro_throw_whirl(Actor *obj)
     }
 }
 
+/* The Chomp Bro throws a chomp once its throwing animation is over; the chomp flies at the hero it aims
+ * at. */
 static void chomp_bro_throw_release(Actor *obj)
 {
+    /* the throwing animation is over */
     if (obj->sprite->animDone)
     {
+        /* the bro looks at the hero it aims at */
         if (obj->work[AIM_HERO] == PARTY_MARIO)
             sprite_set_action(obj, CHOMP_BRO_LOOKS_AFTER_MARIO, SAME_SPRITE, 0);
         else
             sprite_set_action(obj, CHOMP_BRO_LOOKS_AFTER_LUIGI, SAME_SPRITE, 0);
 
+        /* the thrown chomp is a new actor that the bro keeps as its child */
         Actor *shot = actor_spawn(obj->part, SPRITE_THROWN_CHOMP, obj->baseX / ONE_PIXEL - 32,
                            obj->baseY / ONE_PIXEL + 5, obj->baseZ / ONE_PIXEL + 20, obj->sprite->flipX, 1);
         obj->child = shot;
 
+        /* the chomp takes over the hurt settings of the bro */
         shot->shadow = 1;
         shot->hitOnce = obj->hitOnce;
         shot->skipHurt = obj->skipHurt;
@@ -101,6 +107,7 @@ static void chomp_bro_throw_release(Actor *obj)
         shot->target = obj->target;
         contact_list_add_enemy(shot);
 
+        /* a jump or a hammer blow on the chomp has its own effect */
         shot->handlers[CONTACT_JUMP] = thrown_chomp_hit;
         shot->handlers[CONTACT_HAMMER] = thrown_chomp_hit;
         shot->drawGroup = obj->drawGroup;
@@ -108,6 +115,7 @@ static void chomp_bro_throw_release(Actor *obj)
         shot->work[AIM_HERO] = obj->work[AIM_HERO];
         shot->work[AIM_VARIANT] = obj->work[AIM_VARIANT];
 
+        /* the chomp flies from the bro toward the hero's home spot */
         shot->work[LINE_X] = obj->baseX - 32 * ONE_PIXEL;
         shot->work[LINE_Y] = obj->baseY + 5 * ONE_PIXEL;
         shot->targetX = obj->target->part->homeX;

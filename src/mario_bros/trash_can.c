@@ -124,9 +124,11 @@ void mb_trash_can_wait(struct MbActor *actor)
     u16 picture;
     u8 i;
 
+    /* the can falls first, if it is in the air */
     mb_trash_can_fall(actor);
     picture = CAN_CLOSED;
 
+    /* every player is looked at: one who is thrown near the can opens it */
     for (i = 0; i <= gMb.game->playerMax; i++)
     {
         struct MbPlayer *player = gMb.players[i];
@@ -137,10 +139,12 @@ void mb_trash_can_wait(struct MbActor *actor)
 
         if (distance <= 0x4000)
         {
+            /* and not too far up or down */
             distance = player->y + (player->boxY << 8) - y;
             if (distance < 0)
                 distance = -distance;
 
+            /* a player who is thrown, and helpless, opens the lid */
             if (distance <= 0x4000 && player->helpless)
             {
                 picture = CAN_OPEN;
@@ -149,6 +153,7 @@ void mb_trash_can_wait(struct MbActor *actor)
         }
     }
 
+    /* the lid closes: the timer starts for the next time it opens */
     if (work->opened && actor->tile == CAN_OPEN && picture == CAN_CLOSED)
     {
         work->timer = LID_FRAMES;
@@ -156,23 +161,27 @@ void mb_trash_can_wait(struct MbActor *actor)
     }
     else if (gMb.phase == BATTLE_PLAY && picture == CAN_CLOSED)
     {
+        /* in the battle the lid opens and shuts by the timer */
         work->timer--;
         picture = actor->tile;
 
         if (work->timer == 0)
         {
+            /* somebody stands on the lid: it stays shut */
             if (picture == CAN_CLOSED && work->onLid != NULL)
             {
                 work->timer = 1;
             }
             else
             {
+                /* the lid switches: open, or closed again */
                 picture ^= CAN_OPEN;
                 work->timer = LID_FRAMES;
             }
         }
     }
 
+    /* the picture changed: the can makes its sound */
     if (actor->tile != picture)
         m4a_song_start(SONG_CAN);
 
@@ -383,6 +392,7 @@ void mb_trash_can_occupied(struct MbActor *actor)
     u16 held = gMb.heldKeys;
     mb_trash_can_fall(actor);
 
+    /* left or right shakes the can */
     if (wobble == WOBBLE_NONE && (pressed & (DPAD_LEFT | DPAD_RIGHT)))
     {
         goesRight ^= 1;
@@ -394,11 +404,13 @@ void mb_trash_can_occupied(struct MbActor *actor)
         m4a_song_start(SONG_CAN);
     }
 
+    /* the time inside counts up; after five seconds A lets the player out */
     timer++;
     actor->timer = timer;
 
     if (timer < CAN_MIN_FRAMES)
     {
+        /* before the time is up, A shakes the can, too */
         if (wobble == WOBBLE_NONE && (pressed & A_BUTTON))
         {
             goesRight ^= 1;
@@ -410,6 +422,7 @@ void mb_trash_can_occupied(struct MbActor *actor)
             m4a_song_start(SONG_CAN);
         }
 
+        /* the time is not up: the A press cannot let the player out */
         pressed = 0;
     }
     else
@@ -417,9 +430,12 @@ void mb_trash_can_occupied(struct MbActor *actor)
         timer = CAN_MIN_FRAMES;
     }
 
+    /* A, or a shake of the POW block, lets the player jump out */
     if (((pressed & A_BUTTON) || gMb.game->powShake) && (charged || work->onLid == NULL))
     {
         mb_player_set_posture(player, POSTURE_STAND);
+
+        /* an item in the can is handed over */
         if (work->hasItem)
             mb_can_give_item(actor, player);
 
@@ -431,11 +447,13 @@ void mb_trash_can_occupied(struct MbActor *actor)
         player->helpless = false;
         player->hidden = false;
 
+        /* a charged player jumps with the big jump */
         if (charged)
         {
             player->vy = -RUN_JUMP_SPEED;
             charged = false;
 
+            /* a player who holds something does not get the high jump */
             if (player->holds != HOLDS_NOTHING)
                 player->airMode = AIR_JUMP;
             else
@@ -455,6 +473,7 @@ void mb_trash_can_occupied(struct MbActor *actor)
     {
         u8 chargeTimer;
 
+        /* A while somebody stands on the lid: he is thrown up */
         if (work->onLid != NULL && (pressed & A_BUTTON) && wobble == WOBBLE_NONE)
         {
             struct MbPlayer *other;
@@ -471,6 +490,7 @@ void mb_trash_can_occupied(struct MbActor *actor)
             other->vx = vx;
         }
 
+        /* holding down charges the jump; after 47 frames the player is charged */
         chargeTimer = player->chargeTimer;
 
         if (held & DPAD_DOWN)
@@ -541,6 +561,7 @@ void mb_trash_can_animate(struct MbActor *actor)
     u8 frame = actor->frame;
     u8 wobble = work->wobble;
 
+    /* in the air: the head shows while it falls with a player inside */
     if (actor->inAir)
     {
         if (actor->vy >= 0)
@@ -554,6 +575,7 @@ void mb_trash_can_animate(struct MbActor *actor)
         actor->tile = CAN_CLOSED;
     }
 
+    /* inside a player: the can wobbles, one picture after the other */
     if (state == CAN_OCCUPIED)
     {
         actor->tile = CAN_CLOSED;
@@ -562,6 +584,7 @@ void mb_trash_can_animate(struct MbActor *actor)
         {
             actor->tile = gTrashCanWobbles[wobble - 1][frame];
 
+            /* every wobble picture stays for two frames, four pictures in all */
             frameTimer++;
             if (frameTimer > 1)
             {
@@ -577,6 +600,7 @@ void mb_trash_can_animate(struct MbActor *actor)
         }
     }
 
+    /* the can opens to let the player out */
     if (state == CAN_LET_OUT)
         actor->tile = CAN_OPEN;
 }
@@ -589,12 +613,14 @@ void mb_trash_can_update(struct MbActor *actor)
     u8 state = actor->state;
     struct MbPlayer *player;
 
+    /* the can acts while the game is not frozen, or when it is set up */
     if (!gMb.game->frozen || state == CAN_SETUP)
     {
         if (gMb.game->playerMax != 0)
         {
             u8 localPlayer = gMb.game->localPlayer;
 
+            /* the keys of the player inside come in for this can */
             if (work != NULL)
             {
                 player = work->inside;
@@ -602,7 +628,10 @@ void mb_trash_can_update(struct MbActor *actor)
                 gMb.heldKeys = gMb.playerKeys[player->id][KEYS_HELD];
             }
 
+            /* the routine of the state runs with those keys */
             gTrashCanStateTable[state](actor);
+
+            /* the keys of this console come back */
             gMb.pressedKeys = gMb.playerKeys[localPlayer][KEYS_PRESSED];
             gMb.heldKeys = gMb.playerKeys[localPlayer][KEYS_HELD];
         }
@@ -611,9 +640,11 @@ void mb_trash_can_update(struct MbActor *actor)
             gTrashCanStateTable[state](actor);
         }
 
+        /* then the picture is chosen */
         mb_trash_can_animate(actor);
     }
 
+    /* the head of the player inside, drawn over the can */
     if (actor->tile == CAN_WITH_HEAD)
     {
         struct MbSprite sprite;
@@ -626,6 +657,7 @@ void mb_trash_can_update(struct MbActor *actor)
         sprite.palette = player->palette;
         sprite.tile = 0;
 
+        /* a small player gets a different head picture */
         if (player->size <= SIZE_SMALL)
         {
             sprite.tile = 0x92;
@@ -639,8 +671,11 @@ void mb_trash_can_update(struct MbActor *actor)
         mb_sprite_add(&sprite);
     }
 
+    /* the can is drawn at its place on the screen */
     mb_sprite_add_list(gTrashCanPictures[actor->tile], (actor->x >> 8) - gMb.scroll[1].x,
                        (actor->y >> 8) - gMb.scroll[1].y);
+
+    /* the lid is empty again, unless the game is frozen */
     if (!gMb.game->frozen || state == CAN_SETUP)
         work->onLid = NULL;
 }

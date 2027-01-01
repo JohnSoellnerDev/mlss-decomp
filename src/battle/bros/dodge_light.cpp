@@ -47,6 +47,10 @@ static void light_hammer_finish(Actor *self);
 static void light_hammer_mario_swing_end(Actor *self);
 static void light_hammer_luigi_swing_end(Actor *self);
 
+/* ==========================================================================
+ * The light hammer dodge: Mario first
+ * ========================================================================== */
+
 static void light_hammer_mario_start(Actor *self)
 {
     Actor *hammer = actor_spawn(self->part, 0, self->baseX / ONE_PIXEL, self->baseY / ONE_PIXEL,
@@ -74,6 +78,7 @@ static void light_hammer_mario_start(Actor *self)
     light_hammer_mario_raise(self);
 }
 
+/* Mario raises the light hammer while the swing button is held; letting go early lowers it again. */
 static void light_hammer_mario_raise(Actor *self)
 {
     self->state = light_hammer_mario_raise;
@@ -84,6 +89,7 @@ static void light_hammer_mario_raise(Actor *self)
         return;
     }
 
+    /* the raise pose changes step by step */
     if (self->timer == 0)
         sprite_set_action(self, HAMMER_POSE_RAISE, SPRITE_MARIO_DODGE_HAMMER, 0);
     if (self->timer == 1)
@@ -93,8 +99,10 @@ static void light_hammer_mario_raise(Actor *self)
     if (self->timer == 3)
         sprite_set_action(self, HAMMER_POSE_RAISE, SPRITE_MARIO_DODGE_HAMMER, 3);
 
+    /* the top of the raise is after 4 frames */
     if (self->timer != 4)
     {
+        /* button let go before the top: the hammer comes down at once */
         if ((gSys.keys[1].held & self->work[WORK_SWING_BUTTON]) == 0)
         {
             self->timer *= 1;
@@ -104,6 +112,7 @@ static void light_hammer_mario_raise(Actor *self)
     }
     else
     {
+        /* at the top the hammer is held up */
         sprite_set_action(self, HAMMER_POSE_UP, 0, 0);
         self->timer = 0;
         self->state = light_hammer_mario_hold;
@@ -113,6 +122,7 @@ static void light_hammer_mario_raise(Actor *self)
     self->timer++;
 }
 
+/* Mario lowers the light hammer again, and at the bottom the action ends. */
 static void light_hammer_mario_lower(Actor *self)
 {
     self->state = light_hammer_mario_lower;
@@ -123,6 +133,7 @@ static void light_hammer_mario_lower(Actor *self)
         return;
     }
 
+    /* at the bottom the action ends */
     if (self->timer < 0)
     {
         sprite_set_action(self, HAMMER_POSE_DOWN, 0, 0);
@@ -132,6 +143,7 @@ static void light_hammer_mario_lower(Actor *self)
         return;
     }
 
+    /* the lowering pose changes in steps */
     if (self->timer < 1)
     {
         if (self->sprite->frame != 0)
@@ -152,6 +164,7 @@ static void light_hammer_mario_lower(Actor *self)
     self->timer -= 1;
 }
 
+/* Mario holds the light hammer up; when the swing button is let go, it swings at once. */
 static void light_hammer_mario_hold(Actor *self)
 {
     if (self->hold)
@@ -160,6 +173,7 @@ static void light_hammer_mario_hold(Actor *self)
         return;
     }
 
+    /* the swing button is let go: the swing starts */
     if ((gSys.keys[1].held & self->work[WORK_SWING_BUTTON]) == 0)
     {
         self->work[WORK_SWING_WAIT] = 1;
@@ -175,10 +189,12 @@ static void light_hammer_mario_hold(Actor *self)
         return;
     }
 
+    /* after 100 frames the hammer gets too heavy unless the grip gear is worn */
     if (self->timer >= 100)
     {
         if (self->part->gearEffect[WORN_ACCESSORY] == GEAR_EFFECT_HAMMER_GRIP)
         {
+            /* with the gear the hammer stays up while someone else is busy */
             if (gWorld->busyKinds == 1 << SIDE_NONE)
             {
                 sprite_set_action(self, HAMMER_POSE_DOWN, SAME_SPRITE, 0);
@@ -193,6 +209,7 @@ static void light_hammer_mario_hold(Actor *self)
         }
         else
         {
+            /* without the gear the hammer drops */
             sprite_set_action(self, HAMMER_POSE_DROP, 0, 0);
         }
 
@@ -207,6 +224,7 @@ static void light_hammer_mario_hold(Actor *self)
     self->timer++;
 }
 
+/* The head of the light hammer runs on a circle around Mario, ever faster, until the swing ends. */
 static void light_hammer_mario_swing(Actor *self)
 {
     if (self->hold)
@@ -219,6 +237,7 @@ static void light_hammer_mario_swing(Actor *self)
     u32 turn;
     s32 centerZ;
 
+    /* the hammer head is the child actor: it only hits during the swing */
     hammer = self->child;
     hammer->side = SIDE_HERO;
     hammer->work[WORK_SWING_ANGLE] += hammer->work[WORK_SWING_SPIN];
@@ -228,11 +247,13 @@ static void light_hammer_mario_swing(Actor *self)
     centerZ = self->baseZ + 22 * ONE_PIXEL;
     hammer->pos.z = centerZ + gSineTable[turn & 0xFF] / 64 * 22;
 
+    /* the turn goes the way the bro faces */
     if (self->sprite->flipX)
         hammer->work[WORK_SWING_SPIN] += 12 * ONE_PIXEL;
     else
         hammer->work[WORK_SWING_SPIN] -= 12 * ONE_PIXEL;
 
+    /* the swing pose changes step by step */
     if (self->timer == 2)
         sprite_set_action(self, HAMMER_POSE_SWING, SPRITE_MARIO_DODGE_HAMMER, 1);
     if (self->timer == 3)
@@ -244,6 +265,7 @@ static void light_hammer_mario_swing(Actor *self)
     if (self->timer == 6)
         sprite_set_action(self, HAMMER_POSE_SWING, SPRITE_MARIO_DODGE_HAMMER, 5);
 
+    /* the swing is over: the hammer head goes out of play */
     if (self->timer == 7)
     {
         hammer->side = SIDE_OUT;
@@ -261,6 +283,10 @@ static void light_hammer_mario_swing(Actor *self)
         self->timer++;
     }
 }
+
+/* ==========================================================================
+ * The light hammer dodge: Luigi
+ * ========================================================================== */
 
 static void light_hammer_luigi_start(Actor *self)
 {
@@ -289,6 +315,7 @@ static void light_hammer_luigi_start(Actor *self)
     light_hammer_luigi_raise(self);
 }
 
+/* Luigi raises the light hammer while the swing button is held; letting go early lowers it again. */
 static void light_hammer_luigi_raise(Actor *self)
 {
     self->state = light_hammer_luigi_raise;
@@ -308,8 +335,10 @@ static void light_hammer_luigi_raise(Actor *self)
     if (self->timer == 6)
         sprite_set_action(self, HAMMER_POSE_RAISE, SPRITE_LUIGI_DODGE_HAMMER, 3);
 
+    /* the top of the raise is after 8 frames */
     if (self->timer != 8)
     {
+        /* button let go before the top: the hammer comes down at once */
         if ((gSys.keys[1].held & self->work[WORK_SWING_BUTTON]) == 0)
         {
             self->timer *= 1;
@@ -319,6 +348,7 @@ static void light_hammer_luigi_raise(Actor *self)
     }
     else
     {
+        /* at the top the hammer is held up */
         sprite_set_action(self, HAMMER_POSE_UP, 0, 0);
         self->timer = 0;
         self->state = light_hammer_luigi_hold;
@@ -328,6 +358,7 @@ static void light_hammer_luigi_raise(Actor *self)
     self->timer++;
 }
 
+/* Luigi lowers the light hammer again, and at the bottom the action ends. */
 void light_hammer_luigi_lower(Actor *self)
 {
     self->state = light_hammer_luigi_lower;
@@ -338,6 +369,7 @@ void light_hammer_luigi_lower(Actor *self)
         return;
     }
 
+    /* at the bottom the action ends */
     if (self->timer < 0)
     {
         sprite_set_action(self, HAMMER_POSE_DOWN, 0, 0);
@@ -347,6 +379,7 @@ void light_hammer_luigi_lower(Actor *self)
         return;
     }
 
+    /* the lowering pose changes in steps */
     if (self->timer < 2)
     {
         if (self->sprite->frame != 0)
@@ -367,6 +400,7 @@ void light_hammer_luigi_lower(Actor *self)
     self->timer -= 2;
 }
 
+/* Luigi holds the light hammer up; when the swing button is let go, it swings. */
 static void light_hammer_luigi_hold(Actor *self)
 {
     if (self->hold)
@@ -375,6 +409,7 @@ static void light_hammer_luigi_hold(Actor *self)
         return;
     }
 
+    /* the swing button is let go: the swing starts */
     if ((gSys.keys[1].held & self->work[WORK_SWING_BUTTON]) == 0)
     {
         self->work[WORK_SWING_WAIT] = 1;
@@ -390,10 +425,12 @@ static void light_hammer_luigi_hold(Actor *self)
         return;
     }
 
+    /* after 90 frames the hammer gets too heavy unless the grip gear is worn */
     if (self->timer >= 90)
     {
         if (self->part->gearEffect[WORN_ACCESSORY] == GEAR_EFFECT_HAMMER_GRIP)
         {
+            /* with the gear the hammer stays up while someone else is busy */
             if (gWorld->busyKinds == 1 << SIDE_NONE)
             {
                 sprite_set_action(self, HAMMER_POSE_DOWN, SAME_SPRITE, 0);
@@ -408,6 +445,7 @@ static void light_hammer_luigi_hold(Actor *self)
         }
         else
         {
+            /* without the gear the hammer drops */
             sprite_set_action(self, HAMMER_POSE_DROP, 0, 0);
         }
 
@@ -422,6 +460,7 @@ static void light_hammer_luigi_hold(Actor *self)
     self->timer++;
 }
 
+/* The head of the light hammer runs on a circle around Luigi, ever faster, until the swing ends. */
 static void light_hammer_luigi_swing(Actor *self)
 {
     if (self->hold)
@@ -434,6 +473,7 @@ static void light_hammer_luigi_swing(Actor *self)
     u32 turn;
     s32 centerZ;
 
+    /* the hammer head is the child actor: it only hits during the swing */
     hammer = self->child;
     hammer->side = SIDE_HERO;
     hammer->work[WORK_SWING_ANGLE] += hammer->work[WORK_SWING_SPIN];
@@ -443,11 +483,13 @@ static void light_hammer_luigi_swing(Actor *self)
     centerZ = self->baseZ + 26 * ONE_PIXEL;
     hammer->pos.z = centerZ + gSineTable[turn & 0xFF] / 64 * 24;
 
+    /* the turn goes the way the bro faces */
     if (self->sprite->flipX)
         hammer->work[WORK_SWING_SPIN] += 0x998;
     else
         hammer->work[WORK_SWING_SPIN] -= 0x998;
 
+    /* the swing pose changes step by step */
     if (self->timer == 3)
         sprite_set_action(self, HAMMER_POSE_SWING, SPRITE_LUIGI_DODGE_HAMMER, 1);
     if (self->timer == 5)
@@ -459,6 +501,7 @@ static void light_hammer_luigi_swing(Actor *self)
     if (self->timer == 8)
         sprite_set_action(self, HAMMER_POSE_SWING, SPRITE_LUIGI_DODGE_HAMMER, 5);
 
+    /* the swing is over: the hammer head goes out of play */
     if (self->timer == 9)
     {
         hammer->side = SIDE_OUT;
@@ -476,6 +519,10 @@ static void light_hammer_luigi_swing(Actor *self)
         self->timer++;
     }
 }
+
+/* ==========================================================================
+ * Jumps in the light dodge
+ * ========================================================================== */
 
 s32 light_jump_start(Actor *self)
 {
@@ -637,6 +684,10 @@ static void light_jump_luigi_land(Actor *self)
         self->state = NULL;
     }
 }
+
+/* ==========================================================================
+ * Start, take and end of the hammer action
+ * ========================================================================== */
 
 s32 light_hammer_start(Actor *self)
 {

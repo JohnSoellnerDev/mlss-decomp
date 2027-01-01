@@ -71,6 +71,10 @@ static bool enemy_advance_move(FieldObj *enemy)
 static u8 enemy_dirs_to(FieldObj *enemy, FieldObj *other, u16 margin, s8 chanceX, s8 chanceY, u16 boxFlags,
                         u16 boxIndex);
 
+/* ==========================================================================
+ * Loading the wander and box parameters of an enemy
+ * ========================================================================== */
+
 /* As enemy_load_wander, for the enemies whose moves are counted in frames: their groups 1, 4, 5 and 6 have
  * another layout. */
 void enemy_load_wander_raw(Enemy *enemy)
@@ -80,6 +84,7 @@ void enemy_load_wander_raw(Enemy *enemy)
     u16 *src = enemy->ai.tables[AI_PARAMS];
     s16 groups = *src++;
 
+    /* the flags in groups say which groups follow, in this order */
     if (groups & WANDER_WAIT)
     {
         CpuCopy16(src, wander->wait, sizeof(wander->wait));
@@ -94,6 +99,7 @@ void enemy_load_wander_raw(Enemy *enemy)
 
     if (groups & WANDER_ANIM_SPEED)
     {
+        /* the animation speeds are one byte each */
         cursor = (s8 *)src;
         wander->animSpeed[0] = *cursor++;
         wander->animSpeed[1] = *cursor++;
@@ -114,6 +120,7 @@ void enemy_load_wander_raw(Enemy *enemy)
         src += 4;
     }
 
+    /* the two lengths come after the animation speeds */
     if (groups & WANDER_LENGTH)
     {
         cursor = (s8 *)src;
@@ -121,12 +128,14 @@ void enemy_load_wander_raw(Enemy *enemy)
         wander->length[1] = *cursor++;
     }
 
+    /* the chances of the two axes, in percent */
     if (groups & WANDER_CHANCE)
     {
         *(wander->stepChance + 0) = *cursor++;
         *(wander->stepChance + 1) = *cursor++;
     }
 
+    /* the spiked flag is in the upper bits of the groups */
     if (groups & WANDER_SPIKED)
         enemy->spiked = (groups >> 12) & 0xF;
 }
@@ -210,10 +219,12 @@ void enemy_load_box_oriented(s16 *box, FieldObj *enemy, u16 flags, u16 index)
 {
     u32 inSensor = !(flags & BOX_IN_PARAMS);
 
+    /* the edges are bytes, unsigned or signed words: the flags say which */
     if (flags & BOX_U8)
     {
         u8 *edge = enemy->ai.tables[inSensor] + index;
 
+        /* the edges are in tiles: left, behind, below, right, ahead, above */
         box[BOX_LEFT] = *edge++ * 16;
         box[BOX_BEHIND] = *edge++ * 16;
         box[BOX_BELOW] = *edge++ * 16;
@@ -258,6 +269,10 @@ void enemy_load_box_oriented(s16 *box, FieldObj *enemy, u16 flags, u16 index)
         box[BOX_ABOVE] = edge[1] * 16;
     }
 }
+
+/* ==========================================================================
+ * Which bros are in the enemy's home or reach
+ * ========================================================================== */
 
 /* Which of the bros stand in the enemy's home, grown by margin pixels (enum ZoneHit). */
 s8 enemy_bros_in_home(Room *room, FieldObj *enemy, s32 margin)
@@ -403,6 +418,10 @@ u8 enemy_body_blocked(Room *room, FieldObj *enemy, s32 x, s32 y, s32 z, u8 dir, 
                              hitFlags);
 }
 
+/* ==========================================================================
+ * Vector helpers: integers and 24.8 fixed point
+ * ========================================================================== */
+
 void vec2_set_int(s32 x, s32 y, s32 *out)
 {
     out[0] = x;
@@ -541,6 +560,10 @@ void vec3_normalize_fx8(s32 *v, s32 *out)
         out[i] = (v[i] << 8) / length;
 }
 
+/* ==========================================================================
+ * Wandering and rushing at a bro
+ * ========================================================================== */
+
 /* Wanders to the end of the move, then goes on with steps->next. */
 static void enemy_stroll(Room *room, Enemy *enemy, EnemySteps *steps)
 {
@@ -591,6 +614,10 @@ static void enemy_rush(Room *room, Enemy *enemy, EnemySteps *steps)
     if (!enemy_advance_move(enemy))
         steps->now = steps->extra;
 }
+
+/* ==========================================================================
+ * Blocking tiles and overlapping boxes
+ * ========================================================================== */
 
 /* Whether the tile at (x, y) stops an enemy that is `span` high and stands at height z. Sets bit 0 of
  * *hitFlags for a tile that is open at the top. */
@@ -656,6 +683,10 @@ bool objs_overlap(FieldObj *a, FieldObj *b)
         result = true;
     return result;
 }
+
+/* ==========================================================================
+ * Starting moves: walk, straight, throw and accelerate
+ * ========================================================================== */
 
 /* Starts a move to (x, y), relative to the enemy if `relative`, with `speed` along the way; enemy_move_step_1
  * and its copies run it. */
@@ -781,6 +812,10 @@ void enemy_start_timed_move(FieldObj *enemy, s32 x, s32 y, u16 frames, bool rela
     enemy->speedY = DIV(y, frames);
 }
 
+/* ==========================================================================
+ * Wandering within the home: straight and diagonal moves
+ * ========================================================================== */
+
 /* Starts a move of `dist` pixels to one of the sides where it stays inside the enemy's home. Returns which
  * (enum StraightWay), -1 if there is none. */
 s8 enemy_wander_straight(FieldObj *enemy, u16 dist, s32 speed)
@@ -793,6 +828,7 @@ s8 enemy_wander_straight(FieldObj *enemy, u16 dist, s32 speed)
     s8 dirs[4];
     s32 left = x - step;
 
+    /* the four sides in turn: a side is open if the move stays in the home */
     if (left > *edge++ * ONE_CELL)
         dirs[dir++] = GO_LEFT;
 
@@ -807,11 +843,16 @@ s8 enemy_wander_straight(FieldObj *enemy, u16 dist, s32 speed)
     s32 down = y + step;
     if (down < *edge * ONE_CELL)
         dirs[dir++] = GO_DOWN;
+
+    /* no side fits: nothing is moved */
     if (dir == 0)
         return -1;
 
+    /* one of the open sides, by chance */
     const s8 way = dirs[rand_below(dir, mt19937_next())];
     dir = way;
+
+    /* the speed per frame: the distance divided by the frames the move takes */
     enemy->moveStartX = enemy->posX;
     enemy->moveStartY = enemy->posY;
 
@@ -850,6 +891,7 @@ s8 enemy_wander_straight(FieldObj *enemy, u16 dist, s32 speed)
         break;
     }
 
+    /* the heading the sprite turns to, from the speed */
     enemy->heading = (enemy->speedX | enemy->speedY) != 0
                          ? (vector_angle(enemy->speedX, enemy->speedY) + 16) >> 8
                          : NO_HEADING;
@@ -871,6 +913,7 @@ s8 enemy_wander_diagonal(FieldObj *enemy, u16 dist, s32 speed)
     s8 dir = 0;
     s8 dirs[4];
 
+    /* the left diagonals, if the move stays in the home */
     if (x - reach > left)
     {
         if (y - reach > top)
@@ -879,6 +922,7 @@ s8 enemy_wander_diagonal(FieldObj *enemy, u16 dist, s32 speed)
             dirs[dir++] = GO_DOWN_LEFT;
     }
 
+    /* the right diagonals, the same way */
     if (x + reach < right)
     {
         if (y - reach > top)
@@ -887,9 +931,11 @@ s8 enemy_wander_diagonal(FieldObj *enemy, u16 dist, s32 speed)
             dirs[dir++] = GO_DOWN_RIGHT;
     }
 
+    /* no diagonal fits: nothing moves */
     if (dir == 0)
         return -1;
 
+    /* one of the open diagonals, by chance */
     dir = dirs[rand_below(dir, mt19937_next())];
     enemy->moveStartX = enemy->posX;
     enemy->moveStartY = enemy->posY;
@@ -917,6 +963,7 @@ s8 enemy_wander_diagonal(FieldObj *enemy, u16 dist, s32 speed)
         break;
     }
 
+    /* the speed per axis: the distance divided by the frames */
     enemy->speedX = enemy->moveDestX - enemy->posX;
     enemy->speedX /= DIV(reach, speed);
     enemy->speedY = enemy->moveDestY - enemy->posY;
@@ -935,8 +982,10 @@ s8 enemy_wander_diagonal(FieldObj *enemy, u16 dist, s32 speed)
 s8 enemy_wander_to(Room *room, FieldObj *enemy, FieldObj *other, u16 dist, u16 speed, s8 chanceX, s8 chanceY,
                    u16 boxFlags, u16 boxIndex)
 {
+    /* the sides that lead towards the other one, by chance */
     u8 dir = enemy_dirs_to(enemy, other, dist, chanceX, chanceY, boxFlags, boxIndex);
 
+    /* a side leads there: the move goes along it */
     if (dir != WANDER_NOWHERE)
     {
         dist *= ONE_PIXEL;
@@ -945,6 +994,7 @@ s8 enemy_wander_to(Room *room, FieldObj *enemy, FieldObj *other, u16 dist, u16 s
         {
             if (dir & (WANDER_UP | WANDER_DOWN))
             {
+                /* both axes are open: a coin toss picks one */
                 if (rand_below(100, mt19937_next()) & 1)
                 {
                     if (dir & WANDER_RIGHT)
@@ -994,6 +1044,7 @@ s8 enemy_wander_to(Room *room, FieldObj *enemy, FieldObj *other, u16 dist, u16 s
             }
         }
 
+        /* the heading and the way it faces, from the speed */
         enemy->heading = (enemy->speedX | enemy->speedY) != 0
                              ? (vector_angle(enemy->speedX, enemy->speedY) + 16) >> 8
                              : NO_HEADING;
@@ -1003,6 +1054,7 @@ s8 enemy_wander_to(Room *room, FieldObj *enemy, FieldObj *other, u16 dist, u16 s
         return dir;
     }
 
+    /* no side leads to the other one: a move to a random side */
     dir = enemy_wander_straight(enemy, dist, speed);
     enemy->heading = (enemy->speedX | enemy->speedY) != 0
                          ? (vector_angle(enemy->speedX, enemy->speedY) + 16) >> 8
@@ -1057,9 +1109,11 @@ s8 enemy_wander_to_diagonal(Room *room, FieldObj *enemy, FieldObj *other, u16 di
     }
     else
     {
+        /* no diagonal towards the other one: a random diagonal */
         dir = enemy_wander_diagonal(enemy, dist, speed);
     }
 
+    /* the heading and the way it faces */
     enemy->heading = (enemy->speedX | enemy->speedY) != 0
                          ? (vector_angle(enemy->speedX, enemy->speedY) + 16) >> 8
                          : NO_HEADING;
@@ -1106,6 +1160,10 @@ bool enemy_leap_z_step(FieldObj *enemy)
     }
 }
 
+/* ==========================================================================
+ * The sides that lead towards a bro
+ * ========================================================================== */
+
 /* The directions (enum WanderDirs) that lead towards `other` by `margin` pixels and stay inside the box.
  * Each axis comes up only with its chance in percent. */
 static u8 enemy_dirs_to(FieldObj *enemy, FieldObj *other, u16 margin, s8 chanceX, s8 chanceY, u16 boxFlags,
@@ -1120,6 +1178,7 @@ static u8 enemy_dirs_to(FieldObj *enemy, FieldObj *other, u16 margin, s8 chanceX
     s32 step = margin * ONE_PIXEL;
     s8 roll = rand_below(100, mt19937_next());
 
+    /* the box the enemy may move in, in pixels */
     enemy_load_box(box, enemy, boxFlags, boxIndex);
     s32 left = box[BOX_LEFT] * ONE_PIXEL;
     s32 right = box[BOX_RIGHT] * ONE_PIXEL;
@@ -1127,8 +1186,10 @@ static u8 enemy_dirs_to(FieldObj *enemy, FieldObj *other, u16 margin, s8 chanceX
     s32 bottom = box[BOX_BOTTOM] * ONE_PIXEL;
     dirs = 0;
 
+    /* one roll for each axis: the x axis is taken with chanceX percent */
     if (roll < chanceX)
     {
+        /* the bro is to the left: a step left, if there is room */
         if (enemy->posX >= other->posX)
         {
             if (enemy->posX - step >= left)
@@ -1140,6 +1201,7 @@ static u8 enemy_dirs_to(FieldObj *enemy, FieldObj *other, u16 margin, s8 chanceX
         }
     }
 
+    /* the same for the y axis */
     if (roll < chanceY)
     {
         if (enemy->posY >= other->posY)
@@ -1153,11 +1215,16 @@ static u8 enemy_dirs_to(FieldObj *enemy, FieldObj *other, u16 margin, s8 chanceX
         }
     }
 
+    /* nothing open: no direction */
     if (dirs == 0)
         return WANDER_NOWHERE;
 
     return dirs;
 }
+
+/* ==========================================================================
+ * Random wanders, leaps and the waiting steps
+ * ========================================================================== */
 
 /* Starts a wandering move with a random speed and length through `start_move`. */
 static void enemy_start_random_wander(FieldObj *enemy, s8 (*start_move)(FieldObj *, u16, s32))
@@ -1394,6 +1461,10 @@ void enemy_wait_then_run(Room *room, Enemy *enemy, EnemySteps *steps)
         steps->now(room, enemy, steps);
     }
 }
+
+/* ==========================================================================
+ * Distance between objects, and boxes around them
+ * ========================================================================== */
 
 /* Distance between two objects in the XY plane (ignores height). */
 s32 enemy_distance_xy(FieldObj *from, FieldObj *to)

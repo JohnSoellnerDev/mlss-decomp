@@ -68,6 +68,10 @@ static void splash_adv_bounce_off(Actor *self);
 static void splash_adv_tumble(Actor *self);
 static void splash_adv_return(Actor *self);
 
+/* ==========================================================================
+ * Splash Bros: the start and Mario's leap
+ * ========================================================================== */
+
 s32 splash_bros_start(Actor *self)
 {
     BroStats *stats = gParty->bros - (self->part->id + 1);
@@ -172,6 +176,10 @@ static void splash_bros_leap(Actor *self)
     }
 }
 
+/* ==========================================================================
+ * Splash Bros: Mario lands on Luigi and springs
+ * ========================================================================== */
+
 /* Mario falls on Luigi's head and squeezes him; A on time takes him high up. */
 static void splash_bros_land_on_luigi(Actor *self)
 {
@@ -190,6 +198,7 @@ static void splash_bros_land_on_luigi(Actor *self)
     if (mario->progress < pressEnd)
         mario->arrived = 0;
 
+    /* the A window: from 4 steps before the end to 6 after */
     if (mario->timing >> 12 == TIMING_PENDING)
     {
         if (mario->step_reached(slowStart))
@@ -254,6 +263,7 @@ static void splash_bros_land_on_luigi(Actor *self)
     s32 result = mario->timing >> 12;
     if (result != TIMING_PENDING && mario->step_in_window(pathEnd, pressEnd) && result == TIMING_HIT)
     {
+        /* the first good press shows the effect on Mario, once */
         if (mario->work[PRESS_HITS] == 0)
             effect_spawn_at(EFFECT_ON_BRO, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
                             mario->pos.z / ONE_PIXEL, mario);
@@ -261,11 +271,13 @@ static void splash_bros_land_on_luigi(Actor *self)
         mario->work[PRESS_HITS] = 1;
     }
 
+    /* the battle gives its cue at the start of the window */
     if (mario->step_reached(slowStart))
         battle_raise_events(BATTLE_EVENT_CUE);
     if (mario->step_reached(pressStart))
         battle_raise_events(BATTLE_EVENT_CUE);
 
+    /* Mario lands softly on Luigi's head and is held there */
     if (mario->step_reached(PATH_END))
     {
         play_sound(SE_SOFT_LANDING, -1);
@@ -274,8 +286,12 @@ static void splash_bros_land_on_luigi(Actor *self)
     }
 
     s32 ofs = luigi->ofsZ - 9;
+
+    /* Luigi is squashed while Mario comes down on him */
     if (mario->pos.z < mario->baseZ && mario->pos.z < luigi->pos.z + ofs * ONE_PIXEL)
         luigi->sprite->scaleY = DIV(mario->pos.z, ofs);
+
+    /* Mario has arrived: Luigi stretches again */
     if (mario->arrived)
         self->state = splash_bros_spring;
 }
@@ -322,6 +338,11 @@ static void splash_bros_spring(Actor *self)
     self->state = splash_bros_low_drop;
 }
 
+/* ==========================================================================
+ * Splash Bros: Mario's low drop
+ * ========================================================================== */
+
+/* Mario drops low onto the target: a press of A in time makes a good hit, otherwise a weak one. */
 static void splash_bros_low_drop(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -338,6 +359,7 @@ static void splash_bros_low_drop(Actor *self)
     if (mario->progress < pressEnd)
         mario->arrived = 0;
 
+    /* the A window: from 7 steps before the end to 5 after */
     if (mario->timing >> 12 == TIMING_PENDING)
     {
         if (mario->step_reached(slowStart))
@@ -346,6 +368,7 @@ static void splash_bros_low_drop(Actor *self)
             bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
         }
 
+        /* in the window the A button shows for Mario */
         if (mario->step_in_window(pressStart, pressEnd))
         {
             hero_show_button(mario, A_BUTTON, 24, 0, BUTTON_TAP);
@@ -370,6 +393,7 @@ static void splash_bros_low_drop(Actor *self)
 
     if (mario->timing >> 12 == TIMING_PENDING)
     {
+        /* no press until the end: a miss */
         if (mario->step_reached(pressEnd))
         {
             gWorld->pressDone |= A_BUTTON;
@@ -404,6 +428,7 @@ static void splash_bros_low_drop(Actor *self)
     {
         s32 hit;
 
+        /* a good press makes the stronger hit */
         if (result > TIMING_MISSED)
         {
             hit = (HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
@@ -441,6 +466,7 @@ static void splash_bros_low_drop(Actor *self)
         mario->arrived = 1;
     }
 
+    /* Mario lands and sits in the splash */
     if (mario->step_reached(PATH_END))
     {
         play_sound(SE_HIT, -1);
@@ -520,6 +546,10 @@ static void splash_bros_glide(Actor *self)
     }
 }
 
+/* ==========================================================================
+ * Splash Bros: Mario floats over and Luigi joins
+ * ========================================================================== */
+
 /* Mario floats over to the target. B brings Luigi up to him, A (once the advanced form is known) takes Mario
  * back to Luigi, without a press he drops alone. */
 static void splash_bros_over_target(Actor *self)
@@ -541,6 +571,7 @@ static void splash_bros_over_target(Actor *self)
 
     if (mario->timing >> 12 == TIMING_PENDING)
     {
+        /* the slow motion starts 13 steps before the end */
         if (mario->step_reached(slowStart))
         {
             body_speed_slow(mario, luigi, target, 30);
@@ -551,6 +582,7 @@ static void splash_bros_over_target(Actor *self)
          * the advanced one */
         if (mario->step_in_window(pressStart, pressEnd))
         {
+            /* the B button is Luigi's for the normal form */
             hero_show_button(luigi, B_BUTTON, 0, -36, BUTTON_TAP);
 
             /* Mario's button for the advanced form of a Bros. Attack: always shown once it is known, else
@@ -560,6 +592,7 @@ static void splash_bros_over_target(Actor *self)
             else if (gWorld->advance == ADVANCE_HINT)
                 hero_show_button(mario, BUTTON_IF_LEARNT, 0, -36, BUTTON_TAP);
 
+            /* a press of A, if the advanced form is known or hinted, takes the advanced form on */
             if (gWorld->advance != ADVANCE_NONE && (gSys.keys[1].pressed & A_BUTTON))
             {
                 battle_word_show(WORD_ADVANCE, mario, 22, 0);
@@ -628,6 +661,8 @@ static void splash_bros_over_target(Actor *self)
     }
 
     s32 result = mario->timing >> 12;
+
+    /* a good press: the normal form has Luigi join, the advanced form turns Mario back */
     if (result != TIMING_PENDING && mario->step_in_window(goOnFrom, pressEnd))
     {
         if (result == TIMING_HIT)
@@ -647,15 +682,18 @@ static void splash_bros_over_target(Actor *self)
         }
     }
 
+    /* the cue comes, and Luigi is no longer held */
     if (mario->step_reached(pressStart))
     {
         battle_raise_events(BATTLE_EVENT_CUE);
         luigi->sprite->hold = 0;
     }
 
+    /* Luigi is held again at the end of the window */
     if (mario->step_reached(pressEnd))
         luigi->sprite->hold = 1;
 
+    /* Mario has arrived alone: he goes on to a solo dive */
     if (mario->arrived)
     {
         mario->path_start(16);
@@ -685,6 +723,11 @@ static void splash_bros_solo_dive_start(Actor *self)
     }
 }
 
+/* ==========================================================================
+ * Splash Bros: Mario's solo dive
+ * ========================================================================== */
+
+/* Mario dives alone onto the target: a press of A in time makes the stronger hit. */
 static void splash_bros_solo_dive(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -693,6 +736,7 @@ static void splash_bros_solo_dive(Actor *self)
     s32 pressEnd = PATH_END;
     s32 pathEnd = PATH_END;
 
+    /* Mario speeds up on the way down */
     path_accel_step(mario);
     s32 perFrame = mario->motionStart;
     s32 slowStart = pressEnd + perFrame * -10;
@@ -701,6 +745,7 @@ static void splash_bros_solo_dive(Actor *self)
     if (mario->progress < pressEnd)
         mario->arrived = 0;
 
+    /* the A window: from 7 steps before the end to 5 after */
     if (mario->timing >> 12 == TIMING_PENDING)
     {
         if (mario->step_reached(slowStart))
@@ -733,6 +778,7 @@ static void splash_bros_solo_dive(Actor *self)
 
     if (mario->timing >> 12 == TIMING_PENDING)
     {
+        /* no press until the end: a miss */
         if (mario->step_reached(pressEnd))
         {
             gWorld->pressDone |= A_BUTTON;
@@ -767,6 +813,7 @@ static void splash_bros_solo_dive(Actor *self)
     {
         s32 hit;
 
+        /* a good press makes the stronger hit */
         if (result > TIMING_MISSED)
         {
             hit = (HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
@@ -804,6 +851,7 @@ static void splash_bros_solo_dive(Actor *self)
         mario->arrived = 1;
     }
 
+    /* at the end Mario spreads out in the splash */
     if (mario->step_reached(PATH_END))
     {
         play_sound(SE_BUMP, -1);
@@ -831,6 +879,10 @@ static void splash_bros_solo_return(Actor *self)
         mario->crouch_and_jump();
     }
 }
+
+/* ==========================================================================
+ * Splash Bros: Luigi walks over, and the pair dive
+ * ========================================================================== */
 
 /* Meanwhile Luigi walks towards the target; he stops half way (splash_bros_luigi_stop). */
 static void splash_bros_luigi_walk(Actor *self)
@@ -926,6 +978,7 @@ static void splash_bros_pair_dive_start(Actor *self)
     }
 }
 
+/* Mario dives with Luigi hanging under him: a press of A in time makes the stronger hit. */
 static void splash_bros_pair_dive(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -934,6 +987,7 @@ static void splash_bros_pair_dive(Actor *self)
     s32 pathEnd = PATH_END;
     s32 pressStart = PATH_END;
 
+    /* Mario speeds up on the way down */
     path_accel_step(mario);
     gWorld->bothReturn = 1;
 
@@ -944,6 +998,7 @@ static void splash_bros_pair_dive(Actor *self)
     if (mario->progress < pressEnd)
         mario->arrived = 0;
 
+    /* the A window: from 5 steps before the end to 7 after */
     if (mario->timing >> 12 == TIMING_PENDING)
     {
         if (mario->step_reached(slowStart))
@@ -976,6 +1031,7 @@ static void splash_bros_pair_dive(Actor *self)
 
     if (mario->timing >> 12 == TIMING_PENDING)
     {
+        /* no press until the end: a miss */
         if (mario->step_reached(pressEnd))
         {
             gWorld->pressDone |= A_BUTTON;
@@ -1010,6 +1066,7 @@ static void splash_bros_pair_dive(Actor *self)
     {
         s32 hit;
 
+        /* a good press makes the stronger hit */
         if (result > TIMING_MISSED)
         {
             hit = (HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
@@ -1047,6 +1104,7 @@ static void splash_bros_pair_dive(Actor *self)
         mario->arrived = 1;
     }
 
+    /* Luigi is moved to Mario's place, so they dive as one */
     luigi->pos.x = mario->pos.x;
     luigi->pos.y = mario->pos.y;
     luigi->pos.z = mario->pos.z;
@@ -1055,6 +1113,7 @@ static void splash_bros_pair_dive(Actor *self)
     if (mario->step_reached(pressStart))
         battle_raise_events(BATTLE_EVENT_CUE);
 
+    /* at the end both bros show the dive picture, with a bump */
     if (mario->step_reached(PATH_END))
     {
         play_sound(SE_BUMP, -1);
@@ -1136,6 +1195,10 @@ static void splash_bros_pair_hang(Actor *self)
     }
 }
 
+/* ==========================================================================
+ * Advanced form: Mario turns back over Luigi
+ * ========================================================================== */
+
 /* Mario flies on until he is over Luigi, or back the way he came when Luigi is behind him. */
 static void splash_adv_turn_back(Actor *self)
 {
@@ -1177,6 +1240,10 @@ static void splash_adv_drop_start(Actor *self)
     }
 }
 
+/* ==========================================================================
+ * Advanced form: Luigi throws Mario back up
+ * ========================================================================== */
+
 /* Luigi has to throw Mario back up with B. */
 static void splash_adv_land_on_luigi(Actor *self)
 {
@@ -1187,6 +1254,8 @@ static void splash_adv_land_on_luigi(Actor *self)
     path_step(mario);
 
     s32 zLimit = luigi->ofsZ - 12;
+
+    /* Luigi is squashed more the closer Mario comes to his head */
     if (mario->pos.z / ONE_PIXEL < zLimit)
     {
         if (luigi->sprite->scaleY == 0x100)
@@ -1203,6 +1272,7 @@ static void splash_adv_land_on_luigi(Actor *self)
     if (mario->progress < pressEnd)
         mario->arrived = 0;
 
+    /* the B window: from 6 steps before the end to 4 after */
     if (mario->timing >> 12 == TIMING_PENDING)
     {
         if (mario->step_reached(slowStart))
@@ -1235,6 +1305,7 @@ static void splash_adv_land_on_luigi(Actor *self)
 
     if (mario->timing >> 12 == TIMING_PENDING)
     {
+        /* no press until the end: a miss */
         if (mario->step_reached(pressEnd))
         {
             gWorld->pressDone |= B_BUTTON;
@@ -1264,6 +1335,7 @@ static void splash_adv_land_on_luigi(Actor *self)
         }
     }
 
+    /* a good press: Luigi throws Mario back up */
     s32 result = mario->timing >> 12;
     if (result != TIMING_PENDING && mario->step_in_window(goOnFrom, pressEnd) && result > TIMING_MISSED)
     {
@@ -1285,11 +1357,13 @@ static void splash_adv_land_on_luigi(Actor *self)
         path_set_jump_speed(mario, 0x600);
     }
 
+    /* Mario flips in the air, and Luigi tosses him */
     HERO_PLAY(mario, HERO_FLIP, SPRITE_MARIO, ANIM_LOOP);
     HERO_PLAY(luigi, LUIGI_SPLASH_TOSS, SPRITE_LUIGI_SPLASH, ANIM_HOLD_LAST);
     self->state = splash_adv_low_hit;
 }
 
+/* Mario comes down on the target after Luigi's toss; Luigi stands up straight again meanwhile. */
 static void splash_adv_low_hit(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -1298,6 +1372,7 @@ static void splash_adv_low_hit(Actor *self)
 
     path_step(mario);
 
+    /* Luigi stretches back to full height, step by step */
     if (luigi->sprite->scaleY < 0x100)
     {
         luigi->sprite->scaleY += 16;
@@ -1313,6 +1388,7 @@ static void splash_adv_low_hit(Actor *self)
         mario->statusArg = 0;
         mario->statusExtra = 0x100;
 
+        /* Mario's blow from above on the target */
         s32 result = bro_attack_hit(mario, target, 0, 0,
                                     HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | (6 << 8) | HIT_AS_JUMP |
                                         HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
@@ -1324,11 +1400,13 @@ static void splash_adv_low_hit(Actor *self)
             return;
         }
 
+        /* the weak-hit effect if the target is still up */
         if (target->part->hp > 0 || target->part->staysUp)
         {
             effect_spawn_at(EFFECT_WEAK_HIT_3, target->aim_x(), target->aim_y(), target->aim_z(), target);
         }
 
+        /* Mario bounces off the target */
         mario->path_start(8);
         self->state = splash_adv_low_bounce;
     }
@@ -1448,6 +1526,11 @@ static void splash_adv_dive_start(Actor *self)
     }
 }
 
+/* ==========================================================================
+ * Advanced form: the dive and the tumble
+ * ========================================================================== */
+
+/* Mario dives in the advanced form: his hit goes through the target, and a press of A makes it stronger. */
 static void splash_adv_dive(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -1464,6 +1547,7 @@ static void splash_adv_dive(Actor *self)
     if (mario->progress < pressEnd)
         mario->arrived = 0;
 
+    /* the A window: from 4 steps before the end to 2 after */
     if (mario->timing >> 12 == TIMING_PENDING)
     {
         if (mario->step_reached(slowStart))
@@ -1496,6 +1580,7 @@ static void splash_adv_dive(Actor *self)
 
     if (mario->timing >> 12 == TIMING_PENDING)
     {
+        /* no press until the end: a miss */
         if (mario->step_reached(pressEnd))
         {
             gWorld->pressDone |= A_BUTTON;
@@ -1530,6 +1615,7 @@ static void splash_adv_dive(Actor *self)
     {
         s32 hit;
 
+        /* a good press: a stronger hit, and both blows go through the target */
         if (result > TIMING_MISSED)
         {
             hit = (HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_PIERCES | HIT_REACHES |
@@ -1570,6 +1656,7 @@ static void splash_adv_dive(Actor *self)
     if (mario->arrived == 0)
         return;
 
+    /* Mario bounces off the target and spins like a drill */
     effect_spawn_at(EFFECT_BOUNCE, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
                     mario->pos.z / ONE_PIXEL, mario);
     HERO_PLAY(mario, MARIO_SPLASH_DRILL, SPRITE_MARIO_SPLASH, ANIM_LOOP);
@@ -1597,12 +1684,14 @@ static void splash_adv_bounce_off(Actor *self)
     }
 }
 
+/* Mario tumbles down after the drill: he spins, and lands with a thud. */
 static void splash_adv_tumble(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     path_step(mario);
 
+    /* the spin speeds up a third of the way down */
     if (mario->step_reached(PATH_END / 3) && IN_PLAY(mario))
     {
         sprite_set_action(mario, MARIO_SPLASH_SPIN_FAST, SPRITE_MARIO_SPLASH, 0);
@@ -1616,6 +1705,7 @@ static void splash_adv_tumble(Actor *self)
         mario->sprite->endMode = ANIM_LOOP;
     }
 
+    /* Mario lands with a thud and a landing effect */
     if (mario->arrived)
     {
         play_sound(SE_FALL_FLAT, -1);

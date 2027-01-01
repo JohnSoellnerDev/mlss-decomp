@@ -101,6 +101,7 @@ void mb_sprite_add_tall(s32 x, s32 y, u8 hFlip, u8 vFlip, u8 palette, u16 tile, 
     struct MbOam *upper;
     struct MbOam *lower;
 
+    /* not on the screen: nothing is added */
     if (y < SPRITE_MIN)
         return;
     if (y > SPRITE_MAX_Y)
@@ -111,9 +112,11 @@ void mb_sprite_add_tall(s32 x, s32 y, u8 hFlip, u8 vFlip, u8 palette, u16 tile, 
     if (x > SPRITE_MAX_X)
         return;
 
+    /* two sprite slots: the square part and the wide part */
     upper = &gMb.oam[gMb.oamCount++];
     lower = &gMb.oam[gMb.oamCount++];
 
+    /* flipped up and down, the wide part comes on top */
     if (vFlip)
     {
         upper->y = y + 8;
@@ -125,9 +128,11 @@ void mb_sprite_add_tall(s32 x, s32 y, u8 hFlip, u8 vFlip, u8 palette, u16 tile, 
         lower->y = y + 16;
     }
 
+    /* the square above, 16 x 16; the wide part below, 16 x 8 */
     upper->shape = OAM_SHAPE_SQUARE;
     lower->shape = OAM_SHAPE_WIDE;
 
+    /* both parts share the settings */
     upper->bpp = lower->bpp = 0;
     upper->mosaic = lower->mosaic = 0;
     upper->objMode = lower->objMode = 0;
@@ -141,6 +146,7 @@ void mb_sprite_add_tall(s32 x, s32 y, u8 hFlip, u8 vFlip, u8 palette, u16 tile, 
     upper->matrixNum = lower->matrixNum = 0;
     upper->tile = tile;
 
+    /* the lower part takes the tiles that follow */
     lower->tile = tile + 0x40;
     upper->palette = lower->palette = palette;
     upper->priority = lower->priority = priority;

@@ -136,6 +136,10 @@ static Actor *eye_flash_create(Actor *obj, Actor *prev, s32 left, s32 up)
     return flash;
 }
 
+/* ==========================================================================
+ * The ring of balls around Fawful
+ * ========================================================================== */
+
 /* Puts a ball of the ring at its angle on an ellipse that is a third as high as it is wide. */
 static void ring_ball_place(Actor *obj, s32 radius)
 {
@@ -179,6 +183,11 @@ static void fawful_ring_stop(Actor *obj);
 static void fawful_ring_end(Actor *obj);
 static s32 ring_ball_hit_by_hammer(Actor *obj, Actor *partner, s32 face);
 
+/* ==========================================================================
+ * Fawful shoots a ball at the hero
+ * ========================================================================== */
+
+/* Fawful shoots a ball that rises above him; the ball stays near him until it is thrown back or hit. */
 static void fawful_ball_shoot(Actor *obj)
 {
     if (obj->sprite->animDone)
@@ -187,11 +196,13 @@ static void fawful_ball_shoot(Actor *obj)
         effect_spawn_at(EFFECT_FAWFUL_BALL_SHOT, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
 
+        /* the ball is a new actor that rises from Fawful */
         Actor *child =
             actor_spawn(obj->part, SPRITE_FAWFUL_BALL, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL + 32, obj->sprite->flipX, 1);
         obj->child = child;
 
+        /* the ball hurts like Fawful does */
         child->shadow = 3;
         child->hitOnce = obj->hitOnce;
         child->skipHurt = obj->skipHurt;
@@ -206,6 +217,7 @@ static void fawful_ball_shoot(Actor *obj)
         child->targetY = obj->pos.y;
         child->targetZ = obj->pos.z + 128 * ONE_PIXEL;
 
+        /* the ball rises to a spot above Fawful */
         child->arrived = 1;
         child->motionSpeed = 0x400;
         child->motionStart = 0;
@@ -259,6 +271,8 @@ static void fawful_ball_thrown_back(Actor *obj)
     obj->state = fawful_ball_fly_back;
 }
 
+/* The ball flies back to the hero on an arc; when it arrives, it hits him with a hammer-type hit and
+ * vanishes. */
 static void fawful_ball_fly_back(Actor *obj)
 {
     obj->sprite->rotation += FULL_TURN / 64;
@@ -266,16 +280,19 @@ static void fawful_ball_fly_back(Actor *obj)
     obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
     obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
+    /* the arc: the height is highest in the middle of the way */
     fromMiddle = obj->timer - obj->work[ARC_FRAMES] / 2;
     obj->pos.z = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + 48 * ONE_PIXEL + obj->dh * ONE_PIXEL;
     obj->timer++;
 
+    /* the ball has arrived at the hero */
     if (obj->timer > obj->work[ARC_FRAMES])
     {
         play_sound(SE_FLY_BACK, -1);
         effect_spawn_at(EFFECT_BALL_BURST, obj->part->homeX / ONE_PIXEL, obj->part->homeY / ONE_PIXEL,
                         obj->part->homeZ / ONE_PIXEL, obj);
 
+        /* the hit goes to the hero at the ball's spot */
         Actor *hitObj = &obj->part->body;
         Actor *hitOwner = hitObj->target;
         bro_attack_hit(hitOwner, hitObj, hitObj->pos.x / ONE_PIXEL, hitObj->pos.z / ONE_PIXEL,
@@ -319,6 +336,11 @@ static void fawful_dive_take_off(Actor *obj)
     }
 }
 
+/* ==========================================================================
+ * Fawful's dive at the hero
+ * ========================================================================== */
+
+/* Fawful starts a dive at the hero: the steps of the arc depend on the distance. */
 static void fawful_dive_start(Actor *obj)
 {
     sprite_set_action(obj, FAWFUL_DIVES, SAME_SPRITE, 0);
@@ -327,6 +349,7 @@ static void fawful_dive_start(Actor *obj)
     obj->dy = obj->baseY / ONE_PIXEL;
     obj->dh = obj->baseZ / ONE_PIXEL;
 
+    /* the arc goes from Fawful to the hero's home spot */
     ActorPart *part = obj->target->part;
     s32 distX = part->homeX - obj->dx * ONE_PIXEL;
     s32 distY = part->homeY - obj->dy * ONE_PIXEL;
@@ -335,6 +358,7 @@ static void fawful_dive_start(Actor *obj)
     if (arcFactor == 1)
         arcFactor = 2;
 
+    /* the arc and the steps are stored for the flight */
     obj->work[ARC_CURVE] = arcFactor;
     obj->work[ARC_FRAMES] = steps;
     obj->work[ARC_DX] = distX;
@@ -381,6 +405,7 @@ static void fawful_dive_circle(Actor *obj)
 {
     u16 phase[1]; /* one value, but it is kept in memory */
 
+    /* a slide trail every fifth frame */
     if (--obj->targetX <= 0)
     {
         effect_spawn_at(EFFECT_SLIDE_TRAIL, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
@@ -388,12 +413,14 @@ static void fawful_dive_circle(Actor *obj)
         obj->targetX = 5;
     }
 
+    /* the angle of the round comes from the timer */
     phase[0] = obj->timer - 384;
     s32 reset = 0; /* these two are loaded here already */
     s32 none = -1;
     obj->timer = *phase;
     obj->sprite->rotation = *phase;
 
+    /* the round is centred on the hero's home spot */
     ActorPart *part = obj->target->part;
     s32 tgtX = part->homeX;
     s32 tgtY = part->homeY;
@@ -403,12 +430,15 @@ static void fawful_dive_circle(Actor *obj)
     obj->pos.x = tgtX + gCosineTable[(obj->timer / 256) & 0xFF] / 64 * 144;
     obj->pos.z = tgtH + gSineTable[(obj->timer / 256) & 0xFF] / 64 * 72;
 
+    /* the rounds are counted when Fawful is halfway round */
     u16 now = obj->timer;
     if (now > 0x8000)
         obj->work[ROUNDS_HALFWAY] = 1;
 
+    /* the second half of a round: one round is done */
     if (now < 0x4000 && obj->work[ROUNDS_HALFWAY] != 0)
     {
+        /* the hero is no longer in the battle: Fawful flies off */
         if (obj->target->side != SIDE_HERO)
         {
             play_sound(SE_FAWFUL_SWOOSH, none);
@@ -419,17 +449,20 @@ static void fawful_dive_circle(Actor *obj)
         {
             obj->work[ROUNDS_HALFWAY] = reset;
 
+            /* more rounds to go: the dive goes on */
             if (--obj->work[ROUNDS_LEFT] > 0)
             {
                 play_sound(SE_FAWFUL_LOOP, none);
                 return;
             }
 
+            /* the last round is done: Fawful flies off */
             play_sound(SE_FAWFUL_SWOOSH, none);
             sprite_set_action(obj, FAWFUL_FLIES, SAME_SPRITE, 0);
             obj->sprite->rotation = reset;
         }
 
+        /* Fawful goes home */
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -466,6 +499,11 @@ u32 fawful_dive(Actor *obj)
     return 1;
 }
 
+/* ==========================================================================
+ * The beams of Fawful's headgear
+ * ========================================================================== */
+
+/* The nodes of a beam move along the way of the beam, one step each frame. */
 static void fawful_beam_flow(Actor *obj)
 {
     SpriteNode *node = &obj->pos;
@@ -477,6 +515,7 @@ static void fawful_beam_flow(Actor *obj)
 
     while (node != NULL)
     {
+        /* a node that is on its way; the other nodes wait off the screen */
         if (gFawfulBeamLinks1[i] != 0)
         {
             node->x = obj->targetX + (gFawfulBeamLinks1[i] * dX) / unit;
@@ -484,6 +523,7 @@ static void fawful_beam_flow(Actor *obj)
             node->z = obj->targetZ + (gFawfulBeamLinks1[i] * dH) / unit;
             gFawfulBeamLinks1[i] += 12;
 
+            /* the node has reached the end: it is free again */
             if (gFawfulBeamLinks1[i] >= 256)
             {
                 gFawfulBeamLinks1[i] = 0;
@@ -557,6 +597,7 @@ static void fawful_beams_shoot(Actor *obj)
 {
     SpriteNode *node;
 
+    /* the headgear shoots once its animation is done */
     if (!obj->sprite->animDone)
         return;
 
@@ -565,12 +606,14 @@ static void fawful_beams_shoot(Actor *obj)
     effect_spawn_at(EFFECT_BEAMS_START, obj->part->homeX / ONE_PIXEL, obj->part->homeY / ONE_PIXEL,
                     obj->part->homeZ / ONE_PIXEL, obj);
 
+    /* the flashes come first, one for each eye */
     Actor *flashA = eye_flash_create(obj, obj, 8, 36);
     Actor *flashB = eye_flash_create(obj, flashA, 28, 40);
     Actor *beamA = actor_spawn(obj->part, SPRITE_EYE_BEAM, obj->pos.x / ONE_PIXEL - 8, obj->pos.y / ONE_PIXEL,
                                obj->pos.z / ONE_PIXEL + 36, obj->sprite->flipX, 1);
     flashB->child = beamA;
 
+    /* beam A is set up with its end on a ring */
     beamA->shadow = 1;
     beamA->work[WORK_RING_ANGLE] = 0;
     beamA->targetX = beamA->baseX;
@@ -584,6 +627,7 @@ static void fawful_beams_shoot(Actor *obj)
     beamA->side = SIDE_OUT;
     beamA->target = obj->target;
 
+    /* the nodes of beam A make its chain */
     SpriteNode *link = &beamA->pos;
     beamA->node = draw_node_take();
     beamA->node->sprite = beamA->sprite;
@@ -601,6 +645,7 @@ static void fawful_beams_shoot(Actor *obj)
     beamA->state = NULL;
     beamA->timer = 0;
 
+    /* beam B is set up the same way, from the other eye */
     Actor *beamB =
         actor_spawn(obj->part, SPRITE_EYE_BEAM, obj->pos.x / ONE_PIXEL - 28, obj->pos.y / ONE_PIXEL - 8,
                     obj->pos.z / ONE_PIXEL + 36, obj->sprite->flipX, 1);
@@ -646,9 +691,11 @@ static void fawful_beams_shoot(Actor *obj)
     markA->child = markB;
     beam_part_take_attack(markB, obj);
 
+    /* the way of the beams sets the ring of each beam */
     switch (obj->work[BEAMS_WAY])
     {
     case BEAMS_FROM_RIGHT:
+        /* the beams come from the right */
         beamB->work[WORK_RING_ANGLE] = 0x4000;
         beamA->work[WORK_RING_ANGLE] = 0xB600;
         beamB->work[WORK_RING_RADIUS] = 124;
@@ -660,6 +707,7 @@ static void fawful_beams_shoot(Actor *obj)
         beamA->work[WORK_RING_CENTER_Y] = 30;
         break;
 
+    /* the beams cross each other */
     case BEAMS_CROSS:
         beamB->work[WORK_RING_ANGLE] = 0x5000;
         beamA->work[WORK_RING_ANGLE] = 0x8E00;
@@ -697,6 +745,7 @@ static void fawful_beams_shoot(Actor *obj)
         break;
     }
 
+    /* the beams wait 30 frames before they move and hurt */
     obj->targetX = 30;
     play_sound(SE_ENEMY_BEAM, -1);
 }
@@ -710,6 +759,7 @@ static void fawful_beams_sweep(Actor *obj)
     Actor *markA = beamB->child;
     Actor *markB = markA->child;
 
+    /* the ends of beam A and beam B move on their rings */
     beamA->dx = beamA->work[WORK_RING_CENTER_X] + gCosineTable[(beamA->work[WORK_RING_ANGLE] / 256) & 0xFF] /
                                                       64 * beamA->work[WORK_RING_RADIUS] / 256;
     beamA->dy = beamA->work[WORK_RING_CENTER_Y] - gSineTable[(beamA->work[WORK_RING_ANGLE] / 256) & 0xFF] /
@@ -720,6 +770,7 @@ static void fawful_beams_sweep(Actor *obj)
     beamB->dy = beamB->work[WORK_RING_CENTER_Y] - gSineTable[(beamB->work[WORK_RING_ANGLE] / 256) & 0xFF] /
                                                       64 * beamB->work[WORK_RING_RADIUS] / 256;
 
+    /* beam B has started: its angle turns, and its mark follows it */
     if (beamB->timer != 0)
     {
         if (obj->targetX <= 0)
@@ -741,11 +792,13 @@ static void fawful_beams_sweep(Actor *obj)
             }
         }
 
+        /* the mark on the ground follows beam B */
         markB->pos.x = beamB->dx * ONE_PIXEL;
         markB->pos.y = beamB->dy * ONE_PIXEL;
         markB->pos.z = beamB->dh * ONE_PIXEL;
     }
 
+    /* beam A has started: the same for it, the other way round */
     if (beamA->timer != 0)
     {
         if (obj->targetX <= 0)
@@ -771,6 +824,7 @@ static void fawful_beams_sweep(Actor *obj)
         markA->pos.y = beamA->dy * ONE_PIXEL;
         markA->pos.z = beamA->dh * ONE_PIXEL;
 
+        /* the countdown: the beams turn white, then pink and hurt */
         if (obj->targetX > 0)
         {
             if (--obj->targetX == 8)
@@ -781,6 +835,7 @@ static void fawful_beams_sweep(Actor *obj)
 
             if (obj->targetX <= 0)
             {
+                /* the marks hurt from now on */
                 contact_list_add_enemy(markA);
                 contact_list_add_enemy(markB);
                 sprite_set_action(beamA, EYE_BEAM_IS_PINK, SAME_SPRITE, 0);
@@ -791,6 +846,7 @@ static void fawful_beams_sweep(Actor *obj)
 
     obj->timer++;
 
+    /* every second frame, a free node of each beam starts its way */
     if ((obj->timer & 1) == 0)
     {
         s32 i;
@@ -806,11 +862,13 @@ static void fawful_beams_sweep(Actor *obj)
             gFawfulBeamLinks2[i] = 1;
     }
 
+    /* the nodes of both beams move */
     fawful_beam_flow(beamA);
     fawful_beam_flow_2(beamB);
     Actor *flashA = obj->child;
     Actor *flashB = flashA->child;
 
+    /* when a beam has turned far enough, the flashes go and the beams run out */
     switch (obj->work[BEAMS_WAY])
     {
     case BEAMS_FROM_RIGHT:
@@ -892,6 +950,11 @@ u32 fawful_beams(Actor *obj)
     return 1;
 }
 
+/* ==========================================================================
+ * The ring of orbs around the headgear
+ * ========================================================================== */
+
+/* The headgear spins and a ring of orbs is made, each orb linked to the next; the orbs appear one by one. */
 static void fawful_ring_create(Actor *obj)
 {
     if (obj->sprite->animDone)
@@ -903,20 +966,24 @@ static void fawful_ring_create(Actor *obj)
                         obj->part->homeZ / ONE_PIXEL, obj);
         s32 *chainLen = &obj->work[ORBS_COUNT];
 
+        /* the first orb is a new actor, placed at Fawful */
         Actor *link = actor_spawn(obj->part, SPRITE_RING_ORB, obj->baseX / ONE_PIXEL,
                                   obj->baseY / ONE_PIXEL - 10, obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
         obj->child = link;
 
+        /* the orb takes the attack of Fawful */
         beam_part_take_attack(link, obj);
         link->work[ORBS_COUNT] = 0;
         link->work[ORBS_ANGLE] = 0;
         contact_list_add_enemy(link);
 
+        /* the first orb starts to appear at its place */
         link->state = ring_ball_appear;
         link->handlers[CONTACT_HAMMER] = ring_ball_hit_by_hammer;
         link->targetX = obj->baseX;
         link->targetY = obj->baseY - 10 * ONE_PIXEL;
 
+        /* the other orbs are chained to the first */
         for (s32 i = 1; i < *chainLen; i++)
         {
             link->child =
@@ -935,6 +1002,7 @@ static void fawful_ring_create(Actor *obj)
             link->targetY = obj->baseY - 10 * ONE_PIXEL;
         }
 
+        /* the ring ends with the last orb */
         link->child = NULL;
         obj->work[ORBS_FASTER] = 0;
         obj->work[ORBS_RADIUS] = 48;
@@ -1104,6 +1172,10 @@ static s32 fawful_ball_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
     return CONTACT_PARRIED;
 }
 
+/* ==========================================================================
+ * The dive: in the air, crash and lie
+ * ========================================================================== */
+
 static void fawful_dive_in_air(Actor *obj)
 {
     if (obj->motionLeft == 0)
@@ -1113,11 +1185,13 @@ static void fawful_dive_in_air(Actor *obj)
     }
 }
 
+/* A hammer hit on Fawful in his dive knocks him up; otherwise the hit result is returned unchanged. */
 static s32 fawful_dive_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     u32 lookup = hammer_contact_check(obj, partner, face);
     u32 result;
 
+    /* the hammer hit counts: Fawful is knocked up */
     if (lookup == 0)
     {
         obj->targetX = obj->part->homeX;

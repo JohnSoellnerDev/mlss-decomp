@@ -42,6 +42,7 @@ WipeTask::WipeTask(u8 prio, const char *tag, u8 kind, u16 duration, void *shape,
     this->release = release;
     this->shape = shape;
 
+    /* points of the polygon: 10 for the star, 8 for the cross and diagonal, 4 for the sweep and spin */
     switch (kind)
     {
     case WIPE_STAR_OPEN:
@@ -58,6 +59,7 @@ WipeTask::WipeTask(u8 prio, const char *tag, u8 kind, u16 duration, void *shape,
         points = heap_alloc_block(1, 8 * sizeof(Vec2), "yWtn");
         time.left = duration;
 
+        /* the cross: the points are the middles of the four sides */
         points[1].x = SCREEN_WIDTH / 2 * ONE_PIXEL;
         points[1].y = 0;
         points[3].x = SCREEN_WIDTH * ONE_PIXEL;
@@ -76,6 +78,7 @@ WipeTask::WipeTask(u8 prio, const char *tag, u8 kind, u16 duration, void *shape,
         points = heap_alloc_block(1, 8 * sizeof(Vec2), "yWtn");
         time.left = duration;
 
+        /* the diagonal: the corners, and the points on the edges that run() moves */
         points[0].x = 0;
         points[0].y = 0;
         points[1].x = SCREEN_WIDTH / 2 * ONE_PIXEL;
@@ -99,6 +102,7 @@ WipeTask::WipeTask(u8 prio, const char *tag, u8 kind, u16 duration, void *shape,
         points = heap_alloc_block(1, 4 * sizeof(Vec2), "yWtn");
         time.left = duration;
 
+        /* the sweep: two corners of the screen; point 1 is the arm that run() turns */
         points[0].x = 0;
         points[0].y = 0;
         points[2].x = SCREEN_WIDTH * ONE_PIXEL;
@@ -126,6 +130,7 @@ WipeTask::WipeTask(u8 prio, const char *tag, u8 kind, u16 duration, void *shape,
 
     case WIPE_FUNCTION_BACKWARDS:
     case WIPE_FUNCTION:
+        /* the shape tells how many points it has: it is asked with -1 */
         vertexCount = ((WipeCountFn *)this->shape)(-1);
         points = heap_alloc_block(1, vertexCount * sizeof(Vec2), "yWtn");
         time.left = duration;
@@ -165,6 +170,7 @@ void WipeTask::run()
 {
     s32 i;
 
+    /* the last frame is over: the task deletes itself */
     if (--time.left == -1)
     {
         delete this;
@@ -184,10 +190,12 @@ void WipeTask::run()
         else
             frames = time.duration - time.left;
 
+        /* the star grows from the centre over the wipe */
         scale = DIV(frames << 6, time.duration);
         if (kind == WIPE_STAR_OPEN)
             frames = -frames;
 
+        /* each point is turned, scaled and moved to the centre */
         for (i = 0; i < vertexCount; i++)
         {
             s32 x, y;
@@ -219,6 +227,7 @@ void WipeTask::run()
         else
             frames = time.duration - time.left;
 
+        /* the four corners move in towards the centre as the wipe goes on */
         x = DIV(frames * (SCREEN_WIDTH / 2 * ONE_PIXEL), time.duration);
         y = DIV(frames * (SCREEN_HEIGHT / 2 * ONE_PIXEL), time.duration);
 
@@ -247,6 +256,7 @@ void WipeTask::run()
         else
             frames = time.duration - time.left;
 
+        /* the middle points of the four edges slide along the edges */
         x = DIV(frames * (SCREEN_WIDTH / 2 * ONE_PIXEL), time.duration);
         y = DIV(frames * (SCREEN_HEIGHT / 2 * ONE_PIXEL), time.duration);
         verts = points;
@@ -270,6 +280,7 @@ void WipeTask::run()
         else
             frames = time.duration - time.left;
 
+        /* the arm turns with the wipe */
         angle = DIV(frames << 6, time.duration);
         verts = points;
         verts[1].x = gCosineTable[angle & 0xFF] / 64 * WIPE_ARM_LENGTH;
@@ -296,6 +307,7 @@ void WipeTask::run()
         if (kind == WIPE_SPIN_OPEN)
             frames = -frames;
 
+        /* the four corners are turned by the angle and moved to the centre */
         points[0].x = cornerX * (gCosineTable[(frames / 8) & 0xFF] / 64) -
                       cornerY * (gSineTable[(frames / 8) & 0xFF] / 64) + SCREEN_WIDTH / 2 * ONE_PIXEL;
         points[0].y = cornerY * (gCosineTable[(frames / 8) & 0xFF] / 64) +
@@ -334,6 +346,7 @@ void WipeTask::run()
         else
             frames = time.duration - time.left;
 
+        /* the circle grows from nothing to its full radius */
         radiusX = DIV(size * frames, time.duration);
         radiusY = DIV(size * frames, time.duration);
         line_window_draw_ellipse(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, radiusX, radiusY);
@@ -351,6 +364,7 @@ void WipeTask::run()
         else
             frames = time.duration - time.left;
 
+        /* the eye is full width, and its height grows */
         radius = DIV(frames * WIPE_FULL_RADIUS, time.duration);
         line_window_draw_ellipse(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, WIPE_FULL_RADIUS, radius);
         break;
@@ -366,6 +380,7 @@ void WipeTask::run()
         s32 frames;
         s32 radiusX, radiusY;
 
+        /* a given circle sets the centre and the size */
         if (circle != NULL)
         {
             centerX = circle->x;
@@ -396,6 +411,7 @@ void WipeTask::run()
         else
             frames = time.duration - time.left;
 
+        /* the shape function gives the points for this frame */
         coords = ((WipePointsFn *)shape)(frames);
 
         for (i = 0; i < vertexCount; i++)

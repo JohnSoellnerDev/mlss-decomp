@@ -84,6 +84,10 @@
 
 extern void *gBroActionLists[];
 
+/* ==========================================================================
+ * Speed and sprites of the bros
+ * ========================================================================== */
+
 static void bro_set_speed(Bro *sub, s32 speed)
 {
     sub->savedMoveSpeed = speed;
@@ -237,6 +241,10 @@ void Room::init_buttons()
     }
 }
 
+/* ==========================================================================
+ * Pair moves: both bros take one state together
+ * ========================================================================== */
+
 /* Puts both bros into the state `mode` (enum PairMove): their sprites, speeds, buttons and what they can
  * pass. PAIR_MOVE_NONE ends all of it; with `unstick` the one behind is put onto the other if he is stuck
  * there. */
@@ -252,6 +260,7 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
     backApproaches = 0;
     front->drawnBelowAll = 0;
 
+    /* the bro in front is Mario (index 0) or Luigi */
     if (front->index == 0)
     {
         mario = front;
@@ -263,12 +272,14 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
         mario = back;
     }
 
+    /* no water shots and no hand sounds from the last state */
     waterShots = 0;
     bros_stop_hand_sounds();
 
     switch (mode)
     {
     case PAIR_MOVE_NONE:
+        /* the one behind is stuck: he is put onto the other one */
         if (unstick && bro_is_stuck(back))
         {
             back->posX = front->posX;
@@ -281,11 +292,13 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
             back->prev.zOffset = front->prev.zOffset;
         }
 
+        /* the buttons go back to normal; talk and look wait until they are over */
         if (front->button->actionSet == ACTIONS_TALK || front->button->actionSet == ACTIONS_LOOK)
             front->button->nextActionSet = ACTIONS_NORMAL;
         else
             front->button->actionSet = ACTIONS_NORMAL;
 
+        /* the front one walks at normal speed, on his own */
         front->walkSpeed = front->moveSpeed = front->savedMoveSpeed = walkSpeed;
         front->joined = 0;
         front->busy = 0;
@@ -294,6 +307,7 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
         front->airborne = 0;
         front->followsFloor = 1;
 
+        /* his own sprite, at normal size */
         front->set_sprite(front->index == 0 ? BRO_SPRITE_MARIO : BRO_SPRITE_LUIGI);
         front->sprite->scaleX = front->sprite->scaleY = 0x100;
         front->shadowOnGround = 0;
@@ -307,15 +321,18 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
         back->insideObj = 0;
         back->onTileCorners = 0;
 
+        /* the button gets back its place in the list */
         if (front->button->savedPos[0] != -1)
         {
             front->button->listPos[0] = front->button->savedPos[0];
             front->button->savedPos[0] = -1;
         }
 
+        /* the bros may switch again */
         maySwitch = 1;
         resumesPairMove = 0;
 
+        /* the one behind: the same for his button */
         if (back->button->actionSet == ACTIONS_TALK || back->button->actionSet == ACTIONS_LOOK)
             back->button->nextActionSet = ACTIONS_NORMAL;
         else
@@ -331,6 +348,7 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
         back->spriteOfsY = 0;
         back->onTileCorners = 0;
 
+        /* his button place comes back; apart it is kept for later */
         if (this->together)
         {
             if (back->button->savedPos[0] != -1)
@@ -345,12 +363,14 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
             back->button->savedPos[0] = -1;
         }
 
+        /* the one behind is normal size, not in water or a barrel */
         back->mini = 0;
         back->underground = 0;
         back->waterFilled = 0;
         back->inBarrel = 0;
         back->onlyMeetsBoards = 0;
 
+        /* together, the one behind walks at normal speed */
         if (this->together)
             back->walkSpeed = back->moveSpeed = back->savedMoveSpeed = walkSpeed;
 
@@ -367,11 +387,13 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
         else
             mario->button->actionSet = ACTIONS_WATER;
 
+        /* Mario swims, full of water */
         bro_set_speed(mario, 0x100 >> underwater);
         mario->mini = 0;
         mario->waterFilled = 1;
         mario->set_sprite(BRO_SPRITE_MARIO_FULL);
 
+        /* Mario holds three shots of water */
         if (waterShots == 0)
             waterShots = 3;
         if (!this->together && leftBro == NO_BRO_LEFT)
@@ -379,8 +401,10 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
         if (mario->button->savedPos[0] == -1)
             mario->button->savedPos[0] = mario->button->listPos[0];
 
+        /* Mario's button starts at its first water action */
         mario->button->listPos[0] = 0;
 
+        /* Luigi's button shows the water actions too */
         if (luigi->button->actionSet == ACTIONS_TALK || luigi->button->actionSet == ACTIONS_LOOK)
             luigi->button->nextActionSet = ACTIONS_WATER;
         else
@@ -398,16 +422,19 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
         if (mario->exhausted)
             mario->end_exhausted();
 
+        /* Mario's button shows the mini actions */
         if (mario->button->actionSet == ACTIONS_TALK || mario->button->actionSet == ACTIONS_LOOK)
             mario->button->nextActionSet = ACTIONS_MINI;
         else
             mario->button->actionSet = ACTIONS_MINI;
 
+        /* mini Mario, with the small sprite */
         bro_set_speed(mario, 0x200 >> underwater);
         mario->mini = 1;
         mario->waterFilled = 0;
         mario->set_sprite(BRO_SPRITE_MINI_MARIO);
 
+        /* Luigi's button shows the mini actions too */
         if (luigi->button->actionSet == ACTIONS_TALK || luigi->button->actionSet == ACTIONS_LOOK)
             luigi->button->nextActionSet = ACTIONS_MINI;
         else
@@ -425,11 +452,13 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
         if (luigi->exhausted)
             luigi->end_exhausted();
 
+        /* Luigi's button shows the buried actions */
         if (luigi->button->actionSet == ACTIONS_TALK || luigi->button->actionSet == ACTIONS_LOOK)
             luigi->button->nextActionSet = ACTIONS_UNDERGROUND;
         else
             luigi->button->actionSet = ACTIONS_UNDERGROUND;
 
+        /* Luigi is buried: his own sprite, and he passes the floor */
         bro_set_speed(luigi, 0x100 >> underwater);
         luigi->set_sprite(BRO_SPRITE_LUIGI_BURIED);
         luigi->underground = 1;
@@ -440,6 +469,7 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
         luigi->drawnBelowAll = 1;
         luigi->onlyMeetsBoards = 0;
 
+        /* the button place of Luigi is kept for later */
         if (this->together || luigi->leads)
         {
             if (luigi->button->savedPos[0] == -1)
@@ -455,11 +485,13 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
 
         luigi->button->listPos[0] = 0;
 
+        /* Mario's button shows the buried actions too */
         if (mario->button->actionSet == ACTIONS_TALK || mario->button->actionSet == ACTIONS_LOOK)
             mario->button->nextActionSet = ACTIONS_UNDERGROUND;
         else
             mario->button->actionSet = ACTIONS_UNDERGROUND;
 
+        /* Mario is normal size, not full of water */
         mario->mini = 0;
         mario->waterFilled = 0;
         if (this->together)
@@ -476,6 +508,7 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
         else
             luigi->button->actionSet = ACTIONS_BARREL;
 
+        /* Luigi gets into the barrel: his sprite, and only boards touch him */
         bro_set_speed(luigi, 0x100 >> underwater);
         luigi->underground = 0;
         luigi->inBarrel = 1;
@@ -497,6 +530,7 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
 
         luigi->button->listPos[0] = 0;
 
+        /* Mario's button shows the barrel actions */
         if (mario->button->actionSet == ACTIONS_TALK || mario->button->actionSet == ACTIONS_LOOK)
             mario->button->nextActionSet = ACTIONS_BARREL;
         else
@@ -510,16 +544,19 @@ void Room::bros_set_pair_move(u32 mode, u32 unstick)
         break;
     }
 
+    /* the one in front stands and turns to walk */
     flying = 0;
     front->action = ACTION_STAND;
     front->state = OBJ_STATE_TURN_WALK;
 
+    /* the one behind stands too, together or busy with his own action */
     if (this->together || back->action > BRO_HAND_FLAME)
     {
         back->action = ACTION_STAND;
         back->state = OBJ_STATE_TURN_WALK;
     }
 
+    /* the things attached to them are removed; the buttons show the new actions */
     sprite_delist(front->attached);
     sprite_delist(back->attached);
     bro_update_button(front, 0, 0);
@@ -533,19 +570,27 @@ void Room::bros_set_pair_move_unstuck(u32 mode)
     bros_set_pair_move(mode, 1);
 }
 
+/* ==========================================================================
+ * Stairs: the slowdown of the bro behind
+ * ========================================================================== */
+
 /* How much the stairs slow the bro behind down, so that he keeps up with the one in front. */
 void Room::back_bro_update_slowdown()
 {
     u8 facing = back->heading >> 5;
 
+    /* the stairs slow the one in front */
     if (front->slowdown != 0)
     {
+        /* the one in front is on a slope that rises towards the back */
         if (front->slopeDir == SLOPE_RISES_BACK)
         {
             if (front->slowdown == 1)
             {
+                /* the one behind is on such a slope too */
                 if (back->slopeDir == SLOPE_RISES_BACK)
                 {
+                    /* not jumping: sideways on the stairs there is no slowdown */
                     if (front->jumpFrame == -1)
                     {
                         if (facing == DIR8_LEFT || facing == DIR8_RIGHT)
@@ -624,9 +669,14 @@ void Room::bros_update_exhausted()
     }
 }
 
+/* ==========================================================================
+ * Walking and following: one frame of the bros
+ * ========================================================================== */
+
 /* One frame of the bros while they do nothing together: buttons, walking, following and what they touch. */
 void Room::bros_step_walking()
 {
+    /* the room can turn the buttons off with a flag */
     if (test_flag(gGameVars->roomFlags, NULL, FLAG_ACTIONS_OFF))
     {
         front->button->blockReasons |= BLOCK_ALL;
@@ -638,6 +688,7 @@ void Room::bros_step_walking()
         back->button->blockReasons = 0;
     }
 
+    /* while they walk in, the trail does not grow */
     s32 locked = entering != 0;
 
     if (phase != ROOM_IDLE)
@@ -645,6 +696,7 @@ void Room::bros_step_walking()
         FieldObj **entries;
         s32 i;
 
+        /* the walk into the room: the bros settle on the floor */
         if (entering)
         {
             bros_step_entering();
@@ -656,15 +708,18 @@ void Room::bros_step_walking()
                 back->zOffset = front->zOffset;
         }
 
+        /* objects that stand on a platform are carried along */
         for (i = 2, entries = this->entries; i < entryCount; i++)
             this->entries[i]->ride_platform(this->entries);
 
+        /* the objects move and touch the bros */
         step_contacts();
         step_entries();
         entries[0]->ride_platform(entries);
         entries[1]->ride_platform(entries);
     }
 
+    /* underwater, the walk speed goes up and down step by step */
     if (underwater && !(front->moveMode || front->jumpRuns) && !(back->moveMode || back->jumpRuns))
     {
         if (front->action <= ACTION_WALK)
@@ -699,6 +754,7 @@ void Room::bros_step_walking()
         back->moveSpeed = front->moveSpeed;
     }
 
+    /* the bros act only in these phases of the room */
     if ((phase >= ROOM_ENTER && phase <= ROOM_FILL_WATER) || phase == ROOM_BATTLE || phase == ROOM_MENU ||
         phase == ROOM_SAVE_MENU || phase == ROOM_MAP || phase == ROOM_SHOP)
     {
@@ -724,8 +780,10 @@ void Room::bros_step_walking()
             break;
 
         default:
+            /* the d-pad steers him, then he moves */
             front_bro_steer(keys);
 
+            /* underwater, a falling bro sinks no faster than the water allows */
             if (front->action == ACTION_FALL || front->action == BRO_SWIM)
             {
                 s32 slowest = underwater ? WATER_FALL_SPEED : 0;
@@ -736,6 +794,7 @@ void Room::bros_step_walking()
 
             front->step_motion(this->entries);
 
+            /* a swimmer ends his stroke, and stays below his limit */
             if (front->action == BRO_SWIM && !(front->moveMode || front->jumpRuns))
             {
                 if (front->state == OBJ_STATE_TURN_PLAY && front->sprite->animDone && --front->counter == 0)
@@ -750,9 +809,11 @@ void Room::bros_step_walking()
             break;
         }
 
+        /* walls and objects stop the one in front, unless he walks in */
         if (!entering)
             bro_step_collisions(front);
 
+        /* mini Mario finds a bean spot: a bean sign shows it */
         if (front->mini && front->action <= BRO_SWIM)
         {
             s32 hit = find_bean_spot(front);
@@ -786,8 +847,10 @@ void Room::bros_step_walking()
             }
         }
 
+        /* the spot he steps on is marked for the first time */
         mark_link(front);
 
+        /* the trail and the stairs follow the walk */
         if (!entering)
         {
             if (!locked)
@@ -799,6 +862,7 @@ void Room::bros_step_walking()
             }
         }
 
+        /* walking together, the one behind's animation follows his own walk */
         if (together)
         {
             if (!back->kindSaved0 && !back->kindSaved1)
@@ -808,6 +872,7 @@ void Room::bros_step_walking()
             }
         }
 
+        /* the one behind: a technique of his own, or walking on the trail */
         switch (back->action)
         {
         /* The actions with a course of their own; Room::bro_step_action does them. */
@@ -856,6 +921,7 @@ void Room::bros_step_walking()
             break;
         }
 
+        /* apart, each bro stops at walls and objects on his own */
         if (!together)
         {
             bro_step_collisions(back);
@@ -869,6 +935,7 @@ void Room::bros_step_walking()
         {
             s32 first;
 
+            /* together, the one behind is stopped by the one in front */
             if (back->solidToBros || back->stoppedByBros)
                 back->resolve_contacts(&this->entries[leader], 1, 0);
             if (pairMove == PAIR_MOVE_UNDERGROUND && charStart != 0)
@@ -889,16 +956,19 @@ void Room::bros_step_walking()
             if (first > 0)
                 back->resolve_contacts(&this->entries[first], entryCount - first, 0);
 
+            /* the one behind lands and takes the speed of the one in front */
             if (back->jumpRuns && back->jumpFrame == -1)
             {
                 back->end_jump();
                 back->moveSpeed = front->moveSpeed;
             }
 
+            /* the tiles stop him, then the distance to the one in front is checked */
             back->stop_at_tiles();
             u8 fell = bros_limit_distance();
             back->settle_on_floor(this->entries, false, false);
 
+            /* a slope ends: the one behind goes back to his last spot and they line up */
             if (!front->slopeDir && !back->slopeDir &&
                 (front->prev.slopeDir == SLOPE_RISES_BACK || back->prev.slopeDir == SLOPE_RISES_BACK))
             {
@@ -907,10 +977,12 @@ void Room::bros_step_walking()
                 bros_line_up(0);
             }
 
+            /* the stairs slow him down; a fall puts him on the floor */
             back_bro_update_slowdown();
             if (fell)
                 back->zOffset = 0;
 
+            /* the catch up ends when the one behind is at the height of the one in front */
             if (catchUp && ((back->prev.zOffset == 0 && back->zOffset > 0 &&
                              back->posZ + back->zOffset <= back->prev.posZ) ||
                             front->posZ == back->posZ))
@@ -918,6 +990,7 @@ void Room::bros_step_walking()
                 catchUp = 0;
             }
 
+            /* the one behind has to catch up when the one in front is lower */
             if (together && !front->queueing && back->jumpFrame == -1 &&
                 front->posZ + front->zOffset < back->posZ + back->zOffset && front->compare_depth(back))
             {
@@ -927,6 +1000,7 @@ void Room::bros_step_walking()
             bro_check_dig_out(front);
         }
 
+        /* contacts: what each bro touches this frame */
         if (!suspended && !noContacts)
         {
             bro_update_contacts(front, changingPlaces != 0);
@@ -963,6 +1037,7 @@ void Room::bros_step_walking()
             }
         }
 
+        /* the one in front steps into an exit: the room is left */
         if (!changingPlaces && bro_check_exit(front, true, !underwater, false))
         {
             front->speedX = front->speedY = 0;
@@ -976,11 +1051,13 @@ void Room::bros_step_walking()
         back->restore_action_set();
     }
 
+    /* the actions of both bros go on */
     if (front->action <= BRO_SWIM)
         front->update_action(underwater);
     if (back->action <= BRO_SWIM)
         back->update_action(underwater);
 
+    /* after swimming, the bros line up again when they walk */
     if (underwater && together && !(front->moveMode || front->jumpRuns) &&
         !(back->moveMode || back->jumpRuns) && front->action <= ACTION_WALK && back->action <= ACTION_WALK &&
         (front->prev.action == BRO_SWIM || back->prev.action == BRO_SWIM))
@@ -1029,6 +1106,10 @@ void Room::bro_step_collisions(Bro *bro)
     bro->settle_on_floor(entries, false, false);
 }
 
+/* ==========================================================================
+ * What the bros touch: enemies, characters, blocks
+ * ========================================================================== */
+
 /* Looks for what a bro touches this frame: the first enemy (or its body), else the first character or sign,
  * else the first block. Something he can talk to or look at gives his button that action while he faces
  * it. */
@@ -1037,17 +1118,21 @@ void Room::bro_update_contacts(Bro *bro, u8 skipEntities)
     s32 broX, broY, touchedX, touchedY, halfWidths;
     u32 type, sides, trigger;
 
+    /* only an active bro who can interact looks for what he touches */
     if (bro != NULL && bro->contactIndex == -1 && bro->active && !bro->disabled && bro->interacts)
     {
+        /* the box around the bro, for the touches */
         bro->boxX = bro->posX - (bro->boxWidth >> 1);
         bro->boxY = bro->posY + bro->boxOfsY;
         bro->boxZ = (bro->zOffset > 0 || (bro->zOffset < 0 && bro->prev.zOffset < 0))
                         ? bro->posZ + bro->zOffset
                         : bro->posZ;
 
+        /* apart, the bros bump into each other */
         if (!together && bro->stoppedByBros)
             bro->touches_obj(entries[bro->index ^ 1]);
 
+        /* a bro above ground: enemies first, then characters, signs and blocks */
         if (bro->stoppedByObjs && !bro->underground)
         {
             /* an enemy or its body */
@@ -1099,13 +1184,16 @@ void Room::bro_update_contacts(Bro *bro, u8 skipEntities)
 
                     for (u32 left = charCount + boardCount - first + 2; left != 0; left--, slot++)
                     {
+                        /* the first character or sign that touches him and that he can meet */
                         if (bro->touches_obj(*slot) && !bro->joined)
                         {
                             FieldObj *touched = entries[bro->contactIndex];
 
+                            /* only what he can meet counts: characters, or boards */
                             if ((touched->type == FIELD_OBJ_CHAR && bro->meetsChars) ||
                                 (touched->type == FIELD_OBJ_BOARD && bro->meetsBoards))
                             {
+                                /* a character he stands against on the ground: talk or look */
                                 if (touched->type == FIELD_OBJ_CHAR && touched->trigger > TRIGGER_TOUCHING &&
                                     bro->zOffset == 0)
                                 {
@@ -1116,6 +1204,7 @@ void Room::bro_update_contacts(Bro *bro, u8 skipEntities)
                                     halfWidths = (bro->boxWidth + touched->boxWidth) >> 1;
                                     s32 against = 0;
 
+                                    /* overlapping boxes: he stands against the character */
                                     if (broX - halfWidths < touchedX && broX + halfWidths > touchedX &&
                                         broY - bro->boxDepth < touchedY &&
                                         broY + touched->boxDepth > touchedY)
@@ -1155,6 +1244,7 @@ void Room::bro_update_contacts(Bro *bro, u8 skipEntities)
                                         }
                                     }
 
+                                    /* against it: the bro takes the trigger of the character */
                                     if (against)
                                         bro->contactTrigger = touched->trigger;
                                 }
@@ -1180,9 +1270,12 @@ void Room::bro_update_contacts(Bro *bro, u8 skipEntities)
         }
     }
 
+    /* in play, a character he touches gives the button talk or look */
     if (!changingPlaces && phase != ROOM_IDLE && phase <= ROOM_PLAY && (together || bro->leads))
     {
         trigger = bro->contactTrigger;
+
+        /* talk: the button shows talk; look only for the leader */
         if (trigger == TRIGGER_TALK)
         {
             bro->set_action_set(ACTIONS_TALK);
@@ -1195,6 +1288,7 @@ void Room::bro_update_contacts(Bro *bro, u8 skipEntities)
         }
         else
         {
+            /* the same trigger as the last frame: nothing changes */
             if (bro->prevContactTrigger == bro->contactTrigger)
                 return;
 
@@ -1205,6 +1299,7 @@ void Room::bro_update_contacts(Bro *bro, u8 skipEntities)
         return;
     }
 
+    /* nothing touched: the normal actions come back */
     bro->restore_action_set();
 }
 
@@ -1228,8 +1323,10 @@ u32 Room::bros_limit_distance()
 
     result = 0;
 
+    /* only walking together has a distance limit */
     if (together)
     {
+        /* the one in front moved: the distance is checked */
         if (front->posX != front->prev.posX || front->posY != front->prev.posY)
         {
             s32 dx = front->posX - back->posX;
@@ -1238,6 +1335,7 @@ u32 Room::bros_limit_distance()
 
             atDistanceLimit = 0;
 
+            /* the one in front is held at the distance, axis by axis */
             if (dx > followDistance)
             {
                 front->posX = back->posX + followDistance;
@@ -1262,6 +1360,7 @@ u32 Room::bros_limit_distance()
                 atDistanceLimit = 1;
             }
 
+            /* held at the limit: if he does not move, the pushes are counted */
             if (atDistanceLimit)
             {
                 bros_line_up(0);
@@ -1271,6 +1370,7 @@ u32 Room::bros_limit_distance()
                     if (front->posZ == front->prev.posZ && front->zOffset == 0 && back->zOffset == 0 &&
                         back->posZ + ONE_CELL >= front->posZ)
                     {
+                        /* the pushes are counted; after 10 of them at a passage, they part */
                         pushFrames++;
                         u32 ok = 0;
 
@@ -1282,6 +1382,7 @@ u32 Room::bros_limit_distance()
 
                         if (ok)
                         {
+                            /* they part: the one behind walks on his own, and both can touch */
                             bros_part(0, 1, 1);
                             back->moveSpeed = back->walkSpeed = walkSpeed;
                             back->sprite->animSpeed = back->animSpeed = animSpeed;
@@ -1318,6 +1419,7 @@ u32 Room::bros_limit_distance()
             pushFrames = 0;
         }
 
+        /* the button of the one behind gets its place back */
         if (pushFrames == 0)
         {
             if (back->button->savedPosB[1] != -1)
@@ -1387,30 +1489,39 @@ void Room::front_bro_set_heading(u8 dir)
     front->speedY = dy;
 }
 
+/* ==========================================================================
+ * Steering the bro in front
+ * ========================================================================== */
+
 /* Steers the bro in front with the d-pad. A swimming one goes on drifting for a while without it. */
 void Room::front_bro_steer(KeyRecord *keys)
 {
+    /* nothing to steer while they walk in */
     if (entering)
         return;
     if (front->moveMode != 0)
         return;
 
+    /* steering only in play, and when he is not busy */
     if (phase == ROOM_PLAY && !front->busy && keys != NULL)
     {
         u32 dpad = (keys->held & DPAD_ANY) >> 4;
         s32 dir = gDpadHeadingTable[dpad];
 
+        /* a direction is held: he walks that way */
         if (dir != NO_HEADING)
         {
             front_bro_set_heading(dir);
             return;
         }
 
+        /* no direction: a swimmer drifts on and slows down */
         if (front->action == BRO_SWIM)
         {
             front->speedX = front->prevSpeedX;
             front->speedY = front->prevSpeedY;
 
+            /* the drift slows down step by step, on x and y */
             if (front->speedX > 0)
             {
                 front->speedX -= 8;
@@ -1437,6 +1548,7 @@ void Room::front_bro_steer(KeyRecord *keys)
                     front->speedY = 0;
             }
 
+            /* the walk speed goes down too */
             front->moveSpeed -= 8;
             if (front->moveSpeed < 0)
                 front->moveSpeed = 0;
@@ -1445,6 +1557,7 @@ void Room::front_bro_steer(KeyRecord *keys)
         }
         else
         {
+            /* no direction on land: he stops */
             front->speedX = 0;
             front->speedY = 0;
         }
@@ -1586,12 +1699,17 @@ void Room::bros_stop(u8 stopLead, u8 stopFollower)
     }
 }
 
+/* ==========================================================================
+ * Buttons: what a bro does on his own
+ * ========================================================================== */
+
 /* Does what the bro's button shows, for a bro on his own. */
 void Room::bro_press_button(Bro *sub)
 {
     switch (sub->button->action)
     {
     case BUTTON_JUMP:
+        /* underwater he swims up, instead of jumping */
         if ((pairMove == PAIR_MOVE_NONE || pairMove == PAIR_MOVE_MINI) && underwater)
         {
             sub->animSpeed = sub->sprite->animSpeed = animSpeed;
@@ -1601,6 +1719,7 @@ void Room::bro_press_button(Bro *sub)
         {
             u32 sfxId;
 
+            /* the jump at his own speed, with the jump sound */
             sub->animSpeed = sub->sprite->animSpeed = animSpeed;
             sub->jump_at_speed(sub->defaultJumpSpeed, sub->defaultGravity, -1);
             sub->action = ACTION_RISE;
@@ -1628,6 +1747,7 @@ void Room::bro_press_button(Bro *sub)
     case BUTTON_DIG_OUT:
         sub->animSpeed = sub->sprite->animSpeed = animSpeed;
 
+        /* a barrel under him: he gets into it, else he digs out */
         if (sub->blockIndex != -1 && entries[sub->blockIndex]->type == FIELD_OBJ_BARREL)
             bro_enter_barrel(sub);
         else
@@ -1646,15 +1766,21 @@ void Room::bro_press_button(Bro *sub)
     }
 }
 
+/* ==========================================================================
+ * Actions of a bro on his own, frame by frame
+ * ========================================================================== */
+
 /* One frame of what a bro does on his own (BRO_HAMMER_SWING and on). */
 void Room::bro_step_action(Bro *sub)
 {
     switch (sub->action)
     {
     case BRO_SPIT_ALL:
+        /* the spitting counts down; then the two bros stand up */
         if (--sub->counter != 0)
             break;
 
+        /* the buttons are normal again, and both bros stand */
         sub->button->actionSet = sub->partner->button->actionSet = ACTIONS_NORMAL;
         sub->action = sub->partner->action = ACTION_STAND;
         sub->walkSpeed = sub->partner->walkSpeed = sub->moveSpeed = sub->partner->moveSpeed = walkSpeed;
@@ -1663,10 +1789,12 @@ void Room::bro_step_action(Bro *sub)
         sub->partner->busy = 0;
         sub->busy = 0;
 
+        /* the pair move is over; the bros may switch again */
         pairMove = PAIR_MOVE_NONE;
         inAction = 0;
         maySwitch = 1;
 
+        /* the sprite goes back to the normal one; the water shot ends */
         sub->state = OBJ_STATE_TURN_WALK;
         sub->set_sprite(BRO_SPRITE_MARIO);
         shots[0]->end();
@@ -1677,11 +1805,14 @@ void Room::bro_step_action(Bro *sub)
     {
         u8 contact = 0;
 
+        /* until it has struck, the hammer looks for what it hits */
         if (!sub->hasStruck)
             contact = sub->tool_hits_obj(0, entries, entryCount);
 
+        /* a hit or a contact: the next action depends on the frame of the swing */
         if (sub->hasStruck || contact != 0 || sub->tool_hits_tile(0))
         {
+            /* mini Mario: the hit depends on the frame of the swing */
             if (sub->mini)
             {
                 if (sub->hasStruck)
@@ -1747,11 +1878,13 @@ void Room::bro_step_action(Bro *sub)
             }
         }
 
+        /* the swing is over: the hammer goes down low */
         if (sub->sprite->animDone)
             sub->action = BRO_HAMMER_STOP_LOW;
         if (sub->action == BRO_HAMMER_SWING)
             break;
 
+        /* the next frame of the swing; high or low */
         u32 record = sub->sprite->anim;
 
         if (sub->mini)
@@ -1768,9 +1901,11 @@ void Room::bro_step_action(Bro *sub)
     case BRO_HAMMER_STOP_LOW:
     case BRO_HAMMER_HIT_HIGH:
     case BRO_HAMMER_HIT_LOW:
+        /* a hit goes back to the stop at the same height */
         if (sub->action > BRO_HAMMER_STOP_LOW)
             sub->action -= 2;
 
+        /* the hammer is put away when its time is over */
         if (sub->counter != 0 && --sub->counter == 0)
         {
             sub->end_hammer();
@@ -1780,6 +1915,7 @@ void Room::bro_step_action(Bro *sub)
         break;
 
     case BRO_HAND_CHARGE:
+        /* the glow grows for the charge frames */
         if (sub->counter < HAND_CHARGE_FRAMES)
         {
             const GlowStep *rec;
@@ -1787,12 +1923,14 @@ void Room::bro_step_action(Bro *sub)
 
             sub->counter++;
 
+            /* the glow steps change its animation at their frames */
             for (rec = gHandChargeSteps, i = 0; i < 4; i++, rec++)
             {
                 if (rec->frame == sub->counter)
                 {
                     sprite_set_anim(sub->attached, rec->anim, 0, NULL, 0);
 
+                    /* the charge is full: the charge sound stops, the ready sound plays */
                     if (sub->counter == HAND_CHARGE_FRAMES - 1)
                     {
                         sound_stop_song(sub->index == 0 ? SOUND_FIRE_CHARGE : SOUND_THUNDER_CHARGE);
@@ -1802,11 +1940,13 @@ void Room::bro_step_action(Bro *sub)
             }
         }
 
+        /* he still jumps; the charge goes on while the button is held */
         sub->step_jump();
         sub->settle_on_floor(entries, false, false);
         if ((keys->held & sub->button->key) && sub->jumpFrame == -1)
             break;
 
+        /* let go too early, or in the air: the hand goes away */
         if (sub->jumpFrame != -1 || sub->counter < HAND_CHARGE_FRAMES)
         {
             sub->end_hand();
@@ -1814,6 +1954,7 @@ void Room::bro_step_action(Bro *sub)
             break;
         }
 
+        /* fully charged and button let go: the hand throws */
         sound_stop_song(sub->index == 0 ? SOUND_FIRE_READY : SOUND_THUNDER_READY);
         sub->action = BRO_HAND_THROW;
         sub->sync_facing(1);
@@ -1825,6 +1966,7 @@ void Room::bro_step_action(Bro *sub)
         if (!sub->sprite->animDone)
             break;
 
+        /* the flame stays 5 frames after a hit, else 40 */
         if (sub->tool_hits_obj(1, entries, entryCount) || sub->tool_hits_tile(1))
             sub->counter = 5;
         else
@@ -1837,6 +1979,7 @@ void Room::bro_step_action(Bro *sub)
         break;
 
     case BRO_HAND_FLAME:
+        /* the flame fades out after the throw */
         if (sub->attached->anim == GLOW_THROWN && sub->attached->animDone)
             sprite_set_anim(sub->attached, GLOW_OUT, 0, NULL, 0);
 
@@ -1852,6 +1995,7 @@ void Room::bro_step_action(Bro *sub)
         if (!sub->sprite->animDone)
             break;
 
+        /* he jumps out of the ground */
         sub->state = OBJ_STATE_WALK;
         sub->dir = DIR8_DOWN_LEFT;
         sub->jump_to_height(12, 117 >> underwater, -1);
@@ -1874,6 +2018,7 @@ void Room::bro_step_action(Bro *sub)
         if (sub->jumpFrame != -1)
             break;
 
+        /* landed: both bros stand; the buttons are normal again */
         bros_stop(1, 1);
         sub->state = OBJ_STATE_TURN_WALK;
         inAction = 0;
@@ -1885,6 +2030,7 @@ void Room::bro_step_action(Bro *sub)
         sub->busy = 0;
         sub->walkSpeed = sub->moveSpeed = walkSpeed;
 
+        /* the partner's button gets its normal actions back */
         if (sub->partner->button->actionSet == ACTIONS_TALK ||
             sub->partner->button->actionSet == ACTIONS_LOOK)
         {
@@ -1905,12 +2051,14 @@ void Room::bro_step_action(Bro *sub)
         if (together)
             bros_line_up(0);
 
+        /* he faces his heading again; his button place comes back */
         sub->dir = sub->heading >> 5;
         resumesPairMove = 0;
         sub->button->listPos[0] = sub->button->savedPos[0];
         sub->button->savedPos[0] = -1;
         bro_update_button(sub, 0, 0);
 
+        /* apart, the one who does not lead keeps his button place */
         if (!together && !sub->leads)
         {
             sub->button->savedPosB[0] = sub->button->listPos[0];
@@ -1921,20 +2069,24 @@ void Room::bro_step_action(Bro *sub)
         break;
 
     case BRO_BARREL_ENTER:
+        /* the one who enters the barrel waits for his counter */
         if (--sub->counter != 0)
             break;
 
+        /* he jumps into the barrel with the barrel sprite */
         sub->set_sprite(BRO_SPRITE_LUIGI_BARREL);
         sub->jump_to_height(16, 100, walkSpeed);
         sub->action = BRO_BARREL_ENTER_JUMP;
         break;
 
     case BRO_BARREL_ENTER_JUMP:
+        /* the jump into the barrel goes on until he lands */
         sub->step_jump();
         sub->settle_on_floor(entries, false, false);
         if (sub->jumpFrame != -1)
             break;
 
+        /* landed in the barrel: he stands, and the partner too */
         sub->action = ACTION_STAND;
         sub->busy = 0;
         sub->walkSpeed = sub->moveSpeed = 0x100 >> underwater;
@@ -1945,17 +2097,20 @@ void Room::bro_step_action(Bro *sub)
         if (!together)
             break;
 
+        /* together, the partner walks at barrel speed and they line up */
         sub->partner->walkSpeed = sub->partner->moveSpeed = 0x100 >> underwater;
         bros_line_up(0);
         break;
 
     case BRO_BARREL_BREAK:
+        /* the barrel breaks: he jumps out of it */
         sub->step_jump();
         if (fastMoves)
             sub->step_jump();
 
         sub->settle_on_floor(entries, false, false);
 
+        /* the leader is more than 16 pixels away from the partner: the trail is forced */
         if (together && sub->leads)
         {
             s32 dx = sub->posX - sub->partner->posX;
@@ -1965,6 +2120,7 @@ void Room::bro_step_action(Bro *sub)
                 forceQueue = 1;
         }
 
+        /* landed: when the partner is on the ground too, he leaves the barrel */
         if (sub->jumpFrame == -1)
         {
             sub->sync_facing(1);
@@ -2061,10 +2217,15 @@ void Room::front_bro_check_button(u32 animFlag)
     bro_update_button(front, 0, animFlag);
 }
 
+/* ==========================================================================
+ * The bro behind: his button and techniques
+ * ========================================================================== */
+
 /* The same for the bro behind. While they walk together his jump, hammer and hand start a technique if one
  * is chosen. */
 void Room::back_bro_check_button(u32 active)
 {
+    /* the one behind presses his button: not while walking in or in a transition */
     if (!entering && !inTransition && !back->jumpRuns && active != 0 &&
         ((underwater && back->button->action == BUTTON_JUMP && back->action <= BRO_SWIM) ||
          back->action <= ACTION_WALK) &&
@@ -2072,6 +2233,7 @@ void Room::back_bro_check_button(u32 active)
     {
         if (!together)
         {
+            /* START presses his button, if he is active and it is not blocked */
             if ((gSys.keyMask & START_BUTTON) && back->active && !back->button->blocked)
                 bro_press_button(back);
             else
@@ -2079,6 +2241,7 @@ void Room::back_bro_check_button(u32 active)
         }
         else
         {
+            /* blocked, or a jump: he jumps, or swims up under water */
             if (back->button->blocked || back->button->action == BUTTON_JUMP)
             {
                 if ((pairMove == PAIR_MOVE_NONE || pairMove == PAIR_MOVE_MINI ||
@@ -2114,6 +2277,7 @@ void Room::back_bro_check_button(u32 active)
                 case BUTTON_HAMMER:
                     back->animSpeed = back->sprite->animSpeed = animSpeed;
 
+                    /* the hammer: buried, he swings it here; else the bros walk up first */
                     if (pairMove == PAIR_MOVE_UNDERGROUND)
                     {
                         back->swing_hammer(underwater);
@@ -2129,6 +2293,7 @@ void Room::back_bro_check_button(u32 active)
                 case BUTTON_HAND:
                     back->animSpeed = back->sprite->animSpeed = animSpeed;
 
+                    /* the hand: buried, he charges it here; else the bros walk up first */
                     if (pairMove == PAIR_MOVE_UNDERGROUND)
                     {
                         back->charge_hand();
@@ -2144,6 +2309,7 @@ void Room::back_bro_check_button(u32 active)
                 case BUTTON_HIGH_JUMP:
                     back->animSpeed = back->sprite->animSpeed = animSpeed;
 
+                    /* a high jump: spray in water, mini jump when mini, else the high jump */
                     if (pairMove == PAIR_MOVE_WATER)
                         bros_start_spray();
                     else if (pairMove == PAIR_MOVE_MINI)
@@ -2156,6 +2322,7 @@ void Room::back_bro_check_button(u32 active)
                 case BUTTON_SPIN_JUMP:
                     back->animSpeed = back->sprite->animSpeed = animSpeed;
 
+                    /* buried: the buried jump; else the spin jump */
                     if (pairMove == PAIR_MOVE_UNDERGROUND)
                         bros_start_buried_jump();
                     else
@@ -2172,6 +2339,7 @@ void Room::back_bro_check_button(u32 active)
         }
     }
 
+    /* the button shows its action; it switches only when they walk together */
     bro_update_button(back, together, together ? active : 0);
     if (!together && test_keys(KEYS_BACK_SWITCH))
         play_buzzer();
@@ -2205,6 +2373,7 @@ void Room::bros_approach()
  * on what they are doing and on the techniques they have learnt. */
 void Room::bros_start_tool_technique()
 {
+    /* the one behind walks up to the other first */
     if (back->action == BRO_APPROACH)
     {
         back->step_move(entries);
@@ -2217,16 +2386,19 @@ void Room::bros_start_tool_technique()
             back->zOffset = front->posZ + front->zOffset - back->posZ;
     }
 
+    /* he is still walking up: nothing starts yet */
     if (backApproaches)
         return;
 
     switch (back->button->action)
     {
     case BUTTON_HAMMER:
+        /* the hammer alone: a bury, a resize or a squash, by the flags */
         if (pairMove == PAIR_MOVE_NONE || pairMove == PAIR_MOVE_MINI)
         {
             if (back->index == 0)
             {
+                /* Mario may bury Luigi, if the room allows it */
                 if (test_flag(gGameVars->roomFlags, NULL, FLAG_BURY))
                 {
                     bros_start_bury();
@@ -2239,6 +2411,7 @@ void Room::bros_start_tool_technique()
                 break;
             }
 
+            /* otherwise the hammer squashes the other one */
             bros_start_squash();
         }
         else if (pairMove == PAIR_MOVE_WATER)
@@ -2251,16 +2424,19 @@ void Room::bros_start_tool_technique()
         }
         else
         {
+            /* no technique: the hammer is only swung */
             back->swing_hammer(underwater);
         }
 
         break;
 
     case BUTTON_HAND:
+        /* the hand alone: Mario dashes or burns, Luigi syncs or zaps, by the flags */
         if (pairMove == PAIR_MOVE_NONE)
         {
             if (back->index == 0)
             {
+                /* Mario dashes if he has learnt it, else he burns */
                 if (test_flag(gGameVars->roomFlags, NULL, FLAG_DASH))
                     bros_start_dash();
                 else
@@ -2298,6 +2474,7 @@ void Room::bros_start_tool_technique()
         return;
     }
 
+    /* the one in front waits while the technique goes on */
     front->busy = 1;
 }
 
@@ -2347,12 +2524,14 @@ void Room::bro_update_button(Bro *bro, u32 list, u32 switchable)
     BroButtonState *button = bro->button;
     s8 *actions = button->actionLists[list][button->actionSet];
 
+    /* no actions for this list: nothing to show */
     if (actions[0] == -1)
         return;
 
     s8 prevAction = button->action;
     u8 advanced = false;
 
+    /* the switch button moves to the next action he has learnt */
     if (!bro->moveMode && !bro->jumpRuns && switchable && test_keys(KEYS_FRONT_SWITCH + (bro->leads ^ 1)) &&
         test_flag(gGameVars->roomFlags, NULL, gButtonSwitchFlags[bro->index * 2 + list]))
     {
@@ -2360,6 +2539,7 @@ void Room::bro_update_button(Bro *bro, u32 list, u32 switchable)
 
         do
         {
+            /* the next action in the list; the ones not learnt are skipped */
             button->listPos[list]++;
 
             s8 action = actions[button->listPos[list]];
@@ -2375,8 +2555,10 @@ void Room::bro_update_button(Bro *bro, u32 list, u32 switchable)
         advanced = true;
     }
 
+    /* the action shown now */
     button->action = actions[button->listPos[list]];
 
+    /* a new action loads its icon; a switch plays its sound */
     if (button->action != prevAction)
     {
         bro_load_button_icon(bro);
@@ -2395,6 +2577,10 @@ void Room::bro_update_button(Bro *bro, u32 list, u32 switchable)
     }
 }
 
+/* ==========================================================================
+ * The trail between the bros
+ * ========================================================================== */
+
 /* Starts a new trail: the straight line between the bros. With backLeads the one in front has to follow
  * the other. */
 void Room::bros_line_up(u32 backLeads)
@@ -2402,12 +2588,15 @@ void Room::bros_line_up(u32 backLeads)
     Bro *follower;
     Bro *leader;
 
+    /* there is no trail while they are apart */
     if (!together)
         return;
 
+    /* the distance: 20 pixels in a barrel, else one cell */
     followDistance = pairMove == PAIR_MOVE_BARREL ? 20 * ONE_PIXEL : ONE_CELL;
     this->backLeads = backLeads;
 
+    /* the one behind follows, or the one in front does if the one behind leads */
     if (backLeads == 0)
     {
         follower = back;
@@ -2421,6 +2610,8 @@ void Room::bros_line_up(u32 backLeads)
 
     s32 dx = leader->posX - follower->posX;
     s32 dy = leader->posY - follower->posY;
+
+    /* the follower turns to face the leader */
     if (dx != 0 || dy != 0)
     {
         s32 facing = gAngleDirTable[arc_tan2(-dy, dx) >> 12];
@@ -2430,30 +2621,36 @@ void Room::bros_line_up(u32 backLeads)
             follower->dir = facing;
     }
 
+    /* the trail is restarted from the leader */
     follower->queuePos = 255;
     follower->queueing = 0;
     leader->queuePos = 0;
     leader->queueing = 0;
 
+    /* the points run from the leader back towards the follower, 64 units apart */
     s32 x = leader->posX;
     s32 y = leader->posY;
     s32 stepX = gDirVectors[(follower->heading >> 5) * 2] / 4;
     s32 stepY = gDirVectors[(follower->heading >> 5) * 2 + 1] / 4;
     s32 dist = gSqrt(dx * dx + dy * dy);
 
+    /* the trail stops at the distance between them */
     s32 covered = 0;
     s32 count = DIV(followDistance, 64);
     s32 shift = 0;
 
+    /* on stairs the trail is half as long while the leader is slowed */
     if (leader->slopeDir == SLOPE_RISES_BACK && follower->slopeDir == SLOPE_RISES_BACK)
         shift = leader->slowdown != 0;
     leader->queuePos = count >> shift;
 
+    /* each point: the leader's place, then one step back */
     for (s32 i = leader->queuePos - 1; i >= 0; i--)
     {
         queue[i].x = x;
         queue[i].y = y;
 
+        /* each point steps back along the follower's heading */
         if (stepX != 0 || stepY != 0)
         {
             covered += 64;
@@ -2471,9 +2668,11 @@ void Room::bros_extend_trail()
     Bro *mover;
     FieldObj *other;
 
+    /* only walking together has a trail */
     if (!together)
         return;
 
+    /* the one who moves is the front one, or the back one when he leads */
     if (!backLeads)
     {
         other = back;
@@ -2488,6 +2687,7 @@ void Room::bros_extend_trail()
     if (other->moveMode)
         return;
 
+    /* the leader moved, or the trail is forced: the trail grows */
     if (forceQueue || mover->posX != mover->prev.posX || mover->posY != mover->prev.posY ||
         mover->compare_depth(other) < 0)
     {
@@ -2496,6 +2696,7 @@ void Room::bros_extend_trail()
         s32 dx = mover->posX - mover->prev.posX;
         s32 dy = mover->posY - mover->prev.posY;
 
+        /* the steps per axis, from the last frame's walk */
         if (dx <= 0)
         {
             stepX = 0;
@@ -2518,14 +2719,17 @@ void Room::bros_extend_trail()
             stepY = 0x40;
         }
 
+        /* the points start where the mover was last frame */
         s32 x = mover->prev.posX;
         s32 y = mover->prev.posY;
 
+        /* one point per 64 units of the walk; stairs give fewer */
         for (s32 count = (mover->moveSpeed >> mover->slowdown) / 64; count != 0; count--)
         {
             x += stepX;
             y += stepY;
 
+            /* the steps stop at the new position on each axis */
             if (stepX > 0)
             {
                 if (x >= mover->posX)
@@ -2554,6 +2758,7 @@ void Room::bros_extend_trail()
             mover->queuePos++;
         }
 
+        /* the mover queues: the other one follows the trail */
         mover->queueing = 1;
         forceQueue = 0;
     }
@@ -2563,13 +2768,19 @@ void Room::bros_extend_trail()
     }
 }
 
+/* ==========================================================================
+ * Walking together again, or apart
+ * ========================================================================== */
+
 /* The bros walk together again. If the one behind is not at his place, he first walks there, or stands there
  * at once with atOnce. */
 void Room::bros_join(u32 atOnce)
 {
+    /* they walk together already: nothing to do */
     if (together)
         return;
 
+    /* while they join, the two do not bump into each other */
     FieldObj *follower = back;
     Bro *anchor = front;
     anchor->solidToBros = 0;
@@ -2580,6 +2791,7 @@ void Room::bros_join(u32 atOnce)
     follower->touchable = 0;
     follower->stoppedByBros = 0;
 
+    /* the spot for the one behind: a distance behind the one in front */
     s32 spotX = anchor->posX;
     s32 spotY = anchor->posY;
     u8 spotAngle = (anchor->dir ^ 4) << 5;
@@ -2587,11 +2799,13 @@ void Room::bros_join(u32 atOnce)
     spotX += gSineTable[spotAngle] * spacing / SINE_ONE;
     spotY -= gCosineTable[spotAngle] * spacing / SINE_ONE;
 
+    /* the pair move blocks switching, unless none is on */
     if (pairMove == PAIR_MOVE_NONE)
         maySwitch = 1;
     else
         maySwitch = 0;
 
+    /* not at once, and not on the spot: the one behind walks there first */
     if (atOnce == 0 && (spotX >= follower->posX + ONE_PIXEL || spotX <= follower->posX - ONE_PIXEL ||
                         spotY >= follower->posY + ONE_PIXEL || spotY <= follower->posY - ONE_PIXEL))
     {
@@ -2603,11 +2817,13 @@ void Room::bros_join(u32 atOnce)
     }
     else
     {
+        /* at once, or already there: he is put on the spot */
         follower->posX = follower->prev.posX = spotX;
         follower->posY = follower->prev.posY = spotY;
         follower->posZ = follower->prev.posZ = anchor->posZ;
         follower->zOffset = follower->prev.zOffset = anchor->zOffset;
 
+        /* the one in front stops; they walk together from now on */
         anchor->speedX = 0;
         anchor->speedY = 0;
         together = 1;
@@ -2808,17 +3024,21 @@ void Room::bros_switch_leader()
  * him, otherwise his room is loaded. */
 void Room::switch_bro(s32 mode)
 {
+    /* both bros are busy while the switch runs */
     bros_refresh_buttons(1);
     front->busy = 1;
     back->busy = 1;
 
+    /* the other bro is still in this room: the camera goes to him */
     if (leftBro == NO_BRO_LEFT)
     {
+        /* mode 0 pans the camera to the other bro; else it jumps there */
         if (mode == 0)
         {
             s32 floor;
             u8 *margin;
 
+            /* the floor is the one of the object he stands on, else his height */
             if (back->linkIndex != -1)
             {
                 FieldObj *standOn = entries[back->linkIndex];
@@ -2830,9 +3050,11 @@ void Room::switch_bro(s32 mode)
                 floor = back->posZ;
             }
 
+            /* the camera aims at his position */
             s32 camX = back->posX / ONE_PIXEL - SCREEN_WIDTH / 2;
             s32 camY = (back->posY - floor) / 256;
 
+            /* the camera margin is different while he jumps */
             if (back->jumpFrame != -1)
                 margin = &followBottom;
             else
@@ -2849,6 +3071,7 @@ void Room::switch_bro(s32 mode)
     }
     else
     {
+        /* the other room: the screen fades out, quicker for mode 0 */
         u32 step = 1;
 
         if (mode == 0)
@@ -2907,6 +3130,10 @@ u8 Room::bro_button_value(u32 broIndex)
     return value;
 }
 
+/* ==========================================================================
+ * Entering a room: the bros walk in
+ * ========================================================================== */
+
 /* Puts the bros one step outside the exit they came through and lets them walk in, at the speed of what they
  * are doing. The dash slows down by itself. */
 void Room::bros_enter_room()
@@ -2920,6 +3147,7 @@ void Room::bros_enter_room()
     s32 moveZ = 0;
     back->hasShadow = front->hasShadow = 0;
 
+    /* the dash: the speed adds up over 16 frames and slows down */
     if (pairMove == PAIR_MOVE_DASH)
     {
         s32 step = 0x400 >> underwater;
@@ -2946,6 +3174,7 @@ void Room::bros_enter_room()
     }
     else
     {
+        /* the speed depends on what they are: mini, water, underground or barrel */
         if (front->mini)
             speed = 0x20;
         else if (front->waterFilled)
@@ -2957,12 +3186,14 @@ void Room::bros_enter_room()
         else
             speed = gEnterRoomSpeeds[pairMove];
 
+        /* under water the speed is halved, and never above 0x20 */
         if (underwater)
             speed /= 2;
         if (speed > 0x20)
             speed = 0x20;
     }
 
+    /* the step goes in the direction of the exit they came through */
     s8 dir = enterDir;
     switch (dir)
     {
@@ -3005,18 +3236,21 @@ void Room::bros_enter_room()
         break;
     }
 
+    /* the one in front steps one step outside the exit */
     front->posX -= moveX * 256;
     front->posY -= moveY * 256;
     front->posZ -= moveZ * 256;
     if (pairMove != PAIR_MOVE_SURF)
         front->land_on_tiles(true, false);
 
+    /* the last positions are the same: no jump in the trail */
     front->prev.posX = front->posX;
     front->prev.posY = front->posY;
     front->prev.posZ = front->posZ;
     front->prev.zOffset = front->zOffset;
     front->slopeDir = front->layers = front->prev.slopeDir = front->prev.layers = 0;
 
+    /* a dash: the timer and the action start; otherwise he walks in */
     if (pairMove == PAIR_MOVE_DASH)
     {
         timer = 4;
@@ -3028,6 +3262,7 @@ void Room::bros_enter_room()
         front->start_straight_move(MOVE_BY_FRAMES, 1, moveX, moveY, moveZ, 16);
     }
 
+    /* the one behind is moved the same way when they walk together */
     if (pairMove != PAIR_MOVE_SURF)
     {
         if (together)
@@ -3052,6 +3287,7 @@ void Room::bros_enter_room()
         bros_line_up(0);
     }
 
+    /* underwater: a bro just above the floor is set on it; higher up he swims */
     if (pairMove == PAIR_MOVE_NONE && underwater && front->zOffset > 0)
     {
         if (front->zOffset < ONE_PIXEL)
@@ -3077,6 +3313,7 @@ void Room::bros_enter_room()
         }
     }
 
+    /* the one behind waits outside; the buttons say stay away */
     if (backWaits)
         iconsForce = ICONS_STAY_AWAY;
 }
@@ -3087,10 +3324,12 @@ void Room::bros_step_entering()
     if (!entering)
         return;
 
+    /* the one in front walks in; tiles do not stop him */
     front->stoppedByTiles = 0;
     front->step_move(entries);
     front->check_move_end();
 
+    /* the one behind walks in too, unless he waits */
     if (!backWaits && together)
     {
         back->stoppedByTiles = 0;
@@ -3098,10 +3337,12 @@ void Room::bros_step_entering()
         back->check_move_end();
     }
 
+    /* together: the walk in ends when the one behind arrives */
     if (together)
     {
         entering = back->move_running();
 
+        /* the one behind waits for his timer first */
         if (backWaits)
         {
             timer--;
@@ -3114,6 +3355,7 @@ void Room::bros_step_entering()
         entering = front->move_running();
     }
 
+    /* both arrived: they stand on the floor */
     if (!entering)
     {
         if (!underwater)
@@ -3124,6 +3366,7 @@ void Room::bros_step_entering()
             front->prev.zOffset = 0;
         }
 
+        /* they are on the map again, and tiles stop them */
         front->offMap = 0;
         front->stoppedByTiles = 1;
         front->followsFloor = 1;
@@ -3144,6 +3387,7 @@ void Room::bros_step_entering()
             bros_line_up(0);
         }
 
+        /* the shadows come back; the icons show the keys */
         back->hasShadow = front->hasShadow = 1;
         iconsForce = ICONS_WITH_KEYS;
     }
@@ -3278,12 +3522,18 @@ void Room::set_hammer_color()
     }
 }
 
+/* ==========================================================================
+ * Pair moves: one frame, and how they end
+ * ========================================================================== */
+
 /* One frame of the bros while they do something together: the step of what they do, then what they touch,
  * stand on and look like. */
 void Room::bros_update()
 {
+    /* the bros act unless the room is idle */
     if (phase != ROOM_IDLE)
     {
+        /* objects on platforms are carried along; then the objects move */
         for (s32 i = 2; i < entryCount; i++)
             entries[i]->ride_platform(entries);
 
@@ -3292,12 +3542,14 @@ void Room::bros_update()
         for (s32 i = 0; i < 2; i++)
             entries[i]->ride_platform(entries);
 
+        /* the one behind walks up first; then the technique starts */
         if (backApproaches)
         {
             bros_start_tool_technique();
         }
         else
         {
+            /* the button of the one in front says which technique goes on */
             switch (front->button->actionSet)
             {
             case ACTIONS_HIGH_JUMP:
@@ -3354,6 +3606,7 @@ void Room::bros_update()
             }
         }
 
+        /* in play, bros touch and are touched; else the actions go back to normal */
         if (phase <= ROOM_PLAY && (!suspended && !noContacts))
         {
             bro_update_contacts(front, 0);
@@ -3371,17 +3624,20 @@ void Room::bros_update()
  * every other technique ends with 0. */
 void Room::bros_end_pair_move(u32 miniOnly, u32 unstick)
 {
+    /* mini Mario ends: he grows again with a resize */
     if (miniOnly == 1)
     {
         if (pairMove != PAIR_MOVE_MINI)
             return;
 
+        /* the technique ends quickly from now on */
         fastMoves = 1;
         front->busy = 1;
         back->busy = 1;
         if (back->action > BRO_MINI_HAND_BACK)
             return;
 
+        /* the one behind is stuck: he is put onto the other one */
         if (unstick && bro_is_stuck(back))
         {
             back->posX = front->posX;
@@ -3394,10 +3650,12 @@ void Room::bros_end_pair_move(u32 miniOnly, u32 unstick)
             back->prev.zOffset = front->prev.zOffset;
         }
 
+        /* mini Mario grows again, by a resize */
         bros_start_resize();
         return;
     }
 
+    /* mini Mario stays mini here */
     if (pairMove == PAIR_MOVE_MINI)
         return;
     if (front->button->actionSet <= ACTIONS_LOOK)
@@ -3414,12 +3672,14 @@ void Room::bros_end_pair_move(u32 miniOnly, u32 unstick)
         break;
 
     case PAIR_MOVE_WATER:
+        /* Mario has not joined: he spits the water out */
         if (!front->joined)
             bro_start_spit_out(front);
 
         break;
 
     case PAIR_MOVE_UNDERGROUND:
+        /* the buried one is stuck: he is put onto the other one */
         if (unstick && bro_is_stuck(back))
         {
             back->posX = front->posX;
@@ -3432,6 +3692,7 @@ void Room::bros_end_pair_move(u32 miniOnly, u32 unstick)
             back->prev.zOffset = front->prev.zOffset;
         }
 
+        /* Luigi comes out of the ground, unless he is already jumping or burying */
         if (!((entries[1]->action >= BRO_BURIED_JUMP_ON_UP &&
                entries[1]->action <= BRO_BURIED_JUMP_OFF_DOWN) ||
               (entries[1]->action >= BRO_BURY_SWING && entries[1]->action <= BRO_BURY_BACK)))
@@ -3439,6 +3700,7 @@ void Room::bros_end_pair_move(u32 miniOnly, u32 unstick)
             bro_dig_out(bros[1]);
         }
 
+        /* Mario puts away the hammer or hand he uses */
         if (entries[0]->active)
         {
             if (entries[0]->action >= BRO_HAMMER_SWING && entries[0]->action <= BRO_HAMMER_HIT_LOW)
@@ -3454,6 +3716,7 @@ void Room::bros_end_pair_move(u32 miniOnly, u32 unstick)
         break;
 
     case PAIR_MOVE_BARREL:
+        /* not on the barrel any more: he jumps off, or the barrel breaks */
         if (front->action < BRO_BARREL_SWING || front->action > BRO_BARREL_BACK)
         {
             if (front->button->actionSet == ACTIONS_BARREL_RIDE)
@@ -3477,6 +3740,10 @@ void Room::bros_end_pair_move_unstuck(u32 miniOnly)
     bros_end_pair_move(miniOnly, 1);
 }
 
+/* ==========================================================================
+ * Which buttons the bros may press
+ * ========================================================================== */
+
 /* Works out what the bros cannot do now, from where the one behind stands and from the tiles there, and
  * blocks the buttons for it. A button that has just been blocked or freed gets its icon redrawn. */
 void Room::bros_check_buttons()
@@ -3484,6 +3751,7 @@ void Room::bros_check_buttons()
     if (front->joined)
         return;
 
+    /* at different depths, or on slopes, the hammer and hand combos are blocked */
     if (front->compare_depth(back) != 0 || front->slopeDir || back->slopeDir)
         (back->button->blockReasons |= BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO);
     if (front->compare_depth(back) != 0 && front->posZ + front->zOffset != back->posZ + back->zOffset)
@@ -3493,6 +3761,7 @@ void Room::bros_check_buttons()
     if (front->in_mini_passage())
         (back->button->blockReasons |= BLOCK_HAMMER_COMBO);
 
+    /* only above ground the hammer and hand combos depend on the place */
     if (!front->underground)
     {
         if (front->dir != back->dir)
@@ -3588,6 +3857,7 @@ void Room::bros_check_buttons()
                                      front->posY + gFrontBroCorners[corner * 2 + 1], &floor, &blockBottom,
                                      &blockTop, false, front->stoppedByTiles != 0);
 
+        /* a corner on the floor, a slope blocks both combos */
         if (front->posZ == floor)
         {
             if (tile->floorSlope >= TILE_RISES_RIGHT)
@@ -3618,6 +3888,7 @@ void Room::bros_check_buttons()
         }
     }
 
+    /* while they walk in, no button is blocked */
     if (entering)
     {
         front->button->blocked = 0;
@@ -3633,6 +3904,7 @@ void Room::bros_check_buttons()
 
         if (blockedBy & front->button->blockReasons)
         {
+            /* the cross is copied to the button's tile only when it gets blocked */
             if (!front->button->prevBlocked)
             {
                 dma_copy_or_queue(gfx->tiles[4]->dst + 136 * TILE_SIZE_4BPP,
@@ -3643,6 +3915,7 @@ void Room::bros_check_buttons()
             front->button->blocked = 1;
         }
 
+        /* the same check for the one behind */
         blockedBy = gButtonBlockMasks[back->button->action * 2 + together];
         back->button->blocked = 0;
 
@@ -3753,6 +4026,10 @@ static void bros_halt(Room *room)
     room->front->restore_action_set();
     room->bro_update_button(room->front, 0, 0);
 }
+
+/* ==========================================================================
+ * High jump: Mario jumps onto Luigi, who throws him up
+ * ========================================================================== */
 
 /* High jump: Mario jumps onto Luigi, who throws him up. */
 void Room::bros_start_high_jump()
@@ -4114,6 +4391,10 @@ void Room::bros_step_high_jump()
     }
 }
 
+/* ==========================================================================
+ * Water: spray, spit and drinking
+ * ========================================================================== */
+
 /* Luigi jumps onto Mario to press the water out of him. */
 void Room::bros_start_spray()
 {
@@ -4215,11 +4496,13 @@ void Room::bros_step_water()
     s32 height;
     u32 cameDown;
 
+    /* everything is spat out: the bros stand up again when the timer ends */
     if (back->action == BRO_SPIT_ALL)
     {
         if (--timer != 0)
             return;
 
+        /* the buttons and actions go back to normal; Mario is on his own */
         back->button->actionSet = front->button->actionSet = ACTIONS_NORMAL;
         back->action = front->action = ACTION_STAND;
         back->walkSpeed = front->walkSpeed = back->moveSpeed = front->moveSpeed = walkSpeed;
@@ -4244,6 +4527,7 @@ void Room::bros_step_water()
         return;
     }
 
+    /* spitting: Luigi hits, the water comes out, and he walks back */
     if (back->action >= BRO_SPIT_SWING && back->action <= BRO_SPIT_BACK)
     {
         front->check_move_end();
@@ -4272,6 +4556,7 @@ void Room::bros_step_water()
                 }
             }
 
+            /* the swing is over: the pause starts */
             if (!back->sprite->animDone)
                 return;
 
@@ -4281,15 +4566,19 @@ void Room::bros_step_water()
             return;
 
         case BRO_SPIT_PAUSE:
+            /* the pause: the timer runs faster when the moves are fast */
             timer -= 1 << fastMoves;
             if (timer > 0)
                 return;
 
             timer = 0;
+
+            /* Mario is normal height again; Luigi walks back to him */
             front->sprite->scaleY = 0x100;
             back->state = OBJ_STATE_TURN_WALK;
             back->set_sprite(BRO_SPRITE_LUIGI);
 
+            /* Luigi walks back to Mario, unless combos are off */
             if (!noCombos)
                 back->start_straight_move(MOVE_BY_SPEED, 0, front->posX / ONE_PIXEL, front->posY / ONE_PIXEL,
                                           front->posZ / ONE_PIXEL, walkSpeed);
@@ -4299,11 +4588,13 @@ void Room::bros_step_water()
             if (waterShots != 0)
                 return;
 
+            /* no water shots left: Mario is on his own again */
             front->set_sprite(BRO_SPRITE_MARIO);
             front->sprite->scaleY = 0x100;
             return;
 
         case BRO_SPIT_BACK:
+            /* Luigi is on the floor, or not walking: the bros stand again */
             if ((!bro_is_stuck(back) && back->zOffset == 0) || back->move_running() == 0)
             {
                 if (back->move_running() == 1)
@@ -4312,6 +4603,7 @@ void Room::bros_step_water()
                     back->posY &= ~0xFF;
                 }
 
+                /* the walk ends, and both stand */
                 back->end_move();
                 back->action = front->action = ACTION_STAND;
                 back->joined = front->joined = 0;
@@ -4323,6 +4615,7 @@ void Room::bros_step_water()
                 bros_line_up(0);
                 inAction = 0;
 
+                /* no water shots left: the buttons go back to normal */
                 if (waterShots == 0)
                 {
                     back->button->actionSet = front->button->actionSet = ACTIONS_NORMAL;
@@ -4344,6 +4637,7 @@ void Room::bros_step_water()
             }
             else
             {
+                /* Luigi walks back to Mario step by step */
                 back->step_move(entries);
                 back->check_move_end();
                 back->settle_on_floor(entries, false, false);
@@ -4376,6 +4670,7 @@ void Room::bros_step_water()
         break;
 
     case BRO_SPRAY_PRESS:
+        /* Luigi presses Mario down, step by step */
         curveStep--;
         timer--;
 
@@ -4395,6 +4690,7 @@ void Room::bros_step_water()
         break;
 
     case BRO_SPRAY_STRETCH:
+        /* the press is let go: Mario gets back to his height */
         curveStep++;
 
         /* Mario gets lower and wider the more the one behind presses him down. */
@@ -4406,6 +4702,7 @@ void Room::bros_step_water()
         break;
     }
 
+    /* the room's objects and tiles stop both bros */
     bro_resolve_room_contacts(front);
     front->check_move_end();
     front->stop_at_tiles();
@@ -4419,6 +4716,7 @@ void Room::bros_step_water()
     switch (back->action)
     {
     case BRO_SPRAY_ON_UP:
+        /* Luigi is on his way down from the jump */
         if (back->speedZ < 0)
         {
             if ((back->objContact & OBJ_ABOVE) || (back->tileContact & TILE_ABOVE))
@@ -4439,6 +4737,7 @@ void Room::bros_step_water()
             }
         }
 
+        /* a wall to the side blocks him */
         if (back->action != BRO_SPRAY_BLOCKED_DOWN && (back->objSides || back->tileSides))
         {
             back->action = front->action = BRO_SPRAY_BLOCKED_UP;
@@ -4448,9 +4747,11 @@ void Room::bros_step_water()
         break;
 
     case BRO_SPRAY_ON_DOWN:
+        /* still on his way down: the press starts when he stands */
         if (back->move_running())
             break;
 
+        /* the press starts; the curve has SPRAY_STEPS steps */
         back->action = front->action = BRO_SPRAY_PRESS;
         curveStep = SPRAY_STEPS;
         back->heading = front->heading;
@@ -4459,17 +4760,20 @@ void Room::bros_step_water()
         break;
 
     case BRO_SPRAY_PRESS:
+        /* the spray sound plays every few frames */
         if (--soundTimer == 0)
             play_sound(SOUND_SPRAY, -1);
         if (curveStep >= 0)
             break;
 
+        /* the press is over: the spray comes out of Mario for a while */
         back->action = front->action = BRO_SPRAY_OUT;
         waterShots = 0;
         timer = 60;
         break;
 
     case BRO_SPRAY_OUT:
+        /* the spray is over: Mario is back to his own sprite and height */
         if (timer < 0)
         {
             maySwitch = 1;
@@ -4482,14 +4786,17 @@ void Room::bros_step_water()
             break;
         }
 
+        /* a shot of spray; it reaches less far as the timer runs out */
         shots[waterShots]->start(TOOL_SPRAY, front, timer / 4);
         waterShots++;
         break;
 
     case BRO_SPRAY_STRETCH:
+        /* the stretch waits until the curve is back at its start */
         if (curveStep != SPRAY_STEPS)
             break;
 
+        /* Luigi jumps off Mario, back to where he came from */
         back->jump_to_height(4, BRO_JUMP_GRAVITY >> underwater, walkSpeed);
         back->start_straight_move(MOVE_BY_FRAMES, 0, returnX, returnY, 0, underwater ? 16 : 10);
         back->state = OBJ_STATE_WALK;
@@ -4528,9 +4835,11 @@ void Room::bros_step_water()
             orderSwitched = 1;
         }
 
+        /* Luigi has not landed yet */
         if (back->jumpFrame != -1)
             break;
 
+        /* the spray is over: the buttons are normal and no water is left */
         if (back->action == BRO_SPRAY_OFF_DOWN)
         {
             back->button->actionSet = front->button->actionSet = ACTIONS_NORMAL;
@@ -4568,6 +4877,10 @@ void Room::bros_step_water()
         break;
     }
 }
+
+/* ==========================================================================
+ * Spin jump: Luigi whirls Mario around
+ * ========================================================================== */
 
 /* Spin jump: Luigi jumps over to Mario and whirls him around. */
 void Room::bros_start_spin_jump()
@@ -4699,6 +5012,7 @@ void Room::bros_step_spin_jump()
     {
         u8 heading; /* the pad says where they will fly */
 
+        /* the d-pad chooses the direction; with no direction the old one stays */
         pad = (keys->held & DPAD_ANY) >> 4;
         heading = gDpadHeadingTable[pad];
         if (heading == NO_HEADING)
@@ -4710,10 +5024,12 @@ void Room::bros_step_spin_jump()
     }
 
     case BRO_SPIN_LIFT:
+        /* the lift: the front one rises, 2 pixels a frame */
         front->zOffset += 2 * ONE_PIXEL;
         break;
 
     case BRO_SPIN_FLY:
+        /* in flight: the pad steers, and the flight time runs out */
         flightTime--;
         front_bro_steer(keys);
         front->step_motion(entries);
@@ -4723,10 +5039,12 @@ void Room::bros_step_spin_jump()
         break;
 
     case BRO_SPIN_FALL:
+        /* the fall after the spin: the front one jumps */
         front->step_jump();
         break;
 
     case BRO_SPIN_TO_PEG:
+        /* the front one flies to the peg */
         front->step_move(entries);
         break;
 
@@ -4734,6 +5052,7 @@ void Room::bros_step_spin_jump()
         flightTime--;
 
     case BRO_SPIN_ON_PEG:
+        /* on the peg: a direction the peg allows sets the spin direction */
         pad = (keys->held & DPAD_ANY) >> 4;
         if (gTileCodeOffsets[pad * 2] || gTileCodeOffsets[pad * 2 + 1])
         {
@@ -4741,6 +5060,7 @@ void Room::bros_step_spin_jump()
             back->busy = front->busy = 0;
         }
 
+        /* leaving the peg: the front one moves in the spin direction */
         if (back->action == BRO_SPIN_FROM_PEG)
         {
             front->speedX = front->moveSpeed * gTileCodeOffsets[spinPad * 2] / 256;
@@ -4754,6 +5074,7 @@ void Room::bros_step_spin_jump()
         front->step_move(entries);
         break;
 
+    /* in the whirlwind the pad steers, as in flight */
     case BRO_SPIN_WHIRL_GLIDE:
         front_bro_steer(keys);
         front->step_motion(entries);
@@ -4763,12 +5084,14 @@ void Room::bros_step_spin_jump()
         break;
     }
 
+    /* the room's objects and tiles stop the front one */
     bro_resolve_room_contacts(front);
     front->check_move_end();
     front->stop_at_tiles();
     if (front->action != BRO_SPIN_LIFT)
         front->settle_on_floor(entries, false, false);
 
+    /* in these actions the one behind is carried by the front one */
     if ((back->action >= BRO_SPIN_READY && back->action <= BRO_SPIN_FALL) ||
         (back->action >= BRO_SPIN_TO_PEG && back->action <= BRO_SPIN_FROM_PEG) ||
         (back->action >= BRO_SPIN_TO_WHIRL && back->action <= BRO_SPIN_WHIRL_GLIDE))
@@ -4847,6 +5170,7 @@ void Room::bros_step_spin_jump()
         break;
 
     case BRO_SPIN_READY:
+        /* the front button sends the one behind off in a jump */
         if (fastMoves || test_keys(KEYS_FRONT_BUTTON))
         {
             back->jump_to_height(4, BRO_JUMP_GRAVITY >> underwater, walkSpeed);
@@ -4876,9 +5200,11 @@ void Room::bros_step_spin_jump()
         break;
 
     case BRO_SPIN_LIFT:
+        /* the front one rises until the height of the spin is reached */
         if (front->posZ + front->zOffset < spinZ)
             break;
 
+        /* the spin height is reached: the flight starts */
         front->zOffset = spinZ - front->posZ;
         flightTime = 48 << underwater;
         back->busy = front->busy = 0;
@@ -4901,9 +5227,11 @@ void Room::bros_step_spin_jump()
         }
 
     case BRO_SPIN_FLY:
+        /* the flight ends when its time runs out, or with fast moves */
         if (!fastMoves && flightTime != 0)
             break;
 
+        /* the flight is over: they fall */
         front->followsFloor = 1;
         front->moveSpeed = walkSpeed;
         back->busy = front->busy = 1;
@@ -4916,11 +5244,13 @@ void Room::bros_step_spin_jump()
         s32 x;
         u32 dir;
 
+        /* the jump down waits until the front one lands, and not on an enemy */
         if (front->jumpFrame != -1)
             break;
         if (front->standingOn != -1 && entries[front->standingOn]->type == FIELD_OBJ_ENEMY)
             break;
 
+        /* they face the direction the spin had last */
         back->dir = front->dir = savedDir;
         back->heading = front->heading = savedDir << 5;
         front->update_slowdown(); /* the one behind jumps down behind the other */
@@ -4928,12 +5258,14 @@ void Room::bros_step_spin_jump()
         s32 dy = gDirVectors[dir * 2 + 1];
         s32 y = back->posY / ONE_PIXEL + (front->slowdown ? dy / 32 : dy / 16);
 
+        /* the one behind jumps down, in the direction behind the other */
         back->jump_to_height(4, BRO_JUMP_GRAVITY >> underwater, walkSpeed);
         back->start_straight_move(MOVE_BY_FRAMES, 0, x, y, 0, underwater ? 14 : 8);
         back->shadowKind = SHADOW_SMALL;
         back->canTurn = front->canTurn = 1;
         back->speedX = back->speedY = 0;
 
+        /* both stop moving; the front one gets his own box height back */
         front->speedX = front->speedY = 0;
         front->boxHeight = front->boxHeight - back->boxHeight + 8 * ONE_PIXEL;
         front->tileBoxHeight = front->tileBoxHeight - back->tileBoxHeight + 8 * ONE_PIXEL;
@@ -4964,6 +5296,7 @@ void Room::bros_step_spin_jump()
     case BRO_SPIN_BLOCKED_DOWN:
     case BRO_SPIN_OFF_DOWN:
     {
+        /* once, the one behind goes back to the spot of the last frame */
         if (!orderSwitched && back->compare_depth(front))
         {
             back->posX = back->prev.posX & ~0xFF;
@@ -4976,6 +5309,7 @@ void Room::bros_step_spin_jump()
             orderSwitched = 1;
         }
 
+        /* he has not landed yet */
         if (back->jumpFrame != -1)
             break;
 
@@ -5001,12 +5335,14 @@ void Room::bros_step_spin_jump()
         if (front->move_running())
             break;
 
+        /* at the peg they can now turn on it */
         back->action = front->action = BRO_SPIN_ON_PEG;
         flightTime = 20;
         spinTimer = 1;
         break;
 
     case BRO_SPIN_ON_PEG:
+        /* a press on the pad sends them off the peg */
         if (!(gSys.keys[0].pressed & DPAD_ANY))
             break;
 
@@ -5022,6 +5358,7 @@ void Room::bros_step_spin_jump()
         if (front->move_running())
             break;
 
+        /* the whirlwind starts to lift them */
         back->action = front->action = BRO_SPIN_WHIRL_UP;
         timer = 8;
         whirlSpeed = 0x80;
@@ -5101,10 +5438,15 @@ void Room::bros_start_bury()
     soundTimer = !underwater ? 10 : 20;
 }
 
+/* ==========================================================================
+ * Burying: Luigi in the ground
+ * ========================================================================== */
+
 /* The buried bro jumps out of the ground. A bean hidden right there is dug up: its spot is marked as emptied
  * in the save, and it is given to him. */
 void Room::bro_dig_out(Bro *bro)
 {
+    /* both stop, and the bro is no longer underground */
     bros_stop(1, 1);
     bro->underground = 0;
     bro->passesHardFloor = 1;
@@ -5112,6 +5454,7 @@ void Room::bro_dig_out(Bro *bro)
     bro->action = BRO_DIG_OUT;
     bro->busy = 1;
 
+    /* together, the partner waits; the leader's buttons show again */
     if (together)
     {
         if (bro->leads)
@@ -5120,17 +5463,20 @@ void Room::bro_dig_out(Bro *bro)
         bro->partner->busy = 1;
     }
 
+    /* he is drawn above the floor again */
     bro->drawnBelowAll = 0;
     bro->state = OBJ_STATE_TURN_PLAY;
     bro->set_sprite(BRO_SPRITE_LUIGI_DIG_OUT);
     bro->sprite->endMode = ANIM_HOLD_LAST;
     bro->sprite->animSpeed = animSpeed << fastMoves;
 
+    /* the sound of digging; with fast moves no bean is dug up */
     inAction = 1;
     play_sound(SOUND_DIG, -1);
     if (fastMoves)
         return;
 
+    /* a bean hidden right here is dug up, not one that is only near */
     u32 spotIndex = find_bean_spot(bro);
     if (spotIndex != -1 && !(spotIndex & BEAN_SPOT_NEAR))
     {
@@ -5143,12 +5489,14 @@ void Room::bro_dig_out(Bro *bro)
         u8 given = (drop >> 4) & 1;
         u32 count = (drop >> 5) & 0x7F;
 
+        /* the item pops up with its message */
         show_popup(spot->tileX * ONE_CELL + 8 * ONE_PIXEL, spot->tileY * ONE_CELL - 8 * ONE_PIXEL,
                    spot->tileZ << 11, 12 * ONE_PIXEL, item, given, true);
         build_item_message(1, item, count, bro->sprite->y < 64);
 
         if (given)
         {
+            /* the flag of the spot is set, once the item is given */
             set_flag(gGameVars->roomFlags, NULL, spot->flagId + 0x1360, true);
 
             if (!spot->hidden)
@@ -5202,6 +5550,7 @@ void Room::bros_step_bury()
     switch (this->front->action)
     {
     case BRO_BURY_SWING:
+        /* Mario's hammer blow: he jumps as he swings */
         this->back->step_jump();
 
         /* He who swings the hammer does not fall lower than the other one stands. */
@@ -5227,15 +5576,18 @@ void Room::bros_step_bury()
             this->front->sprite->scaleY = gBuryHammerHeights[this->back->sprite->frame];
         }
 
+        /* the swing is over: the pause starts */
         if (!this->back->sprite->animDone)
             break;
 
+        /* a pause of 20 frames */
         timer = 20;
         sprite_set_anim(this->back->sprite, this->back->sprite->anim + 5, 0, NULL, 0);
         this->back->action = this->front->action = BRO_BURY_PAUSE;
         break;
 
     case BRO_BURY_PAUSE:
+        /* the pause is over: Mario walks back to the buried Luigi */
         if (--timer != 0)
             break;
 
@@ -5247,6 +5599,7 @@ void Room::bros_step_bury()
         this->front->sprite->scaleY = 0x100;
         this->back->followsFloor = 0;
 
+        /* he walks to the spot of Luigi, unless combos are off */
         if (!noCombos)
             this->back->start_straight_move(MOVE_BY_SPEED, 0, this->front->posX / ONE_PIXEL,
                                             this->front->posY / ONE_PIXEL, this->front->posZ / ONE_PIXEL,
@@ -5256,6 +5609,7 @@ void Room::bros_step_bury()
         break;
 
     case BRO_BURY_BACK:
+        /* Mario is back on the floor, or not walking: both stand */
         if ((!bro_is_stuck(this->back) && this->back->zOffset == 0) || this->back->move_running() == 0)
         {
             if (this->back->move_running() == 1)
@@ -5272,6 +5626,7 @@ void Room::bros_step_bury()
             this->back->followsFloor = 1;
             this->back->onTileCorners = 0;
 
+            /* both walk at normal speed, and the trail starts again */
             flying = 0;
             inAction = 0;
             this->back->walkSpeed = this->front->walkSpeed = this->back->moveSpeed = this->front->moveSpeed =
@@ -5296,6 +5651,7 @@ void Room::bros_step_bury()
     case BRO_BURIED_JUMP_BLOCKED_DOWN:
     case BRO_BURIED_JUMP_OFF_UP:
     case BRO_BURIED_JUMP_OFF_DOWN:
+        /* the jump goes on; the buried Luigi checks whether he can come out */
         bro_check_dig_out(this->front);
         this->back->step_jump();
         this->back->step_move(entries);
@@ -5306,6 +5662,7 @@ void Room::bros_step_bury()
             this->back->step_move(entries);
         }
 
+        /* the room's objects and tiles stop Mario */
         bro_resolve_room_contacts(this->back);
         this->back->check_move_end();
         this->back->stop_at_tiles();
@@ -5314,11 +5671,13 @@ void Room::bros_step_bury()
         switch (this->back->action)
         {
         case BRO_BURIED_JUMP_ON_UP:
+            /* Mario is coming down */
             if (this->back->speedZ < 0)
             {
                 this->back->action = this->front->action = BRO_BURIED_JUMP_ON_DOWN;
             }
 
+            /* something above him: he falls back the way he came */
             if ((this->back->objContact & OBJ_ABOVE) || (this->back->tileContact & TILE_ABOVE))
             {
                 this->back->action = this->front->action = BRO_BURIED_JUMP_BLOCKED_DOWN;
@@ -5333,9 +5692,11 @@ void Room::bros_step_bury()
             break;
 
         case BRO_BURIED_JUMP_ON_DOWN:
+            /* the jump back starts once the walk has ended */
             if (this->back->move_running() != 0)
                 break;
 
+            /* he jumps back to where he came from */
             this->back->jump_to_height(20, BRO_JUMP_GRAVITY >> underwater, walkSpeed);
             this->back->start_straight_move(MOVE_BY_FRAMES, 0, returnX, returnY, 0, underwater ? 18 : 12);
             this->front->spriteOfsY = 0;
@@ -5354,15 +5715,18 @@ void Room::bros_step_bury()
         case BRO_BURIED_JUMP_BLOCKED_DOWN:
         case BRO_BURIED_JUMP_OFF_DOWN:
         {
+            /* still above the floor: the jump goes on */
             if (this->back->zOffset > 0 && this->back->prev.standingOn == -1)
                 break;
 
+            /* he is on the floor: both stand and are free */
             this->back->action = this->front->action = ACTION_STAND;
             this->back->joined = this->front->joined = 0;
             this->back->busy = this->front->busy = 0;
             this->back->state = OBJ_STATE_TURN_WALK;
             this->back->end_move();
 
+            /* both walk again at their speed, and the trail starts */
             FieldObj *back = this->back;
             FieldObj *front = this->front;
             s32 speed = 0x100 >> underwater;
@@ -5381,11 +5745,16 @@ void Room::bros_step_bury()
         break;
     }
 
+    /* the digging sound while the hammer blows go on */
     if (this->front->action >= BRO_BURY_SWING && this->front->action <= BRO_BURY_PAUSE && --soundTimer == 0)
     {
         play_sound(SOUND_DIG, -1);
     }
 }
+
+/* ==========================================================================
+ * Barrels: entering, breaking and riding
+ * ========================================================================== */
 
 /* The bro gets into the barrel he touches; it disappears and he shows it instead. */
 void Room::bro_enter_barrel(Bro *bro)
@@ -5494,6 +5863,7 @@ void Room::bros_step_barrel()
     switch (front->action)
     {
     case BRO_BARREL_SWING:
+        /* the one behind jumps as he swings */
         back->step_jump();
         if (fastMoves)
             back->step_jump();
@@ -5502,11 +5872,13 @@ void Room::bros_step_barrel()
         if (!noCombos && back->posZ + back->zOffset < front->posZ + front->zOffset)
             back->zOffset = front->posZ + front->zOffset - back->posZ;
 
+        /* the hammer hits at frame 3 of the swing */
         if (back->sprite->frame != 3)
             break;
         if (back->sprite->frameTime > animSpeed)
             break;
 
+        /* the barrel breaks: the debris flies, then a pause */
         timer = 20;
         sprite_set_anim(back->sprite, back->sprite->anim + 10, 0, NULL, 0);
         front->set_sprite(BRO_SPRITE_LUIGI);
@@ -5515,12 +5887,14 @@ void Room::bros_step_barrel()
         break;
 
     case BRO_BARREL_PAUSE:
+        /* the pause counts down, twice as fast with fast moves */
         timer--;
         if (fastMoves)
             timer--;
         if (timer > 0)
             break;
 
+        /* the pause is over: the one behind walks back to the other */
         back->state = OBJ_STATE_TURN_WALK;
         back->set_sprite(BRO_SPRITE_MARIO);
         back->shadowOnGround = 0;
@@ -5539,6 +5913,7 @@ void Room::bros_step_barrel()
         break;
 
     case BRO_BARREL_BACK:
+        /* he is back on the floor, or not walking: both stand */
         if ((!bro_is_stuck(back) && back->zOffset == 0) || back->move_running() == 0)
         {
             if (back->move_running() == 1)
@@ -5610,12 +5985,14 @@ void Room::bros_step_barrel_ride()
     case BRO_BARREL_BLOCKED_DOWN:
     case BRO_BARREL_DISMOUNT_UP:
     case BRO_BARREL_DISMOUNT_DOWN:
+        /* the jump on to the barrel or off it */
         back->step_jump();
         back->step_move(entries);
         break;
 
     case BRO_BARREL_RIDE:
     {
+        /* the d-pad turns the bro on the barrel */
         u32 pad = (keys->held & DPAD_ANY) >> 4;
         u8 heading = gDpadHeadingTable[pad];
 
@@ -5626,6 +6003,7 @@ void Room::bros_step_barrel_ride()
     }
     }
 
+    /* the room's objects and tiles stop the one in front */
     bro_resolve_room_contacts(front);
     front->check_move_end();
     front->stop_at_tiles();
@@ -5635,6 +6013,7 @@ void Room::bros_step_barrel_ride()
     {
     case BRO_HAMMER_SWING:
     {
+        /* what the hammer hits: an object makes a hit, a tile a stop */
         if (!back->tool_hits_obj(TOOL_HAMMER, entries, entryCount))
         {
             if (back->tool_hits_tile(TOOL_HAMMER))
@@ -5647,6 +6026,7 @@ void Room::bros_step_barrel_ride()
             back->action = (back->sprite->frame == 3) ? BRO_HAMMER_HIT_HIGH : BRO_HAMMER_HIT_LOW;
         }
 
+        /* the swing is over: the hammer goes down low */
         if (back->sprite->animDone)
             back->action = BRO_HAMMER_STOP_LOW;
         if (back->action == BRO_HAMMER_SWING)
@@ -5681,6 +6061,7 @@ void Room::bros_step_barrel_ride()
         break;
 
     case BRO_HAND_CHARGE:
+        /* the glow steps on while the charge runs */
         if (back->counter < HAND_CHARGE_FRAMES)
         {
             back->counter++;
@@ -5701,9 +6082,11 @@ void Room::bros_step_barrel_ride()
             }
         }
 
+        /* while the button is held the charge goes on */
         if (keys->held & back->button->key)
             break;
 
+        /* let go before the full charge: the hand goes away */
         if (back->counter < HAND_CHARGE_FRAMES)
         {
             back->end_hand();
@@ -5712,6 +6095,7 @@ void Room::bros_step_barrel_ride()
             break;
         }
 
+        /* fully charged: the hand throws */
         sound_stop_song(back->index == 0 ? SOUND_FIRE_READY : SOUND_THUNDER_READY);
         back->action = BRO_HAND_THROW;
         back->sync_facing(1);
@@ -5723,6 +6107,7 @@ void Room::bros_step_barrel_ride()
         if (!back->sprite->animDone)
             break;
 
+        /* the flame stays 5 frames after a hit, 40 else */
         if (back->tool_hits_obj(TOOL_HAND, entries, entryCount) || back->tool_hits_tile(TOOL_HAND))
         {
             back->counter = 5;
@@ -5739,6 +6124,7 @@ void Room::bros_step_barrel_ride()
         break;
 
     case BRO_HAND_FLAME:
+        /* the flame fades out after the throw */
         if (back->attached->anim == GLOW_THROWN && back->attached->animDone)
             sprite_set_anim(back->attached, GLOW_OUT, 0, NULL, 0);
         if (back->counter == 0)
@@ -5752,6 +6138,7 @@ void Room::bros_step_barrel_ride()
         break;
     }
 
+    /* the room's objects and tiles stop the one on the barrel */
     bro_resolve_room_contacts(back);
     back->check_move_end();
     back->stop_at_tiles();
@@ -5760,11 +6147,13 @@ void Room::bros_step_barrel_ride()
     switch (back->action)
     {
     case BRO_BARREL_MOUNT_UP:
+        /* the jump onto the barrel comes down */
         if (back->speedZ < 0)
         {
             back->action = front->action = BRO_BARREL_MOUNT_DOWN;
         }
 
+        /* something above: the mount is blocked */
         if ((back->objContact & OBJ_ABOVE) || (back->tileContact & TILE_ABOVE))
         {
             back->action = front->action = BRO_BARREL_BLOCKED_DOWN;
@@ -5779,11 +6168,13 @@ void Room::bros_step_barrel_ride()
         break;
 
     case BRO_BARREL_MOUNT_DOWN:
+        /* he settles on top of the barrel, 22 pixels up */
         if (back->posZ + back->zOffset <= front->posZ + front->zOffset + 22 * ONE_PIXEL)
             back->zOffset = front->posZ + front->zOffset + 22 * ONE_PIXEL - back->posZ;
         if (back->move_running() != 0)
             break;
 
+        /* the mount is done: he rides on the barrel */
         back->reset_jump();
         back->zOffset = front->zOffset + 23 * ONE_PIXEL;
         inAction = 0;
@@ -5794,14 +6185,17 @@ void Room::bros_step_barrel_ride()
         break;
 
     case BRO_BARREL_RIDE:
+        /* the rider moves along with the barrel */
         back->posX += front->posX - front->prev.posX;
         back->posY += front->posY - front->prev.posY;
         back->posZ += front->posZ - front->prev.posZ;
         back->zOffset += front->zOffset - front->prev.zOffset;
 
+        /* the buttons only work in play */
         if (phase != ROOM_PLAY)
             break;
 
+        /* the front button only buzzes on the barrel */
         if (test_keys(KEYS_FRONT_BUTTON))
             play_buzzer();
         if (!test_keys(KEYS_BACK_BUTTON))
@@ -5846,9 +6240,11 @@ void Room::bros_step_barrel_ride()
             orderSwitched = 1;
         }
 
+        /* not on the floor yet: wait */
         if (back->zOffset > 0 && back->prev.standingOn == -1)
             break;
 
+        /* he is down: the barrel stays, and he walks again */
         back->end_move();
         back->reset_jump();
         back->button->actionSet = front->button->actionSet = ACTIONS_BARREL;
@@ -5861,6 +6257,7 @@ void Room::bros_step_barrel_ride()
         inAction = 0;
         bros_line_up(0);
 
+        /* fast moves: the barrel breaks; else the button shows its action */
         if (fastMoves)
             bro_break_barrel(front);
         else
@@ -5870,12 +6267,17 @@ void Room::bros_step_barrel_ride()
     }
 }
 
+/* ==========================================================================
+ * Shrinking: Luigi and the mini Mario
+ * ========================================================================== */
+
 /* Luigi shrinks Mario with the hammer, or a mini Mario grows again. */
 void Room::bros_start_resize()
 {
     Bro *mario;
     Bro *luigi;
 
+    /* Mario in front: the bros halt first, then Luigi swings */
     if (front->index == 0)
     {
         mario = front;
@@ -5888,6 +6290,7 @@ void Room::bros_start_resize()
         luigi = front;
     }
 
+    /* mini Mario grows again, else Mario shrinks */
     if (pairMove == PAIR_MOVE_MINI)
     {
         luigi->action = mario->action = BRO_GROW_SWING;
@@ -5904,6 +6307,7 @@ void Room::bros_start_resize()
         soundTimer = !underwater ? 10 : 20;
     }
 
+    /* both buttons show the mini actions */
     luigi->button->actionSet = mario->button->actionSet = ACTIONS_MINI;
     luigi->busy = mario->busy = 1;
     luigi->joined = mario->joined = 1;
@@ -5911,12 +6315,14 @@ void Room::bros_start_resize()
     luigi->onTileCorners = 1;
     luigi->shadowOnGround = 1;
 
+    /* no switching during the resize */
     maySwitch = 0;
     inAction = 1;
     luigi->state = OBJ_STATE_PLAY;
     if (front->index == 1)
         luigi->dir += 4;
 
+    /* Luigi swings the hammer, and jumps */
     luigi->set_sprite(BRO_SPRITE_LUIGI_HAMMER);
     luigi->jump_to_height(16, BRO_JUMP_GRAVITY >> underwater, walkSpeed);
     luigi->sprite->endMode = ANIM_HOLD_LAST;
@@ -5968,9 +6374,14 @@ void Room::bros_start_mini_jump()
     play_sound(SOUND_BRO_JUMP, -1);
 }
 
+/* ==========================================================================
+ * Mini Mario: the jump, shrinking and growing
+ * ========================================================================== */
+
 /* One frame of shrinking, growing and the jump to mini Mario. */
 void Room::bros_step_mini()
 {
+    /* the jump to mini Mario and what follows it */
     if (back->action > BRO_MINI_HAND_BACK)
     {
         switch (back->action)
@@ -5980,6 +6391,7 @@ void Room::bros_step_mini()
         case BRO_MINI_JUMP_BLOCKED_DOWN:
         case BRO_MINI_JUMP_OFF_UP:
         case BRO_MINI_JUMP_OFF_DOWN:
+            /* Luigi and mini Mario both jump */
             back->step_jump();
             back->step_move(entries);
             front->step_jump();
@@ -5994,6 +6406,7 @@ void Room::bros_step_mini()
             break;
         }
 
+        /* the room's objects and tiles stop both */
         bro_resolve_room_contacts(front);
         front->check_move_end();
         front->stop_at_tiles();
@@ -6007,6 +6420,7 @@ void Room::bros_step_mini()
         switch (back->action)
         {
         case BRO_MINI_JUMP:
+            /* Luigi comes down and hits something above him: he falls back */
             if (back->speedZ < 0 && ((back->objContact & OBJ_ABOVE) || (back->tileContact & TILE_ABOVE)))
             {
                 back->action = front->action = BRO_MINI_JUMP_BLOCKED_DOWN;
@@ -6073,6 +6487,7 @@ void Room::bros_step_mini()
             if (back->posZ + back->zOffset > front->posZ + front->zOffset + front->boxHeight)
                 break;
 
+            /* Luigi lands on top of mini Mario */
             back->set_sprite(BRO_SPRITE_LUIGI);
             back->zOffset = front->posZ + front->zOffset + front->boxHeight - back->posZ;
             back->busy = front->busy = 1;
@@ -6080,6 +6495,7 @@ void Room::bros_step_mini()
             break;
 
         case BRO_MINI_JUMP_LAND:
+            /* Luigi jumps off mini Mario, back to where he came from */
             back->jump_to_height(4, BRO_JUMP_GRAVITY >> underwater, walkSpeed);
             back->start_straight_move(MOVE_BY_FRAMES, 0, returnX, returnY, 0, underwater ? 16 : 10);
             back->shadowKind = SHADOW_SMALL;
@@ -6107,9 +6523,11 @@ void Room::bros_step_mini()
                 orderSwitched = 1;
             }
 
+            /* not on the floor yet: wait */
             if (back->zOffset > 0 && back->prev.standingOn == -1)
                 break;
 
+            /* both stand and are free again */
             back->action = front->action = ACTION_STAND;
             back->joined = front->joined = 0;
             back->busy = front->busy = 0;
@@ -6117,6 +6535,7 @@ void Room::bros_step_mini()
             back->end_move();
             back->heading = back->dir << 5;
 
+            /* the trail starts again; with fast moves mini Mario grows */
             bros_line_up(0);
             inAction = 0;
             if (fastMoves)
@@ -6141,8 +6560,10 @@ void Room::bros_step_mini()
             luigi = front;
         }
 
+        /* the room's objects and tiles stop Mario */
         bro_resolve_room_contacts(mario);
 
+        /* in the stretch, Luigi rises 4 pixels a frame */
         if (luigi->action == BRO_GROW_STRETCH)
         {
             luigi->zOffset += (4 * ONE_PIXEL) << fastMoves;
@@ -6150,6 +6571,7 @@ void Room::bros_step_mini()
         else if (luigi->action == BRO_SHRINK_SWING || luigi->action == BRO_GROW_SWING ||
                  (luigi->action == BRO_GROW_SETTLE && luigi->state == OBJ_STATE_STILL))
         {
+            /* Luigi jumps while he swings or settles */
             luigi->step_jump();
             if (fastMoves)
                 luigi->step_jump();
@@ -6157,6 +6579,7 @@ void Room::bros_step_mini()
                 luigi->zOffset = mario->posZ + mario->zOffset - luigi->posZ;
         }
 
+        /* the room's objects and tiles stop Luigi */
         bro_resolve_room_contacts(luigi);
 
         switch (back->action)
@@ -6171,12 +6594,14 @@ void Room::bros_step_mini()
             if (!back->sprite->animDone)
                 break;
 
+            /* a pause of 20 frames after the blow */
             timer = 20;
             sprite_set_anim(back->sprite, back->sprite->anim + 5, 0, NULL, 0);
             back->action = front->action = BRO_SHRINK_PAUSE;
             break;
 
         case BRO_SHRINK_PAUSE:
+            /* the pause is over: mini Mario appears, Luigi walks back to him */
             if (--timer != 0)
                 break;
 
@@ -6190,6 +6615,7 @@ void Room::bros_step_mini()
             back->shadowOnGround = 0;
             back->followsFloor = 0;
 
+            /* Luigi walks back to where mini Mario stands, unless combos are off */
             if (!noCombos)
                 back->start_straight_move(MOVE_BY_SPEED, 0, front->posX / ONE_PIXEL, front->posY / ONE_PIXEL,
                                           (front->posZ + front->zOffset) / ONE_PIXEL, walkSpeed);
@@ -6198,6 +6624,7 @@ void Room::bros_step_mini()
             break;
 
         case BRO_SHRINK_BACK:
+            /* Luigi is back on the floor: both stand, mini Mario is small */
             if ((!bro_is_stuck(back) && (back->zOffset == 0 || back->standingOn != -1)) ||
                 back->move_running() == 0)
             {
@@ -6215,6 +6642,7 @@ void Room::bros_step_mini()
                 back->followsFloor = 1;
                 back->onTileCorners = 0;
 
+                /* mini Mario is mini from now on */
                 front->mini = 1;
                 inAction = 0;
                 flying = 0;
@@ -6241,6 +6669,7 @@ void Room::bros_step_mini()
             if (!luigi->sprite->animDone)
                 break;
 
+            /* the swing is over: Mario is flat, then he stretches */
             luigi->action = mario->action = BRO_GROW_FLAT;
             luigi->state = OBJ_STATE_STILL;
             luigi->sprite->endMode = ANIM_HOLD_LAST;
@@ -6254,11 +6683,13 @@ void Room::bros_step_mini()
             break;
 
         case BRO_GROW_FLAT:
+            /* Mario gets wider first, from the table of widths */
             mario->sprite->scaleX = gGrowWidths[timer] << 4;
             timer += 1 << fastMoves;
             if (timer >= 0 && timer < GROW_FRAMES)
                 break;
 
+            /* the wide stage is over: Mario stretches up */
             luigi->action = mario->action = BRO_GROW_STRETCH;
             luigi->state = OBJ_STATE_STILL;
             timer = 0;
@@ -6267,12 +6698,14 @@ void Room::bros_step_mini()
             break;
 
         case BRO_GROW_STRETCH:
+            /* Mario grows up, from the table of heights */
             mario->sprite->scaleY = gGrowHeights[timer] << 4;
             if (mario->sprite->scaleY >= 0x100)
                 mario->spriteOfsY = 0;
             if (timer >= 0 && timer < GROW_FRAMES)
                 timer += 1 << fastMoves;
 
+            /* the stretch is done once the pause timer reaches 18 pixels */
             pauseTimer += (4 * ONE_PIXEL) << fastMoves;
             if (pauseTimer < 18 * ONE_PIXEL)
                 break;
@@ -6288,6 +6721,7 @@ void Room::bros_step_mini()
             if (mario->sprite->scaleY >= 0x100)
                 mario->spriteOfsY = 0;
 
+            /* Luigi stands on Mario's head: his height follows the top of Mario */
             if (luigi->state == OBJ_STATE_STILL)
             {
                 if (!noCombos)
@@ -6310,6 +6744,7 @@ void Room::bros_step_mini()
                 luigi->jumpStartZ = mario->posZ;
             }
 
+            /* the settle goes on for GROW_FRAMES frames */
             if (timer >= 0 && timer < GROW_FRAMES)
             {
                 timer += 1 << fastMoves;
@@ -6317,14 +6752,17 @@ void Room::bros_step_mini()
                     break;
             }
 
+            /* Luigi waits until he lands */
             if (luigi->jumpFrame != -1)
                 break;
 
+            /* Mario is full size again; both walk on */
             luigi->state = OBJ_STATE_TURN_WALK;
             back->walkSpeed = front->walkSpeed = back->moveSpeed = front->moveSpeed = walkSpeed;
             mario->sprite->scaleY = 0x100;
             mario->spriteOfsY = 0;
 
+            /* Luigi walks back to Mario, when Mario is in front and combos are on */
             if (front->index == 0 && !noCombos)
             {
                 luigi->followsFloor = 0;
@@ -6336,6 +6774,7 @@ void Room::bros_step_mini()
             break;
 
         case BRO_GROW_BACK:
+            /* Luigi is back on the floor, or not walking: both stand */
             if ((!bro_is_stuck(luigi) && (luigi->zOffset == 0 || luigi->standingOn != -1)) ||
                 luigi->move_running() == 0)
             {
@@ -6354,6 +6793,7 @@ void Room::bros_step_mini()
                 luigi->followsFloor = 1;
                 luigi->onTileCorners = 0;
 
+                /* Mario is not mini any more */
                 mario->mini = 0;
                 flying = 0;
                 inAction = 0;
@@ -6383,6 +6823,7 @@ void Room::bros_step_mini()
             break;
         }
 
+        /* the shrink and grow sounds, every few frames */
         if (back->action >= BRO_SHRINK_SWING && back->action <= BRO_SHRINK_PAUSE)
         {
             if (--soundTimer == 0)
@@ -6395,6 +6836,10 @@ void Room::bros_step_mini()
         }
     }
 }
+
+/* ==========================================================================
+ * The dash technique
+ * ========================================================================== */
 
 /* Dash technique: Mario burns Luigi, who runs off with him. */
 void Room::bros_start_dash()
@@ -6426,6 +6871,7 @@ void Room::bros_step_dash()
 {
     u32 moved = 0;
 
+    /* while they walk in, no tiles stop them */
     if (entering)
     {
         front->stoppedByTiles = 0;
@@ -6444,6 +6890,7 @@ void Room::bros_step_dash()
     case BRO_DASH_SPEED_UP:
     case BRO_DASH_RUN:
     case BRO_DASH_SLOW_DOWN:
+        /* the front one moves only when he is not busy */
         if (front->busy)
             break;
 
@@ -6454,6 +6901,7 @@ void Room::bros_step_dash()
         break;
     }
 
+    /* walking in: check the map, settle, and mark the trail */
     if (entering)
     {
         bros_check_on_map();
@@ -6464,10 +6912,12 @@ void Room::bros_step_dash()
     }
     else
     {
+        /* the room's objects and tiles stop the one in front */
         bro_resolve_room_contacts(front);
         front->check_move_end();
         front->stop_at_tiles();
 
+        /* moved: slip around corners, then the trail and the slowdown */
         if (moved)
         {
             front->slip_around_corner();
@@ -6484,6 +6934,7 @@ void Room::bros_step_dash()
         }
     }
 
+    /* the one in front leaves the ground in a jump: the dash becomes a fall */
     if (((front->action >= BRO_DASH_SPEED_UP && front->action <= BRO_DASH_SLOW_DOWN) ||
          front->action == BRO_DASH_LANDED) &&
         front->jumpFrame >= 0)
@@ -6495,6 +6946,7 @@ void Room::bros_step_dash()
         sprite_delist(back->attached);
     }
 
+    /* landed after the fall: the speed is zero */
     if (front->action == BRO_DASH_FALL && front->jumpFrame == -1)
     {
         front->speedX = front->speedY = 0;
@@ -6526,21 +6978,25 @@ void Room::bros_step_dash()
     }
     else
     {
+        /* the room's objects and tiles stop the one behind */
         bro_resolve_room_contacts(back);
         back->check_move_end();
         back->stop_at_tiles();
         back->settle_on_floor(entries, false, false);
 
+        /* the stairs slow the one behind */
         back_bro_update_slowdown();
         if (front->action <= BRO_DASH_CRASH_PAUSE && front->jumpFrame == -1)
             back->jumpFrame = front->jumpFrame;
     }
 
+    /* the dash goes on until one of the cases decides it ends */
     u32 change = DASH_GOES_ON;
 
     switch (back->action)
     {
     case BRO_DASH_CHARGE:
+        /* the charge of the hand: the glow steps on, with a sound at the end */
         if (timer < HAND_CHARGE_FRAMES)
         {
             u32 i;
@@ -6564,15 +7020,18 @@ void Room::bros_step_dash()
             }
         }
 
+        /* with fast moves the dash ends at once */
         if (fastMoves)
         {
             change = DASH_ENDS;
             break;
         }
 
+        /* the button is held: the charge goes on */
         if (this->keys->held & back->button->key)
             break;
 
+        /* let go too early: the dash ends */
         if (timer < HAND_CHARGE_FRAMES)
         {
             sound_stop_song(SOUND_FIRE_CHARGE);
@@ -6580,6 +7039,7 @@ void Room::bros_step_dash()
             break;
         }
 
+        /* fully charged: the hand throws */
         sound_stop_song(SOUND_FIRE_READY);
         back->action = front->action = BRO_DASH_THROW;
         back->sync_facing(1);
@@ -6591,6 +7051,7 @@ void Room::bros_step_dash()
         if (!back->sprite->animDone)
             break;
 
+        /* the throw is over: the flame shows */
         back->state = OBJ_STATE_STILL;
         back->action = front->action = BRO_DASH_FLAME;
         sprite_set_anim(back->attached, GLOW_THROWN, 0, NULL, 0);
@@ -6598,29 +7059,34 @@ void Room::bros_step_dash()
         break;
 
     case BRO_DASH_FLAME:
+        /* the flame burns until its animation is done */
         if (back->attached->anim != GLOW_THROWN)
             break;
         if (!back->attached->animDone)
             break;
 
+        /* the dash starts: both speed up from a slow walk */
         back->walkSpeed = front->walkSpeed = back->moveSpeed = front->moveSpeed = ONE_PIXEL;
         back->busy = front->busy = 0;
         timer = 4;
         front->action = back->action = BRO_DASH_SPEED_UP;
         bros_line_up(0);
 
+        /* Luigi burns, and Mario runs with the dash sprite */
         back->state = OBJ_STATE_TURN_PLAY;
         sprite_set_anim(back->attached, GLOW_DASH, 0, NULL, 0);
         front->set_sprite(BRO_SPRITE_LUIGI_BURNS);
         back->set_sprite(BRO_SPRITE_MARIO_DASH);
         flying = 0;
 
+        /* the dash sound starts */
         front->animSpeed = front->sprite->animSpeed = animSpeed;
         play_sound(SOUND_DASH, -1);
         break;
 
     case BRO_DASH_SPEED_UP:
     case BRO_DASH_SLOW_DOWN:
+        /* the speed goes up or down by a pixel, step by step */
         if (front->action <= BRO_DASH_CRASH_PAUSE)
         {
             if (fastMoves)
@@ -6653,6 +7119,7 @@ void Room::bros_step_dash()
         /* fallthrough */
 
     case BRO_DASH_RUN:
+        /* Mario jumps: the dash ends in a fall */
         if (back->jumpFrame >= 0)
         {
             back->state = OBJ_STATE_TURN_WALK;
@@ -6670,6 +7137,7 @@ void Room::bros_step_dash()
         if (phase > ROOM_PLAY)
             break;
 
+        /* pressing a button while dashing only buzzes */
         if (test_keys(KEYS_CHANGE_PLACES) || test_keys(KEYS_BACK_BUTTON) || test_keys(KEYS_FRONT_SWITCH) ||
             test_keys(KEYS_BACK_SWITCH))
         {
@@ -6755,6 +7223,7 @@ void Room::bros_step_dash()
                     change = DASH_ENDS;
                 }
 
+                /* a crash: the one behind is put close behind the one in front */
                 if (back->action == BRO_DASH_CRASH)
                 {
                     front->set_sprite(BRO_SPRITE_LUIGI_CRASH);
@@ -6773,6 +7242,7 @@ void Room::bros_step_dash()
         }
         else if (back->action == BRO_DASH_RUN)
         {
+            /* a direction other than the dash's own slows the dash down */
             u16 pad = this->keys->held & DPAD_ANY;
 
             if (pad)
@@ -6790,21 +7260,25 @@ void Room::bros_step_dash()
                     change = DASH_SLOWS_DOWN;
             }
 
+            /* holding the front button slows the dash down */
             if (this->keys->held & front->button->key)
                 change = DASH_SLOWS_DOWN;
         }
 
+        /* a slope slows the dash down */
         if (back->action <= BRO_DASH_RUN && front->slopeDir)
             change = DASH_SLOWS_DOWN;
 
         break;
 
     case BRO_DASH_CRASH:
+        /* the crash sound; after its timer the crash pause starts */
         if (--soundTimer == 0)
             play_sound(SOUND_DASH_CRASH, -1);
         if (--timer != 0)
             break;
 
+        /* the crash is over: Mario is put behind the one in front */
         back->posX = front->posX - (gDirVectors[front->dir * 2] * 16);
         back->posY = front->posY - (gDirVectors[front->dir * 2 + 1] * 16);
         back->action = front->action = BRO_DASH_CRASH_PAUSE;
@@ -6818,17 +7292,20 @@ void Room::bros_step_dash()
         if (--timer != 0)
             break;
 
+        /* the dash ends: normal walk speed */
         back->walkSpeed = front->walkSpeed = back->moveSpeed = front->moveSpeed = walkSpeed;
         change = DASH_ENDS;
         break;
 
     case BRO_DASH_FALL:
+        /* Mario has landed */
         if (back->jumpFrame == -1)
             back->action = BRO_DASH_LANDED;
 
         break;
 
     case BRO_DASH_BACK:
+        /* Mario walks back to the one in front; then the dash ends */
         if ((!bro_is_stuck(back) && (back->zOffset == 0 || back->standingOn != -1)) ||
             back->move_running() == 0)
         {
@@ -6851,6 +7328,7 @@ void Room::bros_step_dash()
         break;
     }
 
+    /* while both run, an exit can take them out of the room */
     if (front->action <= BRO_DASH_CRASH_PAUSE && back->action <= BRO_DASH_CRASH_PAUSE)
     {
         bro_check_exit(front, true, true, false);
@@ -6862,11 +7340,14 @@ void Room::bros_step_dash()
         }
     }
 
+    /* both landed: the dash ends */
     if (front->action == BRO_DASH_LANDED && back->action == BRO_DASH_LANDED)
         change = DASH_ENDS;
 
+    /* the dash ends or slows down, as the cases decided */
     if ((phase <= ROOM_PLAY || phase == ROOM_MENU) && change != DASH_GOES_ON)
     {
+        /* slowing down: the speed drops by a pixel */
         if (change == DASH_SLOWS_DOWN)
         {
             front->moveSpeed -= ONE_PIXEL;
@@ -6876,6 +7357,7 @@ void Room::bros_step_dash()
         }
         else
         {
+            /* the dash ends: both go back to walking */
             back->walkSpeed = front->walkSpeed = back->moveSpeed = front->moveSpeed = walkSpeed;
             back->heading = back->dir << 5;
             front->heading = front->dir << 5;
@@ -6890,6 +7372,7 @@ void Room::bros_step_dash()
             sound_stop_song(SOUND_FIRE_READY);
             sound_stop_song(SOUND_DASH);
 
+            /* Mario walks back to the one in front, if he has to */
             if (!entering && change == DASH_WALK_BACK)
             {
                 back->followsFloor = 0;
@@ -6899,6 +7382,7 @@ void Room::bros_step_dash()
             }
             else
             {
+                /* both stand and are free again */
                 back->button->actionSet = front->button->actionSet = ACTIONS_NORMAL;
                 back->action = front->action = ACTION_STAND;
                 back->busy = front->busy = 0;
@@ -6912,6 +7396,7 @@ void Room::bros_step_dash()
                 inAction = 0;
                 flying = 0;
 
+                /* the walk in from a dash is over: the bros are on the tiles again */
                 if (dashesIn)
                 {
                     dashesIn = 0;
@@ -6926,11 +7411,16 @@ void Room::bros_step_dash()
         }
     }
 
+    /* Mario's animation speed follows his speed while he runs */
     if (back->action >= BRO_DASH_SPEED_UP && back->action <= BRO_DASH_SLOW_DOWN)
         back->sprite->animSpeed = back->moveSpeed / 16;
     else
         back->sprite->animSpeed = animSpeed;
 }
+
+/* ==========================================================================
+ * The sync technique: walking in step
+ * ========================================================================== */
 
 /* Sync technique: Mario electrifies Luigi, who then does what Mario does. */
 void Room::bros_start_sync()
@@ -6964,8 +7454,10 @@ void Room::bros_start_sync()
 /* One frame of walking in step. */
 void Room::bros_step_sync()
 {
+    /* the technique goes on after the walk in */
     if (phase > ROOM_ENTER)
     {
+        /* standing or walking: the pad moves both of them */
         if (front->action >= BRO_SYNC_STAND && front->action <= BRO_SYNC_WALK &&
             back->action > BRO_SYNC_FLAME && back->action <= BRO_SYNC_WALK)
         {
@@ -6973,6 +7465,7 @@ void Room::bros_step_sync()
             u16 speedY = 0;
             u8 heading;
 
+            /* the pad only works when the front one is not busy */
             if (!front->busy && keys != NULL)
             {
                 u32 pad = (keys->held & DPAD_ANY) >> 4;
@@ -6985,9 +7478,11 @@ void Room::bros_step_sync()
                 }
             }
 
+            /* both get the same speed from the pad */
             front->speedX = back->speedX = speedX;
             front->speedY = back->speedY = speedY;
 
+            /* moving: both walk; else both stand */
             if (speedX != 0 || speedY != 0)
             {
                 front->action = back->action = BRO_SYNC_WALK;
@@ -7003,6 +7498,7 @@ void Room::bros_step_sync()
             back_bro_follow_trail();
         }
 
+        /* both move; exits are checked for them */
         front->step_motion(entries);
         back->step_motion(entries);
         if (front->wasInZone || back->wasInZone)
@@ -7033,6 +7529,7 @@ void Room::bros_step_sync()
         second->check_move_end();
         first->stop_at_tiles();
 
+        /* the second one follows the first; what held the first back holds the second */
         second->posX -= x - first->posX;
         second->posY -= y - first->posY;
         x = second->posX;
@@ -7040,6 +7537,7 @@ void Room::bros_step_sync()
         bro_resolve_room_contacts(second);
         second->stop_at_tiles();
 
+        /* a follower stuck at a wall is put on the leader's spot */
         if (second->action == BRO_SYNC_FOLLOW &&
             ((second->tileSides & OBJ_SIDES_X) || (second->tileSides & OBJ_SIDES_Y)))
         {
@@ -7052,12 +7550,14 @@ void Room::bros_step_sync()
             first->posY -= y - second->posY;
         }
 
+        /* both settle on the floor, and mark their spots */
         front->settle_on_floor(entries, false, false);
         back->settle_on_floor(entries, false, false);
         mark_link(front);
         mark_link(back);
     }
 
+    /* the end of the sync is decided below: it goes on, ends, or walks back */
     s32 change = SYNC_GOES_ON;
 
     switch (front->action)
@@ -7100,6 +7600,7 @@ void Room::bros_step_sync()
         break;
     }
 
+    /* both landed, or on a slope: the sync ends */
     if (front->action == BRO_SYNC_LANDED && back->action == BRO_SYNC_LANDED)
     {
         change = SYNC_ENDS;
@@ -7113,6 +7614,7 @@ void Room::bros_step_sync()
         switch (back->action)
         {
         case BRO_SYNC_CHARGE:
+            /* the charge glow grows, with a sound at the last frame */
             if (timer < HAND_CHARGE_FRAMES)
             {
                 u32 i;
@@ -7141,9 +7643,11 @@ void Room::bros_step_sync()
                 break;
             }
 
+            /* the button is held: the charge goes on */
             if (keys->held & back->button->key)
                 break;
 
+            /* let go too early: the sync ends */
             if (timer < HAND_CHARGE_FRAMES)
             {
                 sound_stop_song(SOUND_THUNDER_CHARGE);
@@ -7151,6 +7655,7 @@ void Room::bros_step_sync()
                 break;
             }
 
+            /* fully charged: the thunder is thrown */
             sound_stop_song(SOUND_THUNDER_READY);
             back->action = front->action = BRO_SYNC_THROW;
             back->sync_facing(1);
@@ -7162,6 +7667,7 @@ void Room::bros_step_sync()
             if (!back->sprite->animDone)
                 break;
 
+            /* the thunder hits: the flame shows */
             back->state = OBJ_STATE_STILL;
             back->action = front->action = BRO_SYNC_FLAME;
             sprite_set_anim(back->attached, GLOW_THROWN, 0, NULL, 0);
@@ -7172,11 +7678,13 @@ void Room::bros_step_sync()
         {
             s32 i;
 
+            /* the flame is done: Mario is zapped, Luigi is in his sync sprite */
             if (back->attached->anim != GLOW_THROWN)
                 break;
             if (!back->attached->animDone)
                 break;
 
+            /* the sync is on: both can walk, for SYNC_FRAMES frames */
             back->busy = front->busy = 0;
             front->action = back->action = BRO_SYNC_STAND;
             bros_line_up(0);
@@ -7191,6 +7699,7 @@ void Room::bros_step_sync()
             back->onTileCorners = back->hits_tile();
             back->airborne = back->onTileCorners;
 
+            /* Luigi counts as inside an object while he overlaps one */
             FieldObj **entry = &entries[2];
             for (i = 0; i < entryCount - 2; i++, entry++)
             {
@@ -7210,12 +7719,14 @@ void Room::bros_step_sync()
             if (phase <= ROOM_ENTER)
                 break;
 
+            /* a button pressed now only buzzes */
             if (test_keys(KEYS_CHANGE_PLACES) || test_keys(KEYS_FRONT_BUTTON) ||
                 test_keys(KEYS_BACK_BUTTON) || test_keys(KEYS_FRONT_SWITCH) || test_keys(KEYS_BACK_SWITCH))
             {
                 play_buzzer();
             }
 
+            /* a jump: the one in front falls, or the other one follows him */
             if (front->jumpFrame >= 0)
             {
                 front->action = BRO_SYNC_FALL;
@@ -7227,6 +7738,7 @@ void Room::bros_step_sync()
                 catchUp = 1;
             }
 
+            /* the same the other way round for the one behind */
             if (back->jumpFrame >= 0)
             {
                 back->action = BRO_SYNC_FALL;
@@ -7246,15 +7758,18 @@ void Room::bros_step_sync()
                 catchUp = 1;
             }
 
+            /* the one behind follows the floor again when on the ground */
             if (back->zOffset == 0)
                 back->followsFloor = 1;
 
+            /* the corners on tiles are checked again */
             if (back->onTileCorners != 0)
             {
                 back->onTileCorners = back->hits_tile();
                 back->airborne = back->onTileCorners;
             }
 
+            /* he is no longer inside an object when he is out of them all */
             if (back->insideObj)
             {
                 FieldObj **entry = &entries[2];
@@ -7270,6 +7785,7 @@ void Room::bros_step_sync()
                     back->insideObj = 0;
             }
 
+            /* one of them is in another action: both take their own sprites back */
             if (front->action > BRO_SYNC_WALK || back->action > BRO_SYNC_WALK)
             {
                 back->set_sprite(BRO_SPRITE_LUIGI);
@@ -7284,6 +7800,7 @@ void Room::bros_step_sync()
                 break;
             }
 
+            /* the timer counts down unless the sync stays */
             if (!syncStays)
                 timer--;
             if (!fastMoves && timer > 0)
@@ -7293,6 +7810,7 @@ void Room::bros_step_sync()
             break;
 
         case BRO_SYNC_BACK:
+            /* Luigi walks back to Mario; the sync ends when he has arrived */
             if ((!bro_is_stuck(back) && (back->zOffset == 0 || back->standingOn != -1)) ||
                 back->move_running() == 0)
             {
@@ -7318,6 +7836,7 @@ void Room::bros_step_sync()
 
     if (change != SYNC_GOES_ON)
     {
+        /* the sync ends: both go back to walking */
         back->walkSpeed = front->walkSpeed = back->moveSpeed = front->moveSpeed = walkSpeed;
         back->heading = back->dir << 5;
         front->heading = front->dir << 5;
@@ -7330,6 +7849,7 @@ void Room::bros_step_sync()
         sound_stop_song(SOUND_THUNDER_READY);
         sound_stop_song(SOUND_SYNC);
 
+        /* walking back: Luigi walks to Mario */
         if (change == SYNC_WALK_BACK)
         {
             back->followsFloor = 0;
@@ -7358,6 +7878,10 @@ void Room::bros_step_sync()
         }
     }
 }
+
+/* ==========================================================================
+ * Squash: the hammer flattens the other one
+ * ========================================================================== */
 
 /* The one behind hits the other with the hammer although he does not know a technique for it: the other is
  * flat for a while. */
@@ -7399,6 +7923,7 @@ void Room::bros_start_squash()
 /* One frame of it, for both bros' variants. */
 void Room::bros_step_squash()
 {
+    /* the front one gets squashed: his size comes from the table, step by step */
     if ((back->action >= BRO_SQUASH_LUIGI_SWING && back->action <= BRO_SQUASH_LUIGI_RECOVER) ||
         (back->action >= BRO_SQUASH_MARIO_SWING && back->action <= BRO_SQUASH_MARIO_RECOVER))
     {
@@ -7409,6 +7934,7 @@ void Room::bros_step_squash()
         if (flatBro == 0)
             sizes = gSquashMarioSizes;
 
+        /* his own height is the reference for the squash */
         s32 ownHeight = LUIGI_HEIGHT;
         if (flatBro == 0)
             ownHeight = MARIO_HEIGHT;
@@ -7424,8 +7950,10 @@ void Room::bros_step_squash()
     {
     case BRO_SQUASH_LUIGI_SWING:
     case BRO_SQUASH_MARIO_SWING:
+        /* the hammer swing: the one behind jumps as he swings */
         back->step_jump();
 
+        /* he stays above the height of the other one */
         if (!noCombos)
         {
             s32 frontZ;
@@ -7434,6 +7962,7 @@ void Room::bros_step_squash()
                 back->zOffset = frontZ - back->posZ;
         }
 
+        /* the swing is over: a pause follows */
         if (!back->sprite->animDone)
             break;
 
@@ -7445,6 +7974,7 @@ void Room::bros_step_squash()
 
     case BRO_SQUASH_LUIGI_PAUSE:
     case BRO_SQUASH_MARIO_PAUSE:
+        /* the pause ends: the next action starts */
         if (--pauseTimer == 0)
         {
             front->action++, back->action++;
@@ -7455,8 +7985,10 @@ void Room::bros_step_squash()
 
     case BRO_SQUASH_LUIGI_LIFT:
     case BRO_SQUASH_MARIO_LIFT:
+        /* the one behind lifts the other up, 4 pixels a frame */
         back->zOffset += 4 * ONE_PIXEL;
 
+        /* at 18 pixels up, the next step starts */
         if ((pauseTimer += 4 * ONE_PIXEL) >= 18 * ONE_PIXEL)
         {
             front->action++, back->action++;
@@ -7494,11 +8026,13 @@ void Room::bros_step_squash()
             back->jumpStartZ = front->posZ;
         }
 
+        /* the flattened one is back to full size */
         if (timer != SQUASH_FRAMES)
             break;
         if (back->jumpFrame != -1)
             break;
 
+        /* the sizes are normal again, and both bros walk */
         front->action++, back->action++;
         back->shadowOnGround = 0;
         maySwitch = 1;
@@ -7509,6 +8043,7 @@ void Room::bros_step_squash()
         back->state = OBJ_STATE_TURN_WALK;
         front->state = OBJ_STATE_TURN_WALK;
 
+        /* the sprites go back to Mario and Luigi by who is behind */
         if (back->index == 0)
         {
             back->set_sprite(BRO_SPRITE_MARIO);
@@ -7525,6 +8060,7 @@ void Room::bros_step_squash()
 
     case BRO_SQUASH_LUIGI_WAIT:
     case BRO_SQUASH_MARIO_WAIT:
+        /* the wait ends: the front one turns and jumps */
         if (--timer == 0)
         {
             front->action++, back->action++;
@@ -7538,6 +8074,7 @@ void Room::bros_step_squash()
     case BRO_SQUASH_LUIGI_TURN:
     case BRO_SQUASH_MARIO_TURN:
     {
+        /* the front one jumps while he turns around */
         front->step_jump();
         front->check_move_end();
         front->settle_on_floor(entries, false, false);
@@ -7545,6 +8082,7 @@ void Room::bros_step_squash()
         if (jumpFrame != -1)
             break;
 
+        /* landed: he complains */
         front->action++, back->action++;
         front->set_sprite(front->index == 0 ? BRO_SPRITE_MARIO_COMPLAIN : BRO_SPRITE_LUIGI_COMPLAIN);
         timer = 60;
@@ -7554,6 +8092,7 @@ void Room::bros_step_squash()
 
     case BRO_SQUASH_LUIGI_COMPLAIN:
     case BRO_SQUASH_MARIO_COMPLAIN:
+        /* the complaint is over: both walk again */
         if (--timer == 0)
         {
             back->state = front->state = OBJ_STATE_TURN_WALK;
@@ -7569,6 +8108,7 @@ void Room::bros_step_squash()
                 front->set_sprite(BRO_SPRITE_MARIO);
             }
 
+            /* the one behind walks over to the other one */
             back->followsFloor = 0;
 
             if (!noCombos)
@@ -7584,6 +8124,7 @@ void Room::bros_step_squash()
 
     case BRO_SQUASH_LUIGI_BACK:
     case BRO_SQUASH_MARIO_BACK:
+        /* the one behind is back on the floor, or not walking: both stand */
         if ((!bro_is_stuck(back) && (back->zOffset == 0 || back->standingOn != -1)) ||
             back->move_running() == 0)
         {
@@ -7616,9 +8157,14 @@ void Room::bros_step_squash()
         break;
     }
 
+    /* the sound of the flattening, every few frames */
     if (--soundTimer == 0)
         play_sound(SOUND_HAMMER_FLATTENS, -1);
 }
+
+/* ==========================================================================
+ * Burn and zap: the charged hands
+ * ========================================================================== */
 
 /* The one behind charges his hand for longer: he burns or zaps the other. */
 void Room::bros_start_burn()
@@ -7677,6 +8223,7 @@ void Room::bros_step_burn()
 {
     s32 finished = 0;
 
+    /* the room's objects and tiles stop both */
     bro_resolve_room_contacts(front);
     bro_resolve_room_contacts(back);
 
@@ -7684,6 +8231,7 @@ void Room::bros_step_burn()
     {
     case BRO_BURN_LUIGI_CHARGE:
     case BRO_ZAP_MARIO_CHARGE:
+        /* the charge glow steps on, for the bro behind */
         if (timer < HAND_CHARGE_FRAMES)
         {
             const ComboGlowStep *step;
@@ -7712,9 +8260,11 @@ void Room::bros_step_burn()
             }
         }
 
+        /* the button is held: the charge goes on */
         if (keys->held & back->button->key)
             break;
 
+        /* let go too early: nothing is thrown */
         if (timer < HAND_CHARGE_FRAMES)
         {
             sound_stop_song(back->index == 0 ? SOUND_FIRE_CHARGE : SOUND_THUNDER_CHARGE);
@@ -7733,6 +8283,7 @@ void Room::bros_step_burn()
 
     case BRO_BURN_LUIGI_THROW:
     case BRO_ZAP_MARIO_THROW:
+        /* the throw is done: the flame is shown */
         if (back->sprite->animDone)
         {
             back->state = OBJ_STATE_STILL;
@@ -7745,6 +8296,7 @@ void Room::bros_step_burn()
 
     case BRO_BURN_LUIGI_FLAME:
     case BRO_ZAP_MARIO_FLAME:
+        /* the flame is over: the one in front is burnt or zapped */
         if (back->attached->anim != GLOW_THROWN || !back->attached->animDone)
             break;
 
@@ -7759,10 +8311,12 @@ void Room::bros_step_burn()
 
     case BRO_BURN_LUIGI_JUMP:
     case BRO_ZAP_MARIO_JUMP:
+        /* the one in front jumps as he is burnt or zapped */
         front->step_jump();
         front->check_move_end();
         front->settle_on_floor(entries, false, false);
 
+        /* landed: both turn back to their sprites */
         if (front->jumpFrame == -1)
         {
             front->action++, back->action++;
@@ -7787,6 +8341,7 @@ void Room::bros_step_burn()
 
     case BRO_BURN_LUIGI_WAIT:
     case BRO_ZAP_MARIO_WAIT:
+        /* the wait ends: the front one turns and jumps */
         if (--timer == 0)
         {
             front->dir += 4;
@@ -7799,12 +8354,14 @@ void Room::bros_step_burn()
 
     case BRO_BURN_LUIGI_TURN:
     case BRO_ZAP_MARIO_TURN:
+        /* the front one jumps while he turns */
         front->step_jump();
         front->check_move_end();
         front->settle_on_floor(entries, false, false);
 
         if (front->jumpFrame == -1)
         {
+            /* landed: he complains */
             front->set_sprite(front->index == 0 ? BRO_SPRITE_MARIO_COMPLAIN : BRO_SPRITE_LUIGI_COMPLAIN);
             front->action++, back->action++;
             timer = 60;
@@ -7816,6 +8373,7 @@ void Room::bros_step_burn()
 
     case BRO_BURN_LUIGI_COMPLAIN:
     case BRO_ZAP_MARIO_COMPLAIN:
+        /* the complaint lasts 60 frames, then it is finished */
         if (--timer == 0)
             finished = 1;
 
@@ -7823,6 +8381,7 @@ void Room::bros_step_burn()
 
     case BRO_BURN_LUIGI_BACK:
     case BRO_ZAP_MARIO_BACK:
+        /* the one behind walks back, or stands when he is there */
         if ((!bro_is_stuck(back) && (back->zOffset == 0 || back->standingOn != -1)) ||
             back->move_running() == 0)
         {
@@ -7854,6 +8413,7 @@ void Room::bros_step_burn()
         break;
     }
 
+    /* the technique is finished: both go back to walking */
     if (finished)
     {
         maySwitch = 1;
@@ -7882,11 +8442,16 @@ void Room::bros_step_burn()
         front->animSpeed = front->sprite->animSpeed = animSpeed;
         back->followsFloor = 0;
 
+        /* the one behind walks to the front one, unless combos are off */
         if (!noCombos)
             back->start_straight_move(MOVE_BY_SPEED, 0, front->posX / ONE_PIXEL, front->posY / ONE_PIXEL,
                                       front->posZ / ONE_PIXEL, walkSpeed);
     }
 }
+
+/* ==========================================================================
+ * A hand technique they do not know yet
+ * ========================================================================== */
 
 /* A hand technique the bros do not know yet: they touch each other, and nothing happens. */
 void Room::bros_start_hand_no_effect()
@@ -7954,9 +8519,11 @@ void Room::bros_step_hand_no_effect()
             }
         }
 
+        /* the button is held: the charge goes on */
         if (keys->held & back->button->key)
             break;
 
+        /* let go too early: the hand goes away, and the one behind walks back */
         if (timer < HAND_CHARGE_FRAMES)
         {
             sound_stop_song(back->index == 0 ? SOUND_FIRE_CHARGE : SOUND_THUNDER_CHARGE);
@@ -7973,6 +8540,7 @@ void Room::bros_step_hand_no_effect()
         }
         else
         {
+            /* fully charged: the hand throws */
             sound_stop_song(back->index == 0 ? SOUND_FIRE_READY : SOUND_THUNDER_READY);
             back->action++, front->action++;
             back->sync_facing(1);
@@ -7984,6 +8552,7 @@ void Room::bros_step_hand_no_effect()
 
     case BRO_BARREL_HAND_THROW:
     case BRO_MINI_HAND_THROW:
+        /* the throw is done: the flame shows, for 40 frames */
         if (back->sprite->animDone)
         {
             timer = 40;
@@ -7997,9 +8566,11 @@ void Room::bros_step_hand_no_effect()
 
     case BRO_BARREL_HAND_FLAME:
     case BRO_MINI_HAND_FLAME:
+        /* the flame fades out after it was thrown */
         if (back->attached->anim == GLOW_THROWN && back->attached->animDone)
             sprite_set_anim(back->attached, GLOW_OUT, 0, NULL, 0);
 
+        /* the flame is over: the one behind walks back to the front one */
         if (timer != 0 && --timer == 0)
         {
             sprite_delist(back->attached);
@@ -8015,6 +8586,7 @@ void Room::bros_step_hand_no_effect()
 
     case BRO_BARREL_HAND_BACK:
     case BRO_MINI_HAND_BACK:
+        /* he is back on the floor, or not walking: both stand */
         if ((!bro_is_stuck(back) && (back->zOffset == 0 || back->standingOn != -1)) ||
             back->move_running() == 0)
         {
@@ -8046,6 +8618,10 @@ void Room::bros_step_hand_no_effect()
         break;
     }
 }
+
+/* ==========================================================================
+ * Surfing on the boards
+ * ========================================================================== */
 
 /* The bros get onto their surfboards. */
 void Room::bros_start_surf()
@@ -8138,9 +8714,14 @@ void Room::bros_end_surf()
     bros_join(1);
 }
 
+/* ==========================================================================
+ * Surfing: one frame of the board and the shore
+ * ========================================================================== */
+
 /* One frame of surfing (BRO_SURF and on). */
 void Room::bros_step_surf()
 {
+    /* waiting on the boards: a jump turns the one behind to the board */
     if (back->button->actionSet == ACTIONS_SURF_READY)
     {
         if (back->jumpFrame >= 0)
@@ -8165,6 +8746,7 @@ void Room::bros_step_surf()
             }
         }
 
+        /* the surf goes on from play on */
         if (phase >= ROOM_PLAY)
         {
             s32 distance;
@@ -8176,11 +8758,13 @@ void Room::bros_step_surf()
             switch (back->action)
             {
             case BRO_SURF_SET_OUT:
+                /* the bros sail on, until 32 pixels of the way are done */
                 front->step_motion(entries);
                 timer += front->speedX;
                 if (timer < 32 * ONE_PIXEL)
                     break;
 
+                /* they stop sailing and lie down on the board, in the air */
                 back->stoppedByTiles = front->stoppedByTiles = 1;
                 back->airborne = front->airborne = 1;
                 back->blockedByOpenTop = front->blockedByOpenTop = 0;
@@ -8193,6 +8777,7 @@ void Room::bros_step_surf()
                 break;
 
             case BRO_SURF_LIE_DOWN:
+                /* when the lie down is over, they push off */
                 if (!front->sprite->animDone)
                     break;
 
@@ -8203,6 +8788,7 @@ void Room::bros_step_surf()
                 break;
 
             case BRO_SURF_PUSH_OFF:
+                /* the push off is over: Mario on his surfboard, Luigi on the board */
                 if (!front->sprite->animDone)
                     break;
 
@@ -8214,6 +8800,7 @@ void Room::bros_step_surf()
                 /* fall through */
 
             case BRO_SURF:
+                /* in play: the front button jumps, and the other buttons buzz */
                 if (phase == ROOM_PLAY)
                 {
                     /* the jump is lower while they brake */
@@ -8237,6 +8824,7 @@ void Room::bros_step_surf()
                         play_buzzer();
                 }
 
+                /* a jump: the bros rise */
                 if (front->jumpFrame != -1)
                     (back->action = front->action = BRO_SURF_RISE);
 
@@ -8245,6 +8833,7 @@ void Room::bros_step_surf()
             case BRO_SURF_RISE:
             case BRO_SURF_FALL:
             case BRO_SURF_SPLASH:
+                /* the splash slows the board */
                 if (back->action == BRO_SURF_SPLASH)
                 {
                     /* most if the board has turned in the air */
@@ -8261,14 +8850,17 @@ void Room::bros_step_surf()
                         front->moveSpeed = 0;
                 }
 
+                /* the timer counts down; the pad turns the board only when it is zero */
                 if (timer > 0)
                     timer--;
 
+                /* in play, the pad turns and brakes the board */
                 if (phase == ROOM_PLAY && !front->moveMode && !front->jumpRuns)
                 {
                     /* the pad turns the board, in the air to any direction */
                     if (timer == 0 && front->moveSpeed > SURF_MIN_TURN_SPEED)
                     {
+                        /* on the water the pad turns the board by the course's angles */
                         if (front->action == BRO_SURF)
                         {
                             u16 *row = &gSurfTurnKeys[front->dir * 4];
@@ -8292,12 +8884,14 @@ void Room::bros_step_surf()
                         }
                     }
 
+                    /* the board faces its direction, unless a turn in the course is on */
                     if (front->action == BRO_SURF && turnAngle == 0)
                         front->heading = front->dir << 5;
 
                     /* back on the pad brakes */
                     braking = 0;
 
+                    /* a pad direction set for braking slows the board */
                     if (front->moveSpeed >= ONE_PIXEL && turnAngle == 0)
                     {
                         u16 *row = &gSurfBrakeKeys[front->dir * 3];
@@ -8317,6 +8911,7 @@ void Room::bros_step_surf()
                         }
                     }
 
+                    /* not braking: the board speeds up, up to the maximum */
                     if (front->action == BRO_SURF && !braking)
                     {
                         front->moveSpeed += SURF_ACCEL;
@@ -8369,6 +8964,7 @@ void Room::bros_step_surf()
                     }
                 }
 
+                /* the speed is the board's speed in its heading */
                 front->speedX = front->moveSpeed * gSineTable[front->heading] / SINE_ONE;
                 front->speedY = -front->moveSpeed * gCosineTable[front->heading] / SINE_ONE;
                 front->step_motion(entries);
@@ -8376,12 +8972,14 @@ void Room::bros_step_surf()
                 switch (back->action)
                 {
                 case BRO_SURF_RISE:
+                    /* the jump goes down: the board falls */
                     if (front->speedZ < 0)
                         (back->action = front->action = BRO_SURF_FALL);
 
                     break;
 
                 case BRO_SURF_FALL:
+                    /* on the water: a splash, or a rise when the jump goes up */
                     if (front->jumpFrame == -1)
                     {
                         back->action = front->action = BRO_SURF_SPLASH;
@@ -8395,6 +8993,7 @@ void Room::bros_step_surf()
                     break;
 
                 case BRO_SURF_SPLASH:
+                    /* when the splash is done the board is surfing again */
                     if (front->sprite->animDone)
                         (back->action = front->action = BRO_SURF);
                     else if (front->speedZ > 0)
@@ -8403,6 +9002,7 @@ void Room::bros_step_surf()
                     break;
                 }
 
+                /* nothing changed: no new animation */
                 if (front->action == front->prev.action && front->dir == front->prev.dir)
                 {
                     break;
@@ -8418,6 +9018,7 @@ void Room::bros_step_surf()
                 break;
 
             case BRO_SURF_TO_WHIRLPOOL:
+                /* the bros are pulled to the whirlpool, then it turns them for 60 frames */
                 front->step_move(entries);
                 if (front->move_running())
                     break;
@@ -8427,6 +9028,7 @@ void Room::bros_step_surf()
                 break;
 
             case BRO_SURF_WHIRL:
+                /* the whirlpool turns the board every other frame */
                 if (timer % 2 == 0)
                     front->dir += 1;
                 if (timer > 0)
@@ -8434,6 +9036,7 @@ void Room::bros_step_surf()
                 if (timer != 0)
                     break;
 
+                /* the whirlpool takes them down: the sink sprites */
                 back->action = front->action = BRO_SURF_SINK;
                 back->set_sprite(BRO_SPRITE_MARIO_SINK);
                 front->set_sprite(BRO_SPRITE_LUIGI_BOARD_SINKS);
@@ -8445,6 +9048,7 @@ void Room::bros_step_surf()
                 break;
 
             case BRO_SURF_SINK:
+                /* the sinking is done: the sprites go away */
                 if (front->sprite->animDone)
                 {
                     front->set_visible(0);
@@ -8457,11 +9061,13 @@ void Room::bros_step_surf()
                     back->set_active(0);
                 }
 
+                /* both gone: the bros leave by the whirlpool, if it takes them out */
                 if (front->visible || back->visible || !leavesByWhirlpool)
                     break;
                 for (way = gWhirlpoolExits; way->room != room; way++)
                     ;
 
+                /* the exit that belongs to this whirlpool is set */
                 exit = &way->exit;
                 bros_end_surf();
                 start_fade(FADE_OUT, 16, RGB_BLACK, ALL_PALETTES, ALL_PALETTES);
@@ -8484,9 +9090,11 @@ void Room::bros_step_surf()
                     front->speedY = -front->moveSpeed * gCosineTable[front->heading] / SINE_ONE;
                 }
 
+                /* they move on; after 80 pixels they jump ashore */
                 timer += front->moveSpeed;
                 front->step_motion(entries);
 
+                /* after 80 pixels Mario jumps ashore */
                 if (timer >= 80 * ONE_PIXEL)
                 {
                     back->blockedByOpenTop = front->blockedByOpenTop = 1;
@@ -8506,6 +9114,7 @@ void Room::bros_step_surf()
                 break;
 
             case BRO_SURF_OFF_UP:
+                /* Mario comes down from the jump */
                 if (back->speedZ < 0)
                 {
                     back->action = front->action = BRO_SURF_OFF_DOWN;
@@ -8521,6 +9130,7 @@ void Room::bros_step_surf()
                 if (back->jumpFrame != -1)
                     break;
 
+                /* Mario has landed; Luigi lifts his head next */
                 back->end_move();
                 back->heading = back->dir << 5;
                 back->state = OBJ_STATE_TURN_WALK;
@@ -8535,6 +9145,7 @@ void Room::bros_step_surf()
                 if (!front->sprite->animDone)
                     break;
 
+                /* the head is lifted: Mario gets up on his board */
                 back->state = OBJ_STATE_PLAY;
                 front->state = OBJ_STATE_STILL;
 
@@ -8548,6 +9159,7 @@ void Room::bros_step_surf()
                 if (!back->sprite->animDone)
                     break;
 
+                /* Mario is pulled up; next the two shake the water off */
                 back->state = OBJ_STATE_PLAY;
                 front->state = OBJ_STATE_PLAY;
 
@@ -8562,6 +9174,7 @@ void Room::bros_step_surf()
                 if (!front->sprite->animDone)
                     break;
 
+                /* both walk again; Luigi turns round */
                 back->state = OBJ_STATE_TURN_WALK;
                 front->state = OBJ_STATE_TURN_WALK;
                 front->dir += 4;
@@ -8587,6 +9200,7 @@ void Room::bros_step_surf()
                 break;
 
             case BRO_SURF_BACK:
+                /* Mario walks to his place behind Luigi; then the surf ends */
                 back->step_move(entries);
                 back->check_move_end();
                 if (back->move_running())
@@ -8615,12 +9229,14 @@ void Room::bros_step_surf()
 
             if (back->action == BRO_SURF && stoppedSides != 0)
             {
+                /* only straight up, left or right can reach land */
                 if (!(front->dir & 1))
                 {
                     if (stoppedSides & (1 << (front->dir >> 1)))
                     {
                         s32 reachesLand;
 
+                        /* the tiles ahead must all be surf slopes that rise onto the land */
                         if (front->dir == DIR8_UP || front->dir == DIR8_LEFT || front->dir == DIR8_RIGHT)
                         {
                             s32 tileX =
@@ -8641,6 +9257,7 @@ void Room::bros_step_surf()
                                 break;
                             }
 
+                            /* the check goes over two tiles ahead */
                             reachesLand = true;
                             tileX = (tileX + ONE_PIXEL - 1) & ~0xFF;
                             tileY = (tileY + ONE_PIXEL - 1) & ~0xFF;
@@ -8669,6 +9286,7 @@ void Room::bros_step_surf()
                             reachesLand = false;
                         }
 
+                        /* reaches land: they slide ashore, at a set speed */
                         if (reachesLand)
                         {
                             timer = 0;
@@ -8698,12 +9316,14 @@ void Room::bros_step_surf()
                 }
             }
 
+            /* the board is never under the floor */
             if (front->zOffset < 0)
                 front->zOffset = 0;
             if (front->action == BRO_SURF)
                 bro_check_exit(front, true, true, true);
         }
 
+        /* Mario is put on Luigi's spot and heading */
         if (back->action <= BRO_SURF_ASHORE)
         {
             back->posX = front->posX;
@@ -8715,6 +9335,7 @@ void Room::bros_step_surf()
         }
     }
 
+    /* both end their moves */
     front->check_move_end();
     back->check_move_end();
 }

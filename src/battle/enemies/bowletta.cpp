@@ -240,6 +240,11 @@ static void bowletta_countdown_add_blocks(Actor *obj)
     }
 }
 
+/* ==========================================================================
+ * Bowletta's countdown
+ * ========================================================================== */
+
+/* Bowletta laughs and puts a number on the countdown: a clock that ticks. */
 static void bowletta_countdown_add_clock(Actor *obj)
 {
     if (obj->sprite->animDone)
@@ -251,6 +256,7 @@ static void bowletta_countdown_add_clock(Actor *obj)
         sprite_set_action(digit, obj->work[COUNTDOWN_SECONDS], SAME_SPRITE, 0);
         digit->child = obj->child;
 
+        /* the new clock joins Bowletta's children */
         obj->child = digit;
         digit->noShadow = 1;
         digit->hitOnce = 0;
@@ -259,10 +265,12 @@ static void bowletta_countdown_add_clock(Actor *obj)
         digit->attack = obj->attack;
         digit->target = obj->target;
 
+        /* the clock counts down from the seconds */
         digit->timer = obj->work[COUNTDOWN_SECONDS];
         digit->work[ARG_DELAY] = 60;
         digit->state = count_clock_tick;
 
+        /* the countdown is now running */
         obj->work[COUNTDOWN_RUNNING] = 1;
         obj->state = bowletta_countdown_wait;
         obj->work[COUNTDOWN_EFFECT_TIMER] = COUNTDOWN_EFFECT_INTERVAL;
@@ -334,6 +342,11 @@ static void bowletta_countdown_conjure(Actor *obj)
     obj->state = bowletta_countdown_add_blocks;
 }
 
+/* ==========================================================================
+ * Bowletta spits Flarets
+ * ========================================================================== */
+
+/* Bowletta spits a Flaret: a ball that flies to a hero or to a spot on the ground. */
 static void bowletta_spit_release(Actor *obj)
 {
     if (obj->sprite->animDone)
@@ -342,6 +355,7 @@ static void bowletta_spit_release(Actor *obj)
         effect_spawn_at(EFFECT_BOWLETTA_SPITS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
 
+        /* the Flaret is spawned in front of Bowletta */
         Actor *child = actor_spawn(obj->part, SPRITE_FLARET, obj->part->homeX / ONE_PIXEL - 16,
                                    obj->part->homeY / ONE_PIXEL + 8, obj->part->homeZ / ONE_PIXEL + 16,
                                    obj->sprite->flipX, 1);
@@ -359,6 +373,7 @@ static void bowletta_spit_release(Actor *obj)
         contact_list_add_enemy(child);
         child->state = spit_ball_fly;
 
+        /* a hero: the ball flies to him, else to a spot on the ground */
         if (obj->work[SPIT_BALL_SPOT] == SPIT_AT_MARIO || obj->work[SPIT_BALL_SPOT] == SPIT_AT_LUIGI)
         {
             child->targetX = obj->target->part->homeX;
@@ -370,6 +385,7 @@ static void bowletta_spit_release(Actor *obj)
             child->targetY = gSpitSpotY[obj->work[SPIT_BALL_SPOT]] * ONE_PIXEL;
         }
 
+        /* the ball is thrown with a fixed speed and height */
         child->targetZ = 8 * ONE_PIXEL;
         child->motionSpeed = 0x400;
         child->arrived = 1;
@@ -378,6 +394,7 @@ static void bowletta_spit_release(Actor *obj)
         child->work[SPIT_BALL_SPOT] = obj->work[SPIT_BALL_SPOT];
         child->work[SPIT_BALL_ROTATION] = 0;
 
+        /* the ball turns toward its spot */
         s32 aimDx = gSpitSpotX[obj->work[SPIT_BALL_SPOT]] + 16;
         aimDx -= obj->part->homeX / ONE_PIXEL;
         s32 aimDy = -8 - obj->part->homeZ / ONE_PIXEL;
@@ -387,14 +404,17 @@ static void bowletta_spit_release(Actor *obj)
     }
 }
 
+/* The Flaret flies until it lands: on a hero it bursts, on the ground it stays and glows. */
 static void spit_ball_fly(Actor *obj)
 {
     obj->sprite->rotation = obj->work[SPIT_BALL_ROTATION];
 
+    /* the flight is over */
     if (obj->motionLeft == 0)
     {
         obj->sprite->rotation = 0;
 
+        /* on a hero it bursts and is gone */
         if (obj->work[SPIT_BALL_SPOT] >= SPIT_AT_MARIO)
         {
             effect_spawn_at(EFFECT_FLARET_BURSTS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
@@ -415,6 +435,10 @@ static void spit_ball_fly(Actor *obj)
     }
 }
 
+/* ==========================================================================
+ * Meteors fall on the heroes
+ * ========================================================================== */
+
 /* 35 % for each hero, but not twice in a row for the same one, else one of six other spots. */
 static u32 bowletta_add_meteor(Actor *obj, s16 lastSpot)
 {
@@ -429,6 +453,7 @@ static u32 bowletta_add_meteor(Actor *obj, s16 lastSpot)
     else
         spot = mt19937_next() % 6 + METEOR_BESIDE;
 
+    /* the same hero twice in a row: a spot beside instead */
     if (spot == lastSpot && spot < METEOR_BESIDE)
         spot += METEOR_BESIDE;
 
@@ -453,9 +478,11 @@ static u32 bowletta_add_meteor(Actor *obj, s16 lastSpot)
         break;
     }
 
+    /* the meteor joins Bowletta's children */
     child->child = obj->child;
     obj->child = child;
 
+    /* the meteor falls to its spot */
     child->targetX = gMeteorSpotX[spot] * ONE_PIXEL;
     child->targetY = gMeteorSpotY[spot] * ONE_PIXEL;
     child->targetZ = 16 * ONE_PIXEL;
@@ -471,6 +498,7 @@ static u32 bowletta_add_meteor(Actor *obj, s16 lastSpot)
     child->target = obj->target;
     contact_list_add_enemy(child);
 
+    /* touching a meteor hurts; a hammer knocks it back */
     child->handlers[CONTACT_BODY] = meteor_touch;
     child->handlers[CONTACT_HAMMER] = meteor_hit_by_hammer;
     child->dx = obj->part->homeX / ONE_PIXEL;
@@ -479,6 +507,7 @@ static u32 bowletta_add_meteor(Actor *obj, s16 lastSpot)
     return spot;
 }
 
+/* A hammer that parries a meteor sends it flying back to Bowletta. */
 static s32 meteor_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {
     u32 result = hammer_contact_check(obj, partner, face);
@@ -486,6 +515,7 @@ static s32 meteor_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
     if (result != CONTACT_PARRIED)
         return result;
 
+    /* the knocked-back effect shows */
     effect_spawn_at(EFFECT_METEOR_KNOCKED_BACK, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                     obj->baseZ / ONE_PIXEL, obj);
 
@@ -496,6 +526,7 @@ static s32 meteor_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
     obj->dy = obj->pos.y / ONE_PIXEL;
     obj->dh = obj->pos.z / ONE_PIXEL;
 
+    /* the way back, with its arc, in frames */
     s32 distX = obj->targetX - obj->dx * ONE_PIXEL;
     s32 distY = obj->targetY - obj->dy * ONE_PIXEL;
     s32 frames = gSqrt(distX * distX + distY * distY) / 0x400;
@@ -536,6 +567,7 @@ static void meteor_fly_back(Actor *obj)
     }
 }
 
+/* Meteors rain down one after the other; a meteor a hero has knocked back hits Bowletta. */
 static void bowletta_meteors_rain(Actor *obj)
 {
     if (obj->work[METEORS_HIT] != 0)
@@ -551,6 +583,7 @@ static void bowletta_meteors_rain(Actor *obj)
     }
     else
     {
+        /* each interval a new meteor falls */
         if (--obj->work[METEORS_WAIT] <= 0)
         {
             obj->dh = bowletta_add_meteor(obj, obj->dh); /* the last spot */
@@ -561,6 +594,7 @@ static void bowletta_meteors_rain(Actor *obj)
             play_sound(SE_QUAKE, -1);
         }
 
+        /* the rain effect shows in its own interval */
         if (--obj->work[METEORS_EFFECT_TIMER] <= 0)
         {
             effect_spawn_at(EFFECT_METEORS_RAIN, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
@@ -610,6 +644,10 @@ s32 bowletta_meteors(Actor *obj)
     obj->state = bowletta_meteors_call;
     return 1;
 }
+
+/* ==========================================================================
+ * Flarets hop to the heroes
+ * ========================================================================== */
 
 /* One long hop to the hero, or two thirds of the way and then another one. */
 static void flaret_fireball_throw(Actor *obj)
@@ -684,6 +722,8 @@ static void flaret_fireball_throw(Actor *obj)
     }
 }
 
+/* The Flaret hops along an arc; on each landing it starts another hop from there, and leaves the screen on
+ * the left. */
 static void flaret_fireball_hop(Actor *obj)
 {
     if (obj->pos.x / ONE_PIXEL < -32)
@@ -692,6 +732,7 @@ static void flaret_fireball_hop(Actor *obj)
     }
     else
     {
+        /* the fireball turns as it flies */
         obj->sprite->rotation += 0x600;
         s32 fromMiddle;
         obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
@@ -702,6 +743,7 @@ static void flaret_fireball_hop(Actor *obj)
             fromMiddle * fromMiddle * obj->work[ARC_CURVE] + obj->targetZ * ONE_PIXEL + obj->dh * ONE_PIXEL;
         obj->timer++;
 
+        /* at a landing the next hop starts from here */
         if (obj->timer > obj->work[ARC_FRAMES] / 2 && obj->pos.z / ONE_PIXEL <= 7)
         {
             obj->pos.z = 8 * ONE_PIXEL;
@@ -717,6 +759,10 @@ s32 flaret_fireball(Actor *obj)
     obj->state = flaret_fireball_start;
     return 1;
 }
+
+/* ==========================================================================
+ * The countdown ends with the blocks
+ * ========================================================================== */
 
 static void bowletta_countdown_laugh(Actor *obj)
 {
@@ -860,6 +906,10 @@ static void bowletta_clear_children(Actor *obj)
 
     obj->state = NULL;
 }
+
+/* ==========================================================================
+ * The attacks start and end
+ * ========================================================================== */
 
 static void bowletta_spit_start(Actor *obj)
 {

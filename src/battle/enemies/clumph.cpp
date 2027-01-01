@@ -77,21 +77,25 @@ static void clumph_spikes_init(Actor *spikes, Actor *obj)
     spikes->targetY = spikes->pos.y;
 }
 
+/* Clumph strikes the ground: a quake starts, and its dust clouds spread out in a half ring. */
 static void clumph_quake_hit(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
+        /* the strike lands: a thud and a quake */
         play_sound(SE_THUD, -1);
         play_sound(SE_QUAKE, -1);
         sprite_set_action(obj, CLUMPH_STANDS_UP, SAME_SPRITE, 0);
         effect_spawn_at(EFFECT_CLUMPH_STRIKES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
 
+        /* the quake is a new actor made of yellow spikes */
         Actor *child = actor_spawn(obj->part, SPRITE_CLUMPH_YELLOW_SPIKES, obj->baseX / ONE_PIXEL - 21,
                                    obj->baseY / ONE_PIXEL + 1, obj->baseZ / ONE_PIXEL, 1, 1);
         clumph_spikes_init(child, obj);
         child->dx = 20;
 
+        /* five more clouds are added to the ring */
         for (s32 i = 0; i < 5; i++)
         {
             SpriteNode *node = sprite_node_alloc(child->baseX, child->baseY, child->baseZ);
@@ -101,6 +105,7 @@ static void clumph_quake_hit(Actor *obj)
             child->pos.next = node;
         }
 
+        /* from now on the quake spreads its clouds */
         child->state = quake_dust_spread;
         obj->state = clumph_quake_end;
     }
@@ -119,12 +124,14 @@ static void quake_dust_spread(Actor *obj)
     SpriteNode *prev = node;
     s32 visible = 0;
 
+    /* each cloud sits on the ring at its own angle */
     for (s32 i = 0; node != NULL; i++, prev = node, node = node->next)
     {
         s32 angle = DIV(i * 96, 6) + 80;
         s32 x = obj->targetX + gCosineTable[angle & 0xFF] / 64 * radius;
         s32 y = obj->targetY + (gSineTable[angle & 0xFF] / 64 * radius) / 2;
 
+        /* a cloud on the screen counts as visible */
         if (gWorld->battleMap->camera_x() * ONE_PIXEL - 16 * ONE_PIXEL < x &&
             gWorld->battleMap->camera_x() * ONE_PIXEL + 256 * ONE_PIXEL > x &&
             gWorld->battleMap->camera_y() * ONE_PIXEL < y &&
@@ -133,11 +140,13 @@ static void quake_dust_spread(Actor *obj)
             visible |= 1;
         }
 
+        /* the cloud moves to its new place */
         node->x = x;
         node->y = y;
         if (y > 150 * ONE_PIXEL)
             node->hidden = 1;
 
+        /* a cloud that has gone high enough ends the ring: the rest are freed */
         if (node->y <= 64 * ONE_PIXEL)
         {
             prev->next = NULL;
@@ -161,6 +170,7 @@ static void quake_dust_spread(Actor *obj)
         enemy_attack_hit(obj, hero, FACE_UNKNOWN);
     }
 
+    /* the other hero gets the same check */
     ActorPart *other = other_active_hero(hero->part);
     if (other != NULL)
     {
@@ -176,10 +186,12 @@ static void quake_dust_spread(Actor *obj)
         }
     }
 
+    /* no cloud is on the screen: the quake is gone */
     if (visible == 0)
         actor_release(obj);
 }
 
+/* Clumph's slow quake: as the quake, but slower, with pink spikes and fewer clouds. */
 static void clumph_slow_quake_hit(Actor *obj)
 {
     if (obj->sprite->animDone)
@@ -190,6 +202,7 @@ static void clumph_slow_quake_hit(Actor *obj)
         effect_spawn_at(EFFECT_CLUMPH_STRIKES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
 
+        /* the slow quake is a new actor made of pink spikes */
         Actor *child = actor_spawn(obj->part, SPRITE_PINK_SPIKES, obj->baseX / ONE_PIXEL - 21,
                                    obj->baseY / ONE_PIXEL + 1, obj->baseZ / ONE_PIXEL, 1, 1);
         clumph_spikes_init(child, obj);

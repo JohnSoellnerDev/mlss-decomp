@@ -159,6 +159,7 @@ static void mario_jump_fly(Actor *self)
 
     if (mario->timing >> 12 == TIMING_PENDING)
     {
+        /* a press of A in the window is a hit */
         if (mario->step_in_window(pressStart, pressEnd) && (gSys.keys[1].pressed & A_BUTTON))
         {
             mario->timing &= 0xFFF;
@@ -188,6 +189,8 @@ static void mario_jump_fly(Actor *self)
     }
 
     s32 timing = mario->timing >> 12;
+
+    /* a good press: the good hit starts */
     if (timing != TIMING_PENDING && mario->step_in_window(pathEnd, pressEnd) && timing > TIMING_MISSED)
 
     {
@@ -209,6 +212,8 @@ static void mario_jump_fly(Actor *self)
 
     s32 dy = mario->ground;
     x = DIV(dy << 14, dx);
+
+    /* at the top of the jump Mario starts to fall */
     if (mario->step_reached_at(x) && IN_PLAY(mario))
     {
         if (mario->part->id == PART_ID_MARIO)
@@ -221,6 +226,7 @@ static void mario_jump_fly(Actor *self)
 
     if (mario->step_reached(PATH_END))
     {
+        /* the stomp picture plays when the path ends */
         HERO_PLAY(mario, HERO_STOMP, SPRITE_MARIO, ANIM_HOLD_LAST);
 
         if (target->baseZ > 8 * ONE_PIXEL)
@@ -234,6 +240,7 @@ static void mario_jump_fly(Actor *self)
     if (!mario->arrived)
         return;
 
+    /* the stomp lands: the sound, and the hit on the target */
     play_sound(SE_STOMP, -1);
     mario->statusArg = 0;
     mario->statusExtra = 0x100;
@@ -243,6 +250,7 @@ static void mario_jump_fly(Actor *self)
                                     HIT_LANDS_ON | HIT_POPUP_ON_BODY);
     mario->pos.count++;
 
+    /* Mario lands on spikes: he goes back home */
     if (result == ATTACK_ON_SPIKES)
         hero_start_return(mario);
     else

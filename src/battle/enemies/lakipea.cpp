@@ -87,6 +87,12 @@ static void egg_throw(Actor *egg, Actor *obj)
     egg->ground = obj->target->part->homeZ;
 }
 
+/* ==========================================================================
+ * Lakipea throws the eggs
+ * ========================================================================== */
+
+/* Lakipea throws an egg at the hero once its throwing animation is over; a Sharpea may hatch where it
+ * lands. */
 static void lakipea_throw_hatching_release(Actor *obj)
 {
     if (obj->sprite->animDone)
@@ -95,18 +101,21 @@ static void lakipea_throw_hatching_release(Actor *obj)
             actor_spawn(obj->part, SPRITE_SHARPEA_EGG, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL + 12, obj->sprite->flipX, 1);
 
+        /* the egg is the child of Lakipea */
         obj->child = child;
         child->shadow = 1;
         child->hitOnce = obj->hitOnce;
         child->skipHurt = obj->skipHurt;
         child->state = hatching_egg_first_hop;
 
+        /* the egg is thrown in a high arc toward the hero */
         egg_throw(child, obj);
         child->dhStep =
             jump_velocity(&child->dx, &child->dy, &child->dh, (obj->target->part->homeX - child->baseX) / 3,
                           (obj->target->part->homeY - child->baseY) / 3, child->ground - child->baseZ,
                           60 * ONE_PIXEL, 0x4CC, 0xFD, NULL);
 
+        /* Lakipea no longer hurts while it throws */
         obj->attack = NULL;
         sprite_set_action(
             obj, (obj->target->part->id == PART_ID_MARIO) ? LAKIPEA_THROWS_AT_MARIO : LAKIPEA_THROWS_AT_LUIGI,
@@ -215,6 +224,7 @@ static void hatched_sharpea_back_off(Actor *obj)
     }
 }
 
+/* Lakipea throws an egg that does not hatch, once its throwing animation is over. */
 static void lakipea_throw_plain_release(Actor *obj)
 {
     if (obj->sprite->animDone)
@@ -229,6 +239,7 @@ static void lakipea_throw_plain_release(Actor *obj)
         child->skipHurt = obj->skipHurt;
         child->state = plain_egg_first_hop;
 
+        /* the egg is thrown toward the hero */
         egg_throw(child, obj);
         child->dhStep =
             jump_velocity(&child->dx, &child->dy, &child->dh, (obj->target->part->homeX - child->baseX) / 3,
@@ -305,6 +316,10 @@ static void plain_egg_third_hop(Actor *obj)
         actor_release(obj);
     }
 }
+
+/* ==========================================================================
+ * Where the egg lands
+ * ========================================================================== */
 
 /* If there is room for another enemy, a Sharpea hatches where the egg lands; else the egg flies on at the
  * hero. */

@@ -50,6 +50,7 @@ static void jojora_breath_walk(Actor *obj)
     obj->state = jojora_breath_inhale;
 }
 
+/* Jojora blows its ice breath: when the timer has run out, an ice block grows over each hero. */
 static void jojora_breath_blow(Actor *obj)
 {
     if (obj->sprite->animDone && obj->sprite->anim == JOJORA_WHIRLS_WAND)
@@ -58,8 +59,10 @@ static void jojora_breath_blow(Actor *obj)
         obj->sprite->endMode = ANIM_LOOP;
     }
 
+    /* the breath comes once the timer has run out */
     if (--obj->timer <= 0)
     {
+        /* every hero who is still in the fight gets an ice block */
         for (s32 slot = SLOT_MARIO; slot <= SLOT_LUIGI; slot++)
         {
             Actor *hero = &gWorld->slots[slot]->body;
@@ -75,6 +78,7 @@ static void jojora_breath_blow(Actor *obj)
             }
         }
 
+        /* the rest before the next breath */
         obj->timer = 130;
         obj->state = jojora_breath_end;
     }

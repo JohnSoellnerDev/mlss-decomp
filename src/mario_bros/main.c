@@ -26,16 +26,20 @@ void mb_main_step(void)
 {
     u16 keys = gMb.pressedKeys;
 
+    /* the sprite list is built again from the start */
     mb_fill_oam_shadow();
     gMb.oamCount = 0;
     gMb.oamTail = 111;
 
+    /* the pause menu runs alone while the game is paused */
     if (gMb.pause)
     {
         mb_pause_menu(keys);
 
+        /* A or Start chooses the entry that is marked */
         if (keys == A_BUTTON || keys == START_BUTTON)
         {
+            /* quit leaves the classic game */
             if (gMb.pause == PAUSE_QUIT)
             {
                 mb_classic_leave();
@@ -43,6 +47,7 @@ void mb_main_step(void)
                     gMb.game->playersOver = 0;
             }
 
+            /* back to the game: the panel and the music come back */
             gMb.pause = PAUSE_OFF;
             gMb.game->frozen = false;
             gMb.game->redrawPanel = true;
@@ -54,6 +59,7 @@ void mb_main_step(void)
         return;
     }
 
+    /* Start pauses the classic game: the music gets quiet */
     if (gMb.stage == STAGE_GAME && gMb.phase == CLASSIC_PLAY && (keys & START_BUTTON))
     {
         gMb.pause = PAUSE_CONTINUE;
@@ -64,8 +70,10 @@ void mb_main_step(void)
         m4a_mplay_volume_control(&gMPlayMusic, MUSIC_TRACKS, MUSIC_VOLUME_LOW);
     }
 
+    /* the current stage runs its frame */
     gStageHandlerTable[gMb.stage]();
 
+    /* while the game runs, the coins, the field and the water move on */
     if (gMb.stage == STAGE_GAME && gMb.mainPhase == MAIN_PHASE_RUN)
     {
         mb_anim_coins();
@@ -78,18 +86,21 @@ void mb_main_step(void)
  * have to be switched on in the options of the game. */
 void mb_sleep_control(void)
 {
+    /* locked: no sleep, and the sleep state is cleared */
     if (gMb.sleepLocked)
     {
         gMb.sleepState = SLEEP_NONE;
         return;
     }
 
+    /* while the state is negative, it counts up and nothing else happens */
     if (gMb.sleepState < 0)
     {
         gMb.sleepState++;
         return;
     }
 
+    /* after waking up: Select and Start are forgotten once all keys are let go */
     if (gMb.sleepState == SLEEP_WOKEN)
     {
         if (gMb.heldKeys & KEYS_ALL)
@@ -100,6 +111,7 @@ void mb_sleep_control(void)
         gMb.sleepState = SLEEP_NONE;
     }
 
+    /* sleep: the screen goes dark until the keys wake the console */
     if (gMb.sleepState == SLEEP_NOW)
     {
         vu16 ie = REG_IE;
@@ -121,6 +133,7 @@ void mb_sleep_control(void)
         gMb.idleFrames = 0;
     }
 
+    /* the sleep starts once the keys are let go */
     if (gMb.sleepState == SLEEP_KEYS_DOWN)
     {
         if (gMb.heldKeys & KEYS_ALL)
@@ -129,6 +142,7 @@ void mb_sleep_control(void)
         gMb.sleepState = SLEEP_NOW;
     }
 
+    /* L, R and Select held together: the sleep starts when they are let go */
     if ((RESET_SLEEP_OPTIONS & SLEEP_OPTION_KEYS) && gMb.sleepState == SLEEP_NONE)
     {
         if ((gMb.heldKeys & KEYS_ALL) == (L_BUTTON | R_BUTTON | SELECT_BUTTON))
@@ -140,6 +154,7 @@ void mb_sleep_control(void)
         gMb.sleepState = SLEEP_NONE;
     }
 
+    /* no key for 60 seconds: the console goes to sleep */
     if (RESET_SLEEP_OPTIONS & SLEEP_OPTION_IDLE)
     {
         if (gMb.heldKeys & KEYS_ALL)
@@ -155,27 +170,33 @@ void mb_sleep_control(void)
     }
 }
 
+/* The start of the program: the hardware is set up, then one frame runs per loop until a soft reset. */
 void mb_agb_main(void)
 {
+    /* the work RAM is cleared, then the heap is set up */
     DmaFill32(3, 0, IWRAM_START, 0x7C00);
     mb_heap_init(&gMb.heap, 0x3800);
 
+    /* the interrupt code and its handler table are copied into RAM */
     CpuCopy16(mb_irq_handler, gMb.irqHandlerCode, sizeof(gMb.irqHandlerCode));
     CpuCopy16(gIrqHandlers, gIrqHandlerTable, sizeof(gIrqHandlerTable));
     INTR_VECTOR = gMb.irqHandlerCode;
     REG_WAITCNT = WAITCNT_PREFETCH | WAITCNT_ROM_3_1;
     m4a_sound_init();
 
+    /* interrupts on: vertical blank, the link cable and the cartridge */
     gMb.ie = IRQ_VBLANK | IRQ_SERIAL | IRQ_GAMEPAK;
     gMb.dispstat = DISPSTAT_VBLANK_IRQ;
     REG_DISPSTAT = DISPSTAT_VBLANK_IRQ;
     REG_IE = gMb.ie;
     REG_BLDCNT = gMb.bldcnt;
 
+    /* the first phase is the setup; reset and sleep stay locked */
     gMb.mainPhase = MAIN_PHASE_SETUP;
     gMb.resetLocked = true;
     gMb.sleepLocked = true;
 
+    /* the link cable runs in multi-player mode at 115200 bits per second */
     REG_RCNT = 0;
     REG_SIOCNT = SIO_MULTI_MODE;
     REG_SIOCNT |= SIO_IRQ_ENABLE | SIO_115200_BPS;
@@ -184,11 +205,13 @@ void mb_agb_main(void)
     gMb.language = RESET_LANGUAGE;
     REG_IME = 1;
 
+    /* one loop per frame: the keys, the phase, then the wait for the vertical blank */
     while (1)
     {
         mb_update_keys();
         mb_shift_bit_row();
 
+        /* A + B + Select + Start together: soft reset */
         if (!gMb.resetLocked &&
             (gMb.heldKeys & KEYS_ALL) == (A_BUTTON | B_BUTTON | SELECT_BUTTON | START_BUTTON))
         {
@@ -196,11 +219,13 @@ void mb_agb_main(void)
             return;
         }
 
+        /* the sleep check runs before the phase of this frame */
         mb_sleep_control();
         gMainPhaseTable[gMb.mainPhase]();
         gMb.vblankMissed = 0;
         gMb.vblankFlag &= ~1;
 
+        /* the loop waits until the vertical blank interrupt has set the flag */
         while (1)
         {
             if (gMb.vblankFlag & 1)
@@ -219,12 +244,14 @@ void mb_agb_main(void)
 /* VBlank: the sprites, the palettes and the registers of the screen. BG0 follows BG1. */
 void mb_io_flush_main(void)
 {
+    /* the vertical blank was missed: the screen is not written */
     if (gMb.vblankMissed)
         return;
 
     gMb.frameCounter++;
     CpuFastCopy(gMb.oam, (void *)OAM, sizeof(gMb.oam));
 
+    /* new colors are copied only when they were asked for */
     if (gMb.palRequest)
     {
         if (gMb.palRequest & PAL_REQUEST_BG)
@@ -235,6 +262,7 @@ void mb_io_flush_main(void)
         gMb.palRequest = 0;
     }
 
+    /* the screen registers are written from the copies in RAM */
     REG_IE = gMb.ie;
     REG_DISPSTAT = gMb.dispstat;
     REG_DISPCNT = gMb.dispcnt;
@@ -285,6 +313,7 @@ void mb_io_flush_alt(void)
         gMb.palRequest = 0;
     }
 
+    /* every background has its own scroll position */
     REG_BG0HOFS = gMb.scroll[0].x;
     REG_BG0VOFS = gMb.scroll[0].y;
     REG_BG1HOFS = gMb.scroll[1].x;
@@ -306,6 +335,7 @@ void mb_io_flush_alt(void)
     REG_BLDALPHA = gMb.bldalpha;
     REG_BLDY = gMb.bldy;
 
+    /* the windows: their edges and which layers they show */
     REG_WIN0H = gMb.win0h;
     REG_WIN0V = gMb.win0v;
     REG_WIN1H = gMb.win1h;

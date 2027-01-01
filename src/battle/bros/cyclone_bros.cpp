@@ -67,6 +67,10 @@ static void cyclone_adv_good_swing(Actor *self);
 static void cyclone_adv_good_hit(Actor *self);
 static void cyclone_adv_good_return(Actor *self);
 
+/* ==========================================================================
+ * Starting the attack: the bros line up
+ * ========================================================================== */
+
 /* The first state of Cyclone Bros. */
 u32 cyclone_bros_start(Actor *self)
 {
@@ -173,6 +177,11 @@ static void cyclone_bros_raise_hammer(Actor *self)
     }
 }
 
+/* ==========================================================================
+ * Luigi's blow on Mario, and the miss
+ * ========================================================================== */
+
+/* Luigi swings his hammer at Mario. B in time hammers Mario flat; a miss knocks Mario over instead. */
 static void cyclone_bros_hammer_mario(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -187,16 +196,19 @@ static void cyclone_bros_hammer_mario(Actor *self)
 
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
+        /* the picture slows down and the background dims */
         if (luigi->step_reached(pressStart))
         {
             body_speed_slow(mario, luigi, target, 40);
             bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
         }
 
+        /* the B button shows for Luigi in the window */
         if (luigi->step_in_window(pressStart, pressEnd))
         {
             hero_show_button(luigi, B_BUTTON, 0, 20, BUTTON_TAP);
 
+            /* B in time: the word OK shows over Luigi */
             if (gSys.keys[1].pressed & B_BUTTON)
             {
                 battle_word_show(WORD_OK, luigi, 0, -40);
@@ -217,6 +229,7 @@ static void cyclone_bros_hammer_mario(Actor *self)
 
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
+        /* the window is over: no B in time is a miss */
         if (luigi->step_reached(pressEnd))
         {
             gWorld->pressDone |= B_BUTTON;
@@ -247,6 +260,8 @@ static void cyclone_bros_hammer_mario(Actor *self)
     }
 
     s32 result = luigi->timing >> 12;
+
+    /* a hit in the window: Luigi goes on to strike */
     if (result != TIMING_PENDING && luigi->step_in_window(pressStart, pressEnd) && result > TIMING_MISSED)
     {
         luigi->timing &= 0xFFF;
@@ -258,6 +273,7 @@ static void cyclone_bros_hammer_mario(Actor *self)
     if (!luigi->arrived)
         return;
 
+    /* no hit: Luigi's hammer head comes off, and Mario is knocked over */
     HERO_PLAY(luigi, LUIGI_KNOCKBACK_BREAK, SPRITE_LUIGI_KNOCKBACK, ANIM_HOLD_LAST);
     luigi->path_start(7);
     self->state = cyclone_bros_missed_start;
@@ -469,6 +485,10 @@ static void cyclone_bros_flatten(Actor *self)
     }
 }
 
+/* ==========================================================================
+ * The jump onto Mario, and the spin
+ * ========================================================================== */
+
 /* Luigi's jump onto the flat Mario. Each press of A counts, but the turns it winds up get ever more expensive
  * and end at 3, 6 or 9 by the level of the attack. */
 static void cyclone_bros_wind_up(Actor *self)
@@ -480,6 +500,7 @@ static void cyclone_bros_wind_up(Actor *self)
     s32 pressEnd = PATH_END;
     path_step(luigi);
 
+    /* as Luigi comes down, Mario is squashed flat */
     if (luigi->pos.z < luigi->baseZ && luigi->pos.z / ONE_PIXEL < 16)
         mario->sprite->scaleY = DIV(luigi->pos.z, 16);
     if (luigi->progress < pressEnd)
@@ -487,6 +508,7 @@ static void cyclone_bros_wind_up(Actor *self)
 
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
+        /* the picture slows down and the background dims */
         if (luigi->step_reached(0))
         {
             body_speed_slow(mario, luigi, target, 40);
@@ -508,6 +530,7 @@ static void cyclone_bros_wind_up(Actor *self)
 
         if (luigi->timing >> 12 == TIMING_PENDING)
         {
+            /* the window is over: a miss, and the picture is back to normal */
             if (luigi->step_reached(pressEnd))
             {
                 gWorld->pressDone |= A_BUTTON;
@@ -537,15 +560,19 @@ static void cyclone_bros_wind_up(Actor *self)
     }
 
     s32 result = luigi->timing >> 12;
+
+    /* a hit: Mario gets one more turn of the winding */
     if (result != TIMING_PENDING && luigi->step_in_window(pressStart, pressEnd) && result == TIMING_HIT)
     {
         s32 secondMark;
         s32 firstMark;
         s32 limit;
 
+        /* this press counts; the turns get more expensive */
         mario->work[PRESS_HITS]++;
         luigi->timing &= 0xFFF;
 
+        /* the limit of turns and the marks depend on the level of the attack */
         if (gWorld->brosLevel == 0)
         {
             limit = 3 - DIV(60, mario->work[PRESS_HITS] + 20);
@@ -574,11 +601,13 @@ static void cyclone_bros_wind_up(Actor *self)
             secondMark = DIV(9 * 2 + 2, 3);
         }
 
+        /* a turn is added while the limit is not reached */
         if (mario->work[PRESS_STAGE] < limit + 1)
         {
             mario->work[PRESS_STAGE]++;
             battle_word_show(WORD_GOOD, mario, 22, -24);
 
+            /* at the first mark Mario starts to spin fast */
             if (mario->work[PRESS_STAGE] == firstMark + 1)
             {
                 effect_spawn_at(EFFECT_BOUNCE, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
@@ -586,6 +615,7 @@ static void cyclone_bros_wind_up(Actor *self)
                 HERO_PLAY(mario, CYCLONE_SPIN_FAST, SPRITE_MARIO_CYCLONE, ANIM_LOOP);
             }
 
+            /* at the second mark he spins fastest */
             if (mario->work[PRESS_STAGE] == secondMark + 1)
             {
                 effect_spawn_at(EFFECT_BOUNCE, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
@@ -595,6 +625,7 @@ static void cyclone_bros_wind_up(Actor *self)
         }
     }
 
+    /* Luigi is on Mario: the two turn into the cyclone */
     if (luigi->arrived)
     {
         body_speed_slow(mario, luigi, target, 100);
@@ -608,12 +639,14 @@ static void cyclone_bros_wind_up(Actor *self)
     }
 }
 
+/* Mario gets up again with Luigi on top, then the spin sets off to the target. */
 static void cyclone_bros_unroll(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     Actor *target = self->target;
 
+    /* Mario rises a step at a time, and Luigi rises with him */
     if (mario->sprite->scaleY < 0x100)
     {
         mario->sprite->scaleY += 0x10;
@@ -627,12 +660,14 @@ static void cyclone_bros_unroll(Actor *self)
     }
     else
     {
+        /* the flight path to the target is set */
         if (IN_PLAY(mario))
         {
             path_set_end(mario, target->aim_x(), target->aim_y(), 0, -1);
             path_set_accel(mario, 0, 0x33);
         }
 
+        /* the quake sound as the spin begins */
         play_sound(SE_QUAKE, -1);
         self->state = cyclone_bros_spin;
     }
@@ -648,6 +683,7 @@ static void cyclone_bros_spin(Actor *self)
     s32 first;
     s32 last;
 
+    /* Luigi is carried along by Mario */
     path_accel_step(mario);
     luigi->pos.x = mario->pos.x;
     luigi->pos.y = mario->pos.y;
@@ -662,6 +698,7 @@ static void cyclone_bros_spin(Actor *self)
     if (!mario->arrived)
         return;
 
+    /* the hit at the target: a bounce effect, and one turn less in the winding */
     effect_spawn_at(EFFECT_BOUNCE, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
                     mario->pos.z / ONE_PIXEL, mario);
     mario->work[PRESS_STAGE]--;
@@ -682,6 +719,7 @@ static void cyclone_bros_spin(Actor *self)
         last = DIV(13 * 2 + 2, 3);
     }
 
+    /* the spin is faster at the last mark, and normal at the first */
     if (mario->work[PRESS_STAGE] == last)
     {
         HERO_PLAY(mario, CYCLONE_SPIN_FAST, SPRITE_MARIO_CYCLONE, ANIM_LOOP);
@@ -697,6 +735,7 @@ static void cyclone_bros_spin(Actor *self)
     play_sound(SE_BUMP, -1);
     s32 i = 0;
 
+    /* when no other enemy can be attacked, the target stays up */
     while (1)
     {
         Actor *other = &gWorld->slots[i]->body;
@@ -711,9 +750,11 @@ static void cyclone_bros_spin(Actor *self)
         }
     }
 
+    /* no turns left: the target stays up */
     if (mario->work[PRESS_STAGE] <= 0)
         target->part->staysUp = 1;
 
+    /* GREAT shows over Luigi for the hit */
     battle_word_show(WORD_GREAT, luigi, 0, -48);
     mario->statusArg = 0;
     mario->statusExtra = 0x100;
@@ -724,6 +765,7 @@ static void cyclone_bros_spin(Actor *self)
 
     if (target->part->hp > 0 || target->part->staysUp)
     {
+        /* the hit effect depends on the spin's animation */
         switch (self->sprite->anim)
         {
         case 0:
@@ -740,12 +782,14 @@ static void cyclone_bros_spin(Actor *self)
             break;
         }
 
+        /* a defeated target that stays up ends the winding */
         if (target->part->staysUp && target->part->hp <= 0)
             mario->work[PRESS_STAGE] = 0;
     }
 
     if (mario->work[PRESS_STAGE] <= 0)
     {
+        /* no turns left: Mario slows down, and both spin slowly */
         mario->work[PRESS_STAGE] = 0;
         mario->dx = -gSqrt((mario->dx / 64) * mario->dx + mario->dy * (mario->dy / 64)) * 8;
         mario->dy = 0;
@@ -758,6 +802,8 @@ static void cyclone_bros_spin(Actor *self)
     else
     {
         mario->work[PRESS_HITS] = 40;
+
+        /* the D-pad directions that lead to another enemy are kept */
         mario->work[1] = cyclone_bros_target_keys(luigi);
         if (mario->work[1] != 0)
             bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
@@ -836,6 +882,10 @@ static void cyclone_bros_slow_down(Actor *self)
     }
 }
 
+/* ==========================================================================
+ * Both dizzy: the advanced form's last blow
+ * ========================================================================== */
+
 /* Both are dizzy; in the advanced form B starts the last blow. */
 static void cyclone_bros_dizzy(Actor *self)
 {
@@ -846,6 +896,7 @@ static void cyclone_bros_dizzy(Actor *self)
     s32 pressEnd = PATH_END;
     path_advance_flagged(luigi);
 
+    /* the last blow exists only in the advanced form */
     if (gWorld->advance != ADVANCE_NONE)
     {
         if (luigi->progress < pressEnd)
@@ -853,16 +904,19 @@ static void cyclone_bros_dizzy(Actor *self)
 
         if (luigi->timing >> 12 == TIMING_PENDING)
         {
+            /* the picture slows down before the window */
             if (luigi->step_reached(pressStart))
             {
                 body_speed_slow(mario, luigi, target, 20);
                 bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
             }
 
+            /* the button for B, or for A and B together, shows */
             if (luigi->step_in_window(pressStart, pressEnd))
             {
                 hero_show_button(luigi, PRESS_KEY_B_OR_BOTH, -24, -48, BUTTON_TAP);
 
+                /* B in time: ADVANCE shows over Luigi */
                 if (gSys.keys[1].pressed & B_BUTTON)
                 {
                     battle_word_show(WORD_ADVANCE, luigi, -43, -40);
@@ -882,6 +936,7 @@ static void cyclone_bros_dizzy(Actor *self)
 
             if (luigi->timing >> 12 == TIMING_PENDING)
             {
+                /* the window is over without B: a miss */
                 if (luigi->step_reached(pressEnd))
                 {
                     gWorld->pressDone |= PRESS_KEY_B_OR_BOTH;
@@ -914,6 +969,8 @@ static void cyclone_bros_dizzy(Actor *self)
         }
 
         s32 result = luigi->timing >> 12;
+
+        /* B in time: the last blow starts */
         if (result != TIMING_PENDING && luigi->step_in_window(pressStart, pressEnd) && result > TIMING_MISSED)
         {
             luigi->timing &= 0xFFF;
@@ -923,6 +980,7 @@ static void cyclone_bros_dizzy(Actor *self)
         }
     }
 
+    /* no last blow: the target comes down; Luigi jumps aside and falls */
     if (luigi->arrived)
     {
         target->part->staysUp = 0;
@@ -1021,12 +1079,17 @@ static void cyclone_bros_mario_return(Actor *self)
     }
 }
 
+/* ==========================================================================
+ * The D-pad picks the next enemy
+ * ========================================================================== */
+
 /* Moves self's target to the nearest enemy in the direction held on the D-pad; without a target, any
  * enemy. */
 static void cyclone_bros_pick_target(Actor *self)
 {
     Actor *target = self->target;
 
+    /* no target yet, or its defeat: a random enemy is picked */
     if (target == NULL || target->side != SIDE_ENEMY)
     {
         u32 seen = 0;
@@ -1045,6 +1108,7 @@ static void cyclone_bros_pick_target(Actor *self)
     }
     else
     {
+        /* without a D-pad direction the target stays */
         if ((gSys.keys[1].held & (DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN)) == 0)
             return;
 
@@ -1052,6 +1116,7 @@ static void cyclone_bros_pick_target(Actor *self)
         s32 fromY = target->baseY / ONE_PIXEL + target->part->setup->ofsY;
         s32 bestScore = S32_MAX;
 
+        /* each enemy: how far it lies in the held direction, and how far off to the side */
         for (s32 slot = 0; slot <= 5; slot++)
         {
             s32 across;
@@ -1082,10 +1147,12 @@ static void cyclone_bros_pick_target(Actor *self)
                 break;
             }
 
+            /* only enemies that can be attacked count */
             if (!obj->untargetable && obj->body.side == SIDE_ENEMY)
             {
                 s32 score = along * along + across * across;
 
+                /* only enemies ahead in the held direction are candidates */
                 if (along > 0)
                 {
                     score = DIV(score, along);
@@ -1229,6 +1296,10 @@ static u32 cyclone_bros_target_keys(Actor *self)
     return keys;
 }
 
+/* ==========================================================================
+ * Advanced form: the swing and the hits
+ * ========================================================================== */
+
 static void cyclone_adv_start(Actor *self)
 {
     gWorld->advance = ADVANCE_RUNNING;
@@ -1256,6 +1327,8 @@ static void cyclone_adv_get_ready(Actor *self)
     }
 }
 
+/* Luigi swings at the target in the advanced form. A in time gives a good swing; otherwise the swing is
+ * weak. */
 static void cyclone_adv_swing(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -1270,18 +1343,21 @@ static void cyclone_adv_swing(Actor *self)
 
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
+        /* the picture slows down and the background dims */
         if (luigi->step_reached(pressStart))
         {
             body_speed_slow(mario, luigi, target, 20);
             bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
         }
 
+        /* Mario's A button shows in the window */
         if (luigi->step_in_window(pressStart, pressEnd))
         {
             hero_show_button(mario, A_BUTTON, -28, -12, BUTTON_TAP);
 
             if (gSys.keys[1].pressed & A_BUTTON)
             {
+                /* A in time: GREAT shows over Mario */
                 battle_word_show(WORD_GREAT, mario, -40, -24);
                 hero_hide_button(mario);
                 gWorld->pressDone |= A_BUTTON;
@@ -1300,6 +1376,7 @@ static void cyclone_adv_swing(Actor *self)
 
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
+        /* the window is over without A: a miss */
         if (luigi->step_reached(pressEnd))
         {
             gWorld->pressDone |= A_BUTTON;
@@ -1330,6 +1407,8 @@ static void cyclone_adv_swing(Actor *self)
     }
 
     s32 result = luigi->timing >> 12;
+
+    /* a hit in the window: the good swing follows */
     if (result != TIMING_PENDING && luigi->step_in_window(pressStart, pressEnd) && result > TIMING_MISSED)
     {
         luigi->timing &= 0xFFF;
@@ -1340,6 +1419,7 @@ static void cyclone_adv_swing(Actor *self)
 
     if (luigi->arrived)
     {
+        /* no good swing: the hammer head comes off, and a weak hit follows */
         play_sound(SE_MISS, -1);
         HERO_PLAY(mario, CYCLONE_POUND_BREAK, SPRITE_MARIO_CYCLONE, ANIM_HOLD_LAST);
         HERO_PLAY(luigi, CYCLONE_POUND_BREAK, SPRITE_LUIGI_CYCLONE, ANIM_HOLD_LAST);
@@ -1348,6 +1428,7 @@ static void cyclone_adv_swing(Actor *self)
     }
 }
 
+/* Luigi's weak hit on the target, after a swing that was not in time. */
 static void cyclone_adv_weak_hit(Actor *self)
 {
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -1360,6 +1441,7 @@ static void cyclone_adv_weak_hit(Actor *self)
         play_sound(SE_HIT, -1);
         target->part->staysUp = 0;
 
+        /* the hit counts as a weak hammer blow */
         luigi->statusArg = 0;
         luigi->statusExtra = 0x100;
         bro_attack_hit(luigi, target, 0, 0,
@@ -1367,6 +1449,7 @@ static void cyclone_adv_weak_hit(Actor *self)
                            HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
         luigi->pos.count++;
 
+        /* the puff shows if the target is still there */
         if (target->part->hp > 0 || target->part->staysUp)
         {
             effect_spawn_at(EFFECT_PUFF_RING_HIT, target->aim_x(), target->aim_y(), 16, target);
@@ -1408,6 +1491,7 @@ static void cyclone_adv_good_swing(Actor *self)
     self->state = cyclone_adv_good_hit;
 }
 
+/* Luigi's strong hit after a good swing: the blow knocks the target down. */
 static void cyclone_adv_good_hit(Actor *self)
 {
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -1427,6 +1511,7 @@ static void cyclone_adv_good_hit(Actor *self)
                            HIT_PIERCES | HIT_REACHES | HIT_DOWNS | HIT_POPUP_ON_BODY);
         luigi->pos.count++;
 
+        /* the great-hit effect shows if the target is still there; its kind depends on the enemy */
         if (target->part->hp > 0 || target->part->staysUp)
         {
             s32 x = target->aim_x();

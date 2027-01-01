@@ -61,6 +61,7 @@ u32 flee_carrying_start(Actor *self)
     return 1;
 }
 
+/* Starts the flight with coins: both bros take the enemies' average numbers, and the other bro waits. */
 static void flee_carrying_init(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -90,10 +91,13 @@ static void flee_carrying_init(Actor *self)
     mario->pos.vz = luigi->pos.vz = DIV(speeds, count);
 
     *(gWorkBuf->scratch + 0) = 0;
+
+    /* fixed run numbers; the last one is the bro's level minus the enemies' average level */
     gWorkBuf->scratch[1] = -20;
     gWorkBuf->scratch[2] = 179;
     gWorkBuf->scratch[3] = self->part->level - self->pos.vx;
 
+    /* while Mario flees, Luigi waits for his turn */
     if (self == mario && luigi->side == SIDE_HERO)
         luigi->state = flee_carrying_other_wait_start;
 
@@ -105,11 +109,13 @@ static void flee_carrying_init(Actor *self)
     self->state = flee_carrying_hop_back;
 }
 
+/* The bro hops back from the enemies, as the first step of a flight with coins. */
 static void flee_carrying_hop_back(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
+    /* each bro shows its own fleeing picture */
     if (self == mario)
         sprite_set_action(self, FLEE_RUN, SPRITE_MARIO_FLEE, 0);
 
@@ -175,11 +181,13 @@ static void flee_carrying_first_run(Actor *self)
     }
 }
 
+/* The bro runs off the screen with its coins; its button makes it sprint. */
 static void flee_carrying_run(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
+    /* the button shows: mash it to sprint */
     gWorld->showButtons = 1;
 
     if (self == mario)
@@ -196,6 +204,7 @@ static void flee_carrying_run(Actor *self)
 
     self->work[FLEE_FRAMES]++;
 
+    /* a press of the button: a bigger step to the left, and the sprint picture */
     if ((self == mario && (gSys.keys[1].pressed & A_BUTTON) != 0) ||
         (self == luigi && (gSys.keys[1].pressed & B_BUTTON) != 0))
     {
@@ -215,12 +224,14 @@ static void flee_carrying_run(Actor *self)
     if (self->pos.x < self->work[FLEE_X])
         self->pos.x = self->work[FLEE_X];
 
+    /* the bro stops 12 pixels inside the left edge of the screen */
     s32 stopX = gWorld->battleMap->camera_x() * ONE_PIXEL + 12 * ONE_PIXEL;
     if (stopX >= self->pos.x)
     {
         self->pos.x = stopX;
         hero_hide_button(self);
 
+        /* a bro still in play walks off the screen on its path */
         if (IN_PLAY(self))
         {
             s32 offsetY = self->sprite->y;
@@ -233,6 +244,7 @@ static void flee_carrying_run(Actor *self)
     }
 }
 
+/* The bro with coins has left the screen, and the other bro gets its turn. */
 static void flee_carrying_leave(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -242,6 +254,7 @@ static void flee_carrying_leave(Actor *self)
 
     if (self->arrived)
     {
+        /* Mario is gone: Luigi, if he is still in the battle, hops back or runs again */
         if (self == mario && luigi->state != NULL)
         {
             if (luigi->child != NULL)
@@ -319,6 +332,7 @@ static void flee_carrying_stumble(Actor *self)
     self->state = flee_carrying_stumble_wait;
 }
 
+/* The bro with coins staggers on its path and drops coins. On arrival it runs again. */
 static void flee_carrying_stumble_wait(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -330,12 +344,14 @@ static void flee_carrying_stumble_wait(Actor *self)
     {
         if (--self->work[FLEE_FRAMES] <= 0)
         {
+            /* the next coin falls after 4 to 7 frames */
             self->work[FLEE_FRAMES] = rand_below(4, mt19937_next()) + 4;
             self->work[FLEE_STUMBLES]--;
             flee_drop_coin(self);
         }
     }
 
+    /* the stagger is over: a bro still running stumbles too */
     if (self->arrived)
     {
         if (self == mario && luigi->state == flee_carrying_run)

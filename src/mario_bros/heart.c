@@ -16,12 +16,14 @@
 #define HEART_FRAMES       490 /* that it stays */
 #define HEART_BLINK_FRAMES 370 /* before it begins to blink */
 
+/* A heart appears at this place. It rises and drifts to the left. */
 void mb_heart_spawn(s32 x, s32 y)
 {
     u16 slot;
     struct MbActor *actor;
     struct MbHeartWork *work;
 
+    /* the heart starts 8 pixels to the right of the spot */
     x += 8 << 8;
     slot = mb_actor_spawn(ACTOR_HEART, x, y);
     if (slot == NO_ACTOR)
@@ -33,18 +35,21 @@ void mb_heart_spawn(s32 x, s32 y)
     actor->boxW = 7;
     actor->boxH = 7;
 
+    /* the picture, and the speed it starts with */
     actor->palette = 12;
     actor->tile = 0x2AC;
     actor->priority = 1;
     actor->vx = -HEART_SPEED;
     actor->vy = -0x60;
 
+    /* its work area is allocated once */
     if (!actor->work.heart)
     {
         work = mb_heap_alloc(&gMb.heap, sizeof(struct MbHeartWork));
         actor->work.heart = work;
     }
 
+    /* the swinging starts from zero */
     work = actor->work.heart;
     work->phase = 0;
     work->speed = 0;
@@ -58,10 +63,12 @@ void mb_heart_update(struct MbActor *actor)
     u8 swingsLeft = actor->hFlip;
     struct MbPlayer *player;
 
+    /* the heart moves and swings only while the game runs */
     if (!gMb.game->frozen)
     {
         s32 vx;
 
+        /* the heart moves, then its sideways speed swings back and forth */
         mb_actor_move(actor);
         vx = actor->vx;
 
@@ -88,9 +95,11 @@ void mb_heart_update(struct MbActor *actor)
         actor->vx = vx;
     }
 
+    /* a player who touches the heart takes it */
     player = mb_actor_find_player(actor);
     if (player && player->size != SIZE_OUT)
     {
+        /* a small player grows; a bigger one only hears the heart tune */
         if (player->size <= SIZE_SMALL)
         {
             player->untouchable = true;
@@ -104,19 +113,23 @@ void mb_heart_update(struct MbActor *actor)
             m4a_song_start(SONG_HEART);
         }
 
+        /* the player is super size now */
         player->size = SIZE_SUPER;
         mb_player_show_coins(player);
         mb_actor_remove(actor);
         return;
     }
 
+    /* the life of the heart goes on only while the game runs */
     if (!gMb.game->frozen)
         timer++;
 
+    /* the heart disappears when its time is up */
     if (timer < HEART_FRAMES)
     {
         actor->timer = timer;
 
+        /* near the end it blinks, faster and faster */
         if (timer > HEART_BLINK_FRAMES)
         {
             struct MbHeartWork *work = actor->work.heart;
@@ -124,6 +137,7 @@ void mb_heart_update(struct MbActor *actor)
             s32 speed = work->speed;
             u8 wasOdd = work->wasOdd;
 
+            /* the phase moves on; its speed grows */
             phase += speed;
 
             if (speed < 0x80)
@@ -134,6 +148,7 @@ void mb_heart_update(struct MbActor *actor)
             work->speed = speed;
             work->phase = phase;
 
+            /* the phase decides in which frames it is drawn */
             if (!(phase & 0x100))
             {
                 if (!wasOdd)

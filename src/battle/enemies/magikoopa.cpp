@@ -270,6 +270,10 @@ static void magikoopa_cast_release(Actor *obj)
     }
 }
 
+/* ==========================================================================
+ * The falling ring
+ * ========================================================================== */
+
 /* Flies to the upper left corner while it leans over. */
 static void ring_fall_rise(Actor *obj)
 {
@@ -504,6 +508,10 @@ static void ring_sweep_return(Actor *obj)
     }
 }
 
+/* ==========================================================================
+ * The ring that loops over both heroes
+ * ========================================================================== */
+
 static void ring_loop_approach(Actor *obj)
 {
     obj->targetX -= 0x280;
@@ -678,6 +686,10 @@ static void ring_place(Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 angle
         node->z = nodeH;
     }
 }
+
+/* ==========================================================================
+ * Casting the rings
+ * ========================================================================== */
 
 /* The ring comes from the upper left. */
 s32 magikoopa_cast_falling_ring(Actor *obj)

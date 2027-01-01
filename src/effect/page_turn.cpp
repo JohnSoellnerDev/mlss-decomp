@@ -132,6 +132,7 @@ static void page_turn_task(TaskNode *task)
     s32 line;
     u16 mode;
 
+    /* the line tables take turns */
     gWorld->lineBuffer ^= 1;
     s32 upperLayers = task->index;
     s32 lowerLayers = task->index >> 4;
@@ -139,6 +140,8 @@ static void page_turn_task(TaskNode *task)
     task->x += speed;
 
     s32 angle = task->x / ONE_PIXEL;
+
+    /* the turn is over at either end: the end callback is set */
     if ((speed > 0 && angle >= 64) || (speed < 0 && angle <= 0))
     {
         set_irq_callback(IRQ_SLOT_VBLANK, page_turn_end_vblank);
@@ -146,6 +149,7 @@ static void page_turn_task(TaskNode *task)
         return;
     }
 
+    /* the sine and cosine of the angle, scaled */
     s32 sine = gSineTable[angle & 0xFF] / 64;
     s32 cosine = gCosineTable[angle & 0xFF] / 64;
     s32 top = ((0x100 - cosine - sine) * (SCREEN_HEIGHT / 2)) / 256;
@@ -153,6 +157,7 @@ static void page_turn_task(TaskNode *task)
     s32 upperStep = DIV(0x100 * 256, cosine) - 0x100;
     u32 *dst = (u32 *)gWorkBuf->lines.scroll[gWorld->lineBuffer];
 
+    /* the scroll offsets of the layers, to copy per line */
     u32 hofs0 = REG_BUF_BG0HOFS;
     u32 hofs1 = REG_BUF_BG1HOFS;
     u32 hofs2 = REG_BUF_BG2HOFS;
@@ -162,6 +167,7 @@ static void page_turn_task(TaskNode *task)
     u32 vofs2 = REG_BUF_BG2VOFS;
     u32 vofs3 = REG_BUF_BG3VOFS;
 
+    /* the upper page: each line is shifted by its own step */
     for (line = 0; line < rows; line++)
     {
         s32 shift = ((line - top) * upperStep) / 256 - top;
@@ -178,8 +184,10 @@ static void page_turn_task(TaskNode *task)
         dst += 4;
     }
 
+    /* the lower page gets its own steps */
     s32 lowerStep = DIV(0x100 * 256, sine) - 0x100;
 
+    /* the lines below the fold: the lower page's offsets */
     for (; line < SCREEN_HEIGHT; line++)
     {
         s32 shift = ((line - rows) * lowerStep) / 256 - rows;
@@ -196,9 +204,11 @@ static void page_turn_task(TaskNode *task)
         dst += 4;
     }
 
+    /* the sprites are moved and squeezed with the page */
     OamEntry *oamBase = (OamEntry *)gSys.oam[gSys.oamBank];
     OamEntry *oam = oamBase;
 
+    /* forward: the sprites are scaled with the lower page's step */
     if (speed > 0)
     {
         s32 k;
@@ -232,14 +242,17 @@ static void page_turn_task(TaskNode *task)
         matrix31->pc = 0;
         matrix31->pd = -scale;
 
+        /* every sprite, from the last to the first */
         for (k = 127; k >= 0; k--)
         {
+            /* the half sizes of the sprite shapes and sizes */
             u8 halfSizes[12] = { 4, 8, 16, 32, 4, 4, 8, 16, 8, 16, 16, 32 };
             s32 half = halfSizes[(oam->attr1.v >> 14) | ((oam->attr0 >> 14) << 2)];
             u32 attr0 = oam->attr0;
 
             mode = oam->attr0 & OAM_AFFINE_DOUBLE;
 
+            /* hidden sprites are skipped */
             if (mode != OAM_HIDDEN)
             {
                 if (mode == OAM_AFFINE_DOUBLE)
@@ -249,6 +262,7 @@ static void page_turn_task(TaskNode *task)
                 dy = SCREEN_HEIGHT / 2 - ((attr0 & 0xFF) + half);
                 y = ((cosine + 0x100) * (SCREEN_HEIGHT / 2)) / 256 - (dy * sine) / 256 - half;
 
+                /* a turned sprite gets its new y and the matrix is scaled */
                 if (mode != 0)
                 {
                     oam->attr0 = OAM_WITHOUT_Y(attr0) | OAM_Y(y);
@@ -257,6 +271,7 @@ static void page_turn_task(TaskNode *task)
                 }
                 else
                 {
+                    /* a plain sprite gets its new y and the affine matrix 28 */
                     oam->attr0 = OAM_WITHOUT_Y(attr0) | OAM_Y(y) | OAM_AFFINE_ON;
 
                     /* the matrix for its flips; a flipped one is drawn one pixel to the right */

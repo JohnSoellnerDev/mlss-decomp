@@ -138,6 +138,7 @@ static void luigi_jump_leap(Actor *self)
     }
 }
 
+/* Luigi jumps on the target: a press of B in time makes a good stomp, otherwise he lands a weak one. */
 static void luigi_jump_fly(Actor *self)
 {
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -183,6 +184,8 @@ static void luigi_jump_fly(Actor *self)
     }
 
     s32 timing = luigi->timing >> 12;
+
+    /* a good press: the good hit starts */
     if (timing != TIMING_PENDING && luigi->step_in_window(pathEnd, pressEnd) && timing > TIMING_MISSED)
     {
         luigi->timing &= 0xFFF;
@@ -191,6 +194,7 @@ static void luigi_jump_fly(Actor *self)
         return;
     }
 
+    /* at the top of the jump Luigi starts to fall */
     if (luigi->step_reached_at(parabola_top(luigi->dhStep, luigi->ground)) && IN_PLAY(luigi))
     {
         if (luigi->part->id == PART_ID_MARIO)
@@ -206,6 +210,7 @@ static void luigi_jump_fly(Actor *self)
 
     if (luigi->step_reached(PATH_END))
     {
+        /* the stomp picture plays when the path ends */
         HERO_PLAY(luigi, HERO_STOMP, SPRITE_LUIGI, ANIM_HOLD_LAST);
 
         if (target->baseZ > 8 * ONE_PIXEL)
@@ -219,6 +224,7 @@ static void luigi_jump_fly(Actor *self)
     if (!luigi->arrived)
         return;
 
+    /* the stomp lands: the sound, and the hit on the target */
     play_sound(SE_STOMP, -1);
     luigi->statusArg = 0;
     luigi->statusExtra = 0x100;
@@ -228,6 +234,7 @@ static void luigi_jump_fly(Actor *self)
                                     HIT_LANDS_ON | HIT_POPUP_ON_BODY);
     luigi->pos.count++;
 
+    /* Luigi lands on spikes: he goes back home */
     if (result == ATTACK_ON_SPIKES)
         hero_start_return(luigi);
     else

@@ -54,6 +54,7 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
     s32 i;
     OamNode *oam;
 
+    /* the point is turned into a screen position; the tiles are looked up with the layer's scroll */
     gWorld->battleMap->world_to_screen(&x, &y, &z, 0);
     u16 bgcnt = BG_CNT_BUF(layer);
     s32 scrollX = BG_SCROLL_BUF(layer)[0] + 4;
@@ -62,6 +63,7 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
     s32 row = (y + scrollY) / 8;
     u32 idx = col & 31;
 
+    /* a map two screens wide: the right half lies further on in the map */
     if (bgcnt & BGCNT_TXT512x256)
     {
         col &= 63;
@@ -69,18 +71,21 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
             idx += BG_MAP_SIZE / 2;
     }
 
+    /* a map two screens high: the row counts 64 tiles */
     idx += (row & ((bgcnt & BGCNT_TXT256x512) ? 63 : 31)) * 32;
     u16 *map = BG_MAP((bgcnt >> 8) & 0x1F);
     u16 tile0 = map[idx];
     u16 tile1 = map[idx + 1];
     u8 *chars = BG_TILES((bgcnt >> 2) & 3, 0);
 
+    /* the two tiles are copied to OBJ tiles at slot */
     u8 *objTiles = OBJ_TILES(0);
     MEM_COPY(chars + TILEMAP_TILE(tile0) * TILE_SIZE_4BPP, objTiles + slot * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     MEM_COPY(chars + TILEMAP_TILE(tile1) * TILE_SIZE_4BPP, objTiles + (slot + 1) * TILE_SIZE_4BPP,
              TILE_SIZE_4BPP);
     u32 pal = tile0 >> 12;
 
+    /* an OBJ palette that already holds this background palette is used */
     for (i = 0; i < 16; i++)
     {
         if (gObjPaletteOwners[i] == pal)
@@ -91,12 +96,14 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
     for (i = 15; gObjPaletteOwners[i] != -1; i--)
         ;
 
+    /* the OBJ palette is lent out and gets a brighter copy of the background palette */
     gActiveObjList->palSlots[i] = PAL_SLOT_LENT;
     palette_brighten(OBJ_PALETTE(i), BG_PALETTE(pal));
     gSys.objPalDirty |= 1 << i;
 
     gObjPaletteOwners[i] = pal;
 found:
+    /* the two tiles are drawn as one sprite, flipped as the first tile is */
     oam = gActiveObjList->oamCur;
     oam->attr0 = OAM_Y(y) | OAM_WIDE;
     oam->attr1 = OAM_X(x) | ((tile0 & (TILEMAP_HFLIP | TILEMAP_VFLIP)) << 2);
@@ -154,13 +161,16 @@ void tile_draw_rle_rows(u32 *dst, s32 pitch, s32 h, u32 x0, s32 row, const u32 *
     u32 *line;
     s32 end;
 
+    /* nothing to draw without a destination, pixels and data */
     if (dst == NULL || pixels == NULL || data == NULL || pitch < 0 || h < 0)
         return;
 
+    /* the picture ends after h tiles of 8 rows each */
     end = h * 8;
     if (row >= end)
         return;
 
+    /* the rows above the top are skipped, and nothing is drawn for them */
     drawn = 0;
     row--;
 skip_row:
@@ -169,6 +179,7 @@ skip_row:
         goto draw_row;
 
 skip_run:
+    /* a run to skip adds its length to the pixels already used */
     if (*data++ != RLE_ROW_END)
     {
         len = *data++;
@@ -181,11 +192,13 @@ skip_run:
 
     goto skip_row;
 next_row:
+    /* the next row; the picture ends after its last one */
     row++;
     if (row >= end)
         return;
 
 draw_row:
+    /* the row's line in the tiles: 8 rows per tile */
     line = dst + (row & 7) + pitch * (row & ~7);
     s32 x = x0;
 
@@ -193,11 +206,13 @@ draw_run:
     len = *data++;
     if (len != RLE_ROW_END)
     {
+        /* the run starts after the skipped pixels */
         x += len;
         len = *data++;
         if (len == 0)
             return;
 
+        /* the run's pixels are drawn by its routine; drawn counts the pixels already used */
         ((void (*)(u32 *, u8, s32, s32, const u32 *, s32))(
             gTileShapeRoutines + (tile_run_copy - tile_shape_routines)))(line, pitch, x, len, pixels, drawn);
         drawn += len;

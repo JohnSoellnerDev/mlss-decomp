@@ -106,6 +106,7 @@ void mb_field_anim_step(void)
     }
 }
 
+/* Prepares a new game. The game record is made if needed, and the scores, wins and the stage are reset. */
 void mb_game_init(void)
 {
     u8 i;
@@ -113,6 +114,7 @@ void mb_game_init(void)
     if (gMb.game == NULL)
         gMb.game = mb_heap_alloc(&gMb.heap, sizeof(struct MbGame));
 
+    /* nothing is shaken and the game is not paused */
     gMb.game->powShake = 0;
     gMb.palRequest = 0;
     gMb.pause = PAUSE_OFF;
@@ -120,6 +122,7 @@ void mb_game_init(void)
     gMb.game->unused28_7 = 0;
     gMb.game->unused29 = 0;
 
+    /* the stage counters start at zero */
     gMb.game->targetsLeft = 0;
     gMb.game->sceneNumber = 0;
     gMb.game->timer = 0;
@@ -127,6 +130,7 @@ void mb_game_init(void)
     gMb.game->playerMax = 0;
     gMb.game->localPlayer = 0;
 
+    /* the field tiles must be unpacked again */
     gMb.game->tilesLoaded = false;
     gMb.game->wins[0] = 0;
     gMb.game->wins[1] = 0;
@@ -136,6 +140,7 @@ void mb_game_init(void)
     gMb.game->waterFrame = gMb.game->waterTimer = 0;
     gMb.game->bonusCoins = 0;
 
+    /* the routines are copied again for the next stage */
     gMb.game->findOverlap = NULL;
     gMb.game->tileKindAt = NULL;
     gMb.game->findHitActor = NULL;
@@ -144,6 +149,7 @@ void mb_game_init(void)
     gMb.game->stageTitle = NULL;
     gMb.game->result = NULL;
 
+    /* each player starts with no score, and the first extra life at a set score */
     for (i = 0; i < PLAYER_COUNT; i++)
     {
         gMb.game->scores[i] = 0;
@@ -157,11 +163,13 @@ void mb_game_init(void)
  * addresses is not part of the block. */
 void mb_game_free(void)
 {
+    /* the parts of the stage go first, then the game record */
     mb_effects_free();
     mb_actors_free();
     mb_players_free();
     mb_free_cell_grid();
 
+    /* the field's memory goes back to the heap */
     if (gMb.scene != NULL)
     {
         mb_heap_free(&gMb.heap, gMb.scene);
@@ -170,6 +178,7 @@ void mb_game_free(void)
 
     if (gMb.game != NULL)
     {
+        /* the copied routines go back to the heap from their real addresses */
         if (gMb.game->drawPlayer != NULL)
         {
             gMb.game->drawPlayer = (void *)((u32)gMb.game->drawPlayer - 1);
@@ -205,6 +214,7 @@ void mb_game_free(void)
             gMb.game->findOverlap = NULL;
         }
 
+        /* the title and the result records are freed too */
         if (gMb.game->stageTitle != NULL)
         {
             mb_heap_free(&gMb.heap, gMb.game->stageTitle);
@@ -217,6 +227,7 @@ void mb_game_free(void)
             gMb.game->result = NULL;
         }
 
+        /* the game record itself goes last */
         mb_heap_free(&gMb.heap, gMb.game);
         gMb.game = NULL;
     }
@@ -244,15 +255,19 @@ void mb_floors_hide(void)
  * two seconds. */
 void mb_floors_blink_step(void)
 {
+    /* only in stages 15 and 22 the floors blink */
     if (gMb.game->sceneNumber == 15 || gMb.game->sceneNumber == 22)
     {
         u8 timer;
 
         timer = gMb.game->floorTimer;
         timer++;
+
+        /* the counter stops at 128 instead of wrapping */
         if ((s8)timer < 0)
             timer = 0x80;
 
+        /* the blink speeds up in four stages */
         if (timer < 32)
         {
             if ((timer & 15) != 15)
@@ -283,6 +298,7 @@ void mb_floors_blink_step(void)
         }
         else
         {
+            /* from now on the floors stay hidden */
             mb_floors_hide();
         }
 

@@ -127,6 +127,10 @@ static void dodge_sign_release(s32 index);
 static void dodge_sign_idle(TaskNode *sign);
 static void dodge_sign_shrink(TaskNode *sign);
 
+/* ==========================================================================
+ * The bros' jumps on a command
+ * ========================================================================== */
+
 /* A bro that isn't there or can't jump only gets a buzz. */
 static void bro_jump_try(s32 index)
 {
@@ -259,12 +263,15 @@ static void bro_jump_fall(TaskNode *task)
     task->fn = bro_jump_land;
 }
 
+/* Task of a bro's jump: when he has landed, he stands again. */
 static void bro_jump_land(TaskNode *task)
 {
     Actor *bro = task->obj;
 
+    /* the bro counts as jumping until he lands */
     gWorld->heroJumps = 1;
 
+    /* another action has started for the bro: this landing is over */
     if (bro->state != 0)
     {
         gWorld->heroJumps = 0;
@@ -272,6 +279,7 @@ static void bro_jump_land(TaskNode *task)
         return;
     }
 
+    /* the active bro lands in one of two poses, by whether he was hit */
     if (bro == &gWorld->active->body)
     {
         sprite_set_action(bro, gWorld->active->body.hitMario ? 0 : 1, SAME_SPRITE, 0);
@@ -288,6 +296,10 @@ static void bro_jump_land(TaskNode *task)
     task->fn = NULL;
 }
 
+/* ==========================================================================
+ * The command ring of blocks
+ * ========================================================================== */
+
 /* Gives the ring one block for each entry of `kinds` (KIND_BLANK: the blank block); without a list there is
  * just the block to go back. A block the bro has picked goes back to its place first. */
 static void command_ring_fill(CommandRing *ring)
@@ -302,6 +314,7 @@ static void command_ring_fill(CommandRing *ring)
     {
         Actor *picked = gWorld->takenBlock[gWorld->movingBlock - 5];
 
+        /* finds the ring place of the picked block's kind */
         for (i = 0;; i++)
         {
             /* The kind of the i-th block of the ring */
@@ -319,6 +332,7 @@ static void command_ring_fill(CommandRing *ring)
                 break;
         }
 
+        /* the block that was in this place leaves */
         if (gWorld->commandBlocks[i] != NULL)
             actor_release(gWorld->commandBlocks[i]);
 
@@ -327,12 +341,14 @@ static void command_ring_fill(CommandRing *ring)
         gWorld->movingBlock = i + 1;
     }
 
+    /* each place of the ring gets a block; an empty place gets a new one */
     for (i = 0; i < count; i++)
     {
         Actor *slot = gWorld->commandBlocks[i];
 
         if (slot == NULL)
         {
+            /* a new block is made at the active bro's place */
             slot = actor_spawn(NULL, SPRITE_BATTLE_ICONS, gWorld->active->body.baseX / ONE_PIXEL,
                                gWorld->active->body.baseY / ONE_PIXEL, 48, 0, 1);
             slot->drawGroup = -1;
@@ -355,6 +371,7 @@ static void command_ring_fill(CommandRing *ring)
         slot->work[ICON_STATE] = 0;
     }
 
+    /* the places after the ring's blocks are emptied */
     for (i = count; i < 4; i++)
     {
         if (gWorld->commandBlocks[i] != NULL)
@@ -363,6 +380,7 @@ static void command_ring_fill(CommandRing *ring)
         gWorld->commandBlocks[i] = NULL;
     }
 
+    /* the ring shows this many blocks; it opens next */
     ring->shown = count;
     gWorld->blockRadius = 0;
     gWorld->blockAngle = DIV(gWorld->commandRing->index << 8, count);
@@ -389,14 +407,17 @@ static void command_ring_open(CommandRing *ring)
     }
 }
 
+/* Closes the command ring: it shrinks, and its blocks are removed at the end. */
 void command_ring_close(CommandRing *ring)
 {
     while (ring == NULL)
         ;
 
+    /* the ring still turns while it closes */
     command_ring_update(ring);
     ring->fn = command_ring_close;
 
+    /* the ring's radius shrinks; when it is gone, the blocks are removed */
     if ((gWorld->blockRadius -= 4 * ONE_PIXEL) <= 0)
     {
         for (s32 i = 0; i < 5; i++)
@@ -411,6 +432,7 @@ void command_ring_close(CommandRing *ring)
             }
         }
 
+        /* the ring's task ends and the ring is gone */
         if (gWorld->commandRing != NULL)
         {
             ring->fn = NULL;
@@ -433,10 +455,12 @@ static void command_ring_update(CommandRing *ring)
     s32 index = gWorld->commandRing->index;
     s32 angle = gWorld->blockAngle;
 
+    /* the ring turns towards the index of the chosen block */
     s32 targetAngle = DIV(index << 8, count);
     s32 diff = (targetAngle - angle) & 0xFF;
     s32 step = DIV((count / 2) + 32, count);
 
+    /* the ring turns the shorter way round, a step at a time */
     if (diff < 128)
     {
         if (diff < step)
@@ -461,6 +485,7 @@ static void command_ring_update(CommandRing *ring)
     else
         gSys.keys[1].interval = 4;
 
+    /* each place of the ring: its state, from its kind */
     for (s32 i = 0; i < 4; i++)
     {
         s32 scale;
@@ -471,6 +496,7 @@ static void command_ring_update(CommandRing *ring)
 
         s32 state = CMD_BLOCK_STATE_NORMAL;
 
+        /* the state of the block: greyed out when the command is not possible now */
         switch (slot->work[ICON_KIND])
         {
         case COMMAND_SOLO:
@@ -478,6 +504,7 @@ static void command_ring_update(CommandRing *ring)
             break;
 
         case COMMAND_BROS:
+            /* Bros needs both bros, neither of them with a no-turn status */
             if (gWorld->heroes[0]->body.side != SIDE_HERO || gWorld->heroes[1]->body.side != SIDE_HERO ||
                 gWorld->brosCount == 0 || (gWorld->heroes[0]->status & STATUS_NO_TURN) != 0 ||
                 (gWorld->heroes[1]->status & STATUS_NO_TURN) != 0)
@@ -488,12 +515,14 @@ static void command_ring_update(CommandRing *ring)
             break;
 
         case COMMAND_ITEM:
+            /* items need an item in the bag and an active bro who may use one */
             if (gWorld->itemCount == 0 || (active->status & STATUS_NO_ITEMS) != 0)
                 state = CMD_BLOCK_STATE_DISABLED;
 
             break;
 
         case COMMAND_FLEE:
+            /* flee is not possible in a battle that forbids it, or when a bro has no turn */
             if ((gWorld->pickedBattle->flags & BATTLE_NO_FLEE) != 0 ||
                 (gWorld->heroes[0]->body.side == SIDE_HERO &&
                  (gWorld->heroes[0]->status & STATUS_NO_TURN) != 0) ||
@@ -505,6 +534,7 @@ static void command_ring_update(CommandRing *ring)
 
             break;
 
+        /* going back: the cursor goes to the first block */
         case COMMAND_BACK:
             gWorld->commandRing->index = 0;
             index = 0;
@@ -515,6 +545,8 @@ static void command_ring_update(CommandRing *ring)
         }
 
         slot->work[ICON_STATE] = state;
+
+        /* a block in flight keeps its own motion */
         if (i == gWorld->movingBlock - 1)
             continue;
 
@@ -526,12 +558,15 @@ static void command_ring_update(CommandRing *ring)
         if (slot->sprite->anim != anim)
             sprite_set_action(slot, anim, SAME_SPRITE, 0);
 
+        /* blocks on a ring are spaced around it; a lone block sits in front */
         if (count > 1)
         {
+            /* this block's angle from the front of the ring, as sine and cosine */
             s32 ownAngle = DIV(i << 8, count) - angle;
             s32 dx = (ringRadius * (gSineTable[ownAngle & 0xFF] / 64)) / 256;
             s32 dy = (ringRadius * (gCosineTable[ownAngle & 0xFF] / 64)) / 256 - RING_RADIUS;
 
+            /* blocks further back look smaller: the scale follows the depth */
             scale = DIV(3200 * 4096, 3200 - dy / 16);
             slot->pos.x = activeX + (dx * scale) / 4096;
             slot->pos.y = activeY + (scale * RING_EYE_HEIGHT) / 4096 - RING_EYE_HEIGHT;
@@ -545,6 +580,7 @@ static void command_ring_update(CommandRing *ring)
             slot->pos.y = activeY + (scale * RING_EYE_HEIGHT) / 4096 - RING_EYE_HEIGHT;
         }
 
+        /* the block under the cursor hops on the ring */
         if (i == index && state == CMD_BLOCK_STATE_NORMAL)
         {
             if (ring->hopSpeed != 0)
@@ -568,6 +604,7 @@ static void command_ring_update(CommandRing *ring)
             slot->pos.z = RING_BLOCK_Z;
         }
 
+        /* a block that can be passed through is half size and see-through */
         if (state == CMD_BLOCK_STATE_PASS_THROUGH)
         {
             slot->sprite->objMode = OBJ_MODE_BLEND;
@@ -581,6 +618,7 @@ static void command_ring_update(CommandRing *ring)
             slot->sprite->scaleY = scale / 16;
         }
 
+        /* the blocks not under the cursor are see-through */
         if (i != index)
             slot->sprite->objMode = OBJ_MODE_BLEND;
     }
@@ -597,6 +635,7 @@ void command_ring_draw_labels(void)
 
         if (slot != NULL)
         {
+            /* the word follows the kind shown; back has the blank word */
             s32 kind = slot->sprite->anim;
 
             if (kind == COMMAND_BACK)
@@ -608,6 +647,7 @@ void command_ring_draw_labels(void)
             s32 posY = slot->sprite->y;
             s32 tile = gCommandLabelTiles[kind] + 93;
 
+            /* the flee word is narrower, so it starts further right */
             if (kind == COMMAND_FLEE)
             {
                 s32 attrX = OAM_X(posX - 8);
@@ -624,11 +664,14 @@ void command_ring_draw_labels(void)
             }
 
             entry->attr2 = tile | (OAM_PALETTE(13) | OAM_PRIORITY(2));
+
+            /* the word's OBJ is linked in front of the block's own OBJ */
             OamNode *next = entry->next;
             OamNode *prev = entry->prev;
             OamNode *anchor = slot->sprite->oamNodes;
             OamNode *anchorPrev = anchor->prev;
 
+            /* the word is drawn in the same layer as the block */
             entry->attr3 = 0;
             entry->key = anchorPrev->key;
             next->prev = prev;
@@ -647,6 +690,7 @@ void command_ring_draw_labels(void)
     gActiveObjList->oamCur = entry;
 }
 
+/* Starts a command block's flight from where it is to (x, y), up to the height, in an arc over the peak. */
 static BlockFlight *command_block_fly(Actor *block, s32 x, s32 y, s32 height, s32 peak)
 {
     BlockFlight *motion;
@@ -911,6 +955,10 @@ BlockFlight *command_block_put_back(void)
                              56 * ONE_PIXEL);
 }
 
+/* ==========================================================================
+ * Digits that roll like a drum
+ * ========================================================================== */
+
 void draw_digits_mario(u32 value, u32 x, s32 y, s32 centred)
 {
     if (centred != 0)
@@ -963,6 +1011,7 @@ void draw_big_digits_mario(u32 value, u32 x, s32 y, s32 centred)
  * 0-0x40). */
 void draw_big_number_rolling(u32 oldDigits, u32 newDigits, s32 x, s32 y, u32 angle)
 {
+    /* no turn yet: the old number is drawn as it is */
     if (angle == 0)
     {
         draw_big_digits_mario(oldDigits, x, y, 0);
@@ -978,6 +1027,7 @@ void draw_big_number_rolling(u32 oldDigits, u32 newDigits, s32 x, s32 y, u32 ang
         digit_set_height(affineSlot, sine);
         y = OAM_Y(y - cosine * 5 / 256);
 
+        /* the old number turns away on its affine slot */
         do
         {
             s32 tile = (oldDigits & 0xF) * 2 + BIG_DIGITS;
@@ -990,6 +1040,7 @@ void draw_big_number_rolling(u32 oldDigits, u32 newDigits, s32 x, s32 y, u32 ang
             oldDigits >>= 4;
         } while (oldDigits != 0);
 
+        /* the new number turns in on the next slot */
         affineSlot--;
         digit_set_height(affineSlot, cosine);
         y = OAM_Y(startY + sine * 5 / 256);
@@ -1035,6 +1086,7 @@ static void draw_number_rolling(u32 oldDigits, u32 newDigits, s32 x, s32 y, u32 
         s32 newRest = newDigits;
         do
         {
+            /* only digits that change roll; the others are left out here */
             if ((oldRest & 0xF) != (newRest & 0xF))
             {
                 s32 tile = (oldRest & 0xF) * 2 + SMALL_DIGITS;
@@ -1050,11 +1102,13 @@ static void draw_number_rolling(u32 oldDigits, u32 newDigits, s32 x, s32 y, u32 
             newRest >>= 4;
         } while (oldRest != 0);
 
+        /* the new number takes the next slot, with the cosine */
         affineSlot--;
         digit_set_height(affineSlot, cosine);
         attr0 = OAM_Y(startY + sine * 7 / 256);
         x = startX;
 
+        /* the new number turns in; unchanged digits stay straight */
         do
         {
             s32 tile = (newDigits & 0xF) * 2 + SMALL_DIGITS;
@@ -1083,8 +1137,10 @@ static void draw_number_rolling(u32 oldDigits, u32 newDigits, s32 x, s32 y, u32 
     }
 }
 
+/* Draws a number of small digits at scale / 256 of its size; from 256 on it is drawn at full size. */
 void draw_battle_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred)
 {
+    /* a scale of zero or less draws nothing */
     if (scale <= 0)
         return;
 
@@ -1094,6 +1150,7 @@ void draw_battle_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred)
         return;
     }
 
+    /* the number is drawn through an affine slot with the inverse scale */
     u16 *oam = gSys.oamCur;
     s32 slot = gWorld->affineNext--;
     s32 invScale = DIV(0x100 * 256, scale);
@@ -1103,11 +1160,13 @@ void draw_battle_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred)
     affine->pc = 0;
     affine->pd = scale;
 
+    /* the number's place: its top, and its right end (centred if asked) */
     y = OAM_Y(y - 8);
     x -= 4;
     if (centred != 0)
         x = number_right_edge(digits, x);
 
+    /* the digits from the right, each 8 pixels to the left */
     do
     {
         s32 tile = (digits & 0xF) * 2 + SMALL_DIGITS;
@@ -1186,6 +1245,10 @@ s32 number_right_edge(u32 value, s32 x)
 
     return x + halfWidth;
 }
+
+/* ==========================================================================
+ * The hand that points at targets and lines
+ * ========================================================================== */
 
 /* The hand that points at a target or a line of a list: glides to the place. Its picture is one further in
  * Luigi's turn. */
@@ -1352,6 +1415,10 @@ void cursor_release(void)
     }
 }
 
+/* ==========================================================================
+ * The level icon of the Bros moves
+ * ========================================================================== */
+
 /* The icon for the level of a Bros. Attack in its list has two pictures that take turns. */
 void bros_level_icon_step(u16 block)
 {
@@ -1393,6 +1460,10 @@ void bros_level_icon_show(u16 block)
                           ANIM_FRAME_BYTES, 32, DMA_NEXT_VBLANK);
     }
 }
+
+/* ==========================================================================
+ * The hint window: text that scrolls
+ * ========================================================================== */
 
 /* If the text is wider than the window it scrolls from 90 frames on. */
 static void hint_window_show_text(HintWindow *task)
@@ -1437,6 +1508,7 @@ static void hint_window_scroll_text(RasterNode *task)
     HintWindow *window = gWorld->hintWindow;
     u16 timerNext = window->scroll;
 
+    /* the scroll goes on in steps of 8 pixels */
     if (window->scroll >= 8 * ONE_PIXEL)
     {
         timerNext -= 8 * ONE_PIXEL;
@@ -1463,11 +1535,13 @@ static void hint_window_scroll_text(RasterNode *task)
         tiles[33 * 8 + 6] = 0;
         tiles[33 * 8 + 7] = 0;
 
+        /* the next letters are printed into the free column on the right */
         TextPrinter *printer = &gWorld->hintText;
         if (*printer->text != 0)
         {
             s16 more;
 
+            /* the printing position moves with the text, 8 pixels */
             printer->x -= 8;
 
             do
@@ -1482,10 +1556,15 @@ static void hint_window_scroll_text(RasterNode *task)
         }
         else if (++task->ticks > 10)
         {
+            /* when the text is through, the next hint text starts */
             printer->text = hint_text_next();
         }
     }
 }
+
+/* ==========================================================================
+ * Lists of commands, Bros attacks and items
+ * ========================================================================== */
 
 /* Draws the list again, one line after the other as time allows. */
 void list_window_show(s32 kind)
@@ -1587,10 +1666,12 @@ static void list_window_fill(ListWindow *list)
         u8 line;
         s32 entry = scroll + row;
 
+        /* the list wraps around at its end */
         if (entry >= count)
             entry -= count;
         s32 item = items[entry];
 
+        /* each kind draws its own line: a command, a Bros attack or an item */
         switch (kind)
         {
         case LIST_SOLO:
@@ -1598,6 +1679,7 @@ static void list_window_fill(ListWindow *list)
             ActorPart *active = gWorld->active;
             u32 pal;
 
+            /* a command the bro cannot use now is grey: jump, hammer and hand by row */
             if ((row == 0 && (active->status & STATUS_NO_JUMP)) ||
                 (row == 1 && (active->status & STATUS_NO_HAMMER)) ||
                 (row == 2 && (active->status & STATUS_NO_HAND)))
@@ -1621,11 +1703,13 @@ static void list_window_fill(ListWindow *list)
             u32 y;
             s32 cost;
 
+            /* the full cost once the Bros move has reached its level, else the early cost */
             if ((gWorld->brosLevels >> (item << 1)) & 2)
                 cost = attack->cost;
             else
                 cost = attack->costEarly;
 
+            /* grey when there is not enough BP, or the move is sealed */
             if (cost > active->bp ||
                 (((active->status & STATUS_SEALED) >> STATUS_SEALED_SHIFT) &
                  (item > 2 ? (item <= 5 ? 1 << SOLO_HAMMER : 1 << SOLO_HAND) : 1 << SOLO_JUMP)))
@@ -1649,10 +1733,12 @@ static void list_window_fill(ListWindow *list)
             u32 y;
             u32 owned = gParty->items[item];
 
+            /* an item is grey when none is owned */
             pal = TEXT_GREY;
             if (owned != 0)
                 pal = TEXT_NORMAL;
 
+            /* useful: whether using it now helps one of the bros */
             u32 useful = 0;
 
             for (s32 i = 0; i < 2; i++)
@@ -1713,6 +1799,7 @@ static void list_window_fill(ListWindow *list)
                         break;
                     }
 
+                    /* a status that can be cured counts as useful too */
                     if (bro->status & STATUS_CURABLE)
                         useful = 1;
 
@@ -1735,9 +1822,11 @@ static void list_window_fill(ListWindow *list)
         }
         }
 
+        /* the next row; the list ends at its last entry or its last shown line */
         row++;
         if (count <= row || row > LIST_ROWS_SHOWN - 1)
         {
+            /* a new list draws its frame first; its lines follow */
             if (list->kind < 0)
             {
                 u16 height;
@@ -1758,6 +1847,7 @@ static void list_window_fill(ListWindow *list)
                     break;
                 }
 
+                /* the window gets the list's place and size, and its frame is drawn */
                 gWorld->tileWindow->slot_set(2, 0, gListWindowX[kind] + 1, gListWindowY[kind] + 1,
                                              gListWindowWidth[kind],
                                              gListWindowHeight[kind] - 2 < height ? 9 : height + 2);
@@ -1780,6 +1870,7 @@ static void list_window_fill(ListWindow *list)
         }
     }
 
+    /* the icons and arrows are drawn last */
     list_window_draw_sprites(list);
 }
 
@@ -1816,6 +1907,7 @@ static void list_window_draw_sprites(ListWindow *list)
     {
         u16 *oam;
 
+        /* one icon for each shown line of items */
         oam = gSys.oamCur;
         s32 shown = gWorld->itemCount;
         if (shown > LIST_ROWS_SHOWN)
@@ -1826,6 +1918,7 @@ static void list_window_draw_sprites(ListWindow *list)
             s32 y = i * LIST_ROW_HEIGHT;
             s32 entry = *scroll + i;
 
+            /* the list wraps around, as the text lines do */
             if (entry >= gWorld->itemCount)
                 entry -= gWorld->itemCount;
 
@@ -1842,6 +1935,7 @@ static void list_window_draw_sprites(ListWindow *list)
     }
     }
 
+    /* arrows show only when the list is longer than the lines shown */
     if (list->count > LIST_ROWS_SHOWN)
     {
         u16 *oam;
@@ -1860,6 +1954,7 @@ static void list_window_draw_sprites(ListWindow *list)
         oam++;
         gSys.oamCur = oam;
 
+        /* the cursor is on the top line: the list scrolls up when it must */
         if (gWorld->listRow[kind] == 0)
         {
             if (*scroll == list->count - 1 && sel == 0)
@@ -1878,6 +1973,7 @@ static void list_window_draw_sprites(ListWindow *list)
         }
         else if (gWorld->listRow[kind] == LIST_ROWS_SHOWN - 1)
         {
+            /* the cursor is on the bottom line: the list scrolls down and wraps at its end */
             if (sel < *scroll && sel + list->count - LIST_ROWS_SHOWN == *scroll)
             {
                 (*scroll)++;
@@ -1894,6 +1990,10 @@ static void list_window_draw_sprites(ListWindow *list)
         }
     }
 }
+
+/* ==========================================================================
+ * Info lines
+ * ========================================================================== */
 
 void info_line_show(u8 *text)
 {
@@ -1917,6 +2017,10 @@ void info_line_show_centered(u8 *text)
     s32 width = measure_text(3, text, 0);
     gWorld->tileWindow->slot_draw_text(0, 96 - width, 6, text, 0x91);
 }
+
+/* ==========================================================================
+ * The hint window sliding in and out
+ * ========================================================================== */
 
 void hint_window_open(void)
 {
@@ -2105,6 +2209,10 @@ void list_window_close(void)
     }
 }
 
+/* ==========================================================================
+ * HP and BP panels
+ * ========================================================================== */
+
 /* The panel with HP and BP of one bro, or NULL without it. It starts below the screen. */
 static TaskNode *hp_panel_create(u32 index)
 {
@@ -2147,14 +2255,18 @@ static void hp_panel_draw(TaskNode *panel)
 
     s32 x = panel->x;
     s32 y = panel->y;
+
+    /* a bro who is not in the battle gets no panel while the panels are hidden */
     if (bro->body.side != SIDE_HERO && gWorld->hidePanels)
         return;
 
+    /* a changed HP rolls from the shown value to the new one */
     if (bro->shownHp != bro->hp)
         draw_number_rolling(to_bcd(bro->shownHp), to_bcd(bro->hp), x + 20, y - 6, panel->timer);
     else
         draw_digits_mario(to_bcd(bro->hp), x + 20, y - 6, 0);
 
+    /* BP rolls the same way; its digits sit at the right */
     if (bro->shownBp != bro->bp)
     {
         u32 oldBp = to_bcd(bro->shownBp);
@@ -2194,6 +2306,7 @@ static void hp_panel_draw(TaskNode *panel)
         draw_digits_mario(bcd, right, y + 6, 0);
     }
 
+    /* the timer counts the roll down; at its end the shown values catch up */
     if (panel->timer > 0)
     {
         panel->timer -= 6;
@@ -2210,14 +2323,17 @@ static void hp_panel_draw(TaskNode *panel)
         panel->timer = 58;
     }
 
+    /* the status icons are drawn only while the panels show */
     if (gWorld->hidePanels)
         return;
 
     u16 *oam = gSys.oamCur;
 
+    /* the status icons take turns, one after the other */
     u16 bits = bro->status & STATUS_STATS;
     if (bits != 0)
     {
+        /* every 64 frames the next status icon is taken */
         if (gWorld->frameCount % 64 == 32)
         {
             do
@@ -2296,6 +2412,7 @@ static void hp_panel_draw_with_max(TaskNode *panel)
         shown = bro->shownHp;
     }
 
+    /* a changed value rolls to the new one; otherwise it is drawn straight */
     if (shown != now)
         draw_number_rolling(to_bcd(shown), to_bcd(now), x + 21, y + 4, panel->timer);
     else
@@ -2317,6 +2434,7 @@ static void hp_panel_draw_with_max(TaskNode *panel)
         panel->timer = 58;
     }
 
+    /* the maximum is drawn at a place that depends on its digits */
     u32 bcd = to_bcd(max);
     s32 rightOfTwo = x + 41;
 
@@ -2333,6 +2451,7 @@ static void hp_panel_draw_with_max(TaskNode *panel)
 
     draw_digits_mario(bcd, right, y + 4, 0);
 
+    /* the panel's frame is drawn only while the panels show */
     if (!gWorld->hidePanels)
     {
         u16 *oam = gSys.oamCur;
@@ -2344,6 +2463,10 @@ static void hp_panel_draw_with_max(TaskNode *panel)
         gSys.oamCur = oam;
     }
 }
+
+/* ==========================================================================
+ * HP panels and info lines sliding
+ * ========================================================================== */
 
 static void hp_panel_slide_in(TaskNode *panel)
 {
@@ -2498,18 +2621,22 @@ void hp_panel_load_tiles(void)
                       gWorld->tileBank + 196 * TILE_SIZE_4BPP, 72 * TILE_SIZE_4BPP, NULL, 0);
 }
 
+/* Sets what a bro's HP panel shows: HP and BP, BP alone or HP alone, with its picture and task. */
 void hp_panel_set_mode(u32 index, s32 mode)
 {
     TaskNode *panel = gWorld->hpPanels[index];
 
+    /* a panel that already shows this mode has nothing to do */
     if (panel != NULL && panel->index != mode)
     {
         void *callback;
 
+        /* the picture for the mode is copied to the OBJ tiles at the next VBlank */
         panel->index = mode;
         dma_copy_or_queue(gWorld->tileBank + ((mode * 3) * 256 + 196 * TILE_SIZE_4BPP), OBJ_TILES(111),
                           24 * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
 
+        /* the draw task for the mode */
         switch (mode)
         {
         case HP_PANEL_HP_AND_BP:
@@ -2525,6 +2652,7 @@ void hp_panel_set_mode(u32 index, s32 mode)
             return;
         }
 
+        /* the panel's task changes to the one for this mode */
         panel->fn = callback;
     }
 }
@@ -2544,6 +2672,10 @@ void hp_panel_close(u32 index)
     if (panel != NULL)
         panel->fn = hp_panel_slide_out;
 }
+
+/* ==========================================================================
+ * Dodge signs over the bros
+ * ========================================================================== */
 
 /* Sets how the attack can be dodged (enum DodgeKind) and shows it. */
 void dodge_signs_show(u32 kind)
@@ -2597,6 +2729,7 @@ static void dodge_sign_update(u32 index)
     if (sign == NULL)
         return;
 
+    /* no dodge now: the sign goes away */
     if (gWorld->dodge == 0)
     {
         dodge_sign_release(index);
@@ -2606,6 +2739,8 @@ static void dodge_sign_update(u32 index)
     bro = gWorld->heroes[index];
 
     u8 state = gWorld->dodge;
+
+    /* the picture: hammer or jump, and the no-hammer or no-jump one when the bro cannot act */
     if (state == DODGE_HAMMER)
         frame = (bro->status & STATUS_NO_HAMMER) ? ICON_DODGE_NO_HAMMER : ICON_DODGE_HAMMER;
     else
@@ -2615,9 +2750,12 @@ static void dodge_sign_update(u32 index)
         state |= 0x20;
 
     frame -= bro->id + 1;
+
+    /* the sign already shows this state: nothing to change */
     if (((sign->index >> 1) & 0x1F) == state)
         return;
 
+    /* the sign's sprite is made once and then reused */
     if (sign->obj != NULL)
     {
         sprite = sign->obj;
@@ -2628,14 +2766,17 @@ static void dodge_sign_update(u32 index)
         sign->obj = sprite;
     }
 
+    /* the picture goes above the bro's head */
     sprite_set_anim(sprite, frame, -1, NULL, 0);
     sprite->x = bro->homeX / ONE_PIXEL - 14;
     sprite->y = (bro->homeY - bro->homeZ) / ONE_PIXEL - 52;
     sprite->prio0 = sprite->prio1 = sprite->prio2 = sprite->prio3 = 1;
 
+    /* a bro with no turn left shows his sign faded */
     if ((bro->status & STATUS_NO_TURN) != 0)
         sprite->objMode = OBJ_MODE_BLEND;
 
+    /* a sign of the same kind is shown at full size; a sign of another kind shrinks first */
     if (((sign->index >> 1) & 0xF) == gWorld->dodge)
     {
         if (sprite->scaleX == 0x100)
@@ -2733,6 +2874,10 @@ void dodge_signs_release(void)
     dodge_sign_release(1);
 }
 
+/* ==========================================================================
+ * Choosing a target with the pad
+ * ========================================================================== */
+
 /* Moves the target to the nearest one in the direction pressed, or the farthest one the other way when there
  * is none. `mode` (World.targetMode): SIDE_HERO one of the bros or going back (NULL), SIDE_OUT the other bro,
  * with TARGET_BOTH the bro itself, else the enemies. Returns 1. */
@@ -2750,6 +2895,7 @@ bool target_pick_by_dpad(ActorPart *actor, s32 mode)
             bestAhead = cand;
     }
 
+    /* the other bro is the target when the pad points down; up drops the choice */
     if (mode == SIDE_OUT)
     {
         if (target == NULL)
@@ -2768,6 +2914,7 @@ bool target_pick_by_dpad(ActorPart *actor, s32 mode)
     }
     else if (mode == SIDE_HERO)
     {
+        /* the bro can target himself, the other bro, or nobody */
         ActorPart *part = actor;
         Actor *self = &part->body;
 
@@ -2782,6 +2929,7 @@ bool target_pick_by_dpad(ActorPart *actor, s32 mode)
         }
         else if (gSys.keys[1].fired & DPAD_ANY)
         {
+            /* with a direction, the target moves to the other bro, if he can be chosen */
             if (gWorld->heroes[1] != NULL && target == &gWorld->heroes[0]->body)
             {
                 if (gWorld->heroes[1]->body.side == SIDE_HERO)
@@ -2817,6 +2965,7 @@ bool target_pick_by_dpad(ActorPart *actor, s32 mode)
     {
         ActorPart *bestBehind;
 
+        /* the target's place, from which the candidates are measured */
         targetX = target->baseX / ONE_PIXEL + target->part->setup->ofsX;
         targetY = target->baseY / ONE_PIXEL + target->part->setup->ofsY;
         s32 bestBehindScore = 0;
@@ -2824,6 +2973,7 @@ bool target_pick_by_dpad(ActorPart *actor, s32 mode)
         bestBehind = NULL;
         bestAhead = NULL;
 
+        /* the enemies ahead of the target in the pressed direction count first */
         if (gSys.keys[1].fired & DPAD_UP)
         {
             for (s32 k = 0; k < 8; k++)
@@ -2835,10 +2985,12 @@ bool target_pick_by_dpad(ActorPart *actor, s32 mode)
                 s32 along = targetY - cand->body.baseY / ONE_PIXEL - cand->setup->ofsY;
                 s32 across = cand->body.baseX / ONE_PIXEL + cand->setup->ofsX - targetX;
 
+                /* an enemy that cannot be targeted is skipped */
                 if (!cand->untargetable && cand->body.side == SIDE_ENEMY)
                 {
                     s32 distSq = along * along + across * across;
 
+                    /* ahead of the target: the nearest counts; behind it: the one farthest behind */
                     if (along > 0)
                     {
                         s32 score = DIV(distSq, along);
@@ -2902,6 +3054,7 @@ bool target_pick_by_dpad(ActorPart *actor, s32 mode)
         }
         else if (gSys.keys[1].fired & DPAD_LEFT)
         {
+            /* left on the battle's own target clears the choice */
             if (target == gWorld->target)
             {
                 target = NULL;
@@ -2984,6 +3137,7 @@ bool target_pick_by_dpad(ActorPart *actor, s32 mode)
             }
         }
 
+        /* a candidate ahead wins over one behind */
         if (bestAhead != NULL)
         {
             ActorPart *part = bestAhead;
@@ -2999,6 +3153,7 @@ bool target_pick_by_dpad(ActorPart *actor, s32 mode)
         }
     }
 
+    /* the result is stored on the bro */
     actor->body.target = target;
     return true;
 }

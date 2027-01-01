@@ -43,12 +43,15 @@ void mb_player_choose_pose(struct MbPlayer *player)
     u8 hidden = player->hidden;
     u16 safeTimer = player->safeTimer;
     u8 comboTimer = player->comboTimer;
+
+    /* the combo timer counts down */
     if (comboTimer != 0)
         comboTimer--;
 
     player->comboTimer = comboTimer;
     player->safe = false;
 
+    /* while the safe timer runs, he blinks */
     if (safeTimer != 0)
     {
         safeTimer--;
@@ -65,22 +68,27 @@ void mb_player_choose_pose(struct MbPlayer *player)
     if (state > PLAYER_BUBBLE)
         return;
 
+    /* on a platform he shows the front picture */
     if (state == PLAYER_ON_PLATFORM)
     {
         player->pose = POSE_FRONT;
         return;
     }
 
+    /* the lost states: the pose comes from the table of lost poses */
     if (state > PLAYER_CARRIED)
     {
         frame = state - PLAYER_HIT;
         player->pose = gLostPoses[frame];
+
+        /* in a bubble he shows the angel picture */
         if (state == PLAYER_BUBBLE)
             player->pose = POSE_ANGEL;
 
         return;
     }
 
+    /* a throw shows the throw picture for a few frames */
     if (player->throwTimer != 0)
     {
         player->throwTimer--;
@@ -88,6 +96,7 @@ void mb_player_choose_pose(struct MbPlayer *player)
         return;
     }
 
+    /* crouching, with the carry picture when he holds someone */
     if (state == PLAYER_CROUCH)
     {
         player->pose = POSE_CROUCH;
@@ -106,6 +115,7 @@ void mb_player_choose_pose(struct MbPlayer *player)
         return;
     }
 
+    /* lifting: the next picture comes every four frames */
     if (state == PLAYER_LIFT_PLAYER || state == PLAYER_LIFT_THING)
     {
         timer++;
@@ -121,6 +131,7 @@ void mb_player_choose_pose(struct MbPlayer *player)
         return;
     }
 
+    /* carried: the squashed picture, unless he is helpless */
     if (state == PLAYER_CARRIED)
     {
         player->pose = POSE_SQUASHED;
@@ -128,6 +139,7 @@ void mb_player_choose_pose(struct MbPlayer *player)
             return;
     }
 
+    /* a kick shows the walk picture for a few frames */
     if (player->kickTimer != 0)
     {
         player->kickTimer--;
@@ -135,6 +147,7 @@ void mb_player_choose_pose(struct MbPlayer *player)
         return;
     }
 
+    /* in the air: the spin of a high jump, or the jump picture */
     if (player->airMode && !player->standsOn && !helpless)
     {
         if (player->airMode == AIR_HIGH_JUMP)
@@ -163,18 +176,21 @@ void mb_player_choose_pose(struct MbPlayer *player)
         return;
     }
 
+    /* shocked: the squashed picture */
     if (player->shockTimer != 0)
     {
         player->pose = POSE_SQUASHED;
         return;
     }
 
+    /* skidding: the skid picture */
     if (player->skids && !holds)
     {
         player->pose = POSE_SKID;
         return;
     }
 
+    /* standing on ice without a direction key: the standing picture */
     if (player->onIce && !(gMb.heldKeys & (DPAD_LEFT | DPAD_RIGHT)))
     {
         if (holds)
@@ -185,10 +201,12 @@ void mb_player_choose_pose(struct MbPlayer *player)
         return;
     }
 
+    /* standing is the default; carrying changes it */
     player->pose = POSE_STAND;
     if (holds && !helpless)
         player->pose = POSE_CARRY_STAND;
 
+    /* walking: the legs change every few frames */
     if (player->vx != 0 || player->pushes || (gMb.heldKeys & (DPAD_LEFT | DPAD_RIGHT)))
     {
         u8 duration;
@@ -204,6 +222,7 @@ void mb_player_choose_pose(struct MbPlayer *player)
                 player->pose = gCarriedPoses[frame];
         }
 
+        /* holding B or R: the legs change twice as fast */
         duration = (gMb.heldKeys & (B_BUTTON | R_BUTTON)) ? 2 : 4;
         timer++;
         if (timer >= duration)
@@ -217,6 +236,7 @@ void mb_player_choose_pose(struct MbPlayer *player)
         player->frame = frame;
         player->frameTimer = timer;
 
+        /* a step sound every ten frames, eight sounds in turn */
         timer = player->stepTimer;
         timer++;
         if (timer > 9)
@@ -369,10 +389,12 @@ void mb_draw_clear(void)
     }
 }
 
+/* Draws the falling sign of a player in the battle, and clears his message in the classic game. */
 void mb_player_draw_messages(struct MbPlayer *player)
 {
     if (gMbGameKind == GAME_CLASSIC)
     {
+        /* the local player missed the end: the message is cleared */
         if (player->id == gMb.game->localPlayer && player->size != SIZE_OUT && player->missedEnd)
             mb_draw_clear();
     }
@@ -380,6 +402,7 @@ void mb_player_draw_messages(struct MbPlayer *player)
     {
         s32 y;
 
+        /* the falling sign: its speed grows every frame */
         if (player->state == PLAYER_SIGN_DROP || player->signFalls == 3)
         {
             y = player->signY + player->signVy;
@@ -387,6 +410,7 @@ void mb_player_draw_messages(struct MbPlayer *player)
             player->signVy += 0x14;
         }
 
+        /* the sign is drawn only while it is near the screen */
         y = (player->signY >> 8) - player->cameraY;
         if (y < -32)
             return;
@@ -411,9 +435,11 @@ void mb_player_draw_lives(struct MbPlayer *player)
         if (y > 160)
             return;
 
+        /* the lives as two digits, tens and units */
         digits[1] = gMb.game->lives[player->id] / 10;
         digits[0] = gMb.game->lives[player->id] % 10;
 
+        /* the face, then the x, then the digits from left to right */
         sprite.x = (player->x >> 8) - gMb.scroll[1].x - 12;
         sprite.y = y;
         sprite.hFlip = false;
@@ -434,6 +460,7 @@ void mb_player_draw_lives(struct MbPlayer *player)
         sprite.palette = 12;
         sprite.x += 8;
 
+        /* a tens digit of zero is left out */
         if (digits[1] != 0)
         {
             sprite.tile = digits[1] + LIVES_DIGIT_TILE;
@@ -502,12 +529,15 @@ void mb_player_draw(struct MbPlayer *player)
     const struct MbOam *list;
     struct MbOam *oam;
 
+    /* the battle result is shown: no players are drawn */
     if (gMbGameKind == GAME_BATTLE && gMb.phase >= BATTLE_RESULT_HOLD)
         return;
     if (size == SIZE_OUT && id != gMb.game->localPlayer && pose != POSE_ANGEL)
         return;
 
     y = (player->y >> 8) - gMb.scroll[1].y;
+
+    /* above or below the screen: nothing is drawn */
     if (y < -32)
         return;
     if (y > 160)
@@ -515,11 +545,14 @@ void mb_player_draw(struct MbPlayer *player)
 
     priority = player->priority;
     facesRight = player->facesRight;
+
+    /* a hidden player (blinking) is not drawn */
     if (player->hidden)
         return;
     if (player->out && !(player->signFalls & 1))
         return;
 
+    /* small players, and the classic game before the results, use the small pictures */
     if (size <= SIZE_SMALL || (gMbGameKind == GAME_CLASSIC && gMb.phase <= CLASSIC_RESULT_LOAD))
         list = gPoseSpritesSmall[pose];
     else
@@ -527,6 +560,7 @@ void mb_player_draw(struct MbPlayer *player)
 
     oam = &gMb.oam[gMb.oamCount++];
 
+    /* the list of sprites of the pose, until its end mark */
     while (list->affineParam != 0xFFFF)
     {
         oam->y = list->y + y;
@@ -537,12 +571,14 @@ void mb_player_draw(struct MbPlayer *player)
         oam->shape = list->shape;
         oam->x = x + list->x;
 
+        /* the hat is two pixels further right when he faces right */
         if (list->tile == HAT_TILE && facesRight)
             oam->x += 2;
 
         oam->matrixNum = list->matrixNum;
         oam->vFlip = list->vFlip;
 
+        /* spinning poses take the flip from the list; the others face the way he faces */
         if (pose < POSE_SPIN_1 || pose > POSE_SPIN_4)
             oam->hFlip = facesRight;
         else
@@ -557,6 +593,7 @@ void mb_player_draw(struct MbPlayer *player)
         list++;
     }
 
+    /* in a battle, four coins: the word CLOSE stands over him */
     if (gMbGameKind == GAME_BATTLE && player->coins == METER_COINS - 1)
     {
         u8 n;
@@ -567,6 +604,7 @@ void mb_player_draw(struct MbPlayer *player)
         if (pose == POSE_WALK_1 || pose == POSE_CARRY_1)
             y--;
 
+        /* the word is placed above the head */
         y -= 2;
         n = 0;
 
@@ -599,6 +637,7 @@ void mb_players_step(void)
     struct MbPlayer *player;
     u8 i = 0;
 
+    /* with more players, each player's sign is drawn while the battle runs */
     if (gMb.game->playerMax != 0 && gMb.phase < BATTLE_END && gMb.pause == PAUSE_OFF)
     {
         for (i = 0; i < PLAYER_COUNT; i++)
@@ -615,6 +654,7 @@ void mb_players_step(void)
     {
         u8 localPlayer = gMb.game->localPlayer;
 
+        /* with more players: each one's keys are used for his turn */
         for (i = 0; i < PLAYER_COUNT; i++)
         {
             player = gMb.players[i];
@@ -625,6 +665,7 @@ void mb_players_step(void)
                 gMb.pressedKeys = gMb.playerKeys[i][KEYS_PRESSED];
                 gMb.heldKeys = gMb.playerKeys[i][KEYS_HELD];
 
+                /* shocked: no keys, and pressing left or right shortens the shock */
                 timer = player->shockTimer;
                 if (timer != 0)
                 {
@@ -637,28 +678,37 @@ void mb_players_step(void)
                     gMb.heldKeys = 0;
                 }
 
+                /* his state, coins and pose are updated, skipped while his sign falls */
                 if (!(player->signFalls & 1))
                 {
                     gPlayerStateHandlers[player->state](player);
                     mb_player_turn_coins(player);
+
+                    /* the pose is chosen only for the states up to shrinking */
                     if (player->state <= PLAYER_SHRINK)
                         mb_player_choose_pose(player);
                 }
             }
         }
 
+        /* then the keys of the local player are back */
         gMb.pressedKeys = gMb.playerKeys[localPlayer][KEYS_PRESSED];
         gMb.heldKeys = gMb.playerKeys[localPlayer][KEYS_HELD];
         player = gMb.players[localPlayer];
         player->cameraY = mb_player_look(player->y, player->cameraY, player);
+
+        /* the screen scroll is set with the vertical blank interrupt off */
         REG_IE &= ~IRQ_VBLANK;
 
         gMb.scroll[1].x = player->cameraX;
         gMb.scroll[1].y = player->cameraY;
+
+        /* the background in the back moves at half the speed of the camera */
         gMb.scroll[3].x = player->cameraX / 2;
         gMb.scroll[3].y = player->cameraY / 2;
         REG_IE |= IRQ_VBLANK;
 
+        /* each player: his picture, his lives, his sign and his message */
         for (i = 0; i < PLAYER_COUNT; i++)
         {
             player = gMb.players[i];
@@ -667,6 +717,7 @@ void mb_players_step(void)
                 gMb.game->drawPlayer(player);
                 mb_player_draw_lives(player);
 
+                /* the sign is shown while its timer runs */
                 if (player->signTimer != 0 && !player->holds)
                 {
                     player->signTimer--;
@@ -679,6 +730,7 @@ void mb_players_step(void)
     }
     else
     {
+        /* with one player, his state, camera and picture are done here */
         player = gMb.players[i];
         gPlayerStateHandlers[player->state](player);
         mb_player_turn_coins(player);

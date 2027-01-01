@@ -259,8 +259,14 @@ static void birdo_lay_egg_spit(Actor *obj)
     }
 }
 
+/* ==========================================================================
+ * Birdo's eggs, inhaling and volleys
+ * ========================================================================== */
+
+/* The egg flies in an arc toward its landing place and lands on the ground. */
 static void birdo_egg_fly(Actor *obj)
 {
+    /* x and y move in a straight line; the height is an arc */
     obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
     obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
     s32 fromPeak = obj->timer - obj->work[ARC_FRAMES] / 2;
@@ -268,9 +274,11 @@ static void birdo_egg_fly(Actor *obj)
     s32 peakHeight = obj->dh * ONE_PIXEL + 64 * ONE_PIXEL;
     obj->pos.z = height + peakHeight;
 
+    /* the egg does not go past its landing point */
     if (obj->pos.x <= obj->targetX)
         obj->pos.x = obj->targetX;
 
+    /* the y position stops at the landing point, from either side */
     if (obj->targetY > obj->dy * ONE_PIXEL)
     {
         if (obj->pos.y >= obj->targetY)
@@ -283,6 +291,7 @@ static void birdo_egg_fly(Actor *obj)
 
     obj->timer++;
 
+    /* the egg lands when it is back on the ground */
     if (obj->timer >= obj->work[ARC_FRAMES] / 2 && obj->pos.z <= 0)
     {
         effect_spawn_at(EFFECT_EGG_LANDS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
@@ -372,6 +381,7 @@ static void birdo_volley_turn(Actor *obj)
     {
         s32 hero = 0; /* enum VolleyAim, 0 in all other pictures */
 
+        /* frame 0 shoots at Luigi, frame 2 at Mario */
         if (obj->work[SEQUENCE_FRAME] == 0)
         {
             if (obj->work[SEQUENCE_ROW] == VOLLEY_AT_BOTH || obj->work[SEQUENCE_ROW] == VOLLEY_AT_LUIGI)
@@ -391,12 +401,14 @@ static void birdo_volley_turn(Actor *obj)
                 actor_spawn(obj->part, SPRITE_BIRDO_SHOT, obj->baseX / ONE_PIXEL - 8, obj->baseY / ONE_PIXEL,
                             obj->baseZ / ONE_PIXEL + 24, obj->sprite->flipX, 1);
 
+            /* the shot is a child of Birdo */
             obj->child = child;
             child->drawGroup = obj->drawGroup;
             child->drawDepth = obj->drawDepth;
             child->shadow = obj->shadow;
             child->state = birdo_shot_fly;
 
+            /* the shot goes to Mario's home place, or to Luigi's */
             if (hero == VOLLEY_AT_MARIO)
             {
                 child->targetX = mario->part->homeX + 8 * ONE_PIXEL;
@@ -410,10 +422,12 @@ static void birdo_volley_turn(Actor *obj)
                 child->targetZ = luigi->part->homeZ;
             }
 
+            /* the shot starts where it was spawned */
             child->dx = child->pos.x / ONE_PIXEL;
             child->dy = child->pos.y / ONE_PIXEL;
             child->dh = child->pos.z / ONE_PIXEL;
 
+            /* distance and flight time of the shot, in frames */
             s32 distX = child->targetX - child->dx * ONE_PIXEL;
             s32 distY = child->targetY - child->dy * ONE_PIXEL;
             s32 frames = gSqrt(distX * distX + distY * distY) / 0x180;
@@ -426,6 +440,7 @@ static void birdo_volley_turn(Actor *obj)
             child->work[ARC_DX] = distX;
             child->work[ARC_DY] = distY;
 
+            /* the shot keeps which hero it aims at in targetX */
             child->timer = 0;
             child->targetZ = 0;
             child->targetX = hero;
@@ -436,11 +451,14 @@ static void birdo_volley_turn(Actor *obj)
         }
     }
 
+    /* the first turn counts up, the second counts down */
     if (obj->work[SEQUENCE_LAUNCHED] == 0)
     {
         if (++obj->work[SEQUENCE_FRAME] >= BIRDO_TURN_STEPS)
         {
             obj->work[SEQUENCE_FRAME] = 0;
+
+            /* after the second loop of turns, Birdo waits */
             if (++obj->work[SEQUENCE_LOOPS] > 1)
                 obj->state = birdo_volley_wait;
         }
@@ -704,6 +722,10 @@ static void birdo_volley_wait(Actor *obj)
         obj->state = birdo_volley_next;
 }
 
+/* ==========================================================================
+ * The egg rolls and hatches
+ * ========================================================================== */
+
 static void egg_roll_start(Actor *obj)
 {
     obj->dx = obj->pos.x / ONE_PIXEL;
@@ -794,10 +816,13 @@ static void egg_roll_stop(Actor *obj)
     }
 }
 
+/* The egg rolls back to its home place on a curve and turns as it goes. */
 static void egg_roll_back(Actor *obj)
 {
+    /* the egg bounces up and down with a sine wave */
     obj->pos.z = 14 * ONE_PIXEL - gSineTable[(obj->targetZ / 256 - 64) & 0xFF] / 64 * 2;
 
+    /* the egg rolls faster in the first half of its turn */
     u8 angle = (obj->targetZ / 256) & 0x7F;
     if (angle < 64)
     {
@@ -810,10 +835,12 @@ static void egg_roll_back(Actor *obj)
         obj->targetZ -= 0x900;
     }
 
+    /* the egg's y follows its x on the way back */
     obj->pos.y =
         obj->work[ARC_DY] * (obj->pos.x - obj->dx * ONE_PIXEL) / obj->work[ARC_DX] + obj->dy * ONE_PIXEL;
     obj->sprite->rotation = obj->targetZ;
 
+    /* the egg is back at its place */
     if (obj->pos.x >= obj->part->homeX)
     {
         obj->pos.x = obj->part->homeX;
@@ -870,8 +897,10 @@ static void egg_roll_hop(Actor *obj)
     }
 }
 
+/* The egg falls to the ground and hatches into a Bob-omb, which then chooses a hero. */
 static void egg_hatch_land(Actor *obj)
 {
+    /* the egg falls under gravity */
     obj->pos.z += obj->work[FALL_SPEED];
     obj->work[FALL_SPEED] -= obj->work[FALL_GRAVITY];
 
@@ -882,6 +911,7 @@ static void egg_hatch_land(Actor *obj)
         Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
         Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
+        /* the Bob-omb picks Mario or Luigi by chance */
         if (mt19937_next() & 1)
             obj->targetY = mario->part->homeY;
         else
@@ -1049,6 +1079,10 @@ static void birdo_inhale_hit_wait(Actor *obj)
     }
 }
 
+/* ==========================================================================
+ * Popple's dash and blows
+ * ========================================================================== */
+
 static void popple_dash_turn(Actor *obj)
 {
     if (obj->sprite->animDone && --obj->timer <= 0)
@@ -1211,6 +1245,10 @@ u32 popple_blows(Actor *obj)
     return 1;
 }
 
+/* ==========================================================================
+ * Popple throws items
+ * ========================================================================== */
+
 /* The thing keeps in targetZ what it is (enum BagItem), in targetY the height of its hops. */
 static void popple_throw_release(Actor *obj)
 {
@@ -1221,9 +1259,12 @@ static void popple_throw_release(Actor *obj)
         u32 kind;
         Actor *launched;
 
+        /* Popple throws a bag: the throw sound plays */
         sprite_set_action(obj, POPPLE_BAG_THROWS, SAME_SPRITE, 0);
         play_sound(SE_ITEM_THROWN, -1);
 
+        /* the item is rolled in 100: 10 mushroom, 60 coin, 5 poison, 10 Bob-omb, 5 false mushroom, 10 low
+         * Bob-omb */
         u8 roll = mt19937_next() % 100;
         if (roll < 10)
             kind = BAG_MUSHROOM;
@@ -1267,6 +1308,7 @@ static void popple_throw_release(Actor *obj)
         launched->drawDepth = obj->drawDepth;
         launched->shadow = 1;
 
+        /* items before the false mushroom are thrown high, the rest low; the way picks Mario or Luigi */
         if (kind < BAG_FALSE_MUSHROOM)
             way = mt19937_next() % 2;
         else
@@ -1280,10 +1322,12 @@ static void popple_throw_release(Actor *obj)
         launched->dy = launched->baseY / ONE_PIXEL;
         launched->dh = launched->baseZ / ONE_PIXEL;
 
+        /* the way to the target from where the item starts */
         s32 deltaX = launched->targetX - launched->dx * ONE_PIXEL;
         s32 deltaY = launched->targetY - launched->dy * ONE_PIXEL;
         s32 dist = gSqrt(deltaX * deltaX + deltaY * deltaY);
 
+        /* high throws cover two thirds of the way, low ones a third */
         switch (way)
         {
         case THROW_HIGH_MARIO:
@@ -1311,9 +1355,11 @@ static void popple_throw_release(Actor *obj)
             break;
         }
 
+        /* the flight takes frames by the distance */
         s32 frames = dist / 563;
         s32 halfFrames = frames / 2;
 
+        /* the arc: high throws go up to 64 pixels, low ones to 4 */
         switch (way)
         {
         case THROW_HIGH_MARIO:
@@ -1340,6 +1386,7 @@ static void popple_throw_release(Actor *obj)
         if (arc == 1)
             arc = 2;
 
+        /* the item's arc, frames and path are set */
         launched->work[ARC_CURVE] = -arc;
         launched->work[ARC_FRAMES] = frames;
         launched->work[ARC_DX] = deltaX;
@@ -1348,6 +1395,7 @@ static void popple_throw_release(Actor *obj)
         launched->targetX = dist;
         launched->targetZ = kind;
 
+        /* the item flies; a hero who touches it gets its effect */
         launched->state = popple_item_fly;
         launched->attack = obj->attack;
         launched->onEnd = actor_end_attack;
@@ -1404,6 +1452,7 @@ static void popple_item_fly(Actor *obj)
     }
 }
 
+/* A hero who touches a thrown item gets what it is: a heal, a coin, poison, or a Bob-omb's hit. */
 static s32 popple_item_touch(Actor *item, Actor *unit, s32 face)
 {
     s32 itemKind = item->targetZ;
@@ -1411,6 +1460,7 @@ static s32 popple_item_touch(Actor *item, Actor *unit, s32 face)
 
     switch (itemKind)
     {
+    /* a mushroom heals the unit */
     case BAG_MUSHROOM:
         hp = points_restored(unit->part->hp, unit->part->maxHp, 8);
         heal_popup_spawn(hp - unit->part->hp, unit->baseX / ONE_PIXEL, unit->baseY / ONE_PIXEL,
@@ -1434,6 +1484,7 @@ static s32 popple_item_touch(Actor *item, Actor *unit, s32 face)
         play_sound(SE_SEED, -1);
         break;
 
+    /* a Bob-omb hits the unit and bursts */
     default:
         enemy_attack_hit(item, unit, FACE_UNKNOWN);
         effect_spawn_at(EFFECT_BAG_BOB_OMB_BURSTS, unit->baseX / ONE_PIXEL, unit->baseY / ONE_PIXEL,
@@ -1529,6 +1580,10 @@ static s32 popple_dash_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
     obj->state = popple_dash_home;
     return CONTACT_PARRIED;
 }
+
+/* ==========================================================================
+ * Popple's blows and the dash home
+ * ========================================================================== */
 
 static void popple_blows_start(Actor *obj)
 {

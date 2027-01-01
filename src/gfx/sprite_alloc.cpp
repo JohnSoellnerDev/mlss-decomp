@@ -29,6 +29,10 @@ static void sprite_alloc_blocks(Sprite *obj, const u8 *tileSrc, u8 *set, u16 *pa
                                 s32 mapSize, s32 unpacked, s32 keepsVram);
 static void sprite_free_blocks(Sprite *obj);
 
+/* ==========================================================================
+ * The sprite list and the sprite heap
+ * ========================================================================== */
+
 /* Sets up the sprite list and the sprite heap. The OBJ VRAM below vramEnd, the palettes below firstPalette
  * and the affine matrices below firstAffine are not for sprites. routines: a bit for each drawing routine
  * that is to run from RAM; bit 7: the OAM nodes go into heap pool 0. */
@@ -57,6 +61,10 @@ void sprites_init(u16 vramEnd, u8 firstPalette, u8 firstAffine, u8 routines)
     oam_nodes_link(list->oamNodes, OAM_NODE_COUNT);
 }
 
+/* ==========================================================================
+ * Drawing all sprites for this frame
+ * ========================================================================== */
+
 /* Gives every loaded sprite its affine matrices and its place in VRAM for this frame and adds its parts to
  * the OAM nodes. Sprites that look the same share both, if the list's mode says so. */
 void sprites_draw(void)
@@ -64,6 +72,7 @@ void sprites_draw(void)
     ObjListHead *list = &gObjLists;
     Sprite *obj = list->first;
 
+    /* every frame the OAM is drawn again from the start */
     list->oamUsed = 0;
     gClearOamNodes(list->oamNodes, OAM_NODE_COUNT);
 
@@ -75,8 +84,10 @@ void sprites_draw(void)
 
         do
         {
+            /* a sprite whose animation is not loaded yet is not drawn */
             if (obj->loaded)
             {
+                /* look-alike sprites may share one set of affine matrices */
                 if (list->mode & LIST_SHARES_AFFINE)
                 {
                     s32 sharesAffine = 0;
@@ -120,6 +131,7 @@ void sprites_draw(void)
 
                 s32 sharesTiles = 0;
 
+                /* with a tile map, look-alike sprites may share their tiles in VRAM */
                 if (obj->tileMap != NULL)
                 {
                     if (list->mode & LIST_SHARES_TILES)
@@ -159,8 +171,11 @@ void sprites_draw(void)
                     }
                 }
 
+                /* the parts go into the OAM; the next sprite starts where this one ends */
                 node = sprite_draw(obj, node, &list->oamUsed);
                 affineNext += obj->affineCount;
+
+                /* a sprite that shares its tiles uses no more VRAM */
                 if (obj->tileMap != NULL && !sharesTiles)
                     vramNext += obj->vramSize;
             }
@@ -171,6 +186,10 @@ void sprites_draw(void)
         list->oamCur = node;
     }
 }
+
+/* ==========================================================================
+ * Sprite list: steps, hiding and linking
+ * ========================================================================== */
 
 /* Frees the sprite list and the drawing routines in RAM (opposite of sprites_init). */
 void sprites_free(void)
@@ -327,6 +346,10 @@ static void sprite_append(Sprite *sprite)
     list->count++;
 }
 
+/* ==========================================================================
+ * Making and changing sprites
+ * ========================================================================== */
+
 /* Makes a sprite from entry `index` of a bank's sprite table (or an id that names its own bank) and
  * appends it to the list; -1 makes an empty one. With withTileMap only the tiles of the current cell are in
  * VRAM. -1 for tiles, vramTiles and mapSize takes as much as the sprite needs, -1 for paletteId its own
@@ -342,17 +365,20 @@ Sprite *sprite_new(u32 bank, s32 index, u32 withTileMap, s32 tiles, s32 vramTile
         u32 tilesId;
         u32 paletteBank;
 
+        /* an index with bits 12 to 15 names its own bank (bank + 1) */
         if ((index & 0xF000) != 0)
         {
             bank = (index >> 12) - 1;
             index &= 0xFFF;
         }
 
+        /* the table entry gives the animation set, the tiles and the palette */
         const SpriteEntry *entry = &gSpriteTables[bank][index];
         unpacked = entry->unpacked;
         animSetId = entry->animSetId;
         tilesId = entry->tilesId;
 
+        /* without a palette id the sprite's own palette is used */
         if (paletteId == -1)
         {
             paletteBank = bank;
@@ -368,6 +394,7 @@ Sprite *sprite_new(u32 bank, s32 index, u32 withTileMap, s32 tiles, s32 vramTile
             paletteBank = bank;
         }
 
+        /* the animation set and the tile archive of the bank */
         u8 *set = gAnimSets[bank][animSetId];
         const TileArchive *archive = gTileArchives[bank];
         const u8 *src = archive->data + *(archive->offsets + tilesId);
@@ -377,6 +404,7 @@ Sprite *sprite_new(u32 bank, s32 index, u32 withTileMap, s32 tiles, s32 vramTile
                        ? gSpritePalettesBright[paletteBank][paletteId]
                        : gSpritePalettes[paletteBank][paletteId];
 
+        /* -1 tiles: the size of the packed data, but at least what the set needs */
         if (tiles == -1)
         {
             s32 minTiles = (set[SET_TILE_COUNT] | ((set[SET_TILE_COUNT + 1] & 1) << 8)) + 1;
@@ -387,6 +415,7 @@ Sprite *sprite_new(u32 bank, s32 index, u32 withTileMap, s32 tiles, s32 vramTile
                 tiles = minTiles;
         }
 
+        /* with a tile map, VRAM holds the tiles of one cell only */
         if (vramTiles == -1)
         {
             if (withTileMap == 1)
@@ -401,15 +430,18 @@ Sprite *sprite_new(u32 bank, s32 index, u32 withTileMap, s32 tiles, s32 vramTile
             }
         }
 
+        /* the tile counts become bytes, 32 per tile */
         tiles <<= 5;
         vramTiles <<= 5;
         u8 *table = set - (set[SET_CELLS] | (set[SET_CELLS + 1] << 8));
         u32 parts = (set[SET_MAX_PARTS] & 0x7F) + 1;
         u32 cells = table[0];
 
+        /* the tile map: a flag, and one byte per part of every cell */
         if (mapSize == -1)
             mapSize = parts * cells + 1;
 
+        /* the map is padded to whole words */
         mapSize = (mapSize + 3) & ~3;
         obj = sprite_block_alloc(BLOCK_SPRITE, sizeof *obj, 0, 0);
         sprite_init(obj);
@@ -445,6 +477,7 @@ void sprite_change(Sprite *obj, u32 bank, s32 index, u32 withTileMap, s32 tiles,
     u32 tilesId;
     u32 paletteBank;
 
+    /* an existing sprite is hidden and gives up its blocks first */
     if (obj->spriteId != SPRITE_ID_NONE)
     {
         sprite_turn_off(obj);
@@ -457,11 +490,13 @@ void sprite_change(Sprite *obj, u32 bank, s32 index, u32 withTileMap, s32 tiles,
         index &= 0xFFF;
     }
 
+    /* the table entry gives the animation set, the tiles and the palette */
     const SpriteEntry *entry = &gSpriteTables[bank][index];
     unpacked = entry->unpacked;
     animSetId = entry->animSetId;
     tilesId = entry->tilesId;
 
+    /* without a palette id the sprite's own palette is used */
     if (paletteId == -1)
     {
         paletteBank = bank;
@@ -486,6 +521,7 @@ void sprite_change(Sprite *obj, u32 bank, s32 index, u32 withTileMap, s32 tiles,
                    ? gSpritePalettesBright[paletteBank][paletteId]
                    : gSpritePalettes[paletteBank][paletteId];
 
+    /* -1 tiles: the size of the packed data, but at least what the set needs */
     if (tiles == -1)
     {
         s32 minTiles = (set[SET_TILE_COUNT] | ((set[SET_TILE_COUNT + 1] & 1) << 8)) + 1;
@@ -499,15 +535,18 @@ void sprite_change(Sprite *obj, u32 bank, s32 index, u32 withTileMap, s32 tiles,
     if (vramTiles == -1)
         vramTiles = 0;
 
+    /* the tile counts become bytes, 32 per tile */
     tiles <<= 5;
     u8 *table = set - (set[SET_CELLS] | (set[SET_CELLS + 1] << 8));
     u32 parts = (set[SET_MAX_PARTS] & 0x7F) + 1;
     u32 cells = table[0];
 
+    /* the tile map: one byte per part of every cell, and a flag */
     if (mapSize == -1)
         mapSize = cells * parts + 1;
     mapSize = (mapSize + 3) & ~3;
 
+    /* the sprite's animation loops again, and it gets the new entry */
     obj->endMode = ANIM_LOOP;
     obj->paletteCount = paletteCount;
     obj->spriteId = index;
@@ -529,6 +568,10 @@ void sprite_delete(Sprite *obj)
     list->count--;
 }
 
+/* ==========================================================================
+ * Unpacking tiles and palettes ahead of time
+ * ========================================================================== */
+
 /* Unpacks the tiles of a sprite ahead of time (arguments as for sprite_new) and returns the job. NULL if the
  * ROM has them unpacked, or if they are there already and reuse is not set. */
 UnpackJob *sprite_load_tiles(u32 bank, s32 index, s32 tiles, u8 reuse)
@@ -542,6 +585,8 @@ UnpackJob *sprite_load_tiles(u32 bank, s32 index, s32 tiles, u8 reuse)
     }
 
     const SpriteEntry *entry = &gSpriteTables[bank][index];
+
+    /* tiles that the ROM has unpacked already need no job */
     if (!entry->unpacked)
     {
         u32 animSetId = entry->animSetId;
@@ -550,6 +595,7 @@ UnpackJob *sprite_load_tiles(u32 bank, s32 index, s32 tiles, u8 reuse)
         const TileArchive *archive = gTileArchives[bank];
         const u8 *src = archive->data + *(archive->offsets + tilesId);
 
+        /* -1 tiles: the size of the packed data, but at least what the set needs */
         if (tiles == -1)
         {
             s32 minTiles = (set[SET_TILE_COUNT] | ((set[SET_TILE_COUNT + 1] & 1) << 8)) + 1;
@@ -561,6 +607,7 @@ UnpackJob *sprite_load_tiles(u32 bank, s32 index, s32 tiles, u8 reuse)
 
         tiles <<= 5; /* bytes */
 
+        /* the job is shared when another sprite has the same tiles */
         job = sprite_block_find(BLOCK_TILES, bank, tilesId);
         if (job == NULL)
         {
@@ -647,10 +694,13 @@ u32 obj_palettes_load(u32 bank, s32 index, u32 own, u32 noCopy, u32 autoFree, u1
     u16 *slots = list->palSlots;
 
     u32 first = list->firstPalette;
+
+    /* a palette that is loaded already is shared, unless the caller wants its own */
     for (s32 i = first; i < 16; i++)
     {
         if (slots[i] != OBJ_SLOT_FREE)
         {
+            /* no fixed slot: a palette that is loaded already is found for sharing */
             if (slot == -1)
             {
                 if (own == 0)
@@ -674,6 +724,7 @@ u32 obj_palettes_load(u32 bank, s32 index, u32 own, u32 noCopy, u32 autoFree, u1
         }
     }
 
+    /* nothing is shared: the palettes are loaded into free slots */
     if (found == 0)
     {
         s32 count = gSpritePaletteCounts[bank][index];
@@ -682,13 +733,16 @@ u32 obj_palettes_load(u32 bank, s32 index, u32 own, u32 noCopy, u32 autoFree, u1
                        ? gSpritePalettesBright[bank][index]
                        : gSpritePalettes[bank][index];
 
+        /* without a slot the palettes start at the first one of the list */
         if (slot == -1)
             slot = first;
 
+        /* each palette of the sprite goes into the next free slot */
         for (s32 n = 0; n < count; n++)
         {
             u32 key = (own << 15) | (autoFree << 14) | (bank << 10) | index;
 
+            /* the next free slot; when there is none left, there is no room */
             while (!(freeMask & (1 << slot)))
             {
                 slot++;
@@ -699,9 +753,11 @@ u32 obj_palettes_load(u32 bank, s32 index, u32 own, u32 noCopy, u32 autoFree, u1
                 }
             }
 
+            /* the slot gets the key: owner, auto free, bank and index */
             found |= 1 << slot;
             slots[slot] = key;
 
+            /* the colours are copied unless the caller only takes the slots */
             if (noCopy == 0)
             {
                 CpuCopy16(palettes + n * 16, OBJ_PALETTE(slot), PALETTE_SIZE);
@@ -718,6 +774,10 @@ u32 obj_palettes_load(u32 bank, s32 index, u32 own, u32 noCopy, u32 autoFree, u1
     *outMask = found;
     return PALETTES_FOUND;
 }
+
+/* ==========================================================================
+ * Freeing palettes and finding shared sprites
+ * ========================================================================== */
 
 /* Puts a hidden sprite back on the list and shows it. */
 void sprite_enlist(Sprite *obj)
@@ -851,18 +911,25 @@ static void *sprite_block_find(u32 kind, u8 sub, u16 id)
     return NULL;
 }
 
+/* ==========================================================================
+ * Tiles and tile maps of a sprite
+ * ========================================================================== */
+
 /* Gives a sprite its tiles and tile map: those of another sprite with the same ones, or new blocks; the ROM
  * can have the tiles unpacked and the map ready. Without a tile map all its tiles get a fixed place in VRAM,
  * unless it keeps the one it has. */
 static void sprite_alloc_blocks(Sprite *obj, const u8 *tileSrc, u8 *set, u16 *palettes, s32 tileBytes,
                                 s32 mapSize, s32 unpacked, s32 keepsVram)
 {
+    /* packed tiles: a job unpacks them, or the job of a sprite with the same tiles is used */
     if (!unpacked)
     {
+        /* tiles that another sprite has already are shared */
         UnpackJob *job = sprite_block_find(BLOCK_TILES, obj->bank, obj->tilesId);
 
         if (job == NULL)
         {
+            /* new tiles: a block holds the unpack job and room for the tiles, unpacked later */
             UnpackJob *newJob =
                 sprite_block_alloc(BLOCK_TILES, tileBytes + sizeof *newJob, obj->bank, obj->tilesId);
 
@@ -887,11 +954,13 @@ static void sprite_alloc_blocks(Sprite *obj, const u8 *tileSrc, u8 *set, u16 *pa
         obj->packedTiles = NULL;
     }
 
+    /* a sprite with a tile map: the map is in the ROM, or is made in RAM */
     if (mapSize != 0)
     {
         u8 *tileMap;
         u32 tileMapOffset = set[SET_TILE_MAP] | (set[SET_TILE_MAP + 1] << 8);
 
+        /* no map in the ROM: one is made in RAM, shared with sprites of the same set */
         if (tileMapOffset == 0)
         {
             tileMap = sprite_block_find(BLOCK_TILE_MAP, obj->bank, obj->animSetId);
@@ -914,10 +983,12 @@ static void sprite_alloc_blocks(Sprite *obj, const u8 *tileSrc, u8 *set, u16 *pa
     }
     else if (keepsVram == 0)
     {
+        /* a sprite without a map has a fixed place in VRAM, shared if another sprite has one */
         Sprite *sharer = sprite_find_sharer(obj, SHARES_FIXED_VRAM);
 
         if (sharer == NULL)
         {
+            /* the next free place in VRAM is taken by the tiles */
             u16 *vramEnd = &gObjLists.vramEnd;
 
             obj->vramOffset = *vramEnd;
@@ -931,6 +1002,7 @@ static void sprite_alloc_blocks(Sprite *obj, const u8 *tileSrc, u8 *set, u16 *pa
         obj->tileMap = NULL;
     }
 
+    /* the sprite keeps its set, its palettes and no DMA list yet */
     obj->animSet = set;
     obj->palettes = palettes;
     obj->dmaList = NULL;
@@ -971,6 +1043,10 @@ static void sprite_free_blocks(Sprite *obj)
     }
 }
 
+/* ==========================================================================
+ * The sprite heap: blocks, allocated and freed
+ * ========================================================================== */
+
 /* Frees a block of the sprite heap and joins it with free neighbours. */
 void sprite_block_free(void *node)
 {
@@ -1007,6 +1083,7 @@ void *sprite_block_alloc(s32 kind, s32 size, u8 sub, u16 id)
     BlockRec *block = gObjLists.firstBlock;
     u8 *payload;
 
+    /* sizes are rounded up to 16 bytes, and the record is added */
     size += 15;
 
     size &= ~15;
@@ -1017,6 +1094,7 @@ void *sprite_block_alloc(s32 kind, s32 size, u8 sub, u16 id)
 
         if (block->kind == BLOCK_FREE && blockSize >= size)
         {
+            /* a block that is much bigger is split: the rest stays free */
             if (blockSize >= size + sizeof(BlockRec))
             {
                 BlockRec *rest = (BlockRec *)((u8 *)block - size);
@@ -1036,11 +1114,13 @@ void *sprite_block_alloc(s32 kind, s32 size, u8 sub, u16 id)
                 block->size = blockSize;
             }
 
+            /* the block is marked with its kind, owner and id */
             block->kind = kind;
             block->sub = sub;
             block->id = id;
             payload = (u8 *)block - (block->size - sizeof(BlockRec));
 
+            /* a new tile map is empty (0) until it is made */
             switch (kind)
             {
             case BLOCK_SPRITE:

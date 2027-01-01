@@ -138,6 +138,7 @@ static void piranha_bean_spit_aiming(Actor *obj)
     }
 }
 
+/* Piranha Bean spits a boomerang at the hero once its spitting animation is over. */
 static void piranha_bean_boomerang_release(Actor *obj)
 {
     if (obj->sprite->animDone)
@@ -147,6 +148,7 @@ static void piranha_bean_boomerang_release(Actor *obj)
         effect_spawn_at(EFFECT_PIRANHA_BEAN_SPITS_BEANISH, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
                         obj->baseZ / ONE_PIXEL, obj);
 
+        /* the boomerang is a new actor, linked to Piranha Bean */
         Actor *shot =
             actor_spawn(obj->part, SPRITE_PIRANHA_BEAN_BEANISH, obj->baseX / ONE_PIXEL - 24,
                         obj->baseY / ONE_PIXEL + 5, obj->baseZ / ONE_PIXEL + 29, obj->sprite->flipX, 1);
@@ -170,6 +172,7 @@ static void piranha_bean_boomerang_release(Actor *obj)
         shot->dy = shot->baseY / ONE_PIXEL;
         shot->dh = shot->baseZ / ONE_PIXEL;
 
+        /* the boomerang flies toward the hero's home spot */
         shot->targetX = obj->target->part->homeX - shot->dx * ONE_PIXEL;
         shot->targetY = obj->target->part->homeY - shot->dy * ONE_PIXEL;
         shot->targetZ = 6 * ONE_PIXEL - shot->dh * ONE_PIXEL;

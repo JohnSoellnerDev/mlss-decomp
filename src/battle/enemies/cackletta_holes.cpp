@@ -123,12 +123,14 @@ static void cackletta_holes_watch(Actor *obj)
         return;
     }
 
+    /* the hole makes its thunder sound, then waits a random time */
     if ((--obj->timing << 16) < 0)
     {
         play_sound(SE_THUNDER_HOLE, -1);
         obj->timing = rand_below(40, mt19937_next()) + 30;
     }
 
+    /* the hole effect shows at random intervals */
     if (--obj->work[HOLES_EFFECT_TIMER] < 0)
     {
         effect_spawn_at(EFFECT_HOLES, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL, obj->pos.z / ONE_PIXEL,
@@ -141,6 +143,8 @@ static void cackletta_holes_watch(Actor *obj)
 
     Actor *hole = obj->child;
     Sprite *back = (Sprite *)hole->work[HOLE_BACK];
+
+    /* a hero in the first hole: its back half is drawn behind him */
     if (back != NULL)
     {
         u16 heroDepth = hole->target->sprite->depth;
@@ -153,6 +157,8 @@ static void cackletta_holes_watch(Actor *obj)
     }
 
     Actor *other = obj->child->child;
+
+    /* a hero in the second hole, the same way */
     if (other != NULL && other->work[HOLE_BACK] != 0)
     {
         Sprite *otherBack = (Sprite *)other->work[HOLE_BACK];
@@ -165,6 +171,7 @@ static void cackletta_holes_watch(Actor *obj)
         heroIn |= 2;
     }
 
+    /* the depths of the holes and the heroes, by who is in them */
     switch (heroIn)
     {
     case 0:
@@ -218,11 +225,13 @@ static void hole_wander(Actor *obj)
 {
     s32 i;
 
+    /* a hole with a hero in it does not look for another */
     if (obj->target != NULL)
         return;
 
     path_step(obj);
 
+    /* the holes check both heroes */
     for (i = 0; i < 2; i++)
     {
         Actor *hero = &gWorld->slots[SLOT_MARIO + i]->body;
@@ -237,34 +246,41 @@ static void hole_wander(Actor *obj)
         if (dx16 * dx16 + dy8 * dy8 > 160 * 160 || hero->baseZ != 0)
             continue;
 
+        /* the hero's speed is reset for the fall */
         if (hero->state == NULL || hero->dh > 0)
             hero->dh = 0;
 
+        /* the back half of the hole is made */
         Sprite *back = sprite_create(SPRITE_HOLE_BACK, 0, 2, 1);
         sprite_show(back);
 
+        /* the back half uses the next frame of the hole */
         u32 frame = obj->sprite->frame + 1;
         if (frame == obj->sprite->frameCount)
             frame = 0;
         sprite_set_anim(back, 0, frame, NULL, 0);
         obj->work[HOLE_BACK] = (s32)back;
 
+        /* the back half is drawn blended */
         back->objMode = OBJ_MODE_BLEND;
         back->x = obj->sprite->x;
         back->y = obj->sprite->y;
         back->depth = hero->sprite->depth - 1;
 
+        /* the blend level of the back half */
         REG_BUF_BLDALPHA = BLDALPHA_BLEND(0, 16);
         obj->target = hero;
         hero->target = obj;
         hero->motionSpeed = obj->motionSpeed;
 
+        /* a hero in play falls into the hole */
         if (IN_PLAY(hero))
             hero->state = hero_fall_into_hole;
 
         break;
     }
 
+    /* the hole moves on to its next spot, or closes */
     if (obj->arrived)
     {
         if (obj->pos.vx != 0)
@@ -273,12 +289,14 @@ static void hole_wander(Actor *obj)
             s32 i;
             u32 count;
 
+            /* the next spot is chosen at random from the ones it leads to */
             for (i = HOLE_NEXT, count = 1; spot[i] != HOLE_NEXT_END; i++, count++)
             {
                 if (rand_below(count, mt19937_next()) == 0)
                     obj->holeSpot = gHoleSpots[obj->pos.vz][spot[i]];
             }
 
+            /* one spot less to go */
             obj->pos.vx--;
             obj->pos.vy = 0;
             if (IN_PLAY(obj))
@@ -286,6 +304,7 @@ static void hole_wander(Actor *obj)
         }
         else
         {
+            /* no spots left: the hole closes */
             sprite_set_action(obj, HOLE_CLOSES, SPRITE_HOLE, 0);
             obj->sprite->endMode = ANIM_HOLD_LAST;
             obj->state = hole_close;
@@ -293,19 +312,24 @@ static void hole_wander(Actor *obj)
     }
 }
 
+/* A hero falls into a hole: he sinks until he is well below its top, then he is hidden and the hole lets
+ * go of him. */
 static void hero_fall_into_hole(Actor *obj)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     Actor *hole = obj->target;
 
+    /* the fall speed goes down each frame */
     obj->pos.z += obj->dh;
     obj->dh -= 0x33;
 
+    /* he is below the hole's line: he vanishes */
     if (obj->sprite->y >= hole->sprite->y + 32)
     {
         sprite_hide(obj->sprite);
 
+        /* when carrying, the other hero is hidden too */
         if (gWorld->carrying)
         {
             Actor *otherHero = luigi;
@@ -315,6 +339,7 @@ static void hero_fall_into_hole(Actor *obj)
             sprite_hide(otherHero->sprite);
         }
 
+        /* the back half of the hole is released */
         hidden_sprite_release((Sprite *)hole->work[HOLE_BACK]);
         hole->work[HOLE_BACK] = 0;
         obj->target = &hole->part->body;

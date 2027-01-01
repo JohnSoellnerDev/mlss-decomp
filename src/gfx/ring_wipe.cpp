@@ -86,12 +86,15 @@ bool RingWipe::update()
     if (!active)
         return false;
 
+    /* the shape of this wipe: 2 bits per pixel, 16 steps deep */
     const u8 *shapes = gRingWipes[mode].shapes;
 
+    /* each ring starts when the step reaches its number */
     for (u16 ring = 0; ring < 16; ring++)
     {
         if (ring <= this->step)
         {
+            /* each ring is one step behind the ring before it */
             u16 step = this->step - ring;
 
             if (step >= 16)
@@ -120,8 +123,10 @@ bool RingWipe::update()
         }
     }
 
+    /* the tiles go to the screen at the next vertical blank */
     dma_copy_or_queue(tiles, RING_WIPE_TILES_VRAM, RING_WIPE_TILES_SIZE, 32, DMA_NEXT_VBLANK);
 
+    /* the wipe goes on for 32 steps, then it is over */
     if (++this->step > 32)
     {
         end();

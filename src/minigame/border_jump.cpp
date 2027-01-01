@@ -108,6 +108,10 @@ extern const u8 gBorderPracticeRightScript[];
 extern const u8 gBorderPracticeLeftScript[];
 extern const u8 gBorderPracticeBothScript[];
 
+/* ==========================================================================
+ * The brothers and the turners on the screen
+ * ========================================================================== */
+
 /* Shows a brother (he flickers after a hit), behind the rope or in front of it, by the height of its
  * middle. */
 void BorderBro::draw(s32 ropeY)
@@ -177,6 +181,10 @@ BorderDrawTask::BorderDrawTask(u8 prio, const char *tag) : Task(prio, tag)
 
 BorderDrawTask::~BorderDrawTask() {}
 
+/* ==========================================================================
+ * The rope: its points and where it touches
+ * ========================================================================== */
+
 Rope::Rope(u32 gravity, u32 damping, u32 segmentLength)
 {
     u32 size = rope_routines_end - rope_routines;
@@ -242,6 +250,10 @@ s32 Rope::middle_z()
         sum += points[i].z;
     return sum / ROPE_POINTS;
 }
+
+/* ==========================================================================
+ * The flagpole, the emotes and the brothers' start
+ * ========================================================================== */
 
 /* Makes the flagpole with its flag, the fireworks and the score. */
 BorderFlagpole::BorderFlagpole(MiniObjList *list)
@@ -317,6 +329,10 @@ BorderTurner::BorderTurner(const void *script) : MiniObj(BORDER_OBJ_TURNER)
 
 BorderTurner::~BorderTurner() {}
 
+/* ==========================================================================
+ * Making the game: setup and the first visit
+ * ========================================================================== */
+
 /* Makes the game. The first time the brothers stand at the right of the turners, once they have passed at the
  * left. */
 BorderJump::BorderJump(u8 prio, const char *tag) : Task(prio, tag)
@@ -329,6 +345,7 @@ BorderJump::BorderJump(u8 prio, const char *tag) : Task(prio, tag)
     s32 startZ;
     s32 level;
 
+    /* the game starts with a fade from black */
     wait.set(MINIGAME_FADE_FRAMES);
     new (0, "K_FA", 0) FadeTask(8, "K_FA", FADE_FROM_BLACK, MINIGAME_FADE_FRAMES);
     phase = BORDER_JUMP_START;
@@ -336,6 +353,7 @@ BorderJump::BorderJump(u8 prio, const char *tag) : Task(prio, tag)
     write_var(VAR_BORDER_JUMP_LEVEL, 0);
     game_var_write(GAME_VAR_BORDER_JUMP_SCORE, 0);
 
+    /* the levels that are open: at least one, at most the last level */
     openLevels = read_var(VAR_BORDER_JUMP_OPEN_LEVELS);
     level = openLevels;
     if (level > 1)
@@ -351,15 +369,18 @@ BorderJump::BorderJump(u8 prio, const char *tag) : Task(prio, tag)
     score = 0;
     flags = 0;
 
+    /* the brothers have not passed the rope yet: they start on the right */
     if (!game_flag_get(FLAG_BORDER_JUMP_CLEARED))
         flags |= BORDER_JUMP_NOT_PASSED;
 
+    /* the first visit: the greeting, and the practice is offered */
     if (!game_flag_get(FLAG_BORDER_JUMP_VISITED))
     {
         game_flag_set(FLAG_BORDER_JUMP_VISITED, 1);
         flags |= BORDER_JUMP_GREETING | BORDER_JUMP_OFFER_PRACTICE;
     }
 
+    /* the rope follows the brothers; no hit counts before the game */
     flags |= BORDER_JUMP_ROPE_FOLLOWS | BORDER_JUMP_NO_HITS;
     script_gates_open_all();
     vram_load_packed(gBorderTiles, BG_TILES(0, 0));
@@ -370,6 +391,7 @@ BorderJump::BorderJump(u8 prio, const char *tag) : Task(prio, tag)
     else
         vram_load_packed(gBorderPalettes, BG_PALETTE(0));
 
+    /* the objects, the window and the canvas for the rope */
     objs = new (0, "K_LS", 0) MiniObjList();
     window = new (0, "K_MS", 0) DialogWindow(1, 2, 23, 13);
     window->set_sound(SE_BORDER_TALK);
@@ -379,6 +401,7 @@ BorderJump::BorderJump(u8 prio, const char *tag) : Task(prio, tag)
     canvas->set_color(ROPE_COLOR_LIGHT, 31, 26, 0);
     canvas->set_color(4, 0, 0, 31); /* not used */
 
+    /* the draw task, the banner and the view */
     drawTask = new (0, "K_DR", 0) BorderDrawTask(8, "K_DR");
     drawTask->parent = this;
     banner = new (0, "K_ST", 0) Banner();
@@ -386,9 +409,11 @@ BorderJump::BorderJump(u8 prio, const char *tag) : Task(prio, tag)
     view->set_pos(BORDER_VIEW_X, BORDER_VIEW_MENU);
     view->step();
 
+    /* the background and the sprites are switched on */
     REG_BUF_BG3CNT = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(14);
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
 
+    /* the sprites of the brothers and their yes and nod poses */
     sprite_load_tiles(0, SPRITE_MINI_MARIO, -1, 1);
     sprite_load_tile_map(0, SPRITE_MINI_MARIO, -1, 1);
     obj_palettes_load(0, SPRITE_MINI_MARIO, 0, 0, 0, &slots, -1);
@@ -409,6 +434,7 @@ BorderJump::BorderJump(u8 prio, const char *tag) : Task(prio, tag)
     sprite_load_tile_map(0, SPRITE_MINI_SHADOW, -1, 1);
     obj_palettes_load(0, SPRITE_MINI_SHADOW, 0, 0, 0, &slots, -1);
 
+    /* the rope and the flagpole sprites */
     sprite_load_tiles(4, SPRITE_BORDER_JUMP, -1, 1);
     sprite_load_tile_map(4, SPRITE_BORDER_JUMP, -1, 1);
     obj_palettes_load(4, SPRITE_BORDER_JUMP, 0, 0, 0, &slots, -1);
@@ -416,9 +442,11 @@ BorderJump::BorderJump(u8 prio, const char *tag) : Task(prio, tag)
     sprite_load_tile_map(4, SPRITE_BORDER_BRO, -1, 1);
     obj_palettes_load(4, SPRITE_BORDER_BRO, 0, 0, 0, &slots, -1);
 
+    /* the flagpole with its flag, and the miss marks */
     flagpole = new (0, "K_FO", 0) BorderFlagpole(objs);
     missMarks = new (0, "K_LI", 0) MissMarks();
 
+    /* not passed yet: the turners stand left and the brothers right; otherwise the other way round */
     if (flags & BORDER_JUMP_NOT_PASSED)
     {
         objs->append(turners[0] = new (0, "K_E0", 0) BorderTurner(gBorderTurner0PlaceLeftScript));
@@ -440,12 +468,14 @@ BorderJump::BorderJump(u8 prio, const char *tag) : Task(prio, tag)
         start_bros(gBorderMarioEnterLeftScript, gBorderLuigiEnterLeftScript);
     }
 
+    /* the rope between the two turners */
     rope = new (0, "K_CH", 0) Rope(32, 232, 0x600);
     startX = turners[0]->pos.x;
     startZ = turners[0]->pos.z;
     endX = turners[1]->pos.x;
     endZ = turners[1]->pos.z;
 
+    /* the rope's points lie on the line between the turners, at hand height */
     for (i = 0; i < ROPE_POINTS; i++)
     {
         Rope *rope = this->rope;
@@ -484,6 +514,11 @@ BorderJump::~BorderJump()
     parent->resume();
 }
 
+/* ==========================================================================
+ * One frame of the game
+ * ========================================================================== */
+
+/* One frame of the minigame: it starts the music, fades in and out, and runs the current phase. */
 void BorderJump::run()
 {
     switch (phase)
@@ -495,6 +530,7 @@ void BorderJump::run()
         break;
 
     case BORDER_JUMP_FADE_IN:
+        /* the rope moves during the fade in; when the fade is over the menu starts */
         if (wait.tick())
             phase = BORDER_JUMP_MENU;
         else
@@ -554,6 +590,7 @@ void BorderJump::step_objs()
     {
         MiniObj *turner = turners[i];
 
+        /* the turners turn to the rope when the flag says so, then run their scripts */
         turner->keep_frame();
         if (flags & BORDER_JUMP_FACE_ROPE)
             face(turner, ropeX, ropeZ);
@@ -562,6 +599,7 @@ void BorderJump::step_objs()
         border_turner_draw(turner);
     }
 
+    /* the rope is moved between the turners' hands */
     move_rope();
 
     for (s32 i = 0; i < 2; i++)
@@ -572,6 +610,7 @@ void BorderJump::step_objs()
         if (flags & BORDER_JUMP_FACE_ROPE)
             face(bro, ropeX, ropeZ);
 
+        /* the rope touches a brother: a miss, and the flicker */
         if (!(flags & BORDER_JUMP_NO_HITS) &&
             rope->touches(bro->get_x(), bro->get_height(), bro->get_z(), 8 * ONE_PIXEL) && bro->hitTime == 0)
         {
@@ -582,9 +621,11 @@ void BorderJump::step_objs()
                 missMarks->take(i, bro->misses);
         }
 
+        /* the flicker after a hit counts down */
         if (bro->hitTime != 0)
             bro->hitTime--;
 
+        /* A makes Mario jump, B makes Luigi jump */
         if (flags & BORDER_JUMP_JUMP_INPUT)
         {
             KeyRecord *keys = &gSys.keys[0];
@@ -600,6 +641,7 @@ void BorderJump::step_objs()
         bro->draw(rope->points[ROPE_POINTS / 2].y);
     }
 
+    /* the flag, the pole, the fireworks and the score run their scripts */
     for (MiniObj *node = objs->head; node != NULL; node = next)
     {
         next = node->next;
@@ -622,6 +664,7 @@ void BorderJump::step_objs()
         }
     }
 
+    /* the miss marks and the banner are updated */
     missMarks->update();
     banner->update();
     objs->place_sprites(0, view->pixelY);
@@ -650,6 +693,10 @@ void BorderJump::start_turners(const void *script0, const void *script1)
     turners[1]->start_script(script1);
 }
 
+/* ==========================================================================
+ * The menu: greetings, the question and the levels
+ * ========================================================================== */
+
 /* The turners greet the brothers and ask whether they want to jump, and which level; then everyone goes to
  * the rope, or the brothers leave. */
 void BorderJump::menu()
@@ -658,6 +705,7 @@ void BorderJump::menu()
     u32 flags0;
     DialogSpot spot1;
 
+    /* the objects move first, then the step of the menu */
     step_objs();
 
     if (flags & BORDER_JUMP_NOT_PASSED)
@@ -685,6 +733,8 @@ void BorderJump::menu()
             break;
 
         flags &= ~BORDER_JUMP_ROPE_FOLLOWS;
+
+        /* the first visit: both brothers show an emote, then the greeting */
         if (flags & BORDER_JUMP_GREETING)
         {
             objs->append(new (1, "K_BA", 0) BorderEmote(0, bros[PARTY_MARIO]->pos.x,
@@ -699,11 +749,13 @@ void BorderJump::menu()
             break;
         }
 
+        /* the question depends on how many levels are open */
         switch (openLevels)
         {
         case 1:
             window->say(gTextBorderAskLevel1[gSys.lang], spot1.x, spot1.y, flags1);
 
+            /* the first time the practice is the preselected answer */
             if (flags & BORDER_JUMP_OFFER_PRACTICE)
             {
                 flags &= ~BORDER_JUMP_OFFER_PRACTICE;
@@ -787,15 +839,18 @@ void BorderJump::menu()
         step = MENU_ASK;
         break;
 
+    /* the answer the player picks */
     case MENU_ANSWER:
         switch (window->update())
         {
+        /* yes: the brothers go to the rope */
         case DIALOG_YES:
             window->close(0);
             start_bros(gBorderMarioYesScript, gBorderLuigiYesScript);
             step = MENU_GO_TO_ROPE;
             break;
 
+        /* no: the turner says they may come later */
         case DIALOG_NO:
         case DIALOG_CANCEL:
             window->close(0);
@@ -803,6 +858,7 @@ void BorderJump::menu()
             step = MENU_SAY_LATER;
             break;
 
+        /* practice: the misses are not marked; the rules come first */
         case BORDER_ANSWER_PRACTICE:
             window->close(0);
             const void *marioScript = gBorderMarioPracticeScript;
@@ -849,6 +905,7 @@ void BorderJump::menu()
         if (!bros[PARTY_MARIO]->is_done())
             break;
 
+        /* the brothers walk to the rope from the side they stand on */
         if (flags & BORDER_JUMP_NOT_PASSED)
         {
             const void *marioScript = gBorderMarioToRopeFromRightScript;
@@ -866,10 +923,12 @@ void BorderJump::menu()
             start_turners(gBorderTurner0ToRopeScript, gBorderTurner1ToRopeScript);
         }
 
+        /* the view glides down to the rope */
         view->glide_to(BORDER_VIEW_X, BORDER_VIEW_ROPE);
         flags |= BORDER_JUMP_ROPE_FOLLOWS;
         window->close(0);
 
+        /* the practice goes to the tutorial, the game to the play phase */
         if (flags & BORDER_JUMP_NO_MISS_MARKS)
             phase = BORDER_JUMP_TUTORIAL;
         else
@@ -893,6 +952,7 @@ void BorderJump::menu()
 
         window->close(0);
 
+        /* the brothers walk off on the side they came from */
         if (flags & BORDER_JUMP_NOT_PASSED)
         {
             const void *marioScript = gBorderMarioLeaveRightScript;
@@ -915,6 +975,7 @@ void BorderJump::menu()
     case MENU_LEAVING:
         if (bros[PARTY_MARIO]->is_done())
         {
+            /* they have left: the screen fades to black */
             wait.set(MINIGAME_FADE_FRAMES);
             new (0, "K_FA", 0) FadeTask(8, "K_FA", FADE_TO_BLACK, MINIGAME_FADE_FRAMES);
             phase = BORDER_JUMP_FADE_OUT;
@@ -925,6 +986,7 @@ void BorderJump::menu()
     case MENU_WHICH_LEVEL:
         switch (level = window->update())
         {
+        /* levels 1 to 4: the brothers go to the rope */
         case 1:
         case 2:
         case 3:
@@ -934,6 +996,7 @@ void BorderJump::menu()
             step = MENU_GO_TO_ROPE;
             break;
 
+        /* the last entry or cancel: no game; the level 5 question comes next */
         case BORDER_JUMP_LEVELS:
         case DIALOG_CANCEL:
             level = BORDER_JUMP_LEVELS;
@@ -961,6 +1024,10 @@ void BorderJump::menu()
     sprites_step_anims();
 }
 
+/* ==========================================================================
+ * The practice: the rules, then the jumps with the rope
+ * ========================================================================== */
+
 /* The practice: Mario jumps, Luigi jumps, then each over the rope and both together, again and again until
  * they make it. */
 void BorderJump::tutorial()
@@ -969,6 +1036,7 @@ void BorderJump::tutorial()
     DialogSpot spot0;
     DialogSpot spot1;
 
+    /* the objects move first, then the steps of the practice */
     step_objs();
     spot0.x = turners[0]->sprite->x;
     spot0.y = turners[0]->sprite->y - 32;
@@ -978,6 +1046,7 @@ void BorderJump::tutorial()
     switch (step)
     {
     case PRACTICE_GET_READY:
+        /* wait until the turner has arrived */
         if (!turners[0]->is_done())
             break;
 
@@ -989,6 +1058,7 @@ void BorderJump::tutorial()
         if (window->update() != 0)
             break;
 
+        /* the turner explains the jump to Mario */
         window->say(gTextBorderMarioJump[gSys.lang], spot0.x, spot0.y, DIALOG_AT_LEFT);
         turners[0]->start_script(gBorderTurnerTalkScript);
         flags &= ~BORDER_JUMP_ROPE_FOLLOWS;
@@ -1007,6 +1077,7 @@ void BorderJump::tutorial()
         if (!window->slide_step())
             break;
 
+        /* A starts Mario's jump; B is wrong, so Luigi jumps and the turner says so */
         if (keys->pressed & A_BUTTON)
         {
             bros[PARTY_MARIO]->start_script(gBorderJumpScript);
@@ -1059,6 +1130,7 @@ void BorderJump::tutorial()
         if (!window->slide_step())
             break;
 
+        /* B starts Luigi's jump; A is wrong */
         if (keys->pressed & B_BUTTON)
         {
             bros[PARTY_LUIGI]->start_script(gBorderJumpScript);
@@ -1103,6 +1175,7 @@ void BorderJump::tutorial()
         if (window->update() != 0)
             break;
 
+        /* the turners swing the rope, and Mario's jump counts now */
         window->close(0);
         start_turners(gBorderPracticeRightScript, gBorderPracticeRightScript);
         flags |= BORDER_JUMP_ROPE_FOLLOWS | BORDER_JUMP_JUMP_INPUT | BORDER_JUMP_FACE_ROPE;
@@ -1113,8 +1186,10 @@ void BorderJump::tutorial()
         if (!turners[0]->is_done())
             break;
 
+        /* the swing is over: the jump input is off */
         flags &= ~(BORDER_JUMP_ROPE_FOLLOWS | BORDER_JUMP_JUMP_INPUT);
 
+        /* a miss: the swing is done again; else it is Luigi's turn */
         if (bros[PARTY_MARIO]->misses != 0)
         {
             window->say(gTextBorderFailure[gSys.lang], spot1.x, spot1.y, DIALOG_AT_LEFT);
@@ -1144,6 +1219,7 @@ void BorderJump::tutorial()
         if (window->update() != 0)
             break;
 
+        /* the turners swing the rope for Luigi's jump */
         window->close(0);
         start_turners(gBorderPracticeLeftScript, gBorderPracticeLeftScript);
         flags |= BORDER_JUMP_ROPE_FOLLOWS | BORDER_JUMP_JUMP_INPUT;
@@ -1185,6 +1261,7 @@ void BorderJump::tutorial()
         if (window->update() != 0)
             break;
 
+        /* the turners swing the rope for both brothers */
         window->close(0);
         start_turners(gBorderPracticeBothScript, gBorderPracticeBothScript);
         flags |= BORDER_JUMP_ROPE_FOLLOWS | BORDER_JUMP_JUMP_INPUT;
@@ -1197,6 +1274,7 @@ void BorderJump::tutorial()
 
         flags &= ~(BORDER_JUMP_ROPE_FOLLOWS | BORDER_JUMP_JUMP_INPUT | BORDER_JUMP_FACE_ROPE);
 
+        /* a miss by either brother: the swing is done again */
         if (bros[PARTY_MARIO]->misses != 0 || bros[PARTY_LUIGI]->misses != 0)
         {
             window->say(gTextBorderFailure[gSys.lang], spot1.x, spot1.y, 0);
@@ -1227,6 +1305,7 @@ void BorderJump::tutorial()
         if (window->update() != 0)
             break;
 
+        /* the practice is over: the brothers walk home, the view glides up, the menu follows */
         window->close(0);
         view->glide_to(BORDER_VIEW_X, BORDER_VIEW_MENU);
         flags = (flags | BORDER_JUMP_ROPE_FOLLOWS | BORDER_JUMP_NO_HITS) & ~BORDER_JUMP_NO_MISS_MARKS;
@@ -1248,6 +1327,10 @@ void BorderJump::tutorial()
     sprites_step_anims();
 }
 
+/* ==========================================================================
+ * A game: the levels, the misses and the score
+ * ========================================================================== */
+
 /* Plays the chosen level until its pattern is over or a brother has missed three times; then the score or the
  * question whether to try again, and back to the menu. */
 void BorderJump::play()
@@ -1261,6 +1344,7 @@ void BorderJump::play()
     spot1.y = turners[1]->sprite->y - 16;
     step_objs();
 
+    /* a brother has missed too often: the game is over, the flag comes down */
     if (!(flags & BORDER_JUMP_NO_HITS) && (bros[PARTY_MARIO]->misses > BORDER_JUMP_MAX_MISSES ||
                                            bros[PARTY_LUIGI]->misses > BORDER_JUMP_MAX_MISSES))
     {
@@ -1287,6 +1371,7 @@ void BorderJump::play()
         if (!missMarks->are_done())
             break;
 
+        /* the last level: its patterns are counted one by one, the flag rises slowly */
         if (this->level == BORDER_JUMP_LEVELS)
         {
             start_turners(gBorderTurner0Pattern1, gBorderTurner1Pattern1);
@@ -1299,6 +1384,7 @@ void BorderJump::play()
             flagpole->flag->start_script(gBorderFlagRiseScript);
         }
 
+        /* the brothers may jump now, and face the rope */
         flags |= BORDER_JUMP_JUMP_INPUT | BORDER_JUMP_FACE_ROPE;
         step = PLAY_SWING;
         break;
@@ -1307,8 +1393,10 @@ void BorderJump::play()
         if (!turners[0]->is_done())
             break;
 
+        /* the last level: pattern after pattern, until the final count is reached */
         if (this->level == BORDER_JUMP_LEVELS)
         {
+            /* when the patterns are done the level is cleared */
             if (++pattern >= BORDER_JUMP_FINAL_PATTERNS)
             {
                 window->say(gTextBorderCool[gSys.lang], spot0.x, spot0.y, 0);
@@ -1318,12 +1406,14 @@ void BorderJump::play()
             }
             else
             {
+                /* the next pattern of the last level */
                 start_turners(gBorderTurner0Patterns[pattern], gBorderTurner1Patterns[pattern]);
                 step = PLAY_SWING;
             }
         }
         else
         {
+            /* a level below the last is cleared: the next level opens */
             window->say(gTextBorderCool[gSys.lang], spot0.x, spot0.y, 0);
             turners[0]->start_script(gBorderTurnerTalkScript);
 
@@ -1347,6 +1437,7 @@ void BorderJump::play()
         if (!turners[0]->is_done())
             break;
 
+        /* the game is over: the turners say so, then the brothers are reset */
         window->say(gTextGameOver[gSys.lang], spot1.x, spot1.y, 0);
         turners[1]->start_script(gBorderTurnerTalkScript);
         bros[PARTY_MARIO]->reset();
@@ -1366,6 +1457,7 @@ void BorderJump::play()
     case PLAY_ANSWER:
         switch (window->update())
         {
+        /* yes: the brothers try the level again */
         case DIALOG_YES:
             window->close(0);
             missMarks->hide();
@@ -1373,6 +1465,7 @@ void BorderJump::play()
             step = PLAY_AGAIN;
             break;
 
+        /* no, or cancel: the brothers give up */
         case DIALOG_NO:
         case DIALOG_CANCEL:
             window->close(0);
@@ -1398,6 +1491,7 @@ void BorderJump::play()
         if (!bros[PARTY_MARIO]->is_done())
             break;
 
+        /* the brothers walk back on the side they came from */
         if (flags & BORDER_JUMP_NOT_PASSED)
         {
             const void *marioScript = gBorderMarioBackRightScript;
@@ -1415,6 +1509,7 @@ void BorderJump::play()
             start_turners(gBorderTurner0BackRightScript, gBorderTurner1BackRightScript);
         }
 
+        /* the view glides back to the menu's place */
         view->glide_to(BORDER_VIEW_X, BORDER_VIEW_MENU);
         flags &= ~BORDER_JUMP_FACE_ROPE;
         step = PLAY_GAVE_UP;
@@ -1435,6 +1530,7 @@ void BorderJump::play()
         if (window->update() != 0)
             break;
 
+        /* the text closes: the banner shows the clear, and the view glides to the flag */
         window->close(0);
         banner->show_clear();
         view->glide_to(BORDER_VIEW_X, BORDER_VIEW_FLAG);
@@ -1445,6 +1541,7 @@ void BorderJump::play()
         if (!banner->is_done())
             break;
 
+        /* the brothers look up at the flag; the score is counted */
         start_bros(gBorderLookUpScript, gBorderLookUpScript);
         score = 2 * (BORDER_JUMP_MAX_MISSES + 1) - bros[PARTY_MARIO]->misses - bros[PARTY_LUIGI]->misses;
         flagpole->show_score(score);
@@ -1458,6 +1555,7 @@ void BorderJump::play()
         if (!flagpole->fireworks->is_done())
             break;
 
+        /* after the fireworks the view and the brothers go back to the menu */
         view->glide_to(BORDER_VIEW_X, BORDER_VIEW_MENU);
         flags |= BORDER_JUMP_ROPE_FOLLOWS | BORDER_JUMP_NO_HITS;
         start_bros(gBorderMarioBackLeftScript, gBorderLuigiBackLeftScript);
@@ -1469,6 +1567,7 @@ void BorderJump::play()
         if (!turners[0]->is_done())
             break;
 
+        /* the first clear: the turner says to be careful; then the menu */
         if (flags & BORDER_JUMP_NOT_PASSED)
         {
             window->say(gTextBorderBeCareful[gSys.lang], spot1.x, spot1.y, 0);
@@ -1502,6 +1601,10 @@ void BorderJump::paused()
     if (gSys.keys[0].pressed & START_BUTTON)
         phase = BORDER_JUMP_PLAY;
 }
+
+/* ==========================================================================
+ * The rope in the turners' hands, and how it is drawn
+ * ========================================================================== */
 
 /* Puts the rope's two ends into the hands of the turners and moves the rope by a frame. */
 void BorderJump::move_rope()
@@ -1552,6 +1655,7 @@ void BorderJump::draw_rope()
 
     if (flags & BORDER_JUMP_ROPE_FOLLOWS)
     {
+        /* the rope is drawn only when the flag says so */
         canvas->clear();
         y = 0;
         x = 0;
@@ -1563,10 +1667,12 @@ void BorderJump::draw_rope()
             y += rope->points[i].y + rope->points[i].z;
         }
 
+        /* the canvas scrolls so that the middle of the rope is in its middle */
         x = (-DIV(x, ROPE_POINTS) >> 8) + 64;
         y = ((camY - DIV(y, ROPE_POINTS)) >> 8) + 64;
         canvas->scroll(x, y);
 
+        /* the shadow of the rope */
         for (i = 0; i < ROPE_POINTS - 1; i++)
         {
             Rope *rope = this->rope;
@@ -1578,6 +1684,7 @@ void BorderJump::draw_rope()
             canvas->draw_thick_line(line, ROPE_COLOR_SHADOW);
         }
 
+        /* the rope itself, in light and dark bands */
         for (i = 0; i < ROPE_POINTS - 1; i++)
         {
             Rope *rope = this->rope;

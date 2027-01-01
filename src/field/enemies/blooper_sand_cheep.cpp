@@ -110,6 +110,10 @@ static void buried_fish_leap_upright(Room *room, Enemy *enemy, EnemySteps *steps
 static bool buried_fish_bro_in_reach(Room *room, Enemy *enemy);
 static void buried_fish_set_state(Room *room, FieldObj *enemy, u8 state);
 
+/* ==========================================================================
+ * Blooper: rising, sinking and chasing the bro
+ * ========================================================================== */
+
 /* Swims up: picks a mood, moves to a side near the bro and rises by flyHeight. */
 static void blooper_start_rise(Room *room, Enemy *enemy, EnemySteps *steps)
 {
@@ -256,6 +260,10 @@ void blooper_chase(Room *room, Enemy *enemy, EnemySteps *steps)
         }
     }
 }
+
+/* ==========================================================================
+ * Drifter: unused moves that chase any bro in the air
+ * ========================================================================== */
 
 /* As drifter_run without a zone for the chase: any bro in the air is chased. */
 void drifter_run_unused(Room *room, Enemy *enemy)
@@ -506,6 +514,10 @@ static void drifter_drop_unused(Room *room, Enemy *enemy, EnemySteps *steps)
 
     drifter_go_on_unused(enemy, steps);
 }
+
+/* ==========================================================================
+ * Drifter: sinking and diving at a bro
+ * ========================================================================== */
 
 /* Unused behaviour 35, a sibling of the Blooper: runs the current step. It chases a bro who jumps in its
  * zone (ai.chasesBro) until both bros are on the ground. */
@@ -767,6 +779,10 @@ static void drifter_drop(Room *room, Enemy *enemy, EnemySteps *steps)
         steps->now = drifter_start_wander;
     }
 }
+
+/* ==========================================================================
+ * Hidden Blooper: appearing, diving and going home
+ * ========================================================================== */
 
 static void hidden_blooper_appear(Room *room, Enemy *enemy, EnemySteps *steps)
 {
@@ -1105,6 +1121,11 @@ static void hidden_blooper_hide(Room *room, Enemy *enemy, EnemySteps *steps)
     steps->afterWait = steps->next;
 }
 
+/* ==========================================================================
+ * Buried fish: chasing and leaping at Luigi
+ * ========================================================================== */
+
+/* Moves at a bro in its home area, at the chase speed. It submerges when a bro in reach is rising. */
 void buried_fish_chase_unused(Room *room, Enemy *enemy)
 {
     FieldObjAi *ai = &enemy->ai;
@@ -1113,6 +1134,7 @@ void buried_fish_chase_unused(Room *room, Enemy *enemy)
     u16 speed;
     const SandCheepSensor *sensor;
 
+    /* no bro in its home area: back to wandering */
     if (!room->find_able_bro(&broIndex) || enemy_bros_in_home(room, enemy, 0) == ZONE_HIT_NONE)
     {
         buried_fish_set_state(room, enemy, BURIED_FISH_WANDER);
@@ -1120,6 +1142,8 @@ void buried_fish_chase_unused(Room *room, Enemy *enemy)
     }
 
     sensor = ai->tables[AI_SENSOR];
+
+    /* a bro in reach who is rising: it submerges, if this kind strikes */
     if (sensor->strikes != 0 && buried_fish_bro_in_reach(room, enemy) &&
         (room->front->action == ACTION_RISE || room->back->action == ACTION_RISE))
     {
@@ -1127,6 +1151,7 @@ void buried_fish_chase_unused(Room *room, Enemy *enemy)
         return;
     }
 
+    /* the bro it moves at, and the speed of the chase */
     bro = *(room->entries + broIndex);
     speed = *(((const SandCheepParams *)ai->tables[AI_PARAMS])->chaseSpeed + ai->index);
     enemy->heading = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
@@ -1285,6 +1310,7 @@ static void buried_fish_chase(Room *room, Enemy *enemy, EnemySteps *steps)
     FieldObj *bro;
     u16 speed;
 
+    /* no able bro: it wanders in its home, or goes back to it */
     if (!room->find_able_bro(&broIndex))
     {
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
@@ -1300,6 +1326,7 @@ static void buried_fish_chase(Room *room, Enemy *enemy, EnemySteps *steps)
     }
     else
     {
+        /* the home area: outside it, the fish goes home */
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
 
         if (!obj_is_in_area(box, enemy, BOX_ANY_HEIGHT, 0))
@@ -1309,6 +1336,7 @@ static void buried_fish_chase(Room *room, Enemy *enemy, EnemySteps *steps)
         }
     }
 
+    /* a bro in reach: it submerges, unless the pair is underground */
     if (room->pairMove != PAIR_MOVE_UNDERGROUND &&
         ((const SandCheepSensor *)ai->tables[AI_SENSOR])->strikes != 0 &&
         buried_fish_bro_in_reach(room, enemy))
@@ -1317,6 +1345,7 @@ static void buried_fish_chase(Room *room, Enemy *enemy, EnemySteps *steps)
         return;
     }
 
+    /* the chase: heading to the bro, then one step */
     bro = *(room->entries + broIndex);
     speed = *(((const SandCheepParams *)ai->tables[AI_PARAMS])->chaseSpeed + ai->index);
     enemy->heading = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
@@ -1324,6 +1353,7 @@ static void buried_fish_chase(Room *room, Enemy *enemy, EnemySteps *steps)
                          : NO_HEADING;
     enemy_start_move(enemy, bro->posX, bro->posY, speed, MOVE_ABSOLUTE);
 
+    /* the next step would put it on buried Luigi: it wanders instead */
     if (enemy_on_buried_luigi(room, enemy, enemy->posX + enemy->speedX, enemy->posY + enemy->speedY,
                               enemy->posZ + enemy->zOffset))
     {
@@ -1406,6 +1436,10 @@ static void buried_fish_hop_off(Room *room, Enemy *enemy, EnemySteps *steps)
     }
 }
 
+/* ==========================================================================
+ * Buried fish: the state changes, pictures and timers
+ * ========================================================================== */
+
 /* The step function for the state and what the move needs that it starts */
 static void buried_fish_set_handler(Room *room, FieldObj *enemy, u8 state)
 {
@@ -1414,6 +1448,7 @@ static void buried_fish_set_handler(Room *room, FieldObj *enemy, u8 state)
     u32 roll;
     FieldObj *bro;
 
+    /* wandering: a random move is started, with a random speed */
     if (state == BURIED_FISH_WANDER)
     {
         enemy->stopsBuried = 1;
@@ -1456,6 +1491,7 @@ static void buried_fish_set_handler(Room *room, FieldObj *enemy, u8 state)
         enemy->hasShadow = 1;
         buried_fish_play_state(room, enemy, BURIED_FISH_LEAP);
 
+        /* four leaps in five go forward, one goes straight up */
         roll = rand_below(100, mt19937_next());
         if (roll >= 20)
             enemy->ai.steps.now = buried_fish_leap;
@@ -1500,6 +1536,7 @@ static void buried_fish_play_state(Room *room, FieldObj *enemy, u8 state)
 {
     FieldObjAi *ai = &enemy->ai;
 
+    /* wandering: a random animation speed, and the picture turns */
     if (state == BURIED_FISH_WANDER)
     {
         FieldObjWander *wander = &ai->params.wander;
@@ -1516,6 +1553,7 @@ static void buried_fish_play_state(Room *room, FieldObj *enemy, u8 state)
         enemy->sprite->endMode = ANIM_LOOP;
         enemy->state = OBJ_STATE_TURN_PLAY;
 
+        /* chasing: the picture turns to face the front bro */
         bro = room->front;
         enemy->set_dir_anim(
             (((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
@@ -1537,6 +1575,7 @@ static void buried_fish_play_state(Room *room, FieldObj *enemy, u8 state)
         enemy->sprite->endMode = ANIM_HOLD_LAST;
         enemy->state = OBJ_STATE_PLAY;
 
+        /* jumping out: the picture faces the way it goes */
         if (enemy->moveDestX >= enemy->posX)
             enemy->sprite->flipX = 0;
         else
@@ -1585,6 +1624,7 @@ static void buried_fish_play_state(Room *room, FieldObj *enemy, u8 state)
     }
     else if (state == BURIED_FISH_GO_HOME)
     {
+        /* going home: the picture turns towards home */
         enemy->heading = ((ai->homeX - enemy->posX) | (ai->homeY - enemy->posY)) != 0
                              ? (vector_angle(ai->homeX - enemy->posX, ai->homeY - enemy->posY) + 16) >> 8
                              : NO_HEADING;
@@ -1600,6 +1640,7 @@ static void buried_fish_play_state(Room *room, FieldObj *enemy, u8 state)
     }
     else if (state == BURIED_FISH_WAIT)
     {
+        /* waiting: the picture shows the way it last moved */
         enemy->sprite->endMode = ANIM_LOOP;
         enemy->state = OBJ_STATE_PLAY;
         sprite_set_anim(enemy->sprite,
@@ -1617,6 +1658,7 @@ static void buried_fish_play_state(Room *room, FieldObj *enemy, u8 state)
     }
     else if (state == BURIED_FISH_HOP_OFF)
     {
+        /* hopping off: the fly-up picture */
         enemy->sprite->animSpeed = 17;
         enemy->sprite->endMode = ANIM_HOLD_LAST;
         enemy->state = OBJ_STATE_PLAY;
@@ -1625,14 +1667,17 @@ static void buried_fish_play_state(Room *room, FieldObj *enemy, u8 state)
     }
 }
 
+/* Sets the wait or the timer that a state needs when it starts. Most states have none. */
 static void buried_fish_set_timers(Room *room, FieldObj *enemy, u8 state)
 {
     if (state == BURIED_FISH_WANDER)
     {
+        /* a pause of 80 frames */
         enemy->ai.waitTimer = 80;
     }
     else if (state == BURIED_FISH_CHASE)
     {
+        /* a wait of 65 frames */
         enemy->ai.waitTimer = 65;
     }
     else if (state == BURIED_FISH_SUBMERGE)
@@ -1673,6 +1718,7 @@ static void buried_fish_set_timers(Room *room, FieldObj *enemy, u8 state)
     }
     else if (state == BURIED_FISH_HOP_OFF)
     {
+        /* hopping off: the timer is cleared */
         enemy->ai.timer = 0;
     }
 }

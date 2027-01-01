@@ -35,6 +35,10 @@ extern u8 irq_handler[];
 #define WAITCNT_ROM_FAST (WAITCNT_PREFETCH | WAITCNT_ROM_3_1)
 #define DMA_QUEUE_SIZE   (DMA_QUEUE_ENTRIES * sizeof(DmaQueueEntry))
 
+/* ==========================================================================
+ * The DMA queue: entries and gaps
+ * ========================================================================== */
+
 /* Moves the next request behind the free entry e, number i of the queue, into it. Returns the number of the
    entry the request came from, or dmaCount if there is none. */
 static s32 dma_queue_fill_gap(DmaQueueEntry *e, s32 i)
@@ -198,13 +202,19 @@ void agb_main(void)
     }
 }
 
+/* ==========================================================================
+ * The end of each frame
+ * ========================================================================== */
+
 /* The end of a frame: the reset and sleep key combinations, the wait for VBlank, the keys, and the change to
    the other OAM buffer, which starts hidden but keeps its affine parameters. */
 void frame_update(void)
 {
+    /* the rumble and the sound fades are stepped once per frame */
     rumble_tick();
     sound_step_fades();
 
+    /* the reset keys are all held, and one of them was pressed now */
     if (gSys.resetCombo && (gSys.keys[0].held & SOFT_RESET_KEYS) == SOFT_RESET_KEYS &&
         (gSys.keys[0].pressed & SOFT_RESET_KEYS) != 0)
     {
@@ -215,6 +225,7 @@ void frame_update(void)
        until they are released, so the wake combo doesn't arm it again */
     if (gSys.easySleep && gSys.maySleep)
     {
+        /* asleep: the sleep ends once L, R and Select are let go */
         if (gSys.asleep)
         {
             if ((gSys.keys[0].held & SLEEP_KEYS) == 0)
@@ -222,6 +233,7 @@ void frame_update(void)
         }
         else if (gSys.sleepArmed)
         {
+            /* any other key disarms the sleep */
             if ((gSys.keys[0].held & ~SLEEP_KEYS) != 0)
             {
                 gSys.sleepArmed = 0;
@@ -235,11 +247,13 @@ void frame_update(void)
         }
         else
         {
+            /* the sleep keys pressed together arm the sleep */
             if ((gSys.keys[0].held & SLEEP_KEYS) == SLEEP_KEYS)
                 gSys.sleepArmed = 1;
         }
     }
 
+    /* the frame waits for the VBlank, or for the link's interrupt */
     if (!gSys.waitIntr)
     {
         if (gUnpackSuspended == 0)
@@ -253,9 +267,12 @@ void frame_update(void)
     gSys.vblankCount = 0;
     multi_link_frame();
     gSys.updateCount++;
+
+    /* the play time counts up, until its maximum */
     if (gSys.playTime < U32_MAX)
         gSys.playTime += gSys.tickOn;
 
+    /* the keys are updated once per period, for the auto-repeat */
     if (++gSys.keyTimer >= gSys.keyPeriod)
     {
         update_key_state(REG_KEYINPUT ^ 0xFFFF, 0);
@@ -278,9 +295,14 @@ void frame_update(void)
         }
     }
 
+    /* the keys are read here, unless a link runs or polling is off */
     if (gMultiLink == NULL && gSys.noPoll == 0)
         poll_keys();
 }
+
+/* ==========================================================================
+ * The VBlank interrupt handler
+ * ========================================================================== */
 
 /* The VBlank interrupt handler: shows what the last frame prepared (I/O registers, OAM, palettes, queued
    DMAs) and drives the sound. */
@@ -319,12 +341,15 @@ static void flush_palette_blocks(void)
     u16 *src;
     u16 *dst;
 
+    /* the palette mask allows no palette: nothing to do */
     if (gSys.palMask == 0)
         return;
 
+    /* one bit per palette: the object palettes above the background ones */
     u32 dirty = (gSys.objPalDirty << 16) | gSys.bgPalDirty;
     dirty &= gSys.palMask;
 
+    /* the DMA copies the palettes, unless the CPU copy is set */
     if (gSys.cpuCopy == 0)
     {
         src = BG_PALETTE(0);
@@ -358,17 +383,24 @@ static void flush_palette_blocks(void)
         }
     }
 
+    /* the palettes are clean again */
     gSys.bgPalDirty = 0;
     gSys.objPalDirty = 0;
 }
 
+/* ==========================================================================
+ * Copying and filling memory, at once or queued
+ * ========================================================================== */
+
 /* Copies len bytes, 16 or 32 bits at a time. Returns 0 if the queue is full. */
 u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 bits, u32 when)
 {
+    /* at once: copied now; otherwise the request is queued */
     if (when == DMA_AT_ONCE)
     {
         if (bits == 32)
         {
+            /* the CPU copies when cpuCopy is set, otherwise the DMA */
             if (gSys.cpuCopy)
             {
                 MEM_COPY(src, dst, len);
@@ -389,9 +421,12 @@ u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 bits, u32 when)
     }
     else
     {
+        /* no interrupt while the queue is changed */
         REG_IME = 0;
 
         DmaQueueEntry *entry = gSys.dmaQueue;
+
+        /* the entry for this destination, or the first free one */
         for (u32 i = DMA_QUEUE_ENTRIES; i != 0; i--, entry++)
         {
             if (entry->dst != NULL)
@@ -404,6 +439,7 @@ u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 bits, u32 when)
                 gSys.dmaCount++;
             }
 
+            /* the request is stored in the entry */
             entry->src = (u32)src;
             entry->dst = dst;
             entry->len = len;
@@ -413,15 +449,18 @@ u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 bits, u32 when)
             entry->is32 = is32;
             entry->keep = when;
 
+            /* the DMA control word: 32-bit or 16-bit units, enabled */
             if (bits == 32)
                 entry->control = ((DMA_ENABLE | DMA_32BIT) << 16) | (len / 4);
             else
                 entry->control = (DMA_ENABLE << 16) | (len / 2);
 
+            /* interrupts are back on, the request is queued */
             REG_IME = 1;
             return 1;
         }
 
+        /* the queue is full: the request is refused */
         REG_IME = 1;
         return 0;
     }
@@ -432,6 +471,7 @@ u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 bits, u32 when)
 /* Like dma_copy_or_queue, but fills with a value. */
 u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 bits, u32 when)
 {
+    /* as for copies: now, or queued for the VBlank */
     if (when == DMA_AT_ONCE)
     {
         if (bits == 32)
@@ -464,6 +504,7 @@ u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 bits, u32 when)
                 gSys.dmaCount++;
             }
 
+            /* for a fill the source is the fill value itself */
             entry->src = value;
             entry->dst = dst;
             entry->len = len;
@@ -473,6 +514,7 @@ u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 bits, u32 when)
             entry->is32 = is32;
             entry->keep = when;
 
+            /* the DMA control word: the source stays the same */
             if (bits == 32)
                 entry->control = ((DMA_ENABLE | DMA_32BIT | DMA_SRC_FIXED) << 16) | (len / 4);
             else
@@ -517,12 +559,17 @@ u32 dma_cancel_request(void *dst)
     return 0;
 }
 
+/* ==========================================================================
+ * Running the DMA queue in VBlank
+ * ========================================================================== */
+
 /* Runs the queue as far as the VBlank lasts, drops the entries that are done and closes the gaps. */
 static void dma_queue_drain(void)
 {
     DmaQueueEntry *e;
     s32 i;
 
+    /* the DMA does the queue, unless cpuCopy is set */
     if (!gSys.cpuCopy)
     {
         u32 n;
@@ -530,9 +577,11 @@ static void dma_queue_drain(void)
         e = gSys.dmaQueue;
         for (n = gSys.dmaCount; n != 0; n--, e++)
         {
+            /* the loop stops when the VBlank is over */
             if (!(REG_DISPSTAT & DISPSTAT_VBLANK_FLAG))
                 break;
 
+            /* copies go to DMA; fills go to the fill routines */
             if (e->isFill == 0)
             {
                 DmaSet(3, e->src, e->dst, e->control);
@@ -548,6 +597,7 @@ static void dma_queue_drain(void)
                 DmaSet(3, &fill, e->dst, e->control);
             }
 
+            /* entries not kept are done now and drop out */
             if (e->keep == 0)
                 e->dst = NULL;
         }
@@ -583,6 +633,7 @@ static void dma_queue_drain(void)
         }
     }
 
+    /* the gaps left by done entries are closed */
     for (i = 0, e = gSys.dmaQueue; i < gSys.dmaCount - 1; i++, e++)
     {
         if (e->dst == NULL)
@@ -595,6 +646,8 @@ static void dma_queue_drain(void)
     s32 count = 0;
 
     DmaQueueEntry *p = gSys.dmaQueue;
+
+    /* the queue now ends at the first free entry */
     while (p->dst != NULL)
     {
         p++;
@@ -603,6 +656,10 @@ static void dma_queue_drain(void)
 
     gSys.dmaCount = count;
 }
+
+/* ==========================================================================
+ * The LCD registers and the keys
+ * ========================================================================== */
 
 /* Copies the shadow of the LCD I/O registers to the hardware, register by register: halfwords where a
    register has 16 bits and nothing behind it, words otherwise. */
@@ -739,6 +796,10 @@ static void update_key_state(u32 keys, u32 slot)
     rec->fired = fired;
     rec->held = now;
 }
+
+/* ==========================================================================
+ * Restarting, interrupts and sleep
+ * ========================================================================== */
 
 void restart_game(void)
 {

@@ -118,6 +118,7 @@ PauseMenu::PauseMenu(u32 prio, const char *tag, u32 mode, s32 b, u32 flag) : Tas
     this->child->parent = this;
 }
 
+/* Frees the menu's buffers, sprites and scripts when it closes. */
 PauseMenu::~PauseMenu()
 {
     REG_BUF_DISPCNT = 0;
@@ -151,6 +152,10 @@ PauseMenu::~PauseMenu()
     delete child;
 }
 
+/* ==========================================================================
+ * The pause menu: setup and its frames
+ * ========================================================================== */
+
 /* One frame of the pause menu: loads its lists, graphics and maps in several steps, then runs the page that
  * is open. */
 void PauseMenu::run()
@@ -161,12 +166,14 @@ void PauseMenu::run()
     switch (state)
     {
     case PAUSE_SETUP:
+        /* the background tiles are cleared, then the line table of the round window is made */
         gMemFill(0, BG_TILES(0, 0), 4 * BG_CHAR_SIZE);
         textMap = new (1, "MMSB", 1) u16[BG_MAP_SIZE / sizeof(u16)];
         lineTable = new (1, "MRST", 1) u8[SCREEN_HEIGHT * sizeof(u16)];
         gCircleWindowLines = gCircleWindowNext = lineTable;
         s32 i;
 
+        /* each line of the screen gets the left and right edges of a round window */
         for (i = 0; i < SCREEN_HEIGHT; i++)
         {
             u16 dy = i;
@@ -186,10 +193,12 @@ void PauseMenu::run()
             gCircleWindowNext[i] = win;
         }
 
+        /* the round window starts again from its first line */
         gCircleWindowNext = gCircleWindowLines;
         layers = new (1, "MBGW", 1) BgLayer[PAUSE_LAYERS];
         tweens = new (1, "MEVD", 1) TweenEntry[PAUSE_TWEENS];
 
+        /* the player's menu starts on the overview; the map row is added if the room has a map */
         if (mode == PAUSE_MODE_PLAYER)
         {
             page = PAUSE_PAGE_OVERVIEW;
@@ -198,6 +207,7 @@ void PauseMenu::run()
         }
         else
         {
+            /* a script opens the menu on the page it names */
             page = gPauseMenuScripts[mode].page;
             switch (page)
             {
@@ -212,6 +222,7 @@ void PauseMenu::run()
             rowCount = test_flag(gGameVars->roomFlags, NULL, FLAG_MAP) ? 4 : 3;
         }
 
+        /* the slide and transition state starts at zero */
         slideSpeed = 1;
         slidePhase = 0;
         redraw = PAUSE_REDRAW_NONE;
@@ -219,17 +230,20 @@ void PauseMenu::run()
         transActive = 0;
         transTicks = 0;
 
+        /* the counts of the three bags: items, key items and beans */
         itemCount[BAG_ITEMS] = menu_items(BAG_ITEMS, items);
         itemCount[BAG_KEY_ITEMS] = menu_items(BAG_KEY_ITEMS, keyItems);
         itemCount[BAG_BEANS] = menu_items(BAG_BEANS, &keyItems[sizeof(keyItems)]);
         itemList = BAG_ITEMS;
 
+        /* no item is picked and the lists start at the top */
         for (s32 i = 0; i < BAGS; i++)
         {
             itemPick[i] = 0;
             itemRow[i] = 0;
         }
 
+        /* the list that opens first: the first bag with items */
         for (s32 i = 0; i < BAGS; i++)
         {
             if (itemCount[i] != 0)
@@ -239,12 +253,14 @@ void PauseMenu::run()
             }
         }
 
+        /* the stat reel starts at zero, showing the rolls */
         rebuildItem = 0;
         reelMode = STAT_REEL_ROLLS;
         reelStat = 0;
         reelPrev = 0;
         reelTimer = 0;
 
+        /* the gear page starts on the pants, for the first bro */
         gearList = GEAR_PANTS;
         gearBro = 0;
         gearState = PAUSE_BRO_SHOWN;
@@ -252,6 +268,7 @@ void PauseMenu::run()
         gearCursor = 45;
         gearRow = 0;
 
+        /* the three gear lists are filled */
         gearCount[GEAR_PANTS] = gear_list_fill(GEAR_PANTS, pants, 0);
         gearCount[GEAR_BADGES] = gear_list_fill(GEAR_BADGES, badges, 0);
         gearCount[GEAR_ACCESSORIES] = gear_list_fill(GEAR_ACCESSORIES, accessories, 0);
@@ -260,29 +277,34 @@ void PauseMenu::run()
         busy = PAGE_FADE_NONE;
         mapNames = 0;
 
+        /* the map page: the names of the two areas, one for each bro */
         if (test_flag(gGameVars->roomFlags, NULL, FLAG_MAP) && mode == PAUSE_MODE_PLAYER)
         {
             u32 **fonts = get_font(1);
 
             area[room->leader] = gAreaEntryTable[room->room].layout;
 
+            /* the other bro is in the same room, unless he is somewhere else */
             if (room->together || room->leftBro == NO_BRO_LEFT)
                 area[1 - room->leader] = gAreaEntryTable[room->room].layout;
             else
                 area[1 - room->leader] = gAreaEntryTable[room->leftBroRoom].layout;
 
+            /* no area name: no map names are shown */
             if (area[room->leader] == 0)
             {
                 mapNames = NO_MAP;
             }
             else
             {
+                /* label 0: the current area; label 1: the goal of the map */
                 for (s32 n = 0; n < 2; n++)
                 {
                     u8 *text;
 
                     labelWidth[n] = 0;
 
+                    /* the goal label is left out when there is no goal or it is this area */
                     if (n != 0)
                     {
                         if (read_var(VAR_MAP_GOAL) == 0 || area[room->leader] == read_var(VAR_MAP_GOAL))
@@ -312,19 +334,23 @@ void PauseMenu::run()
                         text = room_area_name(room->room);
                     }
 
+                    /* the width of the label is the sum of the letters' widths */
                     while (*text != 0)
                     {
                         s32 c;
 
+                        /* commands in the text are skipped */
                         do
                         {
                             c = *text++;
                         } while (c == TEXT_COMMAND);
 
+                        /* a letter code says which font set it uses */
                         s32 font = 0xFF - c;
                         if (font == GLYPH_SET_NONE)
                             break;
 
+                        /* fonts 0 and 1 take a second byte for the letter */
                         if (font > 1)
                         {
                             font = 0;
@@ -340,18 +366,21 @@ void PauseMenu::run()
                         labelWidth[n] += ((fonts[font][(c / 8) + 1] >> ((c & 7) * 4)) & 0xF) + 1;
                     }
 
+                    /* a label without letters is not drawn */
                     if (labelWidth[n] == 0)
                     {
                         labelGfx[n] = NULL;
                     }
                     else
                     {
+                        /* the width is rounded up to whole tiles, with one more tile */
                         labelWidth[n] = ((labelWidth[n] + 7) & ~7) + 8;
 
                         /* the tiles start at the next 0x20 boundary of the block */
                         labelGfx[n] = new (1, "MMPP", 1) u8[labelWidth[n] * 8 + 32];
                         u8 *dst = (u8 *)(((u32)labelGfx[n] + 31) & ~31);
 
+                        /* the text is drawn again: the goal, or the current area */
                         if (n != 0)
                         {
                             u16 layout = read_var(VAR_MAP_GOAL);
@@ -366,6 +395,7 @@ void PauseMenu::run()
                     }
                 }
 
+                /* the label of the area is placed on its place on the map */
                 if (labelGfx[0] != NULL)
                 {
                     labelX[0] = gMapPlaces[area[room->leader]].x;
@@ -377,6 +407,7 @@ void PauseMenu::run()
                         labelY[0] = gMapPlaces[area[room->leader]].y - 4;
                 }
 
+                /* the goal label is placed the same way */
                 if (labelGfx[1] != NULL)
                 {
                     labelX[1] = gMapPlaces[read_var(VAR_MAP_GOAL)].x;
@@ -414,6 +445,7 @@ void PauseMenu::run()
             labelGfx[1] = NULL;
         }
 
+        /* the marks, the star pieces and the neon eggs start empty */
         for (s32 i = 0; i < 2; i++)
             marks[i] = NULL;
 
@@ -429,6 +461,7 @@ void PauseMenu::run()
         waveTimer = 0;
         slideMax = 0;
 
+        /* the menu now loads its graphics, one step per frame */
         state = PAUSE_UNPACK_SPRITES;
         break;
 
@@ -436,6 +469,7 @@ void PauseMenu::run()
         gUnpackTask = NULL;
         gSys.palMask = 0;
 
+        /* the sprites, then the sprites of the language, go into one block */
         packed = menu_gfx_get(MENU_GFX_SPRITES, NULL);
         gfxSize = read_packed_length(packed);
         work = heap_alloc_block(1, gfxSize, "WORK");
@@ -447,6 +481,7 @@ void PauseMenu::run()
         break;
 
     case PAUSE_COPY_SPRITES:
+        /* the block is copied to the sprite tiles, then freed */
         CpuCopy32(work, OBJ_TILES(32), gfxSize);
         heap_free(work);
         state = PAUSE_INIT_SPRITES;
@@ -462,6 +497,7 @@ void PauseMenu::run()
         state = PAUSE_MAKE_TEXTS;
         break;
 
+    /* the menu's script is made; it prints the texts into VRAM */
     case PAUSE_MAKE_TEXTS:
     {
         MenuScript *script = new (0, "TMEV", 0) MenuScript(7, "TMEV");
@@ -474,6 +510,7 @@ void PauseMenu::run()
         redraw = PAUSE_REDRAW_ALLOC;
         texts_redraw();
 
+        /* the map picture is loaded only for a player with a map */
         if (!test_flag(gGameVars->roomFlags, NULL, FLAG_MAP) || mode != PAUSE_MODE_PLAYER)
             state = PAUSE_UNPACK_TILES;
         else
@@ -488,6 +525,7 @@ void PauseMenu::run()
         break;
 
     case PAUSE_UNPACK_TILES:
+        /* the background graphics are unpacked in a work block */
         vramEnd = 0;
         packed = menu_gfx_get(MENU_GFX_PAUSE_BG, NULL);
         mapSize = read_packed_length(packed);
@@ -500,6 +538,7 @@ void PauseMenu::run()
         break;
 
     case PAUSE_COPY_TILES:
+        /* the tiles go to VRAM; the next free space starts at a whole map */
         CpuCopy32(work, BG_VRAM + vramEnd, mapSize);
         heap_free(work);
         vramEnd += mapSize;
@@ -512,9 +551,12 @@ void PauseMenu::run()
     case PAUSE_LOAD_MAPS:
     {
         s32 i;
+
+        /* the first three maps are the backgrounds, the others are the pages */
         u8 ids[16] = { 21, 22, 23, 24, 25, 26, 33, 34, 35, 36, 27, 28, 29, 30, 31, 32 };
         s32 k = 0;
 
+        /* the three backgrounds go into VRAM, one after the other */
         for (i = 0; i <= 2; i++)
         {
             packed = menu_gfx_get(ids[i], NULL);
@@ -526,10 +568,12 @@ void PauseMenu::run()
                 vramEnd = DIV(vramEnd, BG_MAP_SIZE) * BG_MAP_SIZE + BG_MAP_SIZE;
         }
 
+        /* the page maps are unpacked into RAM, and copied to VRAM when a page opens */
         for (i = 0; i <= 10; i++, k++)
         {
             pageMaps[i] = new (1, "MSCR", 1) u8[BG_MAP_SIZE];
 
+            /* the last page depends on the badges and the accessories the player has */
             if (i == 10)
             {
                 if (test_flag(gGameVars->roomFlags, NULL, FLAG_BADGES))
@@ -546,6 +590,7 @@ void PauseMenu::run()
         break;
     }
 
+    /* the palettes: the normal ones, or those for the Game Boy Player */
     case PAUSE_SET_DISPLAY:
         if (!gSys.gbPlayer)
             packed = menu_gfx_get(MENU_GFX_PAUSE_PALETTES, &size);
@@ -556,6 +601,7 @@ void PauseMenu::run()
         gSys.bgPalDirty = ALL_PALETTES;
         REG_BUF_BG0VOFS = 224;
 
+        /* the layers start at their places */
         REG_BUF_BG1HOFS = layers[2].x = 0;
         REG_BUF_BG1VOFS = layers[2].pos = 0;
         REG_BUF_BG2HOFS = layers[1].x = 0;
@@ -563,12 +609,14 @@ void PauseMenu::run()
         REG_BUF_BG3HOFS = layers->x = 0;
         REG_BUF_BG3VOFS = layers->pos = 96;
 
+        /* the backgrounds use the three maps in VRAM */
         REG_BUF_BG0CNT = (bgBase[2] >> 11) << 8;
         REG_BUF_BG3CNT = (bgBase[0] >> 11) << 8 | 3;
         REG_BUF_BG2CNT = (bgBase[1] >> 11) << 8 | 2;
         dispcnt = DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON | DISPCNT_BG3_ON |
                   (DISPCNT_BG0_ON | DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
 
+        /* window 0 covers the lower part of the screen, from line 144 */
         REG_BUF_WIN0H = WIN_RANGE(0, SCREEN_WIDTH);
         REG_BUF_WIN0V = WIN_RANGE(144, SCREEN_HEIGHT);
         REG_BUF_WININ = WIN_ALL_LAYERS;
@@ -581,9 +629,11 @@ void PauseMenu::run()
         break;
 
     case PAUSE_WAIT_UNPACK:
+        /* the menu waits until all unpacking is done */
         if (gUnpackQueueCount != 0)
             break;
 
+        /* a player with a map waits for the map picture too */
         if (test_flag(gGameVars->roomFlags, NULL, FLAG_MAP) && mode == PAUSE_MODE_PLAYER)
         {
             if (mapPicture->phase != 0)
@@ -593,10 +643,12 @@ void PauseMenu::run()
             gSys.bgPalDirty = ALL_PALETTES;
         }
 
+        /* the unpack queue runs from now on, in the frames */
         gUnpackTask = unpack_queue_run;
         state = PAUSE_SHOW_TITLE;
         redraw = PAUSE_REDRAW_TEXTS;
 
+        /* a script opens the menu: it plays its opening part */
         if (mode != PAUSE_MODE_PLAYER)
         {
             this->script->start(gPauseMenuScripts[mode].before);
@@ -606,6 +658,7 @@ void PauseMenu::run()
         break;
 
     case PAUSE_SHOW_TITLE:
+        /* the title of the page comes in, with a sound and a fade */
         if (pageTitle->hold)
         {
             play_sound(SE_MENU_OPEN, -1);
@@ -618,6 +671,7 @@ void PauseMenu::run()
         break;
 
     case PAUSE_WAIT_TITLE:
+        /* when the title is in, the layers are set for the page */
         if (pageTitle->animDone)
         {
             sprite_turn_off(pageTitle);
@@ -631,6 +685,7 @@ void PauseMenu::run()
         break;
 
     case PAUSE_FADE_IN:
+        /* the palettes fade in, unless a page is already fading */
         if (busy != PAGE_FADE_RUNS)
             fade_in();
 
@@ -644,6 +699,7 @@ void PauseMenu::run()
         break;
 
     case PAUSE_OPEN:
+        /* each frame: the input; leaving the menu starts the fade out */
         switch (input())
         {
         case 1: /* never returned */
@@ -656,6 +712,7 @@ void PauseMenu::run()
         break;
 
     case PAUSE_RUN_SCRIPT:
+        /* the opening part of the script is done: the title comes, then the page's script starts */
         if (this->script->mode() == 1)
         {
             state = PAUSE_SHOW_TITLE;
@@ -670,14 +727,17 @@ void PauseMenu::run()
         break;
 
     case PAUSE_CLOSE:
+        /* once the fade is done, the menu is removed and the room goes on */
         if (!fade_busy())
         {
+            /* the gear page's interrupt and DMA are stopped */
             if (page == PAUSE_PAGE_GEAR)
             {
                 set_irq_callback(IRQ_SLOT_VBLANK, NULL);
                 DmaStop(0);
             }
 
+            /* the backdrop and the key settings are restored */
             BG_PALETTE(0)[0] = 0;
             gSys.bgPalDirty = 1;
             gSys.keyMask = savedKeyMask;
@@ -692,18 +752,24 @@ void PauseMenu::run()
     }
 }
 
+/* ==========================================================================
+ * Button input: the page that is open
+ * ========================================================================== */
+
 /* One frame of the open menu: waits while a page slides in or out, else runs the page. On the gear page the
  * icon of a gear that is put on flies to its place first. Returns PAUSE_LEAVE when the menu is to close. */
 u8 PauseMenu::input()
 {
     if (busy != PAGE_FADE_NONE)
     {
+        /* five frames before the fade ends, the fade holds */
         if (fader->fadeFrames - fader->fadeLevel == 5)
         {
             fader->fade_hold();
             busy = PAGE_FADE_HELD;
         }
 
+        /* the held fade goes on once the page is on screen */
         if (busy == PAGE_FADE_HELD)
         {
             if (page <= PAUSE_PAGE_MAP)
@@ -714,9 +780,12 @@ u8 PauseMenu::input()
         }
         else if (busy == PAGE_FADE_BACK)
         {
+            /* the fade is back at its end: the page is free again */
             if (fader->fade_state() == PALETTE_FADE_NONE)
             {
                 busy = PAGE_FADE_NONE;
+
+                /* on the key items list the picture of the item comes back */
                 if (page == PAUSE_PAGE_ITEMS && itemList == BAG_KEY_ITEMS)
                     sprite_turn_on(item);
             }
@@ -725,12 +794,14 @@ u8 PauseMenu::input()
         return 0;
     }
 
+    /* a script closes the menu when it asks for it */
     if (mode != PAUSE_MODE_PLAYER && script->mode() == 0)
     {
         script->freeze();
         return PAUSE_LEAVE;
     }
 
+    /* each page has its own input */
     switch (page)
     {
     case PAUSE_PAGE_OVERVIEW:
@@ -744,6 +815,7 @@ u8 PauseMenu::input()
         break;
 
     case PAUSE_PAGE_GEAR:
+        /* the icon of the gear flies to the bro; then the gear is put on */
         if (gearSwap == 1)
         {
             if (!spline->step(&iconX, &iconY))
@@ -758,6 +830,7 @@ u8 PauseMenu::input()
                 sprite_turn_on(badge);
                 badge->endMode = ANIM_VANISH;
 
+                /* the gear goes on, and the text is redrawn */
                 u32 row = gearList & 0x7F;
                 gear_equip(row, rows[row][gearCursor], gearBro, 0);
                 gearSwap = 2;
@@ -773,6 +846,7 @@ u8 PauseMenu::input()
         }
         else
         {
+            /* no flying gear: the gear page takes the buttons */
             gear_input();
         }
 
@@ -790,9 +864,14 @@ u8 PauseMenu::input()
     return 0;
 }
 
+/* ==========================================================================
+ * The overview: its rows and the pages it opens
+ * ========================================================================== */
+
 /* The overview: Up and Down choose a page, A opens it, B or Select closes the menu (returns PAUSE_LEAVE). */
 u8 PauseMenu::overview_input()
 {
+    /* up and down move the row, and wrap around */
     if (keys->fired & DPAD_UP)
     {
         if (row == 0)
@@ -805,6 +884,7 @@ u8 PauseMenu::overview_input()
         cursor->y = row * 24 - (rowCount * 8 - 70);
         title->y = row * 24 - (rowCount * 8 - 70);
 
+        /* the title picture follows the row */
         if (!test_flag(gGameVars->roomFlags, NULL, FLAG_MAP) && row == rowCount)
             sprite_set_anim(title, row + 2, 0, NULL, 0);
         else
@@ -829,6 +909,7 @@ u8 PauseMenu::overview_input()
     }
     else if (keys->pressed & A_BUTTON)
     {
+        /* A on the first row opens the items page, if there are items */
         if (row == 0 && (itemCount[0] != 0 || itemCount[1] != 0 || itemCount[2] != 0))
         {
             fader->fade_start(PALETTE_FADE_OUT, RGB_BLACK, 8, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
@@ -838,11 +919,13 @@ u8 PauseMenu::overview_input()
             MEM_COPY(pageMaps[1], BG_VRAM + 1 * BG_MAP_SIZE + vramEnd, BG_MAP_SIZE);
             MEM_COPY(pageMaps[2], BG_VRAM + 2 * BG_MAP_SIZE + vramEnd, BG_MAP_SIZE);
 
+            /* the overview slides away and the items page slides in */
             dispcnt =
                 DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON | DISPCNT_BG3_ON | (DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
             REG_BUF_WININ = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ;
             transActive = 1;
 
+            /* the two layers of the pages get their slide settings */
             layers->state = SLIDE_TO_PAGE;
             layers[1].mapBase = vramEnd;
             layers[1].state = LAYER_LEAVES;
@@ -873,6 +956,7 @@ u8 PauseMenu::overview_input()
         }
         else if (row == 1)
         {
+            /* row 1 opens the gear page the same way */
             fader->fade_start(PALETTE_FADE_OUT, RGB_BLACK, 8, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
             busy = PAGE_FADE_RUNS;
             page = PAUSE_SLIDE_GEAR;
@@ -881,6 +965,7 @@ u8 PauseMenu::overview_input()
             MEM_COPY(pageMaps[9], BG_VRAM + 2 * BG_MAP_SIZE + vramEnd, BG_MAP_SIZE);
             MEM_COPY(pageMaps[10], BG_VRAM + 3 * BG_MAP_SIZE + vramEnd, BG_MAP_SIZE);
 
+            /* the four maps of the gear page are placed after the last map in VRAM */
             bgBase[3] = vramEnd;
             bgBase[4] = vramEnd + BG_MAP_SIZE;
             bgBase[5] = vramEnd + 2 * BG_MAP_SIZE;
@@ -923,6 +1008,8 @@ u8 PauseMenu::overview_input()
             fader->fade_start(PALETTE_FADE_OUT, RGB_BLACK, 8, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
             busy = PAGE_FADE_RUNS;
             page = PAUSE_SLIDE_STATUS;
+
+            /* the maps of the status page are copied to VRAM */
             MEM_COPY(pageMaps[3], BG_VRAM + 0 * BG_MAP_SIZE + vramEnd, BG_MAP_SIZE);
             MEM_COPY(pageMaps[4], BG_VRAM + 1 * BG_MAP_SIZE + vramEnd, BG_MAP_SIZE);
             MEM_COPY(pageMaps[5], BG_VRAM + 2 * BG_MAP_SIZE + vramEnd, BG_MAP_SIZE);
@@ -970,9 +1057,12 @@ u8 PauseMenu::overview_input()
             fader->fade_start(PALETTE_FADE_OUT, RGB_BLACK, 8, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
             busy = PAGE_FADE_RUNS;
             page = PAUSE_SLIDE_MAP;
+
+            /* the map picture and the names of the places go to VRAM */
             dma_copy_or_queue(mapPicture->tileBuf, BG_TILES(2, 0), 768 * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
             dma_copy_or_queue(mapPicture->bgBuf, BG_MAP(28), 3 * BG_MAP_SIZE, 32, DMA_NEXT_VBLANK);
 
+            /* the labels of the areas are copied to the end of VRAM */
             if (labelGfx[0] != NULL)
             {
                 cpu_fast_set((void *)(((u32)labelGfx[0] + 31) & ~31), (void *)(VRAM_END - labelWidth[0] * 8),
@@ -1006,6 +1096,7 @@ u8 PauseMenu::overview_input()
             layers[2].stepBack = -20;
             layers[2].on = 0;
 
+            /* the map's background 0 slides too, when the flag is set */
             if (test_flag(gGameVars->roomFlags, NULL, FLAG_MAP_BG0))
             {
                 layers[3].mapBase = VRAM_OFFSET(BG_MAP(28));
@@ -1017,6 +1108,7 @@ u8 PauseMenu::overview_input()
                 layers[3].on = 0;
             }
 
+            /* the map page shows only its own background and the sprites */
             REG_BUF_WININ = WIN_BG3 | WIN_OBJ;
             slideSpeed = 1;
             slidePhase = 0;
@@ -1030,22 +1122,29 @@ u8 PauseMenu::overview_input()
         }
         else
         {
+            /* a row that opens nothing: the sound says no */
             play_sound(SE_MENU_INVALID, -1);
         }
     }
     else if (keys->pressed & B_BUTTON)
     {
+        /* B closes the menu */
         play_sound(SE_MENU_BACK, -1);
         return PAUSE_LEAVE;
     }
     else if (keys->held == SELECT_BUTTON && keys->pressed == SELECT_BUTTON)
     {
+        /* Select alone closes the menu too */
         play_sound(SE_MENU_BACK, -1);
         return PAUSE_LEAVE;
     }
 
     return 0;
 }
+
+/* ==========================================================================
+ * The items page: lists, items and the stat reel
+ * ========================================================================== */
 
 /* The items page with its three lists. Up and Down choose an item, L and R another list, A picks an item and
  * then the bro it is for, B goes back. An item that raises a random stat shows a reel with the stats, which
@@ -1055,12 +1154,15 @@ u8 PauseMenu::items_input()
     Room *room = (Room *)parent;
     u32 cursorX[2] = { 172, 62 }; /* on Mario and on Luigi */
 
+    /* the stat reel rolls to a new stat every six frames */
     if (reelMode == STAT_REEL_ROLLS)
     {
         if (++reelTimer % 6 == 0)
         {
             reelPrev = reelStat;
             reelStat = mt19937_next() % STAT_REEL_STATS;
+
+            /* the same stat twice in a row is moved on to the next */
             if (reelStat == reelPrev)
             {
                 if (++reelStat >= STAT_REEL_STATS)
@@ -1070,10 +1172,12 @@ u8 PauseMenu::items_input()
     }
     else if (reelMode == STAT_REEL_HOLDS)
     {
+        /* the stat stays for 60 frames, then the item is used */
         if (++reelTimer > 60)
         {
             u8 oldCount = itemCount[itemList];
 
+            /* the item is used on the bro, with the stat of the reel */
             item_apply(items[itemPick[itemList] & 0x7F], target, reelStat);
             target = 0;
             itemCount[itemList] = item_list_fill(items, ITEM_ANYWHERE, BAG_ITEMS);
@@ -1105,6 +1209,7 @@ u8 PauseMenu::items_input()
                 }
             }
 
+            /* the cursor is back on the row of the item under it */
             sprite_set_anim(cursor, 0, 0, NULL, 0);
             if (itemCount[itemList] != 0)
                 sprite_turn_on(cursor);
@@ -1155,8 +1260,10 @@ u8 PauseMenu::items_input()
         }
         else
         {
+            /* A uses the item on the chosen bro */
             if (keys->pressed & A_BUTTON)
             {
+                /* the six stats of the bro, for the stat reel */
                 u16 stats[6] = {
                     gParty->bros[target].maxHpBase,  gParty->bros[target].speedBase,
                     gParty->bros[target].stacheBase, gParty->bros[target].maxBpBase,
@@ -1164,6 +1271,7 @@ u8 PauseMenu::items_input()
                 };
                 bool applied = false;
 
+                /* an item that raises a random stat: the reel decides which */
                 if (gItemTable[items[itemPick[itemList] & 0x7F]].kind == ITEM_KIND_RAISE_CHOSEN)
                 {
                     /* The reel stops at a stat that is not at its maximum yet. BUG: this refuses the bro who
@@ -1176,6 +1284,7 @@ u8 PauseMenu::items_input()
                     {
                         s32 tries;
 
+                        /* the reel goes on to the next stat that is not at its maximum */
                         for (tries = 0; tries < STAT_REEL_STATS; tries++)
                         {
                             if (stats[reelStat] < STAT_MAX)
@@ -1188,10 +1297,12 @@ u8 PauseMenu::items_input()
                                 reelStat = 0;
                         }
 
+                        /* all stats are at their maximum: nothing can be raised */
                         if (tries == STAT_REEL_STATS)
                             reelStat = STAT_REEL_NONE;
                     }
 
+                    /* no stat can be raised: the sound says no */
                     if (reelStat == STAT_REEL_NONE)
                     {
                         play_sound(SE_MENU_INVALID, -1);
@@ -1206,8 +1317,10 @@ u8 PauseMenu::items_input()
                 }
                 else
                 {
+                    /* an item with a fixed effect does not use the reel */
                     reelStat = STAT_REEL_NONE;
 
+                    /* when the bros are apart, only the bro in the room gets it */
                     if (!room->together)
                     {
                         if (room->leader == target &&
@@ -1227,6 +1340,7 @@ u8 PauseMenu::items_input()
                         applied = true;
                     }
 
+                    /* the item did not work: the sound says no */
                     if (!applied)
                     {
                         play_sound(SE_MENU_INVALID, -1);
@@ -1235,9 +1349,11 @@ u8 PauseMenu::items_input()
                     {
                         u8 oldCount = itemCount[itemList];
 
+                        /* the list is counted again after the item is used */
                         target = 0;
                         itemCount[itemList] = item_list_fill(items, ITEM_ANYWHERE, BAG_ITEMS);
 
+                        /* the bag is empty: the cursor goes away */
                         if (itemCount[itemList] == 0)
                         {
                             itemPick[itemList] &= ~ITEM_CHOSEN;
@@ -1277,6 +1393,7 @@ u8 PauseMenu::items_input()
             }
             else if (keys->pressed & B_BUTTON)
             {
+                /* B takes the choice back: the cursor is on the item again */
                 itemPick[itemList] &= ~ITEM_CHOSEN;
                 target = 0;
                 play_sound(SE_MENU_BACK, -1);
@@ -1291,19 +1408,23 @@ u8 PauseMenu::items_input()
     }
     else
     {
+        /* up and down move through the items of the list, and wrap around */
         if ((keys->fired & DPAD_UP) && itemCount[itemList] != 0)
         {
             u16 oldSprite;
             u8 place;
 
+            /* the picture of the key item before the move is kept */
             if (itemList == BAG_KEY_ITEMS)
                 oldSprite = gKeyItemTable[keyItems[itemPick[itemList]]].sprite;
 
+            /* at the top, the cursor wraps to the last item */
             if (itemPick[itemList] == 0)
                 itemPick[itemList] = itemCount[itemList] - 1;
             else
                 itemPick[itemList]--;
 
+            /* a short list shows every item; a long one scrolls */
             place = itemList;
             if (itemCount[place] <= 6 && itemPick[place] == itemCount[place] - 1)
                 itemRow[place] = itemPick[place];
@@ -1317,6 +1438,7 @@ u8 PauseMenu::items_input()
             cursor->x = 78;
             cursor->y = itemRow[itemList] * 11 + 12;
 
+            /* the map behind the items changes for items that raise a stat */
             if (itemList == BAG_ITEMS)
             {
                 if (gItemTable[items[itemPick[itemList] & 0x7F]].kind >= ITEM_KIND_RAISE_MAX_HP &&
@@ -1338,6 +1460,7 @@ u8 PauseMenu::items_input()
                 }
                 else
                 {
+                    /* the key item's picture is changed in place */
                     sprite_set_anim(item, gKeyItemTable[keyItems[itemPick[itemList]]].anim, -1, 0, 0);
                     sprite_turn_on(item);
                 }
@@ -1349,6 +1472,7 @@ u8 PauseMenu::items_input()
         }
         else
         {
+            /* down moves to the next item, and wraps around to the first */
             if ((keys->fired & DPAD_DOWN) && itemCount[itemList] != 0)
             {
                 u16 oldSprite;
@@ -1418,18 +1542,21 @@ u8 PauseMenu::items_input()
                         gParty->bros[room->leader ^ 1].hp = 0;
                     }
 
+                    /* the target of the item: one bro, or both */
                     target = item_find_target(items[itemPick[itemList]]);
                     if ((gItemTable[items[itemPick[itemList] & 0x7F]].flags & 1) == 0)
                         target |= ITEM_TARGET_NONE;
                     if (gParty->bros[room->leader ^ 1].hp == 0)
                         gParty->bros[room->leader ^ 1].hp = savedHp;
 
+                    /* the item has no target here: the sound says no */
                     if (target == ITEM_TARGET_NONE)
                     {
                         play_sound(SE_MENU_INVALID, -1);
                     }
                     else if (target == ITEM_TARGET_BOTH)
                     {
+                        /* apart, the bro in the room is the target */
                         if (!room->together)
                         {
                             target = room->leader;
@@ -1443,6 +1570,7 @@ u8 PauseMenu::items_input()
                             sprite_set_anim(cursor, 5, 0, NULL, 0);
                         }
 
+                        /* the item is chosen: the choice of the bro comes next */
                         itemPick[itemList] |= ITEM_CHOSEN;
                         play_sound(SE_MENU_CONFIRM, -1);
                         redraw = PAUSE_REDRAW_TEXTS;
@@ -1455,6 +1583,7 @@ u8 PauseMenu::items_input()
                         redraw = PAUSE_REDRAW_TEXTS;
                         redrawStep = 1;
 
+                        /* an item that raises a stat: the reel starts to roll */
                         reelMode = STAT_REEL_ROLLS;
                         cursor->x = cursorX[target];
                         cursor->y = 93;
@@ -1462,6 +1591,7 @@ u8 PauseMenu::items_input()
                 }
                 else
                 {
+                    /* B: the page slides back to the overview */
                     if (keys->pressed & B_BUTTON)
                     {
                         fader->fade_start(PALETTE_FADE_OUT, RGB_BLACK, 8, ALL_PALETTES, ALL_PALETTES, NULL,
@@ -1500,6 +1630,7 @@ u8 PauseMenu::items_input()
                         return 2;
                     }
 
+                    /* L goes to the list before, R to the list after; the ends wrap */
                     if (keys->pressed & L_BUTTON)
                     {
                         if (itemList == BAG_KEY_ITEMS)
@@ -1516,6 +1647,7 @@ u8 PauseMenu::items_input()
                         else
                             sprite_turn_on(cursor);
 
+                        /* the key items list shows the picture of its item */
                         if (itemList == BAG_KEY_ITEMS)
                         {
                             sprite_turn_on(item);
@@ -1592,6 +1724,10 @@ u8 PauseMenu::items_input()
     return 0;
 }
 
+/* ==========================================================================
+ * The gear page: putting gear on the bros
+ * ========================================================================== */
+
 /* The gear page: A opens a list and puts a gear on, B closes the list or the page, L and R turn to the other
  * bro. */
 u8 PauseMenu::gear_input()
@@ -1599,16 +1735,19 @@ u8 PauseMenu::gear_input()
     Room *room = (Room *)parent;
     u8 mode = gearState;
 
+    /* the bro leaves the page, or the other bro walks in */
     if (mode != 0)
     {
         if (mode == PAUSE_BRO_LEAVES)
         {
+            /* B on the gear page: the page slides back to the overview */
             fader->fade_start(PALETTE_FADE_OUT, RGB_BLACK, 8, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
             busy = PAGE_FADE_RUNS;
             page = PAUSE_SLIDE_GEAR;
             dispcnt = DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON | DISPCNT_BG3_ON |
                       (DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
 
+            /* window 0 covers the whole width */
             REG_BUF_WIN0H = WIN_RANGE(0, 240);
             REG_BUF_WININ = WIN_BG0 | WIN_BG3 | WIN_OBJ;
             REG_BUF_WINOUT = WIN_BG_ALL | WIN_OBJ;
@@ -1641,6 +1780,7 @@ u8 PauseMenu::gear_input()
         }
         else
         {
+            /* when the bro has walked off, the other one comes in */
             if (bro->animDone || (bro->frame == 0 && bro->animSpeed < 0))
             {
                 gearState = PAUSE_BRO_SHOWN;
@@ -1657,6 +1797,7 @@ u8 PauseMenu::gear_input()
     {
         u8 entered = gearList & GEAR_LIST_OPEN;
 
+        /* a list is open: A puts the chosen gear on, B closes the list */
         if (entered)
         {
             if (keys->pressed & A_BUTTON)
@@ -1668,6 +1809,7 @@ u8 PauseMenu::gear_input()
                 tables[1] = badges;
                 tables[2] = accessories;
 
+                /* the bro who is away cannot get a gear here: the sound says no */
                 if (!room->together && room->leader != gearBro)
                 {
                     play_sound(SE_MENU_INVALID, -1);
@@ -1675,6 +1817,8 @@ u8 PauseMenu::gear_input()
                 else if (cat = gearList & 0x7F, gear_equip(cat, tables[cat][gearCursor], gearBro, 1))
                 {
                     gearSwap = 1;
+
+                    /* the gear's icon gets its path: from the list up to the bro */
                     iconPath[0][0] = 100;
                     iconPath[0][1] = gearRow * 11 + 24;
                     iconPath[2][0] = 100;
@@ -1683,6 +1827,7 @@ u8 PauseMenu::gear_input()
                     iconPath[1][1] = DIV(iconPath[0][1] + iconPath[2][1], 2);
                     spline->start(iconPath, 3, 0x1000);
 
+                    /* the icon starts at its place in the list */
                     iconX = 100 * ONE_PIXEL;
                     iconY = (gearRow * 11 + 24) * ONE_PIXEL;
                     play_sound(SE_MENU_CONFIRM, -1);
@@ -1694,6 +1839,7 @@ u8 PauseMenu::gear_input()
             }
             else if (keys->pressed & B_BUTTON)
             {
+                /* B closes the list; the cursor goes back to the kinds of gear */
                 gearList &= 0x7F;
                 REG_BUF_BG1CNT = (bgBase[6] >> 11) << 8 | 2;
                 cursor->y =
@@ -1707,6 +1853,7 @@ u8 PauseMenu::gear_input()
             }
             else if (keys->fired & DPAD_UP)
             {
+                /* up and down move through the gear of the list, and wrap around */
                 u8 row = gearCursor;
 
                 if (row == gearCount[gearList & 0x7F] - 1)
@@ -1714,6 +1861,7 @@ u8 PauseMenu::gear_input()
                 else
                     gearCursor = row + 1;
 
+                /* a short list shows every gear; a long one scrolls */
                 u8 count = gearCount[gearList & 0x7F];
                 if (count <= 6 && gearCursor == 0)
                     gearRow = count - 1;
@@ -1749,6 +1897,7 @@ u8 PauseMenu::gear_input()
         }
         else if (keys->pressed & A_BUTTON)
         {
+            /* A opens the list of the chosen kind */
             gearCursor = gearCount[gearList] - 1;
             gearRow = 0;
             gearList |= GEAR_LIST_OPEN;
@@ -1761,17 +1910,20 @@ u8 PauseMenu::gear_input()
         }
         else if (keys->pressed & B_BUTTON)
         {
+            /* B leaves the gear page: the bro walks off */
             gearState = PAUSE_BRO_LEAVES;
             sprite_turn_off(bro);
         }
         else
         {
+            /* up and down choose the kind of gear: pants, badges, accessories */
             if (keys->fired & DPAD_UP)
             {
                 u8 before = gearList;
 
                 if (test_flag(gGameVars->roomFlags, NULL, FLAG_BADGES))
                 {
+                    /* up from the pants goes to the last kind there is */
                     if (test_flag(gGameVars->roomFlags, NULL, FLAG_ACCESSORIES) && gearList == GEAR_PANTS)
                         gearList = GEAR_ACCESSORIES;
                     else if (gearList == GEAR_PANTS)
@@ -1798,6 +1950,7 @@ u8 PauseMenu::gear_input()
 
                 if (test_flag(gGameVars->roomFlags, NULL, FLAG_BADGES))
                 {
+                    /* down from the last kind goes back to the pants */
                     if (test_flag(gGameVars->roomFlags, NULL, FLAG_ACCESSORIES) &&
                         gearList == GEAR_ACCESSORIES)
                     {
@@ -1834,10 +1987,12 @@ u8 PauseMenu::gear_input()
             }
         }
 
+        /* L and R turn to the other bro */
         if (keys->pressed & (L_BUTTON | R_BUTTON))
         {
             if (gearBro == 1)
             {
+                /* the sound depends on which bro is in the room */
                 if (!room->together && !room->switching)
                 {
                     if (room->leader == LEADER_MARIO)
@@ -1850,6 +2005,7 @@ u8 PauseMenu::gear_input()
                     play_sound(SE_MARIO_HERE, -1);
                 }
 
+                /* the bro turns around and stays turned */
                 gearState = PAUSE_BRO_TURNS;
                 sprite_set_anim(bro, 0, 5, NULL, 0);
                 sprite_turn_on(bro);
@@ -1883,6 +2039,10 @@ u8 PauseMenu::gear_input()
     return 0;
 }
 
+/* ==========================================================================
+ * The status page of the bros
+ * ========================================================================== */
+
 /* The status page: B closes it, L and R turn to the other bro. */
 u32 PauseMenu::status_input()
 {
@@ -1892,6 +2052,7 @@ u32 PauseMenu::status_input()
     {
         if (statusState == PAUSE_BRO_LEAVES)
         {
+            /* B on the status page: the page slides back to the overview */
             fader->fade_start(PALETTE_FADE_OUT, RGB_BLACK, 8, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
             busy = PAGE_FADE_RUNS;
             page = PAUSE_SLIDE_STATUS;
@@ -1930,6 +2091,7 @@ u32 PauseMenu::status_input()
         }
         else
         {
+            /* the bro has turned: the other one is shown */
             if (bro->animDone || (bro->frame == 0 && bro->animSpeed < 0))
             {
                 statusState = PAUSE_BRO_SHOWN;
@@ -1944,6 +2106,7 @@ u32 PauseMenu::status_input()
     }
     else
     {
+        /* B: the bro walks off the status page */
         if (keys->pressed & B_BUTTON)
         {
             statusState = PAUSE_BRO_LEAVES;
@@ -1999,11 +2162,16 @@ u32 PauseMenu::status_input()
     return 0;
 }
 
+/* ==========================================================================
+ * The map page: marks and place names
+ * ========================================================================== */
+
 /* The map page: B closes it, A shows and hides the names of the places. */
 s32 PauseMenu::map_input()
 {
     if (keys->pressed & B_BUTTON)
     {
+        /* B: the marks and eggs go off, and the map slides away */
         Sprite **eggs = neonEggs;
 
         /* Through marks, mark, starPieces and the first two of neonEggs, which lie one after the other. */
@@ -2019,10 +2187,12 @@ s32 PauseMenu::map_input()
                 sprite_turn_off(eggs[j + 2]);
         }
 
+        /* the map page fades out and slides back */
         fader->fade_start(PALETTE_FADE_OUT, RGB_BLACK, 8, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
         busy = PAGE_FADE_RUNS;
         page = PAUSE_SLIDE_MAP;
 
+        /* background 0 of the map is shown only when the room's flag is set */
         if (test_flag(gGameVars->roomFlags, NULL, FLAG_MAP_BG0))
             dispcnt = DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON | DISPCNT_BG3_ON |
                       (DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
@@ -2066,6 +2236,7 @@ s32 PauseMenu::map_input()
     }
     else if (keys->pressed & A_BUTTON)
     {
+        /* the names of the places are shown or hidden, if the map has names */
         if (mapNames != NO_MAP)
         {
             play_sound(SE_MENU_MOVE, -1);
@@ -2076,17 +2247,23 @@ s32 PauseMenu::map_input()
     }
 }
 
+/* ==========================================================================
+ * Sprites of the menu
+ * ========================================================================== */
+
 /* Creates the sprites of the menu: the cursor, the titles, the bros, the picture of the key item and what
  * stands on the map: the bros, the goal, the missing pieces of the Beanstar and neon eggs. */
 void PauseMenu::create_sprites()
 {
     Room *room = (Room *)parent;
 
+    /* the cursor sprite, with the palettes of the menu */
     obj_palettes_load(5, PALETTES_PAUSE_MENU, 0, 0, 0, &slotMask, -1);
     cursor = sprite_new(5, SPRITE_PAUSE_MENU, 1, -1, -1, -1, -1);
     sprite_set_anim(cursor, 0, -1, NULL, 0);
     sprite_turn_on(cursor);
 
+    /* the cursor sits at the row of the overview */
     if (mode != PAUSE_MODE_PLAYER)
     {
         if (page == PAUSE_PAGE_OVERVIEW)
@@ -2115,6 +2292,7 @@ void PauseMenu::create_sprites()
     cursor->unpackNow = 0;
     title = sprite_new(5, SPRITE_PAUSE_MENU, 1, -1, -1, -1, -1);
 
+    /* a page opened by a script shows its own title */
     if (mode != PAUSE_MODE_PLAYER && page != PAUSE_PAGE_OVERVIEW)
         sprite_set_anim(title, page + 1, -1, NULL, 0);
     else
@@ -2123,6 +2301,7 @@ void PauseMenu::create_sprites()
     sprite_turn_on(title);
     title->x = 24;
 
+    /* a script page has its title at the top, and holds it */
     if (mode != PAUSE_MODE_PLAYER && page != PAUSE_PAGE_OVERVIEW)
     {
         title->y = 16;
@@ -2142,6 +2321,7 @@ void PauseMenu::create_sprites()
     title->callAlways = 0;
     title->unpackNow = 0;
 
+    /* the badge sprite: the gear that flies to a bro, hidden until then */
     badge = sprite_new(5, SPRITE_PAUSE_MENU, 1, -1, -1, -1, -1);
     sprite_set_anim(badge, 6, -1, NULL, 0);
     badge->x = 108;
@@ -2157,14 +2337,17 @@ void PauseMenu::create_sprites()
     badge->unpackNow = 0;
     badge->endMode = ANIM_VANISH;
 
+    /* the map page: marks of the bros, the goal, the star pieces and the eggs */
     if (test_flag(gGameVars->roomFlags, NULL, FLAG_MAP) && mode == PAUSE_MODE_PLAYER && mapNames != NO_MAP)
     {
         obj_palettes_load(7, PALETTES_MAP_BROS, 0, 0, 0, &slotMask, -1);
 
+        /* a mark for each bro, on the map */
         for (s32 i = 0; i < 2; i++)
         {
             marks[i] = sprite_new(7, SPRITE_MAP_BRO, 1, -1, -1, -1, -1);
 
+            /* the first mark has another picture for these goals */
             if ((read_var(VAR_MAP_GOAL) == PLACE_GUFFAWHA_RUINS ||
                  read_var(VAR_MAP_GOAL) == PLACE_LITTLE_FUNGITOWN_BACK) &&
                 i == 0)
@@ -2176,6 +2359,7 @@ void PauseMenu::create_sprites()
                 sprite_set_anim(marks[i], i, -1, NULL, 0);
             }
 
+            /* for the Guffawha Ruins goal the first mark sits at Little Fungitown */
             if (read_var(VAR_MAP_GOAL) == PLACE_GUFFAWHA_RUINS && i == 0)
             {
                 marks[i]->x = gMapPlaces[PLACE_LITTLE_FUNGITOWN].x;
@@ -2188,6 +2372,7 @@ void PauseMenu::create_sprites()
             }
             else
             {
+                /* both bros in the same area: the marks are side by side */
                 if (area[0] == area[1])
                 {
                     Sprite *mark = marks[i];
@@ -2203,6 +2388,7 @@ void PauseMenu::create_sprites()
                 marks[i]->y = gMapPlaces[area[i]].y;
             }
 
+            /* the leader's mark is drawn in front */
             if (i == room->leader)
                 marks[i]->depth = MENU_SPRITE_DEPTH - 0x1000; /* in front of the other */
             else
@@ -2217,8 +2403,10 @@ void PauseMenu::create_sprites()
             marks[i]->unpackNow = 0;
         }
 
+        /* the star pieces of the Beanstar that are not found yet */
         obj_palettes_load(7, PALETTES_MAP_STAR_PIECES, 0, 0, 0, &slotMask, -1);
 
+        /* the pieces are placed once the search has started */
         if ((read_var(VAR_STAR_PIECES) & THINGS_SEARCHED) != 0)
         {
             u8 bit = 1;
@@ -2233,6 +2421,7 @@ void PauseMenu::create_sprites()
                     starPieces[j] = sprite_new(7, SPRITE_MAP_STAR_PIECE, 1, -1, -1, -1, -1);
                     sprite_set_anim(starPieces[j], j, -1, NULL, 0);
 
+                    /* the first piece may have been moved to another place */
                     if (j == 0 && (read_var(VAR_STAR_PIECES) & FIRST_PIECE_MOVED))
                     {
                         starPieces[j]->x = gMapPlaces[slot + (PLACE_FIRST_PIECE_MOVED - PLACE_STAR_PIECES)].x;
@@ -2257,6 +2446,7 @@ void PauseMenu::create_sprites()
         }
         else if (read_var(VAR_MAP_GOAL) != 0 && read_var(VAR_MAP_GOAL) != PLACE_LITTLE_FUNGITOWN_BACK)
         {
+            /* without pieces, the map goal gets its own mark */
             this->mark = sprite_new(7, SPRITE_MAP_GOAL, 1, -1, -1, -1, -1);
             sprite_set_anim(this->mark, 0, -1, NULL, 0);
             this->mark->x = gMapPlaces[read_var(VAR_MAP_GOAL)].x;
@@ -2272,6 +2462,7 @@ void PauseMenu::create_sprites()
             this->mark->unpackNow = 0;
         }
 
+        /* the neon eggs that are not found yet are placed on the map */
         if (read_var(VAR_NEON_EGGS) & THINGS_SEARCHED)
         {
             u8 bit = 1;
@@ -2305,6 +2496,7 @@ void PauseMenu::create_sprites()
 
     obj_palettes_load(5, PALETTES_MENU_BROS, 0, 0, 0, &slotMask, -1);
 
+    /* the bro in the room is drawn; both bros when they are together */
     if (!room->together && !room->switching)
     {
         if (room->leader == LEADER_MARIO)
@@ -2330,6 +2522,7 @@ void PauseMenu::create_sprites()
     bro->callAlways = 0;
     bro->unpackNow = 0;
 
+    /* the picture of the key item, if there are key items */
     if (itemCount[1] != 0)
     {
         item = sprite_new(7, gKeyItemTable[keyItems[itemPick[itemList]]].sprite, 1, -1, -1, -1, -1);
@@ -2349,6 +2542,7 @@ void PauseMenu::create_sprites()
 
     for (s32 k = 0; k < 2; k++)
     {
+        /* a bro who is away, or not in the party, is drawn as missing */
         if (gPartySpriteRecs[k].spriteId == 0 || (!room->together && !room->switching && room->leader != k))
         {
             obj_palettes_load(5, PALETTES_MENU_BROS, 0, 0, 0, &slotMask, -1);
@@ -2392,6 +2586,7 @@ void PauseMenu::create_sprites()
         }
     }
 
+    /* the title of the page, at the top */
     pageTitle = sprite_new(5, SPRITE_PAUSE_PAGE_TITLE, 1, -1, -1, -1, -1);
     sprite_set_anim(pageTitle, 0, -1, NULL, 0);
     sprite_turn_on(pageTitle);
@@ -2414,17 +2609,26 @@ void PauseMenu::create_sprites()
     gSortOamNodes(gObjLists.oamNodes, gObjLists.oamNodes + (OAM_NODE_COUNT - 1));
 }
 
+/* ==========================================================================
+ * Drawing the overview
+ * ========================================================================== */
+
 /* Draws the overview: the play time, the stars and coins, and HP, BP and level of the bros. */
 u16 *PauseMenu::overview_draw(u16 *oam)
 {
     u16 tiles[2] = { gPartySpriteRecs[0].otherFace ? 624 : 272, gPartySpriteRecs[1].otherFace ? 624 : 272 };
     u8 pals[2] = { gPartySpriteRecs[0].otherFace ? 7 : 6, gPartySpriteRecs[1].otherFace ? 7 : 6 };
 
+    /* the levels of the bros are drawn once the title has come in */
     if (waveFlag != 0)
         oam = draw_bro_levels(oam);
+
+    /* the coins, then the play time */
     oam = draw_number_sprites(NUMBER_RIGHT, gParty->coins, oam, 108, 8, 4, -1, 7);
 
     u32 frames = gSys.playTime;
+
+    /* past the longest time, the play time shows 99:59 */
     if (frames > MAX_PLAY_TIME)
     {
         oam = draw_number_sprites(NUMBER_FONT_2, 99, oam, 158, 8, 2, -1, 6);
@@ -2432,6 +2636,7 @@ u16 *PauseMenu::overview_draw(u16 *oam)
     }
     else
     {
+        /* the play time is in seconds: first the minutes, then the hours */
         s32 time = DIV(frames, 60);
 
         for (s32 i = 0; i <= 1; i++)
@@ -2440,6 +2645,8 @@ u16 *PauseMenu::overview_draw(u16 *oam)
 
             time /= 60;
             s32 value = MOD(time, i != 0 ? 99 : 60); /* BUG: 99 hours are shown as 0 (100 was meant) */
+
+            /* a one-digit number gets a zero in front, so it keeps two places */
             if (DIV(value, 10) == 0)
             {
                 oam = draw_number_sprites(NUMBER_FONT_2, 0, oam, 172 - i * 14, 8, 1, -1, -1);
@@ -2450,6 +2657,7 @@ u16 *PauseMenu::overview_draw(u16 *oam)
         }
     }
 
+    /* the fixed pictures and labels of the overview */
     oam = draw_sprite(oam, 169, 8, 0, OAM_SHAPE_TALL, 0, TILE_COLON, 2, 1, 0, 0);
     oam = draw_sprite(oam, 96, 0, 0, OAM_SHAPE_WIDE, 3, 256, 2, 1, 0, 0);
     oam = draw_sprite(oam, 160, 0, 0, OAM_SHAPE_SQUARE, 2, 288, 2, 1, 0, 0);
@@ -2459,11 +2667,13 @@ u16 *PauseMenu::overview_draw(u16 *oam)
     oam = draw_sprite(oam, 114, 103, 0, OAM_SHAPE_SQUARE, 2, 404, 2, 4, 0, 0);
     oam = draw_sprite(oam, 114, 135, 0, OAM_SHAPE_WIDE, 1, 420, 2, 4, 0, 0);
 
+    /* a picture for each row of the overview */
     s32 row = 0;
     for (s32 item = 0; item < rowCount; item++, row++)
     {
         s32 nextItem;
 
+        /* without a map row, the rows are counted one further */
         if (item == 0 && !test_flag(gGameVars->roomFlags, NULL, FLAG_MAP))
             row++;
 
@@ -2478,6 +2688,7 @@ u16 *PauseMenu::overview_draw(u16 *oam)
 
     s32 bro;
 
+    /* HP and BP of each bro: the current value, then the maximum */
     for (bro = 0; bro <= 1; bro++)
     {
         oam = draw_number_sprites(NUMBER_CENTERED, gParty->bros[bro].hp, oam, 160 - bro * 96, 80, 3, -1, -1);
@@ -2512,14 +2723,17 @@ u16 *PauseMenu::items_draw(u16 *oam)
     u8 palettes[2] = { gPartySpriteRecs[0].otherFace != 0 ? 7 : 6,
                        gPartySpriteRecs[1].otherFace != 0 ? 7 : 6 };
 
+    /* a long list gets two arrows, up and down */
     if (itemCount[itemList] > 6)
     {
         for (s32 n = 0; n < 2; n++)
             oam = draw_sprite(oam, 124, n * 73, 0, OAM_SHAPE_SQUARE, 0, TILE_LIST_ARROW, 0, 2, 0, n);
     }
 
+    /* the list of icons; the key items show the picture of one item */
     if (itemList != BAG_KEY_ITEMS)
     {
+        /* the first icon shown is the one in the row of the cursor */
         idx = (itemPick[itemList] & 0x7F) - itemRow[itemList];
         if (idx < 0)
             idx = itemCount[itemList] + (itemPick[itemList] & 0x7F) - itemRow[itemList];
@@ -2528,6 +2742,7 @@ u16 *PauseMenu::items_draw(u16 *oam)
         {
             u32 tile;
 
+            /* beans have their own icons, with their own numbers */
             if (itemList != BAG_ITEMS)
                 tile = beans[idx];
             else
@@ -2538,6 +2753,7 @@ u16 *PauseMenu::items_draw(u16 *oam)
             else
                 tile = (u16)(428 + gItemTable[tile].icon);
 
+            /* each icon goes in its row; the list wraps around at the end */
             oam = draw_sprite(oam, 70, slot * 11 + 9, 0, OAM_SHAPE_SQUARE, 0, tile + 32, 2, 2, 0, 0);
             idx++;
             if (idx >= itemCount[itemList])
@@ -2545,8 +2761,10 @@ u16 *PauseMenu::items_draw(u16 *oam)
         }
     }
 
+    /* the tab of the bag */
     oam = draw_sprite(oam, 32, 4, 0, OAM_SHAPE_SQUARE, 2, itemList * 16 + 544, 1, 2, 0, 0);
 
+    /* the two markers that show the bag's place among the three lists */
     for (i = 0; i < 2; i++)
     {
         u8 mark = itemList + i + 1;
@@ -2566,6 +2784,7 @@ u16 *PauseMenu::items_draw(u16 *oam)
                        gParty->bros[bro].maxBpBase, gParty->bros[bro].pow,   gParty->bros[bro].def };
         u16 max[6] = { 999, 999, 999, 999, 999, 999 };
 
+        /* an item that raises a stat: the stat, and its value after the item */
         if (itemList == BAG_ITEMS &&
             gItemTable[items[itemPick[itemList] & 0x7F]].kind >= ITEM_KIND_RAISE_MAX_HP &&
             gItemTable[items[itemPick[itemList] & 0x7F]].kind <= ITEM_KIND_RAISE_DEF)
@@ -2605,6 +2824,7 @@ u16 *PauseMenu::items_draw(u16 *oam)
         }
         else
         {
+            /* other items: the HP and BP, with their maximum */
             oam =
                 draw_number_sprites(NUMBER_RIGHT, gParty->bros[bro].hp, oam, 168 - bro * 112, 100, 3, -1, -1);
             oam = draw_number_sprites(NUMBER_FONT_1, gParty->bros[bro].maxHp, oam, 200 - bro * 112, 100, 3,
@@ -2617,6 +2837,7 @@ u16 *PauseMenu::items_draw(u16 *oam)
             oam = draw_sprite(oam, 194 - bro * 112, 124, 0, OAM_SHAPE_SQUARE, 0, TILE_SLASH, 1, 0, 0, 0);
         }
 
+        /* the face and the name of the bro */
         oam = draw_sprite(oam, 120 - bro * 112, 88, 0, OAM_SHAPE_SQUARE, 2, tileBases[bro] + 32, 3,
                           palettes[bro], 0, 0);
         oam = draw_sprite(oam, 120 - bro * 112, 120, 0, OAM_SHAPE_WIDE, 1, tileBases[bro] + 48, 3,
@@ -2675,6 +2896,7 @@ u16 *PauseMenu::gear_draw(u16 *oam)
     s32 wornBy;
     s32 i;
 
+    /* the gear on its way: its icon is drawn at the flying position */
     if (gearSwap == 1)
     {
         if ((gearList & 0x7F) == GEAR_PANTS)
@@ -2687,6 +2909,7 @@ u16 *PauseMenu::gear_draw(u16 *oam)
         oam = draw_sprite(oam, iconX >> 8, iconY >> 8, 0, OAM_SHAPE_SQUARE, 0, iconTile, 2, 2, 0, 0);
     }
 
+    /* the two stats that the gear worn by the bro gives */
     switch (gearList & 0x7F)
     {
     case GEAR_PANTS:
@@ -2728,6 +2951,7 @@ u16 *PauseMenu::gear_draw(u16 *oam)
         break;
     }
 
+    /* the open list: its picture is drawn on the right side */
     if (gearList & GEAR_LIST_OPEN)
     {
         oam = draw_sprite(oam, 96, 0, 0, OAM_SHAPE_TALL, 2, ((gearList & 0x7F) * 8 + TILE_GEAR_LISTS), 2, 2,
@@ -2741,6 +2965,7 @@ u16 *PauseMenu::gear_draw(u16 *oam)
                               test_flag(gGameVars->roomFlags, NULL, FLAG_ACCESSORIES) * 8,
                           0, OAM_SHAPE_TALL, 2, TILE_GEAR_LISTS, 2, 2, 0, 0);
 
+        /* the kinds of gear: the badges and accessories only if the player has them */
         if (test_flag(gGameVars->roomFlags, NULL, FLAG_BADGES))
         {
             oam = draw_sprite(oam, 96, 48 - test_flag(gGameVars->roomFlags, NULL, FLAG_ACCESSORIES) * 16, 0,
@@ -2753,17 +2978,20 @@ u16 *PauseMenu::gear_draw(u16 *oam)
 
     if (gearList & GEAR_LIST_OPEN)
     {
+        /* the list is shown from the cursor's row on; the rest wraps around to the top */
         if (gearCursor + gearRow < gearCount[gearList & 0x7F])
             slot = gearCursor + gearRow;
         else
             slot = gearRow - (gearCount[gearList & 0x7F] - gearCursor);
 
+        /* a long list gets its arrows */
         if (gearCount[gearList & 0x7F] > 6)
         {
             for (i = 0; i < 2; i++)
                 oam = draw_sprite(oam, 152, 15 + i * 74, 0, OAM_SHAPE_SQUARE, 0, TILE_LIST_ARROW, 0, 2, 0, i);
         }
 
+        /* each row: the gear, and who wears it */
         for (row = 0; row < (gearCount[gearList & 0x7F] > 5 ? 6 : gearCount[gearList & 0x7F]); row++)
         {
             wornBy = 0;
@@ -2808,6 +3036,7 @@ u16 *PauseMenu::gear_draw(u16 *oam)
                     wornBy = 2;
             }
 
+            /* the picture of the gear, then the bros who wear it */
             oam = draw_sprite(oam, 100, row * 11 + 24, 0, OAM_SHAPE_SQUARE, 0, rowTile, 2, 2, 0, 0);
 
             if (wornBy == 3)
@@ -2829,6 +3058,7 @@ u16 *PauseMenu::gear_draw(u16 *oam)
                 slot = gearCount[gearList & 0x7F] - 1;
         }
 
+        /* the stats of the gear under the cursor, against the worn one */
         if ((gearList & 0x7F) == GEAR_PANTS)
         {
             oam = draw_sprite(oam, 8, 100, 0, OAM_SHAPE_WIDE, 2, TILE_HP, 2, 2, 0, 0);
@@ -2859,6 +3089,7 @@ u16 *PauseMenu::gear_draw(u16 *oam)
     }
     else
     {
+        /* the kinds of gear: the bro's base stats */
         if (gearList == GEAR_PANTS)
         {
             oam = draw_sprite(oam, 8, 100, 0, OAM_SHAPE_WIDE, 2, TILE_HP, 2, 2, 0, 0);
@@ -2878,6 +3109,7 @@ u16 *PauseMenu::gear_draw(u16 *oam)
                                       144, 100, 3, -1, -1);
         }
 
+        /* the stats that the kinds raise are shown under them */
         if (stat1 >= GEAR_STAT_MAX_HP && stat1 != GEAR_STAT_NONE)
             oam = draw_raised_stat(oam, gearBro, stat1);
         if (stat2 >= GEAR_STAT_MAX_HP && stat2 != GEAR_STAT_NONE)
@@ -2894,6 +3126,7 @@ u16 *PauseMenu::status_draw(u16 *oam)
     oam = draw_sprite(oam, 16, 128, 0, OAM_SHAPE_SQUARE, 2, 480, 2, 5, 0, 0);
     oam = draw_sprite(oam, 24, 141, 0, OAM_SHAPE_SQUARE, 1, 104, 2, 5, 0, 0);
 
+    /* the hammer, with its color for the super and ultra hammers */
     if (test_flag(gGameVars->roomFlags, NULL, FLAG_HAMMERS))
     {
         u8 palette = 5 + test_flag(gGameVars->roomFlags, NULL, FLAG_SUPER_HAMMERS) +
@@ -2903,6 +3136,7 @@ u16 *PauseMenu::status_draw(u16 *oam)
         oam = draw_sprite(oam, 56, 141, 0, OAM_SHAPE_SQUARE, 1, 104, 2, 5, 0, 0);
     }
 
+    /* the hand power of this bro, if he has it */
     if (test_flag(gGameVars->roomFlags, NULL, statusBro + FLAG_FIREBRAND))
     {
         oam = draw_sprite(oam, 80, 128, 0, OAM_SHAPE_SQUARE, 2, statusBro * 16 + 512, 2, 5, 0, 0);
@@ -2919,6 +3153,7 @@ u16 *PauseMenu::status_draw(u16 *oam)
     oam = draw_sprite(oam, 128, 74, 0, OAM_SHAPE_SQUARE, 0, TILE_SLASH, 1, 0, 0, 0);
     oam = draw_sprite(oam, 72, 64, 0, OAM_SHAPE_WIDE, 2, TILE_BP, 2, 2, 0, 0);
 
+    /* the stats in a column on the right */
     oam = draw_number_sprites(NUMBER_CENTERED, gParty->bros[statusBro].pow, oam, 200, 24, 3, -1, -1);
     oam = draw_sprite(oam, 168, 24, 0, OAM_SHAPE_WIDE, 2, TILE_POW, 2, 2, 0, 0);
     oam = draw_number_sprites(NUMBER_CENTERED, gParty->bros[statusBro].def, oam, 200, 40, 3, -1, -1);
@@ -2929,6 +3164,7 @@ u16 *PauseMenu::status_draw(u16 *oam)
     oam = draw_sprite(oam, 168, 72, 0, OAM_SHAPE_WIDE, 2, TILE_STACHE, 2, 2, 0, 0);
     oam = draw_number_sprites(NUMBER_RIGHT, gParty->bros[statusBro].exp, oam, 176, 104, 6, -1, -1);
 
+    /* the experience he has, and what he still needs for the next level */
     if (gParty->bros[statusBro].level == LEVEL_MAX)
     {
         oam = draw_sprite(oam, 216, 138, 0, OAM_SHAPE_SQUARE, 0, TILE_SAME, 2, 0, 0, 0);
@@ -2941,6 +3177,7 @@ u16 *PauseMenu::status_draw(u16 *oam)
                                   oam, 176, 128, 6, -1, -1);
     }
 
+    /* the gear he wears, with its picture on the left */
     if (gParty->bros[statusBro].gear[WORN_PANTS] != GEAR_NONE)
     {
         s32 y = 108 - test_flag(gGameVars->roomFlags, NULL, FLAG_BADGES) * 5 -
@@ -2994,6 +3231,10 @@ u16 *PauseMenu::map_draw_labels(u16 *oam)
     return oam;
 }
 
+/* ==========================================================================
+ * Sliding the pages: slider and layers
+ * ========================================================================== */
+
 /* One step of the slider. Returns SLIDE_AT_... once it has got to its place. */
 u32 PauseMenu::slider_step()
 {
@@ -3006,6 +3247,7 @@ u32 PauseMenu::slider_step()
     switch (slide->state)
     {
     case SLIDE_TO_PAGE:
+        /* the page slides in until it is in place */
         if (slide->pos > 0)
         {
             if (slide->pos - slideSpeed < 0)
@@ -3034,6 +3276,7 @@ u32 PauseMenu::slider_step()
         break;
 
     case SLIDE_TO_OVERVIEW:
+        /* the page slides back until it is at rest */
         if (slide->pos < SLIDER_REST)
         {
             slide->pos += slideSpeed;
@@ -3071,6 +3314,7 @@ u32 PauseMenu::layer_step(BgLayer *layer, u8 bg)
     switch (layer->state)
     {
     case LAYER_LEAVES:
+        /* a layer without a target waits until its step count is reached */
         if (layer->target == 0)
         {
             if (++layer->pos > layer->step)
@@ -3079,6 +3323,7 @@ u32 PauseMenu::layer_step(BgLayer *layer, u8 bg)
         else if ((layer->target < 0 && layer->pos > layer->target) ||
                  (layer->target > 0 && layer->pos < layer->target))
         {
+            /* the layer moves by its step towards the target, and stops there */
             layer->pos += layer->step;
 
             if ((layer->target < 0 && layer->pos < layer->target) ||
@@ -3096,12 +3341,15 @@ u32 PauseMenu::layer_step(BgLayer *layer, u8 bg)
 
     case LAYER_CHANGES:
     {
+        /* the layer shows its map from the bank of VRAM it is in */
         u16 bank = layer->mapBase > 2 * BG_CHAR_SIZE ? 2 * BG_CHAR_SIZE : 0;
         u16 *disp;
 
+        /* the layer starts again from its far end and comes back */
         layer->state = LAYER_RETURNS;
         layer->pos = layer->end;
 
+        /* a layer that is on and ends at its place is turned off */
         if (layer->on)
         {
             if (layer->pos == 0)
@@ -3118,6 +3366,7 @@ u32 PauseMenu::layer_step(BgLayer *layer, u8 bg)
         }
         else
         {
+            /* a layer that is off is turned on for this frame */
             disp = &dispcnt;
             *disp |= DISPCNT_BG0_ON << bg;
             layer->on = 1;
@@ -3128,6 +3377,7 @@ u32 PauseMenu::layer_step(BgLayer *layer, u8 bg)
     }
 
     case LAYER_RETURNS:
+        /* the layer moves back towards its rest position */
         if ((layer->end > 0 && layer->pos > 0) || (layer->end < 0 && layer->pos < 0))
         {
             layer->pos += layer->stepBack;
@@ -3217,6 +3467,7 @@ void PauseMenu::transition_step()
     switch (page)
     {
     case PAUSE_PAGE_OVERVIEW:
+        /* back on the overview: the layers are reset, and the overview's maps are shown */
         layers[2].x = 0;
         layers[2].pos = 0;
         layers[1].x = 0;
@@ -3232,12 +3483,14 @@ void PauseMenu::transition_step()
         break;
 
     case PAUSE_SLIDE_ITEMS:
+        /* the items page slides in or out, one step per frame */
         transTicks++;
         slide = slider_step();
         layer_step(&layers[1], 2);
         layer_step(&layers[2], 1);
         window_v_follow(layers[1].pos, 0);
 
+        /* when the slide is done, the page or the overview is the current one */
         switch (slide)
         {
         case SLIDE_AT_PAGE:
@@ -3255,6 +3508,7 @@ void PauseMenu::transition_step()
 
         break;
 
+    /* the items page has arrived: its layers stand still */
     case PAUSE_PAGE_ITEMS:
         layers_reset(this);
         REG_BUF_BG2CNT = (layers[1].mapBase >> 11) << 8 | 2;
@@ -3275,6 +3529,8 @@ void PauseMenu::transition_step()
         {
         case SLIDE_AT_PAGE:
             page = PAUSE_PAGE_GEAR;
+
+            /* the gear page opens its bro in a round window */
             circle_window_open(this);
             break;
 
@@ -3312,6 +3568,7 @@ void PauseMenu::transition_step()
 
     case PAUSE_PAGE_GEAR:
     case PAUSE_PAGE_STATUS:
+        /* the gear or status page has arrived: its layers stand still */
         layers_reset(this);
         REG_BUF_BG2CNT = (layers[1].mapBase >> 11) << 8 | 2;
         REG_BUF_BG1CNT = (layers[2].mapBase >> 11) << 8 | 2;
@@ -3347,6 +3604,8 @@ void PauseMenu::transition_step()
 
         case SLIDE_AT_OVERVIEW:
             page = PAUSE_PAGE_OVERVIEW;
+
+            /* the map's tiles are cleared when the overview comes back */
             gMemFill(0, BG_TILES(2, 0), 960 * TILE_SIZE_4BPP);
             redraw = PAUSE_REDRAW_TEXTS;
             dispcnt =
@@ -3378,6 +3637,7 @@ void PauseMenu::transition_step()
         break;
     }
 
+    /* the scroll registers follow the layers, at the end of every frame */
     if (test_flag(gGameVars->roomFlags, NULL, FLAG_MAP_BG0))
     {
         REG_BUF_BG0HOFS = (u8)layers[3].x;
@@ -3393,6 +3653,10 @@ void PauseMenu::transition_step()
     REG_BUF_DISPCNT = dispcnt;
 }
 
+/* ==========================================================================
+ * Texts of the pages
+ * ========================================================================== */
+
 /* Draws the texts of the page again, or frees or allocates their buffers, by redraw. */
 void PauseMenu::texts_redraw()
 {
@@ -3404,8 +3668,10 @@ void PauseMenu::texts_redraw()
     {
         if (redraw == PAUSE_REDRAW_TEXTS)
         {
+            /* the text of the row that is chosen, in the language of the game */
             PauseMenuTexts *texts = gPauseMenuTexts[gSys.lang];
 
+            /* the description is cleared and written again */
             gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
 
             if (!test_flag(gGameVars->roomFlags, NULL, FLAG_MAP) && this->row == rowCount)
@@ -3413,30 +3679,38 @@ void PauseMenu::texts_redraw()
             else
                 draw_text(description, 27, 0, 6, texts->text[this->row], TEXT_NORMAL);
 
+            /* the text goes to VRAM in the next VBlank */
             dma_copy_or_queue(description, description - script->text->state->bufferOffset,
                               27 * 3 * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
         }
         else if (redraw == PAUSE_REDRAW_FREE)
         {
             gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
+
+            /* the description buffer is given back to the heap */
             textHeap->release(description - script->text->state->bufferOffset);
             gMemFill(0, textMap, BG_MAP_SIZE);
         }
         else if (redraw == PAUSE_REDRAW_ALLOC)
         {
+            /* the description buffer is taken from the heap, and cleared */
             description = textHeap->alloc(27 * 3 * TILE_SIZE_4BPP) + script->text->state->bufferOffset;
             gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
             gMemFill(0, description - script->text->state->bufferOffset, 27 * 3 * TILE_SIZE_4BPP);
+
+            /* the tilemap shows the new buffer in its box */
             fill_tile_rect(
                 textMap, 0x10, 0x88, 0x1B, 3,
                 vram_tile_index(description - script->text->state->bufferOffset) | TILEMAP_PALETTE(14), 1);
         }
 
+        /* nothing is left to redraw */
         redraw = PAUSE_REDRAW_NONE;
         break;
     }
 
     case PAUSE_SLIDE_ITEMS:
+        /* the list's buffer is freed when the items page is left */
         if (redraw == PAUSE_REDRAW_FREE)
         {
             gMemFill(0, list, 18 * 9 * TILE_SIZE_4BPP);
@@ -3445,6 +3719,7 @@ void PauseMenu::texts_redraw()
         }
         else if (redraw == PAUSE_REDRAW_ALLOC)
         {
+            /* the list's buffer is taken from the heap */
             list = textHeap->alloc(18 * 9 * TILE_SIZE_4BPP) + script->text->state->bufferOffset;
             gMemFill(0, list, 18 * 9 * TILE_SIZE_4BPP);
             gMemFill(0, list - script->text->state->bufferOffset, 18 * 9 * TILE_SIZE_4BPP);
@@ -3453,12 +3728,14 @@ void PauseMenu::texts_redraw()
                            1);
         }
 
+        /* the texts are drawn again in the next frame */
         redraw = PAUSE_REDRAW_TEXTS;
         redrawStep = 1;
         break;
 
     case PAUSE_PAGE_ITEMS:
     {
+        /* the items page: the name of the item picked, and its list */
         if (redraw == PAUSE_REDRAW_TEXTS)
         {
             s32 idx = (itemPick[itemList] & 0x7F) - itemRow[itemList];
@@ -3470,6 +3747,7 @@ void PauseMenu::texts_redraw()
 
             u8 y = 6;
 
+            /* the first step draws the name of the item that is picked */
             if (redrawStep == 1)
             {
                 gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
@@ -3495,6 +3773,7 @@ void PauseMenu::texts_redraw()
                                   27 * 3 * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
             }
 
+            /* the list is cleared before its rows are drawn */
             if (redrawStep == 1)
                 gMemFill(0, list, 18 * 9 * TILE_SIZE_4BPP);
 
@@ -3502,29 +3781,37 @@ void PauseMenu::texts_redraw()
             {
                 u16 savedHp = 0;
                 s16 pal = TEXT_NORMAL;
+
+                /* the ids of the row: an item, a key item and a bean; the list decides which is used */
                 u8 ids[3] = { items[idx], keyItems[idx], beans[idx] };
 
                 if (itemList == BAG_ITEMS)
                 {
+                    /* the rows that are not chosen are greyed while an item is chosen */
                     if ((itemPick[itemList] & ITEM_CHOSEN) && itemRow[itemList] != row)
                     {
                         pal = TEXT_GREYED;
                     }
 
+                    /* the bro who is away counts as fallen for this check */
                     if (!room->together)
                     {
                         savedHp = gParty->bros[room->leader ^ 1].hp;
                         gParty->bros[room->leader ^ 1].hp = 0;
                     }
 
+                    /* an item without a target here is greyed */
                     if (item_find_target(ids[itemList]) == ITEM_TARGET_NONE)
                         pal = TEXT_GREYED;
                     if (gParty->bros[room->leader ^ 1].hp == 0)
                         gParty->bros[room->leader ^ 1].hp = savedHp;
+
+                    /* an item that cannot be used in the field is greyed */
                     if ((gItemTable[ids[itemList]].flags & ITEM_IN_FIELD) == 0)
                         pal = TEXT_GREYED;
                 }
 
+                /* the number of each item on the right, the name on the left */
                 if (itemList == BAG_ITEMS)
                 {
                     if (redrawStep == 1)
@@ -3557,17 +3844,20 @@ void PauseMenu::texts_redraw()
                     }
                 }
 
+                /* the next item goes to the next row, and the list wraps around */
                 idx++;
                 if (idx >= itemCount[itemList])
                     idx = 0;
             }
 
+            /* the list goes to VRAM once its rows are drawn */
             if (redrawStep == 2)
                 dma_copy_or_queue(list, list - script->text->state->bufferOffset, 18 * 9 * TILE_SIZE_4BPP, 32,
                                   DMA_NEXT_VBLANK);
         }
         else if (redraw == PAUSE_REDRAW_FREE)
         {
+            /* when the items page is left, its buffers are freed */
             gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
             textHeap->release(description - script->text->state->bufferOffset);
             gMemFill(0, list, 18 * 9 * TILE_SIZE_4BPP);
@@ -3583,6 +3873,7 @@ void PauseMenu::texts_redraw()
                 textMap, 0x10, 0x88, 0x1B, 3,
                 vram_tile_index(description - script->text->state->bufferOffset) | TILEMAP_PALETTE(14), 1);
 
+            /* the list gets its own buffer too */
             list = textHeap->alloc(18 * 9 * TILE_SIZE_4BPP) + script->text->state->bufferOffset;
             gMemFill(0, list, 18 * 9 * TILE_SIZE_4BPP);
             gMemFill(0, list - script->text->state->bufferOffset, 18 * 9 * TILE_SIZE_4BPP);
@@ -3607,6 +3898,7 @@ void PauseMenu::texts_redraw()
 
     case PAUSE_SLIDE_GEAR:
     {
+        /* the gear list and the effect texts are freed when the gear page is left */
         if (redraw == PAUSE_REDRAW_FREE)
         {
             gMemFill(0, list, 17 * 12 * TILE_SIZE_4BPP);
@@ -3618,6 +3910,7 @@ void PauseMenu::texts_redraw()
         }
         else if (redraw == PAUSE_REDRAW_ALLOC)
         {
+            /* the list's buffer, and another for the effect text, are taken from the heap */
             list = textHeap->alloc(17 * 12 * TILE_SIZE_4BPP) + script->text->state->bufferOffset;
             gMemFill(0, list, 17 * 12 * TILE_SIZE_4BPP);
             gMemFill(0, list - script->text->state->bufferOffset, 17 * 12 * TILE_SIZE_4BPP);
@@ -3633,6 +3926,7 @@ void PauseMenu::texts_redraw()
                 vram_tile_index(this->effects - script->text->state->bufferOffset) | TILEMAP_PALETTE(14), 1);
         }
 
+        /* the texts are drawn in the next frames */
         redraw = PAUSE_REDRAW_TEXTS;
         redrawStep = 1;
         break;
@@ -3640,6 +3934,7 @@ void PauseMenu::texts_redraw()
 
     case PAUSE_PAGE_GEAR:
     {
+        /* the gear page: the worn gear, the other bro's gear and their texts */
         if (redraw == PAUSE_REDRAW_TEXTS)
         {
             u8 worn[3] = { gParty->bros[gearBro].gear[WORN_PANTS], gParty->bros[gearBro].gear[WORN_BADGE],
@@ -3648,6 +3943,8 @@ void PauseMenu::texts_redraw()
                                 gParty->bros[gearBro ^ 1].gear[WORN_BADGE],
                                 gParty->bros[gearBro ^ 1].gear[WORN_ACCESSORY] };
             u8 *counts[3] = { gParty->pantsCount, gParty->badgeCount, gParty->accessoryCount };
+
+            /* the effects and names of the gear the bro wears */
             u8 effects[3] = { gPantsTable[gParty->bros[gearBro].gear[WORN_PANTS]].stat2,
                               gBadgeTable[gParty->bros[gearBro].gear[WORN_BADGE]].stat2,
                               gAccessoryTable[gParty->bros[gearBro].gear[WORN_ACCESSORY]].stat };
@@ -3663,10 +3960,12 @@ void PauseMenu::texts_redraw()
             };
             u8 *lists[3];
 
+            /* the three gear lists, by kind */
             lists[0] = pants;
             lists[1] = badges;
             lists[2] = accessories;
 
+            /* step 2: the description of the gear under the cursor, or of the worn gear */
             if (redrawStep == 2)
             {
                 gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
@@ -3702,6 +4001,7 @@ void PauseMenu::texts_redraw()
                                   27 * 3 * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
             }
 
+            /* step 1: the list's name and its gear, from the cursor's row on */
             if (redrawStep == 1)
             {
                 gMemFill(0, list, 17 * 12 * TILE_SIZE_4BPP);
@@ -3733,11 +4033,15 @@ void PauseMenu::texts_redraw()
                         else if ((gearList & 0x7F) == GEAR_ACCESSORIES)
                             id = accessories[idx];
 
+                        /* the gear of the bro who is away is greyed */
                         if (!room->together && room->leader != gearBro)
                             pal = TEXT_GREYED;
+
+                        /* a gear that the other bro wears is greyed when there is only one of it */
                         if (counts[gearList & 0x7F][id] == 1 && wornOther[gearList & 0x7F] == id)
                             pal = TEXT_GREYED;
 
+                        /* the pants show their count; a bro who cannot wear them gets them greyed */
                         if ((gearList & 0x7F) == GEAR_PANTS)
                         {
                             if (((gPantsTable[id].wearers >> gearBro) & 1) == 0)
@@ -3757,6 +4061,7 @@ void PauseMenu::texts_redraw()
                             draw_text(list, 17, 24, row * 11 + 24, gAccessoryTable[id].names[*lang][0], pal);
                         }
 
+                        /* the rows go up from the cursor's gear, and wrap around */
                         idx--;
                         if (idx < 0)
                             idx = gearCount[gearList & 0x7F] - 1;
@@ -3764,6 +4069,7 @@ void PauseMenu::texts_redraw()
                 }
                 else
                 {
+                    /* the names of the gear the bro wears, at their places */
                     if ((gParty->bros[gearBro].gear[WORN_PANTS] & 0x80) == 0)
                     {
                         draw_text(list, 17, 32,
@@ -3802,6 +4108,7 @@ void PauseMenu::texts_redraw()
 
                 if (gearList & GEAR_LIST_OPEN)
                 {
+                    /* the effect of the gear under the cursor, for this bro */
                     u8 effect = GEAR_STAT_NONE;
 
                     if ((gearList & 0x7F) == GEAR_PANTS)
@@ -3820,6 +4127,7 @@ void PauseMenu::texts_redraw()
                         effect = gAccessoryTable[lists[gearList & 0x7F][gearCursor]].stat;
                     }
 
+                    /* an effect that has a text, and is not a raised stat, is written */
                     if (effect < GEAR_STAT_MAX_HP)
                     {
                         u8 x = gGearEffectTexts[effect].icon ? 128 : 107;
@@ -3832,6 +4140,7 @@ void PauseMenu::texts_redraw()
                     }
                 }
 
+                /* the effect of the gear the bro wears is written at its side */
                 if (worn[gearList & 0x7F] != GEAR_NONE && effects[gearList & 0x7F] < GEAR_STAT_MAX_HP)
                 {
                     u8 x = gGearEffectTexts[effects[gearList & 0x7F]].icon ? 24 : 3;
@@ -3894,6 +4203,7 @@ void PauseMenu::texts_redraw()
     }
 
     case PAUSE_SLIDE_STATUS:
+        /* the status page's text buffer is freed when it is left */
         if (redraw == PAUSE_REDRAW_FREE)
         {
             gMemFill(0, list, 15 * 6 * TILE_SIZE_4BPP);
@@ -3915,6 +4225,7 @@ void PauseMenu::texts_redraw()
 
     case PAUSE_PAGE_STATUS:
     {
+        /* the status page: the names of the gear the bro wears */
         if (redraw == PAUSE_REDRAW_TEXTS)
         {
             gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
@@ -3942,6 +4253,7 @@ void PauseMenu::texts_redraw()
                           TEXT_ON_BOX);
             }
 
+            /* the accessory name is at the bottom */
             if (gParty->bros[statusBro].gear[WORN_ACCESSORY] != GEAR_NONE)
             {
                 draw_text(list, 15, 16, 29,
@@ -4018,29 +4330,38 @@ u32 PauseMenu::title_wave_step()
     REG_BUF_BG0VOFS = scroll_y;
 }
 
+/* ==========================================================================
+ * Moving sprites: tweens
+ * ========================================================================== */
+
 /* Starts moving a sprite to (x, y), or by (x, y), at a speed (0: its own) or, for TWEEN_IN_TIME, in
  * `speed` frames. */
 void PauseMenu::tween_move_to(u8 index, u32 mode, u32 relative, s32 x, s32 y, s16 speed)
 {
+    /* positions are kept in 256ths of a pixel */
     x <<= 8;
     y <<= 8;
 
+    /* a relative move adds the sprite's own position */
     if (relative == 1)
     {
         x += tweens[index].x;
         y += tweens[index].y;
     }
 
+    /* the move starts here and ends at the target */
     tweens[index].startX = tweens[index].x;
     tweens[index].startY = tweens[index].y;
     tweens[index].endX = x;
     tweens[index].endY = y;
 
+    /* the direction of the move: y goes up on the screen */
     s32 dx = tweens[index].endX - tweens[index].startX;
     s32 dy = tweens[index].startY - tweens[index].endY;
     s32 dxPixels = dx / ONE_PIXEL;
     s32 dyPixels = dy / ONE_PIXEL;
 
+    /* for a long move, the angle is taken from whole pixels */
     if (dx < -16 * ONE_PIXEL || dx > 16 * ONE_PIXEL || dy < -16 * ONE_PIXEL || dy > 16 * ONE_PIXEL)
     {
         dx = dxPixels;
@@ -4052,9 +4373,11 @@ void PauseMenu::tween_move_to(u8 index, u32 mode, u32 relative, s32 x, s32 y, s1
 
     if (mode == TWEEN_AT_SPEED)
     {
+        /* at a speed: the speed is split into its parts on x and y */
         s16 moveSpeed;
         s32 vel;
 
+        /* speed 0 means the sprite's own speed */
         if (speed == 0)
             moveSpeed = tweens[index].speed;
         else
@@ -4075,6 +4398,7 @@ void PauseMenu::tween_move_to(u8 index, u32 mode, u32 relative, s32 x, s32 y, s1
     {
         s32 vel;
 
+        /* in time: the speed is the distance divided by the frames */
         tweens[index].duration = speed;
         speed = (gSqrt(dxPixels * dxPixels + dyPixels * dyPixels) << 8) / tweens[index].duration;
         vel = speed;
@@ -4090,12 +4414,14 @@ void PauseMenu::tween_move_to(u8 index, u32 mode, u32 relative, s32 x, s32 y, s1
  * when it does not move. */
 u8 PauseMenu::tween_step(u8 index)
 {
+    /* a tween runs only while its sprite is shown and it has a move */
     if (tweens[index].shown && tweens[index].mode != TWEEN_IDLE)
     {
         tweens[index].frame++;
 
         if (tweens[index].mode == TWEEN_IN_TIME)
         {
+            /* in time: the position follows from the frame, on the line to the end */
             tweens[index].x =
                 tweens[index].startX + DIV((tweens[index].endX - tweens[index].startX) * tweens[index].frame,
                                            tweens[index].duration);
@@ -4105,6 +4431,7 @@ u8 PauseMenu::tween_step(u8 index)
             tweens[index].sprite->x = tweens[index].x / ONE_PIXEL;
             tweens[index].sprite->y = tweens[index].y / ONE_PIXEL;
 
+            /* the move has arrived: the tween is idle */
             if (tweens[index].frame >= tweens[index].duration)
             {
                 tweens[index].duration = 0;
@@ -4116,12 +4443,14 @@ u8 PauseMenu::tween_step(u8 index)
         }
         else
         {
+            /* at speed: the sprite moves by its speed */
             tweens[index].x += tweens[index].velX;
             tweens[index].y += tweens[index].velY;
             tweens[index].sprite->x = tweens[index].x / ONE_PIXEL;
             tweens[index].sprite->y = tweens[index].y / ONE_PIXEL;
             u8 done = 0;
 
+            /* x has reached its end: it is set there */
             if ((tweens[index].endX >= tweens[index].startX &&
                  tweens[index].endX - ONE_PIXEL <= tweens[index].x) ||
                 (tweens[index].endX <= tweens[index].startX &&
@@ -4132,6 +4461,7 @@ u8 PauseMenu::tween_step(u8 index)
                 done = 1;
             }
 
+            /* the same check for y */
             if ((tweens[index].endY >= tweens[index].startY &&
                  tweens[index].endY - ONE_PIXEL <= tweens[index].y) ||
                 (tweens[index].endY <= tweens[index].startY &&
@@ -4142,6 +4472,7 @@ u8 PauseMenu::tween_step(u8 index)
                 done |= 2;
             }
 
+            /* both x and y arrived: the move is over */
             if (done == 3)
             {
                 tweens[index].duration = 0;
@@ -4153,6 +4484,7 @@ u8 PauseMenu::tween_step(u8 index)
         }
     }
 
+    /* a sprite without a move reports that it stands */
     return tweens[index].mode == TWEEN_IDLE ? TWEEN_STANDS : 0;
 }
 
@@ -4185,6 +4517,10 @@ void PauseMenu::tween_save_sprite_state()
     }
 }
 
+/* ==========================================================================
+ * Drawing the menu each frame
+ * ========================================================================== */
+
 /* Draws the pause menu: what slides in or out, the sprites, then the numbers and icons of the page. */
 void PauseMenuView::run()
 {
@@ -4192,6 +4528,7 @@ void PauseMenuView::run()
     PauseMenu *menu = (PauseMenu *)parent;
     u16 *oam = gSys.oamCur;
 
+    /* nothing is drawn until the sprites are made */
     if (menu->state <= PAUSE_MAKE_SPRITES)
         return;
     if (menu->transActive != 0)
@@ -4199,8 +4536,10 @@ void PauseMenuView::run()
     if (menu->redraw != 0)
         menu->texts_redraw();
 
+    /* the sprites are moved, unless the hold flag is set */
     if (!gSys.oamHold)
     {
+        /* while a page slides in, the cursor and the bros are hidden, and the title follows */
         if (menu->layers->state == SLIDE_TO_PAGE)
         {
             if (!menu->cursor->hidden)
@@ -4223,11 +4562,13 @@ void PauseMenuView::run()
                 menu->title->y = menu->slideMax;
         }
 
+        /* during a slide, the cursor and the bros go to the page's places */
         if (menu->transActive != 0)
         {
             switch (menu->page)
             {
             case PAUSE_PAGE_ITEMS:
+                /* on the items page: the cursor on its row, and the two bros below */
                 menu->cursor->x = 78;
                 menu->cursor->y = menu->itemRow[menu->itemList] * 11 + 12;
                 if (menu->itemCount[menu->itemList] != 0)
@@ -4244,6 +4585,7 @@ void PauseMenuView::run()
                 break;
 
             case PAUSE_PAGE_GEAR:
+                /* on the gear page: the bro is shown, with the cursor at the list */
                 sprite_set_anim(menu->bro, menu->gearBro + 1, 0, NULL, 0);
                 sprite_turn_on(menu->bro);
                 menu->cursor->x = 104;
@@ -4298,6 +4640,7 @@ void PauseMenuView::run()
                     sprite_change(menu->cursor, 5, SPRITE_PAUSE_MENU, 1, -1, -1, -1, -1);
                 }
 
+                /* the cursor and the bros go back to the overview's places */
                 sprite_set_anim(menu->cursor, 0, -1, NULL, 0);
                 menu->cursor->x = 24;
                 menu->cursor->y = 70 - menu->rowCount * 8 + menu->row * 24;
@@ -4318,6 +4661,7 @@ void PauseMenuView::run()
             }
         }
 
+        /* the bros' levels are drawn on the overview, while the title is not waving */
         if (menu->page == PAUSE_PAGE_OVERVIEW && !(menu->layers->state % 2) && menu->waveFlag == 0)
             oam = menu->draw_bro_levels(oam);
         if (menu->page == PAUSE_PAGE_ITEMS && !(menu->layers->state % 2))
@@ -4327,6 +4671,7 @@ void PauseMenuView::run()
 
         if (menu->mode != PAUSE_MODE_PLAYER)
         {
+            /* the tweens show or hide their sprites */
             for (s32 j = 0; j < 12; j++)
             {
                 if (menu->tweens[j].sprite != NULL)
@@ -4339,11 +4684,13 @@ void PauseMenuView::run()
             }
         }
 
+        /* the sprites take their next frame and are drawn */
         sprites_step_anims();
         sprites_draw();
         gSortOamNodes(gObjLists.oamNodes, gObjLists.oamNodes + (OAM_NODE_COUNT - 1));
         oam = gWriteOamNodes(gObjLists.oamNodes, oam);
 
+        /* the numbers and icons of the page are drawn between the slides */
         if (!(menu->layers->state % 2))
         {
             switch (menu->page)
@@ -4366,6 +4713,7 @@ void PauseMenuView::run()
         gSys.oamCur = oam;
     }
 
+    /* the title wave goes on while it is on */
     if (menu->waveFlag != 0)
         menu->title_wave_step();
 }

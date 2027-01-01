@@ -30,6 +30,7 @@ void mb_points_start(struct MbEffect *effect)
     effect->phase++;
 }
 
+/* Lets a number of points rise on the screen, and removes it when its timer has run out. */
 void mb_points_rise(struct MbEffect *effect)
 {
     u16 tile = effect->tile;
@@ -39,6 +40,7 @@ void mb_points_rise(struct MbEffect *effect)
     struct MbSprite sprite;
     u16 x;
 
+    /* the points stop rising while the game is frozen */
     if (!gMb.game->frozen)
     {
         y += vy;
@@ -55,6 +57,7 @@ void mb_points_rise(struct MbEffect *effect)
     effect->y = y;
     effect->vy = vy;
 
+    /* the small points are a number followed by zeros, side by side */
     if (tile < WIDE_POINTS_TILE)
     {
         x = (effect->x >> 8) - gMb.scroll[1].x;
@@ -75,6 +78,7 @@ void mb_points_rise(struct MbEffect *effect)
     }
     else
     {
+        /* the bigger points are one wide sprite */
         x = (effect->x >> 8) - gMb.scroll[1].x;
         sprite.x = x - 8;
         sprite.y = (y >> 8) - gMb.scroll[1].y - 4;

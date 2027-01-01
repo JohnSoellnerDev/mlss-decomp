@@ -97,6 +97,10 @@ static void starkiss_place_heart(EnemyBody *heart);
 static void starkiss_reset_heart(FieldObj *body);
 static bool starkiss_sees_bro(Room *room, Enemy *enemy);
 
+/* ==========================================================================
+ * Goomdivers: the shadow on the ground, then the dive
+ * ========================================================================== */
+
 /* Behaviour 32: a Goomdiver; its body is the shadow that falls ahead of a bro. It is invisible until it
  * dives. */
 void goomdiver_start(Room *room, Enemy *enemy)
@@ -145,8 +149,10 @@ static void goomdiver_mark(Room *room, Enemy *enemy, EnemySteps *steps)
     u8 broIndex = !room->find_able_bro(&broIndex) ? room->playerSteers : broIndex;
     FieldObj *bro = *(room->entries + broIndex);
 
+    /* both bros swim: the shadow goes 57 frames of movement ahead */
     if (room->front->action == BRO_SWIM && room->back->action == BRO_SWIM)
     {
+        /* the spot is open at the top: no shadow is put there */
         if (enemy->map
                 ->map_tile_heights(bro->posX + bro->speedX * 57, bro->posY + bro->speedY * 57, &floor,
                                    &underside, &top, false, true)
@@ -155,16 +161,19 @@ static void goomdiver_mark(Room *room, Enemy *enemy, EnemySteps *steps)
             return;
         }
 
+        /* a wall or other block in the way: no shadow */
         if (enemy_body_blocked(room, enemy, bro->posX + bro->speedX * 57, bro->posY + bro->speedY * 57, floor,
                                1, NULL))
         {
             return;
         }
 
+        /* the shadow goes onto the ground ahead of the bro */
         body->place(bro->posX + bro->speedX * 57, bro->posY + bro->speedY * 57, floor, 1, 0);
     }
     else
     {
+        /* otherwise the shadow is 32 frames of movement ahead */
         if (enemy->map
                 ->map_tile_heights(bro->posX + bro->speedX * 32, bro->posY + bro->speedY * 32, &floor,
                                    &underside, &top, false, true)
@@ -182,9 +191,11 @@ static void goomdiver_mark(Room *room, Enemy *enemy, EnemySteps *steps)
         body->place(bro->posX + bro->speedX * 32, bro->posY + bro->speedY * 32, floor, 1, 0);
     }
 
+    /* the shadow shows bubbles; it is drawn flipped */
     body->sprite->flipY = 1;
     ai->homeY = bro->posY;
 
+    /* the shadow is switched on, and touches nothing */
     enemy->body->stoppedByTiles = 0;
     enemy->body->set_active(1);
     enemy->body->set_visible(1);
@@ -193,6 +204,7 @@ static void goomdiver_mark(Room *room, Enemy *enemy, EnemySteps *steps)
     sprite_step_anim(enemy->body->sprite);
     enemy->body->ai.vecY = enemy->body->prevSpriteY;
 
+    /* the shadow stays for a while, then the dive starts */
     ai->timer = 0;
     steps->now = goomdiver_mark_wait;
 }
@@ -222,10 +234,13 @@ static void goomdiver_start_dive(Room *room, Enemy *enemy, EnemySteps *steps)
 
     broIndex = !room->find_able_bro(&broIndex) ? room->playerSteers : broIndex;
     bro = *(room->entries + broIndex);
+
+    /* the Goomdiver starts where its shadow is */
     enemy->posX = enemy->body->posX;
     enemy->posY = enemy->body->posY;
     enemy->posZ = enemy->body->posZ;
 
+    /* ten cells above the bro, plus the distance of the shadow when it is further down */
     s32 dy = enemy->body->ai.homeY - bro->posY;
     if (dy >= 0)
     {
@@ -237,11 +252,13 @@ static void goomdiver_start_dive(Room *room, Enemy *enemy, EnemySteps *steps)
         enemy->zOffset = bro->zOffset + 10 * ONE_CELL;
     }
 
+    /* the speeds and times of the dive come from the parameters */
     tables.params = ai->tables[AI_PARAMS];
     tables.sensor = ai->tables[AI_SENSOR];
     enemy->moveStepZ = *(tables.params->dive + DIVE_SPEED_DOWN);
     ai->waitTimer = *(tables.params->dive + DIVE_SPEED_UP);
 
+    /* no room for the Goomdiver at the start: it goes back instead */
     u8 blocked =
         enemy_cell_blocks(room, enemy->posX, enemy->posY, enemy->posZ, enemy->tileBoxHeight, 1, NULL);
     if (blocked != 0)
@@ -250,12 +267,14 @@ static void goomdiver_start_dive(Room *room, Enemy *enemy, EnemySteps *steps)
         return;
     }
 
+    /* the Goomdiver can now be touched and it blocks the bros */
     enemy->touchable = 1;
     enemy->stoppedByBros = 1;
     enemy->solidToBros = 1;
     enemy->set_visible(1);
     enemy->hasShadow = 1;
 
+    /* the dive: its time and speed come from the parameters */
     ai->timer = *(tables.params->dive + DIVE_TIME);
     enemy->moveSpeed = *(tables.params->dive + DIVE_SPEED);
     steps->now = goomdiver_dive;
@@ -312,6 +331,10 @@ static void goomdiver_reset_body(FieldObj *body)
     body->solidToBros = 0;
     body->hasShadow = 0;
 }
+
+/* ==========================================================================
+ * Cheep Cheeps: wandering, chasing and hopping
+ * ========================================================================== */
 
 /* Runs the current step and lets the Cheep Cheep bob 32 pixels above the ground, except while it hops. */
 static void cheep_cheep_run(Room *room, Enemy *enemy)
@@ -531,6 +554,10 @@ static bool cheep_cheep_sees_bro(Room *room, Enemy *enemy)
     return false;
 }
 
+/* ==========================================================================
+ * Starkiss: wandering, poses and the heart it blows
+ * ========================================================================== */
+
 /* Starts a wandering move near the bro. */
 static void starkiss_start_wander(Room *room, Enemy *enemy, EnemySteps *steps)
 {
@@ -655,6 +682,10 @@ static void starkiss_pose(Room *room, Enemy *enemy, EnemySteps *steps)
     }
 }
 
+/* ==========================================================================
+ * The heart that Starkiss blows, and its circles
+ * ========================================================================== */
+
 /* At the end of the animation the heart (its body) appears in front of it and starts to circle. */
 static void starkiss_release_heart(Room *room, Enemy *enemy, EnemySteps *steps)
 {
@@ -663,13 +694,16 @@ static void starkiss_release_heart(Room *room, Enemy *enemy, EnemySteps *steps)
     FieldObjWander *wander = &ai->params.wander;
     EnemyBody *body = enemy->body;
 
+    /* wait for the end of the animation */
     if (!enemy->sprite->animDone)
         return;
 
+    /* the heart is put next to Starkiss first */
     starkiss_place_heart(body);
 
     switch (DIV(enemy->dir, 2))
     {
+    /* the heart appears in front of Starkiss, on the side it faces */
     case DIR4_UP:
         body->place(enemy->posX, enemy->posY - enemy->boxDepth, enemy->posZ + enemy->zOffset + 8 * ONE_PIXEL,
                     1, 0);
@@ -690,6 +724,7 @@ static void starkiss_release_heart(Room *room, Enemy *enemy, EnemySteps *steps)
         break;
     }
 
+    /* the heart is active and shown */
     body->set_active(1);
     body->set_visible(1);
     body->sprite->animSpeed = *(wander->animSpeed + rand_below(4, mt19937_next()));
@@ -703,11 +738,13 @@ static void starkiss_release_heart(Room *room, Enemy *enemy, EnemySteps *steps)
     body->scaleXStep = 0x100;
     body->scaleYStep = 0x180;
 
+    /* the turning and stretching of the heart start from rest */
     body->rotationOffset = 0;
     body->rotationTarget = 0;
     body->stretchXStep = 192;
     body->stretchYStep = 0x140;
 
+    /* the swing time comes from the parameters */
     ai->waitTimer = *(params->swingTime + ai->index);
     enemy->set_dir_anim(gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8] + STARKISS_ANIM_BOB, 0);
     enemy->state = OBJ_STATE_PLAY;

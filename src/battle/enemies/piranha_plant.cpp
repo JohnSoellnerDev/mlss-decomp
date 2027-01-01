@@ -105,6 +105,12 @@ static void piranha_plant_spit_inhale(Actor *obj)
     }
 }
 
+/* ==========================================================================
+ * Fireballs and sparks spat at the heroes
+ * ========================================================================== */
+
+/* A Piranha Plant spits a fireball or a spark ball at a hero once its spit animation is done; the ball
+ * flies on a line over the target. */
 static void piranha_plant_spit_shoot(Actor *obj)
 {
     if (obj->sprite->animDone)
@@ -115,11 +121,13 @@ static void piranha_plant_spit_shoot(Actor *obj)
         effect_spawn_at(EFFECT_PIRANHA_PLANT_SPITS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
                         obj->baseZ / ONE_PIXEL, obj);
 
+        /* its action shows the hero it spits at */
         if (obj->work[AIM_HERO] == PARTY_MARIO)
             sprite_set_action(obj, PIRANHA_PLANT_SPITS_AT_MARIO, SAME_SPRITE, 0);
         else
             sprite_set_action(obj, PIRANHA_PLANT_SPITS_AT_LUIGI, SAME_SPRITE, 0);
 
+        /* the fire ball or the spark ball, by the plant's kind */
         if (obj->work[AIM_VARIANT] == PIRANHA_FIRE)
         {
             shot =
@@ -132,6 +140,7 @@ static void piranha_plant_spit_shoot(Actor *obj)
                                obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL + 19, obj->sprite->flipX, 1);
         }
 
+        /* the shot is the child of the plant */
         obj->child = shot;
         shot->shadow = 1;
         shot->hitOnce = obj->hitOnce;
@@ -140,6 +149,7 @@ static void piranha_plant_spit_shoot(Actor *obj)
         shot->attack = obj->attack;
         shot->target = obj->target;
 
+        /* a jump or a hammer does not stop the shot */
         contact_list_add_enemy(shot);
         shot->handlers[CONTACT_JUMP] = NULL;
         shot->handlers[CONTACT_HAMMER] = NULL;
@@ -150,6 +160,7 @@ static void piranha_plant_spit_shoot(Actor *obj)
         shot->dx = shot->baseX / ONE_PIXEL;
         shot->dy = shot->baseY / ONE_PIXEL;
 
+        /* the flight aims at a hero, or at one of three rows */
         switch (obj->work[AIM_HERO])
         {
         case PARTY_MARIO:
@@ -174,9 +185,11 @@ static void piranha_plant_spit_shoot(Actor *obj)
             break;
         }
 
+        /* the ball flies, and the plant waits */
         shot->state = piranha_ball_fly;
         obj->state = piranha_plant_spit_end;
 
+        /* the sound of the fire or the spark */
         if (obj->work[AIM_VARIANT] == PIRANHA_FIRE)
             play_sound(SE_FIRE_BALL, -1);
         else
@@ -192,10 +205,12 @@ static void piranha_plant_sow_spit(Actor *obj)
         s32 curve;
         s32 duration;
 
+        /* the plant spits a seed */
         sprite_set_action(obj, PIRANHA_PLANT_SPITS_SEED, SAME_SPRITE, 0);
         effect_spawn_at(EFFECT_PIRANHA_PLANT_SPITS_SEED, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
                         obj->baseZ / ONE_PIXEL, obj);
 
+        /* the seed is a new actor, linked to the plant */
         Actor *seed = actor_spawn(obj->part, SPRITE_PIRANHA_SEED, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
                            obj->baseZ / ONE_PIXEL + 24, obj->sprite->flipX, 1);
         obj->child = seed;
@@ -207,6 +222,7 @@ static void piranha_plant_sow_spit(Actor *obj)
         seed->attack = obj->attack;
         seed->target = obj->target;
 
+        /* a seed does not stop at a jump or a hammer */
         contact_list_add_enemy(seed);
         seed->handlers[CONTACT_JUMP] = NULL;
         seed->handlers[CONTACT_HAMMER] = NULL;
@@ -220,6 +236,7 @@ static void piranha_plant_sow_spit(Actor *obj)
         seed->dy = seed->baseY / ONE_PIXEL;
         seed->dh = seed->baseZ / ONE_PIXEL;
 
+        /* the way sets the duration and the height of the arc */
         s32 dx = seed->targetX - seed->baseX;
         s32 dy = seed->targetY - seed->baseY;
         s32 dist = gSqrt(dx * dx + dy * dy);
@@ -254,6 +271,10 @@ static void piranha_plant_sow_spit(Actor *obj)
         play_sound(SE_ENEMY_SPIT, -1);
     }
 }
+
+/* ==========================================================================
+ * Seeds: growing into new plants
+ * ========================================================================== */
 
 /* The seed has landed: a sprout grows there. */
 static void piranha_plant_sow_grow(Actor *obj)

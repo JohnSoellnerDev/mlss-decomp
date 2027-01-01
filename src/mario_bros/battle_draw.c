@@ -137,8 +137,10 @@ void mb_battle_anim_wall(void)
 {
     void *tile;
 
+    /* the wall's timer counts one frame */
     gMb.game->wallTimer++;
 
+    /* the wall opens at frames 10 to 34; from 44 on it cycles, and 60 goes back to 44 */
     switch (gMb.game->wallTimer)
     {
     case 10:
@@ -182,6 +184,7 @@ void mb_battle_anim_wall(void)
         return;
     }
 
+    /* the chosen picture goes into the wall's tile */
     CpuFastCopy(tile, BG_TILES(0, 7), TILE_SIZE_4BPP);
 }
 

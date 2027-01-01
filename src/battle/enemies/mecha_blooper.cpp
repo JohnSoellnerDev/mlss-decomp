@@ -112,17 +112,20 @@ static void mecha_blooper_launch_part(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
+        /* no part is left: the blooper is rebuilt */
         if (obj->child == NULL)
         {
             obj->state = mecha_blooper_rebuild_start;
         }
         else
         {
+            /* the blooper launches its last part: a bullet bill */
             sprite_set_action(obj, MECHA_BLOOPER_LAUNCHES, OWN_SPRITE, 0);
             obj->sprite->endMode = ANIM_HOLD_LAST;
             sprite_copy_pose_to_ring(obj);
             s32 i = 0;
 
+            /* the walk down the chain ends at the last part that is still in place */
             for (Actor *bullet = obj->child; true; bullet = bullet->child)
             {
                 if (bullet->child == NULL || bullet->child->state != NULL)
@@ -131,6 +134,7 @@ static void mecha_blooper_launch_part(Actor *obj)
                     s32 y = gMechaBlooperPartOffsets[i][1];
                     s32 z = gMechaBlooperPartOffsets[i][2];
 
+                    /* the part is moved to its place in the launch */
                     bullet->pos.x += x * ONE_PIXEL;
                     bullet->pos.y += y * ONE_PIXEL;
                     bullet->pos.z += z * ONE_PIXEL;
@@ -142,6 +146,7 @@ static void mecha_blooper_launch_part(Actor *obj)
                     sprite_set_action(bullet, BULLET_BILL_UPRIGHT, SPRITE_LAUNCHED_BULLET_BILL, 0);
                     bullet->sprite->endMode = ANIM_LOOP;
 
+                    /* the bullet bill gets the settings of the blooper */
                     bullet->target = obj->target;
                     bullet->work[ARG_DELAY] = obj->work[ARG_DELAY];
                     bullet->work[ARG_SPEED] = obj->work[ARG_SPEED];
@@ -151,6 +156,7 @@ static void mecha_blooper_launch_part(Actor *obj)
                     bullet->shadow = 2;
                     bullet_bill_launch(bullet);
 
+                    /* the blooper's launch is over */
                     obj->state = mecha_blooper_launch_end;
                     break;
                 }
@@ -161,10 +167,12 @@ static void mecha_blooper_launch_part(Actor *obj)
     }
 }
 
+/* A Bullet Bill waits in place and puffs smoke; once it has arrived, it can be hit, and it launches. */
 static void bullet_bill_get_ready(Actor *obj)
 {
     path_step(obj);
 
+    /* a puff of smoke every few frames */
     if (obj->work[BULLET_SMOKE_TIMER]++ > 5)
     {
         obj->work[BULLET_SMOKE_TIMER] = 0;
@@ -174,11 +182,13 @@ static void bullet_bill_get_ready(Actor *obj)
 
     if (obj->arrived)
     {
+        /* the Bullet Bill can now be hit by a jump or a hammer */
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_JUMP] = bullet_bill_hit_by_jump;
         obj->handlers[CONTACT_HAMMER] = bullet_bill_hit_by_hammer;
         obj->dx = -2 * ONE_PIXEL; /* the speed it falls with once it is hit */
 
+        /* a Bullet Bill that is still alive flies on to the camera's position */
         if (obj->part->hp != 0)
         {
             s32 toFocus = gWorld->battleMap->camera_x() - obj->baseX / ONE_PIXEL;
@@ -188,6 +198,7 @@ static void bullet_bill_get_ready(Actor *obj)
             path_set_accel(obj, 0x100, 0xC);
         }
 
+        /* the bullet is launched */
         obj->state = bullet_bill_launched;
     }
 }

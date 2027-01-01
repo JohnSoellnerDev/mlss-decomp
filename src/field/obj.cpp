@@ -116,6 +116,10 @@ FieldObj::FieldObj(s32 def, u32 index)
         obj_load_def(def, index, this);
 }
 
+/* ==========================================================================
+ * The last frame and the jumps
+ * ========================================================================== */
+
 /* Keeps this frame's position for the next one and notes which coordinates have changed. */
 void FieldObj::store_previous()
 {
@@ -143,6 +147,7 @@ void FieldObj::jump_to_height(s32 height, s32 gravity, s32 airSpeed)
 {
     this->gravity = gravity == -1 ? defaultGravity : gravity;
 
+    /* the object's own jump: its default speed */
     if (height == -1)
     {
         jumpSpeed = speedZ = defaultJumpSpeed;
@@ -181,12 +186,14 @@ void FieldObj::jump_to_height(s32 height, s32 gravity, s32 airSpeed)
         speedZ = speed;
     }
 
+    /* it is rising if its speed is up */
     rising = speedZ > 0;
     jumpFrame = 0;
     jumpStartZ = posZ + zOffset;
     jumpStartOffset = zOffset;
     savedMoveSpeed = moveSpeed;
 
+    /* the speed in the air: the object's own, unless one is given */
     if (airSpeed == -1)
         moveSpeed = this->airSpeed;
     else
@@ -269,6 +276,10 @@ void FieldObj::update_action()
     }
 }
 
+/* ==========================================================================
+ * The sprite of an object: making and animating it
+ * ========================================================================== */
+
 /* Creates the object's sprite from what FieldObj::save_sprite has saved, else from its definition; 0x8006 is
  * the sprite of an object without one. */
 void FieldObj::create_sprite(const u16 *kinds, const u16 *extras, PaletteFader *fader)
@@ -281,6 +292,7 @@ void FieldObj::create_sprite(const u16 *kinds, const u16 *extras, PaletteFader *
     spriteExtras = extras;
     paletteFader = fader;
 
+    /* after a battle or a menu, the sprite as it was is made again */
     if (spriteSave.valid)
     {
         sprite = sprite_new(0, spriteKind, hasTileMap != 0, -1, -1, -1, spriteExtra);
@@ -313,6 +325,7 @@ void FieldObj::create_sprite(const u16 *kinds, const u16 *extras, PaletteFader *
     allDirsDrawn = entry->allDirsDrawn;
     s32 frame = -1;
 
+    /* the saved animation, frame and flip come back */
     if (spriteSave.valid)
     {
         anim = spriteSave.anim;
@@ -335,10 +348,12 @@ void FieldObj::create_sprite(const u16 *kinds, const u16 *extras, PaletteFader *
         flip = 0;
     }
 
+    /* the animation, from the saved or the default one */
     sprite_set_anim(sprite, anim, -1, NULL, 0);
     if (frame != -1)
         sprite_set_anim(sprite, anim, frame, NULL, 0);
 
+    /* enough tiles for its largest picture */
     if (sprite->tileJob != NULL)
     {
         s32 width = read_packed_length(sprite->tileJob->src) >> 5;
@@ -347,8 +362,10 @@ void FieldObj::create_sprite(const u16 *kinds, const u16 *extras, PaletteFader *
             sprite->tileCount = width;
     }
 
+    /* the sprite is flipped as the animation says */
     sprite->flipX = flip;
 
+    /* the saved priorities, timing and scale come back */
     if (spriteSave.valid)
     {
         sprite->prio0 = spriteSave.prio0;
@@ -367,9 +384,11 @@ void FieldObj::create_sprite(const u16 *kinds, const u16 *extras, PaletteFader *
         sprite->prio0 = 1;
     }
 
+    /* the speed of the animation */
     sprite->animSpeed = animSpeed;
     spriteSave.valid = 0;
 
+    /* a standing or walking object: its sprite is held */
     if (state == OBJ_STATE_STILL || state == OBJ_STATE_WALK || state == OBJ_STATE_TURN_WALK ||
         state == OBJ_STATE_TURN_STILL)
     {
@@ -378,6 +397,7 @@ void FieldObj::create_sprite(const u16 *kinds, const u16 *extras, PaletteFader *
 
     this->sprite = sprite;
 
+    /* the boxes are loaded once */
     if (!shapeLoaded)
     {
         load_boxes();
@@ -402,17 +422,20 @@ void FieldObj::load_sprite()
  * sprite is new. */
 void FieldObj::restart_anim(u8 mode, s32 anim, s32 flip)
 {
+    /* a new sprite gets its own palette animation */
     if (mode == 0)
     {
         paletteAnim = paletteFader->anim_find(sprite->spriteId | ((sprite->bank + 1) << 12));
         paletteAnimStarted = 0;
     }
 
+    /* the direction mode comes from the sprite table */
     const SpriteEntry *entry = &gSpriteTables[sprite->bank][sprite->spriteId];
     dirMode = entry->dirMode;
     allDirsDrawn = entry->allDirsDrawn;
     u8 attr = gFrameAttrTable[dirMode * 16 + allDirsDrawn * 8 + dir];
 
+    /* -1: the animation of the object's direction */
     if (anim == -1)
         anim = attr & 0x7F;
     if (flip == -1)
@@ -420,6 +443,7 @@ void FieldObj::restart_anim(u8 mode, s32 anim, s32 flip)
 
     sprite_set_anim(sprite, anim, mode == 1 ? -1 : 0, NULL, 0);
 
+    /* a reload needs enough tiles for the largest picture */
     if (mode == 1 && sprite->tileJob != NULL)
     {
         s32 width = read_packed_length(sprite->tileJob->src) / 32;
@@ -428,8 +452,10 @@ void FieldObj::restart_anim(u8 mode, s32 anim, s32 flip)
             sprite->tileCount = width;
     }
 
+    /* the sprite is flipped as asked */
     sprite->flipX = flip;
 
+    /* standing or walking: the sprite is held */
     if (state == OBJ_STATE_STILL || state == OBJ_STATE_WALK || state == OBJ_STATE_TURN_WALK ||
         state == OBJ_STATE_TURN_STILL)
     {
@@ -438,16 +464,20 @@ void FieldObj::restart_anim(u8 mode, s32 anim, s32 flip)
 
     sprite->animSpeed = animSpeed;
 
+    /* a visible object goes back on the draw list */
     if (visible)
     {
         u32 animMode = sprite->endMode;
 
         sprite_enlist(sprite);
         sprite->endMode = animMode;
+
+        /* its own palette animation starts again after a reload */
         if (mode != 0 && ownPaletteAnim)
             start_palette_anim(NO_PALETTE_SLOT);
     }
 
+    /* the boxes are loaded again */
     load_boxes();
 }
 
@@ -491,6 +521,7 @@ void FieldObj::refresh_motion(u32 force)
         s32 reload = force;
         s32 still = 0;
 
+        /* standing and playing: a new direction means a reload; walking: a new action or direction */
         switch (state)
         {
         case OBJ_STATE_STILL:
@@ -519,6 +550,7 @@ void FieldObj::refresh_motion(u32 force)
             break;
         }
 
+        /* the animation is reloaded; its end mode is kept */
         if (reload != 0)
         {
             u32 animMode = sprite->endMode;
@@ -527,6 +559,7 @@ void FieldObj::refresh_motion(u32 force)
             sprite->endMode = animMode;
         }
 
+        /* the sprite is held only when the object stands still */
         sprite->hold = still;
     }
 }
@@ -558,6 +591,10 @@ void FieldObj::sync_facing(u8 force)
     }
 }
 
+/* ==========================================================================
+ * Placing the sprite and its drawing order
+ * ========================================================================== */
+
 /* Places the sprite for a camera at (camX, camY). Outside the screen it is taken off the draw list, and most
  * objects stand still (disabled). */
 void FieldObj::place_sprite(s16 camX, s16 camY, FieldObj **objs)
@@ -565,15 +602,18 @@ void FieldObj::place_sprite(s16 camX, s16 camY, FieldObj **objs)
     if (spriteKindIndex == NO_SPRITE_KIND)
         return;
 
+    /* the position on the screen, from the camera */
     screenX = posX / ONE_PIXEL - camX;
     screenY = (posY - posZ) / ONE_PIXEL - camY - gMovementModeYOffsetTable[shadowKind];
     s16 spriteX = screenX + spriteOfsX;
     s16 spriteY = screenY - zOffset / ONE_PIXEL + gMovementModeYOffsetTable[shadowKind] + 1 + spriteOfsY;
 
+    /* the sprite is moved to its place on the screen */
     sprite->x = spriteX;
     sprite->y = spriteY;
     sprite->depth = (depthLayer << 12) | (0x800 - posY / ONE_PIXEL);
 
+    /* its height on the screen comes from the object it is linked to */
     if (shadowKind <= SHADOW_LARGE)
     {
         FieldObj *linked = linkIndex >= 0 ? objs[linkIndex] : NULL;
@@ -588,15 +628,18 @@ void FieldObj::place_sprite(s16 camX, s16 camY, FieldObj **objs)
         screenZ = 0;
     }
 
+    /* a block from the map is not placed here */
     if (type == FIELD_OBJ_BLOCK && ((Block *)this)->fromMap)
         return;
 
+    /* on or near the screen: the object is active and drawn */
     if (alwaysOnScreen || (spriteX >= -16 - spriteWidth && spriteX <= spriteWidth + SCREEN_WIDTH + 16 &&
                            spriteY <= spriteHeight + SCREEN_HEIGHT + 48 &&
                            (screenY <= spriteY || screenY >= -16 - spriteHeight)))
     {
         disabled = 0;
 
+        /* it was hidden: it goes back on the draw list */
         if (visible && sprite->hidden)
         {
             updateLevels = 1;
@@ -604,6 +647,7 @@ void FieldObj::place_sprite(s16 camX, s16 camY, FieldObj **objs)
             sprite_enlist(sprite);
             sprite->endMode = mode;
 
+            /* its palette animation goes on again */
             if (paletteSlot != NO_PALETTE_SLOT)
                 paletteFader->anim_resume(paletteSlot);
         }
@@ -611,8 +655,10 @@ void FieldObj::place_sprite(s16 camX, s16 camY, FieldObj **objs)
         return;
     }
 
+    /* off the screen it is disabled, unless it stays active there */
     disabled = activeOffscreen ^ 1;
 
+    /* off the screen it leaves the draw list */
     if (visible && !sprite->hidden)
     {
         if (paletteSlot != NO_PALETTE_SLOT)
@@ -633,20 +679,24 @@ void FieldObj::update_priority()
     s32 lower;
     MapTile *tile;
 
+    /* no automatic priority: nothing to do */
     if (!autoPriority || !visible)
         return;
     if (disabled)
         return;
 
+    /* nothing moved: the priorities stay */
     if (!updateLevels && posX == prev.posX && posY == prev.posY && posZ == prev.posZ &&
         zOffset == prev.zOffset)
     {
         return;
     }
 
+    /* the tile box of the object: its width and depth */
     u16 width = tileBoxWidth / ONE_PIXEL;
     s32 depth = tileBoxDepth / ONE_PIXEL;
 
+    /* a tile with a final priority near the object decides at once */
     if (usesFinalPriority)
     {
         s32 centreX = posX / ONE_PIXEL;
@@ -670,6 +720,7 @@ void FieldObj::update_priority()
         }
     }
 
+    /* the cell of the object; a cell it was set to is used if there is one */
     if (cellX >= 0)
     {
         x = cellX;
@@ -681,18 +732,22 @@ void FieldObj::update_priority()
         y = posY;
     }
 
+    /* the tile under the object */
     x /= ONE_CELL;
     y /= ONE_CELL;
     tile = map->tile_at(x, y);
 
+    /* on an upper floor the top priority of the tile decides */
     if (onUpperFloor)
     {
         shadowPriority = lower = upper = tile->prioTop;
     }
     else
     {
+        /* on the ground: the tile under the object gives the start */
         lower = upper = tile->prio;
 
+        /* across the object's width: a tile with no top and a higher priority takes over */
         s32 i = (posX - (width >> 1) * ONE_PIXEL) / ONE_CELL;
         last = (posX + ((width >> 1) - 1) * ONE_PIXEL) / ONE_CELL;
         for (; i <= last; i++)
@@ -707,10 +762,12 @@ void FieldObj::update_priority()
             }
         }
 
+        /* the shadow is drawn with the priority of the upper part */
         shadowPriority = upper;
         y = posY / ONE_CELL;
         last = (posY - zOffset) / ONE_CELL - 1;
 
+        /* the tiles behind the object, from its feet up to its height, take the priorities down */
         for (;;)
         {
             y--;
@@ -726,21 +783,30 @@ void FieldObj::update_priority()
         }
     }
 
+    /* a priority of 0 is replaced by 2 */
     sprite->prio0 = lower > 0 ? lower : 2;
     sprite->prio1 = upper > 0 ? upper : 2;
+
+    /* the shadow is never behind the sprite */
     if (shadowPriority < sprite->prio1)
         shadowPriority = sprite->prio1;
 
     updateLevels = 0;
 }
 
+/* ==========================================================================
+ * The shadow of an object
+ * ========================================================================== */
+
 /* Draws the object's shadow on the floor below it, smaller the higher it is, and right behind the object it
  * stands on. Returns the next free OAM node. */
 OamNode *FieldObj::emit_shadow(OamNode *node, FieldObj **list)
 {
+    /* no shadow for an object that is inactive, hidden or disabled */
     if (!active || !visible || disabled)
         return node;
 
+    /* a shadow is drawn on the ground, or in the air when it is not standing on something */
     if (shadowKind != SHADOW_NONE && hasShadow &&
         ((shadowOnGround && zOffset >= 0) ||
          (zOffset > 0 && (shadowKind > SHADOW_LARGE || standingOn == -1))))
@@ -748,6 +814,7 @@ OamNode *FieldObj::emit_shadow(OamNode *node, FieldObj **list)
         s16 height;
         u32 kind = shadowKind;
 
+        /* the shadow picture depends on the height: it changes at 10 and 20 pixels above the ground */
         switch (kind)
         {
         case SHADOW_SMALL:
@@ -760,11 +827,13 @@ OamNode *FieldObj::emit_shadow(OamNode *node, FieldObj **list)
             else
                 shadow = SHADOW_PIC_SMALL + 2;
 
+            /* the large shadow uses the large pictures */
             if (shadowKind == SHADOW_LARGE)
                 shadow += SHADOW_PIC_LARGE - SHADOW_PIC_SMALL;
 
             break;
 
+        /* a fixed shadow does not change with the height */
         case SHADOW_SMALL_FIXED:
             shadow = SHADOW_PIC_SMALL_FIXED;
             break;
@@ -779,20 +848,24 @@ OamNode *FieldObj::emit_shadow(OamNode *node, FieldObj **list)
         shadow = 0;
     }
 
+    /* the picture is placed at the object's feet */
     if (shadow != 0)
     {
         s16 x = gOamEntryTemplateTable[shadow - 1].dx + screenX;
         s16 y = screenY - screenZ + gOamEntryTemplateTable[shadow - 1].dy;
 
+        /* only when the picture is on the screen */
         if (x >= -16 && x <= SCREEN_WIDTH + 16 && y >= -16 && y <= SCREEN_HEIGHT + 16)
         {
             Sprite *below;
 
+            /* the shadow goes right behind the sprite of the object it is linked to */
             if (linkIndex >= 0)
                 below = list[linkIndex]->sprite;
             else
                 below = NULL;
 
+            /* the shadow is kept below the priority of the object it stands on */
             s32 prio = shadowPriority;
 
             if (below != NULL)
@@ -802,6 +875,7 @@ OamNode *FieldObj::emit_shadow(OamNode *node, FieldObj **list)
                 if (prio > below->prio1)
                     prio = below->prio1;
 
+                /* in the draw order, the shadow goes just behind that sprite */
                 node->key = below->oamNodes->key - 1;
             }
             else
@@ -809,6 +883,7 @@ OamNode *FieldObj::emit_shadow(OamNode *node, FieldObj **list)
                 node->key = (prio << 30) | 0x3FFFC000;
             }
 
+            /* the shadow's picture and its place on the screen */
             node->attr0 = gOamEntryTemplateTable[shadow - 1].attr0 | OAM_Y(y);
             node->attr1 = gOamEntryTemplateTable[shadow - 1].attr1 | OAM_X(x);
             node->attr2 = OAM_PRIORITY(prio) | OAM_PALETTE(15) | gOamEntryTemplateTable[shadow - 1].attr2;
@@ -819,6 +894,10 @@ OamNode *FieldObj::emit_shadow(OamNode *node, FieldObj **list)
 
     return node;
 }
+
+/* ==========================================================================
+ * The sizes of the object's boxes
+ * ========================================================================== */
 
 /* Loads the sizes of the object from gTablePartRows (7 bytes of packed fields for each sprite): its box for
  * other objects, the one for tiles and the sprite's own. Without a table they are 16 x 32 x 8 pixels. The
@@ -908,6 +987,10 @@ void FieldObj::set_box_size(u32 box, u8 width, u8 depth, u8 height)
     }
 }
 
+/* ==========================================================================
+ * Riding a platform and contacts with objects
+ * ========================================================================== */
+
 /* Carries the object along with the one it stood on in the last frame. */
 void FieldObj::ride_platform(FieldObj **list)
 {
@@ -915,11 +998,13 @@ void FieldObj::ride_platform(FieldObj **list)
     s32 objY;
     u16 platformDepth;
 
+    /* only an object that stands on a platform and follows the floor is carried */
     if (!active || disabled || prev.standingOn == -1 || !followsFloor || jumpFrame > 0)
     {
         return;
     }
 
+    /* carried only when it is not above its last height and not going up */
     if (posZ + zOffset > prev.posZ + prev.zOffset)
         return;
     if (speedZ > 0)
@@ -929,6 +1014,7 @@ void FieldObj::ride_platform(FieldObj **list)
     if (!platform->active)
         return;
 
+    /* the platform's move is added to the object */
     posX += platform->posX - platform->prev.posX;
     posY += platform->posY - platform->prev.posY;
     posZ = platform->posZ;
@@ -943,12 +1029,14 @@ void FieldObj::ride_platform(FieldObj **list)
     else
         overlap = objLeft + objWidth - platformLeft;
 
+    /* the object must overlap the platform on x */
     if (overlap <= 0)
         return;
 
     u16 objDepth = boxDepth;
     platformDepth = platform->boxDepth;
 
+    /* the same check on the depth: the object must overlap the platform on y */
     objY = posY + boxOfsY;
     s32 platformY = platform->posY + platform->boxOfsY;
     if (platformY > objY)
@@ -959,6 +1047,7 @@ void FieldObj::ride_platform(FieldObj **list)
     if (overlap <= 0)
         return;
 
+    /* the object now stands on the platform */
     if (standingOn == -1)
     {
         standingOn = prev.standingOn;
@@ -981,15 +1070,21 @@ void FieldObj::resolve_contacts(FieldObj **list, s32 count, u8 buried)
 
     u8 byBros = stoppedByBros;
     u8 byObjs = stoppedByObjs;
+
+    /* nothing stops it here: no bros and no objects */
     if (!(byBros | byObjs))
         return;
 
+    /* the box of the object: its left side, front and bottom */
     objLeft = posX - (boxWidth >> 1);
     objPosY = posY;
     objBottom = posZ;
+
+    /* the bottom of the object, with its offset when it is up */
     if (zOffset > 0 || (zOffset < 0 && prev.zOffset < 0))
         objBottom += zOffset;
 
+    /* objects: all of the list; bros: only the first two */
     if (stoppedByObjs)
         remaining = count;
     else
@@ -999,6 +1094,7 @@ void FieldObj::resolve_contacts(FieldObj **list, s32 count, u8 buried)
     {
         FieldObj *other = *list;
 
+        /* another active object, which may touch this one */
         if (index != other->index && (buried == 0 || other->stopsBuried) && other->active &&
             (!other->disabled || other->index == prev.standingOn) && other->prev.standingOn != index)
         {
@@ -1010,6 +1106,7 @@ void FieldObj::resolve_contacts(FieldObj **list, s32 count, u8 buried)
             s32 side, otherSide, contact, otherContact;
             s32 prevX, otherPrevX, prevY, otherPrevY;
 
+            /* what stops what depends on whether the other is a bro */
             if (!other->type)
             {
                 stopsObj = stoppedByBros & other->solidToObjs;
@@ -1021,6 +1118,7 @@ void FieldObj::resolve_contacts(FieldObj **list, s32 count, u8 buried)
                 stopsOther = other->stoppedByObjs & solidToObjs;
             }
 
+            /* not solid for this object: skip it */
             if (!stopsObj)
                 continue;
 
@@ -1037,6 +1135,7 @@ void FieldObj::resolve_contacts(FieldObj **list, s32 count, u8 buried)
             if (overlapX <= 0)
                 break;
 
+            /* and on y: the fronts and depths of the two boxes */
             otherOfsY = other->boxOfsY;
             otherDepth = other->boxDepth;
             otherFront = other->posY + otherOfsY;
@@ -1052,6 +1151,7 @@ void FieldObj::resolve_contacts(FieldObj **list, s32 count, u8 buried)
             if (overlapY <= 0)
                 break;
 
+            /* the same on the height, from the bottom of each object */
             s32 bottom = objBottom;
             s32 z = other->posZ;
             if (other->zOffset > 0 || (other->zOffset < 0 && other->prev.zOffset < 0))
@@ -1072,6 +1172,7 @@ void FieldObj::resolve_contacts(FieldObj **list, s32 count, u8 buried)
             contact = 0;
             otherContact = 0;
 
+            /* it stood on the other in the last frame */
             if (prev.standingOn == other->index)
             {
                 contact = OBJ_BELOW;
@@ -1088,14 +1189,17 @@ void FieldObj::resolve_contacts(FieldObj **list, s32 count, u8 buried)
                 otherContact = OBJ_ABOVE;
             }
 
+            /* it stands on the other now */
             if (contact == OBJ_BELOW)
             {
+                /* it is moved up onto the top of the other */
                 if (prev.standingOn != other->index)
                     zOffset = (zOffset + overlapZ) & ~0xFF;
 
                 linkIndex = other->index;
                 standingOn = other->index;
 
+                /* a jump that is still going ends on landing */
                 if (jumpRuns)
                 {
                     end_jump();
@@ -1121,6 +1225,7 @@ void FieldObj::resolve_contacts(FieldObj **list, s32 count, u8 buried)
             {
                 s32 stop;
 
+                /* the side it touched from: worked out from the last frame */
                 prevY = prev.posY;
                 otherPrevY = other->prev.posY;
                 prevX = prev.posX;
@@ -1161,6 +1266,7 @@ void FieldObj::resolve_contacts(FieldObj **list, s32 count, u8 buried)
                 }
                 else
                 {
+                    /* they were beside each other: left or right, by where they came from */
                     if (prevY + objOfsY - objDepth < otherPrevY + otherOfsY &&
                         prevY + objOfsY > otherPrevY + otherOfsY - otherDepth)
                     {
@@ -1231,6 +1337,7 @@ void FieldObj::resolve_contacts(FieldObj **list, s32 count, u8 buried)
                 }
             }
 
+            /* the sides it touched are noted */
             if (stopsObj)
             {
                 objSides |= side;
@@ -1244,6 +1351,7 @@ void FieldObj::resolve_contacts(FieldObj **list, s32 count, u8 buried)
                     touchedObj = 1;
             }
 
+            /* the other records the side it touched */
             if (stopsOther)
             {
                 other->objSides |= otherSide;
@@ -1256,12 +1364,17 @@ void FieldObj::resolve_contacts(FieldObj **list, s32 count, u8 buried)
         }
     }
 
+    /* a move that is stopped by objects ends */
     if (objSides && moveMode && moveStopsAtObjs)
     {
         end_move();
         end_jump();
     }
 }
+
+/* ==========================================================================
+ * Stopping at the tiles
+ * ========================================================================== */
 
 /* Stops the object at the tiles it has run into since the last frame, or lets it slide along slanted corners,
  * and notes the sides in tileSides, which it returns. The first pass takes the cells the box was in (parts of
@@ -1270,6 +1383,7 @@ u8 FieldObj::stop_at_tiles()
 {
     if (active && !disabled && stoppedByTiles)
     {
+        /* only an object that has moved is stopped */
         if (posX != prev.posX || posY != prev.posY)
         {
             s32 dir;
@@ -1280,6 +1394,7 @@ u8 FieldObj::stop_at_tiles()
             else
                 dir = arc_tan2(prev.posY - posY, posX - prev.posX);
 
+            /* with a direction: the tiles along the step are checked */
             if (dir != -1)
             {
                 u32 boxWidth = tileBoxWidth;
@@ -1294,12 +1409,14 @@ u8 FieldObj::stop_at_tiles()
                 u32 height = tileBoxHeight;
                 s32 prevTop = z + prev.zOffset + height;
 
+                /* the box now, with its edges */
                 s32 left = posX - halfWidth;
                 s32 right = left + boxWidth;
                 s32 back = posY - (tileBoxDepth - ONE_PIXEL);
                 s32 front = back + tileBoxDepth;
                 s32 bottom = posZ;
 
+                /* the bottom: its height, plus the jump offset unless it is airborne */
                 if (!floats)
                     bottom += zOffset;
 
@@ -1307,12 +1424,14 @@ u8 FieldObj::stop_at_tiles()
                 hitTile = NULL;
                 s32 dir2 = dir >> 13;
 
+                /* the angle of the step, in eight directions; an angle in between sets the lowest bit */
                 if (dir & 0x3FFF)
                     dir2 |= 1;
                 dir = dir2;
 
                 for (s32 pass = 0; pass < 2; pass++)
                 {
+                    /* the cells to check, in order, for this step's direction */
                     const s8 *steps = gDirStepLists[dir];
 
                     for (;;)
@@ -1321,17 +1440,20 @@ u8 FieldObj::stop_at_tiles()
                         s32 blockTop, blockBottom;
                         s32 floor;
 
+                        /* the object stays where it is unless a tile stops it */
                         s32 stopX = posX;
                         s32 stopY = posY;
                         u32 stopped = 0;
                         s32 step = *steps++;
 
+                        /* the steps to the sides come only in the second pass, or after a hit on a side */
                         if (step > STEP_RIGHT &&
                             (pass == 0 || ((tileSides & OBJ_SIDES_X) || (tileSides & OBJ_SIDES_Y))))
                             break;
 
                         switch (step)
                         {
+                        /* the row behind the object: the object stops at the edge of that row */
                         case STEP_BACK:
                         {
                             s32 row;
@@ -1342,20 +1464,25 @@ u8 FieldObj::stop_at_tiles()
                             s32 blockFront;
                             s32 solid;
 
+                            /* the cells the box was in, from left to right */
                             i = prevLeft / ONE_CELL;
                             row = prevBack / ONE_CELL - pass;
 
                             last = (prevRight - 1) / ONE_CELL;
                             for (; i <= last; i++)
                             {
+                                /* the floor and the block in this cell */
                                 tile = tile_heights(i, row, &floor, &blockBottom, &blockTop);
 
+                                /* second pass: a slope or the object's layers change the floor */
                                 if (pass != 0)
                                 {
                                     margin = 0;
 
+                                    /* a slope: the floor depends on where the object is */
                                     if (tile->floorSlope > 3)
                                     {
+                                        /* in the air, a slope counts 4 pixels higher */
                                         if (airborne && !climbsInAir)
                                         {
                                             floor += 4 * ONE_PIXEL;
@@ -1366,6 +1493,7 @@ u8 FieldObj::stop_at_tiles()
                                         }
                                         else if (i * ONE_CELL <= posX && (i + 1) * ONE_CELL > posX)
                                         {
+                                            /* in the cell the object is in, the floor follows its x */
                                             if (tile->floorSlope == TILE_RISES_RIGHT)
                                                 floor += posX & 0xF00;
                                             else if (tile->floorSlope == TILE_RISES_LEFT)
@@ -1381,6 +1509,8 @@ u8 FieldObj::stop_at_tiles()
                                         margin = ONE_CELL;
                                     }
 
+                                    /* a floor above the object's feet: it is stopped at the edge of the
+                                     * cell */
                                     if ((floor - margin > prev.posZ && floor - margin > bottom) ||
                                         (!passesHardFloor && floor == prev.posZ &&
                                          tile->floorSlope == TILE_HARD && tile->kind == TILE_KIND_HARD))
@@ -1398,12 +1528,15 @@ u8 FieldObj::stop_at_tiles()
                                     }
                                 }
 
+                                /* in a room with an upper floor, its blocks count too */
                                 if (usesUpperFloor)
                                 {
                                     margin = 0;
 
+                                    /* second pass: the shape of the block and the margins count */
                                     if (pass != 0)
                                     {
+                                        /* slanted blocks: their top changes along the object */
                                         if (tile->blockShape - TILE_RISES_RIGHT <= 2)
                                         {
                                             if (airborne && !climbsInAir)
@@ -1416,6 +1549,7 @@ u8 FieldObj::stop_at_tiles()
                                             }
                                             else if (i * ONE_CELL <= posX && (i + 1) * ONE_CELL > posX)
                                             {
+                                                /* in the object's cell, the top follows its x */
                                                 if (tile->blockShape == TILE_RISES_RIGHT)
                                                     blockTop += posX & 0xF00;
                                                 else if (tile->blockShape == TILE_RISES_LEFT)
@@ -1432,6 +1566,7 @@ u8 FieldObj::stop_at_tiles()
                                         }
                                     }
 
+                                    /* a block that is in the object's height range is hit */
                                     if ((pass != 0 || tile->blockShape >= BLOCK_BACK_HALF) &&
                                         ((blockBottom >= 0 && blockBottom < top &&
                                           blockTop - margin > bottom && blockBottom < prevTop &&
@@ -1439,10 +1574,12 @@ u8 FieldObj::stop_at_tiles()
                                          (!passesHardFloor && blockTop == prev.posZ &&
                                           tile->kind == TILE_KIND_HARD && tile->blockShape == TILE_HARD)))
                                     {
+                                        /* the edges of the block */
                                         blockLeft = i * ONE_CELL;
                                         blockRight = (i + 1) * ONE_CELL;
                                         blockFront = (row + 1) * ONE_CELL;
 
+                                        /* a slanted corner at the back left: the object slides along it */
                                         if (tile->blockShape == BLOCK_BACK_LEFT && i == prevLeft / ONE_CELL)
                                         {
                                             if (blockFront - back - (left - blockLeft) > 0)
@@ -1480,8 +1617,11 @@ u8 FieldObj::stop_at_tiles()
                                         else if (passesLedges || (tile->kind != TILE_KIND_LEDGE &&
                                                                   tile->kind != TILE_KIND_LEDGE_SHOTS_PASS))
                                         {
+                                            /* half blocks are always solid; the other blocks only in the
+                                             * second pass */
                                             solid = pass;
 
+                                            /* the part of the cell that is solid, cut by the half blocks */
                                             switch (tile->blockShape)
                                             {
                                             case BLOCK_BACK_HALF:
@@ -1503,6 +1643,8 @@ u8 FieldObj::stop_at_tiles()
                                                 break;
                                             }
 
+                                            /* beside the block, coming from the front: the object stops at
+                                             * the block's front */
                                             if (solid &&
                                                 ((blockLeft < prevRight && blockRight > left) ||
                                                  (blockRight > prevLeft && blockLeft < right)) &&
@@ -1517,8 +1659,11 @@ u8 FieldObj::stop_at_tiles()
                                     }
                                 }
 
+                                /* in the air, the object stops at the edge of a cell that is below its
+                                 * last height */
                                 if (airborne && floor < prev.posZ && !(climbsInAir && tile->layers & layers))
                                 {
+                                    /* no block here to stand on: the cell's edge stops it */
                                     if (blockBottom == NO_HEIGHT || blockTop != prev.posZ)
                                     {
                                         s32 edge = (row + 1) * ONE_CELL;
@@ -1538,6 +1683,7 @@ u8 FieldObj::stop_at_tiles()
                                         blockRight = (i + 1) * ONE_CELL;
                                         blockFront = (row + 1) * ONE_CELL;
 
+                                        /* a slanted corner at the front right: the object slides along it */
                                         if (tile->blockShape == BLOCK_FRONT_RIGHT && i == prevLeft / ONE_CELL)
                                         {
                                             if (blockFront - back - (left - blockLeft) > 0)
@@ -1574,6 +1720,7 @@ u8 FieldObj::stop_at_tiles()
                                         }
                                         else
                                         {
+                                            /* the half blocks are cut down; other shapes are skipped */
                                             switch (tile->blockShape)
                                             {
                                             case BLOCK_FRONT_HALF:
@@ -1589,6 +1736,7 @@ u8 FieldObj::stop_at_tiles()
                                                 continue;
                                             }
 
+                                            /* beside the block, as above */
                                             if (((blockLeft < prevRight && blockRight > left) ||
                                                  (blockRight > prevLeft && blockLeft < right)) &&
                                                 blockFront <= prevBack && blockFront > back)
@@ -1606,6 +1754,7 @@ u8 FieldObj::stop_at_tiles()
                             break;
                         }
 
+                        /* the row in front of the object: it stops at the edge of that row */
                         case STEP_FRONT:
                         {
                             s32 row;
@@ -1753,6 +1902,8 @@ u8 FieldObj::stop_at_tiles()
                                         {
                                             solid = pass;
 
+                                            /* the half blocks are cut from the other side, as for the row
+                                             * behind */
                                             switch (tile->blockShape)
                                             {
                                             case BLOCK_BACK_HALF:
@@ -1874,6 +2025,7 @@ u8 FieldObj::stop_at_tiles()
                             break;
                         }
 
+                        /* the column to the left of the object: it stops at the edge of that column */
                         case STEP_LEFT:
                         {
                             s32 col = prevLeft / ONE_CELL - pass;
@@ -1907,6 +2059,7 @@ u8 FieldObj::stop_at_tiles()
                                         }
                                         else if (i * ONE_CELL <= posY && (i + 1) * ONE_CELL >= (posY & ~0xFF))
                                         {
+                                            /* on the cell the object is in, the floor follows its y */
                                             if (tile->floorSlope == TILE_RISES_BACK)
                                                 floor += ONE_CELL - (posY & 0xF00);
                                             else if (tile->floorSlope == TILE_RISES_RIGHT)
@@ -2058,6 +2211,7 @@ u8 FieldObj::stop_at_tiles()
                                     }
                                 }
 
+                                /* in the air, the column's edge stops it, as above */
                                 if (airborne && floor < prev.posZ && !(climbsInAir && tile->layers & layers))
                                 {
                                     if (blockBottom == NO_HEIGHT || blockTop != prev.posZ)
@@ -2146,6 +2300,7 @@ u8 FieldObj::stop_at_tiles()
                             break;
                         }
 
+                        /* the column to the right of the object: it stops at the edge of that column */
                         case STEP_RIGHT:
                         {
                             s32 col = (prevRight - 1) / ONE_CELL + pass;
@@ -2416,6 +2571,7 @@ u8 FieldObj::stop_at_tiles()
                             break;
                         }
 
+                        /* the cell behind and to the left of the object: a tile there stops it */
                         case STEP_BACK_LEFT:
                         {
                             s32 col = prevLeft / ONE_CELL - 1;
@@ -2423,6 +2579,7 @@ u8 FieldObj::stop_at_tiles()
                             MapTile *tile;
                             s32 margin;
 
+                            /* the cell must touch the corner of the box */
                             if ((col + 1) * ONE_CELL > left && (row + 1) * ONE_CELL > back)
                             {
                                 tile = tile_heights(col, row, &floor, &blockBottom, &blockTop);
@@ -2479,6 +2636,7 @@ u8 FieldObj::stop_at_tiles()
                             break;
                         }
 
+                        /* the cell behind and to the right, as above for the other corner */
                         case STEP_BACK_RIGHT:
                         {
                             s32 col = (prevRight - ONE_PIXEL) / ONE_CELL + 1;
@@ -2542,6 +2700,7 @@ u8 FieldObj::stop_at_tiles()
                             break;
                         }
 
+                        /* the cell in front and to the left */
                         case STEP_FRONT_LEFT:
                         {
                             s32 col = prevLeft / ONE_CELL - 1;
@@ -2605,6 +2764,7 @@ u8 FieldObj::stop_at_tiles()
                             break;
                         }
 
+                        /* the cell in front and to the right */
                         case STEP_FRONT_RIGHT:
                         {
                             s32 col = (prevRight - ONE_PIXEL) / ONE_CELL + 1;
@@ -2669,6 +2829,7 @@ u8 FieldObj::stop_at_tiles()
                         }
                         }
 
+                        /* a stop on x moves the box to its stop point */
                         if (stopped & STOPPED_X)
                         {
                             posX = stopX;
@@ -2677,6 +2838,7 @@ u8 FieldObj::stop_at_tiles()
                             right = left + width;
                         }
 
+                        /* a stop on y moves the box the same way */
                         if (stopped & STOPPED_Y)
                         {
                             posY = stopY;
@@ -2684,11 +2846,13 @@ u8 FieldObj::stop_at_tiles()
                             front = back + tileBoxDepth;
                         }
 
+                        /* the list of steps for this direction ends here */
                         if (*steps == STEPS_END)
                             break;
                     }
                 }
 
+                /* a move that is stopped by tiles ends */
                 if (((tileSides & OBJ_SIDES_X) || (tileSides & OBJ_SIDES_Y)) && moveMode && moveStopsAtTiles)
                     end_move();
             }
@@ -2717,6 +2881,10 @@ static void obj_set_tile(FieldObj *obj, s32 x, s32 y, MapTile *tile)
     }
 }
 
+/* ==========================================================================
+ * Standing on the floor and on the blocks
+ * ========================================================================== */
+
 /* Puts the object on the highest floor below its box and stops its jump there. With cellStep it does so even
  * if the object has not moved. */
 void FieldObj::settle_on_tiles(u8 cellStep)
@@ -2730,6 +2898,7 @@ void FieldObj::settle_on_tiles(u8 cellStep)
         if (!active || disabled)
             return;
 
+        /* in the air: the object is put on the floor or the top of the block under it */
         if (airborne && !climbsInAir)
         {
             bool withSlopes = false;
@@ -2742,6 +2911,8 @@ void FieldObj::settle_on_tiles(u8 cellStep)
                 this->tile = map->map_tile_heights(posX, posY, &floor, &blockBottom, &blockTop, withSlopes,
                                                    stoppedByTiles);
                 s32 overBlock = false;
+
+                /* above a block: it stands on the block's top */
                 if (blockTop != NO_HEIGHT && posZ + zOffset >= blockTop)
                     overBlock = true;
 
@@ -2749,6 +2920,7 @@ void FieldObj::settle_on_tiles(u8 cellStep)
                 cellX = posX;
                 cellY = posY;
 
+                /* the new height: the top of the block, or the floor */
                 if (onUpperFloor)
                 {
                     zOffset = posZ + zOffset - blockTop;
@@ -2767,6 +2939,7 @@ void FieldObj::settle_on_tiles(u8 cellStep)
         }
     }
 
+    /* moved, or a cell step was asked: the floor and the tops around the object are compared */
     if (posX != prev.posX || posY != prev.posY || posZ != prev.posZ || zOffset != prev.zOffset ||
         cellStep != 0)
     {
@@ -2777,6 +2950,7 @@ void FieldObj::settle_on_tiles(u8 cellStep)
         s32 blockBottom;
         s32 blockTop;
 
+        /* the cell the object is on is the best so far */
         topTile = NULL;
         s32 bestTop = 0;
         u8 floorProbe = AT_MIDDLE;
@@ -2785,12 +2959,16 @@ void FieldObj::settle_on_tiles(u8 cellStep)
         s32 prevTop = prevBottom + tileBoxHeight;
         s32 bottom = posZ + zOffset;
 
+        /* the floor and the block under the centre of the object */
         MapTile *tile = map->map_tile_heights(posX, posY, &floor, &blockBottom, &blockTop, (!airborne || climbsInAir),
                                      stoppedByTiles);
         floorLimit = floor;
+
+        /* on a slope the limit is a cell higher */
         if (tile->floorSlope >= TILE_RISES_RIGHT)
             floorLimit += ONE_CELL;
 
+        /* the upper floor: the top of its block limits the object */
         if (usesUpperFloor)
         {
             topLimit = blockTop;
@@ -2817,6 +2995,7 @@ void FieldObj::settle_on_tiles(u8 cellStep)
         floorY = posY;
         MapTile *floorTile = tile;
 
+        /* the block at the centre is the first candidate to stand on */
         if (bestTop < blockTop)
         {
             bestTop = blockTop;
@@ -2833,6 +3012,7 @@ void FieldObj::settle_on_tiles(u8 cellStep)
         if (tile->floorSlope == TILE_RISES_LEFT)
             floor -= floorBoxWidth >> 1;
 
+        /* the floor at the left edge is taken if it is higher and reachable */
         if (floorLimit < floor && topLimit <= floor && bestFloor < floor)
         {
             bestFloor = floor;
@@ -2845,6 +3025,7 @@ void FieldObj::settle_on_tiles(u8 cellStep)
                 floorLimit = bestFloor + ONE_CELL;
         }
 
+        /* the upper floor at the left edge, as for the floor */
         if (usesUpperFloor)
         {
             if (tile->blockShape == TILE_RISES_LEFT)
@@ -2858,6 +3039,7 @@ void FieldObj::settle_on_tiles(u8 cellStep)
                 topTile = tile;
                 topProbe = AT_LEFT;
 
+                /* a slanted block limits the top a cell higher */
                 if (tile->blockShape - TILE_RISES_RIGHT <= 2)
                     topLimit = bestTop + ONE_CELL;
             }
@@ -2901,6 +3083,7 @@ void FieldObj::settle_on_tiles(u8 cellStep)
             }
         }
 
+        /* the tile behind the object: its slopes decide the corners at the back */
         MapTile *backTile = map->tile_at((posX & -ONE_CELL) / ONE_CELL,
                                 ((posY - (floorBoxDepth - ONE_PIXEL)) & -ONE_CELL) / ONE_CELL);
 
@@ -2916,6 +3099,7 @@ void FieldObj::settle_on_tiles(u8 cellStep)
                                   tile->blockShape != TILE_SECRET))
             leftLayers = tile->layers;
 
+        /* the back left corner: its floor comes from the slope there */
         if (tile->floorSlope == TILE_RISES_LEFT)
         {
             floor -= floorBoxWidth >> 1;
@@ -2980,6 +3164,7 @@ void FieldObj::settle_on_tiles(u8 cellStep)
 
         s32 seam = 0;
 
+        /* the back right corner: its floor comes from the slope there */
         if (tile->floorSlope == TILE_RISES_RIGHT)
         {
             floor -= (floorBoxWidth >> 1) - ONE_PIXEL;
@@ -3064,6 +3249,7 @@ void FieldObj::settle_on_tiles(u8 cellStep)
 
         s32 onBlock = false;
 
+        /* the block is stood on if the floor is not above it, or if it can be climbed */
         if (bestTop > 0)
         {
             if (bestFloor >= bestTop)
@@ -3077,17 +3263,21 @@ void FieldObj::settle_on_tiles(u8 cellStep)
             }
         }
 
+        /* on the block: the slope of its shape, if any, sets the height at the probe point */
         if (onBlock)
         {
             u32 shape = topTile->blockShape;
 
             if (shape >= TILE_RISES_RIGHT && shape <= TILE_RISES_BACK)
             {
+                /* the direction of the slope */
                 slopeDir = shape - (TILE_RISES_RIGHT - SLOPE_RISES_RIGHT);
 
+                /* the height depends on the corner the object is over */
                 switch (topProbe)
                 {
                 case AT_LEFT:
+                    /* a slope to the side: the height is rounded up to a whole cell */
                     if (topTile->blockShape == TILE_RISES_RIGHT || topTile->blockShape == TILE_RISES_LEFT)
                     {
                         bestTop += ONE_CELL - 1;
@@ -3203,13 +3393,17 @@ void FieldObj::settle_on_tiles(u8 cellStep)
                 slopeDir = 0;
             }
 
+            /* how far above the block the object is */
             s32 aboveFloor = height - bestTop;
+
+            /* just above the top and small: it is set exactly on it */
             if (cellStep == 0 && zOffset == 0 && aboveFloor <= moveSpeed + ONE_PIXEL &&
                 (stoppedByTiles || (prev.zOffset == 0 && (topTile->layers & layers))))
             {
                 aboveFloor = 0;
             }
 
+            /* the object is put on the block */
             zOffset = aboveFloor;
             posZ = bestTop;
             onUpperFloor = 1;
@@ -3217,12 +3411,14 @@ void FieldObj::settle_on_tiles(u8 cellStep)
         }
         else
         {
+            /* standing on the floor: its slope sets the height at the probe */
             u32 shape = floorTile->floorSlope;
 
             if (shape >= TILE_RISES_RIGHT && shape <= TILE_RISES_BACK)
             {
                 slopeDir = shape - (TILE_RISES_RIGHT - SLOPE_RISES_RIGHT);
 
+                /* as above, for the floor */
                 switch (floorProbe)
                 {
                 case AT_LEFT:
@@ -3319,16 +3515,21 @@ void FieldObj::settle_on_tiles(u8 cellStep)
                 slopeDir = 0;
             }
 
+            /* how far above the floor the object is */
             s32 aboveFloor = height - bestFloor;
+
+            /* as above: close to the floor, it is set exactly on it */
             if (cellStep == 0 && zOffset == 0 && aboveFloor <= moveSpeed + ONE_PIXEL &&
                 (stoppedByTiles || (prev.zOffset == 0 && (floorTile->layers & layers))))
             {
                 aboveFloor = 0;
             }
 
+            /* the object is put on the floor */
             zOffset = aboveFloor;
             posZ = bestFloor;
 
+            /* below height 0, the object is put at 0 */
             if (bestFloor + aboveFloor < 0)
             {
                 zOffset = 0;
@@ -3343,6 +3544,7 @@ void FieldObj::settle_on_tiles(u8 cellStep)
         if (jumpFrame >= 0)
             jumpStartOffset += prev.posZ - posZ;
 
+        /* what it touches: the ceiling, or the floor when it stands on it */
         if (hitCeiling)
             tileContact = TILE_ABOVE;
         else if (zOffset == 0)
@@ -3352,12 +3554,17 @@ void FieldObj::settle_on_tiles(u8 cellStep)
     /* The floor went down under the object: down a slope or stairs it walks on, else it falls. */
     if (zOffset > 0 && jumpFrame == -1 && followsFloor && standingOn == -1 && cellStep == 0)
     {
+        /* a small drop while it has layers: it stays on the floor, else it falls */
         if (zOffset <= moveSpeed && layers != 0)
             zOffset = 0;
         else
             jump_at_speed(0, -1, moveSpeed);
     }
 }
+
+/* ==========================================================================
+ * Placing the object, its speeds and its palettes
+ * ========================================================================== */
 
 /* The heights of the tile at (x, y) for the object: its floor, and the bottom and top of the block above it,
  * -1 without one. Returns the tile. */
@@ -3843,6 +4050,10 @@ void FieldObj::step_blink()
     }
 }
 
+/* ==========================================================================
+ * Moves: straight lines, swings and their steps
+ * ========================================================================== */
+
 /* Starts a move in a straight line to pixel (x, y, z), or by (x, y, z) if relative is 1. speedOrFrames
  * depends on kind (enum MoveKind); 0 takes moveSpeed. Returns 0 if the object is there already. */
 bool FieldObj::start_straight_move(s32 kind, s32 relative, s32 x, s32 y, s32 z, u16 speedOrFrames)
@@ -3854,6 +4065,7 @@ bool FieldObj::start_straight_move(s32 kind, s32 relative, s32 x, s32 y, s32 z, 
     y *= ONE_PIXEL;
     z *= ONE_PIXEL;
 
+    /* relative: the target is counted from the object */
     if (relative == 1)
     {
         x += posX;
@@ -3861,6 +4073,7 @@ bool FieldObj::start_straight_move(s32 kind, s32 relative, s32 x, s32 y, s32 z, 
         z += posZ + zOffset;
     }
 
+    /* where the move starts, and where it ends */
     moveStartX = posX;
     moveStartY = posY;
     moveStartZ = posZ + zOffset;
@@ -3875,6 +4088,7 @@ bool FieldObj::start_straight_move(s32 kind, s32 relative, s32 x, s32 y, s32 z, 
         return false;
     }
 
+    /* the way to go; dy is the way in which y decreases */
     s32 dx = moveDestX - moveStartX;
     s32 dy = moveStartY - moveDestY;
 
@@ -3896,15 +4110,18 @@ bool FieldObj::start_straight_move(s32 kind, s32 relative, s32 x, s32 y, s32 z, 
         dz = dzPixels;
     }
 
+    /* the heading of the move, in the units of headings */
     s32 angle = arc_tan2(dy, dx);
     heading = angle / HEADING_UNIT + ((angle / (HEADING_UNIT / 2)) & 1);
 
+    /* in the air the move also gets a pitch */
     if (!followsFloor)
     {
         angle = arc_tan2(gSqrt(dx * dx + dy * dy), dz);
         pitch = angle / HEADING_UNIT + ((angle / (HEADING_UNIT / 2)) & 1);
     }
 
+    /* a move at a speed: the steps come from the speed and the heading */
     if (kind == MOVE_BY_SPEED)
     {
         s16 speed;
@@ -3914,6 +4131,7 @@ bool FieldObj::start_straight_move(s32 kind, s32 relative, s32 x, s32 y, s32 z, 
         else
             speed = speedOrFrames;
 
+        /* on the floor the steps are on the ground, with no height */
         if (followsFloor)
         {
             s32 wideSpeed = speed;
@@ -3944,6 +4162,7 @@ bool FieldObj::start_straight_move(s32 kind, s32 relative, s32 x, s32 y, s32 z, 
             moveLock = 0;
         }
 
+        /* the steps become the speeds of the object */
         speedX = moveStepX;
         speedY = moveStepY;
     }
@@ -3957,6 +4176,7 @@ bool FieldObj::start_straight_move(s32 kind, s32 relative, s32 x, s32 y, s32 z, 
         speedY = -((stepLen * gCosineTable[heading]) / SINE_ONE);
     }
 
+    /* the move starts now */
     moveTime = 0;
     moveMode = kind;
     return true;
@@ -3969,13 +4189,16 @@ bool FieldObj::start_swing_move(u32 kind, u32 relative, s32 pivotX, s32 pivotY, 
                                 s32 axisY, s32 axisZ, u16 scaleX, u16 scaleY, u16 scaleZ, u16 angle,
                                 u16 speedOrFrames, s32 direction, u32 pivotEntry)
 {
+    /* a timed swing of no angle has nothing to do */
     if (kind == SWING_BY_FRAMES && angle == 0)
         return false;
 
+    /* the pivot is in pixels */
     pivotX *= ONE_PIXEL;
     pivotY *= ONE_PIXEL;
     pivotZ *= ONE_PIXEL;
 
+    /* relative: the pivot is counted from the object */
     if (relative == 1)
     {
         pivotX += posX;
@@ -3983,24 +4206,31 @@ bool FieldObj::start_swing_move(u32 kind, u32 relative, s32 pivotX, s32 pivotY, 
         pivotZ += posZ + zOffset;
     }
 
+    /* where the swing starts */
     moveStartX = posX;
     moveStartY = posY;
     moveStartZ = posZ + zOffset;
+
+    /* the object is at the pivot: there is no arc */
     if (pivotX == moveStartX && pivotY == moveStartY && pivotZ == moveStartZ)
         return false;
 
+    /* the pivot is kept for the steps */
     this->pivotX = pivotX;
     this->pivotY = pivotY;
     this->pivotZ = pivotZ;
 
+    /* the direction is only plus or minus one */
     if (direction >= 0)
         direction = 1;
     else
         direction = -1;
 
+    /* the arc's total angle, in the direction */
     arcAngle = (angle * direction) * HEADING_UNIT;
     arcPos = 0;
 
+    /* a timed swing takes its frames as given */
     if (kind == SWING_BY_FRAMES)
     {
         moveDuration = speedOrFrames;
@@ -4021,6 +4251,7 @@ bool FieldObj::start_swing_move(u32 kind, u32 relative, s32 pivotX, s32 pivotY, 
             speedOrFrames = DIV(FULL_TURN << 12, frames);
         }
 
+        /* the angle per frame, with the sign of the direction */
         arcStep = speedOrFrames * direction;
     }
 
@@ -4028,6 +4259,7 @@ bool FieldObj::start_swing_move(u32 kind, u32 relative, s32 pivotX, s32 pivotY, 
     moveMode = kind;
     this->pivotEntry = pivotEntry;
 
+    /* the arm starts at the offset from the pivot; in the air its height counts too */
     swing_init(&ai.swing, moveStartX - pivotX, moveStartY - pivotY,
                (!followsFloor && jumpFrame == -1) ? moveStartZ - pivotZ : 0, axisX, axisY, axisZ, scaleX,
                scaleY, scaleZ);
@@ -4039,6 +4271,7 @@ void FieldObj::step_move(FieldObj **entries)
 {
     if (active)
     {
+        /* a move is running */
         if (moveMode)
         {
             s32 angle;
@@ -4046,10 +4279,12 @@ void FieldObj::step_move(FieldObj **entries)
             s32 armY;
             s32 armX;
 
+            /* one more frame of the move */
             moveTime++;
 
             switch (moveMode)
             {
+            /* a move at a speed: each axis moves by its step until it has arrived */
             case MOVE_BY_SPEED:
                 if (!(moveLock & MOVE_LOCK_X) && moveDestX != moveStartX)
                     posX += moveStepX;
@@ -4063,10 +4298,12 @@ void FieldObj::step_move(FieldObj **entries)
 
                 break;
 
+            /* a timed move: the position is the share of the frames done */
             case MOVE_BY_FRAMES:
                 posX = moveStartX + DIV((moveDestX - moveStartX) * moveTime, moveDuration);
                 posY = moveStartY + DIV((moveDestY - moveStartY) * moveTime, moveDuration);
 
+                /* in the air, the height is a share of the frames too */
                 if (!followsFloor && jumpFrame == -1)
                 {
                     zOffset = moveStartZ + DIV((moveDestZ - moveStartZ) * moveTime, moveDuration) - prev.posZ;
@@ -4074,6 +4311,7 @@ void FieldObj::step_move(FieldObj **entries)
 
                 break;
 
+            /* a swing: the arm turns by its step, or by a share of the frames */
             case SWING_BY_SPEED:
             case SWING_BY_FRAMES:
             case SWING_BY_ANGLE:
@@ -4082,6 +4320,7 @@ void FieldObj::step_move(FieldObj **entries)
                 else
                     arcPos += arcStep;
 
+                /* the arc stops at its total angle */
                 if (arcAngle > 0)
                 {
                     if (arcPos > arcAngle)
@@ -4093,8 +4332,10 @@ void FieldObj::step_move(FieldObj **entries)
                         arcPos = arcAngle;
                 }
 
+                /* the arm's place on the arc, as an offset */
                 swing_rotate(&ai.swing, arcPos / HEADING_UNIT, &armX, &armY, &armZ);
 
+                /* the pivot is another object, if one was given */
                 if (pivotEntry >= 0)
                 {
                     pivotX = entries[pivotEntry]->posX;
@@ -4102,21 +4343,25 @@ void FieldObj::step_move(FieldObj **entries)
                     pivotZ = entries[pivotEntry]->posZ + entries[pivotEntry]->zOffset;
                 }
 
+                /* the object is where the arm is, around the pivot */
                 posX = pivotX + armX;
                 posY = pivotY + armY;
 
+                /* in the air, the height is around the pivot too */
                 if (!followsFloor && jumpFrame == -1)
                 {
                     posZ = 0;
                     zOffset = pivotZ + armZ;
                 }
 
+                /* the speed is the last step of the arc */
                 if (prev.posX != posX || prev.posY != posY)
                 {
                     speedX = prev.posX - posX;
                     speedY = prev.posY - posY;
                 }
 
+                /* the heading follows the step */
                 if (posY == prev.posY && posX == prev.posX)
                     angle = -1;
                 else
@@ -4144,6 +4389,7 @@ void FieldObj::step_move(FieldObj **entries)
                 break;
             }
 
+            /* the rise moves the height, and the offset is taken back */
             if (rise != 0)
             {
                 posZ += rise;
@@ -4153,6 +4399,7 @@ void FieldObj::step_move(FieldObj **entries)
             }
         }
 
+        /* a jump goes on with the move */
         if (jumpRuns)
             step_jump();
     }
@@ -4169,6 +4416,7 @@ void FieldObj::check_move_end()
     {
         switch (moveMode)
         {
+        /* each axis is done once its position has passed the target */
         case MOVE_BY_SPEED:
             if (!(moveLock & MOVE_LOCK_X) && ((moveDestX >= moveStartX && moveDestX <= posX) ||
                                               (moveDestX <= moveStartX && moveDestX >= posX)))
@@ -4184,6 +4432,7 @@ void FieldObj::check_move_end()
                 moveLock |= MOVE_LOCK_Y;
             }
 
+            /* the height is done the same way, in the air only */
             if (!(moveLock & MOVE_LOCK_Z) && !followsFloor && jumpFrame == -1 &&
                 ((moveDestZ >= moveStartZ && moveDestZ <= posZ + zOffset) ||
                  (moveDestZ <= moveStartZ && moveDestZ >= posZ + zOffset)))
@@ -4203,6 +4452,7 @@ void FieldObj::check_move_end()
             else
                 mainAxis = speedY >= speedZ ? MOVE_LOCK_Y : MOVE_LOCK_Z;
 
+            /* when the fastest axis is done, the whole move ends at the target */
             if (moveLock & mainAxis)
             {
                 posX = moveDestX;
@@ -4215,6 +4465,7 @@ void FieldObj::check_move_end()
 
             break;
 
+        /* a swing ends at the end of its arc */
         case SWING_BY_SPEED:
         case SWING_BY_ANGLE:
             if (arcAngle > 0)
@@ -4230,6 +4481,7 @@ void FieldObj::check_move_end()
 
             break;
 
+        /* a timed move ends after its frames */
         case MOVE_BY_FRAMES:
         case SWING_BY_FRAMES:
             if (moveTime >= moveDuration)
@@ -4238,12 +4490,14 @@ void FieldObj::check_move_end()
             break;
         }
 
+        /* a jump that has landed ends here */
         if (jumpRuns && jumpFrame == -1)
             end_jump();
     }
 
     if (visible)
     {
+        /* a scale tween that has reached its target is done */
         if (scaleXMode && sprite->scaleX == scaleXTarget)
             scaleXMode = 0;
         if (scaleYMode && sprite->scaleY == scaleYTarget)
@@ -4431,16 +4685,22 @@ bool FieldObj::tween_stretch_y(u32 mode, u32 relative, u16 value, u16 speed)
     return true;
 }
 
+/* ==========================================================================
+ * Tweens of the sprite: scale, stretch and turn
+ * ========================================================================== */
+
 /* One frame of all the running tweens of the sprite. */
 void FieldObj::step_tweens()
 {
     if (visible)
     {
+        /* each frame, a step tween adds its step; a timed one goes by the share of frames */
         if (scaleXMode == TWEEN_STEP)
         {
             scaleXCount++;
             sprite->scaleX += scaleXStep;
 
+            /* a step never goes past the target */
             if (scaleXStep > 0)
             {
                 if (sprite->scaleX > scaleXTarget)
@@ -4457,6 +4717,7 @@ void FieldObj::step_tweens()
             sprite->scaleX = scaleXStart + DIV((scaleXTarget - scaleXStart) * scaleXCount, scaleXFrames);
         }
 
+        /* the same for scale Y */
         if (scaleYMode == TWEEN_STEP)
         {
             scaleYCount++;
@@ -4478,6 +4739,7 @@ void FieldObj::step_tweens()
             sprite->scaleY = scaleYStart + DIV((scaleYTarget - scaleYStart) * scaleYCount, scaleYFrames);
         }
 
+        /* the stretch tweens work the same way */
         if (stretchXMode == TWEEN_STEP)
         {
             stretchXCount++;
@@ -4522,11 +4784,13 @@ void FieldObj::step_tweens()
                 stretchYStart + DIV((stretchYTarget - stretchYStart) * stretchYCount, stretchYFrames);
         }
 
+        /* the rotation tween turns by its step, up to the target */
         if (rotationMode == TWEEN_STEP)
         {
             rotationCount++;
             rotationOffset += rotationStep;
 
+            /* a negative target is reached from above */
             s32 target = rotationTarget;
             if (target > 0)
             {
@@ -4543,6 +4807,7 @@ void FieldObj::step_tweens()
         }
         else if (rotationMode == TWEEN_TIMED)
         {
+            /* a timed turn: its offset is the share of the frames done */
             rotationCount++;
             s32 offset = DIV((rotationTarget - rotationStart) * rotationCount, rotationFrames);
             rotationOffset = offset;
@@ -4550,6 +4815,10 @@ void FieldObj::step_tweens()
         }
     }
 }
+
+/* ==========================================================================
+ * The animations and the direction of the sprite
+ * ========================================================================== */
 
 /* Shows animation `index` of an object that is drawn in several directions: index = group * directions +
  * direction (0-3 or 0-7, FieldObj.dirMode). The object turns to that direction; directions that are not
@@ -4733,6 +5002,10 @@ void FieldObj::set_palette_slot(u32 slot)
     for (u32 i = 0; i < sprite->paletteCount; i++, slot++)
         sprite->palMask |= 1 << slot;
 }
+
+/* ==========================================================================
+ * Showing and hiding the object
+ * ========================================================================== */
 
 /* Shows or hides the object's sprite. The animation of its palette goes on or stops with it. */
 void FieldObj::set_visible(u32 visible)

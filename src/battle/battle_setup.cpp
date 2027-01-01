@@ -90,6 +90,10 @@ static void opening_trip_fade_in(TaskNode *task);
 static void opening_trip_wait(TaskNode *task);
 static void opening_hit_enemies(Actor *obj);
 
+/* ==========================================================================
+ * Setting up a battle
+ * ========================================================================== */
+
 /* First step of a battle's setup: the fader, the pools of nodes, the VBlank callback, the tile window and
  * the sprites. Each step is a state of World.stateTask and hands on to the next one. */
 void battle_setup_start(TaskNode *task)
@@ -151,6 +155,10 @@ static void battle_setup_load_map(TaskNode *task)
     }
 }
 
+/* ==========================================================================
+ * Picking the battle and loading the tiles of its enemies
+ * ========================================================================== */
+
 /* Picks one of the battles that follow World.battle in gBattles by their chances, starts the script task
  * and loads the tiles of the enemies and of the bros. */
 static void battle_setup_pick_battle(TaskNode *task)
@@ -160,11 +168,13 @@ static void battle_setup_pick_battle(TaskNode *task)
     if (gWorld->battleMap->phase != 0)
         return;
 
+    /* the battle's script is made now, paused */
     delete gWorld->cur;
     gWorld->cur = new (0, "yBAI", 0) BattleScript(7, "yBAI");
     gWorld->cur->pause();
     gWorld->pickedBattle = &gBattles[gWorld->battle];
 
+    /* a roll from the chances left picks the first battle whose chance covers it */
     u32 pickWeight = gWorld->pickedBattle->flags & BATTLE_CHANCE;
     s32 pickLeft = 100;
     while (pickWeight < rand_below(pickLeft, mt19937_next()))
@@ -178,6 +188,7 @@ static void battle_setup_pick_battle(TaskNode *task)
         pickWeight = gWorld->pickedBattle->flags & BATTLE_CHANCE;
     }
 
+    /* the enemies and the tile sizes of the picked battle */
     const BattleEntry *entry = gWorld->pickedBattle;
     const BattleGfxSizes *sizes = &gBattleGfxSizes[entry->gfxSizes];
     UnpackJob **partTiles = gWorld->partGfx;
@@ -187,6 +198,7 @@ static void battle_setup_pick_battle(TaskNode *task)
     s32 i;
     i = 0;
 
+    /* the first tile block: the tiles of an enemy, or an empty block if no enemy has one */
     while (1)
     {
         if (enemies[i].gfx == 0)
@@ -207,6 +219,7 @@ static void battle_setup_pick_battle(TaskNode *task)
 
     i = 0;
 
+    /* the second tile block, the same way */
     while (1)
     {
         if (enemies[i].gfx == 1)
@@ -227,6 +240,7 @@ static void battle_setup_pick_battle(TaskNode *task)
 
     i = 0;
 
+    /* the third tile block, the same way */
     while (1)
     {
         if (enemies[i].gfx == 2)
@@ -245,31 +259,40 @@ static void battle_setup_pick_battle(TaskNode *task)
         i++;
     }
 
+    /* the bros' tiles: Mario, then Luigi, if they are in the party */
     if (gWorld->party != PARTY_LUIGI_ALONE)
         load_sprite_tiles(gMarioSetup.spriteId);
     if (gWorld->party != PARTY_MARIO_ALONE)
         load_sprite_tiles(gLuigiSetup.spriteId);
 
+    /* the palette of the battle marks */
     obj_palettes_load(0, PALETTES_BATTLE_MARKS, 0, 0, 0, &objSlotOut, 11);
     task->fn = battle_setup_place_parts;
 }
+
+/* ==========================================================================
+ * Placing the enemies and the bros in their slots
+ * ========================================================================== */
 
 /* Puts the enemies and the bros in their slots and joins the parts of one enemy to rings. */
 static void battle_setup_place_parts(TaskNode *task)
 {
     s32 i;
 
+    /* waits while the tiles are still being unpacked */
     if (is_unpacking())
         return;
 
     const BattleEnemy *slots = gWorld->pickedBattle->enemies;
 
+    /* the enemies that are not marked later go into their slots */
     for (i = 0; i < 6; i++)
     {
         if (!slots[i].later)
             place_part_by_layout(i, slots[i].id, 1);
     }
 
+    /* enemies with the same ring are joined to the main part of that ring */
     for (i = 0; i < 6; i++)
     {
         ActorPart **parts = gWorld->slots;
@@ -284,6 +307,7 @@ static void battle_setup_place_parts(TaskNode *task)
         }
     }
 
+    /* the bros take their places: the party decides who is there */
     switch (gWorld->party)
     {
     case PARTY_MARIO_LEADS:
@@ -313,6 +337,7 @@ static void battle_setup_place_parts(TaskNode *task)
         break;
     }
 
+    /* the init functions of the parts run next, one part after the other */
     task->timer = 0;
     task->fn = battle_setup_init_parts;
 }
@@ -347,6 +372,10 @@ static void battle_setup_init_parts(TaskNode *task)
     task->fn = battle_setup_make_shadows;
 }
 
+/* ==========================================================================
+ * Shadows and the sprites of the battle
+ * ========================================================================== */
+
 /* Makes the pictures of the eight sizes of shadows from sprites 0x700A to 0x7011, and lets the battlers
  * start at a random frame. */
 static void battle_setup_make_shadows(TaskNode *task)
@@ -357,6 +386,7 @@ static void battle_setup_make_shadows(TaskNode *task)
         u32 span;
         u16 *out = gWorkBuf->frameLists;
 
+        /* a shadow picture for each of the eight sizes */
         for (i = 0; i < 8; i++)
         {
             Sprite *obj = sprite_new(0, i + SPRITE_SHADOW, 0, -1, -1, -1, -1);
@@ -366,12 +396,14 @@ static void battle_setup_make_shadows(TaskNode *task)
             obj->x = 120;
             obj->y = 80;
 
+            /* the shadow is drawn once, to find out how many pieces it has */
             u8 frameCount = 0;
             sprite_draw(obj, gActiveObjList->oamNodes, &frameCount);
             span = obj->vramSize;
             obj->ownsTiles = 0;
             sprite_delete(obj);
 
+            /* the list of one shadow starts with its number of pieces */
             gWorld->shadows[i] = out;
             *out = frameCount;
             out++;
@@ -380,6 +412,7 @@ static void battle_setup_make_shadows(TaskNode *task)
             frameCount--;
             if (frameCount != 0xFF)
             {
+                /* each piece, as an offset from the middle of the shadow */
                 do
                 {
                     u16 attr = node->attr0;
@@ -402,9 +435,11 @@ static void battle_setup_make_shadows(TaskNode *task)
             }
         }
 
+        /* the tiles of the shadows keep their room */
         gActiveObjList->vramEnd += span;
         sprite_block_free(gWorld->firstTiles);
 
+        /* the enemies and the bros start their stance at a random frame */
         for (i = 0; i < 8; i++)
         {
             ActorPart *part = gWorld->slots[i];
@@ -428,6 +463,7 @@ static void battle_setup_load_sprites(TaskNode *task)
 {
     if (is_unpacking() == 0)
     {
+        /* the enemies load the sprites their templates name */
         for (s32 i = 0; i < 6; i++)
         {
             ActorPart *part = gWorld->slots[i];
@@ -436,11 +472,14 @@ static void battle_setup_load_sprites(TaskNode *task)
                 load_template_sprites(part->id);
         }
 
+        /* icons and buttons of the battle */
         load_sprite_tiles(SPRITE_BATTLE_ICONS);
         load_sprite_tiles(SPRITE_BUTTONS);
 
+        /* Mario's sprites, when he is in the battle */
         if (gWorld->party != PARTY_LUIGI_ALONE)
         {
+            /* his poses: KO, dodging, carrying, lying on his back, and the poison */
             load_sprite_tiles(SPRITE_MARIO_KO);
             load_sprite_tiles(SPRITE_MARIO_DODGE_HAMMER);
             load_sprite_tiles(SPRITE_MARIO_CARRIES);
@@ -457,6 +496,7 @@ static void battle_setup_load_sprites(TaskNode *task)
             load_sprite_tiles(SPRITE_MARIO_POISONED);
             load_sprite_tiles(SPRITE_MARIO_POISON_HURTS);
 
+            /* the hurt poses: backwards, forwards and upwards */
             for (s32 j = 0; j < 6; j++)
             {
                 load_sprite_tiles(gHeroPoseSprites[0][j][HURT_BACKWARDS]);
@@ -468,8 +508,10 @@ static void battle_setup_load_sprites(TaskNode *task)
             }
         }
 
+        /* Luigi's sprites, when he is in the battle */
         if (gWorld->party != PARTY_MARIO_ALONE)
         {
+            /* the same list for Luigi */
             load_sprite_tiles(SPRITE_LUIGI_KO);
             load_sprite_tiles(SPRITE_LUIGI_DODGE_HAMMER);
             load_sprite_tiles(SPRITE_LUIGI_CARRIES);
@@ -486,6 +528,7 @@ static void battle_setup_load_sprites(TaskNode *task)
             load_sprite_tiles(SPRITE_LUIGI_POISONED);
             load_sprite_tiles(SPRITE_LUIGI_POISON_HURTS);
 
+            /* the same hurt poses for Luigi */
             for (s32 k = 0; k < 6; k++)
             {
                 load_sprite_tiles(gHeroPoseSprites[0][k][HURT_BACKWARDS] + 1);
@@ -497,6 +540,7 @@ static void battle_setup_load_sprites(TaskNode *task)
             }
         }
 
+        /* the effects of a hit at the start, and the emotes */
         load_effect_sprites(EFFECT_OPENING_HIT);
         load_effect_sprites(EFFECT_OPENING_HIT_STARS);
         sprite_load_tile_map(0, SPRITE_EMOTES, -1, 1);
@@ -523,19 +567,28 @@ static void battle_setup_start_script(TaskNode *task)
     }
 }
 
+/* ==========================================================================
+ * The openings: how the battle begins
+ * ========================================================================== */
+
 /* Starts the opening World.opening names: how the bros ran into the enemies on the field. */
 static void battle_opening_start(TaskNode *task)
 {
     if (!is_unpacking())
     {
+        /* the battle is now in its opening */
         gWorld->phase = BATTLE_PHASE_OPENING;
         task->obj = NULL;
+
+        /* the bro who leads the party shows the opening */
         ActorPart *part = !gWorld->luigiLeads ? gWorld->slots[SLOT_MARIO] : gWorld->slots[SLOT_LUIGI];
         Actor *partObj = &part->body;
         if (partObj->side == SIDE_HERO)
             task->obj = partObj;
 
         Actor *obj = task->obj;
+
+        /* no bro on the field: the battle starts at once, with the fade-in and the music */
         if (obj == NULL)
         {
             task->fn = battle_opening_end;
@@ -544,6 +597,7 @@ static void battle_opening_start(TaskNode *task)
         }
         else
         {
+            /* how the bros met the enemies decides the opening */
             switch (gWorld->opening)
             {
             case BATTLE_START_TOUCH:
@@ -561,16 +615,19 @@ static void battle_opening_start(TaskNode *task)
                 task->fn = opening_stun_start;
                 break;
 
+            /* the enemies hurt the bro first */
             case BATTLE_START_SPIKED:
                 obj->work[0] = 0;
                 task->fn = opening_hurt_start;
                 break;
 
+            /* the bro jumps on spikes: with the gear the first strike is doubled */
             case BATTLE_START_SPIKE_GEAR:
                 obj->work[0] = 1;
                 task->fn = opening_jump_start;
                 break;
 
+            /* the bro has tripped: the opening for it */
             case BATTLE_START_CAUGHT:
                 task->fn = opening_trip_start;
                 break;
@@ -715,6 +772,10 @@ static void opening_trip_fade_in(TaskNode *task)
     task->fn = opening_trip_wait;
 }
 
+/* ==========================================================================
+ * Waiting for the parts and the script
+ * ========================================================================== */
+
 /* Lets the actor's state function run until it is done, then the next part is set up. */
 static void battle_setup_wait_part(TaskNode *task)
 {
@@ -816,6 +877,10 @@ void load_all_slot_effects(void)
         load_slot_effects(partIndex);
     }
 }
+
+/* ==========================================================================
+ * Loading the sprites of items, flight and attacks
+ * ========================================================================== */
 
 /* Loads the picture and the effects of the item in use. index is not used. */
 void load_item_sprites(u32 index)
@@ -1005,16 +1070,22 @@ static s32 hit_damage(s32 attack, s32 defense)
     return damage;
 }
 
+/* ==========================================================================
+ * The first strike and its damage
+ * ========================================================================== */
+
 /* The first strike hits all enemies, twice as hard after a jump on spikes with the gear for it
  * (obj->work[0]). */
 static void opening_hit_enemies(Actor *obj)
 {
+    /* each enemy takes the hit */
     for (s32 slot = 0; slot < 6; slot++)
     {
         Actor *target = &gWorld->slots[slot]->body;
 
         if (target->side == SIDE_ENEMY)
         {
+            /* the damage from the bro's power and the enemy's defense */
             s32 damage = hit_damage(obj->part->pow, target->part->def);
 
             if (obj->work[0] != 0)
@@ -1051,9 +1122,11 @@ static void opening_hit_enemies(Actor *obj)
                                                    256;
             }
 
+            /* the double damage setting doubles the hit once more */
             if (gWorld->doubleDamage)
                 damage *= 2;
 
+            /* the enemy is defeated when the hit is too strong for its HP */
             if (target->part->hp <= damage)
             {
                 target->part->hp = 0;
@@ -1064,11 +1137,13 @@ static void opening_hit_enemies(Actor *obj)
                 target->part->hp -= damage;
             }
 
+            /* the damage shows as a number over the enemy */
             number_popup(damage, target->baseX / ONE_PIXEL, target->baseY / ONE_PIXEL,
                          target->baseZ / ONE_PIXEL + target->ofsZ, 0, 11, NULL);
             effect_spawn_at(EFFECT_OPENING_HIT, target->baseX / ONE_PIXEL, target->baseY / ONE_PIXEL,
                             target->baseZ / ONE_PIXEL, target);
 
+            /* the enemy shows its hurt pose, unless its template has none */
             s8 hitAction = target->part->setup->hurtAction;
             if (hitAction != REST_ACTION)
                 hitAction = ENEMY_HURT;
@@ -1093,6 +1168,10 @@ static void show_part_scaled(Actor *obj, s32 index)
         sprite_set_action(slotObj, ENEMY_STANDS, OWN_SPRITE, 0);
     }
 }
+
+/* ==========================================================================
+ * The openings: stunned, hurt and tripped bros
+ * ========================================================================== */
 
 /* BATTLE_START_HAMMER: the bro has stunned the enemies. How likely each one stays down depends on his stache
  * and theirs. */
@@ -1204,6 +1283,10 @@ static void opening_hurt_arrive(TaskNode *task)
 /* Does nothing. */
 void world_slot_cmd_nop(void) {}
 
+/* ==========================================================================
+ * Loading the sprites a part template names
+ * ========================================================================== */
+
 /* Loads the effects and sprites a part template needs. Its first list, up to 0xFFFF, is skipped. */
 static void load_template_sprites(s32 index)
 {
@@ -1211,6 +1294,7 @@ static void load_template_sprites(s32 index)
     u16 *list = tpl->sequence;
     u16 entry;
 
+    /* a template without a list loads nothing */
     if (list == NULL)
         return;
 
@@ -1222,6 +1306,7 @@ static void load_template_sprites(s32 index)
             return;
     } while (entry != PRELOAD_GROUPS_END);
 
+    /* next come the effects to load, up to PRELOAD_GROUPS_END */
     entry = *list;
     list++;
 
@@ -1242,6 +1327,7 @@ static void load_template_sprites(s32 index)
         }
     }
 
+    /* the rest of the list: sprites to load, up to PRELOAD_LIST_END */
     for (;;)
     {
         entry = *list;
@@ -1255,6 +1341,10 @@ static void load_template_sprites(s32 index)
         load_sprite_tiles(entry);
     }
 }
+
+/* ==========================================================================
+ * The jump at the start of a battle
+ * ========================================================================== */
 
 /* Openings 1 and 5: the bro jumps from above the enemies to his place, and the enemies are hit after 20
  * frames. */

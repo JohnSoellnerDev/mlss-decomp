@@ -32,6 +32,7 @@ void party_init(void)
 {
     u8 i;
 
+    /* Mario and Luigi start with their starting stats */
     for (i = 0; i < 2; i++)
         CpuCopy16(&gBrosStartStats[i], &gParty->bros[i], sizeof(BroStats));
 
@@ -59,12 +60,16 @@ void party_init(void)
         party_update_stats(PARTY_LUIGI);
     }
 
+    /* the party's sprites are cleared */
     CpuFill16(0, gParty->sprites, sizeof(gParty->sprites));
     gPartySpriteRecs = gParty->sprites;
     gParty->coins = 0;
+
+    /* the goods start as never had */
     for (i = 0; i < 32; i++)
         gParty->items[i] |= NEVER_HAD;
 
+    /* no key items yet */
     for (i = 0; i < 8; i++)
         gParty->keyItems[i] = 0;
     for (i = 0; i < 8; i++)
@@ -85,10 +90,13 @@ void party_init(void)
     for (i = 0; i < 16; i++)
         gParty->accessoryOrder[i] |= GEAR_NONE;
 
+    /* the two starting pants are owned and put on */
     gParty->pantsCount[gParty->bros[PARTY_MARIO].gear[WORN_PANTS]] = 1;
     gParty->pantsCount[gParty->bros[PARTY_LUIGI].gear[WORN_PANTS]] = 1;
     gParty->pantsOrder[0] = gParty->bros[PARTY_MARIO].gear[WORN_PANTS];
     gParty->pantsOrder[1] = gParty->bros[PARTY_LUIGI].gear[WORN_PANTS];
+
+    /* the play time starts at zero */
     start_play_time(0);
 }
 
@@ -263,9 +271,11 @@ void party_update_stats(u8 bro)
     u8 bonusKind[4];
     u16 bonusAmount[4];
 
+    /* the pants give two bonuses, the badge two more */
     bonusKind[0] = gPantsTable[gParty->bros[bro].gear[WORN_PANTS]].stat1;
     bonusKind[1] = gPantsTable[gParty->bros[bro].gear[WORN_PANTS]].stat2;
 
+    /* a badge is worn: its bonuses count; without one, there are none */
     if (gParty->bros[bro].gear[WORN_BADGE] != GEAR_NONE)
     {
         bonusKind[2] = gBadgeTable[gParty->bros[bro].gear[WORN_BADGE]].stat1;
@@ -277,6 +287,7 @@ void party_update_stats(u8 bro)
         bonusKind[3] = GEAR_STAT_NONE;
     }
 
+    /* the amounts of the same bonuses */
     bonusAmount[0] = gPantsTable[gParty->bros[bro].gear[WORN_PANTS]].amount1;
     bonusAmount[1] = gPantsTable[gParty->bros[bro].gear[WORN_PANTS]].amount2;
 
@@ -291,6 +302,7 @@ void party_update_stats(u8 bro)
         bonusAmount[3] = 255;
     }
 
+    /* the stats start from the bro's own base values */
     gParty->bros[bro].maxHp = gParty->bros[bro].maxHpBase;
     gParty->bros[bro].pow = gParty->bros[bro].powBase;
     gParty->bros[bro].speed = gParty->bros[bro].speedBase;
@@ -298,6 +310,7 @@ void party_update_stats(u8 bro)
     gParty->bros[bro].stache = gParty->bros[bro].stacheBase;
     gParty->bros[bro].maxBp = gParty->bros[bro].maxBpBase;
 
+    /* each bonus adds to its stat, up to STAT_MAX */
     for (s32 i = 0; i < 4; i++)
     {
         if (bonusKind[i] >= GEAR_STAT_MAX_HP && bonusKind[i] != GEAR_STAT_NONE)
@@ -335,6 +348,7 @@ void party_update_stats(u8 bro)
         }
     }
 
+    /* the HP and BP stay within the new maximum */
     if (gParty->bros[bro].maxHp < gParty->bros[bro].hp)
         gParty->bros[bro].hp = gParty->bros[bro].maxHp;
     if (gParty->bros[bro].maxBp < gParty->bros[bro].bp)

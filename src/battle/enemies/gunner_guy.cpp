@@ -141,10 +141,12 @@ static void gunner_guy_wait_helper(Actor *obj)
     }
 }
 
+/* The gunner gets ready on its cannon and, when the animation is done, aims the bullet or the ball. */
 static void gunner_guy_mount(Actor *obj)
 {
     obj->timer++;
 
+    /* the warning sound: later for a bullet than for a ball */
     if (obj->work[CHARGE_VARIANT] == SHOT_BULLET)
     {
         if (obj->timer == 30)
@@ -155,6 +157,7 @@ static void gunner_guy_mount(Actor *obj)
         play_sound(SE_HIT, -1);
     }
 
+    /* the mount is done: the gunner aims */
     if (obj->sprite->animDone)
     {
         if (obj->work[CHARGE_VARIANT] == SHOT_BULLET)
@@ -162,6 +165,7 @@ static void gunner_guy_mount(Actor *obj)
         else
             sound_stop_song(SE_ENEMY_WALK);
 
+        /* aiming the bullet at once, or the ball after a short wait */
         if (obj->work[CHARGE_VARIANT] == SHOT_BULLET)
         {
             sprite_set_action(obj, GUNNER_GUY_AIMS_BULLET, SAME_SPRITE, 0);
@@ -173,18 +177,21 @@ static void gunner_guy_mount(Actor *obj)
             obj->timer = 3;
         }
 
+        /* the aim sits 34 pixels to the side of the gunner */
         obj->child->pos.x = obj->baseX + 34 * ONE_PIXEL;
         obj->child->pos.y = obj->baseY;
         obj->state = gunner_guy_aim;
     }
 }
 
+/* The gunner fires a bullet or a ball once its aiming is done; the shot then flies on its own. */
 static void gunner_guy_fire(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
         Actor *shot;
 
+        /* a bullet is fired */
         if (obj->work[CHARGE_VARIANT] == SHOT_BULLET)
         {
             sprite_set_action(obj, GUNNER_GUY_FIRES_BULLET, SAME_SPRITE, 0);
@@ -210,6 +217,7 @@ static void gunner_guy_fire(Actor *obj)
         }
         else
         {
+            /* otherwise a cannon ball is fired */
             sprite_set_action(obj, GUNNER_GUY_FIRES_BALL, SAME_SPRITE, 0);
             effect_spawn_at(EFFECT_CANNON_BALL_FIRED, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                             obj->baseZ / ONE_PIXEL, obj);
@@ -232,6 +240,7 @@ static void gunner_guy_fire(Actor *obj)
             play_sound(SE_ENEMY_FIRE, -1);
         }
 
+        /* the gunner goes back home */
         obj->state = gunner_guy_go_home;
     }
 }

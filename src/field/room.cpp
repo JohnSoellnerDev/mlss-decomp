@@ -119,11 +119,16 @@ extern void (*gVBlankHandlers[2])(void);
 extern const u16 gSharedTileSprites[SHARED_SPRITES];
 extern const u16 gSharedTileMapSprites[SHARED_SPRITES];
 
+/* ==========================================================================
+ * Making a room and its state
+ * ========================================================================== */
+
 /* Makes the room object for room `id`, or with -1 for the one in the save slot. */
 Room::Room(u8 prio, const char *tag, u32 id, bool runsEnterScript, bool unusedArg) : Task(prio, tag)
 {
     u32 fromSave = 0;
 
+    /* id -1 means the room in the save slot */
     if (id == -1)
         fromSave = 1;
 
@@ -132,16 +137,19 @@ Room::Room(u8 prio, const char *tag, u32 id, bool runsEnterScript, bool unusedAr
     sideScript->parent = this;
     sideScript->pause();
 
+    /* the room script and the side script both wait until the room runs them */
     script = new (0, "EVTS", 0) FieldScript(6, "EVTS");
     script->parent = this;
     script->pause();
 
+    /* the random numbers start from the frame count */
     mt19937_seed(gSys.mt, gSys.updateCount);
     gRoom = this;
     gRoomScript = script;
     REG_BUF_DISPCNT = 0;
     keys = &gSys.keys[1];
 
+    /* the room's memory: graphics, a backup of the variables, the queue of points and the palettes */
     gfx = new (1, "FMEX", 1) RoomGfx;
     backup = new (1, "FMBK", 1) RoomBackup;
     queue = new (1, "PLST", 1) Vec2[BRO_QUEUE_POINTS];
@@ -160,6 +168,7 @@ Room::Room(u8 prio, const char *tag, u32 id, bool runsEnterScript, bool unusedAr
     entering = 0;
     backWaits = 0;
 
+    /* no entry script and no contact keys yet */
     enterScript = 0;
     contactKeys = 0;
     savedKeyMask = 0;
@@ -168,6 +177,7 @@ Room::Room(u8 prio, const char *tag, u32 id, bool runsEnterScript, bool unusedAr
     savedSwapRightLeft = 0;
     unused = 0;
 
+    /* the room number; no fade and no waves yet */
     room = id;
     fadeColour = 0;
     waveMode = -1;
@@ -177,6 +187,7 @@ Room::Room(u8 prio, const char *tag, u32 id, bool runsEnterScript, bool unusedAr
     restoresBg0 = 0;
     startsBattle = 0;
 
+    /* no music or minigame is chosen yet, and no menu is open */
     enterMusic = -1;
     cameSurfing = 0;
     minigame = NO_MINIGAME;
@@ -186,6 +197,7 @@ Room::Room(u8 prio, const char *tag, u32 id, bool runsEnterScript, bool unusedAr
     gameOver = 0;
     startsEnding = 0;
 
+    /* no message waits and the screen does not shake */
     messageDue = 0;
     messageDelay = 0;
     restoresVolume = 0;
@@ -195,6 +207,7 @@ Room::Room(u8 prio, const char *tag, u32 id, bool runsEnterScript, bool unusedAr
     u8 runs = runsEnterScript;
     suspended = runs ^ 1;
 
+    /* the camera starts at the top left corner of the map */
     scrollX = 0;
     scrollY = 0;
     camX = 0;
@@ -202,6 +215,7 @@ Room::Room(u8 prio, const char *tag, u32 id, bool runsEnterScript, bool unusedAr
     prevScrollX = 0;
     prevScrollY = 0;
 
+    /* where the bro may walk on the screen before the camera follows him, in pixels */
     followLeft = 104;
     followRight = 136;
     followTop = 80;
@@ -209,6 +223,7 @@ Room::Room(u8 prio, const char *tag, u32 id, bool runsEnterScript, bool unusedAr
     jumpFollowTop = 38;
     jumpFollowBottom = 106;
 
+    /* the bros start apart; touching a bro joins him */
     leader = 0;
     joinsOnTouch = 1;
     changingPlaces = 0;
@@ -221,6 +236,7 @@ Room::Room(u8 prio, const char *tag, u32 id, bool runsEnterScript, bool unusedAr
     changingPlaces = 0;
     drawnInFront = 1;
 
+    /* nothing flies, and no bro is left behind in the room */
     fastMoves = 0;
     atDistanceLimit = 0;
     flying = 0;
@@ -228,6 +244,7 @@ Room::Room(u8 prio, const char *tag, u32 id, bool runsEnterScript, bool unusedAr
     pendingZone = 0;
     leftBro = NO_BRO_LEFT;
 
+    /* the bros keep one cell apart; the button icons show when keys are pressed */
     followDistance = ONE_CELL;
     iconsForce = ICONS_WITH_KEYS;
     iconsX = 0;
@@ -237,6 +254,7 @@ Room::Room(u8 prio, const char *tag, u32 id, bool runsEnterScript, bool unusedAr
     dashesIn = 0;
     inAction = 0;
 
+    /* the second button is drawn small at first */
     shrinksOtherButton = 1;
     iconSwap = 0;
     backApproaches = 0;
@@ -245,12 +263,14 @@ Room::Room(u8 prio, const char *tag, u32 id, bool runsEnterScript, bool unusedAr
     unusedFlag = 1;
     pushFrames = 0;
 
+    /* no pair move is running yet */
     pairMove = PAIR_MOVE_NONE;
     battleScrolling = 0;
     scrollsBack = 0;
     this->unusedArg = unusedArg;
     savedVolume = FULL_VOLUME << 8;
 
+    /* no map, gradient or task yet: they are made while the room loads */
     map = NULL;
     gradient = NULL;
     oamTask = NULL;
@@ -259,10 +279,12 @@ Room::Room(u8 prio, const char *tag, u32 id, bool runsEnterScript, bool unusedAr
     konamiTimer = -1;
     konamiPos = 0;
 
+    /* no battle menu and no wipe yet; the buttons are set up */
     battle.menu = NO_MENU;
     wipe = NULL;
     init_buttons();
 
+    /* the system may sleep again; the lead and the camera target start at zero */
     gSys.maySleep = 1;
     gFieldScript->vars[FIELD_VAR_LEAD_HERO - 16] = 0;
     gFieldScript->vars[FIELD_VAR_CAMERA_TARGET - 16] = 0;
@@ -301,6 +323,10 @@ static s32 unit_distance(FieldObj *a, FieldObj *b)
     return gSqrt(dx * dx + dy * dy);
 }
 
+/* ==========================================================================
+ * Loading a room, one step per frame
+ * ========================================================================== */
+
 /* One frame of the room's task: another step of loading, or the room itself (Room::update). */
 void Room::run()
 {
@@ -314,6 +340,7 @@ void Room::run()
     if (ringWipe != NULL && ringWipe->active)
         ringWipe->update();
 
+    /* after a battle: the next battle, the menu it asked for, or game over when it was lost */
     if (startsBattle && state == ROOM_LOAD_FADER)
     {
         if (battle.nextBattle >= 0)
@@ -334,8 +361,10 @@ void Room::run()
         }
     }
 
+    /* one step of loading per frame, in the order of the states */
     switch (state)
     {
+    /* the backdrop takes the fade colour; the camera goes back to the map corner */
     case ROOM_LOAD_OBJECTS:
         BG_PALETTE(0)[0] = fadeColour;
         BACKDROP_COLOR = fadeColour;
@@ -350,6 +379,7 @@ void Room::run()
         camX = 0;
         camY = 0;
 
+        /* the player steers the bros and the camera follows the leader */
         playerSteers = 1;
         cameraFollows = 1;
         cameraTarget = leader;
@@ -358,6 +388,7 @@ void Room::run()
         atDistanceLimit = 0;
         forceQueue = 0;
 
+        /* a room loaded from the save file gets its settings back */
         if (fromSave)
         {
             SaveRoom *saved = &gSaveFile->slots[gSaveSlotCtl.bits.slot].data.room;
@@ -377,33 +408,39 @@ void Room::run()
             joinsOnLeave = saved->joinsOnLeave;
             key_sound_set_mask(saved->keyMask);
 
+            /* the lead and the camera target are also in the script's variables */
             gFieldScript->vars[FIELD_VAR_LEAD_HERO - 16] = leader;
             gFieldScript->vars[FIELD_VAR_CAMERA_TARGET - 16] = cameraTarget;
             bro = &saved->bros[leader];
             room = bro->room;
         }
 
+        /* the camera target is the lead bro, as the script sees it */
         gFieldScript->vars[FIELD_VAR_CAMERA_TARGET - 16] = gFieldScript->vars[FIELD_VAR_LEAD_HERO - 16];
         area = &gAreaEntryTable[room];
         areaFlags = area->flags;
         underwater = (areaFlags >> 4) & 1;
         this->underwater = underwater;
 
+        /* the area of the room: its object list, zones, blocks and exits */
         objList = area->objList;
         zoneTable = get_room_zones(area->zones);
         blockTable = get_room_blocks(area->blocks);
         exits = room_get_exits(room);
 
+        /* the script starts over, and the objects of the room are made again */
         this->script->reset();
         gMemFill(0, entries, sizeof(entries));
         build_entries(objList);
 
+        /* the bros stand where the save file has them */
         if (fromSave)
         {
             SaveRoom *saved = &gSaveFile->slots[gSaveSlotCtl.bits.slot].data.room;
             SaveBro *bro = &saved->bros[leader];
             SaveBro *partner;
 
+            /* the lead bro is in front, the other one behind */
             front = bros[leader];
             back = bros[leader ^ 1];
 
@@ -415,6 +452,7 @@ void Room::run()
             front->solidToBros = 0;
             front->stoppedByBros = front->touchable = together ^ 1;
 
+            /* the other bro is either in this room or left behind in another one */
             partner = &saved->bros[leader ^ 1];
             if (partner->room == room)
             {
@@ -444,6 +482,7 @@ void Room::run()
                 other->active = 0;
             }
 
+            /* a pair move that was running is set up again */
             if (pairMove != PAIR_MOVE_NONE)
             {
                 switch (pairMove)
@@ -466,12 +505,14 @@ void Room::run()
                 buttons[leader ^ 1].savedPosB[0] = 0;
         }
 
+        /* walking and the animation are slower under water */
         walkSpeed = this->underwater ? ONE_PIXEL : 2 * ONE_PIXEL;
         animSpeed = 16 >> this->underwater;
         build_blocks();
         state = ROOM_LOAD_TEXT;
         break;
 
+    /* the text boxes are opened */
     case ROOM_LOAD_TEXT:
         REG_BUF_DISPCNT = 0;
         gSys.palMask = 0;
@@ -479,6 +520,7 @@ void Room::run()
         state = ROOM_LOAD_FADER;
         break;
 
+    /* the palette fader is made, paused until the room is shown */
     case ROOM_LOAD_FADER:
         REG_BUF_DISPCNT = 0;
         gSys.palMask = 0;
@@ -496,19 +538,23 @@ void Room::run()
         linksReported = 0;
         dirtyMask = 0;
 
+        /* the key settings saved before the room are put back */
         gSys.keyMask = savedKeyMask;
         gSys.dpadTurns = savedDpadTurns;
         gSys.swapUpDown = savedSwapUpDown;
         gSys.swapRightLeft = savedSwapRightLeft;
 
+        /* and cleared, so that they are used only once */
         savedKeyMask = 0;
         savedDpadTurns = 0;
         savedSwapUpDown = 0;
         savedSwapRightLeft = 0;
 
+        /* the frame task unpacks the data of the room */
         if (gUnpackTask == NULL)
             gUnpackTask = unpack_queue_run;
 
+        /* the map is reloaded when it exists, else made new */
         if (map != NULL)
         {
             map->reload_vram();
@@ -524,6 +570,7 @@ void Room::run()
         state = ROOM_WAIT_MAP;
         break;
 
+    /* waits for the map, then the ring wipe is made */
     case ROOM_WAIT_MAP:
         if (map->phase != 0)
             break;
@@ -533,11 +580,13 @@ void Room::run()
         state = ROOM_LOAD_SHARED_TILES;
         break;
 
+    /* the tiles that all rooms share come first */
     case ROOM_LOAD_SHARED_TILES:
         load_shared_tiles();
         state = ROOM_LOAD_SHARED_TILE_MAPS;
         break;
 
+    /* waits until the unpacking queue is empty */
     case ROOM_LOAD_SHARED_TILE_MAPS:
         if (gUnpackQueueCount != 0)
             break;
@@ -560,17 +609,20 @@ void Room::run()
         state = ROOM_LOAD_PALETTES;
         break;
 
+    /* the palettes of the objects come next */
     case ROOM_LOAD_PALETTES:
         load_palettes(objList);
         state = ROOM_CREATE_SPRITES;
         break;
 
+    /* the sprites of all objects are made and drawn */
     case ROOM_CREATE_SPRITES:
         create_sprites(objList);
         sprites_draw();
         state = ROOM_LOAD_SCRIPT_TEXT;
         break;
 
+    /* the script's text and sprites get their places in video memory */
     case ROOM_LOAD_SCRIPT_TEXT:
         this->script->init_text(VRAM_OFFSET(BG_MAP(21)), VRAM_OFFSET(BG_MAP(22)));
         this->script->init_sprites(896 * TILE_SIZE_4BPP, 15);
@@ -584,7 +636,9 @@ void Room::run()
         state = ROOM_FINISH_LOADING;
         break;
 
+    /* the last step: the picture and the bros are set up */
     case ROOM_FINISH_LOADING:
+        /* a room with a picture: its tiles and map go to background 0 */
         if (room == ROOM_WITH_PICTURE)
         {
             void *buf = new (1, "CGDW", 0) u8[read_packed_length(gRoom1C1Tiles)];
@@ -602,6 +656,7 @@ void Room::run()
             cameraCentered = 0;
         }
 
+        /* the result of the battle decides whether the enemy stays */
         if (startsBattle)
         {
             Enemy *enemy;
@@ -646,6 +701,7 @@ void Room::run()
             }
         }
 
+        /* the enemies that are visible show their sprites */
         for (i = 0; i < entryCount; i++)
         {
             Enemy *e = enemies[i];
@@ -654,6 +710,7 @@ void Room::run()
                 e->show_sprite();
         }
 
+        /* the tasks that draw the sprites and check the triggers */
         oamTask = new (0, "FMDR", 0) RoomSpriteTask(8, "FMDR");
         entryTask = new (0, "FMPR", 0) RoomTriggerTask(5, "FMPR");
         front = bros[leader];
@@ -661,6 +718,7 @@ void Room::run()
         front->partner = back;
         back->partner = front;
 
+        /* a jump, a dash or a squash does not go on into the new room */
         if (newRoom &&
             (front->button->actionSet == ACTIONS_HIGH_JUMP || front->button->actionSet == ACTIONS_SPIN_JUMP ||
              front->button->actionSet == ACTIONS_SQUASH_LUIGI ||
@@ -673,6 +731,7 @@ void Room::run()
             bros_set_pair_move(PAIR_MOVE_NONE, 0);
         }
 
+        /* the bros are put where they were saved, or at the entrance */
         if (fromSave)
         {
             if (together)
@@ -690,14 +749,17 @@ void Room::run()
             bros_join(1);
         }
 
+        /* the camera is placed on the entry, or at the scroll position */
         if ((newRoom || fromSave) && cameraFollows)
             camera_jump_to_entry(cameraTarget, 1);
         else
             map->jump_to(scrollX, scrollY);
 
+        /* the button icons go to their place at the top */
         iconsX = 174;
         iconsY = 0;
 
+        /* a pair move that was running comes back in the new room */
         if (newRoom || fromSave)
         {
             if (newRoom)
@@ -713,6 +775,7 @@ void Room::run()
 
             case PAIR_MOVE_WATER:
             {
+                /* the water shots are kept while the pair move starts again */
                 u32 shots = waterShots;
 
                 bros_set_pair_move(pairMove, 0);
@@ -725,6 +788,7 @@ void Room::run()
             case PAIR_MOVE_BARREL:
                 bros_set_pair_move(pairMove, 0);
 
+                /* a bro rides the barrel, and both bros are on it */
                 if (marioButton.actionSet == ACTIONS_BARREL_RIDE)
                 {
                     front->set_sprite(BRO_SPRITE_BARREL);
@@ -743,6 +807,7 @@ void Room::run()
 
                 break;
 
+            /* surfing: both bros ride, one of them on the board */
             case PAIR_MOVE_SURF:
                 back->button->actionSet = front->button->actionSet = ACTIONS_SURF;
                 back->action = front->action = BRO_SURF;
@@ -762,6 +827,7 @@ void Room::run()
                 break;
             }
 
+            /* the buttons go back to how they were before the room changed */
             if (newRoom)
             {
                 *bros[0]->button = marioButton;
@@ -770,11 +836,13 @@ void Room::run()
         }
         else if (resetsAction)
         {
+            /* a reset action: no jump and no pair move */
             pairMove = PAIR_MOVE_NONE;
             front->reset_jump();
             if (front->zOffset > 0)
                 front->zOffset = 0;
 
+            /* the other bro walks back to the lead bro, when they are together */
             if (together)
             {
                 back->reset_jump();
@@ -813,15 +881,18 @@ void Room::run()
             resetsAction = 0;
         }
 
+        /* the map and the palette fader go on again */
         reset_vblank_handlers();
         map->resume();
         fader->resume();
 
+        /* the script starts at the entry script, but not after a screen that tore the room down */
         if (!tornDown)
         {
             FieldScript *runner = this->script;
             u32 script;
 
+            /* the entry script is the one set for the entry, else the zone's own */
             if (runsEnterScript)
             {
                 script = enterScript;
@@ -841,6 +912,7 @@ void Room::run()
             tornDown = 0;
         }
 
+        /* the objects get the map; new objects settle onto the tiles */
         for (i = 0; i < entryCount; i++)
         {
             Enemy *e = enemies[i];
@@ -855,17 +927,20 @@ void Room::run()
             }
         }
 
+        /* the water shots get the map too */
         for (j = 0; j < ROOM_SHOTS; j++)
             this->shots[j]->map = map;
         if (pairMove == PAIR_MOVE_SURF)
             front->cellX = front->cellY = back->cellX = back->cellY = -1;
 
+        /* after a battle the music resumes; otherwise the room's music starts */
         if (startsBattle)
         {
             music_resume(0, -1, 16);
         }
         else if (newRoom || fromSave || firstLoad)
         {
+            /* the music when entering: silent, the area's song, or the song of the entry */
             switch (enterMusic)
             {
             case 0:
@@ -888,6 +963,7 @@ void Room::run()
                 music_set_volume(0, FULL_VOLUME, 16);
         }
 
+        /* the room is not new any more; the keys of the buttons follow the lead bro */
         firstLoad = 0;
         runsEnterScript = 0;
         fadedOut = 0;
@@ -895,12 +971,14 @@ void Room::run()
         buttons[0].switchKey = leader == LEADER_MARIO ? R_BUTTON : L_BUTTON;
         bro_load_button_icon(front);
 
+        /* a blocked button picture is copied again */
         if (front->button->prevBlocked)
         {
             dma_copy_or_queue(gfx->tiles[4]->dst + 136 * TILE_SIZE_4BPP, OBJ_TILES(126 + front->index * 32),
                               4 * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
         }
 
+        /* the second button gets the other key */
         buttons[1].key = leader == LEADER_MARIO ? B_BUTTON : A_BUTTON;
         buttons[1].switchKey = leader == LEADER_MARIO ? L_BUTTON : R_BUTTON;
         bro_load_button_icon(back);
@@ -911,6 +989,7 @@ void Room::run()
                               4 * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
         }
 
+        /* the room runs now; a join that is under way is kept */
         state = ROOM_RUN;
         if (phase != ROOM_BROS_JOIN)
             phase = ROOM_IDLE;
@@ -919,6 +998,7 @@ void Room::run()
 
         set_hammer_color();
 
+        /* a suspended room fades in and waits; else its scripts go on */
         if (suspended)
         {
             if (menuId != NO_MENU)
@@ -933,6 +1013,7 @@ void Room::run()
             state = ROOM_RUN;
         }
 
+        /* the flags of the screens that were asked for are cleared */
         startsBattle = 0;
         opensSaveMenu = 0;
         opensMap = 0;
@@ -940,17 +1021,20 @@ void Room::run()
         gameOver = 0;
         menuId = NO_MENU;
 
+        /* the waves start again, and the room is the running screen */
         restart_waves();
         gbplayer_link_open();
         gUnpackTask = NULL;
         gRunningScreen = SCREEN_ROOM;
         break;
 
+    /* the picture fades in from black */
     case ROOM_FADE_IN:
         start_fade(FADE_IN, 8, RGB_BLACK, ALL_PALETTES, ALL_PALETTES);
         this->script->resume();
         sideScript->resume();
 
+        /* the camera scrolls back to the lead bro */
         if (scrollsBack)
         {
             s32 top;
@@ -973,11 +1057,16 @@ void Room::run()
 
         state = ROOM_RUN;
 
+    /* the room is loaded: one frame of update */
     case ROOM_RUN:
         update();
         break;
     }
 }
+
+/* ==========================================================================
+ * One frame of a loaded room
+ * ========================================================================== */
 
 /* One frame of a room that is loaded: opens the screen that was asked for, goes on with what the room is
  * doing (Room.phase), lets the bros and the objects move, then moves the camera and places all sprites. */
@@ -988,6 +1077,7 @@ void Room::update()
     RoomZone *zone;
     s32 i;
 
+    /* the first screen that was asked for takes over this frame, in this order */
     if (minigame != NO_MINIGAME)
     {
         start_minigame();
@@ -1036,6 +1126,7 @@ void Room::update()
         return;
     }
 
+    /* a message is shown when its delay has run out */
     if (messageDelay > 0)
     {
         messageDelay--;
@@ -1043,19 +1134,23 @@ void Room::update()
             messageDue = 1;
     }
 
+    /* the flying state of the last frame is kept */
     prevFlying = flying;
 
+    /* after a battle the camera keeps scrolling to its place */
     if (!inTransition && battleScrolling)
     {
         step_scroll();
         battleScrolling = is_scrolling();
     }
 
+    /* what the room does now, one phase per frame */
     switch (phase)
     {
     case ROOM_IDLE:
         break;
 
+    /* the room starts once the fade has ended and the entry is done */
     case ROOM_ENTER:
         if (fade_running())
             break;
@@ -1067,6 +1162,7 @@ void Room::update()
         noContacts = 0;
         break;
 
+    /* the bros are under the control of the player */
     case ROOM_PLAY:
         if (restoresColour9 && !fade_running())
         {
@@ -1078,20 +1174,24 @@ void Room::update()
         key_sound_update();
         step_konami_code();
 
+        /* one shoulder button pressed while the other is held: the buttons are reset */
         if (!front->joined && test_keys(KEYS_SHOULDERS_PRESSED))
             bros_reset_buttons(3);
         if (changingPlaces || resumesPairMove)
             break;
 
+        /* the buttons of both bros look at the keys */
         back_bro_check_button((u32)keys);
         front_bro_check_button((u32)keys);
         break;
 
+    /* the back bro walks to the front one, then they are together */
     case ROOM_BROS_JOIN:
         back->step_move(entries);
         if (back->move_running())
             break;
 
+        /* they stop, then walk at the same speed and line up */
         front->speedX = front->speedY = back->speedX = back->speedY = 0;
         front->moveStopsAtObjs = front->moveStopsAtTiles = back->moveStopsAtObjs = back->moveStopsAtTiles = 0;
         front->busy = back->busy = 0;
@@ -1100,6 +1200,7 @@ void Room::update()
         together = 1;
         bros_line_up(0);
 
+        /* a pair move that waited for the bros to join starts now */
         switch (pairMove)
         {
         case PAIR_MOVE_MINI:
@@ -1135,11 +1236,13 @@ void Room::update()
         suspended = 0;
         break;
 
+    /* the camera scrolls to the other bro, then he leads */
     case ROOM_SWITCH_LEADER:
         step_scroll();
         if (is_scrolling())
             break;
 
+        /* the buttons change their places in their lists */
         if (back->button->savedPosB[0] != -1)
         {
             back->button->listPos[0] = back->button->savedPosB[0];
@@ -1151,6 +1254,7 @@ void Room::update()
         if (cameraTarget == leader)
             cameraTarget ^= 1;
 
+        /* the other bro leads now; the script learns it */
         leader ^= 1;
         gFieldScript->vars[FIELD_VAR_LEAD_HERO - 16] = leader;
         gFieldScript->vars[FIELD_VAR_CAMERA_TARGET - 16] = cameraTarget;
@@ -1160,6 +1264,7 @@ void Room::update()
         front->leads = 1;
         back->leads = 0;
 
+        /* the lead bro has A and R, the other one B and L */
         front->button->key = A_BUTTON;
         front->button->switchKey = R_BUTTON;
         back->button->key = B_BUTTON;
@@ -1170,6 +1275,7 @@ void Room::update()
         bro_update_button(front, 0, 0);
         bro_update_button(back, 0, 0);
 
+        /* the two zones change sides with the bros */
         zone = zones[0];
         zones[0] = zones[1];
         zones[1] = zone;
@@ -1178,6 +1284,7 @@ void Room::update()
         suspended = 0;
         break;
 
+    /* the water rises: after a while the water pair move starts */
     case ROOM_FILL_WATER:
         if (--timer > 0)
             break;
@@ -1188,6 +1295,7 @@ void Room::update()
         phase = ROOM_PLAY;
         break;
 
+    /* the room leaves: it fades out first, then does what was asked */
     case ROOM_LEAVE_6:
     case ROOM_CHANGE_ROOM:
     case ROOM_CHANGE_ROOM_SURFING:
@@ -1210,6 +1318,7 @@ void Room::update()
             break;
         }
 
+        /* the fade has ended: the screen that was asked for opens */
         switch (phase)
         {
         case ROOM_CHANGE_ROOM:
@@ -1220,11 +1329,13 @@ void Room::update()
                 exitHeading = front->heading;
             }
 
+            /* the bros take the exit; surfing keeps the direction */
             front->busy = 0;
             take_exit();
             cameSurfing = phase == ROOM_CHANGE_ROOM_SURFING;
             break;
 
+        /* unloading the room opens the minigame that was asked for */
         case ROOM_UNLOAD:
             request_minigame(0);
             start_minigame();
@@ -1255,6 +1366,7 @@ void Room::update()
             suspended = 1;
             break;
 
+        /* game over and the ending replace the room */
         case ROOM_GAME_OVER:
             request_game_over();
             start_game_over();
@@ -1265,12 +1377,14 @@ void Room::update()
             start_ending();
             return;
 
+        /* the room switches: the lead bro changes, the other one is left behind */
         case ROOM_SWITCH_ROOM:
             bro_update_button(front, 0, 0);
             bro_update_button(back, 0, 0);
             leader ^= 1;
             gFieldScript->vars[FIELD_VAR_LEAD_HERO - 16] = leader;
 
+            /* the bro who is left behind is kept with his place */
             back = bros[leader ^ 1];
             u16 leftRoom = leftBroRoom;
             u8 dir = leftBroDir;
@@ -1287,6 +1401,7 @@ void Room::update()
             leftBroZ = back->posZ;
             leftBroZOffset = back->zOffset;
 
+            /* the bros are free again, and the room changes */
             front->busy = 0;
             back->busy = 0;
             change_room(leftRoom, 0, dir, x, y, z + zOffset, 0, 0, -1, true);
@@ -1299,10 +1414,12 @@ void Room::update()
         phase = ROOM_IDLE;
         return;
 
+    /* a battle: the screen fades out, then the battle starts */
     case ROOM_BATTLE:
         if (fadedOut)
             break;
 
+        /* the transition to the battle goes on until it is done */
         step_battle_transition();
         if (in_transition())
             break;
@@ -1317,18 +1434,22 @@ void Room::update()
         return;
     }
 
+    /* the bros' tiredness and the sliding of the buttons are updated */
     bros_update_exhausted();
     slide_buttons();
 
     if (phase == ROOM_PLAY)
     {
+        /* START changes the places of the bros, when neither one jumps */
         if (test_keys(KEYS_CHANGE_PLACES) && !changingPlaces && front->jumpFrame == -1 &&
             back->jumpFrame == -1 && front->action <= ACTION_WALK && back->action <= ACTION_WALK)
         {
+            /* the bros may switch; else the buzzer sounds */
             if (maySwitch)
             {
                 if (together)
                 {
+                    /* together, the bros change places only at the same depth */
                     if (front->compare_depth(back) == 0)
                     {
                         play_sound(leader == LEADER_MARIO ? 0x1B : 9, -1);
@@ -1337,6 +1458,7 @@ void Room::update()
                 }
                 else
                 {
+                    /* apart: the switch sound plays when no bro is left behind */
                     if (leftBro == NO_BRO_LEFT)
                     {
                         play_sound(leader == LEADER_MARIO ? 0x1B : 9, -1);
@@ -1362,6 +1484,7 @@ void Room::update()
             }
         }
 
+        /* SELECT opens the menu; while a bro is in an action the buzzer sounds */
         if (test_keys(KEYS_MENU) && test_flag(gGameVars->roomFlags, NULL, FLAG_MENU_ON))
         {
             if (!inAction)
@@ -1379,6 +1502,7 @@ void Room::update()
 
     if (!inTransition || gfxState < 0)
     {
+        /* each object forgets the contacts of the last frame and blinks */
         parts = entries;
         s32 j = entryCount;
         for (; j != 0; j--, parts++)
@@ -1390,6 +1514,7 @@ void Room::update()
             }
         }
 
+        /* the blocks go on with their animation */
         if (blockStart != 0)
         {
             Block **list = &blocks[blockStart];
@@ -1402,6 +1527,7 @@ void Room::update()
             }
         }
 
+        /* the walkers jump: characters, boards and enemies */
         if (walkerStart != 0)
         {
             s32 j;
@@ -1415,9 +1541,11 @@ void Room::update()
             }
         }
 
+        /* the bros change places step by step */
         if (changingPlaces)
             bros_step_change_places();
 
+        /* the bros do not move while the camera scrolls after a battle */
         if (!battleScrolling)
         {
             if (inTransition)
@@ -1428,10 +1556,12 @@ void Room::update()
                 bros_step_walking();
         }
 
+        /* the buttons are checked, then each bro's action goes on */
         bros_check_buttons();
         front->update_doing(pairMove);
         back->update_doing(pairMove);
 
+        /* the tossed enemies keep moving */
         if (enemyCount != 0)
         {
             Enemy **list = &enemies[enemyStart];
@@ -1441,6 +1571,7 @@ void Room::update()
                 (*list)->step_toss();
         }
 
+        /* the water shots move */
         shot = shots;
         for (i = 0; i < ROOM_SHOTS; i++, shot++)
             (*shot)->step(entries, entryCount);
@@ -1448,14 +1579,17 @@ void Room::update()
 
     if (!inTransition || gfxState <= 0)
     {
+        /* the camera follows the lead bro, but not while the room changes */
         if (phase != ROOM_CHANGE_ROOM && phase != ROOM_CHANGE_ROOM_SURFING && cameraFollows && !scrollMode)
         {
             camera_update(cameraTarget);
         }
 
+        /* the camera is the scroll plus the shake */
         camX = scrollX + shakeX;
         camY = scrollY + shakeY;
 
+        /* the camera stays inside the map */
         if (camX < 0)
             camX = 0;
         else if (camX > mapWidth - SCREEN_WIDTH)
@@ -1466,6 +1600,7 @@ void Room::update()
         else if (camY > mapHeight - SCREEN_HEIGHT)
             camY = mapHeight - SCREEN_HEIGHT;
 
+        /* objects go to their places on the screen; in a transition they do not move */
         parts = entries;
 
         if (!inTransition)
@@ -1492,6 +1627,7 @@ void Room::update()
 
         s32 j;
 
+        /* the water shots are placed too */
         shot = shots;
         j = ROOM_SHOTS;
         for (; j != 0; j--, shot++)
@@ -1506,6 +1642,7 @@ void Room::update()
         s32 prio;
         FieldObj *support;
 
+        /* side by side, one bro is drawn on top, as drawnInFront says */
         if (together && front->posY == back->posY)
         {
             if (drawnInFront == 1)
@@ -1557,6 +1694,7 @@ void Room::update()
                 back->attached->depth = support->sprite->depth - 1;
         }
 
+        /* the bro further back on the screen is sorted first */
         if (front->posY / ONE_PIXEL < back->posY / ONE_PIXEL ||
             (front->posY / ONE_PIXEL == back->posY / ONE_PIXEL && drawnInFront == 2))
         {
@@ -1571,14 +1709,17 @@ void Room::update()
                               pairMove == PAIR_MOVE_UNDERGROUND ? entryCount - 1 : entryCount);
         }
 
+        /* popups move along; the keys held while a bro touches something are kept */
         place_popups();
         sprites_step_anims();
         if (front->sides || front->contact)
             contactKeys = keys->held;
     }
 
+    /* the map is aimed at the camera */
     map->aim_camera(camX, camY);
 
+    /* a message is shown at the top or the bottom, as set */
     if (messageDue)
     {
         u8 *text = gfx->message;
@@ -1587,6 +1728,10 @@ void Room::update()
         messageDue = 0;
     }
 }
+
+/* ==========================================================================
+ * Vertical blank handlers and backups
+ * ========================================================================== */
 
 static void run_vblank_handlers(void)
 {
@@ -1656,6 +1801,10 @@ void Room::restore_backup()
     backup->taken = 0;
 }
 
+/* ==========================================================================
+ * Contacts of the bros and the objects
+ * ========================================================================== */
+
 /* Lets every person, sign and enemy look at what it touches: the bros first, as far as they can be touched
  * in the state they are in, then the other objects. Broken barrels and rocks vanish. */
 void Room::step_contacts()
@@ -1663,6 +1812,7 @@ void Room::step_contacts()
     s32 first;
     FieldObj **slot;
 
+    /* characters look at the bros first, then at the other objects */
     if (charStart != 0)
     {
         u32 remaining;
@@ -1671,22 +1821,26 @@ void Room::step_contacts()
 
         for (remaining = charCount; remaining != 0; remaining--)
         {
+            /* the bros touch the character, unless they are changing places */
             if (!changingPlaces)
             {
                 if (pairMove != PAIR_MOVE_UNDERGROUND)
                     (*slot)->resolve_contacts(&entries[leader], 1, 0);
 
+                /* the other bro counts too, unless the bros walk together (not underground) */
                 if (!together || pairMove == PAIR_MOVE_UNDERGROUND)
                 {
                     (*slot)->resolve_contacts(&entries[leader ^ 1], 1, 0);
                 }
             }
 
+            /* then the character looks at all objects from the third entry on */
             (*slot)->resolve_contacts(&entries[2], entryCount - 2, 0);
             slot++;
         }
     }
 
+    /* signs and boards look at the objects too */
     if (boardStart != 0)
     {
         FieldObj **slot = &entries[boardStart];
@@ -1715,6 +1869,7 @@ void Room::step_contacts()
         }
     }
 
+    /* the enemies look at the objects, then stop blinking */
     if (enemyStart != 0)
     {
         Enemy **slot = &enemies[enemyStart];
@@ -1750,6 +1905,7 @@ void Room::step_contacts()
     else
         first = 0;
 
+    /* a broken barrel or rock is hidden once its animation is done */
     if (first > 0)
     {
         u32 remaining;
@@ -1813,20 +1969,27 @@ void Room::step_entries()
     }
 }
 
+/* ==========================================================================
+ * Where a bro's box overlaps an object
+ * ========================================================================== */
+
 /* Which bros' boxes overlap that of object `idx`: bit 0 for Mario, bit 1 for Luigi. */
 u32 Room::bros_touching(u32 idx)
 {
     u8 mask;
     FieldObj *subject = entries[idx];
 
+    /* the box of the object: its left side, its height and its depth */
     mask = 0;
     s32 leftS = subject->posX - (subject->boxWidth >> 1);
     s32 yS = subject->posY + subject->boxOfsY;
     s32 depthS = subject->posZ;
 
+    /* the height above the ground counts in the depth */
     if (subject->zOffset > 0 || (subject->zOffset < 0 && subject->prev.zOffset < 0))
         depthS += subject->zOffset;
 
+    /* each of the two bros must overlap the object in all three directions */
     for (s32 k = 0; k < 2; k++)
     {
         s32 hi;
@@ -1835,6 +1998,7 @@ u32 Room::bros_touching(u32 idx)
         u32 fullO = other->boxWidth;
         s32 leftO = other->posX - (fullO >> 1);
 
+        /* the overlap in width, from the left edge of the box further left */
         if (leftO < leftS)
         {
             hi = leftO + fullO;
@@ -1849,6 +2013,7 @@ u32 Room::bros_touching(u32 idx)
         if (hi - lo <= 0)
             continue;
 
+        /* the overlap in height on the ground */
         s32 yO = other->posY + other->boxOfsY;
         if (yO > yS)
             hi = yS - (yO - other->boxDepth);
@@ -1858,6 +2023,7 @@ u32 Room::bros_touching(u32 idx)
         if (hi <= 0)
             continue;
 
+        /* the overlap in depth, counting the height of the other object */
         s32 depthO = other->posZ;
         yO = other->zOffset;
         if (yO > 0 || (yO < 0 && other->prev.zOffset < 0))
@@ -1876,6 +2042,10 @@ u32 Room::bros_touching(u32 idx)
 
     return mask;
 }
+
+/* ==========================================================================
+ * Keys the player presses
+ * ========================================================================== */
 
 /* Whether the player asks for something (enum RoomKeys). */
 bool Room::test_keys(u32 which)
@@ -2015,6 +2185,10 @@ bool Room::step_konami_code()
     return false;
 }
 
+/* ==========================================================================
+ * Saving the room and finding bean spots
+ * ========================================================================== */
+
 /* Writes what the save file keeps of the room: how the bros act together, and where each of them is. */
 void Room::write_save()
 {
@@ -2110,6 +2284,10 @@ u32 Room::find_bean_spot(FieldObj *entry)
 
     return -1;
 }
+
+/* ==========================================================================
+ * Popups and the items from blocks
+ * ========================================================================== */
 
 /* Shows what comes out of a block or the ground (enum DropKind) rising from a place in the room. If all
  * popups are in use, the one that is furthest on is replaced. */
@@ -2208,6 +2386,10 @@ void Room::build_item_message(u32 unused, s32 kind, u32 id, u32 flag)
     }
 }
 
+/* ==========================================================================
+ * Palettes and sprites of a loaded room
+ * ========================================================================== */
+
 /* Loads the palettes of the room's objects, of the bros in the barrel or the water, and the shared ones. */
 void Room::load_palettes(u16 id)
 {
@@ -2254,11 +2436,16 @@ void Room::create_sprites(u16 def)
         shots[i]->create_sprite();
 }
 
+/* ==========================================================================
+ * Making the objects and blocks of a room
+ * ========================================================================== */
+
 /* Makes the objects of object list `def`. The list has the objects of one type next to each other, so the
  * room notes where each type starts and how many it has. Entries 0 and 1 are the bros. A rock that was
  * broken before is not there any more. */
 void Room::build_entries(u32 def)
 {
+    /* the number of objects; then the counters of every kind start at zero */
     room_objs_count(def, &entryCount);
     charStart = 0;
     charCount = 0;
@@ -2276,6 +2463,7 @@ void Room::build_entries(u32 def)
     boardStart = 0;
     boardCount = 0;
 
+    /* every object of the list is made by its kind */
     for (s32 index = 0; index < entryCount; index++)
     {
         FieldObj *entry;
@@ -2287,6 +2475,7 @@ void Room::build_entries(u32 def)
         {
             Bro *bro = new (1, "FPC", 1) Bro(def, index);
 
+            /* under water the bros have slower speeds */
             if (underwater)
                 bro->set_speeds(0x100, 0x100, 210, 13);
             else
@@ -2397,8 +2586,10 @@ void Room::build_entries(u32 def)
         entries[index]->index = index;
     }
 
+    /* the lead bro is marked as the leader */
     bros[leader]->leads = 1;
 
+    /* the walkers: characters, then boards, then enemies, one after another */
     u32 firstWalker = charStart;
     if (firstWalker == 0)
     {
@@ -2409,6 +2600,8 @@ void Room::build_entries(u32 def)
 
     walkerStart = firstWalker;
     walkerCount = charCount + boardCount + enemyCount;
+
+    /* the water shots are made, one for each slot */
     for (s32 slot = 0; slot < ROOM_SHOTS; slot++)
         shots[slot] = new (1, "FPSB", 1) WaterShot(slot);
 }
@@ -2423,23 +2616,29 @@ void Room::build_blocks()
     s32 count = header[0];
     BlockDef *def = (BlockDef *)(header - ((header[4] << 8) | header[3]));
 
+    /* no bean spot is known yet */
     beanSpotCount = 0;
 
+    /* each entry of the table: blocks become objects, bean spots go to a list of their own */
     for (s32 i = 0; i < count; i++, blockId++, def++)
     {
         u32 tag;
         Block *item;
         u8 type = def->kind;
 
+        /* the hidden bit is not part of the kind */
         switch (type & ~BLOCK_HIDDEN)
         {
         case 0:
         case BLOCK_PER_BRO:
         case BLOCK_SECOND_LOOK:
             item = new (1, "SBLK", 1) Block(def, blockId, -1, -1);
+
+            /* a hidden block that can be hit starts invisible */
             if ((type & BLOCK_HIDDEN) && item->hittable)
                 item->visible = 0;
 
+            /* the block takes the next free entry */
             item->index = entryCount;
             entries[entryCount] = item;
             if (blockStart == 0)
@@ -2449,6 +2648,7 @@ void Room::build_blocks()
             entryCount++;
             break;
 
+        /* bean spots are no objects: they have a list of their own, and a flag says if they were dug */
         case BEAN_SPOT:
         case BEAN_SPOT_HIDDEN:
             beanSpots[beanSpotCount].hidden = type != BEAN_SPOT;
@@ -2467,6 +2667,10 @@ void Room::build_blocks()
     }
 }
 
+/* ==========================================================================
+ * Display, fades and wipes
+ * ========================================================================== */
+
 /* Sets the display up when the room is loaded or comes back: all backgrounds, no window, the text layer
  * cleared if it was used for something else, the music at its old volume. Bros who are new in the room walk
  * in. */
@@ -2475,6 +2679,7 @@ void Room::restore_display()
     REG_BUF_DISPCNT = DISPCNT_OBJ_ON | DISPCNT_BG3_ON | DISPCNT_BG2_ON | DISPCNT_BG1_ON | DISPCNT_BG0_ON |
                       DISPCNT_OBJ_1D_MAP;
 
+    /* background 0 goes back to its saved settings */
     if (restoresBg0)
     {
         REG_BUF_BG0CNT = savedBg0Cnt;
@@ -2483,8 +2688,10 @@ void Room::restore_display()
         restoresBg0 = 0;
     }
 
+    /* no window is shown */
     gBgRequestPtr->win0On = 0;
 
+    /* a new room: the bros walk in when the whole d-pad is held */
     if (newRoom)
     {
         if (entering)
@@ -2503,6 +2710,7 @@ void Room::restore_display()
         newRoom = 0;
     }
 
+    /* the button icons hide unless A, B or sideways on the d-pad is held */
     if (iconsForce == ICONS_STAY_AWAY ||
         (iconsForce == ICONS_WITH_KEYS &&
          (gSys.keyMask & (A_BUTTON | B_BUTTON | DPAD_RIGHT | DPAD_LEFT)) == 0))
@@ -2510,6 +2718,7 @@ void Room::restore_display()
         iconsY = ICONS_HIDDEN_Y;
     }
 
+    /* the room starts its entry the first time it is shown */
     if (phase == ROOM_IDLE)
     {
         phase = ROOM_ENTER;
@@ -2517,12 +2726,14 @@ void Room::restore_display()
         afterGameOver = 0;
     }
 
+    /* the music gets its volume back */
     if (restoresVolume)
     {
         music_set_volume(0, savedVolume >> 8, 8);
         restoresVolume = 0;
     }
 
+    /* the timer on the screen is drawn again */
     if (gScreenTimer->shown)
         gScreenTimer->set_gfx(gScreenTimer->tile, gScreenTimer->palette);
 
@@ -2582,6 +2793,7 @@ void Room::start_fade(u32 mode, u32 frames, u16 colour, u16 bgMask, u16 objMask)
  * farthest corner of the screen. */
 void Room::start_circle_wipe(u32 mode, u32 duration, s16 x, s16 y)
 {
+    /* the text goes, and the picture is cleared for the wipe */
     script->clear_text_box();
     messageDelay = 0;
     gMemFill(ALL_PIXELS(9), BG_TILES(3, 0), TILE_SIZE_4BPP);
@@ -2590,6 +2802,7 @@ void Room::start_circle_wipe(u32 mode, u32 duration, s16 x, s16 y)
     switch (mode)
     {
     case FADE_CIRCLE_OPEN:
+        /* opening: the palettes that were changed come back, else all palettes do */
         if (dirtyMask != 0)
         {
             gSys.objPalDirty = dirtyMask >> 16;
@@ -2610,6 +2823,7 @@ void Room::start_circle_wipe(u32 mode, u32 duration, s16 x, s16 y)
 
         /* fall through */
 
+    /* the circle: its centre, and a radius that reaches the far corner */
     case FADE_CIRCLE_CLOSE:
         gSys.cpuCopy = 1;
         circleWipe.x = x;
@@ -2628,6 +2842,7 @@ void Room::start_circle_wipe(u32 mode, u32 duration, s16 x, s16 y)
         break;
     }
 
+    /* the wipe is drawn on background 0, from map block 25 */
     BG_PALETTE(15)[9] = 0;
     gSys.bgPalDirty |= 1 << 15;
     gBgRequestPtr->bg0Vofs = 0;
@@ -2657,10 +2872,15 @@ bool Room::fade_running()
     }
 }
 
+/* ==========================================================================
+ * Freeing the room while another screen is open
+ * ========================================================================== */
+
 /* Frees what the room does not need while another screen is open. The objects and the script stay, and the
  * room loads the rest again when it comes back. */
 void Room::tear_down()
 {
+    /* the hands' sounds stop; the keys and the objects are kept for the return */
     bros_stop_hand_sounds();
     step_contacts();
     step_entries();
@@ -2669,6 +2889,7 @@ void Room::tear_down()
     savedSwapUpDown = gSys.swapUpDown;
     savedSwapRightLeft = gSys.swapRightLeft;
 
+    /* the memory of the wipe, the gradient and the tasks goes */
     if (ringWipe != NULL)
     {
         delete ringWipe;
@@ -2695,6 +2916,7 @@ void Room::tear_down()
 
     script->free_text();
 
+    /* the sprites go if they were made */
     if (callbacksPending)
     {
         sprites_free();
@@ -2712,6 +2934,7 @@ void Room::tear_down()
     sideScript->pause();
     pause();
 
+    /* each object saves its sprite, so that it can be drawn again */
     for (s32 i = 0; i < entryCount; i++)
     {
         entries[i]->save_sprite();
@@ -2719,6 +2942,10 @@ void Room::tear_down()
 
     tornDown = 1;
 }
+
+/* ==========================================================================
+ * The menu, save, map and shop screens
+ * ========================================================================== */
 
 /* Opens the menu (Room.menuId) or one of its pages. */
 void Room::open_menu()
@@ -2833,6 +3060,10 @@ void Room::take_control()
     front->busy = 1;
 }
 
+/* ==========================================================================
+ * Waves on an underwater picture
+ * ========================================================================== */
+
 /* Lets the picture wave (kind 0 is the only one). */
 void Room::start_waves(s32 flag)
 {
@@ -2880,6 +3111,10 @@ void Room::hide_popups()
             sprite_delist(popup->sprite);
     }
 }
+
+/* ==========================================================================
+ * Battles: start and setup
+ * ========================================================================== */
 
 /* A battle begins because `lead` met the enemy `other` (mode: enum BattleStart): stops the enemy and the
  * bros, plays the sound for it and starts the transition. scrolls: the camera first moves to the bros. */
@@ -2948,9 +3183,11 @@ void Room::set_battle(u32 battle, u8 index, u8 body, u32 start, u32 background, 
 /* Starts the battle of Room::set_battle. The bros get back the look they had before the transition. */
 void Room::start_battle()
 {
+    /* the Game Boy Player link is closed for the battle */
     gbplayer_link_close();
     battle.opening = battleStart;
 
+    /* the party: both bros together, Mario leading, or one bro alone */
     if (together)
         battle.party = leader;
     else if (switching)
@@ -2958,6 +3195,7 @@ void Room::start_battle()
     else
         battle.party = PARTY_MARIO_ALONE + battleBro;
 
+    /* the battle remembers which bro leads */
     battle.luigiLeads = battleBro;
     battle.nextBattle = NO_BATTLE;
     music_stop(0);
@@ -2971,6 +3209,7 @@ void Room::start_battle()
         else
             part = back;
 
+        /* only a bro with a saved sprite gets his look back */
         if (!part->spriteSave.valid)
             continue;
 
@@ -2993,6 +3232,7 @@ void Room::start_battle()
         part->shapeLoaded = 0;
     }
 
+    /* the room is torn down, then its map is freed */
     tear_down();
 
     if (map != NULL)
@@ -3001,6 +3241,7 @@ void Room::start_battle()
         map = NULL;
     }
 
+    /* the room is loaded again after the battle; the battle screen is the running one */
     set_irq_callback(IRQ_SLOT_VBLANK, NULL);
     state = ROOM_LOAD_FADER;
     gRunningScreen = SCREEN_BATTLE;
@@ -3009,8 +3250,13 @@ void Room::start_battle()
     if (gUnpackTask == NULL)
         gUnpackTask = unpack_queue_run;
 
+    /* the battle task takes over the frames */
     new (0, "BTL ", 0) BattleTask(8, "BTL ", &battle);
 }
+
+/* ==========================================================================
+ * Leaving the room through an exit
+ * ========================================================================== */
 
 /* Takes the bros through the exit into the next room. They come in at the exit's point there, or on the same
  * line as they left on. Actions that cannot go on there are ended first. */
@@ -3075,6 +3321,10 @@ void Room::place_popups()
     }
 }
 
+/* ==========================================================================
+ * Loading the tiles of the room
+ * ========================================================================== */
+
 /* Unpacks the tiles of the sprites that every room uses, at once. */
 void Room::load_shared_tiles()
 {
@@ -3120,6 +3370,10 @@ void Room::load_tile_maps()
         gfx->roomTileMaps[i] = sprite_load_tile_map(0, *p, -1, 1);
 }
 
+/* ==========================================================================
+ * Enemies that come back, objects that go
+ * ========================================================================== */
+
 /* Brings back the enemies of the room that were defeated. They are taken from entry 2 on, so it works only
  * in rooms where they come first. */
 void Room::revive_enemies()
@@ -3147,12 +3401,17 @@ void Room::destroy_entries()
         delete shots[j];
 }
 
+/* ==========================================================================
+ * Changing to another room
+ * ========================================================================== */
+
 /* Leaves for room `id`, or for another place in the same room. The objects and everything loaded go; the
  * room's task then loads the new room. If the bros are apart, the other one stays behind, unless the script
  * says he comes along. */
 void Room::change_room(u16 id, u16 walkIn, u8 dir, s32 x, s32 y, s32 z, s32 zOffset, s32 script, s8 music,
                        bool leavesBro)
 {
+    /* the hands' sounds stop and the link closes */
     bros_stop_hand_sounds();
     gbplayer_link_close();
 
@@ -3169,6 +3428,7 @@ void Room::change_room(u16 id, u16 walkIn, u8 dir, s32 x, s32 y, s32 z, s32 zOff
 
     destroy_entries();
 
+    /* the room's tasks are deleted; the new room makes them again */
     if (entryTask != NULL)
     {
         delete entryTask;
@@ -3181,6 +3441,7 @@ void Room::change_room(u16 id, u16 walkIn, u8 dir, s32 x, s32 y, s32 z, s32 zOff
         oamTask = NULL;
     }
 
+    /* the text system closes, and the room's pictures go */
     this->script->free_text();
     text_system_close();
 
@@ -3208,10 +3469,12 @@ void Room::change_room(u16 id, u16 walkIn, u8 dir, s32 x, s32 y, s32 z, s32 zOff
         map = NULL;
     }
 
+    /* the scripts pause and the vblank handler is removed */
     set_irq_callback(IRQ_SLOT_VBLANK, NULL);
     this->script->pause();
     sideScript->pause();
 
+    /* the values the new room needs to place the bros */
     entering = walkIn;
     enterDir = dir;
     enterX = x;
@@ -3221,12 +3484,14 @@ void Room::change_room(u16 id, u16 walkIn, u8 dir, s32 x, s32 y, s32 z, s32 zOff
     enterScript = script;
     enterMusic = music;
 
+    /* the sprites go free if they were made */
     if (callbacksPending)
     {
         sprites_free();
         callbacksPending = 0;
     }
 
+    /* the room task loads the new room from the start */
     newRoom = 1;
     cameSurfing = 0;
     room = id;
@@ -3318,6 +3583,10 @@ void Room::start_game_over()
     }
 }
 
+/* ==========================================================================
+ * Placing the bros when they enter
+ * ========================================================================== */
+
 /* Puts the bros where they come into the room. With no height given they stand on the floor there. A bro who
  * was left behind in this room is where he was; in another room he is not shown. */
 void Room::place_bros()
@@ -3325,10 +3594,12 @@ void Room::place_bros()
     FieldObj *back = this->back;
     FieldObj *front = this->front;
 
+    /* the lead bro is put at the entrance */
     front->posX = enterX;
     front->posY = enterY;
     front->zOffset = enterZOffset;
 
+    /* a given height is used, else the floor is looked up */
     if (enterZ >= 0)
     {
         front->posZ = enterZ;
@@ -3340,9 +3611,11 @@ void Room::place_bros()
         s32 upperZ;
         s32 height;
 
+        /* the floor height is read from the map at the bro's place */
         front->map = map;
         MapTile *tile = map->map_tile_heights(front->posX, front->posY, &lowerZ, &middleZ, &upperZ, true, true);
 
+        /* an entrance can be on the upper floor */
         if (enterZ == ENTER_ON_UPPER_FLOOR)
         {
             height = upperZ;
@@ -3358,6 +3631,7 @@ void Room::place_bros()
         front->tile = tile;
     }
 
+    /* the previous place is the same, so the bro does not move in the first frame */
     front->prev.posX = front->posX;
     front->prev.posY = front->posY;
     front->prev.posZ = front->posZ;
@@ -3366,10 +3640,12 @@ void Room::place_bros()
     front->heading = enterDir << 5;
     front->refresh_motion(1);
 
+    /* the other bro: with the lead one, or left behind */
     if (back != NULL)
     {
         back->zOffset = front->zOffset;
 
+        /* together or switching: the bros join again */
         if (together || switching)
         {
             back->dir = front->dir;
@@ -3394,6 +3670,7 @@ void Room::place_bros()
         }
     }
 
+    /* surfing: both take the direction the surf had when they left */
     if (pairMove == PAIR_MOVE_SURF && turnAngle != 0)
     {
         front->dir = back->dir = exitDir;
@@ -3449,10 +3726,15 @@ void Room::camera_jump_to_entry(s32 idx, u32 snap)
     camY = scrollY + shakeY;
 }
 
+/* ==========================================================================
+ * The camera follows the bros
+ * ========================================================================== */
+
 /* Moves the camera with object `focusIndex` when it leaves the middle part of the screen (Room.followLeft and
  * so on), and keeps the camera on the map. A jump moves it up only near the upper edge. */
 void Room::camera_update(s32 focusIndex)
 {
+    /* the camera follows the focus object, if there is one */
     if (focusIndex >= 0)
     {
         s16 deadBottom;
@@ -3466,6 +3748,7 @@ void Room::camera_update(s32 focusIndex)
         u8 deadLeft = !cameraCentered ? followLeft : SCREEN_WIDTH / 2;
         u8 deadRight = !cameraCentered ? followRight : SCREEN_WIDTH / 2;
 
+        /* walking left or right beyond the dead zone moves the camera */
         if (relX < deadLeft)
         {
             if (focusX < prevFocusX)
@@ -3477,6 +3760,7 @@ void Room::camera_update(s32 focusIndex)
                 scrollX += focusX - prevFocusX;
         }
 
+        /* up and down: the ground counts, and during a jump the place where it started */
         s32 prevFocusY = focusY;
         s32 floorZ = focus->jumpFrame >= 0 ? focus->jumpStartZ : focus->posZ + focus->zOffset;
         s32 prevFloorZ = focus->jumpFrame >= 0 ? focus->jumpStartZ : focus->prev.posZ + focus->prev.zOffset;
@@ -3485,6 +3769,7 @@ void Room::camera_update(s32 focusIndex)
         focusY = focusFloorY - (focus->posZ + focus->zOffset - floorZ) / ONE_PIXEL;
         s16 relY = focusY - scrollY;
 
+        /* during a jump the camera uses other limits */
         if (focus->jumpFrame >= 0)
         {
             deadTop = jumpFollowTop;
@@ -3499,14 +3784,17 @@ void Room::camera_update(s32 focusIndex)
 
         s32 scrolledUp = false;
 
+        /* moving up past the top limit scrolls the camera up */
         if (relY < deadTop && focusY < prevFocusY)
         {
             scrollY -= prevFocusY - focusY;
             scrolledUp = true;
         }
 
+        /* otherwise moving down: the camera follows at the bottom limit */
         if (!scrolledUp)
         {
+            /* moving toward the bottom of the screen */
             if (focus->posY > focus->prev.posY)
             {
                 relY = focusY - scrollY;
@@ -3533,6 +3821,7 @@ void Room::camera_update(s32 focusIndex)
         }
     }
 
+    /* the scroll stays inside the map */
     if (scrollX < 0)
         scrollX = 0;
     else if (scrollX > mapWidth - SCREEN_WIDTH)
@@ -3544,6 +3833,10 @@ void Room::camera_update(s32 focusIndex)
         scrollY = mapHeight - SCREEN_HEIGHT;
 }
 
+/* ==========================================================================
+ * Scripts started by touching objects
+ * ========================================================================== */
+
 /* Runs the script of `other`, which the bro touched. The script learns from which side the bro touched the
  * object, and what the bro is doing. */
 void Room::start_obj_script(Bro *bro, FieldObj *other)
@@ -3552,6 +3845,7 @@ void Room::start_obj_script(Bro *bro, FieldObj *other)
     u8 contact = 0;
     u32 sides = bro->sides;
 
+    /* the side that the bro touched, as the script gets it as a direction */
     switch (sides)
     {
     case OBJ_SIDE_UP:
@@ -3577,12 +3871,14 @@ void Room::start_obj_script(Bro *bro, FieldObj *other)
         break;
     }
 
+    /* a spit is its own doing */
     if (bro->contactTool == TOOL_SPIT)
     {
         bro->doing = DOING_SPIT;
     }
     else
     {
+        /* without a tool touching the object, a hammer action becomes nothing, a mini one becomes mini */
         s8 tool = bro->doing - DOING_HAMMER;
 
         switch (tool)
@@ -3604,9 +3900,14 @@ void Room::start_obj_script(Bro *bro, FieldObj *other)
         }
     }
 
+    /* the object's script starts, with the side, the contact and what the bro does */
     script->start_object_event(bro->contactIndex, other->defWord1.word, dir, contact,
                                bro->doing != DOING_BURIED, bro->doing);
 }
+
+/* ==========================================================================
+ * Scrolling the camera to a place
+ * ========================================================================== */
 
 /* Starts to move the camera to a place on the map, or by a distance. `speed`: in 1/256 pixels per frame, or
  * the number of frames for SCROLL_BY_FRAMES. */
@@ -3680,6 +3981,10 @@ void Room::step_scroll()
             stop_scroll();
     }
 }
+
+/* ==========================================================================
+ * Blocked keys and palette fades
+ * ========================================================================== */
 
 /* Blocks the keys in `blocked` for everything that looks at the second set of keys. */
 void Room::block_keys(u16 blocked)
@@ -3781,6 +4086,10 @@ void Room::restore_palettes()
         } while (dirtyMask != 0);
     }
 }
+
+/* ==========================================================================
+ * Requests for the next screen
+ * ========================================================================== */
 
 /* Asks for the menu, or for one of its pages (NO_MENU: none). */
 void Room::request_menu(u32 menuId)
@@ -3884,6 +4193,10 @@ void Room::start_ending()
     delete this;
     new (0, "ENDD", 0) Credits(8, "ENDD");
 }
+
+/* ==========================================================================
+ * Camera targets and palette slots
+ * ========================================================================== */
 
 void Room::camera_start_following()
 {

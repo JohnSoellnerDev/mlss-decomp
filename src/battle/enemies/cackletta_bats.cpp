@@ -74,6 +74,8 @@ static void cackletta_bats_prepare(Actor *obj)
     }
 }
 
+/* Bats are sent one after another: at Mario, at Luigi, and then one to the middle when the counters are
+ * used up. */
 static void cackletta_bats_send(Actor *obj)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -83,6 +85,7 @@ static void cackletta_bats_send(Actor *obj)
 
     if (obj->arrived)
     {
+        /* the counter for Mario's bats counts down */
         if (obj->pos.vx & 0xFF)
         {
             obj->pos.vx--;
@@ -93,6 +96,7 @@ static void cackletta_bats_send(Actor *obj)
             s32 delay = rand_below(20, mt19937_next()) + 70;
             obj->pos.vx = delay + obj->pos.vx;
 
+            /* the middle bat waits 35 to 49 frames */
             delay = rand_below(15, mt19937_next()) + 35;
             obj->pos.vz = delay + obj->pos.vz;
             obj->target = mario;
@@ -101,6 +105,7 @@ static void cackletta_bats_send(Actor *obj)
             shot->state(shot);
         }
 
+        /* the counter for Luigi's bats counts down */
         if (obj->pos.vy & 0xFF)
         {
             obj->pos.vy--;
@@ -119,6 +124,7 @@ static void cackletta_bats_send(Actor *obj)
             shot->state(shot);
         }
 
+        /* the counter for the middle bat counts down */
         if (obj->pos.vz != 0)
         {
             obj->pos.vz -= 1;
@@ -134,6 +140,7 @@ static void cackletta_bats_send(Actor *obj)
             shot->state(shot);
         }
 
+        /* when all counters are empty, the pattern ends */
         if ((obj->pos.vx | obj->pos.vy | obj->pos.vz) == 0)
             obj->state = cackletta_bats_end;
     }

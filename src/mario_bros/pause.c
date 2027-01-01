@@ -38,6 +38,7 @@ void mb_pause_menu(u16 keys)
     struct MbSprite sprite;
     u8 i;
 
+    /* the cursor toggles between the two entries with Down, Up or Select */
     if ((pause == PAUSE_CONTINUE && (keys & (DPAD_DOWN | SELECT_BUTTON))) ||
         (pause == PAUSE_QUIT && (keys & (DPAD_UP | SELECT_BUTTON))))
     {
@@ -49,6 +50,8 @@ void mb_pause_menu(u16 keys)
     }
 
     gMb.pause = pause;
+
+    /* one sprite is reused for every letter and symbol */
     sprite.shape = OAM_SHAPE_TALL;
     sprite.hFlip = false;
     sprite.vFlip = false;
@@ -62,6 +65,7 @@ void mb_pause_menu(u16 keys)
     sprite.palette = 9;
     sprite.y = 76;
 
+    /* the eight letters of CONTINUE */
     for (i = 0; i < 8; i++)
     {
         sprite.x = gPauseContinueX[i];
@@ -69,6 +73,7 @@ void mb_pause_menu(u16 keys)
         gMb.game->drawSprite(&sprite);
     }
 
+    /* one player in the classic game gets QUIT; otherwise START OVER */
     if (gMbGameKind == GAME_CLASSIC && gMb.game->playerMax == 0)
     {
         sprite.y = 92;
@@ -92,12 +97,14 @@ void mb_pause_menu(u16 keys)
         }
     }
 
+    /* the cursor sits next to the chosen entry */
     sprite.y = (pause - 1) * 16 + 76;
     sprite.x = 74;
     sprite.tile = PAUSE_CURSOR_TILE;
     sprite.palette = 8;
     gMb.game->drawSprite(&sprite);
 
+    /* in a battle: the wins of each player, out of the maximum */
     if (gMbGameKind == GAME_BATTLE)
     {
         sprite.shape = OAM_SHAPE_TALL;
@@ -130,6 +137,7 @@ void mb_pause_menu(u16 keys)
     sprite.size = 1;
     sprite.y = 64;
 
+    /* the box around the menu, row by row */
     for (i = 0; i < 3; i++, sprite.y += 16)
     {
         u8 j;
@@ -138,6 +146,7 @@ void mb_pause_menu(u16 keys)
         {
             sprite.tile = gPauseBoxTiles[i * PAUSE_BOX_COLUMNS + j];
 
+            /* the last tile of each row is mirrored */
             if (j != PAUSE_BOX_COLUMNS - 1)
                 sprite.hFlip = false;
             else

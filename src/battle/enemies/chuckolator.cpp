@@ -96,6 +96,10 @@ void chuckolator_wave_walk_home(Actor *obj)
     }
 }
 
+/* ==========================================================================
+ * The Chuckolator's ground wave
+ * ========================================================================== */
+
 /* The argument is the speed of the wave (0: 1.5 pixels per frame). */
 u32 chuckolator_wave(Actor *obj)
 {
@@ -116,10 +120,12 @@ static void chuckolator_wave_start(Actor *obj)
 /* u.dx, dy and dh: the point as far behind the hero as the muzzle is in front. */
 static void chuckolator_shoot_fire(Actor *obj)
 {
+    /* the aim is done and the timer has run out: the gun fires */
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
         Actor *child;
 
+        /* the fire goes at the hero that the Chuckolator turned to */
         if (obj->work[TURN_SIDE] == PARTY_MARIO)
         {
             sprite_set_action(obj, obj->work[TURN_ACTION] + SHOOT_FIRES_AT_MARIO, SAME_SPRITE, 0);
@@ -135,6 +141,7 @@ static void chuckolator_shoot_fire(Actor *obj)
 
         obj->state = chuckolator_shoot_end;
 
+        /* the shot starts at the gun: a different spot for Mario and for Luigi */
         if (obj->work[TURN_SIDE] == PARTY_MARIO)
         {
             child =
@@ -148,6 +155,7 @@ static void chuckolator_shoot_fire(Actor *obj)
                             obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 29, obj->sprite->flipX, 1);
         }
 
+        /* the shot is a child of the Chuckolator and takes over its hurt settings */
         obj->child = child;
         child->shadow = 2;
         child->hitOnce = obj->hitOnce;
@@ -156,11 +164,13 @@ static void chuckolator_shoot_fire(Actor *obj)
         child->attack = obj->attack;
         child->target = obj->target;
 
+        /* the shot is drawn in the same layer as the Chuckolator */
         child->drawGroup = obj->drawGroup;
         contact_list_add_enemy(child);
         child->handlers[CONTACT_BODY] = chuckolator_shot_touch;
         child->handlers[CONTACT_JUMP] = chuckolator_shot_hit_by_jump;
 
+        /* the shot flies toward the hero's home spot */
         child->targetX = obj->target->part->homeX;
         child->targetY = obj->target->part->homeY;
         child->targetZ = obj->baseZ;
@@ -169,10 +179,12 @@ static void chuckolator_shoot_fire(Actor *obj)
         child->motionStart = 0;
         start_motion(child);
 
+        /* the shot flies on past the hero */
         child->state = chuckolator_shot_pass;
         s32 pastY = obj->target->part->homeY - child->baseY;
         s32 pastX = obj->target->part->homeX - child->baseX;
 
+        /* the shot is aimed as far past the hero as it is from the gun */
         child->dh = child->baseZ / ONE_PIXEL;
         child->dy = (obj->target->part->homeY + pastY) / ONE_PIXEL;
         child->dx = (obj->target->part->homeX + pastX) / ONE_PIXEL;
@@ -197,6 +209,10 @@ u32 chuckolator_shoot(Actor *obj)
     obj->state = chuckolator_shoot_start;
     return 1;
 }
+
+/* ==========================================================================
+ * Charging at the hero with the sword
+ * ========================================================================== */
 
 static void chuckolator_charge_approach(Actor *obj)
 {
@@ -295,6 +311,10 @@ u32 chuckolator_charge(Actor *obj)
     obj->state = chuckolator_charge_start;
     return 1;
 }
+
+/* ==========================================================================
+ * The wave: walking on and rolling
+ * ========================================================================== */
 
 void chuckolator_wave_walk_on(Actor *obj)
 {

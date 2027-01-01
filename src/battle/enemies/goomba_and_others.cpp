@@ -85,6 +85,10 @@ static s32 came_closer(const Actor *obj, const ActorPart *goal)
            baseDX * baseDX + baseDY * baseDY + baseDH * baseDH;
 }
 
+/* ==========================================================================
+ * Generic attack routines: touch, wait and end
+ * ========================================================================== */
+
 /* The same for the body of a battler */
 static bool part_came_closer(const ActorPart *part, const ActorPart *goal)
 {
@@ -238,6 +242,10 @@ static void attack_ram_start(Actor *obj)
     contact_list_add_enemy(obj);
     obj->state = attack_ram_fly;
 }
+
+/* ==========================================================================
+ * The Goomba's charge
+ * ========================================================================== */
 
 static void goomba_charge_run(Actor *obj)
 {
@@ -435,6 +443,10 @@ static void bullet_bill_fall(Actor *obj)
     else if (x < -16)
         actor_release(obj);
 }
+
+/* ==========================================================================
+ * The Beanie's rush and feint
+ * ========================================================================== */
 
 static void beanie_rush_run(Actor *obj)
 {
@@ -661,6 +673,10 @@ static void beanie_feint_first_run(Actor *obj)
     obj->state = beanie_feint_hop_back;
 }
 
+/* ==========================================================================
+ * The Dry Bones throws its head
+ * ========================================================================== */
+
 /* Goes to a place in front of the two heroes, or of the only one. */
 static void dry_bones_throw_approach(Actor *obj)
 {
@@ -723,10 +739,12 @@ static void dry_bones_throw_release(Actor *obj)
             spriteId = obj->target->part->id == PART_ID_MARIO ? SPRITE_DRY_BONES_HEAD_AT_MARIO
                                                               : SPRITE_DRY_BONES_HEAD_AT_LUIGI;
 
+        /* the head is a new actor, linked to the body */
         Actor *child = actor_spawn(obj->part, spriteId, obj->baseX / ONE_PIXEL - 10, obj->baseY / ONE_PIXEL,
                                    obj->baseZ / ONE_PIXEL + 13, obj->sprite->flipX, 1);
         obj->child = child;
 
+        /* the head hurts like the body does */
         child->shadow = 1;
         child->hitOnce = obj->hitOnce;
         child->skipHurt = obj->skipHurt;
@@ -739,6 +757,7 @@ static void dry_bones_throw_release(Actor *obj)
         child->handlers[CONTACT_JUMP] = dry_bones_head_hit_by_jump;
         child->handlers[CONTACT_HAMMER] = dry_bones_head_hit_by_hammer;
 
+        /* the head keeps the toss values of the body */
         child->work[0] = obj->work[0];
         child->work[1] = obj->work[1];
         child->work[2] = obj->work[2];
@@ -752,10 +771,12 @@ static void dry_bones_throw_release(Actor *obj)
         s32 dz = (targetPart->homeZ - child->baseZ + 8 * ONE_PIXEL) / 4;
         s32 distance = gSqrt(dx * dx + dy * dy + dz * dz);
 
+        /* the head starts at the toss speed; the distance sets how high it goes */
         child->dx = obj->work[TOSS_SPEED];
         s32 divisor = child->dx + distance * 8;
         child->dy = DIV(-child->dx * child->dx + divisor / 2, divisor);
 
+        /* the throw sound; the body goes headless */
         play_sound(SE_THROW_RELEASE, -1);
         sprite_set_action(obj, DRY_BONES_HEADLESS, SAME_SPRITE, 0);
         obj->attack = NULL;
@@ -927,6 +948,10 @@ static void dry_bones_head_return(Actor *obj)
         actor_release(obj);
     }
 }
+
+/* ==========================================================================
+ * The Rex's charge
+ * ========================================================================== */
 
 static void rex_charge_run(Actor *obj)
 {

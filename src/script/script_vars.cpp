@@ -72,18 +72,26 @@ u32 script_fetch_command(ScriptThread *thread, s32 *out, GameVars *unused, s32 *
     ScriptThread *stream = thread;
     s16 bits = 8;
 
+    /* no script here (pc 0): nothing is read */
     if (stream->pc != 0)
     {
         u32 mask;
 
         stream->cmdStart = stream->pc;
+
+        /* the command is one byte: its number */
         stream->command = *(u8 *)stream->pc++;
         u8 count = gGameVars->cmdArgCount[stream->command];
+
+        /* the mask has a bit for each argument that is a variable */
         if (count != 0)
             mask = gScriptReadBits(&stream->pc, &bits, count);
+
+        /* some commands have one more 13-bit argument before the others */
         if (gGameVars->cmdHasExtraArg[stream->command] != 0)
             *out++ = gScriptReadBits(&stream->pc, &bits, 13);
 
+        /* the arguments, each with its width and sign */
         if (count != 0)
         {
             u16 first = gGameVars->cmdFirstArg[stream->command];
@@ -98,6 +106,7 @@ u32 script_fetch_command(ScriptThread *thread, s32 *out, GameVars *unused, s32 *
 
                     v = *out = gScriptReadBits(&stream->pc, &bits, *widths);
 
+                    /* an argument marked as a variable is looked up */
                     if ((1 << i) & mask)
                         *out = get_var(vars, thread->vars, localFlags, threadFlags, v);
                     else if (*signs == 1 && (v & (1 << (*widths - 1))))
@@ -105,6 +114,7 @@ u32 script_fetch_command(ScriptThread *thread, s32 *out, GameVars *unused, s32 *
                 }
                 else
                 {
+                    /* a whole 4-byte argument starts at the next byte */
                     if (bits != 8)
                         stream->pc++;
 
@@ -121,6 +131,7 @@ u32 script_fetch_command(ScriptThread *thread, s32 *out, GameVars *unused, s32 *
             }
         }
 
+        /* the bits left in the last byte are skipped */
         if (bits != 8)
             stream->pc++;
     }

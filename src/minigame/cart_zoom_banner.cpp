@@ -13,10 +13,12 @@
 /* The first animation of SPRITE_CART_BANNERS for each banner; one more for each language */
 #define BANNER_ANIM_CLEARED 0x22
 
+/* Makes the banner that grows in the middle of the screen, with its text for the game's language. */
 ZoomBanner::ZoomBanner()
 {
     sprite = sprite_new(4, SPRITE_CART_BANNERS, 1, -1, -1, -1, -1);
 
+    /* each language has its own picture of the text */
     switch (gSys.lang)
     {
     case LANG_ENGLISH:
@@ -39,6 +41,7 @@ ZoomBanner::ZoomBanner()
         break;
     }
 
+    /* the banner is shown in the middle of the screen; then it grows */
     sprite_turn_on(sprite);
     sprite->x = SCREEN_WIDTH / 2;
     sprite->y = BANNER_Y;

@@ -60,6 +60,7 @@ EndlessOverBanner::EndlessOverBanner()
     }
 }
 
+/* The banner falls and bounces until it rests, then it holds; returns 1 when the drop is over. */
 s32 EndlessOverBanner::step()
 {
     /* It falls and bounces with 2/3 of its speed until a bounce is slower than a pixel a frame, then it

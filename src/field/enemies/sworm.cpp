@@ -144,6 +144,7 @@ static void sworm_try_appear(Room *room, Enemy *enemy, EnemySteps *steps)
     s32 top;
     s32 x, y;
 
+    /* a spot next to the active bro is picked */
     sworm_pick_spot(enemy, room->entry_or_bro(ROOM_ACTIVE_BRO));
     hitFlags = 0;
     s32 quarterX = (ai->vecX * ONE_PIXEL - enemy->posX) / 4;
@@ -151,24 +152,31 @@ static void sworm_try_appear(Room *room, Enemy *enemy, EnemySteps *steps)
     ai->moveFrames = gSqrt(quarterX * quarterX + quarterY * quarterY) << 2;
     ai->waitTimer = ai->params.wander.wait[ai->index];
 
+    /* the Sworm is moved onto that spot */
     enemy->posX = x = ai->vecX * ONE_PIXEL;
     enemy->posY = y = ai->vecY * ONE_PIXEL;
     enemy->posZ = -1;
     enemy->zOffset = 0;
+
+    /* the height of the floor at the spot */
     room->map->map_tile_heights(x, y, &floor, &underside, &top, false, true);
     enemy->posZ = floor;
 
+    /* if nothing is in the way on that spot, the Sworm comes up */
     if (!enemy_body_blocked(room, enemy, enemy->posX, enemy->posY, floor + enemy->zOffset, 1, &hitFlags))
     {
+        /* the spot is free and Luigi is not buried there */
         if (enemy->stop_at_tiles() == 0 && !(hitFlags & 1) &&
             !enemy_on_buried_luigi(room, enemy, enemy->posX, enemy->posY, enemy->posZ + enemy->zOffset))
         {
+            /* it shows in the sand, then rises from there */
             enemy->set_dir_anim(SWORM_ANIM_SAND, 0);
             enemy->state = OBJ_STATE_PLAY;
             enemy->sprite->endMode = ANIM_HOLD_LAST;
             enemy->set_visible(1);
             enemy->FieldObj::settle_on_tiles(1);
 
+            /* it stays active even when it is off the screen */
             enemy->updateLevels = 1;
             enemy->activeOffscreen = 1;
             steps->now = sworm_rise;
@@ -176,6 +184,7 @@ static void sworm_try_appear(Room *room, Enemy *enemy, EnemySteps *steps)
         }
     }
 
+    /* no free spot: it waits, then the next step starts */
     if (ai->waitTimer != 0)
     {
         steps->now = enemy_wait;

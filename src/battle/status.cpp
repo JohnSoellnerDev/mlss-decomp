@@ -65,6 +65,10 @@ static bool status_try_no_hand(ActorPart *battler, s32 chance);
 static bool status_try_no_items(ActorPart *battler, s32 chance);
 static void bro_get_up_start(TaskNode *task);
 
+/* ==========================================================================
+ * Marks above the battlers
+ * ========================================================================== */
+
 /* One mark for each battler, and for an enemy also the arrows of changed stats. The stars of STATUS_DOWN go
  * on turning while nothing is drawn. */
 void status_marks_update(void)
@@ -277,11 +281,16 @@ static void status_mark_poison(ActorPart *obj)
     }
 }
 
+/* ==========================================================================
+ * Marks that take turns: stats, heavy, light
+ * ========================================================================== */
+
 /* The changed stats take turns, 64 frames each: the stat's name and an arrow up or down that hops. */
 static void status_mark_stats(ActorPart *obj)
 {
     s16 stat = obj->statMark;
 
+    /* every 64 frames the next changed stat comes up, unless the marks are held */
     if (!gWorld->marksHeld && gWorld->frameCount % 64 == 32)
     {
         s32 mask = (obj->status & STATUS_STATS) >> 2;
@@ -299,6 +308,7 @@ static void status_mark_stats(ActorPart *obj)
     if (stat < 0)
         return;
 
+    /* the marks are drawn only while the battler is shown */
     Sprite *sprite = obj->body.sprite;
     if (sprite->oamNodes != NULL && sprite->oamNodes->attr3 == 0 && !sprite->hidden)
     {
@@ -312,12 +322,14 @@ static void status_mark_stats(ActorPart *obj)
         name->attr0 = OAM_Y(obj->setup->markY + sprite->y - 12);
         name->attr1 = OAM_X(obj->setup->markX + sprite->x - 8) | OAM_SIZE(1);
 
+        /* the palette: 11 for the first four stats, 12 for the last two */
         s32 attr2 = (stat > 3 ? OAM_PALETTE(12) | OAM_PRIORITY(2) : OAM_PALETTE(11) | OAM_PRIORITY(2)) |
                     ((stat >> 1) * 4 + 137);
         name->attr2 = attr2;
         stat &= 1;
         s32 bob = 0;
 
+        /* the arrow bobs up and down in the first half of each 64 frames */
         if (gWorld->frameCount % 64 < 32)
             bob = 1;
 
@@ -327,6 +339,7 @@ static void status_mark_stats(ActorPart *obj)
         arrow->attr1 = OAM_X(obj->setup->markX + sprite->x + 8);
         arrow->attr2 = (stat * 2 + 149) | (OAM_PALETTE(11) | OAM_PRIORITY(2));
 
+        /* the marks are linked in before the battler's front sprite */
         if (obj->frontSprite == NULL)
             obj->frontSprite = enemy_front_sprite(&obj->body);
 
@@ -347,6 +360,7 @@ static void status_mark_heavy(ActorPart *obj)
 
     obj->markTimer = remaining;
 
+    /* when the frame's time is over, the next frame of the weight starts */
     if ((remaining << 16) == 0)
     {
         obj->markFrame++;
@@ -359,11 +373,13 @@ static void status_mark_heavy(ActorPart *obj)
     Sprite *sprite = obj->body.sprite;
     if (sprite->oamNodes != NULL && sprite->oamNodes->attr3 == 0 && !sprite->hidden)
     {
+        /* the palette of the battler's sprite is used for the mark */
         s16 bank = 0;
 
         while (bank < 16 && ((sprite->palMask >> bank) & 1) == 0)
             bank++;
 
+        /* the weight is two sprite pieces, left and right */
         OamNode *left = gActiveObjList->oamCur;
         s32 x = sprite->x;
         s32 y = sprite->y + gHeavyMarkY[obj->markFrame];
@@ -393,6 +409,7 @@ static void status_mark_heavy(ActorPart *obj)
 /* STATUS_LIGHT: five feathers rise beside the bro one after the other, swaying as they go. */
 static void status_mark_light(ActorPart *obj)
 {
+    /* each frame of the feathers lasts 5 frames, then the count starts again */
     if (--obj->markTimer == 0)
     {
         obj->markTimer = 5;
@@ -409,6 +426,7 @@ static void status_mark_light(ActorPart *obj)
         for (bank = 0; bank < 16 && ((sprite->palMask >> bank) & 1) == 0; bank++)
             ;
 
+        /* five feathers; each is drawn only in its own frames */
         OamNode *firstNode = gActiveObjList->oamCur;
         OamNode *node = firstNode;
         s32 x = sprite->x;
@@ -424,6 +442,7 @@ static void status_mark_light(ActorPart *obj)
                 s32 age = frameNow - first;
                 s32 swayStep = (age + gFeatherPhase[i]) % 10;
 
+                /* the feather rises with its age */
                 node->attr0 = OAM_Y(gFeatherY[i] + y - age);
                 s32 startX = gFeatherX[i] + x;
                 node->attr1 = OAM_X(gFeatherSway[swayStep] + startX) | (gFeatherFlip[swayStep] << 12);
@@ -446,6 +465,10 @@ static void status_mark_light(ActorPart *obj)
         node->next->prev = node;
     }
 }
+
+/* ==========================================================================
+ * Inflicting a status on a battler
+ * ========================================================================== */
 
 /* Tries to inflict the first status that `mask` (enum BattleStatus) names; returns 1 when it takes hold.
  * `value` is the chance in percent, or for the stats the factor, with the chance in `extra`. */
@@ -518,6 +541,10 @@ static bool status_takes_hold(s32 chance, s32 resist)
     return true;
 }
 
+/* ==========================================================================
+ * Poison: the chance and the trousers
+ * ========================================================================== */
+
 /* Some trousers take 30 or 60 off the chance on a bro. An enemy is immune, always hit or in between by its
  * class (gPoisonChancePct); the mark shows at once unless one of STATUS_NO_TURN is there. */
 bool status_try_poison_short(ActorPart *battler, s32 chance)
@@ -529,6 +556,7 @@ bool status_try_poison_short(ActorPart *battler, s32 chance)
     if (battler->status & STATUS_POISON_SHORT)
         return 0;
 
+    /* a bro: its trousers change the chance, then it rolls */
     if (battler->id < 0)
     {
         u8 gear = gParty->bros[~battler->id].gearStat[WORN_PANTS_EFFECT];
@@ -543,12 +571,14 @@ bool status_try_poison_short(ActorPart *battler, s32 chance)
             chance -= 30;
         }
 
+        /* the poison takes when the roll is not above the chance */
         s32 roll = rand_below(100, mt19937_next());
         if (chance < roll)
             return 0;
     }
     else
     {
+        /* an enemy resists poison by its class */
         s32 resist = 100 - gPoisonChancePct[(battler->tmpl->status >> 2) & 3];
 
         if (resist == 100)
@@ -560,6 +590,7 @@ bool status_try_poison_short(ActorPart *battler, s32 chance)
                 return 0;
         }
 
+        /* the mark shows at once, unless the battler cannot take turns */
         if ((battler->status & STATUS_NO_TURN) == 0)
         {
             battler->markFrame = -1;
@@ -567,11 +598,13 @@ bool status_try_poison_short(ActorPart *battler, s32 chance)
         }
     }
 
+    /* the battler now has the short poison, for 4 turns */
     battler->status = (battler->status & ~STATUS_POISONED) | STATUS_POISON_SHORT;
     battler->turns.poison = 4;
     return 1;
 }
 
+/* Poison with the same chances as the short poison. It sets no turn count. */
 static bool status_try_poison(ActorPart *battler, s32 chance)
 {
     /* A battler has only one kind of poison at a time. A bug: gearStat is a GEAR_EFFECT_* less 1, but it is
@@ -619,6 +652,7 @@ static bool status_try_poison(ActorPart *battler, s32 chance)
         }
     }
 
+    /* the battler is poisoned */
     battler->status = (battler->status & ~STATUS_POISONED) | STATUS_POISON;
     battler->turns.poison = 0;
     return 1;
@@ -647,15 +681,21 @@ void part_cache_front_sprite(ActorPart *obj)
     }
 }
 
+/* ==========================================================================
+ * Down, tripped and heavy: the chances
+ * ========================================================================== */
+
 /* How long the battler stays down (0-2 turns) depends on two rolls. For a bro the stache of the attacker
  * against its own counts as well. */
 bool status_try_down(ActorPart *battler, s32 value)
 {
     u32 result;
 
+    /* already down: nothing changes */
     if (battler->status & STATUS_DOWN)
         return false;
 
+    /* a bro: the trousers change the rolls */
     if (battler->id < 0)
     {
         s32 penalty;
@@ -675,11 +715,13 @@ bool status_try_down(ActorPart *battler, s32 value)
             penalty = 30;
         }
 
+        /* the rate: the battler's stache divided by the active bro's stache */
         s32 divisor = world->active->stache;
         s32 rate = battler->stache_8_8() / divisor;
         s32 chance = 100 - value;
         chance = (rate * chance) / 256;
 
+        /* the trousers narrow the range of the first roll */
         s32 limit = penalty / 3;
         s32 roll = rand_below(100 - limit, mt19937_next());
         if (chance > roll)
@@ -696,12 +738,14 @@ bool status_try_down(ActorPart *battler, s32 value)
                 result = 2;
         }
 
+        /* 0 turns: the battler does not go down */
         battler->turns.down = result;
         if (battler->turns.down == 0)
             return false;
     }
     else
     {
+        /* an enemy: its class decides the chances */
         s32 limit = 100 - gDownChancePct[(battler->tmpl->status >> 4) & 3];
 
         if (limit == 100)
@@ -717,12 +761,14 @@ bool status_try_down(ActorPart *battler, s32 value)
             s32 chance = value - (limit / 3);
             s32 roll = rand_below(100, mt19937_next());
 
+            /* the first roll: if it fails, the battler does not go down */
             if (chance < roll)
             {
                 result = 0;
             }
             else
             {
+                /* the second roll: one turn, or two */
                 chance = value - limit;
                 s32 roll = rand_below(100, mt19937_next());
                 if (chance < roll)
@@ -736,12 +782,14 @@ bool status_try_down(ActorPart *battler, s32 value)
         if (battler->turns.down == 0)
             return false;
 
+        /* the mark shows at once */
         battler->markFrame = -1;
         battler->markTimer = 1;
         if (battler->turns.frontCached == 0)
             part_cache_front_sprite(battler);
     }
 
+    /* the battler is down now */
     battler->status = (battler->status & ~STATUS_NO_TURN) | STATUS_DOWN;
     return true;
 }
@@ -896,6 +944,10 @@ static bool status_try_no_items(ActorPart *battler, s32 chance)
     return 1;
 }
 
+/* ==========================================================================
+ * Stat changes: Pow, Def and Speed
+ * ========================================================================== */
+
 /* `factor` (8.8) becomes powScale for 5 turns. A factor of 1 or more always works; a lower one needs a roll,
  * from whose chance an enemy takes a third of what its class in gStatChancePct lacks to 100% (0%: it is
  * immune). */
@@ -945,10 +997,13 @@ bool status_change_pow(ActorPart *battler, u16 factor, s32 chance)
     return 1;
 }
 
+/* Lowers the Def of a battler when the factor is below 256, and raises it otherwise. The change lasts 5
+ * turns. */
 bool status_change_def(ActorPart *battler, u16 factor, s32 chance)
 {
     if (factor < 256)
     {
+        /* a bro only rolls against the chance */
         if (battler->id < 0)
         {
             s32 roll = rand_below(100, mt19937_next());
@@ -958,6 +1013,7 @@ bool status_change_def(ActorPart *battler, u16 factor, s32 chance)
         }
         else
         {
+            /* an enemy's resistance comes from its class */
             s32 resist = 100 - gStatChancePct[battler->tmpl->status & 3];
 
             if (resist == 100)
@@ -969,14 +1025,17 @@ bool status_change_def(ActorPart *battler, u16 factor, s32 chance)
                     return 0;
             }
 
+            /* the mark of the change is shown again */
             part_cache_front_sprite(battler);
             battler->statMark = -1;
         }
 
+        /* the battler now has lower Def */
         battler->status = (battler->status & ~STATUS_DEF) | STATUS_DEF_DOWN;
     }
     else
     {
+        /* for an enemy the mark of the raise is shown */
         if (battler->id >= 0)
         {
             part_cache_front_sprite(battler);
@@ -986,11 +1045,14 @@ bool status_change_def(ActorPart *battler, u16 factor, s32 chance)
         battler->status = (battler->status & ~STATUS_DEF) | STATUS_DEF_UP;
     }
 
+    /* the factor and the turns of the change are kept */
     battler->defScale = factor;
     battler->turns.def = 5;
     return 1;
 }
 
+/* Lowers the Speed of a battler when the factor is below 256, and raises it otherwise. The change lasts 5
+ * turns. */
 bool status_change_speed(ActorPart *battler, u16 factor, s32 chance)
 {
     if (factor < 256)
@@ -1019,6 +1081,7 @@ bool status_change_speed(ActorPart *battler, u16 factor, s32 chance)
             battler->statMark = -1;
         }
 
+        /* the battler now has lower Speed */
         battler->status = (battler->status & ~STATUS_SPEED) | STATUS_SPEED_DOWN;
     }
     else
@@ -1032,10 +1095,15 @@ bool status_change_speed(ActorPart *battler, u16 factor, s32 chance)
         battler->status = (battler->status & ~STATUS_SPEED) | STATUS_SPEED_UP;
     }
 
+    /* the factor and the turns of the change are kept */
     battler->speedScale = factor;
     battler->turns.speed = 5;
     return 1;
 }
+
+/* ==========================================================================
+ * Ending the statuses
+ * ========================================================================== */
 
 void status_end_down(ActorPart *battler)
 {
@@ -1143,6 +1211,10 @@ void status_end_speed_down(ActorPart *battler)
         battler->speedScale = 0x100;
     }
 }
+
+/* ==========================================================================
+ * Bros that shake off poison and get up
+ * ========================================================================== */
 
 /* The bro shakes off the poison: loads the picture first, then plays it. */
 void bro_cured_load(TaskNode *task)

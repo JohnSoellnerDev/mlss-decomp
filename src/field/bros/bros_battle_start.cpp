@@ -61,6 +61,10 @@
 extern const u8 gRegrowSteps[];
 extern const u16 gRegrowSizes[];
 
+/* ==========================================================================
+ * Which actions are techniques
+ * ========================================================================== */
+
 static u32 bro_action_is_technique(s32 action)
 {
     switch (action)
@@ -116,10 +120,15 @@ extern const u16 gRoomBattleStartSounds[]; /* sounds by enum BattleStart: for bo
 extern const s16 gBattleStarVertices[];
 extern const u8 gBattleStarFaces[][STAR_FACE_BYTES]; /* 0: triangle, else quad; then its vertices */
 
+/* ==========================================================================
+ * Way into a battle: the bros stop and the camera moves
+ * ========================================================================== */
+
 /* Begins the way into a battle (or, with `toBattle` 0, only stops the bros for a script): both bros drop what
  * they are doing, and the one who touched the enemy starts the move that opens the battle. */
 void Room::start_battle_transition(u32 unused, u8 toBattle)
 {
+    /* the bros are busy and the music fades out */
     inTransition = 1;
     transitionTimer = 0;
     gfxState = TRANSITION_HIT;
@@ -128,10 +137,12 @@ void Room::start_battle_transition(u32 unused, u8 toBattle)
     front->busy = back->busy = 1;
     music_set_volume(0, 0, 16);
 
+    /* a real battle: the script pauses, the move opens it */
     if (toBattle != 0)
     {
         script->pause();
 
+        /* a move opens the battle, unless the bros only touched the enemy */
         if (battleStart != BATTLE_START_TOUCH)
         {
             Bro *bro = bros[battleBro];
@@ -144,6 +155,7 @@ void Room::start_battle_transition(u32 unused, u8 toBattle)
 
             switch (battleStart)
             {
+            /* stomp or spike gear: the bro jumps, a star shows at the hit */
             case BATTLE_START_STOMP:
             case BATTLE_START_SPIKE_GEAR:
                 bro->jump_to_height(16, -1, -1);
@@ -161,16 +173,19 @@ void Room::start_battle_transition(u32 unused, u8 toBattle)
                 bro->attached->y = enemyY - enemy->spriteHeight + 2;
                 break;
 
+            /* hammer: a star shows at the hit and sits on the enemy */
             case BATTLE_START_HAMMER:
                 bro->show_battle_hit(BATTLE_HIT_STAR, 1);
                 bro->attached->x = enemyX + 1;
                 bro->attached->y = enemyY - enemy->spriteHeight + 2;
                 break;
 
+            /* caught: the bro is hurt, without a jump */
             case BATTLE_START_CAUGHT:
                 bro->show_battle_hit(BATTLE_HIT_HURTS, 0);
                 break;
 
+            /* spiked: the bro comes down, jumps up again and is hurt */
             case BATTLE_START_SPIKED:
                 bro->end_jump();
                 bro->jump_to_height(16, -1, -1);
@@ -184,6 +199,7 @@ void Room::start_battle_transition(u32 unused, u8 toBattle)
         {
             s32 broZ;
 
+            /* the bro behind: the height of the object he stands on, if any */
             if (back->linkIndex != -1)
                 broZ = entries[back->linkIndex]->posZ + entries[back->linkIndex]->zOffset;
             else
@@ -200,8 +216,13 @@ void Room::start_battle_transition(u32 unused, u8 toBattle)
         battleStart = BATTLE_START_TOUCH;
     }
 
+    /* from now on the room runs the way into the battle */
     phase = ROOM_BATTLE;
 }
+
+/* ==========================================================================
+ * The move that opens the battle hits the enemy
+ * ========================================================================== */
 
 /* Waits for the move that opens the battle to hit the enemy, then for the picture to break up. */
 void Room::step_battle_transition()
@@ -217,6 +238,7 @@ void Room::step_battle_transition()
 
     Bro *bro = bros[battleBro];
 
+    /* until the move hits: each kind of move ends in its own way */
     if (gfxState == TRANSITION_HIT)
     {
         Enemy *enemy = enemies[battleEntry];
@@ -230,6 +252,7 @@ void Room::step_battle_transition()
         {
         case BATTLE_START_STOMP:
         case BATTLE_START_SPIKE_GEAR:
+            /* stomp: the bro lands; the end comes when the star has vanished */
             if (bro->speedZ < 0)
                 bro->reset_jump();
 
@@ -247,6 +270,7 @@ void Room::step_battle_transition()
             break;
 
         case BATTLE_START_HAMMER:
+            /* hammer: 30 frames, then the end */
             if (++transitionTimer == 30)
             {
                 transitionTimer = 0;
@@ -261,6 +285,7 @@ void Room::step_battle_transition()
             break;
 
         case BATTLE_START_CAUGHT:
+            /* caught: 15 frames, then the end */
             if (++transitionTimer == 15)
             {
                 transitionTimer = 0;
@@ -270,6 +295,7 @@ void Room::step_battle_transition()
             break;
 
         case BATTLE_START_SPIKED:
+            /* spiked: the end comes when the bro comes down */
             if (bro->speedZ < 0)
             {
                 bro->reset_jump();
@@ -284,8 +310,10 @@ void Room::step_battle_transition()
             break;
         }
 
+        /* the move ends: the bros stop what they were doing */
         if (gfxState == TRANSITION_END_ACTIONS)
         {
+            /* joined bros end their move and jump first */
             if (front->joined)
             {
                 front->end_move();
@@ -297,6 +325,7 @@ void Room::step_battle_transition()
             switch (front->button->actionSet)
             {
             case ACTIONS_WATER:
+                /* water: a joined pair drops the technique, else he spits */
                 if (front->joined)
                     bro_drop_technique(front);
                 else
@@ -305,12 +334,14 @@ void Room::step_battle_transition()
                 break;
 
             case ACTIONS_UNDERGROUND:
+                /* underground: joined, the back bro drops his technique */
                 if (front->joined)
                 {
                     bro_drop_technique(bros[1]);
                     break;
                 }
 
+                /* the second bro digs out; otherwise only the star shows */
                 if (together || bro->index == 1)
                     bro_dig_out_for_battle(bros[1]);
                 else
@@ -319,6 +350,7 @@ void Room::step_battle_transition()
                 break;
 
             case ACTIONS_BARREL:
+                /* barrel: together, the second bro breaks it, else only the star */
                 if (together)
                     bro_break_barrel_for_battle(bros[1]);
                 else
@@ -327,10 +359,12 @@ void Room::step_battle_transition()
                 break;
 
             case ACTIONS_BARREL_RIDE:
+                /* riding the barrel: both bros break it */
                 bros_break_barrel_for_battle();
                 break;
 
             case ACTIONS_MINI:
+                /* mini: Mario grows again, or a joined pair drops its technique */
                 if (back->action > BRO_MINI_HAND_BACK)
                     bro_regrow_for_battle(bros[0]);
                 else if (front->joined)
@@ -348,6 +382,7 @@ void Room::step_battle_transition()
             case ACTIONS_SQUASH_MARIO:
             case ACTIONS_BURN_LUIGI:
             case ACTIONS_ZAP_MARIO:
+                /* dash, sync, squash, burn and zap: only the star, no picture of their own */
                 gfxState = TRANSITION_STAR;
                 resetsAction = 1;
                 break;
@@ -360,6 +395,7 @@ void Room::step_battle_transition()
     }
     else if (gfxState != TRANSITION_END_ACTIONS && !battleScrolling)
     {
+        /* the star turns out of the picture; the battle begins when it is done */
         step_battle_star();
 
         if (inTransition)
@@ -368,12 +404,17 @@ void Room::step_battle_transition()
         }
         else
         {
+            /* the star is gone: the bro's picture goes, the room is idle again */
             sprite_delist(bro->attached);
             phase = ROOM_IDLE;
             front->busy = back->busy = 0;
         }
     }
 }
+
+/* ==========================================================================
+ * The bros finish what they do before a battle
+ * ========================================================================== */
 
 /* Is the way into a battle still going on? */
 bool Room::in_transition()
@@ -431,6 +472,7 @@ void Room::bro_step_battle_start(Bro *bro)
         break;
 
     case BRO_HAND_CHARGE:
+        /* charging counts frames until the hand is full */
         if (bro->counter < HAND_CHARGE_FRAMES)
         {
             bro->counter++;
@@ -443,9 +485,11 @@ void Room::bro_step_battle_start(Bro *bro)
             }
         }
 
+        /* the button is still held: the charge goes on */
         if (keys->held & bro->button->key)
             break;
 
+        /* let go too early: the hand ends and the partner is free */
         if (bro->counter < HAND_CHARGE_FRAMES)
         {
             bro->end_hand();
@@ -453,6 +497,7 @@ void Room::bro_step_battle_start(Bro *bro)
             break;
         }
 
+        /* let go when full: the hand is thrown */
         bro->action = BRO_HAND_THROW;
         bro->sync_facing(1);
         bro->sprite->endMode = ANIM_HOLD_LAST;
@@ -462,6 +507,7 @@ void Room::bro_step_battle_start(Bro *bro)
         if (!bro->sprite->animDone)
             break;
 
+        /* the hand hits an enemy or a wall: a short flame, else a long one */
         if (bro->tool_hits_obj(TOOL_HAND, entries, entryCount) || bro->tool_hits_tile(TOOL_HAND))
         {
             bro->counter = 5;
@@ -471,6 +517,7 @@ void Room::bro_step_battle_start(Bro *bro)
             bro->counter = 40;
         }
 
+        /* the hand is a flame that stays in place */
         bro->state = OBJ_STATE_STILL;
         bro->action = BRO_HAND_FLAME;
         sprite_set_anim(bro->attached, GLOW_THROWN, 0, NULL, 0);
@@ -478,9 +525,11 @@ void Room::bro_step_battle_start(Bro *bro)
         break;
 
     case BRO_HAND_FLAME:
+        /* the thrown glow ends and the glow fades out */
         if (bro->attached->anim == GLOW_THROWN && bro->attached->animDone)
             sprite_set_anim(bro->attached, GLOW_OUT, 0, NULL, 0);
 
+        /* the flame burns out: the hand ends and the partner is free */
         if (bro->counter != 0 && --bro->counter == 0)
         {
             bro->end_hand();
@@ -490,6 +539,7 @@ void Room::bro_step_battle_start(Bro *bro)
         break;
 
     case BRO_SPIT_ALL:
+        /* spitting: when the water is out, Mario is back and the star shows */
         if (--bro->counter == 0)
         {
             bro->set_sprite(BRO_SPRITE_MARIO);
@@ -504,6 +554,7 @@ void Room::bro_step_battle_start(Bro *bro)
         if (!bro->sprite->animDone)
             break;
 
+        /* out of the ground: Luigi jumps, then turns to his heading */
         bro->state = OBJ_STATE_WALK;
         bro->dir = DIR8_DOWN_LEFT;
         bro->jump_to_height(12, DEFAULT_GRAVITY >> underwater, -1);
@@ -523,6 +574,7 @@ void Room::bro_step_battle_start(Bro *bro)
         bro->settle_on_floor(entries, false, false);
         bro->sync_facing(1);
 
+        /* landing: the star shows once he faces his heading */
         if (bro->speedZ < 0)
         {
             bro->zOffset = bro->prev.zOffset;
@@ -541,6 +593,7 @@ void Room::bro_step_battle_start(Bro *bro)
         break;
 
     case BRO_BARREL_BREAK:
+        /* jumping out of the barrel; the star shows when he lands */
         bro->step_jump();
         bro->settle_on_floor(entries, false, false);
         bro->sync_facing(1);
@@ -566,6 +619,7 @@ void Room::bro_step_battle_start(Bro *bro)
         sprite_set_anim(bro->sprite, anim, frame, NULL, 0);
         bro->sprite->scaleY = gRegrowSizesAlone[size + bro->statusIndex * 2 + 1];
 
+        /* the last step of the regrow: the star shows; else one more frame */
         if (last != 0)
         {
             gfxState = TRANSITION_STAR;
@@ -579,6 +633,7 @@ void Room::bro_step_battle_start(Bro *bro)
         break;
 
     case BRO_BLINK:
+        /* the blink is over: the star shows */
         if (bro->blinkTimer == 0)
         {
             gfxState = TRANSITION_STAR;
@@ -588,6 +643,10 @@ void Room::bro_step_battle_start(Bro *bro)
         break;
     }
 }
+
+/* ==========================================================================
+ * Joined bros finish their jump before a battle
+ * ========================================================================== */
 
 /* The same for bros who are doing something together. */
 void Room::bros_step_joined_battle_start()
@@ -632,10 +691,12 @@ void Room::bros_step_joined_battle_start()
     case BRO_GROW_FLAT:
     case BRO_GROW_STRETCH:
     case BRO_GROW_SETTLE:
+        /* the back bro jumps or grows on his own, on the floor */
         back->step_jump();
         back->settle_on_floor(entries, false, false);
         break;
 
+    /* the front bro flies or falls, the back bro is carried along */
     case BRO_HIGH_JUMP_FLY_UP:
     case BRO_HIGH_JUMP_FLY_DOWN:
     case BRO_SPIN_FALL:
@@ -653,6 +714,7 @@ void Room::bros_step_joined_battle_start()
         back->cellY = front->cellY;
         break;
 
+    /* mini jumps: only the front bro jumps */
     case BRO_MINI_JUMP:
     case BRO_MINI_JUMP_BLOCKED_UP:
     case BRO_MINI_JUMP_BLOCKED_DOWN:
@@ -663,6 +725,7 @@ void Room::bros_step_joined_battle_start()
         front->settle_on_floor(entries, false, false);
         break;
 
+    /* the front bro grows again; the star shows at the end */
     case BRO_MINI_BATTLE:
         /* Room::bro_step_regrow for the one in front */
         code = gRegrowStepsJoined[front->counter / 4];
@@ -686,6 +749,7 @@ void Room::bros_step_joined_battle_start()
 
         break;
 
+    /* the front bro jumps out of the barrel; the star shows when he lands */
     case BRO_BARREL_BREAK:
     case BRO_BARREL_BATTLE:
         front->step_jump();
@@ -700,6 +764,7 @@ void Room::bros_step_joined_battle_start()
 
         break;
 
+    /* the back bro holds still; the blink of the front bro ends the move */
     case BRO_BLINK:
         back->sprite->hold = 1;
 
@@ -714,6 +779,7 @@ void Room::bros_step_joined_battle_start()
 
         break;
 
+    /* any other move: both bros jump and settle on the floor */
     default:
         front->step_jump();
         front->settle_on_floor(entries, false, false);
@@ -722,6 +788,10 @@ void Room::bros_step_joined_battle_start()
         break;
     }
 }
+
+/* ==========================================================================
+ * Bros come back for a battle: dig, regrow, barrel
+ * ========================================================================== */
 
 /* One frame of growing again before a battle: gRegrowSteps names the size for every four frames. */
 void Room::bro_step_regrow(Bro *bro)
@@ -876,12 +946,17 @@ void Room::bro_drop_technique(Bro *bro)
     play_sound(SOUND_DROP_TECHNIQUE, -1);
 }
 
+/* ==========================================================================
+ * The star that turns out of the picture
+ * ========================================================================== */
+
 /* One frame of the star that turns out of the picture before a battle: a solid with 20 corners and 26 faces,
  * drawn by hand into a bitmap, until it fills the screen. */
 void Room::step_battle_star()
 {
     switch (gfxState)
     {
+    /* the fader, the wipe, the map and the text go; the star can be drawn */
     case TRANSITION_STAR:
         gSys.oamHold = 1;
         gBgRequestPtr->bg0On = 0;
@@ -908,23 +983,27 @@ void Room::step_battle_star()
         delete oamTask;
         oamTask = NULL;
 
+        /* the sprites with top priority drop to the next priority */
         for (s32 oamIndex = 0; oamIndex < 128; oamIndex++)
         {
             if (gSys.oam[0][oamIndex].attr2.bits.priority == 0)
                 gSys.oam[0][oamIndex].attr2.bits.priority = 1;
         }
 
+        /* pending sprite callbacks are freed first */
         if (callbacksPending)
         {
             sprites_free();
             callbacksPending = 0;
         }
 
+        /* buffers for the picture, corners, face order and depths */
         gBattleStarGfx = new (0, "BGBM", 1) Canvas(VRAM_OFFSET(BG_MAP(22)), VRAM_OFFSET(BG_MAP(21)), 15);
         gBattleStarVerts = new (0, "PBUF", 1) s16[STAR_VERTICES * 3];
         gBattleStarFaceOrder = new (0, "SBUF", 1) u8[STAR_FACES];
         gBattleStarFaceDepth = new (0, "SZBF", 1) s16[STAR_FACES];
 
+        /* the star starts flat, at size 0 */
         gBattleStarAngleX = 0;
         gBattleStarAngleY = 0;
         gBattleStarAngleZ = 0;
@@ -932,6 +1011,7 @@ void Room::step_battle_star()
         gfxState++;
         break;
 
+    /* the screen of the star goes on: backdrop, background and sound */
     case TRANSITION_STAR_GRAPHICS:
         gBattleStarGfx->upload_map();
         gBgRequestPtr->bg0Vofs = 0;
@@ -942,6 +1022,7 @@ void Room::step_battle_star()
         gSys.bgPalDirty |= 1 << 15;
         gBgRequestPtr->bg0On = 1;
 
+        /* the start sound depends on who starts the battle */
         if (together || switching)
             play_sound(gRoomBattleStartSounds[battleStart], -1);
         else if (transitionToBattle)
@@ -953,6 +1034,7 @@ void Room::step_battle_star()
         break;
 
     case TRANSITION_STAR_GROWS:
+        /* full size: the screen is filled with the star's colour */
         if (gBattleStarScale >= STAR_FULL_SCALE)
         {
             gSys.palMask = 0;
@@ -969,6 +1051,7 @@ void Room::step_battle_star()
         {
             u8 swapped;
 
+            /* a new frame: the picture is cleared and the corners are copied */
             gBattleStarGfx->fill(0);
             CpuCopy16(gBattleStarVertices, gBattleStarVerts, STAR_VERTICES * 3 * sizeof(s16));
 
@@ -1040,6 +1123,7 @@ void Room::step_battle_star()
                 face += STAR_FACE_BYTES;
             }
 
+            /* bubble sort of the faces by depth, until no two swap */
             do
             {
                 swapped = false;

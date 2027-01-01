@@ -199,6 +199,10 @@ static void koopaling_whirl_approach(Actor *obj)
     }
 }
 
+/* ==========================================================================
+ * The Koopaling's whirl
+ * ========================================================================== */
+
 static void koopaling_whirl_arrive(Actor *obj)
 {
     if (path_step(obj) == 0)
@@ -226,6 +230,7 @@ static void koopaling_whirl_circle(Actor *obj)
 {
     koopaling_whirl_move(obj);
 
+    /* the speed changes at the angles of the table, one level after the other */
     if (obj->work[WHIRL_CLOCKWISE] != 0)
     {
         if (obj->dy <= 2)
@@ -269,6 +274,7 @@ static void koopaling_whirl_circle(Actor *obj)
     {
         obj->ground %= FULL_SPIN;
 
+        /* after the last lap, the bros are carried along */
         if (++obj->timer >= WHIRL_LAPS)
         {
             effect_spawn_at(EFFECT_WHIRL_CARRIES_BROS, obj->dx / 2 + WHIRL_LEFT, WHIRL_Y, 0, NULL);
@@ -277,6 +283,7 @@ static void koopaling_whirl_circle(Actor *obj)
             obj->timer = 0;
             obj->dhStep = (obj->work[WHIRL_CLOCKWISE] * 2 - 1) * 0x300;
 
+            /* the bros cannot dodge while they are carried */
             gWorld->canDodge = 0;
             obj->state = koopaling_whirl_carry_bros;
             play_sound(SE_SPIN, -1);
@@ -293,6 +300,7 @@ static void koopaling_whirl_circle(Actor *obj)
     obj->motionSpeed--;
 }
 
+/* The Koopaling carries the bros around in its whirl; after enough laps, it goes home. */
 static void koopaling_whirl_carry_bros(Actor *obj)
 {
     koopaling_whirl_move(obj);
@@ -306,6 +314,7 @@ static void koopaling_whirl_carry_bros(Actor *obj)
             sound_stop_song(gKoopalingWhirlSounds[obj->dy]);
     }
 
+    /* the bros get their carried state once */
     if (obj->work[WHIRL_FLAGS] == 0)
     {
         koopaling_whirl_set_bros_state(koopaling_whirl_bro_is_carried);
@@ -353,6 +362,10 @@ static void koopaling_whirl_hide(Actor *obj)
     play_sound(SE_ENEMY_FIRE, -1);
 }
 
+/* ==========================================================================
+ * Larry's tennis: serve and hit back
+ * ========================================================================== */
+
 /* He gathers the fire for the ball he spits. */
 static void larry_tennis_gather_fire(Actor *obj)
 {
@@ -378,6 +391,7 @@ static void larry_tennis_gather_fire(Actor *obj)
     }
 }
 
+/* Larry serves the tennis ball: once his animation is done, he spits it out and it flies. */
 static void larry_tennis_serve(Actor *obj)
 {
     if (obj->sprite->animDone)
@@ -393,11 +407,13 @@ static void larry_tennis_serve(Actor *obj)
         ball->pos.y = ball->baseY += ONE_PIXEL;
         ball->pos.z = ball->baseZ += 20 * ONE_PIXEL;
 
+        /* the ball has a shadow unless the table says no */
         if (gTennisBallShadows[obj->work[TENNIS_COUNT]] != 0)
             ball->shadow = gTennisBallShadows[obj->work[TENNIS_COUNT]] - 1;
         else
             ball->noShadow = 1;
 
+        /* the ball can be hit back with the hammer */
         contact_list_add_enemy(ball);
         ball->handlers[CONTACT_HAMMER] = tennis_ball_on_hammer;
         ball->state = tennis_ball_start;
@@ -437,11 +453,13 @@ static void larry_tennis_wait_for_ball(Actor *obj)
     }
 }
 
+/* Larry swings and hits the ball back; the ball then flies on as a tennis ball. */
 static void larry_tennis_hit_back(Actor *obj)
 {
     sprite_set_action(obj, LARRY_STRIKES, SAME_SPRITE, 0);
     obj->sprite->endMode = ANIM_HOLD_LAST;
 
+    /* the ball is the one Larry holds, or a new one */
     Actor *ball = obj->child;
     if (ball == NULL)
     {
@@ -458,6 +476,7 @@ static void larry_tennis_hit_back(Actor *obj)
             ball->noShadow = 1;
     }
 
+    /* the ball can be hit with the hammer from now on */
     contact_list_add_enemy(ball);
     ball->handlers[CONTACT_HAMMER] = tennis_ball_on_hammer;
     effect_spawn_at(EFFECT_LARRY_STRIKES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
@@ -506,6 +525,10 @@ static s32 tennis_ball_on_hammer(Actor *ball, Actor *bro, s32 face)
     return result;
 }
 
+/* ==========================================================================
+ * Wendy's rings: throwing and flying
+ * ========================================================================== */
+
 /* When there are two rings, one flies in front of the bros and one behind them. */
 static void wendy_rings_throw(Actor *obj)
 {
@@ -539,10 +562,12 @@ static void wendy_rings_throw(Actor *obj)
     }
 }
 
+/* Wendy's ring flies round the bro, in front of him or behind him; when its way is done, it lies down. */
 static void wendy_ring_fly(Actor *obj)
 {
     s32 depth;
 
+    /* the throw ends: the ring flies, and it can hurt on a jump */
     if (obj->sprite->endMode == ANIM_HOLD_LAST && obj->sprite->animDone)
     {
         sprite_set_action(obj, WENDY_RING_FLIES, SAME_SPRITE, 0);
@@ -550,6 +575,7 @@ static void wendy_ring_fly(Actor *obj)
         obj->handlers[CONTACT_JUMP] = enemy_attack_hit;
     }
 
+    /* the ring is drawn just in front of or just behind the bro */
     s32 broDepth = obj->target->drawDepth;
 
     if (obj->work[WENDY_RING_IN_FRONT] != 0)
@@ -559,6 +585,7 @@ static void wendy_ring_fly(Actor *obj)
 
     obj->drawDepth = depth;
 
+    /* the ring follows its curve; when the curve is done, it lies on the ground */
     if (!wendy_ring_step_curve(obj))
     {
         sprite_set_action(obj, WENDY_RING_LIES, SAME_SPRITE, 0);
@@ -700,6 +727,10 @@ u32 wendy_rings_start(Actor *obj)
     obj->part->enemyState = 0;
     return 1;
 }
+
+/* ==========================================================================
+ * The whirl: going home and the bros
+ * ========================================================================== */
 
 static void koopaling_whirl_go_home(Actor *obj)
 {
@@ -906,6 +937,10 @@ static void larry_tennis_end(Actor *obj)
         sound_stop_song(SE_ENEMY_WALK);
     }
 }
+
+/* ==========================================================================
+ * Wendy's rings: signal and end
+ * ========================================================================== */
 
 static void wendy_rings_approach(Actor *obj)
 {

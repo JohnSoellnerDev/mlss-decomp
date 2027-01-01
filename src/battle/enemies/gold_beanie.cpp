@@ -25,6 +25,7 @@ static void gold_beanie_flee_part_way(Actor *obj);
 static void gold_beanie_flee_gone(Actor *obj);
 static void gold_beanie_flee_taunt(Actor *obj);
 
+/* The Gold Beanie flees: it runs away, either part of the way or to a point at the side of the screen. */
 static void gold_beanie_flee_run(Actor *obj)
 {
     battle_allow_dodge(0);
@@ -32,6 +33,7 @@ static void gold_beanie_flee_run(Actor *obj)
     obj->sprite->flipX ^= 1;
     play_sound(SE_GOLD_BEANIE_FLEES, -1);
 
+    /* a random choice decides how far it runs */
     if (rand_below(1, mt19937_next()) != 0)
     {
         obj->state = gold_beanie_flee_part_way;
@@ -48,6 +50,7 @@ static void gold_beanie_flee_run(Actor *obj)
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
 
+        /* the beanie runs to the flee point at the side of the screen */
         obj->arrived = 1;
         obj->motionSpeed = 0x400;
         obj->motionStart = 0;

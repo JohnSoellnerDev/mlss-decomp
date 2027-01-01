@@ -96,6 +96,10 @@ static void knockback_adv_finish_recoil(Actor *self);
 static void knockback_adv_finish_land(Actor *self);
 static void knockback_adv_finish_return(Actor *self);
 
+/* ==========================================================================
+ * Knockback Bros: the start and raising the hammer
+ * ========================================================================== */
+
 /* The first state of Knockback Bros. */
 u32 knockback_bros_start(Actor *self)
 {
@@ -199,6 +203,11 @@ static void knockback_bros_raise_hammer(Actor *self)
     }
 }
 
+/* ==========================================================================
+ * Luigi's hammer hit on Mario: presses and misses
+ * ========================================================================== */
+
+/* Luigi swings the hammer at Mario: a press of B in time hits, a miss knocks Mario over. */
 static void knockback_bros_hammer_mario(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -219,6 +228,7 @@ static void knockback_bros_hammer_mario(Actor *self)
             bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
         }
 
+        /* in the window the B button shows for Luigi */
         if (luigi->step_in_window(pressStart, pressEnd))
         {
             hero_show_button(luigi, B_BUTTON, 0, 20, BUTTON_TAP);
@@ -243,6 +253,7 @@ static void knockback_bros_hammer_mario(Actor *self)
 
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
+        /* no press until the end: the swing misses */
         if (luigi->step_reached(pressEnd))
         {
             gWorld->pressDone |= B_BUTTON;
@@ -254,6 +265,7 @@ static void knockback_bros_hammer_mario(Actor *self)
         }
         else if (luigi->progress <= pressEnd)
         {
+            /* a press that is not in time misses */
             if ((gSys.keys[1].pressed & B_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= B_BUTTON;
@@ -272,6 +284,7 @@ static void knockback_bros_hammer_mario(Actor *self)
         }
     }
 
+    /* a good press: the strike starts */
     s32 result = luigi->timing >> 12;
     if (result != TIMING_PENDING && luigi->step_in_window(pressStart, pressEnd) && result > TIMING_MISSED)
     {
@@ -281,6 +294,7 @@ static void knockback_bros_hammer_mario(Actor *self)
         return;
     }
 
+    /* the swing is over without a hit: Luigi knocks Mario over */
     if (!luigi->arrived)
         return;
 
@@ -465,6 +479,10 @@ static void knockback_bros_strike_wait(Actor *self)
     }
 }
 
+/* ==========================================================================
+ * Mario flattens: the press for the advanced form
+ * ========================================================================== */
+
 /* Mario shrinks flat; meanwhile A starts the advanced form. */
 static void knockback_bros_flatten(Actor *self)
 {
@@ -477,6 +495,7 @@ static void knockback_bros_flatten(Actor *self)
     path_advance_flagged(mario);
     mario->sprite->scaleY = 0x110 - mario->progress / 64;
 
+    /* the advanced form is only there when it is known or hinted */
     if (gWorld->advance != ADVANCE_NONE)
     {
         if (mario->progress < end)
@@ -500,6 +519,7 @@ static void knockback_bros_flatten(Actor *self)
                 else if (gWorld->advance == ADVANCE_HINT)
                     hero_show_button(mario, BUTTON_IF_LEARNT, 24, 0, BUTTON_TAP);
 
+                /* a press of A: the word ADVANCE shows, and it counts as a hit */
                 if (gSys.keys[1].pressed & A_BUTTON)
                 {
                     battle_word_show(WORD_ADVANCE, mario, 22, 0);
@@ -519,6 +539,7 @@ static void knockback_bros_flatten(Actor *self)
 
             if (mario->timing >> 12 == TIMING_PENDING)
             {
+                /* no press until the end: a miss */
                 if (mario->step_reached(end))
                 {
                     gWorld->pressDone |= A_BUTTON;
@@ -549,6 +570,7 @@ static void knockback_bros_flatten(Actor *self)
             }
         }
 
+        /* a good press: the advanced form starts */
         s32 result = mario->timing >> 12;
         if (result != TIMING_PENDING && mario->step_in_window(pressStart, full) && result > TIMING_MISSED)
         {
@@ -594,6 +616,11 @@ static void knockback_bros_swing(Actor *self)
     }
 }
 
+/* ==========================================================================
+ * Mario's bat hit: the press and the weak hit
+ * ========================================================================== */
+
+/* Luigi bats Mario: a press of B in time sends Mario flying at the target, otherwise he jumps over it. */
 static void knockback_bros_bat(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -610,6 +637,7 @@ static void knockback_bros_bat(Actor *self)
     if (mario->progress < pressEnd)
         mario->arrived = 0;
 
+    /* the B window: from 8 steps before to 2 steps after the end of Mario's way */
     if (mario->timing >> 12 == TIMING_PENDING)
     {
         if (mario->step_reached(slowStart))
@@ -618,6 +646,7 @@ static void knockback_bros_bat(Actor *self)
             bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
         }
 
+        /* in the window the B button shows for Luigi */
         if (mario->step_in_window(pressStart, pressEnd))
         {
             hero_show_button(luigi, B_BUTTON, 20, 0, BUTTON_TAP);
@@ -642,6 +671,7 @@ static void knockback_bros_bat(Actor *self)
 
     if (mario->timing >> 12 == TIMING_PENDING)
     {
+        /* no press by the end of the window: a miss */
         if (mario->step_reached(pressEnd))
         {
             gWorld->pressDone |= B_BUTTON;
@@ -671,6 +701,7 @@ static void knockback_bros_bat(Actor *self)
         }
     }
 
+    /* a good press: Mario is shot at the target */
     s32 result = mario->timing >> 12;
     if (result != TIMING_PENDING && mario->step_in_window(pathEnd, pressEnd) && result > TIMING_MISSED)
     {
@@ -683,6 +714,7 @@ static void knockback_bros_bat(Actor *self)
     if (!mario->arrived)
         return;
 
+    /* not hit in time: Mario jumps over the target instead */
     play_sound(SE_HAMMER_HIT, -1);
 
     if (IN_PLAY(mario))
@@ -710,6 +742,7 @@ static void knockback_bros_weak_fly(Actor *self)
     }
 }
 
+/* Mario hits the target with a weak blow, then rolls back to his place. */
 static void knockback_bros_weak_hit(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -727,11 +760,13 @@ static void knockback_bros_weak_hit(Actor *self)
                            HIT_POPUP_ON_BODY);
         mario->pos.count++;
 
+        /* a target still up or still alive gets the weak-hit effect */
         if (target->part->hp > 0 || target->part->staysUp)
         {
             effect_spawn_at(EFFECT_WEAK_HIT, target->aim_x() + 4, target->aim_y(), 16, target);
         }
 
+        /* Mario jumps back home, rolling */
         HERO_JUMP_TO(mario, mario->part->homeX / ONE_PIXEL + 9, mario->part->homeY / ONE_PIXEL + 16,
                      mario->part->homeZ / ONE_PIXEL, mario->baseZ / ONE_PIXEL + 32, 0x400);
         HERO_PLAY(mario, MARIO_KNOCKBACK_ROLL, SPRITE_MARIO_KNOCKBACK, ANIM_LOOP);
@@ -810,6 +845,11 @@ static void knockback_adv_swing(Actor *self)
     }
 }
 
+/* ==========================================================================
+ * Advanced form: Luigi's bat and the weak hit
+ * ========================================================================== */
+
+/* Advanced form: Luigi bats Mario; a press of B in time starts the rounds, else a weak hit follows. */
 static void knockback_adv_bat(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -834,6 +874,7 @@ static void knockback_adv_bat(Actor *self)
             bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
         }
 
+        /* in the window the B button shows for Luigi */
         if (mario->step_in_window(pressStart, pressEnd))
         {
             hero_show_button(luigi, B_BUTTON, 24, 0, BUTTON_TAP);
@@ -858,6 +899,7 @@ static void knockback_adv_bat(Actor *self)
 
     if (mario->timing >> 12 == TIMING_PENDING)
     {
+        /* no press until the end: a miss */
         if (mario->step_reached(pressEnd))
         {
             gWorld->pressDone |= B_BUTTON;
@@ -887,6 +929,7 @@ static void knockback_adv_bat(Actor *self)
         }
     }
 
+    /* a good press: the rounds of the advanced form start */
     s32 result = mario->timing >> 12;
     if (result != TIMING_PENDING && mario->step_in_window(pathEnd, pressEnd) && result > TIMING_MISSED)
     {
@@ -899,12 +942,14 @@ static void knockback_adv_bat(Actor *self)
     if (!mario->arrived)
         return;
 
+    /* no good press: Mario goes to the target for a weak hit */
     play_sound(SE_HAMMER_HIT, -1);
     HERO_GO_TO(mario, target->aim_x() - 10, target->aim_y() + 3, target->aim_z() - 21, 0x600);
     HERO_PLAY(mario, MARIO_KNOCKBACK_ROLL, SPRITE_MARIO_KNOCKBACK, ANIM_LOOP);
     self->state = knockback_adv_weak_hit;
 }
 
+/* Mario hits the target with a weak blow in the advanced form, then rolls back to his place. */
 static void knockback_adv_weak_hit(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -922,11 +967,13 @@ static void knockback_adv_weak_hit(Actor *self)
                            HIT_POPUP_ON_BODY);
         mario->pos.count++;
 
+        /* a target still up or still alive gets the weak-hit effect */
         if (target->part->hp > 0 || target->part->staysUp)
         {
             effect_spawn_at(EFFECT_WEAK_HIT_2, target->aim_x() + 6, target->aim_y(), 20, target);
         }
 
+        /* Mario jumps back home, rolling */
         HERO_JUMP_TO(mario, mario->part->homeX / ONE_PIXEL + 9, mario->part->homeY / ONE_PIXEL + 16,
                      mario->part->homeZ / ONE_PIXEL, mario->baseZ / ONE_PIXEL + 32, 0x400);
         HERO_PLAY(mario, MARIO_KNOCKBACK_ROLL, SPRITE_MARIO_KNOCKBACK, ANIM_LOOP);
@@ -987,6 +1034,10 @@ static void knockback_bros_shoot(Actor *self)
     self->state = knockback_bros_fly;
 }
 
+/* ==========================================================================
+ * Mario flies through the air: presses in flight
+ * ========================================================================== */
+
 /* The press can already come while Mario still unrolls ... */
 static void knockback_bros_fly(Actor *self)
 {
@@ -1012,6 +1063,7 @@ static void knockback_bros_fly(Actor *self)
             bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
         }
 
+        /* in the window the A button shows for Mario */
         if (mario->step_in_window(pressStart, pressEnd))
         {
             hero_show_button(mario, A_BUTTON, 24, 0, BUTTON_TAP);
@@ -1036,6 +1088,7 @@ static void knockback_bros_fly(Actor *self)
 
     if (mario->timing >> 12 == TIMING_PENDING)
     {
+        /* no press until the end: a miss */
         if (mario->step_reached(pressEnd))
         {
             gWorld->pressDone |= A_BUTTON;
@@ -1065,6 +1118,7 @@ static void knockback_bros_fly(Actor *self)
         }
     }
 
+    /* the blow is stronger for a good press than for a weak one */
     s32 result = mario->timing >> 12;
     if (result != TIMING_PENDING && mario->step_in_window(pathEnd, pressEnd))
     {
@@ -1088,6 +1142,7 @@ static void knockback_bros_fly(Actor *self)
         s32 contact = bro_attack_hit(mario, target, 0, 0, hit);
         mario->pos.count++;
 
+        /* a blow that does not pierce stops Mario, and he comes back home */
         if (!(hit & HIT_PIERCES) && contact == 1)
         {
             hero_start_return(mario);
@@ -1105,6 +1160,7 @@ static void knockback_bros_fly(Actor *self)
         mario->arrived = 1;
     }
 
+    /* the flight picture has ended: Mario rolls on */
     if (mario->sprite->animDone)
     {
         HERO_PLAY(mario, MARIO_KNOCKBACK_ROLL, SPRITE_MARIO_KNOCKBACK, ANIM_LOOP);
@@ -1138,6 +1194,7 @@ static void knockback_bros_fly_on(Actor *self)
             bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
         }
 
+        /* in the window the A button shows for Mario */
         if (mario->step_in_window(pressStart, pressEnd))
         {
             hero_show_button(mario, A_BUTTON, 24, 0, BUTTON_TAP);
@@ -1162,6 +1219,7 @@ static void knockback_bros_fly_on(Actor *self)
 
     if (mario->timing >> 12 == TIMING_PENDING)
     {
+        /* no press until the end: a miss */
         if (mario->step_reached(pressEnd))
         {
             gWorld->pressDone |= A_BUTTON;
@@ -1191,6 +1249,7 @@ static void knockback_bros_fly_on(Actor *self)
         }
     }
 
+    /* a good press hits harder than a weak one */
     s32 result = mario->timing >> 12;
     if (result != TIMING_PENDING && mario->step_in_window(pathEnd, pressEnd))
     {
@@ -1231,9 +1290,11 @@ static void knockback_bros_fly_on(Actor *self)
         mario->arrived = 1;
     }
 
+    /* Mario reaches the end of his way: a bump sound */
     if (mario->step_reached(PATH_END))
         play_sound(SE_BUMP, -1);
 
+    /* Mario has come down: the hit sound, then he rolls and jumps home */
     if (mario->arrived)
     {
         play_sound(SE_HIT, -1);
@@ -1277,6 +1338,11 @@ static void knockback_bros_return(Actor *self)
     }
 }
 
+/* ==========================================================================
+ * Advanced form: Mario's flights and presses
+ * ========================================================================== */
+
+/* Mario is shot at the target in the advanced form; the press times of the next round are set now. */
 static void knockback_adv_shoot(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -1295,17 +1361,20 @@ static void knockback_adv_shoot(Actor *self)
     {
         const s8 *bounds = gKnockbackKickRange;
 
+        /* the random time lies between the two bounds, in whichever order they are */
         if (bounds[0] < bounds[2])
             mario->dy = bounds[0] + rand_below(bounds[2] - bounds[0], mt19937_next());
         else
             mario->dy = bounds[2] + rand_below(bounds[0] - bounds[2], mt19937_next());
 
+        /* the same for the other bounds */
         if (bounds[1] < bounds[3])
             mario->dh = bounds[1] + rand_below(bounds[3] - bounds[1], mt19937_next());
         else
             mario->dh = bounds[3] + rand_below(bounds[1] - bounds[3], mt19937_next());
     }
 
+    /* the hit sparks on Mario, and he is sent at the target */
     effect_spawn_at(EFFECT_HIT_BRO, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
                     mario->pos.z / ONE_PIXEL + 8, mario);
     HERO_GO_TO(mario, target->aim_x() - 10, target->aim_y() + 3, target->aim_z() - 21, 0x600);
@@ -1315,6 +1384,7 @@ static void knockback_adv_shoot(Actor *self)
     self->state = knockback_adv_fly;
 }
 
+/* Mario flies at the target: a press of A in time makes him kick off, otherwise he rolls on. */
 static void knockback_adv_fly(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -1339,6 +1409,7 @@ static void knockback_adv_fly(Actor *self)
             bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
         }
 
+        /* in the window the A button shows for Mario */
         if (mario->step_in_window(pressStart, pressEnd))
         {
             hero_show_button(mario, A_BUTTON, 0, 20, BUTTON_TAP);
@@ -1363,6 +1434,7 @@ static void knockback_adv_fly(Actor *self)
 
     if (mario->timing >> 12 == TIMING_PENDING)
     {
+        /* no press until the end: a miss */
         if (mario->step_reached(pressEnd))
         {
             gWorld->pressDone |= A_BUTTON;
@@ -1392,6 +1464,7 @@ static void knockback_adv_fly(Actor *self)
         }
     }
 
+    /* a good press: Mario kicks off the target */
     s32 result = mario->timing >> 12;
     if (result != TIMING_PENDING && mario->step_in_window(pathEnd, pressEnd) && result > TIMING_MISSED)
     {
@@ -1401,6 +1474,7 @@ static void knockback_adv_fly(Actor *self)
         return;
     }
 
+    /* the flight picture has ended: Mario rolls on */
     if (mario->sprite->animDone)
     {
         HERO_PLAY(mario, MARIO_KNOCKBACK_ROLL, SPRITE_MARIO_KNOCKBACK, ANIM_LOOP);
@@ -1409,6 +1483,8 @@ static void knockback_adv_fly(Actor *self)
     }
 }
 
+/* Mario flies on in the advanced form. A press in time still makes him kick off; on arrival he hits the
+ * target. */
 static void knockback_adv_fly_on(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -1434,6 +1510,7 @@ static void knockback_adv_fly_on(Actor *self)
             bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
         }
 
+        /* in the window the A button shows for Mario */
         if (mario->step_in_window(pressStart, pressEnd))
         {
             hero_show_button(mario, A_BUTTON, 0, 20, BUTTON_TAP);
@@ -1458,6 +1535,7 @@ static void knockback_adv_fly_on(Actor *self)
 
     if (mario->timing >> 12 == TIMING_PENDING)
     {
+        /* no press until the end: a miss */
         if (mario->step_reached(pressEnd))
         {
             gWorld->pressDone |= A_BUTTON;
@@ -1487,6 +1565,7 @@ static void knockback_adv_fly_on(Actor *self)
         }
     }
 
+    /* a good press: Mario kicks off the target */
     s32 result = mario->timing >> 12;
     if (result != TIMING_PENDING && mario->step_in_window(pathEnd, pressEnd) && result > TIMING_MISSED)
     {
@@ -1496,9 +1575,11 @@ static void knockback_adv_fly_on(Actor *self)
         return;
     }
 
+    /* Mario reaches the end of his way: a bump sound */
     if (mario->step_reached(PATH_END))
         play_sound(SE_BUMP, -1);
 
+    /* Mario has arrived: his hit lands on the target */
     if (mario->arrived)
     {
         play_sound(SE_HIT, -1);
@@ -1564,6 +1645,10 @@ static void knockback_adv_short_return(Actor *self)
         luigi->walk_to_end();
     }
 }
+
+/* ==========================================================================
+ * Advanced form: the kick off the target
+ * ========================================================================== */
 
 /* Mario kicks himself off the target; picks the window for Luigi's next blow. */
 static void knockback_adv_kick(Actor *self)
@@ -1636,6 +1721,11 @@ static void knockback_adv_rebound(Actor *self)
     }
 }
 
+/* ==========================================================================
+ * Advanced form: Luigi bats Mario back
+ * ========================================================================== */
+
+/* Luigi bats Mario back: a good press of B starts the next round; without one the target drops. */
 static void knockback_adv_bat_back(Actor *self)
 {
     s32 pressStart;
@@ -1655,6 +1745,7 @@ static void knockback_adv_bat_back(Actor *self)
     if (mario->progress < pressEnd)
         mario->arrived = 0;
 
+    /* only while the press is still open */
     if (((mario->timing >> 12) & 0xF) == 0)
     {
         if (mario->step_reached(slowStart))
@@ -1663,6 +1754,7 @@ static void knockback_adv_bat_back(Actor *self)
             bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
         }
 
+        /* in the window the B button shows for Luigi */
         if (mario->step_in_window(pressStart, pressEnd))
         {
             hero_show_button(luigi, B_BUTTON, 24, -24, BUTTON_TAP);
@@ -1686,6 +1778,7 @@ static void knockback_adv_bat_back(Actor *self)
 
         if (mario->timing >> 12 == TIMING_PENDING)
         {
+            /* no press until the end: a miss */
             if (mario->step_reached(pressEnd))
             {
                 gWorld->pressDone |= B_BUTTON;
@@ -1716,6 +1809,7 @@ static void knockback_adv_bat_back(Actor *self)
         }
     }
 
+    /* a good press: Mario goes on to the next round */
     s32 result = mario->timing >> 12;
     if (result != TIMING_PENDING && mario->step_in_window(pathEnd, pressEnd) && result > TIMING_MISSED)
     {
@@ -1725,6 +1819,7 @@ static void knockback_adv_bat_back(Actor *self)
         return;
     }
 
+    /* a missed press: Luigi loses his hammer */
     if (mario->timing >> 12 == TIMING_MISSED && mario->timing >> 12 != oldMode &&
         mario->progress < pressEnd && IN_PLAY(luigi))
     {
@@ -1732,6 +1827,7 @@ static void knockback_adv_bat_back(Actor *self)
         luigi->sprite->endMode = ANIM_HOLD_LAST;
     }
 
+    /* Mario has arrived: the target drops, and it is defeated when it has no hp */
     if (mario->arrived)
     {
         play_sound(SE_BALL_LOST, -1);
@@ -1766,12 +1862,14 @@ static void knockback_adv_drop_return(Actor *self)
     }
 }
 
+/* The next round of the advanced form starts: the press times are set, and Luigi swings the bat. */
 static void knockback_adv_shoot_again(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     s32 round = mario->timing & 0xFFF;
 
+    /* the first four rounds have fixed press times */
     if (round < 4)
     {
         mario->dy = gKnockbackKickFirst[round * 2];
@@ -1792,6 +1890,7 @@ static void knockback_adv_shoot_again(Actor *self)
             mario->dh = bounds[3] + rand_below(bounds[1] - bounds[3], mt19937_next());
     }
 
+    /* the hit sparks, and Luigi swings the bat */
     effect_spawn_at(EFFECT_HIT_BRO, mario->pos.x / ONE_PIXEL - 4, mario->pos.y / ONE_PIXEL,
                     mario->pos.z / ONE_PIXEL, mario);
     HERO_PLAY(luigi, LUIGI_KNOCKBACK_BAT, SPRITE_LUIGI_KNOCKBACK, ANIM_HOLD_LAST);
@@ -1818,6 +1917,7 @@ static void knockback_adv_shoot_wait(Actor *self)
     }
 }
 
+/* Mario flies at the target again: a press of A in time makes him kick off, otherwise he rolls on. */
 static void knockback_adv_fly_again(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -1842,6 +1942,7 @@ static void knockback_adv_fly_again(Actor *self)
             bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
         }
 
+        /* in the window the A button shows for Mario */
         if (mario->step_in_window(pressStart, pressEnd))
         {
             hero_show_button(mario, A_BUTTON, 0, 20, BUTTON_TAP);
@@ -1895,6 +1996,7 @@ static void knockback_adv_fly_again(Actor *self)
         }
     }
 
+    /* a good press: Mario kicks off the target */
     s32 result = mario->timing >> 12;
     if (result != TIMING_PENDING && mario->step_in_window(pathEnd, pressEnd) && result > TIMING_MISSED)
     {
@@ -1904,6 +2006,7 @@ static void knockback_adv_fly_again(Actor *self)
         return;
     }
 
+    /* the flight picture has ended: Mario rolls on */
     if (mario->sprite->animDone)
     {
         HERO_PLAY(mario, MARIO_KNOCKBACK_ROLL, SPRITE_MARIO_KNOCKBACK, ANIM_LOOP);
@@ -1912,6 +2015,7 @@ static void knockback_adv_fly_again(Actor *self)
     }
 }
 
+/* Mario flies on to the target in the advanced form. A press in time still makes him kick off. */
 static void knockback_adv_fly_on_again(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -1936,6 +2040,7 @@ static void knockback_adv_fly_on_again(Actor *self)
             bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
         }
 
+        /* in the window the A button shows for Mario */
         if (mario->step_in_window(pressStart, pressEnd))
         {
             hero_show_button(mario, A_BUTTON, 0, 20, BUTTON_TAP);
@@ -1989,6 +2094,7 @@ static void knockback_adv_fly_on_again(Actor *self)
         }
     }
 
+    /* a good press: Mario kicks off the target */
     s32 result = mario->timing >> 12;
     if (result != TIMING_PENDING && mario->step_in_window(pathEnd, pressEnd) && result > TIMING_MISSED)
     {
@@ -1998,6 +2104,7 @@ static void knockback_adv_fly_on_again(Actor *self)
         return;
     }
 
+    /* Mario has arrived: his hit lands on the target */
     if (mario->arrived)
     {
         mario->statusArg = 0;
@@ -2015,6 +2122,10 @@ static void knockback_adv_fly_on_again(Actor *self)
         self->state = knockback_adv_finish;
     }
 }
+
+/* ==========================================================================
+ * Advanced form: the finish
+ * ========================================================================== */
 
 static void knockback_adv_finish(Actor *self)
 {

@@ -349,6 +349,10 @@ void StacheClock::step(u8 snap, u8 tick)
     }
 }
 
+/* ==========================================================================
+ * Score, best score and clock
+ * ========================================================================== */
+
 StacheDrawTask::StacheDrawTask(u8 prio, const char *tag) : Task(prio, tag)
 {
     scrollY = 0;
@@ -409,6 +413,7 @@ void StacheScores::step(u8 snap)
     s32 best[3];
     s32 i;
 
+    /* the three digits of the score and of the best score, hundreds first */
     score[0] = DIV(MOD(counters[SCORE_NOW].value, 1000), 100);
     score[1] = DIV(MOD(counters[SCORE_NOW].value, 100), 10);
     score[2] = MOD(counters[SCORE_NOW].value, 10);
@@ -416,6 +421,7 @@ void StacheScores::step(u8 snap)
     best[1] = DIV(MOD(counters[SCORE_BEST].value, 100), 10);
     best[2] = MOD(counters[SCORE_BEST].value, 10);
 
+    /* at once: the digits show their values without rolling */
     if (snap != 0)
     {
         for (i = 0; i < 3; i++)
@@ -431,8 +437,10 @@ void StacheScores::step(u8 snap)
     }
     else
     {
+        /* otherwise each digit that differs rolls up, one number at a time */
         for (i = 0; i < 3; i++)
         {
+            /* a digit that has stopped takes the next number, which drops in from above */
             if (digits[SCORE_NOW][i]->is_done())
             {
                 if (counters[SCORE_NOW].shown[i] != score[i])
@@ -453,6 +461,7 @@ void StacheScores::step(u8 snap)
                 digits[SCORE_NOW][i]->run_script();
             }
 
+            /* the best score is rolled the same way */
             if (digits[SCORE_BEST][i]->is_done())
             {
                 if (counters[SCORE_BEST].shown[i] != best[i])
@@ -513,6 +522,10 @@ void StacheScores::reset()
     counters[SCORE_NOW].value = 0;
     newBest = 0;
 }
+
+/* ==========================================================================
+ * The bar and its two ends
+ * ========================================================================== */
 
 /* Makes a bar end at x. */
 StacheBarEnd::StacheBarEnd(u32 anim, u32 x) : MiniObj(STACHE_OBJ_BAR_END)
@@ -673,6 +686,10 @@ void StacheBar::stop_sound()
     }
 }
 
+/* ==========================================================================
+ * The mouths that open and close
+ * ========================================================================== */
+
 /* Makes a mouth at (x, y); the one at the right border is mirrored. It starts closed and moves by yStep a
  * frame. */
 StacheMouth::StacheMouth(MiniObjList *list, s32 x, s32 y, s32 yStep) : MiniObj(STACHE_OBJ_MOUTH)
@@ -828,6 +845,10 @@ bool StacheMouth::is_closed()
     return false;
 }
 
+/* ==========================================================================
+ * The stars: falling, bouncing, flying into a mouth
+ * ========================================================================== */
+
 /* One frame of a star: it falls, bounces off the bar and the walls, and flies into an open mouth. Returns its
  * points once it is through (negative for a bomb), else 0. A star that has left the screen is deleted. */
 s32 StacheStar::step(MiniObjList *list, StacheBar *bar, StacheMouth *left, StacheMouth *right)
@@ -840,12 +861,16 @@ s32 StacheStar::step(MiniObjList *list, StacheBar *bar, StacheMouth *left, Stach
     s32 dot;
     s32 r; /* the radius, then x - radius */
 
+    /* the star moves on by its speed */
     nx = pos.x + speedX;
     s32 ny = pos.y + speedY;
 
+    /* falling stars bounce off the bar and the walls; a star in a mouth bounces off the lower part of the
+     * mouth */
     switch (state)
     {
     case STAR_FALLING:
+        /* the distance of the star from the bar, which runs from its left end to its right end */
         dx = bar->x2 - bar->x1;
         dy = bar->y2 - bar->y1;
         lenSq = dx * dx + dy * dy;
@@ -860,6 +885,7 @@ s32 StacheStar::step(MiniObjList *list, StacheBar *bar, StacheMouth *left, Stach
             dot = dx * px + dy * py;
         }
 
+        /* beside an end of the bar the distance is to that end, else to the bar itself */
         if (dot < 0)
         {
             dist = gSqrt(px * px + py * py);
@@ -869,6 +895,7 @@ s32 StacheStar::step(MiniObjList *list, StacheBar *bar, StacheMouth *left, Stach
             dist = DIV(abs(px * dy - py * dx), gSqrt(lenSq));
         }
 
+        /* it touches the bar: it is pushed out of it and its speed bounces off the bar */
         if (dist < radius)
         {
             px = nx - bar->x1;
@@ -885,6 +912,8 @@ s32 StacheStar::step(MiniObjList *list, StacheBar *bar, StacheMouth *left, Stach
         }
         else
         {
+            /* at a side wall, a fast star that fits between the two parts of a mouth flies in, else it
+             * bounces */
             if (nx - radius < PLAYFIELD_LEFT)
             {
                 if (ny - radius > left->upper->pos.y && ny + radius < left->lower->pos.y &&
@@ -912,10 +941,12 @@ s32 StacheStar::step(MiniObjList *list, StacheBar *bar, StacheMouth *left, Stach
                 }
             }
 
+            /* nothing in the way: the star moves on */
             pos.x = nx;
             pos.y = ny;
         }
 
+        /* the sideways speed drifts back to zero */
         if (speedX < 0)
             speedX++;
         else if (speedX > 0)
@@ -924,6 +955,7 @@ s32 StacheStar::step(MiniObjList *list, StacheBar *bar, StacheMouth *left, Stach
         break;
 
     case STAR_IN_LEFT:
+        /* the bottom of the mouth throws the star back up at half the speed */
         if (radius + ny > left->lower->pos.y)
         {
             speedY = -speedY >> 1;
@@ -946,17 +978,20 @@ s32 StacheStar::step(MiniObjList *list, StacheBar *bar, StacheMouth *left, Stach
         break;
     }
 
+    /* gravity pulls the star down */
     speedY += STAR_GRAVITY;
     if (speedX < -STAR_MAX_SPEED)
         speedX = -STAR_MAX_SPEED;
     if (speedX > STAR_MAX_SPEED)
         speedX = STAR_MAX_SPEED;
 
+    /* the speed is kept within the maximum in both directions */
     if (speedY < -STAR_MAX_SPEED)
         speedY = -STAR_MAX_SPEED;
     if (speedY > STAR_MAX_SPEED)
         speedY = STAR_MAX_SPEED;
 
+    /* a star below the screen is deleted; a star that is through a mouth scores */
     switch (state)
     {
     case STAR_FALLING:
@@ -1025,11 +1060,16 @@ static void copy_label(s32 srcX, s32 srcY, s32 dstX, s32 dstY)
     dst[35] = src[35];
 }
 
+/* ==========================================================================
+ * The game: setup and the main loop
+ * ========================================================================== */
+
 /* Makes the game: its screen, the bar, the mouths, the scores, the clock and the host. */
 StacheGame::StacheGame(u8 prio, const char *tag) : Task(prio, tag)
 {
     u16 slots;
 
+    /* the screen fades in from black */
     flags = 0;
     timer.set(MINIGAME_FADE_FRAMES);
     new (0, "K_FA", 0) FadeTask(8, "K_FA", FADE_FROM_BLACK, MINIGAME_FADE_FRAMES);
@@ -1037,10 +1077,13 @@ StacheGame::StacheGame(u8 prio, const char *tag) : Task(prio, tag)
     bestScore = STACHE_FIRST_RECORD;
     game_flag_set(FLAG_STACHE_NEW_BEST, 0);
     write_var(VAR_STACHE_BEST_SCORE, 0);
+
+    /* the record comes from the save, but never below the first record */
     s32 best = read_var(VAR_STACHE_RECORD);
     if (best < STACHE_FIRST_RECORD)
         best = STACHE_FIRST_RECORD;
 
+    /* the objects of the game are kept in one list: bar, mouths, stars and host */
     objs = new (0, "K_LS", 0) MiniObjList();
     window = new (0, "K_MS", 0) DialogWindow(1, 2, 23, 13);
     window->set_sound(SE_STACHE_HOST_TALK);
@@ -1054,6 +1097,7 @@ StacheGame::StacheGame(u8 prio, const char *tag) : Task(prio, tag)
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
     REG_BUF_BG2HOFS = REG_BUF_BG2VOFS = 0;
 
+    /* the pictures of the game: tiles, map and palette */
     vram_load_packed(gStacheTiles, BG_TILES(0, 0));
     vram_load_packed(gStacheMap, STACHE_MAP);
     CpuFastFill(0, BG_MAP(15), BG_MAP_SIZE);
@@ -1080,12 +1124,14 @@ StacheGame::StacheGame(u8 prio, const char *tag) : Task(prio, tag)
     step = 0;
     rightIsOpen = 0;
 
+    /* the bar and the two mouths, which sit at the side edges of the screen */
     objs->append(bar = new (0, "K_BR", 0) StacheBar(objs));
     objs->append(leftMouth = new (0, "K_TL", 0) StacheMouth(objs, 0, 128 * ONE_PIXEL, 0x80));
     objs->append(rightMouth = new (0, "K_TR", 0) StacheMouth(objs, 240 * ONE_PIXEL, 128 * ONE_PIXEL, -0x80));
     scores = new (0, "K_SC", 0) StacheScores(objs, best);
     clock = new (0, "K_TM", 0) StacheClock(objs);
 
+    /* the host starts out of view; he comes in once the door opens */
     objs->append(host = new (0, "K_BO", 0) MiniObj(STACHE_OBJ_HOST));
     host->create_sprite(4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_HOST, 2);
     host->pos.x = HOST_OUT_X;
@@ -1119,6 +1165,7 @@ StacheGame::~StacheGame()
     parent->resume();
 }
 
+/* One frame of the game: each stage does its part. At the exit the music stops and the game is removed. */
 void StacheGame::run()
 {
     rand_between(0, 2); /* only keeps the random numbers going */
@@ -1126,12 +1173,14 @@ void StacheGame::run()
     switch (stage)
     {
     case STACHE_STAGE_INIT:
+        /* all palettes are on, then the music starts */
         gSys.palMask = -1;
         music_play(0, SONG_STACHE_SMASH, -1);
         stage = STACHE_STAGE_FADE_IN;
         break;
 
     case STACHE_STAGE_FADE_IN:
+        /* when the fade in is over, the intro starts */
         if (timer.tick())
             stage = STACHE_STAGE_INTRO;
 
@@ -1154,12 +1203,14 @@ void StacheGame::run()
         break;
 
     case STACHE_STAGE_FADE_OUT:
+        /* when the fade out is over, the game exits */
         if (timer.tick())
             stage = STACHE_STAGE_EXIT;
 
         break;
 
     case STACHE_STAGE_EXIT:
+        /* the screen goes dark, the music stops and the game is deleted */
         palette_fill(0);
         music_stop(0);
         REG_BUF_BLDCNT = 0;
@@ -1178,6 +1229,7 @@ void StacheGame::run()
  * the open mouth, and a star that stops the clock does so for a second. */
 void StacheGame::step_objs()
 {
+    /* the objects are visited one by one; a star may delete itself, so the next one is kept first */
     MiniObj *node = objs->head;
 
     while (node != NULL)
@@ -1197,12 +1249,15 @@ void StacheGame::step_objs()
 
         case STACHE_OBJ_STAR:
             points = ((StacheStar *)node)->step(objs, bar, leftMouth, rightMouth);
+
+            /* a star that stops the clock holds it for a second */
             if (points == gStacheStarPoints[STAR_STOPS_CLOCK])
             {
                 clockStopTime += 60;
                 clockStopLabel->sprite->hold = 0;
             }
 
+            /* a star that went through scores its points */
             if (points >= 0)
             {
                 if (points > 0)
@@ -1213,6 +1268,7 @@ void StacheGame::step_objs()
             }
             else
             {
+                /* the bomb is counted, and the mouth that is open shuts */
                 scores->add(-points);
 
                 if (rightIsOpen == 0)
@@ -1242,8 +1298,13 @@ void StacheGame::step_objs()
         node = next;
     }
 
+    /* the score digits roll to their new values */
     scores->step(0);
 }
+
+/* ==========================================================================
+ * Intro: the door opens and the host comes in
+ * ========================================================================== */
 
 /* Before a try: the first time the host comes in and tells the rules or welcomes the player; then the mouths
  * take their places and show for a moment that they can open. */
@@ -1255,6 +1316,7 @@ void StacheGame::intro()
     case STACHE_INTRO_WAIT:
     case STACHE_INTRO_MOUTHS_CHEW:
     case STACHE_INTRO_LAST_WAIT:
+        /* START opens the pause panel; the intro goes on when it is gone */
         if (gSys.keys[0].pressed & START_BUTTON)
         {
             /* The game waits until the pause panel is gone, then goes on with this stage */
@@ -1267,6 +1329,7 @@ void StacheGame::intro()
         }
     }
 
+    /* the host and the mouths run their scripts, and the ends of the bar rise */
     host->run_script();
     StacheBarEnd *end = bar->left;
     end->rise();
@@ -1279,13 +1342,17 @@ void StacheGame::intro()
     scores->step(0);
     clock->step(0, 0);
 
+    /* the intro in order: the door opens, the host comes and talks, the door closes, the mouths open and
+     * close */
     switch (step)
     {
     case STACHE_INTRO_SETUP:
+        /* a new try: the score and the clock start again */
         clockStopTime = 0;
         scores->reset();
         clock->wind_up();
 
+        /* the intro was seen before: the mouths rise at once, without the host */
         if ((flags & STACHE_GAME_INTRO_DONE) != 0)
         {
             /* Both mouths go to a height, in a second. */
@@ -1295,6 +1362,7 @@ void StacheGame::intro()
             break;
         }
 
+        /* the first time: the door opens and the host comes in */
         step = STACHE_INTRO_DOOR_OPENS;
         flags |= STACHE_GAME_INTRO_DONE;
 
@@ -1313,6 +1381,7 @@ void StacheGame::intro()
     case STACHE_INTRO_HOST_COMES:
         if (host->is_done())
         {
+            /* the first time he welcomes the player; once a record is set he asks for START */
             if (!game_flag_get(FLAG_STACHE_RECORD_SET))
             {
                 window->say(gTextStacheWelcome[gSys.lang], host->sprite->x - 8, host->sprite->y - 16, 0);
@@ -1330,6 +1399,7 @@ void StacheGame::intro()
         break;
 
     case STACHE_INTRO_WELCOME:
+        /* when his words are over, he asks for START */
         if (window->update() == 0)
         {
             window->close(0);
@@ -1341,6 +1411,7 @@ void StacheGame::intro()
         break;
 
     case STACHE_INTRO_PRESS_START:
+        /* when the words are over, the host walks out */
         if (window->update() == 0)
         {
             window->close(0);
@@ -1358,6 +1429,7 @@ void StacheGame::intro()
         break;
 
     case STACHE_INTRO_DOOR_CLOSES:
+        /* the door closes again */
         rightMouth->upperGap -= 0x100;
 
         if (rightMouth->upperGap <= 0)
@@ -1399,6 +1471,7 @@ void StacheGame::intro()
         }
         else
         {
+            /* the gap of the mouths follows a sine wave: they open and close */
             leftMouth->upperGap = leftMouth->lowerGap = rightMouth->upperGap = rightMouth->lowerGap =
                 __builtin_abs(gSineTable[(leftMouth->time * 4) & 0xFF] / 64 * 16);
         }
@@ -1415,11 +1488,16 @@ void StacheGame::intro()
         break;
     }
 
+    /* the mouths are placed, then the objects and the sprite animations step */
     leftMouth->place();
     rightMouth->place();
     objs->place_sprites(0, 0);
     sprites_step_anims();
 }
+
+/* ==========================================================================
+ * A try: the stars fall and the mouths open in turn
+ * ========================================================================== */
 
 /* A try: stars rain down, and the mouths open in turn, the next one once a bomb has shut the other. It is
  * over when the clock is and both mouths have closed. */
@@ -1436,6 +1514,7 @@ void StacheGame::play()
         return;
     }
 
+    /* the stars rain down and the mouths open in turn while the clock runs */
     switch (step)
     {
     case STACHE_PLAY_SETUP:
@@ -1444,6 +1523,7 @@ void StacheGame::play()
         break;
 
     case STACHE_PLAY_RUN:
+        /* at most 16 stars on the screen, a new one every four frames */
         if (objs->count_kind(STACHE_OBJ_STAR) < 16)
         {
             spawnTime++;
@@ -1451,6 +1531,8 @@ void StacheGame::play()
             {
                 s32 kind = STAR_ONE_POINT;
 
+                /* in each round of 16 stars: 3 and 11 are worth three points, 7 stops the clock, 15 is a
+                 * bomb */
                 switch (spawnCount)
                 {
                 case 0:
@@ -1477,6 +1559,7 @@ void StacheGame::play()
             }
         }
 
+        /* when both mouths are shut, the next one opens; they take turns */
         if (leftMouth->is_closed() && rightMouth->is_closed())
         {
             if (rightIsOpen == 0)
@@ -1493,6 +1576,7 @@ void StacheGame::play()
             }
         }
 
+        /* the clock has run out: both mouths close, then the results come */
         if (clock->is_done())
         {
             step = STACHE_PLAY_CLOSE_MOUTHS;
@@ -1512,8 +1596,10 @@ void StacheGame::play()
         break;
     }
 
+    /* the bar, the mouths and the stars move */
     step_objs();
 
+    /* while a star holds the clock, the stop time runs down */
     if (clockStopTime != 0)
     {
         clockStopTime--;
@@ -1534,10 +1620,15 @@ void StacheGame::play()
     sprites_step_anims();
 }
 
+/* ==========================================================================
+ * Results: the last stars, the host and the score
+ * ========================================================================== */
+
 /* After a try: the stars that are left still count, and when they are gone the host tells how it went and
  * asks whether to play again. */
 void StacheGame::results()
 {
+    /* the host, the mouths and the bar move on: the left end falls, the right one rises */
     host->run_script();
     leftMouth->run_script();
     rightMouth->run_script();
@@ -1549,6 +1640,7 @@ void StacheGame::results()
     bar->place();
     s32 starCount = 0;
 
+    /* every star that is left still counts; its points go to the score */
     MiniObj *node = objs->head;
     while (node != NULL)
     {
@@ -1567,9 +1659,11 @@ void StacheGame::results()
 
     scores->step(0);
 
+    /* the results in order: the mouths sink, the host comes, and he asks whether to play again */
     switch (step)
     {
     case STACHE_RESULTS_SETUP:
+        /* the clock stops for good and the bar starts to sound */
         clockStopTime = 0;
         sprite_set_anim(clockStopLabel->sprite, STACHE_ANIM_CLOCK_STOP, 0, NULL, 0);
         clockStopLabel->sprite->hold = 1;
@@ -1582,6 +1676,7 @@ void StacheGame::results()
         break;
 
     case STACHE_RESULTS_MOUTHS_SINK:
+        /* the mouths are down: the bar goes quiet, then the game waits a moment */
         if (leftMouth->is_done())
         {
             bar->stop_sound();
@@ -1612,6 +1707,7 @@ void StacheGame::results()
     case STACHE_RESULTS_HOST_COMES:
         if (host->is_done())
         {
+            /* a score above the best so far is a new best */
             if (bestScore < scores->counters[SCORE_NOW].value)
             {
                 bestScore = scores->counters[SCORE_NOW].value;
@@ -1619,6 +1715,7 @@ void StacheGame::results()
                 game_flag_set(FLAG_STACHE_NEW_BEST, 1);
             }
 
+            /* a new record is saved; the first one gets congratulations, later ones a high score text */
             if (scores->newBest != 0)
             {
                 write_var(VAR_STACHE_RECORD, scores->counters[SCORE_BEST].value);
@@ -1641,6 +1738,7 @@ void StacheGame::results()
             }
             else
             {
+                /* no new record: the host asks whether to play again */
                 window->say(gTextStacheAskAgain[gSys.lang], host->sprite->x - 8, host->sprite->y - 16, 0);
                 sprite_set_anim(host->sprite, STACHE_ANIM_HOST_TALKS, 0, NULL, 0);
                 step = STACHE_RESULTS_ASK_AGAIN;
@@ -1650,6 +1748,7 @@ void StacheGame::results()
         break;
 
     case STACHE_RESULTS_ASK_AGAIN:
+        /* the answer: YES starts another try, NO or CANCEL says goodbye */
         switch (window->update())
         {
         case DIALOG_YES:
@@ -1671,6 +1770,7 @@ void StacheGame::results()
         break;
 
     case STACHE_RESULTS_LAST_TEXT:
+        /* when the last words are said, the screen fades to black */
         if (window->update() == 0)
         {
             window->close(0);
@@ -1688,6 +1788,7 @@ void StacheGame::results()
         break;
 
     case STACHE_RESULTS_DOOR_CLOSES:
+        /* the door closes, and the intro starts again for the next try */
         rightMouth->upperGap -= 0x100;
 
         if (rightMouth->upperGap <= 0)
@@ -1705,6 +1806,10 @@ void StacheGame::results()
     objs->place_sprites(0, 0);
     sprites_step_anims();
 }
+
+/* ==========================================================================
+ * Pause: the panel slides in and out
+ * ========================================================================== */
 
 /* The pause: the panel slides in, START sends it away again, then the game goes on with nextStage. */
 void StacheGame::paused()

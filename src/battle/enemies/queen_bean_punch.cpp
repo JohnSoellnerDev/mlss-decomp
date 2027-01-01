@@ -305,6 +305,8 @@ static void beanie_bean_hatch(Actor *bean)
     play_sound(SE_SHOT_BURST, -1);
 }
 
+/* A jump on a bean parries it: for a bean of slot 3 or more, the enemy of that slot is placed in the
+ * battle and the bean flies to it. */
 static s32 beanie_bean_on_jump(Actor *bean, Actor *bro, s32 face)
 {
     s32 hit = jump_contact_check(bean, bro, face);
@@ -312,6 +314,7 @@ static s32 beanie_bean_on_jump(Actor *bean, Actor *bro, s32 face)
     if (hit != CONTACT_PARRIED)
         return hit;
 
+    /* the bean is put back up and stops its arc */
     bean->pos.z = 8 * ONE_PIXEL;
     bean->arcHeight = 0;
 
@@ -322,23 +325,27 @@ static s32 beanie_bean_on_jump(Actor *bean, Actor *bro, s32 face)
         const BattleEntry *battle = gWorld->pickedBattle;
         const BattlePlace *place = &gBattleLayouts[battle->layout][slot];
 
+        /* the enemy of that slot is placed in the battle */
         part =
             place_part_in_slot(slot, battle->enemies[slot].id, place->x, place->y, place->z, place->flipX, 0);
         part->body.side = SIDE_OUT;
         gWorld->enemiesLeft--;
 
+        /* the bean flies to the new enemy's home spot */
         bean->targetX = part->homeX;
         bean->targetY = part->homeY;
         bean->targetZ = part->homeZ;
         bean->pos.vx = bean->baseX / ONE_PIXEL;
         bean->pos.vy = bean->baseY / ONE_PIXEL;
 
+        /* the flight: its frames depend on the distance */
         s32 dx = bean->targetX - bean->baseX;
         s32 dy = bean->targetY - bean->baseY;
         s32 frames = gSqrt(dx * dx + dy * dy) / 0x280;
         s32 fall = bean->baseZ / (frames * frames);
         bean->work[BEAN_FALL] = fall > 1 ? fall : fall < -1 ? -fall : 2;
 
+        /* the flight's speeds are stored */
         bean->dx = dx / ONE_PIXEL;
         bean->dy = dy / ONE_PIXEL;
         bean->dh = frames;

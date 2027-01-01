@@ -116,6 +116,10 @@ static void tanoomba_strike_hop_down(Actor *obj)
     }
 }
 
+/* ==========================================================================
+ * Tanoomba's strike: the step back and the hop
+ * ========================================================================== */
+
 static void tanoomba_strike_step_back(Actor *obj)
 {
     if (obj->sprite->animDone)
@@ -159,6 +163,10 @@ static void tanoomba_strike_hop_up(Actor *obj)
         obj->state = tanoomba_strike_hop_down;
     }
 }
+
+/* ==========================================================================
+ * Tanoomba disguised as a bro
+ * ========================================================================== */
 
 static void tanoomba_mimic_start(Actor *obj)
 {
@@ -243,10 +251,13 @@ static void mimic_start_fall(Actor *obj, Actor *shadow)
     actor_release(shadow);
 }
 
+/* The disguised Tanoomba picks its next hop, and a hit on its tail makes it fall. The last hop is the big
+ * one, which ends in a stomp on the hero. */
 static void tanoomba_mimic_next_hop(Actor *obj)
 {
     Actor *child = obj->child;
 
+    /* the tail was hit: the disguise falls */
     if (child->work[TAIL_WAS_HIT] != 0)
     {
         mimic_start_fall(obj, child);
@@ -261,6 +272,7 @@ static void tanoomba_mimic_next_hop(Actor *obj)
         else
             sprite_set_action(obj, HERO_JUMP, SPRITE_LUIGI, 0);
 
+        /* a hop part of the way to the hero */
         if (obj->targetX > 1)
         {
             obj->state = tanoomba_mimic_hop_closer;
@@ -271,6 +283,7 @@ static void tanoomba_mimic_next_hop(Actor *obj)
         }
         else
         {
+            /* the big hop: it comes down on the hero */
             play_sound(SE_HOP, -1);
             s32 peak = (mt19937_next() & 0xF) + 48;
             obj->targetZ = peak;
@@ -320,6 +333,7 @@ static void tanoomba_mimic_hop_closer(Actor *obj)
     }
 }
 
+/* The disguised Tanoomba hops to the place in front of the hero. A hit on its tail makes it fall instead. */
 static void tanoomba_mimic_hop_in_front(Actor *obj)
 {
     Actor *child = obj->child;
@@ -330,6 +344,7 @@ static void tanoomba_mimic_hop_in_front(Actor *obj)
     }
     else
     {
+        /* the hop: its goal is just in front of the hero */
         play_sound(SE_HOP, -1);
         s32 peak = (mt19937_next() & 0xF) + 48;
         obj->targetZ = peak;
@@ -348,6 +363,7 @@ static void tanoomba_mimic_hop_in_front(Actor *obj)
     }
 }
 
+/* The disguised Tanoomba flies along its hop, and its tail goes with it. A hit on the tail makes it fall. */
 static void tanoomba_mimic_hop_fly(Actor *obj)
 {
     Actor *child = obj->child;
@@ -358,6 +374,7 @@ static void tanoomba_mimic_hop_fly(Actor *obj)
     }
     else
     {
+        /* the arc: the disguise and its tail move together */
         obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
         obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
         s32 fromPeak = obj->timer - obj->work[ARC_FRAMES] / 2;
@@ -369,6 +386,7 @@ static void tanoomba_mimic_hop_fly(Actor *obj)
         child->pos.z = obj->pos.z;
         obj->timer++;
 
+        /* the top of the arc: the hero picture starts to fall */
         if (obj->timer == obj->work[ARC_FRAMES] / 2)
         {
             if (obj->targetY == PARTY_LUIGI)
@@ -383,6 +401,7 @@ static void tanoomba_mimic_hop_fly(Actor *obj)
             }
         }
 
+        /* the hop is over: the picture winds up again */
         if (obj->timer > obj->work[ARC_FRAMES])
         {
             /* The disguised Tanoomba uses the pictures of the hero it looks like, the one it does not
@@ -399,6 +418,7 @@ static void tanoomba_mimic_hop_fly(Actor *obj)
     }
 }
 
+/* The disguised Tanoomba hops and comes down on the hero's place in a stomp. Its tail is let go then. */
 static void tanoomba_mimic_stomp(Actor *obj)
 {
     if (obj->child->work[TAIL_WAS_HIT] != 0)
@@ -407,6 +427,7 @@ static void tanoomba_mimic_stomp(Actor *obj)
     }
     else
     {
+        /* the arc: the disguise comes down toward the hero */
         obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
         obj->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
         obj->pos.z = (obj->timer - obj->work[ARC_FRAMES] / 2) * (obj->timer - obj->work[ARC_FRAMES] / 2) *
@@ -417,6 +438,7 @@ static void tanoomba_mimic_stomp(Actor *obj)
         obj->child->pos.z = obj->pos.z;
         obj->timer++;
 
+        /* the top of the arc: the hero picture falls */
         if (obj->timer == obj->work[ARC_FRAMES] / 2)
         {
             if (obj->targetY == PARTY_LUIGI)
@@ -431,6 +453,7 @@ static void tanoomba_mimic_stomp(Actor *obj)
             }
         }
 
+        /* low enough above the hero: the tail is let go, and the stomp begins */
         if (obj->timer > obj->work[ARC_FRAMES] / 2 && obj->pos.z < obj->target->part->homeZ + 24 * ONE_PIXEL)
         {
             actor_release(obj->child);
@@ -454,10 +477,12 @@ static void tanoomba_mimic_stomp(Actor *obj)
     }
 }
 
+/* After a short wait, Tanoomba hits the hero and jumps back to its place. */
 static void tanoomba_mimic_jump_home(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
+        /* the stomp hits the hero */
         enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
 
         /* The disguised Tanoomba uses the pictures of the hero it looks like, the one it does not attack. */
@@ -466,6 +491,7 @@ static void tanoomba_mimic_jump_home(Actor *obj)
         else
             sprite_set_action(obj, HERO_JUMP, SPRITE_LUIGI, 0);
 
+        /* the jump back peaks 64 pixels high */
         s32 apex = 64;
         obj->targetZ = apex;
         s32 targetX = obj->part->homeX;
@@ -475,6 +501,8 @@ static void tanoomba_mimic_jump_home(Actor *obj)
 
         s32 spanX = targetX - obj->dx * ONE_PIXEL;
         s32 spanY = targetY - obj->dy * ONE_PIXEL;
+
+        /* the length of the jump depends on the distance home */
         s32 dist = gSqrt(spanX * spanX + spanY * spanY);
         s32 duration = dist / 0x400;
         s32 half = duration / 2;
@@ -491,6 +519,7 @@ static void tanoomba_mimic_jump_home(Actor *obj)
     }
 }
 
+/* Tanoomba flies on an arc back to its place and is seen as a Tanoomba again. */
 static void tanoomba_mimic_fly_home(Actor *obj)
 {
     obj->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
@@ -519,6 +548,7 @@ static void tanoomba_mimic_fly_home(Actor *obj)
         }
     }
 
+    /* at home it turns back into a Tanoomba */
     if (obj->timer > obj->work[ARC_FRAMES])
     {
         if (obj->targetY == PARTY_LUIGI)
@@ -538,16 +568,19 @@ static void tanoomba_mimic_fly_home(Actor *obj)
     }
 }
 
+/* A hit on the disguise makes the fake Tanoomba fall down. On the ground it is seen as a Tanoomba. */
 static void tanoomba_mimic_fall(Actor *obj)
 {
     if (obj->pos.z > 0)
     {
+        /* it falls and drifts to the side */
         obj->pos.x += 0x133;
         obj->pos.z += obj->work[FALL_SPEED];
         obj->work[FALL_SPEED] -= obj->work[FALL_GRAVITY];
     }
     else
     {
+        /* it lands at its own place */
         obj->pos.z = 0;
 
         if (obj->targetY == PARTY_LUIGI)
@@ -566,6 +599,10 @@ static void tanoomba_mimic_fall(Actor *obj)
         obj->state = tanoomba_mimic_unmasked;
     }
 }
+
+/* ==========================================================================
+ * Tanoomba's strike: waiting, running and hitting
+ * ========================================================================== */
 
 u32 tanoomba_mimic(Actor *obj)
 {

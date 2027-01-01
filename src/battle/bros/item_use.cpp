@@ -56,6 +56,10 @@ static void item_pour_drink(Actor *self);
 static void item_throw_drink(Actor *self);
 static void item_drink_arrive(Actor *self);
 
+/* ==========================================================================
+ * Items: the bros get ready and choose one
+ * ========================================================================== */
+
 u32 item_use_start(Actor *self)
 {
     BroStats *stats = gParty->bros - (self->part->id + 1);
@@ -111,6 +115,7 @@ static void item_use_get_ready(Actor *self)
     self->state = item_use_choose;
 }
 
+/* Once the bro is in place, it uses the chosen item: a revival, a drink, or food to throw. */
 static void item_use_choose(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -121,16 +126,19 @@ static void item_use_choose(Actor *self)
     {
         const ItemEntry *item = gWorld->usedItem;
 
+        /* a revive item: this bro jumps to the fallen bro */
         if (item->kind == ITEM_KIND_REVIVE)
         {
             revive_jump_to_bro(self);
         }
         else if (item->icon == 2)
         {
+            /* the drink (icon 2) is opened first */
             item_open_drink(self);
         }
         else
         {
+            /* a hero holds the item out first */
             if (self->side == SIDE_HERO)
             {
                 s32 picture = SPRITE_LUIGI_ITEM;
@@ -160,6 +168,10 @@ static void item_open_mouth(Actor *target, Actor *mario)
     }
 }
 
+/* ==========================================================================
+ * Food: thrown, caught and eaten
+ * ========================================================================== */
+
 /* One helping for the target, or two for both bros, the last one in the chain first */
 static void item_throw_food(Actor *self)
 {
@@ -167,6 +179,7 @@ static void item_throw_food(Actor *self)
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     Actor *target = self->target;
 
+    /* when the throwing picture is done, the helpings are made */
     if (self->sprite->animDone)
     {
         /* A helping for the target, and one for the other bro, too, if the item is for both. The one who is
@@ -182,6 +195,7 @@ static void item_throw_food(Actor *self)
             food->pos.z += 0x1000;
             food->baseZ = food->pos.z;
 
+            /* an item for one bro gives one helping only */
             if (gWorld->usedItem->forBoth == 0)
                 break;
 
@@ -203,6 +217,7 @@ static void item_throw_food(Actor *self)
             break;
         }
 
+        /* an item for both: the bro throws it up, and the other bro opens its mouth */
         if (gWorld->usedItem->forBoth != 0)
         {
             if (self->side == SIDE_HERO)
@@ -245,12 +260,14 @@ static void item_throw_food(Actor *self)
             item_open_mouth(target, mario);
         }
 
+        /* the bro's own path starts, then the food flies */
         target = self;
         target->path_start(8);
         self->state = item_throw_food_fly;
     }
 }
 
+/* The thrown food lands: each helping flies on to the bro who eats it, one after the other. */
 static void item_throw_food_fly(Actor *self)
 {
     path_advance_flagged(self);
@@ -259,6 +276,7 @@ static void item_throw_food_fly(Actor *self)
     {
         s32 order = 0;
 
+        /* every helping in the chain */
         for (Actor *food = self->child; food != NULL; food = food->child)
         {
             Actor *eater = food->target;
@@ -280,6 +298,7 @@ static void item_throw_food_fly(Actor *self)
                 path_set_jump_speed(food, 0x480);
             }
 
+            /* the helpings have slightly different speeds, so they do not land together */
             food->motionStart = DIV(food->motionStart << 14, PATH_END - order++ * food->motionStart * 18);
             food->state = item_food_arrive;
         }
@@ -288,6 +307,7 @@ static void item_throw_food_fly(Actor *self)
     }
 }
 
+/* A helping reaches its eater, which catches it and, if it is a hero that can act, starts to chew. */
 static void item_food_arrive(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -297,6 +317,7 @@ static void item_food_arrive(Actor *self)
 
     if (self->arrived)
     {
+        /* every item makes the same catch sound */
         switch (gWorld->usedItem->icon)
         {
         case 13:
@@ -309,8 +330,10 @@ static void item_food_arrive(Actor *self)
             break;
         }
 
+        /* the helping disappears into the eater */
         sprite_hide(self->sprite);
 
+        /* a hero that can still act starts to chew */
         if ((target->part->status & STATUS_NO_TURN) == 0 && target->side == SIDE_HERO)
         {
             s32 picture = SPRITE_LUIGI_ITEM;
@@ -331,17 +354,21 @@ static void item_take_effect(Actor *self)
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *target = self->target;
 
+    /* when the chewing is over, the item takes effect */
     if (target->sprite->animDone)
     {
         s32 points;
         Actor *user = &self->part->body;
 
+        /* the bro that threw the item goes back to resting */
         HERO_PLAY(user, REST_ACTION, OWN_SPRITE, ANIM_LOOP);
 
+        /* a target that can act thanks the bros and shows its picture */
         if ((target->part->status & STATUS_NO_TURN) == 0)
         {
             switch (gWorld->usedItem->kind)
             {
+            /* a healing item: Mario or Luigi says thanks and feels better */
             case ITEM_KIND_HEAL_HP:
             case ITEM_KIND_HEAL_BP:
             case ITEM_KIND_HEAL_HP_BP:
@@ -376,6 +403,7 @@ static void item_take_effect(Actor *self)
 
                 break;
 
+            /* a power or defence item: a sound, and a hero feels strong */
             case ITEM_KIND_BATTLE_POW:
             case ITEM_KIND_BATTLE_DEF:
                 play_sound(SE_FIRE_BALL, -1);
@@ -397,6 +425,7 @@ static void item_take_effect(Actor *self)
             }
         }
 
+        /* the effect of the item appears on the target */
         effect_spawn_at(gItemEffects[gWorld->lastPick[LIST_ITEMS][~gWorld->active->id]],
                         target->pos.x / ONE_PIXEL, target->pos.y / ONE_PIXEL + 2,
                         target->pos.z / ONE_PIXEL - 2, target);
@@ -410,6 +439,7 @@ static void item_take_effect(Actor *self)
             target->part->hp = points;
             break;
 
+        /* a cure ends all the bad statuses */
         case ITEM_KIND_CURE:
             status_end_poison(target->part);
             status_end_down(target->part);
@@ -427,6 +457,7 @@ static void item_take_effect(Actor *self)
             target->part->bp = points;
             break;
 
+        /* hit points and bp both come back, each with its own number */
         case ITEM_KIND_HEAL_HP_BP:
             points = points_restored(target->part->bp, target->part->maxBp, gWorld->usedItem->amount);
             heal_popup_spawn(points - target->part->bp, target->baseX / ONE_PIXEL - 12,
@@ -439,6 +470,7 @@ static void item_take_effect(Actor *self)
             target->part->hp = points;
             break;
 
+        /* a pepper cloud shows, and the target's power goes up */
         case ITEM_KIND_BATTLE_POW:
             effect_spawn_at(EFFECT_PEPPER, target->pos.x / ONE_PIXEL, target->pos.y / ONE_PIXEL + 2,
                             target->pos.z / ONE_PIXEL - 2, target);
@@ -472,6 +504,10 @@ static void item_end(Actor *self)
         actor_release(self);
     }
 }
+
+/* ==========================================================================
+ * Reviving a fallen bro: the mushroom and the jump back
+ * ========================================================================== */
 
 static void revive_jump_to_bro(Actor *self)
 {
@@ -557,6 +593,7 @@ static void revive_give_mushroom(Actor *self)
     }
 }
 
+/* The revived bro jumps back to its place in the battle. */
 static void revive_jump_home(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -565,6 +602,7 @@ static void revive_jump_home(Actor *self)
     {
         play_sound(SE_BRO_JUMP, -1);
 
+        /* a hero shows the jump-home picture */
         if (self->side == SIDE_HERO)
         {
             s32 picture = SPRITE_LUIGI_KO;
@@ -575,6 +613,7 @@ static void revive_jump_home(Actor *self)
             self->sprite->endMode = ANIM_HOLD_LAST;
         }
 
+        /* the bro is put at one spot, and the jump goes to the other spot */
         self->pos.x = (self == mario) ? 40 * ONE_PIXEL : 54 * ONE_PIXEL;
         self->baseX = self->pos.x;
         self->pos.y = (self == mario) ? 124 * ONE_PIXEL : 92 * ONE_PIXEL;
@@ -614,6 +653,10 @@ static void revive_mushroom_eaten(Actor *self)
         target->state = revive_stand_up;
     }
 }
+
+/* ==========================================================================
+ * Reviving: the bro stands up and the bros cheer
+ * ========================================================================== */
 
 /* The bro takes its slot in the battle again. */
 static void revive_stand_up(Actor *self)
@@ -739,6 +782,10 @@ static void revive_cheer_end(Actor *self)
     }
 }
 
+/* ==========================================================================
+ * Drinks: poured, thrown and caught
+ * ========================================================================== */
+
 static void item_open_drink(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -759,6 +806,7 @@ static void item_open_drink(Actor *self)
     self->state = item_pour_drink;
 }
 
+/* The bro pours a drink for itself or over to the other bro, and the drink flies from its hand. */
 static void item_pour_drink(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -789,10 +837,12 @@ static void item_pour_drink(Actor *self)
                 break;
         }
 
+        /* the last cup in the chain gets the pouring picture */
         Actor *tail = self->child;
         while (tail->child != NULL)
             tail = tail->child;
 
+        /* pouring into its own cup: the bro lifts it up */
         if (self == target)
         {
             if (self->side == SIDE_HERO)
@@ -820,6 +870,7 @@ static void item_pour_drink(Actor *self)
                 self->sprite->endMode = ANIM_HOLD_LAST;
             }
 
+            /* the other bro opens its mouth, and the drink is poured over to it */
             item_open_mouth(target, mario);
             sprite_set_action(tail, DRINK_POUR_OVER, SAME_SPRITE, 0);
             self->path_start(8);
@@ -829,12 +880,14 @@ static void item_pour_drink(Actor *self)
     }
 }
 
+/* The drink flies on: the last cup is removed, and each cup goes on to the bro that drinks from it. */
 static void item_throw_drink(Actor *self)
 {
     path_advance_flagged(self);
 
     if (self->arrived)
     {
+        /* the last cup in the chain is removed */
         Actor *last = self->child;
 
         while (last->child != NULL)
@@ -842,6 +895,7 @@ static void item_throw_drink(Actor *self)
         actor_release(last);
         play_sound(SE_TAKE_HOLD, -1);
 
+        /* each cup in the chain flies on to its drinker */
         for (Actor *food = self->child; food != NULL; food = food->child)
         {
             Actor *eater = food->target;
@@ -872,6 +926,7 @@ static void item_throw_drink(Actor *self)
     }
 }
 
+/* A cup of the drink reaches its drinker: the drink is caught, and a hero that can act shows its picture. */
 static void item_drink_arrive(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -879,12 +934,14 @@ static void item_drink_arrive(Actor *self)
 
     path_step(self);
 
+    /* at the top of the jump the cup starts to fall */
     if (self->step_reached_at(parabola_top(self->dhStep, self->ground)) && IN_PLAY(self))
     {
         sprite_set_action(self, ITEM_PICTURE_DROP_FALLS, SAME_SPRITE, 0);
         self->sprite->endMode = ANIM_HOLD_LAST;
     }
 
+    /* the cup is caught and hidden; the bro who poured goes back to resting */
     if (self->arrived)
     {
         play_sound(SE_ITEM_CAUGHT, -1);

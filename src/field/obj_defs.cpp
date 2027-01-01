@@ -30,6 +30,7 @@ extern u8 *const gRoomBlockTables[];
  * offset in pixels. */
 FieldObj *obj_load_def(u16 objList, u8 index, FieldObj *obj)
 {
+    /* the definitions come before the header of the list; the header says how far back */
     u8 *header = *(gRoomObjLists + objList);
     const ObjDef *def = (const ObjDef *)(header - ((header[7] << 8) | header[6])) + index;
     s32 offsetX = def->offsetX & 0x1F;
@@ -40,6 +41,7 @@ FieldObj *obj_load_def(u16 objList, u8 index, FieldObj *obj)
     s32 z = ((def->cellZ & 0x7F) * 8 + ((def->offsetY & 0x40) ? offsetZ | -0x20 : offsetZ)) * ONE_PIXEL;
     obj->place(x, y, z, 1, 0);
 
+    /* bit 0 of the first flag byte: the object starts on and shown */
     u32 enabled = def->flags[0] & 1;
     obj->active = enabled;
     obj->visible = enabled;
@@ -48,6 +50,7 @@ FieldObj *obj_load_def(u16 objList, u8 index, FieldObj *obj)
     obj->solidToBros = (def->flags[0] >> 5) & 1;
     obj->stoppedByBros = (def->flags[0] >> 6) & 1;
 
+    /* what the bros and the other objects can do with it */
     obj->touchable = (def->flags[0] >> 7) & 1;
     obj->stoppedByObjs = def->flags[1] & 1;
     obj->solidToObjs = (def->flags[1] >> 1) & 1;
@@ -55,6 +58,7 @@ FieldObj *obj_load_def(u16 objList, u8 index, FieldObj *obj)
     obj->autoPriority = (def->flags[1] >> 3) & 1;
     obj->allowsActions = (def->flags[2] >> 7) & 1;
 
+    /* airborne and following the floor, and more: the rest of the second flag byte */
     obj->airborne = (def->flags[1] >> 4) & 1;
     obj->followsFloor = (def->flags[1] >> 5) & 1;
     obj->activeOffscreen = (def->flags[1] >> 6) & 1;
@@ -62,6 +66,7 @@ FieldObj *obj_load_def(u16 objList, u8 index, FieldObj *obj)
     obj->ownPaletteAnim = (def->flags[1] >> 7) & 1;
     obj->standable = (def->flags[2] >> 6) & 1;
 
+    /* the sprite kinds; the value for none becomes NO_SPRITE_KIND */
     u32 number = def->spriteKind & 0x7F;
     obj->spriteKindIndex = (number == NO_DEF_SPRITE_KIND) ? NO_SPRITE_KIND : number;
 
@@ -72,6 +77,7 @@ FieldObj *obj_load_def(u16 objList, u8 index, FieldObj *obj)
     obj->defWord0 = (def->word0[3] << 24) | (def->word0[2] << 16) | (def->word0[1] << 8) | def->word0[0];
     obj->defWord1.word = (def->word1[3] << 24) | (def->word1[2] << 16) | (def->word1[1] << 8) | def->word1[0];
 
+    /* without a shadow kind the object gets a small one that is not shown */
     if ((obj->shadowKind = def->flags[2] & 7) == SHADOW_NONE)
     {
         obj->shadowKind = SHADOW_SMALL;
@@ -92,6 +98,7 @@ void enemy_body_load_def(u8 index, FieldObj *source, FieldObj *obj)
 {
     const EnemyBodyDef *def = &gEnemyBodyDefs[index];
 
+    /* the second body starts hidden; its sizes come from the body table, in pixels */
     obj->active = 0;
     obj->visible = 0;
     obj->tileBoxWidth = def->tileBoxWidth * ONE_PIXEL;
@@ -101,6 +108,7 @@ void enemy_body_load_def(u8 index, FieldObj *source, FieldObj *obj)
     obj->boxHeight = def->boxHeight * ONE_PIXEL;
     obj->boxDepth = def->boxDepth * ONE_PIXEL;
 
+    /* everything else is copied from the enemy it belongs to */
     obj->trigger = source->trigger;
     obj->turnsToBro = source->turnsToBro;
     obj->solidToBros = source->solidToBros;

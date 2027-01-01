@@ -110,10 +110,12 @@ static void troopea_charge_start(Actor *obj)
     }
 }
 
+/* Paratroopea dives at the hero: when its timer runs out, it starts the flight to the hero's home place. */
 static void paratroopea_dive_down(Actor *obj)
 {
     if (--obj->timer <= 0)
     {
+        /* the dive starts: its picture changes to the dive */
         sprite_set_action(obj, PARATROOPEA_DIVES, SAME_SPRITE, 0);
         obj->targetX = obj->target->part->homeX;
         obj->targetY = obj->target->part->homeY;
@@ -135,6 +137,7 @@ static void paratroopea_dive_down(Actor *obj)
         obj->work[ARC_DY] = spanY;
         obj->timer = 0;
 
+        /* during the dive it hurts on touch, and it can be jumped on */
         obj->hitOnce = 1;
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = paratroopea_touch;

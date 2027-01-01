@@ -23,6 +23,10 @@
 #define TILE_NUM_MASK 0x3FF /* BG tilemap entry: tile number */
 #define TILE_HFLIP    0x400 /* BG tilemap entry: horizontal flip */
 
+/* ==========================================================================
+ * Setting up the ring: the map and its ground
+ * ========================================================================== */
+
 /* Sets up a tile ring for a packed map: unpacks the map into a heap buffer, looks up the ground of its
  * columns and fills the ring from the camera position (x, y in pixels) on. surfaces is not used, as that
  * table is made here. */
@@ -91,12 +95,17 @@ void TileRing::init(u16 *srcMap, u16 mapW, u16 mapH, s32 x, s32 y, s32 vramDest,
     }
 }
 
+/* ==========================================================================
+ * Scrolling: new columns and rows come into view
+ * ========================================================================== */
+
 /* Moves the ring to a new camera position (x, y in pixels): each map column or row that comes into view
  * is copied into the ring in place of the one that left it. */
 void TileRing::scroll(u32 x, u32 y)
 {
     s32 i;
 
+    /* the camera moves right: the column 32 tiles further right is copied in */
     if (x > lastX)
     {
         while (x >> 3 != tileCol)
@@ -121,6 +130,7 @@ void TileRing::scroll(u32 x, u32 y)
     }
     else if (x < lastX)
     {
+        /* the camera moves left: the column to the left comes in */
         while (x >> 3 != tileCol)
         {
             s16 srcCol = (tileCol - 1) % mapW;
@@ -141,6 +151,7 @@ void TileRing::scroll(u32 x, u32 y)
         }
     }
 
+    /* the camera moves down: the row 32 tiles lower is copied in */
     if (y > lastY)
     {
         while (y >> 3 != tileRow)
@@ -164,6 +175,7 @@ void TileRing::scroll(u32 x, u32 y)
     }
     else if (y < lastY)
     {
+        /* the camera moves up: the row above comes in */
         while (y >> 3 != tileRow)
         {
             s16 srcCol = tileCol % mapW;
@@ -184,11 +196,16 @@ void TileRing::scroll(u32 x, u32 y)
         }
     }
 
+    /* the ring now matches the new position */
     lastX = x;
     lastY = y;
     tileCol = lastX / 8;
     tileRow = lastY / 8;
 }
+
+/* ==========================================================================
+ * The surface of a tile and the ground of a column
+ * ========================================================================== */
 
 /* The surface of a tile in map row `row`: solid or a slope, which its horizontal flip mirrors. A tile
  * that is no ground gives row TILEMAP_ROWS. Knows fewer ground tiles than TileRing::scan_column. */
@@ -243,10 +260,12 @@ Surface TileRing::scan_column(u32 col)
 {
     Surface result;
 
+    /* the column is read from the top down; the first ground tile decides */
     for (s32 row = 0; row < TILEMAP_ROWS; row++)
     {
         u16 tile = srcMap[mapW * row + col];
 
+        /* the tile number says whether it is solid ground or a slope */
         switch (tile & TILE_NUM_MASK)
         {
         case 0xA3 ... 0xA6:
@@ -267,6 +286,7 @@ Surface TileRing::scan_column(u32 col)
         case 0xF0:
         case 0x1EF:
         case 0x210:
+            /* a slope; a flipped tile slopes the other way */
             if (tile & TILE_HFLIP)
                 result.kind = SURFACE_SLOPE_FLIPPED;
             else
@@ -277,6 +297,7 @@ Surface TileRing::scan_column(u32 col)
 
         case 0xF1:
         case 0x1A6:
+            /* a slope over two tiles; a flipped one slopes the other way */
             if (tile & TILE_HFLIP)
                 result.kind = SURFACE_SLOPE2_A_FLIPPED;
             else
@@ -297,10 +318,15 @@ Surface TileRing::scan_column(u32 col)
         }
     }
 
+    /* no ground in the column: the row is past the last row of the map */
     result.kind = SURFACE_SOLID;
     result.row = TILEMAP_ROWS;
     return result;
 }
+
+/* ==========================================================================
+ * The buffers of the ring
+ * ========================================================================== */
 
 /* Constructor of a ring that has no buffers yet. */
 TileRing::TileRing()
@@ -335,6 +361,10 @@ void TileRing::copy_to_vram()
 {
     DmaCopy32(3, ring, vramDest, sizeof(ring));
 }
+
+/* ==========================================================================
+ * Looking up the ground of a point or a column
+ * ========================================================================== */
 
 /* The ground of the map column at x. */
 Surface TileRing::column_surface(u32 x)
@@ -387,6 +417,10 @@ void TileRing::scan_surfaces()
     for (s32 col = 0; col < mapW; col++)
         surfaces[col] = scan_column(col);
 }
+
+/* ==========================================================================
+ * The height and slope of the ground
+ * ========================================================================== */
 
 /* The y in pixels of the ground at x (24.8 fixed point). */
 s16 TileRing::ground_y(s32 pos)

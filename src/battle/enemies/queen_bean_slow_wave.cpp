@@ -21,6 +21,8 @@ static void queen_bean_slow_raise(Actor *self);
 static void queen_bean_slow_strike(Actor *self);
 static void queen_bean_slow_end(Actor *self);
 
+/* Queen Bean's slow wave: once its arm animation is over, a wave of pink spikes is made that spreads out
+ * in a ring. */
 static void queen_bean_slow_wave(Actor *self)
 {
     if (self->sprite->animDone)
@@ -31,6 +33,7 @@ static void queen_bean_slow_wave(Actor *self)
         effect_spawn_at(EFFECT_QUEEN_BEAN_HITS_ARMS, self->baseX / ONE_PIXEL, self->baseY / ONE_PIXEL,
                         self->baseZ / ONE_PIXEL, self);
 
+        /* the wave is a new actor of pink spikes */
         Actor *wave = actor_spawn(self->part, SPRITE_PINK_SPIKES, self->baseX / ONE_PIXEL - 50,
                            self->baseY / ONE_PIXEL, self->baseZ / ONE_PIXEL, 1, 1);
         self->child = wave;
@@ -41,12 +44,14 @@ static void queen_bean_slow_wave(Actor *self)
         wave->node->sprite = wave->sprite;
         wave->node->chain = &wave->pos;
 
+        /* the wave hurts like Queen Bean does */
         wave->attack = self->attack;
         wave->target = self->target;
         wave->targetX = wave->pos.x;
         wave->targetY = wave->pos.y;
         wave->dx = 0;
 
+        /* four more nodes make the ring */
         for (s32 i = 0; i < 4; i++)
         {
             SpriteNode *node = sprite_node_alloc(wave->baseX, wave->baseY, wave->baseZ);
@@ -55,13 +60,16 @@ static void queen_bean_slow_wave(Actor *self)
             wave->pos.next = node;
         }
 
+        /* the wave starts to spread */
         wave->state = queen_bean_slow_wave_spread;
         self->state = queen_bean_slow_end;
     }
 }
 
+/* The wave of pink spikes spreads as a half ring that grows; it hits each hero it passes. */
 static void queen_bean_slow_wave_spread(Actor *self)
 {
+    /* the ring grows faster each frame */
     self->dx += 12;
     self->work[CIRCLE_RADIUS] += self->dx;
     s32 radius = self->work[CIRCLE_RADIUS] / ONE_PIXEL;
@@ -78,6 +86,7 @@ static void queen_bean_slow_wave_spread(Actor *self)
         if (node->y > 140 * ONE_PIXEL)
             node->hidden = 1;
 
+        /* a point that is high enough ends the ring */
         if (node->y <= 64 * ONE_PIXEL)
         {
             prev->next = NULL;
@@ -92,6 +101,7 @@ static void queen_bean_slow_wave_spread(Actor *self)
         node = node->next;
     }
 
+    /* a hero on the ground who is not hurt is hit */
     Actor *bro = self->target;
     s32 dx = (bro->baseX - self->targetX) / ONE_PIXEL;
 
@@ -103,6 +113,7 @@ static void queen_bean_slow_wave_spread(Actor *self)
         enemy_attack_hit(self, bro, FACE_UNKNOWN);
     }
 
+    /* the other hero is checked the same way */
     ActorPart *other = other_active_hero(bro->part);
     if (other != NULL)
     {
@@ -118,6 +129,7 @@ static void queen_bean_slow_wave_spread(Actor *self)
         }
     }
 
+    /* the ring is gone at 200 pixels */
     if (radius >= 200)
         actor_release(self);
 }

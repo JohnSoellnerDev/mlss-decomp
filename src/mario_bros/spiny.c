@@ -36,21 +36,25 @@ void mb_spiny_set_palette(struct MbActor *actor)
  * lies there gets on its feet again. */
 void mb_spiny_bump(struct MbActor *actor, u8 cell)
 {
+    /* on its feet: a hit knocks it over; on its back it gets up again */
     if (!actor->onBack)
     {
         actor->state = SPINY_KNOCKED_OVER;
         actor->timer = 452;
 
+        /* on its back for less time in the later levels */
         if (gMb.level < LEVEL_SHORT_REST)
             actor->timer = 452;
         else
             actor->timer = 226;
 
+        /* on its back: the picture is flipped over */
         actor->onBack = true;
         actor->boxY = 9;
         actor->tile = 0x138;
         actor->vFlip = true;
 
+        /* the bump on the left sends it to the right */
         if (cell >= CELL_BUMP_LEFT && cell <= CELL_BUMP_LEFT + 1)
         {
             if (actor->vx > 0)
@@ -69,14 +73,17 @@ void mb_spiny_bump(struct MbActor *actor, u8 cell)
         }
         else
         {
+            /* from the middle of the floor it stays in place and turns round */
             actor->vx = 0;
             actor->hFlip ^= 1;
         }
 
+        /* knocking it over gives 10 points */
         mb_enemy_give_points(actor, POINTS_10);
     }
     else
     {
+        /* it gets up on its feet and hops */
         actor->state = SPINY_HOP;
         actor->onBack = false;
         actor->boxY = 9;
@@ -105,12 +112,14 @@ void mb_spiny_bump(struct MbActor *actor, u8 cell)
             actor->hFlip = actor->goesRight;
         }
 
+        /* the last one left does its own thing; the others set their palette */
         if (gMb.game->targetsLeft == 1)
             actor->onLastOne(actor);
         else
             mb_spiny_set_palette(actor);
     }
 
+    /* it is thrown up into the air */
     actor->vy = -0x200;
     actor->inAir = true;
     actor->frame = 0;
@@ -130,12 +139,15 @@ void mb_spiny_on_bump(struct MbActor *actor)
     mb_spiny_bump(actor, gMb.game->tileKindAt(x, y));
 }
 
+/* The POW block: a Spiny on its feet is knocked over, one on its back gets up and hops. Both jump up into
+ * the air. */
 void mb_spiny_on_pow(struct MbActor *actor)
 {
     if (!actor->onBack)
     {
         actor->state = SPINY_KNOCKED_OVER;
 
+        /* knocked over: it lies on its back for a while */
         if (gMb.level < LEVEL_SHORT_REST)
             actor->timer = 452;
         else
@@ -149,6 +161,7 @@ void mb_spiny_on_pow(struct MbActor *actor)
     }
     else
     {
+        /* it gets up on its feet again */
         actor->state = SPINY_HOP;
         actor->onBack = false;
         actor->boxY = 9;
@@ -163,12 +176,14 @@ void mb_spiny_on_pow(struct MbActor *actor)
             mb_spiny_set_palette(actor);
     }
 
+    /* it stops walking while it jumps */
     actor->vx = 0;
     actor->vy = -0x200;
     actor->inAir = true;
     actor->frame = 0;
     actor->frameTimer = 0;
 
+    /* a wait at the edge of the field ends */
     if (actor->edgeTimer != 0)
     {
         actor->edgeTimer = 0;
@@ -183,16 +198,20 @@ void mb_spiny_land(struct MbActor *actor)
     s32 y = actor->y;
     u8 cell;
 
+    /* the cell under its feet */
     y += (actor->boxY + 6) << 8;
 
     x = (x >> 8) + 8;
     cell = gMb.game->tileKindAt(x, y >> 8);
+
+    /* in the air or in the background: it keeps falling */
     if ((cell >= CELL_BACKGROUND && cell <= CELL_BACKGROUND_LAST) || cell == CELL_AIR)
     {
         actor->inAir = true;
         return;
     }
 
+    /* a bump: a falling Spiny is knocked over by it */
     if (cell >= CELL_BUMP_LEFT && cell <= CELL_BUMP_RIGHT + 1)
     {
         if (actor->vy > 0)
@@ -209,6 +228,7 @@ void mb_spiny_land(struct MbActor *actor)
         return;
     }
 
+    /* the POW block: on these parts it keeps falling */
     if (cell >= CELL_POW && cell <= CELL_POW_HIT_TWICE + 3)
     {
         if ((cell >= CELL_POW + 2 && cell <= CELL_POW + 3) || cell == CELL_POW_HIT_ONCE + 2 ||
@@ -224,12 +244,14 @@ void mb_spiny_land(struct MbActor *actor)
         return;
     }
 
+    /* inside a block: it is lifted out of it and stays in the air */
     if (mb_actor_lift_out(actor, x, y, cell) == 1)
     {
         actor->inAir = true;
         return;
     }
 
+    /* it stands on the floor now */
     actor->inAir = false;
     actor->vy = 0;
 }
@@ -299,9 +321,11 @@ void mb_spiny_walk(struct MbActor *actor)
     s32 vx = actor->vx;
     s32 vy = actor->vy;
 
+    /* walking: gravity pulls it down */
     actor->priority = 2;
     vy += ENEMY_GRAVITY;
 
+    /* at the edge of the field it waits, then comes out on the other side */
     if (x + vx < -(FIELD_MARGIN << 8) || x + vx > (FIELD_WIDTH - FIELD_MARGIN) << 8)
     {
         if (actor->edgeTimer != 0)
@@ -322,17 +346,20 @@ void mb_spiny_walk(struct MbActor *actor)
     }
     else
     {
+        /* back inside the field: it can be hit again */
         actor->edgeTimer = 0;
         actor->untouchable = false;
         x = mb_wrap_x(x, vx);
     }
 
+    /* it moves up or down by its speed */
     y += vy;
     actor->x = x;
     actor->y = y;
     actor->vx = vx;
     actor->vy = vy;
 
+    /* it bumps into another enemy: it turns round */
     if (!actor->inAir && gMb.game->findOverlap(actor) != NO_ACTOR)
     {
         actor->vx = -actor->vx;
@@ -345,8 +372,10 @@ void mb_spiny_walk(struct MbActor *actor)
         actor->state = SPINY_TURN;
     }
 
+    /* it lands, or goes on falling */
     mb_spiny_land(actor);
 
+    /* it reaches the lower pipe: it hops into it */
     if (mb_enemy_at_lower_pipe(actor))
     {
         actor->vy = -0x1B0;

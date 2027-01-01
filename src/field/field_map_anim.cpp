@@ -134,6 +134,10 @@ void FieldMap::step_tile_anims()
         }
 }
 
+/* ==========================================================================
+ * The tile animations of the map
+ * ========================================================================== */
+
 /* Copies the tiles of an animation's frame to VRAM. */
 void FieldMap::upload_tiles(u16 vramTile, u8 tileCount, u16 frameIndex)
 {
@@ -153,6 +157,7 @@ void FieldMap::load_tile_anims()
     u8 listIndex;
     const MapAnimEntry *entries;
 
+    /* the 16 animation slots are cleared */
     for (i = 0; i < 16; i++)
     {
         anim[i].state = 0;
@@ -170,27 +175,34 @@ void FieldMap::load_tile_anims()
         }
     }
 
+    /* the area names its list of animations */
     listIndex = gAreaLayerCfg.tileAnims;
     entries = gMapTileAnims[listIndex];
+
+    /* an area without a list has no tile animations */
     if (entries != NULL)
     {
         u8 last;
 
+        /* each entry of the list is read, until the last one */
         i = 0;
         do
         {
             u8 flags = entries[i].flags;
 
+            /* an animation started on demand only waits for its call */
             if (flags & MAP_ANIM_ENTRY_ON_DEMAND)
             {
                 anim[i].state = 0;
             }
             else
             {
+                /* otherwise it starts with the next frame */
                 anim[i].state = entries[i].mode + MAP_ANIM_NEXT_FRAME;
                 anim[i].vramTile = entries[i].vramTile;
                 anim[i].tileCount = entries[i].tileCount;
 
+                /* the frames: each has a tileset and a duration, and the last one is marked */
                 const MapAnimFrame *frames = entries[i].frames;
                 j = 0;
                 do
@@ -199,11 +211,13 @@ void FieldMap::load_tile_anims()
                     anim[i].durations[j] = frames[j].duration & ~MAP_ANIM_FRAME_LAST;
                 } while (!(frames[j++].duration & MAP_ANIM_FRAME_LAST));
 
+                /* the number of frames is counted up to the last one */
                 anim[i].frameCount = j;
                 anim[i].frame = MAP_ANIM_BEFORE_FIRST;
                 anim[i].turns = 0;
             }
 
+            /* the loop ends at the last entry */
             last = entries[i++].flags;
         } while (!(last & MAP_ANIM_ENTRY_LAST));
     }
@@ -275,6 +289,10 @@ void FieldMap::repeat_changes()
     }
 }
 
+/* ==========================================================================
+ * Changes to the map's metatiles and grid
+ * ========================================================================== */
+
 /* Makes a change to the map and sets its event flag. */
 void FieldMap::make_change(u16 index)
 {
@@ -343,6 +361,10 @@ void FieldMap::put_rect(u16 layer, u16 *rect)
     }
 }
 
+/* ==========================================================================
+ * The transparency and palette animations
+ * ========================================================================== */
+
 /* Starts the animation of the map's transparency, if it has one. */
 void FieldMap::load_blend_anim()
 {
@@ -375,10 +397,12 @@ void FieldMap::step_blend_anim()
 {
     if (blendFlags & BLEND_ANIM_ACTIVE)
     {
+        /* when the timer runs out, the next key of the transparency is shown */
         if (--blendTimer == 0)
         {
             u8 mode = blendFlags & BLEND_ANIM_MODE_MASK;
 
+            /* ping-pong: it runs forwards and turns round at each end */
             if (mode == BLEND_ANIM_PINGPONG)
             {
                 if (blendBounces & 1)
@@ -411,10 +435,12 @@ void FieldMap::step_blend_anim()
                     blendFrame++;
             }
 
+            /* the key sets how long it stays, and its blend values */
             blendTimer = blendKeys[blendFrame].duration;
             REG_BUF_BLDALPHA = (blendKeys[blendFrame].evb << 8) + blendKeys[blendFrame].eva;
         }
 
+        /* the blend mode goes to the screen buffer */
         REG_BUF_BLDCNT = blendBldCnt;
     }
 }
@@ -531,6 +557,10 @@ void FieldMap::stop_palette_anim(u8 slot, u8 restore)
     fader->anim_stop(paletteAnims[slot], restore);
 }
 
+/* ==========================================================================
+ * The gradient behind a map
+ * ========================================================================== */
+
 /* Constructor of the gradient behind a map: colour 0 of the background for each line, blended from the
  * first three colours of the map's palettes. lowerLines is too long, as upperLines is
  * subtracted from a line and not from a length. Never used. */
@@ -538,11 +568,13 @@ GradientTask::GradientTask(u8 prio, const char *tag, u16 mapId) : Task(prio, tag
 {
     s16 topGreen;
 
+    /* no gradient unless the map has one */
     active = 0;
     u16 lineIndex = mapId * 3;
     gGradientColors = new (1, "GRDS", 0) u16[2 * GRADIENT_LINES_SIZE / sizeof(u16)];
     gGradientLines = new (0, "GRDT", 0) u16[2 * GRADIENT_LINES_SIZE / sizeof(u16)];
 
+    /* the map has a gradient: its colours are worked out */
     if (gMapGradientLineTable[lineIndex] != NO_GRADIENT)
     {
         s16 topBlue;
@@ -555,6 +587,7 @@ GradientTask::GradientTask(u8 prio, const char *tag, u16 mapId) : Task(prio, tag
         const u32 *offsets;
         const u32 *palettes;
 
+        /* on the Game Boy Player the palettes for it are used */
         if (gSys.gbPlayer == 1)
         {
             palettes = gMapPalettesGbp;
@@ -566,6 +599,7 @@ GradientTask::GradientTask(u8 prio, const char *tag, u16 mapId) : Task(prio, tag
             offsets = gMapPalettes;
         }
 
+        /* the palette of the map: its first three colours are blended */
         const u16 *palette = (const u16 *)palettes +
                   (offsets[*(gMapPaletteNumbers + gAreaEntryTable[mapId & 0x7FFF].palette)] >> 1);
         s16 topRed = palette[0] & RGB_RED;
@@ -579,12 +613,16 @@ GradientTask::GradientTask(u8 prio, const char *tag, u16 mapId) : Task(prio, tag
         s16 bottomGreen = palette[2] & RGB_GREEN;
         s16 bottomBlue = palette[2] & RGB_BLUE;
 
+        /* the lines of the gradient: where it starts and how many lines each blend has */
         start = gMapGradientLineTable[lineIndex];
         upperLines = gMapGradientLineTable[lineIndex + 1] - start;
         s16 lowerLines = gMapGradientLineTable[lineIndex + 2] - upperLines;
+
+        /* the lines above the gradient have the top colour */
         for (i = 0; i < start; i++)
             gGradientColors[i] = palette[0];
 
+        /* the upper part blends from the top colour to the middle colour */
         for (i = 0; i < upperLines; i++)
         {
             red = (topRed + DIV((middleRed - topRed) * i, upperLines)) & RGB_RED;
@@ -593,6 +631,7 @@ GradientTask::GradientTask(u8 prio, const char *tag, u16 mapId) : Task(prio, tag
             gGradientColors[i + start] = red | green | blue;
         }
 
+        /* the lower part blends from the middle colour to the bottom colour */
         for (i = 0; i < lowerLines; i++)
         {
             red = (middleRed + DIV((bottomRed - middleRed) * i, lowerLines)) & RGB_RED;
@@ -601,15 +640,18 @@ GradientTask::GradientTask(u8 prio, const char *tag, u16 mapId) : Task(prio, tag
             gGradientColors[i + upperLines + start] = red | green | blue;
         }
 
+        /* the lines below the gradient have the last colour */
         if (upperLines + i < SCREEN_HEIGHT)
         {
             for (u16 line = i + upperLines; line < SCREEN_HEIGHT; line++)
                 gGradientColors[line] = red | green | blue;
         }
 
+        /* the lines start with the colours of the gradient */
         for (i = 0; i < SCREEN_HEIGHT; i++)
             gGradientLines[i] = gGradientColors[i];
 
+        /* the gradient is on */
         active = 1;
     }
 }
@@ -633,6 +675,10 @@ void map_gradient_vblank(void)
     BACKDROP_COLOR = *gGradientLines;
     DMA_START(0, gGradientLines + 1, BG_PLTT, DMA_EACH_HBLANK(DMA_DEST_FIXED, 1));
 }
+
+/* ==========================================================================
+ * The waves that move the lines of a layer
+ * ========================================================================== */
 
 /* Lets the lines of a layer wave as the area says (gMapWaves). Never used. */
 void FieldMap::start_waves()
@@ -762,12 +808,15 @@ void FieldMap::step_waves()
     u16 i;
     u8 line;
 
+    /* every line starts still, at the layer's scroll position */
     for (line = 0; line < SCREEN_HEIGHT; line++)
         lines[line] = still;
 
+    /* the phase of the wave for this frame */
     u32 phase = wavePhase >> 2;
     phaseY = wavePhaseY >> 2;
 
+    /* horizontal waves: the lines move sideways */
     if (waveMode == WAVE_HORIZONTAL)
     {
         for (i = waveTop; i <= waveBottom; i++)
@@ -781,6 +830,7 @@ void FieldMap::step_waves()
     {
         u16 j;
 
+        /* vertical waves: the lines move up and down */
         for (j = waveTop; j <= waveBottom; j++)
         {
             gWaveLines[j * 2 + 1] =
@@ -790,6 +840,7 @@ void FieldMap::step_waves()
     }
     else if (waveMode == WAVE_BOTH)
     {
+        /* the waves cover the lines from the top down to the wave end; otherwise there are none */
         if (screenY[waveLayer] < WAVES_END)
         {
             waveTop = 0;
@@ -801,6 +852,7 @@ void FieldMap::step_waves()
             waveBottom = 0;
         }
 
+        /* each line is shifted sideways and up and down */
         for (i = waveTop; i <= waveBottom; i++)
         {
             gWaveLines[i * 2] =
@@ -813,6 +865,7 @@ void FieldMap::step_waves()
     }
     else
     {
+        /* the same range of lines as above */
         if (screenY[waveLayer] < WAVES_END)
         {
             waveTop = 0;
@@ -824,6 +877,7 @@ void FieldMap::step_waves()
             waveBottom = 0;
         }
 
+        /* every 30 frames the wave grows: first its height, then its width */
         if (++waveGrowTimer >= 30)
         {
             waveGrowTimer = 0;
@@ -845,6 +899,7 @@ void FieldMap::step_waves()
         }
     }
 
+    /* the waves move on for the next frame */
     wavePhase += waveSpeed;
     wavePhaseY += waveSpeedY;
 }

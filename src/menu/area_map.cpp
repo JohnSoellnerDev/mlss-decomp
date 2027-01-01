@@ -97,9 +97,11 @@ void AreaMapScreen::run()
     switch (state)
     {
     case AREA_MAP_LOAD:
+        /* wait until the map is loaded */
         if (map->phase != 0)
             break;
 
+        /* the four arrows, at the places of the table */
         i = 0;
         points = gAreaMapArrowPos;
 
@@ -111,21 +113,26 @@ void AreaMapScreen::run()
             arrows[i]->y = points[i].y;
         }
 
+        /* the marker for the current place */
         marker = sprite_new(0, SPRITE_AREA_MAP_MARKER, 1, -1, -1, -1, -1);
         sprite_set_anim(marker, 0, -1, NULL, 0);
         marker->prio0 = 2;
         spriteTask->resume();
 
+        /* the size of the map, for the scrolling limits */
         map->get_layer_size(2, &mapWidth, &mapHeight);
         state = AREA_MAP_PLACE;
         break;
 
     case AREA_MAP_PLACE:
+        /* wait until the pictures are unpacked */
         if (gUnpackQueueCount != 0)
             break;
 
         fader->resume();
         sprite_turn_on(marker);
+
+        /* the screen is centred on the marker */
         scrollX = markerX - SCREEN_WIDTH / 2;
         scrollY = markerY - SCREEN_HEIGHT / 2 - 8;
         clamp_scroll();
@@ -135,10 +142,13 @@ void AreaMapScreen::run()
         break;
 
     case AREA_MAP_PALETTES:
+        /* wait until the marker's palette is ready */
         if (marker->palReady)
             break;
 
         gSys.palMask = -1;
+
+        /* fade in from black, then the map shows */
         fader->fade_start(PALETTE_FADE_IN, RGB_BLACK, 16, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
         REG_BUF_DISPCNT =
             DISPCNT_OBJ_ON | DISPCNT_BG3_ON | DISPCNT_BG2_ON | DISPCNT_BG1_ON | DISPCNT_OBJ_1D_MAP;
@@ -146,12 +156,14 @@ void AreaMapScreen::run()
         break;
 
     case AREA_MAP_FADE_IN:
+        /* when the fade is done, the map can be scrolled */
         if (fader->fade_state() == PALETTE_FADE_NONE)
             state = AREA_MAP_SCROLL;
 
         break;
 
     case AREA_MAP_SCROLL:
+        /* B: the map fades out, and a sound plays */
         if (gSys.keys[0].pressed & B_BUTTON)
         {
             fader->fade_start(PALETTE_FADE_OUT, RGB_BLACK, 16, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
@@ -160,25 +172,30 @@ void AreaMapScreen::run()
         }
         else
         {
+            /* the d-pad moves the map: the direction is read from the held keys */
             u32 dir = (gSys.keys[0].held & (DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN)) >> 4;
 
             scrollX += gAreaMapScrollSteps[dir * 2];
             scrollY += gAreaMapScrollSteps[dir * 2 + 1];
         }
 
+        /* the scroll stays within the map */
         clamp_scroll();
         place_sprites();
         break;
 
     case AREA_MAP_FADE_OUT:
+        /* wait for the fade out */
         if (fader->fade_state() != PALETTE_FADE_NONE)
             break;
 
+        /* the parent screen is back, and this screen is deleted */
         parent->resume();
         delete this;
         break;
     }
 
+    /* the animations of the sprites go on while the map is shown */
     if (state >= AREA_MAP_FADE_IN && state <= AREA_MAP_FADE_OUT)
         sprites_step_anims();
 }

@@ -375,6 +375,10 @@ void ChuckolaBro::place(u32 moved, u32 angle, Vec3 *center, u32 anim)
     }
 }
 
+/* ==========================================================================
+ * The draw task and the wave of the background
+ * ========================================================================== */
+
 ChuckolaDrawTask::ChuckolaDrawTask(u8 prio, const char *tag) : Task(prio, tag)
 {
     scrollY = 0;
@@ -402,6 +406,10 @@ ChuckolaBro::ChuckolaBro(u32 kind, s32 distance, u32 index) : MiniObj(kind)
 }
 
 ChuckolaBro::~ChuckolaBro() {}
+
+/* ==========================================================================
+ * The two brothers and the line between them
+ * ========================================================================== */
 
 /* Sets up the two brothers, the line between them and their barriers, hidden at first. */
 ChuckolaPair::ChuckolaPair(MiniObjList *objList, s32 x, s32 y, s32 z)
@@ -471,6 +479,10 @@ void ChuckolaPair::place(u32 moved)
     lineEnd.z = centerZ - offZ;
 }
 
+/* ==========================================================================
+ * Steering the pair: turning, walking and barriers
+ * ========================================================================== */
+
 /* One frame of the pair: the d-pad moves it, A and B turn it (a hit of one brother turns it too), R and L
  * fire the barriers. */
 void ChuckolaPair::update(ChuckolaField *field, MiniObjList *list)
@@ -481,8 +493,10 @@ void ChuckolaPair::update(ChuckolaField *field, MiniObjList *list)
     s32 stepZ = 0;
     s32 stepX = 0;
 
+    /* only while the pair plays can the player steer or fire */
     if (mode == PAIR_PLAY)
     {
+        /* the d-pad gives the step of the pair */
         if (keys->held & DPAD_ANY)
         {
             u32 dpad = (keys->held >> 4) & 0xF;
@@ -491,6 +505,7 @@ void ChuckolaPair::update(ChuckolaField *field, MiniObjList *list)
             stepZ = gChuckolaDirectionSteps[dpad][1];
         }
 
+        /* a hit turns the pair: Mario's hit one way, Luigi's the other */
         if (bros[PARTY_MARIO]->hitTime + bros[PARTY_LUIGI]->hitTime > 0)
         {
             if (bros[PARTY_MARIO]->hitTime != 0)
@@ -500,15 +515,18 @@ void ChuckolaPair::update(ChuckolaField *field, MiniObjList *list)
         }
         else
         {
+            /* without a hit, B and A turn the pair */
             if (keys->held & B_BUTTON)
                 turn = 2;
             if (keys->held & A_BUTTON)
                 turn -= 2;
         }
 
+        /* the brothers walk when the pair moves or turns */
         if (stepX != 0 || stepZ != 0 || turn != 0)
             moved = 1;
 
+        /* R throws Mario's barrier, L throws Luigi's: only a brother with a barrier can */
         if ((keys->pressed & R_BUTTON) && bros[PARTY_MARIO]->has_flag(CHUCKOLA_BRO_BARRIER))
         {
             ChuckolaRock *rock = new (0, "K_MI", 0) ChuckolaRock(&bros[PARTY_MARIO]->pos, &pos, ROCK_THROWN);
@@ -531,14 +549,18 @@ void ChuckolaPair::update(ChuckolaField *field, MiniObjList *list)
 
     step.x = stepX;
     step.z = stepZ;
+
+    /* the field stops the pair at its edges */
     field->keep_inside(&pos, &step);
 
+    /* both brothers take their frame and run their scripts */
     for (s32 i = 0; i < 2; i++)
     {
         bros[i]->keep_frame();
         bros[i]->run_script();
     }
 
+    /* the brothers, their barriers and the line are put in place */
     place(moved);
 }
 
@@ -551,6 +573,10 @@ void ChuckolaPair::reset()
     bros[PARTY_MARIO]->clear_flag(CHUCKOLA_BRO_HIT | CHUCKOLA_BRO_BARRIER);
     bros[PARTY_LUIGI]->clear_flag(CHUCKOLA_BRO_HIT | CHUCKOLA_BRO_BARRIER);
 }
+
+/* ==========================================================================
+ * Rocks and the Barrier Mushroom
+ * ========================================================================== */
 
 /* Sets up a rock or a Barrier Mushroom that flies from src towards dst. */
 ChuckolaRock::ChuckolaRock(Vec3 *src, Vec3 *dst, u32 kind) : MiniObj(CHUCKOLA_OBJ_ROCK)
@@ -589,11 +615,13 @@ void ChuckolaRock::step(ChuckolaPair *pair, MiniObjList *objs)
     s32 dist;
     s32 insideSegment;
 
+    /* the rock moves on with its velocity */
     vec3_add(&pos, &velocity);
 
     switch (state)
     {
     case ROCK_BARRIER_MUSHROOM:
+        /* a Barrier Mushroom wraps Mario if it is near him, else Luigi */
         if (!try_catch(pair->bros[PARTY_MARIO]))
             try_catch(pair->bros[PARTY_LUIGI]);
         if (--time <= 0)
@@ -602,6 +630,7 @@ void ChuckolaRock::step(ChuckolaPair *pair, MiniObjList *objs)
         break;
 
     case ROCK_THROWN:
+        /* the rock's distance from the line between the two brothers */
         dx = (pair->lineEnd.x - pair->lineStart.x) >> 8;
         dy = (pair->lineEnd.z - pair->lineStart.z) >> 8;
         distSq = dx * dx + dy * dy;
@@ -609,6 +638,8 @@ void ChuckolaRock::step(ChuckolaPair *pair, MiniObjList *objs)
 
         relY = (pos.z - pair->lineStart.z) >> 8;
         proj = relX * dx + relY * dy;
+
+        /* beyond the far end, the distance is measured from that end */
         if (distSq < proj)
         {
             relX = (pair->lineEnd.x - pos.x) >> 8;
@@ -616,6 +647,7 @@ void ChuckolaRock::step(ChuckolaPair *pair, MiniObjList *objs)
             proj = relX * dx + relY * dy;
         }
 
+        /* before the start or past the end, the rock is not on the line */
         if (proj < 0)
         {
             dist = gSqrt(relX * relX + relY * relY);
@@ -627,6 +659,7 @@ void ChuckolaRock::step(ChuckolaPair *pair, MiniObjList *objs)
             insideSegment = 1;
         }
 
+        /* the rock touches the line: it bounces off and the line's picture changes */
         if (dist <= 3)
         {
             play_sound(SE_CHUCKOLA_BOUNCE, -1);
@@ -635,12 +668,14 @@ void ChuckolaRock::step(ChuckolaPair *pair, MiniObjList *objs)
             sprite_set_anim(pair->line->sprite, CHUCKOLA_ANIM_LINE, 0, NULL, 0);
             pair->line->sprite->endMode = ANIM_HOLD_LAST;
 
+            /* the new velocity: the rock bounces off the line like a ball off a wall */
             dx = pair->lineEnd.x - pair->lineStart.x;
             dy = pair->lineEnd.z - pair->lineStart.z;
             proj = DIV((velocity.x * dx + velocity.z * dy) << 4, (dx * dx + dy * dy) >> 8);
             dx = (((dx * proj) >> 12) - velocity.x) << 1;
             dy = (((dy * proj) >> 12) - velocity.z) << 1;
 
+            /* inside the line it is reflected, beyond an end it turns straight back */
             if (insideSegment)
             {
                 velocity.x += dx;
@@ -652,22 +687,26 @@ void ChuckolaRock::step(ChuckolaPair *pair, MiniObjList *objs)
                 velocity.z = -velocity.z;
             }
 
+            /* the pair's walk pushes the rock a little */
             velocity.x += pair->step.x >> 1;
             velocity.z += pair->step.z >> 1;
             state = ROCK_BOUNCED;
         }
         else if (dist <= 6)
         {
+            /* near a brother: Mario is tested first, then Luigi */
             if (!touches(pair->bros[PARTY_MARIO]))
                 touches(pair->bros[PARTY_LUIGI]);
         }
 
+        /* the rock's time is up: it fades */
         if (--time <= 0)
             state = ROCK_VANISH;
 
         break;
 
     case ROCK_BOUNCED:
+        /* a bounced rock looks for a Chuckorok close to it */
         for (Chuckorok *chuckorok = (Chuckorok *)objs->head; chuckorok != NULL; chuckorok = (Chuckorok *)chuckorok->next)
         {
             if (chuckorok->kind == CHUCKOLA_OBJ_CHUCKOROK)
@@ -676,6 +715,7 @@ void ChuckolaRock::step(ChuckolaPair *pair, MiniObjList *objs)
                 dy = (pos.z - chuckorok->pos.z) >> 8;
                 distSq = dx * dx + dy * dy;
 
+                /* a Chuckorok that is already hurt needs a closer hit */
                 if (chuckorok->hits > 1)
                 {
                     if (distSq < 10 * 10)
@@ -704,6 +744,7 @@ void ChuckolaRock::step(ChuckolaPair *pair, MiniObjList *objs)
         break;
 
     case ROCK_FIRED:
+        /* a fired rock reaches further than a bounced one */
         for (Chuckorok *chuckorok = (Chuckorok *)objs->head; chuckorok != NULL; chuckorok = (Chuckorok *)chuckorok->next)
         {
             if (chuckorok->kind == CHUCKOLA_OBJ_CHUCKOROK)
@@ -740,6 +781,7 @@ void ChuckolaRock::step(ChuckolaPair *pair, MiniObjList *objs)
         break;
 
     case ROCK_VANISH:
+        /* the rock shrinks for ten frames, then it is removed */
         time = 0;
         state = ROCK_FADE;
 
@@ -755,6 +797,7 @@ void ChuckolaRock::step(ChuckolaPair *pair, MiniObjList *objs)
         break;
 
     case ROCK_HIT:
+        /* a rock that hit a Chuckorok stops and shrinks for twenty frames */
         velocity.z = 0;
         velocity.x = 0;
         time = 0;
@@ -838,6 +881,10 @@ bool ChuckolaRock::try_catch(ChuckolaBro *bro)
     return true;
 }
 
+/* ==========================================================================
+ * Chuckoroks: coming in, orbiting and throwing
+ * ========================================================================== */
+
 /* Sets up a Chuckorok: it comes in from twice the radius of its orbit, over moveTime + 60 frames. */
 Chuckorok::Chuckorok(s32 centerX, s32 centerZ, s32 angle, u32 radiusX, u32 radiusZ, s32 moveTime)
     : MiniObj(CHUCKOLA_OBJ_CHUCKOROK)
@@ -879,6 +926,7 @@ bool Chuckorok::step(ChuckolaPair *pair, u32 turn, MiniObjList *list)
     Sprite *sprite;
     s32 scale;
 
+    /* the Chuckorok turns with the pair, from its own place on the circle */
     angle = (turn + baseAngle) & 0xFF;
     keep_frame();
     run_script();
@@ -886,6 +934,7 @@ bool Chuckorok::step(ChuckolaPair *pair, u32 turn, MiniObjList *list)
     switch (state)
     {
     case CHUCKOROK_APPEAR:
+        /* when the fly-in is over, the Chuckorok starts to orbit */
         if (is_done())
         {
             play_sound(SE_CHUCKOROK_IN_PLACE, -1);
@@ -897,6 +946,7 @@ bool Chuckorok::step(ChuckolaPair *pair, u32 turn, MiniObjList *list)
         }
         else
         {
+            /* while it comes in it shrinks from twice its size */
             scale = smoothstep_lerp(0x200, 0x100, 60, stateTimer);
             sprite = this->sprite;
             sprite->scaleY = scale;
@@ -907,6 +957,7 @@ bool Chuckorok::step(ChuckolaPair *pair, u32 turn, MiniObjList *list)
         break;
 
     case CHUCKOROK_ORBIT:
+        /* at the end of the round it leaves, fading out */
         if (pair->mode == PAIR_ENDING)
         {
             state = CHUCKOROK_FADE_OUT;
@@ -914,6 +965,7 @@ bool Chuckorok::step(ChuckolaPair *pair, u32 turn, MiniObjList *list)
         }
         else if (pair->mode != PAIR_CHUCKOROKS_STOP)
         {
+            /* the idle time counts up: the one that has waited longest throws next */
             idleTime++;
             orbit();
         }
@@ -928,15 +980,18 @@ bool Chuckorok::step(ChuckolaPair *pair, u32 turn, MiniObjList *list)
             return false;
         }
 
+        /* while it charges it still orbits */
         if (pair->mode != PAIR_CHUCKOROKS_STOP)
             orbit();
 
+        /* after 30 frames of charging, the rock is thrown */
         if (++stateTimer >= 30)
         {
             ChuckolaRock *rock = new (0, "K_MI", 0) ChuckolaRock(&pos, target, rockKind);
 
             list->append(rock);
 
+            /* a hurt Chuckorok throws from closer: the rock starts 8 steps out, not 16 */
             if (hits > 1)
             {
                 rock->set_pos(pos.x + rock->velocity.x * 8, 0, pos.z + rock->velocity.z * 8);
@@ -965,6 +1020,7 @@ bool Chuckorok::step(ChuckolaPair *pair, u32 turn, MiniObjList *list)
         if (pair->mode != PAIR_CHUCKOROKS_STOP)
             orbit();
 
+        /* the throw animation is over: back to the orbit */
         if (this->sprite->hold)
         {
             idleTime = rand_between(0, 128);
@@ -981,6 +1037,7 @@ bool Chuckorok::step(ChuckolaPair *pair, u32 turn, MiniObjList *list)
         break;
 
     case CHUCKOROK_HIT:
+        /* a hit: the sound plays, the pair turns the other way, and the score goes up */
         play_sound(SE_CHUCKOROK_HIT, -1);
         pair->turnSpeed = -pair->turnSpeed;
         pair->score++;
@@ -991,6 +1048,7 @@ bool Chuckorok::step(ChuckolaPair *pair, u32 turn, MiniObjList *list)
         else
             sprite_set_anim(this->sprite, CHUCKOROK_ANIM_HIT, 0, NULL, 0);
 
+        /* it is knocked back out from the centre, over 60 frames */
         move_to(center.x + gSineTable[angle & 0xFF] / 64 * radiusX * 2, 0,
                 center.z + gCosineTable[angle & 0xFF] / 64 * radiusZ * 2, 60, MOVE_STEADY);
         state = CHUCKOROK_KNOCKED;
@@ -999,6 +1057,7 @@ bool Chuckorok::step(ChuckolaPair *pair, u32 turn, MiniObjList *list)
         /* fall through */
 
     case CHUCKOROK_KNOCKED:
+        /* after 60 frames of knock-back it is hidden */
         if (++hitTimer >= 60)
         {
             stateTimer = 0;
@@ -1007,6 +1066,7 @@ bool Chuckorok::step(ChuckolaPair *pair, u32 turn, MiniObjList *list)
         }
         else if ((hitTimer & 7) == 1)
         {
+            /* every eighth frame a trail is left behind */
             list->append(new (1, "K_SM", 0) ChuckolaTrail(&pos, (gSineTable[angle & 0xFF] / 64) << 3,
                                                           (gCosineTable[angle & 0xFF] / 64) << 3));
         }
@@ -1014,6 +1074,7 @@ bool Chuckorok::step(ChuckolaPair *pair, u32 turn, MiniObjList *list)
         break;
 
     case CHUCKOROK_FADE_OUT:
+        /* a Chuckorok that leaves shrinks for 60 frames, then it is removed */
         if (++hitTimer >= 60)
         {
             list->unlink(this);
@@ -1035,6 +1096,7 @@ bool Chuckorok::step(ChuckolaPair *pair, u32 turn, MiniObjList *list)
             return false;
         }
 
+        /* hidden after a hit, it comes back after 120 frames */
         if (++stateTimer >= 120)
         {
             hitTimer = 0;
@@ -1052,6 +1114,7 @@ bool Chuckorok::step(ChuckolaPair *pair, u32 turn, MiniObjList *list)
             return false;
         }
 
+        /* it comes back on its orbit with a random idle time */
         idleTime = rand_between(0, 128);
         show();
 
@@ -1061,6 +1124,8 @@ bool Chuckorok::step(ChuckolaPair *pair, u32 turn, MiniObjList *list)
             sprite_set_anim(this->sprite, CHUCKOROK_ANIM_THROW, 0, NULL, 0);
 
         this->sprite->hold = 1;
+
+        /* it starts outside its orbit and moves in */
         set_pos(center.x + gSineTable[angle & 0xFF] / 64 * radiusX * 2, 0,
                 center.z + gCosineTable[angle & 0xFF] / 64 * radiusZ * 2);
         move_to(center.x + gSineTable[angle & 0xFF] / 64 * radiusX, 0,
@@ -1070,7 +1135,10 @@ bool Chuckorok::step(ChuckolaPair *pair, u32 turn, MiniObjList *list)
         break;
     }
 
+    /* the sprite turns to face the pair */
     this->sprite->rotation = arc_tan2(((pair->pos.z - pos.z) << 8) >> 16, ((pair->pos.x - pos.x) << 8) >> 16);
+
+    /* only an orbiting Chuckorok is free to throw */
     if (state == CHUCKOROK_ORBIT)
         return true;
 
@@ -1117,6 +1185,10 @@ void chuckola_trail_step(MiniObj *trail, MiniObjList *list)
         delete trail;
     }
 }
+
+/* ==========================================================================
+ * The time bar
+ * ========================================================================== */
 
 TimeBar::TimeBar()
 {
@@ -1205,6 +1277,10 @@ void TimeBar::boost(s32 frames)
     boostFrames += frames;
 }
 
+/* ==========================================================================
+ * Keeping the pair inside the field
+ * ========================================================================== */
+
 /* Moves pos by vel but not over the edge of the field. A step straight against a cut corner turns to go along
  * it; if that does not work either, the edge stops it. */
 void ChuckolaField::keep_inside(Vec3 *pos, Vec3 *vel)
@@ -1213,13 +1289,16 @@ void ChuckolaField::keep_inside(Vec3 *pos, Vec3 *vel)
     s32 dx, dy;
     s32 turned = 0;
 
+    /* after a turn along a cut corner, the step is checked again */
     for (;;)
     {
         s32 d;
 
+        /* where the pair would be after this step */
         x = pos->x + vel->x;
         y = pos->z + vel->z;
 
+        /* a step to the left passes the cut corners at the lower and upper left */
         if (vel->x < 0 && vel->z == 0)
         {
             if (y < CORNER_LOW)
@@ -1230,6 +1309,7 @@ void ChuckolaField::keep_inside(Vec3 *pos, Vec3 *vel)
                     dy = pos->z - FIELD_LOW;
                     if (dx + dy < CORNER_SIZE - 1)
                     {
+                        /* after a turn, the pair is put on the edge of the corner */
                         if (turned != 0)
                         {
                             x = CORNER_LOW - 1 - dy;
@@ -1252,6 +1332,7 @@ void ChuckolaField::keep_inside(Vec3 *pos, Vec3 *vel)
                 if (pos->z < -CORNER_HIGH)
                     d = 0;
 
+                /* a second corner of the same kind: the step turns along the edge */
                 if (dx < dy)
                 {
                     if (turned != 0)
@@ -1272,6 +1353,7 @@ void ChuckolaField::keep_inside(Vec3 *pos, Vec3 *vel)
         {
             if (y < CORNER_LOW)
             {
+                /* a step to the right meets the lower right corner */
                 if (x >= CORNER_HIGH)
                 {
                     dx = x - CORNER_HIGH;
@@ -1294,6 +1376,7 @@ void ChuckolaField::keep_inside(Vec3 *pos, Vec3 *vel)
             }
             else if (y >= CORNER_HIGH && x >= CORNER_HIGH)
             {
+                /* a step to the right meets the upper right corner */
                 dx = x - CORNER_HIGH;
                 dy = y - CORNER_HIGH;
                 if (dx + dy >= CORNER_SIZE)
@@ -1314,6 +1397,7 @@ void ChuckolaField::keep_inside(Vec3 *pos, Vec3 *vel)
         }
         else if (vel->z < 0 && vel->x == 0)
         {
+            /* the same test for a step along the other axis */
             if (x < CORNER_LOW)
             {
                 if (y < CORNER_LOW)
@@ -1402,6 +1486,7 @@ void ChuckolaField::keep_inside(Vec3 *pos, Vec3 *vel)
         }
         else if (vel->x < 0 && vel->z < 0)
         {
+            /* the pair is in the corner: it is moved along the round edge */
             if (x < CORNER_LOW && y < CORNER_LOW)
             {
                 dx = x - FIELD_LOW;
@@ -1430,6 +1515,7 @@ void ChuckolaField::keep_inside(Vec3 *pos, Vec3 *vel)
         }
         else if (vel->x < 0 && vel->z > 0)
         {
+            /* a diagonal step into a corner slides the pair along its edge */
             if (x < CORNER_LOW && y >= CORNER_HIGH)
             {
                 dx = x - FIELD_LOW;
@@ -1460,6 +1546,7 @@ void ChuckolaField::keep_inside(Vec3 *pos, Vec3 *vel)
         break;
     }
 
+    /* the edges of the field stop the pair */
     if (x < FIELD_LOW)
         x = FIELD_LOW;
     if (x >= FIELD_HIGH)
@@ -1470,6 +1557,7 @@ void ChuckolaField::keep_inside(Vec3 *pos, Vec3 *vel)
     if (y >= FIELD_HIGH)
         y = FIELD_HIGH - 1;
 
+    /* the pair takes the new place */
     pos->x = x;
     pos->z = y;
 }
@@ -1478,13 +1566,21 @@ ChuckolaField::ChuckolaField() {}
 
 ChuckolaField::~ChuckolaField() {}
 
+/* ==========================================================================
+ * Setting up the game
+ * ========================================================================== */
+
+/* Sets up a game of Chuckola Bounce: the fade in, the brothers and the field, the screen and the best
+ * score. The tutorial is offered at the first visit. */
 ChuckolaGame::ChuckolaGame(u8 prio, const char *tag) : Task(prio, tag)
 {
     u16 slots;
 
+    /* the game fades in from black */
     wait.set(MINIGAME_FADE_FRAMES);
     new (0, "K_FA", 0) FadeTask(8, "K_FA", FADE_FROM_BLACK, MINIGAME_FADE_FRAMES);
 
+    /* the starting values of the game */
     stage = CHUCKOLA_GAME_START;
     step = 0;
     stepTime = 0;
@@ -1494,21 +1590,27 @@ ChuckolaGame::ChuckolaGame(u8 prio, const char *tag) : Task(prio, tag)
     turn = 0;
     bestScore = CHUCKOLA_FIRST_RECORD;
 
+    /* no new best score yet in this game */
     game_flag_set(FLAG_CHUCKOLA_NEW_BEST, 0);
     write_var(VAR_CHUCKOLA_BEST_SCORE, 0);
+
+    /* the record is read from the save; it is at least the first record */
     record = read_var(VAR_CHUCKOLA_RECORD);
     if (record < CHUCKOLA_FIRST_RECORD)
         record = CHUCKOLA_FIRST_RECORD;
 
+    /* the first visit: the welcome and the tutorial are offered */
     if (!game_flag_get(FLAG_CHUCKOLA_VISITED))
     {
         game_flag_set(FLAG_CHUCKOLA_VISITED, 1);
         flags |= CHUCKOLA_GAME_OFFER_TUTORIAL | CHUCKOLA_GAME_FIRST_TIME;
     }
 
+    /* a record was set before: the menu uses the usual question */
     if (game_flag_get(FLAG_CHUCKOLA_RECORD_SET))
         flags |= CHUCKOLA_GAME_RECORD_SET;
 
+    /* the sprites of the game and its trail go to VRAM */
     sprite_load_tiles(4, SPRITE_CHUCKOLA_BOUNCE, -1, 1);
     sprite_load_tile_map(4, SPRITE_CHUCKOLA_BOUNCE, -1, 1);
     obj_palettes_load(4, SPRITE_CHUCKOLA_BOUNCE, 0, 0, 0, &slots, -1);
@@ -1516,6 +1618,7 @@ ChuckolaGame::ChuckolaGame(u8 prio, const char *tag) : Task(prio, tag)
     sprite_load_tile_map(3, SPRITE_CHUCKOLA_TRAIL, -1, 1);
     obj_palettes_load(3, SPRITE_CHUCKOLA_TRAIL_COLORS, 0, 0, 0, &slots, -1);
 
+    /* the message list, the message window and the draw task */
     objs = new (0, "K_LS", 0) MiniObjList();
     window = new (0, "K_MS", 0) DialogWindow(1, 2, 23, 13);
     window->set_sound(SE_CHUCKOLA_TALK);
@@ -1525,27 +1628,34 @@ ChuckolaGame::ChuckolaGame(u8 prio, const char *tag) : Task(prio, tag)
     this->drawTask = task;
     task->parent = this;
 
+    /* the banner, the field, the time bar and the score label */
     banner = new (0, "K_ST", 0) Banner();
     field = new (0, "K_RU", 0) ChuckolaField();
     timeBar = new (0, "K_TI", 0) TimeBar();
     scoreLabel = new (0, "K_SC", 0) NumberLabel();
 
+    /* the background tiles and the two maps go to VRAM */
     vram_load_packed(gChuckolaTiles, BG_TILES(0, 0));
     vram_load_packed(gChuckolaFieldMap, BG_MAP(14));
     vram_load_packed(gChuckolaFloorMap, BG_MAP(15));
 
+    /* the palette is brighter on a Game Boy Player */
     if (gSys.gbPlayer == 1)
         vram_load_packed(gChuckolaPalettesBright, BG_PALETTE(0));
     else
         vram_load_packed(gChuckolaPalettes, BG_PALETTE(0));
 
+    /* the two background layers and the sprites are turned on */
     REG_BUF_BG2CNT = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(14) | BGCNT_WRAP;
     REG_BUF_BG3CNT = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(15) | BGCNT_WRAP;
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
+
+    /* the pair of brothers, in the middle of the field */
     pair = new (0, "K_PC", 0) ChuckolaPair(objs, FIELD_CENTER, 0, FIELD_CENTER);
     view = new (0, "K_SC", 0) Scroller(4);
     draw();
 
+    /* the wave of the background: a table of scroll values for each row */
     for (s32 i = 0; i < 256; i++)
     {
         s32 value = gSineTable[(i * 8) & 0xFF];
@@ -1559,6 +1669,7 @@ ChuckolaGame::ChuckolaGame(u8 prio, const char *tag) : Task(prio, tag)
         scroll[i][1] = (sine >> 7) + 48;
     }
 
+    /* the table is used line by line while the picture is drawn */
     gHBlankScrollRows = scroll;
     set_irq_callback(IRQ_SLOT_VBLANK, start_hblank_scroll_dma);
     BG_PALETTE(0)[0] = 0;
@@ -1584,6 +1695,10 @@ ChuckolaGame::~ChuckolaGame()
     parent->resume();
 }
 
+/* ==========================================================================
+ * One frame of the game and its stages
+ * ========================================================================== */
+
 /* One frame of Chuckola Bounce. */
 void ChuckolaGame::run()
 {
@@ -1592,11 +1707,13 @@ void ChuckolaGame::run()
     switch (stage)
     {
     case CHUCKOLA_GAME_START:
+        /* the game starts: the music plays and the fade in begins */
         gSys.palMask = -1;
         music_play(0, SONG_MINIGAME, -1);
         stage = CHUCKOLA_GAME_FADE_IN;
 
     case CHUCKOLA_GAME_FADE_IN:
+        /* during the fade in the brothers already move; then the menu starts */
         if (wait.tick())
             stage = CHUCKOLA_GAME_MENU;
         else
@@ -1627,6 +1744,7 @@ void ChuckolaGame::run()
         break;
 
     case CHUCKOLA_GAME_EXIT:
+        /* the end: the palette goes dark, the music stops and the record is saved */
         palette_fill(0);
         music_stop(0);
         write_var(VAR_CHUCKOLA_RECORD, record);
@@ -1637,15 +1755,21 @@ void ChuckolaGame::run()
         return;
     }
 
+    /* the view follows the pair, then everything is drawn */
     view->apply();
     draw();
 }
+
+/* ==========================================================================
+ * The talk before the game: the menu
+ * ========================================================================== */
 
 /* The talk before the game: welcome, then the question whether to play, to practice or to leave. */
 void ChuckolaGame::menu()
 {
     DialogSpot spot;
 
+    /* the talk box sits above the time bar's icon */
     spot.x = timeBar->icon->sprite->x;
     spot.y = timeBar->icon->sprite->y - 24;
     u32 flags = 0;
@@ -1653,11 +1777,14 @@ void ChuckolaGame::menu()
     switch (step)
     {
     case CHUCKOLA_MENU_ASK:
+        /* the host waits one second before he speaks */
         if (++stepTime < 60)
             break;
 
+        /* while the host talks, the pair cannot be moved */
         pair->mode = PAIR_NO_INPUT;
 
+        /* the first visit: the welcome comes first */
         if (this->flags & CHUCKOLA_GAME_FIRST_TIME)
         {
             window->say(gTextChuckolaWelcome[gSys.lang], spot.x, spot.y, flags);
@@ -1665,6 +1792,7 @@ void ChuckolaGame::menu()
             break;
         }
 
+        /* a record was set before: the usual question */
         if (this->flags & CHUCKOLA_GAME_RECORD_SET)
         {
             window->say(gTextChuckolaAsk[gSys.lang], spot.x, spot.y, flags);
@@ -1673,6 +1801,7 @@ void ChuckolaGame::menu()
         {
             window->say(gTextChuckolaFirstAsk[gSys.lang], spot.x, spot.y, flags);
 
+            /* the first time, the cursor starts on the practice answer */
             if (this->flags & CHUCKOLA_GAME_OFFER_TUTORIAL)
             {
                 this->flags &= ~CHUCKOLA_GAME_OFFER_TUTORIAL;
@@ -1693,6 +1822,7 @@ void ChuckolaGame::menu()
         break;
 
     case CHUCKOLA_MENU_ANSWER:
+        /* the answer: yes starts the game, no or B says goodbye */
         switch (window->update())
         {
         case DIALOG_YES:
@@ -1708,6 +1838,7 @@ void ChuckolaGame::menu()
             break;
 
         case BORDER_ANSWER_PRACTICE:
+            /* practice: the rules are said, then the tutorial starts */
             window->close(0);
             window->say(gTextChuckolaRules[gSys.lang], spot.x, spot.y, flags);
             pair->mode = PAIR_CHUCKOROKS_STOP;
@@ -1723,6 +1854,7 @@ void ChuckolaGame::menu()
 
         window->close(0);
 
+        /* practice goes to the tutorial; a game goes to the round */
         if (pair->mode == PAIR_CHUCKOROKS_STOP)
         {
             stage = CHUCKOLA_GAME_TUTORIAL;
@@ -1741,21 +1873,29 @@ void ChuckolaGame::menu()
             break;
 
         window->close(0);
+
+        /* the picture fades to black, then the game is left */
         wait.set(MINIGAME_FADE_FRAMES);
         new (0, "K_FA", 0) FadeTask(8, "K_FA", FADE_TO_BLACK, MINIGAME_FADE_FRAMES);
         stage = CHUCKOLA_GAME_FADE_OUT;
         break;
     }
 
+    /* the brothers and the animations go on during the talk */
     pair->update(field, objs);
     sprites_step_anims();
 }
+
+/* ==========================================================================
+ * The tutorial: the lessons with the host
+ * ========================================================================== */
 
 /* The tutorial: the host explains the rocks, the Barrier Mushroom and the barrier, one after the other. */
 void ChuckolaGame::tutorial()
 {
     DialogSpot spot;
 
+    /* the talk box sits above the time bar's icon */
     spot.x = timeBar->icon->sprite->x;
     spot.y = timeBar->icon->sprite->y - 24;
     u32 flags = 0;
@@ -1765,8 +1905,10 @@ void ChuckolaGame::tutorial()
     case LESSON_CHUCKOROKS_ENTER:
         turn = 0;
 
+        /* the Chuckoroks come in one by one; the host talks once they are all here */
         if (objs->count_kind(CHUCKOLA_OBJ_CHUCKOROK) == CHUCKOROKS)
         {
+            /* a pause of 70 frames after the last one has come in */
             if (++stepTime <= 70)
                 break;
 
@@ -1776,6 +1918,7 @@ void ChuckolaGame::tutorial()
         }
         else
         {
+            /* a Chuckorok comes in from the middle, to its place on the orbit */
             objs->append(chuckoroks[stepTime] = new (0, "K_SE", 0)
                              Chuckorok(FIELD_CENTER, FIELD_CENTER, (stepTime << 8) / CHUCKOROKS,
                                        ORBIT_RADIUS_X, ORBIT_RADIUS_Z, CHUCKOROKS - stepTime));
@@ -1790,14 +1933,18 @@ void ChuckolaGame::tutorial()
 
         stepTime = 0;
         window->close(0);
+
+        /* a Chuckorok throws a rock at the pair */
         chuckoroks[5]->start_throw(&pair->pos, ROCK_THROWN);
         step = LESSON_ROCK_STOPS;
         break;
 
     case LESSON_ROCK_STOPS:
+        /* after a second the lesson holds the game for the host */
         if (++stepTime <= 60)
             break;
 
+        /* the game holds still while the host speaks */
         this->flags |= CHUCKOLA_GAME_HOLD;
         window->say(gTextChuckolaRock[gSys.lang], spot.x, spot.y, flags);
         step = LESSON_ROCK_TEXT;
@@ -1816,6 +1963,7 @@ void ChuckolaGame::tutorial()
         if (++stepTime <= 120)
             break;
 
+        /* the rock has bounced for two seconds: the host goes on to the colors */
         this->flags |= CHUCKOLA_GAME_HOLD;
         window->say(gTextChuckolaColor[gSys.lang], spot.x, spot.y, flags);
         step = LESSON_COLOR_TEXT;
@@ -1831,6 +1979,7 @@ void ChuckolaGame::tutorial()
         break;
 
     case LESSON_WAIT_FOR_HIT:
+        /* the lesson waits until the Chuckoroks are back on their orbits */
         if (objs->count_kind(CHUCKOLA_OBJ_CHUCKOROK) >= CHUCKOROKS)
             break;
 
@@ -1843,6 +1992,8 @@ void ChuckolaGame::tutorial()
             break;
 
         stepTime = 0;
+
+        /* a Chuckorok throws a Barrier Mushroom at Mario */
         chuckoroks[4]->start_throw(&pair->bros[PARTY_MARIO]->pos, ROCK_BARRIER_MUSHROOM);
         step = LESSON_MUSHROOM_STOPS;
         break;
@@ -1851,6 +2002,7 @@ void ChuckolaGame::tutorial()
         if (++stepTime <= 60)
             break;
 
+        /* the game holds still for the host's text about the mushroom */
         this->flags |= CHUCKOLA_GAME_HOLD;
         window->say(gTextChuckolaMushroom[gSys.lang], spot.x, spot.y, flags);
         step = LESSON_MUSHROOM_TEXT;
@@ -1867,6 +2019,7 @@ void ChuckolaGame::tutorial()
         break;
 
     case LESSON_CATCH_MUSHROOM:
+        /* the lesson waits until Mario has the barrier */
         if (!pair->bros[PARTY_MARIO]->has_flag(CHUCKOLA_BRO_BARRIER))
             break;
         if (++stepTime < 60)
@@ -1881,6 +2034,8 @@ void ChuckolaGame::tutorial()
             break;
 
         window->close(0);
+
+        /* another Chuckorok throws a rock at Mario, who can fire his barrier at it */
         chuckoroks[1]->start_throw(&pair->bros[PARTY_MARIO]->pos, ROCK_THROWN);
         step = LESSON_WAIT_FOR_FIRE;
         break;
@@ -1899,6 +2054,8 @@ void ChuckolaGame::tutorial()
 
         stepTime = 0;
         window->close(0);
+
+        /* the host talks about the barrier going off */
         window->say(gTextChuckolaBarrierOff[gSys.lang], spot.x, spot.y, flags);
         step = LESSON_BARRIER_OFF_TEXT;
         break;
@@ -1909,6 +2066,8 @@ void ChuckolaGame::tutorial()
 
         window->close(0);
         window->say(gTextChuckolaHowMany[gSys.lang], spot.x, spot.y, flags);
+
+        /* the Chuckoroks leave; the lesson waits for them to be gone */
         pair->mode = PAIR_ENDING;
         step = LESSON_OVER;
         break;
@@ -1916,9 +2075,12 @@ void ChuckolaGame::tutorial()
     case LESSON_OVER:
         if (window->update() != 0)
             break;
+
+        /* the lesson is over when no Chuckorok is leaving any more */
         if (objs->count_kind(CHUCKOLA_OBJ_CHUCKOROK_AWAY) != 0)
             break;
 
+        /* the score is set back to zero, then the menu starts again */
         pair->score = 0;
         window->close(0);
         step = CHUCKOLA_MENU_ASK;
@@ -1926,6 +2088,7 @@ void ChuckolaGame::tutorial()
         break;
     }
 
+    /* the objects move on, unless the game holds still for a text */
     if (!(this->flags & CHUCKOLA_GAME_HOLD))
     {
         MiniObj *node = objs->head;
@@ -1934,6 +2097,7 @@ void ChuckolaGame::tutorial()
         {
             MiniObj *next = node->next;
 
+            /* each kind of object has its own step */
             switch (node->kind)
             {
             case CHUCKOLA_OBJ_CHUCKOROK:
@@ -1957,9 +2121,14 @@ void ChuckolaGame::tutorial()
         }
     }
 
+    /* the brothers and the animations go on */
     pair->update(field, objs);
     sprites_step_anims();
 }
+
+/* ==========================================================================
+ * One round: the record, the time and the score
+ * ========================================================================== */
 
 /* One round: first the record is shown, then the Chuckoroks come in and throw until the time is over. At the
  * end the host tells the result and asks whether to play again. */
@@ -1968,6 +2137,7 @@ void ChuckolaGame::play()
     switch (step)
     {
     case ROUND_SHOW_RECORD:
+        /* the record is shown first; the brothers cannot move yet */
         turn = 0;
         stepTime = 0;
         pair->mode = PAIR_NO_INPUT;
@@ -1975,6 +2145,7 @@ void ChuckolaGame::play()
         step = ROUND_RECORD_SHOWN;
 
     case ROUND_RECORD_SHOWN:
+        /* the label shows the record until it is done */
         scoreLabel->set_value(record);
         if (!scoreLabel->is_done())
             break;
@@ -1987,6 +2158,7 @@ void ChuckolaGame::play()
         if (!wait.tick())
             break;
 
+        /* the record goes away, and the score label comes next */
         scoreLabel->hide();
         step = ROUND_SHOW_SCORE;
         break;
@@ -1995,6 +2167,7 @@ void ChuckolaGame::play()
         if (!scoreLabel->is_done())
             break;
 
+        /* the score is shown: the label is reset to zero */
         show_score();
         scoreLabel->set_value(0);
         scoreLabel->show(0);
@@ -2002,18 +2175,24 @@ void ChuckolaGame::play()
         break;
 
     case ROUND_CHUCKOROKS_ENTER:
+        /* the Chuckoroks come in one by one; the round starts when all are here */
         if (objs->count_kind(CHUCKOLA_OBJ_CHUCKOROK) == CHUCKOROKS)
         {
             pair->mode = PAIR_PLAY;
+
+            /* the pair can play; 40 frames later the round starts */
             if (++stepTime <= 40)
                 break;
 
             stepTime = 0;
+
+            /* the banner shows the level, and the round is on */
             banner->show_level(0);
             step = ROUND_PLAY;
         }
         else
         {
+            /* a Chuckorok comes in from the middle of the field */
             objs->append(new (0, "K_SE", 0)
                              Chuckorok(FIELD_CENTER, FIELD_CENTER, (stepTime << 8) / CHUCKOROKS,
                                        ORBIT_RADIUS_X, ORBIT_RADIUS_Z, CHUCKOROKS - stepTime));
@@ -2023,8 +2202,10 @@ void ChuckolaGame::play()
         break;
 
     case ROUND_PLAY:
+        /* the whole ring of Chuckoroks turns at the pair's turn speed */
         turn = (turn + pair->turnSpeed) & 0xFFFF;
 
+        /* the time is up: the round ends */
         if (timeBar->is_over())
         {
             pair->mode = PAIR_ENDING;
@@ -2035,8 +2216,10 @@ void ChuckolaGame::play()
         break;
 
     case ROUND_TIME_OVER:
+        /* two seconds after the time is up, the result is told */
         if (++stepTime > 120)
         {
+            /* a new best score of the game is saved */
             if (pair->score > bestScore)
             {
                 bestScore = pair->score;
@@ -2044,11 +2227,13 @@ void ChuckolaGame::play()
                 game_flag_set(FLAG_CHUCKOLA_NEW_BEST, 1);
             }
 
+            /* a new record: the score label flashes */
             if (pair->score > record)
             {
                 scoreLabel->flash_text();
                 record = pair->score;
 
+                /* the very first record: its text is said, then the game is left */
                 if (!game_flag_get(FLAG_CHUCKOLA_RECORD_SET))
                 {
                     game_flag_set(FLAG_CHUCKOLA_RECORD_SET, 1);
@@ -2071,10 +2256,12 @@ void ChuckolaGame::play()
             }
         }
 
+        /* the pair is reset while the result is told */
         pair->reset();
         break;
 
     case ROUND_SAY_SCORE:
+        /* when the text is over, the host asks whether to play again */
         if (window->update() == 0 && scoreLabel->is_done())
         {
             window->say(gTextChuckolaAskAgain[gSys.lang], timeBar->icon->sprite->x + 8,
@@ -2086,6 +2273,7 @@ void ChuckolaGame::play()
         break;
 
     case ROUND_ANSWER:
+        /* yes plays again, no or B says goodbye */
         switch (window->update())
         {
         case DIALOG_YES:
@@ -2108,10 +2296,12 @@ void ChuckolaGame::play()
         if (!scoreLabel->is_done())
             break;
 
+        /* the score goes away, and the next round is set up */
         hide_score();
         step = ROUND_SHOW_RECORD;
         timeBar->reset();
 
+        /* the next round starts with a score of zero */
         pair->score = 0;
         pair->catchable = 0;
         break;
@@ -2120,6 +2310,7 @@ void ChuckolaGame::play()
         if (!scoreLabel->is_done())
             break;
 
+        /* the host says goodbye, and the score goes away */
         window->say(gTextChuckolaGoodbye[gSys.lang], timeBar->icon->sprite->x + 8,
                     timeBar->icon->sprite->y - 16, 0);
         hide_score();
@@ -2131,12 +2322,15 @@ void ChuckolaGame::play()
             break;
 
         window->close(0);
+
+        /* the picture fades to black, and the game is left */
         wait.set(MINIGAME_FADE_FRAMES);
         new (0, "K_FA", 0) FadeTask(8, "K_FA", FADE_TO_BLACK, MINIGAME_FADE_FRAMES);
         stage = CHUCKOLA_GAME_FADE_OUT;
         break;
     }
 
+    /* the rocks in the air are counted, so that there are not too many */
     s32 rocks = 0;
     s32 longestWait = 0;
     Chuckorok *thrower = NULL;
@@ -2151,6 +2345,7 @@ void ChuckolaGame::play()
         case CHUCKOLA_OBJ_CHUCKOROK:
         case CHUCKOLA_OBJ_CHUCKOROK_AWAY:
         {
+            /* a Chuckorok steps; the one that has waited longest can throw */
             Chuckorok *chuckorok = (Chuckorok *)node;
 
             if (chuckorok->step(pair, turn >> 8, objs))
@@ -2163,6 +2358,7 @@ void ChuckolaGame::play()
             }
             else if (chuckorok->state == CHUCKOROK_CHARGE)
             {
+                /* a Chuckorok that is charging a rock counts as a rock in the air */
                 rocks++;
             }
 
@@ -2170,6 +2366,7 @@ void ChuckolaGame::play()
         }
 
         case CHUCKOLA_OBJ_ROCK:
+            /* a rock flies on and is counted */
             ((ChuckolaRock *)node)->step(pair, objs);
             rocks++;
             break;
@@ -2185,10 +2382,12 @@ void ChuckolaGame::play()
         node = next;
     }
 
+    /* now and then the longest waiting Chuckorok throws, if not too many rocks fly */
     if (thrower != NULL && rocks < CHUCKOLA_MAX_ROCKS && rand_between(0, 8) == 0)
     {
         u16 kind;
 
+        /* after four hits a Barrier Mushroom is thrown instead of a rock */
         if (pair->catchable > 3)
         {
             pair->catchable -= 4;
@@ -2199,18 +2398,21 @@ void ChuckolaGame::play()
             kind = ROCK_THROWN;
         }
 
+        /* the rock goes to Mario or Luigi at random */
         if (rand_between(0, 1) == 0)
             thrower->start_throw(&pair->bros[PARTY_MARIO]->pos, kind);
         else
             thrower->start_throw(&pair->bros[PARTY_LUIGI]->pos, kind);
     }
 
+    /* the pair, the banner and the score label are updated */
     pair->update(field, objs);
     banner->update();
     scoreLabel->update();
 
     if (pair->mode == PAIR_PLAY)
     {
+        /* a hit brother makes the clock run four times as fast for a while */
         if (pair->bros[PARTY_MARIO]->has_flag(CHUCKOLA_BRO_HIT))
         {
             pair->bros[PARTY_MARIO]->clear_flag(CHUCKOLA_BRO_HIT);
@@ -2226,6 +2428,7 @@ void ChuckolaGame::play()
     }
     else if (pair->mode == PAIR_ENDING)
     {
+        /* when the round ends, the boost is taken away */
         timeBar->boostFrames = 0;
         timeBar->step();
     }
@@ -2233,21 +2436,29 @@ void ChuckolaGame::play()
     sprites_step_anims();
 }
 
+/* ==========================================================================
+ * Placing and drawing the frame
+ * ========================================================================== */
+
 /* Places everything for the frame. The view follows the pair at half its speed; BG3 waves, by a scroll table
  * whose first row moves on. */
 void ChuckolaGame::draw()
 {
+    /* the view is halfway between the middle of the field and the pair */
     s32 x = (this->pair->pos.x + FIELD_CENTER) / 2 - 120 * ONE_PIXEL;
     s32 z = (this->pair->pos.z + FIELD_CENTER) / 2 - 80 * ONE_PIXEL;
 
+    /* the view stays inside the background */
     x = x > 0 ? (x > 16 * ONE_PIXEL ? 16 * ONE_PIXEL : x) : 0;
     z = z > 0 ? (z > 96 * ONE_PIXEL ? 96 * ONE_PIXEL : z) : 0;
     view->set_pos(x, z);
 
+    /* each object is placed on the screen, relative to the view */
     for (MiniObj *obj = objs->head; obj != NULL; obj = obj->next)
     {
         obj->place_sprites(view->pixelX, view->pixelY);
 
+        /* each kind of object gets its own depth in the picture */
         switch (obj->kind)
         {
         case CHUCKOLA_OBJ_MARIO:
@@ -2275,10 +2486,14 @@ void ChuckolaGame::draw()
         }
     }
 
+    /* while the score is on, the label shows the pair's score */
     if (flags & CHUCKOLA_GAME_SHOW_SCORE)
         scoreLabel->set_value(this->pair->score);
 
+    /* the wave moves on one step a frame */
     wavePhase = (wavePhase + 1) & 0xFF;
+
+    /* the wave is a sine: its row of the scroll table moves up and down */
     s32 row = ((gSineTable[wavePhase & 0xFF] / 64) >> 4) + 16;
     gHBlankScrollRows = &scroll[row > 1 ? (row >= 32 ? 31 : row) : 1];
 }

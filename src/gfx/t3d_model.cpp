@@ -6,6 +6,10 @@
 #include "system/heap.h"
 #include "system/ram_routines.h"
 
+/* ==========================================================================
+ * Vectors and their arithmetic
+ * ========================================================================== */
+
 Vector::Vector()
 {
     zero();
@@ -143,6 +147,10 @@ Vector Vector::operator*(const Mat4 &mat) const
     result.z = x * mat.m[2] + y * mat.m[6] + z * mat.m[10] + mat.m[14];
     return result;
 }
+
+/* ==========================================================================
+ * Matrices: building and multiplying
+ * ========================================================================== */
 
 Mat4::Mat4()
 {
@@ -339,6 +347,10 @@ void Mat4::translate(s32 x, s32 y, s32 z)
     *this *= Mat4(0x100, 0, 0, 0, 0, 0x100, 0, 0, 0, 0, 0x100, 0, x, y, z, 0x100);
 }
 
+/* ==========================================================================
+ * Nodes of a model: vertices, faces and matrices
+ * ========================================================================== */
+
 /* A node without relatives and vertices */
 T3dNode::T3dNode()
 {
@@ -406,6 +418,7 @@ void T3dNode::load(s32 vertexCount, const u32 *vertices, s32 faceCount, const u1
     this->vertexCount = vertexCount;
     this->vertices = heap_alloc_block(1, vertexCount * sizeof(T3dVertex), "T3DV");
 
+    /* vertices start without a normal and without faces */
     for (i = 0; i < this->vertexCount; i++)
     {
         this->vertices[i].pos.x = ((const Vec3 *)vertices[i])->x;
@@ -418,6 +431,7 @@ void T3dNode::load(s32 vertexCount, const u32 *vertices, s32 faceCount, const u1
     this->faceCount = faceCount;
     this->faces = heap_alloc_block(1, faceCount * sizeof(T3dFace), "T3DP");
 
+    /* the faces: their three corners, and the extra value of each */
     for (i = 0; i < this->faceCount; i++)
     {
         u16 a;
@@ -436,6 +450,7 @@ void T3dNode::load(s32 vertexCount, const u32 *vertices, s32 faceCount, const u1
         bcY = this->vertices[c].pos.y - this->vertices[b].pos.y;
         bcZ = this->vertices[c].pos.z - this->vertices[b].pos.z;
 
+        /* the normal of a face: the cross product of two of its edges */
         normalX = abY * bcZ - abZ * bcY;
         normalY = abZ * bcX - abX * bcZ;
         normalZ = abX * bcY - abY * bcX;
@@ -444,6 +459,7 @@ void T3dNode::load(s32 vertexCount, const u32 *vertices, s32 faceCount, const u1
         normalY /= length;
         normalZ /= length;
 
+        /* the face's normal is kept, and added to each of its corners */
         this->faces[i].normal.x = normalX;
         this->faces[i].normal.y = normalY;
         this->faces[i].normal.z = normalZ;
@@ -465,6 +481,7 @@ void T3dNode::load(s32 vertexCount, const u32 *vertices, s32 faceCount, const u1
 
     for (i = 0; i < this->vertexCount; i++)
     {
+        /* the sum of the normals is divided by the number of faces */
         count = this->vertices[i].faceCount;
         if (count != 0)
         {
@@ -482,12 +499,14 @@ void T3dNode::update(const Mat4 &parent)
     Vector pos;
     s32 i;
 
+    /* the node's own matrix: scale, turn, then move; the parent's comes after */
     local.set_identity();
     local.scale(scale);
     local.rotate_zxy(rot);
     local.translate(this->pos);
     world = local * parent;
 
+    /* each vertex goes into the world and onto the screen; the farther ones are smaller */
     for (i = 0; i < vertexCount; i++)
     {
         s32 scale;
@@ -506,6 +525,7 @@ void T3dNode::update(const Mat4 &parent)
 
         faces[i].flags = 0;
 
+        /* a face is hidden when a corner is behind the camera or it faces away */
         if (vertices[a].pos.z < 0 || vertices[b].pos.z < 0 || vertices[c].pos.z < 0)
         {
             faces[i].flags |= T3D_FACE_HIDDEN;
@@ -519,10 +539,12 @@ void T3dNode::update(const Mat4 &parent)
         }
         else
         {
+            /* a visible face's depth is the sum of its corners' z */
             faces[i].depth = (vertices[a].pos.z + vertices[b].pos.z + vertices[c].pos.z) << 8;
         }
     }
 
+    /* the siblings and then the children are updated after this node */
     if (next != NULL)
         next->update(world); /* BUG: a sibling should start from `parent`, too */
     if (child != NULL)
@@ -540,6 +562,10 @@ T3dLight::T3dLight() {}
 T3dLight::~T3dLight() {}
 
 void T3dLight::update() {}
+
+/* ==========================================================================
+ * Whole models: the root and their update
+ * ========================================================================== */
 
 T3dModel::T3dModel()
 {

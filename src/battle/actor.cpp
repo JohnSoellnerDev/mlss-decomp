@@ -93,12 +93,17 @@ s32 jump_velocity(s16 *outVx, s16 *outVy, s16 *outVh, s32 dx, s32 dy, s32 height
     return accel;
 }
 
+/* ==========================================================================
+ * Jumps and straight moves between points
+ * ========================================================================== */
+
 /* The same with a rise above the higher end, of which high jumps get less (rise^(3/4)). */
 s32 plan_jump_deltas_damped(s16 *outVx, s16 *outVy, s16 *outVh, s32 dx, s32 dy, s32 height, s32 rise,
                             s32 speed, s32 damping, s32 *outLandFrame)
 {
     s32 dist = gSqrt(dx * dx + dy * dy);
 
+    /* a start above the ground adds to the rise */
     if (height > 0)
         rise += height;
     rise = gSqrt(rise * ((rise * (rise / ONE_PIXEL)) / 256));
@@ -118,6 +123,7 @@ s32 plan_jump_deltas_damped(s16 *outVx, s16 *outVy, s16 *outVh, s32 dx, s32 dy, 
     s32 frameProduct;
     s32 accel;
 
+    /* the peak of the jump: the rise, and the fall from it */
     fallPart = (rise * (rise / 2)) / 2 - (rise * (height / 2)) / 2;
     apex = rise + gSqrt(fallPart) * 2;
     pathSq = ((apex * (apex / 2)) / 2) + (dist * (dist / 4)) / 4;
@@ -141,6 +147,7 @@ s32 plan_jump_deltas_damped(s16 *outVx, s16 *outVy, s16 *outVh, s32 dx, s32 dy, 
     frameProduct = frames * (frames + 1);
     accel = DIV(2 * (height - *outVh * frames) + frameProduct / 2, frameProduct);
 
+    /* the landing frame is worked out only when the caller asks for it */
     if (outLandFrame != NULL)
         *outLandFrame = fall_frames(*outVh, accel, height);
 
@@ -403,6 +410,10 @@ void start_jump_to_point(Actor *obj, s32 x, s32 y, s32 z, s32 peakH)
     actor_set_glide_frames(obj, 32);
 }
 
+/* ==========================================================================
+ * Where two hit boxes touch
+ * ========================================================================== */
+
 /* Where the hit box of the other one touches one's own (enum ContactFace). Each axis gives the gap between
  * the boxes and how fast they close; the axis with the shortest time to contact wins. */
 static s32 contact_face(Actor *obj, Actor *other)
@@ -416,6 +427,7 @@ static s32 contact_face(Actor *obj, Actor *other)
     s32 otherLeft;
     s32 newFace;
 
+    /* a flipped sprite has its box mirrored */
     if (obj->sprite->flipX)
     {
         selfRight = -selfBox[0];
@@ -455,6 +467,7 @@ static s32 contact_face(Actor *obj, Actor *other)
             face = FACE_LEFT;
     }
 
+    /* the boxes are still too far apart to touch on this axis */
     if (face != FACE_NONE && gap > approach)
         return 0;
 
@@ -513,6 +526,10 @@ static s32 contact_face(Actor *obj, Actor *other)
     return face;
 }
 
+/* ==========================================================================
+ * Enemy attacks and the way home
+ * ========================================================================== */
+
 /* Swings back to its home position (x and height) on a damped spring. */
 static void actor_spring_home(Actor *obj)
 {
@@ -538,9 +555,11 @@ static void actor_spring_home(Actor *obj)
  * other parts of its ring do the attack's damage, too. */
 void enemy_start_attack(Actor *obj, Actor *target, u32 index)
 {
+    /* only enemies attack */
     if (obj->side != SIDE_ENEMY)
         return;
 
+    /* the bros may dodge this attack */
     gWorld->canDodge = 1;
     obj->target = target;
     obj->hitMario = 0;
@@ -584,6 +603,7 @@ void enemy_start_attack(Actor *obj, Actor *target, u32 index)
         }
     }
 
+    /* the part remembers which attack runs */
     obj->part->attackIndex = index;
     obj->onEnd = actor_end_attack;
     obj->onHit = enemy_go_home;
@@ -591,6 +611,7 @@ void enemy_start_attack(Actor *obj, Actor *target, u32 index)
     obj->work[ARG_SPEED] = attack->speed;
     obj->work[ARG_X] = attack->x;
 
+    /* a status kept from before is not cleared */
     if (obj->keepStatus != 0)
         obj->keepStatus = 0;
     else
@@ -600,6 +621,7 @@ void enemy_start_attack(Actor *obj, Actor *target, u32 index)
         obj->statusExtra = 0;
     }
 
+    /* the dodge signs show the attack, and its pictures are loaded */
     dodge_signs_show_attack(obj);
     load_attack_sprites(obj);
     obj->state = enemy_wait_attack;
@@ -728,6 +750,10 @@ bool enemy_defeat(Actor *obj)
     part_release(obj->part);
     return true;
 }
+
+/* ==========================================================================
+ * Heroes' way back after an attack
+ * ========================================================================== */
 
 /* Starts a hero's way back after a bros attack. The partner goes home as well: on foot when it is on the
  * ground, else it drops off the hero when both are to return. */
@@ -927,6 +953,10 @@ static void hero_drop_back_walk(Actor *obj)
     }
 }
 
+/* ==========================================================================
+ * Falls, glides and timed actions
+ * ========================================================================== */
+
 /* One frame of a fall: returns 1 once it has landed on `ground`. */
 bool actor_fall_step(Actor *obj)
 {
@@ -1125,6 +1155,10 @@ static void enemy_go_home_wait(Actor *obj)
     }
 }
 
+/* ==========================================================================
+ * Defeating enemies and their parts
+ * ========================================================================== */
+
 /* Defeats all parts of an enemy, those that stay up in spite of their last hit when that ends. */
 bool enemy_defeat_all_parts(Actor *obj)
 {
@@ -1247,6 +1281,10 @@ void bros_start_fleeing(void)
         flee_start(&gWorld->active->body);
 }
 
+/* ==========================================================================
+ * Bros jumping, hopping and falling back
+ * ========================================================================== */
+
 /* Jumps up and lands on the same spot. */
 void hero_jump_in_place(Actor *obj, u32 peak, u32 speed)
 {
@@ -1304,6 +1342,10 @@ static void hero_drop_back_land(Actor *obj)
         obj->state = hero_drop_back_walk;
     }
 }
+
+/* ==========================================================================
+ * Contacts of jumps and hammers with enemies
+ * ========================================================================== */
 
 /* Whether a hero comes down on obj while obj's attack can be jumped on. */
 u32 jump_contact_check(Actor *obj, Actor *other, u32 face)
@@ -1444,6 +1486,10 @@ s32 hammer_contact_check(Actor *obj, Actor *partner, s32 face)
 
     return CONTACT_PARRIED;
 }
+
+/* ==========================================================================
+ * Heroes drawn in front of enemies
+ * ========================================================================== */
 
 /* The sprite drawn in front of all others of an enemy that consists of several. */
 Sprite *enemy_front_sprite(Actor *obj)

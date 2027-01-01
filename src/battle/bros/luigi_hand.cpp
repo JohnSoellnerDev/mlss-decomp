@@ -105,12 +105,15 @@ static void luigi_hand_raise(Actor *self)
     }
 }
 
+/* Luigi charges his hand with lightning. A press of B while it charges throws a weak spark; full, it
+ * waits. */
 static void luigi_hand_charge(Actor *self)
 {
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     s32 pressEnd = PATH_END;
     s32 pressStart = 0;
 
+    /* the glow sits on the hand, in front of Luigi */
     path_advance_flagged(luigi);
     Sprite *node = luigi->handLight;
     sprite_show(node);
@@ -151,6 +154,7 @@ static void luigi_hand_charge(Actor *self)
         }
     }
 
+    /* a press while charging throws a weak spark */
     s32 result = luigi->timing >> 12;
     if (result != TIMING_PENDING && luigi->step_in_window(pressStart, pressEnd) && result > TIMING_MISSED)
     {
@@ -163,16 +167,19 @@ static void luigi_hand_charge(Actor *self)
     if (!luigi->arrived)
         return;
 
+    /* the hand is full: a sound, and the light stays on full */
     play_sound(SE_THUNDER_READY, -1);
     Sprite *rec = luigi->handLight;
     sprite_set_anim(rec, HAND_LIGHT_FULL, -1, NULL, 0);
     rec->endMode = ANIM_LOOP;
 
+    /* the charged hand waits 120 frames for the press */
     luigi->path_start(120);
     luigi->timing &= 0xFFF;
     self->state = luigi_hand_charged;
 }
 
+/* The hand is fully charged: a press of B in time throws hard; without one, the wait ends in a weak throw. */
 static void luigi_hand_charged(Actor *self)
 {
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -219,6 +226,7 @@ static void luigi_hand_charged(Actor *self)
         }
     }
 
+    /* a press in time: the good throw */
     s32 result = luigi->timing >> 12;
     if (result != TIMING_PENDING && luigi->step_in_window(pressStart, pressEnd) && result > TIMING_MISSED)
     {
@@ -228,6 +236,7 @@ static void luigi_hand_charged(Actor *self)
         return;
     }
 
+    /* the wait ends without a press: the weak throw */
     if (luigi->arrived)
         self->state = luigi_hand_weak_throw;
 }

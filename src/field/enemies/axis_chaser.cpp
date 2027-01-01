@@ -67,6 +67,7 @@ static void axis_chaser_start_step(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     u8 broIndex;
 
+    /* no able bro: the enemy just wanders on */
     if (!room->find_able_bro(&broIndex))
     {
         steps->now = enemy_start_wander_move;
@@ -78,18 +79,23 @@ static void axis_chaser_start_step(Room *room, Enemy *enemy, EnemySteps *steps)
         FieldObjAi *ai = &enemy->ai;
         FieldObj *bro = *(room->entries + broIndex);
 
+        /* the step towards the bro, along the axis with the larger gap */
         axis_chaser_pick_step(enemy, bro, 0, step);
         vec2_from_fx8(step, step);
         s32 pixelX = DIV(enemy->posX, ONE_PIXEL);
         s32 pixelY = DIV(enemy->posY, ONE_PIXEL);
+
+        /* the box the enemy covers on the way, 16 pixels around it */
         box[BOX_LEFT] = (step[0] > 0 ? 0 : step[0]) + pixelX - 16;
 
         box[BOX_TOP] = (step[1] > 0 ? 0 : step[1]) + pixelY - 16;
         box[BOX_RIGHT] = (step[0] < 0 ? 0 : step[0]) + pixelX + 16;
         box[BOX_BOTTOM] = (step[1] < 0 ? 0 : step[1]) + pixelY + 16;
 
+        /* the bro is in the way: usually the enemy steps aside */
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
+            /* a rare roll: the enemy steps straight on into the bro */
             u8 roll = rand_below(100, mt19937_next());
 
             if (roll > 90 && (roll & 1))
@@ -119,9 +125,11 @@ static void axis_chaser_start_step(Room *room, Enemy *enemy, EnemySteps *steps)
         }
         else
         {
+            /* nothing in the way: the step is taken as it is */
             vec2_to_fx8(step, step);
         }
 
+        /* the walk starts, and afterwards the enemy looks around */
         enemy_start_walk(enemy, MOVE_RELATIVE, step[0], step[1]);
         steps->now = enemy_wander_move;
         ai->steps.next = axis_chaser_look;
@@ -134,6 +142,7 @@ static void axis_chaser_pick_step(FieldObj *enemy, FieldObj *target, u8 snap, s3
     s32 dx = target->posX - enemy->posX;
     s32 dy = target->posY - enemy->posY;
 
+    /* a gap on x: the longer of the two gaps is walked first */
     if (dx != 0)
     {
         if (dy != 0)
@@ -141,6 +150,7 @@ static void axis_chaser_pick_step(FieldObj *enemy, FieldObj *target, u8 snap, s3
             s32 ax = abs(dx);
             s32 ay = abs(dy);
 
+            /* the longer gap is the axis of the step */
             if (ax > ay)
             {
                 dx = dx > 0 ? 1 : -1;
@@ -155,6 +165,7 @@ static void axis_chaser_pick_step(FieldObj *enemy, FieldObj *target, u8 snap, s3
             }
             else
             {
+                /* equal gaps: the step goes along a random axis */
                 u8 roll = rand_below(2, mt19937_next());
 
                 if (roll & 1)
@@ -173,6 +184,7 @@ static void axis_chaser_pick_step(FieldObj *enemy, FieldObj *target, u8 snap, s3
                 }
             }
 
+            /* with snap the step ends at the bro's position on each axis */
             if (snap)
             {
                 step[0] = step[0] == 0 ? enemy->posX : target->posX;
@@ -182,6 +194,7 @@ static void axis_chaser_pick_step(FieldObj *enemy, FieldObj *target, u8 snap, s3
             return;
         }
 
+        /* only the x gap is left: a step along x */
         dx = dx > 0 ? 1 : -1;
         step[0] = (dx << 8) * enemy->ai.params.wander.length[rand_below(2, mt19937_next())];
         step[1] = 0;
@@ -193,6 +206,7 @@ static void axis_chaser_pick_step(FieldObj *enemy, FieldObj *target, u8 snap, s3
         step[1] = (dy << 8) * enemy->ai.params.wander.length[rand_below(2, mt19937_next())];
     }
 
+    /* snapped: the step is added to the bro's place */
     if (snap)
     {
         step[0] += target->posX;

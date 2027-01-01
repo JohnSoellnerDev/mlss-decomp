@@ -13,6 +13,10 @@
 /* No limit to the height */
 #define ANY_HEIGHT 0x7FFF
 
+/* ==========================================================================
+ * Watches: the object and the bro in boxes and view
+ * ========================================================================== */
+
 /* The object is in the first box and sees the bro in the second one. */
 u8 cond_obj_in_area_bro_in_view(Room *room, ScriptWatch *watch)
 {
@@ -50,6 +54,7 @@ u8 cond_obj_in_area_bro_in_view(Room *room, ScriptWatch *watch)
     return obj_sees(box->box, obj, bro, ANY_HEIGHT, ANY_HEIGHT);
 }
 
+/* The object is in the first box, at any height, and sees the bro in the second box, within its height. */
 u8 cond_obj_in_area_bro_in_view_z(Room *room, ScriptWatch *watch)
 {
     WatchBox *box = &watch->boxes[0];
@@ -62,6 +67,7 @@ u8 cond_obj_in_area_bro_in_view_z(Room *room, ScriptWatch *watch)
     box = &watch->boxes[1];
     u8 active;
 
+    /* no bro is named in the watch: the one who can meet enemies, or the leader */
     if (box->entry < 0)
     {
         if (!watch->useLeader)
@@ -155,6 +161,8 @@ u8 cond_bro_in_area_and_view(Room *room, ScriptWatch *watch)
     return obj_sees(box->box, obj, bro, ANY_HEIGHT, ANY_HEIGHT);
 }
 
+/* The bro is in the first box, at any height, and the object sees him in the second one, within its
+ * height. */
 u8 cond_bro_in_area_and_view_z(Room *room, ScriptWatch *watch)
 {
     WatchBox *box = &watch->boxes[0];
@@ -191,6 +199,7 @@ u8 cond_bro_in_area_and_view_z(Room *room, ScriptWatch *watch)
     return obj_sees(box->box, obj, bro, box->box[BOX_ABOVE], box->box[BOX_BELOW]);
 }
 
+/* The bro is in the box, at any height. */
 u8 cond_bro_in_area(Room *room, ScriptWatch *watch)
 {
     WatchBox *box = &watch->boxes[0];
@@ -223,6 +232,7 @@ u8 cond_bro_in_area(Room *room, ScriptWatch *watch)
     return obj_is_in_area(box->box, obj, ANY_HEIGHT, 0);
 }
 
+/* The bro is in the box, within the height of the box. */
 u8 cond_bro_in_area_z(Room *room, ScriptWatch *watch)
 {
     WatchBox *box = &watch->boxes[0];
@@ -287,6 +297,8 @@ bool cond_bro_faces_obj(Room *room, ScriptWatch *watch)
 
     FieldObj *bro = *(room->entries + index);
 
+    /* the direction from the bro to the object, in eight parts; the bro must face it or a direction next
+     * to it */
     u16 angle = vector_angle(obj->posX - bro->posX, obj->posY - bro->posY);
     u32 octant = angle >> 13;
     switch (octant)
@@ -343,6 +355,11 @@ bool cond_bro_faces_obj(Room *room, ScriptWatch *watch)
     return false;
 }
 
+/* ==========================================================================
+ * Reach and view of the object, with its direction
+ * ========================================================================== */
+
+/* The bro is within the reach of the object, at any height. */
 u8 cond_bro_near(Room *room, ScriptWatch *watch)
 {
     WatchBox *box = &watch->boxes[0];
@@ -399,6 +416,7 @@ bool obj_sees(s16 *reach, FieldObj *self, FieldObj *other, s16 above, s16 below)
     s16 left, right;
     s16 top, bottom;
 
+    /* the sides of the reach turn with the direction the object faces */
     switch (gFrameAttrTable[self->dirMode * 16 + self->dir + 8])
     {
     case DIR4_UP:
@@ -430,6 +448,7 @@ bool obj_sees(s16 *reach, FieldObj *self, FieldObj *other, s16 above, s16 below)
         break;
     }
 
+    /* inside the reach: to each side, ahead and behind, and in height */
     if (self->posX / ONE_PIXEL - left <= other->posX / ONE_PIXEL &&
         self->posX / ONE_PIXEL + right >= other->posX / ONE_PIXEL &&
         self->posY / ONE_PIXEL - top <= other->posY / ONE_PIXEL &&
@@ -442,6 +461,10 @@ bool obj_sees(s16 *reach, FieldObj *self, FieldObj *other, s16 above, s16 below)
 
     return false;
 }
+
+/* ==========================================================================
+ * Which bro counts, and the areas of the boxes
+ * ========================================================================== */
 
 /* The bro who leads, or the other one when he can't meet enemies now; returns 0 when neither can. */
 bool Room::find_able_bro(u8 *chosen)
@@ -494,6 +517,11 @@ bool obj_is_in_area(s16 *area, FieldObj *obj, s16 above, s16 below)
     return true;
 }
 
+/* ==========================================================================
+ * Reach and view with the heights of the boxes
+ * ========================================================================== */
+
+/* The bro is within the reach of the object, within the height of the box. */
 u8 cond_bro_near_z(Room *room, ScriptWatch *watch)
 {
     WatchBox *box = &watch->boxes[0];
@@ -527,6 +555,7 @@ u8 cond_bro_near_z(Room *room, ScriptWatch *watch)
     return obj_reaches(box->box, obj, bro, box->box[BOX_ABOVE], box->box[BOX_BELOW]);
 }
 
+/* The object sees the bro in the box, at any height. */
 u8 cond_bro_in_view(Room *room, ScriptWatch *watch)
 {
     WatchBox *box = &watch->boxes[0];
@@ -560,6 +589,7 @@ u8 cond_bro_in_view(Room *room, ScriptWatch *watch)
     return obj_sees(box->box, obj, bro, ANY_HEIGHT, ANY_HEIGHT);
 }
 
+/* The object sees the bro in the box, within the height of the box. */
 u8 cond_bro_in_view_z(Room *room, ScriptWatch *watch)
 {
     WatchBox *box = &watch->boxes[0];
@@ -592,6 +622,10 @@ u8 cond_bro_in_view_z(Room *room, ScriptWatch *watch)
     FieldObj *bro = *(room->entries + index);
     return obj_sees(box->box, obj, bro, box->box[BOX_ABOVE], box->box[BOX_BELOW]);
 }
+
+/* ==========================================================================
+ * Objects that dash and get stuck
+ * ========================================================================== */
 
 /* A dash has not run into something. */
 bool cond_obj_not_stuck(Room *room, ScriptWatch *watch)

@@ -16,26 +16,27 @@ extern const u32 gFxStarTossShrinkStart[];
 extern const u32 gFxStarTossShrinkFlipStart[];
 extern const u32 gFxStarCircle4SpreadStart[];
 extern const u32 gFxStarPairSpreadStart[];
-
 extern const u32 gFxFlameWispStart[];
 extern const u32 gFxStarForkStart[];
 extern const u32 gFxStarForkFlipStart[];
+
 extern const u32 gFxIceDropsStart[];
 extern const u32 gFxPuffRing5SpreadStart[];
-
 extern const u32 gFxStarHoop5Spin100Start[];
 extern const u32 gFxStarHoop5Spin150Start[];
 extern const u32 gFxStarHoop6Spin200Start[];
+
 extern const u32 gFxStarSlide100Start[];
 extern const u32 gFxStarSlide100FlipStart[];
 extern const u32 gFxStarSlide150Start[];
 extern const u32 gFxStarSlide150FlipStart[];
 extern const u32 gFxStarSlide200Start[];
-
 extern const u32 gFxStarSlide200FlipStart[];
+
 extern const u32 gFxStarRiseShrinkStart[];
 extern const u32 gFxPuffRing4Spin125Start[];
 extern const u32 gFxPuffRing6SpinStart[];
+
 extern const u32 gFxPuffShrink100Start[];
 extern const u32 gFxPuffShrink125Start[];
 extern const u32 gFxPuffShrink150Start[];
@@ -50,6 +51,10 @@ extern const u32 gFxPuffRing5Spin175Start[];
 extern const u32 gFxPuffRing5TurnSmallStart[];
 extern const u32 gFxPuffRing5TurnLargeStart[];
 extern const u32 gFxPuffRing6TurnStart[];
+
+/* ==========================================================================
+ * Puffs and stars of the jumps
+ * ========================================================================== */
 
 static void fx_puff_pair_tiny(PointModel *obj)
 {
@@ -436,6 +441,10 @@ static void fx_star_fork_flip(PointModel *obj)
     *data = unused;
 }
 
+/* ==========================================================================
+ * Stars and puffs around a bro
+ * ========================================================================== */
+
 static void fx_ice_drops(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -656,6 +665,10 @@ static void fx_star_hoop6_spin_200(PointModel *obj)
     *data = spin;
 }
 
+/* ==========================================================================
+ * Stars that slide along the ground
+ * ========================================================================== */
+
 static void fx_star_slide_100(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -854,6 +867,10 @@ static void fx_star_slide_200_flip(PointModel *obj)
     *data = age;
 }
 
+/* ==========================================================================
+ * Rising stars and turning puffs
+ * ========================================================================== */
+
 static void fx_star_rise(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1002,6 +1019,10 @@ static void fx_puff_ring6_spin(PointModel *obj)
     *data = spin;
 }
 
+/* ==========================================================================
+ * Single puffs
+ * ========================================================================== */
+
 static void fx_puff_shrink_100(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1133,6 +1154,10 @@ static void fx_puff_shrink_175(PointModel *obj)
     data = obj->data;
     *data = age;
 }
+
+/* ==========================================================================
+ * Rings of stars and puffs
+ * ========================================================================== */
 
 static void fx_star_ring5_spin_100(PointModel *obj)
 {
@@ -1569,6 +1594,10 @@ static void fx_puff_ring6_turn(PointModel *obj)
     *data++ = zoomSpeed;
     *data = spin;
 }
+
+/* ==========================================================================
+ * The functions that start them
+ * ========================================================================== */
 
 void spawn_fx_puff_pair_tiny(u32 x, u32 y, u32 z, u32 mirrored)
 {

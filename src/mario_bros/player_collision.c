@@ -141,6 +141,7 @@ void mb_player_check_floor(struct MbPlayer *player)
     s32 y = player->y;
     u8 cell;
 
+    /* ice is set again below, only for an ice cell */
     player->onIce = false;
     x += player->boxX;
     y += (player->boxY + player->boxH) << 8;
@@ -148,6 +149,7 @@ void mb_player_check_floor(struct MbPlayer *player)
     if (mb_player_take_coin(player, x, y >> 8, cell) == true)
         return;
 
+    /* rising: a thin floor is passed through from below */
     if (player->airMode != AIR_NONE && player->vy < 0)
     {
         if (cell >= CELL_THIN && cell <= CELL_THIN + 3)
@@ -158,11 +160,14 @@ void mb_player_check_floor(struct MbPlayer *player)
     }
 
     cell = mb_player_lift_pow(player, cell, x, y >> 8);
+
+    /* a floor that somebody hits from below throws him up */
     if (cell >= CELL_BUMP_LEFT && cell <= CELL_BUMP_RIGHT + 1)
     {
         player->vy = -JUMP_SPEED;
         player->airMode = mb_air_mode_without_floor(player->airMode);
 
+        /* a player who carries someone lets go of him */
         if (player->holds)
         {
             /* Also for a thing: then this clears two bits behind its record. */
@@ -177,9 +182,11 @@ void mb_player_check_floor(struct MbPlayer *player)
         return;
     }
 
+    /* leaving the thin floor: passing it from below is over */
     if (cell < CELL_THIN || cell > CELL_THIN + 3)
         player->passesUp = false;
 
+    /* air and background cells are no floor: he is in the air */
     if (cell >= CELL_BACKGROUND && cell <= CELL_BACKGROUND_LAST)
     {
         player->airMode = mb_air_mode_without_floor(player->airMode);
@@ -215,6 +222,7 @@ void mb_player_check_floor(struct MbPlayer *player)
             y -= 0x400;
         }
 
+        /* a player who skids slows down on the POW block */
         if (cell >= CELL_POW && cell <= CELL_POW_HIT_TWICE + 3 && player->skids)
         {
             s32 vx = player->vx;
@@ -226,10 +234,13 @@ void mb_player_check_floor(struct MbPlayer *player)
             }
         }
 
+        /* the ice: he keeps sliding */
         if (cell >= CELL_ICE && cell <= CELL_ICE + 1)
             player->onIce = true;
 
         player->airMode = AIR_NONE;
+
+        /* a small downward speed keeps him on the floor, except while the POW block shakes */
         if (gMb.game->powShake == 0)
             player->vy = 0x10;
 
@@ -237,6 +248,8 @@ void mb_player_check_floor(struct MbPlayer *player)
         floor = cell;
 
         tileKindAt = gMb.game->tileKindAt;
+
+        /* he is moved up until he is out of the floor cell */
         do
         {
             player->y -= 16;
@@ -244,6 +257,7 @@ void mb_player_check_floor(struct MbPlayer *player)
             cell = tileKindAt(x, y >> 8);
         } while (cell == floor);
 
+        /* standing on the floor ends the helpless state */
         player->helpless = false;
     }
 }
@@ -627,9 +641,11 @@ void mb_players_touch(struct MbPlayer *player, struct MbPlayer *other)
     s32 reachY = (player->boxH + other->boxH) << 8;
     s32 depth;
 
+    /* the player comes down on the other one from above */
     depth = mb_overlap_from_above(middleX - otherX, otherY - middleY, reachX, reachY);
     if (depth >= 0)
     {
+        /* a star: the one who does not have it is hit */
         if (player->starTimer || other->starTimer)
         {
             if (other->starTimer)
@@ -642,6 +658,7 @@ void mb_players_touch(struct MbPlayer *player, struct MbPlayer *other)
         }
         else
         {
+            /* a player who is not rising lands on the other one */
             if (tmp >= 0)
             {
                 player->airMode = AIR_NONE;
@@ -649,10 +666,12 @@ void mb_players_touch(struct MbPlayer *player, struct MbPlayer *other)
                 player->vy = 0x10;
                 y -= depth;
 
+                /* a helpless player does not squash anybody */
                 if (!player->helpless && other->state <= PLAYER_CARRIED)
                 {
                     struct MbActor *standsOn = other->standsOn;
 
+                    /* the other one is in the air: his rise stops, he is not squashed */
                     if (other->airMode != AIR_NONE && !standsOn)
                     {
                         if (other->vy < 0)
@@ -664,28 +683,33 @@ void mb_players_touch(struct MbPlayer *player, struct MbPlayer *other)
                     }
                     else
                     {
+                        /* a jump on the other one: he is squashed, and the player bounces up */
                         mb_player_squash(other);
                         player->airMode = AIR_JUMP;
                         player->vy = -0x100;
                         player->charged = false;
 
+                        /* the bounce pushes the player a bit away from the other one's side */
                         if (middleX - otherX < 0)
                             vx -= 0x20;
                         else
                             vx += 0x20;
 
+                        /* a burst at the squash, and the step sound */
                         mb_burst_spawn(middleX, middleY, otherX, otherY);
                         m4a_song_start(SONG_STEP_ON);
                     }
                 }
             }
 
+            /* the squash from a throw is checked as well */
             mb_players_squash_by_throw(player, other, middleY, otherY);
         }
     }
 
     middleY = y + (player->boxY << 8);
 
+    /* a helpless other one is checked again, from above */
     if (other->helpless)
     {
         depth = mb_overlap_from_above(middleX - otherX, middleY - otherY, reachX, reachY);
@@ -703,6 +727,7 @@ void mb_players_touch(struct MbPlayer *player, struct MbPlayer *other)
             }
             else
             {
+                /* the other one is squashed and moved out of the overlap */
                 mb_players_squash_by_throw(player, other, middleY, otherY);
                 other->y -= depth;
                 otherY = other->y + (other->boxY << 8);
@@ -710,6 +735,7 @@ void mb_players_touch(struct MbPlayer *player, struct MbPlayer *other)
         }
     }
 
+    /* side by side: the players push each other apart */
     depth = mb_overlap_from_side(middleX - otherX, middleY - otherY, reachX, reachY - 4);
     if (depth)
     {
@@ -725,6 +751,7 @@ void mb_players_touch(struct MbPlayer *player, struct MbPlayer *other)
         }
         else
         {
+            /* the player moves back out of the overlap */
             x += depth;
 
             if (vx > -(0x200))
@@ -732,10 +759,12 @@ void mb_players_touch(struct MbPlayer *player, struct MbPlayer *other)
             else
                 vx = -vx;
 
+            /* the push speed depends on the sizes of both players */
             vx = mb_push_speed(vx, size, other->size);
             if (mb_player_push(other, vx, size) == true)
                 mb_burst_spawn(middleX, middleY, otherX, otherY);
 
+            /* a bump: the sound plays */
             m4a_song_start(SONG_RUN_INTO);
             if (other->pushes)
                 player->pushesBack = true;
@@ -745,6 +774,7 @@ void mb_players_touch(struct MbPlayer *player, struct MbPlayer *other)
         }
     }
 
+    /* the other one again, one field width further: the field is a ring */
     tmp = otherX + (BATTLE_FIELD_WIDTH << 8);
     depth = mb_overlap_from_side(middleX - tmp, middleY - otherY, reachX, reachY - 4);
     if (depth)
@@ -781,6 +811,7 @@ void mb_players_touch(struct MbPlayer *player, struct MbPlayer *other)
         }
     }
 
+    /* the other one is to the right of him: he is pushed to the left */
     depth = mb_overlap_from_side(otherX - middleX, middleY - otherY, reachX, reachY - 4);
     if (depth)
     {
@@ -816,6 +847,7 @@ void mb_players_touch(struct MbPlayer *player, struct MbPlayer *other)
         }
     }
 
+    /* the ring copy of the other one, on the right: he is pushed to the left */
     depth = mb_overlap_from_side(tmp - middleX, middleY - otherY, reachX, reachY - 4);
     if (depth)
     {
@@ -851,6 +883,7 @@ void mb_players_touch(struct MbPlayer *player, struct MbPlayer *other)
         }
     }
 
+    /* the new speed and position are saved */
     player->vx = vx;
     player->x = x;
     player->y = y;

@@ -9,6 +9,10 @@
 #include "system/dma_queue.h"
 #include "system/heap.h"
 
+/* ==========================================================================
+ * Plotting pixels on a canvas
+ * ========================================================================== */
+
 /* Sets a pixel. */
 static void plot_4bpp(Canvas *canvas, s16 x, s16 y, s16 color)
 {
@@ -28,6 +32,10 @@ static void plot_4bpp(Canvas *canvas, s16 x, s16 y, s16 color)
 
 /* The tiles go to VRAM in four parts, with the interrupts off for each. */
 #define CHUNK_SIZE (CANVAS_TILES_SIZE / 4)
+
+/* ==========================================================================
+ * Setting up a canvas and cutting lines
+ * ========================================================================== */
 
 /* Makes a canvas whose tiles and tile map go to the given places in VRAM, and copies the two routines that
  * work on it to RAM. */
@@ -93,14 +101,20 @@ bool Canvas::clip_line(s16 *x0, s16 *y0, s16 *x1, s16 *y1)
     return true;
 }
 
+/* ==========================================================================
+ * Drawing lines
+ * ========================================================================== */
+
 /* Draws a line from both ends to the middle, two pixels at a time (Wu's double-step algorithm); the last
  * one to three pixels are drawn from the start. For steep lines the error terms are wrong: dy * 4 should
  * be dx * 4, and (dy - dx) * 2 should be (dx - dy) * 2. Never used. */
 void Canvas::draw_line_double_step(s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
 {
+    /* the line is cut to the screen; a line that is outside draws nothing */
     if (!clip_line(&x0, &y0, &x1, &y1))
         return;
 
+    /* the length along x and y, and the direction of each step */
     s16 dx = x1 - x0;
     s16 dy = y1 - y0;
     s16 sx, sy;
@@ -125,11 +139,13 @@ void Canvas::draw_line_double_step(s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
         dy = -dy;
     }
 
+    /* mostly along x: each step moves x, and y now and then */
     if (dx >= dy)
     {
         s32 i;
         s16 err = -dx;
 
+        /* very flat: each step draws four pixels, two from each end */
         if (dx >= dy * 2)
         {
             s32 j;
@@ -137,6 +153,8 @@ void Canvas::draw_line_double_step(s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
             for (j = 0; j < (dx + 1) / 4; j++)
             {
                 err += dy * 4;
+
+                /* the error term decides whether the ends move in y in this step */
                 if (err < 0)
                 {
                     plot_4bpp(this, x0, y0, color);
@@ -178,6 +196,7 @@ void Canvas::draw_line_double_step(s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
         {
             s32 j;
 
+            /* a slope between one and two: some steps move y, others do not */
             for (j = 0; j < (dx + 1) / 4; j++)
             {
                 err += dy * 4 - dx * 2;
@@ -221,6 +240,7 @@ void Canvas::draw_line_double_step(s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
             }
         }
 
+        /* the remaining pixels, from the start of the line */
         for (i = 1; i < (dx + 1) % 4; i++)
         {
             plot_4bpp(this, x0, y0, color);
@@ -239,6 +259,7 @@ void Canvas::draw_line_double_step(s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
         s32 i;
         s16 err = -dy;
 
+        /* steep lines: the same steps with x and y swapped */
         if (dy >= dx * 2)
         {
             s32 j;
@@ -287,6 +308,7 @@ void Canvas::draw_line_double_step(s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
         {
             s32 j;
 
+            /* steep, but not very steep: some steps move x */
             for (j = 0; j < (dy + 1) / 4; j++)
             {
                 err += dx * 4 - dy * 2;
@@ -330,6 +352,7 @@ void Canvas::draw_line_double_step(s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
             }
         }
 
+        /* the remaining pixels, along y from the start */
         for (i = 1; i < (dy + 1) % 4; i++)
         {
             plot_4bpp(this, x0, y0, color);
@@ -353,6 +376,8 @@ void Canvas::draw_line(s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
 
     s16 dx = x1 - x0;
     s16 dy = y1 - y0;
+
+    /* a line of no length draws nothing */
     if (dx == 0 && dy == 0)
         return;
 
@@ -378,6 +403,7 @@ void Canvas::draw_line(s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
         dy = -dy;
     }
 
+    /* mostly along x: a pixel at each end for each step */
     if (dx >= dy)
     {
         s16 err;
@@ -385,6 +411,7 @@ void Canvas::draw_line(s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
 
         err = -dx;
 
+        /* each step draws one pixel at each end of the line */
         for (i = 0; i < (dx + 1) / 2; i++)
         {
             plot_4bpp(this, x0, y0, color);
@@ -411,6 +438,7 @@ void Canvas::draw_line(s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
 
         err = -dy;
 
+        /* steep: the same, with y as the long side */
         for (i = 0; i < (dy + 1) / 2; i++)
         {
             plot_4bpp(this, x0, y0, color);
@@ -432,6 +460,10 @@ void Canvas::draw_line(s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
     }
 }
 
+/* ==========================================================================
+ * Filling shapes through a span table
+ * ========================================================================== */
+
 /* Takes a line, with its parts above and below the screen cut off, into the span table. */
 void Canvas::draw_edge(s16 x0, s16 y0, s16 x1, s16 y1)
 {
@@ -440,6 +472,8 @@ void Canvas::draw_edge(s16 x0, s16 y0, s16 x1, s16 y1)
 
     s16 ax = x1 - x0;
     s16 ay = y1 - y0;
+
+    /* a point: there is no edge to store */
     if (ax == 0 && ay == 0)
         return;
 
@@ -455,6 +489,7 @@ void Canvas::draw_edge(s16 x0, s16 y0, s16 x1, s16 y1)
         ax = -ax;
     }
 
+    /* each row of the span table keeps a left and a right number, so rows step by 2 */
     if (ay >= 0)
     {
         sy = 2;
@@ -465,6 +500,7 @@ void Canvas::draw_edge(s16 x0, s16 y0, s16 x1, s16 y1)
         ay = -ay;
     }
 
+    /* mostly along x: each step moves the ends in x */
     if (ax >= ay)
     {
         s16 err;
@@ -476,6 +512,7 @@ void Canvas::draw_edge(s16 x0, s16 y0, s16 x1, s16 y1)
         rowA = spans + y0 * 2;
         rowB = spans + y1 * 2;
 
+        /* each step widens the span of both rows to the x it reaches */
         for (i = 0; i < (ax + 1) / 2; i++)
         {
             if (rowA[0] > x0)
@@ -491,6 +528,7 @@ void Canvas::draw_edge(s16 x0, s16 y0, s16 x1, s16 y1)
             x0 += sx;
             x1 -= sx;
 
+            /* the error term decides when the rows move on */
             err += ay * 2;
             if (err >= 0)
             {
@@ -519,6 +557,7 @@ void Canvas::draw_edge(s16 x0, s16 y0, s16 x1, s16 y1)
         rowA = spans + y0 * 2;
         rowB = spans + y1 * 2;
 
+        /* steep edge: each step moves the rows, and x moves now and then */
         for (i = 0; i < (ay + 1) / 2; i++)
         {
             if (rowA[0] > x0)
@@ -595,6 +634,10 @@ void Canvas::fill_spans(u8 color)
     }
 }
 
+/* ==========================================================================
+ * Showing the canvas
+ * ========================================================================== */
+
 /* Shows the picture: copies the tiles to VRAM. */
 void Canvas::upload_tiles()
 {
@@ -655,6 +698,10 @@ void Canvas::upload_map()
 
     dma_copy_or_queue(tiles, BG_VRAM + mapVram, 32 * 20 * sizeof(u16), 32, DMA_NEXT_VBLANK);
 }
+
+/* ==========================================================================
+ * Triangles, quads and the bitmap
+ * ========================================================================== */
 
 /* Fills a triangle, with the same rule for its back. */
 void Canvas::draw_triangle(s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, u8 color, bool cull)

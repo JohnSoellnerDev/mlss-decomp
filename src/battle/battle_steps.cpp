@@ -93,6 +93,10 @@ extern u8 **gNoRewardTexts[];
 /* result_count_add: no x for the arrow */
 #define ARROW_LEFT_OF_GAIN -1234
 
+/* ==========================================================================
+ * The experience of the bros
+ * ========================================================================== */
+
 /* The experience of Mario or Luigi */
 static u32 bro_exp(ActorPart *bro)
 {
@@ -365,6 +369,10 @@ void battle_begin_rounds(TaskNode *task)
     task->fn = battle_begin_wait;
 }
 
+/* ==========================================================================
+ * Turns: the start, the end and who goes next
+ * ========================================================================== */
+
 /* Once the screen has faded in: nothing has been picked yet, and the first turn can start. */
 static void battle_begin_wait(TaskNode *task)
 {
@@ -438,6 +446,7 @@ static void turn_next_battler(TaskNode *task)
     s32 ties = 0;
     s32 luigiBlocked = 0;
 
+    /* with a fixed order, Luigi can be held back until Mario has had his turn */
     if (gWorld->turnOrder != TURN_ORDER_BY_SPEED)
     {
         cand = gWorld->heroes[0];
@@ -451,6 +460,7 @@ static void turn_next_battler(TaskNode *task)
         }
     }
 
+    /* the fastest battler who has not had a turn yet */
     for (s32 i = 0; i < 8; i++)
     {
         s32 score;
@@ -460,14 +470,18 @@ static void turn_next_battler(TaskNode *task)
             continue;
         if (cand->hadTurn)
             continue;
+
+        /* Luigi waits while Mario can still act */
         if (cand->id == PART_ID_LUIGI && luigiBlocked && !gWorld->heroes[0]->hadTurn)
             continue;
 
+        /* gear can put a battler first of all */
         if (cand->gearEffect[WORN_PANTS] != GEAR_EFFECT_FIRST)
             score = cand->speed * cand->speedScale / 256;
         else
             score = S32_MAX;
 
+        /* a tie: each battler of the tie has the same chance */
         if (score != bestScore || rand_below(++ties, mt19937_next()) != 0)
         {
             if (score <= bestScore)
@@ -480,6 +494,7 @@ static void turn_next_battler(TaskNode *task)
         bestScore = score;
     }
 
+    /* everybody has had a turn: a new round starts */
     if (target == NULL)
     {
         for (s32 j = 0; j < 8; j++)
@@ -493,6 +508,7 @@ static void turn_next_battler(TaskNode *task)
         return;
     }
 
+    /* with a fixed order, Luigi goes right after Mario, or right before him */
     if (luigiBlocked)
     {
         ActorPart *bro = gWorld->heroes[1];
@@ -516,6 +532,7 @@ static void turn_next_battler(TaskNode *task)
         }
     }
 
+    /* random weight from the gear: the weight is lifted, or it becomes light or heavy */
     if (target->gearEffect[WORN_PANTS] == GEAR_EFFECT_RANDOM_WEIGHT)
     {
         switch (rand_below(3, mt19937_next()))
@@ -534,6 +551,7 @@ static void turn_next_battler(TaskNode *task)
         target->turns.weight = 0;
     }
 
+    /* this battler has the turn now */
     gWorld->active = target;
     target->hadTurn = 1;
     target->turnCount++;
@@ -545,6 +563,8 @@ static void turn_next_battler(TaskNode *task)
     if (target->id < 0)
     {
         dodge_signs_release();
+
+        /* the gear gives HP or BP back at the start of this turn */
         if (target->gearEffect[WORN_PANTS] == GEAR_EFFECT_HP_REGEN)
             task->step = REGEN_HP;
         if (target->gearEffect[WORN_BADGE] == GEAR_EFFECT_BP_REGEN)
@@ -588,6 +608,10 @@ static void turn_start(TaskNode *owner)
         }
     }
 }
+
+/* ==========================================================================
+ * Gear regen, poison and statuses of a turn
+ * ========================================================================== */
 
 /* Gear gives the bro 2 HP or BP (or both) at the start of the turn; a bro who is carried is put down
  * before. */
@@ -737,6 +761,7 @@ static void turn_count_statuses(TaskNode *owner)
 {
     ActorPart *battler = gWorld->active;
 
+    /* a bro who is down gets a reaction first, unless the other one carries him or cannot act */
     if (gWorld->koState != KO_DOWN || gWorld->carrying ||
         ((gWorld->heroes[0]->status | gWorld->heroes[1]->status) & STATUS_NO_TURN))
     {
@@ -747,12 +772,14 @@ static void turn_count_statuses(TaskNode *owner)
         owner->fn = ko_react_start;
     }
 
+    /* the seal ends when its turns are done */
     if (battler->turns.sealed != 0)
     {
         if (--battler->turns.sealed == 0)
             battler->status &= ~STATUS_SEALED;
     }
 
+    /* the boosts end when their turns are gone, back to normal */
     if (battler->status & STATUS_POW)
     {
         if (--battler->turns.pow == 0)
@@ -780,6 +807,7 @@ static void turn_count_statuses(TaskNode *owner)
         }
     }
 
+    /* the end of the short poison shows a scene, unless the battler cannot take turns */
     if (battler->status & STATUS_POISON_SHORT)
     {
         if (--battler->turns.poison == 0)
@@ -799,6 +827,7 @@ static void turn_count_statuses(TaskNode *owner)
         }
     }
 
+    /* the weight ends after its turns */
     if (battler->turns.weight != 0)
     {
         if (--battler->turns.weight == 0)
@@ -808,9 +837,14 @@ static void turn_count_statuses(TaskNode *owner)
         }
     }
 
+    /* a battler who cannot take a turn passes it on */
     if (battler->status & STATUS_NO_TURN)
         owner->fn = turn_next_battler;
 }
+
+/* ==========================================================================
+ * Turns of the bros and the enemies
+ * ========================================================================== */
 
 /* An enemy's turn is its battle script, a bro's starts with the choice of a command. */
 static void turn_act(TaskNode *owner)
@@ -867,6 +901,10 @@ static void turn_wait_status_end(TaskNode *owner)
         owner->fn(owner);
     }
 }
+
+/* ==========================================================================
+ * A bro who went down: reaction, pick-up and put-down
+ * ========================================================================== */
 
 /* The first turn after a bro went down: the other one reacts to it before he does anything else. */
 static void ko_react_start(TaskNode *owner)
@@ -1054,12 +1092,17 @@ static void ko_put_down_land(TaskNode *obj)
     }
 }
 
+/* ==========================================================================
+ * The commands the bros can pick
+ * ========================================================================== */
+
 /* Lists the commands, solo attacks and Bros. Attacks the bro has learned. The Bros. Attack list counts as
  * empty when he can't pay for any of them. */
 static void turn_build_commands(TaskNode *obj)
 {
     s32 i;
 
+    /* the list is built once the timer has run out */
     if (obj->timer != 0)
     {
         obj->timer--;
@@ -1072,6 +1115,7 @@ static void turn_build_commands(TaskNode *obj)
     s32 side = ~cur->id;
     cur->body.target = NULL;
 
+    /* which bros are on the field: the Bros. Attacks need both */
     for (i = 0; i < 8; i++)
     {
         ActorPart *other = gWorld->slots[i];
@@ -1089,11 +1133,15 @@ static void turn_build_commands(TaskNode *obj)
 
     gWorld->marksHeld = 0;
     i = 0;
+
+    /* the solo attack is always there */
     gWorld->commands[i++] = COMMAND_SOLO;
 
     if (gWorld->heroes[0] != NULL && gWorld->heroes[1] != NULL &&
         test_flag(gGameVars->roomFlags, NULL, FLAG_BROS_ATTACKS))
         gWorld->commands[i++] = COMMAND_BROS;
+
+    /* flee and items are listed when the room's flags allow them */
     if (test_flag(gGameVars->roomFlags, NULL, FLAG_FLEE))
         gWorld->commands[i++] = COMMAND_FLEE;
     if (test_flag(gGameVars->roomFlags, NULL, FLAG_ITEMS))
@@ -1101,10 +1149,13 @@ static void turn_build_commands(TaskNode *obj)
 
     gWorld->commandCount = i;
     i = 0;
+
+    /* the jump is always there, the hammer when the flags say so */
     gWorld->soloAttacks[i++] = SOLO_JUMP;
     if (test_flag(gGameVars->roomFlags, NULL, FLAG_HAMMERS))
         gWorld->soloAttacks[i++] = SOLO_HAMMER;
 
+    /* the hand attack: Mario's is the Firebrand, Luigi's the Thunderhand */
     if (side == 0)
     {
         if (test_flag(gGameVars->roomFlags, NULL, FLAG_FIREBRAND))
@@ -1116,6 +1167,8 @@ static void turn_build_commands(TaskNode *obj)
     }
 
     gWorld->soloCount = i;
+
+    /* the bro's stats, and his list of Bros. Attacks */
     BroStats *stats = &gParty->bros[side];
     BrosAttack *rows = gMarioBrosAttacks;
     if (side != 0)
@@ -1124,10 +1177,12 @@ static void turn_build_commands(TaskNode *obj)
     s32 tooDear = 0;
     s32 listed = 0;
 
+    /* the Bros. Attacks need both bros on the field */
     if (hasMario && hasLuigi)
     {
         s32 bit = 1;
 
+        /* the Bros. Attacks are listed by jump, hammer and hand, the ones the bro knows */
         if (side == 0)
         {
             i = 0;
@@ -1135,6 +1190,7 @@ static void turn_build_commands(TaskNode *obj)
             {
                 if (stats->brosJump & bit)
                 {
+                    /* an attack he cannot pay for is counted as too dear */
                     if (rows[i].cost > gWorld->active->bp)
                         tooDear++;
 
@@ -1222,14 +1278,20 @@ static void turn_build_commands(TaskNode *obj)
         }
     }
 
+    /* the list is empty when none of the attacks is affordable */
     gWorld->brosCount = (listed > tooDear) ? listed : 0;
     obj->fn = turn_bros_step_forward;
     battle_raise_events_and_pause(BATTLE_EVENT_BRO_TURN);
 }
 
+/* ==========================================================================
+ * Stepping forward and the ring of commands
+ * ========================================================================== */
+
 /* The bro whose turn it is steps forward, the other one back. */
 static void turn_bros_step_forward(TaskNode *owner)
 {
+    /* each bro walks to his place */
     for (s32 i = 0; i < 2; i++)
     {
         ActorPart *bro = gWorld->heroes[i];
@@ -1243,6 +1305,7 @@ static void turn_bros_step_forward(TaskNode *owner)
 
         bro->body.dhStep = 0;
 
+        /* Luigi steps forward or back from his home, as he has the turn or not */
         if (i == 1)
         {
             if (gWorld->active == bro)
@@ -1252,6 +1315,7 @@ static void turn_bros_step_forward(TaskNode *owner)
         }
         else if (gWorld->heroes[1] != NULL)
         {
+            /* Mario, with Luigi in the party */
             if (gWorld->active == bro)
                 slot_set_target(bro->slot, bro->homeX / ONE_PIXEL + 4, bro->body.baseY / ONE_PIXEL, 0, 1);
             else
@@ -1259,17 +1323,21 @@ static void turn_bros_step_forward(TaskNode *owner)
         }
         else
         {
+            /* Mario alone goes to the same spot, whoever has the turn */
             slot_set_target(bro->slot, bro->homeX / ONE_PIXEL + 11, bro->body.baseY / ONE_PIXEL, 0, 1);
         }
 
+        /* a short, fast walk */
         slot_set_move_time(bro->slot, 4);
         slot_start_motion(bro->slot, 0);
 
+        /* the walk pose of the bro */
         if (bro->id == PART_ID_MARIO)
             sprite_set_action(&bro->body, ONLY_ACTION, SPRITE_MARIO_WALK, 0);
         else
             sprite_set_action(&bro->body, ONLY_ACTION, SPRITE_LUIGI_WALK, 0);
 
+        /* a bro who walks to the left turns around */
         if (bro->body.targetX < bro->body.baseX)
             bro->body.sprite->flipX = 1;
     }
@@ -1277,6 +1345,7 @@ static void turn_bros_step_forward(TaskNode *owner)
     owner->fn = turn_bros_stand;
 }
 
+/* When the bros have stopped walking, the one with the turn is ready to choose and the hint window opens. */
 static void turn_bros_stand(TaskNode *owner)
 {
     if (gWorld->heroes[0] != NULL && gWorld->heroes[0]->body.taskMoves)
@@ -1290,6 +1359,7 @@ static void turn_bros_stand(TaskNode *owner)
 
         if (bro != NULL && bro->body.side == SIDE_HERO)
         {
+            /* the bro with the turn chooses, the other one rests */
             if (bro == gWorld->active)
                 sprite_set_action(&bro->body, HERO_CHOOSE, OWN_SPRITE, 0);
             else
@@ -1302,6 +1372,8 @@ static void turn_bros_stand(TaskNode *owner)
     MEM_COPY(ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[15 + (gSys.gbPlayer != 0)]), OBJ_PALETTE(14),
              PALETTE_SIZE);
     gSys.objPalDirty |= 1 << 14;
+
+    /* the hint window slides in */
     hint_window_open_sliding();
     owner->fn = turn_show_commands;
 }
@@ -1309,12 +1381,14 @@ static void turn_bros_stand(TaskNode *owner)
 /* Puts the cursor of every list on what the bro picked last and shows the command blocks. */
 static void turn_show_commands(TaskNode *owner)
 {
+    /* the cursor points at the bro whose turn it is */
     cursor_point_at_active(CURSOR_ON_ACTIVE);
     s32 hero = ~gWorld->active->id;
     gWorld->commandCursor = CURSOR_AWAY;
     u32 pick = gWorld->lastPick[LIST_SOLO][hero];
     gWorld->soloCursor = CURSOR_AWAY;
 
+    /* each list: the cursor goes back to what the bro picked last time */
     if (pick != NOT_PICKED)
     {
         for (s32 i = 0; i < gWorld->soloCount; i++)
@@ -1327,6 +1401,7 @@ static void turn_show_commands(TaskNode *owner)
         }
     }
 
+    /* the same for the Bros. Attacks */
     pick = gWorld->lastPick[LIST_BROS][hero];
     gWorld->brosCursor = CURSOR_AWAY;
 
@@ -1342,6 +1417,7 @@ static void turn_show_commands(TaskNode *owner)
         }
     }
 
+    /* the levels of his Bros. Attacks */
     gWorld->brosLevels = gParty->bros[hero].brosLevels;
     pick = gWorld->lastPick[LIST_ITEMS][hero];
     gWorld->itemCursor = CURSOR_AWAY;
@@ -1357,6 +1433,7 @@ static void turn_show_commands(TaskNode *owner)
             }
         }
 
+        /* the item list: the row he was in, scrolled to show the item he picked */
         s32 sel = gWorld->itemCursor & CURSOR_ENTRY;
         s32 row = gWorld->savedRow[hero][LIST_ITEMS];
         if (sel - row < 0)
@@ -1377,17 +1454,20 @@ static void turn_show_commands(TaskNode *owner)
         gWorld->item = NOT_PICKED;
     }
 
+    /* all three lists get the scroll and the row they had for this bro */
     for (s32 k = 0; k < 3; k++)
     {
         gWorld->listScroll[k] = gWorld->savedScroll[hero][k];
         gWorld->listRow[k] = gWorld->savedRow[hero][k];
     }
 
+    /* the target he chose last time */
     gWorld->targetSlot = gWorld->lastTarget[hero];
     gWorld->blockRadius = 0;
     gWorld->blockAngle = 127;
     info_line_open();
 
+    /* the ring of command blocks appears */
     command_ring_show(gWorld->commandCount, gWorld->commands, 0);
     gWorld->hintMode = HINT_COMMANDS;
     gWorld->active->body.hitMario = 0;
@@ -1400,10 +1480,13 @@ static void turn_choose_command(TaskNode *owner)
     void (*next_state)(TaskNode *);
 
     bros_jump_by_buttons();
+
+    /* turning the ring moves the cursor to the next command */
     u32 cursor = command_ring_move_cursor(gWorld->commandCursor, gWorld->commandCount);
     gWorld->command = gWorld->commands[cursor];
     u8 command = gWorld->command;
 
+    /* a new command: its name shows in the info line */
     if (cursor != gWorld->commandCursor)
     {
         gWorld->commandCursor = cursor;
@@ -1411,12 +1494,14 @@ static void turn_choose_command(TaskNode *owner)
         gWorld->brosAttackRows = NULL;
     }
 
+    /* the command is chosen by a jump onto its block */
     if (command_block_check_hit(cursor) == 0)
         return;
 
     switch (command)
     {
     case COMMAND_SOLO:
+        /* with one solo attack, the choice of attacks is skipped */
         if (gWorld->soloCount > 1)
         {
             gWorld->active->body.hitMario = 1;
@@ -1437,6 +1522,8 @@ static void turn_choose_command(TaskNode *owner)
         gWorld->active->body.hitMario = 1;
         hint_window_set_mode(HINT_BROS_LIST);
         list_window_show(LIST_BROS);
+
+        /* the bros' attack rows of Mario or Luigi, whoever has the turn */
         gWorld->brosAttackRows =
             (gWorld->active == gWorld->slots[SLOT_MARIO]) ? gMarioBrosAttacks : gLuigiBrosAttacks;
         bros_level_icon_load();
@@ -1468,6 +1555,10 @@ static void turn_choose_command(TaskNode *owner)
 
     command_block_hop();
 }
+
+/* ==========================================================================
+ * Choosing a solo attack and its target
+ * ========================================================================== */
 
 /* Goes on to the choice of a target, with the last one of the bro or else the enemy furthest left. */
 static void turn_aim_solo_attack(void)
@@ -1506,6 +1597,7 @@ static void turn_aim_solo_attack(void)
             target = enemy;
         }
 
+        /* the target is set: its name shows, and the cursor points at it */
         gWorld->target = &target->body;
         hero->body.target = &target->body;
         info_line_show_centered(*target->tmpl->names[gSys.lang]);
@@ -1515,8 +1607,11 @@ static void turn_aim_solo_attack(void)
         list_window_close();
         cursor_point_at_part(target, CURSOR_ON_ENEMY);
         hint_window_set_mode(HINT_SOLO_TARGET);
+
+        /* the solo attack picked in the list */
         hero->attackIndex = gWorld->soloAttack & PICKED_ROW;
 
+        /* Mario and Luigi have their own solo attacks */
         if (hero == gWorld->slots[SLOT_MARIO])
             attack = &gMarioSoloAttacks[hero->attackIndex];
         else
@@ -1538,8 +1633,10 @@ static void hero_face_player(Actor *hero)
         sprite_set_action(hero, HERO_CHOOSE, SAME_SPRITE, 0);
 }
 
+/* The player picks a solo attack from its list, or turns the ring back to the commands. */
 static void turn_choose_solo_attack(TaskNode *owner)
 {
+    /* a blocked key makes the sound */
     if (!gWorld->blocksKeys && (gSys.keys[0].pressed & (R_BUTTON | L_BUTTON)))
         play_sound(SE_KEY_BLOCKED, -1);
 
@@ -1547,6 +1644,8 @@ static void turn_choose_solo_attack(TaskNode *owner)
     bros_jump_by_buttons();
 
     s32 cursor = command_ring_move_cursor(gWorld->commandCursor, gWorld->commandCount);
+
+    /* the ring turned: back to the command list */
     if (cursor != (gWorld->commandCursor & CURSOR_ENTRY))
     {
         Actor *body = &active->body;
@@ -1590,8 +1689,11 @@ static void turn_choose_solo_attack(TaskNode *owner)
             cursor = last;
         if (cursor > last)
             cursor = 0;
+
+        /* the attack under the cursor */
         gWorld->soloAttack = gWorld->soloAttacks[cursor];
 
+        /* a new attack: its name shows, and the cursor moves to it */
         if (cursor != gWorld->soloCursor)
         {
             gWorld->soloCursor = cursor;
@@ -1602,8 +1704,10 @@ static void turn_choose_solo_attack(TaskNode *owner)
                 gWorld->cursor->sprite->prio3 = 0;
         }
 
+        /* a jump onto the block picks the attack */
         if (command_block_check_hit(gWorld->commandCursor & CURSOR_ENTRY) > 0)
         {
+            /* a sealed bro cannot use the attack: the refuse sound plays */
             if (!((gWorld->active->status >> STATUS_SEALED_SHIFT) >> gWorld->soloAttack & 1))
                 turn_aim_solo_attack();
             else
@@ -1611,6 +1715,10 @@ static void turn_choose_solo_attack(TaskNode *owner)
         }
     }
 }
+
+/* ==========================================================================
+ * Choosing a Bros. Attack and its level
+ * ========================================================================== */
 
 /* Up and down pick the attack, L and R its level (slow, normal, expert). */
 static void turn_choose_bros_attack(TaskNode *owner)
@@ -1620,6 +1728,8 @@ static void turn_choose_bros_attack(TaskNode *owner)
     bros_jump_by_buttons();
 
     s32 cursor = command_ring_move_cursor(gWorld->commandCursor, gWorld->commandCount);
+
+    /* the ring turned: back to the command choice */
     if (cursor != (gWorld->commandCursor & CURSOR_ENTRY))
     {
         Actor *body = &active->body;
@@ -1656,16 +1766,19 @@ static void turn_choose_bros_attack(TaskNode *owner)
         cursor++;
     }
 
+    /* the cursor goes round at both ends */
     if (cursor < 0)
         cursor = last;
     if (cursor > last)
         cursor = 0;
 
+    /* the attack under the cursor */
     gWorld->brosAttack = gWorld->brosAttacks[cursor];
     s32 sel = gWorld->brosAttack & PICKED_ROW;
     s32 level = (gWorld->brosLevels >> (sel * 2)) & 3;
     s32 oldLevel = level;
 
+    /* R and L change the level of the attack */
     if (gSys.keys[1].pressed & R_BUTTON)
     {
         play_sound(SE_MENU_MOVE, -1);
@@ -1682,9 +1795,11 @@ static void turn_choose_bros_attack(TaskNode *owner)
     if (level > 2)
         level = 0;
 
+    /* the attack of this row is the one the bro uses */
     BrosAttack *row = gWorld->brosAttackRows + sel;
     gWorld->active->body.attack = &row->attack;
 
+    /* a new attack: its name shows, and the cursor moves to it */
     if (cursor != gWorld->brosCursor)
     {
         gWorld->brosCursor = cursor;
@@ -1743,14 +1858,18 @@ static void turn_choose_bros_attack(TaskNode *owner)
     }
 
     bros_level_icon_step(level);
+
+    /* a jump onto the block picks the attack */
     if (command_block_check_hit(gWorld->commandCursor & CURSOR_ENTRY) <= 0)
         return;
 
+    /* the price depends on the level */
     s32 need = level <= 1 ? row->costEarly : row->cost;
     if (need <= active->bp)
     {
         u16 bits = active->status >> STATUS_SEALED_SHIFT;
 
+        /* a sealed bro cannot use this kind of attack */
         if (sel > 2 ? !(bits & (sel <= 5 ? 1 << SOLO_HAMMER : 1 << SOLO_HAND)) : !(bits & (1 << SOLO_JUMP)))
         {
             if (target_pick_by_dpad(active, SIDE_ENEMY))
@@ -1801,8 +1920,13 @@ static void turn_choose_bros_attack(TaskNode *owner)
         }
     }
 
+    /* the attack cannot be used: the refuse sound plays */
     play_sound(SE_MENU_REFUSE, -1);
 }
+
+/* ==========================================================================
+ * Choosing an item
+ * ========================================================================== */
 
 /* An item can only be picked when it is of use to one of the bros. The first target is the bro whose turn it
  * is, unless only the other one needs it. */
@@ -1810,6 +1934,7 @@ static void turn_choose_item(TaskNode *owner)
 {
     ActorPart *fig;
 
+    /* L or R while the keys are blocked: a sound says so */
     if (!gWorld->blocksKeys && (gSys.keys[0].pressed & (R_BUTTON | L_BUTTON)))
         play_sound(SE_KEY_BLOCKED, -1);
 
@@ -1817,6 +1942,8 @@ static void turn_choose_item(TaskNode *owner)
     bros_jump_by_buttons();
 
     s32 cursor = command_ring_move_cursor(gWorld->commandCursor, gWorld->commandCount);
+
+    /* the ring turned: back to the command choice */
     if (cursor != (gWorld->commandCursor & CURSOR_ENTRY))
     {
         Actor *body = &active->body;
@@ -1827,6 +1954,7 @@ static void turn_choose_item(TaskNode *owner)
         list_window_close();
         cursor_point_at_active(CURSOR_ON_ACTIVE);
 
+        /* the panels show both bros again */
         for (s32 j = 0; j < 2; j++)
             hp_panel_set_mode(j, HP_PANEL_HP_AND_BP);
 
@@ -1862,12 +1990,14 @@ static void turn_choose_item(TaskNode *owner)
     if (cursor > lastIndex)
         cursor = 0;
 
+    /* the item under the cursor */
     gWorld->item = gWorld->items[cursor];
     u32 item = gWorld->item;
     gWorld->usedItem = &gItemTable[item];
 
     if (!is_unpacking())
     {
+        /* the panels show what the item heals: HP, BP or both */
         switch (gWorld->usedItem->kind)
         {
         case ITEM_KIND_HEAL_HP:
@@ -1887,6 +2017,7 @@ static void turn_choose_item(TaskNode *owner)
         }
     }
 
+    /* a new item: the cursor moves to it, and its name shows */
     if (cursor != gWorld->itemCursor)
     {
         gWorld->itemCursor = cursor;
@@ -1896,12 +2027,14 @@ static void turn_choose_item(TaskNode *owner)
         info_line_show(gItemTable[item].names[gSys.lang][1]);
     }
 
+    /* the item is used with a jump onto its block, and only if the bag has it */
     s32 blockHit = command_block_check_hit(gWorld->commandCursor & CURSOR_ENTRY);
     if (gParty->items[item] == 0 || blockHit <= 0)
         return;
 
     s32 canUse = 0;
 
+    /* the item is of use if one of the bros needs what it gives */
     for (s32 i = 0; i < 2; i++)
     {
         fig = gWorld->heroes[i];
@@ -1938,6 +2071,7 @@ static void turn_choose_item(TaskNode *owner)
             if (fig->body.side != SIDE_HERO)
                 break;
 
+            /* the cure: the gear decides which status it is for */
             switch (fig->gearEffect[WORN_PANTS])
             {
             case GEAR_EFFECT_LIGHT:
@@ -1959,6 +2093,7 @@ static void turn_choose_item(TaskNode *owner)
                 break;
             }
 
+            /* a bro with a curable status can be cured */
             if (fig->status & STATUS_CURABLE)
                 canUse = 1;
 
@@ -1971,15 +2106,18 @@ static void turn_choose_item(TaskNode *owner)
         }
     }
 
+    /* someone needs it: the item picks its targets */
     if (canUse)
     {
         ActorPart *target;
 
         play_sound(SE_MENU_PICK, -1);
 
+        /* who gets the item depends on its kind */
         switch (gWorld->usedItem->kind)
         {
         case ITEM_KIND_HEAL_HP:
+            /* an item for both bros: both get it */
             if (gWorld->usedItem->forBoth)
             {
                 target = active;
@@ -1988,6 +2126,8 @@ static void turn_choose_item(TaskNode *owner)
             else
             {
                 fig = other_hero(active);
+
+                /* the bro who picked it when he is hurt or the other one is gone; else the other bro */
                 if (active->hp < active->maxHp || fig == NULL || fig->body.side == SIDE_OUT)
                     target = active;
                 else
@@ -2001,6 +2141,7 @@ static void turn_choose_item(TaskNode *owner)
             break;
 
         case ITEM_KIND_REVIVE:
+            /* a revive goes to the other bro, who is down */
             target = other_hero(active);
             active->body.target = &target->body;
             gWorld->targetMode = SIDE_OUT;
@@ -2011,6 +2152,7 @@ static void turn_choose_item(TaskNode *owner)
         {
             ActorPart *cand = other_hero(active);
 
+            /* the one who picked it when he is short of BP or the other one is gone; else the other */
             if (active->bp < active->maxBp || cand == NULL || cand->body.side == SIDE_OUT)
                 target = active;
             else
@@ -2044,11 +2186,14 @@ static void turn_choose_item(TaskNode *owner)
 
         case ITEM_KIND_CURE:
             fig = other_hero(active);
+
+            /* the bro who picked it when he is curable or the other one is gone */
             if ((active->status & STATUS_CURABLE) || fig == NULL || fig->body.side == SIDE_OUT)
                 target = active;
             else
                 target = fig;
 
+            /* the gear decides which status the cure is for */
             switch (active->gearEffect[WORN_PANTS])
             {
             case GEAR_EFFECT_LIGHT:
@@ -2078,6 +2223,8 @@ static void turn_choose_item(TaskNode *owner)
         case ITEM_KIND_BATTLE_POW:
         case ITEM_KIND_BATTLE_DEF:
             other_hero(active);
+
+            /* the battle item works on the bro who picked it */
             target = active;
             active->body.target = &active->body;
             gWorld->targetMode = SIDE_HERO;
@@ -2089,10 +2236,12 @@ static void turn_choose_item(TaskNode *owner)
             return;
         }
 
+        /* the command ring goes away; now the target is picked */
         command_block_take_out();
         command_ring_show(1, NULL, 0);
         list_window_close();
 
+        /* the target's name shows, and the cursor points at it */
         if (target != NULL)
         {
             if (gWorld->targetMode & TARGET_BOTH)
@@ -2108,6 +2257,7 @@ static void turn_choose_item(TaskNode *owner)
                 cursor_point_at_part(target, CURSOR_ON_ENEMY);
         }
 
+        /* the hint window asks for the target */
         hint_window_set_mode(HINT_ITEM_TARGET);
         active->attackIndex = HERO_ATTACK_ITEM;
     }
@@ -2116,6 +2266,10 @@ static void turn_choose_item(TaskNode *owner)
         play_sound(SE_MENU_REFUSE, -1);
     }
 }
+
+/* ==========================================================================
+ * Target marks: who can be picked
+ * ========================================================================== */
 
 /* Puts a mark over everybody who can be picked now, except the one the cursor is on. Marks without use wait
  * far outside the screen. */
@@ -2127,12 +2281,14 @@ static void target_marks_place(void)
 
     if (target != NULL)
     {
+        /* the first mark is over the bro who picks */
         m->x = active->body.baseX - 4 * ONE_PIXEL;
         m->y = active->body.baseY;
         m->z = active->homeZ + 48 * ONE_PIXEL;
         m->flip = 1;
         m = m->next;
 
+        /* with an item for both bros, the other marks stay out of sight */
         if (gWorld->targetMode & TARGET_BOTH)
         {
             for (; m != NULL; m = m->next)
@@ -2143,6 +2299,8 @@ static void target_marks_place(void)
     }
 
     u8 mode = gWorld->targetMode;
+
+    /* the marks for the side of the targets, but not for the one the cursor is on */
     if (mode != SIDE_OUT)
     {
         u32 side = mode & TARGET_SIDE;
@@ -2154,6 +2312,7 @@ static void target_marks_place(void)
 
             if (fig->body.side == side && !fig->untargetable && &fig->body != target)
             {
+                /* an enemy's mark sits at its middle, a bro's mark beside him */
                 if (fig->body.side == SIDE_ENEMY)
                 {
                     m->x = fig->body.baseX + fig->setup->ofsX * ONE_PIXEL;
@@ -2180,6 +2339,7 @@ static void target_marks_place(void)
         if (m == NULL)
             return;
 
+        /* the mark goes over the bro who is down: Mario, or Luigi when Mario is up or cannot be picked */
         ActorPart **figp = &gWorld->slots[SLOT_MARIO];
         u32 side = (*figp)->body.side;
         if (side != SIDE_OUT || (*figp)->untargetable)
@@ -2192,6 +2352,7 @@ static void target_marks_place(void)
         m = m->next;
     }
 
+    /* the marks left over are moved out of sight */
     for (; m != NULL; m = m->next)
         m->x = MARK_NOWHERE;
 }
@@ -2202,6 +2363,7 @@ static void target_marks_show(TaskNode *owner)
 {
     SpriteNode *node;
 
+    /* the marks wait until the cursor has stopped moving */
     if (gWorld->cursor->motionLeft != 0)
         return;
 
@@ -2243,8 +2405,10 @@ static void target_marks_show(TaskNode *owner)
     panel->index = 0;
     panel->hopSpeed = 0;
 
+    /* an item for both bros: the other bro gets a second cursor */
     if (gWorld->targetMode & TARGET_BOTH)
     {
+        /* the second cursor is a sign beside the other bro */
         ActorPart *cand = other_active_hero(gWorld->active);
 
         if (cand != NULL)
@@ -2278,6 +2442,10 @@ static void hero_face_enemies(Actor *hero)
     }
 }
 
+/* ==========================================================================
+ * Choosing the target
+ * ========================================================================== */
+
 /* The player picks the target. Without one (the cursor on the bro himself) the block takes the choice back,
  * as L and R do. */
 void turn_choose_target(TaskNode *owner)
@@ -2286,8 +2454,11 @@ void turn_choose_target(TaskNode *owner)
 
     fig = gWorld->active;
     Actor *target = fig->body.target;
+
+    /* the D-pad moves the target among the ones that can be picked */
     target_pick_by_dpad(fig, gWorld->targetMode);
 
+    /* the target changed: the cursor moves to the new one, and its name shows */
     if (target != fig->body.target)
     {
         target = fig->body.target;
@@ -2301,6 +2472,7 @@ void turn_choose_target(TaskNode *owner)
         {
             s16 hero = target->part->id;
 
+            /* the name of the bro, or of the enemy */
             if (hero < 0)
             {
                 u8 **text = gBroNames[gSys.lang];
@@ -2315,6 +2487,7 @@ void turn_choose_target(TaskNode *owner)
                 info_line_show_centered(*target->part->tmpl->names[gSys.lang]);
             }
 
+            /* the cursor points at the bro or at the enemy */
             if (target->side == SIDE_HERO)
                 cursor_point_at_part(target->part, CURSOR_ON_BRO);
             else
@@ -2323,10 +2496,12 @@ void turn_choose_target(TaskNode *owner)
             gWorld->active->body.hitMario = 1;
         }
 
+        /* the marks move to the new target */
         target_marks_place();
         play_sound(SE_MENU_MOVE, -1);
     }
 
+    /* no target: the bro faces the player; else he faces the enemies */
     if (target == NULL)
     {
         Actor *bro = &fig->body;
@@ -2341,6 +2516,7 @@ void turn_choose_target(TaskNode *owner)
         hero_face_enemies(bro);
     }
 
+    /* a confirmed choice is remembered for this bro's next turn */
     if (gWorld->confirm && target != NULL)
     {
         s32 idx = ~gWorld->active->id;
@@ -2348,6 +2524,7 @@ void turn_choose_target(TaskNode *owner)
         switch (gWorld->command)
         {
         case COMMAND_SOLO:
+            /* the solo attack, with the place in its list */
             gWorld->lastPick[LIST_SOLO][idx] = gWorld->soloAttack;
             gWorld->savedScroll[idx][LIST_SOLO] = gWorld->listScroll[LIST_SOLO];
             gWorld->savedRow[idx][LIST_SOLO] = gWorld->listRow[LIST_SOLO];
@@ -2358,12 +2535,14 @@ void turn_choose_target(TaskNode *owner)
             u32 sel = gWorld->brosAttack;
             s16 mask = 3 << (sel * 2);
 
+            /* the Bros. Attack and its levels */
             gWorld->lastPick[LIST_BROS][idx] = sel;
             gParty->bros[idx].brosLevels =
                 (gParty->bros[idx].brosLevels & ~mask) | (gWorld->brosLevels & mask);
             gWorld->savedScroll[idx][LIST_BROS] = gWorld->listScroll[LIST_BROS];
             gWorld->savedRow[idx][LIST_BROS] = gWorld->listRow[LIST_BROS];
 
+            /* slow and normal show the buttons, expert does not */
             switch (gWorld->brosLevel)
             {
             case 0:
@@ -2396,6 +2575,7 @@ void turn_choose_target(TaskNode *owner)
             ActorPart *f = target->part;
             u32 ok = 0;
 
+            /* the item must do something for this target, or it is refused */
             switch (gWorld->usedItem->kind)
             {
             case ITEM_KIND_HEAL_HP:
@@ -2455,6 +2635,7 @@ void turn_choose_target(TaskNode *owner)
                 break;
             }
 
+            /* the item does nothing here: the refuse sound, and the choice stays */
             if (ok == 0)
             {
                 play_sound(SE_MENU_REFUSE, -1);
@@ -2468,9 +2649,11 @@ void turn_choose_target(TaskNode *owner)
         }
         }
 
+        /* an enemy target is remembered for the next turn */
         if (target->side == SIDE_ENEMY)
             gWorld->lastTarget[idx] = target->part->slot;
 
+        /* the marks go away first, then the item or the attack starts */
         if (gWorld->command == COMMAND_ITEM)
         {
             gWorkBuf->savedState = turn_load_item;
@@ -2500,6 +2683,7 @@ void turn_choose_target(TaskNode *owner)
         return;
     }
 
+    /* a jump on the block, or L or R, takes the choice back */
     bros_jump_by_buttons();
     s32 i = command_block_check_hit(0);
     if (gWorld->noCancel)
@@ -2514,9 +2698,11 @@ void turn_choose_target(TaskNode *owner)
     actor->target = NULL;
     actor->hitMario = 1;
 
+    /* back to the list of the command he chose */
     switch (gWorld->command)
     {
     case COMMAND_SOLO:
+        /* with one solo attack, he goes back to the commands */
         if (gWorld->soloCount > 1)
         {
             gWorld->soloCursor |= CURSOR_AWAY;
@@ -2626,6 +2812,10 @@ static void turn_load_attack(TaskNode *owner)
         battle_raise_events(BATTLE_EVENT_BRO_CHOSE);
     }
 }
+
+/* ==========================================================================
+ * Items for both bros
+ * ========================================================================== */
 
 /* Like turn_choose_target for an item for both bros: it can only be confirmed or taken back. */
 static void turn_choose_both_bros(TaskNode *owner)
@@ -2792,6 +2982,10 @@ static void turn_wait_enemy_script(TaskNode *owner)
     }
 }
 
+/* ==========================================================================
+ * Running the action of a turn
+ * ========================================================================== */
+
 /* Runs one frame of all actors: shows the hits, moves them and runs their states. Returns the sides that are
  * still busy, one bit each (also in gWorld->busyKinds). */
 static u32 battle_actors_step(void)
@@ -2801,6 +2995,7 @@ static u32 battle_actors_step(void)
 
     modes = 0;
 
+    /* the hits on the screen: a side with a hit stays busy */
     for (obj = gWorld->layers; obj != NULL; obj = obj->next)
     {
         if (obj->attacker != 0)
@@ -2810,12 +3005,14 @@ static u32 battle_actors_step(void)
         }
     }
 
+    /* each actor is moved, then its state runs */
     for (obj = gWorld->layers; obj != NULL; obj = obj->next)
     {
         if (obj->state != 0)
         {
             if (!obj->paused)
             {
+                /* the motion goes first, then the state runs */
                 if (obj->part != NULL && !obj->taskMoves && obj->motionLeft != 0)
                     motion_step(obj);
 
@@ -2850,6 +3047,7 @@ static u32 battle_actors_step(void)
         }
     }
 
+    /* the sides that are still busy */
     for (obj = gWorld->layers; obj != NULL; obj = obj->next)
     {
         if (obj->state != 0)
@@ -2909,27 +3107,33 @@ void turn_run_action(TaskNode *owner)
 {
     u32 modes = battle_actors_step();
 
+    /* no bro is busy: the Bros. Attack is no longer picked */
     if (!(modes & (1 << SIDE_HERO)))
         gWorld->brosAttack = NOT_PICKED;
 
     if (gWorld->canDodge && (modes & (1 << SIDE_ENEMY)) && gWorld->brosAttack == NOT_PICKED)
     {
+        /* a blocked key makes the sound */
         if (!gWorld->blocksKeys && (gSys.keys[0].pressed & (R_BUTTON | L_BUTTON)))
             play_sound(SE_KEY_BLOCKED, -1);
 
+        /* Mario dodges with A */
         ActorPart *hero = gWorld->slots[SLOT_MARIO];
         if (hero == NULL || hero->body.part == NULL || hero->body.side != SIDE_HERO)
         {
+            /* no Mario to dodge: a press of A makes the sound */
             if (!gWorld->blocksKeys && (gSys.keys[0].pressed & A_BUTTON))
                 play_sound(SE_KEY_BLOCKED, -1);
         }
         else if (hero->body.state == 0 && !hero->body.hold && !(hero->status & STATUS_NO_TURN) &&
                  (gSys.keys[1].pressed & A_BUTTON))
         {
+            /* the dodge is a jump or a hammer, as the attack asks */
             switch (gWorld->dodge)
             {
             case DODGE_JUMP:
             case DODGE_SHELL:
+                /* a bro who cannot jump does not dodge */
                 if (!(hero->status & STATUS_NO_JUMP))
                 {
                     if (gWorld->attackKinds == ATTACK_KIND_NONE)
@@ -2941,12 +3145,14 @@ void turn_run_action(TaskNode *owner)
                 break;
 
             case DODGE_HAMMER:
+                /* the hammer dodge is only there when the room allows it */
                 if (test_flag(gGameVars->roomFlags, NULL, FLAG_DODGE_WITH_HAMMERS) &&
                     !(hero->status & STATUS_NO_HAMMER))
                 {
                     if (gWorld->attackKinds == ATTACK_KIND_NONE)
                         gWorld->attackKinds = ATTACK_KIND_HAMMER;
 
+                    /* the hammer swings with the button of this bro */
                     hero->body.work[WORK_SWING_BUTTON] = A_BUTTON;
                     hero_dodge_by_hammer(&hero->body);
                 }
@@ -2955,6 +3161,7 @@ void turn_run_action(TaskNode *owner)
             }
         }
 
+        /* Luigi dodges with B */
         hero = gWorld->slots[SLOT_LUIGI];
         if (hero == NULL || hero->body.part == NULL || hero->body.side != SIDE_HERO)
         {
@@ -2994,10 +3201,12 @@ void turn_run_action(TaskNode *owner)
         }
     }
 
+    /* no actor is busy: the action is over */
     if (modes == 0)
     {
         gWorld->canDodge = 0;
 
+        /* a drain from the badge is paid out first */
         if (gWorld->drainDamage != 0)
             turn_drain_start(owner);
         else
@@ -3037,16 +3246,24 @@ static void turn_drain_start(TaskNode *owner)
     turn_regen_load(owner);
 }
 
+/* ==========================================================================
+ * After the action: the turn ends and the hint scene
+ * ========================================================================== */
+
 /* After a Bros. Attack that was done perfectly often enough, the bros find out that it has an advanced
  * form. */
 static void turn_finish_action(TaskNode *owner)
 {
     owner->fn = turn_finish_action;
+
+    /* waits until nothing else is going on */
     if (!battle_is_idle())
         return;
 
+    /* the next step checks which sides are left */
     owner->fn = turn_check_sides;
 
+    /* an enemy's turn ends: its attack is over */
     if (gWorld->active->id >= 0)
     {
         battle_clear_events(BATTLE_EVENT_ENEMY_ATTACK);
@@ -3054,10 +3271,12 @@ static void turn_finish_action(TaskNode *owner)
     }
     else if (gWorld->perfect)
     {
+        /* a bro's turn: a perfect Bros. Attack may show its advanced form */
         ActorPart *mario = gWorld->heroes[0];
         ActorPart *luigi = gWorld->heroes[1];
         u32 pick = 0;
 
+        /* both bros must be up and able to act to count the perfect moves */
         if (mario->body.side == SIDE_HERO && luigi->body.side == SIDE_HERO &&
             !(mario->status & STATUS_NO_TURN) && !(luigi->status & STATUS_NO_TURN))
         {
@@ -3066,6 +3285,7 @@ static void turn_finish_action(TaskNode *owner)
 
         if (pick != 0)
         {
+            /* the counts tell the hint scene which moves were perfect */
             gWorld->soloCount = pick - 1;
             gWorld->brosCount = -pick + 2;
             owner->fn = hint_scene_start;
@@ -3075,6 +3295,7 @@ static void turn_finish_action(TaskNode *owner)
             gWorld->perfect = 0;
         }
 
+        /* the bros' action is over, and the scripts are told */
         battle_clear_events(BATTLE_EVENT_ACTION);
         battle_raise_events_and_pause(BATTLE_EVENT_BRO_ACTION_OVER);
     }
@@ -3084,6 +3305,7 @@ static void turn_finish_action(TaskNode *owner)
         battle_raise_events_and_pause(BATTLE_EVENT_BRO_ACTION_OVER);
     }
 
+    /* the buttons go away */
     gWorld->showButtons = 0;
 }
 
@@ -3195,6 +3417,10 @@ static void battle_end_won(TaskNode *owner)
     battle_raise_events_and_pause(BATTLE_EVENT_WON);
 }
 
+/* ==========================================================================
+ * Battle end: rewards and the bros
+ * ========================================================================== */
+
 /* Adds up the EXP, coins and dropped items of the beaten enemies. Gear raises the chances, adds a Mushroom or
  * doubles the coins or the EXP (the latter only when nobody was hurt). */
 static void battle_end_count_rewards(TaskNode *owner)
@@ -3207,13 +3433,16 @@ static void battle_end_count_rewards(TaskNode *owner)
     s32 i;
     ActorPart *bro = gWorld->heroes[1];
 
+    /* Luigi's gear: the pants and the accessory decide the rewards */
     if (bro != NULL && bro->body.side == SIDE_HERO)
     {
+        /* the statuses end with the battle */
         bro->status = 0;
         luigiTrousers = bro->gearEffect[WORN_PANTS];
         luigiAccessory = bro->gearEffect[WORN_ACCESSORY];
     }
 
+    /* the same for Mario */
     bro = gWorld->heroes[0];
     if (bro != NULL && bro->body.side == SIDE_HERO)
     {
@@ -3224,14 +3453,20 @@ static void battle_end_count_rewards(TaskNode *owner)
 
     gWorld->iconCount = 0;
     s32 grabbers = 0;
+
+    /* pants that grab items: each one adds to the bonus */
     if (marioTrousers == GEAR_EFFECT_ITEM_GRAB)
         grabbers++;
     if (luigiTrousers == GEAR_EFFECT_ITEM_GRAB)
         grabbers++;
 
+    /* the bonus is 12 for each grabber */
     s32 bonus = grabbers * 12;
+
+    /* the rare-items accessory makes the first drop certain */
     s32 sure = (marioAccessory == GEAR_EFFECT_RARE_ITEMS) | (luigiAccessory == GEAR_EFFECT_RARE_ITEMS);
 
+    /* each beaten enemy rolls for its drops, once for each time it was beaten */
     for (i = 0; i < gWorld->beatenKinds; i++)
     {
         const PartTemplate *tmpl = &gPartTemplates[gWorkBuf->beatenIds[i]];
@@ -3248,11 +3483,14 @@ static void battle_end_count_rewards(TaskNode *owner)
         {
             gWorld->expGain += enemy->tmpl->exp;
             gWorld->coinGain += enemy->tmpl->coins;
+
+            /* an enemy whose drop is not done yet rolls for it */
             if (enemy->turns.dropState == 0)
                 reward_add_drop(enemy->tmpl, bonus, sure);
         }
     }
 
+    /* pants that win a Mushroom: one for each bro who wears them */
     u8 mushrooms = marioTrousers == GEAR_EFFECT_WIN_MUSHROOM;
     count = mushrooms;
     if (luigiTrousers == GEAR_EFFECT_WIN_MUSHROOM)
@@ -3260,14 +3498,17 @@ static void battle_end_count_rewards(TaskNode *owner)
     for (; count != 0; count--)
         reward_add_mushrooms();
 
+    /* each reward goes to the party: its kind and its number are in one value */
     for (i = 0; i < gWorld->iconCount; i++)
     {
         party_give(gWorkBuf->rewards[i] >> 7, gWorkBuf->rewards[i] & 0x7F, gWorkBuf->rewardCounts[i]);
     }
 
+    /* the double coins accessory doubles the coins */
     if (marioAccessory == GEAR_EFFECT_DOUBLE_COINS || luigiAccessory == GEAR_EFFECT_DOUBLE_COINS)
         gWorld->coinGain *= 2;
 
+    /* the double EXP accessory doubles the EXP, when nobody was hurt */
     if (!gWorld->heroHurt &&
         (marioAccessory == GEAR_EFFECT_DOUBLE_EXP || luigiAccessory == GEAR_EFFECT_DOUBLE_EXP))
     {
@@ -3393,6 +3634,10 @@ static void bro_pose(ActorPart *bro, u32 action)
     }
 }
 
+/* ==========================================================================
+ * The result screen: bros and rewards
+ * ========================================================================== */
+
 /* The bros walk to the left edge of the screen. When both are there, the labels appear, dim as long as the
  * numbers count, and the list of the rewards is drawn. */
 static void result_bros_walk_up(TaskNode *owner)
@@ -3405,8 +3650,10 @@ static void result_bros_walk_up(TaskNode *owner)
 
         if (bro != NULL && bro->body.side == SIDE_HERO)
         {
+            /* each bro walks 3 pixels to the left */
             bro->body.pos.x -= 3 * ONE_PIXEL;
 
+            /* a bro who reaches the edge of the screen stops there */
             if (bro->body.pos.x < gWorld->battleMap->camera_x() * ONE_PIXEL + 32 * ONE_PIXEL)
                 bro->homeX = bro->body.pos.x = gWorld->battleMap->camera_x() * ONE_PIXEL + 32 * ONE_PIXEL;
             else
@@ -3414,9 +3661,11 @@ static void result_bros_walk_up(TaskNode *owner)
         }
     }
 
+    /* the labels wait until both bros are there */
     if (walking)
         return;
 
+    /* the labels of the bros who are up are dim while the numbers count */
     if (gWorld->heroes[1] != NULL)
     {
         if (gWorld->heroes[0]->body.side == SIDE_HERO)
@@ -3447,6 +3696,7 @@ static void result_bros_walk_up(TaskNode *owner)
     gWorld->tileWindow->slot_set(2, 0, 15, 6, 15, 11);
     gWorld->tileWindow->slot_fill(2, 0x90);
 
+    /* the bros spin in their win pose */
     ActorPart *bro = gWorld->heroes[0];
     bro_pose(bro, WIN_SPIN);
     bro = gWorld->heroes[1];
@@ -3464,9 +3714,11 @@ static void result_draw_rewards(TaskNode *owner)
     s32 firstTile = (row * 11 + 1) / 8;
     s32 rowCount = 1;
 
+    /* with no reward, one row says nothing */
     if (gWorld->iconCount != 0)
         rowCount = gWorld->iconCount;
 
+    /* the first row clears the text tiles and starts the icons */
     if (row == 0)
     {
         gMemFill(0, tiles, 135 * TILE_SIZE_4BPP);
@@ -3479,12 +3731,14 @@ static void result_draw_rewards(TaskNode *owner)
         u8 *text;
         s32 icon = 0;
 
+        /* a reward: its amount is written in the number column */
         if (gWorld->iconCount != 0)
         {
             icon = gWorkBuf->rewards[row];
             draw_text_number(tiles, 15, 104, row * 11 + 1, gWorkBuf->rewardCounts[row], 1, 0, NULL);
         }
 
+        /* the name of the reward: badge, pants, bean, item, or nothing */
         switch (icon >> 7)
         {
         case GOODS_BADGE:
@@ -3585,6 +3839,7 @@ static void result_count_draw(ResultCount *count)
     s32 gainUntil = info->until & RESULT_UNTIL_MASK;
     s32 totalUntil = count->until & RESULT_UNTIL_MASK;
 
+    /* the number of digits the count can show */
     if (count->limit > 0)
         limit = count->limit;
     else if (count->limit == LIMIT_IS_4_DIGITS)
@@ -3601,10 +3856,13 @@ static void result_count_draw(ResultCount *count)
     u32 arrowX = count->arrowX;
 
     s32 now = owner->timer;
+
+    /* while the count runs, the gain goes down and the total goes up */
     if (now < start + frames)
     {
         if (start < now)
         {
+            /* the part of the gain added so far */
             s32 added = DIV((now - start) * gain, frames);
 
             gainBcd = to_bcd(gain - added);
@@ -3625,6 +3883,7 @@ static void result_count_draw(ResultCount *count)
         else
             draw_digits_mario(totalBcd, totalX, totalY, (count->until >> 12) & 1);
 
+        /* the arrow is lit while the gain runs */
         if (now < gainUntil)
         {
             u16 *oam;
@@ -3650,6 +3909,7 @@ static void result_count_draw(ResultCount *count)
     }
     else
     {
+        /* the gain is done: its sprite goes, and the total gets the whole gain */
         sprite_node_release((SpriteNode *)info);
         totalBcd = to_bcd(total + gain);
         if (totalBcd > limit)
@@ -3667,28 +3927,39 @@ static void result_count_draw_total(ResultCount *count)
     draw_digits_mario(count->total, count->x, count->y, (count->until >> 12) & 1);
 }
 
+/* ==========================================================================
+ * Starting the counts of EXP and coins
+ * ========================================================================== */
+
 /* Starts the counts of the EXP of each bro who is up and of the coins. */
 static void result_counts_start(TaskNode *owner)
 {
     s32 n = 0;
 
+    /* both bros are up: each has an EXP count, then the coins */
     if (gWorld->heroes[1] != NULL && gWorld->heroes[0]->body.side == SIDE_HERO &&
         gWorld->heroes[1]->body.side == SIDE_HERO)
     {
+        /* Mario's EXP count */
         gWorld->resultCounts[n] =
             result_count_add(owner, gWorld->expGain, bro_exp(gWorld->heroes[0]), LIMIT_IS_6_DIGITS, 0, 90, 90,
                              20, 108, 42, 108, 64, ARROW_LEFT_OF_GAIN);
 
         n++;
+
+        /* Luigi's EXP count */
         gWorld->resultCounts[n] =
             result_count_add(owner, gWorld->expGain, bro_exp(gWorld->heroes[1]), LIMIT_IS_6_DIGITS, 0, 90, 90,
                              20, 108, 90, 108, 112, ARROW_LEFT_OF_GAIN);
         n++;
+
+        /* the coins count last */
         gWorld->resultCounts[n] = result_count_add(owner, gWorld->coinGain, gParty->coins, LIMIT_IS_4_DIGITS,
                                                    0, 90, 90, 20, 164, 110, 204, 112, ARROW_LEFT_OF_GAIN);
     }
     else
     {
+        /* one bro only: his EXP count, the coins below it */
         if (gWorld->heroes[1] == NULL)
         {
             gWorld->resultCounts[n] =
@@ -3746,10 +4017,12 @@ static void result_count_up(TaskNode *owner)
 {
     u16 *banner_tiles;
 
+    /* with two bros, the labels light up when the count is done, at frame 90 */
     if (gWorld->heroes[1] != NULL)
     {
         if (gWorld->heroes[0]->body.side == SIDE_HERO && owner->timer == 90)
         {
+            /* the count's sound, and Mario shows his pose */
             play_sound(SE_COUNT, -1);
             result_bro_pose(gWorld->heroes[0]);
             gWorld->tileWindow->copy_rect(1, 7, 5, 7, 6, RESULT_LABELS, LABEL_LIT);
@@ -3761,11 +4034,13 @@ static void result_count_up(TaskNode *owner)
             gWorld->tileWindow->copy_rect(1, 7, 11, 7, 6, RESULT_LABELS + 6 * 32, LABEL_LIT);
         }
 
+        /* the total's label lights up */
         if (owner->timer == 90)
             gWorld->tileWindow->copy_rect(1, 21, 13, 7, 4, RESULT_LABELS + 8 * 32 + 14, LABEL_LIT);
     }
     else
     {
+        /* with one bro, the banner comes at frame 40 and the total at frame 60 */
         if (owner->timer == 40)
         {
             play_sound(SE_COUNT, -1);
@@ -3783,8 +4058,10 @@ static void result_count_up(TaskNode *owner)
             gWorld->tileWindow->copy_rect(1, 21, 13, 7, 4, RESULT_LABELS + 8 * 32 + 14, LABEL_LIT);
     }
 
+    /* the count runs up to frame 109, unless A skips it */
     if (owner->timer <= 109)
     {
+        /* A skips the count: everything lights up at once */
         if (gSys.keys[1].pressed & A_BUTTON)
         {
             if (gWorld->heroes[1] != NULL)
@@ -3831,14 +4108,19 @@ static void result_count_up(TaskNode *owner)
     }
     else
     {
+        /* the count is over: its sound stops */
         sound_stop_song(SE_COUNT);
+
+        /* the next A press takes the coins and the EXP into the party */
         if (!(gSys.keys[1].pressed & A_BUTTON))
             return;
 
+        /* the coins go to the party, up to the maximum */
         gParty->coins += gWorld->coinGain;
         if (gParty->coins > MAX_COINS)
             gParty->coins = MAX_COINS;
 
+        /* the EXP goes to each bro who is up, up to the maximum */
         for (s32 i = 0; i < 2; i++)
         {
             ActorPart *bro = gWorld->heroes[i];
@@ -3853,10 +4135,15 @@ static void result_count_up(TaskNode *owner)
             }
         }
 
+        /* the level ups are checked, bro by bro */
         owner->timer = 0;
         owner->fn = level_up_find_bro;
     }
 }
+
+/* ==========================================================================
+ * Level up: the bro, the screen and the gains
+ * ========================================================================== */
 
 /* Clears the screen and starts the level up of the first bro whose EXP are enough for the next level. When
  * there is none, the battle ends. */
@@ -3875,13 +4162,16 @@ static void level_up_find_bro(TaskNode *owner)
         if (level >= MAX_LEVEL)
             continue;
 
+        /* the EXP of the last level; with less, no level up yet */
         const LevelExp *prevRec = &gLevelExpTable[index][level] - 1;
         if (stats->exp < prevRec->exp)
             continue;
 
+        /* the screen is cleared for the level up */
         gWorld->tileWindow->clear_rect(0, 0, 0, 30, 20);
         gWorld->tileWindow->clear_rect(1, 0, 0, 30, 20);
 
+        /* the signs of the result screen go */
         if (gWorld->nameSign != NULL)
         {
             hidden_sprite_release(gWorld->nameSign);
@@ -3900,6 +4190,7 @@ static void level_up_find_bro(TaskNode *owner)
             gWorld->levelNumber = NULL;
         }
 
+        /* Lakitu and the ring go away */
         if (gWorld->lakitu != NULL)
         {
             actor_release(gWorld->lakitu);
@@ -3918,6 +4209,7 @@ static void level_up_find_bro(TaskNode *owner)
             gWorld->levelUpBorder = NULL;
         }
 
+        /* the counts of the result screen go */
         for (s32 j = 0; j < 6; j++)
         {
             if (gWorld->resultCounts[j] != NULL)
@@ -3927,6 +4219,7 @@ static void level_up_find_bro(TaskNode *owner)
             }
         }
 
+        /* the bro sprite is no longer held */
         bro->body.sprite->hold = 0;
         owner->x = index;
         owner->data = bro;
@@ -3934,6 +4227,7 @@ static void level_up_find_bro(TaskNode *owner)
         return;
     }
 
+    /* no bro can level up: the battle's end goes on */
     owner->fn = battle_end_load_bros;
 }
 
@@ -3971,6 +4265,10 @@ static void level_up_wait_load(TaskNode *owner)
     }
 }
 
+/* ==========================================================================
+ * Level up: the jump and the gains
+ * ========================================================================== */
+
 /* The bro jumps to the middle of the screen. The gains so far (of all his levels) and his stats go to the
  * work buffer. */
 static void level_up_bro_jumps(TaskNode *owner)
@@ -3979,10 +4277,13 @@ static void level_up_bro_jumps(TaskNode *owner)
     s16 vh;
     ActorPart *bro = owner->data;
     s32 index = owner->x;
+
+    /* the way from his place to the middle of the screen */
     s32 dx = gWorld->battleMap->camera_x() * ONE_PIXEL - (bro->body.pos.x - 120 * ONE_PIXEL);
     s32 dy = gWorld->battleMap->camera_y() * ONE_PIXEL - (bro->body.pos.y - 160 * ONE_PIXEL);
     s32 dh = 56 * ONE_PIXEL - bro->body.pos.z;
 
+    /* the jump takes him to the middle of the screen */
     bro->body.work[0] = jump_velocity(&vx, &vy, &vh, dx, dy, dh, dh + 30 * ONE_PIXEL, 0xA00, 0x100, NULL);
     bro->body.dx = vx;
     bro->body.dy = vy;
@@ -3996,9 +4297,12 @@ static void level_up_bro_jumps(TaskNode *owner)
     bro->body.sprite->prio1 = 0;
     bro->body.sprite->prio2 = 0;
     bro->body.sprite->prio3 = 0;
+
+    /* he spins in his win pose while he jumps */
     bro_pose(bro, WIN_SPIN);
     owner->fn = level_up_bro_lands;
 
+    /* the gains of all levels up to the new one */
     BroStats *stats = &gParty->bros[index];
     s32 levelCount = stats->level + 1;
     s32 hpGain = 0;
@@ -4009,6 +4313,7 @@ static void level_up_bro_jumps(TaskNode *owner)
     s32 stacheGain = 0;
     s32 bpGain = 0;
 
+    /* each stat gains the sum of its increases */
     for (s32 i = 0; i < levelCount; i++)
     {
         hpGain += gLevelExpTable[index][i].inc[LEVEL_HP];
@@ -4019,6 +4324,7 @@ static void level_up_bro_jumps(TaskNode *owner)
         stacheGain += gLevelExpTable[index][i].inc[LEVEL_STACHE];
     }
 
+    /* the gains go to the work buffer for the level-up screen */
     gWorkBuf->gains.stat.hp = hpGain;
     gWorkBuf->gains.stat.bp = bpGain;
     gWorkBuf->gains.stat.pow = powGain;
@@ -4026,6 +4332,7 @@ static void level_up_bro_jumps(TaskNode *owner)
     gWorkBuf->gains.stat.speed = speedGain;
     gWorkBuf->gains.stat.stache = stacheGain;
 
+    /* the stats before the level up, for the screen */
     gWorkBuf->before.stats.stat.hp = stats->maxHpBase;
     gWorkBuf->before.stats.stat.bp = stats->maxBpBase;
     gWorkBuf->before.stats.stat.pow = stats->powBase;
@@ -4089,6 +4396,10 @@ static void level_number_draw_big(TaskNode *obj)
     }
 }
 
+/* ==========================================================================
+ * Level up: the number that shrinks into its place
+ * ========================================================================== */
+
 /* The big number shrinks and moves to its place, where it replaces the old one. */
 static void level_number_shrink(TaskNode *obj)
 {
@@ -4096,6 +4407,7 @@ static void level_number_shrink(TaskNode *obj)
 
     if (obj->timer <= 0)
     {
+        /* the number is the new one from now on */
         obj->index = obj->number;
         if (obj->index == 16)
             obj->x += 4;
@@ -4106,6 +4418,7 @@ static void level_number_shrink(TaskNode *obj)
     }
     else
     {
+        /* the number is scaled down each frame, using an affine slot */
         s32 affineIndex = gWorld->affineNext--;
         OamAffineParams *affine = &gSys.affine[gSys.oamBank][affineIndex];
 
@@ -4115,6 +4428,7 @@ static void level_number_shrink(TaskNode *obj)
         affine->pd = 0x100 - obj->timer;
         s32 x = obj->x;
 
+        /* the number moves to its place: x 104 or 120, depending on the number */
         if (obj->index <= 8)
         {
             x += DIV((104 - x) * obj->timer * ONE_PIXEL, (256 - obj->timer) * 3 * ONE_PIXEL);
@@ -4126,6 +4440,7 @@ static void level_number_shrink(TaskNode *obj)
                 x += 4;
         }
 
+        /* the number moves to its place as it shrinks */
         s32 y = obj->y + DIV(((68 - obj->y) * obj->timer) << 8, ((256 - obj->timer) * 3) << 8);
 
         /* two affine, double-size 32x32 objects sharing the affine slot */
@@ -4175,10 +4490,15 @@ static void level_up_bro_lands(TaskNode *owner)
     }
 }
 
+/* ==========================================================================
+ * Level up: the new level and its stats
+ * ========================================================================== */
+
 /* After the pause the bro gets the next level and its gains (up to STAT_MAX), as long as it is not the last
  * one and his EXP are enough. Then tasks animate the "level up" sign and change the number. */
 static void level_up_raise_level(TaskNode *owner)
 {
+    /* first the pause runs out */
     if (owner->timer != 0)
     {
         owner->timer--;
@@ -4192,6 +4512,7 @@ static void level_up_raise_level(TaskNode *owner)
         const LevelExp *prevRec = levelRec - 1;
         s32 newLevel = level;
 
+        /* the stats before the level up; they are raised if there is a new level */
         s32 hp = gWorkBuf->before.stats.stat.hp;
         s32 bp = gWorkBuf->before.stats.stat.bp;
         s32 pow = gWorkBuf->before.stats.stat.pow;
@@ -4199,9 +4520,11 @@ static void level_up_raise_level(TaskNode *owner)
         s32 speed = gWorkBuf->before.stats.stat.speed;
         s32 stache = gWorkBuf->before.stats.stat.stache;
 
+        /* a new level when the bro has the EXP for it */
         u32 threshold = prevRec->exp;
         if (threshold <= hero->exp && (newLevel == 1 || (levelRec - 2)->exp <= threshold))
         {
+            /* the gains of the new level are added to the stats */
             prevRec = levelRec;
             newLevel++;
             hp += prevRec->inc[LEVEL_HP];
@@ -4211,6 +4534,7 @@ static void level_up_raise_level(TaskNode *owner)
             speed += prevRec->inc[LEVEL_SPEED];
             stache += prevRec->inc[LEVEL_STACHE];
 
+            /* no stat goes above its maximum */
             if (hp > STAT_MAX)
                 hp = STAT_MAX;
             if (bp > STAT_MAX)
@@ -4227,6 +4551,7 @@ static void level_up_raise_level(TaskNode *owner)
                 stache = STAT_MAX;
         }
 
+        /* the new level is saved, and the new stats go to the screen */
         hero->level = newLevel;
         gWorkBuf->after.stat.hp = hp;
         gWorkBuf->after.stat.bp = bp;
@@ -4235,18 +4560,23 @@ static void level_up_raise_level(TaskNode *owner)
         gWorkBuf->after.stat.speed = speed;
         gWorkBuf->after.stat.stache = stache;
 
+        /* the sign animates and the number changes, as tasks of their own */
         TaskNode *task = late_task_add(level_up_banner_anim, gWorld->levelUpSign);
         task->timer = 70;
 
+        /* the level-up sound of Luigi or of Mario */
         if (index != 0)
             play_sound(SE_LUIGI_LEVEL_UP, -1);
         else
             play_sound(SE_MARIO_LEVEL_UP, -1);
 
+        /* the new number comes 30 frames later */
         task = late_task_add(level_up_new_number, NULL);
         task->x = owner->x;
         task->data = owner->data;
         task->timer = 30;
+
+        /* a long pause, then everything slides to the left */
         owner->timer = 150;
         owner->fn = level_up_slide_start;
     }
@@ -4273,12 +4603,17 @@ static void level_up_slide_start(TaskNode *owner)
     }
 }
 
+/* ==========================================================================
+ * Level up: the slide and the stat rows
+ * ========================================================================== */
+
 /* Moves the bro, the signs, the number and BG3 to the left. Once they are there, the six stats appear at the
  * right, which count up one after the other. */
 static void level_up_slide_left(TaskNode *owner)
 {
     ActorPart *bro = owner->data;
 
+    /* everything moves 3 pixels to the left each frame */
     bro->body.pos.x -= 3 * ONE_PIXEL;
     gWorld->nameSign->x -= 3;
     gWorld->levelNumber->x -= 3;
@@ -4286,6 +4621,7 @@ static void level_up_slide_left(TaskNode *owner)
     REG_BUF_BG3HOFS += 3;
     owner->timer -= 3;
 
+    /* when the slide would go past 24, the last step is shortened */
     s32 overshoot = owner->timer - 24;
     if (overshoot > 0)
         return;
@@ -4300,8 +4636,11 @@ static void level_up_slide_left(TaskNode *owner)
         owner->timer -= overshoot;
     }
 
+    /* everything is in place */
     owner->timer = 0;
     REG_BUF_BG3HOFS = 0;
+
+    /* the bro's picture is drawn at the left */
     gWorld->tileWindow->clear_rect(1, 8, 4, 14, 13);
 
     if (bro->id == PART_ID_MARIO)
@@ -4324,6 +4663,7 @@ static void level_up_slide_left(TaskNode *owner)
     s32 row_y = 93;
     s32 row_y2 = 32;
 
+    /* six stat rows, each with a count of its gain */
     for (; i < 6; i++)
     {
         gWorld->resultCounts[i] = result_count_add(
@@ -4383,10 +4723,15 @@ static void bonus_cursor_draw_rope(TaskNode *owner)
     gSys.oamCur = oam;
 }
 
+/* ==========================================================================
+ * Level up: the stats count up
+ * ========================================================================== */
+
 /* The stats count up; the bar of each lights up when its number starts. A skips to the end of the count,
  * another A ends it. Then the bros's stats are stored and the cursor for the bonus comes in. */
 static void level_up_count_stats(TaskNode *owner)
 {
+    /* the bar of each stat lights up when its count starts */
     for (s32 i = 0; i < 6; i++)
     {
         if (gWorld->resultCounts[i]->gain->until == owner->timer + 1)
@@ -4402,6 +4747,7 @@ static void level_up_count_stats(TaskNode *owner)
 
         if (gSys.keys[1].pressed & A_BUTTON)
         {
+            /* A ends the count: all bars light up */
             owner->timer = 92;
             gWorld->tileWindow->copy_rect(
                 0, 12, 5, 6, 12, (u16 *)ARCHIVE_ENTRY(gBattlePictures, gBattlePictureIds[PICTURE_STAT_BARS]),
@@ -4410,16 +4756,19 @@ static void level_up_count_stats(TaskNode *owner)
     }
     else if (owner->timer == 92)
     {
+        /* the count's sound stops */
         sound_stop_song(SE_STATS_COUNT);
 
         if (gSys.keys[1].pressed & A_BUTTON)
         {
+            /* A goes on to the bonus */
             play_sound(SE_COUNT, -1);
             owner->timer++;
         }
     }
     else if (owner->timer <= 164)
     {
+        /* the wait: A ends it at once */
         owner->timer++;
         if (gSys.keys[1].pressed & A_BUTTON)
             owner->timer = 165;
@@ -4429,6 +4778,7 @@ static void level_up_count_stats(TaskNode *owner)
         s32 index = owner->x;
         BroStats *hero = &gParty->bros[index];
 
+        /* the new stats are stored for the bro */
         hero->maxHpBase = gWorkBuf->after.stat.hp;
         hero->maxBpBase = gWorkBuf->after.stat.bp;
         hero->powBase = gWorkBuf->after.stat.pow;
@@ -4436,6 +4786,7 @@ static void level_up_count_stats(TaskNode *owner)
         hero->speedBase = gWorkBuf->after.stat.speed;
         hero->stacheBase = gWorkBuf->after.stat.stache;
 
+        /* Lakitu comes in with the cursor for the bonus */
         Actor *lakitu = actor_spawn(NULL, SPRITE_LEVEL_UP_LAKITU, gWorld->battleMap->camera_x() + 260,
                                     gWorld->battleMap->camera_y() + 160, 132, 1, 1);
         gWorld->lakitu = lakitu;
@@ -4447,6 +4798,7 @@ static void level_up_count_stats(TaskNode *owner)
         lakitu->noContact = 1;
         lakitu->side = SIDE_OUT;
 
+        /* no bro has the turn now */
         gWorld->active = NULL;
         cursor_place(lakitu->baseX / ONE_PIXEL, lakitu->baseY / ONE_PIXEL,
                      112 - gWorld->battleMap->camera_y(), LEVEL_UP_CURSOR_COMES, SPRITE_LEVEL_UP);
@@ -4454,6 +4806,8 @@ static void level_up_count_stats(TaskNode *owner)
         Actor *cursor = gWorld->cursor;
         s16 rowY = 28;
         Sprite *sprite = cursor->sprite;
+
+        /* the rope from the top to the cursor is drawn by a task */
         TaskNode *task = task_list_add(&gWorld->drawTasks, bonus_cursor_draw_rope);
         task->y = rowY;
         task->obj = sprite;
@@ -4461,6 +4815,8 @@ static void level_up_count_stats(TaskNode *owner)
         lakitu->side = SIDE_OUT;
         ActorPart *bro = owner->data;
         sound_stop_song(SE_COUNT);
+
+        /* the bro waits in his pose */
         bro_pose(bro, WIN_WAIT);
 
         owner->fn = bonus_cursor_slide_in;
@@ -4503,6 +4859,10 @@ static void bonus_cursor_ready(TaskNode *owner)
     }
 }
 
+/* ==========================================================================
+ * The bonus for the level up: the stat and the roulette
+ * ========================================================================== */
+
 /* Choosing the stat that gets the bonus: Up and Down move the cursor, which wraps around, A grabs the row. */
 static void bonus_choose_stat(TaskNode *owner)
 {
@@ -4510,6 +4870,7 @@ static void bonus_choose_stat(TaskNode *owner)
     Actor *lakitu = gWorld->lakitu;
     s32 row = gWorld->commandCursor & CURSOR_ENTRY;
 
+    /* up and down move the row */
     if (gSys.keys[1].fired & DPAD_UP)
     {
         play_sound(SE_MENU_MOVE, -1);
@@ -4522,6 +4883,7 @@ static void bonus_choose_stat(TaskNode *owner)
         row++;
     }
 
+    /* above the first row, the cursor jumps to the last one */
     if (row < 0)
     {
         row = 5;
@@ -4529,6 +4891,7 @@ static void bonus_choose_stat(TaskNode *owner)
                             32 - gWorld->battleMap->camera_y());
     }
 
+    /* below the last row, the cursor jumps to the first one */
     if (row > 5)
     {
         row = 0;
@@ -4549,6 +4912,7 @@ static void bonus_choose_stat(TaskNode *owner)
         cursor_place(x, y, z, LEVEL_UP_CURSOR_POINTS, SPRITE_BATTLE_ICONS);
     }
 
+    /* Lakitu pulls his rope up or lets it down with the D-pad */
     if (gSys.keys[1].pressed & DPAD_UP)
         sprite_set_action(lakitu, LAKITU_PULL_UP, SAME_SPRITE, 0);
     else if (gSys.keys[1].pressed & DPAD_DOWN)
@@ -4556,6 +4920,7 @@ static void bonus_choose_stat(TaskNode *owner)
     else if (gSys.keys[1].released & (DPAD_UP | DPAD_DOWN))
         sprite_set_action(lakitu, LAKITU_WAIT, SAME_SPRITE, 0);
 
+    /* A grabs the row: Lakitu waits and the cursor grabs it */
     if (gSys.keys[1].pressed & A_BUTTON)
     {
         if (lakitu->sprite->anim != LAKITU_WAIT)
@@ -4593,6 +4958,7 @@ static void bonus_digits_roll(u8 *digits, s32 level, u16 *statList, u16 *gains, 
     s32 limit;
     s32 *st;
 
+    /* the factors of the stat: Mario's and Luigi's differ */
     if (hero == 0)
     {
         switch (stat)
@@ -4654,6 +5020,7 @@ static void bonus_digits_roll(u8 *digits, s32 level, u16 *statList, u16 *gains, 
         }
     }
 
+    /* three thresholds for the stat, from its gain and its level */
     st = stats;
     fGain = gain;
     acc = fGain * 0.75 * 256.0;
@@ -4662,17 +5029,20 @@ static void bonus_digits_roll(u8 *digits, s32 level, u16 *statList, u16 *gains, 
     st[1] = (s32)(fGain * 0.5 * 256.0) + (s32)(fScale * 0.5);
     st[2] = (s32)(fGain * 0.25 * 256.0) + (s32)(fScale * 0.75);
 
+    /* the stat's value picks a row of the table: a stat that lags behind gets the bigger numbers */
     for (j = 0; j < 3; j++)
     {
         if ((value << 8) < stats[j])
             break;
     }
 
+    /* the scale grows with the level */
     quotient = (level << 8) / 5;
     if (quotient < 256)
         quotient = 0x100;
     scale = (scale * quotient) / 256;
 
+    /* the further ahead the stat is, the smaller the scale */
     if (j == 1)
         scale = (((scale - 0x100) * 2) / 3) + 0x100;
     if (j == 2)
@@ -4680,12 +5050,15 @@ static void bonus_digits_roll(u8 *digits, s32 level, u16 *statList, u16 *gains, 
     if (j == 3)
         scale = 0x100;
 
+    /* the first five numbers come from one random group of the row */
     pick = rand_below(4, mt19937_next()) * 5;
 
     for (i = 0; i < 5; i++)
     {
+        /* a number is the table value times the scale, at least 1 */
         digits[i] = (table[j][pick + i] * scale) / 1024 + 1;
 
+        /* a number is kept within the limit of the level and within 5 */
         if (digits[i] > level / 10 + 3 || digits[i] > 5)
         {
             adjusted++;
@@ -4696,11 +5069,15 @@ static void bonus_digits_roll(u8 *digits, s32 level, u16 *statList, u16 *gains, 
         }
     }
 
+    /* the second five numbers come from another group */
     prev = pick;
     pick = rand_below(4, mt19937_next()) * 5;
+
+    /* the same group as the first five is drawn again */
     if (prev == pick)
         pick = rand_below(4, mt19937_next()) * 5;
 
+    /* the second five numbers, with the same limits */
     for (i = 0; i < 5; i++)
     {
         digits[5 + i] = (table[j][pick + i] * scale) / 1024 + 1;
@@ -4715,6 +5092,7 @@ static void bonus_digits_roll(u8 *digits, s32 level, u16 *statList, u16 *gains, 
         }
     }
 
+    /* many numbers were capped: some of the 5s and limits are halved at random */
     if (adjusted > 3)
     {
         adjusted /= 2;
@@ -4895,6 +5273,10 @@ static void bonus_show_points(TaskNode *owner)
     }
 }
 
+/* ==========================================================================
+ * The bonus points go into the stat
+ * ========================================================================== */
+
 /* The points of the bonus (decimal digits in owner->index) stand beside the row for ten frames, then they are
  * added to the bro's stat, and the row counts up. */
 static void bonus_add_points(TaskNode *owner)
@@ -4906,20 +5288,29 @@ static void bonus_add_points(TaskNode *owner)
 
     draw_big_digits_mario(points, rightEdge, rowY, 0);
 
+    /* after ten frames the points go into the stat */
     if (++owner->timer > 9)
     {
+        /* the two decimal digits become one number */
         owner->index = (owner->index & 0xF) + (owner->index >> 4) * 10;
         gWorld->resultCounts[statRow]->fn = NULL;
+
+        /* the old count of the row stops, and a new one counts the stat up */
         ResultCount *entry =
             result_count_add(owner, owner->index, gWorkBuf->after.list[statRow], LIMIT_3_DIGITS, 0, 0, 32, 12,
                              (owner->index <= 9) ? 188 : 192, rowY, 168, statRow * 16 + 42, 168);
         gWorld->resultCounts[statRow] = entry;
+
+        /* the points go to the stat of the bro */
         BroStats *hero = &gParty->bros[owner->x];
 
+        /* the row picks the stat the points go to */
         switch (gWorld->commandCursor)
         {
         case BONUS_HP:
             hero->maxHpBase += owner->index;
+
+            /* never above the maximum */
             if (hero->maxHpBase > STAT_MAX)
                 hero->maxHpBase = STAT_MAX;
 
@@ -5128,9 +5519,14 @@ static void level_up_new_number(TaskNode *owner)
     }
 }
 
+/* ==========================================================================
+ * Level up: the big picture and the ring
+ * ========================================================================== */
+
 /* Shows the big picture of the bro and lets a ring of twelve stars burst from the middle. */
 static void level_up_ring_start(TaskNode *owner)
 {
+    /* waits until the level number is done */
     if (gWorld->levelNumber->timer > 0)
         return;
 
@@ -5148,6 +5544,7 @@ static void level_up_ring_start(TaskNode *owner)
                                       TILEMAP_PALETTE(8));
     }
 
+    /* the ring starts from the camera position */
     s32 x = gWorld->battleMap->camera_x() + 120;
     s32 y = gWorld->battleMap->camera_y() + 160;
     Actor *orbit = actor_spawn(NULL, SPRITE_LEVEL_UP, x, y, 80, 0, 1);
@@ -5157,6 +5554,7 @@ static void level_up_ring_start(TaskNode *owner)
     orbit->sprite->prio2 = 0;
     orbit->sprite->prio3 = 0;
 
+    /* the stars are on a circle of radius 48 */
     orbit->work[CIRCLE_RADIUS] = 48;
     orbit->pos.x += gCosineTable[0] / 64 * orbit->work[CIRCLE_RADIUS];
     orbit->pos.z += gSineTable[0] / 64 * orbit->work[CIRCLE_RADIUS];
@@ -5164,6 +5562,7 @@ static void level_up_ring_start(TaskNode *owner)
     orbit->node->sprite = orbit->sprite;
     orbit->node->chain = &orbit->pos;
 
+    /* eleven more stars on the circle, evenly spaced */
     for (s32 i = 1; i < 12; i++)
     {
         u32 angle = DIV(i << 8, 12);
@@ -5175,6 +5574,7 @@ static void level_up_ring_start(TaskNode *owner)
         orbit->pos.next = node;
     }
 
+    /* the ring is kept; it grows in the next step */
     gWorld->ringObj = orbit;
     owner->fn = level_up_ring_grow;
     play_sound(SE_LEVEL_UP_STARS, -1);
@@ -5210,6 +5610,10 @@ static void level_up_ring_grow(TaskNode *owner)
     }
 }
 
+/* ==========================================================================
+ * The end of the battle: the bros take their stats
+ * ========================================================================== */
+
 /* The battle bros take over the stats from the party data, which the level-up screen may have changed. */
 void battle_end_load_bros(TaskNode *owner)
 {
@@ -5218,6 +5622,7 @@ void battle_end_load_bros(TaskNode *owner)
     /* The bro takes over his stats from the party data. */
     BroStats *stats = gParty->bros - bro->id - 1;
 
+    /* the bro is on the field again */
     bro->body.side = SIDE_HERO;
     bro->level = stats->level;
     bro->hp = stats->hp != 0 ? stats->hp : 1;
@@ -5233,6 +5638,7 @@ void battle_end_load_bros(TaskNode *owner)
     bro->gearEffect[WORN_PANTS] = stats->gearStat[WORN_PANTS_EFFECT] + 1;
     bro->gearEffect[WORN_ACCESSORY] = stats->gearStat[WORN_ACCESSORY_EFFECT] + 1;
 
+    /* then Luigi, if he is in the battle */
     bro = gWorld->heroes[1];
     if (bro != NULL)
     {
@@ -5254,6 +5660,7 @@ void battle_end_load_bros(TaskNode *owner)
         bro->gearEffect[WORN_ACCESSORY] = stats->gearStat[WORN_ACCESSORY_EFFECT] + 1;
     }
 
+    /* an event is raised, and the next step waits for it */
     battle_raise_events_and_pause(BATTLE_EVENT_CLOSED);
     owner->timer = 1;
     owner->fn = battle_end_finish;
@@ -5375,6 +5782,10 @@ static void bonus_cursor_slide_out(TaskNode *owner)
         owner->fn = NULL;
     }
 }
+
+/* ==========================================================================
+ * The hint window: its texts
+ * ========================================================================== */
 
 /* Picks which text of the hint window is shown (its row in the table of the second text). */
 static void hint_window_set_mode(u8 mode)
@@ -5527,6 +5938,10 @@ static void reward_icons_draw(void)
 
     gSys.oamCur = dst;
 }
+
+/* ==========================================================================
+ * The hint scene: an advanced form is found
+ * ========================================================================== */
 
 /* The first bro has an idea. */
 static void hint_scene_notice(TaskNode *owner)
@@ -5721,6 +6136,10 @@ static void hint_scene_end(TaskNode *owner)
     }
 }
 
+/* ==========================================================================
+ * Game over: the text and the circle
+ * ========================================================================== */
+
 /* Game over, second step: once the timer has run out and nothing else is busy, shows the "game over" sprite
  * of the language (SPRITE_GAME_OVER) just above the screen and darkens every palette except its own and those
  * of the fallen heroes, whose panels go. */
@@ -5836,6 +6255,10 @@ void dodge_signs_show_attack(Actor *obj)
     gWorld->dodge = obj->attack->dodge;
     dodge_signs_update();
 }
+
+/* ==========================================================================
+ * Drops of the beaten enemies
+ * ========================================================================== */
 
 /* Adds one of the two items an enemy may drop: the first for certain (sure != 0), else the second when a roll
  * of 0-30 is below its weight plus bonus. */

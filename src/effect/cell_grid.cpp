@@ -34,13 +34,17 @@ void CellGrid::run()
     u32 visible = 0; /* a bit per matrix */
     s32 k;           /* the matrix */
 
+    /* the turn goes on while the speed is not zero */
     if (speed != 0)
         this->frame = frame + 1;
 
+    /* each diagonal of squares has its own matrix */
     for (k = 33 - (cols + rows); k < 32; k++)
     {
+        /* the angle of this diagonal, staggered by its number */
         s32 angle = frame * speed + k * stagger - stagger * 32;
 
+        /* a diagonal that has not turned yet is drawn as it is */
         if (angle <= 0)
         {
             OamAffineParams *affine = &gSys.affine[gSys.oamBank][k];
@@ -53,6 +57,7 @@ void CellGrid::run()
         }
         else if (angle < 64)
         {
+            /* the cosine gives how far the square is turned */
             s32 t = gCosineTable[angle & 0xFF] / 64;
             s32 a = cellW * (t + 0x100) / 2;
             s32 c = (t - 0x100) * cellH / 2;
@@ -65,6 +70,7 @@ void CellGrid::run()
             c = DIV((c * -31) << 8, t);
             a = DIV((a * 31) << 8, t);
 
+            /* the inverse matrix of the turned square */
             OamAffineParams *affine = &gSys.affine[gSys.oamBank][k];
             affine->pa = d;
             affine->pb = b;
@@ -74,12 +80,14 @@ void CellGrid::run()
         }
     }
 
+    /* nothing is visible: the grid removes itself */
     if (visible == 0)
     {
         delete this;
     }
     else
     {
+        /* one sprite per visible square is written to the list */
         u16 *oam = gSys.oamCur;
         u32 attr2 = OAM_PALETTE(palette) | tile;
         s32 y;
@@ -92,6 +100,7 @@ void CellGrid::run()
 
             for (s32 col = 0, x = (cellW - 32) / 2; col < cols; col++, x += cellW)
             {
+                /* the square's diagonal gives its matrix */
                 s32 diagonal = 31 - (row + col);
 
                 if ((1 << diagonal) & visible)

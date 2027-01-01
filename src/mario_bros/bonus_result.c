@@ -55,21 +55,27 @@ void mb_bonus_result_load(void)
 {
     s16 fade = gMb.bldy;
 
+    /* the fade takes one step: the blend and the brightness go down */
     gMb.bldalpha--;
     fade--;
     gMb.bldy = fade;
+
+    /* the music stops one step before the end of the fade */
     if (fade == 1)
         m4a_mplay_all_stop();
 
+    /* the fade is done: the result picture is drawn */
     if (fade <= 0)
     {
         u8 i;
         struct MbPlayer *player;
 
+        /* the screen is put back to the top left */
         gMb.scroll[1].y = 0;
         gMb.scroll[1].x = 0;
         gMb.bldy = 0;
 
+        /* the result picture depends on the number of players */
         if (gMb.game->playerMax == 0)
             huff_uncomp(gBonusResultMap1, RESULT_MAP);
         else if (gMb.game->playerMax == 1)
@@ -79,6 +85,7 @@ void mb_bonus_result_load(void)
         else
             huff_uncomp(gBonusResultMap4, RESULT_MAP);
 
+        /* the other players get a short name on their pipe; the own player's name is written in three rows */
         for (i = 0; i <= gMb.game->playerMax; i++)
         {
             u16 *map;
@@ -108,6 +115,7 @@ void mb_bonus_result_load(void)
             }
         }
 
+        /* the local player stands in front of the pipes, unless he is out */
         player = gMb.players[gMb.game->localPlayer];
         if (!player->out)
         {
@@ -119,6 +127,7 @@ void mb_bonus_result_load(void)
             mb_player_load_palette(player->id);
         }
 
+        /* the result song starts and the next phase begins */
         m4a_song_start(SONG_RESULT);
         gMb.phase++;
         gMb.sleepOptions = RESET_SLEEP_OPTIONS & (SLEEP_OPTION_KEYS | SLEEP_OPTION_IDLE);
@@ -188,6 +197,7 @@ void mb_bonus_count_coins(void)
     struct MbPlayer *player = gMb.players[id];
     u8 shown = player->frame;
 
+    /* the players are drawn while the coins come one at a time */
     mb_bonus_draw_players();
     timer++;
     gMb.game->timer = timer;
@@ -199,6 +209,7 @@ void mb_bonus_count_coins(void)
         gMb.game->timer = 0;
         map = (u16 *)(VRAM + gBonusPipePlaces[gMb.game->playerMax][id]);
 
+        /* a coin is left: it goes into the pipe and adds 800 points */
         if (player->coins != 0)
         {
             *(map + shown + 3) = COIN_TILE;
@@ -215,6 +226,7 @@ void mb_bonus_count_coins(void)
         }
         else
         {
+            /* no coin left: the times sign and the digits are written under the pipe */
             map[RESULT_ROW + 14] = RESULT_TIMES;
             map[RESULT_ROW + 16] = RESULT_DIGIT + 8;
             map[RESULT_ROW + 17] = RESULT_DIGIT;
@@ -222,6 +234,7 @@ void mb_bonus_count_coins(void)
             gMb.game->timer = 0;
             player->frame = 0;
 
+            /* the last player's pipe ends the count; the others go on with the next player */
             if (id >= gMb.game->playerMax)
                 gMb.phase = CLASSIC_ALL_COUNTED;
             else
@@ -266,15 +279,19 @@ void mb_bonus_verdict(void)
     u16 letter = gMb.game->timer;
     u16 *map;
 
+    /* a letter appears every second frame */
     mb_bonus_draw_players();
     letter++;
     gMb.game->timer = letter;
     letter >>= 1;
 
+    /* coins are left: NO BONUS is written letter by letter */
     if (gMb.game->bonusCoins != 0)
     {
         map = (u16 *)(VRAM + gNoBonusPlaces[gMb.game->playerMax]);
         map[letter] = gNoBonusTiles[letter];
+
+        /* the word is done after its seventh letter: its song plays */
         if (letter <= 6)
             return;
 
@@ -289,6 +306,7 @@ void mb_bonus_verdict(void)
         if (letter <= 6)
             return;
 
+        /* after PERFECT the number of the bonus follows: 3000 in level 4, else 5000 */
         letter += 2;
 
         if (gMb.level == 4)
@@ -301,6 +319,7 @@ void mb_bonus_verdict(void)
             for (; i < 8; i++)
                 *(map + letter + i) = gPerfect3000Tiles[i];
 
+            /* each player still in the game gets the points; the own player poses as the winner */
             for (i = 0; i <= gMb.game->playerMax; i++)
             {
                 struct MbPlayer *player = gMb.players[i];
@@ -342,10 +361,12 @@ void mb_bonus_verdict(void)
             }
         }
 
+        /* the panel shows the new score, and the PERFECT song plays */
         mb_redraw_panel();
         m4a_song_start(SONG_PERFECT);
     }
 
+    /* the verdict is over: the next phase is the leave phase */
     gMb.game->timer = 0;
     gMb.phase = CLASSIC_RESULT_LEAVE;
 }
@@ -357,6 +378,7 @@ void mb_bonus_leave(void)
     u16 timer = gMb.game->timer;
     u8 i;
 
+    /* the first frame: with PERFECT every player gets a life; with NO BONUS the wait starts at frame 100 */
     if (timer == 0)
     {
         if (gMb.game->bonusCoins == 0)
@@ -381,6 +403,7 @@ void mb_bonus_leave(void)
 
     mb_bonus_draw_players();
 
+    /* with PERFECT a sprite is drawn on the right of each player still in */
     if (gMb.game->bonusCoins == 0)
     {
         struct MbSprite sprite;
@@ -406,6 +429,7 @@ void mb_bonus_leave(void)
         }
     }
 
+    /* after 150 frames, A or Start moves on to the next stage at once */
     if (timer > 150)
     {
         if (gMb.game->playerMax != 0)
@@ -422,11 +446,13 @@ void mb_bonus_leave(void)
         }
     }
 
+    /* the wait goes on; the stage ends when it is over */
     timer++;
     gMb.game->timer = timer;
 
     if (timer >= BONUS_LEAVE_FRAMES)
     {
+        /* the screen darkens, then the next stage begins */
         gMb.game->timer = 0;
         gMb.bldcnt = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
         if (gMb.game->playerMax == 0)

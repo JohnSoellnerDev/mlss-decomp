@@ -33,6 +33,10 @@ extern const s8 gBroBoxes[];
 extern const s16 gEnemyBoxOffsets[];
 extern const s8 gEnemyBoxes[];
 
+/* ==========================================================================
+ * Starting a sprite's action
+ * ========================================================================== */
+
 /* Starts an action of a sprite; the depth, which sprite_set_anim changes, stays. */
 static void sprite_restart(Sprite *sprite, s32 action, s32 frame, s32 flip, s32 animSpeed, s32 hold)
 {
@@ -57,6 +61,7 @@ void sprite_set_action(Actor *obj, s32 action, s32 spriteId, s32 frame)
     Actor *child;
     s32 ownId;
 
+    /* a bro who is held keeps the picture he has */
     if (obj->hold && obj->part->id < 0)
         return;
 
@@ -67,6 +72,7 @@ void sprite_set_action(Actor *obj, s32 action, s32 spriteId, s32 frame)
     s32 hold = 0;
     s32 flip = sprite->flipX;
 
+    /* only the body of a part has a sprite of its own */
     if (obj->part == NULL || obj != &obj->part->body)
     {
         ownId = 0;
@@ -76,6 +82,7 @@ void sprite_set_action(Actor *obj, s32 action, s32 spriteId, s32 frame)
         ownId = obj->part->setup->spriteId;
         if (ownId == 0)
         {
+            /* a part without a sprite id takes the one of its ring's main part */
             ActorPart *scan = obj->part->link;
 
             while (!(scan->tmpl->status & IS_MAIN_PART))
@@ -91,8 +98,10 @@ void sprite_set_action(Actor *obj, s32 action, s32 spriteId, s32 frame)
     if (action < 0) /* REST_ACTION */
         action = restAction;
 
+    /* the body of a battler gets the rules for bros and enemies */
     if (obj == &obj->part->body)
     {
+        /* a bro: down, tripped and weak pictures come first */
         if (obj->side == SIDE_HERO)
         {
             s32 downId;
@@ -110,6 +119,7 @@ void sprite_set_action(Actor *obj, s32 action, s32 spriteId, s32 frame)
                 child = NULL;
             }
 
+            /* Mario's or Luigi's pictures for tripped and down */
             s16 id = obj->part->id;
             if (id == PART_ID_MARIO)
             {
@@ -122,6 +132,7 @@ void sprite_set_action(Actor *obj, s32 action, s32 spriteId, s32 frame)
                 downId = SPRITE_LUIGI_DOWN;
             }
 
+            /* his own picture gives way to the tripped or down one */
             if (spriteId == ownId)
             {
                 if (action == HERO_STAND)
@@ -136,6 +147,7 @@ void sprite_set_action(Actor *obj, s32 action, s32 spriteId, s32 frame)
                     action = HERO_STAND_WEAK;
             }
 
+            /* carrying: the carrier gets his carrying picture, the one on his back another */
             if (gWorld->carrying)
             {
                 switch (spriteId)
@@ -154,11 +166,14 @@ void sprite_set_action(Actor *obj, s32 action, s32 spriteId, s32 frame)
                     break;
                 }
 
+                /* the picture changes only when it is a new one */
                 if (spriteId != SAME_SPRITE && spriteId != shownId)
                     hidden_sprite_set_id(sprite, spriteId);
 
+                /* the carrier's own sprite starts the action first */
                 sprite_restart(sprite, action, frame, flip, animSpeed, hold);
 
+                /* the other bro's sprite is the one on the back */
                 if (obj != &gWorld->slots[SLOT_MARIO]->body)
                     sprite = gWorld->slots[SLOT_MARIO]->body.sprite;
                 else
@@ -166,6 +181,7 @@ void sprite_set_action(Actor *obj, s32 action, s32 spriteId, s32 frame)
 
                 shownId = sprite->spriteId | ((sprite->bank + 1) << 12);
 
+                /* the one on the back gets the picture that goes with it */
                 switch (spriteId)
                 {
                 case SPRITE_MARIO_CARRIES:
@@ -316,6 +332,7 @@ void sprite_set_action(Actor *obj, s32 action, s32 spriteId, s32 frame)
                     return;
                 }
 
+                /* the one on the back: picture changed if needed, then its action starts */
                 if (spriteId != shownId)
                     hidden_sprite_set_id(sprite, spriteId);
 
@@ -325,6 +342,7 @@ void sprite_set_action(Actor *obj, s32 action, s32 spriteId, s32 frame)
         }
         else if (obj->side == SIDE_ENEMY)
         {
+            /* an enemy that stands while down shows its hurt pose and holds it */
             if (spriteId == ownId && action == ENEMY_STANDS)
             {
                 if (obj->part->status & STATUS_DOWN)
@@ -341,9 +359,11 @@ void sprite_set_action(Actor *obj, s32 action, s32 spriteId, s32 frame)
         }
     }
 
+    /* the actor's own picture changes, unless it stays the same */
     if (spriteId != shownId)
         hidden_sprite_set_id(sprite, spriteId);
 
+    /* a battler with several parts: every part of the ring gets the action */
     ActorPart *ring = obj->part;
     if (ring != NULL && (&ring->body == obj || obj->attached))
     {
@@ -357,6 +377,7 @@ void sprite_set_action(Actor *obj, s32 action, s32 spriteId, s32 frame)
             }
         }
 
+        /* the next part of the ring, until the ring is round */
         node = ring->link;
         if (node == NULL)
             return;
@@ -379,6 +400,7 @@ void sprite_set_action(Actor *obj, s32 action, s32 spriteId, s32 frame)
         return;
     }
 
+    /* an actor on its own: only its sprite gets the action */
     sprite_restart(sprite, action, frame, flip, animSpeed, hold);
 }
 
@@ -411,10 +433,12 @@ void sprite_copy_pose_to_ring(Actor *obj)
     s32 hold = part->hold;
     s32 animSpeed = part->animSpeed;
 
+    /* the pose goes to the whole ring and the actors attached to it */
     ActorPart *ring = obj->part;
     if (ring == NULL)
         return;
 
+    /* a part that is not the body gets the pose only when it is attached */
     if (&ring->body != obj)
     {
         if (!obj->attached)
@@ -424,6 +448,7 @@ void sprite_copy_pose_to_ring(Actor *obj)
                         animSpeed);
     }
 
+    /* the actors attached to the main part get it too */
     for (Actor *child = ring->body.child; child != NULL; child = child->child)
     {
         if (child->attached)
@@ -433,6 +458,7 @@ void sprite_copy_pose_to_ring(Actor *obj)
         }
     }
 
+    /* then the other parts of the ring, one after the other */
     ActorPart *node = ring->link;
     if (node == NULL)
         return;
@@ -454,6 +480,10 @@ void sprite_copy_pose_to_ring(Actor *obj)
         node = node->link;
     }
 }
+
+/* ==========================================================================
+ * The list of active sprites
+ * ========================================================================== */
 
 /* Makes a sprite that shows animation `variant` of sprite id, with priority attr. mode 1: it is not put
  * on the active list. */
@@ -600,6 +630,10 @@ u32 sprite_count_parts(Sprite *sprite)
     return count;
 }
 
+/* ==========================================================================
+ * Placing OBJs on the screen
+ * ========================================================================== */
+
 /* Puts an OBJ at a place on the screen, or marks it as not visible (attr3 = 1) when it lies outside. */
 void oam_node_set_position(OamNode *node, s32 x, s32 y)
 {
@@ -632,6 +666,10 @@ void oam_node_place_at(OamNode *node, s32 x, s32 y, s32 h)
     node->key = pos[2] | (1 << 30);
     node->attr2 = (node->attr2 & ~OAM_PRIORITY(3)) | OAM_PRIORITY(node->key >> 30);
 }
+
+/* ==========================================================================
+ * Text and digits drawn into tiles
+ * ========================================================================== */
 
 /* Draws a text into a block of tiles that is maxTiles wide, until it reaches the right end. 0xFE takes
  * the next character from the second font; 0xFF is skipped. */
@@ -750,11 +788,16 @@ s32 draw_decimal_digits(s32 value, void (*put_digit)(s32, s32, u32), u32 arg)
     return digits;
 }
 
+/* ==========================================================================
+ * Boxes that touch other battlers
+ * ========================================================================== */
+
 /* Gives the actor its box for touching others in the current frame of its sprite. A frame can have
  * several boxes: index 0 is the first one, and the function returns the index of the next, or -1 after
  * the last. Only the sprites of the bros and the enemies have boxes. */
 s32 actor_load_touch_box(Actor *obj, s32 index)
 {
+    /* an actor without contact has no box */
     if (obj->noContact)
         return -1;
     if (obj->part == NULL)
@@ -764,6 +807,7 @@ s32 actor_load_touch_box(Actor *obj, s32 index)
     if (sprite == NULL)
         return -1;
 
+    /* a bro's picture has its boxes in the bros' table */
     if (sprite->bank == 1)
     {
         s32 anim;
@@ -775,12 +819,14 @@ s32 actor_load_touch_box(Actor *obj, s32 index)
         if (id == PART_ID_LUIGI)
             anim = 77;
 
+        /* a bro without boxes in this table has none */
         offset = gBroBoxOffsets[anim];
         if (offset < 0)
             return -1;
 
         const s8 *row = gBroBoxes + offset + index * 9;
 
+        /* the first box: the row of the current frame, searched from the top */
         if (index == 0)
         {
             while (row[0] != sprite->frame && row[0] != -1)
@@ -800,6 +846,7 @@ s32 actor_load_touch_box(Actor *obj, s32 index)
         obj->boxMinY = (row[5] * sx) / 256;
         obj->boxMaxY = (row[6] * sx) / 256;
 
+        /* the last number of a row says whether another box follows */
         if (row[8] == 0)
             return index + 1;
     }
@@ -807,6 +854,7 @@ s32 actor_load_touch_box(Actor *obj, s32 index)
     {
         s32 offset;
 
+        /* an enemy's boxes are found by its sprite id */
         offset = gEnemyBoxOffsets[sprite->spriteId];
         if (offset < 0)
             return -1;
@@ -838,6 +886,10 @@ s32 actor_load_touch_box(Actor *obj, s32 index)
 
     return -1;
 }
+
+/* ==========================================================================
+ * Palette for the menu over the bros
+ * ========================================================================== */
 
 /* After menu_palette_borrow: OBJ palette 13 gets its old colours again. Whatever has taken it since then
  * moves to a free palette below. */
@@ -882,6 +934,10 @@ void menu_palette_give_back(void)
         gSys.objPalDirty |= 1 << 13;
     }
 }
+
+/* ==========================================================================
+ * Digits and text widths
+ * ========================================================================== */
 
 /* The decimal digits of a number, one in each nibble. */
 s32 to_bcd(s32 value)
@@ -950,6 +1006,10 @@ s32 measure_text(u32 index, u8 *text, s32 spacing)
         }
     }
 }
+
+/* ==========================================================================
+ * How enemies react to the bros' attacks
+ * ========================================================================== */
 
 /* How an enemy takes a jump, a hammer or a hand attack of the bros (enum SoloAttack): enum PartReaction, -1
  * for other kinds. */

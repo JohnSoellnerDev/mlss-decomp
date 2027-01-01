@@ -48,6 +48,7 @@ void mb_players_pow(u8 id)
  * cells become those of the flatter block. The original does not check whether there is a free actor. */
 void mb_pow_hit(struct MbPlayer *player, s16 x, s16 y, u8 cell)
 {
+    /* the block is hit only when no shake runs and the player rises into it */
     if (gMb.game->powShake == SHAKE_NONE && (cell >= CELL_POW && cell <= CELL_POW_HIT_TWICE + 3) &&
         player->vy <= 0)
     {
@@ -63,11 +64,13 @@ void mb_pow_hit(struct MbPlayer *player, s16 x, s16 y, u8 cell)
         u16 *map;
         u32 address;
 
+        /* the block starts to shake */
         gMb.game->powShake = SHAKE_HIT;
         hits = 0;
         boxH = 0;
         x &= ~7;
 
+        /* the box and the number of hits depend on the picture of the block */
         switch (cell)
         {
         case CELL_POW + 1:
@@ -101,11 +104,13 @@ void mb_pow_hit(struct MbPlayer *player, s16 x, s16 y, u8 cell)
             break;
         }
 
+        /* the block's position is snapped to the grid of cells */
         y &= ~7;
         if ((cell >= CELL_POW + 2 && cell <= CELL_POW + 3) || cell == CELL_POW_HIT_ONCE + 2 ||
             cell == CELL_POW_HIT_ONCE + 3 || cell == CELL_POW_HIT_TWICE + 2 || cell == CELL_POW_HIT_TWICE + 3)
             y -= 8;
 
+        /* the block leaves the field for a moment as an actor */
         index = mb_actor_spawn(ACTOR_POW, x << 8, y << 8);
         actor = gMb.actors[index];
         actor->vy = -0x200;
@@ -116,6 +121,7 @@ void mb_pow_hit(struct MbPlayer *player, s16 x, s16 y, u8 cell)
         actor->frame = hits;
         actor->palette = POW_PALETTE;
 
+        /* the actor's work space is allocated once */
         if (actor->work.any == NULL)
             actor->work.any = mb_heap_alloc(&gMb.heap, sizeof(struct MbPowWork));
 
@@ -123,6 +129,8 @@ void mb_pow_hit(struct MbPlayer *player, s16 x, s16 y, u8 cell)
         actor->timer = player->id;
         x = actor->x >> 8;
         y = actor->y >> 8;
+
+        /* the cell map position of the block: column and row */
         column = ((x >> 3) * 2) & 0x3E;
 
         if (x > 255)
@@ -132,16 +140,19 @@ void mb_pow_hit(struct MbPlayer *player, s16 x, s16 y, u8 cell)
         if (y > 255)
             row |= FIELD_MAP_BLOCK_DOWN;
 
+        /* the four cells of the block, from the table of its picture */
         variant = actor->frame;
         for (i = 0; i < 4; i++)
             cells[i] = gPowCells[variant][i];
 
+        /* the four cells of the block are put into the field */
         mb_cell_set(cells[0], x, y);
         mb_cell_set(cells[1], x, y + 8);
         x += 8;
         mb_cell_set(cells[2], x, y);
         mb_cell_set(cells[3], x, y + 8);
 
+        /* the map gets the left column of the block */
         address = VRAM + FIELD_MAP_OFFSET + column;
         map = (u16 *)(row + address);
         *map = gCellTiles[cells[0]];
@@ -162,6 +173,10 @@ void mb_pow_hit(struct MbPlayer *player, s16 x, s16 y, u8 cell)
     }
 }
 
+/* ==========================================================================
+ * Lifting the block
+ * ========================================================================== */
+
 /* A player takes the block from the field, x and y is one of its cells; NO_CELL: it comes out of the trash
  * can. Returns the index of the actor in gMb.actors, NO_ACTOR_U16 when there is no room. */
 u16 mb_pow_lift(struct MbPlayer *player, s16 x, s16 y, u8 cell)
@@ -172,6 +187,7 @@ u16 mb_pow_lift(struct MbPlayer *player, s16 x, s16 y, u8 cell)
     u8 boxH;
     u16 tile;
 
+    /* a block taken from the field leaves an air cell behind */
     if (cell != NO_CELL)
     {
         if (cell == CELL_POW + 1 || cell == CELL_POW + 3 || cell == CELL_POW_HIT_ONCE + 1 ||
@@ -183,15 +199,18 @@ u16 mb_pow_lift(struct MbPlayer *player, s16 x, s16 y, u8 cell)
         mb_cell_set_block(CELL_AIR, x, y);
     }
 
+    /* the block is created at the player's position */
     x = (player->x >> 8) + player->boxX - 8;
     index = mb_actor_spawn(ACTOR_POW, x << 8, y << 8);
     if (index == NO_ACTOR_U16)
         return index;
 
+    /* the box and the picture depend on the hits the block has had */
     boxY = 8;
     boxH = 7;
     tile = POW_TILE;
 
+    /* a block that was hit shows its damaged picture */
     if (cell >= CELL_POW_HIT_ONCE && cell <= CELL_POW_HIT_ONCE + 3)
     {
         boxH = 6;
@@ -205,6 +224,7 @@ u16 mb_pow_lift(struct MbPlayer *player, s16 x, s16 y, u8 cell)
         boxY = 4;
     }
 
+    /* the block is carried by the player: it rises and keeps the carried state */
     actor = gMb.actors[index];
     actor->vy = -0x180;
     actor->boxX = 8;
@@ -240,6 +260,7 @@ s32 mb_pow_shake(struct MbActor *actor)
     return vy;
 }
 
+/* Draws the POW block at the position of its actor. */
 void mb_pow_draw(struct MbActor *actor)
 {
     struct MbSprite sprite;
@@ -254,6 +275,7 @@ void mb_pow_draw(struct MbActor *actor)
     sprite.priority = actor->priority;
     sprite.objMode = 0;
 
+    /* the block that is hit twice is wide, the others square */
     if (tile != POW_HIT_TWICE_TILE)
     {
         sprite.shape = OAM_SHAPE_SQUARE;

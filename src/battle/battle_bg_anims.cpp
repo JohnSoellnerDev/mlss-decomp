@@ -123,26 +123,31 @@ void BattleBackground::put_rect(u16 layer, u16 *rect)
 /* One frame of the tile animations, unless they are stopped. */
 void BattleBackground::step_tile_anims()
 {
+    /* the animations stop while the lock is set */
     if (animLock == 0)
     {
+        /* each of the 16 slots counts down, then shows its next frame */
         for (u8 i = 0; i < 16; i++)
             switch (anim[i].state & 0xF0)
             {
             case 0:
                 break;
 
+            /* waiting for the time of the frame to run out */
             case MAP_ANIM_WAITING:
                 if (--anim[i].timer == 0)
                     anim[i].state = (anim[i].state & 0xF) + MAP_ANIM_NEXT_FRAME;
 
                 break;
 
+            /* the next frame is due: the slot goes back to waiting and shows its frame */
             case MAP_ANIM_NEXT_FRAME:
                 anim[i].state &= 0xF;
                 anim[i].state += MAP_ANIM_WAITING;
 
                 switch (anim[i].state & 0xF)
                 {
+                /* loop: starts again at the first frame */
                 case MAP_ANIM_MODE_LOOP:
                     if (++anim[i].frame >= anim[i].frameCount)
                         anim[i].frame = 0;
@@ -151,6 +156,7 @@ void BattleBackground::step_tile_anims()
                     upload_tiles(anim[i].vramTile, anim[i].tileCount, anim[i].tilesets[anim[i].frame]);
                     break;
 
+                /* ping-pong: forward, then backward, and so on */
                 case MAP_ANIM_MODE_PINGPONG:
                     if (anim[i].turns & 1)
                     {
@@ -173,6 +179,7 @@ void BattleBackground::step_tile_anims()
                     upload_tiles(anim[i].vramTile, anim[i].tileCount, anim[i].tilesets[anim[i].frame]);
                     break;
 
+                /* once: the animation stops after its last frame */
                 case MAP_ANIM_MODE_ONCE:
                     if (++anim[i].frame >= anim[i].frameCount)
                     {
@@ -211,6 +218,7 @@ void BattleBackground::load_tile_anims()
 
     animLock = 0;
 
+    /* all 16 slots start empty */
     for (slot = 0; slot < 16; slot++)
     {
         anim[slot].state = 0;
@@ -228,6 +236,7 @@ void BattleBackground::load_tile_anims()
         }
     }
 
+    /* the animation list of this background, if it has one */
     const MapAnimEntry *anims = gMapTileAnims[gBattleBgs[selector].anims];
     if (anims != NULL)
     {
@@ -236,6 +245,7 @@ void BattleBackground::load_tile_anims()
         slot = 0;
         do
         {
+            /* on-demand slots do not start by themselves */
             u8 flags = anims[slot].flags;
 
             if (flags & MAP_ANIM_ENTRY_ON_DEMAND)
@@ -244,10 +254,12 @@ void BattleBackground::load_tile_anims()
             }
             else
             {
+                /* the others start at once, in the mode of their entry */
                 anim[slot].state = anims[slot].mode + MAP_ANIM_NEXT_FRAME;
                 anim[slot].vramTile = anims[slot].vramTile;
                 anim[slot].tileCount = anims[slot].tileCount;
 
+                /* the frames with their tile sets and durations; the last frame has a flag */
                 const MapAnimFrame *frames = anims[slot].frames;
                 tile = 0;
                 do
@@ -261,6 +273,7 @@ void BattleBackground::load_tile_anims()
                 anim[slot].turns = 0;
             }
 
+            /* the list ends at the entry with the last flag */
             last = anims[slot++].flags;
         } while (!(last & MAP_ANIM_ENTRY_LAST));
     }

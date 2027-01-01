@@ -165,6 +165,10 @@ static void rookie_throw_pick_up(Actor *obj)
     }
 }
 
+/* ==========================================================================
+ * Rookie throws Popple at the hero
+ * ========================================================================== */
+
 static void rookie_throw_run(Actor *obj)
 {
     if (obj->sprite->animDone)
@@ -206,12 +210,14 @@ static void rookie_throw_release(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
+        /* Rookie lets go of Popple and the charge sound stops */
         sprite_set_action(obj, ROOKIE_THROW_LETS_GO, SPRITE_ROOKIE_THROW, 0);
         sprite_set_action(obj->child, ROOKIE_THROW_LETS_GO, SAME_SPRITE, 0);
         sound_stop_song(SE_ENEMY_CHARGE);
         effect_spawn_at(EFFECT_ROOKIE_THROWS_POPPLE, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
 
+        /* Popple appears beside Rookie, already burning */
         Actor *shot = &gWorld->slots[0]->body;
         sprite_show(shot->sprite);
         sprite_set_action(shot, POPPLE_BURNS_IN_FLIGHT, SPRITE_POPPLE_BURNT, 0);
@@ -219,6 +225,7 @@ static void rookie_throw_release(Actor *obj)
         shot->pos.y = obj->pos.y;
         shot->pos.z = obj->pos.z + 8 * ONE_PIXEL;
 
+        /* Popple is thrown: it flies on, and touching it hurts */
         shot->state = popple_thrown_fly;
         shot->hitOnce = 0;
         shot->skipHurt = 0;
@@ -232,11 +239,13 @@ static void rookie_throw_release(Actor *obj)
         shot->work[POPPLE_PHASE] = POPPLE_IN_AIR;
         shot->dy = 8;
 
+        /* Rookie now only watches where Popple comes down */
         obj->state = rookie_throw_watch;
         shot->targetX = obj->target->part->homeX + 8 * ONE_PIXEL;
         shot->dx = shot->pos.x / ONE_PIXEL;
         shot->dh = shot->pos.z / ONE_PIXEL;
 
+        /* the arc is set so that Popple lands at the hero's home place */
         s32 dx = shot->dx * ONE_PIXEL - shot->targetX;
         s32 speed = dx / 358;
         s32 half = speed / 2;
@@ -252,12 +261,15 @@ static void rookie_throw_release(Actor *obj)
     }
 }
 
+/* Rookie waits until Popple is down. If Popple hit the hero, Rookie cheers; if not, he walks home. */
 static void rookie_throw_watch(Actor *obj)
 {
     s32 phase = gWorld->slots[0]->body.work[POPPLE_PHASE];
 
+    /* Popple is down: it hit the hero, or it missed */
     if (phase != POPPLE_IN_AIR)
     {
+        /* Popple hit: Rookie laughs and cheers */
         if (phase == POPPLE_HAS_HIT)
         {
             sprite_set_action(obj, ROOKIE_THROW_LAUGHS, SPRITE_ROOKIE_THROW, 0);
@@ -266,6 +278,7 @@ static void rookie_throw_watch(Actor *obj)
         }
         else
         {
+            /* Popple missed: Rookie walks back to his place */
             sprite_set_action(obj, ROOKIE_WALKS, SPRITE_ROOKIE, 0);
             actor_release(obj->child);
             obj->targetX = obj->part->homeX;
@@ -378,6 +391,10 @@ static void popple_thrown_drop(Actor *obj)
     obj->state = popple_thrown_walk_home;
 }
 
+/* ==========================================================================
+ * Rookie's slam: lift, leap and landing
+ * ========================================================================== */
+
 static void rookie_slam_pick_up(Actor *obj)
 {
     if (obj->sprite->animDone)
@@ -452,6 +469,7 @@ static void rookie_slam_fall(Actor *obj)
     obj->pos.z -= obj->work[FALL_SPEED];
     obj->work[FALL_SPEED] += obj->work[FALL_GRAVITY];
 
+    /* Rookie lands: the ground shakes */
     if (obj->pos.z <= 0)
     {
         obj->pos.z = 0;
@@ -460,12 +478,14 @@ static void rookie_slam_fall(Actor *obj)
         sprite_set_action(obj, ROOKIE_SLAM_LANDS, SPRITE_ROOKIE_SLAM, 0);
         sprite_set_action(obj->child, ROOKIE_SLAM_LANDS, SAME_SPRITE, 0);
 
+        /* the map shakes where Rookie landed */
         effect_spawn_at(EFFECT_SLAM_SHAKES_MAP, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL,
                         obj->pos.z / ONE_PIXEL, obj);
         effect_spawn_at(EFFECT_SLAM_SHAKES_MAP_2, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL,
                         obj->pos.z / ONE_PIXEL, obj);
         obj->timer = 20;
 
+        /* a slow wave runs out to one side; touching it hurts */
         Actor *leftA = actor_spawn(obj->part, SPRITE_QUAKE_WAVE, obj->pos.x / ONE_PIXEL,
                                    obj->pos.y / ONE_PIXEL, obj->pos.z / ONE_PIXEL, 1, 1);
         obj->child->child = leftA;
@@ -487,6 +507,7 @@ static void rookie_slam_fall(Actor *obj)
         leftA->timer = 60;
         leftA->state = quake_wave_wait;
 
+        /* a slow wave runs out to the other side */
         Actor *rightA = actor_spawn(obj->part, SPRITE_QUAKE_WAVE, obj->pos.x / ONE_PIXEL,
                                     obj->pos.y / ONE_PIXEL, obj->pos.z / ONE_PIXEL, 0, 1);
         leftA->child = rightA;
@@ -498,6 +519,7 @@ static void rookie_slam_fall(Actor *obj)
         rightA->timer = 60;
         rightA->state = quake_wave_wait;
 
+        /* a fast, half-width ripple runs out to one side */
         Actor *leftB = actor_spawn(obj->part, SPRITE_QUAKE_WAVE, obj->pos.x / ONE_PIXEL,
                                    obj->pos.y / ONE_PIXEL, obj->pos.z / ONE_PIXEL, 1, 1);
         rightA->child = leftB;
@@ -519,6 +541,7 @@ static void rookie_slam_fall(Actor *obj)
         leftB->handlers[CONTACT_BODY] = quake_ripple_touch;
         leftB->handlers[CONTACT_JUMP] = NULL;
 
+        /* the ripple runs out to the other side */
         Actor *rightB = actor_spawn(obj->part, SPRITE_QUAKE_WAVE, obj->pos.x / ONE_PIXEL,
                                     obj->pos.y / ONE_PIXEL, obj->pos.z / ONE_PIXEL, 0, 1);
         leftB->child = rightB;
@@ -550,10 +573,12 @@ static void slam_arc_start(Actor *obj, s32 speed)
     obj->work[ARC_DY] = distY;
 }
 
+/* Once the slam is over, Popple and Rookie both jump back to their home places. */
 static void rookie_slam_part(Actor *obj)
 {
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
+        /* Popple appears where Rookie landed and stands up */
         Actor *partner = &gWorld->slots[0]->body;
 
         sprite_show(partner->sprite);
@@ -563,6 +588,7 @@ static void rookie_slam_part(Actor *obj)
         sprite_set_action(partner, POPPLE_STANDS, SPRITE_POPPLE, 0);
         partner->state = rookie_slam_popple_home;
 
+        /* Popple's home place is the goal of his jump */
         partner->targetX = partner->part->homeX;
         partner->targetY = partner->part->homeY;
         partner->dx = partner->pos.x / ONE_PIXEL;
@@ -571,6 +597,7 @@ static void rookie_slam_part(Actor *obj)
         slam_arc_start(partner, 0x66);
         partner->timer = 0;
 
+        /* Rookie jumps home too */
         sprite_set_action(obj, ROOKIE_SLAM_JUMPS_HOME, SPRITE_ROOKIE_SLAM, 0);
         sprite_set_action(obj->child, ROOKIE_SLAM_JUMPS_HOME, SAME_SPRITE, 0);
         obj->targetX = obj->part->homeX;
@@ -617,6 +644,10 @@ static void rookie_slam_jump_home(Actor *obj)
         obj->state = enemy_go_home_when_there;
     }
 }
+
+/* ==========================================================================
+ * Rookie's attacks: approach, meet and wind-up
+ * ========================================================================== */
 
 s32 rookie_throw(Actor *obj)
 {
@@ -792,6 +823,10 @@ static void rookie_slam_at_top(Actor *obj)
         obj->state = rookie_slam_turn_over;
     }
 }
+
+/* ==========================================================================
+ * Quake waves that run out from a slam
+ * ========================================================================== */
 
 static void quake_wave_wait(Actor *obj)
 {

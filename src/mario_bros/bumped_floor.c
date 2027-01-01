@@ -25,32 +25,38 @@ void mb_floor_bump(u8 cell, struct MbPlayer *player)
         s16 boxH = player->boxH;
         s16 y = (player->y >> 8) + boxY - boxH;
 
+        /* only the first hit of a jump makes a bumped floor */
         if (!player->bumped)
         {
             u16 index;
 
             player->bumped = true;
 
+            /* the bumped floor is spawned in the cell of the floor above the player */
             index = mb_actor_spawn(ACTOR_BUMPED_FLOOR, player->x & ~0x7FF,
                                    (player->y + (boxY << 8) - (boxH << 8)) & ~0x7FF);
             if (index != NO_ACTOR)
             {
                 struct MbActor *actor = gMb.actors[index];
 
+                /* the box the floor is found by: 12 pixels sideways, 8 up or down */
                 actor->boxX = 12;
                 actor->boxW = 12;
                 actor->boxH = 8;
                 actor->timer = player->id;
 
+                /* the bump's work record is made the first time */
                 if (actor->work.any == NULL)
                     actor->work.any = mb_heap_alloc(&gMb.heap, sizeof(struct MbBumpWork));
 
                 actor->work.bump->cell = cell;
 
+                /* the floor of the three cells is turned into bumped cells: left, middle, right */
                 x -= 8;
                 cell = gMb.game->tileKindAt(x, y);
                 if (cell >= CELL_FLOOR && cell <= CELL_ICE + 1)
                 {
+                    /* ice gets its own bumped cells, the other floors theirs */
                     if (cell >= CELL_ICE && cell <= CELL_ICE + 1)
                         cell = CELL_BUMP_LEFT + 1;
                     else
@@ -60,9 +66,11 @@ void mb_floor_bump(u8 cell, struct MbPlayer *player)
                 }
                 else
                 {
+                    /* no floor on the left: that side is not drawn */
                     actor->state = BUMP_NO_LEFT;
                 }
 
+                /* the middle cell becomes the bump's middle, ice or floor */
                 x += 8;
                 cell = gMb.game->tileKindAt(x, y);
                 if (cell == CELL_FLOOR)
@@ -72,6 +80,7 @@ void mb_floor_bump(u8 cell, struct MbPlayer *player)
 
                 mb_cell_set(cell, x, y);
 
+                /* the right cell is set like the left one */
                 x += 8;
                 cell = gMb.game->tileKindAt(x, y);
                 if (cell >= CELL_FLOOR && cell <= CELL_ICE + 1)
@@ -195,9 +204,11 @@ void mb_bumped_floor_update(struct MbActor *actor)
     u16 tilemap;
     u8 cell;
 
+    /* nothing moves while the game is frozen */
     if (gMb.game->frozen)
         return;
 
+    /* the column and the row of the bump in the field's tile map */
     column = ((x >> 3) * 2) & 0x3E;
     if (x > 255)
         column |= FIELD_MAP_BLOCK_RIGHT;
@@ -207,18 +218,22 @@ void mb_bumped_floor_update(struct MbActor *actor)
         row += FIELD_MAP_BLOCK_DOWN;
     tilemap = row + FIELD_MAP_OFFSET;
 
+    /* columns are only drawn for a floor at x 0 or more */
     if (x >= 0)
     {
+        /* alone, or without a cartridge, each column takes the cell at its own place */
         if (gMb.game->playerMax == 0 || gMbNoCartridge == true)
         {
             s16 cellX = x;
 
+            /* a side with no floor is not drawn */
             if (!(actor->state & BUMP_NO_LEFT))
             {
                 cell = gMb.game->tileKindAt(cellX, y);
                 mb_bumped_floor_draw_column(tilemap + column, frame, 0, cell);
             }
 
+            /* the next column of the map is the middle one */
             column = mb_next_map_column(column);
             cellX += 8;
             cell = gMb.game->tileKindAt(cellX, y);
@@ -234,6 +249,7 @@ void mb_bumped_floor_update(struct MbActor *actor)
         }
         else
         {
+            /* over the link cable all three columns show the middle cell */
             cell = middle;
             if (!(actor->state & BUMP_NO_LEFT))
                 mb_bumped_floor_draw_column(tilemap + column, frame, 0, cell);
@@ -249,12 +265,14 @@ void mb_bumped_floor_update(struct MbActor *actor)
         }
     }
 
+    /* after the last picture the bumped floor is removed */
     if (frame > 4)
     {
         mb_actor_remove(actor);
         return;
     }
 
+    /* each picture lasts four frames */
     frameTimer++;
     actor->frameTimer = frameTimer;
 
@@ -264,6 +282,7 @@ void mb_bumped_floor_update(struct MbActor *actor)
         frame++;
         actor->frame = frame;
 
+        /* the last picture: the cells come back to floor or ice */
         if (frame > 4)
         {
             if (!(actor->state & BUMP_NO_LEFT))
@@ -282,9 +301,11 @@ void mb_bumped_floor_update(struct MbActor *actor)
                 mb_cell_set(cell, x, y);
             }
 
+            /* the middle cell is set back to the cell that the bump hit */
             x += 8;
             mb_cell_set(middle, x, y);
 
+            /* the right cell comes back too: ice or floor */
             if (!(actor->state & BUMP_NO_RIGHT))
             {
                 x += 8;
@@ -303,11 +324,13 @@ void mb_bumped_floor_update(struct MbActor *actor)
             }
         }
 
+        /* while the floor is up, the actors on it are hit: coins go to the player, others give points */
         if (frame <= 5)
         {
             u8 player;
             u8 i;
 
+            /* the player who hit the floor is the one who gets the bumped actors */
             for (i = 0, player = actor->timer; i < ACTOR_COUNT; i++)
             {
                 struct MbActor *other;
@@ -317,24 +340,31 @@ void mb_bumped_floor_update(struct MbActor *actor)
                     break;
 
                 other = gMb.actors[i];
+
+                /* only actors that are on the floor are hit, not those in the air */
                 if (!other->inAir)
                 {
                     u16 kind;
 
+                    /* the bump song plays for each hit */
                     m4a_song_start(SONG_BUMP);
 
+                    /* a coin goes to the player who hit the floor; an enemy gives him points */
                     kind = other->kind;
                     if (kind == ACTOR_COIN)
                     {
                         struct MbPlayer *winner = gMb.players[player];
 
+                        /* a player who is out gets no coin: the coin flies up */
                         if (winner->size != SIZE_OUT)
                         {
                             struct MbCoinWork *coin;
 
+                            /* the coin is counted for the player, and his coins are shown */
                             winner->coins++;
                             mb_player_show_coins(winner);
 
+                            /* the coin remembers who took it and its number */
                             coin = other->work.coin;
                             if (coin != NULL)
                             {
@@ -342,6 +372,7 @@ void mb_bumped_floor_update(struct MbActor *actor)
                                 coin->number = winner->coins;
                             }
 
+                            /* the coin does its own reaction to the bump */
                             other->onBump(other);
                         }
                         else
@@ -352,8 +383,11 @@ void mb_bumped_floor_update(struct MbActor *actor)
                     }
                     else
                     {
+                        /* an enemy on its back gives no points */
                         if (!other->onBack)
                             mb_add_score(player, POINTS_10);
+
+                        /* a fireball or a freezie remembers the player who bumped it */
                         if (kind == ACTOR_FIREBALL)
                             other->work.fireball->player = player;
                         if (kind == ACTOR_FREEZIE)

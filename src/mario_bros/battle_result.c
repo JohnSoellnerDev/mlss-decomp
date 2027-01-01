@@ -14,6 +14,10 @@
 #include "mario_bros/song.h"
 #include "mario_bros/spawn_schedule.h"
 
+/* ==========================================================================
+ * The title of a round and the winner
+ * ========================================================================== */
+
 /* "ROUND n" for two seconds, then the song of the round begins and the players may move. */
 void mb_battle_title(void)
 {
@@ -111,21 +115,29 @@ void mb_battle_winner_name(void)
     }
 }
 
+/* ==========================================================================
+ * Sliding in the result screen
+ * ========================================================================== */
+
+/* The result picture slides in, and at the end the next phase begins with its palettes. */
 void mb_battle_result_slide_in(void)
 {
     struct MbBattleResult *result = gMb.game->result;
     s32 slideY = result->slideY;
 
+    /* the title and the picture move by two pixels a frame */
     result->titleY += 2;
     mb_draw_stage_title(25, 88, result->titleY);
     mb_draw_field();
     mb_result_scroll_home();
 
+    /* the picture slides two pixels a frame, and stops at 0 */
     slideY += 2;
     if (slideY > 0)
         slideY = 0;
     result->slideY = slideY;
 
+    /* the last 32 pixels of the slide come with a blend */
     if (slideY >= -32)
     {
         gMb.bldcnt =
@@ -134,6 +146,7 @@ void mb_battle_result_slide_in(void)
         gMb.bldy = 11;
     }
 
+    /* the slide is done: the scrolls go home and the next phase begins */
     if (slideY == 0)
     {
         gMb.scroll[2].x = 0;
@@ -239,6 +252,10 @@ void mb_battle_frames_ready(void)
     gMb.phase++;
 }
 
+/* ==========================================================================
+ * The faces of the players in the result
+ * ========================================================================== */
+
 /* The frames with the faces come in from the right. */
 void mb_battle_players_slide_in(void)
 {
@@ -310,6 +327,10 @@ void mb_fill_map(u16 tile, u16 *map)
         *map++ = tile;
 }
 
+/* ==========================================================================
+ * Sliding the faces out, then the brick wall
+ * ========================================================================== */
+
 /* The faces leave to the left, then the picture behind them fades to black and the brick wall takes its
  * place. */
 void mb_battle_players_slide_out(void)
@@ -320,6 +341,7 @@ void mb_battle_players_slide_out(void)
     mb_draw_stage_title(25, result->titleX, result->titleY);
     mb_battle_draw_players();
 
+    /* the first second: the table and the field move, four pixels a frame */
     if (timer < 60)
     {
         mb_result_draw_table(result->titleX - 88, RESULT_VIEW_REACT);
@@ -333,6 +355,7 @@ void mb_battle_players_slide_out(void)
     {
         mb_result_draw_table(result->titleX - 88, RESULT_VIEW_REACT);
 
+        /* every second frame the colours fade one step darker */
         if (!(timer & 1))
         {
             u8 i;
@@ -342,6 +365,7 @@ void mb_battle_players_slide_out(void)
                 u16 darker;
                 u16 part;
 
+                /* colours 13 and 14 do not fade */
                 if (i == 13 || i == 14)
                     continue;
 
@@ -370,6 +394,7 @@ void mb_battle_players_slide_out(void)
     }
     else
     {
+        /* the fade is done: the wall replaces the picture and the result song plays */
         gMb.game->timer = 0;
         gMb.phase++;
         gMb.dispcnt &= ~DISPCNT_BG0_ON;
@@ -388,6 +413,12 @@ void mb_battle_players_slide_out(void)
     }
 }
 
+/* ==========================================================================
+ * The total of the wins
+ * ========================================================================== */
+
+/* The totals of the players slide in over the brick wall. After the slide the notice song starts and the
+ * next phase begins. */
 void mb_battle_total_slide_in(void)
 {
     struct MbBattleResult *result = gMb.game->result;
@@ -395,8 +426,10 @@ void mb_battle_total_slide_in(void)
     u16 keys;
     u8 i;
 
+    /* the wall animates behind the totals */
     mb_battle_anim_wall();
 
+    /* the totals are drawn; from the 60th frame the table moves in */
     if (timer < 124)
     {
         mb_draw_total_title(188 - result->titleX, 8);
@@ -414,6 +447,7 @@ void mb_battle_total_slide_in(void)
     }
     else
     {
+        /* the slide is over: the table shows the totals, then the notice song starts */
         mb_result_draw_table(0, RESULT_VIEW_TOTAL_SLIDE);
         mb_draw_total_title(100, 8);
 
@@ -459,6 +493,10 @@ void mb_battle_total_count(void)
         gMb.phase++;
     }
 }
+
+/* ==========================================================================
+ * The champion and starting the next round
+ * ========================================================================== */
 
 /* Goes on with BATTLE_PRESS_START, or with BATTLE_CHAMPION when somebody has won five rounds. */
 void mb_battle_champion_check(void)

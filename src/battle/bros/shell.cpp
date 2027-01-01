@@ -165,6 +165,7 @@ static void shell_fly_to_enemy(Actor *self)
 
     path_coarse_step(self);
 
+    /* a dust cloud comes every few frames while the shell flies */
     if (--self->pos.vz < 0)
     {
         effect_spawn_at(EFFECT_SHELL_DUST_RIGHT, self->pos.x / ONE_PIXEL, self->pos.y / ONE_PIXEL,
@@ -173,6 +174,8 @@ static void shell_fly_to_enemy(Actor *self)
     }
 
     s32 screenX = self->sprite->x;
+
+    /* the shell is off the screen: it stops, and the buttons go away */
     if (screenX + self->boxMaxX <= 0 || screenX + self->boxMinX >= SCREEN_WIDTH)
     {
         self->state = NULL;
@@ -180,6 +183,7 @@ static void shell_fly_to_enemy(Actor *self)
         return;
     }
 
+    /* the shell hits the enemy it touches */
     if (actors_touch(self, target) == 0)
         return;
 
@@ -189,6 +193,7 @@ static void shell_fly_to_enemy(Actor *self)
     effect_spawn_at(EFFECT_SHELL_HITS_ENEMY, self->pos.x / ONE_PIXEL, self->pos.y / ONE_PIXEL,
                     self->pos.z / ONE_PIXEL, self);
 
+    /* the shell turns to the other bro, if that one still stands */
     if (self->pos.vy == SHELL_TO_MARIO)
     {
         if (luigi->side == SIDE_HERO)
@@ -202,6 +207,7 @@ static void shell_fly_to_enemy(Actor *self)
     target = (self->pos.vy == SHELL_TO_MARIO) ? mario : luigi;
     self->target = target;
 
+    /* the shell flies to the bro, or off to the left without one */
     if (target != NULL)
         path_set_end(self, target->baseX / ONE_PIXEL, target->baseY / ONE_PIXEL, 0, -1);
     else

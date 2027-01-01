@@ -138,6 +138,10 @@ static void mom_piranha_fireball_spit(Actor *obj)
     }
 }
 
+/* ==========================================================================
+ * Mom Piranha's fireball
+ * ========================================================================== */
+
 u32 mom_piranha_fireball(Actor *obj)
 {
     obj->state = mom_piranha_fireball_start;
@@ -407,6 +411,12 @@ static void mom_piranha_lash_wind_up(Actor *obj)
     }
 }
 
+/* ==========================================================================
+ * Mom Piranha's vine lashes
+ * ========================================================================== */
+
+/* The first lash: Mom Piranha and her vine whip from above or from below, and the hit box follows the
+ * vine. */
 static void mom_piranha_lash_first(Actor *obj)
 {
     if (obj->sprite->animDone && --obj->timer <= 0)
@@ -458,6 +468,7 @@ static void mom_piranha_lash_swing_back(Actor *obj)
     }
 }
 
+/* The second lash swings the vine back the other way; the lash then repeats. */
 static void mom_piranha_lash_second(Actor *obj)
 {
     if (obj->sprite->animDone && --obj->timer <= 0)
@@ -468,6 +479,7 @@ static void mom_piranha_lash_second(Actor *obj)
         u32 hitbox;
         play_sound(SE_VANISH, -1);
 
+        /* the vine swings back: its hit box is set for the way back */
         if (obj->work[TURN_SIDE] == LASH_FROM_ABOVE)
         {
             sprite_set_action(obj, MOM_PIRANHA_LASHES_BACK_UP, SAME_SPRITE, 0);
@@ -487,10 +499,12 @@ static void mom_piranha_lash_second(Actor *obj)
     }
 }
 
+/* After the lash, Mom Piranha repeats it a number of times, then takes the vine back and goes home. */
 static void mom_piranha_lash_repeat(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
+        /* there is another lash to come */
         if (--obj->work[TURN_TIME] > 0)
         {
             if (obj->work[TURN_SIDE] == LASH_FROM_ABOVE)
@@ -498,13 +512,16 @@ static void mom_piranha_lash_repeat(Actor *obj)
             else
                 sprite_set_action(obj, MOM_PIRANHA_HOLDS_VINE_LOW, SAME_SPRITE, 0);
 
+            /* the next lash starts after 8 frames */
             obj->timer = 8;
             obj->state = mom_piranha_lash_first;
         }
         else
         {
+            /* the lashes are over: the vine is gone */
             actor_release(obj->child);
 
+            /* Mom Piranha takes back the vine, high or low */
             if (obj->work[TURN_SIDE] == LASH_FROM_ABOVE)
                 sprite_set_action(obj, MOM_PIRANHA_TAKES_BACK_HIGH_VINE, SAME_SPRITE, 0);
             else

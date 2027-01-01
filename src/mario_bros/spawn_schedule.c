@@ -43,6 +43,7 @@ void mb_spawn_enemies(void)
 
     if (time == field->nextRight.time && field->nextRight.kind != ACTOR_NONE)
     {
+        /* the next enemy of the right pipe comes out */
         index = mb_actor_spawn(field->nextRight.kind, 0, 0);
         if (index == NO_ACTOR)
             return;
@@ -51,6 +52,7 @@ void mb_spawn_enemies(void)
         gMb.actors[index]->fromRight = 0;
         spawns = field->spawns;
 
+        /* the list of this pipe: the next entry, the count stops at 3 */
         count = field->rightCount;
         if (count < 3)
         {
@@ -62,6 +64,7 @@ void mb_spawn_enemies(void)
         }
     }
 
+    /* the left pipe: the same, for its next enemy */
     if (time == field->nextLeft.time && field->nextLeft.kind != ACTOR_NONE)
     {
         index = mb_actor_spawn(field->nextLeft.kind, 0, 0);
@@ -83,6 +86,7 @@ void mb_spawn_enemies(void)
         }
     }
 
+    /* the clock runs on, but it stops at the top value */
     if (time < 0xFFFF)
         field->time = time + 1;
 }
@@ -123,6 +127,7 @@ void mb_spawn_fireballs(void)
     u8 target;
     u8 i;
 
+    /* red fireball: its timer counts down */
     if (timer != 0)
     {
         timer--;
@@ -130,6 +135,7 @@ void mb_spawn_fireballs(void)
         {
             target = field->redTarget;
 
+            /* the next player on the field gets the fireball */
             for (i = 0; i < gMbPlayerCount; i++)
             {
                 struct MbPlayer *player = gMb.players[target];
@@ -138,6 +144,7 @@ void mb_spawn_fireballs(void)
                 {
                     if (mb_fireball_spawn_at(FIREBALL_RED, player))
                     {
+                        /* the fireball is out: the next one goes to the next player */
                         field->redTimer = timer;
                         target++;
                         if (target >= gMbPlayerCount)
@@ -155,10 +162,12 @@ void mb_spawn_fireballs(void)
         }
         else
         {
+            /* the timer is not out yet: its count is saved */
             field->redTimer = timer;
         }
     }
 
+    /* green fireball: the same, with its own timer and target */
     timer = field->greenTimer;
     if (timer != 0)
     {

@@ -43,12 +43,14 @@ s32 SlideBanner::step()
     return 0;
 }
 
+/* Makes the two halves of the banner, each with its text for the game's language. */
 void SlideBanner::start()
 {
     for (s32 i = 0; i < 2; i++)
     {
         sprites[i] = sprite_new(4, SPRITE_CART_BANNERS, 1, -1, -1, -1, -1);
 
+        /* the two halves are pushed apart by a different amount in each language */
         switch (gSys.lang)
         {
         case 0:
@@ -85,11 +87,14 @@ void SlideBanner::start()
         }
 
         sprite_turn_on(sprites[i]);
+
+        /* the halves start apart: the first at the left, the second off the right edge */
         x[i] = i * (SCREEN_WIDTH * ONE_PIXEL);
         sprites[i]->x = x[i] >> 8;
         sprites[i]->y = BANNER_Y;
     }
 
+    /* the halves slide together after a short wait */
     timer = 30;
     state = SLIDE_BANNER_MEET;
 }

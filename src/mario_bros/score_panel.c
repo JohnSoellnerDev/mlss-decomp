@@ -14,9 +14,11 @@ void mb_number_to_tiles(u32 number, u16 *tiles)
     u16 digits[10];
     u8 digit;
 
+    /* the digit tiles are copied first */
     memcpy(digits, gDigitTiles, sizeof(digits));
     digit = 0;
 
+    /* six digits, from the largest, leading zeros included */
     while (number > 99999)
     {
         digit++;
@@ -59,17 +61,20 @@ void mb_number_to_tiles(u32 number, u16 *tiles)
         number -= 10;
     }
 
+    /* the tens and the ones are what is left of the number */
     tiles[4] = digits[digit];
     digit = number;
     tiles[5] = digits[digit];
 }
 
+/* Draws the score panel of the classic game again, when it is marked for a redraw. */
 void mb_redraw_panel(void)
 {
     u16 *tile;
     u8 i;
     u16 place;
 
+    /* the panel is only drawn in the classic game */
     if (gMbGameKind == GAME_BATTLE)
         return;
     if (!gMb.game->redrawPanel)
@@ -77,6 +82,7 @@ void mb_redraw_panel(void)
 
     gMb.game->redrawPanel = false;
 
+    /* the score of each player, with the meter and its number */
     for (i = 0; i <= gMb.game->playerMax; i++)
     {
         u8 shown;
@@ -87,6 +93,7 @@ void mb_redraw_panel(void)
         mb_number_to_tiles(gMb.game->scores[i], digits);
         shown = false;
 
+        /* zeros in front of the score are left out */
         for (j = 0; j < 5; j++)
         {
             if (shown)
@@ -113,6 +120,7 @@ void mb_redraw_panel(void)
         *tile = TILE_METER_NUMBER + i;
     }
 
+    /* the frame around the score of the local player */
     place = gPanelPlaces[gMb.game->localPlayer];
     tile = BG_MAP(16) + place - 0x2;
     *tile = TILE_FRAME_LEFT;
@@ -125,6 +133,7 @@ void mb_redraw_panel(void)
     tile[7] = TILE_FRAME_RIGHT;
     *(u16 *)(BG_MAP(16) + place + 0x4C) = TILE_FRAME_BOTTOM_RIGHT;
 
+    /* in the pause the lives are shown; otherwise the places are cleared */
     for (i = 0; i <= gMb.game->playerMax; i++)
     {
         if (gMb.pause)
@@ -137,6 +146,7 @@ void mb_redraw_panel(void)
             *tile = TILE_TIMES;
             tile = BG_MAP(16) + gPanelPlaces[i] - 0x38;
 
+            /* the tens digit of the lives is shown from ten lives on */
             if (gMb.game->lives[i] > 9)
             {
                 *tile = (u8)(gMb.game->lives[i] / 10) + TILE_DIGIT;

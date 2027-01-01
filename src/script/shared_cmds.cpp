@@ -206,6 +206,10 @@ u32 ScriptCommands::cmd_text_box(TextLayer *text, void *unused, s32 *args)
     return 1;
 }
 
+/* ==========================================================================
+ * The timer on the screen
+ * ========================================================================== */
+
 /* Script command for the timer on the screen: hides it, shows it, lets it run or stops it. Its task sleeps
  * while it is hidden and runs neither. */
 u32 ScriptCommands::cmd_screen_timer(void *unused1, s32 *args)
@@ -241,6 +245,10 @@ u32 ScriptCommands::cmd_screen_timer(void *unused1, s32 *args)
     return 1;
 }
 
+/* ==========================================================================
+ * The bros' HP and BP, and their techniques
+ * ========================================================================== */
+
 /* Script command: adds to or takes from the HP or BP of a bro or of both. Arguments: the bro (2: both), HP or
  * BP, add or take, the amount. The HP stay above 0. */
 u32 ScriptCommands::cmd_change_bro_stats(void *unused1, s32 *args)
@@ -248,6 +256,7 @@ u32 ScriptCommands::cmd_change_bro_stats(void *unused1, s32 *args)
     u32 op;
     s16 value;
 
+    /* args[0] is the bro; 2 means all of them */
     if ((*args & 2) == 0)
     {
         BroStats *hero = &gParty->bros[*args];
@@ -256,9 +265,11 @@ u32 ScriptCommands::cmd_change_bro_stats(void *unused1, s32 *args)
         u32 stat = *args++;
         switch (stat)
         {
+        /* HP: added up to the maximum, taken down to 1 at least */
         case CHANGE_HP:
             value = hero->hp;
 
+            /* the amount comes next: added or taken */
             op = *args++;
             switch (op)
             {
@@ -280,6 +291,7 @@ u32 ScriptCommands::cmd_change_bro_stats(void *unused1, s32 *args)
             hero->hp = value;
             break;
 
+        /* BP: added up to the maximum, taken down to 0 at least */
         case CHANGE_BP:
             value = hero->bp;
 
@@ -307,6 +319,7 @@ u32 ScriptCommands::cmd_change_bro_stats(void *unused1, s32 *args)
     }
     else
     {
+        /* all the bros: the same change for each one */
         BroStats *hero = gParty->bros;
 
         args++;
@@ -318,6 +331,7 @@ u32 ScriptCommands::cmd_change_bro_stats(void *unused1, s32 *args)
             switch (op)
             {
             case CHANGE_ADD:
+                /* each bro in the party gets the change */
                 for (s16 n = PARTY_HERO_COUNT; n > 0; n--, hero++)
                 {
                     value = hero->hp + *args;
@@ -422,6 +436,10 @@ u32 ScriptCommands::cmd_set_bros_attack(void *unused, s32 *args)
     return 1;
 }
 
+/* ==========================================================================
+ * The party's goods and coins
+ * ========================================================================== */
+
 /* Gives the party something or takes it away. args[1]: enum GoodsChange; args[3] is 0 to give and 1
  * to take, args[4] how many. Variable args[0] gets whether it worked. */
 u32 ScriptCommands::cmd_change_goods(ScriptThread *thread, s32 *args, s32 *vars)
@@ -433,10 +451,13 @@ u32 ScriptCommands::cmd_change_goods(ScriptThread *thread, s32 *args, s32 *vars)
     s32 var = *args++;
     s32 op = *args++;
 
+    /* what changes: a thing of the party, the coins or a key item */
     switch (op)
     {
     case CHANGE_THING:
         sel = *args++;
+
+        /* the kind of goods: badge, pants, item, bean or accessory */
         switch (sel >> 7)
         {
         case GOODS_BADGE:
@@ -455,22 +476,29 @@ u32 ScriptCommands::cmd_change_goods(ScriptThread *thread, s32 *args, s32 *vars)
             field = &gParty->accessoryCount[sel & 0x7F];
             break;
         case GOODS_KEY_ITEM:
+            /* key items are flags: a bit is used instead of a count */
             args--;
             goto key_item;
         }
 
+        /* an item the party never had counts as 0 */
         value = (*field == ITEM_NEVER_HAD) ? 0 : *field;
 
+        /* give (0) or take (1) the given number */
         switch (*args++)
         {
         case 0:
             value += *args;
             party_give(sel >> 7, sel & 0x7F, *args);
+
+            /* it worked if the party now has the full count */
             ok = *field == value;
             break;
 
         case 1:
             value -= *args;
+
+            /* not enough of them: the count goes to zero */
             if (value < 0)
             {
                 *field = 0;
@@ -493,6 +521,8 @@ u32 ScriptCommands::cmd_change_goods(ScriptThread *thread, s32 *args, s32 *vars)
         {
         case 0:
             value = gParty->coins + *args;
+
+            /* more coins than the party can hold: the count stops at the maximum */
             if (value > MAX_COINS)
             {
                 value = MAX_COINS;
@@ -525,9 +555,11 @@ u32 ScriptCommands::cmd_change_goods(ScriptThread *thread, s32 *args, s32 *vars)
 
     case CHANGE_KEY_ITEM:
     key_item:
+        /* the byte that holds the key item's bit, and the bit itself */
         field = &gParty->keyItems[(args[0] & 0x7F) / 8];
         value = 1 << (args[0] % 8);
 
+        /* 0: the key item is set, 1: it is cleared */
         switch (args[1])
         {
         case 0:
@@ -560,6 +592,7 @@ u32 ScriptCommands::cmd_change_goods(ScriptThread *thread, s32 *args, s32 *vars)
         break;
     }
 
+    /* the result goes into the variable, if one is given */
     if (var >= 0)
         set_var(vars, thread->vars, NULL, NULL, var, ok);
 
@@ -572,12 +605,14 @@ u32 ScriptCommands::cmd_set_var_goods(ScriptThread *thread, s32 *args, s32 *vars
     s32 value;
     u32 varIndex = *args++;
 
+    /* the coins are counted apart from the goods */
     if (*args == PARTY_COINS)
     {
         value = gParty->coins;
     }
     else
     {
+        /* the count of the thing, by its kind */
         switch (*args >> 7)
         {
         case GOODS_BADGE:
@@ -612,13 +647,19 @@ u32 ScriptCommands::cmd_set_var_goods(ScriptThread *thread, s32 *args, s32 *vars
         }
         }
 
+        /* an item the party never had counts as 0 */
         if (value == ITEM_NEVER_HAD)
             value = 0;
     }
 
+    /* the count goes into the variable */
     set_var(vars, thread->vars, NULL, NULL, varIndex, value);
     return 1;
 }
+
+/* ==========================================================================
+ * Loops, returns and jumps between scripts
+ * ========================================================================== */
 
 /* The end of a loop: steps its counter and goes back to its start if the comparison with the limit holds.
  * args: mode (bits 0-2: enum LoopStep, bits 3-4: LOOP_END_*), op (enum CompareOp), limit, loopPc */
@@ -714,6 +755,10 @@ u32 ScriptCommands::cmd_wait(ScriptThread *thread, s32 *count)
     return result;
 }
 
+/* ==========================================================================
+ * Text boxes
+ * ========================================================================== */
+
 /* The same with its own height and the flags as text_box_open takes them.
  * args: slot, x, y, size (width << 8 | height, or its index in gTextBoxHeights), a6, style, sound, langTable */
 u32 ScriptCommands::cmd_text_box_raw(TextLayer *text, void *unused, s32 *args)
@@ -798,11 +843,16 @@ u32 ScriptCommands::cmd_set_cancel_choice(void *unused, s32 *args)
     return 1;
 }
 
+/* ==========================================================================
+ * Music and sound
+ * ========================================================================== */
+
 /* args[0]: what to do (enum MusicCmd) with player args[1]. */
 u32 ScriptCommands::cmd_music(ScriptThread *thread, s32 *args)
 {
     u32 op = *args++;
 
+    /* play, fade, stop, or wait until the music is over */
     switch (op)
     {
     case MUSIC_PLAY:
@@ -813,6 +863,7 @@ u32 ScriptCommands::cmd_music(ScriptThread *thread, s32 *args)
         music_play(args[0], args[1], FULL_VOLUME);
         break;
 
+    /* the volume slides up to full or down to silence over a while */
     case MUSIC_FADE_IN:
         music_set_volume(args[0], FULL_VOLUME, args[1]);
         break;
@@ -821,6 +872,7 @@ u32 ScriptCommands::cmd_music(ScriptThread *thread, s32 *args)
         music_set_volume(args[0], 0, args[1]);
         break;
 
+    /* the music is stopped, or the script waits for it to end */
     case MUSIC_END:
     {
         s32 subOp = *args++;
@@ -832,6 +884,7 @@ u32 ScriptCommands::cmd_music(ScriptThread *thread, s32 *args)
             music_stop(*args);
             break;
 
+        /* the thread waits here until the music has ended */
         case MUSIC_WAIT_END:
             if (music_is_playing(*args) != 0)
             {
@@ -925,6 +978,10 @@ u32 ScriptCommands::cmd_set_sound_volume(void *unused, s32 *rec)
     return 1;
 }
 
+/* ==========================================================================
+ * Choices and emotes
+ * ========================================================================== */
+
 /* Jumps to args[1] if text box args[0] is open. */
 u32 ScriptCommands::cmd_branch_if_text_open(TextLayer *text, ScriptThread *thread, s32 *args)
 {
@@ -994,6 +1051,10 @@ u32 ScriptCommands::cmd_none()
     return 1;
 }
 
+/* ==========================================================================
+ * The time and direction of the timer
+ * ========================================================================== */
+
 /* Minutes, seconds and frames. */
 u32 ScriptCommands::cmd_set_timer_time(void *unused, s32 *args)
 {
@@ -1045,6 +1106,10 @@ u32 ScriptCommands::cmd_set_var_timer(ScriptThread *thread, s32 *args, s32 *vars
     return 1;
 }
 
+/* ==========================================================================
+ * Variables and their values
+ * ========================================================================== */
+
 /* Variable args[0] gets a stat (args[2]: enum BroStatVar) of bro args[1]. */
 u32 ScriptCommands::cmd_set_var_bro_stat(ScriptThread *thread, s32 *args, s32 *vars)
 {
@@ -1075,6 +1140,7 @@ u32 ScriptCommands::cmd_set_var_bro_stat(ScriptThread *thread, s32 *args, s32 *v
 /* args: var, op, value, operand */
 u32 ScriptCommands::cmd_set_var(ScriptThread *thread, s32 *args, s32 *vars, u32 *localFlags, u32 *threadFlags)
 {
+    /* the operation in args[1] changes the value in args[2] */
     switch (args[1])
     {
     case BINOP_NONE:
@@ -1110,6 +1176,8 @@ u32 ScriptCommands::cmd_set_var(ScriptThread *thread, s32 *args, s32 *vars, u32 
     case BINOP_XOR:
         args[2] ^= args[3];
         break;
+
+    /* not: 1 if the value is 0, otherwise 0 */
     case BINOP_LOGICAL_NOT:
         args[2] = args[2] == 0;
         break;
@@ -1118,6 +1186,7 @@ u32 ScriptCommands::cmd_set_var(ScriptThread *thread, s32 *args, s32 *vars, u32 
         break;
     }
 
+    /* the result goes into the variable args[0] */
     set_var(vars, thread->vars, localFlags, threadFlags, args[0], args[2]);
     return 1;
 }
@@ -1130,6 +1199,10 @@ u32 ScriptCommands::cmd_branch_if(ScriptThread *thread, s32 *args)
 
     return 1;
 }
+
+/* ==========================================================================
+ * Keys: pressing them and branching on them
+ * ========================================================================== */
 
 /* The game presses the keys src[1] or lets go of them (src[0]: enum PressKeys). */
 u32 ScriptCommands::cmd_press_keys(void *unused, s32 *src)
@@ -1247,6 +1320,10 @@ u32 ScriptCommands::cmd_set_key_sounds(void *unused, s32 *args)
     return 1;
 }
 
+/* ==========================================================================
+ * Random numbers, switch and case
+ * ========================================================================== */
+
 /* A random number below cmd->arg.
  * args: var, arg */
 u32 ScriptCommands::cmd_set_var_random(ScriptThread *thread, s32 *args, s32 *vars)
@@ -1301,6 +1378,10 @@ u32 ScriptCommands::cmd_case(ScriptThread *thread, s32 *args)
     return 1;
 }
 
+/* ==========================================================================
+ * The system and the rumble
+ * ========================================================================== */
+
 /* Restarts the game or controls the rumble (enum SystemCmd). */
 u32 ScriptCommands::cmd_system(void *unused, s32 *mode_ptr)
 {
@@ -1346,6 +1427,10 @@ u32 ScriptCommands::cmd_set_var_language(ScriptThread *thread, s32 *args, s32 *v
     set_var(vars, thread->vars, NULL, NULL, args[0], lang);
     return 1;
 }
+
+/* ==========================================================================
+ * Comparisons and directions
+ * ========================================================================== */
 
 /* Whether the comparison (enum CompareOp) holds. */
 u8 ScriptCommands::compare(u8 op, s32 a, s32 b)
@@ -1395,6 +1480,8 @@ void ScriptCommands::direction_offset(s32 *args, s32 *outX, s32 *outY, s32 *outZ
     *outX = 0;
 
     u32 direction = *args++;
+
+    /* on the screen y grows downwards, so up is minus */
     switch (direction)
     {
     case DIR8_UP:
@@ -1433,6 +1520,7 @@ void ScriptCommands::direction_offset(s32 *args, s32 *outX, s32 *outY, s32 *outZ
         *outY = -*args;
         break;
 
+    /* higher and lower: the offset is in height, not on the map */
     case OFFSET_HIGHER:
         *outZ = *args;
         break;
@@ -1442,6 +1530,7 @@ void ScriptCommands::direction_offset(s32 *args, s32 *outX, s32 *outY, s32 *outZ
         break;
     }
 
+    /* distances in cells are multiplied by 16 */
     if (args[1] != 0)
     {
         *outX <<= 4;
@@ -1484,6 +1573,10 @@ u8 ScriptCommands::direction_octant(s32 from_x, s32 from_y, s32 to_x, s32 to_y)
     s32 angle = atan2_angle(from_x, from_y) + 80;
     return angle / 0x20 & 7;
 }
+
+/* ==========================================================================
+ * Waiting for animations and queued scripts
+ * ========================================================================== */
 
 /* The thread waits until the animation has played `wait` times (0: it goes on, returns true); flip mirrors
  * the sprite. */

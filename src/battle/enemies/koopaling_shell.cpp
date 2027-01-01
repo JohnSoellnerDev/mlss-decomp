@@ -92,6 +92,7 @@ static void shock_wave_start(Actor *wave, Actor *obj)
     wave->state = shock_wave_spread;
 }
 
+/* Roy lands from his jump: a thud, and a shock wave spreads from the landing spot. */
 static void roy_quake_fall(Actor *obj)
 {
     obj->pos.z += obj->targetZ;
@@ -103,17 +104,11 @@ static void roy_quake_fall(Actor *obj)
                         obj->baseZ / ONE_PIXEL, obj);
         play_sound(SE_THUD, -1);
 
-        Actor *wave;
-        wave = actor_spawn(obj->part, 0, obj->baseX / ONE_PIXEL - 20, obj->baseY / ONE_PIXEL - 8,
-                           obj->baseZ / ONE_PIXEL, 1, 1);
+        /* a new shock wave is made at Roy's spot */
+        Actor *wave = actor_spawn(obj->part, 0, obj->baseX / ONE_PIXEL - 20, obj->baseY / ONE_PIXEL - 8,
+                                  obj->baseZ / ONE_PIXEL, 1, 1);
         wave->child = obj->child;
         obj->child = wave;
-
-        if (!true)
-        {
-            wave->work[SHOCK_WAVE_RADIUS] = 0;
-            wave->work[SHOCK_WAVE_HIT_TARGET] = 0;
-        }
 
         shock_wave_start(wave, obj);
         sprite_set_action(obj, ROY_LANDS, SAME_SPRITE, 0);
@@ -275,8 +270,10 @@ static void shock_wave_tile_task(ShockWaveTask *task)
     }
 }
 
+/* Roy sends out shock waves one after another; after the last, he walks home. */
 static void roy_quake_send_waves(Actor *obj)
 {
+    /* a wave goes out each interval of frames */
     obj->work[QUAKE_COUNT] += 1;
 
     if (obj->work[QUAKE_COUNT] >= obj->work[QUAKE_INTERVAL])
@@ -286,22 +283,22 @@ static void roy_quake_send_waves(Actor *obj)
 
         if (obj->timer <= obj->work[QUAKE_WAVES])
         {
+            /* each wave is a new actor, linked to Roy */
             Actor *wave = actor_spawn(obj->part, 0, obj->baseX / ONE_PIXEL - 20, obj->baseY / ONE_PIXEL - 8,
-                               obj->baseZ / ONE_PIXEL, 1, 1);
+                                      obj->baseZ / ONE_PIXEL, 1, 1);
 
             wave->child = obj->child;
             obj->child = wave;
 
-            if (!false)
-            {
-                wave->work[SHOCK_WAVE_RADIUS] = 0;
-                wave->work[SHOCK_WAVE_HIT_TARGET] = 0;
-            }
+            wave->work[SHOCK_WAVE_RADIUS] = 0;
+            wave->work[SHOCK_WAVE_HIT_TARGET] = 0;
 
+            /* the wave starts to spread */
             shock_wave_start(wave, obj);
         }
         else
         {
+            /* the last wave is out: Roy walks home */
             sprite_set_action(obj, ROY_WALKS_HOME, SAME_SPRITE, 0);
             obj->state = enemy_go_home_when_there;
         }
@@ -317,11 +314,13 @@ static void shock_wave_spread(Actor *obj)
     SpriteNode *node = &obj->pos;
     SpriteNode *prev = node;
 
+    /* at radius 10 the quake sound plays */
     if (radius == 10)
         play_sound(SE_QUAKE, -1);
 
     s32 i = 0;
 
+    /* each point of the ring gets its angle */
     while (node != NULL)
     {
         s32 angle = DIV(i * 96, 20) + 80;
@@ -329,6 +328,7 @@ static void shock_wave_spread(Actor *obj)
         node->x = obj->targetX + radius * (gCosineTable[angle & 0xFF] / 64);
         node->y = obj->targetY + (radius * (gSineTable[angle & 0xFF] / 64)) / 2;
 
+        /* a point that is high enough ends the ring: the rest is freed */
         if (node->y <= 64 * ONE_PIXEL)
         {
             prev->next = NULL;
@@ -343,6 +343,7 @@ static void shock_wave_spread(Actor *obj)
         node = node->next;
     }
 
+    /* the wave hits the hero it passes, once */
     Actor *partner = obj->target;
     s32 dxp = (partner->baseX - obj->targetX) / ONE_PIXEL;
 
@@ -355,6 +356,7 @@ static void shock_wave_spread(Actor *obj)
         obj->work[SHOCK_WAVE_HIT_TARGET] = 1;
     }
 
+    /* the other hero is checked the same way */
     ActorPart *cand = other_active_hero(partner->part);
     if (cand != NULL)
     {
@@ -371,6 +373,7 @@ static void shock_wave_spread(Actor *obj)
         }
     }
 
+    /* the wave is gone when it is 200 pixels wide */
     if (radius >= 200)
         actor_release(obj);
 }

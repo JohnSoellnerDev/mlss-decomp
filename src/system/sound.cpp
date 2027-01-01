@@ -95,6 +95,7 @@ static void set_vcount_mode(u32 mode, u32 line)
 /* Steps the fades of the volumes and tempos by one frame. Music that has faded out is stopped. */
 void sound_step_fades(void)
 {
+    /* the volume of the sound effects slides one step */
     if (gSys.soundVolRamping)
     {
         gSys.soundVolRamping = fade_step(&gSys.soundVol, &gSys.soundVolCount, gSys.soundVolStep,
@@ -102,6 +103,7 @@ void sound_step_fades(void)
         queue_player_volume(0, gSys.soundVol >> 8);
     }
 
+    /* music 0: its volume slides; when it is silent at the end, the music stops */
     if (gSys.music0VolRamping)
     {
         gSys.music0VolRamping = fade_step(&gSys.musicVol[0], &gSys.musicVolCount[0], gSys.musicVolStep[0],
@@ -113,6 +115,7 @@ void sound_step_fades(void)
             music_stop(0);
     }
 
+    /* music 1: the same */
     if (gSys.music1VolRamping)
     {
         gSys.music1VolRamping = fade_step(&gSys.musicVol[1], &gSys.musicVolCount[1], gSys.musicVolStep[1],
@@ -124,6 +127,7 @@ void sound_step_fades(void)
             music_stop(1);
     }
 
+    /* the speed of music 0 slides too */
     if (gSys.music0TickRamping)
     {
         gSys.music0TickRamping =
@@ -132,6 +136,7 @@ void sound_step_fades(void)
         queue_player_tick_length(1, gSys.musicTickLength[0] >> 8);
     }
 
+    /* and the speed of music 1 */
     if (gSys.music1TickRamping)
     {
         gSys.music1TickRamping =

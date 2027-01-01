@@ -24,17 +24,25 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
+/* ==========================================================================
+ * Fleeing: tuning from the enemies' levels and speed
+ * ========================================================================== */
+
+/* Sets the run and coin numbers of a bro, from its own speed and level and the enemies' averages. */
 static inline void flee_set_tuning(Actor *self)
 {
+    /* a bro at least as fast as the enemies gets the bigger run factor */
     if (self->part->speed >= self->pos.vz)
         gWorkBuf->scratch[FLEE_SPEED_FACTOR] = 3;
     else
         gWorkBuf->scratch[FLEE_SPEED_FACTOR] = 2;
 
+    /* the run speed: the bro's speed against the enemies' average speed */
     s32 speed = (self->part->speed << 8) / self->pos.vz * gWorkBuf->scratch[FLEE_SPEED_FACTOR] / 256;
     gWorkBuf->scratch[FLEE_RUN_BASE] = 0;
     gWorkBuf->scratch[FLEE_RUN_RANDOM] = 1;
 
+    /* a fast run: a long base step, no random part */
     if (speed > 8)
     {
         gWorkBuf->scratch[FLEE_RUN_BASE] = 7;
@@ -47,23 +55,27 @@ static inline void flee_set_tuning(Actor *self)
         gWorkBuf->scratch[FLEE_RUN_RANDOM] = 0;
     }
 
+    /* the speed ratio, kept between 1 and 4 */
     gWorkBuf->scratch[FLEE_SPEED_RATIO] = ((self->part->speed << 8) / self->pos.vz + 0x100) / 256;
     if (gWorkBuf->scratch[FLEE_SPEED_RATIO] > 4)
         gWorkBuf->scratch[FLEE_SPEED_RATIO] = 4;
     if (gWorkBuf->scratch[FLEE_SPEED_RATIO] <= 0)
         gWorkBuf->scratch[FLEE_SPEED_RATIO] = 1;
 
+    /* a higher level makes the coins fall sooner, with a delay of at least 4 */
     s32 quarter = self->part->level / 4;
     gWorkBuf->scratch[FLEE_COIN_DELAY] = 16 - quarter;
     if (gWorkBuf->scratch[FLEE_COIN_DELAY] < 4)
         gWorkBuf->scratch[FLEE_COIN_DELAY] = 4;
 
+    /* a random spread of the coin delay, between 4 and 14 */
     gWorkBuf->scratch[FLEE_COIN_DELAY_RANGE] = 10 - (self->pos.vx - self->part->level);
     if (gWorkBuf->scratch[FLEE_COIN_DELAY_RANGE] < 4)
         gWorkBuf->scratch[FLEE_COIN_DELAY_RANGE] = 4;
     if (gWorkBuf->scratch[FLEE_COIN_DELAY_RANGE] > 14)
         gWorkBuf->scratch[FLEE_COIN_DELAY_RANGE] = 14;
 
+    /* the frames of a stumble, from the bro's stache and the enemies' averages */
     gWorkBuf->scratch[FLEE_STUMBLE_FRAMES] =
         (self->part->stache << 8) / (self->pos.vy + self->pos.vx * 51 / 256) * 70 / 256 + 50;
     gWorkBuf->scratch[FLEE_STUMBLE_STEP] = self->part->stache - self->pos.vy;
@@ -77,6 +89,7 @@ static inline void flee_set_tuning(Actor *self)
     if (over < 0)
         over = 0;
 
+    /* the number of coins in a stumble: it grows with the level, at most the level */
     gWorkBuf->scratch[FLEE_STUMBLE_COINS] =
         self->part->level / 2 + over * (self->part->level * 25 + 192) / 256;
     if (self->part->level < gWorkBuf->scratch[FLEE_STUMBLE_COINS])
@@ -121,6 +134,11 @@ u32 flee_start(Actor *self)
     return 1;
 }
 
+/* ==========================================================================
+ * Fleeing: the bros hop back and start to run
+ * ========================================================================== */
+
+/* Starts the flight: both bros take the enemies' average numbers, and the other bro waits for its turn. */
 static void flee_init(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -149,10 +167,14 @@ static void flee_init(Actor *self)
     mario->pos.vy = luigi->pos.vy = DIV(staches, count);
     mario->pos.vz = luigi->pos.vz = DIV(speeds, count);
 
+    /* the run numbers are set from the averages */
     flee_set_tuning(self);
+
+    /* while Mario flees, Luigi waits for his turn */
     if (self == mario && luigi->side == SIDE_HERO)
         luigi->state = flee_other_wait_start;
 
+    /* while Luigi flees, Mario waits for his turn */
     if (self == luigi && mario->side == SIDE_HERO)
     {
         mario->state = flee_other_wait_start;
@@ -161,11 +183,13 @@ static void flee_init(Actor *self)
     self->state = flee_hop_back;
 }
 
+/* The bro hops back away from the enemies and runs with the flight picture. */
 static void flee_hop_back(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
+    /* each bro shows its own fleeing picture */
     if (self == mario)
         sprite_set_action(self, FLEE_RUN, SPRITE_MARIO_FLEE, 0);
 
@@ -233,11 +257,13 @@ static void flee_first_run(Actor *self)
     }
 }
 
+/* The bro runs off the screen; its button makes it sprint, and coins fall from it on the way. */
 static void flee_run(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
+    /* the button shows: mash it to sprint */
     gWorld->showButtons = 1;
 
     if (self == mario)
@@ -245,6 +271,7 @@ static void flee_run(Actor *self)
     else
         hero_show_button(self, B_BUTTON, 0, -36, BUTTON_MASH);
 
+    /* a coin falls when the counter has passed the random delay */
     u32 particleDelay = gWorkBuf->scratch[FLEE_COIN_DELAY] +
                     rand_below(gWorkBuf->scratch[FLEE_COIN_DELAY_RANGE], mt19937_next());
     if (particleDelay < self->work[FLEE_FRAMES])
@@ -255,11 +282,13 @@ static void flee_run(Actor *self)
 
     self->work[FLEE_FRAMES]++;
 
+    /* a press of the button: a bigger step to the left, and the sprint picture */
     if ((self == mario && (gSys.keys[1].pressed & A_BUTTON) != 0) ||
         (self == luigi && (gSys.keys[1].pressed & B_BUTTON) != 0))
     {
         u32 rnd = rand_below(gWorkBuf->scratch[FLEE_SPEED_FACTOR], mt19937_next());
 
+        /* the step to the left: a base part and a random part */
         self->work[FLEE_X] -=
             (s32)((gWorkBuf->scratch[FLEE_RUN_BASE] * 1.4 +
                    gWorkBuf->scratch[FLEE_RUN_RANDOM] * (rnd * 0.5 + 0.3 +
@@ -279,12 +308,14 @@ static void flee_run(Actor *self)
     if (self->pos.x < self->work[FLEE_X])
         self->pos.x = self->work[FLEE_X];
 
+    /* the bro stops 12 pixels inside the left edge of the screen */
     s32 stopX = gWorld->battleMap->camera_x() * ONE_PIXEL + 12 * ONE_PIXEL;
     if (stopX >= self->pos.x)
     {
         self->pos.x = stopX;
         hero_hide_button(self);
 
+        /* a bro still in play walks off the screen on its path */
         if (IN_PLAY(self))
         {
             s32 offsetY = self->sprite->y;
@@ -297,6 +328,11 @@ static void flee_run(Actor *self)
     }
 }
 
+/* ==========================================================================
+ * Fleeing: one bro leaves, then the other
+ * ========================================================================== */
+
+/* The bro has left the screen: the other bro, if it is still here, hops back or runs again. */
 static void flee_leave(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -308,6 +344,7 @@ static void flee_leave(Actor *self)
     {
         sprite_hide(self->sprite);
 
+        /* Mario is gone: Luigi, if he is still on the screen, hops back or runs again */
         if (self == mario && !luigi->sprite->hidden)
         {
             if (luigi->child != NULL)
@@ -316,6 +353,7 @@ static void flee_leave(Actor *self)
                 flee_hop_back(luigi);
         }
 
+        /* the same for Mario, when Luigi has left */
         if (self == luigi && !mario->sprite->hidden)
         {
             if (mario->child != NULL)
@@ -359,10 +397,16 @@ static void flee_run_again(Actor *self)
     play_sound(SE_BRO_RUN, -1);
 }
 
+/* ==========================================================================
+ * Fleeing: stumbles and the coins that fall
+ * ========================================================================== */
+
+/* The bro trips and falls flat, then staggers on while coins fall from it. */
 static void flee_stumble(Actor *self)
 {
     hero_hide_button(self);
 
+    /* both bros have the same stumble picture */
     if (self == &gWorld->slots[SLOT_MARIO]->body)
         sprite_set_action(self, FLEE_STUMBLE, SAME_SPRITE, 0);
     else
@@ -371,6 +415,7 @@ static void flee_stumble(Actor *self)
     self->sprite->endMode = ANIM_HOLD_LAST;
     play_sound(SE_FALL_FLAT, -1);
 
+    /* the stagger takes a random time, from the frames and the steps */
     if (IN_PLAY(self))
     {
         self->motionStart =
@@ -384,11 +429,13 @@ static void flee_stumble(Actor *self)
         self->arrived = 0;
     }
 
+    /* the coins that fall during the stagger are counted */
     self->work[FLEE_FRAMES] = 0;
     self->work[FLEE_STUMBLES] = gWorkBuf->scratch[FLEE_STUMBLE_COINS];
     self->state = flee_stumble_wait;
 }
 
+/* The bro staggers on and drops coins. Then a bro still running stumbles too, and it runs again. */
 static void flee_stumble_wait(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -396,16 +443,19 @@ static void flee_stumble_wait(Actor *self)
 
     path_advance_flagged(self);
 
+    /* coins are dropped while some are left, at random times */
     if (self->work[FLEE_STUMBLES] != 0)
     {
         if (--self->work[FLEE_FRAMES] <= 0)
         {
+            /* the next coin falls after 2 to 5 frames */
             self->work[FLEE_FRAMES] = rand_below(4, mt19937_next()) + 2;
             self->work[FLEE_STUMBLES]--;
             flee_drop_coin(self);
         }
     }
 
+    /* the stagger is over: the other bro, if still running, stumbles too */
     if (self->arrived)
     {
         if (self == mario && luigi->state == flee_run)
@@ -460,6 +510,7 @@ static void flee_other_wait(Actor *self)
     }
 }
 
+/* The coins that fall from a bro: each one bounces, loses speed and is removed when it lies still. */
 void flee_coins_fall(Actor *self)
 {
     SpriteNode *prev = self->node->chain;
@@ -471,22 +522,26 @@ void flee_coins_fall(Actor *self)
         if (particle == NULL)
             return;
 
+        /* gravity pulls the coin down as it moves on */
         particle->x += particle->vx;
         particle->y += particle->vy;
         particle->z += particle->vz;
         particle->vz -= 0x66;
 
+        /* a coin still in the air stays in the list and is looked at again */
         if (particle->z > 0)
         {
             prev = particle;
             continue;
         }
 
+        /* the coin lands: it bounces with half its speed */
         particle->z = 0;
         particle->vx /= 2;
         particle->vy /= 2;
         particle->vz = -particle->vz / 2;
 
+        /* a coin that hardly bounces any more is removed */
         if (particle->vz < ONE_PIXEL)
         {
             particle->z = 0;

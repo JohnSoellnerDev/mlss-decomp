@@ -98,10 +98,12 @@ static void sniper_bill_fire_shoot(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
+        /* the sniper fires, and a muzzle flash shows */
         sprite_set_action(obj, SNIPER_BILL_SHOOTS, SAME_SPRITE, 0);
         effect_spawn_at(EFFECT_SNIPER_BILL_SHOOTS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
 
+        /* the shot starts at the muzzle; it belongs to the sniper */
         Actor *shot =
             actor_spawn(obj->part, SPRITE_SNIPER_SHOT, obj->baseX / ONE_PIXEL - 32,
                         obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 16, obj->sprite->flipX, 1);
@@ -114,12 +116,14 @@ static void sniper_bill_fire_shoot(Actor *obj)
         shot->attack = obj->attack;
         shot->target = obj->target;
 
+        /* the shot can be jumped on or hit with the hammer */
         contact_list_add_enemy(shot);
         shot->handlers[CONTACT_JUMP] = sniper_shot_hit_by_jump;
         shot->handlers[CONTACT_HAMMER] = sniper_shot_hit_by_jump;
         shot->drawGroup = obj->drawGroup;
         shot->timer = 0;
 
+        /* the line runs from the muzzle to the hero's home place */
         shot->work[LINE_HOME_X] = obj->work[LINE_HOME_X];
         shot->work[LINE_HOME_Y] = obj->work[LINE_HOME_Y];
         shot->work[LINE_X] = obj->baseX - 32 * ONE_PIXEL;
@@ -127,6 +131,7 @@ static void sniper_bill_fire_shoot(Actor *obj)
         shot->targetX = obj->target->part->homeX;
         shot->targetY = obj->target->part->homeY;
 
+        /* this sniper fires either a fast shot or a slow one */
         if (obj->dy == SNIPER_SHOT_FAST)
         {
             shot->state = sniper_shot_fly_fast;
@@ -138,6 +143,7 @@ static void sniper_bill_fire_shoot(Actor *obj)
             shot->dx = 2;
         }
 
+        /* the sound of the shot; then the sniper leans back */
         play_sound(SE_ENEMY_SHOOT, -1);
         obj->state = sniper_bill_fire_lean;
     }
@@ -204,6 +210,8 @@ static void sniper_bill_fire_fly(Actor *obj)
     }
 }
 
+/* The fast shot flies from the muzzle to the hero and speeds up on the way. It is removed when it leaves
+ * the screen on the left. */
 static void sniper_shot_fly_fast(Actor *obj)
 {
     /* x speeds up, y follows the line. */
@@ -215,11 +223,13 @@ static void sniper_shot_fly_fast(Actor *obj)
     obj->pos.x -= obj->dx;
     obj->pos.y = (obj->pos.x - obj->work[LINE_X]) * lineDY / lineDX + obj->work[LINE_Y];
 
+    /* where the shot is on the screen */
     screen[0] = obj->pos.x / ONE_PIXEL;
     screen[1] = obj->pos.y / ONE_PIXEL;
     screen[2] = obj->pos.z / ONE_PIXEL;
     world_to_screen(&screen[0], &screen[1], &screen[2], 0);
 
+    /* a trail is left behind every 12 frames */
     if (++obj->timer > 11)
     {
         obj->timer = 0;
@@ -227,12 +237,14 @@ static void sniper_shot_fly_fast(Actor *obj)
                         obj->baseZ / ONE_PIXEL, obj);
     }
 
+    /* the shot has left the screen on the left */
     if (screen[0] < -32)
     {
         actor_release(obj);
     }
 }
 
+/* The slow shot flies from the muzzle to the hero like the fast one, but it speeds up less. */
 static void sniper_shot_fly_slow(Actor *obj)
 {
     /* x speeds up, y follows the line. */
@@ -244,11 +256,13 @@ static void sniper_shot_fly_slow(Actor *obj)
     obj->pos.x -= obj->dx;
     obj->pos.y = (obj->pos.x - obj->work[LINE_X]) * lineDY / lineDX + obj->work[LINE_Y];
 
+    /* where the shot is on the screen */
     screen[0] = obj->pos.x / ONE_PIXEL;
     screen[1] = obj->pos.y / ONE_PIXEL;
     screen[2] = obj->pos.z / ONE_PIXEL;
     world_to_screen(&screen[0], &screen[1], &screen[2], 0);
 
+    /* a trail is left behind every 12 frames */
     if (++obj->timer > 11)
     {
         obj->timer = 0;
@@ -256,6 +270,7 @@ static void sniper_shot_fly_slow(Actor *obj)
                         obj->baseZ / ONE_PIXEL, obj);
     }
 
+    /* the shot has left the screen on the left */
     if (screen[0] < -32)
     {
         actor_release(obj);

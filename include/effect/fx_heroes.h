@@ -11,38 +11,39 @@ void spawn_fx_puff_ring5_turn_small(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_puff_ring5_spin_175(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_puff_ring4_spin_150(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_puff_ring5_spin_125(u32 x, u32 y, u32 z, u32 mirrored);
-
 void spawn_fx_star_ring5_spin_200(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_star_ring5_spin_175(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_star_ring5_spin_100(u32 x, u32 y, u32 z, u32 mirrored);
+
 void spawn_fx_puff_shrink_175(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_puff_shrink_150(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_puff_shrink_125(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_puff_shrink_100(u32 x, u32 y, u32 z, u32 mirrored);
+
 void spawn_fx_puff_ring6_spin(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_puff_ring4_spin_125(u32 x, u32 y, u32 z, u32 mirrored);
-
 void spawn_fx_star_rise_shrink(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_star_rise(u32 x, u32 y, u32 z, u32 mirrored);
+
 void spawn_fx_star_slide_200_flip(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_star_slide_200(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_star_slide_150_flip(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_star_slide_150(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_star_slide_100_flip(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_star_slide_100(u32 x, u32 y, u32 z, u32 mirrored);
+
 void spawn_fx_star_hoop6_spin_200(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_star_hoop5_spin_150(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_star_hoop5_spin_100(u32 x, u32 y, u32 z, u32 mirrored);
-
 void spawn_fx_puff_ring5_spread(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_ice_drops(u32 x, u32 y, u32 z, u32 mirrored);
+
 void spawn_fx_star_fork_flip(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_star_fork(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_flame_wisp(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_star_pair_spread(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_star_circle4_spread(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_star_toss_shrink_flip(u32 x, u32 y, u32 z, u32 mirrored);
-
 void spawn_fx_star_toss_shrink(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_puff_pair_large(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_puff_pair_medium(u32 x, u32 y, u32 z, u32 mirrored);

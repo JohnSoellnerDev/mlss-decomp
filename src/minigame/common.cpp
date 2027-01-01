@@ -49,6 +49,10 @@ extern const s16 gNumberLabelHideScript[];
 extern const s16 gBannerClearRecords[];
 extern u32 gLerpRandSeed;
 
+/* ==========================================================================
+ * Small helpers: vectors, random numbers and VRAM
+ * ========================================================================== */
+
 void vec3_set(Vec3 *dst, s32 x, s32 y, s32 z)
 {
     dst->x = x;
@@ -148,6 +152,10 @@ void palette_fill(u16 color)
     CpuFastFill(color | (color << 16), OBJ_PLTT, BG_PLTT_SIZE);
 }
 
+/* ==========================================================================
+ * Lists of mini objects
+ * ========================================================================== */
+
 MiniObjBase::MiniObjBase(u32 value)
 {
     next = NULL;
@@ -195,8 +203,10 @@ void MiniObjListBase::append(MiniObj *obj)
     count++;
 }
 
+/* Takes a node out of the list, whether it is the first, the last or one in the middle. */
 void MiniObjListBase::unlink(MiniObj *node)
 {
+    /* a node with a node before it: the neighbours are joined */
     if (node->prev != NULL)
     {
         if (node->next != NULL)
@@ -212,6 +222,7 @@ void MiniObjListBase::unlink(MiniObj *node)
     }
     else if (node->next != NULL)
     {
+        /* the first node, with a second one: the second becomes the head */
         node->next->prev = NULL;
         head = node->next;
     }
@@ -221,6 +232,7 @@ void MiniObjListBase::unlink(MiniObj *node)
         head = NULL;
     }
 
+    /* one node less in the list */
     count--;
 }
 
@@ -251,6 +263,10 @@ s32 MiniObjList::count_kind(u32 kind)
 
     return count;
 }
+
+/* ==========================================================================
+ * Script gates and the basics of a mini object
+ * ========================================================================== */
 
 void script_gates_open_all(void)
 {
@@ -355,6 +371,11 @@ void MiniObj::set_script(const void *script)
     scriptPos = 0;
 }
 
+/* ==========================================================================
+ * A mini object: its sprites, shadow and frame
+ * ========================================================================== */
+
+/* Makes a mini object with no sprite, at the origin, and with no script. */
 MiniObj::MiniObj(u32 kind) : MiniObjBase(kind)
 {
     state = 1;
@@ -372,6 +393,7 @@ MiniObj::MiniObj(u32 kind) : MiniObjBase(kind)
     duration = 0;
     depth = 0;
 
+    /* the frame and the animation are remembered, to see when they change */
     prevFrame = 0;
     frame = 0;
     prevAnim = 0;
@@ -381,6 +403,8 @@ MiniObj::MiniObj(u32 kind) : MiniObjBase(kind)
     jumpCurve = 0;
     jumpPeak = 0;
     records = NULL;
+
+    /* frames start with the default table */
     frames = gMiniObjDefaultFrames;
 }
 
@@ -437,6 +461,7 @@ void MiniObj::update_shadow()
     }
 }
 
+/* Turns the frame and the animation of the object into the sprite's animation, and updates its shadow. */
 void MiniObj::update_frame()
 {
     const u8 *recordTable = records;
@@ -445,26 +470,36 @@ void MiniObj::update_frame()
     {
         const u8 *frames = this->frames;
 
+        /* only when the animation or the frame has changed */
         if (frames != NULL && (anim != prevAnim || frame != prevFrame))
         {
             s32 mode = anim;
 
+            /* animation modes 0 to 3 and 5 pick a record of the sprite */
             if (mode >= 0 && (mode <= 3 || mode == 5))
             {
+                /* the low 7 bits are the frame's record, the top bit mirrors the sprite */
                 u32 record = 0x7F & frames[frame];
                 u32 mirror = frames[frame] >> 7;
 
                 sprite_set_anim(sprite, record + recordTable[mode], 0, NULL, 0);
                 sprite->flipX = mirror;
+
+                /* standing still holds the last frame of the animation */
                 if (anim == 0)
                     sprite->hold = 1;
             }
         }
     }
 
+    /* the shadow follows the object */
     if (shadow != NULL)
         update_shadow();
 }
+
+/* ==========================================================================
+ * The script of a mini object
+ * ========================================================================== */
 
 /* Runs the script until the object has to wait. Returns 1 once the script is over. */
 bool MiniObj::run_script()
@@ -483,17 +518,20 @@ bool MiniObj::run_script()
         switch (state)
         {
         case MINI_OBJ_NEXT_COMMAND:
+            /* the next command is read; it takes no time */
             time = 0;
 
             cmd = script[scriptPos++];
             switch (cmd)
             {
             case MINI_OBJ_CMD_END:
+                /* the script is over: the object stands still */
                 anim = 0;
                 state = MINI_OBJ_STOPPED;
                 break;
 
             case MINI_OBJ_CMD_SET_POS:
+                /* the object jumps to a position at once, given in whole pixels */
                 anim = 0;
                 vec3_set(&pos, script[scriptPos] * 256, script[scriptPos + 1] * 256,
                          script[scriptPos + 2] * 256);
@@ -506,6 +544,7 @@ bool MiniObj::run_script()
 
             case MINI_OBJ_CMD_JUMP:
             case MINI_OBJ_CMD_JUMP_ONE_WAY:
+                /* a jump with the height and the time from the script */
                 start_jump(script[scriptPos], script[scriptPos + 1], cmd == MINI_OBJ_CMD_JUMP_ONE_WAY);
                 scriptPos += 2;
                 state = MINI_OBJ_JUMP;
@@ -514,8 +553,10 @@ bool MiniObj::run_script()
             case MINI_OBJ_CMD_MOVE:
             case MINI_OBJ_CMD_MOVE_EASED:
             case MINI_OBJ_CMD_MOVE_BY:
+                /* a move to a place over some frames, straight or eased */
                 anim = 1;
 
+                /* a move by an offset from where the object is */
                 if (cmd == MINI_OBJ_CMD_MOVE_BY)
                 {
                     set_move(pos.x + script[scriptPos] * ONE_PIXEL, pos.y + script[scriptPos + 1] * ONE_PIXEL,
@@ -538,6 +579,8 @@ bool MiniObj::run_script()
 
             case MINI_OBJ_CMD_MOVE_X:
                 anim = 1;
+
+                /* a move along x only, eased */
                 set_move(script[scriptPos] * ONE_PIXEL, pos.y, pos.z, true);
                 duration = script[scriptPos + 1];
                 scriptPos += 2;
@@ -546,6 +589,7 @@ bool MiniObj::run_script()
 
             case MINI_OBJ_CMD_JUMP_TO:
             case MINI_OBJ_CMD_JUMP_TO_ONE_WAY:
+                /* a jump towards a place on the ground: the move and the jump go together */
                 set_move(script[scriptPos] * ONE_PIXEL, pos.y, script[scriptPos + 1] * ONE_PIXEL, false);
                 start_jump(script[scriptPos + 2], script[scriptPos + 3], cmd == MINI_OBJ_CMD_JUMP_TO_ONE_WAY);
                 scriptPos += 4;
@@ -557,6 +601,7 @@ bool MiniObj::run_script()
                 u16 i = scriptPos;
                 const s16 *args = script;
 
+                /* the centre of the circle is given in pixels, and the object starts at its place */
                 vec3_set(&target, args[i] * 256, 0, args[i + 1] * 256);
                 Vec3 *d = &start;
                 Vec3 *a = &pos;
@@ -564,34 +609,42 @@ bool MiniObj::run_script()
                 vec3_sub_to(d, a, b);
                 this->angle = args[scriptPos + 2];
             }
+
+                /* the object goes round the centre for this many frames */
                 duration = script[scriptPos + 3];
                 scriptPos += 4;
                 state = MINI_OBJ_CIRCLE;
                 break;
 
             case MINI_OBJ_CMD_WAIT:
+                /* the object waits for this many frames */
                 duration = script[scriptPos++];
                 state = MINI_OBJ_WAIT;
                 break;
 
             case MINI_OBJ_CMD_RESTART:
+                /* the script starts again from its first command */
                 scriptPos = 0;
                 break;
 
             case MINI_OBJ_CMD_WAIT_GATE:
+                /* the object waits while one of the gates given is closed */
                 duration = script[scriptPos++];
                 state = MINI_OBJ_WAIT_GATE;
                 break;
 
             case MINI_OBJ_CMD_CLOSE_GATE:
+                /* closes the gates given */
                 gScriptGates |= script[scriptPos++];
                 break;
 
             case MINI_OBJ_CMD_OPEN_GATE:
+                /* opens the gates given */
                 gScriptGates &= ~script[scriptPos++];
                 break;
 
             case MINI_OBJ_CMD_SET_SPRITE:
+                /* the object gets another sprite and its animation */
                 sprite_change(sprite, script[scriptPos], script[scriptPos + 1], script[scriptPos + 2], -1, -1,
                               -1, -1);
                 sprite_set_anim(sprite, script[scriptPos + 3], -1, NULL, 0);
@@ -600,11 +653,13 @@ bool MiniObj::run_script()
                 break;
 
             case MINI_OBJ_CMD_SET_RECORD:
+                /* the object shows another animation frame and is shown */
                 sprite_set_anim(sprite, script[scriptPos++], -1, NULL, 0);
                 sprite_turn_on(sprite);
                 break;
 
             case MINI_OBJ_CMD_SHOW:
+                /* shows or hides the sprite */
                 if (script[scriptPos++] != 0)
                     sprite_turn_on(sprite);
                 else
@@ -617,6 +672,7 @@ bool MiniObj::run_script()
                 break;
 
             case MINI_OBJ_CMD_PLAY_ANIM:
+                /* the animation plays for this many frames, then holds its last frame */
                 duration = script[scriptPos++];
                 sprite->endMode = ANIM_HOLD_LAST;
                 sprite->hold = 0;
@@ -642,6 +698,7 @@ bool MiniObj::run_script()
             return true;
 
         case MINI_OBJ_JUMP:
+            /* the jump is over: the next command is read */
             if (++time > duration)
             {
                 anim = 0;
@@ -658,6 +715,7 @@ bool MiniObj::run_script()
 
         case MINI_OBJ_MOVE:
         case MINI_OBJ_JUMP_AND_MOVE:
+            /* the move is over: a jump that goes with it ends too */
             if (++time > duration)
             {
                 anim = 0;
@@ -673,6 +731,7 @@ bool MiniObj::run_script()
                 continue;
             }
 
+            /* the place is on the line from start to target, eased or straight */
             if (jumpFlags & MINI_OBJ_MOVE_EASED)
             {
                 pos.x = smoothstep_lerp(start.x, target.x, duration, time);
@@ -686,6 +745,7 @@ bool MiniObj::run_script()
                 pos.z = lerp_step(start.z, target.z, duration, time);
             }
 
+            /* a jump on top of the move raises the object */
             if (jumpFlags & MINI_OBJ_JUMP_ACTIVE)
                 jump_step();
 
@@ -698,6 +758,7 @@ bool MiniObj::run_script()
                 continue;
             }
 
+            /* the angle of the circle grows smoothly over the frames */
             angle = smoothstep_lerp(0, this->angle, duration, time);
             sin = gSineTable[angle & 0xFF] / 64;
             cos = gCosineTable[angle & 0xFF] / 64;
@@ -716,6 +777,7 @@ bool MiniObj::run_script()
             return false;
 
         case MINI_OBJ_WAIT_GATE:
+            /* while one of the gates is closed the object waits */
             closedGates = gScriptGates & duration;
             if (closedGates != 0)
                 return false;
@@ -724,6 +786,7 @@ bool MiniObj::run_script()
             continue;
 
         case MINI_OBJ_ANIM_REPEAT:
+            /* the animation plays again and again while its sprite is held, until the time is over */
             if (sprite->hold)
             {
                 if (++time >= duration)
@@ -746,6 +809,10 @@ bool MiniObj::run_script()
         return false;
     }
 }
+
+/* ==========================================================================
+ * Jumps, moves and waits of a mini object
+ * ========================================================================== */
 
 /* A jump of `height` pixels, negative is up. oneWay makes it half an arc: a rise that stays up, or a drop. */
 void MiniObj::start_jump(s32 height, s32 length, u8 oneWay)
@@ -874,6 +941,10 @@ void MiniObjList::place_sprites(u32 camX, u32 camY)
         node->place_sprites(camX, camY);
 }
 
+/* ==========================================================================
+ * Banners: the level and clear banners
+ * ========================================================================== */
+
 Banner::Banner()
 {
     u16 slot;
@@ -917,6 +988,7 @@ void Banner::show_level(u32 level)
     }
 }
 
+/* One frame of the banner: its three parts run their scripts until all of them are done. */
 void Banner::update()
 {
     s32 finishedCount;
@@ -929,15 +1001,18 @@ void Banner::update()
     case 1:
         finishedCount = 0;
 
+        /* each of the three parts */
         for (s32 i = 0; i < 3; i++)
         {
             u32 state;
             bool done;
 
+            /* a part without a script, or one that has stopped, is done */
             if (parts[i]->script == NULL ||
                 (state = parts[i]->state, done = false, state == MINI_OBJ_STOPPED))
                 done = true;
 
+            /* a done part is counted; the others run their scripts and are placed */
             if (done)
             {
                 finishedCount++;
@@ -949,6 +1024,7 @@ void Banner::update()
             }
         }
 
+        /* all three are done: the banner is off */
         if (finishedCount == 3)
             active = 0;
 
@@ -971,6 +1047,10 @@ bool Banner::is_done()
         empty = true;
     return empty;
 }
+
+/* ==========================================================================
+ * Miss marks and number labels
+ * ========================================================================== */
 
 MissMarks::MissMarks()
 {
@@ -1179,20 +1259,28 @@ bool NumberLabel::is_done()
     return false;
 }
 
+/* ==========================================================================
+ * Scrollers and timers
+ * ========================================================================== */
+
+/* One frame of the scroll: it moves on towards its target, and returns true when it has arrived. */
 bool Scroller::step()
 {
     switch (state)
     {
+    /* when it is not moving, it is done */
     case SCROLL_IDLE:
         return true;
 
     case SCROLL_EASED:
+        /* the scroll takes length frames, then it stops at the target */
         if (++time > length)
         {
             state = SCROLL_IDLE;
             return true;
         }
 
+        /* an eased scroll starts and ends slowly */
         x = smoothstep_lerp(startX, targetX, length, time);
         y = smoothstep_lerp(startY, targetY, length, time);
         break;
@@ -1209,6 +1297,7 @@ bool Scroller::step()
         break;
     }
 
+    /* the position is whole pixels for the picture */
     pixelX = x >> 8;
     pixelY = y >> 8;
     return false;
@@ -1359,6 +1448,10 @@ void Scroller::apply()
         REG_BUF_BG3VOFS = pixelY;
     }
 }
+
+/* ==========================================================================
+ * Game flags
+ * ========================================================================== */
 
 void game_flag_set(u16 flag, u8 value)
 {

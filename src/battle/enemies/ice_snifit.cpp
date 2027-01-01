@@ -187,6 +187,7 @@ static void ice_snifit_shoot_approach(Actor *obj)
     }
 }
 
+/* The ice Snifit shoots an ice shot once its animation is done, and the shot then flies on its own. */
 static void ice_snifit_shoot_fire(Actor *obj)
 {
     if (obj->sprite->animDone)
@@ -205,6 +206,7 @@ static void ice_snifit_shoot_fire(Actor *obj)
         {
         }
 
+        /* the shot is added at the end of the chain */
         tail->child = spawned;
         spawned->shadow = 1;
         spawned->hitOnce = obj->hitOnce;
@@ -213,12 +215,14 @@ static void ice_snifit_shoot_fire(Actor *obj)
         spawned->attack = obj->attack;
         spawned->target = obj->target;
 
+        /* the ice shot hurts on touch and on a jump */
         contact_list_add_enemy(spawned);
         spawned->handlers[CONTACT_BODY] = ice_shot_touch;
         spawned->handlers[CONTACT_JUMP] = ice_shot_hit_by_jump;
         spawned->drawGroup = obj->drawGroup;
         spawned->state = ice_shot_fly;
 
+        /* the pause before the next burst */
         obj->dx = obj->work[BURST_PAUSE];
         play_sound(SE_ENEMY_SHOOT, -1);
         obj->state = ice_snifit_shoot_next;

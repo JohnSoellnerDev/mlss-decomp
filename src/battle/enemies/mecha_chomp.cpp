@@ -104,19 +104,26 @@ static void mecha_chomp_launch_approach(Actor *obj)
     }
 }
 
+/* ==========================================================================
+ * Mecha Chomp's head and its chain
+ * ========================================================================== */
+
 /* The head, and behind it a chain of 6 links that hangs between it and the body. */
 static void mecha_chomp_launch_shoot(Actor *obj)
 {
     Actor *head;
 
+    /* the head is made once the launch animation is over */
     if (!obj->sprite->animDone)
         return;
 
+    /* the body turns red for Mario, green for Luigi */
     if (obj->work[AIM_HERO] == PARTY_MARIO)
         sprite_set_action(obj, MECHA_CHOMP_HEADLESS_RED, SAME_SPRITE, 0);
     else
         sprite_set_action(obj, MECHA_CHOMP_HEADLESS_GREEN, SAME_SPRITE, 0);
 
+    /* the head is red for Mario, green for Luigi */
     if (obj->work[AIM_HERO] == PARTY_MARIO)
     {
         head = actor_spawn(obj->part, SPRITE_CHOMP_HEAD_RED, obj->baseX / ONE_PIXEL - 15,
@@ -128,11 +135,13 @@ static void mecha_chomp_launch_shoot(Actor *obj)
                            obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 19, obj->sprite->flipX, 1);
     }
 
+    /* a broken chomp's head goes behind the sparks */
     if (obj->work[AIM_VARIANT] == MECHA_CHOMP_BROKEN)
         obj->child->child = head; /* behind the sparks */
     else
         obj->child = head;
 
+    /* the head hurts like the chomp does */
     head->shadow = 1;
     head->hitOnce = obj->hitOnce;
     head->skipHurt = obj->skipHurt;
@@ -145,6 +154,7 @@ static void mecha_chomp_launch_shoot(Actor *obj)
     head->drawGroup = obj->drawGroup;
     head->state = chomp_head_fly;
 
+    /* a chain of links hangs between the head and the body */
     Actor *chain =
         actor_spawn(obj->part, SPRITE_CHOMP_CHAIN_LINK, obj->baseX / ONE_PIXEL - 9,
                     obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 16, obj->sprite->flipX, 1);
@@ -160,6 +170,7 @@ static void mecha_chomp_launch_shoot(Actor *obj)
     chain->drawGroup = obj->drawGroup;
     chain->state = chomp_chain_follow;
 
+    /* the chain gets its five more nodes */
     SpriteNode *chainLink = &chain->pos;
     chain->node = draw_node_take();
     chain->node->sprite = chain->sprite;
@@ -180,6 +191,7 @@ static void mecha_chomp_launch_shoot(Actor *obj)
     chain->targetZ = head->baseZ;
     obj->state = mecha_chomp_launch_wait;
 
+    /* the launch sound is the same for an intact and a broken chomp */
     if (obj->work[AIM_VARIANT] == MECHA_CHOMP_INTACT)
         play_sound(SE_HEAVY_BLOW, -1);
     else
@@ -203,18 +215,23 @@ static void chomp_head_fly(Actor *obj)
     obj->state = chomp_head_arrive;
 }
 
+/* The head waits, then returns to the body; if the body has no hit points left, it is defeated with its
+ * head. */
 static void chomp_head_wait(Actor *obj)
 {
+    /* the chain hangs from the head */
     chomp_chain_set_end(obj->child, obj->pos.x, obj->pos.y, obj->pos.z);
 
     if (--obj->timer <= 0)
     {
         Actor *chomp = &obj->part->body;
 
+        /* the body takes the attack back from the head */
         chomp->onEnd = actor_end_attack;
         chomp->attack = obj->attack;
         obj->attack = NULL;
 
+        /* the body has no hit points left: it is defeated with the head and the chain */
         if (chomp->part->hp == 0)
         {
             enemy_defeat(chomp);
@@ -223,6 +240,7 @@ static void chomp_head_wait(Actor *obj)
         }
         else
         {
+            /* the head flies back to the body's spot */
             obj->targetX = obj->dx * ONE_PIXEL;
             obj->targetY = obj->dy * ONE_PIXEL;
             obj->targetZ = obj->dh * ONE_PIXEL;
@@ -267,6 +285,10 @@ static void chomp_chain_follow(Actor *obj)
         node->z = z;
     }
 }
+
+/* ==========================================================================
+ * Setting up the parts and the launch
+ * ========================================================================== */
 
 void mecha_chomp_init(Actor *obj)
 {
@@ -409,6 +431,10 @@ static void mecha_chomp_launch_end(Actor *obj)
         obj->state = enemy_go_home_when_there;
     }
 }
+
+/* ==========================================================================
+ * The head arrives, returns and is hit
+ * ========================================================================== */
 
 static void chomp_head_arrive(Actor *obj)
 {

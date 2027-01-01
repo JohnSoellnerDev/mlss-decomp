@@ -106,6 +106,10 @@ static void afterimage_task(TaskNode *task);
 static void rookie_breathe_fire(Actor *obj);
 static void rookie_fire_fly(Actor *obj);
 
+/* ==========================================================================
+ * The Rookie's unused shot and hammers
+ * ========================================================================== */
+
 /* An unused shot that gets faster until it leaves the screen. */
 void unused_shot_fly(Actor *obj)
 {
@@ -164,6 +168,8 @@ static void rookie_jump_fire_fall(Actor *obj)
     }
 }
 
+/* The Rookie lets go of its hammer once its throwing animation is over; the hammer flies away from its
+ * hand. */
 static void rookie_hammer_throw(Actor *obj)
 {
     if (obj->sprite->animDone)
@@ -173,6 +179,7 @@ static void rookie_hammer_throw(Actor *obj)
             actor_spawn(obj->part, SPRITE_HAMMER, obj->baseX / ONE_PIXEL - 37, obj->baseY / ONE_PIXEL - 1,
                         obj->baseZ / ONE_PIXEL + 38, obj->sprite->flipX, 1);
 
+        /* the new hammer is the first of the trail of hammers */
         child->child = obj->child;
         obj->child = child;
         child->shadow = 1;
@@ -191,6 +198,7 @@ static void rookie_hammer_throw(Actor *obj)
         child->work[2] = obj->work[2];
         child->work[3] = obj->work[3];
 
+        /* the hammer starts where it leaves the hand */
         child->targetX = obj->baseX / ONE_PIXEL - 37;
         child->targetY = obj->baseY / ONE_PIXEL - 1;
         child->targetZ = obj->baseZ / ONE_PIXEL + 38;
@@ -198,6 +206,7 @@ static void rookie_hammer_throw(Actor *obj)
         sprite_set_action(child, HAMMER_SPINS, SAME_SPRITE, 0);
         child->timer = 2;
 
+        /* the Rookie does not hurt while it has thrown */
         obj->attack = NULL;
         sprite_set_action(obj, ROOKIE_HAS_THROWN, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
@@ -455,6 +464,10 @@ static void trail_hammer_launch(Actor *obj)
     obj->state = trail_hammer_spawn_next;
 }
 
+/* ==========================================================================
+ * The trail of hammers behind the first one
+ * ========================================================================== */
+
 /* Two frames behind each hammer flies the next copy, which cannot hurt. */
 static void trail_hammer_spawn_next(Actor *obj)
 {
@@ -544,6 +557,8 @@ static void trail_hammer_fly(Actor *obj)
     actor_release(obj);
 }
 
+/* The hammer of the jump flies on through the air; when its height is back to zero, a new hammer is let go
+ * from the hand. */
 static void rookie_jump_hammer_throw(Actor *obj)
 {
     obj->dx = obj->dx * 0xFD / 256;
@@ -553,6 +568,7 @@ static void rookie_jump_hammer_throw(Actor *obj)
     obj->pos.y = obj->baseY + obj->dy;
     obj->pos.z = obj->baseZ + obj->dh;
 
+    /* the hammer is still rising: it goes on */
     if (obj->dh > 0)
         return;
 
@@ -573,6 +589,7 @@ static void rookie_jump_hammer_throw(Actor *obj)
     child->target = obj->target;
     contact_list_add_enemy(child);
 
+    /* a hammer hit on the ghost hammer has its own effect */
     child->handlers[CONTACT_HAMMER] = ghost_hammer_hit_by_hammer;
     child->work[0] = obj->work[0];
     child->work[1] = obj->work[1];
@@ -614,6 +631,11 @@ static void ghost_hammer_launch(Actor *obj)
     obj->state = ghost_hammer_fly;
 }
 
+/* ==========================================================================
+ * Ghost hammers: flying and deflected
+ * ========================================================================== */
+
+/* A ghost hammer flies on its arc, leaving an afterimage behind it; it is gone when it reaches the ground. */
 static void ghost_hammer_fly(Actor *obj)
 {
     obj->dx = obj->dx * 0x100 / 256;
@@ -623,6 +645,7 @@ static void ghost_hammer_fly(Actor *obj)
     obj->pos.y = obj->baseY + obj->dy;
     obj->pos.z = obj->baseZ + obj->dh;
 
+    /* every few frames an afterimage is left */
     if (obj->timer > 0)
     {
         obj->timer--;
@@ -650,11 +673,13 @@ static void ghost_hammer_fly(Actor *obj)
         task->step = 0;
     }
 
+    /* the hammer is still going up: it goes on */
     if (obj->dh > 0)
         return;
     if (obj->pos.z > obj->ground)
         return;
 
+    /* the hammer lands on the ground */
     obj->pos.z = obj->ground;
     sound_stop_song(SE_ENEMY_THROW);
     actor_release(obj);
@@ -676,6 +701,7 @@ static s32 ghost_hammer_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
     return contact;
 }
 
+/* A ghost hammer that was hit back flies away and is gone when it leaves the screen. */
 static void ghost_hammer_deflected(Actor *obj)
 {
     obj->pos.x = obj->baseX + obj->dx;
@@ -714,6 +740,7 @@ static void ghost_hammer_deflected(Actor *obj)
         task->step = 0;
     }
 
+    /* the hammer is off the screen: it is released */
     if (screenX < -16 || screenY > 272)
     {
         sound_stop_song(SE_ENEMY_THROW);
@@ -773,16 +800,20 @@ static void rookie_breathe_fire(Actor *obj)
     child->state = rookie_fire_fly;
 }
 
+/* A fire ball flies on, with a trail of puffs behind it; when the trail has gone, the ball and the trail
+ * are released. */
 static void rookie_fire_fly(Actor *obj)
 {
     SpriteNode *node;
     SpriteNode *tail;
 
+    /* the fire ball speeds up each frame */
     obj->dx += 4;
     obj->pos.x += (obj->dx * obj->targetX) / FIRE_DIRECTION;
     obj->pos.y += (obj->dx * obj->targetY) / FIRE_DIRECTION;
     obj->pos.z = obj->pos.z * 240 / 256;
 
+    /* the puffs of the trail age, and the older ones keep their last picture */
     Actor *child = obj->child;
     for (node = child->node->chain; node != NULL; node = node->next)
     {
@@ -799,6 +830,7 @@ static void rookie_fire_fly(Actor *obj)
     s32 screenH = obj->pos.z / ONE_PIXEL;
     world_to_screen(&screenX, &screenY, &screenH, 0);
 
+    /* a new puff every sixth frame while the fire is on the screen */
     if (child->timer < 16 && screenX > 0)
     {
         if (child->work[FIRE_PUFF_WAIT] != 0)
@@ -815,6 +847,7 @@ static void rookie_fire_fly(Actor *obj)
         }
     }
 
+    /* the head of the trail is removed once its puff has faded */
     while (child->pos.life == 0 && child->pos.next != NULL)
     {
         child->timer--;
@@ -823,6 +856,7 @@ static void rookie_fire_fly(Actor *obj)
         sprite_node_release(head);
     }
 
+    /* the trail is gone: the fire ball and its trail are released */
     if (child->pos.life == 0)
     {
         actor_release(child);

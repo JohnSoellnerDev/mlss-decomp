@@ -15,6 +15,7 @@
 #define PIPE_UPPER 0
 #define PIPE_LOWER 1
 
+/* Draws the upper half of a pipe into the screen map, mirrored when it comes out to the right. */
 void mb_pipe_draw_upper(struct MbActor *pipe)
 {
     u8 frame = pipe->frame;
@@ -24,6 +25,7 @@ void mb_pipe_draw_upper(struct MbActor *pipe)
     u8 row;
     u8 column;
 
+    /* a pipe that comes out to the right: its tiles are read backwards and flipped */
     if (right)
     {
         map = (u16 *)UPPER_PIPE_RIGHT;
@@ -39,6 +41,7 @@ void mb_pipe_draw_upper(struct MbActor *pipe)
     }
     else
     {
+        /* a pipe that comes out to the left: the tiles are copied as they are */
         map = (u16 *)UPPER_PIPE_LEFT;
 
         for (row = 0; row < PIPE_ROWS; row++)
@@ -49,6 +52,7 @@ void mb_pipe_draw_upper(struct MbActor *pipe)
     }
 }
 
+/* Draws the lower half of a pipe into the screen map, in the same way as the upper half. */
 void mb_pipe_draw_lower(struct MbActor *pipe)
 {
     u8 frame = pipe->frame;

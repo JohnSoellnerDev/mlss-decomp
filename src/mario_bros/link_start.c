@@ -18,15 +18,19 @@ void mb_link_start_sound(void)
     gMb.phase++;
 }
 
+/* Prepares the start of a link game. The screen is set up, the link is initialised, and the mask of the
+ * consoles that take part is made. */
 void mb_link_start_init(void)
 {
     u8 i;
 
+    /* the interrupts are stopped while the screen is set up */
     mb_stop_irqs();
     gMb.dispcnt = DISPCNT_OBJ_ON | DISPCNT_BG0_ON;
     REG_DISPCNT = gMb.dispcnt | DISPCNT_FORCED_BLANK;
     REG_BG0CNT = BGCNT_SCREENBASE(10);
 
+    /* the background starts at zero */
     mb_reset_scroll();
     gMb.scroll[1].x = 0;
     gMb.scroll[0].x = 0;
@@ -34,6 +38,7 @@ void mb_link_start_init(void)
     gMb.scroll[0].y = 0;
     mb_bg_scroll_to_regs();
 
+    /* the start goes on to its next phase */
     gMb.phase++;
     gMb.sceneReady = true;
     gMb.pause = PAUSE_OFF;
@@ -41,9 +46,11 @@ void mb_link_start_init(void)
     gMb.palRequest = 0;
     gMb.game->timer = 0;
 
+    /* a battle starts at the level chosen in the options */
     if (gMbGameKind == GAME_BATTLE)
         gMb.game->sceneNumber = gMb.game->battleLevel * 4;
 
+    /* the vertical blank interrupt; the game pak one only with a cartridge */
     REG_IE = IRQ_VBLANK;
     if (!gMbNoCartridge)
         REG_IE |= IRQ_GAMEPAK;
@@ -51,12 +58,14 @@ void mb_link_start_init(void)
     REG_DISPSTAT = DISPSTAT_VBLANK_IRQ;
     REG_IME = 1;
 
+    /* waits for the vertical blank */
     while (1)
     {
         if (gMb.vblankFlag & 1)
             break;
     }
 
+    /* the sound is on; then the link is set up and the console says it is ready */
     gMb.vblankFlag &= ~1;
     m4a_sound_vsync_on();
     gMb.soundStopped = false;
@@ -64,6 +73,7 @@ void mb_link_start_init(void)
     gMbLinkWordOut[0] = LINK_WORD_READY;
     gMbLinkState = GAME_LINK_READY;
 
+    /* one bit per player: the consoles that take part */
     gMbFigureMask = 0;
     for (i = 0; i < gMbPlayerCount; i++)
         gMbFigureMask |= 1 << i;

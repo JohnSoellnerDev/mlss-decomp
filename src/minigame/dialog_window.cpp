@@ -67,6 +67,10 @@ extern u8 dot3x3_4bpp_clip[];
 extern u8 line_3px_4bpp[];
 extern u8 line_1px_4bpp[];
 
+/* ==========================================================================
+ * The canvas: drawing into tiles
+ * ========================================================================== */
+
 /* Makes a canvas of 16x16 tiles on a BG layer, with a palette that goes from black to white. Its tiles are
    in the heap `heap`; with hasSpans it can fill polygons. */
 TileCanvas::TileCanvas(u16 layer, u16 charBlock, u16 screenBlock, u16 palette, s32 heap, bool hasSpans)
@@ -88,21 +92,25 @@ TileCanvas::TileCanvas(u16 layer, u16 charBlock, u16 screenBlock, u16 palette, s
     codeBlock = NULL;
     this->code = NULL;
 
+    /* the tiles come from the heap that is asked for */
     if (heap == 0)
         tilesBlock = heap_alloc_block(0, CANVAS_SIZE + 31, "KKCG");
     else
         tilesBlock = heap_alloc_block(1, CANVAS_SIZE + 31, "KKCG");
 
+    /* the tiles start on a multiple of 32 bytes, and are cleared */
     tiles = (u32 *)(((u32)tilesBlock + 31) & ~31);
     CpuFastFill(0, tiles, CANVAS_SIZE);
     this->hasSpans = hasSpans;
 
+    /* with spans the canvas can fill polygons: it gets a row buffer */
     if (hasSpans != 0)
     {
         spansBlock = heap_alloc_block(0, CANVAS_SPANS_SIZE + 3, "SCAN");
         spans = (u32 *)(((u32)spansBlock + 3) & ~3);
     }
 
+    /* the numbers are kept in their ranges */
     charBlock = charBlock <= 0 ? 0 : charBlock > 3 ? 3 : charBlock;
     screenBlock = screenBlock <= 0 ? 0 : screenBlock > 31 ? 31 : screenBlock;
     palette = palette <= 0 ? 0 : palette > 15 ? 15 : palette;
@@ -110,17 +118,22 @@ TileCanvas::TileCanvas(u16 layer, u16 charBlock, u16 screenBlock, u16 palette, s
     mapBase = BG_MAP(screenBlock);
     this->palette = BG_PALETTE(palette);
 
+    /* the screen map: first, every tile is empty */
     map = mapBase;
     for (i = 0; i < 32 * 32; i++)
         map[i] = TILEMAP_PALETTE(palette) | CANVAS_EMPTY_TILE;
 
+    /* the first 16 by 16 tiles are the canvas, numbered in order */
     for (i = 0; i < 16; i++)
     {
         for (j = 0; j < 16; j++)
             map[i * 32 + j] = (i * 16 + j) | TILEMAP_PALETTE(palette);
     }
 
+    /* the palette goes from black to white */
     ramp_palette(31, 31, 31);
+
+    /* an empty tile is copied after the canvas tiles */
     CpuFastCopy(gDialogEmptyTile, charBase + CANVAS_SIZE, TILE_SIZE_4BPP);
     CpuFastCopy(tiles, charBase, CANVAS_SIZE);
     scrollX = -56;
@@ -154,6 +167,7 @@ TileCanvas::TileCanvas(u16 layer, u16 charBlock, u16 screenBlock, u16 palette, s
         break;
     }
 
+    /* the drawing routines are copied to the heap, to run from there */
     size = tile_canvas_routines_end - tile_canvas_routines;
     codeBlock = heap_alloc_block(0, size + 3, "KKDR");
     code = (u8 *)(((u32)codeBlock + 3) & ~3);
@@ -275,6 +289,10 @@ void TileCanvas::fill_spans(u16 color)
     }
 }
 
+/* ==========================================================================
+ * Text windows: setup and frame
+ * ========================================================================== */
+
 /* Makes a text window on a BG layer. */
 DialogWindow::DialogWindow(u16 layer, u16 charBlock, u16 screenBlock, u16 palette)
 {
@@ -288,12 +306,14 @@ DialogWindow::DialogWindow(u16 layer, u16 charBlock, u16 screenBlock, u16 palett
     u16 slot;
     s8 prio;
 
+    /* the text system and the window's frame tiles are set up */
     text_insert_alloc();
     tilesBlock = NULL;
     frame.tiles = NULL;
     frame.frameTiles = heap_alloc_block(1, 9 * TILE_SIZE_4BPP, "KKMR");
     build_frame_tiles(gWindowTileGraphics);
 
+    /* the frame starts small, at two by two tiles */
     frame.y = 0;
     frame.x = 0;
     frame.height = 2;
@@ -306,6 +326,7 @@ DialogWindow::DialogWindow(u16 layer, u16 charBlock, u16 screenBlock, u16 palett
     codeBlock = NULL;
     this->code = NULL;
 
+    /* the window starts idle: no text and no choice */
     state = DIALOG_DONE;
     wait = 0;
     returnText = NULL;
@@ -315,6 +336,7 @@ DialogWindow::DialogWindow(u16 layer, u16 charBlock, u16 screenBlock, u16 palett
     soundOn = 0;
     soundId = 0;
 
+    /* the character block, map and palette are kept in their ranges */
     charBlock = charBlock <= 0 ? 0 : charBlock > 3 ? 3 : charBlock;
     screenBlock = screenBlock <= 0 ? 0 : screenBlock > 31 ? 31 : screenBlock;
     palette = palette <= 0 ? 0 : palette > 15 ? 15 : palette;
@@ -322,11 +344,15 @@ DialogWindow::DialogWindow(u16 layer, u16 charBlock, u16 screenBlock, u16 palett
     mapBase = BG_MAP(screenBlock);
 
     this->palette = BG_PALETTE(palette);
+
+    /* the text palette: a brighter one on a Game Boy Player */
     src = gTextPalettes;
     if (gSys.gbPlayer)
         src += 32; /* the brighter one */
 
     CpuFastCopy(src, this->palette, PALETTE_SIZE);
+
+    /* the frame's tiles go to the heap and are cleared */
     tilesBlock = heap_alloc_block(1, DIALOG_TILES_SIZE + 31, "KKMG");
     if (tilesBlock == NULL)
         return;
@@ -335,6 +361,7 @@ DialogWindow::DialogWindow(u16 layer, u16 charBlock, u16 screenBlock, u16 palett
     CpuFastFill(0, frame.tiles, DIALOG_TILES_SIZE);
     CpuFill32(0, &printer, sizeof(printer));
 
+    /* the screen map: empty tiles, and the top 12 rows are numbered */
     map = mapBase;
     for (i = 0; i < 32 * 32; i++)
         map[i] = TILEMAP_PALETTE(palette) | DIALOG_EMPTY_TILE;
@@ -345,6 +372,7 @@ DialogWindow::DialogWindow(u16 layer, u16 charBlock, u16 screenBlock, u16 palett
             map[i * 32 + j] = (i * 32 + j) | TILEMAP_PALETTE(palette);
     }
 
+    /* the frame and an empty tile are copied to the character block */
     CpuFastCopy(frame.tiles, charBase, DIALOG_TILES_SIZE);
     CpuFastCopy(gDialogEmptyTile, charBase + DIALOG_TILES_SIZE, TILE_SIZE_4BPP);
 
@@ -376,12 +404,14 @@ DialogWindow::DialogWindow(u16 layer, u16 charBlock, u16 screenBlock, u16 palett
         break;
     }
 
+    /* the printer's glyph routines go to a block, then the text printer is set up */
     size = glyph_routines_end - glyph_routines;
     printerBlock = heap_alloc_block(0, size, "bbw_");
     CpuFastFill(0, printerBlock, size);
     text_printer_init(printerBlock, gFonts);
     text_set_control_handler(text_insert_command);
 
+    /* the frame's drawing routine is copied to RAM */
     codeSize = dialog_frame_routine_end - dialog_frame_routine;
     codeBlock = heap_alloc_block(0, codeSize + 3, "KKMG");
     if (codeBlock == NULL)
@@ -391,11 +421,13 @@ DialogWindow::DialogWindow(u16 layer, u16 charBlock, u16 screenBlock, u16 palett
     CpuCopy32(dialog_frame_routine, code, codeSize);
     this->code = code;
 
+    /* the dialog sprites (cursor and tail) are loaded */
     sprite_load_tiles(2, SPRITE_DIALOG, -1, 1);
     sprite_load_tile_map(2, SPRITE_DIALOG, -1, 1);
     obj_palettes_load(2, PALETTES_BUBBLES, 0, 0, 0, &slot, -1);
     prio = layer & 3;
 
+    /* the cursor and the tail are sprites on the window's layer */
     cursor = sprite_new(2, SPRITE_DIALOG, 0, -1, -1, -1, -1);
     cursor->prio0 = prio & 3;
     cursor->depth = DEPTH_LAST;
@@ -571,6 +603,10 @@ void DialogWindow::open(u8 *text, s32 x, s32 y)
     upload_tiles();
 }
 
+/* ==========================================================================
+ * Speech bubbles: where the window goes
+ * ========================================================================== */
+
 /* Opens a window for what somebody at (x, y) says: above them or, if there is no room, below, with the tail
  * pointing at them. */
 void DialogWindow::say(u8 *text, s32 x, s32 y, u32 flags)
@@ -581,6 +617,7 @@ void DialogWindow::say(u8 *text, s32 x, s32 y, u32 flags)
     s32 height = text_height(text);
     s32 heightPx = height << 3;
 
+    /* left, right, or centred over the speaker */
     switch (flags & 0xF)
     {
     case DIALOG_AT_LEFT:
@@ -594,6 +631,7 @@ void DialogWindow::say(u8 *text, s32 x, s32 y, u32 flags)
         break;
     }
 
+    /* the window goes above the speaker */
     s32 boxY = (y - heightPx) - TAIL_HEIGHT;
     if (boxY < WIN_MARGIN)
     {
@@ -603,6 +641,7 @@ void DialogWindow::say(u8 *text, s32 x, s32 y, u32 flags)
             boxY = y + TAIL_HEIGHT;
     }
 
+    /* the window stays inside the screen */
     if (boxX < WIN_MARGIN)
         boxX = WIN_MARGIN;
     if (boxY < WIN_MARGIN)
@@ -613,11 +652,13 @@ void DialogWindow::say(u8 *text, s32 x, s32 y, u32 flags)
     if (boxY + heightPx > WIN_MAX_BOTTOM)
         boxY = WIN_MAX_BOTTOM - heightPx;
 
+    /* the speaker stays between the edges of the window */
     if (boxX + 16 > x)
         boxX = x - 16;
     else if ((boxX + widthPx) - 16 < x)
         boxX = (x - widthPx) + 16;
 
+    /* when the window covers the speaker, it moves above or below him */
     if (boxY - TAIL_HEIGHT < y && (boxY + heightPx) + TAIL_HEIGHT > y)
     {
         if (y - boxY < heightPx / 2)
@@ -634,8 +675,10 @@ void DialogWindow::say(u8 *text, s32 x, s32 y, u32 flags)
         }
     }
 
+    /* the window opens with the text */
     open(text, boxX, boxY);
 
+    /* a side tail or an ordinary tail */
     if ((flags & 0xF0) == DIALOG_SIDE_TAIL)
         sprite_set_anim(tail, DIALOG_ANIM_SIDE_TAIL, -1, NULL, 0);
     else
@@ -646,6 +689,7 @@ void DialogWindow::say(u8 *text, s32 x, s32 y, u32 flags)
 
     sprite_turn_on(tail);
 
+    /* a speaker above the middle of the window: the tail is at the top and points up */
     if (frame.y + ((frame.height / 2) * 8) >= y)
     {
         tail->y = frame.y + 4;
@@ -657,10 +701,15 @@ void DialogWindow::say(u8 *text, s32 x, s32 y, u32 flags)
         tail->flipY = 0;
     }
 
+    /* the tail points at the speaker, within the width of the window */
     tail->x = (x <= frame.x + 16)
                   ? (frame.x + 16)
                   : ((x >= frame.x + ((frame.width - 2) * 8)) ? (frame.x + ((frame.width - 2) * 8)) : x);
 }
+
+/* ==========================================================================
+ * Reading the text: characters, codes and choices
+ * ========================================================================== */
 
 /* One frame of a text window: prints the next character (all of them up to the next stop once A is pressed),
  * with the typing sound, and runs the text codes. Returns DIALOG_BUSY while it runs, 0 once the text has
@@ -678,6 +727,7 @@ u32 DialogWindow::step()
         {
         case DIALOG_PRINTING:
         case DIALOG_FAST:
+            /* a pause in the text: it counts down, or ends at once when A is pressed */
             if (wait != 0)
             {
                 if ((input->pressed & A_BUTTON) == 0)
@@ -690,7 +740,10 @@ u32 DialogWindow::step()
                 state = DIALOG_FAST;
             }
 
+            /* the next character or text code is printed */
             c = text_print_char(&printer);
+
+            /* the text is at its end: the cursor goes off */
             if (c == 0)
             {
                 sprite_turn_off(cursor);
@@ -698,25 +751,32 @@ u32 DialogWindow::step()
                 continue;
             }
 
+            /* text codes are numbers in a range; other values are characters */
             code = ((c & DLG_CODE_MASK) == DLG_CODE) ? (c & 0x1F) : DLG_CHAR;
             switch (code)
             {
             case DLG_CHAR:
+                /* in a fast text a character does not wait */
                 if (state == DIALOG_FAST)
                     continue;
+
+                /* A speeds the text up from here on */
                 if (input->pressed & A_BUTTON)
                     state = DIALOG_FAST;
 
+                /* the typing sound starts once for each text */
                 if (soundOn == 0)
                 {
                     play_sound(soundId, -1);
                     soundOn = 1;
                 }
 
+                /* one character per frame: a pause of one frame */
                 wait = 1;
                 return DIALOG_BUSY;
 
             case DLG_PAGE:
+                /* a new page: the cursor goes off, then the frame is drawn */
                 sprite_turn_off(cursor);
                 ((void (*)(DialogFrame *))(this->code + (dialog_frame_draw - dialog_frame_routine)))(&frame);
                 printer.x = 12;
@@ -736,15 +796,18 @@ u32 DialogWindow::step()
                 continue;
 
             case DLG_CHOICE:
+                /* a choice: its place is noted for the cursor */
                 choicePos[choiceCount][0] = frame.x + printer.x + 11;
                 choicePos[choiceCount][1] = frame.y + printer.y - 7;
 
+                /* the text sound stops when the choices come */
                 if (choiceCount == 0 && soundOn != 0)
                 {
                     sound_stop_song(soundId);
                     soundOn = 0;
                 }
 
+                /* the cursor starts on the start choice */
                 if (choiceCount == startChoice)
                 {
                     sprite_set_anim(cursor, DIALOG_ANIM_HAND, -1, NULL, 0);
@@ -763,6 +826,7 @@ u32 DialogWindow::step()
                     soundOn = 0;
                 }
 
+                /* with no branch to return to, the window is done */
                 if (returnText == NULL)
                 {
                     sprite_turn_off(cursor);
@@ -770,12 +834,14 @@ u32 DialogWindow::step()
                     return DIALOG_BUSY;
                 }
 
+                /* the text goes back to where a branch left it */
                 printer.text = returnText;
                 returnText = NULL;
                 continue;
 
             case DLG_PLACE:
             {
+                /* the text says where the next lines go: top, middle or bottom */
                 c = *printer.text;
                 printer.text++;
                 s32 height = text_measure_pages(printer, 0) & 0xFFFF;
@@ -800,11 +866,13 @@ u32 DialogWindow::step()
                 }
                 }
 
+                /* the text is printed at the chosen height */
                 text_set_string(&printer, 0, y, printer.text);
                 continue;
             }
 
             case DLG_WAIT:
+                /* a pause of the given frames */
                 wait = *printer.text;
                 printer.text++;
 
@@ -817,6 +885,7 @@ u32 DialogWindow::step()
                 continue;
 
             case DLG_BRANCH:
+                /* a branch: the text goes to one of two places, by a flag, and comes back later */
                 c = *printer.text;
                 printer.text++;
                 returnText = printer.text;
@@ -829,6 +898,7 @@ u32 DialogWindow::step()
                 continue;
 
             case DLG_STOP:
+                /* the text stops: with choices, the window waits for a choice */
                 if (choiceCount != 0)
                 {
                     state = DIALOG_CHOOSE;
@@ -842,6 +912,7 @@ u32 DialogWindow::step()
                     soundOn = 0;
                 }
 
+                /* the arrow shows that the text goes on; its kind comes from the script */
                 if (*printer.text == 1)
                     sprite_set_anim(cursor, DIALOG_ANIM_OTHER_ARROW, -1, NULL, 0);
                 else
@@ -866,6 +937,7 @@ u32 DialogWindow::step()
             break;
 
         case DIALOG_WAIT_KEY:
+            /* the arrow waits for A; then the text goes on */
             if (input->pressed & A_BUTTON)
             {
                 sprite_turn_off(cursor);
@@ -876,6 +948,7 @@ u32 DialogWindow::step()
             return DIALOG_BUSY;
 
         case DIALOG_CHOOSE:
+            /* the choice moves with the keys and wraps around at the ends */
             if (input->pressed & DLG_KEYS_PREVIOUS)
             {
                 if (--choice < 0)
@@ -891,9 +964,11 @@ u32 DialogWindow::step()
                 play_sound(SE_DIALOG_CURSOR, -1);
             }
 
+            /* the cursor is at the chosen answer */
             cursor->x = choicePos[choice][0];
             cursor->y = choicePos[choice][1];
 
+            /* A picks the answer: its number is returned */
             if (input->pressed & A_BUTTON)
             {
                 play_sound(SE_DIALOG_CHOOSE, -1);
@@ -902,6 +977,7 @@ u32 DialogWindow::step()
                 return choice + 1;
             }
 
+            /* B cancels the choice */
             if (input->pressed & B_BUTTON)
             {
                 play_sound(SE_DIALOG_CHOOSE, -1);
@@ -912,12 +988,17 @@ u32 DialogWindow::step()
 
             return DIALOG_BUSY;
 
+        /* nothing left to print: the window is done */
         case DIALOG_DONE:
         default:
             return 0;
         }
     }
 }
+
+/* ==========================================================================
+ * Closing, updating and sliding the window
+ * ========================================================================== */
 
 /* The window's tiles go to VRAM, in place of a copy that is still pending. */
 void DialogWindow::upload_tiles()

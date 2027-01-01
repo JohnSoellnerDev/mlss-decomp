@@ -34,7 +34,6 @@ extern const u32 gFxDustHoop8SpreadFastStart[];
 extern const u32 gFxDustHoop8SpreadStart[];
 extern const u32 gFxSpeckSpray5Start[];
 extern const u32 gFxHotRockSpray5Start[];
-
 extern const u32 gFxSpeckHoop8SpreadShortStart[];
 extern const u32 gFxSpeckHoop8SpreadMediumStart[];
 extern const u32 gFxSpeckHoop8SpreadLongStart[];
@@ -42,6 +41,7 @@ extern const u32 gFxSmokePairSpreadStart[];
 extern const u32 gFxSmokePairSpreadSmallStart[];
 extern const u32 gFxSmokePairSpreadWideStart[];
 extern const u32 gFxSmokePairSpreadWiderStart[];
+
 extern const u32 gFxSmokeCircle8HighFastStart[];
 extern const u32 gFxDarkSmokeCircle8HighStart[];
 extern const u32 gFxSmokeCircle8HighStart[];
@@ -56,8 +56,8 @@ extern const u32 gFxDustDriftRightStart[];
 extern const u32 gFxSmokeDriftLeftStart[];
 extern const u32 gFxSmokeDriftRightStart[];
 extern const u32 gFxDustSlideLeftStart[];
-
 extern const u32 gFxSmokeHoldStart[];
+
 extern const u32 gFxHotRockSpray5HighStart[];
 extern const u32 gFxHotRockSpray5LowStart[];
 extern const u32 gFxSpeckRing4GatherStart[];
@@ -74,8 +74,8 @@ extern const u32 gFxDustRing12BurstStart[];
 extern const u32 gFxSmokeSinkLeftStart[];
 extern const u32 gFxSmokeSinkRightStart[];
 extern const u32 gFxSmallStarSpray5Start[];
-
 extern const u32 gFxPinkSmokeRing4SpreadStart[];
+
 extern const u32 gFxWigglerWalkStart[];
 extern const u32 gFxGlintShrinkStart[];
 extern const u32 gFxSandBallGrowStart[];
@@ -94,12 +94,12 @@ extern const u32 gFxSmallStarCircle8GatherStart[];
 extern const u32 gFxSmallStarCircle8PulseStart[];
 extern const u32 gFxSmallStarRing8PulseStart[];
 extern const u32 gFxSmallStarCircle10SpreadStart[];
-
 extern const u32 gFxSmallStarRing10SpreadStart[];
 extern const u32 gFxSmallStarCircle8ImplodeStart[];
 extern const u32 gFxSmallStarRing8ImplodeStart[];
 extern const u32 gFxSmallStarRing8HopStart[];
 extern const u32 gFxSmallStarPairSpiralUpStart[];
+
 extern const u32 gFxSmallFlameBall10TumbleStart[];
 extern const u32 gFxFlameBall8TumbleStart[];
 extern const u32 gFxFlameBall8TumbleLargeStart[];
@@ -139,9 +139,9 @@ extern const u32 gFxBubbleDropMediumStart[];
 extern const u32 gFxBubbleDropSmallStart[];
 extern const u32 gFxSmokeCircle8SpreadStart[];
 extern const u32 gFxSmokeCircle4SpreadStart[];
-
 extern const u32 gFxDustCircle8SpreadStart[];
 extern const u32 gFxDustCircle4SpreadStart[];
+
 extern const u32 gFxLeafFlutterStart[];
 extern const u32 gFxLeafSwingStart[];
 extern const u32 gFxSmallStarRing5SpinSideStart[];
@@ -152,40 +152,45 @@ extern const u32 gFxSmallStarHoop5SpinStart[];
 extern const u32 gFxWandBounceAwayStart[];
 extern const u32 gFxWingFallRightStart[];
 extern const u32 gFxWingFallLeftStart[];
+
 extern const u32 gFxBubbleSpoutLargeStart[];
 extern const u32 gFxBubbleSpoutMediumStart[];
 extern const u32 gFxBubbleSpoutSmallStart[];
 extern const u32 gFxHeartRiseStart[];
 extern const u32 gFxClubBounceAwayStart[];
+
 extern const u32 gFxHammerBounceAwayStart[];
 extern const u32 gFxGoldHammerBounceAwayStart[];
 extern const u32 gFxBeanieSuckedInStart[];
-extern const u32 gFxSpeckRing5ConvergeStart[];
 
+extern const u32 gFxSpeckRing5ConvergeStart[];
 extern const u32 gFxFireballFlyUp1Start[];
 extern const u32 gFxFireballFlyUp2Start[];
 extern const u32 gFxPurpleFireballFlyUpStart[];
+
 extern const u32 gFxRedOhoJeeBounceStart[];
 extern const u32 gFxBlueOhoJeeBounceStart[];
 extern const u32 gFxBeanieKnockedUpStart[];
+
 extern const u32 gFxFlameDriftShrinkStart[];
 extern const u32 gFxDarkSmokeDriftRightStart[];
-
 extern const u32 gFxSmokePairSpreadFarStart[];
 extern const u32 gFxDustPairSpreadFarStart[];
 extern const u32 gFxFlameSinkGrowStart[];
+
 extern const u32 gFxSmallStarDriftSpinStart[];
 extern const u32 gFxStarClusterSpinStart[];
 extern const u32 gFxBigStarCircle6SpinFastStart[];
 extern const u32 gFxBigStarCircle6SpinSlowStart[];
 extern const u32 gFxBrownSpeckRing5ConvergeStart[];
-
 extern const u32 gFxFireBurstGrowStart[];
 extern const u32 gFxWhiteSpeckRing5SpinUpStart[];
+
 extern const u32 gFxGoombaKnockedOffStart[];
 extern const u32 gFxSpinyKnockedOffStart[];
 extern const u32 gFxMaceBounceAwayStart[];
 extern const u32 gFxSunburstFlatGrowStart[];
+
 extern const u32 gFxCrownDropStart[];
 extern const u32 gFxCrownBounceAwayStart[];
 
@@ -197,6 +202,10 @@ extern const u32 gFxLilacSmokeCircle8SpreadStart[];
 extern const u32 gFxLilacSmokeCircle4SpreadStart[];
 extern const u32 gFxLilacSmokeCircle6SpreadStart[];
 extern const u32 gFxCrossFlashSpinShrinkStart[];
+
+/* ==========================================================================
+ * Star rings
+ * ========================================================================== */
 
 static void fx_white_disc_grow(PointModel *obj)
 {
@@ -547,6 +556,10 @@ static void fx_small_star_ring6_spin_farthest(PointModel *obj)
     *data++ = spin;
     *data = age;
 }
+
+/* ==========================================================================
+ * Rocks and orbs
+ * ========================================================================== */
 
 static void fx_purple_rock_spray6(PointModel *obj)
 {
@@ -972,6 +985,10 @@ static void fx_orb_ring4_rise_left(PointModel *obj)
     *data++ = offsetY;
     *data = spin;
 }
+
+/* ==========================================================================
+ * Smoke, dust and specks
+ * ========================================================================== */
 
 static void fx_smoke_hoop8_drift_large(PointModel *obj)
 {
@@ -1565,6 +1582,10 @@ static void fx_smoke_pair_spread_wider(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* ==========================================================================
+ * Smoke high above the ground
+ * ========================================================================== */
+
 static void fx_smoke_circle8_high_fast(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1800,6 +1821,10 @@ static void fx_white_disc_flash(PointModel *obj)
     sprite->scaleX = 0x180;
     sprite->scaleY = 0x180;
 }
+
+/* ==========================================================================
+ * Smoke and dust that drift
+ * ========================================================================== */
 
 /* At the same place as the flash. */
 static void fx_sunburst_shrink(PointModel *obj)
@@ -2139,6 +2164,10 @@ static void fx_smoke_hold(PointModel *obj)
     data = obj->data;
     *data = size;
 }
+
+/* ==========================================================================
+ * Rocks, specks and splinters
+ * ========================================================================== */
 
 static void fx_hot_rock_spray5_high(PointModel *obj)
 {
@@ -2540,6 +2569,10 @@ static void fx_purple_splinter_spray9(PointModel *obj)
     *data = turn;
 }
 
+/* ==========================================================================
+ * Rings of dust and smoke
+ * ========================================================================== */
+
 static void fx_dust_ring4_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2931,6 +2964,10 @@ static void fx_pink_smoke_ring4_spread(PointModel *obj)
     *data = spin;
 }
 
+/* ==========================================================================
+ * Wiggler and Sandoon
+ * ========================================================================== */
+
 static void fx_wiggler_walk(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3228,6 +3265,10 @@ static void fx_sandoon_turn_back(PointModel *obj)
     *data++ = offsetY;
     *data = turn;
 }
+
+/* ==========================================================================
+ * Swirls of smoke and stars
+ * ========================================================================== */
 
 static void fx_smoke_ring8_swirl_small(PointModel *obj)
 {
@@ -3776,6 +3817,10 @@ static void fx_small_star_pair_spiral_up(PointModel *obj)
     *data = spin;
 }
 
+/* ==========================================================================
+ * Balls of flames and stars that tumble
+ * ========================================================================== */
+
 static void fx_small_flame_ball10_tumble(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -4012,6 +4057,10 @@ static void fx_small_star_ball8_tumble(PointModel *obj)
     data = obj->data;
     *data = spin;
 }
+
+/* ==========================================================================
+ * Flames in pairs
+ * ========================================================================== */
 
 static void fx_flame_pair_orbit_16(PointModel *obj)
 {
@@ -4297,6 +4346,10 @@ static void fx_flame_hop_grow(PointModel *obj)
     *data++ = speedY;
     *data = size;
 }
+
+/* ==========================================================================
+ * Leaves and coins
+ * ========================================================================== */
 
 static void fx_leaf_ring3_spiral_up(PointModel *obj)
 {
@@ -4676,6 +4729,10 @@ static void fx_coin_toss_bounce_short(PointModel *obj)
     *data = rebound;
 }
 
+/* ==========================================================================
+ * Bats and orbs
+ * ========================================================================== */
+
 static void fx_bat_ring3_swirl_up_fast(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -5004,6 +5061,10 @@ static void fx_small_star_circle4_spread(PointModel *obj)
     *data++ = zoom;
     *data = zoomSpeed;
 }
+
+/* ==========================================================================
+ * Bubbles and circles of smoke
+ * ========================================================================== */
 
 static void fx_bubble_rise_large(PointModel *obj)
 {
@@ -5380,6 +5441,10 @@ static void fx_dust_circle4_spread(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* ==========================================================================
+ * Falling leaves and spinning stars
+ * ========================================================================== */
+
 /* The leaf rises slower and slower, then falls and turns back to the other side. */
 static void fx_leaf_flutter(PointModel *obj)
 {
@@ -5679,6 +5744,10 @@ static void fx_small_star_hoop5_spin(PointModel *obj)
     *data = spin;
 }
 
+/* ==========================================================================
+ * What the enemies lose: wand and wings
+ * ========================================================================== */
+
 static void fx_wand_bounce_away(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -5825,6 +5894,10 @@ static void fx_wing_fall_left(PointModel *obj)
     *data = turn;
 }
 
+/* ==========================================================================
+ * Bubbles and hearts
+ * ========================================================================== */
+
 static void fx_bubble_spout_large(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -5962,6 +6035,10 @@ static void fx_heart_rise(PointModel *obj)
     *data++ = offsetY;
     *data = speedY;
 }
+
+/* ==========================================================================
+ * Things and enemies that fly away
+ * ========================================================================== */
 
 static void fx_popple_bag_bounce_away(PointModel *obj)
 {
@@ -6184,6 +6261,10 @@ static void fx_popple_sucked_in(PointModel *obj)
     *data = size;
 }
 
+/* ==========================================================================
+ * Fireballs
+ * ========================================================================== */
+
 static void fx_speck_ring5_converge(PointModel *obj)
 {
     /* Five specks spin towards the object from the side. */
@@ -6340,6 +6421,10 @@ static void fx_purple_fireball_fly_up(PointModel *obj)
     *data = offsetY;
 }
 
+/* ==========================================================================
+ * Oho Jees and Popple
+ * ========================================================================== */
+
 static void fx_red_oho_jee_bounce(PointModel *obj)
 {
     /* A piece bounces away sideways, lower and at half the speed after each bounce. */
@@ -6490,6 +6575,10 @@ static void fx_popple_knocked_up(PointModel *obj)
     *data++ = speedY;
     *data = turn;
 }
+
+/* ==========================================================================
+ * Flames and smoke that drift
+ * ========================================================================== */
 
 static void fx_flame_drift_shrink(PointModel *obj)
 {
@@ -6691,6 +6780,10 @@ static void fx_flame_sink_grow(PointModel *obj)
     *data++ = speedY;
     *data = size;
 }
+
+/* ==========================================================================
+ * Big stars and specks
+ * ========================================================================== */
 
 /* Shrinks after 10 frames. */
 static void fx_small_star_drift_spin(PointModel *obj)
@@ -7023,6 +7116,10 @@ static void fx_white_speck_ring5_spin_up(PointModel *obj)
     *data = speedY;
 }
 
+/* ==========================================================================
+ * Parts that are knocked off
+ * ========================================================================== */
+
 static void fx_goomba_knocked_off(PointModel *obj)
 {
     /* An enemy that was hit flies off in an arc, upside down. */
@@ -7195,6 +7292,10 @@ static void fx_sunburst_flat_grow(PointModel *obj)
     data = obj->data;
     *data = size;
 }
+
+/* ==========================================================================
+ * Balls of light, and the crown
+ * ========================================================================== */
 
 static void fx_light_ball_half_1(PointModel *obj)
 {
@@ -7413,6 +7514,10 @@ static void fx_crown_bounce_away(PointModel *obj)
     *data++ = rebound;
     *data = turn;
 }
+
+/* ==========================================================================
+ * Circles of smoke and stars
+ * ========================================================================== */
 
 static void fx_smoke_circle6_spread(PointModel *obj)
 {
@@ -7736,6 +7841,10 @@ static void fx_cross_flash_spin_shrink(PointModel *obj)
     *data++ = turn;
     *data = size;
 }
+
+/* ==========================================================================
+ * The functions that start them
+ * ========================================================================== */
 
 void spawn_fx_white_disc_grow(u32 x, u32 y, u32 z, u32 mirrored)
 {

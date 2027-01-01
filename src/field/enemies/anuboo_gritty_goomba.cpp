@@ -90,6 +90,10 @@ static void gritty_goomba_wander(Room *room, Enemy *enemy, EnemySteps *steps)
     }
 }
 
+/* ==========================================================================
+ * Gritty Goombas: hops, then leaps at the bro
+ * ========================================================================== */
+
 /* Hops on the spot `hops` times, facing the bro, then leaps. */
 static void gritty_goomba_hop(Room *room, Enemy *enemy, EnemySteps *steps)
 {
@@ -205,6 +209,10 @@ static void gritty_goomba_return(Room *room, Enemy *enemy, EnemySteps *steps)
         steps->afterWait = gritty_goomba_start_wander;
     }
 }
+
+/* ==========================================================================
+ * Anuboo: hides, then comes up beside the bro
+ * ========================================================================== */
 
 /* Behaviour 31: an Anuboo. */
 void anuboo_start(Room *room, Enemy *enemy)
@@ -345,14 +353,18 @@ static void anuboo_appear(Room *room, Enemy *enemy, EnemySteps *steps)
     u8 broIndex;
     FieldObj *target = NULL;
 
+    /* visible again, standing still, with the shake time of its kind */
     enemy->activeOffscreen = 1;
     enemy->state = OBJ_STATE_STILL;
     enemy->set_visible(1);
     enemy->moveTime = *(params->shakeTime + enemy->ai.index);
     enemy->moveStepZ = 0x200;
+
+    /* the bro it comes up next to: an active one, else the player's */
     u32 index = room->find_able_bro(&broIndex) ? broIndex : room->playerSteers;
     FieldObj *bro = *(room->entries + index);
 
+    /* four tries at random spots; a spot must pass the checks below */
     for (s32 attempt = 0; attempt < 4; attempt++)
     {
         s32 top;
@@ -365,6 +377,7 @@ static void anuboo_appear(Room *room, Enemy *enemy, EnemySteps *steps)
         switch (facing)
         {
         case DIR4_UP:
+            /* the bro faces up: three spots in front of him, one behind */
             switch (rand_below(100, mt19937_next()) & 3)
             {
             case 0:
@@ -441,6 +454,7 @@ static void anuboo_appear(Room *room, Enemy *enemy, EnemySteps *steps)
             break;
         }
 
+        /* the spot must pass the tile check, and the enemy must not be blocked there */
         if (!enemy->map->map_tile_heights(enemy->posX, enemy->posY, &floor, &underside, &top, false, true)
                  ->openTop &&
             !enemy_body_blocked(room, enemy, enemy->posX, enemy->posY, enemy->posZ + enemy->zOffset, 1, NULL))
@@ -450,6 +464,7 @@ static void anuboo_appear(Room *room, Enemy *enemy, EnemySteps *steps)
         }
     }
 
+    /* no free spot in four tries: it stays where it was */
     enemy->place(enemy->prev.posX, enemy->prev.posY, enemy->prev.posZ, 0, 0);
     steps->now = anuboo_appear_shake;
 }
@@ -513,6 +528,10 @@ static void anuboo_aim(Room *room, Enemy *enemy, EnemySteps *steps)
     steps->afterWait = anuboo_throw;
 }
 
+/* ==========================================================================
+ * Anuboo: throws its body at the bro
+ * ========================================================================== */
+
 /* Throws at the bro, unless they are no longer in front of it: then it vanishes again. The picture and the
  * box of what it throws depend on the way it flies. */
 static void anuboo_throw(Room *room, Enemy *enemy, EnemySteps *steps)
@@ -523,6 +542,7 @@ static void anuboo_throw(Room *room, Enemy *enemy, EnemySteps *steps)
     FieldObj *bro = room->target_bro();
     u8 facing = DIV(enemy->dir, 2);
 
+    /* the body is reset and shown; the way it flies is set next */
     anuboo_reset_body(body);
     body->set_active(1);
     body->set_visible(1);
@@ -530,6 +550,7 @@ static void anuboo_throw(Room *room, Enemy *enemy, EnemySteps *steps)
     switch (facing)
     {
     case DIR4_UP:
+        /* the bro is no longer in front of it: no throw, it vanishes */
         if (bro->posY - enemy->posY >= -ONE_CELL)
         {
             body->set_active(0);
@@ -538,6 +559,7 @@ static void anuboo_throw(Room *room, Enemy *enemy, EnemySteps *steps)
             return;
         }
 
+        /* the body starts 20 pixels above the enemy */
         body->place(enemy->posX, enemy->posY, enemy->posZ + enemy->zOffset + 20 * ONE_PIXEL, 1, facing);
         break;
 
@@ -583,6 +605,7 @@ static void anuboo_throw(Room *room, Enemy *enemy, EnemySteps *steps)
         break;
     }
 
+    /* the enemy shows the throwing picture; the body flies to the bro */
     enemy->set_dir_anim(facing + ANUBOO_ANIM_SHOOT, 0);
     body->state = OBJ_STATE_PLAY;
     u16 speed = *(params->throwSpeed + ai->index);
@@ -590,6 +613,7 @@ static void anuboo_throw(Room *room, Enemy *enemy, EnemySteps *steps)
 
     if (facing == DIR4_UP)
     {
+        /* mostly sideways: the body turns crosswise, else it is shown along */
         if (abs(body->speedX) >= abs(body->speedY))
         {
             sprite_set_anim(body->sprite, ANUBOO_BODY_CROSSWISE, -1, NULL, 0);
@@ -661,6 +685,7 @@ static void anuboo_throw(Room *room, Enemy *enemy, EnemySteps *steps)
         }
     }
 
+    /* the enemy waits 15 frames, and does nothing until the body has hit something */
     sprite_step_anim(body->sprite);
     ai->waitTimer = 15;
     ai->bit4 = 0;

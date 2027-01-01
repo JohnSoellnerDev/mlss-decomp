@@ -31,6 +31,7 @@ static void thunder_both_start(Actor *obj);
 static void thunder_both_appear(Actor *obj);
 static void thunder_both_vanish(Actor *obj);
 
+/* Cackletta's thunder moves along its path; when it arrives, it strikes each hero that is in the battle. */
 void cackletta_thunder_both_strike(Actor *obj)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -38,11 +39,13 @@ void cackletta_thunder_both_strike(Actor *obj)
 
     path_advance_flagged(obj);
 
+    /* the thunder has arrived: a flash, then a strike on each hero */
     if (obj->arrived)
     {
         effect_spawn_at(EFFECT_THUNDER_FLASH, obj->pos.x / ONE_PIXEL, obj->pos.y / ONE_PIXEL,
                         obj->pos.z / ONE_PIXEL, obj);
 
+        /* Mario is in the fight: the thunder strikes him */
         if (mario->side == SIDE_HERO)
         {
             obj->target = mario;
@@ -51,6 +54,7 @@ void cackletta_thunder_both_strike(Actor *obj)
             strike->state(strike);
         }
 
+        /* Luigi is in the fight: the thunder strikes him */
         if (luigi->side == SIDE_HERO)
         {
             obj->target = luigi;
@@ -59,6 +63,7 @@ void cackletta_thunder_both_strike(Actor *obj)
             strike->state(strike);
         }
 
+        /* the strike is over: the thunder goes to its end */
         obj->state = cackletta_thunder_both_end;
     }
 }

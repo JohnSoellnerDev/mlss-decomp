@@ -159,6 +159,7 @@ static void mario_hammer_wait_press(Actor *self)
 
     if (mario->timing >> 12 == TIMING_PENDING)
     {
+        /* a press in the window is a hit */
         if (mario->step_in_window(pressStart, pressEnd) && (gSys.keys[1].pressed & A_BUTTON))
         {
             mario->timing &= 0xFFF;
@@ -187,6 +188,7 @@ static void mario_hammer_wait_press(Actor *self)
         }
     }
 
+    /* a good press: the good swing starts */
     s32 result = mario->timing >> 12;
     if (result != TIMING_PENDING && mario->step_in_window(pressStart, pressEnd) && result > TIMING_MISSED)
     {
@@ -199,6 +201,7 @@ static void mario_hammer_wait_press(Actor *self)
     if (!mario->arrived)
         return;
 
+    /* the hammer breaks: a weak hit follows */
     HERO_PLAY(mario, HAMMER_BREAK, SPRITE_MARIO_HAMMER, ANIM_HOLD_LAST);
     mario->path_start(8);
     self->state = mario_hammer_weak_hit;

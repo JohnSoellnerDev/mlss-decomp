@@ -89,6 +89,10 @@ static void hero_hurt_step(TaskNode *task);
 static void hero_ko_move(TaskNode *task);
 static void hero_dropped_start(Actor *obj);
 
+/* ==========================================================================
+ * Moving the sprites with their actors
+ * ========================================================================== */
+
 /* Moves the sprites of the battle to where their actors are, once a frame: the parts of an enemy follow
  * its main part, attached actors their owner, and while a bro carries the other one both stay together.
  * An enemy that is down shakes (gDownShakeSteps). */
@@ -99,6 +103,7 @@ void battle_update_sprites(void)
     gWorld->pressOpen &= ~gWorld->pressDone;
     gWorld->pressDone = 0;
 
+    /* the palette slots that have a fade running are marked */
     for (i = 0; i < 8; i++)
     {
         u32 bit = 1 << i;
@@ -109,6 +114,7 @@ void battle_update_sprites(void)
             gWorld->paletteAnims |= bit;
     }
 
+    /* a sprite that has played its last frame gives its palettes back */
     for (i = 0; i < 8; i++)
     {
         Sprite *sprite = gWorld->sprites[i];
@@ -120,6 +126,7 @@ void battle_update_sprites(void)
         }
     }
 
+    /* the parts of an enemy follow its main part, moved by the same step */
     for (i = 0; i < 8; i++)
     {
         ActorPart *grp = gWorld->slots[i];
@@ -140,6 +147,7 @@ void battle_update_sprites(void)
         }
     }
 
+    /* the attached actors of each battler move by the same step */
     for (i = 0; i < 8; i++)
     {
         ActorPart *grp = gWorld->slots[i];
@@ -159,6 +167,7 @@ void battle_update_sprites(void)
         }
     }
 
+    /* while one bro carries the other, the one on the back is placed at the carrier */
     if (gWorld->carrying)
     {
         ActorPart *leadHero = gWorld->slots[SLOT_MARIO];
@@ -166,6 +175,7 @@ void battle_update_sprites(void)
         Actor *dst;
         Sprite *spr;
 
+        /* Mario leads while he has HP, otherwise Luigi does: the other one is placed on his back */
         if (leadHero->hp != 0)
         {
             ActorPart *followHero;
@@ -249,6 +259,7 @@ void battle_update_sprites(void)
             }
         }
 
+        /* the one on the back takes the leader's position and pose */
         dst->pos.x = src->pos.x;
         dst->pos.y = src->pos.y;
         dst->pos.z = src->pos.z;
@@ -265,6 +276,7 @@ void battle_update_sprites(void)
         dst->sprite->animSpeed = src->sprite->animSpeed;
     }
 
+    /* every actor on the layers: its base is its position, then its sprite is placed */
     for (Actor *node = gWorld->layers; node != NULL; node = node->next)
     {
         Sprite *spr;
@@ -276,6 +288,7 @@ void battle_update_sprites(void)
         if (spr == NULL || spr->hidden)
             continue;
 
+        /* an actor with a draw node sits at a fixed spot in the middle of the screen */
         if (node->node != 0)
         {
             spr->x = 120;
@@ -283,6 +296,7 @@ void battle_update_sprites(void)
             continue;
         }
 
+        /* an actor that is not the body of a part is placed on the battle map */
         if (node->part == NULL || &node->part->body != node)
         {
             gWorld->battleMap->place_actor_sprite(node);
@@ -297,12 +311,14 @@ void battle_update_sprites(void)
         if (hero == NULL || &hero->body != node || hero->id < 0)
             continue;
 
+        /* an enemy that is down shakes, with the steps of gDownShakeSteps */
         if (hero->status & STATUS_DOWN)
         {
             Actor *child;
             const s16 *step = gDownShakeSteps;
             s32 frame = hero->shakeFrame++;
 
+            /* the shake moves on to its next step; the table wraps around at its end */
             while (step[2] < frame)
             {
                 step += 3;
@@ -315,6 +331,7 @@ void battle_update_sprites(void)
                 }
             }
 
+            /* the shake moves the picture, the attached actors and the ring parts */
             hero->body.biasX = step[0];
             hero->body.sprite->x += step[0];
             hero->body.sprite->y += step[1];
@@ -328,6 +345,7 @@ void battle_update_sprites(void)
                 }
             }
 
+            /* the ring's other parts shake too */
             if (hero->link != NULL)
             {
                 for (ActorPart *ring = hero->link; ring != hero; ring = ring->link)
@@ -353,6 +371,10 @@ void battle_update_sprites(void)
     }
 }
 
+/* ==========================================================================
+ * Colour of the bros' hammers
+ * ========================================================================== */
+
 /* Colours the hammer in the palettes of the two bros' sprites after the hammer they own, a little darker on a
  * Game Boy Player. A poisoned bro gets a poisoned palette first. */
 void hammer_sprites_set_colour(void)
@@ -372,9 +394,11 @@ void hammer_sprites_set_colour(void)
         level = 3;
     }
 
+    /* without a hammer nothing is coloured */
     if (level == 0)
         return;
 
+    /* the two hammer sprites, one after the other */
     for (s32 i = 0; i < 2; i++)
     {
         Sprite *obj = gWorld->hammerSprites[i];
@@ -382,6 +406,7 @@ void hammer_sprites_set_colour(void)
         if (obj == NULL || obj->palReady != 0)
             continue;
 
+        /* this hammer leaves the list: it is coloured now */
         gWorld->hammerSprites[i] = NULL;
         u32 bit = 0;
         while (((obj->palMask >> bit) & 1) == 0)
@@ -389,6 +414,7 @@ void hammer_sprites_set_colour(void)
 
         u16 *pal = OBJ_PALETTE(bit);
 
+        /* Mario's slot first; if this sprite is not his, Luigi's is used */
         ActorPart *hero = gWorld->slots[SLOT_MARIO];
         if (hero->body.sprite != obj)
         {
@@ -473,12 +499,17 @@ void model_tasks_step(void)
     }
 }
 
+/* ==========================================================================
+ * Putting battlers into the slots
+ * ========================================================================== */
+
 /* Puts a battler in a slot at (x, y, z) in pixels: an enemy id, or -1 and -2 for the bros. flipX is the
  * direction it looks in. keep set: the HP, BP and states of the one who was there stay. */
 ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 flipX, s32 keep)
 {
     ActorPart *part;
 
+    /* the battler in the slot now: its picture and stats are saved first */
     part = gWorld->slots[slot];
     gWorld->savedPart.sprite = part->sprite;
     gWorld->savedPart.hp = part->hp;
@@ -495,11 +526,13 @@ ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 flipX, 
     part->flip = flipX;
     part->id = id;
 
+    /* its home position is where it is put, in pixels */
     part->homeX = part->body.baseX = part->body.pos.x = x * ONE_PIXEL;
     part->homeY = part->body.baseY = part->body.pos.y = y * ONE_PIXEL;
     part->homeZ = part->body.baseZ = part->body.pos.z = z * ONE_PIXEL;
     part->body.baseSpeed = 0x100;
 
+    /* a bro: Mario (-1) or Luigi (-2), with his stats from the party */
     if (id < 0)
     {
         PartSetup *heroSetup;
@@ -520,6 +553,7 @@ ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 flipX, 
 
         sprite = gWorld->savedPart.sprite;
 
+        /* a bro with HP joins the battle; one without HP is out of it */
         if (stats->hp != 0)
         {
             part->body.next = gWorld->layers;
@@ -546,6 +580,7 @@ ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 flipX, 
         sprite->scaleY = 0x100;
         sprite->scaleX = 0x100;
 
+        /* his stats from the party: level, HP, BP and the rest */
         part->level = stats->level;
         part->hp = stats->hp;
         part->maxHp = stats->maxHp;
@@ -566,16 +601,19 @@ ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 flipX, 
         part->gearEffect[WORN_ACCESSORY] = stats->gearStat[WORN_ACCESSORY_EFFECT] + 1;
         hero_add_mushroom_luck(part);
 
+        /* an accessory of double damage turns double damage on */
         if (part->gearEffect[WORN_ACCESSORY] == GEAR_EFFECT_DOUBLE_DAMAGE)
             gWorld->doubleDamage = 1;
     }
     else
     {
+        /* an enemy goes on the layers list and gets a copy of its template */
         part->body.next = gWorld->layers;
         gWorld->layers = &part->body;
         const PartTemplate *tmpl = &gPartTemplates[id];
         PartSetup *setup = tmpl->setup;
 
+        /* the enemy's side and draw depth, then its stats from the template */
         part->body.side = SIDE_ENEMY;
         part->body.drawDepth = setup->drawDepth;
         part->level = tmpl->level;
@@ -597,11 +635,13 @@ ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 flipX, 
         else
             part->body.noShadow = 1;
 
+        /* each enemy gets its own copy of its template in the work area */
         part->setup = setup;
         part->turnScript = tmpl->turnScript;
         part->tmpl = gWorkBuf->templates + slot;
         gWorkBuf->templates[slot] = gPartTemplates[id];
 
+        /* an enemy with a picture starts at a random frame of its animation */
         u16 spriteId = part->setup->spriteId;
         if (spriteId != 0)
         {
@@ -621,6 +661,7 @@ ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 flipX, 
             part->body.sprite = sprite;
         }
 
+        /* the enemy's init routine runs now, unless the battle is still being set up */
         if (gWorld->phase != BATTLE_PHASE_SETUP && tmpl->init != NULL)
         {
             tmpl->init(part);
@@ -629,6 +670,7 @@ ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 flipX, 
         }
     }
 
+    /* scales of power, defence and speed start at 1.0 (0x100) */
     part->powScale = 0x100;
     part->defScale = 0x100;
     part->speedScale = 0x100;
@@ -636,6 +678,7 @@ ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 flipX, 
     part->body.ofsY = part->setup->ofsY;
     part->body.ofsZ = part->setup->ofsZ;
 
+    /* keep: the HP, BP and states of the one who was there stay */
     if (keep == 1)
     {
         part->hp = gWorld->savedPart.hp;
@@ -645,13 +688,16 @@ ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 flipX, 
         status_copy(&gWorld->savedPart, part);
     }
 
+    /* the numbers of bros and enemies still in the battle */
     if (part->body.side == SIDE_HERO)
         gWorld->heroesLeft++;
     else if (part->body.side == SIDE_ENEMY)
         gWorld->enemiesLeft++;
 
+    /* the battle is told how many enemies are left */
     gWorld->cur->set_enemies_left(gWorld->enemiesLeft);
 
+    /* a bro's pants gear may make him light or heavy at once */
     if (id < 0)
     {
         switch (part->gearEffect[WORN_PANTS])
@@ -727,6 +773,10 @@ ActorPart *place_part_by_layout(s32 slot, s32 id, s32 countBeaten)
     return place_part_in_slot(slot, id, place->x, place->y, place->z, place->flipX, 0);
 }
 
+/* ==========================================================================
+ * Palette animations of sprites
+ * ========================================================================== */
+
 /* Task: starts the palette animation of a sprite as soon as its palette is loaded, unless the palette has
  * one already. */
 static void sprite_palette_anim_start(TaskNode *task)
@@ -780,6 +830,7 @@ void sprite_palette_anim_replace(TaskNode *task)
 {
     Sprite *sprite = task->obj;
 
+    /* a hidden sprite ends this task */
     if (sprite->hidden)
     {
         task->fn = NULL;
@@ -788,9 +839,12 @@ void sprite_palette_anim_replace(TaskNode *task)
 
     if (sprite->palReady)
         return;
+
+    /* no palette animation before the battle's opening is over */
     if (gWorld->phase <= BATTLE_PHASE_OPENING)
         return;
 
+    /* a sprite without palettes has no animation to start */
     if (sprite->palMask == 0)
     {
         task->fn = NULL;
@@ -802,6 +856,7 @@ void sprite_palette_anim_replace(TaskNode *task)
     while (!(sprite->palMask & (1 << palIndex)))
         palIndex++;
 
+    /* a slot that runs an animation of this palette row is replaced by ours */
     for (s32 i = 0; i <= 7; i++)
     {
         bool unused = !(gWorld->paletteAnims & (1 << i));
@@ -815,6 +870,7 @@ void sprite_palette_anim_replace(TaskNode *task)
         }
     }
 
+    /* otherwise the first free slot gets the animation */
     s32 freeSlot = 0;
     while (gWorld->paletteAnims & (1 << freeSlot))
         freeSlot++;
@@ -861,15 +917,18 @@ void run_task_list(TaskNode **list)
     {
         TaskNode *next = node->next;
 
+        /* the task runs; it ends itself by setting fn to NULL */
         if (node->fn != NULL)
             node->fn(node);
 
+        /* a task that is still running stays in the list */
         if (node->fn != NULL)
         {
             prev = node;
         }
         else
         {
+            /* a finished task leaves the list */
             if (prev != NULL)
             {
                 prev->next = next;
@@ -891,6 +950,7 @@ void run_task_list(TaskNode **list)
                 prev->next = next;
             }
 
+            /* and its node goes on the free list */
             node->next = gWorld->taskFree;
             gWorld->taskFree = node;
         }
@@ -939,6 +999,10 @@ void *late_task_add(void *fn, void *obj)
     return node;
 }
 
+/* ==========================================================================
+ * Showing and hiding sprites
+ * ========================================================================== */
+
 /* Shows a hidden sprite again: it goes back on the active list, gets palettes and starts its palette
  * animation, unless another sprite with these palettes has just done that. The sprites with the bros'
  * hammers are kept for hammer_sprites_set_colour. Those of palette bank 6 that use no palette of their
@@ -958,10 +1022,12 @@ void sprite_show(Sprite *sprite)
         u32 slotBits = sprite->palReady;
         void (*taskFn)(TaskNode *);
 
+        /* the sprite gets its palettes now */
         sprite_turn_on(sprite);
         if (slotBits != 0)
             sprite->palReady = slotBits;
 
+        /* palettes newly given to the sprite count as used */
         if (oldMask != sprite->palMask)
         {
             gWorld->usedPalettes |= sprite->palMask;
@@ -978,11 +1044,13 @@ void sprite_show(Sprite *sprite)
         }
         else
         {
+            /* no palette animation for this picture: nothing starts */
             u16 found = gWorld->fader->anim_find(sprite->spriteId | ((sprite->bank + 1) << 12));
 
             if (found == NO_PALETTE_ANIM)
                 return;
 
+            /* another ready sprite with the same palettes has started the animation */
             for (Sprite *other = gActiveObjList->first; other != NULL; other = other->next)
             {
                 if (!other->hidden && other != sprite && other->palMask == sprite->palMask &&
@@ -992,6 +1060,7 @@ void sprite_show(Sprite *sprite)
                 }
             }
 
+            /* the animation starts as a task, as soon as the palettes are loaded */
             taskFn = sprite_palette_anim_start;
             TaskNode *task = late_task_add(taskFn, sprite);
         }
@@ -1001,6 +1070,7 @@ void sprite_show(Sprite *sprite)
         if (sprite->palettes == NULL)
             return;
 
+        /* shown with the OBJ palettes 11 to 14 */
         sprite->hidden = 0;
         sprite->endMode = ANIM_LOOP;
         sprite->palMask = 1 << 11 | 1 << 12 | 1 << 13 | 1 << 14;
@@ -1018,6 +1088,7 @@ static void sprite_release_palettes(Sprite *rec)
     if (rec->hidden)
         return;
 
+    /* the palettes the sprite holds, one bit each */
     u16 mask = rec->palMask;
     if (mask == 0)
         return;
@@ -1030,6 +1101,7 @@ static void sprite_release_palettes(Sprite *rec)
         firstSlot++;
     }
 
+    /* the sprite owns its palettes: they are given back now */
     if (rec->ownPalette)
     {
         for (Sprite *other = gActiveObjList->first; other != NULL; other = other->next)
@@ -1043,6 +1115,7 @@ static void sprite_release_palettes(Sprite *rec)
             }
         }
 
+        /* its palette slots are marked free */
         for (i = firstSlot; mask != 0; mask >>= 1, i++)
         {
             bool unused = !(mask & 1);
@@ -1054,12 +1127,14 @@ static void sprite_release_palettes(Sprite *rec)
         rec->palMask = 0;
     }
 
+    /* a bank-6 sprite without a palette id only hides */
     if (rec->paletteId == 0 && rec->paletteBank == 6)
     {
         rec->hidden = 1;
         return;
     }
 
+    /* an animation on this palette row stops, unless another sprite still uses the row */
     for (i = 0; i <= 7; i++)
     {
         if (gWorld->fader->slots[i].row == firstSlot && gWorld->fader->slots[i].state != 0)
@@ -1080,6 +1155,7 @@ static void sprite_release_palettes(Sprite *rec)
         }
     }
 
+    /* finally the sprite is switched off */
     sprite_turn_off(rec);
 }
 
@@ -1092,6 +1168,10 @@ TaskNode *vblank_task_add(void *fn, void *obj)
     node->obj = obj;
     return node;
 }
+
+/* ==========================================================================
+ * Tasks that move actors and join rings
+ * ========================================================================== */
 
 static void actor_motion_task(TaskNode *task)
 {
@@ -1261,6 +1341,10 @@ void hidden_sprite_set_id(Sprite *obj, u32 spriteId)
     sprite_list_remove(obj);
 }
 
+/* ==========================================================================
+ * Spawning actors from the pool
+ * ========================================================================== */
+
 /* Takes an actor from the pool and puts it at (x, y, z) in pixels. It belongs to `parent`, if there is
  * one, and shows sprite spriteId, if that is not 0. flipX mirrors it. */
 Actor *actor_spawn(ActorPart *parent, u16 spriteId, s32 x, s32 y, s32 z, u32 flipX, u32 extra)
@@ -1384,18 +1468,26 @@ void sprite_hide(void *obj)
     sprite_list_remove(obj);
 }
 
+/* ==========================================================================
+ * Releasing actors with their attachments
+ * ========================================================================== */
+
 /* Gives an actor back, with everything that is attached to it. onEnd is called first. */
 void actor_release(Actor *actor)
 {
     if (actor != NULL)
     {
+        /* the actor is no longer held and leaves the contact list */
         actor->hold = 0;
         contact_list_remove(actor);
+
+        /* its end routine runs first, once */
         if (actor->onEnd != NULL && actor->onEnd != actor_release)
             actor->onEnd(actor);
 
         if (actor->part != NULL)
         {
+            /* the body of a part also releases the actors attached to it */
             if (actor == &actor->part->body)
             {
                 Actor *child = actor->child;
@@ -1414,6 +1506,7 @@ void actor_release(Actor *actor)
             {
                 Actor *prev;
 
+                /* an attached actor is taken out of its owner's list of children */
                 for (prev = &actor->part->body; prev->child != NULL; prev = prev->child)
                 {
                     if (actor == prev->child)
@@ -1426,6 +1519,7 @@ void actor_release(Actor *actor)
             }
         }
 
+        /* its chain of sprite nodes goes back to the pool */
         SpriteNode *node = actor->pos.next;
         while (node != NULL)
             node = sprite_node_release(node);
@@ -1436,6 +1530,7 @@ void actor_release(Actor *actor)
             actor->node = NULL;
         }
 
+        /* the sprite is set back to its plain state */
         Sprite *sprite = actor->sprite;
         sprite->animSpeed = 16;
         sprite->scaleX = 0x100;
@@ -1458,6 +1553,7 @@ void actor_release(Actor *actor)
         Actor *prev = NULL;
         Actor *cur = gWorld->layers;
 
+        /* the actor is taken off the list of layers */
         for (;;)
         {
             if (cur == NULL)
@@ -1478,12 +1574,17 @@ void actor_release(Actor *actor)
             break;
         }
 
+        /* an actor from the pool is marked free */
         if ((u32)actor - (u32)gWorkBuf->objPool < sizeof(gWorkBuf->objPool))
             actor->side = 0;
 
         actor->onHit = NULL;
     }
 }
+
+/* ==========================================================================
+ * Drawing sprites as OBJs
+ * ========================================================================== */
 
 /* Draws the actors that show their sprite several times: once at each point of their draw node's chain. */
 void draw_nodes_step(void)
@@ -1498,9 +1599,12 @@ void draw_nodes_step(void)
         u32 anyPlaced;
         u32 oamCount;
 
+        /* the next node is read first, as this one may be taken out */
         next = node->next;
 
         Sprite *sprite = node->sprite;
+
+        /* a node without a sprite is taken off the used list */
         if (sprite != NULL)
         {
             prev = node;
@@ -1520,9 +1624,11 @@ void draw_nodes_step(void)
             continue;
         }
 
+        /* a sprite without OBJs draws nothing */
         if (oamCount == 0)
             continue;
 
+        /* an affine node takes the next affine layer */
         if (node->layer != 0)
         {
             node->layer = oamLayer;
@@ -1534,11 +1640,13 @@ void draw_nodes_step(void)
             oam_nodes_copy(oam, oamCount);
         }
 
+        /* each point of the chain gets the OBJs at its place */
         for (SpriteNode *child = node->chain; child != NULL; child = child->next)
         {
             if (child->hidden)
                 continue;
 
+            /* the point in pixels, then its place on the screen */
             s32 x = child->x / ONE_PIXEL;
             s32 y = child->y / ONE_PIXEL;
             s32 z = child->z / ONE_PIXEL;
@@ -1553,6 +1661,7 @@ void draw_nodes_step(void)
             }
         }
 
+        /* the cursor is kept where the copies ended */
         if (anyPlaced)
             gActiveObjList->oamCur = oam;
     }
@@ -1566,11 +1675,14 @@ void oam_rows_draw(OamNode **cursor, u32 count, s32 x, s32 y, u32 zBits, u16 att
 {
     u16 coord;
 
+    /* an OBJ outside the screen, with 64 pixels to spare, is not drawn */
     if (x < -64 || y < -64 || x > SCREEN_WIDTH + 64 || y > SCREEN_HEIGHT + 64)
         return;
 
+    /* the OBJ rows prepared by oam_nodes_copy */
     u16 *row = gWorkBuf->oamRows[0];
 
+    /* without a flip the rows are copied as they are, moved to x and y */
     if (flipX == 0)
     {
         while (count-- != 0)
@@ -1592,6 +1704,7 @@ void oam_rows_draw(OamNode **cursor, u32 count, s32 x, s32 y, u32 zBits, u16 att
     }
     else
     {
+        /* flipped: the x of each OBJ is mirrored */
         while (count-- != 0)
         {
             u16 *attrs = &(*cursor)->attr0;
@@ -1600,6 +1713,7 @@ void oam_rows_draw(OamNode **cursor, u32 count, s32 x, s32 y, u32 zBits, u16 att
             u32 affine = *row & OAM_AFFINE_ON;
             OamNode *node = *cursor;
 
+            /* an affine OBJ is flipped by its matrix, not by its attribute */
             if (affine)
             {
                 attrs[0] = coord | *row++ | attr0;
@@ -1622,15 +1736,21 @@ void oam_rows_draw(OamNode **cursor, u32 count, s32 x, s32 y, u32 zBits, u16 att
     }
 }
 
+/* ==========================================================================
+ * Shadows of the battlers
+ * ========================================================================== */
+
 /* Draws the shadows of the battlers on the ground. The higher one is, the smaller is its shadow. Returns
  * the next free OAM entry. */
 u16 *shadows_draw(u16 *oam)
 {
     u16 *out = oam;
 
+    /* no shadows while the battle is being set up */
     if (gWorld->phase == BATTLE_PHASE_SETUP)
         return out;
 
+    /* scaled shadows take affine slots counting down from the first free one */
     u32 level = gWorld->affineNext;
 
     for (Actor *obj = gWorld->layers; obj != NULL; obj = obj->next)
@@ -1642,6 +1762,7 @@ u16 *shadows_draw(u16 *oam)
         if (obj->noShadow)
             continue;
 
+        /* an actor with a draw node: one shadow at each point of its chain */
         DrawNode *kids = obj->node;
         if (kids != NULL)
         {
@@ -1650,6 +1771,7 @@ u16 *shadows_draw(u16 *oam)
 
             for (SpriteNode *child = kids->chain; child != NULL; child = child->next)
             {
+                /* a point at a negative height gets no shadow */
                 if (child->z < 0)
                     continue;
 
@@ -1664,6 +1786,7 @@ u16 *shadows_draw(u16 *oam)
                     continue;
                 }
 
+                /* the shadow picture: a count, then five values per OBJ */
                 u16 *src = gWorld->shadows[obj->shadow];
                 s32 left = *src++;
                 for (left--; left != -1; left--)
@@ -1682,9 +1805,11 @@ u16 *shadows_draw(u16 *oam)
             continue;
         }
 
+        /* a battler at a negative height gets no shadow */
         if (obj->baseZ < 0)
             continue;
 
+        /* the shadow goes under the battler, at its base point */
         s32 entryX = obj->baseX / ONE_PIXEL + obj->biasX;
         s32 entryY = obj->baseY / ONE_PIXEL;
         s32 entryZ = 0;
@@ -1696,6 +1821,7 @@ u16 *shadows_draw(u16 *oam)
         u16 *frame = gWorld->shadows[obj->shadow];
         s32 quadCount = *frame++;
 
+        /* a shadow on the ground, or a flat one, is drawn as it is */
         if (obj->baseZ == 0 || obj->flatShadow)
         {
             for (quadCount--; quadCount != -1; quadCount--)
@@ -1713,6 +1839,7 @@ u16 *shadows_draw(u16 *oam)
             continue;
         }
 
+        /* a higher battler gets a larger factor, which makes its shadow smaller */
         s32 scale = obj->baseZ / 128 + 0x100;
         if (scale > 0x200)
             scale = 0x200;
@@ -1723,6 +1850,7 @@ u16 *shadows_draw(u16 *oam)
         affine->pc = 0;
         affine->pd = scale;
 
+        /* a shadow of one OBJ is a single affine OBJ */
         if (quadCount == 1)
         {
             out[0] = OAM_Y(frame[0] + entryY) | frame[1] | OAM_AFFINE_ON;
@@ -1732,6 +1860,7 @@ u16 *shadows_draw(u16 *oam)
         }
         else
         {
+            /* the offsets are scaled back by the factor */
             for (quadCount--; quadCount != -1; quadCount--)
             {
                 s32 offY = (s16)frame[0];
@@ -1750,12 +1879,17 @@ u16 *shadows_draw(u16 *oam)
             }
         }
 
+        /* the next shadow takes the next affine slot */
         level--;
     }
 
     gWorld->affineNext = level;
     return out;
 }
+
+/* ==========================================================================
+ * Pools of sprite and draw nodes
+ * ========================================================================== */
 
 void hidden_sprite_release(Sprite *obj)
 {
@@ -1877,6 +2011,10 @@ static void oam_nodes_copy_affine(OamNode *row, u32 count, u32 layer)
         row = row->next;
     }
 }
+
+/* ==========================================================================
+ * Numbers that fly off a battler
+ * ========================================================================== */
 
 /* Shows `value` as a number that flies off from the world point (x, y, z), to the left for side 1, else
  * to the right. kind is its OBJ palette (POPUP_PAL_*); *out is 1 until it is gone. */
@@ -2099,6 +2237,10 @@ static void heal_popup_wait(TaskNode *task)
     }
 }
 
+/* ==========================================================================
+ * Drawing numbers from BCD digits
+ * ========================================================================== */
+
 /* Draws a BCD number whose last digit ends at x. With centred set x is its middle. */
 void draw_number(u32 digits, s32 x, s32 y, u32 palette, u32 centred)
 {
@@ -2164,6 +2306,10 @@ static void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred)
 
     gSys.oamCur = oam;
 }
+
+/* ==========================================================================
+ * Raster lines and the battle's VBlank
+ * ========================================================================== */
 
 /* Calls `handler` in every frame when the screen reaches scanline `line`. frameFn runs once a frame, and
  * the node ends when it sets node->fn to NULL; without one it stays. Nodes with the same line run in the
@@ -2303,6 +2449,10 @@ static s32 in_hblank(void)
     return REG_DISPSTAT & DISPSTAT_HBLANK_FLAG;
 }
 
+/* ==========================================================================
+ * Numbers that pop up above actors
+ * ========================================================================== */
+
 /* Pops `value` up at the actor's position plus (x, y, z). Nothing for a negative value. */
 void actor_show_number(Actor *obj, s32 value, s32 kind, s32 x, s32 y, s32 z)
 {
@@ -2360,8 +2510,10 @@ void actor_show_hit(Actor *obj)
     s32 kind = obj->popupKind;
     ActorPart *ring = obj->part;
 
+    /* a number is shown for a hit with a value, unless the actor hides it */
     if (popupValue >= 0 && !obj->noPopup)
     {
+        /* the kind of popup: a number, a special number or a heal */
         switch (kind)
         {
         case 0:
@@ -2374,6 +2526,7 @@ void actor_show_hit(Actor *obj)
 
             break;
 
+        /* kind 4: a special number, with its own palette */
         case 4:
             gWorld->usedPalettes |= 1 << 14;
 
@@ -2387,6 +2540,7 @@ void actor_show_hit(Actor *obj)
             gSys.objPalDirty |= 1 << 14;
             break;
 
+        /* kind 3: a heal */
         case 3:
             if (ring->id < 0)
                 heal_popup_spawn(popupValue, posX, posY, posZ, 1);
@@ -2397,6 +2551,7 @@ void actor_show_hit(Actor *obj)
         }
     }
 
+    /* then the hurt pose, unless the actor has none */
     if (pose != 0 && !obj->noPose)
     {
         if (ring->id < 0)
@@ -2412,6 +2567,7 @@ void actor_show_hit(Actor *obj)
                     gWorld->slots[SLOT_MARIO]->body.state = hero_dropped_start;
             }
 
+            /* the hurt pose ends in a task that waits for the bro to land */
             late_task_add(hero_hurt_step, obj);
             s32 shift = ring->id + 1;
             sprite_set_action(obj, ONLY_ACTION, pose - shift, 0);
@@ -2420,6 +2576,7 @@ void actor_show_hit(Actor *obj)
         }
         else
         {
+            /* the hit effect is shown unless the enemy was tossed */
             if (!ring->tossed)
                 effect_spawn_at(pose, posX, posY, posZ, obj);
 
@@ -2427,6 +2584,7 @@ void actor_show_hit(Actor *obj)
             {
                 s8 action;
 
+                /* a tossed enemy shows its tossed action; a task ends its hold later */
                 if (ring->tossed)
                 {
                     action = ring->setup->tossedAction;
@@ -2438,6 +2596,7 @@ void actor_show_hit(Actor *obj)
                     action = ring->setup->hurtAction;
                 }
 
+                /* a rest action leaves the picture as it is */
                 if (action != REST_ACTION)
                     sprite_set_action(obj, action, SAME_SPRITE, 0);
 
@@ -2447,6 +2606,7 @@ void actor_show_hit(Actor *obj)
         }
     }
 
+    /* the word for a lucky or critical hit, if there is one */
     switch (kind)
     {
     case POPUP_NORMAL:
@@ -2463,18 +2623,25 @@ void actor_show_hit(Actor *obj)
         break;
     }
 
+    /* the no-popup and no-pose flags are taken over for the next hit */
     obj->noPopup = obj->noPopupNext;
     obj->noPose = obj->noPoseNext;
     obj->attacker = 0;
 }
+
+/* ==========================================================================
+ * Bros hurt and knocked out
+ * ========================================================================== */
 
 /* Lets a bro show the status (enum BattleStatus) a hit has given him. */
 void hero_hurt_start(Actor *obj, s32 status)
 {
     ActorPart *ring = obj->part;
 
+    /* the status decides the pose and the sound */
     switch (status)
     {
+    /* down: a spin, with the bro's own down picture and sound */
     case STATUS_DOWN:
         if (ring->id == PART_ID_MARIO)
         {
@@ -2489,6 +2656,7 @@ void hero_hurt_start(Actor *obj, s32 status)
 
         break;
 
+    /* tripped: the bro slips */
     case STATUS_TRIPPED:
         if (ring->id == PART_ID_MARIO)
         {
@@ -2535,6 +2703,7 @@ void hero_hurt_start(Actor *obj, s32 status)
         return;
     }
 
+    /* the pose repeats, and the actor is held in it */
     obj->sprite->endMode = ANIM_LOOP;
     obj->hold = 1;
     obj->hitEffect = 0;
@@ -2609,6 +2778,10 @@ void hero_ko_start(TaskNode *task)
     task->fn = hero_ko_move;
 }
 
+/* ==========================================================================
+ * Fading the battle
+ * ========================================================================== */
+
 /* The same for all BG palettes and those of OBJ palettes 13 and 14 that are in use. */
 void battle_fade_start_background(u32 kind, u16 colour, u32 frames)
 {
@@ -2632,6 +2805,10 @@ void battle_fade_hold(void)
 {
     gWorld->fader->fade_hold();
 }
+
+/* ==========================================================================
+ * Waiting tasks for hurt enemies and bros
+ * ========================================================================== */
 
 /* Task: ends the enemy's hold after a while and lets it stand again once it is near the ground. */
 static void enemy_hurt_wait(TaskNode *task)
@@ -2693,6 +2870,10 @@ static void hero_dropped_start(Actor *obj)
     path_set_jump(obj, 4 * ONE_PIXEL, 16);
     obj->state = hero_dropped_fall;
 }
+
+/* ==========================================================================
+ * The contact list: what can touch what
+ * ========================================================================== */
 
 /* Puts an enemy on the contact list that jumps and hammers can hit. */
 void contact_list_add_enemy(Actor *obj)
@@ -2775,6 +2956,7 @@ static void contact_check_hero(Actor *obj, Actor *part)
     if (owner->skipHurt && part->hurt)
         return;
 
+    /* a hit-once attack touches each bro only once */
     if (owner->hitOnce)
     {
         if (part->part->id == PART_ID_LUIGI)
@@ -2789,14 +2971,17 @@ static void contact_check_hero(Actor *obj, Actor *part)
         }
     }
 
+    /* the side on which they touch; none means no contact */
     s32 face = actors_touch(obj, part);
     if (face == FACE_NONE)
         return;
     if (owner != obj)
         owner->onHit = NULL;
 
+    /* the handler of this contact: a jump, a tool or a fend-off */
     if (contact != CONTACT_BODY && handler != NULL)
     {
+        /* a handler may ignore the contact, parry it, or let the body hit as well */
         if (contact != CONTACT_JUMP)
         {
             s32 result = handler(owner, part, face);
@@ -2821,6 +3006,7 @@ static void contact_check_hero(Actor *obj, Actor *part)
             else
                 heroBit = 2;
 
+            /* a bro whose bit is set has already taken part in a jump contact */
             if (gWorld->heroDone & heroBit)
                 return;
 
@@ -2836,6 +3022,7 @@ static void contact_check_hero(Actor *obj, Actor *part)
 
             if (result <= CONTACT_PARRIED)
             {
+                /* only a landing from above is a stomp */
                 if (face != FACE_TOP)
                     return;
                 if (part->dhStep > -48)
@@ -2848,6 +3035,7 @@ static void contact_check_hero(Actor *obj, Actor *part)
         }
     }
 
+    /* the body hit: the object hits the bro, if the contact got this far */
     if (owner->handlers[CONTACT_BODY] != NULL)
         owner->handlers[CONTACT_BODY](owner, &part->part->body, face);
 }
@@ -2916,6 +3104,10 @@ void contact_list_update(void)
     }
 }
 
+/* ==========================================================================
+ * Boxes drawn for looking at them
+ * ========================================================================== */
+
 /* Draws the front and the back of the actor's box, for looking at the boxes. slot is the first free
  * affine slot; returns the next one. */
 s32 draw_actor_box(Actor *obj, s32 slot)
@@ -2924,12 +3116,14 @@ s32 draw_actor_box(Actor *obj, s32 slot)
     s32 w, depthY, h;
     u16 *oam = gSys.oamCur;
 
+    /* the box's width w, height h and depth */
     y = obj->boxMaxY;
     z = obj->boxMaxZ;
     w = obj->boxMaxX - obj->boxMinX;
     depthY = y - obj->boxMinY;
     h = z - obj->boxMinZ;
 
+    /* a flipped sprite mirrors the box */
     if (obj->sprite->flipX)
         x = -obj->boxMaxX;
     else
@@ -2940,6 +3134,7 @@ s32 draw_actor_box(Actor *obj, s32 slot)
     z += obj->baseZ / ONE_PIXEL;
     gWorld->battleMap->world_to_screen(&x, &y, &z, 0);
 
+    /* four sizes of box, from the smallest to the largest */
     if (w <= 8 && h <= 32)
     {
         OamAffineParams *affine = &gSys.affine[gSys.oamBank][slot];
@@ -2955,6 +3150,7 @@ s32 draw_actor_box(Actor *obj, s32 slot)
         oam[1] = OAM_MATRIX(slot) | x | OAM_SIZE(1);
         oam[2] = OAM_PALETTE(11) | OAM_PRIORITY(2) | BOX_TILE;
 
+        /* the back box is drawn above the front one, by its depth */
         y = OAM_Y(y - depthY);
         oam[4] = y | (OAM_TALL | OAM_BLEND | OAM_AFFINE_ON);
         oam[5] = OAM_MATRIX(slot) | x | OAM_SIZE(1);
@@ -3026,9 +3222,11 @@ s32 draw_actor_box(Actor *obj, s32 slot)
     }
     else
     {
+        /* a box wider than 64 pixels is not drawn */
         oam -= 8;
     }
 
+    /* the cursor moves past the two OBJs of the box */
     gSys.oamCur = oam + 8;
     return slot;
 }
@@ -3075,6 +3273,10 @@ void bros_undim_background(void)
     }
 }
 
+/* ==========================================================================
+ * Buttons over the bros
+ * ========================================================================== */
+
 /* Shows which button a bro has to press: a mark at the bro (A or B) and, at (dx, dy) from him, the picture of
  * the button. kind is the key mask, both buttons for one after the other, or a BUTTON_... constant; way is an
  * enum ButtonWay. */
@@ -3082,6 +3284,7 @@ void hero_show_button(Actor *body, s32 kind, s32 dx, s32 dy, s32 way)
 {
     Sprite *glow = gWorld->buttonGlows[body->part->id + 2];
 
+    /* a button that depends on what the player has learnt */
     if ((kind & BUTTON_IF_LEARNT) == BUTTON_IF_LEARNT)
     {
         if (gWorld->advance == ADVANCE_KNOWN)
@@ -3098,6 +3301,7 @@ void hero_show_button(Actor *body, s32 kind, s32 dx, s32 dy, s32 way)
 
     s32 side = -1;
 
+    /* the glow: a mark at the bro for A or B */
     if (kind != BUTTON_ONLY_HINT)
     {
         if (kind == A_BUTTON)
@@ -3107,6 +3311,7 @@ void hero_show_button(Actor *body, s32 kind, s32 dx, s32 dy, s32 way)
 
         if (side != -1)
         {
+            /* the glow is made once, in front of the bro's picture */
             if (glow == NULL)
             {
                 glow = sprite_create(SPRITE_BUTTON_GLOW, side, 0, 1);
@@ -3132,11 +3337,13 @@ void hero_show_button(Actor *body, s32 kind, s32 dx, s32 dy, s32 way)
         gWorld->buttonGlows[body->part->id + 2] = glow;
     }
 
+    /* the button pictures show only when the option is on */
     if (!gWorld->showButtons)
         return;
 
     Sprite *button = gWorld->buttons[body->part->id + 2];
 
+    /* the picture: a known move shows its buttons; in hint mode only the hint */
     if ((kind & BUTTON_IF_LEARNT) == BUTTON_IF_LEARNT)
     {
         if (gWorld->advance == ADVANCE_KNOWN)
@@ -3154,6 +3361,7 @@ void hero_show_button(Actor *body, s32 kind, s32 dx, s32 dy, s32 way)
 
     if (kind == BUTTON_ONLY_HINT)
     {
+        /* the hint points in one of eight directions, from (dx, dy) */
         s32 angle = atan2_angle(dx, dy);
         s32 direction = ((angle / 16 + 5) / 2) & 7;
 
@@ -3187,6 +3395,7 @@ void hero_show_button(Actor *body, s32 kind, s32 dx, s32 dy, s32 way)
     {
         s32 picture = 0;
 
+        /* the picture for the key, or the cross of the direction pad */
         switch (kind)
         {
         case A_BUTTON:
@@ -3250,8 +3459,10 @@ void hero_show_button(Actor *body, s32 kind, s32 dx, s32 dy, s32 way)
             break;
         }
 
+        /* the way picks the variant of the picture, two steps each */
         picture += way * 2;
 
+        /* the button sprite is made the first time, or its picture changed */
         if (button == NULL)
         {
             button = sprite_create(SPRITE_BUTTONS, picture, 0, 1);
@@ -3265,6 +3476,7 @@ void hero_show_button(Actor *body, s32 kind, s32 dx, s32 dy, s32 way)
         }
     }
 
+    /* the button sits at (dx, dy) from the bro */
     button->x = body->sprite->x + dx;
     button->y = body->sprite->y + dy;
     gWorld->buttons[body->part->id + 2] = button;
@@ -3289,6 +3501,10 @@ void hero_hide_button(Actor *obj)
     }
 }
 
+/* ==========================================================================
+ * Words for the timed presses
+ * ========================================================================== */
+
 /* Shows a word like the ones for a well timed press at (x, y) from the actor, in the game's language, and
  * plays its sound. WORD_GREAT also marks the attack as perfect, and with the advanced
  * form of a move the bro knows that form from now on. */
@@ -3296,6 +3512,7 @@ void battle_word_show(u32 word, Actor *body, s32 x, s32 y)
 {
     Sprite *part = gWorld->sprites[body->part->slot];
 
+    /* a miss is not shown over a word that is still on the screen */
     if (word == WORD_MISS && !part->hidden)
         return;
 
@@ -3308,12 +3525,14 @@ void battle_word_show(u32 word, Actor *body, s32 x, s32 y)
                           { 8343, 8343, 8343, 8343, 8344, 8345, 8343, 8346 },
                           { 8355, 8355, 8355, 8355, 8356, 8357, 8355, 8358 } };
 
+    /* the word goes above the bro, moved to the screen */
     s32 z = body->pos.z / ONE_PIXEL - y + 64;
     x += body->pos.x / ONE_PIXEL;
     y = body->pos.y / ONE_PIXEL + 64;
     s32 halfWidth = halfWidths[word];
     gWorld->battleMap->world_to_screen(&x, &y, &z, 0);
 
+    /* the word stays on the screen, at least half its width from the edges */
     if (x < halfWidth)
         x = halfWidth;
     else if (240 - halfWidth < x)
@@ -3322,6 +3541,7 @@ void battle_word_show(u32 word, Actor *body, s32 x, s32 y)
     if (y < 28)
         y = 28;
 
+    /* the word's sprite in the game's language, if it is not shown yet */
     if ((part->spriteId | ((part->bank + 1) << 12)) != sprites[MOD(gSys.lang, 5)][word])
     {
         u16 key = sprites[gSys.lang][word];
@@ -3329,6 +3549,7 @@ void battle_word_show(u32 word, Actor *body, s32 x, s32 y)
         hidden_sprite_set_id(part, key);
     }
 
+    /* the picture of the word, then it is shown at its place */
     sprite_set_anim(part, pictures[word], -1, NULL, 0);
     sprite_show(part);
     part->x = x;
@@ -3341,6 +3562,7 @@ void battle_word_show(u32 word, Actor *body, s32 x, s32 y)
     {
         gWorld->perfect = 1;
 
+        /* the advanced form is learnt; its hint is no longer shown */
         if (gWorld->advance == ADVANCE_RUNNING)
         {
             switch (gWorld->brosMove)
@@ -3389,10 +3611,15 @@ void battle_word_show(u32 word, Actor *body, s32 x, s32 y)
     }
 }
 
+/* ==========================================================================
+ * Counting perfect moves
+ * ========================================================================== */
+
 /* Counts how often the bros move that just ended was done perfectly. Returns the number of the hint for
  * its advanced form when it is time for it, else 0. */
 u16 bros_move_count_perfect(void)
 {
+    /* no perfect press in this move: no count and no hint */
     if (!gWorld->perfect)
         return 0;
 
@@ -3401,8 +3628,10 @@ u16 bros_move_count_perfect(void)
     u8 indices[8] = { 1, 1, 1, 1, 1, 1, 2, 1 };
     s32 count = 0;
 
+    /* the bro who is active: Mario's moves or Luigi's */
     if (gWorld->active->id == PART_ID_MARIO)
     {
+        /* the counter of the bro's move goes up */
         switch (gWorld->lastPick[LIST_BROS][PARTY_MARIO])
         {
         case MARIO_SPLASH_BROS:
@@ -3421,6 +3650,7 @@ u16 bros_move_count_perfect(void)
     }
     else
     {
+        /* the same for Luigi's moves */
         switch (gWorld->lastPick[LIST_BROS][PARTY_LUIGI])
         {
         case LUIGI_BOUNCE_BROS:
@@ -3438,9 +3668,11 @@ u16 bros_move_count_perfect(void)
         }
     }
 
+    /* the hints for advanced forms are only on with their flag */
     if (!test_flag(gGameVars->roomFlags, NULL, FLAG_ADVANCED_HINTS))
         return 0;
 
+    /* a hint is due once the count has reached the threshold, if not shown or learnt yet */
     if (gWorld->active->id == PART_ID_MARIO)
     {
         switch (gWorld->lastPick[LIST_BROS][PARTY_MARIO])
@@ -3456,6 +3688,7 @@ u16 bros_move_count_perfect(void)
             if (thresholds[BROS_SPLASH] > count)
                 break;
 
+            /* the hint is marked as shown, and its number is returned */
             gParty->bros[PARTY_MARIO].hintJump |= 1;
             return indices[BROS_SPLASH];
 

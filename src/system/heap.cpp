@@ -84,25 +84,33 @@ void heap_free(void *p)
    16 bytes would be left over. Returns NULL if nothing fits. */
 void *heap_alloc_block(u32 pool, u32 size, const char *tag)
 {
+    /* a request for zero bytes gets no block */
     if (size == 0)
         return NULL;
 
+    /* the heap is EWRAM, or IWRAM for pool 0 */
     HeapBlock *block = EWRAM_HEAP;
     if (pool == 0)
         block = IWRAM_HEAP;
 
+    /* sizes are rounded up to whole words */
     size = (size + 3) & ~3;
+
+    /* walk the blocks in order, from the first one */
     do
     {
         u32 blockSize = block->size;
 
+        /* only free blocks are candidates */
         if ((blockSize & HEAP_BLOCK_FREE) != 0)
         {
             u32 total;
             u32 needed;
 
+            /* the size plus the block's header */
             needed = total = size + sizeof(HeapBlock);
 
+            /* the block is big enough: it is taken */
             if (blockSize >= total)
             {
                 blockSize &= ~HEAP_BLOCK_FREE;
@@ -118,11 +126,15 @@ void *heap_alloc_block(u32 pool, u32 size, const char *tag)
                     rest->prev = block;
                     rest->next = next = block->next;
 
+                    /* the free block is tagged FREE */
                     for (s32 k = 0; k < 4; k++)
                         rest->tag[k] = "FREE"[k];
+
+                    /* the block after it points back to the new one */
                     if (next != NULL)
                         next->prev = rest;
 
+                    /* the taken block is now just big enough; the rest follows it */
                     block->size = needed;
                     block->next = rest;
                 }
@@ -131,13 +143,16 @@ void *heap_alloc_block(u32 pool, u32 size, const char *tag)
                     block->size = blockSize;
                 }
 
+                /* the block takes the caller's tag */
                 for (s32 k = 0; k < 4; k++)
                     block->tag[k] = tag[k];
 
+                /* the memory starts right after the block's header */
                 return block + 1;
             }
         }
 
+        /* no fit here: go on to the next block */
         block = block->next;
     } while (block != NULL);
 

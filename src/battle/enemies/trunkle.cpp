@@ -228,6 +228,10 @@ static void trunkle_shoot_charge(Actor *obj)
     }
 }
 
+/* ==========================================================================
+ * Trunkle fires fists at the heroes
+ * ========================================================================== */
+
 /* A chance of 40 % for shots that change the row in front of the heroes; the others fly straight on. */
 static void trunkle_shoot_fire(Actor *obj)
 {
@@ -235,6 +239,7 @@ static void trunkle_shoot_fire(Actor *obj)
     {
         Actor *child;
 
+        /* the pose shows which hero the fists go to */
         switch (obj->dx)
         {
         case TRUNKLE_AT_MARIO:
@@ -248,6 +253,7 @@ static void trunkle_shoot_fire(Actor *obj)
             break;
         }
 
+        /* the sound as the fists leave */
         play_sound(SE_VANISH, -1);
 
         if (mt19937_next() % 10 < 4)
@@ -258,6 +264,7 @@ static void trunkle_shoot_fire(Actor *obj)
         Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
         Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
+        /* the fist for Mario, when Trunkle aims at him or at both */
         if (obj->dx == TRUNKLE_AT_MARIO || obj->dx == TRUNKLE_AT_BOTH)
         {
             s32 heightBias;
@@ -284,6 +291,7 @@ static void trunkle_shoot_fire(Actor *obj)
                 heightBias = 12 * ONE_PIXEL;
             }
 
+            /* the fist starts to approach the hero */
             child->state = trunkle_shot_1_approach;
             obj->child = child;
 
@@ -294,6 +302,7 @@ static void trunkle_shoot_fire(Actor *obj)
             child->attack = obj->attack;
             child->target = obj->target;
 
+            /* the fist can be hit with the hammer */
             contact_list_add_enemy(child);
             child->handlers[CONTACT_HAMMER] = trunkle_shot_hit_by_hammer;
             child->work[ROW_SHOT_SPEED] = obj->work[SHOOT_SPEED];
@@ -301,6 +310,7 @@ static void trunkle_shoot_fire(Actor *obj)
             child->targetY = mario->part->homeY;
             child->targetZ = obj->pos.z + heightBias;
 
+            /* the fist starts to move along its line */
             child->arrived = 1;
             child->motionSpeed = child->work[ROW_SHOT_SPEED];
             child->motionStart = 0;
@@ -308,6 +318,7 @@ static void trunkle_shoot_fire(Actor *obj)
             child->timer = 10;
         }
 
+        /* the fist for Luigi, when Trunkle aims at him or at both */
         if (obj->dx == TRUNKLE_AT_LUIGI || obj->dx == TRUNKLE_AT_BOTH)
         {
             s32 heightBias;
@@ -357,6 +368,7 @@ static void trunkle_shoot_fire(Actor *obj)
             child->timer = 10;
         }
 
+        /* the shot is done: Trunkle waits at the end */
         obj->state = trunkle_shoot_end;
         play_sound(SE_QUAKE, -1);
     }
@@ -379,18 +391,23 @@ static void fist_dust(Actor *obj)
     obj->timer = 10;
 }
 
+/* The first fist flies toward the hero. When it arrives, a fist that crosses the rows moves to Luigi's
+ * row; the others pass by. */
 static void trunkle_shot_1_approach(Actor *obj)
 {
     if (obj->work[ROW_SHOT_CROSSES] == 0)
     {
+        /* a fist that does not cross spins as it flies */
         obj->sprite->rotation += 0x600;
     }
 
+    /* the dust behind the fist, every 10 frames */
     if (--obj->timer <= 0)
     {
         fist_dust(obj);
     }
 
+    /* once the fist has arrived at its goal */
     if (obj->motionLeft == 0)
     {
         if (obj->work[ROW_SHOT_CROSSES] == 0)
@@ -434,6 +451,8 @@ static void trunkle_shot_1_pass(Actor *obj)
     }
 }
 
+/* The second fist flies toward the hero like the first one. A fist that crosses the rows goes to Mario's
+ * row at the end. */
 static void trunkle_shot_2_approach(Actor *obj)
 {
     if (obj->work[ROW_SHOT_CROSSES] == 0)
@@ -446,6 +465,7 @@ static void trunkle_shot_2_approach(Actor *obj)
         fist_dust(obj);
     }
 
+    /* once the fist has arrived at its goal */
     if (obj->motionLeft == 0)
     {
         if (obj->work[ROW_SHOT_CROSSES] == 0)
@@ -498,16 +518,19 @@ static void trunkle_inhale_add_item(Actor *obj)
     Actor *child;
     s32 rowX, rowY;
 
+    /* the roll picks the kind of item */
     if (roll < 10)
         kind = INHALED_POISON_MUSHROOM;
     else if (roll < 70)
         kind = INHALED_SHARPEA;
 
+    /* the mouth, where the items go in */
     s32 mouthX = obj->part->homeX - 48 * ONE_PIXEL;
     s32 mouthY = obj->part->homeY + ONE_PIXEL;
     u8 row = mt19937_next() & 3;
     s32 startX = -64 * ONE_PIXEL;
 
+    /* one of the two lines, chosen at random */
     switch (row)
     {
     case 0:
@@ -528,10 +551,12 @@ static void trunkle_inhale_add_item(Actor *obj)
         break;
     }
 
+    /* the item starts at the left edge, on the line to the mouth */
     s32 lineX = mouthX - rowX;
     s32 lineY = mouthY - rowY;
     s32 startY = mouthY + ((mouthX - startX) * lineY) / lineX;
 
+    /* the sprite of the item that was picked */
     switch (kind)
     {
     case INHALED_MUSHROOM:
@@ -549,6 +574,7 @@ static void trunkle_inhale_add_item(Actor *obj)
         break;
     }
 
+    /* the item is linked into Trunkle's list of items */
     child->shadow = 1;
     child->child = obj->child;
     obj->child = child;
@@ -560,6 +586,7 @@ static void trunkle_inhale_add_item(Actor *obj)
     child->target = obj->target;
     contact_list_add_enemy(child);
 
+    /* touching it: a mushroom heals, the poison one poisons, the Sharpea hits */
     child->handlers[CONTACT_BODY] = inhaled_item_touch;
     child->state = inhaled_item_hop;
     child->targetX = lineX;
@@ -568,11 +595,14 @@ static void trunkle_inhale_add_item(Actor *obj)
     child->dy = mouthY / ONE_PIXEL;
     child->targetZ = 2 * ONE_PIXEL;
 
+    /* the kind stays with the item; it decides what touching it does */
     child->work[SPIN_KIND] = kind;
     child->sprite->rotation = child->work[SPIN_ROTATION] = 0;
     child->sprite->scaleX = child->sprite->scaleY = child->work[SPIN_SCALE] = 0x100;
 }
 
+/* The item flies from the left edge in on a curve. A Sharpea spins as it goes. Past the mouth it flies to
+ * Trunkle's place and vanishes. */
 static void inhaled_item_hop(Actor *obj)
 {
     if (obj->work[SPIN_KIND] == INHALED_SHARPEA)
@@ -581,11 +611,13 @@ static void inhaled_item_hop(Actor *obj)
         obj->sprite->rotation = obj->work[SPIN_ROTATION];
     }
 
+    /* the item moves right, along the line to the mouth */
     obj->pos.x += 2 * ONE_PIXEL;
     obj->pos.y = obj->dy * ONE_PIXEL + ((obj->dx * ONE_PIXEL - obj->pos.x) * obj->targetY) / obj->targetX;
     obj->pos.z += obj->targetZ;
     obj->targetZ -= 0x80;
 
+    /* the item bounces on the floor: at 8 pixels for a Sharpea, at 0 for the mushrooms */
     if (obj->work[SPIN_KIND] == INHALED_SHARPEA)
     {
         if (obj->pos.z < 8 * ONE_PIXEL)
@@ -600,6 +632,7 @@ static void inhaled_item_hop(Actor *obj)
         obj->pos.z = 0;
     }
 
+    /* past the mouth: the item flies to Trunkle's place */
     if (obj->pos.x > obj->dx * ONE_PIXEL)
     {
         obj->targetX = obj->part->homeX;
@@ -654,6 +687,8 @@ static void trunkle_inhale_heal(Actor *obj)
     }
 }
 
+/* A hero who touches an inhaled item gets its effect: a mushroom heals, a poison mushroom poisons, and
+ * anything else hurts. */
 static s32 inhaled_item_touch(Actor *obj, Actor *owner, s32 face)
 {
     s32 newHp;
@@ -662,6 +697,7 @@ static s32 inhaled_item_touch(Actor *obj, Actor *owner, s32 face)
     switch (obj->work[SPIN_KIND])
     {
     case INHALED_MUSHROOM:
+        /* the mushroom gives back HP, and the number pops up */
         newHp = points_restored(owner->part->hp, owner->part->maxHp, 5);
         popupZ = part_height(owner->part);
         heal_popup_spawn(newHp - owner->part->hp, owner->baseX / ONE_PIXEL, owner->baseY / ONE_PIXEL, popupZ,
@@ -674,6 +710,7 @@ static s32 inhaled_item_touch(Actor *obj, Actor *owner, s32 face)
         return 1;
 
     case INHALED_POISON_MUSHROOM:
+        /* the poison mushroom tries to poison the hero */
         status_try_poison_short(owner->part, 200);
         effect_spawn_at(EFFECT_ITEM_POISONS, owner->baseX / ONE_PIXEL, owner->baseY / ONE_PIXEL,
                         owner->baseZ / ONE_PIXEL, owner);
@@ -681,6 +718,7 @@ static s32 inhaled_item_touch(Actor *obj, Actor *owner, s32 face)
         return 1;
 
     default:
+        /* the Sharpea hurts the hero and then stops touching */
         enemy_attack_hit(obj, owner, FACE_UNKNOWN);
         contact_list_remove(obj);
         return 0;

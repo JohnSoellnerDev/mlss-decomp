@@ -19,8 +19,10 @@ void ScreenTimer::run()
     u8 digits[8];
     u8 n;
 
+    /* the timer counts only while it is not stopped */
     if (!stopped)
     {
+        /* counting up: at the top of the range the timer stops */
         if (dir > 0)
         {
             if (++frames == 60)
@@ -45,6 +47,7 @@ void ScreenTimer::run()
         }
         else if (dir < 0)
         {
+            /* counting down: borrows from the seconds and minutes */
             if (--frames < 0)
             {
                 frames = 59;
@@ -64,6 +67,7 @@ void ScreenTimer::run()
                 }
             }
 
+            /* down to zero: the timer stops */
             if (frames + seconds + minutes == 0)
             {
                 hundredths = 0;
@@ -72,13 +76,17 @@ void ScreenTimer::run()
         }
     }
 
+    /* no tile given: nothing is drawn */
     if (tile == SCREEN_TIMER_NO_TILE)
         return;
     if (!shown)
         return;
 
+    /* the two colons between the numbers */
     digits[2] = digits[5] = 32;
     u8 tileOfs = 0;
+
+    /* the minutes: tens first, then units, each as a tile offset */
     for (n = minutes; n > 9; n -= 10)
         tileOfs += 2;
 
@@ -98,6 +106,8 @@ void ScreenTimer::run()
         tileOfs += 2;
 
     digits[4] = tileOfs;
+
+    /* the hundredths come from the frames: 60 frames are a second */
     n = DIV(frames * 100, 60);
     hundredths = n;
     tileOfs = 0;
@@ -113,6 +123,8 @@ void ScreenTimer::run()
     u16 *oam = gSys.oamCur;
 
     u16 x = this->x;
+
+    /* each digit gets its sprite, 8 pixels further right */
     for (s32 i = 0; i < 8; i++, x += 8)
     {
         u16 dy = (i == 2 || i == 5) ? -1 : 0;

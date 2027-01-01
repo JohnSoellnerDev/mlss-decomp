@@ -115,10 +115,12 @@ void mb_link_choose_battle_options(void)
     u16 *map;
     u16 i;
 
+    /* Up, Down and A move the cursor between the rows */
     if ((gMb.pressedKeys & (DPAD_UP | DPAD_DOWN)) || (gMb.pressedKeys & A_BUTTON))
     {
         m4a_song_start(SONG_CURSOR);
 
+        /* up: the handicap row goes through the players, then the row above */
         if (gMb.pressedKeys & DPAD_UP)
         {
             if (title->optionRow == LINK_ROW_LEVEL)
@@ -155,6 +157,7 @@ void mb_link_choose_battle_options(void)
         }
         else
         {
+            /* down goes to the next row; the handicaps start with the first player */
             title->optionRow++;
             if (title->optionRow == LINK_ROW_HANDICAP)
                 title->handicapPlayer = 0;
@@ -164,6 +167,7 @@ void mb_link_choose_battle_options(void)
     {
         m4a_song_start(SONG_KNOCK);
 
+        /* right raises the value; the level wraps from the last one to the first */
         if (gMb.pressedKeys & DPAD_RIGHT)
         {
             switch (title->optionRow)
@@ -224,6 +228,7 @@ void mb_link_choose_battle_options(void)
 
     map = (u16 *)(((REG_BG0CNT & BGCNT_SCREENBASE(31)) << 3) + 11 * 64 + VRAM);
 
+    /* the title letters: two rows of tiles, one above the other */
     for (i = 0; i < 8; i++)
     {
         map[0] = palette | gLevelTitleTiles[i];
@@ -231,6 +236,7 @@ void mb_link_choose_battle_options(void)
         map++;
     }
 
+    /* the level's name between two arrows */
     map = (u16 *)(((REG_BG0CNT & BGCNT_SCREENBASE(31)) << 3) + (12 * 32 + 9) * 2 + VRAM);
     *map = palette + (TILEMAP_HFLIP | 0x38);
     map += 2;
@@ -282,6 +288,7 @@ void mb_link_choose_battle_options(void)
 
         map = (u16 *)(((REG_BG0CNT & BGCNT_SCREENBASE(31)) << 3) + gHandicapMapOffsets[i] + VRAM);
 
+        /* the arrows go round the player whose handicap is chosen */
         if (i == title->handicapPlayer)
         {
             map[0] = palette | (TILEMAP_HFLIP | 0x58);
@@ -322,11 +329,14 @@ void mb_link_choose_battle_options(void)
  * The cable and the other players
  * ========================================================================== */
 
+/* Sets up the link menu. The old scene is freed, the menu gets its own title record, and the multiboot
+ * program for consoles without a cartridge is prepared. */
 void mb_link_menu_init(void)
 {
     struct MbTitle *title;
     u8 i;
 
+    /* the serial interrupt is on for the cable, and the title sprites are loaded */
     gMb.ie = IRQ_SERIAL;
     REG_IE |= IRQ_SERIAL;
     REG_IME = 1;
@@ -334,9 +344,12 @@ void mb_link_menu_init(void)
 
     CpuCopy16(gTitleObjPalette, gMb.objPalette, sizeof(gMb.objPalette));
     gMb.palRequest |= PAL_REQUEST_OBJ;
+
+    /* the old scene is freed; the menu has its own record */
     if (gMb.scene != NULL)
         mb_heap_free(&gMb.heap, gMb.scene);
 
+    /* the title record: it is the scene of the menu */
     title = mb_heap_alloc(&gMb.heap, sizeof(struct MbTitle));
     gMb.scene = (union MbScene *)title;
 
@@ -352,6 +365,7 @@ void mb_link_menu_init(void)
         title->letters[i].frame = 4;
     }
 
+    /* the brothers are set up for the menu */
     mb_link_init_bros();
     title->timer = 0;
     title->paletteFrame = 0;
@@ -360,6 +374,7 @@ void mb_link_menu_init(void)
     title->badgeDimmed = false;
     title->badgeTimer = 0;
 
+    /* the menu goes on to its next phase */
     gMb.phase++;
     gMb.resetLocked = false;
     REG_BLDCNT = gMb.bldcnt = BLDCNT_TGT1_BG_ALL | BLDCNT_TGT1_OBJ | BLDCNT_EFFECT_DARKEN | BLDCNT_TGT2_BG0 |
@@ -367,6 +382,7 @@ void mb_link_menu_init(void)
     REG_BLDY = gMb.bldy = 4;
     gMb.bldalpha = 16;
 
+    /* the program sent to consoles without a cartridge */
     gMbBootProgram = gBootProgram;
     gMbBootProgramSize = gBattleBgTiles - gBootProgram;
     gMbGameKind = GAME_CLASSIC;
@@ -374,6 +390,7 @@ void mb_link_menu_init(void)
     gMbMultiBoot.serverType = MULTIBOOT_SERVER_TYPE_NORMAL;
     multi_boot_init(&gMbMultiBoot);
 
+    /* the state starts as child; the cable check decides the rest */
     gMbLinkState = LINK_STATE_CHILD;
     gMb.soundOff = false;
     gMb.ie = IRQ_VBLANK | IRQ_SERIAL;
@@ -381,6 +398,7 @@ void mb_link_menu_init(void)
     REG_IE |= IRQ_SERIAL;
     REG_DISPSTAT = DISPSTAT_VBLANK_IRQ;
 
+    /* the sound is on again, and the title letters are drawn */
     gMb.soundStopped = false;
     mb_title_draw_letters();
     gMb.dispcnt &= ~DISPCNT_FORCED_BLANK;
@@ -394,12 +412,14 @@ void mb_link_check_cable(void)
     mb_link_blink_message(LINK_MESSAGE_CHECKING, MESSAGE_Y);
     mb_title_draw_letters();
 
+    /* without a signal the console waits for the cable */
     if (!REG_SIO_MULTI->sd)
     {
         gMb.phase = LINK_PHASE_WAIT_FOR_CABLE;
     }
     else if (REG_SIO_LINES->sc)
     {
+        /* this console starts the transfer, as the parent */
         if (!REG_SIO_MULTI->si)
         {
             REG_SIOMLT_SEND = (LINK_WORD_IDLE);
@@ -412,11 +432,13 @@ void mb_link_check_cable(void)
             u8 i;
             u8 found;
 
+            /* a child switches the serial interrupt on */
             REG_SIOCNT |= SIO_IRQ_ENABLE;
             gMb.ie |= IRQ_SERIAL;
             REG_IE |= IRQ_SERIAL;
             found = false;
 
+            /* the words of the parent show that it is there */
             for (i = 0; i < LINK_PLAYERS_MAX; i++)
             {
                 if (gMbPartnerWords[i] != 0)
@@ -431,6 +453,7 @@ void mb_link_check_cable(void)
         }
     }
 
+    /* B goes back to the title */
     if (gMb.pressedKeys & B_BUTTON)
     {
         gMb.bldcnt = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
@@ -439,6 +462,8 @@ void mb_link_check_cable(void)
     }
 }
 
+/* Waits until a link cable is plugged in. B goes back to the title; with a cable the console becomes the
+ * parent or a child. */
 void mb_link_wait_for_cable(void)
 {
     mb_link_blink_message(LINK_MESSAGE_CHECKING, MESSAGE_Y);
@@ -452,6 +477,7 @@ void mb_link_wait_for_cable(void)
     }
     else if (REG_SIO_MULTI->sd && REG_SIO_LINES->sc)
     {
+        /* the parent starts the first transfer */
         if (!REG_SIO_MULTI->si)
         {
             REG_SIOMLT_SEND = (LINK_WORD_IDLE);
@@ -461,6 +487,7 @@ void mb_link_wait_for_cable(void)
         }
         else
         {
+            /* a child switches the serial interrupt on and waits */
             REG_SIOCNT |= SIO_IRQ_ENABLE;
             gMb.ie |= IRQ_SERIAL;
             REG_IE |= IRQ_SERIAL;
@@ -496,6 +523,7 @@ void mb_link_find_players(void)
     mb_link_blink_message(LINK_MESSAGE_CHECKING, MESSAGE_Y);
     mb_title_draw_letters();
 
+    /* B stops the search and leaves the menu */
     if (gMb.pressedKeys & B_BUTTON)
     {
         REG_SIOMLT_SEND = (0);
@@ -506,17 +534,20 @@ void mb_link_find_players(void)
     }
     else if (mb_link_players_ready())
     {
+        /* every console is in the menu: the handshake starts */
         REG_SIOCNT |= SIO_IRQ_ENABLE;
         gMb.phase = LINK_PHASE_HANDSHAKE;
         gMb.waitTimer = 60;
     }
     else
     {
+        /* consoles without a cartridge answered: they are sent the program */
         if ((gMbMultiBoot.clientBit & BOOT_CHILDREN) && gMbMultiBoot.probeCount == 0)
         {
             u8 i;
             u8 count;
 
+            /* the program is copied, and the players of the answering consoles counted */
             mb_link_copy_boot_program();
             gMb.bldcnt = 0;
             gMb.bldy = 16;
@@ -524,6 +555,7 @@ void mb_link_find_players(void)
             m4a_song_start(SONG_CONFIRM);
             count = 0;
 
+            /* each answering console sets one bit */
             for (i = 1; i < LINK_PLAYERS_MAX; i++)
             {
                 if ((gMbMultiBoot.clientBit >> i) & 1)
@@ -535,11 +567,13 @@ void mb_link_find_players(void)
             gMb.resetLocked = true;
             gMb.sleepLocked = true;
 
+            /* the link interrupt is off while the program is sent */
             REG_SIOCNT &= ~SIO_IRQ_ENABLE;
             gMb.ie &= ~IRQ_SERIAL;
             REG_IE &= ~IRQ_SERIAL;
         }
 
+        /* the multiboot protocol goes on */
         multi_boot_main(&gMbMultiBoot);
     }
 }
@@ -600,6 +634,7 @@ void mb_link_boot_options(void)
     struct MbTitle *title = &gMb.scene->title;
     u16 result = multi_boot_main(&gMbMultiBoot);
 
+    /* the send is over, or has failed: back to the search for players */
     if (!(gMbMultiBoot.clientBit & BOOT_CHILDREN) || gMbMultiBoot.probeCount != 0 || result != 0)
     {
         REG_BLDY = gMb.bldy = 16;
@@ -617,9 +652,11 @@ void mb_link_boot_options(void)
     }
     else
     {
+        /* the children have the program: the options are shown */
         mb_title_draw_letters();
         mb_sprite_add_list(gTitleSigns[TITLE_SIGN_BATTLE], SIGN_X, SIGN_Y);
 
+        /* without a countdown the options can be chosen */
         if (gMb.waitTimer == 0)
         {
             mb_link_choose_battle_options();
@@ -636,6 +673,7 @@ void mb_link_boot_options(void)
             u16 *map;
             u16 options;
 
+            /* the options are packed: three bits for each handicap, then level and fireballs */
             options = 0;
 
             for (i = 0; i < LINK_PLAYERS_MAX; i++)
@@ -649,12 +687,14 @@ void mb_link_boot_options(void)
             options |= title->fireballs << BOOT_OPTION_FIREBALLS_SHIFT;
             BOOT_OPTIONS = options;
 
+            /* the options map is cleared and the other layers come on */
             map = (u16 *)(((REG_BG0CNT & BGCNT_SCREENBASE(31)) << 3) + 11 * 64 + VRAM);
             CpuFill16(0, map, OPTIONS_MAP_SIZE);
             gMb.dispcnt |= DISPCNT_BG1_ON | DISPCNT_BG2_ON;
             REG_BG1CNT = gMb.bg1cnt = BGCNT_PRIORITY(1) | BGCNT_SCREENBASE(29);
             REG_BG2CNT = gMb.bg2cnt = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(31);
 
+            /* the message: the options are being sent */
             mb_link_draw_message(LINK_MESSAGE_TRANSMITTING, 96);
             gMb.phase++;
             m4a_mplay_all_stop();
@@ -859,21 +899,26 @@ void mb_link_choose_game_kind(void)
     struct MbTitle *title = &gMb.scene->title;
     u8 timer;
 
+    /* the letters, the cursor and the choices are drawn */
     mb_title_draw_letters();
     mb_link_draw_cursor();
     timer = title->chosenPaletteTimer + 1;
     title->chosenPaletteTimer = timer;
 
+    /* the chosen game blinks every ten frames */
     if (timer >= 10)
     {
         title->chosenPaletteTimer = 0;
         title->chosenPalette ^= 1;
     }
 
+    /* both names are drawn; the chosen one blinks */
     mb_link_draw_game_kinds();
 
+    /* no countdown: the choice can be made */
     if (gMb.waitTimer == 0)
     {
+        /* A or Start confirms the game kind; a countdown follows */
         if ((gMb.pressedKeys & A_BUTTON) || (gMb.pressedKeys & START_BUTTON))
         {
             if (gMbGameKind == GAME_CLASSIC)
@@ -885,6 +930,7 @@ void mb_link_choose_game_kind(void)
         }
         else if (gMb.pressedKeys & (DPAD_UP | DPAD_DOWN | SELECT_BUTTON))
         {
+            /* Up, Down or Select switches between classic and battle */
             gMbGameKind ^= 1;
             title->chosenPalette = 0;
             title->chosenPaletteTimer = 0;
@@ -893,8 +939,10 @@ void mb_link_choose_game_kind(void)
     }
     else if (--gMb.waitTimer == 0)
     {
+        /* the countdown is over: the other choice is cleared and the options come */
         mb_link_clear_game_kinds();
 
+        /* the layers that the chosen game does not use are switched off */
         if (gMbGameKind == GAME_CLASSIC)
             gMb.dispcnt &= ~DISPCNT_BG2_ON;
         else
@@ -915,6 +963,7 @@ void mb_link_choose_options(void)
     mb_title_draw_letters();
     mb_sprite_add_list(gTitleSigns[gMbGameKind], SIGN_X, SIGN_Y);
 
+    /* the parent has gone: the options are cleared, and nothing more is done */
     if (mb_link_parent_lost() == true)
     {
         if (gMbGameKind == GAME_BATTLE)
@@ -930,6 +979,7 @@ void mb_link_choose_options(void)
     {
         u16 word = gMbPartnerWords[i];
 
+        /* a child that does not send its keys yet: the game cannot start */
         if (!(word & LINK_WORD_KEYS) || word == LINK_WORD_FREE)
         {
             gMb.waitTimer = 1;
@@ -947,6 +997,7 @@ void mb_link_choose_options(void)
 
     if (gMb.waitTimer == 0)
     {
+        /* B: back to the choice of the game kind */
         if (gMb.pressedKeys & B_BUTTON)
         {
             map = (u16 *)(((REG_BG0CNT & BGCNT_SCREENBASE(31)) << 3) + 11 * 64 + VRAM);
@@ -960,11 +1011,13 @@ void mb_link_choose_options(void)
         }
         else
         {
+            /* classic: PRESS START is drawn; battle: the options are shown */
             if (gMbGameKind == GAME_CLASSIC)
                 mb_draw_press_start(132);
             else
                 mb_link_choose_battle_options();
 
+            /* Start starts the countdown; A does it too in the classic game */
             if ((gMb.pressedKeys & START_BUTTON) ||
                 ((gMb.pressedKeys & A_BUTTON) && gMbGameKind == GAME_CLASSIC))
             {
@@ -972,16 +1025,19 @@ void mb_link_choose_options(void)
                 m4a_song_start(SONG_CONFIRM);
             }
 
+            /* the transfer is started in every frame */
             REG_SIOCNT |= SIO_START;
         }
     }
     else if (--gMb.waitTimer == 0)
     {
+        /* the countdown is over: the game kind is sent to the children */
         gMbGameKind &= 1;
         REG_SIOMLT_SEND = (gMbGameKind | LINK_WORD_MODE);
         REG_SIOCNT |= SIO_START;
         gMb.phase++;
 
+        /* a battle: the options map is cleared and its layer comes on */
         if (gMbGameKind != GAME_CLASSIC)
         {
             u16 zero;
@@ -1068,8 +1124,11 @@ void mb_link_wait_for_start(void)
     REG_SIOCNT |= SIO_START;
 }
 
+/* Leaves the link menu on the parent's console. When the wait is over, the game's tiles and boot flags are
+ * set and the game starts. */
 void mb_link_parent_leave_menu(void)
 {
+    /* the brothers and the title are drawn while the wait goes on */
     mb_link_draw_bros();
     mb_title_draw_letters();
     mb_sprite_add_list(gTitleSigns[gMbGameKind], SIGN_X, SIGN_Y);
@@ -1077,22 +1136,26 @@ void mb_link_parent_leave_menu(void)
 
     if (gMb.waitTimer == 0)
     {
+        /* the tiles of the game are put into the boot data */
         BOOT_OBJ_TILES_1 = gBattleObjTiles1;
         BOOT_OBJ_TILES_2 = gBattleObjTiles2;
         BOOT_BG_TILES = gBattleBgTiles;
 
+        /* the player count and the game kind go into the boot flags */
         BOOT_FLAGS = gMbPlayerCount | (gMbGameKind << 5);
         m4a_sound_vsync_off();
         gMb.soundStopped = true;
         REG_IME = 0;
         REG_IF = 0xFFFF;
 
+        /* the menu's scene is freed before the game */
         if (gMb.scene != NULL)
         {
             mb_heap_free(&gMb.heap, gMb.scene);
             gMb.scene = NULL;
         }
 
+        /* the link registers are reset, then the game starts */
         register_ram_reset(RESET_SIO_REGS);
         mb_link_game_main();
     }
@@ -1176,8 +1239,10 @@ void mb_link_child_wait_for_start(void)
     }
 }
 
+/* Leaves the link menu on a child's console, the same way as the parent, when the wait is over. */
 void mb_link_child_leave_menu(void)
 {
+    /* the brothers and the title are drawn while the wait goes on */
     mb_link_draw_bros();
     mb_title_draw_letters();
     mb_sprite_add_list(gTitleSigns[gMbGameKind], SIGN_X, SIGN_Y);
@@ -1185,22 +1250,26 @@ void mb_link_child_leave_menu(void)
 
     if (gMb.waitTimer == 0)
     {
+        /* the tiles of the game are put into the boot data */
         BOOT_OBJ_TILES_1 = gBattleObjTiles1;
         BOOT_OBJ_TILES_2 = gBattleObjTiles2;
         BOOT_BG_TILES = gBattleBgTiles;
 
+        /* the player count and the game kind go into the boot flags */
         BOOT_FLAGS = gMbPlayerCount | (gMbGameKind << 5);
         m4a_sound_vsync_off();
         gMb.soundStopped = true;
         REG_IME = 0;
         REG_IF = 0xFFFF;
 
+        /* the menu's scene is freed before the game */
         if (gMb.scene != NULL)
         {
             mb_heap_free(&gMb.heap, gMb.scene);
             gMb.scene = NULL;
         }
 
+        /* the link registers are reset, then the game starts */
         register_ram_reset(RESET_SIO_REGS);
         mb_link_game_main();
     }

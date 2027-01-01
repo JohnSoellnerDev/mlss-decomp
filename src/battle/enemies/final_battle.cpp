@@ -128,6 +128,10 @@ static void soul_fists_create(Actor *obj)
     }
 }
 
+/* ==========================================================================
+ * The soul fists: rising, swinging and drawing in
+ * ========================================================================== */
+
 static void soul_fists_rise(Actor *obj)
 {
     path_set_end(obj,
@@ -186,23 +190,27 @@ static void soul_fists_wind_up(Actor *obj)
     obj->pos.y = owner->baseY -
                  (gSineTable[(obj->targetX / 256) & 0xFF] / 64 * (ELLIPSE_RADIUS * ELLIPSE_HEIGHT)) / 256;
 
+    /* the second fist goes to its own angle, on the other side */
     obj->child->targetX = (obj->child->targetX * 204 + 0x4000 * 52) / 256;
     obj->child->pos.x = owner->baseX - gCosineTable[(obj->child->targetX / 256) & 0xFF] / 64 * ELLIPSE_RADIUS;
     obj->child->pos.y =
         owner->baseY -
         (gSineTable[(obj->child->targetX / 256) & 0xFF] / 64 * (ELLIPSE_RADIUS * ELLIPSE_HEIGHT)) / 256;
 
+    /* the fists keep moving until their path is done */
     if (path_advance(obj))
         return;
 
     s32 pos = 0;
 
+    /* the script skips the rows that were played before */
     for (s32 count = obj->work[SCRIPT_SKIP]; count > 0; count--)
     {
         while (gSoulFistScript[pos++] != 0)
             ;
     }
 
+    /* the fists take the next row of the script */
     obj->work[SCRIPT_POS] = pos;
     obj->targetY = 0;
 
@@ -212,6 +220,7 @@ static void soul_fists_wind_up(Actor *obj)
     obj->dy = gSoulFistScript[obj->work[SCRIPT_POS]] << 4;
     obj->work[SCRIPT_POS] += 2;
 
+    /* the direction of the swing decides where it ends */
     if (obj->dy < 0)
     {
         u8 angle = obj->targetX / 256;
@@ -236,16 +245,19 @@ static void soul_fists_swing(Actor *obj)
     s32 speed = obj->targetY * 31;
     ActorPart *head;
 
+    /* the speed of the swing changes each frame */
     speed = (obj->dy + speed) * 8;
     obj->targetY = speed / 256;
     u16 angle = obj->targetX;
     obj->targetX += obj->targetY;
 
+    /* the fist crosses the middle of the circle: a knock */
     s16 offset = obj->targetX - 0x2000;
     s16 oldOffset = angle - 0x2000;
     if ((offset < 0 && oldOffset > 0) || (offset > 0 && oldOffset < 0))
         play_sound(SE_KNOCK, -1);
 
+    /* the head is the main part of the boss */
     for (head = obj->part; !(head->tmpl->status & IS_MAIN_PART); head = head->link)
         ;
 
@@ -302,11 +314,13 @@ static void soul_fists_swing(Actor *obj)
         }
     }
 
+    /* the fist is placed on its ellipse around the owner */
     obj->pos.x = owner->baseX - gCosineTable[(obj->targetX / 256) & 0xFF] / 64 * ELLIPSE_RADIUS;
     obj->pos.y = owner->baseY -
                  (gSineTable[(obj->targetX / 256) & 0xFF] / 64 * (ELLIPSE_RADIUS * ELLIPSE_HEIGHT)) / 256;
     obj->pos.z = (obj->pos.z * 243 + obj->dh * (13 * ONE_PIXEL)) / 256;
 
+    /* the second fist follows on the other half of the circle */
     obj->child->targetX = (obj->child->targetX * 204 + (obj->targetX - 0x8000) * 52) / 256;
     obj->child->pos.x = owner->baseX - gCosineTable[(obj->child->targetX / 256) & 0xFF] / 64 * ELLIPSE_RADIUS;
     obj->child->pos.y =
@@ -314,6 +328,7 @@ static void soul_fists_swing(Actor *obj)
         (gSineTable[(obj->child->targetX / 256) & 0xFF] / 64 * (ELLIPSE_RADIUS * ELLIPSE_HEIGHT)) / 256;
     obj->child->pos.z = (obj->child->pos.z * 243 + obj->child->dh * (13 * ONE_PIXEL)) / 256;
 
+    /* the fist has not reached the end of its swing yet */
     if (obj->dy < 0)
     {
         if (obj->dx * 0x100 < obj->targetX)
@@ -324,8 +339,10 @@ static void soul_fists_swing(Actor *obj)
         return;
     }
 
+    /* the next row of the script gives the next swing */
     obj->dy = *(gSoulFistScript + obj->work[SCRIPT_POS]) << 4;
 
+    /* another swing follows in the script */
     if (obj->dy != 0)
     {
         if (obj->dy > 0)
@@ -339,6 +356,7 @@ static void soul_fists_swing(Actor *obj)
     }
     else
     {
+        /* the script has ended: the fists are drawn back to the body */
         path_set_end(obj, obj->part->body.baseX / ONE_PIXEL, obj->part->body.baseY / ONE_PIXEL, 32, 0x100);
         path_set_end(obj->child, obj->part->body.baseX / ONE_PIXEL, obj->part->body.baseY / ONE_PIXEL, 32,
                      0x100);
@@ -375,6 +393,7 @@ static void chain_links_place(Actor *obj)
     Actor *owner = &obj->part->body;
     Actor *other = owner->child;
 
+    /* the chain stretches a little more each frame */
     other->pos.vx += 6;
     if (other->pos.vx > 0x100)
         other->pos.vx = 0x100;
@@ -391,6 +410,7 @@ static void chain_links_place(Actor *obj)
     s32 ofsY = DIV(dy * (36 * ONE_PIXEL), len) * ELLIPSE_HEIGHT / 256;
     s32 i = 4;
 
+    /* the links lie between the fist and the owner, spread evenly */
     while (true)
     {
         node->x = DIV((dx - ofsX) * i, 5) + ofsX + owner->pos.x;
@@ -402,6 +422,7 @@ static void chain_links_place(Actor *obj)
             break;
     }
 
+    /* the other fist's links: the same, for its own position */
     other = other->child;
     dx = other->pos.x - owner->pos.x;
     dy = other->pos.y - owner->pos.y;
@@ -430,16 +451,22 @@ static void chain_links_place(Actor *obj)
     }
 }
 
+/* ==========================================================================
+ * Soul flames: circling and flying off
+ * ========================================================================== */
+
 /* Two flames opposite each other and a trail of ten sprites behind each. targetZ is the radius of the
  * ellipse. */
 static void soul_flames_create(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
+        /* the arm is lowered as the flames start */
         sprite_set_action(obj, SOUL_LOWERS_ARM, SAME_SPRITE, 0);
         obj->sprite->endMode = ANIM_HOLD_LAST;
         play_sound(SE_CAST, -1);
 
+        /* the first flame is a child of this actor */
         Actor *flame = actor_spawn_child(obj, SPRITE_SOUL_FLAME, NULL);
         flame->noShadow = 1;
         flame->targetX = 0x4000;
@@ -455,6 +482,7 @@ static void soul_flames_create(Actor *obj)
         sprite->scaleX = 4;
         flame->state = soul_flames_start;
 
+        /* the second flame sits opposite the first, half a turn away */
         Actor *other = actor_spawn_child(flame, SPRITE_SOUL_FLAME, NULL);
         other->noShadow = 1;
         other->pos.x = 47 * ONE_PIXEL -
@@ -468,6 +496,7 @@ static void soul_flames_create(Actor *obj)
         sprite->scaleX = 4;
         other->state = soul_flames_follow;
 
+        /* a trail of sprites behind the flames */
         Actor *trail = actor_spawn_child(other, SPRITE_SOUL_FLAME, NULL);
         trail->noShadow = 1;
         sprite = trail->sprite;
@@ -479,6 +508,7 @@ static void soul_flames_create(Actor *obj)
         trail->node->sprite = trail->sprite;
         trail->node->chain = node;
 
+        /* the nodes of the trail: the first ten follow the first flame, the rest the other */
         for (s32 i = 1; i < 20; i++)
         {
             if (MOD(i - 1, 10) != 0)
@@ -500,6 +530,7 @@ static void soul_flames_create(Actor *obj)
     }
 }
 
+/* A soul flame starts its path: the script row says which way it turns, and then it circles the heroes. */
 static void soul_flames_start(Actor *obj)
 {
     s32 pos = 0;
@@ -510,11 +541,13 @@ static void soul_flames_start(Actor *obj)
             ;
     }
 
+    /* the flame takes its row of the script */
     obj->work[SCRIPT_POS] = pos;
     obj->dy = gSoulFlameScript[pos];
     obj->work[SCRIPT_POS] = pos + 1;
     obj->dh = gSqrt(1220) / 2; /* 17: the radius in the end */
 
+    /* the direction of the turn depends on the flame's angle */
     if (obj->dy < 0)
     {
         u8 angle = obj->targetX / 256;
@@ -528,6 +561,7 @@ static void soul_flames_start(Actor *obj)
         obj->dx = angle >= 128 ? 0x180 : 0x80;
     }
 
+    /* the speed of the flame's circle */
     obj->targetY = obj->dy << 3;
     obj->state = soul_flames_circle;
 }
@@ -546,6 +580,7 @@ static void soul_flames_circle(Actor *obj)
 
         if (obj->targetZ == obj->dh * ONE_PIXEL)
         {
+            /* the final size is reached: the flames hurt from now on */
             contact_list_add_enemy(obj);
             contact_list_add_enemy(obj->child);
             obj->child->handlers[CONTACT_BODY] = soul_flames_touch;
@@ -554,16 +589,19 @@ static void soul_flames_circle(Actor *obj)
         }
     }
 
+    /* the flame grows as the circle shrinks */
     s32 scale = DIV(80 * ONE_PIXEL - obj->targetZ, 80 - obj->dh);
     Sprite *sprite = obj->sprite;
     scale = (scale < 4) ? 4 : scale;
     sprite->scaleX = sprite->scaleY = scale;
 
+    /* the flame moves on around the circle */
     obj->targetX += obj->targetY;
     obj->pos.x = 47 * ONE_PIXEL -
                  (obj->targetZ * (gCosineTable[(obj->targetX / 256) & 0xFF] / 64)) / 256 * 0x280 / 256;
     obj->pos.y = 108 * ONE_PIXEL - (obj->targetZ * (gSineTable[(obj->targetX / 256) & 0xFF] / 64)) / 256;
 
+    /* the flame has gone far enough round: the script gives the next turn */
     if (obj->dy < 0)
     {
         if (obj->dx * 0x100 < obj->targetX)
@@ -574,9 +612,11 @@ static void soul_flames_circle(Actor *obj)
         return;
     }
 
+    /* when the circle has its final size, the next row of the script is read */
     if (obj->targetZ == obj->dh * ONE_PIXEL)
         obj->dy = gSoulFlameScript[obj->work[SCRIPT_POS]++];
 
+    /* a script row turns the flame on, or stops it */
     if (obj->dy > 0)
     {
         obj->dx += 0x100;
@@ -587,6 +627,7 @@ static void soul_flames_circle(Actor *obj)
     }
     else
     {
+        /* the script says stop: the flame flies off */
         sound_stop_song(SE_WHIRR);
         obj->dx = 0;
         obj->state = soul_flames_fly_off;
@@ -659,6 +700,10 @@ static void soul_flames_follow(Actor *obj)
     obj->sprite->scaleX = obj->child->sprite->scaleX = leader->sprite->scaleX;
     obj->sprite->scaleY = obj->child->sprite->scaleY = leader->sprite->scaleY;
 }
+
+/* ==========================================================================
+ * The fists and flames: their scripts
+ * ========================================================================== */
 
 /* The argument: the row of gSoulFistScript. */
 s32 soul_fists(Actor *obj)

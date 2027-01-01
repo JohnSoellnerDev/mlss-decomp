@@ -139,6 +139,8 @@ static void spiky_snifit_throw_release(Actor *obj)
     }
 }
 
+/* A thrown item picks its landing spot and starts its jump. The first landing is in front of the hero or
+ * at them; after a bounce it lands behind them. */
 static void snifit_throw_start_hop(Actor *obj)
 {
     Actor *partner = obj->target;
@@ -150,6 +152,7 @@ static void snifit_throw_start_hop(Actor *obj)
     s32 riseHeight;
     s32 gravity;
 
+    /* the first landing: a straight throw lands on the hero, the others in front of them */
     if ((obj->ground & THROW_BOUNCED) == 0)
     {
         switch (obj->ground & (THROW_STRAIGHT | THROW_AT_LUIGI))
@@ -170,6 +173,7 @@ static void snifit_throw_start_hop(Actor *obj)
     }
     else
     {
+        /* after the bounce it lands behind the hero, a straight throw nearer */
         switch (obj->ground & (THROW_STRAIGHT | THROW_AT_LUIGI))
         {
         case 0:
@@ -187,10 +191,12 @@ static void snifit_throw_start_hop(Actor *obj)
         }
     }
 
+    /* the landing spot lies on the line from the snifit to the hero */
     obj->targetX = obj->baseX + DIV(dx * (pastHero * 64 + dist), dist) * 4;
     obj->targetY = obj->baseY + DIV(dy * (pastHero * 64 + dist), dist) * 4;
     obj->targetZ = partner->part->homeZ + 4 * ONE_PIXEL;
 
+    /* the peak of the arc: a straight throw stays lower */
     switch (obj->ground & (THROW_STRAIGHT | THROW_AT_LUIGI))
     {
     case 0:
@@ -207,10 +213,12 @@ static void snifit_throw_start_hop(Actor *obj)
         break;
     }
 
+    /* how far the item has to rise to the peak */
     riseHeight = peakZ * ONE_PIXEL - obj->baseZ;
     if (riseHeight <= 0)
         riseHeight = 1;
 
+    /* gravity: a straight throw falls more slowly */
     switch (obj->ground & (THROW_STRAIGHT | THROW_AT_LUIGI))
     {
     case 0:
@@ -227,12 +235,15 @@ static void snifit_throw_start_hop(Actor *obj)
         break;
     }
 
+    /* the jump's speeds, set so the item reaches the landing spot */
     obj->dhStep =
         jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
                       obj->targetZ - obj->baseZ, riseHeight, gravity, 0x100, NULL);
     obj->state = snifit_throw_fly;
 }
 
+/* The thrown item flies on its arc. At the first landing it bounces and starts a new hop; at the second it
+ * goes away. */
 static void snifit_throw_fly(Actor *obj)
 {
     obj->dh += obj->dhStep;
@@ -240,11 +251,14 @@ static void snifit_throw_fly(Actor *obj)
     obj->pos.y += obj->dy;
     obj->pos.z += obj->dh;
 
+    /* some items spin as they fly */
     if (obj->work[THROWN_ITEM] < 0)
         obj->sprite->rotation += 0xA00;
 
+    /* the item has come down to the landing height */
     if (obj->targetZ >= obj->pos.z)
     {
+        /* a bounce plays the same sound for every item */
         if ((obj->sprite->spriteId | ((obj->sprite->bank + 1) << 12)) == SPRITE_SNIFIT_SPIKED_BALL)
             play_sound(SE_SHOT_BOUNCES, -1);
         else
@@ -260,6 +274,7 @@ static void snifit_throw_fly(Actor *obj)
         }
         else
         {
+            /* after the second landing the item is removed */
             actor_release(obj);
         }
     }

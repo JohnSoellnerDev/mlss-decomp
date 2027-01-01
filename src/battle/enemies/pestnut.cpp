@@ -144,15 +144,19 @@ static void pestnut_sneak_leave(Actor *obj)
     }
 }
 
+/* Pestnut sneaks up on a hero: when its timer has run out, it appears at the side of the hero and rolls at
+ * him, then goes home. */
 static void pestnut_sneak_run(Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         if (--obj->timer < 0)
         {
+            /* a jump on the rolling Pestnut has its own effect */
             contact_list_add_enemy(obj);
             obj->handlers[CONTACT_JUMP] = pestnut_sneak_hit_by_jump;
 
+            /* Pestnut starts at a set offset from the hero */
             ActorPart *part = obj->target->part;
             obj->baseX = part->homeX + obj->work[PESTNUT_SNEAK_FROM_X] * ONE_PIXEL;
             obj->pos.x = obj->baseX;
@@ -161,6 +165,7 @@ static void pestnut_sneak_run(Actor *obj)
             obj->baseZ = part->homeZ;
             obj->pos.z = obj->baseZ;
 
+            /* it rolls a few pixels past the hero */
             obj->targetX = part->homeX + 4 * ONE_PIXEL;
             obj->targetY = part->homeY;
             obj->targetZ = part->homeZ;

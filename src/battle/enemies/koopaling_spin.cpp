@@ -126,6 +126,8 @@ static void spin_dust(Actor *obj)
     obj->timer = 8;
 }
 
+/* The spinning shell goes to and fro along its line; it turns back at the left edge and stops at its
+ * start. */
 static void koopaling_spin_there_and_back(Actor *obj)
 {
     s32 lineDx = obj->work[SHELL_SPIN_X] - obj->targetX;
@@ -137,9 +139,11 @@ static void koopaling_spin_there_and_back(Actor *obj)
         spin_dust(obj);
     }
 
+    /* the shell moves one step along the line */
     obj->pos.x -= obj->work[SHELL_SPIN_SPEED];
     obj->pos.y = lineDy * (obj->pos.x - obj->work[SHELL_SPIN_X]) / lineDx + obj->work[SHELL_SPIN_Y];
 
+    /* the shell is off the left edge: it turns back */
     if (obj->pos.x / ONE_PIXEL < -32)
     {
         contact_list_remove(obj);

@@ -17,6 +17,10 @@
 #define BOWSER_MIN_X   (68 << 8)
 #define BOWSER_MAX_X   (172 << 8)
 
+/* ==========================================================================
+ * Bowser: hops, bumps and the POW block
+ * ========================================================================== */
+
 void mb_bowser_set_speed(struct MbActor *actor)
 {
     u8 goesRight = actor->goesRight;
@@ -83,6 +87,10 @@ void mb_bowser_on_pow(struct MbActor *actor)
     m4a_song_start(SONG_BUMP);
 }
 
+/* ==========================================================================
+ * Bowser on the ground: landing and falling
+ * ========================================================================== */
+
 /* What is below him: air, a floor that is just hit from below, or a floor on which he stands. After a throw
  * he bounces. */
 void mb_bowser_land(struct MbActor *actor)
@@ -91,10 +99,14 @@ void mb_bowser_land(struct MbActor *actor)
     s32 y = actor->y;
     u8 cell;
 
+    /* the point under his feet: 31 pixels below his position */
     y += 31 << 8;
 
+    /* the point under his feet: 19 pixels from his left side, 6 less when he is flipped */
     x = (x >> 8) + 19 - actor->hFlip * 6;
     cell = gMb.game->tileKindAt(x, y >> 8);
+
+    /* air or background: nothing under him, so he is in the air */
     if (cell >= CELL_BACKGROUND && cell <= CELL_BACKGROUND_LAST)
     {
         actor->inAir = true;
@@ -107,8 +119,10 @@ void mb_bowser_land(struct MbActor *actor)
         return;
     }
 
+    /* a floor that was just hit from below throws him up */
     if (cell >= CELL_BUMP_LEFT && cell <= CELL_BUMP_RIGHT + 1)
     {
+        /* bumped while breathing fire: his flame goes out */
         if (actor->state == BOWSER_BREATHE_FIRE)
         {
             u16 flame = actor->work.bowser->flame;
@@ -121,13 +135,17 @@ void mb_bowser_land(struct MbActor *actor)
         return;
     }
 
+    /* on a floor he is lifted out of it, so that he stands on top */
     mb_actor_lift_out(actor, x, y, cell);
 
+    /* thrown: he bounces, with half the speed each time */
     if (actor->state == BOWSER_THROWN)
     {
         s32 vy;
 
         vy = actor->vy >> 1;
+
+        /* the bounce is too small: he lands and stops */
         if (vy < BOWSER_GRAVITY)
         {
             actor->inAir = false;
@@ -140,6 +158,7 @@ void mb_bowser_land(struct MbActor *actor)
     }
     else
     {
+        /* on the ground again he rests for 30 frames */
         if (actor->inAir)
         {
             actor->frameTimer = 0;
@@ -151,6 +170,10 @@ void mb_bowser_land(struct MbActor *actor)
         actor->vy = 0;
     }
 }
+
+/* ==========================================================================
+ * Bowser's states: walking, resting and breathing fire
+ * ========================================================================== */
 
 /* BOWSER_SETUP */
 void mb_bowser_setup(struct MbActor *actor)
@@ -364,6 +387,12 @@ void mb_bowser_animate_kicked(struct MbActor *actor)
     actor->frameTimer = frameTimer;
 }
 
+/* ==========================================================================
+ * Drawing Bowser and his touch box
+ * ========================================================================== */
+
+/* Puts the parts of Bowser's picture into the OAM. Nothing is drawn while he is far above or below the
+ * screen, and a part beyond the sides is skipped. */
 void mb_bowser_draw(struct MbActor *actor)
 {
     s32 y = (actor->y >> 8) - gMb.scroll[1].y;
@@ -372,15 +401,20 @@ void mb_bowser_draw(struct MbActor *actor)
     if (y < -32 || y > 160)
         return;
 
+    /* each part of his frame, until the end marker */
     for (part = gBowserFrames[actor->tile]; part->end != SPRITE_PART_END; part++)
     {
         s32 x = actor->x + (part->x << 8);
 
         x = mb_screen_x(x);
+
+        /* a part beyond the sides of the screen takes no entry */
         if (x >= -32 && x <= 240)
         {
+            /* the next free OAM entry is used for this part */
             struct MbOam *oam = &gMb.oam[gMb.oamCount++];
 
+            /* the part's place, shape, picture and flips are copied from the frame */
             oam->y = part->y + y;
             oam->shape = part->shape;
             oam->bpp = 0;
@@ -437,6 +471,10 @@ void mb_bowser_update(struct MbActor *actor)
     if (actor->tile != BOWSER_FRAME_NONE)
         mb_bowser_draw(actor);
 }
+
+/* ==========================================================================
+ * The flame that Bowser breathes
+ * ========================================================================== */
 
 /* FLAME_SETUP */
 void mb_flame_setup(struct MbActor *actor)

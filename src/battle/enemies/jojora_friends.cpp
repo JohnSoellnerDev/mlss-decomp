@@ -133,6 +133,10 @@ static void jojora_taunt_end(Actor *obj);
 static void jojora_freeze_end(Actor *obj);
 static void jojora_ice_end(Actor *obj);
 
+/* ==========================================================================
+ * Sister hugs: the sister holds the hero
+ * ========================================================================== */
+
 static void sister_hug_step_back(Actor *obj)
 {
     gEffectFollower = NULL;
@@ -214,6 +218,7 @@ static void sister_hug_reach(Actor *obj)
 /* While she holds the hero, one picture for both of them: by hero, sister and state of health. */
 static void sister_hug_grab(Actor *obj)
 {
+    /* the sister goes home without the hero */
     if (obj->work[SISTER_CAUGHT] == 0)
     {
         sprite_set_action(obj, SISTER_WALKS_HOME, SAME_SPRITE, 0);
@@ -233,6 +238,7 @@ static void sister_hug_grab(Actor *obj)
     if (obj->target->onEnd != NULL)
         obj->target->onEnd(obj->target);
 
+    /* the hero waits while he is held; his picture is hidden */
     Actor *target = obj->target;
     target->state = hero_held_wait;
     u32 poisoned = (target->part->status & STATUS_POISONED) != 0;
@@ -242,6 +248,7 @@ static void sister_hug_grab(Actor *obj)
     {
         if (obj->work[SISTER_LOOK] == 0)
         {
+            /* a poisoned hero gets the pictures with the poison */
             if (poisoned != 0)
             {
                 sprite_set_action(obj->child, SISTER_HOLDS_HERO, SPRITE_SISTER_HUGS_MARIO + 8 + 1, 0);
@@ -264,6 +271,7 @@ static void sister_hug_grab(Actor *obj)
             sprite_set_action(obj, SISTER_HOLDS_HERO, SPRITE_SISTER_HUGS_MARIO + 4, 0);
         }
 
+        /* the hug starts: an effect at the sister */
         effect_spawn_at(EFFECT_SISTER_HUGS_MARIO, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                         obj->baseZ / ONE_PIXEL, obj);
     }
@@ -297,18 +305,23 @@ static void sister_hug_grab(Actor *obj)
                         obj->baseZ / ONE_PIXEL, obj);
     }
 
+    /* the grip sound, then the hold goes on until the release */
     play_sound(SE_TAKE_HOLD, -1);
     obj->state = sister_hug_release;
 }
 
+/* The sister lets the hero go when her hold is over: the hero is shown again and gets hit, and the sister
+ * walks home. */
 static void sister_hug_release(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
+        /* the hero is shown again and the sister lets him go */
         sprite_show(obj->target->sprite);
         obj->target->state = NULL;
         enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
 
+        /* the sister stands and walks home, in her look */
         if (obj->work[SISTER_LOOK] == 0)
         {
             sprite_set_action(obj, SISTER_STANDS, SPRITE_SISTER_0, 0);
@@ -324,6 +337,7 @@ static void sister_hug_release(Actor *obj)
             sprite_set_action(obj->child, SISTER_WALKS_HOME, SAME_SPRITE, 0);
         }
 
+        /* the sister walks to her home spot */
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
@@ -334,6 +348,10 @@ static void sister_hug_release(Actor *obj)
         obj->state = sister_hug_home;
     }
 }
+
+/* ==========================================================================
+ * Sister rolls: the sister curls up and rolls
+ * ========================================================================== */
 
 static void sister_roll_start(Actor *obj)
 {
@@ -457,11 +475,14 @@ static void sister_roll_toss_hero(Actor *obj)
     obj->state = sister_roll_hero_fly;
 }
 
+/* The hero flies through the air on an arc after the sister's roll; when he lands, the sister comes back
+ * to her place. */
 static void sister_roll_hero_fly(Actor *obj)
 {
     obj->target->pos.x = (obj->work[ARC_DX] * obj->timer) / obj->work[ARC_FRAMES] + obj->dx * ONE_PIXEL;
     obj->target->pos.y = (obj->work[ARC_DY] * obj->timer) / obj->work[ARC_FRAMES] + obj->dy * ONE_PIXEL;
 
+    /* the arc: the height is highest in the middle of the way */
     s32 fromApex = obj->timer - obj->work[ARC_FRAMES] / 2;
     s32 drop = (fromApex * fromApex) * obj->work[ARC_CURVE];
     s32 apexH = obj->dh * ONE_PIXEL + 48 * ONE_PIXEL;
@@ -472,6 +493,7 @@ static void sister_roll_hero_fly(Actor *obj)
     {
         Actor *landed = obj->target;
 
+        /* the hero has reached the ground: he is hit and the sister comes back */
         if (landed->pos.z <= 0)
         {
             landed->pos.z = landed->part->homeZ;
@@ -480,6 +502,7 @@ static void sister_roll_hero_fly(Actor *obj)
             enemy_attack_hit(obj, landed, FACE_UNKNOWN);
             sprite_show(obj->child->sprite);
 
+            /* the sister's look decides the picture */
             if (obj->work[SISTER_LOOK] == 0)
             {
                 sprite_set_action(obj, SISTER_STANDS, SPRITE_SISTER_0, 0);
@@ -493,6 +516,7 @@ static void sister_roll_hero_fly(Actor *obj)
                 sprite_set_action(obj->child, SISTER_COMES_BACK, SAME_SPRITE, 0);
             }
 
+            /* the sister is moved off the screen until she walks back */
             obj->sprite->rotation = 0;
             obj->pos.x = 300 * ONE_PIXEL;
             obj->pos.y = obj->part->homeY;
@@ -502,11 +526,13 @@ static void sister_roll_hero_fly(Actor *obj)
             obj->child->pos.z = obj->pos.z;
             obj->child->attached = 1;
 
+            /* the sister's second half is drawn just in front of the hero */
             obj->drawGroup = obj->target->drawGroup;
             obj->child->drawGroup = obj->target->drawGroup;
             obj->drawDepth = obj->target->drawDepth;
             obj->child->drawDepth = obj->target->drawDepth + 1;
 
+            /* the sister walks home on the ground */
             obj->targetX = obj->part->homeX;
             obj->targetY = obj->part->homeY;
             obj->targetZ = obj->part->homeZ;
@@ -539,6 +565,7 @@ static void sister_roll_fly_back(Actor *obj)
         obj->state = enemy_go_home_when_there;
 }
 
+/* The sister is hit while she rolls: she is knocked back on an arc to her home spot. */
 static void sister_roll_knocked_back(Actor *obj)
 {
     effect_spawn_at(EFFECT_SISTER_BUMP, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
@@ -546,6 +573,7 @@ static void sister_roll_knocked_back(Actor *obj)
     sprite_show(obj->child->sprite);
     obj->child->attached = 1;
 
+    /* the hit picture depends on the sister's look */
     if (obj->work[SISTER_LOOK] == 0)
     {
         sprite_set_action(obj, SISTER_STANDS, SPRITE_SISTER_0, 0);
@@ -569,6 +597,7 @@ static void sister_roll_knocked_back(Actor *obj)
     if (obj->pos.z < 0)
         obj->pos.z = 0;
 
+    /* the sister flies back to her home spot on an arc */
     obj->targetX = obj->part->homeX;
     obj->targetY = obj->part->homeY;
     obj->targetZ = obj->part->homeZ;
@@ -576,6 +605,7 @@ static void sister_roll_knocked_back(Actor *obj)
     obj->dy = obj->pos.y / ONE_PIXEL;
     obj->dh = obj->pos.z / ONE_PIXEL;
 
+    /* the flight takes frames by the length of the way */
     s32 distX = obj->targetX - obj->dx * ONE_PIXEL;
     s32 distY = obj->targetY - obj->dy * ONE_PIXEL;
     s32 frames = gSqrt(distX * distX + distY * distY) / 0x280;
@@ -646,6 +676,10 @@ u32 sister_roll(Actor *obj)
     return 1;
 }
 
+/* ==========================================================================
+ * Jojora's freeze and taunt
+ * ========================================================================== */
+
 static void jojora_freeze_approach(Actor *obj)
 {
     obj->drawGroup = obj->target->drawGroup;
@@ -664,6 +698,7 @@ static void jojora_freeze_approach(Actor *obj)
     obj->state = jojora_freeze_arrive;
 }
 
+/* Jojora freezes the hero in an ice block once its strike animation is done and its timer has run out. */
 static void jojora_freeze_strike(Actor *obj)
 {
     if (obj->sprite->animDone)
@@ -675,11 +710,13 @@ static void jojora_freeze_strike(Actor *obj)
         if (obj->target->onEnd != NULL)
             obj->target->onEnd(obj->target);
 
+        /* the hero waits, held, while the ice forms */
         obj->target->state = hero_held_wait;
         sprite_set_action(obj, JOJORA_LIFTS_WAND, SAME_SPRITE, 0);
         effect_spawn_at(EFFECT_JOJORA_FREEZES, obj->target->part->homeX / ONE_PIXEL,
                         obj->target->part->homeY / ONE_PIXEL, obj->target->part->homeZ / ONE_PIXEL, obj);
 
+        /* the ice is a new actor at the hero's spot */
         Actor *ice = actor_spawn(obj->part, SPRITE_JOJORA_ICE, obj->target->part->homeX / ONE_PIXEL,
                                  obj->target->part->homeY / ONE_PIXEL, obj->target->part->homeZ / ONE_PIXEL,
                                  obj->sprite->flipX, 1);
@@ -690,15 +727,18 @@ static void jojora_freeze_strike(Actor *obj)
         ice->noShadow = 1;
         ice->state = jojora_ice_end;
 
+        /* the ice hurts like Jojora does */
         ice->hitOnce = obj->hitOnce;
         ice->skipHurt = obj->skipHurt;
         ice->onEnd = actor_end_attack;
         ice->attack = obj->attack;
         ice->target = obj->target;
 
+        /* the ice has a hit box, and a hammer does nothing to it */
         gEffectFollower = actor_spawn_hitbox(ice, HITBOX_JOJORA_ICE);
         ice->handlers[CONTACT_HAMMER] = NULL;
 
+        /* Jojora goes back to the side of the hero */
         obj->targetX = obj->target->part->homeX + 64 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;

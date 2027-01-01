@@ -46,9 +46,11 @@ void mb_draw_stage_title(u16 age, s32 x, s32 y)
     sprite.size = 0;
     word = 0;
 
+    /* a battle says ROUND, the other games say PHASE */
     if (gMbGameKind == GAME_BATTLE)
         word = 1;
 
+    /* the five letters of the word: dots until frame 24 */
     for (i = 0; i < 5; i++)
     {
         sprite.x = x;
@@ -61,6 +63,7 @@ void mb_draw_stage_title(u16 age, s32 x, s32 y)
 
     x += 8;
 
+    /* the digits from the left, without leading zeros */
     if (title->hundreds != 0)
     {
         sprite.x = x;
@@ -72,6 +75,7 @@ void mb_draw_stage_title(u16 age, s32 x, s32 y)
         started = true;
     }
 
+    /* the tens digit is shown after a hundreds digit or when it is not zero */
     if (started || title->tens != 0)
     {
         sprite.x = x;
@@ -81,6 +85,7 @@ void mb_draw_stage_title(u16 age, s32 x, s32 y)
         gMb.game->drawSprite(&sprite);
     }
 
+    /* the ones digit is always shown, even when it is zero */
     x += 8;
     sprite.x = x;
     if (age > 24)
@@ -212,12 +217,14 @@ void mb_result_draw_winner(s32 x, s32 y)
     sprite.priority = 0;
     sprite.objMode = 0;
 
+    /* the sign behind the text: one big square sprite */
     sprite.shape = OAM_SHAPE_SQUARE;
     sprite.size = 1;
     sprite.x = x;
     sprite.tile = 0x2F3;
     gMb.game->drawSprite(&sprite);
 
+    /* the winner's number, at its own place on the sign */
     numberX = x + gSignNumberX[winner];
     sprite.x = numberX;
     sprite.tile = gWinnerNumberTiles[winner];
@@ -227,6 +234,7 @@ void mb_result_draw_winner(s32 x, s32 y)
     sprite.shape = OAM_SHAPE_SQUARE;
     sprite.size = 1;
 
+    /* the word after the number, from left to right */
     x = numberX + 20;
     sprite.x = x;
     sprite.tile = 0x164;
@@ -235,6 +243,7 @@ void mb_result_draw_winner(s32 x, s32 y)
     sprite.tile = 0x166;
     gMb.game->drawSprite(&sprite);
 
+    /* the last part of the word, in tall sprites */
     sprite.shape = OAM_SHAPE_TALL;
     sprite.x += 16;
     sprite.size = 0;
@@ -563,6 +572,7 @@ void mb_draw_burst(s32 x, s32 y)
     sprite.hFlip = false;
     sprite.vFlip = false;
 
+    /* the star: the corners first, then the edges, then the middle */
     sprite.x = x;
     sprite.y = y;
     sprite.tile = RESULT_TILE_BURST_LEFT_TOP;
@@ -582,6 +592,7 @@ void mb_draw_burst(s32 x, s32 y)
     sprite.tile = RESULT_TILE_BURST_LEFT_TOP;
     gMb.game->drawSprite(&sprite);
 
+    /* the points of the star: the edges between the corners */
     sprite.shape = OAM_SHAPE_WIDE;
     sprite.hFlip = false;
     sprite.vFlip = false;
@@ -612,6 +623,7 @@ void mb_draw_burst(s32 x, s32 y)
     sprite.tile = RESULT_TILE_BURST_EDGE;
     gMb.game->drawSprite(&sprite);
 
+    /* the middle: six sprites of the same tile */
     sprite.shape = OAM_SHAPE_SQUARE;
     sprite.hFlip = false;
     sprite.vFlip = false;
@@ -668,6 +680,7 @@ void mb_draw_wins(s32 x, s32 y, u8 view, u8 player)
 {
     struct MbSprite sprite;
 
+    /* the wins are shown only in the later views */
     if (view < RESULT_VIEW_TOTAL)
         return;
 
@@ -680,10 +693,12 @@ void mb_draw_wins(s32 x, s32 y, u8 view, u8 player)
     sprite.palette = 6;
     sprite.y = y;
 
+    /* in the dot views, the winner's number is a dot instead */
     if (!(view >= RESULT_VIEW_BIG_DOT && view <= RESULT_VIEW_SMALL_DOT) || !(gMb.game->winners >> player & 1))
     {
         u16 bcd = mb_byte_to_bcd(gMb.game->wins[player]);
 
+        /* the wins, then a slash and the maximum of rounds */
         sprite.x = x - 8;
         sprite.tile = (bcd & 0xF) + RESULT_TILE_DIGIT;
         gMb.game->drawSprite(&sprite);
@@ -697,6 +712,7 @@ void mb_draw_wins(s32 x, s32 y, u8 view, u8 player)
     }
     else
     {
+        /* the dot is big or small, as in the view */
         if (view == RESULT_VIEW_BIG_DOT)
             sprite.tile = RESULT_TILE_BIG_DOT;
         else
@@ -728,11 +744,13 @@ void mb_result_draw_table(s32 x, u8 view)
     u8 face;
     u8 i;
 
+    /* the number of each player, at the top of his place */
     for (i = 0; i <= gMb.game->playerMax; i++)
         mb_draw_face_number(x + gResultPlayerX[gMb.game->playerMax][i] + 12, y, i);
 
     for (i = 0; i <= gMb.game->playerMax; i++)
     {
+        /* the local player's wins blink in one view */
         if (view != RESULT_VIEW_LOCAL_BLINK || i != gMb.game->localPlayer || (gMb.frameCounter & 0x20))
             mb_draw_wins(x + gResultPlayerX[gMb.game->playerMax][i] + 16, y + 72, view, i);
     }
@@ -742,6 +760,7 @@ void mb_result_draw_table(s32 x, u8 view)
     sprite.priority = 0;
     sprite.objMode = 0;
 
+    /* the winners smile, the others are hidden for now */
     for (i = 0; i <= gMb.game->playerMax; i++)
     {
         if (!(gMb.game->winners >> i & 1))
@@ -750,6 +769,7 @@ void mb_result_draw_table(s32 x, u8 view)
             faces[i] = FACE_SMILE;
     }
 
+    /* after a round the faces react: their pictures change with the timers */
     if (view == RESULT_VIEW_REACT || view == RESULT_VIEW_CHAMPION)
     {
         for (i = 0; i <= gMb.game->playerMax; i++)
@@ -761,6 +781,8 @@ void mb_result_draw_table(s32 x, u8 view)
 
             frame = result->frames[i];
             timer++;
+
+            /* winners and losers have different timings for their pictures */
             if (timer >= (faces[i] != FACE_SMILE ? gLoserFaceDurations : gWinnerFaceDurations)[frame])
             {
                 timer = 0;
@@ -770,6 +792,7 @@ void mb_result_draw_table(s32 x, u8 view)
             face = faces[i] + (frame & 1);
             palette = i;
 
+            /* the champion view: a V sign, scaled unless the face smiles */
             if (face <= FACE_LAUGH && view == RESULT_VIEW_CHAMPION)
             {
                 u16 scale = 0x100;
@@ -820,6 +843,7 @@ void mb_result_draw_table(s32 x, u8 view)
         }
     }
 
+    /* under the face: DRAW when nobody won, otherwise YOU LOSE or YOU WIN */
     if (view == RESULT_VIEW_REACT)
     {
         u8 j;
@@ -846,6 +870,7 @@ void mb_result_draw_table(s32 x, u8 view)
         {
             s32 left = x + gResultPlayerX[gMb.game->playerMax][gMb.game->localPlayer];
 
+            /* the text sits over the local player's place; with four players it moves */
             sprite.x = left - 23;
 
             if (gMb.game->playerMax == 3)
@@ -886,6 +911,7 @@ void mb_result_draw_table(s32 x, u8 view)
         sprite.shape = OAM_SHAPE_SQUARE;
         sprite.y = y + 18;
 
+        /* the local player lost the battle: the text reads I LOST */
         if (!(gMb.game->winners >> gMb.game->localPlayer & 1))
         {
             sprite.x = x + gResultPlayerX[gMb.game->playerMax][gMb.game->localPlayer] - 21;
@@ -931,6 +957,7 @@ void mb_result_draw_table(s32 x, u8 view)
         {
             u8 step = result->championTimer;
 
+            /* the palette of I WON changes every other frame, in ten steps */
             if (!(gMb.frameCounter & 1))
             {
                 step++;
@@ -977,6 +1004,7 @@ void mb_result_draw_table(s32 x, u8 view)
         }
     }
 
+    /* the stars behind the champions blink: on for ten of every twenty frames */
     if (view == RESULT_VIEW_CHAMPION && gMb.game->winners != 0)
     {
         timer = result->blinkTimer;
@@ -993,6 +1021,7 @@ void mb_result_draw_table(s32 x, u8 view)
         result->blinkTimer = timer;
     }
 
+    /* the corner marks around the local player's number */
     if (view != RESULT_VIEW_LOCAL_BLINK || (gMb.frameCounter & 0x20))
     {
         sprite.x = x + gResultPlayerX[gMb.game->playerMax][gMb.game->localPlayer] + 4;

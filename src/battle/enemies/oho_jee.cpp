@@ -99,6 +99,10 @@ static void oho_jee_circle_hop_down(Actor *obj)
     }
 }
 
+/* ==========================================================================
+ * Circling the heroes: the sway
+ * ========================================================================== */
+
 /* targetX and targetY are now the radii of the ellipse, targetZ the angle. For a single hero the ellipse lies
  * further to the right. */
 static void oho_jee_circle_set_off(Actor *obj)
@@ -126,8 +130,10 @@ static void oho_jee_circle_set_off(Actor *obj)
     }
 }
 
+/* Oho Jee sways to and fro in a circle; when the sway has gone far enough, it stops for a moment. */
 static void oho_jee_circle_run(Actor *obj)
 {
+    /* a puff of dust every 10 frames */
     if (--obj->timer <= 0)
     {
         if (obj->targetZ > 0x80)
@@ -140,6 +146,7 @@ static void oho_jee_circle_run(Actor *obj)
         obj->timer = 10;
     }
 
+    /* the centre of the circle depends on the side */
     if (obj->dx != 0)
         obj->pos.x = gCosineTable[obj->targetZ & 0xFF] / 64 * obj->targetX + 80 * ONE_PIXEL;
     else
@@ -148,6 +155,7 @@ static void oho_jee_circle_run(Actor *obj)
     obj->pos.y = gSineTable[obj->targetZ & 0xFF] / 64 * obj->targetY + 108 * ONE_PIXEL;
     obj->targetZ += obj->work[SWAY_SPEED];
 
+    /* the sway goes to its limit and then ends */
     s32 limit = obj->work[SWAY_COUNT] * ONE_PIXEL;
     if (obj->targetZ > limit || obj->targetZ < -limit)
     {
@@ -187,6 +195,11 @@ static void oho_jee_circle_hop_up(Actor *obj)
     obj->state = oho_jee_circle_hop_down;
 }
 
+/* ==========================================================================
+ * Walking the round: hops and sides
+ * ========================================================================== */
+
+/* Oho Jee hops down from the air to the ground and then runs to a place beside the heroes. */
 static void oho_jee_round_hop_down(Actor *obj)
 {
     obj->pos.z += obj->targetX;
@@ -198,6 +211,8 @@ static void oho_jee_round_hop_down(Actor *obj)
         sprite_set_action(obj, OHO_JEE_WALKS, SAME_SPRITE, 0);
 
         Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+
+        /* the spot depends on whether a hero is still there */
         if (gWorld->slots[SLOT_LUIGI]->body.part->id >= 0 || mario->part->id >= 0)
         {
             obj->dx = 1;
@@ -221,6 +236,7 @@ static void oho_jee_round_hop_down(Actor *obj)
             start_motion(obj);
         }
 
+        /* Oho Jee runs on with the round */
         obj->state = oho_jee_round_arrive;
         play_sound(SE_ENEMY_RUN, -1);
     }
@@ -256,6 +272,7 @@ static void oho_jee_round_begin(Actor *obj)
     obj->state = oho_jee_round_side_1;
 }
 
+/* Oho Jee walks along the first side of the round; when it has arrived, it is set to the next side. */
 static void oho_jee_round_side_1(Actor *obj)
 {
     if (--obj->timer <= 0)
@@ -265,11 +282,13 @@ static void oho_jee_round_side_1(Actor *obj)
         obj->timer = 10;
     }
 
+    /* the side is done: the next side begins */
     if (obj->motionLeft == 0)
     {
         obj->work[SWAY_STEP] = 1;
         obj->targetY = 108 * ONE_PIXEL;
 
+        /* the end of the side depends on dx */
         if (obj->dx != 0)
             obj->targetX = 40 * ONE_PIXEL;
         else

@@ -71,6 +71,10 @@ extern const u16 gButtonPictureAttrs[]; /* and its shape and size (attributes 0 
 
 static u16 *room_draw_button(Task *task, u16 *oam, s32 broIndex, u32 small);
 
+/* ==========================================================================
+ * Triggers: zones, objects and battles
+ * ========================================================================== */
+
 /* Starts what the bros have set off: the script of a zone, of a character or a sign, a battle with an enemy,
  * what comes out of a block, or a rock or barrel that breaks. Then keeps all positions for the next frame. */
 void RoomTriggerTask::run()
@@ -86,8 +90,10 @@ void RoomTriggerTask::run()
     u32 remaining;
     u8 notLeader;
 
+    /* during a transition the triggers wait */
     if (!room->inTransition)
     {
+        /* a fade that has ended releases the palettes it used */
         if (room->fadeMode != FADE_NONE && !room->fade_running())
         {
             switch (room->fadeMode)
@@ -104,6 +110,7 @@ void RoomTriggerTask::run()
             room->fadeMode = FADE_NONE;
         }
 
+        /* the keys are not filtered again in this frame */
         room->keysFiltered = 0;
         entries = room->entries;
         front = room->front;
@@ -115,6 +122,7 @@ void RoomTriggerTask::run()
         {
             stopped = room->pendingZone != 0;
 
+            /* the bro's action is over: both bros are free again */
             if (front->button->actionSet <= ACTIONS_LOOK)
             {
                 room->fastMoves = 0;
@@ -123,6 +131,7 @@ void RoomTriggerTask::run()
                     room->back->busy = 0;
             }
 
+            /* a zone that waited starts its script now */
             if (room->pendingZone != 0 && !room->fastMoves)
             {
                 room->script->start_event((room->zones[room->pendingZone != 1]->script[3] << 24) |
@@ -134,6 +143,7 @@ void RoomTriggerTask::run()
             }
         }
 
+        /* zones under the bros start their scripts, while the player steers */
         if (room->playerSteers != 0u && !stopped && !room->changingPlaces && !front->moveMode &&
             !back->moveMode)
         {
@@ -152,12 +162,14 @@ void RoomTriggerTask::run()
 
                 button = bro->button;
 
+                /* while flying, the height of the bro does not count for his zone */
                 if (room->flying)
                 {
                     zOffset = bro->zOffset;
                     bro->zOffset = 0;
                 }
 
+                /* the zone under the bro; if there is none, the first water shot is looked at */
                 zone = bro->find_zone(room->zoneTable);
                 if (room->flying)
                     bro->zOffset = zOffset;
@@ -166,6 +178,7 @@ void RoomTriggerTask::run()
 
                 if (zone != NULL)
                 {
+                    /* the trigger and the always bit of the zone decide when it starts */
                     u32 type = zone->trigger & 3;
                     u32 always = zone->z >> 7;
 
@@ -176,6 +189,7 @@ void RoomTriggerTask::run()
                         if (!room->entering && !room->backApproaches &&
                             (always == 1 || !(room->flying || room->prevFlying)))
                         {
+                            /* a zone can end the bro's action before its script starts */
                             u32 endsAction = zone->height >> 7;
 
                             if (button->actionSet > ACTIONS_LOOK && button->actionSet != ACTIONS_MINI &&
@@ -209,6 +223,7 @@ void RoomTriggerTask::run()
             }
         }
 
+        /* the objects that the bros touch start their scripts, during play */
         if (room->phase >= ROOM_ENTER && room->phase <= ROOM_PLAY)
         {
             Bro *bro = front;
@@ -216,6 +231,7 @@ void RoomTriggerTask::run()
 
             i = 0;
 
+            /* the front bro, then the back bro: what each one touches */
             while (1)
             {
                 if (bro->contactIndex != -1)
@@ -224,6 +240,7 @@ void RoomTriggerTask::run()
 
                     switch (touched->type)
                     {
+                    /* the other bro counts as a character, unless bros join on touch */
                     case FIELD_OBJ_BRO:
                         if (room->joinsOnTouch)
                             break;
@@ -231,6 +248,7 @@ void RoomTriggerTask::run()
                         /* fallthrough */
 
                     case FIELD_OBJ_CHAR:
+                        /* a character starts its script when its trigger fits the contact or the button */
                         if (touched->defWord1.word != 0 && touched->interacts && bro->meetsChars &&
                             ((touched->trigger == TRIGGER_TOUCH &&
                               (bro->contactIndex != bro->prevContactIndex ||
@@ -270,13 +288,17 @@ void RoomTriggerTask::run()
                     {
                         Block *block = (Block *)touched;
 
+                        /* a block that can be hit and is not bumping now */
                         if (!block->hittable || block->bumpStep != -1)
                             break;
                         if (!bro->meetsBlocks)
                             break;
+
+                        /* the block bumps when the bro touches it from underneath */
                         if (bro->objContact & OBJ_ABOVE)
                             block->start_bump();
 
+                        /* a map block gives its items until it has no hits left */
                         if (block->fromMap)
                         {
                             if (block->hitsLeft <= 0)
@@ -284,6 +306,7 @@ void RoomTriggerTask::run()
                             if ((bro->objContact & OBJ_ABOVE) == 0)
                                 break;
 
+                            /* a visible block gives its item; a hidden one is shown first */
                             if (touched->visible)
                             {
                                 bool given = block->roll_drop(bro->index);
@@ -306,6 +329,7 @@ void RoomTriggerTask::run()
                         break;
                     }
 
+                    /* an enemy starts a battle only during play */
                     case FIELD_OBJ_ENEMY:
                         if (room->phase != ROOM_PLAY)
                             break;
@@ -320,9 +344,11 @@ void RoomTriggerTask::run()
                                 break;
                         }
 
+                        /* only bare hands and the hammer start a battle */
                         if (bro->contactTool != TOOL_NONE && bro->contactTool != TOOL_HAMMER)
                             break;
 
+                        /* from above, the bro's stomp starts a battle, unless the enemy has spikes */
                         if (bro->contact & OBJ_BELOW)
                         {
                             if (i == 0 && bro->inBarrel)
@@ -354,6 +380,7 @@ void RoomTriggerTask::run()
                             start = BATTLE_START_TOUCH;
                         }
 
+                        /* when the bros are apart, the bro who is not the leader is marked */
                         notLeader = 0;
                         if (!room->together)
                             notLeader = (u32) - (bro->index ^ room->leader) >> 31; /* not the leader */
@@ -374,6 +401,7 @@ void RoomTriggerTask::run()
                         if (room->hammer_level() <= (touched->defWord1.word & 3))
                             break;
 
+                        /* the rock breaks; its flag is set, so it stays broken */
                         touched->state = OBJ_STATE_PLAY;
                         sprite_set_anim(touched->sprite, ANIM_BREAKS, 0, NULL, 0);
                         touched->sprite->endMode = ANIM_VANISH;
@@ -381,6 +409,7 @@ void RoomTriggerTask::run()
                         set_flag(gGameVars->roomFlags, NULL, touched->defWord1.bits.flagId + 0x1160, true);
                         break;
 
+                    /* a barrel breaks under the hammer */
                     case FIELD_OBJ_BARREL:
                         if (bro->contactTool != TOOL_HAMMER)
                             break;
@@ -397,6 +426,7 @@ void RoomTriggerTask::run()
                 if (i > 1)
                     break;
 
+                /* after the front bro, the back bro gets his turn */
                 if (i == 1)
                 {
                     bro = room->back;
@@ -409,6 +439,7 @@ void RoomTriggerTask::run()
     /* (meant are prevScrollX and prevScrollY) */
     room->prevScrollX = room->prevScrollX = room->scrollX;
 
+    /* all objects and water shots remember where they are now */
     entries = room->entries;
     remaining = room->entryCount;
     for (; remaining != 0; remaining--, entries++)
@@ -420,6 +451,10 @@ void RoomTriggerTask::run()
         room->shots[i]->store_previous();
 }
 
+/* ==========================================================================
+ * The button icons and the sprites
+ * ========================================================================== */
+
 /* Draws the bros' button icons and the sprites of the map. The hammer's head is brought in front of what it
  * hits. */
 void RoomSpriteTask::run()
@@ -427,14 +462,17 @@ void RoomSpriteTask::run()
     Room *room = (Room *)parent;
     s32 i;
 
+    /* the sprites of the script are updated first */
     room->script->update_sprites();
     u16 *oam = gSys.oamCur;
 
+    /* the button icons are drawn, unless they are hidden */
     if (room->iconsY > ICONS_HIDDEN_Y)
     {
         u32 index = room->leader;
         s32 icons;
 
+        /* two icons when the bros are together or change places */
         if ((room->leftBro == NO_BRO_LEFT && (gSys.keyMask & START_BUTTON) != 0) ||
             (room->together || room->changingPlaces))
         {
@@ -449,6 +487,7 @@ void RoomSpriteTask::run()
         {
             u32 small = 0;
 
+            /* the second button is small, unless the bros are together or change places */
             if (i == 1 && room->shrinksOtherButton && !room->together && !room->changingPlaces)
                 small = 1;
             oam = room_draw_button(this, oam, index, small);
@@ -456,6 +495,7 @@ void RoomSpriteTask::run()
         }
     }
 
+    /* the icons swap for a few frames */
     if (room->iconSwap != 0u)
     {
         room->iconSwap++;
@@ -463,17 +503,20 @@ void RoomSpriteTask::run()
             room->iconSwap = 0;
     }
 
+    /* the sprites are drawn; then the hammer's head may come in front */
     sprites_draw();
     Bro *hammerBro = NULL;
     Bro *front = room->front;
     Bro *back = room->back;
 
+    /* the bro with a hammer: the front one, else the back one */
     if (front->spriteKind == BRO_SPRITE_MARIO_HAMMER || front->spriteKind == BRO_SPRITE_MINI_MARIO_HAMMER ||
         front->spriteKind == BRO_SPRITE_LUIGI_HAMMER)
         hammerBro = front;
     else if (back->spriteKind == BRO_SPRITE_MARIO_HAMMER || back->spriteKind == BRO_SPRITE_LUIGI_HAMMER)
         hammerBro = back;
 
+    /* a hammer that hits, shrinks, buries or squashes: its head may come in front */
     if (hammerBro &&
         ((hammerBro->action >= BRO_HAMMER_HIT_HIGH && hammerBro->action <= BRO_HAMMER_HIT_LOW) ||
          (hammerBro->action >= BRO_SHRINK_SWING && hammerBro->action <= BRO_GROW_SETTLE) ||
@@ -494,6 +537,7 @@ void RoomSpriteTask::run()
                 else
                     target = front;
 
+                /* the row of the hammer's pictures depends on the size and the action */
                 if (hammerBro->action == BRO_HAMMER_HIT_HIGH)
                 {
                     if (hammerBro->spriteKind == BRO_SPRITE_MINI_MARIO_HAMMER)
@@ -520,6 +564,7 @@ void RoomSpriteTask::run()
         }
     }
 
+    /* the shadows of all objects join the list */
     ObjListHead *head = &gObjLists;
     OamNode *list = head->oamCur;
 
@@ -530,6 +575,7 @@ void RoomSpriteTask::run()
             list = (*entry)->emit_shadow(list, room->entries);
     }
 
+    /* the list is sorted and written to the sprite memory */
     head->oamCur = list;
     gSortOamNodes(gObjLists.oamNodes, gObjLists.oamNodes + (OAM_NODE_COUNT - 1));
     oam = gWriteOamNodes(gObjLists.oamNodes, oam);
@@ -546,6 +592,7 @@ static u16 *room_draw_button(Task *task, u16 *oam, s32 broIndex, u32 small)
     u32 x, y;
     u32 tileAttr;
 
+    /* where the button is: its usual place, or its place in a swap frame */
     if (room->iconSwap == 0)
     {
         x = room->iconsX + gButtonIconPlaces[second * 2];
@@ -565,6 +612,7 @@ static u16 *room_draw_button(Task *task, u16 *oam, s32 broIndex, u32 small)
         oam += 4;
     }
 
+    /* the picture of the action, at its offset from the button */
     u32 actionX = gButtonPictureOffsets[bro->button->action * 2] + x;
     u32 actionY = gButtonPictureOffsets[bro->button->action * 2 + 1] + y;
     u32 affine = small ? OAM_AFFINE_ON : 0;
@@ -601,6 +649,10 @@ static u16 *room_draw_button(Task *task, u16 *oam, s32 broIndex, u32 small)
     return oam;
 }
 
+/* ==========================================================================
+ * Heights of the map tiles
+ * ========================================================================== */
+
 /* The tile at (x, y) and its heights there: floor, and bottom and top of the block above it (NO_HEIGHT
  * without one). A block whose top is open has no end there if `openTops` is set. Blocks that fill only a part
  * of the cell count in that part; `withSlopes` adds the height of the slopes. */
@@ -609,15 +661,18 @@ MapTile *FieldMap::map_tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, 
 {
     MapTile *tile;
 
+    /* the tile at the place, found by cells of the map */
     tile = tile_at(x / ONE_CELL, y / ONE_CELL);
     *floor = (tile->floor << 11) << tile->doubled;
 
+    /* a block on the tile with a top, or an open top, counts */
     if (tile->top != 0 || (tile->openTop & openTops))
     {
         bool32 outside = false;
         s32 cellX = x & (ONE_CELL - 1);
         s32 cellY = y & (ONE_CELL - 1);
 
+        /* the block's shape: part of the cell may lie outside the block */
         switch (tile->blockShape)
         {
         case BLOCK_BACK_HALF:
@@ -669,6 +724,7 @@ MapTile *FieldMap::map_tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, 
             break;
         }
 
+        /* outside the block there is no height */
         if (outside)
         {
             *blockBottom = NO_HEIGHT;
@@ -680,6 +736,7 @@ MapTile *FieldMap::map_tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, 
 
             *blockBottom = *floor + ((tile->height << 11) << tile->doubled);
 
+            /* an open top reaches up endlessly, when the caller asks for open tops */
             if (!(tile->openTop & openTops))
                 top = *blockBottom + ((tile->top << 11) << tile->doubled);
             else
@@ -694,6 +751,7 @@ MapTile *FieldMap::map_tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, 
         *blockTop = NO_HEIGHT;
     }
 
+    /* slopes add their height to the floor and to the top of the block */
     if (withSlopes)
     {
         switch (tile->floorSlope)
@@ -709,6 +767,7 @@ MapTile *FieldMap::map_tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, 
             break;
         }
 
+        /* a block's top slopes like the floor does */
         switch (tile->blockShape)
         {
         case TILE_RISES_RIGHT:
@@ -725,6 +784,10 @@ MapTile *FieldMap::map_tile_heights(s32 x, s32 y, s32 *floor, s32 *blockBottom, 
 
     return tile;
 }
+
+/* ==========================================================================
+ * Animation of sprites in several directions
+ * ========================================================================== */
 
 /* Animation and flip for number `frame` (group * directions + direction) of a sprite that is drawn in
  * several directions, as FieldObj::set_dir_anim numbers them. */

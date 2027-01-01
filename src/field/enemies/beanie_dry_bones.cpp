@@ -76,6 +76,10 @@ static void beanie_wander(Room *room, Enemy *enemy)
     }
 }
 
+/* ==========================================================================
+ * Beanies: facing and dashing at the bro
+ * ========================================================================== */
+
 /* Faces the active bro and waits. Once ready it dashes if they are close enough (attack), else it goes back
  * to wandering. */
 static void beanie_chase(Room *room, Enemy *enemy)
@@ -83,6 +87,7 @@ static void beanie_chase(Room *room, Enemy *enemy)
     FieldObjAi *ai = &enemy->ai;
     u8 broIndex;
 
+    /* no able bro: it faces the leader */
     if (!room->find_able_bro(&broIndex))
         broIndex = room->leader;
 
@@ -93,14 +98,17 @@ static void beanie_chase(Room *room, Enemy *enemy)
     if (dir != enemy->dir)
         enemy->set_dir(dir);
 
+    /* the current step runs first: a wait, or a move */
     ai->steps.now(room, enemy, &ai->steps);
 
+    /* once ready, it checks whether the bro is in its attack box */
     if (ai->ready)
     {
         s16 box[BOX_SIZE];
         const BeanieParams *params = ai->tables[AI_PARAMS];
         const s8 *edge = &params->attack.left;
 
+        /* the attack box: its edges come from the parameters, in tiles */
         enemy->state = OBJ_STATE_TURN_WALK;
         box[BOX_LEFT] = *edge * 16;
         edge++;
@@ -115,8 +123,10 @@ static void beanie_chase(Room *room, Enemy *enemy)
         edge++;
         box[BOX_BELOW] = *edge * 16;
 
+        /* the bro is seen in the box: it dashes, else it wanders on */
         if (obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
         {
+            /* the dash, after which it goes back to wandering */
             ai->state = beanie_dash;
             ai->nextState = beanie_enter_wander;
             ai->steps.now = enemy_start_dash;
@@ -124,6 +134,7 @@ static void beanie_chase(Room *room, Enemy *enemy)
         }
         else
         {
+            /* not seen: back to wandering */
             ai->state = beanie_enter_wander;
         }
     }
@@ -181,6 +192,7 @@ static void beanie_zone_chase(Room *room, Enemy *enemy)
     u8 broIndex;
     FieldObjAi *ai = &enemy->ai;
 
+    /* no able bro: it looks at the leader */
     if (!room->find_able_bro(&broIndex))
         broIndex = room->leader;
 
@@ -191,14 +203,18 @@ static void beanie_zone_chase(Room *room, Enemy *enemy)
     if (heading != enemy->dir)
         enemy->set_dir(heading);
 
+    /* the current step runs first */
     ai->steps.now(room, enemy, &ai->steps);
 
+    /* ready: the bro must be inside the zone, and in the attack box */
     if (ai->ready)
     {
         const HuntSensor *sensor = ai->tables[AI_SENSOR];
         s16 box[BOX_SIZE];
 
         bro = *(room->entries + broIndex);
+
+        /* the zone of the sensor, in pixels, with 8 extra */
         box[BOX_LEFT] = sensor->zone.left * 16 + 8;
         box[BOX_TOP] = sensor->zone.top * 16 + 8;
         box[BOX_RIGHT] = sensor->zone.right * 16 + 8;
@@ -210,6 +226,7 @@ static void beanie_zone_chase(Room *room, Enemy *enemy)
             const BeanieParams *params = ai->tables[AI_PARAMS];
             const s8 *edge = &params->attack.left;
 
+            /* the attack box, from the parameters */
             box[BOX_LEFT] = *edge * 16;
             edge++;
             box[BOX_AHEAD] = *edge * 16;
@@ -223,6 +240,7 @@ static void beanie_zone_chase(Room *room, Enemy *enemy)
             edge++;
             box[BOX_BELOW] = *edge * 16;
 
+            /* seen: a dash, and afterwards it wanders in the zone again */
             if (obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
             {
                 ai->state = beanie_dash;
@@ -233,9 +251,14 @@ static void beanie_zone_chase(Room *room, Enemy *enemy)
             }
         }
 
+        /* the bro is not in reach: back to wandering in the zone */
         ai->state = beanie_zone_enter_wander;
     }
 }
+
+/* ==========================================================================
+ * Beanie: the dash, the rest and the zone
+ * ========================================================================== */
 
 /* Behaviour 12: a Beanie. */
 void beanie_start(Room *room, Enemy *enemy)
@@ -322,6 +345,10 @@ static void beanie_zone_enter_wander(Room *room, Enemy *enemy)
     beanie_zone_wander(room, enemy);
 }
 
+/* ==========================================================================
+ * Dry Bones: looking for a bro, throwing the skull
+ * ========================================================================== */
+
 /* Wanders and looks for the active bro every lookInterval frames; it throws its skull at one in sight. */
 static void dry_bones_wander(Room *room, Enemy *enemy)
 {
@@ -372,6 +399,7 @@ static void dry_bones_ready_skull(Room *room, Enemy *enemy, EnemySteps *steps)
     FieldObjWander *throws = &skullAi->params.wander;
     u16 throwIndex = rand_below(4, mt19937_next());
 
+    /* while the skull is off the Dry Bones does nothing else */
     enemy->allowsActions = 0;
     skull->set_dir_anim(DRY_BONES_ANIM_SKULL, enemy->dir >> 1);
     skull->set_anim_speed(skullAi->params.wander.animSpeed[throwIndex]);
@@ -379,12 +407,14 @@ static void dry_bones_ready_skull(Room *room, Enemy *enemy, EnemySteps *steps)
     skull->set_active(1);
     skull->set_visible(1);
 
+    /* the flags of the skull are reset for the throw */
     skull->state = OBJ_STATE_PLAY;
     skull->blockedByOpenTop = 0;
     skull->stoppedByTiles = 0;
     skull->airborne = 0;
     skull->followsFloor = 0;
 
+    /* the skull is put beside the body, on the side it faces */
     s32 spawnX = enemy->posX;
     s32 spawnY = enemy->posY;
     s32 spawnZ = enemy->posZ + enemy->zOffset + 6 * ONE_PIXEL;
@@ -410,11 +440,13 @@ static void dry_bones_ready_skull(Room *room, Enemy *enemy, EnemySteps *steps)
         break;
     }
 
+    /* the skull is placed; the body shows the headless picture */
     skull->place(spawnX, spawnY, spawnZ, 1, 0);
     enemy->set_dir_anim((enemy->dir >> 1) + DRY_BONES_ANIM_HEADLESS, 0);
     enemy->state = OBJ_STATE_PLAY;
     skullAi->waitTimer = throws->wait[throwIndex];
 
+    /* a wait first: the skull flies after it, else the throw starts now */
     if (skullAi->waitTimer != 0)
     {
         steps->now = dry_bones_wait_throw;
@@ -494,13 +526,19 @@ static void dry_bones_fly_skull(Room *room, Enemy *enemy, EnemySteps *steps)
     }
 }
 
+/* ==========================================================================
+ * Dry Bones that stay in their zone
+ * ========================================================================== */
+
 /* As dry_bones_wander, for a Dry Bones that only goes for a bro in its zone. */
 static void dry_bones_zone_wander(Room *room, Enemy *enemy)
 {
     EnemySteps *steps = &enemy->ai.steps;
 
+    /* the current step runs first */
     steps->now(room, enemy, steps);
 
+    /* the timer counts down; when it is 0 it looks for a bro */
     if (enemy->ai.timer == 0)
     {
         u8 broIndex;
@@ -511,11 +549,13 @@ static void dry_bones_zone_wander(Room *room, Enemy *enemy)
             FieldObj *bro = *(room->entries + broIndex);
             const HuntSensor *sensor = enemy->ai.tables[AI_SENSOR];
 
+            /* the zone from the sensor, in pixels */
             box[BOX_LEFT] = sensor->zone.left * 16 + 8;
             box[BOX_TOP] = sensor->zone.top * 16 + 8;
             box[BOX_RIGHT] = sensor->zone.right * 16 + 8;
             box[BOX_BOTTOM] = sensor->zone.bottom * 16 + 8;
 
+            /* in the zone: the bro must also be in sight */
             if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
             {
                 const HuntParams *params = enemy->ai.tables[AI_PARAMS];
@@ -527,6 +567,7 @@ static void dry_bones_zone_wander(Room *room, Enemy *enemy)
                 box[BOX_BEHIND] = params->sight.behind * 16;
                 box[BOX_BELOW] = params->sight.below * 16;
 
+                /* seen: it runs until ready, then takes off its skull */
                 if (obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
                 {
                     enemy->ai.ready = 0;
@@ -552,8 +593,10 @@ static void dry_bones_zone_throw(Room *room, Enemy *enemy)
     FieldObj *skull = enemy->body;
     u8 broIndex;
 
+    /* the active bro is the one it aims at */
     room->entry_or_bro(ROOM_ACTIVE_BRO);
 
+    /* the skull is not blocked, and a bro is able: the throw goes on */
     if (!enemy_body_blocked(room, skull, skull->posX, skull->posY, skull->posZ + skull->zOffset, 1, NULL) &&
         room->find_able_bro(&broIndex))
     {
@@ -566,6 +609,7 @@ static void dry_bones_zone_throw(Room *room, Enemy *enemy)
         box[BOX_RIGHT] = sensor->zone.right * 16 + 8;
         box[BOX_BOTTOM] = sensor->zone.bottom * 16 + 8;
 
+        /* still in the zone: the sight box is checked */
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
             const HuntParams *params = ai->tables[AI_PARAMS];
@@ -577,6 +621,7 @@ static void dry_bones_zone_throw(Room *room, Enemy *enemy)
             box[BOX_BEHIND] = params->sight.behind * 16;
             box[BOX_BELOW] = params->sight.below * 16;
 
+            /* the bro is still seen: the skull throw goes on */
             if (obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
             {
                 dry_bones_throw_skull(room, enemy, &ai->steps);
@@ -587,12 +632,17 @@ static void dry_bones_zone_throw(Room *room, Enemy *enemy)
         }
     }
 
+    /* the bro has left: the skull is hidden and the Dry Bones goes back to wandering */
     skull->set_visible(0);
     skull->set_active(0);
     enemy->state = OBJ_STATE_TURN_WALK;
     enemy->set_dir_anim(enemy->dir >> 1, 0);
     ai->state = dry_bones_zone_enter_wander;
 }
+
+/* ==========================================================================
+ * Dry Bones: the skull goes back on
+ * ========================================================================== */
 
 /* Behaviour 14: a Dry Bones. */
 void dry_bones_start(Room *room, Enemy *enemy)

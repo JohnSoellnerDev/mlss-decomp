@@ -1241,10 +1241,12 @@ void players_update(void)
     u32 used;
     s32 player;
 
+    /* no track is used yet in this frame */
     used = 0;
 
     for (player = 0; player < PLAYER_COUNT; player++)
     {
+        /* only the active players */
         if (SOUND_INFO->playerFlags[player] & PLAYER_ACTIVE)
         {
             s32 i;
@@ -1254,8 +1256,11 @@ void players_update(void)
                 struct SndTrack *track;
 
                 track = &SOUND_INFO->players[player].tracks[i];
+
+                /* only active tracks are stepped */
                 if (track->status & TRACK_ACTIVE)
                 {
+                    /* a track that an earlier player already uses plays silently */
                     if (used & (1 << i))
                     {
                         track->status |= TRACK_KEYED_OFF;
@@ -1265,9 +1270,11 @@ void players_update(void)
                     {
                         struct TrackClass *cls;
 
+                        /* this player takes the voice */
                         used |= 1 << i;
                         cls = gTrackClasses[i];
 
+                        /* a track that was keyed off starts its note again, when it is on */
                         if (track->status & TRACK_KEYED_OFF)
                         {
                             track->status &= ~TRACK_KEYED_OFF;
@@ -1276,6 +1283,7 @@ void players_update(void)
                                 cls->noteOn(track);
                         }
 
+                        /* the track moves on by one tick of its player */
                         track_step(track, cls, SOUND_INFO->tickLength[player]);
                     }
                 }

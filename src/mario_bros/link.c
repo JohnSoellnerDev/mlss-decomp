@@ -7,15 +7,18 @@
 #include "mario_bros/main.h"
 #include "struct/sio_multi_cnt.h"
 
+/* Prepares the link cable for the game: the serial port is set up, and all buffers and flags start empty. */
 void mb_link_init(void)
 {
     s32 i;
 
+    /* the serial interrupt is off while it is set up */
     REG_IE &= ~IRQ_SERIAL;
     REG_RCNT = 0;
     REG_SIOCNT = SIO_MULTI_MODE;
     REG_SIOCNT |= SIO_IRQ_ENABLE | SIO_115200_BPS;
 
+    /* all link data is cleared */
     CpuFill32(0, &gMbLink, sizeof(gMbLink));
     gMbLink.nextSend = &gMbLink.sendBuf[0];
     gMbLink.currentSend = &gMbLink.sendBuf[1];
@@ -23,6 +26,7 @@ void mb_link_init(void)
     gMbLink.currentSend->end = LINK_WORD_SYNC;
     gMbLink.sendCount = -1;
 
+    /* every player's slot starts empty */
     for (i = 0; i < LINK_PLAYERS_MAX; i++)
     {
         gMbLink.currentRecv[i] = &gMbLink.recvBuf[i][0];
@@ -32,6 +36,7 @@ void mb_link_init(void)
         gMbLink.complete[i] = false;
     }
 
+    /* the serial interrupt is switched on again */
     REG_IE |= IRQ_SERIAL;
 }
 
@@ -112,8 +117,10 @@ void mb_link_intr(void)
 
     *(u64 *)words = SIO_MULTI_RECV_ALL;
 
+    /* each player's word is handled in turn */
     for (i = 0; i < LINK_PLAYERS_MAX; i++)
     {
+        /* before the game starts, an idle word means the player has joined */
         if (gMbLink.recvCount[i] == -1)
         {
             if (words[i] == LINK_WORD_IDLE)
@@ -121,6 +128,7 @@ void mb_link_intr(void)
         }
         else
         {
+            /* during the game each word goes to the receive buffer of its player */
             (((u16 *)(gMbLink.currentRecv[i]))[gMbLink.recvCount[i]]) = words[i];
             if (words[i] == LINK_WORD_END)
                 gMbLink.complete[i] = true;
@@ -129,6 +137,7 @@ void mb_link_intr(void)
         }
     }
 
+    /* when all players have joined, the sending starts */
     if (gMbLink.sendCount == -1)
     {
         u8 all = true;
@@ -150,6 +159,7 @@ void mb_link_intr(void)
         }
     }
 
+    /* the next word to send: idle, then the data words, then the end word */
     if (gMbLink.sendCount == -1)
     {
         REG_SIO_MULTI->send = LINK_WORD_IDLE;
@@ -165,6 +175,7 @@ void mb_link_intr(void)
             gMbLink.sendCount++;
     }
 
+    /* the parent starts each transfer itself */
     if (gMbLink.type == SIO_MULTI_SD)
         REG_SIOCNT |= SIO_START;
 }
@@ -220,11 +231,16 @@ void mb_link_handshake_intr(void)
     u8 i;
 
     *(u64 *)words = SIO_MULTI_RECV_ALL;
+
+    /* the word of each player is kept for the game code */
     for (i = 0; i < LINK_PLAYERS_MAX; i++)
         gMbPartnerWords[i] = words[i];
+
+    /* the parent (id 0) does not answer; a child answers */
     if (id == 0)
         return;
 
+    /* a child that got the start word goes on to the game code */
     if (gMbLinkState == LINK_STATE_CHILD && gMbPartnerWords[0] == LINK_WORD_START)
     {
         gMbLinkState = LINK_STATE_GAME_CODE_1;
@@ -232,9 +248,11 @@ void mb_link_handshake_intr(void)
         gMb.sleepLocked = true;
     }
 
+    /* the joined state becomes the mode once the mode word arrives */
     if (gMbLinkState == LINK_STATE_JOINED && (gMbPartnerWords[0] & 0xFFFE) == LINK_WORD_MODE)
         gMbLinkState = LINK_STATE_MODE;
 
+    /* each state sends its own word */
     switch (gMbLinkState)
     {
     case LINK_STATE_CHILD:
@@ -251,12 +269,14 @@ void mb_link_handshake_intr(void)
         gMbLinkState = LINK_STATE_MODE_NEXT;
         break;
 
+    /* the mode word tells classic or battle */
     case LINK_STATE_MODE:
         gMbGameKind = gMbPartnerWords[0] & 1;
         REG_SIOMLT_SEND = LINK_WORD_MODE;
         gMbLinkState++;
         break;
 
+    /* the parent's options are kept */
     case LINK_STATE_OPTIONS:
         BOOT_OPTIONS = gMbPartnerWords[0];
         REG_SIOMLT_SEND = LINK_WORD_SYNC;
@@ -276,6 +296,7 @@ void mb_link_handshake_intr(void)
         gMbPlayerCount = gMbPartnerWords[0];
         REG_SIOMLT_SEND = LINK_WORD_IDLE;
 
+        /* consoles with a number within the count go on, the others wait as children */
         if (id < gMbPlayerCount)
             gMbLinkState++;
         else

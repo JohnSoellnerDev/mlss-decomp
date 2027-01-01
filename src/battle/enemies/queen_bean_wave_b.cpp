@@ -21,6 +21,7 @@ static void queen_bean_wave_b_raise(Actor *self);
 static void queen_bean_wave_b_strike(Actor *self);
 static void queen_bean_wave_b_end(Actor *self);
 
+/* Queen Bean's near arm sends a ground wave once its animation is over; the wave spreads as a ring. */
 static void queen_bean_wave_b_send(Actor *self)
 {
     if (self->sprite->animDone)
@@ -58,6 +59,7 @@ static void queen_bean_wave_b_send(Actor *self)
     }
 }
 
+/* The ground wave spreads as a growing ring and hits the heroes it passes. */
 static void queen_bean_wave_b_spread(Actor *self)
 {
     self->dx += 25;

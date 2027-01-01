@@ -13,15 +13,18 @@ void mb_pow_dust_start(struct MbEffect *effect)
     effect->phase++;
 }
 
+/* Draws the dust that a POW block leaves behind, from a list of sprites. */
 void mb_pow_dust_draw(const struct MbOam *list, s32 x, s32 y)
 {
     struct MbOam *oam;
 
+    /* below the screen: nothing is drawn */
     if (y > 160)
         return;
 
     oam = &gMb.oam[gMb.oamCount++];
 
+    /* the sprites of the list, until the end mark */
     while (list->affineParam != 0xFFFF)
     {
         oam->y = list->y + y;
@@ -39,6 +42,7 @@ void mb_pow_dust_draw(const struct MbOam *list, s32 x, s32 y)
         oam->tile = list->tile;
         oam->priority = 2;
 
+        /* the block's own sprite is drawn in its palette */
         if (list->tile == POW_TILE)
             oam->palette = 9;
         else if (gMbGameKind == GAME_CLASSIC)

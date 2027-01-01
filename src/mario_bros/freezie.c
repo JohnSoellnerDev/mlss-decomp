@@ -204,15 +204,18 @@ void mb_freezie_walk(struct MbActor *actor)
     s32 vx = actor->vx;
     s32 vy = actor->vy;
 
+    /* the stage is cleared: the freezie shatters */
     if (gMbGameKind == GAME_CLASSIC && gMb.game->targetsLeft == 0)
     {
         mb_freezie_shatter(actor);
         return;
     }
 
+    /* gravity pulls it down */
     actor->priority = 2;
     vy += ENEMY_GRAVITY;
 
+    /* at the edge it waits, then comes round */
     if (x + vx < -(FIELD_MARGIN << 8) || x + vx > (FIELD_WIDTH - FIELD_MARGIN) << 8)
     {
         if (actor->edgeTimer == 0)
@@ -243,6 +246,7 @@ void mb_freezie_walk(struct MbActor *actor)
     actor->vx = vx;
     actor->vy = vy;
 
+    /* another actor in the way: it turns round */
     if (!actor->inAir && gMb.game->findOverlap(actor) != NO_ACTOR)
     {
         actor->vx = -actor->vx;
@@ -251,9 +255,12 @@ void mb_freezie_walk(struct MbActor *actor)
     }
 
     mb_freezie_land(actor);
+
+    /* a burst while landing: nothing more happens */
     if (actor->state == FREEZIE_BURST)
         return;
 
+    /* at a lower pipe it goes in */
     if (mb_enemy_at_lower_pipe(actor))
     {
         actor->vy = -0x1B0;
@@ -263,6 +270,7 @@ void mb_freezie_walk(struct MbActor *actor)
         mb_pipe_open_lower(actor);
     }
 
+    /* at five fixed places it freezes one floor each */
     x = actor->x >> 8;
     y = actor->y >> 8;
     if (x == 128 && y == 376)
@@ -411,27 +419,33 @@ void mb_freezie_freeze_floor(struct MbActor *actor)
     u32 fieldMap = VRAM + FIELD_MAP_OFFSET;
     struct MbActor *bump;
 
+    /* only every other frame changes anything */
     if (timer & 1)
     {
         actor->timer = timer + 1;
         return;
     }
 
+    /* the freezing spreads from the middle, to the left and to the right */
     leftX = x - timer * 4;
     rightX = x + (timer / 2 + 1) * 8;
 
     left = mb_cell_get(leftX, y);
     right = mb_cell_get(rightX, y);
+
+    /* both cells hold something: they become ice */
     if (left != CELL_AIR && right != CELL_AIR)
     {
         u16 *map;
         u32 column;
         u32 block;
 
+        /* the map address of the left cell */
         column = (leftX >> 3) & 0x1F;
         block = (((leftX >> 8) & 1) + ((y >> 7) & 2)) * 0x800;
         map = (u16 *)(block + (fieldMap + column * 2)) + ((y >> 3) & 0x1F) * 32;
 
+        /* a bumped floor: its bump turns to ice too */
         if (left >= CELL_BUMP_LEFT && left <= CELL_BUMP_RIGHT + 1)
         {
             index = mb_bumped_floor_find(leftX + 4, y);
@@ -462,6 +476,7 @@ void mb_freezie_freeze_floor(struct MbActor *actor)
             *map = TILE_ICE + (timer / 2 & 1);
         }
 
+        /* the same for the right cell */
         column = (rightX >> 3) & 0x1F;
         block = (((rightX >> 8) & 1) + ((y >> 7) & 2)) * 0x800;
         map = (u16 *)(block + VRAM + FIELD_MAP_OFFSET + column * 2) + ((y >> 3) & 0x1F) * 32;
@@ -496,6 +511,7 @@ void mb_freezie_freeze_floor(struct MbActor *actor)
             *map = TILE_ICE + 1 - (timer / 2 & 1);
         }
 
+        /* the next step is due two frames later */
         actor->timer = timer + 1;
     }
     else
@@ -506,6 +522,7 @@ void mb_freezie_freeze_floor(struct MbActor *actor)
         u8 floor;
         struct MbField *field = &gMb.scene->field;
 
+        /* the last cell of this floor is frozen, and its bump turns to ice */
         if (actor->anger == 2)
         {
             index = mb_bumped_floor_find(4, 441);
@@ -559,12 +576,14 @@ void mb_freezie_freeze_floor(struct MbActor *actor)
             FIELD_MAP[3 * 0x400 + 11 * 32 + 1] = TILE_ICE;
         }
 
+        /* this floor is marked as frozen */
         floor = actor->anger - 1;
         bit = 1 << floor;
         frozen = field->frozenFloors;
         frozen |= bit;
         field->frozenFloors = frozen;
 
+        /* not every floor is frozen yet: this freezie leaves for now */
         if ((field->frozenFloors & ALL_FLOORS_FROZEN) != ALL_FLOORS_FROZEN)
         {
             actor->untouchable = true;
@@ -574,6 +593,7 @@ void mb_freezie_freeze_floor(struct MbActor *actor)
         }
         else
         {
+            /* all floors are ice: the freezie is removed */
             mb_actor_remove(actor);
         }
     }

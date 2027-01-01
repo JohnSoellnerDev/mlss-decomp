@@ -100,6 +100,10 @@ static void spin_mesh_mark_children(SpinMesh *head, SpinMesh *key);
 static s32 mesh_face_shade(MeshFace *face);
 static s32 light_obj_palette_for_shade(const u16 *pal, s32 shade);
 
+/* ==========================================================================
+ * Chain links pulled together
+ * ========================================================================== */
+
 /* A link that is too far away from the one before is pulled closer. */
 static void chain_pull(ChainLink *prev, ChainLink *cur)
 {
@@ -176,6 +180,10 @@ void chain_links_step(ChainLink *links, s32 count)
     }
 }
 
+/* ==========================================================================
+ * Spinning meshes: build and draw
+ * ========================================================================== */
+
 /* Builds a mesh from triangles and puts it behind `list`. It moves with its parent. */
 SpinMesh *spin_mesh_build(SpinMesh *list, SpinMesh *parent, MeshTri *tris, s32 count)
 {
@@ -187,6 +195,7 @@ SpinMesh *spin_mesh_build(SpinMesh *list, SpinMesh *parent, MeshTri *tris, s32 c
 
     vertCount = 0;
 
+    /* the corners of the triangles are collected, shared ones once */
     for (s32 i = 0; i < count; i++)
     {
         vertCount = mesh_add_vertex(verts, tris[i].v[0], vertCount);
@@ -194,12 +203,14 @@ SpinMesh *spin_mesh_build(SpinMesh *list, SpinMesh *parent, MeshTri *tris, s32 c
         vertCount = mesh_add_vertex(verts, tris[i].v[2], vertCount);
     }
 
+    /* room for the corners, the faces and the mesh itself */
     mesh = heap_alloc_block(
         1, vertCount * sizeof(MeshVertex) + (size = count * sizeof(MeshFace) + sizeof(SpinMesh)), "OBJ3");
     mesh->faceCount = count;
     mesh->vertexCount = vertCount;
     mesh->parent = parent;
 
+    /* the mesh starts at its parent's place, with no turn */
     mesh->x = 0;
     mesh->y = 0;
     mesh->z = 0;
@@ -207,6 +218,7 @@ SpinMesh *spin_mesh_build(SpinMesh *list, SpinMesh *parent, MeshTri *tris, s32 c
     mesh->angleY = 0;
     mesh->angleZ = 0;
 
+    /* the mesh goes into the list, right behind `list` */
     if (list != NULL)
     {
         mesh->next = list->next;
@@ -217,6 +229,7 @@ SpinMesh *spin_mesh_build(SpinMesh *list, SpinMesh *parent, MeshTri *tris, s32 c
         mesh->next = NULL;
     }
 
+    /* each corner remembers its source point */
     MeshVertex *vtx = mesh->verts;
     for (j = 0; j < vertCount; j++)
         vtx[j].src = verts[j];
@@ -224,6 +237,7 @@ SpinMesh *spin_mesh_build(SpinMesh *list, SpinMesh *parent, MeshTri *tris, s32 c
     MeshFace *faces = (MeshFace *)&vtx[vertCount];
     u8 halfWidths[4] = { 7, 15, 31, 63 };
 
+    /* each face gets its size, tile and palette, and its three corners */
     for (j = 0; j < count; j++)
     {
         MeshFaceDef *def = tris[j].def;
@@ -244,6 +258,7 @@ SpinMesh *spin_mesh_build(SpinMesh *list, SpinMesh *parent, MeshTri *tris, s32 c
  * an affine sprite with matrix n and up. Meshes that are too near or too far are left out. */
 OamNode *spin_mesh_emit_oam(SpinMesh *mesh, OamNode *oam, s32 n)
 {
+    /* without a light context nothing is drawn */
     if (gLightShadeCtx == NULL)
         return oam;
 
@@ -252,6 +267,7 @@ OamNode *spin_mesh_emit_oam(SpinMesh *mesh, OamNode *oam, s32 n)
         SpinMesh *ancestor;
         Vec3 pos;
 
+        /* the mesh's place, then each parent's turn and place are added */
         pos.x = mesh->x;
         pos.y = mesh->y;
         pos.z = mesh->z;
@@ -270,6 +286,7 @@ OamNode *spin_mesh_emit_oam(SpinMesh *mesh, OamNode *oam, s32 n)
                 *pb = (*pb * (gCosineTable[a & 0xFF] / 64) + gSineTable[a & 0xFF] / 64 * a0) / 256;
             }
 
+            /* the parent's turn: around x, then y, then z */
             pa = &pos.z;
             pb = &pos.x;
 
@@ -294,11 +311,13 @@ OamNode *spin_mesh_emit_oam(SpinMesh *mesh, OamNode *oam, s32 n)
                 *pb = (*pb * (gCosineTable[a & 0xFF] / 64) + gSineTable[a & 0xFF] / 64 * a0) / 256;
             }
 
+            /* the parent's place is added */
             pos.x += ancestor->x;
             pos.y += ancestor->y;
             pos.z += ancestor->z;
         }
 
+        /* meshes too near or too far are left out */
         if (pos.z < 128 * ONE_PIXEL)
             continue;
         if (pos.z > 4096 * ONE_PIXEL)
@@ -306,6 +325,7 @@ OamNode *spin_mesh_emit_oam(SpinMesh *mesh, OamNode *oam, s32 n)
 
         MeshVertex *verts = mesh->verts;
 
+        /* every corner is turned by the angles of the mesh and its parents */
         s32 i = mesh->vertexCount;
         while (i-- > 0)
         {
@@ -353,6 +373,7 @@ OamNode *spin_mesh_emit_oam(SpinMesh *mesh, OamNode *oam, s32 n)
             }
         }
 
+        /* the faces are looked at from the last to the first */
         s32 count = mesh->faceCount;
         i = count;
         MeshFace *face = (MeshFace *)&verts[mesh->vertexCount] + count;
@@ -367,6 +388,7 @@ OamNode *spin_mesh_emit_oam(SpinMesh *mesh, OamNode *oam, s32 n)
             Vec3 *b = face->v[1];
             Vec3 *c = face->v[2];
 
+            /* the corners of the face, in space */
             s32 x = a->x;
             s32 y = a->y;
             s32 bx = b->x;
@@ -374,6 +396,7 @@ OamNode *spin_mesh_emit_oam(SpinMesh *mesh, OamNode *oam, s32 n)
             s32 cx = c->x;
             s32 cy = c->y;
 
+            /* the two edges from the first corner, halved */
             s32 abX = (bx - x) / 2;
             s32 abY = (by - y) / 2;
             s32 acX = (cx - x) / 2;
@@ -387,9 +410,12 @@ OamNode *spin_mesh_emit_oam(SpinMesh *mesh, OamNode *oam, s32 n)
             y = (by + cy) / 2 - face->half * ONE_PIXEL;
             x = DIV((x + pos.x - 120 * ONE_PIXEL) * 256, pos.z) + 120;
             y = DIV((y + pos.y - 80 * ONE_PIXEL) * 256, pos.z) + 80;
+
+            /* faces that are off the screen are left out */
             if (x < -32 || y < -32 || x > SCREEN_WIDTH + 32 || y > SCREEN_HEIGHT + 32)
                 continue;
 
+            /* the size of the sprite, by its distance */
             s32 sizeInDepth = face->half * pos.z / 16;
             s32 pa = DIV(sizeInDepth * acY, area);
             if (pa > S16_MAX)
@@ -415,17 +441,20 @@ OamNode *spin_mesh_emit_oam(SpinMesh *mesh, OamNode *oam, s32 n)
             if (pd < -S16_MAX)
                 continue;
 
+            /* the matrix for the face goes into the affine slot n */
             OamAffineParams *affine = &gSys.affine[gSys.oamBank][n];
             affine->pa = pa;
             affine->pb = pb;
             affine->pc = pc;
             affine->pd = pd;
 
+            /* a shaded mesh takes a palette for the face's shade; else a plain one */
             if (mesh->shaded)
                 pal = light_obj_palette_for_shade(face->palette, mesh_face_shade(face));
             else
                 pal = light_obj_palette_for_shade(face->palette, 0);
 
+            /* the sprite is written into the list */
             oam->attr0 = OAM_Y(y) | OAM_AFFINE_DOUBLE;
             oam->attr1 = OAM_X(x) | OAM_SIZE(face->size) | OAM_MATRIX(n);
             n++;
@@ -438,6 +467,10 @@ OamNode *spin_mesh_emit_oam(SpinMesh *mesh, OamNode *oam, s32 n)
 
     return oam;
 }
+
+/* ==========================================================================
+ * Light: shades and the palettes for them
+ * ========================================================================== */
 
 /* The light and its palettes, made on first use. */
 LightCtx *light_ctx_get_or_alloc(void)
@@ -497,6 +530,7 @@ static s32 light_obj_palette_for_shade(const u16 *pal, s32 shade)
     s32 i;
     u16 *dst;
 
+    /* the palettes are searched from the last slot down */
     i = gLightShadeCtx->end;
     while (i-- != gLightShadeCtx->start)
     {
@@ -506,14 +540,17 @@ static s32 light_obj_palette_for_shade(const u16 *pal, s32 shade)
             return i;
     }
 
+    /* all palettes are taken; the caller gets -1 */
     if (slot < 0)
         return -1;
 
+    /* the free palette is filled with the shade */
     dst = OBJ_PALETTE(slot);
     gLightShadeCtx->src[slot] = pal;
     gLightShadeCtx->shade[slot] = shade;
     gSys.objPalDirty |= 1 << slot;
 
+    /* no shade: the colours are copied */
     if (shade == 0)
     {
         MEM_COPY(pal, dst, PALETTE_SIZE);
@@ -538,6 +575,7 @@ static s32 light_obj_palette_for_shade(const u16 *pal, s32 shade)
             addG = shade << 10;
         }
 
+        /* each of the 16 colours is mixed */
         for (s32 n = 0; n < 16; n++)
         {
             u32 color = pal[n];
@@ -551,6 +589,10 @@ static s32 light_obj_palette_for_shade(const u16 *pal, s32 shade)
 
     return slot;
 }
+
+/* ==========================================================================
+ * Removing meshes and their children
+ * ========================================================================== */
 
 /* Marks a mesh and those that move with it for removal. */
 static void spin_mesh_mark_children(SpinMesh *head, SpinMesh *key)

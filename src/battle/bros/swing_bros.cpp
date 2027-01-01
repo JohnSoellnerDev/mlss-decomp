@@ -133,15 +133,23 @@ u32 swing_bros_start(Actor *self)
     return 1;
 }
 
+/* ==========================================================================
+ * Swing Bros: the bros walk in for the swing
+ * ========================================================================== */
+
+/* The bros walk in for a swing: Luigi walks to his place, and Mario walks to his. */
 static void swing_bros_line_up(Actor *self)
 {
     gWorld->brosMove = BROS_SWING;
+
+    /* the advanced form: hinted or known, from what the bros have learnt */
     gWorld->advance = ((gParty->bros[PARTY_MARIO].hintJump >> 1) & 1) +
                       ((gParty->bros[PARTY_MARIO].advancedJump >> 1) & 1) * 2;
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     play_sound(SE_BRO_HURRY, -1);
 
+    /* Luigi walks to his place on the screen */
     if (IN_PLAY(luigi))
     {
         luigi->set_end_on_screen(80, 110, 0);
@@ -151,6 +159,7 @@ static void swing_bros_line_up(Actor *self)
     HERO_WALK(luigi);
     luigi->walk_to_end();
 
+    /* Mario walks to his place on the screen */
     if (IN_PLAY(mario))
     {
         mario->set_end_on_screen(40, 110, 0);
@@ -214,6 +223,10 @@ static void swing_bros_luigi_run(Actor *self)
     }
 }
 
+/* ==========================================================================
+ * Swing Bros: Mario's grab and the miss
+ * ========================================================================== */
+
 /* Luigi runs up to Mario; without A in time he runs past him. */
 static void swing_bros_grab(Actor *self)
 {
@@ -231,6 +244,7 @@ static void swing_bros_grab(Actor *self)
     if (luigi->progress < pressEnd)
         luigi->arrived = 0;
 
+    /* the A window: from 6 steps before the end to 4 after */
     if (((luigi->timing >> 12) & 0xF) == TIMING_PENDING)
     {
         if (luigi->step_reached(slowStart))
@@ -239,6 +253,7 @@ static void swing_bros_grab(Actor *self)
             bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
         }
 
+        /* in the window Mario's A button shows */
         if (luigi->step_in_window(pressStart, pressEnd))
         {
             hero_show_button(mario, A_BUTTON, 0, -40, BUTTON_HOLD);
@@ -253,6 +268,7 @@ static void swing_bros_grab(Actor *self)
 
         if (luigi->timing >> 12 == TIMING_PENDING)
         {
+            /* no press until the end: Luigi misses */
             if (luigi->step_reached(pressEnd))
             {
                 gWorld->pressDone |= A_BUTTON;
@@ -283,6 +299,7 @@ static void swing_bros_grab(Actor *self)
         }
     }
 
+    /* a good press: Luigi is grabbed, and the spin starts */
     s32 result = luigi->timing >> 12;
     if (result != TIMING_PENDING && luigi->step_in_window(pathEnd, pressEnd) && result > TIMING_MISSED)
     {
@@ -295,6 +312,7 @@ static void swing_bros_grab(Actor *self)
     if (!luigi->arrived)
         return;
 
+    /* Luigi runs past: Mario misses, and Luigi crashes */
     HERO_PLAY(mario, MARIO_SWING_MISS, SPRITE_MARIO_SWING, ANIM_HOLD_LAST);
     HERO_PLAY(luigi, LUIGI_SWING_CRASH, SPRITE_LUIGI_SWING, ANIM_LOOP);
     self->state = swing_bros_missed_fall;
@@ -363,6 +381,7 @@ static void swing_bros_missed_aim(Actor *self)
     self->state = swing_bros_missed_hop;
 }
 
+/* Luigi hops at the target from the side; on the last hop he hits it and is hurt backwards. */
 static void swing_bros_missed_hop(Actor *self)
 {
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -372,6 +391,7 @@ static void swing_bros_missed_hop(Actor *self)
 
     if (luigi->arrived)
     {
+        /* more hops to come: a bounce, then another aim */
         if (luigi->work[0] != 0)
         {
             effect_spawn_at(EFFECT_BOUNCE, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
@@ -391,18 +411,21 @@ static void swing_bros_missed_hop(Actor *self)
                                             HIT_AS_JUMP | HIT_REACHES | HIT_POPUP_ON_BODY);
             luigi->pos.count++;
 
+            /* on spikes Luigi goes back home */
             if (result == ATTACK_ON_SPIKES)
             {
                 hero_start_return(luigi);
             }
             else
             {
+                /* the weak-hit effect if the target is still up */
                 if (target->part->hp > 0 || target->part->staysUp)
                 {
                     effect_spawn_at(EFFECT_WEAK_HIT, target->aim_x(), target->aim_y(), target->aim_z(),
                                     target);
                 }
 
+                /* Luigi is hurt backwards, and his picture is flipped */
                 HERO_PLAY(luigi, ONLY_ACTION, SPRITE_LUIGI_HURT_BACKWARDS, ANIM_HOLD_LAST);
                 luigi->sprite->flipX = 1;
                 self->state = swing_bros_missed_hit;
@@ -461,6 +484,10 @@ static void swing_bros_missed_return(Actor *self)
     }
 }
 
+/* ==========================================================================
+ * Swing Bros: the spin round the enemies
+ * ========================================================================== */
+
 /* Links the enemies that can be thrown at in a ring (work[QUEUE_NEXT], -2 = not in it, -1 = last) for the
  * marker to go round, starting with the chosen target. */
 static void swing_bros_spin_start(Actor *self)
@@ -469,15 +496,18 @@ static void swing_bros_spin_start(Actor *self)
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     Actor *target = self->target;
 
+    /* the swing turns: the swing effect appears on Mario */
     effect_spawn_at(EFFECT_SWING_TURN, mario->pos.x / ONE_PIXEL, mario->pos.y / ONE_PIXEL,
                     mario->pos.z / ONE_PIXEL + 8, mario);
 
+    /* Luigi is put at Mario's place, and holds on */
     luigi->pos.x = mario->baseX;
     luigi->pos.y = mario->baseY;
     luigi->pos.z = mario->baseZ;
     luigi->drawDepth = mario->drawDepth - 1;
     body_speed_slow(mario, luigi, target, 100);
 
+    /* the aim marker is made as Mario's child */
     Actor *spawned = actor_spawn_child(mario, 0, NULL);
     spawned->noShadow = 1;
     spawned->ownDepth = 1;
@@ -487,6 +517,7 @@ static void swing_bros_spin_start(Actor *self)
     mario->work[QUEUE_NEXT] = lastPlace;
     mario->work[QUEUE_TURNS] = 0;
 
+    /* the ring: only enemies that can be targeted join it */
     for (;;)
     {
         if (++place == 6)
@@ -505,15 +536,19 @@ static void swing_bros_spin_start(Actor *self)
         }
     }
 
+    /* the last enemy of the ring ends the ring */
     gWorld->slots[lastPlace]->body.work[QUEUE_NEXT] = -1;
     play_sound(SE_SPIN, -1);
     HERO_PLAY(mario, SWING_SPIN, SPRITE_MARIO_SWING, ANIM_LOOP);
     HERO_PLAY(luigi, SWING_SPIN, SPRITE_LUIGI_SWING, ANIM_LOOP);
+
+    /* Luigi starts at the chosen target */
     luigi->work[QUEUE_NEXT] = mario->work[QUEUE_NEXT];
     luigi->work[QUEUE_TURNS] = 1;
     luigi->work[QUEUE_TOO_SOON] = 1;
     luigi->work[QUEUE_FRAMES] = 0x1400;
 
+    /* the marker sits on the enemy Luigi aims at */
     mario->target = &gWorld->slots[luigi->work[QUEUE_NEXT]]->body;
     mario->child->pos.x = mario->target->pos.x + mario->target->part->setup->ofsX * ONE_PIXEL;
     mario->child->pos.y = mario->target->pos.y + mario->target->part->setup->ofsY * ONE_PIXEL;
@@ -526,11 +561,13 @@ static void swing_bros_spin_start(Actor *self)
     self->state = swing_bros_spin_slow;
 }
 
+/* Luigi swings round Mario: when A is let go he is thrown at the marked enemy, or slips if too soon. */
 static void swing_bros_spin_slow(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
+    /* A let go: the throw or the slip */
     if (!(gSys.keys[1].held & A_BUTTON))
     {
         bros_undim_background();
@@ -545,6 +582,7 @@ static void swing_bros_spin_slow(Actor *self)
             return;
         }
 
+        /* let go in time: the good throw */
         battle_word_show(WORD_GOOD, mario, 22, -40);
         if (IN_PLAY(self))
             self->state = swing_bros_throw_slow;
@@ -552,6 +590,7 @@ static void swing_bros_spin_slow(Actor *self)
         return;
     }
 
+    /* the marker's timer runs down; the slow setting makes it run a bit slower */
     luigi->work[QUEUE_FRAMES] -= gWorld->slowPress ? 0xCC : 0x100;
     if (luigi->work[QUEUE_FRAMES] > 0)
         return;
@@ -565,6 +604,7 @@ static void swing_bros_spin_slow(Actor *self)
         return;
     }
 
+    /* the marker goes on round the ring to the next enemy */
     luigi->work[QUEUE_TOO_SOON] = 1;
     luigi->work[QUEUE_FRAMES] = 0x1400;
     sprite_set_action(mario->child, gWorld->showButtons ? SWING_MARKER_WITH_BUTTON : SWING_MARKER_CIRCLE,
@@ -587,6 +627,7 @@ static void swing_bros_spin_slow(Actor *self)
     if (luigi->work[QUEUE_TURNS] > 0)
         return;
 
+    /* the last turn is done: the spin gets faster */
     play_sound(SE_SPIN, -1);
     HERO_PLAY(mario, SWING_SPIN_FAST, SPRITE_MARIO_SWING, ANIM_LOOP);
     HERO_PLAY(luigi, SWING_SPIN_FAST, SPRITE_LUIGI_SWING, ANIM_LOOP);
@@ -595,11 +636,13 @@ static void swing_bros_spin_slow(Actor *self)
     self->state = swing_bros_spin_medium;
 }
 
+/* Luigi swings faster round the ring: letting go throws him at the marked enemy, or he slips if too soon. */
 static void swing_bros_spin_medium(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
+    /* A let go: the throw or the slip */
     if (!(gSys.keys[1].held & A_BUTTON))
     {
         bros_undim_background();
@@ -614,6 +657,7 @@ static void swing_bros_spin_medium(Actor *self)
             return;
         }
 
+        /* let go in time: the good throw */
         battle_word_show(WORD_GOOD, mario, 22, -40);
         if (IN_PLAY(self))
             self->state = swing_bros_throw_medium;
@@ -621,10 +665,12 @@ static void swing_bros_spin_medium(Actor *self)
         return;
     }
 
+    /* the marker's timer runs down */
     luigi->work[QUEUE_FRAMES] -= gWorld->slowPress ? 0xCC : 0x100;
     if (luigi->work[QUEUE_FRAMES] > 0)
         return;
 
+    /* the marker shows that the time to let go has come */
     if (luigi->work[QUEUE_TOO_SOON])
     {
         luigi->work[QUEUE_TOO_SOON] = 0;
@@ -656,12 +702,14 @@ static void swing_bros_spin_medium(Actor *self)
     if (luigi->work[QUEUE_TURNS] > 0)
         return;
 
+    /* the last turn is done: the spin gets faster */
     play_sound(SE_SPIN, -1);
     HERO_PLAY(mario, SWING_SPIN_FASTEST, SPRITE_MARIO_SWING, ANIM_LOOP);
     HERO_PLAY(luigi, SWING_SPIN_FASTEST, SPRITE_LUIGI_SWING, ANIM_LOOP);
     u8 depth = luigi->drawDepth - 1;
     mario->drawDepth = depth;
 
+    /* five more turns, at the fastest speed */
     luigi->work[QUEUE_TURNS] = 5;
     luigi->work[QUEUE_FRAMES] = 0x700;
     self->state = swing_bros_spin_fast;
@@ -673,6 +721,7 @@ static void swing_bros_spin_fast(Actor *self)
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
+    /* A let go: the throw or the slip */
     if (!(gSys.keys[1].held & A_BUTTON))
     {
         bros_undim_background();
@@ -694,10 +743,12 @@ static void swing_bros_spin_fast(Actor *self)
         return;
     }
 
+    /* the marker's timer runs down */
     luigi->work[QUEUE_FRAMES] -= gWorld->slowPress ? 0xCC : 0x100;
     if (luigi->work[QUEUE_FRAMES] > 0)
         return;
 
+    /* the marker shows that the time to let go has come */
     if (luigi->work[QUEUE_TOO_SOON])
     {
         luigi->work[QUEUE_TOO_SOON] = 0;
@@ -707,6 +758,7 @@ static void swing_bros_spin_fast(Actor *self)
         return;
     }
 
+    /* the marker goes on round the ring to the next enemy */
     luigi->work[QUEUE_TOO_SOON] = 1;
     luigi->work[QUEUE_FRAMES] = 0x700;
     sprite_set_action(mario->child, gWorld->showButtons ? SWING_MARKER_WITH_BUTTON : SWING_MARKER_CIRCLE,
@@ -750,6 +802,10 @@ static void swing_bros_spin_fast(Actor *self)
     self->state = swing_bros_slip_throw;
 }
 
+/* ==========================================================================
+ * Swing Bros: slipping off and landing on the target
+ * ========================================================================== */
+
 /* Mario let go at the wrong moment: Luigi lands on his feet and hops to the target. */
 static void swing_bros_slip_throw(Actor *self)
 {
@@ -772,11 +828,13 @@ static void swing_bros_slip_throw(Actor *self)
     }
 }
 
+/* Luigi, having slipped, aims a jump at the target: far away he hops closer, near he jumps onto it. */
 static void swing_bros_slip_aim(Actor *self)
 {
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     Actor *target = self->target;
 
+    /* Luigi's picture shows him slipping down */
     HERO_PLAY(luigi, LUIGI_SWING_SLIP_DOWN, SPRITE_LUIGI_SWING, ANIM_HOLD_LAST);
 
     /* distances in 1/16 px */
@@ -784,6 +842,8 @@ static void swing_bros_slip_aim(Actor *self)
 
     s32 dy = (target->pos.y - luigi->pos.y) / 16;
     s32 dist = gSqrt(dx * dx + dy * dy);
+
+    /* far away: a jump 30 pixels towards the target */
     if (dist > 720)
     {
         if (IN_PLAY(luigi))
@@ -798,6 +858,7 @@ static void swing_bros_slip_aim(Actor *self)
     }
     else
     {
+        /* near: Luigi jumps straight onto the target */
         HERO_JUMP_TO(luigi, target->aim_x(), target->aim_y(), 0, 40, 0x600);
         if (IN_PLAY(self))
             self->state = swing_bros_slip_hit;
@@ -808,12 +869,14 @@ static void swing_bros_slip_aim(Actor *self)
     self->state = swing_bros_slip_hop;
 }
 
+/* Luigi hops through the air towards the target, and when he lands he aims again. */
 static void swing_bros_slip_hop(Actor *self)
 {
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(luigi);
 
+    /* at the top of the hop the picture changes to level */
     if (luigi->step_reached_at(parabola_top(luigi->dhStep, luigi->ground)) && IN_PLAY(luigi))
     {
         sprite_set_action(luigi, LUIGI_SWING_SLIP_LEVEL, SPRITE_LUIGI_SWING, 0);
@@ -826,6 +889,7 @@ static void swing_bros_slip_hop(Actor *self)
         luigi->sprite->endMode = ANIM_HOLD_LAST;
     }
 
+    /* Luigi lands with a hop and a bounce effect */
     if (luigi->arrived)
     {
         play_sound(SE_HOP, -1);
@@ -838,6 +902,7 @@ static void swing_bros_slip_hop(Actor *self)
     }
 }
 
+/* Luigi lands on the target after the slip and hits it; then both bros walk home. */
 static void swing_bros_slip_hit(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -861,6 +926,7 @@ static void swing_bros_slip_hit(Actor *self)
     if (!luigi->arrived)
         return;
 
+    /* the bump: the marker goes, and Luigi's hit is made */
     play_sound(SE_BUMP, -1);
     actor_release(mario->child);
     luigi->statusArg = 0;
@@ -871,17 +937,20 @@ static void swing_bros_slip_hit(Actor *self)
                                     HIT_REACHES | HIT_POPUP_ON_BODY);
     luigi->pos.count++;
 
+    /* spikes send Luigi back home */
     if (result == ATTACK_ON_SPIKES)
     {
         hero_start_return(luigi);
         return;
     }
 
+    /* the weak-hit effect if the target is still up */
     if (target->part->hp > 0 || target->part->staysUp)
     {
         effect_spawn_at(EFFECT_WEAK_HIT, target->aim_x(), target->aim_y(), target->aim_z(), target);
     }
 
+    /* both bros walk home */
     play_sound(SE_BRO_HURRY, -1);
     HERO_GO_HOME(luigi, 0x400);
     HERO_WALK(luigi);
@@ -918,6 +987,11 @@ static void swing_bros_throw_slow(Actor *self)
     }
 }
 
+/* ==========================================================================
+ * Swing Bros: Luigi's flights at the target
+ * ========================================================================== */
+
+/* Luigi flies at the target from the slow spin: a press of B in time makes a great hit, else a weak one. */
 static void swing_bros_fly_slow(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -934,6 +1008,7 @@ static void swing_bros_fly_slow(Actor *self)
     if (luigi->progress < end)
         luigi->arrived = 0;
 
+    /* the B window: from 8 steps before the end to the end */
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
         if (luigi->step_reached(slowStart))
@@ -942,6 +1017,7 @@ static void swing_bros_fly_slow(Actor *self)
             bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
         }
 
+        /* in the window the B button shows for Luigi */
         if (luigi->step_in_window(pressStart, end))
         {
             hero_show_button(luigi, B_BUTTON, 24, 0, BUTTON_TAP);
@@ -966,6 +1042,7 @@ static void swing_bros_fly_slow(Actor *self)
 
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
+        /* no press until the end: a miss */
         if (luigi->step_reached(end))
         {
             gWorld->pressDone |= B_BUTTON;
@@ -996,6 +1073,8 @@ static void swing_bros_fly_slow(Actor *self)
     }
 
     s32 press = luigi->timing >> 12;
+
+    /* a good press: Luigi flips off with a great hit, and the target stays up */
     if (press != TIMING_PENDING && luigi->step_in_window(arrival, end) && press == TIMING_HIT)
     {
         actor_release(mario->child);
@@ -1023,6 +1102,7 @@ static void swing_bros_fly_slow(Actor *self)
     if (!luigi->arrived)
         return;
 
+    /* no good press: Luigi kicks off with a weak hit */
     play_sound(SE_HIT, -1);
     actor_release(mario->child);
     HERO_PLAY(luigi, LUIGI_SWING_KICK_OFF, SPRITE_LUIGI_SWING, ANIM_HOLD_LAST);
@@ -1085,6 +1165,7 @@ static void swing_bros_throw_medium(Actor *self)
     }
 }
 
+/* Luigi flies at the target from the medium spin: a press of B in time makes a great hit. */
 static void swing_bros_fly_medium(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -1101,6 +1182,7 @@ static void swing_bros_fly_medium(Actor *self)
     if (luigi->progress < end)
         luigi->arrived = 0;
 
+    /* the B window: from 8 steps before the end to the end */
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
         if (luigi->step_reached(slowStart))
@@ -1109,6 +1191,7 @@ static void swing_bros_fly_medium(Actor *self)
             bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
         }
 
+        /* in the window the B button shows for Luigi */
         if (luigi->step_in_window(pressStart, end))
         {
             hero_show_button(luigi, B_BUTTON, 24, 0, BUTTON_TAP);
@@ -1133,6 +1216,7 @@ static void swing_bros_fly_medium(Actor *self)
 
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
+        /* no press until the end: a miss */
         if (luigi->step_reached(end))
         {
             gWorld->pressDone |= B_BUTTON;
@@ -1163,6 +1247,8 @@ static void swing_bros_fly_medium(Actor *self)
     }
 
     s32 press = luigi->timing >> 12;
+
+    /* a good press: Luigi flips off with a great hit */
     if (press != TIMING_PENDING && luigi->step_in_window(arrival, end) && press == TIMING_HIT)
     {
         actor_release(mario->child);
@@ -1190,6 +1276,7 @@ static void swing_bros_fly_medium(Actor *self)
     if (!luigi->arrived)
         return;
 
+    /* no good press: Luigi kicks off with a weak hit */
     play_sound(SE_HIT, -1);
     actor_release(mario->child);
     HERO_PLAY(luigi, LUIGI_SWING_KICK_OFF, SPRITE_LUIGI_SWING, ANIM_HOLD_LAST);
@@ -1242,6 +1329,7 @@ static void swing_bros_throw_fast(Actor *self)
     }
 }
 
+/* Luigi flies at the target from the fast spin: a press of B in time makes a great hit, else a weak one. */
 static void swing_bros_fly_fast(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -1258,6 +1346,7 @@ static void swing_bros_fly_fast(Actor *self)
     if (luigi->progress < end)
         luigi->arrived = 0;
 
+    /* the B window: from 6 steps before the end to the end */
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
         if (luigi->step_reached(slowStart))
@@ -1266,6 +1355,7 @@ static void swing_bros_fly_fast(Actor *self)
             bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
         }
 
+        /* in the window the B button shows for Luigi */
         if (luigi->step_in_window(pressStart, end))
         {
             hero_show_button(luigi, B_BUTTON, 24, 0, BUTTON_TAP);
@@ -1290,6 +1380,7 @@ static void swing_bros_fly_fast(Actor *self)
 
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
+        /* no press until the end: a miss */
         if (luigi->step_reached(end))
         {
             gWorld->pressDone |= B_BUTTON;
@@ -1320,6 +1411,8 @@ static void swing_bros_fly_fast(Actor *self)
     }
 
     s32 press = luigi->timing >> 12;
+
+    /* a good press: Luigi flips off with a great hit */
     if (press != TIMING_PENDING && luigi->step_in_window(arrival, end) && press == TIMING_HIT)
     {
         actor_release(mario->child);
@@ -1347,6 +1440,7 @@ static void swing_bros_fly_fast(Actor *self)
     if (!luigi->arrived)
         return;
 
+    /* no good press: Luigi kicks off with a weak hit */
     play_sound(SE_HIT, -1);
     actor_release(mario->child);
     HERO_PLAY(luigi, LUIGI_SWING_KICK_OFF, SPRITE_LUIGI_SWING, ANIM_HOLD_LAST);
@@ -1430,6 +1524,10 @@ static void swing_bros_weak_return(Actor *self)
     }
 }
 
+/* ==========================================================================
+ * Advanced form: Luigi jumps and grabs Mario
+ * ========================================================================== */
+
 static void swing_adv_jump(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -1458,6 +1556,7 @@ static void swing_adv_grab(Actor *self)
     s32 pressEnd = PATH_END;
     path_step(luigi);
 
+    /* the advanced grab is only there when the advanced form is known or hinted */
     if (gWorld->advance != ADVANCE_NONE)
     {
         pressEnd = DIV(luigi->ground << 14, luigi->dhStep);
@@ -1477,6 +1576,7 @@ static void swing_adv_grab(Actor *self)
                 bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
             }
 
+            /* in the window Mario's button shows, for A or for A and B together */
             if (luigi->step_in_window(pressStart, pressEnd))
             {
                 hero_show_button(mario, PRESS_KEY_A_OR_BOTH, 8, -40, BUTTON_TAP);
@@ -1500,6 +1600,7 @@ static void swing_adv_grab(Actor *self)
 
             if (luigi->timing >> 12 == TIMING_PENDING)
             {
+                /* no press until the end: a miss */
                 if (luigi->step_reached(pressEnd))
                 {
                     gWorld->pressDone |= PRESS_KEY_A_OR_BOTH;
@@ -1532,6 +1633,8 @@ static void swing_adv_grab(Actor *self)
         }
 
         s32 result = luigi->timing >> 12;
+
+        /* a good press: the grab goes on with the whirl */
         if (result != TIMING_PENDING && luigi->step_in_window(pathEnd, pressEnd) && result > TIMING_MISSED)
         {
             luigi->timing &= 0xFFF;
@@ -1541,12 +1644,14 @@ static void swing_adv_grab(Actor *self)
         }
     }
 
+    /* Luigi reaches down and Mario reaches up */
     if (luigi->step_reached(pressStart))
     {
         HERO_PLAY(luigi, LUIGI_SWING_REACH_DOWN, SPRITE_LUIGI_SWING, ANIM_LOOP);
         HERO_PLAY(mario, MARIO_SWING_REACH_UP, SPRITE_MARIO_SWING, ANIM_LOOP);
     }
 
+    /* Luigi flies, and Mario stands still */
     if (luigi->step_reached(pressEnd))
     {
         HERO_PLAY(luigi, LUIGI_SWING_FLY, SPRITE_LUIGI_SWING, ANIM_HOLD_LAST);
@@ -1555,6 +1660,7 @@ static void swing_adv_grab(Actor *self)
 
     if (luigi->arrived)
     {
+        /* Luigi lands: the target is no longer held up, and it is defeated if it has no hp */
         play_sound(SE_FALL_FLAT, -1);
         target->part->staysUp = 0;
         if (target->part->hp == 0)
@@ -1683,6 +1789,10 @@ static void swing_adv_drop(Actor *self)
     }
 }
 
+/* ==========================================================================
+ * Advanced form: Mario's press squashes the target
+ * ========================================================================== */
+
 /* They press the target flat; the first press of A or B in time goes on with the shaking. */
 static void swing_adv_squash(Actor *self)
 {
@@ -1697,6 +1807,7 @@ static void swing_adv_squash(Actor *self)
     path_advance_flagged(luigi);
     s32 vel = mario->dh;
 
+    /* Mario's speed drops each frame, by half once the target is squashed */
     if (target->sprite->scaleY < 0xA0)
         newVel = vel / 2;
     else
@@ -1707,6 +1818,7 @@ static void swing_adv_squash(Actor *self)
     luigi->pos.z = mario->pos.z;
     target->sprite->scaleY = DIV(luigi->pos.z - target->pos.z, target->ofsZ);
 
+    /* the presses count once Mario has landed */
     if (mario->work[MASH_LANDED] != 0)
     {
         if (luigi->progress < pressEnd)
@@ -1720,6 +1832,7 @@ static void swing_adv_squash(Actor *self)
                 bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
             }
 
+            /* A or B shows for Luigi: a press in the window is a hit */
             if (luigi->step_in_window(pressStart, pathEnd))
             {
                 hero_show_button(luigi, A_BUTTON | B_BUTTON, 0, -16, BUTTON_MASH);
@@ -1768,6 +1881,7 @@ static void swing_adv_squash(Actor *self)
         }
     }
 
+    /* the mash alternates: the next press has to be the other button */
     if (luigi->timing >> 12 == TIMING_HIT && (gSys.keys[1].pressed & mario->work[MASH_BUTTON]) != 0)
     {
         mario->work[MASH_PRESSES]++;
@@ -1778,6 +1892,7 @@ static void swing_adv_squash(Actor *self)
         self->state = swing_adv_weak_hit;
 }
 
+/* Luigi hits the squashed target weakly once its picture is over, and both bros jump off it. */
 static void swing_adv_weak_hit(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -1797,11 +1912,13 @@ static void swing_adv_weak_hit(Actor *self)
                            HIT_REACHES | HIT_POPUP_ON_BODY);
         luigi->pos.count++;
 
+        /* the weak-hit effect while the target is still up */
         if (target->part->hp > 0 || target->part->staysUp)
         {
             effect_spawn_at(EFFECT_WEAK_HIT_3, target->aim_x(), target->aim_y(), target->aim_z(), target);
         }
 
+        /* the jump off the target */
         HERO_ACT(mario, HERO_JUMP);
         HERO_ACT(luigi, HERO_JUMP);
         luigi->sprite->flipX = 1;
@@ -1811,6 +1928,8 @@ static void swing_adv_weak_hit(Actor *self)
     }
 }
 
+/* Both bros are in the air after the jump: Mario mirrors Luigi on the other side of the target until they
+ * land. */
 static void swing_adv_weak_bounce(Actor *self)
 {
     /* The jump off the enemy, which goes back to its height */
@@ -1820,6 +1939,7 @@ static void swing_adv_weak_bounce(Actor *self)
 
     path_step(luigi);
 
+    /* the target stands up again, step by step */
     if (target->sprite->scaleY < 0x100)
     {
         target->sprite->scaleY += 8;
@@ -1831,6 +1951,7 @@ static void swing_adv_weak_bounce(Actor *self)
     mario->pos.y = luigi->pos.y;
     mario->pos.z = luigi->pos.z;
 
+    /* at the top of the jump both fall */
     if (luigi->step_reached_at(parabola_top(luigi->dhStep, luigi->ground)))
     {
         HERO_ACT(mario, HERO_FALL);
@@ -1839,6 +1960,7 @@ static void swing_adv_weak_bounce(Actor *self)
 
     if (luigi->arrived)
     {
+        /* both land: a sound, and the target is back to full height */
         play_sound(SE_FALL_FLAT, -1);
         target->sprite->scaleY = 0x100;
         effect_spawn_at(EFFECT_LANDING, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,
@@ -1887,6 +2009,10 @@ static void swing_adv_shake_start(Actor *self)
     }
 }
 
+/* ==========================================================================
+ * Advanced form: shaking the target for items
+ * ========================================================================== */
+
 /* Enough presses of A and B in turn make the target drop one of its two items, once per battle. The more
  * likely it drops them at all, the fewer presses it takes. */
 static void swing_adv_shake(Actor *self)
@@ -1898,12 +2024,15 @@ static void swing_adv_shake(Actor *self)
     path_advance_flagged(mario);
 
     PartTemplate *drops = target->part->tmpl;
+
+    /* the two items of the target, with their weights */
     s32 weightTotal = drops->dropWeight1 + drops->dropWeight0;
     if (weightTotal != 0 && (gSys.keys[1].pressed & mario->work[MASH_BUTTON]) != 0)
     {
         mario->work[MASH_PRESSES]++;
         mario->work[MASH_BUTTON] ^= A_BUTTON | B_BUTTON;
 
+        /* the presses needed go down with the bros' level */
         u8 phase[3] = { 15, 10, 8 };
         if (target->part->turns.dropState == 0 &&
             DIV(phase[gWorld->brosLevel] * 8, weightTotal + 4) < mario->work[MASH_PRESSES])
@@ -1916,6 +2045,7 @@ static void swing_adv_shake(Actor *self)
             bros_undim_background();
             battle_word_show(WORD_GREAT, mario, 40, -24);
 
+            /* the item is chosen at random, by the weights */
             if (drops->dropWeight0 <= rand_below(weightTotal, mt19937_next()))
                 itemId = drops->dropItem1;
             else
@@ -1925,6 +2055,7 @@ static void swing_adv_shake(Actor *self)
             target->part->turns.dropState = 1;
             u32 fxId = 0;
 
+            /* the kind of item: goods, a badge, or pants, each with its own picture and text */
             u32 itemKind = itemId >> 7;
             if (itemKind == GOODS_ITEM)
             {
@@ -1962,6 +2093,7 @@ static void swing_adv_shake(Actor *self)
 
     if (mario->arrived)
     {
+        /* the shaking is over: a bump, and a strong hit on the target */
         play_sound(SE_BUMP, -1);
         body_speed_slow(mario, luigi, target, 100);
         hero_hide_button(luigi);
@@ -1990,6 +2122,7 @@ static void swing_adv_shake(Actor *self)
     }
 }
 
+/* Both bros are in the air after a good shaking: Mario mirrors Luigi on the other side until they land. */
 static void swing_adv_good_bounce(Actor *self)
 {
     /* The jump off the enemy, which goes back to its height */
@@ -1999,6 +2132,7 @@ static void swing_adv_good_bounce(Actor *self)
 
     path_step(luigi);
 
+    /* the target stands up again */
     if (target->sprite->scaleY < 0x100)
     {
         target->sprite->scaleY += 8;
@@ -2010,6 +2144,7 @@ static void swing_adv_good_bounce(Actor *self)
     mario->pos.y = luigi->pos.y;
     mario->pos.z = luigi->pos.z;
 
+    /* at the top of the jump both fall */
     if (luigi->step_reached_at(parabola_top(luigi->dhStep, luigi->ground)))
     {
         HERO_ACT(mario, HERO_FALL);
@@ -2018,6 +2153,7 @@ static void swing_adv_good_bounce(Actor *self)
 
     if (luigi->arrived)
     {
+        /* both land: a sound, and the target is back to full height */
         play_sound(SE_FALL_FLAT, -1);
         target->sprite->scaleY = 0x100;
         effect_spawn_at(EFFECT_LANDING, luigi->pos.x / ONE_PIXEL, luigi->pos.y / ONE_PIXEL,

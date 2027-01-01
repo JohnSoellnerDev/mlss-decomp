@@ -17,6 +17,10 @@
 
 extern u32 gTileWindowSavedDispcnt;
 
+/* ==========================================================================
+ * Tile windows: setup and display
+ * ========================================================================== */
+
 /* Constructor of a tile window: an empty tile map in RAM, and no slot in use. */
 TileWindow::TileWindow()
 {
@@ -124,6 +128,10 @@ void TileWindow::flush()
         freeSpans = span;
     }
 }
+
+/* ==========================================================================
+ * Slots: rectangles of the tile maps
+ * ========================================================================== */
 
 /* Gives a slot its rectangle on tile map 0 or 1. It has no tiles until TileWindow::slot_alloc. */
 void TileWindow::slot_set(u8 idx, u32 tilemap, u32 column, u32 row, u32 width, u32 height)
@@ -272,6 +280,10 @@ void TileWindow::slot_alloc(u8 idx, u8 palette)
     }
 }
 
+/* ==========================================================================
+ * Window frames drawn around a slot
+ * ========================================================================== */
+
 /* Draws the frame (kind: enum WindowFrame) of a window around the rectangle of slot rect_index, on tile map
  * 1. */
 void TileWindow::slot_draw_frame(u8 slot, u8 rect_index, u32 kind)
@@ -283,6 +295,7 @@ void TileWindow::slot_draw_frame(u8 slot, u8 rect_index, u32 kind)
     u32 palette;
     TileSlot *rect = &slots[rect_index];
 
+    /* the frame's size depends on its kind */
     switch (kind)
     {
     case WINDOW_FRAME_OPEN_RIGHT:
@@ -318,14 +331,17 @@ void TileWindow::slot_draw_frame(u8 slot, u8 rect_index, u32 kind)
         break;
     }
 
+    /* the slot takes the frame's rectangle on tile map 1 */
     slot_set(slot, 1, x, y, w, h);
     u16 first_cell = y * 32 + 20 * TILE_WINDOW_MAP_WIDTH + x;
     u16 *cell = tilemap + first_cell;
     mark_changed(first_cell, (h - 1) * 32 + w);
 
+    /* the frame tiles are set row by row, for each kind */
     switch (kind)
     {
     case WINDOW_FRAME_OPEN_RIGHT:
+        /* the frame uses palette 8 */
         palette = 8;
         cell[0] = TILEMAP_PALETTE(palette) | 1;
         for (col = 1; col < w; col++)
@@ -354,6 +370,7 @@ void TileWindow::slot_draw_frame(u8 slot, u8 rect_index, u32 kind)
         for (; col < w; col++)
             cell[col] = TILEMAP_PALETTE(palette) | 2;
 
+        /* the end tile of the row is mirrored */
         cell[col] = TILEMAP_PALETTE(palette) | TILEMAP_HFLIP | 1;
 
         h -= 2;
@@ -382,9 +399,11 @@ void TileWindow::slot_draw_frame(u8 slot, u8 rect_index, u32 kind)
         col = 2;
         mid_rows = h - 4;
 
+        /* the top edge is filled with one tile between the corners */
         for (; col < w; col++)
             cell[col] = TILEMAP_PALETTE(palette) | 0xE;
 
+        /* the right corners are mirrored tiles */
         cell[col] = TILEMAP_PALETTE(palette) | TILEMAP_HFLIP | 0xD;
         col++;
         cell[col] = TILEMAP_PALETTE(palette) | TILEMAP_HFLIP | 0x12;
@@ -397,6 +416,7 @@ void TileWindow::slot_draw_frame(u8 slot, u8 rect_index, u32 kind)
 
         cell[col] = TILEMAP_PALETTE(palette) | TILEMAP_HFLIP | 0x13;
 
+        /* the sides: one row of tiles per row of the window */
         h = mid_rows;
         while (--h >= 0)
         {
@@ -408,6 +428,7 @@ void TileWindow::slot_draw_frame(u8 slot, u8 rect_index, u32 kind)
             cell[col] = TILEMAP_PALETTE(palette) | TILEMAP_HFLIP | 0xF;
         }
 
+        /* the bottom edge and its corners */
         cell += 32;
         cell[0] = TILEMAP_PALETTE(palette) | 0x14;
         for (col = 1; col < w; col++)
@@ -428,6 +449,8 @@ void TileWindow::slot_draw_frame(u8 slot, u8 rect_index, u32 kind)
 
     case WINDOW_FRAME_PANEL:
         palette = 8;
+
+        /* a panel: a top row, the sides, and a bottom row */
         cell[0] = TILEMAP_PALETTE(palette) | 7;
         for (col = 1; col < w; col++)
             cell[col] = TILEMAP_PALETTE(palette) | 8;
@@ -441,6 +464,7 @@ void TileWindow::slot_draw_frame(u8 slot, u8 rect_index, u32 kind)
                 cell[col] = TILEMAP_PALETTE(palette) | 0xA;
         }
 
+        /* the bottom row of the panel */
         cell += 32;
         cell[0] = TILEMAP_PALETTE(palette) | 0xB;
         for (col = 1; col < w; col++)
@@ -452,6 +476,10 @@ void TileWindow::slot_draw_frame(u8 slot, u8 rect_index, u32 kind)
         break;
     }
 }
+
+/* ==========================================================================
+ * Text and numbers drawn into a slot
+ * ========================================================================== */
 
 /* Draws a text into a slot at pixel (x, y). The high nibble of color is the palette of the slot. */
 void TileWindow::slot_draw_text(u8 slotIdx, u32 x, u32 y, u8 *text, u8 color)
@@ -505,6 +533,10 @@ void TileWindow::slot_queue_tiles(u8 idx, void *tiles, u32 firstTile, u32 tileCo
 
     dma_copy_or_queue(tiles, slot->block + byteOffset, tileCount << 5, 32, DMA_NEXT_VBLANK);
 }
+
+/* ==========================================================================
+ * Copying and clearing cells of a tile map
+ * ========================================================================== */
 
 /* Copies the first rows of tile map `map` from src and adds `value` to each cell; without src all of them
  * become `value`. */

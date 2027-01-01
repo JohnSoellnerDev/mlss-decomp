@@ -175,10 +175,13 @@ void mb_title_move_bro(u8 bro)
     u16 timer = title->timer;
     u8 value;
 
+    /* gravity pulls the brother down */
     vy += 0x40;
     x += vx;
 
     y += vy;
+
+    /* he lands on the floor when he reaches it */
     if (y >= BRO_FLOOR_Y)
     {
         y = BRO_FLOOR_Y;
@@ -186,6 +189,7 @@ void mb_title_move_bro(u8 bro)
         title->bros[bro].airborne = false;
     }
 
+    /* at this time the two brothers start running in opposite directions */
     if (timer == 140)
     {
         vx = -((bro * 2 - 1) * 0x100);
@@ -216,11 +220,13 @@ void mb_title_move_bro(u8 bro)
             vx = 0x100;
     }
 
+    /* save the new place and speed */
     title->bros[bro].x = x;
     title->bros[bro].y = y;
     title->bros[bro].vx = vx;
     title->bros[bro].vy = vy;
 
+    /* on the floor: the legs move while he runs, otherwise he stands */
     if (!title->bros[bro].airborne)
     {
         if (vx == 0)
@@ -234,6 +240,7 @@ void mb_title_move_bro(u8 bro)
             value++;
             title->bros[bro].frameTimer = value;
 
+            /* the picture changes every fourth frame */
             if (!(value & 3))
             {
                 value = title->bros[bro].frame;
@@ -246,10 +253,12 @@ void mb_title_move_bro(u8 bro)
     }
     else
     {
+        /* in the air: the jumping picture */
         title->bros[bro].frame = 3;
     }
 }
 
+/* Draws one brother on the title screen, facing the way he is turned. */
 void mb_title_draw_bro(u8 bro)
 {
     struct MbTitle *title = &gMb.scene->title;
@@ -257,11 +266,15 @@ void mb_title_draw_bro(u8 bro)
     u16 y = title->bros[bro].y >> 8;
     struct MbOam *oam;
 
+    /* past the right edge he wraps around to the left side */
     if (x > SCREEN_WIDTH)
         x -= 256;
+
+    /* he is not drawn higher than line 46 */
     if (y < 46)
         y = 46;
 
+    /* a tall sprite for the whole brother */
     oam = &gMb.oam[gMb.oamCount++];
     oam->y = y;
     oam->affineMode = 0;
@@ -285,11 +298,13 @@ void mb_title_draw_bro(u8 bro)
  * The intro
  * ========================================================================== */
 
+/* Sets up the title screen: the layers, the pictures, the colours and the sound. Then the scene is ready. */
 void mb_title_init(void)
 {
     struct MbTitle *title;
     u16 i;
 
+    /* all layers are off while the screen is built */
     REG_DISPCNT =
         gMb.dispcnt & ~(DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON);
     mb_fill_oam_shadow();
@@ -297,12 +312,14 @@ void mb_title_init(void)
     gMb.oamTail = 111;
     gMb.dispcnt = DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_OBJ_ON;
 
+    /* the title screen is set up for the classic game */
     gMbGameKind = GAME_CLASSIC;
     mb_game_init();
     REG_BG0CNT = gMb.bg0cnt = BGCNT_SCREENBASE(12);
     REG_BG1CNT = gMb.bg1cnt = BGCNT_PRIORITY(1) | BGCNT_SCREENBASE(8) | BGCNT_TXT256x512;
     REG_BG2CNT = gMb.bg2cnt = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(10);
 
+    /* the tiles and maps of the title are unpacked into video memory */
     lz77_uncomp_vram(gTitleBgTiles, BG_TILES(0, 0));
     lz77_uncomp_vram(gTitleObjTiles, OBJ_TILES(0));
     lz77_uncomp_vram(gTitleFrameMap, BG_MAP(8));
@@ -310,10 +327,13 @@ void mb_title_init(void)
     lz77_uncomp_vram(gTitleWallMap, BG_MAP(10));
     lz77_uncomp_vram(gTitleCopyrightMap, BG_MAP(12));
 
+    /* the colours of the background and of the objects */
     CpuCopy16(gTitleBgPalette, gMb.bgPalette, sizeof(gMb.bgPalette));
     CpuCopy16(gTitleObjPalette, gMb.objPalette, sizeof(gMb.objPalette));
     CpuFill16(0, &gMb.bgPalette[0x20], sizeof(gMb.bgPalette) - 0x40);
     gMb.palRequest = PAL_REQUEST_BG | PAL_REQUEST_OBJ;
+
+    /* memory for the title scene */
     gMb.scene = mb_heap_alloc(&gMb.heap, sizeof(struct MbTitle));
 
     title = &gMb.scene->title;
@@ -323,36 +343,44 @@ void mb_title_init(void)
     mb_title_init_bros();
     mb_reset_scroll();
 
+    /* the scrolling starts at the logo's start position */
     gMb.scroll[2].x = 0;
     gMb.scroll[1].x = 0;
     gMb.scroll[1].y = LOGO_START_SCROLL;
     gMb.scroll[2].y = 0;
     mb_bg_scroll_to_regs();
 
+    /* the title is ready: the main loop goes on to the next phase */
     gMb.phase++;
     gMb.sceneReady = true;
     gMb.pause = PAUSE_OFF;
     gMb.game->playerMax = 0;
     gMb.waitTimer = 0;
 
+    /* no game is chosen yet */
     gMb.game->classicChosen = false;
     gMb.bldcnt = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
     gMb.bldy = 0;
     gMb.vblankCallback = 1;
     gMb.dispstat = DISPSTAT_VBLANK_IRQ;
 
+    /* the link cable is set up, and its send word is the idle one */
     REG_RCNT = 0;
     REG_SIOCNT = SIO_MULTI_MODE;
     REG_SIOCNT |= SIO_IRQ_ENABLE | SIO_115200_BPS;
     REG_SIOMLT_SEND = LINK_WORD_IDLE;
 
+    /* clears the words that the partners sent */
     for (i = 0; i < LINK_PLAYERS_MAX; i++)
         gMbPartnerWords[i] = 0;
 
+    /* no link yet */
     gMbLinkState = LINK_STATE_OFF;
     REG_IE = gMb.ie = IRQ_VBLANK | IRQ_SERIAL | IRQ_GAMEPAK;
     REG_DISPSTAT = gMb.dispstat = DISPSTAT_VBLANK_IRQ;
     REG_IME = 1;
+
+    /* the sound is on, synced with the screen */
     m4a_sound_vsync_on();
     m4a_song_start(SONG_TITLE);
     gMb.soundStopped = false;
@@ -403,6 +431,7 @@ void mb_title_bros(void)
     u16 timer = title->timer;
     u8 i;
 
+    /* from frame 108 on the brothers move and are drawn */
     if (timer >= 108)
     {
         for (i = 0; i < 2; i++)
@@ -412,6 +441,7 @@ void mb_title_bros(void)
         }
     }
 
+    /* the letter pairs jump up and come down, one pair after the other, from the outside in */
     if (timer >= 173 && timer <= 178)
     {
         title->letters[0].y -= 4;
@@ -443,6 +473,7 @@ void mb_title_bros(void)
         title->letters[3].y += 4;
     }
 
+    /* the letters turn over when they are up */
     if (timer == 178)
     {
         title->letters[0].frame = 1;
@@ -459,6 +490,7 @@ void mb_title_bros(void)
         title->letters[3].frame = 1;
     }
 
+    /* each letter goes on to its next picture in time */
     for (i = 0; i < TITLE_LETTER_COUNT; i++)
     {
         u8 frame = title->letters[i].frame;
@@ -480,9 +512,12 @@ void mb_title_bros(void)
     }
 
     mb_title_draw_letters();
+
+    /* from frame 252 the colours of the title cycle */
     if (timer > 252)
         mb_title_cycle_palette();
 
+    /* after frame 420 the title goes on by itself */
     if (timer > 420)
     {
         gMb.phase++;
@@ -491,12 +526,14 @@ void mb_title_bros(void)
     {
         title->timer = 10;
 
+        /* all letters are put in their final place at once */
         for (i = 0; i < TITLE_LETTER_COUNT; i++)
         {
             title->letters[i].y = LETTER_END_Y;
             title->letters[i].frame = LETTER_LAST_FRAME;
         }
 
+        /* the screen scrolls back to its normal place */
         gMb.scroll[1].y = 0;
         CpuCopy16(gTitleBgPalette, gMb.bgPalette, sizeof(gMb.bgPalette));
         gMb.palRequest |= PAL_REQUEST_BG;
@@ -547,14 +584,17 @@ void mb_title_fade_in(void)
  * The menu
  * ========================================================================== */
 
+/* The menu of the title screen: up and down move the cursor between the two choices, A or Start picks one. */
 void mb_title_menu(void)
 {
     u16 keys = gMb.pressedKeys;
     u16 frame;
 
+    /* the letters stay on the screen and their colours cycle */
     mb_title_draw_letters();
     mb_title_cycle_palette();
 
+    /* the cursor changes its picture after its time, three pictures in turn */
     frame = gMb.titleCursorFrame;
     if (gMb.titleCursorTimer < gTitleCursorDurations[frame])
     {
@@ -569,11 +609,13 @@ void mb_title_menu(void)
         gMb.titleCursorFrame = frame;
     }
 
+    /* the cursor pictures for the chosen line */
     frame += (gMb.titleChoice * 3) & 0xFF;
     frame++;
     mb_sprite_add_list(gTitleMenuSprites[frame], 120, 106);
     mb_sprite_add_list(gTitleMenuSprites[0], 120, 106);
 
+    /* up or down moves the cursor to the other choice, with a sound */
     if ((keys & DPAD_UP) && gMb.titleChoice != TITLE_CHOICE_SINGLE)
     {
         gMb.titleChoice--;
@@ -590,14 +632,17 @@ void mb_title_menu(void)
     }
     else if (keys & (A_BUTTON | START_BUTTON))
     {
+        /* the link choice starts only when the link is ready */
         if (gMb.titleChoice != TITLE_CHOICE_SINGLE)
         {
+            /* the link is not ready: a refused sound plays */
             if (mb_link_words_valid() != true)
             {
                 m4a_song_start(SONG_REFUSED);
             }
             else
             {
+                /* the screen effect is off, and the title song stops for the link game */
                 gMb.bldy = 0;
                 gMb.bldcnt = 0;
                 m4a_song_stop(SONG_TITLE);
@@ -609,6 +654,7 @@ void mb_title_menu(void)
         }
         else
         {
+            /* the single game is chosen; the press start screen follows */
             gMb.game->classicChosen = true;
             gMb.phase = TITLE_PHASE_PRESS_START;
             m4a_song_start(SONG_START);
@@ -712,6 +758,7 @@ void mb_title_free_memory(void)
 
     if (gMb.game != NULL)
     {
+        /* the routines of the game are freed one by one */
         if (gMb.game->drawPlayer != NULL)
         {
             gMb.game->drawPlayer = (void *)((u32)gMb.game->drawPlayer - 1);
@@ -747,6 +794,7 @@ void mb_title_free_memory(void)
             gMb.game->findOverlap = NULL;
         }
 
+        /* the stage title and the result, if they were made, are freed too */
         if (gMb.game->stageTitle != NULL)
         {
             mb_heap_free(&gMb.heap, gMb.game->stageTitle);
@@ -760,6 +808,7 @@ void mb_title_free_memory(void)
         }
     }
 
+    /* the game itself is freed, then the free parts of the heap are joined */
     mb_heap_free(&gMb.heap, gMb.game);
     gMb.game = NULL;
     mb_heap_coalesce(&gMb.heap);

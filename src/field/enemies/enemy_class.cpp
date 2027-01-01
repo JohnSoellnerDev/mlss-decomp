@@ -73,6 +73,7 @@ void Enemy::step_toss()
         switch (step)
         {
         case TOSS_SPIN:
+            /* in the air it turns on; on the ground it faces down and pauses */
             if (zOffset <= 0)
             {
                 heading = DIR8_DOWN << 5;
@@ -88,6 +89,7 @@ void Enemy::step_toss()
             break;
 
         case TOSS_PAUSE:
+            /* the pause is over: the head shakes for 60 frames */
             if (--spinTimer == 0)
             {
                 spinTimer = 60;
@@ -97,6 +99,7 @@ void Enemy::step_toss()
             break;
 
         case TOSS_SHAKE:
+            /* the shake is over: the enemy gets its old state and heading back */
             if (--spinTimer == 0)
             {
                 airborne = savedAirborne;
@@ -114,6 +117,7 @@ void Enemy::step_toss()
             }
             else
             {
+                /* the head shakes: left, centre, right, centre */
                 switch (spinTimer & 3)
                 {
                 case 0:

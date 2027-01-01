@@ -277,14 +277,17 @@ void mb_add_score(u8 player, u8 points)
         u32 value = gScorePointsTable[points];
         u8 lives;
 
+        /* the points are added; the score stops at its maximum */
         score += value;
         if (score > SCORE_MAX)
             score = SCORE_MAX;
 
+        /* the best score so far is kept as the high score */
         gMb.game->scores[player] = score;
         if (gMb.highScore < score)
             gMb.highScore = score;
 
+        /* the points to the next extra life count down; passing zero gives a life */
         if (gMb.game->scoreToLife[player] <= EXTRA_LIFE_SCORE)
         {
             s32 toLife;
@@ -295,6 +298,7 @@ void mb_add_score(u8 player, u8 points)
                 toLife -= value;
                 if (toLife < 0)
                 {
+                    /* one more life, up to the maximum, and the extra life jingle */
                     lives = gMb.game->lives[player];
                     lives++;
                     if (lives > LIVES_MAX)
@@ -308,6 +312,7 @@ void mb_add_score(u8 player, u8 points)
             gMb.game->scoreToLife[player] = toLife;
         }
 
+        /* a 1UP item always gives a life, up to the maximum */
         if (points == POINTS_1UP)
         {
             lives = gMb.game->lives[player];
@@ -318,6 +323,7 @@ void mb_add_score(u8 player, u8 points)
             }
         }
 
+        /* the score panel is drawn again */
         gMb.game->redrawPanel = true;
     }
 }
@@ -330,22 +336,27 @@ u8 mb_bumped_floor_find(s16 x, s16 y)
     s16 rightX = x + 264;
     u8 i;
 
+    /* a bumped floor is found if its box covers the left, middle or right point */
     for (i = 0; i < ACTOR_COUNT; i++)
     {
         struct MbActor *actor = gMb.actors[i];
 
+        /* only bumped floors count, not other actors */
         if (actor->kind == ACTOR_BUMPED_FLOOR)
         {
+            /* the floor's centre in x: its position plus its box offset */
             s16 actorX = (actor->x >> 8) + actor->boxX;
             s16 distance;
             s16 distanceY;
 
+            /* the left point first, then the middle and the right point, all in x */
             distance = actorX - leftX;
             if (distance < 0)
                 distance = -distance + 1;
 
             if (distance <= actor->boxW)
             {
+                /* in y the same test, with the height of the box */
                 distanceY = (actor->y >> 8) + actor->boxY - y;
                 if (distanceY < 0)
                     distanceY = -distanceY + 1;

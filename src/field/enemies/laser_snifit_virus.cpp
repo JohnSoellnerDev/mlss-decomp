@@ -104,6 +104,10 @@ static void laser_snifit_wander(Room *room, Enemy *enemy)
     }
 }
 
+/* ==========================================================================
+ * Laser Snifit: facing, lining up and firing
+ * ========================================================================== */
+
 /* Has seen a bro: keeps facing them. Once ready it lines up with them if they are close enough (attack),
  * else it wanders on. */
 static void laser_snifit_face_bro(Room *room, Enemy *enemy)
@@ -112,6 +116,7 @@ static void laser_snifit_face_bro(Room *room, Enemy *enemy)
     FieldObjAi *ai = &enemy->ai;
     FieldObjAi *bodyAi = &enemy->body->ai;
 
+    /* no able bro: it faces the leader */
     if (!room->find_able_bro(&broIndex))
         broIndex = room->leader;
 
@@ -122,16 +127,19 @@ static void laser_snifit_face_bro(Room *room, Enemy *enemy)
     if (dir != enemy->dir)
         enemy->set_dir(dir);
 
+    /* the current step runs; the body's step runs too */
     ai->steps.now(room, enemy, &ai->steps);
     if (bodyAi->steps.now != NULL)
         bodyAi->steps.now(room, enemy, &bodyAi->steps);
 
+    /* ready: the bro must be in the attack box */
     if (ai->ready)
     {
         s16 box[BOX_SIZE];
         const HuntParams *params = ai->tables[AI_PARAMS];
         const s8 *edge = &params->attack.left;
 
+        /* the attack box, from its edges in the parameters */
         box[BOX_LEFT] = *edge * 16;
         edge++;
         box[BOX_AHEAD] = *edge * 16;
@@ -145,6 +153,7 @@ static void laser_snifit_face_bro(Room *room, Enemy *enemy)
         edge++;
         box[BOX_BELOW] = *edge * 16;
 
+        /* the bro is in the attack box: it lines up with him, else it wanders on */
         if (obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]))
         {
             ai->state = laser_snifit_line_up;
@@ -167,8 +176,10 @@ static void laser_snifit_line_up(Room *room, Enemy *enemy)
     FieldObjAi *bodyAi = &enemy->body->ai;
     s16 areaBox[BOX_SIZE];
 
+    /* the home area, in pixels */
     enemy_load_box(areaBox, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
 
+    /* inside its home it goes on lining up; outside it stops and settles */
     if (obj_is_in_area(areaBox, enemy, BOX_ANY_HEIGHT, 0))
         ai->steps.now(room, enemy, &ai->steps);
     else
@@ -194,6 +205,7 @@ static void laser_snifit_line_up(Room *room, Enemy *enemy)
             const HuntParams *params = ai->tables[AI_PARAMS];
             ai->waitTimer = params->lookInterval;
 
+            /* the look for a bro comes every lookInterval frames, if there is one */
             if (params->lookInterval != 0)
             {
                 ai->state = enemy_run_until_ready;
@@ -220,6 +232,7 @@ static void laser_snifit_line_up(Room *room, Enemy *enemy)
         const HuntParams *params = ai->tables[AI_PARAMS];
         const s8 *edge = &params->attack.left;
 
+        /* the bro who counts: the active one, else the leader */
         if (!room->find_able_bro(&broIndex))
             broIndex = room->leader;
 
@@ -237,6 +250,7 @@ static void laser_snifit_line_up(Room *room, Enemy *enemy)
         edge++;
         sightBox[BOX_BELOW] = *edge * 16;
 
+        /* the bro is out of sight: it stops facing him */
         if (!obj_sees(sightBox, enemy, bro, sightBox[BOX_ABOVE], sightBox[BOX_BELOW]))
             ai->state = laser_snifit_enter_face_bro;
     }
@@ -248,9 +262,11 @@ static void laser_snifit_charge(Room *room, Enemy *enemy)
     FieldObj *body = enemy->body;
     FieldObjAi *ai = &enemy->ai;
 
+    /* the last charge frame is nearly over: the count goes on */
     if (ai->timer == 7 && enemy->sprite->animTime > 224)
         ai->timer++;
 
+    /* six charge animations, then the laser shot picture */
     if (ai->timer < 6 && enemy->sprite->animDone && ++ai->timer == 6)
     {
         enemy->set_dir_anim(gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8] + LASER_SNIFIT_ANIM_SHOOT,
@@ -259,23 +275,29 @@ static void laser_snifit_charge(Room *room, Enemy *enemy)
         enemy->sprite->endMode = ANIM_HOLD_LAST;
     }
 
+    /* the charge goes on until the count is 8 */
     if (ai->timer < 8)
         return;
 
+    /* the charge is done: the laser is set up from the body */
     ai->timer = 0;
     u16 broIndex = rand_below(4, mt19937_next());
     const HuntParams *params = ai->tables[AI_PARAMS];
     u16 speed = *(params->throwSpeed + broIndex);
     enemy->allowsActions = 0;
 
+    /* the laser goes the way the Snifit faces */
     s32 dir = gFrameAttrTable[enemy->dirMode * 16 + enemy->dir + 8];
     u8 facing = dir;
+
+    /* the laser's picture for this way */
     body->set_dir_anim((facing & 1) + LASER_SNIFIT_ANIM_LASER, 0);
     body->set_anim_speed(12);
     body->set_move_speed(speed);
     body->set_active(1);
     body->set_visible(1);
 
+    /* the laser is not stopped by tiles when it starts */
     body->state = OBJ_STATE_PLAY;
     body->blockedByOpenTop = 0;
     body->stoppedByTiles = 0;
@@ -285,6 +307,7 @@ static void laser_snifit_charge(Room *room, Enemy *enemy)
     body->sprite->endMode = ANIM_HOLD_LAST;
     body->sprite->hold = 1;
 
+    /* the laser starts at the mouth, a few pixels out to the side it faces */
     s32 x = enemy->posX;
     s32 y = enemy->posY;
     s32 z = enemy->posZ + enemy->zOffset + 4 * ONE_PIXEL;
@@ -310,6 +333,7 @@ static void laser_snifit_charge(Room *room, Enemy *enemy)
         break;
     }
 
+    /* the laser is placed and starts to fire; the Snifit goes on to its shoot step */
     body->place(x, y, z, 1, 0);
     ai->state = ai->nextState;
     body->ai.steps.now = laser_snifit_fire;
@@ -323,6 +347,7 @@ static void laser_snifit_fire(Room *room, Enemy *enemy, EnemySteps *steps)
 
     room->entry_or_bro(ROOM_ACTIVE_BRO);
 
+    /* no laser: nothing to fire */
     if (!body->active)
     {
         steps->now = 0;
@@ -363,11 +388,16 @@ static void laser_snifit_fire(Room *room, Enemy *enemy, EnemySteps *steps)
         break;
     }
 
+    /* now the laser stops at walls, and it flies out */
     body->stoppedByTiles = 1;
     enemy_start_accel_move(body, MOVE_RELATIVE, moveX, moveY);
     enemy_accel_move_step(body);
     steps->now = laser_snifit_fly_laser;
 }
+
+/* ==========================================================================
+ * Laser Snifit: its start and the laser after it
+ * ========================================================================== */
 
 /* Behaviour 28: a Laser Snifit; its body is the laser. */
 void laser_snifit_start(Room *room, Enemy *enemy)
@@ -442,6 +472,10 @@ static void laser_snifit_fly_laser(Room *room, Enemy *enemy, EnemySteps *steps)
     enemy_accel_move_step(body);
 }
 
+/* ==========================================================================
+ * Virus: wandering, following and leaping at the bro
+ * ========================================================================== */
+
 /* Starts a wandering move near the bro: along one axis, diagonally, or either (VirusParams.mode). */
 static void virus_start_wander(Room *room, Enemy *enemy, EnemySteps *steps)
 {
@@ -455,11 +489,13 @@ static void virus_start_wander(Room *room, Enemy *enemy, EnemySteps *steps)
     s32 mode = params->mode;
     switch (mode)
     {
+    /* mode 0: along one axis, towards the bro */
     case 0:
         enemy_wander_to(room, enemy, bro, distance, speed, wander->stepChance[0], wander->stepChance[1],
                         BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
         break;
 
+    /* mode 1: an axis or a diagonal, by chance; half the distance when there is no room */
     case 1:
     {
         u8 straight = rand_below(100, mt19937_next()) & mode;
@@ -482,12 +518,14 @@ static void virus_start_wander(Room *room, Enemy *enemy, EnemySteps *steps)
     }
     break;
 
+    /* any other mode: a diagonal towards the bro */
     default:
         enemy_wander_to_diagonal(room, enemy, bro, distance, speed, wander->stepChance[0],
                                  wander->stepChance[1], BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
         break;
     }
 
+    /* the picture turns to the way of the move */
     enemy->state = OBJ_STATE_TURN_PLAY;
     enemy->set_dir_anim(DIV(enemy->dir, 2), 0);
     enemy->sprite->animSpeed = *(wander->animSpeed + ai->index);
@@ -543,18 +581,21 @@ static void virus_notice(Room *room, Enemy *enemy, EnemySteps *steps)
 /* Drifts after the active bro until noticeTime is over, then gets ready to leap. */
 static void virus_follow(Room *room, Enemy *enemy, EnemySteps *steps)
 {
+    /* the bro is out of sight: it goes back to wandering */
     if (!virus_sees_bro(room, enemy))
     {
         steps->now = virus_start_wander;
         return;
     }
 
+    /* while the notice time runs, it drifts after the bro */
     if (enemy->ai.waitTimer != 0)
     {
         u8 broIndex;
 
         enemy->ai.waitTimer--;
 
+        /* no able bro: the wander takes over */
         if (!room->find_able_bro(&broIndex))
         {
             steps->now = virus_start_wander;
@@ -564,14 +605,19 @@ static void virus_follow(Room *room, Enemy *enemy, EnemySteps *steps)
         FieldObj *bro = *(room->entries + broIndex);
         s32 dx = bro->posX - enemy->posX;
         s32 dy = bro->posY - enemy->posY;
+
+        /* the gap to the bro, in sixteen pixel units */
         dx = DIV(dx, 16);
         dy = DIV(dy, 16);
         s32 distance = DIV(gSqrt(dx * dx + dy * dy), 16);
+
+        /* a drift towards the bro */
         enemy->speedX = DIV(dx << 4, distance) / 2;
         enemy->speedY = DIV(dy << 4, distance) / 2;
         enemy->posX += enemy->speedX;
         enemy->posY += enemy->speedY;
 
+        /* the Virus turns to face the bro */
         enemy->dir =
             ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
                 ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
@@ -583,6 +629,7 @@ static void virus_follow(Room *room, Enemy *enemy, EnemySteps *steps)
         u8 prevAnim = enemy->sprite->anim;
         enemy->sprite->flipX = 0;
 
+        /* the walking picture for the side */
         s32 side = DIV(enemy->dir, 2);
         switch (side)
         {
@@ -590,6 +637,7 @@ static void virus_follow(Room *room, Enemy *enemy, EnemySteps *steps)
             enemy->sprite->anim = VIRUS_ANIM_MOVE;
             break;
 
+        /* left: the right picture, flipped */
         case DIR4_LEFT:
             enemy->sprite->flipX = 1;
 
@@ -604,11 +652,13 @@ static void virus_follow(Room *room, Enemy *enemy, EnemySteps *steps)
             break;
         }
 
+        /* the picture is loaded again only when it changes */
         if (prevAnim != enemy->sprite->anim)
             enemy->reload_anim();
     }
     else
     {
+        /* the notice time is over: it crouches for the leap */
         steps->now = virus_start_ready;
     }
 }
@@ -644,11 +694,16 @@ static void virus_start_ready(Room *room, Enemy *enemy, EnemySteps *steps)
     steps->now = virus_ready;
 }
 
+/* ==========================================================================
+ * Virus: crouching to leap at the bro
+ * ========================================================================== */
+
 /* Turns to the bro for the leap and waits for both animations. */
 static void virus_ready(Room *room, Enemy *enemy, EnemySteps *steps)
 {
     u8 broIndex;
 
+    /* the bro is out of sight: back to wandering */
     if (!virus_sees_bro(room, enemy))
     {
         steps->now = virus_start_wander;
@@ -661,9 +716,11 @@ static void virus_ready(Room *room, Enemy *enemy, EnemySteps *steps)
         return;
     }
 
+    /* the crouch picture must end first */
     if (!enemy->sprite->animDone)
         return;
 
+    /* the crouch is shown in this direction: the leap starts */
     if (enemy->sprite->anim == VIRUS_ANIM_CROUCH || enemy->sprite->anim == VIRUS_ANIM_CROUCH + 3 ||
         enemy->sprite->anim == VIRUS_ANIM_CROUCH + 6)
     {
@@ -672,6 +729,7 @@ static void virus_ready(Room *room, Enemy *enemy, EnemySteps *steps)
         return;
     }
 
+    /* turns to the bro, then shows the crouch for that side */
     FieldObj *bro = *(room->entries + broIndex);
     enemy->dir = ((bro->posX - enemy->posX) | (bro->posY - enemy->posY)) != 0
                      ? ((vector_angle(bro->posX - enemy->posX, bro->posY - enemy->posY) + 0x1000) >> 13) & 7
@@ -685,6 +743,7 @@ static void virus_ready(Room *room, Enemy *enemy, EnemySteps *steps)
         enemy->sprite->anim = VIRUS_ANIM_CROUCH;
         break;
 
+    /* left: the crouch of the right side, flipped */
     case DIR4_LEFT:
         enemy->sprite->flipX = 1;
 

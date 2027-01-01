@@ -18,6 +18,8 @@
 #define MAP_GRID_SIZE       0x1000
 #define MAP_GRID_TILES_SIZE 0x400
 
+/* Sets the order in which the three background layers are drawn, as the area asks. The settings are then
+ * written to the screen's layer settings. */
 static void set_layer_priorities(void)
 {
     u8 layerOrder = gAreaLayerCfg.flags & AREA_LAYER_ORDER;
@@ -62,6 +64,7 @@ FieldMap::FieldMap(u8 prio, const char *tag, u16 selector, s16 x, s16 y, Palette
     startX = x;
     startY = y;
 
+    /* buffers for the background, the tile map, the metatiles, the grid and the tiles */
     bgBuf = new (1, "MAPW", 0) u16[MAP_BG_SIZE / sizeof(u16)];
     tilemap = new (1, "MPDW", 0) u16[MAP_TILEMAP_SIZE / sizeof(u16)];
     metatiles = new (1, "MPCL", 0) u16[MAP_METATILES_SIZE / sizeof(u16[4])][4];
@@ -69,6 +72,7 @@ FieldMap::FieldMap(u8 prio, const char *tag, u16 selector, s16 x, s16 y, Palette
     gridTiles = new (1, "MIDT", 0) MapTile[MAP_GRID_TILES_SIZE / sizeof(MapTile)];
     tileBuf = new (1, "CMPW", 0) u8[MAP_TILE_PART_SIZE];
 
+    /* all buffers are cleared first */
     CpuFastFill(0, bgBuf, MAP_BG_SIZE);
     CpuFastFill(0, tilemap, MAP_TILEMAP_SIZE);
     CpuFastFill(0, metatiles, MAP_METATILES_SIZE);
@@ -76,16 +80,19 @@ FieldMap::FieldMap(u8 prio, const char *tag, u16 selector, s16 x, s16 y, Palette
     CpuFastFill(0, gridTiles, MAP_GRID_TILES_SIZE);
     CpuFastFill(0, tileBuf, MAP_TILE_PART_SIZE);
 
+    /* the area's settings are loaded; the main layer starts at zero */
     load_area(this->selector & 0x7FFF);
     baseX[MAP_MAIN] = 0;
     baseY[MAP_MAIN] = 0;
     layerFlags[MAP_MAIN] = 0;
 
+    /* BG2 starts at an offset on x; the flag turns the offset negative */
     if (gAreaLayerCfg.layerOffset & AREA_BG2_X_NEGATIVE)
         baseX[MAP_BG2] = -((gAreaLayerCfg.layerOffset & AREA_BG2_X) >> 4) * 480;
     else
         baseX[MAP_BG2] = ((gAreaLayerCfg.layerOffset & AREA_BG2_X) >> 4) * 480;
 
+    /* the same for BG2 on y */
     if (gAreaLayerCfg.layerOffset & AREA_BG2_Y_NEGATIVE)
         baseY[MAP_BG2] = -(gAreaLayerCfg.layerOffset & AREA_BG2_Y) * 320;
     else
@@ -93,15 +100,18 @@ FieldMap::FieldMap(u8 prio, const char *tag, u16 selector, s16 x, s16 y, Palette
 
     layerFlags[MAP_BG2] = 0;
 
+    /* BG2 drifts by itself when the area says so */
     if ((gAreaLayerCfg.layerMode & AREA_BG2_MODE) == AREA_BG2_DRIFTS)
     {
         layerFlags[MAP_BG2] = MAP_LAYER_DRIFTS;
         layerFlags[MAP_BG2] |= gAreaLayerCfg.layerMode & AREA_BG2_DIR;
     }
 
+    /* BG2 wraps around at its edges */
     if (gAreaLayerCfg.layerMode & AREA_BG2_WRAPS)
         layerFlags[MAP_BG2] |= MAP_LAYER_WRAPS;
 
+    /* BG1 starts at an offset, as BG2 does */
     if (gAreaLayerCfg.layerOffset & AREA_BG1_X_NEGATIVE)
         baseX[MAP_BG1] = -((gAreaLayerCfg.layerOffset & AREA_BG1_X) >> 12) * 480;
     else
@@ -114,18 +124,22 @@ FieldMap::FieldMap(u8 prio, const char *tag, u16 selector, s16 x, s16 y, Palette
 
     layerFlags[MAP_BG1] = 0;
 
+    /* BG1 drifts by itself when the area says so */
     if ((gAreaLayerCfg.layerMode & AREA_BG1_MODE) == AREA_BG1_DRIFTS)
     {
         layerFlags[MAP_BG1] = MAP_LAYER_DRIFTS;
         layerFlags[MAP_BG1] |= (gAreaLayerCfg.layerMode & AREA_BG1_DIR) >> 3;
     }
 
+    /* BG1 wraps around at its edges */
     if (gAreaLayerCfg.layerMode & AREA_BG1_WRAPS)
         layerFlags[MAP_BG1] |= MAP_LAYER_WRAPS;
 
+    /* the main layer scrolls at full speed */
     scaleY[MAP_MAIN] = 4;
     scaleX[MAP_MAIN] = 4;
 
+    /* the speed of BG1 as the area asks: full, half, quarter or double */
     switch (gAreaLayerCfg.layerMode & AREA_BG1_SPEED)
     {
     case AREA_BG1_SPEED_FULL:
@@ -153,11 +167,13 @@ FieldMap::FieldMap(u8 prio, const char *tag, u16 selector, s16 x, s16 y, Palette
         break;
     }
 
+    /* a layer that drifts in one direction only keeps full speed in the other */
     if ((gAreaLayerCfg.layerMode & AREA_BG1_DIR) == AREA_BG1_DIR_X)
         scaleY[MAP_BG1] = 4;
     else if ((gAreaLayerCfg.layerMode & AREA_BG1_DIR) == AREA_BG1_DIR_Y)
         scaleX[MAP_BG1] = 4;
 
+    /* the speed of BG2, as for BG1 */
     switch (gAreaLayerCfg.layerMode & AREA_BG2_SPEED)
     {
     case AREA_BG2_SPEED_FULL:
@@ -185,11 +201,13 @@ FieldMap::FieldMap(u8 prio, const char *tag, u16 selector, s16 x, s16 y, Palette
         break;
     }
 
+    /* the same for BG2 */
     if ((gAreaLayerCfg.layerMode & AREA_BG2_DIR) == AREA_BG2_DIR_X)
         scaleY[MAP_BG2] = 4;
     else if ((gAreaLayerCfg.layerMode & AREA_BG2_DIR) == AREA_BG2_DIR_Y)
         scaleX[MAP_BG2] = 4;
 
+    /* each layer follows the camera, kept inside its size; a drifting layer starts at the start point */
     for (s16 i = MAP_MAIN; i >= MAP_BG1; i--)
     {
         if (i != MAP_MAIN && !(layerFlags[i] & MAP_LAYER_DRIFTS))
@@ -301,8 +319,10 @@ void FieldMap::run()
     u8 tileset = gAreaLayerCfg.tileset;
     u32 state;
 
+    /* nothing has changed yet in this frame */
     changed = 0;
 
+    /* the map loads step by step, one phase at a time */
     switch (phase)
     {
     case MAP_PHASE_START:
@@ -312,6 +332,7 @@ void FieldMap::run()
         state = UNPACK_DONE;
         gTileUnpackJob.state = state;
 
+        /* the first part of the tiles is unpacked, if the tileset has one */
         if (gMapTilesetParts[tileset * 4] != NO_TILE_PART)
         {
             gTileUnpackJob.src = tiles + offsets[gMapTilesetParts[tileset * 4]];
@@ -327,9 +348,11 @@ void FieldMap::run()
         if (gTileUnpackJob.state != UNPACK_DONE)
             break;
 
+        /* the unpacked tiles are copied to VRAM */
         CpuFastCopy(tileBuf, BG_VRAM + 0x4000 + 0 * MAP_TILE_PART_SIZE, MAP_TILE_PART_SIZE);
         gTileUnpackJob.state = UNPACK_DONE;
 
+        /* the second part of the tiles is unpacked, if there is one */
         if (gMapTilesetParts[tileset * 4 + 1] != NO_TILE_PART)
         {
             gTileUnpackJob.src = tiles + offsets[gMapTilesetParts[tileset * 4 + 1]];
@@ -345,9 +368,11 @@ void FieldMap::run()
         if (gTileUnpackJob.state != UNPACK_DONE)
             break;
 
+        /* the second part goes to VRAM */
         CpuFastCopy(tileBuf, BG_VRAM + 0x4000 + 1 * MAP_TILE_PART_SIZE, MAP_TILE_PART_SIZE);
         gTileUnpackJob.state = UNPACK_DONE;
 
+        /* the third part is unpacked, if there is one; else the layers are loaded */
         if (gMapTilesetParts[tileset * 4 + 2] != NO_TILE_PART)
         {
             gTileUnpackJob.src = tiles + offsets[gMapTilesetParts[tileset * 4 + 2]];
@@ -367,38 +392,45 @@ void FieldMap::run()
         if (gTileUnpackJob.state != UNPACK_DONE)
             break;
 
+        /* the third part goes to VRAM */
         CpuFastCopy(tileBuf, BG_VRAM + 0x4000 + 2 * MAP_TILE_PART_SIZE, MAP_TILE_PART_SIZE);
         phase++;
         break;
 
     case MAP_PHASE_LAYERS:
+        /* the layers are loaded only once */
         if (loaded == 0)
             load_layers();
 
+        /* then the animations, the grid and the palettes start */
         load_tile_anims();
         load_blend_anim();
         load_grid_tiles();
         load_grid();
         start_palette_anims();
 
+        /* the changes whose event flag is set are made again */
         repeat_changes();
         lineScrollOn = 0;
         phase++;
         break;
 
     default:
+        /* from now on the layers scroll, drift and animate every frame */
         scroll_layers();
         drift_layers();
         step_tile_anims();
         step_blend_anim();
         write_scroll();
 
+        /* the waves bend the lines, if line scrolling is on */
         if (lineScrollOn != 0)
             step_waves();
 
         break;
     }
 
+    /* the background is copied to VRAM at the next VBlank */
     if (*bgDirty != 0)
     {
         dma_copy_or_queue(bgBuf, BG_MAP(0), MAP_BG_SIZE, 32, DMA_NEXT_VBLANK);

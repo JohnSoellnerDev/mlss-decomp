@@ -63,6 +63,7 @@ BattleBackground::BattleBackground(u8 prio, const char *tag, u16 selector, s16 x
     phase = MAP_PHASE_TILES_1;
     this->selector = selector;
 
+    /* the ground layer follows the camera; the home position comes from the table */
     groundX = x;
     groundY = y;
     moveY = 0;
@@ -70,6 +71,7 @@ BattleBackground::BattleBackground(u8 prio, const char *tag, u16 selector, s16 x
     baseX = (gBattleBgs[this->selector].backStart >> 4) << 5;
     baseY = (gBattleBgs[this->selector].backStart & 0xF) << 4;
 
+    /* the background scrolls with the camera at full, a quarter, a half or double speed */
     switch (gBattleBgs[this->selector].backMode & BATTLE_BG_SPEED)
     {
     case BATTLE_BG_SPEED_FULL:
@@ -97,11 +99,13 @@ BattleBackground::BattleBackground(u8 prio, const char *tag, u16 selector, s16 x
         break;
     }
 
+    /* a background that moves in one direction only keeps full speed in the other */
     if ((gBattleBgs[this->selector].backMode & 3) == BATTLE_BG_ONLY_X)
         scaleY = 4;
     else if ((gBattleBgs[this->selector].backMode & 3) == BATTLE_BG_ONLY_Y)
         scaleX = 4;
 
+    /* where the background is: the ground position at its speed, plus its home */
     driftPhase = 0;
     backX = ((groundX * scaleX) >> 2) + baseX;
     backY = ((groundY * scaleY) >> 2) + baseY;
@@ -119,6 +123,7 @@ void BattleBackground::run()
     u8 tileset = gBattleBgs[selector].tileset;
     u32 part;
 
+    /* the background is loaded in steps, one step per frame */
     switch (phase)
     {
     case MAP_PHASE_TILES_1:
@@ -133,6 +138,7 @@ void BattleBackground::run()
         phase++;
         break;
 
+    /* when the first part is in, it is copied to VRAM and the second part is unpacked */
     case MAP_PHASE_TILES_2:
         if (gTileUnpackJob.state != UNPACK_DONE)
             break;
@@ -157,6 +163,7 @@ void BattleBackground::run()
         phase++;
         break;
 
+    /* the layers are drawn, then the palette and tile animations start */
     case MAP_PHASE_LAYERS:
         draw();
         start_palette_anims();
@@ -164,6 +171,7 @@ void BattleBackground::run()
         phase++;
         break;
 
+    /* after loading: the camera moves, then the animations run */
     default:
         if (moveX != 0 || moveY != 0)
         {
@@ -171,6 +179,7 @@ void BattleBackground::run()
             groundY += moveY;
         }
 
+        /* a drifting background moves on its own, on top of the camera */
         if (gBattleBgs[selector].backMode & BATTLE_BG_DRIFTS)
         {
             driftPhase += driftRate;
@@ -184,6 +193,7 @@ void BattleBackground::run()
             backY = ((groundY * scaleY) >> 2) + baseY;
         }
 
+        /* the camera move is used up by this frame */
         moveY = 0;
         moveX = 0;
         step_tile_anims();

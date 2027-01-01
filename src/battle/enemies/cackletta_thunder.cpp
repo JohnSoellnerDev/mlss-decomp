@@ -54,6 +54,7 @@ static void cackletta_thunder_start(Actor *obj)
     obj->state = cackletta_thunder_point;
 }
 
+/* Cackletta lowers her arm at the hero she aims at, and then she flashes. */
 static void cackletta_thunder_lower(Actor *obj)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -72,6 +73,7 @@ static void cackletta_thunder_lower(Actor *obj)
             obj->sprite->endMode = ANIM_HOLD_LAST;
         }
 
+        /* if she is still up, her path starts over for the flash */
         if (obj->part->hp != 0)
         {
             obj->motionStart = PATH_END;
@@ -103,6 +105,8 @@ static void cackletta_thunder_flash(Actor *obj)
     }
 }
 
+/* When Cackletta's path has arrived, a second thunder goes to the other hero, if that hero is still in the
+ * battle. */
 static void cackletta_thunder_other_hero(Actor *obj)
 {
     u8 unused[4];
@@ -111,11 +115,14 @@ static void cackletta_thunder_other_hero(Actor *obj)
     Actor *target = obj->target;
 
     path_advance_flagged(obj);
+
+    /* she stands again when the pose is done */
     if (obj->sprite->anim != CACKLETTA_STANDS && obj->sprite->animDone)
         sprite_set_action(obj, CACKLETTA_STANDS, SAME_SPRITE, 0);
 
     if (obj->arrived)
     {
+        /* the other hero is the target if he is in the battle */
         if (target == mario && luigi->side == SIDE_HERO)
             target = luigi;
         else if (target == luigi && mario->side == SIDE_HERO)
@@ -131,6 +138,7 @@ static void cackletta_thunder_other_hero(Actor *obj)
             child->state(child);
         }
 
+        /* Cackletta ends her thunder */
         obj->state = cackletta_thunder_end;
     }
 }

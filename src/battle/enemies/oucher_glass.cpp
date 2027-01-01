@@ -90,6 +90,7 @@ static void oucher_glass_drop_raise(Actor *obj)
     }
 }
 
+/* The glass drops a ball of sand once its timer has run out; the ball falls on its own. */
 static void oucher_glass_drop_release(Actor *obj)
 {
     Actor *child;
@@ -97,12 +98,14 @@ static void oucher_glass_drop_release(Actor *obj)
     if (--obj->timer > 0)
         return;
 
+    /* the glass drops its sand */
     sprite_set_action(obj, OUCHER_GLASS_DROPS_SAND, SAME_SPRITE, 0);
     child =
         actor_spawn(obj->part, FX_SPRITE_SAND_BALL, obj->target->part->homeX / ONE_PIXEL + 48,
                     obj->target->part->homeY / ONE_PIXEL, obj->baseZ / ONE_PIXEL + 72, obj->sprite->flipX, 1);
     obj->child = child;
 
+    /* the sand ball hurts like the glass does */
     child->shadow = 2;
     child->hitOnce = obj->hitOnce;
     child->skipHurt = obj->skipHurt;
@@ -111,6 +114,7 @@ static void oucher_glass_drop_release(Actor *obj)
     child->target = obj->target;
     contact_list_add_enemy(child);
 
+    /* a hammer hit on the sand ball has its own effect */
     child->handlers[CONTACT_HAMMER] = glass_drop_hit_by_hammer;
     child->targetX = child->baseX;
     child->targetZ = child->baseZ;

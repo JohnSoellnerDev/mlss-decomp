@@ -115,6 +115,10 @@ u16 drop_roll(u16 index, u8 blockKind, u8 bro)
     return drop | packed;
 }
 
+/* ==========================================================================
+ * Lists of items, and who needs HP or BP
+ * ========================================================================== */
+
 /* Lists what the bros have in a bag (enum Bag); an item also has to have one of the bits of mask in its
  * flags. The rest of the list is filled up with ITEM_NONE. Returns how many there are; out may be NULL. */
 u8 item_list_fill(u8 *out, u8 mask, u8 bag)
@@ -196,6 +200,10 @@ static u32 bro_needing_bp(void)
     return result;
 }
 
+/* ==========================================================================
+ * Whom an item can be used on
+ * ========================================================================== */
+
 /* Whom an item can be used on: a bro or an ITEM_TARGET_..., ITEM_TARGET_NONE also if the bros do not have
  * it. */
 u32 item_find_target(u8 id)
@@ -206,12 +214,15 @@ u32 item_find_target(u8 id)
     u32 hp;
     u32 bp;
 
+    /* the item is not in the bag: no target */
     if (gParty->items[id] == ITEM_NEVER_HAD || gParty->items[id] == 0)
         return ITEM_TARGET_NONE;
 
+    /* the target depends on what the item does */
     switch (item->kind)
     {
     case ITEM_KIND_HEAL_HP:
+        /* the nuts work on both bros, unless the living one is full or both are down */
         if (id >= ITEM_NUTS && id <= ITEM_MAX_NUTS)
         {
             if ((gParty->bros[PARTY_MARIO].hp == gParty->bros[PARTY_MARIO].maxHp &&
@@ -231,6 +242,7 @@ u32 item_find_target(u8 id)
         }
         else
         {
+            /* the other items go to the bro who needs HP most */
             result = bro_needing_hp();
         }
 
@@ -240,6 +252,7 @@ u32 item_find_target(u8 id)
         result = bro_needing_bp();
         break;
 
+    /* an item for HP and BP: HP first, then BP, else Mario */
     case ITEM_KIND_HEAL_HP_BP:
         hp = bro_needing_hp();
         bp = bro_needing_bp();
@@ -254,6 +267,7 @@ u32 item_find_target(u8 id)
 
         break;
 
+    /* a cure goes to the bro who is still up; with both up, either one */
     case ITEM_KIND_CURE:
         if (gParty->bros[PARTY_MARIO].hp == 0)
         {
@@ -273,6 +287,7 @@ u32 item_find_target(u8 id)
 
         break;
 
+    /* revive: the first bro who is down */
     case ITEM_KIND_REVIVE:
         for (i = 0; i < 2; i++)
         {
@@ -291,6 +306,7 @@ u32 item_find_target(u8 id)
 
         break;
 
+    /* a raise of the max HP goes to the bro with the lower maximum, if both can take it */
     case ITEM_KIND_RAISE_MAX_HP:
         if (gParty->bros[PARTY_MARIO].hp == 0 || gParty->bros[PARTY_MARIO].maxHpBase == STAT_MAX)
         {
@@ -405,6 +421,7 @@ u32 item_find_target(u8 id)
 
         break;
 
+    /* a raise of a chosen stat: the first bro who has a stat below its max */
     case ITEM_KIND_RAISE_CHOSEN:
     {
         u32 which = 0;
@@ -427,6 +444,8 @@ u32 item_find_target(u8 id)
         }
 
         result = which;
+
+        /* both bros are at the max in every stat: nobody gets it */
         if (which == 2 && stat == 6)
             result = ITEM_TARGET_NONE;
 
@@ -471,6 +490,10 @@ static s32 raise_points(u16 *points, s32 max, s32 amount)
     return value;
 }
 
+/* ==========================================================================
+ * Using an item on a bro
+ * ========================================================================== */
+
 /* Uses an item on a bro or on both, and takes it away. stat is the stat that ITEM_KIND_RAISE_CHOSEN raises.
  * Returns 0 if it had no effect. Raising the BP limits maxBpBase twice and never maxBp, as in the original
  * game. */
@@ -479,11 +502,13 @@ bool item_apply(u8 id, u8 target, u8 stat)
     const ItemEntry *item = &gItemTable[id];
     u8 kind;
 
+    /* no item in the bag: nothing happens */
     if (gParty->items[id] == ITEM_NEVER_HAD)
         return false;
     if (gParty->items[id] == 0)
         return false;
 
+    /* a chosen raise becomes the raise of the stat the player picked */
     if (item->kind == ITEM_KIND_RAISE_CHOSEN)
     {
         if (stat != ITEM_STAT_NONE)
@@ -496,9 +521,11 @@ bool item_apply(u8 id, u8 target, u8 stat)
         kind = item->kind;
     }
 
+    /* what the item does, by kind */
     switch (kind)
     {
     case ITEM_KIND_HEAL_HP:
+        /* both bros: each one who is up gets the healing */
         if (target == ITEM_TARGET_BOTH)
         {
             if (gParty->bros[PARTY_MARIO].hp != 0 &&
@@ -508,6 +535,7 @@ bool item_apply(u8 id, u8 target, u8 stat)
                                                             gParty->bros[PARTY_MARIO].maxHp, item->amount);
             }
 
+            /* Luigi is down: no heal for him, and the nuts end */
             if (gParty->bros[PARTY_LUIGI].hp == 0)
                 break;
             if (gParty->bros[PARTY_LUIGI].hp == 1)
@@ -520,6 +548,7 @@ bool item_apply(u8 id, u8 target, u8 stat)
             break;
         }
 
+        /* a single bro who is down cannot be healed by this */
         if (gParty->bros[target].hp == 0)
             return false;
         if (gParty->bros[target].maxHp <= gParty->bros[target].hp)
@@ -530,6 +559,7 @@ bool item_apply(u8 id, u8 target, u8 stat)
         break;
 
     case ITEM_KIND_HEAL_BP:
+        /* full BP: the item has no effect */
         if (gParty->bros[target].maxBp <= gParty->bros[target].bp)
             return false;
 
@@ -538,12 +568,14 @@ bool item_apply(u8 id, u8 target, u8 stat)
         break;
 
     case ITEM_KIND_HEAL_HP_BP:
+        /* no effect if the bro is down, or both HP and BP are full */
         if (gParty->bros[target].hp == 0 || (gParty->bros[target].maxHp <= gParty->bros[target].hp &&
                                              gParty->bros[target].maxBp <= gParty->bros[target].bp))
         {
             return false;
         }
 
+        /* HP and BP are each raised, if they are not full */
         if (gParty->bros[target].maxHp > gParty->bros[target].hp)
         {
             gParty->bros[target].hp =
@@ -559,6 +591,7 @@ bool item_apply(u8 id, u8 target, u8 stat)
         break;
 
     case ITEM_KIND_REVIVE:
+        /* only a bro who is down can be revived */
         if (gParty->bros[target].hp != 0)
             return false;
 
@@ -567,6 +600,7 @@ bool item_apply(u8 id, u8 target, u8 stat)
         break;
 
     case ITEM_KIND_RAISE_MAX_HP:
+        /* the base max HP goes up, and the real max with it, up to the limit */
         if (gParty->bros[target].maxHpBase >= STAT_MAX)
             return false;
 
@@ -616,6 +650,7 @@ bool item_apply(u8 id, u8 target, u8 stat)
         if (gParty->bros[target].maxBpBase >= STAT_MAX)
             gParty->bros[target].maxBpBase = STAT_MAX;
 
+        /* the real max BP goes up; the limit is checked on the base again, as in the original */
         gParty->bros[target].maxBp += item->amount;
         if (gParty->bros[target].maxBpBase >= STAT_MAX)
             gParty->bros[target].maxBpBase = STAT_MAX;
@@ -651,9 +686,14 @@ bool item_apply(u8 id, u8 target, u8 stat)
         break;
     }
 
+    /* the item is used up */
     gParty->items[id]--;
     return true;
 }
+
+/* ==========================================================================
+ * Gear: putting it on and listing it
+ * ========================================================================== */
 
 /* Puts a piece of gear on a bro and works out his stats. Returns false if he cannot wear it, or the other bro
  * wears the only one. With probeOnly set it only finds that out. */
@@ -667,15 +707,20 @@ bool gear_equip(u8 slotKind, u8 item, u8 member, u8 probeOnly)
     u8 stats[2];
     u8 amounts[2];
 
+    /* the only one of this gear is worn by the other bro: no */
     if (owned[slotKind][item] == 1 && otherGear[slotKind] == item)
         return false;
+
+    /* pants: only for the bros who fit them */
     if (slotKind == GEAR_PANTS && ((gPantsTable[item].wearers >> member) & 1) == 0)
         return false;
 
+    /* only a real equip changes anything; a probe just answers */
     if (probeOnly == 0)
     {
         *slots[slotKind] = item;
 
+        /* pants and badges: the stats of the bro are worked out again */
         if (slotKind != GEAR_ACCESSORIES)
         {
             party_update_stats(member);
@@ -697,6 +742,7 @@ bool gear_equip(u8 slotKind, u8 item, u8 member, u8 probeOnly)
         }
         else
         {
+            /* an accessory resets the stache to its base; a double-stache accessory doubles it */
             gParty->bros[member].stache = gParty->bros[member].stacheBase;
             gParty->bros[member].gearStat[WORN_ACCESSORY_EFFECT] = gAccessoryTable[item].stat;
 
@@ -711,6 +757,10 @@ bool gear_equip(u8 slotKind, u8 item, u8 member, u8 probeOnly)
 
     return true;
 }
+
+/* ==========================================================================
+ * Gear: the lists of what the bros have
+ * ========================================================================== */
 
 /* Lists the gear of one kind that the bros have, with skipWorn only what nobody wears. The rest of the list
  * is filled up with GEAR_NONE. Returns how many there are; out may be NULL. */
@@ -731,13 +781,17 @@ u8 gear_list_fill(u8 kind, u8 *out, u8 skipWorn)
 
     end = out + entryCounts[kind];
 
+    /* every entry of the list, in its order */
     for (i = 0; i < entryCounts[kind]; i++)
     {
         if (itemLists[kind][i] == GEAR_NONE)
             continue;
+
+        /* gear that is not owned is left out */
         if (itemState[kind][itemLists[kind][i]] == 0 || itemState[kind][itemLists[kind][i]] == ITEM_NEVER_HAD)
             continue;
 
+        /* with skipWorn, gear that is worn and has no spare is left out */
         if (skipWorn == 1)
         {
             if (itemLists[kind][i] == marioGear[kind])
@@ -757,11 +811,16 @@ u8 gear_list_fill(u8 kind, u8 *out, u8 skipWorn)
             *out++ = itemLists[kind][i];
     }
 
+    /* the rest of the list is filled with GEAR_NONE */
     while (out < end)
         *out++ = GEAR_NONE;
 
     return count;
 }
+
+/* ==========================================================================
+ * Gear: the bonus stats of a piece
+ * ========================================================================== */
 
 /* What the first bonus of the gear of a kind (enum GearList) that a bro wears does (GearRow.stat1), or
  * GEAR_STAT_NONE */
@@ -829,6 +888,10 @@ u8 gear_second_bonus_stat(u8 kind, u8 bro)
 
     return statKind;
 }
+
+/* ==========================================================================
+ * The points an item restores
+ * ========================================================================== */
 
 /* HP or BP after an item that gives `amount` of them, or a share of the most (ITEM_AMOUNT_...) */
 s32 points_restored(s32 points, s32 maxPoints, s32 amount)

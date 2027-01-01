@@ -135,6 +135,10 @@ SaveMenu::SaveMenu(u32 prio, const char *tag, s32 b) : Task(prio, tag)
     drawTask->parent = this;
 }
 
+/* ==========================================================================
+ * Closing the menu, and the bros shown in it
+ * ========================================================================== */
+
 /* Closes the save menu. */
 SaveMenu::~SaveMenu()
 {
@@ -169,6 +173,10 @@ static void show_bros(SaveMenu *menu)
     }
 }
 
+/* ==========================================================================
+ * Loading, saving and leaving the save menu
+ * ========================================================================== */
+
 /* The save menu, one frame: loads its graphics step by step, takes the input, saves (one block of the EEPROM
  * per frame) while the new area name is written over the old one, and returns to the room or resets the
  * game. */
@@ -183,11 +191,13 @@ void SaveMenu::run()
         s32 i;
         SaveMenuTexts *texts = gSaveMenuTexts[gSys.lang];
 
+        /* the save file in use; nothing is known about the names yet */
         saveFile = gSaveFile;
         marioAlone = 0;
         newNameWidth = 0;
         newNameStart = 0;
 
+        /* an empty slot: there is no old save to show */
         if (((saveFile->slotsUsed >> gSaveSlotCtl.bits.slot) & 1) == 0)
         {
             slotFlags = SLOT_EMPTY;
@@ -199,6 +209,7 @@ void SaveMenu::run()
             u8 *text;
             u32 **fonts = get_font(3);
 
+            /* a broken save is shown like an empty slot */
             if (saveFile->slots[gSaveSlotCtl.bits.slot].index == SAVE_SLOT_BROKEN)
             {
                 SaveMenuTexts *slotTexts = gSaveMenuTexts[gSys.lang];
@@ -210,6 +221,7 @@ void SaveMenu::run()
             }
             else
             {
+                /* a readable save: its area name is looked up */
                 slotFlags = 0;
                 save_slot_get_info(&slot, gSaveSlotCtl.bits.slot);
                 if (slot.area == ROOM_MARIO_ALONE)
@@ -222,6 +234,7 @@ void SaveMenu::run()
 
             if (text != NULL)
             {
+                /* the old name is measured letter by letter, line breaks skipped */
                 while (*text != 0)
                 {
                     s32 code;
@@ -244,6 +257,7 @@ void SaveMenu::run()
                         code = *text++;
                     }
 
+                    /* a space has a fixed width, other letters have their own */
                     if (font == 0 && code == ' ')
                     {
                         oldNameWidth += 2;
@@ -256,10 +270,12 @@ void SaveMenu::run()
                     }
                 }
 
+                /* a margin after the name */
                 oldNameWidth += 2;
             }
         }
 
+        /* the menu starts on the save row, with nothing saved yet */
         saving = 0;
         this->row = SAVE_MENU_ROW_SAVE;
         choice = 1;
@@ -279,10 +295,12 @@ void SaveMenu::run()
         unused66 = 4;
         timer = 0;
 
+        /* a map for the texts of the menu */
         map = new (1, "MMSB", 1) u16[BG_MAP_SIZE / sizeof(u16)];
         rowY[0] = 46;
         rowY[1] = 59;
 
+        /* each line break in the save text moves the title row down */
         for (i = 0;; i++)
         {
             if (texts->text[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_SAVE][i] == 0 &&
@@ -295,6 +313,7 @@ void SaveMenu::run()
 
         rowY[SAVE_MENU_ROW_BACK] = rowY[SAVE_MENU_ROW_TITLE] + 13;
 
+        /* each line break in the title text moves the back row down */
         for (i = 0;; i++)
         {
             if (texts->text[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_TITLE][i] == 0 &&
@@ -338,6 +357,7 @@ void SaveMenu::run()
         break;
 
     case SAVE_MENU_MAKE_TEXT:
+        /* the text engine of the menu, and its tiles in VRAM */
         script = new (0, "TSEV", 0) MenuScript(7, "TSEV");
         script->parent = this;
         gMemFill(0, BG_TILES(2, 0), BG_CHAR_SIZE);
@@ -376,6 +396,7 @@ void SaveMenu::run()
         u8 keys[2] = { 48, 46 };
         s32 i;
 
+        /* the maps are unpacked one after another in VRAM */
         for (i = 0; i < 2; i++)
         {
             packed = menu_gfx_get(keys[i], NULL);
@@ -395,6 +416,7 @@ void SaveMenu::run()
         if (MOD(vramEnd, BG_MAP_SIZE) != 0)
             vramEnd = DIV(vramEnd, BG_MAP_SIZE) * BG_MAP_SIZE + BG_MAP_SIZE;
 
+        /* a small box of map 2 is cleared */
         fill_tile_rect((u16 *)(maps[2] + VRAM), 168, 64, 5, 7, 0, 0);
         this->state = SAVE_MENU_SET_DISPLAY;
         break;
@@ -404,6 +426,7 @@ void SaveMenu::run()
     {
         s32 len;
 
+        /* the Game Boy Player has its own palettes */
         if (gSys.gbPlayer == 0)
             packed = menu_gfx_get(MENU_GFX_SAVE_PALETTES, &len);
         else
@@ -412,6 +435,7 @@ void SaveMenu::run()
         CpuCopy32(packed, BG_PALETTE(0), len);
         gSys.bgPalDirty = ALL_PALETTES;
 
+        /* the background scrolls start at zero */
         REG_BUF_BG0VOFS = 0;
         REG_BUF_BG0HOFS = 0;
         REG_BUF_BG2VOFS = 0;
@@ -419,6 +443,7 @@ void SaveMenu::run()
         REG_BUF_BG3HOFS = 0;
         REG_BUF_BG3VOFS = 0;
 
+        /* text on BG0, the picture on BG3 */
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(26);
         REG_BUF_BG3CNT = ((maps[0] >> 11) & 0x1F) << 8 | BGCNT_PRIORITY(2);
         REG_BUF_WIN0H = WIN_RANGE(NAME_X, NAME_X);
@@ -426,6 +451,7 @@ void SaveMenu::run()
         REG_BUF_WININ = (WIN_BG_ALL & ~WIN_BG0) | WIN_OBJ;
         REG_BUF_WINOUT = WIN_BG_ALL | WIN_OBJ;
 
+        /* an old save: its slot map is shown on BG2 */
         if (slotFlags != 0)
         {
             REG_BUF_BG2CNT = ((maps[1] >> 11) & 0x1F) << 8 | BGCNT_PRIORITY(2);
@@ -449,6 +475,7 @@ void SaveMenu::run()
         if (gUnpackQueueCount != 0)
             break;
 
+        /* the text and the name are drawn once the tiles are unpacked */
         redraw = SAVE_MENU_REDRAW_TEXT;
         redrawPart = REDRAW_BOX_AND_NAME;
         textPos = 0;
@@ -471,6 +498,7 @@ void SaveMenu::run()
 
     case SAVE_MENU_CHOOSE:
     {
+        /* the keys: 1 leaves the menu, 2 starts the save */
         u8 result = input();
 
         if (result == 1)
@@ -490,8 +518,10 @@ void SaveMenu::run()
         if (saving != 2)
             break;
 
+        /* the pens move one frame, then the name is written */
         step_name();
 
+        /* when the name is written, the cover animation shows the result */
         if (timer == 0)
         {
             s32 i;
@@ -506,6 +536,7 @@ void SaveMenu::run()
                 break;
             }
 
+            /* at frame 9 of the cover the new bros are shown, once */
             if (cover[0]->frame == 9 && showNew == 0)
             {
                 play_sound(SE_NEW_SAVE_SHOWN, -1);
@@ -534,6 +565,7 @@ void SaveMenu::run()
             if (!cover[0]->hold)
                 break;
 
+            /* sound comes back; the covers run on to the end of their animation */
             gSys.soundOn = 1;
             gSys.maySleep = 1;
             gSys.resetCombo = 1;
@@ -547,13 +579,17 @@ void SaveMenu::run()
         }
         else if (timer == SAVE_TIMER_WRITING)
         {
+            /* the area name must be finished before the save is written */
             if (nameReady == 0)
                 break;
 
+            /* the screen is drawn, then eight blocks of the save are written */
             drawTask->run();
             frame_update();
 
             nextBlock = save_slot_write_blocks(nextBlock, 8);
+
+            /* a failed write marks the slot as broken */
             if (nextBlock == SAVE_BLOCK_FAILED)
             {
                 sound_driver_init();
@@ -571,6 +607,7 @@ void SaveMenu::run()
                 break;
             }
 
+            /* the last block of the slot is written: the sound comes back */
             if (nextBlock == (gSaveSlotCtl.bits.slot + 1) * SAVE_SLOT_BLOCKS + 2)
             {
                 sound_driver_init();
@@ -579,6 +616,7 @@ void SaveMenu::run()
         }
         else
         {
+            /* the save waits 42 frames, then the sound stops for the writing */
             if (++timer <= 42)
                 break;
 
@@ -590,6 +628,7 @@ void SaveMenu::run()
         break;
 
     case SAVE_MENU_FAILED:
+        /* the pens slide down out of the picture after a failed save */
         if (writer->y < PEN_Y_HIDDEN)
             writer->y += 4;
         if (eraser->y < PEN_Y_HIDDEN)
@@ -597,11 +636,13 @@ void SaveMenu::run()
         if (writerDone->y < PEN_Y_HIDDEN)
             writerDone->y += 4;
 
+        /* the sound comes back, and after ten frames the music at half volume */
         if (timer == 0)
             gSys.soundOn = 1;
         else if (timer == 10)
             music_resume_players(songMask, songs, FULL_VOLUME / 2);
 
+        /* the message stays for 180 frames, then A or B leaves */
         if (++timer <= 180)
             break;
         if (!(this->keys->pressed & (A_BUTTON | B_BUTTON)))
@@ -612,6 +653,7 @@ void SaveMenu::run()
         break;
 
     case SAVE_MENU_FADE_OUT:
+        /* leaving to the title fades to white, other rows to the default colour */
         if ((this->row & SAVE_MENU_ROW) == SAVE_MENU_ROW_TITLE)
             fade_out(FADE_WHITE);
         else
@@ -622,6 +664,7 @@ void SaveMenu::run()
 
     case SAVE_MENU_CLOSE:
     {
+        /* when the fade is over, the keys and the palette are given back */
         if (is_fading())
             break;
 
@@ -630,11 +673,13 @@ void SaveMenu::run()
         gSys.bgPalDirty = 1;
         gSys.keyMask = savedKeyMask;
 
+        /* the keys get back the delay and the interval they had before the menu */
         this->keys->delay = savedKeyDelay;
         this->keys->interval = savedKeyInterval;
         gUnpackTask = unpack_queue_run;
         delete this;
 
+        /* leaving through the title row restarts the game; otherwise the room goes on */
         if (row == SAVE_MENU_ROW_TITLE)
         {
             restart_game();
@@ -647,6 +692,10 @@ void SaveMenu::run()
     }
 }
 
+/* ==========================================================================
+ * Keys: choosing a row, the question, and saving
+ * ========================================================================== */
+
 /* The keys in the menu and in the question about a row. Returns 1 when the menu is to be left, 2 when the
  * game is to be saved: then the save file has the current game already and the pens for the area's name are
  * set up. */
@@ -654,10 +703,12 @@ u8 SaveMenu::input()
 {
     Room *room = (Room *)parent;
 
+    /* in a question, A answers it and B goes back to the row */
     if (row & SAVE_MENU_CONFIRM)
     {
         if (keys->pressed & A_BUTTON)
         {
+            /* No (the default): the question closes, and the row is shown again */
             if (choice != 0)
             {
                 play_sound(SE_MENU_BACK, -1);
@@ -670,20 +721,27 @@ u8 SaveMenu::input()
             }
             else
             {
+                /* Yes: the current game is saved into the slot */
                 u32 **fonts = get_font(3);
 
+                /* an old save in this slot: writing starts at the blocks of the slot */
                 if ((saveFile->slotsUsed >> gSaveSlotCtl.bits.slot) & 1)
                     nextBlock = gSaveSlotCtl.bits.slot * SAVE_SLOT_BLOCKS + 2;
 
+                /* the room writes the current game into the save file */
                 room->write_save();
                 save_slot_update(SAVE_SLOT_STORE);
                 gSys.maySleep = 0;
                 gSys.resetCombo = 0;
 
+                /* the room the leader is in is where the save is */
                 u8 leader = saveFile->slots[gSaveSlotCtl.bits.slot].data.room.leader;
+
+                /* saved while Mario is alone: the map is noted */
                 if (saveFile->slots[gSaveSlotCtl.bits.slot].data.room.bros[leader].room == ROOM_MARIO_ALONE)
                     marioAlone |= NEW_SAVE_IN_113;
 
+                /* the name of the area the new save is in */
                 leader = saveFile->slots[gSaveSlotCtl.bits.slot].data.room.leader;
                 u8 *name = room_area_name(saveFile->slots[gSaveSlotCtl.bits.slot].data.room.bros[leader].room);
                 newNameStart = 0;
@@ -693,6 +751,7 @@ u8 SaveMenu::input()
                 {
                     s32 code;
 
+                    /* the new name is measured letter by letter, as the old one was */
                     while (*name != 0)
                     {
                         do
@@ -730,6 +789,7 @@ u8 SaveMenu::input()
 
                     newNameWidth = newNameStart;
 
+                    /* the second pass continues from the start: its end is the width */
                     while (*name != 0)
                     {
                         do
@@ -765,9 +825,11 @@ u8 SaveMenu::input()
                         }
                     }
 
+                    /* a margin after the name */
                     newNameWidth += 2;
                 }
 
+                /* an old save: the old and the new area names are compared */
                 if ((slotFlags & SLOT_EMPTY) == 0)
                 {
                     u8 *oldName = room_area_name(slot.area);
@@ -777,12 +839,14 @@ u8 SaveMenu::input()
                         room_area_name(saveFile->slots[gSaveSlotCtl.bits.slot].data.room.bros[leader].room);
                     if (oldName != NULL && name != NULL)
                     {
+                        /* the same area: the name does not change, so nothing is erased */
                         if (oldName == name)
                         {
                             slotFlags = 0;
                         }
                         else
                         {
+                            /* the names are compared letter by letter until both end */
                             while (*name != 0 || *oldName != 0)
                             {
                                 u8 oldChar;
@@ -814,6 +878,7 @@ u8 SaveMenu::input()
                     }
                 }
 
+                /* the choice is made: the music fades and the pens start */
                 choice = SAVE_CHOICE_MADE;
                 timer = 1;
                 songMask = music_fade_out_players(songs, 30);
@@ -824,6 +889,7 @@ u8 SaveMenu::input()
                 redrawPart = REDRAW_BOX;
                 textPos = 0;
 
+                /* an empty slot: the new name is written */
                 if (slotFlags & SLOT_EMPTY)
                 {
                     if (slot.area == NO_AREA)
@@ -849,6 +915,7 @@ u8 SaveMenu::input()
                 }
                 else if (slotFlags & (SLOT_SAME_NAME | SLOT_OTHER_NAME))
                 {
+                    /* the old name is erased first, from its end */
                     REG_BUF_WIN0H = WIN_RANGE(oldNameWidth + NAME_X, oldNameWidth + NAME_X);
                     REG_BUF_WIN0V = WIN_RANGE(128, 144);
                     REG_BUF_WININ = (WIN_BG_ALL & ~WIN_BG0) | WIN_OBJ;
@@ -863,6 +930,7 @@ u8 SaveMenu::input()
                     nameReady = 1;
                 }
 
+                /* the confirm sound plays, then the save starts */
                 play_sound(SE_MENU_CONFIRM, -1);
                 return 2;
             }
@@ -879,6 +947,7 @@ u8 SaveMenu::input()
         }
         else if (keys->pressed & DPAD_UP)
         {
+            /* the cursor wraps between Yes and No */
             if (choice == 0)
                 choice = 1;
             else
@@ -900,6 +969,7 @@ u8 SaveMenu::input()
     }
     else
     {
+        /* in the list of rows: B leaves the menu */
         if (keys->pressed & B_BUTTON)
         {
             play_sound(SE_MENU_BACK, -1);
@@ -907,6 +977,7 @@ u8 SaveMenu::input()
             return 1;
         }
 
+        /* A on a row: the back row leaves, another row asks its question */
         if (keys->pressed & A_BUTTON)
         {
             if (row == SAVE_MENU_ROW_BACK)
@@ -926,6 +997,7 @@ u8 SaveMenu::input()
         }
         else if (keys->pressed & DPAD_UP)
         {
+            /* up from the save row wraps to the back row */
             if (row == SAVE_MENU_ROW_SAVE)
                 row = SAVE_MENU_ROW_BACK;
             else
@@ -949,6 +1021,10 @@ u8 SaveMenu::input()
     return 0;
 }
 
+/* ==========================================================================
+ * The sprites of the menu: cursor, pens, covers, bros
+ * ========================================================================== */
+
 /* Makes the cursor, the two pens, the cover, and the bros of the old save and of the current game. */
 void SaveMenu::make_sprites()
 {
@@ -956,6 +1032,7 @@ void SaveMenu::make_sprites()
     s32 coverX[5] = { 200, 120, 232, 96 };
     s32 coverY[5] = { 128, 24, 136, 24 };
 
+    /* the cursor is a sprite of the menu, at the row it is on */
     obj_palettes_load(5, PALETTES_SAVE_MENU, 0, 0, 0, &slotMask, -1);
     cursor = sprite_new(5, SPRITE_SAVE_MENU, 0, -1, -1, -1, -1);
     sprite_set_anim(cursor, SAVE_ANIM_CURSOR, -1, NULL, 0);
@@ -963,6 +1040,7 @@ void SaveMenu::make_sprites()
     cursor->x = 36;
     cursor->y = rowY[row];
 
+    /* the cursor is drawn with the menu's depth and priorities */
     cursor->prio0 = 0;
     cursor->prio1 = 0;
     cursor->prio2 = 0;
@@ -972,6 +1050,7 @@ void SaveMenu::make_sprites()
     cursor->callAlways = 0;
     cursor->unpackNow = 0;
 
+    /* the writer pen: hidden under the box until it is used */
     writer = sprite_new(5, SPRITE_SAVE_MENU, 0, -1, -1, -1, -1);
     sprite_set_anim(writer, SAVE_ANIM_WRITER, -1, NULL, 0);
     sprite_turn_on(writer);
@@ -988,6 +1067,7 @@ void SaveMenu::make_sprites()
     writer->unpackNow = 0;
     writer->hold = 1;
 
+    /* the eraser pen, also hidden until it is used */
     eraser = sprite_new(5, SPRITE_SAVE_MENU, 0, -1, -1, -1, -1);
     sprite_set_anim(eraser, SAVE_ANIM_ERASER, -1, NULL, 0);
     sprite_turn_on(eraser);
@@ -1004,6 +1084,7 @@ void SaveMenu::make_sprites()
     eraser->unpackNow = 0;
     eraser->hold = 1;
 
+    /* the pen that writes the last letter; it leaves afterwards */
     writerDone = sprite_new(5, SPRITE_SAVE_MENU, 0, -1, -1, -1, -1);
     sprite_set_anim(writerDone, SAVE_ANIM_WRITER_DONE, -1, NULL, 0);
     sprite_turn_on(writerDone);
@@ -1020,6 +1101,7 @@ void SaveMenu::make_sprites()
     writerDone->unpackNow = 0;
     writerDone->hold = 1;
 
+    /* four covers hide the bros until the new save is shown */
     for (s32 i = 0; i < 4; i++)
     {
         cover[i] = sprite_new(5, SPRITE_SAVE_MENU, 0, -1, -1, -1, -1);
@@ -1051,10 +1133,12 @@ void SaveMenu::make_sprites()
         cover[i]->endMode = ANIM_HOLD_LAST;
     }
 
+    /* the bros of the old save, if there is one */
     if ((slotFlags & SLOT_EMPTY) == 0)
     {
         s32 k;
 
+        /* each old bro: his own sprite, or the missing-bro picture */
         for (k = 0; k < 2; k++)
         {
             if (slot.sprites[k].spriteId != 0 && (slot.bros == 2 || slot.bros == k))
@@ -1104,6 +1188,7 @@ void SaveMenu::make_sprites()
 
     s32 k;
 
+    /* each bro: the missing-bro picture if he is not shown here */
     for (k = 0; k < 2; k++)
     {
         if (gPartySpriteRecs[k].spriteId == 0 || (!room->together && !room->switching && room->leader != k))
@@ -1150,10 +1235,15 @@ void SaveMenu::make_sprites()
         }
     }
 
+    /* the sprites are placed and drawn once before the first frame */
     sprites_step_anims();
     sprites_draw();
     gSortOamNodes(gObjLists.oamNodes, gObjLists.oamNodes + (OAM_NODE_COUNT - 1));
 }
+
+/* ==========================================================================
+ * Texts and info of the menu
+ * ========================================================================== */
 
 /* Draws the coins, the play time and the faces of the bros, of the new save if it is shown, otherwise of the
  * old one. */
@@ -1203,11 +1293,14 @@ void SaveMenu::draw_texts()
         u8 *area = NULL;
         SaveMenuTexts *texts = gSaveMenuTexts[gSys.lang];
 
+        /* the box is drawn unless only the name changed */
         if (redrawPart != REDRAW_NAME)
         {
+            /* a new text starts with an empty box */
             if (textPos == 0)
                 gMemFill(0, boxTiles, TEXT_BOX_SIZE);
 
+            /* a failed save: the box says so */
             if (nextBlock == SAVE_BLOCK_FAILED)
             {
                 text_printer_setup(&printers[0], boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 9, 4);
@@ -1222,6 +1315,7 @@ void SaveMenu::draw_texts()
             }
             else if (choice & SAVE_CHOICE_MADE)
             {
+                /* the save is done: the box says that the game is saved */
                 if (saving == 2 && timer == 0)
                 {
                     text_printer_setup(&printers[0], boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 5, 4);
@@ -1244,6 +1338,7 @@ void SaveMenu::draw_texts()
                         text_set_string(&printers[0], 0, 11, texts->text[SAVE_MENU_TEXT_SAVING]);
                     }
 
+                    /* the saving text goes on from where the last frame stopped */
                     i = textPos;
 
                     for (;;)
@@ -1255,6 +1350,7 @@ void SaveMenu::draw_texts()
                             break;
                         }
 
+                        /* this frame stops before the third line break: two lines per frame */
                         if (texts->text[SAVE_MENU_TEXT_SAVING][i] == 0 &&
                             texts->text[SAVE_MENU_TEXT_SAVING][i - 1] == TEXT_COMMAND && ++count == 3)
                             break;
@@ -1279,13 +1375,16 @@ void SaveMenu::draw_texts()
                     text_print_char(&printers[0]);
                 }
 
+                /* the answers Yes and No under the question */
                 draw_text(boxTiles, TEXT_BOX_WIDTH, 0, 50, texts->text[SAVE_MENU_TEXT_YES], TEXT_ON_BOX);
                 draw_text(boxTiles, TEXT_BOX_WIDTH, 0, 63, texts->text[SAVE_MENU_TEXT_NO], TEXT_ON_BOX);
             }
             else
             {
+                /* the three rows are drawn one below the other, counting their lines */
                 s32 lines = 0;
 
+                /* the save row first: its text, and the count of its lines */
                 text_printer_setup(&printers[SAVE_MENU_ROW_SAVE], boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 5,
                                    4);
                 text_set_string(&printers[SAVE_MENU_ROW_SAVE], 0, 11,
@@ -1303,6 +1402,7 @@ void SaveMenu::draw_texts()
                     text_print_char(&printers[SAVE_MENU_ROW_SAVE]);
                 }
 
+                /* the title row starts below the lines above it */
                 text_printer_setup(&printers[SAVE_MENU_ROW_TITLE], boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 5,
                                    4);
                 text_set_string(&printers[SAVE_MENU_ROW_TITLE], 0, lines * 13 + 24,
@@ -1320,6 +1420,7 @@ void SaveMenu::draw_texts()
                     text_print_char(&printers[SAVE_MENU_ROW_TITLE]);
                 }
 
+                /* the back row starts below the title row */
                 text_printer_setup(&printers[SAVE_MENU_ROW_BACK], boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 5,
                                    4);
                 text_set_string(&printers[SAVE_MENU_ROW_BACK], 0, lines * 13 + 37,
@@ -1338,12 +1439,15 @@ void SaveMenu::draw_texts()
                 }
             }
 
+            /* the box goes to the screen once the whole text is drawn */
             if (textPos == 0)
                 MEM_COPY(boxTiles, boxTiles - script->text->state->bufferOffset, TEXT_BOX_SIZE);
         }
 
+        /* the name is drawn unless only the box changed */
         if (redrawPart != REDRAW_BOX)
         {
+            /* a pending window size is applied now */
             if (win0H != 0)
             {
                 REG_BUF_WIN0H = win0H;
@@ -1351,14 +1455,17 @@ void SaveMenu::draw_texts()
                 nameReady = 1;
             }
 
+            /* the tiles of the name are cleared before the new name */
             gMemFill(0, areaTiles, AREA_NAME_SIZE);
 
+            /* a failed save, or no old area: the text says there is no save */
             if (nextBlock == SAVE_BLOCK_FAILED || slot.area == NO_AREA)
             {
                 area = texts->text[SAVE_MENU_TEXT_NO_SAVE];
             }
             else if (nameStep == NAME_WRITER_COMES || nameWritten != 0)
             {
+                /* the new area name: the area of the leader of the new save */
                 u8 leader = saveFile->slots[gSaveSlotCtl.bits.slot].data.room.leader;
 
                 area = room_area_name(saveFile->slots[gSaveSlotCtl.bits.slot].data.room.bros[leader].room);
@@ -1369,6 +1476,7 @@ void SaveMenu::draw_texts()
                 area = room_area_name(slot.area);
             }
 
+            /* a name is printed into its tiles */
             if (area != NULL)
             {
                 text_printer_setup(&areaPrinter, areaTiles, AREA_NAME_WIDTH, 0, 0, 0, 0, 2, 11, 4);
@@ -1382,6 +1490,7 @@ void SaveMenu::draw_texts()
                 } while (text_print_char(&areaPrinter) != 0);
             }
 
+            /* the name's tiles go to the screen */
             MEM_COPY(areaTiles, areaTiles - script->text->state->bufferOffset, AREA_NAME_SIZE);
             redrawPart = REDRAW_BOX_AND_NAME;
         }
@@ -1396,6 +1505,7 @@ void SaveMenu::draw_texts()
     }
     else if (mode == SAVE_MENU_ALLOC_TEXT)
     {
+        /* room for the box and the name is taken from the tile heap */
         boxTiles = tileHeap->alloc(TEXT_BOX_SIZE) + script->text->state->bufferOffset;
         gMemFill(0, boxTiles, TEXT_BOX_SIZE);
         fill_tile_rect(map, 32, 32, TEXT_BOX_WIDTH, TEXT_BOX_HEIGHT,
@@ -1411,14 +1521,20 @@ void SaveMenu::draw_texts()
 
     if (textPos == 0)
     {
+        /* if the name is still to draw, it comes next */
         if (redrawPart == 0)
             redraw = 0;
         else
             redrawPart = REDRAW_NAME;
     }
 
+    /* the text map goes to the screen */
     MEM_COPY(map, BG_MAP(26), BG_MAP_SIZE);
 }
+
+/* ==========================================================================
+ * The pens that write and erase the area name
+ * ========================================================================== */
 
 /* Moves the pens, one frame: the eraser covers the old name as far as it differs (steps 5-7), the writer
  * uncovers the new one (steps 1-4). */
@@ -1428,6 +1544,7 @@ void SaveMenu::step_name()
 
     switch (nameStep)
     {
+    /* the writer comes up to the line of the name */
     case NAME_WRITER_COMES:
         if (writer->y > PEN_Y)
         {
@@ -1436,6 +1553,7 @@ void SaveMenu::step_name()
                 break;
         }
 
+        /* the name changes: the writer writes it; else the name is done at once */
         if (slotFlags != 0)
         {
             nameStep = NAME_WRITE;
@@ -1457,6 +1575,7 @@ void SaveMenu::step_name()
         break;
 
     case NAME_WRITE:
+        /* the writer moves right one step a frame, the window shows the letters it passes */
         if (writer->x < newNameWidth + 40)
         {
             writer->x += 1;
@@ -1472,6 +1591,7 @@ void SaveMenu::step_name()
         nameWritten = 1;
         writer->x = newNameWidth + 40;
 
+        /* the writer waits while the save goes on */
         if (timer != 0)
         {
             nameStep = NAME_WRITER_RESTS;
@@ -1504,6 +1624,7 @@ void SaveMenu::step_name()
         break;
 
     case NAME_WRITER_LEAVES:
+        /* the finished pen goes down out of the picture */
         if (writerDone->y < PEN_Y_HIDDEN)
         {
             writerDone->y += 4;
@@ -1517,6 +1638,7 @@ void SaveMenu::step_name()
         break;
 
     case NAME_ERASER_COMES:
+        /* the eraser comes up to the line of the name */
         if (eraser->y > PEN_Y)
         {
             eraser->y -= 4;
@@ -1524,6 +1646,7 @@ void SaveMenu::step_name()
                 break;
         }
 
+        /* the eraser moves along the old name */
         nameStep = NAME_ERASE;
         eraser->y = PEN_Y;
         eraser->hold = 0;
@@ -1534,6 +1657,7 @@ void SaveMenu::step_name()
         if (pos < 0)
             pos = 0;
 
+        /* the same name: the eraser moves left from the end of the old name to where the new one starts */
         if (slotFlags & SLOT_SAME_NAME)
         {
             if (newNameStart + NAME_X < eraser->x)
@@ -1576,6 +1700,7 @@ void SaveMenu::step_name()
         writer->x = eraser->x;
         eraser->y = PEN_Y_HIDDEN;
 
+        /* the window covers the part that both names share */
         if (slotFlags & SLOT_SAME_NAME)
         {
             if (oldNameWidth < newNameWidth)
@@ -1603,6 +1728,7 @@ void SaveMenu::step_name()
             }
         }
 
+    /* the old name is gone: the writer comes for the new one */
     case NAME_ERASED:
         nameStep = NAME_WRITER_COMES;
         redraw = SAVE_MENU_REDRAW_TEXT;
@@ -1611,6 +1737,10 @@ void SaveMenu::step_name()
         break;
     }
 }
+
+/* ==========================================================================
+ * Drawing the menu every frame
+ * ========================================================================== */
 
 /* Draws the levels of the bros (not called; SaveMenuDrawTask::run has the same lines). */
 u16 *SaveMenu::draw_levels(u16 *oam)
@@ -1658,6 +1788,10 @@ void SaveMenuDrawTask::run()
         }
     }
 }
+
+/* ==========================================================================
+ * Fading the menu in and out
+ * ========================================================================== */
 
 /* Shows the menu. */
 void SaveMenu::fade_in()

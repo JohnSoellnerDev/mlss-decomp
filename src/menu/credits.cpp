@@ -269,17 +269,25 @@ Credits::Credits(u8 prio, const char *tag) : Task(prio, tag)
     REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(31);
 }
 
+/* ==========================================================================
+ * The credits: one frame of the script
+ * ========================================================================== */
+
 /* Frame step of the credits: the blend, the two palette fades, the script, the names, the scrolling and
  * the movement of every sprite. */
 void Credits::run()
 {
     s32 k;
 
+    /* the blend: a fade, or two layers cross-fading, one step per frame */
     if (blend != CREDITS_NO_BLEND)
     {
         blendLeft--;
+
+        /* the blend's progress, from 0 to 16, from the frames left */
         u32 frac = (u8)DIV(blendLeft << 4, blendFrames);
 
+        /* the blend sets its registers; which ones depends on the kind */
         switch (blend)
         {
         case CREDITS_BLEND_FADE_IN:
@@ -315,6 +323,7 @@ void Credits::run()
             break;
         }
 
+        /* the blend is over: some layers go off, the end restarts the game */
         if (blendLeft == 0)
         {
             switch (blend)
@@ -349,6 +358,7 @@ void Credits::run()
     /* the two palette fades: each step mixes the start colours towards the target colours */
     for (s32 j = 0; j < 2; j++)
     {
+        /* a palette fade is running: one step of it */
         if (fadeLeft[j] != 0)
         {
             u32 slot;
@@ -364,6 +374,7 @@ void Credits::run()
             steps = fadeLeft[j];
             u32 len = fadeFrames[j];
 
+            /* each colour moves toward its target by one step */
             for (k = 0; k < 16; k++, src++, cur++)
             {
                 u32 fromR = RED(*cur);
@@ -379,6 +390,7 @@ void Credits::run()
                 BG_PALETTE(slot)[k] = RGB(r, g, b);
             }
 
+            /* the faded colours go to the screen: background or sprite palette */
             if (slot < 16)
             {
                 gSys.bgPalDirty |= 1 << slot;
@@ -390,9 +402,11 @@ void Credits::run()
         }
     }
 
+    /* the states of the credits: loading, running, waiting */
     switch (state)
     {
     case CREDITS_LOADING:
+        /* the picture has loaded: the windows are set up */
         if (map->phase == 0)
         {
             gSys.palMask = -1;
@@ -435,6 +449,7 @@ void Credits::run()
             gBgRequestPtr->outObj = 1;
             gBgRequestPtr->outEff = 1;
 
+            /* the screen is shown now, and the credits run */
             fader->resume();
             REG_BUF_DISPCNT |=
                 DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_OBJ_ON;
@@ -444,18 +459,22 @@ void Credits::run()
         break;
 
     case CREDITS_RUNNING:
+        /* the cues of the script: each is run when its time has come */
         if (cue[CUE_TIME] != CREDITS_END)
         {
+            /* all cues for this tick are run */
             while (tick == cue[CUE_TIME])
             {
                 u32 cmd = cue[CUE_CMD];
 
                 switch (cmd)
                 {
+                /* a sprite is shown, with its animation and palette */
                 case CREDITS_SHOW_SPRITE:
                 {
                     u32 idx = cue[CUE_A];
 
+                    /* Hermie's picture depends on the star flag */
                     if (idx == CREDITS_HERMIE)
                     {
                         sprite_set_anim(sprites[CREDITS_HERMIE],
@@ -467,9 +486,11 @@ void Credits::run()
                     sprites[idx]->palMask <<=
                         gCreditsSprites[idx * CREDITS_DEF_SIZE + CREDITS_DEF_PALETTE_SHIFT];
 
+                    /* what the sprite does as it comes in */
                     switch (idx)
                     {
                     case CREDITS_STAR:
+                        /* the star flies the first path; the second one starts when the first ends */
                         if (!secondFlight)
                         {
                             path.start(gCreditsFlight1, 18, 0x100);
@@ -487,6 +508,7 @@ void Credits::run()
 
                         break;
 
+                    /* the sun in the sea: its sprite blends with the background */
                     case CREDITS_SUN_IN_SEA:
                         gBgRequestPtr->bBg1 = 1;
                         gBgRequestPtr->bBg2 = 1;
@@ -497,6 +519,7 @@ void Credits::run()
                         sprites[idx]->objMode = OBJ_MODE_BLEND;
                         break;
 
+                    /* The End: the layers change, and the text fades in */
                     case CREDITS_THE_END:
                         gBgRequestPtr->aBg0 = 0;
                         gBgRequestPtr->aBg1 = 0;
@@ -520,6 +543,7 @@ void Credits::run()
                         blendLeft = blendFrames = 60;
                         break;
 
+                    /* the beams: they blend with the background */
                     case CREDITS_BEAM1:
                     case CREDITS_BEAM2:
                     case CREDITS_BEAM3:
@@ -540,6 +564,7 @@ void Credits::run()
                     sprite_turn_off(sprites[cue[CUE_A]]);
                     break;
 
+                /* music: start, stop, or change its volume */
                 case CREDITS_START_MUSIC:
                     music_play(0, SONG_CREDITS, -1);
                     break;
@@ -552,11 +577,13 @@ void Credits::run()
                     music_set_volume(0, 0, cue[CUE_A]);
                     break;
 
+                /* fade in from black over the frames of the cue */
                 case CREDITS_FADE_IN:
                     blend = CREDITS_BLEND_FADE_IN;
                     blendLeft = blendFrames = cue[CUE_A];
                     break;
 
+                /* fade out to black: every layer is darkened */
                 case CREDITS_FADE_OUT:
                     blend = CREDITS_BLEND_FADE_OUT;
                     blendLeft = blendFrames = cue[CUE_A];
@@ -571,6 +598,7 @@ void Credits::run()
                     gBgRequestPtr->evy = 0;
                     break;
 
+                /* the next picture: it cross-fades with the old one, from BG1 or BG2 by turns */
                 case CREDITS_NEXT_PICTURE:
                     gBgRequestPtr->aBg0 = 0;
                     gBgRequestPtr->aBg1 = 1;
@@ -606,11 +634,13 @@ void Credits::run()
                     pictureCount++;
                     break;
 
+                /* a palette fade: the colours go to black over the frames of the cue */
                 case CREDITS_FADE_PALETTES:
                     fader->fade_start(PALETTE_FADE_OUT, RGB_BLACK, cue[CUE_A], cue[CUE_C], cue[CUE_B], NULL,
                                       NULL);
                     break;
 
+                /* the names start to be printed, scrolling up */
                 case CREDITS_START_TEXT:
                     printsText = 1;
                     gCreditsTextStopped = 0;
@@ -620,6 +650,7 @@ void Credits::run()
                     printsText = 0;
                     break;
 
+                /* the wavy bands start: the interrupt moves them on each frame */
                 case CREDITS_START_BANDS:
                     gCreditsBands->on = 1;
                     gCreditsBands->fast = 0;
@@ -636,6 +667,7 @@ void Credits::run()
                     gCreditsBands->on = 0;
                     break;
 
+                /* the picture starts to scroll up */
                 case CREDITS_START_SCROLL:
                     scrolls = 1;
                     break;
@@ -644,15 +676,18 @@ void Credits::run()
                     scrolls = 0;
                     break;
 
+                /* the next picture is loaded */
                 case CREDITS_LOAD_PICTURE:
                     picture++;
                     map->change(picture);
                     break;
 
+                /* the tiles are copied to video memory at the next frame */
                 case CREDITS_COPY_TILES:
                     dma_copy_or_queue(tiles, BG_TILES(2, 0), 256 * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
                     break;
 
+                /* a bank of map data goes to video memory, at the next frame */
                 case CREDITS_COPY_BANK:
                 {
                     u32 bank = cue[CUE_A];
@@ -662,6 +697,7 @@ void Credits::run()
                     break;
                 }
 
+                /* a background layer is shown, with its scroll and its screen block */
                 case CREDITS_SHOW_BG:
                 {
                     u32 bg = gCreditsBgSetups[cue[CUE_A] * 4];
@@ -671,6 +707,7 @@ void Credits::run()
 
                     switch (cue[CUE_A])
                     {
+                    /* the sky: its scroll position goes on from here */
                     case CREDITS_BG_SKY:
                         skyX = gCreditsBgSetups[CREDITS_BG_SKY * 4 + 1] * ONE_PIXEL;
                         break;
@@ -681,6 +718,7 @@ void Credits::run()
                         gBgRequestPtr->outBg3 = 0;
                         break;
 
+                    /* the last text: its palette is loaded, and a window shows it */
                     case CREDITS_BG_LAST_TEXT:
                         MEM_COPY(gSys.gbPlayer == 0 ? gCreditsEndPalette : gCreditsEndPaletteBright,
                                  BG_PALETTE(1), PALETTE_SIZE);
@@ -709,6 +747,7 @@ void Credits::run()
                         break;
                     }
 
+                    /* a layer with a picture is taken out of the bands */
                     if (bg == 1)
                         gCreditsBands->onBg1 = 0;
                     else if (bg == 2)
@@ -735,10 +774,12 @@ void Credits::run()
                     gBgRequestPtr->win1Top = SCREEN_HEIGHT;
                     break;
 
+                /* a sprite gets its action: how it moves from now on */
                 case CREDITS_SPRITE_ACTION:
                     spriteAction[cue[CUE_A]] = cue[CUE_B];
                     break;
 
+                /* the first free fade slot takes the sprite's palette */
                 case CREDITS_FADE_SPRITE:
                     for (k = 0; k < 2; k++)
                     {
@@ -770,6 +811,7 @@ void Credits::run()
 
                     break;
 
+                /* a row of the background palette fades to a new colour set, in a free fade slot */
                 case CREDITS_FADE_ROW:
                     for (s32 j = 0; j < 2; j++)
                     {
@@ -786,18 +828,22 @@ void Credits::run()
 
                     break;
 
+                /* the script waits for a button press */
                 case CREDITS_WAIT_FOR_KEY:
                     state = CREDITS_WAITING;
                     break;
 
+                /* the window follows the star sideways from now on */
                 case CREDITS_WINDOW_FOLLOWS_X:
                     windowFollowsX = 1;
                     break;
 
+                /* the window follows the star up and down */
                 case CREDITS_WINDOWS_FOLLOW_Y:
                     windowsFollowY = 1;
                     break;
 
+                /* a background layer gets a new priority */
                 case CREDITS_BG_PRIORITY:
                     switch (cue[CUE_A])
                     {
@@ -817,6 +863,7 @@ void Credits::run()
 
                     break;
 
+                /* a sprite changes its animation */
                 case CREDITS_SPRITE_ANIM:
                     sprite_set_anim(sprites[cue[CUE_A]], cue[CUE_B], 0, NULL, 0);
                     break;
@@ -838,15 +885,18 @@ void Credits::run()
                     break;
                 }
 
+                /* the next cue */
                 cue += gCreditsCueSizes[cmd];
             }
 
+            /* one tick of the script is done */
             tick++;
         }
 
         break;
 
     case CREDITS_WAITING:
+        /* A, B or Start: the credits fade out and end */
         if (gSys.keys[0].pressed & (A_BUTTON | B_BUTTON | START_BUTTON))
         {
             blend = CREDITS_BLEND_END;
@@ -867,6 +917,7 @@ void Credits::run()
         break;
     }
 
+    /* the sprites animate */
     sprites_step_anims();
 
     /* the names have moved up by a row of tiles */
@@ -882,8 +933,10 @@ void Credits::run()
                  CREDITS_TEXT_ROW);
     }
 
+    /* the names are printed line by line, while the text is on */
     if (printsText && textLine < CREDITS_TEXT_LINES)
     {
+        /* the wait is over: the next name or command is read */
         if (textWait == 0)
         {
             /* FF 01: stop for so many frames, FF 02: fade out in so many frames */
@@ -891,11 +944,13 @@ void Credits::run()
             {
                 switch (gCreditsNames[textLine][1])
                 {
+                /* command 1: the printing stops for a number of frames */
                 case 1:
                     gCreditsTextStopped = 1;
                     textWait = gCreditsNames[textLine][2] | (gCreditsNames[textLine][3] << 8);
                     break;
 
+                /* command 2: the names fade out over some frames */
                 case 2:
                     blend = CREDITS_BLEND_BG0_OUT;
                     blendLeft = blendFrames = gCreditsNames[textLine][2] | (gCreditsNames[textLine][3] << 8);
@@ -927,6 +982,7 @@ void Credits::run()
                 u8 line = (gCreditsTextScroll >> 8) & 7;
                 u8 rows = 0;
 
+                /* the name is printed into the text tiles */
                 do
                 {
                     text_printer_setup(printer, textTiles, 30, 8, 0, 0, 1, 4, 6, 5);
@@ -934,6 +990,7 @@ void Credits::run()
 
                     do
                     {
+                        /* a place command is skipped, the text goes on */
                         if (printer->text[0] == TEXT_COMMAND && printer->text[1] == TEXT_CODE_PLACE &&
                             printer->text[2] == 1)
                         {
@@ -946,19 +1003,23 @@ void Credits::run()
                     line += 7;
                 } while ((line & 7) + 7 <= 7);
 
+                /* the rows of the name give the time to wait */
                 textWait = rows * CREDITS_LINE_HEIGHT;
             }
         }
 
+        /* the wait counts down */
         textWait--;
     }
 
+    /* the sky moves to the left while the bands run */
     if (gCreditsBands->on && (REG_BUF_DISPCNT & DISPCNT_BG3_ON))
     {
         REG_BUF_BG3HOFS = skyX / 256;
         skyX -= 0x80;
     }
 
+    /* the picture scrolls up when the cue says so */
     if (scrolls)
     {
         /* The picture and all that belongs to it move up a pixel a frame, for one screen. */
@@ -969,6 +1030,7 @@ void Credits::run()
         REG_BUF_BG3VOFS = scrollY / ONE_PIXEL;
         gCreditsBands->top = scrollY / ONE_PIXEL;
 
+        /* the scroll reached the end of the screen: the interrupt is stopped */
         if (scrollY == SCREEN_HEIGHT * ONE_PIXEL)
         {
             REG_DMA0CNT_H = 0;
@@ -976,8 +1038,10 @@ void Credits::run()
         }
     }
 
+    /* every sprite moves by its own rule, below */
     for (s32 i = 0; i < CREDITS_SPRITES; i++)
     {
+        /* a hidden sprite does not move */
         if (sprites[i]->hidden)
             continue;
 
@@ -989,16 +1053,19 @@ void Credits::run()
         case CREDITS_THE_END:
             break;
 
+        /* the star: its path, the window that follows it, and the sparks */
         case CREDITS_STAR:
         {
             s32 k;
 
+            /* the trail's palette animation starts once */
             if (!trailPaletteLoaded && sprites[i]->palReady == 0)
             {
                 fader->anim_start(0, trailPalette, 17, ALL_PALETTES, ALL_PALETTES);
                 trailPaletteLoaded = 1;
             }
 
+            /* the path is done: the star goes out of sight, the second flight comes */
             if (!path.step(&spriteX[CREDITS_STAR], &spriteY[CREDITS_STAR]))
             {
                 fader->anim_pause(0);
@@ -1006,6 +1073,7 @@ void Credits::run()
                 secondFlight = 1;
             }
 
+            /* the window follows the star in x */
             if (windowFollowsX && spriteX[CREDITS_STAR] >= 0)
             {
                 gBgRequestPtr->win0Left = spriteX[CREDITS_STAR] >> 8;
@@ -1017,6 +1085,7 @@ void Credits::run()
                 }
             }
 
+            /* the window follows the star up or down */
             if (windowsFollowY)
             {
                 if (!secondFlight)
@@ -1048,14 +1117,17 @@ void Credits::run()
                 }
             }
 
+            /* a star that has gone leaves no sparks */
             if (sprites[i]->hidden)
                 break;
 
+            /* two sparks per frame, at random places around the star */
             for (k = 1; k >= 0; k--)
             {
                 s16 gx = spriteX[CREDITS_STAR] / ONE_PIXEL - 12 + rand_below(16, mt19937_next());
                 s16 gy = spriteY[CREDITS_STAR] / ONE_PIXEL - 28 + rand_below(16, mt19937_next());
 
+                /* only sparks inside the screen are kept */
                 if (gx >= -7 && gx < SCREEN_WIDTH && gy > -8 && gy < SCREEN_HEIGHT)
                 {
                     sparks[nextSpark].x = gx;
@@ -1069,6 +1141,7 @@ void Credits::run()
             break;
         }
 
+        /* the airplane: its action says how it flies, and how it falls */
         case CREDITS_AIRPLANE:
             switch (spriteAction[i])
             {
@@ -1077,6 +1150,7 @@ void Credits::run()
                 break;
 
             case FLYER_STOPS_ACTING:
+                /* the animation goes back to the first picture when the act is done */
                 if (sprites[i]->anim == 3 && sprites[i]->animDone)
                     sprite_set_anim(sprites[i], 0, 0, NULL, 0);
 
@@ -1101,6 +1175,7 @@ void Credits::run()
             case AIRPLANE_STAYS:
                 break;
 
+            /* the airplane falls: it goes into its crash picture, then sinks out of sight */
             case AIRPLANE_FALLS:
                 switch (sprites[i]->anim)
                 {
@@ -1112,6 +1187,7 @@ void Credits::run()
                     sprites[i]->endMode = ANIM_HOLD_LAST;
                     break;
 
+                /* in the crash picture: it moves down until it leaves the screen */
                 case 4:
                     if (!gCreditsBands->on)
                         spriteX[i] -= 0x80;
@@ -1128,6 +1204,7 @@ void Credits::run()
 
             break;
 
+        /* Bowser: the same flight; when he falls he drops, then flies off to the right */
         case CREDITS_BOWSER:
             switch (spriteAction[i])
             {
@@ -1198,6 +1275,7 @@ void Credits::run()
 
             break;
 
+        /* the castle, the sun, the moon and others drift to the right, one step a frame */
         case CREDITS_CASTLE:
             spriteX[i] += 0x80;
             break;
@@ -1214,6 +1292,7 @@ void Credits::run()
             spriteX[i] += 0x80;
             break;
 
+        /* the clouds come down to their place; they stay still on the screen while the picture scrolls */
         case CREDITS_CLOUDS_TOP:
             if (spriteY[i] < 24 * ONE_PIXEL)
                 spriteY[i] += 0x40;
@@ -1221,6 +1300,7 @@ void Credits::run()
             dy = -scrollY;
             break;
 
+        /* the clouds from the left drift in to their place */
         case CREDITS_CLOUDS_LEFT1:
         case CREDITS_CLOUDS_LEFT2:
             if (spriteX[i] < 8 * ONE_PIXEL)
@@ -1229,6 +1309,7 @@ void Credits::run()
             dy = -scrollY;
             break;
 
+        /* the clouds from the right drift in to their place */
         case CREDITS_CLOUDS_RIGHT1:
         case CREDITS_CLOUDS_RIGHT2:
             if (spriteX[i] > 232 * ONE_PIXEL)
@@ -1237,6 +1318,7 @@ void Credits::run()
             dy = -scrollY;
             break;
 
+        /* the toad walks to the right, a little faster if his action says so */
         case CREDITS_TOAD:
             spriteX[i] += 0x80;
             if (spriteAction[i] == TOAD_FASTER)
@@ -1248,6 +1330,7 @@ void Credits::run()
             spriteX[i] += 0x80;
             break;
 
+        /* the fish move to the right */
         case CREDITS_FISH_FIRST ... CREDITS_FISH_LAST:
             spriteX[i] += 0x80;
             break;
@@ -1257,6 +1340,7 @@ void Credits::run()
             spriteX[i] += 0x80;
             break;
 
+        /* Boo flies in, turns, and vanishes in a fade */
         case CREDITS_BOO:
             switch (spriteAction[i])
             {
@@ -1264,6 +1348,7 @@ void Credits::run()
                 spriteX[i] += 0x80;
                 break;
 
+            /* Boo turns round in three pictures, and keeps moving */
             case BOO_TURNS:
                 spriteX[i] += 0x80;
 
@@ -1283,6 +1368,7 @@ void Credits::run()
 
                 break;
 
+            /* Boo vanishes, and the layers blend back to the picture */
             case BOO_VANISHES:
                 if (sprites[i]->anim == 2)
                 {
@@ -1319,6 +1405,7 @@ void Credits::run()
 
             break;
 
+        /* the Yoshis stay still on the screen while the picture scrolls */
         case CREDITS_YOSHI_FIRST ... CREDITS_YOSHI_LAST:
             dy = -scrollY;
             break;
@@ -1326,6 +1413,7 @@ void Credits::run()
         case CREDITS_THE_END2:
             break;
 
+        /* the lamps and beams move to the right by one pixel a frame */
         case CREDITS_LAMP1:
         case CREDITS_LAMP2:
         case CREDITS_LAMP3:
@@ -1338,6 +1426,7 @@ void Credits::run()
             spriteX[i] += ONE_PIXEL;
             break;
 
+        /* a firework: it plays its rise and burst sounds, then goes back to the start */
         case CREDITS_FIREWORK_FIRST ... CREDITS_FIREWORK_LAST:
             if (sprites[i]->anim != 0)
             {
@@ -1357,6 +1446,7 @@ void Credits::run()
             dy = -scrollY;
             break;
 
+        /* Hermie walks right; while he acts he changes pictures */
         case CREDITS_HERMIE:
             spriteX[i] += 0x80;
 
@@ -1372,6 +1462,7 @@ void Credits::run()
 
             break;
 
+        /* the surfers ride to the right; when they fall, they go down in three steps */
         case CREDITS_SURFER1:
         case CREDITS_SURFER2:
         case CREDITS_SURFER3:
@@ -1383,6 +1474,7 @@ void Credits::run()
                 spriteX[i] -= ONE_PIXEL;
                 break;
 
+            /* a surfer falls: a picture change, then he drops, then he drifts on */
             case SURFER_FALLS:
             {
                 Sprite *s = sprites[i];
@@ -1413,6 +1505,7 @@ void Credits::run()
 
             break;
 
+        /* the bird: it stays, flies left, or turns back */
         case CREDITS_BIRD:
             switch (spriteAction[i])
             {
@@ -1436,6 +1529,7 @@ void Credits::run()
 
             break;
 
+        /* Peasley: flies to the right, poses, and leaves */
         case CREDITS_PEASLEY:
             switch (spriteAction[i])
             {
@@ -1443,6 +1537,7 @@ void Credits::run()
                 spriteX[i] += 0xC0;
                 break;
 
+            /* the pose goes through two pictures in turn */
             case PEASLEY_POSES:
                 if (sprites[i]->anim == 0)
                     sprite_set_anim(sprites[i], 1, 0, NULL, 0);
@@ -1451,6 +1546,7 @@ void Credits::run()
 
                 break;
 
+            /* the pose ends: back to the first picture after the last one */
             case PEASLEY_POSE_ENDS:
                 if (sprites[i]->anim == 2)
                     sprite_set_anim(sprites[i], 3, 0, NULL, 0);
@@ -1459,6 +1555,7 @@ void Credits::run()
 
                 break;
 
+            /* Peasley leaves to the right */
             case PEASLEY_LEAVES:
                 spriteX[i] += 0x80;
                 if (sprites[i]->anim == 0)
@@ -1470,10 +1567,15 @@ void Credits::run()
             break;
         }
 
+        /* the sprite is placed, with the offset of the picture */
         sprites[i]->x = (spriteX[i] + dx) / 256;
         sprites[i]->y = (spriteY[i] + dy) / 256;
     }
 }
+
+/* ==========================================================================
+ * Drawing the sprites and the sparks of the credits
+ * ========================================================================== */
 
 /* Draws the credits' sprites, and one for each spark that has frames left. */
 void CreditsDrawTask::run()
@@ -1510,6 +1612,10 @@ void CreditsDrawTask::run()
     gSys.oamCur = oamPos;
 }
 
+/* ==========================================================================
+ * The interrupt: the names and the bands
+ * ========================================================================== */
+
 /* Interrupt of the credits: moves the names and the bands, and starts the HBlank DMA that gives BG1 and
  * BG2 their offsets on each scanline. */
 static void credits_vblank_irq(void)
@@ -1523,8 +1629,10 @@ static void credits_vblank_irq(void)
         REG_BUF_BG0VOFS = gCreditsTextScroll / 256 - 0x90;
     }
 
+    /* the copy for each line is stopped first, then set up again at the end */
     REG_DMA0CNT_H = 0;
 
+    /* the bands move, faster in the fast mode */
     if (gCreditsBands->on)
     {
         if (!gCreditsBands->fast)
@@ -1541,12 +1649,16 @@ static void credits_vblank_irq(void)
         }
     }
 
+    /* for each scanline: the offsets of the bands, or of the layers when no band applies */
     u8 scanline = 0;
     row = gCreditsBands->lines[0];
 
+    /* each band covers some lines, up to its end */
     for (s32 band = 0; band < 4; band++)
     {
         u16 bandScroll = gCreditsBands->scroll[band] / 256;
+
+        /* a layer in the bands scrolls with the band */
         u16 bg1Hofs = !gCreditsBands->onBg1 ? REG_BUF_BG1HOFS : bandScroll;
         u16 bg2Hofs = !gCreditsBands->onBg2 ? REG_BUF_BG2HOFS : bandScroll;
         s16 bandEnd = gCreditsBandEnds[band] - gCreditsBands->top;
@@ -1560,6 +1672,7 @@ static void credits_vblank_irq(void)
         }
     }
 
+    /* the lines below the last band keep the layers' offsets */
     for (; scanline < SCREEN_HEIGHT; scanline++, row += 4)
     {
         row[0] = REG_BUF_BG1HOFS;
@@ -1568,15 +1681,22 @@ static void credits_vblank_irq(void)
         row[3] = REG_BUF_BG2VOFS;
     }
 
+    /* the first line's values go to the registers now */
     REG_BG1HOFS = gCreditsBands->lines[0][0];
     REG_BG1VOFS = gCreditsBands->lines[0][1];
     REG_BG2HOFS = gCreditsBands->lines[0][2];
     REG_BG2VOFS = gCreditsBands->lines[0][3];
+
+    /* from now on the table is copied to the layers on each line */
     vu32 *dma = &REG_DMA0SAD;
     dma[0] = (u32)gCreditsBands->lines[1];
     dma[1] = (u32)&REG_BG1HOFS;
     dma[2] = DMA_EACH_HBLANK(DMA_32BIT | DMA_DEST_RELOAD, 2);
 }
+
+/* ==========================================================================
+ * Leaving the credits
+ * ========================================================================== */
 
 Credits::~Credits()
 {

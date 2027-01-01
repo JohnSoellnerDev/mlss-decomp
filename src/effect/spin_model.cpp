@@ -105,18 +105,21 @@ void spin_model_draw(SpinModel *model, u32 *matrixCount)
     s32 pa;
     s32 pb;
 
+    /* the sprites are written from the list's current place */
     oam = gActiveObjList->oamCur;
 
     for (i = 0; i < model->vertexCount; i++)
     {
         ModelVertex *vertex = &model->vertices[i];
 
+        /* the corner is copied from the model */
         vertex->pos.x = vertex->src->x;
         vertex->pos.y = vertex->src->y;
         vertex->pos.z = vertex->src->z;
         s32 *pa = &vertex->pos.z;
         s32 *pb = &vertex->pos.x;
 
+        /* the turns: around y, then x, then z */
         u8 a = model->angleY / 256;
         if (a != 0)
         {
@@ -150,15 +153,18 @@ void spin_model_draw(SpinModel *model, u32 *matrixCount)
             *pb = (*pb * (gCosineTable[a & 0xFF] / 64) + gSineTable[a & 0xFF] / 64 * a0) / 256;
         }
 
+        /* the model is scaled, the depth by its own scale */
         vertex->pos.x = vertex->pos.x * model->scale / 256;
         vertex->pos.y = vertex->pos.y * model->scale / 256;
         vertex->pos.z = vertex->pos.z * model->scaleZ / 256;
     }
 
+    /* the matrices of the faces follow on from the count so far */
     u32 count = *matrixCount;
     s32 matrix = count + model->affine;
     s32 attr2 = OAM_PALETTE(model->palette) + OAM_PRIORITY(2);
 
+    /* each face that looks at the viewer becomes a sprite */
     for (i = 0; i < model->faceCount; i++)
     {
         s32 pos[3];
@@ -193,9 +199,11 @@ void spin_model_draw(SpinModel *model, u32 *matrixCount)
         pos[2] = (model->z + 0x80) / ONE_PIXEL;
         world_to_screen(&pos[0], &pos[1], &pos[2], 0);
 
+        /* faces off the screen are left out */
         if (pos[0] < -16 || pos[1] < -16 || pos[0] > SCREEN_WIDTH + 16 || pos[1] > SCREEN_HEIGHT + 16)
             continue;
 
+        /* the matrix of the face, if its values fit */
         pa = DIV(acY << 12, area);
         if (pa > S16_MAX)
             continue;
@@ -220,12 +228,14 @@ void spin_model_draw(SpinModel *model, u32 *matrixCount)
         if (pd < -S16_MAX)
             continue;
 
+        /* the matrix goes into the slot for this face */
         OamAffineParams *affine = &gSys.affine[gSys.oamBank][matrix];
         affine->pa = pa;
         affine->pb = pb;
         affine->pc = pc;
         affine->pd = pd;
 
+        /* the sprite is written into the list */
         oam->attr0 = OAM_Y(pos[1]) | OAM_AFFINE_DOUBLE;
         oam->attr1 = OAM_X(pos[0]) | OAM_SIZE(1) | OAM_MATRIX(matrix);
         matrix++;

@@ -29,6 +29,10 @@
 
 #define WALK_ENDLESS_BACK 0x80000000
 
+/* ==========================================================================
+ * Spawners and the path of an enemy
+ * ========================================================================== */
+
 /* Brings the hidden enemy `spawned` out on top of the spawner; 0 if it is in use already. */
 static u32 spawner_show_at(Enemy *spawned, FieldObj *spawner)
 {
@@ -77,15 +81,20 @@ static void enemy_path_start_move_reversing(Room *room, Enemy *enemy, EnemySteps
     u16 pick;
     u32 seed;
 
+    /* one of the four speeds is picked at random */
     enemy->sprite->animSpeed = enemy->animSpeed =
         params->wander.animSpeed[pick = rand_below(4, mt19937_next())];
     enemy->moveSpeed = params->wander.speed[pick];
     ai->index = pick;
+
+    /* every move flips the direction along the path */
     params->path.backward ^= 1;
 
+    /* forward to the next point (random paths may also go back) */
     if ((params->path.backward == 0 && params->path.random == 0) ||
         (params->path.random && (seed = mt19937_next(), rand_below(10000, seed) < 5000)))
     {
+        /* the end of the path: the mode says what comes next */
         if (++params->path.next == params->path.count)
         {
             switch (params->path.mode)
@@ -125,15 +134,21 @@ static void enemy_path_start_move_reversing(Room *room, Enemy *enemy, EnemySteps
         }
     }
 
+    /* the point that the move goes to */
     params->path.cur = params->path.next;
     ai->vecX = params->path.x[params->path.cur];
     ai->vecY = params->path.y[params->path.cur];
     ai->floorHeight = (enemy->posZ + enemy->zOffset) / ONE_PIXEL;
 
+    /* the straight move to the point starts, and its first frame runs */
     enemy_start_straight_move(enemy, MOVE_ABSOLUTE, ai->vecX * ONE_PIXEL, ai->vecY * ONE_PIXEL);
     enemy_straight_move_step(enemy);
     steps->now = enemy_path_move;
 }
+
+/* ==========================================================================
+ * Unused behaviours 0 to 7: wander, path, hop, circle
+ * ========================================================================== */
 
 /* Wandering in hops. Once the move is over the enemy waits one of its four times and goes on with
  * steps->next; with no wait it goes on at once. */
@@ -244,6 +259,10 @@ void enemy_mode_spawner(Room *room, Enemy *enemy)
 {
     enemy_spawner_open(room, enemy);
 }
+
+/* ==========================================================================
+ * Waiting, paths and hops of the wander steps
+ * ========================================================================== */
 
 /* Runs the current step of an enemy that bobs up and down, if arcStep is set. */
 void enemy_run_bobbing(Room *room, Enemy *enemy)
@@ -410,6 +429,10 @@ void enemy_start_hop_around(Room *room, Enemy *enemy, EnemySteps *steps)
     steps->now = enemy_wander_hop;
 }
 
+/* ==========================================================================
+ * The start of the laser and the beanie's rest
+ * ========================================================================== */
+
 /* Starts walking along the axis across its facing until it is level with the active bro; if it is already,
  * goes straight on to steps->next. */
 void laser_snifit_start_align(Room *room, Enemy *enemy, EnemySteps *steps)
@@ -517,6 +540,10 @@ void enemy_start_notice(Room *room, Enemy *enemy, EnemySteps *steps)
         enemy->ai.thread.flags &= ~FIELD_SCRIPT_BEHAVE;
     }
 }
+
+/* ==========================================================================
+ * Spiny wanderers and the run and dash steps
+ * ========================================================================== */
 
 /* Behaviour 8: a Spiny that only wanders. */
 void spiny_wanderer_start(Room *room, Enemy *enemy)
@@ -627,10 +654,15 @@ void enemy_next_handler(Room *room, Enemy *enemy, EnemySteps *steps)
     steps->now = steps->next;
 }
 
+/* ==========================================================================
+ * Laser Snifit: walking level with the bro
+ * ========================================================================== */
+
 /* Walks until it is level with the active bro on the axis across its facing. When less than a step is left
  * the move is cut short to end exactly there. */
 static void laser_snifit_align(Room *room, Enemy *enemy, EnemySteps *steps)
 {
+    /* the move goes on: one step, then a look at the bro */
     if (enemy_check_move(room, enemy) == true)
     {
         s32 step;
@@ -638,6 +670,8 @@ static void laser_snifit_align(Room *room, Enemy *enemy, EnemySteps *steps)
         u8 broIndex;
 
         enemy_walk_step(enemy);
+
+        /* no able bro: it lines up with the leader */
         if (!room->find_able_bro(&broIndex))
             broIndex = room->leader;
         FieldObj *bro = *(room->entries + broIndex);
@@ -668,6 +702,7 @@ static void laser_snifit_align(Room *room, Enemy *enemy, EnemySteps *steps)
                 step = -enemy->moveStepX;
             }
 
+            /* the bro is within one step: the enemy stops exactly level with him */
             if (enemy->prev.posX - step < broPos && enemy->prev.posX + step > broPos)
                 enemy->moveDestX = broPos;
             else
@@ -752,6 +787,10 @@ static void enemy_spawner_spawn(Room *room, Enemy *enemy)
     }
 }
 
+/* ==========================================================================
+ * Picking the next move of wandering enemies
+ * ========================================================================== */
+
 /* Picks the next move of a wandering enemy: speed, length and direction into ai.vecX/vecY. side 0-3 is that
  * side of its home; a larger value picks one of the sides where the move still fits. */
 void enemy_pick_wander_move(FieldObj *enemy, u16 side)
@@ -762,6 +801,7 @@ void enemy_pick_wander_move(FieldObj *enemy, u16 side)
     s32 y = enemy->posY / ONE_PIXEL;
     s16 length = wander->length[rand_below(2, mt19937_next())];
 
+    /* no side given: one of the sides that are open */
     if (side > SIDE_RIGHT)
     {
         u32 openSides[4];
@@ -791,6 +831,7 @@ void enemy_pick_wander_move(FieldObj *enemy, u16 side)
     switch (side)
     {
     case SIDE_UP:
+        /* up: the full length, or only up to the edge of the area */
         if (y - length < wander->areaTop)
             y = wander->areaTop - y;
         else
@@ -823,6 +864,7 @@ void enemy_pick_wander_move(FieldObj *enemy, u16 side)
         break;
     }
 
+    /* a random speed and animation speed for the new move */
     enemy->sprite->animSpeed = enemy->animSpeed = wander->animSpeed[side = rand_below(4, mt19937_next())];
     enemy->moveSpeed = wander->speed[side];
     ai->index = side;
@@ -839,20 +881,24 @@ static void enemy_pick_path_point(FieldObj *enemy)
     u16 pick;
     u32 seed;
 
+    /* one of the four speeds, at random */
     enemy->sprite->animSpeed = enemy->animSpeed =
         params->wander.animSpeed[pick = rand_below(4, mt19937_next())];
     enemy->moveSpeed = params->wander.speed[pick];
     enemy->ai.index = pick;
     params->path.next = params->path.cur;
 
+    /* the target point, and its height as the floor */
     enemy->ai.vecX = params->path.x[params->path.cur];
     enemy->ai.vecY = params->path.y[params->path.cur];
     enemy->ai.floorHeight = (enemy->posZ + enemy->zOffset) / ONE_PIXEL;
     enemy->ai.ready = 0;
 
+    /* forward to the next point, or back again at random */
     if ((params->path.backward == 0 && params->path.random == 0) ||
         (params->path.random && (seed = mt19937_next(), rand_below(10000, seed) < 5000)))
     {
+        /* the path's end: the mode says what comes next */
         if (++params->path.cur == params->path.count)
         {
             switch (params->path.mode)
@@ -955,6 +1001,7 @@ void enemy_pick_move_around(FieldObj *enemy, FieldObj *center)
     u16 side = 0;
     u32 openSides[4];
 
+    /* the sides that are open: the move stays in the area around the centre */
     if (y - margin > top)
         openSides[side++] = SIDE_UP;
     if (y + margin < bottom)
@@ -967,6 +1014,7 @@ void enemy_pick_move_around(FieldObj *enemy, FieldObj *center)
     if (side == 0)
         return;
 
+    /* one open side, at random */
     side = openSides[rand_below(side, mt19937_next())];
     x *= side >> 1;
     if (side >> 1)
@@ -1007,6 +1055,7 @@ void enemy_pick_move_around(FieldObj *enemy, FieldObj *center)
         break;
     }
 
+    /* one of the four speeds, at random */
     enemy->sprite->animSpeed = enemy->animSpeed = wander->animSpeed[side = rand_below(4, mt19937_next())];
     enemy->moveSpeed = wander->speed[side];
     ai->index = side;
@@ -1061,6 +1110,10 @@ void sworm_pick_spot(FieldObj *enemy, FieldObj *center)
     s32 speed = params->wander.speed[mood];
     enemy->moveSpeed = speed << 4;
 }
+
+/* ==========================================================================
+ * Starting walks, straight moves and throws
+ * ========================================================================== */
 
 /* Starts a walk with moveSpeed on each axis to (targetX, targetY), relative to the enemy if mode is 1. An
  * axis stops when it has arrived, so the enemy goes diagonally first and then straight. */
@@ -1253,9 +1306,12 @@ static void enemy_start_move_forward(FieldObj *enemy)
         break;
     }
 
+    /* the speed is the step of one frame */
     enemy->speedX = enemy->moveStepX;
     enemy->speedY = enemy->moveStepY;
     enemy->moveTime = 0;
+
+    /* the move is marked as running for the enemy's thread */
     enemy->ai.thread.flags |= FIELD_SCRIPT_ENEMY_MOVES;
 }
 
@@ -1492,12 +1548,17 @@ static void enemy_circle_step(FieldObj *enemy)
     enemy->speedY = enemy->posY - enemy->prev.posY;
 }
 
+/* ==========================================================================
+ * Choosing a side towards the bro, and wander data
+ * ========================================================================== */
+
 /* Picks the side (enum Side) for the next move: with stepChance[0] percent towards the bro sideways, with
  * stepChance[1] percent up or down; SIDE_ANY if neither comes up or the area ends there. */
 u32 enemy_pick_dir_to_bro(Room *room, Enemy *enemy)
 {
     FieldObjWander *wander = &enemy->ai.params.wander;
 
+    /* no chance at all: any side */
     if ((wander->stepChance[0] | wander->stepChance[1]) == 0)
         return SIDE_ANY;
 
@@ -1507,12 +1568,15 @@ u32 enemy_pick_dir_to_bro(Room *room, Enemy *enemy)
     u8 keepsClear = wander->edgeMargin & 1;
     s16 margin = wander->length[0] * keepsClear;
 
+    /* no bro to look at: any side */
     if (bro == NULL)
         return SIDE_ANY;
 
+    /* one roll in percent: the sideways chance first, then the vertical one */
     s16 roll = rand_below(100, mt19937_next());
     if (wander->stepChance[0] > roll)
     {
+        /* the bro is to the left: a move left, if the area has room */
         if (enemy->posX >= bro->posX)
         {
             if (x - margin <= wander->areaLeft)
@@ -1521,16 +1585,19 @@ u32 enemy_pick_dir_to_bro(Room *room, Enemy *enemy)
             return SIDE_LEFT;
         }
 
+        /* the bro is to the right: a move right, if there is room */
         if (x + margin >= wander->areaRight)
             return SIDE_ANY;
 
         return SIDE_RIGHT;
     }
 
+    /* the roll is now for the vertical chance */
     roll -= wander->stepChance[0];
     if (wander->stepChance[1] <= roll)
         return SIDE_ANY;
 
+    /* the bro is above: a move up, if the area has room */
     if (enemy->posY >= bro->posY)
     {
         if (y - margin <= wander->areaTop)
@@ -1553,6 +1620,7 @@ void enemy_load_wander(Enemy *enemy, s16 index)
     u16 *src = enemy->ai.tables[AI_PARAMS] + index * 2;
     s16 groups = *src++;
 
+    /* four waits, then four speeds; each group is optional */
     if (groups & WANDER_WAIT)
     {
         for (s16 i = 0; i <= 3; i++)
@@ -1565,6 +1633,7 @@ void enemy_load_wander(Enemy *enemy, s16 index)
             wander->speed[i] = *src++;
     }
 
+    /* an animation speed is either a small number or a byte shifted left by four */
     if (groups & WANDER_ANIM_SPEED)
     {
         s8 *cursor = (s8 *)src;
@@ -1589,6 +1658,7 @@ void enemy_load_wander(Enemy *enemy, s16 index)
 
     s8 *cursor = (s8 *)src;
 
+    /* the lengths are bytes, shifted left by four */
     if (groups & WANDER_LENGTH)
     {
         wander->length[0] = *cursor << 4;
@@ -1597,6 +1667,7 @@ void enemy_load_wander(Enemy *enemy, s16 index)
         cursor++;
     }
 
+    /* the chances in percent: sideways, then up or down */
     if (groups & WANDER_CHANCE)
     {
         wander->stepChance[0] = cursor[0];
@@ -1720,15 +1791,21 @@ void sworm_load_orbit(FieldObj *enemy, s16 index)
     }
 }
 
+/* ==========================================================================
+ * Checking whether a move has ended, and loading data
+ * ========================================================================== */
+
 /* Whether the enemy's move still goes on (1) or has ended (0): it has arrived, or something blocked it. */
 bool enemy_check_move(Room *room, FieldObj *enemy)
 {
     FieldObjAi *ai = &enemy->ai;
     s32 blocked = 0;
 
+    /* no move running: nothing to check */
     if (!(ai->thread.flags & FIELD_SCRIPT_ENEMY_MOVES))
         return false;
 
+    /* arrived: the move ends */
     if (enemy->posX == enemy->moveDestX && enemy->posY == enemy->moveDestY)
     {
         enemy->end_move();
@@ -1736,6 +1813,7 @@ bool enemy_check_move(Room *room, FieldObj *enemy)
         return false;
     }
 
+    /* the bits of the check start at zero */
     ai->bit2 = 0;
     ai->bit3 = 0;
     ai->bit4 = 0;
@@ -1748,11 +1826,13 @@ bool enemy_check_move(Room *room, FieldObj *enemy)
         if (enemy->type != FIELD_OBJ_ENEMY || (enemy->touchedIndex & 0xFE) != 0 ||
             !(((Bro *)room)[enemy->touchedIndex].attachedSave.filler2 & 8))
         {
+            /* nothing has moved: the enemy stops here */
             if (!(enemy->moved & OBJ_MOVED_XY) && !(enemy->moved & OBJ_MOVED_UP_DOWN))
             {
                 enemy->speedY = 0;
                 enemy->speedX = 0;
 
+                /* it stops at what is in the way; the move counts down */
                 if (enemy->moveStopsAtObjs)
                 {
                     if (enemy->moveTime != 0)
@@ -1764,10 +1844,12 @@ bool enemy_check_move(Room *room, FieldObj *enemy)
                 }
             }
 
+            /* blocked by an object; the move goes on if it still has time */
             blocked |= 1;
         }
     }
 
+    /* the same for the tiles: the move stops or is blocked */
     if ((enemy->tileSides & OBJ_SIDES_X) || (enemy->tileSides & OBJ_SIDES_Y))
     {
         if (!(enemy->moved & OBJ_MOVED_UP_DOWN))
@@ -1789,6 +1871,7 @@ bool enemy_check_move(Room *room, FieldObj *enemy)
         blocked |= 1;
     }
 
+    /* blocked: its time runs down; otherwise it moves at its step again */
     if (blocked && enemy->moveTime != 0)
     {
         enemy->moveTime--;

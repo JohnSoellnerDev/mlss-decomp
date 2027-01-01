@@ -102,6 +102,10 @@ void FieldMap::scroll_layers()
     stepY[MAP_BG1] = 0;
 }
 
+/* ==========================================================================
+ * Layers: drifting, layouts and drawing
+ * ========================================================================== */
+
 /* Moves the layers that drift by themselves. */
 void FieldMap::drift_layers()
 {
@@ -155,6 +159,7 @@ void FieldMap::load_layouts()
     const void *layouts = gMapLayouts;
     u16 layer;
 
+    /* each layer that has a layout is read */
     for (layer = 0; layer <= MAP_MAIN; layer++)
     {
         if (gMapLayoutSets[selector].layers[MAP_MAIN - layer] != NO_LAYOUT)
@@ -169,11 +174,13 @@ void FieldMap::load_layouts()
             u8 cols, rows;
             u16 src;
 
+            /* each row is padded to a multiple of four metatiles */
             if ((width & 3) == 0)
                 stride[layer] = cols = (width >> 2) << 2;
             else
                 stride[layer] = cols = ((width >> 2) + 1) << 2;
 
+            /* the size of the layer in metatiles, from its screens of 15 by 10 */
             this->rows[layer] = rows = layout[1] * 10;
             gridCols = mapCols[layer] = layout[0] * 15;
             gridRows = mapRows[layer] = layout[1] * 10;
@@ -182,6 +189,7 @@ void FieldMap::load_layouts()
             src = 2;
             u16 dst = 0;
 
+            /* the numbers come row by row, four at a time from one byte of high bits */
             for (row = 0; row < rows; row++)
             {
                 for (u16 col = 0; col < cols; col += 4)
@@ -191,6 +199,7 @@ void FieldMap::load_layouts()
 
                     for (i = 0; i < 4; i++)
                     {
+                        /* a tile number: two high bits, then a byte */
                         u16 tile = ((high & 0xC0) << 2) | layout[src++];
 
                         tilemap[(layer << 11) + dst] = tile;
@@ -224,6 +233,7 @@ void FieldMap::draw_layers()
     u16 layer;
     u16 stride;
 
+    /* the background is to be sent to VRAM */
     bgDirty[0] = 1;
 
     for (layer = 0; layer <= MAP_MAIN; layer++)
@@ -235,9 +245,11 @@ void FieldMap::draw_layers()
         s16 x;
         s16 row0;
 
+        /* a layer without a layout is skipped */
         if (gMapLayoutSets[selector].layers[MAP_MAIN - layer] == NO_LAYOUT)
             continue;
 
+        /* a layer that wraps: its cells are counted around the edges */
         if (layerFlags[layer] & MAP_LAYER_WRAPS)
         {
             stride = this->stride[layer];
@@ -268,30 +280,36 @@ void FieldMap::draw_layers()
         }
         else
         {
+            /* a layer that does not wrap: a window of 18 by 13 cells around the camera, cut at the edges */
             stride = this->stride[layer];
             col0 = (scrollX[layer] >> 4) - 1;
             row0 = (scrollY[layer] >> 4) - 1;
             ncols = 18;
             nrows = 13;
 
+            /* at the left edge one column less is drawn */
             if (scrollX[layer] >> 4 == 0)
             {
                 ncols = 17;
                 col0++;
             }
 
+            /* at the right edge one column less is drawn */
             if ((scrollX[layer] >> 4) + 15 > mapCols[layer])
                 ncols--;
 
+            /* at the top one row less is drawn */
             if (scrollY[layer] >> 4 == 0)
             {
                 nrows = 12;
                 row0++;
             }
 
+            /* near the bottom edge one column less is drawn */
             if ((scrollY[layer] >> 4) + 10 > mapRows[layer])
                 ncols--;
 
+            /* the cells are drawn row by row */
             for (y = 0; y < nrows; y++)
             {
                 for (x = 0; x < ncols; x++)
@@ -362,6 +380,10 @@ void FieldMap::draw_metatile(u16 layer, s16 col, s16 row, u16 tile)
     bgBuf[bottom + 1] = metatiles[tile][3];
 }
 
+/* ==========================================================================
+ * Scrolling a layer and drawing its rows and columns
+ * ========================================================================== */
+
 /* Scrolls a layer by (dx, dy) pixels and draws the rows and columns that come into view. A layer that
  * does not wrap stops at its edges. */
 void FieldMap::scroll_layer(u16 layer, s16 dx, s16 dy)
@@ -372,6 +394,7 @@ void FieldMap::scroll_layer(u16 layer, s16 dx, s16 dy)
     s16 col, row;
     s16 i;
 
+    /* a layer without wrapping: the rows and columns that come into view are drawn */
     if (!wrap)
     {
         prevCol = scrollX[layer] >> 4;
@@ -390,9 +413,11 @@ void FieldMap::scroll_layer(u16 layer, s16 dx, s16 dy)
         else if (scrollY[layer] > pixelH[layer] - SCREEN_HEIGHT)
             scrollY[layer] = pixelH[layer] - SCREEN_HEIGHT;
 
+        /* the cell the camera is on now */
         col = scrollX[layer] >> 4;
         row = scrollY[layer] >> 4;
 
+        /* moved right: the new columns on the right are drawn */
         if (col > prevCol)
         {
             for (i = prevCol + 1; i <= col; i++)
@@ -410,6 +435,7 @@ void FieldMap::scroll_layer(u16 layer, s16 dx, s16 dy)
             }
         }
 
+        /* moved down: the new rows at the bottom are drawn */
         if (row > prevRow)
         {
             for (i = prevRow + 1; i <= row; i++)
@@ -427,6 +453,7 @@ void FieldMap::scroll_layer(u16 layer, s16 dx, s16 dy)
             }
         }
 
+        /* the screen position follows the scroll */
         screenX[layer] = scrollX[layer];
         screenY[layer] = scrollY[layer];
     }
@@ -434,6 +461,7 @@ void FieldMap::scroll_layer(u16 layer, s16 dx, s16 dy)
     {
         s16 screenCol;
 
+        /* a layer that wraps: its screen position moves; the map position wraps */
         prevScreenCol = screenX[layer] >> 4;
         prevScreenRow = screenY[layer] >> 4;
         screenX[layer] += dx;
@@ -446,6 +474,7 @@ void FieldMap::scroll_layer(u16 layer, s16 dx, s16 dy)
         scrollX[layer] += dx;
         scrollY[layer] += dy;
 
+        /* the map position wraps around the edges */
         if (scrollX[layer] < 0)
             scrollX[layer] += pixelW[layer];
         else if (scrollX[layer] >= pixelW[layer])
@@ -459,6 +488,7 @@ void FieldMap::scroll_layer(u16 layer, s16 dx, s16 dy)
         col = scrollX[layer] >> 4;
         row = scrollY[layer] >> 4;
 
+        /* moved right: new columns are drawn, wrapping around */
         if (dx > 0 && screenCol != prevScreenCol)
         {
             for (i = 0; i < ((dx / 16) + 1); i++)
@@ -477,6 +507,7 @@ void FieldMap::scroll_layer(u16 layer, s16 dx, s16 dy)
             }
         }
 
+        /* moved down: new rows are drawn, wrapping around */
         if (dy > 0 && screenRow != prevScreenRow)
         {
             for (i = 0; i < ((dy / 16) + 1); i++)
@@ -517,14 +548,18 @@ void FieldMap::draw_row(u16 layer, s16 col, s16 row)
     topRight = layer * LAYER_TILES + blockRow * 2 * ROW_TILES + SCREEN_TILES;
     bottomRight = layer * LAYER_TILES + (blockRow * 2 + 1) * ROW_TILES + SCREEN_TILES;
 
+    /* a layer without a layout is not drawn */
     if (gMapLayoutSets[selector].layers[MAP_MAIN - layer] == NO_LAYOUT)
         return;
 
     stride = this->stride[layer];
+
+    /* a column before the map's left edge counts as the first */
     if (col < 0)
         col = 0;
     start = layer * LAYER_METATILES + row * stride + col;
 
+    /* the 18 cells of the row; from column 16 on they go to the right half of the background */
     for (i = 0; i < 18; i++)
     {
         u16 x = i + col;
@@ -570,16 +605,20 @@ void FieldMap::draw_column(u16 layer, s16 col, s16 row)
         return;
 
     stride = this->stride[layer];
+
+    /* a row before the map's top counts as the first */
     if (row < 0)
         row = 0;
     start = layer * LAYER_METATILES + row * stride + col;
 
+    /* the 13 cells of the column, each one row further down */
     for (i = 0; i < 13; i++)
     {
         s16 y = (i + row) & 0xF;
 
         y *= 2 * ROW_TILES;
 
+        /* the cells go to the left or the right half of the background */
         if (col & 0x10)
         {
             bgBuf[right + y] = metatiles[tilemap[start]][0];
@@ -688,9 +727,14 @@ void FieldMap::draw_wrapped_column(u16 layer, s16 col, s16 row, s16 dstCol, s16 
     }
 }
 
+/* ==========================================================================
+ * Changing the area and moving the camera
+ * ========================================================================== */
+
 /* Changes a setting of the current area, for scripts. */
 void area_set_field(u32 unused, u8 field, u16 value)
 {
+    /* a script names one setting of the area, and it gets the value */
     switch (field)
     {
     case AREA_FIELD_AREA:
@@ -750,9 +794,11 @@ void area_set_field(u32 unused, u8 field, u16 value)
 /* Moves the camera to (x, y) at once and draws the map there. */
 void FieldMap::jump_to(u16 x, u16 y)
 {
+    /* the camera's start point is kept; layers without drift start from it */
     startX = x;
     startY = y;
 
+    /* each layer is placed for the camera */
     for (s16 layer = MAP_MAIN; layer >= MAP_BG1; layer--)
     {
         if (layer != MAP_MAIN && !(layerFlags[layer] & MAP_LAYER_DRIFTS))
@@ -786,6 +832,7 @@ void FieldMap::jump_to(u16 x, u16 y)
         stepY[layer] = 0;
     }
 
+    /* the scroll positions go to the screen buffer */
     REG_BUF_BG1HOFS = screenX[MAP_BG1] & 0x1FF;
     REG_BUF_BG2HOFS = screenX[MAP_BG2] & 0x1FF;
     REG_BUF_BG3HOFS = screenX[MAP_MAIN] & 0x1FF;
@@ -795,6 +842,10 @@ void FieldMap::jump_to(u16 x, u16 y)
     draw_layers();
     bgDirty[0] = 1;
 }
+
+/* ==========================================================================
+ * The map picture: its layers and its loading
+ * ========================================================================== */
 
 /* Constructor of the picture of a map. palette is the number of the first palette it takes. */
 MapPicture::MapPicture(u8 prio, const char *tag, u16 areaIndex, u16 palette) : Task(prio, tag)
@@ -839,11 +890,13 @@ void MapPicture::run()
 
     switch (phase)
     {
+    /* the palettes come first, then the tiles are unpacked in three parts */
     case MAP_PHASE_START:
         load_palettes();
         newState = UNPACK_DONE;
         gTileUnpackJob.state = newState;
 
+        /* the first part of the tiles is unpacked, if there is one */
         if (gMapTilesetParts[tileset * 4] != NO_TILE_PART)
         {
             gTileUnpackJob.src = tiles + offsets[gMapTilesetParts[tileset * 4]];
@@ -855,11 +908,13 @@ void MapPicture::run()
         phase++;
         break;
 
+    /* each part waits until the last unpacking is done, then the next one starts */
     case MAP_PHASE_TILES_1:
         state = gTileUnpackJob.state;
         if (state != UNPACK_DONE)
             break;
 
+        /* the second part is unpacked, if there is one */
         if (gMapTilesetParts[tileset * 4 + 1] != NO_TILE_PART)
         {
             gTileUnpackJob.src = tiles + offsets[gMapTilesetParts[tileset * 4 + 1]];
@@ -876,6 +931,7 @@ void MapPicture::run()
         if (state != UNPACK_DONE)
             break;
 
+        /* the third part is unpacked, if there is one */
         if (gMapTilesetParts[tileset * 4 + 2] != NO_TILE_PART)
         {
             gTileUnpackJob.src = tiles + offsets[gMapTilesetParts[tileset * 4 + 2]];
@@ -894,6 +950,7 @@ void MapPicture::run()
         phase++;
         break;
 
+    /* last, the picture is drawn */
     case MAP_PHASE_LAYERS:
         draw();
         phase++;
@@ -915,30 +972,36 @@ void MapPicture::draw_layers()
         if (gMapLayoutSets[selector].layers[MAP_MAIN - layer] == NO_LAYOUT)
             continue;
 
+        /* the cell one up and left of the camera is the first one */
         stride = this->stride[layer];
         s16 firstCol = (scrollX[layer] >> 4) - 1;
         firstRow = (scrollY[layer] >> 4) - 1;
         u16 cols = 17;
         rows = 13;
 
+        /* at the left edge one column less, starting one cell later */
         if ((scrollX[layer] >> 4) == 0)
         {
             cols = 16;
             firstCol++;
         }
 
+        /* at the right edge one column less */
         if ((scrollX[layer] >> 4) + 15 > mapCols[layer])
             cols--;
 
+        /* at the top one row less, starting one row later */
         if ((scrollY[layer] >> 4) == 0)
         {
             rows = 12;
             firstRow++;
         }
 
+        /* near the bottom edge one column less */
         if ((scrollY[layer] >> 4) + 10 > mapRows[layer])
             cols--;
 
+        /* the cells are drawn row by row */
         for (s16 row = 0; row < rows; row++)
         {
             for (s16 col = 0; col < cols; col++)
@@ -976,6 +1039,7 @@ void MapPicture::load_layouts()
     const void *layouts = gMapLayouts;
     u16 layer;
 
+    /* each layer that has a layout is read */
     for (layer = 0; layer <= MAP_MAIN; layer++)
     {
         if (gMapLayoutSets[selector].layers[MAP_MAIN - layer] != NO_LAYOUT)
@@ -986,11 +1050,13 @@ void MapPicture::load_layouts()
             u8 cols, rows;
             u16 src;
 
+            /* each row is padded to a multiple of four metatiles */
             if ((width & 3) == 0)
                 stride[layer] = cols = (width >> 2) << 2;
             else
                 stride[layer] = cols = ((width >> 2) + 1) << 2;
 
+            /* the size of the layer in metatiles */
             this->rows[layer] = rows = layout[1] * 10;
             gridCols = mapCols[layer] = layout[0] * 15;
             gridRows = mapRows[layer] = layout[1] * 10;
@@ -999,6 +1065,7 @@ void MapPicture::load_layouts()
             src = 2;
             u16 dst = 0;
 
+            /* the metatile numbers, row by row */
             for (row = 0; row < rows; row++)
             {
                 for (u16 col = 0; col < cols; col += 4)
@@ -1019,6 +1086,7 @@ void MapPicture::load_layouts()
         }
     }
 
+    /* the layers without a layout take the size of the main one */
     for (layer = 0; layer < MAP_MAIN; layer++)
     {
         if (gMapLayoutSets[selector].layers[MAP_MAIN - layer] == NO_LAYOUT)
@@ -1041,6 +1109,10 @@ RingWipeTask::~RingWipeTask() {}
 
 /* The task's step: nothing to do. */
 void RingWipeTask::run() {}
+
+/* ==========================================================================
+ * VRAM, collision tiles and the areas
+ * ========================================================================== */
 
 /* Clears the tile maps and the first tiles in VRAM and drops the buffer for the tiles. */
 void FieldMap::clear_vram()

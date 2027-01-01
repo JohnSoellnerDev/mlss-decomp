@@ -182,6 +182,8 @@ static void bob_omb_run(Actor *obj)
     }
 }
 
+/* When its animation ends, the Bob-omb explodes: a Bob-omb hurts its target, a timed one hurts both
+ * heroes. */
 static void bob_omb_explode(Actor *obj)
 {
     if (obj->sprite->animDone)
@@ -195,12 +197,14 @@ static void bob_omb_explode(Actor *obj)
             Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
             Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
+            /* a hero who is still up gets the hit */
             if (mario->part->hp != 0)
                 enemy_attack_hit(obj, mario, FACE_UNKNOWN);
             if (luigi->part->hp != 0)
                 enemy_attack_hit(obj, luigi, FACE_UNKNOWN);
         }
 
+        /* the explosion effect of a timed Bob-omb is its own */
         if (obj->dx == BOB_OMB)
         {
             effect_spawn_at(EFFECT_BOB_OMB_EXPLODES, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL + 2,
@@ -212,6 +216,7 @@ static void bob_omb_explode(Actor *obj)
                             obj->baseZ / ONE_PIXEL, obj);
         }
 
+        /* then the Bob-omb goes, after 20 frames */
         obj->timer = 20;
         obj->state = bob_omb_gone;
     }

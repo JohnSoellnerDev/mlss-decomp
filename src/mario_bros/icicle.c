@@ -187,11 +187,13 @@ void mb_icicle_draw(struct MbActor *actor)
     const struct MbIcicleSprite *list;
     s8 tremble;
 
+    /* off the screen: nothing to draw */
     if (y < -16 || y > 160)
         return;
 
     tremble = 0;
 
+    /* it shakes only while it grows and is loose */
     if (actor->state == ICICLE_GROW && picture >= ICICLE_LOOSE)
     {
         if (gMb.frameCounter & 8)
@@ -200,10 +202,12 @@ void mb_icicle_draw(struct MbActor *actor)
             tremble = -1;
     }
 
+    /* each sprite of the picture, until the end mark */
     for (list = gIcicleSprites[picture]; list->end != ICICLE_LIST_END; list++)
     {
         s32 x = actor->x + (list->x << 8);
 
+        /* the position on the screen */
         x = mb_screen_x(x);
         if (x >= -16 && x <= 240)
         {

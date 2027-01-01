@@ -20,6 +20,10 @@ typedef void (*GlyphRoutine)(u32 *dst, u32 height, u32 color, u32 shift, u32 nex
 static u32 text_measure_line(TextPrinter printer);
 static u32 text_set_font(TextPrinter *printer, u32 font);
 
+/* ==========================================================================
+ * Setting up the printer and its glyphs
+ * ========================================================================== */
+
 /* Sets the fonts and prepares the routines that draw glyphs. With a buffer they are copied there (it lies in
  * the fast RAM), and the end of the copy is returned; without one they run in the ROM. */
 u8 *text_printer_init(u8 *ramBuf, u32 **const *fonts)
@@ -121,15 +125,21 @@ static void printer_start_line(TextPrinter *printer, u32 textWidth)
     }
 }
 
+/* ==========================================================================
+ * Printing one character at a time
+ * ========================================================================== */
+
 /* Prints the next character or runs the next command and returns it (a command as 0xFF00 | command, 0 at the
  * end). At the start of a line it is measured and aligned; y is where its glyphs end. */
 u16 text_print_char(TextPrinter *printer)
 {
     u16 c;
 
+    /* no text, or its end: nothing to print */
     if (printer->text == NULL || (c = *printer->text) == 0)
         return 0;
 
+    /* the line starts: it is measured first, then its place is set */
     if (!printer->inLine)
     {
         printer->inLine = 1;
@@ -138,6 +148,7 @@ u16 text_print_char(TextPrinter *printer)
         printer_start_line(printer, measure);
     }
 
+    /* a command: its byte is the next one, and it runs at once */
     if (c == TEXT_COMMAND)
     {
         c = printer->text[1] | 0xFF00;
@@ -146,6 +157,7 @@ u16 text_print_char(TextPrinter *printer)
         return c;
     }
 
+    /* a space moves on by the width of a space */
     if (c == ' ')
     {
         printer->x += printer->spaceWidth;
@@ -158,6 +170,7 @@ u16 text_print_char(TextPrinter *printer)
         u8 width;
         u8 advance;
 
+        /* a glyph from the second set takes two bytes */
         if (0xFF - c <= GLYPH_SET_LAST && (set = printer->font[0xFF - c]) != NULL)
         {
             c <<= 8;
@@ -169,6 +182,7 @@ u16 text_print_char(TextPrinter *printer)
             glyphs = printer->font[0];
         }
 
+        /* the width is in the glyph's header; the advance is in its table */
         glyph = c;
         width = *glyphs;
         width >>= 4;
@@ -177,11 +191,15 @@ u16 text_print_char(TextPrinter *printer)
         advance++;
 
         u8 x = printer->x;
+
+        /* in a fixed-width font the glyph is centred in its cell */
         if (!printer->proportional)
             x += (width - advance) / 2;
 
         text_draw_glyph(printer->tiles, printer->lineTiles, x, printer->y, glyphs, glyph, printer->colour,
                         printer->tall | (printer->wide << 1));
+
+        /* the pen moves on by the gap, then by the advance or width */
         printer->x += printer->charGap;
 
         if (printer->proportional)
@@ -200,6 +218,7 @@ void text_run_command(TextPrinter *printer, u32 measuring)
 {
     u8 cmd = printer->text[-1];
 
+    /* commands below the colours: the end of a line, or the game's own control codes */
     if (cmd < TEXT_CMD_COLOUR)
     {
         if ((cmd & 0x1F) == TEXT_CMD_END_LINE)
@@ -209,6 +228,7 @@ void text_run_command(TextPrinter *printer, u32 measuring)
     }
     else if (cmd < TEXT_CMD_SIZE)
     {
+        /* the colour is the base colour plus the command's number */
         printer->colour = printer->baseColour + (cmd & 0xF);
         if (printer->colour > TEXT_COLOUR_MAX)
             printer->colour = TEXT_COLOUR_MAX;
@@ -217,6 +237,7 @@ void text_run_command(TextPrinter *printer, u32 measuring)
     {
         u8 arg = cmd & 0xF;
 
+        /* tall and wide letters, as the command's number says */
         if (arg < TEXT_CMD_ALIGN - TEXT_CMD_SIZE)
         {
             printer->tall = arg % 2;
@@ -224,10 +245,12 @@ void text_run_command(TextPrinter *printer, u32 measuring)
         }
         else if (arg < TEXT_CMD_PROPORTIONAL - TEXT_CMD_SIZE)
         {
+            /* the alignment only counts when the text is printed, not measured */
             if (!measuring)
             {
                 u32 measure = text_measure_line(*printer);
 
+                /* a new alignment: the line is placed again */
                 if (printer->align != arg - 4)
                 {
                     printer->align = arg - 4;
@@ -246,10 +269,12 @@ void text_run_command(TextPrinter *printer, u32 measuring)
     }
     else if (cmd < TEXT_CMD_RIGHT)
     {
+        /* the width of a space is the command's number */
         printer->spaceWidth = cmd;
     }
     else if (cmd < TEXT_CMD_LEFT)
     {
+        /* the pen moves right, left, down or up by the command's number */
         printer->x += cmd - TEXT_CMD_RIGHT + 1;
     }
     else if (cmd < TEXT_CMD_DOWN)
@@ -266,6 +291,10 @@ void text_run_command(TextPrinter *printer, u32 measuring)
     }
 }
 
+/* ==========================================================================
+ * Measuring lines and blocks of text
+ * ========================================================================== */
+
 /* Measures the rest of a line: its size. The printer is a copy, so the
  * original one keeps its place. */
 static u32 text_measure_line(TextPrinter printer)
@@ -273,11 +302,13 @@ static u32 text_measure_line(TextPrinter printer)
     if (printer.text == NULL)
         return 0;
 
+    /* the measure starts at the left edge */
     printer.x = 0;
     u32 maxRight = 0;
     u32 lineHeight = (**printer.font & 0xF) << 2;
     printer.inLine = 1;
 
+    /* each character adds to the line; the line ends at its end code or at the end of the text */
     for (;;)
     {
         u8 ch = *printer.text;
@@ -285,6 +316,7 @@ static u32 text_measure_line(TextPrinter printer)
         if (ch == 0 || !printer.inLine)
             return (lineHeight & 0xFFFF) | (maxRight << 16);
 
+        /* commands run in the measure too, but print nothing */
         if (ch == TEXT_COMMAND)
         {
             printer.text += 2;
@@ -300,6 +332,7 @@ static u32 text_measure_line(TextPrinter printer)
         {
             u32 *glyphs;
 
+            /* a glyph of the second set takes two bytes */
             if (0xFF - ch <= GLYPH_SET_LAST && printer.font[0xFF - ch] != NULL)
             {
                 printer.text++;
@@ -316,11 +349,14 @@ static u32 text_measure_line(TextPrinter printer)
 
             if (printer.tall)
                 glyphH = ((glyphHeader & 0xF) << 2) * 2;
+
+            /* the line is as high as its tallest glyph */
             if (lineHeight < glyphH)
                 lineHeight = glyphH;
 
             printer.x += printer.charGap;
 
+            /* a proportional font uses each glyph's own advance */
             if (printer.proportional)
             {
                 u32 adv = ((glyphs[(ch >> 3) + 1] >> ((ch & 7) << 2)) & 0xF) + 1;
@@ -329,6 +365,7 @@ static u32 text_measure_line(TextPrinter printer)
             }
             else
             {
+                /* a fixed font: every glyph has the same width */
                 u32 adv = (glyphHeader >> 4) << 2;
 
                 printer.x += adv << printer.wide;
@@ -336,6 +373,8 @@ static u32 text_measure_line(TextPrinter printer)
         }
 
         printer.text++;
+
+        /* the line's width is its rightmost point */
         if (maxRight < printer.x)
             maxRight = printer.x;
     }
@@ -353,6 +392,7 @@ u32 text_measure_block(TextPrinter printer)
     u32 bottom = 0;
     u32 lineHeight = (**printer.font & 0xF) << 2;
 
+    /* the rest of the first line comes first */
     if (printer.inLine)
     {
         printer.y -= text_measure_line(printer);
@@ -362,6 +402,7 @@ u32 text_measure_block(TextPrinter printer)
         printer.inLine = 1;
     }
 
+    /* each line adds its height; the end of the text ends the measure */
     for (;;)
     {
         u8 ch = *printer.text;
@@ -369,6 +410,7 @@ u32 text_measure_block(TextPrinter printer)
         if (right < printer.x)
             right = printer.x;
 
+        /* a new line: below the last one, with the line gap */
         if (!printer.inLine)
         {
             printer.x = 0;
@@ -380,6 +422,7 @@ u32 text_measure_block(TextPrinter printer)
         if (bottom < printer.y + lineHeight)
             bottom = printer.y + lineHeight;
 
+        /* the end of the text: the right margin is added to the width */
         if (ch == 0)
         {
             right += printer.rightMargin;
@@ -432,6 +475,10 @@ u32 text_measure_block(TextPrinter printer)
         printer.text++;
     }
 }
+
+/* ==========================================================================
+ * Setting up a printer for a buffer
+ * ========================================================================== */
 
 /* Prepares a printer for a buffer of tiles, which has to be aligned to a tile (-1 if it is not). width: of a
  * line, in tiles. */

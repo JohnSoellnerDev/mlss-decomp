@@ -60,6 +60,8 @@ GameOverBanner::GameOverBanner()
     }
 }
 
+/* The game over banner falls, bounces with two thirds of its speed each time, and rests for a while. It
+ * returns 1 when that is over. */
 s32 GameOverBanner::step()
 {
     /* It falls and bounces with 2/3 of its speed until a bounce is slower than a pixel a frame, then it
@@ -67,15 +69,18 @@ s32 GameOverBanner::step()
     switch (state)
     {
     case DROP_BANNER_FALL:
+        /* each part of the banner falls on its own */
         for (s32 i = 0; i < DROP_BANNER_PARTS; i++)
         {
             parts[i].speedY += 20;
             parts[i].y += parts[i].speedY;
 
+            /* a part reaches its resting height: it bounces up with two thirds of its speed */
             if (parts[i].y >= BANNER_Y * ONE_PIXEL)
             {
                 parts[i].speedY = -parts[i].speedY * 2 / 3;
 
+                /* the bounce is less than a pixel: the banner rests */
                 if (parts[i].speedY >> 8 == 0)
                 {
                     timer = BANNER_HOLD_FRAMES;
@@ -84,12 +89,14 @@ s32 GameOverBanner::step()
                 }
             }
 
+            /* the sprite follows the part */
             parts[i].sprite->x = (parts[i].x + parts[i].ofsX) >> 8;
             parts[i].sprite->y = (parts[i].y + parts[i].ofsY) >> 8;
         }
 
         break;
 
+    /* the banner stays for a while, then the step is over */
     case DROP_BANNER_REST:
         if (--timer <= 0)
             return 1;

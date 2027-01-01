@@ -184,6 +184,7 @@ u32 malibut_bubble_big(Actor *obj)
     return 1;
 }
 
+/* Malibut throws a pillow at the hero once its animation is over; the pillow flies in an arc. */
 static void malibut_toss_throw(Actor *obj)
 {
     if (obj->sprite->animDone)
@@ -193,6 +194,7 @@ static void malibut_toss_throw(Actor *obj)
                                   obj->baseY / ONE_PIXEL, obj->baseZ / ONE_PIXEL + 15, obj->sprite->flipX, 1);
         obj->child = shot;
 
+        /* the pillow hurts like Malibut does */
         shot->shadow = 1;
         shot->hitOnce = obj->hitOnce;
         shot->skipHurt = obj->skipHurt;

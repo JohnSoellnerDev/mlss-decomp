@@ -217,8 +217,10 @@ void mb_koopa_walk(struct MbActor *actor)
     s32 vx = actor->vx;
     s32 vy = actor->vy;
 
+    /* gravity pulls it down */
     vy += ENEMY_GRAVITY;
 
+    /* at the edge it waits a moment, then comes round */
     if (x + vx < -(FIELD_MARGIN << 8) || x + vx > (FIELD_WIDTH - FIELD_MARGIN) << 8)
     {
         if (actor->edgeTimer == 0)
@@ -249,6 +251,7 @@ void mb_koopa_walk(struct MbActor *actor)
     actor->vx = vx;
     actor->vy = vy;
 
+    /* another actor in the way: it turns round and stops for a moment */
     if (!actor->inAir && gMb.game->findOverlap(actor) != NO_ACTOR)
     {
         actor->vx = -actor->vx;
@@ -261,8 +264,10 @@ void mb_koopa_walk(struct MbActor *actor)
         actor->state = KOOPA_TURN;
     }
 
+    /* it lands on the floor below, or falls on */
     mb_koopa_land(actor);
 
+    /* at a lower pipe it goes in */
     if (mb_enemy_at_lower_pipe(actor))
     {
         actor->vy = -0x170;

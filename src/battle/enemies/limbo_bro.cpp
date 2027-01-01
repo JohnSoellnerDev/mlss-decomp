@@ -97,6 +97,10 @@ static void limbo_bro_start_limbo(Actor *obj)
     play_sound(SE_LIMBO, -1);
 }
 
+/* ==========================================================================
+ * Limbo Bro's fire under the bro
+ * ========================================================================== */
+
 /* Where he falls over, his height is divided by 0x1000 instead of 0x100; it is 0 anyway. */
 static void limbo_bro_light_limbo(Actor *obj)
 {
@@ -232,6 +236,10 @@ static void limbo_bro_light_bend(Actor *obj)
         obj->state = limbo_bro_light_limbo;
     }
 }
+
+/* ==========================================================================
+ * Limbo Bro's ram across the screen
+ * ========================================================================== */
 
 /* He stops for a fall 42 pixels before the bro, or right before him (34 pixels). */
 static void limbo_bro_ram_limbo(Actor *obj)
@@ -516,6 +524,10 @@ static void limbo_bro_ram_end(Actor *obj)
         obj->state = NULL;
     }
 }
+
+/* ==========================================================================
+ * The ram and a hammer hit
+ * ========================================================================== */
 
 /* A hammer hits him: he goes on in his hurt pose, faster. */
 static s32 limbo_bro_ram_on_hammer(Actor *obj, Actor *partner, s32 face)

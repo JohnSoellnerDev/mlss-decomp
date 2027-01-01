@@ -85,6 +85,10 @@ static void virus_hit_wait(Actor *obj);
 static void virus_knocked_back(Actor *obj);
 static s32 virus_ignore_touch(Actor *obj, Actor *partner, s32 face);
 
+/* ==========================================================================
+ * The virus jumps at the hero
+ * ========================================================================== */
+
 static void virus_infect_approach(Actor *obj)
 {
     if (obj->sprite->animDone)
@@ -170,6 +174,10 @@ static void virus_infect_step(Actor *obj)
     }
 }
 
+/* ==========================================================================
+ * The infection: the virus takes the hero's place
+ * ========================================================================== */
+
 /* Takes the hero's place for 30 frames: one picture for every virus, hero and state of health. */
 static void virus_infect_enter(Actor *obj)
 {
@@ -179,22 +187,28 @@ static void virus_infect_enter(Actor *obj)
     obj->pos.z = fromMiddle * fromMiddle * obj->work[ARC_CURVE] + 48 * ONE_PIXEL + obj->dh * ONE_PIXEL;
     obj->timer++;
 
+    /* the virus reaches the hero's height: the infection starts */
     if (obj->timer >= obj->work[ARC_FRAMES] / 2 && obj->pos.z <= 16 * ONE_PIXEL)
     {
         Actor *child;
 
+        /* what the hero does now ends first */
         if (obj->target->onEnd != NULL)
             obj->target->onEnd(obj->target);
 
+        /* the hero waits while the virus is on him */
         obj->target->state = virus_host_wait;
         ActorPart *targetPart = obj->target->part;
         s32 poisoned = (targetPart->status & STATUS_POISONED) != 0;
 
+        /* the picture depends on the virus, the hero and his poison */
         switch (obj->targetX)
         {
         case VIRUS_BLUE:
+            /* the pictures for Mario; Luigi's are in the else */
             if (obj->targetZ == PARTY_MARIO)
             {
+                /* a poisoned hero has a picture of his own */
                 if (poisoned == 0)
                 {
                     ActorPart *part = obj->part;
@@ -213,6 +227,7 @@ static void virus_infect_enter(Actor *obj)
                                         targetPart->homeZ / ONE_PIXEL, obj->sprite->flipX, 1);
                 }
 
+                /* sparks fly where the virus lands */
                 virus_spawn_sparks(obj, child, EFFECT_BLUE_VIRUS_ON_MARIO);
             }
             else
@@ -340,6 +355,7 @@ static void virus_infect_enter(Actor *obj)
             break;
         }
 
+        /* the picture waits 30 frames on the hero */
         obj->child = child;
         child->shadow = 1;
         child->hitOnce = obj->hitOnce;
@@ -352,12 +368,17 @@ static void virus_infect_enter(Actor *obj)
         child->timer = 30;
         child->state = virus_effect_wait;
 
+        /* the virus and the hero are hidden: the picture takes over */
         sprite_hide(obj->sprite);
         sprite_hide(obj->target->sprite);
         obj->state = virus_infect_leave;
         play_sound(SE_ENEMY_STRIKE, -1);
     }
 }
+
+/* ==========================================================================
+ * The virus flies back and leaves the hero
+ * ========================================================================== */
 
 /* The same arc backwards. */
 static void virus_infect_fly_back(Actor *obj)
@@ -461,6 +482,10 @@ static void virus_effect_wait(Actor *obj)
     if (--obj->timer <= 0)
         actor_release(obj);
 }
+
+/* ==========================================================================
+ * Hits on the virus: the hammer and knock-back
+ * ========================================================================== */
 
 static s32 virus_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
 {

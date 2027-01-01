@@ -315,6 +315,10 @@ GameOver::GameOver(u8 prio, const char *tag, u8 style) : Task(prio, tag)
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
 }
 
+/* ==========================================================================
+ * Game Over: the choice, the fades and leaving
+ * ========================================================================== */
+
 /* Destructor of the Game Over screen (flags & 1: frees it too) */
 GameOver::~GameOver()
 {
@@ -337,6 +341,7 @@ void GameOver::run()
         state = GAME_OVER_FADE_IN;
         break;
 
+    /* the screen fades in from black, one step a frame */
     case GAME_OVER_FADE_IN:
     {
         s32 timer = this->timer - 1;
@@ -346,6 +351,7 @@ void GameOver::run()
 
         if (gBgRequestPtr->evy == 0)
         {
+            /* the fade is over: the choices come up */
             this->timer = 60;
             state++;
         }
@@ -353,18 +359,22 @@ void GameOver::run()
         break;
     }
 
+    /* the choices: A confirms, the D-pad moves the cursor */
     case GAME_OVER_CHOOSE:
         if (gSys.keys[0].pressed & A_BUTTON)
         {
             this->timer = FADE_FRAMES;
             music_set_volume(1, 0, 32);
             play_sound(SE_MARIO_CONFIRMS, -1);
+
+            /* the first choice loads the save, the others go on */
             state = cursor == 0 ? GAME_OVER_LOAD_SAVE : GAME_OVER_GO_ON;
         }
         else
         {
             s32 prev = cursor;
 
+            /* up and down move the cursor, and it wraps around */
             if (gSys.keys[0].fired & DPAD_UP)
             {
                 if (--cursor < firstChoice)
@@ -380,6 +390,8 @@ void GameOver::run()
                 play_sound(SE_MENU_MOVE, -1);
             }
 
+            /* the bros shown change with the cursor: the party for the other choices, the save's bros for
+             * the first */
             u32 old = showsParty != 0;
             showsParty = cursor != 0;
             if (showsParty != old)
@@ -390,16 +402,19 @@ void GameOver::run()
                 sprite_turn_off(broSprites[old * 2 + 1]);
             }
 
+            /* the place name for the new choice is copied to video memory */
             if (prev != cursor)
             {
                 dma_copy_or_queue(canvasBuf + cursor * 128, PLACE_NAME_MAP, 2 * 32 * 2, 32, DMA_NEXT_VBLANK);
             }
 
+            /* the cursor sprite moves to its line */
             cursorSprite->y = cursor * 26 + 49;
         }
 
         break;
 
+    /* the save is loaded: when the fade is done the game starts from it */
     case GAME_OVER_LOAD_SAVE:
     {
         s32 timer = this->timer - 1;
@@ -408,12 +423,14 @@ void GameOver::run()
 
         if (this->timer == 0)
         {
+            /* the music stops, and the screen and its room are freed */
             music_stop(1);
             delete this;
             delete (Room *)parent;
             party_free();
             gBgRequestPtr->effect = 0;
 
+            /* the save slot is set, and the game variables are cleared before the save is loaded */
             gSaveSlotCtl.bits.fromSave = 1;
             gMemFill(0, gGameVars, sizeof(GameVars));
             save_slot_load_vars();
@@ -424,6 +441,7 @@ void GameOver::run()
             return;
         }
 
+        /* the screen goes dark step by step */
         gBgRequestPtr->evy = FADE_FRAMES - timer;
         break;
     }
@@ -434,6 +452,7 @@ void GameOver::run()
 
         this->timer = timer;
 
+        /* when the fade is done, the room goes on at the exit of the choice */
         if (this->timer == 0)
         {
             GameOverChoice *rec = &gGameOverChoices[style][cursor - 1];
@@ -448,8 +467,11 @@ void GameOver::run()
             owner->startsBattle = 0;
             owner->tornDown = 0;
 
+            /* the room's backup comes back, if it was taken */
             if (owner->backup->taken)
                 owner->restore_backup();
+
+            /* the bros join again if they were apart */
             if (!owner->together && owner->joinsOnLeave)
                 owner->bros_join(1);
 
@@ -458,6 +480,7 @@ void GameOver::run()
             owner->afterGameOver = 1;
             gSys.tickOn = 1;
 
+            /* Mario and Luigi come back with full HP and BP */
             gParty->bros[PARTY_MARIO].hp = gParty->bros[PARTY_MARIO].maxHp;
             gParty->bros[PARTY_MARIO].bp = gParty->bros[PARTY_MARIO].maxBp;
             gParty->bros[PARTY_LUIGI].hp = gParty->bros[PARTY_LUIGI].maxHp;
@@ -473,6 +496,10 @@ void GameOver::run()
     sprites_step_anims();
 }
 
+/* ==========================================================================
+ * Drawing the Game Over screen
+ * ========================================================================== */
+
 /* Draws the Game Over screen's sprites, and the bros' levels, the time, the coins and the bros' faces of the
  * save or of the party, whichever the cursor is on. */
 void GameOverDrawTask::run()
@@ -482,9 +509,11 @@ void GameOverDrawTask::run()
     u32 playTime;
     Party *party;
 
+    /* the sprites at the top of the screen */
     oam[0] = OAM_WIDE;
     oam[1] = 128 | OAM_SIZE(2);
 
+    /* the palette index differs in Spanish */
     if (gSys.lang == LANG_SPANISH)
         oam[2] = OAM_PALETTE(12) | 0x10;
     else
@@ -501,6 +530,7 @@ void GameOverDrawTask::run()
 
     oam += 4;
 
+    /* the save's party is shown on the first choice, the current party otherwise */
     if (!screen->showsParty)
         party = &screen->save->party;
     else
@@ -512,16 +542,24 @@ void GameOverDrawTask::run()
         playTime = gSys.playTime;
 
     u8 *otherFaces = screen->otherFaces;
+
+    /* the faces of the party are the second pair */
     if (screen->showsParty)
         otherFaces = &screen->otherFaces[2];
 
+    /* the levels of Mario and Luigi */
     oam = draw_file_levels(oam, party->bros[PARTY_MARIO].level, party->bros[PARTY_LUIGI].level, 0);
+
+    /* the play time, split into its parts for the clock */
     u32 seconds = DIV(playTime, 60 * 60);
     oam = draw_coins_and_time(oam, DIV(seconds, 60), MOD(seconds, 60), party->coins);
     sprites_draw();
 
+    /* the sprites are sorted, then written to the OAM */
     gSortOamNodes(gObjLists.oamNodes, gObjLists.oamNodes + (OAM_NODE_COUNT - 1));
     oam = gWriteOamNodes(gObjLists.oamNodes, oam);
+
+    /* the faces of the bros come last */
     oam = draw_file_portraits(oam, otherFaces[0], otherFaces[1]);
     gSys.oamCur = oam;
 }

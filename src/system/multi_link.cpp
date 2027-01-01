@@ -146,21 +146,26 @@ void multi_link_close(void)
    clocks the transfers with timer 3; a child waits for the serial interrupt instead of VBlank. */
 void multi_link_frame(void)
 {
+    /* no link: nothing to do */
     if (gMultiLink == NULL)
         return;
 
+    /* the link's state, read once for this frame */
     SioMultiCnt sio = *REG_SIO_MULTI;
 
+    /* the link is in one of three phases: handshake, settling, ready */
     switch (gMultiLink->phase)
     {
     case LINK_HANDSHAKE:
         if (gMultiLink->recvPos == LINK_POS_IDLE)
         {
+            /* the handshake waits for an idle line */
             if (!sio.sd || sio.busy)
                 break;
 
             if (!sio.si)
             {
+                /* the parent: timer 3 clocks the transfers */
                 IRQ_OFF(IRQ_SERIAL);
                 set_irq_callback(IRQ_SLOT_TIMER3, gMultiLink->code2);
                 REG_TM3CNT = 0xABFB;
@@ -169,9 +174,11 @@ void multi_link_frame(void)
             }
         }
 
+        /* the handshake is over; the next phase runs in the same frame */
         gMultiLink->phase = LINK_SETTLING;
 
     case LINK_SETTLING:
+        /* once connected, the link waits 8 frames before it is ready */
         if (gMultiLink->connected != 0)
         {
             if (gMultiLink->settled < 8)
@@ -181,10 +188,12 @@ void multi_link_frame(void)
         }
 
     case LINK_READY:
+        /* in the ready phase, the received words are read */
         multi_link_receive(gMultiLinkBuf->recv[0]);
         break;
     }
 
+    /* the results for the game are copied into the buffer */
     gMultiLink->counter++;
     gMultiLinkBuf->recvd = gMultiLink->received;
     gMultiLinkBuf->isParent = gMultiLink->parent == SIO_MULTI_SD;
@@ -193,11 +202,13 @@ void multi_link_frame(void)
     gMultiLinkBuf->badId = sio.id > 3;
     gMultiLinkBuf->settled = gMultiLink->settled >> 3;
 
+    /* only a child waits for the link's interrupt; the parent does not */
     if (!(gMultiLinkBuf->connected & 1) || gMultiLinkBuf->isParent)
         gSys.waitIntr = 0;
     else
         gSys.waitIntr = 1;
 
+    /* the unit's number in the link is read once it is connected */
     if (!gMultiLinkBuf->idValid && (gMultiLinkBuf->connected & 1))
     {
         gMultiLinkBuf->id = REG_SIO_MULTI->id;

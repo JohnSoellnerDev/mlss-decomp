@@ -126,6 +126,10 @@ static u32 gbplayer_rumble_bits(u32 state);
 static void gbplayer_timeout_irq(void);
 static void rumble_reset(void);
 
+/* ==========================================================================
+ * The Game Boy Player's logo
+ * ========================================================================== */
+
 GbPlayerLogoTask::GbPlayerLogoTask(u8 prio, const char *tag, void (*onDone)(void)) : Task(prio, tag)
 {
     gSys.resetCombo = 0;
@@ -162,9 +166,11 @@ GbPlayerLogoTask::~GbPlayerLogoTask()
    real d-pad can't do; twice within three frames is the sign. */
 void GbPlayerLogoTask::run()
 {
+    /* the logo fades in, holds, then fades out and is removed */
     switch (state)
     {
     case GBP_LOGO_FADE_IN:
+        /* the logo fades in: the brightness comes down step by step */
         timer--;
         REG_BUF_BLDY = timer;
 
@@ -186,6 +192,7 @@ void GbPlayerLogoTask::run()
 
         break;
 
+    /* the logo fades out, then the task is removed and its callback runs */
     case GBP_LOGO_FADE_OUT:
         timer--;
         REG_BUF_BLDY = 16 - timer;
@@ -202,19 +209,27 @@ void GbPlayerLogoTask::run()
         break;
     }
 
+    /* the d-pad is read for the four-press answer */
     prevKeys = keys;
     keys = ~REG_KEYINPUT & DPAD_ANY;
+
+    /* all four directions were pressed in this frame */
     if ((keys & (keys ^ prevKeys) & DPAD_ANY) == DPAD_ANY)
     {
         prevDpadPressTime = dpadPressTime;
         dpadPressTime = runCount;
         if (prevDpadPressTime != 0 && dpadPressTime - prevDpadPressTime <= 3)
         {
+            /* two such presses within three frames: a Game Boy Player is there */
             gSys.gbPlayer = 1;
             gGbPlayerLink.phase = GBPLAYER_IDLE;
         }
     }
 }
+
+/* ==========================================================================
+ * The link to the Game Boy Player and its interrupts
+ * ========================================================================== */
 
 /* Starts the link to the Game Boy Player: 32-bit transfers with its clock, timer 3 as timeout. */
 void gbplayer_link_open(void)
@@ -400,6 +415,10 @@ static void gbplayer_serial_irq(void)
     REG_TM3CNT_H = TIMER_ENABLE | TIMER_IRQ_ENABLE | TIMER_64CLK;
 }
 
+/* ==========================================================================
+ * Packets: checking, making and timeouts
+ * ========================================================================== */
+
 /* Returns 1 if the packet that came is not the answer the phase expects. */
 static u32 gbplayer_check_packet(u8 phase)
 {
@@ -527,6 +546,10 @@ static void gbplayer_timeout_irq(void)
     gGbPlayerLink.phase = GBPLAYER_TIMED_OUT;
 }
 
+/* ==========================================================================
+ * Rumble: the motor of the controller
+ * ========================================================================== */
+
 /* Forgets the running rumble. */
 static void rumble_reset(void)
 {
@@ -572,18 +595,22 @@ void rumble_start_endless(void)
     }
 }
 
+/* Steps the rumble of a Game Boy Player: after a delay the motor runs, then it stops or brakes. */
 void rumble_tick(void)
 {
+    /* nothing happens without a Game Boy Player */
     if (gSys.gbPlayer == 1)
     {
         RumbleTimer *timer = &gRumbleTimer;
         RumbleBits state = timer->state;
 
+        /* the rumble is in one of two phases: waiting, then running */
         switch (state.phase)
         {
         case RUMBLE_PHASE_WAIT:
             if (--timer->count == 0)
             {
+                /* only when the option Rumble is on does the motor run */
                 if (gSys.rumble)
                     gGbPlayerLink.rumble = RUMBLE_ON;
 
@@ -593,11 +620,13 @@ void rumble_tick(void)
 
             break;
 
+        /* the rumble runs for its length, then stops */
         case RUMBLE_PHASE_RUNS:
             if (timer->count != 0)
             {
                 if (--timer->count == 0)
                 {
+                    /* at the end the motor stops, or brakes if asked to */
                     if (!state.brake)
                         gGbPlayerLink.rumble = RUMBLE_OFF;
                     else

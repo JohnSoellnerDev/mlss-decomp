@@ -121,6 +121,10 @@ FileSelect::FileSelect(u8 prio, const char *tag, u16 flags) : Task(prio, tag)
     REG_BUF_DISPCNT = 0;
 }
 
+/* ==========================================================================
+ * The save screen: loading, choosing, saving and leaving
+ * ========================================================================== */
+
 /* Closes the screen. */
 FileSelect::~FileSelect()
 {
@@ -148,6 +152,7 @@ void FileSelect::run()
     switch (state)
     {
     case FILE_SELECT_INIT:
+        /* the first step: the save data is read, and the cursor starts on the slots */
         save = gSaveFile;
         row = SAVE_ROW_SLOTS;
         slot = 0;
@@ -161,10 +166,12 @@ void FileSelect::run()
         slotsUsed = save->slotsUsed;
         load_infos();
 
+        /* a block of memory for the text map */
         textMap = new (1, "MMSB", 1) u16[BG_MAP_SIZE / 2];
         state = FILE_SELECT_UNPACK_TILES;
         break;
 
+    /* the sprite tiles are unpacked into memory, in steps */
     case FILE_SELECT_UNPACK_TILES:
         gUnpackTask = NULL;
         gSys.palMask = 0;
@@ -176,6 +183,7 @@ void FileSelect::run()
         state = FILE_SELECT_LOAD_TILES;
         break;
 
+    /* the tiles go to object memory, and the work block is freed */
     case FILE_SELECT_LOAD_TILES:
         label_tiles_unpack(unpacked);
         CpuCopy32(unpacked, OBJ_TILES(32), objTilesSize);
@@ -183,12 +191,14 @@ void FileSelect::run()
         state = FILE_SELECT_INIT_SPRITES;
         break;
 
+    /* the sprite system starts with room for these tiles */
     case FILE_SELECT_INIT_SPRITES:
         sprites_init(objTilesSize + 32 * TILE_SIZE_4BPP, 0, 0, 0);
         sprite_load_tiles(5, SPRITE_SAVE_MENU, -1, 1);
         state = FILE_SELECT_MAKE_SPRITES;
         break;
 
+    /* the sprites are made, step by step */
     case FILE_SELECT_MAKE_SPRITES:
         make_sprites();
         if (step == 0)
@@ -196,6 +206,7 @@ void FileSelect::run()
 
         break;
 
+    /* the background tiles are unpacked, with the language's text tiles after them */
     case FILE_SELECT_LOAD_BG:
         vramEnd = 0;
         REG_BUF_BG0VOFS = 0;
@@ -213,12 +224,15 @@ void FileSelect::run()
         unpack_to(packed, BG_VRAM + vramEnd + MENU_LANG_TILES, 0);
 
         vramEnd += bgSize;
+
+        /* the next block in video memory starts on a whole map */
         if (MOD(vramEnd, BG_MAP_SIZE) != 0)
             vramEnd = DIV(vramEnd, BG_MAP_SIZE) * BG_MAP_SIZE + BG_MAP_SIZE;
 
         state = FILE_SELECT_LOAD_MAPS;
         break;
 
+    /* the maps of the frame and of the slots are unpacked, one after the other */
     case FILE_SELECT_LOAD_MAPS:
         packed = menu_gfx_get(MENU_GFX_SAVE_FRAME_MAP, NULL);
         frameMap = vramEnd;
@@ -244,10 +258,12 @@ void FileSelect::run()
         if (MOD(vramEnd, BG_MAP_SIZE) != 0)
             vramEnd = DIV(vramEnd, BG_MAP_SIZE) * BG_MAP_SIZE + BG_MAP_SIZE;
 
+        /* a block of the slot map is filled with a tile */
         fill_tile_rect((u16 *)(slotMapArea113 + VRAM), 168, 64, 5, 7, 0, 0);
         state = FILE_SELECT_SET_DISPLAY;
         break;
 
+    /* the palettes are loaded, and the screen shows the slots or the bros */
     case FILE_SELECT_SET_DISPLAY:
         if (gSys.gbPlayer == 0)
             packed = menu_gfx_get(MENU_GFX_SAVE_PALETTES, &bgSize);
@@ -260,6 +276,7 @@ void FileSelect::run()
         REG_BUF_BG3CNT = ((frameMap >> 11) & 0x1F) << 8 | BGCNT_PRIORITY(2);
         REG_BUF_BG2CNT = ((slotMap >> 11) & 0x1F) << 8 | BGCNT_PRIORITY(2);
 
+        /* the first slot is free: the slot map shows, otherwise the bros do */
         if ((slotsUsed & 1) == 0)
         {
             dispcnt = DISPLAY_SLOT_MAP;
@@ -277,6 +294,7 @@ void FileSelect::run()
         state = FILE_SELECT_MAKE_TEXT;
         break;
 
+    /* the text system opens first, and the menu script in the next step */
     case FILE_SELECT_MAKE_TEXT:
         if (step == 0)
         {
@@ -285,6 +303,7 @@ void FileSelect::run()
             break;
         }
 
+        /* the menu script makes its text box; its tiles go to the background */
         script = new (0, "TMEV", 0) MenuScript(7, "TMEV");
         script->parent = this;
         gMemFill(0, BG_TILES(2, 0), TILE_SIZE_4BPP);
@@ -297,6 +316,7 @@ void FileSelect::run()
         state = FILE_SELECT_WAIT_UNPACK;
         break;
 
+    /* wait for the unpacking to finish */
     case FILE_SELECT_WAIT_UNPACK:
         if (gUnpackQueueCount != 0)
             break;
@@ -305,6 +325,7 @@ void FileSelect::run()
         redraw = SAVE_REDRAW_TEXT;
         break;
 
+    /* the screen fades in, unless it is already fading */
     case FILE_SELECT_FADE_IN:
         if (fading != 1)
             fade_in();
@@ -312,6 +333,7 @@ void FileSelect::run()
         state = FILE_SELECT_WAIT_FADE_IN;
         break;
 
+    /* wait until the fade is over */
     case FILE_SELECT_WAIT_FADE_IN:
         if (is_fading())
             break;
@@ -319,9 +341,11 @@ void FileSelect::run()
         state = FILE_SELECT_CHOOSE;
         break;
 
+    /* now the player chooses; input() gives the result */
     case FILE_SELECT_CHOOSE:
         if (action != SAVE_ACTION_NONE)
         {
+            /* after an action: the sound is on, and after 20 frames the music comes back */
             if (timer == 0)
                 gSys.soundOn = 1;
 
@@ -333,6 +357,7 @@ void FileSelect::run()
             }
         }
 
+        /* the keys: 1 means a slot is written, 2 means leave */
         result = input();
         if (result == 1)
             state = FILE_SELECT_WRITE;
@@ -342,17 +367,22 @@ void FileSelect::run()
         break;
 
     case FILE_SELECT_WRITE:
+        /* when the wait is over, the next blocks are written */
         if (timer == TIMER_WRITES)
         {
             nextBlock = save_slot_write_blocks(nextBlock, 8);
+
+            /* the writing failed: the screen says so, and the slots are read again */
             if (nextBlock == SAVE_BLOCK_FAILED)
             {
+                /* a failed erase: the hero sprites of the slot are removed */
                 if (action == SAVE_ACTION_ERASE)
                 {
                     for (s32 i = 0; i < 2; i++)
                         sprite_delete(heroSprites[slot * 2 + i]);
                 }
 
+                /* a failed copy: the copy is erased again */
                 if (action == SAVE_ACTION_COPY)
                 {
                     gSaveSlotCtl.bits.slot = freeSlots[choice - 1];
@@ -362,6 +392,8 @@ void FileSelect::run()
 
                 gSaveSlotCtl.bits.slot = 0;
                 slotsUsed = save->slotsUsed;
+
+                /* the slot is marked as broken */
                 save->slots[slot].index = SAVE_SLOT_BROKEN;
 
                 row = SAVE_ROW_SLOTS;
@@ -371,6 +403,7 @@ void FileSelect::run()
                 dispcnt = DISPLAY_SLOT_MAP;
                 REG_BUF_DISPCNT = DISPLAY_SLOT_MAP;
 
+                /* the sound driver starts again; the message waits in the failed state */
                 sound_driver_init();
                 gSys.maySleep = 1;
                 gSys.resetCombo = 1;
@@ -381,9 +414,11 @@ void FileSelect::run()
                 break;
             }
 
+            /* not all blocks of this slot are written yet: wait for the next frame */
             if (nextBlock != (gSaveSlotCtl.bits.slot + 1) * SAVE_SLOT_BLOCKS + 2)
                 break;
 
+            /* the erase is done: the hero sprites go, and the cursor comes back */
             if (action == SAVE_ACTION_ERASE)
             {
                 for (s32 i = 0; i < 2; i++)
@@ -411,8 +446,10 @@ void FileSelect::run()
             }
             else if (action == SAVE_ACTION_COPY)
             {
+                /* the info of the slot goes to the free slot */
                 CpuCopy32(&infos[slot], &infos[freeSlots[choice - 1]], sizeof(infos[0]));
 
+                /* the two bros of the new slot get sprites */
                 for (s32 i = 0; i < 2; i++)
                 {
                     if (infos[freeSlots[choice - 1]].sprites[i].spriteId != 0 &&
@@ -434,6 +471,7 @@ void FileSelect::run()
                     }
                     else
                     {
+                        /* a bro who is not in the copy gets the missing-bro sprite */
                         obj_palettes_load(5, PALETTES_MENU_BROS, 0, 0, 0, &palMask, -1);
                         heroSprites[freeSlots[choice - 1] * 2 + i] =
                             sprite_new(5, SPRITE_MISSING_BRO, 1, -1, -1, -1, -1);
@@ -443,6 +481,7 @@ void FileSelect::run()
                         heroSprites[freeSlots[choice - 1] * 2 + i]->y = HERO_SPRITE_Y_HIDDEN;
                     }
 
+                    /* the sprites get the menu's depth and layer priorities */
                     heroSprites[freeSlots[choice - 1] * 2 + i]->depth = MENU_SPRITE_DEPTH;
                     heroSprites[freeSlots[choice - 1] * 2 + i]->prio0 = 3;
                     heroSprites[freeSlots[choice - 1] * 2 + i]->prio1 = 3;
@@ -453,6 +492,7 @@ void FileSelect::run()
                     heroSprites[freeSlots[choice - 1] * 2 + i]->unpackNow = 0;
                 }
 
+                /* back to the slots, with the cursor on */
                 gSaveSlotCtl.bits.slot = 0;
                 slotsUsed = save->slotsUsed;
                 row = SAVE_ROW_SLOTS;
@@ -479,6 +519,7 @@ void FileSelect::run()
             break;
         }
 
+        /* after 42 frames the slot is really written */
         if (++timer > 42)
         {
             if (action == SAVE_ACTION_ERASE)
@@ -501,11 +542,13 @@ void FileSelect::run()
                 sound_dma_reset();
             }
 
+            /* the sound is muted while the slot is written */
             gSys.soundOn = 0;
         }
 
         break;
 
+    /* the message for a failed write: it waits, then goes back to the choices */
     case FILE_SELECT_FAILED:
         if (action == SAVE_ACTION_NONE)
         {
@@ -517,6 +560,7 @@ void FileSelect::run()
             music_resume_players(songMask, songs, FULL_VOLUME);
         }
 
+        /* the message stays for 180 frames, then a button press closes it */
         if (++timer <= 180)
             break;
         if (!(keys->pressed & (A_BUTTON | B_BUTTON)))
@@ -533,6 +577,7 @@ void FileSelect::run()
         state = FILE_SELECT_CHOOSE;
         break;
 
+    /* the screen fades out: white if a slot was chosen, black otherwise */
     case FILE_SELECT_FADE_OUT:
         if (action != SAVE_ACTION_NONE)
             fade_out(FADE_WHITE);
@@ -542,6 +587,7 @@ void FileSelect::run()
         state = FILE_SELECT_CLOSE;
         break;
 
+    /* when the fade is done: the tiles and the text are freed, and the next screen starts */
     case FILE_SELECT_CLOSE:
         if (is_fading())
             break;
@@ -557,6 +603,7 @@ void FileSelect::run()
         text_system_close();
         gUnpackTask = unpack_queue_run;
 
+        /* an erase, a copy or leaving: the title screen opens */
         if (action != SAVE_ACTION_NONE)
         {
             delete this;
@@ -565,6 +612,7 @@ void FileSelect::run()
             break;
         }
 
+        /* a used slot: the saved game is loaded and the field starts */
         if (slotsUsed & (1 << slot))
         {
             gSaveSlotCtl.bits.slot = slot;
@@ -578,6 +626,7 @@ void FileSelect::run()
             break;
         }
 
+        /* an empty slot: a new game starts in it */
         gSaveSlotCtl.bits.slot = slot;
         gSaveSlotCtl.bits.fromSave = 0;
         DmaFill32(3, 0, &save->slots[slot].data, sizeof(SaveData));
@@ -590,10 +639,15 @@ void FileSelect::run()
     }
 }
 
+/* ==========================================================================
+ * The keys on the slots and on the menu of a slot
+ * ========================================================================== */
+
 /* The keys, while the slots or the menu of a slot are shown. Returns 1 when a slot is to be erased or copied,
  * 2 when the screen is to be left (action says how). */
 u8 FileSelect::input()
 {
+    /* no free slot: the message stays until a button or a time */
     if (noFreeSlotTimer != 0)
     {
         if (++noFreeSlotTimer > 180)
@@ -615,6 +669,7 @@ u8 FileSelect::input()
         return 0;
     }
 
+    /* the cursor moved to another slot: the slot map or the bros show */
     if (step != 0)
     {
         if (((slotsUsed >> slot) & 1) == 0)
@@ -638,12 +693,16 @@ u8 FileSelect::input()
         return 0;
     }
 
+    /* A: what it does depends on the row and the choice */
     if ((keys->pressed & A_BUTTON) != 0)
     {
+        /* in a slot's menu: PLAY, COPY, ERASE or BACK */
         if (row != SAVE_ROW_SLOTS)
         {
+            /* a question or a target slot is open: A answers it */
             if (choice != 0)
             {
+                /* erase question: A gives the answer */
                 if (choice & SAVE_ASK_ERASE)
                 {
                     if ((choice & SAVE_ANSWER) != 0)
@@ -665,8 +724,10 @@ u8 FileSelect::input()
                 }
                 else if (choice & SAVE_ASK_ERASE_AGAIN)
                 {
+                    /* the second question: only yes erases the slot */
                     if (choice == (SAVE_ASK_ERASE_AGAIN | 1))
                     {
+                        /* the music fades out while the slot is erased */
                         songMask = music_fade_out_players(songs, 30);
                         action = SAVE_ACTION_ERASE;
                         redraw = SAVE_REDRAW_TEXT;
@@ -689,6 +750,7 @@ u8 FileSelect::input()
                 }
                 else
                 {
+                    /* a target is chosen: the copy starts, and the music fades out */
                     songMask = music_fade_out_players(songs, 30);
                     action = SAVE_ACTION_COPY;
                     redraw = SAVE_REDRAW_TEXT;
@@ -705,13 +767,16 @@ u8 FileSelect::input()
             {
                 s32 rowVal = row;
 
+                /* the row under the cursor decides */
                 switch (rowVal - 1)
                 {
+                /* PLAY: the screen closes and the game goes on */
                 case SAVE_ROW_PLAY - 1:
                     play_sound(SE_MENU_CONFIRM, -1);
                     return 2;
 
                 case SAVE_ROW_COPY - 1:
+                    /* COPY: with no free slot, a message; otherwise the cursor goes to the free slots */
                     if (freeCount == 0)
                     {
                         noFreeSlotTimer = 1;
@@ -730,6 +795,7 @@ u8 FileSelect::input()
                     redraw = SAVE_REDRAW_TEXT;
                     break;
 
+                /* ERASE: the question comes up, the answer is no at first */
                 case SAVE_ROW_ERASE - 1:
                     play_sound(SE_MENU_CONFIRM, -1);
                     redraw = SAVE_REDRAW_TEXT;
@@ -738,6 +804,7 @@ u8 FileSelect::input()
                     cursor->y = 96;
                     break;
 
+                /* BACK: the cursor returns to the slot */
                 case SAVE_ROW_BACK - 1:
                     play_sound(SE_MENU_BACK, -1);
                     cursor->x = slot * 32 + 32;
@@ -751,6 +818,7 @@ u8 FileSelect::input()
         }
         else
         {
+            /* on the slot row: A opens the slot's menu, starting at PLAY */
             play_sound(SE_MENU_CONFIRM, -1);
             redraw = SAVE_REDRAW_TEXT;
             row = SAVE_ROW_PLAY;
@@ -760,10 +828,12 @@ u8 FileSelect::input()
     }
     else if ((keys->pressed & B_BUTTON) != 0)
     {
+        /* B: one step back in the menu; on the slot row it leaves the screen */
         if (row != SAVE_ROW_SLOTS)
         {
             play_sound(SE_MENU_BACK, -1);
 
+            /* B cancels the question or the target first */
             if (choice != 0)
             {
                 choice = 0;
@@ -781,6 +851,7 @@ u8 FileSelect::input()
         }
         else
         {
+            /* B on the slot row: the screen is left */
             play_sound(SE_MENU_BACK, -1);
             action = SAVE_ACTION_LEAVE;
             return 2;
@@ -788,6 +859,7 @@ u8 FileSelect::input()
     }
     else
     {
+        /* in a question, up and down switch the answer */
         s32 selecting = choice & (SAVE_ASK_ERASE | SAVE_ASK_ERASE_AGAIN);
         s8 *sel = &choice;
 
@@ -818,6 +890,7 @@ u8 FileSelect::input()
         }
         else if ((keys->fired & DPAD_LEFT) != 0)
         {
+            /* left: the cursor goes to the slot on the left */
             if (row == SAVE_ROW_SLOTS)
             {
                 play_sound(SE_MENU_MOVE, -1);
@@ -843,6 +916,7 @@ u8 FileSelect::input()
             }
             else if (choice != 0)
             {
+                /* the free slots: the cursor moves along them */
                 if (freeCount == 2)
                     play_sound(SE_MENU_MOVE, -1);
                 if (--choice <= 0)
@@ -854,6 +928,7 @@ u8 FileSelect::input()
         }
         else if ((keys->fired & DPAD_RIGHT) != 0)
         {
+            /* right: the cursor goes to the slot on the right */
             if (row == SAVE_ROW_SLOTS)
             {
                 play_sound(SE_MENU_MOVE, -1);
@@ -884,6 +959,8 @@ u8 FileSelect::input()
             {
                 if (freeCount == 2)
                     play_sound(SE_MENU_MOVE, -1);
+
+                /* along the free slots, right: the cursor goes on and wraps */
                 if (++choice >= freeCount + 1)
                     choice = 1;
 
@@ -893,6 +970,7 @@ u8 FileSelect::input()
         }
         else if ((keys->fired & DPAD_UP) != 0)
         {
+            /* up and down in a slot's menu move the row, without a question */
             if (row != SAVE_ROW_SLOTS && choice == 0)
             {
                 play_sound(SE_MENU_MOVE, -1);
@@ -944,12 +1022,17 @@ u8 FileSelect::input()
     return 0;
 }
 
+/* ==========================================================================
+ * The sprites of the slots and the cover
+ * ========================================================================== */
+
 /* Makes the sprites in three steps: the cursor, the cover (one part per frame), the bros of the slots. */
 void FileSelect::make_sprites()
 {
     s32 coverX[4] = { 112, 232, 88, 224 };
     s32 coverY[4] = { 104, 136, 104, 80 };
 
+    /* the first step: the cursor */
     if (step == 0)
     {
         obj_palettes_load(5, PALETTES_SAVE_MENU, 0, 0, 0, &palMask, -1);
@@ -971,6 +1054,7 @@ void FileSelect::make_sprites()
     }
     else if (step == 1)
     {
+        /* the cover: one of its four parts per frame */
         cover[timer] = sprite_new(5, SPRITE_SAVE_MENU, 0, -1, -1, -1, -1);
         sprite_set_anim(cover[timer], SAVE_ANIM_COVER + 1 + timer, -1, NULL, 0);
         sprite_turn_on(cover[timer]);
@@ -988,15 +1072,18 @@ void FileSelect::make_sprites()
         cover[timer]->hold = 1;
         cover[timer]->endMode = ANIM_HOLD_LAST;
 
+        /* after four parts, the bros come */
         if (++timer == 4)
             step = 2;
     }
     else
     {
+        /* the third step: the bros of the three slots */
         for (s32 i = 0; i < 3; i++)
         {
             for (s32 k = 0; k < 2; k++)
             {
+                /* a bro who is in this slot gets his sprite */
                 if (infos[i].sprites[k].spriteId != 0 && (infos[i].bros == 2 || infos[i].bros == k))
                 {
                     heroSprites[i * 2 + k] = sprite_new(0, infos[i].sprites[k].spriteId, 1, -1, -1, -1, -1);
@@ -1021,6 +1108,7 @@ void FileSelect::make_sprites()
                 }
                 else
                 {
+                    /* a used slot whose bro is missing gets the missing-bro sprite */
                     if (((slotsUsed >> i) & 1) == 1)
                     {
                         obj_palettes_load(5, PALETTES_MENU_BROS, 0, 0, 0, &palMask, -1);
@@ -1041,12 +1129,14 @@ void FileSelect::make_sprites()
                     }
                     else
                     {
+                        /* no bro here: no sprite */
                         heroSprites[i * 2 + k] = NULL;
                     }
                 }
             }
         }
 
+        /* the animation and drawing go on for the sprites */
         sprites_step_anims();
         sprites_draw();
         gSortOamNodes(gObjLists.oamNodes, gObjLists.oamNodes + (OAM_NODE_COUNT - 1));
@@ -1054,6 +1144,10 @@ void FileSelect::make_sprites()
         timer = 0;
     }
 }
+
+/* ==========================================================================
+ * The tabs, the texts and the levels of the slots
+ * ========================================================================== */
 
 /* Draws the selected slot's coins, play time and bros' faces, and the tabs of the three slots; the selected
  * one is higher. */
@@ -1096,12 +1190,14 @@ void FileSelect::draw_texts()
 {
     u32 mode = redraw;
 
+    /* the texts are drawn again: the box text and the area name */
     if (mode == SAVE_REDRAW_TEXT)
     {
         FileSelectTexts *texts = gFileSelectTexts[gSys.lang];
 
         gMemFill(0, boxTiles, TEXT_BOX_SIZE);
 
+        /* while copying or erasing, the box says so */
         if (action >= SAVE_ACTION_COPY)
         {
             u8 idx = ((action & mode) << 2) + SAVE_TEXT_COPYING; /* or SAVE_TEXT_ERASING */
@@ -1114,6 +1210,7 @@ void FileSelect::draw_texts()
         }
         else if (noFreeSlotTimer != 0)
         {
+            /* no free slot: the box says that */
             text_printer_setup(&boxPrinter, boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 9, 4);
             text_set_string(&boxPrinter, 0, 4, texts->text[SAVE_TEXT_NO_FREE_SLOT]);
             u32 i;
@@ -1128,6 +1225,7 @@ void FileSelect::draw_texts()
             SaveMenuTexts *menuTexts = gSaveMenuTexts[gSys.lang];
             u32 i;
 
+            /* the write failed: the failure message is printed */
             text_printer_setup(&boxPrinter, boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 9, 4);
             text_set_string(&boxPrinter, 0, 11, menuTexts->text[SAVE_MENU_TEXT_FAILED]);
 
@@ -1141,6 +1239,7 @@ void FileSelect::draw_texts()
         }
         else
         {
+            /* the second question: Yes and No under it */
             if (choice & SAVE_ASK_ERASE_AGAIN)
             {
                 text_printer_setup(&boxPrinter, boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 9, 4);
@@ -1171,6 +1270,7 @@ void FileSelect::draw_texts()
             }
             else if (choice != 0)
             {
+                /* a target is chosen: the box asks where to copy */
                 text_printer_setup(&boxPrinter, boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 5, 4);
                 text_set_string(&boxPrinter, 0, 4, texts->text[SAVE_TEXT_COPY_TO]);
                 u32 i;
@@ -1182,6 +1282,7 @@ void FileSelect::draw_texts()
             }
             else
             {
+                /* the rows of the slot's menu: a free slot shows only the first and the last row */
                 for (s32 row = 0; row <= 3; row++)
                 {
                     if (((slotsUsed >> slot) & 1) != 0 || row == 0 || row == 3)
@@ -1193,10 +1294,12 @@ void FileSelect::draw_texts()
             }
         }
 
+        /* the box is copied to video memory at the next frame */
         dma_copy_or_queue(boxTiles, boxTiles - script->text->state->bufferOffset, TEXT_BOX_SIZE, 32,
                           DMA_NEXT_VBLANK);
         gMemFill(0, areaTiles, AREA_NAME_SIZE);
 
+        /* the slot has no area: its text is printed instead */
         if (infos[slot].area == NO_AREA)
         {
             SaveMenuTexts *menuTexts = gSaveMenuTexts[gSys.lang];
@@ -1213,6 +1316,7 @@ void FileSelect::draw_texts()
         }
         else if ((slotsUsed >> slot) & 1)
         {
+            /* the area name of the slot's place is printed */
             text_printer_setup(&areaPrinter, areaTiles, AREA_NAME_WIDTH, 0, 0, 0, 0, 2, 11, 4);
             text_set_string(&areaPrinter, 0, 8, room_area_name(infos[slot].area));
 
@@ -1224,11 +1328,13 @@ void FileSelect::draw_texts()
             } while (text_print_char(&areaPrinter) != 0);
         }
 
+        /* the area name is copied to video memory at the next frame */
         dma_copy_or_queue(areaTiles, areaTiles - script->text->state->bufferOffset, AREA_NAME_SIZE, 32,
                           DMA_NEXT_VBLANK);
     }
     else if (mode == SAVE_FREE_TEXT)
     {
+        /* the text tiles are given back to the heap */
         gMemFill(0, boxTiles, TEXT_BOX_SIZE);
         tileHeap->release(boxTiles - script->text->state->bufferOffset);
         gMemFill(0, areaTiles, AREA_NAME_SIZE);
@@ -1237,6 +1343,7 @@ void FileSelect::draw_texts()
     }
     else if (mode == SAVE_ALLOC_TEXT)
     {
+        /* new tiles for the box and the area name, put into the text map */
         boxTiles = tileHeap->alloc(TEXT_BOX_SIZE) + script->text->state->bufferOffset;
         gMemFill(0, boxTiles, TEXT_BOX_SIZE);
         fill_tile_rect(textMap, 32, 32, TEXT_BOX_WIDTH, TEXT_BOX_HEIGHT,
@@ -1250,6 +1357,7 @@ void FileSelect::draw_texts()
                        1);
     }
 
+    /* the text map goes to video memory, and nothing is left to redraw */
     redraw = 0;
     MEM_COPY(textMap, BG_MAP(26), BG_MAP_SIZE);
 }
@@ -1312,6 +1420,10 @@ void FileSelectDrawTask::run()
         gSys.oamCur = oam;
     }
 }
+
+/* ==========================================================================
+ * Fading the save screen in and out
+ * ========================================================================== */
 
 /* Shows the screen and starts its music. */
 void FileSelect::fade_in()

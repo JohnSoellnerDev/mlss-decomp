@@ -108,6 +108,10 @@ void MenuScript::run()
     }
 }
 
+/* ==========================================================================
+ * Speech boxes that point at a place
+ * ========================================================================== */
+
 /* Shows a text in a box that points at (x, y) and keeps clear of the leader. Nothing calls it, and it takes
  * the screen for a room. */
 void MenuScript::speech_box_at(s32 x, s32 y, u32 text)
@@ -120,25 +124,31 @@ void MenuScript::speech_box_at(s32 x, s32 y, u32 text)
     s32 cols;
     s32 tailOfs;
 
+    /* where the leader stands on the screen */
     ((Room *)parent)->entry_screen_pos(number, &leadX, &leadY);
 
     /* Puts the box on the side of the speaker away from the leader at (leadX, leadY). When there is no room,
      * it is on the leader's side, and its tail slanted when it would be over the leader. */
     s32 side;
 
+    /* low on the screen the box goes above the point it points at */
     if (y > 84)
     {
         side = 2;
 
+        /* the box would cover the leader */
         if (y - 8 + leader->spriteHeight > leadY)
         {
             side = 0x82;
+
+            /* with room below, the box goes below the point instead */
             if (160 - y > 48)
                 side = 1;
         }
     }
     else
     {
+        /* in the upper half the box goes below the point */
         side = 1;
 
         if (y < leadY)
@@ -149,6 +159,7 @@ void MenuScript::speech_box_at(s32 x, s32 y, u32 text)
         }
     }
 
+    /* if the leader is very close, the tail slants sideways */
     if (side & 0x80)
     {
         s32 dx = leadX - x;
@@ -169,11 +180,14 @@ void MenuScript::speech_box_at(s32 x, s32 y, u32 text)
     }
 
     flags |= (side << 8) & SPEECH_BOX_SIDE;
+
+    /* above the point the box moves up out of the way */
     if ((flags & SPEECH_BOX_SIDE) == SPEECH_BOX_ABOVE)
         y -= 61;
     else
         y -= 2;
 
+    /* the box must not leave the top of the screen */
     if (y < 0)
     {
         y = 0;
@@ -195,8 +209,10 @@ void MenuScript::speech_box_at(s32 x, s32 y, u32 text)
         }
     }
 
+    /* the box is as wide as its text */
     cols = (this->text->lang_text_size(text) >> 16) & 0xFF;
 
+    /* the point is off the left side of the screen: the tail goes to the left */
     if (x < 0)
     {
         tailX = 32;
@@ -208,12 +224,14 @@ void MenuScript::speech_box_at(s32 x, s32 y, u32 text)
         flags |= SPEECH_BOX_TAIL_SLANTED | SPEECH_BOX_TAIL_LEFT;
     }
 
+    /* the box is placed next to the point, with the tail at its edge */
     x -= cols * 4 + 16;
     if (x + 24 > tailX)
         x = tailX - 24;
     else if (x + cols * 8 + 8 < tailX)
         x = tailX - (cols * 8 + 8);
 
+    /* the tail is at the left edge: the box is kept there */
     if (tailX < 24)
     {
         if ((flags & SPEECH_BOX_TAIL_SLANTED) && (flags & SPEECH_BOX_TAIL_LEFT))
@@ -239,15 +257,21 @@ void MenuScript::speech_box_at(s32 x, s32 y, u32 text)
             x = tailX - 24;
     }
 
+    /* the box must stay on the screen */
     if (x < 0)
         x = 0;
     else if (x + cols * 8 + 32 > SCREEN_WIDTH)
         x = 208 - cols * 8;
 
+    /* the tail's place inside the box */
     tailOfs = tailX - x;
     flags -= SPEECH_BOX_BELOW;
     text_box_open(this->text, 4, x, y, cols, 3, tailOfs, flags, 0, text);
 }
+
+/* ==========================================================================
+ * Setting up and resetting the menu script
+ * ========================================================================== */
 
 /* Makes the script's task; from now on scripts are read with the menu's command table. */
 MenuScript::MenuScript(u32 prio, const char *tag) : Task(prio, tag)
@@ -479,6 +503,10 @@ void MenuScript::free_sprites()
     state->spriteAdded = 0;
 }
 
+/* ==========================================================================
+ * Running the threads of the script
+ * ========================================================================== */
+
 /* Runs commands of a thread until one waits. Returns false when it has no script. */
 bool MenuScript::run_thread(ScriptThread *thread)
 {
@@ -583,6 +611,7 @@ s8 MenuScript::run_command(ScriptThread *thread, s32 *args)
 {
     switch (thread->command)
     {
+    /* the script's own commands: end, return, branch and wait */
     case CMD_END:
         return cmd_end(thread);
     case CMD_RETURN:
@@ -591,6 +620,8 @@ s8 MenuScript::run_command(ScriptThread *thread, s32 *args)
         return cmd_branch_or_call(thread, args);
     case CMD_WAIT:
         return cmd_wait(thread, args);
+
+    /* the scripts of other sprites: start, pause, wait for and stop them */
     case CMD_START_SCRIPT:
         return cmd_menu_start_slot_script(thread, args, state->curThread);
     case CMD_PAUSE_SCRIPT:
@@ -600,6 +631,7 @@ s8 MenuScript::run_command(ScriptThread *thread, s32 *args)
     case CMD_STOP_SCRIPT:
         return cmd_menu_stop_slot_script(thread, args);
 
+    /* a script in the side thread, and the moves and animations of this sprite */
     case CMD_START_THREAD:
         return cmd_start_side_script(thread, args);
     case CMD_MOVE_IN_DIRECTION:
@@ -615,6 +647,7 @@ s8 MenuScript::run_command(ScriptThread *thread, s32 *args)
     case CMD_OTHER_SHOW_FRAME:
         return cmd_menu_slot_show_frame(thread, args);
 
+    /* text boxes, speech boxes, and the text's own waits and pauses */
     case CMD_TEXT_BOX_AT:
         return cmd_text_box_at(text, thread, args);
     case CMD_SPEECH_BOX:
@@ -630,6 +663,7 @@ s8 MenuScript::run_command(ScriptThread *thread, s32 *args)
     case CMD_SET_CANCEL_CHOICE:
         return cmd_set_cancel_choice(text, args);
 
+    /* music and sound */
     case CMD_MUSIC:
         return cmd_music(thread, args);
     case CMD_MUSIC_WITH_VOLUME:
@@ -645,6 +679,7 @@ s8 MenuScript::run_command(ScriptThread *thread, s32 *args)
     case CMD_SET_VAR_CHOICE:
         return cmd_set_var_choice(thread, args, state->vars);
 
+    /* emotes and the on-screen timer */
     case CMD_HIDE_EMOTE:
         return cmd_hide_emote(emotes, thread, args);
     case CMD_SHOW_EMOTE:
@@ -662,6 +697,7 @@ s8 MenuScript::run_command(ScriptThread *thread, s32 *args)
     case CMD_SET_VAR_TIMER:
         return cmd_set_var_timer(thread, args, state->vars);
 
+    /* fading, the bros' stats and the party's goods */
     case CMD_FADE:
         return cmd_fade(thread, args);
     case CMD_WAIT_FADE:
@@ -679,6 +715,7 @@ s8 MenuScript::run_command(ScriptThread *thread, s32 *args)
     case CMD_SET_VAR:
         return cmd_set_var(thread, args, state->vars, &state->localFlags, NULL);
 
+    /* the keys: pressing them, and branching on them */
     case CMD_PRESS_KEYS:
         return cmd_press_keys(thread, args);
     case CMD_SET_VAR_KEYS:
@@ -696,6 +733,7 @@ s8 MenuScript::run_command(ScriptThread *thread, s32 *args)
     case CMD_BRANCH_IF:
         return cmd_branch_if(thread, args);
 
+    /* random numbers and loops */
     case CMD_SET_VAR_RANDOM:
         return cmd_set_var_random(thread, args, state->vars);
     case CMD_BRANCH_RANDOM:
@@ -705,6 +743,7 @@ s8 MenuScript::run_command(ScriptThread *thread, s32 *args)
     case CMD_SWITCH:
         return cmd_switch(thread, args);
 
+    /* ending loops, the cases of a switch, the system and the rumble */
     case CMD_LOOP_LEAVE:
         return cmd_loop_leave(thread);
     case CMD_LOOP_NEXT:
@@ -717,11 +756,14 @@ s8 MenuScript::run_command(ScriptThread *thread, s32 *args)
         return cmd_rumble(thread, args);
     case CMD_SET_VAR_LANGUAGE:
         return cmd_set_var_language(thread, args, state->vars);
+
+    /* the menu's own commands, for the sprite of this thread */
     case MENU_CMD_OWN_SET_SHOWN:
         return cmd_own_set_shown(thread, args);
     case MENU_CMD_OWN_SET_VALUE:
         return cmd_menu_own_set_value(thread, args);
 
+    /* the same commands for another sprite (named in the arguments) */
     case MENU_CMD_SLOT_SET_SHOWN:
         return cmd_slot_set_shown(thread, args);
     case MENU_CMD_SLOT_SET_VALUE:
@@ -743,6 +785,7 @@ s8 MenuScript::run_command(ScriptThread *thread, s32 *args)
     case MENU_CMD_LOAD_SPRITE:
         return cmd_load_sprite(thread, args);
 
+    /* waiting for the graphics, the return to the menu and the cursor */
     case MENU_CMD_WAIT_UNPACKING:
         return cmd_menu_wait_unpacking(thread);
     case MENU_CMD_RETURN:
@@ -754,19 +797,26 @@ s8 MenuScript::run_command(ScriptThread *thread, s32 *args)
     }
 }
 
+/* ==========================================================================
+ * Starting the scripts of other sprites
+ * ========================================================================== */
+
 /* Starts a script in the thread of sprite args[1] (args[0]: enum ScriptStart, args[2]: its address, or the
  * end of what is here). */
 u32 MenuScript::cmd_menu_start_slot_script(ScriptThread *thread, s32 *args, u8 caller)
 {
+    /* the script runs in the thread of the sprite args[1] */
     ScriptThread *slot = &(state->threads + args[1])[1];
     u32 flags = SCRIPT_RUNNING;
 
+    /* START_AND_WAIT: the starting thread waits for the new script */
     if (args[0] & START_AND_WAIT)
     {
         thread->flags |= SCRIPT_PAUSED;
         flags = SCRIPT_RUNNING | SCRIPT_RESUME_CALLER;
     }
 
+    /* the script starts here, at an address, or queued behind a running one */
     switch (args[0])
     {
     case START_HERE:
@@ -782,6 +832,7 @@ u32 MenuScript::cmd_menu_start_slot_script(ScriptThread *thread, s32 *args, u8 c
 
     case START_QUEUED:
     case START_QUEUED | START_AND_WAIT:
+        /* the sprite is idle: the script starts now, otherwise it is queued */
         if (!(slot->flags & 1))
             thread_start_script(slot, thread->pc, args[2], flags, caller);
         else
@@ -803,6 +854,7 @@ u32 MenuScript::cmd_menu_start_slot_script(ScriptThread *thread, s32 *args, u8 c
         break;
     }
 
+    /* the starting thread goes on, unless it waits for the new script */
     return !(thread->flags & SCRIPT_PAUSED);
 }
 
@@ -832,12 +884,17 @@ u32 MenuScript::cmd_own_set_shown(void *unused, s32 *args)
     return 1;
 }
 
+/* ==========================================================================
+ * Speed, depth and priority of sprites
+ * ========================================================================== */
+
 /* Sets a value (args[0]: enum MenuSpriteValue) of the sprite. */
 u32 MenuScript::cmd_menu_own_set_value(void *unused, s32 *args)
 {
     u8 index = state->curThread - 1;
     u16 depth;
 
+    /* the value to set: speed, animation speed, depth, height or priority */
     switch (*args++)
     {
     case MENU_SPRITE_SPEED:
@@ -878,10 +935,12 @@ u32 MenuScript::cmd_menu_own_set_value(void *unused, s32 *args)
         break;
     }
 
+    /* the height of the sprite, used to place its speech box */
     case MENU_SPRITE_HEIGHT:
         MENU->tweens[index].height = *args;
         break;
 
+    /* the priority decides what is drawn over what */
     case MENU_SPRITE_PRIORITY:
     {
         Sprite *sprite = MENU->tweens[index].sprite;
@@ -1007,6 +1066,10 @@ u32 MenuScript::cmd_menu_own_set_position(void *unused, s32 *args)
     return 0;
 }
 
+/* ==========================================================================
+ * Speech boxes that point at a sprite
+ * ========================================================================== */
+
 /* Text args[0] in a box that points at sprite args[1]. args[2]: height and width (0: as wide as the text),
  * args[3]: its frame, tail and side. */
 u32 MenuScript::cmd_speech_box(TextLayer *unused1, void *unused2, s32 *args)
@@ -1019,6 +1082,8 @@ u32 MenuScript::cmd_speech_box(TextLayer *unused1, void *unused2, s32 *args)
     u8 rows = gTextBoxHeights[args[2] & 0xFF];
 
     u16 flags = (args[3] & 0x1F) | ((args[3] << 1) & 0x3C0) | ((args[3] << 2) & 0x800);
+
+    /* this frame style has at least four rows, an even number above that */
     if ((flags & 3) == 2)
     {
         if (rows <= 3)
@@ -1027,6 +1092,7 @@ u32 MenuScript::cmd_speech_box(TextLayer *unused1, void *unused2, s32 *args)
             rows = (rows + 1) & ~1;
     }
 
+    /* no side given: above the point, or below it when there is no room above */
     if ((flags & SPEECH_BOX_SIDE) == 0)
     {
         s32 side = 2;
@@ -1047,11 +1113,13 @@ u32 MenuScript::cmd_speech_box(TextLayer *unused1, void *unused2, s32 *args)
     u8 width;
     s32 tailOfs;
 
+    /* above the point: the box moves up over the sprite */
     if ((flags & SPEECH_BOX_SIDE) == SPEECH_BOX_ABOVE)
         y -= (rows + 2) * 8 + height + 13;
     else
         y -= 2;
 
+    /* the box must stay on the screen */
     if (y < 0)
     {
         y = 0;
@@ -1073,10 +1141,12 @@ u32 MenuScript::cmd_speech_box(TextLayer *unused1, void *unused2, s32 *args)
         }
     }
 
+    /* the width comes from args[2], or is as wide as the text */
     cols = (args[2] >> 8) & 0xFF;
     if (cols == 0)
         cols = (text->lang_text_size(args[5]) >> 16) & 0xFF;
 
+    /* this frame style has its width in steps of three columns */
     if ((flags & 3) == 2)
     {
         cols = ((cols + 2) / 3) * 3;
@@ -1085,12 +1155,15 @@ u32 MenuScript::cmd_speech_box(TextLayer *unused1, void *unused2, s32 *args)
     }
 
     width = cols;
+
+    /* an empty box is two columns wide */
     if (width == 0)
     {
         cols = 2;
         width = 2;
     }
 
+    /* the sprite is off the left or right edge: the tail goes to that edge */
     if (x < 0)
     {
         tailX = 32;
@@ -1102,12 +1175,14 @@ u32 MenuScript::cmd_speech_box(TextLayer *unused1, void *unused2, s32 *args)
         flags |= SPEECH_BOX_TAIL_SLANTED | SPEECH_BOX_TAIL_LEFT;
     }
 
+    /* the box is placed next to the point, with the tail at its edge */
     x -= cols * 4 + 16;
     if (x + 24 > tailX)
         x = tailX - 24;
     else if (x + cols * 8 + 8 < tailX)
         x = tailX - (cols * 8 + 8);
 
+    /* the tail is at the left edge: the box is kept there */
     if (tailX < 24)
     {
         if ((flags & SPEECH_BOX_TAIL_SLANTED) && (flags & SPEECH_BOX_TAIL_LEFT))
@@ -1133,6 +1208,7 @@ u32 MenuScript::cmd_speech_box(TextLayer *unused1, void *unused2, s32 *args)
             x = tailX - 24;
     }
 
+    /* the box must not leave the screen on the left */
     if (x < 0)
     {
         if ((flags & 3) == 2)
@@ -1144,6 +1220,7 @@ u32 MenuScript::cmd_speech_box(TextLayer *unused1, void *unused2, s32 *args)
     {
         s32 right = cols << 3;
 
+        /* too far right: the box moves left to fit */
         if (x + right + 32 > 240)
         {
             s32 maxX;
@@ -1159,11 +1236,16 @@ u32 MenuScript::cmd_speech_box(TextLayer *unused1, void *unused2, s32 *args)
         }
     }
 
+    /* the tail's place inside the box */
     tailOfs = tailX - x;
     flags -= SPEECH_BOX_BELOW;
     text_box_open(text, args[0], x, y, width, rows, tailOfs, flags, args[4], args[5]);
     return 1;
 }
+
+/* ==========================================================================
+ * Emotes and waiting for other scripts
+ * ========================================================================== */
 
 /* Shows emote args[1] for args[5] frames (EMOTE_USUAL_TIME: as long as usual), at (args[3], args[4]) or, with
  * args[2] set, that far from sprite args[0]. */
@@ -1241,6 +1323,10 @@ u32 MenuScript::cmd_menu_wait_slot_script(ScriptThread *thread, s32 *args, u8 ca
     return 1;
 }
 
+/* ==========================================================================
+ * Stopping and starting the scripts of sprites
+ * ========================================================================== */
+
 u32 MenuScript::cmd_slot_set_shown(void *unused, s32 *args)
 {
     MENU->tweens[args[0]].shown = args[1];
@@ -1266,6 +1352,10 @@ u32 MenuScript::cmd_start_side_script(void *unused, s32 *args)
     thread_start_script(&gFieldScript->threads[FIELD_THREAD_SIDE], args[1], 0, SCRIPT_RUNNING, NO_CALLER);
     return 1;
 }
+
+/* ==========================================================================
+ * Animations of the sprites
+ * ========================================================================== */
 
 u32 MenuScript::cmd_menu_own_play_sprite_anim(ScriptThread *thread, s32 *args)
 {
@@ -1403,6 +1493,10 @@ u32 MenuScript::cmd_menu_return(ScriptThread *thread, s32 *args)
     return cmd_return(thread);
 }
 
+/* ==========================================================================
+ * The cursor and moves in a direction
+ * ========================================================================== */
+
 u32 MenuScript::cmd_show_cursor(void *unused, s32 *args)
 {
     switch (*args)
@@ -1444,6 +1538,10 @@ u32 MenuScript::cmd_wait_and_resume(ScriptThread *thread)
     state->mode = MENU_SCRIPT_RUNNING;
     return 1;
 }
+
+/* ==========================================================================
+ * Fading the screen
+ * ========================================================================== */
 
 /* Fades the screen out (args[0] bit 0) or in. */
 u32 MenuScript::cmd_fade(void *unused, s32 *args)

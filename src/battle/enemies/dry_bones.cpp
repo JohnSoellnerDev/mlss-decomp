@@ -88,6 +88,7 @@ static void dry_bones_toss_head_release(Actor *obj)
 {
     Sprite *spr = obj->sprite;
 
+    /* the throw is over: the head is spawned and thrown */
     if (spr->animDone)
     {
         s32 headSprite = obj->target->part->id == PART_ID_MARIO ? SPRITE_DRY_BONES_HEAD_AT_MARIO
@@ -95,11 +96,13 @@ static void dry_bones_toss_head_release(Actor *obj)
         Actor *child = actor_spawn(obj->part, headSprite, obj->baseX / ONE_PIXEL - 10, obj->baseY / ONE_PIXEL,
                             obj->baseZ / ONE_PIXEL + 13, spr->flipX, 1);
 
+        /* the head is a child of the body and hurts like the body */
         obj->child = child;
         child->shadow = 1;
         child->hitOnce = obj->hitOnce;
         child->skipHurt = obj->skipHurt;
 
+        /* the head flies away from the body */
         child->state = thrown_head_fly;
         child->onEnd = actor_end_attack;
         child->onHit = thrown_head_stop;
@@ -108,6 +111,7 @@ static void dry_bones_toss_head_release(Actor *obj)
         child->handlers[CONTACT_JUMP] = thrown_head_hit_by_jump;
         child->handlers[CONTACT_HAMMER] = thrown_head_hit_by_hammer;
 
+        /* the head keeps the toss values of the body */
         child->work[0] = obj->work[0];
         child->work[1] = obj->work[1];
         child->work[2] = obj->work[2];
@@ -121,11 +125,13 @@ static void dry_bones_toss_head_release(Actor *obj)
         s32 dz = (targetPart->homeZ - child->baseZ + 8 * ONE_PIXEL) / 4;
         s32 distance = gSqrt(dx * dx + dy * dy + dz * dz);
 
+        /* the head starts at the toss speed; the distance sets how high it goes */
         child->dx = obj->work[TOSS_SPEED];
         s32 divisor = child->dx + distance * 8;
         child->dy = DIV(-child->dx * child->dx + divisor / 2, divisor);
         play_sound(SE_THROW_RELEASE, -1);
 
+        /* the body has no head now: it goes headless */
         sprite_set_action(obj, DRY_BONES_HEADLESS, SAME_SPRITE, 0);
         obj->attack = NULL;
         obj->state = NULL;
@@ -133,6 +139,7 @@ static void dry_bones_toss_head_release(Actor *obj)
     }
 }
 
+/* The thrown head of a Dry Bones flies at the hero; when it has slowed to its end, the body catches it. */
 static void thrown_head_fly(Actor *obj)
 {
     /* The head slows down on its way to the target, turns and is caught by its body. */
@@ -142,6 +149,7 @@ static void thrown_head_fly(Actor *obj)
     s16 stepH;
     s32 heightOffset = 5 * ONE_PIXEL;
 
+    /* each frame the speed changes, so the head slows down */
     obj->dx += obj->dy;
     set_velocity_3d(&stepX, &stepY, &stepH, target->part->homeX - part->body.baseX,
                     target->part->homeY - part->body.baseY,
@@ -150,10 +158,12 @@ static void thrown_head_fly(Actor *obj)
     obj->pos.y = obj->baseY + stepY;
     obj->pos.z = obj->baseZ + stepH;
 
+    /* the head has slowed to its end: the body catches it */
     if (obj->dx <= -obj->work[TOSS_SPEED])
     {
         Actor *owner = &part->body;
 
+        /* the body catches the head and takes back its attack */
         owner->state = dry_bones_toss_head_end;
         owner->onEnd = actor_end_attack;
         owner->attack = obj->attack;
@@ -264,20 +274,24 @@ static void thrown_head_stop(Actor *obj)
     obj->timer = 0;
 }
 
+/* A thrown head that has come to the end of its way returns to the body. */
 static void thrown_head_return(Actor *obj)
 {
     obj->dh += (obj->dy - obj->baseZ) / 8;
     obj->pos.z += obj->dh;
 
+    /* the head is back at the body */
     if (obj->motionLeft == 0)
     {
         /* The head of a Dry Bones comes back: its body goes on, or falls apart when it has no HP left. */
         Actor *owner = &obj->part->body;
 
+        /* the body takes the attack back from the head */
         owner->onEnd = actor_end_attack;
         owner->attack = obj->attack;
         obj->attack = NULL;
 
+        /* the body still has hit points: it catches the head and goes on */
         if (owner->part->hp != 0)
         {
             owner->state = dry_bones_toss_head_end;
@@ -285,9 +299,11 @@ static void thrown_head_return(Actor *obj)
         }
         else
         {
+            /* the body has no hit points left: it falls apart */
             enemy_defeat(owner);
         }
 
+        /* the head is done */
         actor_release(obj);
     }
 }

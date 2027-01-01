@@ -114,6 +114,7 @@ static void mario_hand_charge(Actor *self)
     s32 pressEnd = PATH_END;
     s32 pressStart = 0;
 
+    /* the glow sits on the hand, in front of Mario */
     path_advance_flagged(mario);
     Sprite *node = mario->handLight;
     sprite_show(node);
@@ -154,6 +155,7 @@ static void mario_hand_charge(Actor *self)
         }
     }
 
+    /* a press while charging throws a weak spark */
     s32 result = mario->timing >> 12;
     if (result != TIMING_PENDING && mario->step_in_window(pressStart, pressEnd) && result > TIMING_MISSED)
     {
@@ -166,11 +168,13 @@ static void mario_hand_charge(Actor *self)
     if (!mario->arrived)
         return;
 
+    /* the hand is full: a sound, and the light stays on full */
     play_sound(SE_HAND_FULL, -1);
     Sprite *spr = mario->handLight;
     sprite_set_anim(spr, HAND_LIGHT_FULL, -1, NULL, 0);
     spr->endMode = ANIM_LOOP;
 
+    /* the charged hand waits 120 frames for the press */
     mario->path_start(120);
     mario->timing &= 0xFFF;
     self->state = mario_hand_charged;
@@ -223,6 +227,7 @@ static void mario_hand_charged(Actor *self)
         }
     }
 
+    /* a press in time: the good throw */
     s32 result = mario->timing >> 12;
     if (result != TIMING_PENDING && mario->step_in_window(pressStart, pressEnd) && result > TIMING_MISSED)
     {
@@ -232,6 +237,7 @@ static void mario_hand_charged(Actor *self)
         return;
     }
 
+    /* the wait ends without a press: the weak throw */
     if (mario->arrived)
         self->state = mario_hand_weak_throw;
 }

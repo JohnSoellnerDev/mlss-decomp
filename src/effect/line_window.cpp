@@ -94,6 +94,7 @@ void line_window_draw_polygon(Vec2 *points, s32 count)
     u8 *ends; /* [0] in window 0, [2] in window 1 */
     u8 *line = (u8 *)gWindowLineTable[gWindowLineBank];
 
+    /* the line table is cleared: no edges yet */
     gMemFill(-1, line, SCREEN_HEIGHT * 4);
     Vec2 *to = points + count - 1;
 
@@ -103,11 +104,14 @@ void line_window_draw_polygon(Vec2 *points, s32 count)
         s32 x1;
         s32 y0;
         s32 x0;
+
+        /* each edge goes from the previous point to this one */
         Vec2 *from = to;
 
         to = points;
         points++;
 
+        /* the upper end of the edge goes first; the side is noted */
         if (from->y < to->y)
         {
             x0 = from->x / ONE_PIXEL;
@@ -125,6 +129,7 @@ void line_window_draw_polygon(Vec2 *points, s32 count)
             ends = line + 1;
         }
 
+        /* only edges that reach into the screen are drawn */
         if (y1 > 0 && y0 < SCREEN_HEIGHT)
         {
             s32 step;
@@ -144,6 +149,7 @@ void line_window_draw_polygon(Vec2 *points, s32 count)
                 step = 1;
             }
 
+            /* an edge that starts above the screen is walked down to the top */
             if (y0 < 0)
             {
                 for (err = dx * y0; err < 0; err += dy)
@@ -157,9 +163,11 @@ void line_window_draw_polygon(Vec2 *points, s32 count)
                 ends += y0 * 4;
             }
 
+            /* the edge is cut at the bottom of the screen */
             if (y1 > SCREEN_HEIGHT)
                 y1 = SCREEN_HEIGHT;
 
+            /* one step for each line of the screen the edge covers */
             y1 -= y0;
             while (--y1 != 0)
             {
@@ -172,6 +180,7 @@ void line_window_draw_polygon(Vec2 *points, s32 count)
                     err += dy;
                 }
 
+                /* the column is kept inside the screen */
                 if (x0 < 0)
                     column = 0;
                 else if (x0 < SCREEN_WIDTH)
@@ -179,6 +188,7 @@ void line_window_draw_polygon(Vec2 *points, s32 count)
                 else
                     column = SCREEN_WIDTH;
 
+                /* the first free side takes the column; the two sides stay in order */
                 u32 old = ends[0];
                 if (old == NO_EDGE)
                 {

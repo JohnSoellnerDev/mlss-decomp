@@ -120,6 +120,10 @@ static void boo_swoop_fly_up(Actor *obj)
     }
 }
 
+/* ==========================================================================
+ * The Boo swoops down on a bro
+ * ========================================================================== */
+
 static void boo_swoop_rise(Actor *obj)
 {
     s32 hero; /* 1 Mario, 2 Luigi */
@@ -263,13 +267,16 @@ static void boo_swoop_return(Actor *obj)
     }
 }
 
+/* The Boo flies back to its home place on a curve, then rests there. */
 static void boo_swoop_fly_home(Actor *obj)
 {
+    /* x and y move in a straight line */
     obj->pos.x = obj->dx * obj->timer * ONE_PIXEL / obj->dh + obj->targetX;
     obj->pos.y = obj->dy * obj->timer * ONE_PIXEL / obj->dh + obj->targetY;
     obj->pos.z =
         ((obj->timer - obj->dh) * (obj->timer - obj->dh)) * obj->work[SWOOP_CURVE] + obj->part->homeZ;
 
+    /* arrived: the Boo is at its home place */
     if (++obj->timer > obj->dh)
     {
         ActorPart *part = obj->part;
@@ -278,6 +285,7 @@ static void boo_swoop_fly_home(Actor *obj)
         obj->pos.y = obj->baseY = part->homeY;
         obj->pos.z = obj->baseZ = part->homeZ;
 
+        /* with an enemy state, the Boo shows its block and ends the swoop */
         if (part->enemyState != 0)
         {
             sprite_set_action(obj, obj->sprite->anim + BOO_SHOWS_BLOCK, SAME_SPRITE, 0);
@@ -292,6 +300,10 @@ static void boo_swoop_fly_home(Actor *obj)
         }
     }
 }
+
+/* ==========================================================================
+ * Afterimages of the Boo
+ * ========================================================================== */
 
 /* An afterimage jumps back to the Boo when its time is up, until the Boo is past its own place or has been
  * jumped on. */
@@ -354,6 +366,10 @@ static s32 boo_swoop_on_bro(Actor *obj, Actor *partner, s32 face)
 
     return 0;
 }
+
+/* ==========================================================================
+ * The swoop and the ambush
+ * ========================================================================== */
 
 /* The Boo flies up to the middle of the screen, hovers and swoops down on the bro along a parabola; it can be
  * jumped on. A hit can seal one of the bro's attacks or his items, and then the Boo flies home with it. */
@@ -418,6 +434,10 @@ static void boo_fall(Actor *obj)
         obj->state = enemy_go_home_when_there;
     }
 }
+
+/* ==========================================================================
+ * The ambush: vanish, hide, appear and dash
+ * ========================================================================== */
 
 static void boo_ambush_vanish(Actor *obj)
 {

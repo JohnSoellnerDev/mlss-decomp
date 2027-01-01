@@ -14,20 +14,28 @@
 #include "system/heap.h"
 #include "system/task.h"
 
+/* ==========================================================================
+ * The map menu: setup and loading
+ * ========================================================================== */
+
 /* Constructor of the map of the map menu. */
 MenuMap::MenuMap(u8 prio, const char *tag, u16 selector, u16 x, u16 y, void *menu) : Task(prio, tag)
 {
     this->menu = menu;
+
+    /* buffers for the background, the tilemap, the metatiles and the unpacked tiles */
     bgBuf = new (1, "MAPW", 0) u16[MAP_BG_SIZE / sizeof(u16)];
     tilemap = new (1, "MPDW", 0) u16[MAP_TILEMAP_SIZE / sizeof(u16)];
     metatiles = new (1, "MPCL", 0) u16[MAP_METATILES_SIZE / sizeof(u16[4])][4];
     tileBuf = new (1, "CMPW", 0) u8[MAP_TILE_PART_SIZE];
 
+    /* all buffers start empty */
     CpuFastFill(0, bgBuf, MAP_BG_SIZE);
     CpuFastFill(0, tilemap, MAP_TILEMAP_SIZE);
     CpuFastFill(0, metatiles, MAP_METATILES_SIZE);
     CpuFastFill(0, tileBuf, MAP_TILE_PART_SIZE);
 
+    /* loading starts at its first step */
     phase = MAP_PHASE_START;
     this->selector = selector;
     startX = x;
@@ -42,6 +50,7 @@ MenuMap::MenuMap(u8 prio, const char *tag, u16 selector, u16 x, u16 y, void *men
     u16 bg2Priority = 0;
     u16 bg3Priority = 0;
 
+    /* the layer order of the area sets the priority of the three text backgrounds */
     switch (layerOrder)
     {
     case AREA_ORDER_BG1_BG2_BG3:
@@ -76,6 +85,7 @@ void MenuMap::run()
     u8 tileset = gAreaLayerCfg.tileset;
     u32 state;
 
+    /* the map loads in steps, one per frame */
     switch (phase)
     {
     case MAP_PHASE_START:
@@ -85,6 +95,7 @@ void MenuMap::run()
         state = UNPACK_DONE;
         gTileUnpackJob.state = state;
 
+        /* the first tile part of the tileset is unpacked, if there is one */
         if (gMapTilesetParts[tileset * 4] != NO_TILE_PART)
         {
             gTileUnpackJob.src = tiles + offsets[gMapTilesetParts[tileset * 4]];
@@ -98,15 +109,19 @@ void MenuMap::run()
 
     case MAP_PHASE_TILES_1:
     {
+        /* the last unpack must be done before the next step */
         if (gTileUnpackJob.state != UNPACK_DONE)
             break;
 
         const u8 *parts = gMapTilesetParts;
+
+        /* the unpacked part is copied to its place in the tile memory */
         if (parts[tileset * 4] != NO_TILE_PART)
             CpuFastCopy(tileBuf, BG_VRAM + 0x4000 + 0 * MAP_TILE_PART_SIZE, MAP_TILE_PART_SIZE);
 
         gTileUnpackJob.state = UNPACK_DONE;
 
+        /* the next part is unpacked, if the tileset has one */
         if (gMapTilesetParts[tileset * 4 + 1] != NO_TILE_PART)
         {
             gTileUnpackJob.src = tiles + offsets[gMapTilesetParts[tileset * 4 + 1]];
@@ -130,6 +145,7 @@ void MenuMap::run()
 
         gTileUnpackJob.state = UNPACK_DONE;
 
+        /* the third part is unpacked next; without one, the layers come now */
         if (gMapTilesetParts[tileset * 4 + 2] != NO_TILE_PART)
         {
             gTileUnpackJob.src = tiles + offsets[gMapTilesetParts[tileset * 4 + 2]];
@@ -160,12 +176,14 @@ void MenuMap::run()
     }
 
     case MAP_PHASE_LAYERS:
+        /* the layers are drawn, then the tile animations start */
         draw();
         load_tile_anims();
         phase++;
         break;
 
     default:
+        /* once loaded, only the tile animations run */
         step_tile_anims();
         break;
     }
@@ -217,8 +235,10 @@ void MenuMap::load_layouts()
     u16 row;
     u16 layer;
 
+    /* each of the map's layers in turn */
     for (layer = 0; layer <= MAP_MAIN; layer++)
     {
+        /* a layer can be empty: then nothing is loaded */
         if (gMapLayoutSets[selector].layers[MAP_MAIN - layer] != NO_LAYOUT)
         {
             const u8 *layout = layouts + gMapLayouts[gMapLayoutSets[selector].layers[MAP_MAIN - layer]];
@@ -233,11 +253,13 @@ void MenuMap::load_layouts()
             u16 col;
             u16 i;
 
+            /* the width is rounded up to whole groups of four tiles */
             if ((width & 3) == 0)
                 stride[layer] = cols = (width >> 2) << 2;
             else
                 stride[layer] = cols = ((width >> 2) + 1) << 2;
 
+            /* a screen is 15 x 10 blocks of 16 pixels; the layer size follows from the screens */
             this->rows[layer] = rows = layout[1] * 10;
             gridCols = mapCols[layer] = layout[0] * 15;
             gridRows = mapRows[layer] = layout[1] * 10;
@@ -246,16 +268,19 @@ void MenuMap::load_layouts()
             src = 2;
             dst = 0;
 
+            /* the metatile numbers are read row by row, four at a time */
             for (row = 0; row < rows; row++)
             {
                 for (col = 0; col < cols; col += 4)
                 {
+                    /* one byte holds the top bits of the next four numbers */
                     u8 high = layout[src++];
 
                     for (i = 0; i < 4; i++)
                     {
                         u16 tile = ((high & 0xC0) << 2) | layout[src++];
 
+                        /* each tile goes to its place in the layer */
                         tilemap[(layer << 11) + dst] = tile;
                         high <<= 2;
                         dst++;
@@ -265,6 +290,10 @@ void MenuMap::load_layouts()
         }
     }
 }
+
+/* ==========================================================================
+ * Drawing the map's layers
+ * ========================================================================== */
 
 /* Draws the layers, 32 x 16 metatiles each. */
 void MenuMap::draw_layers()
@@ -320,6 +349,10 @@ void MenuMap::draw_metatile(u16 layer, s16 col, s16 row, u16 tile)
     bgBuf[bottom + 1] = metatiles[tile][3];
 }
 
+/* ==========================================================================
+ * Tile animations of the map
+ * ========================================================================== */
+
 /* One frame of the tile animations. */
 void MenuMap::step_tile_anims()
 {
@@ -330,17 +363,21 @@ void MenuMap::step_tile_anims()
             break;
 
         case MAP_ANIM_WAITING:
+            /* the timer counts down, then the next frame is due */
             if (--anim[i].timer == 0)
                 anim[i].state = (anim[i].state & 0xF) + MAP_ANIM_NEXT_FRAME;
 
             break;
 
         case MAP_ANIM_NEXT_FRAME:
+            /* the slot keeps its mode and waits again */
             anim[i].state &= 0xF;
             anim[i].state += MAP_ANIM_WAITING;
 
+            /* the next frame depends on the mode of the slot */
             switch (anim[i].state & 0xF)
             {
+            /* the frames repeat from the first one */
             case MAP_ANIM_MODE_LOOP:
                 if (++anim[i].frame >= anim[i].frameCount)
                     anim[i].frame = 0;
@@ -349,7 +386,9 @@ void MenuMap::step_tile_anims()
                 upload_tiles(anim[i].vramTile, anim[i].tileCount, anim[i].tilesets[anim[i].frame]);
                 break;
 
+            /* back and forth: the frames are played one way, then the other */
             case MAP_ANIM_MODE_PINGPONG:
+                /* on odd turns the frames go backwards, on even ones forwards */
                 if (anim[i].turns & 1)
                 {
                     if (--anim[i].frame < 0)
@@ -371,6 +410,7 @@ void MenuMap::step_tile_anims()
                 upload_tiles(anim[i].vramTile, anim[i].tileCount, anim[i].tilesets[anim[i].frame]);
                 break;
 
+            /* the frames play once; then the slot is switched off */
             case MAP_ANIM_MODE_ONCE:
                 if (++anim[i].frame >= anim[i].frameCount)
                 {
@@ -418,6 +458,7 @@ void MenuMap::load_tile_anims()
     s32 i;
     s32 j;
 
+    /* the slots of this part are cleared */
     for (i = 0, slot = first; i < 16; i++, slot++)
     {
         anim[slot].state = 0;
@@ -436,27 +477,35 @@ void MenuMap::load_tile_anims()
     }
 
     const MapAnimEntry *list = gMapTileAnims[gAreaLayerCfg.tileAnims];
+
+    /* an area without animations has no list */
     if (list != NULL)
     {
         u32 last;
 
+        /* the list goes on until an entry is marked last */
         i = 0;
         do
         {
             u8 flags = list[i].flags;
 
+            /* an on-demand animation stays off until the game starts it */
             if (flags & MAP_ANIM_ENTRY_ON_DEMAND)
             {
                 anim[first].state = 0;
             }
             else
             {
+                /* the animation starts in its mode, before its first frame */
                 anim[first].state = list[i].mode + MAP_ANIM_NEXT_FRAME;
                 anim[first].vramTile = list[i].vramTile;
                 anim[first].tileCount = list[i].tileCount;
 
+                /* the frames: tile set and duration; the last frame is marked */
                 const MapAnimFrame *frames = list[i].frames;
                 j = 0;
+
+                /* the frames up to the one marked last are copied */
                 do
                 {
                     anim[first].tilesets[j] = frames[j].tileset;
@@ -468,6 +517,7 @@ void MenuMap::load_tile_anims()
                 anim[first].turns = 0;
             }
 
+            /* the next entry gets the next slot */
             first++;
         } while (!((last = list[i++].flags) & MAP_ANIM_ENTRY_LAST));
     }
@@ -521,6 +571,10 @@ MenuMap::~MenuMap()
     delete[] tilemap;
     delete[] bgBuf;
 }
+
+/* ==========================================================================
+ * Changing the map and loading its data
+ * ========================================================================== */
 
 /* Changes to another map: it is loaded from the start again. */
 void MenuMap::change(u16 selector)

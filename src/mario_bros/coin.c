@@ -17,6 +17,10 @@
 #define COIN_ROLL_SPEED   166
 #define COIN_THROWN_SPEED 498 /* out of an egg; it slows down to COIN_ROLL_SPEED */
 
+/* ==========================================================================
+ * Coins: bumps, landing and being taken
+ * ========================================================================== */
+
 void mb_coin_set_speed(struct MbActor *actor)
 {
     u8 goesRight = actor->goesRight;
@@ -128,6 +132,10 @@ void mb_coin_land(struct MbActor *actor)
     actor->vy = 0;
 }
 
+/* ==========================================================================
+ * Coins that come out of a pipe and roll
+ * ========================================================================== */
+
 /* COIN_SETUP */
 void mb_coin_setup(struct MbActor *actor)
 {
@@ -197,14 +205,17 @@ void mb_coin_roll(struct MbActor *actor)
 
     actor->priority = 2;
 
+    /* when the stage is cleared, the coin is taken at once */
     if (gMbGameKind == GAME_CLASSIC && gMb.game->targetsLeft == 0)
     {
         mb_coin_take(actor);
         return;
     }
 
+    /* gravity pulls it down */
     vy += ENEMY_GRAVITY;
 
+    /* the sideways speed goes back to the rolling speed */
     if (vx >= 0)
     {
         vx -= 4;
@@ -218,6 +229,7 @@ void mb_coin_roll(struct MbActor *actor)
             vx = -COIN_ROLL_SPEED;
     }
 
+    /* at the edge of the field it waits a moment, then comes out on the other side */
     if (x + vx < -(FIELD_MARGIN << 8) || x + vx > (FIELD_WIDTH - FIELD_MARGIN) << 8)
     {
         if (actor->edgeTimer == 0)
@@ -248,6 +260,7 @@ void mb_coin_roll(struct MbActor *actor)
     actor->vx = vx;
     actor->vy = vy;
 
+    /* on the floor, a thing in the way turns the coin round, except a flame */
     if (!actor->inAir)
     {
         u8 other = gMb.game->findOverlap(actor);
@@ -259,8 +272,10 @@ void mb_coin_roll(struct MbActor *actor)
         }
     }
 
+    /* it lands on the floor below, or falls on */
     mb_coin_land(actor);
 
+    /* at a lower pipe the coin goes in, and the pipe opens */
     if (mb_enemy_at_lower_pipe(actor))
     {
         actor->vy = -COIN_PIPE_SPEED;
@@ -313,6 +328,10 @@ void mb_coin_fall(struct MbActor *actor)
     }
 }
 
+/* ==========================================================================
+ * A taken coin jumps up and vanishes
+ * ========================================================================== */
+
 /* COIN_TAKEN: it jumps up and vanishes. The player gets 800 points, which appear in its place; in a battle
  * the number of his coins appears. */
 void mb_coin_taken(struct MbActor *actor)
@@ -324,11 +343,13 @@ void mb_coin_taken(struct MbActor *actor)
     u8 last;
     struct MbCoinWork *work;
 
+    /* the last picture: empty in a stage, the number in a battle */
     if (gMbGameKind == GAME_CLASSIC)
         last = COIN_PICTURE_EMPTY;
     else
         last = COIN_PICTURE_NUMBER;
 
+    /* it rises until gravity has stopped it */
     if (vy < 0)
     {
         vy += ENEMY_GRAVITY;
@@ -341,18 +362,23 @@ void mb_coin_taken(struct MbActor *actor)
     }
 
     work = actor->work.coin;
+
+    /* the player who took it gets the points, but not for a field coin in a stage */
     if (gMbGameKind != GAME_CLASSIC || work->fromField != true)
     {
         if (picture == COIN_PICTURE_TAKEN && frameTimer == 0 && work->player != NO_PLAYER)
             mb_add_score(work->player, POINTS_800);
     }
 
+    /* each picture stays for its own number of frames */
     frameTimer++;
     if (frameTimer >= gCoinTakenFrames[picture - COIN_PICTURE_TAKEN])
     {
         frameTimer = 0;
 
         picture++;
+
+        /* empty: a stage removes it once no targets are left, a battle shows the number */
         if (picture == COIN_PICTURE_EMPTY)
         {
             if (gMbGameKind == GAME_CLASSIC)
@@ -369,6 +395,7 @@ void mb_coin_taken(struct MbActor *actor)
             }
         }
 
+        /* the animation is over: the coin is removed */
         if (picture > last)
         {
             if (gMb.game->targetsLeft != 0 && actor->anger == 0 && gMbGameKind == GAME_CLASSIC)
@@ -408,6 +435,12 @@ void mb_coin_animate(struct MbActor *actor)
     actor->frameTimer = frameTimer;
 }
 
+/* ==========================================================================
+ * Drawing the coin
+ * ========================================================================== */
+
+/* Draws a coin at its place on the field: one of its pictures, or in a battle a number in its player's
+ * colour. */
 void mb_coin_draw(struct MbActor *actor)
 {
     struct MbCoinWork *work = actor->work.coin;
@@ -416,6 +449,7 @@ void mb_coin_draw(struct MbActor *actor)
     struct MbSprite sprite;
     s32 y;
 
+    /* the coin's own pictures come first, then the numbers */
     if (actor->tile < COIN_PICTURE_NUMBER)
     {
         picture = gCoinPictures[actor->tile - 1];
@@ -430,17 +464,20 @@ void mb_coin_draw(struct MbActor *actor)
         picture = gCoinPictures[number];
     }
 
+    /* the place on the screen follows the scrolling field */
     y = (actor->y >> 8) - gMb.scroll[1].y;
     sprite.x = mb_screen_x(actor->x + picture.x);
     sprite.y = y;
     sprite.hFlip = actor->hFlip;
     sprite.vFlip = actor->vFlip;
 
+    /* the number takes the colour of its player */
     if (actor->tile < COIN_PICTURE_NUMBER)
         sprite.palette = picture.palette;
     else
         sprite.palette = picture.palette + player;
 
+    /* the sprite gets its shape and size from the picture */
     sprite.tile = picture.tile;
     sprite.priority = actor->priority;
     sprite.objMode = actor->objMode;
@@ -448,6 +485,10 @@ void mb_coin_draw(struct MbActor *actor)
     sprite.size = picture.size;
     gMb.game->drawSprite(&sprite);
 }
+
+/* ==========================================================================
+ * Coins from broken eggs, and taking them
+ * ========================================================================== */
 
 /* A coin that is taken goes on while the field stands still. */
 void mb_coin_update(struct MbActor *actor)

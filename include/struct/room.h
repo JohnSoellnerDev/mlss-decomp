@@ -568,199 +568,248 @@ public:
     Room(u8 prio, const char *tag, u32 id, bool runsEnterScript, bool unusedArg);
     ~Room();
     virtual void run();
+
+    /* One frame of the room */
     void update();
-    void play_buzzer();
-    void save_backup();
-    void restore_backup();
     void step_contacts();
     void step_entries();
     u32 bros_touching(u32 idx);
     bool test_keys(u32 which);
     bool step_konami_code();
-    void write_save();
-    u32 find_bean_spot(FieldObj *entry);
-    void show_popup(s32 x, s32 y, s32 z, s32 h, s32 drop, bool unused, bool sound);
-    void build_item_message(u32 unused, s32 kind, u32 id, u32 flag);
-    void load_palettes(u16 id);
-    void replace_palette(u32 bank, u32 index, s32 slot);
-    void create_sprites(u16 def);
-    void build_entries(u32 def);
-    void build_blocks();
-    void restore_display();
-    void start_fade(u32 mode, u32 frames, u16 colour, u16 bgMask, u16 objMask);
-    void start_circle_wipe(u32 mode, u32 duration, s16 x, s16 y);
-    bool fade_running();
-    void tear_down();
-    void open_menu();
-    void open_save_menu();
-    void open_map();
-    void open_shop();
-    void meet_enemy(u32 mode, Bro *lead, Enemy *other, bool scrolls);
-    void set_battle(u32 battle, u8 index, u8 body, u32 start, u32 background, u32 music, u32 staysAfterWin,
-                    u32 staysAfterFlight, u32 mayLose, u32 bro);
-    void start_battle();
-    void take_exit();
-    void give_control();
-    void take_control();
-    void start_waves(s32 flag);
-    void restart_waves();
-    void stop_waves();
-    void show_popup_above(FieldObj *entry, u32 count, bool unused, s32 offset, bool sound);
-    void hide_popups();
-    void place_popups();
+    void play_buzzer();
+
+    /* The graphics, objects and palettes that are loaded */
     void load_shared_tiles();
     void load_shared_tile_maps();
     void copy_shared_tiles();
     void load_tiles(u16 bank);
     void load_tile_maps();
+    void create_sprites(u16 def);
+    void build_entries(u32 def);
+    void build_blocks();
     void revive_enemies();
     void destroy_entries();
-    void change_room(u16 id, u16 walkIn, u8 dir, s32 x, s32 y, s32 z, s32 zOffset, s32 script, s8 music,
-                     bool leavesBro);
-    void fade_palettes(u32 closes, u32 frames, u16 colour, u16 bgMask, u16 objMask);
-    void start_game_over();
-    void place_bros();
-    void camera_jump_to_entry(s32 idx, u32 snap);
-    void camera_update(s32 focusIndex);
-    void start_obj_script(Bro *bro, FieldObj *other);
-    void start_scroll(u32 mode, u32 relative, s32 targetX, s32 targetY, s16 speed);
-    void step_scroll();
-    void block_keys(u16 blocked);
-    void hold_fade();
-    void resume_fade(s32 reverse);
+    u32 find_bean_spot(FieldObj *entry);
+
+    void load_palettes(u16 id);
+    void replace_palette(u32 bank, u32 index, s32 slot);
     void keep_palettes(u32 maskHi, u16 maskLo);
     void restore_palettes();
-    void request_menu(u32 menuId);
+
+    /* The picture: fades, waves and the display */
+    void restore_display();
+    void start_fade(u32 mode, u32 frames, u16 colour, u16 bgMask, u16 objMask);
+    void start_circle_wipe(u32 mode, u32 duration, s16 x, s16 y);
+    bool fade_running();
+    void fade_palettes(u32 closes, u32 frames, u16 colour, u16 bgMask, u16 objMask);
+    void hold_fade();
+    void resume_fade(s32 reverse);
+    void start_waves(s32 flag);
+    void restart_waves();
+    void stop_waves();
+
+    /* Leaving for menus, battles, minigames and other rooms */
+    void tear_down();
+    void open_menu();
+    void open_save_menu();
+    void open_map();
+    void open_shop();
+    void start_game_over();
+    void start_ending();
+    void start_minigame();
+    void start_next_battle();
     void open_menu_after_battle();
+
+    void request_menu(u32 menuId);
     void request_save_menu();
     void request_map();
     void request_shop(u32 buying, u32 shop);
     void request_minigame(s32 slot);
-    void start_minigame();
-    void start_next_battle();
     void request_game_over();
     void request_ending();
-    void start_ending();
+
+    void meet_enemy(u32 mode, Bro *lead, Enemy *other, bool scrolls);
+    void set_battle(u32 battle, u8 index, u8 body, u32 start, u32 background, u32 music, u32 staysAfterWin,
+                    u32 staysAfterFlight, u32 mayLose, u32 bro);
+    void start_battle();
+    void take_exit();
+    void change_room(u16 id, u16 walkIn, u8 dir, s32 x, s32 y, s32 z, s32 zOffset, s32 script, s8 music,
+                     bool leavesBro);
+    void place_bros();
+    void write_save();
+    void save_backup();
+    void restore_backup();
+
+    /* The camera */
+    void camera_jump_to_entry(s32 idx, u32 snap);
+    void camera_update(s32 focusIndex);
     void camera_start_following();
     void camera_stop_following();
-    void entry_screen_pos(u32 index, s32 *screenX, s32 *screenY);
+    void start_scroll(u32 mode, u32 relative, s32 targetX, s32 targetY, s16 speed);
+    void step_scroll();
     bool is_scrolling();
     void stop_scroll();
+    void entry_screen_pos(u32 index, s32 *screenX, s32 *screenY);
+
+    /* What the bros got: the popup above them and the message */
+    void show_popup(s32 x, s32 y, s32 z, s32 h, s32 drop, bool unused, bool sound);
+    void show_popup_above(FieldObj *entry, u32 count, bool unused, s32 offset, bool sound);
+    void hide_popups();
+    void place_popups();
+    void build_item_message(u32 unused, s32 kind, u32 id, u32 flag);
+
+    /* Who steers the bros */
+    void give_control();
+    void take_control();
+    void block_keys(u16 blocked);
+    void start_obj_script(Bro *bro, FieldObj *other);
+
+    /* The buttons of the two bros */
     void init_buttons();
-    void bros_set_pair_move(u32 mode, u32 unstick);
-    void bros_set_pair_move_unstuck(u32 mode);
-    void back_bro_update_slowdown();
-    void bros_update_exhausted();
+    void slide_buttons();
+    void bro_select_button(u32 idx, s32 count);
+    void bro_press_button(Bro *sub);
+    void bro_load_button_icon(Bro *bro);
+    void bro_update_button(Bro *bro, u32 list, u32 switchable);
+    u8 bro_button_value(u32 broIndex);
+    void bros_reset_buttons(u32 which);
+    void bros_refresh_buttons(u32 which);
+    void bros_check_buttons();
+    void front_bro_check_button(u32 animFlag);
+    void back_bro_check_button(u32 active);
+
+    /* The bros walk, one behind the other */
+    void bros_update();
     void bros_step_walking();
-    void bro_step_collisions(Bro *bro);
-    void bro_update_contacts(Bro *bro, u8 skipEntities);
-    void bro_check_dig_out(Bro *bro);
-    u32 bros_limit_distance();
-    void mark_link(Bro *bro);
     void front_bro_set_heading(u8 dir);
     void front_bro_steer(KeyRecord *keys);
     void back_bro_follow_trail();
-    void slide_buttons();
-    void bro_select_button(u32 idx, s32 count);
-    void bros_stop(u8 stopLead, u8 stopFollower);
-    void bro_press_button(Bro *sub);
-    void bro_step_action(Bro *sub);
-    void bro_end_barrel(Bro *sub);
-    void bro_load_button_icon(Bro *bro);
-    void front_bro_check_button(u32 animFlag);
-    void back_bro_check_button(u32 active);
-    void bros_approach();
-    void bros_start_tool_technique();
-    bool bro_is_stuck(Bro *sub);
-    void bro_update_button(Bro *bro, u32 list, u32 switchable);
-    void bros_line_up(u32 backLeads);
     void bros_extend_trail();
+    u32 bros_limit_distance();
+    void bros_approach();
+    void bros_line_up(u32 backLeads);
+    void back_bro_update_slowdown();
+    void bros_update_exhausted();
+    void bros_stop(u8 stopLead, u8 stopFollower);
+
+    void bro_step_collisions(Bro *bro);
+    void bro_update_contacts(Bro *bro, u8 skipEntities);
+    void bro_resolve_room_contacts(Bro *bro);
+    void mark_link(Bro *bro);
+    bool bro_is_stuck(Bro *sub);
+
+    /* The bros join, part and change places */
     void bros_join(u32 atOnce);
-    bool front_bro_at_passage(u32 underground);
     void bros_part(u8 switching, u8 shrinksOtherButton, u8 joinsOnLeave);
-    void bros_reset_buttons(u32 which);
-    void bros_refresh_buttons(u32 which);
+    void set_joins_on_touch(u32 value);
     void bros_change_places(s32 mode);
+    void bros_step_change_places();
     void bros_switch_leader();
     void switch_bro(s32 mode);
-    bool bro_check_exit(Bro *bro, bool engage, bool grounded, bool useDir);
-    u8 bro_button_value(u32 broIndex);
+
+    /* They go through exits and passages */
     void bros_enter_room();
     void bros_step_entering();
     void bros_check_on_map();
-    void front_bro_end_tool();
-    void bros_stop_hand_sounds();
-    void set_joins_on_touch(u32 value);
-    void bros_step_change_places();
-    u32 hammer_level();
-    void set_hammer_color();
-    void bros_update();
+    bool bro_check_exit(Bro *bro, bool engage, bool grounded, bool useDir);
+    bool front_bro_at_passage(u32 underground);
+
+    /* Techniques for two: which one runs */
+    void bros_set_pair_move(u32 mode, u32 unstick);
+    void bros_set_pair_move_unstuck(u32 mode);
     void bros_end_pair_move(u32 miniOnly, u32 unstick);
     void bros_end_pair_move_unstuck(u32 miniOnly);
-    void bros_check_buttons();
+    void bros_start_tool_technique();
+    void bro_step_action(Bro *sub);
+    void front_bro_end_tool();
+    void bros_stop_hand_sounds();
+    u32 hammer_level();
+    void set_hammer_color();
+
     bool bros_in_technique();
     bool bros_pair_jumping();
     bool bros_on_peg();
     bool bros_in_whirl();
     bool bros_dashing();
-    void bros_stop_surf();
-    void bro_resolve_room_contacts(Bro *bro);
+
+    /* High jump and spin jump */
     void bros_start_high_jump();
     void bros_step_high_jump();
+    void bros_start_spin_jump();
+    void bros_spin_onto_peg();
+    void bros_spin_into_whirl();
+    void bros_step_spin_jump();
+
+    /* Water in the mouth */
     void bros_start_spray();
     void bros_start_spit();
     void bros_start_spit_out();
     void bro_start_spit_out(Bro *bro);
     u32 bros_shot_state();
     void bros_step_water();
-    void bros_start_spin_jump();
-    void bros_spin_onto_peg();
-    void bros_spin_into_whirl();
-    void bros_step_spin_jump();
+
+    /* Under the ground */
     void bros_start_bury();
+    void bro_check_dig_out(Bro *bro);
     void bro_dig_out(Bro *bro);
     void bros_start_buried_jump();
     void bros_step_bury();
+
+    /* In the barrel */
     void bro_enter_barrel(Bro *bro);
     void bro_break_barrel(Bro *bro);
+    void bro_end_barrel(Bro *sub);
     void bros_start_barrel_hammer();
     void bros_start_barrel_mount();
     void bros_step_barrel();
     void bros_start_barrel_dismount();
     void bros_step_barrel_ride();
+
+    /* Mini Mario */
     void bros_start_resize();
     void bros_start_mini_jump();
     void bros_step_mini();
+
+    /* The hand techniques */
     void bros_start_dash();
     void bros_step_dash();
     void bros_start_sync();
     void bros_step_sync();
     void bros_start_squash();
     void bros_step_squash();
+
     void bros_start_burn();
     void bros_start_zap();
     void bros_step_burn();
     void bros_start_hand_no_effect();
     void bros_step_hand_no_effect();
+
+    /* Surfing */
     void bros_start_surf();
     void bros_ready_surf();
     void bros_surf_into_whirlpool(u8 leavesRoom);
     void bros_end_surf();
     void bros_step_surf();
+    void bros_stop_surf();
+
+    /* The start of a battle */
     void start_battle_transition(u32 unused, u8 toBattle);
     void step_battle_transition();
     bool in_transition();
+    void step_battle_star();
     void bros_step_battle_start();
     void bro_step_battle_start(Bro *bro);
     void bros_step_joined_battle_start();
+
     void bro_step_regrow(Bro *bro);
-    void bro_dig_out_for_battle(Bro *bro);
     void bro_regrow_for_battle(Bro *bro);
+    void bro_dig_out_for_battle(Bro *bro);
     void bro_break_barrel_for_battle(Bro *bro);
     void bros_break_barrel_for_battle();
     void bro_spit_out_for_battle(Bro *bro);
     void bro_drop_technique(Bro *bro);
-    void step_battle_star();
+
+    /* Finding an object or a bro */
     bool find_able_bro(u8 *chosen);
     FieldObj *target_bro();
     FieldObj *entry_or_bro(u16 index);

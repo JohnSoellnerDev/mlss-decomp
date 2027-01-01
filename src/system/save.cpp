@@ -48,6 +48,10 @@ u32 byte_sum(const void *data, u16 len)
     return sum;
 }
 
+/* ==========================================================================
+ * Checking the save file at start
+ * ========================================================================== */
+
 static void save_write_magic(SaveFile *save)
 {
     save->magic[0] = 'M';
@@ -58,6 +62,8 @@ static void save_write_magic(SaveFile *save)
     save->magic[5] = 'G';
 }
 
+/* Loads the save image from the EEPROM when the game starts, and makes a new one where it is damaged.
+ * Returns false when the EEPROM cannot be used. */
 bool save_init(void)
 {
     vu16 savedIe;
@@ -66,17 +72,24 @@ bool save_init(void)
     s32 i;
     s32 tries;
 
+    /* the game needs a 64-kilobit EEPROM: otherwise there is no save */
     if (eeprom_select_type_kbits(64) != 0)
         return false;
+
+    /* the save is already loaded: nothing more to do */
     if (gSaveFile != NULL)
         return false;
 
+    /* the save image lives in the big RAM pool */
     gSaveFile = (SaveFile *)new (1, "EEPR", 1) u8[sizeof(SaveFile)];
+
+    /* interrupts are off while the EEPROM is read */
     savedIe = REG_IE;
     REG_IME = 0;
     REG_IE = 0;
     EepromBlock *block = (EepromBlock *)gSaveFile;
 
+    /* every block is read, up to SAVE_TRIES tries each */
     for (i = 0; i < gEepromType->blocks; i++)
     {
         for (tries = 0; tries < SAVE_TRIES; tries++)
@@ -93,6 +106,7 @@ bool save_init(void)
 
     SaveFile *save = gSaveFile;
 
+    /* the header's magic bytes must match, or the header counts as damaged */
     for (i = 0; i < 6; i++)
     {
         if (save->magic[i] != gSaveMagic[i])
@@ -102,6 +116,7 @@ bool save_init(void)
         }
     }
 
+    /* each of the three slots is checked: tag, index and checksum */
     for (i = 0; i < 3; i++)
     {
         if (save->slotsUsed & (1 << i))
@@ -112,16 +127,19 @@ bool save_init(void)
                 continue;
             }
 
+            /* a slot that does not check out is marked damaged */
             save->damaged |= 1 << (i + 1);
         }
         else
         {
+            /* an unused slot is cleared */
             CpuFill32(0, &save->slots[i], sizeof(SaveSlot));
         }
     }
 
     REG_IE = savedIe;
 
+    /* a damaged header: the save starts as a blank one */
     if (save->damaged & SAVE_HEADER_DAMAGED)
     {
         CpuFastFill(0, save, sizeof(SaveFile));
@@ -129,24 +147,28 @@ bool save_init(void)
         save->slotsUsed = 0;
         save->damaged = 0;
 
+        /* a working EEPROM gets the new header and options */
         if (tries != SAVE_TRIES)
         {
             save_slot_write_blocks(0, 8);
             save_options_write();
         }
 
+        /* the score record starts at its default */
         record = save_record_get();
         record->score = DEFAULT_RECORD_SCORE;
         record->phase.word = DEFAULT_RECORD_PHASE;
         if (tries == SAVE_TRIES) /* BUG: != was meant */
             save_record_write(record, 1);
 
+        /* the options go back to their defaults: no language yet */
         gSys.lang = LANG_NONE;
         gSys.easySleep = 0;
         gSys.rumble = 0;
     }
     else
     {
+        /* the damaged slots are cleared */
         if (save->damaged != 0)
         {
             for (i = 0; i < 3; i++)
@@ -159,6 +181,7 @@ bool save_init(void)
             }
         }
 
+        /* the record's checksum must match, or it starts at the defaults */
         record = save_record_get();
         if (record->phase.bytes.sum != (u8)byte_sum(record, CHECKED_BYTES))
         {
@@ -166,6 +189,7 @@ bool save_init(void)
             record->phase.word = DEFAULT_RECORD_PHASE;
         }
 
+        /* the options are used if their checksum matches */
         if (save->opts.sum == (u8)byte_sum(&save->opts, CHECKED_BYTES))
         {
             gSys.lang = save->opts.lang;
@@ -186,6 +210,10 @@ bool save_init(void)
 
     return true;
 }
+
+/* ==========================================================================
+ * Music players stopped and resumed for saving
+ * ========================================================================== */
 
 /* Fades both music players out within `frames` frames and keeps their songs in savedSongs. Returns the mask
  * of those that were playing. */
@@ -239,6 +267,12 @@ void music_resume_players(u8 slotMask, u8 *songs, u8 volume)
     }
 }
 
+/* ==========================================================================
+ * Writing a save slot to EEPROM
+ * ========================================================================== */
+
+/* Writes the selected save slot to EEPROM, verifying each block. With mode 0 the party and the play time
+ * are copied into the slot first. Returns false if it fails. */
 bool save_slot_write_at_once(u32 mode, u8 songMask, u8 *songs)
 {
     SaveFile *save;
@@ -253,13 +287,17 @@ bool save_slot_write_at_once(u32 mode, u8 songMask, u8 *songs)
     vu16 savedIe = REG_IE;
     REG_IME = 0;
     REG_IE = 0;
+
+    /* the music stops while the EEPROM is written */
     songMask = music_stop_players(songs);
 
+    /* the header is written first */
     save_write_magic(save);
     save->damaged = 0;
 
     if (mode != 1)
     {
+        /* mode 0: the slot gets the party and the play time */
         if (mode == 0)
         {
             save_slot_store();
@@ -267,6 +305,7 @@ bool save_slot_write_at_once(u32 mode, u8 songMask, u8 *songs)
             MEM_COPY(gParty, &save->slots[gSaveSlotCtl.bits.slot].data.party, sizeof(Party));
         }
 
+        /* the slot is marked used, with its index, checksum and tag */
         save->slotsUsed |= 1 << gSaveSlotCtl.bits.slot;
         save->slots[gSaveSlotCtl.bits.slot].index = gSaveSlotCtl.bits.slot;
         save->slots[gSaveSlotCtl.bits.slot].sum =
@@ -274,6 +313,7 @@ bool save_slot_write_at_once(u32 mode, u8 songMask, u8 *songs)
         save->slots[gSaveSlotCtl.bits.slot].tag[0] = 'A';
         save->slots[gSaveSlotCtl.bits.slot].tag[1] = 'D';
 
+        /* the four tail bytes of the slot are cleared */
         for (i = 0; i < 4; i++)
             save->slots[gSaveSlotCtl.bits.slot].tail[i] = 0;
     }
@@ -282,6 +322,7 @@ bool save_slot_write_at_once(u32 mode, u8 songMask, u8 *songs)
     s32 attempt = 0;
     writeCount = verifyCount = 1;
 
+    /* the header is written and checked, up to SAVE_TRIES times */
     while (attempt < SAVE_TRIES)
     {
         error = 0;
@@ -306,6 +347,7 @@ bool save_slot_write_at_once(u32 mode, u8 songMask, u8 *songs)
         attempt++;
     }
 
+    /* the header did not work: the music goes on and the call fails */
     if (attempt == SAVE_TRIES)
     {
         music_resume_players(songMask, songs, FULL_VOLUME);
@@ -313,9 +355,11 @@ bool save_slot_write_at_once(u32 mode, u8 songMask, u8 *songs)
         return false;
     }
 
+    /* the slot's blocks start after the two header blocks */
     firstBlock = gSaveSlotCtl.bits.slot * SAVE_SLOT_BLOCKS + 2;
     s32 blocks = SAVE_SLOT_BLOCKS;
 
+    /* the slot's data: written and checked, up to SAVE_TRIES times */
     for (attempt = 0; attempt < SAVE_TRIES; attempt++)
     {
         error = 0;
@@ -339,6 +383,7 @@ bool save_slot_write_at_once(u32 mode, u8 songMask, u8 *songs)
         }
     }
 
+    /* the interrupts come back on */
     REG_IE = savedIe;
     if (attempt == SAVE_TRIES)
         return false;
@@ -384,6 +429,10 @@ void save_slot_update(u32 mode)
     }
 }
 
+/* ==========================================================================
+ * Writing save blocks to EEPROM, with checks
+ * ========================================================================== */
+
 /* Writes sizeBytes of the save buffer (gSaveFile, 8-byte blocks) to EEPROM from block firstBlock,
  * then reads each written block back and checks it. Block 0 is the 8-byte header. Interrupts, DMA and
  * timers are paused meanwhile, and each block gets up to 5 tries. A write stops at the end of the
@@ -394,6 +443,7 @@ u16 save_slot_write_blocks(u16 firstBlock, u16 sizeBytes)
     s32 tries;
     u16 err;
 
+    /* the header is always one block of 8 bytes */
     if (firstBlock == 0)
         sizeBytes = 8;
 
@@ -417,6 +467,7 @@ u16 save_slot_write_blocks(u16 firstBlock, u16 sizeBytes)
     REG_IF = savedIe;
     EepromBlock *src = (EepromBlock *)gSaveFile + firstBlock;
 
+    /* each block is written, retried up to SAVE_TRIES times */
     for (s32 blk = 0; blk < sizeBytes >> 3; blk++)
     {
         for (tries = 0; tries < SAVE_TRIES; tries++)
@@ -431,6 +482,7 @@ u16 save_slot_write_blocks(u16 firstBlock, u16 sizeBytes)
 
         src++;
 
+        /* writing stops at the end of the current slot */
         if (blk + firstBlock + 1 == (gSaveSlotCtl.bits.slot + 1) * SAVE_SLOT_BLOCKS + 2)
         {
             stop = blk + 1;
@@ -438,6 +490,7 @@ u16 save_slot_write_blocks(u16 firstBlock, u16 sizeBytes)
         }
     }
 
+    /* the written blocks are read back and checked */
     if (tries != SAVE_TRIES)
     {
         src = (EepromBlock *)gSaveFile + firstBlock;
@@ -460,12 +513,14 @@ u16 save_slot_write_blocks(u16 firstBlock, u16 sizeBytes)
         }
     }
 
+    /* the interrupts come back on */
     REG_DISPSTAT = savedDispstat;
     REG_IME = 0;
     REG_IE = savedIe;
     REG_IF = savedIe;
     REG_IME = 1;
 
+    /* a block that never worked gives SAVE_BLOCK_FAILED */
     if (tries == SAVE_TRIES)
     {
         firstBlock = SAVE_BLOCK_FAILED;
@@ -487,6 +542,10 @@ u16 save_slot_write_blocks(u16 firstBlock, u16 sizeBytes)
 
     return firstBlock;
 }
+
+/* ==========================================================================
+ * Save slot in use, blank save image, record
+ * ========================================================================== */
 
 /* Whether the current save slot has a game in it */
 bool save_slot_in_use(void)
@@ -534,6 +593,10 @@ ScoreRecord *save_record_get(void)
     return &gSaveFile->record;
 }
 
+/* ==========================================================================
+ * Writing the whole save image
+ * ========================================================================== */
+
 /* Writes sizeBytes of the save buffer (gSaveFile, 8-byte blocks) to EEPROM from firstBlock. Interrupts, DMA
  * and timers are paused meanwhile, and each block gets up to SAVE_TRIES tries. Returns the next block to
  * write, or SAVE_BLOCK_FAILED. */
@@ -575,6 +638,8 @@ u16 save_image_write_blocks(u16 firstBlock, u16 sizeBytes)
             break;
 
         src++;
+
+        /* the write stops at the last block of the EEPROM */
         if (blk + firstBlock + 1 == EEPROM_BLOCK_COUNT)
             break;
     }
@@ -608,12 +673,14 @@ u16 save_image_write_blocks(u16 firstBlock, u16 sizeBytes)
     REG_IF = savedIe;
     REG_IME = 1;
 
+    /* the write failed: the result is the failed marker */
     if (tries == SAVE_TRIES)
     {
         firstBlock = SAVE_BLOCK_FAILED;
     }
     else
     {
+        /* the next free block is returned */
         firstBlock += sizeBytes >> 3;
         if (firstBlock > EEPROM_BLOCK_COUNT)
             firstBlock = EEPROM_BLOCK_COUNT;
@@ -621,6 +688,10 @@ u16 save_image_write_blocks(u16 firstBlock, u16 sizeBytes)
 
     return firstBlock;
 }
+
+/* ==========================================================================
+ * Saving the options
+ * ========================================================================== */
 
 /* Writes the save block to EEPROM with interrupts, DMA and timers switched off, retrying each
    write up to 5 times and verifying it when a write fails. The checksum of bytes 8..14 goes into
@@ -634,6 +705,7 @@ bool save_options_write(void)
     s32 tries;
     SaveFile *save = gSaveFile;
 
+    /* the music stops while the options are written */
     music_stop_players(songs);
     savedIe = REG_IE;
     savedDispstat = REG_DISPSTAT;
@@ -654,10 +726,12 @@ bool save_options_write(void)
     REG_KEYCNT &= ~KEY_IRQ_ENABLE;
     REG_JOYCNT &= ~JOY_IRQ_ENABLE;
 
+    /* the checksum of the options is set before the write */
     save->opts.sum = byte_sum(&save->opts, CHECKED_BYTES);
     s32 firstBlock = 1;
     EepromBlock *block = (EepromBlock *)&gSaveFile->opts;
 
+    /* the options are written to block 1 */
     for (u32 i = 0; i < 1; i++)
     {
         for (tries = 0; tries < SAVE_TRIES; tries++)
@@ -692,18 +766,26 @@ bool save_options_write(void)
         }
     }
 
+    /* the interrupts come back on */
     REG_DISPSTAT = savedDispstat;
     REG_IME = 0;
     REG_IE = savedIe;
     REG_IF = savedIe;
     REG_IME = 1;
+
+    /* the sound driver is set up again */
     sound_driver_init();
 
+    /* false if the write could not be made good */
     if (tries == SAVE_TRIES)
         return false;
 
     return true;
 }
+
+/* ==========================================================================
+ * Saving the score record
+ * ========================================================================== */
 
 /* Saves the record with its checksum in the last block of the EEPROM. Interrupts, DMA, timers and keypad are
  * stopped meanwhile and, unless keepSound is set, the music. Returns whether it worked. */
@@ -716,6 +798,7 @@ bool save_record_write(ScoreRecord *record, u8 keepSound)
     s32 tries;
     u8 players;
 
+    /* the music stops unless keepSound is set */
     if (keepSound == 0)
         players = music_stop_players(songs);
 
@@ -739,7 +822,10 @@ bool save_record_write(ScoreRecord *record, u8 keepSound)
     REG_KEYCNT &= ~KEY_IRQ_ENABLE;
     REG_JOYCNT &= ~JOY_IRQ_ENABLE;
 
+    /* the record's checksum is set before the write */
     record->phase.bytes.sum = byte_sum(record, CHECKED_BYTES);
+
+    /* the record goes to the EEPROM's last block */
     s32 eepromBlock = EEPROM_BLOCK_COUNT - 1;
     EepromBlock *blockPtr = (EepromBlock *)record;
 
@@ -783,18 +869,26 @@ bool save_record_write(ScoreRecord *record, u8 keepSound)
     REG_IF = savedIe;
     REG_IME = 1;
 
+    /* the sound and the music go on again, unless they were kept */
     if (keepSound == 0)
     {
         sound_driver_init();
         music_resume_players(players, songs, FULL_VOLUME);
     }
 
+    /* false if the record could not be made good */
     if (tries == SAVE_TRIES)
         return false;
 
     return true;
 }
 
+/* ==========================================================================
+ * Filling and wiping the EEPROM
+ * ========================================================================== */
+
+/* Fills the EEPROM, in blocks of 8 bytes with one value, and checks it by reading it back. Returns false
+ * if it fails. */
 bool eeprom_fill(u32 mode, u8 fill)
 {
     vu16 savedIe;
@@ -812,6 +906,8 @@ bool eeprom_fill(u32 mode, u8 fill)
     REG_IE = 0;
     REG_IF = savedIe;
     REG_DISPSTAT = 0;
+
+    /* the music stops for the time of the fill */
     u8 players = music_stop_players(songs);
 
     /* The EEPROM is accessed with every interrupt source off: its timing allows no interruption. */
@@ -826,11 +922,13 @@ bool eeprom_fill(u32 mode, u8 fill)
     REG_KEYCNT &= ~KEY_IRQ_ENABLE;
     REG_JOYCNT &= ~JOY_IRQ_ENABLE;
 
+    /* one block of 8 bytes, all of them the fill value */
     u16 pattern = (fill << 8) | fill;
     u16 *block = data;
     for (i = 0; i < 8; i += 2)
         *block++ = pattern;
 
+    /* mode 0 fills 672 blocks, mode 1 fills the whole EEPROM */
     switch (mode)
     {
     case 0:
@@ -844,6 +942,7 @@ bool eeprom_fill(u32 mode, u8 fill)
         break;
     }
 
+    /* the whole fill is retried up to SAVE_TRIES times */
     for (tries = 0; tries < SAVE_TRIES; tries++)
     {
         u16 err = 0;
@@ -859,6 +958,7 @@ bool eeprom_fill(u32 mode, u8 fill)
             block += 4; /* BUG: data is only one block long */
         }
 
+        /* the fill is checked by reading it back */
         if (err == 0)
         {
             block = data;
@@ -877,11 +977,13 @@ bool eeprom_fill(u32 mode, u8 fill)
         }
     }
 
+    /* the fill worked: the save image in RAM is cleared too */
     if (tries != SAVE_TRIES)
     {
         CpuFill32(0, gSaveFile, sizeof(SaveFile));
     }
 
+    /* the music goes on again */
     music_resume_players(players, songs, FULL_VOLUME);
     REG_DISPSTAT = savedDispstat;
     REG_IME = 0;
@@ -894,6 +996,10 @@ bool eeprom_fill(u32 mode, u8 fill)
 
     return true;
 }
+
+/* ==========================================================================
+ * Reading and writing the EEPROM image
+ * ========================================================================== */
 
 /* Writes buf (8-byte blocks) to the EEPROM from block `offset` counted back from the end of the save
  * area to its last block, then reads each block back and checks it. Runs with interrupts off:
@@ -1032,12 +1138,14 @@ bool eeprom_write_all(void *buf)
     s32 firstBlock = 0;
     s32 blockCount = gEepromType->blocks;
 
+    /* the whole write is tried up to SAVE_TRIES times */
     for (attempt = 0; attempt < SAVE_TRIES; attempt++)
     {
         s32 block;
         u16 err = 0;
         EepromBlock *cursor = buf;
 
+        /* every block is written; an error stops this try */
         for (block = firstBlock; block < blockCount; block++)
         {
             err = eeprom_write_block_wait(block, cursor->data);
@@ -1047,6 +1155,7 @@ bool eeprom_write_all(void *buf)
             cursor++;
         }
 
+        /* all written: the blocks are read back and checked */
         if (err == 0)
         {
             cursor = buf;
@@ -1065,8 +1174,11 @@ bool eeprom_write_all(void *buf)
         }
     }
 
+    /* interrupts back on */
     REG_IE = savedIe;
     music_resume_players(playingSlots, songIds, FULL_VOLUME);
+
+    /* false when all the passes failed */
     if (attempt == SAVE_TRIES)
         return false;
 

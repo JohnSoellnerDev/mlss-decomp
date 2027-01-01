@@ -137,6 +137,10 @@ static void fawful_laser_add_blocks(Actor *obj)
     obj->state = fawful_laser_add_clock;
 }
 
+/* ==========================================================================
+ * Fawful's laser: the clock and the countdown
+ * ========================================================================== */
+
 static void fawful_laser_add_clock(Actor *obj)
 {
     if (obj->part->body.work[LASER_SWEEP_BLOCKS] == 0)
@@ -158,8 +162,11 @@ static void fawful_laser_add_clock(Actor *obj)
     }
 }
 
+/* The countdown of the laser: the clock counts down once every 50 frames, then Fawful charges and fires
+ * the laser. */
 static void fawful_laser_count_down(Actor *obj)
 {
+    /* a gathering effect every 20 frames */
     if (obj->work[LASER_COUNTDOWN_EFFECT_TIMER] > 0)
     {
         obj->work[LASER_COUNTDOWN_EFFECT_TIMER]--;
@@ -172,10 +179,12 @@ static void fawful_laser_count_down(Actor *obj)
         }
     }
 
+    /* every 50 frames the clock moves one step */
     if (++obj->timer > 49)
     {
         obj->timer = 0;
 
+        /* the clock has a step left: it counts down */
         if (obj->child->sprite->anim != 0)
         {
             sprite_set_action(obj->child, obj->child->sprite->anim - 1, SAME_SPRITE, 0);
@@ -183,6 +192,7 @@ static void fawful_laser_count_down(Actor *obj)
         }
         else
         {
+            /* the count is over: the clock goes and Fawful charges the laser */
             sprite_hide(obj->child->sprite);
             effect_spawn_at(EFFECT_LASER_DARKENS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                             obj->baseZ / ONE_PIXEL, obj);
@@ -234,6 +244,10 @@ static void fawful_laser_shoot(Actor *obj)
     }
 }
 
+/* ==========================================================================
+ * Blocks that fall, hover and leave
+ * ========================================================================== */
+
 static void laser_block_start(Actor *obj)
 {
     path_set_end(obj, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
@@ -277,6 +291,7 @@ static void laser_block_come_down(Actor *obj)
     }
 }
 
+/* A laser block hovers in the air above the hero until the laser is over; then it leaves. */
 static void laser_block_hover(Actor *obj)
 {
     if (obj->baseZ > (obj->targetZ >> 16) * ONE_PIXEL || obj->dh > 0)
@@ -287,9 +302,11 @@ static void laser_block_hover(Actor *obj)
             obj->work[LASER_BLOCK_RISE] = 0;
         }
 
+        /* the block sinks toward its hover height */
         obj->dh -= 160;
         obj->pos.z += obj->dh;
 
+        /* the block has reached its hover height */
         if (obj->pos.z <= (obj->targetZ >> 16) * ONE_PIXEL)
         {
             obj->dh = 0;
@@ -298,6 +315,7 @@ static void laser_block_hover(Actor *obj)
         }
     }
 
+    /* a hero who is landing stands up */
     Actor *hero = obj->target;
     if (hero->side == SIDE_HERO && hero->sprite->anim == HERO_LAND)
     {
@@ -305,6 +323,7 @@ static void laser_block_hover(Actor *obj)
         hero->state = NULL;
     }
 
+    /* the laser is over: the block leaves */
     if (obj->part->enemyState == LASER_IS_OVER)
     {
         contact_list_remove(obj);
@@ -341,6 +360,10 @@ static s32 laser_block_touch(Actor *obj, Actor *hitter, s32 face)
     return 0;
 }
 
+/* ==========================================================================
+ * The beam that sweeps across
+ * ========================================================================== */
+
 static void sweep_laser_grow(Actor *obj)
 {
     obj->dh = 0;
@@ -372,21 +395,25 @@ static void sweep_laser_sweep(Actor *obj)
     s32 angle = obj->work[SWEEP_LASER_ANGLE] + step;
     s32 distance; /* of the hero from the line, in 1/8 pixels */
 
+    /* the beam reaches the next angle; the goal is then reached */
     if ((goal - angle) * step <= 0)
     {
         angle = goal;
         goal = ANGLE_REACHED;
     }
 
+    /* the beam is turned to this angle */
     obj->work[SWEEP_LASER_ANGLE] = angle;
     sweep_laser_stretch(obj);
 
+    /* each hero in the battle is checked against the beam */
     for (s32 i = SLOT_MARIO; i <= SLOT_LUIGI; i++)
     {
         Actor *hero = &gWorld->slots[i]->body;
 
         if (hero->side == SIDE_HERO)
         {
+            /* only a hero who is not held and at most 12 pixels up is hurt */
             if (hero->hold == 0 && hero->baseZ <= 12 * ONE_PIXEL)
             {
                 s32 fromX = obj->baseX;
@@ -399,6 +426,7 @@ static void sweep_laser_sweep(Actor *obj)
                 s32 toZ = 0;
                 gWorld->battleMap->world_to_screen(&toX, &toY, &toZ, 0);
 
+                /* the distance of the hero from the beam's line */
                 distance = ((toX - fromX) * (gSineTable[(angle / 256) & 0xFF] / 64) +
                             (toY - fromY) * (gCosineTable[(angle / 256) & 0xFF] / 64)) /
                            0x2000;
@@ -408,8 +436,10 @@ static void sweep_laser_sweep(Actor *obj)
         }
     }
 
+    /* the beam has reached its angle: it waits, then turns on */
     if (goal == ANGLE_REACHED)
     {
+        /* one of the five turns is done */
         if (++obj->dh <= 4)
         {
             obj->state = sweep_laser_wait;
@@ -422,6 +452,7 @@ static void sweep_laser_sweep(Actor *obj)
         }
         else
         {
+            /* the fifth turn is done: the laser is over */
             obj->part->enemyState = LASER_IS_OVER;
             sprite_set_action(obj, LASER_FADES, SAME_SPRITE, 0);
             obj->sprite->endMode = ANIM_HOLD_LAST;
@@ -457,6 +488,10 @@ static void sweep_laser_stretch(Actor *obj)
         node->z = baseZ + DIV(dz * step, 24);
     }
 }
+
+/* ==========================================================================
+ * Laser blocks and the watch over the laser
+ * ========================================================================== */
 
 /* The argument: how often a block has to be hit until it is gone. */
 s32 fawful_laser(Actor *obj)

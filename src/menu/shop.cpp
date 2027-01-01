@@ -123,10 +123,16 @@ ShopMenu::ShopMenu(u32 prio, const char *tag, u32 buying, u32 shop, s32 neg) : T
     fader->parent = this;
 }
 
+/* ==========================================================================
+ * Closing the shop and freeing its lists
+ * ========================================================================== */
+
+/* Closes the shop: its lists, texts and sprites are freed, and the screen is switched off. */
 ShopMenu::~ShopMenu()
 {
     void *last;
 
+    /* the screen and the windows are switched off */
     REG_BUF_DISPCNT = 0;
     REG_BUF_WININ = 0;
     REG_BUF_WINOUT = 0;
@@ -134,9 +140,11 @@ ShopMenu::~ShopMenu()
     dma_cancel_request(BG_VRAM + 26 * BG_MAP_SIZE);
     sprites_free();
 
+    /* the texts are freed */
     delete script;
     delete[] textMap;
 
+    /* selling: the list of the bag's items and their prices goes */
     if (buying == 0)
     {
         delete[] prices;
@@ -159,6 +167,7 @@ ShopMenu::~ShopMenu()
         delete[] last;
     }
 
+    /* the hand's path and the fader are freed */
     delete spline;
     spline = NULL;
     delete fader;
@@ -168,6 +177,12 @@ ShopMenu::~ShopMenu()
     drawTask = NULL;
 }
 
+/* ==========================================================================
+ * Steps of the shop, from the lists to closing
+ * ========================================================================== */
+
+/* The shop, one frame: it builds the lists of what it sells, loads the graphics step by step, then runs
+ * the sell, item or gear list until the shop closes. */
 void ShopMenu::run()
 {
     switch (state)
@@ -181,11 +196,13 @@ void ShopMenu::run()
         redraw = 0;
         redrawStep = 0;
 
+        /* the buyer is greeted; the seller is not */
         if (buying == 0)
             greeting = 0;
         else
             greeting = 1;
 
+        /* the lists start at the top, with the pants and the first bro */
         gearList = GEAR_PANTS;
         statsBro = 0;
         count = 0;
@@ -196,6 +213,7 @@ void ShopMenu::run()
         price = 0;
         amount = 1;
 
+        /* the new goods flag is read once, then cleared */
         if (test_flag(gGameVars->roomFlags, NULL, 0x237 + shop))
         {
             newGoods = 1;
@@ -210,6 +228,7 @@ void ShopMenu::run()
         wearers = WEARERS_BOTH;
         rate = 0;
 
+        /* selling: the list is filled from the bag */
         if (buying == 0)
         {
             entries = new (1, "SLSI", 1) u8[SELL_LIST_SIZE];
@@ -226,6 +245,7 @@ void ShopMenu::run()
             last = stop;
             const s16 *goods[4] = { gShopGoods0, gShopGoods1, gShopGoods2, gShopGoods3 };
 
+            /* the last flag set decides where the stock list stops */
             for (k = 5; k > 0; k--)
             {
                 if (test_flag(gGameVars->roomFlags, NULL, 0x227 + k))
@@ -239,12 +259,14 @@ void ShopMenu::run()
                 }
             }
 
+            /* count the entries of the stock: items, and for gear the pants and badges */
             for (j = 0; goods[shop][j] != stop;)
             {
                 if (goods[shop][j] > -1)
                 {
                     count++;
 
+                    /* a gear shop counts pants and badges apart */
                     if (shop & 1)
                     {
                         if (goods[shop][j] >> 7 == GOODS_BADGE)
@@ -263,17 +285,20 @@ void ShopMenu::run()
                     break;
             }
 
+            /* the gear shop: badges and pants each get their own list */
             if (shop & 1)
             {
                 s32 badgeSlot = 0;
                 s32 pantsSlot = 0;
                 s32 isNew = 0;
 
+                /* room for the badges and the pants, with their prices */
                 badges = new (1, "SLBB", 1) u8[count];
                 pants = new (1, "SLWB", 1) u8[count];
                 badgePrices = new (1, "SLBC", 1) u16[count];
                 pantsPrices = new (1, "SLWC", 1) u16[count];
 
+                /* the entries after a marker are new when the shop has new goods */
                 for (j = 0; goods[shop][j] != stop; j++)
                 {
                     if (goods[shop][j] > -1)
@@ -320,6 +345,7 @@ void ShopMenu::run()
                 entries = new (1, "SLIB", 1) u8[count];
                 prices = new (1, "SLIC", 1) u16[count];
 
+                /* items: each price is computed by get_price */
                 for (j = 0; goods[shop][j] != stop; j++)
                 {
                     if (goods[shop][j] > -1)
@@ -341,10 +367,12 @@ void ShopMenu::run()
                     }
                 }
 
+                /* the rate of the entry under the cursor */
                 rate = get_price(0, gItemTable[entries[pick & 0x7F] & 0x7F].rateClass, WEARERS_BOTH, 0);
             }
         }
 
+        /* the bro list starts at the first bro */
         broPick = 0;
         textMap = new (1, "SMSB", 1) u16[BG_MAP_SIZE / sizeof(u16)];
         dma_copy_or_queue(textMap, BG_MAP(26), BG_MAP_SIZE, 32, DMA_EVERY_VBLANK);
@@ -356,6 +384,7 @@ void ShopMenu::run()
         gUnpackTask = NULL;
         gSys.palMask = 0;
 
+        /* the common sprites, then the ones for the language, come into RAM */
         packed = menu_gfx_get(MENU_GFX_SPRITES, NULL);
         gfxSize = read_packed_length(packed);
         unpacked = heap_alloc_block(1, gfxSize, "WORK");
@@ -382,6 +411,7 @@ void ShopMenu::run()
         state = SHOP_INIT_TEXTS;
         break;
 
+    /* the text engine and its tiles, then the texts */
     case SHOP_INIT_TEXTS:
         script = new (0, "TMEV", 0) MenuScript(7, "TMEV");
         script->parent = this;
@@ -418,6 +448,7 @@ void ShopMenu::run()
     {
         u8 ids[9] = { 52, 53, 54, 55, 56, 57, 58, 59, 60 };
 
+        /* the nine maps of the shop, one after another in VRAM */
         for (s32 i = 0; i < 9; i++)
         {
             packed = menu_gfx_get(ids[i], NULL);
@@ -437,6 +468,7 @@ void ShopMenu::run()
     {
         s32 len;
 
+        /* the Game Boy Player has its own palettes */
         if (gSys.gbPlayer == 0)
             packed = menu_gfx_get(MENU_GFX_SHOP_PALETTES, &len);
         else
@@ -445,6 +477,7 @@ void ShopMenu::run()
         CpuCopy32(packed, BG_PALETTE(0), len);
         gSys.bgPalDirty = ALL_PALETTES;
 
+        /* the scrolls start at zero */
         REG_BUF_BG0VOFS = REG_BUF_BG1HOFS = 0;
         REG_BUF_BG1VOFS = REG_BUF_BG2HOFS = 0;
         REG_BUF_BG2VOFS = REG_BUF_BG3HOFS = 0;
@@ -452,6 +485,7 @@ void ShopMenu::run()
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(26);
         REG_BUF_BG3CNT = ((maps[SHOP_MAP_BACKGROUND] >> 11) & 0x1F) << 8 | 2;
 
+        /* the layers depend on the shop: selling, gear, or items */
         if (buying == 0)
         {
             REG_BUF_BG2CNT = ((maps[SHOP_MAP_SELL] >> 11) & 0x1F) << 8 | 2;
@@ -479,6 +513,7 @@ void ShopMenu::run()
         if (gUnpackQueueCount != 0)
             break;
 
+        /* the queued unpacking runs from now on */
         gUnpackTask = unpack_queue_run;
         redraw = SHOP_TEXTS_DRAW;
         state = SHOP_FADE_IN;
@@ -493,6 +528,7 @@ void ShopMenu::run()
         if (is_fading())
             break;
 
+        /* the shop starts in its first state: selling, gear or items */
         if (buying == 0)
             state = SHOP_SELL;
         else if (shop & 1)
@@ -504,6 +540,7 @@ void ShopMenu::run()
 
     case SHOP_SELL:
     {
+        /* 1 means still busy; SHOP_LEAVE means close the shop */
         u8 result = sell_input();
 
         if (result == 1)
@@ -518,6 +555,7 @@ void ShopMenu::run()
     {
         u8 result = 0;
 
+        /* the hand flies the item to the bag; on arrival the item is counted */
         if (handState == HAND_FLIES)
         {
             if (!spline->step(&handX, &handY))
@@ -528,11 +566,13 @@ void ShopMenu::run()
                 redraw = SHOP_TEXTS_DRAW;
                 handState = HAND_ARRIVES;
 
+                /* the first of its kind is set to the amount; others add to it */
                 if (gParty->items[entries[pick & 0x7F] & 0x7F] == ITEM_NEVER_HAD)
                     gParty->items[entries[pick & 0x7F] & 0x7F] = amount;
                 else
                     gParty->items[entries[pick & 0x7F] & 0x7F] += amount;
 
+                /* the coins are paid */
                 gParty->coins -= price * amount;
                 pick &= ~SHOP_CHOSEN;
                 amount = 1;
@@ -541,6 +581,7 @@ void ShopMenu::run()
         }
         else if (handState == HAND_ARRIVES)
         {
+            /* the hand has arrived: the cursor is back in the list */
             if (hand->animDone)
             {
                 handState = HAND_IDLE;
@@ -566,6 +607,7 @@ void ShopMenu::run()
     {
         u8 result = 0;
 
+        /* the hand flies the gear to the bro or to the bag */
         if (handState == HAND_FLIES)
         {
             if (!spline->step(&handX, &handY))
@@ -582,6 +624,7 @@ void ShopMenu::run()
                 sprite_set_anim(hand, 6, -1, NULL, 0);
                 sprite_turn_on(hand);
 
+                /* the hand carries the gear to the bro, when a bro gets it */
                 if (bro != NO_SHOP_BRO)
                 {
                     hand->x = 20;
@@ -598,6 +641,7 @@ void ShopMenu::run()
                 redrawStep = 1;
                 handState = HAND_ARRIVES;
 
+                /* a new kind takes the first free slot of the bro's order; otherwise the count goes up */
                 u8 *carried = owned[gearList & 0x7F] + (entries[pick & 0x7F] & 0x7F);
                 if (*carried == ITEM_NEVER_HAD)
                 {
@@ -617,8 +661,10 @@ void ShopMenu::run()
                     *carried += 1;
                 }
 
+                /* the coins are paid */
                 gParty->coins -= prices[pick & 0x7F];
 
+                /* the bro puts the gear on at once */
                 if (bro != NO_SHOP_BRO)
                 {
                     gear_equip(gearList & 0x7F, entries[pick & 0x7F] & 0x7F, bro, 0);
@@ -630,6 +676,7 @@ void ShopMenu::run()
         }
         else if (handState == HAND_ARRIVES)
         {
+            /* the hand has arrived: the cursor is back in the list */
             if (hand->animDone)
             {
                 broPick = 0;
@@ -665,6 +712,7 @@ void ShopMenu::run()
     case SHOP_CLOSE:
         if (!is_fading())
         {
+            /* the fade is over: the palette and the keys are given back */
             BG_PALETTE(0)[0] = 0;
             gSys.bgPalDirty = 1;
             gSys.keyMask = savedKeyMask;
@@ -679,10 +727,15 @@ void ShopMenu::run()
     }
 }
 
+/* ==========================================================================
+ * Selling: the list of the bag's items
+ * ========================================================================== */
+
 /* The sell list. A asks how many to sell, then sells them; what has run out leaves the list. Returns
  * SHOP_LEAVE when B closes the shop or nothing is left to sell. */
 u8 ShopMenu::sell_input()
 {
+    /* an amount is chosen: A sells it, B gives it up */
     if (pick & SHOP_CHOSEN)
     {
         if (keySettings->pressed & A_BUTTON)
@@ -693,6 +746,7 @@ u8 ShopMenu::sell_input()
             total = count;
             list = 0;
 
+            /* an item: one less in the bag; the entry leaves the list when none is left */
             if ((pick & 0x7F) < itemCount)
             {
                 gParty->items[entries[pick & 0x7F]] -= amount;
@@ -701,8 +755,10 @@ u8 ShopMenu::sell_input()
             }
             else if (itemCount <= (pick & 0x7F) && (pick & 0x7F) < itemCount + pantsCount && pantsCount != 0)
             {
+                /* one pair of pants less in the bag */
                 gParty->pantsCount[entries[pick & 0x7F]] -= amount;
 
+                /* the entry leaves the list when none is left, or only the pants the bros wear */
                 if (gParty->pantsCount[entries[pick & 0x7F]] == 0 ||
                     (gParty->pantsCount[entries[pick & 0x7F]] == 2 &&
                      gParty->bros[PARTY_MARIO].gear[WORN_PANTS] == entries[pick & 0x7F] &&
@@ -715,6 +771,7 @@ u8 ShopMenu::sell_input()
             }
             else if (itemCount + pantsCount <= (pick & 0x7F) && (pick & 0x7F) < count && badgeCount != 0)
             {
+                /* one badge less; the same rule as for pants */
                 gParty->badgeCount[entries[pick & 0x7F]] -= amount;
 
                 if (gParty->badgeCount[entries[pick & 0x7F]] == 0 ||
@@ -728,6 +785,7 @@ u8 ShopMenu::sell_input()
                     list = 3;
             }
 
+            /* the shop pays, but not above the coin limit */
             gParty->coins += price * amount;
             if (gParty->coins > MAX_COINS)
                 gParty->coins = MAX_COINS;
@@ -735,6 +793,7 @@ u8 ShopMenu::sell_input()
             price = 0;
             play_sound(SE_ITEM_USED, -1);
 
+            /* the sold entry leaves the list: the rows below move up one place */
             if (list != 0)
             {
                 u16 *lists[3];
@@ -750,6 +809,7 @@ u8 ShopMenu::sell_input()
                     prices[i] = prices[i + 1];
                 }
 
+                /* the last row is empty now */
                 entries[count - 1] = GEAR_NONE;
                 basePrices[count - 1] = -1;
                 prices[count - 1] = -1;
@@ -757,12 +817,14 @@ u8 ShopMenu::sell_input()
                 count--;
             }
 
+            /* nothing is left to sell: the shop closes */
             if (count == 0)
             {
                 sprite_turn_off(cursor);
                 return SHOP_LEAVE;
             }
 
+            /* the list went from seven rows to six: the cursor goes to the top */
             if (total == 7 && count == 6)
             {
                 pick = 0;
@@ -771,6 +833,8 @@ u8 ShopMenu::sell_input()
             else
             {
                 pick &= ~SHOP_CHOSEN;
+
+                /* the cursor stays on the last row when the list got shorter */
                 if (count - 1 < pick)
                 {
                     pick = count - 1;
@@ -779,6 +843,7 @@ u8 ShopMenu::sell_input()
                 }
             }
 
+            /* the amount goes back to one; the cursor is on its row */
             amount = 1;
             cursor->x = 36;
             cursor->y = row * 11 + SHOP_LIST_Y;
@@ -820,14 +885,17 @@ u8 ShopMenu::sell_input()
         return 0;
     }
 
+    /* B leaves the shop */
     if (keySettings->pressed & B_BUTTON)
     {
         play_sound(SE_MENU_BACK, -1);
         return SHOP_LEAVE;
     }
 
+    /* A picks the entry to sell */
     if (keySettings->pressed & A_BUTTON)
     {
+        /* the most that can be sold: what the bag has, without the worn gear */
         amount = 1;
 
         if (pick < itemCount)
@@ -856,6 +924,7 @@ u8 ShopMenu::sell_input()
             price = prices[pick];
         }
 
+        /* the cursor goes to the amount box */
         pick |= SHOP_CHOSEN;
         cursor->x = 164;
         cursor->y = 114;
@@ -906,14 +975,20 @@ u8 ShopMenu::sell_input()
     return 0;
 }
 
+/* ==========================================================================
+ * Buying items from the list
+ * ========================================================================== */
+
 /* The list of an item shop. A asks how many to buy (99 of a kind at most), then the hand carries them to the
  * bag. */
 u8 ShopMenu::buy_input()
 {
+    /* an amount is chosen: A starts the hand, B or the arrows change it */
     if (pick & SHOP_CHOSEN)
     {
         if (keySettings->pressed & A_BUTTON)
         {
+            /* A: the hand takes the item to the bag */
             handState = HAND_FLIES;
             handPath[0][0] = 28;
             handPath[0][1] = row * 11 + (SHOP_LIST_Y - 4);
@@ -964,23 +1039,28 @@ u8 ShopMenu::buy_input()
         return 0;
     }
 
+    /* B leaves the shop */
     if (keySettings->pressed & B_BUTTON)
     {
         play_sound(SE_MENU_BACK, -1);
         return SHOP_LEAVE;
     }
 
+    /* A picks an item to buy */
     if (keySettings->pressed & A_BUTTON)
     {
+        /* the most that the coins pay for, and what the bag can hold */
         u16 price = prices[pick];
         u16 most = DIV(gParty->coins, price);
 
+        /* the bag is not full and the coins are enough */
         if (gParty->items[entries[pick & 0x7F] & 0x7F] != MAX_ITEMS && price <= gParty->coins)
         {
             amount = 1;
             if (most > MAX_ITEMS)
                 most = MAX_ITEMS;
 
+            /* an item already in the bag counts towards the limit */
             if (gParty->items[entries[pick & 0x7F] & 0x7F] != ITEM_NEVER_HAD)
             {
                 u8 owned;
@@ -1051,6 +1131,10 @@ u8 ShopMenu::buy_input()
     return 0;
 }
 
+/* ==========================================================================
+ * Buying gear: kind, list, the bro who wears it
+ * ========================================================================== */
+
 /* The gear shop: first the kind of gear, then the list, then whether to buy it and who puts it on (or
  * nobody). The hand carries it there. L and R show the stats of the other bro. */
 u8 ShopMenu::gear_input()
@@ -1058,17 +1142,22 @@ u8 ShopMenu::gear_input()
     Room *room = (Room *)parent;
     u8 *carried[2];
 
+    /* the counts of pants and badges in the bag */
     carried[0] = gParty->pantsCount;
     carried[1] = gParty->badgeCount;
 
+    /* the list of one kind of gear is open */
     if (gearList & GEAR_LIST_OPEN)
     {
+        /* a bro is chosen: A buys the gear for him, B gives it up */
         if (broPick & SHOP_CHOSEN)
         {
+            /* A: the bro who gets the gear is worked out first */
             if (keySettings->pressed & A_BUTTON)
             {
                 if ((gearList & 0x7F) != GEAR_PANTS)
                 {
+                    /* the bros are apart: the leader gets the gear, or nobody */
                     if (!room->together && !room->switching)
                     {
                         if (!(broPick & 0x7F))
@@ -1096,6 +1185,7 @@ u8 ShopMenu::gear_input()
                 {
                     u8 bro = broPick & 0x7F;
 
+                    /* pants: the bro must be one who can wear them */
                     if (bro != (gPantsTable[entries[pick & 0x7F] & 0x7F].wearers + 1) >> 1)
                     {
                         if (gPantsTable[entries[pick & 0x7F] & 0x7F].wearers == 3)
@@ -1109,10 +1199,12 @@ u8 ShopMenu::gear_input()
                     }
                 }
 
+                /* the hand flies the gear to the bro, or to the bag */
                 handState = HAND_FLIES;
                 handPath[0][0] = 28;
                 handPath[0][1] = row * 11 + (GEAR_LIST_Y - 4);
 
+                /* gear for a bro: the hand goes to the bro's side; else to the bag */
                 if (this->bro != NO_SHOP_BRO)
                 {
                     handPath[2][0] = 16;
@@ -1156,6 +1248,7 @@ u8 ShopMenu::gear_input()
             }
             else if (keySettings->pressed & DPAD_LEFT)
             {
+                /* left: the cursor moves to the bro on the left */
                 if (broPick & 0x7F)
                 {
                     broPick--;
@@ -1166,6 +1259,7 @@ u8 ShopMenu::gear_input()
             }
             else if (keySettings->pressed & DPAD_RIGHT)
             {
+                /* right: the cursor moves to the next bro who can take it */
                 if ((gearList & 0x7F) != GEAR_PANTS)
                 {
                     if (!room->together && !room->switching)
@@ -1202,6 +1296,7 @@ u8 ShopMenu::gear_input()
         }
         else if (pick & SHOP_CHOSEN)
         {
+            /* an entry is chosen: B lets go of it, A picks the bro who wears it */
             KeyRecord *input = keySettings;
 
             if (input->pressed & B_BUTTON)
@@ -1230,6 +1325,7 @@ u8 ShopMenu::gear_input()
                 }
                 else
                 {
+                    /* the leader cannot wear these pants: nobody gets them */
                     if (!room->together && !room->switching && !(gearList & 0x7F) &&
                         ((gPantsTable[entries[pick & 0x7F] & 0x7F].wearers >> room->leader) & 1) == 0)
                     {
@@ -1282,6 +1378,7 @@ u8 ShopMenu::gear_input()
         }
         else
         {
+            /* the list of entries: B closes it, A chooses the entry */
             KeyRecord *input;
 
             if (keySettings->pressed & B_BUTTON)
@@ -1301,6 +1398,7 @@ u8 ShopMenu::gear_input()
             input = keySettings;
             if (input->pressed & A_BUTTON)
             {
+                /* A: not when the bag is full of it, or the coins are short */
                 if (carried[gearList & 0x7F][entries[pick] & 0x7F] != 9 && prices[pick] <= gParty->coins)
                 {
                     broPick = 0;
@@ -1337,6 +1435,7 @@ u8 ShopMenu::gear_input()
                     cursor->y = row * 11 + GEAR_LIST_Y;
                     play_sound(SE_MENU_MOVE, -1);
 
+                    /* the rate and who wears it depend on the kind of gear */
                     if ((gearList & 0x7F) != GEAR_PANTS)
                     {
                         this->wearers = WEARERS_BOTH;
@@ -1348,6 +1447,7 @@ u8 ShopMenu::gear_input()
                         rateClass = gPantsTable[entries[pick & 0x7F] & 0x7F].rateClass;
                     }
 
+                    /* the price of the entry under the cursor, with the discount */
                     rate = get_price(0, rateClass, this->wearers, 0);
                     redraw = SHOP_TEXTS_DRAW;
                     redrawStep = 1;
@@ -1387,6 +1487,7 @@ u8 ShopMenu::gear_input()
     }
     else
     {
+        /* the kinds of gear: B leaves the shop, A opens the list of the kind under the cursor */
         KeyRecord *input = keySettings;
 
         if (input->pressed & B_BUTTON)
@@ -1397,6 +1498,7 @@ u8 ShopMenu::gear_input()
 
         if (input->pressed & A_BUTTON)
         {
+            /* the list shows the badges or the pants, as chosen */
             count = gearList != 0 ? badgeCount : pantsCount;
             entries = gearList != 0 ? badges : pants;
             prices = gearList != 0 ? badgePrices : pantsPrices;
@@ -1452,6 +1554,7 @@ u8 ShopMenu::gear_input()
         }
     }
 
+    /* L and R show the stats of the other bro */
     if (!(pick & SHOP_CHOSEN) && (keySettings->pressed & (R_BUTTON | L_BUTTON)))
     {
         statsBro ^= 1;
@@ -1510,6 +1613,10 @@ void ShopMenu::make_sprites()
     gSortOamNodes(gObjLists.oamNodes, gObjLists.oamNodes + (OAM_NODE_COUNT - 1));
 }
 
+/* ==========================================================================
+ * Drawing the numbers, icons and the hand
+ * ========================================================================== */
+
 /* Draws the numbers and icons of the menu: the flying hand, the price with the discount, the list, the coins,
  * what the bros already have, the amount and the stats of a bro. Returns the next free OAM entry. */
 u16 *ShopMenu::draw(u16 *oam)
@@ -1517,10 +1624,12 @@ u16 *ShopMenu::draw(u16 *oam)
     u16 rowTile;
     s32 listRow;
 
+    /* the flying hand: the sprite of what it carries */
     if (handState == HAND_FLIES)
     {
         u16 tile;
 
+        /* the hand carries a badge, pants, or an item, by the shop */
         if (buying != 0)
         {
             if (shop & 1)
@@ -1539,10 +1648,12 @@ u16 *ShopMenu::draw(u16 *oam)
         oam = draw_sprite(oam, handX >> 8, handY >> 8, 0, OAM_SHAPE_SQUARE, 0, tile, 2, 2, 0, 0);
     }
 
+    /* the price panel: the number and the plus or minus sign */
     if (buying == 0 || ((shop & 1) == 0) || (gearList & GEAR_LIST_OPEN))
     {
         oam = draw_sprite(oam, 165, 13, 0, OAM_SHAPE_WIDE, 1, 324, 1, 0, 0, 0);
 
+        /* selling: the price paid, the rate, and the bros who wear the item */
         if (buying == 0)
         {
             oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1, DIV(basePrices[pick & 0x7F], 4), oam,
@@ -1563,6 +1674,7 @@ u16 *ShopMenu::draw(u16 *oam)
         }
         else
         {
+            /* buying gear: the price of the badge or pants; buying items: the price of the item */
             if (shop & 1)
             {
                 oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1,
@@ -1594,6 +1706,7 @@ u16 *ShopMenu::draw(u16 *oam)
             }
         }
 
+        /* the row marker is drawn for the row the cursor is on */
         if (buying == 0 || ((shop & 1) == 0))
         {
             if (this->row <= 1)
@@ -1629,6 +1742,7 @@ u16 *ShopMenu::draw(u16 *oam)
         }
     }
 
+    /* the frame behind the list */
     if (buying != 0)
     {
         if (shop & 1)
@@ -1650,6 +1764,7 @@ u16 *ShopMenu::draw(u16 *oam)
         }
     }
 
+    /* more than six entries: two arrows show that the list scrolls */
     if ((buying == 0 || ((shop & 1) == 0) || (gearList & GEAR_LIST_OPEN)) && this->count > 6)
     {
         for (s32 i = 0; i < 2; i++)
@@ -1856,8 +1971,10 @@ u16 *ShopMenu::draw(u16 *oam)
         }
     }
 
+    /* the coins, at the right */
     oam = draw_number_sprites(NUMBER_RIGHT, gParty->coins, oam, 192, 72, 4, -1, 7);
 
+    /* the bag: the count the bros have of the entry */
     if (buying != 0)
     {
         if (shop & 1)
@@ -1931,6 +2048,7 @@ u16 *ShopMenu::draw(u16 *oam)
         oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1, carriedCount, oam, 192, 48, 2, -1, -1);
     }
 
+    /* the amount and the sum, when an amount is chosen */
     if (pick & SHOP_CHOSEN)
     {
         if (((shop & 1) == 0) || buying == 0)
@@ -1938,6 +2056,7 @@ u16 *ShopMenu::draw(u16 *oam)
             oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1, amount, oam, 156, 104, 3, -1, -1);
             oam = draw_sprite(oam, 179, 109, 0, OAM_SHAPE_SQUARE, 0, TILE_ARROW, 1, 0, 0, 0);
 
+            /* arrows show when more than one can be chosen */
             if (amountMax > 1)
             {
                 for (s32 n = 0; n < 2; n++)
@@ -1958,11 +2077,13 @@ u16 *ShopMenu::draw(u16 *oam)
         }
     }
 
+    /* the stats below only show when buying */
     if (buying == 0)
         return oam;
 
     if (shop & 1)
     {
+        /* the stats of the bro, when no amount is chosen */
         if (!(pick & SHOP_CHOSEN))
         {
             if (gearList & GEAR_LIST_OPEN)
@@ -1970,6 +2091,7 @@ u16 *ShopMenu::draw(u16 *oam)
                 u8 worn[2] = { gParty->bros[statsBro].gear[WORN_PANTS],
                                gParty->bros[statsBro].gear[WORN_BADGE] };
 
+                /* pants show the HP and defence, badges the BP and power */
                 if ((gearList & 0x7F) == GEAR_PANTS)
                 {
                     oam = draw_sprite(oam, 8, 100, 0, OAM_SHAPE_WIDE, 2, TILE_HP, 2, 2, 0, 0);
@@ -2002,6 +2124,11 @@ u16 *ShopMenu::draw(u16 *oam)
     return oam;
 }
 
+/* ==========================================================================
+ * Texts of the shop: descriptions, lists and questions
+ * ========================================================================== */
+
+/* Writes the texts of the shop that have changed: the description, the list and the question. */
 void ShopMenu::texts_step()
 {
     Room *room = (Room *)parent;
@@ -2011,6 +2138,7 @@ void ShopMenu::texts_step()
         ShopTexts *texts[4] = { gCastleItemShopTexts[gSys.lang], gCastleGearShopTexts[gSys.lang],
                                 gFungitownItemShopTexts[gSys.lang], gFungitownGearShopTexts[gSys.lang] };
 
+        /* the description of the entry under the cursor */
         if (redrawStep != 1)
         {
             gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
@@ -2060,6 +2188,7 @@ void ShopMenu::texts_step()
                               27 * 3 * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
         }
 
+        /* the list of names, from the cursor's row onwards */
         if (redrawStep != 2)
         {
             gMemFill(0, list, 18 * 11 * TILE_SIZE_4BPP);
@@ -2069,6 +2198,7 @@ void ShopMenu::texts_step()
                 s32 pos;
                 s32 i;
 
+                /* the list starts at the cursor's row and wraps around */
                 pos = (pick & 0x7F) - this->row;
                 if (pos < 0)
                     pos = count + (pick & 0x7F) - this->row;
@@ -2115,6 +2245,8 @@ void ShopMenu::texts_step()
                         if ((gearList & 0x7F) != GEAR_PANTS)
                         {
                             value = prices[pos];
+
+                            /* grey when another entry is chosen, the coins are short, or the bag is full */
                             if (((pick & SHOP_CHOSEN) && pos != (pick & 0x7F)) || value > gParty->coins ||
                                 gParty->badgeCount[id] == MAX_GEAR)
                             {
@@ -2145,6 +2277,7 @@ void ShopMenu::texts_step()
                     draw_text(list, 18, 28, 55, texts[shop]->texts[SHOP_TEXT_BADGES], TEXT_GOODS);
                 }
 
+                /* the badge the bro wears is named under the list */
                 if ((gearList & 0x7F) != GEAR_PANTS)
                 {
                     if (gParty->bros[statsBro].gear[WORN_BADGE] != GEAR_NONE)
@@ -2166,6 +2299,7 @@ void ShopMenu::texts_step()
                 s32 pos;
                 s32 i;
 
+                /* the list of items, from the cursor's row onwards */
                 pos = (pick & 0x7F) - this->row;
                 if (pos < 0)
                     pos = count + (pick & 0x7F) - this->row;
@@ -2176,6 +2310,7 @@ void ShopMenu::texts_step()
                     u8 pal = TEXT_GOODS;
                     u16 value = prices[pos];
 
+                    /* grey when it cannot be bought now */
                     if (((pick & SHOP_CHOSEN) && pos != (pick & 0x7F)) || value > gParty->coins ||
                         gParty->items[id] == MAX_ITEMS)
                     {
@@ -2188,14 +2323,17 @@ void ShopMenu::texts_step()
                 }
             }
 
+            /* the list goes to the screen */
             dma_copy_or_queue(list, list - script->text->state->bufferOffset, 18 * 11 * TILE_SIZE_4BPP, 32,
                               DMA_NEXT_VBLANK);
         }
 
+        /* the question under the list: the greeting, or what is asked */
         if (redrawStep != 1)
         {
             gMemFill(0, question, 26 * 4 * TILE_SIZE_4BPP);
 
+            /* greeting 1: the welcome; greeting 0: the question about the pick */
             switch (greeting)
             {
             case 1:
@@ -2205,6 +2343,7 @@ void ShopMenu::texts_step()
             case 0:
                 if (buying == 0)
                 {
+                    /* selling an amount: how many to sell */
                     if (pick & SHOP_CHOSEN)
                     {
                         draw_text(question, 26, 8, 2, texts[shop]->texts[SHOP_TEXT_HOW_MANY_TO_SELL],
@@ -2213,6 +2352,7 @@ void ShopMenu::texts_step()
                 }
                 else if (shop & 1)
                 {
+                    /* gear: the question who wears it, with the names of the bros */
                     if (broPick & SHOP_CHOSEN)
                     {
                         u32 n = 0;
@@ -2221,6 +2361,7 @@ void ShopMenu::texts_step()
                                   texts[shop]->texts[(gearList * 2 + SHOP_TEXT_WEAR_NOW) & 0x7F],
                                   TEXT_ON_BOX);
 
+                        /* badges: the names of the bros who can take it */
                         if ((gearList & 0x7F) != GEAR_PANTS)
                         {
                             if (!room->together && !room->switching)
@@ -2246,6 +2387,7 @@ void ShopMenu::texts_step()
                         }
                         else
                         {
+                            /* pants: the bros who can wear them, with their names */
                             if ((gPantsTable[entries[pick & 0x7F] & 0x7F].wearers & WEARER_MARIO) &&
                                 (room->together || room->switching || !room->leader))
                             {
@@ -2261,6 +2403,7 @@ void ShopMenu::texts_step()
                             }
                         }
 
+                        /* the question about the old gear: keep it or not */
                         draw_text(question, 26, n * 62 + 3, 18,
                                   texts[shop]->texts[(gearList * 2 + SHOP_TEXT_KEEP_PANTS) & 0x7F],
                                   TEXT_ON_BOX);
@@ -2273,12 +2416,14 @@ void ShopMenu::texts_step()
                     }
                     else
                     {
+                        /* the gear the bro wears, and the stat it changes */
                         u8 ids[2] = { gParty->bros[statsBro].gear[WORN_PANTS],
                                       gParty->bros[statsBro].gear[WORN_BADGE] };
                         u8 icons[2] = { gPantsTable[gParty->bros[statsBro].gear[WORN_PANTS]].stat2,
                                         gBadgeTable[gParty->bros[statsBro].gear[WORN_BADGE]].stat2 };
                         u32 icon;
 
+                        /* the stat the gear under the cursor changes */
                         if (gearList & GEAR_LIST_OPEN)
                         {
                             icon = GEAR_STAT_NONE;
@@ -2295,6 +2440,7 @@ void ShopMenu::texts_step()
                                 icon = gBadgeTable[entries[pick & 0x7F] & 0x7F].stat2;
                             }
 
+                            /* a stat text is drawn, unless it is the same as the worn gear's */
                             if (icon < GEAR_STAT_MAX_HP)
                             {
                                 const GearEffectText *tiles = gGearEffectTexts;
@@ -2308,6 +2454,7 @@ void ShopMenu::texts_step()
                             }
                         }
 
+                        /* the stat of the gear that is worn, on the other side */
                         if (ids[gearList & 0x7F] != GEAR_NONE && icons[gearList & 0x7F] < GEAR_STAT_MAX_HP)
                         {
                             const GearEffectText *tiles = gGearEffectTexts;
@@ -2326,12 +2473,14 @@ void ShopMenu::texts_step()
                 break;
             }
 
+            /* the question goes to the screen */
             dma_copy_or_queue(question, question - script->text->state->bufferOffset, 26 * 4 * TILE_SIZE_4BPP,
                               32, DMA_NEXT_VBLANK);
         }
     }
     else if (redraw == SHOP_TEXTS_FREE)
     {
+        /* the texts are freed when the shop closes */
         gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
         textHeap->release(description - script->text->state->bufferOffset);
         gMemFill(0, list, 18 * 11 * TILE_SIZE_4BPP);
@@ -2343,6 +2492,7 @@ void ShopMenu::texts_step()
     }
     else if (redraw == SHOP_TEXTS_ALLOC)
     {
+        /* room for the three texts, with their boxes */
         description = textHeap->alloc(27 * 3 * TILE_SIZE_4BPP) + script->text->state->bufferOffset;
         gMemFill(0, description, 27 * 3 * TILE_SIZE_4BPP);
         gMemFill(0, description - script->text->state->bufferOffset, 27 * 3 * TILE_SIZE_4BPP);
@@ -2364,6 +2514,7 @@ void ShopMenu::texts_step()
                        1);
     }
 
+    /* a text is done in two steps: the step counter moves on */
     if (redrawStep == 0 || redrawStep == 2)
     {
         redraw = 0;
@@ -2375,6 +2526,10 @@ void ShopMenu::texts_step()
     }
 }
 
+/* ==========================================================================
+ * Prices: the discount from the stache and the class
+ * ========================================================================== */
+
 /* What the shop asks for something that costs `price`, or pays for it (selling). The discount depends on the
  * STACHE of whoever can wear it (WEARERS_BOTH: the average of the two bros) and grows with it in five steps
  * of a class of its own; the shop pays a quarter of the price and twice the percentage on
@@ -2385,6 +2540,7 @@ u16 ShopMenu::get_price(u16 price, u8 rateClass, u8 wearers, u8 selling)
     u32 steps;
     s32 tier;
 
+    /* a bro not named: the average stache of both bros */
     if (wearers == WEARERS_BOTH)
     {
         stache = DIV(gParty->bros[PARTY_MARIO].stache + gParty->bros[PARTY_LUIGI].stache, 2);
@@ -2393,12 +2549,15 @@ u16 ShopMenu::get_price(u16 price, u8 rateClass, u8 wearers, u8 selling)
     {
         BroStats *hero = gParty->bros;
 
+        /* the bro who wears it: Mario or Luigi */
         hero += wearers >> 1;
         stache = hero->stache;
     }
 
+    /* below the limit of this class: the flat discount of the class */
     if (stache <= gPriceRateStache[rateClass])
     {
+        /* selling, with the flat rate: a quarter of the price, plus the discount twice */
         if (selling)
         {
             if (price)
@@ -2412,15 +2571,18 @@ u16 ShopMenu::get_price(u16 price, u8 rateClass, u8 wearers, u8 selling)
             return gPriceRateStart[rateClass] << 1;
         }
 
+        /* buying: the price less the discount in percent */
         if (price)
             return price - DIV(gPriceRateStart[rateClass] * price, 100);
 
         return gPriceRateStart[rateClass];
     }
 
+    /* above the limit: the discount grows in steps */
     stache -= gPriceRateStache[rateClass];
     u32 value = gPriceRateStart[rateClass] * ONE_PIXEL;
 
+    /* the five tiers of the discount, each with its own step size */
     for (tier = 0; tier < 5; tier++)
     {
         s32 prevLimit;
@@ -2434,6 +2596,7 @@ u16 ShopMenu::get_price(u16 price, u8 rateClass, u8 wearers, u8 selling)
         if (MOD(gPriceRateLimits[rateClass][tier], gPriceRateSteps[rateClass][tier]) != 0)
             steps++;
 
+        /* the stache ends in this tier */
         if (steps >= stache)
         {
             value += gPriceRateSteps[rateClass][tier] * stache;
@@ -2443,6 +2606,7 @@ u16 ShopMenu::get_price(u16 price, u8 rateClass, u8 wearers, u8 selling)
             break;
         }
 
+        /* the whole tier is passed: go on with the next */
         value += gPriceRateSteps[rateClass][tier] * steps;
         stache -= steps;
 
@@ -2453,6 +2617,7 @@ u16 ShopMenu::get_price(u16 price, u8 rateClass, u8 wearers, u8 selling)
         }
     }
 
+    /* the rate in whole percent */
     value &= ~0xFF;
 
     if (selling)
@@ -2473,6 +2638,10 @@ u16 ShopMenu::get_price(u16 price, u8 rateClass, u8 wearers, u8 selling)
 
     return value >> 8;
 }
+
+/* ==========================================================================
+ * Filling the sell list and its rates
+ * ========================================================================== */
 
 /* The discount for the entry under the cursor of the sell list */
 void ShopMenu::sell_rate_update()
@@ -2538,6 +2707,10 @@ void ShopMenu::sell_list_fill()
         }
     }
 }
+
+/* ==========================================================================
+ * Fading the shop in and out
+ * ========================================================================== */
 
 void ShopMenu::fade_in()
 {

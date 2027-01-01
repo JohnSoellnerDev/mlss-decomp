@@ -155,6 +155,10 @@ s32 chopper_bros_start(Actor *self)
     return 1;
 }
 
+/* ==========================================================================
+ * The bros line up for the attack
+ * ========================================================================== */
+
 static void chopper_bros_line_up(Actor *self)
 {
     Actor *mario;
@@ -231,6 +235,11 @@ static void chopper_bros_raise_hammer(Actor *self)
     }
 }
 
+/* ==========================================================================
+ * The hammer blow on Luigi, and the miss
+ * ========================================================================== */
+
+/* Mario brings his hammer down on Luigi. A in time buries him in the ground; a miss only knocks him over. */
 static void chopper_bros_hammer_luigi(Actor *self)
 {
     Actor *luigi;
@@ -243,21 +252,26 @@ static void chopper_bros_hammer_luigi(Actor *self)
     s32 pressEnd = PATH_END;
     path_advance_flagged(mario);
 
+    /* the blow is not done before the end of Mario's way */
     if (mario->progress < pressEnd)
         mario->arrived = 0;
 
+    /* the press is still open: nothing is decided yet */
     if (mario->timing >> 12 == TIMING_PENDING)
     {
+        /* before the window the picture slows down and the background dims */
         if (mario->step_reached(pressStart))
         {
             body_speed_slow(mario, luigi, target, 20);
             bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
         }
 
+        /* the A button shows in the window */
         if (mario->step_in_window(pressStart, pressEnd))
         {
             hero_show_button(mario, A_BUTTON, 0, 0, BUTTON_TAP);
 
+            /* A in time: Mario's blow counts */
             if (gSys.keys[1].pressed & A_BUTTON)
             {
                 battle_word_show(WORD_OK, mario, 22, 0);
@@ -278,6 +292,7 @@ static void chopper_bros_hammer_luigi(Actor *self)
 
     if (mario->timing >> 12 == TIMING_PENDING)
     {
+        /* the window is over: no A in time is a miss */
         if (mario->step_reached(pressEnd))
         {
             gWorld->pressDone |= A_BUTTON;
@@ -289,6 +304,7 @@ static void chopper_bros_hammer_luigi(Actor *self)
         }
         else if (mario->progress <= pressEnd)
         {
+            /* a press of B, or of A that did not count, is a miss */
             if ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
             {
                 gWorld->pressDone |= A_BUTTON;
@@ -308,6 +324,8 @@ static void chopper_bros_hammer_luigi(Actor *self)
     }
 
     s32 result = mario->timing >> 12;
+
+    /* a hit in the window: Luigi is buried under the hammer */
     if (result != TIMING_PENDING && mario->step_in_window(pressStart, pressEnd) && result > TIMING_MISSED)
     {
         mario->timing &= 0xFFF;
@@ -319,6 +337,7 @@ static void chopper_bros_hammer_luigi(Actor *self)
     if (!mario->arrived)
         return;
 
+    /* no hit: the hammer comes down on Luigi, who is knocked flat */
     play_sound(SE_HAMMER_WEAK_HIT, -1);
     HERO_PLAY(mario, MARIO_HAMMER_POUND, SPRITE_MARIO_HAMMER, ANIM_HOLD_LAST);
     HERO_PLAY(luigi, LUIGI_CHOPPER_KNOCKED_FLAT, SPRITE_LUIGI_CHOPPER, ANIM_HOLD_LAST);
@@ -454,6 +473,10 @@ static void chopper_bros_wait_buried(Actor *self)
     }
 }
 
+/* ==========================================================================
+ * The jump, the flight and the weak swing
+ * ========================================================================== */
+
 static void chopper_bros_jump(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -472,6 +495,7 @@ static void chopper_bros_jump(Actor *self)
     }
 }
 
+/* Mario flies up with Luigi; B in time lifts them off, and A in time starts the advanced form. */
 static void chopper_bros_fly(Actor *self)
 {
     s32 pressEnd;
@@ -486,6 +510,7 @@ static void chopper_bros_fly(Actor *self)
     luigi->pos.x = mario->pos.x;
     luigi->pos.y = mario->pos.y;
 
+    /* B counts from 14 steps before the end of the way to 8 after it; the slow motion starts 20 before */
     s32 perFrame = mario->motionStart;
     s32 slowStart = pressEnd + perFrame * -20;
     s32 pressStart = pressEnd + perFrame * -14;
@@ -495,6 +520,7 @@ static void chopper_bros_fly(Actor *self)
 
     if (mario->timing >> 12 == TIMING_PENDING)
     {
+        /* the picture slows down and the background dims */
         if (mario->step_reached(slowStart))
         {
             body_speed_slow(mario, luigi, target, 40);
@@ -514,6 +540,7 @@ static void chopper_bros_fly(Actor *self)
             else if (gWorld->advance == ADVANCE_HINT)
                 hero_show_button(mario, BUTTON_IF_LEARNT, -24, 0, BUTTON_TAP);
 
+            /* A in time with the advanced form known or hinted: the word ADVANCE shows */
             if (gWorld->advance != ADVANCE_NONE && (gSys.keys[1].pressed & A_BUTTON))
             {
                 battle_word_show(WORD_ADVANCE, mario, -36, 0);
@@ -582,6 +609,8 @@ static void chopper_bros_fly(Actor *self)
     }
 
     s32 result = mario->timing >> 12;
+
+    /* in the window after the end of the way: B lifts off, A goes on to the advanced form */
     if (result != TIMING_PENDING && mario->step_in_window(pathEnd, pressEnd))
     {
         if (result == TIMING_HIT)
@@ -601,6 +630,7 @@ static void chopper_bros_fly(Actor *self)
         }
     }
 
+    /* no press: Mario takes the low rising pose and holds it */
     if (mario->step_reached(PATH_END) && IN_PLAY(mario))
     {
         sprite_set_action(mario, MARIO_CHOPPER_RISE_LOW, SPRITE_MARIO_CHOPPER, 0);
@@ -610,6 +640,7 @@ static void chopper_bros_fly(Actor *self)
     if (!mario->arrived)
         return;
 
+    /* no hit: Mario raises the hammer and walks to his spot; Luigi looks out */
     play_sound(SE_SOFT_LANDING, -1);
     HERO_PLAY(mario, HAMMER_RAISE, SPRITE_MARIO_HAMMER, ANIM_HOLD_LAST);
     HERO_PLAY(luigi, LUIGI_CHOPPER_LOOK_OUT, SPRITE_LUIGI_CHOPPER, ANIM_HOLD_LAST);
@@ -758,6 +789,10 @@ static void chopper_bros_lift_off(Actor *self)
     self->state = chopper_bros_rise;
 }
 
+/* ==========================================================================
+ * The rise and the short fall
+ * ========================================================================== */
+
 /* A at the top keeps Mario in the air for the whirl. */
 static void chopper_bros_rise(Actor *self)
 {
@@ -770,6 +805,7 @@ static void chopper_bros_rise(Actor *self)
     slowStart = PATH_END;
     pressStart = PATH_END;
 
+    /* the window: A counts from 12 steps before the end of the way; the slow motion starts 18 before */
     path_step(mario);
     s16 perFrame = mario->motionStart;
     slowStart += perFrame * -18;
@@ -783,6 +819,7 @@ static void chopper_bros_rise(Actor *self)
 
     if (mario->timing >> 12 == TIMING_PENDING)
     {
+        /* the picture slows down and the background dims */
         if (mario->step_reached(slowStart))
         {
             body_speed_slow(mario, luigi, target, 50);
@@ -791,6 +828,7 @@ static void chopper_bros_rise(Actor *self)
 
         if (mario->step_in_window(pressStart, pressEnd))
         {
+            /* in the window the A button shows; one press in time is enough */
             hero_show_button(mario, A_BUTTON, 24, 4, BUTTON_MASH);
 
             if ((gSys.keys[1].pressed & A_BUTTON) != 0)
@@ -803,6 +841,7 @@ static void chopper_bros_rise(Actor *self)
 
         if (mario->timing >> 12 == TIMING_PENDING)
         {
+            /* no press before the landing: a miss */
             if (mario->step_reached(landing))
             {
                 gWorld->pressDone |= A_BUTTON;
@@ -834,6 +873,8 @@ static void chopper_bros_rise(Actor *self)
     }
 
     s32 result = mario->timing >> 12;
+
+    /* a hit in time: Mario goes on to the whirl */
     if (result != TIMING_PENDING && mario->step_in_window(goOnFrom, landing) && result == TIMING_HIT)
     {
         if (IN_PLAY(mario))
@@ -842,6 +883,7 @@ static void chopper_bros_rise(Actor *self)
         return;
     }
 
+    /* Mario starts the rising pose; it loops */
     if (mario->step_reached(slowStart) && IN_PLAY(mario))
     {
         sprite_set_action(mario, MARIO_CHOPPER_RISE, SPRITE_MARIO_CHOPPER, 0);
@@ -851,6 +893,7 @@ static void chopper_bros_rise(Actor *self)
     if (!mario->arrived)
         return;
 
+    /* the rise ends: Mario moves to his aim point, then falls */
     play_sound(SE_LANDING, -1);
     HERO_PLAY(mario, MARIO_CHOPPER_FLY, SPRITE_MARIO_CHOPPER, ANIM_LOOP);
 
@@ -970,6 +1013,10 @@ static void chopper_bros_luigi_land(Actor *self)
     luigi->state = NULL;
 }
 
+/* ==========================================================================
+ * Advanced form: Luigi goes under the enemy
+ * ========================================================================== */
+
 static void chopper_adv_start(Actor *self)
 {
     Actor *mario;
@@ -1014,6 +1061,7 @@ static void chopper_adv_burrow(Actor *self)
     pressEnd = PATH_END;
     path_step(luigi);
 
+    /* B counts from 26 steps before the end of the way to 14 before it; the slow motion starts 30 before */
     s32 perFrame = luigi->motionStart;
     s32 slowStart = pressEnd + perFrame * -30;
     goOnFrom = pressStart = pressEnd + perFrame * -26;
@@ -1029,10 +1077,12 @@ static void chopper_adv_burrow(Actor *self)
             bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
         }
 
+        /* Luigi's B button shows in the window */
         if (luigi->step_in_window(pressStart, pressEnd))
         {
             hero_show_button(luigi, B_BUTTON, 24, 0, BUTTON_TAP);
 
+            /* B in time: Luigi goes on to pop up under the target */
             if (gSys.keys[1].pressed & B_BUTTON)
             {
                 hero_hide_button(luigi);
@@ -1051,6 +1101,7 @@ static void chopper_adv_burrow(Actor *self)
 
         if (luigi->timing >> 12 == TIMING_PENDING)
         {
+            /* no B by the end of the window: a miss */
             if (luigi->step_reached(pressEnd))
             {
                 gWorld->pressDone |= B_BUTTON;
@@ -1080,6 +1131,8 @@ static void chopper_adv_burrow(Actor *self)
     }
 
     s32 result = luigi->timing >> 12;
+
+    /* a hit: Luigi pops up under the target */
     if (result != TIMING_PENDING && luigi->step_in_window(goOnFrom, pressEnd) && result > TIMING_MISSED)
     {
         luigi->timing &= 0xFFF;
@@ -1090,6 +1143,7 @@ static void chopper_adv_burrow(Actor *self)
 
     if (luigi->arrived)
     {
+        /* no hit: Luigi hops out, and Mario swings the hammer */
         play_sound(SE_ENEMY_DIG, -1);
         HERO_PLAY(luigi, LUIGI_CHOPPER_HOP_OUT, SPRITE_LUIGI_CHOPPER, ANIM_LOOP);
         luigi->drawGroup = 0;
@@ -1105,6 +1159,7 @@ static void chopper_adv_burrow(Actor *self)
     }
 }
 
+/* Mario's hammer hits the target once Luigi has hopped out, with a weak blow. */
 static void chopper_adv_weak_hit(Actor *self)
 {
     Actor *mario;
@@ -1124,6 +1179,7 @@ static void chopper_adv_weak_hit(Actor *self)
                            HIT_REACHES | HIT_POPUP_ON_BODY);
         mario->pos.count++;
 
+        /* the hit effect shows only if the target is still standing */
         if (target->part->hp > 0 || target->part->staysUp)
         {
             effect_spawn_at(0, target->aim_x(), target->aim_y(), 0, target);
@@ -1221,6 +1277,11 @@ static void chopper_adv_luigi_come_home(Actor *self)
     }
 }
 
+/* ==========================================================================
+ * The whirl that carries Luigi over the target
+ * ========================================================================== */
+
+/* Mario's first hit of the whirl: the target stays up, and the A button shows for more hits. */
 static void chopper_bros_whirl_start(Actor *self)
 {
     Actor *mario;
@@ -1230,6 +1291,7 @@ static void chopper_bros_whirl_start(Actor *self)
     target = self->target;
     target->part->staysUp = 1;
 
+    /* the hit is counted like a hammer blow */
     mario->statusArg = 0;
     mario->statusExtra = 0x100;
     bro_attack_hit(mario, target, 0, 0,
@@ -1242,6 +1304,7 @@ static void chopper_bros_whirl_start(Actor *self)
         effect_spawn_at(EFFECT_WHIRL_HIT, target->aim_x(), target->aim_y(), 16, target);
     }
 
+    /* a pause may last this long; the presses are counted from zero */
     mario->work[DASH_UNTIL] = mario->progress + 10 * PATH_END;
     mario->work[DASH_PRESSES] = 0;
     HERO_PLAY(mario, MARIO_CHOPPER_WHIRL, SPRITE_MARIO_CHOPPER, ANIM_LOOP);
@@ -1278,6 +1341,7 @@ static void chopper_bros_whirl(Actor *self)
     if (gSys.keys[1].pressed & A_BUTTON)
         mario->work[DASH_PRESSES]++;
 
+    /* at full speed one press is a hit; while slowed, three presses are needed */
     if ((mario->motionSpeed == 0x100 && mario->work[DASH_PRESSES] > 0) || mario->work[DASH_PRESSES] > 2)
     {
         battle_word_show(WORD_GREAT, mario, -8, -36);
@@ -1300,24 +1364,29 @@ static void chopper_bros_whirl(Actor *self)
         mario->work[DASH_PRESSES] = 0;
     }
 
+    /* the whirl ends when its time runs out */
     if (mario->work[DASH_UNTIL] < mario->progress)
         mario->arrived = 1;
     if (!mario->arrived)
         return;
 
+    /* the whirl ends: normal speed again, and the target comes down */
     play_sound(SE_WIND_UP, -1);
     body_speed_slow(mario, luigi, target, 100);
     bros_undim_background();
     hero_hide_button(mario);
     target->part->staysUp = 0;
 
+    /* a target with no hp left is defeated */
     if (target->part->hp == 0)
         enemy_defeat(target);
 
+    /* Luigi walks home */
     HERO_GO_HOME(luigi, 0x400);
     HERO_WALK(luigi);
     luigi->walk_to_end();
 
+    /* Mario walks home on the ground, or falls from the air */
     if (mario->pos.z == 0)
     {
         HERO_GO_HOME(mario, 0x400);
@@ -1363,6 +1432,10 @@ static void chopper_bros_whirl_return(Actor *self)
     }
 }
 
+/* ==========================================================================
+ * Advanced form: the push and the hammer
+ * ========================================================================== */
+
 static void chopper_adv_pop_up(Actor *self)
 {
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -1404,6 +1477,7 @@ static void chopper_adv_push(Actor *self)
     }
 }
 
+/* Luigi jumps up under the target; it flies up as soon as his head reaches it. */
 static void chopper_adv_luigi_jump(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -1412,6 +1486,7 @@ static void chopper_adv_luigi_jump(Actor *self)
 
     path_step(luigi);
 
+    /* at the top of his jump Luigi falls; a target he had joined is a miss */
     if (luigi->step_reached_at(parabola_top(luigi->dhStep, luigi->ground)))
     {
         if (target->work[PARTNER_JOINED] != 0)
@@ -1424,9 +1499,11 @@ static void chopper_adv_luigi_jump(Actor *self)
         HERO_ACT(luigi, HERO_FALL);
     }
 
+    /* the target flies up once Luigi is above its base */
     if (target->work[PARTNER_JOINED] != 0 && target->baseZ < luigi->pos.z + luigi->ofsZ && IN_PLAY(target))
         target->state = chopper_adv_target_launch;
 
+    /* Luigi stands still; Mario holds the hammer ready for the blow */
     if (luigi->arrived)
     {
         HERO_STAND_STILL(luigi);
@@ -1437,6 +1514,7 @@ static void chopper_adv_luigi_jump(Actor *self)
     }
 }
 
+/* Mario's hammer comes down on Luigi in the advanced form. A in time buries him; otherwise Mario pounds. */
 static void chopper_adv_hammer_luigi(Actor *self)
 {
     Actor *luigi;
@@ -1484,6 +1562,7 @@ static void chopper_adv_hammer_luigi(Actor *self)
 
     if (mario->timing >> 12 == TIMING_PENDING)
     {
+        /* the window is over without A: a miss */
         if (mario->step_reached(pressEnd))
         {
             gWorld->pressDone |= A_BUTTON;
@@ -1514,6 +1593,8 @@ static void chopper_adv_hammer_luigi(Actor *self)
     }
 
     s32 result = mario->timing >> 12;
+
+    /* A in time: Mario goes on to bury Luigi */
     if (result != TIMING_PENDING && mario->step_in_window(pressStart, pressEnd) && result > TIMING_MISSED)
     {
         mario->timing &= 0xFFF;
@@ -1524,6 +1605,8 @@ static void chopper_adv_hammer_luigi(Actor *self)
 
     if (!mario->arrived)
         return;
+
+    /* no A: Luigi stops, and Mario pounds the ground */
     if (IN_PLAY(luigi))
         luigi->state = chopper_adv_luigi_stop;
 
@@ -1591,11 +1674,13 @@ static void chopper_adv_target_launch(Actor *self)
     {
         Actor *owner;
 
+        /* Luigi's GREAT shows, and the enemy is tossed up */
         battle_word_show(WORD_GREAT, luigi, 46, 8);
         owner = self;
         play_sound(SE_LAUNCH, -1);
         self->part->tossed = 1;
 
+        /* the launch counts as a hit by Mario's hammer */
         mario->statusArg = 0;
         mario->statusExtra = 0x100;
         bro_attack_hit(mario, self, 0, 0,
@@ -1603,11 +1688,13 @@ static void chopper_adv_target_launch(Actor *self)
                            HIT_POPUP_ON_GROUND);
         mario->pos.count++;
 
+        /* the great-hit effect shows if the enemy is still there */
         if (self->part->hp > 0 || self->part->staysUp)
         {
             effect_spawn_at(EFFECT_GREAT_HIT_3, self->aim_x(), self->aim_y(), 22, self);
         }
 
+        /* the enemy is no longer joined to Luigi */
         self->work[PARTNER_JOINED] = 0;
 
         if (self->part->link != NULL)
@@ -1726,6 +1813,10 @@ static void chopper_adv_sink(Actor *self)
     }
 }
 
+/* ==========================================================================
+ * Advanced form: rounds, the press window and the slip
+ * ========================================================================== */
+
 /* How long this round waits: fixed for the first four, random after */
 static void chopper_adv_pick_delay(Actor *self)
 {
@@ -1787,6 +1878,7 @@ static void chopper_adv_wait_fall(Actor *self)
     self->state = chopper_adv_wait_press;
 }
 
+/* Luigi waits under the target for a press of B: in time the target pops up again. */
 static void chopper_adv_wait_press(Actor *self)
 {
     Actor *luigi;
@@ -1810,6 +1902,7 @@ static void chopper_adv_wait_press(Actor *self)
             bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
         }
 
+        /* the B button shows for Luigi in the window */
         if (mario->step_in_window(pressStart, pressEnd))
         {
             hero_show_button(luigi, B_BUTTON, 24, 0, BUTTON_TAP);
@@ -1832,6 +1925,7 @@ static void chopper_adv_wait_press(Actor *self)
 
         if (mario->timing >> 12 == TIMING_PENDING)
         {
+            /* the window is over without B: a miss */
             if (mario->step_reached(pressEnd))
             {
                 gWorld->pressDone |= B_BUTTON;
@@ -1861,6 +1955,8 @@ static void chopper_adv_wait_press(Actor *self)
     }
 
     s32 result = mario->timing >> 12;
+
+    /* B in time: the target pops up again */
     if (result != TIMING_PENDING && mario->step_in_window(pressStart, pressEnd) && result > TIMING_MISSED)
     {
         mario->timing &= 0xFFF;
@@ -1943,17 +2039,20 @@ static void chopper_adv_slip_carry(Actor *self)
     }
 }
 
+/* Mario jumps down from the target; Luigi, under him, jumps out of the ground. */
 static void chopper_adv_slip_jump_off(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
+    /* Luigi moves along with Mario */
     path_step(mario);
     luigi->pos.x = mario->pos.x;
     luigi->pos.y = mario->pos.y;
 
     if (mario->arrived)
     {
+        /* Mario jumps down to his home place */
         play_sound(SE_BRO_JUMP, -1);
         HERO_JUMP_TO(mario, mario->part->homeX / ONE_PIXEL, mario->part->homeY / ONE_PIXEL,
                      mario->part->homeZ / ONE_PIXEL, mario->part->homeZ / ONE_PIXEL + 32, 0x500);
@@ -1964,6 +2063,7 @@ static void chopper_adv_slip_jump_off(Actor *self)
             hero_jump(mario);
         }
 
+        /* Luigi jumps out of the ground */
         self = luigi;
         play_sound(SE_ENEMY_DIG, -1);
         HERO_PLAY(self, LUIGI_CHOPPER_JUMP_OUT, SPRITE_LUIGI_CHOPPER, ANIM_HOLD_LAST);
@@ -2009,6 +2109,10 @@ static void chopper_adv_pop_up_again(Actor *self)
     self->state = chopper_adv_push_again;
 }
 
+/* ==========================================================================
+ * Advanced form: the next rounds and the end
+ * ========================================================================== */
+
 /* Picks the next window for Mario's hammer and ends the attack after the most rounds this Bros. level allows
  * (0: no end). */
 static void chopper_adv_push_again(Actor *self)
@@ -2020,6 +2124,7 @@ static void chopper_adv_push_again(Actor *self)
 
     path_advance_flagged(luigi);
 
+    /* the target flies up once Luigi's head is past its base */
     if (target->work[PARTNER_JOINED] != 0 && (target->baseZ << 6) < luigi->ofsZ * luigi->progress &&
         IN_PLAY(target))
     {
@@ -2043,9 +2148,12 @@ static void chopper_adv_push_again(Actor *self)
         luigi->sprite->endMode = ANIM_HOLD_LAST;
     }
 
+    /* Mario waits with the hammer raised */
     HERO_PLAY(mario, HAMMER_POSE_WAIT, SPRITE_MARIO_DODGE_HAMMER, ANIM_HOLD_LAST);
 
     s16 round = mario->timing & 0xFFF;
+
+    /* the first three rounds have fixed windows; later rounds take random ones */
     if (round >= 0 && round < 3)
     {
         mario->dy = gChopperWindowFirst[round][0];
@@ -2066,9 +2174,12 @@ static void chopper_adv_push_again(Actor *self)
             mario->dh = bounds[3] + rand_below(bounds[1] - bounds[3], mt19937_next());
     }
 
+    /* one more round is counted */
     mario->timing++;
 
     limit = gChopperMaxRounds[gWorld->brosLevel];
+
+    /* the round limit of this level ends the attack */
     if (limit != 0 && limit <= (mario->timing & 0xFFF))
     {
         if (IN_PLAY(self))
@@ -2080,6 +2191,7 @@ static void chopper_adv_push_again(Actor *self)
     }
 }
 
+/* Luigi jumps up again for the next round of the advanced attack. */
 static void chopper_adv_luigi_jump_again(Actor *self)
 {
     Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -2088,6 +2200,7 @@ static void chopper_adv_luigi_jump_again(Actor *self)
 
     path_step(luigi);
 
+    /* at the top of his jump Luigi falls; a target he had joined is a miss */
     if (luigi->step_reached_at(parabola_top(luigi->dhStep, luigi->ground)))
     {
         if (target->work[PARTNER_JOINED] != 0)
@@ -2103,6 +2216,7 @@ static void chopper_adv_luigi_jump_again(Actor *self)
     if (target->work[PARTNER_JOINED] != 0 && target->baseZ < luigi->pos.z + luigi->ofsZ && IN_PLAY(target))
         target->state = chopper_adv_target_launch;
 
+    /* a press of A or B now ends the attack */
     if ((gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
     {
         if (IN_PLAY(self))
@@ -2111,6 +2225,7 @@ static void chopper_adv_luigi_jump_again(Actor *self)
         play_sound(SE_CHOPPER_FINISH, -1);
     }
 
+    /* Luigi lands and stands still; Mario winds up for the next blow */
     if (luigi->arrived)
     {
         play_sound(SE_FALL_FLAT, -1);
@@ -2121,6 +2236,8 @@ static void chopper_adv_luigi_jump_again(Actor *self)
     }
 }
 
+/* Mario's hammer blow in one round of the advanced attack. A in time buries Luigi; otherwise Luigi falls
+ * flat. */
 static void chopper_adv_hammer_again(Actor *self)
 {
     s32 pressStart;
@@ -2132,6 +2249,7 @@ static void chopper_adv_hammer_again(Actor *self)
     pressStart = PATH_END;
     s32 pressEnd = PATH_END;
 
+    /* the window of this round; the slow motion starts 12 steps before the end of the way */
     path_advance_flagged(mario);
     s32 perFrame = mario->motionStart;
     s32 slowStart = pressStart + perFrame * -12;
@@ -2211,6 +2329,7 @@ static void chopper_adv_hammer_again(Actor *self)
         return;
     }
 
+    /* from the start of the window Mario holds the hammer up */
     if (mario->step_reached(pressStart) && IN_PLAY(mario))
     {
         sprite_set_action(mario, HAMMER_POSE_UP, SPRITE_MARIO_DODGE_HAMMER, 0);
@@ -2220,11 +2339,13 @@ static void chopper_adv_hammer_again(Actor *self)
     if (!mario->arrived)
         return;
 
+    /* Luigi falls flat; the target is no longer joined */
     target->work[PARTNER_JOINED] = 0;
     HERO_PLAY(luigi, LUIGI_CHOPPER_FALL_FLAT, SPRITE_LUIGI_CHOPPER, ANIM_HOLD_LAST);
     if (IN_PLAY(luigi))
         luigi->state = chopper_adv_luigi_stop;
 
+    /* Mario pounds the ground, then goes back */
     self = mario;
     HERO_PLAY(self, MARIO_HAMMER_POUND, SPRITE_MARIO_HAMMER, ANIM_HOLD_LAST);
     self->state = chopper_adv_mario_return;

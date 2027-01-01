@@ -110,6 +110,10 @@ static void eeker_lob_approach(Actor *obj)
     play_sound(SE_ENEMY_RUN, -1);
 }
 
+/* ==========================================================================
+ * Eeker's flames and the lob charge
+ * ========================================================================== */
+
 /* The flames around it. */
 static void eeker_add_flames(Actor *obj)
 {
@@ -156,8 +160,11 @@ static void eeker_lob_charge_on(Actor *obj)
     }
 }
 
+/* Eeker steps back after its lob charge: it gets flames around it and moves to a spot to the side of the
+ * hero. */
 static void eeker_lob_step_back(Actor *obj)
 {
+    /* the charge is over: Eeker can now be hit by a hammer */
     if (obj->work[EEKER_STEP] == EEKER_CHARGE_ON + 1)
     {
         contact_list_add_enemy(obj);
@@ -165,6 +172,7 @@ static void eeker_lob_step_back(Actor *obj)
         obj->work[EEKER_STEP]++;
     }
 
+    /* the step back begins when its animation is done */
     if (obj->sprite->animDone)
     {
         actor_release(obj->child);
@@ -173,6 +181,7 @@ static void eeker_lob_step_back(Actor *obj)
         obj->sprite->animSpeed = 16;
         eeker_add_flames(obj);
 
+        /* the target is a spot 48 pixels to the side of the hero */
         obj->targetX = obj->target->part->homeX + 48 * ONE_PIXEL;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->baseZ;
@@ -206,6 +215,7 @@ static void eeker_lob_start(Actor *obj)
     obj->state = eeker_lob_approach;
 }
 
+/* Eeker spawns a drop, which flies on an arc toward the hero. */
 static void eeker_spawn_drop(Actor *obj)
 {
     Actor *child =
@@ -217,6 +227,7 @@ static void eeker_spawn_drop(Actor *obj)
     {
     }
 
+    /* the drop hurts like Eeker */
     child->shadow = 1;
     child->hitOnce = obj->hitOnce;
     child->skipHurt = obj->skipHurt;
@@ -224,6 +235,7 @@ static void eeker_spawn_drop(Actor *obj)
     child->attack = obj->attack;
     child->target = obj->target;
 
+    /* the drop can be hit by a hammer */
     contact_list_add_enemy(child);
     child->handlers[CONTACT_HAMMER] = eeker_drop_hit_by_hammer;
     child->drawGroup = obj->drawGroup;
@@ -231,18 +243,24 @@ static void eeker_spawn_drop(Actor *obj)
     child->dx = child->baseX / ONE_PIXEL;
     child->dh = child->baseZ / ONE_PIXEL;
 
+    /* the arc: its curve and number of frames depend on the distance */
     s32 offsetX = child->dx * ONE_PIXEL - child->targetX;
     s32 frames = offsetX / 0x200;
     s32 curve = 48 * ONE_PIXEL / ((frames / 2) * (frames / 2));
     if (curve == 1)
         curve = 2;
 
+    /* the arc is stored for the flight */
     child->work[ARC_CURVE] = -curve;
     child->work[ARC_FRAMES] = frames;
     child->work[ARC_DX] = -offsetX;
     child->timer = 0;
     child->state = eeker_drop_fly;
 }
+
+/* ==========================================================================
+ * Hits on Eeker: it takes up its step again
+ * ========================================================================== */
 
 /* After a hit it takes up the step it was in again; the second hit in the same step sends it home. */
 static void eeker_hit_wait(Actor *obj)
@@ -333,6 +351,10 @@ s32 eeker_lunge(Actor *obj)
     obj->state = eeker_lunge_start;
     return 1;
 }
+
+/* ==========================================================================
+ * The lob: arriving, aiming and throwing drops
+ * ========================================================================== */
 
 static void eeker_lob_arrive(Actor *obj)
 {
@@ -461,6 +483,10 @@ static s32 eeker_drop_hit_by_hammer(Actor *obj, Actor *partner, s32 face)
     actor_release(obj);
     return CONTACT_PARRIED;
 }
+
+/* ==========================================================================
+ * The lunge: arriving, threatening and striking
+ * ========================================================================== */
 
 static void eeker_lunge_arrive(Actor *obj)
 {

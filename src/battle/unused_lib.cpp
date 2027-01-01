@@ -38,6 +38,7 @@ bool unused_motion_step(Actor *obj)
     return true;
 }
 
+/* Starts an actor's walk to its target. The number of steps comes from the distance, unless it is given. */
 void unused_motion_start(Actor *m)
 {
     s32 motionIndex = m->motionStart << 8;
@@ -45,6 +46,7 @@ void unused_motion_start(Actor *m)
     s32 ty = m->targetY;
     s32 th = m->targetZ;
 
+    /* an actor still on its way: the target counts from where it is */
     if (!m->arrived)
     {
         tx += m->pos.x;
@@ -56,8 +58,10 @@ void unused_motion_start(Actor *m)
     m->targetY = ty;
     m->targetZ = th;
 
+    /* no step count given: the steps come from the distance */
     if (motionIndex == 0)
     {
+        /* the distance in quarters, from here to the target */
         tx = (tx - m->pos.x) / 4;
         ty = (ty - m->pos.y) / 4;
         th = (th - m->pos.z) / 4;
@@ -65,6 +69,7 @@ void unused_motion_start(Actor *m)
         motionIndex = DIV(dist << 6, m->motionSpeed / 16);
     }
 
+    /* the walk runs for this many steps */
     m->motionLeft = motionIndex;
     m->arrived = 0;
     m->motionSpeed = 0;

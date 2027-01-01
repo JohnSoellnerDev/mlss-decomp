@@ -142,6 +142,7 @@ static s32 anuboo_beam_place(Actor *obj)
     s32 fromY = obj->targetY / ONE_PIXEL;
     s32 fromH = obj->targetZ / ONE_PIXEL;
 
+    /* the beam ends at the hit actor, or else at the aim point */
     if (obj->child != NULL)
     {
         toX = obj->child->baseX / ONE_PIXEL;
@@ -155,6 +156,7 @@ static s32 anuboo_beam_place(Actor *obj)
         toH = tmpl->targetZ / ONE_PIXEL;
     }
 
+    /* the direction is worked out on the screen */
     world_to_screen(&fromX, &fromY, &fromH, 0);
     world_to_screen(&toX, &toY, &toH, 0);
     s32 dx = fromX - toX;
@@ -163,19 +165,23 @@ static s32 anuboo_beam_place(Actor *obj)
     s32 cosScaled = DIV(dx << 8, len);
     s32 sinScaled = DIV(dy << 8, len);
 
+    /* the direction is kept as cosine and sine */
     tmpl->dx = cosScaled;
     tmpl->dy = sinScaled;
 
+    /* the sprite turns to that direction */
     OamAffineParams *affine = &gSys.affine[gSys.oamBank][obj->node->layer];
     affine->pa = cosScaled;
     affine->pb = sinScaled;
     affine->pc = -sinScaled;
     affine->pd = cosScaled;
 
+    /* the beam starts at the anuboo's target point */
     s32 startX = obj->targetX;
     s32 startY = obj->targetY;
     s32 startH = obj->targetZ;
 
+    /* with a hit actor, the pictures are spread evenly to it */
     if (obj->child != NULL)
     {
         s32 endX = obj->child->baseX;
@@ -194,6 +200,7 @@ static s32 anuboo_beam_place(Actor *obj)
     }
     else
     {
+        /* no hit: the beam grows toward the end point */
         s32 endX = tmpl->targetX;
         s32 endY = tmpl->targetY;
         s32 endH = tmpl->targetZ;
@@ -209,6 +216,7 @@ static s32 anuboo_beam_place(Actor *obj)
         stepH *= speed;
         dist *= 13;
 
+        /* the pictures spread out along the way, as far as the beam has grown */
         for (node = &obj->pos, odd = 1; node != NULL; node = node->next, odd += 2)
         {
             node->x = startX + DIV(stepX * odd, dist);

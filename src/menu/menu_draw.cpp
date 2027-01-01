@@ -77,6 +77,7 @@ u16 *draw_number_sprites(u8 flags, u32 value, u16 *oam, u16 x, u16 y, u16 width,
     else
         step = spacing;
 
+    /* each digit, from the left */
     for (s32 i = 0; i < count; i++)
     {
         s32 place = 1;
@@ -84,6 +85,7 @@ u16 *draw_number_sprites(u8 flags, u32 value, u16 *oam, u16 x, u16 y, u16 width,
         u16 px = x + i * step;
         u8 pal;
 
+        /* a field wider than the number: the digits move right or to the middle */
         if (width != count)
         {
             switch (flags & (NUMBER_CENTERED | NUMBER_RIGHT))
@@ -97,11 +99,15 @@ u16 *draw_number_sprites(u8 flags, u32 value, u16 *oam, u16 x, u16 y, u16 width,
             }
         }
 
+        /* the place value of this digit: 1 for the last one, 10 before it */
         for (s32 j = 0; j < count - i - 1; j++)
             place *= 10;
+
+        /* the picture of this digit in the font */
         u16 tile = fontTiles[flags & NUMBER_FONT_MASK] + DIV(value, place) * 2 + 32;
         value -= DIV(value, place) * place;
 
+        /* the palette given, or the one the flags ask for */
         if (palette != -1)
         {
             pal = palette;
@@ -131,6 +137,8 @@ u8 draw_number_attrs(u8 flags, s32 value, OamAttrs *oam, u16 x, u16 y, u16 width
     u8 digitWidth = 8;
 
     digits = decimal_digits(value);
+
+    /* each digit, from the left, into one entry of the oam */
     for (s32 i = 0; i < digits; i++)
     {
         s32 placeValue = 1;
@@ -141,6 +149,7 @@ u8 draw_number_attrs(u8 flags, s32 value, OamAttrs *oam, u16 x, u16 y, u16 width
         oam->shape = OAM_SHAPE_TALL;
         oam->x = x + i * digitWidth;
 
+        /* a field wider than the number: the digits move right or to the middle */
         if (width != digits)
         {
             switch (flags & (NUMBER_CENTERED | NUMBER_RIGHT))
@@ -155,9 +164,12 @@ u8 draw_number_attrs(u8 flags, s32 value, OamAttrs *oam, u16 x, u16 y, u16 width
         }
 
         oam->size = 0;
+
+        /* the place value of this digit */
         for (s32 j = 0; j < digits - i - 1; j++)
             placeValue *= 10;
 
+        /* the picture of the digit: font 1 or the other font */
         if (flags & NUMBER_FONT_1)
             oam->tileNum = DIV(value, placeValue) * 2 + 53;
         else
@@ -166,6 +178,7 @@ u8 draw_number_attrs(u8 flags, s32 value, OamAttrs *oam, u16 x, u16 y, u16 width
         value -= DIV(value, placeValue) * placeValue;
         oam->priority = 1;
 
+        /* the fixed palette: 4, or 0 */
         if (flags & NUMBER_PALETTE_4)
             oam->paletteNum = 4;
         else
@@ -278,9 +291,12 @@ u16 *draw_pants_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
 
     if (gParty->pantsCount[gear] == 1 && gParty->bros[bro ^ 1].gear[WORN_PANTS] == gear && !forceDraw)
         return oam;
+
+    /* the pants do not fit this bro: nothing to show */
     if (((gPantsTable[gear].wearers >> bro) & 1) == 0)
         return oam;
 
+    /* the HP value with these pants: the max HP with the bonus of the pants */
     if (gPantsTable[gear].stat1 == GEAR_STAT_MAX_HP)
         value = gParty->bros[bro].maxHpBase + gPantsTable[gear].amount1;
     else if (gPantsTable[gear].stat2 == GEAR_STAT_MAX_HP)
@@ -288,11 +304,13 @@ u16 *draw_pants_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
     else
         value = gParty->bros[bro].maxHpBase;
 
+    /* the value is at most the maximum */
     if (value > STAT_MAX)
         value = STAT_MAX;
 
     if (value != 0)
     {
+        /* the new max HP, with an arrow against the current one */
         oam = draw_number_sprites(NUMBER_CENTERED, value, oam, 72, 100, 3, -1, -1);
 
         if (gParty->bros[bro].maxHp < value)
@@ -303,6 +321,7 @@ u16 *draw_pants_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
             oam = draw_sprite(oam, 64, 108, 0, OAM_SHAPE_SQUARE, 0, TILE_SAME, 2, 0, 0, 0);
     }
 
+    /* the same for DEF */
     if (gPantsTable[gear].stat1 == GEAR_STAT_DEF)
         value = gParty->bros[bro].defBase + gPantsTable[gear].amount1;
     else if (gPantsTable[gear].stat2 == GEAR_STAT_DEF)
@@ -325,6 +344,7 @@ u16 *draw_pants_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
             oam = draw_sprite(oam, 168, 108, 0, OAM_SHAPE_SQUARE, 0, TILE_SAME, 2, 0, 0, 0);
     }
 
+    /* what else the pants do: the effect of the old and the new pants */
     oam = draw_gear_effects(oam, gPantsTable[prevGear].stat2, gPantsTable[gear].stat2);
     return oam;
 }
@@ -338,6 +358,7 @@ u16 *draw_badge_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
     if (gParty->badgeCount[gear] == 1 && gParty->bros[bro ^ 1].gear[WORN_BADGE] == gear && !forceDraw)
         return oam;
 
+    /* BP with the badge: the max BP with its bonus */
     if (gBadgeTable[gear].stat1 == GEAR_STAT_MAX_BP)
         value = gParty->bros[bro].maxBpBase + gBadgeTable[gear].amount1;
     else if (gBadgeTable[gear].stat2 == GEAR_STAT_MAX_BP)
@@ -350,6 +371,7 @@ u16 *draw_badge_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
 
     if (value != 0)
     {
+        /* the new max BP, with an arrow against the current one */
         oam = draw_number_sprites(NUMBER_CENTERED, value, oam, 72, 100, 3, -1, -1);
 
         if (gParty->bros[bro].maxBp < value)
@@ -360,6 +382,7 @@ u16 *draw_badge_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
             oam = draw_sprite(oam, 64, 108, 0, OAM_SHAPE_SQUARE, 0, TILE_SAME, 2, 0, 0, 0);
     }
 
+    /* POW, the same way */
     if (gBadgeTable[gear].stat1 == GEAR_STAT_POW)
         value = gParty->bros[bro].powBase + gBadgeTable[gear].amount1;
     else if (gBadgeTable[gear].stat2 == GEAR_STAT_POW)
@@ -382,6 +405,7 @@ u16 *draw_badge_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
             oam = draw_sprite(oam, 168, 108, 0, OAM_SHAPE_SQUARE, 0, TILE_SAME, 2, 0, 0, 0);
     }
 
+    /* what else the badge does: against no badge, or against the old one */
     if (prevGear == GEAR_NONE)
         oam = draw_gear_effects(oam, GEAR_STAT_NONE, gBadgeTable[gear].stat2);
     else

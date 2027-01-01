@@ -115,10 +115,12 @@ void mb_egg_thrown(struct MbActor *actor)
     s32 y;
     u8 cell;
 
+    /* the egg flies only while the game runs */
     if (!gMb.game->frozen)
     {
         struct MbPlayer *player;
 
+        /* for the thrower's frames the egg uses its own search, then the usual one */
         if (timer < EGG_THROWER_FRAMES)
         {
             timer++;
@@ -129,6 +131,7 @@ void mb_egg_thrown(struct MbActor *actor)
             player = mb_actor_find_player(actor);
         }
 
+        /* the egg turns back at a player it reaches */
         if (player)
         {
             s16 playerX;
@@ -152,13 +155,18 @@ void mb_egg_thrown(struct MbActor *actor)
 
         actor->timer = timer;
         mb_actor_move(actor);
+
+        /* gravity pulls the egg down, up to a limit */
         if (vy < 0x500)
             vy += 0x28;
         actor->vy = vy;
     }
 
+    /* the cell below the egg decides */
     y = actor->y + ((actor->boxY + actor->boxH) << 8);
     cell = gMb.game->tileKindAt(x, y >> 8);
+
+    /* in the air or in the background the egg is only drawn */
     if (cell == CELL_AIR || (cell >= 0xBF && cell <= 0xC2) ||
         (cell >= CELL_BACKGROUND && cell <= CELL_BACKGROUND_LAST))
     {
@@ -169,12 +177,15 @@ void mb_egg_thrown(struct MbActor *actor)
         u8 toRight = actor->vx >= 0;
 
         y += 0x100;
+
+        /* the egg is lifted out of the floor if it can, else it breaks */
         if (mb_actor_lift_out(actor, x, y, cell) == 1)
         {
             mb_actor_draw_wide(actor);
         }
         else
         {
+            /* the broken egg moves once more, then stays */
             actor->vx = -0x800;
             actor->vy = 0;
             mb_actor_move(actor);
@@ -186,6 +197,7 @@ void mb_egg_thrown(struct MbActor *actor)
             mb_actor_draw_wide(actor);
             actor->priority = 2;
 
+            /* the egg holds a coin, a star or a heart */
             switch (actor->frame)
             {
             case EGG_COIN:

@@ -140,6 +140,7 @@ static void luigi_hammer_hold(Actor *self)
     }
 }
 
+/* Luigi holds the hammer and waits for B: a press in time makes a good swing, a miss a weak hit. */
 static void luigi_hammer_wait_press(Actor *self)
 {
     Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -152,6 +153,7 @@ static void luigi_hammer_wait_press(Actor *self)
 
     if (luigi->timing >> 12 == TIMING_PENDING)
     {
+        /* a press in the window is a hit */
         if (luigi->step_in_window(pressStart, pressEnd) && (gSys.keys[1].pressed & B_BUTTON))
         {
             luigi->timing &= 0xFFF;
@@ -160,6 +162,7 @@ static void luigi_hammer_wait_press(Actor *self)
 
         if (luigi->timing >> 12 == TIMING_PENDING)
         {
+            /* no press by the end: a miss */
             if (luigi->step_reached(pressEnd))
             {
                 gWorld->pressDone |= B_BUTTON;
@@ -192,6 +195,7 @@ static void luigi_hammer_wait_press(Actor *self)
     if (!luigi->arrived)
         return;
 
+    /* the hammer breaks: a weak hit follows */
     HERO_PLAY(luigi, HAMMER_BREAK, SPRITE_LUIGI_HAMMER, ANIM_HOLD_LAST);
     luigi->path_start(8);
     self->state = luigi_hammer_weak_hit;

@@ -402,6 +402,10 @@ void ScriptTask::update_objects()
     }
 }
 
+/* ==========================================================================
+ * Threads: waits, starting and the next command
+ * ========================================================================== */
+
 /* SCRIPT_WAIT_ANIM: once the animation has played waitTimer times the object stands again
  * (FIELD_SCRIPT_THEN_IDLE) or goes back to the one it had. */
 void ScriptTask::count_anim(FieldObj *obj, ScriptThread *thread)
@@ -433,6 +437,7 @@ void ScriptTask::start_on_free(FieldObj *obj, u8 mode, u32 pc)
 {
     ScriptThread *thread;
 
+    /* where the script goes: an object's thread, an event thread, the room or the side */
     switch (mode)
     {
     case PLACE_OBJECT:
@@ -447,6 +452,7 @@ void ScriptTask::start_on_free(FieldObj *obj, u8 mode, u32 pc)
         {
             Room *room;
 
+            /* the first event starts: the bros stopped by objects are freed, and the keys are blocked */
             thread_start_script(thread, pc, 0, SCRIPT_RUNNING, NO_CALLER);
 
             room = (Room *)parent;
@@ -472,6 +478,8 @@ void ScriptTask::start_on_free(FieldObj *obj, u8 mode, u32 pc)
 
     case PLACE_EVENT_2:
         thread = &gFieldScript->threads[FIELD_THREAD_EVENT_2];
+
+        /* the second event only when events may overlap */
         if (!(thread->flags & 1) && gFieldScript->eventsOverlap)
             thread_start_script(thread, pc, 0, SCRIPT_RUNNING, NO_CALLER);
 
@@ -492,6 +500,8 @@ void ScriptTask::start_on_free(FieldObj *obj, u8 mode, u32 pc)
         break;
 
     default:
+        /* the object's thread first; if it is busy: event 1, event 2 if events overlap, the side, then the
+         * room */
         if (obj != NULL && !(obj->ai.thread.flags & 1))
         {
             thread_start_script(&obj->ai.thread, pc, 0, SCRIPT_RUNNING, NO_CALLER);
@@ -554,6 +564,7 @@ bool ScriptTask::next_command(FieldObj *obj, ScriptThread *thread)
     if (thread->pc != thread->end)
         return false;
 
+    /* a script that its caller waits for lets the caller go on */
     if (thread->flags & SCRIPT_RESUME_CALLER)
     {
         ScriptThread *caller;
@@ -568,6 +579,7 @@ bool ScriptTask::next_command(FieldObj *obj, ScriptThread *thread)
         thread->flags &= ~SCRIPT_RESUME_CALLER;
     }
 
+    /* the room's script lets go of an object it held, and the object gets its heading back */
     if (obj == NULL)
     {
         FieldScriptState *state = gFieldScript;
@@ -586,9 +598,11 @@ bool ScriptTask::next_command(FieldObj *obj, ScriptThread *thread)
         }
     }
 
+    /* still waiting for something: the thread returns with no command yet */
     if (thread->flags & ~(FIELD_SCRIPT_BEHAVE | SCRIPT_WAIT_MOVE | SCRIPT_RUNNING))
         return true;
 
+    /* a queued script starts in this thread */
     if (thread->nextPc != 0)
     {
         thread->pc = thread->nextPc;
@@ -603,10 +617,12 @@ bool ScriptTask::next_command(FieldObj *obj, ScriptThread *thread)
         return false;
     }
 
+    /* the script is over: the thread is free */
     thread->flags &= ~SCRIPT_RUNNING;
     if (obj != NULL)
         return true;
 
+    /* the first event ends: the bros' stops by objects are updated */
     u8 cur = gFieldScript->curThread;
     if (cur == FIELD_THREAD_EVENT_1)
     {
@@ -616,6 +632,7 @@ bool ScriptTask::next_command(FieldObj *obj, ScriptThread *thread)
         room->entries[1]->stoppedByObjs |= ~gFieldScript->brosMarked >> 1 & cur;
     }
 
+    /* the keys are blocked or given back as the event ends */
     if (!gFieldScript->keysSet)
     {
         if (gFieldScript->curThread == FIELD_THREAD_EVENT_1)
@@ -631,12 +648,17 @@ bool ScriptTask::next_command(FieldObj *obj, ScriptThread *thread)
     return true;
 }
 
+/* ==========================================================================
+ * Running the commands: the table of commands
+ * ========================================================================== */
+
 /* Runs the command the thread has read. Returns 0 when the thread waits. obj is the object whose script it
  * is. */
 s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
 {
     switch (thread->command)
     {
+    /* the script's own commands: end, return, branch and wait */
     case CMD_END:
         return cmd_end(thread);
 
@@ -649,6 +671,7 @@ s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
     case CMD_WAIT:
         return cmd_wait(thread, args);
 
+    /* scripts of objects: start, pause, wait for or stop them, and allow a second event */
     case CMD_START_SCRIPT:
         return cmd_start_object_script(obj, thread, args, gFieldScript->curThread);
 
@@ -664,6 +687,7 @@ s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
     case CMD_ALLOW_SECOND_EVENT:
         return cmd_allow_second_event(thread, args);
 
+    /* threads: start or stop one, branch on whether it runs */
     case CMD_START_THREAD:
         return cmd_start_thread(thread, args);
 
@@ -676,6 +700,7 @@ s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
     case CMD_SET_VAR_THREAD_RUNS:
         return cmd_set_var_thread_runs(thread, args, gFieldScript->vars);
 
+    /* the object walks, is placed and plays animations; the OTHER cases do this for another object */
     case CMD_MOVE_IN_DIRECTION:
         return cmd_move_in_direction(obj, thread, args);
 
@@ -700,6 +725,7 @@ s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
     case CMD_OTHER_SHOW_FRAME:
         return cmd_entry_show_frame(thread, args);
 
+    /* text boxes and speech boxes, and waiting for the text */
     case CMD_TEXT_BOX_AT:
         return cmd_text_box_at(gFieldText, thread, args);
 
@@ -725,6 +751,7 @@ s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
         gFieldText->scroll_start(args[0], args[1], args[2], args[3]);
         break;
 
+    /* music and sound */
     case CMD_MUSIC:
         return cmd_music(thread, args);
 
@@ -737,6 +764,7 @@ s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
     case CMD_SET_SOUND_VOLUME:
         return cmd_set_sound_volume(thread, args);
 
+    /* branches on the text box and the choice; the choice can go to a variable */
     case CMD_BRANCH_IF_TEXT_OPEN:
         return cmd_branch_if_text_open(gFieldText, thread, args);
 
@@ -746,6 +774,7 @@ s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
     case CMD_SET_VAR_CHOICE:
         return cmd_set_var_choice(thread, args, gFieldScript->vars);
 
+    /* emotes, and the timer of the screen */
     case CMD_HIDE_EMOTE:
         return cmd_hide_emote(gFieldEmotes, thread, args);
 
@@ -770,6 +799,7 @@ s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
     case CMD_SET_VAR_TIMER:
         return cmd_set_var_timer(thread, args, gFieldScript->vars);
 
+    /* fades of the screen and of the palettes */
     case CMD_FADE:
         return cmd_fade_screen(thread, args);
 
@@ -785,6 +815,7 @@ s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
     case CMD_CONTROL_FADE:
         return cmd_control_fade(thread, args);
 
+    /* bros' stats, goods, variables and the keys */
     case CMD_CHANGE_BRO_STATS:
         return cmd_change_bro_stats(thread, args);
 
@@ -812,6 +843,7 @@ s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
     case CMD_SET_VAR_KEYS_FIRED:
         return cmd_set_var_keys_fired(thread, args, gFieldScript->vars);
 
+    /* branches on the keys, and the sounds of the keys */
     case CMD_BRANCH_IF_KEYS:
         return cmd_branch_if_keys(thread, args);
 
@@ -824,6 +856,7 @@ s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
     case CMD_SET_KEY_SOUNDS:
         return cmd_set_key_sounds(thread, args);
 
+    /* branches, random numbers, loops and switch */
     case CMD_BRANCH_IF:
         return cmd_branch_if(thread, args);
 
@@ -839,6 +872,7 @@ s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
     case CMD_SWITCH:
         return cmd_switch(thread, args);
 
+    /* loops end, case, system and rumble */
     case CMD_LOOP_LEAVE:
         return cmd_loop_leave(thread);
 
@@ -857,12 +891,14 @@ s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
     case CMD_SET_VAR_LANGUAGE:
         return cmd_set_var_language(thread, args, gFieldScript->vars);
 
+    /* branches on the last script an object started, and plain branches */
     case CMD_BRANCH_IF_LAST_SCRIPT:
         return cmd_branch_if_last_script(thread, args);
 
     case CMD_BRANCH:
         return cmd_branch(thread, args);
 
+    /* flags and values of objects and entries; move stops, palettes and flips */
     case FIELD_CMD_SET_OBJECT_FLAG:
         return cmd_set_object_flag((Enemy *)obj, thread, args);
 
@@ -888,9 +924,11 @@ s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
         obj->set_box_size(args[0], args[1], args[3], args[2]);
         break;
 
+    /* a block is used up, or can be hit again */
     case FIELD_CMD_USE_UP_BLOCK:
         return cmd_use_up_block(obj, thread, args);
 
+    /* popups, sprite priority, palettes and states */
     case FIELD_CMD_SHOW_POPUP:
     {
         Room *room = (Room *)parent;
@@ -919,12 +957,14 @@ s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
         obj->set_state(args[0]);
         break;
 
+    /* the leading bro and the camera's target */
     case FIELD_CMD_SET_LEADER:
         return cmd_set_leader(thread, args);
 
     case FIELD_CMD_SET_CAMERA_TARGET:
         return cmd_set_camera_target(thread, args);
 
+    /* sprite animations of the object and of entries, and the idle after them */
     case FIELD_CMD_PLAY_SPRITE_ANIM:
         return cmd_play_sprite_anim(obj, thread, args);
 
@@ -955,9 +995,11 @@ s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
     case FIELD_CMD_ENTRY_PLAY_SPRITE_ANIM_THEN_IDLE:
         return cmd_entry_play_sprite_anim_then_idle(thread, args);
 
+    /* the sprite that stands for a party member */
     case FIELD_CMD_SET_PARTY_SPRITE:
         return cmd_set_party_sprite(thread, args);
 
+    /* the palette animations of the object and of entries */
     case FIELD_CMD_LOAD_SPRITE:
         return cmd_set_palette_anim(obj, thread, args);
 
@@ -970,12 +1012,15 @@ s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
     case FIELD_CMD_ENTRY_CONTROL_SPRITE:
         return cmd_entry_control_palette_anim(thread, args);
 
+    /* the keys can be blocked for the bros or for everything */
     case FIELD_CMD_BLOCK_KEYS:
         return cmd_block_keys(obj, thread, args);
 
+    /* a branch on the answer to a question about an entry */
     case FIELD_CMD_BRANCH_IF_ENTRY:
         return cmd_branch_if_entry(thread, args);
 
+    /* the object moves: to a place or an entry, on a circle, beside one, or jumping */
     case FIELD_CMD_MOVE_OBJECT:
         return cmd_move_object(obj, thread, args);
 
@@ -1000,6 +1045,7 @@ s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
     case FIELD_CMD_BRANCH_IF_ENTRY_JUMPING:
         return cmd_branch_if_entry_jumping(thread, args);
 
+    /* turning, scaling and rotating the object, and the end of its tweens */
     case FIELD_CMD_TURN_OBJECT:
         return cmd_turn_object(obj, thread, args);
 
@@ -1012,6 +1058,7 @@ s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
     case FIELD_CMD_CONTROL_TWEENS:
         return cmd_control_tweens(obj, thread, args);
 
+    /* the enemy's wandering, its path and its behaviour */
     case FIELD_CMD_SET_WANDER_AREA:
         return cmd_set_wander_area(obj, thread, args);
 
@@ -1039,12 +1086,14 @@ s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
     case FIELD_CMD_SET_BEHAVIOUR_AND_SENSOR:
         return cmd_set_behaviour_and_sensor((Enemy *)obj, thread, args);
 
+    /* the bros are taken to another room, or to a place in cells */
     case FIELD_CMD_CHANGE_ROOM_CELLS:
         return cmd_change_room_cells(thread, args);
 
     case FIELD_CMD_CHANGE_ROOM:
         return cmd_change_room(thread, args);
 
+    /* the camera: scrolls, follows, and the speeds of its layers */
     case FIELD_CMD_SCROLL_CAMERA:
         return cmd_scroll_camera(thread, args);
 
@@ -1057,12 +1106,14 @@ s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
     case FIELD_CMD_SCROLL_TO_LEADER:
         return cmd_scroll_to_leader(thread, args);
 
+    /* background motions, and waiting for them */
     case FIELD_CMD_START_MOTION:
         return cmd_start_motion(obj, thread, args);
 
     case FIELD_CMD_WAIT_MOTION:
         return cmd_wait_motion(obj, thread);
 
+    /* the map: its changes and its animations */
     case FIELD_CMD_CHANGE_MAP:
         return cmd_change_map(thread, args);
 
@@ -1075,6 +1126,7 @@ s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
     case FIELD_CMD_STOP_MAP_PALETTE_ANIM:
         return cmd_stop_map_palette_anim(thread, args);
 
+    /* the shake of the screen */
     case FIELD_CMD_START_SHAKE:
         return cmd_start_shake(thread, args);
 
@@ -1084,12 +1136,14 @@ s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
     case FIELD_CMD_WAIT_SHAKE:
         return cmd_wait_shake(thread, args);
 
+    /* a change of the map is marked as made or not */
     case FIELD_CMD_SET_MAP_CHANGE_FLAG:
         return cmd_set_map_change_flag(thread, args);
 
     case FIELD_CMD_SET_CAMERA_CENTERED:
         return cmd_set_camera_centered(thread, args);
 
+    /* a battle, a minigame, the map, a menu, the shop or the end of the game */
     case FIELD_CMD_START_BATTLE:
     {
         Room *room = (Room *)parent;
@@ -1127,6 +1181,7 @@ s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
         ROOM->request_shop(args[0], args[1]);
         return 0;
 
+    /* the leader may be switched; the bros form up, pair up and wait for each other */
     case FIELD_CMD_ALLOW_SWITCH:
         return cmd_allow_switch(thread, args);
 
@@ -1149,12 +1204,14 @@ s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
     case FIELD_CMD_BRANCH_IF_BROS:
         return cmd_branch_if_bros(thread, args);
 
+    /* room display, and the room's transitions */
     case FIELD_CMD_ROOM_DISPLAY:
         return cmd_room_display(thread, args);
 
     case FIELD_CMD_WAIT_ROOM_TRANSITION:
         return cmd_wait_room_transition(thread);
 
+    /* defeated enemies, the bros' buttons and pair moves */
     case FIELD_CMD_SET_ENEMY_DEFEATED:
         return cmd_set_enemy_defeated(thread, args);
 
@@ -1183,6 +1240,7 @@ s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
     case FIELD_CMD_REVIVE_ENEMIES:
         return cmd_revive_enemies(thread, args);
 
+    /* the blend of the layers: the weights, and which layers blend */
     case FIELD_CMD_SET_BLEND_WEIGHTS:
         REG_BUF_BLDALPHA = (args[1] << 8) | args[0];
         return 1;
@@ -1197,6 +1255,7 @@ s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
         break;
     }
 
+    /* variables: the room's values, object properties, directions, map cells and keys */
     case FIELD_CMD_SET_VAR_ROOM_VALUE:
         return cmd_set_var_room_value(thread, args, gFieldScript->vars);
 
@@ -1212,6 +1271,7 @@ s8 ScriptTask::run_command(FieldObj *obj, ScriptThread *thread, s32 *args)
     case FIELD_CMD_SET_VAR_CONTACT_KEYS:
         return cmd_set_var_contact_keys(thread, args, gFieldScript->vars);
 
+    /* watches: what they watch, their boxes, and when they start and stop */
     case FIELD_CMD_SET_WATCH_OBJECT:
         return cmd_set_watch_object(thread, args);
 
@@ -1245,6 +1305,10 @@ static void script_stop_waited_for(ScriptThread *other, FieldObj *obj)
         obj->undo_override_0();
 }
 
+/* ==========================================================================
+ * Starting and stopping scripts of objects and threads
+ * ========================================================================== */
+
 /* Starts a script on object args[1] (args[0]: enum ScriptStart, args[2]: its address, or the end of what is
  * here). */
 s8 ScriptTask::cmd_start_object_script(FieldObj *own, ScriptThread *thread, s32 *args, u8 caller)
@@ -1254,19 +1318,23 @@ s8 ScriptTask::cmd_start_object_script(FieldObj *own, ScriptThread *thread, s32 
     u32 flags = SCRIPT_RUNNING;
     u8 idle;
 
+    /* when an object starts the script, the object is the caller */
     if (own != NULL)
         caller = own->index + FIELD_THREAD_OBJECT;
 
+    /* with START_AND_WAIT this thread waits until the other script is over */
     if (args[0] & START_AND_WAIT)
     {
         thread->flags |= SCRIPT_PAUSED;
         flags = SCRIPT_RUNNING | SCRIPT_RESUME_CALLER;
     }
 
+    /* here or at an address; a queued script waits until the object is idle */
     switch (args[0])
     {
     case START_HERE:
     case START_HERE | START_AND_WAIT:
+        /* what the object's thread was waiting for is ended first */
         script_stop_waited_for(other, obj);
         thread_start_script(other, thread->pc, args[2], flags, caller);
         thread->pc = args[2];
@@ -1321,6 +1389,7 @@ s8 ScriptTask::cmd_start_thread(ScriptThread *unused, s32 *args)
     ScriptThread *thread;
     ScriptThread *second;
 
+    /* the room and the side have a thread each; the events share two */
     switch (kind)
     {
     case PLACE_ROOM:
@@ -1378,6 +1447,7 @@ s8 ScriptTask::cmd_stop_thread(ScriptThread *thread, s32 *args)
     u8 id;
     s16 i;
 
+    /* the thread to stop: the room's, the side's, or one of the two events */
     switch (*args)
     {
     case PLACE_ROOM:
@@ -1401,10 +1471,12 @@ s8 ScriptTask::cmd_stop_thread(ScriptThread *thread, s32 *args)
         break;
     }
 
+    /* the script ends at the place it has reached */
     thread->end = thread->pc;
     thread->flags = SCRIPT_RUNNING;
     ScriptThread *other = gFieldScript->threads;
 
+    /* the scripts that it started end at their place too */
     for (i = 4; i > 0; i--)
     {
         if (other->caller == id && other->end != 0)
@@ -1413,6 +1485,7 @@ s8 ScriptTask::cmd_stop_thread(ScriptThread *thread, s32 *args)
         other++;
     }
 
+    /* the objects it started a script on no longer wait for it */
     Room *room = (Room *)parent;
 
     i = room->entryCount;
@@ -1433,6 +1506,7 @@ s8 ScriptTask::cmd_stop_thread(ScriptThread *thread, s32 *args)
 /* Sets a flag (args[0]: enum ObjectFlag) of the object to args[1]. */
 s8 ScriptTask::cmd_set_object_flag(Enemy *obj, void *unused, s32 *args)
 {
+    /* the flag: visibility, collisions, depth, the sprite mode and more */
     switch (*args++)
     {
     case OBJECT_FLAG_ACTIVE_AND_VISIBLE:
@@ -1484,11 +1558,13 @@ s8 ScriptTask::cmd_set_object_flag(Enemy *obj, void *unused, s32 *args)
             obj->touchable = *args ? (def->flags[0] >> 7) & 1 : 0;
         }
 
+        /* the collisions with other objects come from the record, too */
         obj->stoppedByObjs = *args ? def->flags[1] & 1 : 0;
         obj->solidToObjs = *args ? (def->flags[1] >> 1) & 1 : 0;
         break;
     }
 
+    /* all collisions at once: with the bros and with the other objects */
     case OBJECT_FLAG_ALL_COLLISION:
         if (obj->index <= 1)
             gFieldScript->brosMarked |= 1 << obj->index;
@@ -1559,11 +1635,16 @@ s8 ScriptTask::cmd_set_object_flag(Enemy *obj, void *unused, s32 *args)
     return 1;
 }
 
+/* ==========================================================================
+ * Values and flags of objects and entries
+ * ========================================================================== */
+
 /* Sets a value (args[0]: enum ObjectValue) of the object. */
 s8 ScriptTask::cmd_set_object_value(FieldObj *obj, void *unused, s32 *args)
 {
     s32 operand = args[2];
 
+    /* the value: depth layer, speed, collisions, trigger or the box's height */
     switch (*args++)
     {
     case OBJECT_DEPTH:
@@ -1571,6 +1652,7 @@ s8 ScriptTask::cmd_set_object_value(FieldObj *obj, void *unused, s32 *args)
         break;
 
     case OBJECT_SPEED:
+        /* an animation speed when the flag is set, else a walk speed */
         if (*args++ != 0)
         {
             if (args[0] & ARG_FRACTION)
@@ -1592,6 +1674,7 @@ s8 ScriptTask::cmd_set_object_value(FieldObj *obj, void *unused, s32 *args)
         if (obj->index <= 1)
             gFieldScript->brosMarked |= 1 << obj->index;
 
+        /* the bits of the operand say which collisions change */
         if ((operand >> 4) & 1)
             obj->solidToBros = args[0];
         if ((operand >> 3) & 1)
@@ -1623,6 +1706,7 @@ s8 ScriptTask::cmd_entry_set_flag(void *unused, s32 *args)
 {
     Enemy *obj = (Enemy *)*(ROOM->entries + *args++);
 
+    /* the flag: visibility, turning to the bro, collisions, spikes */
     switch (*args++)
     {
     case ENTRY_VISIBLE:
@@ -1679,9 +1763,11 @@ s8 ScriptTask::cmd_entry_set_value(void *unused, s32 *args)
 {
     FieldObj *obj;
 
+    /* the value: walk speed, sprite mode, trigger, box height or collisions */
     switch (*args++)
     {
     case ENTRY_WALK_SPEED:
+        /* ENTRY_LEADER in the entry picks the leading bro */
         if (args[0] & ENTRY_LEADER)
             obj = *(ROOM->entries + ROOM->leader);
         else
@@ -1732,6 +1818,10 @@ s8 ScriptTask::cmd_entry_set_value(void *unused, s32 *args)
 
     return 1;
 }
+
+/* ==========================================================================
+ * Camera targets and sprite animations of objects
+ * ========================================================================== */
 
 /* The camera follows object args[0], or with CAMERA_TARGET_LEAD the leading bro if args[1] says so. */
 s8 ScriptTask::cmd_set_camera_target(void *unused1, s32 *args)
@@ -1916,6 +2006,10 @@ s8 ScriptTask::cmd_branch_if_entry(ScriptThread *thread, s32 *args)
     return 1;
 }
 
+/* ==========================================================================
+ * Swinging, paths and behaviours of objects
+ * ========================================================================== */
+
 /* The object moves on a circle to a point and the thread waits for it. One coordinate stays (enum SwingAxis).
  * args: flags, keptAxis (0 x, 1 y, 2 z), first (the point on the first other axis), second (and on the second),
  * angle, speed (a speed (0: the object's own) or the number of frames) */
@@ -1931,6 +2025,7 @@ s8 ScriptTask::cmd_swing_to_point(FieldObj *obj, ScriptThread *thread, s32 *args
         args[3] <<= 4;
     }
 
+    /* the axis that stays: the two others are the point the object goes to */
     switch (args[1])
     {
     case SWING_KEEPS_X:
@@ -1974,6 +2069,7 @@ s8 ScriptTask::cmd_swing_to_point(FieldObj *obj, ScriptThread *thread, s32 *args
             obj->set_move_speed(args[5]);
     }
 
+    /* the circle starts; if it did, the thread waits until the move is over */
     u8 started = obj->start_swing_move(((args[0] >> 2) & 3) + MOTION_BY_SPEED, (args[0] >> 1) & 1, x, y, z,
                                     keepX * ONE_PIXEL, keepY * ONE_PIXEL, keepZ * ONE_PIXEL, 0x100, 0x100,
                                     0x100, args[4], args[5], (args[0] & 1) ? 1 : -1, -1);
@@ -1995,6 +2091,7 @@ s8 ScriptTask::cmd_swing_to_entry(FieldObj *obj, ScriptThread *thread, s32 *args
     u32 keepX, keepY, keepZ;
     FieldObj *target = *(ROOM->entries + args[2]);
 
+    /* the axis that stays is the object's own; the two others come from the target */
     switch (args[1])
     {
     case SWING_KEEPS_X:
@@ -2033,6 +2130,7 @@ s8 ScriptTask::cmd_swing_to_entry(FieldObj *obj, ScriptThread *thread, s32 *args
         else
             args[4] <<= 8;
 
+        /* the object's speed is the number of the target, not the speed argument */
         if (args[4] != 0)
             obj->set_move_speed(args[2]);
     }
@@ -2119,6 +2217,7 @@ s8 ScriptTask::cmd_set_path_point(FieldObj *obj, void *unused2, s32 *args)
 {
     FieldObjPath *path = &obj->ai.params.path;
 
+    /* bit 0: the numbers are in cells, which are turned into pixels */
     if ((args[0] & 1) != 0)
     {
         u32 z;
@@ -2134,6 +2233,7 @@ s8 ScriptTask::cmd_set_path_point(FieldObj *obj, void *unused2, s32 *args)
     s32 from = args[0] >> 1;
     u32 number = args[1];
 
+    /* from 1: relative to the point before this one, or to the object when the number is 0 */
     if (from == 1)
     {
         if (number != 0)
@@ -2161,6 +2261,7 @@ s8 ScriptTask::cmd_set_path_point(FieldObj *obj, void *unused2, s32 *args)
         }
     }
 
+    /* the point is stored under its number */
     s16 i = number;
     path->x[i] = args[2];
     path->y[i] = args[3];
@@ -2237,9 +2338,11 @@ s8 ScriptTask::cmd_set_behaviour_values(Enemy *obj, void *unused2, s32 *args)
     FieldObjWander *wander = &target->ai.params.wander;
     FieldObjOrbit *orbit = &target->ai.params.orbit;
 
+    /* which values: speeds, waits, hops, jumps, orbit radii and times, or raw values */
     switch (*args++)
     {
     case BEHAVIOUR_ANIM_SPEEDS:
+        /* an animation speed: a fraction with its flag, else the number times 16 */
         if (*args & ARG_FRACTION)
             wander->animSpeed[0] = *args & ARG_FRACTION_MASK;
         else
@@ -2267,6 +2370,7 @@ s8 ScriptTask::cmd_set_behaviour_values(Enemy *obj, void *unused2, s32 *args)
         break;
 
     case BEHAVIOUR_SPEEDS:
+        /* a walk speed: a fraction with its flag, else the number times 256 */
         if (*args & ARG_FRACTION)
             wander->speed[0] = (*args & ARG_FRACTION_MASK) << 4;
         else
@@ -2343,6 +2447,7 @@ s8 ScriptTask::cmd_set_behaviour_values(Enemy *obj, void *unused2, s32 *args)
         orbit->holdTimes[3] = *args;
         break;
 
+    /* the raw values are stored as they are, without the conversions above */
     case BEHAVIOUR_RAW_ANIM_SPEEDS:
         wander->animSpeed[0] = *args++;
         wander->animSpeed[1] = *args++;
@@ -2453,6 +2558,10 @@ s8 ScriptTask::cmd_scroll_to_entry(ScriptThread *thread, s32 *args)
     return 0;
 }
 
+/* ==========================================================================
+ * Background motions and the screen shake
+ * ========================================================================== */
+
 /* Background motion args[0] starts by (args[2], args[3]), in cells with bit 0 of args[1]. args[4] is its time
  * in frames, or its speed when the bits above are 1. */
 s8 ScriptTask::cmd_start_motion(FieldObj *obj, void *unused2, s32 *args)
@@ -2460,16 +2569,19 @@ s8 ScriptTask::cmd_start_motion(FieldObj *obj, void *unused2, s32 *args)
     MotionSlot *slot = &gFieldScript->motions[*args];
     u32 index = *args++;
 
+    /* the motion is marked as running in the mask */
     gFieldScript->motionMask |= 1 << index;
     args[1] = -args[1];
     args[2] = -args[2];
 
+    /* bit 0: the numbers are in cells, which are turned into pixels */
     if ((args[0] & 1) != 0)
     {
         args[1] <<= 4;
         args[2] <<= 4;
     }
 
+    /* kind 1: args[3] is the speed; otherwise args[3] is the number of frames */
     if ((args[0] >> 1 & 3) == 1)
     {
         s32 magnitude = gSqrt((args[1] * args[1] + args[2] * args[2]) << 4);
@@ -2488,11 +2600,13 @@ s8 ScriptTask::cmd_start_motion(FieldObj *obj, void *unused2, s32 *args)
         slot->vy = (args[2] << 8) / args[3];
     }
 
+    /* the motion starts from zero */
     slot->yBase = 0;
     slot->xBase = 0;
     slot->y = 0;
     slot->x = 0;
 
+    /* the motion belongs to the object, or to the thread that started it */
     if (obj != NULL)
         slot->owner = obj->index + FIELD_THREAD_OBJECT;
     else
@@ -2514,6 +2628,10 @@ s8 ScriptTask::cmd_start_shake(void *unused1, s32 *args)
     return 1;
 }
 
+/* ==========================================================================
+ * Speech boxes and emotes
+ * ========================================================================== */
+
 /* Script command: shows a speech box above (or beside) object args[1]. The tail points at the object, and
  * the box stays on the screen and clear of the leading bro. */
 s8 ScriptTask::cmd_show_speech_box(void *unused, s32 *args)
@@ -2521,11 +2639,14 @@ s8 ScriptTask::cmd_show_speech_box(void *unused, s32 *args)
     s32 boxX, boxY;
     FieldObj *speaker = ROOM->entries[args[1]];
 
+    /* the box starts at the speaker's place on the screen */
     ROOM->entry_screen_pos(args[1], &boxX, &boxY);
     s16 tailX = boxX;
     u8 boxH = gTextBoxHeights[args[2] & 0xFF];
 
     u16 flags = (args[3] & 0x1F) | ((args[3] << 1) & 0x3C0) | ((args[3] << 2) & 0x800);
+
+    /* with low bits 2 the box has at least four rows, and an even number */
     if ((flags & 3) == 2)
     {
         if (boxH <= 3)
@@ -2548,6 +2669,7 @@ s8 ScriptTask::cmd_show_speech_box(void *unused, s32 *args)
          * room, it is on the leader's side, and its tail slanted when it would be over the leader. */
         s32 side;
 
+        /* the box goes above the speaker when it is low on the screen, else below it */
         if ((speaker->spriteHeight >> 1) + 80 < boxY)
         {
             side = 2;
@@ -2571,6 +2693,7 @@ s8 ScriptTask::cmd_show_speech_box(void *unused, s32 *args)
             }
         }
 
+        /* the leader is close: the tail slants away from him */
         if (side & 0x80)
         {
             s32 dx = leadX - boxX;
@@ -2605,11 +2728,13 @@ s8 ScriptTask::cmd_show_speech_box(void *unused, s32 *args)
     s32 boxLeft;
     s32 tailOfs;
 
+    /* above the speaker: the box moves up by its height, the speaker's sprite height and a gap */
     if ((flags & SPEECH_BOX_SIDE) == SPEECH_BOX_ABOVE)
         boxY -= (boxH + 2) * 8 + speaker->spriteHeight + 13;
     else
         boxY -= 2;
 
+    /* off the top edge: the box sits at the top, or at 16 when it goes below */
     if (boxY < 0)
     {
         boxY = 0;
@@ -2631,6 +2756,7 @@ s8 ScriptTask::cmd_show_speech_box(void *unused, s32 *args)
         }
     }
 
+    /* the width is in args[2], else it comes from the length of the text */
     cols = (args[2] >> 8) & 0xFF;
     if (cols == 0)
         cols = (gFieldText->lang_text_size(args[5]) >> 16) & 0xFF;
@@ -2649,6 +2775,7 @@ s8 ScriptTask::cmd_show_speech_box(void *unused, s32 *args)
         width = 2;
     }
 
+    /* off the left or right edge: the tail is moved to that edge */
     if (boxX < 0)
     {
         tailX = 32;
@@ -2660,12 +2787,14 @@ s8 ScriptTask::cmd_show_speech_box(void *unused, s32 *args)
         flags |= SPEECH_BOX_TAIL_SLANTED | SPEECH_BOX_TAIL_LEFT;
     }
 
+    /* the box is moved next to the tail, on its side */
     boxX -= cols * 4 + 16;
     if (boxX + 24 > tailX)
         boxX = tailX - 24;
     else if (boxX + cols * 8 + 8 < tailX)
         boxX = tailX - (cols * 8 + 8);
 
+    /* the tail is at the left edge: the box is kept on the screen */
     if (tailX < 24)
     {
         if ((flags & SPEECH_BOX_TAIL_SLANTED) && (flags & SPEECH_BOX_TAIL_LEFT))
@@ -2702,6 +2831,7 @@ s8 ScriptTask::cmd_show_speech_box(void *unused, s32 *args)
     {
         s32 right = cols << 3;
 
+        /* the box would run off the right edge: it is moved left */
         if (boxX + right + 32 > 240)
         {
             s32 maxX;
@@ -2717,6 +2847,7 @@ s8 ScriptTask::cmd_show_speech_box(void *unused, s32 *args)
         }
     }
 
+    /* the box opens with its tail at this offset from its left edge */
     boxLeft = boxX;
     tailOfs = tailX - boxLeft;
     flags -= SPEECH_BOX_BELOW;
@@ -2757,6 +2888,10 @@ s8 ScriptTask::cmd_show_emote(void *unused, s32 *args)
 
     return 1;
 }
+
+/* ==========================================================================
+ * The bros: formation, branches and spinning
+ * ========================================================================== */
 
 /* Script command: how the bros go on together. It waits while one of them is on his way to the other. Below
  * BROS_JOIN_AT_ONCE they part, bit 0 with a switch of the leader. */
@@ -2809,6 +2944,7 @@ s8 ScriptTask::cmd_branch_if_bros(ScriptThread *thread, s32 *args)
     if (cond > 11)
         return 1;
 
+    /* the questions: a shot or tool of the bros, the barrel, the save, surfing, dashing, game over */
     switch (cond)
     {
     case BROS_USE_SHOT:
@@ -2850,6 +2986,7 @@ s8 ScriptTask::cmd_branch_if_bros(ScriptThread *thread, s32 *args)
 
         break;
 
+    /* the bros came from a save: the flag counts only once */
     case BROS_FROM_SAVE:
         if (ROOM->fromSave)
             thread->pc = *args;
@@ -2978,6 +3115,10 @@ s8 ScriptTask::cmd_set_var_room_value(ScriptThread *thread, s32 *args, s32 *vars
     return 1;
 }
 
+/* ==========================================================================
+ * Script variables: properties of objects and the room
+ * ========================================================================== */
+
 /* Script command: stores one property of an object in a script variable.
  * args: var (variable to set), property (enum ObjectProperty), object (index into the room's entries) */
 s8 ScriptTask::cmd_set_var_object_property(ScriptThread *thread, s32 *args, s32 *vars)
@@ -2986,6 +3127,8 @@ s8 ScriptTask::cmd_set_var_object_property(ScriptThread *thread, s32 *args, s32 
     s32 value;
     s32 other;
 
+    /* the property: position, height, facing, the bro who touches it, speed, screen place, frame or table
+     * value */
     switch (args[1])
     {
     case OBJECT_PROP_X:
@@ -3004,6 +3147,7 @@ s8 ScriptTask::cmd_set_var_object_property(ScriptThread *thread, s32 *args, s32 
         value = obj->dir;
         break;
 
+    /* the bro who touches the object: the front one first, then the back one, else none */
     case OBJECT_PROP_TOUCHED_BY:
     {
         Bro *front = ROOM->front;
@@ -3023,6 +3167,7 @@ s8 ScriptTask::cmd_set_var_object_property(ScriptThread *thread, s32 *args, s32 
         value = obj->touchedIndex & 0xFF;
         break;
 
+    /* the speed in pixels, or an encoded fraction when it is under a pixel */
     case OBJECT_PROP_MOVE_SPEED:
     {
         s16 speed = obj->moveSpeed;
@@ -3034,6 +3179,7 @@ s8 ScriptTask::cmd_set_var_object_property(ScriptThread *thread, s32 *args, s32 
         break;
     }
 
+    /* the place on the screen, in pixels */
     case OBJECT_PROP_SCREEN_X:
         ROOM->entry_screen_pos(args[2], &value, &other);
         break;
@@ -3046,6 +3192,7 @@ s8 ScriptTask::cmd_set_var_object_property(ScriptThread *thread, s32 *args, s32 
         value = obj->sprite->frame;
         break;
 
+    /* the button value of the object and which bros touch it */
     case OBJECT_PROP_TABLE_VALUE:
         value = ROOM->bro_button_value(args[2]);
         break;
@@ -3058,6 +3205,10 @@ s8 ScriptTask::cmd_set_var_object_property(ScriptThread *thread, s32 *args, s32 
     set_var(vars, thread->vars, gGameVars->roomFlags, NULL, args[0], value);
     return 1;
 }
+
+/* ==========================================================================
+ * Watches: their boxes and when they start
+ * ========================================================================== */
 
 /* Script command: sets the four edges of one of a watch's boxes. args: the watch, flags (bit 0 picks the
  * box, bit 1 means tiles), left, back, right and front. */
@@ -3120,6 +3271,10 @@ s8 ScriptTask::cmd_start_watch(FieldObj *obj, ScriptThread *thread, s32 *args)
 
     return 1;
 }
+
+/* ==========================================================================
+ * The side thread and the threads' waits
+ * ========================================================================== */
 
 /* Runs the side thread for one frame. While it waits for the camera, it keeps scrolling the camera
  * instead. */
@@ -3241,6 +3396,10 @@ bool ScriptTask::obj_move_is_free(FieldObj *obj)
 
     return false;
 }
+
+/* ==========================================================================
+ * Pausing and waiting for the scripts of objects
+ * ========================================================================== */
 
 /* Pauses the script of object args[1] (args[0] = 0) or lets it go on (1). */
 s8 ScriptTask::cmd_pause_object_script(ScriptThread *unused, s32 *args)
@@ -3442,6 +3601,10 @@ s8 ScriptTask::cmd_use_up_block(FieldObj *obj, void *unused2, s32 *kind)
 
     return 1;
 }
+
+/* ==========================================================================
+ * Animations of the own object and of entries
+ * ========================================================================== */
 
 /* The own object plays animation args[1] of sprite args[0] of its table args[3] times, mirrored by
  * args[2]. */
@@ -3703,6 +3866,10 @@ s8 ScriptTask::cmd_entry_control_palette_anim(void *unused, s32 *args)
     return 1;
 }
 
+/* ==========================================================================
+ * Moving objects: to a point, an entry, in a direction
+ * ========================================================================== */
+
 /* Script command: moves the object to (args[2] to args[4]), in tiles when args[0] is set, and waits
  * for it. args[1] bit 0: relative, bits 1-2: how args[5] is meant (1: a speed). */
 s8 ScriptTask::cmd_move_object(FieldObj *obj, ScriptThread *thread, s32 *args)
@@ -3868,6 +4035,10 @@ s8 ScriptTask::cmd_jump(FieldObj *obj, ScriptThread *thread, s32 *args)
     return 1;
 }
 
+/* ==========================================================================
+ * Jumps, and tweens of size and rotation
+ * ========================================================================== */
+
 /* Script command: the same for the thread's own object. */
 s8 ScriptTask::cmd_branch_if_jumping(FieldObj *obj, ScriptThread *thread, s32 *args)
 {
@@ -3922,6 +4093,7 @@ s8 ScriptTask::cmd_control_tweens(FieldObj *obj, ScriptThread *thread, s32 *args
 {
     switch (args[0])
     {
+    /* TWEEN_END_SCALE stops both axes: it falls through to the x one */
     case TWEEN_END_SCALE:
         obj->stop_scale_y_tween();
 
@@ -3937,6 +4109,7 @@ s8 ScriptTask::cmd_control_tweens(FieldObj *obj, ScriptThread *thread, s32 *args
         obj->stop_rotation_tween();
         break;
 
+    /* both scale tweens: the y one first, then the x one */
     case TWEEN_WAIT_SCALE:
         if (!obj->scale_y_tween_running())
             break;
@@ -3971,6 +4144,10 @@ s8 ScriptTask::cmd_control_tweens(FieldObj *obj, ScriptThread *thread, s32 *args
 
     return 1;
 }
+
+/* ==========================================================================
+ * Enemies' wandering, path and move points
+ * ========================================================================== */
 
 /* Script command: sets the two distances an enemy picks from when it wanders. Flags: bit 0 means tiles,
  * bit 1 its body. */
@@ -4025,6 +4202,10 @@ s8 ScriptTask::cmd_set_move_points(FieldObj *obj, void *unused2, s32 *args)
 
     return 1;
 }
+
+/* ==========================================================================
+ * Changing rooms and the camera
+ * ========================================================================== */
 
 /* Script command: like ScriptTask::cmd_change_room, with the place in cells. args: room, flags (bit 0: the
  * bros walk in from the edge, bit 1: a bro who is on his own stays where he is), dir, x, y, z, music
@@ -4127,6 +4308,10 @@ s8 ScriptTask::cmd_scroll_to_leader(ScriptThread *thread, s32 *args)
     return 0;
 }
 
+/* ==========================================================================
+ * Waiting for motions, the map and the shake
+ * ========================================================================== */
+
 /* Script command: waits while a motion that this thread started runs. */
 s8 ScriptTask::cmd_wait_motion(FieldObj *obj, ScriptThread *thread)
 {
@@ -4225,6 +4410,10 @@ s8 ScriptTask::cmd_set_camera_centered(void *unused, s32 *args)
     return 1;
 }
 
+/* ==========================================================================
+ * Fades of the screen and the palettes
+ * ========================================================================== */
+
 /* Script command: fades the whole screen or starts a circle wipe (enum ScreenFade). */
 s8 ScriptTask::cmd_fade_screen(void *unused, s32 *args)
 {
@@ -4322,6 +4511,10 @@ s8 ScriptTask::cmd_control_fade(void *unused, s32 *args)
     return 1;
 }
 
+/* ==========================================================================
+ * Menus, the end of the game and the inventory
+ * ========================================================================== */
+
 /* Script command: opens menu args[0], the save menu for SCRIPT_SAVE_MENU. */
 s8 ScriptTask::cmd_open_menu(void *unused, s32 *args)
 {
@@ -4374,6 +4567,10 @@ s8 ScriptTask::cmd_allow_switch(void *unused, s32 *args)
     return 1;
 }
 
+/* ==========================================================================
+ * Bros together, spinning and pair moves
+ * ========================================================================== */
+
 /* Script command: waits until the bros are together. */
 s8 ScriptTask::cmd_wait_bros_together(ScriptThread *thread, s32 *args)
 {
@@ -4392,6 +4589,7 @@ s8 ScriptTask::cmd_control_spin(ScriptThread *thread, s32 *args)
 {
     s32 mode = (*args >> 1) & 0xF;
 
+    /* mode 0 is the peg, mode 1 the whirlwind; bit 0 set means wait until it is over */
     switch (mode)
     {
     case 0:
@@ -4484,6 +4682,10 @@ s8 ScriptTask::cmd_set_pair_move(void *unused, s32 *args)
     return 1;
 }
 
+/* ==========================================================================
+ * Room effects, transitions and bros' actions
+ * ========================================================================== */
+
 /* Script command: an effect of the whole screen (enum RoomDisplay). */
 s8 ScriptTask::cmd_room_display(void *unused, s32 *args)
 {
@@ -4575,6 +4777,10 @@ s8 ScriptTask::cmd_set_var_contact_keys(ScriptThread *thread, s32 *args, s32 *va
     return 1;
 }
 
+/* ==========================================================================
+ * Watches and conditions
+ * ========================================================================== */
+
 /* Script command: says what a watch is about. args: the watch, flags, an entry index. With flag bit 1 the
  * entry is what has to be in box (flag bit 0), and an index past the last entry stands for the active
  * bro, or the leading one when it is odd. Without it the entry is the object the watch is for. */
@@ -4634,6 +4840,10 @@ void ScriptTask::wait_for_move(FieldObj *obj, ScriptThread *thread, u32 unused)
     thread->flags |= SCRIPT_WAIT_MOVE;
 }
 
+/* ==========================================================================
+ * The side thread and the run of the field's scripts
+ * ========================================================================== */
+
 /* The task that runs the side thread */
 SideScript::SideScript(u8 prio, const char *tag) : ScriptTask(prio, tag)
 {
@@ -4665,6 +4875,7 @@ void FieldScript::run()
     ScriptThread *thread = gFieldScript->threads;
     do
     {
+        /* a thread waiting for the camera's scroll: the room moves the scroll on */
         if (thread->flags & SCRIPT_WAIT_SCROLL)
         {
             ROOM->step_scroll();
@@ -4676,6 +4887,7 @@ void FieldScript::run()
 
             if (!idle)
             {
+                /* the thread runs its commands until it has to wait */
                 u32 done = owner->next_command(NULL, thread);
 
                 while (done == 0)
@@ -4703,12 +4915,17 @@ void FieldScript::run()
     step_shake();
     step_motions();
 
+    /* the text box goes on with its text */
     if (gFieldText->state->openBoxes != 0)
     {
         gFieldText->state->openBoxes = gFieldText->update();
         gFieldText->scroll_step();
     }
 }
+
+/* ==========================================================================
+ * Text windows and starting the scripts of a room
+ * ========================================================================== */
 
 /* Shows text in a window that is centred on the screen at height y and as wide as the text, or as `width`
  * tiles. */
@@ -4888,6 +5105,10 @@ void FieldScript::reset()
     gFieldScript->shakeMode = SHAKE_OFF;
 }
 
+/* ==========================================================================
+ * Waits, watches and the shake of the screen
+ * ========================================================================== */
+
 /* Lets the threads and objects go on whose waits are over, and starts the script of each watch whose
  * condition holds. */
 void FieldScript::update_waits()
@@ -4896,6 +5117,7 @@ void FieldScript::update_waits()
     ScriptThread *thread = gFieldScript->threads;
     u16 *flags = &thread->flags;
 
+    /* the first three threads: a scroll that is over ends its wait, and timers count down */
     for (; i > 0; i--, flags += sizeof(ScriptThread) / 2, thread++)
     {
         if ((*flags & SCRIPT_WAIT_SCROLL) && ROOM->is_scrolling() == 0)
@@ -4904,6 +5126,7 @@ void FieldScript::update_waits()
             thread_count_wait(thread);
     }
 
+    /* the objects: their waits end when their move, jump, animation or scroll is over */
     Room *room = (Room *)parent;
 
     i = room->entryCount;
@@ -4927,6 +5150,7 @@ void FieldScript::update_waits()
         }
     }
 
+    /* a watch delay runs down first; no watch is checked in this frame */
     if (gFieldScript->watchDelay != 0)
     {
         gFieldScript->watchDelay--;
@@ -4936,6 +5160,8 @@ void FieldScript::update_waits()
     ScriptWatch *next = gFieldScript->watches;
 
     u32 mask = gFieldScript->watchMask;
+
+    /* each watch that is on waits out its delay, then starts its script when the condition holds */
     for (i = 0; mask != 0; i++)
     {
         if (mask & 1)
@@ -4971,9 +5197,11 @@ void FieldScript::step_shake()
     s16 magnitude;
     s16 *offset;
 
+    /* no shake is going on, so nothing moves */
     if (gFieldScript->shakeCount == 0 && gFieldScript->shakeMode == SHAKE_OFF)
         return;
 
+    /* the shake is up and down or sideways, as it was started */
     if (gFieldScript->shakeVertical)
         offset = &ROOM->shakeY;
     else
@@ -4991,6 +5219,7 @@ void FieldScript::step_shake()
         edge = -gFieldScript->shakeAmp;
     }
 
+    /* at the edge of the amplitude the shake turns back, and counts down */
     if (magnitude >= gFieldScript->shakeAmp)
     {
         if (gFieldScript->shakeCount != 0)
@@ -5003,6 +5232,7 @@ void FieldScript::step_shake()
         gFieldScript->shakeStep *= -1;
     }
 
+    /* settling: once the offset is within one step of zero, the shake is off */
     if (gFieldScript->shakeMode == SHAKE_SETTLE)
     {
         edge = gFieldScript->shakeStep;
@@ -5029,6 +5259,10 @@ void FieldScript::step_shake()
     }
 }
 
+/* ==========================================================================
+ * Motions of the layers and the objects
+ * ========================================================================== */
+
 /* Moves each running motion one step toward its target; it ends when both axes have arrived. Motions 1
  * and 2 are the offsets of the map's layers. */
 void FieldScript::step_motions()
@@ -5036,6 +5270,7 @@ void FieldScript::step_motions()
     MotionSlot *slot = gFieldScript->motions;
     s32 i = 0;
 
+    /* each of the four motion slots that is running moves */
     for (; i <= 3; slot++, i++)
     {
         if (gFieldScript->motionMask & (1 << i))
@@ -5043,6 +5278,7 @@ void FieldScript::step_motions()
             /* bit 0: x has arrived, bit 1: y has */
             s16 arrived = 0;
 
+            /* x goes on by its speed, and stops at its limit */
             if (slot->vx >= 0)
             {
                 if (slot->x - slot->xBase >= ONE_PIXEL)
@@ -5104,11 +5340,16 @@ void FieldScript::step_motions()
                 (ROOM->map)->move_layer(i - 1, (slot->x - slot->xBase) / 256, (slot->y - slot->yBase) / 256);
             }
 
+            /* both axes arrived: the motion ends */
             if (arrived == 3)
                 gFieldScript->motionMask &= ~(1 << i);
         }
     }
 }
+
+/* ==========================================================================
+ * Clearing the text box and starting events
+ * ========================================================================== */
 
 FieldScript::~FieldScript()
 {

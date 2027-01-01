@@ -35,12 +35,14 @@ void mb_draw_coin_meters(void)
     u16 *left;
     u16 *right;
 
+    /* the meters of the players: empty coin slots, then P and the number */
     for (i = 0; i < METER_COINS; i++)
         map[18 * 32 + 1 + i] = METER_TILE_EMPTY;
 
     map[19 * 32 + 2] = TILE_METER_P;
     map[19 * 32 + 3] = TILE_METER_NUMBER;
 
+    /* meters for the other players, if there are any */
     if (playerMax != 0)
     {
         for (i = 0; i < METER_COINS; i++)
@@ -68,6 +70,7 @@ void mb_draw_coin_meters(void)
         }
     }
 
+    /* a frame around the meter of this console, with a gap in its bottom edge */
     left = map + gMeterPlaces[gMb.game->localPlayer];
     *left = TILE_FRAME_TOP_LEFT;
     right = map + gMeterPlaces[gMb.game->localPlayer] + 6;
@@ -94,6 +97,7 @@ void mb_draw_back_picture(u8 style)
     {
     case FIELD_STYLE_PIPES:
     default:
+        /* the picture: eight by eight blocks of four by four tiles */
         for (y = 0; y < 8; y++)
         {
             for (x = 0; x < 8; x++)
@@ -190,6 +194,7 @@ void mb_place_coins(const u8 *coins)
     u32 map = FIELD_MAP;
     u32 line; /* y of two cells, then the address of their tiles */
 
+    /* no coins until the list is placed */
     gMb.game->hasCoins = false;
     if (coins == NULL)
         return;
@@ -203,9 +208,11 @@ void mb_place_coins(const u8 *coins)
         u8 kind = *coins++;
         u16 cell = CELL_COIN;
 
+        /* the other kind of coin uses the cells four further on */
         if (kind)
             cell = CELL_COIN + 4;
 
+        /* a coin is a square of four cells: two rows of two */
         line = y;
         mb_cell_set(cell, x, line);
         mb_cell_set(cell + 1, x + 8, line);
@@ -213,6 +220,7 @@ void mb_place_coins(const u8 *coins)
         mb_cell_set(cell + 2, x, line);
         mb_cell_set(cell + 3, x + 8, line);
 
+        /* the map address of the coin: the block of the screen, then the place in it */
         column = (x >> 2) & 0x3E;
         if (x > 255)
             column |= FIELD_MAP_BLOCK_RIGHT;
@@ -226,6 +234,7 @@ void mb_place_coins(const u8 *coins)
         cell++;
         *(u16 *)(line + 2) = gCellTiles[cell];
 
+        /* the second row of the coin */
         row += 0x40;
         cell++;
         line = column + (row + map);
@@ -245,8 +254,10 @@ void mb_field_setup(const struct MbSceneRecord *scene)
     u16 number; /* bytes of a routine, then the number of the stage */
     u8 digit;
 
+    /* the heap is tidied before the stage is set up */
     mb_heap_coalesce(&gMb.heap);
 
+    /* the helper routines are copied to RAM the first time only */
     if (gMb.game->findOverlap == NULL)
     {
         number = (u32)mb_actor_pow - (u32)mb_enemy_find_overlap;
@@ -287,6 +298,7 @@ void mb_field_setup(const struct MbSceneRecord *scene)
         gMb.game->drawPlayer = (void *)((u32)gMb.game->drawPlayer + 1);
     }
 
+    /* the four background layers of the field */
     REG_BG0CNT = gMb.bg0cnt = BGCNT_SCREENBASE(16) | BGCNT_TXT256x512;
     REG_BG1CNT = gMb.bg1cnt = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(18) | BGCNT_TXT512x512;
     REG_BG2CNT = gMb.bg2cnt = BGCNT_SCREENBASE(23) | BGCNT_TXT512x512;
@@ -294,6 +306,7 @@ void mb_field_setup(const struct MbSceneRecord *scene)
     CpuCopy16(gBattleBgPalette, gMb.bgPalette, sizeof(gMb.bgPalette));
     CpuCopy16(gBattleObjPalette, gMb.objPalette, sizeof(gMb.objPalette));
 
+    /* the castle battle uses the lava colours */
     if (gMbGameKind == GAME_BATTLE && scene->style == FIELD_STYLE_CASTLE)
     {
         gMb.bgPalette[0x13] = gLavaColors[0];
@@ -305,11 +318,13 @@ void mb_field_setup(const struct MbSceneRecord *scene)
         gMb.objPalette[0xCB] = gLavaColors[3];
     }
 
+    /* the palettes go to the hardware; then the maps are cleared */
     CpuCopy16(gMb.bgPalette, (void *)BG_PLTT, sizeof(gMb.bgPalette));
     CpuCopy16(gMb.objPalette, (void *)OBJ_PLTT, sizeof(gMb.objPalette));
     CpuFill16(0, BG_MAP(16), 0xE00);
     CpuFill16(0, RESULT_MAP, 0x2000);
 
+    /* the field is allocated once; later stages reuse it */
     if (gMb.scene == NULL)
     {
         gMb.scene = mb_heap_alloc(&gMb.heap, sizeof(struct MbField));
@@ -326,6 +341,7 @@ void mb_field_setup(const struct MbSceneRecord *scene)
     if (gMb.game->stageTitle == NULL)
         gMb.game->stageTitle = mb_heap_alloc(&gMb.heap, sizeof(struct MbStageTitle));
 
+    /* the stage number goes up by one, at most 99; the title gets its digits */
     title = gMb.game->stageTitle;
     title->unused0 = 0;
     number = gMb.level;
@@ -336,6 +352,7 @@ void mb_field_setup(const struct MbSceneRecord *scene)
     gMb.level = number;
     digit = 0;
 
+    /* the digits are found by subtracting */
     while (number > 99)
     {
         digit++;
@@ -354,12 +371,14 @@ void mb_field_setup(const struct MbSceneRecord *scene)
     title->tens = digit;
     title->ones = number;
 
+    /* the background picture of this style */
     mb_draw_back_picture(scene->style);
     mb_fill_oam_shadow();
     gMb.oamCount = 0;
     gMb.oamTail = 111;
     CpuCopy32(gMb.oam, (void *)OAM, sizeof(gMb.oam));
 
+    /* a small box is drawn in the result map */
     mb_draw_box(RESULT_MAP + 9, 10, 2, 2);
     gMb.game->waterFrame = gMb.game->waterTimer = 0;
     gMb.game->timer = 0;

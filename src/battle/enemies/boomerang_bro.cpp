@@ -104,17 +104,20 @@ static void boomerang_bro_throw_release(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
+        /* a straight or a wide throw, by the aim */
         if (obj->work[AIM_VARIANT] == THROW_STRAIGHT)
             sprite_set_action(obj, BOOMERANG_BRO_THROWS_STRAIGHT, SAME_SPRITE, 0);
         else
             sprite_set_action(obj, BOOMERANG_BRO_THROWS_WIDE, SAME_SPRITE, 0);
 
+        /* the throw pose holds until the boomerang is thrown */
         obj->sprite->endMode = ANIM_HOLD_LAST;
         obj->timer = 0;
         Actor *shot = actor_spawn(obj->part, SPRITE_BOOMERANG, obj->baseX / ONE_PIXEL - 16,
                            obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 32, obj->sprite->flipX, 1);
         obj->child = shot;
 
+        /* the boomerang gets the bro's attack, target and hit settings */
         shot->shadow = 1;
         shot->hitOnce = obj->hitOnce;
         shot->skipHurt = obj->skipHurt;
@@ -124,6 +127,7 @@ static void boomerang_bro_throw_release(Actor *obj)
         contact_list_add_enemy(shot);
         shot->drawGroup = obj->drawGroup;
 
+        /* a straight throw: the boomerang flies on a straight way */
         if (obj->work[AIM_VARIANT] == THROW_STRAIGHT)
         {
             shot->dx = (shot->baseX - obj->target->part->homeX) / ONE_PIXEL;
@@ -149,6 +153,7 @@ static void boomerang_bro_throw_release(Actor *obj)
             play_sound(SE_ENEMY_THROW, -1);
         }
 
+        /* the bro waits until the boomerang comes back */
         obj->state = boomerang_bro_throw_wait;
     }
 }
@@ -201,12 +206,15 @@ static void boomerang_bro_throw_swing(Actor *obj)
     }
 }
 
+/* Boomerang Bro waits for the boomerang and catches it with the pose that fits. */
 static void boomerang_bro_throw_wait(Actor *obj)
 {
     s16 caught = obj->timer;
 
+    /* the boomerang has come back: the catch starts */
     if (caught != 0)
     {
+        /* the first catch stops the throw sound and shows the catch pose */
         if (caught == 1)
         {
             if (obj->work[AIM_VARIANT] == THROW_STRAIGHT)
@@ -229,6 +237,7 @@ static void boomerang_bro_throw_wait(Actor *obj)
             sprite_set_action(obj, BOOMERANG_BRO_CATCHES_WIDE_2, SAME_SPRITE, 0);
         }
 
+        /* the catch state takes over */
         obj->state = boomerang_bro_throw_catch;
     }
 }

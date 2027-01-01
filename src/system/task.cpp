@@ -55,6 +55,7 @@ Task::Task(u8 prio, const char *tag)
     }
     else
     {
+        /* go down the list until a task with a higher priority number comes */
         while (1)
         {
             if (node->prio > prio)
@@ -75,6 +76,7 @@ Task::Task(u8 prio, const char *tag)
                 break;
             }
 
+            /* not found yet: go on to the next task */
             if (node->next != NULL)
             {
                 node = node->next;
@@ -97,10 +99,13 @@ Task::Task(u8 prio, const char *tag)
 
     this->prio = prio;
     resume();
+
+    /* by default the task runs once a frame */
     period = 1;
     periodCount = 0;
     runCount = 0;
 
+    /* the four-letter tag is copied */
     for (s32 j = 0; j < 4; j++)
         this->tag[j] = tag[j];
 
@@ -115,21 +120,25 @@ void run_tasks(void)
     {
         bool done;
 
+        /* the loop repeats while a task still has a run to do this frame */
         do
         {
             done = true;
 
+            /* the next task is kept first, in case the task removes itself */
             for (Task *task = gSys.listHead; task != NULL; task = gSys.iter)
             {
                 gSys.iter = task->next;
                 gSys.current = task;
 
+                /* only active tasks run */
                 if (task->active)
                 {
                     if (!task->ranThisFrame)
                     {
                         s32 period = task->period;
 
+                        /* a negative period: runs every -period frames */
                         if (period & TASK_PERIOD_SIGN)
                         {
                             if (++task->periodCount >= -period)
@@ -146,6 +155,7 @@ void run_tasks(void)
                         }
                         else
                         {
+                            /* a positive period: the task runs now, and again if more runs are due */
                             task->run();
 
                             if (gSys.current != NULL)
@@ -164,6 +174,7 @@ void run_tasks(void)
         } while (!done);
     }
 
+    /* at the end of the frame the flags are reset for the next frame */
     for (Task *node = gSys.listHead; node != NULL; node = node->next)
     {
         node->ranThisFrame = 0;

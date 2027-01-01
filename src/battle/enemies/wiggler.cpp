@@ -106,15 +106,23 @@ static void wiggler_run_slow_come(Actor *self)
     }
 }
 
+/* ==========================================================================
+ * The slow run: the body runs and comes back
+ * ========================================================================== */
+
+/* Wiggler waits for a moment. Then its whole body starts to run, and each part can hit a bro and be jumped
+ * on. */
 static void wiggler_run_slow_wait(Actor *self)
 {
     /* After a moment all parts of the body run, and all of them can hit a bro and be jumped on. */
     if (++self->timer >= 32)
     {
+        /* the body shows the run, and the rolling sound starts */
         sprite_set_action(self, WIGGLER_RUNS, SAME_SPRITE, 0);
         play_sound(SE_ENEMY_ROLL, -1);
         ActorPart *entry = self->part->link;
 
+        /* every part of the body is set up to touch the bros */
         while (1)
         {
             Actor *part = &entry->body;
@@ -126,11 +134,14 @@ static void wiggler_run_slow_wait(Actor *self)
             part->hitOnce = self->hitOnce;
             part->skipHurt = self->skipHurt;
 
+            /* each part takes the attack and the target of Wiggler */
             part->attack = self->attack;
             part->part->attackIndex = self->part->attackIndex;
             part->work[0] = self->work[0];
             part->work[1] = self->work[1];
             part->work[2] = self->work[2];
+
+            /* the part can now hit a bro and be jumped on */
             contact_list_add_enemy(part);
             part->handlers[CONTACT_JUMP] = wiggler_part_contact_jump;
             part->handlers[CONTACT_HAMMER] = NULL;
@@ -141,17 +152,20 @@ static void wiggler_run_slow_wait(Actor *self)
             entry = entry->link;
         }
 
+        /* next: Wiggler goes off to the left and comes back */
         self->timer = 0;
         self->state = wiggler_run_slow_over;
     }
 }
 
+/* Wiggler runs off the screen to the left, comes back in from the right, and stops at its place. */
 static void wiggler_run_slow_over(Actor *self)
 {
     /* Off to the left, then in again from the right to its place */
     self->pos.x -= 0x2CC;
     self->timer += 1;
 
+    /* every six frames a running effect is shown at its place */
     if (self->timer > 5)
     {
         self->timer = 0;
@@ -159,8 +173,10 @@ static void wiggler_run_slow_over(Actor *self)
                         self->baseZ / ONE_PIXEL, self);
     }
 
+    /* it has left the screen on the left */
     if (self->sprite->x < -48)
     {
+        /* it comes back at the right edge of the screen */
         self->pos.x = gWorld->battleMap->camera_x() * ONE_PIXEL + 288 * ONE_PIXEL;
         self->pos.y = self->part->homeY;
         ActorPart *node = self->part->link;
@@ -169,6 +185,7 @@ static void wiggler_run_slow_over(Actor *self)
         {
             Actor *part = &node->body;
 
+            /* while they come back the parts cannot hurt anyone */
             contact_list_remove(part);
             part->noContact = 0;
             part->target = 0;
@@ -181,6 +198,7 @@ static void wiggler_run_slow_over(Actor *self)
         }
     }
 
+    /* when it is back home, it stops there */
     if (self->baseX >= self->part->homeX)
     {
         s32 stopX = self->part->homeX;
@@ -194,6 +212,10 @@ static void wiggler_run_slow_over(Actor *self)
         }
     }
 }
+
+/* ==========================================================================
+ * Starts of the runs, and jumps on the body
+ * ========================================================================== */
 
 u32 wiggler_run_slow_start(Actor *self)
 {
@@ -263,6 +285,10 @@ static void wiggler_run_approach(Actor *self)
     self->targetY = self->baseY;
     self->state = wiggler_run_come;
 }
+
+/* ==========================================================================
+ * The stamp: rear up, feet wave, drop
+ * ========================================================================== */
 
 static void wiggler_stamp_rear_up(Actor *self)
 {
@@ -342,6 +368,11 @@ void load_obj_palette_picture(s32 entry, s32 picture)
     gSys.objPalDirty |= 1 << palette;
 }
 
+/* ==========================================================================
+ * The run at the bro: come, wait, run over
+ * ========================================================================== */
+
+/* Wiggler comes toward its bro in small steps, and stops a set distance to the bro's right. */
 static void wiggler_run_come(Actor *self)
 {
     /* One of the steps of 1/8 pixel towards the bro (both runs take them alike); it stops WIGGLER_DISTANCE
@@ -358,12 +389,14 @@ static void wiggler_run_come(Actor *self)
     self->pos.x = self->targetX + (offset[0] << 2);
     self->pos.y = self->targetY + (*offsetY << 2);
 
+    /* Wiggler has arrived: it appears with a sound and runs on the spot */
     if ((self->timer << 7) >= distance)
     {
         play_sound(SE_APPARITION, -1);
         sprite_set_action(self, WIGGLER_RUNS_ON_THE_SPOT, SAME_SPRITE, 0);
         self->timer = 0;
 
+        /* it is placed right of the bro */
         target = self->target;
         self->pos.x = target->baseX + WIGGLER_DISTANCE;
         self->pos.y = target->baseY;
@@ -371,11 +404,13 @@ static void wiggler_run_come(Actor *self)
     }
 }
 
+/* Wiggler runs on the spot for a moment, and then it runs over the screen. */
 static void wiggler_run_wait(Actor *self)
 {
     /* After a moment all parts of the body run, and all of them can hit a bro and be jumped on. */
     if (++self->timer >= 16)
     {
+        /* the run starts, with the rolling sound */
         sprite_set_action(self, WIGGLER_RUNS, SAME_SPRITE, 0);
         play_sound(SE_ENEMY_ROLL, -1);
         ActorPart *entry = self->part->link;
@@ -406,11 +441,13 @@ static void wiggler_run_wait(Actor *self)
             entry = entry->link;
         }
 
+        /* next: the body goes off to the left and comes back */
         self->timer = 0;
         self->state = wiggler_run_over;
     }
 }
 
+/* Wiggler runs off the screen to the left and comes back from the right to its place, as in the slow run. */
 static void wiggler_run_over(Actor *self)
 {
     /* Off to the left, then in again from the right to its place */
@@ -424,12 +461,14 @@ static void wiggler_run_over(Actor *self)
                         self->baseZ / ONE_PIXEL, self);
     }
 
+    /* it has left the screen on the left */
     if (self->sprite->x < -48)
     {
         self->pos.x = gWorld->battleMap->camera_x() * ONE_PIXEL + 288 * ONE_PIXEL;
         self->pos.y = self->part->homeY;
         ActorPart *node = self->part->link;
 
+        /* the parts cannot hurt anyone while they come back */
         for (;;)
         {
             Actor *part = &node->body;
@@ -446,6 +485,7 @@ static void wiggler_run_over(Actor *self)
         }
     }
 
+    /* when it is back home, it stops there */
     if (self->baseX >= self->part->homeX)
     {
         s32 stopX = self->part->homeX;
@@ -460,12 +500,18 @@ static void wiggler_run_over(Actor *self)
     }
 }
 
+/* ==========================================================================
+ * The stamp's wave: drawing and spreading
+ * ========================================================================== */
+
+/* Draws the trail of the stamp wave while it spreads, and hands back the picture palettes when it is over. */
 static void wiggler_wave_draw_task(LayerTileTask *task)
 {
     Actor *owner = task->owner;
 
     if (owner->child != NULL)
     {
+        /* the trail points are placed as background tiles */
         layer_tile_find_free_palettes();
         u32 tile = 512;
 
@@ -478,33 +524,40 @@ static void wiggler_wave_draw_task(LayerTileTask *task)
     }
     else
     {
+        /* palette 15 is saved, and the palette slots are shifted */
         MEM_COPY(gWorkBuf->savedPalettes[15], OBJ_PALETTE(15), PALETTE_SIZE);
         gSys.objPalDirty |= 1 << 15;
         gActiveObjList->palSlots[15] = gActiveObjList->palSlots[14];
         gActiveObjList->palSlots[14] = gActiveObjList->palSlots[13];
 
+        /* palettes that were lent are made free again */
         for (s32 i = 0; i < 15; i++)
         {
             if (gActiveObjList->palSlots[i] == PAL_SLOT_LENT)
                 gActiveObjList->palSlots[i] = OBJ_SLOT_FREE;
         }
 
+        /* the task is finished */
         task->active = 0;
     }
 }
 
+/* When the stamp has landed, a trail actor is made and spreads the wave around Wiggler. */
 static void wiggler_stamp_wave(Actor *self)
 {
     if (self->sprite->animDone)
     {
+        /* Wiggler lands with an effect */
         sprite_set_action(self, WIGGLER_LANDS, SAME_SPRITE, 0);
         effect_spawn_at(EFFECT_WIGGLER_LANDS, self->baseX / ONE_PIXEL, self->baseY / ONE_PIXEL,
                         self->baseZ / ONE_PIXEL, self);
 
+        /* the trail is a new actor at the feet of Wiggler */
         Actor *trail = actor_spawn(self->part, 0, self->baseX / ONE_PIXEL - 20, self->baseY / ONE_PIXEL - 8,
                                    self->baseZ / ONE_PIXEL, 1, 1);
         self->child = trail;
 
+        /* the wave starts small, at the centre */
         trail->work[CIRCLE_RADIUS] = 0;
         trail->attack = self->attack;
         trail->target = self->target;
@@ -512,6 +565,7 @@ static void wiggler_stamp_wave(Actor *self)
         trail->targetY = trail->pos.y;
         trail->dx = 0;
 
+        /* the trail gets 19 more points */
         for (s32 i = 0; i < 19; i++)
         {
             SpriteNode *node = sprite_node_alloc(trail->baseX, trail->baseY, trail->baseZ);
@@ -520,12 +574,15 @@ static void wiggler_stamp_wave(Actor *self)
             trail->pos.next = node;
         }
 
+        /* the trail spreads, and the wave is drawn */
         trail->state = wiggler_wave_spread;
         self->state = wiggler_wave_start_draw;
         play_sound(SE_QUAKE, -1);
     }
 }
 
+/* The ring of the stamp wave grows around Wiggler. A bro standing on the ground when the ring passes is
+ * hit, and the wave ends when it is big enough. */
 static void wiggler_wave_spread(Actor *self)
 {
     self->dx += 20;
@@ -535,6 +592,7 @@ static void wiggler_wave_spread(Actor *self)
     SpriteNode *prev = node;
     s32 i = 0;
 
+    /* the points of the trail are placed on the ring */
     while (node != NULL)
     {
         s32 angle = DIV(i * 96, 20) + 80;
@@ -542,6 +600,7 @@ static void wiggler_wave_spread(Actor *self)
         node->x = self->targetX + radius * (gCosineTable[angle & 0xFF] / 64);
         node->y = self->targetY + (radius * (gSineTable[angle & 0xFF] / 64)) / 2;
 
+        /* points that are too high are cut off the trail */
         if (node->y <= 64 * ONE_PIXEL)
         {
             prev->next = NULL;
@@ -556,6 +615,7 @@ static void wiggler_wave_spread(Actor *self)
         node = node->next;
     }
 
+    /* the ring hits the bro it is aimed at, if he is on the ground */
     Actor *bro = self->target;
     s32 dx = (bro->baseX - self->targetX) / ONE_PIXEL;
 
@@ -567,6 +627,7 @@ static void wiggler_wave_spread(Actor *self)
         enemy_attack_hit(self, bro, FACE_UNKNOWN);
     }
 
+    /* the other bro gets the same check */
     ActorPart *other = other_active_hero(bro->part);
     if (other != NULL)
     {
@@ -582,6 +643,7 @@ static void wiggler_wave_spread(Actor *self)
         }
     }
 
+    /* the wave has spread far enough: it ends */
     if (radius >= 200)
     {
         sound_stop_song(SE_QUAKE);

@@ -135,15 +135,23 @@ static void hermie_slam_wait(Actor *obj)
     }
 }
 
+/* ==========================================================================
+ * Hermie's claws: the slam
+ * ========================================================================== */
+
+/* Hermie's claw strikes once its slam animation is done and its timer has run out; the near or the far
+ * claw has its own hit box. */
 static void hermie_slam_strike(Actor *obj)
 {
     if (obj->sprite->animDone && --obj->timer <= 0)
     {
         u32 hitbox;
 
+        /* the claw strikes with a sound */
         play_sound(SE_HERMIE_CLAW_STRIKES, -1);
         obj->work[TURN_TIME] = 0;
 
+        /* the far claw or the near claw, as the turn says */
         if (obj->work[TURN_SIDE] == CLAW_FAR)
         {
             sprite_set_action(obj, HERMIE_FAR_CLAW_STRIKES, SAME_SPRITE, 0);
@@ -155,6 +163,7 @@ static void hermie_slam_strike(Actor *obj)
             hitbox = HITBOX_HERMIE_NEAR_CLAW_STRIKES;
         }
 
+        /* the hit box follows the claw */
         gEffectFollower = actor_spawn_hitbox(obj, hitbox);
         obj->hitOnce = 1;
         obj->handlers[CONTACT_BODY] = hermie_claw_touch;
@@ -205,12 +214,18 @@ static void hermie_slam_start(Actor *obj)
     obj->state = hermie_slam_raise;
 }
 
+/* ==========================================================================
+ * Spitting shots at the heroes
+ * ========================================================================== */
+
+/* Hermie spits at a hero who is still up; when both are out of the fight, it stands still. */
 static void hermie_spit_shoot(Actor *obj)
 {
     if (obj->sprite->animDone)
     {
         ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
 
+        /* both heroes are out of the fight: Hermie stands */
         if (gWorld->slots[SLOT_LUIGI]->body.side != SIDE_HERO && marioPart->body.side != SIDE_HERO)
         {
             sprite_set_action(obj, HERMIE_STANDS, SAME_SPRITE, 0);
@@ -220,15 +235,18 @@ static void hermie_spit_shoot(Actor *obj)
         {
             Actor *shot;
 
+            /* Hermie spits: the spit animation starts and a shot is made */
             sprite_set_action(obj, HERMIE_SPITS, SAME_SPRITE, 0);
             effect_spawn_at(EFFECT_HERMIE_SPITS, obj->baseX / ONE_PIXEL, obj->baseY / ONE_PIXEL,
                             obj->baseZ / ONE_PIXEL, obj);
 
+            /* the shot is a new actor, linked to Hermie */
             shot =
                 actor_spawn(obj->part, SPRITE_HERMIE_SHOT, obj->baseX / ONE_PIXEL - 26,
                             obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL + 11, obj->sprite->flipX, 1);
             obj->child = shot;
 
+            /* the shot hurts like Hermie does */
             shot->shadow = 2;
             shot->hitOnce = obj->hitOnce;
             shot->skipHurt = 0;
@@ -241,6 +259,7 @@ static void hermie_spit_shoot(Actor *obj)
             shot->handlers[CONTACT_BODY] = hermie_shot_touch;
             shot->handlers[CONTACT_HAMMER] = hermie_shot_hit_by_hammer;
 
+            /* the shot aims at a hero who is still up */
             shot->state = hermie_shot_aim;
             shot->work[BOB_SPEED] = obj->work[SPIT_SPEED];
             sprite_set_action(shot, HERMIE_SHOT_APPEARS, SAME_SPRITE, 0);
@@ -331,6 +350,10 @@ u32 hermie_spit(Actor *obj)
     obj->state = hermie_spit_start;
     return 1;
 }
+
+/* ==========================================================================
+ * The slam: raising, switching and following through
+ * ========================================================================== */
 
 static void hermie_slam_raise(Actor *obj)
 {

@@ -28,6 +28,10 @@ static void hit_apply_to_bro(Actor *attacker, Actor *target, s32 damage, s32 pos
                              s32 popupKind);
 static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit);
 
+/* ==========================================================================
+ * A bro's attack hits a battler
+ * ========================================================================== */
+
 /* A bro's attack hits a battler: takes the damage off its HP, shows the number and gives it the statuses of
  * the hit (the HIT_ bits). Returns an enum AttackResult. */
 s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hit)
@@ -39,11 +43,14 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
     ActorPart *victim = target->part;
 
     gWorld->fixedDamage = 0;
+
+    /* only heroes and enemies get hit */
     if (victim->body.side != SIDE_HERO && victim->body.side != SIDE_ENEMY)
         return ATTACK_BEATS;
     if (target->sprite == 0)
         target = &target->part->body;
 
+    /* remember whether the attacker landed on the target */
     gWorld->landedOn = (hit & HIT_LANDS_ON) != 0;
     s32 power = -1;
     s32 scale = 0x100;
@@ -53,6 +60,7 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
     {
         const Attack *attack = target->attack;
 
+        /* a jump misses an enemy whose attack is not open */
         if (attack != NULL && (hit & HIT_WEAPON) == HIT_JUMP && (attack->openFlags & ATTACK_OPEN) == 0)
             return ATTACK_AVOIDED;
     }
@@ -64,9 +72,11 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
         else
             kind = 0;
 
+        /* the enemy reacts to the hit: it avoids it, is immune, or takes it */
         s32 code = part_reaction_to(victim, kind);
         if (code == REACTION_AVOID)
         {
+            /* a jump onto an enemy that avoids it hurts the hero, unless his badge allows it */
             if ((hit & HIT_WEAPON) == HIT_JUMP)
             {
                 if (actor->part->gearEffect[WORN_BADGE] != GEAR_EFFECT_SPINY_JUMP && !(hit & HIT_PIERCES))
@@ -82,18 +92,22 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
                 }
             }
 
+            /* a dodged hammer or hand is a miss */
             if (code == REACTION_AVOID &&
                 ((hit & HIT_WEAPON) == HIT_HAMMER || (hit & HIT_WEAPON) == HIT_HAND))
             {
+                /* a counter or a reaching hit still lands */
                 if ((hit & HIT_KIND) == HIT_COUNTER || (hit & HIT_REACHES))
                 {
                     code = 0;
                 }
                 else
                 {
+                    /* the enemy springs back home, after a wait if the hit says so */
                     if (hit & HIT_AVOIDED_WAITS)
                         target->state = actor_spring_home_delayed;
 
+                    /* the word MISS shows over the attacker */
                     battle_word_show(WORD_MISS, actor, -32, -24);
 
                     if (((hit >> 8) & 0xF) == 1)
@@ -118,6 +132,7 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
             }
         }
 
+        /* an immune enemy takes exactly 1 damage */
         if (code == REACTION_IMMUNE)
         {
             gWorld->fixedDamage = 1;
@@ -125,6 +140,7 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
             code = 0;
         }
 
+        /* a dodge or a spike ends the hit here */
         if (code > 0)
         {
             gWorld->fixedDamage = 0;
@@ -135,10 +151,12 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
     const PartTemplate *tmpl = victim->tmpl;
     s32 popupKind = POPUP_NORMAL;
 
+    /* no fixed power: the damage is worked out from the attack */
     if (power <= 0)
     {
         u32 roll;
 
+        /* the row of the hurt poses: set by the kind of hit */
         if ((hit & HIT_KIND) == HIT_COUNTER)
         {
             row = 0;
@@ -157,9 +175,11 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
                 row = 1;
         }
 
+        /* the extra effect of the hit: an item drop or a status */
         switch (hit & HIT_EXTRA)
         {
         case HIT_DROPS_ITEM:
+            /* the enemy drops one of its two items, by weight, only once */
             if (target->part->turns.dropState == 0)
             {
                 s32 weight = tmpl->dropWeight0;
@@ -179,6 +199,7 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
 
             break;
 
+        /* the poison of the hit: short or long */
         case HIT_POISONS_SHORT:
             actor->hitStatus = STATUS_POISON_SHORT;
             break;
@@ -200,6 +221,7 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
             break;
         }
 
+        /* fire or thunder against a weak element: a critical hit */
         if (((hit & HIT_FIRE) != 0 && tmpl->fire == ELEMENT_WEAK) ||
             ((hit & HIT_THUNDER) != 0 && tmpl->thunder == ELEMENT_WEAK))
         {
@@ -214,6 +236,7 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
         {
             s32 luckPct;
 
+            /* a lucky hit: rolled against a chance from both battlers' levels and Stache */
             roll = rand_below(100, mt19937_next());
             s32 stache = attacker->stache;
             s32 own;
@@ -229,12 +252,14 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
             s32 targetStache = *(s16 *)tmpl << 8;
             s32 ownStache = attacker->stache_8_8();
 
+            /* a battler at the top level cannot get a lucky hit */
             if (targetLevel == LEVEL_MAX * 0x100)
             {
                 luckPct = 0;
             }
             else
             {
+                /* levels close to each other: a chance of 6 to 15 percent */
                 if (ownLevel <= targetLevel * 25 / 256 + targetLevel + 1 &&
                     ownLevel >= targetLevel - targetLevel * 25 / 256 - 1)
                 {
@@ -248,6 +273,7 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
                 {
                     s32 margin = targetLevel / 4;
 
+                    /* levels a bit apart: 10 to 20 percent */
                     if (ownLevel <= margin + targetLevel + 2 && ownLevel >= targetLevel - margin - 2)
                     {
                         luckPct = (ownStache * 0xC00 / targetStache) / 256;
@@ -258,6 +284,7 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
                     }
                     else
                     {
+                        /* levels far apart: 4 to 10 percent */
                         luckPct = (ownStache * 0x600 / targetStache) / 256;
                         if (luckPct < 4)
                             luckPct = 4;
@@ -266,6 +293,7 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
                     }
                 }
 
+                /* a lucky badge adds 15 percent, at most 25 */
                 if (own != ownStache)
                 {
                     luckPct += 15;
@@ -274,6 +302,7 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
                 }
             }
 
+            /* the lucky hit: a stronger row and a LUCKY popup */
             if (roll < luckPct)
             {
                 row = 2;
@@ -282,9 +311,11 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
             }
         }
 
+        /* the damage of the attack, times the scale of the hit */
         s32 factor = bro_attack_damage(actor, target, hit);
         power = (factor * scale) / 256;
 
+        /* a critical hit does double damage; a heal is negative */
         switch (popupKind)
         {
         case POPUP_CRITICAL:
@@ -296,6 +327,7 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
         }
     }
 
+    /* the number pops up on the body or on the ground */
     if ((hit & HIT_POPUP_ON_BODY) != 0)
     {
         x = target->pos.x / ONE_PIXEL + target->ofsX;
@@ -307,6 +339,7 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
         z = 0;
     }
 
+    /* the damage goes into the target's HP */
     hit_apply(actor, target, power, row, x, z, popupKind);
 
     if ((hit & HIT_KIND) == HIT_SOLO && row != 1)
@@ -320,6 +353,7 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
         }
     }
 
+    /* an enemy with no HP is defeated, unless it stays up */
     if (!victim->staysUp && victim->hp == 0)
     {
         enemy_defeat(&victim->body);
@@ -330,6 +364,10 @@ s32 bro_attack_hit(Actor *actor, Actor *target, s32 unusedX, s32 unusedZ, s32 hi
     return ATTACK_HITS;
 }
 
+/* ==========================================================================
+ * Enemies hit the bros
+ * ========================================================================== */
+
 /* An enemy's attack hits a battler, for 0.4 of its power less 0.2 of his DEF, at least 1. `face` says
  * where the bro touched it and picks his hurt pose; on top of it he is thrown up. Also a handler for contacts
  * (Actor.handlers). */
@@ -338,6 +376,7 @@ s32 enemy_attack_hit(Actor *enemy, Actor *target, s32 face)
     if (target->part->body.side != SIDE_HERO && target->part->body.side != SIDE_ENEMY)
         return 1;
 
+    /* the attack's power, scaled by the enemy's pow */
     s32 power = ((const EnemyAttack *)enemy->attack)->power;
     s32 powerScale = enemy->part->powScale;
     s32 resist = target->part->def;
@@ -345,12 +384,14 @@ s32 enemy_attack_hit(Actor *enemy, Actor *target, s32 face)
     s32 amount = power * 0x66;
     amount = (amount * powerScale) / 256;
 
+    /* the bro's defence, scaled, is taken off */
     s32 reduced = resist * 0x33;
     amount -= (reduced * resistScale) / 256;
     amount /= 256;
     if (amount <= 0)
         amount = 1;
 
+    /* the hurt pose depends on the side the bro is touched from */
     s32 pose = HURT_BACKWARDS;
 
     if (face == FACE_LEFT)
@@ -372,8 +413,10 @@ s32 enemy_attack_hit(Actor *enemy, Actor *target, s32 face)
         target->dh = pose;
     }
 
+    /* the damage is applied with the pose */
     hit_apply(enemy, target, amount, pose, target->pos.x / ONE_PIXEL, target->pos.z / ONE_PIXEL, 0);
 
+    /* the bro is defeated at 0 HP, unless it stays up */
     if (!target->part->staysUp && target->part->hp == 0)
     {
         enemy_defeat(target);
@@ -381,6 +424,7 @@ s32 enemy_attack_hit(Actor *enemy, Actor *target, s32 face)
         return 1;
     }
 
+    /* an attack that runs on after the hit goes to its next state */
     if (enemy->attack != NULL && (enemy->attack->hitFlags & ATTACK_RUNS_ON_HIT) != 0 && enemy->onHit != NULL)
         enemy->state = enemy->onHit;
     if (target->child != NULL)
@@ -390,6 +434,10 @@ s32 enemy_attack_hit(Actor *enemy, Actor *target, s32 face)
 
     return 1;
 }
+
+/* ==========================================================================
+ * Poison takes HP every turn
+ * ========================================================================== */
 
 /* The HP a poisoned battler loses in its turn: 2-6 under STATUS_POISON_SHORT, 4-12 under STATUS_POISON, twice
  * that with doubleDamage. */
@@ -403,26 +451,31 @@ u32 poison_hurt(Actor *actor)
     else
         amount = rand_below(9, mt19937_next()) + 4;
 
+    /* double damage doubles the poison */
     if (gWorld->doubleDamage)
         amount *= 2;
 
+    /* the HP does not go below 0 */
     if (battler->hp - amount < 0)
         battler->hp = 0;
     else
         battler->hp -= amount;
 
+    /* at 0 HP the battler is defeated, unless it stays up */
     if (!battler->staysUp && battler->hp == 0)
     {
         enemy_defeat(actor);
         battler->status = 0;
     }
 
+    /* the number of the poison goes to the popup */
     actor->damage = amount;
     actor->popupKind = POPUP_POISON;
     actor->popupX = actor->pos.x / ONE_PIXEL + actor->part->setup->ofsX;
     actor->popupY = actor->pos.y / ONE_PIXEL + actor->part->setup->ofsY;
     actor->popupZ = actor->pos.z / ONE_PIXEL + actor->part->setup->ofsZ;
 
+    /* a hero: his poison hurt sprite and ouch sound; at 0 HP he is knocked out */
     if (battler->id < 0)
     {
         actor->hitEffect = SPRITE_MARIO_POISON_HURTS;
@@ -443,16 +496,22 @@ u32 poison_hurt(Actor *actor)
     return 1;
 }
 
+/* ==========================================================================
+ * Applying the damage of a hit
+ * ========================================================================== */
+
 /* Takes the damage of a hit off the target's HP (negative: heals it) and notes what actor_show_hit is to
  * show. `row` is the row of Attack.codes, or for a bro the enum HurtPose. */
 void hit_apply(Actor *attacker, Actor *target, s32 amount, s32 row, s32 popupX, s32 popupZ, s32 popupKind)
 {
+    /* nothing to hit without a part */
     if (target->part == NULL)
     {
         gWorld->fixedDamage = 0;
         return;
     }
 
+    /* a hero or bro takes the hit through hit_apply_to_bro */
     if (target->part->id < 0)
     {
         gWorld->fixedDamage = 0;
@@ -460,8 +519,10 @@ void hit_apply(Actor *attacker, Actor *target, s32 amount, s32 row, s32 popupX, 
         return;
     }
 
+    /* the attacker's bonuses only work on a hit that is not fixed */
     if (!gWorld->fixedDamage)
     {
+        /* a one-time scale of the attacker is used up by this hit */
         if (attacker->part->onceScale != 0)
         {
             amount = amount * attacker->part->onceScale / 256;
@@ -501,11 +562,15 @@ void hit_apply(Actor *attacker, Actor *target, s32 amount, s32 row, s32 popupX, 
     }
 
     gWorld->fixedDamage = 0;
+
+    /* double damage doubles the hit */
     if (gWorld->doubleDamage)
         amount *= 2;
 
+    /* the target is marked as hurt */
     target->hurt = 1;
 
+    /* a target that cannot take damage keeps its HP */
     if (!target->noDamage)
     {
         if (target->part->hp <= amount)
@@ -513,6 +578,7 @@ void hit_apply(Actor *attacker, Actor *target, s32 amount, s32 row, s32 popupX, 
         else
             target->part->hp -= amount;
 
+        /* a negative amount heals, up to the max HP */
         if (amount < 0)
         {
             if (target->part->hp > target->part->maxHp)
@@ -525,11 +591,13 @@ void hit_apply(Actor *attacker, Actor *target, s32 amount, s32 row, s32 popupX, 
             status_inflict(target->part, attacker->hitStatus, attacker->statusArg, attacker->statusExtra);
         }
 
+        /* the attacker's status, arg and extra are used up */
         attacker->hitStatus = 0;
         attacker->statusArg = 0;
         attacker->statusExtra = 0;
     }
 
+    /* a hit by a hero raises the enemy-hit event, one by an enemy the counter event */
     if (gWorld->active->id < 0)
     {
         battle_raise_events(BATTLE_EVENT_ENEMY_HIT);
@@ -541,8 +609,10 @@ void hit_apply(Actor *attacker, Actor *target, s32 amount, s32 row, s32 popupX, 
         part_interrupt_script(target->part);
     }
 
+    /* the target remembers who hit it */
     target->attacker = attacker;
 
+    /* the hit effect comes from the attack's codes */
     if (attacker->attack != NULL)
     {
         const u16 *codes = attacker->attack->codes;
@@ -553,6 +623,7 @@ void hit_apply(Actor *attacker, Actor *target, s32 amount, s32 row, s32 popupX, 
             target->hitEffect = codes[0];
     }
 
+    /* the numbers for the popup */
     target->damage = amount;
     target->popupKind = popupKind;
     target->popupX = popupX;
@@ -570,6 +641,8 @@ static void hit_apply_to_bro(Actor *attacker, Actor *target, s32 damage, s32 pos
         return;
 
     s32 kind = part->id;
+
+    /* the attacker notes which bro it hit */
     if (kind == PART_ID_LUIGI)
         attacker->hitLuigi = 1;
     if (kind == PART_ID_MARIO)
@@ -584,9 +657,11 @@ static void hit_apply_to_bro(Actor *attacker, Actor *target, s32 damage, s32 pos
         attackerPart->onceScale = 0;
     }
 
+    /* double damage doubles the hit on a bro */
     if (gWorld->doubleDamage)
         damage *= 2;
 
+    /* a bro at 0 HP is knocked out */
     if (part->hp <= damage)
     {
         part->hp = 0;
@@ -598,9 +673,11 @@ static void hit_apply_to_bro(Actor *attacker, Actor *target, s32 damage, s32 pos
         part->hp -= damage;
     }
 
+    /* the hurt sprite comes from the attack and the pose */
     const Attack *attack = attacker->attack;
     target->hitEffect = attack != NULL ? gHeroPoseSprites[gWorld->carrying][attack->codes[0]][pose] : 0;
 
+    /* an attack with a code: the heavy hurt sound */
     if (attack != NULL && attack->codes[0] != 0)
     {
         if (kind == PART_ID_MARIO)
@@ -617,8 +694,10 @@ static void hit_apply_to_bro(Actor *attacker, Actor *target, s32 damage, s32 pos
         play_sound(SE_HERO_HURT, -1);
     }
 
+    /* the statuses before this hit, to see what is new */
     u16 before = part->status;
 
+    /* a bro still up gets the status of the hit */
     if (part->hp != 0 && attacker->hitStatus != 0 &&
         status_inflict(part, attacker->hitStatus, attacker->statusArg, attacker->statusExtra))
     {
@@ -626,6 +705,7 @@ static void hit_apply_to_bro(Actor *attacker, Actor *target, s32 damage, s32 pos
         {
         case STATUS_POISON_SHORT:
         case STATUS_POISON:
+            /* the hurt pose starts only when the poison is new */
             if ((before & attacker->hitStatus) == 0)
                 hero_hurt_start(target, attacker->hitStatus);
 
@@ -638,6 +718,7 @@ static void hit_apply_to_bro(Actor *attacker, Actor *target, s32 damage, s32 pos
         }
     }
 
+    /* a bro who was tripped gets up by this hit */
     if (before & STATUS_TRIPPED)
     {
         part->status &= ~STATUS_NO_TURN;
@@ -651,21 +732,29 @@ static void hit_apply_to_bro(Actor *attacker, Actor *target, s32 damage, s32 pos
     target->popupY = target->pos.y / ONE_PIXEL;
     target->popupZ = popupZ;
 
+    /* the bro-hit event is raised */
     gWorld->heroHurt = 1;
     battle_raise_events(BATTLE_EVENT_BRO_HIT);
 }
+
+/* ==========================================================================
+ * The damage of a bro's attack
+ * ========================================================================== */
 
 /* The damage of a bro's attack: 0.4 of his POW less 0.2 of the target's DEF, times a factor for the attack
  * and how well it was timed. A Bros. Attack has one more for its level (slow, normal, expert) and does at
  * least 2 before both. */
 static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
 {
+    /* only a hero's attack does this damage */
     if (obj->side != SIDE_HERO)
         return 0;
 
+    /* a Bros. Attack, a counter, or a single attack */
     s32 type = hit & HIT_KIND;
     ActorPart *part = obj->part;
 
+    /* the Bros. Attacks: each has its own factors and scales */
     if (type == HIT_BROS)
     {
         switch (hit & HIT_ATTACK)
@@ -681,6 +770,7 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
             s32 damage;
             s32 scale;
 
+            /* the level of the Bros. Attack: a higher level gives a higher factor */
             switch (gWorld->brosLevel + 1)
             {
             case 1:
@@ -697,6 +787,7 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
                 break;
             }
 
+            /* 0.4 of the POW, less 0.2 of the DEF, at least 2 */
             damage = attack * 0x66;
 
             damage = damage * attackScale / 256;
@@ -706,6 +797,7 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
                 damage = 0x200;
             }
 
+            /* the scale depends on the kind of the hit */
             switch (kind)
             {
             case 0:
@@ -740,6 +832,7 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
                 break;
             }
 
+            /* the level factor is applied to the scale */
             scale = damage * scale / 256;
             scale = scale * factor / (256 * 256);
             if (scale <= 0)
@@ -793,6 +886,7 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
                 scale = 0x80;
                 break;
 
+            /* when Mario and Luigi hit the same target, the scale is higher */
             case 2:
                 scale = gWorld->slots[SLOT_MARIO]->body.target == gWorld->slots[SLOT_LUIGI]->body.target
                             ? 0x180
@@ -900,6 +994,7 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
                 break;
 
             case 4:
+                /* the scale drops with each hit this attack has made */
                 if (obj->pos.count == 0)
                     scale = 0x180;
                 else if (obj->pos.count <= 2)
@@ -986,6 +1081,8 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
             case 2:
                 scale = 0x40;
                 break;
+
+            /* the scale grows with the number of presses */
             case 3:
                 scale = obj->work[PRESS_HITS] * 0.1 * 0x100;
                 break;
@@ -1146,6 +1243,7 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
                 break;
 
             case 4:
+                /* the first hit is strong, later hits are very weak */
                 if (obj->pos.count == 0)
                     scale = 0x180;
                 else
@@ -1223,6 +1321,8 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
             case 1:
                 scale = 0x4C;
                 break;
+
+            /* a random scale, from one to four times 0x40 */
             case 2:
                 scale = (rand_below(4, mt19937_next()) + 1) * 0x40;
                 break;
@@ -1329,6 +1429,7 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
     {
         s32 mult;
 
+        /* the counter badge makes the counter stronger */
         if (part->gearEffect[WORN_BADGE] == GEAR_EFFECT_COUNTER)
             mult = 0x1C0;
         else
@@ -1372,6 +1473,7 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
 
             /* it goes by the best hammers the bros have */
 
+        /* the factor is random, and the super and ultra hammer flags change it */
         case HIT_MARIO | HIT_HAMMER | (1 << 8):
             mult = ((rand_below(3, mt19937_next()) * 0.1 + 0.9) *
                         (1 - test_flag(gGameVars->roomFlags, NULL, FLAG_SUPER_HAMMERS)) +
@@ -1448,6 +1550,7 @@ static s32 bro_attack_damage(Actor *obj, Actor *target, s32 hit)
         damage -= defenseScale * 0x33 * defense / 256;
         damage = damage * m / 256;
 
+        /* the bigger factors do at least 2, and at least 4 for the biggest */
         if (m > 0x99 && damage < 0x200)
             damage = 0x200;
         if (m >= 0x200 && damage < 0x400)

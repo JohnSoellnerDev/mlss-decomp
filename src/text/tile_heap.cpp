@@ -14,6 +14,7 @@ void TileHeap::release(u8 *blockStart)
     TileHeapBlock *next;
     TileHeapBlock *prev = NULL;
 
+    /* find the block in use that starts here */
     for (block = used; block != NULL && block->start != blockStart; block = block->next)
         prev = block;
 
@@ -24,12 +25,15 @@ void TileHeap::release(u8 *blockStart)
         }
     }
 
+    /* the block leaves the used list */
     if (prev != NULL)
         prev->next = block->next;
     else
         used = block->next;
 
     prev = NULL;
+
+    /* the free list is sorted by start: find the place for this block */
     for (next = free; next != NULL && next->start <= blockStart; next = next->next)
         prev = next;
 
@@ -40,8 +44,10 @@ void TileHeap::release(u8 *blockStart)
 
     block->next = next;
 
+    /* a free block behind this one: they may join */
     if (next != NULL)
     {
+        /* this block and the free one behind it touch: they join */
         if (block->start + block->size == next->start)
         {
             block->size += next->size;
@@ -51,6 +57,7 @@ void TileHeap::release(u8 *blockStart)
         }
     }
 
+    /* the free block before touches it: they join too */
     if (prev != NULL && prev->start + prev->size == block->start)
     {
         prev->size += block->size;
@@ -116,16 +123,19 @@ u8 *TileHeap::alloc(u32 wanted)
 {
     TileHeapBlock *block;
 
+    /* no spare block record left: nothing is allocated */
     if (spare == NULL)
         return NULL;
 
     TileHeapBlock *larger = NULL;
     TileHeapBlock *prev = NULL;
 
+    /* an exact fit is taken at once; otherwise the first larger block */
     for (block = free; block != NULL; block = block->next)
     {
         u32 blockSize = block->size;
 
+        /* a larger block: the first one is kept for splitting */
         if (blockSize > wanted)
         {
             if (larger == NULL)
@@ -133,6 +143,7 @@ u8 *TileHeap::alloc(u32 wanted)
         }
         else if (blockSize == wanted)
         {
+            /* an exact fit: the block moves to the used list */
             if (prev != NULL)
                 prev->next = block->next;
             else
@@ -146,8 +157,10 @@ u8 *TileHeap::alloc(u32 wanted)
         prev = block;
     }
 
+    /* no exact fit: the new block takes the end of the larger one */
     if (larger != NULL)
     {
+        /* the new block comes from the spare records */
         block = spare;
         block->size = wanted;
         larger->size -= wanted;

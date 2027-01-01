@@ -24,18 +24,22 @@ void *mb_heap_alloc(struct MbHeap *heap, u32 size)
     u16 *block;
     u32 length; /* of the block with its header */
 
+    /* a size that is a multiple of four gives an aligned block */
     if (!(size & 3))
         aligned = true;
 
+    /* sizes are rounded up to even numbers */
     size = (size + 1) & ~1;
     needed = size + 2;
     if (needed > heap->size)
         return NULL;
 
+    /* the search starts at the first free block, or at the first block */
     block = heap->blocks;
     if (heap->firstFree)
         block = heap->firstFree;
 
+    /* the blocks are walked in turn; a used block is skipped */
     while (*block != HEAP_END)
     {
         u32 usable;
@@ -43,6 +47,7 @@ void *mb_heap_alloc(struct MbHeap *heap, u32 size)
 
         length = (*block & ~HEAP_BLOCK_USED) + 2;
 
+        /* an aligned block may lose a halfword at its start */
         if (aligned)
         {
             usable = length;
@@ -56,8 +61,10 @@ void *mb_heap_alloc(struct MbHeap *heap, u32 size)
 
         next = (u16 *)((u8 *)block + length);
 
+        /* only free blocks are used */
         if (!(*block & HEAP_BLOCK_USED))
         {
+            /* too small: the free blocks behind it are joined */
             if (needed > usable && !(*next & HEAP_BLOCK_USED))
             {
                 do
@@ -77,6 +84,7 @@ void *mb_heap_alloc(struct MbHeap *heap, u32 size)
                 u32 restLength;
                 u16 *rest;
 
+                /* an aligned block starts after a halfword, which becomes a free piece */
                 if (aligned && ((u32)(block + 1) & 3))
                 {
                     rest = block + 1;
@@ -94,6 +102,7 @@ void *mb_heap_alloc(struct MbHeap *heap, u32 size)
 
                 if (needed <= usable)
                 {
+                    /* what is left over behind the block is a free block */
                     if (needed < length)
                     {
                         rest = (u16 *)((u8 *)block + needed);

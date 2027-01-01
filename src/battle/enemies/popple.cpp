@@ -119,6 +119,10 @@ static inline void aim_off_bros(Actor *obj, s32 dx, s32 dy, s32 dz)
     obj->targetZ += dz;
 }
 
+/* ==========================================================================
+ * Popple steals an item from a hero
+ * ========================================================================== */
+
 /* Popple walks up to the bros. */
 static void popple_steal_walk_up(Actor *obj)
 {
@@ -335,6 +339,10 @@ s32 popple_use_item(Actor *obj)
     return 1;
 }
 
+/* ==========================================================================
+ * Popple uses the item he stole
+ * ========================================================================== */
+
 /* Without an item he does nothing. */
 static void popple_use_item_take(Actor *obj)
 {
@@ -426,15 +434,19 @@ static void used_item_fly(Actor *item)
     Actor *target = item->target;
     s32 points;
 
+    /* the item flies along its way */
     path_step(item);
 
     if (item->arrived)
     {
+        /* the item lands: its effect shows on the target */
         effect_spawn_at(gItemEffects[gWorld->item], target->pos.x / ONE_PIXEL, target->pos.y / ONE_PIXEL + 2,
                         target->pos.z / ONE_PIXEL - 2, target);
 
+        /* what the item does depends on its kind */
         switch (gWorld->usedItem->kind)
         {
+        /* heals HP, and a number pops up over the target */
         case ITEM_KIND_HEAL_HP:
             points = points_restored(target->part->hp, target->part->maxHp, gWorld->usedItem->amount);
             heal_popup_spawn(points - target->part->hp, target->baseX / ONE_PIXEL, target->baseY / ONE_PIXEL,
@@ -442,6 +454,7 @@ static void used_item_fly(Actor *item)
             target->part->hp = points;
             break;
 
+        /* a cure ends the bad statuses */
         case ITEM_KIND_CURE:
             status_end_poison(target->part);
             status_end_down(target->part);
@@ -452,6 +465,7 @@ static void used_item_fly(Actor *item)
             status_end_sealed(target->part);
             break;
 
+        /* restores BP */
         case ITEM_KIND_HEAL_BP:
             points = points_restored(target->part->bp, target->part->maxBp, gWorld->usedItem->amount);
             heal_popup_spawn(points - target->part->bp, target->baseX / ONE_PIXEL, target->baseY / ONE_PIXEL,
@@ -471,6 +485,7 @@ static void used_item_fly(Actor *item)
             target->part->hp = points;
             break;
 
+        /* pepper: the target's POW goes up for a while */
         case ITEM_KIND_BATTLE_POW:
             effect_spawn_at(EFFECT_PEPPER, target->pos.x / ONE_PIXEL, target->pos.y / ONE_PIXEL + 2,
                             target->pos.z / ONE_PIXEL - 2, target);
@@ -478,6 +493,7 @@ static void used_item_fly(Actor *item)
             status_try_heavy(target->part, 200);
             break;
 
+        /* the target's DEF goes up for a while */
         case ITEM_KIND_BATTLE_DEF:
             effect_spawn_at(EFFECT_PEPPER, target->pos.x / ONE_PIXEL, target->pos.y / ONE_PIXEL + 2,
                             target->pos.z / ONE_PIXEL - 2, target);
@@ -493,6 +509,10 @@ static void used_item_fly(Actor *item)
         actor_release(item);
     }
 }
+
+/* ==========================================================================
+ * Popple throws the item at a hero
+ * ========================================================================== */
 
 /* The item flies from behind his head. If a hero catches it, the bros have it back. */
 static void popple_throw_item_release(Actor *obj)
@@ -648,6 +668,10 @@ static void popple_throw_item_end(Actor *obj)
         actor_end_attack(obj);
     }
 }
+
+/* ==========================================================================
+ * The thrown item in the air
+ * ========================================================================== */
 
 static void thrown_item_start(Actor *obj)
 {

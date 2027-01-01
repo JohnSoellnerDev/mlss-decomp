@@ -30,6 +30,7 @@ void line_scroll_fill_wave(s32 phase, s32 lines, s32 start, s32 amp, s32 freq)
     if (lines > SCREEN_HEIGHT)
         lines = SCREEN_HEIGHT;
 
+    /* the lines at the top keep each background's scroll */
     for (i = 0; i < lines; i++)
     {
         s32 last = gLineScrollFirstBg + gLineScrollBgCount;
@@ -42,8 +43,10 @@ void line_scroll_fill_wave(s32 phase, s32 lines, s32 start, s32 amp, s32 freq)
         }
     }
 
+    /* the lower lines wave: each is shifted by a sine, more further down */
     for (depth = 0, i = lines; i < SCREEN_HEIGHT; i++)
     {
+        /* the wave gets faster further down */
         s32 shift = DIV(freq << 8, depth + start);
 
         shift = depth * 2 +
@@ -60,6 +63,7 @@ void line_scroll_fill_wave(s32 phase, s32 lines, s32 start, s32 amp, s32 freq)
         }
     }
 
+    /* the lower lines get a window that darkens them */
     REG_BUF_DISPCNT |= DISPCNT_WIN0_ON;
     REG_BUF_WININ = WIN_ALL_LAYERS;
     REG_BUF_WINOUT = WIN_BG_ALL | WIN_OBJ;

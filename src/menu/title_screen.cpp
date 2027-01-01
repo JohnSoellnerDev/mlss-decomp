@@ -190,6 +190,10 @@ Logos::Logos(u32 prio, const char *tag) : Task(prio, tag)
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_OBJ_ON;
 }
 
+/* ==========================================================================
+ * The logos: Nintendo's logo and the developer's
+ * ========================================================================== */
+
 /* Destructor of the logos (flags & 1: frees them too) */
 Logos::~Logos()
 {
@@ -209,6 +213,7 @@ void Logos::run()
         logoY -= speedY;
         speedY += gravity;
 
+        /* the logo lands: it bounces and shakes */
         if (logoY <= 0)
         {
             timer = FADE_FRAMES;
@@ -221,11 +226,13 @@ void Logos::run()
         break;
 
     case LOGO_SHAKE:
+        /* the shaking is wide at first, then small */
         if (timer > 10)
             logoY ^= 2 * ONE_PIXEL;
         else
             logoY ^= ONE_PIXEL;
 
+        /* the shaking ends: the logo holds for 100 frames */
         if (--timer == 0)
         {
             timer = 100;
@@ -236,9 +243,11 @@ void Logos::run()
         break;
 
     case LOGO_HOLD:
+        /* the sound comes 20 frames into the hold */
         if (timer == 80)
             play_sound(SE_LOGO, -1);
 
+        /* the hold is over: the screen fades to white */
         if (--timer == 0)
         {
             timer = FADE_FRAMES;
@@ -253,6 +262,7 @@ void Logos::run()
         timer--;
         REG_BUF_BLDY = FADE_FRAMES - timer;
 
+        /* the fade is done: the bros go, the developer's logo comes */
         if (timer == 0)
         {
             sprite_turn_off(mario);
@@ -273,6 +283,7 @@ void Logos::run()
         timer--;
         REG_BUF_BLDY = timer;
 
+        /* a key skips the developer's logo: it fades out */
         if (gSys.keys[0].pressed & (A_BUTTON | B_BUTTON | START_BUTTON))
         {
             timer = FADE_FRAMES - timer;
@@ -280,6 +291,7 @@ void Logos::run()
             break;
         }
 
+        /* the logo is shown fully: it waits 120 frames */
         if (timer == 0)
         {
             timer = 120;
@@ -291,6 +303,7 @@ void Logos::run()
         break;
 
     case DEVELOPER_HOLD:
+        /* the logo waits for a key, or for the timer */
         if (!(gSys.keys[0].pressed & (A_BUTTON | B_BUTTON | START_BUTTON)) && --timer != 0)
             break;
 
@@ -306,6 +319,7 @@ void Logos::run()
         {
             delete this;
 
+            /* no language chosen yet: the options menu asks for it, else the title */
             if (gSys.lang == LANG_NONE)
             {
                 gSys.lang = 0;
@@ -324,6 +338,7 @@ void Logos::run()
 
     if (state <= LOGO_HOLD)
     {
+        /* the bros run apart and fall to the floor */
         if (state != LOGO_FALL && brosMove)
         {
             marioX -= 0x180;
@@ -332,6 +347,7 @@ void Logos::run()
             luigiY += speedY;
             speedY += gravity;
 
+            /* the bros land and take their pose */
             if (marioY >= 94 * ONE_PIXEL)
             {
                 marioY = 94 * ONE_PIXEL;
@@ -351,6 +367,7 @@ void Logos::run()
             }
         }
 
+        /* the logo's scroll follows its height; the bros are placed */
         REG_BUF_BG0VOFS = logoY / ONE_PIXEL;
         mario->x = marioX / ONE_PIXEL;
         mario->y = marioY / ONE_PIXEL;
@@ -372,12 +389,17 @@ void LogosDrawTask::run()
     gSys.oamCur = oam;
 }
 
+/* ==========================================================================
+ * Starting the title screen and its menu
+ * ========================================================================== */
+
 /* Starts the title screen (mode: TITLE_WITH_INTRO, or the entry that the cursor stands on). */
 TitleScreen::TitleScreen(u32 prio, const char *tag, u32 mode) : Task(prio, tag)
 {
     void *block;
     u8 *palette;
 
+    /* the screen starts white and fades in */
     BG_PALETTE(0)[0] = RGB_WHITE;
     gSys.bgPalDirty = 1;
     REG_BUF_DISPCNT = 0;
@@ -394,10 +416,12 @@ TitleScreen::TitleScreen(u32 prio, const char *tag, u32 mode) : Task(prio, tag)
     gResetInfo.lang = gSaveFile->opts.lang;
     gResetInfo.gbPlayer = gSys.gbPlayer;
 
+    /* the scrolling sky and the record */
     gTitleScroll = new (0, "ORST", 1) TitleScroll;
     this->record = new (0, "OPDR", 0) TitleRecord(8, "OPDR", gResetInfo.score, gResetInfo.phase);
     this->record->parent = this;
 
+    /* with an entry given, the cursor stands on it; else on Play */
     cursor = mode != TITLE_WITH_INTRO ? mode - 1 : TITLE_MENU_PLAY;
     iconAnim = TITLE_ICON_COMES;
     timer = FADE_FRAMES;
@@ -405,9 +429,11 @@ TitleScreen::TitleScreen(u32 prio, const char *tag, u32 mode) : Task(prio, tag)
     canSkip = 1;
     parts[TITLE_PART_HERO] = TITLE_HERO_FALLS;
 
+    /* the other parts rest until their turn */
     for (u32 i = 1; i < TITLE_PARTS; i++)
         parts[i] = TITLE_PART_RESTS;
 
+    /* the title's tiles are unpacked into VRAM */
     gUnpackTask = NULL;
     block = new (1, "CGDW", 0) u8[2 * BG_CHAR_SIZE];
     gRamDecompressRoutine(gTitleSkyCopyright, block);
@@ -420,6 +446,7 @@ TitleScreen::TitleScreen(u32 prio, const char *tag, u32 mode) : Task(prio, tag)
     CpuFastCopy(gTitleLogoMap, BG_MAP(25), 39 * 32);
     delete block;
 
+    /* the sprites of the title */
     sprites_init(0, 0, 0, 0);
     u16 *first = gTitlePromptSprites;
     u32 code = first[gSys.lang];
@@ -427,12 +454,14 @@ TitleScreen::TitleScreen(u32 prio, const char *tag, u32 mode) : Task(prio, tag)
     sprites[TITLE_PROMPT] = sprite_new(0, code, tbl[1], -1, -1, -1, -1);
     sprite_set_anim(sprites[TITLE_PROMPT], 0, -1, NULL, 0);
 
+    /* the cursor and the zoom pictures */
     for (u32 i = TITLE_CURSOR; i <= TITLE_ZOOM1; i++)
     {
         *(sprites + i) = sprite_new(0, tbl[i * 2], tbl[i * 2 + 1], -1, -1, -1, -1);
         sprite_set_anim(*(sprites + i), 0, -1, NULL, 0);
     }
 
+    /* with the intro, the hero falls from the top */
     if (mode == TITLE_WITH_INTRO)
     {
         heroX = SCREEN_WIDTH / 2 * ONE_PIXEL;
@@ -456,6 +485,7 @@ TitleScreen::TitleScreen(u32 prio, const char *tag, u32 mode) : Task(prio, tag)
     REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
     REG_BUF_BLDY = FADE_FRAMES;
 
+    /* the sky is on BG1, the logo on BG2 (turned by the affine), the copyright on BG0 */
     REG_BUF_BG0CNT = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(24);
     REG_BUF_BG1CNT = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(26) | BGCNT_TXT512x256;
     REG_BUF_BG2CNT =
@@ -465,6 +495,7 @@ TitleScreen::TitleScreen(u32 prio, const char *tag, u32 mode) : Task(prio, tag)
     REG_BUF_BG1HOFS = 0;
     REG_BUF_BG1VOFS = 0;
 
+    /* the palette depends on the Game Boy Player */
     if (gSys.gbPlayer == 0)
         palette = gTitlePalette;
     else
@@ -477,6 +508,7 @@ TitleScreen::TitleScreen(u32 prio, const char *tag, u32 mode) : Task(prio, tag)
     set_irq_callback(IRQ_SLOT_VBLANK, title_irq_vblank);
     music_play(0, SONG_TITLE, -1);
 
+    /* the intro shows only the sky; the menu shows all layers */
     if (mode == TITLE_WITH_INTRO)
     {
         fadeNext = 0;
@@ -540,9 +572,11 @@ void TitleScreen::end_intro()
 /* Shows the menu at once, with the cursor on `entry`, when one comes back to the title. */
 void TitleScreen::show_menu(u32 entry)
 {
+    /* the zoom and the prompt are hidden */
     sprite_turn_off(sprites[TITLE_ZOOM2]);
     sprite_turn_off(sprites[TITLE_PROMPT]);
 
+    /* the three entries are shown at once */
     for (s32 i = 0; i < 3; i++)
     {
         sprite_set_anim(sprites[TITLE_ENTRIES + i], gTitleEntryAnims[gSys.lang * 3 + i], 0, NULL, 0);
@@ -551,6 +585,7 @@ void TitleScreen::show_menu(u32 entry)
         sprite_turn_on(sprites[TITLE_ENTRIES + i]);
     }
 
+    /* the cursor stands next to the entry */
     sprite_set_anim(sprites[TITLE_CURSOR], TITLE_ANIM_CURSOR_RESTS, 0, NULL, 0);
     sprites[TITLE_CURSOR]->x = 112;
     sprites[TITLE_CURSOR]->y = 92 + cursor * 20;
@@ -559,6 +594,7 @@ void TitleScreen::show_menu(u32 entry)
     sprites[TITLE_ZOOM1]->x = TITLE_X;
     sprites[TITLE_ZOOM1]->y = TITLE_Y;
 
+    /* the title is shown at full size */
     sprites[TITLE_ZOOM1]->scaleX = 0x100;
     sprites[TITLE_ZOOM1]->scaleY = 0x100;
     sprites[TITLE_ZOOM1]->prio0 = 0;
@@ -566,6 +602,7 @@ void TitleScreen::show_menu(u32 entry)
     sprites[TITLE_ZOOM1]->depth = 2;
     sprite_turn_on(sprites[TITLE_ZOOM1]);
 
+    /* the hero stands at his place for the menu */
     sprite_set_anim(sprites[TITLE_HERO], TITLE_ANIM_HERO_HOLD, 0, NULL, 0);
     sprites[TITLE_HERO]->x = HERO_MENU_X;
     sprites[TITLE_HERO]->y = HERO_FLOOR_Y;
@@ -574,6 +611,7 @@ void TitleScreen::show_menu(u32 entry)
     sprites[TITLE_HERO]->depth = 2;
     sprite_turn_on(sprites[TITLE_HERO]);
 
+    /* the icon shows the entry the cursor is on */
     sprite_set_anim(sprites[TITLE_ICON], (entry - 1) * 3 + TITLE_ICON_STAYS, 0, NULL, 0);
     sprites[TITLE_ICON]->x = HERO_MENU_X;
     sprites[TITLE_ICON]->y = HERO_FLOOR_Y;
@@ -582,6 +620,7 @@ void TitleScreen::show_menu(u32 entry)
     sprite_turn_on(sprites[TITLE_ICON]);
     iconAnim = TITLE_ICON_STAYS;
 
+    /* a window covers the screen from line 144 down */
     gBgRequestPtr->win0On = 1;
     gBgRequestPtr->win0Right = SCREEN_WIDTH;
     gBgRequestPtr->win0Left = 0;
@@ -601,6 +640,7 @@ void TitleScreen::show_menu(u32 entry)
     gBgRequestPtr->outObj = 1;
     gBgRequestPtr->outEff = 1;
 
+    /* BG2: no scroll and no turn */
     REG_BUF_BG2HOFS = 0;
     REG_BUF_BG2VOFS = 0;
     REG_BUF_BG2PA = 0x100;
@@ -610,11 +650,16 @@ void TitleScreen::show_menu(u32 entry)
     REG_BUF_BG2X = 0;
     REG_BUF_BG2Y = 0;
 
+    /* the logo's zoom state starts at full size */
     zooms[0].y = 0;
     zooms[0].scaleX = 0x100;
     zooms[0].scaleY = 0x100;
     sio_start_multi();
 }
+
+/* ==========================================================================
+ * The VBlank callback: clouds and scroll
+ * ========================================================================== */
 
 /* VBlank callback: moves the clouds, fills in the scroll position of every scanline, and starts the DMA. */
 static void title_irq_vblank(void)
@@ -661,6 +706,10 @@ TitleScreen::~TitleScreen()
     frame_update();
 }
 
+/* ==========================================================================
+ * The title screen, one frame: intro to menu
+ * ========================================================================== */
+
 /* Runs the title screen: the intro where the parts of the title fly in, "press start", the menu, and what
  * was chosen. */
 void TitleScreen::run()
@@ -669,6 +718,7 @@ void TitleScreen::run()
 
     switch (state)
     {
+    /* the screen fades in; then the next state is read from the table */
     case TITLE_FADE_IN:
         timer--;
         REG_BUF_BLDY = timer;
@@ -686,16 +736,19 @@ void TitleScreen::run()
     {
         s32 i;
 
+        /* each part of the title flies in on its own track */
         for (i = 0; i < TITLE_PARTS; i++)
         {
             if (parts[i] < 0)
                 continue;
 
+            /* each part of the title has its own steps */
             switch (i)
             {
             case TITLE_PART_HERO:
                 switch (parts[TITLE_PART_HERO])
                 {
+                /* the hero falls to the floor */
                 case TITLE_HERO_FALLS:
                     heroY += heroSpeedY;
                     heroSpeedY += 32;
@@ -733,6 +786,7 @@ void TitleScreen::run()
                 case TITLE_HERO_LANDS_3:
                     if (sprites[TITLE_HERO]->animDone)
                     {
+                        /* the hero holds; the logo starts as a small picture */
                         sprite_set_anim(sprites[TITLE_HERO], TITLE_ANIM_HERO_HOLD, 0, NULL, 0);
                         REG_BUF_DISPCNT |= DISPCNT_BG2_ON;
                         zooms[0].t = 0xA00;
@@ -760,6 +814,7 @@ void TitleScreen::run()
                     {
                         switch (frame)
                         {
+                        /* frame 32: the first piece of the title is thrown in */
                         case 32:
                             zooms[1].t = 2470;
                             zooms[1].y = 146 * ONE_PIXEL;
@@ -779,6 +834,7 @@ void TitleScreen::run()
                             parts[TITLE_PART_ZOOM1] = 0;
                             break;
 
+                        /* frame 64: the second piece follows */
                         case 64:
                             zooms[2].t = 1945;
                             zooms[2].y = 143 * ONE_PIXEL;
@@ -807,6 +863,7 @@ void TitleScreen::run()
                 case TITLE_HERO_ENDS:
                     if (sprites[TITLE_HERO]->animDone)
                     {
+                        /* the hero stands; the second piece goes away */
                         sprite_set_anim(sprites[TITLE_HERO], TITLE_ANIM_HERO_STAND, 0, NULL, 0);
                         sprites[TITLE_HERO]->hold = 1;
                         sprite_turn_off(sprites[TITLE_ZOOM2]);
@@ -817,6 +874,7 @@ void TitleScreen::run()
                         REG_BUF_BG0VOFS = 0;
                         REG_BUF_DISPCNT |= DISPCNT_BG0_ON;
 
+                        /* without a skip: the title waits 60 frames, then the prompt comes */
                         if (!skipping)
                         {
                             timer = 60;
@@ -827,6 +885,7 @@ void TitleScreen::run()
                     break;
                 }
 
+                /* the hero sprite follows his position */
                 sprites[TITLE_HERO]->x = heroX / 256;
                 sprites[TITLE_HERO]->y = heroY / 256;
                 break;
@@ -834,6 +893,7 @@ void TitleScreen::run()
             case TITLE_PART_LOGO:
                 switch (parts[TITLE_PART_LOGO])
                 {
+                /* the logo grows to full size, then wobbles */
                 case 0:
                     zooms[0].t -= 98;
                     zooms[0].y -= zooms[0].t;
@@ -851,6 +911,7 @@ void TitleScreen::run()
 
                     break;
 
+                /* the logo wobbles, step by step, through a table */
                 case 1:
                     zooms[0].scaleX = gTitleLogoWobble[zooms[0].t * 2];
                     zooms[0].scaleY = gTitleLogoWobble[zooms[0].t * 2 + 1];
@@ -860,11 +921,13 @@ void TitleScreen::run()
                     break;
                 }
 
+                /* the logo is turned on the screen with the zoom */
                 affSrc.sx = DIV(0x100 * 256, zooms[0].scaleX);
                 affSrc.sy = DIV(0x100 * 256, zooms[0].scaleY);
                 affSrc.scrY = zooms[0].y / ONE_PIXEL;
                 bg_affine_set(&affSrc, &affDst, 1);
 
+                /* the affine values go to the screen's buffer */
                 REG_BUF_BG2PA = affDst.pa;
                 REG_BUF_BG2PB = affDst.pb;
                 REG_BUF_BG2PC = affDst.pc;
@@ -900,6 +963,7 @@ void TitleScreen::run()
                     break;
                 }
 
+                /* the piece is placed and scaled like the zoom */
                 sprites[TITLE_ZOOM1]->y = zooms[1].y / ONE_PIXEL;
                 sprites[TITLE_ZOOM1]->scaleX = zooms[1].scaleX;
                 sprites[TITLE_ZOOM1]->scaleY = zooms[1].scaleY;
@@ -911,6 +975,7 @@ void TitleScreen::run()
                 case 0:
                     zooms[2].t -= 98;
 
+                    /* the second piece changes its layer when its fall ends */
                     if (zooms[2].t < 0)
                     {
                         Sprite *sprite = sprites[TITLE_ZOOM2];
@@ -936,6 +1001,7 @@ void TitleScreen::run()
                     zooms[2].scaleX = gTitleZoom2Wobble[zooms[2].t * 2];
                     zooms[2].scaleY = gTitleZoom2Wobble[zooms[2].t * 2 + 1];
 
+                    /* the wobble ends: the hero walks back, and the title can no longer be skipped */
                     if (++zooms[2].t == sizeof(gTitleZoom2Wobble) / (2 * sizeof(gTitleZoom2Wobble[0])))
                     {
                         sprite_set_anim(sprites[TITLE_HERO], TITLE_ANIM_HERO_BACK, 0, NULL, 0);
@@ -956,6 +1022,7 @@ void TitleScreen::run()
 
         if (!skipping)
         {
+            /* a press skips the intro, as long as it can be skipped */
             if (canSkip && (gSys.keys[0].pressed & (A_BUTTON | B_BUTTON | SELECT_BUTTON | START_BUTTON)))
             {
                 skipping = 1;
@@ -964,6 +1031,7 @@ void TitleScreen::run()
         }
         else
         {
+            /* the skipped intro fades to the next state */
             timer--;
             REG_BUF_BLDY = FADE_FRAMES - timer;
 
@@ -982,6 +1050,7 @@ void TitleScreen::run()
     }
 
     case TITLE_WAIT:
+        /* after the wait, the prompt 'press start' appears */
         if (--timer == 0)
         {
             promptY = 120 * ONE_PIXEL;
@@ -999,6 +1068,7 @@ void TitleScreen::run()
         break;
 
     case TITLE_PRESS_START:
+        /* A or START: the prompt falls away and the menu opens */
         if (gSys.keys[0].pressed & (A_BUTTON | START_BUTTON))
         {
             promptSpeed = 0;
@@ -1015,6 +1085,7 @@ void TitleScreen::run()
     {
         s32 i;
 
+        /* the parts of the menu move in: the hero leaves, the cursor is thrown, the prompt falls */
         for (i = 0; i < TITLE_PARTS; i++)
         {
             if (parts[i] < 0)
@@ -1025,6 +1096,7 @@ void TitleScreen::run()
             case TITLE_PART_HERO:
                 switch (parts[TITLE_PART_HERO])
                 {
+                /* the hero runs off to the side, and throws the cursor */
                 case TITLE_HERO_LEAVES:
                     heroSpeedX -= 102;
                     heroX += heroSpeedX;
@@ -1039,6 +1111,7 @@ void TitleScreen::run()
                     break;
 
                 case TITLE_HERO_THROWS_CURSOR:
+                    /* the hero's throw ends: he holds */
                     if (sprites[TITLE_HERO]->animDone)
                     {
                         sprite_set_anim(sprites[TITLE_HERO], TITLE_ANIM_HERO_HOLD, 0, NULL, 0);
@@ -1047,6 +1120,7 @@ void TitleScreen::run()
 
                     if (frame < U16_MAX)
                     {
+                        /* frame 15: the cursor is thrown up */
                         if (frame == 15)
                         {
                             cursorX = HERO_MENU_X * ONE_PIXEL;
@@ -1075,6 +1149,7 @@ void TitleScreen::run()
                 break;
 
             case TITLE_PART_PROMPT:
+                /* the prompt falls away */
                 if (parts[TITLE_PART_PROMPT] == TITLE_PROMPT_FALLS)
                 {
                     promptSpeed -= 98;
@@ -1092,6 +1167,7 @@ void TitleScreen::run()
             case TITLE_PART_CURSOR:
                 switch (parts[TITLE_PART_CURSOR])
                 {
+                /* the cursor flies, then falls back to the floor and starts to climb */
                 case TITLE_CURSOR_FLIES:
                     cursorSpeedY -= 98;
                     cursorY -= cursorSpeedY;
@@ -1107,6 +1183,7 @@ void TitleScreen::run()
                     break;
 
                 case TITLE_CURSOR_CLIMBS:
+                    /* the cursor climbs from row to row; each entry appears as it is passed */
                     if (cursorY / ONE_PIXEL <= 92 + row * 20)
                     {
                         sprite_set_anim(sprites[TITLE_ENTRIES + row], gTitleEntryAnims[gSys.lang * 3 + row],
@@ -1126,12 +1203,14 @@ void TitleScreen::run()
                         }
                     }
 
+                    /* the cursor keeps climbing while it is not yet at the top */
                     if (parts[TITLE_PART_CURSOR] == TITLE_CURSOR_CLIMBS)
                         cursorY -= 0x600;
 
                     break;
 
                 case 2:
+                    /* at the top entry the icon and the window appear, and the menu is on */
                     if (sprites[TITLE_CURSOR]->animDone)
                     {
                         sprite_set_anim(sprites[TITLE_CURSOR], TITLE_ANIM_CURSOR_RESTS, 0, NULL, 0);
@@ -1179,6 +1258,7 @@ void TitleScreen::run()
     }
 
     case TITLE_MENU:
+        /* A or START chooses the entry under the cursor */
         if (gSys.keys[0].pressed & (A_BUTTON | START_BUTTON))
         {
             REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
@@ -1190,6 +1270,7 @@ void TitleScreen::run()
         }
         else
         {
+            /* up and down move the cursor; it wraps around */
             s8 prev = cursor;
 
             if (gSys.keys[0].fired & DPAD_UP)
@@ -1207,6 +1288,7 @@ void TitleScreen::run()
                 play_sound(SE_MENU_MOVE, -1);
             }
 
+            /* the icon changes to the new entry */
             if (cursor != prev)
             {
                 if (iconAnim != TITLE_ICON_GOES)
@@ -1221,6 +1303,7 @@ void TitleScreen::run()
 
         break;
 
+    /* the screen fades to white, then the chosen screen starts */
     case TITLE_LEAVE:
         timer--;
         REG_BUF_BLDY = FADE_FRAMES - timer;
@@ -1232,6 +1315,7 @@ void TitleScreen::run()
         /* BUG: read after the screen was freed */
         switch (cursor)
         {
+        /* Play: the file select opens */
         case TITLE_MENU_PLAY:
             sio_stop();
             session_alloc(0);
@@ -1239,12 +1323,14 @@ void TitleScreen::run()
             new (0, "LOAD", 0) FileSelect(8, "LOAD", FADE_WHITE);
             break;
 
+        /* Mario Bros: the game boots into it with a reset */
         case TITLE_MENU_MARIO_BROS:
             gResetInfo.bootMode = BOOT_MARIO_BROS;
             REG_BUF_BLDCNT = 0;
             soft_reset(RESET_SOUND_REGS);
             break;
 
+        /* options: the options menu opens */
         case TITLE_MENU_OPTIONS:
             sio_stop();
             new (0, "OPTN", 0) OptionsMenu(8, "OPTN", 0);
@@ -1254,6 +1340,7 @@ void TitleScreen::run()
         return;
     }
 
+    /* the icon is changed as it comes or goes */
     switch (iconAnim)
     {
     case TITLE_ICON_COMES:
@@ -1275,6 +1362,10 @@ void TitleScreen::run()
         break;
     }
 }
+
+/* ==========================================================================
+ * The record and the title's sprites
+ * ========================================================================== */
 
 /* Draws the title's sprites, and the record on the picture of Mario Bros. while the cursor is on it. */
 void TitleRecord::run()

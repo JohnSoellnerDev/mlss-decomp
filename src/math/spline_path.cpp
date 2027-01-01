@@ -58,21 +58,27 @@ MovingSprite::~MovingSprite() {}
    for those beyond the ends) is weighted with the cubic B-spline of its distance. Returns 0 at the end. */
 bool SplinePath::step(s32 *outX, s32 *outY)
 {
+    /* there are points left: one step of the path */
     if (points != NULL)
     {
         s32 sumX = 0;
         s32 sumY = 0;
 
+        /* each control point near the position adds its weight */
         for (s32 i = -2; i <= count + 1; i++)
         {
             s32 weight;
             s32 point = i < 0 ? 0 : i;
 
+            /* past the last point, the last point is used again */
             if (i > count - 1)
                 point = count - 1;
 
+            /* the distance from the point, with 65536 for one point */
             s32 dist = pos - (i << 16);
             dist = abs(dist);
+
+            /* within one point: the first part of the cubic B-spline */
             if (dist < 1 << 16)
             {
                 s32 near = dist >> 8;
@@ -90,6 +96,7 @@ bool SplinePath::step(s32 *outX, s32 *outY)
                 weight = 0;
             }
 
+            /* the weighted points are added up */
             sumX += weight * points[point][0];
             sumY += weight * points[point][1];
         }
@@ -97,7 +104,10 @@ bool SplinePath::step(s32 *outX, s32 *outY)
         *outX = sumX / 256;
         *outY = sumY / 256;
 
+        /* the position moves on by the speed */
         pos += count * speed;
+
+        /* the end of the path: the last point is the position, and the path is done */
         if (pos >= count << 16)
         {
             pos = count << 16;

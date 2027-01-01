@@ -93,6 +93,7 @@ void battle_create_sprites(void)
  * (unpacking, then copying), and sees whether anything is being unpacked. startLine is not used. */
 void battle_update_vram(u8 startLine)
 {
+    /* while the screen fades, the OBJ palettes that changed are copied */
     if (gWorld->fader->fade_state() != PALETTE_FADE_NONE)
     {
         /* the OBJ palettes */
@@ -113,8 +114,10 @@ void battle_update_vram(u8 startLine)
         }
     }
 
+    /* the palettes used this frame are forgotten */
     gWorld->usedPalettes = 0;
 
+    /* the topmost upload: it unpacks first, then its tiles are copied */
     DispEntry *upload = gWorld->uploadTop;
     if (upload != NULL)
     {
@@ -122,11 +125,13 @@ void battle_update_vram(u8 startLine)
 
         if (state != UNPACK_DONE)
         {
+            /* a pending upload starts its unpacking */
             if (state == UNPACK_PENDING)
                 submit_unpack_job(&upload->job);
         }
         else
         {
+            /* the tiles are copied when they are unpacked: by the CPU, or by DMA at the next VBlank */
             switch (upload->mode)
             {
             case UPLOAD_CPU:
@@ -142,6 +147,7 @@ void battle_update_vram(u8 startLine)
                 break;
             }
 
+            /* the list of uploads goes back one entry, or is empty at the first */
             if (upload == gWorkBuf->uploads)
                 gWorld->uploadTop = NULL;
             else
@@ -149,8 +155,10 @@ void battle_update_vram(u8 startLine)
         }
     }
 
+    /* nothing is unpacking, unless the check below finds one */
     gWorld->unpackBusy = 0;
 
+    /* the unpack queue: busy while one of its entries is set */
     for (s32 i = 0; i < 32; i++)
     {
         if (gUnpackQueue[i] != NULL)

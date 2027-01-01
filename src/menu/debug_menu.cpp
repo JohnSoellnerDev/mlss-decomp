@@ -71,21 +71,26 @@ void DebugMenu::run()
     {
     case DEBUG_MENU_CHOOSE:
         pressed = gSys.keys[0].pressed;
+
+        /* A: the entry under the cursor is started */
         if (pressed & A_BUTTON)
         {
             switch (cursor)
             {
+            /* start: the screen fades out, then the menu closes */
             case DEBUG_MENU_START:
                 state = DEBUG_MENU_FADE_OUT;
                 fader->fade_start(PALETTE_FADE_OUT, RGB_BLACK, 16, BG_PALETTES_BUT_TEXT, ALL_PALETTES, NULL,
                                   NULL);
                 break;
 
+            /* the palette test screen opens */
             case DEBUG_MENU_PALETTES:
                 delete this;
                 new (0, "TPAT", 0) PaletteTest(8, "TPAT");
                 break;
 
+            /* the save file screen opens */
             case DEBUG_MENU_SAVE:
                 delete this;
                 new (0, "LOAD", 0) FileSelect(8, "LOAD", FADE_WHITE);
@@ -95,6 +100,7 @@ void DebugMenu::run()
             break;
         }
 
+        /* SELECT closes the menu */
         select = SELECT_BUTTON;
         select &= pressed;
         if (select)
@@ -103,12 +109,14 @@ void DebugMenu::run()
             break;
         }
 
+        /* the cursor moves up and wraps around to the last entry */
         if (gSys.keys[0].fired & DPAD_UP)
         {
             if (--cursor < 0)
                 cursor = DEBUG_MENU_ENTRIES - 1;
         }
 
+        /* down: the cursor moves on and wraps to the first */
         if (gSys.keys[0].fired & DPAD_DOWN)
         {
             if (++cursor > DEBUG_MENU_ENTRIES - 1)
@@ -117,12 +125,14 @@ void DebugMenu::run()
 
         break;
 
+    /* the fade out: the menu leaves when the fade is done */
     case DEBUG_MENU_FADE_OUT:
         if (fader->fade_state() == PALETTE_FADE_NONE)
             state = DEBUG_MENU_LEAVE;
 
         break;
 
+    /* the menu is closed */
     case DEBUG_MENU_LEAVE:
         delete this;
         menu_open(-1, 0);

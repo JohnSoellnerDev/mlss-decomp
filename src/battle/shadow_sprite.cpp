@@ -191,6 +191,7 @@ u32 ShadowSprite::update()
     return 0;
 }
 
+/* Shows the picture of the shadow's current frame and mode, but only when one of them has changed. */
 void ShadowSprite::update_frame()
 {
     const u8 *recordBases = this->recordBases;
@@ -201,12 +202,14 @@ void ShadowSprite::update_frame()
 
         if (frames != NULL && (this->mode != shownMode || framePos >> 8 != (shownFramePos >> 8)))
         {
+            /* modes 0 to 3 have a picture; the frame byte holds the record and the mirror flag */
             s8 mode = this->mode;
 
             if (mode <= 3)
             {
                 if (mode >= 0)
                 {
+                    /* the low 7 bits are the record, the top bit mirrors the picture */
                     u32 record = 0x7F & frames[framePos >> 8];
                     u32 mirror = frames[framePos >> 8] >> 7;
 
@@ -217,6 +220,7 @@ void ShadowSprite::update_frame()
                 }
             }
 
+            /* remember what is shown, for the next check */
             shownMode = this->mode;
             shownFramePos = framePos;
         }
@@ -308,10 +312,13 @@ void ShadowSpriteList::append(ShadowSprite *node)
     }
 }
 
+/* Takes a shadow out of the list, wherever it is, and counts one less. */
 void ShadowSpriteList::remove(ShadowSprite *node)
 {
+    /* a shadow that is not in the list is left alone */
     if (contains(node))
     {
+        /* the shadow is not the first one in the list */
         if (node->prev != NULL)
         {
             if (node->next != NULL)
@@ -332,6 +339,7 @@ void ShadowSpriteList::remove(ShadowSprite *node)
         }
         else
         {
+            /* it was the only one: the list is empty */
             tail = NULL;
             head = NULL;
         }

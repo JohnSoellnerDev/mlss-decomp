@@ -40,11 +40,15 @@ void chuckolator_wave_walk(Actor *obj)
     }
 }
 
+/* The Chuckolator raises its sword and, when the strike ends, sends a ground wave that rolls along the
+ * ground. */
 void chuckolator_wave_release(Actor *obj)
 {
+    /* the sword is raised: the sound plays once */
     if ((++obj->timer) == 30)
         play_sound(SE_CHUCKOLATOR_RAISES_SWORD, -1);
 
+    /* the strike is over: the wave is spawned */
     if (obj->sprite->animDone)
     {
         sprite_set_action(obj, CHUCKOLATOR_STRIKES, SAME_SPRITE, 0);
@@ -55,6 +59,7 @@ void chuckolator_wave_release(Actor *obj)
                             obj->baseY / ONE_PIXEL + 2, obj->baseZ / ONE_PIXEL, obj->sprite->flipX, 1);
         obj->child = child;
 
+        /* the wave gets the hurt settings of the Chuckolator */
         child->shadow = 4;
         child->work[VELOCITY_X] = obj->work[VELOCITY_X];
         child->hitOnce = obj->hitOnce;
@@ -65,6 +70,7 @@ void chuckolator_wave_release(Actor *obj)
         child->target = obj->target;
         contact_list_add_enemy(child);
 
+        /* touching the wave hurts; a hammer blow on it has its own effect */
         child->handlers[CONTACT_BODY] = chuckolator_wave_touch;
         child->handlers[CONTACT_HAMMER] = chuckolator_wave_hit_by_hammer;
         child->drawGroup = obj->drawGroup;

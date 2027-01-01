@@ -15,6 +15,8 @@ void mb_splash_start(struct MbEffect *effect)
     effect->phase++;
 }
 
+/* A splash: it plays its pictures, then a coin comes out, unless the effect has noCoin. Then the splash is
+ * removed. */
 void mb_splash_spray(struct MbEffect *effect)
 {
     u8 picture = effect->picture;
@@ -24,6 +26,7 @@ void mb_splash_spray(struct MbEffect *effect)
 
     memcpy(frames, gSplashFrames, sizeof(frames));
 
+    /* the pictures move on only while the game is not frozen */
     if (!gMb.game->frozen)
     {
         frame++;
@@ -36,13 +39,17 @@ void mb_splash_spray(struct MbEffect *effect)
             {
                 if (!effect->noCoin)
                 {
+                    /* the coin comes out of the splash */
                     u16 index = mb_actor_spawn(ACTOR_COIN, 0, 0);
 
+                    /* the classic game takes the direction from the splash, the others from the frame
+                     * counter */
                     if (gMbGameKind == GAME_CLASSIC)
                         gMb.actors[index]->goesRight = effect->fromRight ^ 1;
                     else
                         gMb.actors[index]->goesRight = gMb.frameCounter & 1;
 
+                    /* in the battle game only a few coins may be out; an extra one is removed */
                     if (gMbGameKind == GAME_BATTLE)
                     {
                         if (gMb.actorsOut >= SPLASH_COINS_MAX)
@@ -52,16 +59,19 @@ void mb_splash_spray(struct MbEffect *effect)
                     }
                 }
 
+                /* the splash is done */
                 mb_effect_remove(effect);
                 return;
             }
 
+            /* the next picture of the splash */
             effect->picture = picture;
         }
 
         effect->frame = frame;
     }
 
+    /* the picture is drawn, moved with the scrolling */
     mb_sprite_add_list(gSplashSprites[picture + effect->tile], (effect->x >> 8) - gMb.scroll[1].x,
                        (effect->y >> 8) - gMb.scroll[1].y);
 

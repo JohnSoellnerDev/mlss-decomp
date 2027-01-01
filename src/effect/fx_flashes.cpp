@@ -21,16 +21,16 @@ extern const u32 gFxWhiteTwinkleCircle6SpreadStart[];
 extern const u32 gFxBlueRaysShrinkStart[];
 extern const u32 gFxBlueFlashShrinkLargeStart[];
 extern const u32 gFxBlueSparkCircle8Spread2Start[];
-
 extern const u32 gFxWhiteTwinkleCircle8SpreadStart[];
+
 extern const u32 gFxGoldFlashShrinkStart[];
 extern const u32 gFxGreenSparkPairSpreadStart[];
 extern const u32 gFxRedSparkPairSpreadStart[];
 extern const u32 gFxGoldTwinklePairSpreadStart[];
+
 extern const u32 gFxGreenSparkCircle3SpreadStart[];
 extern const u32 gFxRedSparkCircle3SpreadStart[];
 extern const u32 gFxGoldTwinkleCircle4SpreadStart[];
-
 extern const u32 gFxGreenSparkCircle4Spread1Start[];
 extern const u32 gFxRedSparkCircle4Spread1Start[];
 extern const u32 gFxGoldTwinkleCircle6SpreadStart[];
@@ -38,12 +38,13 @@ extern const u32 gFxGoldRaysShrinkStart[];
 extern const u32 gFxGoldFlashShrinkLargeStart[];
 extern const u32 gFxGreenSparkCircle4Spread2Start[];
 extern const u32 gFxRedSparkCircle4Spread2Start[];
-
 extern const u32 gFxGoldTwinkleCircle8SpreadStart[];
+
 extern const u32 gFxWhiteRaysShrinkStart[];
 extern const u32 gFxWhiteRingShrinkStart[];
 extern const u32 gFxWhiteTwinkleCircle4TurnStart[];
 extern const u32 gFxGoldTwinkleCircle4TurnStart[];
+
 extern const u32 gFxYellowRaysShrinkStart[];
 extern const u32 gFxYellowFlashShrinkStart[];
 extern const u32 gFxYellowSparkCircle8SpreadStart[];
@@ -54,29 +55,29 @@ extern const u32 gFxRedDropsStart[];
 extern const u32 gFxBlueDropsStart[];
 extern const u32 gFxBlueDiscSpinShrinkStart[];
 extern const u32 gFxRedDiscSpinGrowStart[];
+
 extern const u32 gFxStarTwinsShrink125Start[];
 extern const u32 gFxStarTwinsShrink125FlipStart[];
-
 extern const u32 gFxStarTwinsShrink140Start[];
 extern const u32 gFxStarTwinsShrink140FlipStart[];
 extern const u32 gFxStarTwinsShrink156Start[];
 extern const u32 gFxStarTwinsShrink156FlipStart[];
+
 extern const u32 gFxSparkleCircle6SpreadStart[];
 extern const u32 gFxSparkleCircle8SpreadStart[];
 extern const u32 gFxSpikyFlashGrowTinyStart[];
 extern const u32 gFxSpikyFlashGrowLargeStart[];
-
 extern const u32 gFxStarCircle6Spread125Start[];
 extern const u32 gFxStarCircle6Spread140Start[];
 extern const u32 gFxStarCircle6Spread156Start[];
 extern const u32 gFxSpikyFlashGrowSmallStart[];
 extern const u32 gFxSpikyFlashGrowMediumStart[];
+
 extern const u32 gFxShockRingGrowSmallStart[];
 extern const u32 gFxShockRingGrowLargeStart[];
 extern const u32 gFxEmberCircle6SpreadStart[];
 extern const u32 gFxEmberCircle8SpreadStart[];
 extern const u32 gFxBigEmberCircle8SpreadStart[];
-
 extern const u32 gFxExplosionGrowStart[];
 extern const u32 gFxFireRingGrowSmallStart[];
 extern const u32 gFxFireRingGrowLargeStart[];
@@ -84,8 +85,8 @@ extern const u32 gFxFlaresGrowSmallStart[];
 extern const u32 gFxFlaresGrowMediumStart[];
 extern const u32 gFxFlaresGrowLargeStart[];
 extern const u32 gFxExplosionGrowLongStart[];
-extern const u32 gFxBlueSparkRing8SpreadStart[];
 
+extern const u32 gFxBlueSparkRing8SpreadStart[];
 extern const u32 gFxStormBallFlatGrowStart[];
 extern const u32 gFxLightningFlatGrowEaseStart[];
 extern const u32 gFxBlueDiscGrowEaseStart[];
@@ -93,19 +94,20 @@ extern const u32 gFxBoltsGrowEaseStart[];
 extern const u32 gFxBlueDiscGrowStart[];
 extern const u32 gFxBoltsGrowStart[];
 extern const u32 gFxLightningFlatGrowStart[];
-extern const u32 gFxGoldDiscFlatGrowStart[];
 
+extern const u32 gFxGoldDiscFlatGrowStart[];
 extern const u32 gFxGoldCrossGrowStart[];
 extern const u32 gFxStarGlintGrowStart[];
 extern const u32 gFxGoldRingGrowStart[];
 extern const u32 gFxBlueCrossSpinGrowStart[];
 extern const u32 gFxSwirlRingSpinGrowStart[];
+
 extern const u32 gFxSmokeRing8SpreadFastStart[];
 extern const u32 gFxSmokeRing8SpreadSlowStart[];
 extern const u32 gFxSmokeRing4SpreadSmallStart[];
-
 extern const u32 gFxSplashWideGrowStart[];
 extern const u32 gFxSplashTallGrowStart[];
+
 extern const u32 gFxFlatRingGrowStart[];
 extern const u32 gFxSpikedRingFlatGrow1Start[];
 extern const u32 gFxSpikedRingFlatGrow2Start[];
@@ -113,6 +115,10 @@ extern const u32 gFxOrangeRaysGrowLargeStart[];
 extern const u32 gFxOrangeRaysGrowSmallStart[];
 extern const u32 gFxYellowDiscGrowStart[];
 extern const u32 gFxCyanRaysShrinkStart[];
+
+/* ==========================================================================
+ * Hits in blue
+ * ========================================================================== */
 
 static void fx_blue_flash_shrink(PointModel *obj)
 {
@@ -560,6 +566,10 @@ static void fx_white_twinkle_circle8_spread(PointModel *obj)
     *data++ = zoom;
     *data = zoomSpeed;
 }
+
+/* ==========================================================================
+ * Hits in gold, green and red
+ * ========================================================================== */
 
 static void fx_gold_flash_shrink(PointModel *obj)
 {
@@ -1185,6 +1195,10 @@ static void fx_gold_twinkle_circle8_spread(PointModel *obj)
     *data = zoomSpeed;
 }
 
+/* ==========================================================================
+ * Hits in white
+ * ========================================================================== */
+
 static void fx_white_rays_shrink(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -1330,6 +1344,10 @@ static void fx_gold_twinkle_circle4_turn(PointModel *obj)
     *data++ = zoomSpeed;
     *data = spin;
 }
+
+/* ==========================================================================
+ * Hits in yellow
+ * ========================================================================== */
 
 static void fx_yellow_rays_shrink(PointModel *obj)
 {
@@ -1485,6 +1503,10 @@ static void fx_yellow_twinkle_circle8_spread(PointModel *obj)
     *data++ = zoom;
     *data = zoomSpeed;
 }
+
+/* ==========================================================================
+ * Smoke, drops and discs
+ * ========================================================================== */
 
 static void fx_green_smoke_ring4_spread(PointModel *obj)
 {
@@ -1674,6 +1696,10 @@ static void fx_red_disc_spin_grow(PointModel *obj)
     *data++ = shrink;
     *data = turn;
 }
+
+/* ==========================================================================
+ * Stars, sparkles and spiky flashes
+ * ========================================================================== */
 
 static void fx_star_twins_shrink_125(PointModel *obj)
 {
@@ -2221,6 +2247,10 @@ static void fx_spiky_flash_grow_medium(PointModel *obj)
     *data = size;
 }
 
+/* ==========================================================================
+ * Shock rings, embers and explosions
+ * ========================================================================== */
+
 static void fx_shock_ring_grow_small(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2638,6 +2668,10 @@ static void fx_explosion_grow_long(PointModel *obj)
     *data = size;
 }
 
+/* ==========================================================================
+ * Lightning and storms
+ * ========================================================================== */
+
 static void fx_blue_spark_ring8_spread(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -2923,6 +2957,10 @@ static void fx_lightning_flat_grow(PointModel *obj)
     *data = size;
 }
 
+/* ==========================================================================
+ * Discs, crosses and rings
+ * ========================================================================== */
+
 static void fx_gold_disc_flat_grow(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3138,6 +3176,10 @@ static void fx_swirl_ring_spin_grow(PointModel *obj)
     *data = turn;
 }
 
+/* ==========================================================================
+ * Smoke and splashes
+ * ========================================================================== */
+
 static void fx_smoke_ring8_spread_fast(PointModel *obj)
 {
     u32 *data = obj->data;
@@ -3334,6 +3376,10 @@ static void fx_splash_tall_grow(PointModel *obj)
     *data++ = growth;
     *data = size;
 }
+
+/* ==========================================================================
+ * Rings, rays and discs on the ground
+ * ========================================================================== */
 
 static void fx_flat_ring_grow(PointModel *obj)
 {
@@ -3588,6 +3634,10 @@ u32 **get_font(u32 index)
 {
     return gFonts[index];
 }
+
+/* ==========================================================================
+ * The functions that start them
+ * ========================================================================== */
 
 void spawn_fx_blue_flash_shrink(u32 x, u32 y, u32 z, u32 mirrored)
 {

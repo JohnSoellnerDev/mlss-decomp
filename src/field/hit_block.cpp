@@ -129,14 +129,20 @@ void Block::create_sprite(const u16 *spriteIds, const u16 *animIds, PaletteFader
     u32 spriteId;
     u32 anim;
 
+    /* a block from a script: the sprite is made, then the used-up one waits */
     if (!fromMap)
     {
         FieldObj::create_sprite(spriteIds, animIds, codes);
+
+        /* the common block sprite needs no used-up one */
         if (spriteKind == SPRITE_BLOCKS)
             return;
 
+        /* the used-up sprite is made now and waits */
         pendingSprite = sprite_new(0, SPRITE_BLOCKS, 0, -1, -1, -1, -1);
         sprite_set_anim(pendingSprite, ANIM_USED_UP, -1, NULL, 0);
+
+        /* a block that can be hit keeps its sprite; the used-up one waits */
         if (hittable)
             return;
 
@@ -147,12 +153,14 @@ void Block::create_sprite(const u16 *spriteIds, const u16 *animIds, PaletteFader
         pendingSprite->prio2 = this->sprite->prio2;
         pendingSprite->prio3 = this->sprite->prio3;
 
+        /* the two sprites swap: the used-up one is shown now */
         Sprite *usedUp = pendingSprite;
         pendingSprite = this->sprite;
         this->sprite = usedUp;
         return;
     }
 
+    /* the sprite and its animation come from the look of the block, or are used up */
     if (hittable)
     {
         spriteId = gSpriteSelectAnimTable[look * 2];
@@ -164,6 +172,7 @@ void Block::create_sprite(const u16 *spriteIds, const u16 *animIds, PaletteFader
         anim = ANIM_USED_UP;
     }
 
+    /* the sprite is made with that look */
     Sprite *sprite = sprite_new(2, spriteId, 0, -1, -1, -1, -1);
     dirMode = 0;
     allDirsDrawn = 0;
@@ -178,6 +187,7 @@ void Block::create_sprite(const u16 *spriteIds, const u16 *animIds, PaletteFader
             sprite->tileCount = tileCount;
     }
 
+    /* the priorities from before a battle or a menu are kept */
     if (spriteSave.valid)
     {
         sprite->prio0 = spriteSave.prio0;
@@ -189,6 +199,7 @@ void Block::create_sprite(const u16 *spriteIds, const u16 *animIds, PaletteFader
         sprite->prio0 = 1;
     }
 
+    /* the new sprite is the block's */
     this->sprite = sprite;
     spriteSave.valid = 0;
     load_boxes();
