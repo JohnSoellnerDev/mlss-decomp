@@ -1053,8 +1053,18 @@ s8 BattleScript::run_command(BattleThread *thread, s32 *args)
 
     /* effects, and the damage passed on */
     case BATTLE_CMD_SPAWN_EFFECT:
-        effect_spawn_at(args[0], args[1], args[2], args[3], NULL);
+    {
+        enum
+        {
+            ARG_EFFECT,
+            ARG_X,
+            ARG_Y,
+            ARG_Z
+        };
+
+        effect_spawn_at(args[ARG_EFFECT], args[ARG_X], args[ARG_Y], args[ARG_Z], NULL);
         return 1;
+    }
     case BATTLE_CMD_SLOT_SPAWN_EFFECT:
         return cmd_slot_spawn_effect(&thread->thread, args);
     case BATTLE_CMD_OWN_PASS_DAMAGE:
@@ -1062,7 +1072,7 @@ s8 BattleScript::run_command(BattleThread *thread, s32 *args)
 
     /* the menu, the screen shake and the scroll */
     case BATTLE_CMD_SET_MENU_AFTER:
-        gWorld->params->menu = args[0];
+        gWorld->params->menu = *args;
         return 1;
     case BATTLE_CMD_START_SHAKE:
         return cmd_battle_start_shake(&thread->thread, args);
@@ -1087,52 +1097,58 @@ s8 BattleScript::run_command(BattleThread *thread, s32 *args)
  * Slots: starting scripts and setting flags
  * ========================================================================== */
 
-/* Starts a script in the thread of a slot (cmd->mode: enum ScriptStart).
- * args: mode, slot, pc */
+/* Starts a script in the thread of a slot. */
 u32 BattleScript::cmd_start_slot_script(ScriptThread *thread, s32 *args, u8 caller)
 {
-    BattleThread *slot = &state->main + args[1] + BATTLE_THREAD_SLOTS;
+    enum
+    {
+        ARG_START, /* enum ScriptStart */
+        ARG_SLOT,
+        ARG_PC_OR_END /* the script's address, or the end of the one that follows here */
+    };
+
+    BattleThread *slot = &state->main + args[ARG_SLOT] + BATTLE_THREAD_SLOTS;
     u16 flags = SCRIPT_RUNNING;
 
-    state->slots[args[1]].slot = args[1];
+    state->slots[args[ARG_SLOT]].slot = args[ARG_SLOT];
 
     /* with START_AND_WAIT the caller stops until the new script is over */
-    if ((args[0] & START_AND_WAIT) != 0)
+    if ((args[ARG_START] & START_AND_WAIT) != 0)
     {
         thread->flags |= SCRIPT_PAUSED;
         flags = SCRIPT_RUNNING | SCRIPT_RESUME_CALLER;
     }
 
     /* here or at an address; a queued script waits until the slot is idle */
-    switch (args[0])
+    switch (args[ARG_START])
     {
     case START_HERE:
     case START_HERE | START_AND_WAIT:
-        thread_start_script(&slot->thread, thread->pc, args[2], flags, caller);
-        thread->pc = args[2];
+        thread_start_script(&slot->thread, thread->pc, args[ARG_PC_OR_END], flags, caller);
+        thread->pc = args[ARG_PC_OR_END];
         break;
 
     case START_AT_ADDRESS:
     case START_AT_ADDRESS | START_AND_WAIT:
-        thread_start_script(&slot->thread, args[2], 0, flags, caller);
+        thread_start_script(&slot->thread, args[ARG_PC_OR_END], 0, flags, caller);
         break;
 
     case START_QUEUED:
     case START_QUEUED | START_AND_WAIT:
         if (!(slot->thread.flags & SCRIPT_RUNNING))
-            thread_start_script(&slot->thread, thread->pc, args[2], flags, caller);
+            thread_start_script(&slot->thread, thread->pc, args[ARG_PC_OR_END], flags, caller);
         else
-            thread_queue_script(&slot->thread, thread->pc, args[2], flags, caller);
+            thread_queue_script(&slot->thread, thread->pc, args[ARG_PC_OR_END], flags, caller);
 
-        thread->pc = args[2];
+        thread->pc = args[ARG_PC_OR_END];
         break;
 
     case START_QUEUED | START_AT_ADDRESS:
     case START_QUEUED | START_AT_ADDRESS | START_AND_WAIT:
         if (!(slot->thread.flags & SCRIPT_RUNNING))
-            thread_start_script(&slot->thread, args[2], 0, flags, caller);
+            thread_start_script(&slot->thread, args[ARG_PC_OR_END], 0, flags, caller);
         else
-            thread_queue_script(&slot->thread, args[2], 0, flags, caller);
+            thread_queue_script(&slot->thread, args[ARG_PC_OR_END], 0, flags, caller);
 
         break;
     }
@@ -1159,22 +1175,34 @@ u32 BattleScript::cmd_branch_if_hit(ScriptThread *thread, s32 *args)
         hit = isHit;
     }
 
-    if (hit == *args)
-        thread->pc = args[1];
+    /* the arguments that are left */
+    enum
+    {
+        ARG_EXPECT,
+        ARG_PC
+    };
+
+    if (hit == args[ARG_EXPECT])
+        thread->pc = args[ARG_PC];
 
     return 1;
 }
 
-/* args[0] >> 1 picks a flag of the own slot (enum SlotFlag) and bit 0 is its value. */
-u32 BattleScript::cmd_own_set_flag(void *unused, s32 *args)
+/* ARG_FLAG >> 1 picks a flag of the own slot (enum SlotFlag) and bit 0 is its value. */
+u32 BattleScript::cmd_own_set_flag(ScriptThread *thread, s32 *args)
 {
+    enum
+    {
+        ARG_FLAG
+    };
+
     u8 slot = state->curThread - (state->curThread <= 6 ? BATTLE_THREAD_PARTS : BATTLE_THREAD_SLOTS);
 
-    switch (args[0] >> 1)
+    switch (args[ARG_FLAG] >> 1)
     {
     case SLOT_SHOWN:
         /* bit 0 set: the sprite is shown again with its pose kept; clear: it is hidden */
-        if (args[0] & 1)
+        if (args[ARG_FLAG] & 1)
         {
             Actor *actor = slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8;
             u32 hold = actor->sprite->hold;
@@ -1192,12 +1220,12 @@ u32 BattleScript::cmd_own_set_flag(void *unused, s32 *args)
     /* bit 0 set: the slot has a shadow */
     case SLOT_HAS_SHADOW:
         (slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8)->noShadow =
-            (args[0] & 1) ^ 1;
+            (args[ARG_FLAG] & 1) ^ 1;
         break;
 
     /* bit 0 set: the slot has had its turn */
     case SLOT_HAD_TURN:
-        gWorld->slots[slot]->hadTurn = args[0] & 1;
+        gWorld->slots[slot]->hadTurn = args[ARG_FLAG] & 1;
         break;
     }
 
@@ -1205,7 +1233,7 @@ u32 BattleScript::cmd_own_set_flag(void *unused, s32 *args)
 }
 
 /* Sets a value (args[0]: enum SlotValue) of the own slot to args[1]. */
-u32 BattleScript::cmd_own_set_value(void *unused, s32 *args)
+u32 BattleScript::cmd_own_set_value(ScriptThread *thread, s32 *args)
 {
     /* the slot of the thread: the parts come first, then the slots */
     u8 slot = state->curThread - (state->curThread <= 6 ? BATTLE_THREAD_PARTS : BATTLE_THREAD_SLOTS);
@@ -1283,15 +1311,21 @@ static Actor *slot_actor(s32 slot)
  * Slots: values, moves and sprite animations
  * ========================================================================== */
 
-/* BattleScript::cmd_own_set_flag for slot args[1]. */
-u32 BattleScript::cmd_slot_set_flag(void *unused1, s32 *args)
+/* BattleScript::cmd_own_set_flag for slot ARG_SLOT. */
+u32 BattleScript::cmd_slot_set_flag(ScriptThread *thread, s32 *args)
 {
-    switch (args[0] >> 1)
+    enum
+    {
+        ARG_FLAG,
+        ARG_SLOT
+    };
+
+    switch (args[ARG_FLAG] >> 1)
     {
     case SLOT_SHOWN:
-        if (args[0] & 1)
+        if (args[ARG_FLAG] & 1)
         {
-            Actor *actor = slot_actor(args[1]);
+            Actor *actor = slot_actor(args[ARG_SLOT]);
             u32 hold = actor->sprite->hold;
 
             sprite_set_action(actor, actor->sprite->anim, SAME_SPRITE, 0);
@@ -1299,17 +1333,17 @@ u32 BattleScript::cmd_slot_set_flag(void *unused1, s32 *args)
         }
         else
         {
-            sprite_hide(slot_actor(args[1])->sprite);
+            sprite_hide(slot_actor(args[ARG_SLOT])->sprite);
         }
 
         break;
 
     case SLOT_HAS_SHADOW:
-        slot_actor(args[1])->noShadow = (args[0] & 1) ^ 1;
+        slot_actor(args[ARG_SLOT])->noShadow = (args[ARG_FLAG] & 1) ^ 1;
         break;
 
     case SLOT_HAD_TURN:
-        gWorld->slots[args[1]]->hadTurn = args[0] & 1;
+        gWorld->slots[args[ARG_SLOT]]->hadTurn = args[ARG_FLAG] & 1;
         break;
     }
 
@@ -1317,7 +1351,7 @@ u32 BattleScript::cmd_slot_set_flag(void *unused1, s32 *args)
 }
 
 /* args[0] is the slot, args[1] what to set to args[2] (enum SlotValue but SLOT_DRAW_GROUP). */
-u32 BattleScript::cmd_slot_set_value(void *unused, s32 *args)
+u32 BattleScript::cmd_slot_set_value(ScriptThread *thread, s32 *args)
 {
     u8 slot = *args++;
     s32 what = *args++;
@@ -1374,57 +1408,79 @@ u32 BattleScript::cmd_slot_set_value(void *unused, s32 *args)
     return 1;
 }
 
-/* Moves the slot to a place (or by a distance); the thread waits for it. args: wholePixels (the position is
- * in pixels, else in 1/16 pixels), flags (bit 0: relative to the slot's position, bits 1-2 == 1: speed is a
- * speed, else frames), x, y, z, speed */
+/* Moves the slot to a place (or by a distance); the thread waits for it. */
 u32 BattleScript::cmd_own_move(ScriptThread *thread, s32 *args)
 {
+    enum
+    {
+        ARG_WHOLE_PIXELS, /* the place is in pixels, else in 1/16 pixels */
+        ARG_FLAGS,        /* bit 0: relative to where the slot is, bits 1-2 == 1: a speed, else frames */
+        ARG_X,
+        ARG_Y,
+        ARG_Z,
+        ARG_SPEED_OR_TIME
+    };
+
     u8 slot = state->curThread - (state->curThread <= 6 ? BATTLE_THREAD_PARTS : BATTLE_THREAD_SLOTS);
 
-    if (args[0] != 0)
+    if (args[ARG_WHOLE_PIXELS] != 0)
     {
-        args[2] <<= 4;
-        args[3] <<= 4;
-        args[4] <<= 4;
+        args[ARG_X] <<= 4;
+        args[ARG_Y] <<= 4;
+        args[ARG_Z] <<= 4;
     }
 
-    slot_set_speed_or_time(slot, args[5], ((args[1] >> 1) & 3) == 1);
-    slot_set_target(slot, args[2], args[3], args[4], !(args[1] & 1));
+    slot_set_speed_or_time(slot, args[ARG_SPEED_OR_TIME], ((args[ARG_FLAGS] >> 1) & 3) == 1);
+    slot_set_target(slot, args[ARG_X], args[ARG_Y], args[ARG_Z], !(args[ARG_FLAGS] & 1));
     slot_start_motion(slot, 1);
     thread->flags |= SCRIPT_WAIT_MOVE;
     return 0;
 }
 
-/* Puts the slot at a place, or that far from where it is. A place in pixels means the middle of the pixel.
- * args: flags (SLOT_POS_*), x, y, z */
-u32 BattleScript::cmd_own_set_position(void *unused, s32 *args)
+/* Puts the slot at a place, or that far from where it is. A place in pixels means the middle of the pixel. */
+u32 BattleScript::cmd_own_set_position(ScriptThread *thread, s32 *args)
 {
+    enum
+    {
+        ARG_FLAGS, /* SLOT_POS_* */
+        ARG_X,
+        ARG_Y,
+        ARG_Z
+    };
+
     u8 slot = state->curThread - (state->curThread <= 6 ? BATTLE_THREAD_PARTS : BATTLE_THREAD_SLOTS);
 
-    if ((args[0] & SLOT_POS_WHOLE) != 0)
+    if ((args[ARG_FLAGS] & SLOT_POS_WHOLE) != 0)
     {
-        args[1] <<= 4;
-        args[2] <<= 4;
-        args[3] <<= 4;
+        args[ARG_X] <<= 4;
+        args[ARG_Y] <<= 4;
+        args[ARG_Z] <<= 4;
 
-        if (!(args[0] & 1))
+        if (!(args[ARG_FLAGS] & 1))
         {
-            args[1] += 8;
-            args[2] += 8;
+            args[ARG_X] += 8;
+            args[ARG_Y] += 8;
         }
     }
 
-    if ((args[0] & SLOT_POS_RELATIVE) != 0)
-        slot_set_pos_rel(slot, args[1], args[2], args[3]);
+    if ((args[ARG_FLAGS] & SLOT_POS_RELATIVE) != 0)
+        slot_set_pos_rel(slot, args[ARG_X], args[ARG_Y], args[ARG_Z]);
     else
-        slot_set_pos_abs(slot, args[1], args[2], args[3]);
+        slot_set_pos_abs(slot, args[ARG_X], args[ARG_Y], args[ARG_Z]);
 
     return 0;
 }
 
-/* The slot sets off at args[0] / 16 pixels per frame and slows down so that it stops after args[1] pixels. */
-u32 BattleScript::cmd_own_slide_to_stop(void *unused, s32 *args)
+/* The slot sets off at ARG_SPEED / 16 pixels per frame and slows down so that it stops after ARG_DISTANCE
+ * pixels. */
+u32 BattleScript::cmd_own_slide_to_stop(ScriptThread *thread, s32 *args)
 {
+    enum
+    {
+        ARG_SPEED,
+        ARG_DISTANCE
+    };
+
     Actor *actor;
 
     actor =
@@ -1437,11 +1493,11 @@ u32 BattleScript::cmd_own_slide_to_stop(void *unused, s32 *args)
                   (state->curThread - (state->curThread <= 6 ? BATTLE_THREAD_PARTS : BATTLE_THREAD_SLOTS)) -
                   8;
 
-    args[0] <<= 4; /* to 1/0x100 pixels */
-    actor->arcHeight = args[0];
+    args[ARG_SPEED] <<= 4; /* to 1/0x100 pixels */
+    actor->arcHeight = args[ARG_SPEED];
 
-    s32 distance = args[1] * ONE_PIXEL;
-    s32 speed = args[0];
+    s32 distance = args[ARG_DISTANCE] * ONE_PIXEL;
+    s32 speed = args[ARG_SPEED];
     s32 divisor = speed + 2 * distance;
     actor->dhStep = DIV(-speed * speed + divisor / 2, divisor);
     actor_start_motion_task(actor);
@@ -1471,16 +1527,21 @@ u32 BattleScript::cmd_branch_if_own_still(ScriptThread *thread, s32 *args)
     return 1;
 }
 
-/* The slot walks to where slot args[0] is; the thread waits for it. */
+/* The slot walks to where slot ARG_TARGET is; the thread waits for it. */
 u32 BattleScript::cmd_own_move_to_slot(ScriptThread *thread, s32 *args)
 {
+    enum
+    {
+        ARG_TARGET
+    };
+
     u8 slot = state->curThread - (state->curThread <= 6 ? BATTLE_THREAD_PARTS : BATTLE_THREAD_SLOTS);
     Actor *actor = slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8;
     s16 x, y, z;
 
     actor->motionSpeed = actor->baseSpeed;
     actor->motionStart = 0;
-    slot_read_pos(args[0], &x, &y, &z);
+    slot_read_pos(args[ARG_TARGET], &x, &y, &z);
     slot_set_target(slot, x, y, z, 1);
     slot_start_motion(slot, 1);
 
@@ -1488,29 +1549,43 @@ u32 BattleScript::cmd_own_move_to_slot(ScriptThread *thread, s32 *args)
     return 0;
 }
 
-/* Another sprite and its action; its speed stays.
- * args: sprite, action, flip, times */
+/* Another sprite and its action; its speed stays. */
 u32 BattleScript::cmd_own_play_sprite_anim(ScriptThread *thread, s32 *args)
 {
+    enum
+    {
+        ARG_SPRITE,
+        ARG_ACTION,
+        ARG_FLIP,
+        ARG_TIMES
+    };
+
     u8 slot = state->curThread - (state->curThread <= 6 ? BATTLE_THREAD_PARTS : BATTLE_THREAD_SLOTS);
 
     slot_save_anim(slot);
     Sprite *sprite = (slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8)->sprite;
     u16 speed = sprite != NULL ? sprite->animSpeed : 16;
-    sprite_set_action(slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8, args[1],
-                      args[0], 0);
+    sprite_set_action(slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8,
+                      args[ARG_ACTION], args[ARG_SPRITE], 0);
 
-    slot_set_flip(slot, args[2]);
+    slot_set_flip(slot, args[ARG_FLIP]);
     sprite = (slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8)->sprite;
     sprite->animSpeed = speed;
     sprite->hold = 0;
-    return thread_wait_for_anim(thread, sprite, args[3], 0);
+    return thread_wait_for_anim(thread, sprite, args[ARG_TIMES], 0);
 }
 
-/* Another sprite, held at a frame of an action; its speed stays.
- * args: sprite, action, frame, flip */
-u32 BattleScript::cmd_own_show_sprite_anim(void *unused, s32 *args)
+/* Another sprite, held at a frame of an action; its speed stays. */
+u32 BattleScript::cmd_own_show_sprite_anim(ScriptThread *thread, s32 *args)
 {
+    enum
+    {
+        ARG_SPRITE,
+        ARG_ACTION,
+        ARG_FRAME,
+        ARG_FLIP
+    };
+
     u8 slot = state->curThread - (state->curThread <= 6 ? BATTLE_THREAD_PARTS : BATTLE_THREAD_SLOTS);
     u16 speed;
 
@@ -1522,10 +1597,10 @@ u32 BattleScript::cmd_own_show_sprite_anim(void *unused, s32 *args)
     else
         speed = 16;
 
-    sprite_set_action(slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8, args[1],
-                      args[0], 0);
-    slot_set_frame(slot, args[2]);
-    slot_set_flip(slot, args[3]);
+    sprite_set_action(slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8,
+                      args[ARG_ACTION], args[ARG_SPRITE], 0);
+    slot_set_frame(slot, args[ARG_FRAME]);
+    slot_set_flip(slot, args[ARG_FLIP]);
 
     sprite = (slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8)->sprite;
     sprite->animSpeed = speed;
@@ -1533,34 +1608,46 @@ u32 BattleScript::cmd_own_show_sprite_anim(void *unused, s32 *args)
     return 1;
 }
 
-/* args: action, flip, times */
 u32 BattleScript::cmd_own_play_anim(ScriptThread *thread, s32 *args)
 {
+    enum
+    {
+        ARG_ACTION,
+        ARG_FLIP,
+        ARG_TIMES
+    };
+
     u8 slot = state->curThread - (state->curThread <= 6 ? BATTLE_THREAD_PARTS : BATTLE_THREAD_SLOTS);
 
     slot_save_anim(slot);
-    sprite_set_action(slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8, args[0],
-                      SAME_SPRITE, 0);
-    slot_set_flip(slot, args[1]);
+    sprite_set_action(slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8,
+                      args[ARG_ACTION], SAME_SPRITE, 0);
+    slot_set_flip(slot, args[ARG_FLIP]);
     Sprite *sprite = (slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8)->sprite;
     sprite->hold = 0;
-    return thread_wait_for_anim(thread, sprite, args[2], 0);
+    return thread_wait_for_anim(thread, sprite, args[ARG_TIMES], 0);
 }
 
-/* args: action (ACTION_KEEP: the one it has), frame, flip */
-u32 BattleScript::cmd_own_show_anim(void *unused, s32 *args)
+u32 BattleScript::cmd_own_show_anim(ScriptThread *thread, s32 *args)
 {
+    enum
+    {
+        ARG_ACTION, /* ACTION_KEEP: the one it has */
+        ARG_FRAME,
+        ARG_FLIP
+    };
+
     u8 slot = state->curThread - (state->curThread <= 6 ? BATTLE_THREAD_PARTS : BATTLE_THREAD_SLOTS);
     Sprite *sprite = (slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8)->sprite;
 
     slot_save_anim(slot);
-    if (args[0] == ACTION_KEEP)
-        args[0] = sprite != NULL ? sprite->anim : 0;
+    if (args[ARG_ACTION] == ACTION_KEEP)
+        args[ARG_ACTION] = sprite != NULL ? sprite->anim : 0;
 
-    sprite_set_action(slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8, args[0],
-                      SAME_SPRITE, 0);
-    slot_set_frame(slot, args[1]);
-    slot_set_flip(slot, args[2]);
+    sprite_set_action(slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8,
+                      args[ARG_ACTION], SAME_SPRITE, 0);
+    slot_set_frame(slot, args[ARG_FRAME]);
+    slot_set_flip(slot, args[ARG_FLIP]);
 
     if (sprite != NULL)
         sprite->hold = 1;
@@ -1568,87 +1655,122 @@ u32 BattleScript::cmd_own_show_anim(void *unused, s32 *args)
     return 1;
 }
 
-/* With `times` set the thread waits for the slot (linkedSlot).
- * args: slot, sprite, action, flip, times */
+/* With ARG_TIMES set the thread waits for the slot (linkedSlot). */
 u32 BattleScript::cmd_slot_play_sprite_anim(BattleThread *thread, s32 *args)
 {
-    if (args[4] != 0)
+    enum
+    {
+        ARG_SLOT,
+        ARG_SPRITE,
+        ARG_ACTION,
+        ARG_FLIP,
+        ARG_TIMES
+    };
+
+    if (args[ARG_TIMES] != 0)
     {
         thread->thread.flags |= BATTLE_SCRIPT_WAIT_SLOT;
-        thread->linkedSlot = args[0];
+        thread->linkedSlot = args[ARG_SLOT];
     }
 
-    thread = &state->slots[args[0]];
-    slot_save_anim(args[0]);
-    Sprite *sprite = slot_actor(args[0])->sprite;
+    thread = &state->slots[args[ARG_SLOT]];
+    slot_save_anim(args[ARG_SLOT]);
+    Sprite *sprite = slot_actor(args[ARG_SLOT])->sprite;
     u16 speed = sprite != NULL ? sprite->animSpeed : 16;
-    sprite_set_action(slot_actor(args[0]), args[2], args[1], 0);
+    sprite_set_action(slot_actor(args[ARG_SLOT]), args[ARG_ACTION], args[ARG_SPRITE], 0);
 
-    slot_set_flip(args[0], args[3]);
-    sprite = slot_actor(args[0])->sprite;
+    slot_set_flip(args[ARG_SLOT], args[ARG_FLIP]);
+    sprite = slot_actor(args[ARG_SLOT])->sprite;
     sprite->animSpeed = speed;
     sprite->hold = 0;
-    return thread_wait_for_anim(&thread->thread, sprite, args[4], 0);
+    return thread_wait_for_anim(&thread->thread, sprite, args[ARG_TIMES], 0);
 }
 
-/* args: slot, sprite, action, frame, flip */
-u32 BattleScript::cmd_slot_show_sprite_anim(void *unused, s32 *args)
+u32 BattleScript::cmd_slot_show_sprite_anim(ScriptThread *thread, s32 *args)
 {
+    enum
+    {
+        ARG_SLOT,
+        ARG_SPRITE,
+        ARG_ACTION,
+        ARG_FRAME,
+        ARG_FLIP
+    };
+
     u16 speed;
 
-    slot_save_anim(args[0]);
+    slot_save_anim(args[ARG_SLOT]);
 
-    Sprite *sprite = slot_actor(args[0])->sprite;
+    Sprite *sprite = slot_actor(args[ARG_SLOT])->sprite;
     if (sprite != NULL)
         speed = sprite->animSpeed;
     else
         speed = 16;
 
-    sprite_set_action(slot_actor(args[0]), args[2], args[1], 0);
-    slot_set_frame(args[0], args[3]);
-    slot_set_flip(args[0], args[4]);
-    sprite = slot_actor(args[0])->sprite;
+    sprite_set_action(slot_actor(args[ARG_SLOT]), args[ARG_ACTION], args[ARG_SPRITE], 0);
+    slot_set_frame(args[ARG_SLOT], args[ARG_FRAME]);
+    slot_set_flip(args[ARG_SLOT], args[ARG_FLIP]);
+    sprite = slot_actor(args[ARG_SLOT])->sprite;
     sprite->animSpeed = speed;
     sprite->hold = 1;
     return 1;
 }
 
-/* args: slot, action, flip, times */
 u32 BattleScript::cmd_slot_play_anim(BattleThread *thread, s32 *args)
 {
-    if (args[3] != 0)
+    enum
+    {
+        ARG_SLOT,
+        ARG_ACTION,
+        ARG_FLIP,
+        ARG_TIMES
+    };
+
+    if (args[ARG_TIMES] != 0)
     {
         thread->thread.flags |= BATTLE_SCRIPT_WAIT_SLOT;
-        thread->linkedSlot = args[0];
+        thread->linkedSlot = args[ARG_SLOT];
     }
 
-    thread = &state->slots[args[0]];
-    slot_save_anim(args[0]);
-    sprite_set_action(slot_actor(args[0]), args[1], SAME_SPRITE, 0);
-    slot_set_flip(args[0], args[2]);
-    Sprite *sprite = slot_actor(args[0])->sprite;
+    thread = &state->slots[args[ARG_SLOT]];
+    slot_save_anim(args[ARG_SLOT]);
+    sprite_set_action(slot_actor(args[ARG_SLOT]), args[ARG_ACTION], SAME_SPRITE, 0);
+    slot_set_flip(args[ARG_SLOT], args[ARG_FLIP]);
+    Sprite *sprite = slot_actor(args[ARG_SLOT])->sprite;
     sprite->hold = 0;
-    return thread_wait_for_anim(&thread->thread, sprite, args[3], 0);
+    return thread_wait_for_anim(&thread->thread, sprite, args[ARG_TIMES], 0);
 }
 
-/* args: slot, action, frame, flip */
-u32 BattleScript::cmd_slot_show_anim(void *unused, s32 *args)
+u32 BattleScript::cmd_slot_show_anim(ScriptThread *thread, s32 *args)
 {
-    slot_save_anim(args[0]);
-    sprite_set_action(slot_actor(args[0]), args[1], SAME_SPRITE, 0);
-    slot_set_frame(args[0], args[2]);
-    slot_set_flip(args[0], args[3]);
-    slot_actor(args[0])->sprite->hold = 1;
+    enum
+    {
+        ARG_SLOT,
+        ARG_ACTION,
+        ARG_FRAME,
+        ARG_FLIP
+    };
+
+    slot_save_anim(args[ARG_SLOT]);
+    sprite_set_action(slot_actor(args[ARG_SLOT]), args[ARG_ACTION], SAME_SPRITE, 0);
+    slot_set_frame(args[ARG_SLOT], args[ARG_FRAME]);
+    slot_set_flip(args[ARG_SLOT], args[ARG_FLIP]);
+    slot_actor(args[ARG_SLOT])->sprite->hold = 1;
     return 1;
 }
 
-/* What the slot's sprite does (args[0]: enum HoldSprite) */
-u32 BattleScript::cmd_own_hold_sprite(void *unused, s32 *args)
+/* What the slot's sprite does (enum HoldSprite) */
+u32 BattleScript::cmd_own_hold_sprite(ScriptThread *thread, s32 *args)
 {
+    enum
+    {
+        ARG_HOLD
+    };
+
     u8 slot = state->curThread - BATTLE_THREAD_SLOTS;
     Sprite *sprite;
 
-    switch (args[0])
+    switch (args[ARG_HOLD])
     {
     /* stops: the sprite is held on its frame */
     case SPRITE_STOPS:
@@ -1682,7 +1804,7 @@ u32 BattleScript::cmd_own_hold_sprite(void *unused, s32 *args)
 }
 
 /* The same as BattleScript::cmd_own_hold_sprite for slot args[1]. */
-u32 BattleScript::cmd_slot_hold_sprite(void *unused, s32 *args)
+u32 BattleScript::cmd_slot_hold_sprite(ScriptThread *thread, s32 *args)
 {
     Sprite *sprite;
 
@@ -1718,20 +1840,25 @@ u32 BattleScript::cmd_slot_hold_sprite(void *unused, s32 *args)
     return 1;
 }
 
-/* Loads a palette (args[1]) for the sprite of slot args[0] (SCRIPT_OWN_OBJECT: that of the thread). On the
- * Game Boy Player it is the next one, with other colors. */
+/* Loads a palette (args[1]) for the sprite of slot ARG_SLOT (SCRIPT_OWN_OBJECT: that of the thread). On
+ * the Game Boy Player it is the next one, with other colors. */
 u32 BattleScript::cmd_slot_load_palette(BattleThread *thread, s32 *args)
 {
-    if (args[0] == SCRIPT_OWN_OBJECT)
-        args[0] = thread->slot;
+    enum
+    {
+        ARG_SLOT
+    };
 
-    Actor *entry = slot_actor(args[0]);
+    if (args[ARG_SLOT] == SCRIPT_OWN_OBJECT)
+        args[ARG_SLOT] = thread->slot;
+
+    Actor *entry = slot_actor(args[ARG_SLOT]);
     s32 paletteMask = entry->sprite->palMask;
     s32 palette = 0;
     while (((paletteMask >> palette) & 1) == 0)
         palette++;
 
-    palette += args[0];
+    palette += args[ARG_SLOT];
     args++;
     MEM_COPY(ARCHIVE_ENTRY(gEffectPictures, gEffectPictureIds[*args + (gSys.gbPlayer != 0)]),
              OBJ_PALETTE(palette), PALETTE_SIZE);
@@ -1744,15 +1871,23 @@ u32 BattleScript::cmd_slot_load_palette(BattleThread *thread, s32 *args)
  * ========================================================================== */
 
 /* The distance in pixels between two slots. The positions are brought down to 1/16 pixel first so that the
- * squares fit. args: var, mode, slotA, slotB */
+ * squares fit. */
 u32 BattleScript::cmd_set_var_distance(BattleThread *thread, s32 *args, s32 *vars)
 {
+    enum
+    {
+        ARG_VAR,
+        ARG_KIND, /* 0: with any other one the variable gets garbage */
+        ARG_FROM,
+        ARG_TO
+    };
+
     s32 distance;
 
-    if (args[1] == 0)
+    if (args[ARG_KIND] == 0)
     {
-        SpriteNode from = gWorld->slots[args[2]]->body.pos;
-        SpriteNode to = gWorld->slots[args[3]]->body.pos;
+        SpriteNode from = gWorld->slots[args[ARG_FROM]]->body.pos;
+        SpriteNode to = gWorld->slots[args[ARG_TO]]->body.pos;
 
         from.x /= 16;
         from.y /= 16;
@@ -1766,17 +1901,22 @@ u32 BattleScript::cmd_set_var_distance(BattleThread *thread, s32 *args, s32 *var
                    16;
     }
 
-    set_var(vars, thread->thread.vars, &state->localFlags, &thread->localFlags, args[0], distance);
+    set_var(vars, thread->thread.vars, &state->localFlags, &thread->localFlags, args[ARG_VAR], distance);
     return 1;
 }
 
-/* args: var, source (enum BattleSource) */
 u32 BattleScript::cmd_set_var_battle_value(BattleThread *thread, s32 *args, s32 *vars)
 {
+    enum
+    {
+        ARG_VAR,
+        ARG_SOURCE /* enum BattleSource */
+    };
+
     s32 value;
 
     /* the value comes from the battle: the round, the one who acts, the target or the choice */
-    switch (args[1])
+    switch (args[ARG_SOURCE])
     {
     case SOURCE_ROUND:
         value = gWorld->round;
@@ -1835,82 +1975,99 @@ u32 BattleScript::cmd_set_var_battle_value(BattleThread *thread, s32 *args, s32 
         break;
     }
 
-    set_var(vars, thread->thread.vars, &state->localFlags, &thread->localFlags, args[0], value);
+    set_var(vars, thread->thread.vars, &state->localFlags, &thread->localFlags, args[ARG_VAR], value);
     return 1;
 }
 
-/* args[1] picks what of slot args[2] the variable gets (enum SlotPlaceVar). */
+/* The variable gets something about slot ARG_SLOT (enum SlotPlaceVar). */
 u32 BattleScript::cmd_set_var_slot_place(BattleThread *thread, s32 *args, s32 *vars)
 {
+    enum
+    {
+        ARG_VAR,
+        ARG_WHAT,
+        ARG_SLOT
+    };
+
     s16 value;
     Actor *actor;
 
     /* where the slot is now, its id, its place in the layout, or its home */
-    switch (args[1])
+    switch (args[ARG_WHAT])
     {
     case SLOT_VAR_X:
-        actor = slot_actor(args[2]);
+        actor = slot_actor(args[ARG_SLOT]);
         value = actor->pos.x / ONE_PIXEL;
         break;
 
     case SLOT_VAR_Y:
-        actor = slot_actor(args[2]);
+        actor = slot_actor(args[ARG_SLOT]);
         value = actor->pos.y / ONE_PIXEL;
         break;
 
     case SLOT_VAR_Z:
-        actor = slot_actor(args[2]);
+        actor = slot_actor(args[ARG_SLOT]);
         value = actor->pos.z / ONE_PIXEL;
         break;
 
     case SLOT_VAR_ID:
-        value = gWorld->slots[args[2]]->id;
+        value = gWorld->slots[args[ARG_SLOT]]->id;
         break;
 
     case SLOT_VAR_LAYOUT_X:
-        value = gBattleLayouts[gWorld->pickedBattle->layout][args[2]].x;
+        value = gBattleLayouts[gWorld->pickedBattle->layout][args[ARG_SLOT]].x;
         break;
 
     case SLOT_VAR_LAYOUT_Y:
-        value = gBattleLayouts[gWorld->pickedBattle->layout][args[2]].y;
+        value = gBattleLayouts[gWorld->pickedBattle->layout][args[ARG_SLOT]].y;
         break;
 
     case SLOT_VAR_LAYOUT_Z:
-        value = gBattleLayouts[gWorld->pickedBattle->layout][args[2]].z;
+        value = gBattleLayouts[gWorld->pickedBattle->layout][args[ARG_SLOT]].z;
         break;
 
     /* the home place: the layout place plus the offset of the slot's setup */
     case SLOT_VAR_HOME_X:
-        value = gBattleLayouts[gWorld->pickedBattle->layout][args[2]].x + gWorld->slots[args[2]]->setup->ofsX;
+        value = gBattleLayouts[gWorld->pickedBattle->layout][args[ARG_SLOT]].x +
+                gWorld->slots[args[ARG_SLOT]]->setup->ofsX;
         break;
 
     case SLOT_VAR_HOME_Y:
-        value = gBattleLayouts[gWorld->pickedBattle->layout][args[2]].y + gWorld->slots[args[2]]->setup->ofsY;
+        value = gBattleLayouts[gWorld->pickedBattle->layout][args[ARG_SLOT]].y +
+                gWorld->slots[args[ARG_SLOT]]->setup->ofsY;
         break;
 
     case SLOT_VAR_HOME_Z:
-        value = gBattleLayouts[gWorld->pickedBattle->layout][args[2]].z + gWorld->slots[args[2]]->setup->ofsZ;
+        value = gBattleLayouts[gWorld->pickedBattle->layout][args[ARG_SLOT]].z +
+                gWorld->slots[args[ARG_SLOT]]->setup->ofsZ;
         break;
     }
 
-    set_var(vars, thread->thread.vars, &state->localFlags, &thread->localFlags, *args, value);
+    set_var(vars, thread->thread.vars, &state->localFlags, &thread->localFlags, args[ARG_VAR], value);
     return 1;
 }
 
-/* Sets value args[2] (enum SlotField) of slot args[0] to args[1]; does nothing when the slot is out. */
-u32 BattleScript::cmd_slot_set_stat(void *unused1, s32 *args)
+/* Sets a value (enum SlotField) of slot ARG_SLOT; does nothing when the slot is out. */
+u32 BattleScript::cmd_slot_set_stat(ScriptThread *thread, s32 *args)
 {
-    s32 field = args[2];
+    enum
+    {
+        ARG_SLOT,
+        ARG_VALUE,
+        ARG_FIELD
+    };
+
+    s32 field = args[ARG_FIELD];
 
     /* the coins of the battle are kept apart from the slots */
     if (field == SLOT_FIELD_BATTLE_COINS)
     {
-        gWorld->coinGain = args[1];
+        gWorld->coinGain = args[ARG_VALUE];
         return 1;
     }
 
     /* a slot that is out is left alone */
-    ActorPart *slot = gWorld->slots[args[0]];
+    ActorPart *slot = gWorld->slots[args[ARG_SLOT]];
     if (slot->body.side == SIDE_OUT)
         return 1;
 
@@ -1918,51 +2075,51 @@ u32 BattleScript::cmd_slot_set_stat(void *unused1, s32 *args)
     switch (field)
     {
     case SLOT_FIELD_HP:
-        slot->hp = args[1];
+        slot->hp = args[ARG_VALUE];
         break;
 
     case SLOT_FIELD_POW:
         if (slot->id < 0)
-            slot->pow = args[1];
+            slot->pow = args[ARG_VALUE];
 
         break;
 
     case SLOT_FIELD_SPEED:
-        slot->speed = args[1];
+        slot->speed = args[ARG_VALUE];
         break;
 
     case SLOT_FIELD_BP:
         if (slot->id < 0)
-            slot->bp = args[1];
+            slot->bp = args[ARG_VALUE];
 
         break;
 
     case SLOT_FIELD_DEFENSE:
-        slot->def = args[1];
+        slot->def = args[ARG_VALUE];
         break;
 
     case SLOT_FIELD_WORK_0:
-        slot->body.work[0] = args[1];
+        slot->body.work[0] = args[ARG_VALUE];
         break;
 
     case SLOT_FIELD_WORK_1:
-        slot->body.work[1] = args[1];
+        slot->body.work[1] = args[ARG_VALUE];
         break;
 
     case SLOT_FIELD_WORK_2:
-        slot->body.work[2] = args[1];
+        slot->body.work[2] = args[ARG_VALUE];
         break;
 
     case SLOT_FIELD_TURNS:
-        slot->turnCount = args[1];
+        slot->turnCount = args[ARG_VALUE];
         break;
 
     case SLOT_FIELD_SIDE:
-        slot->body.side = args[1];
+        slot->body.side = args[ARG_VALUE];
         break;
 
     case SLOT_FIELD_STATUS:
-        status_inflict(slot, args[1], 200, 0);
+        status_inflict(slot, args[ARG_VALUE], 200, 0);
         break;
     }
 
@@ -1970,7 +2127,7 @@ u32 BattleScript::cmd_slot_set_stat(void *unused1, s32 *args)
 }
 
 /* Does something (args[1]: enum SlotExtra) with slot args[0]. */
-u32 BattleScript::cmd_slot_effect_or_join(void *unused1, s32 *args)
+u32 BattleScript::cmd_slot_effect_or_join(ScriptThread *thread, s32 *args)
 {
     ActorPart *entry = gWorld->slots[*args++];
     Actor *obj = &entry->body;
@@ -1998,7 +2155,7 @@ u32 BattleScript::cmd_slot_effect_or_join(void *unused1, s32 *args)
 
 /* Ends what changed a stat (args[1]: enum ScaleStat) of slot args[0] and multiplies it by args[2] / 0x100
  * instead. */
-u32 BattleScript::cmd_slot_scale_stat(void *unused1, s32 *args)
+u32 BattleScript::cmd_slot_scale_stat(ScriptThread *thread, s32 *args)
 {
     ActorPart *battler = gWorld->slots[*args++];
 
@@ -2061,9 +2218,9 @@ void BattleScript::set_events(u32 mask)
 }
 
 /* A number over 8 stands for a random battler of a side: 15 for the bros, else the enemies */
-static void pick_slot(s32 *args)
+static void pick_slot(s32 *slot)
 {
-    s32 target = args[0];
+    s32 target = *slot;
 
     if (target > 8)
     {
@@ -2083,7 +2240,7 @@ static void pick_slot(s32 *args)
             {
                 matches++;
                 if (rand_below(matches, mt19937_next()) == 0)
-                    args[0] = i;
+                    *slot = i;
             }
         }
     }
@@ -2093,25 +2250,36 @@ static void pick_slot(s32 *args)
  * Attacks, defeats and placing the parts
  * ========================================================================== */
 
-/* The slot of the thread attacks slot args[0]; above 8 it is a random one, 15 of the bros, else of the
- * enemies. Waits while the slot is busy (unless args[2] bit 2 is set) and, with args[6], until a bro who is
- * down has been picked up. */
+/* The slot of the thread attacks slot ARG_TARGET; above 8 it is a random one, 15 of the bros, else of the
+ * enemies. Waits while the slot is busy (unless ARG_FLAGS bit 2 is set) and, with ARG_PICK_UP_FIRST, until
+ * a bro who is down has been picked up. */
 u32 BattleScript::cmd_own_attack(BattleThread *thread, s32 *args)
 {
+    enum
+    {
+        ARG_TARGET,
+        ARG_ATTACK,
+        ARG_FLAGS,
+        ARG_WORK_0, /* for this and the next two: KEEP_VAR leaves the actor's own */
+        ARG_WORK_1,
+        ARG_WORK_2,
+        ARG_PICK_UP_FIRST
+    };
+
     /* the slot of this thread is the one that acts */
     gWorld->active = gWorld->slots[thread->slot];
 
     ActorPart *slot = gWorld->active;
 
     /* the slot is busy: this command runs again later, unless bit 2 is set */
-    if ((args[2] & 4) == 0 && slot->body.state != NULL)
+    if ((args[ARG_FLAGS] & 4) == 0 && slot->body.state != NULL)
     {
         thread->thread.pc = thread->thread.cmdStart;
         return 0;
     }
 
-    /* with args[6], a bro who is down is picked up first */
-    if (args[6] != 0 && !gWorld->acted && gWorld->koState != KO_NONE && !gWorld->carrying &&
+    /* with ARG_PICK_UP_FIRST, a bro who is down is picked up first */
+    if (args[ARG_PICK_UP_FIRST] != 0 && !gWorld->acted && gWorld->koState != KO_NONE && !gWorld->carrying &&
         ((gWorld->heroes[0]->status | gWorld->heroes[1]->status) & STATUS_NO_TURN) == 0)
     {
         if (gWorld->koState != KO_PICKING_UP)
@@ -2129,20 +2297,20 @@ u32 BattleScript::cmd_own_attack(BattleThread *thread, s32 *args)
     gWorld->acted = 1;
 
     /* bit 1 picks the attack that starts alone */
-    if (args[2] & 2)
-        enemy_start_attack_alone(&slot->body, &gWorld->slots[args[0]]->body, args[1]);
+    if (args[ARG_FLAGS] & 2)
+        enemy_start_attack_alone(&slot->body, &gWorld->slots[args[ARG_TARGET]]->body, args[ARG_ATTACK]);
     else
-        enemy_start_attack(&slot->body, &gWorld->slots[args[0]]->body, args[1]);
+        enemy_start_attack(&slot->body, &gWorld->slots[args[ARG_TARGET]]->body, args[ARG_ATTACK]);
 
     /* bit 0: the thread waits until the attack is over */
-    if (args[2] & 1)
+    if (args[ARG_FLAGS] & 1)
         thread->thread.flags |= BATTLE_SCRIPT_WAIT_ATTACK;
-    if (args[3] > KEEP_VAR)
-        slot->body.work[0] = args[3];
-    if (args[4] > KEEP_VAR)
-        slot->body.work[1] = args[4];
-    if (args[5] > KEEP_VAR)
-        slot->body.work[2] = args[5];
+    if (args[ARG_WORK_0] > KEEP_VAR)
+        slot->body.work[0] = args[ARG_WORK_0];
+    if (args[ARG_WORK_1] > KEEP_VAR)
+        slot->body.work[1] = args[ARG_WORK_1];
+    if (args[ARG_WORK_2] > KEEP_VAR)
+        slot->body.work[2] = args[ARG_WORK_2];
 
     /* the turn goes on with the attack after a short wait */
     if (gWorld->stateTask.fn != turn_run_action)
@@ -2160,14 +2328,26 @@ u32 BattleScript::cmd_slot_attack(ScriptThread *thread, s32 *args)
 {
     ActorPart *slot = gWorld->active = gWorld->slots[*args++];
 
+    /* the arguments after the slot */
+    enum
+    {
+        ARG_TARGET,
+        ARG_ATTACK,
+        ARG_FLAGS,
+        ARG_WORK_0, /* for this and the next two: KEEP_VAR leaves the actor's own */
+        ARG_WORK_1,
+        ARG_WORK_2,
+        ARG_PICK_UP_FIRST
+    };
+
     /* the slot is busy: this command runs again later */
-    if ((args[2] & 4) == 0 && slot->body.state != NULL)
+    if ((args[ARG_FLAGS] & 4) == 0 && slot->body.state != NULL)
     {
         thread->pc = thread->cmdStart;
         return 0;
     }
 
-    if (args[6] != 0 && !gWorld->acted && gWorld->koState != KO_NONE && !gWorld->carrying &&
+    if (args[ARG_PICK_UP_FIRST] != 0 && !gWorld->acted && gWorld->koState != KO_NONE && !gWorld->carrying &&
         ((gWorld->heroes[0]->status | gWorld->heroes[1]->status) & STATUS_NO_TURN) == 0)
     {
         if (gWorld->koState != KO_PICKING_UP)
@@ -2182,24 +2362,24 @@ u32 BattleScript::cmd_slot_attack(ScriptThread *thread, s32 *args)
 
     pick_slot(args);
 
-    /* The actor attacks slot args[0] with attack args[1]. args[2]: bit 0 lets the thread wait for its end,
-     * with bit 1 it is enemy_start_attack_alone. args[3..5] are the first three words of the attack's own
-     * values unless they are KEEP_VAR or less. */
+    /* The actor attacks slot ARG_TARGET with attack ARG_ATTACK. ARG_FLAGS: bit 0 lets the thread wait for its
+     * end, with bit 1 it is enemy_start_attack_alone. ARG_WORK_0 to ARG_WORK_2 are the first three words of
+     * the attack's own values unless they are KEEP_VAR or less. */
     gWorld->acted = 1;
 
-    if (args[2] & 2)
-        enemy_start_attack_alone(&slot->body, &gWorld->slots[args[0]]->body, args[1]);
+    if (args[ARG_FLAGS] & 2)
+        enemy_start_attack_alone(&slot->body, &gWorld->slots[args[ARG_TARGET]]->body, args[ARG_ATTACK]);
     else
-        enemy_start_attack(&slot->body, &gWorld->slots[args[0]]->body, args[1]);
+        enemy_start_attack(&slot->body, &gWorld->slots[args[ARG_TARGET]]->body, args[ARG_ATTACK]);
 
-    if (args[2] & 1)
+    if (args[ARG_FLAGS] & 1)
         thread->flags |= BATTLE_SCRIPT_WAIT_ATTACK;
-    if (args[3] > KEEP_VAR)
-        slot->body.work[0] = args[3];
-    if (args[4] > KEEP_VAR)
-        slot->body.work[1] = args[4];
-    if (args[5] > KEEP_VAR)
-        slot->body.work[2] = args[5];
+    if (args[ARG_WORK_0] > KEEP_VAR)
+        slot->body.work[0] = args[ARG_WORK_0];
+    if (args[ARG_WORK_1] > KEEP_VAR)
+        slot->body.work[1] = args[ARG_WORK_1];
+    if (args[ARG_WORK_2] > KEEP_VAR)
+        slot->body.work[2] = args[ARG_WORK_2];
 
     if (gWorld->stateTask.fn != turn_run_action)
     {
@@ -2217,19 +2397,25 @@ u32 BattleScript::cmd_slot_remove(ScriptThread *thread, s32 *args)
     ActorPart *slot;
     ActorPart *home;
 
+    /* the argument after the kind */
+    enum
+    {
+        ARG_SLOT
+    };
+
     /* the slot starts again, is defeated, is removed or leaves its group */
     switch (*args++)
     {
     case SLOT_STARTS_AGAIN:
-        home = gWorld->slots[args[0]];
-        place_part_in_slot(args[0], home->id, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL,
+        home = gWorld->slots[args[ARG_SLOT]];
+        place_part_in_slot(args[ARG_SLOT], home->id, home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL,
                            home->homeZ / ONE_PIXEL, home->flip, 0);
-        load_slot_effects(args[0]);
+        load_slot_effects(args[ARG_SLOT]);
         sprite_show(home->body.sprite);
         break;
 
     case SLOT_DEFEATED:
-        slot = gWorld->slots[args[0]];
+        slot = gWorld->slots[args[ARG_SLOT]];
 
         /* a slot that stays up is not defeated: the command runs again later */
         if (slot->staysUp)
@@ -2243,21 +2429,21 @@ u32 BattleScript::cmd_slot_remove(ScriptThread *thread, s32 *args)
         break;
 
     case SLOT_REMOVED:
-        part_remove(gWorld->slots[args[0]]);
+        part_remove(gWorld->slots[args[ARG_SLOT]]);
         break;
 
     case SLOT_LEAVES_GROUP:
-        slot = gWorld->slots[args[0]];
+        slot = gWorld->slots[args[ARG_SLOT]];
         part_release(slot);
         part_leave_ring(slot);
         break;
 
     case SLOT_RELEASED:
-        part_release(gWorld->slots[args[0]]);
+        part_release(gWorld->slots[args[ARG_SLOT]]);
         break;
 
     case SLOT_GROUP_DEFEATED:
-        slot = gWorld->slots[args[0]];
+        slot = gWorld->slots[args[ARG_SLOT]];
         if (slot->staysUp)
         {
             thread->pc = thread->cmdStart;
@@ -2325,13 +2511,18 @@ u32 BattleScript::cmd_slot_change_hp(ScriptThread *thread, s32 *args)
     return 1;
 }
 
-/* args[0] even: stops the actor whose turn it is and the object it uses, odd: they go on. */
-u32 BattleScript::cmd_pause_active(void *unused1, s32 *args)
+/* ARG_RESUME even: stops the actor whose turn it is and the object it uses, odd: they go on. */
+u32 BattleScript::cmd_pause_active(ScriptThread *thread, s32 *args)
 {
+    enum
+    {
+        ARG_RESUME
+    };
+
     ActorPart *actor = gWorld->active;
     Actor *child = actor->body.child;
 
-    switch (args[0])
+    switch (args[ARG_RESUME])
     {
     case 0:
     case 2:
@@ -2370,14 +2561,19 @@ u32 BattleScript::cmd_pause_active(void *unused1, s32 *args)
     return 1;
 }
 
-/* args[1] bit 0 is what to set for slot args[0] (SCRIPT_OWN_OBJECT: that of the thread): with bit 1 whether
- * hits leave its pose alone, else whether it takes no damage and shows none. */
+/* args[1] bit 0 is what to set for slot ARG_SLOT (SCRIPT_OWN_OBJECT: that of the thread): with bit 1
+ * whether hits leave its pose alone, else whether it takes no damage and shows none. */
 u32 BattleScript::cmd_slot_set_hit_flags(BattleThread *thread, s32 *args)
 {
+    enum
+    {
+        ARG_SLOT
+    };
+
     s32 on;
 
-    if (args[0] == SCRIPT_OWN_OBJECT)
-        args[0] = thread->slot;
+    if (args[ARG_SLOT] == SCRIPT_OWN_OBJECT)
+        args[ARG_SLOT] = thread->slot;
 
     ActorPart *slot = gWorld->slots[*args++];
 
@@ -2403,40 +2599,51 @@ u32 BattleScript::cmd_slot_set_hit_flags(BattleThread *thread, s32 *args)
 }
 
 /* args[0]: enum PlacePart */
-u32 BattleScript::cmd_place_part(void *unused1, s32 *args)
+u32 BattleScript::cmd_place_part(ScriptThread *thread, s32 *args)
 {
     s32 value;
     ActorPart *home;
 
+    /* the arguments after the kind, as PART_PUT_IN_SLOT and PART_LOAD_GRAPHICS have them */
+    enum
+    {
+        ARG_PART,
+        ARG_SLOT,
+        ARG_PLACED_ANEW,
+        ARG_GFX_PLACE = 0, /* one of three */
+        ARG_GFX_PART
+    };
+
     switch (*args++)
     {
     case PART_LOAD_GRAPHICS:
-        if (args[0] == 0)
+        if (args[ARG_GFX_PLACE] == 0)
             value = gWorld->gfxSizes.size0;
-        else if (args[0] == 1)
+        else if (args[ARG_GFX_PLACE] == 1)
             value = gWorld->gfxSizes.size1;
         else
             value = gWorld->gfxSizes.size2;
 
-        if (gWorld->partGfx[args[0]] != NULL)
-            sprite_block_free(gWorld->partGfx[args[0]]);
+        if (gWorld->partGfx[args[ARG_GFX_PLACE]] != NULL)
+            sprite_block_free(gWorld->partGfx[args[ARG_GFX_PLACE]]);
 
-        gWorld->partGfx[args[0]] = sprite_load_tiles(gPartTemplates[args[1]].setup->spriteId, value, -1, 1);
+        gWorld->partGfx[args[ARG_GFX_PLACE]] =
+            sprite_load_tiles(gPartTemplates[args[ARG_GFX_PART]].setup->spriteId, value, -1, 1);
         break;
 
     case PART_DO_NOTHING:
-        if (args[0] >= 0)
+        if (args[ARG_PART] >= 0)
             world_slot_cmd_nop();
 
         break;
 
     case PART_PUT_IN_SLOT:
-        home = gWorld->slots[args[1]];
+        home = gWorld->slots[args[ARG_SLOT]];
 
         /* value: the place flag */
-        place_part_in_slot(args[1], args[0], home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL,
-                           home->homeZ / ONE_PIXEL, 1, value = args[2] == 0);
-        load_slot_effects(args[1]);
+        place_part_in_slot(args[ARG_SLOT], args[ARG_PART], home->homeX / ONE_PIXEL, home->homeY / ONE_PIXEL,
+                           home->homeZ / ONE_PIXEL, 1, value = args[ARG_PLACED_ANEW] == 0);
+        load_slot_effects(args[ARG_SLOT]);
         break;
     }
 
@@ -2448,7 +2655,7 @@ u32 BattleScript::cmd_place_part(void *unused1, s32 *args)
  * ========================================================================== */
 
 /* args[0]: enum LoadOrSwap */
-u32 BattleScript::cmd_load_or_swap_parts(void *unused1, s32 *args)
+u32 BattleScript::cmd_load_or_swap_parts(ScriptThread *thread, s32 *args)
 {
     ActorPart *a;
     ActorPart *b;
@@ -2461,23 +2668,30 @@ u32 BattleScript::cmd_load_or_swap_parts(void *unused1, s32 *args)
     PartSetup *setup;
     PartTemplate *tmpl;
 
+    /* the arguments after the kind */
+    enum
+    {
+        ARG_FIRST, /* a slot, or the sprite or effect to load */
+        ARG_SECOND /* a slot or a part */
+    };
+
     /* loads the sprites or the effects, swaps two slots, or changes a slot's setup */
     switch (*args++)
     {
     case LOAD_SPRITE:
-        load_sprite_tiles(args[0]);
-        load_sprite_tile_map(args[0]);
+        load_sprite_tiles(args[ARG_FIRST]);
+        load_sprite_tile_map(args[ARG_FIRST]);
         break;
 
     case LOAD_EFFECT:
-        load_effect_sprites(args[0]);
-        load_effect_tile_maps(args[0]);
+        load_effect_sprites(args[ARG_FIRST]);
+        load_effect_tile_maps(args[ARG_FIRST]);
         break;
 
     case SWAP_SLOTS:
         /* the two slots swap their setup, id, offsets, templates and sprites */
-        a = gWorld->slots[args[0]];
-        b = gWorld->slots[args[1]];
+        a = gWorld->slots[args[ARG_FIRST]];
+        b = gWorld->slots[args[ARG_SECOND]];
         setup = a->setup;
         a->setup = b->setup;
 
@@ -2546,8 +2760,8 @@ u32 BattleScript::cmd_load_or_swap_parts(void *unused1, s32 *args)
 
     case CHANGE_SETUP:
         /* the slot gets the setup of a part template, with its offsets */
-        obj = gWorld->slots[args[0]];
-        obj->setup = gPartTemplates[args[1]].setup;
+        obj = gWorld->slots[args[ARG_FIRST]];
+        obj->setup = gPartTemplates[args[ARG_SECOND]].setup;
         obj->body.ofsX = obj->setup->ofsX;
         obj->body.ofsY = obj->setup->ofsY;
         obj->body.ofsZ = obj->setup->ofsZ;
@@ -2586,13 +2800,21 @@ u32 BattleScript::cmd_own_pass_damage(BattleThread *thread, s32 *args)
 
 /* Arguments: 1 for up and down, the frames of the shake (its sign is dropped), how far it goes, the number
  * of swings. */
-u32 BattleScript::cmd_battle_start_shake(void *unused, s32 *args)
+u32 BattleScript::cmd_battle_start_shake(ScriptThread *thread, s32 *args)
 {
     state->shakeVertical = *args++;
-    if (*args < 0)
-        *args = -*args;
 
-    state->shakeTimer = state->shakePeriod = args[0] / args[1];
+    /* the arguments that are left at first */
+    enum
+    {
+        ARG_TIME,
+        ARG_AMPLITUDE
+    };
+
+    if (args[ARG_TIME] < 0)
+        args[ARG_TIME] = -args[ARG_TIME];
+
+    state->shakeTimer = state->shakePeriod = args[ARG_TIME] / args[ARG_AMPLITUDE];
     args++;
     state->shakeAmp = *args++;
     state->shakeSwings = *args;
@@ -2600,21 +2822,29 @@ u32 BattleScript::cmd_battle_start_shake(void *unused, s32 *args)
     return 1;
 }
 
-/* Scrolls the camera args[1] pixels in a direction (args[0]: enum Dir8) at speed args[2]. With args[3]
- * nothing else happens in the thread meanwhile. */
+/* Scrolls the camera ARG_DISTANCE pixels in a direction (enum Dir8). With ARG_HOLD nothing else happens in
+ * the thread meanwhile. */
 u32 BattleScript::cmd_scroll_in_direction(ScriptThread *thread, s32 *args)
 {
-    s32 scaled = gSqrt(2 * 16 * 16) * args[1];
+    enum
+    {
+        ARG_DIR,
+        ARG_DISTANCE,
+        ARG_SPEED,
+        ARG_HOLD
+    };
+
+    s32 scaled = gSqrt(2 * 16 * 16) * args[ARG_DISTANCE];
     s32 diagonal = scaled / 32;
 
     gWorld->scrollDY = 0;
     gWorld->scrollDX = 0;
 
     /* the direction: a diagonal moves the camera both ways */
-    switch (args[0])
+    switch (args[ARG_DIR])
     {
     case DIR8_UP:
-        gWorld->scrollDY = -args[1];
+        gWorld->scrollDY = -args[ARG_DISTANCE];
         break;
 
     case DIR8_UP_RIGHT:
@@ -2623,7 +2853,7 @@ u32 BattleScript::cmd_scroll_in_direction(ScriptThread *thread, s32 *args)
         break;
 
     case DIR8_RIGHT:
-        gWorld->scrollDX = args[1];
+        gWorld->scrollDX = args[ARG_DISTANCE];
         break;
 
     case DIR8_DOWN_RIGHT:
@@ -2632,7 +2862,7 @@ u32 BattleScript::cmd_scroll_in_direction(ScriptThread *thread, s32 *args)
         break;
 
     case DIR8_DOWN:
-        gWorld->scrollDY = args[1];
+        gWorld->scrollDY = args[ARG_DISTANCE];
         break;
 
     case DIR8_DOWN_LEFT:
@@ -2641,7 +2871,7 @@ u32 BattleScript::cmd_scroll_in_direction(ScriptThread *thread, s32 *args)
         break;
 
     case DIR8_LEFT:
-        gWorld->scrollDX = -args[1];
+        gWorld->scrollDX = -args[ARG_DISTANCE];
         break;
 
     case DIR8_UP_LEFT:
@@ -2653,11 +2883,12 @@ u32 BattleScript::cmd_scroll_in_direction(ScriptThread *thread, s32 *args)
     /* the camera starts from here; the speed is the low bits with bit 6, else the number times 16 */
     gWorld->scrollStartX = gWorld->battleMap->camera_x();
     gWorld->scrollStartY = gWorld->battleMap->camera_y();
-    gWorld->scrollSpeed = (args[2] & 0x40) ? (args[2] & 0xF) : args[2] << 4;
+    gWorld->scrollSpeed =
+        (args[ARG_SPEED] & ARG_FRACTION) ? (args[ARG_SPEED] & ARG_FRACTION_MASK) : args[ARG_SPEED] << 4;
     gWorld->scrollProgress = 0;
 
     thread->flags =
-        thread->flags | (args[3] ? (SCRIPT_WAIT_SCROLL | BATTLE_SCRIPT_HOLD) : SCRIPT_WAIT_SCROLL);
+        thread->flags | (args[ARG_HOLD] ? (SCRIPT_WAIT_SCROLL | BATTLE_SCRIPT_HOLD) : SCRIPT_WAIT_SCROLL);
     return 0;
 }
 
@@ -2669,17 +2900,26 @@ u32 BattleScript::cmd_scroll(ScriptThread *thread, s32 *args)
     gWorld->scrollStartY = gWorld->battleMap->camera_y();
     gWorld->scrollDX = *args++;
     gWorld->scrollDY = *args++;
-    gWorld->scrollSpeed = (*args & 0x40) ? (*args & 0xF) : *args << 4;
+
+    /* the arguments that are left */
+    enum
+    {
+        ARG_SPEED,
+        ARG_HOLD
+    };
+
+    gWorld->scrollSpeed =
+        (args[ARG_SPEED] & ARG_FRACTION) ? (args[ARG_SPEED] & ARG_FRACTION_MASK) : args[ARG_SPEED] << 4;
     gWorld->scrollProgress = 0;
 
     thread->flags =
-        thread->flags | (args[1] ? (SCRIPT_WAIT_SCROLL | BATTLE_SCRIPT_HOLD) : SCRIPT_WAIT_SCROLL);
+        thread->flags | (args[ARG_HOLD] ? (SCRIPT_WAIT_SCROLL | BATTLE_SCRIPT_HOLD) : SCRIPT_WAIT_SCROLL);
     return 0;
 }
 
 /* args[0] bit 0 clear: the menu opens. Set: the screen fades to black (bit 1: white) and its palettes are
  * kept, or, when no bro is left and bit 2 is clear, the game is over. */
-u32 BattleScript::cmd_open_menu_or_fade(void *unused1, s32 *args)
+u32 BattleScript::cmd_open_menu_or_fade(ScriptThread *thread, s32 *args)
 {
     u32 flags = *args;
 
@@ -2716,7 +2956,7 @@ u32 BattleScript::cmd_open_menu_or_fade(void *unused1, s32 *args)
 }
 
 /* args[0]: enum TurnCmd */
-u32 BattleScript::cmd_turn(void *unused1, s32 *args)
+u32 BattleScript::cmd_turn(ScriptThread *thread, s32 *args)
 {
     switch (*args)
     {
@@ -2759,20 +2999,32 @@ u32 BattleScript::cmd_turn(void *unused1, s32 *args)
  * Speech boxes and emotes beside the slots
  * ========================================================================== */
 
-/* Shows a text in a speech box beside slot args[1]. */
-u32 BattleScript::cmd_slot_speech_box(TextLayer *unused1, void *unused2, s32 *args)
+/* Shows a text in a speech box beside slot ARG_SLOT. */
+u32 BattleScript::cmd_slot_speech_box(TextLayer *unused, ScriptThread *thread, s32 *args)
 {
+    enum
+    {
+        ARG_BOX,
+        ARG_SLOT,
+        /* low byte: the height's index in gTextBoxHeights, high byte: the width, 0: that of the text */
+        ARG_SIZE,
+        ARG_STYLE, /* the frame, the tail and the side */
+        ARG_SOUND,
+        ARG_TEXTS
+    };
+
     s32 left;
     s32 top;
 
     /* the box goes beside the slot, starting from the slot's place on the screen */
-    slot_screen_pos(args[1], &left, &top, NULL);
-    s16 height = slot_actor(args[1])->ofsZ;
+    slot_screen_pos(args[ARG_SLOT], &left, &top, NULL);
+    s16 height = slot_actor(args[ARG_SLOT])->ofsZ;
     s16 tailX = left;
-    u8 rows = gTextBoxHeights[args[2] & 0xFF];
+    u8 rows = gTextBoxHeights[args[ARG_SIZE] & 0xFF];
 
-    /* the flags come from args[3]: the side, the tail and its slant */
-    u16 flags = (args[3] & 0x1F) | ((args[3] << 1) & 0x3C0) | ((args[3] << 2) & 0x800);
+    /* the flags come from ARG_STYLE: the side, the tail and its slant */
+    u16 flags =
+        (args[ARG_STYLE] & 0x1F) | ((args[ARG_STYLE] << 1) & 0x3C0) | ((args[ARG_STYLE] << 2) & 0x800);
 
     /* with low bits 2 the box has at least four rows, and an even number of them */
     if ((flags & 3) == 2)
@@ -2833,10 +3085,10 @@ u32 BattleScript::cmd_slot_speech_box(TextLayer *unused1, void *unused2, s32 *ar
         }
     }
 
-    /* the width is in args[2], else it comes from the length of the text */
-    cols = (args[2] >> 8) & 0xFF;
+    /* the width is in ARG_SIZE, else it comes from the length of the text */
+    cols = (args[ARG_SIZE] >> 8) & 0xFF;
     if (cols == 0)
-        cols = (bgText->lang_text_size(args[5]) >> 16) & 0xFF;
+        cols = (bgText->lang_text_size(args[ARG_TEXTS]) >> 16) & 0xFF;
 
     if ((flags & 3) == 2)
     {
@@ -2928,27 +3180,39 @@ u32 BattleScript::cmd_slot_speech_box(TextLayer *unused1, void *unused2, s32 *ar
     boxLeft = left;
     tailOfs = tailX - boxLeft;
     flags -= SPEECH_BOX_BELOW;
-    text_box_open(bgText, args[0], boxLeft, top, width, rows, tailOfs, flags, args[4], args[5]);
+    text_box_open(bgText, args[ARG_BOX], boxLeft, top, width, rows, tailOfs, flags, args[ARG_SOUND],
+                  args[ARG_TEXTS]);
     return 1;
 }
 
-/* Shows emote args[1] at (args[3], args[4]) for args[5] frames (EMOTE_USUAL_TIME: as long as usual), with
- * args[2] above slot args[0]. */
-u32 BattleScript::cmd_battle_show_emote(void *unused, s32 *args)
+/* Shows emote ARG_EMOTE at (ARG_X, ARG_Y) for ARG_TIME frames (EMOTE_USUAL_TIME: as long as usual), with
+ * ARG_FOLLOW above slot ARG_SLOT. */
+u32 BattleScript::cmd_battle_show_emote(ScriptThread *thread, s32 *args)
 {
+    enum
+    {
+        ARG_SLOT,
+        ARG_EMOTE,
+        ARG_FOLLOW,
+        ARG_X,
+        ARG_Y,
+        ARG_TIME
+    };
+
     s32 offsetY = 0;
     s32 offsetX = 0;
 
-    if (args[2] != 0)
+    if (args[ARG_FOLLOW] != 0)
     {
-        slot_screen_pos(*args, &offsetX, &offsetY, NULL);
-        offsetY -= slot_actor(args[0])->ofsZ;
+        slot_screen_pos(args[ARG_SLOT], &offsetX, &offsetY, NULL);
+        offsetY -= slot_actor(args[ARG_SLOT])->ofsZ;
     }
 
-    if (args[5] == EMOTE_USUAL_TIME)
-        args[5] = gEmoteDurations[args[1]];
+    if (args[ARG_TIME] == EMOTE_USUAL_TIME)
+        args[ARG_TIME] = gEmoteDurations[args[ARG_EMOTE]];
 
-    u8 slot = emotes->show(args[0], args[1], args[2], args[3], args[4], args[5]);
+    u8 slot = emotes->show(args[ARG_SLOT], args[ARG_EMOTE], args[ARG_FOLLOW], args[ARG_X], args[ARG_Y],
+                           args[ARG_TIME]);
 
     /* always: without a free slot it is NO_EMOTE */
     if (slot != 0x3F)
@@ -3236,16 +3500,16 @@ u32 battle_change_goods(u16 id, u16 amount)
     switch (id >> 7)
     {
     case GOODS_BADGE:
-        addr = &gParty->badgeCount[id & 0x7F];
+        addr = &gParty->badgeCount[id & GOODS_ROW_MASK];
         break;
     case GOODS_PANTS:
-        addr = &gParty->pantsCount[id & 0x7F];
+        addr = &gParty->pantsCount[id & GOODS_ROW_MASK];
         break;
     case GOODS_BEAN:
-        addr = &gParty->beans[id & 0x7F];
+        addr = &gParty->beans[id & GOODS_ROW_MASK];
         break;
     case GOODS_ACCESSORY:
-        addr = &gParty->accessoryCount[id & 0x7F];
+        addr = &gParty->accessoryCount[id & GOODS_ROW_MASK];
         break;
     case GOODS_ITEM:
         return battle_change_item_count(id, amount);
@@ -3259,7 +3523,7 @@ u32 battle_change_goods(u16 id, u16 amount)
     if (delta > 0)
     {
         count += delta;
-        party_give(id >> 7, id & 0x7F, amount);
+        party_give(id >> 7, id & GOODS_ROW_MASK, amount);
         return *addr == count;
     }
 
@@ -3546,33 +3810,46 @@ bool BattleScript::run_thread(BattleThread *node)
     return true;
 }
 
-/* Pauses the script of slot args[1] (args[0] = 0) or lets it go on (1). */
-u32 BattleScript::cmd_pause_slot_script(void *unused, s32 *args)
+/* Pauses the script of slot ARG_SLOT (ARG_RESUME = 0) or lets it go on (1). */
+u32 BattleScript::cmd_pause_slot_script(ScriptThread *thread, s32 *args)
 {
-    ScriptThread *thread = &(&state->main + args[1])[BATTLE_THREAD_SLOTS].thread;
+    enum
+    {
+        ARG_RESUME,
+        ARG_SLOT
+    };
 
-    switch (args[0])
+    ScriptThread *slotThread = &(&state->main + args[ARG_SLOT])[BATTLE_THREAD_SLOTS].thread;
+
+    switch (args[ARG_RESUME])
     {
     case 0:
-        thread->flags |= SCRIPT_PAUSED;
+        slotThread->flags |= SCRIPT_PAUSED;
         break;
     case 1:
-        thread->flags &= ~SCRIPT_PAUSED;
+        slotThread->flags &= ~SCRIPT_PAUSED;
         break;
     }
 
     return 1;
 }
 
-/* Waits while a script that thread `caller` started runs in slot args[1] (args[0] = 0) or in any slot (1). */
+/* Waits while a script that thread `caller` started runs in slot ARG_SLOT (ARG_ANY = 0) or in any slot
+ * (1). */
 u32 BattleScript::cmd_wait_slot_script(ScriptThread *thread, s32 *args, u8 caller)
 {
+    enum
+    {
+        ARG_ANY,
+        ARG_SLOT
+    };
+
     BattleThread *node = state->slots;
     u32 count = 16;
 
-    if (args[0] == 0)
+    if (args[ARG_ANY] == 0)
     {
-        node += args[1];
+        node += args[ARG_SLOT];
         count = 1;
     }
 
@@ -3588,13 +3865,18 @@ u32 BattleScript::cmd_wait_slot_script(ScriptThread *thread, s32 *args, u8 calle
     return 1;
 }
 
-/* Ends the script of slot args[0]. */
-u32 BattleScript::cmd_stop_slot_script(void *unused, s32 *args)
+/* Ends the script of slot ARG_SLOT. */
+u32 BattleScript::cmd_stop_slot_script(ScriptThread *thread, s32 *args)
 {
-    ScriptThread *thread = &(&state->main + args[0])[BATTLE_THREAD_SLOTS].thread;
+    enum
+    {
+        ARG_SLOT
+    };
 
-    thread->flags = 0;
-    thread->pc = thread->end;
+    ScriptThread *slotThread = &(&state->main + args[ARG_SLOT])[BATTLE_THREAD_SLOTS].thread;
+
+    slotThread->flags = 0;
+    slotThread->pc = slotThread->end;
     return 1;
 }
 
@@ -3663,6 +3945,14 @@ u32 BattleScript::cmd_battle_stop_thread(BattleThread *node, s32 *args)
 u32 BattleScript::cmd_battle_branch_if_thread_runs(BattleThread *thread, s32 *args)
 {
     u32 sel = *args++;
+
+    /* the arguments that are left */
+    enum
+    {
+        ARG_PC,
+        ARG_PART
+    };
+
     BattleThread *part;
 
     switch (sel)
@@ -3671,40 +3961,52 @@ u32 BattleScript::cmd_battle_branch_if_thread_runs(BattleThread *thread, s32 *ar
         part = &state->main;
         break;
     case 1:
-        part = &state->parts[args[1]];
+        part = &state->parts[args[ARG_PART]];
         break;
     }
 
     if (part->thread.flags & SCRIPT_RUNNING)
-        thread->thread.pc = *args;
+        thread->thread.pc = args[ARG_PC];
 
     return 1;
 }
 
-/* Sets variable args[0] to whether the main thread (args[1] = 0) or that of part args[2] (1) runs. */
+/* Sets variable ARG_VAR to whether the main thread (ARG_THREAD = 0) or that of part ARG_PART (1) runs. */
 u32 BattleScript::cmd_battle_set_var_thread_runs(BattleThread *node, s32 *args, s32 *vars)
 {
+    enum
+    {
+        ARG_VAR,
+        ARG_THREAD,
+        ARG_PART
+    };
+
     BattleThread *part;
 
-    switch (args[1])
+    switch (args[ARG_THREAD])
     {
     case 0:
         part = &state->main;
         break;
     case 1:
-        part = &state->parts[args[2]];
+        part = &state->parts[args[ARG_PART]];
         break;
     }
 
-    set_var(vars, node->thread.vars, &state->localFlags, &node->localFlags, *args,
+    set_var(vars, node->thread.vars, &state->localFlags, &node->localFlags, args[ARG_VAR],
             part->thread.flags & SCRIPT_RUNNING);
     return 1;
 }
 
-/* ScriptCommands::cmd_return; args[0] != 0 also tells the turn that the script is over. */
+/* ScriptCommands::cmd_return; ARG_SCRIPT_OVER != 0 also tells the turn that the script is over. */
 u8 BattleScript::cmd_battle_return(ScriptThread *thread, s32 *args)
 {
-    if (args[0] != 0)
+    enum
+    {
+        ARG_SCRIPT_OVER
+    };
+
+    if (args[ARG_SCRIPT_OVER] != 0)
         gWorld->scriptOver = 1;
 
     return cmd_return(thread);
@@ -3715,6 +4017,14 @@ u32 BattleScript::cmd_branch_if_thread_busy(BattleThread *thread, s32 *args)
 {
     u8 id = *args++ + 1;
     u32 mode = *args++;
+
+    /* the arguments that are left */
+    enum
+    {
+        ARG_EXPECT,
+        ARG_PC
+    };
+
     u32 busy;
 
     if (mode == 0)
@@ -3725,19 +4035,24 @@ u32 BattleScript::cmd_branch_if_thread_busy(BattleThread *thread, s32 *args)
         busy = (threads->thread.flags & BATTLE_SCRIPT_BUSY) != 0;
     }
 
-    if (busy != *args)
+    if (busy != args[ARG_EXPECT])
         return 1;
 
-    thread->thread.pc = args[1];
+    thread->thread.pc = args[ARG_PC];
     return 1;
 }
 
-/* Waits while something goes on (args[0]: enum WaitBattle). */
+/* Waits while something goes on (enum WaitBattle). */
 u32 BattleScript::cmd_wait_battle(BattleThread *thread, s32 *args)
 {
+    enum
+    {
+        ARG_WAIT
+    };
+
     u32 busy;
 
-    switch (args[0])
+    switch (args[ARG_WAIT])
     {
     case WAIT_TASKS:
         busy = (u32)gWorld->blockingTasks;
@@ -3762,64 +4077,99 @@ u32 BattleScript::cmd_wait_battle(BattleThread *thread, s32 *args)
     return 1;
 }
 
-/* The own actor walks off in a direction (args[0..2], ScriptCommands::direction_offset) and the thread waits
- * until it is there. args[4] is its speed if args[3] is 1, else the time it takes. */
+/* The own actor walks off in a direction (ScriptCommands::direction_offset) and the thread waits until it
+ * is there. ARG_SPEED_OR_TIME is its speed if ARG_MODE is 1, else the time it takes. */
 u32 BattleScript::cmd_own_move_in_direction(BattleThread *node, s32 *args)
 {
+    enum
+    {
+        ARG_DIR,
+        ARG_DISTANCE,
+        ARG_IN_CELLS,
+        ARG_MODE,
+        ARG_SPEED_OR_TIME
+    };
+
     u8 slot = state->curThread - (state->curThread <= 6 ? BATTLE_THREAD_PARTS : BATTLE_THREAD_SLOTS);
     s32 posX, posY, posZ;
 
     direction_offset(args, &posX, &posY, &posZ);
-    slot_set_speed_or_time(slot, args[4], (args[3] & 3) == 1);
+    slot_set_speed_or_time(slot, args[ARG_SPEED_OR_TIME], (args[ARG_MODE] & 3) == 1);
     slot_set_target(slot, posX, posY, posZ, 0);
     slot_start_motion(slot, 1);
     node->thread.flags |= SCRIPT_WAIT_MOVE;
     return 0;
 }
 
-/* Jumps to args[2] if whether the actor of slot args[0] stands still is args[1]. */
+/* Jumps to ARG_PC unless whether the actor of slot ARG_SLOT stands still is ARG_EXPECT. */
 u32 BattleScript::cmd_branch_if_slot_still(BattleThread *thread, s32 *args)
 {
+    enum
+    {
+        ARG_SLOT,
+        ARG_EXPECT,
+        ARG_PC
+    };
+
     u32 still = 0;
 
-    if (slot_actor(args[0])->dhStep == 0)
+    if (slot_actor(args[ARG_SLOT])->dhStep == 0)
         still = 1;
-    if (still != args[1])
-        thread->thread.pc = args[2];
+    if (still != args[ARG_EXPECT])
+        thread->thread.pc = args[ARG_PC];
 
     return 1;
 }
 
-/* Puts the own actor at slot args[0]. */
-u32 BattleScript::cmd_own_place_at_slot(void *unused, s32 *args)
+/* Puts the own actor at slot ARG_TARGET. */
+u32 BattleScript::cmd_own_place_at_slot(ScriptThread *thread, s32 *args)
 {
+    enum
+    {
+        ARG_TARGET
+    };
+
     u8 slot = state->curThread - (state->curThread <= 6 ? BATTLE_THREAD_PARTS : BATTLE_THREAD_SLOTS);
     s16 x, y, z;
 
-    slot_read_pos(args[0], &x, &y, &z);
+    slot_read_pos(args[ARG_TARGET], &x, &y, &z);
     slot_set_pos_abs(slot, x, y, z);
     return 0;
 }
 
-/* Puts the own actor at slot args[0] plus the offset args[1..3]. */
-u32 BattleScript::cmd_own_place_near_slot(void *unused, s32 *args)
+/* Puts the own actor at slot ARG_TARGET plus an offset. */
+u32 BattleScript::cmd_own_place_near_slot(ScriptThread *thread, s32 *args)
 {
+    enum
+    {
+        ARG_TARGET,
+        ARG_OFS_X,
+        ARG_OFS_Y,
+        ARG_OFS_Z
+    };
+
     u8 slot = state->curThread - (state->curThread <= 6 ? BATTLE_THREAD_PARTS : BATTLE_THREAD_SLOTS);
     s16 curX, curY, curZ;
 
-    slot_read_pos(args[0], &curX, &curY, &curZ);
-    slot_set_pos_abs(slot, args[1] + curX, args[2] + curY, args[3] + curZ);
+    slot_read_pos(args[ARG_TARGET], &curX, &curY, &curZ);
+    slot_set_pos_abs(slot, args[ARG_OFS_X] + curX, args[ARG_OFS_Y] + curY, args[ARG_OFS_Z] + curZ);
     return 0;
 }
 
-/* The slot's sprite shows one frame of its animation until its next one.
- * args: slot, frame, flip */
-u32 BattleScript::cmd_slot_show_frame(void *unused, s32 *args)
+/* The slot's sprite shows one frame of its animation until its next one. */
+u32 BattleScript::cmd_slot_show_frame(ScriptThread *thread, s32 *args)
 {
-    slot_save_anim(args[0]);
-    slot_set_frame(args[0], args[1]);
-    slot_set_flip(args[0], args[2]);
-    slot_actor(args[0])->sprite->hold = 1;
+    enum
+    {
+        ARG_SLOT,
+        ARG_FRAME,
+        ARG_FLIP
+    };
+
+    slot_save_anim(args[ARG_SLOT]);
+    slot_set_frame(args[ARG_SLOT], args[ARG_FRAME]);
+    slot_set_flip(args[ARG_SLOT], args[ARG_FLIP]);
+    slot_actor(args[ARG_SLOT])->sprite->hold = 1;
     return 1;
 }
 
@@ -3827,10 +4177,15 @@ u32 BattleScript::cmd_slot_show_frame(void *unused, s32 *args)
  * Pausing the battle and ending it
  * ========================================================================== */
 
-/* Pauses the battle (args[0] = 0) or lets it go on (1). */
-u32 BattleScript::cmd_pause_battle(void *unused, s32 *args)
+/* Pauses the battle (ARG_RESUME = 0) or lets it go on (1). */
+u32 BattleScript::cmd_pause_battle(ScriptThread *thread, s32 *args)
 {
-    switch (args[0])
+    enum
+    {
+        ARG_RESUME
+    };
+
+    switch (args[ARG_RESUME])
     {
     case 0:
         gWorld->paused = 1;
@@ -3848,18 +4203,24 @@ u32 BattleScript::cmd_pause_battle(void *unused, s32 *args)
 /* args[0]: enum BattleEventCmd */
 u32 BattleScript::cmd_event(ScriptThread *thread, s32 *args)
 {
+    /* the argument after the kind: events, or the number of a hint */
+    enum
+    {
+        ARG_VALUE
+    };
+
     switch (*args++)
     {
     case EVENT_ASK_PAUSE:
         /* the pause is noted for later, unless the battle is paused already */
         if (gWorld->paused == 0)
-            gWorld->pendingFlags |= args[0];
+            gWorld->pendingFlags |= args[ARG_VALUE];
 
         break;
 
     case EVENT_WAIT:
         /* waits until the flag is set, then goes on */
-        if ((state->vars[BATTLE_VAR_FLAGS - 16] & args[0]) == 0)
+        if ((state->vars[BATTLE_VAR_FLAGS - 16] & args[ARG_VALUE]) == 0)
         {
             thread->pc = thread->cmdStart;
             return 0;
@@ -3868,7 +4229,7 @@ u32 BattleScript::cmd_event(ScriptThread *thread, s32 *args)
         break;
 
     case EVENT_HINT:
-        hint_texts_set(args[0]);
+        hint_texts_set(args[ARG_VALUE]);
 
         /* the hint window shows the new text, or opens */
         if (gWorld->hintWindow != NULL)
@@ -3882,48 +4243,67 @@ u32 BattleScript::cmd_event(ScriptThread *thread, s32 *args)
     return 1;
 }
 
-/* args: var, slot, field (enum SlotField) */
 u32 BattleScript::cmd_set_var_slot_value(BattleThread *thread, s32 *args, s32 *vars)
 {
-    set_var(vars, thread->thread.vars, &state->localFlags, &thread->localFlags, args[0],
-            slot_get_value(args[1], args[2]));
+    enum
+    {
+        ARG_VAR,
+        ARG_SLOT,
+        ARG_FIELD /* enum SlotField */
+    };
+
+    set_var(vars, thread->thread.vars, &state->localFlags, &thread->localFlags, args[ARG_VAR],
+            slot_get_value(args[ARG_SLOT], args[ARG_FIELD]));
     return 1;
 }
 
-/* args: var, kind (0: the most HP, 1: the least, 2: the most HP lost), limit (only those above it, with kind
- * 1 below it) */
 u32 BattleScript::cmd_set_var_slot_by_hp(BattleThread *thread, s32 *args, s32 *vars)
 {
+    enum
+    {
+        ARG_VAR,
+        ARG_KIND, /* enum SlotByHp */
+        ARG_LIMIT /* only those above it, with SLOT_WITH_LEAST_HP below it */
+    };
+
     s32 value;
 
-    switch (args[1])
+    switch (args[ARG_KIND])
     {
     case SLOT_WITH_MOST_HP:
-        value = slot_find_highest_hp(args[2]);
+        value = slot_find_highest_hp(args[ARG_LIMIT]);
         break;
     case SLOT_WITH_LEAST_HP:
-        value = slot_find_lowest_hp(args[2]);
+        value = slot_find_lowest_hp(args[ARG_LIMIT]);
         break;
     case SLOT_MOST_HURT:
-        value = slot_find_most_hurt(args[2]);
+        value = slot_find_most_hurt(args[ARG_LIMIT]);
         break;
     }
 
-    set_var(vars, thread->thread.vars, &state->localFlags, &thread->localFlags, args[0], value);
+    set_var(vars, thread->thread.vars, &state->localFlags, &thread->localFlags, args[ARG_VAR], value);
     return 1;
 }
 
-/* ScriptCommands::cmd_change_goods, but items go through the battle's own list. args[2] is the thing, args[3]
- * takes away, args[4] how many. */
+/* ScriptCommands::cmd_change_goods, but items go through the battle's own list. */
 u8 BattleScript::cmd_battle_change_goods(ScriptThread *thread, s32 *args, s32 *vars)
 {
-    if (args[1] == 0 && args[2] >> 7 == GOODS_ITEM)
+    enum
     {
-        args[2] &= 0x7F;
-        if (args[3] != 0)
-            args[4] = -args[4];
+        ARG_VAR,
+        ARG_KIND, /* enum GoodsChange */
+        ARG_THING,
+        ARG_TAKE,
+        ARG_AMOUNT
+    };
 
-        battle_change_item_count(args[2], args[4]);
+    if (args[ARG_KIND] == 0 && args[ARG_THING] >> 7 == GOODS_ITEM)
+    {
+        args[ARG_THING] &= GOODS_ROW_MASK;
+        if (args[ARG_TAKE] != 0)
+            args[ARG_AMOUNT] = -args[ARG_AMOUNT];
+
+        battle_change_item_count(args[ARG_THING], args[ARG_AMOUNT]);
         return 1;
     }
 
@@ -3931,14 +4311,19 @@ u8 BattleScript::cmd_battle_change_goods(ScriptThread *thread, s32 *args, s32 *v
 }
 
 /* Ends the battle: bit 0 won, else bit 1 fled, else lost. */
-u32 BattleScript::cmd_end_battle(void *unused, s32 *args)
+u32 BattleScript::cmd_end_battle(ScriptThread *thread, s32 *args)
 {
+    enum
+    {
+        ARG_RESULT
+    };
+
     BattleParams *params = gWorld->params;
     u32 result;
 
-    if (!(args[0] & 1))
+    if (!(args[ARG_RESULT] & 1))
     {
-        if (args[0] & 2)
+        if (args[ARG_RESULT] & 2)
             result = BATTLE_FLED;
         else
             result = BATTLE_LOST;
@@ -3954,13 +4339,19 @@ u32 BattleScript::cmd_end_battle(void *unused, s32 *args)
 }
 
 /* Shows or hides (args[1]) something (args[0]: enum BattleDisplay). */
-u32 BattleScript::cmd_display(void *unused, s32 *args)
+u32 BattleScript::cmd_display(ScriptThread *thread, s32 *args)
 {
+    /* the argument after the kind */
+    enum
+    {
+        ARG_SHOWN
+    };
+
     switch (*args++)
     {
     case SHOW_HP_PANELS:
-        /* args[0] set: the HP panels open; 0: they close */
-        if (args[0] != 0)
+        /* ARG_SHOWN set: the HP panels open; 0: they close */
+        if (args[ARG_SHOWN] != 0)
             hp_panels_create();
         else
             hp_panels_close();
@@ -3968,14 +4359,14 @@ u32 BattleScript::cmd_display(void *unused, s32 *args)
         break;
 
     case SHOW_DODGE_SIGNS:
-        battle_allow_dodge(args[0]);
+        battle_allow_dodge(args[ARG_SHOWN]);
         break;
 
     case SHOW_ONLY_SIGNS:
         /* the dodge signs are updated when shown, and released when hidden */
-        gWorld->hideSigns = args[0] == 0;
+        gWorld->hideSigns = args[ARG_SHOWN] == 0;
 
-        if (args[0] != 0)
+        if (args[ARG_SHOWN] != 0)
             dodge_signs_update();
         else
             dodge_signs_release();
@@ -3983,7 +4374,7 @@ u32 BattleScript::cmd_display(void *unused, s32 *args)
         break;
 
     case SHOW_HINT_WINDOW:
-        if (args[0] != 0)
+        if (args[ARG_SHOWN] != 0)
             hint_window_open();
         else
             hint_window_close();
@@ -3992,20 +4383,26 @@ u32 BattleScript::cmd_display(void *unused, s32 *args)
 
     case CHOICE_IS_FORCED:
         /* when set, the choice can no longer be canceled */
-        gWorld->noCancel = args[0];
+        gWorld->noCancel = args[ARG_SHOWN];
     }
 
     return 1;
 }
 
-u32 BattleScript::cmd_swap_slots(void *unused, s32 *args)
+u32 BattleScript::cmd_swap_slots(ScriptThread *thread, s32 *args)
 {
-    ActorPart *part = gWorld->slots[args[0]];
+    enum
+    {
+        ARG_FIRST,
+        ARG_SECOND
+    };
 
-    gWorld->slots[args[0]] = gWorld->slots[args[1]];
-    gWorld->slots[args[1]] = part;
-    gWorld->slots[args[0]]->slot = args[0];
-    gWorld->slots[args[1]]->slot = args[1];
+    ActorPart *part = gWorld->slots[args[ARG_FIRST]];
+
+    gWorld->slots[args[ARG_FIRST]] = gWorld->slots[args[ARG_SECOND]];
+    gWorld->slots[args[ARG_SECOND]] = part;
+    gWorld->slots[args[ARG_FIRST]]->slot = args[ARG_FIRST];
+    gWorld->slots[args[ARG_SECOND]]->slot = args[ARG_SECOND];
     return 1;
 }
 
@@ -4014,25 +4411,35 @@ u32 BattleScript::cmd_swap_slots(void *unused, s32 *args)
  * ========================================================================== */
 
 /* The keys in *args do nothing at all. */
-u32 BattleScript::cmd_block_all_battle_keys(void *unused, s32 *args)
+u32 BattleScript::cmd_block_all_battle_keys(ScriptThread *thread, s32 *args)
 {
     gSys.keyMask = ~*args & KEYS_ALL;
     return 1;
 }
 
-/* The keys in args[0] do nothing for the bros. */
-u32 BattleScript::cmd_block_battle_keys(void *unused, s32 *args)
+/* The keys in ARG_KEYS do nothing for the bros. */
+u32 BattleScript::cmd_block_battle_keys(ScriptThread *thread, s32 *args)
 {
-    gWorld->blockedKeys = args[0];
+    enum
+    {
+        ARG_KEYS
+    };
+
+    gWorld->blockedKeys = args[ARG_KEYS];
     gWorld->blocksKeys = 1;
     return 1;
 }
 
-/* args[0] = 0: if an object of the own actor is attacking, waits for the end of the attack; 1: waits until
- * the own actor does no attack. */
+/* ARG_KIND = 0: if an object of the own actor is attacking, waits for the end of the attack; 1: waits
+ * until the own actor does no attack. */
 u32 BattleScript::cmd_own_wait_attack(BattleThread *thread, s32 *args)
 {
-    switch (args[0])
+    enum
+    {
+        ARG_KIND
+    };
+
+    switch (args[ARG_KIND])
     {
     case 0:
     {
@@ -4067,12 +4474,17 @@ u32 BattleScript::cmd_own_wait_attack(BattleThread *thread, s32 *args)
     return 0;
 }
 
-/* The enemy of slot args[0] (below 0: the one whose turn it is) goes home if it is doing an attack. */
-u32 BattleScript::cmd_slot_go_home(void *unused, s32 *args)
+/* The enemy of slot ARG_SLOT (below 0: the one whose turn it is) goes home if it is doing an attack. */
+u32 BattleScript::cmd_slot_go_home(ScriptThread *thread, s32 *args)
 {
+    enum
+    {
+        ARG_SLOT
+    };
+
     if (gWorld->active != NULL)
     {
-        s32 slot = args[0];
+        s32 slot = args[ARG_SLOT];
         ActorPart *part;
 
         if (slot < 0)
@@ -4101,7 +4513,7 @@ u32 BattleScript::cmd_own_set_hit_status(BattleThread *thread, s32 *args)
 
 /* What the hits of slot args[0] do besides damage: status args[1] with argument args[2] and extra value
  * args[3]. */
-u32 BattleScript::cmd_slot_set_hit_status(void *unused, s32 *args)
+u32 BattleScript::cmd_slot_set_hit_status(ScriptThread *thread, s32 *args)
 {
     ActorPart *part = gWorld->slots[*args++];
 
@@ -4112,10 +4524,16 @@ u32 BattleScript::cmd_slot_set_hit_status(void *unused, s32 *args)
     return 1;
 }
 
-/* args[0] = 0: slot args[1] can't be a target; 1: it can. */
-u32 BattleScript::cmd_slot_set_targetable(void *unused, s32 *args)
+/* ARG_ON = 0: slot ARG_SLOT can't be a target; 1: it can. */
+u32 BattleScript::cmd_slot_set_targetable(ScriptThread *thread, s32 *args)
 {
-    gWorld->slots[args[1]]->untargetable = args[0] == 0;
+    enum
+    {
+        ARG_ON,
+        ARG_SLOT
+    };
+
+    gWorld->slots[args[ARG_SLOT]]->untargetable = args[ARG_ON] == 0;
     return 1;
 }
 
@@ -4123,15 +4541,21 @@ u32 BattleScript::cmd_slot_set_targetable(void *unused, s32 *args)
  * Extra slots, homes and the bros' level
  * ========================================================================== */
 
-/* Makes the object of extra slot args[0] with sprite height args[1]. */
-u32 BattleScript::cmd_init_extra_slot(void *unused1, s32 *args)
+/* Makes the object of extra slot ARG_SLOT with sprite height ARG_HEIGHT. */
+u32 BattleScript::cmd_init_extra_slot(ScriptThread *thread, s32 *args)
 {
-    fixed_actor_init(args[0], args[1]);
+    enum
+    {
+        ARG_SLOT,
+        ARG_HEIGHT
+    };
+
+    fixed_actor_init(args[ARG_SLOT], args[ARG_HEIGHT]);
     return 1;
 }
 
 /* Frees an extra slot (8-15) whose object is out. */
-u32 BattleScript::cmd_free_extra_slot(void *unused1, s32 *args)
+u32 BattleScript::cmd_free_extra_slot(ScriptThread *thread, s32 *args)
 {
     s32 slot = *args;
 
@@ -4148,23 +4572,40 @@ u32 BattleScript::cmd_free_extra_slot(void *unused1, s32 *args)
 
 /* Sets the home place of slot args[1] to args[2..4] (args[0] = 0) or moves it by that (1; there the last
  * two are the other way round: z, then y). */
-u32 BattleScript::cmd_slot_set_home(void *unused1, s32 *args)
+u32 BattleScript::cmd_slot_set_home(ScriptThread *thread, s32 *args)
 {
-    ActorPart *slot = gWorld->slots[args[1]];
+    enum
+    {
+        ARG_MODE,
+        ARG_SLOT
+    };
+
+    ActorPart *slot = gWorld->slots[args[ARG_SLOT]];
     u32 mode = *args++;
+
+    /* counted from the slot: args has moved on */
+    enum
+    {
+        ARG_X = 1,
+        ARG_Y,
+        ARG_Z,
+        ARG_BY_X = 1,
+        ARG_BY_Z,
+        ARG_BY_Y
+    };
 
     switch (mode)
     {
     case 0:
-        slot->homeX = args[1] * ONE_PIXEL;
-        slot->homeY = args[2] * ONE_PIXEL;
-        slot->homeZ = args[3] * ONE_PIXEL;
+        slot->homeX = args[ARG_X] * ONE_PIXEL;
+        slot->homeY = args[ARG_Y] * ONE_PIXEL;
+        slot->homeZ = args[ARG_Z] * ONE_PIXEL;
         break;
 
     case 1:
-        slot->homeX += args[1] * ONE_PIXEL;
-        slot->homeY += args[3] * ONE_PIXEL;
-        slot->homeZ += args[2] * ONE_PIXEL;
+        slot->homeX += args[ARG_BY_X] * ONE_PIXEL;
+        slot->homeY += args[ARG_BY_Y] * ONE_PIXEL;
+        slot->homeZ += args[ARG_BY_Z] * ONE_PIXEL;
         break;
     }
 
@@ -4172,7 +4613,7 @@ u32 BattleScript::cmd_slot_set_home(void *unused1, s32 *args)
 }
 
 /* Slot args[0] gets the home place of slot args[1]. */
-u8 BattleScript::cmd_slot_copy_home(void *unused1, s32 *args)
+u8 BattleScript::cmd_slot_copy_home(ScriptThread *thread, s32 *args)
 {
     ActorPart *dst = gWorld->slots[*args++];
     ActorPart *src = gWorld->slots[*args++];
@@ -4183,14 +4624,20 @@ u8 BattleScript::cmd_slot_copy_home(void *unused1, s32 *args)
     return *args;
 }
 
-u32 BattleScript::cmd_slot_move_tiles(void *unused1, s32 *args)
+u32 BattleScript::cmd_slot_move_tiles(ScriptThread *thread, s32 *args)
 {
-    sprite_move_tiles(gWorld->slots[args[0]]->body.sprite, args[1]);
+    enum
+    {
+        ARG_SLOT,
+        ARG_ROW
+    };
+
+    sprite_move_tiles(gWorld->slots[args[ARG_SLOT]]->body.sprite, args[ARG_ROW]);
     return 1;
 }
 
 /* args[0] = 0: chooses level args[2] (1-3) of Bros. Attack args[1] - 7. */
-u32 BattleScript::cmd_set_bros_level(void *unused1, s32 *args)
+u32 BattleScript::cmd_set_bros_level(ScriptThread *thread, s32 *args)
 {
     if (*args++ == 0)
     {
@@ -4225,7 +4672,7 @@ u32 BattleScript::cmd_count_beaten_or_wait(BattleThread *thread, s32 *args)
 }
 
 /* args[0] = 0: battle args[1] follows this one, after a fade to black. */
-u32 BattleScript::cmd_set_next_battle(void *unused1, s32 *args)
+u32 BattleScript::cmd_set_next_battle(ScriptThread *thread, s32 *args)
 {
     if (*args++ == 0)
     {
@@ -4237,7 +4684,7 @@ u32 BattleScript::cmd_set_next_battle(void *unused1, s32 *args)
 }
 
 /* args[1] = 0: sets whom bro args[0] - 6 attacked last. */
-u32 BattleScript::cmd_set_last_target(void *unused1, s32 *args)
+u32 BattleScript::cmd_set_last_target(ScriptThread *thread, s32 *args)
 {
     u16 idx = *args++ - 6;
 
@@ -4259,7 +4706,7 @@ u32 BattleScript::cmd_wait_unpacking(ScriptThread *thread)
     return 1;
 }
 
-u32 BattleScript::cmd_noop(void *unused1, s32 *args)
+u32 BattleScript::cmd_noop(ScriptThread *thread, s32 *args)
 {
     return 1;
 }
@@ -4268,35 +4715,49 @@ u32 BattleScript::cmd_noop(void *unused1, s32 *args)
  * Effects, fades and emotes in the battle
  * ========================================================================== */
 
-/* Counts the enemy of slot args[0] as beaten and puts the battle's first enemy of that slot there again. */
-u32 BattleScript::cmd_slot_replace_beaten(void *rec, s32 *args)
+/* Counts the enemy of slot ARG_SLOT as beaten and puts the battle's first enemy of that slot there again. */
+u32 BattleScript::cmd_slot_replace_beaten(ScriptThread *thread, s32 *args)
 {
-    ActorPart *slot = gWorld->slots[args[0]];
+    enum
+    {
+        ARG_SLOT
+    };
+
+    ActorPart *slot = gWorld->slots[args[ARG_SLOT]];
 
     battle_count_beaten(slot);
-    const BattlePlace *place = &gBattleLayouts[gWorld->pickedBattle->layout][args[0]];
-    place_part_in_slot(args[0], gWorld->pickedBattle->enemies[args[0]].id, place->x, place->y, place->z,
-                       place->flipX, 0);
-    load_slot_effects(args[0]);
+    const BattlePlace *place = &gBattleLayouts[gWorld->pickedBattle->layout][args[ARG_SLOT]];
+    place_part_in_slot(args[ARG_SLOT], gWorld->pickedBattle->enemies[args[ARG_SLOT]].id, place->x, place->y,
+                       place->z, place->flipX, 0);
+    load_slot_effects(args[ARG_SLOT]);
 
     sprite_show(slot->body.sprite);
     return 1;
 }
 
-/* Shows effect args[1] at slot args[0] plus the offset args[2..4]. */
-u32 BattleScript::cmd_slot_spawn_effect(void *unused1, s32 *args)
+/* Shows effect ARG_EFFECT at slot ARG_SLOT plus an offset. */
+u32 BattleScript::cmd_slot_spawn_effect(ScriptThread *thread, s32 *args)
 {
-    Actor *obj = slot_actor(args[0]);
-    u32 effectId = args[1];
-    s32 x = obj->baseX / ONE_PIXEL + args[2];
-    s32 y = obj->baseY / ONE_PIXEL + args[3];
-    s32 z = obj->baseZ / ONE_PIXEL + args[4];
+    enum
+    {
+        ARG_SLOT,
+        ARG_EFFECT,
+        ARG_OFS_X,
+        ARG_OFS_Y,
+        ARG_OFS_Z
+    };
+
+    Actor *obj = slot_actor(args[ARG_SLOT]);
+    u32 effectId = args[ARG_EFFECT];
+    s32 x = obj->baseX / ONE_PIXEL + args[ARG_OFS_X];
+    s32 y = obj->baseY / ONE_PIXEL + args[ARG_OFS_Y];
+    s32 z = obj->baseZ / ONE_PIXEL + args[ARG_OFS_Z];
     effect_spawn_at(effectId, x, y, z, obj);
     return 1;
 }
 
 /* The screen stops shaking after this swing. */
-u32 BattleScript::cmd_battle_stop_shake(void *unused)
+u32 BattleScript::cmd_battle_stop_shake(ScriptThread *thread)
 {
     state->shakeStop = 1;
     return 1;
@@ -4314,19 +4775,32 @@ u32 BattleScript::cmd_battle_wait_shake(ScriptThread *thread)
     return 1;
 }
 
-/* args: mode (0, 1: from and to black, 2, 3: from and to white), frames, bgMask, objMask */
-u32 BattleScript::cmd_fade_background(void *unused1, s32 *args)
+u32 BattleScript::cmd_fade_background(ScriptThread *thread, s32 *args)
 {
-    battle_fade_start_background((args[0] & 1) != 0 ? PALETTE_FADE_OUT : 0,
-                                 args[0] > 1 ? RGB_WHITE : RGB_BLACK, args[1]);
+    enum
+    {
+        ARG_MODE, /* 0, 1: from and to black, 2, 3: from and to white */
+        ARG_TIME
+    };
+
+    battle_fade_start_background((args[ARG_MODE] & 1) != 0 ? PALETTE_FADE_OUT : 0,
+                                 args[ARG_MODE] > 1 ? RGB_WHITE : RGB_BLACK, args[ARG_TIME]);
     return 1;
 }
 
-/* args: mode (0, 1: from and to black, 2, 3: from and to white), frames, bgMask, objMask */
-u32 BattleScript::cmd_battle_fade_palettes(void *unused1, s32 *args)
+u32 BattleScript::cmd_battle_fade_palettes(ScriptThread *thread, s32 *args)
 {
-    battle_fade_start((args[0] & 1) != 0 ? PALETTE_FADE_OUT : 0, args[0] > 1 ? RGB_WHITE : RGB_BLACK, args[1],
-                      args[2], args[3]);
+    enum
+    {
+        ARG_MODE, /* 0, 1: from and to black, 2, 3: from and to white */
+        ARG_TIME,
+        ARG_BG_MASK,
+        ARG_OBJ_MASK
+    };
+
+    battle_fade_start((args[ARG_MODE] & 1) != 0 ? PALETTE_FADE_OUT : 0,
+                      args[ARG_MODE] > 1 ? RGB_WHITE : RGB_BLACK, args[ARG_TIME], args[ARG_BG_MASK],
+                      args[ARG_OBJ_MASK]);
     return 1;
 }
 
@@ -4344,9 +4818,14 @@ u32 BattleScript::cmd_battle_wait_fade(ScriptThread *thread)
 }
 
 /* A fade goes on or is held (enum BattleFadeControl). */
-u32 BattleScript::cmd_battle_control_fade(void *unused1, s32 *args)
+u32 BattleScript::cmd_battle_control_fade(ScriptThread *thread, s32 *args)
 {
-    switch (args[0])
+    enum
+    {
+        ARG_ACTION
+    };
+
+    switch (args[ARG_ACTION])
     {
     case BATTLE_FADE_IN_GOES_ON:
         battle_fade_resume(0, -1);
@@ -4363,7 +4842,7 @@ u32 BattleScript::cmd_battle_control_fade(void *unused1, s32 *args)
 }
 
 /* Hides the emote at slot *key. */
-u32 BattleScript::cmd_battle_hide_emote(void *unused1, s32 *key)
+u32 BattleScript::cmd_battle_hide_emote(ScriptThread *thread, s32 *key)
 {
     s16 i = 0;
     Emote *entry = emotes->entries;

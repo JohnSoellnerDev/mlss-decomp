@@ -176,19 +176,27 @@ enum MusicEnd
     MUSIC_WAIT_END
 };
 
-/* Script command: opens a text box. Arguments: the box, its top, the size (low byte: one of four heights,
- * high byte: the width in tiles, 0: that of the text), the frame and whether the box closes by itself, the
- * sound, the texts. The box stands in the middle and is kept on the screen. */
-u32 ScriptCommands::cmd_text_box(TextLayer *text, void *unused, s32 *args)
+/* Script command: opens a text box. It stands in the middle and is kept on the screen. */
+u32 ScriptCommands::cmd_text_box(TextLayer *text, ScriptThread *thread, s32 *args)
 {
-    s32 top = args[1];
-    s32 size = args[2];
-    u32 flags = args[3];
+    enum
+    {
+        ARG_BOX,
+        ARG_TOP,
+        ARG_SIZE,  /* low byte: one of four heights, high byte: the width in tiles, 0: that of the text */
+        ARG_STYLE, /* the frame, and whether the box closes by itself */
+        ARG_SOUND,
+        ARG_TEXTS
+    };
+
+    s32 top = args[ARG_TOP];
+    s32 size = args[ARG_SIZE];
+    u32 flags = args[ARG_STYLE];
     u16 drawFlags = ((flags << 8) & 0x800) | (flags & 3);
     u16 height = gTextBoxHeights[size & 0xFF];
     u16 width = (size >> 8) & 0xFF;
     if (width == 0)
-        width = (text->lang_text_size(args[5]) >> 16) & 0xFF;
+        width = (text->lang_text_size(args[ARG_TEXTS]) >> 16) & 0xFF;
 
     s32 left = 112 - (width + 2) * 4;
     if (left < 0)
@@ -201,7 +209,8 @@ u32 ScriptCommands::cmd_text_box(TextLayer *text, void *unused, s32 *args)
     else if (top > 148 - height * 8)
         top = 148 - height * 8;
 
-    text_box_open(text, args[0], left, top, width, height, 0, drawFlags, args[4], args[5]);
+    text_box_open(text, args[ARG_BOX], left, top, width, height, 0, drawFlags, args[ARG_SOUND],
+                  args[ARG_TEXTS]);
     return 1;
 }
 
@@ -211,7 +220,7 @@ u32 ScriptCommands::cmd_text_box(TextLayer *text, void *unused, s32 *args)
 
 /* Script command for the timer on the screen: hides it, shows it, lets it run or stops it. Its task sleeps
  * while it is hidden and runs neither. */
-u32 ScriptCommands::cmd_screen_timer(void *unused1, s32 *args)
+u32 ScriptCommands::cmd_screen_timer(ScriptThread *thread, s32 *args)
 {
     switch (*args)
     {
@@ -253,7 +262,7 @@ u32 ScriptCommands::cmd_screen_timer(void *unused1, s32 *args)
 
 /* Script command: adds to or takes from the HP or BP of a bro or of both. Arguments: the bro (2: both), HP or
  * BP, add or take, the amount. The HP stay above 0. */
-u32 ScriptCommands::cmd_change_bro_stats(void *unused1, s32 *args)
+u32 ScriptCommands::cmd_change_bro_stats(ScriptThread *thread, s32 *args)
 {
     u32 op;
     s16 value;
@@ -394,7 +403,7 @@ u32 ScriptCommands::cmd_change_bro_stats(void *unused1, s32 *args)
 
 /* args[0] = 0: the bros can (args[1] = 0) or can't use technique args[2]: 0-8 are Mario's with Jump, Hammer
  * and Hand, three each, 9-17 are Luigi's. */
-u32 ScriptCommands::cmd_set_bros_attack(void *unused, s32 *args)
+u32 ScriptCommands::cmd_set_bros_attack(ScriptThread *thread, s32 *args)
 {
     if ((*(args++)) == 0)
     {
@@ -442,8 +451,8 @@ u32 ScriptCommands::cmd_set_bros_attack(void *unused, s32 *args)
  * The party's goods and coins
  * ========================================================================== */
 
-/* Gives the party something or takes it away. args[1]: enum GoodsChange; args[3] is 0 to give and 1
- * to take, args[4] how many. Variable args[0] gets whether it worked. */
+/* Gives the party something or takes it away. args[1]: enum GoodsChange; args[3] is 0 to give and 1 to
+ * take, args[4] how many. Variable args[0] gets whether it worked. */
 u32 ScriptCommands::cmd_change_goods(ScriptThread *thread, s32 *args, s32 *vars)
 {
     s32 sel;
@@ -452,6 +461,13 @@ u32 ScriptCommands::cmd_change_goods(ScriptThread *thread, s32 *args, s32 *vars)
     u8 *field;
     s32 var = *args++;
     s32 op = *args++;
+
+    /* what the key items read of the arguments that are left */
+    enum
+    {
+        ARG_THING,
+        ARG_TAKE
+    };
 
     /* what changes: a thing of the party, the coins or a key item */
     switch (op)
@@ -463,19 +479,19 @@ u32 ScriptCommands::cmd_change_goods(ScriptThread *thread, s32 *args, s32 *vars)
         switch (sel >> 7)
         {
         case GOODS_BADGE:
-            field = &gParty->badgeCount[sel & 0x7F];
+            field = &gParty->badgeCount[sel & GOODS_ROW_MASK];
             break;
         case GOODS_PANTS:
-            field = &gParty->pantsCount[sel & 0x7F];
+            field = &gParty->pantsCount[sel & GOODS_ROW_MASK];
             break;
         case GOODS_ITEM:
-            field = &gParty->items[sel & 0x7F];
+            field = &gParty->items[sel & GOODS_ROW_MASK];
             break;
         case GOODS_BEAN:
-            field = &gParty->beans[sel & 0x7F];
+            field = &gParty->beans[sel & GOODS_ROW_MASK];
             break;
         case GOODS_ACCESSORY:
-            field = &gParty->accessoryCount[sel & 0x7F];
+            field = &gParty->accessoryCount[sel & GOODS_ROW_MASK];
             break;
         case GOODS_KEY_ITEM:
             /* key items are flags: a bit is used instead of a count */
@@ -491,7 +507,7 @@ u32 ScriptCommands::cmd_change_goods(ScriptThread *thread, s32 *args, s32 *vars)
         {
         case 0:
             value += *args;
-            party_give(sel >> 7, sel & 0x7F, *args);
+            party_give(sel >> 7, sel & GOODS_ROW_MASK, *args);
 
             /* it worked if the party now has the full count */
             ok = *field == value;
@@ -558,11 +574,11 @@ u32 ScriptCommands::cmd_change_goods(ScriptThread *thread, s32 *args, s32 *vars)
     case CHANGE_KEY_ITEM:
     key_item:
         /* the byte that holds the key item's bit, and the bit itself */
-        field = &gParty->keyItems[(args[0] & 0x7F) / 8];
-        value = 1 << (args[0] % 8);
+        field = &gParty->keyItems[(args[ARG_THING] & GOODS_ROW_MASK) / 8];
+        value = 1 << (args[ARG_THING] % 8);
 
         /* 0: the key item is set, 1: it is cleared */
-        switch (args[1])
+        switch (args[ARG_TAKE])
         {
         case 0:
             if ((*field & value) == 0)
@@ -618,31 +634,31 @@ u32 ScriptCommands::cmd_set_var_goods(ScriptThread *thread, s32 *args, s32 *vars
         switch (*args >> 7)
         {
         case GOODS_BADGE:
-            value = *(gParty->badgeCount + (*args & 0x7F));
+            value = *(gParty->badgeCount + (*args & GOODS_ROW_MASK));
             break;
 
         case GOODS_PANTS:
-            value = *(gParty->pantsCount + (*args & 0x7F));
+            value = *(gParty->pantsCount + (*args & GOODS_ROW_MASK));
             break;
 
         case GOODS_ITEM:
-            value = *(gParty->items + (*args & 0x7F));
+            value = *(gParty->items + (*args & GOODS_ROW_MASK));
             break;
 
         case GOODS_BEAN:
-            value = *(gParty->beans + (*args & 0x7F));
+            value = *(gParty->beans + (*args & GOODS_ROW_MASK));
             break;
 
         case GOODS_ACCESSORY:
-            value = *(gParty->accessoryCount + (*args & 0x7F));
+            value = *(gParty->accessoryCount + (*args & GOODS_ROW_MASK));
             break;
 
         case GOODS_KEY_ITEM:
         {
             s32 item = *args;
 
-            /* bit (item % 8) of byte (item & 0x7F) / 8 */
-            s32 flagByte = *(gParty->keyItems + (item & 0x7F) / 8);
+            /* bit (item % 8) of byte (item & GOODS_ROW_MASK) / 8 */
+            s32 flagByte = *(gParty->keyItems + (item & GOODS_ROW_MASK) / 8);
 
             value = (flagByte >> (item % 8)) & 1;
             break;
@@ -663,13 +679,20 @@ u32 ScriptCommands::cmd_set_var_goods(ScriptThread *thread, s32 *args, s32 *vars
  * Loops, returns and jumps between scripts
  * ========================================================================== */
 
-/* The end of a loop: steps its counter and goes back to its start if the comparison with the limit holds.
- * args: mode (bits 0-2: enum LoopStep, bits 3-4: LOOP_END_*), op (enum CompareOp), limit, loopPc */
+/* The end of a loop: steps its counter and goes back to its start if the comparison with the limit holds. */
 u32 ScriptCommands::cmd_loop_next(ScriptThread *thread, s32 *args)
 {
+    enum
+    {
+        ARG_MODE, /* bits 0-2: enum LoopStep, bits 3-4: LOOP_END_* */
+        ARG_OP,   /* enum CompareOp */
+        ARG_LIMIT,
+        ARG_PC
+    };
+
     u8 *depth = &thread->loopDepth;
     s32 *counter = thread->loopCounters + *depth - 1;
-    u8 step = (args[0] & ~LOOP_END_MASK);
+    u8 step = (args[ARG_MODE] & ~LOOP_END_MASK);
 
     /* the counter changes before the test or after it, as the mode says */
     if (step == LOOP_INC_BEFORE)
@@ -678,20 +701,20 @@ u32 ScriptCommands::cmd_loop_next(ScriptThread *thread, s32 *args)
         (*counter)--;
 
     /* the test compares the counter with the limit */
-    u8 again = compare(args[1], args[2], *counter);
+    u8 again = compare(args[ARG_OP], args[ARG_LIMIT], *counter);
     if (again != 0)
     {
-        thread->pc = args[3];
+        thread->pc = args[ARG_PC];
 
         /* the loop is left here when the test says so: its depth and counter are dropped */
-        if ((args[0] & LOOP_END_MASK) == LOOP_END_IF_TRUE)
+        if ((args[ARG_MODE] & LOOP_END_MASK) == LOOP_END_IF_TRUE)
         {
             (*depth)--;
             *counter = 0;
             return 1;
         }
     }
-    else if ((args[0] & LOOP_END_MASK) == LOOP_END_IF_FALSE)
+    else if ((args[ARG_MODE] & LOOP_END_MASK) == LOOP_END_IF_FALSE)
     {
         (*depth)--;
         *counter = 0;
@@ -730,13 +753,19 @@ u8 ScriptCommands::cmd_return(ScriptThread *thread)
     return 1;
 }
 
-/* Jumps to record[1]; with record[0] = 1 ScriptCommands::cmd_return comes back from there. */
-u32 ScriptCommands::cmd_branch_or_call(ScriptThread *thread, s32 *record)
+/* Jumps to ARG_PC; with ARG_CALL = 1 ScriptCommands::cmd_return comes back from there. */
+u32 ScriptCommands::cmd_branch_or_call(ScriptThread *thread, s32 *args)
 {
-    if (record[0] == 1)
+    enum
+    {
+        ARG_CALL,
+        ARG_PC
+    };
+
+    if (args[ARG_CALL] == 1)
         thread->returnPc = thread->pc;
 
-    thread->pc = record[1];
+    thread->pc = args[ARG_PC];
     return 1;
 }
 
@@ -764,26 +793,50 @@ u32 ScriptCommands::cmd_wait(ScriptThread *thread, s32 *count)
  * Text boxes
  * ========================================================================== */
 
-/* The same with its own height and the flags as text_box_open takes them.
- * args: slot, x, y, size (width << 8 | height, or its index in gTextBoxHeights), a6, style, sound, langTable */
-u32 ScriptCommands::cmd_text_box_raw(TextLayer *text, void *unused, s32 *args)
+/* The same with its own height and the flags as text_box_open takes them. */
+u32 ScriptCommands::cmd_text_box_raw(TextLayer *text, ScriptThread *thread, s32 *args)
 {
-    text_box_open(text, args[0], args[1], args[2], args[3] >> 8, args[3], args[4], args[5], args[6], args[7]);
+    enum
+    {
+        ARG_BOX,
+        ARG_X,
+        ARG_Y,
+        ARG_SIZE, /* width << 8 | height */
+        ARG_TAIL, /* where the tail of the box is */
+        ARG_STYLE,
+        ARG_SOUND,
+        ARG_TEXTS
+    };
+
+    text_box_open(text, args[ARG_BOX], args[ARG_X], args[ARG_Y], args[ARG_SIZE] >> 8, args[ARG_SIZE],
+                  args[ARG_TAIL], args[ARG_STYLE], args[ARG_SOUND], args[ARG_TEXTS]);
     return 1;
 }
 
-/* Opens a text box at a place, with a height from the table.
- * args: slot, x, y, size (width << 8 | height, or its index in gTextBoxHeights), a6, style, sound, langTable */
-u32 ScriptCommands::cmd_text_box_at(TextLayer *text, void *unused, s32 *args)
+/* Opens a text box at a place, with a height from the table. */
+u32 ScriptCommands::cmd_text_box_at(TextLayer *text, ScriptThread *thread, s32 *args)
 {
-    s32 size = args[3];
-    u32 style = args[5];
+    enum
+    {
+        ARG_BOX,
+        ARG_X,
+        ARG_Y,
+        ARG_SIZE, /* width << 8 | index of the height in gTextBoxHeights */
+        ARG_TAIL, /* where the tail of the box is */
+        ARG_STYLE,
+        ARG_SOUND,
+        ARG_TEXTS
+    };
+
+    s32 size = args[ARG_SIZE];
+    u32 style = args[ARG_STYLE];
     u8 width = size >> 8;
     u8 height = gTextBoxHeights[size & 0xFF];
 
     u16 flags =
         ((style << 2) & 0x800) | (((style - 0x80) << 1) & 0x300) | ((style << 1) & 0xC0) | (style & 0x1F);
-    text_box_open(text, args[0], args[1], args[2], width, height, args[4], flags, args[6], args[7]);
+    text_box_open(text, args[ARG_BOX], args[ARG_X], args[ARG_Y], width, height, args[ARG_TAIL], flags,
+                  args[ARG_SOUND], args[ARG_TEXTS]);
     return 1;
 }
 
@@ -800,7 +853,7 @@ u32 ScriptCommands::cmd_wait_text(TextLayer *text, ScriptThread *thread, s32 *ar
 }
 
 /* Closes text box *slotArg, or all of them when it is above 4. */
-u32 ScriptCommands::cmd_close_text(TextLayer *text, void *unused, s32 *slotArg)
+u32 ScriptCommands::cmd_close_text(TextLayer *text, ScriptThread *thread, s32 *slotArg)
 {
     if (*slotArg <= 4)
     {
@@ -842,7 +895,7 @@ u32 ScriptCommands::cmd_text_pause(TextLayer *text, ScriptThread *thread, s32 *a
 }
 
 /* The choice the B button takes. */
-u32 ScriptCommands::cmd_set_cancel_choice(void *unused, s32 *args)
+u32 ScriptCommands::cmd_set_cancel_choice(TextLayer *text, s32 *args)
 {
     gTextCursor->cancelChoice = *args;
     return 1;
@@ -857,24 +910,31 @@ u32 ScriptCommands::cmd_music(ScriptThread *thread, s32 *args)
 {
     u32 op = *args++;
 
+    /* the arguments that are left */
+    enum
+    {
+        ARG_PLAYER,
+        ARG_SONG_OR_TIME
+    };
+
     /* play, fade, stop, or wait until the music is over */
     switch (op)
     {
     case MUSIC_PLAY:
-        music_play(args[0], args[1], -1);
+        music_play(args[ARG_PLAYER], args[ARG_SONG_OR_TIME], -1);
         break;
 
     case MUSIC_PLAY_FULL:
-        music_play(args[0], args[1], FULL_VOLUME);
+        music_play(args[ARG_PLAYER], args[ARG_SONG_OR_TIME], FULL_VOLUME);
         break;
 
     /* the volume slides up to full or down to silence over a while */
     case MUSIC_FADE_IN:
-        music_set_volume(args[0], FULL_VOLUME, args[1]);
+        music_set_volume(args[ARG_PLAYER], FULL_VOLUME, args[ARG_SONG_OR_TIME]);
         break;
 
     case MUSIC_FADE_OUT:
-        music_set_volume(args[0], 0, args[1]);
+        music_set_volume(args[ARG_PLAYER], 0, args[ARG_SONG_OR_TIME]);
         break;
 
     /* the music is stopped, or the script waits for it to end */
@@ -907,34 +967,42 @@ u32 ScriptCommands::cmd_music(ScriptThread *thread, s32 *args)
     return 1;
 }
 
-/* args[0]: what to do (enum MusicVolumeCmd) with player args[1]. args[3] is the volume (2: the last one) or
- * speed, args[2] the frames that takes, but with MUSIC_VOLUME_PLAY the song. */
-u32 ScriptCommands::cmd_music_with_volume(void *unused, s32 *args)
+/* args[0]: what to do (enum MusicVolumeCmd) with player args[1]. args[3] is the volume (2: the last one)
+ * or speed, args[2] the frames that takes, but with MUSIC_VOLUME_PLAY the song. */
+u32 ScriptCommands::cmd_music_with_volume(ScriptThread *thread, s32 *args)
 {
     s32 op = *args++;
+
+    /* the arguments that are left */
+    enum
+    {
+        ARG_PLAYER,
+        ARG_SONG_OR_TIME,
+        ARG_VOLUME_OR_SPEED
+    };
 
     switch (op)
     {
     case MUSIC_VOLUME_PLAY:
-        if (args[2] == 2)
-            args[2] = -1;
+        if (args[ARG_VOLUME_OR_SPEED] == 2)
+            args[ARG_VOLUME_OR_SPEED] = -1;
 
-        music_play(args[0], args[1], args[2]);
+        music_play(args[ARG_PLAYER], args[ARG_SONG_OR_TIME], args[ARG_VOLUME_OR_SPEED]);
         break;
 
     case MUSIC_VOLUME_RESUME:
-        if (args[2] == 2)
-            args[2] = -1;
+        if (args[ARG_VOLUME_OR_SPEED] == 2)
+            args[ARG_VOLUME_OR_SPEED] = -1;
 
-        music_resume(args[0], args[2], args[1]);
+        music_resume(args[ARG_PLAYER], args[ARG_VOLUME_OR_SPEED], args[ARG_SONG_OR_TIME]);
         break;
 
     case MUSIC_VOLUME_SET:
-        music_set_volume(args[0], args[2], args[1]);
+        music_set_volume(args[ARG_PLAYER], args[ARG_VOLUME_OR_SPEED], args[ARG_SONG_OR_TIME]);
         break;
 
     case MUSIC_SPEED_SET:
-        music_set_tick_length(args[0], args[2], args[1]);
+        music_set_tick_length(args[ARG_PLAYER], args[ARG_VOLUME_OR_SPEED], args[ARG_SONG_OR_TIME]);
         break;
     }
 
@@ -973,12 +1041,20 @@ u32 ScriptCommands::cmd_sound(ScriptThread *thread, s32 *args)
     return 1;
 }
 
-u32 ScriptCommands::cmd_set_sound_volume(void *unused, s32 *rec)
+/* args[0] = 0: the sounds get another volume. */
+u32 ScriptCommands::cmd_set_sound_volume(ScriptThread *thread, s32 *args)
 {
-    u32 flag = *rec++;
+    u32 flag = *args++;
+
+    /* the arguments that are left */
+    enum
+    {
+        ARG_TIME,
+        ARG_VOLUME
+    };
 
     if (flag == 0)
-        sound_set_volume(rec[1], rec[0]);
+        sound_set_volume(args[ARG_VOLUME], args[ARG_TIME]);
 
     return 1;
 }
@@ -998,8 +1074,14 @@ u32 ScriptCommands::cmd_branch_if_text_open(TextLayer *text, ScriptThread *threa
 
 u32 ScriptCommands::cmd_branch_if_choice(ScriptThread *thread, s32 *args)
 {
-    if (gTextCursor->choice == args[0])
-        thread->pc = args[1];
+    enum
+    {
+        ARG_CHOICE,
+        ARG_PC
+    };
+
+    if (gTextCursor->choice == args[ARG_CHOICE])
+        thread->pc = args[ARG_PC];
 
     return 1;
 }
@@ -1007,11 +1089,16 @@ u32 ScriptCommands::cmd_branch_if_choice(ScriptThread *thread, s32 *args)
 /* What the player chose in the text box. */
 u32 ScriptCommands::cmd_set_var_choice(ScriptThread *thread, s32 *args, s32 *vars)
 {
-    set_var(vars, thread->vars, NULL, NULL, args[0], gTextCursor->choice);
+    enum
+    {
+        ARG_VAR
+    };
+
+    set_var(vars, thread->vars, NULL, NULL, args[ARG_VAR], gTextCursor->choice);
     return 1;
 }
 
-u32 ScriptCommands::cmd_hide_emote(Emotes *table, void *unused, s32 *id)
+u32 ScriptCommands::cmd_hide_emote(Emotes *table, ScriptThread *thread, s32 *id)
 {
     Emote *entry;
     s16 slot;
@@ -1061,7 +1148,7 @@ u32 ScriptCommands::cmd_none()
  * ========================================================================== */
 
 /* Minutes, seconds and frames. */
-u32 ScriptCommands::cmd_set_timer_time(void *unused, s32 *args)
+u32 ScriptCommands::cmd_set_timer_time(ScriptThread *thread, s32 *args)
 {
     s8 *bytes = (s8 *)args;
 
@@ -1070,7 +1157,7 @@ u32 ScriptCommands::cmd_set_timer_time(void *unused, s32 *args)
 }
 
 /* The timer counts up (0) or down. */
-u32 ScriptCommands::cmd_set_timer_direction(void *unused, s32 *args)
+u32 ScriptCommands::cmd_set_timer_direction(ScriptThread *thread, s32 *args)
 {
     if (*args == 0)
         gScreenTimer->dir = 1;
@@ -1080,31 +1167,37 @@ u32 ScriptCommands::cmd_set_timer_direction(void *unused, s32 *args)
     return 1;
 }
 
-u32 ScriptCommands::cmd_set_timer_pos(void *unused, s32 *args)
+u32 ScriptCommands::cmd_set_timer_pos(ScriptThread *thread, s32 *args)
 {
     gScreenTimer->x = *args++;
     gScreenTimer->y = *args;
     return 1;
 }
 
-/* Variable args[0] gets a part (args[1]: enum TimerVar) of the on-screen timer. */
+/* Variable ARG_VAR gets a part (enum TimerVar) of the on-screen timer. */
 u32 ScriptCommands::cmd_set_var_timer(ScriptThread *thread, s32 *args, s32 *vars)
 {
-    s32 field = args[1];
+    enum
+    {
+        ARG_VAR,
+        ARG_PART
+    };
+
+    s32 field = args[ARG_PART];
 
     switch (field)
     {
     case TIMER_VAR_MINUTES:
-        set_var(vars, thread->vars, NULL, NULL, *args, gScreenTimer->minutes);
+        set_var(vars, thread->vars, NULL, NULL, args[ARG_VAR], gScreenTimer->minutes);
         break;
     case TIMER_VAR_SECONDS:
-        set_var(vars, thread->vars, NULL, NULL, *args, gScreenTimer->seconds);
+        set_var(vars, thread->vars, NULL, NULL, args[ARG_VAR], gScreenTimer->seconds);
         break;
     case TIMER_VAR_HUNDREDTHS:
-        set_var(vars, thread->vars, NULL, NULL, *args, gScreenTimer->hundredths);
+        set_var(vars, thread->vars, NULL, NULL, args[ARG_VAR], gScreenTimer->hundredths);
         break;
     case TIMER_VAR_FRAMES:
-        set_var(vars, thread->vars, NULL, NULL, *args, gScreenTimer->frames);
+        set_var(vars, thread->vars, NULL, NULL, args[ARG_VAR], gScreenTimer->frames);
         break;
     }
 
@@ -1142,65 +1235,81 @@ u32 ScriptCommands::cmd_set_var_bro_stat(ScriptThread *thread, s32 *args, s32 *v
     return 1;
 }
 
-/* args: var, op, value, operand */
+/* Variable ARG_VAR gets a value, or what comes of it and the operand. */
 u32 ScriptCommands::cmd_set_var(ScriptThread *thread, s32 *args, s32 *vars, u32 *localFlags, u32 *threadFlags)
 {
-    /* the operation in args[1] changes the value in args[2] */
-    switch (args[1])
+    enum
+    {
+        ARG_VAR,
+        ARG_OP, /* enum BinaryOp */
+        ARG_VALUE,
+        ARG_OPERAND
+    };
+
+    /* the operation in ARG_OP changes the value in ARG_VALUE */
+    switch (args[ARG_OP])
     {
     case BINOP_NONE:
         break;
     case BINOP_ADD:
-        args[2] += args[3];
+        args[ARG_VALUE] += args[ARG_OPERAND];
         break;
     case BINOP_SUB:
-        args[2] -= args[3];
+        args[ARG_VALUE] -= args[ARG_OPERAND];
         break;
     case BINOP_MUL:
-        args[2] *= args[3];
+        args[ARG_VALUE] *= args[ARG_OPERAND];
         break;
     case BINOP_DIV:
-        args[2] /= args[3];
+        args[ARG_VALUE] /= args[ARG_OPERAND];
         break;
 
     case BINOP_MOD:
-        args[2] = args[2] % args[3];
+        args[ARG_VALUE] = args[ARG_VALUE] % args[ARG_OPERAND];
         break;
     case BINOP_SHL:
-        args[2] <<= args[3];
+        args[ARG_VALUE] <<= args[ARG_OPERAND];
         break;
     case BINOP_SHR:
-        args[2] >>= args[3];
+        args[ARG_VALUE] >>= args[ARG_OPERAND];
         break;
     case BINOP_AND:
-        args[2] &= args[3];
+        args[ARG_VALUE] &= args[ARG_OPERAND];
         break;
     case BINOP_OR:
-        args[2] |= args[3];
+        args[ARG_VALUE] |= args[ARG_OPERAND];
         break;
     case BINOP_XOR:
-        args[2] ^= args[3];
+        args[ARG_VALUE] ^= args[ARG_OPERAND];
         break;
 
     /* not: 1 if the value is 0, otherwise 0 */
     case BINOP_LOGICAL_NOT:
-        args[2] = args[2] == 0;
+        args[ARG_VALUE] = args[ARG_VALUE] == 0;
         break;
     case BINOP_BITWISE_NOT:
-        args[2] = ~args[2];
+        args[ARG_VALUE] = ~args[ARG_VALUE];
         break;
     }
 
-    /* the result goes into the variable args[0] */
-    set_var(vars, thread->vars, localFlags, threadFlags, args[0], args[2]);
+    /* the result goes into the variable ARG_VAR */
+    set_var(vars, thread->vars, localFlags, threadFlags, args[ARG_VAR], args[ARG_VALUE]);
     return 1;
 }
 
-/* args: op (enum CompareOp), a, b, expect (jumps if the comparison is this), pc */
 u32 ScriptCommands::cmd_branch_if(ScriptThread *thread, s32 *args)
 {
-    if (compare(args[0], args[1], args[2]) == args[3])
-        thread->pc = args[4];
+    enum
+    {
+        ARG_OP, /* enum CompareOp */
+        ARG_LEFT,
+        ARG_RIGHT,
+        ARG_EXPECT, /* jumps if the comparison is this */
+        ARG_PC
+    };
+
+    if (compare(args[ARG_OP], args[ARG_LEFT], args[ARG_RIGHT]) == args[ARG_EXPECT])
+        thread->pc = args[ARG_PC];
 
     return 1;
 }
@@ -1209,21 +1318,21 @@ u32 ScriptCommands::cmd_branch_if(ScriptThread *thread, s32 *args)
  * Keys: pressing them and branching on them
  * ========================================================================== */
 
-/* The game presses the keys src[1] or lets go of them (src[0]: enum PressKeys). */
-u32 ScriptCommands::cmd_press_keys(void *unused, s32 *src)
+/* The game presses the keys args[1] or lets go of them (args[0]: enum PressKeys). */
+u32 ScriptCommands::cmd_press_keys(ScriptThread *thread, s32 *args)
 {
-    s32 op = *src++;
+    s32 op = *args++;
 
     switch (op)
     {
     case KEYS_FOR_A_FRAME:
-        gSys.keysOnce |= *src;
+        gSys.keysOnce |= *args;
         break;
     case KEYS_FROM_NOW_ON:
-        gSys.keysForced |= *src;
+        gSys.keysForced |= *args;
         break;
     case KEYS_LET_GO:
-        gSys.keysForced &= ~*src;
+        gSys.keysForced &= ~*args;
         break;
     }
 
@@ -1231,24 +1340,34 @@ u32 ScriptCommands::cmd_press_keys(void *unused, s32 *src)
 }
 
 /* Turns the d-pad by quarter turns. */
-u32 ScriptCommands::cmd_turn_dpad(void *unused, s32 *args)
+u32 ScriptCommands::cmd_turn_dpad(ScriptThread *thread, s32 *args)
 {
-    gSys.dpadTurns = args[0];
+    enum
+    {
+        ARG_TURNS
+    };
+
+    gSys.dpadTurns = args[ARG_TURNS];
     return 1;
 }
 
 /* The keys in *src do nothing. */
-u32 ScriptCommands::cmd_menu_block_keys(void *unused, s32 *src)
+u32 ScriptCommands::cmd_menu_block_keys(ScriptThread *thread, s32 *src)
 {
     gSys.keyMask = ~*src & KEYS_ALL;
     poll_keys();
     return 1;
 }
 
-/* args: var, which (0: just pressed, 1: held) */
 u32 ScriptCommands::cmd_set_var_keys(ScriptThread *thread, s32 *args, s32 *vars)
 {
-    u16 keys = args[1];
+    enum
+    {
+        ARG_VAR,
+        ARG_WHICH /* 0: just pressed, 1: held */
+    };
+
+    u16 keys = args[ARG_WHICH];
 
     if (keys == 0)
         keys = gSys.keys[KEY_SLOT_PAD].pressed;
@@ -1257,25 +1376,36 @@ u32 ScriptCommands::cmd_set_var_keys(ScriptThread *thread, s32 *args, s32 *vars)
     else
         keys = 0;
 
-    set_var(vars, thread->vars, NULL, NULL, args[0], keys);
+    set_var(vars, thread->vars, NULL, NULL, args[ARG_VAR], keys);
     return 1;
 }
 
-/* args: var, arg */
 u32 ScriptCommands::cmd_set_var_keys_fired(ScriptThread *thread, s32 *args, s32 *vars)
 {
-    set_var(vars, thread->vars, NULL, NULL, args[0], gSys.keys[KEY_SLOT_PAD].fired);
+    enum
+    {
+        ARG_VAR
+    };
+
+    set_var(vars, thread->vars, NULL, NULL, args[ARG_VAR], gSys.keys[KEY_SLOT_PAD].fired);
     return 1;
 }
 
-/* Jumps if the keys are (or are not) the wanted ones. args: flags (bit 0: jumps if the keys don't match, 1:
- * the held keys instead of the pressed ones), kind (0: none of `keys`, 1: all others), keys, pc */
+/* Jumps if the keys are (or are not) the wanted ones. */
 static void branch_if_keys(s32 *args, u32 held, ScriptThread *thread)
 {
-    u32 mask = args[2];
+    enum
+    {
+        ARG_FLAGS, /* bit 0: jumps if the keys don't match, 1: the held keys instead of the pressed ones */
+        ARG_KIND,  /* 0: none of ARG_KEYS, 1: all others */
+        ARG_KEYS,
+        ARG_PC
+    };
+
+    u32 mask = args[ARG_KEYS];
     u32 want = mask;
 
-    switch (args[1] + CMP_LOGICAL_NOT)
+    switch (args[ARG_KIND] + CMP_LOGICAL_NOT)
     {
     case CMP_LOGICAL_NOT:
         mask = 0;
@@ -1287,29 +1417,32 @@ static void branch_if_keys(s32 *args, u32 held, ScriptThread *thread)
         break;
     }
 
-    if (args[0] & 1)
+    if (args[ARG_FLAGS] & 1)
     {
         if ((want & held) != mask)
-            thread->pc = args[3];
+            thread->pc = args[ARG_PC];
     }
     else if ((want & held) == mask)
-        thread->pc = args[3];
+        thread->pc = args[ARG_PC];
 }
 
-/* args: flags (bit 0: jumps if the keys don't match, 1: the held keys instead of the pressed ones), kind (0:
- * none of `keys`, 1: all others), keys, pc */
+/* Jumps if the keys are (or are not) the wanted ones; the arguments are those of branch_if_keys. */
 u32 ScriptCommands::cmd_branch_if_keys(ScriptThread *thread, s32 *args)
 {
+    enum
+    {
+        ARG_FLAGS
+    };
+
     u32 held = gSys.keys[KEY_SLOT_PAD].held;
 
-    if (args[0] >> 1 == 0)
+    if (args[ARG_FLAGS] >> 1 == 0)
         held = gSys.keys[KEY_SLOT_PAD].pressed;
     branch_if_keys(args, held, thread);
     return 1;
 }
 
-/* The keys that are pressed or repeat. args: flags (bit 0: jumps if the keys don't match, 1: the held keys
- * instead of the pressed ones), kind (0: none of `keys`, 1: all others), keys, pc */
+/* The same with the keys that are pressed or repeat. */
 u32 ScriptCommands::cmd_branch_if_keys_fired(ScriptThread *thread, s32 *args)
 {
     u32 held = gSys.keys[KEY_SLOT_PAD].fired;
@@ -1319,9 +1452,14 @@ u32 ScriptCommands::cmd_branch_if_keys_fired(ScriptThread *thread, s32 *args)
 }
 
 /* Which keys make a sound. */
-u32 ScriptCommands::cmd_set_key_sounds(void *unused, s32 *args)
+u32 ScriptCommands::cmd_set_key_sounds(ScriptThread *thread, s32 *args)
 {
-    key_sound_set_mask(args[0]);
+    enum
+    {
+        ARG_KEYS
+    };
+
+    key_sound_set_mask(args[ARG_KEYS]);
     return 1;
 }
 
@@ -1329,13 +1467,18 @@ u32 ScriptCommands::cmd_set_key_sounds(void *unused, s32 *args)
  * Random numbers, switch and case
  * ========================================================================== */
 
-/* A random number below cmd->arg.
- * args: var, arg */
+/* A random number below ARG_RANGE. */
 u32 ScriptCommands::cmd_set_var_random(ScriptThread *thread, s32 *args, s32 *vars)
 {
-    s32 range = args[1];
+    enum
+    {
+        ARG_VAR,
+        ARG_RANGE
+    };
 
-    set_var(vars, thread->vars, NULL, NULL, args[0], rand_below(range, mt19937_next()));
+    s32 range = args[ARG_RANGE];
+
+    set_var(vars, thread->vars, NULL, NULL, args[ARG_VAR], rand_below(range, mt19937_next()));
     return 1;
 }
 
@@ -1373,12 +1516,18 @@ u32 ScriptCommands::cmd_loop_leave(ScriptThread *thread)
     return 1;
 }
 
-/* Jumps if the comparison with the value of ScriptCommands::cmd_switch holds.
- * args: op (enum CompareOp), value, pc */
+/* Jumps if the comparison with the value of ScriptCommands::cmd_switch holds. */
 u32 ScriptCommands::cmd_case(ScriptThread *thread, s32 *args)
 {
-    if (compare(args[0], args[1], thread->switchValue))
-        thread->pc = args[2];
+    enum
+    {
+        ARG_OP, /* enum CompareOp */
+        ARG_VALUE,
+        ARG_PC
+    };
+
+    if (compare(args[ARG_OP], args[ARG_VALUE], thread->switchValue))
+        thread->pc = args[ARG_PC];
 
     return 1;
 }
@@ -1388,7 +1537,7 @@ u32 ScriptCommands::cmd_case(ScriptThread *thread, s32 *args)
  * ========================================================================== */
 
 /* Restarts the game or controls the rumble (enum SystemCmd). */
-u32 ScriptCommands::cmd_system(void *unused, s32 *mode_ptr)
+u32 ScriptCommands::cmd_system(ScriptThread *thread, s32 *mode_ptr)
 {
     s32 mode = *mode_ptr;
 
@@ -1411,25 +1560,38 @@ u32 ScriptCommands::cmd_system(void *unused, s32 *mode_ptr)
     return 1;
 }
 
-/* rec[0] = 0: starts the rumble of the Game Boy Player. */
-u32 ScriptCommands::cmd_rumble(void *unused, s32 *rec)
+/* args[0] = 0: starts the rumble of the Game Boy Player. */
+u32 ScriptCommands::cmd_rumble(ScriptThread *thread, s32 *args)
 {
-    u32 flag = *rec++;
+    u32 flag = *args++;
+
+    /* the arguments that are left */
+    enum
+    {
+        ARG_DELAY,
+        ARG_TIME,
+        ARG_BRAKE
+    };
 
     if (flag == 0)
-        rumble_start(rec[0], rec[1], rec[2]);
+        rumble_start(args[ARG_DELAY], args[ARG_TIME], args[ARG_BRAKE]);
 
     return 1;
 }
 
-/* args: var, arg */
 u32 ScriptCommands::cmd_set_var_language(ScriptThread *thread, s32 *args, s32 *vars)
 {
+    enum
+    {
+        ARG_VAR,
+        ARG_KIND /* 0: with any other one the variable gets garbage */
+    };
+
     u32 lang;
 
-    if (args[1] == 0)
+    if (args[ARG_KIND] == 0)
         lang = gSys.lang;
-    set_var(vars, thread->vars, NULL, NULL, args[0], lang);
+    set_var(vars, thread->vars, NULL, NULL, args[ARG_VAR], lang);
     return 1;
 }
 
@@ -1476,8 +1638,7 @@ void ScriptCommands::thread_count_wait(ScriptThread *thread)
         thread->flags &= ~SCRIPT_WAIT_TIMER;
 }
 
-/* The offset for a direction (args[0]) and a distance (args[1], in
- * cells if args[2] is set). */
+/* The offset for a direction (args[0]) and a distance (args[1], in cells if args[2] is set). */
 void ScriptCommands::direction_offset(s32 *args, s32 *outX, s32 *outY, s32 *outZ)
 {
     *outZ = 0;
@@ -1486,57 +1647,64 @@ void ScriptCommands::direction_offset(s32 *args, s32 *outX, s32 *outY, s32 *outZ
 
     u32 direction = *args++;
 
+    /* the arguments that are left */
+    enum
+    {
+        ARG_DISTANCE,
+        ARG_IN_CELLS
+    };
+
     /* on the screen y grows downwards, so up is minus */
     switch (direction)
     {
     case DIR8_UP:
-        *outY = -*args;
+        *outY = -args[ARG_DISTANCE];
         break;
 
     case DIR8_UP_RIGHT:
-        *outX = *args;
-        *outY = -*args;
+        *outX = args[ARG_DISTANCE];
+        *outY = -args[ARG_DISTANCE];
         break;
 
     case DIR8_RIGHT:
-        *outX = *args;
+        *outX = args[ARG_DISTANCE];
         break;
 
     case DIR8_DOWN_RIGHT:
-        *outX = *args;
-        *outY = *args;
+        *outX = args[ARG_DISTANCE];
+        *outY = args[ARG_DISTANCE];
         break;
 
     case DIR8_DOWN:
-        *outY = *args;
+        *outY = args[ARG_DISTANCE];
         break;
 
     case DIR8_DOWN_LEFT:
-        *outX = -*args;
-        *outY = *args;
+        *outX = -args[ARG_DISTANCE];
+        *outY = args[ARG_DISTANCE];
         break;
 
     case DIR8_LEFT:
-        *outX = -*args;
+        *outX = -args[ARG_DISTANCE];
         break;
 
     case DIR8_UP_LEFT:
-        *outX = -*args;
-        *outY = -*args;
+        *outX = -args[ARG_DISTANCE];
+        *outY = -args[ARG_DISTANCE];
         break;
 
     /* higher and lower: the offset is in height, not on the map */
     case OFFSET_HIGHER:
-        *outZ = *args;
+        *outZ = args[ARG_DISTANCE];
         break;
 
     case OFFSET_LOWER:
-        *outZ = -*args;
+        *outZ = -args[ARG_DISTANCE];
         break;
     }
 
     /* distances in cells are multiplied by 16 */
-    if (args[1] != 0)
+    if (args[ARG_IN_CELLS] != 0)
     {
         *outX <<= 4;
         *outY <<= 4;

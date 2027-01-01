@@ -74,42 +74,42 @@ class ScriptCommands
 {
 public:
     /* The text box */
-    u32 cmd_text_box(TextLayer *text, void *unused, s32 *args);
-    u32 cmd_text_box_raw(TextLayer *text, void *unused, s32 *args);
-    u32 cmd_text_box_at(TextLayer *text, void *unused, s32 *args);
-    u32 cmd_close_text(TextLayer *text, void *unused, s32 *slotArg);
+    u32 cmd_text_box(TextLayer *text, ScriptThread *thread, s32 *args);
+    u32 cmd_text_box_raw(TextLayer *text, ScriptThread *thread, s32 *args);
+    u32 cmd_text_box_at(TextLayer *text, ScriptThread *thread, s32 *args);
+    u32 cmd_close_text(TextLayer *text, ScriptThread *thread, s32 *slotArg);
     u32 cmd_wait_text(TextLayer *text, ScriptThread *thread, s32 *args);
     u32 cmd_text_pause(TextLayer *text, ScriptThread *thread, s32 *args);
     u32 cmd_branch_if_text_open(TextLayer *text, ScriptThread *thread, s32 *args);
 
     /* The choices of the text box */
-    u32 cmd_set_cancel_choice(void *unused, s32 *args);
+    u32 cmd_set_cancel_choice(TextLayer *text, s32 *args);
     u32 cmd_branch_if_choice(ScriptThread *thread, s32 *args);
     u32 cmd_set_var_choice(ScriptThread *thread, s32 *args, s32 *vars);
 
     /* The timer on the screen */
-    u32 cmd_screen_timer(void *unused1, s32 *args);
-    u32 cmd_set_timer_time(void *unused, s32 *args);
-    u32 cmd_set_timer_direction(void *unused, s32 *args);
-    u32 cmd_set_timer_pos(void *unused, s32 *args);
+    u32 cmd_screen_timer(ScriptThread *thread, s32 *args);
+    u32 cmd_set_timer_time(ScriptThread *thread, s32 *args);
+    u32 cmd_set_timer_direction(ScriptThread *thread, s32 *args);
+    u32 cmd_set_timer_pos(ScriptThread *thread, s32 *args);
     u32 cmd_set_var_timer(ScriptThread *thread, s32 *args, s32 *vars);
 
     /* The stats and the goods of the bros */
-    u32 cmd_change_bro_stats(void *unused1, s32 *args);
-    u32 cmd_set_bros_attack(void *unused, s32 *args);
+    u32 cmd_change_bro_stats(ScriptThread *thread, s32 *args);
+    u32 cmd_set_bros_attack(ScriptThread *thread, s32 *args);
     u32 cmd_set_var_bro_stat(ScriptThread *thread, s32 *args, s32 *vars);
     u32 cmd_change_goods(ScriptThread *thread, s32 *args, s32 *vars);
     u32 cmd_set_var_goods(ScriptThread *thread, s32 *args, s32 *vars);
 
     /* Music and sounds */
     u32 cmd_music(ScriptThread *thread, s32 *args);
-    u32 cmd_music_with_volume(void *unused, s32 *args);
+    u32 cmd_music_with_volume(ScriptThread *thread, s32 *args);
     u32 cmd_sound(ScriptThread *thread, s32 *args);
-    u32 cmd_set_sound_volume(void *unused, s32 *rec);
-    u32 cmd_set_key_sounds(void *unused, s32 *args);
+    u32 cmd_set_sound_volume(ScriptThread *thread, s32 *args);
+    u32 cmd_set_key_sounds(ScriptThread *thread, s32 *args);
 
     /* The emotes over the text box */
-    u32 cmd_hide_emote(Emotes *table, void *unused, s32 *id);
+    u32 cmd_hide_emote(Emotes *table, ScriptThread *thread, s32 *id);
     u32 cmd_wait_emote(Emotes *table, ScriptThread *thread, s32 *id);
 
     /* Commands that do nothing */
@@ -122,16 +122,16 @@ public:
     u32 cmd_set_var_language(ScriptThread *thread, s32 *args, s32 *vars);
 
     /* The keys the player presses */
-    u32 cmd_press_keys(void *unused, s32 *src);
-    u32 cmd_turn_dpad(void *unused, s32 *args);
-    u32 cmd_menu_block_keys(void *unused, s32 *src);
+    u32 cmd_press_keys(ScriptThread *thread, s32 *args);
+    u32 cmd_turn_dpad(ScriptThread *thread, s32 *args);
+    u32 cmd_menu_block_keys(ScriptThread *thread, s32 *src);
     u32 cmd_set_var_keys(ScriptThread *thread, s32 *args, s32 *vars);
     u32 cmd_set_var_keys_fired(ScriptThread *thread, s32 *args, s32 *vars);
     u32 cmd_branch_if_keys(ScriptThread *thread, s32 *args);
     u32 cmd_branch_if_keys_fired(ScriptThread *thread, s32 *args);
 
     /* Branches and calls */
-    u32 cmd_branch_or_call(ScriptThread *thread, s32 *record);
+    u32 cmd_branch_or_call(ScriptThread *thread, s32 *args);
     u32 cmd_branch_if(ScriptThread *thread, s32 *args);
     u32 cmd_branch_random(ScriptThread *thread, s32 *table);
     u8 compare(u8 op, s32 a, s32 b);
@@ -162,8 +162,8 @@ public:
     u8 direction_octant(s32 from_x, s32 from_y, s32 to_x, s32 to_y);
 
     /* The system and the controller */
-    u32 cmd_system(void *unused, s32 *mode_ptr);
-    u32 cmd_rumble(void *unused, s32 *rec);
+    u32 cmd_system(ScriptThread *thread, s32 *mode_ptr);
+    u32 cmd_rumble(ScriptThread *thread, s32 *args);
 };
 
 /* The task the field's scripts run in; its parent is the room. */
@@ -185,13 +185,13 @@ public:
     s8 cmd_start_thread(ScriptThread *unused, s32 *args);
     s8 cmd_stop_thread(ScriptThread *thread, s32 *args);
     s8 cmd_pause_object_script(ScriptThread *unused, s32 *args);
-    s8 cmd_wait_object_script(FieldObj *objRef, ScriptThread *thread, s32 *rec, u8 caller, u16 count);
+    s8 cmd_wait_object_script(FieldObj *objRef, ScriptThread *thread, s32 *args, u8 caller, u16 count);
     s8 cmd_stop_object_script(ScriptThread *unused, s32 *args);
-    s8 cmd_allow_second_event(void *unused1, s32 *args);
+    s8 cmd_allow_second_event(ScriptThread *thread, s32 *args);
 
     /* Checks that run each frame */
     bool run_thread(FieldObj *obj, ScriptThread *thread);
-    void check_scroll(void *unused, ScriptThread *thread);
+    void check_scroll(FieldObj *obj, ScriptThread *thread);
     void check_move(FieldObj *obj, ScriptThread *thread);
     void check_jump(FieldObj *obj, ScriptThread *thread);
     void thread_start_queued(ScriptThread *thread);
@@ -211,11 +211,11 @@ public:
     s8 cmd_branch_if_condition(FieldObj *obj, ScriptThread *thread, s32 *args);
 
     /* Flags and values of the objects */
-    s8 cmd_set_object_flag(Enemy *obj, void *unused, s32 *args);
-    s8 cmd_set_object_value(FieldObj *obj, void *unused, s32 *args);
-    s8 cmd_entry_set_flag(void *unused, s32 *args);
-    s8 cmd_entry_set_value(void *unused, s32 *args);
-    s8 cmd_set_object_or_room_flag(void *unused, s32 *args);
+    s8 cmd_set_object_flag(Enemy *obj, ScriptThread *thread, s32 *args);
+    s8 cmd_set_object_value(FieldObj *obj, ScriptThread *thread, s32 *args);
+    s8 cmd_entry_set_flag(ScriptThread *thread, s32 *args);
+    s8 cmd_entry_set_value(ScriptThread *thread, s32 *args);
+    s8 cmd_set_object_or_room_flag(ScriptThread *thread, s32 *args);
 
     /* Variables from the room and the objects */
     s8 cmd_set_var_room_value(ScriptThread *thread, s32 *args, s32 *vars);
@@ -226,64 +226,64 @@ public:
     s8 cmd_set_var_thread_runs(ScriptThread *thread, s32 *args, s32 *vars);
 
     /* Watches that start a script */
-    s8 cmd_set_watch_rect(void *unused1, s32 *args);
-    s8 cmd_set_watch_box(void *unused1, s32 *args);
+    s8 cmd_set_watch_rect(ScriptThread *thread, s32 *args);
+    s8 cmd_set_watch_box(ScriptThread *thread, s32 *args);
     s8 cmd_start_watch(FieldObj *obj, ScriptThread *thread, s32 *args);
-    s8 cmd_set_watch_object(void *unused, s32 *args);
+    s8 cmd_set_watch_object(ScriptThread *thread, s32 *args);
     s8 cmd_stop_watch(FieldObj *obj, ScriptThread *thread, s32 *args);
 
     /* The camera */
-    s8 cmd_set_camera_target(void *unused1, s32 *args);
+    s8 cmd_set_camera_target(ScriptThread *thread, s32 *args);
     s8 cmd_scroll_to_entry(ScriptThread *thread, s32 *args);
     s8 cmd_scroll_camera(ScriptThread *thread, s32 *args);
     s8 cmd_scroll_to_leader(ScriptThread *thread, s32 *args);
-    s8 cmd_set_camera_centered(void *unused, s32 *args);
+    s8 cmd_set_camera_centered(ScriptThread *thread, s32 *args);
 
     /* Shaking the screen */
-    s8 cmd_start_shake(void *unused1, s32 *args);
-    s8 cmd_stop_shake(void *unused1, s32 *args);
+    s8 cmd_start_shake(ScriptThread *thread, s32 *args);
+    s8 cmd_stop_shake(ScriptThread *thread, s32 *args);
     s8 cmd_wait_shake(ScriptThread *thread, s32 *args);
 
     /* Fades */
-    s8 cmd_fade_screen(void *unused, s32 *args);
-    s8 cmd_fade_palettes(void *unused, s32 *args);
-    s8 cmd_fade_palettes_to_color(void *unused, s32 *args);
+    s8 cmd_fade_screen(ScriptThread *thread, s32 *args);
+    s8 cmd_fade_palettes(ScriptThread *thread, s32 *args);
+    s8 cmd_fade_palettes_to_color(ScriptThread *thread, s32 *args);
     s8 cmd_wait_fade(ScriptThread *thread);
-    s8 cmd_control_fade(void *unused, s32 *args);
+    s8 cmd_control_fade(ScriptThread *thread, s32 *args);
 
     /* Palettes */
-    s8 cmd_set_palette_anim(FieldObj *obj, void *unused2, s32 *args);
-    s8 cmd_control_palette_anim(FieldObj *obj, void *unused2, s32 *args);
-    s8 cmd_entry_set_palette_anim(void *unused, s32 *args);
-    s8 cmd_entry_control_palette_anim(void *unused, s32 *args);
-    s8 cmd_set_palette_slot(FieldObj *obj, void *unused, s32 *args);
+    s8 cmd_set_palette_anim(FieldObj *obj, ScriptThread *thread, s32 *args);
+    s8 cmd_control_palette_anim(FieldObj *obj, ScriptThread *thread, s32 *args);
+    s8 cmd_entry_set_palette_anim(ScriptThread *thread, s32 *args);
+    s8 cmd_entry_control_palette_anim(ScriptThread *thread, s32 *args);
+    s8 cmd_set_palette_slot(FieldObj *obj, ScriptThread *thread, s32 *args);
 
     /* The map */
-    s8 cmd_change_map(void *unused, s32 *args);
-    s8 cmd_start_map_animation(void *unused, s32 *args);
-    s8 cmd_start_map_palette_anim(void *unused, s32 *args);
-    s8 cmd_stop_map_palette_anim(void *unused, s32 *args);
-    s8 cmd_set_layer_speeds(void *unused, s32 *args);
-    s8 cmd_set_map_change_flag(void *unused1, s32 *args);
+    s8 cmd_change_map(ScriptThread *thread, s32 *args);
+    s8 cmd_start_map_animation(ScriptThread *thread, s32 *args);
+    s8 cmd_start_map_palette_anim(ScriptThread *thread, s32 *args);
+    s8 cmd_stop_map_palette_anim(ScriptThread *thread, s32 *args);
+    s8 cmd_set_layer_speeds(ScriptThread *thread, s32 *args);
+    s8 cmd_set_map_change_flag(ScriptThread *thread, s32 *args);
 
     /* Changing rooms */
-    s8 cmd_change_room_cells(void *unused, s32 *args);
-    s8 cmd_change_room(void *unused, s32 *args);
-    s8 cmd_room_display(void *unused, s32 *args);
+    s8 cmd_change_room_cells(ScriptThread *thread, s32 *args);
+    s8 cmd_change_room(ScriptThread *thread, s32 *args);
+    s8 cmd_room_display(ScriptThread *thread, s32 *args);
     s8 cmd_wait_room_transition(ScriptThread *thread);
-    s8 cmd_revive_enemies(void *unused, s32 *args);
+    s8 cmd_revive_enemies(ScriptThread *thread, s32 *args);
 
     /* Menus and the end of the game */
-    s8 cmd_open_menu(void *unused, s32 *args);
-    s8 cmd_end_game(void *unused, s32 *args);
+    s8 cmd_open_menu(ScriptThread *thread, s32 *args);
+    s8 cmd_end_game(ScriptThread *thread, s32 *args);
 
     /* Controlling the bros */
     s8 cmd_block_keys(FieldObj *obj, ScriptThread *thread, s32 *args);
-    s8 cmd_allow_switch(void *unused, s32 *args);
-    s8 cmd_set_leader(void *unused, s32 *args);
+    s8 cmd_allow_switch(ScriptThread *thread, s32 *args);
+    s8 cmd_set_leader(ScriptThread *thread, s32 *args);
     s8 cmd_bros_formation(ScriptThread *thread, s32 *args);
-    s8 cmd_control_pair(void *unused, s32 *args);
-    s8 cmd_set_pair_move(void *unused, s32 *args);
+    s8 cmd_control_pair(ScriptThread *thread, s32 *args);
+    s8 cmd_set_pair_move(ScriptThread *thread, s32 *args);
     s8 cmd_control_spin(ScriptThread *thread, s32 *args);
 
     /* Waiting for the bros */
@@ -291,39 +291,39 @@ public:
     s8 cmd_wait_bros_action(ScriptThread *thread);
 
     /* Items of the bros */
-    s8 cmd_use_up_block(FieldObj *obj, void *unused2, s32 *kind);
+    s8 cmd_use_up_block(FieldObj *obj, ScriptThread *thread, s32 *kind);
     s8 cmd_branch_if_inventory_empty(ScriptThread *thread, s32 *args);
 
     /* The sprite of an object */
-    s8 cmd_set_party_sprite(void *unused, s32 *args);
-    s8 cmd_flip_object(FieldObj *obj, void *unused, s32 *args);
-    s8 cmd_entry_show_frame(void *unused, s32 *args);
-    s8 cmd_entry_restore_sprite(void *unused, s32 *args);
-    s8 cmd_entry_set_state(void *unused, s32 *args);
+    s8 cmd_set_party_sprite(ScriptThread *thread, s32 *args);
+    s8 cmd_flip_object(FieldObj *obj, ScriptThread *thread, s32 *args);
+    s8 cmd_entry_show_frame(ScriptThread *thread, s32 *args);
+    s8 cmd_entry_restore_sprite(ScriptThread *thread, s32 *args);
+    s8 cmd_entry_set_state(ScriptThread *thread, s32 *args);
 
     /* Animations of an object */
     u32 cmd_play_sprite_anim(FieldObj *obj, ScriptThread *thread, s32 *args);
     s8 cmd_show_sprite_anim(FieldObj *obj, ScriptThread *thread, s32 *args);
     u32 cmd_play_anim(FieldObj *obj, ScriptThread *thread, s32 *args);
-    s8 cmd_show_anim(FieldObj *obj, void *unused2, s32 *args);
+    s8 cmd_show_anim(FieldObj *obj, ScriptThread *thread, s32 *args);
     u32 cmd_play_sprite_anim_then_idle(FieldObj *obj, ScriptThread *thread, s32 *args);
     u32 cmd_play_anim_then_idle(FieldObj *obj, ScriptThread *thread, s32 *args);
 
     /* Animations of an object given by its number */
-    u32 cmd_entry_play_sprite_anim(void *unused, s32 *args);
-    s8 cmd_entry_show_sprite_anim(void *unused, s32 *args);
-    u32 cmd_entry_play_anim(void *unused, s32 *args);
-    s8 cmd_entry_show_anim(void *unused, s32 *args);
-    u32 cmd_entry_play_sprite_anim_then_idle(void *unused1, s32 *args);
-    u32 cmd_entry_play_anim_then_idle(void *unused, s32 *args);
+    u32 cmd_entry_play_sprite_anim(ScriptThread *thread, s32 *args);
+    s8 cmd_entry_show_sprite_anim(ScriptThread *thread, s32 *args);
+    u32 cmd_entry_play_anim(ScriptThread *thread, s32 *args);
+    s8 cmd_entry_show_anim(ScriptThread *thread, s32 *args);
+    u32 cmd_entry_play_sprite_anim_then_idle(ScriptThread *thread, s32 *args);
+    u32 cmd_entry_play_anim_then_idle(ScriptThread *thread, s32 *args);
 
     /* Walking and placing */
     s8 cmd_move_object(FieldObj *obj, ScriptThread *thread, s32 *args);
     s8 cmd_move_in_direction(FieldObj *obj, ScriptThread *thread, s32 *args);
     s8 cmd_move_to_entry(FieldObj *obj, ScriptThread *thread, s32 *args);
     s8 cmd_move_beside_entry(FieldObj *obj, ScriptThread *thread, s32 *args);
-    s8 cmd_place_at_point(FieldObj *obj, void *unused2, s32 *args);
-    s8 cmd_place_at_entry(FieldObj *obj, void *unused2, s32 *args);
+    s8 cmd_place_at_point(FieldObj *obj, ScriptThread *thread, s32 *args);
+    s8 cmd_place_at_entry(FieldObj *obj, ScriptThread *thread, s32 *args);
 
     /* Jumping and turning */
     s8 cmd_jump(FieldObj *obj, ScriptThread *thread, s32 *args);
@@ -332,32 +332,32 @@ public:
     s8 cmd_swing_to_entry(FieldObj *obj, ScriptThread *thread, s32 *args);
 
     /* Scripted motions */
-    s8 cmd_start_motion(FieldObj *obj, void *unused2, s32 *args);
-    s8 cmd_set_move_points(FieldObj *obj, void *unused2, s32 *args);
+    s8 cmd_start_motion(FieldObj *obj, ScriptThread *thread, s32 *args);
+    s8 cmd_set_move_points(FieldObj *obj, ScriptThread *thread, s32 *args);
     s8 cmd_set_move_stops(FieldObj *obj, ScriptThread *thread, s32 *args);
     s8 cmd_wait_motion(FieldObj *obj, ScriptThread *thread);
 
     /* Tweens */
-    s8 cmd_tween_scale(FieldObj *obj, void *unused2, s32 *args);
-    s8 cmd_tween_rotation(FieldObj *obj, void *unused2, s32 *args);
+    s8 cmd_tween_scale(FieldObj *obj, ScriptThread *thread, s32 *args);
+    s8 cmd_tween_rotation(FieldObj *obj, ScriptThread *thread, s32 *args);
     s8 cmd_control_tweens(FieldObj *obj, ScriptThread *thread, s32 *args);
 
     /* Where the enemies walk */
-    s8 cmd_set_wander_area(FieldObj *obj, void *unused2, s32 *args);
-    s8 cmd_set_path_point(FieldObj *obj, void *unused2, s32 *args);
-    s8 cmd_set_wander_lengths(FieldObj *obj, void *unused2, s32 *args);
+    s8 cmd_set_wander_area(FieldObj *obj, ScriptThread *thread, s32 *args);
+    s8 cmd_set_path_point(FieldObj *obj, ScriptThread *thread, s32 *args);
+    s8 cmd_set_wander_lengths(FieldObj *obj, ScriptThread *thread, s32 *args);
     s8 cmd_set_orbit_sectors(Enemy *obj, ScriptThread *thread, s32 *args);
 
     /* How the enemies behave */
-    s8 cmd_set_behavior_value(FieldObj *obj, void *unused2, s32 *args);
-    s8 cmd_set_behavior_values(Enemy *obj, void *unused2, s32 *args);
-    s8 cmd_set_behavior(FieldObj *obj, void *unused2, s32 *args);
-    s8 cmd_set_behavior_and_sensor(Enemy *obj, void *unused2, s32 *args);
-    s8 cmd_set_enemy_defeated(void *unused1, s32 *args);
+    s8 cmd_set_behavior_value(FieldObj *obj, ScriptThread *thread, s32 *args);
+    s8 cmd_set_behavior_values(Enemy *obj, ScriptThread *thread, s32 *args);
+    s8 cmd_set_behavior(FieldObj *obj, ScriptThread *thread, s32 *args);
+    s8 cmd_set_behavior_and_sensor(Enemy *obj, ScriptThread *thread, s32 *args);
+    s8 cmd_set_enemy_defeated(ScriptThread *thread, s32 *args);
 
     /* Speech and emotes */
-    s8 cmd_show_speech_box(void *unused, s32 *args);
-    s8 cmd_show_emote(void *unused, s32 *args);
+    s8 cmd_show_speech_box(ScriptThread *thread, s32 *args);
+    s8 cmd_show_emote(ScriptThread *thread, s32 *args);
 };
 
 /* Runs the field's scripts */
@@ -576,8 +576,8 @@ public:
     TileHeap *init_text(u8 layer, u8 pal, u32 vramAddr, u32 textSize, u16 *gfx, u16 bgArg, u32 timerTile,
                         u8 timerPalette, u8 keepTweens);
     void close_text();
-    u32 cmd_speech_box(TextLayer *unused1, void *unused2, s32 *args);
-    u32 cmd_own_show_emote(void *unused, s32 *args);
+    u32 cmd_speech_box(TextLayer *unused, ScriptThread *thread, s32 *args);
+    u32 cmd_own_show_emote(ScriptThread *thread, s32 *args);
 
     /* Starting and stopping the script */
     void start(ScriptAddr pc);
@@ -600,41 +600,41 @@ public:
     void menu_slot_save_sprite(u8 index);
     void menu_slot_restore_sprite(u8 idx);
     void free_sprites();
-    u32 cmd_load_sprite(void *unused, s32 *args);
+    u32 cmd_load_sprite(ScriptThread *thread, s32 *args);
     u32 cmd_menu_wait_unpacking(ScriptThread *thread);
 
     /* Scripts of the slots and the side script */
     u32 cmd_menu_start_slot_script(ScriptThread *thread, s32 *args, u8 caller);
-    u32 cmd_menu_pause_slot_script(void *unused, s32 *args);
+    u32 cmd_menu_pause_slot_script(ScriptThread *thread, s32 *args);
     u32 cmd_menu_wait_slot_script(ScriptThread *thread, s32 *args, u8 caller);
-    u32 cmd_menu_stop_slot_script(void *unused, s32 *args);
-    u32 cmd_start_side_script(void *unused, s32 *args);
+    u32 cmd_menu_stop_slot_script(ScriptThread *thread, s32 *args);
+    u32 cmd_start_side_script(ScriptThread *thread, s32 *args);
 
     /* The position and state of its own sprite */
-    u32 cmd_own_set_shown(void *unused, s32 *args);
-    u32 cmd_menu_own_set_value(void *unused, s32 *args);
-    u32 cmd_menu_own_set_position(void *unused, s32 *args);
+    u32 cmd_own_set_shown(ScriptThread *thread, s32 *args);
+    u32 cmd_menu_own_set_value(ScriptThread *thread, s32 *args);
+    u32 cmd_menu_own_set_position(ScriptThread *thread, s32 *args);
     u32 cmd_menu_own_move(ScriptThread *thread, s32 *args);
     u32 cmd_menu_own_move_in_direction(ScriptThread *thread, s32 *args);
 
     /* Animations of its own sprite */
     u32 cmd_menu_own_play_sprite_anim(ScriptThread *thread, s32 *args);
-    u32 cmd_menu_own_show_sprite_anim(void *unused, s32 *args);
+    u32 cmd_menu_own_show_sprite_anim(ScriptThread *thread, s32 *args);
     u32 cmd_menu_own_play_anim(ScriptThread *thread, s32 *args);
-    u32 cmd_menu_own_show_anim(void *unused, s32 *args);
+    u32 cmd_menu_own_show_anim(ScriptThread *thread, s32 *args);
 
     /* The sprites of the other slots */
-    u32 cmd_menu_slot_set_value(void *unused, s32 *args);
+    u32 cmd_menu_slot_set_value(ScriptThread *thread, s32 *args);
     u32 cmd_menu_slot_play_sprite_anim(ScriptThread *thread, s32 *args);
-    u32 cmd_slot_set_shown(void *unused, s32 *args);
-    u32 cmd_menu_slot_show_sprite_anim(void *unused, s32 *args);
+    u32 cmd_slot_set_shown(ScriptThread *thread, s32 *args);
+    u32 cmd_menu_slot_show_sprite_anim(ScriptThread *thread, s32 *args);
     u32 cmd_menu_slot_play_anim(ScriptThread *thread, s32 *args);
-    u32 cmd_menu_slot_show_anim(void *unused, s32 *args);
-    u32 cmd_menu_slot_show_frame(void *unused, s32 *args);
+    u32 cmd_menu_slot_show_anim(ScriptThread *thread, s32 *args);
+    u32 cmd_menu_slot_show_frame(ScriptThread *thread, s32 *args);
 
     /* The cursor and the fade */
-    u32 cmd_show_cursor(void *unused, s32 *args);
-    u32 cmd_fade(void *unused, s32 *args);
+    u32 cmd_show_cursor(ScriptThread *thread, s32 *args);
+    u32 cmd_fade(ScriptThread *thread, s32 *args);
     u32 cmd_menu_wait_fade(ScriptThread *thread);
     u32 cmd_wait_and_resume(ScriptThread *thread);
     u32 cmd_menu_return(ScriptThread *thread, s32 *args);
@@ -773,21 +773,21 @@ public:
 
     /* Moving the part's own sprite */
     u32 cmd_own_move(ScriptThread *thread, s32 *args);
-    u32 cmd_own_set_position(void *unused, s32 *args);
-    u32 cmd_own_slide_to_stop(void *unused, s32 *args);
+    u32 cmd_own_set_position(ScriptThread *thread, s32 *args);
+    u32 cmd_own_slide_to_stop(ScriptThread *thread, s32 *args);
     u32 cmd_own_move_to_slot(ScriptThread *thread, s32 *args);
     u32 cmd_own_move_in_direction(BattleThread *node, s32 *args);
-    u32 cmd_own_place_at_slot(void *unused, s32 *args);
-    u32 cmd_own_place_near_slot(void *unused, s32 *args);
+    u32 cmd_own_place_at_slot(ScriptThread *thread, s32 *args);
+    u32 cmd_own_place_near_slot(ScriptThread *thread, s32 *args);
     u32 cmd_branch_if_own_still(ScriptThread *thread, s32 *args);
-    u32 cmd_turn(void *unused1, s32 *args);
+    u32 cmd_turn(ScriptThread *thread, s32 *args);
 
     /* Animations of the part's own sprite */
     u32 cmd_own_play_sprite_anim(ScriptThread *thread, s32 *args);
-    u32 cmd_own_show_sprite_anim(void *unused, s32 *args);
+    u32 cmd_own_show_sprite_anim(ScriptThread *thread, s32 *args);
     u32 cmd_own_play_anim(ScriptThread *thread, s32 *args);
-    u32 cmd_own_show_anim(void *unused, s32 *args);
-    u32 cmd_own_hold_sprite(void *unused, s32 *args);
+    u32 cmd_own_show_anim(ScriptThread *thread, s32 *args);
+    u32 cmd_own_hold_sprite(ScriptThread *thread, s32 *args);
 
     /* Attacks */
     u32 cmd_own_attack(BattleThread *thread, s32 *args);
@@ -800,51 +800,51 @@ public:
     u32 cmd_slot_change_hp(ScriptThread *thread, s32 *args);
     u32 cmd_slot_set_hit_flags(BattleThread *thread, s32 *args);
     u32 cmd_own_set_hit_status(BattleThread *thread, s32 *args);
-    u32 cmd_slot_set_hit_status(void *unused, s32 *args);
-    u32 cmd_slot_set_targetable(void *unused, s32 *args);
+    u32 cmd_slot_set_hit_status(ScriptThread *thread, s32 *args);
+    u32 cmd_slot_set_targetable(ScriptThread *thread, s32 *args);
 
     /* Flags and values of the own sprite */
-    u32 cmd_own_set_flag(void *unused, s32 *args);
-    u32 cmd_own_set_value(void *unused, s32 *args);
+    u32 cmd_own_set_flag(ScriptThread *thread, s32 *args);
+    u32 cmd_own_set_value(ScriptThread *thread, s32 *args);
 
     /* Playing animations of the slots */
     u32 cmd_slot_play_sprite_anim(BattleThread *thread, s32 *args);
-    u32 cmd_slot_show_sprite_anim(void *unused, s32 *args);
+    u32 cmd_slot_show_sprite_anim(ScriptThread *thread, s32 *args);
     u32 cmd_slot_play_anim(BattleThread *thread, s32 *args);
-    u32 cmd_slot_show_anim(void *unused, s32 *args);
-    u32 cmd_slot_hold_sprite(void *unused, s32 *args);
-    u32 cmd_slot_show_frame(void *unused, s32 *args);
+    u32 cmd_slot_show_anim(ScriptThread *thread, s32 *args);
+    u32 cmd_slot_hold_sprite(ScriptThread *thread, s32 *args);
+    u32 cmd_slot_show_frame(ScriptThread *thread, s32 *args);
     u32 cmd_slot_load_palette(BattleThread *thread, s32 *args);
 
     /* Stats and effects of the slots */
-    u32 cmd_slot_set_flag(void *unused1, s32 *args);
-    u32 cmd_slot_set_value(void *unused, s32 *args);
-    u32 cmd_slot_set_stat(void *unused1, s32 *args);
-    u32 cmd_slot_scale_stat(void *unused1, s32 *args);
-    u32 cmd_slot_effect_or_join(void *unused1, s32 *args);
-    u32 cmd_slot_spawn_effect(void *unused1, s32 *args);
+    u32 cmd_slot_set_flag(ScriptThread *thread, s32 *args);
+    u32 cmd_slot_set_value(ScriptThread *thread, s32 *args);
+    u32 cmd_slot_set_stat(ScriptThread *thread, s32 *args);
+    u32 cmd_slot_scale_stat(ScriptThread *thread, s32 *args);
+    u32 cmd_slot_effect_or_join(ScriptThread *thread, s32 *args);
+    u32 cmd_slot_spawn_effect(ScriptThread *thread, s32 *args);
 
     /* Parts and extra slots */
-    u32 cmd_place_part(void *unused1, s32 *args);
-    u32 cmd_load_or_swap_parts(void *unused1, s32 *args);
-    u32 cmd_init_extra_slot(void *unused1, s32 *args);
-    u32 cmd_free_extra_slot(void *unused1, s32 *args);
+    u32 cmd_place_part(ScriptThread *thread, s32 *args);
+    u32 cmd_load_or_swap_parts(ScriptThread *thread, s32 *args);
+    u32 cmd_init_extra_slot(ScriptThread *thread, s32 *args);
+    u32 cmd_free_extra_slot(ScriptThread *thread, s32 *args);
     u32 cmd_slot_remove(ScriptThread *thread, s32 *args);
-    u32 cmd_slot_replace_beaten(void *rec, s32 *args);
+    u32 cmd_slot_replace_beaten(ScriptThread *thread, s32 *args);
 
     /* Homes and places of the slots */
-    u32 cmd_slot_go_home(void *unused, s32 *args);
-    u32 cmd_slot_set_home(void *unused1, s32 *args);
-    u8 cmd_slot_copy_home(void *unused1, s32 *args);
-    u32 cmd_slot_move_tiles(void *unused1, s32 *args);
-    u32 cmd_swap_slots(void *unused, s32 *args);
+    u32 cmd_slot_go_home(ScriptThread *thread, s32 *args);
+    u32 cmd_slot_set_home(ScriptThread *thread, s32 *args);
+    u8 cmd_slot_copy_home(ScriptThread *thread, s32 *args);
+    u32 cmd_slot_move_tiles(ScriptThread *thread, s32 *args);
+    u32 cmd_swap_slots(ScriptThread *thread, s32 *args);
     u32 cmd_branch_if_slot_still(BattleThread *thread, s32 *args);
 
     /* Scripts of the slots */
     u32 cmd_start_slot_script(ScriptThread *thread, s32 *args, u8 caller);
-    u32 cmd_pause_slot_script(void *unused, s32 *args);
+    u32 cmd_pause_slot_script(ScriptThread *thread, s32 *args);
     u32 cmd_wait_slot_script(ScriptThread *thread, s32 *args, u8 caller);
-    u32 cmd_stop_slot_script(void *unused, s32 *args);
+    u32 cmd_stop_slot_script(ScriptThread *thread, s32 *args);
     u32 cmd_branch_if_thread_busy(BattleThread *thread, s32 *args);
 
     /* Threads of the battle */
@@ -854,7 +854,7 @@ public:
     u32 cmd_battle_set_var_thread_runs(BattleThread *node, s32 *args, s32 *vars);
     u8 cmd_battle_return(ScriptThread *thread, s32 *args);
     u32 cmd_wait_battle(BattleThread *thread, s32 *args);
-    u32 cmd_pause_battle(void *unused, s32 *args);
+    u32 cmd_pause_battle(ScriptThread *thread, s32 *args);
     u32 cmd_event(ScriptThread *thread, s32 *args);
 
     /* Variables of the battle */
@@ -870,39 +870,39 @@ public:
     void step_shake();
     u32 cmd_scroll_in_direction(ScriptThread *thread, s32 *args);
     u32 cmd_scroll(ScriptThread *thread, s32 *args);
-    u32 cmd_battle_start_shake(void *unused, s32 *args);
-    u32 cmd_battle_stop_shake(void *unused);
+    u32 cmd_battle_start_shake(ScriptThread *thread, s32 *args);
+    u32 cmd_battle_stop_shake(ScriptThread *thread);
     u32 cmd_battle_wait_shake(ScriptThread *thread);
 
     /* Fades and the screen */
-    u32 cmd_open_menu_or_fade(void *unused1, s32 *args);
-    u32 cmd_fade_background(void *unused1, s32 *args);
-    u32 cmd_battle_fade_palettes(void *unused1, s32 *args);
+    u32 cmd_open_menu_or_fade(ScriptThread *thread, s32 *args);
+    u32 cmd_fade_background(ScriptThread *thread, s32 *args);
+    u32 cmd_battle_fade_palettes(ScriptThread *thread, s32 *args);
     u32 cmd_battle_wait_fade(ScriptThread *thread);
-    u32 cmd_battle_control_fade(void *unused1, s32 *args);
-    u32 cmd_display(void *unused, s32 *args);
+    u32 cmd_battle_control_fade(ScriptThread *thread, s32 *args);
+    u32 cmd_display(ScriptThread *thread, s32 *args);
 
     /* Speech and emotes */
-    u32 cmd_slot_speech_box(TextLayer *unused1, void *unused2, s32 *args);
-    u32 cmd_battle_show_emote(void *unused, s32 *args);
-    u32 cmd_battle_hide_emote(void *unused1, s32 *key);
+    u32 cmd_slot_speech_box(TextLayer *unused, ScriptThread *thread, s32 *args);
+    u32 cmd_battle_show_emote(ScriptThread *thread, s32 *args);
+    u32 cmd_battle_hide_emote(ScriptThread *thread, s32 *key);
     u32 cmd_battle_wait_emote(ScriptThread *thread, s32 *key);
 
     /* Keys and pausing */
-    u32 cmd_block_all_battle_keys(void *unused, s32 *args);
-    u32 cmd_block_battle_keys(void *unused, s32 *args);
-    u32 cmd_pause_active(void *unused1, s32 *args);
+    u32 cmd_block_all_battle_keys(ScriptThread *thread, s32 *args);
+    u32 cmd_block_battle_keys(ScriptThread *thread, s32 *args);
+    u32 cmd_pause_active(ScriptThread *thread, s32 *args);
 
     /* How the battle ends */
-    u32 cmd_end_battle(void *unused, s32 *args);
-    u32 cmd_set_bros_level(void *unused1, s32 *args);
-    u32 cmd_set_next_battle(void *unused1, s32 *args);
-    u32 cmd_set_last_target(void *unused1, s32 *args);
+    u32 cmd_end_battle(ScriptThread *thread, s32 *args);
+    u32 cmd_set_bros_level(ScriptThread *thread, s32 *args);
+    u32 cmd_set_next_battle(ScriptThread *thread, s32 *args);
+    u32 cmd_set_last_target(ScriptThread *thread, s32 *args);
     u32 cmd_count_beaten_or_wait(BattleThread *thread, s32 *args);
 
     /* Loading and empty commands */
     u32 cmd_wait_unpacking(ScriptThread *thread);
-    u32 cmd_noop(void *unused1, s32 *args);
+    u32 cmd_noop(ScriptThread *thread, s32 *args);
 
     /* Positions and flips of the slots */
     void slot_screen_pos(s16 idx, s32 *outX, s32 *outY, s32 *outZ);

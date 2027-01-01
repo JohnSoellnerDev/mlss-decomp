@@ -3546,7 +3546,8 @@ static void battle_end_count_rewards(TaskNode *owner)
     /* each reward goes to the party: its kind and its number are in one value */
     for (i = 0; i < gWorld->iconCount; i++)
     {
-        party_give(gWorkBuf->rewards[i] >> 7, gWorkBuf->rewards[i] & 0x7F, gWorkBuf->rewardCounts[i]);
+        party_give(gWorkBuf->rewards[i] >> 7, gWorkBuf->rewards[i] & GOODS_ROW_MASK,
+                   gWorkBuf->rewardCounts[i]);
     }
 
     /* the double coins accessory doubles the coins */
@@ -3787,16 +3788,16 @@ static void result_draw_rewards(TaskNode *owner)
         switch (icon >> 7)
         {
         case GOODS_BADGE:
-            text = *gBadgeTable[icon & 0x7F].names[gSys.lang];
+            text = *gBadgeTable[icon & GOODS_ROW_MASK].names[gSys.lang];
             break;
         case GOODS_PANTS:
-            text = *gPantsTable[icon & 0x7F].names[gSys.lang];
+            text = *gPantsTable[icon & GOODS_ROW_MASK].names[gSys.lang];
             break;
         case GOODS_BEAN:
-            text = *gBeanTable[icon & 0x7F].names[gSys.lang];
+            text = *gBeanTable[icon & GOODS_ROW_MASK].names[gSys.lang];
             break;
         case GOODS_ITEM:
-            text = *gItemTable[icon & 0x7F].names[gSys.lang];
+            text = *gItemTable[icon & GOODS_ROW_MASK].names[gSys.lang];
             break;
         default:
             text = *gNoRewardTexts[gSys.lang];
@@ -5988,13 +5989,13 @@ static void reward_icons_draw(void)
             icon = 12;
             break;
         case GOODS_PANTS:
-            icon = (gPantsTable + (gWorkBuf->rewards[i] & 0x7F))->wearers + 12;
+            icon = (gPantsTable + (gWorkBuf->rewards[i] & GOODS_ROW_MASK))->wearers + 12;
             break;
         case GOODS_BEAN:
-            icon = (gWorkBuf->rewards[i] & 0x7F) + 8;
+            icon = (gWorkBuf->rewards[i] & GOODS_ROW_MASK) + 8;
             break;
         case GOODS_ITEM:
-            icon = (gItemTable + (gWorkBuf->rewards[i] & 0x7F))->icon;
+            icon = (gItemTable + (gWorkBuf->rewards[i] & GOODS_ROW_MASK))->icon;
             break;
         }
 

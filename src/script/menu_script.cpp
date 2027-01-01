@@ -804,52 +804,58 @@ s8 MenuScript::run_command(ScriptThread *thread, s32 *args)
  * Starting the scripts of other sprites
  * ========================================================================== */
 
-/* Starts a script in the thread of sprite args[1] (args[0]: enum ScriptStart, args[2]: its address, or the
- * end of what is here). */
+/* Starts a script in the thread of sprite ARG_SLOT. */
 u32 MenuScript::cmd_menu_start_slot_script(ScriptThread *thread, s32 *args, u8 caller)
 {
-    /* the script runs in the thread of the sprite args[1] */
-    ScriptThread *slot = &(state->threads + args[1])[1];
+    enum
+    {
+        ARG_START, /* enum ScriptStart */
+        ARG_SLOT,
+        ARG_PC_OR_END /* the script's address, or the end of the one that follows here */
+    };
+
+    /* the script runs in the thread of the sprite ARG_SLOT */
+    ScriptThread *slot = &(state->threads + args[ARG_SLOT])[1];
     u32 flags = SCRIPT_RUNNING;
 
     /* START_AND_WAIT: the starting thread waits for the new script */
-    if (args[0] & START_AND_WAIT)
+    if (args[ARG_START] & START_AND_WAIT)
     {
         thread->flags |= SCRIPT_PAUSED;
         flags = SCRIPT_RUNNING | SCRIPT_RESUME_CALLER;
     }
 
     /* the script starts here, at an address, or queued behind a running one */
-    switch (args[0])
+    switch (args[ARG_START])
     {
     case START_HERE:
     case START_HERE | START_AND_WAIT:
-        thread_start_script(slot, thread->pc, args[2], flags, caller);
-        thread->pc = args[2];
+        thread_start_script(slot, thread->pc, args[ARG_PC_OR_END], flags, caller);
+        thread->pc = args[ARG_PC_OR_END];
         break;
 
     case START_AT_ADDRESS:
     case START_AT_ADDRESS | START_AND_WAIT:
-        thread_start_script(slot, args[2], 0, flags, caller);
+        thread_start_script(slot, args[ARG_PC_OR_END], 0, flags, caller);
         break;
 
     case START_QUEUED:
     case START_QUEUED | START_AND_WAIT:
         /* it starts at once if no script runs there, else it is queued behind that one */
         if (!(slot->flags & SCRIPT_RUNNING))
-            thread_start_script(slot, thread->pc, args[2], flags, caller);
+            thread_start_script(slot, thread->pc, args[ARG_PC_OR_END], flags, caller);
         else
-            thread_queue_script(slot, thread->pc, args[2], flags, caller);
+            thread_queue_script(slot, thread->pc, args[ARG_PC_OR_END], flags, caller);
 
-        thread->pc = args[2];
+        thread->pc = args[ARG_PC_OR_END];
         break;
 
     case START_QUEUED | START_AT_ADDRESS:
     case START_QUEUED | START_AT_ADDRESS | START_AND_WAIT:
         if (!(slot->flags & SCRIPT_RUNNING))
-            thread_start_script(slot, args[2], 0, flags, caller);
+            thread_start_script(slot, args[ARG_PC_OR_END], 0, flags, caller);
         else
-            thread_queue_script(slot, args[2], 0, flags, caller);
+            thread_queue_script(slot, args[ARG_PC_OR_END], 0, flags, caller);
 
         break;
 
@@ -861,14 +867,19 @@ u32 MenuScript::cmd_menu_start_slot_script(ScriptThread *thread, s32 *args, u8 c
     return !(thread->flags & SCRIPT_PAUSED);
 }
 
-/* Shows or hides the sprite, or puts it in front of others (args[0]: enum MenuSpriteShow). */
-u32 MenuScript::cmd_own_set_shown(void *unused, s32 *args)
+/* Shows or hides the sprite, or puts it in front of others (enum MenuSpriteShow). */
+u32 MenuScript::cmd_own_set_shown(ScriptThread *thread, s32 *args)
 {
-    switch (args[0])
+    enum
+    {
+        ARG_SHOW
+    };
+
+    switch (args[ARG_SHOW])
     {
     case MENU_SPRITE_HIDDEN:
     case MENU_SPRITE_SHOWN:
-        MENU->tweens[state->curThread - 1].shown = args[0] & 1;
+        MENU->tweens[state->curThread - 1].shown = args[ARG_SHOW] & 1;
         break;
 
     case MENU_SPRITE_FRONT:
@@ -892,7 +903,7 @@ u32 MenuScript::cmd_own_set_shown(void *unused, s32 *args)
  * ========================================================================== */
 
 /* Sets a value (args[0]: enum MenuSpriteValue) of the sprite. */
-u32 MenuScript::cmd_menu_own_set_value(void *unused, s32 *args)
+u32 MenuScript::cmd_menu_own_set_value(ScriptThread *thread, s32 *args)
 {
     u8 index = state->curThread - 1;
     u16 depth;
@@ -957,7 +968,7 @@ u32 MenuScript::cmd_menu_own_set_value(void *unused, s32 *args)
 }
 
 /* args[1]: 0 speed of the moves of sprite args[0], 1 speed of its animation. */
-u32 MenuScript::cmd_menu_slot_set_value(void *unused, s32 *args)
+u32 MenuScript::cmd_menu_slot_set_value(ScriptThread *thread, s32 *args)
 {
     u8 index = *args++;
 
@@ -983,78 +994,100 @@ u32 MenuScript::cmd_menu_slot_set_value(void *unused, s32 *args)
     return 1;
 }
 
-/* Gives sprite args[0] graphics args[1] and animation args[2], mirrored with args[3]; it plays args[4] times
- * while the script waits (0: the script goes on). */
+/* Gives sprite ARG_SLOT graphics ARG_SPRITE and animation ARG_ANIM, mirrored with ARG_FLIP; it plays
+ * ARG_TIMES times while the script waits (0: the script goes on). */
 u32 MenuScript::cmd_menu_slot_play_sprite_anim(ScriptThread *thread, s32 *args)
 {
-    menu_slot_save_sprite(args[0]);
-    MENU->tween_set_sprite(args[0], args[1]);
-    MENU->tween_set_anim(args[0], args[2], 0);
+    enum
+    {
+        ARG_SLOT,
+        ARG_SPRITE,
+        ARG_ANIM,
+        ARG_FLIP,
+        ARG_TIMES
+    };
 
-    menu_slot_restore_sprite(args[0]);
-    Sprite *sprite = MENU->tweens[args[0]].sprite;
+    menu_slot_save_sprite(args[ARG_SLOT]);
+    MENU->tween_set_sprite(args[ARG_SLOT], args[ARG_SPRITE]);
+    MENU->tween_set_anim(args[ARG_SLOT], args[ARG_ANIM], 0);
+
+    menu_slot_restore_sprite(args[ARG_SLOT]);
+    Sprite *sprite = MENU->tweens[args[ARG_SLOT]].sprite;
     sprite->hold = 0;
 
     Sprite *spr = sprite;
-    u32 flag = args[3];
+    u32 flag = args[ARG_FLIP];
     spr->flipX = flag;
-    return thread_wait_for_anim(thread, sprite, args[4], 0);
+    return thread_wait_for_anim(thread, sprite, args[ARG_TIMES], 0);
 }
 
-/* Moves the sprite; the thread waits until it is there.
- * args: inCells, flags (bit 0: relative, above it: enum MenuTweenMode), x, y, speed (a speed argument
- * (TWEEN_AT_SPEED) or the number of frames) */
+/* Moves the sprite; the thread waits until it is there. */
 u32 MenuScript::cmd_menu_own_move(ScriptThread *thread, s32 *args)
 {
-    s32 mode = (args[1] >> 1) & 3;
-    s32 relative = args[1] & 1;
+    enum
+    {
+        ARG_IN_CELLS,
+        ARG_FLAGS, /* bit 0: relative, above it: enum MenuTweenMode */
+        ARG_X,
+        ARG_Y,
+        ARG_SPEED_OR_TIME /* TWEEN_AT_SPEED: a speed */
+    };
+
+    s32 mode = (args[ARG_FLAGS] >> 1) & 3;
+    s32 relative = args[ARG_FLAGS] & 1;
     u8 index = state->curThread - 1;
 
-    if (args[0])
+    if (args[ARG_IN_CELLS])
     {
-        args[2] <<= 4;
-        args[3] <<= 4;
+        args[ARG_X] <<= 4;
+        args[ARG_Y] <<= 4;
     }
 
     if (mode == TWEEN_AT_SPEED)
     {
-        if (args[4] & ARG_FRACTION)
-            args[4] = (args[4] & ARG_FRACTION_MASK) << 4;
+        if (args[ARG_SPEED_OR_TIME] & ARG_FRACTION)
+            args[ARG_SPEED_OR_TIME] = (args[ARG_SPEED_OR_TIME] & ARG_FRACTION_MASK) << 4;
         else
-            args[4] *= ONE_PIXEL;
+            args[ARG_SPEED_OR_TIME] *= ONE_PIXEL;
 
-        if (args[4] != 0)
-            (MENU->tweens[index]).speed = args[4];
+        if (args[ARG_SPEED_OR_TIME] != 0)
+            (MENU->tweens[index]).speed = args[ARG_SPEED_OR_TIME];
     }
 
-    MENU->tween_move_to(index, mode, relative, args[2], args[3], args[4]);
+    MENU->tween_move_to(index, mode, relative, args[ARG_X], args[ARG_Y], args[ARG_SPEED_OR_TIME]);
     thread->flags |= SCRIPT_WAIT_MOVE;
     return 0;
 }
 
-/* Puts the sprite at a place; in cells: in the middle of one.
- * args: flags (bit 0: relative, 1: x and y are in cells), x, y */
-u32 MenuScript::cmd_menu_own_set_position(void *unused, s32 *args)
+/* Puts the sprite at a place; in cells: in the middle of one. */
+u32 MenuScript::cmd_menu_own_set_position(ScriptThread *thread, s32 *args)
 {
+    enum
+    {
+        ARG_FLAGS, /* bit 0: relative, 1: x and y are in cells */
+        ARG_X,
+        ARG_Y
+    };
+
     u8 index = state->curThread - 1;
-    s32 flags = args[0];
+    s32 flags = args[ARG_FLAGS];
     s32 baseX, baseY;
 
     /* in cells: times 16; an absolute place goes to the middle of the cell */
     if (flags & 2)
     {
-        args[1] <<= 4;
-        args[2] <<= 4;
+        args[ARG_X] <<= 4;
+        args[ARG_Y] <<= 4;
 
         if ((flags & 1) == 0)
         {
-            args[1] += 8;
-            args[2] += 8;
+            args[ARG_X] += 8;
+            args[ARG_Y] += 8;
         }
     }
 
     /* relative: the numbers are added to the current place */
-    if (args[0] & 1)
+    if (args[ARG_FLAGS] & 1)
     {
         baseX = MENU->tweens[index].x;
         baseY = MENU->tweens[index].y;
@@ -1065,10 +1098,10 @@ u32 MenuScript::cmd_menu_own_set_position(void *unused, s32 *args)
     }
 
     /* the place is kept as a tween, and the sprite is moved there */
-    MENU->tweens[index].x = args[1] * ONE_PIXEL + baseX;
-    MENU->tweens[index].y = args[2] * ONE_PIXEL + baseY;
-    MENU->tweens[index].sprite->x = args[1] + baseX / ONE_PIXEL;
-    MENU->tweens[index].sprite->y = args[2] + baseY / ONE_PIXEL;
+    MENU->tweens[index].x = args[ARG_X] * ONE_PIXEL + baseX;
+    MENU->tweens[index].y = args[ARG_Y] * ONE_PIXEL + baseY;
+    MENU->tweens[index].sprite->x = args[ARG_X] + baseX / ONE_PIXEL;
+    MENU->tweens[index].sprite->y = args[ARG_Y] + baseY / ONE_PIXEL;
     return 0;
 }
 
@@ -1076,18 +1109,29 @@ u32 MenuScript::cmd_menu_own_set_position(void *unused, s32 *args)
  * Speech boxes that point at a sprite
  * ========================================================================== */
 
-/* Text args[0] in a box that points at sprite args[1]. args[2]: height and width (0: as wide as the text),
- * args[3]: its frame, tail and side. */
-u32 MenuScript::cmd_speech_box(TextLayer *unused1, void *unused2, s32 *args)
+/* Shows a text in a box that points at sprite ARG_SLOT. */
+u32 MenuScript::cmd_speech_box(TextLayer *unused, ScriptThread *thread, s32 *args)
 {
-    PauseMenu *menu = (PauseMenu *)parent;
-    s32 x = menu->tweens[args[1]].x / ONE_PIXEL;
-    s32 y = menu->tweens[args[1]].y / ONE_PIXEL;
-    s32 height = menu->tweens[args[1]].height;
-    s16 tailX = x;
-    u8 rows = gTextBoxHeights[args[2] & 0xFF];
+    enum
+    {
+        ARG_BOX,
+        ARG_SLOT,
+        /* low byte: the height's index in gTextBoxHeights, high byte: the width, 0: that of the text */
+        ARG_SIZE,
+        ARG_STYLE, /* the frame, the tail and the side */
+        ARG_SOUND,
+        ARG_TEXTS
+    };
 
-    u16 flags = (args[3] & 0x1F) | ((args[3] << 1) & 0x3C0) | ((args[3] << 2) & 0x800);
+    PauseMenu *menu = (PauseMenu *)parent;
+    s32 x = menu->tweens[args[ARG_SLOT]].x / ONE_PIXEL;
+    s32 y = menu->tweens[args[ARG_SLOT]].y / ONE_PIXEL;
+    s32 height = menu->tweens[args[ARG_SLOT]].height;
+    s16 tailX = x;
+    u8 rows = gTextBoxHeights[args[ARG_SIZE] & 0xFF];
+
+    u16 flags =
+        (args[ARG_STYLE] & 0x1F) | ((args[ARG_STYLE] << 1) & 0x3C0) | ((args[ARG_STYLE] << 2) & 0x800);
 
     /* this frame style has at least four rows, an even number above that */
     if ((flags & 3) == 2)
@@ -1147,10 +1191,10 @@ u32 MenuScript::cmd_speech_box(TextLayer *unused1, void *unused2, s32 *args)
         }
     }
 
-    /* the width comes from args[2], or is as wide as the text */
-    cols = (args[2] >> 8) & 0xFF;
+    /* the width comes from ARG_SIZE, or is as wide as the text */
+    cols = (args[ARG_SIZE] >> 8) & 0xFF;
     if (cols == 0)
-        cols = (text->lang_text_size(args[5]) >> 16) & 0xFF;
+        cols = (text->lang_text_size(args[ARG_TEXTS]) >> 16) & 0xFF;
 
     /* this frame style has its width in steps of three columns */
     if ((flags & 3) == 2)
@@ -1245,7 +1289,7 @@ u32 MenuScript::cmd_speech_box(TextLayer *unused1, void *unused2, s32 *args)
     /* the tail's place inside the box */
     tailOfs = tailX - x;
     flags -= SPEECH_BOX_BELOW;
-    text_box_open(text, args[0], x, y, width, rows, tailOfs, flags, args[4], args[5]);
+    text_box_open(text, args[ARG_BOX], x, y, width, rows, tailOfs, flags, args[ARG_SOUND], args[ARG_TEXTS]);
     return 1;
 }
 
@@ -1253,15 +1297,25 @@ u32 MenuScript::cmd_speech_box(TextLayer *unused1, void *unused2, s32 *args)
  * Emotes and waiting for other scripts
  * ========================================================================== */
 
-/* Shows emote args[1] for args[5] frames (EMOTE_USUAL_TIME: as long as usual), at (args[3], args[4]) or, with
- * args[2] set, that far from sprite args[0]. */
-u32 MenuScript::cmd_own_show_emote(void *unused, s32 *args)
+/* Shows emote ARG_EMOTE for ARG_TIME frames (EMOTE_USUAL_TIME: as long as usual), at (ARG_X, ARG_Y) or,
+ * with ARG_FOLLOW set, that far from the sprite whose thread runs. */
+u32 MenuScript::cmd_own_show_emote(ScriptThread *thread, s32 *args)
 {
+    enum
+    {
+        ARG_SLOT,
+        ARG_EMOTE,
+        ARG_FOLLOW,
+        ARG_X,
+        ARG_Y,
+        ARG_TIME
+    };
+
     u8 index = state->curThread - 1;
     s32 y = 0;
     s32 x = 0;
 
-    if (args[2] != 0)
+    if (args[ARG_FOLLOW] != 0)
     {
         PauseMenu *menu = (PauseMenu *)parent;
 
@@ -1269,10 +1323,11 @@ u32 MenuScript::cmd_own_show_emote(void *unused, s32 *args)
         y = menu->tweens[index].y / ONE_PIXEL - menu->tweens[index].height;
     }
 
-    if (args[5] == EMOTE_USUAL_TIME)
-        args[5] = gEmoteDurations[args[1]];
+    if (args[ARG_TIME] == EMOTE_USUAL_TIME)
+        args[ARG_TIME] = gEmoteDurations[args[ARG_EMOTE]];
 
-    u8 slot = emotes->show(args[0], args[1], args[2], args[3], args[4], args[5]);
+    u8 slot = emotes->show(args[ARG_SLOT], args[ARG_EMOTE], args[ARG_FOLLOW], args[ARG_X], args[ARG_Y],
+                           args[ARG_TIME]);
 
     /* always: without a free slot it is NO_EMOTE */
     if (slot != 0x3F)
@@ -1287,12 +1342,18 @@ u32 MenuScript::cmd_own_show_emote(void *unused, s32 *args)
     return 1;
 }
 
-/* Pauses the script of sprite args[1] (args[0] = 0) or lets it go on (1). */
-u32 MenuScript::cmd_menu_pause_slot_script(void *unused, s32 *args)
+/* Pauses the script of sprite ARG_SLOT (ARG_RESUME = 0) or lets it go on (1). */
+u32 MenuScript::cmd_menu_pause_slot_script(ScriptThread *thread, s32 *args)
 {
-    ScriptThread *slot = &state->threads[args[1]];
+    enum
+    {
+        ARG_RESUME,
+        ARG_SLOT
+    };
 
-    switch (args[0])
+    ScriptThread *slot = &state->threads[args[ARG_SLOT]];
+
+    switch (args[ARG_RESUME])
     {
     case 0:
         slot[1].flags |= SCRIPT_PAUSED;
@@ -1305,15 +1366,21 @@ u32 MenuScript::cmd_menu_pause_slot_script(void *unused, s32 *args)
     return 1;
 }
 
-/* Waits until the script this thread started for sprite args[1] is over; args[0] != 0: for all sprites. */
+/* Waits until the script this thread started for sprite ARG_SLOT is over; ARG_ANY != 0: for all sprites. */
 u32 MenuScript::cmd_menu_wait_slot_script(ScriptThread *thread, s32 *args, u8 caller)
 {
+    enum
+    {
+        ARG_ANY,
+        ARG_SLOT
+    };
+
     ScriptThread *slot = &state->threads[1];
     u32 count = 12;
 
-    if (args[0] == 0)
+    if (args[ARG_ANY] == 0)
     {
-        slot += args[1];
+        slot += args[ARG_SLOT];
         count = 1;
     }
 
@@ -1333,29 +1400,47 @@ u32 MenuScript::cmd_menu_wait_slot_script(ScriptThread *thread, s32 *args, u8 ca
  * Stopping and starting the scripts of sprites
  * ========================================================================== */
 
-u32 MenuScript::cmd_slot_set_shown(void *unused, s32 *args)
+u32 MenuScript::cmd_slot_set_shown(ScriptThread *thread, s32 *args)
 {
-    MENU->tweens[args[0]].shown = args[1];
+    enum
+    {
+        ARG_SLOT,
+        ARG_SHOWN
+    };
+
+    MENU->tweens[args[ARG_SLOT]].shown = args[ARG_SHOWN];
     return 1;
 }
 
-/* Stops the script of sprite args[0]; its animation ends with the last frame. */
-u32 MenuScript::cmd_menu_stop_slot_script(void *unused, s32 *args)
+/* Stops the script of sprite ARG_SLOT; its animation ends with the last frame. */
+u32 MenuScript::cmd_menu_stop_slot_script(ScriptThread *thread, s32 *args)
 {
-    u32 slot = args[0];
-    ScriptThread *thread = &(&state->threads[slot])[1];
+    enum
+    {
+        ARG_SLOT
+    };
+
+    u32 slot = args[ARG_SLOT];
+    ScriptThread *slotThread = &(&state->threads[slot])[1];
     Sprite *sprite = MENU->tweens[slot].sprite;
 
-    thread->flags = 0;
-    thread->pc = thread->end;
+    slotThread->flags = 0;
+    slotThread->pc = slotThread->end;
     sprite->endMode = ANIM_HOLD_LAST;
     return 1;
 }
 
 /* Starts a script in the side thread of the field's scripts. */
-u32 MenuScript::cmd_start_side_script(void *unused, s32 *args)
+u32 MenuScript::cmd_start_side_script(ScriptThread *thread, s32 *args)
 {
-    thread_start_script(&gFieldScript->threads[FIELD_THREAD_SIDE], args[1], 0, SCRIPT_RUNNING, NO_CALLER);
+    enum
+    {
+        ARG_PLACE, /* ignored */
+        ARG_PC
+    };
+
+    thread_start_script(&gFieldScript->threads[FIELD_THREAD_SIDE], args[ARG_PC], 0, SCRIPT_RUNNING,
+                        NO_CALLER);
     return 1;
 }
 
@@ -1365,32 +1450,48 @@ u32 MenuScript::cmd_start_side_script(void *unused, s32 *args)
 
 u32 MenuScript::cmd_menu_own_play_sprite_anim(ScriptThread *thread, s32 *args)
 {
+    enum
+    {
+        ARG_SPRITE,
+        ARG_ANIM,
+        ARG_FLIP,
+        ARG_TIMES
+    };
+
     u8 slot = state->curThread - 1;
 
     menu_slot_save_sprite(slot);
-    MENU->tween_set_sprite(slot, args[0]);
-    MENU->tween_set_anim(slot, args[1], 0);
+    MENU->tween_set_sprite(slot, args[ARG_SPRITE]);
+    MENU->tween_set_anim(slot, args[ARG_ANIM], 0);
 
     menu_slot_restore_sprite(slot);
     Sprite *spr = MENU->tweens[slot].sprite;
     spr->hold = 0;
 
-    u32 flag = args[2];
+    u32 flag = args[ARG_FLIP];
     spr->flipX = flag;
-    return thread_wait_for_anim(thread, spr, args[3], 0);
+    return thread_wait_for_anim(thread, spr, args[ARG_TIMES], 0);
 }
 
-u32 MenuScript::cmd_menu_own_show_sprite_anim(void *unused, s32 *args)
+u32 MenuScript::cmd_menu_own_show_sprite_anim(ScriptThread *thread, s32 *args)
 {
+    enum
+    {
+        ARG_SPRITE,
+        ARG_ANIM,
+        ARG_FRAME,
+        ARG_FLIP
+    };
+
     u8 index = state->curThread - 1;
 
     menu_slot_save_sprite(index);
-    MENU->tween_set_sprite(index, args[0]);
-    MENU->tween_set_anim(index, args[1], args[2]);
+    MENU->tween_set_sprite(index, args[ARG_SPRITE]);
+    MENU->tween_set_anim(index, args[ARG_ANIM], args[ARG_FRAME]);
     menu_slot_restore_sprite(index);
 
     Sprite *spr = MENU->tweens[index].sprite;
-    u32 flag = args[3];
+    u32 flag = args[ARG_FLIP];
     spr->flipX = flag;
     MENU->tweens[index].sprite->hold = 1;
     return 1;
@@ -1398,81 +1499,132 @@ u32 MenuScript::cmd_menu_own_show_sprite_anim(void *unused, s32 *args)
 
 u32 MenuScript::cmd_menu_own_play_anim(ScriptThread *thread, s32 *args)
 {
+    enum
+    {
+        ARG_ANIM,
+        ARG_FLIP,
+        ARG_TIMES
+    };
+
     u8 slot = state->curThread - 1;
 
-    MENU->tween_set_anim(slot, args[0], 0);
+    MENU->tween_set_anim(slot, args[ARG_ANIM], 0);
     Sprite *spr = MENU->tweens[slot].sprite;
     spr->hold = 0;
-    u32 flag = args[1];
+    u32 flag = args[ARG_FLIP];
     spr->flipX = flag;
-    return thread_wait_for_anim(thread, spr, args[2], 0);
+    return thread_wait_for_anim(thread, spr, args[ARG_TIMES], 0);
 }
 
-/* The four commands above for the sprite whose thread runs. */
-u32 MenuScript::cmd_menu_own_show_anim(void *unused, s32 *args)
+/* The sprite whose thread runs stands still in frame ARG_FRAME of animation ARG_ANIM. */
+u32 MenuScript::cmd_menu_own_show_anim(ScriptThread *thread, s32 *args)
 {
+    enum
+    {
+        ARG_ANIM,
+        ARG_FRAME,
+        ARG_FLIP
+    };
+
     u8 slot = state->curThread - 1;
 
-    MENU->tween_set_anim(slot, args[0], args[1]);
+    MENU->tween_set_anim(slot, args[ARG_ANIM], args[ARG_FRAME]);
     Sprite *spr = MENU->tweens[slot].sprite;
-    u32 flag = args[2];
+    u32 flag = args[ARG_FLIP];
     spr->flipX = flag;
     MENU->tweens[slot].sprite->hold = 1;
     return 1;
 }
 
-/* Gives sprite args[0] graphics args[1]; it stands still in frame args[3] of animation args[2]. */
-u32 MenuScript::cmd_menu_slot_show_sprite_anim(void *unused, s32 *args)
+/* Gives sprite ARG_SLOT graphics ARG_SPRITE; it stands still in frame ARG_FRAME of animation ARG_ANIM. */
+u32 MenuScript::cmd_menu_slot_show_sprite_anim(ScriptThread *thread, s32 *args)
 {
-    menu_slot_save_sprite(args[0]);
-    MENU->tween_set_sprite(args[0], args[1]);
-    MENU->tween_set_anim(args[0], args[2], args[3]);
-    menu_slot_restore_sprite(args[0]);
+    enum
+    {
+        ARG_SLOT,
+        ARG_SPRITE,
+        ARG_ANIM,
+        ARG_FRAME,
+        ARG_FLIP
+    };
 
-    Sprite *spr = MENU->tweens[args[0]].sprite;
-    u32 flag = args[4];
+    menu_slot_save_sprite(args[ARG_SLOT]);
+    MENU->tween_set_sprite(args[ARG_SLOT], args[ARG_SPRITE]);
+    MENU->tween_set_anim(args[ARG_SLOT], args[ARG_ANIM], args[ARG_FRAME]);
+    menu_slot_restore_sprite(args[ARG_SLOT]);
+
+    Sprite *spr = MENU->tweens[args[ARG_SLOT]].sprite;
+    u32 flag = args[ARG_FLIP];
     spr->flipX = flag;
-    MENU->tweens[args[0]].sprite->hold = 1;
+    MENU->tweens[args[ARG_SLOT]].sprite->hold = 1;
     return 1;
 }
 
-/* Sprite args[0] plays animation args[1], args[3] times while the script waits. */
+/* Sprite ARG_SLOT plays animation ARG_ANIM, ARG_TIMES times while the script waits. */
 u32 MenuScript::cmd_menu_slot_play_anim(ScriptThread *thread, s32 *args)
 {
-    MENU->tween_set_anim(args[0], args[1], 0);
-    Sprite *spr = MENU->tweens[args[0]].sprite;
-    u32 flag = args[2];
+    enum
+    {
+        ARG_SLOT,
+        ARG_ANIM,
+        ARG_FLIP,
+        ARG_TIMES
+    };
+
+    MENU->tween_set_anim(args[ARG_SLOT], args[ARG_ANIM], 0);
+    Sprite *spr = MENU->tweens[args[ARG_SLOT]].sprite;
+    u32 flag = args[ARG_FLIP];
     spr->flipX = flag;
     spr->hold = 0;
-    return thread_wait_for_anim(thread, spr, args[3], 0);
+    return thread_wait_for_anim(thread, spr, args[ARG_TIMES], 0);
 }
 
-/* Sprite args[0] stands still in frame args[2] of animation args[1]. */
-u32 MenuScript::cmd_menu_slot_show_anim(void *unused, s32 *args)
+/* Sprite ARG_SLOT stands still in frame ARG_FRAME of animation ARG_ANIM. */
+u32 MenuScript::cmd_menu_slot_show_anim(ScriptThread *thread, s32 *args)
 {
-    MENU->tween_set_anim(args[0], args[1], args[2]);
-    Sprite *spr = MENU->tweens[args[0]].sprite;
-    u32 flag = args[3];
+    enum
+    {
+        ARG_SLOT,
+        ARG_ANIM,
+        ARG_FRAME,
+        ARG_FLIP
+    };
+
+    MENU->tween_set_anim(args[ARG_SLOT], args[ARG_ANIM], args[ARG_FRAME]);
+    Sprite *spr = MENU->tweens[args[ARG_SLOT]].sprite;
+    u32 flag = args[ARG_FLIP];
     spr->flipX = flag;
-    MENU->tweens[args[0]].sprite->hold = 1;
+    MENU->tweens[args[ARG_SLOT]].sprite->hold = 1;
     return 1;
 }
 
-/* Sprite args[0] stands still in frame args[1] of its animation. */
-u32 MenuScript::cmd_menu_slot_show_frame(void *unused, s32 *args)
+/* Sprite ARG_SLOT stands still in frame ARG_FRAME of its animation. */
+u32 MenuScript::cmd_menu_slot_show_frame(ScriptThread *thread, s32 *args)
 {
-    MENU->tween_set_anim(args[0], MENU->tweens[args[0]].sprite->animCount, args[1]);
-    Sprite *spr = MENU->tweens[args[0]].sprite;
-    u32 flag = args[2];
+    enum
+    {
+        ARG_SLOT,
+        ARG_FRAME,
+        ARG_FLIP
+    };
+
+    MENU->tween_set_anim(args[ARG_SLOT], MENU->tweens[args[ARG_SLOT]].sprite->animCount, args[ARG_FRAME]);
+    Sprite *spr = MENU->tweens[args[ARG_SLOT]].sprite;
+    u32 flag = args[ARG_FLIP];
     spr->flipX = flag;
-    MENU->tweens[args[0]].sprite->hold = 1;
+    MENU->tweens[args[ARG_SLOT]].sprite->hold = 1;
     return 1;
 }
 
-/* Makes sprite args[0] so that its graphics are unpacked before they are needed. */
-u32 MenuScript::cmd_load_sprite(void *unused, s32 *args)
+/* Makes sprite ARG_SPRITE so that its graphics are unpacked before they are needed. */
+u32 MenuScript::cmd_load_sprite(ScriptThread *thread, s32 *args)
 {
-    Sprite *sprite = sprite_new(0, args[0], 1, -1, -1, -1, -1);
+    enum
+    {
+        ARG_SPRITE
+    };
+
+    Sprite *sprite = sprite_new(0, args[ARG_SPRITE], 1, -1, -1, -1, -1);
 
     sprite_set_anim(sprite, 0, -1, NULL, 0);
     this->state->sprites[this->state->spriteCount++] = sprite;
@@ -1503,7 +1655,7 @@ u32 MenuScript::cmd_menu_return(ScriptThread *thread, s32 *args)
  * The cursor and moves in a direction
  * ========================================================================== */
 
-u32 MenuScript::cmd_show_cursor(void *unused, s32 *args)
+u32 MenuScript::cmd_show_cursor(ScriptThread *thread, s32 *args)
 {
     switch (*args)
     {
@@ -1518,8 +1670,7 @@ u32 MenuScript::cmd_show_cursor(void *unused, s32 *args)
     return 1;
 }
 
-/* Moves the sprite in a direction (ScriptCommands::direction_offset); args[3] is the mode, args[4] the speed or
- * time. */
+/* Moves the sprite in a direction (ScriptCommands::direction_offset). */
 u32 MenuScript::cmd_menu_own_move_in_direction(ScriptThread *thread, s32 *args)
 {
     s32 x, y, z;
@@ -1527,7 +1678,15 @@ u32 MenuScript::cmd_menu_own_move_in_direction(ScriptThread *thread, s32 *args)
 
     direction_offset(args, &x, &y, &z);
     args += 3;
-    MENU->tween_move_to(index, args[0] & 3, 1, x, y, args[1]);
+
+    /* the arguments after those of direction_offset */
+    enum
+    {
+        ARG_MODE,
+        ARG_SPEED_OR_TIME
+    };
+
+    MENU->tween_move_to(index, args[ARG_MODE] & 3, 1, x, y, args[ARG_SPEED_OR_TIME]);
     thread->flags |= SCRIPT_WAIT_MOVE;
     return 0;
 }
@@ -1550,7 +1709,7 @@ u32 MenuScript::cmd_wait_and_resume(ScriptThread *thread)
  * ========================================================================== */
 
 /* Fades the screen out (args[0] bit 0) or in. */
-u32 MenuScript::cmd_fade(void *unused, s32 *args)
+u32 MenuScript::cmd_fade(ScriptThread *thread, s32 *args)
 {
     if (*args & 1)
         MENU->fade_out();
